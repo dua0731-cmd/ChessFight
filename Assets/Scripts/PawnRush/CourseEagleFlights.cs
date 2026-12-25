@@ -69,6 +69,10 @@ namespace ChessFight.PawnRush
         const float CramRoof = .6f;
         /// <summary>(12-25) How long it looks for a way to its pawn, near it, before it flies there straight (s).</summary>
         const float FetchPatience = 2.5f;
+        /// <summary>Over its pawn's head within this, flat and up (m): there.</summary>
+        const float Arrive = .5f;
+        /// <summary>Farther off its way than this, it is on its own way to its pawn already (m).</summary>
+        const float OffOwnWay = 4f;
         const int SearchQueries = 600;
         public const int MaxEagles = 12;
         const int MaxRiders = 2;
@@ -155,6 +159,7 @@ namespace ChessFight.PawnRush
         }
 
         CourseEagleWalls walls;
+        CourseEagleBreach breach;
 
         IEnumerator Plan(double at, bool atOnce)
         {
@@ -164,6 +169,8 @@ namespace ChessFight.PawnRush
             walls = CourseEagleWalls.For(section, atOnce);
             while (walls != null && !walls.Ready && !atOnce) yield return null;
             planner = new CourseEaglePlanner(section, atOnce ? 0 : 4000, at, walls);
+            breach = gameObject.AddComponent<CourseEagleBreach>();
+            breach.Set(planner, section.transform, () => SeededSchedule.Hash(section.Seed, 7919 + breach.Holes), crash);
             var all = planner.PlanAll(routes);
             while (all.MoveNext()) yield return all.Current;
             foreach (var route in routes)
@@ -242,7 +249,9 @@ namespace ChessFight.PawnRush
         }
 
         // In the section: within the search's cells, through the entry, not out through the exit, near the way and short
-        // of its end.
+        // of its end. (PC check 16: the observatory's lower balcony and floor lie 30.2 - 30.7 m from its way, 11 m under
+        // it - no eagle came at all at 30 m.)
+        const float OffWay = 45f;
         bool InSection(Vector3 hips, int route, out float s)
         {
             s = 0f;
@@ -254,7 +263,7 @@ namespace ChessFight.PawnRush
             if (x.z > -.5f && Mathf.Abs(x.x) < 14f && Mathf.Abs(x.y) < 7f) return false;
             var way = ways[route];
             s = way.Nearest(hips, out float off);
-            return off < 30f && s < way.Length - 3f;
+            return off < OffWay && s < way.Length - 3f;
         }
 
         // The eagle carrying a pawn.
@@ -447,7 +456,9 @@ namespace ChessFight.PawnRush
             // and more) no way found to it, even through the drawn models: straight to it all the same
             bool straight = (e.straight || e.cramped) && e.wantOk && !e.aimOk && e.path == null;
             Vector3 aim = straight ? e.want : e.aim;
-            bool over = (e.aimOk || straight) && (left < 14f || e.arrived || (aim - e.pos).sqrMagnitude < 14f * 14f);
+            // (PC check 16: an eagle off its way already - on a searched way, holding - with a line found to its pawn 21 m off
+            // waited there: "near" only counted along the way)
+            bool over = (e.aimOk || straight) && (left < 14f || e.arrived || e.holding || offMe > OffOwnWay || (aim - e.pos).sqrMagnitude < 14f * 14f);
             Vector3 target;
             float speed;
             if (over)
@@ -455,8 +466,9 @@ namespace ChessFight.PawnRush
                 e.holding = false;
                 target = e.aimTrack ? new Vector3(hips.x, aim.y, hips.z) : aim;
                 float d = Vector3.Distance(target, e.pos);
-                speed = Mathf.Min(FetchSpeed, Mathf.Sqrt(2f * FetchAccel * .6f * d), d * 2.5f);
-                if (!e.arrived && d < 1.2f)
+                speed = Mathf.Min(FetchSpeed, Mathf.Sqrt(2f * FetchAccel * .6f * d), d * 3.5f);
+                // (12-25, the user: "머리 바로 위에"; PC check 16: it was counted there 0.6 - 1.2 m off the head)
+                if (!e.arrived && d < Arrive)
                 {
                     e.arrived = true;
                     if (e.arrivedAt < 0f) e.arrivedAt = e.age;
@@ -497,6 +509,7 @@ namespace ChessFight.PawnRush
             want += Spread(e);
             e.vel = Vector3.MoveTowards(e.vel, want, FetchAccel * dt);
             e.pos += e.vel * dt;
+            if (e.age > FadeIn * .5f) BreakThrough(e);
             if (authority && e.age > FadeIn * .5f) TakeLegs(e);
         }
 
@@ -711,7 +724,7 @@ namespace ChessFight.PawnRush
                 else
                 {
                     join = Mathf.Min(end, sNear + 6f);
-                    Debug.Log($"[PawnRush] 독수리: {section.DisplayName}에서 폰을 잡은 곳({pickup}) 앞 길로 가는 빈 곳을 찾지 못해 곧장 길로 붙습니다.");
+                    Debug.Log($"[PawnRush] 독수리: {section.DisplayName}에서 폰을 잡은 곳({pickup}) 앞 길로 가는 빈 곳을 찾지 못해 막는 것을 부수고 곧장 길로 붙습니다.");
                 }
             }
             float joined = 0f;   // metres along the knots to where they meet the way
@@ -734,6 +747,7 @@ namespace ChessFight.PawnRush
             float s = run.SAt(e.runT, out float v);
             e.pos = run.Path.At(s);
             e.vel = run.Path.Dir(s) * (v * e.rate);
+            BreakThrough(e, s);
             if (e.runT < BoardLate && e.riders.Count < MaxRiders) TakeLegs(e);
             float worst = 0f;
             for (int i = e.riders.Count - 1; i >= 0; i--)
@@ -791,6 +805,51 @@ namespace ChessFight.PawnRush
             Vector3 mid = e.bird.MiddleFor(foot, e.doing == Doing.CarryingLeft);
             e.pos = Vector3.Lerp(e.pos, mid, 1f - Mathf.Exp(-12f * dt));
             e.vel = Vector3.Lerp(e.vel, (e.pos - e.prev) / dt, 1f - Mathf.Exp(-6f * dt));
+            BreakThrough(e);
+        }
+
+        // 12-25, the user: "벽을 뚫는다는게 투명한 것처럼 뚫는게 아니라, 실제로 벽이 부숴져서 통로가 생기게끔" - what stands still
+        // in the way is broken through (CourseEagleBreach): carrying, the eagle and a pawn hanging under it here and BreachAhead
+        // on along its line (s: where it is on it; none: along where it goes), and each pawn where it really hangs (it swings
+        // and lags); coming for its pawn, the eagle alone (its lines and its way have room: only a straight flight to a pawn
+        // in a narrow place meets anything).
+        const float BreachAhead = 3f, BreachUp = .4f, BreachGirth = .55f, RiderGirth = .35f, RiderLag = .25f;
+
+        void BreakThrough(Eagle e, float s = -1f)
+        {
+            if (breach == null) return;
+            Vector3 dir = e.vel.sqrMagnitude > .01f ? e.vel.normalized : e.bird.Body * Vector3.forward;
+            if (e.Carrying)
+            {
+                float hang = -CourseEagleBird.TalonLocal(true).y + HipsUnder + .1f;
+                for (float k = 0f; k <= BreachAhead + .01f; k += 1f)
+                {
+                    bool line = s >= 0f && e.run != null;
+                    Vector3 p = line ? e.run.Path.At(s + k) : e.pos + dir * k;
+                    Vector3 d = line ? e.run.Path.Dir(s + k) : dir;
+                    breach.Through(p + Vector3.up * BreachUp, p - Vector3.up * hang, BreachGirth, d);
+                }
+                foreach (var r in e.riders)
+                    if (!Gone(r.carry)) BreakRider(r.carry.HipsPosition, e.bird.Talon(e.pos, r.left) - Vector3.up * HipsUnder);
+            }
+            else if (e.doing == Doing.Fetching)
+            {
+                breach.Through(e.pos + Vector3.up * BreachUp, e.pos - Vector3.up * .3f, BreachGirth, dir);
+                Vector3 ahead = e.pos + e.vel * .25f;
+                breach.Through(ahead + Vector3.up * BreachUp, ahead - Vector3.up * .3f, BreachGirth, dir);
+            }
+        }
+
+        // A pawn held back from where it should hang (RiderLag or more): what is in front of it, the way it is pulled
+        // (a pawn beside a wall, where it should be, breaks nothing).
+        void BreakRider(Vector3 hips, Vector3 want)
+        {
+            Vector3 pull = want - hips;
+            float lag = pull.magnitude;
+            if (lag < RiderLag) return;
+            pull /= lag;
+            Vector3 at = hips + pull * .45f;
+            breach.Through(at + Vector3.up * .3f, at - Vector3.up * .1f, RiderGirth, pull);
         }
 
         void Leave(Eagle e)
@@ -1085,9 +1144,9 @@ namespace ChessFight.PawnRush
             var way = ways[e.route];
             e.pos = way.At(e.sPawn);
             Aim(e, hips, true);
-            if (e.aimOk)
+            if (e.aimOk || e.cramped)
             {
-                e.pos = e.aim;
+                e.pos = e.aimOk ? e.aim : e.want;   // (cramped: over the head all the same)
                 e.arrived = true;
             }
             e.prev = e.pos;
