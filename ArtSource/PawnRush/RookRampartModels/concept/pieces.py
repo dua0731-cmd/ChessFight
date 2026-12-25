@@ -232,6 +232,11 @@ GROUND = {
 """,
     "slabs": """THE GROUND: the walk on top of the castle's walls, about four metres across. Big smooth stone slabs, about one metre each and all a little different in size, laid tight in straight courses, with generously rounded edges and shallow narrow seams. The same warm sandstone as the walls of image 1, average colour about #E3C493, smooth, with a faint hand-painted mottling. No cracks, no moss, no small stones, no pattern.
 """,
+    # The walls' tops (12-25, dy: rammed stone, not a pattern of bricks): two kinds, the better one goes on; several takes, because paving.py joins them
+    "packed": """THE GROUND: the walk on top of the castle's walls, about four metres across. It is not laid of cut slabs: it is rubble stone packed tight into pale lime mortar, rammed level and trodden smooth by two hundred years of feet. Broad, flat-topped, irregular stones of clearly different sizes, from twenty to seventy centimetres, with small chips wedged between them; the mortar shows only as narrow seams, flush with the stones. Every outline is different, with blunt, worn corners; nothing is rectangular and nothing lies in rows. Stones and mortar are the same warm sandstone as the walls of image 1, average colour about #E3C493, and nearly equally light: the seams are only a little darker and the stones differ only faintly from one another. Smooth faces with a faint hand-painted mottling. No bricks, no courses, no grid, no round cobbles, no pebbles, no honeycomb, no black gaps, no cracks, no moss, no grass.
+""",
+    "rammed": """THE GROUND: the walk on top of the castle's walls, about four metres across: a floor of broken stone and lime mortar, rammed hard and level and trodden smooth by two hundred years of feet. Most of it is one calm, firm, pale surface. In it show the worn flat tops of irregular stones of clearly different sizes, from a hand to half a metre, singly and in loose groups, level with the mortar, only a little lighter or darker than it, with soft, half-buried edges. The same warm sandstone as the walls of image 1, average colour about #E3C493, with a faint hand-painted mottling. No bricks, no courses, no grid, no round cobbles, no spots, no holes, no cracks, no moss, no grass.
+""",
 }
 GROUND_TAIL = """
 LIGHT: perfectly even soft light, no shadows, no highlights, no darker or lighter corner: the left edge fits onto the right edge and the top onto the bottom without a visible seam.
@@ -259,7 +264,8 @@ if __name__ == "__main__":
     for name, text in GROUND.items():
         with open(os.path.join(folder, "prompts", name + ".txt"), "w", encoding="utf-8", newline="\n") as f:
             f.write(GROUND_HEAD + text + GROUND_TAIL)
-        jobs[name] = {"prompt": f"prompts/{name}.txt", "refs": ["ref/castle_near.png", "ref/finish.png"], "shape": "Square format, 1:1."}
+        for take in ("_a", "_b", "_c") if name in ("packed", "rammed") else ("",):
+            jobs[name + take] = {"prompt": f"prompts/{name}.txt", "refs": ["ref/castle_near.png", "ref/finish.png"], "shape": "Square format, 1:1."}
     for name, (shape, text, stuff) in DEVICES.items():
         with open(os.path.join(folder, "prompts", name + ".txt"), "w", encoding="utf-8", newline="\n") as f:
             f.write(HEAD.replace("same stone, ", "same wood and stone, ") + text + TAIL.format(stuff=WOOD if stuff == "WOOD" else stuff))
