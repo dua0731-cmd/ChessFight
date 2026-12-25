@@ -74,35 +74,40 @@
    "model": "PawnRushCourts/C24_Banquet/C24_Banquet",
    "part": "UG_Royal",
    "lod": 0.3,
-   "cull": 0.01
+   "cull": 0.01,
+   "solid": true
   },
   {
    "name": "UG_DoorW",
    "model": "PawnRushCourts/C24_Banquet/C24_Banquet",
    "part": "UG_DoorW",
    "lod": 0.3,
-   "cull": 0.01
+   "cull": 0.01,
+   "solid": true
   },
   {
    "name": "UG_DoorE",
    "model": "PawnRushCourts/C24_Banquet/C24_Banquet",
    "part": "UG_DoorE",
    "lod": 0.3,
-   "cull": 0.01
+   "cull": 0.01,
+   "solid": true
   },
   {
    "name": "UG_Feet",
    "model": "PawnRushCourts/C24_Banquet/C24_Banquet",
    "part": "UG_Feet",
    "lod": 0.3,
-   "cull": 0.01
+   "cull": 0.01,
+   "solid": true
   },
   {
    "name": "UG_Gallery",
    "model": "PawnRushCourts/C24_Banquet/C24_Banquet",
    "part": "UG_Gallery",
    "lod": 0.3,
-   "cull": 0.01
+   "cull": 0.01,
+   "solid": true
   },
   {
    "name": "Light_Gallery",
@@ -156,7 +161,8 @@
    "part": "Entry",
    "lod": 0.3,
    "cull": 0.01,
-   "still": true
+   "still": true,
+   "solid": true
   },
   {
    "name": "SideboardW",
@@ -460,7 +466,8 @@
     36.0
    ],
    "lod": 0.7,
-   "cull": 0.02
+   "cull": 0.02,
+   "solid": true
   },
   {
    "name": "Entry pier E0",
@@ -483,7 +490,8 @@
     50.914
    ],
    "lod": 0.9,
-   "cull": 0.02
+   "cull": 0.02,
+   "solid": true
   },
   {
    "name": "Entry banner E0",
@@ -529,7 +537,8 @@
     50.914
    ],
    "lod": 0.9,
-   "cull": 0.02
+   "cull": 0.02,
+   "solid": true
   },
   {
    "name": "Entry banner E1",
@@ -874,7 +883,8 @@
     36.0
    ],
    "lod": 0.7,
-   "cull": 0.02
+   "cull": 0.02,
+   "solid": true
   },
   {
    "name": "Entry pier W0",
@@ -897,7 +907,8 @@
     50.914
    ],
    "lod": 0.9,
-   "cull": 0.02
+   "cull": 0.02,
+   "solid": true
   },
   {
    "name": "Entry banner W0",
@@ -943,7 +954,8 @@
     50.914
    ],
    "lod": 0.9,
-   "cull": 0.02
+   "cull": 0.02,
+   "solid": true
   },
   {
    "name": "Entry banner W1",

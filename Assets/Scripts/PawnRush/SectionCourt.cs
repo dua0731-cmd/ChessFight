@@ -165,7 +165,7 @@ namespace ChessFight.PawnRush
             foreach (float side in new[] { -1f, 1f })
             {
                 Wall(bodies, "Court wall", side, Half, Half + 1f, -1f, Depth);
-                Wall(bodies, "Court entry", side, 6f, Half, -1f, 0f);
+                Wall(bodies, "Court entry", side, 6f, Half, -1f, 0f, true);   // (as SectionCourtDock's EntryWall)
                 Wall(bodies, "Court exit", side, 6f, Half, Depth, Depth + 1f);
                 Wall(bodies, "Court front", side, 14f, Half, 24f, 30f);
             }
@@ -185,7 +185,7 @@ namespace ChessFight.PawnRush
             return court;
         }
 
-        static void Wall(Transform parent, string name, float side, float x0, float x1, float z0, float z1) =>
-            SectionCourtKit.Box(parent, name, new Vector3(side < 0f ? -x1 : x0, -1f, z0), new Vector3(side < 0f ? -x0 : x1, WallTop, z1), false);
+        static void Wall(Transform parent, string name, float side, float x0, float x1, float z0, float z1, bool unseen = false) =>
+            SectionCourtKit.Box(parent, name, new Vector3(side < 0f ? -x1 : x0, -1f, z0), new Vector3(side < 0f ? -x0 : x1, WallTop, z1), false, unseen);
     }
 }

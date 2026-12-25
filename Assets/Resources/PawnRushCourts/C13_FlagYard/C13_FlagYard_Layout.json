@@ -13,7 +13,8 @@
    "part": "PF_Gatehouse",
    "lod": 0.3,
    "cull": 0.012,
-   "still": true
+   "still": true,
+   "solid": true
   },
   {
    "name": "PF_GateW",
@@ -21,7 +22,8 @@
    "part": "PF_GateW",
    "lod": 0.3,
    "cull": 0.012,
-   "still": true
+   "still": true,
+   "solid": true
   },
   {
    "name": "PF_LightW",
@@ -30,7 +32,8 @@
    "lod": 0.3,
    "cull": 0.012,
    "games": "-D",
-   "still": true
+   "still": true,
+   "solid": true
   },
   {
    "name": "PF_SlotW",
@@ -39,7 +42,8 @@
    "lod": 0.3,
    "cull": 0.012,
    "games": "D",
-   "still": true
+   "still": true,
+   "solid": true
   },
   {
    "name": "PF_WallW",
@@ -47,7 +51,8 @@
    "part": "PF_WallW",
    "lod": 0.3,
    "cull": 0.012,
-   "still": true
+   "still": true,
+   "solid": true
   },
   {
    "name": "PF_CornerW",
@@ -55,7 +60,8 @@
    "part": "PF_CornerW",
    "lod": 0.3,
    "cull": 0.012,
-   "still": true
+   "still": true,
+   "solid": true
   },
   {
    "name": "PF_GateE",
@@ -63,7 +69,8 @@
    "part": "PF_GateE",
    "lod": 0.3,
    "cull": 0.012,
-   "still": true
+   "still": true,
+   "solid": true
   },
   {
    "name": "PF_LightE",
@@ -72,7 +79,8 @@
    "lod": 0.3,
    "cull": 0.012,
    "games": "-D",
-   "still": true
+   "still": true,
+   "solid": true
   },
   {
    "name": "PF_SlotE",
@@ -81,7 +89,8 @@
    "lod": 0.3,
    "cull": 0.012,
    "games": "D",
-   "still": true
+   "still": true,
+   "solid": true
   },
   {
    "name": "PF_WallE",
@@ -89,7 +98,8 @@
    "part": "PF_WallE",
    "lod": 0.3,
    "cull": 0.012,
-   "still": true
+   "still": true,
+   "solid": true
   },
   {
    "name": "PF_CornerE",
@@ -97,7 +107,8 @@
    "part": "PF_CornerE",
    "lod": 0.3,
    "cull": 0.012,
-   "still": true
+   "still": true,
+   "solid": true
   },
   {
    "name": "PF_Gallery",
@@ -105,7 +116,8 @@
    "part": "PF_Gallery",
    "lod": 0.3,
    "cull": 0.012,
-   "still": true
+   "still": true,
+   "solid": true
   },
   {
    "name": "Light_Gallery",

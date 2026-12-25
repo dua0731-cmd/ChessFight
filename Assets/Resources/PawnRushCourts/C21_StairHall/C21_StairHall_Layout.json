@@ -24,49 +24,56 @@
    "model": "PawnRushCourts/C21_StairHall/C21_StairHall",
    "part": "UG_Royal",
    "lod": 0.3,
-   "cull": 0.01
+   "cull": 0.01,
+   "solid": true
   },
   {
    "name": "UG_DoorW",
    "model": "PawnRushCourts/C21_StairHall/C21_StairHall",
    "part": "UG_DoorW",
    "lod": 0.3,
-   "cull": 0.01
+   "cull": 0.01,
+   "solid": true
   },
   {
    "name": "UG_EndW",
    "model": "PawnRushCourts/C21_StairHall/C21_StairHall",
    "part": "UG_EndW",
    "lod": 0.3,
-   "cull": 0.01
+   "cull": 0.01,
+   "solid": true
   },
   {
    "name": "UG_DoorE",
    "model": "PawnRushCourts/C21_StairHall/C21_StairHall",
    "part": "UG_DoorE",
    "lod": 0.3,
-   "cull": 0.01
+   "cull": 0.01,
+   "solid": true
   },
   {
    "name": "UG_EndE",
    "model": "PawnRushCourts/C21_StairHall/C21_StairHall",
    "part": "UG_EndE",
    "lod": 0.3,
-   "cull": 0.01
+   "cull": 0.01,
+   "solid": true
   },
   {
    "name": "UG_Feet",
    "model": "PawnRushCourts/C21_StairHall/C21_StairHall",
    "part": "UG_Feet",
    "lod": 0.3,
-   "cull": 0.01
+   "cull": 0.01,
+   "solid": true
   },
   {
    "name": "UG_Gallery",
    "model": "PawnRushCourts/C21_StairHall/C21_StairHall",
    "part": "UG_Gallery",
    "lod": 0.3,
-   "cull": 0.01
+   "cull": 0.01,
+   "solid": true
   },
   {
    "name": "Light_Gallery",
@@ -126,7 +133,8 @@
    "part": "Entry",
    "lod": 0.3,
    "cull": 0.01,
-   "still": true
+   "still": true,
+   "solid": true
   },
   {
    "name": "Vault",
