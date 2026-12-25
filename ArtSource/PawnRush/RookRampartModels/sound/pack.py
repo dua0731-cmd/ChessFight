@@ -4,8 +4,9 @@ python3 pack.py <folder of finished WAVs> <the zip to write>
 
 Every file is named as RookRampartSound.cs names the sound, a 1, 2 or 3 behind it for several takes. How loud each is heard and where its
 blow falls are the game's to measure, so a file goes in as it is: this script only refuses what the game would not play (a name it does
-not know, stereo, silence, clipping, a loop that does not close), writes the .meta beside each (mono, PCM, preloaded, not normalised, as the
-other maps' sounds) and packs them as Assets/Resources/RookRampartSfx/... for join/pc/rampart_pass.ps1 (-Run put takes pass<N>_*.zip).
+not know, stereo, silence, clipping, a loop that does not close) or nobody would hear (nearly all of it too deep: the game measures every
+pitch alike, the ear does not), writes the .meta beside each (mono, PCM, preloaded, not normalised, as the other maps' sounds) and packs
+them as Assets/Resources/RookRampartSfx/... for join/pc/rampart_pass.ps1 (-Run put takes pass<N>_*.zip).
 """
 
 import hashlib
@@ -46,6 +47,17 @@ def db(v):
     return 20 * np.log10(max(float(v), 1e-9))
 
 
+DEEP = 13  # dB: the loudest file that still counts as heard loses 12 (the knight's landing, a low thud)
+
+
+def lost(y, rate):
+    """how much quieter the ear takes a sound than its plain level says (dB, A-weighting)"""
+    f = np.fft.rfftfreq(len(y), 1 / rate)
+    s = np.abs(np.fft.rfft(y)) ** 2
+    a = 1.2589 * 12194**2 * f**4 / ((f**2 + 20.6**2) * np.sqrt((f**2 + 107.7**2) * (f**2 + 737.9**2)) * (f**2 + 12194**2))
+    return 10 * np.log10(max(s.sum(), 1e-12) / max((s * a * a).sum(), 1e-12))
+
+
 def faults(name, x, rate, loop):
     out = []
     if x.shape[1] != 1:
@@ -57,6 +69,8 @@ def faults(name, x, rate, loop):
         out.append("clips")
     if rate not in (44100, 48000):
         out.append(f"{rate} Hz")
+    if lost(y, rate) > DEEP:
+        out.append(f"too deep to be heard ({lost(y, rate):.0f} dB quieter to the ear than it measures)")
     if loop:
         k = max(1, rate // 50)
         step = abs(db(np.sqrt((y[-k:] ** 2).mean())) - db(np.sqrt((y[:k] ** 2).mean())))
