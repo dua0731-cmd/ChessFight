@@ -1,5 +1,5 @@
 """The pieces put into the rest pose and closed; the ball of the neck, the collar and the medal made. /tmp/b/apart.npz -> /tmp/b/high.npz"""
-import sys, time; sys.path[:0]=['/tmp/w3']
+import sys, time; import where
 import numpy as np, body1 as B, unbend as U
 from body1 import BALL, TUBE, slice_, tidy, loops, rows, smooth_loop, adj, say
 from bodyset import st, azim, cz

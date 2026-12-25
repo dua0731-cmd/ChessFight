@@ -1,4 +1,4 @@
-import sys; sys.path[:0]=['/tmp/w3']
+import sys; import where
 import numpy as np, unbend as U, cmp as C, tone as TN, time
 from PIL import Image
 t=time.time(); z=np.load('/tmp/new/body_v.npz'); k=np.load('/tmp/new/body_k.npz'); v=k['v']; f=z['f']; b,g,r=TN.kinds(k['c'].astype(float))

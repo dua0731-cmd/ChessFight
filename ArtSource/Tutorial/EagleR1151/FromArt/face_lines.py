@@ -1,6 +1,6 @@
 """high2.npz -> head3.npz: the head with the eyes' openings and the mouth's line put into it as edges.
 eye: a circle round the painted eye, over it the crease under the brow. mouth: the way along the bottom of the groove between the beaks, corner to corner."""
-import sys,time; sys.path[:0]=['/tmp/w3']
+import sys,time; import where
 import numpy as np, mend
 from mend import around, along
 from scipy.sparse import coo_matrix
