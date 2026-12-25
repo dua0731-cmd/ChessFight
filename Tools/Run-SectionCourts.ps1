@@ -4,6 +4,7 @@
     [string]$Games = '',
     [switch]$Cost,
     [switch]$Reveal,
+    [switch]$Camera,
     [string]$UnityEditor = 'C:/Program Files/Unity/Hub/Editor/6000.3.11f1/Editor'
 )
 # R1178: the spaces at the end of the early and mid obstacle sections with the mini-games in them, seen and measured in Unity
@@ -17,6 +18,8 @@
 #   ./Tools/Run-SectionCourts.ps1 -Sections 1-1,2-1 -Games C,B   these only
 #   ./Tools/Run-SectionCourts.ps1 -Copy .                        this folder itself (a clone nobody has open)
 #   ./Tools/Run-SectionCourts.ps1 -Sections 2-1 -Games B -Cost   and what the frame's time goes on, thing by thing
+#   ./Tools/Run-SectionCourts.ps1 -Camera                        no other checks: the follow camera behind a pawn over every seam (C9;
+#                                                                pictures camera_*.jpg)
 #   ./Tools/Run-SectionCourts.ps1 -Reveal                        no checks: the course reveal's ten mini-game pictures, taken in
 #                                                                the courts (Logs/SectionCourts/reveal/<prefab>.jpg)
 $ErrorActionPreference = 'Stop'
@@ -53,6 +56,7 @@ if ($Sections) { $arguments += @('-courtSections', $Sections) }
 if ($Games) { $arguments += @('-courtGames', $Games) }
 if ($Cost) { $arguments += '-courtCost' }
 if ($Reveal) { $arguments += '-courtReveal' }
+if ($Camera) { $arguments += '-courtCamera' }
 Write-Host "Running $method in Unity (batch mode)..."
 $started = Get-Date
 $unity = Start-Process -FilePath (Join-Path $UnityEditor 'Unity.exe') -ArgumentList $arguments -Wait -PassThru

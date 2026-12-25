@@ -1,0 +1,241 @@
+#if CF_URP
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using System.Reflection;
+using ChessFight.Game;
+using ChessFight.Gameplay;
+using UnityEngine;
+
+namespace ChessFight.PawnRush.Editor
+{
+    // C9 (R1127 ⑦; the user, 12-26: "미니게임 구간에서 다음 장애물 코스로 넘어갈 때 카메라가 급격히 줌 인되는 버그가 있어. 프리팹과
+    // 프리팹 사이의 경계에서 발생하는 것 같아"): the game's own follow camera behind the player pawn where one prefab ends and
+    // the next begins - out of the obstacle section into the mini-game's court, and out of either team's door into the next
+    // section. With -courtCamera it is the only thing looked at, in twelve rounds that hold every section with a court,
+    // every mini-game and every section after one.
+    //   Each way twice: as the game is, and with the camera's look ahead off (CameraForesight).
+    //   Told: how near the camera came to its aim point (it stands 6 m off) and what it stopped at there, the most it was
+    //   pulled in from one frame to the next and within a tenth of a second, how long it stood within 3.5 m, what its step
+    //   costs. Pictures: camera_<pair>_<way>.jpg, one every 0.35 s, as the player sees it.
+    // A pass says that nothing jumps as it did (6.3 m to 0.7 m in a frame, at the gate's unseen team barrier). How it feels
+    // is for a person.
+    public static partial class SectionCourtCheck
+    {
+        static readonly FieldInfo YawField = Of("yaw"), DistanceField = Of("distance"), FocusField = Of("focus");
+        static readonly MethodInfo CameraStep = typeof(OrbitCamera).GetMethod("LateUpdate", BindingFlags.Instance | BindingFlags.NonPublic);
+        // The most it may be pulled in from one frame to the next and within a tenth of a second, and the least it may stand off (m).
+        const float MostInFrame = 1.2f, MostInTenth = 2.8f, LeastOff = 1.2f;
+
+        static FieldInfo Of(string field) => typeof(OrbitCamera).GetField(field, BindingFlags.Instance | BindingFlags.NonPublic);
+
+        // What one ride showed of the camera, frame by frame.
+        sealed class Reel
+        {
+            readonly List<float> time = new List<float>(), off = new List<float>();
+            double cost, costMost;
+            public float Least { get; private set; } = float.MaxValue;
+            public float InFrame { get; private set; }
+            public float InTenth { get; private set; }
+            float near;
+            public float Seconds => time.Count > 0 ? time[time.Count - 1] : 0f;
+            public string where = "", end = "";
+
+            // Whether this frame is the nearest one so far.
+            public bool Add(float dt, float distance, double ms)
+            {
+                float now = Seconds + dt;
+                if (off.Count > 0) InFrame = Mathf.Max(InFrame, off[off.Count - 1] - distance);
+                for (int i = off.Count - 1; i >= 0 && time[i] >= now - .1f; i--) InTenth = Mathf.Max(InTenth, off[i] - distance);
+                time.Add(now);
+                off.Add(distance);
+                if (distance < 3.5f) near += dt;
+                cost += ms;
+                costMost = Math.Max(costMost, ms);
+                if (distance >= Least) return false;
+                Least = distance;
+                return true;
+            }
+
+            public bool Calm => InFrame <= MostInFrame && InTenth <= MostInTenth && Least >= LeastOff;
+
+            public override string ToString() => off.Count == 0 ? "no frame" + end : "nearest " + F(Least) + " m" + where + ", most in a frame " + F(InFrame) +
+                " m, in 0.1 s " + F(InTenth) + " m, within 3.5 m " + F(near) + " s of " + F(Seconds) + " s; " + off.Count + " frames, the camera's step " +
+                (cost / off.Count).ToString("0.000") + " ms, most " + F(costMost) + end;
+        }
+
+        sealed partial class Runner
+        {
+            // Every section with a court, every mini-game and every section after one, each as often as its row goes round.
+            IEnumerator Seams(PawnRushSectionSet set, string[] sections, string[] games)
+            {
+                int done = 0;
+                foreach (int slot in new[] { 0, 2 })
+                {
+                    GameObject[] before = set[slot].prefabs.Concat(set[slot].drafts).Where(p => p != null && p.GetComponent<SectionCourt>() != null).ToArray(),
+                        kinds = set[slot + 1].prefabs.Where(p => p != null).ToArray(),
+                        after = set[slot + 2].prefabs.Concat(set[slot + 2].drafts).Where(p => p != null).ToArray();
+                    for (int i = 0; i < Mathf.Max(before.Length, kinds.Length, after.Length); i++)
+                    {
+                        GameObject section = before[i % before.Length], game = kinds[i % kinds.Length], next = after[i % after.Length];
+                        if (sections.Length > 0 && !sections.Contains(Short(section)) || games.Length > 0 && !games.Contains(Short(game))) continue;
+                        string pair = Short(section) + "_" + Short(game) + "_" + Short(next);
+                        yield return Safely("C0 " + pair, Seam(pair, slot, section, game, next));
+                        CameraForesight.Enabled = true;
+                        done++;
+                        yield return Clear();
+                    }
+                }
+                Check("C0 rounds", done > 0, done + " looked at");
+            }
+
+            IEnumerator Seam(string pair, int slot, GameObject section, GameObject game, GameObject next)
+            {
+                red.Clear();
+                yield return Build(slot, section, game, next);
+                // the section's last 10 m, over its exit and 12 m of the mini-game's own way
+                var into = Tail(10f);
+                into.AddRange(First(Game, Teams.White, 12f));
+                yield return Twice(pair, "into the court", Teams.White, into);
+                var stations = Game.GetComponent<MiniGameSection>().Stations.Where(s => s != null).ToArray();
+                yield return OpenDoors(stations);
+                foreach (var station in stations)
+                {
+                    // from before the team's door through it, the way on, and 12 m of the next section's own
+                    var on = On(station);
+                    if (round.Sections.Count > 2)
+                    {
+                        on.RemoveAt(on.Count - 1);
+                        on.AddRange(First(round.Sections[2], station.Team, 12f));
+                    }
+                    yield return Twice(pair, station.Team == Teams.White ? "from the white door on" : "from the black door on", station.Team, on);
+                }
+                Check("C1 " + pair, red.Count == 0, red.Count == 0 ? "no error" : red.Count + " errors: " + string.Join(" | ", red.Take(4)));
+            }
+
+            // The first metres of a section's own way.
+            static List<Vector3> First(PawnRushSection section, int team, float metres)
+            {
+                var path = section.GetComponentInChildren<ProgressPath>(true);
+                var way = path != null ? path.World(team) : null;
+                var first = new List<Vector3>();
+                if (way == null || way.Count < 2)
+                {
+                    first.Add(section.EntryWorld.position + section.EntryWorld.rotation * new Vector3(0f, 0f, metres));
+                    return first;
+                }
+                for (int i = 1; i < way.Count && metres > 0f; i++)
+                {
+                    float leg = Vector3.Distance(way[i - 1], way[i]);
+                    if (leg < .05f) continue;
+                    first.Add(Vector3.Lerp(way[i - 1], way[i], Mathf.Min(1f, metres / leg)));
+                    metres -= leg;
+                }
+                return first;
+            }
+
+            IEnumerator Twice(string pair, string what, int team, List<Vector3> way)
+            {
+                Reel with = new Reel(), without = new Reel();
+                var seen = new List<Color32[]>();
+                CameraForesight.Enabled = true;
+                yield return Ride(with, team, way, seen);
+                CameraForesight.Enabled = false;
+                yield return Ride(without, team, way, null);
+                CameraForesight.Enabled = true;
+                Check("C9 " + pair + " " + what, with.Calm, with.ToString());
+                Log("      without the look ahead: " + without);
+                Together("camera_" + pair + "_" + what.Replace(' ', '_'), seen, 6, small.width, small.height);
+            }
+
+            // A pawn runs `way` to its end with the follow camera behind it, turned as a player turns it: to the way a few
+            // metres on, a little late, no quicker than a hand. The camera's step is called here, the frame's physics done, so
+            // that it can be timed and read at once.
+            IEnumerator Ride(Reel reel, int team, List<Vector3> way, List<Color32[]> seen)
+            {
+                const float Ahead = 5f, Lag = .22f, TurnMost = 260f, Cut = 1f, Every = .35f;
+                Time.timeScale = 1f;
+                Application.targetFrameRate = 60;
+                var pawn = Put(way[0], way[1] - way[0], team);
+                yield return new WaitForSeconds(.6f);
+                float lens = eye.nearClipPlane;
+                eye.fieldOfView = 60f;
+                var orbit = eye.gameObject.AddComponent<OrbitCamera>();
+                orbit.enabled = false;
+                orbit.UseRoundNumbers();
+                orbit.Follow(pawn.driver.FollowTarget, pawn.go.transform, way[1] - way[0]);
+                DistanceField.SetValue(orbit, 6f);   // (not the distance chosen in this PC's settings)
+                var step = (Action)CameraStep.CreateDelegate(typeof(Action), orbit);
+                var clock = new Stopwatch();
+                float length = ProgressPath.Length(way), along = 0f, yaw = orbit.Yaw, still = 0f, jump = 0f, picture = 0f;
+                while (reel.Seconds < 30f)
+                {
+                    yield return null;
+                    float dt = Time.unscaledDeltaTime;
+                    var at = pawn.hips.position;
+                    along = Nearest(way, along, at);
+                    if (along > length - .4f) break;
+                    if (at.y < PointAt(way, along).y - 2.5f) { reel.end = "; fell at " + L(at).ToString("F1"); break; }
+                    // on, and with a jump where something holds it up (Run)
+                    var speed = pawn.hips.linearVelocity;
+                    speed.y = 0f;
+                    still = reel.Seconds > 1f && speed.magnitude < .7f ? still + dt : 0f;
+                    if (still > .4f) { still = 0f; jump = .1f; }
+                    jump -= dt;
+                    var to = PointAt(way, Mathf.Min(length, along + Cut)) - at;
+                    to.y = 0f;
+                    pawn.driver.SetCommand(new CharacterCommand { Move = to.normalized, Sprint = true, Jump = jump > 0f });
+                    var look = PointAt(way, Mathf.Min(length, along + Ahead)) - at;
+                    look.y = 0f;
+                    if (look.magnitude > .5f)
+                        yaw += Mathf.Clamp(Mathf.DeltaAngle(yaw, Mathf.Atan2(look.x, look.z) * Mathf.Rad2Deg) * (1f - Mathf.Exp(-dt / Lag)), -TurnMost * dt, TurnMost * dt);
+                    YawField.SetValue(orbit, yaw);
+                    clock.Restart();
+                    step();
+                    clock.Stop();
+                    var aim = (Vector3)FocusField.GetValue(orbit);
+                    if (reel.Add(dt, Vector3.Distance(eye.transform.position, aim), clock.Elapsed.TotalMilliseconds))
+                        reel.where = " at " + L(at).ToString("F1") + " before " + Stopper(aim, pawn.go.transform);
+                    if (seen == null || reel.Seconds < picture) continue;
+                    picture = reel.Seconds + Every;
+                    Draw(small);
+                    Read(small, smallRead);
+                    seen.Add(smallRead.GetPixels32());
+                }
+                if (reel.Seconds >= 30f) reel.end = "; still at " + L(pawn.hips.position).ToString("F1") + " after 30 s";
+                DestroyImmediate(orbit);
+                eye.nearClipPlane = lens;
+                Destroy(pawn.go);
+                Application.targetFrameRate = -1;
+            }
+
+            // Metres along a way to where someone is, looked for from where they were and up to 3 m on.
+            static float Nearest(List<Vector3> way, float from, Vector3 at)
+            {
+                float best = float.MaxValue, found = from;
+                for (float d = from; d < from + 3f; d += .1f)
+                {
+                    var off = PointAt(way, d) - at;
+                    off.y = 0f;
+                    if (off.sqrMagnitude >= best) continue;
+                    best = off.sqrMagnitude;
+                    found = d;
+                }
+                return found;
+            }
+
+            // The first thing straight back from the aim point that the camera stops at.
+            string Stopper(Vector3 aim, Transform own)
+            {
+                var hit = Physics.SphereCastAll(aim, .2f, -eye.transform.forward, 6f, ~0, QueryTriggerInteraction.Ignore)
+                    .Where(h => h.distance > 0f && OrbitCamera.Stops(h.collider, own)).OrderBy(h => h.distance).FirstOrDefault();
+                if (hit.collider == null) return "a model's shape or nothing";
+                var parent = hit.collider.transform.parent;
+                return (parent != null ? parent.name + "/" : "") + hit.collider.name + " (" + F(hit.distance) + " m)";
+            }
+        }
+    }
+}
+#endif

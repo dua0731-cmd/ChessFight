@@ -29,17 +29,19 @@ namespace ChessFight.PawnRush.Editor
     //   C6  what flickers: a picture against one taken 4 mm further on (faces laid on one another change places)
     //   C7  with -courtCost: what C5's time goes on, each view timed with one thing left out at a time
     //   C8  the wall with the sky on it that hides the next section (SectionCourtSky): that it cannot be told from the sky
+    //   C9  with -courtCamera, and nothing else then: the follow camera over the seams (SectionCourtCheck.Camera.cs)
     // C1 and the first two pictures for every pair; the rest for each section's first mini-game. Nobody plays it: how it
     // looks and feels is for a person.
     //   Unity -batchmode -projectPath <copy> -executeMethod ChessFight.PawnRush.Editor.SectionCourtCheck.RunBatch -logFile <file>
-    //         [-courtSections 1-1,2-4] [-courtGames C,H] [-courtCost]   (Tools/Run-SectionCourts.ps1 does it on a copy of the project)
+    //         [-courtSections 1-1,2-4] [-courtGames C,H] [-courtCost] [-courtCamera]
+    //   (Tools/Run-SectionCourts.ps1 does it on a copy of the project)
     // With -courtReveal nothing is checked: the mini-games' pictures for the course reveal are taken, in the courts, into
     // Logs/SectionCourts/reveal under the names Resources/Loading/CourseReveal has them by.
     // Results: Logs/SectionCourts/report.txt, <section>_<game>_<view>.jpg, sheet_early.jpg and sheet_mid.jpg; for each
     // section's first mini-game all its views on one picture (views_<section>.jpg) and the way in as the game camera sees it
     // (way_<section>.jpg, C4's pictures).
     [InitializeOnLoad]
-    public static class SectionCourtCheck
+    public static partial class SectionCourtCheck
     {
         const string ActiveKey = "ChessFight.R1178.Courts.Play", ExitKey = "ChessFight.R1178.Courts.Exit", BadKey = "ChessFight.R1178.Courts.Bad";
         const string Folder = "Logs/SectionCourts", RevealFolder = Folder + "/reveal", ScenePath = "Assets/Scenes/PawnRush_Sections.unity",
@@ -165,7 +167,7 @@ namespace ChessFight.PawnRush.Editor
             public override string ToString() => "largest step " + F(high) + " m" + (high > .02f ? " at " + at.ToString("F1") : "");
         }
 
-        sealed class Runner : MonoBehaviour
+        sealed partial class Runner : MonoBehaviour
         {
             readonly List<string> red = new List<string>();
             readonly Dictionary<string, Color32[]> thumbs = new Dictionary<string, Color32[]>();
@@ -239,6 +241,11 @@ namespace ChessFight.PawnRush.Editor
                 if (Array.IndexOf(Environment.GetCommandLineArgs(), "-courtReveal") >= 0)
                 {
                     yield return Reveal(set, games);
+                    yield break;
+                }
+                if (Array.IndexOf(Environment.GetCommandLineArgs(), "-courtCamera") >= 0)
+                {
+                    yield return Seams(set, sections, games);
                     yield break;
                 }
                 int pairs = 0;
@@ -608,16 +615,8 @@ namespace ChessFight.PawnRush.Editor
                 yield return Run(trip, Teams.White, way);
                 Check("C3 " + pair + " into the court", trip.there, F(trip.seconds) + " s" + trip.end);
 
-                // Both teams' mini-games done, their doors open (C's bridge takes its time).
                 var stations = Game.GetComponent<MiniGameSection>().Stations.Where(s => s != null).ToArray();
-                foreach (var station in stations)
-                {
-                    if (station.Game != null) station.Game.ForceComplete();
-                    station.OpenGateNow();
-                }
-                Time.timeScale = 4f;
-                yield return new WaitForSeconds(20f);
-                Time.timeScale = 1f;
+                yield return OpenDoors(stations);
                 foreach (var station in stations)
                 {
                     string team = station.Team == Teams.White ? "white" : "black";
@@ -637,6 +636,19 @@ namespace ChessFight.PawnRush.Editor
                     yield return Shot(pair, "7_the_next", exit.position + exit.rotation * new Vector3(0f, 3.1f, -.2f), exit.position + exit.rotation * new Vector3(0f, 3.1f, 14f), 62f);
                     Time.timeScale = 1f;
                 }
+            }
+
+            // Both teams' mini-games done, their doors open (C's bridge takes its time).
+            static IEnumerator OpenDoors(MissionStation[] stations)
+            {
+                foreach (var station in stations)
+                {
+                    if (station.Game != null) station.Game.ForceComplete();
+                    station.OpenGateNow();
+                }
+                Time.timeScale = 4f;
+                yield return new WaitForSeconds(20f);
+                Time.timeScale = 1f;
             }
 
             // From 2 m before a team's door through it, the mini-game's own way to its exit, and 5 m into the corridor there is.
