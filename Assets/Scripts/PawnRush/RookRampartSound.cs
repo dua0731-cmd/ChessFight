@@ -105,7 +105,7 @@ namespace ChessFight.PawnRush
             { "RrThrown", Run(-19f, "KnightStablesSfx/KsThrown") },
             // the holds and the air
             { "RrClimbCloth", Loop(-29f, "KnightStablesSfx/KsClimbTack") },
-            { "RrYardTone", Loop(-34f, "KnightStablesSfx/KsYardTone") },
+            { "RrYardTone", Loop(-34f, "PawnRushGardenSfx/GardenAmbience") },   // not KsYardTone: its blacksmith's hammer is louder than the warnings
             { "RrWallWind", Loop(-32f, "KnightStablesSfx/KsRoofWind") },
             { "RrHighWind", Loop(-32f, "KnightStablesSfx/KsHighWind") },
         };
@@ -394,7 +394,9 @@ namespace ChessFight.PawnRush
             }
             Hums(now);
             Air();
-            if (double.IsNaN(before) || step > 0) before = now;   // a clock that stands still keeps its last time
+            // A clock that stands still keeps its last time; one set back (the prefab tests' online clock turned off again, a film's next
+            // scene) goes on from there, or nothing would sound until it has caught up.
+            if (double.IsNaN(before) || step > 0 || step < -LongestStep) before = now;
         }
 
         // ------------------------------------------------------------------ the devices

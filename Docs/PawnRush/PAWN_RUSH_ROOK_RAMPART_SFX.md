@@ -91,7 +91,7 @@ dy: "그리고 그 사운드 같은 것도 같이 작업해야 되는데" · "�
 | 이름 | 어디서 | 거리 | 크기(dB) | 새로 뽑을 길이 | 지금 빌려 쓰는 소리 |
 |---|---|---|---|---|---|
 | `RrClimbCloth` | 왕의 깃발을 잡고 오르는 동안 | 벽타기 소리와 같게 | RMS −29 | 3초, 반복 | `KsClimbTack` |
-| `RrYardTone` | 성벽 아래 마당(높이 6.5 m 아래) | 이 구간 어디서나 | RMS −34 | 15초, 반복 | `KsYardTone` |
+| `RrYardTone` | 성벽 아래 마당(높이 6.5 m 아래) | 이 구간 어디서나 | RMS −34 | 15초, 반복 | `GardenAmbience`(마구간의 `KsYardTone`은 대장간 망치와 말 울음이 예고보다 커서 바꿈) |
 | `RrWallWind` | 성벽 위(6.5 ~ 30.5 m) | 〃 | RMS −32 | 12초, 반복 | `KsRoofWind` |
 | `RrHighWind` | 문루 지붕과 본성 다리(30.5 m 위) | 〃 | RMS −32 | 12초, 반복 | `KsHighWind` |
 
