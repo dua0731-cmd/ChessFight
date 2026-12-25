@@ -33,7 +33,7 @@ python Tools/BotBench/run_bench.py --player work=<빌드>/ChessFight.exe --playe
 | `-botHostOld` | 길 계산 이전의 봇(수로 정원은 손으로 짠 두뇌, 나머지는 길 선을 따라감) |
 | `-botOnlineSize` | 장애물 시계를 Steam 경기 크기로. 온라인에서만 나던 봇의 시각 버그가 이때 나타난다 |
 | `-botGenes <파일>` | 봇마다의 수치를 파일에서 읽는다. 한 줄에 `W1 1.2 .9 …`처럼 이름과 `Gene` 순서의 배수, `*`는 나머지 모두 (`evolve.py`가 쓴다) |
-| `-botNoChance` · `-botNoLying` · `-botNoOwn` · `-botNoFloors` · `-botNoHand` | 다이빙이 맞을 가능성 셈, 누워 있는 동안 다음 길 찾기, 제 시간으로 달리기, 움직이는 바닥의 표, 짧은 되돌아서기 막기를 하나씩 끈다. 그것이 없을 때와 견줄 때 쓴다 |
+| `-botNoChance` · `-botNoLying` · `-botNoOwn` · `-botNoFloors` · `-botNoHand` · `-botNoOpen` | 다이빙이 맞을 가능성 셈, 누워 있는 동안 다음 길 찾기, 제 시간으로 달리기, 움직이는 바닥의 표, 짧은 되돌아서기 막기, 넓은 바닥의 점프 다이빙을 하나씩 끈다. 그것이 없을 때와 견줄 때 쓴다 |
 
 `stuck`은 자기 최고 기록보다 0.5 m도 더 못 나간 시간이 20초를 넘은 봇의 수다. 미니게임 방과 왕좌 단 위에서 서 있는 시간은 세지 않는다.
 
