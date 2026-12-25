@@ -753,6 +753,11 @@ namespace ChessFight.PawnRush.Editor
                 var walls = pictures.Where(InCourt).ToList();
                 var things = pictures.Where(r => Of(r, Game) && !InCourt(r)).ToList();
                 var section = pictures.Where(r => Of(r, Before)).ToList();
+                // The section beyond the gates: the engine draws it behind the court's walls.
+                var after = round.Sections.Count > 2 ? round.Sections[2] : null;
+                bool Beyond(Component c) => after != null && Of(c, after);
+                var nexts = pictures.Where(Beyond).ToList();
+                var rest = pictures.Where(r => !Of(r, Game) && !Of(r, Before) && !Beyond(r)).ToList();
                 var sun = RenderSettings.sun;
                 var data = eye.GetUniversalAdditionalCameraData();
                 var parts = new[]
@@ -764,6 +769,9 @@ namespace ChessFight.PawnRush.Editor
                     Casting("the court as a caster", walls), Pictures("the court's pictures", walls),
                     Casting("the mini-game as a caster", things), Pictures("the mini-game's pictures", things),
                     Casting("the section as a caster", section), Pictures("the section's pictures", section),
+                    Lights("the next section's lights", lights.Where(Beyond).ToList()),
+                    Casting("the next section as a caster", nexts), Pictures("the next section's pictures", nexts),
+                    Pictures("the corridors' pictures and the rest", rest),
                     sun == null ? null : Unshadowed("the sun's shadows", new List<Light> { sun }),
                     new Part { name = "the grade and the bloom", off = () => data.renderPostProcessing = false, on = () => data.renderPostProcessing = true },
                 }.Where(p => p != null).ToList();
