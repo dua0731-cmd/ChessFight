@@ -370,9 +370,10 @@ namespace ChessFight.BotPlay
                     for (int k = 0; k < hits; k++)
                     {
                         if (!Solid(between[k]) || between[k].normal.y >= .6f && (down || between[k].distance >= len - .1f)) continue;
-                        // (a stair's edge: that is where it comes down)
+                        // (a stair's edge: that is where it comes down. The edge of a gap's far side only with the body over it: thrown from
+                        // the floor at a ledge half a metre up it hung below that and fell, 27 of 90, one bot seventeen times, 12-25)
                         var h = between[k].point;
-                        if (fall < 0f && eyes.StaticFloor(new Vector3(h.x, feet, h.z) + way * .2f, out float g) && g > h.y - .05f && g < h.y + .3f && (!any || Mathf.Abs(g - under) < .5f)) { down = true; f = g; continue; }
+                        if (fall < 0f && eyes.StaticFloor(new Vector3(h.x, feet, h.z) + way * .2f, out float g) && g > h.y - .05f && g < h.y + .3f && (any ? Mathf.Abs(g - under) < .5f : p.y - Lies > g - .12f)) { down = true; f = g; continue; }
                         LaneWhy = "wall";
                         return false;
                     }

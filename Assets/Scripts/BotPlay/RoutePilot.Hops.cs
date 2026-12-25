@@ -19,8 +19,11 @@ namespace ChessFight.BotPlay
         public static readonly bool NoHops = Array.IndexOf(BotPlayConfig.Args, "-botRouteNoHops") >= 0;
 
         float HopFrom = 2.1f;                         // m/s it has to be going at for one
-        const float JumpFar = .97f, FloorFar = .64f;  // metres of the whole of it on the level, for each m/s of the dive's own speed (its run's and 3)
-        const float HopBoost = 3f, HopFast = 8f, HopLift = 2.2f, HopSoften = .55f;   // (RagdollPawn.Dive, the course's own physics)
+        const float JumpFar = .97f, FloorFar = .69f;  // metres of the whole of it on the level, for each m/s of the dive's own speed (its run's and 3)
+        const float HopBoost = 3f, HopFast = 8f, HopLift = 2.8f, HopSoften = .55f;   // (RagdollPawn.Dive, the course's own physics)
+        // (at whatever speed it left the floor, but for the slowest: reckoned with 3.2 at the least, a bot at 2.3 threw itself at the far
+        // side of a gap and came down a metre before it, 13 of 15 falls out of these - 1600 of them measured on the level, 12-25)
+        const float HopSlow = 2.2f;
         const float HopTakes = .15f, HopSide = .55f;
         float HopBreath = .14f, HopTurn = .6f;
         float HopOnto = 1.3f, HopLeft = 1.2f;         // m from where it comes down to its way; m of it that have to be left there
@@ -206,7 +209,7 @@ namespace ChessFight.BotPlay
             else
             {
                 // (up first, at its run)
-                float rise = WayMap.Kick * lag - .5f * WayMap.GR * lag * lag, speed = Mathf.Max(along, 3.2f);
+                float rise = WayMap.Kick * lag - .5f * WayMap.GR * lag * lag, speed = Mathf.Max(along, HopSlow);
                 yes = course.Flies(hips + way * (speed * lag) + Vector3.up * rise, way, Mathf.Min(HopFast, speed + HopBoost), WayMap.Kick - WayMap.GR * lag + HopSoften, T + lag, HopSide, gaps, out end, out secs, out crossed);
                 secs += lag;
             }

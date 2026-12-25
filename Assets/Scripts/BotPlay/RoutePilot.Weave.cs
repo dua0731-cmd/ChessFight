@@ -18,12 +18,12 @@ namespace ChessFight.BotPlay
         const float WeaveWait = .15f;                 // s of one wait
         const float WeaveEdge = .08f, WeaveTurn = .02f, WeaveJump = .15f;   // s that a side without floor, a turn and a jump count for
         const float WeaveLeft = 1.25f;                // (more than the least it can take counts what is left: sooner found)
-        const int WeaveMost = 180;                    // squares it looks on from
+        const int WeaveMost = 180, WeaveTries = 900;  // squares it looks on from; those it asks about for that
         const double WeaveAgain = .4;                 // s from one such look to the next
         const float WeaveGain = .35f;                 // s it has to be there sooner than along the line itself
         static readonly int[] weaveX = { 1, 1, 0, -1, -1, -1, 0, 1 }, weaveZ = { 0, 1, 1, 1, 0, -1, -1, -1 };
 
-        struct WeaveNode { public int X, Z, Up; public float Y, T; public sbyte By; public bool Jump, Done; }   // (By: the side it came by, -1: it stood)
+        struct WeaveNode { public int X, Z, Up; public float Y, T; public sbyte By; public bool Jump; }   // (By: the side it came by, -1: it stood)
         readonly List<WeaveNode> weave = new List<WeaveNode>();
         readonly List<(float g, int i)> weaveHeap = new List<(float, int)>();
         readonly HashSet<long> weaveSeen = new HashSet<long>();
@@ -64,11 +64,22 @@ namespace ChessFight.BotPlay
             course.SquareOf(hips, out int x0, out int z0);
             weave.Add(new WeaveNode { X = x0, Z = z0, Y = hips.y - course.Book.Stand, Up = -1, By = -1 });
             RouteCourse.Push(weaveHeap, 0f, 0);
-            for (int looked = 0; weaveHeap.Count > 0 && looked < WeaveMost; looked++)
+            for (int looked = 0, tried = 0; weaveHeap.Count > 0 && looked < WeaveMost && tried < WeaveTries; tried++)
             {
                 int i = RouteCourse.Pop(weaveHeap).i;
                 var n = weave[i];
+                if (weaveSeen.Contains(WeaveKey(n.X, n.Z, n.T))) continue;
                 var at = i == 0 ? hips : course.SquareAt(n.X, n.Z, n.Y);
+                // (whether something is there then is asked when its turn comes and not before: of eight squares about one it gets to
+                // two or three, and the asking is most of the work - 12-25: 1 ms a way and 9 at the worst, on the host's one thread)
+                if (i > 0 && !n.Jump && WeaveMet(n, at, T))
+                {
+                    var u = weave[n.Up];
+                    if (breath >= .1f && !u.Jump && (n.By < 0 || u.By < 0 || n.By == u.By)) WeaveLeap(n.Up, u, n.Up == 0 ? hips : course.SquareAt(u.X, u.Z, u.Y), n.By, on, T, goal, top);
+                    continue;
+                }
+                weaveSeen.Add(WeaveKey(n.X, n.Z, n.T));
+                looked++;
                 var q = Flat(goal - at);
                 float left = q.magnitude;
                 if (left < .6f || !ends && left < WeaveWide && Vector3.Dot(q, on) < .4f) return Woven(i, to, till, T, top, line);
@@ -89,30 +100,39 @@ namespace ChessFight.BotPlay
                     if (m < .05f) continue;
                     float secs = m / top;
                     if (i == 0) secs += Mathf.Max(0f, top - Mathf.Max(0f, Vector3.Dot(Flat(vel), d / m))) / RouteCourse.Accel * .5f;
-                    if (course.Met((at + p) * .5f, 0f, T + n.T + secs * .5f, OwnBody) || course.Met(p, 0f, T + n.T + secs, OwnBody)) continue;
                     WeaveTo(i, n.X + weaveX[k], n.Z + weaveZ[k], weaveY[k], n.T + secs, k, false, goal, top, sides * WeaveEdge + (n.By >= 0 && n.By != k ? WeaveTurn : 0f));
                 }
-                if (!course.Met(at, 0f, T + n.T + WeaveWait, OwnBody)) WeaveTo(i, n.X, n.Z, n.Y, n.T + WeaveWait, -1, false, goal, top, 0f);
-                if (breath >= .1f && !n.Jump) WeaveLeap(i, n, at, q / Mathf.Max(.01f, left), T, goal, top);
+                WeaveTo(i, n.X, n.Z, n.Y, n.T + WeaveWait, -1, false, goal, top, 0f);
             }
             return double.PositiveInfinity;
         }
 
         float OwnTop => !exhausted && !sparing && breath > .25f ? WayMap.SprintTop : WayMap.RunTop + .3f;
 
+        static long WeaveKey(int x, int z, float t) => ((long)(x & 0xFFFFF) << 40) | ((long)(z & 0xFFFFF) << 20) | (long)Mathf.RoundToInt(t / WeaveWait);
+
+        // Has something a body on that square then, or on the way there?
+        bool WeaveMet(in WeaveNode n, Vector3 at, double T)
+        {
+            if (course.Met(at, 0f, T + n.T, OwnBody)) return true;
+            if (n.By < 0) return false;
+            var u = weave[n.Up];
+            return course.Met(((n.Up == 0 ? hips : course.SquareAt(u.X, u.Z, u.Y)) + at) * .5f, 0f, T + (u.T + n.T) * .5f, OwnBody);
+        }
+
         void WeaveTo(int up, int x, int z, float y, float t, int by, bool jump, Vector3 goal, float top, float extra)
         {
-            long key = ((long)(x & 0xFFFFF) << 40) | ((long)(z & 0xFFFFF) << 20) | (long)Mathf.RoundToInt(t / WeaveWait);
-            if (!weaveSeen.Add(key)) return;
+            if (weaveSeen.Contains(WeaveKey(x, z, t))) return;
             var q = course.SquareAt(x, z, y) - goal;
             weave.Add(new WeaveNode { X = x, Z = z, Y = y, T = t, Up = up, By = (sbyte)by, Jump = jump });
             RouteCourse.Push(weaveHeap, t + extra + WeaveLeft * new Vector2(q.x, q.z).magnitude / top, weave.Count - 1);
         }
 
-        // Over it with a jump, the way it runs (or that it is to go).
-        void WeaveLeap(int i, in WeaveNode n, Vector3 at, Vector3 on, double T, Vector3 goal, float top)
+        // Over what is in the way with a jump, the way it runs (or that it is to go).
+        void WeaveLeap(int i, in WeaveNode n, Vector3 at, int by, Vector3 on, double T, Vector3 goal, float top)
         {
-            var way = n.By >= 0 ? new Vector3(weaveX[n.By], 0f, weaveZ[n.By]).normalized : on;
+            by = by >= 0 ? by : n.By;
+            var way = by >= 0 ? new Vector3(weaveX[by], 0f, weaveZ[by]).normalized : on;
             if (Vector3.Dot(way, on) < .5f) return;
             const float Dt = .0863f;
             float from = n.Y, was = 0f;
@@ -130,7 +150,7 @@ namespace ChessFight.BotPlay
                 z = iz;
                 if (t > OwnUp && over <= 0f)
                 {
-                    WeaveTo(i, x, z, floor, n.T + t - Dt * -over / Mathf.Max(.01f, was - over) + .04f, n.By, true, goal, top, WeaveJump);
+                    WeaveTo(i, x, z, floor, n.T + t - Dt * -over / Mathf.Max(.01f, was - over) + .04f, by, true, goal, top, WeaveJump);
                     return;
                 }
                 was = over;

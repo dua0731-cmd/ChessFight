@@ -42,7 +42,7 @@ namespace ChessFight.BotPlay
                 float turn = (k - OpenWays / 2) * OpenTurn / (OpenWays / 2);
                 openWay[k] = Quaternion.Euler(0f, turn, 0f) * on;
                 openAlong[k] = Mathf.Min(3.7f, speed * Mathf.Cos(turn * Mathf.Deg2Rad));
-                openGain[k] = here - course.LeftFrom(hips + openWay[k] * ((Mathf.Max(openAlong[k], 3.2f) + HopBoost) * JumpFar)) - Mathf.Abs(turn) * .003f;
+                openGain[k] = here - course.LeftFrom(hips + openWay[k] * ((Mathf.Max(openAlong[k], HopSlow) + HopBoost) * JumpFar)) - Mathf.Abs(turn) * .003f;
             }
             for (int n = 0; n < OpenTries; n++)
             {
