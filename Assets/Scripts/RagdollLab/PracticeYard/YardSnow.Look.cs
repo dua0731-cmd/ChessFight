@@ -45,7 +45,7 @@ namespace ChessFight.RagdollLab
         readonly Dictionary<Mesh, Mittens> mittens = new Dictionary<Mesh, Mittens>();
         Material snowLook, ballLook, stoneLook;
         Mesh ballMesh, stoneMesh;
-        ParticleSystem powder, crumbs, flakes;
+        ParticleSystem mist, powder, crumbs, clods, flakes;   // (mist: breath, white and thin; crumbs: off a ball; clods: up from the ground)
         readonly List<AudioSource> voices = new List<AudioSource>();
         int nextVoice, packed, thrown, rolled;
         AudioClip crunch, pat, whoosh, thud, clack, crumble, chime;
@@ -81,16 +81,12 @@ namespace ChessFight.RagdollLab
                 LastSceneArt.Part(ground, "Drift", Own(sheet.Mesh), snowLook, Vector3.zero, null, null, false);
             }
             BuildBigLook();
-            powder = YardEffects.Particles(transform, "Snow powder", Own(YardEffects.PuffLook(new Color(.95f, .97f, 1f))), 700, .12f, 2.4f, 3.2f);
+            mist = YardEffects.Particles(transform, "Breath", Own(YardEffects.PuffLook(new Color(.95f, .97f, 1f))), 200, .12f, 2.4f, 3.2f);
+            powder = YardSnowPuffs.Particles(transform, "Snow powder", 700, out var puffLook);
+            Own(puffLook);
             flakes = YardEffects.Particles(transform, "Snowfall", Own(YardEffects.PuffLook(new Color(1f, 1f, 1f, .85f))), 600, 0f, 1f);
-            crumbs = YardEffects.Particles(transform, "Snow crumbs", ballLook, 400, 1f, .15f);
-            if (crumbs != null)
-            {
-                var draw = crumbs.GetComponent<ParticleSystemRenderer>();
-                draw.renderMode = ParticleSystemRenderMode.Mesh;
-                draw.mesh = ballMesh;
-                draw.receiveShadows = true;
-            }
+            crumbs = Solid(YardEffects.Particles(transform, "Snow crumbs", ballLook, 400, 1f, .15f), ballMesh);
+            clods = Solid(YardEffects.Particles(transform, "Snow clods", snowLook, 500, 1.1f, .7f), Own(Lump("Yard clod", 1f, .3f, .8f, 17, 8, 5, ClodBlue)));
             for (int i = 0; i < Voices; i++)
             {
                 var voice = YardEffects.Voice(transform, "Snow sound", 3.5f, 30f);
@@ -102,6 +98,17 @@ namespace ChessFight.RagdollLab
             BuildWeather();
             view = ViewShare;
             steady = SteadyIn;
+        }
+
+        // Particles that are pieces of snow, not clouds of it.
+        static ParticleSystem Solid(ParticleSystem system, Mesh piece)
+        {
+            if (system == null) return null;
+            var draw = system.GetComponent<ParticleSystemRenderer>();
+            draw.renderMode = ParticleSystemRenderMode.Mesh;
+            draw.mesh = piece;
+            draw.receiveShadows = true;
+            return system;
         }
 
         void OnDestroy()
@@ -136,8 +143,8 @@ namespace ChessFight.RagdollLab
             return 1f + rough * 1.4f * bump;
         }
 
-        // A ball with an uneven skin (rough: a share of its radius), pressed flat by `flat`.
-        static Mesh Lump(string title, float radius, float rough, float flat, int seed, int around = 20, int rings = 12)
+        // A ball with an uneven skin (rough: a share of its radius), pressed flat by `flat`; blue: how blue it is all over.
+        static Mesh Lump(string title, float radius, float rough, float flat, int seed, int around = 20, int rings = 12, float blue = 0f)
         {
             var points = new Vector3[(rings + 1) * (around + 1)];
             var spots = new Vector2[points.Length];
@@ -152,7 +159,7 @@ namespace ChessFight.RagdollLab
                     // On the snow's picture (YardSnowField.Tones): white with faint clouds, a little bluer in its hollows. It hangs on
                     // the place alone, so that no seam runs down the ball.
                     float cloud = Mathf.PerlinNoise(d.x * 1.6f + 12f, d.y * 1.6f + d.z + 8f) + Mathf.PerlinNoise(d.z * 2.7f + 41f, d.y * 2.7f - d.x + 23f);
-                    spots[j * (around + 1) + i] = new Vector2(YardSnowField.OnTones(Mathf.Clamp01(.13f * cloud + 2.5f * (1f - skin))), .4f * d.x + .9f * d.y + .3f * d.z);
+                    spots[j * (around + 1) + i] = new Vector2(YardSnowField.OnTones(Mathf.Clamp01(blue + .13f * cloud + 2.5f * (1f - skin))), .4f * d.x + .9f * d.y + .3f * d.z);
                 }
             var tris = new List<int>();
             for (int j = 0; j < rings; j++)
@@ -234,8 +241,8 @@ namespace ChessFight.RagdollLab
             {
                 t.scooped = true;
                 Scoops++;
-                Vector3 front = Front(pawn);
-                Hole(pawn.Hips.position + front * .3f, front, .085f, .07f, .2f, .45f);
+                Vector3 front = Front(pawn), out_ = pawn.Hips.position + front * .3f;
+                if (Hole(out_, front, .085f, .07f, .2f, .45f)) Clods(new Vector3(out_.x, SnowTop(out_) + .03f, out_.z), Vector3.up * 1.7f - front * .3f, 4, .6f, .018f);
             }
             // Patting: a crumb falls now and then.
             if (hands.Kneading && had && seen && UnityEngine.Random.value < dt * 26f) Crumbs(t.ballAt, Vector3.down * .3f, 1, .5f, .16f);
@@ -263,7 +270,8 @@ namespace ChessFight.RagdollLab
                 there.y += SnowRules.HeapRadius - pawn.standHeight;
                 want = Vector3.Lerp(want, there, Mathf.Clamp01(down * 2f));
                 grown = Mathf.Lerp(1f, SnowRules.HeapRadius / L.SnowballRadius, down);
-                if (UnityEngine.Random.value < dt * 16f) Powder(there, Vector3.up * .5f, 1, .6f, .2f);
+                if (UnityEngine.Random.value < dt * 16f) Powder(there, Vector3.up * .5f, 1, .6f, .22f);
+                if (UnityEngine.Random.value < dt * 20f) Clods(there - Vector3.up * (SnowRules.HeapRadius - .05f), Vector3.up * 1.7f, 1, .8f, .021f);
             }
             bool fresh = !had;
             Vector3 body = pawn.Hips.position;
@@ -550,7 +558,10 @@ namespace ChessFight.RagdollLab
             }
         }
 
-        // ------------------------------------------------------------------ powder and crumbs
+        // ------------------------------------------------------------------ powder, crumbs and clods
+
+        /// <summary>Clods are a little blue all over, as freshly turned snow is: on the snow a white one is not seen.</summary>
+        const float ClodBlue = .3f;
 
         void Powder(Vector3 at, Vector3 way, int count, float burst, float size)
         {
@@ -559,8 +570,22 @@ namespace ChessFight.RagdollLab
                 powder.Emit(new ParticleSystem.EmitParams
                 {
                     position = at + UnityEngine.Random.insideUnitSphere * (size * .25f), velocity = way + UnityEngine.Random.insideUnitSphere * burst,
-                    startSize = size * UnityEngine.Random.Range(.6f, 1.15f), startLifetime = UnityEngine.Random.Range(.3f, .75f),
-                    startColor = new Color(1f, 1f, 1f, .75f), rotation = UnityEngine.Random.Range(0f, 360f),
+                    startSize = size * UnityEngine.Random.Range(.6f, 1.15f), startLifetime = UnityEngine.Random.Range(.35f, .8f),
+                    startColor = new Color(1f, 1f, 1f, .8f), rotation = UnityEngine.Random.Range(-28f, 28f),
+                }, 1);
+        }
+
+        // Pieces of the ground's snow that a foot or a fall throws up, so large (their radius, m) that they show from where the
+        // player's camera stands; they fall back into it.
+        void Clods(Vector3 at, Vector3 way, int count, float burst, float size)
+        {
+            if (clods == null) return;
+            for (int i = 0; i < count; i++)
+                clods.Emit(new ParticleSystem.EmitParams
+                {
+                    position = at + UnityEngine.Random.insideUnitSphere * .05f, velocity = way * UnityEngine.Random.Range(.7f, 1.15f) + UnityEngine.Random.insideUnitSphere * burst,
+                    startSize = size * Mathf.Lerp(.5f, 1.4f, UnityEngine.Random.value * UnityEngine.Random.value), startLifetime = UnityEngine.Random.Range(.6f, 1.1f),
+                    startColor = Color.white, rotation3D = UnityEngine.Random.insideUnitSphere * 180f, angularVelocity3D = UnityEngine.Random.insideUnitSphere * 420f,
                 }, 1);
         }
 
@@ -615,8 +640,8 @@ namespace ChessFight.RagdollLab
                 t.slid = 0f;
                 Vector3 before = (Vector3.Dot(head - chest, way) > 0f ? head : chest) + way / fast * .2f;
                 before.y = .08f;
-                Powder(before, way * .35f + Vector3.up * 1.1f, 3, .7f, .3f);
-                Crumbs(before, way * .3f + Vector3.up * .8f, 2, .9f, .5f);
+                Powder(before, way * .35f + Vector3.up * 1.1f, 3, .7f, .32f);
+                Clods(before, way * .45f + Vector3.up * 2f, 3, .9f, .026f);
             }
         }
 
@@ -634,9 +659,9 @@ namespace ChessFight.RagdollLab
             {
                 // Out from under it all round, and on the way it came.
                 Vector3 side = Quaternion.Euler(0f, 36f * i + UnityEngine.Random.Range(-12f, 12f), 0f) * Vector3.forward;
-                Powder(at + side * .32f, side * 1.1f + way * .25f + Vector3.up * .9f, 2, .4f, .42f);
+                Powder(at + side * .32f, side * 1.3f + way * .25f + Vector3.up * .9f, 2, .4f, .42f);
+                Clods(at + side * .28f, side * 1.4f + way * .3f + Vector3.up * 2.1f, 2, .7f, .03f);
             }
-            Crumbs(at, way * .3f + Vector3.up * 1.2f, 16, 1.7f, .8f);
             Sound(thud, at, .6f, UnityEngine.Random.Range(.58f, .66f));
             Sound(crunch, at, .5f, .8f);
             // The snow comes from under it: a dive ends with a white face.

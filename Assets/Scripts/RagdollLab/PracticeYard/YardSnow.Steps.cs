@@ -147,12 +147,11 @@ namespace ChessFight.RagdollLab
             prints.Add(at, toes, wide, far, Mathf.Lerp(0.45f, 1f, fresh), now, Drags * Mathf.InverseLerp(0.4f, 2.6f, fast));
             StepSound(pawn, at, fast, Mathf.Lerp(0.6f, 1f, fresh), t.seat != null && t.seat == course.Local);
             if (away > PuffsWithin) return;
-            // A little of it flies up behind, more of it the faster it goes and the less it is trodden.
+            // It flies up behind: more of it, and higher, the faster it goes and the less it is trodden.
             Vector3 low = new Vector3(at.x, SnowTop(at) + 0.02f, at.z), back = -way;
-            bool runs = fast > 1.7f;
-            int puffs = f.sprint ? 3 : runs ? 2 : 1;
-            Powder(low + back * 0.04f, back * (fast * 0.14f) + Vector3.up * (0.25f + fast * 0.17f), puffs, 0.35f, (runs ? 0.17f : 0.12f) * Mathf.Lerp(0.7f, 1.1f, fresh));
-            if (runs && (f.sprint || Random.value < 0.6f)) Crumbs(low, back * (fast * 0.2f) + Vector3.up * (0.6f + fast * 0.16f), f.sprint ? 2 : 1, 0.6f, 0.4f);
+            float quick = Mathf.InverseLerp(0.6f, 3.6f, fast), much = Mathf.Lerp(0.65f, 1f, fresh);
+            Powder(low + back * 0.05f, back * (fast * 0.2f) + Vector3.up * (0.3f + 0.8f * quick), 1 + (int)(2.6f * quick), 0.35f, Mathf.Lerp(0.13f, 0.3f, quick) * much);
+            Clods(low, back * (fast * 0.32f) + Vector3.up * (0.8f + 2.3f * quick), (int)(1f + 6f * quick * much + Random.value), 0.3f + 0.5f * quick, Mathf.Lerp(0.015f, 0.026f, quick));
         }
 
         // Out of the snow, on the floor: what is left on its soles comes off, step by step; and at the first some of it still sits on
@@ -163,7 +162,7 @@ namespace ChessFight.RagdollLab
             if (!FeelMap(at + Vector3.up * 0.3f, Vector3.down, 0.55f, out Vector3 floor, out Vector3 normal) || normal.y < 0.96f) return;
             prints.AddWhite(floor, toes, wide, far, Mathf.Lerp(0.4f, 0.95f, t.carries), now);
             if (t.carries > 1f - 1.5f / CarriedOut) Stick(t.pawn.skin, at + toes * (far * 0.45f) + Vector3.up * 0.06f, Vector3.down - toes * 0.4f, 0.62f);
-            if (Random.value < t.carries) Crumbs(floor + Vector3.up * 0.04f, going * 0.25f + Vector3.up * 0.6f, 1, 0.4f, 0.35f);
+            if (Random.value < t.carries) Clods(floor + Vector3.up * 0.04f, going * 0.25f + Vector3.up * 0.9f, 1 + (int)(2f * t.carries), 0.4f, 0.017f);
             t.carries = t.carries > 1.01f / CarriedOut ? t.carries - 1f / CarriedOut : 0f;
         }
 
@@ -190,12 +189,14 @@ namespace ChessFight.RagdollLab
             middle.y = SnowTop(middle);
             Sound(landed, middle, Mathf.Lerp(0.32f, 0.85f, hard), Mathf.Lerp(1.12f, 0.84f, hard) * Pitch(t.pawn));
             if (away > PuffsWithin) return;
-            for (int i = 0; i < 8; i++)
+            // A ring of it, low over the ground, and clods out of the hole.
+            int round = 8 + (int)(6f * hard);
+            for (int i = 0; i < round; i++)
             {
-                Vector3 side = Quaternion.Euler(0f, 45f * i + Random.Range(-14f, 14f), 0f) * Vector3.forward;
-                Powder(middle + side * 0.17f, side * (0.8f + 1.5f * hard) + going * 0.2f + Vector3.up * (0.5f + 0.7f * hard), hard > 0.5f ? 2 : 1, 0.3f, 0.24f + 0.2f * hard);
+                Vector3 side = Quaternion.Euler(0f, 360f * i / round + Random.Range(-10f, 10f), 0f) * Vector3.forward;
+                Powder(middle + side * 0.18f, side * (1.4f + 2.2f * hard) + going * 0.2f + Vector3.up * (0.35f + 0.6f * hard), 1, 0.25f, 0.25f + 0.2f * hard);
+                Clods(middle + side * 0.14f, side * (0.8f + 1.1f * hard) + going * 0.25f + Vector3.up * (1.5f + 1.5f * hard), (int)(1f + 1.6f * hard + Random.value), 0.4f, 0.019f + 0.013f * hard);
             }
-            Crumbs(middle, going * 0.15f + Vector3.up * (0.9f + 1.1f * hard), 5 + (int)(9f * hard), 1.1f + hard, 0.55f);
         }
 
         // Between its steps: it leaps, it stops short, it stands there, it breathes.
@@ -239,8 +240,8 @@ namespace ChessFight.RagdollLab
             Leaps++;
             if (Away(feet) > PuffsWithin) return;
             Vector3 low = new Vector3(feet.x, snow + 0.03f, feet.z), going = Flat(t.pace);
-            Powder(low, going * 0.3f + Vector3.up * 1.1f, 5, 0.6f, 0.24f);
-            Crumbs(low + Vector3.up * 0.05f, going * 0.45f + Vector3.up * 1.7f, 5, 0.7f, 0.5f);
+            Powder(low, going * 0.3f + Vector3.up * 1.2f, 5, 0.7f, 0.28f);
+            Clods(low, going * 0.5f + Vector3.up * 2.5f, 7, 0.8f, 0.023f);
             Sound(crumble, low, 0.16f, 1.25f * Pitch(t.pawn));
         }
 
@@ -252,9 +253,12 @@ namespace ChessFight.RagdollLab
             Stops++;
             if (Away(feet) > PuffsWithin) return;
             Vector3 low = new Vector3(feet.x, snow + 0.02f, feet.z) + t.went * 0.12f, across = Vector3.Cross(Vector3.up, t.went);
-            for (int i = -1; i <= 1; i++)
-                Powder(low + across * (0.1f * i), t.went * (1.1f + 1.4f * hard) + across * (0.5f * i) + Vector3.up * (0.7f + 0.5f * hard), 2, 0.4f, 0.2f + 0.12f * hard);
-            Crumbs(low, t.went * (1.2f + 1.3f * hard) + Vector3.up * 0.9f, 3 + (int)(4f * hard), 0.8f, 0.5f);
+            for (int i = -2; i <= 2; i++)
+            {
+                Vector3 fan = (t.went + across * (0.3f * i)).normalized;
+                Powder(low + across * (0.07f * i), fan * (1.7f + 2f * hard) + Vector3.up * (0.7f + 0.6f * hard), hard > 0.5f ? 2 : 1, 0.35f, 0.24f + 0.13f * hard);
+                Clods(low + across * (0.07f * i), fan * (1.3f + 1.4f * hard) + Vector3.up * (1.5f + 1.1f * hard), 2 + (int)(2f * hard), 0.5f, 0.02f + 0.009f * hard);
+            }
             Sound(slide, low, 0.2f + 0.25f * hard, Random.Range(0.95f, 1.1f) * Pitch(t.pawn));
         }
 
@@ -290,8 +294,8 @@ namespace ChessFight.RagdollLab
 
         void Breath(Vector3 at, Vector3 way, float thick)
         {
-            if (powder == null) return;
-            powder.Emit(new ParticleSystem.EmitParams
+            if (mist == null) return;
+            mist.Emit(new ParticleSystem.EmitParams
             {
                 position = at + Random.insideUnitSphere * 0.015f, velocity = way + Random.insideUnitSphere * 0.07f, startSize = Random.Range(0.075f, 0.12f), startLifetime = Random.Range(0.9f, 1.35f),
                 startColor = new Color(1f, 1f, 1f, thick), rotation = Random.Range(0f, 360f),
@@ -324,7 +328,8 @@ namespace ChessFight.RagdollLab
             if (!Hole(into, flat, 0.08f, 0.08f + Mathf.Min(0.035f, along * 0.003f), 0.18f, 0.5f, Mathf.Min(0.06f, along * 0.005f))) return;
             Sunk++;
             into.y = SnowTop(into);
-            Powder(into, Vector3.up * 1.7f + flat * 0.06f, 7, 0.6f, 0.4f);
+            Powder(into, Vector3.up * 1.7f + flat * 0.06f, 6, 0.6f, 0.36f);
+            Clods(into, Vector3.up * 2.4f + flat * 0.05f, 6, 0.9f, 0.022f);
             Sound(crunch, into, 0.55f, 0.72f);
         }
 

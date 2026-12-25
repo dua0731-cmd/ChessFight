@@ -323,7 +323,9 @@ namespace ChessFight.RagdollLab
             if (!snow) return;
             Vector3 ahead = moved / far, across = Vector3.Cross(Vector3.up, ahead);
             for (int i = 0, n = 1 + (int)(large * 3f); i < n; i++)
-                Powder(foot + ahead * (r * .6f) + across * (Random.Range(-.5f, .5f) * r * (n > 1 ? 1f : 0f)) + Vector3.up * .06f, ahead * (fast * .25f) + Vector3.up * .7f, fast > 3f ? 6 : 2, .5f, .2f + r * .25f);
+                Powder(foot + ahead * (r * .6f) + across * (Random.Range(-.5f, .5f) * r * (n > 1 ? 1f : 0f)) + Vector3.up * .06f, ahead * (fast * .25f) + Vector3.up * .7f, fast > 3f ? 5 : 2, .5f, .2f + r * .25f);
+            // And its skin lifts some of it behind.
+            if (fast > .8f) Clods(foot - ahead * (r * .45f) + Vector3.up * (r * .12f), Vector3.up * (1.1f + .35f * Mathf.Min(fast, 5f)) - ahead * (fast * .1f), 1 + (int)(3f * large + Mathf.Min(fast, 4f) * .5f), .5f + .4f * large, .017f + .02f * large);
         }
 
         // Whom a ball bowls over, as this screen sees it: somebody goes down beside one that is rolling. Several of them in one go
