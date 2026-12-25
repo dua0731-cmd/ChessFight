@@ -19,7 +19,7 @@ STALL_FRONT, SORT_HALF, STALL_Y0, STALL_Y1 = 23.5, 26.0, 82.0, 129.5
 CONVEYOR_Y, HATCH_HALF, HATCH_TOP = 88.0, 1.15, 3.2
 STORE_FRONT, STORE_Y0, STORE_Y1 = 20.11, 97.8, 113.4
 LOFT_Y0, LOFT_Y1, LOFT_HALF, LOFT_TOP, LOFT_END_TOP = 113.4, 116.6, 12.0, 2.4, 4.4
-BERTH_Y, BERTH_XS = 127.4, (-18.0, -9.0, 0.0, 9.0, 18.0)   # R1175: SortingYardRules.BerthZ - 24, BerthX
+BERTH_Y, BERTH_XS = 128.2, (-18.0, -9.0, 0.0, 9.0, 18.0)   # R1175: SortingYardRules.BerthZ - 24, BerthX
 BERTH_OPEN, BERTH_HALF, BERTH_TOP = 1.8, 1.2, 2.7
 # R1175: the log pond across the crane field (SortingYardRules.PondZ0/Z1 - 24; its bed RoyalCarriageYard.PondBed), and the
 # cranes whose rafts bridge it (CraneX, CraneZ - 24, CraneAngle, where a raft's ends lie).
@@ -77,7 +77,7 @@ def yard_and_walls(col):
     return parts
 
 
-PILASTER_YS = (91.5, 101.0, 110.5, 120.0, 129.5, 139.0)   # every second stall post; clear of the heavy berth's posts (123.8 - 127.4)
+PILASTER_YS = (91.5, 101.0, 110.5, 120.0, 131.4, 139.0)   # every second stall post; clear of the heavy berth's posts (126.6 - 129.8)
 STRING_Z0, STRING_Z1, PILASTER_TOP, PROUD = 4.75, 5.0, 10.15, .09
 
 

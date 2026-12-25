@@ -95,6 +95,7 @@ namespace ChessFight.PawnRush
                  + "either bank, only along the bank or away (a raft coming down askew over its dock)")]
         public Vector2 shore;
         public Transform shoreFrame;
+        const float ShoreEdge = .9f, ShoreOff = .8f;
         [Tooltip("R662: the push (m/s) of a hit that knocks down, if not negative - kept under the part's own speed, a low load "
                  + "sweeping into the legs tips the character over itself and passes on, instead of driving it ahead to hit it "
                  + "again; staggers keep the usual push")]
@@ -407,6 +408,10 @@ namespace ChessFight.PawnRush
                     var bank = change - across * (into * toWater);
                     if (bank.sqrMagnitude > 1e-4f) change = bank.normalized * change.magnitude;
                 }
+                // Right at the edge, off it as well: sliding along it knocked down, they rolled over it.
+                float edge = Mathf.Abs(z - (toWater > 0f ? shore.x : shore.y));
+                if (edge < ShoreEdge && change.sqrMagnitude > 1e-4f)
+                    change = (change.normalized - across * (toWater * ShoreOff)).normalized * change.magnitude;
             }
             // R659: knocked down a moment ago by another of the yard's hazards (a crate, then a passing horse; a slam's
             // wave, then a crate) it is only pushed and let through, not knocked down again: no chain of knockdowns.

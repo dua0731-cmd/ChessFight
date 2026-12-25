@@ -31,14 +31,16 @@ namespace ChessFight.PawnRush.Editor
     // looks and feels is for a person.
     //   Unity -batchmode -projectPath <copy> -executeMethod ChessFight.PawnRush.Editor.SectionCourtCheck.RunBatch -logFile <file>
     //         [-courtSections 1-1,2-4] [-courtGames C,H]        (Tools/Run-SectionCourts.ps1 does it on a copy of the project)
-    // Results: Logs/SectionCourts/report.txt, <section>_<game>_<view>.jpg, sheet_early.jpg and sheet_mid.jpg.
+    // Results: Logs/SectionCourts/report.txt, <section>_<game>_<view>.jpg, sheet_early.jpg and sheet_mid.jpg; for each
+    // section's first mini-game all its views on one picture (views_<section>.jpg) and the way in as the game camera sees it
+    // (way_<section>.jpg, C4's pictures).
     [InitializeOnLoad]
     public static class SectionCourtCheck
     {
         const string ActiveKey = "ChessFight.R1178.Courts.Play", ExitKey = "ChessFight.R1178.Courts.Exit", BadKey = "ChessFight.R1178.Courts.Bad";
         const string Folder = "Logs/SectionCourts", ScenePath = "Assets/Scenes/PawnRush_Sections.unity",
             SetPath = "Assets/Settings/PawnRushSections.asset", PawnPath = "Assets/Prefabs/RagdollPawn.prefab";
-        const int Width = 1600, Height = 900, ThumbWidth = 480, ThumbHeight = 270, Seed = 7;
+        const int Width = 1600, Height = 900, ThumbWidth = 480, ThumbHeight = 270, PageWidth = 800, PageHeight = 450, Seed = 7;
         const float MostStep = .35f, MostJump = .15f;
         const double GiveUp = 2400;   // real seconds in Play Mode
 
@@ -162,9 +164,10 @@ namespace ChessFight.PawnRush.Editor
         {
             readonly List<string> red = new List<string>();
             readonly Dictionary<string, Color32[]> thumbs = new Dictionary<string, Color32[]>();
+            List<Color32[]> page;    // the views of the pair at hand, for its section's one picture
             Camera eye;
-            RenderTexture full, small, thumb, tiny;
-            Texture2D fullRead, smallRead, thumbRead, tinyRead;
+            RenderTexture full, small, thumb, half, tiny;
+            Texture2D fullRead, smallRead, thumbRead, halfRead, tinyRead;
             PawnRushRound round;
             PawnRushSectionSet slots;
             GameObject shelf;        // sections without their court, to compare with (never awake)
@@ -186,7 +189,7 @@ namespace ChessFight.PawnRush.Editor
             void OnDestroy()
             {
                 Application.logMessageReceived -= Heard;
-                foreach (var rt in new[] { full, small, thumb, tiny }) if (rt != null) rt.Release();
+                foreach (var rt in new[] { full, small, thumb, half, tiny }) if (rt != null) rt.Release();
             }
 
             IEnumerator Start()
@@ -272,10 +275,12 @@ namespace ChessFight.PawnRush.Editor
                 full = Texture(Width, Height, 24, pipe != null ? pipe.msaaSampleCount : 1);
                 small = Texture(320, 180, 24, 1);
                 thumb = Texture(ThumbWidth, ThumbHeight, 0, 1);
+                half = Texture(PageWidth, PageHeight, 0, 1);
                 tiny = Texture(4, 4, 0, 1);
                 fullRead = new Texture2D(Width, Height, TextureFormat.RGB24, false);
                 smallRead = new Texture2D(320, 180, TextureFormat.RGB24, false);
                 thumbRead = new Texture2D(ThumbWidth, ThumbHeight, TextureFormat.RGB24, false);
+                halfRead = new Texture2D(PageWidth, PageHeight, TextureFormat.RGB24, false);
                 tinyRead = new Texture2D(4, 4, TextureFormat.RGBA32, false);
             }
 
@@ -332,6 +337,7 @@ namespace ChessFight.PawnRush.Editor
             IEnumerator Pair(string pair, int slot, GameObject section, GameObject game, GameObject next, bool all)
             {
                 red.Clear();
+                page = all ? new List<Color32[]>() : null;
                 yield return Build(slot, section, game, next);
                 var dock = Game.GetComponent<SectionCourtDock>();
                 float apart = Vector3.Distance(Before.ExitWorld.position, Game.EntryWorld.position);
@@ -354,7 +360,9 @@ namespace ChessFight.PawnRush.Editor
                 }
                 Check("C1 " + pair, stands && red.Count == 0, (stands ? "in " + dock.CourtId : "no court, or " + F(apart) + " m off the exit") +
                     (red.Count == 0 ? "" : "; " + red.Count + " errors: " + string.Join(" | ", red.Take(4))));
-                if (all) yield return Cost(pair, slot, section, game);
+                if (!all) yield break;
+                yield return Cost(pair, slot, section, game);
+                Together("views_" + Short(section), page, 4, PageWidth, PageHeight);
             }
 
             // ----------------------------------------------------------------------------------------------- C2, C3: the way
@@ -524,6 +532,7 @@ namespace ChessFight.PawnRush.Editor
                 float exit = ProgressPath.Length(way);
                 way.Add(W(0f, 0f, 20f));
                 var list = new List<float>();
+                var seen = new List<Color32[]>();
                 float most = 0f, where = 0f;
                 for (float d = -20f; d <= 16f; d += 2f)
                 {
@@ -534,6 +543,7 @@ namespace ChessFight.PawnRush.Editor
                     Behind(at, on.sqrMagnitude > 1e-4f ? on.normalized : Before.ExitWorld.rotation * Vector3.forward);
                     for (int i = 0; i < 4; i++) { Draw(small); yield return null; }
                     float luma = Luma(small, smallRead);
+                    seen.Add(smallRead.GetPixels32());
                     if (list.Count > 0 && Mathf.Abs(luma - list[list.Count - 1]) > most)
                     {
                         most = Mathf.Abs(luma - list[list.Count - 1]);
@@ -544,6 +554,7 @@ namespace ChessFight.PawnRush.Editor
                 float section = list.Take(8).Average(), court = list.Skip(11).Average();
                 Check("C4 " + pair + " light", most <= MostJump, "section " + F(section) + ", court " + F(court) + " (0 black, 1 white); most in 2 m " + F(most) + " at " + F(where) +
                     " m; every 2 m from -20: " + string.Join(" ", list.Select(v => F(v))));
+                Together("way_" + pair.Split('_')[0], seen, 5, small.width, small.height);
             }
 
             // OrbitCamera in Pawn Rush: 6 m behind, 15 degrees down, 0.6 m over the feet, over the right shoulder (GfxShots).
@@ -650,6 +661,12 @@ namespace ChessFight.PawnRush.Editor
                 File.WriteAllBytes(Path.Combine(Folder, pair + "_" + view + ".jpg"), fullRead.EncodeToJPG(88));
                 Graphics.Blit(full, thumb);
                 float luma = Luma(thumb, thumbRead);
+                if (page != null)
+                {
+                    Graphics.Blit(full, half);
+                    Read(half, halfRead);
+                    page.Add(halfRead.GetPixels32());
+                }
                 string said = "      picture " + pair + "_" + view + ".jpg, light " + F(luma);
                 if (look)
                 {
@@ -695,6 +712,20 @@ namespace ChessFight.PawnRush.Editor
                 into.ReadPixels(new Rect(0f, 0f, from.width, from.height), 0, 0);
                 into.Apply();
                 RenderTexture.active = before;
+            }
+
+            // Pictures of one size on one, in rows from the top left.
+            void Together(string name, List<Color32[]> pictures, int across, int width, int height)
+            {
+                if (pictures == null || pictures.Count == 0) return;
+                int down = (pictures.Count + across - 1) / across;
+                var sheet = new Texture2D(across * width, down * height, TextureFormat.RGB24, false);
+                sheet.SetPixels32(new Color32[across * width * down * height]);
+                for (int i = 0; i < pictures.Count; i++)
+                    sheet.SetPixels32(i % across * width, (down - 1 - i / across) * height, width, height, pictures[i]);
+                sheet.Apply();
+                File.WriteAllBytes(Path.Combine(Folder, name + ".jpg"), sheet.EncodeToJPG(80));
+                Destroy(sheet);
             }
 
             // One picture of all: a section a pair of rows (from it, inside), a mini-game a column.

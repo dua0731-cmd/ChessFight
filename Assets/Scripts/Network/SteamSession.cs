@@ -420,7 +420,9 @@ namespace ChessFight.Network
         //      shoves nobody into the pond. No packet changed, but a v99 PC would build them where they were.
         // v101 (R1177, 2026-12-25): the grand stair hall's ceiling is open over its clock gate (StairHallVault). Every PC plans
         //      the eagles' way from the section as it stands, so an older PC would fly them another way out of the hall.
-        public const string Protocol = "chessfight.dua0731.network.v101";
+        // v102 (R1175, 2026-12-25): the carriage yard's berths stand 0.8 m further north and their waves run 2.5 m, and a raft
+        //      coming down shoves those at the pond's edge off it. No packet changed, but a v101 PC would build them elsewhere.
+        public const string Protocol = "chessfight.dua0731.network.v102";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
         public const uint DevAppId = 480;
