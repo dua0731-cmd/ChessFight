@@ -34,13 +34,13 @@ namespace ChessFight.BotPlay
             }
             foreach (var m in eyes.Movers)
             {
-                if (m.Section != Section || m.Dead || !m.HasSwept || m.Shapes.Length == 0 || m.Type == "PushGate" || !By(m.Swept, .8f)) continue;
+                if (m.Section != Section || m.Dead || !m.HasSwept || m.Shapes.Length == 0 || m.Type == "PushGate" || !By(m.Swept, .8f) || Rolls(m)) continue;
                 if (x == null) x = new Cross();
                 x.Near.Add(m);
             }
             foreach (var d in dangers)
             {
-                if (!By(d.Box, 1f)) continue;
+                if (!By(d.RouteBox, 1f)) continue;
                 if (x == null) x = new Cross();
                 x.Threats.Add(d);
             }
@@ -60,8 +60,9 @@ namespace ChessFight.BotPlay
 
         public bool Crossed(Clip from, Clip to) => CrossOf(from, to) != null;
 
-        // A piece that can be gone on to from that one at any time: nothing comes near it, nor over the way there.
-        public bool AnyTime(Clip from, Clip to) => Plain(to) && !Crossed(from, to);
+        // A piece that can be gone on to from that one at any time: nothing comes near it, nor over the way there, and it goes up
+        // no wall, where bots take turns.
+        public bool AnyTime(Clip from, Clip to) => Plain(to) && !GoesUp(to) && !Crossed(from, to);
 
         // Off the end of a piece no sooner than `end`, and on to the start of the next for `start`, as RoutePilot.Approach
         // walks it (a moment early, then standing there): does nothing meet it?

@@ -13,7 +13,7 @@ namespace ChessFight.BotPlay
         {
             public Bot Owner;
             public int Life;
-            public float CheckAt, ReadyAt, AgainAt, AimUntil, DashAt, ThrowAt, LiftUntil;
+            public float CheckAt, ReadyAt, AgainAt, AimUntil, DashAt, ThrowAt, LiftUntil, VeerUntil, VeerAgain;
             public Vector3 Aim;
             public RagdollPawn Target;
             public bool Alternate;
@@ -54,19 +54,24 @@ namespace ChessFight.BotPlay
                 padRuns.ContainsKey(b) || mgRuns.ContainsKey(b)) return;
 
             float eagerness = b.Smart != null ? Mathf.Clamp01(b.Smart.P.SkillPress) : .5f;
-            turn.CheckAt = clock + Mathf.Lerp(.31f, .14f, eagerness);
             var pilot = b.Smart?.WayPilotOf;
-            if (pilot != null && (pilot.Prepared != null ? pilot.Prepared.Careful : pilot.Queued || pilot.HasLeap || pilot.InHands)) return;
+            // (on prepared ways, 12-24: at somebody whenever nothing holds it to its line - a queue at an edge is where a push is worth
+            // most, and they kept both skills for open floor with a second and a half of it ahead: half the casts of the planner's)
+            var ways = NoSkillWill ? null : pilot?.Prepared;
+            turn.CheckAt = clock + (ways != null ? Mathf.Lerp(.16f, .08f, eagerness) : Mathf.Lerp(.31f, .14f, eagerness));
+            if (pilot != null && (ways != null ? ways.Tied(ways.Now) != 0 : pilot.Prepared != null ? pilot.Prepared.Careful : pilot.Queued || pilot.HasLeap || pilot.InHands)) return;
+            bool calmed = ways != null && b.Smart.Calmed;
+            if (ways != null && !calmed && SkillPush(b, ways, clock, eagerness, ref turn, ref input)) return;
             minds.TryGetValue(b, out var mind);
             bool cautious = mind != null && (mind.Intent == "careful" || mind.Intent == "keep_lead");
             bool racing = mind != null && (mind.Intent == "catch_up" || mind.Type.SkillWish == "speed");
             // Prefer a combat opportunity over a travel dash. Alternate comparable options after each attempt.
-            for (int k = 0; k < 2; k++)
+            for (int k = 0; k < 2 && !calmed; k++)
             {
                 int slot = turn.Alternate ? 1 - k : k;
                 if (p.SlotLocked(slot) || p.SlotReadyIn(slot) > 0f) continue;
                 int id = p.SlotSkill(slot);
-                if (id == 0 || id == Id.StepsDiag || id == Id.TwoSteps) continue;
+                if (id == 0 || id == Id.StepsDiag || id == Id.TwoSteps || ways != null && id == Id.DiagHit) continue;
                 // A careful leader protects the rear. A chaser saves risky movement for a clear lane.
                 if (cautious && (id == Id.JumpStomp || id == Id.DiagHit || id == Id.Strongman)) continue;
                 if (racing && id == Id.DiagHit && clock >= turn.DashAt && input.move.sqrMagnitude > .65f) continue;
@@ -83,7 +88,7 @@ namespace ChessFight.BotPlay
                 }
                 turn.Target = foe;
                 turn.Alternate = slot == 0;
-                turn.ReadyAt = clock + Mathf.Lerp(3.1f, 1.45f, eagerness);
+                turn.ReadyAt = clock + Mathf.Lerp(3.1f, 1.45f, eagerness) * (b.Smart != null ? b.Smart.P.G(Gene.Press) : 1f);
                 turn.AgainAt = clock + .12f;
                 turn.ThrowAt = turn.LiftUntil = 0f;
                 SetSkillAim(ref turn, ref input, aim, clock);
@@ -91,6 +96,7 @@ namespace ChessFight.BotPlay
                 return;
             }
 
+            if (ways != null && ways.Careful) return;
             if (clock < turn.DashAt || p.Exhausted || input.move.sqrMagnitude < .65f ||
                 Vector3.Dot(input.move.normalized, p.Facing) < .92f || b.FallsSinceBest > 0) return;
             for (int slot = 0; slot < 2; slot++)
@@ -100,7 +106,7 @@ namespace ChessFight.BotPlay
                 turn.DashAt = clock + .7f;
                 float length = id == Id.StepsDiag ? PawnStepFeel.DistanceOf(p.PawnRushSkills) : p.PawnRushSkills.pawnStepDistance;
                 if (!SkillRunway(p, input.move, length)) return;
-                turn.DashAt = clock + (racing ? 7f : cautious ? 18f : Mathf.Lerp(16f, 9f, eagerness)) + b.Index % 4;
+                turn.DashAt = clock + (racing ? 7f : cautious ? 18f : Mathf.Lerp(16f, 9f, eagerness)) * (ways != null ? .6f : 1f) + b.Index % 4;
                 turn.ReadyAt = clock + .9f;
                 turn.AgainAt = clock + .15f;
                 turn.Target = null;

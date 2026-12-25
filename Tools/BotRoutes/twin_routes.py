@@ -1,15 +1,18 @@
-"""One moving part for another just like it (R1152): python twin_routes.py <lib folder> <out folder>
+"""One moving part for another just like it (R1152): python twin_routes.py <lib folder> <out folder> [--only couple]
 
 The banquet hall's four waiters go one behind the other, each with the same tray and the same tower of plates. A piece was
 gone along on one of them, so a bot with that piece in mind waited for that very one - 13 s, or 26 s once the procession is
 slow - while the other three went by (12-24). Here every piece that rides one of them is put in for the others as well, and
 goes on into the pieces that begin on the same one, whichever the record was on. Everything else of the file stays as it is,
 the old pieces with their numbers (score_routes.py goes on counting); a .tries.json is taken along.
+
+The same for the hall's seven couples: one after another stands still before the dais, every 6.7 s, and three of them had
+been gone along on - bots stood there 90 s where a person takes 12 (12-24). --only: just the group with that in its name, for
+a file that has the others' already.
 """
 import argparse, glob, json, math, os, re, struct
 
-TWINS = {"mid_2-4": r"BH waiter (\d+)$"}            # course: the parts' names, their number in the brackets
-COUNT = {"mid_2-4": 4}
+TWINS = {"mid_2-4": [(r"BH waiter (\d+)$", 4), (r"BH couple (\d+)$", 7)]}   # course: the parts' names with their number in the brackets, how many
 MOVER = 1
 STEP = .05
 
@@ -83,6 +86,7 @@ def main():
     a = argparse.ArgumentParser()
     a.add_argument("lib")
     a.add_argument("out")
+    a.add_argument("--only", default="")
     a = a.parse_args()
     os.makedirs(a.out, exist_ok=True)
     for path in sorted(glob.glob(os.path.join(a.lib, "*.bytes"))):
@@ -93,7 +97,9 @@ def main():
         if key in TWINS:
             f = read(data)
             old = len(f.clips)
-            twins(f, re.compile(TWINS[key]), COUNT[key], tried)
+            for name, count in TWINS[key]:
+                if a.only in name:
+                    twins(f, re.compile(name), count, tried)
             data = write(f)
             read(data)
             print(f"== {key}: {old} pieces, {len(f.clips)} with the twins'; {sum(len(c.next) for c in f.clips)} links")

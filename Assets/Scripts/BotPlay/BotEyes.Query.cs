@@ -307,21 +307,20 @@ namespace ChessFight.BotPlay
             return true;
         }
 
-        // A capsule's top on the vertical line through (x, z), sampled at five points along its segment.
+        // A capsule's top on the vertical line through (x, z): of all the balls along its segment the one that stands highest
+        // there. (Till 12-24 five of them were looked at: along a shaft as long as the wardrobe's scepter there was floor for a
+        // step and then none for the next.)
         static bool CapsuleTop(Vector3 c, Vector3 ax, float half, float r, float x, float z, float slack, out float y)
         {
-            bool any = false;
-            float best = float.MinValue;
-            for (int i = 0; i <= 4; i++)
+            float ex = c.x - x, ez = c.z - z, a = ax.x * ax.x + ax.z * ax.z, s = ax.y >= 0f ? half : -half;
+            if (a > 1e-6f)
             {
-                Vector3 p = c + ax * (half * (i * .5f - 1f));
-                float ex = x - p.x, ez = z - p.z, e2 = ex * ex + ez * ez;
-                if (e2 > (r + slack) * (r + slack)) continue;
-                float top = p.y + Mathf.Sqrt(Mathf.Max(0f, r * r - e2));
-                if (top > best) { best = top; any = true; }
+                float s0 = -(ax.x * ex + ax.z * ez) / a, px = ex + ax.x * s0, pz = ez + ax.z * s0, d2 = px * px + pz * pz;
+                s = Mathf.Clamp(s0 + (d2 < r * r ? ax.y * Mathf.Sqrt((r * r - d2) / a) : 0f), -half, half);
             }
-            y = best;
-            return any;
+            float qx = ex + ax.x * s, qz = ez + ax.z * s, e2 = qx * qx + qz * qz;
+            y = c.y + ax.y * s + Mathf.Sqrt(Mathf.Max(0f, r * r - e2));
+            return e2 <= (r + slack) * (r + slack);
         }
 
         static float CylDistSq(Vector3 p, float r, float h)

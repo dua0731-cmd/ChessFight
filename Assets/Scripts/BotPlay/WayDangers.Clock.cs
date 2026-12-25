@@ -61,6 +61,9 @@ namespace ChessFight.BotPlay
     // shake throws down from are marked: the west beam's north and middle pieces (wall 1.4 m off, the pit under: 12-19
     // s12/s13, 46 and 64 of the shaken there fell, 1 of 4 on the others) and the tie beam's west piece (8 of 9 fell). The
     // way waits on the loft stair's head (off the beams) and crosses the 12 m to the south piece between two rings.
+    // The prepared ways take them by the clock, so for those all seven are marked, but for the places the throw goes along a
+    // beam or against a wall (the corners: that is where one waits for the ring to be over): 25-50 s a bot was lost here by
+    // falls (12-24).
     public sealed class BellDanger : KindDanger
     {
         static readonly int[] Marked = { 0, 1, 5 };
@@ -69,11 +72,17 @@ namespace ChessFight.BotPlay
         readonly float top;
         readonly List<Bounds> areas = new List<Bounds>();
         readonly List<Func<Vector3, bool>> hits = new List<Func<Vector3, bool>>();
+        readonly Matrix4x4 toWorld;
+        readonly Vector4[] beams;
+        readonly Bounds all;
+        readonly Func<Vector3, bool> falls;
+        readonly Dictionary<long, bool> known = new Dictionary<long, bool>();   // (by beam and 0.15 m square: does the throw end in the air?)
 
         public BellDanger(BellRing bell) : base(bell)
         {
             toLocal = bell.transform.worldToLocalMatrix;
-            var beams = WayDangers.Read<Vector4[]>(bell, "beams");
+            toWorld = bell.transform.localToWorldMatrix;
+            beams = WayDangers.Read<Vector4[]>(bell, "beams");
             top = WayDangers.Read<float>(bell, "top");
             foreach (int k in Marked)
             {
@@ -91,11 +100,75 @@ namespace ChessFight.BotPlay
                 else Box.Encapsulate(area);
             }
             if (areas.Count == 0) throw new ArgumentException("no walked beams");
+            for (int k = 0; k < beams.Length; k++)
+            {
+                Vector4 b = beams[k];
+                var area = WayDangers.BoxOf(bell.transform, new Vector3(b.x - .3f, top - .5f, b.z - .3f), new Vector3(b.y + .3f, top + .8f, b.w + .3f));
+                if (k == 0) all = area;
+                else all.Encapsulate(area);
+            }
+            falls = ThrownOff;
+        }
+
+        public override Bounds RouteBox => all;
+
+        // Would the ring throw a pawn whose feet are at p off the floor? (BellRing: the first beam that has them, across it to
+        // the half they stand on)
+        bool ThrownOff(Vector3 p)
+        {
+            var q = toLocal.MultiplyPoint3x4(p);
+            if (q.y < top - .3f || q.y > top + .6f) return false;
+            for (int k = 0; k < beams.Length; k++)
+            {
+                Vector4 b = beams[k];
+                if (q.x < b.x - .15f || q.x > b.y + .15f || q.z < b.z - .15f || q.z > b.w + .15f) continue;
+                bool alongZ = b.w - b.z > b.y - b.x;
+                float lean = alongZ ? q.x - (b.x + b.y) * .5f : q.z - (b.z + b.w) * .5f;
+                if (Mathf.Abs(lean) < .1f) return true;          // (either way)
+                long key = ((long)k << 40) | ((long)(uint)(Mathf.FloorToInt(q.x / .15f) + 4096) << 16) | (uint)(Mathf.FloorToInt(q.z / .15f) + 4096);
+                if (!known.TryGetValue(key, out bool off))
+                    known[key] = off = !Firm(new Vector3(q.x, top, q.z), alongZ ? new Vector3(Mathf.Sign(lean), 0f, 0f) : new Vector3(0f, 0f, Mathf.Sign(lean)));
+                return off;
+            }
+            return false;
+        }
+
+        static readonly RaycastHit[] cast = new RaycastHit[16];
+        const float Slide = 1.7f;                     // m a thrown pawn comes to rest within (3 m/s along, 1 m/s up)
+
+        // Floor all the way the throw takes it, to where a wall stops it.
+        bool Firm(Vector3 from, Vector3 way)
+        {
+            Vector3 dir = toWorld.MultiplyVector(way).normalized, feet = toWorld.MultiplyPoint3x4(from);
+            float reach = Slide;
+            int n = Physics.SphereCastNonAlloc(feet + Vector3.up * .55f, .22f, dir, cast, Slide, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++) if (Still(cast[i])) reach = Mathf.Min(reach, cast[i].distance);
+            for (float s = 0f; ; s = Mathf.Min(reach, s + .2f))
+            {
+                n = Physics.RaycastNonAlloc(feet + dir * s + Vector3.up * .4f, Vector3.down, cast, .9f, ~0, QueryTriggerInteraction.Ignore);
+                bool floor = false;
+                for (int i = 0; i < n && !floor; i++) floor = Still(cast[i]);
+                if (!floor) return false;
+                if (s >= reach) return true;
+            }
+        }
+
+        static bool Still(in RaycastHit h) => h.collider != null && h.rigidbody == null && h.collider.GetComponentInParent<ChessFight.RagdollLab.RagdollPawn>() == null;
+
+        public override void MarkRoute(IWayMarks into, double t, double half)
+        {
+            if (!Off && Rings(t, half)) into.Where(all, falls, false);
         }
 
         public override void Mark(IWayMarks into, double t, double half)
         {
-            if (Off) return;
+            if (Off || !Rings(t, half)) return;
+            for (int i = 0; i < areas.Count; i++) into.Where(areas[i], hits[i], false);
+        }
+
+        // Does it shake at some moment of [t - half, t + half] (a moment before and after put to it)?
+        static bool Rings(double t, double half)
+        {
             double a = t - half, b = t + half, period = T.Tick * T.StrikeEvery;
             long k0 = (long)Math.Floor((a - After - T.RingShake - T.StrikeTime(0)) / period), k1 = (long)Math.Floor((b + Before - T.StrikeTime(0)) / period);
             for (long m = Math.Max(0, k0); m <= k1; m++)
@@ -103,10 +176,9 @@ namespace ChessFight.BotPlay
                 // (R1149: StrikeTime counts in float - 128 s off in a real match's clock; from the first strike there)
                 double strike = Math.Abs(t) < 1e6 ? T.StrikeTime(m) : T.StrikeTime(0) + m * period;
                 double on = strike - Before, off = strike + T.RingShake + After;
-                if (off <= a || on > b) continue;
-                for (int i = 0; i < areas.Count; i++) into.Where(areas[i], hits[i], false);
-                return;
+                if (off > a && on <= b) return true;
             }
+            return false;
         }
     }
 
