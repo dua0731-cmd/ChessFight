@@ -106,6 +106,17 @@ def onsets(e, top, floor):
     return found
 
 
+def faint(level):
+    """A take that is almost silent holds more of the model's own noise than of the sound."""
+    return .4 * max(0.0, -45 - level)
+
+
+def swells(w, peak):
+    """How often the loudness comes and goes: stretches within 12 dB of the peak with more than 0.1 s between them."""
+    up = np.flatnonzero(w > peak - 12)
+    return 1 + int((np.diff(up) > .1 / HOP).sum())
+
+
 def one_shots(x, sr, sound):
     shape, want = sound['shape'], sound['seconds']
     e = curve(x, sr)
@@ -128,7 +139,7 @@ def one_shots(x, sr, sound):
                  filled=float((w > peak - 26).mean()), starts_at=float(w[:max(1, int(.03 / HOP))].max()) - peak,
                  slope=parts[2] - parts[0], middle=parts[1] - max(parts[0], parts[2]), level=peak,
                  blows=sum(1 for o in starts if shape == 'hit' and s + int(.12 / HOP) < o < s + n and e[o:o + 8].max() > peak - 10))
-        p = 0.0
+        p = faint(peak)
         p += .5 * max(0.0, c['before'] + 22)                          # it starts in the tail of the sound before it
         p += .15 * (top - peak)
         if shape == 'hit':
@@ -138,7 +149,8 @@ def one_shots(x, sr, sound):
         elif shape == 'rise':
             p += .8 * max(0.0, 6 - c['slope']) + 10 * max(0.0, .6 - c['filled']) + 8 * max(0.0, .5 - c['late'] / want)
         elif shape == 'swell':
-            p += .8 * max(0.0, 5 - c['middle']) + 14 * abs(c['late'] / want - .5) + .3 * max(0.0, c['end_level'] + 14)
+            c['swells'] = swells(w, peak)
+            p += .8 * max(0.0, 5 - c['middle']) + 14 * abs(c['late'] / want - .5) + .3 * max(0.0, c['end_level'] + 14) + 6 * (c['swells'] - 1)
         c['penalty'] = round(p, 3)
         found.append(c)
     # overlapping pieces: keep the better one
@@ -167,7 +179,7 @@ def loops(x, sr, sound):
         if len(w) < .98 * (b - a): continue
         c = dict(start=round(float(start), 4), end=round(float(start + want), 4), spread=float(np.std(l)), jump=float(abs(l[:40].mean() - l[-40:].mean())),
                  dip=float(np.median(l) - l.min()), burst=float(w.max() - np.median(w)), level=float(np.median(l)))
-        c['penalty'] = round(1.2 * c['spread'] + .5 * c['jump'] + .25 * max(0, c['dip'] - 4) + .12 * max(0, c['burst'] - 10) + .1 * (top - c['level']), 3)
+        c['penalty'] = round(1.2 * c['spread'] + .5 * c['jump'] + .25 * max(0, c['dip'] - 4) + .12 * max(0, c['burst'] - 10) + .1 * (top - c['level']) + faint(c['level']), 3)
         found.append(c)
     kept = []
     for c in sorted(found, key=lambda c: c['penalty']):

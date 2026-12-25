@@ -9,11 +9,11 @@ import numpy as np, soundfile
 
 
 def pieces_of(best, rest, n, want):
-    """The picked piece and, if several are wanted, its closest relatives: same raw take first, then same prompt."""
+    """The picked piece and, if several are wanted, good ones that sound like it: from the same raw take or at least the same prompt."""
     first = best[n - 1]
     letter = lambda r: r['take'].rsplit('_', 1)[1][0]
     others = [r for r in best + rest if r is not first]
-    others.sort(key=lambda r: (r['take'] != first['take'], letter(r) != letter(first), r['score']))
+    others.sort(key=lambda r: r['score'] + 4 * (r['take'] != first['take']) + 4 * (letter(r) != letter(first)))
     return ([first] + others)[:want]
 
 

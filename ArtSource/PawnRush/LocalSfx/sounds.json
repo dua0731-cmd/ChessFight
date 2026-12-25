@@ -37,7 +37,9 @@
   {"name": "RrKnightLeap", "map": "rampart", "seconds": 3.4, "takes": 1, "loop": false, "level_db": -22, "order": 1, "shape": "swell", "prompts": [
     {"seconds": 5, "text": "A very heavy wooden load swinging through the air on ropes in one wide arc, a low whoosh that swells and fades, with a faint rope creak."},
     {"seconds": 5, "text": "One big slow deep whoosh of something huge and heavy flying past, growing and then fading away, with faint creaking ropes."},
-    {"seconds": 6, "text": "A very slow deep whoosh passing close by, a lot of air moved by something huge."}
+    {"seconds": 6, "text": "A very slow deep whoosh passing close by, a lot of air moved by something huge."},
+    {"seconds": 16, "text": "A giant pendulum swinging slowly back and forth, each swing one long deep whoosh of air that swells and fades over three seconds."},
+    {"seconds": 14, "text": "A long slow deep whoosh of wind swelling up and dying away again, as if something huge swings past on long ropes, one at a time with pauses in between."}
   ]},
   {"name": "RrKnightLand", "map": "rampart", "seconds": 0.7, "takes": 2, "loop": false, "level_db": -19, "order": 1, "shape": "hit", "prompts": [
     {"seconds": 12, "text": "A very heavy wooden statue set down hard on stone, a deep thud followed by a short timber rattle, one at a time with pauses in between."},
@@ -62,11 +64,13 @@
   {"name": "RrClimbCloth", "map": "rampart", "seconds": 3.0, "takes": 1, "loop": true, "level_db": -30, "order": 1, "shape": "loop", "prompts": [
     {"seconds": 16, "text": "Hands gripping and pulling a thick heavy cloth, regular short fabric rustles about two per second, close-up."},
     {"seconds": 16, "text": "Climbing up a thick canvas curtain, steady alternating grabs of coarse fabric, close-up, dry."},
-    {"seconds": 16, "text": "Rubbing and tugging thick canvas fabric with both hands in a steady rhythm, close-up."}
+    {"seconds": 16, "text": "Rubbing and tugging thick canvas fabric with both hands in a steady rhythm, close-up."},
+    {"seconds": 16, "text": "Thick coarse canvas being rubbed back and forth in a steady quick rhythm, two strokes a second, close-up."}
   ]},
   {"name": "RrLadderFall", "map": "rampart", "seconds": 1.0, "takes": 1, "loop": false, "level_db": -21, "order": 1, "shape": "act", "prompts": [
     {"seconds": 3, "text": "A tall heavy wooden ladder tips away from a wall and falls backwards, a wooden creak followed by a whoosh of air."},
-    {"seconds": 3, "text": "A long wooden creak, then a big wooden pole swishing down through the air."}
+    {"seconds": 3, "text": "A long wooden creak, then a big wooden pole swishing down through the air."},
+    {"seconds": 12, "text": "A dry wooden creak and then a long heavy pole swishing down through the air, one at a time with pauses in between."}
   ]},
   {"name": "RrLadderLand", "map": "rampart", "seconds": 0.8, "takes": 2, "loop": false, "level_db": -19, "order": 1, "shape": "hit", "prompts": [
     {"seconds": 12, "text": "A tall heavy wooden ladder crashing flat onto the ground, a loud wooden clatter with a dull earthy thud, one at a time with pauses in between."},
@@ -82,11 +86,14 @@
   ]},
   {"name": "RrYardTone", "map": "rampart", "seconds": 15.0, "takes": 1, "loop": true, "level_db": -34, "order": 1, "shape": "loop", "prompts": [
     {"seconds": 30, "text": "A quiet castle courtyard in the early morning, very light breeze, a few small birds far away, a soft wooden creak now and then."},
-    {"seconds": 30, "text": "Very quiet outdoor morning ambience, a faint breeze and distant small birds."}
+    {"seconds": 30, "text": "Very quiet outdoor morning ambience, a faint breeze and distant small birds."},
+    {"seconds": 30, "text": "Small birds chirping now and then in an open grassy courtyard on a calm morning, with a light steady breeze."}
   ]},
   {"name": "RrCraneTurn", "map": "rampart", "seconds": 1.5, "takes": 1, "loop": false, "level_db": -24, "order": 2, "shape": "act", "prompts": [
     {"seconds": 4, "text": "A long wooden crane arm swinging sideways with a heavy load, one slow deep timber creak."},
-    {"seconds": 4, "text": "One long deep groan of a heavy wooden beam turning on its post."}
+    {"seconds": 4, "text": "One long deep groan of a heavy wooden beam turning on its post."},
+    {"seconds": 14, "text": "The timbers of an old wooden ship creaking slowly and deeply, long low creaks, one at a time with pauses in between, close-up."},
+    {"seconds": 14, "text": "A heavy old wooden door creaking open very slowly, one long deep creak, one at a time with pauses in between, close-up."}
   ]},
   {"name": "RrKnightTurn", "map": "rampart", "seconds": 0.7, "takes": 1, "loop": false, "level_db": -24, "order": 2, "shape": "act", "prompts": [
     {"seconds": 10, "text": "Tight thick ropes creaking under a heavy hanging weight, short strained creaks with pauses in between, close-up."},
@@ -296,15 +303,18 @@
   ]},
   {"name": "RwHallTone", "map": "wardrobe", "seconds": 20.0, "takes": 1, "loop": true, "level_db": -36, "order": 3, "shape": "loop", "prompts": [
     {"seconds": 30, "text": "The quiet room tone of a large room full of hanging clothes, warm, soft and very gentle, almost silent."},
-    {"seconds": 30, "text": "Very quiet warm indoor room ambience, soft still air."}
+    {"seconds": 30, "text": "Very quiet warm indoor room ambience, soft still air."},
+    {"seconds": 30, "text": "The steady low air hum of a big old hall with thick carpets and curtains, constant and even, indoors."}
   ]},
   {"name": "RwChandelier", "map": "wardrobe", "seconds": 10.0, "takes": 1, "loop": true, "level_db": -36, "order": 3, "shape": "loop", "prompts": [
     {"seconds": 30, "text": "Chandelier crystals very softly touching each other, sparse tiny glass tinkles in a quiet room."},
-    {"seconds": 30, "text": "Occasional delicate glass tinkles, very soft and sparse, indoors."}
+    {"seconds": 30, "text": "Occasional delicate glass tinkles, very soft and sparse, indoors."},
+    {"seconds": 30, "text": "The small glass crystals of a chandelier tinkling against each other now and then, clear tiny glass tinkles, close-up."}
   ]},
   {"name": "RwPressRoom", "map": "wardrobe", "seconds": 8.0, "takes": 1, "loop": true, "level_db": -34, "order": 3, "shape": "loop", "prompts": [
     {"seconds": 30, "text": "A quiet pressing room, soft intermittent puffs of steam and small warm metal ticks."},
-    {"seconds": 30, "text": "Faint steam leaking now and then and hot metal ticking as it cools, in a quiet room."}
+    {"seconds": 30, "text": "Faint steam leaking now and then and hot metal ticking as it cools, in a quiet room."},
+    {"seconds": 30, "text": "A laundry room with a steam boiler, short puffs of steam now and then and hot metal pipes ticking, close-up."}
   ]}
  ]
 }
