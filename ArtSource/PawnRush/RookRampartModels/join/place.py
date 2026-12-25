@@ -25,10 +25,13 @@ import soup as S  # noqa: E402
 
 MOUND = (-30.0, -2.0, 7.5, 16.5, 1.5)  # x0, x1, z0, z1, top; its ramp starts 5 m farther out
 GROUND = dict(  # picture: its mean colour in the game (linear), how strong its light and dark, metres across, how far a look at it turns (radians)
-    grass=((0.168, 0.283, 0.065), 0.9, 2.0, 0.35),  # the concept's fresh lawn once it went through the game's grade, its blades upright
+    grass=((0.168, 0.283, 0.065), 1.1, 2.8, 0.35),  # the concept's fresh lawn once it went through the game's grade, its blades upright
     earth=((0.370, 0.205, 0.110), 0.7, 5.0, np.pi),
     ditch=((0.270, 0.215, 0.165), 0.8, 7.0, np.pi),  # the same earth, greyed to rock
 )
+# a lawn: how much taller its tufts are than in the picture, as a runner sees them at a slant; its soft light and dark: how strong, how many metres across;
+# how far red, green and blue go along with light and dark (the concept's lawn: its light turns a little to yellow)
+TALL, SOFT, SWING = 1.8, (1.8, 5.0), np.array([1.3, 0.88, 1.2], np.float32)
 EYE = np.array([0.3, 0.6, 0.1], np.float32)  # how light a colour is to the eye, roughly
 SLOW = (1.0, 38.0)  # the slow light and dark over a wide lawn: the earth picture's own mottling, so many metres across
 BLADES = (0.45, 0.12)  # how far the grass's light tips reach over the earth (metres for a tip twice as light as the mean), how soft that edge is
@@ -123,22 +126,26 @@ def meadow_picture(folder, x0, x1, z0, z1, w, h, bare=False):
     def look(name, X, Z, seed):
         pic, mean, (colour, strong, size, turn) = ground_picture(folder, name)
         c = G.scattered(pic, X, Z, size, turn, px, seed=seed)
-        return (mean + (c - mean) * strong) * (np.array(colour, np.float32) / mean), c @ EYE / (mean @ EYE) - 1
+        return (mean + (c - mean) * strong) * (np.array(colour, np.float32) / mean)
 
     if bare:
-        return G.srgb8(look("ditch", X, Z, 2)[0])
-    c, high = look("grass", X, Z, 1)
+        return G.srgb8(look("ditch", X, Z, 2))
+    light = lambda c, mean: (c @ EYE / (mean @ EYE) - 1)[..., None]  # noqa: E731
+    pic, mean, (colour, strong, size, turn) = ground_picture(folder, "grass")
+    high = light(G.scattered(pic, X, Z / TALL, size, turn, px, seed=1), mean)
+    c = np.array(colour, np.float32) * np.maximum(1 + high * strong * SWING, 0)
     pic, mean, _ = ground_picture(folder, "earth")
+    c = c * (1 + light(G.scattered(pic, X, Z, SOFT[1], np.pi, max(px, SOFT[1] / 32), seed=5), mean) * SOFT[0] * SWING)
     wide = G.shrunk(pic, 32)
     u, v = X / SLOW[1], Z / SLOW[1]
     at = lambda u, v: wide[((1 - v % 1) * 32).astype(int).clip(0, 31), (u % 1 * 32).astype(int).clip(0, 31)] @ EYE  # noqa: E731
     c = c * (1 + ((at(u, v) + at(v * 2.7 + 0.37, u * 2.7 + 0.37)) / (mean @ EYE) - 2) * SLOW[0])[..., None]
-    k = np.clip((-earth(X, Z) - high * BLADES[0]) / BLADES[1] + 0.5, 0, 1)
+    k = np.clip((-earth(X, Z) - high[..., 0] * BLADES[0]) / BLADES[1] + 0.5, 0, 1)
     r, q = np.where(k.max(1) > 0)[0], np.where(k.max(0) > 0)[0]
     if len(r):
         a = (slice(r[0], r[-1] + 1), slice(q[0], q[-1] + 1))
         m = k[a][..., None]
-        c[a] = c[a] * (1 - m) + look("earth", X[a], Z[a], 2)[0] * m
+        c[a] = c[a] * (1 - m) + look("earth", X[a], Z[a], 2) * m
     return G.srgb8(c)
 
 
@@ -162,7 +169,9 @@ def meadow(st, folder, x0=-69.0, x1=69.0, z0=-40.0, z1=74.0, px=0.05, step=0.3):
 def castle(folder, have, light=False):
     """the assembled map, kept until build.py or a piece changes"""
     kept = os.path.join(folder, "castle_far.pkl" if light else "castle.pkl")
-    made = [os.path.join(HERE, n) for n in ("build.py", "wall.py", "tower.py", "paving.py")] + [os.path.join(folder, n + ".pkl") for n in ("wall", "tower", "gate")]
+    made = [os.path.join(HERE, n) for n in ("build.py", "wall.py", "tower.py", "paving.py")] + [
+        os.path.join(folder, n + ".pkl") for n in ("wall", "tower", "gate")
+    ]
     if not os.path.exists(kept) or os.path.getmtime(kept) < max(os.path.getmtime(p) for p in made):
         pickle.dump(B.Castle(have["wall"], have["tower"], have["gate"], light).all(), open(kept, "wb"))
     return pickle.load(open(kept, "rb"))

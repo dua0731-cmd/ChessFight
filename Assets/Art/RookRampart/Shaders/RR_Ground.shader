@@ -6,7 +6,9 @@
 //   _Edge says how far the edge of the earth is (0.5: on it, 1: 1.5 m inside, 0: 1.5 m out on the lawn), and high blades
 //   reach over the earth. No picture is all grass, _Bare 1 all earth. uv = metres in the section's own frame.
 //   Steep earth is painted from the side, so that nothing is stretched.
-//   The slow light and dark over a wide lawn is the earth picture's own mottling, looked at very large.
+//   The slow light and dark over a wide lawn is the earth picture's own mottling, looked at very large; so are the soft
+//   bands of light a few steps wide. A tuft is one green, lighter or darker (channel by channel its picture turned to
+//   yellow and teal specks), and drawn taller than in the picture, because a runner sees the lawn at a slant.
 // URP: lit like URP's Lit (Shaders/URP/CFLit.hlsl: the sun and its shadows, the section's second light, sky, fog).
 Shader "ChessFight/Rook Rampart Ground"
 {
@@ -16,8 +18,10 @@ Shader "ChessFight/Rook Rampart Ground"
         [NoScaleOffset] _Earth ("Earth (sRGB, repeats)", 2D) = "gray" {}
         [NoScaleOffset] _Edge ("Metres to the earth's edge (linear; none: all grass)", 2D) = "black" {}
         _EdgeBox ("That picture's west and south side (m), 1 / width, 1 / height", Vector) = (0, 0, 1, 1)
-        _GrassMean ("Grass: the picture's mean (linear), its size (m)", Vector) = (0.5, 0.5, 0.5, 2)
-        _GrassColor ("Grass: the mean it shall have (linear), its contrast", Vector) = (0.15, 0.31, 0.04, 0.9)
+        _GrassMean ("Grass: the picture's mean (linear), its size (m)", Vector) = (0.5, 0.5, 0.5, 2.8)
+        _GrassColor ("Grass: the mean it shall have (linear), its contrast", Vector) = (0.168, 0.283, 0.065, 1.1)
+        _GrassSwing ("Grass: how far red, green and blue go with light and dark", Vector) = (1.3, 0.88, 1.2, 0)
+        _GrassLook ("Grass: how much taller its tufts are; its soft light and dark: how strong, how large (m)", Vector) = (1.8, 1.8, 5, 0)
         _EarthMean ("Earth: the picture's mean (linear), its size (m)", Vector) = (0.5, 0.5, 0.5, 5)
         _EarthColor ("Earth: the mean it shall have (linear), its contrast", Vector) = (0.38, 0.23, 0.12, 0.7)
         _Slow ("Slow light and dark on the grass: how strong, how large (m)", Vector) = (1, 38, 0, 0)
@@ -33,7 +37,7 @@ Shader "ChessFight/Rook Rampart Ground"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         CBUFFER_START(UnityPerMaterial)
         float4 _EdgeBox;
-        float4 _GrassMean, _GrassColor, _EarthMean, _EarthColor;
+        float4 _GrassMean, _GrassColor, _GrassSwing, _GrassLook, _EarthMean, _EarthColor;
         float4 _Slow;
         half _Bare, _Smoothness;
         CBUFFER_END
@@ -127,6 +131,16 @@ Shader "ChessFight/Rook Rampart Ground"
                 return (_EarthMean.rgb + (c - _EarthMean.rgb) * _EarthColor.w) * _EarthColor.rgb / _EarthMean.rgb;
             }
 
+            // The lawn's soft light and dark at p, about 0: the earth picture's mottling, never finer than a 32nd of its size.
+            float Soft(float2 p, float2 dx, float2 dy)
+            {
+                float least = _GrassLook.z / 32.0;
+                dx *= max(1.0, least / max(length(dx), 1e-5));
+                dy *= max(1.0, least / max(length(dy), 1e-5));
+                float3 c = Looks(TEXTURE2D_ARGS(_Earth, sampler_Earth), _EarthMean.rgb, _GrassLook.z, p, dx, dy, 3.14159, 5u);
+                return Light01(c) / Light01(_EarthMean.rgb) - 1.0;
+            }
+
             half4 frag(CFLitVaryings i) : SV_Target
             {
                 float3 p = i.positionWS;
@@ -139,13 +153,15 @@ Shader "ChessFight/Rook Rampart Ground"
                 UNITY_BRANCH
                 if (bare < 0.5)
                 {
-                    c = Looks(TEXTURE2D_ARGS(_Grass, sampler_Grass), _GrassMean.rgb, _GrassMean.w, p.xz, dx.xz, dy.xz, 0.35, 1u);
+                    float2 tall = float2(1.0, 1.0 / _GrassLook.x);
+                    c = Looks(TEXTURE2D_ARGS(_Grass, sampler_Grass), _GrassMean.rgb, _GrassMean.w, p.xz * tall, dx.xz * tall, dy.xz * tall, 0.35, 1u);
                     float high = Light01(c) / Light01(_GrassMean.rgb) - 1.0;   // a blade's light tip stands high
                     bare = saturate((inside - high * 0.45) / soft + 0.5);
                     float2 wide = p.xz / _Slow.y;
                     float slow = Light01(SAMPLE_TEXTURE2D_LOD(_Earth, sampler_Earth, wide, 5.0).rgb
                                          + SAMPLE_TEXTURE2D_LOD(_Earth, sampler_Earth, wide.yx * 2.7 + 0.37, 5.0).rgb) / Light01(_EarthMean.rgb) - 2.0;
-                    c = (_GrassMean.rgb + (c - _GrassMean.rgb) * _GrassColor.w) * _GrassColor.rgb / _GrassMean.rgb * (1.0 + slow * _Slow.x);
+                    float3 tone = max(1.0 + high * _GrassColor.w * _GrassSwing.rgb, 0.0) * (1.0 + Soft(p.xz, dx.xz, dy.xz) * _GrassLook.y * _GrassSwing.rgb);
+                    c = _GrassColor.rgb * tone * (1.0 + slow * _Slow.x);
                 }
                 UNITY_BRANCH
                 if (bare > 0.0)

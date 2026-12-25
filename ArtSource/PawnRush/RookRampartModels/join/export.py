@@ -376,7 +376,7 @@ def ground(folder):
     plain = dict(sRGBTexture=0, textureCompression=0, textureType=10, singleChannelComponent=1, wrapU=1, wrapV=1)
     e = png(ART + "/Textures/RR_GroundEdge.png", im, w, COLOUR_META, "metres", **plain)
     for name, earth, edge, bare, slow in (("RR_Lawn", "earth", e, 0, P.SLOW), ("RR_Meadow", "earth", None, 0, LA.SLOW), ("RR_Ditch", "ditch", None, 1, P.SLOW)):
-        colours = {"_EdgeBox": (x0, z0, 1 / (x1 - x0), 1 / (z1 - z0)), "_Slow": (*slow, 0, 0)}
+        colours = {"_EdgeBox": (x0, z0, 1 / (x1 - x0), 1 / (z1 - z0)), "_Slow": (*slow, 0, 0), "_GrassLook": (P.TALL, *P.SOFT, 0), "_GrassSwing": (*P.SWING, 0)}
         for slot, n, m in (("_Grass", "grass", "grass"), ("_Earth", "earth", earth)):
             colour, strong, size, _ = P.GROUND[m]
             colours[slot + "Mean"] = (*looks[n], size)
