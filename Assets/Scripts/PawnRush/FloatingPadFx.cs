@@ -8,7 +8,8 @@ namespace ChessFight.PawnRush
     // floating stone of the grand stair hall (Course01v4Builder.FloatingPad) answers a piece landing on it.
     //   dip    the pad's model sinks 8 cm at once and comes back up within about half a second, tipping a little
     //          toward where the piece came down - a picture only: the collider (and the bobbing stone's own motion,
-    //          ObstacleMotion) stays where it is, so nothing about the run changes.
+    //          ObstacleMotion) stays where it is, so nothing about the run changes. The column it stands on (R1191) sinks
+    //          with it, upright.
     //   land   a weighty wooden knock on the board (HallPadLand, hall_pad_sounds.py: R557 mockup C made less sharp),
     //          at the pad, ringing in the stone hall and heard only inside it.
     // Every PC sees each piece arrive on the pad itself (its feet's colliders just over the deck), as JumpPadFx does,
@@ -26,8 +27,8 @@ namespace ChessFight.PawnRush
         static bool clipLooked;
 
         BoxCollider deck;
-        Transform model;
-        Vector3 rest;
+        Transform model, column;
+        Vector3 rest, columnRest;
         Quaternion restTurn;
         AudioSource voice;
         float landedAt = -10f;
@@ -55,6 +56,8 @@ namespace ChessFight.PawnRush
             }
             rest = model.localPosition;
             restTurn = model.localRotation;
+            column = transform.Find(Course01v4Builder.StoneColumnName);
+            if (column != null) columnRest = column.localPosition;
             if (!clipLooked)
             {
                 clipLooked = true;
@@ -81,7 +84,9 @@ namespace ChessFight.PawnRush
             // Down at once, back up softly: (t / T) e^(1 - t / T) is 1 at T and nearly 0 by 6 T.
             float since = Time.time - landedAt;
             float k = since >= 0f && since < 8f * DipTime ? since / DipTime * Mathf.Exp(1f - since / DipTime) : 0f;
-            model.localPosition = rest + transform.InverseTransformVector(Vector3.down * (Dip * k));
+            var sunk = transform.InverseTransformVector(Vector3.down * (Dip * k));
+            model.localPosition = rest + sunk;
+            if (column != null) column.localPosition = columnRest + sunk;
             model.localRotation = (k > 0f && tip > 0f ? Quaternion.AngleAxis(Tilt * tip * k, transform.InverseTransformDirection(tipAxis)) : Quaternion.identity) * restTurn;
         }
 

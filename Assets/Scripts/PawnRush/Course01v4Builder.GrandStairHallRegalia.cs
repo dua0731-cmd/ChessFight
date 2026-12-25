@@ -88,8 +88,9 @@ namespace ChessFight.PawnRush
             return triangles;
         }
 
-        // The floating stones on columns of their own: on the stone itself, so a bobbing one goes up and down with it.
-        const string StoneColumnName = "Pad column (R1191)";
+        // The floating stones on columns of their own: on the stone itself, so a bobbing one goes up and down with it (and
+        // sinks with it when a piece lands, FloatingPadFx).
+        internal const string StoneColumnName = "Pad column (R1191)";
 
         static int StoneColumns(Transform content)
         {
