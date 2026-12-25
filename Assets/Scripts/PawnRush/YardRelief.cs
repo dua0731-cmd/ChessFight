@@ -25,9 +25,12 @@ namespace ChessFight.PawnRush
     //                                  basin's edge, carried up, walked out of onto the landing at the top. Its handles
     //                                  still carry whoever holds one.
     //
+    //   beat 5, the timber cranes      R1175: each lays its raft over the log pond at its west or east dock and leaves it
+    //   -> two bridges                 there (SlewCrane.Settle): walked over.
+    //
     // Whoever was on a walkway walks on over the board; whoever held the lifting wheel rides on and is let go as before;
     // whoever falls in starts again at CP1 or CP3 and walks it. The rest of the yard (the carriages, the conveyor, the
-    // storage rows, the timber cranes, the slamming chest) goes as in R783, and the last gate opens (SectionRelief). Every
+    // storage rows, the slamming chests) goes as in R783, and the last gate opens (SectionRelief). Every
     // PC does this from its own moment the way opened.
     public static class YardRelief
     {
@@ -37,7 +40,7 @@ namespace ChessFight.PawnRush
         const string LiftSign = "물레방아에 점프해서 매달리기 (우클릭을 누른 채로)", LiftEasy = "물레방아 두레박: 멈추면 걸어 들어가 타기";
 
         // Opens it in the yard `section` (any section holding these machines). Returns how many ways it opened (the
-        // crossing, the hoists, the noria).
+        // crossing, the rafts, the hoists, the noria).
         public static int Open(PawnRushSection section)
         {
             if (section == null) return 0;
@@ -66,6 +69,16 @@ namespace ChessFight.PawnRush
                 hoists++;
             }
             if (hoists > 0) ways++;
+
+            // beat 5 (R1175): both timber cranes leave their rafts lying over the log pond
+            int rafts = 0;
+            foreach (var crane in section.GetComponentsInChildren<SlewCrane>(true))
+            {
+                if (!crane.gameObject.activeInHierarchy) continue;
+                crane.Settle(now);
+                rafts++;
+            }
+            if (rafts > 0) ways++;
 
             // beat 8: the lifting wheel becomes a noria
             foreach (var wheel in section.GetComponentsInChildren<VerticalWaterwheel>(true))

@@ -21,7 +21,7 @@ namespace ChessFight.PawnRush
     //   stage curtain      the conductor's three taps a second before it opens; the rail and velvet while it moves
     //   chocolate fountain its heavy pour (loop)
     //   chandeliers (10)   a crystal tinkle at each end of each rope's swing (where the next one is caught)
-    //   the hall           room tone (2D); a short fanfare for this player only, the first time it stands on the balcony
+    //   the hall           room tone (2D). (The balcony's fanfare is gone: R1176, the user's word.)
     // R845 이어서 (user 11-26 "나머지 사운드 작업 시작"), the design's third tier:
     //   stage curtain      a soft deep thud as its halves meet again (the cycle's end)
     //   great chandelier   the quiet shimmer of its crystals (loop) - the resting place heard as one
@@ -53,7 +53,7 @@ namespace ChessFight.PawnRush
             { "BhLampChime", .856f },
             { "BhHallAmbience", .249f }, { "BhKitchenDoor", .526f }, { "BhTrayClink", 1f }, { "BhClothThrown", .657f },
             { "BhClothLay", .535f }, { "BhClocheOpen", .718f }, { "BhHoistLoop", 1f }, { "BhGownLoop", .556f },
-            { "BhChocolateLoop", .395f }, { "BhChandelierSwing", .61f }, { "BhArrival", .388f },
+            { "BhChocolateLoop", .395f }, { "BhChandelierSwing", .61f },
             { "BhGreatChandelier", .317f }, { "BhGuestsToast", .416f }, { "BhBassBump", .271f },
             { "BhTimpani", .852f },   // R1040: bake_timpani.py, heard at -20 dB
         };
@@ -96,7 +96,7 @@ namespace ChessFight.PawnRush
         Transform frame;
         AudioListener ear;
         double before = double.NaN;
-        bool ready, arrived;
+        bool ready;
 
         void Start()
         {
@@ -321,7 +321,6 @@ namespace ChessFight.PawnRush
             Lifts(before, now, live, (float)step);
             if (double.IsNaN(before) || step > 0) before = now;   // a clock that stands still keeps its last time
             Gowns();
-            Arrival();
             Timpani();
         }
 
@@ -443,22 +442,6 @@ namespace ChessFight.PawnRush
             couples.Sort((x, y) => (x.transform.position - e).sqrMagnitude.CompareTo((y.transform.position - e).sqrMagnitude));
             for (int i = 0; i < gowns.Count; i++)
                 gowns[i].a.transform.position = couples[Mathf.Min(i, couples.Count - 1)].transform.position + Vector3.up * 1.5f;
-        }
-
-        // This player's pawn on the king's balcony for the first time (again after it has been back down in the hall):
-        // a short fanfare, for this PC alone (design section 6, item 3).
-        void Arrival()
-        {
-            var pawn = MiniGameBase.LocalDriver?.FollowTarget;
-            if (pawn == null) return;
-            var p = frame.InverseTransformPoint(pawn.position);
-            bool on = Mathf.Abs(p.x) < B.BalconyX && p.z > B.BalconyZ0 && p.z < B.HallZ1 && p.y > B.BalconyY - .5f && p.y < B.BalconyY + 3f;
-            if (on && !arrived)
-            {
-                arrived = true;
-                Play("BhArrival", pawn.position, 1f, 2f, 1f, true);
-            }
-            else if (arrived && p.y < B.DaisY - 1f) arrived = false;
         }
     }
 }

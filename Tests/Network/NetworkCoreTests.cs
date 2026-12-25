@@ -968,6 +968,53 @@ public static class NetworkCoreTests
                 a.Advance(30); b.Advance(10); b.Advance(30);
                 Check(a.Count == b.Count, "same count");
                 for (int i = 0; i < a.Count; i++) Check(a[i].X == b[i].X && a[i].Z == b[i].Z && a[i].Time == b[i].Time, "same drops"); });
+            Test("Grand stair hall landing (R1177): the podium and the wall keep the chandeliers off, as dense as before elsewhere", () => {
+                double[] p = StairHallVault.Podium, w = StairHallVault.Wall;
+                int left = 0, all = 0;
+                for (int seed = 1; seed <= 30; seed++)
+                {
+                    var c = new ChandelierSchedule(SeededSchedule.Hash(seed, 2), 50.0, ChandelierSchedule.Landing());
+                    c.Advance(650.0);
+                    Check(c.Count > 400 && c.Count < 950, "about one a second: " + c.Count);
+                    for (int i = 0; i < c.Count; i++)
+                    {
+                        var d = c[i];
+                        Check(d.X >= -13 && d.X <= 13 && d.Z >= 53 && d.Z <= 65, "in the area");
+                        foreach (var r in new[] { p, w })
+                            Check(!(d.X > r[0] - 1.5 && d.X < r[1] && d.Z > r[2] - 1.5 && d.Z < r[3] + 1.5), "off the podium and the wall");
+                        Check(!(d.X > -2 && d.X < 2 && d.Z > 61 && d.Z < 65), "not on the queen");
+                        all++;
+                        if (d.X < 0) left++;
+                    }
+                }
+                Check(left > all * .45, "the left half gets its share: " + left + " of " + all);
+                // One way round: the wall runs from the podium west and leaves 8 m of the landing (x -14) open.
+                Check(w[1] == p[0] && p[1] == 14 && p[2] < 51.5 && w[3] == p[3], "podium and wall close the right side");
+                Check(w[0] + 14 >= 6, "room round the wall's west end"); });
+            Test("Grand stair hall ceiling (R1177): over the whole way, clear of it, every face into the hall", () => {
+                foreach (var part in StairHallVault.Ceiling())
+                {
+                    Check(part.Points.Count == part.Normals.Count && part.Points.Count < 65000, part.Name + " points");
+                    Check(part.Triangles.Count > 0 && part.Triangles.Count % 3 == 0, part.Name + " triangles");
+                    for (int i = 0; i < part.Triangles.Count; i += 3)
+                    {
+                        var a = part.Points[part.Triangles[i]];
+                        var n = StairHallVault.V3.Cross(part.Points[part.Triangles[i + 1]] - a, part.Points[part.Triangles[i + 2]] - a);
+                        Check(StairHallVault.V3.Dot(n, part.Normals[part.Triangles[i]]) > 0, part.Name + " winding");
+                    }
+                }
+                for (double z = -13; z <= 158; z += .5)
+                {
+                    double floor = z < 14 ? 0 : z < 51 ? 8 : 16, half = z < 0 ? 6 : z < 14 ? 20 : z < 51 ? 8 : z < 66 ? 14 : z < 121 ? 9 : z < 128 ? 8 : 6;
+                    for (double x = -half; x <= half; x += 1)
+                    {
+                        double y = StairHallVault.CeilingOver(x, z);
+                        Check(!double.IsNaN(y) && y > floor + 6.4, "ceiling over " + x + ", " + z + ": " + y);
+                    }
+                }
+                for (double phi = 0; phi < 360; phi += 3)   // the round hall, wall to wall
+                    for (double r = 0; r <= 31; r += 1)
+                        Check(StairHallVault.CeilingOver(r * Math.Cos(phi * Math.PI / 180), 92 + r * Math.Sin(phi * Math.PI / 180)) >= 25.4, "dome at " + phi); });
             Test("Grand stair hall wings: one for 3 and 4 a side (either, by the seed), both from 5", () => {
                 Check(!GrandStairHallRules.BothWings(3) && !GrandStairHallRules.BothWings(4), "one wing");
                 Check(GrandStairHallRules.BothWings(5) && GrandStairHallRules.BothWings(6), "two wings");
@@ -1062,6 +1109,54 @@ public static class NetworkCoreTests
                 var one = RoyalWaterGardenRules.RollBoatLanes(1); var two = RoyalWaterGardenRules.RollBoatLanes(2);
                 for (int i = 0; i < one.Length; i++) differs |= one[i].Dir != two[i].Dir || one[i].Speed != two[i].Speed;
                 Check(differs, "another seed, other lanes"); });
+            Test("Royal water garden drums (R1173): they rock hard but never past what a pawn walks up; the middle holds a while, an edge slips; PCs agree", () => {
+                const double dt = 1.0 / 60;
+                foreach (double start in new[] { 0.0, 1.7e9 })
+                    for (int drum = 0; drum < 8; drum++)
+                    {
+                        // empty, a drum rocks on the swell alone - plainly to be seen, and nobody would slip much
+                        var empty = new GardenDrumRules.Rock();
+                        double most = 0;
+                        for (int i = 0; i < 1800; i++) { GardenDrumRules.Step(ref empty, drum, start + i * dt, 0, 0, false, dt); if (i > 600) most = Math.Max(most, GardenDrumRules.Tilt(empty)); }
+                        Check(most > 5 && most < 11, "the swell alone, degrees: " + most);
+                        // six pieces landing at the edge again and again: against its stop, not past it
+                        var crowd = new GardenDrumRules.Rock();
+                        for (int i = 0; i < 1800; i++)
+                        {
+                            if (i % 40 == 0) GardenDrumRules.Land(ref crowd, i % 80 == 0 ? .6 : -.6, .8, 9);
+                            GardenDrumRules.Step(ref crowd, drum, start + i * dt, 1.5, 5, false, dt);
+                            Check(GardenDrumRules.Tilt(crowd) <= GardenDrumRules.MaxTilt + 1e-9, "no farther than its stop");
+                            double sx, sz;
+                            GardenDrumRules.Slide(crowd, out sx, out sz);
+                            Check(Math.Sqrt(sx * sx + sz * sz) <= GardenDrumRules.SlideMost + 1e-9, "a run (2.5 m/s) always gets back up");
+                        }
+                        // two PCs that saw a landing differently lean alike again within 5 s
+                        var one = crowd; var two = new GardenDrumRules.Rock { X = 3, Z = -14, SpeedZ = 20 };
+                        for (int i = 0; i < 300; i++) { GardenDrumRules.Step(ref one, drum, start + i * dt, .1, .4, false, dt); GardenDrumRules.Step(ref two, drum, start + i * dt, .1, .4, false, dt); }
+                        Check(Math.Abs(one.X - two.X) < .75 && Math.Abs(one.Z - two.Z) < .75, "the same lean again: " + (one.Z - two.Z));
+                        // the easy way's calm water: level within the 2.5 s the drum takes to settle
+                        var calm = crowd;
+                        for (int i = 0; i < 150; i++) GardenDrumRules.Step(ref calm, drum, start + i * dt, .5, 1, true, dt);
+                        Check(GardenDrumRules.Tilt(calm) < .1, "calm: " + GardenDrumRules.Tilt(calm));
+                    }
+                // who does nothing: in the middle it stays on 6 s or more, a metre from the side it is off sooner (3 m drum)
+                Func<double, int, double> stands = (z0, drum) => {
+                    var r = new GardenDrumRules.Rock(); double x = 0, z = z0;
+                    for (int i = 0; i < 1200; i++)
+                    {
+                        double sx, sz;
+                        GardenDrumRules.Step(ref r, drum, i * dt, x / 3, z / 3, false, dt);
+                        GardenDrumRules.Slide(r, out sx, out sz);
+                        x += sx * dt; z += sz * dt;
+                        if (x * x + z * z > 9) return i * dt;
+                    }
+                    return 20;
+                };
+                for (int drum = 0; drum < 8; drum++)
+                {
+                    Check(stands(0, drum) >= 6, "in the middle it holds on a good while: " + stands(0, drum));
+                    Check(stands(2, drum) < 6 && stands(-2, drum) < 6, "a metre from the side it slips off: " + stands(2, drum) + " / " + stands(-2, drum));
+                } });
             Test("Royal water garden pontoon (R1056): each lane's boats row to the line and alongside it, never passing or touching, smoothly, within 10 s", () => {
                 double longest = 0;
                 int cases = 0, zeroToLine = 0;
@@ -1479,114 +1574,114 @@ public static class NetworkCoreTests
                 Check(aim.LegStart == leg.Start && aim.X == leg.FromX && aim.Z == leg.FromZ && aim.Stage == RoamingFleet.Stage.Aiming
                       && aim.StageStart == leg.Start + leg.Turn && aim.StageEnd == leg.ChargeStart, "aiming, it is on the same leg, where it starts");
                 Check(double.IsNaN(YardFleet(3.0, 12).At(3, 2.0).LegStart), "no leg before the start"); });
-            Test("Royal Carriage Yard sorting yard cranes (R662): the slew eases in and out, the parallel beams never meet, keep off the stores, drums, hoist wells and row 1, and leave no never-swept way through", () => {
-                var c = SortingYardRules.YardCrane();
+            Test("Royal Carriage Yard raft cranes (R1175): the slew eases, each raft lies still as a bridge from bank to bank, lifts over heads and stays off the other, the stores, the hoists and row 1; one is always down again soon", () => {
+                var w = SortingYardRules.YardCrane(false);
+                var e = SortingYardRules.YardCrane(true);
+                double half = SortingYardRules.Half(w), period = 2.0 * half;
+                Check(Math.Abs(half - 6.2) < 1e-9, "6.2 s from dock to dock: " + half);
                 // The profile: 0 to 1, never back, no jump in position or speed.
                 double last = 0.0, lastSpeed = 0.0;
-                for (double t = 0.0; t <= c.Seconds + 1e-9; t += .001)
+                for (double t = 0.0; t <= w.Swing + 1e-9; t += .001)
                 {
-                    double p = SortingYardRules.Profile(t, c.Seconds, c.Ramp);
+                    double p = SortingYardRules.Profile(t, w.Swing, w.Ramp), speed = (p - last) / .001;
                     Check(p >= last - 1e-12 && p >= 0.0 && p <= 1.0, "monotonic within 0..1 at " + t);
-                    double speed = (p - last) / .001;
                     if (t > .002) Check(Math.Abs(speed - lastSpeed) < .01, "smooth speed at " + t);
                     last = p;
                     lastSpeed = speed;
                 }
-                Check(Math.Abs(SortingYardRules.Profile(c.Seconds, c.Seconds, c.Ramp) - 1.0) < 1e-12, "ends at 1");
-                double cruise = 180.0 / (c.Seconds - c.Ramp);
-                Check(Math.Abs(cruise - 36.0) < 1e-9, "36 deg/s cruise: " + cruise);
-                // The two beams (parallel, masts +-CraneX), sampled over two cycles also at Unix-time clocks.
-                double period = 2.0 * (c.Rest + c.Seconds), nearest = double.MaxValue;
-                double store = double.MaxValue, drum = double.MaxValue, well = double.MaxValue, row1 = double.MaxValue, south = double.MaxValue;
+                Check(Math.Abs(SortingYardRules.Profile(w.Swing, w.Swing, w.Ramp) - 1.0) < 1e-12, "ends at 1");
+                // Two rounds of both, also at Unix-time clocks.
+                double nearest = double.MaxValue, store = double.MaxValue, well = double.MaxValue, row1 = double.MaxValue, longest = 0.0, none = 0.0;
                 foreach (double origin in new[] { 0.0, 1762000003.25 })
-                    for (double t = 0.0; t < 2.0 * period; t += .005)
+                {
+                    none = 0.0;
+                    double h0 = SortingYardRules.RaftHeading(w, origin), l0 = SortingYardRules.RaftLift(w, origin);
+                    for (double t = .01; t < 2.0 * period; t += .01)
                     {
-                        double h = SortingYardRules.Heading(c, origin + t);
-                        SortingYardRules.Along(h, out double dx, out double dz);
-                        // Corners of each beam's footprint (+- half width across it).
-                        double nx = -dz, nz = dx;
-                        for (int side = -1; side <= 1; side += 2)
+                        double now = origin + t, h = SortingYardRules.RaftHeading(w, now), lift = SortingYardRules.RaftLift(w, now);
+                        Check(Math.Abs(h - h0) < .5 && Math.Abs(lift - l0) < .06, "no jump at " + t);
+                        h0 = h;
+                        l0 = lift;
+                        double docked = SortingYardRules.DockedFor(w, now), comes = SortingYardRules.DocksIn(w, now);
+                        Check(docked > 0.0 ? comes == 0.0 && lift == 0.0 : comes > 0.0 && comes <= half - w.Dock + 1e-6, "either it lies or it is on its way at " + t);
+                        double dock = SortingYardRules.AtB(w, now) ? w.HeadingB : w.HeadingA;
+                        if (docked > 0.0) Check(Math.Abs(h - dock) < 1e-9, "lies at its dock at " + t);
+                        else Check(Math.Abs(SortingYardRules.RaftHeading(w, now + comes + .01) - dock) < 1e-9, "comes down where it said at " + t);
+                        Check(Math.Abs(h - w.HeadingA) < 1e-9 || Math.Abs(h - w.HeadingB) < 1e-9 || lift > 1.4, "slewed only over the heads (1.01 m) at " + t + ": " + lift);
+                        bool any = docked > 0.0 || SortingYardRules.DockedFor(e, now) > 0.0;
+                        none = any ? 0.0 : none + .01;
+                        longest = Math.Max(longest, none);
+                        double he = SortingYardRules.RaftHeading(e, now);
+                        SortingYardRules.Along(h, out double wx, out double wz);
+                        SortingYardRules.Along(he, out double ex, out double ez);
+                        for (double r = SortingYardRules.CraneInner; r <= SortingYardRules.CraneOuter + 1e-9; r += .6)
                         {
-                            double mx = side * SortingYardRules.CraneX, mz = SortingYardRules.CraneZ;
-                            for (double r = SortingYardRules.CraneInner; r <= SortingYardRules.CraneOuter + 1e-9; r += .25)
-                                for (int w = -1; w <= 1; w += 2)
-                                {
-                                    double x = mx + dx * r + nx * w * SortingYardRules.CraneHalfWidth, z = mz + dz * r + nz * w * SortingYardRules.CraneHalfWidth;
-                                    // the other crane's beam at the same instant (parallel): the same offsets from the other mast
-                                    double ox = -mx + dx * r, oz = mz + dz * r;
-                                    for (double r2 = SortingYardRules.CraneInner; r2 <= SortingYardRules.CraneOuter + 1e-9; r2 += .5)
-                                    {
-                                        double qx = -mx + dx * r2, qz = mz + dz * r2;
-                                        nearest = Math.Min(nearest, Math.Sqrt((x - qx) * (x - qx) + (z - qz) * (z - qz)));
-                                    }
-                                    store = Math.Min(store, SortingYardRules.StoreFront - Math.Abs(x));
-                                    drum = Math.Min(drum, Math.Sqrt(r * r) - SortingYardRules.CraneDrum);
-                                    // the hoist wells: x .9 .. 6.13 either side, z from HoistZ0
-                                    double wx = Math.Max(0.0, Math.Max(.9 - Math.Abs(x), Math.Abs(x) - 6.13)), wz = Math.Max(0.0, SortingYardRules.HoistZ0 - z);
-                                    well = Math.Min(well, Math.Sqrt(wx * wx + wz * wz));
-                                    row1 = Math.Min(row1, z - 118.4);
-                                    south = Math.Min(south, z);
-                                }
+                            double x = -SortingYardRules.CraneX + wx * r, z = SortingYardRules.CraneZ + wz * r, half0 = SortingYardRules.CraneHalfWidth;
+                            for (double q = SortingYardRules.CraneInner; q <= SortingYardRules.CraneOuter + 1e-9; q += .6)
+                            {
+                                double dx = SortingYardRules.CraneX + ex * q - x, dz = SortingYardRules.CraneZ + ez * q - z;
+                                nearest = Math.Min(nearest, Math.Sqrt(dx * dx + dz * dz));
+                            }
+                            store = Math.Min(store, SortingYardRules.StoreFront - Math.Abs(x) - half0);
+                            double ax = Math.Max(0.0, Math.Max(.9 - Math.Abs(x), Math.Abs(x) - 6.13)), az = Math.Max(0.0, SortingYardRules.HoistZ0 - z);
+                            well = Math.Min(well, Math.Sqrt(ax * ax + az * az) - half0);
+                            row1 = Math.Min(row1, z - half0 - 118.4);
                         }
                     }
-                Check(nearest >= 10.0, "the two beams stay 10 m apart: " + nearest);
-                Check(store >= .6 - 1e-6, "0.6 m off the timber stores: " + store);
-                Check(drum >= .8 - 1e-6, "a 0.8 m ring round each drum: " + drum);
-                Check(well >= 2.0, "2 m off the hoist wells: " + well);
+                }
+                Check(nearest >= 5.0, "the two rafts never near each other: " + nearest);
+                Check(store >= 1.0, "off the timber stores: " + store);
+                Check(well >= .1, "off the hoists' wells: " + well);
                 Check(row1 >= 4.0, "4 m north of row 1: " + row1);
-                Check(south >= SortingYardRules.CraneZ - SortingYardRules.CraneHalfWidth - 1e-6, "never south of the masts' line: " + south);
-                // No never-swept way from row 1's side to the hoists across the field, between the stores' pinches (|x| <= 19):
-                // a 0.1 m grid, a pawn 0.3 m round, flood filled through cells no beam ever comes within 0.3 m of.
-                const double cell = .1, pawn = .3, x0 = -19.0, x1 = 19.0, z0 = 118.6, z1 = 134.9;
-                int nxCells = (int)Math.Round((x1 - x0) / cell) + 1, nzCells = (int)Math.Round((z1 - z0) / cell) + 1;
-                var swept = new bool[nxCells, nzCells];
-                for (double h = -180.0; h <= 0.0 + 1e-9; h += .1)
-                {
-                    SortingYardRules.Along(h, out double dx, out double dz);
-                    for (int side = -1; side <= 1; side += 2)
+                Check(longest <= 1.0, "never more than a second with no raft down: " + longest);
+                // Lying, a raft rests on both banks over its whole width, half a metre of it at least.
+                foreach (var c in new[] { w, e })
+                    foreach (double heading in new[] { c.HeadingA, c.HeadingB })
                     {
-                        double mx = side * SortingYardRules.CraneX, mz = SortingYardRules.CraneZ;
-                        for (double r = SortingYardRules.CraneInner - pawn; r <= SortingYardRules.CraneOuter + pawn + 1e-9; r += cell * .5)
-                        {
-                            double cx = mx + dx * r, cz = mz + dz * r, reach = SortingYardRules.CraneHalfWidth + pawn;
-                            int i0 = Math.Max(0, (int)Math.Floor((cx - reach - x0) / cell)), i1 = Math.Min(nxCells - 1, (int)Math.Ceiling((cx + reach - x0) / cell));
-                            int j0 = Math.Max(0, (int)Math.Floor((cz - reach - z0) / cell)), j1 = Math.Min(nzCells - 1, (int)Math.Ceiling((cz + reach - z0) / cell));
-                            for (int i = i0; i <= i1; i++)
-                                for (int j = j0; j <= j1; j++)
-                                {
-                                    double px = x0 + i * cell, pz = z0 + j * cell;
-                                    if ((px - cx) * (px - cx) + (pz - cz) * (pz - cz) <= reach * reach) swept[i, j] = true;
-                                }
-                        }
+                        SortingYardRules.Along(heading, out double dx, out double dz);
+                        double slope = Math.Abs(dx) * SortingYardRules.CraneHalfWidth;
+                        Check(SortingYardRules.PondZ0 - (SortingYardRules.CraneZ + dz * SortingYardRules.CraneInner) - slope >= .4, "on the south bank");
+                        Check(SortingYardRules.CraneZ + dz * SortingYardRules.CraneOuter - slope - SortingYardRules.PondZ1 >= .4, "on the north bank");
                     }
-                }
-                // The drums are solid: a pawn cannot stand in them either.
-                for (int i = 0; i < nxCells; i++)
-                    for (int j = 0; j < nzCells; j++)
-                        foreach (double mx in new[] { -SortingYardRules.CraneX, SortingYardRules.CraneX })
-                        {
-                            double px = x0 + i * cell, pz = z0 + j * cell;
-                            if ((px - mx) * (px - mx) + (pz - SortingYardRules.CraneZ) * (pz - SortingYardRules.CraneZ) <= (SortingYardRules.CraneDrum + pawn) * (SortingYardRules.CraneDrum + pawn))
-                                swept[i, j] = true;
-                        }
-                var seen = new bool[nxCells, nzCells];
-                var open = new System.Collections.Generic.Queue<(int, int)>();
-                for (int i = 0; i < nxCells; i++)
-                    if (!swept[i, 0]) { seen[i, 0] = true; open.Enqueue((i, 0)); }
-                bool through = false;
-                while (open.Count > 0 && !through)
-                {
-                    var (i, j) = open.Dequeue();
-                    if (j == nzCells - 1) { through = true; break; }
-                    foreach (var (di, dj) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+                Check(SortingYardRules.PondZ1 - SortingYardRules.PondZ0 >= 5.0, "wider than a sprint jump and dive over it");
+                Check(SortingYardRules.RaftTop <= .25, "stepped onto, not jumped");
+                // The easy way: from its moment on dock A, whenever asked, and the raft lies there then.
+                foreach (var c in new[] { w, e })
+                    for (double t = 100.0; t < 100.0 + period; t += .05)
                     {
-                        int a = i + di, b = j + dj;
-                        if (a < 0 || b < 0 || a >= nxCells || b >= nzCells || seen[a, b] || swept[a, b]) continue;
-                        seen[a, b] = true;
-                        open.Enqueue((a, b));
-                    }
+                        double at = SortingYardRules.SettlesAt(c, t);
+                        Check(at >= t && at <= t + period + 1e-3, "settles within a round");
+                        Check(SortingYardRules.DockedFor(c, at) > 0.0 && !SortingYardRules.AtB(c, at), "at dock A");
+                    } });
+            Test("Royal Carriage Yard heavy berths (R1175): five gateways between the stalls, neighbours never down together, somewhere open at every moment, each open long enough to run through and not to stand", () => {
+                double period = SortingYardRules.BerthCarry + SortingYardRules.BerthHold + SortingYardRules.BerthFall + SortingYardRules.BerthSit + SortingYardRules.BerthHoist;
+                Check(Math.Abs(period - 3.4) < 1e-9, "a round of 3.4 s: " + period);
+                double lands = SortingYardRules.BerthCarry + SortingYardRules.BerthHold + SortingYardRules.BerthFall;
+                // Shut from the start of the drop until halfway up again.
+                double from = lands - SortingYardRules.BerthFall, shut = SortingYardRules.BerthFall + SortingYardRules.BerthSit + SortingYardRules.BerthHoist * .5;
+                Func<int, double, bool> open = (i, t) =>
+                {
+                    double u = t + SortingYardRules.BerthPhase(i, period) - from;
+                    u -= Math.Floor(u / period) * period;
+                    return u >= shut;
+                };
+                Func<int, double, int> down = (i, t) =>
+                {
+                    double u = t + SortingYardRules.BerthPhase(i, period) - lands;
+                    u -= Math.Floor(u / period) * period;
+                    return u < SortingYardRules.BerthSit ? 1 : 0;
+                };
+                for (double t = 0.0; t < 2.0 * period; t += .01)
+                {
+                    int free = 0;
+                    for (int i = 0; i < SortingYardRules.Berths; i++) if (open(i, t)) free++;
+                    Check(free >= 1 && free < SortingYardRules.Berths, "some open, never all, at " + t + ": " + free);
+                    for (int i = 0; i + 1 < SortingYardRules.Berths; i++) Check(down(i, t) + down(i + 1, t) < 2, "neighbours not both on the floor at " + t);
                 }
-                Check(!through, "no never-swept way through the crane field"); });
+                double window = period - shut;
+                Check(window >= 1.3 && window <= 2.0, "open 1.3 .. 2 s (3 m at a run is 1.2 s): " + window);
+                Check(SortingYardRules.BerthX(0) == -SortingYardRules.BerthX(SortingYardRules.Berths - 1) && SortingYardRules.BerthX(4) + SortingYardRules.BerthOpening * .5 < 23.5, "inside the stalls");
+                Check(SortingYardRules.BerthPitch - SortingYardRules.BerthOpening * .5 > SortingYardRules.BerthRadius, "a landing's wave does not reach the next gateway"); });
             Test("Royal Carriage Yard sorting yard hoists (R662): counterweighted pairs - one of each pair always at an end and down when the other is up, eased under Pawn Rush gravity, long enough to board and to walk off", () => {
                 var a = SortingYardRules.YardHoist(false);
                 var b = SortingYardRules.YardHoist(true);

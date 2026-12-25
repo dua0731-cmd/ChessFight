@@ -5,15 +5,15 @@ using UnityEngine;
 namespace ChessFight.PawnRush
 {
     // B1 the entry passage, the servery and the waiters' parade (seoungtest R837; ArtSource/PawnRush/BanquetHall/
-    // bh_b1_servery_model.py, shapes after the R836 sheets BH_A03 and BH_A11): the screens, the counter and its ramp, the
+    // bh_b1_servery_model.py, shapes after the R836 sheets BH_A03 and BH_A11): the counter, the
     // kitchen's doorway and the pantry's, and each waiter (the user's figurine, bh_figures.py) with his tray and plate
     // stack riding his root. Colliders, floors and the waiters' motion stay the builder's.
     public sealed partial class GrandBanquetHallDressing
     {
         static readonly Hang[] ServeryHangs =
         {
-            new Hang { zone = "B1", model = "bh_screens", covers = new[] { "BH screen S", "BH screen E", "BH screen cap S", "BH passage end" } },
-            new Hang { zone = "B1", model = "bh_counter", covers = new[] { "BH counter", "BH counter ramp", "BH spare plates" } },
+            // R1176: bh_screens is not hung any more, nor is bh_counter's ramp drawn (MoveEntrance): the grand stair is there.
+            new Hang { zone = "B1", model = "bh_counter", covers = new[] { "BH counter", "BH spare plates" } },
             new Hang { zone = "B1", model = "bh_kitchen", covers = new[] { "BH kitchen wall", "BH kitchen roof", "BH kitchen lintel" } },
             new Hang { zone = "B1", model = "bh_pantry", covers = new[] { "BH pantry post", "BH pantry lintel", "BH pantry wall W", "BH pantry roof" } },
             Waiter(1), Waiter(2), Waiter(3), Waiter(4),

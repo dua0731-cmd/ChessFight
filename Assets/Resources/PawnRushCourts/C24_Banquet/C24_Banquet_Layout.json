@@ -1,0 +1,1883 @@
+{
+ "id": "C24_Banquet",
+ "place": "왕의 응접 홀",
+ "indoor": true,
+ "trims": [
+  {
+   "name": "BH hall window bay.002",
+   "to": 0.35
+  }
+ ],
+ "shifts": [
+  {
+   "name": "BH hall north exit back 044",
+   "grow": [
+    1.0012,
+    1.0012,
+    1.0
+   ]
+  },
+  {
+   "name": "BH hall panel bay.003 043",
+   "by": [
+    0.0,
+    -0.004,
+    0.0
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "slot": "BH | walnut",
+   "file": "BanquetHall/Materials/BH_Walnut"
+  },
+  {
+   "slot": "BH | gold",
+   "file": "BanquetHall/Materials/BH_Gold"
+  },
+  {
+   "slot": "BH | stone",
+   "file": "BanquetHall/Materials/BH_Stone"
+  },
+  {
+   "slot": "BH | marble",
+   "file": "BanquetHall/Materials/BH_Marble"
+  },
+  {
+   "slot": "BH | crystal",
+   "file": "BanquetHall/Materials/BH_Crystal"
+  },
+  {
+   "slot": "BH | linen",
+   "file": "BanquetHall/Materials/BH_Linen"
+  },
+  {
+   "slot": "BH | wax",
+   "file": "BanquetHall/Materials/BH_Wax"
+  },
+  {
+   "slot": "BH | piece_black",
+   "file": "BanquetHall/Materials/BH_Ebony"
+  },
+  {
+   "slot": "BH | emerald",
+   "file": "BanquetHall/Materials/BH_Emerald"
+  },
+  {
+   "slot": "BH | china",
+   "file": "BanquetHall/Materials/BH_China"
+  }
+ ],
+ "pieces": [
+  {
+   "name": "UG_Royal",
+   "model": "PawnRushCourts/C24_Banquet/C24_Banquet",
+   "part": "UG_Royal",
+   "lod": 0.3,
+   "cull": 0.01
+  },
+  {
+   "name": "UG_DoorW",
+   "model": "PawnRushCourts/C24_Banquet/C24_Banquet",
+   "part": "UG_DoorW",
+   "lod": 0.3,
+   "cull": 0.01
+  },
+  {
+   "name": "UG_DoorE",
+   "model": "PawnRushCourts/C24_Banquet/C24_Banquet",
+   "part": "UG_DoorE",
+   "lod": 0.3,
+   "cull": 0.01
+  },
+  {
+   "name": "UG_Feet",
+   "model": "PawnRushCourts/C24_Banquet/C24_Banquet",
+   "part": "UG_Feet",
+   "lod": 0.3,
+   "cull": 0.01
+  },
+  {
+   "name": "UG_Gallery",
+   "model": "PawnRushCourts/C24_Banquet/C24_Banquet",
+   "part": "UG_Gallery",
+   "lod": 0.3,
+   "cull": 0.01
+  },
+  {
+   "name": "Front",
+   "model": "PawnRushCourts/C24_Banquet/C24_Banquet",
+   "part": "Front",
+   "lod": 0.3,
+   "cull": 0.01
+  },
+  {
+   "name": "Strips",
+   "model": "PawnRushCourts/C24_Banquet/C24_Banquet",
+   "part": "Strips",
+   "lod": 0.3,
+   "cull": 0.01,
+   "still": true
+  },
+  {
+   "name": "Entry",
+   "model": "PawnRushCourts/C24_Banquet/C24_Banquet",
+   "part": "Entry",
+   "lod": 0.3,
+   "cull": 0.01,
+   "still": true
+  },
+  {
+   "name": "SideboardW",
+   "model": "PawnRushCourts/C24_Banquet/C24_Banquet",
+   "part": "SideboardW",
+   "lod": 0.3,
+   "cull": 0.01
+  },
+  {
+   "name": "ArmsW",
+   "model": "PawnRushCourts/C24_Banquet/C24_Banquet",
+   "part": "ArmsW",
+   "lod": 0.3,
+   "cull": 0.01
+  },
+  {
+   "name": "SideboardE",
+   "model": "PawnRushCourts/C24_Banquet/C24_Banquet",
+   "part": "SideboardE",
+   "lod": 0.3,
+   "cull": 0.01
+  },
+  {
+   "name": "ArmsE",
+   "model": "PawnRushCourts/C24_Banquet/C24_Banquet",
+   "part": "ArmsE",
+   "lod": 0.3,
+   "cull": 0.01
+  },
+  {
+   "name": "Corners",
+   "model": "PawnRushCourts/C24_Banquet/C24_Banquet",
+   "part": "Corners",
+   "lod": 0.3,
+   "cull": 0.01,
+   "still": true
+  },
+  {
+   "name": "Outside",
+   "model": "PawnRushCourts/C24_Banquet/C24_Banquet",
+   "part": "Outside",
+   "lod": 0.3,
+   "cull": 0.01,
+   "still": true
+  },
+  {
+   "name": "Rods",
+   "model": "PawnRushCourts/C24_Banquet/C24_Banquet",
+   "part": "Rods",
+   "lod": 0.3,
+   "cull": 0.01,
+   "still": true
+  },
+  {
+   "name": "Ceiling",
+   "model": "BanquetHall/Models/Hall/bh_hall_ceiling",
+   "part": "BH hall ceiling coffer 015|BH hall ceiling coffer 016|BH hall ceiling coffer 017|BH hall ceiling coffer 024|BH hall ceiling coffer 025|BH hall ceiling coffer 026|BH hall ceiling coffer 033|BH hall ceiling coffer 034|BH hall ceiling coffer 035|BH hall ceiling coffer 042|BH hall ceiling coffer 043|BH hall ceiling coffer 044|BH hall ceiling coffer 051|BH hall ceiling coffer 052|BH hall ceiling coffer 053|BH hall ceiling coffer 060|BH hall ceiling coffer 061|BH hall ceiling coffer 062",
+   "at": [
+    0.0,
+    0.0,
+    0.5
+   ],
+   "scale": [
+    0.958,
+    1.0,
+    1.007
+   ],
+   "pivot": [
+    0.0,
+    16.0,
+    48.0
+   ],
+   "lod": 0.6,
+   "still": true
+  },
+  {
+   "name": "Window E",
+   "model": "BanquetHall/Models/Hall/bh_hall_walls",
+   "part": "BH hall window bay 018",
+   "at": [
+    22.9,
+    0.0,
+    7.1
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.17
+   ],
+   "pivot": [
+    32.0,
+    16.0,
+    36.0
+   ],
+   "lod": 0.7,
+   "cull": 0.02
+  },
+  {
+   "name": "Hearth E",
+   "model": "BanquetHall/Models/Hall/bh_hall_fireplaces",
+   "part": "BH hall fireplace bay 002|BH hall fireplace bay logs 003",
+   "at": [
+    22.9,
+    0.0,
+    18.1
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.17
+   ],
+   "pivot": [
+    32.0,
+    0.0,
+    16.114
+   ],
+   "lod": 0.7,
+   "cull": 0.02
+  },
+  {
+   "name": "Pier E0",
+   "model": "BanquetHall/Models/Hall/bh_hall_pilasters",
+   "part": "BH hall pilaster 093|BH hall pilaster capital 094",
+   "at": [
+    22.9,
+    0.0,
+    1.6
+   ],
+   "yaw": 0.0,
+   "scale": [
+    0.5,
+    1.0,
+    1.0
+   ],
+   "pivot": [
+    32.0,
+    16.0,
+    50.914
+   ],
+   "lod": 0.9,
+   "cull": 0.02
+  },
+  {
+   "name": "Banner E0",
+   "model": "BanquetHall/Models/Hall/bh_hall_pilasters",
+   "part": "BH hall banner 090",
+   "at": [
+    22.9,
+    0.0,
+    1.6
+   ],
+   "yaw": 0.0,
+   "scale": [
+    0.5,
+    1.0,
+    1.0
+   ],
+   "pivot": [
+    32.0,
+    16.0,
+    40.97
+   ],
+   "lod": 0.9,
+   "cull": 0.02
+  },
+  {
+   "name": "Pier E1",
+   "model": "BanquetHall/Models/Hall/bh_hall_pilasters",
+   "part": "BH hall pilaster 093|BH hall pilaster capital 094",
+   "at": [
+    22.9,
+    0.0,
+    12.6
+   ],
+   "yaw": 0.0,
+   "scale": [
+    0.5,
+    1.0,
+    1.0
+   ],
+   "pivot": [
+    32.0,
+    16.0,
+    50.914
+   ],
+   "lod": 0.9,
+   "cull": 0.02
+  },
+  {
+   "name": "Banner E1",
+   "model": "BanquetHall/Models/Hall/bh_hall_pilasters",
+   "part": "BH hall banner.001 097",
+   "at": [
+    22.9,
+    0.0,
+    12.6
+   ],
+   "yaw": 0.0,
+   "scale": [
+    0.5,
+    1.0,
+    1.0
+   ],
+   "pivot": [
+    32.0,
+    16.0,
+    50.914
+   ],
+   "lod": 0.9,
+   "cull": 0.02
+  },
+  {
+   "name": "Pier E2",
+   "model": "BanquetHall/Models/Hall/bh_hall_pilasters",
+   "part": "BH hall pilaster 093|BH hall pilaster capital 094",
+   "at": [
+    22.9,
+    0.0,
+    23.6
+   ],
+   "yaw": 0.0,
+   "scale": [
+    0.5,
+    1.0,
+    1.0
+   ],
+   "pivot": [
+    32.0,
+    16.0,
+    50.914
+   ],
+   "lod": 0.9,
+   "cull": 0.02
+  },
+  {
+   "name": "Banner E2",
+   "model": "BanquetHall/Models/Hall/bh_hall_pilasters",
+   "part": "BH hall banner 090",
+   "at": [
+    22.9,
+    0.0,
+    23.6
+   ],
+   "yaw": 0.0,
+   "scale": [
+    0.5,
+    1.0,
+    1.0
+   ],
+   "pivot": [
+    32.0,
+    16.0,
+    40.97
+   ],
+   "lod": 0.9,
+   "cull": 0.02
+  },
+  {
+   "name": "Front window E",
+   "model": "BanquetHall/Models/Hall/bh_hall_walls",
+   "part": "BH hall window bay 018",
+   "at": [
+    18.95,
+    0.0,
+    24.62
+   ],
+   "yaw": -90.0,
+   "scale": [
+    0.5,
+    1.0,
+    1.0
+   ],
+   "pivot": [
+    32.0,
+    16.0,
+    36.0
+   ],
+   "lod": 0.7,
+   "cull": 0.02
+  },
+  {
+   "name": "Entry window E",
+   "model": "BanquetHall/Models/Hall/bh_hall_walls",
+   "part": "BH hall window bay 018",
+   "at": [
+    16.7,
+    0.0,
+    0.45
+   ],
+   "yaw": 90.0,
+   "scale": [
+    0.3,
+    1.0,
+    1.0
+   ],
+   "pivot": [
+    32.0,
+    16.0,
+    36.0
+   ],
+   "lod": 0.7,
+   "cull": 0.02
+  },
+  {
+   "name": "Entry pier E0",
+   "model": "BanquetHall/Models/Hall/bh_hall_pilasters",
+   "part": "BH hall pilaster 093|BH hall pilaster capital 094",
+   "at": [
+    11.1,
+    0.0,
+    0.45
+   ],
+   "yaw": 90.0,
+   "scale": [
+    0.3,
+    1.0,
+    1.0
+   ],
+   "pivot": [
+    32.0,
+    16.0,
+    50.914
+   ],
+   "lod": 0.9,
+   "cull": 0.02
+  },
+  {
+   "name": "Entry banner E0",
+   "model": "BanquetHall/Models/Hall/bh_hall_pilasters",
+   "part": "BH hall banner.001 097",
+   "at": [
+    11.1,
+    0.0,
+    0.45
+   ],
+   "yaw": 90.0,
+   "scale": [
+    0.3,
+    1.0,
+    1.0
+   ],
+   "pivot": [
+    32.0,
+    16.0,
+    50.914
+   ],
+   "lod": 0.9,
+   "cull": 0.02
+  },
+  {
+   "name": "Entry pier E1",
+   "model": "BanquetHall/Models/Hall/bh_hall_pilasters",
+   "part": "BH hall pilaster 093|BH hall pilaster capital 094",
+   "at": [
+    22.3,
+    0.0,
+    0.45
+   ],
+   "yaw": 90.0,
+   "scale": [
+    0.3,
+    1.0,
+    1.0
+   ],
+   "pivot": [
+    32.0,
+    16.0,
+    50.914
+   ],
+   "lod": 0.9,
+   "cull": 0.02
+  },
+  {
+   "name": "Entry banner E1",
+   "model": "BanquetHall/Models/Hall/bh_hall_pilasters",
+   "part": "BH hall banner 090",
+   "at": [
+    22.3,
+    0.0,
+    0.45
+   ],
+   "yaw": 90.0,
+   "scale": [
+    0.3,
+    1.0,
+    1.0
+   ],
+   "pivot": [
+    32.0,
+    16.0,
+    40.97
+   ],
+   "lod": 0.9,
+   "cull": 0.02
+  },
+  {
+   "name": "Candelabra E0",
+   "model": "BanquetHall/Models/B2/bh_table_ware",
+   "part": "BH0 candelabra E_LOD",
+   "at": [
+    22.47,
+    1.08,
+    4.35
+   ],
+   "yaw": 0.0,
+   "scale": [
+    0.62,
+    0.62,
+    0.62
+   ],
+   "pivot": [
+    24.75,
+    4.42,
+    19.6
+   ],
+   "lod": 0.2,
+   "cull": 0.02
+  },
+  {
+   "name": "Candelabra E1",
+   "model": "BanquetHall/Models/B2/bh_table_ware",
+   "part": "BH0 candelabra E_LOD",
+   "at": [
+    22.47,
+    1.08,
+    9.85
+   ],
+   "yaw": 0.0,
+   "scale": [
+    0.62,
+    0.62,
+    0.62
+   ],
+   "pivot": [
+    24.75,
+    4.42,
+    19.6
+   ],
+   "lod": 0.2,
+   "cull": 0.02
+  },
+  {
+   "name": "Goblet E0",
+   "model": "BanquetHall/Models/B2/bh_table_ware",
+   "part": "BH0 goblet E_LOD",
+   "at": [
+    22.35,
+    1.08,
+    5.35
+   ],
+   "yaw": 0.0,
+   "scale": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "pivot": [
+    23.9,
+    4.42,
+    22.6
+   ],
+   "lod": 0.15,
+   "cull": 0.02
+  },
+  {
+   "name": "Goblet E1",
+   "model": "BanquetHall/Models/B2/bh_table_ware",
+   "part": "BH0 goblet E_LOD",
+   "at": [
+    22.35,
+    1.08,
+    8.95
+   ],
+   "yaw": 0.0,
+   "scale": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "pivot": [
+    23.9,
+    4.42,
+    22.6
+   ],
+   "lod": 0.15,
+   "cull": 0.02
+  },
+  {
+   "name": "Window W",
+   "model": "BanquetHall/Models/Hall/bh_hall_walls",
+   "part": "BH hall window bay 018",
+   "at": [
+    -22.9,
+    0.0,
+    7.1
+   ],
+   "yaw": 180.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.17
+   ],
+   "pivot": [
+    32.0,
+    16.0,
+    36.0
+   ],
+   "lod": 0.7,
+   "cull": 0.02
+  },
+  {
+   "name": "Hearth W",
+   "model": "BanquetHall/Models/Hall/bh_hall_fireplaces",
+   "part": "BH hall fireplace bay 002|BH hall fireplace bay logs 003",
+   "at": [
+    -22.9,
+    0.0,
+    18.1
+   ],
+   "yaw": 180.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.17
+   ],
+   "pivot": [
+    32.0,
+    0.0,
+    16.114
+   ],
+   "lod": 0.7,
+   "cull": 0.02
+  },
+  {
+   "name": "Pier W0",
+   "model": "BanquetHall/Models/Hall/bh_hall_pilasters",
+   "part": "BH hall pilaster 093|BH hall pilaster capital 094",
+   "at": [
+    -22.9,
+    0.0,
+    1.6
+   ],
+   "yaw": 180.0,
+   "scale": [
+    0.5,
+    1.0,
+    1.0
+   ],
+   "pivot": [
+    32.0,
+    16.0,
+    50.914
+   ],
+   "lod": 0.9,
+   "cull": 0.02
+  },
+  {
+   "name": "Banner W0",
+   "model": "BanquetHall/Models/Hall/bh_hall_pilasters",
+   "part": "BH hall banner 090",
+   "at": [
+    -22.9,
+    0.0,
+    1.6
+   ],
+   "yaw": 180.0,
+   "scale": [
+    0.5,
+    1.0,
+    1.0
+   ],
+   "pivot": [
+    32.0,
+    16.0,
+    40.97
+   ],
+   "lod": 0.9,
+   "cull": 0.02
+  },
+  {
+   "name": "Pier W1",
+   "model": "BanquetHall/Models/Hall/bh_hall_pilasters",
+   "part": "BH hall pilaster 093|BH hall pilaster capital 094",
+   "at": [
+    -22.9,
+    0.0,
+    12.6
+   ],
+   "yaw": 180.0,
+   "scale": [
+    0.5,
+    1.0,
+    1.0
+   ],
+   "pivot": [
+    32.0,
+    16.0,
+    50.914
+   ],
+   "lod": 0.9,
+   "cull": 0.02
+  },
+  {
+   "name": "Banner W1",
+   "model": "BanquetHall/Models/Hall/bh_hall_pilasters",
+   "part": "BH hall banner.001 097",
+   "at": [
+    -22.9,
+    0.0,
+    12.6
+   ],
+   "yaw": 180.0,
+   "scale": [
+    0.5,
+    1.0,
+    1.0
+   ],
+   "pivot": [
+    32.0,
+    16.0,
+    50.914
+   ],
+   "lod": 0.9,
+   "cull": 0.02
+  },
+  {
+   "name": "Pier W2",
+   "model": "BanquetHall/Models/Hall/bh_hall_pilasters",
+   "part": "BH hall pilaster 093|BH hall pilaster capital 094",
+   "at": [
+    -22.9,
+    0.0,
+    23.6
+   ],
+   "yaw": 180.0,
+   "scale": [
+    0.5,
+    1.0,
+    1.0
+   ],
+   "pivot": [
+    32.0,
+    16.0,
+    50.914
+   ],
+   "lod": 0.9,
+   "cull": 0.02
+  },
+  {
+   "name": "Banner W2",
+   "model": "BanquetHall/Models/Hall/bh_hall_pilasters",
+   "part": "BH hall banner 090",
+   "at": [
+    -22.9,
+    0.0,
+    23.6
+   ],
+   "yaw": 180.0,
+   "scale": [
+    0.5,
+    1.0,
+    1.0
+   ],
+   "pivot": [
+    32.0,
+    16.0,
+    40.97
+   ],
+   "lod": 0.9,
+   "cull": 0.02
+  },
+  {
+   "name": "Front window W",
+   "model": "BanquetHall/Models/Hall/bh_hall_walls",
+   "part": "BH hall window bay 018",
+   "at": [
+    -18.95,
+    0.0,
+    24.62
+   ],
+   "yaw": -90.0,
+   "scale": [
+    0.5,
+    1.0,
+    1.0
+   ],
+   "pivot": [
+    32.0,
+    16.0,
+    36.0
+   ],
+   "lod": 0.7,
+   "cull": 0.02
+  },
+  {
+   "name": "Entry window W",
+   "model": "BanquetHall/Models/Hall/bh_hall_walls",
+   "part": "BH hall window bay 018",
+   "at": [
+    -16.7,
+    0.0,
+    0.45
+   ],
+   "yaw": 90.0,
+   "scale": [
+    0.3,
+    1.0,
+    1.0
+   ],
+   "pivot": [
+    32.0,
+    16.0,
+    36.0
+   ],
+   "lod": 0.7,
+   "cull": 0.02
+  },
+  {
+   "name": "Entry pier W0",
+   "model": "BanquetHall/Models/Hall/bh_hall_pilasters",
+   "part": "BH hall pilaster 093|BH hall pilaster capital 094",
+   "at": [
+    -11.1,
+    0.0,
+    0.45
+   ],
+   "yaw": 90.0,
+   "scale": [
+    0.3,
+    1.0,
+    1.0
+   ],
+   "pivot": [
+    32.0,
+    16.0,
+    50.914
+   ],
+   "lod": 0.9,
+   "cull": 0.02
+  },
+  {
+   "name": "Entry banner W0",
+   "model": "BanquetHall/Models/Hall/bh_hall_pilasters",
+   "part": "BH hall banner.001 097",
+   "at": [
+    -11.1,
+    0.0,
+    0.45
+   ],
+   "yaw": 90.0,
+   "scale": [
+    0.3,
+    1.0,
+    1.0
+   ],
+   "pivot": [
+    32.0,
+    16.0,
+    50.914
+   ],
+   "lod": 0.9,
+   "cull": 0.02
+  },
+  {
+   "name": "Entry pier W1",
+   "model": "BanquetHall/Models/Hall/bh_hall_pilasters",
+   "part": "BH hall pilaster 093|BH hall pilaster capital 094",
+   "at": [
+    -22.3,
+    0.0,
+    0.45
+   ],
+   "yaw": 90.0,
+   "scale": [
+    0.3,
+    1.0,
+    1.0
+   ],
+   "pivot": [
+    32.0,
+    16.0,
+    50.914
+   ],
+   "lod": 0.9,
+   "cull": 0.02
+  },
+  {
+   "name": "Entry banner W1",
+   "model": "BanquetHall/Models/Hall/bh_hall_pilasters",
+   "part": "BH hall banner 090",
+   "at": [
+    -22.3,
+    0.0,
+    0.45
+   ],
+   "yaw": 90.0,
+   "scale": [
+    0.3,
+    1.0,
+    1.0
+   ],
+   "pivot": [
+    32.0,
+    16.0,
+    40.97
+   ],
+   "lod": 0.9,
+   "cull": 0.02
+  },
+  {
+   "name": "Candelabra W0",
+   "model": "BanquetHall/Models/B2/bh_table_ware",
+   "part": "BH0 candelabra E_LOD",
+   "at": [
+    -22.47,
+    1.08,
+    4.35
+   ],
+   "yaw": 180.0,
+   "scale": [
+    0.62,
+    0.62,
+    0.62
+   ],
+   "pivot": [
+    24.75,
+    4.42,
+    19.6
+   ],
+   "lod": 0.2,
+   "cull": 0.02
+  },
+  {
+   "name": "Candelabra W1",
+   "model": "BanquetHall/Models/B2/bh_table_ware",
+   "part": "BH0 candelabra E_LOD",
+   "at": [
+    -22.47,
+    1.08,
+    9.85
+   ],
+   "yaw": 180.0,
+   "scale": [
+    0.62,
+    0.62,
+    0.62
+   ],
+   "pivot": [
+    24.75,
+    4.42,
+    19.6
+   ],
+   "lod": 0.2,
+   "cull": 0.02
+  },
+  {
+   "name": "Goblet W0",
+   "model": "BanquetHall/Models/B2/bh_table_ware",
+   "part": "BH0 goblet E_LOD",
+   "at": [
+    -22.35,
+    1.08,
+    5.35
+   ],
+   "yaw": 180.0,
+   "scale": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "pivot": [
+    23.9,
+    4.42,
+    22.6
+   ],
+   "lod": 0.15,
+   "cull": 0.02
+  },
+  {
+   "name": "Goblet W1",
+   "model": "BanquetHall/Models/B2/bh_table_ware",
+   "part": "BH0 goblet E_LOD",
+   "at": [
+    -22.35,
+    1.08,
+    8.95
+   ],
+   "yaw": 180.0,
+   "scale": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "pivot": [
+    23.9,
+    4.42,
+    22.6
+   ],
+   "lod": 0.15,
+   "cull": 0.02
+  },
+  {
+   "name": "Chandelier 0",
+   "model": "BanquetHall/Models/Chandeliers/bh_chandelier_65",
+   "at": [
+    -11.1,
+    14.7,
+    12.7
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "lod": 0.35,
+   "cull": 0.02,
+   "still": true
+  },
+  {
+   "name": "Chandelier 1",
+   "model": "BanquetHall/Models/Chandeliers/bh_chandelier_65",
+   "at": [
+    11.1,
+    14.7,
+    12.7
+   ],
+   "yaw": 0.0,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "pivot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "lod": 0.35,
+   "cull": 0.02,
+   "still": true
+  }
+ ],
+ "bodies": [
+  {
+   "name": "Sign post",
+   "min": [
+    -15.06,
+    0.0,
+    3.24
+   ],
+   "max": [
+    -14.74,
+    5.1,
+    3.56
+   ],
+   "unseen": true,
+   "when": 1
+  },
+  {
+   "name": "Sign post",
+   "min": [
+    -9.26,
+    0.0,
+    3.24
+   ],
+   "max": [
+    -8.94,
+    5.1,
+    3.56
+   ],
+   "unseen": true,
+   "when": 1
+  },
+  {
+   "name": "Sign post",
+   "min": [
+    8.94,
+    0.0,
+    3.24
+   ],
+   "max": [
+    9.26,
+    5.1,
+    3.56
+   ],
+   "unseen": true,
+   "when": 1
+  },
+  {
+   "name": "Sign post",
+   "min": [
+    14.74,
+    0.0,
+    3.24
+   ],
+   "max": [
+    15.06,
+    5.1,
+    3.56
+   ],
+   "unseen": true,
+   "when": 1
+  }
+ ],
+ "lamps": [
+  {
+   "at": [
+    -15.9,
+    4.0,
+    30.7
+   ],
+   "range": 11.0,
+   "light": 1.5,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    -4.1,
+    4.0,
+    30.7
+   ],
+   "range": 11.0,
+   "light": 0.0,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    4.1,
+    4.0,
+    30.7
+   ],
+   "range": 11.0,
+   "light": 1.5,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    15.9,
+    4.0,
+    30.7
+   ],
+   "range": 11.0,
+   "light": 0.0,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    -16.5,
+    4.0,
+    35.3
+   ],
+   "range": 11.0,
+   "light": 0.0,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    -8.2,
+    4.0,
+    35.3
+   ],
+   "range": 11.0,
+   "light": 1.5,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    8.2,
+    4.0,
+    35.3
+   ],
+   "range": 11.0,
+   "light": 0.0,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    16.5,
+    4.0,
+    35.3
+   ],
+   "range": 11.0,
+   "light": 1.5,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    -11.1,
+    10.5,
+    12.7
+   ],
+   "range": 18.0,
+   "light": 2.4,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.84,
+    0.62
+   ]
+  },
+  {
+   "at": [
+    -11.406,
+    10.879,
+    12.177
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    -10.806,
+    10.879,
+    12.177
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    -10.496,
+    10.879,
+    12.694
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    -11.706,
+    10.879,
+    12.697
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    -10.806,
+    10.879,
+    13.216
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    -11.406,
+    10.879,
+    13.216
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    -11.594,
+    10.475,
+    11.511
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    -10.615,
+    10.475,
+    11.511
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    -9.916,
+    10.475,
+    12.203
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    -12.278,
+    10.475,
+    12.204
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    -9.916,
+    10.475,
+    13.183
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    -12.278,
+    10.475,
+    13.184
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    -10.615,
+    10.475,
+    13.876
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    -11.594,
+    10.475,
+    13.876
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    -11.104,
+    10.02,
+    11.694
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    -10.096,
+    10.02,
+    12.694
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    -12.096,
+    10.02,
+    12.694
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    -11.104,
+    10.02,
+    13.694
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    11.1,
+    10.5,
+    12.7
+   ],
+   "range": 18.0,
+   "light": 2.4,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.84,
+    0.62
+   ]
+  },
+  {
+   "at": [
+    10.794,
+    10.879,
+    12.177
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    11.394,
+    10.879,
+    12.177
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    11.704,
+    10.879,
+    12.694
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    10.494,
+    10.879,
+    12.697
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    11.394,
+    10.879,
+    13.216
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    10.794,
+    10.879,
+    13.216
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    10.606,
+    10.475,
+    11.511
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    11.585,
+    10.475,
+    11.511
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    12.284,
+    10.475,
+    12.203
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    9.922,
+    10.475,
+    12.204
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    12.284,
+    10.475,
+    13.183
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    9.922,
+    10.475,
+    13.184
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    11.585,
+    10.475,
+    13.876
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    10.606,
+    10.475,
+    13.876
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    11.096,
+    10.02,
+    11.694
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    12.104,
+    10.02,
+    12.694
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    10.104,
+    10.02,
+    12.694
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    11.096,
+    10.02,
+    13.694
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    -22.47,
+    3.256,
+    4.35
+   ],
+   "range": 8.0,
+   "light": 0.0,
+   "flame": 0.18
+  },
+  {
+   "at": [
+    -22.47,
+    3.005,
+    4.666
+   ],
+   "range": 8.0,
+   "light": 0.0,
+   "flame": 0.18
+  },
+  {
+   "at": [
+    -22.47,
+    3.005,
+    4.034
+   ],
+   "range": 8.0,
+   "light": 0.0,
+   "flame": 0.18
+  },
+  {
+   "at": [
+    -22.47,
+    2.782,
+    4.889
+   ],
+   "range": 8.0,
+   "light": 0.0,
+   "flame": 0.18
+  },
+  {
+   "at": [
+    -22.47,
+    2.782,
+    3.811
+   ],
+   "range": 8.0,
+   "light": 0.0,
+   "flame": 0.18
+  },
+  {
+   "at": [
+    -22.47,
+    3.256,
+    9.85
+   ],
+   "range": 8.0,
+   "light": 1.2,
+   "flame": 0.18
+  },
+  {
+   "at": [
+    -22.47,
+    3.005,
+    10.166
+   ],
+   "range": 8.0,
+   "light": 0.0,
+   "flame": 0.18
+  },
+  {
+   "at": [
+    -22.47,
+    3.005,
+    9.534
+   ],
+   "range": 8.0,
+   "light": 0.0,
+   "flame": 0.18
+  },
+  {
+   "at": [
+    -22.47,
+    2.782,
+    10.389
+   ],
+   "range": 8.0,
+   "light": 0.0,
+   "flame": 0.18
+  },
+  {
+   "at": [
+    -22.47,
+    2.782,
+    9.311
+   ],
+   "range": 8.0,
+   "light": 0.0,
+   "flame": 0.18
+  },
+  {
+   "at": [
+    22.47,
+    3.256,
+    4.35
+   ],
+   "range": 8.0,
+   "light": 0.0,
+   "flame": 0.18
+  },
+  {
+   "at": [
+    22.47,
+    3.005,
+    4.034
+   ],
+   "range": 8.0,
+   "light": 0.0,
+   "flame": 0.18
+  },
+  {
+   "at": [
+    22.47,
+    3.005,
+    4.666
+   ],
+   "range": 8.0,
+   "light": 0.0,
+   "flame": 0.18
+  },
+  {
+   "at": [
+    22.47,
+    2.782,
+    3.811
+   ],
+   "range": 8.0,
+   "light": 0.0,
+   "flame": 0.18
+  },
+  {
+   "at": [
+    22.47,
+    2.782,
+    4.889
+   ],
+   "range": 8.0,
+   "light": 0.0,
+   "flame": 0.18
+  },
+  {
+   "at": [
+    22.47,
+    3.256,
+    9.85
+   ],
+   "range": 8.0,
+   "light": 1.2,
+   "flame": 0.18
+  },
+  {
+   "at": [
+    22.47,
+    3.005,
+    9.534
+   ],
+   "range": 8.0,
+   "light": 0.0,
+   "flame": 0.18
+  },
+  {
+   "at": [
+    22.47,
+    3.005,
+    10.166
+   ],
+   "range": 8.0,
+   "light": 0.0,
+   "flame": 0.18
+  },
+  {
+   "at": [
+    22.47,
+    2.782,
+    9.311
+   ],
+   "range": 8.0,
+   "light": 0.0,
+   "flame": 0.18
+  },
+  {
+   "at": [
+    22.47,
+    2.782,
+    10.389
+   ],
+   "range": 8.0,
+   "light": 0.0,
+   "flame": 0.18
+  }
+ ],
+ "fires": [
+  {
+   "at": [
+    24.19,
+    0.45,
+    18.1
+   ],
+   "yaw": 0.0
+  },
+  {
+   "at": [
+    -24.19,
+    0.45,
+    18.1
+   ],
+   "yaw": 180.0
+  }
+ ],
+ "banners": [],
+ "pennant": {
+  "at": [
+   12.0,
+   13.0,
+   24.1
+  ],
+  "width": 2.5,
+  "height": 3.3
+ },
+ "floor": {
+  "pattern": "grid",
+  "slab": [
+   2.4,
+   2.4
+  ],
+  "joint": 0.012,
+  "bevel": 0.008,
+  "sink": 0.01,
+  "stones": [
+   "BanquetHall/Materials/BH_FloorLight"
+  ],
+  "border": "BanquetHall/Materials/BH_FloorDark",
+  "borderWidth": 0.5,
+  "grout": "BanquetHall/Materials/BH_FloorDark",
+  "curb": "BanquetHall/Materials/BH_Marble",
+  "pit": "BanquetHall/Materials/BH_Stone",
+  "uv": 1.0,
+  "curbUv": 1.0,
+  "carpet": "BanquetHall/Materials/BH_Runner",
+  "carpetEdge": "BanquetHall/Materials/BH_Gold",
+  "carpetHalf": 1.6,
+  "carpetEdgeWidth": 0.15
+ },
+ "signPost": {
+  "model": "PawnRushCourts/C24_Banquet/C24_Banquet",
+  "part": "SignPost"
+ },
+ "skies": [
+  {
+   "min": [
+    -90.0,
+    7.66,
+    36.3
+   ],
+   "max": [
+    90.0,
+    75.0,
+    36.3
+   ]
+  }
+ ]
+}

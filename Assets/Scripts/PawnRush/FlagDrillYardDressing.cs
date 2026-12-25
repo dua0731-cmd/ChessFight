@@ -192,7 +192,7 @@ namespace ChessFight.PawnRush
         }
 
         // Clip names come in from Blender as "rig|rig|<clip>" (or "<armature>|<clip>"): the part after the last '|'.
-        static void Play(GameObject go, string clip, float time)
+        public static void Play(GameObject go, string clip, float time)
         {
             var anim = go.GetComponentInChildren<Animation>(true);
             if (anim == null) { Debug.LogWarning("[깃발 연무뜰 입히기] 애니메이션 없음: " + go.name + " (" + clip + ")", go); return; }
@@ -223,22 +223,26 @@ namespace ChessFight.PawnRush
             string key = zone + "/" + model;
             if (materials.TryGetValue(key, out var m)) return m;
             if (SharedTextures.TryGetValue(model, out var owner)) return materials[key] = Library(zone, owner);
-            string folder = ModelFolder + key + "/";
-            var albedo = Resources.Load<Texture2D>(folder + model + "_BaseColor")
-                         ?? Resources.Load<Texture2D>(folder + model + "_trellis_BaseColor");
-            if (albedo == null) return materials[key] = null;
-            var normal = Resources.Load<Texture2D>(folder + model + "_Normal") ?? Resources.Load<Texture2D>(folder + model + "_trellis_Normal");
-            var ms = Resources.Load<Texture2D>(folder + model + "_MetallicSmoothness")
-                     ?? Resources.Load<Texture2D>(folder + model + "_trellis_MetallicSmoothness");
+            return materials[key] = Skin(ModelFolder + key + "/" + model, "FDY_" + model);
+        }
+
+        // A kit model's texture set as a material: `model` its Resources path without the ending. Null: it has none beside it.
+        // (Also the court at the yard's end, SectionCourtKit: R1178.)
+        public static Material Skin(string model, string name)
+        {
+            var albedo = Resources.Load<Texture2D>(model + "_BaseColor") ?? Resources.Load<Texture2D>(model + "_trellis_BaseColor");
+            if (albedo == null) return null;
+            var normal = Resources.Load<Texture2D>(model + "_Normal") ?? Resources.Load<Texture2D>(model + "_trellis_Normal");
+            var ms = Resources.Load<Texture2D>(model + "_MetallicSmoothness") ?? Resources.Load<Texture2D>(model + "_trellis_MetallicSmoothness");
             var shader = Shader.Find("Universal Render Pipeline/Lit");
-            if (shader == null) return materials[key] = null;
-            m = new Material(shader) { name = "FDY_" + model };
+            if (shader == null) return null;
+            var m = new Material(shader) { name = name };
             m.SetTexture("_BaseMap", albedo);
             m.SetColor("_BaseColor", Color.white);
             if (normal != null) { m.SetTexture("_BumpMap", normal); m.EnableKeyword("_NORMALMAP"); }
             if (ms != null) { m.SetTexture("_MetallicGlossMap", ms); m.EnableKeyword("_METALLICSPECGLOSSMAP"); m.SetFloat("_Smoothness", 1f); }
             else m.SetFloat("_Smoothness", .3f);
-            return materials[key] = m;
+            return m;
         }
 
         // The objects named `name` under this content.

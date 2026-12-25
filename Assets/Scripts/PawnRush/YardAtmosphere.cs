@@ -50,8 +50,8 @@ namespace ChessFight.PawnRush
         }
 
         Target target;
-        Bounds area;
-        float blend;
+        Bounds area, whole;         // whole, wholeBlend: before a joined round's inset (Configure)
+        float blend, wholeBlend;
         bool always, sharedDaylight;
         ZoneGrade grade;
         Light fillSky, fillBounce;
@@ -86,6 +86,8 @@ namespace ChessFight.PawnRush
             target = to;
             area = localArea;
             blend = Mathf.Max(.5f, blendMetres);
+            whole = area;
+            wholeBlend = blend;
             always = wholeMap;
             // In a joined round, start losing the yard's fill before its gate. The
             // existing temporal fade then finishes in the open passage at running speed.
@@ -211,7 +213,14 @@ namespace ChessFight.PawnRush
         // ------------------------------------------------------------------ the fade
 
         // 1 inside the yard's box, 0 `blend` metres out (the whole map: 1 everywhere); -1 with no camera yet (held).
-        float AreaWeight() => always ? 1f : ZoneLight.Inside(transform, area, blend);
+        // R1178: with a court at its end (SectionCourt) the yard goes on behind its gate: all of its box counts again, and
+        // the court with it, so the light changes in the passage beyond the palace gate instead of at the yard's.
+        float AreaWeight()
+        {
+            if (always) return 1f;
+            bool on = SectionCourtLight.Beyond(transform) != null;
+            return SectionCourtLight.Inside(transform, on ? whole : area, on ? wholeBlend : blend);
+        }
 
         void LateUpdate()
         {

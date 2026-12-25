@@ -195,7 +195,7 @@ namespace ChessFight.PawnRush
             new Map
             {
                 Key = "2-1_GrandStairHall",
-                Concept = "The grand entrance of light: a roofless stair court that climbs into the gold-lattice rotunda under the one morning sun. The key is the sun through the open nave and the dome's lattice, which casts real lattice patterns on the upper flight, the central landing and the dais. The race camera faces into the sun, so everything it sees face-on is in shade: the east wall, the drum walls and the gate. Hidden neutral daylight washes lift those surfaces until the walls read as bright as the floor, and two uplights make the north lattice glow cream-gold against the sky. Warmth stays in the team's candles, lanterns and chandelier, with their reach halved so the cream walls stay cream. The queen statue crowns the first flight. The gate between its two lanterns crowns the climb and is lit from high behind the player, and beyond it the sunlit runout ends at a lit exit portal.",
+                Concept = "The grand entrance of light: a vaulted stair hall that climbs into the gold-lattice rotunda under the one morning sun. The key is the sun through the skylights of the nave (R1177: its ceiling casts no shadow) and the dome's lattice, which casts real lattice patterns on the upper flight, the central landing and the dais. The race camera faces into the sun, so everything it sees face-on is in shade: the east wall, the drum walls and the gate. Hidden neutral daylight washes lift those surfaces until the walls read as bright as the floor, and two uplights make the north lattice glow cream-gold against the sky. Warmth stays in the team's candles, lanterns and chandelier, with their reach halved so the cream walls stay cream. The queen statue crowns the first flight. The gate between its two lanterns crowns the climb and is lit from high behind the player, and beyond it the sunlit runout ends at a lit exit portal.",
                 Look = new GameCourses.Look
                 {
                     Name = "Grand stair hall", Indoor = .36f, SunInside = .74f, Bounce = .5f, BounceTint = new Color(1f, .95f, .92f), Exposure = 0f, Contrast = 22f, Saturation = 15f, BloomIntensity = .5f, BloomThreshold = 1.4f, Vignette = .12f, ShaftIntensity = 1.3f, ShaftDensity = .025f,
@@ -415,7 +415,7 @@ namespace ChessFight.PawnRush
                 pearl, 448, 34, 79, 47);
             Spot("wash", "Balcony arch", new Vector3(0, 18.2f, 61), new Vector3(0, 4, 10),
                 honey, 171, 20, 85, 40);
-            Spot("wash", "Entry arch", new Vector3(0, 14, 10), new Vector3(0, -5, -10),
+            Spot("wash", "Entry arch", new Vector3(17, 18.8f, 10), new Vector3(0, -5, -10),
                 honey, 220, 22, 78, 41);
             Spot("bounce", "Table end", new Vector3(19.6f, 16, 47), new Vector3(.5f, -12, -6),
                 silk, 198, 21, 76, 42, true);
@@ -736,7 +736,7 @@ namespace ChessFight.PawnRush
             // The map's light plan, line by line.
             Plan(box);
 #if CF_URP
-            if (section.TryGetComponent<GrandBanquetHallSection>(out _)) PrepareHallShadows(renderers);
+            if (section != null && section.TryGetComponent<GrandBanquetHallSection>(out _)) PrepareHallShadows(renderers);
 #endif
             LateUpdate();
         }
