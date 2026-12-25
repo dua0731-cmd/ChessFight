@@ -27,10 +27,11 @@ namespace ChessFight.PawnRush.Editor
     //   C4  how bright the way is: the game camera's picture every 2 m, from the section's last 20 m into the court
     //   C5  what it costs: the same views with the court, and with the mini-game's own room and corridor as before R1178
     //   C6  what flickers: a picture against one taken 4 mm further on (faces laid on one another change places)
+    //   C7  with -courtCost: what C5's time goes on, each view timed with one thing left out at a time
     // C1 and the first two pictures for every pair; the rest for each section's first mini-game. Nobody plays it: how it
     // looks and feels is for a person.
     //   Unity -batchmode -projectPath <copy> -executeMethod ChessFight.PawnRush.Editor.SectionCourtCheck.RunBatch -logFile <file>
-    //         [-courtSections 1-1,2-4] [-courtGames C,H]        (Tools/Run-SectionCourts.ps1 does it on a copy of the project)
+    //         [-courtSections 1-1,2-4] [-courtGames C,H] [-courtCost]   (Tools/Run-SectionCourts.ps1 does it on a copy of the project)
     // Results: Logs/SectionCourts/report.txt, <section>_<game>_<view>.jpg, sheet_early.jpg and sheet_mid.jpg; for each
     // section's first mini-game all its views on one picture (views_<section>.jpg) and the way in as the game camera sees it
     // (way_<section>.jpg, C4's pictures).
@@ -631,6 +632,7 @@ namespace ChessFight.PawnRush.Editor
                 var with = new List<double>();
                 Time.timeScale = 0f;
                 yield return Clock(with);
+                if (Costing) yield return Parts(pair + " with the court");
                 yield return Clear();
                 shelf = new GameObject("Sections without their court");
                 shelf.SetActive(false);
@@ -645,15 +647,21 @@ namespace ChessFight.PawnRush.Editor
                 yield return Clock(without);
                 for (int i = 0; i < Views.Length; i++)
                     Log("      C5 " + pair + " " + Views[i].name + ": " + F(with[i]) + " ms a frame with the court, " + F(without[i]) + " ms with the mini-game's own room (" + Width + "x" + Height + ")");
+                if (Costing) yield return Parts(pair + " with its own room");
+            }
+
+            void Stand((string name, Vector3 eye, Vector3 target) view)
+            {
+                var from = W(view.eye.x, view.eye.y, view.eye.z);
+                eye.transform.SetPositionAndRotation(from, Quaternion.LookRotation(W(view.target.x, view.target.y, view.target.z) - from));
+                eye.fieldOfView = 60f;
             }
 
             IEnumerator Clock(List<double> medians)
             {
                 foreach (var view in Views)
                 {
-                    var from = W(view.eye.x, view.eye.y, view.eye.z);
-                    eye.transform.SetPositionAndRotation(from, Quaternion.LookRotation(W(view.target.x, view.target.y, view.target.z) - from));
-                    eye.fieldOfView = 60f;
+                    Stand(view);
                     for (int i = 0; i < 8; i++) { Draw(full); yield return null; }
                     Sync();
                     var times = new List<double>();
@@ -668,6 +676,167 @@ namespace ChessFight.PawnRush.Editor
                     times.Sort();
                     medians.Add(times[times.Count / 2]);
                 }
+            }
+
+            // ----------------------------------------------------------------------------------------------- C7: what it goes on
+
+            static bool Costing => Array.IndexOf(Environment.GetCommandLineArgs(), "-courtCost") >= 0;
+
+            // One thing left out of the picture. Said before every frame: the game sets its lights anew each frame.
+            sealed class Part
+            {
+                public string name;
+                public Action off, on;
+            }
+
+            static Part Lights(string name, List<Light> some)
+            {
+                if (some.Count == 0) return null;
+                return new Part
+                {
+                    name = name + " (" + some.Count + ")",
+                    off = () => { foreach (var l in some) l.enabled = false; },
+                    on = () => { foreach (var l in some) l.enabled = true; },
+                };
+            }
+
+            static Part Unshadowed(string name, List<Light> some)
+            {
+                var casting = some.Where(l => l.shadows != LightShadows.None).ToList();
+                if (casting.Count == 0) return null;
+                var was = casting.Select(l => l.shadows).ToList();
+                return new Part
+                {
+                    name = name + " (" + casting.Count + ")",
+                    off = () => { foreach (var l in casting) l.shadows = LightShadows.None; },
+                    on = () => { for (int i = 0; i < casting.Count; i++) casting[i].shadows = was[i]; },
+                };
+            }
+
+            static Part Pictures(string name, List<Renderer> some) => some.Count == 0 ? null : new Part
+            {
+                name = name + " (" + some.Count + ")",
+                off = () => { foreach (var r in some) if (r != null) r.forceRenderingOff = true; },
+                on = () => { foreach (var r in some) if (r != null) r.forceRenderingOff = false; },
+            };
+
+            static Part Casting(string name, List<Renderer> some)
+            {
+                var casting = some.Where(r => r.shadowCastingMode != ShadowCastingMode.Off).ToList();
+                if (casting.Count == 0) return null;
+                var was = casting.Select(r => r.shadowCastingMode).ToList();
+                return new Part
+                {
+                    name = name + " (" + casting.Count + ")",
+                    off = () => { foreach (var r in casting) if (r != null) r.shadowCastingMode = ShadowCastingMode.Off; },
+                    on = () => { for (int i = 0; i < casting.Count; i++) if (casting[i] != null) casting[i].shadowCastingMode = was[i]; },
+                };
+            }
+
+            // Each view, the whole picture and then with one thing left out at a time, the whole again between them. What a
+            // frame gets shorter by is what that thing costs there; in brackets the main thread's part of it.
+            IEnumerator Parts(string what)
+            {
+                Time.timeScale = 0f;
+                var dock = Game.GetComponent<SectionCourtDock>();
+                var court = dock != null ? dock.Court : null;
+                bool InCourt(Component c) => court != null && c.transform.IsChildOf(court);
+                var lights = FindObjectsByType<Light>(FindObjectsSortMode.None).Where(l => l.isActiveAndEnabled && l.type != LightType.Directional && l.intensity > 0f).ToList();
+                var pictures = FindObjectsByType<Renderer>(FindObjectsSortMode.None).Where(r => r.enabled && r.gameObject.activeInHierarchy).ToList();
+                bool Of(Component c, Component place) => c.transform.IsChildOf(place.transform);
+                bool Planned(Light l) => l.name.StartsWith("Plan ", StringComparison.Ordinal) || l.name.StartsWith("Plaza ", StringComparison.Ordinal);
+                var plan = lights.Where(l => InCourt(l) && Planned(l)).ToList();
+                var lamps = lights.Where(l => InCourt(l) && !Planned(l)).ToList();
+                var games = lights.Where(l => Of(l, Game) && !InCourt(l)).ToList();
+                var befores = lights.Where(l => Of(l, Before)).ToList();
+                var walls = pictures.Where(InCourt).ToList();
+                var things = pictures.Where(r => Of(r, Game) && !InCourt(r)).ToList();
+                var section = pictures.Where(r => Of(r, Before)).ToList();
+                var sun = RenderSettings.sun;
+                var data = eye.GetUniversalAdditionalCameraData();
+                var parts = new[]
+                {
+                    Unshadowed("shadows of the court's plan lights", plan), Lights("the court's plan lights", plan),
+                    Unshadowed("shadows of the court's lamps", lamps), Lights("the court's lamps", lamps),
+                    Unshadowed("shadows of the mini-game's lights", games), Lights("the mini-game's lights", games),
+                    Unshadowed("shadows of the section's lights", befores), Lights("the section's lights", befores),
+                    Casting("the court as a caster", walls), Pictures("the court's pictures", walls),
+                    Casting("the mini-game as a caster", things), Pictures("the mini-game's pictures", things),
+                    Casting("the section as a caster", section), Pictures("the section's pictures", section),
+                    sun == null ? null : Unshadowed("the sun's shadows", new List<Light> { sun }),
+                    new Part { name = "the grade and the bloom", off = () => data.renderPostProcessing = false, on = () => data.renderPostProcessing = true },
+                }.Where(p => p != null).ToList();
+                foreach (var view in Views)
+                {
+                    Stand(view);
+                    for (int i = 0; i < 8; i++) { Draw(full); yield return null; }
+                    var counts = new List<long>();
+                    yield return Count(counts);
+                    var whole = new double[2];
+                    yield return Timed(null, whole);
+                    Log("      C7 " + what + ", " + view.name + ": " + F(whole[0]) + " ms (" + F(whole[1]) + "); " +
+                        string.Join(", ", Counters.Select((c, i) => c + " " + counts[i])));
+                    foreach (var part in parts)
+                    {
+                        double[] without = new double[2], again = new double[2];
+                        yield return Timed(part, without);
+                        part.off();
+                        yield return Count(counts, part);
+                        part.on();
+                        yield return Timed(null, again);
+                        Log("         - " + part.name + ": " + F((whole[0] + again[0]) / 2 - without[0]) + " ms (" + F((whole[1] + again[1]) / 2 - without[1]) + "), whole +- " +
+                            F(Math.Abs(whole[0] - again[0]) / 2) + "; leaves " + string.Join(", ", Counters.Select((c, i) => c + " " + counts[i])));
+                        whole = again;
+                    }
+                }
+            }
+
+            static readonly string[] Counters = { "Draw Calls Count", "SetPass Calls Count", "Triangles Count", "Shadow Casters Count" };
+
+            // What the engine counts of one frame of the view.
+            IEnumerator Count(List<long> into, Part without = null)
+            {
+                into.Clear();
+                var recorders = Counters.Select(c => Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, c)).ToList();
+                for (int i = 0; i < 3; i++)
+                {
+                    without?.off();
+                    Draw(full);
+                    yield return null;
+                }
+                foreach (var r in recorders)
+                {
+                    into.Add(r.LastValue);
+                    r.Dispose();
+                }
+            }
+
+            // The middle one of 32 frames: until the GPU is done, and until the main thread is.
+            IEnumerator Timed(Part without, double[] into)
+            {
+                for (int i = 0; i < 6; i++)
+                {
+                    without?.off();
+                    Draw(full);
+                    yield return null;
+                }
+                Sync();
+                List<double> all = new List<double>(), main = new List<double>();
+                for (int i = 0; i < 32; i++)
+                {
+                    without?.off();
+                    var watch = System.Diagnostics.Stopwatch.StartNew();
+                    Draw(full);
+                    main.Add(watch.Elapsed.TotalMilliseconds);
+                    Sync();
+                    all.Add(watch.Elapsed.TotalMilliseconds);
+                    if (i % 8 == 7) yield return null;
+                }
+                without?.on();
+                all.Sort();
+                main.Sort();
+                into[0] = all[all.Count / 2];
+                into[1] = main[main.Count / 2];
             }
 
             // Waits until the GPU has drawn everything asked of it so far.

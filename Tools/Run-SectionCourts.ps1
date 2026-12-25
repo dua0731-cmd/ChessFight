@@ -2,6 +2,7 @@
     [string]$Copy = 'C:\유니티\ChessFight_TestCopy',
     [string]$Sections = '',
     [string]$Games = '',
+    [switch]$Cost,
     [string]$UnityEditor = 'C:/Program Files/Unity/Hub/Editor/6000.3.11f1/Editor'
 )
 # R1178: the spaces at the end of the early and mid obstacle sections with the mini-games in them, seen and measured in Unity
@@ -14,6 +15,7 @@
 #   ./Tools/Run-SectionCourts.ps1                                every section with every mini-game
 #   ./Tools/Run-SectionCourts.ps1 -Sections 1-1,2-1 -Games C,B   these only
 #   ./Tools/Run-SectionCourts.ps1 -Copy .                        this folder itself (a clone nobody has open)
+#   ./Tools/Run-SectionCourts.ps1 -Sections 2-1 -Games B -Cost   and what the frame's time goes on, thing by thing
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $Copy = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Copy)
@@ -46,6 +48,7 @@ $method = 'ChessFight.PawnRush.Editor.SectionCourtCheck.RunBatch'
 $arguments = @('-batchmode', '-projectPath', "`"$Copy`"", '-executeMethod', $method, '-logFile', "`"$unityLog`"")
 if ($Sections) { $arguments += @('-courtSections', $Sections) }
 if ($Games) { $arguments += @('-courtGames', $Games) }
+if ($Cost) { $arguments += '-courtCost' }
 Write-Host "Running $method in Unity (batch mode)..."
 $started = Get-Date
 $unity = Start-Process -FilePath (Join-Path $UnityEditor 'Unity.exe') -ArgumentList $arguments -Wait -PassThru
