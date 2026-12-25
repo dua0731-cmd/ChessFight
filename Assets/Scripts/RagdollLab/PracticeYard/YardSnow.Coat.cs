@@ -77,7 +77,7 @@ namespace ChessFight.RagdollLab
                 LastSceneArt.Part(c.root, "Ball 2", bigMesh, snowLook, Vector3.up * CoatHighAt, ball, Vector3.one * CoatHigh);
                 var head = LastSceneArt.Group(c.root, "Face", Vector3.up * CoatHighAt, face).transform;
                 head.localScale = Vector3.one * CoatHigh;
-                Face(head, Quaternion.Inverse(face) * ball);
+                Face(head, pawn.Piece == PieceKind.Rook ? "face of a rook in a snowman" : "face of a pawn in a snowman", Quaternion.Inverse(face) * ball);
                 ShowBuried(t, feet);
             }
             // (An emote draws a body of its own somewhere else in it.)

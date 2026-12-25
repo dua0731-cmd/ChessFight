@@ -19,6 +19,9 @@ namespace ChessFight.RagdollLab
     {
         const int Voices = 12, Lessons = 3, Rolls = 4;
         const float StoneRadius = 0.05f, StoneLies = 5f, FlakesPerSecond = 46f, SlipSeconds = 0.09f;
+        /// <summary>How low the middle of its head is of somebody who lies in the snow (m), how soon again one raises a cloud (s), and
+        /// from how fast it ploughs through it (m/s).</summary>
+        const float LiesUnder = 0.36f, CloudAgain = 0.8f, PloughsFrom = 1.2f;
 
         // Something that falls and lies there for a while: a stone, a lump of a snowman, its hat. It comes to lie as it fell, on
         // its brim (a hat), or along (a twig, a carrot).
@@ -192,6 +195,7 @@ namespace ChessFight.RagdollLab
             DrawMarks(now);
             DrawFallen(now, dt);
             Steps(now);
+            Flops(now);
             DrawBigs(now, dt);
             foreach (var t in throwers) DrawCoat(t, now);
             Snowfall(dt);
@@ -547,6 +551,66 @@ namespace ChessFight.RagdollLab
                 if (speed < 1.2f) continue;
                 Powder(hips - Vector3.up * (pawn.standHeight - .06f), Flat(hips - was).normalized * (speed * .2f) + Vector3.up * .8f, speed > 4f ? 3 : 1, .5f, .2f);
             }
+        }
+
+        /// <summary>For the check: how often somebody has gone down in the snow, as this screen saw it.</summary>
+        public int Flopped { get; private set; }
+
+        // Whoever goes down in a drift, knocked over or diving, goes into it: a cloud, some of the snow on whatever of its head came
+        // down first, and a hollow where the body lay, which the snow that falls fills again. One that slides on ploughs through it.
+        void Flops(float now)
+        {
+            foreach (var t in throwers)
+            {
+                var pawn = t.pawn;
+                bool down = pawn != null && pawn.Hips != null && pawn.isActiveAndEnabled && (pawn.State == PawnState.Ragdoll || pawn.Diving);
+                if (!down) { t.flat = false; continue; }
+                Vector3 chest = Of(pawn, BodyId.Chest, .14f), head = Of(pawn, BodyId.Head, .18f);
+                float since = now - t.chestAt;
+                Vector3 way = since > 0f && since < .1f ? Vector3.ClampMagnitude(Flat(chest - t.chestWas) / since, 8f) : Vector3.zero;
+                t.chestWas = chest;
+                t.chestAt = now;
+                if (head.y > LiesUnder || !YardSnowField.Enough(chest)) { t.flat = false; continue; }
+                foreach (var s in sheets) { s.Press(head, .19f); s.Press(chest, .16f); s.Press(Of(pawn, BodyId.Hips, -.06f), .2f); }
+                if (!t.flat && now - t.flopAt > CloudAgain)
+                {
+                    t.flopAt = now;
+                    t.slid = 0f;
+                    Flopped++;
+                    ShowFlop(pawn, chest, head, way);
+                }
+                t.flat = true;
+                float fast = way.magnitude;
+                if (fast < PloughsFrom || (t.slid += fast * since) < .16f) continue;
+                t.slid = 0f;
+                Vector3 before = (Vector3.Dot(head - chest, way) > 0f ? head : chest) + way / fast * .2f;
+                before.y = .08f;
+                Powder(before, way * .35f + Vector3.up * 1.1f, 3, .7f, .3f);
+                Crumbs(before, way * .3f + Vector3.up * .8f, 2, .9f, .5f);
+            }
+        }
+
+        // The middle of what hangs on a joint of the body: so far up from it, as it lies now.
+        static Vector3 Of(RagdollPawn pawn, BodyId part, float up)
+        {
+            var body = pawn.bodies[(int)part];
+            return body.position + body.rotation * Vector3.up * up;
+        }
+
+        void ShowFlop(RagdollPawn pawn, Vector3 chest, Vector3 head, Vector3 way)
+        {
+            Vector3 at = new Vector3(chest.x, .1f, chest.z);
+            for (int i = 0; i < 10; i++)
+            {
+                // Out from under it all round, and on the way it came.
+                Vector3 side = Quaternion.Euler(0f, 36f * i + UnityEngine.Random.Range(-12f, 12f), 0f) * Vector3.forward;
+                Powder(at + side * .32f, side * 1.1f + way * .25f + Vector3.up * .9f, 2, .4f, .42f);
+            }
+            Crumbs(at, way * .3f + Vector3.up * 1.2f, 16, 1.7f, .8f);
+            Sound(thud, at, .6f, UnityEngine.Random.Range(.58f, .66f));
+            Sound(crunch, at, .5f, .8f);
+            // The snow comes from under it: a dive ends with a white face.
+            Stick(pawn.skin, head + Vector3.down * .17f, Vector3.up, 1.15f);
         }
 
         // A light fall of flakes round the camera, over the whole yard.

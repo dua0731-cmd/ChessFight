@@ -11,10 +11,11 @@ namespace ChessFight.RagdollLab.Editor
     /// held on heaps up a big ball, which is rolled and grows, is let go of, and goes up on another one: a snowman that looks at its
     /// maker, a third ball on it; hit, it throws one back, a stone takes its head off and that is rolled back onto it; a dive goes
     /// through it, a ball sent off with a click floors three bots in a row, and a pawn hit again and again is a snowman itself until it
-    /// has shaken that off; one rolled over the big keyboard plays it; and a bot builds a snowman by itself, and minds when its head is knocked
-    /// off. Online (the made-up second player of PracticeYardValidation.Net.cs): its ball is rolled here and told to it; with
-    /// the other PC simulating, a ball and a snowman are shown from the packets alone, and stand there still when this PC takes
-    /// the yard over again.
+    /// has shaken that off; one pushed against a wall stays down before it, a dive into the snow raises a cloud and leaves its
+    /// print; one rolled over the big keyboard plays it; and a bot builds a snowman by itself, and minds when its head is knocked
+    /// off. Online (the made-up second player of PracticeYardValidation.Net.cs): its ball is rolled here and told to it; with the
+    /// other PC simulating, a ball and a snowman are shown from the packets alone, and stand there still when this PC takes the
+    /// yard over again.
     /// It proves the rules, not that it is fun or how it looks: that is the pictures' and the user's own play.
     /// </summary>
     public static partial class PracticeYardValidation
@@ -346,6 +347,27 @@ namespace ChessFight.RagdollLab.Editor
                 if (b.id != 0) high = Mathf.Max(high, b.at.y - b.r0);
                 return began > 0f && Time.time - began > 1.8f;
             }, 6f);
+
+            // Head first into the snow, where nobody has been yet.
+            Add("snowman: at a drift nobody has trodden", 0.2f, () => { Put(new Vector3(9.7f, 0f, 9.5f), 270f); Look(270f, 14f); });
+            Add("snowman: a run up", 0.8f, () => { count = Yard.Snow.Flopped; notes = Yard.Snow.Tracks; hits = Yard.Snow.MarksOn(Pawn.skin); });
+            Add("snowman: down in the snow", 0.1f, () =>
+            {
+                Vector3 at = Pawn.Hips.position;
+                Picture("115_snow_flop", at + new Vector3(-0.5f, 0.6f, -2.3f), at + Vector3.up * 0.1f, 46f);
+            }, () =>
+            {
+                if (Yard.Snow.Flopped > count) return true;
+                Keys(west, sprint: true, click: !Pawn.Diving && Pawn.Hips.position.x < 8.4f);
+                return false;
+            }, 5f);
+            Add("snowman: up again", 0.5f, () =>
+            {
+                Check("SM22 whoever dives into the snow goes into it: a cloud, once, some of it on its head, and a hollow where it lay", Yard.Snow.Flopped == count + 1 && Yard.Snow.MarksOn(Pawn.skin) > hits && Yard.Snow.Tracks > notes + 20,
+                      (Yard.Snow.Flopped - count) + " clouds, " + (Yard.Snow.MarksOn(Pawn.skin) - hits) + " splashes on it, " + (Yard.Snow.Tracks - notes) + " corners pressed, the pawn " + Pawn.State + " at " + V(Pawn.Hips.position));
+                Vector3 at = Pawn.Hips.position;
+                Picture("116_snow_flop_print", at + new Vector3(-1.5f, 0.85f, -1.5f), at + new Vector3(0.2f, 0.1f, 0f), 46f);
+            }, () => Pawn.State == PawnState.Active && !Pawn.Diving, 5f);
 
             // Along the big keyboard.
             Add("snowman: one rolls along the big keyboard", 0f, () =>

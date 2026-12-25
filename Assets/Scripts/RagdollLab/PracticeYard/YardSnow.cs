@@ -60,6 +60,11 @@ namespace ChessFight.RagdollLab
             public Vector3 stood;                  // where it was at the last look at its steps, and when that was
             public float stepAt;
             public bool lay;                       // it was down at the last look (YardSnow.BigLook.cs, Strikes)
+            // Down in the snow (Flops): whether it lay there at the last look, where its chest was then and when that was; when it
+            // went down, and how far it has slid since powder last flew.
+            public bool flat;
+            public Vector3 chestWas;
+            public float chestAt, flopAt = -10f, slid;
             public RagdollVisualSync sync;
             // The model it wears, and the bones its two mittens hang on.
             public Mesh worn;

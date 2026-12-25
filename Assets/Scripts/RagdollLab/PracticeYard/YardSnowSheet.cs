@@ -22,7 +22,7 @@ namespace ChessFight.RagdollLab
         readonly int[] number;                   // a corner's number among the drawn points, and one more (0: not drawn)
         readonly List<Vector3> points, normals;
         readonly List<int> tracks = new List<int>(), healed = new List<int>();
-        bool pressed;
+        readonly List<int> fresh = new List<int>();   // pressed since the sheet was last put right
         float next, filledAt;
 
         public YardSnowSheet(Mesh mesh, Vector2 from, float cell, int across, int along, float[] lies, int[] number, List<Vector3> points, List<Vector3> normals)
@@ -73,7 +73,7 @@ namespace ChessFight.RagdollLab
                     if (top >= Top(k) - 0.002f) continue;
                     if (low[k] <= 0f) tracks.Add(k);
                     low[k] = lies[k] - top;
-                    pressed = true;
+                    fresh.Add(k);
                 }
         }
 
@@ -82,7 +82,7 @@ namespace ChessFight.RagdollLab
         {
             if (tracks.Count == 0 || now < next) return;
             bool fills = now - filledAt >= EveryFilling;
-            if (!pressed && !fills) return;
+            if (fresh.Count == 0 && !fills) return;
             next = now + Every;
             healed.Clear();
             if (fills)
@@ -100,12 +100,14 @@ namespace ChessFight.RagdollLab
                     tracks.RemoveAt(tracks.Count - 1);
                 }
             }
-            pressed = false;
-            // The heights first: a corner's light comes from the four beside it.
-            foreach (int k in tracks) Draw(k);
+            // All of the tracks only as the snow falls into them; between that a few steps' worth (a yard trodden all over has
+            // thousands of corners). The heights first: a corner's light comes from the four beside it.
+            var changed = fills ? tracks : fresh;
+            foreach (int k in changed) Draw(k);
             foreach (int k in healed) Draw(k);
-            foreach (int k in tracks) LightRound(k);
+            foreach (int k in changed) LightRound(k);
             foreach (int k in healed) LightRound(k);
+            fresh.Clear();
             Mesh.SetVertices(points);
             Mesh.SetNormals(normals);
         }

@@ -28,6 +28,9 @@ namespace ChessFight.RagdollLab
         /// <summary>The ball before the pawn: how fast it goes at most to be where it should (m/s), how hard it is pushed (m/s2), and
         /// how much of what is missing it makes good in a second.</summary>
         const float RollFast = 4.5f, RollPush = 45f, RollPull = 9f;
+        /// <summary>And held down on what it lies on: from so far over that (m), so much of it made good in a second, so fast at
+        /// most (m/s).</summary>
+        const float LiftedFrom = 0.015f, HeldDown = 12f, HeldDownFast = 3f;
         /// <summary>Pushed off: the smallest and the largest (m/s), how much of it upwards, and how long it does nothing to whoever
         /// pushed it (s).</summary>
         const float KickLight = 8f, KickHeavy = 6.4f, KickUp = 1.1f, KickerSpared = 0.6f;
@@ -437,10 +440,30 @@ namespace ChessFight.RagdollLab
             Vector3 front = pawn.Facing, miss = Flat(pawn.Hips.position + front * (b.round[0] + Apart) - b.at), v = b.body.linearVelocity;
             Vector3 want = Vector3.ClampMagnitude(Flat(pawn.Hips.linearVelocity) + miss * RollPull, RollFast);
             v += Vector3.ClampMagnitude(want - Flat(v), RollPush * dt);
+            // Squeezed between a wall and its roller's belly it would come up the wall.
+            float lifted = b.at.y - Rests(b, pawn);
+            if (lifted > LiftedFrom && lifted < b.round[0]) v.y = Mathf.Min(v.y, -Mathf.Min(lifted * HeldDown, HeldDownFast));
             b.body.linearVelocity = v;
             b.body.angularVelocity = Vector3.Cross(Vector3.up, Flat(v)) / b.round[0];
-            // It hangs back, against a wall or somebody: its roller does not walk into it.
-            t.play.Stuck = Mathf.Clamp01((Vector3.Dot(miss, front) - 0.07f) / 0.13f);
+            // It hangs back, against a wall or somebody: its roller does not walk into it, nor on past it.
+            float near = b.round[0] + Apart - Flat(b.at - pawn.Hips.position).magnitude;
+            t.play.Stuck = Mathf.Clamp01(Mathf.Max((near - 0.04f) / 0.08f, (Vector3.Dot(miss, front) - 0.07f) / 0.13f));
+        }
+
+        // How high its middle is when it lies on what is under it now - the floor, a slope, the edge of a step no higher than half
+        // its radius, somebody who lies there - whatever squeezes it from the side (float.MinValue: nothing near).
+        float Rests(Big b, RagdollPawn roller)
+        {
+            const float above = 0.25f, beside = 0.96f;   // felt for from so far over it with a ball a little smaller, which no wall it touches is in the way of
+            float r = b.round[0], rest = float.MinValue, from = b.body.position.y + above;
+            int n = Physics.SphereCastNonAlloc(b.body.position + Vector3.up * above, r * beside, Vector3.down, hits, above + r, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+            {
+                var h = hits[i];
+                if (h.collider == null || h.distance <= 0f || h.normal.y < 0.5f || roller.Owns(h.collider) || OfBody(h.rigidbody) != null) continue;
+                rest = Mathf.Max(rest, from - h.distance + r * (1f - beside) / h.normal.y);
+            }
+            return rest;
         }
 
         // Pushed against another one for a moment: the smaller goes up on the larger. One that already carries another takes a

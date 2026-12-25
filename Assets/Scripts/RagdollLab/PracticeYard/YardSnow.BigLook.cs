@@ -1,8 +1,11 @@
+using System;
 using System.Collections.Generic;
 using ChessFight.Game;
 using ChessFight.Network;
 using UnityEngine;
+using UnityEngine.Rendering;
 using L = ChessFight.RagdollLab.PracticeYardLayout;
+using Random = UnityEngine.Random;
 
 namespace ChessFight.RagdollLab
 {
@@ -417,6 +420,53 @@ namespace ChessFight.RagdollLab
 
         // ------------------------------------------------------------------ the face and the clothes
 
+        // The parts of one look in something that is made of many, as one mesh.
+        sealed class Piece
+        {
+            public Material look;
+            public bool shadow;
+            public Mesh mesh;
+            public readonly List<Vector3> points = new List<Vector3>(), normals = new List<Vector3>();
+            public readonly List<int> tris = new List<int>();
+        }
+
+        readonly Dictionary<string, List<Piece>> kits = new Dictionary<string, List<Piece>>();
+
+        // A hat, a face, a twig: a dozen parts that never move against each other are drawn as one mesh for every look, put
+        // together once (`key` says of what), for there may be nine snowmen about.
+        void Made(Transform on, string key, Action<Transform> build)
+        {
+            if (!kits.TryGetValue(key, out var kit))
+            {
+                kit = kits[key] = new List<Piece>();
+                var bench = new GameObject("Parts").transform;
+                build(bench);
+                foreach (var part in bench.GetComponentsInChildren<MeshRenderer>())
+                {
+                    bool shadow = part.shadowCastingMode != ShadowCastingMode.Off;
+                    var piece = kit.Find(p => p.look == part.sharedMaterial && p.shadow == shadow);
+                    if (piece == null) kit.Add(piece = new Piece { look = part.sharedMaterial, shadow = shadow });
+                    var mesh = part.GetComponent<MeshFilter>().sharedMesh;
+                    Matrix4x4 to = part.transform.localToWorldMatrix, faces = to.inverse.transpose;
+                    int first = piece.points.Count;
+                    foreach (var p in mesh.vertices) piece.points.Add(to.MultiplyPoint3x4(p));
+                    foreach (var n in mesh.normals) piece.normals.Add(faces.MultiplyVector(n).normalized);
+                    foreach (int i in mesh.triangles) piece.tris.Add(first + i);
+                }
+                Destroy(bench.gameObject);
+                bench.gameObject.SetActive(false);
+                foreach (var piece in kit)
+                {
+                    piece.mesh = Own(new Mesh { name = "Yard " + key });
+                    piece.mesh.SetVertices(piece.points);
+                    piece.mesh.SetNormals(piece.normals);
+                    piece.mesh.SetTriangles(piece.tris, 0);
+                    piece.mesh.RecalculateBounds();
+                }
+            }
+            foreach (var piece in kit) LastSceneArt.Part(on, "Part", piece.mesh, piece.look, Vector3.zero, null, null, piece.shadow);
+        }
+
         static Vector3 On(float round, float up) => Quaternion.Euler(-up, round, 0f) * Vector3.forward;
 
         void Dress(Big b, float now)
@@ -430,7 +480,7 @@ namespace ChessFight.RagdollLab
             b.dress = LastSceneArt.Group(b.tilt, "Dress", Vector3.zero).transform;
             b.head = LastSceneArt.Group(b.dress, "Head", headAt).transform;
             b.head.localScale = Vector3.one * .01f;
-            Face(b.head, Quaternion.identity);
+            Face(b.head, "snowman's face", Quaternion.identity);
             Hat(b.head, b.piece, b.black);
             // (The bits a ball has picked up would be moles on its face.)
             for (int i = 0; i < b.count; i++) b.balls[i].Find("Bits").gameObject.SetActive(i != top);
@@ -459,29 +509,34 @@ namespace ChessFight.RagdollLab
         }
 
         // On a ball one metre in radius that looks along +z: eyes and a smile of coal, and a carrot. `ball`: how that ball lies in
-        // the face's own frame, for its skin is uneven and the coal lies on it.
-        void Face(Transform head, Quaternion ball)
+        // the face's own frame, for its skin is uneven and the coal lies on it (`key`: a name for each such face).
+        void Face(Transform head, string key, Quaternion ball)
         {
-            var round = LastSceneArt.Sphere(.5f, 12, 8);
-            Quaternion within = Quaternion.Inverse(ball);
-            void Coal(string title, float side, float up, Vector3 size)
+            Made(head, key, on =>
             {
-                Vector3 at = On(side, up);
-                LastSceneArt.Part(head, title, round, coalLook, at * (Skin(within * at, BigRough, BigSeed) + .005f), Quaternion.LookRotation(at), size, false);
-            }
-            foreach (float side in new[] { -21f, 21f }) Coal("Eye", side, 17f, new Vector3(.21f, .27f, .12f));
+                var round = LastSceneArt.Sphere(.5f, 12, 8);
+                Quaternion within = Quaternion.Inverse(ball);
+                void Coal(string title, float side, float up, Vector3 size)
+                {
+                    Vector3 at = On(side, up);
+                    LastSceneArt.Part(on, title, round, coalLook, at * (Skin(within * at, BigRough, BigSeed) + .005f), Quaternion.LookRotation(at), size, false);
+                }
+                foreach (float side in new[] { -21f, 21f }) Coal("Eye", side, 17f, new Vector3(.21f, .27f, .12f));
+                for (int i = -3; i <= 3; i++) Coal("Mouth", i * 9.5f, -25f + i * i * 1.7f, new Vector3(.12f, .12f, .09f));
+            });
             LastSceneArt.Part(head, "Nose", LastSceneArt.Cone(.12f, .62f, 12), carrotLook, On(0f, 1f) * 1.2f, Quaternion.FromToRotation(Vector3.up, On(0f, -2f)));
-            for (int i = -3; i <= 3; i++) Coal("Mouth", i * 9.5f, -25f + i * i * 1.7f, new Vector3(.12f, .12f, .09f));
         }
 
         // A twig with a fork, a metre long along its own up from where it is stuck in.
         Transform Twig(Transform on, Vector3 at)
         {
             var arm = LastSceneArt.Group(on, "Arm", at).transform;
-            var twig = LastSceneArt.Group(arm, "Twig", Vector3.zero).transform;
-            LastSceneArt.Part(twig, "Stick", LastSceneArt.Cylinder(.06f, .035f, 1.05f, 7), twigLook, Vector3.up * .5f);
-            LastSceneArt.Part(twig, "Stick", LastSceneArt.Cylinder(.035f, .018f, .4f, 6), twigLook, new Vector3(.11f, .92f, .02f), Quaternion.Euler(0f, 0f, -42f));
-            LastSceneArt.Part(twig, "Stick", LastSceneArt.Cylinder(.035f, .018f, .34f, 6), twigLook, new Vector3(-.1f, .84f, -.02f), Quaternion.Euler(8f, 0f, 46f));
+            Made(LastSceneArt.Group(arm, "Twig", Vector3.zero).transform, "snowman's twig", twig =>
+            {
+                LastSceneArt.Part(twig, "Stick", LastSceneArt.Cylinder(.06f, .035f, 1.05f, 7), twigLook, Vector3.up * .5f);
+                LastSceneArt.Part(twig, "Stick", LastSceneArt.Cylinder(.035f, .018f, .4f, 6), twigLook, new Vector3(.11f, .92f, .02f), Quaternion.Euler(0f, 0f, -42f));
+                LastSceneArt.Part(twig, "Stick", LastSceneArt.Cylinder(.035f, .018f, .34f, 6), twigLook, new Vector3(-.1f, .84f, -.02f), Quaternion.Euler(8f, 0f, 46f));
+            });
             return arm;
         }
 
@@ -500,11 +555,14 @@ namespace ChessFight.RagdollLab
 
         // A hat after its maker's piece, on a head one metre in radius: a bobble cap for a pawn, a tower, a horse's ears and mane,
         // a mitre, and the two crowns.
-        void Hat(Transform head, PieceKind piece, bool black)
+        void Hat(Transform head, PieceKind piece, bool black) =>
+            Made(LastSceneArt.Group(head, "Hat", new Vector3(.06f, .74f, -.04f), Quaternion.Euler(-6f, 0f, -7f)).transform,
+                 "hat of a " + (black ? "black " : "white ") + piece, on => HatParts(on, piece, black));
+
+        void HatParts(Transform hat, PieceKind piece, bool black)
         {
             var main = LastSceneArt.Lit(black ? 0x3A3541 : 0x4F6FD0, .2f);
             var trim = LastSceneArt.Lit(black ? 0xE9B93C : 0xF7EBD2, .25f);
-            var hat = LastSceneArt.Group(head, "Hat", new Vector3(.06f, .74f, -.04f), Quaternion.Euler(-6f, 0f, -7f)).transform;
             var round = LastSceneArt.Sphere(.5f, 16, 10);
             GameObject Put(Mesh mesh, Material look, Vector3 at, Quaternion? turn = null, Vector3? size = null) => LastSceneArt.Part(hat, "Part", mesh, look, at, turn, size);
             switch (piece)
