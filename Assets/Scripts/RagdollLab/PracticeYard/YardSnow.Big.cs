@@ -10,11 +10,13 @@ namespace ChessFight.RagdollLab
     /// <summary>
     /// The big snowballs and the snowmen (R1159 ②; user 12-24: "눈사람도 만들고", 12-25: "눈싸움이랑 눈사람 만들기는 계속 진행해도 될 것
     /// 같아 ... 너 알아서 더 재밌게 해줘"). The right button held on as a ball is packed heaps up a big one in front of the pawn; held
-    /// on, it is rolled, and grows by the snow it goes over (SnowRules.Grown). Pushed against another one it goes up on it, up to
-    /// three on each other; from two up it is a snowman, with a face and its maker's hat (YardSnow.BigLook.cs).
+    /// on, it is rolled, and grows by the snow it goes over, the slower the larger it is, but without an end (SnowRules.Grown;
+    /// R1159 ③, user 12-25: "커지는 속도가 느려지긴 하지만 계속 커질 수 있게"). Pushed against another one it goes up on it, as large as it
+    /// was rolled, up to three on each other; from two up it is a snowman, with a face and its maker's hat (YardSnow.BigLook.cs).
     ///   There is more to do with them than look at them. A click sends the ball that is being rolled off along the floor: whoever
     ///   it runs into goes over, and a snowman bursts. A snowman hit by a snowball throws one back at whoever threw it, and after a
     ///   few its head comes off, a loose ball again to put back. Diving into one, riding or flying into one goes right through it.
+    ///   One that has grown large enough takes in whoever it meets, and rolls them along (YardSnow.Bury.cs).
     ///   On the PC that simulates the yard a loose ball is a body of the physics', a snowman stands where it is; every other PC is
     ///   told where they all are (YardNet, YardWire.Big) and works out from what changed what to show of it.
     /// </summary>
@@ -25,22 +27,27 @@ namespace ChessFight.RagdollLab
         /// <summary>From the pawn's middle to the skin of the ball it rolls (m); to one it can take hold of, and until it has lost
         /// it; and how far to the side that one may lie (the cosine).</summary>
         const float Apart = 0.34f, TakeReach = 0.62f, KeepReach = 1.1f, TakeSide = 0.35f;
+        /// <summary>A large one is higher than its roller: that one stands in under it, its mittens on the skin so high over the
+        /// floor, unless its brow, so high, is within so much of it first (m).</summary>
+        const float HandsHigh = 0.5f, BrowHigh = 0.82f, BrowApart = 0.28f;
         /// <summary>The ball before the pawn: how fast it goes at most to be where it should (m/s), how hard it is pushed (m/s2), and
         /// how much of what is missing it makes good in a second.</summary>
         const float RollFast = 4.5f, RollPush = 45f, RollPull = 9f;
         /// <summary>And held down on what it lies on: from so far over that (m), so much of it made good in a second, so fast at
         /// most (m/s).</summary>
         const float LiftedFrom = 0.015f, HeldDown = 12f, HeldDownFast = 3f;
-        /// <summary>Pushed off: the smallest and the largest (m/s), how much of it upwards, and how long it does nothing to whoever
-        /// pushed it (s).</summary>
-        const float KickLight = 8f, KickHeavy = 6.4f, KickUp = 1.1f, KickerSpared = 0.6f;
+        /// <summary>Pushed off: the smallest, and one however large (m/s), how much of it upwards, and how long it does nothing to
+        /// whoever pushed it (s).</summary>
+        const float KickLight = 8f, KickHeavy = 4.8f, KickUp = 1.1f, KickerSpared = 0.6f;
         /// <summary>From how fast it floors whom it runs into, how soon again the same one, and for how long (m/s, s, s). It goes on
         /// through them, as through skittles, with so much of its speed: they are flung on and out of its way (shares of that), and
-        /// it is solid to them again once it is so far past them (m).</summary>
-        const float BowlFrom = 3.2f, BowlAgain = 1.4f, BowlDown = 1.1f, BowlKeeps = .87f, BowlOn = .42f, BowlAside = .3f, BowlPast = .85f;
+        /// it is solid to them again once it is so far past them, or has come to lie so far beside them (m).</summary>
+        const float BowlFrom = 3.2f, BowlAgain = 1.4f, BowlDown = 1.1f, BowlKeeps = .87f, BowlOn = .42f, BowlAside = .3f, BowlPast = .85f, BesideIt = .36f;
         /// <summary>How fast somebody has to come diving or flying to go through a snowman, a loose ball has to be to break one, and
         /// has to meet a wall, or come down on a floor, to break itself (m/s): a head that is knocked off lands whole.</summary>
         const float CrashFrom = 4f, BallBreaks = 3.4f, WallBreaks = 5.4f, FloorBreaks = 9f;
+        /// <summary>One smaller than this share of a snowman's lowest ball goes to pieces on that, not the other way round.</summary>
+        const float TooSmall = 0.45f;
         /// <summary>It is snow: rolling by itself it runs on while it is fast (m/s), and soon comes to lie once it is not (damping of
         /// its way and its turning, 1/s); and what it keeps of its speed when its roller only lets go of it.</summary>
         const float RunsOnFrom = 2.4f, Runs = .3f, Turns = .9f, Settles = 3f, KeepsOn = .2f;
@@ -80,11 +87,12 @@ namespace ChessFight.RagdollLab
             public Vector3 normal;
         }
 
-        // A ball on its way through somebody it has bowled over.
+        // A ball on its way through somebody it has bowled over, or who has just come out of it.
         struct Passing
         {
             public Big big;
             public Thrower who;
+            public float since;
         }
 
         readonly List<Big> bigs = new List<Big>(), stepping = new List<Big>();
@@ -137,6 +145,15 @@ namespace ChessFight.RagdollLab
 
         static Vector3 Middle(Big b, int ball) => b.at + Vector3.up * Up(b, ball);
 
+        // How far out from its middle line the skin of one that lies on the floor is, so high over that.
+        static float Girth(float r, float high) => Mathf.Sqrt(Mathf.Max(0f, r * r - (high - r) * (high - r)));
+
+        // From the middle of one to the middle of whoever rolls it.
+        static float Behind(float r) => Mathf.Max((r > HandsHigh ? Girth(r, HandsHigh) : r) + Apart, Girth(r, BrowHigh) + BrowApart);
+
+        // How far a pawn is from where its hands would lie on it.
+        static float Off(Big b, RagdollPawn pawn) => Flat(b.at - pawn.Hips.position).magnitude - Behind(b.round[0]) + Apart;
+
         // Whether a point is within so much of the skin of one of its balls.
         static bool Reaches(Big b, Vector3 at, float within)
         {
@@ -183,7 +200,7 @@ namespace ChessFight.RagdollLab
             bool loose = b.count == 1 && !course.Remote;
             if (b.body.isKinematic == loose) b.body.isKinematic = !loose;
             b.body.interpolation = loose ? RigidbodyInterpolation.Interpolate : RigidbodyInterpolation.None;
-            b.body.mass = 60f * b.round[0];
+            b.body.mass = 60f * b.round[0] * Mathf.Max(1f, b.round[0] * 2f);
             for (int i = 0; i < b.shells.Length; i++)
             {
                 bool there = i < b.count;
@@ -205,6 +222,7 @@ namespace ChessFight.RagdollLab
         {
             if (b.gone) return;
             b.gone = true;
+            LetOut(b, Vector3.zero);
             if (b.by != null) LetGo(b.by);
             foreach (var t in throwers) if (t.freed == b) t.freed = null;
             bigs.Remove(b);
@@ -243,7 +261,7 @@ namespace ChessFight.RagdollLab
             {
                 if (b.count > 1 || b.held || Mathf.Abs(b.at.y - b.round[0] - feet) > 0.6f) continue;
                 Vector3 to = Flat(b.at - hips);
-                float far = to.magnitude, skin = far - b.round[0];
+                float far = to.magnitude, skin = Off(b, pawn);
                 if (skin >= nearest || Vector3.Dot(to, front) < far * TakeSide) continue;
                 nearest = skin;
                 best = b;
@@ -256,7 +274,7 @@ namespace ChessFight.RagdollLab
         {
             if (!byPawn.TryGetValue(pawn, out var t)) return false;
             if (t.play.Hands.Phase != SnowPhase.Rolling) return InReach(pawn) != null;
-            return t.roll != null && Mathf.Abs(t.roll.at.y - pawn.Hips.position.y) < 1.1f && Flat(t.roll.at - pawn.Hips.position).magnitude - t.roll.round[0] < KeepReach;
+            return t.roll != null && Mathf.Abs(t.roll.at.y - t.roll.round[0] - pawn.Hips.position.y + pawn.standHeight) < 0.9f && Off(t.roll, pawn) < KeepReach;
         }
 
         // SnowPlay.Room: one more may be made; a full yard gives up one that has stood for a while.
@@ -383,7 +401,7 @@ namespace ChessFight.RagdollLab
             Vector3 front = t.pawn.Facing, look = t.seat != null ? Flat(t.seat.Aim) : front;
             Vector3 way = look.sqrMagnitude > 0.01f && Vector3.Dot(look.normalized, front) > 0.3f ? look.normalized : front;
             LetGo(t);
-            float fast = Mathf.Lerp(KickLight, KickHeavy, Mathf.InverseLerp(SnowRules.HeapRadius, SnowRules.MostRadius, b.round[0]));
+            float fast = Mathf.Max(KickHeavy, KickLight * Mathf.Pow(SnowRules.HeapRadius / b.round[0], 0.3f));
             b.body.linearVelocity = way * fast + Vector3.up * KickUp;
             b.body.angularVelocity = Vector3.Cross(Vector3.up, way) * (fast / b.round[0]);
             b.was = b.body.linearVelocity;
@@ -416,6 +434,8 @@ namespace ChessFight.RagdollLab
             if (b.at.y < L.WaterTopY) { Burst(b, Vector3.up); return; }
             if (b.by != null) Steer(b, b.by, dt);
             b.was = b.body.linearVelocity;
+            Swallow(b, now);
+            Dives(b, now);
             bool runs = b.held || Flat(b.was).sqrMagnitude > RunsOnFrom * RunsOnFrom || Mathf.Abs(b.was.y) > .6f;
             b.body.linearDamping = runs ? Runs : Settles;
             b.body.angularDamping = runs ? Turns : Settles;
@@ -437,7 +457,8 @@ namespace ChessFight.RagdollLab
         void Steer(Big b, Thrower t, float dt)
         {
             var pawn = t.pawn;
-            Vector3 front = pawn.Facing, miss = Flat(pawn.Hips.position + front * (b.round[0] + Apart) - b.at), v = b.body.linearVelocity;
+            float behind = Behind(b.round[0]);
+            Vector3 front = pawn.Facing, miss = Flat(pawn.Hips.position + front * behind - b.at), v = b.body.linearVelocity;
             Vector3 want = Vector3.ClampMagnitude(Flat(pawn.Hips.linearVelocity) + miss * RollPull, RollFast);
             v += Vector3.ClampMagnitude(want - Flat(v), RollPush * dt);
             // Squeezed between a wall and its roller's belly it would come up the wall.
@@ -446,7 +467,7 @@ namespace ChessFight.RagdollLab
             b.body.linearVelocity = v;
             b.body.angularVelocity = Vector3.Cross(Vector3.up, Flat(v)) / b.round[0];
             // It hangs back, against a wall or somebody: its roller does not walk into it, nor on past it.
-            float near = b.round[0] + Apart - Flat(b.at - pawn.Hips.position).magnitude;
+            float near = behind - Flat(b.at - pawn.Hips.position).magnitude;
             t.play.Stuck = Mathf.Clamp01(Mathf.Max((near - 0.04f) / 0.08f, (Vector3.Dot(miss, front) - 0.07f) / 0.13f));
         }
 
@@ -466,8 +487,9 @@ namespace ChessFight.RagdollLab
             return rest;
         }
 
-        // Pushed against another one for a moment: the smaller goes up on the larger. One that already carries another takes a
-        // third whatever its size (it is trimmed to its place: SnowRules.OnTop).
+        // Pushed against another one for a moment: up it goes on that, each as large as it was rolled (R1159 ③, user 12-25: "눈사람
+        // 쌀 때도 내가 굴린 그 눈덩이 크기가 반영되면 좋고"). One larger than what it is pushed against goes under it: the other hops up on it,
+        // a snowman as it stands.
         void Stack(Big b, Thrower t, float now, float dt)
         {
             Big on = null;
@@ -481,7 +503,7 @@ namespace ChessFight.RagdollLab
             }
             if (on == null) { b.against = 0f; return; }
             if ((b.against += dt) < StackAfter) return;
-            bool under = on.count == 1 && b.round[0] > on.round[0] * 1.02f;
+            bool under = b.round[0] > on.round[0] * 1.02f;
             PutOn(under ? b : on, under ? on : b, t.pawn);
             t.play.Hands.Done();
         }
@@ -492,7 +514,6 @@ namespace ChessFight.RagdollLab
             if (top.by != null) LetGo(top.by);
             Vector3 from = top.at;
             Quaternion rolled = top.turn;
-            float size = top.round[0];
             if (low.count == 1)
             {
                 low.at = Seated(low);
@@ -501,8 +522,8 @@ namespace ChessFight.RagdollLab
                 low.rolled = low.turn;
                 low.turn = Quaternion.LookRotation(way.sqrMagnitude > 0.01f ? way.normalized : -maker.Facing);
             }
-            low.round[low.count] = SnowRules.OnTop(size, low.round[low.count - 1]);
-            low.count++;
+            int first = low.count;
+            for (int i = 0; i < top.count && low.count < SnowRules.MostStacked; i++) low.round[low.count++] = top.round[i];
             low.last = top.id;
             low.hits = 0;
             low.black = maker.Team == Teams.Black;
@@ -511,10 +532,12 @@ namespace ChessFight.RagdollLab
             // Whoever knocked its head off is not forgiven for putting it back: a ball at them, once it has a face again.
             if (low.foe != null && Time.time - low.throwAt > HitsForgotten) low.foe = null;
             low.throwAt = Time.time + HopSeconds + DressSeconds + BackAfter;
+            HatGoes(top, low);
+            GoUp(top, low, first);
             RemoveBig(top);
             Shape(low);
             Put(low, low.at, low.turn);
-            ShowHop(low, from, rolled, size);
+            ShowHop(low, first, from, rolled);
         }
 
         // Where a loose ball lies once it is down on the map under it: one pushed against another goes up on that a little, and what
@@ -533,12 +556,12 @@ namespace ChessFight.RagdollLab
         // A snowman stands there; somebody comes flying into it, or it owes somebody a ball.
         void Stand(Big b, float now)
         {
-            if (Crashed(b, out Vector3 way, out var who)) { course.Bots?.Broke(b.id, who); Burst(b, way); return; }
+            if (Crashed(b, now, out Vector3 way, out var who)) { course.Bots?.Broke(b.id, who); Burst(b, way); return; }
             if (b.hits > 0 && now - b.touched > HitsForgotten) { b.hits = 0; bigsChanged = now; }
             if (b.foe != null && now >= b.throwAt) ThrowBack(b);
         }
 
-        bool Crashed(Big b, out Vector3 way, out RagdollPawn who)
+        bool Crashed(Big b, float now, out Vector3 way, out RagdollPawn who)
         {
             way = Vector3.zero;
             who = null;
@@ -554,10 +577,14 @@ namespace ChessFight.RagdollLab
                     if (Reaches(b, new Vector3(cart.position.x, Mathf.Min(cart.position.y, b.at.y + 0.3f), cart.position.z) + way * 0.1f, 0.75f)) return true;
                     continue;
                 }
-                if ((t.seat != null && t.seat.Mounted) || (!p.Diving && !p.SkillDashing && p.State != PawnState.Ragdoll)) continue;
+                if ((t.seat != null && t.seat.Mounted) || t.lodged != null || (!p.Diving && !p.SkillDashing && p.State != PawnState.Ragdoll)) continue;
                 way = p.Hips.linearVelocity;
                 if (Flat(way).sqrMagnitude < CrashFrom * CrashFrom) continue;
-                if (Reaches(b, p.Hips.position + way * 0.04f, 0.36f) || Reaches(b, p.bodies[(int)BodyId.Head].position + way * 0.04f, 0.3f)) return true;
+                int ball = ReachedBall(b, p, way);
+                if (ball < 0) continue;
+                // (A large one does not break: there one sticks in it, YardSnow.Bury.cs.)
+                if (b.round[ball] < SnowRules.SwallowFrom || !MayTake(b, t, now) || !TakeIn(b, ball, t, p.Diving, now)) return true;
+                ShowShake(b, way);
             }
             foreach (var e in course.Eagles)
             {
@@ -587,6 +614,7 @@ namespace ChessFight.RagdollLab
                 if (other != null)
                 {
                     if (other.count < SnowRules.SnowmanFrom) continue;   // two loose ones knock together
+                    if (b.round[0] < other.round[0] * TooSmall) { ShowShake(other, b.was); Burst(b, m.normal * 1.5f); continue; }
                     course.Bots?.Broke(other.id, b.kicker);
                     Burst(other, b.was);
                     b.body.linearVelocity = b.was * 0.8f;                // and it rolls on
@@ -615,17 +643,21 @@ namespace ChessFight.RagdollLab
             b.body.linearVelocity = way * keeps + Vector3.up * Mathf.Min(b.body.linearVelocity.y, 0.5f);
             b.body.angularVelocity = Vector3.Cross(Vector3.up, way) * (keeps / b.round[0]);
             b.was = b.body.linearVelocity;
-            if (!passing.Exists(p => p.big == b && p.who == t))
-            {
-                passing.Add(new Passing { big = b, who = t });
-                Limbs(t, b, false);
-                Trunk(t, b, false);
-            }
+            Pass(b, t);
             if (t.seat == null) course.Bots?.HitBySnow(who, b.kicker);
         }
 
-        // Whoever a ball has gone through finds it solid again once it is past them. (The arms of one that rolls it by then, or has
-        // just let go of it, are HoldBig's.)
+        // A ball and somebody go through each other until they are apart.
+        void Pass(Big b, Thrower t)
+        {
+            if (passing.Exists(p => p.big == b && p.who == t)) return;
+            passing.Add(new Passing { big = b, who = t, since = Time.time });
+            Limbs(t, b, false);
+            Trunk(t, b, false);
+        }
+
+        // Whoever a ball has gone through finds it solid again once it is past them, or after a moment lies beside them. (The arms of
+        // one that rolls it by then, or has just let go of it, are HoldBig's.)
         void Passed()
         {
             for (int i = passing.Count - 1; i >= 0; i--)
@@ -633,7 +665,8 @@ namespace ChessFight.RagdollLab
                 Big b = passing[i].big;
                 var t = passing[i].who;
                 bool over = b.gone || t.pawn == null || t.pawn.Hips == null;
-                if (!over && (b.at - t.pawn.Hips.position).magnitude < b.round[0] + BowlPast) continue;
+                float apart = over ? 0f : (b.at - t.pawn.Hips.position).magnitude - b.round[0];
+                if (!over && apart < BowlPast && (apart < BesideIt || Time.time - passing[i].since < 1.2f)) continue;
                 passing.RemoveAt(i);
                 if (over) continue;
                 Trunk(t, b, true);
@@ -656,6 +689,7 @@ namespace ChessFight.RagdollLab
             int top = b.count - 1;
             float r = b.round[top];
             Vector3 at = Middle(b, top);
+            Frame(b, top, out _, out Quaternion was);
             b.count--;
             b.hits = 0;
             if (b.count == 1) Put(b, b.at, b.rolled);   // as it had rolled: nothing of it turns
@@ -663,6 +697,7 @@ namespace ChessFight.RagdollLab
             // (Clear of the one it sat pressed on: nothing pushes it off that but the hit.)
             var head = AddBig(NextBig(), r, at + Vector3.up * ((b.round[top - 1] + r) * (1f - SnowRules.Pressed) + 0.01f), b.turn);
             head.last = b.id;
+            ComeOff(b, top, was, head);
             Vector3 off = Flat(way).normalized;
             head.body.linearVelocity = off * 2.4f + Vector3.up * 1.7f;
             head.body.angularVelocity = Vector3.Cross(Vector3.up, off) * 6f;
@@ -691,6 +726,7 @@ namespace ChessFight.RagdollLab
         void Burst(Big b, Vector3 way)
         {
             if (b.gone) return;
+            LetOut(b, Vector3.ClampMagnitude(way, 5f) * 0.35f + Vector3.up * 0.8f);
             ShowBurst(b, way);
             RemoveBig(b);
         }
@@ -726,7 +762,7 @@ namespace ChessFight.RagdollLab
                     up = true;
                     low.from = b.at;
                     low.fromTurn = b.turn;
-                    low.fromSize = b.round[0];
+                    HatGoes(b, low, n.piece, n.black);
                 }
                 if (!up && !quiet && b.round[0] > MeltedAt * 1.3f) ShowBurst(b, Vector3.up);
                 RemoveBig(b);
@@ -757,7 +793,7 @@ namespace ChessFight.RagdollLab
                 if (quiet) continue;
                 if (fresh && ById(n.last) == null) ShowBorn(b);
                 if (fresh) continue;
-                if (b.count > was) ShowHop(b, b.from, b.fromTurn, b.fromSize);
+                if (b.count > was) ShowHop(b, was, b.from, b.fromTurn);
                 else if (b.count < was) ShowHeadOff(b, topAt, topSize, Vector3.zero);
                 else if (b.hits > hits) ShowShake(b, Vector3.zero);
             }

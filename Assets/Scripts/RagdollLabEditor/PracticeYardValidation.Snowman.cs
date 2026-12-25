@@ -50,7 +50,7 @@ namespace ChessFight.RagdollLab.Editor
             // Along the east drift, from its east end westwards.
             Vector3 start = new Vector3(9.7f, 0f, 7.6f), west = Vector3.left;
             Vector3 from = Vector3.zero, was = Vector3.zero;
-            float gap = 0f, began = 0f, next = 0f, took = 0f, high = 0f, top = 0f;
+            float gap = 0f, began = 0f, next = 0f, took = 0f, high = 0f, top = 0f, large = 0f;   // large: of the ball it rolls, as it was last seen
             int threw = 0, hits = 0, landed = 0, bursts = 0, heads = 0, count = 0, notes = 0, built = 0, hats = 0, dressed = 0;
             ushort first = 0;
             RagdollPawn Bot() => Yard.Bots[0];
@@ -67,6 +67,8 @@ namespace ChessFight.RagdollLab.Editor
                 }, () =>
                 {
                     if (Pawn.Snow.Hands.Phase == SnowPhase.Rolling) Keys(west);
+                    var b = Rolled();
+                    if (b.id != 0) large = b.r0;
                     return Snowman().count == of;
                 }, 14f);
             }
@@ -131,8 +133,8 @@ namespace ChessFight.RagdollLab.Editor
             {
                 var b = Snowman();
                 Vector3 face = b.turn * Vector3.forward;
-                Check("SM5 a second one rolled against the first goes up on it: a snowman, which looks at its maker", Yard.Snow.Bigs == 1 && Yard.Snow.Snowmen == 1 && b.count == 2 && b.r1 <= b.r0 * SnowRules.TopShare + 0.006f && b.r1 > 0.2f
-                      && Vector3.Dot(face, Flat(Pawn.Hips.position - b.at).normalized) > 0.85f && !b.black && b.piece == PieceKind.Pawn, Told(b) + ", " + Yard.Snow.Bigs + " big ones");
+                Check("SM5 a second one rolled against the first goes up on it as large as it was rolled: a snowman, which looks at its maker", Yard.Snow.Bigs == 1 && Yard.Snow.Snowmen == 1 && b.count == 2 && Mathf.Abs(b.r1 - large) < 0.012f && b.r1 > SnowRules.HeapRadius + 0.05f
+                      && Vector3.Dot(face, Flat(Pawn.Hips.position - b.at).normalized) > 0.85f && !b.black && b.piece == PieceKind.Pawn, Told(b) + ", " + Yard.Snow.Bigs + " big ones, the second one " + M(large * 100f) + " cm as it was rolled");
                 Check("SM5b its maker's hands are empty, though the button is still down", Pawn.Snow.Hands.Phase == SnowPhase.Empty && Pawn.State == PawnState.Active, Pawn.Snow.Hands.Phase.ToString());
                 hats = Yard.Snow.HatsOver;
                 Picture("104_snowman_of_two", b.at + face * 1.5f + new Vector3(0f, 0.55f, -1.3f), b.at + Vector3.up * 0.32f, 40f);
@@ -143,7 +145,7 @@ namespace ChessFight.RagdollLab.Editor
             {
                 var b = Snowman();
                 Vector3 face = b.turn * Vector3.forward;
-                Check("SM6 a third one goes on top", Yard.Snow.Bigs == 1 && b.count == 3 && b.r2 <= b.r1 * SnowRules.TopShare + 0.006f && b.r2 > 0.17f, Told(b) + ", " + M(TopOf(b).y + b.r2) + " m tall");
+                Check("SM6 a third one goes on top, as large as it was rolled", Yard.Snow.Bigs == 1 && b.count == 3 && Mathf.Abs(b.r2 - large) < 0.012f && b.r2 > SnowRules.HeapRadius + 0.05f, Told(b) + ", " + M(large * 100f) + " cm as it was rolled, " + M(TopOf(b).y + b.r2) + " m tall");
                 Check("SM6b its hat has jumped over onto the new head", Yard.Snow.HatsOver == hats + 1 && Yard.Snow.SnowmenDressed == 1, (Yard.Snow.HatsOver - hats) + " hats, " + Yard.Snow.SnowmenDressed + " dressed");
                 Picture("105_snowman_of_three", b.at + face * 2.4f + new Vector3(0f, 0.8f, -2.1f), b.at + Vector3.up * 0.75f, 44f);
                 PlayerPicture("105_snowman_of_three_player_view");

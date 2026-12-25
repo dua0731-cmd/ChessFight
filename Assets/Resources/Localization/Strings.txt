@@ -1471,6 +1471,12 @@ Space나 더블클릭으로 확정	Space or double-click	Space 或双击确认	S
 눈사람은 다이빙하거나 큰 눈덩이를 굴려서 부술 수 있습니다.	Dive into a snowman or roll a big ball at it to break it.	飞扑或推大雪球可以撞碎雪人。	Снеговика можно разбить нырком или большим комом.
 한 번에 {0}명!	{0} in one go!	一球撞倒{0}人！	{0} одним махом!
 스트라이크! 한 번에 {0}명!	Strike! {0} in one go!	全中！一球撞倒{0}人！	Страйк! {0} одним махом!
+눈덩이가 커졌습니다! 이제 부딪치는 상대를 파묻어 함께 굴립니다.	The ball is huge now! It buries whoever it hits and rolls them along.	雪球够大了！现在会把撞到的人埋进去一起滚。	Ком стал огромным! Теперь он затягивает всех, на кого наедет, и катит с собой.
+눈덩이에 파묻혔습니다!	You are stuck in a giant snowball!	你被埋进雪球里了！	Вы застряли в снежном коме!
+파묻었습니다! 함께 굴러갑니다.	Buried! Now they roll along.	埋进去了！一起滚吧。	Попался! Теперь катится вместе с комом.
+{0}명을 파묻어 함께 굴리는 중!	{0} buried and rolling along!	埋了{0}人，一起滚着走！	В коме уже {0}, и все катятся!
+눈에서 빠져나오는 중...	Breaking out of the snow...	正在从雪里挣脱...	Выбираемся из снега...
+{0} 연타해서 눈덩이에서 빠져나오기	Mash {0} to break out of the snowball	连按 {0} 从雪球里挣脱	Быстро нажимайте {0}, чтобы выбраться из кома
 # --- Game/FriendChatWindow.cs, NetworkHudView.FriendChat.cs, Bootstrap/LobbyFriendChat.cs, Network/SteamFriendChat.cs (R862: the friend 1:1 chat)
 대화	Chat	聊天	Чат
 보내기	Send	发送	Отправить

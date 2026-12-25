@@ -96,6 +96,7 @@ namespace ChessFight.RagdollLab
             if (voices.Count > 0) BuildSounds();
             BuildSight();
             view = ViewShare;
+            steady = SteadyIn;
         }
 
         void OnDestroy()
@@ -103,6 +104,7 @@ namespace ChessFight.RagdollLab
             foreach (var t in throwers) if (t.pawn != null && t.pawn.Snow == t.play) t.pawn.Snow = null;
             if (OrbitCamera.AimShare == view)
                 OrbitCamera.AimShare = viewBefore?.Target is UnityEngine.Object still && still == null ? null : viewBefore;
+            if (OrbitCamera.SteadyPoint == steady) OrbitCamera.SteadyPoint = steadyBefore;
             foreach (var thing in made) if (thing != null) Destroy(thing);
         }
 
@@ -197,9 +199,11 @@ namespace ChessFight.RagdollLab
             Steps(now);
             Flops(now);
             DrawBigs(now, dt);
+            DrawRolled(now);
             foreach (var t in throwers) DrawCoat(t, now);
             Snowfall(dt);
             if (OrbitCamera.AimShare != view) { viewBefore = OrbitCamera.AimShare; OrbitCamera.AimShare = view; }
+            if (OrbitCamera.SteadyPoint != steady) { steadyBefore = OrbitCamera.SteadyPoint; OrbitCamera.SteadyPoint = steady; }
         }
 
         void DrawHands(Thrower t, float now, float dt)
@@ -218,7 +222,7 @@ namespace ChessFight.RagdollLab
             t.stoneWas = hands.Stone;
             t.grown = grown;
             // A piece's own arms follow what they do (RagdollVisualSync calms them otherwise); a pawn's always do.
-            bool busy = hands.Phase != SnowPhase.Empty;
+            bool rolled = t.play.Rolled, busy = hands.Phase != SnowPhase.Empty || rolled;
             pawn.RightArmFree = busy;
             t.armShare = Mathf.MoveTowards(t.armShare, busy && hands.Phase != SnowPhase.Ball ? 1f : 0f, dt / .1f);
             pawn.LeftArmShare = t.armShare;
@@ -537,7 +541,7 @@ namespace ChessFight.RagdollLab
             foreach (var t in throwers)
             {
                 var pawn = t.pawn;
-                if (pawn == null || pawn.Hips == null || !pawn.isActiveAndEnabled) continue;
+                if (pawn == null || pawn.Hips == null || !pawn.isActiveAndEnabled || t.play.Rolled) continue;
                 Vector3 hips = pawn.Hips.position, was = t.stood;
                 float since = now - t.stepAt;
                 if (since < .15f) continue;
@@ -563,7 +567,7 @@ namespace ChessFight.RagdollLab
             foreach (var t in throwers)
             {
                 var pawn = t.pawn;
-                bool down = pawn != null && pawn.Hips != null && pawn.isActiveAndEnabled && (pawn.State == PawnState.Ragdoll || pawn.Diving);
+                bool down = pawn != null && pawn.Hips != null && pawn.isActiveAndEnabled && (pawn.State == PawnState.Ragdoll || pawn.Diving) && !t.play.Rolled;
                 if (!down) { t.flat = false; continue; }
                 Vector3 chest = Of(pawn, BodyId.Chest, .14f), head = Of(pawn, BodyId.Head, .18f);
                 float since = now - t.chestAt;
@@ -643,7 +647,12 @@ namespace ChessFight.RagdollLab
             var play = PlayOf(pawn);
             if (hud == null || play == null || pawn.Hips == null) return;
             var hands = play.Hands;
-            if (hands.Kneading)
+            if (play.Rolled)
+            {
+                hud.Hold(byPawn[pawn].trap.Loose, Loc.T("눈에서 빠져나오는 중..."));
+                barOn = true;
+            }
+            else if (hands.Kneading)
             {
                 hud.Hold(hands.Share, hands.Phase == SnowPhase.Packing ? Loc.T("눈 뭉치는 중...") : hands.Phase == SnowPhase.Heaping ? Loc.T("큰 눈덩이 만드는 중...") : Loc.T("돌 숨기는 중..."));
                 barOn = true;
@@ -660,6 +669,7 @@ namespace ChessFight.RagdollLab
         string Lesson(RagdollPawn pawn, SnowPlay play)
         {
             if (play.Buried) return Loc.F("{0} 연타해서 눈 털어 내기", Cap(GameKey.Jump));
+            if (play.Rolled) return Loc.F("{0} 연타해서 눈덩이에서 빠져나오기", Cap(GameKey.Jump));
             var hands = play.Hands;
             string right = Cap(GameKey.Grab), left = Cap(GameKey.Shove);
             switch (hands.Phase)

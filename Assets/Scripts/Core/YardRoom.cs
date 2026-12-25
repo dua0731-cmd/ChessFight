@@ -22,7 +22,8 @@ namespace ChessFight.Network
         // are two new packets, everybody's side and hands (YardWire.People) and the snowballs (YardWire.Snow).
         // R1159 ②: 4 - the right button in the snow stands where the snow key did, a throw is aimed for as long as the left one is
         // held and leaves when it comes up, and there are big snowballs and snowmen (YardWire.Big).
-        public const string Version = "4";
+        // R1159 ③: 5 - those may be of any size, and who is rolled along in one is told (YardWire.People).
+        public const string Version = "5";
         // Seats a party leader holds for its members on their way in (member data "hold"), as long as a match room
         // holds a reserved party's (TeamReservations, 25 s).
         public const float HoldSeconds = 25f;

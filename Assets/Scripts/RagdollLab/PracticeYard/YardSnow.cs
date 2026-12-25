@@ -22,7 +22,8 @@ namespace ChessFight.RagdollLab
     ///   the snow they leave where they land and on whom, shaped after what it lies on (YardSnow.Marks.cs), and tells its own
     ///   player what to press.
     ///   The right button held on makes a big ball of it, to be rolled, stacked into a snowman and pushed off (YardSnow.Big.cs).
-    ///   Whoever is hit again and again in a short time is a snowman itself for a moment (YardSnow.Coat.cs).
+    ///   Whoever is hit again and again in a short time is a snowman itself for a moment (YardSnow.Coat.cs), and one of those big
+    ///   balls, once it is large enough, takes in whoever it comes upon and rolls them along (YardSnow.Bury.cs; R1159 ③).
     ///   The practice bots throw back at whoever hit them (PracticeYardBots.Snow.cs).
     /// </summary>
     [DefaultExecutionOrder(110)]   // after the skeletons are drawn (RagdollVisualSync, 100), before the camera (150)
@@ -51,6 +52,13 @@ namespace ChessFight.RagdollLab
             // The snow on it (YardSnow.Coat.cs).
             public SnowCoat coat;
             public Coat dressed;
+            // In a big ball that goes over the snow with it (YardSnow.Bury.cs): for how long still, where in it (only on the PC that
+            // simulates the yard), and whether that is to be taken over from the PC that did so until now. Drawn: whether it was in
+            // one at the last look, whether it is under it, since when, and when it last wriggled.
+            public SnowHold trap;
+            public Lodged lodged;
+            public bool adopt, rolledWas, under;
+            public float underAt = -10f, wriggledAt = -10f;
             // What is drawn (YardSnow.Look.cs).
             public SnowPhase was;
             public bool stoneWas;
@@ -128,6 +136,7 @@ namespace ChessFight.RagdollLab
                 t.stoneWas = false;
                 t.coat.Free();
                 t.play.Buried = false;
+                HandOver(t);
             }
         }
 
@@ -140,6 +149,7 @@ namespace ChessFight.RagdollLab
                 var t = throwers[i];
                 if (t.pawn != null && (t.seat != null ? course.SeatOf(t.pawn) == t.seat : IsBot(t.pawn))) continue;
                 LetGo(t);
+                Unlodge(t);
                 if (t.pawn != null) t.pawn.Snow = null;
                 byPawn.Remove(t.pawn);
                 if (t.ball != null) Destroy(t.ball.gameObject);
@@ -216,6 +226,7 @@ namespace ChessFight.RagdollLab
                 // Told of a throw but never of its end (the one who simulated it is gone): it does not fly on for ever.
                 for (int i = balls.Count - 1; i >= 0; i--) if (balls[i].age > L.SnowFlies + 0.5f) Remove(i);
             }
+            if (!course.Remote) PoseRolled(Time.deltaTime);
             Tell();
         }
 
@@ -227,6 +238,7 @@ namespace ChessFight.RagdollLab
             foreach (var t in throwers)
                 if (t.pawn != null && (t.pawn.NetworkPuppet || (t.seat != null && t.seat.Mounted))) t.play.Hands.Drop();
             for (int i = balls.Count - 1; i >= 0; i--) Fly(i, dt);
+            StepRolled(dt);
             StepBigs(dt);
             StepCoats(dt);
         }

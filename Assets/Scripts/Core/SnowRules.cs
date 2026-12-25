@@ -29,31 +29,38 @@ namespace ChessFight.Network
         // A big ball out of reach for so long is let go of (it hops over an edge, somebody bumps it).
         public const float ReachSeconds = .3f;
 
-        // The big balls (YardSnow.Big.cs). What two hands heap up, the largest one is rolled to, and what a metre over snow adds to
-        // its radius (m).
-        public const float HeapRadius = .24f, MostRadius = .5f, GrowsPerMetre = .032f;
-        // On top of another goes at most so much of that one's radius (what is more falls off it); so many go on each other, and
-        // from so many up it is a snowman. They are pressed together: their middles are this share of the two radii apart.
-        public const float TopShare = .82f, Pressed = .87f;
+        // The big balls (YardSnow.Big.cs). What two hands heap up, and what the first metre over snow adds to its radius (m).
+        // R1159 ③ (user 12-25: "커지는 속도가 느려지긴 하지만 계속 커질 수 있게 하면 어떨까?"): there is no largest one. The snow of a
+        // metre goes round the whole of it, so the larger it is the less that adds: at twice the size half as much.
+        public const float HeapRadius = .24f, GrowsPerMetre = .045f;
+        // So many go on each other, and from so many up it is a snowman. They are pressed together: their middles are this share of
+        // the two radii apart. ③ (user 12-25: "눈사람 쌀 때도 내가 굴린 그 눈덩이 크기가 반영되면 좋고"): each stays as large as it was
+        // rolled.
+        public const float Pressed = .87f;
         public const int MostStacked = 3, SnowmanFrom = 2;
         // So many snowballs knock the head off a snowman; one with a stone in it counts for more.
         public const int HeadOff = 4, StoneCounts = 3;
-        // The share of a run a player rolling one goes at, and how fast it comes round with it (degrees a second): the smallest
-        // and the largest.
-        const float LightWalk = .84f, HeavyWalk = .58f, LightTurn = 280f, HeavyTurn = 170f;
+        // The share of a run a player rolling one goes at, and how fast it comes round with it (degrees a second): with the
+        // smallest, and with one however large.
+        const float LightWalk = .84f, HeavyWalk = .42f, LightTurn = 280f, HeavyTurn = 60f;
+        // ③ (user 12-25: "눈덩이가 어느 정도 커지면은 이제 [적을] 거기에 파묻혀가지고 같이 굴릴 수도 있게"): from this radius on (m), and
+        // so fast (m/s), one takes in whoever it meets.
+        public const float SwallowFrom = .7f, SwallowSpeed = .7f;
 
-        // A ball that has gone so many metres over snow.
-        public static float Grown(float radius, float metres) => Math.Max(radius, Math.Min(MostRadius, radius + Math.Max(0f, metres) * GrowsPerMetre));
-
-        // What is left of a ball put on one of this radius.
-        public static float OnTop(float radius, float under) => Math.Min(radius, under * TopShare);
+        // A ball that has gone so many metres over snow, and how many of them it takes from one size to another.
+        public static float Grown(float radius, float metres) => metres <= 0f ? radius : (float)Math.Sqrt((double)radius * radius + 2.0 * GrowsPerMetre * HeapRadius * metres);
+        public static float Metres(float from, float to) => to <= from ? 0f : (float)(((double)to * to - (double)from * from) / (2.0 * GrowsPerMetre * HeapRadius));
 
         // How far over the middle of one the middle of the one on top of it is.
         public static float Rise(float under, float over) => (under + over) * Pressed;
 
-        static float Heavy(float radius) => Math.Max(0f, Math.Min(1f, (radius - HeapRadius) / (MostRadius - HeapRadius)));
-        public static float RollingWalk(float radius) => LightWalk + (HeavyWalk - LightWalk) * Heavy(radius);
-        public static float RollingTurn(float radius) => LightTurn + (HeavyTurn - LightTurn) * Heavy(radius);
+        // How large it is against the one two hands heap up, for all that changes with that: 1 for that one, .5 for one twice as large.
+        static double Light(float radius) => Math.Min(1.0, HeapRadius / Math.Max(1e-3, radius));
+        public static float RollingWalk(float radius) => Math.Max(HeavyWalk, LightWalk * (float)Math.Sqrt(Light(radius)));
+        public static float RollingTurn(float radius) => Math.Max(HeavyTurn, LightTurn * (float)Math.Pow(Light(radius), .68));
+
+        // How many find room in the skin of one so large.
+        public static int Holds(float radius) => radius < SwallowFrom ? 0 : (int)(4f * radius * radius / (SwallowFrom * SwallowFrom) + .01f);
 
         // The angle (radians over level) to throw at so that a ball leaving at `speed` under `gravity` passes a point `flat`
         // metres away and `rise` metres higher: the lower of the two there are (the flatter, quicker throw). Out of reach: the
@@ -205,6 +212,43 @@ namespace ChessFight.Network
         {
             Since += dt;
             if (Phase == SnowPhase.Throwing && Since >= SnowRules.ReleaseSeconds) gone = true;
+        }
+    }
+
+    // Rolled into a big ball (R1159 ③; user 12-25: "거기에 파묻혀가지고 같이 굴릴 수도 있게"): for so long at most, every press of a
+    // button works it loose sooner, and once out no ball takes it in again for a moment.
+    public struct SnowHold
+    {
+        // How long it lasts, what a press takes off that, and how long it is spared after (s).
+        public const float Lasts = 12f, PressTakes = .4f, Spared = 3f;
+
+        public float Left { get; private set; }      // seconds it is in it still
+        float spare;
+        public bool In => Left > 0f;
+        public bool Free => !In && spare <= 0f;      // a ball may take it in
+        // How far it has worked itself loose (0..1), for the bar on the screen.
+        public float Loose => In ? 1f - Left / Lasts : 0f;
+
+        public void Take() { Left = Lasts; spare = 0f; }
+
+        // So much later, so many buttons pressed meanwhile. True: it has just come loose.
+        public bool Step(float dt, int presses = 0)
+        {
+            spare = Math.Max(0f, spare - dt);
+            if (!In) return false;
+            Left = Math.Max(0f, Left - dt - presses * PressTakes);
+            if (In) return false;
+            spare = Spared;
+            return true;
+        }
+
+        // Out of it at once (the ball is gone). True: it was in it.
+        public bool Out()
+        {
+            bool was = In;
+            Left = 0f;
+            if (was) spare = Spared;
+            return was;
         }
     }
 

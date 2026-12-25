@@ -27,6 +27,8 @@ namespace ChessFight.RagdollLab
         /// counted for that.</summary>
         public bool Buried;
         public int Presses;
+        /// <summary>A big ball has taken it in and rolls it along (R1159 ③, YardSnow.Bury.cs): its buttons only work it loose.</summary>
+        public bool Rolled;
     }
 
     /// <summary>
@@ -121,6 +123,37 @@ namespace ChessFight.RagdollLab
             input.ability = input.ability2 = input.ability3 = input.supportHeld = skillPressed = supTap = false;
         }
 
+        // ---------------------------------------------------------------- in a big ball (R1159 ③, YardSnow.Bury.cs)
+
+        /// <summary>A big ball of snow takes this pawn in, on the PC that simulates it: whatever it was at ends, whoever had it by a
+        /// hand lets go, and from now on it is posed from outside (ApplyNetworkPose) and solid to nothing.</summary>
+        public void GoIntoSnow()
+        {
+            if (NetworkPuppet) return;
+            DropLassoTies("눈덩이에 파묻힘");
+            ClearActions();
+            Diving = false;
+            SetNetworkPuppet(true);
+            foreach (var rb in bodies) rb.detectCollisions = false;
+        }
+
+        /// <summary>It is out of it: its own body again, where it was posed last.</summary>
+        public void ComeOutOfSnow()
+        {
+            foreach (var rb in bodies) rb.detectCollisions = true;
+            SetNetworkPuppet(false);
+            TakeSnowPresses();
+        }
+
+        /// <summary>How many of the two buttons that work it loose went down since the last physics step (its own step, which reads
+        /// them, does not run meanwhile); nothing pressed in there is done once it is out.</summary>
+        public int TakeSnowPresses()
+        {
+            int presses = (input.jump ? 1 : 0) + (input.shove ? 1 : 0);
+            input.jump = input.shove = input.ability = input.ability2 = input.ability3 = skillPressed = supTap = interactPressed = false;
+            return presses;
+        }
+
         /// <summary>Where a ball leaves this pawn's hand when it throws along `way` (level, unit), its hips at `hips`: beside the
         /// head, a little in front. It goes by where the body stands, not by the arm (which is somewhere on its way over): so the
         /// way drawn while its player aims is the way the ball goes.</summary>
@@ -173,11 +206,12 @@ namespace ChessFight.RagdollLab
                 }
                 case SnowPhase.Rolling:
                 {
-                    // Both mittens on it, going over each other as it turns; bent low over a small one, nearly upright behind a
-                    // large one (the arms' way is in the chest's own frame, which leans).
-                    float on = Smooth(Mathf.Clamp01(t / 0.14f)), tall = Mathf.InverseLerp(SnowRules.HeapRadius, SnowRules.MostRadius, Snow.Load);
-                    float go = Mathf.Sin(t * 9f) * Mathf.Clamp01(Flat(bodies[0].linearVelocity).magnitude);
-                    float up = Mathf.Lerp(.36f, .26f, tall), lean = Mathf.Lerp(34f, 17f, tall);
+                    // Both mittens on it, going over each other as it turns; bent low over a small one, nearly upright behind one as
+                    // high as its chest, and up along the side of one that is higher than itself, its whole weight against it (the
+                    // arms' way is in the chest's own frame, which leans).
+                    float on = Smooth(Mathf.Clamp01(t / 0.14f)), tall = Mathf.InverseLerp(SnowRules.HeapRadius, 0.5f, Snow.Load), over = Mathf.InverseLerp(0.5f, 1.6f, Snow.Load);
+                    float go = Mathf.Sin(t * Mathf.Lerp(9f, 6.5f, over)) * Mathf.Clamp01(Flat(bodies[0].linearVelocity).magnitude);
+                    float up = Mathf.Lerp(Mathf.Lerp(.36f, .26f, tall), .62f, over), lean = Mathf.Lerp(Mathf.Lerp(34f, 17f, tall), 21f, over);
                     armL = Quaternion.Slerp(armL, ArmAlong(true, new Vector3(-.12f, up + .2f * go, 1f)), on);
                     armR = Quaternion.Slerp(armR, ArmAlong(false, new Vector3(.12f, up - .2f * go, 1f)), on);
                     chest *= Quaternion.Euler(lean * on, 0f, 3f * go);

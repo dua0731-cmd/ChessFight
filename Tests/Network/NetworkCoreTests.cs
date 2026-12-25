@@ -7766,18 +7766,52 @@ public static class NetworkCoreTests
                 hands.Show(SnowPhase.Empty, false);
                 Check(!hands.HasBall && !hands.Kneading && !hands.TakesClick, "empty"); });
             // R1159 ② (user 12-24: "눈사람도 만들고", 12-25: "눈사람 만들기는 계속 진행해도 될 것 같아 ... 너 알아서 더 재밌게 해줘").
-            Test("R1159 a big snowball grows by the metres it is rolled over snow, up to the largest; one put on top is trimmed to what is under it, and the larger it is the slower it is pushed", () => {
-                float r = SnowRules.HeapRadius, before = r;
-                for (int i = 0; i < 2000; i++) { r = SnowRules.Grown(r, .02f); Check(r >= before && r <= SnowRules.MostRadius, "never smaller, never too large: " + r); before = r; }
-                Check(r == SnowRules.MostRadius, "the largest after 40 m, " + r);
-                Check(Math.Abs(SnowRules.Grown(.3f, 2f) - (.3f + 2f * SnowRules.GrowsPerMetre)) < 1e-6f && SnowRules.Grown(.3f, 0f) == .3f && SnowRules.Grown(.3f, -5f) == .3f && SnowRules.Grown(.7f, 1f) == .7f, "by the metre; nothing takes any off");
-                float metres = (SnowRules.MostRadius - SnowRules.HeapRadius) / SnowRules.GrowsPerMetre;
-                Check(metres > 5f && metres < 12f, "a drift is long enough for the largest: " + metres + " m");
-                float low = SnowRules.MostRadius, mid = SnowRules.OnTop(.6f, low), head = SnowRules.OnTop(.2f, mid);
-                Check(mid == low * SnowRules.TopShare && head == .2f, "too large for its place: trimmed; small enough: as it is");
-                Check(SnowRules.Rise(low, mid) < low + mid && SnowRules.Rise(low, mid) > low, "pressed into each other a little, the middle of the upper one over the lower one's top");
-                Check(SnowRules.RollingWalk(SnowRules.HeapRadius) > SnowRules.RollingWalk(.4f) && SnowRules.RollingWalk(.4f) > SnowRules.RollingWalk(.5f) && SnowRules.RollingWalk(.5f) == SnowRules.RollingWalk(.9f) && SnowRules.RollingWalk(.5f) > .5f, "heavier: slower, never at a crawl");
-                Check(SnowRules.RollingTurn(.24f) > SnowRules.RollingTurn(.5f) && SnowRules.RollingTurn(.5f) > 90f, "and slower round"); });
+            // R1159 ③ (user 12-25: "커지는 속도가 느려지긴 하지만 계속 커질 수 있게 하면 어떨까?", "눈사람 쌀 때도 내가 굴린 그 눈덩이 크기가
+            // 반영되면 좋고", "거기에 파묻혀가지고 같이 굴릴 수도 있게 하면 어떨까?").
+            Test("R1159 a big snowball grows by the metres it is rolled over snow, without an end and ever slower, and the larger it is the slower it is pushed", () => {
+                float r = SnowRules.HeapRadius, added = float.MaxValue;
+                for (int m = 0; m < 600; m++)
+                {
+                    float before = r;
+                    for (int i = 0; i < 50; i++) r = SnowRules.Grown(r, .02f);
+                    Check(r > before && r - before <= added + 1e-5f, "metre " + m + ": larger, by no more than the one before: " + (r - before));
+                    added = r - before;
+                }
+                Check(r > 3.4f && Math.Abs(r - SnowRules.Grown(SnowRules.HeapRadius, 600f)) < .01f, "the same in small steps as in one: " + r);
+                float light = SnowRules.Grown(.4f, .01f) - .4f, heavy = SnowRules.Grown(.8f, .01f) - .8f;
+                Check(Math.Abs(heavy / light - .5f) < .02f, "twice as large: half as fast, " + heavy / light);
+                Check(SnowRules.Grown(.3f, 0f) == .3f && SnowRules.Grown(.3f, -5f) == .3f, "nothing takes any off");
+                foreach (float to in new[] { .3f, .7f, 1.5f }) Check(Math.Abs(SnowRules.Grown(SnowRules.HeapRadius, SnowRules.Metres(SnowRules.HeapRadius, to)) - to) < 1e-4f, "so many metres to " + to);
+                Check(SnowRules.Metres(.7f, .5f) == 0f, "none to a smaller one");
+                float bury = SnowRules.Metres(SnowRules.HeapRadius, SnowRules.SwallowFrom);
+                Check(bury > 12f && bury < 28f, "a few times over a drift until one takes somebody in: " + bury + " m");
+                Check(SnowRules.Rise(.7f, .5f) < 1.2f && SnowRules.Rise(.7f, .5f) > .7f, "pressed into each other a little, the middle of the upper one over the lower one's top");
+                float walk = float.MaxValue, turn = float.MaxValue;
+                foreach (float size in new[] { .24f, .4f, .6f, .9f })
+                {
+                    Check(SnowRules.RollingWalk(size) < walk && SnowRules.RollingTurn(size) < turn, "heavier: slower, and slower round: " + size);
+                    walk = SnowRules.RollingWalk(size); turn = SnowRules.RollingTurn(size);
+                }
+                Check(SnowRules.RollingWalk(1.5f) == SnowRules.RollingWalk(9f) && SnowRules.RollingWalk(9f) > .35f && SnowRules.RollingTurn(9f) >= 45f, "never at a crawl, however large");
+                Check(SnowRules.RollingWalk(.1f) == SnowRules.RollingWalk(SnowRules.HeapRadius), "nor quicker with one that has melted small"); });
+            Test("R1159 a ball that has grown large enough takes people in, more of them the larger it is; they work themselves loose, or are after a while, and are spared then", () => {
+                Check(SnowRules.Holds(SnowRules.SwallowFrom - .01f) == 0 && SnowRules.Holds(SnowRules.SwallowFrom) == 4 && SnowRules.Holds(1f) == 8 && SnowRules.Holds(2f) > 20, "so many find room: " + SnowRules.Holds(1f));
+                float Loose(ref SnowHold hold, int everySteps) { int n = 0; while (n < 6000) { n++; if (hold.Step(snowStep, everySteps > 0 && n % everySteps == 0 ? 1 : 0)) return n * snowStep; } return -1f; }
+                var held = new SnowHold();
+                Check(held.Free && !held.In && held.Loose == 0f && !held.Step(5f, 9) && !held.Out(), "in none: nothing happens to it");
+                held.Take();
+                Check(held.In && !held.Free && held.Loose == 0f, "in one");
+                held.Step(SnowHold.Lasts * .5f);
+                Check(Math.Abs(held.Loose - .5f) < .01f, "half way out by itself: " + held.Loose);
+                held.Take();
+                float slow = Loose(ref held, 0);
+                Check(Math.Abs(slow - SnowHold.Lasts) < .05f && !held.In && !held.Free, "out by itself after " + slow + ", and spared");
+                Check(!held.Step(SnowHold.Spared * .9f) && !held.Free && !held.Step(SnowHold.Spared * .2f) && held.Free, "for so long");
+                held.Take();
+                float quick = Loose(ref held, 20);
+                Check(quick > 2f && quick < slow * .4f, "pressing six times a second: out after " + quick);
+                held.Take();
+                Check(held.Out() && !held.In && !held.Free && !held.Out(), "the ball gone: out at once, told once, spared"); });
             Test("R1159 the hands' big ball went up on another: they are empty, and the press still held neither packs nor takes hold again", () => {
                 var hands = new SnowHands();
                 Hands(ref hands, .5f, key: true, near: true);

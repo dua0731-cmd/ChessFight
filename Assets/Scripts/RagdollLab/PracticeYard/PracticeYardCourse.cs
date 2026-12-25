@@ -224,7 +224,7 @@ namespace ChessFight.RagdollLab
             }
             var e = Ridden;
             OrbitCamera.WidenEase = e != null ? WidenEaseRiding : WidenEaseElse;
-            if (e == null) return Vector2.zero;
+            if (e == null) return snow != null ? snow.WidenView() : Vector2.zero;   // R1159 ③: behind a huge snowball, or in one
             float fov = RideFov, back = RideBack;
             if (e.DiveHeld)
             {

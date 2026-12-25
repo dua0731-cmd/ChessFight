@@ -25,6 +25,10 @@ namespace ChessFight.RagdollLab
         /// <summary>How near somebody has to be for a snowman to look at (m), and how far round, up and down its head goes
         /// (degrees; no further down than its scarf lets its smile be seen).</summary>
         const float LooksAt = 8f, LooksRound = 75f, LooksUp = 18f, LooksDown = 8f;
+        /// <summary>How high a hop goes over the straight way up (m), and so much more with every metre up.</summary>
+        const float HopArc = 0.125f, HopArcMore = 0.06f;
+        /// <summary>From this radius on a ball is drawn with a finer mesh (m).</summary>
+        const float FineFrom = 0.62f;
         /// <summary>How uneven a big ball's skin is (Skin), and which of all such balls it is.</summary>
         const float BigRough = 0.035f;
         const int BigSeed = 5;
@@ -34,10 +38,12 @@ namespace ChessFight.RagdollLab
 
         sealed partial class Big
         {
-            // The hop: from where, how it had turned and how large it was; and how the lowest had rolled when one went up on it.
+            // The hop: which of its balls went up last and all over it with it (one, or a snowman as it stood), from where, and how
+            // that had turned; and how the lowest had rolled when one went up on it.
+            public int hops = 1;
             public Vector3 from;
             public Quaternion fromTurn = Quaternion.identity, rolled = Quaternion.identity;
-            public float fromSize, hopAt = -10f;
+            public float hopAt = -10f;
             public bool landed = true;
             // Drawn: root, squash (pressed flat for a moment), tilt (all but the lowest, leaning), and the dress on it.
             public Transform squash, tilt, dress, head, leftArm, rightArm;
@@ -57,7 +63,7 @@ namespace ChessFight.RagdollLab
             public float flooredAt = -10f;
         }
 
-        Mesh bigMesh, speckMesh;
+        Mesh bigMesh, fineMesh, speckMesh;
         Material coalLook, carrotLook, twigLook, speckLook, goldLook;
         readonly List<YardSnowSheet> sheets = new List<YardSnowSheet>();
         int menSeen;
@@ -68,6 +74,7 @@ namespace ChessFight.RagdollLab
         void BuildBigLook()
         {
             bigMesh = Own(Lump("Yard big snowball", 1f, BigRough, 1f, BigSeed, 32, 20));
+            fineMesh = Own(Lump("Yard huge snowball", 1f, BigRough, 1f, BigSeed, 72, 44));
             speckMesh = Own(Specks());
             coalLook = LastSceneArt.Lit(0x2A2630, .35f);
             carrotLook = LastSceneArt.Lit(0xF0762A, .3f);
@@ -143,6 +150,7 @@ namespace ChessFight.RagdollLab
                     LastSceneArt.Part(b.balls[i], "Bits", speckMesh, speckLook, Vector3.zero, null, null, false);
                 }
                 else if (i >= b.count && b.balls[i] != null) { Destroy(b.balls[i].gameObject); b.balls[i] = null; }
+                if (i < b.count) Finer(b.balls[i], b.round[i] > FineFrom);
             }
             if (b.count < SnowRules.SnowmanFrom)
             {
@@ -168,24 +176,12 @@ namespace ChessFight.RagdollLab
             float lean = b.hits * 2.6f + (shaken < 1.2f ? 9f * Mathf.Exp(-4.5f * shaken) * Mathf.Cos(19f * shaken) : 0f);
             Vector3 way = Quaternion.Inverse(b.root.rotation) * b.shakeWay;
             b.tilt.localRotation = Quaternion.AngleAxis(lean, Vector3.Cross(Vector3.up, way.sqrMagnitude > .01f ? way.normalized : Vector3.back));
-            int top = b.count - 1;
             for (int i = 1; i < b.count; i++)
             {
-                Vector3 at = Vector3.up * Up(b, i);
-                if (i < top || hop >= 1f)
-                {
-                    b.balls[i].localPosition = at;
-                    b.balls[i].localScale = Vector3.one * b.round[i];
-                    continue;
-                }
-                // On its way up: over its edge in a bow, turning over once.
-                float s = Mathf.Clamp01(hop), eased = s * s * (3f - 2f * s);
-                Vector3 from = b.tilt.InverseTransformPoint(b.from), step = Vector3.Lerp(from, at, eased);
-                step.y = Mathf.Lerp(from.y, at.y, 1f - (1f - s) * (1f - s)) + .5f * s * (1f - s);
-                b.balls[i].localPosition = step;
-                b.balls[i].localScale = Vector3.one * Mathf.Lerp(b.fromSize, b.round[i], s);
-                Vector3 round = Vector3.Cross(Vector3.up, Flat(at - from));
-                b.balls[i].localRotation = Quaternion.AngleAxis(360f * eased, round.sqrMagnitude > 1e-4f ? round.normalized : Vector3.right) * (Quaternion.Inverse(b.root.rotation) * b.fromTurn);
+                bool hops = HopPlace(b, i, now, out Vector3 at, out Quaternion turn);
+                b.balls[i].localScale = Vector3.one * b.round[i];
+                b.balls[i].localPosition = at;
+                if (hops) b.balls[i].localRotation = turn;
             }
             if (b.dress != null && b.dressed != b.count) Undress(b);
             if (hop >= 1f && b.dress == null && now >= b.bareUntil)
@@ -196,6 +192,35 @@ namespace ChessFight.RagdollLab
             }
             if (b.dress != null) Lives(b, now, dt);
             if (b.hat != null) HatOver(b, now);
+        }
+
+        // Where one of its balls is, in the frame of all but the lowest: where it belongs (false), or still on its way up there (and
+        // how it is turned meanwhile) - over the edge in a bow, turning over once, or, a snowman hopping up on a larger ball, as it
+        // stood.
+        bool HopPlace(Big b, int ball, float now, out Vector3 at, out Quaternion turn)
+        {
+            at = Vector3.up * Up(b, ball);
+            turn = Quaternion.identity;
+            float s = Mathf.Max(0f, (now - b.hopAt) / HopSeconds);
+            int first = Mathf.Clamp(b.hops, 1, b.count - 1);
+            if (ball < first || s >= 1f || b.tilt == null) return false;
+            float eased = s * s * (3f - 2f * s);
+            Vector3 from = b.tilt.InverseTransformPoint(b.from) + Vector3.up * (Up(b, ball) - Up(b, first)), way = Flat(at - from);
+            turn = Quaternion.Inverse(b.root.rotation) * b.fromTurn;
+            turn = first < b.count - 1 ? Quaternion.Slerp(turn, Quaternion.identity, eased)
+                 : Quaternion.AngleAxis(360f * eased, way.sqrMagnitude > 1e-4f ? Vector3.Cross(Vector3.up, way).normalized : Vector3.right) * turn;
+            float high = Mathf.Lerp(from.y, at.y, 1f - (1f - s) * (1f - s)) + (HopArc + HopArcMore * Mathf.Max(0f, at.y - from.y)) * 4f * s * (1f - s);
+            at = Vector3.Lerp(from, at, eased);
+            at.y = high;
+            return true;
+        }
+
+        // Drawn with the mesh that goes with its size.
+        void Finer(Transform ball, bool fine)
+        {
+            var mesh = fine ? fineMesh : bigMesh;
+            var shape = ball.GetComponent<MeshFilter>();
+            if (shape.sharedMesh != mesh) shape.sharedMesh = mesh;
         }
 
         /// <summary>For the check: the snowmen that have their face and their hat on now, and how many hats have jumped from one
@@ -209,7 +234,8 @@ namespace ChessFight.RagdollLab
             float s = Mathf.Clamp01((now - b.hopAt) / HatSeconds);
             int top = b.count - 1;
             Quaternion look = b.head != null ? b.head.localRotation : Quaternion.identity;
-            Vector3 at = Vector3.Lerp(b.hatFrom, Vector3.up * Up(b, top) + look * HatAt * b.round[top], s) + Vector3.up * (HatJump * 4f * s * (1f - s));
+            float high = HatJump * Mathf.Max(1f, Mathf.Max(b.hatSize, b.round[top]) * 2f);
+            Vector3 at = Vector3.Lerp(b.hatFrom, Vector3.up * Up(b, top) + look * HatAt * b.round[top], s) + Vector3.up * (high * 4f * s * (1f - s));
             b.hat.localPosition = at;
             b.hat.localRotation = Quaternion.AngleAxis(-360f * Smoothed(s), Vector3.right) * Quaternion.Slerp(b.hatTurn, look * HatTurn, s);
             b.hat.localScale = Vector3.one * Mathf.Lerp(b.hatSize, b.round[top], s);
@@ -234,7 +260,7 @@ namespace ChessFight.RagdollLab
             Vector3 eyes = b.head.position;
             foreach (var t in throwers)
             {
-                if (t.pawn == null || t.pawn.Hips == null || !t.pawn.isActiveAndEnabled) continue;
+                if (t.pawn == null || t.pawn.Hips == null || !t.pawn.isActiveAndEnabled || t.play.Rolled) continue;   // (not at one it wears)
                 float far = Vector3.Distance(t.pawn.Hips.position, eyes);
                 if (far >= nearest) continue;
                 nearest = far;
@@ -288,8 +314,14 @@ namespace ChessFight.RagdollLab
             b.went = 0f;
             float fast = far / dt;
             if (!snow && Mathf.Abs(foot.y) > .3f && fast < 1f) return;
-            Sound(crunch, at, Mathf.Clamp(.16f + fast * .07f, .16f, .55f) * (snow ? 1f : .6f), Mathf.Lerp(.96f, .66f, Mathf.InverseLerp(SnowRules.HeapRadius, SnowRules.MostRadius, r)) * Random.Range(.95f, 1.05f));
-            if (snow) Powder(foot + moved / far * (r * .6f) + Vector3.up * .06f, moved / far * (fast * .25f) + Vector3.up * .7f, fast > 3f ? 6 : 2, .5f, .2f + r * .25f);
+            // The larger it is the deeper and the louder it goes over the snow; a huge one is felt in the ground.
+            float large = Mathf.InverseLerp(.5f, 1.6f, r);
+            Sound(crunch, at, Mathf.Clamp(.16f + fast * .07f, .16f, .55f) * (snow ? 1f : .6f) * (1f + .6f * large), Mathf.Max(.36f, .96f * Mathf.Sqrt(SnowRules.HeapRadius / r)) * Random.Range(.95f, 1.05f));
+            if (large > 0f) Sound(thud, foot, .12f + .3f * large, Mathf.Lerp(.5f, .3f, large));
+            if (!snow) return;
+            Vector3 ahead = moved / far, across = Vector3.Cross(Vector3.up, ahead);
+            for (int i = 0, n = 1 + (int)(large * 3f); i < n; i++)
+                Powder(foot + ahead * (r * .6f) + across * (Random.Range(-.5f, .5f) * r * (n > 1 ? 1f : 0f)) + Vector3.up * .06f, ahead * (fast * .25f) + Vector3.up * .7f, fast > 3f ? 6 : 2, .5f, .2f + r * .25f);
         }
 
         // Whom a ball bowls over, as this screen sees it: somebody goes down beside one that is rolling. Several of them in one go
@@ -300,7 +332,7 @@ namespace ChessFight.RagdollLab
             foreach (var t in throwers)
             {
                 bool lies = t.pawn != null && t.pawn.Hips != null && t.pawn.isActiveAndEnabled && t.pawn.State == PawnState.Ragdoll && !t.pawn.Diving;
-                if (lies == t.lay) continue;
+                if (lies == t.lay || t.play.Rolled) continue;   // (nor whoever goes round with one)
                 t.lay = lies;
                 if (!lies) continue;
                 foreach (var b in bigs)
@@ -334,32 +366,40 @@ namespace ChessFight.RagdollLab
             Crumbs(b.at, Vector3.zero, 8, 1f, .6f);
         }
 
-        void ShowHop(Big low, Vector3 from, Quaternion turn, float size)
+        // `first`: the lowest of its balls that came up on it now.
+        void ShowHop(Big low, int first, Vector3 from, Quaternion turn)
         {
+            low.hops = first;
             low.from = from;
             low.fromTurn = turn;
-            low.fromSize = size;
             low.hopAt = Time.time;
             low.landed = false;
             low.shakeAt = -10f;
             low.bareUntil = -10f;
-            if (low.dress != null)
-            {
-                // Its hat jumps, and comes down on the new head (somebody else's ball: that one brings a hat of theirs). The rest
-                // comes off: it is dressed again in a moment.
-                Transform hat = low.hat == null && low.wornPiece == low.piece && low.wornBlack == low.black ? low.worn : null;
-                if (hat != null)
-                {
-                    hat.SetParent(low.tilt, true);
-                    low.hatFrom = hat.localPosition;
-                    low.hatTurn = hat.localRotation;
-                    low.hatSize = hat.localScale.x;
-                }
-                Shed(low, Vector3.up * 1.2f, .25f);
-                low.hat = hat;
-            }
+            HatGoes(low, low);
+            float size = low.round[Mathf.Clamp(first, 0, low.count - 1)];
             Sound(whoosh, from, .5f, .7f);
-            Powder(from, Vector3.up * .8f, 8, .8f, .3f);
+            Powder(from, Vector3.up * .8f, 8 + (int)(size * 6f), .8f + size * .6f, .2f + size * .3f);
+        }
+
+        void HatGoes(Big wearer, Big low) => HatGoes(wearer, low, low.piece, low.black);
+
+        // What a snowman wears as one more comes up on it, or it goes up on another itself (`low`, from now on that piece's of that
+        // side): its hat jumps, and comes down on the new head (somebody else's ball: that one brings a hat of theirs). The rest
+        // comes off: it is dressed again in a moment.
+        void HatGoes(Big wearer, Big low, PieceKind piece, bool black)
+        {
+            if (wearer.dress == null || low.squash == null) return;
+            Transform hat = wearer.hat == null && low.hat == null && wearer.wornPiece == piece && wearer.wornBlack == black ? wearer.worn : null;
+            if (hat != null)
+            {
+                hat.SetParent(low.tilt, true);
+                low.hatFrom = hat.localPosition;
+                low.hatTurn = hat.localRotation;
+                low.hatSize = hat.localScale.x;
+            }
+            Shed(wearer, Vector3.up * 1.2f, .25f);
+            low.hat = hat;
         }
 
         // The one on its way up is on it.
@@ -367,15 +407,23 @@ namespace ChessFight.RagdollLab
         {
             b.landed = true;
             int top = b.count - 1;
-            Vector3 neck = Middle(b, top) - Vector3.up * (b.round[top] * .8f);
-            Sound(pat, neck, 1f, .7f);
-            Sound(thud, neck, .4f, .8f);
-            Powder(neck, Vector3.up * .3f, 12, 1.2f, .3f);
-            // What was too much of it for its place falls off.
-            Crumbs(neck, Vector3.up * .5f, b.fromSize > b.round[top] * 1.04f ? 22 : 8, 1.6f, .8f);
+            int first = Mathf.Clamp(b.hops, 1, top);
+            float size = b.round[first], heavy = Mathf.InverseLerp(.4f, 1.6f, size);
+            Vector3 neck = Middle(b, first) - Vector3.up * (size * .8f);
+            Sound(pat, neck, 1f, Mathf.Lerp(.7f, .45f, heavy));
+            Sound(thud, neck, Mathf.Lerp(.4f, 1f, heavy), Mathf.Lerp(.8f, .42f, heavy));
+            // All round where the two meet, as wide as that is.
+            float edge = Mathf.Min(size, b.round[first - 1]) * .6f;
+            for (int i = 0; i < 6; i++)
+            {
+                Vector3 side = Quaternion.Euler(0f, 60f * i, 0f) * Vector3.forward;
+                Powder(neck + side * edge, side * (.6f + size) + Vector3.up * .3f, 2, .8f, .24f + size * .16f);
+            }
+            Crumbs(neck, Vector3.up * .5f, 10 + (int)(14f * heavy), 1.6f + size, .8f + size * .4f);
+            if (heavy > 0f) Quake(b.at, size);
             Sound(chime, neck, .55f, b.count == SnowRules.MostStacked ? 1.12f : 1f);
             var mine = course.Pawn;
-            if (mine == null || mine.Hips == null || menSeen >= 2 || Vector3.Distance(mine.Hips.position, b.at) > 3f) return;
+            if (mine == null || mine.Hips == null || menSeen >= 2 || Vector3.Distance(mine.Hips.position, b.at) > 3f + b.round[0]) return;
             menSeen++;
             PracticeYardHud.Current?.Notice(menSeen == 1 ? Loc.T("눈사람 완성! 눈덩이로 맞히면 눈을 되던집니다.") : Loc.T("눈사람은 다이빙하거나 큰 눈덩이를 굴려서 부술 수 있습니다."), 4.5f);
         }
@@ -421,15 +469,24 @@ namespace ChessFight.RagdollLab
             {
                 float r = b.round[i];
                 Vector3 middle = Middle(b, i);
-                for (int k = 0; k < 5; k++) Powder(middle + Random.insideUnitSphere * (r * .8f), push * .6f, 5, 1.2f + r * 2.5f, .3f + r * .7f);
-                Crumbs(middle, push, 18, 2.4f, 1.8f);
-                Lumps(middle, r, push, 4 + b.count);
+                int puffs = Mathf.Min(16, 5 + (int)(Mathf.Max(0f, r - .5f) * 9f));
+                for (int k = 0; k < puffs; k++) Powder(middle + Random.insideUnitSphere * (r * .8f), push * .6f, 5, 1.2f + r * 2.5f, .3f + r * .7f);
+                Crumbs(middle, push, 18 + puffs, 2.4f + r, 1.8f + r);
+                Lumps(middle, r, push, Mathf.Min(14, 4 + b.count + (int)(r * 4f)));
             }
             Shed(b, push + Vector3.up * 1.4f);
-            Sound(thud, b.at, 1f, .6f);
-            Sound(crumble, b.at, 1f, .7f);
+            float heavy = Mathf.InverseLerp(.5f, 1.8f, b.round[0]);
+            Sound(thud, b.at, 1f, Mathf.Lerp(.6f, .38f, heavy));
+            Sound(crumble, b.at, 1f, Mathf.Lerp(.7f, .5f, heavy));
+            Quake(b.at, Mathf.Max(.5f, b.round[0]));
+        }
+
+        // Something so large (its radius, m) comes down, or goes to pieces, near this PC's player: the view shakes a little.
+        void Quake(Vector3 at, float size)
+        {
             var mine = course.Pawn;
-            if (mine != null && mine.Hips != null && Vector3.Distance(mine.Hips.position, b.at) < 4f) PawnRushCourseSkills.Current?.ShakeView(.1f, .25f);
+            if (mine != null && mine.Hips != null && Vector3.Distance(mine.Hips.position, at) < 3f + size * 2f)
+                PawnRushCourseSkills.Current?.ShakeView(Mathf.Min(.24f, .06f + size * .08f), .25f + Mathf.Min(.2f, size * .1f));
         }
 
         // Pieces of a big ball of this radius, flying apart and lying about for a while.
@@ -451,11 +508,11 @@ namespace ChessFight.RagdollLab
         void ShowManThrow(Vector3 from)
         {
             Big best = null;
-            float nearest = 1.4f;
+            float nearest = 0.9f;
             foreach (var b in bigs)
             {
                 if (b.count < SnowRules.SnowmanFrom) continue;
-                float far = Vector3.Distance(Middle(b, b.count - 1), from);
+                float far = Mathf.Abs(Vector3.Distance(Middle(b, b.count - 1), from) - b.round[b.count - 1]);
                 if (far >= nearest) continue;
                 nearest = far;
                 best = b;
@@ -552,6 +609,7 @@ namespace ChessFight.RagdollLab
             b.dressAt = now;
             b.headTurn = b.headNod = 0f;
             int top = b.count - 1;
+            FaceOn(b, top, b.balls[top].rotation, b.tilt.rotation);
             float head = b.round[top], body = b.round[top - 1];
             Vector3 headAt = Vector3.up * Up(b, top), bodyAt = Vector3.up * Up(b, top - 1);
             b.dress = LastSceneArt.Group(b.tilt, "Dress", Vector3.zero).transform;

@@ -706,10 +706,10 @@ namespace ChessFight.RagdollLab
             {
                 if (!pawn.isActiveAndEnabled || peopleOut.Count >= YardWire.MaxPeople) continue;
                 var hands = pawn.Snow != null ? pawn.Snow.Hands : default;
-                var person = new PersonNet { id = IdOf(pawn), black = pawn.Team == Teams.Black, snow = hands.Phase, stone = hands.Stone, buried = pawn.Snow != null && pawn.Snow.Buried };
+                var person = new PersonNet { id = IdOf(pawn), black = pawn.Team == Teams.Black, snow = hands.Phase, stone = hands.Stone, buried = pawn.Snow != null && pawn.Snow.Buried, rolled = pawn.Snow != null && pawn.Snow.Rolled };
                 peopleOut.Add(person);
-                told = unchecked(told * 31 + person.id * 64 + (ulong)((person.black ? 1 : 0) | (person.stone ? 2 : 0) | ((int)person.snow << 2) | (person.buried ? 32 : 0)));
-                if (person.snow != SnowPhase.Empty || person.buried) peopleBusyUntil = Time.realtimeSinceStartup + 1f;
+                told = unchecked(told * 31 + person.id * 128 + (ulong)((person.black ? 1 : 0) | (person.stone ? 2 : 0) | ((int)person.snow << 2) | (person.buried ? 32 : 0) | (person.rolled ? 64 : 0)));
+                if (person.snow != SnowPhase.Empty || person.buried || person.rolled) peopleBusyUntil = Time.realtimeSinceStartup + 1f;
             }
             if (told != peopleTold) peopleBusyUntil = Time.realtimeSinceStartup + 1f;
             peopleTold = told;
@@ -1145,6 +1145,7 @@ namespace ChessFight.RagdollLab
                 if (pawn.Snow == null) continue;
                 pawn.Snow.Hands.Show(person.snow, person.stone);
                 pawn.Snow.Buried = person.buried;
+                pawn.Snow.Rolled = person.rolled;
             }
             while (due-- > 0) { sparePeople.Push(peopleFrames[0]); peopleFrames.RemoveAt(0); }
         }

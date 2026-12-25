@@ -36,12 +36,12 @@ namespace ChessFight.RagdollLab
     }
 
     /// <summary>R1159: a pawn of the yard as its pose does not say it (YardWire.People): its side, what its hands do with snow,
-    /// and whether so much of it hit it that it is a snowman itself. The stone in a ball is told to nobody but the player who put
-    /// it there.</summary>
+    /// and whether so much of it hit it that it is a snowman itself, or a big ball has taken it in (R1159 ③). The stone in a ball
+    /// is told to nobody but the player who put it there.</summary>
     public struct PersonNet
     {
         public ulong id;
-        public bool black, stone, buried;
+        public bool black, stone, buried, rolled;
         public SnowPhase snow;
     }
 
@@ -378,7 +378,7 @@ namespace ChessFight.RagdollLab
             {
                 var p = people[n];
                 w.Write(p.id);
-                w.Write((byte)((p.black ? 1 : 0) | (((int)p.snow & 7) << 1) | (p.stone && p.id == to ? 16 : 0) | (p.buried ? 32 : 0)));
+                w.Write((byte)((p.black ? 1 : 0) | (((int)p.snow & 7) << 1) | (p.stone && p.id == to ? 16 : 0) | (p.buried ? 32 : 0) | (p.rolled ? 64 : 0)));
             }
             return streams.Finish();
         }
@@ -400,6 +400,7 @@ namespace ChessFight.RagdollLab
                 p.snow = (SnowPhase)((bits >> 1) & 7);
                 p.stone = (bits & 16) != 0;
                 p.buried = (bits & 32) != 0;
+                p.rolled = (bits & 64) != 0;
                 into.Add(p);
             }
             return true;
@@ -442,7 +443,8 @@ namespace ChessFight.RagdollLab
         // ---------------------------------------------------------------- the big snowballs and the snowmen (R1159 2, YardSnow.Big.cs)
 
         public const int MaxBig = 14;   // YardSnow.MostBig, with room for the heads that come off
-        const int BigBytes = 2 + 2 + 1 + 1 + 3 + 6 + 4;   // 19
+        const int BigBytes = 2 + 2 + 1 + 1 + 6 + 6 + 8;   // 26
+        const float TurnScale = 32767f;   // (a step of the way one lies is a few hundredths of a mm on the skin of the largest)
 
         public static byte[] Big(ulong match, uint hostMs, IReadOnlyList<BigNet> bigs)
         {
@@ -457,14 +459,12 @@ namespace ChessFight.RagdollLab
                 w.Write(b.last);
                 w.Write((byte)((b.count & 3) | (b.held ? 4 : 0) | (b.black ? 8 : 0) | (((int)b.piece & 7) << 4)));
                 w.Write(b.hits);
-                w.Write(B(b.r0)); w.Write(B(b.r1)); w.Write(B(b.r2));
+                w.Write(U(b.r0, 1000f)); w.Write(U(b.r1, 1000f)); w.Write(U(b.r2, 1000f));   // mm: they have no largest size
                 w.Write(Q(b.at.x, 400f)); w.Write(Q(b.at.y, 400f)); w.Write(Q(b.at.z, 400f));
-                w.Write(S(b.turn.x)); w.Write(S(b.turn.y)); w.Write(S(b.turn.z)); w.Write(S(b.turn.w));
+                w.Write(Q(b.turn.x, TurnScale)); w.Write(Q(b.turn.y, TurnScale)); w.Write(Q(b.turn.z, TurnScale)); w.Write(Q(b.turn.w, TurnScale));
             }
             return streams.Finish();
         }
-
-        static sbyte S(float v) => (sbyte)Mathf.Clamp(Mathf.RoundToInt(v * 127f), -127, 127);
 
         public static bool ReadBig(byte[] bytes, ulong match, out uint hostMs, List<BigNet> into)
         {
@@ -484,9 +484,9 @@ namespace ChessFight.RagdollLab
                 b.black = (bits & 8) != 0;
                 b.piece = (PieceKind)((bits >> 4) & 7);
                 b.hits = r.ReadByte();
-                b.r0 = r.ReadByte() / 255f; b.r1 = r.ReadByte() / 255f; b.r2 = r.ReadByte() / 255f;
+                b.r0 = r.ReadUInt16() / 1000f; b.r1 = r.ReadUInt16() / 1000f; b.r2 = r.ReadUInt16() / 1000f;
                 b.at = new Vector3(r.ReadInt16(), r.ReadInt16(), r.ReadInt16()) / 400f;
-                var turn = new Quaternion(r.ReadSByte() / 127f, r.ReadSByte() / 127f, r.ReadSByte() / 127f, r.ReadSByte() / 127f);
+                var turn = new Quaternion(r.ReadInt16() / TurnScale, r.ReadInt16() / TurnScale, r.ReadInt16() / TurnScale, r.ReadInt16() / TurnScale);
                 float size = Mathf.Sqrt(Quaternion.Dot(turn, turn));
                 b.turn = size > 0.1f ? new Quaternion(turn.x / size, turn.y / size, turn.z / size, turn.w / size) : Quaternion.identity;
                 // A changed game's packet: no number, no ball, a ball of no size or a piece there is not.
