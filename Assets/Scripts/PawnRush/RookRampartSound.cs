@@ -38,6 +38,8 @@ namespace ChessFight.PawnRush
     {
         const string Folder = "RookRampartSfx/";
         public static bool Enabled = true;
+        // Every blow and call as a voice gets it, by its file: BotRunFilm lists what was heard on a run.
+        public static event Action<string> Played;
 
         // ------------------------------------------------------------------ the sounds
 
@@ -372,6 +374,7 @@ namespace ChessFight.PawnRush
             a.pitch = pitch * Random.Range(.97f, 1.03f);
             a.volume = 1f;
             a.PlayOneShot(take.Clip, take.Volume * gain);
+            Played?.Invoke(take.Path);
             busyUntil[pick] = now + take.Clip.length / a.pitch;
         }
 

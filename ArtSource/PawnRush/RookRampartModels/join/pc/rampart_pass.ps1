@@ -1,21 +1,25 @@
 # R1153 (rook rampart): borrows the shared Unity copy for a commit of the work branch, lays that pass's new models and pictures over it, runs one Unity
 # job there, and gives the copy back exactly as it was found (its branch, its commit and its changed files, all checked by their hashes).
-#   powershell -NoProfile -ExecutionPolicy Bypass -File rampart_pass.ps1 -Run take|put|open|shots|walk|film|check|play|clip|cost|look|jpg|state|back -Pass 7 [-Commit <sha>]
+#   powershell -NoProfile -ExecutionPolicy Bypass -File rampart_pass.ps1 -Run take|put|open|shots|walk|film|check|play|clip|bots|cost|look|jpg|state|back -Pass 7 [-Commit <sha>]
 # take: write down and keep what the copy holds, then stand it on the commit; once more with another commit later on
 # put: unpack pass<N>_*.zip of this folder (rampart_make.ps1's models, the pictures and sounds from the cloud); open: let Unity compile and import
 # shots, walk (what a runner sees along the way), look: pictures; film: each device filmed with the game's sound, in zips small enough to send;
 # check, play: the course's two checks; clip: where the follow camera sees into a model, without and with its own walls (CameraShells), every -Cell metres,
 # and how much nearer they bring it (-Whole: a third run with whole models as walls, to compare);
+# bots: twelve bots run the course in the match's own scene, one of them (-Who) filmed through the game's own camera and with its sound, in zips;
 # cost: how long one picture of the game takes at four places of this course and of the others (-Maps), all in one run on the same PC;
 # jpg: the pictures small enough to send
 param(
-    [Parameter(Mandatory = $true)][ValidateSet('take', 'put', 'open', 'shots', 'walk', 'film', 'check', 'play', 'clip', 'cost', 'look', 'jpg', 'state', 'back')][string]$Run,
+    [Parameter(Mandatory = $true)][ValidateSet('take', 'put', 'open', 'shots', 'walk', 'film', 'check', 'play', 'clip', 'bots', 'cost', 'look', 'jpg', 'state', 'back')][string]$Run,
     [string]$Pass = '7',
     [string]$Commit = '',
     [string]$Only = '',
     [int]$Minutes = 14,
     [string]$Cell = '1',
     [switch]$Whole,
+    [string]$Who = 'W1',
+    [string]$Level = 'good',
+    [string]$Seed = '5001',
     [string]$Maps = 'Early_1-5_RookRampart,Early_1-1_RoyalWaterGarden,Early_1-2_RoyalCarriageYard,Early_1-3_FlagDrillYard,Early_1-4_KnightStables,Mid_2-1_GrandStairHall,Mid_2-2_RoyalClockTower,Mid_2-5_RoyalKitchen,Early_1-5_RookRampart',  # the rampart first and last: the first course also pays for the start
     [string]$Root = 'C:\Users\trews\OneDrive\Desktop\chess5555\ChessFight',
     [string]$Copy = 'C:\cf-pr5\ChessFight'
@@ -96,6 +100,24 @@ function Photograph([string]$name, [string[]]$more) {
     Write-Output ('exit ' + $code)
 }
 
+# The films of a folder in zips <name>_1.zip ... of at most 28 MB (a film is not packed any smaller), with what was written beside them.
+function Pack-Films([string]$from, [string]$name) {
+    Add-Type -AssemblyName System.IO.Compression
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    Get-ChildItem -LiteralPath $out -Filter ($name + '_*.zip') | Remove-Item -Force
+    $n = 0
+    $size = 0
+    $zip = $null
+    foreach ($p in @(Get-ChildItem -LiteralPath $from -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -in '.mp4', '.csv', '.txt', '.json', '.gz' } | Sort-Object Name)) {
+        if ($zip -and ($size + $p.Length) -gt 28MB) { $zip.Dispose(); $zip = $null }
+        if (-not $zip) { $n++; $size = 0; $zip = [System.IO.Compression.ZipFile]::Open((Join-Path $out ($name + '_' + $n + '.zip')), [System.IO.Compression.ZipArchiveMode]::Create) }
+        [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $p.FullName, $p.Name, [System.IO.Compression.CompressionLevel]::NoCompression) | Out-Null
+        $size += $p.Length
+    }
+    if ($zip) { $zip.Dispose() }
+    Get-ChildItem -LiteralPath $out -Filter ($name + '_*.zip') | ForEach-Object { Say ($_.Name + ' ' + [math]::Round($_.Length / 1MB, 1) + ' MB') }
+}
+
 switch ($Run) {
     'state' {
         Say ('copy at ' + (Git-Copy @('rev-parse', '--short', 'HEAD')) + ', taken: ' + (Test-Path -LiteralPath $ticket) + ', C: ' + (Free) + ' GB free, Unity open on it: ' + @(Unity-On-Copy).Count)
@@ -170,20 +192,7 @@ switch ($Run) {
     'walk' { Photograph 'walk' @('-rrWalk') }
     'film' {
         Photograph 'film' @('-rrFilm')
-        Add-Type -AssemblyName System.IO.Compression
-        Add-Type -AssemblyName System.IO.Compression.FileSystem
-        Get-ChildItem -LiteralPath $out -Filter 'film_*.zip' | Remove-Item -Force
-        $n = 0
-        $size = 0
-        $zip = $null
-        foreach ($p in @(Get-ChildItem -LiteralPath (Join-Path $out 'film') -Filter '*.mp4' -ErrorAction SilentlyContinue | Sort-Object Name)) {
-            if ($zip -and ($size + $p.Length) -gt 28MB) { $zip.Dispose(); $zip = $null }
-            if (-not $zip) { $n++; $size = 0; $zip = [System.IO.Compression.ZipFile]::Open((Join-Path $out ('film_' + $n + '.zip')), [System.IO.Compression.ZipArchiveMode]::Create) }
-            [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $p.FullName, $p.Name, [System.IO.Compression.CompressionLevel]::NoCompression) | Out-Null
-            $size += $p.Length
-        }
-        if ($zip) { $zip.Dispose() }
-        Get-ChildItem -LiteralPath $out -Filter 'film_*.zip' | ForEach-Object { Say ($_.Name + ' ' + [math]::Round($_.Length / 1MB, 1) + ' MB') }
+        Pack-Films (Join-Path $out 'film') 'film'
     }
     'check' {
         $code = Run-Unity 'check' @('-executeMethod', 'ChessFight.PawnRush.Editor.RookRampartValidation.RunBatch')
@@ -215,6 +224,19 @@ switch ($Run) {
             if (Test-Path -LiteralPath $report) { Get-Content -LiteralPath $report -Encoding UTF8 -TotalCount 40 } elseif ($Whole -or $name -notmatch 'whole') { Say ('no ' + $name) }
         }
         Write-Output ('exit ' + ($codes -join ' and '))
+    }
+    'bots' {
+        $Minutes = [math]::Max($Minutes, 28)  # the tool itself gives up after 25
+        $folder = Join-Path $out ('bots_' + $Who)
+        New-Item -ItemType Directory -Force -Path $folder | Out-Null
+        Get-ChildItem -LiteralPath $folder -File | Remove-Item -Force
+        $code = Run-Unity 'bots' @('-executeMethod', 'ChessFight.PawnRush.Editor.BotRunFilm.RunBatch', '-botMatch', 'pawnrush', '-botMatches', '1', '-botSeed', $Seed, '-botPilot', 'early_1-5', '-botHostBench', '300',
+            '-botMaxMatchSeconds', '900', '-botBrain', 'route', '-botPersonas', $Level, '-botTeamSize', '6', '-botWayPartial', '-botFrame', '60', '-botRecord', '0', '-noPlayRecord', '-botSound', '-botOnlineSize', '-botHostBenchTrace',
+            '-brWho', $Who, '-botOut', ('"' + $folder + '"'))
+        $report = Join-Path $folder 'run.txt'
+        if (Test-Path -LiteralPath $report) { Get-Content -LiteralPath $report -Encoding UTF8 } else { Say 'no run.txt'; Get-Content -LiteralPath (Join-Path $out 'unity_bots.log') -Tail 40 -Encoding UTF8 }
+        Pack-Films $folder ('bots_' + $Who)
+        Write-Output ('exit ' + $code)
     }
     'cost' {
         $folder = Join-Path $out 'cost'
