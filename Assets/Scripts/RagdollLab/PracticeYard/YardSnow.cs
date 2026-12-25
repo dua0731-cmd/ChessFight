@@ -77,6 +77,12 @@ namespace ChessFight.RagdollLab
             public Mesh shod;
             public Soles soles;
             public readonly Transform[] feet = new Transform[2];
+            // The cap that snows on it (YardSnow.Weather.cs): for how long it has stood still, how high the cap is, the mark that is
+            // one and when that came, and the model it lies on.
+            public float idle, capBorn;
+            public int capped;
+            public Mark cap;
+            public Mesh capWorn;
             public bool lay;                       // it was down at the last look (YardSnow.BigLook.cs, Strikes)
             // Down in the snow (Flops): whether it lay there at the last look, where its chest was then and when that was; when it
             // went down, and how far it has slid since powder last flew.

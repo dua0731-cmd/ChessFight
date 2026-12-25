@@ -4,8 +4,8 @@ namespace ChessFight.RagdollLab
 {
     /// <summary>
     /// The snowball fight's sounds, made from numbers (R1159, YardSnow.Look.cs): snow squeezed together, a pat, a throw, a ball
-    /// going to pieces, a stone knocking on wood and the bells of a snowman that is done; and of the snow under the feet
-    /// (R1159 ③, YardSnow.Steps.cs) a step, a landing and a slide. Each is a second at most, one voice, -1 .. 1.
+    /// going to pieces, a stone knocking on wood and the bells of a snowman that is done; of the snow under the feet
+    /// (R1159 ③, YardSnow.Steps.cs) a step, a landing and a slide; and the wind over it. One voice each, -1 .. 1.
     /// </summary>
     static class YardSnowSounds
     {
@@ -136,6 +136,25 @@ namespace ChessFight.RagdollLab
                 s[i] += (wide - under) * swell * 1.6f;
             }
             return Finish(s, rate, .7f);
+        }
+
+        /// <summary>A breath of wind over open snow: a hush that swells, brightens and sinks again.</summary>
+        public static float[] Gust(int rate, float seconds, System.Random dice)
+        {
+            var s = new float[(int)(rate * seconds)];
+            float soft = 0f, low = 0f, band = 0f, keeps = Keeps(1700f, rate);
+            for (int i = 0; i < s.Length; i++)
+            {
+                float share = i / (float)s.Length, swell = Mathf.Sin(Mathf.PI * share);
+                swell *= swell;
+                // A band of the noise, that wanders up with it and back.
+                float hertz = 230f + 360f * swell + 45f * Mathf.Sin(share * 21f), f = 2f * Mathf.Sin(Mathf.PI * hertz / rate);
+                soft = soft * keeps + Noise(dice) * (1f - keeps);
+                low += f * band;
+                band += f * (soft - low - .6f * band);
+                s[i] = (band + .4f * soft) * swell;
+            }
+            return Finish(s, rate, .6f);
         }
 
         /// <summary>A pat on a packed ball: a short dull tap with a little grit.</summary>

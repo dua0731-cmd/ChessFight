@@ -12,7 +12,8 @@ namespace ChessFight.RagdollLab.Editor
     /// <summary>
     /// The practice yard's automatic check, the snow as a playground (R1159 ③; user 12-25). Its feet (YardSnow.Steps.cs): whoever
     /// stands in it leaves both prints, whoever runs one a step, and the floor's dry steps are not heard there; a stop, a leap and
-    /// a landing are the snow's too; out of it the soles leave a few white prints; and what all of it costs a frame. And its great
+    /// a landing are the snow's too; out of it the soles leave a few white prints; a cap grows on whoever stands still; and what all
+    /// of it costs a frame. And its great
     /// balls (YardSnow.Bury.cs): one of 1.2 m grows on as reckoned in its roller's hands, who sees over it; whoever it meets goes
     /// into it and round with it, under it and over the top, never through the floor; a bot works itself loose, a player sooner by
     /// pressing; it holds several at once, and lets everybody out when it is gone; a diver sticks in it head first.
@@ -25,7 +26,7 @@ namespace ChessFight.RagdollLab.Editor
             // Along the east drift, from its east end westwards.
             Vector3 start = new Vector3(9.7f, 0f, 7.6f), west = Vector3.left;
             Vector3 from = Vector3.zero;
-            int made = 0, dry = 0, taken = 0, white = 0, stops = 0, leaps = 0, landings = 0;
+            int made = 0, dry = 0, taken = 0, white = 0, stops = 0, leaps = 0, landings = 0, low = 0, mid = 0, high = 0;
             float off = 0f;
             PawnRushStepSfx Floor() => Object.FindFirstObjectByType<PawnRushStepSfx>();
 
@@ -87,6 +88,26 @@ namespace ChessFight.RagdollLab.Editor
                 PlayerPicture("124_feet_out_of_it_player_view");
             }, () => { Keys(Vector3.back); return Pawn.Hips.position.z < -1.4f; }, 6f);
 
+            // Snowed on, as if it had stood there for half a minute.
+            Add("feet: to stand still", 1f, () => { Put(new Vector3(6.4f, 0f, 7f), 270f); Look(270f, 14f); });
+            Add("feet: for ten seconds", 0.6f, () => Yard.Snow.SnowOnFor(Pawn, 10f));
+            Add("feet: a first cap", 0f, () => { low = Yard.Snow.CapOn(Pawn); Yard.Snow.SnowOnFor(Pawn, 10f); }, () => Yard.Snow.CapOn(Pawn) == 1, 2f);
+            Add("feet: a higher one", 0f, () => { mid = Yard.Snow.CapOn(Pawn); Yard.Snow.SnowOnFor(Pawn, 14f); }, () => Yard.Snow.CapOn(Pawn) == 2, 2f);
+            Add("feet: all of it", 3.4f, () =>
+            {
+                Vector3 at = Pawn.bodies[(int)BodyId.Head].position;
+                Picture("125_feet_snowed_on", at + new Vector3(-0.95f, 0.45f, -0.75f), at + Vector3.up * 0.18f, 36f);
+                PlayerPicture("125_feet_snowed_on_player_view");
+                high = Yard.Snow.CapOn(Pawn);
+                Spawner.Driver.SetCommand(new CharacterCommand { Jump = true, Aim = Pawn.Facing });
+            }, () => Yard.Snow.CapOn(Pawn) == 3, 2f);
+            Add("feet: off again", 0.05f, () =>
+            {
+                Vector3 at = Pawn.Hips.position;
+                Picture("125_feet_shaken_off", at + new Vector3(-1.1f, 0.6f, -1.5f), at + Vector3.up * 0.3f, 44f);
+                Check("SF8 a cap of snow grows on whoever stands still, and comes off with a jump", low == 1 && mid == 2 && high == 3 && Yard.Snow.CapOn(Pawn) == 0, low + ", " + mid + ", " + high + ", then " + Yard.Snow.CapOn(Pawn));
+            }, () => Yard.Snow.CapOn(Pawn) == 0, 2f);
+
             // What it costs: this pawn and the bots at a run in it, on the worst frame and on the middle one.
             var costs = new List<float>();
             var recorders = new List<Recorder>();
@@ -110,8 +131,8 @@ namespace ChessFight.RagdollLab.Editor
                 foreach (var r in recorders) r.enabled = false;
                 costs.Sort();
                 if (costs.Count == 0) { Log("NOT RUN: SF7 what the snow costs a frame (no samplers)"); return; }
-                float middle = costs[costs.Count / 2], high = costs[(int)(costs.Count * 0.95f)];
-                Check("SF7 all of the snow costs well under a millisecond a frame", middle < 1f && high < 3f, M(middle) + " ms on the middle frame, " + M(high) + " ms on one in twenty, over " + costs.Count + " frames, "
+                float middle = costs[costs.Count / 2], worst = costs[(int)(costs.Count * 0.95f)];
+                Check("SF7 all of the snow costs well under a millisecond a frame", middle < 1f && worst < 3f, M(middle) + " ms on the middle frame, " + M(worst) + " ms on one in twenty, over " + costs.Count + " frames, "
                       + Yard.Snow.Prints + " prints, " + Yard.Snow.Tracks + " corners pressed");
             }, () =>
             {

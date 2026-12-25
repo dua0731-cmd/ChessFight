@@ -29,7 +29,7 @@ namespace ChessFight.RagdollLab
             public bool body;                 // on a drawn body (else on the map)
             public SkinnedMeshRenderer on;    // that body's skin, and what it wore when it was hit
             public Mesh worn;
-            public float born, stays;
+            public float born, stays, comes = Comes;
         }
 
         // A body that was hit and has not got its snow yet.
@@ -43,6 +43,7 @@ namespace ChessFight.RagdollLab
             public int most, seed;
             public Vector3 at, way;
             public float radius, high;
+            public Thrower cap;               // it is the cap that has snowed on this one (YardSnow.Weather.cs)
         }
 
         readonly List<Mark> marks = new List<Mark>();
@@ -89,19 +90,25 @@ namespace ChessFight.RagdollLab
         // On whoever was hit, or on one of the figures of the pieces' row: `way` is how the ball came.
         void Stick(SkinnedMeshRenderer on, Vector3 at, Vector3 way, float bigger = 1f)
         {
-            if (on == null || on.sharedMesh == null || waiting.Count >= 12) return;
+            var splash = Splashed(on, at, way, SplashRadius * bigger * Random.Range(0.86f, 1.16f), SplashHigh * bigger * Random.Range(0.85f, 1.15f));
+            if (splash != null) waiting.Enqueue(splash);
+        }
+
+        // Snow so wide and so high on a body, as it stands now, ready to be cut out of its skin (null: it has none, or too many wait).
+        Splash Splashed(SkinnedMeshRenderer on, Vector3 at, Vector3 way, float radius, float high)
+        {
+            if (on == null || on.sharedMesh == null || waiting.Count >= 12) return null;
             var skin = SkinOf(on.sharedMesh);
-            if (skin == null) return;
+            if (skin == null) return null;
             var hangs = on.bones;
-            if (hangs.Length < skin.binds.Length) return;
+            if (hangs.Length < skin.binds.Length) return null;
             var bones = new Matrix4x4[hangs.Length];
             for (int i = 0; i < bones.Length; i++) bones[i] = hangs[i] != null ? hangs[i].localToWorldMatrix : Matrix4x4.identity;
-            waiting.Enqueue(new Splash
+            return new Splash
             {
                 on = on, worn = on.sharedMesh, skin = skin, hangs = hangs, bones = bones, most = Weights(on), seed = ++splashes, at = at,
-                way = way.sqrMagnitude > 1e-4f ? way.normalized : Vector3.down,
-                radius = SplashRadius * bigger * Random.Range(0.86f, 1.16f), high = SplashHigh * bigger * Random.Range(0.85f, 1.15f),
-            });
+                way = way.sqrMagnitude > 1e-4f ? way.normalized : Vector3.down, radius = radius, high = high,
+            };
         }
 
         // How many bones a point of this skin is drawn with.
@@ -154,6 +161,7 @@ namespace ChessFight.RagdollLab
 
         void Put(Splash s)
         {
+            if (s.cap != null && s.cap.capped == 0) return;   // it has moved meanwhile
             int on = 0;
             for (int i = marks.Count - 1; i >= 0; i--)
                 if (marks[i].body && marks[i].born >= 0f && marks[i].on == s.on && ++on >= MostOnOne)
@@ -165,6 +173,7 @@ namespace ChessFight.RagdollLab
             mark.on = s.on;
             mark.worn = s.worn;
             mark.stays = L.SnowSticks * Random.Range(0.8f, 1.2f);
+            if (s.cap != null) PutCap(s.cap, mark, Time.time);
             Fill(mark.mesh, cutOut, s.skin.binds);
             var model = mark.model;
             // Under its skin, in the same place: hidden with it from a camera that is too near, gone with it when the pawn goes.
@@ -251,6 +260,7 @@ namespace ChessFight.RagdollLab
             marks.Remove(mark);
             marks.Add(mark);   // the newest last
             mark.born = Time.time;
+            mark.comes = Comes;
             mark.on = null;
             mark.worn = null;
             mark.model.enabled = true;
@@ -283,7 +293,7 @@ namespace ChessFight.RagdollLab
                     continue;
                 }
                 // It spreads as it lands, and at the end draws back into its middle.
-                float come = Mathf.Clamp01(age / Comes), gone = Mathf.Clamp01((age - m.stays) / Melts);
+                float come = Mathf.Clamp01(age / m.comes), gone = Mathf.Clamp01((age - m.stays) / Melts);
                 m.model.SetBlendShapeWeight(0, 100f * Mathf.Max((1f - come) * (1f - come) * 0.85f, gone));
                 if (m.body) m.model.enabled = m.on.enabled;   // not while an emote draws another body there
             }

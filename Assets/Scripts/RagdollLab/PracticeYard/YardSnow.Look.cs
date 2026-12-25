@@ -9,16 +9,16 @@ using L = ChessFight.RagdollLab.PracticeYardLayout;
 namespace ChessFight.RagdollLab
 {
     /// <summary>
-    /// What this screen shows and sounds of the snow (R1159, YardSnow): the drifts and a light fall of flakes round the camera,
-    /// the ball in a pair of hands and in flight, the stone that drops out of a ball, and what this PC's own player is told (the
-    /// snow a ball leaves behind: YardSnow.Marks.cs; its player's aim: YardSnow.Aim.cs; the big balls and the snowmen:
-    /// YardSnow.BigLook.cs). Everything is made in code - the shapes, the snow's colour, the sounds - so the yard needs no new
+    /// What this screen shows and sounds of the snow (R1159, YardSnow): the drifts, the ball in a pair of hands and in flight,
+    /// the stone that drops out of a ball, and what this PC's own player is told (the snow a ball leaves behind: YardSnow.Marks.cs;
+    /// its player's aim: YardSnow.Aim.cs; the big balls and the snowmen: YardSnow.BigLook.cs; under the feet: YardSnow.Steps.cs;
+    /// what falls from the sky: YardSnow.Weather.cs). Everything is made in code - the shapes, the snow's colour, the sounds - so the yard needs no new
     /// files for it.
     /// </summary>
     public sealed partial class YardSnow
     {
         const int Voices = 12, Lessons = 3, Rolls = 4;
-        const float StoneRadius = 0.05f, StoneLies = 5f, FlakesPerSecond = 46f, SlipSeconds = 0.09f;
+        const float StoneRadius = 0.05f, StoneLies = 5f, SlipSeconds = 0.09f;
         /// <summary>How low the middle of its head is of somebody who lies in the snow (m), how soon again one raises a cloud (s), and
         /// from how fast it ploughs through it (m/s).</summary>
         const float LiesUnder = 0.36f, CloudAgain = 0.8f, PloughsFrom = 1.2f;
@@ -96,6 +96,7 @@ namespace ChessFight.RagdollLab
             if (voices.Count > 0) BuildSounds();
             BuildSight();
             BuildSteps();
+            BuildWeather();
             view = ViewShare;
             steady = SteadyIn;
         }
@@ -203,7 +204,7 @@ namespace ChessFight.RagdollLab
             DrawBigs(now, dt);
             DrawRolled(now);
             foreach (var t in throwers) DrawCoat(t, now);
-            Snowfall(dt);
+            Snowfall(now, dt);
             if (OrbitCamera.AimShare != view) { viewBefore = OrbitCamera.AimShare; OrbitCamera.AimShare = view; }
             if (OrbitCamera.SteadyPoint != steady) { steadyBefore = OrbitCamera.SteadyPoint; OrbitCamera.SteadyPoint = steady; }
         }
@@ -426,6 +427,7 @@ namespace ChessFight.RagdollLab
             {
                 HitsShown++;
                 LastHit = who;
+                if (byPawn.TryGetValue(who, out var hit)) ShakeOff(hit, Time.time);
                 Stick(who.skin, note.at, speed);
                 if (by != null && by == mine) hitAt = Time.unscaledTime;
                 if (who == mine) PawnRushCourseSkills.Current?.ShakeView(note.stone ? .16f : .07f, note.stone ? .3f : .16f);
@@ -511,7 +513,7 @@ namespace ChessFight.RagdollLab
             }
         }
 
-        // ------------------------------------------------------------------ powder, crumbs and flakes
+        // ------------------------------------------------------------------ powder and crumbs
 
         void Powder(Vector3 at, Vector3 way, int count, float burst, float size)
         {
@@ -602,25 +604,6 @@ namespace ChessFight.RagdollLab
             Sound(crunch, at, .5f, .8f);
             // The snow comes from under it: a dive ends with a white face.
             Stick(pawn.skin, head + Vector3.down * .17f, Vector3.up, 1.15f);
-        }
-
-        // A light fall of flakes round the camera, over the whole yard.
-        void Snowfall(float dt)
-        {
-            var camera = Camera.main;
-            if (flakes == null || camera == null) return;
-            Vector3 eye = camera.transform.position + camera.transform.forward * 5f;
-            flakeDebt = Mathf.Min(flakeDebt + dt * FlakesPerSecond, 20f);
-            while (flakeDebt >= 1f)
-            {
-                flakeDebt -= 1f;
-                flakes.Emit(new ParticleSystem.EmitParams
-                {
-                    position = eye + new Vector3(UnityEngine.Random.Range(-13f, 13f), UnityEngine.Random.Range(1.5f, 8f), UnityEngine.Random.Range(-13f, 13f)),
-                    velocity = new Vector3(UnityEngine.Random.Range(-.1f, .7f), UnityEngine.Random.Range(-1.5f, -.85f), UnityEngine.Random.Range(-.3f, .4f)),
-                    startSize = UnityEngine.Random.Range(.03f, .075f), startLifetime = UnityEngine.Random.Range(5f, 7.5f), startColor = Color.white,
-                }, 1);
-            }
         }
 
         // ------------------------------------------------------------------ this PC's player

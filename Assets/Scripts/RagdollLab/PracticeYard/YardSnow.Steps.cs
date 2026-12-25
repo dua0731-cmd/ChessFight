@@ -221,6 +221,7 @@ namespace ChessFight.RagdollLab
             t.quick = Mathf.Max(fast, t.quick - 5f * dt);   // how fast it went a moment ago
             if (fast > 1f) t.went = Flat(t.pace) / fast;
             Breathe(t, now, fast);
+            Settle(t, now, dt, fast);
             Vector3 feet = Feet(pawn);
             float snow = Mathf.Abs(feet.y) < 0.6f ? SnowTop(feet) : 0f;
             bool upright = pawn.State != PawnState.Ragdoll && !pawn.Diving, within = snow > Thin && feet.y < snow + 0.03f, before = t.inSnow;

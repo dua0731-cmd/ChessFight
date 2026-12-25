@@ -581,6 +581,7 @@ namespace ChessFight.RagdollLab
         void ShowIn(Thrower t, float now)
         {
             WentIn++;
+            ShakeOff(t, now);
             t.under = false;
             t.underAt = now;
             t.lay = true;   // (it is down: nobody has bowled it over, Strikes)

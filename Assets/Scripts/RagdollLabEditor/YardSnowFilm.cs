@@ -700,6 +700,16 @@ namespace ChessFight.RagdollLab.Editor
                 See(at + new Vector3(.75f, .06f, -.95f), at + new Vector3(.02f, -.03f, -.1f), 38f);
             });
 
+            // Snowed on: half a minute of standing still, twelve times as fast; and off with it.
+            Unseen("to stand still", 1f, () => { Start(new Vector3(6.6f, 0f, 7f), 270f); Pin(0, new Vector3(5.7f, 0f, 7.7f), 200f); });
+            Add("snowed_on", 37f, 34f, null, t => { Vector3 at = Flat(Pawn.Hips.position); See(at + new Vector3(-1.55f, 1.15f, -1.9f), at + new Vector3(-.3f, .62f, .2f), 42f); }, null, null, 12);
+            Add("and_off_with_it", 1.5f, .42f, null, t =>
+            {
+                Order(Vector3.zero, jump: t > .15f && t < .15f + 1.2f / Fps);
+                Vector3 at = Flat(Pawn.Hips.position);
+                See(at + new Vector3(-1.55f, 1.05f, -1.9f), at + new Vector3(-.2f, .72f, .1f), 42f);
+            }, null, () => Out());
+
             // One that grows and grows, four times as fast; and what comes of sizes.
             Vector3 middle = Vector3.zero;
             int turn = 0;
