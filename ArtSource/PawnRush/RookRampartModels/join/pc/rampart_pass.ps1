@@ -5,7 +5,8 @@
 # put: unpack pass<N>_*.zip of this folder (rampart_make.ps1's models, the pictures and sounds from the cloud); open: let Unity compile and import
 # shots, walk (what a runner sees along the way), look: pictures; film: each device filmed with the game's sound, in zips small enough to send;
 # check, play: the course's two checks; clip: where the follow camera sees into a model, without and with its own walls (CameraShells), every -Cell metres,
-# and how much nearer they bring it (-Whole: a third run with whole models as walls, to compare);
+# and how much nearer they bring it (-Whole: a third run with whole models as walls, to compare; -Others: other maps as well, when the camera's shared code
+# has changed);
 # bots: twelve bots run the course in the match's own scene, one of them (-Who) filmed through the game's own camera and with its sound, in zips;
 # cost: how long one picture of the game takes at four places of this course and of the others (-Maps), all in one run on the same PC;
 # jpg: the pictures small enough to send
@@ -17,6 +18,7 @@ param(
     [int]$Minutes = 14,
     [string]$Cell = '1',
     [switch]$Whole,
+    [string]$Others = '',  # KnightStables,FlagDrillYard,RoyalKitchen,RoyalClockTower,PortraitGallery
     [string]$Who = 'W1',
     [string]$Level = 'good',
     [string]$Seed = '5001',
@@ -218,6 +220,15 @@ switch ($Run) {
         if ($Whole) { $codes += Run-Unity 'clip_whole' ($job + @('-ccWhole', '-ccPull')) }
         $to = Join-Path $out 'clip'
         New-Item -ItemType Directory -Force -Path $to | Out-Null
+        if ($Others) {
+            $began = Get-Date
+            $codes += Run-Unity 'clip_others' @('-executeMethod', 'ChessFight.PawnRush.Editor.PawnRushCameraClip.RunBatch', '-ccMaps', $Others, '-ccPictures', '0', '-ccCell', $Cell, '-ccPull')
+            Get-ChildItem -LiteralPath $folder -File | Where-Object { $_.LastWriteTime -gt $began } | Copy-Item -Destination $to -Force
+            foreach ($map in $Others -split ',') {
+                $report = Join-Path $to ($map + '_pull.txt')
+                if (Test-Path -LiteralPath $report) { Get-Content -LiteralPath $report -Encoding UTF8 -TotalCount 1 } else { Say ('no ' + $map + '_pull.txt') }
+            }
+        }
         if (Test-Path -LiteralPath $folder) { Get-ChildItem -LiteralPath $folder -File -Filter 'RookRampart*' | Copy-Item -Destination $to -Force }
         foreach ($name in 'RookRampart_noblock.txt', 'RookRampart.txt', 'RookRampart_pull.txt', 'RookRampart_whole.txt', 'RookRampart_whole_pull.txt') {
             $report = Join-Path $to $name

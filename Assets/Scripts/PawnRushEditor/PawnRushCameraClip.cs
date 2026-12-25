@@ -615,12 +615,14 @@ namespace ChessFight.PawnRush.Editor
             var own = new (int nearer, float sum, string by, int pairs, int without, int with, int touching, int inside, int hidden)[cells.Count];   // each place's own, for the table
             int nearer = 0, touching = 0, inside = 0, hidden = 0;   // and why it may not stand where it stood: a shell at the eye, the eye in one, the piece hidden
             double sumWithout = 0, sumWith = 0, sumNearer = 0;
+            var judged = new Judged();
             for (int c = 0; c < cells.Count; c++)
                 for (int k = 0; k < turns; k++)
                 {
                     float yaw = k / Pitches.Length * 360f / Yaws, pitch = Pitches[k % Pitches.Length];
                     CameraSolids.Enabled = false;
                     var bare = CameraPose(cells[c], yaw, pitch);
+                    Judge(bare.pivot, bare.rot * Vector3.back, ref judged);
                     CameraSolids.Enabled = true;
                     var pose = CameraPose(cells[c], yaw, pitch);
                     float a = Vector3.Distance(bare.eye, bare.pivot), b = Vector3.Distance(pose.eye, pose.pivot);
@@ -682,7 +684,8 @@ namespace ChessFight.PawnRush.Editor
             string head = file + ", where the camera stands: " + F((float)(sumWithout / poses)) + " m off without the shells, " + F((float)(sumWith / poses)) + " m with them; nearer by over " +
                           F(Nearer) + " m in " + nearer + " of " + poses + " poses (" + F(100f * nearer / poses) + " %, by " + F((float)(sumNearer / Mathf.Max(1, nearer))) +
                           " m each; where it stood a shell is at the eye " + touching + ", the eye is in one " + inside + ", the piece is hidden " + hidden + "); jumps of over " + F(Jump) + " m between two places " + F(cellSize) + " m apart: " + F(100f * jumpsWithout / Mathf.Max(1, pairs)) + " % without, " +
-                          F(100f * jumpsWith / Mathf.Max(1, pairs)) + " % with (" + pairs + " pairs), " + F((float)watch.Elapsed.TotalSeconds, "0.0") + " s";
+                          F(100f * jumpsWith / Mathf.Max(1, pairs)) + " % with (" + pairs + " pairs); of " + judged.eyes + " eyes that touch nothing the place's colliders count as inside " + judged.now +
+                          " (" + judged.gained + " of them new), " + judged.before + " as counted until 12-26; " + F((float)watch.Elapsed.TotalSeconds, "0.0") + " s";
             text.AppendLine(head);
             text.AppendLine("poses | mean m | most m | the piece there (section x y z) | first shell on the line");
             foreach (var kv in by.OrderByDescending(kv => kv.Value.sum).Take(60))
@@ -699,6 +702,40 @@ namespace ChessFight.PawnRush.Editor
             }
             File.WriteAllText(Path.Combine(Folder, file + "_pull.csv"), table.ToString());
             Log(head);
+        }
+
+        // R1153 (12-26): CameraSight.Inside counts each of the place's colliders on its own. Until then it went from face to face with a
+        // step in between, and called an eye in the open inside where a line entered two bodies within that step of each other. Both
+        // ways here for two eyes on every boom, the camera-only shells off, so that a map shows what the change did to it.
+        struct Judged { public int eyes, before, now, gained; }
+
+        static void Judge(Vector3 pivot, Vector3 back, ref Judged judged)
+        {
+            for (float d = Reach; d > 1f; d -= Reach * .5f)
+            {
+                Vector3 eye = pivot + back * d;
+                if (Physics.CheckSphere(eye, Radius, ~0, QueryTriggerInteraction.Ignore)) continue;
+                bool before = Stepped(pivot, eye) != Stepped(eye, pivot), now = CameraSight.Inside(pivot, eye, null) != 0;
+                judged.eyes++;
+                if (before) judged.before++;
+                if (now) judged.now++;
+                if (now && !before) judged.gained++;
+            }
+        }
+
+        static int Stepped(Vector3 from, Vector3 to)
+        {
+            Vector3 d = to - from;
+            float length = d.magnitude, s = 0f;
+            d /= length;
+            int count = 0;
+            for (int i = 0; i < 10 && s < length; i++)
+            {
+                if (!Physics.Raycast(from + d * s, d, out var hit, length - s, ~0, QueryTriggerInteraction.Ignore)) break;
+                if (OrbitCamera.Stops(hit.collider, null)) count++;
+                s += hit.distance + .03f;
+            }
+            return count;
         }
 
         // the renderers drawn up close: LOD level 0 of every LOD group and everything not in one, switched on, not shadows only

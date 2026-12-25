@@ -337,21 +337,33 @@ namespace ChessFight.Game
             if (length < 1e-3f) return 0;
             d /= length;
             int count = 0;
-            float s = 0f;
-            for (int i = 0; i < Faces && s < length; i++)
+            if (shells)
             {
-                RaycastHit hit;
-                if (shells)
+                float s = 0f;
+                for (int i = 0; i < Faces && s < length; i++)
                 {
-                    if (!CameraSolids.Meets(from + d * s, d, length - s, out hit)) break;
+                    if (!CameraSolids.Meets(from + d * s, d, length - s, out var hit)) break;
                     if (!CameraSolids.IsPart(hit.collider)) count++;
+                    s += hit.distance + Skin;
                 }
-                else
+                return count;
+            }
+            // The place's own colliders each on its own (R1153). Followed from face to face with a Skin's step in between, as the
+            // shells are, a line that enters one body within that step of another - the merlon on its sill, over the sill's edge -
+            // missed the second one, on one of the two ways only: the eye in the open counted as inside, and the view leapt in.
+            int n = Physics.RaycastNonAlloc(from, d, lineMet, length, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+            {
+                var body = lineMet[i].collider;
+                if (!OrbitCamera.Stops(body, own)) continue;
+                count++;
+                if (!(body is MeshCollider mesh) || mesh.convex) continue;   // a box, a capsule, a hull: a line enters it once
+                float s = lineMet[i].distance + Skin;
+                for (int k = 1; k < Faces && s < length && body.Raycast(new Ray(from + d * s, d), out var again, length - s); k++)
                 {
-                    if (!Physics.Raycast(from + d * s, d, out hit, length - s, ~0, QueryTriggerInteraction.Ignore)) break;
-                    if (OrbitCamera.Stops(hit.collider, own)) count++;
+                    count++;
+                    s += again.distance + Skin;
                 }
-                s += hit.distance + Skin;
             }
             return count;
         }

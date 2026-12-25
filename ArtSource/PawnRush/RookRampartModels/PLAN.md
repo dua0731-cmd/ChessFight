@@ -137,6 +137,7 @@
    |---|---|---|
    | `CameraShells.cs` | 회색 상자 밖으로 나온 면만 카메라 벽으로 만드는 `OnlyOut` | 기본값 0이라 그대로 |
    | `CameraSolids.cs`, `CameraSight.cs` | 그렇게 만든 벽은 벽으로도 "속"으로도 세지 않고 따로 묻는다(`IsPart`, `InPart`) | 그런 벽이 있는 맵(룩 성벽길)에서만 돈다 |
+   | `CameraSight.cs`의 `Entered` | 트인 곳의 카메라를 "속"이라고 잘못 세던 버그를 고침: 맞닿은 두 판정(턱과 그 위 톱니)의 모서리를 스치는 순간 카메라가 한 번 확 다가왔다 돌아갔다 | **모든 맵의 카메라가 이 코드를 쓴다.** 바뀌는 것은 잘못 세던 순간뿐이다([카메라 문서 4-2](../../../Docs/Player/CAMERA_FOLLOW.md)) |
    | `OrbitCamera.cs` | 도구로 영상을 찍을 때는 그 시간 간격을 쓴다(`captureDeltaTime`) | 게임에서는 늘 0이라 그대로 |
    | `SectionCorridor.cs` | 룩 성벽길 뒤에 미니게임 방이 오면 통로의 그림 대신 성의 돌길이 이어지고 문틀 하나가 빠진다. 판정은 그대로 | 다른 구간 뒤에서는 그대로 |
    | `GfxShots.cs`, `PawnRushCameraClip.cs` | 편집기 도구에 스위치가 늘었다 | 게임에 들어가지 않는다 |
