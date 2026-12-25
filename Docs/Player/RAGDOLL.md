@@ -379,7 +379,7 @@ RAGDOLL.md 5절 규칙을 반드시 지키세요. 특히 Assets/Scripts 코드�
 
 공유 모델(`Art/Pieces/*_Rigged.fbx` → `Resources/PieceModels/<기물>.prefab`, 폰은 `RagdollLabBuilder`가 칠함)은 그대로 두고 폰 러쉬용을 따로 만든다.
 
-1. **Blender:** `blender -b -P Tools/PieceRig/rig_pawnrush.py -- Assets/Art/PawnRushRig` (기본 6개: Pawn King Queen Rook Bishop Knight). 폰은 `Art/Pawn/Pawn.fbx`, 기물은 `Art/Pieces/<기물>/<기물>_Rigged.fbx`를 읽어 `PawnRushRig/<이름>_Rigged_PawnRush.fbx`를 쓴다(.meta는 `King_Rigged.fbx.meta` 설정 복사, guid 새로).
+1. **Blender:** `blender -b -P Tools/PieceRig/rig_pawnrush.py -- Assets/Art/PawnRushRig` (기본 6개: Pawn King Queen Rook Bishop Knight). 폰은 `Art/Pawn/Pawn.fbx`, 기물은 `Art/Pieces/<기물>/<기물>_Rigged.fbx`를 읽어 `PawnRushRig/<이름>_Rigged_PawnRush.fbx`를 쓴다(.meta는 `King_Rigged.fbx.meta` 설정 복사, guid 새로). 이 스크립트가 다시 쓴 파일에는 아래 "지금 모델에서 고친 곳"이 없으므로, 그 뒤에 `python Tools/CharacterSkins/make.py`를 다시 돌린다.
 2. **Unity:** ChessFight > Ragdoll Lab > **Bake Pawn Rush Piece Models**(`PieceModelBaker.BakePawnRush`) → `PawnRushRig/<이름>_Skinned_PawnRush.asset`, `Resources/PieceModels/PawnRush/<이름>.prefab`(폰은 표시 없이 메시만, 재질은 팀 색 그대로).
 3. **게임:** `RagdollPawn.ShowPieceModel`이 `PawnRushPhysics`가 있으면 `PieceModels/PawnRush/<기물>`을 먼저 찾고(없으면 공유), 폰은 `ShowPawnRushPawnMesh`가 메시만 바꾼다. (R527) 폰 러쉬의 **흑팀** 기물은 재질만 `Resources/PieceModels/Black/<기물>.mat`(흑단색 몸 · 금색 손 · 신발 · 눈, 텍스처 `Art/Pieces/<기물>/<기물>_Black_Albedo.png`)으로 입는다(`PieceMaterial`). 텍스처는 `Tools/PieceRig/black_set.py`(numpy · Pillow)가 원본 아틀라스를 다시 칠해 만든다: 아주 검은 핵심에서 이어진 어두운 부분 → 금색, 나머지 몸 → 흑단색, 눈의 흰 반짝임 · 분홍 볼 그대로. 팀이 바뀌면(`Team`) 승격한 기물을 다시 입힌다. 재질이 없으면 원래 재질. `PawnRushPhysics`를 넣는 순간(`PawnRushCourseSkills`) 다시 입힌다. 구운 파일이 없으면 예전 모델 그대로라 안전하다.
 
@@ -392,6 +392,20 @@ RAGDOLL.md 5절 규칙을 반드시 지키세요. 특히 Assets/Scripts 코드�
 | 팔 | 토막 통째 Arm | 뿌리 30 % → 토막 1/3 지점에서 0으로 몸(어깨 높이) 무게, 장갑 이음매 2번 부드럽게 |
 
 Blender 렌더(달리는 자세 · 무게 색)로 전후를 비교했다. 다리를 크게 벌리면 폰 신발이 치마 옆으로 비치는 것은 모델 모양 그대로(공유 모델도 같음).
+
+### 지금 모델에서 고친 곳 (R1171, 2026-12-25)
+
+기물 모델은 그대로 두고, 사용자가 고치자고 한 곳만 FBX 파일에서 바꾼다: 퀸의 허리(같은 어긋남이 있던 킹, 비숍, 나이트도), 나이트의 갈기, 비숍의 머리와 몸, 룩의 눈, 폰의 다리. 비숍과 룩의 눈은 일단 정한 것이고 나중에 다시 묻는다. 뼈대, 물리, 충돌체, 네트워크, 감정표현의 움직임은 바꾸지 않는다. 사용자의 말, 숫자, 되돌리는 법은 [Tools/CharacterSkins](../../Tools/CharacterSkins/README.md).
+
+1. **만들기와 굽기:** `python Tools/CharacterSkins/make.py`가 FBX 31개를 고치고, ChessFight > Development > Ragdoll Lab > **Bake Character Skins**(`PieceModelBaker.BakeSkins`)가 굽는다.
+2. **허리와 목(퀸, 킹, 비숍, 나이트):** 게임은 기물을 파일보다 작게 그리므로(R668) 폰의 허리 관절(0.327 m)과 목 관절(0.609 m)은 기물의 파일에서 더 높은 자리(÷ 배율)에 온다. 전에는 파일 크기 그대로 무게를 정해서 그려진 허리 위쪽이 거의 다 머리뼈에 달려 있었고, 벽을 탈 때 고개가 도는 만큼 허리가 좌우로 꺾였다. 이제 허리는 허리에서, 고개는 목에서 꺾인다. 룩은 치마와 팔의 무게를 공유 룩 그대로 두고 폰 러쉬의 룩에도 그 무게를 주며, 벽은 5번처럼 고친다.
+3. **나이트의 갈기(`PieceMane`):** 갈기 여섯 갈래가 머리뼈 아래의 제 뼈(`Mane1` 이마부터 `Mane6` 목덜미까지)에 달려 있다. 갈래의 끝은 머리가 붙들고 있는 자리를 뒤따르는 무른 용수철이라, 달리면 뒤로 흐르고 돌거나 서면 한 번 지나쳤다가 가라앉는다. 갈래는 뿌리를 두고 돌기만 하므로 모양이 변하지 않고, 목 안으로는 들어가지 않는다. 그림만 바꾼다: 물리, 네트워크, 감정표현의 기록과는 상관없다.
+   - 뼈가 없는 몸(다른 기물)에는 아무 일도 하지 않는다. 구운 나이트 메시만 뼈 자리가 39개(폰의 33개 + 갈기 6개)이고, 폰이 나이트가 되면 `PieceMane.Fit`이 뼈를 만들고 다른 기물이 되면 없앤다. 키를 맞추느라 메시를 줄일 때(R668) 갈기의 뿌리도 같이 옮긴다(`ScaleRoots`). 감정표현의 몸은 파일에 든 뼈를 그대로 쓴다(`Follow`).
+   - 부드러움은 파일 위쪽의 숫자다: `Swings`(1초에 흔들리는 횟수, 작을수록 느긋함), `Damping`(멎는 빠르기), `Air`(달릴 때 뒤로 밀리는 정도).
+4. **비숍의 몸과 눈:** 볼과 손은 게임의 첫 비숍(10-15)의 크기이고, 치마 끝이 둥글고, 허리는 조금 더 길고, 칼라와 옷은 살짝 얇다. 팔과 손은 조금 위에 있다. 목은 반은 칼라 밑에서, 반은 머리 속에서 꺾여 칼라가 한 덩어리로 남는다. 팔은 몸속에서 반구로 끝나 팔을 들어도 잘린 자리가 비치지 않는다. 감정표현에서 위를 보는 눈은 전보다 조금 앞으로 나온다(`BishopEmotePlayer.PoseEye`의 한 줄): 눈의 아래 끝이 둥근 얼굴 속으로 묻히던 것을 막는다.
+5. **룩의 얼굴:** 눈은 모서리만 조금 더 네모나다. 크기, 자리, 반짝임, 볼록한 음영은 그대로다. 얼굴이 얹힌 벽은 치마 끝에서 성가퀴까지 긴 판 한 줄이어서, 몸이 휘면 벽은 곧게 남고 눈과 볼만 휘어 뜨거나 묻혔다. 이제 벽에 가로로 점 25줄이 있고, 벽과 얼굴이 높이대로 같은 무게를 받아 같이 휜다. 서 있을 때의 모양은 그대로다.
+6. **폰의 다리:** 신발 위의 짧은 크림색 다리만 그리지 않고, 그 자리를 신발의 둥근 윗면으로 막는다. 신발과 한 덩어리라 넘어질 때 몸 밖으로 나와 보이던 것이다. `Pawn.fbx`는 래그돌의 발을 재는 파일이라 그대로 두고, 거기서 굽는 공유 폰은 구울 때 `PawnLegs`가 뗀다(`RagdollLabBuilder`도 부른다).
+7. **소드 파이트는 그대로다(R1025 잠금).** 이 모드는 그려진 장갑의 가운데에 칼을 쥐고, 그려진 몸의 윤곽을 피해 칼을 돌린다. 그 숫자를 고치기 전의 모델에서 한 번 재어 `Resources/SwordBodies.asset`에 적어 두고 읽는다(`SwordBodies`, 재는 도구는 `SwordBodyMeasure`). 구울 때는 팔이 도는 어깨 표시도 전에 구운 자리를 지킨다(`PieceModelBaker.Mark`). 비숍의 새 모양과 갈기의 뼈는 그림으로만 쓰인다.
 
 ### 다이빙 뒤 빨리 일어나기 (R252, 2026-10-30)
 
