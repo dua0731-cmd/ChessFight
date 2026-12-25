@@ -29,6 +29,14 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 ## 0. 최근 기록 (최근 열 개 안팎)
 
+> **R1171 · 2026-12-25 · 기물 모델의 작은 손질: 비숍과 룩의 얼굴, 벽을 탈 때의 허리, 나이트의 갈기, 폰의 다리 (모델 · 코드 · 도구 · 문서, 프로토콜 v94 그대로, 12-25 dy의 허락으로 main에 합침(dy "독수리랑 연습장이랑 캐릭터 6개물은 그냥 넣어. 내가 허락할게."), 승규 님 확인 전, 사용자 Unity · Steam 미확인):** dy "그냥 원래 지금 게임 상태에서 다리만 투명하게 하는 게 제일 베스트인 것 같아", "퀸은 리깅이 살짝 잘못됐어. 벽을 타고 오를 때 허리가 막 좌우로 실룩거려", "나이트 갈기 움직이게 하고 비숍 모델링 살짝 수정하고", "룩은 눈이 살짝만 더 네모나야 돼"
+> - **지금 모델 위에서 고칠 곳만 고쳤다.** 뼈대, 물리, 충돌체, 네트워크, 감정표현의 움직임은 그대로다. 12-24에 만들던 새 몸(팔과 장화가 이어진 몸)은 dy가 멈췄다.
+> - **허리와 목:** 게임은 기물을 파일보다 작게 그리는데(R668) 뼈 무게는 파일 크기로 정해져 있어서, 그려진 허리 위쪽이 거의 다 머리뼈에 달려 있었다. 퀸, 킹, 비숍, 나이트와 폰 러쉬의 룩을 고쳤다([PITFALLS 213](Docs/Environment/PITFALLS.md)).
+> - **나이트의 갈기**는 여섯 갈래가 용수철로 흔들린다(`PieceMane`, 그림만). **폰**은 신발 위의 짧은 다리를 떼고 신발 윗면을 막았다. **비숍**은 첫 비숍의 비율에 가깝게. **룩**은 눈 모서리와, 몸이 휠 때 눈이 뜨거나 묻히던 벽(이제 눈과 같이 휜다). 비숍과 룩의 눈은 일단 정한 것이라 dy에게 나중에 함께 다시 묻는다.
+> - **소드 파이트는 그대로다(R1025).** 그 모드가 재는 몸의 숫자를 고치기 전 모델에서 재어 `Resources/SwordBodies.asset`에 적어 두고 읽는다.
+> - 고치는 도구, 되돌리는 법, 고르지 않은 비숍과 룩의 눈은 [Tools/CharacterSkins](Tools/CharacterSkins/README.md), 무엇이 바뀌었는지는 [RAGDOLL "지금 모델에서 고친 곳"](Docs/Player/RAGDOLL.md).
+> - 점검: 컴파일 통과. dy PC의 Unity 사본에서 앞뒤를 같은 순서로 찍어 견줌: 넘어지고 날아간 42장면이 끝난 자리가 모두 같음, 소드 파이트 타격 점검의 결과도 전과 같음(27 통과, 8 실패는 전부터 같은 항목). 연습장 자동 점검은 96 통과, 8 실패(물리만 재는 항목). 고친 모델 31개와 구운 결과가 함께 들어 있어 다시 굽지 않아도 된다. 볼 것은 [VALIDATION R1171](Docs/Network/VALIDATION.md).
+
 > **R1186 · 2026-12-25 · 새 맵 3-6 왕실 예배당을 main에 합침 (맵 · 규칙 · 점검 도구 · 문서, 프로토콜 v94 그대로, 12-25 main에 푸시, v9를 12-25 20:39에 Unity로 열어 드린 뒤 사용자 "좋아" — 항목마다의 말씀은 없어 표는 미확인, 합친 뒤는 사용자 Unity · Steam 미확인):** 사용자 "깃허브 메인 브런치의 가장 최신 버전에 왕실 예배당 맵을 통합해줘. 맵을 통합해두는 것 외에 다른 기능은 건들지마"
 > - **어디에 나오나:** 후반 장애물 칸(장애물 3)의 초안(`drafts`), 국왕 집무실 다음. 랜덤 판에는 안 나오고, 코스 시험 장면(17번째: `1`에서 PgUp 한 번)과 방 만들기의 코스 고르기에서만 고른다. 판에 내보내려면 `PawnRushSections.asset`에서 `prefabs`로 옮긴다(사용자가 말할 때).
 > - **코스(v9):** 분수 안뜰(세례반 소용돌이 · 물벽 둘 → 좌우 물 층계 → 물레방아 세 문) → 봉헌초 핀볼 → 오르간 두 막(건반 세 단 · 나팔관) → 장미창 빛다리 → 흔들리는 향로 → 왕관 제단. 예배당의 재질은 조명을 읽지 않는다. → [지은 기록](Docs/PawnRush/PAWN_RUSH_ROYAL_CHAPEL_DESIGN_v1.0.md)
@@ -129,7 +137,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 > - **v93 빌드와는 서로 만나지 않는다.** 함께 시험하는 PC는 모두 새 빌드(v94)로 바꾼다.
 > - **위의 R1161, R1164 ~ R1170과 기록 보관으로 옮긴 R1163은 v93일 때 적은 기록이다.** 이 합치기 뒤로는 v94 위에서 돈다. 12-24 19:11에 main을 받을 때 문서 넷(이 파일, REQUIREMENTS, HISTORY, VALIDATION)이 겹쳐 양쪽 기록을 모두 남겼다.
 > - **빌드:** dy의 PC `Builds\12.24-main-1835`(커밋 `48c868d5`, 게임 내용은 이 합치기와 같다. 메뉴 "Build Windows release test"). 이전 시험 빌드 `12.24-review`는 지웠다.
-> - **안 넣은 것:** 대연회장 새 조명, 룩 성벽길 · 옷방 그래픽, 새 캐릭터 모델, 새 독수리 모델(지금은 브랜치 `claude/project-thread-aitxma`, 아래 R1151), 나머지 맵의 봇 → §3-1 "main 밖에 남은 dy 쪽 브랜치".
+> - **안 넣은 것:** 대연회장 새 조명, 룩 성벽길 · 옷방 그래픽, 새 캐릭터 모델, 새 독수리 모델(12-25 밤에 따로 넣음, 아래 R1151), 나머지 맵의 봇 → §3-1 "main 밖에 남은 dy 쪽 브랜치".
 
 > **R1159 · 2026-12-24 · 연습장에서 다른 기물과 흑백을 골라 써 보고 눈싸움을 한다 (연습장 방 버전 3):** dy: "다른 기물들도 연습장에서 써볼 수 있었으면 좋겠어 … 눈싸움", 조사 보고 뒤 "연습장은 (1번이랑 2번만) 넣어. 색이란 건 그 흑백 바꾸는 거 말하는 거야."
 > - **기물과 흑백:** 체스판과 눈밭 사이의 발판을 밟고 잡기 키를 누르면 바뀐다. 흑으로 바꾸면 편도 바뀐다. `PracticeYard/YardPieces.cs`.
@@ -149,9 +157,9 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 > - **길 파일 공개:** 저장소가 공개라 dy가 허락한 맵의 `.bytes`만 올린다. 원본 기록은 올리지 않는다. 규칙과 만드는 법 [BOTS §9](Docs/Network/BOTS.md), 볼 것 [VALIDATION R1152](Docs/Network/VALIDATION.md).
 
 > **R1151 · 2026-12-24 · 왕실 독수리: 자연스러운 날갯짓, 표정, 감정표현에 대답하기:**
-> - **main에 있는 것(셋째 안):** 전의 Tripo 독수리를 메시와 텍스처 그대로 쓰고 움직이는 곳만 자른 모델(46,227 삼각형 · 뼈 71), 느리고 깊은 날갯짓, 표정 열 가지, 앉은 독수리가 8 m 안 폰의 감정표현에 대답. 연습장 · 폰 러쉬 구제 · 오프닝이 한 코드(`Gameplay/EagleBody*.cs`)를 쓴다.
-> - **브랜치 `claude/project-thread-aitxma`에 있는 것(넷째 안, 12-25, 승규 님 확인을 기다림 · main에 없음):** dy가 준 원화로 멀티뷰를 새로 그리고 Tripo로 몸과 날개를 한 번씩 뽑아(115 크레딧, dy 승인. **더 쓰려면 다시 묻는다**) 만든 새 모델(52,381 삼각형 · 뼈 89 · 눈썹 살 모양 2). 날개는 통째로 뽑아 깃 경계에서 나눴고 큰 깃 아홉이 한 장씩 움직인다. 머리는 목걸이 안의 공 위에서 돈다. 눈썹 자리(안와)가 양쪽 따로 움직이고, 못마땅한 표정은 dy가 고른 3안이다(반쯤 감은 눈에 한쪽 눈썹만 올라감). 세 안을 똑같이 움직인 영상을 보고 dy가 고름: "일단 독수리는 이전 안으로 가자."(**어깨와 등은 두껍게 하지 않는다**) JY PC의 Unity에서 AI가 연습장 점검 203/203과 연습장 · 오프닝 영상을 봤고(12-24 22:30), 그때 못마땅한 얼굴이 앞에서 무섭게 보여(폰을 내려다보느라 고개를 숙임) 고쳤다: 표정을 짓는 동안 고개를 들고, 머리 골의 그늘과 부리 금색을 텍스처에 넣음. 고친 얼굴을 Unity에서 다시 찍어 보였고 **dy가 이 얼굴로 정했다**(12-25 00:16, "이대로 올리기"). 고친 뒤에도 연습장 점검 203/203, 코스 독수리 시험 97/97, 튜토리얼 44/46(실패 둘은 main과 같음). **dy는 영상으로만 봤고, 게임에서 해 본 사람은 아직 없다.**
-> - **코드와 모델은 한 짝이라 되돌릴 때는 함께 되돌린다**(뼈가 다르다). 고르지 않은 두 안은 프로젝트 파일에 보관(저장소에 없음).
+> - **12-24 저녁에 넣은 것(셋째 안, 모델은 지금 아래 것으로 바뀜):** 전의 Tripo 독수리를 메시와 텍스처 그대로 쓰고 움직이는 곳만 자른 모델(46,227 삼각형 · 뼈 71), 느리고 깊은 날갯짓, 표정 열 가지, 앉은 독수리가 8 m 안 폰의 감정표현에 대답. 연습장 · 폰 러쉬 구제 · 오프닝이 한 코드(`Gameplay/EagleBody*.cs`)를 쓴다.
+> - **지금 main에 있는 것(넷째 안, 12-25 밤에 넣음. dy: "독수리랑 연습장이랑 캐릭터 6개물은 그냥 넣어. 내가 허락할게." 승규 님은 아직 보지 않음):** dy가 준 원화로 멀티뷰를 새로 그리고 Tripo로 몸과 날개를 한 번씩 뽑아(115 크레딧, dy 승인. **더 쓰려면 다시 묻는다**) 만든 새 모델(52,381 삼각형 · 뼈 89 · 눈썹 살 모양 2). 날개는 통째로 뽑아 깃 경계에서 나눴고 큰 깃 아홉이 한 장씩 움직인다. 머리는 목걸이 안의 공 위에서 돈다. 눈썹 자리(안와)가 양쪽 따로 움직이고, 못마땅한 표정은 dy가 고른 3안이다(반쯤 감은 눈에 한쪽 눈썹만 올라감). 세 안을 똑같이 움직인 영상을 보고 dy가 고름: "일단 독수리는 이전 안으로 가자."(**어깨와 등은 두껍게 하지 않는다**) JY PC의 Unity에서 AI가 연습장 점검 203/203과 연습장 · 오프닝 영상을 봤고(12-24 22:30), 그때 못마땅한 얼굴이 앞에서 무섭게 보여(폰을 내려다보느라 고개를 숙임) 고쳤다: 표정을 짓는 동안 고개를 들고, 머리 골의 그늘과 부리 금색을 텍스처에 넣음. 고친 얼굴을 Unity에서 다시 찍어 보였고 **dy가 이 얼굴로 정했다**(12-25 00:16, "이대로 올리기"). 고친 뒤에도 연습장 점검 203/203, 코스 독수리 시험 97/97, 튜토리얼 44/46(실패 둘은 main과 같음). **dy는 영상으로만 봤고, 게임에서 해 본 사람은 아직 없다.**
+> - **코드와 모델은 한 짝이라 되돌릴 때는 함께 되돌린다**(뼈가 다르다). 새 모델은 커밋 하나(제목이 `R1151: The new royal eagle comes to main`으로 시작)에 다 들어 있어 그 커밋만 `git revert` 하면 셋째 안으로 돌아간다. 고르지 않은 두 안은 프로젝트 파일에 보관(저장소에 없음).
 > - **고수를 노려보는 이스터에그는 게임에 없다**(dy 12-24 22:09: "이건 나중에 결정할꺼고, 지금은 그냥 기본 표정으로 있도록 해"). 못마땅한 표정은 폰의 도발에 고개를 저을 때만 나온다. 만들어 본 코드(패치)와 미리보기는 프로젝트 파일 `eagle/easter_egg/`에 있고, dy가 정하기 전에는 넣지 않는다. [만드는 법](ArtSource/Tutorial/README.md), 볼 것 [VALIDATION R1151](Docs/Network/VALIDATION.md).
 
 ## 1. 현재 상태 스냅샷
@@ -162,7 +170,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 | 항목 | 현재 상태 |
 |---|---|
 | 프로토콜 | **v94**(`SteamSession.Protocol`, R1155. 12-24 저녁 전의 main은 v93이라 서로 못 만남), 연습장 방 `yardv` 3(R1159). 번호마다 바뀐 것은 `SteamSession.cs`의 주석과 [SESSION](Docs/Network/SESSION.md) |
-| 작업 브랜치 `claude/project-thread-aitxma` | **12-24 저녁에 main에 합침(dy).** `JY-skills-graphics-ai` 전부 + R1151 · R1152 · R1155 · R1156 · R1159가 main에 들어 있다. 12-28 Steam 심사용 빌드는 합친 뒤의 main에서 만들 수 있다. **그 뒤 이 브랜치에 새 독수리 모델(R1151 넷째 안)만 더 얹혀 승규 님 확인을 기다린다** |
+| 작업 브랜치 `claude/project-thread-aitxma` | **12-24 저녁에 main에 합침(dy).** `JY-skills-graphics-ai` 전부 + R1151 · R1152 · R1155 · R1156 · R1159가 main에 들어 있다. 12-28 Steam 심사용 빌드는 합친 뒤의 main에서 만들 수 있다. **그 뒤에 만든 새 독수리 모델(R1151 넷째 안)도 12-25 밤에 main에 넣었다**(dy 허락, 승규 님은 아직 보지 않음) |
 | 작업 위치 | main 폴더에서 직접 작업(메인 기획자 PC는 `C:\Users\dua07\GitHub\ChessFighter`). 사용자가 새로 요청하기 전에는 추가 워크트리를 만들지 않는다(T13, R496) |
 | Unity | 6000.3.11f1, Windows, URP 17.3, 레거시 Input Manager(Old) |
 | 렌더 설정(R719) | URP `PC_RPAsset`(Forward+ · SRP Batcher), `Mobile_RPAsset`('낮음' · Forward). **GPU Resident Drawer · GPU 가림 컬링은 끔**(승규 결정 11-19, [GPU_RESIDENT_DRAWER](Docs/Environment/GPU_RESIDENT_DRAWER.md)) |
@@ -249,15 +257,16 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 - **R1183 보안:** 출시 · 심사 빌드를 뽑기 전에 [SECURITY §4 체크리스트](Docs/Project/SECURITY.md)를 본다(`TestSwitch`, `steam_appid.txt`). 깃허브 설정(§6)은 저장소 주인이 한다. 첫 제출에서 순위를 빼는 일(§4-1)은 사용자가 하라고 하면 한다. 순위 서버(§5)는 순위를 여는 때에 정한다. 이 일은 12-25에 main에 푸시했다. 처음 번호 R1173이 `develop`의 수로 정원 일과 겹쳐 R1183으로 바꿨다. **SECURITY 문서는 아직 git에 없다**(저장소가 공개인데 못 막은 약점이 적혀 있어, 승규 PC에만 두고 사용자에게 물어 봄).
 - **12-28 심사용 빌드:** 그 전에 dy와 친구가 같은 빌드로 Steam에서 [VALIDATION R1159 표](Docs/Network/VALIDATION.md)의 10 ~ 13번을 해 본다. 문제가 나왔는데 고칠 시간이 없으면 `PracticeYardLayout.Winter`를 `false`로(눈이 없는 연습장, 겨울이 지나도 그렇게). 눈사람은 dy가 하자고 하면 따로 만든다.
-- **R1151 독수리(새 모델은 브랜치 `claude/project-thread-aitxma`에만 있음):** dy가 Unity 영상을 보고 좋다고 하면 승규 님이 브랜치를 보고 main에 합친다(모델 · 텍스처 · 코드가 한 짝). 볼 것은 [VALIDATION R1151](Docs/Network/VALIDATION.md).
+- **R1151 독수리(새 모델, 12-25 밤 main에 넣음):** dy는 영상으로만 봤고 게임에서 해 본 사람이 아직 없다. 연습장에서 타 보고, 앉아 있는 독수리 앞에서 도발 감정표현을 해 본다. 볼 것은 [VALIDATION R1151](Docs/Network/VALIDATION.md).
 - **R1152 · R1156 봇:** 방 생성 방 + 봇 열하나로 심사용 여섯 코스에서 [VALIDATION R1152 표](Docs/Network/VALIDATION.md)를 본다. 나머지 코스는 길 기록이 끝까지 이어지는 것부터(1-3 · 1-4 · 2-6 · 3-1 · 3-4 · 3-5는 F1 비행 없이 끝까지 간 기록이 더 있어야 함).
+- **R1171 기물 모델:** 12-25에 dy의 허락으로 main에 들어갔고 승규 님은 아직 보지 않았다. 볼 것은 [VALIDATION R1171 표](Docs/Network/VALIDATION.md). 기물 모델이나 `PieceModelBaker`를 바꾸면 ChessFight > Development > Ragdoll Lab > **Bake Character Skins**를 다시 누른다. 비숍과 룩의 눈은 dy가 마지막으로 정하면 [도구 안내](Tools/CharacterSkins/README.md)대로 숫자를 옮기고 `instead.py`를 지운다. 그다음에 기물이 찍힌 그림(스킬 클립, 초상화)을 다시 찍는다(`Tools/Film-SkillFx.ps1`, `Tools/Make-SkillGifSheets.ps1`): 지금 것은 예전 모습 그대로다.
 - **UI/UX → AI 봇 → Steam 심사**([작업 계획](Docs/Project/WORKPLAN_UI_BOTS_STEAM.md)): 사용자의 촬영 가이드가 오면 모드 그림을 찍어 넣는다(그 전에는 찍지 않음). 심사 빌드에서 플레이 기록 · 로그 공유를 빼는 것(K24)은 Steam 차례에.
 - **새 빌드(v94)로 볼 것**, 표는 모두 [VALIDATION](Docs/Network/VALIDATION.md): R1157(가장 먼저 파티로 다시 매칭) · R1158 · R1160 · R1161 · R1163 · R1164 · R1165 · R1166 · R1168 · R1172 · R1149와 R1150(봇 여섯인 판에서 물리 담당 PC의 `[프레임]` 줄) · R1137 · R1138 · R1135.
 - **R1134 폰 러쉬 6 대 6 초당 60번**은 세 단계로 본다: PC 2대 + 봇 10 → **방장 + 3명 + 봇 8** → 사람 12명. 방장 Player.log의 `초당 60번 회선 시험` · `물리 담당으로 보낸 …` 줄. 문제가 있으면 개발 빌드 `-latencyBefore=5` 또는 `PawnRushBudgetBytes`를 `128 * 1024`로.
 - **R1127 카메라 실루엣(⑥)**: 국왕 집무실 · 초상화 회랑에서 본다. 스킬 밧줄 · 사슬에 감겼을 때와 난간에 바짝 붙었을 때도([VALIDATION R1127 ⑥](Docs/Network/VALIDATION.md) 12 · 13행). 안 보이면 콘솔의 `[CameraSilhouette]` 줄, 그다음 `Tools/Run-CameraSilhouette.ps1`(실루엣을 고친 뒤에도 돌린다).
 - **R1131 독수리 구간 스킵**: 메인 기획자가 코스 시험 F6으로 타 보고 피드백. 남은 것은 [문서 §8](Docs/PawnRush/PAWN_RUSH_COURSE_EAGLE.md) 12차.
 - **R1126 국왕 집무실(안 A)**: 메인 기획자가 여섯 군데 고친 판을 다시 달려 본다(특히 기송관). 이 안으로 가면 플레이타임(어림 110 ~ 140초, 목표 150 ~ 180초)을 맞추고, `KingsCabinetValidation` · 봇 `SmartBot.Cabinet` · `CabinetLightLeakCheck` · 쉬운 길 · 모델링 메모를 새 구조에 맞추고, 구조 A · B의 안 쓰는 코드를 걷어 낸다.
-- **main 밖에 남은 dy 쪽 브랜치**(합치는 것은 dy가 말할 때): 대연회장 새 조명 R1170 `claude/project-thread-8ltvj4`(dy 12-24 "좋긴한데 이번엔 뺄게"), 룩 성벽길 · 옷방 그래픽 R1153 · R1154 `claude/project-thread-kmc770`, 새 캐릭터 모델 R1171 `claude/project-thread-0zmpva`(심사 빌드를 낸 뒤), 나머지 맵의 봇 R1152 `claude/project-thread-hkz4sz`(만드는 중). 스킬이 부딪치면 [작업 계획 1-2](Docs/Project/WORKPLAN_UI_BOTS_STEAM.md), 봇은 [BOTS "JY 브랜치와 합칠 때"](Docs/Network/BOTS.md). 봇 코드를 고치면 `PawnRushBotRunner.Update`와 `HostedUpdate`를 함께 고친다. 심사판의 움직임 기록과 로그 공유 방침은 승규 님께 먼저 확인한다.
+- **main 밖에 남은 dy 쪽 브랜치**(합치는 것은 dy가 말할 때): 대연회장 새 조명 R1170 `claude/project-thread-8ltvj4`(dy 12-24 "좋긴한데 이번엔 뺄게"), 룩 성벽길 · 옷방 그래픽 R1153 · R1154 `claude/project-thread-kmc770`, 나머지 맵의 봇 R1152 `claude/project-thread-hkz4sz`(만드는 중). 스킬이 부딪치면 [작업 계획 1-2](Docs/Project/WORKPLAN_UI_BOTS_STEAM.md), 봇은 [BOTS "JY 브랜치와 합칠 때"](Docs/Network/BOTS.md). 봇 코드를 고치면 `PawnRushBotRunner.Update`와 `HostedUpdate`를 함께 고친다. 심사판의 움직임 기록과 로그 공유 방침은 승규 님께 먼저 확인한다.
 - **봇 시험**은 F12(장애물 시각을 온라인 크기로)를 켜고도 한 번 돌린다.
 
 ### 3-2. 사용자의 답을 기다리는 것
@@ -425,6 +434,7 @@ Prototype의41개 C# 파일은7개 asmref로 기존 어셈블리에 속한다.
 
 | 작업 | 먼저 읽을 것 | 그다음 코드 |
 |---|---|---|
+| 기물 모델의 모양 · 뼈 무게 · 굽기(R1171) | [도구 안내](Tools/CharacterSkins/README.md) → [RAGDOLL "지금 모델에서 고친 곳"](Docs/Player/RAGDOLL.md) | `Tools/CharacterSkins` · `PieceModelBaker.BakeSkins` · `PawnLegs` · `PieceMane` · `SwordBodies` · `CharacterSkinFilm` |
 | 공용 래그돌 · 입력 · 이동 | [RAGDOLL](Docs/Player/RAGDOLL.md) → [MOVEMENT_INPUT](Docs/Player/MOVEMENT_INPUT.md) · [랩](Docs/RagdollLab/README.md) | `RagdollPawn*` · `RagdollDriver` · `ICharacterDriver` |
 | 폰 러쉬 따라가는 카메라 | [카메라 기획 4-3 · 4-4](Docs/Player/CAMERA_FOLLOW.md) → [PITFALLS §159 · §165](Docs/Environment/PITFALLS.md) | `OrbitCamera` · `CameraThin` · `CameraSight` · `CameraSilhouette` · `CameraShells` |
 | 폰 러쉬 스킬 · 효과 | [스킬 체계 R965](Docs/Skills/PAWN_RUSH_SKILLS_R965.md) → [우선순위](Docs/Skills/PAWN_RUSH_SKILL_PRIORITY_v0.1.md) → [팀 구분 텍스처](Docs/Skills/PAWN_RUSH_SKILL_TEAM_TEXTURES_v0.1.md) → [VFX](Docs/VFX/README.md) · 아이콘은 [UI §3-10](Docs/Architecture/UI.md) | Core `PawnRushLoadout` · `RagdollPawn.SetFour*` · `RagdollPawn.SkillPriority` · `PawnRushSkillFx*` · `Tools/SkillIcons` |

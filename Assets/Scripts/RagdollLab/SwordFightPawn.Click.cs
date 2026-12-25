@@ -999,11 +999,12 @@ namespace ChessFight.RagdollLab
                                 if (skin.bones[k] != null && skin.bones[k].name.EndsWith("RightHand"))
                                 {
                                     visualHand = skin.bones[k];
-                                    handMiddle = HandMiddle(skin, k);
+                                    var kept = SwordBodies.Of(Pawn.Piece);   // R1171: whatever the body is drawn with
+                                    handMiddle = kept != null ? kept.rightMitten : HandMiddle(skin, k);
                                     int hips = System.Array.FindIndex(skin.bones, x => x != null && x.name.EndsWith("Hips"));
                                     if (hips >= 0)
                                     {
-                                        bodyProfile = BodyProfile(skin, hips, out profileLo);
+                                        bodyProfile = kept != null ? kept.Profile(ProfileSectors, out profileLo) : BodyProfile(skin, hips, out profileLo);
                                         profileBone = bodyProfile != null ? skin.bones[hips] : null;
                                     }
                                     break;
