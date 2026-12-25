@@ -29,6 +29,15 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 ## 0. 최근 기록 (최근 열 개 안팎)
 
+> **R1191 · 2026-12-26 · 대계단 현관홀: 샹들리에 구간부터 유리 다리까지를 '여왕이 손님을 맞는 날'의 홀로 (코드 · 시험 · 문서, 프로토콜 v112 → v113, `develop`에 커밋(12-26), main 아님, 사용자 Unity · Steam 미확인):** 사용자 "대계단 샹들리에 낙하 구간(최근에 손 본 곳)부터 오징어게임 다리까지 장애물 기획은 좋은데, 외관상 어색한 부분이 좀 있어." (벽의 컨셉, 난간, 둥글게 오르는 길, 유리 다리. 넷의 원문은 [REQUIREMENTS](Docs/Project/REQUIREMENTS.md) 맨 위)
+> - **그림만 더했다.** 새로 지은 것에는 충돌이 하나도 없다. 밟는 자리, 떨어지는 자리, 장애물의 때는 전과 같다.
+> - **벽 → 여왕 석상 앞의 꽃 난간벽:** 대계단의 금빛 난간 기둥 위에 장미 화단을 얹고, 석상 앞에는 왕관 문장, 양 끝에는 왕관 등불. 옆의 단상은 샹들리에가 떨어진 장미 꽃밭이 됐다. 바닥 가장자리와 석상 둘레에 검은 돌과 금의 테두리.
+> - **난간 → 금빛 기둥과 벨벳 로프:** 열린 가장자리를 두른다(길이 이어지는 곳과 해머 · 환풍기 앞만 비움). 폰은 걸리지 않고 떨어지며, 지나간 로프가 끌려 늘어났다가 출렁이며 돌아온다(`RopeRail`, PC마다 그림만).
+> - **둥글게 오르는 길 → 홀이 떠받치는 계단:** 벽을 도는 계단 밑은 아치 회랑, 떠 있던 발판 여덟은 저마다 기둥 위(발판과 같이 오르내림), 다이빙 발판은 부채처럼 벌어진 기둥, 왕실 단으로 오르는 끝은 단에서 뻗은 갈비뼈. 가장자리마다 돌림띠. 다 오른 자리의 둥근 단에는 여왕의 왕관과 별을 새긴 바닥(AI가 고름, `DaisInlay`). 하늘이 보이던 둥근 벽의 틈 둘과 발코니 밑도 막았다.
+> - **유리 다리 → 수정 샹들리에로 놓은 다리:** 등불 기둥 넷에 건 금 사슬 둘에 금테를 두른 유리 판 일곱 줄이 매달린다(촛대, 수정 방울). 양쪽이 똑같아 어느 판이 깨지는지는 알 수 없고, 깨지면 금테만 남는다.
+> - **지은 방식:** 모양은 Core `StairHallRegalia*` · `HallMason` · `HallRope`(숫자만), 붙이기는 `Course01v4Builder.GrandStairHallRegalia.cs`와 `RopeRail.cs`. 프리팹은 다시 굽지 않아도 된다(`GrandStairHall.Awake`가 붙임). → [홀 아트 §2](Docs/PawnRush/PAWN_RUSH_GRAND_STAIR_HALL_ART.md), [홀 설계서 맨 위](Docs/PawnRush/PAWN_RUSH_GRAND_STAIR_HALL_DESIGN_v0.3.md)
+> - 점검: Core 377(새 시험 둘) · 모의 세션 279 통과, 실행 코드 컴파일 통과, Unity 없이 그린 그림으로 전후를 AI가 봄. **PC의 Unity에서는 아직 안 돌렸다.** 볼 것은 [VALIDATION R1191](Docs/Network/VALIDATION.md).
+
 > **R1189 · 2026-12-26 · 유니티 Play가 늘 코스 시험 장면으로 가던 것을 없앰 (에디터 코드 · 문서, 프로토콜 v112 그대로, main에 커밋(12-26), 사용자 Unity 미확인):** 사용자 "유니티 엔진에서 플레이 버튼을 누르면 어떤 씬을 열고 시작하던 PawnRush_Courses 씬이 나오는데 왜이러는거야? 나는 intro씬부터 보고싶어"
 > - **까닭:** 초상화 회랑 모델링용 임시 파일 `SeoungTestGalleryOnly.cs`(R1083)가 R1114 병합 때 main에 딸려 왔다. 어느 장면에서 Play해도 `PawnRush_Courses`로 시작하게 하고, 에디터를 켤 때도 그 장면을 열었다. 파일 머리말에 main으로 옮기기 전에 지우라고 적혀 있던 것이다.
 > - **한 일:** 그 파일을 지웠다. 이제 Play는 열어 둔 장면에서 시작한다. 인트로부터 보려면 `Assets/Scenes/Intro.unity`를 열고 Play. 코스 시험은 ChessFight > Pawn Rush > Open Course Prefab Test로 열고 Play. 빌드에는 원래 영향이 없다(에디터 전용).
@@ -142,15 +151,6 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 > - 숫자는 `Core/GardenDrumRules.cs` 한 곳, 몸은 `GardenDrumDip` → [정원 §3-1](Docs/PawnRush/PAWN_RUSH_ROYAL_GARDEN.md)
 > - 점검: Core 358 · 모의 세션 255 통과, 컴파일 통과. PC의 Unity 사본에서 게임의 폰으로 자동 점검 통과: 빈 북 최대 8.4°, 폰이 옆에 서면 16°, 한가운데서 15초 버팀, 1 m 옆 4.8초 · 2 m 옆 1.6 ~ 3초에 빠짐, 때를 맞춰 뛰는 자동 주자는 6번 모두 건넘(평균 24초, 점프 54번에 추락 0). **사람이 건너 본 것도, 온라인과 봇도 아직 없다.** 북 밑면이 물 위로 떠 보이는 것은 전부터 있던 일로 그대로다. 볼 것은 [VALIDATION R1173](Docs/Network/VALIDATION.md).
 
-> **R1183 · 2026-12-24 ~ 25 · 핵 · 보안 점검: 받은 빌드, 코드, 깃허브 + 랜덤 매칭은 Steam 중계로만 (코드 · 시험 · 문서, 프로토콜 v94 그대로, 12-25 main에 푸시, 사용자 Unity · Steam 미확인):** 사용자 "지금 빌드 다운로드 중이고 받아지면 그 빌드로 우리 체스 파이트 핵, 보안 문제를 점검해줘 … 순위 조작이나 외부 프로그램을 다운 받아서 할 유저들 핵 대처 … 깃허브에서도 해킹 하는 해커들에 대해서 여러 방면으로 보안을 해줘", 이어서 "중계로 바꿔줘"
-> - **점검:** 12-24 main 빌드 파일(실행하지 않고 분석), 네트워크 · 전적 코드, 공개 깃허브 저장소를 공격자 여덟 역할로 나눠 찾고 다른 검토자가 다시 확인. 발견 · 고친 것 · 못 막는 것 · 출시 전 체크리스트 · 깃허브 설정은 모두 [SECURITY](Docs/Project/SECURITY.md).
-> - **고친 것(큰 것):** 한 판에 순위 패배를 수백 번 쌓기, 불가능한 승패, 게임을 끄고 전적을 지워 패배 없애기(순위 판이 시작되면 "나감"이 든 판수를 Steam에 먼저 올림), 시각을 속여 모두의 게임 멈추기, 파티 번호 노출, 돌아가기로 매칭 묶기, 퍼붓기, 이름 서식과 운영자 사칭, 실행 옵션과 F4, 저장된 전적을 고쳐 순위 올리기(봉인이 안 맞으면 Steam의 숫자로 되돌림), 랜덤 매칭 방의 코스 고정.
-> - **바뀐 점:** 플레이 로그 공유(R1013)는 전처럼 **같은 방 모두에게** 간다(사용자 12-25, 하루 동안 넣었던 Steam 친구 제한은 뺌). Steam 제출 빌드에서는 끈다. 시험용 기능은 `Core/TestSwitch.cs` 한 곳(`InEveryBuild`, 로그만 끄는 `Logs`)에서 끈다.
-> - **중계(사용자 12-25):** 랜덤 매칭 방과 연습장의 모르는 사람은 Valve 중계 서버로만 이어 상대에게 내 IP가 안 보인다. 파티와 방 생성은 전과 같다. 연습장까지 넣은 것은 AI가 고름. 시험하는 모두가 새 빌드라야 각자의 IP가 가려진다. Steam 메시지를 보내거나 받아 주는 새 코드는 `SteamPeer`만 쓴다([SECURITY §3-1](Docs/Project/SECURITY.md)).
-> - **첫 Steam 제출에는 순위를 넣지 않는다(사용자 12-25).** 코드는 아직 그대로라 지금 내면 순위가 켜진 채 나간다. 뺄 곳은 [SECURITY §4-1](Docs/Project/SECURITY.md).
-> - **남은 것:** 순위를 여는 때에는 순위를 대신 올리는 작은 서버가 필요하다(조작을 끝까지 막으려면). 저장소 비공개 전환과 2단계 인증은 저장소 주인이 한다.
-> - 점검: 컴파일 통과, R1174와 합친 원본의 사본에서 Core 364 · 모의 세션 279 통과(이 일의 새 시험 29개). **Unity와 Steam에서는 안 돌려 봄.** 볼 것은 [VALIDATION R1183](Docs/Network/VALIDATION.md).
-
 ## 1. 현재 상태 스냅샷
 
 지금 상태만 적는다. 줄마다의 자세한 옛 설명은 [기록 보관 §2](Docs/Archive/HANDOFF_LOG_R966_R1144.md)에 있다.
@@ -158,7 +158,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 | 항목 | 현재 상태 |
 |---|---|
-| 프로토콜 | **v112**(`SteamSession.Protocol`, R1188: `develop`을 합친 main. 그 전의 main은 v94, `develop` 시험 빌드는 v95 ~ v111이라 모두 서로 못 만남), 연습장 방 `yardv` 3(R1159). 번호마다 바뀐 것은 `SteamSession.cs`의 주석과 [SESSION](Docs/Network/SESSION.md) |
+| 프로토콜 | main **v112**(`SteamSession.Protocol`, R1188), `develop` **v113**(R1191 대계단의 외관). v112는 `develop`을 합친 main이다. 그 전의 main은 v94, `develop` 시험 빌드는 v95 ~ v111이라 모두 서로 못 만남), 연습장 방 `yardv` 3(R1159). 번호마다 바뀐 것은 `SteamSession.cs`의 주석과 [SESSION](Docs/Network/SESSION.md) |
 | 작업 브랜치 `claude/project-thread-aitxma` | **12-24 저녁에 main에 합침(승규 님이 그대로 두기로 함).** `JY-skills-graphics-ai` 전부 + R1151 · R1152 · R1155 · R1156 · R1159가 main에 들어 있다. 12-28 Steam 심사용 빌드는 합친 뒤의 main에서 만들 수 있다. **그 뒤에 만든 새 독수리 모델(R1151 넷째 안)도 12-25 밤에 main에 넣었다**(dy 허락, 승규 님은 아직 보지 않음) |
 | 작업 브랜치 | **메인 기획자의 작업은 main에 넣기 전까지 모두 `develop` 하나에 올린다**(사용자 12-24, R1179). main에는 사용자가 말할 때만 합친다. dy · JY · 승규 쪽 브랜치는 그대로 |
 | 작업 위치 | main 폴더에서 직접 작업(메인 기획자 PC는 `C:\Users\dua07\GitHub\ChessFighter`). 사용자가 새로 요청하기 전에는 추가 워크트리를 만들지 않는다(T13, R496) |
@@ -240,7 +240,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 ## 3. 진행 중인 일과 다음 할 일
 
-다음 새 요청은 **R1191**부터 기록한다(R1185는 `claude/project-thread-mfinoz`가, R1190은 `claude/project-thread-3dxsij`가 쓴다. R1173, R1175 ~ R1181은 `develop`에서 왔고 main에 있다)(R1170과 R1171은 dy 쪽 브랜치도 쓰고 있어 건너뛴다). 다른 세션이 먼저 가져가는 일이 잦으니 쓰기 직전에 §0 맨 위와 REQUIREMENTS 맨 위를 다시 본다. dy 쪽에서 이어지는 일은 새 번호를 받지 않고 이미 가진 R1151 · R1152 · R1155 · R1156 · R1159에 날짜와 함께 적는다(main과 두 번 겹쳤다). **main 밖에서 이미 쓰는 번호:** R1153 룩 성벽길 그래픽 · R1154 옷방 그래픽(`claude/project-thread-kmc770`), R1170 대연회장 새 조명(main의 R1170은 소드 파이트 매칭 영상이다. 이번 빌드에서는 빼고 브랜치 `claude/project-thread-8ltvj4`에 보관, dy 12-24).
+다음 새 요청은 **R1192**부터 기록한다(R1185는 `claude/project-thread-mfinoz`가, R1190은 `claude/project-thread-3dxsij`가 쓴다. R1173, R1175 ~ R1181은 `develop`에서 왔고 main에 있다)(R1170과 R1171은 dy 쪽 브랜치도 쓰고 있어 건너뛴다). 다른 세션이 먼저 가져가는 일이 잦으니 쓰기 직전에 §0 맨 위와 REQUIREMENTS 맨 위를 다시 본다. dy 쪽에서 이어지는 일은 새 번호를 받지 않고 이미 가진 R1151 · R1152 · R1155 · R1156 · R1159에 날짜와 함께 적는다(main과 두 번 겹쳤다). **main 밖에서 이미 쓰는 번호:** R1153 룩 성벽길 그래픽 · R1154 옷방 그래픽(`claude/project-thread-kmc770`), R1170 대연회장 새 조명(main의 R1170은 소드 파이트 매칭 영상이다. 이번 빌드에서는 빼고 브랜치 `claude/project-thread-8ltvj4`에 보관, dy 12-24).
 줄마다의 원문(고칠 숫자의 자리, 되돌리는 법, 지난 결정)은 [기록 보관 §3](Docs/Archive/HANDOFF_LOG_R966_R1144.md)에서 R 번호로 찾는다.
 
 ### 3-1. 먼저 할 일
@@ -258,7 +258,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 - **R1131 독수리 구간 스킵**: 사용자가 코스 시험 F6으로 데리러 오기 · 머리 위 잡기 · 벽 부수기를 타 보고 피드백([VALIDATION R1131 (8) ~ (13)](Docs/Network/VALIDATION.md)). PC 배치 점검은 `Tools/Run-CourseEagle.ps1`(원격 세션, 19차까지 봄, v110은 20차 전). 남은 것은 [설계 §10](Docs/PawnRush/PAWN_RUSH_COURSE_EAGLE.md) 끝(서재의 한 다리, 읽기 꺼진 모델은 안 잘림, 부수는 프레임). 12-26 main에 합침(R1188).
 - **R1126 국왕 집무실(안 A)**: 메인 기획자가 여섯 군데 고친 판을 다시 달려 본다(특히 기송관). 이 안으로 가면 플레이타임(어림 110 ~ 140초, 목표 150 ~ 180초)을 맞추고, `KingsCabinetValidation` · 봇 `SmartBot.Cabinet` · `CabinetLightLeakCheck` · 쉬운 길 · 모델링 메모를 새 구조에 맞추고, 구조 A · B의 안 쓰는 코드를 걷어 낸다.
 - **main 밖에 남은 dy 쪽 브랜치**(dy가 넣자고 하고 승규 님이 확인한 뒤에 합친다): 대연회장 새 조명 R1170 `claude/project-thread-8ltvj4`(dy 12-24 "좋긴한데 이번엔 뺄게"), 룩 성벽길 · 옷방 그래픽 R1153 · R1154 `claude/project-thread-kmc770`. 스킬이 부딪치면 [작업 계획 1-2](Docs/Project/WORKPLAN_UI_BOTS_STEAM.md), 봇은 [BOTS "JY 브랜치와 합칠 때"](Docs/Network/BOTS.md). 봇 코드를 고치면 `PawnRushBotRunner.Update`와 `HostedUpdate`를 함께 고친다. 심사판의 움직임 기록과 로그 공유 방침은 승규 님께 먼저 확인한다.
-- **R1177 대계단**: 대계단을 달려 보고 왼쪽 우회로의 길이와 난이도, 천장의 밝기를 정한다. 길이는 `StairHallVault.Wall`의 서쪽 끝(-6), 낙하는 `ChandelierSchedule.Landing()`. 이 값을 바꾸면 봇 길(`detour_routes.py`)과 프로토콜도 함께.
+- **R1177 · R1191 대계단**: 대계단을 달려 보고 왼쪽 우회로의 길이와 난이도, 천장의 밝기를 정한다. 길이는 `StairHallVault.Wall`의 서쪽 끝(-6), 낙하는 `ChandelierSchedule.Landing()`. 이 값을 바꾸면 봇 길(`detour_routes.py`)과 프로토콜도 함께. R1191의 외관(꽃 난간벽, 벨벳 로프, 아치 회랑, 수정 다리)은 PC의 Unity에서 밝기 · 프레임 · 독수리를 본 뒤([VALIDATION R1191](Docs/Network/VALIDATION.md)) 사용자가 보고 말해 주면 고친다.
 - **봇 시험**은 F12(장애물 시각을 온라인 크기로)를 켜고도 한 번 돌린다.
 
 ### 3-2. 사용자의 답을 기다리는 것
@@ -464,7 +464,7 @@ Prototype의41개 C# 파일은7개 asmref로 기존 어셈블리에 속한다.
 
 | 맵 | 먼저 읽을 것 | 코드 · 점검 |
 |---|---|---|
-| 1-1 정원 · 2-1 대계단 홀 · 작전 회의실 | [정원](Docs/PawnRush/PAWN_RUSH_GARDEN.md) · [홀 아트](Docs/PawnRush/PAWN_RUSH_GRAND_STAIR_HALL_ART.md) · [구간](Docs/PawnRush/PAWN_RUSH_SECTIONS.md) | `RoyalWaterGardenBuilder*` · `GrandStairHall*` · `WarRoomSection` · `Course01v4Builder.WarRoomEnding` |
+| 1-1 정원 · 2-1 대계단 홀 · 작전 회의실 | [정원](Docs/PawnRush/PAWN_RUSH_GARDEN.md) · [홀 아트](Docs/PawnRush/PAWN_RUSH_GRAND_STAIR_HALL_ART.md) · [구간](Docs/PawnRush/PAWN_RUSH_SECTIONS.md) | `RoyalWaterGardenBuilder*` · `GrandStairHall*` · Core `StairHallVault` · `StairHallRegalia*` · `RopeRail` · `WarRoomSection` · `Course01v4Builder.WarRoomEnding` |
 | 1-2 왕실 마차뜰 | [마차뜰](Docs/PawnRush/ROYAL_CARRIAGE_YARD.md) | `RoyalCarriageYard*` · Core `SortingYardRules` · `Tools/Run-CarriageYardBots.ps1` |
 | 1-3 깃발 연무뜰 | [설계서](Docs/PawnRush/PAWN_RUSH_FLAG_DRILL_YARD_DESIGN_v0.1.md) · [제안](Docs/PawnRush/PAWN_RUSH_FLAG_DRILL_YARD_PROPOSAL.md) · 구역 기록 `Docs/PawnRush/ConceptArt/FlagDrillYardAssets/Z*/NOTES.md` | `FlagDrillYard*` · `Tools/Run-FlagDrillYard.ps1`(`-Dressed`) |
 | 1-4 나이트 마구간 | [설계서](Docs/PawnRush/PAWN_RUSH_KNIGHT_STABLES_DESIGN_v0.1.md) · [제안](Docs/PawnRush/PAWN_RUSH_KNIGHT_STABLES_PROPOSAL.md) · [연출 기획](Docs/PawnRush/ConceptArt/KnightStablesAssets/FxPlan/README.md) · [소리](Docs/PawnRush/PAWN_RUSH_KNIGHT_STABLES_SFX.md) | `KnightStables*` · `Tools/Run-KnightStables.ps1` |
