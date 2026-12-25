@@ -29,7 +29,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 ## 0. 최근 기록 (최근 열 개 안팎)
 
-> **R1189 · 2026-12-26 · 유니티 Play가 늘 코스 시험 장면으로 가던 것을 없앰 (에디터 코드 · 문서, 프로토콜 v112 그대로, `develop`에 커밋, 사용자 Unity 미확인):** 사용자 "유니티 엔진에서 플레이 버튼을 누르면 어떤 씬을 열고 시작하던 PawnRush_Courses 씬이 나오는데 왜이러는거야? 나는 intro씬부터 보고싶어"
+> **R1189 · 2026-12-26 · 유니티 Play가 늘 코스 시험 장면으로 가던 것을 없앰 (에디터 코드 · 문서, 프로토콜 v112 그대로, main에 커밋(12-26), 사용자 Unity 미확인):** 사용자 "유니티 엔진에서 플레이 버튼을 누르면 어떤 씬을 열고 시작하던 PawnRush_Courses 씬이 나오는데 왜이러는거야? 나는 intro씬부터 보고싶어"
 > - **까닭:** 초상화 회랑 모델링용 임시 파일 `SeoungTestGalleryOnly.cs`(R1083)가 R1114 병합 때 main에 딸려 왔다. 어느 장면에서 Play해도 `PawnRush_Courses`로 시작하게 하고, 에디터를 켤 때도 그 장면을 열었다. 파일 머리말에 main으로 옮기기 전에 지우라고 적혀 있던 것이다.
 > - **한 일:** 그 파일을 지웠다. 이제 Play는 열어 둔 장면에서 시작한다. 인트로부터 보려면 `Assets/Scenes/Intro.unity`를 열고 Play. 코스 시험은 ChessFight > Pawn Rush > Open Course Prefab Test로 열고 Play. 빌드에는 원래 영향이 없다(에디터 전용).
 > - **받은 뒤 한 번 에디터를 껐다 켠다**(켜져 있던 에디터에는 앞서 정해진 시작 장면이 남을 수 있다). 볼 것은 [VALIDATION R1189](Docs/Network/VALIDATION.md).

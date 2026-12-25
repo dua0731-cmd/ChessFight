@@ -2,7 +2,7 @@
 
 > **R1189 · 2026-12-26 · Play를 인트로부터:** 사용자: "유니티 엔진에서 플레이 버튼을 누르면 어떤 씬을 열고 시작하던 PawnRush_Courses 씬이 나오는데 왜이러는거야? 나는 intro씬부터 보고싶어"
 > - 결과: 어느 장면에서든 Play를 코스 시험 장면으로 돌리던 임시 에디터 파일 `SeoungTestGalleryOnly.cs`를 지움. Play는 열어 둔 장면에서 시작하고, `Assets/Scenes/Intro.unity`를 열고 누르면 인트로부터 나온다.
-> - 상태: `develop`에 커밋, 사용자 Unity 미확인. 볼 것은 [VALIDATION R1189](../Network/VALIDATION.md).
+> - 상태: main에 커밋(12-26), 사용자 Unity 미확인. 볼 것은 [VALIDATION R1189](../Network/VALIDATION.md).
 
 > **R1188 · 2026-12-26 · `develop`을 main에:** 사용자: "전부 메인 브런치에 깔끔하게 합쳐줘."
 > - 결과: `develop`에 있던 것(R1173, R1175 ~ R1178, R1180, R1131 (7) ~ (14)) 전부를 main에 합침. main에 먼저 들어온 팀원들의 작업도 그대로. main 밖의 팀원 브랜치는 넣지 않음.
