@@ -3,9 +3,10 @@
     python3 cliff.py <folder of cliff1..3.glb and bush1..2.glb> <where the parts go>        writes rock.pkl and bush.pkl
 
 A slice is some thirty metres of cliff, a row of five to eight columns with a flat top, foot, back and ends. Three of them and their mirror pictures are laid
-end to end, never the same one twice running, the one with the overhanging heads seldom; each is bent along its line, stretched from the rock's foot to the
-turf, a little longer or shorter and a little nearer or farther out than its neighbours, so that their ends read as one more column. Nothing here is a
-shape of our own: the rules only bend and lay.
+end to end, never the same one twice running; each is bent along its line, stretched from the rock's foot to the turf, a little longer or shorter and a little
+nearer or farther out than its neighbours, so that their ends read as one more column. Three columns of the third slice have a head hanging over them, which
+from across the river read as a row of knobs: that slice is laid anew out of its other columns (anew). Nothing here is a shape of our own: the rules only cut,
+bend and lay.
 """
 
 import os
@@ -16,6 +17,7 @@ import land as LA
 import light as L
 import numpy as np
 import soup as S
+from build import capped, joined
 
 LONG, LAP, VARY = 30.0, 0.8, 0.14  # a slice's length; how far two of them run into each other; how much longer or shorter one is laid
 OUT, DROP = 0.9, 0.25  # the columns' fronts stand so far out of the line, before the turf's edge; their flat tops lie so far under it
@@ -24,6 +26,9 @@ TRIS, FAR = 4200, 0.36  # triangles of a slice; what is left of them in the far 
 BUSH = (9.0, 6.0)  # how long the two groups of bushes are
 BUSH_TRIS = 900
 ORDER = ((0, 0), (1, 0), (0, 1), (1, 1), (2, 0), (1, 0), (0, 0), (1, 1), (0, 1), (2, 1))  # which slice, mirrored
+HEADS = 2  # the slice with the overhanging heads
+# its columns without one, from cleft to cleft or to the slice's end, as they are laid anew: from, to (metres along it), mirrored, how much wider, how far back
+PLAIN = ((-15.0, -7.6, 0, 1.08, 0.0), (-3.3, 3.2, 0, 0.95, 0.15), (12.05, 15.0, 1, 1.35, -0.2), (-3.3, 3.2, 1, 1.18, 0.0), (-15.0, -7.6, 1, 0.92, 0.2))
 
 
 # ---------------------------------------------------------------- from the generated models
@@ -172,6 +177,27 @@ def bushes(paths, size=1024):
 # ---------------------------------------------------------------- along the lines
 
 
+def anew(s):
+    """the slice with the heads out of its other columns, as long as before; they run 0.4 m into each other and are closed where they were cut out"""
+    out, at = [], 0.0
+    for a, b, mirror, wide, back in PLAIN:
+        t = s.slab(0, a, b)
+        c = t.P.mean(1)
+        parts = [t]
+        for x, side in ((a, -1), (b, 1)):
+            if abs(x) < LONG / 2:
+                near = np.argmin(np.abs(c[:, 0] - x) + 0.3 * np.abs(c[:, 1] - np.median(c[:, 1])))
+                parts.append(capped(s, x, side, t.UV[near].mean(0)))
+        t = joined(parts)
+        t = S.Soup(t.P - np.array([(a + b) / 2, 0, 0], np.float32), t.N, t.UV)
+        t = t.mirrored() if mirror else t
+        w = (b - a) * wide
+        out.append(t.moved(lambda p, m=at + w / 2, k=wide, z=back: p * [k, 1, 1] + [m, 0, -z]))
+        at += w - 0.4
+    long = at + 0.4
+    return joined(out).moved(lambda p: (p - [long / 2, 0, 0]) * [LONG / long, 1, 1])
+
+
 def lines(edges):
     """name -> (its line, how deep the rock goes, whether it is seen from close by)"""
     sides = lambda p, a, b: p[(p[:, 1] >= a) & (p[:, 1] <= b)]  # noqa: E731
@@ -229,6 +255,7 @@ def along(rock, name, line, low, near, seed):
 def cliffs(rock, edges=None):
     """-> (near, far, always far): {object: [("rock", soup)]}. The first two have the same objects"""
     near, far, away = {}, {}, {}
+    rock = dict(rock, **{k: [anew(s) if i == HEADS else s for i, s in enumerate(rock[k])] for k in ("parts", "far")})
     for k, (name, (line, low, close)) in enumerate(lines(edges or LA.Edges()).items()):
         a, b = along(rock, name, line, low, close, 100 + k)
         near.update(a)

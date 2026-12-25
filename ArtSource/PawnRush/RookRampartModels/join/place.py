@@ -30,8 +30,9 @@ GROUND = dict(  # picture: its mean colour in the game (linear), how strong its 
     ditch=((0.270, 0.215, 0.165), 0.8, 7.0, np.pi),  # the same earth, greyed to rock
 )
 # a lawn: how much taller its tufts are than in the picture, as a runner sees them at a slant; its soft light and dark: how strong, how many metres across;
-# how far red, green and blue go along with light and dark (the concept's lawn: its light turns a little to yellow)
-TALL, SOFT, SWING = 1.8, (1.8, 5.0), np.array([1.3, 0.88, 1.2], np.float32)
+# how far red, green and blue go along with light and dark (the concept's lawn: its light turns a little to yellow); how much of the tufts' light and dark
+# is gone where a pixel is a third of a metre across: from afar a lawn is calm
+TALL, SOFT, SWING, FADE = 1.8, (1.8, 5.0), np.array([1.3, 0.88, 1.2], np.float32), 0.7
 EYE = np.array([0.3, 0.6, 0.1], np.float32)  # how light a colour is to the eye, roughly
 SLOW = (1.0, 38.0)  # the slow light and dark over a wide lawn: the earth picture's own mottling, so many metres across
 BLADES = (0.45, 0.12)  # how far the grass's light tips reach over the earth (metres for a tip twice as light as the mean), how soft that edge is
@@ -118,6 +119,11 @@ def ground_picture(folder, name):
     return pic, pic.reshape(-1, 3).mean(0), GROUND[name]
 
 
+def calm(px):
+    """what is left of the tufts' light and dark where a pixel is px metres across: all of it up to 2 cm, 1 - FADE from 32 cm on"""
+    return 1 - FADE * np.clip(np.log2(np.maximum(px, 1e-4) * 50) / 4, 0, 1)
+
+
 def meadow_picture(folder, x0, x1, z0, z1, w, h, bare=False):
     """the lawn and the bank of earth as the game's shader draws them (RR_Ground.shader), in one picture seen from above, north up. bare: the ditch's floor"""
     X, Z = np.meshgrid(x0 + (np.arange(w, dtype=np.float32) + 0.5) * (x1 - x0) / w, z1 - (np.arange(h, dtype=np.float32) + 0.5) * (z1 - z0) / h)
@@ -133,7 +139,7 @@ def meadow_picture(folder, x0, x1, z0, z1, w, h, bare=False):
     light = lambda c, mean: (c @ EYE / (mean @ EYE) - 1)[..., None]  # noqa: E731
     pic, mean, (colour, strong, size, turn) = ground_picture(folder, "grass")
     high = light(G.scattered(pic, X, Z / TALL, size, turn, px, seed=1), mean)
-    c = np.array(colour, np.float32) * np.maximum(1 + high * strong * SWING, 0)
+    c = np.array(colour, np.float32) * np.maximum(1 + high * strong * calm(px) * SWING, 0)
     pic, mean, _ = ground_picture(folder, "earth")
     c = c * (1 + light(G.scattered(pic, X, Z, SOFT[1], np.pi, max(px, SOFT[1] / 32), seed=5), mean) * SOFT[0] * SWING)
     wide = G.shrunk(pic, 32)
@@ -196,7 +202,7 @@ def pictures(have, folder, stone=C.STONE):
     for n in ("ladder", "siege", "wheel", "planks"):
         out[n] = (C.timber(have[n]["pics"][0]), have[n]["pics"][1])
     out["knight"] = (C.calmer(have["knight"]["pics"][0], 0.5), have["knight"]["pics"][1])
-    out["roof"] = (C.shingles(have["roof"]["pics"][0]), have["roof"]["pics"][1])
+    out["roof"] = (C.shingles(have["roof"]["pics"][0]), C.eaves(*have["roof"]["pics"]))
     out.update({n: (C.toward(have[n]["pics"][0], code), have[n]["pics"][1]) for n, code in (("rock", C.ROCK), ("bush", C.LEAF)) if n in have})
     out = {n: L.whole(*p, B.joined(list(soups(have["tower" if n == "rook" else n])))) for n, p in out.items()}
     for n, c in zip(("floor", "board light", "board dark"), (C.FLOOR, *C.BOARD)):

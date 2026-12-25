@@ -8,7 +8,8 @@
 //   Steep earth is painted from the side, so that nothing is stretched.
 //   The slow light and dark over a wide lawn is the earth picture's own mottling, looked at very large; so are the soft
 //   bands of light a few steps wide. A tuft is one green, lighter or darker (channel by channel its picture turned to
-//   yellow and teal specks), and drawn taller than in the picture, because a runner sees the lawn at a slant.
+//   yellow and teal specks), and drawn taller than in the picture, because a runner sees the lawn at a slant; from afar
+//   the tufts fade, so that the lawn lies calm.
 // URP: lit like URP's Lit (Shaders/URP/CFLit.hlsl: the sun and its shadows, the section's second light, sky, fog).
 Shader "ChessFight/Rook Rampart Ground"
 {
@@ -21,7 +22,7 @@ Shader "ChessFight/Rook Rampart Ground"
         _GrassMean ("Grass: the picture's mean (linear), its size (m)", Vector) = (0.5, 0.5, 0.5, 2.8)
         _GrassColor ("Grass: the mean it shall have (linear), its contrast", Vector) = (0.168, 0.283, 0.065, 1.1)
         _GrassSwing ("Grass: how far red, green and blue go with light and dark", Vector) = (1.3, 0.88, 1.2, 0)
-        _GrassLook ("Grass: how much taller its tufts are; its soft light and dark: how strong, how large (m)", Vector) = (1.8, 1.8, 5, 0)
+        _GrassLook ("Grass: how much taller its tufts are; its soft light and dark: how strong, how large (m); how far the tufts fade from afar", Vector) = (1.8, 1.8, 5, 0.7)
         _EarthMean ("Earth: the picture's mean (linear), its size (m)", Vector) = (0.5, 0.5, 0.5, 5)
         _EarthColor ("Earth: the mean it shall have (linear), its contrast", Vector) = (0.38, 0.23, 0.12, 0.7)
         _Slow ("Slow light and dark on the grass: how strong, how large (m)", Vector) = (1, 38, 0, 0)
@@ -160,7 +161,9 @@ Shader "ChessFight/Rook Rampart Ground"
                     float2 wide = p.xz / _Slow.y;
                     float slow = Light01(SAMPLE_TEXTURE2D_LOD(_Earth, sampler_Earth, wide, 5.0).rgb
                                          + SAMPLE_TEXTURE2D_LOD(_Earth, sampler_Earth, wide.yx * 2.7 + 0.37, 5.0).rgb) / Light01(_EarthMean.rgb) - 2.0;
-                    float3 tone = max(1.0 + high * _GrassColor.w * _GrassSwing.rgb, 0.0) * (1.0 + Soft(p.xz, dx.xz, dy.xz) * _GrassLook.y * _GrassSwing.rgb);
+                    float px = max(min(length(dx.xz), length(dy.xz)), 1e-4);   // metres: the tufts are whole up to 2 cm, faded from 32 cm on
+                    float tufts = high * _GrassColor.w * (1.0 - _GrassLook.w * saturate(log2(px * 50.0) * 0.25));
+                    float3 tone = max(1.0 + tufts * _GrassSwing.rgb, 0.0) * (1.0 + Soft(p.xz, dx.xz, dy.xz) * _GrassLook.y * _GrassSwing.rgb);
                     c = _GrassColor.rgb * tone * (1.0 + slow * _Slow.x);
                 }
                 UNITY_BRANCH

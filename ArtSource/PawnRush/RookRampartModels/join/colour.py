@@ -48,16 +48,25 @@ def shingles(pic, code=ROOF):
     lum = linear(pic) @ LUM
     mid = np.median(lum[(blue > 0.3) & (lum > 0.004)])
     slate = srgb8(of(code) * (lum / mid)[..., None])
-    return (timber(pic) * (1 - k) + slate * k + 0.5).astype(np.uint8)
+    return (timber(pic, contrast=0.4) * (1 - k) + slate * k + 0.5).astype(np.uint8)  # the ring under its eaves carries patches of painted light
 
 
-def timber(pic, code=WOOD):
-    """wood brought to one brown, the iron on it left grey: told apart by how strong the colour is"""
+def eaves(pic, relief):
+    """a roof's normal picture without its relief where the colour picture shows wood: the ring under the eaves is a smooth roll, its relief was only patches"""
+    k = relief.shape[0]
+    c = pic[: pic.shape[0] // k * k].reshape(k, pic.shape[0] // k, k, pic.shape[1] // k, 3).mean((1, 3))
+    strong = (c.max(-1) - c.min(-1)) / np.maximum(c.max(-1), 1)
+    wood = (np.clip((strong - 0.3) / 0.25, 0, 1) * (c[..., 0] > c[..., 2]))[..., None]
+    return (relief * (1 - wood) + np.float32([128, 128, 255]) * wood + 0.5).astype(np.uint8)
+
+
+def timber(pic, code=WOOD, contrast=1.0):
+    """wood brought to one brown, the iron on it left grey: told apart by how strong the colour is (blue shingles are no wood)"""
     c = pic.astype(np.float32)
     strong = (c.max(-1) - c.min(-1)) / np.maximum(c.max(-1), 1)
     k = np.clip((strong - 0.3) / 0.25, 0, 1)[..., None]
-    wood = strong > 0.55
+    wood = (strong > 0.55) & (c[..., 0] > c[..., 2])
     lum = linear(pic) @ LUM
     mid = np.median(lum[wood & (lum > 0.004)])
-    brown = srgb8(of(code) * (lum / mid)[..., None])
+    brown = srgb8(of(code) * ((lum / mid) ** contrast)[..., None])
     return (calmer(pic, 0.5) * (1 - k) + brown * k + 0.5).astype(np.uint8)
