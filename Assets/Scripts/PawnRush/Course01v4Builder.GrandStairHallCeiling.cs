@@ -90,10 +90,11 @@ namespace ChessFight.PawnRush
                 case StairHallVault.Kind.Web:
                     if (ceilingWeb == null)
                     {
-                        // The skin between the ribs: the same limestone a shade deeper, so the ribs stand out from it.
+                        // The skin between the ribs: the same limestone, only its patches a shade deeper (a darker
+                        // one read as brown in the hall's own light: nothing under the ceiling is lit by the sun).
                         ceilingWeb = new Material(stone) { name = "Hall ceiling web (limestone, deeper)" };
-                        if (ceilingWeb.HasProperty("_BaseColor")) ceilingWeb.SetColor("_BaseColor", new Color(.87f, .79f, .66f));
-                        if (ceilingWeb.HasProperty("_ShadeColor")) ceilingWeb.SetColor("_ShadeColor", new Color(.76f, .66f, .52f));
+                        if (ceilingWeb.HasProperty("_BaseColor")) ceilingWeb.SetColor("_BaseColor", new Color(.97f, .91f, .80f));
+                        if (ceilingWeb.HasProperty("_ShadeColor")) ceilingWeb.SetColor("_ShadeColor", new Color(.88f, .79f, .66f));
                     }
                     return ceilingWeb;
                 default: return stone;
@@ -131,18 +132,19 @@ namespace ChessFight.PawnRush
                 var slots = r.sharedMaterials;
                 for (int i = 0; i < slots.Length; i++) slots[i] = ChandelierRain.FallingMaterial(slots[i] != null ? slots[i].name : "") ?? HallClay;
                 r.sharedMaterials = slots;
-                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;   // without it the wreck seemed to float
                 drawn.Add(r);
             }
             foreach (var c in view.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
             if (drawn.Count == 0) return;
-            // Lying over on its rim, sunk a little into the podium's top, its middle over the podium's.
+            // Lying on its side: its rim and its crown both down (of all tilts the one that touches over the widest ground),
+            // the lowest arms a hand deep in the podium's top, its middle over the podium's.
             pivot.localScale = Vector3.one * 1.15f;
-            pivot.localRotation = Quaternion.Euler(0f, 40f, 0f) * Quaternion.Euler(64f, 0f, 0f) * Quaternion.Euler(0f, 20f, 0f);
+            pivot.localRotation = Quaternion.Euler(0f, 40f, 0f) * Quaternion.Euler(112f, 0f, 0f);
             var box = drawn[0].bounds;
             foreach (var r in drawn) box.Encapsulate(r.bounds);
             var rest = parent.InverseTransformPoint(new Vector3(box.center.x, box.min.y, box.center.z));
-            pivot.localPosition += new Vector3((float)(p[0] + p[1]) * .5f, (float)(StairHallVault.LandingFloor + StairHallVault.ParapetHeight) - .06f, (float)(p[2] + p[3]) * .5f) - rest;
+            pivot.localPosition += new Vector3((float)(p[0] + p[1]) * .5f, (float)(StairHallVault.LandingFloor + StairHallVault.ParapetHeight) - .3f, (float)(p[2] + p[3]) * .5f) - rest;
             // Its 129 parts are drawn only from the stair's upper half and nearer.
             var lod = pivot.gameObject.AddComponent<LODGroup>();
             lod.SetLODs(new[] { new LOD(.08f, drawn.ToArray()) });
