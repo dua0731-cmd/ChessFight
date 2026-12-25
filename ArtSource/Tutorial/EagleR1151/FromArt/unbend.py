@@ -1,6 +1,6 @@
 """The generated body out of the art's upright stance into the game's rest: level, the head as it was, the legs straight down.
 Frame A: the generated bird, 1.36 times the art's size (2.24 m tall), x its left, y back, z up, its box's middle at the origin."""
-import sys; sys.path[:0]=['/tmp/w3','/home/user/ChessFight/ArtSource/Tutorial/EagleR1151/Carved']
+import sys; import where
 import work, numpy as np
 K_BODY,K_WING=1.36,1.20
 THETA=36.                                    # how far the body turns under the head

@@ -96,7 +96,7 @@ def is_far(s):
 def whole(colour, normal, s=None):
     """the empty ground of a baked piece's two pictures, and the few places of its own that no ray reached or that hit the wrong side of the dense model, take
     the nearest colour and shape that were baked. Else a triangle thinner than a dot of the picture looks up black, and the small copies of a picture,
-    which the game draws from farther away, mix the black beside every piece into its seams: dashes and slits on the stones (PITFALLS 215).
+    which the game draws from farther away, mix the black beside every piece into its seams: dashes and slits on the stones (PITFALLS 216).
     s: the piece's triangles; those thinner than a dot are told by their neighbours on the piece (untold), not by whatever lies near them in the picture"""
     from scipy.ndimage import distance_transform_edt
 

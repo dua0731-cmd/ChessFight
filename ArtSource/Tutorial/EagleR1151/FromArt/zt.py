@@ -1,4 +1,4 @@
-import sys; sys.path[:0]=['/tmp/w3']
+import sys; import where
 import numpy as np, kin as KN, cmp as C, see_kin as SK
 from PIL import Image
 w=KN.load(); P=lambda x,y:KN.at(x,y)

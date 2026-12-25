@@ -1,4 +1,4 @@
-import sys; sys.path.insert(0,'/tmp/w3')
+import sys; import where
 import look as LK, studio as ST, numpy as np
 from PIL import Image
 d='/tmp/new/body'; v,f,uv,n=LK.load(d); print(v.min(0),v.max(0))

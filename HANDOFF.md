@@ -34,11 +34,26 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 > **R1153 · 2026-12-23 ~ 25 · 1-5 룩 성벽길 그래픽 — 컨셉 A "룩을 닮은 성", dy가 보고 한 말대로 다듬음, 게임 화면 사진을 본 dy: "룩 성벽은 일단 이걸로 괜찮은 것 같아"(12-25 22:08, Unity에서 뛰어 본 것은 아님) (코드 · 모델 · 텍스처 · 재질 · 셰이더 · 도구 · 문서, 판정 · 배치 · 주기 · 프로토콜 그대로, 작업 브랜치 `claude/project-thread-kmc770`, main 아님):** dy가 박승규 님에게서 그래픽을 넘겨받음. 순서는 [맵 제작 스킬](.claude/skills/pawn-rush-map-production/SKILL.md)대로. dy의 말과 정해진 것은 [PLAN §1 · §2](ArtSource/PawnRush/RookRampartModels/PLAN.md).
 > - **12-24에 Unity에 입힌 것:** Tripo 하이폴 조각 아홉 개를 스킬대로 줄이고, **규칙은 잇는 데만** 써서 성벽 여덟 구간(332 m)과 탑 열, 성문, 큰 탑, 문루, 본성을 지음. `RookRampartDressing`이 Play에서 회색 상자 위에 모델을 걸고 회색 조각은 그리기만 끈다(콜라이더 · 피벗 · 시계 그대로). 깃발 천, 먼지와 실사 예고, 갈매기 데칼, 그늘을 밝히는 조명. 배치 검사와 Play 검사 통과, 오류 0, 한 장면 3.6 ~ 7.7 ms(RTX 4080). 사진: `Docs/PawnRush/Checks/RookRampart_2026-12-24/`. 볼 것: [VALIDATION R1153](Docs/Network/VALIDATION.md).
 > - **dy가 본 것(12-25 00:07):** "맵 자체의 퀄리티는 아쉽고 다듬어야 할 게 있거든. 방향은 괜찮지만." 화면의 그래픽(빛 · 하늘)은 "거의 내가 생각했던 최종 그래픽에 가까워서". 왜 그런지는 [최종 그래픽의 기준 화면](Docs/Environment/GRAPHICS_LOOK.md)에 있다: dy가 하던 main 빌드에는 하늘이 한 가지 색이었고, 성벽길은 회색 상자였다(처음에 전용 조명 때문이라고 한 답은 틀린 비교였다).
-> - **12-25에 다듬은 것(dy의 PC Unity에 거듭 넣어 사진으로 확인, 모델과 그림도 작업 브랜치에 있음, dy는 사진으로 봄):** 이은 자리의 얼룩 · 틈 · 울퉁불퉁한 면([PITFALLS 215](Docs/Environment/PITFALLS.md)), 시작 자리의 흙 둔덕과 새 바닥 셰이더, 큰 돌로 다시 쌓은 높은 벽, 룩 탑 둘 사이에 돌 아치 문을 낸 본성(`join/arch.py`), 성 둘레의 강 · 들판 · 절벽 바위 · 덤불(`RookRampartLand`, 바위와 덤불은 PC 안의 로컬 3D라 크레딧 없음), 쇠사슬(`RookRampartChains`)과 굵은 기중기, 연습 마당의 돌 줄. 원통 사람과 문 앞 막대는 뺌. 찍은 사진에서 찾은 것을 다시 고침: 둥근 돌(톱니 · 난간 · 탑 머리)의 고른 그물(`join/net.py`), 납작한 돌로 덮은 난간 윗면, 본성 문 뒤 다음 구역까지의 돌길(`RookRampartDressing.LeadOn`, `SectionCorridor`는 그림만 비켜 줌), 양면 그림자, 성벽의 돌로 한 장씩 깐 바닥과 체스 칸과 줄(`join/paving.py`), 한 가지 풀빛의 잔디. 마지막으로 입힌 것에서 배치 검사 38개와 장치 검사 12개 통과, 오류 0. 사진: `Docs/PawnRush/Checks/RookRampart_2026-12-25/`. → [PLAN §7](ArtSource/PawnRush/RookRampartModels/PLAN.md)
+> - **12-25에 다듬은 것(dy의 PC Unity에 거듭 넣어 사진으로 확인, 모델과 그림도 작업 브랜치에 있음, dy는 사진으로 봄):** 이은 자리의 얼룩 · 틈 · 울퉁불퉁한 면([PITFALLS 216](Docs/Environment/PITFALLS.md)), 시작 자리의 흙 둔덕과 새 바닥 셰이더, 큰 돌로 다시 쌓은 높은 벽, 룩 탑 둘 사이에 돌 아치 문을 낸 본성(`join/arch.py`), 성 둘레의 강 · 들판 · 절벽 바위 · 덤불(`RookRampartLand`, 바위와 덤불은 PC 안의 로컬 3D라 크레딧 없음), 쇠사슬(`RookRampartChains`)과 굵은 기중기, 연습 마당의 돌 줄. 원통 사람과 문 앞 막대는 뺌. 찍은 사진에서 찾은 것을 다시 고침: 둥근 돌(톱니 · 난간 · 탑 머리)의 고른 그물(`join/net.py`), 납작한 돌로 덮은 난간 윗면, 본성 문 뒤 다음 구역까지의 돌길(`RookRampartDressing.LeadOn`, `SectionCorridor`는 그림만 비켜 줌), 양면 그림자, 성벽의 돌로 한 장씩 깐 바닥과 체스 칸과 줄(`join/paving.py`), 한 가지 풀빛의 잔디. 마지막으로 입힌 것에서 배치 검사 38개와 장치 검사 12개 통과, 오류 0. 사진: `Docs/PawnRush/Checks/RookRampart_2026-12-25/`. → [PLAN §7](ArtSource/PawnRush/RookRampartModels/PLAN.md)
 > - **dy가 다시 본 것(12-25 16:22 ~ 18:37, 열 번째로 입힌 사진과 바닥 미리보기):** "전체적으로 괜찮아졌긴 하거든." 체스판은 한 칸을 넷으로 나누지 않고 **한 장**으로. 성벽 위는 "벽돌 패턴이 보이는 게 아니라 다져진 돌"로. 벽 · 탑 · 체스판의 돌까지 석회암처럼 사실적으로 바꿔 본 것은 "너무 사실적으로 된 게 오히려 좀 별로"라 **되돌렸고**, 성벽 위 바닥만 그림체는 그대로 둔 채 빛에 반응하는 재질(요철 · 거칠기)로 바꿔 두 세기 중 **"약하게"**를 골랐다(`join/rammed.py`의 `LOOK = "soft"`). 배운 것: 말한 곳만 고친다.
 > - **열한 번째로 넣은 것(12-25 22:04 ~ 22:11, 지금 브랜치의 모델 · 그림 · 재질):** 다져진 돌 바닥(`rammed.py`)과 한 장짜리 체스 칸, 컨셉 A와 견주어 고친 돌결(`grain.py`) · 나뭇결(`wood.py`) · 굵은 사다리 · 나무와 지붕의 색 · 덤불 무리, 얕고 부드러운 줄눈(`wall.seated`, `colour.SEAMS`), 곧은 둥근 탑(`tower.evened`), 금색으로 되돌린 길 안내 갈매기(`RookRampartWayDecals.Gold`), 사슬 끝과 깃발의 돌 턱. dy의 PC Unity에서 55곳을 찍어 하나씩 봤고(고칠 흠 없음), 배치 검사 38개와 장치 검사 12개 통과, 컴파일 · 셰이더 · Play 오류 0, 한 장면 2.7 ~ 9.0 ms(RTX 4080). **dy가 그 사진 여섯 장을 보고(22:08): "룩 성벽은 일단 이걸로 괜찮은 것 같아. 이쪽에서 앞으로 남은 작업은 뭔데?"** 넣는 순서는 [PLAN §8](ArtSource/PawnRush/RookRampartModels/PLAN.md).
 > - **소리(빌린 소리, 사람이 듣고 한 말은 아직 없음):** 장치 여섯과 바탕 소리 36가지가 나는 `RookRampartSound`. main `c66390d7`(R1186)까지 합친 채로 Unity에서 열어(컴파일 오류 0) 게임이 내는 소리째 1분 영상을 찍었고, 예고가 제때 알맞은 크기로 나는 것을 재어 확인한 뒤 dy에게 보냈다(12-25 22:31). 제 파일이 생기기 전에는 다른 맵의 소리를 빌려 쓰고, 이름이 같은 파일을 `Assets/Resources/RookRampartSfx/`에 넣으면 바뀐다. dy의 말대로 최종은 팀원의 유료 도구, 그 전에는 무료 로컬 AI의 임시 소리 → [룩 성벽길 소리](Docs/PawnRush/PAWN_RUSH_ROOK_RAMPART_SFX.md)
 > - **▶ 다음(모습은 됐고 소리와 확인이 남음):** 임시 소리 파일이 오면 바꿔 끼우기([바꾸는 법](Docs/PawnRush/PAWN_RUSH_ROOK_RAMPART_SFX.md)) → dy가 Unity에서 직접 뛰어 보고 듣기(메뉴 ChessFight → Pawn Rush → Play the Rook Rampart) → 박승규 님께 브랜치 확인 → 그다음에 main → 초안(`drafts`)에서 꺼내 실제 매치에. 따로 남은 것: 봇이 달릴 길(R1152), 두 PC 온라인, 사람 세 종류(dy의 Tripo만, 없어도 됨), 따라붙는 구간을 더할지(레벨 디자인, §3-3). 폰으로 끝까지 달려 보기와 온라인은 아무도 해 보지 않았다. 어디가 아쉬운지는 dy에게 다시 묻지 않는다. 최종 그래픽은 dy가 시작하라고 할 때.
+
+> **R1187 · 2026-12-25 · 연습장과 튜토리얼의 배경 성벽: 벽 조각 사이의 틈을 막음 (모델 · 도구 · 문서, 코드와 프로토콜 그대로, **dy 허락으로 12-25 main에 합침, 승규 님 확인은 아직**, 사용자 Unity 확인 전):** 승규 님이 dy를 통해 "제가 연습장 벽도 대충 만들어서 벽 업그레이드 가능하신가요". dy가 새로 그린 벽 둘을 보고 "모델링을 단정하게 바꾸니까 오히려 웃긴 맛이 사라지는거 같아서 아예 고퀄로 가거나 지금 버전에서 이음새만 붙이는 식으로 작업하면 어떨까요?", 이음새만 붙인 그림을 보고 "괜찮아. 이걸로 마무리하자."(12-24), main에 넣는 일은 "독수리랑 연습장이랑 캐릭터 6개물은 그냥 넣어. 내가 허락할게."(12-25)
+> - **틈의 까닭:** 성벽은 4 m 조각 99개인데 서로 금띠에서만 닿고, 그 아래 돌은 양 끝에서 8 ~ 9 cm 모자랐다. 그래서 이음매마다 17 cm 틈이 벽을 꿰뚫고 있었다.
+> - **한 일:** 이음매 91곳에서 끝 돌만 옆 조각까지 늘렸다. 두 줄은 돌 하나로 이어지고, 나머지 줄에는 이 벽에 원래 있는 것과 같은 줄눈이 남는다. 금띠도 이어지고, 성가퀴 사이의 빈 곳에는 낮은 돌이 들어갔다. 돌의 그림과 색, 높이, 벽기둥, 탑, 성문, 충돌체는 그대로다. 삼각형은 13,013개 줄었다.
+> - **바뀐 게임 파일은 `Assets/Art/Tutorial/Models/TU_Map.fbx` 하나**(Git LFS). 연습장과 튜토리얼이 같이 쓴다. 만드는 법과 시험하는 법 → [README "성벽 이음새"](ArtSource/Tutorial/README.md). 새로 그렸던 벽 둘(4 m, 깃발 달린 6 m)은 쓰지 않는다.
+> - **번호:** 작업하는 동안은 R1173이었다. `develop`의 R1173(수로 정원의 북)과 겹쳐 main에 넣으며 R1187로 바꿨다. 브랜치 `claude/project-thread-58o39l`의 커밋 제목에는 옛 번호가 남아 있다.
+> - 점검: 벽 조각이 아닌 365,872면은 자리, 재질, 그림이 전과 같음. 12-24에 dy PC의 시험 사본(그때의 main `ea2a4786`에 새 독수리가 얹힌 것)에 이 모델을 넣고 Unity에서 돌림: 연습장 검사 201개 통과(함께 있던 새 독수리의 검사 EF7 하나만 실패. 그때 만드는 중이던 것으로, 독수리 쪽이 고쳐 12-25에 203/203), 튜토리얼 검사 44/46(실패 둘 L7-2 · B10은 전부터). 연습장과 튜토리얼의 여덟 자리에서 찍은 게임 안 전후 사진을 AI가 봄(틈과 얼룩 없음). 캐릭터와 독수리까지 든 지금 main으로는 아직 Unity에서 돌리지 않음(이 모델의 설정 파일과 이 모델을 쓰는 두 장면은 그때와 같음). 볼 것은 [VALIDATION R1187](Docs/Network/VALIDATION.md).
+
+> **R1171 · 2026-12-25 · 기물 모델의 작은 손질: 비숍과 룩의 얼굴, 벽을 탈 때의 허리, 나이트의 갈기, 폰의 다리 (모델 · 코드 · 도구 · 문서, 프로토콜 v94 그대로, 12-25 dy의 허락으로 main에 합침(dy "독수리랑 연습장이랑 캐릭터 6개물은 그냥 넣어. 내가 허락할게."), 승규 님 확인 전, 사용자 Unity · Steam 미확인):** dy "그냥 원래 지금 게임 상태에서 다리만 투명하게 하는 게 제일 베스트인 것 같아", "퀸은 리깅이 살짝 잘못됐어. 벽을 타고 오를 때 허리가 막 좌우로 실룩거려", "나이트 갈기 움직이게 하고 비숍 모델링 살짝 수정하고", "룩은 눈이 살짝만 더 네모나야 돼"
+> - **지금 모델 위에서 고칠 곳만 고쳤다.** 뼈대, 물리, 충돌체, 네트워크, 감정표현의 움직임은 그대로다. 12-24에 만들던 새 몸(팔과 장화가 이어진 몸)은 dy가 멈췄다.
+> - **허리와 목:** 게임은 기물을 파일보다 작게 그리는데(R668) 뼈 무게는 파일 크기로 정해져 있어서, 그려진 허리 위쪽이 거의 다 머리뼈에 달려 있었다. 퀸, 킹, 비숍, 나이트와 폰 러쉬의 룩을 고쳤다([PITFALLS 213](Docs/Environment/PITFALLS.md)).
+> - **나이트의 갈기**는 여섯 갈래가 용수철로 흔들린다(`PieceMane`, 그림만). **폰**은 신발 위의 짧은 다리를 떼고 신발 윗면을 막았다. **비숍**은 첫 비숍의 비율에 가깝게. **룩**은 눈 모서리와, 몸이 휠 때 눈이 뜨거나 묻히던 벽(이제 눈과 같이 휜다). 비숍과 룩의 눈은 일단 정한 것이라 dy에게 나중에 함께 다시 묻는다.
+> - **소드 파이트는 그대로다(R1025).** 그 모드가 재는 몸의 숫자를 고치기 전 모델에서 재어 `Resources/SwordBodies.asset`에 적어 두고 읽는다.
+> - 고치는 도구, 되돌리는 법, 고르지 않은 비숍과 룩의 눈은 [Tools/CharacterSkins](Tools/CharacterSkins/README.md), 무엇이 바뀌었는지는 [RAGDOLL "지금 모델에서 고친 곳"](Docs/Player/RAGDOLL.md).
+> - 점검: 컴파일 통과. dy PC의 Unity 사본에서 앞뒤를 같은 순서로 찍어 견줌: 넘어지고 날아간 42장면이 끝난 자리가 모두 같음, 소드 파이트 타격 점검의 결과도 전과 같음(27 통과, 8 실패는 전부터 같은 항목). 연습장 자동 점검은 96 통과, 8 실패(물리만 재는 항목). 고친 모델 31개와 구운 결과가 함께 들어 있어 다시 굽지 않아도 된다. 볼 것은 [VALIDATION R1171](Docs/Network/VALIDATION.md).
 
 > **R1186 · 2026-12-25 · 새 맵 3-6 왕실 예배당을 main에 합침 (맵 · 규칙 · 점검 도구 · 문서, 프로토콜 v94 그대로, 12-25 main에 푸시, v9를 12-25 20:39에 Unity로 열어 드린 뒤 사용자 "좋아" — 항목마다의 말씀은 없어 표는 미확인, 합친 뒤는 사용자 Unity · Steam 미확인):** 사용자 "깃허브 메인 브런치의 가장 최신 버전에 왕실 예배당 맵을 통합해줘. 맵을 통합해두는 것 외에 다른 기능은 건들지마"
 > - **어디에 나오나:** 후반 장애물 칸(장애물 3)의 초안(`drafts`), 국왕 집무실 다음. 랜덤 판에는 안 나오고, 코스 시험 장면(17번째: `1`에서 PgUp 한 번)과 방 만들기의 코스 고르기에서만 고른다. 판에 내보내려면 `PawnRushSections.asset`에서 `prefabs`로 옮긴다(사용자가 말할 때).
@@ -128,13 +143,6 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 > - **고침:** 바닥을 찾을 때 자기 납작이 상자를 건너뛴다(`RagdollPawn.IsOwnFlatTop`). 판정, 상자, 다른 기물이 그 위에 서는 것은 그대로.
 > - 점검: 컴파일 통과, Core 341 · 모의 세션 238 통과. Unity 편집기에서 Play 없이 임시 물체로 잰 값: 납작이의 바닥을 예전 방식은 0.420 m, 지금은 0.000 m로 읽고, 그 위에 선 다른 기물은 그대로 0.420 m. **밟힌 모습을 화면으로 보지는 못함.** 볼 것은 [VALIDATION R1165](Docs/Network/VALIDATION.md).
 
-> **R1161 · 2026-12-24 · 전적과 순위 화면을 다시 배치하고 글을 크게 (코드 · 모양 · 번역 · 시험 사본 Unity 촬영까지, 프로토콜 v93 그대로, **main에 커밋(12-24), 사용자 Unity · Steam 미확인**):** 사용자 "전적 순위 UI/UX를 업그레이드 해주고 글 가독성이 좀 떨어져 그 부분 수정해줘" → "순위 판은 ~합니다 체가 더 좋은 거 같아" → "굳이 순이 규칙이 밑에 표시를 해야 하나 순위 아이콘을 누르면 순위 항목이 나올 수 있게 하면 어때"
-> - **순위:** 전체 첫 쪽의 1 ~ 3위는 카드 셋, 4위부터는 칸 이름(순위 · 기물 · 플레이어 · 승률 · 판수 · 승수 · 마지막 경기)이 있는 줄. 왼쪽은 큰 내 순위와 숫자 셋, 모드별 순위. **순위 규칙은 제목 옆 ⓘ를 누를 때만 뜬다**(바깥을 누르거나 Esc로 닫힘). 쪽 넘기기는 목록 아래로. → [UI §3-3](Docs/Architecture/UI.md)
-> - **글:** 전적 · 판 상세 · 순위에서 가장 작은 글이 11 → 13 px, 숫자는 기울이지 않고 굵게, 쉬는 사람의 줄도 읽히는 밝기로. 자리가 모자란 번역만 스스로 더 작아진다(`KeepIn`).
-> - **조작:** ← → 로 최근 경기와 순위의 쪽을 넘기고, 목록 아래 고정된 내 줄을 누르면 "내 주변"이 열린다.
-> - **그대로 둔 것:** 순위 계산, Steam 순위표, 저장하는 전적, 경기.
-> - 점검: 컴파일 통과, Core 341 · 모의 세션 238 통과. 시험 사본의 Unity에서 전적과 순위의 모든 상태를 네 언어, 21:9, 4:3, 메뉴 크기 115%로 찍어 AI가 봄: 글이 칸을 벗어난 곳 없음, 그때 오류 0. 단추와 키(규칙 열고 닫기, Esc, 내 줄, ← →)는 점검 도구가 눌러 맞음. 바깥을 눌러 규칙을 닫는 것은 마우스로 해 보지 않음. 볼 것은 [VALIDATION R1161](Docs/Network/VALIDATION.md).
-
 > **R1164 · 2026-12-24 · 꾸미기를 상점으로, 감정표현을 하면 배경 음악을 끄고 감정표현 소리 (코드 · 번역표 · 문서, 프로토콜 v93 그대로, main에 커밋(12-24), 사용자 Unity · Steam 미확인):** 사용자 "꾸미기를 상점으로 바꿔주고 감정표현을 하면 메인 bgm을 off시키고 감정표현 소리가 나오게 해줘".
 > - **이름:** 화면에 보이는 "꾸미기"를 모두 "상점"으로(Shop, 商店, Магазин). 코드 이름(`LobbyTab.Dress`, `ds-…`)은 그대로.
 > - **음악:** 경기에서는 내 기물이 감정표현을 하는 동안, 로비에서는 상점의 받침에 감정표현이 서 있는 동안 배경 음악이 꺼졌다가(0.25초) 돌아온다(1.2초). 남의 감정표현에는 안 꺼진다. `MusicDuck.Emote` 한 곳, 음악 다섯이 곱한다. → [UI 감정표현과 음악](Docs/Architecture/UI.md#감정표현과-음악-r1164-2026-12-24)
@@ -142,11 +150,11 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 > - **같이 고친 것:** 받침의 감정표현이 한 번 하고 마지막 자세로 멈춰 있던 것. 이제 쉬었다가 다시 하고, 춤은 이어서 춘다.
 > - 점검: 컴파일 통과, Core 341 · 모의 세션 238 통과. **Unity에서는 안 돌려 봤고 소리도 못 들어 봄.** 볼 것은 [VALIDATION R1164](Docs/Network/VALIDATION.md).
 
-> **12-24 저녁에 main에 합친 dy 쪽 작업 다섯(R1159 · R1155 · R1152 · R1151 · R1156, 프로토콜 v94, 모두 사용자 Unity · Steam 미확인).** 작업 브랜치 `claude/project-thread-aitxma`에서 하던 것으로, 승규 님이 이어서 작업하고 점검용 빌드를 돌릴 수 있게 dy가 main에 올리라고 했다. 여기에는 짧게만 적고 원문은 [작업 브랜치 기록 원문](Docs/Archive/HANDOFF_LOG_AITXMA_2026-12-24.md)에 있다(그 글의 "main 아님"은 합치기 전의 말).
+> **12-24 저녁에 main에 합친 dy 쪽 작업 다섯(R1159 · R1155 · R1152 · R1151 · R1156, 프로토콜 v94, 모두 사용자 Unity · Steam 미확인).** 작업 브랜치 `claude/project-thread-aitxma`에서 하던 것이다. dy는 승규 님이 확인한 뒤에 합치기를 바랐는데 AI가 먼저 합쳤고, dy가 여쭤본 뒤 승규 님이 그대로 두기로 했다. **앞으로 dy 쪽 작업은 브랜치에 올리고, 승규 님이 확인한 뒤에 main에 합친다**(dy 12-24). 12-25에는 dy가 캐릭터, 독수리, 배경 성벽 셋을 직접 허락해 확인 전에 넣었다. 여기에는 짧게만 적고 원문은 [작업 브랜치 기록 원문](Docs/Archive/HANDOFF_LOG_AITXMA_2026-12-24.md)에 있다(그 글의 "main 아님"은 합치기 전의 말).
 > - **v93 빌드와는 서로 만나지 않는다.** 함께 시험하는 PC는 모두 새 빌드(v94)로 바꾼다.
-> - **위의 R1161, R1164 ~ R1170과 기록 보관으로 옮긴 R1163은 v93일 때 적은 기록이다.** 이 합치기 뒤로는 v94 위에서 돈다. 12-24 19:11에 main을 받을 때 문서 넷(이 파일, REQUIREMENTS, HISTORY, VALIDATION)이 겹쳐 양쪽 기록을 모두 남겼다.
+> - **위의 R1164 ~ R1170과 기록 보관으로 옮긴 R1161 · R1163은 v93일 때 적은 기록이다.** 이 합치기 뒤로는 v94 위에서 돈다. 12-24 19:11에 main을 받을 때 문서 넷(이 파일, REQUIREMENTS, HISTORY, VALIDATION)이 겹쳐 양쪽 기록을 모두 남겼다.
 > - **빌드:** dy의 PC `Builds\12.24-main-1835`(커밋 `48c868d5`, 게임 내용은 이 합치기와 같다. 메뉴 "Build Windows release test"). 이전 시험 빌드 `12.24-review`는 지웠다.
-> - **안 넣은 것:** 대연회장 새 조명, 룩 성벽길 · 옷방 그래픽, 새 캐릭터 모델, 새 독수리 모델, 나머지 맵의 봇 → §3-1 "main 밖에 남은 dy 쪽 브랜치".
+> - **안 넣은 것:** 대연회장 새 조명, 룩 성벽길 · 옷방 그래픽, 새 캐릭터 모델, 새 독수리 모델(12-25 밤에 따로 넣음, 아래 R1151), 나머지 맵의 봇 → §3-1 "main 밖에 남은 dy 쪽 브랜치".
 
 > **R1159 · 2026-12-24 · 연습장에서 다른 기물과 흑백을 골라 써 보고 눈싸움을 한다 (연습장 방 버전 3):** dy: "다른 기물들도 연습장에서 써볼 수 있었으면 좋겠어 … 눈싸움", 조사 보고 뒤 "연습장은 (1번이랑 2번만) 넣어. 색이란 건 그 흑백 바꾸는 거 말하는 거야."
 > - **기물과 흑백:** 체스판과 눈밭 사이의 발판을 밟고 잡기 키를 누르면 바뀐다. 흑으로 바꾸면 편도 바뀐다. `PracticeYard/YardPieces.cs`.
@@ -155,7 +163,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 > - AI가 Unity에서 돌린 연습장 자동 점검 201개 통과(`042171b0`). 흑백이 편까지 바꾸는 것, 눈덩이가 편을 가리지 않는 것, Q 키, 모든 숫자는 AI가 고름. 자세한 것은 [연습장 설계 §6-D](Docs/Player/PRACTICE_YARD_DESIGN_v0.2.md).
 
 > **R1155 · 2026-12-23 ~ 24 · JY 브랜치(`JY-skills-graphics-ai`) 합치기, 붙잡기 탈출, 스킬 둘 버프:**
-> - **붙잡기 탈출(12-24):** 클릭 수를 세는 대신 클릭마다 실제로 준 반발력을 쌓아, 붙잡은 손들이 버티는 힘(한 명 1700, 한 명마다 +50 %, 2.5배까지)을 넘으면 풀린다. dy "이 게임이 물리 게임이잖아 … 그게 일정량 넘어지면은 탈출하는 걸로 알고 있거든", "몰라 너가 알아서 진행해줘봐". JY PC에서 잰 값: 한 명에게서 2.9 ~ 4.2초, 둘 5.8초, 셋 7.8초. 되돌리는 스위치 `RagdollTuning`의 `struggleByForce`(1 = 반발력, 0 = 24번). [랩 문서 "버둥대기"](Docs/RagdollLab/README.md), `Core/StruggleMeter.cs`.
+> - **붙잡기 탈출(12-24):** 클릭 수를 세는 대신 클릭마다 실제로 준 반발력을 쌓아, 붙잡은 손들이 버티는 힘(한 명 1700, 한 명마다 +50 %, 2.5배까지)을 넘으면 풀린다. dy "이 게임이 물리 게임이잖아 … 그게 일정량 넘어지면은 탈출하는 걸로 알고 있거든", "몰라 너가 알아서 진행해줘봐". JY PC에서 잰 값: 한 명에게서 2.9 ~ 4.2초, 둘 5.8초, 셋 7.8초. 되돌리는 스위치 `RagdollTuning`의 `struggleByForce`(1 = 반발력, 0 = 24번). dy 12-24 23:50: "붙잡기 탈출도 일단은 오케이."(이대로 둔다. 게임에서 해 봤다는 말은 아직 없어 미확인) [랩 문서 "버둥대기"](Docs/RagdollLab/README.md), `Core/StruggleMeter.cs`.
 > - **클릭에 반응하는 연타 UI(12-23):** `GripHudGui.cs`. "먼저 잡은 사람이 더 세게 당긴다"는 설정은 코드에서 찾지 못했다.
 > - **스킬 버프(12-24):** 폰 대각선 공격 넘어짐 1 → 1.5초, 퀸 무엄하다! 5 → 6초 · 이동 50 → 40 %. dy "조금 더 버프", **숫자는 AI가 고름.** `PawnRushSkillParams`의 `DiagonalFlop` · `BaseTiny*`.
 > - **합친 것:** JY의 스킬 · 코스 그래픽 · 봇. 스킬 변경은 모두 의도한 것이라 유지하고, 임시 그래픽은 심사 빌드에 그대로 넣은 뒤 심사용 여섯 맵부터 최종본으로 바꾼다(dy 12-24).
@@ -166,9 +174,10 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 > - **길 파일 공개:** 저장소가 공개라 dy가 허락한 맵의 `.bytes`만 올린다. 원본 기록은 올리지 않는다. 규칙과 만드는 법 [BOTS §9](Docs/Network/BOTS.md), 볼 것 [VALIDATION R1152](Docs/Network/VALIDATION.md).
 
 > **R1151 · 2026-12-24 · 왕실 독수리: 자연스러운 날갯짓, 표정, 감정표현에 대답하기:**
-> - **지금 들어 있는 것(셋째 안):** main의 Tripo 독수리를 메시와 텍스처 그대로 쓰고 움직이는 곳만 자른 모델(46,227 삼각형 · 뼈 71), 느리고 깊은 날갯짓, 표정 열 가지, 앉은 독수리가 8 m 안 폰의 감정표현에 대답. 연습장 · 폰 러쉬 구제 · 오프닝이 한 코드(`Gameplay/EagleBody*.cs`)를 쓴다. **코드와 모델은 한 짝이라 되돌릴 때는 함께 되돌린다.**
-> - **만드는 중(12-24 낮):** dy가 준 원화로 멀티뷰를 새로 그리고 Tripo로 몸과 날개를 한 번씩 뽑았다(합쳐 115 크레딧, dy 승인. **더 쓰려면 다시 묻는다**). 날개는 통째로 뽑아 깃 경계에서 나눴고 큰 깃이 한 장씩 움직인다(dy에게 영상으로 보임). 몸을 손본 뒤 뼈대 · 움직임 · 표정을 옮긴다. 아직 게임에 없다.
-> - 일부러 뒤에 남은 고수를 못마땅하게 보는 이스터에그는 넣지 않았다(dy가 생각 중). [만드는 법](ArtSource/Tutorial/README.md), 볼 것 [VALIDATION R1151](Docs/Network/VALIDATION.md).
+> - **12-24 저녁에 넣은 것(셋째 안, 모델은 지금 아래 것으로 바뀜):** 전의 Tripo 독수리를 메시와 텍스처 그대로 쓰고 움직이는 곳만 자른 모델(46,227 삼각형 · 뼈 71), 느리고 깊은 날갯짓, 표정 열 가지, 앉은 독수리가 8 m 안 폰의 감정표현에 대답. 연습장 · 폰 러쉬 구제 · 오프닝이 한 코드(`Gameplay/EagleBody*.cs`)를 쓴다.
+> - **지금 main에 있는 것(넷째 안, 12-25 밤에 넣음. dy: "독수리랑 연습장이랑 캐릭터 6개물은 그냥 넣어. 내가 허락할게." 승규 님은 아직 보지 않음):** dy가 준 원화로 멀티뷰를 새로 그리고 Tripo로 몸과 날개를 한 번씩 뽑아(115 크레딧, dy 승인. **더 쓰려면 다시 묻는다**) 만든 새 모델(52,381 삼각형 · 뼈 89 · 눈썹 살 모양 2). 날개는 통째로 뽑아 깃 경계에서 나눴고 큰 깃 아홉이 한 장씩 움직인다. 머리는 목걸이 안의 공 위에서 돈다. 눈썹 자리(안와)가 양쪽 따로 움직이고, 못마땅한 표정은 dy가 고른 3안이다(반쯤 감은 눈에 한쪽 눈썹만 올라감). 세 안을 똑같이 움직인 영상을 보고 dy가 고름: "일단 독수리는 이전 안으로 가자."(**어깨와 등은 두껍게 하지 않는다**) JY PC의 Unity에서 AI가 연습장 점검 203/203과 연습장 · 오프닝 영상을 봤고(12-24 22:30), 그때 못마땅한 얼굴이 앞에서 무섭게 보여(폰을 내려다보느라 고개를 숙임) 고쳤다: 표정을 짓는 동안 고개를 들고, 머리 골의 그늘과 부리 금색을 텍스처에 넣음. 고친 얼굴을 Unity에서 다시 찍어 보였고 **dy가 이 얼굴로 정했다**(12-25 00:16, "이대로 올리기"). 고친 뒤에도 연습장 점검 203/203, 코스 독수리 시험 97/97, 튜토리얼 44/46(실패 둘은 main과 같음). **dy는 영상으로만 봤고, 게임에서 해 본 사람은 아직 없다.**
+> - **코드와 모델은 한 짝이라 되돌릴 때는 함께 되돌린다**(뼈가 다르다). 새 모델은 커밋 하나(제목이 `R1151: The new royal eagle comes to main`으로 시작)에 다 들어 있어 그 커밋만 `git revert` 하면 셋째 안으로 돌아간다. 고르지 않은 두 안은 프로젝트 파일에 보관(저장소에 없음).
+> - **고수를 노려보는 이스터에그는 게임에 없다**(dy 12-24 22:09: "이건 나중에 결정할꺼고, 지금은 그냥 기본 표정으로 있도록 해"). 못마땅한 표정은 폰의 도발에 고개를 저을 때만 나온다. 만들어 본 코드(패치)와 미리보기는 프로젝트 파일 `eagle/easter_egg/`에 있고, dy가 정하기 전에는 넣지 않는다. [만드는 법](ArtSource/Tutorial/README.md), 볼 것 [VALIDATION R1151](Docs/Network/VALIDATION.md).
 
 ## 1. 현재 상태 스냅샷
 
@@ -178,7 +187,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 | 항목 | 현재 상태 |
 |---|---|
 | 프로토콜 | **v94**(`SteamSession.Protocol`, R1155. 12-24 저녁 전의 main은 v93이라 서로 못 만남), 연습장 방 `yardv` 3(R1159). 번호마다 바뀐 것은 `SteamSession.cs`의 주석과 [SESSION](Docs/Network/SESSION.md) |
-| 작업 브랜치 `claude/project-thread-aitxma` | **12-24 저녁에 main에 합침(dy).** `JY-skills-graphics-ai` 전부 + R1151 · R1152 · R1155 · R1156 · R1159가 main에 들어 있다. 12-28 Steam 심사용 빌드는 합친 뒤의 main에서 만들 수 있다 |
+| 작업 브랜치 `claude/project-thread-aitxma` | **12-24 저녁에 main에 합침(승규 님이 그대로 두기로 함).** `JY-skills-graphics-ai` 전부 + R1151 · R1152 · R1155 · R1156 · R1159가 main에 들어 있다. 12-28 Steam 심사용 빌드는 합친 뒤의 main에서 만들 수 있다. **그 뒤에 만든 새 독수리 모델(R1151 넷째 안)도 12-25 밤에 main에 넣었다**(dy 허락, 승규 님은 아직 보지 않음) |
 | 작업 위치 | main 폴더에서 직접 작업(메인 기획자 PC는 `C:\Users\dua07\GitHub\ChessFighter`). 사용자가 새로 요청하기 전에는 추가 워크트리를 만들지 않는다(T13, R496) |
 | Unity | 6000.3.11f1, Windows, URP 17.3, 레거시 Input Manager(Old) |
 | 렌더 설정(R719) | URP `PC_RPAsset`(Forward+ · SRP Batcher), `Mobile_RPAsset`('낮음' · Forward). **GPU Resident Drawer · GPU 가림 컬링은 끔**(승규 결정 11-19, [GPU_RESIDENT_DRAWER](Docs/Environment/GPU_RESIDENT_DRAWER.md)) |
@@ -258,22 +267,23 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 ## 3. 진행 중인 일과 다음 할 일
 
-다음 새 요청은 **R1187**부터 기록한다(R1185는 `claude/project-thread-mfinoz`가, R1186은 왕실 예배당이 쓴다)(R1175 ~ R1182는 `develop`이 이미 쓴다)(R1170과 R1171은 dy 쪽 브랜치도 쓰고 있어 건너뛴다). 다른 세션이 먼저 가져가는 일이 잦으니 쓰기 직전에 §0 맨 위와 REQUIREMENTS 맨 위를 다시 본다. dy 쪽에서 이어지는 일은 새 번호를 받지 않고 이미 가진 R1151 · R1152 · R1155 · R1156 · R1159에 날짜와 함께 적는다(main과 두 번 겹쳤다). **main 밖에서 이미 쓰는 번호:** R1153 룩 성벽길 그래픽 · R1154 옷방 그래픽(`claude/project-thread-kmc770`), R1170 대연회장 새 조명(main의 R1170은 소드 파이트 매칭 영상이다. 이번 빌드에서는 빼고 브랜치 `claude/project-thread-8ltvj4`에 보관, dy 12-24), R1171 캐릭터 모델(`claude/project-thread-0zmpva`), R1173 왕실 수로 정원 · R1175 왕실 마차뜰 · R1176 대연회장 · R1177 대계단 · R1179 브랜치 모으기(모두 `develop`, 그쪽의 다음 번호는 R1180), R1173 연습장 성벽(`claude/project-thread-58o39l`).
+다음 새 요청은 **R1188**부터 기록한다(R1185는 `claude/project-thread-mfinoz`가, R1186은 왕실 예배당이, R1187은 연습장 성벽이, R1190은 `claude/project-thread-3dxsij`가 쓴다)(R1175 ~ R1182는 `develop`이 이미 쓴다)(R1170과 R1171은 dy 쪽 브랜치도 쓰고 있어 건너뛴다). 다른 세션이 먼저 가져가는 일이 잦으니 쓰기 직전에 §0 맨 위와 REQUIREMENTS 맨 위를 다시 본다. dy 쪽에서 이어지는 일은 새 번호를 받지 않고 이미 가진 R1151 · R1152 · R1155 · R1156 · R1159에 날짜와 함께 적는다(main과 두 번 겹쳤다). **main 밖에서 이미 쓰는 번호:** R1153 룩 성벽길 그래픽 · R1154 옷방 그래픽(`claude/project-thread-kmc770`), R1170 대연회장 새 조명(main의 R1170은 소드 파이트 매칭 영상이다. 이번 빌드에서는 빼고 브랜치 `claude/project-thread-8ltvj4`에 보관, dy 12-24), R1171 캐릭터 모델(`claude/project-thread-0zmpva`), R1173 왕실 수로 정원 · R1175 왕실 마차뜰 · R1176 대연회장 · R1177 대계단 · R1179 브랜치 모으기(모두 `develop`, 그쪽의 다음 번호는 R1180).
 줄마다의 원문(고칠 숫자의 자리, 되돌리는 법, 지난 결정)은 [기록 보관 §3](Docs/Archive/HANDOFF_LOG_R966_R1144.md)에서 R 번호로 찾는다.
 
 ### 3-1. 먼저 할 일
 
 - **R1183 보안:** 출시 · 심사 빌드를 뽑기 전에 [SECURITY §4 체크리스트](Docs/Project/SECURITY.md)를 본다(`TestSwitch`, `steam_appid.txt`). 깃허브 설정(§6)은 저장소 주인이 한다. 첫 제출에서 순위를 빼는 일(§4-1)은 사용자가 하라고 하면 한다. 순위 서버(§5)는 순위를 여는 때에 정한다. 이 일은 12-25에 main에 푸시했다. 처음 번호 R1173이 `develop`의 수로 정원 일과 겹쳐 R1183으로 바꿨다. **SECURITY 문서는 아직 git에 없다**(저장소가 공개인데 못 막은 약점이 적혀 있어, 승규 PC에만 두고 사용자에게 물어 봄).
 - **12-28 심사용 빌드:** 그 전에 dy와 친구가 같은 빌드로 Steam에서 [VALIDATION R1159 표](Docs/Network/VALIDATION.md)의 10 ~ 13번을 해 본다. 문제가 나왔는데 고칠 시간이 없으면 `PracticeYardLayout.Winter`를 `false`로(눈이 없는 연습장, 겨울이 지나도 그렇게). 눈사람은 dy가 하자고 하면 따로 만든다.
-- **R1151 독수리(새 모델은 아직 main에 없음):** 새 3D의 몸 손질 → 선 자세로 펴기 → 삼각형 줄이고 굽기 → 뼈대 · 움직임 · 표정 옮기기 → Unity 점검. 새 모델이 지금 것보다 나을 때만 바꾼다.
+- **R1151 독수리(새 모델, 12-25 밤 main에 넣음):** dy는 영상으로만 봤고 게임에서 해 본 사람이 아직 없다. 연습장에서 타 보고, 앉아 있는 독수리 앞에서 도발 감정표현을 해 본다. 볼 것은 [VALIDATION R1151](Docs/Network/VALIDATION.md).
 - **R1152 · R1156 봇:** 방 생성 방 + 봇 열하나로 심사용 여섯 코스에서 [VALIDATION R1152 표](Docs/Network/VALIDATION.md)를 본다. 나머지 코스는 길 기록이 끝까지 이어지는 것부터(1-3 · 1-4 · 2-6 · 3-1 · 3-4 · 3-5는 F1 비행 없이 끝까지 간 기록이 더 있어야 함).
+- **R1171 기물 모델:** 12-25에 dy의 허락으로 main에 들어갔고 승규 님은 아직 보지 않았다. 볼 것은 [VALIDATION R1171 표](Docs/Network/VALIDATION.md). 기물 모델이나 `PieceModelBaker`를 바꾸면 ChessFight > Development > Ragdoll Lab > **Bake Character Skins**를 다시 누른다. 비숍과 룩의 눈은 dy가 마지막으로 정하면 [도구 안내](Tools/CharacterSkins/README.md)대로 숫자를 옮기고 `instead.py`를 지운다. 그다음에 기물이 찍힌 그림(스킬 클립, 초상화)을 다시 찍는다(`Tools/Film-SkillFx.ps1`, `Tools/Make-SkillGifSheets.ps1`): 지금 것은 예전 모습 그대로다.
 - **UI/UX → AI 봇 → Steam 심사**([작업 계획](Docs/Project/WORKPLAN_UI_BOTS_STEAM.md)): 사용자의 촬영 가이드가 오면 모드 그림을 찍어 넣는다(그 전에는 찍지 않음). 심사 빌드에서 플레이 기록 · 로그 공유를 빼는 것(K24)은 Steam 차례에.
 - **새 빌드(v94)로 볼 것**, 표는 모두 [VALIDATION](Docs/Network/VALIDATION.md): R1157(가장 먼저 파티로 다시 매칭) · R1158 · R1160 · R1161 · R1163 · R1164 · R1165 · R1166 · R1168 · R1172 · R1149와 R1150(봇 여섯인 판에서 물리 담당 PC의 `[프레임]` 줄) · R1137 · R1138 · R1135.
 - **R1134 폰 러쉬 6 대 6 초당 60번**은 세 단계로 본다: PC 2대 + 봇 10 → **방장 + 3명 + 봇 8** → 사람 12명. 방장 Player.log의 `초당 60번 회선 시험` · `물리 담당으로 보낸 …` 줄. 문제가 있으면 개발 빌드 `-latencyBefore=5` 또는 `PawnRushBudgetBytes`를 `128 * 1024`로.
 - **R1127 카메라 실루엣(⑥)**: 국왕 집무실 · 초상화 회랑에서 본다. 스킬 밧줄 · 사슬에 감겼을 때와 난간에 바짝 붙었을 때도([VALIDATION R1127 ⑥](Docs/Network/VALIDATION.md) 12 · 13행). 안 보이면 콘솔의 `[CameraSilhouette]` 줄, 그다음 `Tools/Run-CameraSilhouette.ps1`(실루엣을 고친 뒤에도 돌린다).
 - **R1131 독수리 구간 스킵**: 메인 기획자가 코스 시험 F6으로 타 보고 피드백. 남은 것은 [문서 §8](Docs/PawnRush/PAWN_RUSH_COURSE_EAGLE.md) 12차.
 - **R1126 국왕 집무실(안 A)**: 메인 기획자가 여섯 군데 고친 판을 다시 달려 본다(특히 기송관). 이 안으로 가면 플레이타임(어림 110 ~ 140초, 목표 150 ~ 180초)을 맞추고, `KingsCabinetValidation` · 봇 `SmartBot.Cabinet` · `CabinetLightLeakCheck` · 쉬운 길 · 모델링 메모를 새 구조에 맞추고, 구조 A · B의 안 쓰는 코드를 걷어 낸다.
-- **main 밖에 남은 dy 쪽 브랜치**(합치는 것은 dy가 말할 때): 대연회장 새 조명 R1170 `claude/project-thread-8ltvj4`(dy 12-24 "좋긴한데 이번엔 뺄게"), 룩 성벽길 · 옷방 그래픽 R1153 · R1154 `claude/project-thread-kmc770`(12-25 저녁에 main `c66390d7`(R1186)까지 받아 둠. 성벽길을 다듬어 올려 둠, dy가 다시 본 뒤 박승규 님 확인), 새 캐릭터 모델 R1171 `claude/project-thread-0zmpva`(심사 빌드를 낸 뒤), 나머지 맵의 봇 R1152 `claude/project-thread-hkz4sz`(만드는 중). 스킬이 부딪치면 [작업 계획 1-2](Docs/Project/WORKPLAN_UI_BOTS_STEAM.md), 봇은 [BOTS "JY 브랜치와 합칠 때"](Docs/Network/BOTS.md). 봇 코드를 고치면 `PawnRushBotRunner.Update`와 `HostedUpdate`를 함께 고친다. 심사판의 움직임 기록과 로그 공유 방침은 승규 님께 먼저 확인한다.
+- **main 밖에 남은 dy 쪽 브랜치**(dy가 넣자고 하고 승규 님이 확인한 뒤에 합친다): 대연회장 새 조명 R1170 `claude/project-thread-8ltvj4`(dy 12-24 "좋긴한데 이번엔 뺄게"), 룩 성벽길 · 옷방 그래픽 R1153 · R1154 `claude/project-thread-kmc770`(12-25 밤에 main `dde712028`까지 받아 둠. 성벽길은 dy가 모습을 "일단 이걸로 괜찮은 것 같아", 직접 뛰어 본 뒤 박승규 님 확인), 나머지 맵의 봇 R1152 `claude/project-thread-hkz4sz`(만드는 중). 스킬이 부딪치면 [작업 계획 1-2](Docs/Project/WORKPLAN_UI_BOTS_STEAM.md), 봇은 [BOTS "JY 브랜치와 합칠 때"](Docs/Network/BOTS.md). 봇 코드를 고치면 `PawnRushBotRunner.Update`와 `HostedUpdate`를 함께 고친다. 심사판의 움직임 기록과 로그 공유 방침은 승규 님께 먼저 확인한다.
 - **봇 시험**은 F12(장애물 시각을 온라인 크기로)를 켜고도 한 번 돌린다.
 
 ### 3-2. 사용자의 답을 기다리는 것
@@ -282,7 +292,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 |---|---|
 | 붙잡기 탈출(R1155) | 걸리는 시간이 알맞은지(빠르게 하려면 `struggleGripForce`와 `struggleFastest`를 함께 줄인다). 승규 님이 말한 "먼저 잡은 사람이 더 세게 당긴다"를 어디에 넣었는지 |
 | 스킬 버프(R1155) | 대각선 공격 1.5초, 무엄하다! 6초 · 이동 40 %가 알맞은지 |
-| 독수리(R1151) | 일부러 뒤에 남은 고수를 못마땅하게 보는 이스터에그를 넣을지(표정과 부르는 자리 `CourseEagleBird.Feel`은 준비됨) |
+| 독수리(R1151) | 뉴비인 척하는 고수를 언제 노려볼지: 데리러 올 때마다, 안 잡고 버틸 때만, 가만히 서 있었을 때만. dy가 나중에 정한다(12-24 22:09). 표정은 3안으로 정해짐, 코드는 프로젝트 파일 `eagle/easter_egg/` |
 | 상점 | 왕관 값 · 보상 · 판매 방식([수익 모델](Docs/Project/MONETIZATION.md)), 최소 · 권장 사양([제안](Docs/Project/SYSTEM_REQUIREMENTS.md), 사용자가 최적화로 더 낮출 예정) |
 | 버그 목록 | '낮음'과 D1 · D3 ~ D6([목록](Docs/Project/BUGS_FOUND_R1134.md)), 이어 하는 방에서 소드 파이트 기물 뽑기가 매번 같은 것 |
 | 채팅(R1166) | 1초에 한 줄 제한에 걸리면 지금은 빨간 글씨가 뜨고 글이 칸에 남아 Enter를 다시 눌러야 한다(R61). 1초가 지나면 저절로 보내 줄지 |
@@ -403,7 +413,7 @@ Prototype의41개 C# 파일은7개 asmref로 기존 어셈블리에 속한다.
 | 파일 · 메뉴 · Prototype 정리 | [R497 정리 안내](Docs/Architecture/PROJECT_CLEANUP_R497.md) → [STRUCTURE](Docs/Architecture/STRUCTURE.md) | 경로 문자열 · asmref · 메타 · 생성기 |
 | 용량 정리 · 지운 파일 되살리기 | [R961 정리 기록](Docs/Architecture/PROJECT_CLEANUP_R961.md) | `git checkout 3f06ec13 -- <경로>` |
 | 렌더 파이프라인 · GPU Resident Drawer | [GPU_RESIDENT_DRAWER](Docs/Environment/GPU_RESIDENT_DRAWER.md) · [경량화 조사](Docs/PawnRush/COURSE_OPTIMIZATION_2026-11-13.md) · [PITFALLS 53 ~ 56](Docs/Environment/PITFALLS.md) | `Assets/Settings/PC_RPAsset` · `GameSettings.ApplyGraphics` · `Tools/GrdProbe` |
-| 최종 그래픽 · 화면의 빛과 색(dy가 시작하라고 할 때) | **[기준 화면](Docs/Environment/GRAPHICS_LOOK.md)** → [그래픽 롤백](Docs/Environment/GRAPHICS_ROLLBACK.md) → [PITFALLS 214](Docs/Environment/PITFALLS.md) · 실내의 본보기는 브랜치 `claude/project-thread-8ltvj4`(R1170 대연회장) | `GameSky` · `GameGrade` · `ZoneLight` · `ZoneLightMixer` · `RookRampartLight` · `GfxShots` · `GfxTrials` · `YardLookShots` |
+| 최종 그래픽 · 화면의 빛과 색(dy가 시작하라고 할 때) | **[기준 화면](Docs/Environment/GRAPHICS_LOOK.md)** → [그래픽 롤백](Docs/Environment/GRAPHICS_ROLLBACK.md) → [PITFALLS 215](Docs/Environment/PITFALLS.md) · 실내의 본보기는 브랜치 `claude/project-thread-8ltvj4`(R1170 대연회장) | `GameSky` · `GameGrade` · `ZoneLight` · `ZoneLightMixer` · `RookRampartLight` · `GfxShots` · `GfxTrials` · `YardLookShots` |
 | GPT · Claude 계정 연결 | [AI_WORKFLOW](Docs/Environment/AI_WORKFLOW.md) → [연결 사용법](Tools/AiBridge/README.md) | `Tools/AiBridge` |
 | 폐기 모드 · 과거 근거 | [R496까지](Docs/Archive/HANDOFF_BEFORE_R497.md) · [Queen 기록](Docs/Archive/QueenOfTheHill/README.md) | 새 작업 지시로 쓰지 않음 |
 
@@ -442,6 +452,7 @@ Prototype의41개 C# 파일은7개 asmref로 기존 어셈블리에 속한다.
 
 | 작업 | 먼저 읽을 것 | 그다음 코드 |
 |---|---|---|
+| 기물 모델의 모양 · 뼈 무게 · 굽기(R1171) | [도구 안내](Tools/CharacterSkins/README.md) → [RAGDOLL "지금 모델에서 고친 곳"](Docs/Player/RAGDOLL.md) | `Tools/CharacterSkins` · `PieceModelBaker.BakeSkins` · `PawnLegs` · `PieceMane` · `SwordBodies` · `CharacterSkinFilm` |
 | 공용 래그돌 · 입력 · 이동 | [RAGDOLL](Docs/Player/RAGDOLL.md) → [MOVEMENT_INPUT](Docs/Player/MOVEMENT_INPUT.md) · [랩](Docs/RagdollLab/README.md) | `RagdollPawn*` · `RagdollDriver` · `ICharacterDriver` |
 | 폰 러쉬 따라가는 카메라 | [카메라 기획 4-3 · 4-4](Docs/Player/CAMERA_FOLLOW.md) → [PITFALLS §159 · §165](Docs/Environment/PITFALLS.md) | `OrbitCamera` · `CameraThin` · `CameraSight` · `CameraSilhouette` · `CameraShells` |
 | 폰 러쉬 스킬 · 효과 | [스킬 체계 R965](Docs/Skills/PAWN_RUSH_SKILLS_R965.md) → [우선순위](Docs/Skills/PAWN_RUSH_SKILL_PRIORITY_v0.1.md) → [팀 구분 텍스처](Docs/Skills/PAWN_RUSH_SKILL_TEAM_TEXTURES_v0.1.md) → [VFX](Docs/VFX/README.md) · 아이콘은 [UI §3-10](Docs/Architecture/UI.md) | Core `PawnRushLoadout` · `RagdollPawn.SetFour*` · `RagdollPawn.SkillPriority` · `PawnRushSkillFx*` · `Tools/SkillIcons` |
@@ -514,5 +525,5 @@ Prototype의41개 C# 파일은7개 asmref로 기존 어셈블리에 속한다.
 4. 변경 분야의 상세 문서와 실제 코드·파일·메뉴·리소스 경로를 맞춘다.
 5. 사용자 Unity·Steam 확인 항목은 [VALIDATION](Docs/Network/VALIDATION.md) 최상단에 미확인 표로 남긴다.
 6. 이 파일의 최신 날짜·번호와 §1 상태·§2 범위·§3 다음 작업·§6 경로를 갱신한다. **§0에는 최근 기록 열 개 안팎만 둔다**: 새 기록을 쓰고 열 개가 넘으면 가장 오래된 것부터 원문 그대로 [기록 보관](Docs/Archive/HANDOFF_LOG_R966_R1144.md) §1 맨 위로 옮긴다(링크 앞에 `../../`). §1 · §3은 줄을 덧붙이지 말고 낡은 줄을 고쳐 쓰며, 끝난 할 일은 지운다. 확인할 것의 자세한 표는 VALIDATION에만 둔다.
-7. [HISTORY](Docs/Project/HISTORY.md)에 결과를 한 줄 기록하고 **main에 커밋·푸시**한다. 관련 없는 사용자 변경을 함께 stage하지 않는다.
+7. [HISTORY](Docs/Project/HISTORY.md)에 결과를 한 줄 기록하고 **main에 커밋·푸시**한다. dy 쪽 작업은 main 대신 작업 브랜치에 푸시하고, 승규 님이 확인한 뒤에 main에 합친다(dy 12-24). 관련 없는 사용자 변경을 함께 stage하지 않는다.
 8. 검사를 끄거나 경고를 숨겨 통과시키지 않는다. 자동 검사·사용자 확인·플레이어 빌드·Steam·성능을 각각 구분해 보고한다.
