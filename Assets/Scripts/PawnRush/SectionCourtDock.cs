@@ -25,6 +25,7 @@ namespace ChessFight.PawnRush
 
         Transform court, floor;
         int floorOf = -1;
+        bool goesOn;                                        // a course follows, through a passage of this court's (R1192)
 
         public string CourtId => courtId;
         // The obstacle section whose court this is.
@@ -64,6 +65,7 @@ namespace ChessFight.PawnRush
             {
                 court = SectionCourtKit.Group(transform, SectionCourt.HolderName + " " + game);
                 SectionCourtKit.Pictures(court, layout, game);
+                if (goesOn) MakeRoom();
                 SectionCourtKit.Bodies(court, layout, game);
                 SectionCourtKit.Lamps(court, layout);
                 SectionCourtKit.Shade(court, layout, game);
@@ -84,6 +86,26 @@ namespace ChessFight.PawnRush
                 floorOf = owner.GameIndex;
                 if (floor != null) Destroy(floor.gameObject);
                 floor = SectionCourtFloor.Lay(court, layout.floor, Patches(floors), Runner(owner.GameIndex), owner.GameIndex == PawnRushMissions.Drawbridge);
+            }
+        }
+
+        // SectionPassage stands behind the way out: what the court shows only without one (the arms over against the teams'
+        // doors) makes room for the next course's.
+        public void GoOn()
+        {
+            goesOn = true;
+            if (court != null) MakeRoom();
+        }
+
+        void MakeRoom()
+        {
+            var layout = Layout;
+            var pictures = court.Find(SectionCourtKit.PicturesName);
+            if (layout == null || pictures == null) return;
+            foreach (var piece in layout.pieces)
+            {
+                var hung = piece != null && piece.passage == 2 ? pictures.Find(piece.name) : null;
+                if (hung != null) hung.gameObject.SetActive(false);
             }
         }
 

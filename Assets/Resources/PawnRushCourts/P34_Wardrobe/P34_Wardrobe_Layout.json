@@ -1,0 +1,205 @@
+{
+ "id": "P34_Wardrobe",
+ "place": "왕실 옷방으로 가는 통로",
+ "indoor": true,
+ "materials": [
+  {
+   "slot": "RV_Ruby",
+   "file": "RoyalVault/Materials/RV_Ruby"
+  }
+ ],
+ "pieces": [
+  {
+   "name": "Carpet",
+   "model": "PawnRushCourts/P34_Wardrobe/P34_Wardrobe",
+   "part": "Carpet",
+   "lod": 0.25,
+   "cull": 0.01,
+   "still": true
+  },
+  {
+   "name": "Colours",
+   "model": "PawnRushCourts/P34_Wardrobe/P34_Wardrobe",
+   "part": "Colours",
+   "lod": 0.25,
+   "cull": 0.01,
+   "still": true
+  },
+  {
+   "name": "NicheW",
+   "model": "PawnRushCourts/P34_Wardrobe/P34_Wardrobe",
+   "part": "NicheW",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "WallW",
+   "model": "PawnRushCourts/P34_Wardrobe/P34_Wardrobe",
+   "part": "WallW",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "NicheE",
+   "model": "PawnRushCourts/P34_Wardrobe/P34_Wardrobe",
+   "part": "NicheE",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "WallE",
+   "model": "PawnRushCourts/P34_Wardrobe/P34_Wardrobe",
+   "part": "WallE",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Head",
+   "model": "PawnRushCourts/P34_Wardrobe/P34_Wardrobe",
+   "part": "Head",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Curtain",
+   "model": "PawnRushCourts/P34_Wardrobe/P34_Wardrobe",
+   "part": "Curtain",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Ceiling",
+   "model": "PawnRushCourts/P34_Wardrobe/P34_Wardrobe",
+   "part": "Ceiling",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Door",
+   "model": "PawnRushCourts/P34_Wardrobe/P34_Wardrobe",
+   "part": "Door",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Under",
+   "model": "PawnRushCourts/P34_Wardrobe/P34_Wardrobe",
+   "part": "Under",
+   "lod": 0.25,
+   "cull": 0.01,
+   "still": true
+  }
+ ],
+ "bodies": [],
+ "lamps": [
+  {
+   "at": [
+    -4.6,
+    5.6,
+    44.525
+   ],
+   "range": 7.0,
+   "light": 1.1,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.9,
+    0.74
+   ]
+  },
+  {
+   "at": [
+    -4.6,
+    2.6,
+    44.525
+   ],
+   "range": 4.5,
+   "light": 0.6,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.9,
+    0.74
+   ]
+  },
+  {
+   "at": [
+    -5.2,
+    3.9,
+    40.9
+   ],
+   "range": 5.0,
+   "light": 1.0,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.9,
+    0.74
+   ]
+  },
+  {
+   "at": [
+    4.6,
+    5.6,
+    44.525
+   ],
+   "range": 7.0,
+   "light": 1.1,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.9,
+    0.74
+   ]
+  },
+  {
+   "at": [
+    4.6,
+    2.6,
+    44.525
+   ],
+   "range": 4.5,
+   "light": 0.6,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.9,
+    0.74
+   ]
+  },
+  {
+   "at": [
+    5.2,
+    3.9,
+    40.9
+   ],
+   "range": 5.0,
+   "light": 1.0,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.9,
+    0.74
+   ]
+  }
+ ],
+ "banners": [],
+ "floor": {
+  "pattern": "grid",
+  "slab": [
+   1.5,
+   1.5
+  ],
+  "joint": 0.012,
+  "bevel": 0.008,
+  "sink": 0.012,
+  "stones": [
+   "PawnRushCorridors/Materials/PR_Cor_MarbleCream",
+   "PawnRushCorridors/Materials/PR_Cor_MarbleShade"
+  ],
+  "border": "PawnRushCorridors/Materials/PR_Cor_MarbleCream",
+  "borderWidth": 0.5,
+  "grout": "PawnRushCorridors/Materials/PR_Cor_Brass",
+  "uv": 1.0
+ }
+}

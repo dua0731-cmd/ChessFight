@@ -1,0 +1,247 @@
+{
+ "id": "P31_Library",
+ "place": "왕실 서재로 가는 통로",
+ "indoor": true,
+ "materials": [
+  {
+   "slot": "RL_VarnishedWalnut",
+   "file": "RoyalLibrary/Materials/RL_VarnishedWalnut"
+  },
+  {
+   "slot": "RL_Walnut",
+   "file": "RoyalLibrary/Materials/RL_Walnut"
+  },
+  {
+   "slot": "RL_Brass",
+   "file": "RoyalLibrary/Materials/RL_Brass"
+  },
+  {
+   "slot": "RL_Marble",
+   "file": "RoyalLibrary/Materials/RL_Marble"
+  },
+  {
+   "slot": "RL_CreamStone",
+   "file": "RoyalLibrary/Materials/RL_CreamStone"
+  },
+  {
+   "slot": "RL_RedLeather",
+   "file": "RoyalLibrary/Materials/RL_RedLeather"
+  },
+  {
+   "slot": "RL_InkGlass",
+   "file": "RoyalLibrary/Materials/RL_InkGlass"
+  },
+  {
+   "slot": "RL_Parchment",
+   "file": "RoyalLibrary/Materials/RL_Parchment"
+  },
+  {
+   "slot": "RL_LeatherSlate",
+   "file": "RoyalLibrary/Materials/RL_LeatherSlate"
+  },
+  {
+   "slot": "RL_LeatherTan",
+   "file": "RoyalLibrary/Materials/RL_LeatherTan"
+  },
+  {
+   "slot": "RL_LeatherBrown",
+   "file": "RoyalLibrary/Materials/RL_LeatherBrown"
+  },
+  {
+   "slot": "RL_LeatherDark",
+   "file": "RoyalLibrary/Materials/RL_LeatherDark"
+  }
+ ],
+ "pieces": [
+  {
+   "name": "Carpet",
+   "model": "PawnRushCourts/P31_Library/P31_Library",
+   "part": "Carpet",
+   "lod": 0.25,
+   "cull": 0.01,
+   "still": true
+  },
+  {
+   "name": "Colours",
+   "model": "PawnRushCourts/P31_Library/P31_Library",
+   "part": "Colours",
+   "lod": 0.25,
+   "cull": 0.01,
+   "still": true
+  },
+  {
+   "name": "NicheW",
+   "model": "PawnRushCourts/P31_Library/P31_Library",
+   "part": "NicheW",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "WallW",
+   "model": "PawnRushCourts/P31_Library/P31_Library",
+   "part": "WallW",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Light_W",
+   "model": "PawnRushCourts/P31_Library/P31_Library",
+   "part": "Light_W",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "NicheE",
+   "model": "PawnRushCourts/P31_Library/P31_Library",
+   "part": "NicheE",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "WallE",
+   "model": "PawnRushCourts/P31_Library/P31_Library",
+   "part": "WallE",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Light_E",
+   "model": "PawnRushCourts/P31_Library/P31_Library",
+   "part": "Light_E",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Head",
+   "model": "PawnRushCourts/P31_Library/P31_Library",
+   "part": "Head",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Ceiling",
+   "model": "PawnRushCourts/P31_Library/P31_Library",
+   "part": "Ceiling",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Door",
+   "model": "PawnRushCourts/P31_Library/P31_Library",
+   "part": "Door",
+   "lod": 0.25,
+   "cull": 0.01
+  }
+ ],
+ "bodies": [],
+ "lamps": [
+  {
+   "at": [
+    -5.23,
+    4.75,
+    43.98
+   ],
+   "range": 7.0,
+   "light": 0.9,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.86,
+    0.64
+   ]
+  },
+  {
+   "at": [
+    -5.23,
+    4.75,
+    46.72
+   ],
+   "range": 7.0,
+   "light": 0.9,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.86,
+    0.64
+   ]
+  },
+  {
+   "at": [
+    -5.2,
+    3.9,
+    40.9
+   ],
+   "range": 5.0,
+   "light": 0.8,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.88,
+    0.7
+   ]
+  },
+  {
+   "at": [
+    5.23,
+    4.75,
+    43.98
+   ],
+   "range": 7.0,
+   "light": 0.9,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.86,
+    0.64
+   ]
+  },
+  {
+   "at": [
+    5.23,
+    4.75,
+    46.72
+   ],
+   "range": 7.0,
+   "light": 0.9,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.86,
+    0.64
+   ]
+  },
+  {
+   "at": [
+    5.2,
+    3.9,
+    40.9
+   ],
+   "range": 5.0,
+   "light": 0.8,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.88,
+    0.7
+   ]
+  }
+ ],
+ "banners": [],
+ "floor": {
+  "pattern": "grid",
+  "slab": [
+   2.0,
+   2.0
+  ],
+  "joint": 0.012,
+  "bevel": 0.008,
+  "sink": 0.012,
+  "stones": [
+   "RoyalLibrary/Materials/RL_Marble"
+  ],
+  "border": "RoyalLibrary/Materials/RL_VarnishedWalnut",
+  "borderWidth": 0.4,
+  "grout": "RoyalLibrary/Materials/RL_Walnut",
+  "uv": 1.0
+ }
+}

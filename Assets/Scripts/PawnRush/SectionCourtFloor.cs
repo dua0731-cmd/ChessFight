@@ -33,6 +33,7 @@ namespace ChessFight.PawnRush
         const float Under = .004f;                          // a slab's top under its body's top
         const float Same = .02f;                            // floors this near in height are level
         const float Step = .08f;                            // an edge no higher than this gets no curb (a ramp's top)
+        const float Foot = .1f;                             // a passage's mortar goes on in under the walls: their lowest stones are rounded off
 
         // What a stone has to say in its vertex colour, which two of the floors' materials read, each its own way. To the
         // carriage yard's (RcyTintLit multiplies its colour by it): how light the stone is. To the garden's (Garden
@@ -99,11 +100,61 @@ namespace ChessFight.PawnRush
             }
             if (!string.IsNullOrEmpty(look.carpet))
                 foreach (var stretch in carpets) floor.Carpet(stretch.x, stretch.y);
-            foreach (var pair in floor.sheets)
+            floor.Make(root, "Court floor ");
+            return root;
+        }
+
+        // R1192: the floor of a passage from a court into the next course (SectionPassage), in the court's frame, |x| < half:
+        // the court's own from z0 to z1, its joints going on from the court's; from z1 to z2 a chessboard of the two; from z2
+        // on the next course's. (The carpets are models.)
+        public static Transform Passage(Transform root, SectionCourtKit.Floor from, SectionCourtKit.Floor to, float half, float z0, float z1, float z2, float z3)
+        {
+            var parent = SectionCourtKit.Group(root, "Floor");
+            var board = new Patch(-half, half, z1, z2, 0f);
+            for (int next = 0; next < 2; next++)
+            {
+                var look = next == 0 ? from : to;
+                if (look == null || look.stones == null || look.stones.Length == 0) continue;
+                float end = look.end > 0f ? look.end : z3;
+                var own = next == 0 ? new Patch(-half, half, z0, z1, 0f) : new Patch(-half, half, z2, end, 0f);
+                var floor = new SectionCourtFloor(look, new List<Patch> { own }, false, 1191 + next);
+                floor.Framed(own, next != 0, next == 0);
+                // The chessboard's mortar lies lower than its neighbours' and goes in under both: the two courses' lie at different
+                // depths, and one looks in between them.
+                if (next == 0)
+                    floor.Bed(new Patch(-half - Foot, half + Foot, z1 - Foot, z2 + Foot, Mathf.Min(0f, look.sink - (to != null ? to.sink : 0f)) - .003f));
+                // squares as near to a metre as the board allows; the court's lies in its corner at the walls' foot
+                int across = Mathf.RoundToInt(half * 2f), along = Mathf.Max(1, Mathf.RoundToInt((z2 - z1) * across / (half * 2f)));
+                for (int i = 0; i < across; i++)
+                    for (int j = 0; j < along; j++)
+                        if (((i + j) & 1) == next)
+                            floor.Slab(string.IsNullOrEmpty(look.board) ? look.stones[floor.random.Next(look.stones.Length)] : look.board,
+                                       Rect(Mathf.Lerp(-half, half, i / (float)across), Mathf.Lerp(-half, half, (i + 1f) / across),
+                                            Mathf.Lerp(z1, z2, j / (float)along), Mathf.Lerp(z1, z2, (j + 1f) / along)), board);
+                floor.Make(parent, "Passage floor ");
+            }
+            return parent;
+        }
+
+        // Slabs over their bed, with the look's course along the sides and, where it is wanted, across the two ends.
+        void Framed(Patch p, bool south, bool north)
+        {
+            float b = string.IsNullOrEmpty(look.border) ? 0f : look.borderWidth, d = Mathf.Max(.2f, look.slab.Length > 1 ? look.slab[1] : 1f);
+            Bed(new Patch(p.x0 - Foot, p.x1 + Foot, p.z0, p.z1, p.y0));
+            var inner = new Patch(p.x0 + b, p.x1 - b, p.z0 + (south ? b : 0f), p.z1 - (north ? b : 0f), p.y0);
+            if (b > 0f) Course(p, inner, look.border, d);
+            if (look.pattern == "diagonal") Diagonal(inner, look.slab[0]);
+            else Rows(inner, Mathf.Max(.2f, look.slab[0]), d);
+        }
+
+        // One mesh a material.
+        void Make(Transform root, string title)
+        {
+            foreach (var pair in sheets)
             {
                 var material = SectionCourtKit.Resource(pair.Key);
                 if (material == null || pair.Value.t.Count == 0) continue;
-                var mesh = new Mesh { name = "Court floor " + material.name, indexFormat = IndexFormat.UInt32 };
+                var mesh = new Mesh { name = title + material.name, indexFormat = IndexFormat.UInt32 };
                 mesh.SetVertices(pair.Value.v);
                 mesh.SetNormals(pair.Value.n);
                 mesh.SetUVs(0, pair.Value.uv);
@@ -119,7 +170,6 @@ namespace ChessFight.PawnRush
                 renderer.sharedMaterial = material;
                 renderer.shadowCastingMode = ShadowCastingMode.Off;
             }
-            return root;
         }
 
         // Under a higher floor from edge to edge (the aisle under A's dais, or under a raised aisle).
@@ -143,32 +193,37 @@ namespace ChessFight.PawnRush
         void Slabs(Patch p)
         {
             float w = Mathf.Max(.2f, look.slab.Length > 0 ? look.slab[0] : 1f), d = Mathf.Max(.2f, look.slab.Length > 1 ? look.slab[1] : w);
-            // the bed
-            string grout = string.IsNullOrEmpty(look.grout) ? look.stones[0] : look.grout;
-            Quad(grout, new Vector3(p.x0, p.y0 - Under - look.sink, p.z0), new Vector3(p.x0, p.y1 - Under - look.sink, p.z1),
-                 new Vector3(p.x1, p.y1 - Under - look.sink, p.z1), new Vector3(p.x1, p.y0 - Under - look.sink, p.z0), new Face(.85f, .3f, .7f));
+            Bed(p);
             var inner = p;
             bool border = !string.IsNullOrEmpty(look.border) && !p.Ramp && p.x1 - p.x0 > 6f && p.z1 - p.z0 > 3f;
             if (border)
             {
                 float b = look.borderWidth;
-                Course(p, look.border, b, d);
                 inner = new Patch(p.x0 + b, p.x1 - b, p.z0 + b, p.z1 - b, p.y0);
+                Course(p, inner, look.border, d);
             }
             if (look.pattern == "diagonal") Diagonal(inner, w);
             else Rows(inner, w, d);
         }
 
-        // A course of long slabs along the four sides of a floor.
-        void Course(Patch p, string material, float b, float length)
+        // The mortar the slabs lie in.
+        void Bed(Patch p)
+        {
+            string grout = string.IsNullOrEmpty(look.grout) ? look.stones[0] : look.grout;
+            Quad(grout, new Vector3(p.x0, p.y0 - Under - look.sink, p.z0), new Vector3(p.x0, p.y1 - Under - look.sink, p.z1),
+                 new Vector3(p.x1, p.y1 - Under - look.sink, p.z1), new Vector3(p.x1, p.y0 - Under - look.sink, p.z0), new Face(.85f, .3f, .7f));
+        }
+
+        // A course of long slabs between a floor's edge and its field, on each side where they are apart.
+        void Course(Patch p, Patch field, string material, float length)
         {
             float step = Mathf.Max(.8f, length * 1.6f);
-            foreach (float z in new[] { p.z0, p.z1 - b })
-                for (int i = 0, n = Mathf.Max(1, Mathf.RoundToInt((p.x1 - p.x0) / step)); i < n; i++)
-                    Slab(material, Rect(Mathf.Lerp(p.x0, p.x1, i / (float)n), Mathf.Lerp(p.x0, p.x1, (i + 1) / (float)n), z, z + b), p);
-            foreach (float x in new[] { p.x0, p.x1 - b })
-                for (int i = 0, n = Mathf.Max(1, Mathf.RoundToInt((p.z1 - p.z0 - 2f * b) / step)); i < n; i++)
-                    Slab(material, Rect(x, x + b, Mathf.Lerp(p.z0 + b, p.z1 - b, i / (float)n), Mathf.Lerp(p.z0 + b, p.z1 - b, (i + 1) / (float)n)), p);
+            foreach (var z in new[] { new Vector2(p.z0, field.z0), new Vector2(field.z1, p.z1) })
+                for (int i = 0, n = Mathf.Max(1, Mathf.RoundToInt((p.x1 - p.x0) / step)); i < n && z.y - z.x > .01f; i++)
+                    Slab(material, Rect(Mathf.Lerp(p.x0, p.x1, i / (float)n), Mathf.Lerp(p.x0, p.x1, (i + 1) / (float)n), z.x, z.y), p);
+            foreach (var x in new[] { new Vector2(p.x0, field.x0), new Vector2(field.x1, p.x1) })
+                for (int i = 0, n = Mathf.Max(1, Mathf.RoundToInt((field.z1 - field.z0) / step)); i < n && x.y - x.x > .01f; i++)
+                    Slab(material, Rect(x.x, x.y, Mathf.Lerp(field.z0, field.z1, i / (float)n), Mathf.Lerp(field.z0, field.z1, (i + 1) / (float)n)), p);
         }
 
         // Rows across the way, laid from the middle of the court out so that both halves match and the floors' joints meet.

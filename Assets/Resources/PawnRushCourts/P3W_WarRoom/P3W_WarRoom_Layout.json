@@ -1,0 +1,303 @@
+{
+ "id": "P3W_WarRoom",
+ "place": "작전 회의실로 가는 통로",
+ "indoor": true,
+ "materials": [],
+ "pieces": [
+  {
+   "name": "Carpet",
+   "model": "PawnRushCourts/P3W_WarRoom/P3W_WarRoom",
+   "part": "Carpet",
+   "lod": 0.25,
+   "cull": 0.01,
+   "still": true
+  },
+  {
+   "name": "Colours",
+   "model": "PawnRushCourts/P3W_WarRoom/P3W_WarRoom",
+   "part": "Colours",
+   "lod": 0.25,
+   "cull": 0.01,
+   "still": true
+  },
+  {
+   "name": "NicheW",
+   "model": "PawnRushCourts/P3W_WarRoom/P3W_WarRoom",
+   "part": "NicheW",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "WallW",
+   "model": "PawnRushCourts/P3W_WarRoom/P3W_WarRoom",
+   "part": "WallW",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Light_W",
+   "model": "PawnRushCourts/P3W_WarRoom/P3W_WarRoom",
+   "part": "Light_W",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "NicheE",
+   "model": "PawnRushCourts/P3W_WarRoom/P3W_WarRoom",
+   "part": "NicheE",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "WallE",
+   "model": "PawnRushCourts/P3W_WarRoom/P3W_WarRoom",
+   "part": "WallE",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Light_E",
+   "model": "PawnRushCourts/P3W_WarRoom/P3W_WarRoom",
+   "part": "Light_E",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Head",
+   "model": "PawnRushCourts/P3W_WarRoom/P3W_WarRoom",
+   "part": "Head",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Ceiling",
+   "model": "PawnRushCourts/P3W_WarRoom/P3W_WarRoom",
+   "part": "Ceiling",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Door",
+   "model": "PawnRushCourts/P3W_WarRoom/P3W_WarRoom",
+   "part": "Door",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Light_N",
+   "model": "PawnRushCourts/P3W_WarRoom/P3W_WarRoom",
+   "part": "Light_N",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Under",
+   "model": "PawnRushCourts/P3W_WarRoom/P3W_WarRoom",
+   "part": "Under",
+   "lod": 0.25,
+   "cull": 0.01,
+   "still": true
+  }
+ ],
+ "bodies": [],
+ "lamps": [
+  {
+   "at": [
+    -5.494,
+    3.524,
+    43.275
+   ],
+   "range": 9.0,
+   "light": 1.5,
+   "flame": 0.19,
+   "color": [
+    1.0,
+    0.8,
+    0.55
+   ]
+  },
+  {
+   "at": [
+    -5.494,
+    3.524,
+    45.515
+   ],
+   "range": 9.0,
+   "light": 1.5,
+   "flame": 0.19,
+   "color": [
+    1.0,
+    0.8,
+    0.55
+   ]
+  },
+  {
+   "at": [
+    -5.3,
+    3.6,
+    40.9
+   ],
+   "range": 5.0,
+   "light": 0.9,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.86,
+    0.66
+   ]
+  },
+  {
+   "at": [
+    -6.62,
+    4.108,
+    46.892
+   ],
+   "range": 9.0,
+   "light": 1.5,
+   "flame": 0.23,
+   "color": [
+    1.0,
+    0.78,
+    0.52
+   ]
+  },
+  {
+   "at": [
+    5.494,
+    3.524,
+    43.275
+   ],
+   "range": 9.0,
+   "light": 1.5,
+   "flame": 0.19,
+   "color": [
+    1.0,
+    0.8,
+    0.55
+   ]
+  },
+  {
+   "at": [
+    5.494,
+    3.524,
+    45.515
+   ],
+   "range": 9.0,
+   "light": 1.5,
+   "flame": 0.19,
+   "color": [
+    1.0,
+    0.8,
+    0.55
+   ]
+  },
+  {
+   "at": [
+    5.3,
+    3.6,
+    40.9
+   ],
+   "range": 5.0,
+   "light": 0.9,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.86,
+    0.66
+   ]
+  },
+  {
+   "at": [
+    6.62,
+    4.108,
+    46.892
+   ],
+   "range": 9.0,
+   "light": 1.5,
+   "flame": 0.23,
+   "color": [
+    1.0,
+    0.78,
+    0.52
+   ]
+  },
+  {
+   "at": [
+    0.0,
+    8.75,
+    47.5
+   ],
+   "range": 6.5,
+   "light": 1.3,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.84,
+    0.62
+   ]
+  },
+  {
+   "at": [
+    0.0,
+    5.6,
+    41.5
+   ],
+   "range": 9.0,
+   "light": 1.7,
+   "flame": 0.0,
+   "color": [
+    0.66,
+    0.82,
+    1.0
+   ]
+  },
+  {
+   "at": [
+    0.0,
+    5.6,
+    45.7
+   ],
+   "range": 9.0,
+   "light": 1.7,
+   "flame": 0.0,
+   "color": [
+    0.66,
+    0.82,
+    1.0
+   ]
+  },
+  {
+   "at": [
+    0.0,
+    5.6,
+    49.0
+   ],
+   "range": 9.0,
+   "light": 1.7,
+   "flame": 0.0,
+   "color": [
+    0.66,
+    0.82,
+    1.0
+   ]
+  }
+ ],
+ "banners": [],
+ "floor": {
+  "pattern": "grid",
+  "slab": [
+   1.5,
+   1.5
+  ],
+  "joint": 0.014,
+  "bevel": 0.008,
+  "sink": 0.012,
+  "stones": [
+   "PawnRushCourts/Materials/PRC_WarFloor"
+  ],
+  "border": "PawnRushCourts/Materials/PRC_WarStone",
+  "borderWidth": 0.5,
+  "grout": "PawnRushCourts/Materials/PRC_WarTeal",
+  "uv": 1.0
+ }
+}

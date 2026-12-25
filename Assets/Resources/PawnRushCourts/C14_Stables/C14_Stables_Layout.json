@@ -185,12 +185,53 @@
    "still": true
   },
   {
+   "name": "Light_Gallery",
+   "model": "PawnRushCourts/C14_Stables/C14_Stables",
+   "part": "Light_Gallery",
+   "lod": 0.3,
+   "cull": 0.012
+  },
+  {
+   "name": "PF_Arms",
+   "model": "PawnRushCourts/C14_Stables/C14_Stables",
+   "part": "PF_Arms",
+   "lod": 0.3,
+   "cull": 0.012,
+   "still": true,
+   "passage": 2
+  },
+  {
+   "name": "PF_WayOn",
+   "model": "PawnRushCourts/C14_Stables/C14_Stables",
+   "part": "PF_WayOn",
+   "lod": 0.3,
+   "cull": 0.012,
+   "passage": 1
+  },
+  {
+   "name": "Light_WayOn",
+   "model": "PawnRushCourts/C14_Stables/C14_Stables",
+   "part": "Light_WayOn",
+   "lod": 0.3,
+   "cull": 0.012,
+   "passage": 1
+  },
+  {
    "name": "PF_Palace",
    "model": "PawnRushCourts/C14_Stables/C14_Stables",
    "part": "PF_Palace",
    "lod": 0.3,
    "cull": 0.012,
    "still": true
+  },
+  {
+   "name": "PF_Back_WayOn",
+   "model": "PawnRushCourts/C14_Stables/C14_Stables",
+   "part": "PF_Back_WayOn",
+   "lod": 0.3,
+   "cull": 0.012,
+   "still": true,
+   "passage": 1
   },
   {
    "name": "FrameW",
@@ -673,6 +714,28 @@
   }
  ],
  "lamps": [
+  {
+   "at": [
+    -5.300000000000001,
+    4.0,
+    39.35
+   ],
+   "range": 8.8,
+   "light": 1.2000000000000002,
+   "flame": 0.3,
+   "passage": 1
+  },
+  {
+   "at": [
+    5.300000000000001,
+    4.0,
+    39.35
+   ],
+   "range": 8.8,
+   "light": 1.2000000000000002,
+   "flame": 0.3,
+   "passage": 1
+  },
   {
    "at": [
     -15.9,
