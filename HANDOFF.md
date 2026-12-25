@@ -28,6 +28,12 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 ## 0. 최근 기록 (최근 열 개 안팎)
 
+> **R1159 ② · 2026-12-25 · 연습장 눈싸움을 조준해서 던지게, 우클릭으로 뭉치게, 붙은 눈을 몸에 감기게 + 눈사람 (연습장 방 버전 4, 프로토콜 v94 그대로, 브랜치 `claude/project-thread-b6dmj6`이고 main 아님, 사용자 Unity · Steam 미확인):** dy "눈싸움이랑 눈사람 만들기는 계속 진행해도 될 것 같아 … 일반적인 3인칭 게임에서 투사체를 던질 때처럼 해야 돼 … 눈을 보면서 우클릭을 하면은 던질 눈을 뭉치는 걸로 … 둥근 부분에 맞으면은 뚫고 가더라고 … 너 알아서 더 재밌게 해줘"
+> - **던지기:** 왼쪽을 누르고 있으면 어깨 너머로 다가가 날아갈 길과 떨어질 자리가 보이고, 떼면 그 길로 난다. 짧게 누르면 바로 던진다. **뭉치기:** 우클릭 한 번(Q는 없앰). 우클릭은 잡기와 함께 쓰므로 누르는 순간에 무엇인지 정한다(`YardSnow.TakesRight`). **붙은 눈:** 맞은 겉면을 떼어 부풀린 모양이라 머리에도 감긴다(`YardSnowSplash`).
+> - **눈사람:** 우클릭을 떼지 않으면 큰 눈덩이 → 눈 위에서 굴려 키움 → 다른 덩어리에 밀면 올라감. 둘부터 얼굴과 만든 기물의 모자가 생기고, 맞으면 되던지고, 머리가 떨어지고, 다이빙 · 탈것 · 굴린 덩어리에 부서진다. 덩어리를 밀어 보내면 볼링처럼 여럿을 뚫고 지나가며 넘어뜨린다. 눈덩이를 네 번 맞은 사람은 잠깐 눈사람이 된다. 할 일이 없는 봇 하나가 가끔 혼자 눈사람을 만들고, 눈덩이로 큰 건반을 울리거나 독수리를 놀라게 할 수 있다.
+> - 규칙과 숫자는 [연습장 설계 §6-D](Docs/Player/PRACTICE_YARD_DESIGN_v0.2.md), 코드는 `YardSnow.Big · BigLook · Coat · Aim · Marks`, `YardSnowSheet`, `YardSnowSplash`, `PracticeYardBots.Snowman`, `Core/SnowRules.cs`. 만드는 법 · 부수는 법 · 숫자는 AI가 고름.
+> - 점검: Core 370 · 모의 세션 279 통과(Linux). Unity는 dy의 PC에서 AI만 돌려 보았다: 첫 점검(`eec501acf`)에서 연습장 전체 231개 가운데 227개 통과(온라인 부분은 모두 통과). 실패 넷(SM4 놓은 덩어리가 더 굴러감, SM8 떨어진 머리가 바닥에서 부서짐, 그 뒤를 잇는 SM9 · SM10)은 원인을 고쳤고, 고친 커밋은 아직 Unity에서 다시 돌리지 않았다. **사람이 해 본 적 없고 Steam 두 대로도 안 봄.** 볼 것은 [VALIDATION R1159 ②](Docs/Network/VALIDATION.md).
+
 > **R1174 · 2026-12-25 · 안내 글 겹침, 빠진 번역, 번역표 전체 시험 (코드 · 번역표 · 시험 · 문서, 프로토콜 v94 그대로, 12-25 main에 푸시, 사용자 Unity · Steam 미확인):** 사용자 "3번 진행 해주고 연습장에서 기물 스테미나랑 안내 글, 튜토리얼 스테미나랑 안내글 겹치고 인게임에서 안내글이 겹치는 부분이 있어 번역표 전부 시험 돌려줘"(미니게임 규칙 줄이 독수리 안내 위에 그려진 사진과 함께), "참고로 번역은 .(중앙), / 같은 건 쓰지 마"
 > - **겹침:** 경기 위에 뜨는 안내들이 저마다 제 자리를 정해서 겹쳤다. 이제 화면 가운데의 두 줄(위에서 아래로, 아래에서 위로)을 `Game/HudRows`가 나눠 준다. 혼자 뜨면 전과 같은 자리, 함께 뜨면 비켜선다. 실시간 순위와 스킬 칸도 피한다. 내가 떨어진 동안에는 미니게임 규칙 카드가 한 줄로 줄어든다. 새 안내도 여기에 자리를 묻는다 → [UI R1174](Docs/Architecture/UI.md#경기-위의-안내가-겹치지-않게-r1174-2026-12-25)
 > - **번역:** 한국어로만 나오던 줄(스킬 이름과 사용 중 설명, 기물 이름, 왕관 안내 등)을 네 언어로 채우고, 네 언어 모두에서 가운뎃점 · 빗금 · 줄표로 잇던 말을 풀었다. 인원은 "8명 중 1명"으로 쓴다. 번역표 1,850줄.
@@ -114,7 +120,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 > **R1159 · 2026-12-24 · 연습장에서 다른 기물과 흑백을 골라 써 보고 눈싸움을 한다 (연습장 방 버전 3):** dy: "다른 기물들도 연습장에서 써볼 수 있었으면 좋겠어 … 눈싸움", 조사 보고 뒤 "연습장은 (1번이랑 2번만) 넣어. 색이란 건 그 흑백 바꾸는 거 말하는 거야."
 > - **기물과 흑백:** 체스판과 눈밭 사이의 발판을 밟고 잡기 키를 누르면 바뀐다. 흑으로 바꾸면 편도 바뀐다. `PracticeYard/YardPieces.cs`.
-> - **눈싸움:** 눈 위에서 Q를 0.5초 누르면 뭉치고 왼쪽 클릭으로 던진다. Q를 0.8초 더 누르면 돌을 넣는다(맞으면 1초 넘어짐). `YardSnow*.cs` · `RagdollPawn.Snow.cs` · 숫자 `Core/SnowRules.cs`.
+> - **눈싸움:** 눈 위에서 Q를 0.5초 누르면 뭉치고 왼쪽 클릭으로 던진다. Q를 0.8초 더 누르면 돌을 넣는다(맞으면 1초 넘어짐). (키와 던지는 법은 위의 ②에서 바뀜.) `YardSnow*.cs` · `RagdollPawn.Snow.cs` · 숫자 `Core/SnowRules.cs`.
 > - **12-28 심사용 빌드에 넣는다**(dy 카드 "28일 빌드에 넣기"). 그 전에 두 사람이 Steam으로 함께 해 봐야 한다: [VALIDATION R1159](Docs/Network/VALIDATION.md) 10 ~ 13번. 시험 빌드는 dy의 PC에 있다(폴더 `12.24-main-1835`, 메뉴 "Build Windows release test"). 이 메뉴의 장면 목록에 튜토리얼과 연습장이 빠져 있던 것을 고쳤으니(`0b2cda26`) 심사용 빌드도 그 뒤에 만든다.
 > - AI가 Unity에서 돌린 연습장 자동 점검 201개 통과(`042171b0`). 흑백이 편까지 바꾸는 것, 눈덩이가 편을 가리지 않는 것, Q 키, 모든 숫자는 AI가 고름. 자세한 것은 [연습장 설계 §6-D](Docs/Player/PRACTICE_YARD_DESIGN_v0.2.md).
 
@@ -141,7 +147,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 | 항목 | 현재 상태 |
 |---|---|
-| 프로토콜 | **v94**(`SteamSession.Protocol`, R1155. 12-24 저녁 전의 main은 v93이라 서로 못 만남), 연습장 방 `yardv` 3(R1159). 번호마다 바뀐 것은 `SteamSession.cs`의 주석과 [SESSION](Docs/Network/SESSION.md) |
+| 프로토콜 | **v94**(`SteamSession.Protocol`, R1155. 12-24 저녁 전의 main은 v93이라 서로 못 만남), 연습장 방 `yardv` 3(R1159), 브랜치 `claude/project-thread-b6dmj6`에서는 4(R1159 ②). 번호마다 바뀐 것은 `SteamSession.cs`의 주석과 [SESSION](Docs/Network/SESSION.md) |
 | 작업 브랜치 `claude/project-thread-aitxma` | **12-24 저녁에 main에 합침(dy).** `JY-skills-graphics-ai` 전부 + R1151 · R1152 · R1155 · R1156 · R1159가 main에 들어 있다. 12-28 Steam 심사용 빌드는 합친 뒤의 main에서 만들 수 있다 |
 | 작업 위치 | main 폴더에서 직접 작업(메인 기획자 PC는 `C:\Users\dua07\GitHub\ChessFighter`). 사용자가 새로 요청하기 전에는 추가 워크트리를 만들지 않는다(T13, R496) |
 | Unity | 6000.3.11f1, Windows, URP 17.3, 레거시 Input Manager(Old) |
@@ -160,7 +166,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 | 🔒 소드 파이트 | 확정판 하나(`SwordVariant.Final`, R1025). **§4 규칙 16 — 사용자 본인 말 없이는 바꾸지 않음** |
 | 네트워크 | 폰 러쉬 6 대 6(R1134)과 소드 파이트 4 대 4(R1054)는 스냅샷 초당 60장 + 안정장치. 경기 중에도 물리 담당이 넘어감(R536 · R1052). 방장이 아닌 사람의 스킬 판정은 누른 사람이 본 그림으로도 고름(R1137). 랜덤 매칭과 연습장의 모르는 사람은 Steam 중계로만(R1183) |
 | 봇 | 시험 규칙인 방에서 물리 담당 PC가 규칙 기반 두뇌를 돌림(R1124, 비용 고침 R1149 → [BOTS](Docs/Network/BOTS.md)). 심사용 다섯 코스는 준비된 길로 가고(R1152) 막히면 스스로 빠져나옴(R1156) |
-| 매칭 연습장(R1159) | 다른 기물 · 흑백 · 눈싸움 → [연습장 설계 §6-D](Docs/Player/PRACTICE_YARD_DESIGN_v0.2.md) |
+| 매칭 연습장(R1159) | 다른 기물 · 흑백 · 눈싸움(조준과 눈사람은 ②, 아직 브랜치) → [연습장 설계 §6-D](Docs/Player/PRACTICE_YARD_DESIGN_v0.2.md) |
 | 로비 · 메뉴 | R1135 ~ R1148 · R1157 · R1160 · R1161 · R1164(꾸미기 → 상점) · R1169(모드 카드) · R1172(연습장 메뉴의 메달): 로비 · 모드 선택 · 방 · 매칭 · 결과 · 경기 메뉴 · 연습장 · 튜토리얼이 한 벌 → [UI](Docs/Architecture/UI.md). 칼 스킨 15종은 모양만, 값과 보상은 임시 |
 | 전적 · 순위 | 화면은 R1161([UI §3-3 · §3-6](Docs/Architecture/UI.md)). Steam 순위표는 폰 러쉬 · 소드 파이트 둘, 순위 판만 셈(랜덤 매칭 · 봇 없음 · 각 팀 사람 2명 이상 · 20판부터, R745). **첫 Steam 제출에는 순위를 넣지 않음**(사용자 12-25, 코드는 아직: [SECURITY §4-1](Docs/Project/SECURITY.md)). 방 생성 판은 따로 셈(R1052) |
 | 언어(R747) | 한국어 원문이 키. 영어 · 간체 중국어 켜짐, 러시아어는 `@ready 0` |
@@ -228,7 +234,8 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 ### 3-1. 먼저 할 일
 
 - **R1183 보안:** 출시 · 심사 빌드를 뽑기 전에 [SECURITY §4 체크리스트](Docs/Project/SECURITY.md)를 본다(`TestSwitch`, `steam_appid.txt`). 깃허브 설정(§6)은 저장소 주인이 한다. 첫 제출에서 순위를 빼는 일(§4-1)은 사용자가 하라고 하면 한다. 순위 서버(§5)는 순위를 여는 때에 정한다. 이 일은 12-25에 main에 푸시했다. 처음 번호 R1173이 `develop`의 수로 정원 일과 겹쳐 R1183으로 바꿨다. **SECURITY 문서는 아직 git에 없다**(저장소가 공개인데 못 막은 약점이 적혀 있어, 승규 PC에만 두고 사용자에게 물어 봄).
-- **12-28 심사용 빌드:** 그 전에 dy와 친구가 같은 빌드로 Steam에서 [VALIDATION R1159 표](Docs/Network/VALIDATION.md)의 10 ~ 13번을 해 본다. 문제가 나왔는데 고칠 시간이 없으면 `PracticeYardLayout.Winter`를 `false`로(눈이 없는 연습장, 겨울이 지나도 그렇게). 눈사람은 dy가 하자고 하면 따로 만든다.
+- **12-28 심사용 빌드:** 그 전에 dy와 친구가 같은 빌드로 Steam에서 [VALIDATION R1159 표](Docs/Network/VALIDATION.md)의 10 ~ 13번을 해 본다. 문제가 나왔는데 고칠 시간이 없으면 `PracticeYardLayout.Winter`를 `false`로(눈이 없는 연습장, 겨울이 지나도 그렇게).
+- **R1159 ② 눈싸움 조준과 눈사람:** 브랜치 `claude/project-thread-b6dmj6`. 승규 님이 본 뒤에 main에 합친다(dy 12-24 "승규님께서 확인하고 합쳐야 되는데"). 합치면 연습장 방 버전이 4가 되어 전 빌드와 같은 연습장에서 만나지 않는다. 볼 것은 [VALIDATION R1159 ②](Docs/Network/VALIDATION.md).
 - **R1151 독수리(새 모델은 아직 main에 없음):** 새 3D의 몸 손질 → 선 자세로 펴기 → 삼각형 줄이고 굽기 → 뼈대 · 움직임 · 표정 옮기기 → Unity 점검. 새 모델이 지금 것보다 나을 때만 바꾼다.
 - **R1152 · R1156 봇:** 방 생성 방 + 봇 열하나로 심사용 여섯 코스에서 [VALIDATION R1152 표](Docs/Network/VALIDATION.md)를 본다. 나머지 코스는 길 기록이 끝까지 이어지는 것부터(1-3 · 1-4 · 2-6 · 3-1 · 3-4 · 3-5는 F1 비행 없이 끝까지 간 기록이 더 있어야 함).
 - **UI/UX → AI 봇 → Steam 심사**([작업 계획](Docs/Project/WORKPLAN_UI_BOTS_STEAM.md)): 사용자의 촬영 가이드가 오면 모드 그림을 찍어 넣는다(그 전에는 찍지 않음). 심사 빌드에서 플레이 기록 · 로그 공유를 빼는 것(K24)은 Steam 차례에.
@@ -410,7 +417,7 @@ Prototype의41개 C# 파일은7개 asmref로 기존 어셈블리에 속한다.
 | 소드 파이트 | **🔒 [확정판 표](Docs/GameModes/SwordFight/REWORK_2026-12.md)(§4 규칙 16)** → [우선순위](Docs/Skills/SWORD_FIGHT_SKILL_PRIORITY_v0.1.md) · [스킬](Docs/Skills/SWORD_FIGHT.md) · [궁극기 화면 구분](Docs/Skills/SWORD_FIGHT_ULT_SCREENS_v0.1.md) · [PROTOTYPE](Docs/GameModes/SwordFight/PROTOTYPE.md) | Core `SwordVariant` · `SwordMatch` · `SwordFightMatch*` · `SwordFightSkills*` · `LabNetLink.Sword` · `PawnRushSkillFx.*`(기물별 궁극기 그림) · F · E 아이콘 `Tools/SkillIcons/sword-icons.html` |
 | 칼 타격감 · 온라인 지연 | [타격감 계획](Docs/GameModes/SwordFight/HIT_FEEL_PLAN.md) · [온라인 타격감 조사](Docs/GameModes/SwordFight/HIT_FEEL_ONLINE_2026-11-23.md) | `SwordFightFeelLog` · `Tools/Run-SwordHitFeel.ps1` |
 | 붙잡기와 버둥대기(R1006 · R1155) | [랩 "버둥대기"](Docs/RagdollLab/README.md) · [RAGDOLL](Docs/Player/RAGDOLL.md) | `RagdollPawn` · Core `StruggleMeter` · `RagdollTuning`의 `struggle*` · `GripHudGui` · 물리 시험 `StruggleTwoWays` |
-| 매칭 연습장 | [설계 v0.2](Docs/Player/PRACTICE_YARD_DESIGN_v0.2.md)(§4-A 공용 대기방 · **§6-D 다른 기물 · 흑백 · 눈싸움 R1159**) · [SESSION §13](Docs/Network/SESSION.md) | `PracticeYard*` · `YardPieces` · `YardSnow*` · `RagdollPawn.Snow` · Core `SnowRules` · Core `YardRoom` · `SteamSession.Yard` · `SteamPracticeYardLink` · `Tools/Run-PracticeYard.ps1` |
+| 매칭 연습장 | [설계 v0.2](Docs/Player/PRACTICE_YARD_DESIGN_v0.2.md)(§4-A 공용 대기방 · **§6-D 다른 기물 · 흑백 · 눈싸움 · 눈사람 R1159**) · [SESSION §13](Docs/Network/SESSION.md) | `PracticeYard*` · `YardPieces` · `YardSnow*` · `RagdollPawn.Snow` · Core `SnowRules` · Core `YardRoom` · `SteamSession.Yard` · `SteamPracticeYardLink` · `Tools/Run-PracticeYard.ps1` |
 | 튜토리얼 · 로비 안내 | [튜토리얼 설계](Docs/Player/TUTORIAL_DESIGN_v0.1.md) | `TutorialCourse*` · `TutorialLayout` · `NetworkHudView.Guide` · `Tools/Run-Tutorial.ps1` · 독수리 [README](ArtSource/Tutorial/README.md). 점검의 L7-2(달아나는 봇 붙잡기)는 main에서도 거의 늘 실패(12-24, 까닭 모름) |
 | 왕실 독수리의 모델 · 움직임 · 표정(R1151, 연습장 · 폰 러쉬 구제 · 오프닝 공용) | [README "독수리 v3"](ArtSource/Tutorial/README.md) → [연습장 설계 §5](Docs/Player/PRACTICE_YARD_DESIGN_v0.2.md) · [독수리 구간 스킵](Docs/PawnRush/PAWN_RUSH_COURSE_EAGLE.md) | `Gameplay/EagleBody*` · `PracticeYard/YardEagle.Anim` · `PawnRush/CourseEagleBird` · `Tutorial/TutorialIntro` · `RagdollLabEditor/EagleFilm` |
 
