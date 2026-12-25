@@ -220,6 +220,15 @@ namespace ChessFight.RagdollLab
             float grown = !hands.HasBall && hands.Phase != SnowPhase.Packing ? 0f
                         : hands.Phase == SnowPhase.Packing ? Mathf.Clamp01((hands.Since - .22f) / (SnowRules.PackSeconds - .22f)) * .9f : 1f;
             if (hands.Phase != t.was) Turned(t, hands, had, mine, now);
+            // The handful comes out of the snow before its feet.
+            if (hands.Phase != SnowPhase.Packing) t.scooped = false;
+            else if (!t.scooped && hands.Since > .17f)
+            {
+                t.scooped = true;
+                Scoops++;
+                Vector3 front = Front(pawn);
+                Hole(pawn.Hips.position + front * .3f, front, .085f, .07f, .2f, .45f);
+            }
             // Patting: a crumb falls now and then.
             if (hands.Kneading && had && seen && UnityEngine.Random.value < dt * 26f) Crumbs(t.ballAt, Vector3.down * .3f, 1, .5f, .16f);
             t.was = hands.Phase;
@@ -237,8 +246,7 @@ namespace ChessFight.RagdollLab
             }
             HandsAt(t, out Vector3 left, out Vector3 right, out Vector3 along);
             // Between the two mittens while it is kneaded, in the right one else.
-            Vector3 front = pawn.Hips.rotation * Vector3.forward;
-            Vector3 want = hands.Kneading ? (left + right) * .5f + front * (L.SnowballRadius * .5f) : right + along * (L.SnowballRadius * .95f);
+            Vector3 want = hands.Kneading ? (left + right) * .5f + pawn.Hips.rotation * Vector3.forward * (L.SnowballRadius * .5f) : right + along * (L.SnowballRadius * .95f);
             if (hands.Phase == SnowPhase.Heaping)
             {
                 // Down onto the snow before it, and larger there, up to the big ball that takes its place.
@@ -285,6 +293,9 @@ namespace ChessFight.RagdollLab
                     Sound(crunch, t.pawn.Hips.position, .6f, .8f);
                     break;
                 case SnowPhase.Rolling:
+                    // What it heaped up came from all round there.
+                    if (t.was == SnowPhase.Heaping)
+                        foreach (var s in sheets) s.Tread(t.pawn.Hips.position + Front(t.pawn) * (SnowRules.HeapRadius + Apart), .5f, .55f);
                     if (mine) rolled++;
                     break;
                 case SnowPhase.Ball:
@@ -434,8 +445,9 @@ namespace ChessFight.RagdollLab
                 if (who == mine) PawnRushCourseSkills.Current?.ShakeView(note.stone ? .16f : .07f, note.stone ? .3f : .16f);
             }
             else if (note.body == 1) Startle(note.at);
+            else if (soft) Sink(note.at, speed);
             else if (course.Piano != null && course.Piano.Struck(note.at, Mathf.Clamp(speed.magnitude * .05f, .5f, 1f), by != null && by == mine)) { }   // it plays
-            else if (!soft)
+            else
             {
                 var figure = course.Pieces != null ? course.Pieces.FigureAt(note.at) : null;
                 if (figure != null) Stick(figure, note.at, speed, 1.15f); else Lay(note.at, normal);

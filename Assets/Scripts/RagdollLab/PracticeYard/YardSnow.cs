@@ -63,7 +63,7 @@ namespace ChessFight.RagdollLab
             public float underAt = -10f, wriggledAt = -10f;
             // What is drawn (YardSnow.Look.cs).
             public SnowPhase was;
-            public bool stoneWas;
+            public bool stoneWas, scooped;         // (scooped: the handful it is packing has left its hole)
             public Transform ball;
             public float grown, armShare;
             public Vector3 ballAt, hold;           // hold: the ball in the pawn's own frame

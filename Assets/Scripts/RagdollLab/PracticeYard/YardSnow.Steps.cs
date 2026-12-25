@@ -301,6 +301,36 @@ namespace ChessFight.RagdollLab
             }, 1);
         }
 
+        // ------------------------------------------------------------------ holes in it
+
+        /// <summary>For the check: handfuls that came out of the snow, and balls that went into it, as this screen has shown them.</summary>
+        public int Scoops { get; private set; }
+        public int Sunk { get; private set; }
+
+        // A hole in the snow there, half so wide and so long that way (m), the snow round it pressed down so far out and to so much
+        // of it (YardSnowSheet.Tread).
+        bool Hole(Vector3 at, Vector3 way, float wide, float far, float round, float leaves, float drag = 0f)
+        {
+            if (SnowTop(at) <= Thin || Away(at) > PrintsWithin) return false;
+            foreach (var s in sheets) s.Tread(at, round, leaves);
+            prints.Add(at, way, wide, far, 1f, Time.time, drag);
+            return true;
+        }
+
+        // A ball has fallen into the snow: down it goes to the floor, and the hole is where it went in, longer the flatter it came.
+        void Sink(Vector3 at, Vector3 speed)
+        {
+            Vector3 flat = Flat(speed);
+            float along = flat.magnitude, deep = SnowTop(at);
+            if (at.y > deep + 0.05f) return;   // (on something that stands in it)
+            Vector3 into = at - flat * Mathf.Min(deep * 0.6f / Mathf.Max(0.5f, -speed.y), 0.3f / Mathf.Max(0.3f, along));
+            if (!Hole(into, flat, 0.08f, 0.08f + Mathf.Min(0.035f, along * 0.003f), 0.18f, 0.5f, Mathf.Min(0.06f, along * 0.005f))) return;
+            Sunk++;
+            into.y = SnowTop(into);
+            Powder(into, Vector3.up * 1.7f + flat * 0.06f, 7, 0.6f, 0.4f);
+            Sound(crunch, into, 0.55f, 0.72f);
+        }
+
         // ------------------------------------------------------------------ the soles
 
         // The foot that is further on, that way; where neither is, the one that was not the last.

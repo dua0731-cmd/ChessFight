@@ -12,9 +12,8 @@ namespace ChessFight.RagdollLab.Editor
     /// <summary>
     /// The practice yard's automatic check, the snow as a playground (R1159 ③; user 12-25). Its feet (YardSnow.Steps.cs): whoever
     /// stands in it leaves both prints, whoever runs one a step, and the floor's dry steps are not heard there; a stop, a leap and
-    /// a landing are the snow's too; out of it the soles leave a few white prints; a cap grows on whoever stands still; and what all
-    /// of it costs a frame. And its great
-    /// balls (YardSnow.Bury.cs): one of 1.2 m grows on as reckoned in its roller's hands, who sees over it; whoever it meets goes
+    /// a landing are the snow's too; out of it the soles leave a few white prints; a cap grows on whoever stands still; a
+    /// handful and a ball that falls into it leave holes; and what all of it costs a frame. And its great balls (YardSnow.Bury.cs): one of 1.2 m grows on as reckoned in its roller's hands, who sees over it; whoever it meets goes
     /// into it and round with it, under it and over the top, never through the floor; a bot works itself loose, a player sooner by
     /// pressing; it holds several at once, and lets everybody out when it is gone; a diver sticks in it head first.
     /// It proves the rules, not that it is fun or how it looks: that is the pictures' and the user's own play.
@@ -107,6 +106,22 @@ namespace ChessFight.RagdollLab.Editor
                 Picture("125_feet_shaken_off", at + new Vector3(-1.1f, 0.6f, -1.5f), at + Vector3.up * 0.3f, 44f);
                 Check("SF8 a cap of snow grows on whoever stands still, and comes off with a jump", low == 1 && mid == 2 && high == 3 && Yard.Snow.CapOn(Pawn) == 0, low + ", " + mid + ", " + high + ", then " + Yard.Snow.CapOn(Pawn));
             }, () => Yard.Snow.CapOn(Pawn) == 0, 2f);
+
+            // Holes: where a handful came from, and where a ball fell into it.
+            int scoops = 0, sunk = 0;
+            Vector3 there = start + new Vector3(-3.6f, 0f, 0.5f);
+            Add("feet: before untouched snow", 0.6f, () => { Put(start, 270f); Look(270f, 14f); Yard.Snow.FreshSnow(); });
+            Pack("a handful of it");
+            Add("feet: the handful in its hands", 0.1f, () => { scoops = Yard.Snow.Scoops; made = Yard.Snow.PrintsMade; }, () => Pawn.Snow.Hands.Phase == SnowPhase.Ball, 3f);
+            Aim("feet: aimed at the snow", () => there, 0.2f, () => { sunk = Yard.Snow.Sunk; made = Yard.Snow.PrintsMade; });
+            Add("feet: the ball in the snow", 0.5f, () => { }, () => Yard.Snow.Sunk > sunk, 3f);
+            Add("feet: what is left of it", 0f, () =>
+            {
+                Picture("126_feet_a_ball_in_the_snow", there + new Vector3(1.1f, 0.8f, -1.2f), there, 42f);
+                Picture("126_feet_a_handful_gone", start + new Vector3(-1.3f, 0.9f, -1f), start + new Vector3(-0.2f, 0f, 0f), 42f);
+                Check("SF9 a handful leaves a hole where it came from, and a ball one where it falls into the snow", scoops >= 1 && Yard.Snow.Sunk == sunk + 1 && Yard.Snow.PrintsMade > made
+                      && (Yard.Snow.LastEnd - there).magnitude < 0.6f, scoops + " handfuls, " + (Yard.Snow.Sunk - sunk) + " balls, the last at " + V(Yard.Snow.LastEnd) + ", aimed at " + V(there));
+            });
 
             // What it costs: this pawn and the bots at a run in it, on the worst frame and on the middle one.
             var costs = new List<float>();
