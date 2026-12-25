@@ -202,7 +202,6 @@ def pieces(name, s):
 ZONES = (
     ("outer", ("outer", "gate ", "tower 1", "tower 2", "tower 3", "tower 4")),
     ("middle", ("middle", "tower 5", "tower 6", "great")),
-    ("way", ("way ",)),  # hung only where a round leads on (RookRampartDressing.LeadOn)
     ("inner", ("",)),
 )
 
@@ -214,7 +213,7 @@ def castle(folder, have, total):
         near, far = (P.castle(folder, have, light) for light in (False, True))
     near.update(O.statics(have))
     far.update(O.statics(have, True))
-    flat, beyond = {}, {}
+    flat = {}
     left = set(near)
     for zone, starts in ZONES:
         names = [n for n in near if n in left and n.startswith(starts)]
@@ -225,12 +224,12 @@ def castle(folder, have, total):
                 m, s = src[n]
                 if m in ("floor", "rammed", "dark"):
                     if not light:
-                        (beyond if zone == "way" else flat)[n] = [(m, s)]
+                        flat[n] = [(m, s)]
                     continue
                 objects.update({k: [(m, q)] for k, q in pieces(n, s).items()})
             total[light] += fbx("%s/Models/castle/%s%s.fbx" % (GAME, "LOD/" if light else "", zone + ("_LOD1" if light else "")), objects, bool(light))
     flat["drill square"] = B.board()
-    n = fbx(GAME + "/Models/castle/flat.fbx", flat) + fbx(GAME + "/Models/castle/way_floor.fbx", beyond)
+    n = fbx(GAME + "/Models/castle/flat.fbx", flat)
     total[0] += n
     total[1] += n
 

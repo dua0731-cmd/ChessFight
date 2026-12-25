@@ -84,10 +84,15 @@ namespace ChessFight.PawnRush.Editor
             new Shot("gust", 2.2, V(-23f, 24.2f, 108.5f), V(-15f, 26.4f, 112f), 60f),
             new Shot("roof", 2.2, V(-27f, 35f, 88f), V(-4f, 36f, 108f), 60f),
             new Shot("keep", 4.0, V(-5f, 33f, 112f), V(0f, 32f, 147f), 60f),
-            new Shot("last", 4.0, V(-12f, 36.5f, 111f), V(3f, 36.5f, 147f), 60f),   // the last building between its two towers
+            new Shot("last", 4.0, V(-12f, 36.5f, 111f), V(3f, 36.5f, 147f), 60f),
+            // The court at the section's end (SectionCourt, R1178) from the bailey, from its own gate, and the gate's foot, where the
+            // bridge's rails end.
+            new Shot("citadel", 4.0, V(-44f, 20f, 112f), V(4f, 30f, 150f), 58f),
+            new Shot("ward", 4.0, V(0f, 33.4f, 149.5f), V(0f, 34f, 177f), 70f),
+            new Shot("gatefoot", 4.0, V(.4f, 31.9f, 141.2f), V(-3f, 30.7f, 144.1f), 42f),
             new Shot("back", 4.0, V(2f, 41f, 143f), V(-6f, 8f, 40f), 60f),
-            // The land round the castle, from the walls one climbs (RookRampartLand); the last two look through the last building's
-            // door and back at it from the next section, where the land must be gone.
+            // The land round the castle, from the walls one climbs (RookRampartLand); the last two look through the court's gate and
+            // back at it from the court, where the land must still be there.
             new Shot("west", 2.0, V(-54f, 10.4f, 33f), V(-118f, -8f, -6f), 60f),
             new Shot("east", 2.0, V(54f, 10.4f, 33f), V(118f, -8f, -6f), 60f),
             new Shot("south", 2.0, V(0f, 9.8f, 20.5f), V(6f, -3f, -60f), 60f),

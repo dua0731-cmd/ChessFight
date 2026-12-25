@@ -21,8 +21,9 @@ namespace ChessFight.PawnRush
         [Range(0f, 2f)] public float strength = 1f;
 
         const float BlendMetres = 24f;   // P62: every place fades over 24 m from its box
-        // The section in its frame, the glacis to the keep. Wide and high past the castle, so that its stones keep their colour for a
-        // free camera that looks at it from beside or above; along the course (z) only the section, the next places have their own light.
+        // The section in its frame, the glacis to its exit. Wide and high past the castle, so that its stones keep their colour for a
+        // free camera that looks at it from beside or above; along the course (z) only the section and the court at its end
+        // (SectionCourtLight.Inside, R1178), the next places have their own light.
         static readonly Bounds Area = new Bounds(new Vector3(0f, 49f, 67.5f), new Vector3(320f, 110f, 171f));
 
         ZoneLight zone;
@@ -53,7 +54,7 @@ namespace ChessFight.PawnRush
         void LateUpdate()
         {
             if (zone == null) return;
-            Weight = zone.Ease(ZoneLight.Inside(transform, Area, BlendMetres));
+            Weight = zone.Ease(SectionCourtLight.Inside(transform, Area, BlendMetres));
             float now = Weight * strength;
             bool on = now > .002f;
             if (lamp.enabled != on) lamp.enabled = on;

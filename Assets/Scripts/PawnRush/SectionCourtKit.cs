@@ -158,7 +158,7 @@ namespace ChessFight.PawnRush
         }
 
         // A thing of the section that stands through its exit's plane into the court (the backs of its end wall's windows):
-        // pressed flat along the way, so that it ends at `to`.
+        // pressed flat along the way, so that it ends at `to`. Where two names fit a node, the first in the list counts.
         [Serializable]
         public sealed class Trim
         {

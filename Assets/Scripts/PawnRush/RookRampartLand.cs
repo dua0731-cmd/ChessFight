@@ -9,13 +9,13 @@ namespace ChessFight.PawnRush
     // one looked into the sky's grey lower half. Pictures only: no collider, whoever leaves the castle's ground falls as before.
     //
     // It is far wider than the section, and the round's other sections lie on it. So it is drawn only while the camera is at the
-    // castle; beyond the last building's door it is gone, and every other place looks as it did.
+    // castle or in the court at its end (SectionCourt, R1178), through whose gate one looks back; beyond that it is gone, and
+    // every other place looks as it did.
     [DefaultExecutionOrder(10010)]   // after whatever moves the camera (OrbitCamera 150, PawnRushIntroFly 10000)
     public sealed class RookRampartLand : MonoBehaviour
     {
-        // Where it is drawn from, in the section's frame: x and z round the castle, z up to the end of the way behind its last door
-        // (SectionCorridor.Length), where the next section begins.
-        const float West = -260f, East = 260f, South = -260f, North = RookRampartBuilder.KeepZ + SectionCorridor.Length;
+        // Where it is drawn from, in the section's frame: x and z round the castle, z up to the way out of the court.
+        const float West = -260f, East = 260f, South = -260f, North = RookRampartBuilder.KeepZ + SectionCourt.Depth;
 
         Renderer[] parts;
         bool shown = true;

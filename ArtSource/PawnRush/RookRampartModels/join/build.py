@@ -57,7 +57,6 @@ KEEP = (147.0, 150.0, 42.4)  # the last wall: z of its front and of its rear, bo
 KEEP_TOWERS = [(-19.0, 147.0, 7.0, 48.5, BAILEY), (19.0, 147.0, 7.0, 48.5, BAILEY)]
 KEEP_DOOR = (1.27, 29.95, 33.25)  # as HOUSE_GATE; its way is 6 m wide, as the grey box's door
 PROUD = 0.14  # how far an arch stands out before the stones of its wall
-WAY = (6.0, 156.15, 157.0)  # behind it, to the next section: its walls' faces at |x| 6; z where they end, before that section's frame, and its floor's
 HIGH = 1.4  # how large the last wall's parapet is, against the others': as large as its towers' own crowns
 BIG = 1.6  # how large the high walls' stones are, against the outer wall's: with small ones a wall of 14 m and more looks like brickwork
 INSIDE = FACE + (W.SEAM - FACE) * BIG - 0.02  # the front of the plain stone inside a wall: right behind the deepest seams between its blocks
@@ -874,22 +873,6 @@ class Castle:
         for k, zp in enumerate(np.arange(zs[0] + 6.0, zs[1] - 3.0, 9.0)):
             self.box("keep bridge pier %d" % (k + 1), -BRIDGE + 0.1, BRIDGE - 0.1, zp - 1.4, zp + 1.4, BAILEY, ROOF - 1.4, 111 + 4 * k, high=False)
 
-    def way(self):
-        """the way from the last building's door to the next section, open to the sky (SectionCorridor, whose bodies stand at |x| 6): on either side a wall
-        as the outer one, two courses and a parapet high. It is there only where a round leads on"""
-        x, z1, end = WAY
-        z0, deep = KEEP[1] - 0.2, 1.5
-        y = ROOF + FOOT + 2 * COURSE
-        floor = y - (SILL - LIP - COLLAR)  # as of a walk behind its parapet
-        for name, seed, a, face, ends in (("way W", 131, -x - deep, "E", (0.0, "")), ("way E", 141, x, "W", ("", 0.0))):
-            other = "W" if face == "E" else "E"
-            made = self.box(name, a, a + deep, z0, z1, ROOF, y, seed, faces="ENW", round_={face: ends, other: ends[::-1]}, high=False)
-            m, put, length = made[face]
-            left = face == "W"  # its free end, toward the next section, lies to its left
-            merlon = 3.48 if left else length - 3.48  # as far from the stone at that end as merlons are from each other
-            self.add(name, "wall", put(m.battlement(0, length, floor, [merlon], free=(left, not left))))
-        self.add("way floor", "rammed", V.rammed(V.top(-x - 0.3, x + 0.3, KEEP[1], end, ROOF + 0.015)))
-
     def all(self):
         self.outer()
         self.middle()
@@ -898,5 +881,4 @@ class Castle:
         self.great()
         self.house()
         self.keep()
-        self.way()
         return self.out

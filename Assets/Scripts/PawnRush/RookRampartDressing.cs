@@ -26,7 +26,7 @@ namespace ChessFight.PawnRush
     [DefaultExecutionOrder(1000)]
     public sealed class RookRampartDressing : MonoBehaviour
     {
-        const string ModelFolder = "RookRampart/Models/", MaterialFolder = "RookRampart/Materials/RR_", Land = "land/", Way = "castle/way";
+        const string ModelFolder = "RookRampart/Models/", MaterialFolder = "RookRampart/Materials/RR_", Land = "land/";
 
         // Off: the grey box as the builder made it (a switch for comparing). LodOn off: every model drawn whole.
         public static bool Enabled = true, LodOn = true;
@@ -68,12 +68,11 @@ namespace ChessFight.PawnRush
             // (the outer gate has its own portcullis of iron: the builder's ten bars go)
             yield return new Hang("castle/outer", null, "RR outer wall*", "RR outer gate*", "RR round tower*", "RR portcullis bar");
             yield return new Hang("castle/middle", null, "RR middle wall*", "RR great tower*");
+            // (the last building behind the keep bridge is in castle/inner and castle/flat, but in Play a court stands there, whose own gate
+            // takes its place: SectionCourt.Open, by the names in C15_Rampart_Layout.json, R1178)
             yield return new Hang("castle/inner", null, "RR inner wall*", "RR inner gatehouse*", "RR gatehouse*", "RR keep*", "RR gantry*", "RR banner ledge",
                                   "RR knight landing mark");
             yield return new Hang("castle/flat", null, "RR board square");
-            // The way behind the last door, only where a round leads on (LeadOn).
-            yield return new Hang(Way, null);
-            yield return new Hang(Way + "_floor", null);
             yield return new Hang("ground/ground", null, "RR glacis and lower ward", "RR lower ward by the middle wall", "RR ditch floor", "RR inner bailey",
                                   "RR siege mound*", "RR siege rut");
             // The land round the castle, without a collider: the river in its gorge, the meadows, the hills, the rocks of the castle's
@@ -114,25 +113,13 @@ namespace ChessFight.PawnRush
         public long Near { get; private set; }
         public long Far { get; private set; }
 
-        // The next section begins behind the last door: the ten metres to it (SectionCorridor's, whose bodies stay as they are) are the
-        // rampart's own stones then. Asked while a round is laid, before the rampart wakes. False: no models, so the corridor needs its picture.
-        public static bool LeadOn(PawnRushSection section)
-        {
-            if (!Enabled || section == null || !section.TryGetComponent<RookRampartSection>(out var rampart)
-                || Resources.Load<GameObject>(ModelFolder + Way) == null) return false;
-            return rampart.LeadsOn = true;
-        }
-
         void Start()
         {
             if (!Enabled) return;
-            var rampart = GetComponentInParent<RookRampartSection>(true);
-            bool leadsOn = rampart != null && rampart.LeadsOn;
             var darkLids = DarkLids();
             var land = new List<Renderer>();
             foreach (var hang in Hangs())
             {
-                if (!leadsOn && hang.model.StartsWith(Way, StringComparison.Ordinal)) continue;
                 var fbx = Resources.Load<GameObject>(ModelFolder + hang.model);
                 if (fbx == null)   // the grey pieces stay in sight
                 {
@@ -146,7 +133,6 @@ namespace ChessFight.PawnRush
                 {
                     var model = HangOn(host, fbx, far);
                     if (hang.model.StartsWith(Land, StringComparison.Ordinal)) land.AddRange(model.GetComponentsInChildren<Renderer>(true));
-                    if (hang.model == Way) Narrow(model);
                     foreach (var pattern in hang.covers) Cover(host, pattern, Covered);
                 }
             }
@@ -186,20 +172,6 @@ namespace ChessFight.PawnRush
             if (darkLid != null) Destroy(darkLid);
             foreach (var o in own)
                 if (o != null) Destroy(o);
-        }
-
-        // The outer wall of the next section ends inside the way's own walls (the parade court's from |x| 6.3 on, its rough end a little more),
-        // and here and there it came through their faces: they stand a hand further in than the way's bodies.
-        void Narrow(Transform way)
-        {
-            const float In = .05f;
-            foreach (var view in way.GetComponentsInChildren<Transform>(true))
-            {
-                bool west = view.name.StartsWith("way W", StringComparison.Ordinal);
-                if (!west && !view.name.StartsWith("way E", StringComparison.Ordinal)) continue;
-                if (view.parent.name.StartsWith("way W", StringComparison.Ordinal) || view.parent.name.StartsWith("way E", StringComparison.Ordinal)) continue;   // a far copy goes with its near one
-                view.position += transform.right * (west ? In : -In);
-            }
         }
 
         static string FarOf(string model)

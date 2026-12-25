@@ -87,9 +87,6 @@ namespace ChessFight.PawnRush
             box.isTrigger = true;
             kill.AddComponent<KillVolume>();
 
-            // The rook rampart's own stones run on to the next section's frame (R1153, 2026-12-25), so there is no picture to add.
-            if (after.Kind == PawnRushSection.SlotKind.MiniGame && RookRampartDressing.LeadOn(before)) return root;
-
             // 2026-11-22: the modelled look of the place it leads into, where there is one (pictures only: the bodies above
             // stay as they are for every look, so every PC builds the same physics whatever models it has)
             var kit = MiniGamePalaceArt.LoadCorridorKit(MiniGamePalaceArt.CorridorKitId(before, after));
@@ -100,10 +97,8 @@ namespace ChessFight.PawnRush
         }
 
         // An obstacle section whose own end at the join is framed already, so the corridor puts no gate frame there:
-        // the grand stair hall's entry porch has its arch and lintel (R303), and the rook rampart ends at the door of its
-        // last building (R1153), whose stones the frame stood before.
-        static bool FramesItsEnd(PawnRushSection section, bool exit) =>
-            exit ? section.Id == RookRampartSection.Id && RookRampartDressing.Enabled : section.Id == GrandStairHall.Id;
+        // the grand stair hall's entry porch has its arch and lintel (R303).
+        static bool FramesItsEnd(PawnRushSection section, bool exit) => !exit && section.Id == GrandStairHall.Id;
 
         public static Pose Exit(Transform corridor) => new Pose(corridor.TransformPoint(new Vector3(0f, 0f, Length)), corridor.rotation);
 
