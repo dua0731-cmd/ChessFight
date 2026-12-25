@@ -24,11 +24,15 @@ namespace ChessFight.RagdollLab.Editor
     /// hidden and what it does, another piece's throw, and a fight with all three bots; then a big ball gathered and rolled, two
     /// more put on it, the snowman that throws back, loses its head and gets it back, is dived through, a ball sent off at the
     /// bots, a pawn that is a snowman itself, one after every piece, a bot that makes one by itself, one rolled along the big
-    /// keyboard, and an eagle hit by a ball. No button is pressed: the pawn is placed, the right one is YardSnow.KeyForTest, the
-    /// left one and a step the pawn's own command, as PracticeYardValidation does.
+    /// keyboard, and an eagle hit by a ball; and the snow as a playground (R1159 ③): walked and run in, leapt and stopped short
+    /// in, the prints that stay, white ones out of it, breath; a ball that grows and grows, snowmen of all sizes, a great one that
+    /// takes in whoever it meets, seen by its player, from the side and from within, one dived into, and one twice as high as a
+    /// pawn. No button is pressed: the pawn is placed, the right one is YardSnow.KeyForTest, the left one and a step the pawn's own
+    /// command, as PracticeYardValidation does.
     ///   Unity -batchmode -projectPath &lt;project&gt; -executeMethod ChessFight.RagdollLab.Editor.YardSnowFilm.RunBatch -logFile &lt;file&gt;
-    /// Results: Logs/YardSnowFilm/snow.mp4 and snowman.mp4 (from the big ball on; -filmOnlySnowmen makes only that one; H.264,
-    /// Unity's own encoder, 30 a second of the scene's time), a picture out of every part (NN_name.jpg) and film.txt (when each
+    /// Results: Logs/YardSnowFilm/snow.mp4, snowman.mp4 (from the big ball on) and snowplay.mp4 (the playground); -filmOnlySnowmen
+    /// and -filmOnlySnowplay make only that one. H.264, Unity's own encoder, 30 a second of the scene's time; a picture out of
+    /// every part (NN_name.jpg) and film.txt (when each
     /// part begins). It needs a graphics device. It draws the world, and the
     /// aiming dot where a part is seen as its player sees it; the screen's texts are not in it. It checks nothing.
     /// </summary>
@@ -36,7 +40,7 @@ namespace ChessFight.RagdollLab.Editor
     public static class YardSnowFilm
     {
         const string ActiveKey = "ChessFight.R1159.Film.Play", ExitKey = "ChessFight.R1159.Film.Exit", CodeKey = "ChessFight.R1159.Film.Code";
-        const string Folder = "Logs/YardSnowFilm", Report = "film.txt", First = "snow.mp4", Snowmen = "snowman.mp4";
+        const string Folder = "Logs/YardSnowFilm", Report = "film.txt", First = "snow.mp4", Snowmen = "snowman.mp4", Snowplay = "snowplay.mp4";
         const int Fps = 30, Width = 1920, Height = 1080;
         // (Bits a second. Unity's own "High" is some four million: the picture goes to pieces when the view swings round.)
         const int Rate = 18000000;
@@ -72,8 +76,9 @@ namespace ChessFight.RagdollLab.Editor
                 EditorApplication.delayCall += CompleteExit;
         }
 
-        /// <summary>-filmOnlySnowmen: the second film by itself.</summary>
+        /// <summary>-filmOnlySnowmen: the second film by itself; -filmOnlySnowplay: the third.</summary>
         static bool OnlySnowmen => Array.IndexOf(Environment.GetCommandLineArgs(), "-filmOnlySnowmen") >= 0;
+        static bool OnlySnowplay => Array.IndexOf(Environment.GetCommandLineArgs(), "-filmOnlySnowplay") >= 0;
 
         static string F(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
 
@@ -242,8 +247,9 @@ namespace ChessFight.RagdollLab.Editor
                 Pin(1, new Vector3(8f, 0f, 8f), 200f);
                 Pin(2, new Vector3(1f, 0f, 9f), 160f);
                 Put(new Vector3(-12.9f, 0f, -.75f), 180f);
-                if (!OnlySnowmen) OpenFilm(First);
+                if (!OnlySnowmen && !OnlySnowplay) OpenFilm(First);
             });
+            if (OnlySnowplay) { PlanSnowplay(); return; }
             if (OnlySnowmen) { PlanSnowman(); return; }
 
             // The row, and what each pad does.
@@ -373,6 +379,7 @@ namespace ChessFight.RagdollLab.Editor
             }, t => TurnTo(Middle(Bot(1)), 6f), null, () => { for (int i = 0; i < 3; i++) for (int k = 0; k < 3; k++) Yard.Bots.HitBySnow(Bot(i), Pawn); });
             Add("a_fight", 10f, 2.5f, null, t => { Fight(t); SeeAsPlayer(); }, null, () => YardSnow.KeyForTest = false);
             PlanSnowman();
+            PlanSnowplay();
         }
 
         // ------------------------------------------------------------------ the big snowballs and the snowmen
@@ -424,11 +431,11 @@ namespace ChessFight.RagdollLab.Editor
                 See(at + new Vector3(-.4f, .3f, -2.3f), at + new Vector3(-.35f, -.02f, 0f), 42f);
             }, null, () => YardSnow.KeyForTest = false);
 
-            // The second and the third go up on it.
+            // The second and the third go up on it, each rolled a shorter way than the one before: as large as they were rolled they stay.
             for (int n = 2; n <= 3; n++)
             {
                 int of = n;
-                Unseen("another one", 14f, () => { Put(start, 270f); Look(270f, 16f); }, t =>
+                Unseen("another one", 14f, () => { Put(new Vector3((of == 2 ? Lying() : Man()).at.x + (of == 2 ? 4.4f : 3f), 0f, start.z), 270f); Look(270f, 16f); }, t =>
                 {
                     YardSnow.KeyForTest = t > .7f;
                     if (Hands.Phase == SnowPhase.Rolling) Order(west);
@@ -444,7 +451,7 @@ namespace ChessFight.RagdollLab.Editor
                     Vector3 at = up || of == 3 ? man.at : Lying().at;
                     // (From higher up then: over the head of the one who walks by.)
                     float over = of == 3 ? Mathf.SmoothStep(0f, 1f, (t - 1.8f) / 1.2f) : 0f;
-                    SeeRound(at, Mathf.Lerp(-80f, of == 2 ? -38f : -45f, Mathf.SmoothStep(0f, 1f, t / 2.6f)), (of == 2 ? 2.8f : 3.3f) + .4f * over, (of == 2 ? .8f : .95f) + .85f * over, 43f, of == 2 ? .6f : .82f);
+                    SeeRound(at, Mathf.Lerp(-80f, of == 2 ? -38f : -45f, Mathf.SmoothStep(0f, 1f, t / 2.6f)), (of == 2 ? 2.9f : 3.6f) + .4f * over, (of == 2 ? .8f : 1f) + .85f * over, 43f, of == 2 ? .6f : .92f);
                 });
             }
 
@@ -620,6 +627,197 @@ namespace ChessFight.RagdollLab.Editor
                 if (!flown && t > .5f) { flown = true; Yard.Snow.ThrowForTest(Pawn, breast + front * 5f + Vector3.up * .2f, breast + Vector3.up * .15f); }
                 See(breast + front * 2.9f + Vector3.Cross(Vector3.up, front) * 1.3f + Vector3.up * .75f, breast + Vector3.up * .4f, 44f);
             });
+        }
+
+        // ------------------------------------------------------------------ the snow as a playground
+
+        static void PlanSnowplay()
+        {
+            Vector3 west = Vector3.left;
+            const float lane = 7.4f;
+            float freeAt = -1f;
+            void Out() { for (int i = 0; i < 3; i++) Pin(i, new Vector3(11f + 2f * i, 0f, 2f), 200f); }
+            void Start(Vector3 at, float yaw) { Put(at, yaw); Look(yaw, 15f); }
+            // One so large lies there, and the pawn behind it with its hands up.
+            void Large(float x, float r) { Yard.Snow.MakeForTest(new Vector3(x, 0f, lane), 0f, PieceKind.Pawn, false, r); Start(new Vector3(x + Mathf.Sqrt(Mathf.Max(0f, r * r - (.82f - r) * (.82f - r))) + .36f, 0f, lane), 270f); }
+            // A press of the jump key every so often.
+            bool Beat(float t, float every) => Mathf.Repeat(t, every) < .5f / Fps;
+
+            Unseen("everybody out of it", .8f, () =>
+            {
+                OpenFilm(Snowplay);
+                YardSnow.KeyForTest = false;
+                Yard.Snow.ClearBigs();
+                Yard.Local.Piece = PieceKind.Pawn;
+                Out();
+                Start(new Vector3(14f, 0f, 1f), 270f);
+            });
+            Unseen("into fresh snow", 1f, () => { Yard.Snow.FreshSnow(); Start(new Vector3(11.2f, 0f, 6.6f), 270f); });
+
+            // Walked and run in.
+            Add("walking_in_it", 3f, 1.8f, null, t =>
+            {
+                Order(west * .5f);
+                Vector3 at = Pawn.Hips.position;
+                See(at + new Vector3(-.85f, .12f, -1.3f), at + new Vector3(-.02f, -.15f, 0f), 36f);
+            });
+            Add("running_in_it", 2.2f, 1.3f, null, t =>
+            {
+                Order(west, sprint: true);
+                Vector3 at = Pawn.Hips.position;
+                See(at + new Vector3(1.75f, .42f, -.85f), at + new Vector3(-.4f, -.1f, 0f), 44f);
+            });
+            Unseen("another lane", 1f, () => Start(new Vector3(10.4f, 0f, 8.9f), 270f));
+            Add("as_the_player_sees_it", 2.4f, 1.7f, null, t => { Order(west); SeeAsPlayer(); });
+            Add("a_leap_and_a_landing", 1.7f, .95f, null, t =>
+            {
+                Order(west, jump: t > .3f && t < .3f + 1.2f / Fps);
+                Vector3 at = Flat(Pawn.Hips.position);
+                See(at + new Vector3(-.5f, .55f, -2.5f), at + new Vector3(-.15f, .32f, 0f), 42f);
+            });
+            Add("stopped_short", 1.9f, 1.15f, null, t =>
+            {
+                Order(t < 1f ? west : Vector3.zero, sprint: t < 1f);
+                Vector3 at = Flat(Pawn.Hips.position);
+                See(at + new Vector3(-1.75f, .5f, -1.35f), at + new Vector3(-.1f, .15f, 0f), 42f);
+            });
+            Add("the_way_it_came", 2.9f, 2.2f, null, t =>
+            {
+                float s = Mathf.SmoothStep(0f, 1f, t / 2.8f);
+                Vector3 at = Flat(Pawn.Hips.position);
+                See(at + new Vector3(-1.2f + .5f * s, .8f + 2.2f * s, -1.5f - .5f * s), at + new Vector3(.7f + 1.1f * s, .1f, .1f * s), 46f);
+            });
+            Unseen("by the edge", 1f, () => Start(new Vector3(3.4f, 0f, 5.6f), 180f));
+            Add("out_of_the_snow", 2.7f, 2.2f, null, t =>
+            {
+                Order(Vector3.back);
+                Vector3 at = Flat(Pawn.Hips.position);
+                See(at + new Vector3(1.25f, .85f, -1.5f), at + new Vector3(-.1f, .1f, .9f), 46f);
+            });
+            Add("its_breath", 2.6f, 1.3f, null, t =>
+            {
+                Vector3 at = Head(Pawn);
+                See(at + new Vector3(.75f, .06f, -.95f), at + new Vector3(.02f, -.03f, -.1f), 38f);
+            });
+
+            // One that grows and grows, four times as fast; and what comes of sizes.
+            Vector3 middle = Vector3.zero;
+            int turn = 0;
+            Unseen("to one end of it", 1f, () => { Yard.Snow.FreshSnow(); Start(new Vector3(11.6f, 0f, lane), 270f); middle = new Vector3(11f, 0f, lane); turn = 0; });
+            Add("it_grows_and_grows", 27f, 21f, null, t =>
+            {
+                YardSnow.KeyForTest = true;
+                Vector3 at = Pawn.Hips.position;
+                if (turn == 0 && at.x < -10.4f) turn = 1;
+                if (turn == 1 && Pawn.Facing.x > .9f) turn = 2;
+                Order(Hands.Phase != SnowPhase.Rolling ? Vector3.zero : turn == 0 ? west : turn == 1 ? Vector3.Cross(Vector3.up, Pawn.Facing) * -1f : Vector3.right);
+                middle = Vector3.Lerp(middle, Flat(at + Pawn.Facing * .7f), 1f - Mathf.Exp(-3f / Fps));
+                See(middle + new Vector3(0f, 1.25f, -4.3f), middle + Vector3.up * .55f, 46f);
+            }, null, () => YardSnow.KeyForTest = false, 4);
+            Unseen("a great one before a snowman", 1.2f, () =>
+            {
+                Yard.Snow.ClearBigs();
+                Yard.Snow.MakeForTest(new Vector3(4.4f, 0f, lane), 90f, PieceKind.Pawn, false, .42f, .32f);
+                Large(6.9f, .92f);
+            });
+            Add("up_on_a_great_one", 4f, 3.4f, null, t =>
+            {
+                YardSnow.KeyForTest = Man().r0 < .8f;
+                Order(Hands.Phase == SnowPhase.Rolling ? west : Vector3.zero);
+                float s = Mathf.SmoothStep(0f, 1f, t / 3f);
+                See(new Vector3(5.6f - .6f * s, 1.2f + .5f * s, 2.5f - .4f * s), new Vector3(5.2f - .3f * s, .9f + .4f * s, lane), 46f);
+            }, null, () => YardSnow.KeyForTest = false);
+            Unseen("some of all sizes", 1.2f, () =>
+            {
+                Yard.Snow.ClearBigs();
+                Yard.Snow.MakeForTest(new Vector3(1.6f, 0f, 8.4f), 180f, PieceKind.Pawn, false, .28f, .25f, .24f);
+                Yard.Snow.MakeForTest(new Vector3(3.1f, 0f, 8.4f), 180f, PieceKind.Knight, true, .48f, .4f, .3f);
+                Yard.Snow.MakeForTest(new Vector3(5.1f, 0f, 8.4f), 180f, PieceKind.Queen, false, .5f, .75f, .36f);
+                Yard.Snow.MakeForTest(new Vector3(7.7f, 0f, 8.4f), 180f, PieceKind.King, false, 1.05f, .7f, .45f);
+                Start(new Vector3(6.1f, 0f, 6.5f), 50f);
+            });
+            Add("as_large_as_they_were_rolled", 3.6f, 2.6f, null, t =>
+            {
+                float s = Mathf.SmoothStep(0f, 1f, t / 3.6f);
+                See(new Vector3(2.4f + 3f * s, 1f + .5f * s, 2.4f - 1.1f * s), new Vector3(2.6f + 3.2f * s, .85f + .75f * s, 8.4f), 46f);
+            });
+
+            // It takes them in.
+            Unseen("three in its way", 1.4f, () =>
+            {
+                Yard.Snow.ClearBigs();
+                Large(9.6f, .9f);
+                Pin(0, new Vector3(6.7f, 0f, lane + .1f), 90f);
+                Pin(1, new Vector3(5.7f, 0f, lane - .35f), 90f);
+                Pin(2, new Vector3(4.8f, 0f, lane + .3f), 90f);
+            });
+            Add("it_takes_them_in_as_the_player_sees_it", 5.4f, 3.6f, null, t => { YardSnow.KeyForTest = true; Order(Hands.Phase == SnowPhase.Rolling ? west : Vector3.zero); SeeAsPlayer(); });
+            Add("round_with_it", 3.8f, 1.4f, null, t =>
+            {
+                Order(west);
+                Vector3 at = Rolled().id != 0 ? Rolled().at : Pawn.Hips.position + west;
+                See(at + new Vector3(-1.1f + .35f * t, .55f, -3.4f), at + new Vector3(.25f, -.05f, 0f), 46f);
+            }, null, () => YardSnow.KeyForTest = false);
+
+            // Sent off at them.
+            Unseen("they stand again", 1.4f, () =>
+            {
+                Yard.Snow.ClearBigs();
+                Large(9.2f, 1f);
+                Pin(0, new Vector3(5.3f, 0f, lane + .15f), 90f);
+                Pin(1, new Vector3(4.2f, 0f, lane - .3f), 90f);
+                Pin(2, new Vector3(3.1f, 0f, lane + .3f), 90f);
+            });
+            Vector3 along = Vector3.zero;
+            Add("sent_off_at_them", 3.4f, 1.7f, () => along = new Vector3(8.6f, 0f, lane), t =>
+            {
+                bool rolls = Hands.Phase == SnowPhase.Rolling;
+                YardSnow.KeyForTest = t < .6f;
+                Order(rolls ? west : Vector3.zero, false, rolls && t > .55f);
+                if (Lying().id != 0) along = Vector3.Lerp(along, Flat(Lying().at), 1f - Mathf.Exp(-6f / Fps));
+                See(along + new Vector3(.9f, 1.3f, -4.4f), along + new Vector3(-.5f, .7f, 0f), 50f);
+            }, null, () => YardSnow.KeyForTest = false);
+
+            // In one oneself.
+            Unseen("in the way of one", 1.4f, () => { Yard.Snow.ClearBigs(); Out(); Start(new Vector3(5.2f, 0f, lane), 90f); });
+            Add("in_it_oneself", 7f, 2.4f, () =>
+            {
+                var body = Yard.Snow.MakeForTest(new Vector3(9.8f, 0f, lane), 0f, PieceKind.Pawn, false, 1.1f);
+                body.linearVelocity = west * 4f;
+                body.angularVelocity = Vector3.Cross(Vector3.up, west) * (4f / 1.1f);
+                freeAt = -1f;
+            }, t =>
+            {
+                bool rolled = Pawn.Snow.Rolled;
+                if (!rolled && freeAt < 0f && t > 1.6f) freeAt = t;
+                Order(Vector3.zero, jump: rolled && t > 2.2f && Beat(t, .1f));
+                SeeAsPlayer();
+            }, () => freeAt >= 0f && Time.time - cutAt > freeAt + 1.2f);
+
+            // Head first into one.
+            Unseen("a run up at one", 1.4f, () => { Yard.Snow.ClearBigs(); Yard.Snow.MakeForTest(new Vector3(3.6f, 0f, lane), 0f, PieceKind.Pawn, false, 1f); Start(new Vector3(7.9f, 0f, lane), 270f); });
+            Add("head_first", 3.2f, 1.9f, null, t =>
+            {
+                bool there = !Pawn.Snow.Rolled && Lying().id != 0;
+                Order(there ? west : Vector3.zero, false, there && !Pawn.Diving && Flat(Lying().at - Pawn.Hips.position).magnitude < 2.5f, there);
+                float s = Mathf.SmoothStep(0f, 1f, (t - .9f) / .9f);
+                See(new Vector3(5.7f - .3f * s, .9f + .1f * s, 3.9f + .5f * s), new Vector3(5.2f - .8f * s, .55f + .2f * s, lane), 48f);
+            });
+
+            // And one twice as high as whoever rolls it.
+            Unseen("the largest of them", 3f, () =>
+            {
+                Yard.Snow.ClearBigs();
+                Large(8.6f, 1.9f);
+                for (int i = 0; i < 3; i++) Pin(i, new Vector3(6f, 0f, lane - 1.15f + 1.15f * i), 90f);
+            }, t => { YardSnow.KeyForTest = t > .8f; Order(Hands.Phase == SnowPhase.Rolling ? west : Vector3.zero); });
+            Add("twice_as_high_as_a_pawn", 4.6f, 2.4f, () => along = Rolled().at, t =>
+            {
+                Order(west);
+                if (Rolled().id != 0) along = Vector3.Lerp(along, Rolled().at, 1f - Mathf.Exp(-5f / Fps));
+                float round = Mathf.Lerp(-140f, -112f, Mathf.SmoothStep(0f, 1f, t / 4.6f)) * Mathf.Deg2Rad;
+                See(Flat(along) + new Vector3(Mathf.Cos(round) * 6.6f, 1.1f, Mathf.Sin(round) * 6.6f), Flat(along) + new Vector3(.4f, 1.65f, 0f), 48f);
+            }, null, () => { YardSnow.KeyForTest = false; Yard.Snow.ClearBigs(); });
         }
 
         // To and fro in front of the nearest bot, a ball packed, aimed and thrown whenever the hands are free.
