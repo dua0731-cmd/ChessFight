@@ -1,4 +1,4 @@
-"""The merlons, the rolls' stones and the towers' crowns once more, as an even net laid over the generated wall and tower themselves.
+"""The merlons, the rolls' stones, the towers' crowns and the far blocks once more, as an even net laid over the generated wall and tower themselves.
 
 A light copy (light.lighten) spends its few triangles on the slow waves of a stone's face and cuts its round edges to corners. Its normal picture hides that on
 the face, but not at the outline, and a runner passes these stones at arm's length. Here the lines of the net lie close together where a stone is round and far
@@ -17,6 +17,7 @@ FOOT = -0.06  # the height at which a merlon's net begins: under the grooves of 
 RIM = 0.2  # about how round a merlon's edges are
 HIGH = dict(foot=1.08, collar=0.72)  # the rolls
 COURSE, FACE = 1.28, -0.28  # how high a block is, where its face lies
+EDGE = (0.0, 0.03, 0.11)  # a block's far copy: how far from its joint the lines of its round edge lie
 LID, HANG = 0.12, 0.27  # a flat stone: how round its edges are, how far down its sides go
 CRACK, TOE = 5e-4, 3e-3  # a stone ends a little before its joint, but deep in the groove a little behind it: nobody sees through between two
 ALL = ("top", "front", "back", "right", "left")
@@ -210,6 +211,30 @@ def merlon(surface, islands, steps=3, mids=1):
     return S.Soup(T, S.smooth_normals(T, 180), np.concatenate([uv, uv[:, ::-1]]) + np.float32([L.FAR, 0]))
 
 
+def blocks(surface, run, islands):
+    """a course's stones for their far copies: a flat face with two strips round it. Thinned out of the light ones (light.half) every stone had lost another
+    piece of its round edges: all the seams of a far wall stood askew (12-25)"""
+    e, soups = np.array(EDGE), []
+    n = 2 * len(e)
+    i, j = np.divmod(np.arange(n * n).reshape(n, n)[:-1, :-1].ravel(), n)
+    a, b, c, d = (i * n + j, i * n + j + 1, (i + 1) * n + j + 1, (i + 1) * n + j)
+    turn = ((i < len(e) - 1) != (j < len(e) - 1))[:, None]  # at a corner every triangle has a point on the stone itself, not three in the seam
+    t = np.concatenate([np.where(turn, np.stack([a, b, d], 1), np.stack([a, b, c], 1)), np.where(turn, np.stack([b, c, d], 1), np.stack([a, c, d], 1))])
+    for x0, x1 in zip(run.joints, run.joints[1:]):
+        X, Y = np.meshgrid(np.r_[x0 + e, x1 - e[::-1]], np.r_[e, COURSE - e[::-1]])
+        P = np.stack([X.ravel(), Y.ravel(), np.full(n * n, FACE)], 1)
+        edge = (np.abs(P[:, 0] - (x0 + x1) / 2) > (x1 - x0) / 2 - 1e-6) | (np.abs(P[:, 1] - COURSE / 2) > COURSE / 2 - 1e-6)
+        z = np.full(n * n, np.nan)
+        z[~edge] = surface.off(P[~edge], np.broadcast_to([0, 0, 1.0], (sum(~edge), 3)), -0.15, 0.1)
+        P[:, 2] += np.where(edge, W.SEAM - FACE, filled(z, P).clip(0.75 * (W.SEAM - FACE)))  # a wide groove takes nothing off the stone's own round edge
+        P[:, 0] = P[:, 0].clip(x0 + 3e-5, x1 - 3e-5)  # no corner of it lies on the next stone's side of the joint
+        T = P[t]
+        uv = islands(T, np.broadcast_to([0, 0, 1.0], (len(T), 3)), np.zeros(len(T), int))
+        T = T.astype(np.float32)
+        soups.append(S.Soup(T, S.smooth_normals(T, 180), uv + np.float32([L.FAR, 0])))
+    return W.Run(together(soups), run.joints, run.name, [len(s) for s in soups])
+
+
 def lids(surface, run, islands, near=True):
     """a course's stones as flat stones that lie on something: x along the row, y up (their tops about 0), z from 0 back to -COURSE. Each keeps its length and
     the soft waves of its face; its edges are round. They stand out over the rolls: a runner at the wall's foot looks up at their undersides"""
@@ -386,9 +411,10 @@ def crown(surface, islands, near=True):
 
 
 def even(parts, dense, shapes):
-    """prepare.wall's light parts with their merlons and rolls laid anew, and the blocks as flat stones (lids) -> (those, their far copies). dense: the same
-    parts of the generated wall itself; shapes: kind -> what else was done to each of the light rows (prepare.grooved)"""
+    """prepare.wall's light parts with their merlons and rolls laid anew, and the blocks as flat stones (lids) -> (those, their far copies and the
+    blocks'). dense: the same parts of the generated wall itself; shapes: kind -> what else was done to each of the light rows (prepare.grooved)"""
     near, far = ({k: [] for k in ("foot", "collar", "merlons", "lids")} for _ in range(2))
+    far["courses"] = []
     for kind in ("foot", "collar"):
         for run, whole, shape in zip(parts[kind], dense[kind], shapes[kind]):
             surface, islands = Surface(whole.s.moved(shape)), Islands(run.s)
@@ -398,6 +424,7 @@ def even(parts, dense, shapes):
         surface, islands = Surface(whole.s), Islands(run.s)
         near["lids"].append(lids(surface, run, islands))
         far["lids"].append(lids(surface, run, islands, near=False))
+        far["courses"].append(blocks(surface, run, islands))
     for m, whole in zip(parts["merlons"], dense["merlons"]):
         surface, islands = Surface(whole), Islands(m.pick(np.abs(m.P[:, :, 0]).max(1) < MERLON / 2 + 0.06))
         near["merlons"].append(merlon(surface, islands))

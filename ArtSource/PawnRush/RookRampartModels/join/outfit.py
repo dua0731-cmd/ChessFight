@@ -22,6 +22,7 @@ ROOF = dict(x=9.75, y=33.45, z=105.0, pole=2.9, top=44.2)  # the gatehouse's two
 CRANE = dict(crown=3.75, floor=0.95, merlon=1.2, body=2.15, foot=2.6, low=-7.0)  # the ridden rook: its floor lies at y 0
 # an iron ring on the knight's collar, in the knight's frame
 RING = dict(at=(-0.8812, 2.6949, -0.0601), out=(-0.9844, 0.1758, 0.0033), round=0.3233, bar=0.1117)
+OAK = 3.0  # metres: how large the ordered picture of oak lies on the wood (wood.py); it repeats
 LINK = dict(long=0.8, wide=0.54, eye=(1.4, 0.25), first=0.884, pitch=0.525, over=2.9)  # the cranes' chains, as RookRampartChains.cs lays them
 
 
@@ -71,26 +72,20 @@ def boards(planks, x0, x1, z0, z1, top=0.0, thick=0.2, sets=1, turned=False, lif
 def edged(q, bend=25.0):
     """a quarter of a post (x and z from -0.5 to 0) with a clean edge: its round corner is as narrow as two dots of the normal picture, and where one side is
     in the sun and the other in the sky's light, it drew a black line with steps. Each half of the corner now belongs to its own side: it bends away from it by
-    no more than `bend` degrees, and carries on the side's picture, mirrored at the side's end. The shape stays"""
+    no more than `bend` degrees. The shape stays"""
     out = []
     for near, along in ((0, 2), (2, 0)):  # the side at near = -0.5, which runs along the other axis
         h = q.clip(q.P[:, :, along] - q.P[:, :, near])
         flat = np.cross(h.P[:, 1] - h.P[:, 0], h.P[:, 2] - h.P[:, 0])
         flat = -flat[:, near] / np.maximum(np.linalg.norm(flat, axis=1), 1e-12) > 0.985
-        P = h.P.astype(np.float64)
-        side = P[flat].reshape(-1, 3)
-        end = side[:, along].min()
-        k = np.linalg.lstsq(np.stack([side[:, 1], side[:, along], np.ones(len(side))], 1), h.UV[flat].reshape(-1, 2), rcond=None)[0]
-        a, b = np.maximum(0.5 + P[:, :, near], 0), np.maximum(0.5 + P[:, :, along], 0)
-        over = np.hypot(a, end - P[:, :, along])  # how far round the corner
-        uv = np.stack([P[:, :, 1], end + over, np.ones_like(over)], 2) @ k
+        a, b = (np.maximum(0.5 + h.P[:, :, i].astype(np.float64), 0) for i in (near, along))
         t = np.radians(bend) * np.clip(2 * a / np.maximum(a + b, 1e-9), 0, 1) ** 1.5
         n = h.N.astype(np.float64)
         level = np.hypot(n[:, :, 0], n[:, :, 2])
         m = n.copy()
         m[:, :, near], m[:, :, along] = -np.cos(t) * level, -np.sin(t) * level
         c = ~flat & (np.abs(h.N[:, :, 1]).max(1) < 0.98)
-        out.append(S.Soup(h.P, np.where(c[:, None, None], m, n).astype(np.float32), np.where(c[:, None, None], uv, h.UV).astype(np.float32)))
+        out.append(S.Soup(h.P, np.where(c[:, None, None], m, n).astype(np.float32), h.UV))
     return joined(out)
 
 
@@ -105,8 +100,9 @@ def leg(siege):
     return joined([s, flipped(s, 2)])
 
 
-def timber(leg, length, w, d, piece=1.5):
-    """a beam along y from 0 to length: the post's foot at both ends, its middle again and again between them, mirrored at every joint"""
+def timber(leg, length, w, d, piece=1.5, own=0):
+    """a beam along y from 0 to length: the post's foot at both ends, its middle again and again between them, mirrored at every joint. own: beams of
+    different numbers lie elsewhere on the oak"""
     n = 2 * max(1, int(round(length / piece / 2)))  # an odd number would end on the wrong side of a joint: a step with the sky in it
     foot, mid = 1.05, 0.75  # how much of the post an end and a middle piece use
     k = length / (2 * foot + (n - 2) * mid)
@@ -120,7 +116,22 @@ def timber(leg, length, w, d, piece=1.5):
         out.append(S.Soup((t.P + np.array([0, at, 0], np.float32)) * size, t.N, t.UV))
     t = flipped(leg, 1)
     out.append(S.Soup((t.P + np.array([0, length / k, 0], np.float32)) * size, t.N, t.UV))
-    return joined(out)
+    return grained(joined(out), w, d, own)
+
+
+def grained(s, w, d, own):
+    """a beam along y, w x d across, in the ordered oak (wood.py) at its true size: its streaks run up the beam, and the picture lies round it from side to
+    side. The post's own picture, drawn out over fifteen metres, had two dots to a hand's breadth"""
+    n = np.cross(s.P[:, 1] - s.P[:, 0], s.P[:, 2] - s.P[:, 0])
+    x, y, z = np.moveaxis(s.P.astype(np.float64), 2, 0)
+    east = np.abs(n[:, 0]) >= np.abs(n[:, 2])
+    side = np.where(east, np.where(n[:, 0] > 0, 0, 2), np.where(n[:, 2] > 0, 1, 3))[:, None]
+    round_ = np.choose(side, [z, (d + w) / 2 - x, d + w - z, 1.5 * (d + w) + x])
+    round_ = round_ + (0.06 if own % 2 else -0.06) * y  # a little askew, so that a knot does not come again right above itself
+    end = (np.abs(n[:, 1]) > 0.7 * np.linalg.norm(n, axis=1))[:, None]
+    round_, up = np.where(end, x, round_), np.where(end, z, y)
+    at = np.stack([round_ / OAK + own * 0.618 % 1, up / OAK + own * 0.414 % 1], -1)
+    return S.Soup(s.P, s.N, at.astype(np.float32))
 
 
 def lying(s, along):
@@ -255,7 +266,8 @@ def strut(post, a, b, thick):
     """a square beam from the point a to the point b"""
     a, b = np.float64(a), np.float64(b)
     long = np.linalg.norm(b - a)
-    return moved(D.axes(timber(post, long, thick, thick), toward((b - a) / long)), *a)
+    own = int(np.abs(np.rint(10 * (a + 3 * b))).sum())  # the near and the far copy of a beam wear the same
+    return moved(D.axes(timber(post, long, thick, thick, own=own), toward((b - a) / long)), *a)
 
 
 def slotted(shell):
@@ -276,7 +288,7 @@ def slotted(shell):
 
 def lining(shell, post):
     """the siege tower's hides seen from within, where one climbs: the outside of each is brought over to the hide opposite it, which looks the same way from
-    within, its beams pressed almost flat; and the inner sides of the posts that stand free"""
+    within, its beams pressed almost flat; and, apart from them, the inner sides of the posts that stand free"""
     at, to = [2.9, 3.07, 3.25, 3.6], [3.02, 3.0, 2.945, 2.92]  # how far out a hide's outside lies -> how far out its copy lies within
     out = []
     side = shell.slab(1, 1.26, 17.07).slab(2, -3.0, 3.0)
@@ -286,11 +298,12 @@ def lining(shell, post):
         out.append(K.spread(side.cut(0, -2.95 * k, -k), 0, a, b))
     front = D.turned(shell.slab(1, 1.26, FLOORS[-1]).slab(0, -3.0, 3.0).cut(2, -2.95, -1), 180)
     out.append(K.spread(front, 2, at, [-v for v in to]))
+    posts = []
     for k in (1, -1):
         for y, z in ((0, 3.03), (FLOORS[-1] - 0.02, -3.03)):  # their outer sides close the corner behind the shell's own
-            t = moved(timber(post, 17.1 - y, 0.49, 0.48), 2.975 * k, y, z)
-            out.append(facing(t.cut(0, 3.05 * k, -k), (-k, 0, 0), (0, 0, -1), (0, 0, 1)))
-    return joined(out)
+            t = moved(timber(post, 17.1 - y, 0.49, 0.48, own=k + int(z)), 2.975 * k, y, z)
+            posts.append(facing(t.cut(0, 3.05 * k, -k), (-k, 0, 0), (0, 0, -1), (0, 0, 1)))
+    return joined(out), joined(posts)
 
 
 def siege(shell, planks, ladder, post):
@@ -309,7 +322,15 @@ def siege(shell, planks, ladder, post):
         rise = b - a + 0.5
         lean = 0.6 * rise / (b - a)
         ladders.append(leaning(stout(ladder, np.hypot(rise, lean), 0), np.arctan2(lean, rise), x, a, 1.8))
-    return [("siege", joined([slotted(shell), lining(shell, post)])), ("planks", joined(floors)), ("ladder", joined(ladders))]
+    hides, posts = lining(shell, post)
+    return [("siege", joined([slotted(shell), hides])), ("timber", posts), ("planks", joined(floors)), ("ladder", joined(ladders))]
+
+
+def rungs(ladder):
+    """from where to where, in y, every rung of a ladder reaches"""
+    y = np.sort(ladder.cut(0, -0.05, 1).cut(0, 0.05, -1).P[:, :, 1].ravel())  # between the rails there are only the rungs
+    gap = np.flatnonzero(np.diff(y) > 0.05)
+    return y[np.r_[0, gap + 1]], y[np.r_[gap, len(y) - 1]]
 
 
 def stout(ladder, length, middles):
@@ -319,9 +340,7 @@ def stout(ladder, length, middles):
     top = a + one * (times - middles)
     s = joined([ladder.cut(1, a, -1), moved(ladder.cut(1, top if middles else top - 0.01, 1), y=a - top)])  # without a middle its two ends lap over a little
     high, side = float(s.box()[1][1]), float(ladder.box()[1][0])
-    y = np.sort(s.cut(0, -0.05, 1).cut(0, 0.05, -1).P[:, :, 1].ravel())  # between the rails there are only the rungs
-    gap = np.flatnonzero(np.diff(y) > 0.05)
-    lo, hi = y[np.r_[0, gap + 1]], y[np.r_[gap, len(y) - 1]]
+    lo, hi = rungs(s)
     at = (lo + hi) / 2
     to = np.linspace(at[0] * STOUT, length - (high - at[-1]) * STOUT, len(at))
     half = (hi - lo) / 2 * STOUT
@@ -454,7 +473,7 @@ def wall3_face(x):
 def gantry(post, x):
     """a crane's frame: four legs, a tie on every two of them, two beams over the yard on the ties, and knees that keep it upright"""
     zs, zn = wall2_inner(x) - 7.5, wall3_face(x) + 9.4
-    beam = lambda length, w, d: timber(post, length, w, d, 1.5 * max(w, d) / 0.6)  # noqa: E731
+    beam = lambda length, w, d: timber(post, length, w, d, 1.5 * max(w, d) / 0.6, own=len(s))  # noqa: E731
     s = []
     for e in (-2.2, 2.2):
         for z, y, way in ((zs, FLOOR2, 1), (zn, FLOOR3, -1)):
@@ -480,10 +499,10 @@ def statics(have, far=False):
         post = (have.get("lighter") or lighter(have))["post"]
     planks, ladder = reversible(g("planks")), g("ladder")
     for n, x, wheel in zip(("rook", "knight"), CRANES, (CRANES[0] - 5, CRANES[1] + 5)):
-        out["gantry " + n] = ("siege", gantry(post, x))
+        out["gantry " + n] = ("timber", gantry(post, x))
         y, z = FLOOR3 + 2.1, wall3_face(wheel) + 6.5  # the treadwheel turns on an axle between two trestles
         feet = [strut(post, (wheel + e, FLOOR3 - 0.05, -(z + f * 1.35)), (wheel + e, y + 0.25, -(z + f * 0.08)), 0.3) for e in (-0.82, 0.82) for f in (-1, 1)]
-        out["wheel trestles " + n] = ("siege", joined(feet))
+        out["wheel trestles " + n] = ("timber", joined(feet))
         out["wheel axle " + n] = ("ladder", moved(D.axes(rail(ladder, 2.1, 1.3), toward(np.array([1.0, 0, 0]))), wheel - 1.05, y, -z))
     # what the knight is set down on
     out["landing"] = ("planks", moved(boards(planks, -2.2, 2.2, -2.2, 2.2, 0.05, 0.1, sets=2), CRANES[1], FLOOR3, -(wall3_face(CRANES[1]) + 3.5)))

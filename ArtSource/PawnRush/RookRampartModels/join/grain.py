@@ -16,7 +16,7 @@ CELL = 0.46  # metres: one look at a cloudless piece of a slab reaches so far; t
 LIGHT, HUE = 1.3, 0.5  # how strong its light and dark and its turn to orange are against the ordered picture's own (tried beside the concept; with all of
 # its orange a white stone looks stained, and dy wants it whiter and greyer than the concept)
 SHADE = 0.03  # how far a whole stone is lighter or darker than its neighbours
-LIES = {"wall": "wall", "tower": "tower", "rook": "tower", "gate": "gate", "floor": "floor", "board light": "floor", "board dark": "floor"}
+LIES = {"wall": "wall", "tower": "tower", "rook": "tower", "gate": "gate", "floor": "floor", "board light": "board", "board dark": "board"}
 EYE = np.array([0.2126, 0.7152, 0.0722], np.float32)
 
 
@@ -93,7 +93,7 @@ def told(soups, n):
 
 
 def stones(name, piece):
-    """[(soup, stone)] (told) of a prepared piece, its near stones first; the floor's are the blocks as large as they lie in a floor"""
+    """[(soup, stone)] (told) of a prepared piece, its near stones first; the floor's and the board's are the stones as large as they lie there"""
     out = []
 
     def add(s, which=lambda p: np.zeros(len(p), np.int64)):
@@ -103,6 +103,9 @@ def stones(name, piece):
         k, at = paving.WIDE / paving.COURSE, paving.PLACES
         for i, long in enumerate(paving.LONG):
             add(paving.quads(np.array([[0, long * k]]), np.array([[0, paving.WIDE]]), at[i : i + 1, [0, 2]], at[i : i + 1, [1, 3]], 0.0))
+    elif name == "board":
+        for look in range(4):
+            add(paving.square(4.0 * look, 0.0, paving.SQUARE, 0.0, look))
     elif name == "gate":
         for s in (piece["soup"], piece["far"]):
             add(s)
@@ -146,5 +149,6 @@ def grain(name, piece, n, looks, dots, seed):
 def over(pics, have, slabs):
     """pics: material -> (colour, normal) -> the same with the grain on the stone. have: the prepared pieces, slabs: the ordered picture (h, w, 3), bytes"""
     looks, dots = clouds(slabs)
-    made = {n: grain(n, have.get(n), len(pics[n][0]), looks, dots, 11 + 3 * i) for i, n in enumerate(("wall", "tower", "gate", "floor"))}
+    size = {n: len(pics[m][0]) for m, n in LIES.items()}
+    made = {n: grain(n, have.get(n), size[n], looks, dots, 11 + 3 * i) for i, n in enumerate(("wall", "tower", "gate", "floor", "board"))}
     return {n: (srgb8(linear(c) * made[LIES[n]]), k) if n in LIES else (c, k) for n, (c, k) in pics.items()}

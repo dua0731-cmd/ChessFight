@@ -8,6 +8,7 @@ LUM = np.array([0.2126, 0.7152, 0.0722], np.float32)
 STONE = "DDD4C0"  # what the stones' middle becomes: white leaning to grey, a breath of ivory (the round's light and grade bring back more of it)
 FLOOR = "CEC6B3"  # the floors': the same stone a step darker, as where people walk; under the open sky it shines the brightest of all
 WOOD = "AC7452"  # every timber's: as bright and as orange beside the stone as in the concept, so that a ladder stands out from its wall
+MANE = "E3A97C"  # the great knight's mane: in the game's light the honey it was ordered in; its block was ordered in every timber's brown
 ROOF = "3C66B0"  # the gatehouse's shingles: the banners' blue, a little quieter than in the concept
 ROOK = "8391B5"  # the garrison's own rooks, which move (drill rooks, defenders, the crane's): the blue of the roofs in stone, so that what moves is told from what stands
 BOARD = ("ECE8DE", "654B39")  # the drill square's light and dark slabs
@@ -72,12 +73,20 @@ def eaves(pic, relief):
     return (relief * (1 - wood) + np.float32([128, 128, 255]) * wood + 0.5).astype(np.uint8)
 
 
-def timber(pic, code=WOOD, contrast=1.0):
-    """wood brought to one brown, the iron on it left grey: told apart by how strong the colour is (blue shingles are no wood)"""
+def carved(pic, mane=MANE):
+    """the great knight: the brown block and its honey mane, each brought to its own; told apart by their hue"""
+    c = linear(pic)
+    k = np.clip((c[..., 1] / np.maximum(c[..., 0], 1e-5) - 0.24) / 0.04, 0, 1)
+    return (timber(pic, only=k < 0.5) * (1 - k[..., None]) + timber(pic, mane, only=k > 0.5) * k[..., None] + 0.5).astype(np.uint8)
+
+
+def timber(pic, code=WOOD, contrast=1.0, only=True):
+    """wood brought to one brown, the iron on it left grey: told apart by how strong the colour is (blue shingles are no wood). only: the spots whose middle
+    becomes `code`"""
     c = pic.astype(np.float32)
     strong = (c.max(-1) - c.min(-1)) / np.maximum(c.max(-1), 1)
     k = np.clip((strong - 0.3) / 0.25, 0, 1)[..., None]
-    wood = (strong > 0.55) & (c[..., 0] > c[..., 2])
+    wood = (strong > 0.55) & (c[..., 0] > c[..., 2]) & only
     lum = linear(pic) @ LUM
     mid = np.median(lum[wood & (lum > 0.004)])
     brown = srgb8(of(code) * ((lum / mid) ** contrast)[..., None])

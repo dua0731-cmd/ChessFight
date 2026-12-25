@@ -30,6 +30,7 @@ import outfit as O  # noqa: E402
 import pieces as Q  # noqa: E402
 import place as P  # noqa: E402
 import soup as S  # noqa: E402
+import wood as WD  # noqa: E402
 from paths import REPO, asset  # noqa: E402
 
 GAME = "Assets/Resources/RookRampart"
@@ -38,8 +39,9 @@ MODEL_META = "ArtSource/Common/ModelImportTemplate.fbx.meta"
 COLOUR_META, NORMAL_META = ("Assets/Art/RoyalClockTower/Textures/CT_Stone_%s.png.meta" % n for n in ("Albedo", "Normal"))
 MATERIAL = "Assets/Resources/RoyalClockTower/Materials/CT_Stone.mat"
 CHUNK = 18.0  # a long wall is drawn in pieces about this long, so that only the near ones are drawn whole
-SIZES = dict(wall=2048, tower=2048, gate=2048, siege=2048, rock=2048, floor=2048)  # pictures wider than 1024
-SHARED = {"rook": "tower", "board light": "floor", "board dark": "floor"}  # whose normal picture is another's
+SIZES = {n: 2048 for n in ("wall", "tower", "gate", "siege", "rock", "floor", "rammed", "board light", "board dark")}  # pictures wider than 1024
+SHARP = dict(rammed=2048)  # normal pictures that are as wide as the colours, not half as wide: that floor lives by its relief
+SHARED = {"rook": "tower", "board dark": "board light"}  # whose normal picture is another's
 EDGE = dict(x=(-34.0, 36.0), z=(-0.5, 64.0))  # the picture that says how far the bare earth's edge is (RR_Ground.shader) lies over this
 SHADER = ART + "/Shaders/RR_Ground.shader"
 WATER, WAVES = "Assets/Art/PawnRushMap/Shaders/PR_Water.shader", "Assets/Art/PawnRushMap/Resources/PR_Water_Normal.png"  # the other maps' water
@@ -220,7 +222,7 @@ def castle(folder, have, total):
             objects = {}
             for n in names:
                 m, s = src[n]
-                if m in ("floor", "dark"):
+                if m in ("floor", "rammed", "dark"):
                     if not light:
                         (beyond if zone == "way" else flat)[n] = [(m, s)]
                     continue
@@ -322,8 +324,9 @@ def png(path, im, width, template, kind, **changes):
     return guid(path)
 
 
-def material(name, colour=None, normal=None, base=(1, 1, 1), smooth=DULL):
-    """a URP Lit material: the clock tower's stone with other pictures, no smoothness in the picture's alpha"""
+def material(name, colour=None, normal=None, base=(1, 1, 1), smooth=DULL, mask=None):
+    """a URP Lit material: the clock tower's stone with other pictures, no smoothness in the picture's alpha. mask: a picture that tells how smooth every
+    spot is (alpha) and how much of the sky it sees (green), instead of smooth"""
     path = "%s/Materials/%s.mat" % (GAME, name)
     out, slot = [], None
     for line in open(asset(MATERIAL), encoding="utf-8").read().split("\n"):
@@ -334,15 +337,17 @@ def material(name, colour=None, normal=None, base=(1, 1, 1), smooth=DULL):
             line = "  m_Name: " + name
         elif key == "- _SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A" or key == "- _NORMALMAP" and not normal:
             continue
+        elif key == "- _NORMALMAP" and mask:
+            line = "  - _METALLICSPECGLOSSMAP\n  - _NORMALMAP\n  - _OCCLUSIONMAP"
         elif key == "m_ValidKeywords" and not normal:
             line = "  m_ValidKeywords: []"
-        elif key == "m_Texture" and slot in ("_BaseMap", "_MainTex", "_BumpMap"):
-            g = normal if slot == "_BumpMap" else colour
+        elif key == "m_Texture" and slot in ("_BaseMap", "_MainTex", "_BumpMap", "_MetallicGlossMap", "_OcclusionMap"):
+            g = normal if slot == "_BumpMap" else mask if slot in ("_MetallicGlossMap", "_OcclusionMap") else colour
             line = "        m_Texture: " + ("{fileID: 2800000, guid: %s, type: 3}" % g if g else "{fileID: 0}")
         elif key == "m_Scale":
             line = "        m_Scale: {x: 1, y: 1}"
         elif key == "- _Smoothness":
-            line = "    - _Smoothness: %g" % smooth
+            line = "    - _Smoothness: %g" % (1 if mask else smooth)
         elif key == "- _SmoothnessTextureChannel":
             line = "    - _SmoothnessTextureChannel: 0"
         elif key in ("- _BaseColor", "- _Color"):
@@ -449,12 +454,18 @@ def pictures(folder, have):
     for slot, (im, normal) in P.pictures(have, folder).items():
         n = asset_name(slot)
         size = SIZES.get(slot, 1024)
-        g = png("%s/Textures/%s_Albedo.png" % (ART, n), im, size, COLOUR_META, "colour")
+        more = dict(aniso=8) if slot in ("timber", "rammed") else {}  # looked at along their length
+        g = png("%s/Textures/%s_Albedo.png" % (ART, n), im, WD.SIZES.get(slot, size), COLOUR_META, "colour", **more)
+        k = None
         if slot in SHARED:
             k = guid("%s/Textures/%s_Normal.png" % (ART, asset_name(SHARED[slot])))
-        else:
-            k = png("%s/Textures/%s_Normal.png" % (ART, n), normal, max(512, size // 2), NORMAL_META, "normals")
-        material(n, g, k, smooth=SMOOTH.get(slot, DULL))
+        elif normal is not None:
+            k = png("%s/Textures/%s_Normal.png" % (ART, n), normal, SHARP.get(slot, max(512, size // 2)), NORMAL_META, "normals", **more)
+        mask = None
+        if slot == "rammed":
+            im = pickle.load(open(os.path.join(folder, "rammed.pkl"), "rb"))[2]
+            mask = png("%s/Textures/%s_Mask.png" % (ART, n), im, 1024, COLOUR_META, "sky and smoothness", sRGBTexture=0, **more)
+        material(n, g, k, smooth=SMOOTH.get(slot, DULL), mask=mask)
         if slot in FAR:
             material(n + "Far", g, smooth=SMOOTH.get(slot, DULL))
     ground(folder)

@@ -226,6 +226,9 @@ namespace ChessFight.PawnRush
         readonly HashSet<ICharacterDriver> shaken = new HashSet<ICharacterDriver>();
         long shakenPush = long.MinValue;
 
+        /// <summary>R1153 12-25: a climber the push let go, on the PC that judged it (RookRampartSound sends it on as a course hit).</summary>
+        public event Action<ICharacterDriver> ShookOff;
+
         public int Index => index;
 
         public void Configure(int ladder, NoClimbSurface pastUpright, float lengthMetres, float widthMetres)
@@ -257,7 +260,7 @@ namespace ChessFight.PawnRush
             if (push != shakenPush) { shaken.Clear(); shakenPush = push; }
             // The climbers' side is the ladder's local -z.
             RampartShake.Off(transform.TransformPoint(new Vector3(0f, length * .5f, -.45f)), new Vector3(width * .5f + .45f, length * .5f, .75f),
-                             transform.rotation, StartRotation * new Vector3(0f, -.5f, -2.5f), .6f, shaken);
+                             transform.rotation, StartRotation * new Vector3(0f, -.5f, -2.5f), .6f, shaken, ShookOff);
         }
     }
 
@@ -268,7 +271,8 @@ namespace ChessFight.PawnRush
     {
         static readonly Collider[] near = new Collider[256];
 
-        public static int Off(Vector3 centre, Vector3 halfExtents, Quaternion turn, Vector3 push, float knockdown, HashSet<ICharacterDriver> done)
+        public static int Off(Vector3 centre, Vector3 halfExtents, Quaternion turn, Vector3 push, float knockdown, HashSet<ICharacterDriver> done,
+                              Action<ICharacterDriver> told = null)
         {
             int n = Physics.OverlapBoxNonAlloc(centre, halfExtents, near, turn, ~0, QueryTriggerInteraction.Ignore), count = 0;
             for (int i = 0; i < n; i++)
@@ -278,6 +282,7 @@ namespace ChessFight.PawnRush
                 var hits = near[i].GetComponentInParent<IHitReceiver>();
                 if (hits == null) continue;
                 hits.ApplyHit(push, knockdown, 0f, true);
+                told?.Invoke(driver);
                 count++;
             }
             return count;
@@ -493,6 +498,9 @@ namespace ChessFight.PawnRush
         readonly HashSet<ImportedObstacleActor> struck = new HashSet<ImportedObstacleActor>();
         long struckSlide = long.MinValue;
 
+        /// <summary>R1153 12-25: a pawn it swept away, on the PC that gave the knock (RookRampartSound sends it on as a course hit).</summary>
+        public event Action<ImportedObstacleActor> Struck;
+
         public void Configure(Vector3 travelLocal, float delaySeconds, float slideSeconds, Renderer linePicture, Material rest, Material glow, Material sliding)
         {
             travel = travelLocal;
@@ -544,6 +552,7 @@ namespace ChessFight.PawnRush
                 var actor = ImportedObstacleActor.Find(overlaps[i]);
                 if (actor == null || !actor.CanReceiveObstacle || !struck.Add(actor)) continue;
                 actor.AddObstacleHit(dir * push + Vector3.up * lift, knockdown);
+                Struck?.Invoke(actor);
             }
         }
 
@@ -676,6 +685,9 @@ namespace ChessFight.PawnRush
         readonly HashSet<ICharacterDriver> shaken = new HashSet<ICharacterDriver>();
         long shakenGust = long.MinValue;
 
+        /// <summary>R1153 12-25: a climber the gust threw off, on the PC that judged it (RookRampartSound sends it on as a course hit).</summary>
+        public event Action<ICharacterDriver> ThrewOff;
+
         public int Thrown { get; private set; }
 
         public void Configure(Transform[] stripChain, float lengthMetres, float widthMetres)
@@ -702,7 +714,7 @@ namespace ChessFight.PawnRush
             // Local x -1.05 .. 0.15 (out from the cloth: a climber hanging by its hands hangs a metre out at 40 degrees), y
             // from the hem to 0.15 under the rod (not the feet of whoever stands on the ledge's lip over the lower length).
             Thrown += RampartShake.Off(transform.TransformPoint(new Vector3(-.45f, -length * .5f - .075f, 0f)), new Vector3(.6f, length * .5f - .075f, width * .5f + .3f),
-                                       transform.rotation, StartRotation * new Vector3(-3f, -1f, 0f), .6f, shaken);
+                                       transform.rotation, StartRotation * new Vector3(-3f, -1f, 0f), .6f, shaken, ThrewOff);
         }
 
         void LateUpdate() => Flutter(ObstacleClock.Now + phase);

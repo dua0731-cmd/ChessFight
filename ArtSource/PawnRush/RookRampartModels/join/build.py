@@ -17,6 +17,7 @@ FACE, ROLL = -0.28, 0.08  # prepare.py's
 FOOT, COURSE, COLLAR, LIP = 1.08, 1.28, 0.72, 0.18  # heights: foot roll, a course, collar roll, the flat stones over it
 SILL, PARAPET, MERLON, PITCH = 1.1, 1.5, 2.44, 4.0  # a parapet: how high it is between its merlons, how thick; how long a merlon is, from one to the next
 THICK = 10.5
+KERB = 0.8  # how wide the row of cut stones is along a wall top's open edge
 SUNK = 0.1  # how deep the roll inside a parapet stands in the floor
 LAP, ON = 0.12, 0.35  # at an opening: so far the wall's own stones end behind it, so far the roll at the floor's edge runs on behind it
 LEAN, TURN = 2.2, 0.3  # where a face that only touches a round tower turns into it, from the tower's middle; how round that corner is
@@ -474,24 +475,26 @@ class Mason:
 
 
 def walk(p, q, y, bent=0):
-    """the floor of a wall's walk, its rows across it. bent: which end (-1, 1) turns into a round tower: from there on its edge keeps inside that tower"""
+    """the floor of a wall's walk as (rammed stone, kerb): the top of a wall that is cut stone outside and rammed rubble inside. The parapet stands on one
+    row of cut stones, the kerb is the other's. bent: which end (-1, 1) turns into a round tower: from there on its edge keeps inside that tower"""
     length, _ = along(p, q)
-    foot = PARAPET - 0.1  # whole stones begin at the parapet's foot; under it a strip of their own, seen where there is no parapet
-    lip = -INSIDE + 0.02  # on the roll that is the floor's edge, which is flat there; nearer to the front its rim showed in the joints of the face
-    s = joined([V.floor(0.0, length, a, b, y, north=True) for a, b in ((lip, foot), (foot, THICK))])
+    # it begins on the roll that is the floor's edge, which is flat there; nearer to the front its rim showed in the joints of the face
+    out = [V.top(0.0, length, -INSIDE + 0.02, THICK - KERB, y), V.floor(0.0, length, THICK - KERB, THICK, y)]
     if bent:
         end = LEAN if bent < 0 else length - LEAN
-        s = joined([s.cut(0, end, -bent), s.cut(0, end, bent).cut(2, -PARAPET + 0.15, -1)])
-    return stand(s, p, q)
+        out = [joined([s.cut(0, end, -bent), s.cut(0, end, bent).cut(2, -PARAPET + 0.15, -1)]) for s in out]
+    return V.rammed(stand(out[0], p, q)), stand(out[1], p, q)
 
 
-def board(y=W2 + 0.012, n=9, size=3.6, x0=-16.2, z0=54.3):
-    """the drill square, every square of a few large stones -> [("board light", soup), ("board dark", soup)]"""
+def board(y=W2 + 0.012, n=9, size=V.SQUARE, x0=-16.2, z0=54.3):
+    """the drill square, every square one slab -> [("board light", soup), ("board dark", soup)]"""
     rng = np.random.default_rng(4)
     out = {"board light": [], "board dark": []}
+    looks = np.full((n + 1, n + 1), -1)
     for c in range(n):
         for r in range(n):
-            out["board dark" if (c + r) % 2 == 0 else "board light"].append(V.square(x0 + c * size, z0 + r * size, size, y, rng))
+            looks[c, r] = rng.choice([k for k in range(4) if k not in (looks[c - 1, r - 1], looks[c - 1, r + 1])])  # not as the last two of its colour
+            out["board dark" if (c + r) % 2 == 0 else "board light"].append(V.square(x0 + c * size, z0 + r * size, size, y, looks[c, r], rng))
     return [(k, joined(v)) for k, v in out.items()]
 
 
@@ -599,7 +602,9 @@ class Castle:
         for a, b in doors:
             self.add(name, "wall", stand(m.edge(a - ON, b + ON, floor, whole=True), p, q))  # into the stones that end the parapet there
         # it runs on under the parapet; at a corner two walks lie over each other, one a finger lower
-        self.add(name + " walk", "floor", walk(p, q, floor + (0.0 if "wing" in name else 0.01), bent))
+        floor_, kerb = walk(p, q, floor + (0.0 if "wing" in name else 0.01), bent)
+        self.add(name + " walk", "rammed", floor_)
+        self.add(name + " kerb", "floor", kerb)
         deep = 0.62 if high else 0.5
         c, d = min(0.0, 0.3 - reach[0]), length + max(0.0, reach[1] - 0.3)  # behind what runs on, too
         self.add(name + " back", "dark", put(moved(backing(d - c, bottom - 1, floor + 0.9 if not gap else floor - 0.1, deep), c)))
@@ -711,9 +716,9 @@ class Castle:
     def middle(self):
         for i, (n, (p, q, first)) in enumerate(MIDDLE.items()):
             self.curtain(n, p, q, first, 0.0, W2, 31 + i, DITCH, bare=BRIDGES if n == "middle E" else None, close=(4.0, 99.0))
-            # the walk is slanted: what of it would lie on the great tower's floor goes
-            m, s = self.out[n + " walk"]
-            self.out[n + " walk"] = (m, s.cut(0, GREAT[1] - 0.05, 1) if n == "middle E" else s.cut(0, GREAT[0] + 0.05, -1))
+            for part in (" walk", " kerb"):  # the walk is slanted: what of it would lie on the great tower's floor goes
+                m, s = self.out[n + part]
+                self.out[n + part] = (m, s.cut(0, GREAT[1] - 0.05, 1) if n == "middle E" else s.cut(0, GREAT[0] + 0.05, -1))
 
     def inner(self):
         for i, (n, (p, q, first)) in enumerate(INNER.items()):
@@ -743,7 +748,7 @@ class Castle:
                 self.add("great tower", "wall", put(m.edge(a - ON, b + ON, W2 - 0.05, whole=True)))
                 u, v = GREAT_WAYS[f]
                 x = (x1 - rim - 0.1, x1 + 0.9) if f == "E" else (x0 - 0.9, x0 + rim + 0.1)
-                self.add("great tower ways", "floor", V.floor(*x, u - 0.1, v + 0.1, W2 - 0.015, north=True))  # a finger under the wall's own walk
+                self.add("great tower ways", "rammed", V.rammed(V.top(*x, u - 0.1, v + 0.1, W2 - 0.015)))  # a finger under the wall's own walk
             for a, b in ways:
                 c = (a == 0.0, b == length)
                 e = [(0.45 if q else 0.03) for q in c]
@@ -768,7 +773,7 @@ class Castle:
             self.post("great tower", x, z, sx, sz, low, low + COLLAR - 0.04)
         x, a, b = x1 - rim, z0 + rim, z1 - rim  # between the drill square and the parapet's foot
         for q in ((-x - 0.5, x + 0.5, a - 0.5, a + 0.2), (-x - 0.5, x + 0.5, b - 0.2, b + 0.5), (-x - 0.5, 0.2 - x, a, b), (x - 0.2, x + 0.5, a, b)):
-            self.add("great tower ways", "floor", V.floor(*q, W2 - 0.04, north=q[1] - q[0] < 1.0))
+            self.add("great tower ways", "rammed", V.rammed(V.top(*q, W2 - 0.04)))
 
     def house(self):
         x0, x1, z0, z1 = HOUSE
@@ -811,9 +816,9 @@ class Castle:
         for x, z, sx, sz in ((x1, z1, 1, 1), (x0, z1, -1, 1)):
             self.post("gatehouse top", x, z, sx, sz, low, ROOF + SILL - LIP - 0.04)
         turn = z0 + LEAN  # south of here the round towers stand in front of the sides
-        s = V.floor(x0 + 0.35, x1 - 0.35, z0 + 0.35, z1 - 0.35, ROOF + 0.02)
-        self.add("gatehouse roof", "floor", joined([s.cut(2, -turn, -1), s.cut(2, -turn, 1).slab(0, x0 + 1.4, x1 - 1.4)]))
-        self.add("gatehouse roof", "floor", V.floor(-BRIDGE - 0.5, BRIDGE + 0.5, z1 - 0.35, z1 + 0.03, ROOF))  # beside the bridge's own floor
+        s = V.top(x0 + 0.35, x1 - 0.35, z0 + 0.35, z1 - 0.35, ROOF + 0.02)
+        self.add("gatehouse roof", "rammed", V.rammed(joined([s.cut(2, -turn, -1), s.cut(2, -turn, 1).slab(0, x0 + 1.4, x1 - 1.4)])))
+        self.add("gatehouse roof", "rammed", V.rammed(V.top(-BRIDGE - 0.5, BRIDGE + 0.5, z1 - 0.35, z1 + 0.03, ROOF)))  # beside the bridge's own floor
         for i, (x, z, r, top, foot) in enumerate(HOUSE_TOWERS):
             self.round("gatehouse tower %d" % (i + 1), x, z, r, top, foot, 81 + i, close=(12.0, 99.0))
 
@@ -850,8 +855,8 @@ class Castle:
                 long, m.close = np.hypot(*np.diff(line, axis=0).T).sum(), (-99.0, 99.0)
                 row = larger(m.row("courses", 0, long / n, 0, COURSE), n)
                 self.add("keep way", "wall", put(A.lined(row, line, z0, FACE * n, self.kit.plain)))
-        self.add("keep walk", "floor", V.floor(-w, w, z + 0.6, rear - 0.35, floor + 0.01))
-        self.add("keep walk", "floor", V.floor(1.0 - w, w - 1.0, rear - 0.5, rear + 4.2, ROOF - 0.06))  # beside the way, as far as the rock behind it
+        self.add("keep walk", "rammed", V.rammed(V.top(-w, w, z + 0.6, rear - 0.35, floor + 0.01)))
+        self.add("keep walk", "rammed", V.rammed(V.top(1.0 - w, w - 1.0, rear - 0.5, rear + 4.2, ROOF - 0.06)))  # beside the way, as far as the rock behind it
         for i, (x, zt, r, top, low) in enumerate(KEEP_TOWERS):
             self.round("keep tower %d" % (i + 1), x, zt, r, top, low, 191 + i, close=(26.0, 99.0))
         # the bridge: its two sides with a roll as the floor's edge, the railings, which stand outside the walk, the piers
@@ -865,7 +870,7 @@ class Castle:
             s = joined(ends + [m.row("courses", -on, d + on, ROOF - 1.5, 1.5 - COLLAR), m.edge(-on, d + on, ROOF), m.rail(u, v, ROOF, 1.2, deep)])
             self.add("keep bridge", "wall", stand(s, a, b))
         self.add("keep bridge", "wall", core((0.5 - x, ROOF - 1.47, -zs[1] - 0.3), (x - 0.5, ROOF - 0.03, 0.3 - zs[0]), self.kit.plain))  # joints, underside
-        self.add("keep bridge walk", "floor", V.floor(0.25 - x, x - 0.25, zs[0] - 0.35, zs[1] + 3.0, ROOF + 0.015))
+        self.add("keep bridge walk", "rammed", V.rammed(V.top(0.25 - x, x - 0.25, zs[0] - 0.35, zs[1] + 3.0, ROOF + 0.015)))
         for k, zp in enumerate(np.arange(zs[0] + 6.0, zs[1] - 3.0, 9.0)):
             self.box("keep bridge pier %d" % (k + 1), -BRIDGE + 0.1, BRIDGE - 0.1, zp - 1.4, zp + 1.4, BAILEY, ROOF - 1.4, 111 + 4 * k, high=False)
 
@@ -883,7 +888,7 @@ class Castle:
             left = face == "W"  # its free end, toward the next section, lies to its left
             merlon = 3.48 if left else length - 3.48  # as far from the stone at that end as merlons are from each other
             self.add(name, "wall", put(m.battlement(0, length, floor, [merlon], free=(left, not left))))
-        self.add("way floor", "floor", V.floor(-x - 0.3, x + 0.3, KEEP[1], end, ROOF + 0.015))
+        self.add("way floor", "rammed", V.rammed(V.top(-x - 0.3, x + 0.3, KEEP[1], end, ROOF + 0.015)))
 
     def all(self):
         self.outer()

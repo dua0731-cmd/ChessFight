@@ -125,7 +125,7 @@ def wall(path, quarter, seams, tris=6000, size=2048):
     if tris is None:
         return dense
     l, *pics = light.lighten(s, pic["base"], tris, size)
-    near, far = laid(apart(l), dense, light.whole(*pics)[1])
+    near, far = laid(apart(l), dense)
     return dict(parts=near, far=far, pics=pics, tris=len(l))
 
 
@@ -139,12 +139,11 @@ def grooved(parts):
     return out, shapes
 
 
-def laid(parts, dense, relief, rows=0.45):
-    """the light parts as the rules lay them, and their far copies (LOD1): the merlons and the rolls as an even net over the generated ones (net.py), the
-    courses lightened row by row, so that the same stones lie in the same places. relief: the normal picture"""
+def laid(parts, dense):
+    """the light parts as the rules lay them, and their far copies (LOD1), the same stones in the same places: the merlons, the rolls and all that is far
+    as an even net over the generated ones (net.py)"""
     parts, shapes = grooved(parts)
     near, far = net.even(parts, dense, shapes)
-    far["courses"] = [W.Run(light.half(r.s, rows, round_=False, relief=relief), r.joints, r.name) for r in parts["courses"]]
     return {**parts, **near}, far
 
 

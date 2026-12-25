@@ -2,8 +2,9 @@
 
     python3 place.py <folder> <view>[=<picture name>] [...] [draft]
 
-folder: wall.pkl, tower.pkl, gate.pkl, ladder.pkl (prepare.py's), floor.pkl (paving.py's) and grass.png, earth.png, slabs.png. castle.pkl, the assembled map, is
-made on first use and again after every change of build.py. What has no generated piece yet is drawn in the grey box's plain colours.
+folder: wall.pkl, tower.pkl, gate.pkl, ladder.pkl (prepare.py's), floor.pkl (paving.py's), rammed.pkl (rammed.py's) and grass.png, earth.png, slabs.png,
+oak.png. castle.pkl, the assembled map, is made on first use and again after every change of build.py. What has no generated piece yet is drawn in the grey
+box's plain colours.
 As in Unity a face that looks away from the eye is not drawn: a piece that stands inside out shows here too (PITFALLS 198).
 """
 
@@ -22,7 +23,9 @@ import grain as GR  # noqa: E402
 import ground as G  # noqa: E402
 import light as L  # noqa: E402
 import outfit as O  # noqa: E402
+import paving as V  # noqa: E402
 import soup as S  # noqa: E402
+import wood as WD  # noqa: E402
 
 MOUND = (-30.0, -2.0, 7.5, 16.5, 1.5)  # x0, x1, z0, z1, top; its ramp starts 5 m farther out
 GROUND = dict(  # picture: its mean colour in the game (linear), how strong its light and dark, metres across, how far a look at it turns (radians)
@@ -206,13 +209,16 @@ def pictures(have, folder, stone=C.STONE):
     out["rook"] = (C.toward(have["tower"]["pics"][0], C.ROOK, seams=C.SEAMS), have["tower"]["pics"][1])
     for n in ("ladder", "siege", "wheel", "planks"):
         out[n] = (C.timber(have[n]["pics"][0]), have[n]["pics"][1])
-    out["knight"] = (C.calmer(have["knight"]["pics"][0], 0.5), have["knight"]["pics"][1])
+    out["knight"] = (C.carved(have["knight"]["pics"][0]), have["knight"]["pics"][1])
     out["roof"] = (C.shingles(have["roof"]["pics"][0]), C.eaves(*have["roof"]["pics"]))
     out.update({n: (C.toward(have[n]["pics"][0], code), have[n]["pics"][1]) for n, code in (("rock", C.ROCK), ("bush", C.LEAF)) if n in have})
     out = {n: L.whole(*p, B.joined(list(soups(have["tower" if n == "rook" else n])))) for n, p in out.items()}
-    for n, c in zip(("floor", "board light", "board dark"), (C.FLOOR, *C.BOARD)):
-        out[n] = (C.toward(floor, c), normal)
-    return GR.over(out, have, np.asarray(Image.open(os.path.join(folder, "slabs.png")).convert("RGB")))
+    out["floor"] = (C.toward(floor, C.FLOOR), normal)
+    out["rammed"] = pickle.load(open(os.path.join(folder, "rammed.pkl"), "rb"))[:2]  # its third picture is the game's (export.py)
+    slab, edge = V.slabs(floor, normal)
+    out.update({n: (C.toward(slab, c), edge) for n, c in zip(("board light", "board dark"), C.BOARD)})
+    ordered = lambda n: np.asarray(Image.open(os.path.join(folder, n + ".png")).convert("RGB"))  # noqa: E731
+    return WD.over(GR.over(out, have, ordered("slabs")), have, ordered("oak"))
 
 
 def facing(s, eye):

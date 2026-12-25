@@ -184,7 +184,7 @@ def seated(r, high, dark, seam=SEAM, reach=0.14):
             u = np.clip(away / reach, 0, 1)
             pull = np.minimum(pull, np.minimum(seam - envelope(along[on], z[on])(along), 0) * (1 - u * u * (3 - 2 * u)))
         P[:, 2] = np.where(left | right | low | top, seam, np.maximum(z + pull, seam))
-        P[low, 1], P[top, 1] = 0, high
+        P[left, 0], P[right, 0], P[low, 1], P[top, 1] = a, b, 0, high
         P = P.reshape(-1, 3, 3)
         flat = (P[:, :, 2] < seam + 1e-6).all(1)[:, None, None]  # what was deeper lies flat in the seam now and has no longer the light of a steep side
         out.append(S.Soup(P.astype(np.float32), np.where(flat, np.float32([0, 0, 1]), t.N), np.where(flat, dark, t.UV).astype(np.float32)))

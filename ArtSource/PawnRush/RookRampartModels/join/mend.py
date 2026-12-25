@@ -24,13 +24,12 @@ if __name__ == "__main__":
         if d.get("mended"):
             print(name, "is mended already")
             continue
-        relief = light.whole(*d["pics"])[1]
         if name == "wall":
-            d["parts"], d["far"] = M.laid(d["parts"], M.wall(sys.argv[2], tris=None, **M.MODELS["wall"]), relief)
+            d["parts"], d["far"] = M.laid(d["parts"], M.wall(sys.argv[2], tris=None, **M.MODELS["wall"]))
             for k in ("foot", "courses", "collar"):
                 print("  ", k, *[np.round(np.diff(r.joints), 2).tolist() for r in d["parts"][k]])
         else:
-            d["parts"], d["far"] = M.crowned(d["parts"], M.tower(sys.argv[3], tris=None, **M.MODELS["tower"]), relief)
+            d["parts"], d["far"] = M.crowned(d["parts"], M.tower(sys.argv[3], tris=None, **M.MODELS["tower"]), light.whole(*d["pics"])[1])
         d["mended"] = True
         with open(path, "wb") as f:
             pickle.dump(d, f)

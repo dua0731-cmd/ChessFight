@@ -377,16 +377,16 @@ namespace ChessFight.PawnRush
             foreach (var rod in RookRampartChains.Rods) Cover(transform, rod, Covered);
         }
 
-        // The drill rooks' lines are rows of painted stones let into the board: the board's own picture on the builder's strips, whose
+        // The drill rooks' lines are rows of painted stones let into the board: the floors' picture on the builder's strips, whose
         // looks (at rest, about to slide, sliding) DrillRook still changes. No glow: a strip that shines loses its stones and lies on
         // the board like a bar of plain red.
         void DrillLines()
         {
-            var stone = Library("RR | board light");
+            var stone = Library("RR | floor");   // the board's own squares are one slab each: no rows in its picture
             if (stone == null || stone.mainTexture == null) return;
-            var rest = Painted(stone, "rest", new Color(.37f, .46f, .69f));
-            var glow = Painted(stone, "glow", new Color(.86f, .64f, .43f));
-            var slide = Painted(stone, "slide", new Color(.77f, .36f, .31f));
+            var rest = Painted(stone, "rest", new Color(.43f, .54f, .86f));
+            var glow = Painted(stone, "glow", new Color(.98f, .75f, .54f));
+            var slide = Painted(stone, "slide", new Color(.88f, .43f, .39f));
             foreach (var rook in GetComponentsInChildren<DrillRook>(true)) rook.Repaint(LineMesh, rest, glow, slide);
         }
 
@@ -428,7 +428,7 @@ namespace ChessFight.PawnRush
             return mesh;
         }
 
-        // One of the six rows of stones in the board's picture (paving.py: PLACES of the blocks 7, 8, 11 and 21).
+        // One of the six rows of stones in the floors' picture (paving.py: PLACES of the blocks 7, 8, 11 and 21).
         static readonly Rect Row = Rect.MinMaxRect(8f / 2048f, 1414f / 2048f, 2032f / 2048f, 1719f / 2048f);
         readonly List<UnityEngine.Object> own = new List<UnityEngine.Object>();
     }
