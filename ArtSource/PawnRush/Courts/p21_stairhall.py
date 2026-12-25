@@ -1,5 +1,5 @@
 # R1192: the passage into 2-1 the grand stair hall (passage.py): the hall's cream panels in gold and its coffered barrel, the
-# king and the queen in the niches, its crimson carpet over the porch to the foot of the grand stair.
+# king and the queen in the niches, its crimson carpet over porch and foyer to the foot of the grand stair.
 #   python p21_stairhall.py
 import numpy as np
 
@@ -33,7 +33,11 @@ class StairHall(W.Passage):
                     r=.03, course=9., block=9., depth=.0, jitter=0., puff=0.)
     end = 45.04                         # the hall's own arch stands z 45 .. 48.4
     half, band = 2.2, .2
-    to = 57.9                           # the drain before the first step begins at 58.0
+    to = 69.9                           # over porch and foyer: the drain before the first step begins at 70.0
+
+    def runner(self):
+        W.Passage.runner(self)
+        self.strip(-self.half + self.band, self.half - self.band, GOLD, W.EDGE, start=self.to - self.band)
 
     def sign(self, F, u, v, k, w, mat, flat=False):
         crowned_steps(self.q, F, u, v - .05 * k, k, w, mat, flat)

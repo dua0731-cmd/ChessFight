@@ -117,6 +117,11 @@ class Gallery(W.Passage):
         q.cbox(F, -6.3, 6.3, 6.66, 6.76, -.3, .05, GOLD, .02, skip="b")
         q.cbox(F, -6.3, 6.3, HIGH + .1, HIGH + .4, -.3, .12, WALNUT, .04, skip="b")
 
+    def sill(self):
+        W.Passage.sill(self)
+        for a in (-1, 1):                               # the feet of the foyer's last piers: the gallery's floor leaves a corner open there
+            self.q.panel(facing("up", -.07), *sorted((a * 5.2, a * 7.4)), 52.6, 55., STONE)
+
     floor = dict(pattern="grid", slab=[2., 2.], joint=.012, bevel=.008, sink=.01, stones=["PortraitGallery/Materials/PG_Floor"], border="PortraitGallery/Materials/PG_FloorBorder", borderWidth=.5,
                  grout="PortraitGallery/Materials/PG_Walnut", uv=1., end=FOYER[0])
     slots = [{"slot": s, "file": "PortraitGallery/Materials/" + s} for s in (STONE, PIER, CLOTH, WALNUT, GOLD, PLASTER, CANVAS, "PG_Carpet", "PG_Wall")] + \

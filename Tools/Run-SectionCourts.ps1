@@ -4,6 +4,7 @@
     [string]$Games = '',
     [switch]$Cost,
     [switch]$Reveal,
+    [switch]$Passages,
     [string]$UnityEditor = 'C:/Program Files/Unity/Hub/Editor/6000.3.11f1/Editor'
 )
 # R1178: the spaces at the end of the early and mid obstacle sections with the mini-games in them, seen and measured in Unity
@@ -19,6 +20,9 @@
 #   ./Tools/Run-SectionCourts.ps1 -Sections 2-1 -Games B -Cost   and what the frame's time goes on, thing by thing
 #   ./Tools/Run-SectionCourts.ps1 -Reveal                        no checks: the course reveal's ten mini-game pictures, taken in
 #                                                                the courts (Logs/SectionCourts/reveal/<prefab>.jpg)
+#   ./Tools/Run-SectionCourts.ps1 -Passages                      the passages behind the mini-games instead (R1192), all twelve;
+#                                                                -Sections 2-1,3-5: into these courses only (into_*.jpg,
+#                                                                way_into_*.jpg, sheet_passages.jpg)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $Copy = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Copy)
@@ -53,6 +57,7 @@ if ($Sections) { $arguments += @('-courtSections', $Sections) }
 if ($Games) { $arguments += @('-courtGames', $Games) }
 if ($Cost) { $arguments += '-courtCost' }
 if ($Reveal) { $arguments += '-courtReveal' }
+if ($Passages) { $arguments += '-courtPassages' }
 Write-Host "Running $method in Unity (batch mode)..."
 $started = Get-Date
 $unity = Start-Process -FilePath (Join-Path $UnityEditor 'Unity.exe') -ArgumentList $arguments -Wait -PassThru

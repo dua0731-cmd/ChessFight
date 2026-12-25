@@ -44,6 +44,7 @@
 | 홀 벽의 틈(R1191) | 둥근 벽 두 조각 사이(폭 1.7 m, 동서 하나씩)는 벽감과 기둥으로, 왕실 발코니 밑은 앞의 아치와 뒤의 붉은 문 셋이 있는 벽으로 막음. 그전에는 하늘이 보였다 | Core `StairHallRegalia.cs`(`Openings`) | 없음 |
 | 유리 징검다리(R1191) | **수정 샹들리에로 놓은 다리**: 왕실 단과 발코니의 등불 기둥 넷에 건 금 사슬 둘, 거기 매달린 쟁반 일곱(금테 두른 유리 판 둘을 하나로 묶음), 촛대와 수정 방울, 쟁반 사이의 구슬 줄. 유리 판은 자른 수정 모양의 메시로 바꿔 끼움(상자 콜라이더와 재질 그대로). 양쪽이 똑같아 약한 판은 알 수 없고, 깨지면 금테만 남는다 | Core `StairHallRegalia.Bridge.cs`, `.GrandStairHallRegalia.cs`(`Panes`), 판정은 `GuessBridge` 그대로 | 없음 |
 | 돔 | 크림 돌 뼈대 + 깎인 모서리 금선, 금 천창 | `.GrandStairHallDome.cs`, `HallAnchoredMaterials.cs` | `PR_PalaceTrim` |
+| 현관 · 앞 홀의 붉은 카펫, 입구 아치 양옆의 돌기둥(R1192) | 미니게임 뒤 통로의 것. 카펫은 둥근 융단에서 굴림 배수구 앞까지 | [`SectionPassage`](SECTION_PASSAGES.md) | `ArtSource/PawnRush/Courts/p21_stairhall.py` → `P21_StairHall.fbx`(충돌 없음, 홀의 모델에는 손대지 않음) |
 | 현관 · 앞 홀의 난간 | 호두나무(월드 좌표 결) | `.GrandStairHallEntrance.cs`(`WoodenGateAndRails`) | `PR_WorldWood` |
 
 ## 3. Blender 원본
