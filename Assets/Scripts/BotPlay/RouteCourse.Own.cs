@@ -44,6 +44,13 @@ namespace ChessFight.BotPlay
             return from >= since;
         }
 
+        // The half-metre squares a bot weaves over (RoutePilot.Weave.cs): the one under those hips, the hips over one, and whether
+        // one walks on to it from a floor at that height.
+        public void SquareOf(Vector3 hips, out int ix, out int iz) => TileKey(hips - Vector3.up * Book.Stand, out ix, out iz);
+        public Vector3 SquareAt(int ix, int iz, float feet) => new Vector3(Origin.x + ix * Tile, feet + Book.Stand, Origin.z + iz * Tile);
+        public bool SquareOn(int ix, int iz, float from, out float feet) =>
+            Trodden(ix, iz, from, out feet) && feet - from <= TileStep && from - feet <= TileStep * 1.6f && (glass.Count == 0 || !Vanished(new Vector3(Origin.x + ix * Tile, feet, Origin.z + iz * Tile)));
+
         // Does something that moves have a body there then? (hips over the floor; `up`: m its feet are off it, in a jump)
         public bool Met(Vector3 hips, float up, double t, float r)
         {

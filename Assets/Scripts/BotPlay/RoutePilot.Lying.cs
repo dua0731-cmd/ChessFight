@@ -13,11 +13,15 @@ namespace ChessFight.BotPlay
         double stoodAt = double.NegativeInfinity;        // when it was asked for its way again after a while without
         string droppedFor = "";
 
+        // After a dive of its own as well, if it let go of its piece for that (RoutePilot.Open.cs).
+        public bool LooksLying => hopOpen;
+
         // `till`: s till it stands.
         public void Lies(RagdollPawn pawn, RouteCourse c, double T, float till)
         {
             if (c == null || c != course || clip != null || gate != null || Engaged || Homing) return;
             if (pawn.Hips.linearVelocity.sqrMagnitude > LieStill * LieStill) return;
+            if (hopOpen) till = Mathf.Max(.05f, (float)(openUp - T));
             now = T;
             me = pawn;
             hips = pawn.Hips.position;

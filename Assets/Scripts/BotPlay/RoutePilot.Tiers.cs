@@ -109,7 +109,7 @@ namespace ChessFight.BotPlay
             bool rested = tierRested;
             // (its hold is its own from here on: whoever comes after it looks for another)
             tierTurn = world.Walls.Ask(this, at, into, Flat(at - hips).magnitude, T) == 0;
-            bool room = tierTurn && WallTurns.Free(at, pawn);
+            bool room = tierTurn && world.Walls.Free(this, at, pawn, T);
             // where it waits, on its own side: before the wall, or on the buffet before the bowl
             float ledge = below ? Fount.RunIn + .25f : Mathf.Min(Fount.Rim(k) - .3f, hold + .3f);
             if (aside > (below ? .8f : .45f))
@@ -176,7 +176,7 @@ namespace ChessFight.BotPlay
             var at = course.Origin + new Vector3(Fount.LadderHold.x, y + .75f, Fount.LadderHold.z);
             bool rested = pawn.Stamina * FullBreath >= Need && !exhausted;
             bool turn = world.Walls.Ask(this, at, Vector3.back, Flat(at - hips).magnitude, T) == 0;
-            bool goes = rested && turn && WallTurns.Free(at, pawn);
+            bool goes = rested && turn && world.Walls.Free(this, at, pawn, T);
             if (!goes)
             {
                 Waiting = true;

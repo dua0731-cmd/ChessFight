@@ -23,6 +23,7 @@ namespace ChessFight.BotPlay
         const float OwnBody = .37f, OwnLeap = .32f;   // m round a body that nothing may come into: on its feet, in a jump
         const float OwnClear = .15f;                  // m its feet hang lower in a jump than they should
         const float OwnAir = 3.5f;                    // m/s2 it gets faster by in the air
+        const float OwnUp = .2f, OwnFall = 1.3f;      // s after a jump that it can be down again (up a stair it is sooner), and the most
         const int OwnMost = 420;
         // (more than the least it can take counts what is left: over the square's five bars it finds a way at every one of 200 moments
         // with 240 looks, .06 s later than the soonest one; at 1 it takes 900 looks)
@@ -84,6 +85,7 @@ namespace ChessFight.BotPlay
         readonly List<OwnNode> own = new List<OwnNode>();
         readonly HashSet<long> ownSeen = new HashSet<long>();
         public int Owns;
+        string ownNo = "";                            // (for the log: why there was none last)
 
         // A piece that can be gone along in a time of its own, all of it.
         const float OwnWait = .5f;                    // s it would sooner wait for the piece's own moment
@@ -97,8 +99,10 @@ namespace ChessFight.BotPlay
             if (NoOwn || clip == null || !ground || T < ownLook || !RouteCourse.Room()) return false;
             ownLook = T + .3;
             int till = course.LevelTill(clip, row);
+            if (RouteCourse.Explain) ownNo = "level " + (till - row);
             if (till < row + 8) return false;
             double was = t0 + till * Step, by = OwnPlan(T, till, must ? double.PositiveInfinity : was - OwnGain);
+            if (RouteCourse.Explain) ownNo += double.IsPositiveInfinity(by) ? " none in " + own.Count : "";
             if (double.IsPositiveInfinity(by)) return false;
             if (!going) { going = true; slipped = 0; wentAt = rowSince = T; wentRow = row; }
             if (!owning) { Owns++; TellOwn("on", T, by, must ? 0.0 : was - by); }
@@ -169,6 +173,17 @@ namespace ChessFight.BotPlay
                 for (int i = ownEnd; i >= 0; i = own[i].Up) ownSteps.Add(own[i]);
                 ownSteps.Reverse();
             }
+            // (nothing goes along it now, or only after a while: round what is there)
+            if (first < float.MaxValue && best > T + first / OwnTop + WeaveGain + .3f)
+            {
+                double by = Weave(T, near, till, ownTry);
+                if (by < Math.Min(before, best - WeaveGain))
+                {
+                    best = by;
+                    (ownLine, ownTry) = (ownTry, ownLine);
+                    ownSteps.Clear();
+                }
+            }
             // (what comes after the level part has its own time)
             if (till < clip.R.Length - 1 && !double.IsPositiveInfinity(best) && !course.Still(clip, till, best - till * Step, 100)) return double.PositiveInfinity;
             return best;
@@ -180,7 +195,7 @@ namespace ChessFight.BotPlay
         {
             own.Clear();
             ownSeen.Clear();
-            float len = ownTry.Length, top = !exhausted && !sparing && breath > .25f ? WayMap.SprintTop : WayMap.RunTop + .3f;
+            float len = ownTry.Length, top = OwnTop;
             own.Add(new OwnNode { V = Mathf.Min(v, top), T = T, Up = -1 });
             while (own.Count < OwnMost)
             {
@@ -223,15 +238,21 @@ namespace ChessFight.BotPlay
         {
             var n = own[at];
             if (n.By == OwnBy.Jump && n.Up >= 0 || breath < .1f) return;   // (not straight out of a landing)
-            float air = WayMap.AirTime(0f, WayMap.Kick), s = n.S, v = n.V;
+            float s = n.S, v = n.V, from = ownTry.Point(s, out _).y, was = 0f, t = 0f;
             const float Dt = .0863f;
-            for (float t = Dt; t < air + .02f; t += Dt)
+            while (true)
             {
+                t += Dt;
                 v = Mathf.Min(top, v + OwnAir * Dt);
                 s += v * Dt;
-                if (s > len + .2f || course.Met(ownTry.Point(Mathf.Min(len, s), out _), Mathf.Max(0f, WayMap.FeetAt(t, WayMap.Kick) - OwnClear), n.T + t, OwnLeap)) return;
+                if (s > len + .2f || t > OwnFall) return;
+                var p = ownTry.Point(Mathf.Min(len, s), out _);
+                float over = from + WayMap.FeetAt(t, WayMap.Kick) - p.y;
+                if (t > OwnUp && over <= 0f) { t -= Dt * -over / Mathf.Max(.01f, was - over); break; }
+                if (course.Met(p, Mathf.Max(0f, over - OwnClear), n.T + t, OwnLeap)) return;
+                was = over;
             }
-            OwnAdd(at, Mathf.Min(len, s), v * .85f, n.T + air + .04f, OwnBy.Jump, T, len, top);
+            OwnAdd(at, Mathf.Min(len, s), v * .85f, n.T + t + .04f, OwnBy.Jump, T, len, top);
         }
 
         void OwnAdd(int up, float s, float v, double t, OwnBy by, double T, float len, float top)
@@ -296,7 +317,7 @@ namespace ChessFight.BotPlay
             if (ownAir) { ownAir = false; ownJumpAt = -1; ownThink = 0; }
             var off = Flat(hips - ownLine.Point(s, out _)) * .5f;
             float v = Mathf.Clamp(Vector3.Dot(Flat(vel), Flat(ownLine.Point(Mathf.Min(ownLine.Length, s + .5f), out _) - ownLine.Point(Mathf.Max(0f, s - .1f), out _)).normalized), -2.8f, 4f);
-            if (T >= ownThink) { ownThink = T + OwnThink; OwnDecide(T, s, off, v); }
+            if (T >= ownThink) { ownThink = T + OwnThink; OwnDecide(T, ref s, ref off, v); }
             if (RouteCourse.Explain) steers = $"own {ownDo} at {s:0.0} of {ownLine.Length:0.0}, {least:0.0} aside, v {v:0.0}, open {ownOpen:0.0}";
             if (ownDo == OwnDo.Jump)
             {
@@ -311,6 +332,7 @@ namespace ChessFight.BotPlay
             Flees = ownDo != OwnDo.On && ownDo != OwnDo.Hold;
             if (ownDo == OwnDo.Save) { OwnSave(ref input, T, ref jumped); return true; }
             if (ownDo == OwnDo.On && T >= boundNext && ownOpen >= OwnSight && OwnFor(T, s, off, v, 0f, -1f, 0f, 1.9f) >= 1.9f && HopNow(ref input, T, ref dived, ref jumped)) { OwnReset(); return true; }
+            if (ownDo != OwnDo.Hold && HopReady(T, out float run) && HopOpen(ref input, run, T, ref dived, ref jumped)) return true;
             if (ownDo == OwnDo.Hold)
             {
                 input.aim = ownWay = Flat(ownLine.Point(Mathf.Min(ownLine.Length, s + 1f), out _) - hips).normalized;
@@ -338,13 +360,22 @@ namespace ChessFight.BotPlay
         const float OwnSafe = .5f;                    // s nothing comes to it, at least: else out of the way by any way there is
         const float OwnRear = .4f;                    // m along its line from which it can go back along it
 
-        void OwnDecide(double T, float s, Vector3 off, float v)
+        void OwnDecide(double T, ref float s, ref Vector3 off, float v)
         {
             var was = T - ownDidAt < .3 ? ownDo : OwnDo.On;
             ownDidAt = T;
             ownDo = OwnDo.On;
             float free = ownOpen = OwnFor(T, s, off, v, 0f, -1f, 0f, OwnSight), best = free;
             if (free >= OwnSight - .1f) return;
+            if (Reweave(T))
+            {
+                s = 0f;
+                off = Vector3.zero;
+                v = Mathf.Max(0f, Vector3.Dot(Flat(vel), Flat(ownLine.Point(.5f, out _) - hips).normalized));
+                free = ownOpen = OwnFor(T, s, off, v, 0f, -1f, 0f, OwnSight);
+                best = free;
+                if (free >= OwnSight - .1f) return;
+            }
             if (was == OwnDo.On && free >= OwnSafe) best += OwnKeeps;
             bool can = breath >= .1f;
             for (int k = 0; can && k <= 6 && free < OwnSight; k++) OwnBest(k == 0 ? OwnDo.Jump : OwnDo.On, OwnFor(T, s, off, v, 0f, k * .1f, 0f, OwnSight), was, ref free, ref best);
@@ -369,7 +400,7 @@ namespace ChessFight.BotPlay
         // `jump` s after that (-1: none).
         float OwnFor(double T, float s, Vector3 off, float v, float hold, float jump, float back, float most)
         {
-            float air = WayMap.AirTime(0f, WayMap.Kick), top = Mathf.Max(v, !exhausted && !sparing && breath > .25f ? WayMap.SprintTop : WayMap.RunTop + .3f), up = -1f;
+            float from = 0f, top = Mathf.Max(v, OwnTop), up = -1f;
             for (float t = 0f; t < most;)
             {
                 float feet = 0f;
@@ -377,19 +408,24 @@ namespace ChessFight.BotPlay
                 {
                     up += OwnDt;
                     v = Mathf.Min(top, v + OwnAir * OwnDt);
-                    feet = Mathf.Max(0f, WayMap.FeetAt(Mathf.Min(air, up), WayMap.Kick) - OwnFeet);
-                    if (up >= air) { up = -1f; v *= .85f; }
                 }
                 else if (back > 0f) v = t < back ? Mathf.Max(-2.8f, v - RouteCourse.Accel * OwnDt) : Mathf.MoveTowards(v, 0f, RouteCourse.Accel * OwnDt);
                 else if (t < hold) v = Mathf.MoveTowards(v, 0f, RouteCourse.Accel * OwnDt);
                 else
                 {
                     v = Mathf.Min(top, v + RouteCourse.Accel * OwnDt);
-                    if (jump >= 0f && t >= hold + jump - .001f) { up = 0f; jump = -1f; }
+                    if (jump >= 0f && t >= hold + jump - .001f) { up = 0f; jump = -1f; from = ownLine.Point(s, out _).y; }
                 }
                 s = Mathf.Clamp(s + v * OwnDt, 0f, ownLine.Length);
                 t += OwnDt;
-                if (course.Met(ownLine.Point(s, out _) + off, feet, T + t, OwnNear)) return t;
+                var p = ownLine.Point(s, out _) + off;
+                if (up > 0f)
+                {
+                    float over = from + WayMap.FeetAt(up, WayMap.Kick) - p.y;
+                    if (up > OwnUp && over <= 0f) { up = -1f; v *= .85f; }
+                    else feet = Mathf.Max(0f, over - OwnFeet);
+                }
+                if (course.Met(p, feet, T + t, OwnNear)) return t;
             }
             return most;
         }

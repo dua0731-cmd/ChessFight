@@ -1450,7 +1450,7 @@ namespace ChessFight.BotPlay
         {
             var input = default(PawnInput);
             Intent = ownDive ? "일어나기" : "넘어짐";
-            if (!ownDive && wayPilot != null && !NoLying) wayPilot.Lies(pawn, T);
+            if (wayPilot != null && !NoLying && (!ownDive || wayPilot.LooksLying)) wayPilot.Lies(pawn, T);
             // (only while it lies: a press on its last step of getting up is a jump on its first step up - R1152)
             if (ownDive && tapUp && pawn.State == PawnState.Ragdoll && T - divedAt > .18 && pawn.HorizontalSpeed < 3f && T >= nextTap)
             {

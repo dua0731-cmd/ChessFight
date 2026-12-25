@@ -12,7 +12,7 @@ namespace ChessFight.BotPlay
     {
         const float RungGap = .95f, RungLeap = 2.1f;  // m under the one before it that it keeps, from which it may jump up behind them
         int rungLane = -1;
-        double rungAsk;
+        double rungAsk, rungLine = -1;                // (rungLine: -botRouteWhy)
 
         // To the lane it is up the soonest by, and hold of it when nobody is in the hands' reach there. `wait`: where one stands
         // meanwhile who is so many-th in a lane's line; `open`: it can be gone up now.
@@ -33,8 +33,15 @@ namespace ChessFight.BotPlay
             }
             var hold = f.At(rungLane, 0f);
             var q = Flat(hold - hips);
-            int before = world.Walls.Ask(this, hold, f.Into, q.magnitude, T);
-            if (before > 0 || pawn.Stamina < f.Breath)
+            // (no place in line without the breath for it: whoever has it goes first)
+            bool rested = pawn.Stamina >= f.Breath;
+            int before = rested ? world.Walls.Ask(this, hold, f.Into, q.magnitude, T) : world.Walls.Line(hold, this, T);
+            if (RouteCourse.Explain && T > rungLine && q.magnitude < 3f)
+            {
+                rungLine = T + 1.0;
+                world.Line("route_rungs")?.S("bot", name).I("lane", rungLane).I("before", before).B("rested", rested).B("open", open).F("sta", pawn.Stamina, "0.##").F("need", f.Breath, "0.##").F("d", q.magnitude, "0.##").S("near", WallTurns.Who(hold, pawn, course.Origin)).End();
+            }
+            if (before > 0 || !rested)
             {
                 Waiting = true;
                 loose = before > 1;
@@ -45,7 +52,7 @@ namespace ChessFight.BotPlay
                 return;
             }
             float along = Vector3.Dot(q, f.Into), aside = (q - f.Into * along).magnitude;
-            if (!open || !WallTurns.Free(hold, pawn))
+            if (!open || !world.Walls.Free(this, hold, pawn, T))
             {
                 // (whoever is before it is not a body's length up yet: right behind them)
                 Waiting |= !open;

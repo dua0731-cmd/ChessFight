@@ -137,9 +137,10 @@ namespace ChessFight.BotPlay
             if (T >= homeLook)
             {
                 homeLook = T + .15;
+                if (course.Parted(hips, way[stride].At, T)) { HomeReset(); return true; }   // (gone since)
                 if (course.Walk(hips, way[stride].At)) homeBlind = 0;
                 else if (++homeBlind > 4) { HomeReset(); return true; }   // (shoved away: from here anew)
-                for (int j = stride + 1; j < way.Count && j <= stride + HomeAhead && way[j].By == Tread.Walk && course.Walk(hips, way[j].At); j++) { stride = j; strideAt = T; homeBlind = 0; }
+                for (int j = stride + 1; j < way.Count && j <= stride + HomeAhead && way[j].By == Tread.Walk && course.Walk(hips, way[j].At) && !course.Parted(hips, way[j].At, T); j++) { stride = j; strideAt = T; homeBlind = 0; }
             }
             var at = way[stride].At;
             float d = Flat(at - hips).magnitude;

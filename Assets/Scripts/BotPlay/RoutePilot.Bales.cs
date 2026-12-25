@@ -102,7 +102,7 @@ namespace ChessFight.BotPlay
             }
             // by the hands: when nobody is where they would strike him
             var hold = hips + on * Mathf.Max(0f, to - .25f);
-            if (world.Walls.Ask(this, hold, on, Mathf.Max(0f, to), T) > 0 || to < .8f && balesGrab < 0 && !WallTurns.Free(hold, pawn))
+            if (world.Walls.Ask(this, hold, on, Mathf.Max(0f, to), T) > 0 || to < .8f && balesGrab < 0 && !world.Walls.Free(this, hold, pawn, T))
             {
                 Waiting = true;
                 GoTo(ref input, course.Origin + new Vector3(Stair.LaneX(balesLane), p.y, p.z + Mathf.Min(0f, to - 1.3f)), 2f);

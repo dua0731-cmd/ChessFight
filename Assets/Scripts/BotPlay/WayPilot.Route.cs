@@ -57,6 +57,8 @@ namespace ChessFight.BotPlay
         // comes on top of the lying (PawnRushPhysicsParams.getUpBlendTime).
         const float GetUp = .1f;
 
+        public bool LooksLying => routed && prepared != null && prepared.LooksLying;
+
         public void Lies(RagdollPawn pawn, double T)
         {
             if (routed && !helping && prepared != null) prepared.Lies(pawn, way.RoutesOf(routedIn), T, pawn.KnockdownLeft + GetUp);

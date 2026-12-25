@@ -19,7 +19,7 @@ namespace ChessFight.BotPlay
         const double Ahead = 1.3;                     // s before its moment that the others are out of the way of one that goes by the clock
         const float Nearer = .4f;                     // m nearer to the wall that takes the turn from another
 
-        sealed class Wait { public object Who; public Vector3 At, Into; public float Off; public double Since, Till, When; public bool Turn; }
+        sealed class Wait { public object Who; public Vector3 At, Into; public float Off; public double Since, Till, When, Stood = -1; public bool Turn; }
         readonly List<Wait> line = new List<Wait>();
 
         static bool Reaches(Vector3 q, float room) => q.y > -Below && q.y < Above && q.x * q.x + q.z * q.z < room * room;
@@ -75,7 +75,22 @@ namespace ChessFight.BotPlay
                 if (mine.Turn ? w.Off < off - Nearer : w.Turn && off > w.Off - Nearer || w.Off < off - .05f || w.Off <= off + .05f && w.Since < mine.Since) before++;
             }
             mine.Turn = before == 0;
+            if (before > 0 || off > Room) mine.Stood = -1;
+            else if (mine.Stood < 0) mine.Stood = T;
             return before;
+        }
+
+        // The room somebody whose turn it is waits for gets less while they stand there. (Twelve who came to the clock tower's oil
+        // store out of breath were so many before it that somebody always was within 1.2 m of its hold: for 80 s nobody went up,
+        // 12-25. Two in three climbs with somebody within 0.8 m end as they begin - and whoever stood there is down as well.)
+        const double Close = 1.5, Closer = 4.0, Anyhow = 6.5;   // s
+
+        /// <summary>Is there room for them to take hold there now (asked right after Ask)?</summary>
+        public bool Free(object who, Vector3 at, RagdollPawn me, double T)
+        {
+            double stood = 0;
+            foreach (var w in line) if (w.Who == who && w.Turn && w.Stood >= 0) stood = T - w.Stood;
+            return stood > Anyhow || Free(at, me, stood > Closer ? .5f : stood > Close ? .8f : Room);
         }
 
         /// <summary>How many stand in line for a hold.</summary>
@@ -101,16 +116,16 @@ namespace ChessFight.BotPlay
         }
 
         /// <summary>Nobody there, bot or person, on their feet or not - now, and as the hands come to it.</summary>
-        public static bool Free(Vector3 at, RagdollPawn me)
+        public static bool Free(Vector3 at, RagdollPawn me, float room = Room)
         {
             foreach (var p in RagdollPawn.All)
             {
                 if (p == null || p == me || p.Hips == null) continue;
                 var q = p.Hips.position - at;
-                if (Reaches(q, Room)) return false;
+                if (Reaches(q, room)) return false;
                 var v = p.Hips.linearVelocity * Soon;
                 v.y = 0f;
-                if (Reaches(q + v, Room - .15f)) return false;
+                if (Reaches(q + v, room - .15f)) return false;
             }
             return true;
         }

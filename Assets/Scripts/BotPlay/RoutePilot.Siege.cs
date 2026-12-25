@@ -93,7 +93,7 @@ namespace ChessFight.BotPlay
                 return true;
             }
             // (somebody hangs right over its hold, or takes hold beside it)
-            if (world.Walls.Ask(this, hold, face.Into, q.magnitude, T) > 0 || q.magnitude < .8f && !WallTurns.Free(hold, pawn))
+            if (world.Walls.Ask(this, hold, face.Into, q.magnitude, T) > 0 || q.magnitude < .8f && !world.Walls.Free(this, hold, pawn, T))
             {
                 Waiting = true;
                 faceFrom = -1;

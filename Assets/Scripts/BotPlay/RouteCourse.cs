@@ -960,6 +960,7 @@ namespace ChessFight.BotPlay
         {
             var all = Book.Clips;
             for (int i = 0; i < toGo.Length; i++) toGo[i] = None;
+            PassedAnew();
             heap.Clear();
             float Cost(Clip c) => Whole(c) + (over > 0f && Shut(c) ? over : 0f);
             foreach (var c in all) if (c.Goal && (over > 0f || !Shut(c))) { toGo[c.Index] = 0f; Push(Cost(c), c.Index); }
@@ -993,7 +994,11 @@ namespace ChessFight.BotPlay
             return a.Needs[act];
         }
 
-        // Does the floor go on all the way under a leap of it, so that anybody can as well run there?
+        // Does the floor go on all the way under a leap of it, so that anybody can as well run there? (up or down a stair or a ramp as
+        // well: people throw themselves on up the grand staircase, a metre higher each time, and with .4 m at the most a bot there
+        // that was late for its piece had no time of its own to go by, 12-25)
+        const float LevelRise = .4f, LevelSlope = .32f;   // m, and m a metre
+
         public bool Level(Clip c, int act)
         {
             var a = Ready(c);
@@ -1004,7 +1009,7 @@ namespace ChessFight.BotPlay
                 bool over = act > 0 && x.What == Do.AirDive && c.Acts[act - 1].Land == x.Land;   // (thrown on from up there: as the jump is)
                 bool level = over ? Level(c, act - 1)
                     : (x.What == Do.Jump || x.What == Do.Dive) && !x.Climbs && !x.Hung && x.Land < c.R.Length && c.R[x.Row].Kind == On.Ground && c.R[x.Land].Kind == On.Ground
-                      && RideAfter(c, x.Row) == null && Mathf.Abs(c.R[x.Land].P.y - c.R[x.Row].P.y) < .4f && Walk(Origin + c.R[x.Row].P, Origin + c.R[x.Land].P);
+                      && RideAfter(c, x.Row) == null && Mathf.Abs(c.R[x.Land].P.y - c.R[x.Row].P.y) < LevelRise + LevelSlope * Flat(c.R[x.Land].P - c.R[x.Row].P).magnitude && Walk(Origin + c.R[x.Row].P, Origin + c.R[x.Land].P);
                 a.Level[act] = (byte)(level ? 2 : 1);
             }
             return a.Level[act] == 2;

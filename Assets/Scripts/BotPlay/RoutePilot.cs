@@ -158,7 +158,7 @@ namespace ChessFight.BotPlay
                 // (come to nothing before it had begun, and again, and again: what is free once is no way on the third time. One went
                 // round between three pieces before the kitchen's boards for as long as the match lasted, 12-25)
                 // (what a device takes it from on the way is no fault of the piece - but a fifth time over it is a round as well)
-                if (cost <= 0f && !going && why != "social" && why != "section")
+                if (cost <= 0f && !going && why != "social" && why != "section" && why != "open")
                 {
                     int n = nothing.TryGetValue(clip.Index, out var was) && now - was.At < NothingIn ? was.N + 1 : 1, free = why == "device" ? 4 : 2;
                     nothing[clip.Index] = (n, now);
@@ -181,7 +181,7 @@ namespace ChessFight.BotPlay
             }
             else if (stood != null && course != null && (why == "fall" || why == "respawn")) course.Went(stood, Cost(why));
             world.Line("route_drop")?.S("bot", name).S("why", why).I("piece", clip != null ? clip.Index : -1).I("from", cameFrom).I("row", row).I("of", clip != null ? clip.R.Length : 0)
-                 .B("going", going).B("leaping", leaping).F("late", clip != null ? (float)(now - t0) - row * Step : 0f, "0.##").S("because", RouteCourse.Explain && (why == "late_start" || why == "closed") ? course.Why : "").V("pos", hips - course.Origin).End();
+                 .B("going", going).B("leaping", leaping).F("late", clip != null ? (float)(now - t0) - row * Step : 0f, "0.##").S("because", RouteCourse.Explain && (why == "late_start" || why == "closed") ? course.Why + (why == "late_start" ? "; own " + ownNo : "") : "").V("pos", hips - course.Origin).End();
             cameFrom = -1;
             droppedAt = now;
             droppedFor = why;
@@ -265,7 +265,7 @@ namespace ChessFight.BotPlay
                 || OnDrums(ref input, pawn, T, ref jumped) || OnTurnstile(ref input, pawn, T) || OnFrames(ref input, pawn, T, ref dived, ref jumped)
                 || OnKeepers(ref input, pawn, T, ref jumped) || OnStore(ref input, pawn, T, ref jumped)
                 || OnHandle(ref input, T, gap, ref dived, ref jumped) || OnPlanets(ref input, T, ref jumped)) return input;
-            if (bounding && clip == null && !Homing) HopReset();
+            if (bounding && clip == null && !Homing && !hopOpen) HopReset();
             if (bounding && Hopping(ref input, T, gap, ref dived, ref jumped)) return input;
             if (owning && OwnGo(ref input, T, ref dived, ref jumped)) return input;
             if (clip == null)
@@ -447,6 +447,7 @@ namespace ChessFight.BotPlay
         {
             if (idleSince < 0) idleSince = T;
             Intent = "길 고르기";
+            if (stood == null && HopReady(T, out float v) && HopOpen(ref input, v, T, ref dived, ref jumped)) return;
             if (stood != null)
             {
                 Waiting = true;
@@ -532,6 +533,7 @@ namespace ChessFight.BotPlay
         // its run-up first, from as far back as there is floor.
         void Approach(ref PawnInput input, double T, float dt, ref bool dived, ref bool jumped)
         {
+            if (startRun <= 0f && HopReady(T, out float v) && HopOpen(ref input, v, T, ref dived, ref jumped)) return;
             double start = t0 + row * Step;
             var at = course.Place(clip, row, T);
             var to = Flat(at - hips);

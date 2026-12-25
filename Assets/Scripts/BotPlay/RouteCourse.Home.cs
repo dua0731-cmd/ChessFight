@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using ChessFight.Gameplay;
 using UnityEngine;
 
 namespace ChessFight.BotPlay
@@ -57,7 +58,11 @@ namespace ChessFight.BotPlay
 
         static long TileKey(int ix, int iz, float y) => ((long)(ix & 0xFFFFF) << 40) | ((long)(iz & 0xFFFFF) << 20) | (long)(Mathf.RoundToInt(y / Tile) & 0xFFFFF);
 
-        bool TreadAt(int ix, int iz, float from, out float y)
+        // (with floor that has gone meanwhile left out)
+        bool TreadAt(int ix, int iz, float from, out float y) =>
+            Trodden(ix, iz, from, out y) && !Gone(new Vector3(Origin.x + ix * Tile, y, Origin.z + iz * Tile), ObstacleClock.Now);
+
+        bool Trodden(int ix, int iz, float from, out float y)
         {
             long key = TileKey(ix, iz, from - Origin.y);
             if (!treads.TryGetValue(key, out y))
@@ -68,6 +73,37 @@ namespace ChessFight.BotPlay
                 treads[key] = y = on ? y : float.NaN;
             }
             return !float.IsNaN(y) && y - from <= TileJump;
+        }
+
+        // Floor that was there and is not any more: a struck lever over the clock tower's bells, a square that has given way. What the
+        // eyes know of the floor they know from the first look at it (one of twelve went back to its way over where a lever had been,
+        // into the net under it, 17 times in 80 s, 12-25).
+        static readonly double[] goneAt = { 0.0, 1.7, 4.1 };   // s from now that it is looked at: what comes and goes is not gone
+
+        bool Vanished(Vector3 feet)
+        {
+            foreach (var s in glass)
+                if ((s.State == 2 || !s.Known && s.Box != null && !(s.Box.enabled && s.Box.gameObject.activeInHierarchy)) && s.Over.Contains(feet)) return true;
+            return false;
+        }
+
+        bool Gone(Vector3 feet, double t)
+        {
+            if (Vanished(feet)) return true;
+            var list = AreaAt(feet + Vector3.up * Book.Stand).Threats;
+            if (list.Count == 0) return false;
+            Spend(1);
+            foreach (double s in goneAt) if (!Threat(list, false, feet, t + s)) return false;
+            return true;
+        }
+
+        // Is there such a place between two that lie in a straight line over still floor?
+        public bool Parted(Vector3 fromHips, Vector3 toHips, double t)
+        {
+            var d = toHips - fromHips;
+            int n = Mathf.Max(1, Mathf.CeilToInt(new Vector2(d.x, d.z).magnitude / .4f));
+            for (int i = 1; i <= n; i++) if (Gone(fromHips + d * (i / (float)n) - Vector3.up * Book.Stand, t)) return true;
+            return false;
         }
 
         // (nothing solid between two places a running jump goes from and to)
@@ -213,9 +249,10 @@ namespace ChessFight.BotPlay
             w.Way.Add(new Stride { At = w.Goal, By = Tread.Walk });
         }
 
-        static void Push(WayHome w, float g, int i)
+        static void Push(WayHome w, float g, int i) => Push(w.Heap, g, i);
+
+        internal static void Push(List<(float g, int i)> h, float g, int i)
         {
-            var h = w.Heap;
             h.Add((g, i));
             int k = h.Count - 1;
             while (k > 0)
@@ -227,9 +264,10 @@ namespace ChessFight.BotPlay
             }
         }
 
-        static (float g, int i) Pop(WayHome w)
+        static (float g, int i) Pop(WayHome w) => Pop(w.Heap);
+
+        internal static (float g, int i) Pop(List<(float g, int i)> h)
         {
-            var h = w.Heap;
             var top = h[0];
             int last = h.Count - 1;
             h[0] = h[last];
