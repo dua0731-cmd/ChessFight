@@ -28,4 +28,5 @@
 4	Late_3-3_RoyalVault	왕실 금고실
 4	Late_3-4_RoyalWardrobe	왕실 옷방
 4	Late_3-5_KingsCabinet	국왕 집무실	draft
+4	Late_3-6_RoyalChapel	왕실 예배당	draft
 5	Final_AudienceHall_E_ThroneStair	국왕 알현실 E · 왕좌 계단

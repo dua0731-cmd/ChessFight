@@ -5,7 +5,7 @@
 folder: wall.pkl, tower.pkl, gate.pkl, ladder.pkl (prepare.py's), floor.pkl (paving.py's), rammed.pkl (rammed.py's) and grass.png, earth.png, slabs.png,
 oak.png. castle.pkl, the assembled map, is made on first use and again after every change of build.py. What has no generated piece yet is drawn in the grey
 box's plain colours.
-As in Unity a face that looks away from the eye is not drawn: a piece that stands inside out shows here too (PITFALLS 198).
+As in Unity a face that looks away from the eye is not drawn: a piece that stands inside out shows here too (PITFALLS 213).
 """
 
 import os

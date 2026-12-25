@@ -1,0 +1,338 @@
+R1131 royal chapel, Play checks (2026-12-25 05:14): the chapel alone in Play Mode at (100.00, 30.00, 200.00), seed 7: P1 every body kinematic, P6 the angel's jet set off by hand and watched through its phases, P2 to P5 the doors, the dishes, the panes, the keys and the censers against the clock, P10 the waves' shape, P7 the pictures' brightness with the scene's lights and without, P9 no error logged, and pictures.
+Not a play test with people and not online.
+Beginning Play Mode after Editor startup settled
+Placed at (100.00, 30.00, 200.00), slot 5, seed 7
+PASS P1 all 64 bodies kinematic; the seed 7 through
+Captured Logs/RoyalChapelValidation\unlit.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  (a lit cube before the camera makes the picture 0.006 darker as the lights go out: the comparison sees light)
+Captured Logs/RoyalChapelValidation\top_court.png
+Captured Logs/RoyalChapelValidation\top_nave.png
+Captured Logs/RoyalChapelValidation\top_belfry.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  view_entry: mean brightness 0.82, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\view_entry.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  view_font_high: mean brightness 0.78, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\view_font_high.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  view_court: mean brightness 0.80, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\view_court.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  view_court_high: mean brightness 0.83, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\view_court_high.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  view_court_west: mean brightness 0.82, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\view_court_west.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  view_front: mean brightness 0.83, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\view_front.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  view_terrace: mean brightness 0.74, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\view_terrace.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  view_terrace_back: mean brightness 0.85, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\view_terrace_back.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  view_works: mean brightness 0.69, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\view_works.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  view_door: mean brightness 0.76, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\view_door.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  view_stair: mean brightness 0.76, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\view_stair.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  stair_down: mean brightness 0.80, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\stair_down.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  stair_shell: mean brightness 0.73, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\stair_shell.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  stair_shell_back: mean brightness 0.69, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\stair_shell_back.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  stair_jar: mean brightness 0.83, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\stair_jar.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  stair_font: mean brightness 0.82, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\stair_font.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  stair_wave0_landing: mean brightness 0.76, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\stair_wave0_landing.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  stair_wave0_high: mean brightness 0.79, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\stair_wave0_high.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  stair_wave1_landing: mean brightness 0.74, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\stair_wave1_landing.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  stair_wave1_high: mean brightness 0.78, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\stair_wave1_high.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  stair_wave2_landing: mean brightness 0.74, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\stair_wave2_landing.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  stair_wave2_high: mean brightness 0.79, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\stair_wave2_high.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  stair_wave3_landing: mean brightness 0.75, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\stair_wave3_landing.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  stair_wave3_high: mean brightness 0.79, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\stair_wave3_high.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  stair_wave4_landing: mean brightness 0.74, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\stair_wave4_landing.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  stair_wave4_high: mean brightness 0.79, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\stair_wave4_high.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  stair_wave5_landing: mean brightness 0.74, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\stair_wave5_landing.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  stair_wave5_high: mean brightness 0.79, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\stair_wave5_high.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  stair_wave6_landing: mean brightness 0.75, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\stair_wave6_landing.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  stair_wave6_high: mean brightness 0.80, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\stair_wave6_high.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  stair_wave7_landing: mean brightness 0.77, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\stair_wave7_landing.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  stair_wave7_high: mean brightness 0.80, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\stair_wave7_high.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  stair_lee0_below: mean brightness 0.79, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\stair_lee0_below.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  stair_lee0_side: mean brightness 0.76, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\stair_lee0_side.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  stair_lee0_above: mean brightness 0.80, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\stair_lee0_above.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  stair_lee1_below: mean brightness 0.80, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\stair_lee1_below.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  stair_lee1_side: mean brightness 0.77, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\stair_lee1_side.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  stair_lee1_above: mean brightness 0.77, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\stair_lee1_above.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  stair_lee2_below: mean brightness 0.80, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\stair_lee2_below.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  stair_lee2_side: mean brightness 0.78, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\stair_lee2_side.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  stair_lee2_above: mean brightness 0.77, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\stair_lee2_above.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  stair_lee3_below: mean brightness 0.81, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\stair_lee3_below.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  stair_lee3_side: mean brightness 0.79, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\stair_lee3_side.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  stair_lee3_above: mean brightness 0.78, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\stair_lee3_above.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  stair_lee4_below: mean brightness 0.82, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\stair_lee4_below.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  stair_lee4_side: mean brightness 0.80, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\stair_lee4_side.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  stair_lee4_above: mean brightness 0.78, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\stair_lee4_above.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  stair_lee5_below: mean brightness 0.83, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\stair_lee5_below.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  stair_lee5_side: mean brightness 0.81, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\stair_lee5_side.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  stair_lee5_above: mean brightness 0.76, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\stair_lee5_above.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  stair_over_rail: mean brightness 0.78, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\stair_over_rail.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  stair_wave_down: mean brightness 0.80, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\stair_wave_down.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  stair_pour: mean brightness 0.82, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\stair_pour.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  court_waves: mean brightness 0.82, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\court_waves.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  view_porch: mean brightness 0.58, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\view_porch.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  view_chute: mean brightness 0.80, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\view_chute.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  view_chute_high: mean brightness 0.79, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\view_chute_high.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  view_chute_on: mean brightness 0.77, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\view_chute_on.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  view_chute_side: mean brightness 0.80, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\view_chute_side.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  view_chute_foot: mean brightness 0.70, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\view_chute_foot.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  view_organ: mean brightness 0.69, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\view_organ.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  view_organ_front: mean brightness 0.80, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\view_organ_front.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  view_organ_court: mean brightness 0.72, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\view_organ_court.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  view_keys_on: mean brightness 0.68, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\view_keys_on.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  view_organ_ledge: mean brightness 0.69, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\view_organ_ledge.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  view_trumpets_side: mean brightness 0.63, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\view_trumpets_side.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  view_west_gallery: mean brightness 0.74, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\view_west_gallery.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  view_light_side: mean brightness 0.81, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\view_light_side.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  view_light_back: mean brightness 0.75, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\view_light_back.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  view_east_gallery: mean brightness 0.78, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\view_east_gallery.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  view_censers: mean brightness 0.79, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\view_censers.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  view_censers_on: mean brightness 0.81, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\view_censers_on.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  view_censers_side: mean brightness 0.80, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\view_censers_side.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  view_censer_near: mean brightness 0.80, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\view_censer_near.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  view_altar: mean brightness 0.80, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\view_altar.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  view_sky: mean brightness 0.83, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\view_sky.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  view_loft_back: mean brightness 0.75, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\view_loft_back.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  long_nave_south: mean brightness 0.81, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\long_nave_south.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  long_nave_north: mean brightness 0.75, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\long_nave_north.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  view_rose: mean brightness 0.75, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\view_rose.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  long_belfry: mean brightness 0.82, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\long_belfry.png
+  P8 the nave from the west gallery: 1.67 ms a picture at 1920 x 1080 (NVIDIA GeForce RTX 5060)
+  P8 the font from the entry: 0.82 ms a picture at 1920 x 1080 (NVIDIA GeForce RTX 5060)
+  P8 the stair from the landing: 0.89 ms a picture at 1920 x 1080 (NVIDIA GeForce RTX 5060)
+  P8 the crossing from the east gallery: 0.57 ms a picture at 1920 x 1080 (NVIDIA GeForce RTX 5060)
+PASS P6 mid-way (1.45 s after): the angel's jet rising
+Captured Logs/RoyalChapelValidation\unlit.png
+  mid_font: mean brightness 0.79, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\mid_font.png
+PASS P6 8.45 s after it was set off the angel's jet blew once for five lives of seven, two of its candles still lit
+Captured Logs/RoyalChapelValidation\unlit.png
+  light_0: mean brightness 0.77, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\light_0.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  doors_0: mean brightness 0.70, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\doors_0.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  keys_0: mean brightness 0.67, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\keys_0.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  censers_side_0: mean brightness 0.81, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\censers_side_0.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  doors_1: mean brightness 0.71, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\doors_1.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  censers_1: mean brightness 0.80, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\censers_1.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  light_2: mean brightness 0.76, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\light_2.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  doors_2: mean brightness 0.70, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\doors_2.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  keys_2: mean brightness 0.67, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\keys_2.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  doors_3: mean brightness 0.71, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\doors_3.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  censers_3: mean brightness 0.80, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\censers_3.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  censers_side_3: mean brightness 0.81, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\censers_side_3.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  light_4: mean brightness 0.76, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\light_4.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  doors_4: mean brightness 0.71, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\doors_4.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  keys_4: mean brightness 0.68, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\keys_4.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  doors_5: mean brightness 0.71, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\doors_5.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  censers_5: mean brightness 0.81, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\censers_5.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  light_6: mean brightness 0.76, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\light_6.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  doors_6: mean brightness 0.71, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\doors_6.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  keys_6: mean brightness 0.67, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\keys_6.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  censers_side_6: mean brightness 0.81, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\censers_side_6.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  doors_7: mean brightness 0.69, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\doors_7.png
+Captured Logs/RoyalChapelValidation\unlit.png
+  censers_7: mean brightness 0.81, darker than 0.16: 0.0 %, with the scene's lights out 0.000 apart
+Captured Logs/RoyalChapelValidation\censers_7.png
+PASS P10 the waves of water drawn where and as high as the Rules have them, over every shell and hardly in a hollow (east 2.46 s: 824 points up to 3.25 m, west 0.36 s: 441 points up to 2.52 m, west 2.06 s: 870 points up to 3.13 m, east 1.66 s: 817 points up to 3.06 m, east 3.36 s: 28 points up to 0.05 m, west 1.26 s: 783 points up to 3.26 m, east 0.86 s: 810 points up to 3.11 m, west 2.96 s: 774 points up to 0.93 m, east 2.56 s: 865 points up to 3.21 m, west 0.46 s: 569 points up to 2.82 m, east 0.06 s: 49 points up to 1.28 m, west 2.16 s: 826 points up to 3.04 m, east 1.76 s: 794 points up to 3.11 m, over the shells 3.58 / 3.52 / 3.54 / 3.45 / 2.54 m high; in the hollows at 141 times at most 0.17 m deep and 3.73 dm2 at once)
+PASS P2, P3, P4, P5 at 8 moments 1.70 s apart: the three doors and their lamps, all 30 dishes, 24 keys and 7 censers at the clock's places, the keys' amber and green as the Rules have them; all 82 panes solid exactly while their light holds them (331 solid, 325 open; pattern 3, way 1)
+PASS P7 105 views: the darkest one's mean brightness 0.58, at most 0.0 % of any dark, at most 0.000 apart with the scene's lights out
+PASS P9 no error was logged in Play
+
+Royal chapel Play result: PASS
