@@ -10,7 +10,7 @@ namespace ChessFight.RagdollLab
     /// <summary>
     /// The tutorial's opening (R839, user 11-25: "시작 초기에 독수리가 날 때 폰이 독수리 위에 올라가서 맵 안에 우스광 스럽게 착지
     /// 하는 연출"): the royal eagle (Assets/Art/Tutorial/Models/TU_Eagle.fbx - since R1105 the carved one-piece eagle of
-    /// ArtSource/Tutorial/EagleRemodel/tu_eagle_v2.py, since R1151 the one of ArtSource/Tutorial/EagleR1151/Whole) flies in
+    /// ArtSource/Tutorial/EagleRemodel/tu_eagle_v2.py, since R1151 the one of ArtSource/Tutorial/EagleR1151/FromArt) flies in
     /// over the south wall with the player's pawn standing on its back, comes down too fast, stumbles, belly-flops and
     /// skids across the yard; the pawn is thrown off over its head and tumbles to the start. The eagle lies winded,
     /// lifts and shakes its head, gets up, ruffles itself, and flaps off over the north wall. The first lesson waits
@@ -41,6 +41,8 @@ namespace ChessFight.RagdollLab
         public static bool Riding { get; private set; }
         /// <summary>Seconds into the opening; 0 until its clock runs (TutorialMusic starts with it).</summary>
         public static float Clock { get; private set; }
+        /// <summary>For the film of it (EagleFilm): it plays in batch mode as well.</summary>
+        public static bool InBatchForTest;
 
         // Seconds: the approach (a lap round the yard), the landing (feet, hops, belly slide), lying winded, getting up, leaving.
         const float Approach = 10f, Landing = 1.7f, Dazed = 2.5f, Rise = 1.6f, Leave = 3.4f;
@@ -50,8 +52,9 @@ namespace ChessFight.RagdollLab
         // The pawn's speed forward as it is thrown: it comes to rest about 1 m past the start (measured), well short of
         // lesson 1's mark. At 6.5 m/s it landed on the mark and the lesson was done with no key touched (R856).
         const float ThrowSpeed = 3f;
-        const float SquatHeight = 0.64f;     // with the legs folded under it
-        const float BellyHeight = 0.5f;      // lying on its belly
+        const float SquatHeight = 0.78f;     // with the legs folded under it
+        const float BellyHeight = 0.64f;     // lying on its belly
+        const float LimpWing = -22f, LimpTwist = -18f, ChinDown = 36f;   // the wings flat on the floor beside it, the beak on it (degrees)
         const float CruiseBeat = 1.5f, BrakeBeat = 2.9f;   // wing beats a second (R1151: slower and deeper, a bird this big)
         const float RunSpeed = 10.5f, SlideSpeed = 8f, SlideDrag = 4f;   // the landing: m/s at the feet, at the trip, and the slide's decay
         EagleBody eagle;                     // its skeleton, and how a wing beats and folds (Gameplay)
@@ -69,7 +72,7 @@ namespace ChessFight.RagdollLab
         void Awake()
         {
             Clock = 0f;
-            if (!Application.isBatchMode) eagle = new EagleBody(transform);
+            if (!Application.isBatchMode || InBatchForTest) eagle = new EagleBody(transform);
             if (eagle == null || !eagle.Whole)
             {
                 gameObject.SetActive(false);
@@ -339,9 +342,13 @@ namespace ChessFight.RagdollLab
         // A damped swing: 1 at x = 0, ringing at hertz and dying at decay.
         static float Ring(float x, float hertz, float decay) => x < 0f ? 0f : Mathf.Exp(-decay * x) * Mathf.Cos(x * hertz * Mathf.PI * 2f);
 
-        // Its own leg shapes (thigh, shank, foot; the others are EagleBody's): left trailing behind it on its belly, and
-        // pushing off.
-        static readonly Vector3 Trailing = new Vector3(-62f, -8f, -35f), Pushing = new Vector3(-30f, -5f, -40f);
+        // Its own leg shapes (thigh, shank, foot; the others are EagleBody's): left lying behind it on its belly, drawn
+        // up to get under it, and pushing off.
+        static readonly Vector3 Trailing = new Vector3(-38f, -8f, -38f), Gathered = new Vector3(-10f, -85f, 24f), Pushing = new Vector3(-30f, -5f, -40f);
+
+        // The foot's angle on a leg bent so far under a body pitched so far: flat on the floor under and ahead of it, hanging
+        // from the toes behind it.
+        static float Sole(float leg, float pitch) => Mathf.Min(0f, 0.8f * (leg - pitch)) - (leg - pitch);
 
         // The eagle at t seconds into the opening.
         void Pose(float t)
@@ -420,8 +427,10 @@ namespace ChessFight.RagdollLab
                     Legs(ref b, Reaching, Squatting, squat);
                     Legs(ref b, new Vector3(b.thighL, b.shankL, b.footL), Standing, up2);
                     float step = 30f * Mathf.Sin(stride) * up2;
-                    b.thighL += step; b.shankL -= step * 0.7f; b.footL -= step * 0.3f;
-                    b.thighR -= step; b.shankR += step * 0.7f; b.footR += step * 0.3f;
+                    b.thighL += step * 0.4f; b.shankL += step * 0.6f;
+                    b.thighR -= step * 0.4f; b.shankR -= step * 0.6f;
+                    b.footL = Mathf.Lerp(b.footL, Sole(b.thighL + b.shankL, pitch), up2);
+                    b.footR = Mathf.Lerp(b.footR, Sole(b.thighR + b.shankR, pitch), up2);
                     b.neckPitch = -pitch * 0.75f + 16f;
                     b.curl = 14f * up2;
                     b.headPitch = 6f * up2;                              // eyes on the floor rushing up
@@ -444,20 +453,23 @@ namespace ChessFight.RagdollLab
                     roll = 6f * Ring(slid, 3.2f, 3.5f);
                     yaw = 13f * Smooth(0.1f, 0.9f, slid);
                     float slap = Smooth(0f, 0.16f, slid);
-                    b.raiseL = Mathf.Lerp(46f, -9f, slap) + 9f * Ring(slid - 0.16f, 4f, 6f) * slap;
-                    b.raiseR = Mathf.Lerp(46f, -8f, slap) + 7f * Ring(slid - 0.2f, 4f, 6f) * slap;
+                    // (higher while they still point ahead and the nose is further down, or their tips would dig into the floor)
+                    float limp = LimpWing + 10f * (1f - Smooth(0f, 0.5f, slid)) + 0.6f * (pitch - 28f);
+                    b.raiseL = Mathf.Lerp(46f, limp, slap) + 9f * Ring(slid - 0.16f, 4f, 6f) * slap;
+                    b.raiseR = Mathf.Lerp(46f, limp + 1f, slap) + 7f * Ring(slid - 0.2f, 4f, 6f) * slap;
                     b.handRaiseL = Mathf.Lerp(16f, -5f, slap) + 12f * Ring(slid - 0.2f, 5f, 6f) * slap;
                     b.handRaiseR = Mathf.Lerp(16f, -4f, slap) + 12f * Ring(slid - 0.24f, 5f, 6f) * slap;
                     b.sweep = Mathf.Lerp(-8f, 18f, Smooth(0f, 0.5f, slid));
                     b.elbow = Mathf.Lerp(-14f, -30f, Smooth(0.1f, 0.7f, slid));
                     b.handSweep = Mathf.Lerp(10f, 34f, Smooth(0.1f, 0.7f, slid));
-                    b.twist = Mathf.Lerp(-24f, 4f, slap);
+                    b.twist = Mathf.Lerp(-24f, LimpTwist, slap);
                     b.toes = 24f * slap;
+                    b.lying = fall;
                     b.lid = 45f * Window(slid, 0.08f, 0.55f, 0.08f);     // eyes shut tight as it ploughs
                     Legs(ref b, Standing, Trailing, Smooth(0f, 0.24f, slid));
-                    b.thighL += 8f * Ring(slid - 0.22f, 3f, 5f);
-                    b.thighR += 8f * Ring(slid - 0.28f, 3f, 5f);
-                    b.neckPitch = Mathf.Lerp(-4f, 30f, fall) - 22f * Ring(slid - 0.12f, 2.6f, 4f) * Smooth(0.12f, 0.2f, slid);
+                    b.shankL -= 30f * Window(slid, 0.12f, 0.2f, 0.12f) + 8f * Ring(slid - 0.22f, 3f, 5f);   // whipped up behind it, then dropped
+                    b.shankR -= 26f * Window(slid, 0.16f, 0.26f, 0.12f) + 8f * Ring(slid - 0.28f, 3f, 5f);
+                    b.neckPitch = Mathf.Lerp(-4f, ChinDown, fall) - 22f * Ring(slid - 0.12f, 2.6f, 4f) * Smooth(0.12f, 0.2f, slid);
                     b.curl = Mathf.Lerp(14f, -10f, fall);
                     b.tailPitch = -58f * Ring(slid - 0.02f, 1.5f, 3.2f) * Smooth(0f, 0.1f, slid) - 16f;
                     b.tailRoll = 10f * Ring(slid, 2.2f, 3f);
@@ -472,40 +484,41 @@ namespace ChessFight.RagdollLab
                 // Winded on its belly: fast shallow breaths that slow, the wings limp where they fell, one of them
                 // twitching; the head comes up unsteadily on its neck, rolls, shakes hard, then looks about.
                 float breath = Mathf.Sin(s * Mathf.PI * 2f * Mathf.Lerp(3.2f, 1.7f, Mathf.Clamp01(s / Dazed)));
-                float up01 = Smooth(Dazed + 0.1f, Dazed + 0.8f, s);    // getting up
+                float reared = Smooth(Dazed - 0.3f, Dazed + 0.25f, s); // getting up: the breast first
+                float up01 = Smooth(Dazed + 0.12f, Dazed + 0.8f, s);   // then onto its legs
                 float folded = Smooth(Dazed + 0.6f, Dazed + 1.2f, s);  // wings drawn in
                 // It gathers its legs under it and pushes up with its wrists on the floor, then draws the wings in
                 // against its sides and shakes itself from head to tail.
-                float gather = Smooth(Dazed - 0.25f, Dazed + 0.2f, s);
+                float gather = Smooth(Dazed, Dazed + 0.28f, s);
                 float push = Window(s, Dazed - 0.05f, Dazed + 0.5f, 0.2f);
                 float ruffle = Window(s, Dazed + 1.05f, Dazed + 1.45f, 0.08f);
                 float shiver = Mathf.Sin(s * Mathf.PI * 2f * 9.5f) * ruffle;
                 pos.y += Mathf.Lerp(BellyHeight, StandHeight, up01) + 0.018f * breath * (1f - up01);
-                pitch = Mathf.Lerp(28f + 1.6f * breath, -36f, up01);
+                pitch = Mathf.Lerp(28f + 1.6f * breath, StandPitch, reared);
                 roll = 7f * shiver;
-                b.raiseL = -9f - 14f * push + 6f * Window(s, 0.85f, 1.0f, 0.06f);
-                b.raiseR = -8f - 14f * push;
-                b.sweep = 18f; b.elbow = -30f - 20f * push; b.handSweep = 34f + 20f * push; b.twist = 4f;
+                b.raiseL = LimpWing - 14f * push * up01 + 6f * Window(s, 0.85f, 1.0f, 0.06f);
+                b.raiseR = LimpWing + 1f - 14f * push * up01;
+                b.sweep = 18f; b.elbow = -30f - 20f * push; b.handSweep = 34f + 20f * push; b.twist = Mathf.Lerp(LimpTwist, 4f, reared);
                 b.handRaiseL = -5f + 10f * Window(s, 0.85f, 1.0f, 0.06f);
                 b.handRaiseR = -4f;
                 Fold(ref b, folded);
                 b.raiseL += 9f * shiver; b.raiseR -= 9f * shiver; b.elbow += 10f * Mathf.Abs(shiver);
-                Legs(ref b, Trailing, Squatting, gather);
-                Legs(ref b, new Vector3(b.thighL, b.shankL, b.footL), Standing, up01);
+                Legs(ref b, Trailing, Gathered, Smooth(Dazed - 0.35f, Dazed - 0.05f, s));
                 b.ground = stop;                                       // the feet under it, flat on the floor, before it pushes up
                 b.stand = gather;
                 float lifted = Smooth(0.45f, 1.15f, s);
                 float shake = Window(s, 1.35f, 1.95f, 0.12f);
                 b.toes = 24f * (1f - gather);
+                b.lying = 1f - reared;
                 // Its eyes roll until it has shaken its head clear; sorry for it as it looks about, then itself again.
                 eagle.Mood = s < 1.8f ? EagleMood.Dazed : s < Dazed + 0.5f ? EagleMood.Sorry : EagleMood.Calm;
                 b.lid = 40f * Window(s, 0f, 0.35f, 0.15f) + 30f * shake;
-                b.neckPitch = Mathf.Lerp(30f, -14f, lifted) * (1f - up01) + 24f * up01 + 5f * Mathf.Sin(s * 2.1f) * lifted * (1f - up01) - 6f * ruffle;
+                b.neckPitch = Mathf.Lerp(Mathf.Lerp(ChinDown, -14f, lifted), StandNeck, reared) + 5f * Mathf.Sin(s * 2.1f) * lifted * (1f - up01) - 6f * ruffle;
                 b.curl = Mathf.Lerp(-10f, 8f, lifted) + 22f * up01;
                 b.headRoll = 13f * Mathf.Sin(s * 3.3f) * lifted * (1f - shake) * (1f - up01) + 10f * shiver;
                 b.headYaw = 32f * Mathf.Sin((s - 1.35f) * Mathf.PI * 2f * 6.5f) * shake + 8f * shiver;
                 b.neckYaw = 30f * Window(s, 2.05f, 2.4f, 0.15f) - 22f * Window(s, Dazed + 0.9f, Dazed + Rise, 0.2f);
-                b.tailPitch = Mathf.Lerp(-16f, 6f, lifted) - 2f * up01 + 14f * shiver;
+                b.tailPitch = Mathf.Lerp(-16f, 6f, lifted) - 2f * up01 - 26f * reared * (1f - up01) + 14f * shiver;
                 b.tailRoll = 12f * shiver;
             }
             else
@@ -519,8 +532,8 @@ namespace ChessFight.RagdollLab
                 float u = Mathf.Clamp01(fly / (Leave - crouch));
                 float eased = u * u * (1.7f - 0.7f * u);
                 pos = Curve(outPath, eased);
-                dir = fly > 0f ? CurveDir(outPath, Mathf.Max(eased, 0.03f)) : face;
                 float airborne = Smooth(0f, 0.25f, fly);
+                dir = Vector3.Slerp(face, CurveDir(outPath, Mathf.Max(eased, 0.03f)), airborne);
                 yaw = 13f * (1f - airborne);
                 pos.y -= (StandHeight - SquatHeight) * open * (1f - airborne);
                 Fold(ref b, 1f - open);
@@ -533,7 +546,7 @@ namespace ChessFight.RagdollLab
                 Vector3 flat = new Vector3(dir.x, 0f, dir.z);
                 float turn = fly > 0f ? Vector3.SignedAngle(flat, Vector3.ProjectOnPlane(CurveDir(outPath, Mathf.Min(1f, eased + 0.06f)), Vector3.up), Vector3.up) : 0f;
                 roll = -Mathf.Clamp(turn * 3f, -30f, 30f) * airborne + 1.6f * air * airborne;
-                pitch = Mathf.Lerp(-36f, -16f, open) * (1f - airborne) + (kick - 20f * (1f - u)) * airborne;
+                pitch = Mathf.Lerp(StandPitch, -14f, open) * (1f - airborne) + (kick - 20f * (1f - u)) * airborne;
                 Legs(ref b, Standing, Squatting, open);
                 Legs(ref b, new Vector3(b.thighL, b.shankL, b.footL), Pushing, Smooth(0f, 0.16f, fly));
                 Legs(ref b, new Vector3(b.thighL, b.shankL, b.footL), Tucked, Smooth(0.35f, 1.1f, fly));
@@ -541,7 +554,7 @@ namespace ChessFight.RagdollLab
                 b.stand = 1f - Smooth(0.12f, 0.32f, fly);             // (planted until the legs are straight under it)
                 b.toes = 14f * Smooth(0f, 0.5f, fly);
                 eagle.Mood = EagleMood.Keen;
-                b.neckPitch = -pitch * 0.8f;
+                b.neckPitch = -pitch + 0.8f * Mathf.Asin(dir.y) * Mathf.Rad2Deg;   // (level, whatever the body does as it climbs)
                 b.curl = 30f * (1f - open);
                 b.headRoll = -roll * 0.6f;
                 b.tailPitch = Mathf.Lerp(4f, 30f, open) * (1f - airborne);

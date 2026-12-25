@@ -1,5 +1,5 @@
 """What a pose must not show, square on the arm's sheet from its top and its underside: a long feather breaking through the sheet (poke), a feather's hidden end, sky between pieces (hole). Square centimetres."""
-import sys; sys.path[:0]=['/tmp/w3']
+import sys; import where
 import numpy as np, time, kin as KN, quick as K
 from scipy import ndimage as nd
 POSES=['rest','glide']+[f'beat{x:.3f}' for x in np.arange(0,1,.125)]+['fold0.15','fold0.3','fold0.45','fold0.6','fold0.8','fold1']
