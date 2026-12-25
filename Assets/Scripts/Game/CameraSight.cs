@@ -140,6 +140,17 @@ namespace ChessFight.Game
         public static bool Clear(Vector3 pivot, Vector3 eye, float radius, Transform own, Collider[] found) =>
             Enabled && !OrbitCamera.Touching(eye, radius, own, found) && Under(eye, own) && Inside(pivot, eye, own) == 0;
 
+        // What is wrong with an eye at `eye`, judged as Farthest's spots are; empty: nothing (for the editor's scans and films).
+        public static string Fault(Vector3 pivot, Vector3 eye, float radius, Vector3 body, Vector3 right, Transform own, Collider[] found)
+        {
+            if (OrbitCamera.Touching(eye, radius, own, found)) return "touching";
+            int seen = ShownCount(eye, body, right, own);
+            if (seen < SeenEnough) return "shows " + seen;
+            if (!Under(eye, own)) return "nothing under it";
+            int inside = Inside(pivot, eye, own);
+            return inside != 0 ? "inside " + inside : "";
+        }
+
         // Whether an eye at `eye` must not be eased away from: within `near` of something, inside something, or none of
         // the piece shown (in plain view or as its silhouette behind obstacles).
         public static bool Lost(Vector3 pivot, Vector3 eye, float near, Vector3 body, Vector3 right, Transform own, Collider[] found) =>

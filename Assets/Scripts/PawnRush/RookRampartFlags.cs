@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using ChessFight.Game;
 using ChessFight.Gameplay;
 using UnityEngine;
 using B = ChessFight.PawnRush.RookRampartBuilder;
@@ -11,7 +12,8 @@ namespace ChessFight.PawnRush
     // the inner gatehouse, climbed in two lengths; the three pennants on that roof, which stream a second before every gust; and a
     // pennant on each of its two blue roofs, as in the concept the user picked. Royal blue is the concept's one accent colour.
     //  - Pictures only: what is held is the builder's flat plate, untouched. The banner's cloth lies on the builder's chain of
-    //    strips (KingsBanner bends it, the hinge billows it), at most Off + Fold + Wave in front of the plate.
+    //    strips (KingsBanner bends it, the hinge billows it), at most Off + Fold + Wave in front of the plate. (The plate gets one
+    //    thing here: while a gust holds it up, the follow camera looks past it.)
     //  - All of it is a function of the devices' clock: every PC sees the same cloth, and the pennants' warning is the builder's
     //    (RampartPennants: windy or not), only that they rise and sink instead of jumping.
     //  - One picture for all (RR_Banner): its upper half is the banner's upper length, its lower half the lower one, the pennants
@@ -104,6 +106,7 @@ namespace ChessFight.PawnRush
             public float strip;          // one strip's length
             public Vector2[] joints;     // where the strips meet, in the hinge's frame (x, y)
             public Cloth cloth;
+            public CameraSeeThrough plate;   // what is held: the follow camera looks past it while the gust holds it up
         }
 
         sealed class Pennant
@@ -157,6 +160,12 @@ namespace ChessFight.PawnRush
                 float share = (float)Over / (Over + Down);   // what lies over the pole shows the picture's top edge
                 length.cloth = new Cloth(name + " (cloth)", hinge, Vector3.zero, Across, Over + Down, material,
                                          (u, v) => new Vector2(u, Mathf.Lerp(top - .002f, bottom + .002f, Mathf.InverseLerp(share, 1f, v))));
+                var plate = hinge.Find(name + " cloth");
+                if (plate != null)
+                {
+                    length.plate = plate.gameObject.AddComponent<CameraSeeThrough>();
+                    length.plate.enabled = false;
+                }
                 lengths.Add(length);
             }
         }
@@ -174,8 +183,15 @@ namespace ChessFight.PawnRush
             for (int i = 0; i < t.childCount; i++) Find(t.GetChild(i), name, into);
         }
 
+        // Lifted by a gust a length swings between the camera and whoever waits beside it on the ledge, as everyone does there: the view
+        // leapt in to it and out again at every gust. So the camera looks past it then, as past a charging carriage. Hanging, it is a wall.
+        const float Lifted = 2f;   // degrees
+
         void LateUpdate()
         {
+            bool lifted = T.BannerAngle(ObstacleClock.Now) > Lifted;
+            foreach (var length in lengths)
+                if (length.plate != null && length.plate.enabled != lifted) length.plate.enabled = lifted;
             var eye = Camera.main;
             bool near = eye == null || (eye.transform.position - transform.TransformPoint(new Vector3(B.GateHX0, B.GateY, RoofZ))).sqrMagnitude < DrawDistance * DrawDistance;
             Pose(ObstacleClock.Now, !near);

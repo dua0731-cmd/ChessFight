@@ -89,11 +89,13 @@ namespace ChessFight.PawnRush.Editor
         sealed class Runner : MonoBehaviour
         {
             // The player's mouse: the follow camera's own heading and pitch, which nothing but the mouse sets in the game.
-            static readonly FieldInfo YawField = typeof(OrbitCamera).GetField("yaw", BindingFlags.NonPublic | BindingFlags.Instance),
-                                      PitchField = typeof(OrbitCamera).GetField("pitch", BindingFlags.NonPublic | BindingFlags.Instance);
+            static readonly FieldInfo YawField = Of("yaw"), PitchField = Of("pitch");
+            // Its aim point this frame, and how much of the way to it (up to head height, then over the shoulder) is clear.
+            static readonly FieldInfo FocusField = Of("focus"), HeadField = Of("headShare"), SideField = Of("shoulderShare"), AsideField = Of("shoulder");
             const float Pitch = 14f;
 
-            readonly StringBuilder report = new StringBuilder(), rows = new StringBuilder("s,x,y,z,speed,camera,beat,with,without,touched\n");
+            readonly StringBuilder report = new StringBuilder(),
+                                   rows = new StringBuilder("s,x,y,z,speed,camera,beat,with,without,touched,aim,head,side,now,now_touched,now_why\n");
             readonly SortedDictionary<string, int> heard = new SortedDictionary<string, int>(StringComparer.Ordinal);
             string folder, who;
             float seconds, begun = -1f, passedAt = -1f, partAt, yaw, yawSpeed, nextRow, nextLook;
@@ -112,6 +114,8 @@ namespace ChessFight.PawnRush.Editor
             double power, most;
             long samples;
             readonly List<float> away = new List<float>();   // the camera's distance, every frame of the game
+
+            static FieldInfo Of(string name) => typeof(OrbitCamera).GetField(name, BindingFlags.NonPublic | BindingFlags.Instance);
 
             void Awake()
             {
@@ -175,12 +179,13 @@ namespace ChessFight.PawnRush.Editor
 
             static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z);
 
-            // A player looks where it goes: the view turns after the way it runs, no faster than a hand would.
+            // A player looks where it goes, and at what it climbs: the view turns after that, no faster than a hand would.
             void Steer()
             {
                 float dt = Time.deltaTime;
-                var v = Flat(hips.linearVelocity);
-                if (v.magnitude > 1f) heading = Vector3.RotateTowards(heading, v.normalized, 3f * dt, 0f);
+                bool climbs = OrbitCamera.Climbs != null && OrbitCamera.Climbs(body);
+                var to = Flat(climbs ? body.forward : hips.linearVelocity);
+                if (to.magnitude > (climbs ? .3f : 1f)) heading = Vector3.RotateTowards(heading, to.normalized, 3f * dt, 0f);
                 yaw = Mathf.SmoothDampAngle(yaw, Mathf.Atan2(heading.x, heading.z) * Mathf.Rad2Deg, ref yawSpeed, .45f, 150f, dt);
                 YawField?.SetValue(orbit, yaw);
                 PitchField?.SetValue(orbit, Pitch);
@@ -228,6 +233,7 @@ namespace ChessFight.PawnRush.Editor
             {
                 if (body == null) { Stop("the one filmed is gone"); return; }
                 float t = Time.time - begun, camera = Vector3.Distance(cam.transform.position, body.position);
+                if (away.Count > 0 && away[away.Count - 1] - camera > CutBy) Cut(t, away[away.Count - 1], camera);
                 away.Add(camera);
                 if ((body.position - last).magnitude > 4f) putBack++;   // on its checkpoint again
                 last = body.position;
@@ -238,9 +244,19 @@ namespace ChessFight.PawnRush.Editor
                     rows.Append(F(t)).Append(',').Append(F(at.x)).Append(',').Append(F(at.y)).Append(',').Append(F(at.z)).Append(',').Append(F(hips.linearVelocity.magnitude)).Append(',')
                         .Append(F(camera)).Append(',').Append(section.BeatAt(body.position)).Append(',');
                     // what holds the camera: where it would come to rest with the models' camera walls and without them, and what it touches
-                    var turn = cam.transform.eulerAngles;
-                    var rests = PawnRushCameraClip.Rests(body.position, turn.y, Mathf.DeltaAngle(0f, turn.x), body.root);
-                    rows.Append(F(rests.with)).Append(',').Append(F(rests.without)).Append(',').Append(rests.touched.Replace(',', ' ')).Append('\n');
+                    float turn = cam.transform.eulerAngles.y, down = Mathf.DeltaAngle(0f, cam.transform.eulerAngles.x);
+                    var rests = PawnRushCameraClip.Rests(Steady, turn, down, body.root);
+                    rows.Append(F(rests.with)).Append(',').Append(F(rests.without)).Append(',').Append(Cell(rests.touched)).Append(',');
+                    // and from where it is really pulled back: its aim point trails the body (most of all up a ladder, .6 m over it at rest),
+                    // and what stands round the body cuts the way there short
+                    if (Pivot(out var pivot, out float aim, out float head, out float side))
+                    {
+                        var now = PawnRushCameraClip.RestsFrom(pivot, Steady, turn, down, body.root);
+                        rows.Append(F(aim)).Append(',').Append(F(head)).Append(',').Append(F(side)).Append(',').Append(F(now.allowed)).Append(',')
+                            .Append(Cell(now.touched)).Append(',').Append(Cell(now.why));
+                    }
+                    else rows.Append(",,,,,");
+                    rows.Append('\n');
                 }
                 var exit = section.ExitWorld;
                 if (passedAt < 0f && Vector3.Dot(body.position - exit.position, exit.rotation * Vector3.forward) > 0f)
@@ -250,6 +266,37 @@ namespace ChessFight.PawnRush.Editor
                 }
                 if (passedAt >= 0f && Time.time - passedAt > Beyond) Stop("through");
                 else if (t > seconds) Stop("filmed for " + F(seconds) + " s, not through");
+            }
+
+            static string Cell(string text) => text.Replace(',', ' ');
+
+            // The point of the body the follow camera follows (its hips do not keep still).
+            Vector3 Steady => OrbitCamera.SteadyPoint != null ? OrbitCamera.SteadyPoint(body) ?? body.position : body.position;
+
+            // Where the follow camera is pulled back from in this frame, how high its aim point stands over the body, and the clear share of the
+            // two legs of the way there.
+            bool Pivot(out Vector3 pivot, out float aim, out float head, out float side)
+            {
+                pivot = Steady;
+                aim = head = side = 0f;
+                if (!(FocusField?.GetValue(orbit) is Vector3 focus && HeadField?.GetValue(orbit) is float up && SideField?.GetValue(orbit) is float over
+                      && AsideField?.GetValue(orbit) is float aside)) return false;
+                aim = focus.y - pivot.y;
+                head = up;
+                side = over;
+                pivot += (focus - pivot) * head + cam.transform.right * (aside * side);
+                return true;
+            }
+
+            // The view was cut in, from one frame of the game to the next: what was wrong with where the camera stood.
+            const float CutBy = 1f;
+            int cuts;
+
+            void Cut(float t, float from, float to)
+            {
+                if (++cuts > 60 || !Pivot(out var pivot, out float aim, out float head, out float side)) return;
+                Line("cut in at " + F(t) + " s from " + F(from) + " to " + F(to) + " m, aim " + F(aim) + " m over the body (clear " + F(head) + ", " + F(side) + "): "
+                     + PawnRushCameraClip.Spots(pivot, Steady, cam.transform.eulerAngles.y, Mathf.DeltaAngle(0f, cam.transform.eulerAngles.x), body.root));
             }
 
             void Stop(string why)

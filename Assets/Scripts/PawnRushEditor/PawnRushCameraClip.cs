@@ -338,17 +338,64 @@ namespace ChessFight.PawnRush.Editor
             float without = Rest();
             CameraSolids.Enabled = on;
             float with = Rest();
+            return (with, without, Touched(from, back, own));
+        }
+
+        // The same from where the game's camera is really pulled back in this frame (`pivot`: its aim point trails the body and is cut short by
+        // what stands round it): how far back it may stand, what the sweep touches and, if that is not all the way, what is wrong with the
+        // furthest spot.
+        internal static (float allowed, string touched, string why) RestsFrom(Vector3 pivot, Vector3 body, float yaw, float pitch, Transform own)
+        {
+            var rot = Quaternion.Euler(pitch, yaw, 0f);
+            Vector3 back = rot * Vector3.back, right = rot * Vector3.right, eye = pivot + back * Reach;
+            float allowed = OrbitCamera.Rest(pivot, back, Reach, Radius, own, hits, found, body, right);
+            return (allowed, Touched(pivot, back, own), allowed > Reach - .3f ? "" : CameraSight.Fault(pivot, eye, Radius, body, right, own, found));
+        }
+
+        // Why the camera may not stand where it stood, in words: what is wrong with each of ten spots along its boom, and what a line over
+        // the whole boom meets on the way out and on the way back (each face it goes in at).
+        internal static string Spots(Vector3 pivot, Vector3 body, float yaw, float pitch, Transform own)
+        {
+            var rot = Quaternion.Euler(pitch, yaw, 0f);
+            Vector3 back = rot * Vector3.back, right = rot * Vector3.right;
+            var spots = new List<string>();
+            for (int i = 10; i > 0; i--)
+            {
+                float d = Reach * i / 10f;
+                string fault = CameraSight.Fault(pivot, pivot + back * d, Radius, body, right, own, found);
+                spots.Add(F(d) + " " + (fault == "" ? "good" : fault));
+            }
+            return string.Join(", ", spots) + "; out: " + Met(pivot, back, own) + "; back: " + Met(pivot + back * Reach, -back, own);
+        }
+
+        static string Met(Vector3 from, Vector3 dir, Transform own)
+        {
+            var met = new List<(float at, string what)>();
+            foreach (var hit in Physics.RaycastAll(from, dir, Reach, ~0, QueryTriggerInteraction.Ignore))
+                if (OrbitCamera.Stops(hit.collider, own)) met.Add((hit.distance, hit.collider.name));
+            int n = CameraSolids.All(from, dir, Reach, hits);
+            for (int i = 0; i < n; i++)
+            {
+                var of = CameraSolids.SourceOf(hits[i].collider);
+                met.Add((hits[i].distance, "shell " + (of != null ? of.name : "?")));
+            }
+            return met.Count == 0 ? "nothing" : string.Join(" / ", met.OrderBy(t => t.at).Select(t => t.what + " " + F(t.at)));
+        }
+
+        // The first things a sweep of the camera's ball touches, nearest first ("shell" before a shell's model).
+        static string Touched(Vector3 from, Vector3 dir, Transform own)
+        {
             var touched = new List<(float at, string what)>();
-            int n = Physics.SphereCastNonAlloc(from, Radius, back, hits, Reach, ~0, QueryTriggerInteraction.Ignore);
+            int n = Physics.SphereCastNonAlloc(from, Radius, dir, hits, Reach, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < n; i++)
                 if (hits[i].distance > 0f && OrbitCamera.Stops(hits[i].collider, own)) touched.Add((hits[i].distance, hits[i].collider.name));
-            n = CameraSolids.All(from, back, Reach, hits);
+            n = CameraSolids.All(from, dir, Reach, hits);
             for (int i = 0; i < n; i++)
             {
                 var of = CameraSolids.SourceOf(hits[i].collider);
                 touched.Add((hits[i].distance, "shell " + (of != null ? of.name : "?")));
             }
-            return (with, without, string.Join(" / ", touched.OrderBy(t => t.at).Take(3).Select(t => t.what + " " + F(t.at))));
+            return string.Join(" / ", touched.OrderBy(t => t.at).Take(3).Select(t => t.what + " " + F(t.at)));
         }
 
         sealed class Group
