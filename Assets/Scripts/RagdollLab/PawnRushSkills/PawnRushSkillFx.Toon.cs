@@ -380,6 +380,14 @@ namespace ChessFight.RagdollLab
         /// </summary>
         static Texture2D DrawCracks(int size, int seed)
         {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, anisoLevel = 4, hideFlags = HideFlags.HideAndDontSave };
+            tex.SetPixels32(FxPixels.Of("cracks " + size + " " + seed, () => CrackPixels(size, seed)));
+            tex.Apply(true, true);
+            return tex;
+        }
+
+        static Color32[] CrackPixels(int size, int seed)
+        {
             var rng = new System.Random(seed);
             float R(float a, float b) => a + (float)rng.NextDouble() * (b - a);
             int n = size * size;
@@ -459,7 +467,6 @@ namespace ChessFight.RagdollLab
                 }
             }
 
-            var tex = new Texture2D(size, size, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, anisoLevel = 4, hideFlags = HideFlags.HideAndDontSave };
             var pixels = new Color32[n];
             for (int y = 0; y < size; y++)
                 for (int x = 0; x < size; x++)
@@ -474,9 +481,7 @@ namespace ChessFight.RagdollLab
                     float edge = Mathf.Clamp01((1f - r) / 0.08f);
                     pixels[i] = new Color32((byte)(Mathf.Clamp01(c * edge) * 255f), (byte)(Mathf.Clamp01(d) * 255f), (byte)(Mathf.Clamp01(g * edge) * 255f), 255);
                 }
-            tex.SetPixels32(pixels);
-            tex.Apply(true, true);
-            return tex;
+            return pixels;
         }
 
         // ---------------------------------------------------------------- swooshes of wind

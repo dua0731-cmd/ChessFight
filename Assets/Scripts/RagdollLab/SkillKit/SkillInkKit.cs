@@ -201,6 +201,7 @@ namespace ChessFight.RagdollLab
         {
             root = new GameObject("Design A parts").transform;
             if (parent != null) root.SetParent(parent, false);
+            CameraSilhouette.SkillsUnder(parent != null ? parent : root);   // R1127 6: a rope on a piece is not painted over
             this.viewer = viewer;
             this.eye = eye;
             shTile = Find("ChessFight/Skill Tile", "SharedSkills/Fx/SkillTile");

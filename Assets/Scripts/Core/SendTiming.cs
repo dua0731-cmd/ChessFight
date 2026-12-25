@@ -144,6 +144,13 @@ namespace ChessFight.Network
         public const int FastBudgetBytes = 128 * 1024;
         /// <summary>R1054: Sword Fight's budget (snapshots alone, at 60 a second).</summary>
         public const int SwordBudgetBytes = 256 * 1024;
+        /// <summary>R1134: Pawn Rush's budget: its whole 6 v 6 goes at 60 (11 clients x 834 B x 60 = 538 KB/s; with the skills,
+        /// the course state and the packets' own bytes 680 to 840, 5.6 to 6.9 Mbps), twelve clients of twelve pawns at 30. A
+        /// match the shared budget already sends at 60 (up to 3 v 3, three people and nine bots) stays as it was; one that
+        /// needs this one (4 v 4 and up, four people and eight bots, a watched 3 v 3) goes at 60 once
+        /// <see cref="LineTrial"/> has shown the host's line to have the room and while <see cref="FastSnapshotGuard"/> finds it
+        /// does, else at 30 as before.</summary>
+        public const int PawnRushBudgetBytes = 560 * 1024;
 
         /// <summary>The interval for snapshots of <paramref name="pawns"/> pawns (bots too) to <paramref name="receivers"/>
         /// clients.</summary>
@@ -156,6 +163,95 @@ namespace ChessFight.Network
 
         /// <summary>A ragdoll snapshot of <paramref name="pawns"/> pawns with every hook put away (RagdollWire).</summary>
         public static int SnapshotBytes(int pawns) => RagdollWire.HeaderBytes + Math.Max(0, pawns) * RagdollWire.PoseBytes;
+    }
+
+    /// <summary>
+    /// R1134: whom a tick's packets go to first. They leave the host back to back, and a line whose queue is full drops what
+    /// comes last: in one fixed order that is the same player every time (simulated, eleven clients: at 60 a second on 4 Mbps
+    /// the last ones stood still for 20 s; at 30 on 6 Mbps behind a small queue the last one's course state - its gates and
+    /// pads - for 40). So each tick starts a few places further on and everyone loses the same small share. Three places:
+    /// with one, a player stays among the last for several ticks running (four snapshots missed in a row, two with three);
+    /// the more it is, the more unevenly each player's snapshots arrive on a thin line. At 30 a second the snapshots
+    /// themselves keep the list's order, as before: they go before all the rest and find room - but not while LineTrial's
+    /// copies go with them.
+    /// </summary>
+    public static class SendOrder
+    {
+        /// <summary>The place in the list of the player who is <paramref name="i"/>-th (from 0) to be sent to in tick
+        /// <paramref name="tick"/>, of <paramref name="count"/>.</summary>
+        public static int At(uint tick, int i, int count) =>
+            count <= 0 ? 0 : (int)(((ulong)tick * (ulong)Step(count) + (ulong)Math.Max(0, i)) % (ulong)count);
+
+        /// <summary>Places a tick: three, or the next number that shares no factor with the count (with three players, three
+        /// places on is the same place again), so everyone takes every place in turn.</summary>
+        public static int Step(int count)
+        {
+            if (count < 2) return 1;
+            int step = 3;
+            while (Common(step, count) > 1) step++;
+            return step;
+        }
+
+        static int Common(int a, int b)
+        {
+            while (b != 0) { int rest = a % b; a = b; b = rest; }
+            return a;
+        }
+    }
+
+    /// <summary>
+    /// R1134: where the 60 snapshots a second come from Pawn Rush's own budget, the skills' packet takes turns with the course
+    /// state's: each goes some 30 times a second, as in the same match at 30, and what a tick sends a player fits one packet
+    /// on the wire (while most pieces' skills are busy the host's upload is a seventh smaller). It goes beside the state all
+    /// the same when a new moment waits, or when the last one went over <see cref="GapSeconds"/> ago - so a host of few
+    /// frames sends it no less often than before.
+    /// </summary>
+    public struct SkillsTurn
+    {
+        public const double GapSeconds = 0.025;
+
+        double sentAt;
+        ushort newest;
+        bool sent;
+
+        /// <summary>Whether this tick sends the skills. <paramref name="turns"/>: they take turns at all;
+        /// <paramref name="withState"/>: the course state goes this tick; <paramref name="moment"/>: the number the next moment
+        /// will have. A tick without the state always sends them.</summary>
+        public bool Due(double now, bool turns, bool withState, ushort moment)
+        {
+            if (turns && withState && sent && moment == newest && now - sentAt <= GapSeconds) return false;
+            sentAt = now;
+            newest = moment;
+            sent = true;
+            return true;
+        }
+
+        public void Reset() { sent = false; }
+    }
+
+    /// <summary>
+    /// R1134: a pawn put somewhere else at once (a respawn, a teleport) is not drawn gliding there. The host flags it in its
+    /// snapshots for <see cref="Seconds"/>, and a client cuts where the flag begins, or where a flagged pawn is somewhere no
+    /// pawn gets to by itself (put away twice running); between two flagged snapshots it blends as ever. Until then the flag
+    /// was on four snapshots, each drawn unblended: 0.13 s at 30 a second and half that at 60, and a burst of lost packets
+    /// that took all four drew the pawn sliding through the walls to its checkpoint.
+    /// </summary>
+    public static class JumpCut
+    {
+        public const double Seconds = 0.5;
+        /// <summary>Farther apart than this, and faster than <see cref="MetresPerSecond"/>: put there. PawnRushRunaway puts a
+        /// pawn back at 50 m/s.</summary>
+        public const double Metres = 2, MetresPerSecond = 60;
+
+        /// <summary>The snapshots that carry the flag, <paramref name="interval"/> seconds apart: 15 at 30 a second, 30 at
+        /// 60.</summary>
+        public static int Snapshots(double interval) => Math.Max(4, (int)Math.Round(Seconds / Math.Max(interval, SnapshotRate.Fast)));
+
+        /// <summary>Whether the later of two snapshots is drawn as it is, not blended from the earlier one:
+        /// <paramref name="before"/> and <paramref name="after"/> are their flags, <paramref name="metres"/> and
+        /// <paramref name="ms"/> how far apart they are.</summary>
+        public static bool Cuts(bool before, bool after, double metres, double ms) =>
+            after && (!before || (metres > Metres && metres * 1000 > MetresPerSecond * ms));
     }
 
     /// <summary>R1054: one player's connection as the host's Steam reports it (Network SteamRoute.Load), for
@@ -176,6 +272,14 @@ namespace ChessFight.Network
         /// <summary>The share of this PC's packets that player got, as that player's Steam reports it (0..1). Its Steam
         /// sends one report every 20 to 30 s, of its last 5 s, and counts packets out of order as not delivered.</summary>
         public float Delivered;
+        /// <summary>R1134: the share of the host's snapshots that player's own game has missed over its last 4 s or so (0..1,
+        /// PlaybackDelay.LossShare), as every input it sends says; negative = not known. Pawn Rush's link fills it in, Sword
+        /// Fight's does not.</summary>
+        public float Lost;
+        /// <summary>R1134: the round trip (ms) that player's own game measures - from its input to the snapshot that echoes it -
+        /// as every input says: it follows a filling queue within a few snapshots, Steam's ping some second later. 0 = not
+        /// known (Sword Fight's link leaves it at that).</summary>
+        public int TripMs;
     }
 
     /// <summary>
@@ -198,6 +302,13 @@ namespace ChessFight.Network
     /// A trip within <see cref="RetrySeconds"/> of going back to 60 doubles the hold (up to <see cref="MaxHoldSeconds"/>),
     /// and <see cref="TripsToStay"/> trips keep the match at 30 to its end. Clients need nothing: they read the rate from
     /// the snapshots' host times (PlaybackDelay, which takes a slower rate at once - its LongerRun).
+    /// R1134, Pawn Rush's (<see cref="ForPawnRush"/>; Sword Fight's is as it was): a big match goes at 60 only once LineTrial has
+    /// shown that the line has the room, and this watches for a line that gets worse later in the race. It reads twice as
+    /// often and hears, besides Steam's ping, the round trip and the share of missed snapshots from the players' own games
+    /// (<see cref="LinkLoad.TripMs"/>, <see cref="LinkLoad.Lost"/>), which show a filling queue some second sooner; a smaller
+    /// rise counts too when it stays for two seconds. Only readings since the snapshots went to 60 make a trip: a bad one at
+    /// 30 says nothing of 60. After a trip the match is at 30 until a minute has gone by without a bad reading, and then it
+    /// is LineTrial's again; the second trip keeps it at 30 to its end.
     /// </summary>
     public sealed class FastSnapshotGuard
     {
@@ -212,6 +323,31 @@ namespace ChessFight.Network
         public const double FirstHoldSeconds = 15, MaxHoldSeconds = 120, RetrySeconds = 60;
         public const int TripsToStay = 3;
 
+        /// <summary>R1134: Pawn Rush's own numbers: how often it reads, how far Steam's ping and the players' own round trip
+        /// may rise over their lowest, and the smaller rise that counts from the <see cref="PawnRushLongReadings"/>-th reading
+        /// in a row that shows it.</summary>
+        public const double PawnRushCheckSeconds = 0.25, PawnRushHoldSeconds = 60;
+        public const int PawnRushPingRiseMs = 50, PawnRushTripRiseMs = 60, PawnRushLongRiseMs = 40, PawnRushLongReadings = 7, PawnRushTripsToStay = 2;
+        /// <summary>R1134: a player's missed share this much over what it was at 30 a second is a bad sign. What a line loses
+        /// at any rate (a weak wireless) is none: at 30 each snapshot lost shows more.</summary>
+        public const float LostRise = 0.1f;
+
+        readonly bool pawnRush;
+
+        /// <summary>Sword Fight's (R1054).</summary>
+        public FastSnapshotGuard() : this(false) { }
+
+        FastSnapshotGuard(bool pawnRush)
+        {
+            this.pawnRush = pawnRush;
+            Hold = FirstHold;
+        }
+
+        /// <summary>R1134: Pawn Rush's.</summary>
+        public static FastSnapshotGuard ForPawnRush() => new FastSnapshotGuard(true);
+
+        double FirstHold => pawnRush ? PawnRushHoldSeconds : FirstHoldSeconds;
+
         /// <summary>What the guard keeps of one player: the lowest ping of the match, and Steam's last delivered share with
         /// whether it is a new report of this rate.</summary>
         sealed class Seen
@@ -219,28 +355,46 @@ namespace ChessFight.Network
             public int BestPing = int.MaxValue;
             public float Delivered;
             public bool Fresh;
+            /// <summary>R1134: the lowest round trip its own game told of, and the missed share at 30 a second (its lowest
+            /// since, at 60).</summary>
+            public int BestTrip = int.MaxValue;
+            public float BaseLost;
         }
 
         readonly Dictionary<ulong, Seen> seen = new Dictionary<ulong, Seen>();
-        int badInRow;
+        int badInRow, longInRow;
         double holdUntil = double.NegativeInfinity, backAt = double.NegativeInfinity, since = double.NegativeInfinity;
+        /// <summary>R1134: the snapshots went at 60 at the last reading.</summary>
+        bool atFast;
 
         /// <summary>Snapshots go at 30 a second for the host's line now.</summary>
         public bool Slow { get; private set; }
         /// <summary>Times this match went back to 30.</summary>
         public int Trips { get; private set; }
         /// <summary>The hold after the last trip (seconds).</summary>
-        public double Hold { get; private set; } = FirstHoldSeconds;
-        /// <summary>At 30 to the end of the match (<see cref="TripsToStay"/> trips).</summary>
-        public bool Stays => Trips >= TripsToStay;
+        public double Hold { get; private set; }
+        /// <summary>At 30 to the end of the match (<see cref="TripsToStay"/> trips; R1134: Pawn Rush's two).</summary>
+        public bool Stays => Trips >= (pawnRush ? PawnRushTripsToStay : TripsToStay);
         /// <summary>What the last bad reading saw ("" before any).</summary>
         public string Reason { get; private set; } = "";
+        /// <summary>R1134: what the last trip saw ("" before any): a bad reading at 30, or while the guard only watches, is not
+        /// why the snapshots went back.</summary>
+        public string TripReason { get; private set; } = "";
 
         /// <summary>One reading at <paramref name="now"/> (seconds) of the players the snapshots go to: -1 when it puts the
         /// snapshots back to 30 a second, +1 when they may go at 60 again, else 0. <paramref name="fastWanted"/>: the budget
-        /// alone would send 60 a second now; a reading while it would not still learns the pings and the shares and keeps
-        /// a hold going.</summary>
+        /// alone would send 60 a second now (R1134, Pawn Rush's: they do go at 60 now); a reading while it would not still
+        /// learns the pings and the shares and keeps a hold going.</summary>
         public int Check(double now, IReadOnlyList<LinkLoad> links, bool fastWanted)
+        {
+            // R1134: Pawn Rush's counts from here on.
+            if (pawnRush && fastWanted && !atFast && !Slow) { badInRow = longInRow = 0; Switched(now); }
+            int change = Step(now, links, fastWanted);
+            atFast = fastWanted && !Slow;
+            return change;
+        }
+
+        int Step(double now, IReadOnlyList<LinkLoad> links, bool fastWanted)
         {
             if (double.IsNegativeInfinity(since)) since = now;
             string why = Bad(now, links);
@@ -257,7 +411,8 @@ namespace ChessFight.Network
             }
             if (!fastWanted || badInRow < BadInRow) return 0;
             Trips++;
-            Hold = now - backAt <= RetrySeconds ? Math.Min(MaxHoldSeconds, Hold * 2) : FirstHoldSeconds;
+            TripReason = why;
+            Hold = now - backAt <= RetrySeconds ? Math.Min(MaxHoldSeconds, Hold * 2) : FirstHold;
             holdUntil = now + Hold;
             badInRow = 0;
             Slow = true;
@@ -268,20 +423,33 @@ namespace ChessFight.Network
         /// <summary>What makes a reading bad (for the log), null when it is not.</summary>
         string Bad(double now, IReadOnlyList<LinkLoad> links)
         {
-            if (links == null || links.Count == 0) return null;
-            int risen = 0, starved = 0, queued = 0, queueBytes = 0, queueMs = 0;
+            if (links == null || links.Count == 0) { longInRow = 0; return null; }
+            int risen = 0, risenLong = 0, starved = 0, lossy = 0, queued = 0, queueBytes = 0, queueMs = 0;
             foreach (var link in links)
             {
                 // The share Steam had when the guard first saw the player is old news; a changed one is a new report, of
                 // this rate once it came ReportSpanSeconds after the first reading or the last switch.
                 if (!seen.TryGetValue(link.Id, out var s)) seen[link.Id] = s = new Seen { Delivered = link.Delivered };
                 else if (link.Delivered != s.Delivered) { s.Delivered = link.Delivered; s.Fresh = now - since >= ReportSpanSeconds; }
+                bool rose = false;
                 if (link.PingMs > 0)
                 {
                     if (link.PingMs < s.BestPing) s.BestPing = link.PingMs;
-                    if (link.PingMs - s.BestPing >= PingRiseMs) risen++;
+                    rose = link.PingMs - s.BestPing >= (pawnRush ? PawnRushPingRiseMs : PingRiseMs);
+                    if (link.PingMs - s.BestPing >= PawnRushLongRiseMs) risenLong++;
                 }
+                if (link.TripMs > 0)
+                {
+                    if (link.TripMs < s.BestTrip) s.BestTrip = link.TripMs;
+                    rose |= link.TripMs - s.BestTrip >= PawnRushTripRiseMs;
+                }
+                if (rose) risen++;
                 if (s.Fresh && s.Delivered > 0f && s.Delivered < DeliveredLow) starved++;
+                if (link.Lost >= 0f)
+                {
+                    if (!atFast || link.Lost < s.BaseLost) s.BaseLost = link.Lost;
+                    if (link.Lost - s.BaseLost >= LostRise) lossy++;
+                }
                 if (link.QueuedBytes > QueuedBytesHigh || link.QueueMs > QueueMsHigh)
                 {
                     queued++;
@@ -290,8 +458,13 @@ namespace ChessFight.Network
                 }
             }
             int n = links.Count, need = n <= 2 ? n : (n + 1) / 2;
-            if (risen >= need) return "핑이 그 판의 가장 낮은 값보다 " + PingRiseMs + " ms 넘게 오름 " + risen + "/" + n + "명";
+            longInRow = pawnRush && risenLong >= need ? longInRow + 1 : 0;
+            if (risen >= need)
+                return pawnRush ? "핑이 " + PawnRushPingRiseMs + " ms 또는 왕복이 " + PawnRushTripRiseMs + " ms 넘게 그 판의 가장 낮은 값보다 오름 " + risen + "/" + n + "명"
+                    : "핑이 그 판의 가장 낮은 값보다 " + PingRiseMs + " ms 넘게 오름 " + risen + "/" + n + "명";
+            if (longInRow >= PawnRushLongReadings) return "핑이 그 판의 가장 낮은 값보다 " + PawnRushLongRiseMs + " ms 넘게 오른 채 이어짐 " + risenLong + "/" + n + "명";
             if (starved >= need) return "새 보고의 받은 비율 " + (int)Math.Round(DeliveredLow * 100) + "% 밑 " + starved + "/" + n + "명";
+            if (lossy >= need) return "참가자가 놓친 스냅샷이 초당 30번일 때보다 " + (int)Math.Round(LostRise * 100) + "%p 넘게 늘어남 " + lossy + "/" + n + "명";
             if (queued >= need) return "Steam 보내기 대기열 " + (queueBytes + 1023) / 1024 + " KB · " + queueMs + " ms " + queued + "/" + n + "명";
             return null;
         }
@@ -304,15 +477,195 @@ namespace ChessFight.Network
             foreach (var s in seen.Values) s.Fresh = false;
         }
 
+        /// <summary>R1134: a player left: its lowest ping says nothing of the line it may come back on.</summary>
+        public void Forget(ulong id) => seen.Remove(id);
+
         /// <summary>A new match or a new host: everything learned goes.</summary>
         public void Reset()
         {
             seen.Clear();
-            badInRow = 0;
+            badInRow = longInRow = 0;
             holdUntil = backAt = since = double.NegativeInfinity;
-            Slow = false;
+            Slow = atFast = false;
             Trips = 0;
-            Hold = FirstHoldSeconds;
+            Hold = FirstHold;
+            Reason = TripReason = "";
+        }
+    }
+
+    /// <summary>
+    /// R1134: the host's line is tried before a big match goes at 60 snapshots a second. The host is picked by CPU and
+    /// frames, nobody knows its upload, and a 6 v 6 takes some 6 to 7 Mbps of it; a match runs as soon as its loading screen
+    /// lifts, so there is no quiet time to try it in. So this does it where nobody can tell: the snapshots still go at 30,
+    /// and after a calm second the newest one goes out again halfway to the next, one player's at first and over
+    /// <see cref="RampSeconds"/> <see cref="MostCopies"/> of everyone's - as much as the race's fullest seconds at 60. A client
+    /// drops them (their number is not newer). A line without that room lets them queue, and the round trips the players'
+    /// own games measure (<see cref="LinkLoad.TripMs"/>; Steam's ping is some second late) say so: with half of them
+    /// <see cref="RiseMs"/> over their calm ones for <see cref="RisenSeconds"/> it stops at once, and is tried once more
+    /// <see cref="AgainSeconds"/> later; the second time is the last. A line whose queue is short, or full all along, shows in
+    /// the snapshots they miss instead: <see cref="LostRise"/> more than in the calm counts the same, and one that loses
+    /// <see cref="LossyShare"/> of them already is not tried. A host that stops for a moment raises everybody's round trip as
+    /// well: such a trial is void and starts over. It runs behind the loading screens and in the race alike, and again where
+    /// more players come than it has passed for.
+    /// Simulated with eleven clients: from 8 Mbps up they are at 60 some five seconds into the race, at 7 and under they stay at
+    /// 30, and on no line did a trial hold anybody up for longer than three frames more than 30 a second did.
+    /// </summary>
+    public sealed class LineTrial
+    {
+        public const double CalmSeconds = 1, RampSeconds = 4, AfterSeconds = 0.4, RisenSeconds = 0.06, StoodSeconds = 0.08, AgainSeconds = 10;
+        public const int MostCopies = 2, SteadyMs = 25, RiseMs = 20, FailsToStay = 2;
+        /// <summary>Of the snapshots missed (<see cref="LinkLoad.Lost"/>, whole percents): a player's rise that counts, and
+        /// the players' average that leaves the line untried.</summary>
+        public const float LostRise = 0.025f, LossyShare = 0.05f, MostOfOne = 0.1f;
+
+        /// <summary>One number of a player's over the calm second.</summary>
+        struct Level
+        {
+            int count, low, high;
+            double sum;
+
+            public void Add(int ms)
+            {
+                if (ms <= 0) return;   // not known
+                low = count == 0 ? ms : Math.Min(low, ms);
+                high = count == 0 ? ms : Math.Max(high, ms);
+                sum += ms;
+                count++;
+            }
+
+            /// <summary>Known nearly every time, and the same within <see cref="SteadyMs"/>.</summary>
+            public bool Steady(int readings) => count > 0 && count * 10 >= readings * 9 && high - low <= SteadyMs;
+            public bool Rose(int ms) => ms > 0 && ms - sum / count >= RiseMs;
+        }
+
+        sealed class Player
+        {
+            public Level Trip, Ping;
+            /// <summary>Whether they were steady: only then a rise means something.</summary>
+            public bool ByTrip, ByPing;
+            /// <summary>The share it missed as the calm second ended, below 0 when not known.</summary>
+            public float Lost = -1f;
+        }
+
+        readonly Dictionary<ulong, Player> players = new Dictionary<ulong, Player>();
+        double lastAt = double.NegativeInfinity, calmSince = double.NegativeInfinity, rampSince = double.NegativeInfinity;
+        double risenSince = double.NegativeInfinity, againAt = double.NegativeInfinity;
+        int readings, passedLoad;
+
+        /// <summary>Copies are going out now.</summary>
+        public bool Ramping { get; private set; }
+        /// <summary>Trials the line did not carry.</summary>
+        public int Fails { get; private set; }
+        /// <summary>Trials cut short by something else (the host stood still, players gone quiet).</summary>
+        public int Voids { get; private set; }
+        /// <summary>No more trials: the match stays at 30, unless one had passed for as much as it has now.</summary>
+        public bool GivenUp => Fails >= FailsToStay;
+        /// <summary>What the last failed one saw ("" before any).</summary>
+        public string Reason { get; private set; } = "";
+
+        /// <summary>Whether the line has been shown to carry a match of this many bytes a snapshot (receivers times its
+        /// size).</summary>
+        public bool Holds(int load) => passedLoad > 0 && load <= passedLoad;
+
+        /// <summary>After each snapshot sent at 30 a second that would go at 60 if the line allows it: how many copies of it to
+        /// send, all players' together, before the next one. <paramref name="links"/>: the players it went to, as the host
+        /// knows them now.</summary>
+        public int Step(double now, int receivers, int load, IReadOnlyList<LinkLoad> links)
+        {
+            bool stood = now - lastAt > StoodSeconds;
+            lastAt = now;
+            if (GivenUp || now < againAt) return 0;
+            if (receivers <= 0 || links == null || links.Count < receivers || stood || double.IsNegativeInfinity(calmSince)) { Restart(now); return 0; }
+            return Ramping ? Ramp(now, receivers, load, links) : Settle(now, receivers, links);
+        }
+
+        // The calm second: what everybody's numbers are with nothing more going out.
+        int Settle(double now, int receivers, IReadOnlyList<LinkLoad> links)
+        {
+            readings++;
+            foreach (var link in links)
+            {
+                if (!players.TryGetValue(link.Id, out var p)) players[link.Id] = p = new Player();
+                p.Trip.Add(link.TripMs);
+                p.Ping.Add(link.PingMs);
+                p.Lost = link.Lost;
+            }
+            if (now - calmSince < CalmSeconds) return 0;
+            int steady = 0, told = 0;
+            float lost = 0f;
+            foreach (var p in players.Values)
+            {
+                p.ByTrip = p.Trip.Steady(readings);
+                p.ByPing = p.Ping.Steady(readings);
+                if (p.ByTrip) steady++;
+                // R1183: one player's loss is its own word: of three or more, no single one stops the line for everybody.
+                if (p.Lost >= 0f) { told++; lost += receivers > 2 ? Math.Min(p.Lost, MostOfOne) : p.Lost; }
+            }
+            if (steady * 2 < receivers || steady < Math.Min(2, receivers) || lost > told * LossyShare) { Restart(now); return 0; }
+            Ramping = true;
+            rampSince = now;
+            return 0;
+        }
+
+        int Ramp(double now, int receivers, int load, IReadOnlyList<LinkLoad> links)
+        {
+            int heard = 0, risen = 0;
+            foreach (var link in links)
+            {
+                if (!players.TryGetValue(link.Id, out var p) || !p.ByTrip || link.TripMs <= 0) continue;
+                heard++;
+                if (p.Trip.Rose(link.TripMs) || (p.ByPing && p.Ping.Rose(link.PingMs)) || (p.Lost >= 0f && link.Lost - p.Lost >= LostRise)) risen++;
+            }
+            if (heard * 2 < receivers) { Restart(now); return 0; }
+            double into = now - rampSince;
+            int copies = into >= RampSeconds ? 0 : (int)(MostCopies * receivers * into / RampSeconds);
+            if (risen < (heard <= 2 ? heard : (heard + 1) / 2)) risenSince = double.NegativeInfinity;
+            else if (double.IsNegativeInfinity(risenSince)) risenSince = now;
+            else if (now - risenSince >= RisenSeconds)
+            {
+                Fails++;
+                Reason = "초당 " + Math.Round(Math.Min(MostCopies * receivers, MostCopies * receivers * into / RampSeconds) * load / receivers / SnapshotRate.Normal / 1024)
+                         + " KB를 더 보내자 왕복이 " + RiseMs + " ms 넘게 늘거나 놓친 스냅샷이 늘어남 " + risen + "/" + heard + "명";
+                againAt = now + AgainSeconds;
+                Ramping = false;
+                Restart(double.NegativeInfinity);
+                return 0;
+            }
+            if (into < RampSeconds + AfterSeconds) return copies;
+            passedLoad = Math.Max(passedLoad, load);
+            Ramping = false;
+            Restart(double.NegativeInfinity);
+            return 0;
+        }
+
+        void Restart(double now)
+        {
+            if (Ramping) Voids++;
+            Ramping = false;
+            calmSince = now;
+            risenSince = double.NegativeInfinity;
+            readings = 0;
+            players.Clear();
+        }
+
+        /// <summary>Everybody's PC is about to stop for a moment (the shared start: each builds its mini-games again): one under
+        /// way begins with its calm second again, no failure of the line's.</summary>
+        public void Anew() => Restart(double.NegativeInfinity);
+
+        /// <summary>The line did not hold 60 after all (FastSnapshotGuard): it has to pass again.</summary>
+        public void Again()
+        {
+            passedLoad = 0;
+            Restart(double.NegativeInfinity);
+        }
+
+        /// <summary>A new match or a new host: another line.</summary>
+        public void Reset()
+        {
+            Ramping = false;
+            Restart(double.NegativeInfinity);
+            lastAt = againAt = double.NegativeInfinity;
+            passedLoad = Fails = Voids = 0;
             Reason = "";
         }
     }

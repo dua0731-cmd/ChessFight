@@ -38,7 +38,7 @@ namespace ChessFight.PawnRush
         readonly CheckmateHunt.King[] view = new CheckmateHunt.King[CheckmateHunt.MaxKings];
         readonly CheckmateHunt.King[] remote = new CheckmateHunt.King[CheckmateHunt.MaxKings];
         readonly List<StationPoint> ours = new List<StationPoint>(), theirs = new List<StationPoint>();
-        bool started, receivedState;
+        bool started, receivedState, told;    // told: remote holds the host's hunt as it was heard last (R1138)
         int captured;
         float nextHopSound, nextCheckSound;
         string captureNotice;
@@ -189,7 +189,7 @@ namespace ChessFight.PawnRush
         {
             hunt.Reset(0);
             started = false;
-            receivedState = false;
+            receivedState = told = false;
             captured = 0;
             noticeUntil = nextHopSound = nextCheckSound = 0f;
             for (int k = 0; k < hunt.Count; k++)
@@ -230,6 +230,7 @@ namespace ChessFight.PawnRush
         void Step()
         {
             double now = Time.fixedTimeAsDouble;
+            TakeOver(now);
             if (!started)
             {
                 hunt.Reset(now);
@@ -258,6 +259,16 @@ namespace ChessFight.PawnRush
             for (int k = 0; k < hunt.Count; k++) Present(k, hunt.All[k]);
             Progress01 = captured / (float)hunt.Count;
             if (hunt.Done) Complete();
+        }
+
+        // R1138: this PC judges the hunt now and heard it from another one until a moment ago (the room's host changed): it
+        // goes on from what was heard last. It began anew - every taken king stood on the board again - or, on a PC that had
+        // been the host once before, from that older hunt of its own. Nothing heard, or a hunt that cannot be: as it was.
+        void TakeOver(double now)
+        {
+            if (!told) return;
+            told = false;
+            if (hunt.Resume(remote, now)) started = true;
         }
 
         // ------------------------------------------------------------------ moments (every PC)
@@ -358,7 +369,7 @@ namespace ChessFight.PawnRush
             bool final = captured == hunt.Count;
             if (final) Sound("sfx_king_sweep", BoardSfx + "sfx_paint_team_complete", at, .82f);
             else Sound("sfx_king_capture", RevealSfx + "RevealSlam", at, 1f, .92f + .04f * captured);
-            captureNotice = Loc.F("킹 포획   {0} / {1}", captured, hunt.Count);
+            captureNotice = Loc.F("킹 포획   {1}명 중 {0}명", captured, hunt.Count);
             noticeUntil = Time.time + 1.2f;
         }
 
@@ -540,6 +551,8 @@ namespace ChessFight.PawnRush
 
         public override void WriteNet(ref NetBlock block)
         {
+            // R1138: a new host's first block can come before its first step, and in a finished room no step comes at all.
+            TakeOver(Time.fixedTimeAsDouble);
             foreach (var k in hunt.All) block.U16(CheckmateHunt.Pack(k));
             block.U8(captured);
         }
@@ -549,13 +562,19 @@ namespace ChessFight.PawnRush
             if (kings == null || !block.Left(hunt.Count * 2 + 1)) return;
             for (int k = 0; k < hunt.Count; k++) CheckmateHunt.Unpack((ushort)block.ReadU16(), remote[k]);
             block.ReadU8();
+            told = true;
             // A reconnect first sees a whole board, possibly already cleared. Establish that picture silently.
             if (!receivedState)
             {
                 receivedState = true;
                 for (int k = 0; k < hunt.Count; k++)
                 {
+                    // R1138: a PC that judged the hunt itself before (the host, until the room's changed) has its taken kings
+                    // in the tray already: taken once more they counted twice, and one free again had no collider.
+                    bool had = view[k].State == CheckmateHunt.KingState.Captured;
                     Copy(remote[k], view[k]);
+                    if (had && view[k].State == CheckmateHunt.KingState.Captured) continue;
+                    if (had) Untake(k);
                     to[k] = from[k] = Square(view[k].File, view[k].Rank);
                     kings[k].localPosition = to[k];
                     Paint(k);

@@ -210,7 +210,7 @@ namespace ChessFight.Network
 
         List<KeyValuePair<Regex, string>>[] patterns;
 
-        // "{0}판 · {1}승" -> ^(?<s0>.+?)판 · (?<s1>.+?)승$; a slot used twice must hold the same text both times.
+        // "{0}판 {1}승" -> ^(?<s0>.+?)판 · (?<s1>.+?)승$; a slot used twice must hold the same text both times.
         // Null when the slots are not 0, 1, 2 ... with none missing.
         static Regex SlotPattern(string pattern, out int fixedChars)
         {

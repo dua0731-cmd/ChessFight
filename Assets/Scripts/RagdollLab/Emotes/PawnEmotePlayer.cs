@@ -111,7 +111,8 @@ namespace ChessFight.RagdollLab
             facing.y = 0f;
             if (facing.sqrMagnitude < 1e-4f) facing = Vector3.forward;
             if (face.sqrMagnitude > 1e-6f)
-                root.rotation = Quaternion.FromToRotation(face.normalized, facing.normalized) * root.rotation;
+                // About the upright alone: FromToRotation may turn it over sideways when it is to face the very other way (R1135).
+                root.rotation = Quaternion.AngleAxis(Vector3.SignedAngle(face, facing, Vector3.up), Vector3.up) * root.rotation;
             eyes = (eyeL.bone.position + eyeR.bone.position) * 0.5f;
             // The eyes sit on the front of the head ball (radius 0.2): its middle is behind and a little above them.
             Vector3 centre = eyes - root.forward * 0.165f + root.up * 0.057f;
@@ -219,6 +220,13 @@ namespace ChessFight.RagdollLab
             }
             RunCues(from, time);
             fx.Tick(time, camera);
+        }
+
+        /// <summary>R1164: back to before its first moment, to be shown again (the shop's stand); what is in the air goes.</summary>
+        public void Rewind()
+        {
+            time = -1f;
+            fx?.Clear();
         }
 
         /// <summary>Stops at once: the model goes, and the effects with it.</summary>

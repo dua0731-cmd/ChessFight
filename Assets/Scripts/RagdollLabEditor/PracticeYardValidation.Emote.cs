@@ -74,6 +74,9 @@ namespace ChessFight.RagdollLab.Editor
                 // On the floor by the start, standing still.
                 Put(Spawner.StartPosition, Spawner.StartRotation.eulerAngles.y);
                 var keys = new LegacyMoveInputSource();
+                // R1135: the keys are laid out in 꾸미기: a copy of it that is never saved, with the pawn's second emote on Ctrl+2.
+                if (!CourtCloset.InTest) CourtCloset.ToggleTest();
+                CourtCloset.Assign(CourtInventory.Show(0, 2), 2);
                 EmoteKeys.EditorPress(2);
                 int first = keys.Read().Emote, again = keys.Read().Emote;
                 Check("EM1 Ctrl+2 (the editor's forwarding) reaches the pawn's keys as slot 2, once for every reader in that frame",
@@ -93,6 +96,7 @@ namespace ChessFight.RagdollLab.Editor
             {
                 GameSettings.PointerTaken = false;
                 int after = new LegacyMoveInputSource().Read().Emote;
+                if (CourtCloset.InTest) CourtCloset.ToggleTest();
                 Check("EM3 a key pressed while the mouse was held does not come later", after == 0, "read " + after);
                 stand = Pawn.Hips.position;
                 startedBefore = GameEmotes.Started;
@@ -119,7 +123,7 @@ namespace ChessFight.RagdollLab.Editor
                     Add("emotes: wear " + one.piece, 0.5f, () =>
                     {
                         GameEmotes.Stop(Pawn);
-                        Pawn.SetPiece(one.piece);
+                        Wear(one.piece);
                     });
                 }
                 Add("emotes: " + one.piece + " Ctrl+" + one.slot, 0.9f, () => Command(one.slot));
@@ -144,14 +148,14 @@ namespace ChessFight.RagdollLab.Editor
                 Check("EM5 the pawn stood where it was through them (the emote only draws)", Flat(Pawn.Hips.position - stand).magnitude < 0.5f,
                       "moved " + F(Flat(Pawn.Hips.position - stand).magnitude) + " m");
                 GameEmotes.Stop(Pawn);
-                Pawn.SetPiece(PieceKind.King);
+                Wear(PieceKind.King);
             });
             Add("emotes: the king", 0.9f, () =>
             {
                 int before = emoteMoments;
                 Command(SlotOf(EmoteSlots.Basic));
                 Check("EM6 the king has no emotes: nothing starts", !Emoting(Pawn) && emoteMoments == before, "moments " + (emoteMoments - before));
-                Pawn.SetPiece(PieceKind.Pawn);
+                Wear(PieceKind.Pawn);
             });
             Add("emotes: the dance", 0.9f, () => Command(SlotOf(EmoteSlots.Joy)));
             Add("emotes: walking off ends it", 2.6f, () =>

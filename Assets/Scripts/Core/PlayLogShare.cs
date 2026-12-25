@@ -203,7 +203,10 @@ namespace ChessFight.Network
         static readonly Regex SessionIn = new Regex(Regex.Escape(Marker) + @"(\d{8}-\d{6}-[0-9a-f]{4})", RegexOptions.CultureInvariant);
         static readonly Regex BuildIn = new Regex(Regex.Escape(Marker) + @"\d{8}-\d{6}-[0-9a-f]{4} · [^\r\n]*? · ([0-9A-Za-z._\-]{1,64})",
                                                   RegexOptions.CultureInvariant);
-        static readonly Regex KeyShape = new Regex(@"^[A-Za-z0-9][A-Za-z0-9_.\-]{0,95}$", RegexOptions.CultureInvariant);
+        static readonly Regex KeyShape = new Regex(@"^[A-Za-z0-9][A-Za-z0-9_.\-]{0,95}\z", RegexOptions.CultureInvariant);
+        // R1183: what the game really sends (LogKey, UnmarkedKey, SectionPlaytest's CSV, PlayRecordFiles.FileName + ".gz").
+        static readonly Regex Known = new Regex(@"^(?:(?:prev-\d{8}-\d{6}|\d{8}-\d{6}-[0-9a-f]{4})_Player\.log|sections_\d{8}_\d{6}\.csv|(?:pr|sf)_[A-Za-z0-9_\-]{1,80}\.jsonl\.gz)\z",
+                                                 RegexOptions.CultureInvariant);
 
         /// <summary>A new run's session: its local start time and four random hex digits.</summary>
         public static string NewSession(DateTime localNow, Random random) =>
@@ -243,6 +246,10 @@ namespace ChessFight.Network
         /// leaves the player's folder.</summary>
         public static bool ValidKey(string key) => key != null && KeyShape.IsMatch(key) && !key.Contains("..");
 
+        /// <summary>R1183: whether the game sends files of this name. A collector takes no other: a changed game could leave
+        /// anything at all, an .exe or a .bat too, in the folder its owner opens.</summary>
+        public static bool KnownKey(string key) => ValidKey(key) && Known.IsMatch(key);
+
         /// <summary>A player's folder at the collector: their name made safe for Windows, and their Steam ID (the ID
         /// finds the folder again whatever the name is later).</summary>
         public static string Folder(string name, ulong id) => Safe(name) + IdSuffix(id);
@@ -272,7 +279,8 @@ namespace ChessFight.Network
                 foreach (var csv in csvs.Where(c => now - c.lastWrite <= CsvAge).OrderBy(c => Path.GetFileName(c.path), StringComparer.Ordinal))
                 {
                     string key = Path.GetFileName(csv.path);
-                    if (ValidKey(key) && list.All(s => s.Key != key)) list.Add(new PlayLogSource(key, csv.path));
+                    // (KnownKey: a collector gives no answer to any other, and the files after it would wait for ever.)
+                    if (KnownKey(key) && list.All(s => s.Key != key)) list.Add(new PlayLogSource(key, csv.path));
                 }
             return list;
         }
@@ -289,7 +297,23 @@ namespace ChessFight.Network
     public sealed class PlayLogSource
     {
         public readonly string Key, Path;
-        public PlayLogSource(string key, string path) { Key = key; Path = path; }
+        /// <summary>Its size when it was last looked at (<see cref="Measured"/>); -1: not looked at.</summary>
+        public readonly long Size;
+        public PlayLogSource(string key, string path, long size = -1) { Key = key; Path = path; Size = size; }
+
+        /// <summary>R1149: the same with its size now (any thread).</summary>
+        public PlayLogSource Measured() => new PlayLogSource(Key, Path, SizeOf(Path));
+
+        /// <summary>A file's size, -1 when there is none.</summary>
+        public static long SizeOf(string path)
+        {
+            try
+            {
+                var info = new FileInfo(path);
+                return info.Exists ? info.Length : -1;
+            }
+            catch (Exception) { return -1; }
+        }
     }
 
     /// <summary>R1013: how fast pieces go. A match (or the waiting room, the practice yard) shares Steam's connection to
@@ -299,7 +323,9 @@ namespace ChessFight.Network
     public static class PlayLogPace
     {
         public enum Mode : byte { Paused, Busy, Idle }
-        public const int BusyPiece = 16 * 1024, IdlePiece = PlayLogWire.MaxPiece;
+        // R1134: 4 KB, not 16: Steam paces a connection at 256 KB a second, so a piece holds up the game's packets behind it for
+        // its size over that - 16 KB for 62 ms, longer than a client's playback delay at 60 snapshots a second (37 ms).
+        public const int BusyPiece = 4 * 1024, IdlePiece = PlayLogWire.MaxPiece;
         public const float BusyGap = .25f;
         /// <summary>In a match, the next piece only while less than this waits in Steam's queue to that player.</summary>
         public const int BusyQueue = 1024;
@@ -328,9 +354,9 @@ namespace ChessFight.Network
         public const int MaxFiles = 300;
     }
 
-    /// <summary>R1013: the sending side for one collector. <see cref="Update"/> with the files to offer every second or
-    /// two (sizes are measured there), <see cref="OnWant"/> with each answer, and <see cref="Next"/> every frame for the
-    /// next message to send (null: nothing now).</summary>
+    /// <summary>R1013: the sending side for one collector. <see cref="Update"/> with the files to offer every few seconds
+    /// (R1149: their sizes measured already, on another thread), <see cref="OnWant"/> with each answer, and
+    /// <see cref="Next"/> every frame for the next message to send (null: nothing now).</summary>
     public sealed class PlayLogSender : IDisposable
     {
         sealed class FileState
@@ -364,7 +390,7 @@ namespace ChessFight.Network
             var next = new List<FileState>();
             foreach (var source in sources)
             {
-                long size = SizeOf(source.Path);
+                long size = source.Size >= 0 ? source.Size : PlayLogSource.SizeOf(source.Path);
                 if (size < 0) continue;
                 var f = files.FirstOrDefault(s => s.Source.Key == source.Key) ?? new FileState();
                 if (f.Source != null && f.Source.Path != source.Path) Forget(f.Source.Path);
@@ -458,16 +484,6 @@ namespace ChessFight.Network
             }
         }
 
-        static long SizeOf(string path)
-        {
-            try
-            {
-                var info = new FileInfo(path);
-                return info.Exists ? info.Length : -1;
-            }
-            catch (Exception) { return -1; }
-        }
-
         public void Dispose()
         {
             foreach (var stream in readers.Values) stream.Dispose();
@@ -544,6 +560,8 @@ namespace ChessFight.Network
             if (self == 0 || source == null || !PlayLogFiles.ValidKey(source.Key)) return 0;
             var p = Of(self, name);
             long have = Math.Max(0, Have(p, source.Key));
+            // R1149: nothing new in it: not opened (opening every file every 5 s stopped a collector's game for 0.1 - 0.3 s).
+            if (source.Size >= 0 && Math.Min(source.Size, PlayLogLimits.MaxFile) <= have) return 0;
             long copied = 0;
             try
             {

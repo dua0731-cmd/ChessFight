@@ -137,7 +137,9 @@ namespace ChessFight.Network
         {
             get
             {
-                if (!YardCanGo || yardWanted) return YardOffer.None;   // R1009: matching or not
+                // R1009: matching or not. R1150: not while the matching is being called off - who went in then had come "matching",
+                // and was sent out again once it had ended.
+                if (!YardCanGo || yardWanted || Leaving) return YardOffer.None;
                 if (IsLeader) return YardOffer.Browse;
                 return PartyYard != 0 ? YardOffer.JoinParty : YardOffer.WithLeader;
             }
@@ -310,6 +312,7 @@ namespace ChessFight.Network
         {
             // A new party: its call so far is not this PC's to follow (only a new one is).
             if (yardCallParty != Party) { yardCallParty = Party; yardCallSeen = Data(Party, "yard"); }
+            if (Leaving) return;   // (R1150: heard once the matching is called off - it goes along as a visitor then, YardOfferNow)
             string call = Data(Party, "yard");
             if (call != yardCallSeen)
             {
@@ -558,7 +561,7 @@ namespace ChessFight.Network
             foreach (ulong id in inRoom)
             {
                 held += YardRoom.Held(id == Self ? OwnHold() : MemberData(Yard, id, "hold"), inRoom, t);
-                string party = id == Self ? (Party != 0 ? Party.ToString(CultureInfo.InvariantCulture) : "") : MemberData(Yard, id, "party");
+                string party = id == Self ? (Party != 0 ? PartyMark.ToString(CultureInfo.InvariantCulture) : "") : MemberData(Yard, id, "party");
                 parties.Add(party != "" ? party : "#" + id.ToString(CultureInfo.InvariantCulture));
             }
             string free = YardRoom.Free(inRoom.Count, held).ToString(CultureInfo.InvariantCulture);
@@ -640,7 +643,7 @@ namespace ChessFight.Network
             PutYard("nick", localName);
             PutYard("hold", OwnHold());
             // Which party this player is of: the room's owner counts the parties in it ("groups").
-            PutYard("party", Party != 0 ? Party.ToString(CultureInfo.InvariantCulture) : "");
+            PutYard("party", Party != 0 ? PartyMark.ToString(CultureInfo.InvariantCulture) : "");
         }
 
         void PutYard(string key, string value)

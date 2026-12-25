@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Threading.Tasks;
 using Steamworks;
 using UnityEngine;
 
@@ -11,7 +12,7 @@ namespace ChessFight.Network
 {
     /// <summary>
     /// R1013: the play-log share on Steam (Docs/Network/PLAY_LOGS.md; the rules, messages and files are Core PlayLogShare).
-    /// Test builds only: the runtime makes one while NetworkRuntime.TestRules is on. A build sends its logs - this run's
+    /// Test builds only: the runtime makes one while NetworkRuntime.TestRules and TestSwitch.Logs are on. A build sends its logs - this run's
     /// Player.log, the run before's and its Pawn Rush section CSVs - to every collector it shares a room with (its party,
     /// its match room, its practice yard); the editor sends nothing (its log is the editor's). A PC with
     /// <see cref="Collecting"/> on is a collector: its member data in every room it is in says so (<see cref="MemberKey"/>),
@@ -22,6 +23,9 @@ namespace ChessFight.Network
         /// <summary>The member data a collector sets to "1" in each room it is in.</summary>
         public const string MemberKey = "cflog";
         const float LookEvery = 2f, MirrorEvery = 5f, ForgetAfter = 60f;
+        // R1149: in a match (a match room, the yard) this PC's files are measured, and copied beside the others', this often. (A
+        // game that dies takes with it what it wrote since they were last measured: its last seconds, the ones worth reading.)
+        const float BusyFilesEvery = 5f, BusyMirrorEvery = 20f;
 
         /// <summary>This run's session, written near the top of Player.log (<see cref="PlayLogFiles.Marker"/>).</summary>
         public static string Session { get; private set; } = "";
@@ -57,17 +61,36 @@ namespace ChessFight.Network
         byte[] arrived = new byte[64 * 1024];
         List<PlayLogSource> sources = new List<PlayLogSource>();
         readonly PlayLogSource previous;
+        // R1149: those files and their sizes are read on another thread (ReadFiles). On 12-22 there were 29 of them for three
+        // collectors: looked at every 2 s and opened every 5 s on the game's own thread, they stopped a match for 0.1 - 0.3 s
+        // each time.
+        readonly string logPath, csvFolder, recordFolder;
+        Task<List<PlayLogSource>> reading;
+        HashSet<ulong> collectors = new HashSet<ulong>();
         PlayLogStore store;
-        float nextLook, nextMirror;
+        float nextLook, nextFiles, nextMirror;
         bool disposed;
 
         public bool Collecting { get; set; }
-        public PlayLogPace.Mode Mode { get; set; } = PlayLogPace.Mode.Idle;
+        PlayLogPace.Mode mode = PlayLogPace.Mode.Idle;
+        public PlayLogPace.Mode Mode
+        {
+            get => mode;
+            set
+            {
+                if (mode == value) return;
+                mode = value;
+                if (value == PlayLogPace.Mode.Idle) nextFiles = nextMirror = 0f;   // R1149: out of a match, what it wrote last at once
+            }
+        }
 
         public SteamPlayLogs(SteamSession session, bool sends)
         {
             this.session = session;
             this.sends = sends;
+            logPath = Application.consoleLogPath;
+            csvFolder = Path.Combine(Application.persistentDataPath, "PawnRush");
+            recordFolder = Path.Combine(Application.persistentDataPath, PlayRecordFiles.FolderName);
             previous = sends ? Previous() : null;
             requests = Callback<SteamNetworkingMessagesSessionRequest_t>.Create(c =>
             {
@@ -76,9 +99,9 @@ namespace ChessFight.Network
                 if (disposed) return;
                 ulong id = c.m_identityRemote.GetSteamID64();
                 if (senders.ContainsKey(id) || (Collecting && InRoom(id, Time.realtimeSinceStartup)))
-                    SteamNetworkingMessages.AcceptSessionWithUser(ref c.m_identityRemote);
+                    SteamPeer.Accept(session, ref c.m_identityRemote);
             });
-            Debug.Log($"[ChessFight] 플레이 로그 공유 켬 (시험 빌드) · 이 PC의 로그 {(sends ? "보냄" : "안 보냄 (에디터)")} · 받은 로그 폴더 {Folder}");
+            Debug.Log($"[ChessFight] 플레이 로그 공유 켬 (시험 빌드) · 이 PC의 로그 {(sends ? "보냄 · 같은 방에서 받기를 켠 모두에게" : "안 보냄 (에디터)")}");
         }
 
         public void Tick()
@@ -91,6 +114,7 @@ namespace ChessFight.Network
                 nextLook = now + LookEvery;
                 Look(now);
             }
+            if (sends) ReadFiles(now);
             if (sends)
                 foreach (var pair in senders)
                 {
@@ -99,9 +123,36 @@ namespace ChessFight.Network
                 }
             if (Collecting && sends && now >= nextMirror)
             {
-                nextMirror = now + MirrorEvery;
+                nextMirror = now + (Mode == PlayLogPace.Mode.Idle ? MirrorEvery : BusyMirrorEvery);
                 Mirror(now);
             }
+        }
+
+        // What this PC has to offer, read on another thread; each list that is done goes to everyone who collects.
+        void ReadFiles(float now)
+        {
+            if (reading != null)
+            {
+                if (!reading.IsCompleted) return;
+                if (reading.Status == TaskStatus.RanToCompletion)
+                {
+                    sources = reading.Result;
+                    foreach (ulong collector in collectors)
+                    {
+                        if (!senders.TryGetValue(collector, out var sender))
+                        {
+                            sender = new PlayLogSender(session.RealName(session.Self));
+                            senders[collector] = sender;
+                            Debug.Log($"[ChessFight] 플레이 로그: {session.RealName(collector)} ({collector})에게 보내기 시작 · 파일 {sources.Count}개");
+                        }
+                        sender.Update(sources);
+                    }
+                }
+                reading = null;
+            }
+            if (now < nextFiles || (collectors.Count == 0 && !Collecting)) return;
+            nextFiles = now + (Mode == PlayLogPace.Mode.Idle ? LookEvery : BusyFilesEvery);
+            reading = Task.Run(Sources);
         }
 
         // ---------- rooms ----------
@@ -128,7 +179,7 @@ namespace ChessFight.Network
                 }
             foreach (ulong left in flagged.Keys.Where(l => !rooms.Contains(l)).ToList()) flagged.Remove(left);
 
-            var collectors = new HashSet<ulong>();
+            collectors = new HashSet<ulong>();
             foreach (ulong lobby in rooms)
             {
                 var id = new CSteamID(lobby);
@@ -137,6 +188,10 @@ namespace ChessFight.Network
                 {
                     ulong member = SteamMatchmaking.GetLobbyMemberByIndex(id, i).m_SteamID;
                     if (member == 0 || member == self || BotIdentity.IsBot(member)) continue;
+                    // Everyone in the room, a Steam friend or not (user 12-25: "지금은그 방 전체에", as the Steam submission build
+                    // leaves the share out). The mark is the other PC's own word, so a build strangers can get must have
+                    // TestSwitch.Logs off: whoever writes it takes this player's logs of this run and the last and three days of match
+                    // records, with the names and Steam IDs of everyone they played with.
                     roomSeen[member] = now;
                     if (SteamMatchmaking.GetLobbyMemberData(id, new CSteamID(member), MemberKey) == "1") collectors.Add(member);
                 }
@@ -147,21 +202,11 @@ namespace ChessFight.Network
             {
                 foreach (ulong gone in senders.Keys.Where(c => !collectors.Contains(c)).ToList())
                 {
-                    Debug.Log($"[ChessFight] 플레이 로그: {session.RealName(gone)} ({gone})에게 보내기 멈춤 · 같은 파티 · 경기 · 연습장에 없음 · 이번 실행에서 보낸 양 {PlayLogFiles.SizeText(senders[gone].Delivered)}");
+                    Debug.Log($"[ChessFight] 플레이 로그: {session.RealName(gone)} ({gone})에게 보내기 멈춤 · 받기를 껐거나 같은 파티 · 경기 · 연습장에 없음 · 이번 실행에서 보낸 양 {PlayLogFiles.SizeText(senders[gone].Delivered)}");
                     senders[gone].Dispose();
                     senders.Remove(gone);
                 }
-                if (collectors.Count > 0) sources = Sources();
-                foreach (ulong collector in collectors)
-                {
-                    if (!senders.TryGetValue(collector, out var sender))
-                    {
-                        sender = new PlayLogSender(session.RealName(self));
-                        senders[collector] = sender;
-                        Debug.Log($"[ChessFight] 플레이 로그: {session.RealName(collector)} ({collector})에게 보내기 시작 · 파일 {sources.Count}개");
-                    }
-                    sender.Update(sources);
-                }
+                if (collectors.Any(c => !senders.ContainsKey(c))) nextFiles = 0f;   // a new one hears of them at once
             }
             store?.CloseIdle(now);
         }
@@ -187,24 +232,22 @@ namespace ChessFight.Network
 
         // ---------- this PC's files ----------
 
+        // (On another thread: nothing of Unity's in here.)
         List<PlayLogSource> Sources()
         {
-            string log = Application.consoleLogPath;
-            var current = string.IsNullOrEmpty(log) || Session == "" ? null : new PlayLogSource(PlayLogFiles.LogKey(Session), log);
+            var current = string.IsNullOrEmpty(logPath) || Session == "" ? null : new PlayLogSource(PlayLogFiles.LogKey(Session), logPath);
             var csvs = new List<(string path, DateTime lastWrite)>();
             try
             {
-                string dir = Path.Combine(Application.persistentDataPath, "PawnRush");
-                if (Directory.Exists(dir))
-                    foreach (string file in Directory.GetFiles(dir, PlayLogFiles.CsvPattern)) csvs.Add((file, File.GetLastWriteTime(file)));
+                if (Directory.Exists(csvFolder))
+                    foreach (string file in Directory.GetFiles(csvFolder, PlayLogFiles.CsvPattern)) csvs.Add((file, File.GetLastWriteTime(file)));
                 // R1116: the Pawn Rush play records (PawnRushPlayRecord, finished and gzipped), under the same 3-day rule
-                string records = Path.Combine(Application.persistentDataPath, PlayRecordFiles.FolderName);
-                if (Directory.Exists(records))
+                if (Directory.Exists(recordFolder))
                     foreach (string pattern in new[] { PlayRecordFiles.SharedPattern, PlayRecordFiles.SwordSharedPattern })   // R1125: the fights' too
-                        foreach (string file in Directory.GetFiles(records, pattern)) csvs.Add((file, File.GetLastWriteTime(file)));
+                        foreach (string file in Directory.GetFiles(recordFolder, pattern)) csvs.Add((file, File.GetLastWriteTime(file)));
             }
             catch (Exception) { }
-            return PlayLogFiles.Pick(current, previous, csvs, DateTime.Now);
+            return PlayLogFiles.Pick(current, previous, csvs, DateTime.Now).Select(s => s.Measured()).ToList();
         }
 
         // The run before's log (Unity keeps it as Player-prev.log), named by the session marker it carries: a log the
@@ -244,7 +287,7 @@ namespace ChessFight.Network
         {
             if (store == null) store = new PlayLogStore(Folder);
             string me = session.RealName(session.Self);
-            foreach (var source in Sources()) store.Mirror(session.Self, me, source, now);
+            foreach (var source in sources) store.Mirror(session.Self, me, source, now);
         }
 
         // ---------- Steam ----------
@@ -289,6 +332,15 @@ namespace ChessFight.Network
             }
             // Off means off, and only from players this PC is with.
             if (!Collecting || !InRoom(from, now)) return;
+            if (!PlayLogFiles.KnownKey(m.Key))
+            {
+                // Not a name the game gives a file (KnownKey): told to stop. A build from before R1183 offers it for as long as nobody
+                // answers, and nothing after it.
+                if (m.Type != PlayLogWire.TypeOffer) return;
+                Send(from, PlayLogWire.Want(m.Key, PlayLogWire.Stop));
+                if (told.Add(from + "/")) Debug.Log($"[ChessFight] 플레이 로그: {session.RealName(from)} ({from})의 {m.Key} 안 받음 · 게임이 만든 이름이 아님");
+                return;
+            }
             if (store == null) store = new PlayLogStore(Folder);
             string name = m.Type == PlayLogWire.TypeOffer && !string.IsNullOrEmpty(m.Name) ? m.Name : session.RealName(from);
             byte[] answer = m.Type == PlayLogWire.TypeOffer ? store.Offer(from, name, m.Key, m.Size)
@@ -303,15 +355,12 @@ namespace ChessFight.Network
                     : $"[ChessFight] 플레이 로그: {name} ({from})의 {m.Key} 받기 · 크기 {PlayLogFiles.SizeText(m.Size)} · 이미 받은 양 {PlayLogFiles.SizeText(a.Offset)}");
         }
 
-        static void Send(ulong to, byte[] bytes)
+        void Send(ulong to, byte[] bytes)
         {
-            var remote = new SteamNetworkingIdentity();
-            remote.SetSteamID64(to);
             var handle = GCHandle.Alloc(bytes, GCHandleType.Pinned);
             try
             {
-                SteamNetworkingMessages.SendMessageToUser(ref remote, handle.AddrOfPinnedObject(), (uint)bytes.Length,
-                    SteamSend.Reliable, PlayLogWire.SteamChannel);
+                SteamPeer.Send(session, to, handle.AddrOfPinnedObject(), bytes.Length, SteamSend.Reliable, PlayLogWire.SteamChannel);
             }
             finally { handle.Free(); }
         }
@@ -334,7 +383,7 @@ namespace ChessFight.Network
         {
             if (!sends) return Loc.T("에디터에서는 보내지 않습니다");
             if (senders.Count == 0) return Loc.T("받는 사람 없음");
-            return string.Join("  ·  ", senders.Select(p => Loc.F(p.Value.CaughtUp ? "{0} · 모두 보냄 · {1}" : "{0} · 보내는 중 · {1}",
+            return string.Join("  ·  ", senders.Select(p => Loc.F(p.Value.CaughtUp ? "{0}, 모두 보냄 ({1})" : "{0}, 보내는 중 ({1})",
                 session.Name(p.Key), PlayLogFiles.SizeText(p.Value.Delivered))));
         }
 
@@ -343,7 +392,7 @@ namespace ChessFight.Network
         {
             if (!Collecting) return "";
             if (store == null || store.PlayersThisRun == 0) return Loc.T("아직 받은 로그 없음");
-            return Loc.F("{0}명 · {1}", store.PlayersThisRun, PlayLogFiles.SizeText(store.BytesThisRun));
+            return Loc.F("{0}명, {1}", store.PlayersThisRun, PlayLogFiles.SizeText(store.BytesThisRun));
         }
 
         /// <summary>Opens <see cref="Folder"/> in Explorer (made first if need be); false if it could not.</summary>
@@ -374,6 +423,12 @@ namespace ChessFight.Network
         {
             if (disposed) return;
             disposed = true;
+            // R1149: what this PC wrote since its last copy (a match copies every 20 s): the game may be closed from a match.
+            try
+            {
+                if (Collecting && sends && session.Self != 0) { sources = Sources(); Mirror(Time.realtimeSinceStartup); }
+            }
+            catch (Exception) { }
             requests?.Dispose();
             foreach (var sender in senders.Values) sender.Dispose();
             senders.Clear();

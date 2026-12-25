@@ -157,6 +157,9 @@ namespace ChessFight.PawnRush
             used = spent;
             standing = null;
             standFor = 0f;
+            // R1134: this PC may be the host before the choice is made: the time it leaves for it then counts from here (it stood
+            // at 0, and the new host picked at random at once).
+            if (chooser != null && choosing != chooser) chooseUntil = Time.time + PawnRushPromotion.ChooseSeconds;
             choosing = chooser;
             if (chooser != null) PromotionChooser.Ensure();
             Refresh();
@@ -400,9 +403,9 @@ namespace ChessFight.PawnRush
             marker.gameObject.SetActive(!used);
             if (projection != null) projection.gameObject.SetActive(!used);
             shownUsed = used;
-            label.text = choosing != null ? Loc.T("승격 · 기물 고르는 중")
-                       : used ? Loc.T("승격 발판 · 사용함")
-                       : Loc.F("승격 발판 · 원하는 기물 선택\n폰이 {0:0}초 서 있기", PawnRushPromotion.HoldSeconds);
+            label.text = choosing != null ? Loc.T("승격할 기물 고르는 중")
+                       : used ? Loc.T("승격 발판 (사용함)")
+                       : Loc.F("승격 발판\n폰이 {0:0}초 서 있으면 기물을 골라요", PawnRushPromotion.HoldSeconds);
             label.color = used ? new Color(.7f, .7f, .7f) : new Color(1f, .9f, .45f);
         }
 

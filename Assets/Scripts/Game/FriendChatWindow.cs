@@ -70,6 +70,8 @@ namespace ChessFight.Game
                                             new Vector2Int(1280, 720), out ownedPanel);
             if (root == null) return;
             if (ownedPanel != null) ownedPanel.sortingOrder = SortingOrder;
+            RuntimePanels.WholeWords(ownedPanel);
+            RuntimePanels.ChatFace(root);   // R1166: no hitch as a line comes
             var sheet = Resources.Load<StyleSheet>("FriendChat");
             if (sheet != null) root.styleSheets.Add(sheet);
             else Debug.LogError("[ChessFight] Resources/FriendChat.uss를 불러오지 못했습니다.");
@@ -89,14 +91,13 @@ namespace ChessFight.Game
             field = root.Q<TextField>("fc-field");
             if (window == null || lines == null || field == null)
             { Debug.LogError("[ChessFight] FriendChatHud.uxml의 이름이 FriendChatWindow와 맞지 않습니다."); window = null; return; }
-            GlassPlate.Edge(window, 8f);   // R999: the start buttons' gold edge, as the side cards beside it
-            if (nameLabel != null) { nameLabel.enableRichText = false; nameLabel.parseEscapeSequences = false; }
+            // Names are players' own: shown as written, never read as markup (R1166: the line's "○○님에게 보내기" too).
+            foreach (var label in new[] { letter, nameLabel, placeholder, hint })
+                if (label != null) { label.enableRichText = false; label.parseEscapeSequences = false; }
 
             var close = root.Q<Button>("fc-close");
             if (close != null) { close.focusable = false; close.clicked += () => { MenuSound.Play(MenuSound.Kind.Close); Close(); }; }
             var sendButton = root.Q<Button>("fc-send");
-            // R999 (the user: "1:1도 같은 방향으로"): 보내기 in the start buttons' plate, as 대화 · 초대 in the friends card.
-            if (sendButton != null) NetworkHudView.PlateButton(sendButton, sendButton.text);
             if (sendButton != null) { sendButton.focusable = false; sendButton.clicked += () => { if (open) submitFrame = Time.frameCount; }; }
 
             field.maxLength = ChatText.MaxLength;
@@ -110,6 +111,7 @@ namespace ChessFight.Game
         {
             field = f;
             ImeGuard.Watch(f);   // the IME on only while typing here (Korean), as in the chat box
+            FieldCaret.Attach(f, new Color(1f, .863f, .596f));
             f.selectAllOnFocus = false;
             f.selectAllOnMouseUp = false;
             // Enter and Esc belong to the window (left to the field, Enter gives up the focus).
@@ -183,6 +185,8 @@ namespace ChessFight.Game
             window.style.bottom = BottomGap;
             book.Viewing = friend;
             book.MarkRead(friend);
+            // R1135: Enter with the line not in hand takes it up again (the lobby's own Enter, 매칭 시작, waits while a chat is open).
+            if (focusFrames == 0 && submitFrame < 0 && !Typing && (LegacyKeys.Down(KeyCode.Return) || LegacyKeys.Down(KeyCode.KeypadEnter))) focusFrames = 3;
             if (focusFrames > 0) { focusFrames--; if (Typing) focusFrames = 0; else field.Focus(); }
 
             if (submitFrame >= 0 && Time.frameCount > submitFrame && (Composition() == "" || Time.frameCount > submitFrame + ImeWaitFrames))

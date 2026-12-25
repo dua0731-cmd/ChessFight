@@ -35,7 +35,7 @@ namespace ChessFight.Game
         // the lobby's friends card opens it (LobbyBootstrap, FriendChatWindow), a match's chat box shows what arrives.
         public SteamFriendChat FriendChat { get; private set; }
         bool friendChatFailed;
-        // R1013 (Docs/Network/PLAY_LOGS.md): the play-log share, test builds only (TestRules): this PC's logs go to every
+        // R1013 (Docs/Network/PLAY_LOGS.md): the play-log share, test builds only (TestRules, TestSwitch.Logs): this PC's logs go to every
         // player in its party, match or practice yard who turned on 게임플레이 → 플레이 로그 → "다른 플레이어 로그 받기";
         // with that on, this PC takes theirs. Null until Steam is up, and in a release build.
         public SteamPlayLogs PlayLogs { get; private set; }
@@ -92,8 +92,9 @@ namespace ChessFight.Game
         // this is true a release build has the development build's room rules: the manager starts from one a side
         // with the sides even (SteamSession.MinTeamToStart), the room takes bots (the entrance screen's "봇 추가 +"),
         // and F9 in the lobby wipes this player's desertions (a test leaves matches again and again).
-        // TO REMOVE: set this to false. Nothing else changes: release builds go back to three a side, people only.
-        public const bool TestRulesInEveryBuild = true;
+        // TO REMOVE: set TestSwitch.InEveryBuild (Core/TestSwitch.cs, R1183) to false. Release builds go back to three a side,
+        // people only, and the launch options and the free camera that change a match go with it.
+        public const bool TestRulesInEveryBuild = TestSwitch.InEveryBuild;
         public static bool TestRules => Debug.isDebugBuild || TestRulesInEveryBuild;
 
         public static NetworkRuntime Ensure()
@@ -116,6 +117,7 @@ namespace ChessFight.Game
             // and only development builds may take bots into public matches - or, while TestRulesInEveryBuild
             // is on (R540), every build.
             Session = new SteamSession(BuildTag, TestRules);
+            CourtSignals.ReadPeer = Session.ReadCourtLook;
             // The name chosen on the name screen (R84), shown and published by the session.
             Session.LocalName = PlayerProfile.Name;
             // R502: the host writes the shared start ("go") on the same clock every PC starts by.
@@ -128,6 +130,16 @@ namespace ChessFight.Game
             Session.LeavePenaltyOn = !Application.isEditor;
             // Every online match's Esc menu (this one's, Sword Fight's own) says what leaving would cost just now.
             GameMenu.OnlineCost = () => Session != null ? Session.LeaveWarning : "";
+            // R1157: and which match it is. (Sword Fight's one size is written nowhere.)
+            GameMenu.OnlineHead = () =>
+            {
+                var mode = Session?.MatchMode;
+                if (mode == null) return ("", "");
+                int size = Session.StartTeamSize;
+                return (Loc.T(mode.Name), size > 0 && MatchFormat.Fixed(mode.Key) == 0 ? Loc.F("{0} 대 {1}", size, size) : "");
+            };
+            PawnRushResultFlow.Rematch = RematchNow;
+            PawnRushResultFlow.AskRematch = () => Session != null && Session.AskRematch();
             Session.LoadLeaves = () => PlayerPrefs.GetString(LeavesKey, "");
             Session.SaveLeaves = text => { PlayerPrefs.SetString(LeavesKey, text); PlayerPrefs.Save(); };
             // R674, settings → 소셜 → 파티 초대 받기: 모두 / Steam 친구만 / 받지 않기.
@@ -147,7 +159,7 @@ namespace ChessFight.Game
             // The settings window's top bar shows who is playing (R77).
             SettingsWindow.Identity = () => Session.Online ? Session.Name(Session.Self) : null;
             // R1013: the play-log page, in test builds only.
-            if (TestRules)
+            if (TestRules && TestSwitch.Logs)
                 SettingsWindow.PlayLogs = new SettingsWindow.PlayLogHooks
                 {
                     Sending = () => PlayLogs != null ? PlayLogs.SendingLine() : Loc.T("Steam 연결 시 사용 가능"),
@@ -208,6 +220,19 @@ namespace ChessFight.Game
 
         // The in-game menu's 나가기 in a network match (R533): the player's own choice, a desertion while the match is
         // under way; the menu's warning says first what this one would cost.
+        // R1157: the result screens' 다시 매칭 in both modes (SteamSession.Rematch.cs).
+        RematchView RematchNow()
+        {
+            if (Session == null) return default;
+            if (Session.Rematching) return new RematchView(RematchState.Going);
+            if (!Session.CanRematch) return default;
+            if (!Session.IsLeader) return new RematchView(Session.PartyGoesAgain ? RematchState.Called : RematchState.Waiting);
+            double left = Session.PenaltySeconds;
+            if (left > 0) return new RematchView(RematchState.Stopped, Loc.F("매칭 정지, {0} 남음", LeavePenalty.Clock(left)));
+            return string.IsNullOrEmpty(Session.PenaltyNotice) ? new RematchView(RematchState.Ready)
+                                                               : new RematchView(RematchState.Stopped, Loc.T("파티원이 매칭 정지 중입니다"));
+        }
+
         GameMenu MatchMenu(GameObject host) => GameMenu.Use(host, () => Session.LeaveByChoice(), true);
         public static GameMenu UseMatchMenu(GameObject host) => Instance != null ? Instance.MatchMenu(host) : null;
 
@@ -221,6 +246,13 @@ namespace ChessFight.Game
             loading = false;
             Attach(scene);
             loader?.SceneLoaded(scene.name);
+            // R1134: the match's scene has come up after its room opened again (SteamSession.Again.cs): the match was decided and
+            // its host back in the room while this PC was still loading. Nothing runs that scene (the links are made for a
+            // started match only): the player was left in a course without its piece, and the room could not start its next
+            // match ("결과를 보는 1명"). Back to the room's screen at once. Only here, as the scene comes up: one that played on
+            // to the end has its own end and result to see.
+            if (inMatchScene && scene.name == matchScene && Session != null && Session.AwayInResult)
+                Session.Cancel("경기 씬이 켜지기 전에 경기가 끝나고 방이 다시 열려 있어 돌아감");
         }
 
         void Attach(Scene scene)
@@ -293,6 +325,9 @@ namespace ChessFight.Game
             }
             Session.ReportFrame(Time.unscaledDeltaTime * 1000f);
             Session.Tick();
+            if (Session.Online && (Session.YardScene ? Session.Yard : Session.Match) != 0)
+                Session.PublishCourtLook(CourtSignals.Local);
+            else Session.ResetCourtLook();
             // A successful Steam retry needs the movement layer built after the fact.
             if (Motion == null && Session.Online) Motion = new SteamMotion(Session);
             if (Voice == null && Session.Online) StartVoice();
@@ -370,19 +405,23 @@ namespace ChessFight.Game
                     : active == SceneNames.PracticeYard ? VoiceHud.Layout.Match   // R870: talkers top left, the sheet on its key
                     : VoiceHud.Layout.Hidden;
                 voiceHud.TalkersTop = active == SceneNames.SwordFight ? 78f : 18f;
+                // R1168: the scene is up and still covered - the sheet's letters are made now, not as it first opens.
+                voiceHud.Behind = !loading && (inMatchScene ? active == matchScene && loader.Covering
+                                                            : active == SceneNames.PracticeYard && SceneTransition.Busy);
             }
         }
 
         // ---------- voice chat (R131) ----------
 
         ulong voiceMatch;
+        readonly VoiceKey talkKey = new VoiceKey();
 
         void StartVoice()
         {
             if (Voice != null || !Session.Online) return;
             Voice = new SteamVoice(Session) { Muted = VoiceBoard.IsMuted };
             Voice.Sink = (id, pcm, bytes, gain) => { if (speakers != null) speakers.Push(id, pcm, bytes, gain); };
-            if (speakers != null) Voice.SampleRate = speakers.DecodeRate;
+            Voice.Missed = (id, bytes) => { if (speakers != null) speakers.Missing(id, bytes); };
             SettingsWindow.VoiceLevel = () => Voice != null ? Voice.MicLevel : 0f;
             SettingsWindow.VoiceProblem = () => Voice != null ? Voice.Problem : "";
         }
@@ -396,9 +435,12 @@ namespace ChessFight.Game
                 Voice.ListenParty = GameSettings.VoicePartyAuto;
                 Voice.ListenTeam = GameSettings.VoiceTeamAuto;
                 Voice.PushToTalk = GameSettings.PushToTalk;
-                // Not while typing a chat line or a name, nor behind the settings window.
-                Voice.TalkHeld = Application.isFocused && !ChatBox.KeysHeld && !NameScreen.Showing && !SettingsWindow.IsOpen &&
-                                 GameSettings.Held(GameKey.Talk);
+                // Not while typing (a chat line, a name, a room number: ImeGuard), nor behind the settings window; and a key
+                // still down from there is no talk key until it is let go (R1168, VoiceKey).
+                Voice.TalkHeld = talkKey.Talking(GameSettings.TalkHeld, Application.isFocused && !ChatBox.KeysHeld && !ImeGuard.Typing &&
+                                                                        !NameScreen.Showing && !SettingsWindow.IsOpen);
+                // The output device may have changed (a headset put in).
+                if (speakers != null) Voice.SampleRate = speakers.DecodeRate;
                 Voice.Threshold = GameSettings.VoiceThreshold;
                 Voice.GainPercent = Mathf.RoundToInt(GameSettings.MicGain * 100f);
                 // The sheet's pick lasts for one match; the next one starts from the rule again.
@@ -508,7 +550,7 @@ namespace ChessFight.Game
         // fill the very log it sends.
         void UpdatePlayLogs()
         {
-            if (!TestRules || Session == null || !Session.Online || Time.realtimeSinceStartup < playLogsResume) return;
+            if (!TestRules || !TestSwitch.Logs || Session == null || !Session.Online || Time.realtimeSinceStartup < playLogsResume) return;
             try
             {
                 if (PlayLogs == null) PlayLogs = new SteamPlayLogs(Session, !Application.isEditor);
@@ -527,6 +569,7 @@ namespace ChessFight.Game
 
         void OnDestroy()
         {
+            if (Instance == this) CourtSignals.ReadPeer = null;
             if (Instance != this) return;
             SceneManager.sceneLoaded -= OnSceneLoaded;
             PlayerProfile.Changed -= OnNameChanged;
@@ -541,6 +584,9 @@ namespace ChessFight.Game
             SettingsWindow.VoiceLevel = null;
             SettingsWindow.VoiceProblem = null;
             GameMenu.OnlineCost = null;
+            GameMenu.OnlineHead = null;
+            PawnRushResultFlow.Rematch = null;
+            PawnRushResultFlow.AskRematch = null;
             // The leaderboards' Steam calls go while Steam is still up.
             leaderboards?.Dispose();
             leaderboards = null;

@@ -35,7 +35,7 @@ namespace ChessFight.RagdollLab
                 // Off the wall, out of anyone's hands, nothing held: the flight is the only thing moving it.
                 LetGo(0.3f);
                 ReleaseHolders(0.5f);
-                heldTimer = struggleTimer = escapeProgress = 0f;
+                heldTimer = struggleTimer = escapeProgress = struggleBuilt = 0f;
                 holder = null;
                 heldCollider = null;
                 spinApplied = Vector3.zero;
@@ -47,6 +47,43 @@ namespace ChessFight.RagdollLab
             flightTurn = turn;
             flightAxis = axis.sqrMagnitude > 1e-6f ? Flat(axis).normalized : Vector3.Cross(Vector3.up, facing).normalized;
             flightGain = gain;
+        }
+
+        // R1131 (the course eagle, CourseEagles): carried hanging, the arms held up to the point the hands hold. Asked each
+        // step with the flight; a step without it lets the arms down.
+        int hangAsked = -10;
+        Vector3 hangHands;
+
+        /// <summary>Hold the arms up to <paramref name="hands"/> (the world) this step, while carried (<see cref="Fly"/>).</summary>
+        public void HangFrom(Vector3 hands)
+        {
+            if (NetworkPuppet) return;
+            hangAsked = StepCount;
+            hangHands = hands;
+        }
+
+        // Both arms up at the held point (a little apart), the legs hanging a little forward and swinging with the flight.
+        void HangPose(ref Quaternion armL, ref Quaternion armR, ref Quaternion chest,
+                      ref Quaternion thighL, ref Quaternion thighR, ref Quaternion footL, ref Quaternion footR)
+        {
+            if (!flight || StepCount - hangAsked > 1 || State == PawnState.Ragdoll) return;
+            Transform chestT = bodies[(int)BodyId.Chest].transform;
+            Quaternion Aim(bool left)
+            {
+                Vector3 shoulder = bodies[left ? (int)BodyId.ArmL : (int)BodyId.ArmR].position;
+                Vector3 to = hangHands - shoulder;
+                if (to.sqrMagnitude < 1e-4f) to = Vector3.up;
+                Vector3 local = chestT.InverseTransformDirection(to.normalized);
+                local.x += left ? -0.12f : 0.12f;   // the hands a hand's width apart on the legs
+                return Quaternion.FromToRotation(left ? Vector3.left : Vector3.right, local.normalized);
+            }
+            armL = Aim(true);
+            armR = Aim(false);
+            chest = Quaternion.Euler(-4f, 0f, 0f);
+            float swing = 10f * Mathf.Sin(Time.time * 2.3f);
+            thighL = Quaternion.Euler(-14f + swing, 0f, 0f);
+            thighR = Quaternion.Euler(-8f - swing, 0f, 0f);
+            footL = footR = Quaternion.Euler(18f, 0f, 0f);
         }
 
         /// <summary>End the flight. The body keeps the speed it has, or every part is set to

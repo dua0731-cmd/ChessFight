@@ -171,8 +171,10 @@ namespace ChessFight.RagdollLab
             skillStage = netStage;
             aimLocked = netLocked;
             stageTime = s.StageTime;
-            skillCooldownLeft = s.Cooldown;
-            cooldownTotal = s.CooldownTotal;
+            // R1134: the first slot's, as the host sends it - a PC that was the host a moment ago may still have cdSlot at the
+            // slot of the skill it was running then, and its first slot's number stood still.
+            cdSlot = 0;
+            SeeFirstCooldown(s.Cooldown, s.CooldownTotal);
             var dir = new Vector3(s.Dx, s.Dy, s.Dz);
             var p = new Vector3(s.Px, s.Py, s.Pz);
             var q = new Vector3(s.Qx, s.Qy, s.Qz);

@@ -81,6 +81,9 @@ namespace ChessFight.Game
         // transform itself, as before.
         public static System.Func<Transform, Vector3?> SteadyPoint;
         public static System.Func<Transform, bool> Climbs;
+        // Only the camera following a rook that is building needs a view over its parapet.
+        public static System.Func<Transform, bool> BuildingWall;
+        float wallView;
         const float AimReach = 2.3f, AimShoulder = 0.85f, AimFov = 10f;
         float aimK;
         const float SprintFov = 8f;
@@ -167,7 +170,8 @@ namespace ChessFight.Game
                     Cursor.lockState = CursorLockMode.Locked;
                 Cursor.visible = Cursor.lockState != CursorLockMode.Locked;
                 // The free camera (승규 10-22 on F1; was V, which push-to-talk took over in R131; F4 since R529).
-                if (FlyKey != KeyCode.None && Input.GetKeyDown(FlyKey))
+                // R1183: test builds only (a released online match seen from anywhere is a wall hack).
+                if (FlyKey != KeyCode.None && ChessFight.Network.TestSwitch.Allowed(Debug.isDebugBuild) && Input.GetKeyDown(FlyKey))
                 {
                     FreeFly = !FreeFly;
                     if (!FreeFly) initialized = false;
@@ -182,15 +186,14 @@ namespace ChessFight.Game
             RenderPipelineManager.endCameraRendering -= ShowOwnBody;
             ShowOwnBody(default, null);
             bodyClose = false;
-            cutaway?.Stop();
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
         }
 
         void OnDestroy()
         {
-            cutaway?.Dispose();
-            cutaway = null;
+            silhouette?.Dispose();
+            silhouette = null;
         }
 
         void LateUpdate()
@@ -221,18 +224,19 @@ namespace ChessFight.Game
             {
                 bodyClose = false;
                 if (view != null && baseNear > 0f) view.nearClipPlane = baseNear;
-                cutaway?.Stop();
                 Fly(dt);
                 return;
             }
-            if (target == null) { cutaway?.Stop(); return; }
+            if (target == null) return;
             CameraSolids.Sync();   // the models' camera-only shells after the models (12-16)
 
             // R1127: the body's steady point (centre of mass, standing height), not the hips' own bob and sway.
             Vector3? steady = SteadyPoint != null ? SteadyPoint(target) : null;
+            bool building = BuildingWall != null && BuildingWall(target);
             Vector3 body = steady ?? target.position;
             Vector3 want = body + Vector3.up * (lookHeight + 0.2f * aimK);
             bool cut = !initialized || (want - focus).sqrMagnitude > 64f;
+            wallView = cut ? (building ? 1f : 0f) : Mathf.MoveTowards(wallView, building ? 1f : 0f, dt / 0.18f);
             if (cut)
             {
                 focus = want;
@@ -250,11 +254,13 @@ namespace ChessFight.Game
             // the view rises steadily instead of in steps; eased in and out so letting go is not a jolt either.
             climbK = Mathf.MoveTowards(climbK, Climbs != null && Climbs(target) ? 1f : 0f, dt / .35f);
             Vector3 flat = Vector3.SmoothDamp(new Vector3(focus.x, 0f, focus.z), new Vector3(want.x, 0f, want.z),
-                ref focusVelocity, followTime * (1f + .6f * climbK), Mathf.Infinity, dt);
+                ref focusVelocity, building ? .04f : followTime * (1f + .6f * climbK), Mathf.Infinity, dt);
             float y = Mathf.SmoothDamp(focus.y, want.y, ref heightVelocity, Mathf.Lerp(heightTime, ClimbHeightTime, climbK), Mathf.Infinity, dt);
             focus = new Vector3(flat.x, y, flat.z);
 
-            Quaternion rot = Quaternion.Euler(pitch, yaw, 0f);
+            // Tilt the view only. Keep the player's aim, heading and preferred pitch for the return.
+            float viewPitch = Mathf.Lerp(pitch, Mathf.Max(54f, pitch), Mathf.SmoothStep(0f, 1f, wallView));
+            Quaternion rot = Quaternion.Euler(viewPitch, yaw, 0f);
             // R1083 (12-16, the portrait gallery's hanging places: a 2.3 m niche in a 5 m wall): the aim point - head
             // high, over the shoulder - is reached from the body itself, so it stops at a wall or a low lintel instead
             // of standing inside it. Cast from inside a wall, the pull-in below found nothing and the camera went back
@@ -277,10 +283,10 @@ namespace ChessFight.Game
             // R1127 ③ ("플레이어 캐릭터가 어느정도 보인다면 굳이 줌인으로 장애물과 캐릭터 안쪽으로 카메라를 이동시키지 않아도
             // 괜찮아"): past that wall, as far out as the eye stands in the clear and sees enough of the piece (CameraSight).
             // Else in front of the wall, as before. R1127 ⑤ ("컷오프가 되는 기준을 명확히 해야 해"): seen counts what is seen
-            // in plain view or through the round window (CameraCutaway) - a point hidden only by obstacles (a column, a
-            // crate row, a shelf, a railing, a device) is seen, one hidden by a wall, a slab or the floor is not. So
-            // obstacles never bring the camera in, and a wall over the piece's middle does, from the start, without the
-            // window first; and a wall off the boom (or seen through a part the sweep passes) brings it in too.
+            // in plain view or behind obstacles only (⑥: as the piece's silhouette, CameraSilhouette) - a point hidden only
+            // by obstacles (a column, a crate row, a shelf, a railing, a device) is seen, one hidden by a wall, a slab or the
+            // floor is not. So obstacles never bring the camera in, and a wall over the piece's middle does, from the
+            // start; and a wall off the boom (or seen through a part the sweep passes) brings it in too.
             Vector3 right = rot * Vector3.right;
             float allowed = CameraSight.Farthest(pivot, back, safe, reach, collisionRadius, body, right, cut ? -1f : held, targetRoot, nearFound);
             float swept = allowed;
@@ -307,7 +313,7 @@ namespace ChessFight.Game
             if (calm < held)
             {
                 // R1127 ③: in for the view alone - the eye where it stands is still in the clear, only the piece went out
-                // of sight - after HideGrace of it (R1127 ⑤: what goes by now is seen through the window; only a wall's
+                // of sight - after HideGrace of it (R1127 ⑤: what goes by now is seen as the silhouette (⑥); only a wall's
                 // edge is waited out). In for the eye's sake (it would be in something) at once.
                 bool forView = !cut && CameraSight.Clear(pivot, pivot + back * held, collisionRadius, targetRoot, nearFound);
                 hideTime = forView ? hideTime + dt : HideGrace;
@@ -326,7 +332,7 @@ namespace ChessFight.Game
             // R1127 ②③: it stands at the wall at once only where easing would show - the wall is right at the aim point
             // (R1083's niche), or, once it is to come in (`held` under where it stands), the eye where it stands is lost:
             // within EyeClear of something (its near plane in the wall shows the inside of the model), inside something,
-            // or none of the piece shown, in plain view or through the round window (CameraSight.Lost). Else it eases in: the piece was in view all the while. So
+            // or none of the piece shown, in plain view or as its silhouette (CameraSight.Lost). Else it eases in: the piece was in view all the while. So
             // does the step in front of a thin thing the lens would rest in (`swept`: the answer before that step).
             if (allowed < HardWithin || (held < standBack && swept < standBack
                                          && CameraSight.Lost(pivot, pivot + back * standBack, EyeClear, body, right, targetRoot, nearFound)))
@@ -350,16 +356,17 @@ namespace ChessFight.Game
             {
                 if (baseNear < 0f) baseNear = view.nearClipPlane;
                 view.nearClipPlane = NearFor(at, baseNear, view.fieldOfView, view.aspect, targetRoot, nearFound);
-                // R1127 ④ ⑤: the round window through the obstacles that hide the piece from here (CameraCutaway).
-                if (cutaway == null) cutaway = new CameraCutaway(view);
-                cutaway.Frame(at, body, right, targetRoot, dt);
+                // R1127 ⑥: the piece drawn again over what hides it from here, as its silhouette (CameraSilhouette; it
+                // replaced ④ ⑤'s round window).
+                if (silhouette == null) silhouette = new CameraSilhouette(view);
+                silhouette.Frame(at, body, targetRoot);
             }
         }
 
         float baseNear = -1f;
         readonly Collider[] nearFound = new Collider[8];
-        // R1127 ④: the round window (made with the first frame that has a camera to draw it in).
-        CameraCutaway cutaway;
+        // R1127 ⑥: the piece's silhouette (made with the first frame that has a camera to draw it in).
+        CameraSilhouette silhouette;
 
         // R1118: within this of the aim point a wall holds the camera in front of it at once (R1083's niche); further back
         // the camera eases in to it. R1127: 2 m -> 0.8 m (the eye check below covers the rest).

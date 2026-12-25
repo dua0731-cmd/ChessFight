@@ -118,9 +118,9 @@ namespace ChessFight.PawnRush
                 LampPost(s, new Vector3(side * 8.5f, 0f, PoolZ0 - .9f));
                 LampPost(s, new Vector3(side * 21.5f, 0f, PoolZ0 - .9f));
             }
-            Sign(s, "3. 왕실 하역 창고: 컨베이어는 짐 사이로 · 짐더미 줄은 초록 빈칸으로", new Vector3(0f, 3.9f, ArenaStart + 1.8f), 1.05f);
-            Sign(s, "들보 크레인은 넘거나 뒤따라 · 승강대는 초록 불에 · 궤짝엔 점프", new Vector3(0f, 3.25f, ArenaStart + 1.8f), 1.05f);
-            Sign(s, "목재 크레인: 낮은 들보는 점프 · 지나간 뒤를 따라가기", new Vector3(0f, 3.2f, 119.6f), 1.05f);
+            Sign(s, "3. 왕실 하역 창고: 컨베이어는 짐 사이로, 짐더미 줄은 초록 빈칸으로", new Vector3(0f, 3.9f, ArenaStart + 1.8f), 1.05f);
+            Sign(s, "들보 크레인은 넘거나 뒤따라, 승강대는 초록 불에, 궤짝엔 점프", new Vector3(0f, 3.25f, ArenaStart + 1.8f), 1.05f);
+            Sign(s, "목재 크레인: 낮은 들보는 점프, 아니면 지나간 뒤를 따라가기", new Vector3(0f, 3.2f, 119.6f), 1.05f);
             // On the loft's edge between the two hoists' posts (|x| < 3.3): two short lines, so no post hides a letter.
             Sign(s, "도르래 승강대: 초록 불에 타기", new Vector3(0f, 4.25f, LoftZ0 - .05f), 1f);
             Sign(s, "매달린 짐 아래 서지 말 것", new Vector3(0f, 3.7f, LoftZ0 - .05f), 1f);

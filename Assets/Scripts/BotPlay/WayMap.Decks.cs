@@ -49,7 +49,7 @@ namespace ChessFight.BotPlay
             public Vector3[] TakeP, LandP;
             public readonly List<Up> Ups = new List<Up>();   // its own climbs, piece to piece
             public Vector3 Mid;
-            public float Radius;
+            public float Radius, SpotReach;   // from Mid to its furthest take-off; to its furthest spot, and 2 cm
             // the ring of steps
             public readonly Vector3[] Pos = new Vector3[K];
             public readonly Quaternion[] Rot = new Quaternion[K];
@@ -438,6 +438,7 @@ namespace ChessFight.BotPlay
             for (int i = 0; i < d.Takes.Length; i++) d.TakeP[i] = d.Local(d.Takes[i]) + Outward(d, d.Takes[i]) * EdgeOut;
             for (int i = 0; i < d.Lands.Length; i++) d.LandP[i] = d.Local(d.Lands[i]);
             foreach (var p in d.SpotP) d.Mid += p / d.NS;
+            foreach (var p in d.SpotP) d.SpotReach = Mathf.Max(d.SpotReach, (p - d.Mid).magnitude + .02f);
             foreach (var p in d.TakeP) d.Radius = Mathf.Max(d.Radius, (p - d.Mid).magnitude);
             d.W = (d.NS + 63) >> 6;
             d.Ok = new ulong[d.W * K];
@@ -666,10 +667,11 @@ namespace ChessFight.BotPlay
                 d.PlainAt = k;
                 return;
             }
+            eyes.CloseTo(d.Threats, d.Pos[r] + d.Rot[r] * d.Mid, d.SpotReach, k * (double)Dt, .3f, .27f, d.M);
             for (int s = 0; s < d.NS; s++)
             {
                 var p = d.Pos[r] + d.Rot[r] * d.SpotP[s];
-                if (eyes.Hazard(p) || eyes.Roomless(p) || eyes.MeetsMover(d.Threats, p, k * (double)Dt, .3f, .27f, d.M, null)) continue;
+                if (eyes.Hazard(p) || eyes.Roomless(p) || eyes.MeetsClose(p)) continue;
                 d.Ok[row + (s >> 6)] |= 1UL << (s & 63);
             }
             for (int i = 0; i < d.W; i++) d.Plain[i] = d.Ok[row + i];
@@ -1000,7 +1002,7 @@ namespace ChessFight.BotPlay
         // the pass ends, and the pass works from the window's top as it was when it began.
         public static double SolveBudgetMs;
         bool solving;                                   // a pass in hand
-        long sTop, sK, sHalf, sBegin;                   // its top, the next step down, the window's middle, its bottom then
+        long sTop, sK, sHalf;                           // its top, the next step down, the window's middle
         int sTotal;
         float[] sWait = new float[0], sSum = new float[0];
         int[] sCount = new int[0], sPrun = new int[0], sPseen = new int[0];
@@ -1033,7 +1035,6 @@ namespace ChessFight.BotPlay
                 for (int s = 0; s < d.NS; s++) d.EndWork[s] = d.End[s] < Reached ? d.End[s] + 2f : Far;
             }
             sK = sTop - 1;
-            sBegin = KNow;
             solving = true;
         }
 
@@ -1200,8 +1201,10 @@ namespace ChessFight.BotPlay
                 solving = false;
             }
             Fill(k + Ahead);
+            // (a pass left by a map nobody ticked for 2 s: begun again. R1149: since its last tick, not since the pass began - on a
+            // slow PC a pass takes longer than that by itself, and none was ever done)
+            if (solving && k - KNow > 20) solving = false;
             KNow = k;
-            if (solving && KNow - sBegin > 20) solving = false;   // (a pass left by a map nobody ticked for 2 s: begun again)
             if (Decks.Count > 0 && (solving || now >= nextSolve))
             {
                 long a = Stopwatch.GetTimestamp();

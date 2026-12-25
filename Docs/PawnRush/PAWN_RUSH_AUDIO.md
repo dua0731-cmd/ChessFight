@@ -547,8 +547,8 @@ ElevenLabs Music 프롬프트(경기 음악 셋 중 고르기 · 입장 하나).
 | 승리 팀 정해짐 | `PawnRushMiniGameSfx/sfx_race_won.wav` | 이긴 팀이 정해지는 순간, 모든 PC · 2D | `CrownFinish.Sound.cs` `HearWinner`(`Decide`) | 2.0초, 끝 0.4초 페이드, −18 dB |
 | 벽타기 반복음 | `PawnRushMiniGameSfx/sfx_climb_loop.wav` | 폰이 벽에 붙어 있는 동안, 모든 PC · 폰 자리에서(거리 6 ~ 26 m로 줄고 좌우 ±.4) | `PawnRushClimbSfx`(`PawnRushCourseSkills`가 붙임) | 3초 통째(ElevenLabs Loop), −30 dB(볼륨 .5) × 골반 속도(0.12 → 0.7 m/s) |
 | 매칭 성사 | `UiSound/MenuMatchFound.wav` | 로비 · 연습장에서 경기 장면을 불러오기 시작할 때 | `NetworkRuntime.FollowMatch` | 0.73초, 앞 100 ms −15 dB |
-| 메시지 | `UiSound/MenuMessage.wav` | 경기 · 연습장 채팅이 닫혀 있을 때 남의 줄(0.6초에 한 번), 로비 1:1 대화 알림 | `ChatBox.HearNew` · `LobbyFriendChat.OnHeard` | 0.42초, −20 dB |
-| 파티 초대 | `UiSound/MenuInvite.wav` | 초대 카드에 새 초대가 뜰 때 | `NetworkHudView.SetInvite` | 0.71초, −16 dB(L/R이 서로 상쇄돼 큰 L 채널만) |
+| 메시지 (R1184에 다른 소리로 바꿈, [UI §3-2](../Architecture/UI.md)) | `UiSound/MenuMessage.wav` | 경기 · 연습장 채팅이 닫혀 있을 때 남의 줄(0.6초에 한 번), 로비 1:1 대화 알림 | `ChatBox.HearNew` · `LobbyFriendChat.OnHeard` | 0.42초, −20 dB |
+| 파티 초대 (R1184에 다른 소리로 바꿈, 같은 표) | `UiSound/MenuInvite.wav` | 초대 카드에 새 초대가 뜰 때 | `NetworkHudView.SetInvite` | 0.71초, −16 dB(L/R이 서로 상쇄돼 큰 L 채널만) |
 
 - **크기:** 폰 러쉬 소리는 R654 '들리는 크기'(§0), 메뉴 소리는 버튼 소리 크기(설정 → 버튼 소리)를 따른다. 결과 음악은 음악 크기.
 - **굽기:** 원본은 `ArtSource/ResultMusic/raw/` · `ArtSource/PawnRush/Sfx/raw/RookWall_2026-12-05.wav` · `ArtSource/PawnRush/Sfx/raw/MiniGame/<이름>.wav` · `ArtSource/Lobby/UiSound/raw_R1014/`. 스크립트는 `ArtSource/ResultMusic/bake.py`, `ArtSource/PawnRush/Sfx/bake_rook_wall.py`, `ArtSource/PawnRush/Sfx/bake_minigame.py <이름…>`(이름을 주면 그것만 — 다른 미니게임 소리를 다시 굽지 않게), `ArtSource/Lobby/UiSound/bake_notify.py`. 하나만 바꾸려면 raw 파일을 같은 이름으로 바꾸고 그 스크립트를 다시 돌린다.
@@ -571,7 +571,25 @@ ElevenLabs Music 프롬프트(경기 음악 셋 중 고르기 · 입장 하나).
 - **MenuMessage** (0.5초): `A soft short message notification ping: one gentle wooden marimba tap with a tiny glassy chime on top, friendly and unobtrusive, not alarming, about 0.3 seconds, dry, no voice, no music`
 - **MenuInvite** (1초): `A friendly invitation notification: a quick two-note brass and bell flourish like a tiny royal herald, warm and inviting, about 0.7 seconds, clean, dry, no voice`
 
-## 21. 왕실 예배당의 새 코스들 — 코드로 만든 임시 소리 (R1186 v5 · v6 12-24, v8 · v9 12-25)
+## 21. 도전과제 달성 소리 (R1142, 2026-12-23)
+
+> **R1184(12-25): 다른 메뉴 소리를 바꿀 때도 이 소리는 그대로 둔다**(사용자 "도전과제 달성은 그대로 두고", [UI §3-2](../Architecture/UI.md)).
+
+사용자 "일레븐 랩스에서 소리 시안 받을게". 로비의 훈장 배너가 올라올 때와 다음 훈장으로 뒤집힐 때 한 번씩 난다(버튼 소리 크기). 파일은 `UiSound/MenuGoal.wav`(1.6초, −15 dB).
+
+사용자 "일레븐 랩스 mcp연결해서 시안 5개 뽑아"(12-23) → 다섯 방향을 하나씩 만들었다. ElevenLabs 흐름 `rRuSWHeGMUKKJvs7AHiX`("Achievement chime drafts"), Sound Effects v3, 2초, prompt influence 0.45, 합계 약 17크레딧. **사용자가 1번을 골랐다**("… 이 프롬포트 소리로"). 두 채널이 서로 달라(상관 −.06) 섞지 않고 큰 왼쪽만 썼다. AI는 소리를 들을 수 없어 크기 숫자로만 다듬었다.
+
+| # | 시안 | 프롬프트 |
+|---|---|---|
+| **1 (씀)** | 오르는 종 | `Achievement unlocked chime, four bright bells rising quickly and landing on one warm golden bell, soft shimmering ring-out, elegant, clean, no voice` |
+| 2 | 왕실 나팔 | `Tiny royal brass fanfare for an achievement, two quick short trumpet notes then one warm held brass chord, noble and cheerful, light hall reverb, no drums, no voice` |
+| 3 | 기물과 반짝임 | `Wooden chess piece set down firmly on a wooden board, followed at once by a rising sparkle of small glassy bells, warm and satisfying, close-mic, no voice` |
+| 4 | 금메달 | `Heavy gold medal coin flipped and landing, bright metallic ping blooming into a warm harmonic shimmer, rewarding game award sound, clean, no voice` |
+| 5 | 하프 | `Harp glissando sweeping quickly upward into one soft celesta chord, gentle magical reward chime, smooth onset, airy ring-out, no voice` |
+
+**바꾸는 법:** 다른 테이크를 WAV로 바꿔 `ArtSource/Lobby/UiSound/raw_R1142/MenuGoal.wav`에 덮어쓰고 `python ArtSource/Lobby/UiSound/bake_notify.py`. 앞뒤 빈 곳을 자르고 크기를 다른 메뉴 소리에 맞춘다(−15 dB).
+
+## 22. 왕실 예배당의 새 코스들 — 코드로 만든 임시 소리 (R1186 v5 · v6 12-24, v8 · v9 12-25)
 
 봉헌초 핀볼 · 오르간 건반의 규칙이 소리를 말하는데("소리 나는 건반은 내려온다") 소리가 없으면 다시 움직이는 상자로만 보여, 파일 없이 코드가 만드는 합성음을 넣었다(`RoyalChapelSound.cs`). **아무도 들어 보지 않았다** — 크기는 §0의 기준으로 셈한 것이다. 녹음(또는 ElevenLabs) 소리가 생기면 바꾼다.
 

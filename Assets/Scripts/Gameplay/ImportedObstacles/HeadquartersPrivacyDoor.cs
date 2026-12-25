@@ -23,6 +23,9 @@ namespace ChessFight.ProtectKing
         float remoteTarget = -1;
         public float Opening => Mathf.Clamp01(distance / Mathf.Max(.01f, openDistance));
         public void SetRemoteOpening(float opening) => remoteTarget = Mathf.Clamp01(opening);
+        /// <summary>R1131: open from now on (the relief's eagles carry pawns through the doorway at a height the presence
+        /// volume may not see). The host's opening goes to the other PCs as before.</summary>
+        public void HoldOpen() => openUntil = double.PositiveInfinity;
         void Awake()
         {
             if (leftLeaf == null || rightLeaf == null || presenceVolume == null)

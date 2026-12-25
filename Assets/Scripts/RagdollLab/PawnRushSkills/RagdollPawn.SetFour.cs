@@ -21,9 +21,9 @@ namespace ChessFight.RagdollLab
     ///         front go 쪼꼬미)
     ///
     /// The three throws (ROUND1 2장): light 2 m / 0.5 m up, bang 5 m / 2 m, boom 8 m / 3.5 m. "The aimed enemy" is the one
-    /// nearest the camera's line in the skill's reach; a skill that needs one does not go, and takes no cooldown, without
-    /// one. No edge guard: what flies over an edge falls. The host runs it all; every PC draws it from the S4 moments
-    /// (PawnRushSkillFx.SetFour.cs). Not seen in Unity by anyone yet.
+    /// nearest the camera's line in the skill's reach (설교, since R1138: those off to its side after the others, OffAim4); a
+    /// skill that needs one does not go, and takes no cooldown, without one. No edge guard: what flies over an edge falls. The
+    /// host runs it all; every PC draws it from the S4 moments (PawnRushSkillFx.SetFour.cs). Not seen in Unity by anyone yet.
     /// </summary>
     public partial class RagdollPawn
     {
@@ -87,10 +87,67 @@ namespace ChessFight.RagdollLab
 
         /// <summary>"The aimed enemy": in reach (and within <paramref name="frontDeg"/> of the camera's way, in sight of the
         /// head if <paramref name="sight"/>, its feet no more than <paramref name="above"/> over ours), the one nearest the
-        /// camera's line from the head.</summary>
-        RagdollPawn AimedFoe4(float reach, float frontDeg = 360f, bool sight = false, float above = float.PositiveInfinity, bool chestSight = false)
+        /// camera's line from the head. R1137 (S1): with a <paramref name="picture"/> (the skill's name, for the log), online:
+        /// when its player's screen gave another one (RagdollPawn.SkillLag.cs), the one of the two that was the nearer to that
+        /// line there - the screen's only if it is still about there, in reach and in sight. R1138 (S29): with
+        /// <paramref name="aside"/> (설교, 히힝!) those off to that line's side come after the others (OffAim4), in the picture
+        /// as well.</summary>
+        RagdollPawn AimedFoe4(float reach, float frontDeg = 360f, bool sight = false, float above = float.PositiveInfinity, bool chestSight = false, string picture = null, bool aside = false)
         {
-            Vector3 eye = bodies[(int)BodyId.Head].position, aim = AimRay(), me = bodies[0].position, way = FlatDir(aim);
+            var now = LookNow4();
+            var here = AimedFoe4(false, now, reach, frontDeg, sight, above, chestSight, aside);
+            if (picture == null || !SeenSelf4(out var was)) return here;
+            var seen = AimedFoe4(true, was, reach, frontDeg, sight, above, chestSight, aside);
+            if (seen == here || !SeenOn4(seen, out var then) || !Stayed4(seen, then)) return here;
+            if (SeenOn4(here, out var other) && Off4(was, other, aside) < Off4(was, then, aside)) return here;
+            var it = seen.LookNow4();
+            if (Flat(it.chest - now.hips).magnitude > reach + SkillLag.FartherNow || !Sees4(now, it, sight, chestSight)) return here;
+            SeenNote4(picture, seen);
+            return seen;
+        }
+
+        /// <summary>How far off the camera's line from the head one is (m; one behind it last).</summary>
+        float OffLine4(in Look4 me, in Look4 it)
+        {
+            Vector3 aim = AimRay(), rel = it.chest - me.head;
+            float along = Vector3.Dot(rel, aim);
+            return (rel - aim * along).magnitude + (along < 0f ? 3f - along : 0.03f * along);
+        }
+
+        /// <summary>R1138 (S29): OffLine4, with those who stand off to the side after the others. The camera looks 15 degrees
+        /// down, so its line from the head is under the floor a few metres out, and one far off in the middle of the screen lost
+        /// to one near by at the side. So first how far to the side one is, its height left out (as 대각선 공격 and 힘세지기's
+        /// lift do): degrees across the screen, the camera 6 m back as usual. Not from one line: from the strip between the
+        /// body's own way and the middle of the screen, 0.45 m to its right (OrbitCamera), half a body wider on both sides.
+        /// Whoever is in it is 0 off, and the old line picks among them: by an angle at the body one near by in the middle of
+        /// the screen would lose to whoever stands far behind it. One behind the body: last.</summary>
+        float OffAim4(in Look4 me, in Look4 it)
+        {
+            Vector3 way = AimFlat(), to = Flat(it.chest - me.hips);
+            float ahead = Vector3.Dot(to, way), right = Vector3.Dot(to, Vector3.Cross(Vector3.up, way));
+            float off = Mathf.Max(0f, Mathf.Abs(right - 0.225f) - 0.425f);   // (m, from the strip: -0.2 to 0.65)
+            return Mathf.Atan2(off, ahead + 6f) * Mathf.Rad2Deg + (ahead < 0f ? 180f : 0f) + 0.2f * OffLine4(me, it);
+        }
+
+        /// <summary>By OffAim4 with <paramref name="aside"/> (R1138), but not from about 40 degrees down: there the far ones of 설교's
+        /// 20 m are off the top of the screen, and one in plain view by the bishop lost to them; the old line, as it was.</summary>
+        float Off4(in Look4 me, in Look4 it, bool aside) => aside && AimRay().y > -0.64f ? OffAim4(me, it) : OffLine4(me, it);
+
+        /// <summary>Nothing solid between the two heads (<paramref name="sight"/>), the two chests (<paramref name="chestSight"/>;
+        /// R1034, skill priority §4-2: as the hits are judged).</summary>
+        bool Sees4(in Look4 me, in Look4 it, bool sight, bool chestSight)
+        {
+            if (sight)
+            {
+                Vector3 to = it.head - me.head;
+                if (SolidRay(me.head, to.normalized, Mathf.Max(0f, to.magnitude - 0.3f), out _)) return false;
+            }
+            return !chestSight || InSight4(me.chest, it.chest);
+        }
+
+        RagdollPawn AimedFoe4(bool seen, in Look4 me, float reach, float frontDeg, bool sight, float above, bool chestSight, bool aside)
+        {
+            Vector3 way = FlatDir(AimRay());
             float feetY = FeetPoint.y;
             RagdollPawn best = null;
             float bestScore = float.MaxValue;
@@ -98,19 +155,12 @@ namespace ChessFight.RagdollLab
             {
                 if (!UltFoe(o)) continue;
                 if (o.FeetPoint.y > feetY + above) continue;
-                Vector3 at = o.bodies[(int)BodyId.Chest].position, flat = Flat(at - me);
+                if (!LookAt4(o, seen, out var it)) continue;
+                Vector3 flat = Flat(it.chest - me.hips);
                 if (flat.magnitude > reach) continue;
                 if (frontDeg < 359f && flat.sqrMagnitude > 0.01f && Vector3.Angle(way, flat) > frontDeg * 0.5f) continue;
-                Vector3 rel = at - eye;
-                if (sight)
-                {
-                    Vector3 to = o.bodies[(int)BodyId.Head].position - eye;
-                    if (SolidRay(eye, to.normalized, Mathf.Max(0f, to.magnitude - 0.3f), out _)) continue;
-                }
-                if (chestSight && !InSight4(o)) continue;   // R1034 (skill priority §4-2): chest to chest, as the hits are judged
-                float along = Vector3.Dot(rel, aim);
-                float side = (rel - aim * along).magnitude;
-                float score = side + (along < 0f ? 3f - along : 0.03f * along);   // (behind the line of sight: last)
+                if (!Sees4(me, it, sight, chestSight)) continue;
+                float score = Off4(me, it, aside);
                 if (score < bestScore)
                 {
                     bestScore = score;
@@ -144,7 +194,7 @@ namespace ChessFight.RagdollLab
 
         void SkipNoTarget4(string what)
         {
-            SkillDetail = $"{what}: 겨눈 적이 없어요 (쿨 없음)";
+            SkillDetail = Loc.F("{0}: 겨눈 적이 없습니다", Loc.T(what));
             Fx(SkillFxKind.SkillFail, null, FeetPoint, AimFlat(), (int)piece);
         }
 
@@ -333,21 +383,27 @@ namespace ChessFight.RagdollLab
             Vector3 from = Chest + Vector3.up * 0.4f, to = AimFloor4(s.water4Range, true);   // (R1034: not on a wall's top)
             waters4.Add(new Water4 { at = to, wait = s.water4Flight, left = s.water4Seconds });
             Fx(SkillFxKind.S3WaterThrow, null, from, FlatDir(to - from), 0, s.water4Flight, to);
-            SkillDetail = "성수병 (겨눈 곳에)";
+            SkillDetail = Loc.T("성수병");
             StartCooldown(SetFourCooldown(PawnRushSkillIds.HolyWater4, s));
         }
 
         void UpdateSermon(PawnRushSkillParams s, bool press, float dt)
         {
             if (planPhase != PlanPhase.None || !press || !CanStartSkill(true)) return;
-            var aimed = AimedFoe4(s.sermonRange, 360f, true);
+            var aimed = AimedFoe4(s.sermonRange, 360f, true, picture: "설교", aside: true);
             if (aimed == null)
             {
                 SkipNoTarget4("설교");
                 return;
             }
             SkillUses++;
-            aimed.GiveCc(Cc4.Tired, s.sermonTired, this);
+            if (!aimed.GiveCc(Cc4.Tired, s.sermonTired, this))
+            {
+                // No shoulder puppet or false success when a higher-priority state rejected the sermon.
+                SkillDetail = "설교 (효과 없음)";
+                StartCooldown(SetFourCooldown(PawnRushSkillIds.Sermon, s));
+                return;
+            }
             Fx(SkillFxKind.S4Sermon, aimed, Chest + Vector3.up * 0.4f, FlatDir(aimed.bodies[0].position - bodies[0].position), 0, s.sermonTired);
             SkillDetail = $"설교 → {aimed.DisplayName} 지침";
             StartCooldown(SetFourCooldown(PawnRushSkillIds.Sermon, s));
@@ -490,7 +546,7 @@ namespace ChessFight.RagdollLab
                     SkillUses++;
                     planPhase = PlanPhase.Windup;
                     planTime = 0f;
-                    SkillDetail = "무엄하다! (숨 들이쉬기)";
+                    SkillDetail = Loc.T("무엄하다!");
                     Fx(SkillFxKind.S4Shout, null, Chest, FlatDir(facing), 0, s.shoutBreath);
                     break;
                 case PlanPhase.Windup:
@@ -507,13 +563,13 @@ namespace ChessFight.RagdollLab
                         // R1034 (skill priority §4-2, B8): a wall between (not its own team's) or another floor - or one high
                         // in a jump - keeps the shout off.
                         if (Mathf.Abs(o.bodies[0].position.y - me.y) > s.shoutHigh || !InSight4(o)) continue;
-                        if (!o.GiveCc(Cc4.Tiny, s.shoutTiny, this)) continue;   // (a stronger state on it: not taken, §4-4)
+                        if (!o.GiveCc(Cc4.Tiny, s.ShoutSeconds, this)) continue;   // (a stronger state on it: not taken, §4-4)
                         FunInsolentPop4(s, o, off);   // 12-05 fun test: 뿅 back 1 m, a teeter at an edge instead (RagdollPawn.FunQueenRook.cs)
                         n++;
                     }
                     Fx(SkillFxKind.S4Shout, null, Chest, way, 1, s.shoutRange);
                     Say4(this, SayInsolent);
-                    SkillDetail = n > 0 ? $"무엄하다! {n}명 쪼꼬미" : "무엄하다! (아무도 없음)";
+                    SkillDetail = n > 0 ? Loc.F("무엄하다! {0}명이 작아졌습니다", n) : Loc.T("무엄하다! 맞은 적이 없습니다");
                     planPhase = PlanPhase.Recovery;
                     planTime = 0f;
                     break;
@@ -719,6 +775,26 @@ namespace ChessFight.RagdollLab
                     crowns4.RemoveAt(i);
                 }
             }
+        }
+
+        /// <summary>R1134: this PC stops running the piece (another is the host): what it had laid on the course goes with the
+        /// role. The new host knows nothing of it; its seconds stood still here, and what was left of them ran on, seen by
+        /// nobody, once the role came back.</summary>
+        void DropLaid()
+        {
+            bricks4.Clear();
+            pits4.Clear();
+            waters4.Clear();
+            crowns4.Clear();
+            pitOuts4.Clear();
+            poison4 = null;
+            marchers4.Clear();
+            clouds4.Clear();
+            smoke4.Clear();
+            censerLeft4 = 0f;
+            bells4.Clear();
+            ramparts4.Clear();
+            carpet4 = null;
         }
 
         void ClearSetFourStates()

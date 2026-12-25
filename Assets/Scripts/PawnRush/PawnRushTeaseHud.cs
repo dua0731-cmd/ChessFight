@@ -78,9 +78,12 @@ namespace ChessFight.PawnRush
             // In with a pop (130% to 100% in 0.12 s), out over its last 0.25 s.
             float pop = t < .12f ? Mathf.Lerp(1.3f, 1f, t / .12f) : 1f;
             float alpha = Mathf.Clamp01(t / .05f) * Mathf.Clamp01((life - t) / .25f);
-            float size = .085f * h * (n.Small ? PawnRushTease.RepeatScale : 1f) * pop;
+            float still = .085f * h * (n.Small ? PawnRushTease.RepeatScale : 1f), size = still * pop;
+            // R1174: its bubble and the name under it as one row of the top column (still: without the pop, so nothing shakes)
+            float bubble = Measure(Loc.T(n.Word), still).y + still * .4f, tall = bubble + .05f * h;
+            centre.y = HudRows.Down("tease", HudRows.Tease, centre.y - bubble * .5f, tall) + bubble * .5f;
             var box = Sticker(centre, Loc.T(n.Word), size, PawnRushTease.Ink(n.Mood), alpha);
-            string who = Loc.T(ChessPieces.Name(n.ByPiece)) + " " + n.ByName + "  ·  " + PawnRushTease.SetName(n.ByPiece);
+            string who = Loc.T(ChessPieces.Name(n.ByPiece)) + " " + n.ByName + " (" + PawnRushTease.SetName(n.ByPiece) + ")";
             Line(new Vector2(centre.x, box.yMax + .024f * h), who, .024f * h, Ivory, alpha);
         }
 
@@ -118,10 +121,11 @@ namespace ChessFight.PawnRush
             bool asVictim = PawnRushTease.LastBlameAsVictim(mine, out var v) && !waiting && v.Age <= window && !(pressed && mineLast.At >= v.At);
             if (asAttacker && (!asVictim || a.At >= v.At)) text = Loc.F("{0} 메롱!", key);
             else if (asVictim) text = Loc.F("{0} 대꾸!", key);
-            else if (StartBar.Current != null && StartBar.Current.Remaining > 0f) text = Loc.F("Ctrl+1~5 감정표현 · {0} 메롱", key);
+            else if (StartBar.Current != null && StartBar.Current.Remaining > 0f) text = Loc.F("Ctrl+1~5 감정표현    {0} 메롱", key);
             if (text == null) return;
             float unit = Mathf.Max(.75f, Screen.height / 1080f);
-            Line(new Vector2(Screen.width * .5f, Screen.height - 185f * unit), text, 24f * unit, Ivory, 1f);
+            float tall = 32f * unit, wide = Measure(text, 24f * unit).x;
+            Line(new Vector2(Screen.width * .5f, HudRows.Up("tease key", HudRows.TeaseKey, 169f * unit, tall, wide) + tall * .5f), text, 24f * unit, Ivory, 1f);
         }
 
         // A white rounded bubble round the words, with a dark edge; returns the bubble's rectangle.

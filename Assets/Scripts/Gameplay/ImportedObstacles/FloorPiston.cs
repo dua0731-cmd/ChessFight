@@ -38,6 +38,7 @@ namespace ChessFight.ProtectKing
         Vector3 pistonRest, hitRest, hitCenter, hitSize;
         float previousTime;
         int cycle = -1;
+        int clockJumps;
         bool ready;
         public struct Sample { public FloorPistonState state; public float height; public int cycle; }
         public Sample Evaluate(float elapsed)
@@ -99,7 +100,9 @@ namespace ChessFight.ProtectKing
             // Sweep the top over this physics step instead of relying on a fast trigger entering a stationary controller.
             if (State == FloorPistonState.Rising && Height > previousHeight && (context == null || context.Authority))
                 LaunchAbove(previousHeight, Height);
-            Piston.MovePosition(transform.TransformPoint(pistonRest + Vector3.up * Height));
+            // R1149: the clock was set elsewhere - there at once, not swept (who stands on it is thrown by LaunchAbove as ever)
+            if (ObstacleClock.Cut(ref clockJumps)) Piston.position = transform.TransformPoint(pistonRest + Vector3.up * Height);
+            else Piston.MovePosition(transform.TransformPoint(pistonRest + Vector3.up * Height));
             HitArea.transform.localPosition = hitRest + Vector3.up * Height;
             if (WarningArea != null) WarningArea.SetActive(State == FloorPistonState.Warning);
         }

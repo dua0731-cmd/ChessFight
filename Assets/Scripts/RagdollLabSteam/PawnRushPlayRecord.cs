@@ -35,8 +35,8 @@ namespace ChessFight.RagdollLab.Net
     /// (member data cfrec = 0): the host writes that seat's seat line and nothing else, and that PC writes no file.
     ///
     /// It only watches: nothing in the game reads it, nothing is sent (RagdollNetProtocol and the protocol unchanged). On
-    /// in every test build (NetworkRuntime.TestRules); -noPlayRecord keeps it off, -playRecord turns it on anyway. Files go
-    /// to the game's data folder (PlayRecords), gzipped at the match's end; the log sharing (R1013) sends the gzipped ones.
+    /// in every test build (NetworkRuntime.TestRules while TestSwitch.Logs) and, R1183, in no other: -playRecord, which turned
+    /// it on in a released one, is gone. -noPlayRecord keeps it off. Files go to the game's data folder (PlayRecords), gzipped at the match's end; the log sharing (R1013) sends the gzipped ones.
     /// </summary>
     [DefaultExecutionOrder(1001)]   // after the pawns (-50) and the [PRLOG] (1000)
     public sealed class PawnRushPlayRecord : MonoBehaviour
@@ -44,7 +44,7 @@ namespace ChessFight.RagdollLab.Net
         // ------------------------------------------------------------------ knobs
 
         public static bool Enabled;
-        public const string OnArgument = "-playRecord", OffArgument = "-noPlayRecord";
+        public const string OffArgument = "-noPlayRecord";
         /// <summary>Samples a second (the bot build's default).</summary>
         public static float Hz = 20f;
         /// <summary>Seconds between two disk flushes.</summary>
@@ -74,7 +74,7 @@ namespace ChessFight.RagdollLab.Net
         static void Boot()
         {
             if (HasArgument(OffArgument)) return;
-            if (NetworkRuntime.TestRules || HasArgument(OnArgument)) TurnOn();
+            if (NetworkRuntime.TestRules && TestSwitch.Logs) TurnOn();
         }
 
         public static void TurnOn()
@@ -287,6 +287,7 @@ namespace ChessFight.RagdollLab.Net
             matchNumber++;
             part = 0;
             fileRole = "";
+            selfSeat = "";   // R1149: the next match's own is looked up again - the last match's stood in the records of 12-22
             seats.Clear();
             byPawn.Clear();
             beatIds.Clear();
@@ -647,10 +648,18 @@ namespace ChessFight.RagdollLab.Net
 
         // Once a second, each remote player's link as the host sees it: how old its newest input is (over the timeout the
         // host plays an empty input - lag, not a player standing still), and the round trip, delay and loss it reports.
+        // R1134: and what the host sent (SteamPawnRushLink.Sending).
         void Net()
         {
             var link = SteamPawnRushLink.Live;
             if (!going || link == null) return;
+            if (link.Authority)
+            {
+                var send = link.Sending;
+                Begin("send").Int("target", send.Target).Int("sent", send.Snapshots).Int("to", send.Receivers).Int("bytes", send.Bytes)
+                    .Bool("held", send.Held).Int("fails", send.Fails).Int("trips", send.Trips).Str("why", send.Why);
+                End();
+            }
             foreach (var s in seats)
             {
                 if (s.Bot || s.Self || s.OptOut || s.Pawn == null || !link.RecordPeerOf(s.Pawn, out var peer)) continue;

@@ -13,6 +13,9 @@ PawnRushSkillSfx.Prepare cuts), 1 ms fade in and FADE out, then set by its loude
 sounds already there (bake.py; loudest 100 ms: MenuOpen -12.8, MenuClose -15.3, MenuConfirm -22.6, MenuClick -24.1 dB)
 - with the peak held under -1 dBFS. MenuSound plays them at the settings' 버튼 소리 volume.
 
+R1142 adds MenuGoal, a challenge reached (NetworkHudView.GoalShow), from raw_R1142/MenuGoal.wav: the first of five ElevenLabs
+drafts, the user's pick (PAWN_RUSH_AUDIO.md section 21). A take that is not on this PC is passed over, its clip left as it is.
+
 Writes Assets/Resources/UiSound/<name>.wav and, for a new clip, its .meta (deterministic GUID as
 Tools/Generators/mkmeta.py, the same import as the other menu sounds); an existing .meta is kept.
 Needs only numpy: from the repository root,
@@ -23,14 +26,19 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, '../../..'))
-RAW = os.path.join(HERE, 'raw_R1014')
+RAW = 'raw_R1014'
 OUT_REL = 'Assets/Resources/UiSound'
+
+# R1184 (user 12-25): only the match-found chime and the challenge's stay in the game; the others have new ones (pick_r1184.py).
+# Take a name in here when its new take is to go into the game.
+KEPT = {'MenuMatchFound', 'MenuGoal'}
 
 # name: loudest 100 ms (dBFS), fade out (s)
 CLIPS = {
     'MenuMatchFound': dict(loud=-15., fade=.25),
     'MenuMessage': dict(loud=-20., fade=.12),
     'MenuInvite': dict(loud=-16., fade=.25),
+    'MenuGoal': dict(loud=-15., fade=.35, raw='raw_R1142'),
 }
 
 META = """fileFormatVersion: 2
@@ -69,7 +77,11 @@ def loud(y, sr, sec):
 
 print('name\tchannels\tcut_s\tlength_s\tloud100_dB\tloud400_dB\tpeak_dB\tmeta')
 for name, c in CLIPS.items():
-    w = wave.open(os.path.join(RAW, name + '.wav'))
+    take = os.path.join(HERE, c.get('raw', RAW), name + '.wav')
+    if not os.path.exists(take):
+        print(f'{name}\tno take ({take})')
+        continue
+    w = wave.open(take)
     sr, ch = w.getframerate(), w.getnchannels()
     x = np.frombuffer(w.readframes(w.getnframes()), '<i2').astype(np.float64).reshape(-1, ch) / 32768.
     if ch == 1: m, how = x[:, 0], 'mono'
@@ -91,13 +103,14 @@ for name, c in CLIPS.items():
     y[-f:] *= np.cos(np.linspace(0, np.pi / 2, f)) ** 2
     y *= 10 ** ((c['loud'] - loud(y, sr, .1)) / 20)
     if np.abs(y).max() > 10 ** (-1 / 20): y *= 10 ** (-1 / 20) / np.abs(y).max()
-    rel = f'{OUT_REL}/{name}.wav'
+    rel = f'{OUT_REL if name in KEPT else "ArtSource/Lobby/UiSound/retired"}/{name}.wav'
+    os.makedirs(os.path.dirname(os.path.join(ROOT, rel)), exist_ok=True)
     path = os.path.join(ROOT, rel)
     with wave.open(path, 'wb') as o:
         o.setnchannels(1); o.setsampwidth(2); o.setframerate(sr)
         o.writeframes(np.rint(np.clip(y, -1, 1) * 32767).astype('<i2').tobytes())
     state = 'kept'
-    if not os.path.exists(path + '.meta'):
+    if name in KEPT and not os.path.exists(path + '.meta'):
         with open(path + '.meta', 'w', newline='\n') as fm:
             fm.write(META.format(g=hashlib.md5(('chessfight:' + rel).encode()).hexdigest()))
         state = 'new'

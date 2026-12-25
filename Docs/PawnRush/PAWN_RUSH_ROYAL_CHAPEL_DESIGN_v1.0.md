@@ -3,6 +3,7 @@
 2026-12-22 ~ 25 · R1186 · 후반 장애물(코스 3) 칸의 **초안** `Late_3-6_RoyalChapel` · **지금 맵은 v8에 [v9의 세례반](#v9-2026-12-25--세례반-물벽-두-장과-방향이-바뀌는-소용돌이)**(나머지: ③ · ④ 1막은 v5, ④ 2막 · 회랑 · 제단 · 전체 디자인 · 빛은 v4, 접시의 규칙은 v3.9, 빛다리는 v3.4)
 
 > **상태 (2026-12-25):**
+> - **12-25 main에 합침**(R1131 → R1186, 후반 장애물 칸의 초안 그대로 — 랜덤 판에는 안 나옴). 합친 뒤의 점검은 [HANDOFF §0 R1186](../../HANDOFF.md).
 > - **v9 (12-25, 사용자: "물벽으로 고쳐 줘"):** 세례반에 물벽 두 장(안쪽 고리로만 돌아감)과 8 ~ 12초마다 거꾸로 도는 소용돌이, 바깥 조개의 잠김은 뺌 — **아래 v9 절**. 봇 온 구간 48명 중 42명이 230초 안에 완주(중앙값 154.5초, 100.1 ~ 230.0, 열에 아홉 196.6초 안), 떨어짐 한 명에 2.7번, 막힘 0 · 튕겨 날아감 0. 못 끝낸 여섯은 모두 세례반을 지나 향로와 제단에서였다. **사람은 아직 안 봄.**
 > - **v8 (12-25, 사용자: "이대로 지어"):** 앞부분을 하늘이 열린 분수 안뜰로(맑은 물 · 세례반 고리 셋 · 좌우 대칭 물 층계 · 물이 찬 문 하나만 도는 세 문), 향로를 일곱 모두 좌우로 흔들려 크로스하게 다시 지었다 — **아래 v8 절**. 봇 온 구간 48명 중 44명이 230초 안에 완주(중앙값 173.6초, 92.9 ~ 227.4), 떨어짐 한 명에 3.1번, 막힘 0. **12-25 사용자가 해 봄:** 바깥 조개만 이웃으로 뛰어 금방 도착하고 모두 오른쪽으로 갈 것이다 → v9. 다른 것은 말이 없었다(미확인).
 > - **v7 (12-25, 사용자: "높은 파도로 바꿔"):** 촛농 물결을 1.4 m에서 3 m로 — 조개를 뚫지 않고 타고 넘어 숨은 폰 앞에 커튼처럼 쏟아진다. **아래 v7 절**. 봇으로 층계 22.0 → 23.7초. **12-25 사용자가 해 봄:** 촛농이 파도가 될 만큼 쏟아지는 것이 거북하다 → 앞부분을 맑은 물의 분수 안뜰로, 드럼과 향로도 다시 기획해([제안서 3.16](PAWN_RUSH_ROYAL_CHAPEL_PROPOSAL.md)) v8로 지음. 다른 것은 말이 없었다(미확인).
@@ -96,7 +97,7 @@ v8을 해 본 뒤의 말 전문은 [제안서 3.17](PAWN_RUSH_ROYAL_CHAPEL_PROPO
 
 ### v9.8 파일
 
-규칙 `RoyalChapelRules.Font.cs`(`WhirlAt` · `WhirlTurns` · `WhirlWhen` · `WallOff` · `DishNearsWall`) · 장치 `ChapelFont.cs`(`Sweep` · `Whirl`) · 빌더 `RoyalChapelBuilder.Font.cs`(`Aqueduct` · `Channel` · `WaterPictures`) · `ChapelMesh.Curtain` · 소리 `RoyalChapelSound.cs`([오디오 §21](PAWN_RUSH_AUDIO.md)) · 검사 `RoyalChapelValidation`(E6 물벽, 그림 `font_*`) · 봇 `RoyalChapelBotTest`(`-chapelWalls`) · `Tools/Run-RoyalChapel.ps1 -What Walls`
+규칙 `RoyalChapelRules.Font.cs`(`WhirlAt` · `WhirlTurns` · `WhirlWhen` · `WallOff` · `DishNearsWall`) · 장치 `ChapelFont.cs`(`Sweep` · `Whirl`) · 빌더 `RoyalChapelBuilder.Font.cs`(`Aqueduct` · `Channel` · `WaterPictures`) · `ChapelMesh.Curtain` · 소리 `RoyalChapelSound.cs`([오디오 §22](PAWN_RUSH_AUDIO.md)) · 검사 `RoyalChapelValidation`(E6 물벽, 그림 `font_*`) · 봇 `RoyalChapelBotTest`(`-chapelWalls`) · `Tools/Run-RoyalChapel.ps1 -What Walls`
 
 ## v8 (2026-12-25) — 분수 안뜰: 맑은 물 · 좌우 대칭 · 세 문 · 흔들리는 향로
 
@@ -197,7 +198,7 @@ v7을 해 본 뒤의 말 전문은 [제안서 3.16](PAWN_RUSH_ROYAL_CHAPEL_PROPO
 ### v8.8 파일
 
 - 규칙 `RoyalChapelRules{,.Route,.Font,.Stair,.Devices,.Censers,.Light,.Organ}.cs` · 장치 `ChapelFont` · `ChapelWave` · `ChapelWaveSheet` · `ChapelDrum`(세 문) · `ChapelCenser`(새로 씀) · 셰이더 `RoyalChapel.shader`(비치는 물 · 광장) · `ChapelLook.cs`
-- 빌더 `RoyalChapelBuilder{,.Font,.Stair,.Loft,.Crossing,.Course,.Nave,.Dress}.cs` · 소리 `RoyalChapelSound.cs`([오디오 §21](PAWN_RUSH_AUDIO.md))
+- 빌더 `RoyalChapelBuilder{,.Font,.Stair,.Loft,.Crossing,.Course,.Nave,.Dress}.cs` · 소리 `RoyalChapelSound.cs`([오디오 §22](PAWN_RUSH_AUDIO.md))
 - 검사 `RoyalChapelValidation`(E6 두 층계 · 세 문 · 향로의 온 흔들림, P2 문과 등, 새 그림 `view_court*` · `view_front` · `doors_*` · `censers_*`), 봇 `RoyalChapelBotTest`(좌우의 길, 문 고르기, 향로 건너뛰기와 `leaps.csv`), Core 시험 `NetworkCoreTests.cs`
 
 ## v7 (2026-12-25) — 조개를 타고 넘는 높은 파도

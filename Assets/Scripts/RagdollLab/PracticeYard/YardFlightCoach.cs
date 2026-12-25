@@ -88,7 +88,7 @@ namespace ChessFight.RagdollLab
         }
 
         void Show(PracticeYardHud hud, string words, float share) =>
-            hud.Coach(Loc.F("비행 배우기 {0} / {1}", (int)step + 1, (int)Step.Count), words, share);
+            hud.Coach(Loc.F("비행 배우기 {1}단계 중 {0}단계", (int)step + 1, (int)Step.Count), words, share);
 
         // How far the rider is through what the step asks (0..1).
         float Progress(YardEagle e, float dt)

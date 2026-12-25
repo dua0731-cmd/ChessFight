@@ -18,8 +18,14 @@ namespace UnityEngine
         public void LoadRawTextureData(byte[] data) { }
         public void Apply(bool updateMipmaps, bool makeNoLongerReadable) { }
     }
-    public static class Time { public static float realtimeSinceStartup; }
-    public static class Debug { public static readonly List<string> Lines = new List<string>(); public static void Log(object message) => Lines.Add(message?.ToString() ?? ""); public static void LogWarning(object message) => Log(message); }
+    public static class Time { public static float realtimeSinceStartup, unscaledDeltaTime; }
+    public static class Mathf
+    {
+        public static float Lerp(float a,float b,float t) => a+(b-a)*Math.Max(0,Math.Min(1,t));
+        public static float MoveTowards(float a,float b,float by) => Math.Abs(b-a)<=by?b:a+Math.Sign(b-a)*by;
+        public static int Clamp(int v,int min,int max) => v<min?min:v>max?max:v;
+    }
+    public static class Debug { public static readonly List<string> Lines = new List<string>(); public static void Log(object message) => Lines.Add(message?.ToString() ?? ""); public static void LogWarning(object message) => Log(message); public static void LogException(Exception e) => Log(e); }
     public static class Application { public static string dataPath = ""; }
     public static class Random { public static float Range(float a,float b) => (a+b)/2; }
     public static class JsonUtility
@@ -123,7 +129,13 @@ namespace Steamworks
         public static HashSet<int> Superseded=new HashSet<int>();
         public static int SupersededSearches;
         static ulong nextLobby=1000; static int nextCall;
-        public static void Reset() {Lobbies.Clear();Presence.Clear();Handlers.Clear();Results.Clear();Pending.Clear();Denied.Clear();PingLocations.Clear();Pings.Clear();OwnerChanges.Clear();LoggedOff.Clear();Unseen.Clear();OpenLists.Clear();Superseded.Clear();SupersededSearches=0;OwnerDelay=0;DataDelay=0;CreateFails=0;nextLobby=1000;nextCall=0;UnityEngine.Time.realtimeSinceStartup=0;Wrote=null;}
+        // R1183: what each user's Steam may offer a new P2P session (P2P_Transport_ICE_Enable): -1 by the user's own Steam setting,
+        // as it starts, 0 relays only. How often the game set it, and a Steam that refuses it.
+        static readonly Dictionary<ulong,int> ice=new Dictionary<ulong,int>();
+        public static int Ice(ulong user)=>ice.TryGetValue(user,out int v)?v:-1;
+        public static int IceSets; public static bool IceRefused;
+        public static bool SetIce(int value) {if(IceRefused)return false;ice[User]=value;IceSets++;return true;}
+        public static void Reset() {ice.Clear();IceSets=0;IceRefused=false;Lobbies.Clear();Presence.Clear();Handlers.Clear();Results.Clear();Pending.Clear();Denied.Clear();PingLocations.Clear();Pings.Clear();OwnerChanges.Clear();LoggedOff.Clear();Unseen.Clear();OpenLists.Clear();Superseded.Clear();FakeVoice.Reset();SupersededSearches=0;OwnerDelay=0;DataDelay=0;CreateFails=0;nextLobby=1000;nextCall=0;UnityEngine.Time.realtimeSinceStartup=0;Wrote=null;}
         // A game that dies without leaving: Steam drops the user from every lobby
         // and hands an owned lobby to the next member, and nothing of it runs again.
         public static void Crash(ulong user)
@@ -152,12 +164,30 @@ namespace Steamworks
     public static class Packsize { public static bool Test()=>true; }
     public static class DllCheck { public static bool Test()=>true; }
     public static class SteamAPI {public static ESteamAPIInitResult InitEx(out string message){message="";return ESteamAPIInitResult.k_ESteamAPIInitResult_OK;}public static void RunCallbacks()=>FakeSteam.Dispatch();public static void Shutdown(){} }
-    public static class SteamUser { public static CSteamID GetSteamID()=>new CSteamID(FakeSteam.User);public static bool BLoggedOn()=>!FakeSteam.LoggedOff.Contains(FakeSteam.User); }
+    public static class SteamUser { public static CSteamID GetSteamID()=>new CSteamID(FakeSteam.User);public static bool BLoggedOn()=>!FakeSteam.LoggedOff.Contains(FakeSteam.User);
+        // R1168: voice (FakeVoice.cs).
+        public static void StartVoiceRecording()=>FakeVoice.Mic(FakeSteam.User).Start();
+        public static void StopVoiceRecording()=>FakeVoice.Mic(FakeSteam.User).Stop();
+        public static EVoiceResult GetAvailableVoice(out uint size)=>FakeVoice.Mic(FakeSteam.User).Available(out size);
+        public static EVoiceResult GetVoice(bool compressed,byte[] into,uint size,out uint written)=>FakeVoice.Mic(FakeSteam.User).Take(into,size,out written);
+        public static EVoiceResult DecompressVoice(byte[] voice,uint size,byte[] into,uint room,out uint written,uint rate)=>FakeVoice.Decompress(voice,size,into,room,out written,rate);
+    }
     public struct SteamNetworkPingLocation_t { public string Text; }
-    public static class Constants { public const int k_cchMaxSteamNetworkingPingLocationString=1024; }
+    public static class Constants
+    {
+        public const int k_cchMaxSteamNetworkingPingLocationString=1024;
+        public const int k_nSteamNetworkingSend_Unreliable=0,k_nSteamNetworkingSend_NoNagle=1,k_nSteamNetworkingSend_Reliable=8,k_nSteamNetworkingSend_AutoRestartBrokenSession=32,k_nSteamNetworkConnectionInfoFlags_Relayed=16;
+        public const int k_nSteamNetworkingConfig_P2P_Transport_ICE_Enable_Default=-1,k_nSteamNetworkingConfig_P2P_Transport_ICE_Enable_Disable=0;
+    }
+    public enum ESteamNetworkingConfigValue { k_ESteamNetworkingConfig_P2P_Transport_ICE_Enable=104 }
+    public enum ESteamNetworkingConfigScope { k_ESteamNetworkingConfig_Global=1 }
+    public enum ESteamNetworkingConfigDataType { k_ESteamNetworkingConfig_Int32=1 }
     public static class SteamNetworkingUtils
     {
         public static void InitRelayNetworkAccess(){}
+        public static bool SetConfigValue(ESteamNetworkingConfigValue value,ESteamNetworkingConfigScope scope,IntPtr scopeObject,ESteamNetworkingConfigDataType type,IntPtr data)
+        =>value==ESteamNetworkingConfigValue.k_ESteamNetworkingConfig_P2P_Transport_ICE_Enable&&scope==ESteamNetworkingConfigScope.k_ESteamNetworkingConfig_Global&&scopeObject==IntPtr.Zero
+          &&type==ESteamNetworkingConfigDataType.k_ESteamNetworkingConfig_Int32&&FakeSteam.SetIce(System.Runtime.InteropServices.Marshal.ReadInt32(data));
         public static float GetLocalPingLocation(out SteamNetworkPingLocation_t result)
         {if(FakeSteam.PingLocations.TryGetValue(FakeSteam.User,out var text)){result=new SteamNetworkPingLocation_t{Text=text};return 1f;}result=default;return -1f;}
         public static void ConvertPingLocationToString(ref SteamNetworkPingLocation_t location,out string text,int size)=>text=location.Text;

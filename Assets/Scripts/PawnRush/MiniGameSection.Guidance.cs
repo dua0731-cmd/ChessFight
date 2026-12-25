@@ -26,11 +26,11 @@ namespace ChessFight.PawnRush
             bool left = transform.InverseTransformPoint(station.transform.position).x < 0f;
             if (station.Gate != null && station.Gate.IsOpen) return Loc.T(left ? "입구 기준 왼쪽 출구가 열렸습니다" : "입구 기준 오른쪽 출구가 열렸습니다");
             if (game == PawnRushMissions.Paint)
-                return Loc.T(team == Teams.White ? "중앙 공용 판  ·  밝은 칸을 칠하세요" : "중앙 공용 판  ·  어두운 칸을 칠하세요");
+                return Loc.T(team == Teams.White ? "중앙 공용 판에서 밝은 칸을 칠하세요" : "중앙 공용 판에서 어두운 칸을 칠하세요");
             if (p.z < 5.5f || Mathf.Abs(p.x) < 2f)
-                return Loc.T(left ? "입구에서 왼쪽으로  ·  우리 팀 진영" : "입구에서 오른쪽으로  ·  우리 팀 진영");
+                return Loc.T(left ? "우리 팀 진영은 입구에서 왼쪽" : "우리 팀 진영은 입구에서 오른쪽");
             if ((p.x < 0f) != left)
-                return Loc.T(left ? "상대 진영  ·  우리 진영은 입구 기준 왼쪽" : "상대 진영  ·  우리 진영은 입구 기준 오른쪽");
+                return Loc.T(left ? "상대 진영입니다. 우리 진영은 입구에서 왼쪽" : "상대 진영입니다. 우리 진영은 입구에서 오른쪽");
             return teamHunts[team] != null ? teamHunts[team].HuntHint : null;
         }
 
@@ -113,7 +113,7 @@ namespace ChessFight.PawnRush
                 need = most;
             }
             float h = 30f * s;
-            var box = new Rect((Screen.width - need) * .5f, Screen.height - 106f * s, need, h);
+            var box = new Rect((Screen.width - need) * .5f, HudRows.Up("way", HudRows.Way, 76f * s, h, need), need, h);
             HudGlass.Shadow(box, s, 6f, 2f, .35f);
             HudGlass.Box(box, s, HudGlass.Glass, HudGlass.Alpha(HudGlass.Kick, .45f));
             float line = Mathf.Max(1f, s);
@@ -128,16 +128,16 @@ namespace ChessFight.PawnRush
         // to do (PawnRushMissions.HowTo) and which side is whose - white's lane and colour, black's lane and colour,
         // this player's own marked "우리 팀". After that the rule stays as one small line under the top edge until
         // the team's gate opens.
-        // R682: under the standings strip when it is on screen (it takes the top middle).
-        static float BriefTop(float s) => Mathf.Max(64f * s, PawnRushStandingsHud.Showing ? PawnRushStandingsHud.Bottom + 10f * s : 0f);
-
+        // R682: under the standings strip when it is on screen (it takes the top middle). R1174: HudRows places it, and what
+        // comes up meanwhile (the eagles' line, a skill's warning) stands under it.
         void Briefing(float s)
         {
             if (game < 0 || game >= PawnRushMissions.Count) return;
             float since = Time.time - briefAt;
-            string[] how = Loc.T(PawnRushMissions.HowTo[game]).Split(new[] { " · " }, System.StringSplitOptions.None);
-            bool full = since < BriefSeconds;
-            float alpha = full ? Mathf.Clamp01(since / .25f) * Mathf.Clamp01((BriefSeconds - since) / .5f) : Mathf.Clamp01((since - BriefSeconds) / .4f);
+            string[] how = Loc.T(PawnRushMissions.HowTo[game]).Split('\n');
+            // R1174: while this player's fall notice is up the card is its one line, so there is room for both
+            bool fell = PawnRushFallNotice.MineShowing, full = since < BriefSeconds && !fell;
+            float alpha = fell ? 1f : full ? Mathf.Clamp01(since / .25f) * Mathf.Clamp01((BriefSeconds - since) / .5f) : Mathf.Clamp01((since - BriefSeconds) / .4f);
             string title = Loc.T(PawnRushMissions.Names[game]).Substring(2);
             GUI.color = new Color(1f, 1f, 1f, alpha);
             if (!full)
@@ -146,23 +146,29 @@ namespace ChessFight.PawnRush
                 return;
             }
             // the card: 512 wide on the canvas (narrower screens shrink it whole), under the standings strip
-            float u = Mathf.Min(s, (Screen.width - 16f) / 512f);
+            float u = Mathf.Min(s, HudRows.TopRoom / 512f);
             bool two = how.Length > 1;
-            var card = new Rect((Screen.width - 512f * u) * .5f, BriefTop(s), 512f * u, (two ? 178f : 156f) * u);
+            // R1174: a line too long for the card in the language shown goes on a second row, and the card grows by it
+            float size1 = 14f * u, size2 = 13f * u, room = 480f * u;
+            var rows1 = HudRows.Words(how[0], room, ref size1, out _);
+            var rows2 = two ? HudRows.Words(how[1], room, ref size2, out _, false) : null;
+            float tall1 = HudRows.Tall(rows1, size1, 20f * u), tall2 = two ? HudRows.Tall(rows2, size2, 19f * u) : 0f;
+            float more = tall1 - 20f * u + (two ? tall2 - 19f * u : 0f), height = (two ? 178f : 156f) * u + more;
+            var card = new Rect((Screen.width - 512f * u) * .5f, HudRows.Down("rule", HudRows.Rule, 64f * s, height), 512f * u, height);
             HudGlass.Shadow(card, u, 12f, 6f, .5f);
             HudGlass.Box(card, u);
             // the room (a gold kicker), the game, what to do
             HudGlass.Kicker(new Rect(card.x, card.y + 10f * u, card.width, 16f * u), Loc.T(MiniGameSectionBuilder.Names[game]), 11f * u, HudGlass.Kick, 2f * u,
                             TextAnchor.MiddleCenter);
             HudGlass.Text(new Rect(card.x, card.y + 29f * u, card.width, 30f * u), title, HudGlass.Display(title), 26f * u, HudGlass.Ivory);
-            var body = new Rect(card.x + 16f * u, card.y + 62f * u, card.width - 32f * u, 20f * u);
-            HudGlass.Text(body, how[0], HudGlass.Body, 14f * u, HudGlass.Ivory, TextAnchor.MiddleCenter, true);
-            if (two) HudGlass.Text(new Rect(body.x, card.y + 85f * u, body.width, 19f * u), how[1], HudGlass.Body, 13f * u, HudGlass.Alpha(HudGlass.Ivory, .8f));
+            var body = new Rect(card.x + 16f * u, card.y + 62f * u, room, tall1);
+            HudRows.Draw(body, rows1, size1, HudGlass.Ivory);
+            if (two) HudRows.Draw(new Rect(body.x, body.yMax + 3f * u, room, tall2), rows2, size2, HudGlass.Alpha(HudGlass.Ivory, .8f), TextAnchor.MiddleCenter, false);
             // whose side is which: white's chip and black's, in the order they stand seen from the entrance; mine in its
             // colour's full edge with a gold "우리 팀" tag, the other fainter with "상대 팀"
             bool shared = PawnRushMissions.Shared(game);
             int leftTeam = OnLeft(Teams.White) ? Teams.White : Teams.Black;
-            float gap = 10f * u, chipW = 232f * u, chipH = 48f * u, cy = card.y + (two ? 116f : 94f) * u;
+            float gap = 10f * u, chipW = 232f * u, chipH = 48f * u, cy = card.y + (two ? 116f : 94f) * u + more;
             float x0 = card.center.x - chipW - gap * .5f;
             for (int side = 0; side < 2; side++)
             {
@@ -181,26 +187,42 @@ namespace ChessFight.PawnRush
                 HudGlass.Pill(pill, mine ? HudGlass.Gold : new Color(243 / 255f, 235 / 255f, 221 / 255f, .14f * dim));
                 HudGlass.Text(pill, tag, HudGlass.Body, 10f * u, mine ? HudGlass.Dark : HudGlass.Alpha(HudGlass.Ivory, .75f * dim), TextAnchor.MiddleCenter, true);
                 string where = shared
-                    ? Loc.T(team == Teams.White ? "가운데 공용 판 · 밝은 칸" : "가운데 공용 판 · 어두운 칸")
-                    : Loc.T(side == 0 ? "입구에서 왼쪽 진영" : "입구에서 오른쪽 진영") + " · " + Loc.T(team == Teams.White ? "청록색" : "주황색");
-                HudGlass.Text(new Rect(chip.x, chip.y + 27f * u, chip.width, 16f * u), where, HudGlass.Body, 11f * u,
+                    ? Loc.T(team == Teams.White ? "가운데 공용 판의 밝은 칸" : "가운데 공용 판의 어두운 칸")
+                    : Loc.T(side == 0 ? "입구에서 왼쪽 진영" : "입구에서 오른쪽 진영") + ", " + Loc.T(team == Teams.White ? "청록색" : "주황색");
+                float whereSize = 11f * u, whereW = HudGlass.Width(where, HudGlass.Body, whereSize);
+                if (whereW > chipW - 10f * u) whereSize = Mathf.Floor(whereSize * (chipW - 10f * u) / whereW);
+                HudGlass.Text(new Rect(chip.x, chip.y + 27f * u, chip.width, 16f * u), where, HudGlass.Body, whereSize,
                               HudGlass.Alpha(HudGlass.Ivory, (mine ? .85f : .7f) * dim), TextAnchor.MiddleCenter);
             }
         }
 
         // After the card: the rule in one line, kept in sight - the game in gold, what to do, and the count where the game
-        // has one (R687: pieces taken, towers rung ... "3 / 6").
+        // has one (R687: pieces taken, towers rung ... "6개 중 3개").
         void RuleStrip(float s, string title, string what)
         {
-            string rest = "  ·  " + what;
+            string rest = "    " + what;
             if (stations != null)
                 foreach (var station in stations)
                     if (station != null && station.Team == hintTeam && station.Game is IProgressCount counted && counted.Total > 0)
-                        rest += "  ·  " + counted.Done + " / " + counted.Total;
+                        rest += "  (" + Loc.F("{1}개 중 {0}개", counted.Done, counted.Total) + ")";
             var titleFont = HudGlass.Display(title);
             float tw = HudGlass.Width(title, titleFont, 15f * s), rw = HudGlass.Width(rest, HudGlass.Body, 14f * s, true);
-            float w = Mathf.Min(tw + rw + 32f * s, Screen.width - 16f), h = 30f * s;
-            var box = new Rect((Screen.width - w) * .5f, BriefTop(s), w, h);
+            float w = tw + rw + 32f * s, h = 30f * s, most = HudRows.TopRoom;
+            if (w > most)
+            {
+                // R1174: no room for both on one row (a long rule, a narrow window): the game over its rule
+                float size = 14f * s;
+                var rows = HudRows.Words(rest.Trim(), most - 32f * s, ref size, out float wide);
+                w = Mathf.Max(tw, wide) + 32f * s;
+                h = 26f * s + HudRows.Tall(rows, size, 24f * s);
+                var tall = new Rect((Screen.width - w) * .5f, HudRows.Down("rule", HudRows.Rule, 64f * s, h), w, h);
+                HudGlass.Shadow(tall, s, 6f, 2f, .35f);
+                HudGlass.Box(tall, s);
+                HudGlass.Text(new Rect(tall.x, tall.y + 5f * s, w, 21f * s), title, titleFont, 15f * s, HudGlass.GoldText);
+                HudRows.Draw(new Rect(tall.x, tall.y + 25f * s, w, h - 27f * s), rows, size, HudGlass.Ivory);
+                return;
+            }
+            var box = new Rect((Screen.width - w) * .5f, HudRows.Down("rule", HudRows.Rule, 64f * s, h), w, h);
             HudGlass.Shadow(box, s, 6f, 2f, .35f);
             HudGlass.Box(box, s);
             float x = box.x + 16f * s;

@@ -33,6 +33,9 @@ namespace ChessFight.Network
             return Math.Max(GpuFloor, Math.Sqrt(ReferenceGpuMs / gpuMs));
         }
 
+        // The most a machine scores (R1183: nor is another PC's word taken for more, SteamSession.ParseScore).
+        public const int MaxScore = 99999;
+
         // The machine alone, 0 when not measured yet.
         // benchMs  best time of the probe's fixed CPU workload
         // cores    logical processors (physics uses worker threads)
@@ -47,7 +50,7 @@ namespace ChessFight.Network
             if (memoryMb > 0 && memoryMb < 8000) score *= 0.85;
             if (editor) score *= 0.85;
             score *= GpuFactor(gpuMs);
-            return (int)Math.Round(Math.Min(Math.Max(score, 1), 99999));
+            return (int)Math.Round(Math.Min(Math.Max(score, 1), MaxScore));
         }
 
         // The machine as it runs right now: a PC already slow in the lobby will be
@@ -63,6 +66,12 @@ namespace ChessFight.Network
 
         public static int Score(double benchMs, int cores, int memoryMb, bool editor, double frameMs) =>
             WithFrames(Base(benchMs, cores, memoryMb, editor), frameMs);
+
+        // R1149: what the machine counts for in a room it hosted until everyone's game all but stood (FrameMonitor.Stalled). Its
+        // score said it was among the best, and it was not - whatever the reason. Half: the match goes to anyone with three
+        // quarters of its machine (HostElection.StruggleMargin of the half), and does not come back while one of them can run it.
+        public const double StalledShare = .5;
+        public static int AfterStall(int baseScore) => baseScore <= 0 ? 0 : Math.Max(1, (int)Math.Round(baseScore * StalledShare));
     }
 
     // Who runs the match. The current host decides with everyone's published
@@ -314,20 +323,31 @@ namespace ChessFight.Network
     public sealed class FrameMonitor
     {
         public const double StruggleMs = 40, StruggleSeconds = 5, Smoothing = .1;
+        // R1149 (the 12-22 build test: the host ran at 6 frames a second for its last 73 s, and kept the match, as nobody's machine
+        // was 1.5 times as strong): under 10 frames a second this long, a match is better off on almost any other PC.
+        public const double StallMs = 100, StallSeconds = 8;
         public double AverageMs { get; private set; } = -1;
-        double slowSince = -1;
+        double slowSince = -1, stalledSince = -1;
+        // For Stalled: the average over time, a second back, not over frames - on 12-22 the few quick frames between its stops of
+        // 0.3 to 2 s pulled the other one under StallMs again and again, and the eight seconds began anew each time.
+        public double RealMs { get; private set; } = -1;
 
         public void Add(double frameMs, double now)
         {
             if (frameMs <= 0 || double.IsNaN(frameMs) || double.IsInfinity(frameMs)) return;
             // One pathological frame (a scene load) may not dominate the average.
+            double real = Math.Min(frameMs, 1000);
             frameMs = Math.Min(frameMs, 250);
             AverageMs = AverageMs < 0 ? frameMs : AverageMs + (frameMs - AverageMs) * Smoothing;
             if (AverageMs > StruggleMs) { if (slowSince < 0) slowSince = now; }
             else slowSince = -1;
+            RealMs = RealMs < 0 ? real : RealMs + (real - RealMs) * (1 - Math.Exp(-real / 1000));
+            if (RealMs > StallMs) { if (stalledSince < 0) stalledSince = now; }
+            else stalledSince = -1;
         }
 
         public bool Struggling(double now) => slowSince >= 0 && now - slowSince >= StruggleSeconds;
-        public void Clear() { AverageMs = -1; slowSince = -1; }
+        public bool Stalled(double now) => stalledSince >= 0 && now - stalledSince >= StallSeconds;
+        public void Clear() { AverageMs = RealMs = -1; slowSince = stalledSince = -1; }
     }
 }

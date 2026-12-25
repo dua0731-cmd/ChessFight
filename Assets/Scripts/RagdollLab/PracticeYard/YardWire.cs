@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using ChessFight.Network;
 using UnityEngine;
@@ -16,6 +17,11 @@ namespace ChessFight.RagdollLab
         /// <summary>R1043: the newest skill moment this PC has all of up to (SkillEventInbox.Acked; 0 none yet) - the PC
         /// that simulates the yard sends each player the moments after it (YardNet's skills packet).</summary>
         public ushort eventAck;
+        public byte ride; // 2 bits in the existing input flags, 0 on earlier builds
+        // R1159: the snow key is held (YardSnow), the point its player aims at, and the piece and side it wants to be (YardPieces).
+        public bool snow, black;
+        public PieceKind piece;
+        public Vector3 aimPoint;
     }
 
     /// <summary>A word of the yard's two-player chess game (R896, YardChess.Duel.cs says what each kind means).</summary>
@@ -27,6 +33,28 @@ namespace ChessFight.RagdollLab
         public ushort ply;
         public int move;
         public string fen;
+    }
+
+    /// <summary>R1159: a pawn of the yard as its pose does not say it (YardWire.People): its side, and what its hands do with
+    /// snow. The stone in a ball is told to nobody but the player who put it there.</summary>
+    public struct PersonNet
+    {
+        public ulong id;
+        public bool black, stone;
+        public SnowPhase snow;
+    }
+
+    /// <summary>R1159: a moment of the snowball fight (YardWire.Snow): a ball thrown - from where, how fast, by whom - or a
+    /// ball that ended: where, on what side of it, on whom and which part (none: the map), with a stone in it or not.</summary>
+    public struct SnowNote
+    {
+        public const byte Throw = 1, End = 2;
+        public byte kind, body;
+        public ushort ball;
+        public uint stamp;          // the simulating PC's clock, as the snapshots'
+        public ulong who;           // Throw: the thrower; End: who it hit (0 nobody)
+        public bool stone;          // End only: a throw does not give it away
+        public Vector3 at, way;     // Throw: the speed; End: out of what it hit
     }
 
     /// <summary>One eagle as the other PCs need to draw it (YardEagle.Net.cs fills and applies it).</summary>
@@ -46,7 +74,8 @@ namespace ChessFight.RagdollLab
 
     /// <summary>
     /// The practice yard's own packets (R895): a player's keys to the PC that simulates the yard, the eagles back, a
-    /// line for one player's screen, and (R967) an emote asked for and started. The pawns travel as the matches' snapshots do (RagdollNetProtocol.Snapshot), the
+    /// line for one player's screen, (R967) an emote asked for and started, and (R1159) everybody's side and hands and the
+    /// snowballs thrown and landed. The pawns travel as the matches' snapshots do (RagdollNetProtocol.Snapshot), the
     /// practice bots in a second one under the room's number turned by <see cref="BotSalt"/>, and (R1043) the pieces'
     /// skills as a match's do (RagdollNetProtocol.Skills: the busy pieces' states and the skill moments). Every packet starts with
     /// <see cref="Magic"/>, a type and the room's number; one for another room, or cut short, is refused.
@@ -54,10 +83,10 @@ namespace ChessFight.RagdollLab
     public static class YardWire
     {
         public const uint Magic = 0x44524159;   // "YARD"
-        public const byte TypeInput = 1, TypeState = 2, TypeTell = 3, TypeChess = 4, TypeEmote = 5;
+        public const byte TypeInput = 1, TypeState = 2, TypeTell = 3, TypeChess = 4, TypeEmote = 5, TypePeople = 6, TypeSnow = 7;
         public const ulong BotSalt = 0x00000000B0750000UL;
         public const int MaxEagles = 8, MaxBytes = 1024;
-        public const int InputBytes = 4 + 1 + 8 + 4 + 4 + 2 + 2 + 2 + 1 + 5 + 2;   // 35 (R1043: + the skill moments' ack)
+        public const int InputBytes = 4 + 1 + 8 + 4 + 4 + 2 + 2 + 2 + 1 + 5 + 2 + 1 + 6;   // 42 (R1043: + the skill moments' ack; R1159: + the look and the aimed point)
         const int Header = 4 + 1 + 8;
 
         static readonly PacketStreams streams = new PacketStreams(MaxBytes);
@@ -90,6 +119,7 @@ namespace ChessFight.RagdollLab
 
         // ---------------------------------------------------------------- a player's keys
 
+        // R1138: timeMs - the yard's time of the picture this player sees (YardPicture.Stamp; 0: it has drawn none yet).
         public static byte[] Input(ulong match, uint sequence, uint timeMs, in YardInput i)
         {
             var w = Begin(TypeInput, match);
@@ -99,9 +129,11 @@ namespace ChessFight.RagdollLab
             w.Write((sbyte)Mathf.RoundToInt(Mathf.Clamp(i.move.y, -1f, 1f) * 127f));
             w.Write(Angle(i.camYaw));
             w.Write(Q(i.camPitch, 100f));
-            w.Write((byte)((i.grab ? 1 : 0) | (i.sprint ? 2 : 0) | (i.shoveHeld ? 4 : 0) | (i.use ? 8 : 0) | (i.chess ? 16 : 0)));
+            w.Write((byte)((i.grab ? 1 : 0) | (i.sprint ? 2 : 0) | (i.shoveHeld ? 4 : 0) | (i.use ? 8 : 0) | (i.chess ? 16 : 0) | ((i.ride & 3) << 5) | (i.snow ? 128 : 0)));
             w.Write(i.jumps); w.Write(i.shoves); w.Write(i.skills); w.Write(i.abilities); w.Write(i.homes);
             w.Write(i.eventAck);
+            w.Write((byte)(((int)i.piece & 7) | (i.black ? 8 : 0)));
+            w.Write(Q(i.aimPoint.x, 100f)); w.Write(Q(i.aimPoint.y, 100f)); w.Write(Q(i.aimPoint.z, 100f));
             return streams.Finish();
         }
 
@@ -120,8 +152,15 @@ namespace ChessFight.RagdollLab
             byte flags = r.ReadByte();
             i.grab = (flags & 1) != 0; i.sprint = (flags & 2) != 0; i.shoveHeld = (flags & 4) != 0; i.use = (flags & 8) != 0;
             i.chess = (flags & 16) != 0;
+            i.ride = (byte)((flags >> 5) & 3);
             i.jumps = r.ReadByte(); i.shoves = r.ReadByte(); i.skills = r.ReadByte(); i.abilities = r.ReadByte(); i.homes = r.ReadByte();
             i.eventAck = r.ReadUInt16();
+            i.snow = (flags & 128) != 0;
+            byte look = r.ReadByte();
+            if (!ChessPieces.IsValid(look & 7)) return false;
+            i.piece = (PieceKind)(look & 7);
+            i.black = (look & 8) != 0;
+            i.aimPoint = new Vector3(r.ReadInt16(), r.ReadInt16(), r.ReadInt16()) / 100f;
             return true;
         }
 
@@ -304,6 +343,84 @@ namespace ChessFight.RagdollLab
             facing = new Vector3(Mathf.Sin(yaw), 0f, Mathf.Cos(yaw));
             if (float.IsNaN(ground.x + ground.y + ground.z) || float.IsInfinity(ground.x + ground.y + ground.z)) return false;
             return kind == EmoteAsk || kind == EmoteShown;
+        }
+
+        // ---------------------------------------------------------------- sides and snow (R1159, YardPieces and YardSnow)
+
+        public const int MaxPeople = 24;   // the yard's twelve players and its bots, with room
+        const int PersonBytes = 8 + 1;
+
+        /// <summary>Everybody's side and hands as the PC that simulates the yard has them. <paramref name="to"/>: whose PC it
+        /// goes to - only its own ball's stone is in it.</summary>
+        public static byte[] People(ulong match, uint hostMs, IReadOnlyList<PersonNet> people, ulong to)
+        {
+            int count = Mathf.Min(MaxPeople, people != null ? people.Count : 0);
+            var w = Begin(TypePeople, match);
+            w.Write(hostMs);
+            w.Write((byte)count);
+            for (int n = 0; n < count; n++)
+            {
+                var p = people[n];
+                w.Write(p.id);
+                w.Write((byte)((p.black ? 1 : 0) | (((int)p.snow & 7) << 1) | (p.stone && p.id == to ? 16 : 0)));
+            }
+            return streams.Finish();
+        }
+
+        public static bool ReadPeople(byte[] bytes, ulong match, out uint hostMs, List<PersonNet> into)
+        {
+            hostMs = 0;
+            into.Clear();
+            var r = Open(bytes, TypePeople, match);
+            if (r == null || bytes.Length < Header + 5) return false;
+            hostMs = r.ReadUInt32();
+            int count = r.ReadByte();
+            if (count > MaxPeople || bytes.Length != Header + 5 + count * PersonBytes) return false;
+            for (int n = 0; n < count; n++)
+            {
+                var p = new PersonNet { id = r.ReadUInt64() };
+                byte bits = r.ReadByte();
+                p.black = (bits & 1) != 0;
+                p.snow = (SnowPhase)((bits >> 1) & 7);
+                p.stone = (bits & 16) != 0;
+                if (p.snow > SnowPhase.Throwing) return false;
+                into.Add(p);
+            }
+            return true;
+        }
+
+        public const int SnowBytes = Header + 1 + 4 + 2 + 8 + 1 + 1 + 12 + 6;   // 48
+
+        public static byte[] Snow(ulong match, in SnowNote n)
+        {
+            var w = Begin(TypeSnow, match);
+            w.Write(n.kind);
+            w.Write(n.stamp);
+            w.Write(n.ball);
+            w.Write(n.who);
+            w.Write(n.body);
+            w.Write((byte)(n.stone && n.kind == SnowNote.End ? 1 : 0));
+            w.Write(n.at.x); w.Write(n.at.y); w.Write(n.at.z);
+            w.Write(Q(n.way.x, 1000f)); w.Write(Q(n.way.y, 1000f)); w.Write(Q(n.way.z, 1000f));
+            return streams.Finish();
+        }
+
+        public static bool ReadSnow(byte[] bytes, ulong match, out SnowNote n)
+        {
+            n = default;
+            if (bytes == null || bytes.Length != SnowBytes) return false;
+            var r = Open(bytes, TypeSnow, match);
+            if (r == null) return false;
+            n.kind = r.ReadByte();
+            n.stamp = r.ReadUInt32();
+            n.ball = r.ReadUInt16();
+            n.who = r.ReadUInt64();
+            n.body = r.ReadByte();
+            n.stone = (r.ReadByte() & 1) != 0;
+            n.at = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
+            n.way = new Vector3(r.ReadInt16(), r.ReadInt16(), r.ReadInt16()) / 1000f;
+            if (float.IsNaN(n.at.x + n.at.y + n.at.z) || float.IsInfinity(n.at.x + n.at.y + n.at.z)) return false;
+            return (n.kind == SnowNote.Throw || n.kind == SnowNote.End) && n.body < RagdollPawn.Count;
         }
     }
 }

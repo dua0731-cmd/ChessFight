@@ -87,7 +87,7 @@ namespace ChessFight.RagdollLab
                 Debug.LogError($"[Emote] Resources/{path}: model {(source != null)}, clip {(clip != null)}, manifest {(text != null)}");
                 return;
             }
-            data = RookEmoteData.Parse(text.text);
+            data = EmoteTexts.Read(path, text, RookEmoteData.Parse);
             model = Object.Instantiate(source, root, false);
             model.name = Info.model;
             foreach (var a in model.GetComponentsInChildren<Animator>(true)) Destroy(a);
@@ -144,7 +144,8 @@ namespace ChessFight.RagdollLab
 
             facing.y = 0f;
             if (facing.sqrMagnitude < 1e-4f) facing = Vector3.forward;
-            root.rotation = Quaternion.FromToRotation(face, facing.normalized);
+            // About the upright alone: FromToRotation may turn it over sideways when it is to face the very other way (R1135).
+            root.rotation = Quaternion.AngleAxis(Vector3.SignedAngle(face, facing, Vector3.up), Vector3.up);
             root.localScale = Vector3.one * scale;
             root.position = ground - root.rotation * (blendOrigin * scale);
 
@@ -301,6 +302,13 @@ namespace ChessFight.RagdollLab
             }
             RunCues(from, time);
             fx.Tick(time, camera);
+        }
+
+        /// <summary>R1164: back to before its first moment, to be shown again (the shop's stand); what is in the air goes.</summary>
+        public void Rewind()
+        {
+            time = -1f;
+            fx?.Clear();
         }
 
         /// <summary>Stops at once: the model and devices go, and the effects with them.</summary>

@@ -212,6 +212,24 @@ namespace ChessFight.Network
             return true;
         }
 
+        // R1183: a book that cannot be believed (edited outside the game, its seal gone, or counted for other boards) takes the
+        // mode's numbers from Steam whether they are more or fewer; with none on Steam its matches stay and none of them is a
+        // ranked one. The recent list stays.
+        public void Settle(string key, ModeTotals kept)
+        {
+            if (string.IsNullOrEmpty(key)) return;
+            var mine = Mode(key);
+            if (kept != null && kept.Games > 0)
+            {
+                var t = kept.Copy();
+                t.Last = Math.Max(mine.Last, kept.Last);
+                modes[key] = t;
+                return;
+            }
+            mine.RankedGames = mine.RankedWins = mine.RankedDraws = 0;
+            mine.RankedLast = 0;
+        }
+
         // The same for the matches and wins by piece (both modes together): Steam's, when it kept more matches.
         public bool RestorePieces(int[] games, int[] wins)
         {
@@ -472,6 +490,54 @@ namespace ChessFight.Network
     }
 
     // What the 전적 tab writes for a record and a total.
+    // R1135: the 전적 page for one of its filters - every random match (`mode` null), one mode's, or the rooms players
+    // made's (`custom`): the matches, the totals, the piece played most and the last ten results. The page's piece and
+    // numbers on the left follow the list's filter.
+    public sealed class RecordGlance
+    {
+        public const int Strip = 10;
+
+        public readonly List<MatchRecord> Matches = new List<MatchRecord>();   // newest first, of the kept ones
+        public ModeTotals Totals;
+        public bool HasPiece;
+        public PieceKind Piece;
+        // Matches with that piece; 0 when the kept list no longer holds them all, so the number is not known.
+        public int PieceGames;
+        public readonly List<RecordResult> Last = new List<RecordResult>();    // newest first, up to Strip
+        public int LastWins, LastLosses, LastDraws;                           // a match left is a loss, as in the totals
+
+        public static RecordGlance Of(RecordBook book, string mode, bool custom)
+        {
+            var g = new RecordGlance { Totals = custom ? book.CustomAll : mode == null ? book.All : book.Mode(mode) };
+            var counts = new int[ChessPieces.Count];
+            foreach (var r in book.Recent)
+            {
+                if (r.Custom != custom || (!custom && mode != null && r.Mode != mode)) continue;
+                g.Matches.Add(r);
+                if (ChessPieces.IsValid((int)r.Piece)) counts[(int)r.Piece]++;
+                if (g.Last.Count >= Strip) continue;
+                g.Last.Add(r.Result);
+                if (r.Result == RecordResult.Win) g.LastWins++;
+                else if (r.Result == RecordResult.Draw) g.LastDraws++;
+                else g.LastLosses++;
+            }
+            bool whole = g.Matches.Count >= g.Totals.Games;
+            // Both modes together are counted by piece since the first match; a mode alone only among the kept ones - and on a
+            // new PC (the totals back from Steam, no list) by both modes' count, as the 순위 board does (RankUpload.Favourite).
+            if (!custom && (mode == null || g.Matches.Count == 0))
+            {
+                Array.Copy(book.PieceGames, counts, Math.Min(counts.Length, book.PieceGames.Length));
+                whole = mode == null;
+            }
+            int best = 0;
+            for (int i = 1; i < counts.Length; i++) if (counts[i] > counts[best]) best = i;
+            g.HasPiece = g.Totals.Games > 0 && counts[best] > 0;
+            g.Piece = g.HasPiece ? (PieceKind)best : PieceKind.Pawn;
+            g.PieceGames = g.HasPiece && whole ? counts[best] : 0;
+            return g;
+        }
+    }
+
     public static class RecordText
     {
         // "52%"; "—" before any match.
@@ -494,7 +560,7 @@ namespace ChessFight.Network
         // "6 대 6".
         public static string Size(MatchRecord r) => Loc.F("{0} 대 {1}", r.Ours, r.Theirs);
 
-        // The line in big type: "2위 · 4:21", "도착 못 함", "7 : 10 · 시간 종료"; nothing for a match left (R804, user
+        // The line in big type: "2위  4:21", "도착 못 함", "7 : 10 (시간 종료)"; nothing for a match left (R804, user
         // 11-23: "탈주 된 것에는 경기 중 나감 패배로 쓰지마 아무것도 쓰지마" - the badge says 탈주; "시간 표시 하고 내가
         // 몇등에 들었는 지만 간단하게").
         public static string Headline(MatchRecord r)
@@ -503,16 +569,16 @@ namespace ChessFight.Network
             if (r.Mode == GameModes.SwordFight.Key)
             {
                 string score = r.ScoreOurs + " : " + r.ScoreTheirs;
-                return r.End == SwordEnd.TimeUp ? Loc.F("{0} · 시간 종료", score) : r.End == SwordEnd.SuddenDeath ? Loc.F("{0} · 서든데스", score) : score;
+                return r.End == SwordEnd.TimeUp ? Loc.F("{0} (시간 종료)", score) : r.End == SwordEnd.SuddenDeath ? Loc.F("{0} (서든데스)", score) : score;
             }
-            return r.Place > 0 ? Loc.F("{0}위 · {1}", r.Place, MatchResult.Clock(r.FinishSeconds)) : Loc.T("도착 못 함");
+            return r.Place > 0 ? Loc.F("{0}위  {1}", r.Place, MatchResult.Clock(r.FinishSeconds)) : Loc.T("도착 못 함");
         }
 
         // The small line under it: nothing for a match left or a place reached (R804).
         public static string Sub(MatchRecord r)
         {
             if (r.Result == RecordResult.Left) return "";
-            if (r.Mode == GameModes.SwordFight.Key) return Loc.F("내가 떨어뜨림 {0} · 떨어짐 {1}", r.Knockouts, r.Falls);
+            if (r.Mode == GameModes.SwordFight.Key) return Loc.F("내가 떨어뜨림 {0}, 떨어짐 {1}", r.Knockouts, r.Falls);
             if (r.Place > 0) return "";
             // R741 (user 11-21: "거리 몇 미터 이런건 빼"): no distance to the line; MetersLeft stays in the record unshown.
             return r.Result == RecordResult.Win ? Loc.T("우리 팀 승리") : "";

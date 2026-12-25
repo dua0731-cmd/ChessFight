@@ -1,0 +1,53 @@
+"""The three pictures of the sheet: BaseColor, Normal, MetalSmooth (metal in red, smoothness in alpha). -> /tmp/b/sheet/TU_EagleCarved_*.png"""
+import sys,time; sys.path[:0]=['/tmp/w3','/home/user/ChessFight/ArtSource/Tutorial/EagleR1151/Carved']
+import numpy as np, sheet2 as S, tone as TN
+from PIL import Image
+from scipy import ndimage as nd
+from bodyset import st
+lin,srgb=TN.lin,TN.srgb
+FEATHER,GOLD=.376,.655        # smoothness as the eagle on main has it
+def mix(a,b,t): return np.asarray(a,float)*(1-t[...,None])+np.asarray(b,float)*t[...,None]
+def halve(a,m):
+    """Halves of the size, only the texels that count."""
+    h,w=m.shape; q=lambda x:x.reshape(h//2,2,w//2,2,*x.shape[2:]); k=q(m.astype(np.float32)); s=k.sum((1,3)); s1=np.maximum(s,1e-6); 
+    if a.ndim==3: return (q(a)*k[...,None]).sum((1,3))/s1[...,None],s>0
+    return (q(a)*k).sum((1,3))/s1,s>0
+def beak_root(n):
+    """Where the triangles round the beak's root lie on the body's sheet (n x n), softened."""
+    import bake as K; p=next(q for q in np.load('/tmp/b/low3.npy',allow_pickle=True) if q['name']=='Head'); a=p['v'][p['f']].mean(1); on=(np.abs(a[:,0])<.115)&(a[:,1]<-.80)&(a[:,1]>-.96)&(a[:,2]>.625+.35*np.abs(a[:,0])*0)&(a[:,2]<.725); uv=p['uv'][on]*[S.W,-S.H]+[0,S.H]; T,_,D=K.texels(uv*(n/S.BODY),n,n); return nd.gaussian_filter((D>-1.5).astype(np.float32)*(T>=0),2.)
+def quiet(N,m):
+    """The small bumps the generator leaves on smooth wood taken out, the feathers' edges kept: what is finer than a dozen texels counts only where it is strong."""
+    w=m.astype(np.float32); g=lambda a,s: nd.gaussian_filter(a*w,s)/np.maximum(nd.gaussian_filter(w,s),1e-4); out=N.copy(); low=[g(N[...,i],7.) for i in (0,1)]; hi=[N[...,i]-low[i] for i in (0,1)]; a=np.sqrt(g(hi[0]**2+hi[1]**2,3.)); k=st(.07,.20,a)
+    for i in (0,1): out[...,i]=low[i]+hi[i]*k
+    return np.where(m[...,None],out,N)
+def body():
+    d=np.load('/tmp/b/sheet/raw.npz'); C,N,sky,got,kind=(d[k].astype(np.float32) if k!='kind' else d[k] for k in ('C','N','sky','got','kind')); m=got>-1.5
+    c=TN.body(C); t=np.clip((c[...,2]/np.maximum(c[...,1],1)-.82)/.08,0,1)[...,None]*(C[...,:1]>120); c=c*(1-t)+np.minimum(TN.gain(C,TN.CREAM_NOW,TN.CREAM),[255,200,158])*t; cream=TN.kinds(C)[2]; gold=TN.kinds(C)[1]; gold=np.where(kind>=4,1.,np.where(kind==3,0.,gold)); occ=np.clip(1-sky,0,1); mo=np.load('/tmp/b/sheet/more.npz')['more']; mo=np.asarray(Image.fromarray(mo).resize((len(m),len(m)),Image.BILINEAR)); occ=np.clip(occ-1.15*mo,0,1); N=quiet(N,m)
+    # the crevice between the beak's root and the forehead: the generator left a brown stain in it; gold up to the feathers
+    q=beak_root(len(m)); br=np.clip(TN.kinds(C)[0]*1.6,0,1)*q; c=c*(1-br[...,None])+np.array(TN.GOLD)*[.93,.90,.8]*br[...,None]; gold=np.maximum(gold,br); occ=occ*(1-.75*q)
+    # what lies in the crevices darker and warmer, never grey
+    k=np.clip(occ*1.55-.10,0,1)[...,None]; L=lin(c/255); L=np.maximum(L,1e-5)**(1+.55*k)*(1-.32*k); c=srgb(np.clip(L,0,1))*255
+    if len(m)>S.BODY: (c,_),(N,_),(gold,m2)=halve(c,m),halve(N,m),halve(gold,m); m=m2
+    n=N/np.maximum(np.linalg.norm(N,axis=2,keepdims=True),1e-6); i=nd.distance_transform_edt(~m,return_distances=False,return_indices=True); c,n,gold=c[i[0],i[1]],n[i[0],i[1]],gold[i[0],i[1]]; far=nd.distance_transform_edt(~m)>12; n[far]=(0,0,1); return c,n,np.clip(gold,0,1)
+def put(C,N,M,name,col,metal,smooth):
+    x0,y0,x1,y1=S.PLACES[name]; h,w=y1-y0,x1-x0; t=np.linspace(0,1,h)[:,None]*np.ones(w); s=np.linspace(0,1,w)[None]*np.ones((h,1)); C[y0:y1,x0:x1]=np.clip(np.broadcast_to(col(t,s),(h,w,3)),0,1)*255; N[y0-2:y1+2,x0-2:x1+2]=(0,0,1); M[y0:y1,x0:x1]=np.stack(np.broadcast_arrays(metal,smooth(t,s) if callable(smooth) else smooth*np.ones((h,w))),-1)
+    for A in (C,M): A[y0-3:y0,x0:x1]=A[y0,x0:x1]; A[y1:min(y1+3,2048),x0:x1]=A[y1-1,x0:x1]; A[y0-3:y1+3,x0-3:x0]=A[y0-3:y1+3,x0:x0+1]; A[y0-3:y1+3,x1:x1+3]=A[y0-3:y1+3,x1-1:x1]
+def eye(t,s):
+    """As the art has it: a black pupil in a dark brown disc, amber round it, a dark line at its edge, one small white light over the pupil."""
+    x0,y0,x1,y1=S.PLACES['eye']; w,h=x1-x0,y1-y0; x=(s*(w-1)-2)/(w-5)*2-1; y=1-(t*(h-1)-2)/(h-5)*2; r=np.hypot(x,y); W=np.array(S.WIDE); a=np.interp(r,W[:,1],W[:,0]); up=y/np.maximum(r,1e-6)
+    amber=mix((.955,.60,.085),(.80,.40,.035),st(-.1,1.,up)*st(20,34,a)); amber=mix(amber,(1.,.72,.20),st(20.5,23,a)*(1-st(23,31,a))*st(.2,-.9,-up*-1)*.75) if False else amber; glow=np.clip(-up,0,1)*st(21,24,a)*(1-st(26,36,a)); amber=mix(amber,(1.,.74,.22),glow*.8); amber=mix(amber,(.50,.21,.03),st(31,43,a)*.85); amber=mix(amber,(.30,.12,.02),st(43,56,a)); disc=mix((.215,.085,.03),(.115,.045,.018),st(.6,-.8,up)*.0+st(-.2,1.,up)); c=mix(disc,amber,st(19.9,21.1,a)); c=mix((.030,.016,.012),c,st(10.3,11.9,a)); gx,gy=-x*0+x,y; g=np.hypot(x-LIGHT[0],y-LIGHT[1]); return mix(c,(1.,1.,1.),1-st(LIGHT[2]-.012,LIGHT[2]+.012,g))
+LIGHT=(.060,.140,.082)        # the light's place on the eye's picture (the left eye: + is to the bird's left) and its size
+def main():
+    C=np.zeros((S.H,S.W,3),np.float32); N=np.zeros((S.H,S.W,3),np.float32)+[0,0,1.]; M=np.zeros((S.H,S.W,2),np.float32); c,n,g=body(); C[:,:S.BODY],N[:,:S.BODY]=c,n; M[:,:S.BODY,0]=g; M[:,:S.BODY,1]=FEATHER+(GOLD-FEATHER)*g
+    C[S.BAND-2:,:S.BODY]=TN.CREAM; N[S.BAND-2:,:S.BODY]=(0,0,1); M[S.BAND-2:,:S.BODY]=(0,FEATHER); b,nn,m=C[:,:S.BODY],N[:,:S.BODY],M[:,:S.BODY]; cream=np.array(TN.CREAM)/255
+    put(b,nn,m,'eye',eye,0.,.80)
+    put(b,nn,m,'lid',lambda t,s: mix((.20,.095,.035),mix(cream*[.86,.80,.72],cream*[1.,.985,.96],st(.10,.55,t)),st(.045,.085,t)),0.,.40)
+    put(b,nn,m,'ring',lambda t,s: mix((.19,.085,.03),(.05,.022,.010),st(.3,.9,t)),0.,.35)
+    put(b,nn,m,'mouth',lambda t,s: mix((.60,.135,.085),(.13,.018,.014),st(.02,.85,t)),0.,.45)
+    put(b,nn,m,'tongue',lambda t,s: mix((.88,.36,.28),(.55,.12,.09),st(.35,1.,t))*(1-.16*np.exp(-((s-1.)/.05)**2))[...,None],0.,.55)
+    put(b,nn,m,'lip',lambda t,s: mix(np.array(TN.GOLD)/255,np.array(TN.GOLD)/255*[.72,.62,.5],t),1.,GOLD)
+    put(b,nn,m,'ball',lambda t,s: np.broadcast_to(np.array(TN.WOOD)/255,(*t.shape,3)),0.,FEATHER); put(b,nn,m,'hidden',lambda t,s: np.broadcast_to(np.array(TN.WOOD)/255*.5,(*t.shape,3)),0.,.3)
+    w=np.load('/tmp/b/sheet/wing.npz'); wc,wn,on=w['C'].astype(np.float32),w['N'].astype(np.float32),w['on']; i=nd.distance_transform_edt(~on,return_distances=False,return_indices=True); far=nd.distance_transform_edt(~on)>10; wn=wn[i[0],i[1]]; wn[far]=(0,0,1); C[:,S.BODY:],N[:,S.BODY:]=wc,wn; M[:,S.BODY:]=(0,FEATHER)
+    n8=np.clip((N/np.maximum(np.linalg.norm(N,axis=2,keepdims=True),1e-6)*.5+.5)*255+.5,0,255).astype(np.uint8); c8=np.clip(C+.5,0,255).astype(np.uint8); m8=np.zeros((S.H,S.W,4),np.uint8); m8[...,0]=np.clip(M[...,0]*255+.5,0,255); m8[...,3]=np.clip(M[...,1]*255+.5,0,255)
+    for name,a in (('BaseColor',c8),('Normal',n8),('MetalSmooth',m8)): Image.fromarray(a).save(f'/tmp/b/sheet/TU_EagleCarved_{name}.png',compress_level=3)
+if __name__=='__main__': t=time.time(); main(); print('sheet',round(time.time()-t,1))

@@ -39,33 +39,42 @@ namespace ChessFight.RagdollLab
                     break;
                 case SkillFxKind.KitWall:
                     // The host's own wall is solid already; another PC stands a picture of it.
-                    if (e.by == null || !e.by.NetworkPuppet) break;
-                    var s = e.by.PawnRushSkills;
+                    if (!e.DrawnOnly) break;
+                    var s = e.by != null ? e.by.PawnRushSkills : null;
                     PawnRushKitWall.Raise(e.count, e.by, e.at, e.normal, s != null ? s.wallHeight : 1.2f, s != null ? s.wallThick : 0.45f,
                         Mathf.Max(0.1f, e.size), s != null ? s.wallRise : 0.2f, false);
                     break;
                 case SkillFxKind.KitRankWall:
                 {
-                    if (e.by == null || !e.by.NetworkPuppet) break;
-                    var rs = e.by.PawnRushSkills;
+                    if (!e.DrawnOnly) break;
+                    var rs = e.by != null ? e.by.PawnRushSkills : null;
                     PawnRushKitWall.Raise(e.count, e.by, e.at, e.normal, rs != null ? rs.rankHeight : 2.5f, rs != null ? rs.rankThick : 0.5f,
                         Mathf.Max(0.1f, e.size), rs != null ? rs.ultWarn : 1f, false);
                     break;
                 }
                 case SkillFxKind.KitTeamWall:
                 {
-                    if (e.by == null || !e.by.NetworkPuppet) break;
-                    var ts = e.by.PawnRushSkills;
+                    if (!e.DrawnOnly) break;
+                    var ts = e.by != null ? e.by.PawnRushSkills : null;
                     PawnRushKitWall.Raise(e.count, e.by, e.at, e.normal, ts != null ? ts.teamWallHeight : 3f, ts != null ? ts.teamWallThick : 0.6f,
                         Mathf.Max(0.1f, e.size), 0.3f, false);
                     break;
                 }
                 case SkillFxKind.KitWallBreak:
-                    if (e.by != null && e.by.NetworkPuppet) PawnRushKitWall.Find(e.count)?.Break();
+                {
+                    var broken = e.DrawnOnly ? PawnRushKitWall.Find(e.count) : null;
+                    if (broken == null) break;
+                    if (e.Old) broken.Hidden = true;   // R1134: it tumbled long ago
+                    broken.Break();
                     break;
+                }
                 case SkillFxKind.KitCrown:
                     // The host hid its own crown; another PC is told which.
                     if (e.by != null && e.by.NetworkPuppet) PawnRushGaugeCrown.Find(e.count)?.Take(e.size);
+                    break;
+                case SkillFxKind.S4Flat:
+                    // R1138: a flattened player's press, for the dots on its own PC (the last one pops it back: no dots then).
+                    if (e.DrawnOnly && e.target != null && e.count < Mathf.RoundToInt(e.size)) e.target.SeeFlatPress(e.count);
                     break;
             }
         }
@@ -242,7 +251,7 @@ namespace ChessFight.RagdollLab
                 bool leap = id == PawnRushSkillIds.Smother || id == PawnRushSkillIds.QueenSac;
                 if (phase != PlanPhase.Windup && !(leap && phase == PlanPhase.Active && p.PlanTime < 1.2f)) continue;
                 float f = RagdollPawn.Comeback(p.Team);
-                line = $"{ChessFight.Gameplay.Teams.Name(p.Team)} {ChessPieces.Name(p.Piece)} — {PawnRushSkillBook.Name(id)}!"
+                line = $"{ChessFight.Gameplay.Teams.Name(p.Team)} {ChessPieces.Name(p.Piece)}: {PawnRushSkillBook.Name(id)}!"
                        + (PawnRushSkillIds.TeamUltimate(id) && Mathf.Abs(f - 1f) > 0.01f ? $"  ×{f:0.#}" : "");
                 break;
             }
@@ -252,7 +261,7 @@ namespace ChessFight.RagdollLab
                 var font = Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "맑은 고딕", "Segoe UI" }, 32);
                 noticeStyle = new GUIStyle(GUI.skin.label) { font = font, fontSize = 26, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
             }
-            float w = 520f, h = 46f, x = (Screen.width - w) * 0.5f, y = 70f;
+            float w = 520f, h = 46f, x = (Screen.width - w) * 0.5f, y = ChessFight.Game.HudRows.Down("ultimate", ChessFight.Game.HudRows.Ultimate, 70f, h);
             GUI.color = new Color(0.08f, 0.05f, 0.02f, 0.78f);
             GUI.DrawTexture(new Rect(x, y, w, h), Texture2D.whiteTexture);
             GUI.color = Color.white;

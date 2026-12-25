@@ -13,9 +13,11 @@ namespace ChessFight.Game
         static readonly int[] HallMaple = { 0xEDBE7E, 0xC48A4C, 0xF9DCA6 };
         static readonly int[] HallWalnut = { 0xA35A30, 0x76391B, 0xBE6E3E };
         static readonly int[] HallMahogany = { 0x8A3420, 0x5C1F12, 0xA4442A };
-        static readonly int[] HallStageWood = { 0x6E2616, 0x481408, 0x86331E };
+        // R1136: the same deep mahogany a little less pure: the game's film look (GameLook: ACES) made red lacquer of 0x6E2616
+        static readonly int[] HallStageWood = { 0x74402E, 0x4C281C, 0x8C5240 };
         const int HallGold = 0xE3B04B;
-        const float HallBoardGloss = .62f, HallFrameGloss = .8f, HallStageGloss = .7f;
+        // R1136: the frame's polish .8 before; seen so flat it was more the hall's mirror, mauve, than mahogany
+        const float HallBoardGloss = .62f, HallFrameGloss = .6f, HallStageGloss = .6f;
         const float HallCarpetHalf = 1.5f;      // the front steps' carpet (blockout Front Steps), the front panels clear it
         const float HallCrownWidth = .55f;      // the crown's width on the frame, metres
 

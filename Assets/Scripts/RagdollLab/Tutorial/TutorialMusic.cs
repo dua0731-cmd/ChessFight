@@ -73,7 +73,7 @@ namespace ChessFight.RagdollLab
                 loop.PlayScheduled(at + (double)opening.clip.samples / opening.clip.frequency - from);
             }
             if (over) fade = Mathf.MoveTowards(fade, 0f, Time.unscaledDeltaTime / FadeOut);
-            opening.volume = loop.volume = GameSettings.Music * Gain * fade;
+            opening.volume = loop.volume = GameSettings.Music * Gain * fade * MusicDuck.Emote;
             if (fade <= 0f)
             {
                 opening.Stop();

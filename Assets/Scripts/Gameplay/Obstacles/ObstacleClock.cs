@@ -36,12 +36,27 @@ namespace ChessFight.Gameplay
         // null restores scene time.
         public static void Use(Func<double> clock) => source = clock;
 
+        // R1149: how often the clock in use was set straight to another time (a match's new host: its obstacles had run a moment
+        // behind). Every Obstacle goes to its new pose in one cut then, however short the jump: 0.1 s of motion swept in one
+        // physics step struck whoever stood on it or beside it at twelve times its speed.
+        public static int Jumps { get; private set; }
+        public static void Jumped() => Jumps++;
+        // The same for a body that is no Obstacle and reads the clock itself: whether it jumped since this body last asked (its
+        // own count, 0 to begin with). Its step then sets the pose (body.position, body.rotation) instead of moving there.
+        public static bool Cut(ref int seen)
+        {
+            if (seen == Jumps) return false;
+            seen = Jumps;
+            return true;
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {
             source = null;
             Authority = true;
             SceneOffset = 0.0;
+            Jumps = 0;
         }
     }
 }

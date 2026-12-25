@@ -113,10 +113,10 @@ namespace ChessFight.RagdollLab
             }
             if (by != null && s4bTraps.TryGetValue(by, out var trap)) trap.dead = true;
             CmPoof(e.at + Vector3.up * 0.15f, CmPoison, e.count == 1 ? 9 : 4, e.count == 1 ? 0.9f : 0.4f, e.count == 1 ? 0.34f : 0.2f, 0.5f, 0.6f);
-            if (e.count != 1 || e.target == null) return;
+            if (e.count != 1 || e.target == null || (e.late > 0f && e.size - e.late < 0.3f)) return;
             // Taken: green gas, and its taker pale blue while it lasts ("얼굴이 파래진다"), green bubbles over its head.
             var who = e.target;
-            float seconds = Mathf.Max(0.3f, e.size);
+            float seconds = Mathf.Max(0.3f, e.size - e.late);
             var sick = S4bSickMaterial();
             UltClip(UltClipId.Wah, 0.6f * lvl, 0.6f);
             float nextBubble = 0f;
@@ -717,7 +717,7 @@ namespace ChessFight.RagdollLab
             float tall = Params != null ? Params.rampartTall : 2f, thick = Params != null ? Params.rampartThick : 0.5f;
             float seconds = Mathf.Max(0.3f, e.size);
             // On another PC: the wall's picture (the host's is the solid one).
-            if (by != null && by.NetworkPuppet) PawnRushKitWall.Raise(e.count, by, e.at, e.normal, tall, thick, seconds, 0.25f, false);
+            if (e.DrawnOnly) PawnRushKitWall.Raise(e.count, by, e.at, e.normal, tall, thick, seconds, 0.25f, false);
             Vector3 a = e.at, b = e.normal, along = b - a;
             along.y = 0f;
             float length = along.magnitude;

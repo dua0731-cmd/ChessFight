@@ -1201,25 +1201,7 @@ namespace ChessFight.RagdollLab
             {
                 const int N = 1024;
                 texSpeedLines = new Texture2D(N, N, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
-                var px = new Color32[N * N];
-                var rnd = new System.Random(64);
-                const int Rays = 180;
-                var rays = new float[Rays];
-                for (int i = 0; i < Rays; i++) rays[i] = (float)rnd.NextDouble();
-                for (int y = 0; y < N; y++)
-                    for (int x = 0; x < N; x++)
-                    {
-                        float dx = (x + 0.5f) / N * 2f - 1f, dy = (y + 0.5f) / N * 2f - 1f, r = Mathf.Sqrt(dx * dx + dy * dy);
-                        float a = (Mathf.Atan2(dy, dx) / (Mathf.PI * 2f) + 0.5f) * Rays;
-                        int ray = Mathf.FloorToInt(a) % Rays;
-                        if (rays[(ray + 13) % Rays] < 0.5f) continue;   // about 90 of the 180 slots carry a line
-                        float within = a - Mathf.Floor(a), width = 0.06f + 0.22f * rays[ray];
-                        float line = Mathf.Clamp01(1f - Mathf.Abs(within - 0.5f) / (width * 0.5f));
-                        float start = 0.38f + 0.25f * rays[(ray + 7) % Rays];
-                        float k = line * Mathf.Clamp01((r - start) / 0.15f) * Mathf.Clamp01((1.02f - r) / 0.05f + 1f);
-                        px[y * N + x] = new Color32(255, 255, 255, (byte)(255 * Mathf.Clamp01(k)));
-                    }
-                texSpeedLines.SetPixels32(px);
+                texSpeedLines.SetPixels32(FxPixels.Of("speed lines", () => SpeedLinePixels(N)));
                 texSpeedLines.Apply(false, true);
             }
             if (texDisc == null)
@@ -1227,6 +1209,29 @@ namespace ChessFight.RagdollLab
                 texDisc = RoundTex(128, (r, px) => Mathf.Clamp01((0.5f - r) * px));
                 texRingBadge = RoundTex(128, (r, px) => Mathf.Clamp01((0.5f - r) * px) * Mathf.Clamp01((r - 0.44f) * px));
             }
+        }
+
+        static Color32[] SpeedLinePixels(int N)
+        {
+            var px = new Color32[N * N];
+            var rnd = new System.Random(64);
+            const int Rays = 180;
+            var rays = new float[Rays];
+            for (int i = 0; i < Rays; i++) rays[i] = (float)rnd.NextDouble();
+            for (int y = 0; y < N; y++)
+                for (int x = 0; x < N; x++)
+                {
+                    float dx = (x + 0.5f) / N * 2f - 1f, dy = (y + 0.5f) / N * 2f - 1f, r = Mathf.Sqrt(dx * dx + dy * dy);
+                    float a = (Mathf.Atan2(dy, dx) / (Mathf.PI * 2f) + 0.5f) * Rays;
+                    int ray = Mathf.FloorToInt(a) % Rays;
+                    if (rays[(ray + 13) % Rays] < 0.5f) continue;   // about 90 of the 180 slots carry a line
+                    float within = a - Mathf.Floor(a), width = 0.06f + 0.22f * rays[ray];
+                    float line = Mathf.Clamp01(1f - Mathf.Abs(within - 0.5f) / (width * 0.5f));
+                    float start = 0.38f + 0.25f * rays[(ray + 7) % Rays];
+                    float k = line * Mathf.Clamp01((r - start) / 0.15f) * Mathf.Clamp01((1.02f - r) / 0.05f + 1f);
+                    px[y * N + x] = new Color32(255, 255, 255, (byte)(255 * Mathf.Clamp01(k)));
+                }
+            return px;
         }
 
         /// <summary>A round white mask, its alpha from the distance to the middle (0..0.71 of the side) and the side in pixels.</summary>

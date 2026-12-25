@@ -41,7 +41,7 @@
 
         <!-- R607: the gold VS that stood here is gone. -->
         <ui:VisualElement class="load-allin-row" picking-mode="Ignore">
-            <ui:Label name="load-allin" text="모두 입장 완료 · 곧 출발!" class="disp load-allin" picking-mode="Ignore" />
+            <ui:Label name="load-allin" text="모두 입장했어요. 곧 출발!" class="disp load-allin" picking-mode="Ignore" />
         </ui:VisualElement>
 
         <!-- While matching: one more bot in the room (development builds), and

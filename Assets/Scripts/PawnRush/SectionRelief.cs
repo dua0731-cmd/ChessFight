@@ -65,6 +65,10 @@ namespace ChessFight.PawnRush
         // (MiniGameSection.Rules, SectionReliefNotice.Warn) - time to step off where a deck will lie.
         public const float WarnSeconds = 5f;
 
+        // R1131: the easy ways open as well as the eagles come (the editor checks of the easy ways set it; the game leaves
+        // it off - the eagles come instead).
+        public static bool EasyWays;
+
         static readonly HashSet<PawnRushSection> done = new HashSet<PawnRushSection>();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -126,30 +130,40 @@ namespace ChessFight.PawnRush
             foreach (var gate in section.GetComponentsInChildren<PushGate>(true))
                 if (!gate.IsOpen && gate.GetComponent<ReliefOpen>() == null) { gate.gameObject.AddComponent<ReliefOpen>(); off++; }
 
-            // An easy way opens.
-            foreach (var stones in section.GetComponentsInChildren<GuessBridge>(true)) { stones.Relieve(); ways++; }
-            // R905: the grand banquet hall's chandeliers all hold (the fallen ones are wound back up). R1059: and stop 2.5 s
-            // at each end of their swings.
-            foreach (var loose in section.GetComponentsInChildren<LooseChandeliers>(true)) { loose.Relieve(); ways++; }
-            ways += ReliefWay.Open(section);
-            // R1056: the garden's lotus stepping path and pontoon (the reservoir's boats no longer go).
-            if (section.Id == ReliefWay.Garden) ways += GardenRelief.Open(section);
-            // R1057: the carriage yard's stopped wheel and step boards, slow hoists and noria (the planks and the ramps no
-            // longer go there). Wherever those machines are.
-            ways += YardRelief.Open(section);
-            // R1058: the grand stair hall's stone path, gold jump pads and gold glass floor (after the glass stones' gold,
-            // above; the decks and the ramp no longer go there).
-            if (section.Id == ReliefWay.Hall) ways += HallRelief.Open(section);
-            // R1059: the grand banquet hall's own easy way (GrandBanquetHallBuilder.Relief.cs) - its waiters, lifts, waltz,
-            // small kettledrum and the fountain's wafers; its tablecloth trick ends. (R960's gangways and parked lifts, and
-            // the checkpoints it moved to the king's stair, are gone.)
-            if (section.Id == ReliefWay.BanquetHall)
+            // R1131 (the user 12-21: "쉬운길 코스 대신 ... 독수리"): eagles come instead of the easy way (CourseEagles). The easy
+            // ways below stay built for the checks that still look at them (EasyWays) and for going back.
+            if (CourseEagles.On)
             {
-                ways += GrandBanquetHallBuilder.Relieve(section, out int ended);
-                off += ended;
+                CourseEagles.Begin(section);
+                ways++;
+            }
+            if (EasyWays || !CourseEagles.On)
+            {
+                // An easy way opens.
+                foreach (var stones in section.GetComponentsInChildren<GuessBridge>(true)) { stones.Relieve(); ways++; }
+                // R905: the grand banquet hall's chandeliers all hold (the fallen ones are wound back up). R1059: and stop 2.5 s
+                // at each end of their swings.
+                foreach (var loose in section.GetComponentsInChildren<LooseChandeliers>(true)) { loose.Relieve(); ways++; }
+                ways += ReliefWay.Open(section);
+                // R1056: the garden's lotus stepping path and pontoon (the reservoir's boats no longer go).
+                if (section.Id == ReliefWay.Garden) ways += GardenRelief.Open(section);
+                // R1057: the carriage yard's stopped wheel and step boards, slow hoists and noria (the planks and the ramps no
+                // longer go there). Wherever those machines are.
+                ways += YardRelief.Open(section);
+                // R1058: the grand stair hall's stone path, gold jump pads and gold glass floor (after the glass stones' gold,
+                // above; the decks and the ramp no longer go there).
+                if (section.Id == ReliefWay.Hall) ways += HallRelief.Open(section);
+                // R1059: the grand banquet hall's own easy way (GrandBanquetHallBuilder.Relief.cs) - its waiters, lifts, waltz,
+                // small kettledrum and the fountain's wafers; its tablecloth trick ends. (R960's gangways and parked lifts, and
+                // the checkpoints it moved to the king's stair, are gone.)
+                if (section.Id == ReliefWay.BanquetHall)
+                {
+                    ways += GrandBanquetHallBuilder.Relieve(section, out int ended);
+                    off += ended;
+                }
             }
 
-            string what = $"{section.DisplayName}: 쉬운 길 {ways}곳 · 꺼진 장애물 {off}개";
+            string what = $"{section.DisplayName}: {(CourseEagles.On ? "독수리 · " : "")}쉬운 길 {ways}곳 · 꺼진 장애물 {off}개";
             Debug.Log("[PawnRush] 낙오자 구제 - " + what);
             SectionPlaytest.Mark("낙오자 구제");   // R1052: for a stop's "[끊김]" line
             if (off + ways > 0) SectionReliefNotice.Show(section.DisplayName);
@@ -168,7 +182,7 @@ namespace ChessFight.PawnRush
     // Says so on every screen for a few seconds: "○○ - 쉬운 길이 열렸습니다".
     public sealed class SectionReliefNotice : MonoBehaviour
     {
-        const float Seconds = 6f;
+        const float Seconds = 8f;   // R1131: 6 -> 8 s, the eagles' line is longer
         static SectionReliefNotice current;
         string line = "", warnName = "";
         float until = -1f;
@@ -188,7 +202,9 @@ namespace ChessFight.PawnRush
         {
             var c = Current();
             c.warnAt = -1;
-            c.line = Loc.F("{0} · 쉬운 길이 열리고 장애물이 꺼졌습니다", Loc.T(sectionName));
+            // R1131: the eagles (CourseEagles) - what to do with them.
+            c.line = CourseEagles.On ? Loc.F("{0}에 독수리가 데리러 옵니다. 머리 위 독수리의 다리를 잡으면 구간 끝까지 데려다줍니다", PawnRushSections.Words(Loc.T(sectionName)))
+                                     : Loc.F("{0}에 쉬운 길이 열리고 장애물이 꺼졌습니다", PawnRushSections.Words(Loc.T(sectionName)));
             c.until = Time.unscaledTime + Seconds;
         }
 
@@ -211,21 +227,22 @@ namespace ChessFight.PawnRush
             if (warnAt >= 0)
             {
                 int seconds = Mathf.Max(1, Mathf.CeilToInt((float)(warnAt - ObstacleClock.Now)));
-                line = Loc.F("{0} · {1}초 뒤 쉬운 길이 열립니다", Loc.T(warnName), seconds);
+                line = CourseEagles.On ? Loc.F("{1}초 뒤 {0}에 독수리가 데리러 옵니다", PawnRushSections.Words(Loc.T(warnName)), seconds)
+                                       : Loc.F("{1}초 뒤 {0}에 쉬운 길이 열립니다", PawnRushSections.Words(Loc.T(warnName)), seconds);
                 alpha = 1f;
             }
-            float size = 16f * s, need = HudGlass.Width(line, HudGlass.Body, size, true) + 48f * s;
-            float width = Mathf.Min(need, Screen.width - 16f), h = 36f * s;
-            if (need > width) size *= width / need;
-            float top = Mathf.Max(100f * s, PawnRushStandingsHud.Showing ? PawnRushStandingsHud.Bottom + 10f * s : 0f);
-            var box = new Rect((Screen.width - width) * .5f, top, width, h);
+            // R1174: under the mini-game's card or rule while one is up (it was drawn over the rule), clear of the ranking list
+            float size = 16f * s;
+            var rows = HudRows.Words(line, HudRows.TopRoom - 48f * s, ref size, out float wide);
+            float width = wide + 48f * s, h = HudRows.Tall(rows, size, 36f * s);
+            var box = new Rect((Screen.width - width) * .5f, HudRows.Down("eagles", HudRows.Eagles, 100f * s, h), width, h);
             var was = GUI.color;
             GUI.color = new Color(1f, 1f, 1f, alpha);
             HudGlass.Shadow(box, s, 6f, 2f, .35f);
             HudGlass.Box(box, s);
             float edge = Mathf.Max(1f, s);
             HudGlass.Round(new Rect(box.x + edge, box.y + edge, 4f * s, h - 2f * edge), new Color(.55f, .9f, .6f), 0f);
-            HudGlass.Text(new Rect(box.x + 4f * s, box.y, width - 4f * s, h), line, HudGlass.Body, size, HudGlass.Ivory, TextAnchor.MiddleCenter, true);
+            HudRows.Draw(new Rect(box.x + 4f * s, box.y, width - 4f * s, h), rows, size, HudGlass.Ivory);
             GUI.color = was;
         }
     }

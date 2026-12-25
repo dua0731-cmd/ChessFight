@@ -231,6 +231,7 @@ namespace ChessFight.RagdollLab
             var marks = GetComponent<PawnRushPlanMarks>();
             if (marks == null) marks = gameObject.AddComponent<PawnRushPlanMarks>();
             marks.Viewer = () => Me;
+            marks.KeyName = SlotKey;
             if (game == null || !game.AutoTest) PawnRushSkillWindow.LoadSaved(skills);
             window = GetComponent<PawnRushSkillWindow>();
             if (window == null) window = gameObject.AddComponent<PawnRushSkillWindow>();
@@ -239,6 +240,7 @@ namespace ChessFight.RagdollLab
             window.CanEdit = op => !Online;
             window.LockedNote = op => "스킬넷 온라인에서는 아직 못 바꿔요 (방에서 하는 폰 러쉬 경기에서는 돼요)";
             window.KeyName = SlotKey;
+            window.MyTeam = () => Me != null ? Me.Team : Teams.White;
             window.Changed = OnLoadoutChanged;
             // F is the skills' key here, not the lab's interact (bells, levers, cutting a hook).
             if (game != null && skillKey == KeyCode.F) game.InteractKeyOff = true;
@@ -893,7 +895,7 @@ namespace ChessFight.RagdollLab
 
         public static string StageName(RagdollPawn pawn)
         {
-            if (pawn.PlanBusy) return !string.IsNullOrEmpty(pawn.SkillDetail) ? pawn.SkillDetail : PlanPhaseName(pawn.PlanPhaseNow);
+            if (pawn.PlanBusy) return !string.IsNullOrEmpty(pawn.SkillDetail) ? pawn.SkillDetail : Loc.T(PlanPhaseName(pawn.PlanPhaseNow));
             if (pawn.SkillStage == SkillStage.None) return Loc.T(pawn.SkillCooldown > 0f ? "쿨타임" : "준비됨");
             if (!string.IsNullOrEmpty(pawn.SkillDetail)) return pawn.SkillDetail;
             // An online client's puppet has the stage but not the host's wording (R111).

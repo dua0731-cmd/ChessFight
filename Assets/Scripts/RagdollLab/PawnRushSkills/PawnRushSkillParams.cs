@@ -1130,6 +1130,10 @@ namespace ChessFight.RagdollLab
         [Tooltip("쪼꼬미: 보이는 크기, 이동 · 점프 · 밀림 배")]
         public float ccTinyScale = 0.5f, ccTinyMove = 0.7f, ccTinyJump = 0.6f, ccTinyPush = 2f;
 
+        // Submission tuning for the base match only. Keep the fun variant's own timing and CC tuning.
+        public const float BaseTinyMove = 0.4f, BaseTinyJump = 0.5f, BaseTinySeconds = 6f, DiagonalFlop = 1.5f;   // (R1155, 12-24: were 0.5, 0.5, 5 s and 1 s)
+        public float ShoutSeconds => ChessFight.Network.PawnRushFunTest.On ? shoutTiny : BaseTinySeconds;
+
         [Header("4판 · 폰 앙파상! (초급)")]
         [Tooltip("발을 내미는 시간 (초), 옆으로 닿는 거리 (m), 양쪽 부채꼴 (°), 콰당! (초)")]
         public float tripWindow = 0.6f, tripReach = 2f, tripCone = 60f, tripFlop = 1.5f;
@@ -1325,7 +1329,8 @@ namespace ChessFight.RagdollLab
         // the wings were 4 m, the speed 20 m/s, the wall 2 m high and 0.6 m thick like the clone's.)
         [Tooltip("벨코즈 q 성벽: 높이 (m), 두께 (m) · 솟을 때 닿은 적을 튕기는 빠르기 (m/s), 위로 (m/s)")]
         public float jyTWallHigh = 3f, jyTWallThick = 0.9f, jyWallBounce = 5.5f, jyWallBounceUp = 2.5f;
-        [Tooltip("성벽 짓기: 분신 빠르기 (m/s), 벽 길이 (m), 꺾기 쿨 (초), 다 지은 뒤 서 있는 시간 (초)")]
+        // (R1138: the length is the clone's way, over a drop too - no wall there. It was the wall's.)
+        [Tooltip("성벽 짓기: 분신 빠르기 (m/s), 분신이 가는 길이 (m), 꺾기 쿨 (초), 다 지은 뒤 서 있는 시간 (초)")]
         public float jyBuildSpeed = 10f, jyBuildLength = 24f, jyBuildTurnCool = 0.5f, jyBuildSeconds = 5f;
         [Tooltip("성벽 짓기: 꺾는 횟수")]
         public int jyBuildTurns = 5;   // (2026-11-27: "벽 꺾는건 1번 더 가능해야함", four before)

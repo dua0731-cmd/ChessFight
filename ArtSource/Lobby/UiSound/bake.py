@@ -16,7 +16,10 @@ OUT = os.path.join(ROOT, 'Assets/Resources/UiSound')
 TAKES = os.path.join(S, 'takes')
 KINDS = ['hover', 'click', 'tab', 'open', 'close', 'toggle', 'confirm', 'piece', 'page']
 NAME = dict(hover='MenuHover', click='MenuClick', tab='MenuTab', open='MenuOpen', close='MenuClose', toggle='MenuToggle',
-            confirm='MenuConfirm', piece='MenuPiece', page='MenuPage')
+            confirm='MenuMatchStart', piece='MenuPiece', page='MenuPage')
+# R1184 (user 12-25): the game keeps only these two of the nine; the others have new ones (pick_r1184.py), so
+# this script writes them to retired/, not into the game. (The old confirm is 매칭 시작's own now.)
+KEPT = {'confirm', 'piece'}
 # Each kind's peak (dBFS): how loud it is next to the others. MenuSound plays them at the settings' 버튼 소리 volume.
 PEAK = dict(hover=-17, click=-7, tab=-7, open=-6, close=-8, toggle=-9, confirm=-3, piece=-5, page=-8)
 # Longest each may ring on after its hit (s): a menu sound must not linger.
@@ -116,7 +119,7 @@ for kind in KINDS:
     source = want if '_' in want else f'{kind}_{want}'
     m, x = measured[source]
     y = trim(x, measure(x, kind), kind)
-    write_wav(os.path.join(OUT, NAME[kind] + '.wav'), y)
+    write_wav(os.path.join(OUT if kind in KEPT else os.path.join(S, 'retired'), NAME[kind] + '.wav'), y)
     report[kind] = dict(picked=source, by='picks.json' if kind in chosen else 'numbers', length=round(len(y) / SR, 3),
                         takes=[{k: (round(v, 3) if isinstance(v, float) else v) for k, v in r[0].items()} for r in rows])
     print(f"{kind:8s} {source} ({report[kind]['by']}), {len(y) / SR:.3f} s  " +

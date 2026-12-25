@@ -226,6 +226,7 @@ namespace ChessFight.RagdollLab
         {
             try
             {
+                if (!ChessFight.Network.TestSwitch.Allowed(Debug.isDebugBuild)) return;   // R1183: test builds only
                 bool any = false;
                 foreach (var a in Environment.GetCommandLineArgs())
                 {

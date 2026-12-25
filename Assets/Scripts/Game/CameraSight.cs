@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.Rendering;
 
 namespace ChessFight.Game
 {
@@ -27,96 +26,67 @@ namespace ChessFight.Game
     // 기둥이라던가 하는 부분에선 컷오프가 되어야 하고, 완전 벽이나, 조금 좁더라도 장애물이 있거나 한게 아닌 통로같은 개념이면
     // 컷오프를 하면 어색할거야"). ④ decided by how much was in the way (at most three things, 3 m of them along the line),
     // so a corner wall was cut while thin and came in when thick; it skipped the parts the camera passes through
-    // (CameraSeeThrough: the cabinet's rolling shelves, tower columns and railings, paternoster cabins) - there was no
-    // window where they hid the piece. Now each thing on a sight line is judged by what it is (Hit):
-    //   - the floor: entered under the piece's floor line (its feet + CameraCutaway.FloorUp) - the floor it stands on, a
-    //     deck seen from under, a ledge in front of its feet: Blocked, never cut;
-    //   - a wall: a broad thing, both of its two longer sides at least WallSide (its collider's own box) - a room's or a
-    //     passage's wall, a floor plate, a ceiling, a ramp, a big block: Blocked, never cut (the camera comes in to it as
-    //     before the window);
+    // (CameraSeeThrough: the cabinet's rolling shelves, tower columns and railings, paternoster cabins). Now each thing on
+    // a sight line is judged by what it is (Hit):
+    //   - the floor: entered under the piece's floor line (its feet + FloorUp) - the floor it stands on, a deck seen from
+    //     under, a ledge in front of its feet: Blocked;
+    //   - a wall: a broad thing, both of its two longer sides at least WallSide (its collider's own box; a model's camera
+    //     shell: the model's mesh) - a room's or a passage's wall, a floor plate, a ceiling, a ramp, a big block: Blocked
+    //     (the camera comes in to it);
     //   - an obstacle: anything else, long in one way at most - a column, a crate or a crate row, a shelf, a railing, a
-    //     low partition, a beam, a frame, a device's part - and every part the camera passes through: Cut, when its drawn
-    //     models are found (Drawn) - the round window (CameraCutaway) takes them out of its picture and the camera stays
-    //     where it is;
-    //   - nothing drawn there (between a balustrade's balusters, an invisible blocker, glass): Clear where the sections
-    //     have listed their models (CameraVisuals), else - and for a wall-sized model - Blocked, as before the window.
-    // A line is Blocked if anything on it is, else Cut if anything is, else Clear. The piece is shown where enough points
-    // are not Blocked (Shown); a wall hiding its middle (SeenStay) brings the camera in. And the sweep's own answer is
-    // checked too: where a wall off the boom, a part the camera passes through or a floor seen from under hides the piece
-    // from there, the camera comes in to the furthest spot nearer that shows it.
+    //     low partition, a beam, a frame, a device's part - and every part the camera passes through: Behind - the piece
+    //     is shown through it, and the camera stays where it is.
+    // A line is Blocked if anything on it is, else Behind if anything is, else Clear. The piece is shown where enough
+    // points are not Blocked (Shown); a wall hiding its middle (SeenStay) brings the camera in. And the sweep's own answer
+    // is checked too: where a wall off the boom, a part the camera passes through or a floor seen from under hides the
+    // piece from there, the camera comes in to the furthest spot nearer that shows it.
     //
-    // The drawn models of a thing (Drawn): the collider's own renderer and those of the small object it is part of
-    // (climbing at most CompactClimb parents while one holds at most CompactChildren children, CompactRenderers renderers
-    // and CompactSize m - never the object the piece stands on); for a collider not drawn itself (a dressed map's grey
-    // box, a railing drawn as balusters beside its block, the cabinet's rollers) the models standing where the line goes
-    // into it, through its middle and out (CameraVisuals, listed by the sections); for a model's camera shell
-    // (CameraSolids) that model. Never the piece's own body, the floor (models that stay under the
-    // floor line) or what it stands on; a wall-sized model is never taken out (only a wall-sized one there: Blocked).
+    // R1127 ⑥ (12-22, the user: "원형 창을 내는 방식으로 구현했었는데, 이거 대신 실루엣만 보이게 하는 식으로 수정해줘"):
+    // what shows the piece behind an obstacle is its silhouette (CameraSilhouette) instead of ⑤'s round window. The rule
+    // above stays; the window's search for the obstacles' drawn models to take out (and the sections' model lists it read)
+    // is gone - the silhouette is drawn wherever anything hides the piece, so nothing needs finding.
     public static class CameraSight
     {
         // Off: the camera stands in front of the first wall, as before R1127 ③ (a switch for comparing in the scans).
         public static bool Enabled = true;
 
-        // R1127 ⑤: 2 / 1 -> 3 / 2 - the points that are left to count are those hidden by walls (obstacles are seen
-        // through the window): a wall over the piece's middle (the four points of its centre line) brings the camera in.
+        // R1127 ⑤: 2 / 1 -> 3 / 2 - the points that are left to count are those hidden by walls (the piece shows behind
+        // obstacles - ⑥: as its silhouette): a wall over the piece's middle (the four points of its centre line) brings the
+        // camera in.
         public const int SeenEnough = 3, SeenStay = 2;
         // The spots' spacing (m) and how many at most (a longer boom: wider apart), the depth of the world under a spot,
         // the step past a face just met, how many faces a line counts at most; the nearest spot the camera comes in to
         // for the view alone.
         const float Step = .3f, FloorReach = 40f, Skin = .03f, Closest = .3f;
         const int Spots = 10, Faces = 10;
-        // R1127 ⑤: what is a wall (both longer sides at least this, m), and the small object a thing is part of.
-        public const float WallSide = 3f;
-        const int CompactClimb = 3, CompactChildren = 16, CompactRenderers = 40;
-        const float CompactSize = 6f;
-        // R1127 ⑤: what the piece stands on (a ray this far down from its steady point), the models left drawn as its
-        // floor (their top within FloorSkip of the floor line, or within SupportTop of the point under its feet), and the
-        // ring of points round it whose lines find the obstacles at the window's edge (Look).
-        const float SupportReach = 1.2f, FloorSkip = .05f, SupportTop = .3f, RingRadius = .6f;
-        const int Ring = 8;
+        // R1127 ⑤: what is a wall (both longer sides at least this, m); the piece's floor line, FloorUp over its feet,
+        // which are FeetBelow under its steady point (OrbitCamera.SteadyPoint, the hips' height).
+        public const float WallSide = 3f, FloorUp = .15f, FeetBelow = .26f;
         // The six points on the piece, over its steady point (OrbitCamera.SteadyPoint: the hips' height, 0.26 m over the
         // feet; the head's top 0.6 m over it): up, and out to the side (the view's right).
         static readonly Vector2[] Marks = { new Vector2(0f, .45f), new Vector2(0f, .25f), new Vector2(0f, .05f), new Vector2(0f, -.17f),
                                             new Vector2(-.2f, .25f), new Vector2(.2f, .25f) };
 
-        // How a sight line is covered.
-        public enum Cover { Clear, Cut, Blocked }
+        // How a sight line is covered: in plain view, behind obstacles only (the piece shows - as its silhouette), hidden.
+        public enum Cover { Clear, Behind, Blocked }
 
-        // The piece this frame: whose body is its own, its floor line and what it stands on.
+        // The piece this frame: whose body is its own, and its floor line.
         struct Piece
         {
-            public Transform own, support;
-            public Vector3 supportPoint;
+            public Transform own;
             public float floorLine;
-        }
-
-        // The small object a thing is part of (Drawn): its top, all its renderers, and the thing's own.
-        sealed class Part
-        {
-            public Transform root;
-            public Renderer[] all, own;
         }
 
         static readonly RaycastHit[] met = new RaycastHit[16];
         static readonly RaycastHit[] lineMet = new RaycastHit[64];
         static readonly RaycastHit[] shellMet = new RaycastHit[16];
-        static readonly List<Renderer> scratch = new List<Renderer>(), near = new List<Renderer>();
-        static readonly Dictionary<int, Part> parts = new Dictionary<int, Part>();
         static readonly Dictionary<int, bool> walls = new Dictionary<int, bool>();
-        static int pieceFrame = -1;
-        static Vector3 pieceBody;
-        static Transform pieceOwn;
-        static Piece piece;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {
             Enabled = true;
-            parts.Clear();
             walls.Clear();
-            pieceFrame = -1;
-            pieceOwn = null;
-            piece = default;
         }
 
         // The furthest spot along `back` (unit) from `pivot`, past `safe` (the sweep's answer) and up to `reach`, that the
@@ -161,12 +131,12 @@ namespace ChessFight.Game
             Enabled && !OrbitCamera.Touching(eye, radius, own, found) && Under(eye, own) && Inside(pivot, eye, own) == 0;
 
         // Whether an eye at `eye` must not be eased away from: within `near` of something, inside something, or none of
-        // the piece shown (in plain view or through the round window).
+        // the piece shown (in plain view or as its silhouette behind obstacles).
         public static bool Lost(Vector3 pivot, Vector3 eye, float near, Vector3 body, Vector3 right, Transform own, Collider[] found) =>
             OrbitCamera.Touching(eye, near, own, found) || Inside(pivot, eye, own) != 0 || !Shown(eye, body, right, 1, own);
 
-        // Whether at least `need` of the six points on the piece are shown from `eye`: in plain view, or seen only through
-        // obstacles the round window takes out.
+        // Whether at least `need` of the six points on the piece are shown from `eye`: in plain view, or behind obstacles
+        // only (its silhouette shows there).
         public static bool Shown(Vector3 eye, Vector3 body, Vector3 right, int need, Transform own) =>
             Count(eye, body, right, PieceAt(body, own), need, false) >= need;
 
@@ -174,29 +144,18 @@ namespace ChessFight.Game
         public static int ShownCount(Vector3 eye, Vector3 body, Vector3 right, Transform own) =>
             Count(eye, body, right, PieceAt(body, own), Marks.Length, false);
 
-        // R1127 ⑤, for the round window: from `eye`, how many of the six points are in plain view, seen only through
-        // obstacles (their drawn models into `cut`), and hidden; with `ring` (or any point cut) also the lines to Ring
-        // points RingRadius round the window's centre in the view's plane (`up`: the view's up), whose obstacles go into
-        // `cut` too - what stands at the window's edge, next to the piece.
-        public static void Look(Vector3 eye, Vector3 body, Vector3 right, Vector3 up, Transform own, bool ring, List<Renderer> cut,
-                                out int clear, out int cuts, out int blocked)
+        // R1127 ⑥: whether something of the place begins on one of the six lines from `eye` in its last `within` metres
+        // before the piece's middle (CameraSilhouette; infinity: anywhere on it). The other pieces do not count, nor what has
+        // no collider and no camera shell.
+        public static bool Covered(Vector3 eye, Vector3 body, Vector3 right, Transform own, float within)
         {
-            clear = cuts = blocked = 0;
             var p = PieceAt(body, own);
             foreach (var m in Marks)
-                switch (Line(eye, body + right * m.x + Vector3.up * m.y, p, cut))
-                {
-                    case Cover.Clear: clear++; break;
-                    case Cover.Cut: cuts++; break;
-                    default: blocked++; break;
-                }
-            if (!ring && cuts == 0) return;
-            Vector3 centre = body + Vector3.up * CameraCutaway.CentreUp;
-            for (int k = 0; k < Ring; k++)
             {
-                float a = k * (2f * Mathf.PI / Ring);
-                Line(eye, centre + (right * Mathf.Cos(a) + up * Mathf.Sin(a)) * RingRadius, p, cut);
+                var to = body + right * m.x + Vector3.up * m.y;
+                if (Line(Vector3.MoveTowards(to, eye, within), to, p) != Cover.Clear) return true;
             }
+            return false;
         }
 
         // The six points' lines from `eye`, counted until `enough` are shown or can no longer be (`any`: until one is
@@ -206,35 +165,18 @@ namespace ChessFight.Game
             int seen = 0, left = Marks.Length;
             foreach (var m in Marks)
             {
-                if (Line(eye, body + right * m.x + Vector3.up * m.y, p, null) != Cover.Blocked) seen++;
+                if (Line(eye, body + right * m.x + Vector3.up * m.y, p) != Cover.Blocked) seen++;
                 left--;
                 if (seen >= enough || (seen + left < enough && (!any || seen > 0))) break;
             }
             return seen;
         }
 
-        // R1127 ⑤: the piece at `body` this frame (one ray down, once a frame for a piece).
-        static Piece PieceAt(Vector3 body, Transform own)
-        {
-            if (pieceFrame == Time.frameCount && pieceBody == body && pieceOwn == own) return piece;
-            pieceFrame = Time.frameCount;
-            pieceBody = body;
-            pieceOwn = own;
-            piece = new Piece { own = own, floorLine = body.y - CameraCutaway.FeetBelow + CameraCutaway.FloorUp };
-            int n = Physics.RaycastNonAlloc(body + Vector3.up * .05f, Vector3.down, met, SupportReach, ~0, QueryTriggerInteraction.Ignore);
-            float best = float.MaxValue;
-            for (int i = 0; i < n; i++)
-            {
-                if (Ignored(met[i].collider, own) || met[i].distance >= best) continue;
-                best = met[i].distance;
-                piece.support = met[i].collider.transform;
-                piece.supportPoint = met[i].point;
-            }
-            return piece;
-        }
+        // R1127 ⑤: the piece at `body`.
+        static Piece PieceAt(Vector3 body, Transform own) => new Piece { own = own, floorLine = body.y - FeetBelow + FloorUp };
 
-        // R1127 ⑤: how the line from `from` to `to` is covered (the obstacles' drawn models into `cut`, if given).
-        static Cover Line(Vector3 from, Vector3 to, in Piece p, List<Renderer> cut)
+        // R1127 ⑤: how the line from `from` to `to` is covered.
+        static Cover Line(Vector3 from, Vector3 to, in Piece p)
         {
             Vector3 d = to - from;
             float length = d.magnitude;
@@ -247,7 +189,7 @@ namespace ChessFight.Game
             {
                 var c = lineMet[i].collider;
                 if (Ignored(c, p.own)) continue;
-                var cover = Hit(c.transform, c, lineMet[i].point, CameraSeeThrough.Skips(c), p, cut, d, from + d * length);
+                var cover = Hit(c.transform, c, lineMet[i].point, CameraSeeThrough.Skips(c), p);
                 if (cover > worst) worst = cover;
             }
             if (worst == Cover.Blocked) return worst;
@@ -256,120 +198,26 @@ namespace ChessFight.Game
             {
                 // a model's camera shell: that model (a shell whose model is gone is a wall, as before)
                 var model = CameraSolids.SourceOf(shellMet[i].collider);
-                var cover = model == null ? Cover.Blocked : Hit(model, null, shellMet[i].point, false, p, cut, d, from + d * length);
+                var cover = model == null ? Cover.Blocked : Hit(model, null, shellMet[i].point, false, p);
                 if (cover > worst) worst = cover;
             }
             return worst;
         }
 
-        // R1127 ⑤: one thing met at `point` - a collider of the game's (`c`, on `t`) or a model's camera shell (`t`: the
-        // model, `c` null); `through`: a part the camera passes through (CameraSeeThrough); the line goes on along `d` to
-        // `end`.
-        static Cover Hit(Transform t, Collider c, Vector3 point, bool through, in Piece p, List<Renderer> cut, Vector3 d, Vector3 end)
+        // R1127 ⑤ ⑥: one thing met at `point` - a collider of the game's (`c`, on `t`) or a model's camera shell (`t`: the
+        // model, `c` null); `through`: a part the camera passes through (CameraSeeThrough). Without the silhouette (no
+        // URP, switched off) whatever hides the piece is a wall, as in R1127 ③.
+        static Cover Hit(Transform t, Collider c, Vector3 point, bool through, in Piece p)
         {
             if (point.y < p.floorLine) return Cover.Blocked;
-            if (!CameraCutaway.Works) return through ? Cover.Clear : Cover.Blocked;
+            if (!CameraSilhouette.Works) return through ? Cover.Clear : Cover.Blocked;
             if (!through && (c != null ? Wall(c) : WallModel(t))) return Cover.Blocked;
-            int drawn = Drawn(t, c, point, d, end, through, p, cut);
-            if (drawn > 0) return Cover.Cut;
-            if (drawn < 0) return Cover.Blocked;
-            return through || CameraVisuals.Count > 0 ? Cover.Clear : Cover.Blocked;
+            return Cover.Behind;
         }
 
         // The other pieces (LooksThrough) and the piece's own body.
         static bool Ignored(Collider c, Transform own) =>
             c == null || (own != null && c.transform.IsChildOf(own)) || (OrbitCamera.LooksThrough != null && OrbitCamera.LooksThrough(c));
-
-        // R1127 ⑤: the drawn models of a thing on `t` (collider `c`, null for a shell's model) that a line met at `point`
-        // going along `d` to `end`, into `cut` (if given): 1 if any (obstacle-sized, or of any size with `anySize`), -1 if
-        // only wall-sized ones, 0 if none.
-        static int Drawn(Transform t, Collider c, Vector3 point, Vector3 d, Vector3 end, bool anySize, in Piece p, List<Renderer> cut)
-        {
-            var part = PartOf(t);
-            int taken = 0;
-            bool wall = false;
-            foreach (var r in part.own) Take(r, anySize, p, cut, ref taken, ref wall);
-            if (taken > 0)
-            {
-                // drawn itself: the rest of the small object it is part of too (not if the piece stands on that object)
-                if (part.root != t && (p.support == null || !p.support.IsChildOf(part.root)))
-                    foreach (var r in part.all) Take(r, anySize, p, cut, ref taken, ref wall);
-                return 1;
-            }
-            if (wall || c == null) return wall ? -1 : 0;
-            // not drawn itself - a dressed map's grey box, a railing drawn as balusters: the models standing where the line
-            // goes in, through the middle and out (it comes out where a line back from `end` goes in)
-            Vector3 exit = c.Raycast(new Ray(end, -d), out var back, Vector3.Distance(end, point)) ? back.point : point;
-            Models(point, anySize, p, cut, ref taken, ref wall);
-            Models((point + exit) * .5f, anySize, p, cut, ref taken, ref wall);
-            Models(exit, anySize, p, cut, ref taken, ref wall);
-            return taken > 0 ? 1 : wall ? -1 : 0;
-        }
-
-        static void Models(Vector3 at, bool anySize, in Piece p, List<Renderer> cut, ref int taken, ref bool wall)
-        {
-            CameraVisuals.At(at, near);
-            foreach (var r in near) Take(r, anySize, p, cut, ref taken, ref wall);
-        }
-
-        static void Take(Renderer r, bool anySize, in Piece p, List<Renderer> cut, ref int taken, ref bool wall)
-        {
-            if (!Drawable(r, p)) return;
-            if (!anySize && WallModel(r)) { wall = true; return; }
-            taken++;
-            cut?.Add(r);
-        }
-
-        // A renderer drawn for the camera that may be taken out: a mesh, not the piece's own, not its floor nor what it
-        // stands on.
-        static bool Drawable(Renderer r, in Piece p)
-        {
-            if (r == null || !r.enabled || r.forceRenderingOff || r.shadowCastingMode == ShadowCastingMode.ShadowsOnly
-                || !(r is MeshRenderer || r is SkinnedMeshRenderer) || !r.gameObject.activeInHierarchy) return false;
-            if (p.own != null && r.transform.IsChildOf(p.own)) return false;
-            var b = r.bounds;
-            if (b.max.y <= p.floorLine + FloorSkip) return false;
-            if (p.support != null && Mathf.Abs(b.max.y - p.supportPoint.y) < SupportTop
-                && Mathf.Abs(p.supportPoint.x - b.center.x) <= b.extents.x + .1f && Mathf.Abs(p.supportPoint.z - b.center.z) <= b.extents.z + .1f)
-                return false;
-            return true;
-        }
-
-        // The small object `t` is part of (cached by `t`; a few thousand at most).
-        static Part PartOf(Transform t)
-        {
-            int id = t.GetInstanceID();
-            if (parts.TryGetValue(id, out var part) && part.root != null) return part;
-            if (parts.Count > 2048) parts.Clear();
-            t.GetComponentsInChildren(false, scratch);
-            part = new Part { root = t, own = scratch.ToArray() };
-            part.all = part.own;
-            var up = t.parent;
-            for (int level = 0; level < CompactClimb && up != null; level++, up = up.parent)
-            {
-                if (up.childCount > CompactChildren) break;
-                up.GetComponentsInChildren(false, scratch);
-                if (scratch.Count > CompactRenderers || !Small(scratch)) break;
-                part.root = up;
-                part.all = scratch.ToArray();
-            }
-            parts[id] = part;
-            return part;
-        }
-
-        static bool Small(List<Renderer> list)
-        {
-            bool any = false;
-            var box = new Bounds();
-            foreach (var r in list)
-            {
-                if (r == null) continue;
-                if (!any) { box = r.bounds; any = true; }
-                else box.Encapsulate(r.bounds);
-            }
-            var s = box.size;
-            return Mathf.Max(s.x, Mathf.Max(s.y, s.z)) <= CompactSize;
-        }
 
         // R1127 ⑤: whether a collider is a wall by its own box (its sides scaled, however it is turned; cached).
         static bool Wall(Collider c)
@@ -393,7 +241,7 @@ namespace ChessFight.Game
             return walls[id] = IsWall(Scaled(c.transform, local));
         }
 
-        // The same for a drawn model (its mesh's box; else its box in the world).
+        // The same for a model whose camera shell was met (its mesh's box; else its box in the world).
         static bool WallModel(Transform t) => t.TryGetComponent(out Renderer r) && WallModel(r);
 
         static bool WallModel(Renderer r)

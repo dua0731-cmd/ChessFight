@@ -49,9 +49,10 @@ namespace ChessFight.RagdollLab.Editor
             ("TU_EagleCream", "TU_EagleFeather_BaseColor", new Color32(0xF4, 0xE2, 0xB8, 255), .45f, 0f, "TU_EagleFeather_Normal"),
             ("TU_EagleEye", null, new Color32(0xC7, 0x78, 0x0F, 255), .85f, 0f, null),
             ("TU_EagleDark", null, new Color32(0x24, 0x12, 0x0A, 255), .8f, 0f, null),
-            // R1105 the carved eagle (TU_Eagle.fbx, ArtSource/Tutorial/EagleRemodel/tu_eagle_v2.py): one material, its
-            // brown, cream, gold and eyes painted in the base map; metal (R) and smoothness (A) come from
-            // TU_EagleCarved_MetalSmooth (EagleCarvedLook below), so the smoothness here is that map's multiplier.
+            // The carved eagle (TU_Eagle.fbx; since R1151 ArtSource/Tutorial/EagleR1151/Whole, before it R1105's
+            // EagleRemodel/tu_eagle_v2.py): one material, its brown, cream, gold and eyes painted in the base map; metal (R)
+            // and smoothness (A) come from TU_EagleCarved_MetalSmooth (EagleCarvedLook below), so the smoothness here is that
+            // map's multiplier.
             (EagleCarvedLook, EagleCarvedLook + "_BaseColor", Color.white, 1f, 0f, EagleCarvedLook + "_Normal"),
         };
 

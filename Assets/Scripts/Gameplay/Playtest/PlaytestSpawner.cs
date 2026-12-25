@@ -26,6 +26,9 @@ namespace ChessFight.Gameplay
         /// restart or a playtest tool's move) - the Pawn Rush skills' respawn guard listens (RagdollDriver).</summary>
         public static event System.Action<ICharacterDriver> Respawned;
 
+        // R1149: a way back that is inside a wall or a slope goes to a free place by it (PawnRush.FreeSpot, set by it).
+        public static System.Func<Vector3, ICharacterDriver, Vector3> FitSpot;
+
         [Tooltip("Swap the ragdoll prefab in here once it implements ICharacterDriver.")]
         [SerializeField] GameObject characterPrefab;
         [SerializeField] Transform spawnPoint;
@@ -269,7 +272,7 @@ namespace ChessFight.Gameplay
                 }
                 MoveTo(position, rotation);
             }
-            else MoveTo(respawnPosition, respawnRotation);
+            else MoveTo(FitSpot != null ? FitSpot(respawnPosition, driver) : respawnPosition, respawnRotation);
             if (driver != null) Respawned?.Invoke(driver);
         }
 

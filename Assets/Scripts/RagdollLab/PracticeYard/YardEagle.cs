@@ -87,15 +87,18 @@ namespace ChessFight.RagdollLab
             rig = new EagleRig(transform);
             if (!rig.Whole) Debug.LogWarning("[PracticeYard] 독수리 뼈대를 찾지 못해 움직이지 않습니다: " + name);
             pos = Home;
+            standsAt = Home - Vector3.up * EagleRig.StandHeight;
             yaw = perch.yaw;
             LoadSounds();
             Pose(0f);
             BuildShell();
             BuildTalons();
+            GameEmotes.Shown += AnswerEmote;
         }
 
         void OnDestroy()
         {
+            GameEmotes.Shown -= AnswerEmote;
             if (shell != null) Destroy(shell.gameObject);
             DropWater();
             DropWind();
@@ -230,7 +233,7 @@ namespace ChessFight.RagdollLab
             if (course == null || mountFor < 0f) return;
             foreach (var s in course.Seats)
             {
-                if (s.Ridden != null || !s.Ready || !InRing(s)) continue;
+                if (s.Mounted || !s.Ready || !InRing(s)) continue;
                 if (s.Local)
                     PracticeYardHud.Current?.Notice(ChessFight.Network.Loc.F("{0} 키를 눌러 독수리에 올라타세요", "[" + GameSettings.KeyCap(GameKey.Use) + "]"), 0.25f);
                 if (s.UsePressed || (AutoBoardForTest && s.Local)) { Mount(s); return; }
@@ -301,7 +304,7 @@ namespace ChessFight.RagdollLab
             // The crouch first (YardEagle.Anim): it does not leave the perch yet.
             if (t < L.CrouchTime) { beatWeight = 0f; beatPhase = 0f; velocity = flat = Vector3.zero; return; }
             beatWeight = 1f;
-            beatPhase += dt * 3.4f;
+            beatPhase += dt * 2.7f;
             vy = Mathf.MoveTowards(vy, 2f, 4f * dt);
             flat = new Vector3(face.x, 0f, face.z) * speed;
             Move(new Vector3(flat.x, vy, flat.z) * dt, true);
@@ -383,7 +386,8 @@ namespace ChessFight.RagdollLab
             beatWeight = Mathf.MoveTowards(beatWeight, flapping && !intent.Sprint ? full : 0f, 4f * dt);
             fold = Mathf.MoveTowards(fold, intent.Sprint ? 0.55f : 0f, 3f * dt);
             reach = Mathf.MoveTowards(reach, 0f, 3f * dt);
-            beatPhase += dt * (slow > 0.4f ? 3.2f : 2.1f + 0.6f * effort);
+            // (R1151, dy 12-23: a bird this big beats slowly; each stroke is deeper instead)
+            beatPhase += dt * (Mathf.Lerp(1.45f, 2.3f, hover) + 0.55f * effort * (1f - hover));
 
             // Getting off: the skill key held. Low: off here; high: home first.
             if (!intent.Interact) useFresh = true;
@@ -454,7 +458,7 @@ namespace ChessFight.RagdollLab
             beatWeight = Mathf.MoveTowards(beatWeight, 1f, 4f * dt);
             fold = Mathf.MoveTowards(fold, 0f, 3f * dt);
             hover = Mathf.MoveTowards(hover, far < 3f ? 1f : 0f, 2f * dt);
-            beatPhase += dt * (far < 3f ? 3.2f : 2.4f);
+            beatPhase += dt * (far < 3f ? 2.4f : 1.7f);
             boost = lateral = 0f;
             if (far < 0.6f && pos.y - Home.y < 2.6f) { Now = Mode.Landing; modeAt = Time.time; }
             // A way home that is blocked for long: put it back (it is a practice yard, not a puzzle).
@@ -474,7 +478,7 @@ namespace ChessFight.RagdollLab
             beatWeight = 1f;
             hover = 1f;
             reach = Mathf.MoveTowards(reach, 1f, 4f * dt);
-            beatPhase += dt * 4.2f;
+            beatPhase += dt * 2.9f;
             if ((pos - Home).sqrMagnitude < 0.0025f || Time.time - modeAt > 3f) Arrive();
         }
 

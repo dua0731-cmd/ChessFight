@@ -17,7 +17,10 @@ namespace ChessFight.Network
         public const int Capacity = 12;
         // The yard's own version (room data "yardv"): a room of another one is never joined. Raised when what the yard
         // sends changes (YardWire) or these rules do; the match protocol (SteamSession.Protocol) is apart from it.
-        public const string Version = "1";
+        // R1138: 2 - an input's four bytes of time say another thing (YardPicture).
+        // R1159: 3 - an input says what piece and side its player wants to be, its snow key and the point it aims at; and there
+        // are two new packets, everybody's side and hands (YardWire.People) and the snowballs (YardWire.Snow).
+        public const string Version = "3";
         // Seats a party leader holds for its members on their way in (member data "hold"), as long as a match room
         // holds a reserved party's (TeamReservations, 25 s).
         public const float HoldSeconds = 25f;
@@ -177,6 +180,60 @@ namespace ChessFight.Network
             int n = 0;
             foreach (ulong id in ids) if (inRoom == null || !inRoom.Contains(id)) n++;
             return n;
+        }
+    }
+
+    // R1138 (BUGS_FOUND_R1134 Y1): whether the yard on a PC is the one of the room it is in. Alone, every PC runs a yard of its
+    // own, so one that came into somebody's room sent that - the eagles on their perches, the bots at their starts - as its
+    // last word (YardNet), and the PC whose yard it was took it: the eagle its player flew went home empty and the player
+    // fell. Only a yard that has been the room's for a while is handed over, and one that has been is not given up for another.
+    public sealed class YardRun
+    {
+        // Seconds. Longer than Steam takes to bring the others' data to a PC that has just come in, which until then takes
+        // itself for the one that simulates the yard.
+        public const double Settled = 5;
+        // A frame counts as this much at most: a scene still loading is not a yard running.
+        const double LongestFrame = 0.1;
+
+        ulong room;
+        double ran, last;
+
+        // Every frame, before what the room's data says now is acted on. `here`: this PC simulates the yard of `match`, or
+        // draws it from the one that does. True when it had done so for Settled up to the last frame.
+        public bool Step(ulong match, bool here, double now)
+        {
+            bool settled = match != 0 && match == room && ran >= Settled;
+            if (here && match != 0 && match == room) ran += Math.Max(0, Math.Min(LongestFrame, now - last));
+            else { room = here ? match : 0; ran = 0; }
+            last = now;
+            return settled;
+        }
+    }
+
+    // R1138 (Y5): which picture a player of the yard pressed its keys on. The simulating PC's snapshots carry its physics
+    // clock (YardNet.YardTime), every other PC says with its keys which moment of it was on its screen, and the simulating
+    // PC takes the time between for that player's look-back (SkillLag): measured, not reckoned from a ping. The packet is as
+    // long as it was: its four bytes of time held the sender's own clock, which nobody read.
+    public static class YardPicture
+    {
+        // A picture older than this (ms) says that something else is wrong (a PC that stopped): no look-back.
+        public const int MostMs = 1000;
+
+        // The yard's time (s) as an input carries it (ms; the low 32 bits); 0 for none yet.
+        public static uint Stamp(double yardTime)
+        {
+            if (!(yardTime > 0) || yardTime > 1e12) return 0;
+            return Math.Max(1u, unchecked((uint)(long)(yardTime * 1000)));
+        }
+
+        // How far back (s) the skills of a player look whose keys came at `now`; 0 - everything as it stands now, as before -
+        // when they said nothing, or what cannot be.
+        public static float Lag(double now, uint stamp)
+        {
+            uint at = Stamp(now);
+            if (stamp == 0 || at == 0) return 0f;
+            int age = unchecked((int)(at - stamp));
+            return age > 0 && age <= MostMs ? SkillLag.Seconds(age, 0) : 0f;
         }
     }
 }

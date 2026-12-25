@@ -1,0 +1,72 @@
+R1127 6 camera silhouette check (2026-12-22 22:14), course prefab test scene in Play, offline, nobody playing.
+pixels: pawn = all of it, plain = in plain view, hidden = pawn - plain, drawn = the silhouette's
+follow camera: Main Camera, fov 60, near 0.3; pipeline PC_RPAsset, Direct3D11; CameraSilhouette.Works True
+   model Pawn (SkinnedMeshRenderer), scale (100, 100, 100), ChessFight/Character queue 2000
+PASS  M1 the pawn has a model to draw: 1 under RagdollPawn (Playtest)
+PASS  Z1 Pawn baked is the pawn's size: 10630 vertices; with the renderer's whole matrix (0.708, 1.001, 0.541) m, with its place and turn alone (the first version) (0.007, 0.01, 0.005) m; the renderer's own box (0.782, 1.136, 0.546)
+PASS  Z2 Pawn baked keeps its box: box (0.782, 0.546, 1.136) cm of its units, vertices (0.708, 0.541, 1.001)
+
+== the yard
+PASS  yard_open: nothing in between - camera 6.21 m off; pawn 7079 px, plain 7079, hidden 0 (0%), drawn 0: covers - of the hidden, on 0% of the plain, - of it off the pawn; boxes pawn 91 x 128 px, silhouette none; the picture itself changes by 0 px with it
+PASS  yard_pillar: a pillar 0.7 m thick - camera 6.21 m off; pawn 7079 px, plain 0, hidden 7079 (100%), drawn 7080: covers 100% of the hidden, on - of the plain, 0.01% of it off the pawn; boxes pawn 91 x 128 px, silhouette 91 x 128 px; the picture itself changes by 7243 px with it
+PASS  yard_crates_low: a crate row 2.6 m long, 1.0 m high (its head shows over it) - camera 6.21 m off; pawn 7080 px, plain 1624, hidden 5456 (77.06%), drawn 5456: covers 100% of the hidden, on 0% of the plain, 0% of it off the pawn; boxes pawn 91 x 128 px, silhouette 91 x 91 px; the picture itself changes by 5575 px with it
+PASS  yard_crates_high: a crate row 1.8 m high (all of it hidden) - camera 6.21 m off; pawn 7079 px, plain 0, hidden 7079 (100%), drawn 7080: covers 100% of the hidden, on - of the plain, 0.01% of it off the pawn; boxes pawn 91 x 128 px, silhouette 91 x 128 px; the picture itself changes by 7267 px with it
+PASS  yard_shelf: a shelf the camera passes through (CameraSeeThrough) - camera 6.21 m off; pawn 7079 px, plain 0, hidden 7079 (100%), drawn 7080: covers 100% of the hidden, on - of the plain, 0.01% of it off the pawn; boxes pawn 91 x 128 px, silhouette 91 x 128 px; the picture itself changes by 7267 px with it
+PASS  yard_railing: a railing 0.7 m behind it - camera 6.21 m off; pawn 7079 px, plain 3985, hidden 3094 (43.71%), drawn 3094: covers 100% of the hidden, on 0% of the plain, 0% of it off the pawn; boxes pawn 91 x 128 px, silhouette 91 x 92 px; the picture itself changes by 3314 px with it
+      yard_wall_end: a wall's end over its right side - camera 6.21 m off; pawn 7080 px, plain 5474, hidden 1606 (22.68%), drawn 1605: covers 99.94% of the hidden, on 0% of the plain, 0% of it off the pawn; boxes pawn 91 x 128 px, silhouette 30 x 122 px; the picture itself changes by 1717 px with it
+PASS  yard_wall: a wall 6 x 4 m: the camera comes in front of it - camera 2 m off; pawn 84545 px, plain 84545, hidden 0 (0%), drawn 0: covers - of the hidden, on 0% of the plain, - of it off the pawn; boxes pawn 308 x 431 px, silhouette none; the picture itself changes by 0 px with it
+      yard_run_1: running past pillars - camera 6.17 m off; pawn 1459 px, plain 1459, hidden 0 (0%), drawn 0: covers - of the hidden, on 0% of the plain, - of it off the pawn; boxes pawn 45 x 61 px, silhouette none
+      yard_run_2: running past pillars - camera 6.16 m off; pawn 1441 px, plain 1441, hidden 0 (0%), drawn 0: covers - of the hidden, on 0% of the plain, - of it off the pawn; boxes pawn 43 x 65 px, silhouette none
+      yard_run_3: running past pillars - camera 6.19 m off; pawn 1446 px, plain 1050, hidden 396 (27.39%), drawn 397: covers 100% of the hidden, on 0% of the plain, 0.25% of it off the pawn; boxes pawn 41 x 64 px, silhouette 13 x 57 px
+      yard_run_picture_1: running past pillars - camera 6.19 m off; pawn 5689 px, plain 9, hidden 5680 (99.84%), drawn 5679: covers 99.98% of the hidden, on 0% of the plain, 0% of it off the pawn; boxes pawn 85 x 126 px, silhouette 83 x 126 px; the picture itself changes by 5812 px with it
+      yard_run_4: running past pillars - camera 6.18 m off; pawn 1442 px, plain 976, hidden 466 (32.32%), drawn 466: covers 100% of the hidden, on 0% of the plain, 0% of it off the pawn; boxes pawn 43 x 66 px, silhouette 19 x 56 px
+      yard_run_picture_2: running past pillars - camera 6.2 m off; pawn 5795 px, plain 5795, hidden 0 (0%), drawn 0: covers - of the hidden, on 0% of the plain, - of it off the pawn; boxes pawn 83 x 128 px, silhouette none; the picture itself changes by 0 px with it
+      yard_run_5: running past pillars - camera 6.19 m off; pawn 1440 px, plain 1440, hidden 0 (0%), drawn 0: covers - of the hidden, on 0% of the plain, - of it off the pawn; boxes pawn 42 x 63 px, silhouette none
+      yard_run_6: running past pillars - camera 6.18 m off; pawn 1435 px, plain 505, hidden 930 (64.81%), drawn 929: covers 99.89% of the hidden, on 0% of the plain, 0% of it off the pawn; boxes pawn 43 x 65 px, silhouette 24 x 64 px
+      yard_run_7: running past pillars - camera 6.19 m off; pawn 1442 px, plain 0, hidden 1442 (100%), drawn 1442: covers 100% of the hidden, on - of the plain, 0% of it off the pawn; boxes pawn 41 x 64 px, silhouette 41 x 64 px
+      yard_run_8: running past pillars - camera 6.19 m off; pawn 1433 px, plain 1027, hidden 406 (28.33%), drawn 406: covers 100% of the hidden, on 0% of the plain, 0% of it off the pawn; boxes pawn 42 x 63 px, silhouette 18 x 39 px
+      yard_run_9: running past pillars - camera 6.17 m off; pawn 1438 px, plain 1438, hidden 0 (0%), drawn 0: covers - of the hidden, on 0% of the plain, - of it off the pawn; boxes pawn 43 x 65 px, silhouette none
+      yard_run_10: running past pillars - camera 6.19 m off; pawn 1444 px, plain 1412, hidden 32 (2.22%), drawn 32: covers 100% of the hidden, on 0% of the plain, 0% of it off the pawn; boxes pawn 42 x 65 px, silhouette 3 x 15 px
+      yard_run_11: running past pillars - camera 6.19 m off; pawn 1444 px, plain 64, hidden 1380 (95.57%), drawn 1381: covers 100% of the hidden, on 0% of the plain, 0.07% of it off the pawn; boxes pawn 42 x 63 px, silhouette 36 x 63 px
+      yard_run_12: running past pillars - camera 6.17 m off; pawn 1442 px, plain 118, hidden 1324 (91.82%), drawn 1324: covers 100% of the hidden, on 0% of the plain, 0% of it off the pawn; boxes pawn 43 x 66 px, silhouette 36 x 66 px
+      yard_run_13: running past pillars - camera 6.19 m off; pawn 1439 px, plain 1371, hidden 68 (4.73%), drawn 68: covers 100% of the hidden, on 0% of the plain, 0% of it off the pawn; boxes pawn 41 x 64 px, silhouette 6 x 15 px
+      yard_run_14: running past pillars - camera 6.19 m off; pawn 1444 px, plain 1444, hidden 0 (0%), drawn 0: covers - of the hidden, on 0% of the plain, - of it off the pawn; boxes pawn 42 x 63 px, silhouette none
+PASS  S9 running: the silhouette stays on the pawn: 7 looks with a fifth or more hidden; covers at least 99% of the hidden part, lies on at most 0% of the plain part
+   a frame of it: 0.063 ms on the processor (the Editor, 200 times)
+
+== KingsCabinet: 3 places near its checkpoints with something between the resting camera and the pawn
+PASS  KingsCabinet_1: behind KC shelf at (-4, 0, 5) yaw 135 - camera 6.21 m off; pawn 7080 px, plain 0, hidden 7080 (100%), drawn 7080: covers 100% of the hidden, on - of the plain, 0% of it off the pawn; boxes pawn 91 x 128 px, silhouette 91 x 128 px; the picture itself changes by 7133 px with it
+PASS  KingsCabinet_2: behind KC shelf at (-8, 0, 13.9) yaw 0 - camera 6.21 m off; pawn 7080 px, plain 2421, hidden 4659 (65.81%), drawn 4659: covers 100% of the hidden, on 0% of the plain, 0% of it off the pawn; boxes pawn 91 x 128 px, silhouette 91 x 84 px; the picture itself changes by 4708 px with it
+PASS  KingsCabinet_3: behind KC tower column at (-4, 2.2, 37.8) yaw 315 - camera 6.21 m off; pawn 7078 px, plain 108, hidden 6970 (98.47%), drawn 6970: covers 100% of the hidden, on 0% of the plain, 0% of it off the pawn; boxes pawn 91 x 128 px, silhouette 83 x 128 px; the picture itself changes by 7166 px with it
+
+== PortraitGallery: 3 places near its checkpoints with something between the resting camera and the pawn
+PASS  PortraitGallery_1: behind PG picture crate at (-2, 0, 9.75) yaw 180 - camera 6.21 m off; pawn 7078 px, plain 0, hidden 7078 (100%), drawn 7078: covers 100% of the hidden, on - of the plain, 0% of it off the pawn; boxes pawn 91 x 128 px, silhouette 91 x 128 px; the picture itself changes by 7265 px with it
+PASS  PortraitGallery_2: behind PG picture crate at (4.5, 0, 39.25) yaw 45 - camera 6.21 m off; pawn 7079 px, plain 0, hidden 7079 (100%), drawn 7078: covers 99.99% of the hidden, on - of the plain, 0% of it off the pawn; boxes pawn 91 x 128 px, silhouette 91 x 128 px; the picture itself changes by 7265 px with it
+      PortraitGallery_3: behind PG store bay wall at (-18.5, 9.5, 87) yaw 270 - camera 3.14 m off; pawn 24881 px, plain 24881, hidden 0 (0%), drawn 2: covers - of the hidden, on 0.01% of the plain, 0% of it off the pawn; boxes pawn 140 x 278 px, silhouette 11 x 14 px; the picture itself changes by 3 px with it
+
+== RoyalCarriageYard: 3 places near its checkpoints with something between the resting camera and the pawn
+PASS  RoyalCarriageYard_1: behind Stack (collider) at (-8, 0, 139.8) yaw 0 - camera 6.21 m off; pawn 7077 px, plain 0, hidden 7077 (100%), drawn 7077: covers 100% of the hidden, on - of the plain, 0% of it off the pawn; boxes pawn 91 x 128 px, silhouette 91 x 128 px; the picture itself changes by 7261 px with it
+PASS  RoyalCarriageYard_2: behind Edge railing W at (-8, 8, 160) yaw 0 - camera 6.21 m off; pawn 7077 px, plain 1471, hidden 5606 (79.21%), drawn 5606: covers 100% of the hidden, on 0% of the plain, 0% of it off the pawn; boxes pawn 91 x 128 px, silhouette 71 x 107 px; the picture itself changes by 5669 px with it
+PASS  RoyalCarriageYard_3: behind Entry landing railing W at (-8, 0, 65) yaw 135 - camera 6.21 m off; pawn 7077 px, plain 0, hidden 7077 (100%), drawn 7076: covers 99.99% of the hidden, on - of the plain, 0% of it off the pawn; boxes pawn 91 x 128 px, silhouette 91 x 128 px; the picture itself changes by 7164 px with it
+
+== GrandBanquetHall: 3 places near its checkpoints with something between the resting camera and the pawn
+PASS  GrandBanquetHall_1: behind BH guest 1 at (12, 2.2, 22.5) yaw 0 - camera 6.21 m off; pawn 7079 px, plain 5, hidden 7074 (99.93%), drawn 7052: covers 99.69% of the hidden, on 0% of the plain, 0% of it off the pawn; boxes pawn 91 x 128 px, silhouette 91 x 128 px; the picture itself changes by 7266 px with it
+PASS  GrandBanquetHall_2: behind BH balustrade at (1.5, 10.4, 56.9) yaw 0 - camera 6.21 m off; pawn 7078 px, plain 3884, hidden 3194 (45.13%), drawn 3194: covers 100% of the hidden, on 0% of the plain, 0% of it off the pawn; boxes pawn 91 x 128 px, silhouette 53 x 115 px; the picture itself changes by 3310 px with it
+FAIL  GrandBanquetHall_3: behind BH rostrum rail at (-25.3, 9, 35.5) yaw 225 - camera 6.21 m off; pawn 7068 px, plain 2075, hidden 4993 (70.64%), drawn 3010: covers 60.28% of the hidden, on 0% of the plain, 0% of it off the pawn; boxes pawn 91 x 128 px, silhouette 91 x 123 px; the picture itself changes by 3198 px with it
+
+== RoyalVault: 3 places near its checkpoints with something between the resting camera and the pawn
+PASS  RoyalVault_1: behind RV rail forecourt N-W at (-8, 0, 17.3) yaw 135 - camera 6.21 m off; pawn 7079 px, plain 789, hidden 6290 (88.85%), drawn 6289: covers 99.98% of the hidden, on 0% of the plain, 0% of it off the pawn; boxes pawn 91 x 128 px, silhouette 91 x 127 px; the picture itself changes by 6373 px with it
+      RoyalVault_2: behind RV gem stone at (-4, 2, 42.45) yaw 225 - camera 6.21 m off; pawn 7070 px, plain 7070, hidden 0 (0%), drawn 0: covers - of the hidden, on 0% of the plain, - of it off the pawn; boxes pawn 91 x 128 px, silhouette none; the picture itself changes by 0 px with it
+PASS  RoyalVault_3: behind RV rail J1 S-W at (-6, 4, 61.65) yaw 45 - camera 6.21 m off; pawn 7079 px, plain 1558, hidden 5521 (77.99%), drawn 5521: covers 100% of the hidden, on 0% of the plain, 0% of it off the pawn; boxes pawn 91 x 128 px, silhouette 90 x 121 px; the picture itself changes by 5702 px with it
+
+== RoyalWaterGarden: 3 places near its checkpoints with something between the resting camera and the pawn
+PASS  RoyalWaterGarden_1: behind Canal walk rail S at (-12, 0, 43.5) yaw 0 - camera 6.21 m off; pawn 7078 px, plain 2317, hidden 4761 (67.26%), drawn 4711: covers 98.95% of the hidden, on 0% of the plain, 0% of it off the pawn; boxes pawn 91 x 128 px, silhouette 89 x 102 px; the picture itself changes by 4913 px with it
+PASS  RoyalWaterGarden_2: behind West landing rail S at (-26.1, 1.8, 60.5) yaw 45 - camera 3.85 m off; pawn 19158 px, plain 1453, hidden 17705 (92.42%), drawn 17705: covers 100% of the hidden, on 0% of the plain, 0% of it off the pawn; boxes pawn 148 x 209 px, silhouette 148 x 197 px; the picture itself changes by 17712 px with it
+      RoyalWaterGarden_3: behind Gate panel at (28.1, 3.8, 74) yaw 180 - camera 6.24 m off; pawn 6789 px, plain 6776, hidden 13 (0.19%), drawn 0: covers 0% of the hidden, on 0% of the plain, - of it off the pawn; boxes pawn 87 x 126 px, silhouette none; the picture itself changes by 0 px with it
+
+sheet.jpg: 28 places in this order, 3 a row, each without | with the silhouette
+PASS  G1 the silhouette's shader compiles: no messages
+PASS  E1 nothing logged against the silhouette or the camera: none
+other errors in the console: 1, the first: Exception: ArgumentOutOfRangeException: Index was out of range. Must be non-negative and less than the size of the collection.
+Parameter name: index @ System.Collections.Generic.List`1[T].get_Item (System.Int32 index) (at <41d29b352f6a475ab1bf7c6628b82790>:0)
+1 FAILED

@@ -281,6 +281,29 @@ namespace ChessFight.RagdollLab
 
         // ---------------------------------------------------------------- the knight's back kick
 
+        // Two short hoof prints travel out from the kicking feet. Keep them clear of the centre hit flash.
+        void KickHooves(SkillFxEvent e, Vector3 back)
+        {
+            Vector3 side = Vector3.Cross(Vector3.up, back);
+            var paint = TeamMetal(e.by, CmShoe);
+            var left = CmProp(SkillMeshes.Horseshoe(), paint, "Left hoof", 0.016f);
+            var right = CmProp(SkillMeshes.Horseshoe(), paint, "Right hoof", 0.016f);
+            Quaternion face = Quaternion.LookRotation(Vector3.up, back) * Quaternion.Euler(0f, 180f, 0f);
+            var f = kit.Run(0.26f, (fx, d) =>
+            {
+                float t = Mathf.Clamp01(fx.age / 0.26f);
+                float outwards = Kit.EaseOut(Mathf.Min(1f, t * 1.5f));
+                Vector3 at = e.at + back * (0.2f + outwards * 0.87f) + Vector3.up * (0.13f + outwards * 0.38f);
+                Vector3 gap = side * (0.14f + outwards * 0.41f);
+                Vector3 scale = Vector3.one * (0.42f * Kit.Pop(fx.age, 1.1f, 0.10f) * (1f - Mathf.SmoothStep(0f, 1f, (t - 0.56f) / 0.44f)));
+                CmPlace(left, at - gap, face * Quaternion.Euler(0f, -18f, 0f), scale);
+                CmPlace(right, at + gap, face * Quaternion.Euler(0f, 18f, 0f), scale);
+                return true;
+            });
+            f.props.Add(left);
+            f.props.Add(right);
+        }
+
         void CmKick(SkillFxEvent e, float lvl)
         {
             Vector3 fwd = FlatDir(e.dir), back = -fwd;
@@ -296,6 +319,12 @@ namespace ChessFight.RagdollLab
             }
             bool hit = e.count > 1;
             Vector3 behind = e.at + back * 0.85f + Vector3.up * 0.45f;
+            // The kick reads even on a miss. The gold impact is for confirmed hits only.
+            if (kit != null && !PawnRushFunTest.On)
+            {
+                KickHooves(e, back);
+                if (hit) kit.ImpactRing(behind + back * 0.45f + Vector3.up * 0.35f, back, CmGold, 0.16f, 0.85f);
+            }
             CmFlash(behind, hit ? 0.8f : 0.45f);
             // R996: the kick's half ring and tail keep the knight's bronze, their core its team's (white, ebony).
             kit?.HalfRing(behind, back, p, hit ? 0.65f : 0.42f, core: TeamCore(e.by, Color.white));
@@ -796,16 +825,20 @@ namespace ChessFight.RagdollLab
         {
             if (kit == null) return;
             Vector3 at = Ground(e.at) + Vector3.up * 0.012f;
-            float radius = Mathf.Max(0.3f, e.size), seconds = lasts > 0f ? lasts : Params != null ? Params.waterSeconds : 4f;
+            float radius = Mathf.Max(0.3f, e.size), seconds = (lasts > 0f ? lasts : Params != null ? Params.waterSeconds : 4f) - e.late;
+            if (seconds < 0.1f) return;   // R1134: told of it only now, and it has dried
             if (HolyOf(e.by) is HolyWater holy)
             {
                 HolyPuddle(e.by, holy, at, radius, seconds);
                 return;
             }
             // The bottle breaks: a splash of drops and a pop of water.
-            kit.Drops(at + Vector3.up * 0.3f, Vector3.up, CmWater, 6, 6f);
-            CmFlash(at + Vector3.up * 0.3f, 0.55f, 8, CmWater);
-            CmPoof(at + Vector3.up * 0.1f, CmWater, 7, radius * 0.75f, 0.36f, 0.42f, 0.5f);
+            if (!hush)
+            {
+                kit.Drops(at + Vector3.up * 0.3f, Vector3.up, CmWater, 6, 6f);
+                CmFlash(at + Vector3.up * 0.3f, 0.55f, 8, CmWater);
+                CmPoof(at + Vector3.up * 0.1f, CmWater, 7, radius * 0.75f, 0.36f, 0.42f, 0.5f);
+            }
             var pool = CmProp(CmPuddleMesh(), CmWater, "Holy puddle", 0.006f);
             float nextRipple = 0.25f, nextGlint = 0.12f, spin = Random.Range(0f, 360f);
             var f = kit.Run(seconds + 0.4f, (fx, d) =>

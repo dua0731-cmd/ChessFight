@@ -25,8 +25,9 @@ namespace ChessFight.RagdollLab.Net
     /// <list type="bullet">
     /// <item>a client's input is the lab's (RagdollLabInput): the presses as counts, F as the skill press, and the
     /// skill moments it has had; the host plays the presses one per physics step;</item>
-    /// <item>with every snapshot the host sends each client a skills packet: the busy pieces' states, the bishops'
-    /// wires and the moments that client has not confirmed; a client writes the states into its puppets at once,
+    /// <item>with every snapshot (R1134: a big match at 60 a second, about every second one - SkillsTurn) the host sends each
+    /// client a skills packet: the busy pieces' states, the bishops' wires and the moments that client has not confirmed; a
+    /// client writes the states into its puppets at once,
     /// plays the moments with the bodies (a measured playback delay), and draws its own press and aim at once;</item>
     /// <item>the host judges the pads (a promotion travels in the snapshot's piece) and the crown platform; the
     /// course state carries the pads, the race clock, the finishers and the winner (CFP2). When a team wins the
@@ -78,8 +79,6 @@ namespace ChessFight.RagdollLab.Net
         /// <summary>R306 [6]: a development build's switch for drawing this PC's pawn sooner, and its command-line form.</summary>
         const KeyCode OwnLeadKey = KeyCode.F7;
         const string OwnLeadArgument = "-ownLead";
-        /// <summary>A moment played this much later than the poses it belongs to is not drawn any more (ms).</summary>
-        const double StaleEventMs = 1000;
         /// <summary>R508: a round's start until the lobby's go is known (s ahead on the obstacle clock). Under an hour:
         /// the yard's carriages take a start more than RoamingFleet.Leap away for a clock leap and set off at once.</summary>
         const double ProvisionalStart = 600;
@@ -148,7 +147,7 @@ namespace ChessFight.RagdollLab.Net
                 round.SetTeamSize(teamSize);
                 int scale = MiniGameScale.Clamp(teamSize);   // one or two a side (a test) plays three a side's games
                 Debug.Log($"[ChessFight] 폰 러쉬: 시작 인원 {teamSize} 대 {teamSize} - 미니게임은 {scale} 대 {scale} 규모로 만듭니다 (방 기록 seats \"{session.StartSeats}\").");
-                round.BuildForMatch(PawnRushSections.MatchSeed(session.Match),
+                round.BuildForMatch(PawnRushSections.MatchSeed(session.Match, session.RoomRound),
                                     session.StartAt > 0 ? session.StartAt : ObstacleClock.Now + ProvisionalStart);
             }
             var go = new GameObject("ChessFight Pawn Rush Net");
@@ -171,6 +170,9 @@ namespace ChessFight.RagdollLab.Net
             public Quaternion RespawnRotation;
             // Host only: when.
             public float RespawnTime = -1f;
+            // Host only (R1149): where the takeover found it (null: flung since, and put back there once).
+            public Vector3? TookAt;
+            public Vector3 TookFacing;
             // Host only: the owner's latest input, the presses it has counted and those waiting for a physics step.
             public RagdollLabInput Input;
             public uint Sequence, ClientTimeMs;
@@ -187,6 +189,8 @@ namespace ChessFight.RagdollLab.Net
             public byte PieceSeq;
             // Host only (R967): the last emote ask heard (the lab input's emoteSeq).
             public byte EmoteSeq;
+            // Host only (R1183): what is left of this player's emotes, skill-tree changes and ways back.
+            public AskBudget EmoteAsks, LoadoutAsks, UnstuckAsks;
             public ushort EventAck;
             // Host only (R525): the last mini-game cheat press heard from this player (TypeDevClear's number).
             public byte DevClearSeq;
@@ -216,11 +220,12 @@ namespace ChessFight.RagdollLab.Net
         // R697 (the user 2026-11-17: "3단계 진행"): a spectator - a room member in a spectator's seat, not on the
         // roster. It has no pawn: the host sends it what the players get, it answers with what it has heard (so the
         // skills' moments reach it once), and its camera follows a player it picks (left / right or A / D).
-        sealed class Watcher { public ushort EventAck; public bool AckSet; }
+        // R1134: and when it was last heard, with the share of the snapshots it missed (Heard).
+        sealed class Watcher { public ushort EventAck; public bool AckSet; public float HeardAt = -1f; public byte LossPercent; }
         readonly Dictionary<ulong, Watcher> watchers = new Dictionary<ulong, Watcher>();
         readonly List<Runner> watchOrder = new List<Runner>();
         ulong watchId;
-        GUIStyle watchText;
+        readonly List<PawnRushWatchBar.Seat> watchSeats = new List<PawnRushWatchBar.Seat>();
         bool Spectating => !session.Roster.ContainsKey(session.Self);
         IMoveInputSource controls;
         Material white, black;
@@ -264,6 +269,27 @@ namespace ChessFight.RagdollLab.Net
         // input it last sent.
         SendSchedule snapshotSchedule, stateSchedule;
         double snapshotInterval = SnapshotRate.Normal;
+        // R1134: big matches at 60 snapshots a second. ownBudget: this match can go at 60 only by Pawn Rush's own budget (by
+        // the shared one it goes at 30: 4 v 4 to 6 v 6, four people and eight bots, a watched 3 v 3) - then it does from the
+        // shared start on, once lineTrial has shown that this PC's line has the room and while fastGuard, reading the players'
+        // links at guardReadAt, finds no fault with it. bundled: this tick goes at 60, each player's messages in one packet.
+        // Such a match also sends to another player first every tick (Receiver), and at 60 the skills and the course state by
+        // turns (skillsTurn), at 30 the two of them in one packet.
+        readonly FastSnapshotGuard fastGuard = FastSnapshotGuard.ForPawnRush();
+        readonly LineTrial lineTrial = new LineTrial();
+        readonly List<LinkLoad> linkLoads = new List<LinkLoad>();
+        readonly List<ulong> receivers = new List<ulong>();
+        double guardReadAt;
+        bool ownBudget, bundled;
+        SkillsTurn skillsTurn;
+        // The trial's copies: how many, of the last snapshot's bytes, and when they go out (halfway to the next snapshot).
+        int copies;
+        byte[] copied;
+        double copiesAt;
+        // R1134: this PC's sending as the host, for one line of Player.log at its end (NoteSending): the seconds of the match
+        // it hosted, those at 60, and its bytes a second - all together and the most.
+        int hostSeconds, fastSeconds, sentMost;
+        long sentSum;
         InputSendGate inputGate;
         RagdollLabInput lastSent;
         // R306 [3]: the frame whose packets were read (the host reads in the frame's first physics step).
@@ -283,8 +309,13 @@ namespace ChessFight.RagdollLab.Net
         static LatencyBefore Before => LatencyTest.Before;
         // A client: how long the host has been silent (R295: from its first packet in this scene or the shared start).
         readonly HostSilence hostSilence = new HostSilence();
+        float enteredAt;   // R1134: when this scene was up, and whether a host was heard in it (OverWithoutUs)
+        bool heardHost;
         double playback;
+        // R1134: at 60 snapshots a second it covers a host that keeps stopping and a line that holds them back, once they run
+        // (PlaybackDelay.RidesStops, ReceiveSnapshot) - in a match the shared budget sends at 30 (bigMatch, UpdateStats).
         readonly PlaybackDelay delay = new PlaybackDelay();
+        bool bigMatch;
         float roundTripMs;
         // R297: the match's metrics box (NetMetricsOverlay, a development build, F3): what went out and came in, a second.
         int sentBytes, receivedBytes, snapshotsOut, snapshotsIn, snapshotBytesLast;
@@ -308,12 +339,16 @@ namespace ChessFight.RagdollLab.Net
         readonly HashSet<ushort> seenWires = new HashSet<ushort>();
         readonly HashSet<RagdollPawn> seenStates = new HashSet<RagdollPawn>();
         readonly List<ushort> goneWires = new List<ushort>();
+        // R1134: the seat lookups the skills' packets are written and read with, made once (Awake), not for each piece in each.
+        Func<RagdollPawn, byte> refOf;
+        Func<byte, RagdollPawn> pawnOf;
         uint lastSkillsTime;
         bool skillsApplied, replaying, ended;
 
         // The obstacle clock (R126): the shared clock the runtime set, advanced with the physics steps on the host,
         // the host's stamps on a client.
         Func<double> sharedClock;
+        const double StrangeClock = 600;   // R1183 (s)
         readonly HostObstacleClock hostObstacles = new HostObstacleClock();
         double obstacleOffset;
         bool obstacleSynced, startBarSet;
@@ -329,10 +364,12 @@ namespace ChessFight.RagdollLab.Net
             Live = this;   // R1116: the play recorder's way in (SteamPawnRushLink.Record.cs)
             runtime = NetworkRuntime.Instance;
             session = runtime.Session;
-            hostSilence.Enter(Time.realtimeSinceStartup);
+            hostSilence.Enter(enteredAt = Time.realtimeSinceStartup);
+            refOf = RefOf;
+            pawnOf = PawnOf;
             requests = Callback<SteamNetworkingMessagesSessionRequest_t>.Create(c =>
             {
-                if (session.IsPeer(c.m_identityRemote.GetSteamID64())) SteamNetworkingMessages.AcceptSessionWithUser(ref c.m_identityRemote);
+                if (session.IsPeer(c.m_identityRemote.GetSteamID64())) SteamPeer.Accept(session, ref c.m_identityRemote);
             });
         }
 
@@ -422,6 +459,18 @@ namespace ChessFight.RagdollLab.Net
             snapshotOutRate = snapshotsOut;
             snapshotInRate = snapshotsIn;
             sentBytes = receivedBytes = snapshotsOut = snapshotsIn = 0;
+            // To how many PCs the host sends (ListReceivers): people, not the bots it runs itself.
+            int people = 0;
+            foreach (var id in session.Roster.Keys) if (id != session.Host && !BotIdentity.IsBot(id)) people++;
+            foreach (var id in session.Spectators) if (id != session.Host && !session.Roster.ContainsKey(id)) people++;
+            bigMatch = SnapshotRate.Interval(people, runners.Count) >= SnapshotRate.Normal;
+            if (authority && !ended && Started())   // R1134: for NoteSending
+            {
+                hostSeconds++;
+                if (snapshotInterval < SnapshotRate.Normal) fastSeconds++;
+                sentSum += sentRate;
+                sentMost = Math.Max(sentMost, sentRate);
+            }
             // R306 [0]: straight or through Steam's relays (a development build's metrics box).
             routes = Debug.isDebugBuild ? SteamRoute.Summary(session) : RouteSummary.None;
             routeLine = Debug.isDebugBuild ? SteamRoute.Line(session, routes) : "";
@@ -443,6 +492,7 @@ namespace ChessFight.RagdollLab.Net
             // room's next match.
             MatchRecords.Arm(session.Match, GameModes.KingRush.Key,
                              session.RankedMatch && !GameModes.PawnRushFunMode(session.MatchMode?.Key), session.PrivateRoom, session.RoomRound);
+            MatchRecords.Running(session.StartAt > 0 ? SteamUtils.GetServerRealTime() - session.StartAt : double.NaN);   // R1183
             int ours = 0, theirs = 0;
             foreach (var r in runners.Values) { if (r.Team == me.Team) ours++; else theirs++; }
             MatchRecords.Note(me.Pawn != null ? me.Pawn.Piece : PieceKind.Pawn, ours, theirs);
@@ -472,6 +522,7 @@ namespace ChessFight.RagdollLab.Net
         void OnDestroy()
         {
             if (Live == this) Live = null;
+            NoteSending();   // R1134
             DropBotBrains();   // R1124
             MatchRecords.Abandon();
             requests?.Dispose();
@@ -544,12 +595,14 @@ namespace ChessFight.RagdollLab.Net
                 piece = was.Piece;
                 if (CheckpointSpot(was.Checkpoint, team, slot, out var spot, out var facing)) { reached = was.Checkpoint; at = spot; rotation = facing; }
             }
-            var pawn = Instantiate(prefab, at + Vector3.up * .02f, rotation);
+            var stand = authority && reached != int.MinValue ? FreeSpot.Near(at) : at;   // R1149 (the start's spots are the course's own)
+            var pawn = Instantiate(prefab, stand + Vector3.up * .02f, rotation);
             string name = session.Name(id);
             pawn.name = name;
             pawn.DisplayName = name;
             pawn.Team = team;
             pawn.IsSelf = id == session.Self;
+            if (!BotIdentity.IsBot(id)) CourtAppearance.Bind(pawn, pawn.IsSelf, id);   // R1135: the spray it wears (꾸미기)
             MatchNameplate.Attach(pawn);
             pawn.skin.sharedMaterial = team == Teams.White ? white : black;
             var driver = pawn.GetComponent<RagdollDriver>();
@@ -557,7 +610,7 @@ namespace ChessFight.RagdollLab.Net
             // R1098: the 8 m drop rule on every pawn, as on every PC's - it measures only where a section has put it (the
             // clock tower; FallDistanceRespawn.Cover), and only the host's report puts the pawn back (CheckRespawn).
             if (pawn.GetComponentInChildren<FallDistanceRespawn>() == null) pawn.gameObject.AddComponent<FallDistanceRespawn>();
-            driver.Teleport(at, rotation);
+            driver.Teleport(stand, rotation);
             if (!authority) pawn.SetNetworkPuppet(true);
             var r = new Runner { Id = id, Team = team, Slot = slot, Bot = BotIdentity.IsBot(id), Pawn = pawn, Driver = driver,
                                  Checkpoint = reached, RespawnAt = at, RespawnRotation = rotation };
@@ -588,6 +641,13 @@ namespace ChessFight.RagdollLab.Net
         void Remove(ulong id)
         {
             if (!runners.TryGetValue(id, out var r)) return;
+            // R1134: its skills end first, while every PC still knows whose they are: a wall it was building stands its own few
+            // seconds instead of a minute (and stops growing on the other PCs), and whoever it held, called or tied is let go.
+            if (authority && r.Pawn != null && r.Pawn.PawnRushSkills != null)
+            {
+                try { r.Pawn.ResetSkill(); }
+                catch (Exception e) { Debug.LogException(e); }
+            }
             // R538: the seat stays that player's - where it had got to and what it was, for when it comes back.
             if (!r.Bot) away[RefOf(r)] = new AwaySeat { Checkpoint = r.Checkpoint, Piece = r.Pawn != null ? r.Pawn.Piece : PieceKind.Pawn };
             BotSeatGone(id);   // R1124: before its pawn goes (SteamPawnRushLink.Bots.cs)
@@ -596,6 +656,7 @@ namespace ChessFight.RagdollLab.Net
             if (r.Pawn != null) byPawn.Remove(r.Pawn);
             poses.Remove(id);
             snaps.Remove(id);
+            fastGuard.Forget(id);   // R1134
             if (finish != null) finish.Unregister(r.Driver);
             if (r.Pawn != null) Destroy(r.Pawn.gameObject);
         }
@@ -670,6 +731,7 @@ namespace ChessFight.RagdollLab.Net
         // over; the new host carries on the old one's numbering.
         void SetAuthority(bool host)
         {
+            NoteSending();   // R1134: while the guard still has the reason
             // R504: the obstacle time this PC showed as the host, for HostObstacleClock.Hold below.
             bool wasHost = authority;
             double shownObstacles = HostObstacleTime();
@@ -681,7 +743,17 @@ namespace ChessFight.RagdollLab.Net
             if (host) loadoutRev = loadoutHeard;
             loadoutSent = -1;
             loadoutHeard = 0;
+            // R1149: what the manager asked of the host that is gone may have gone with it, and the match was played on the game's
+            // loadout to its end: the new one is asked again (what it has already changes nothing).
+            var course = PawnRushCourseSkills.Current;
+            if (managerReplayed && course != null && course.PlaysOwn && sharedClock() <= SharedStart + ReplayAgain) managerReplayed = false;
             HookLoadout();
+            // R1134: the promotion's cards answer to whoever hosts now (set at the start alone, the old host's own click went
+            // nowhere and the new host's waited for a host that was itself).
+            PromotionChooser.Asked = host ? null : (Action<PieceKind>)AskPiece;
+            // R1134: the walls standing on the course go on every PC: only the old host's were solid, so the pictures left stopped
+            // nobody (one being built stood up to a minute).
+            foreach (var wall in PawnRushKitWall.All) if (wall != null) wall.Break();
             if (finish != null) finish.Authority = host;
             if (host)
             {
@@ -700,7 +772,10 @@ namespace ChessFight.RagdollLab.Net
                     {
                         r.Pawn.SetNetworkPuppet(false);
                         r.Pawn.AdoptSkillNet();
+                        r.TookAt = r.Pawn.Hips.position;
+                        r.TookFacing = r.Pawn.Facing;
                     }
+                tookOverAt = Time.time;
                 ushort highest = 0;
                 foreach (var pair in remoteWires)
                 {
@@ -710,11 +785,14 @@ namespace ChessFight.RagdollLab.Net
                 }
                 SkillTripwire.ReserveIds(highest);
                 remoteWires.Clear();
-                tick = lastPose;
-                stateTick = lastState;
+                // R1134: never under this PC's own numbers - hosting again before it heard the host in between, it began at 1,
+                // and whoever had missed the change waited until the numbers passed the old ones.
+                tick = Math.Max(tick, lastPose);
+                stateTick = Math.Max(stateTick, lastState);
             }
             else
             {
+                RagdollPawn.ResetSetThree();   // R1134: no puddle of its own hosting waits here for the next time
                 foreach (var r in runners.Values) if (r.Pawn != null) r.Pawn.SetNetworkPuppet(true);
                 foreach (var wire in SkillTripwire.LiveWires)
                 {
@@ -740,6 +818,13 @@ namespace ChessFight.RagdollLab.Net
             snapshotSchedule.Reset();
             stateSchedule.Reset();
             snapshotInterval = SnapshotRate.Normal;
+            fastGuard.Reset();   // R1134: another PC's line now
+            lineTrial.Reset();
+            guardReadAt = 0d;
+            copies = 0;
+            copied = null;
+            ownBudget = false;
+            skillsTurn.Reset();
             inputGate.Reset();
             lastSent = default;
             presses.Reset();
@@ -766,14 +851,33 @@ namespace ChessFight.RagdollLab.Net
 
         // ------------------------------------------------------------------ frame
 
+        // R1134: the race ended without this PC (its scene still loading on the way back into the match, or its window held), and
+        // whoever ran it has gone on to the result: nothing comes here any more. It goes where the others go - back to the room's
+        // screen, or to the lobby after a random match. It stood in the still course for good, and the room could not start
+        // again ("결과를 보는 1명"), or it was thrown out of the room after SilenceTimeout.
+        const float OverWait = 3f;
+        bool OverWithoutUs()
+        {
+            if (ended || session.Match == 0) return false;
+            // The room is open again already; or the match is over by the room's word and no host was ever heard in this scene (a
+            // host lost in the moment of the decision was: the next one decides it again). The room's word is read last: only a
+            // PC that has heard nobody for its first seconds asks for it.
+            if (!session.AwayInResult &&
+                (authority || heardHost || Time.realtimeSinceStartup - enteredAt < OverWait || !session.Started || !session.MatchEnded)) return false;
+            session.Cancel("이 PC가 들어오는 동안 경기가 끝나 있어 돌아감");
+            return true;
+        }
+
         void Update()
         {
+            if (OverWithoutUs()) return;
             if (!session.Started || session.Match == 0) return;
             if (hostWatch.Changed(session.Host, session.IsHost) || session.IsHost != authority) SetAuthority(session.IsHost);
             SyncRoster();
             SyncObstacleClock();
             ArmStartBar();
             ArmMatchStart();
+            CountIn();
             // R514: shown from the shared start on (before it the loading screen is up), until the race is decided.
             // QA 24 (2026-12-09: "스테미너 바 업데이트된게 반영되지 않았음"): R1010's bar in every match - the skill system's
             // match (SkillTree) showed the skill lab's old ring beside the piece instead (the skill bar left the bottom
@@ -805,6 +909,7 @@ namespace ChessFight.RagdollLab.Net
                 if (runners.TryGetValue(session.Self, out var self)) self.Pawn.SetInput(local);
                 if (rearmAt >= 0f && Time.time >= rearmAt) { rearmAt = -1f; Rearm(); }
                 foreach (var r in runners.Values) CheckRespawn(r);
+                SendCopies();
                 if (SnapshotDue(now)) SendSnapshot();   // the course state goes with it, 30 a second at most
                 SendLoadout(now);
                 ReplayManager();
@@ -917,7 +1022,8 @@ namespace ChessFight.RagdollLab.Net
             if (pilot != null) return Piloted();
             bool blocked = runtime.InputBlocked || !Application.isFocused || (orbit != null && orbit.FreeFly);
             LocalKeys = intent.Move;   // R1116: the play recorder's "cam" row - the raw keys and whether they were held back
-            LocalBlocked = blocked;
+            bool waiting = CountingIn;
+            LocalBlocked = blocked || waiting;
             bool use = !blocked && intent.Interact;
             bool skill = use && !useWasDown;
             useWasDown = use;
@@ -934,7 +1040,8 @@ namespace ChessFight.RagdollLab.Net
             };
             // 12-05, the tease loop: the tease key (C) rides the emote ask (PawnRushTease.Ask), so it goes the emotes' way.
             if (intent.Emote == 0) local.emote = PawnRushTease.AskFor(intent.Tease && CourseSkills.SkillTree);
-            return local;
+            // R1148: until the start only looking round and the emotes
+            return waiting ? new PawnInput { aim = local.aim, emote = local.emote } : local;
         }
 
         // R297: the autopilot's keys in place of the player's - a walk against the orbit camera, a sprint, a jump, a click
@@ -942,7 +1049,7 @@ namespace ChessFight.RagdollLab.Net
         PawnInput Piloted()
         {
             var f = pilot.Step(Time.unscaledDeltaTime);
-            if (runtime.InputBlocked) return default;
+            if (runtime.InputBlocked || CountingIn) return default;
             Vector3 move = orbit != null ? orbit.FlatRight * f.MoveX + orbit.FlatForward * f.MoveY : new Vector3(f.MoveX, 0f, f.MoveY);
             return new PawnInput
             {
@@ -1006,16 +1113,32 @@ namespace ChessFight.RagdollLab.Net
             }
         }
 
+        const float TakeoverCalm = .5f;
+        float tookOverAt = float.NegativeInfinity;
+
         void CheckRespawn(Runner r)
         {
             if (r.Pawn == null) return;
             // R531: and a pawn the physics engine has flung (PawnRushRunaway), at once - one was left in the sky. Not one a
             // skill flies (the king's call).
             var v = r.Pawn.Hips.linearVelocity;
-            bool fell = r.Pawn.Hips.position.y < FallLimit || !r.Pawn.IsFinite() || (!r.Pawn.OuterFlying && PawnRushRunaway.Flung(v.x, v.y, v.z));
+            bool flung = !r.Pawn.OuterFlying && PawnRushRunaway.Flung(v.x, v.y, v.z), broken = !r.Pawn.IsFinite();
+            // R1149: flung in the first moment after this PC took the match over: back where the takeover found it, once - not to a
+            // checkpoint far behind (12-22: two of ten pawns).
+            if (flung && !broken && r.TookAt.HasValue && Time.time - tookOverAt < TakeoverCalm)
+            {
+                Debug.Log($"[PawnRush] 물리를 이어받은 직후 튕김: {r.Pawn.DisplayName} {v.magnitude:0} m/s, 이어받은 자리로 되돌림");
+                Vector3 at = r.TookAt.Value;
+                r.TookAt = null;
+                r.Pawn.Teleport(at, r.TookFacing);
+                if ((r.Id == session.Self || (Spectating && r.Id == watchId)) && orbit != null) orbit.Cut();
+                return;
+            }
+            bool fell = r.Pawn.Hips.position.y < FallLimit || broken || flung;
             if (!fell && (r.RespawnTime < 0f || Time.time < r.RespawnTime)) return;
+            if (flung || broken) Debug.Log($"[PawnRush] 튕겨 나가 되살림: {r.Pawn.DisplayName} " + (broken ? "좌표 깨짐" : $"{v.magnitude:0} m/s"));
             r.RespawnTime = -1f;
-            r.Driver.Teleport(r.RespawnAt, r.RespawnRotation);   // marks the next snapshot as a jump cut
+            r.Driver.Teleport(FreeSpot.Near(r.RespawnAt, r.Driver), r.RespawnRotation);   // marks the next snapshot as a jump cut
             r.Pawn.RespawnGuard();   // R1034: every hindrance gone and 2 s clear of the skills, blinking on the enemies' screens
             var drop = r.Pawn.GetComponentInChildren<FallDistanceRespawn>();
             if (drop != null) drop.Forget();
@@ -1042,9 +1165,10 @@ namespace ChessFight.RagdollLab.Net
                 else if (LegacyKeys.Down(KeyCode.LeftArrow) || LegacyKeys.Down(KeyCode.A)) step = -1;
             }
             int next = at < 0 ? 0 : (at + step + watchOrder.Count) % watchOrder.Count;
-            if (next == at) return;
+            if (next == at) { PawnRushStandingsHud.Watched = watchOrder[at].Driver; return; }
             var to = watchOrder[next];
             watchId = to.Id;
+            PawnRushStandingsHud.Watched = to.Driver;   // R1160: marked in the live ranking
             orbit.Follow(to.Driver.FollowTarget, to.Pawn.transform, to.Pawn.transform.forward);
             orbit.Cut();
         }
@@ -1053,19 +1177,17 @@ namespace ChessFight.RagdollLab.Net
         {
             UnstuckGui();   // R786
             if (session == null || !session.Started || session.Match == 0 || !Spectating || ended || !Started() || LoadingScreenView.Showing) return;
-            if (!runners.TryGetValue(watchId, out var r) || r.Pawn == null) return;
-            float unit = Screen.height / 1080f;
-            if (watchText == null) watchText = new GUIStyle(GUI.skin.label) { font = RuntimePanels.KoreanFont, alignment = TextAnchor.MiddleCenter, richText = false, wordWrap = false };
-            watchText.fontSize = Mathf.Max(11, Mathf.RoundToInt(22f * unit));
-            watchText.fontStyle = FontStyle.Bold;
-            string line = $"관전 중 · {r.Pawn.DisplayName} ({(r.Team == Teams.White ? "백팀" : "흑팀")}) · ◀ A / D ▶ 보는 사람 바꾸기";
-            var box = new Rect(Screen.width * .5f - 420f * unit, Screen.height - 96f * unit, 840f * unit, 44f * unit);
-            var was = GUI.color;
-            GUI.color = new Color(0f, 0f, 0f, .55f);
-            GUI.DrawTexture(box, Texture2D.whiteTexture);
-            GUI.color = new Color(1f, .96f, .86f, 1f);
-            GUI.Label(box, line, watchText);
-            GUI.color = was;
+            if (Event.current.type != EventType.Repaint || GameMenu.IsOpen || SettingsWindow.IsOpen) return;
+            // R1160 ("3-B"): every player in a row, the watched one opened (PawnRushWatchBar).
+            watchSeats.Clear();
+            int at = -1;
+            foreach (var r in watchOrder)
+            {
+                if (r.Pawn == null) continue;
+                if (r.Id == watchId) at = watchSeats.Count;
+                watchSeats.Add(new PawnRushWatchBar.Seat { Name = r.Pawn.DisplayName, Piece = r.Pawn.Piece, Team = r.Team });
+            }
+            PawnRushWatchBar.Draw(watchSeats, at);
         }
 
         // ------------------------------------------------------------------ the race's end
@@ -1088,6 +1210,7 @@ namespace ChessFight.RagdollLab.Net
             if (!authority) return;
             // Nobody is let into the empty seats of a decided race; the winner goes out reliably as well.
             session.EndMatch();
+            ListReceivers();
             SendState(NowMs(), true);
         }
 
@@ -1100,6 +1223,7 @@ namespace ChessFight.RagdollLab.Net
             sentAt = Time.realtimeSinceStartup;
             uint stamp = NowMs();
             ++tick;
+            bundled = snapshotInterval < SnapshotRate.Normal;   // R1134
             outgoing.Clear();
             foreach (var r in runners.Values)
             {
@@ -1110,7 +1234,8 @@ namespace ChessFight.RagdollLab.Net
                 // The newest input time a physics step has played from that player, for its round trip (0 = none yet, or
                 // played too long ago for the 16-bit echo, R297; played rather than heard since R306).
                 pose.ack = r.PlayedAt >= 0f && sentAt - r.PlayedAt < RagdollWire.AckFreshSeconds ? r.PlayedTimeMs : 0u;
-                if (r.Pawn.NetworkSnap) { snaps[r.Id] = 4; r.Pawn.NetworkSnap = false; }
+                // R1134: half a second of them, however many that is (JumpCut).
+                if (r.Pawn.NetworkSnap) { snaps[r.Id] = JumpCut.Snapshots(snapshotInterval); r.Pawn.NetworkSnap = false; }
                 snaps.TryGetValue(r.Id, out int n);
                 pose.snap = n > 0;
                 snaps[r.Id] = Mathf.Max(0, n - 1);
@@ -1120,61 +1245,188 @@ namespace ChessFight.RagdollLab.Net
             byte[] bytes = RagdollNetProtocol.Snapshot(session.Match, tick, stamp, outgoing, ObstacleClock.Now);
             snapshotBytesLast = bytes.Length;
             snapshotsOut++;
-            int receivers = 0;
-            foreach (var id in session.Roster.Keys) if (Send(id, bytes, false)) receivers++;
-            foreach (var id in session.Spectators) if (Send(id, bytes, false)) receivers++;
-            snapshotReceivers = receivers;
-            SendSkills(stamp);
+            ListReceivers();
+            snapshotReceivers = receivers.Count;
             // The course state 30 times a second whatever the snapshots' rate (R306 [5]): its stations and pads change
             // slowly, and the clients play it at its host time.
-            if (snapshotInterval >= SnapshotRate.Normal || stateSchedule.Due(Time.realtimeSinceStartupAsDouble, StateInterval)) SendState(stamp);
-            // R306 [5]: 60 snapshots a second while they cost little enough (SnapshotRate), else 30.
-            snapshotInterval = Before.Always30 ? SnapshotRate.Normal : SnapshotRate.Interval(receivers, outgoing.Count);
+            double now = Time.realtimeSinceStartupAsDouble;
+            bool withState = match != null && (!bundled || stateSchedule.Due(now, StateInterval));
+            // R1134: the skills go with every snapshot too, but where they take turns with the state (SkillsTurn). Either way
+            // something follows the snapshot, and the last of a tick's messages to a player takes the ones before it along.
+            bool withSkills = skillsTurn.Due(now, bundled && ownBudget, withState, eventLog.Next);
+            // While the line is tried as well: with a short queue in front of it the copies would else cost everybody the
+            // messages that come last, the course's state (the gates and pads up to a second and a half late).
+            bool trying = ownBudget && lineTrial.Ramping, together = bundled || trying;
+            for (int i = 0; i < receivers.Count; i++) Post(ownBudget && together ? Receiver(i) : receivers[i], bytes, false, together);
+            // At 30 such a match's skills and state go in one packet as well, behind everybody's snapshots: the third round of
+            // packets found no room in a short queue tick after tick (simulated: gates and pads up to 18 s late behind 20 ms or
+            // 12 to 16 KB of queue; well under a second now, and the snapshots no later than they were).
+            if (withSkills) SendSkills(stamp, (bundled || ownBudget) && withState);
+            if (withState) SendState(stamp);
+            snapshotInterval = NextInterval(now);
+            if (copies > 0)
+            {
+                // (Its own array: a packet's is written over by the next one of its length - PacketPool.)
+                if (copied == null || copied.Length != bytes.Length) copied = new byte[bytes.Length];
+                Buffer.BlockCopy(bytes, 0, copied, 0, bytes.Length);
+            }
+            copiesAt = now + snapshotInterval * 0.5 - 0.004;   // a frame's own unevenness early rather than a frame late
         }
 
-        /// <summary>The skills packet, to each client with every snapshot: the busy pieces, the bishops' wires, and the
-        /// moments that client has not confirmed yet (as many as fit; the rest go in the next one).</summary>
-        void SendSkills(uint stamp)
+        // R1134: the line's trial (LineTrial): the last snapshot once more to some of the players, or to all of them, for them
+        // to drop - halfway to the next, so that they queue up behind nothing but each other.
+        void SendCopies()
+        {
+            if (copies <= 0 || Time.realtimeSinceStartupAsDouble < copiesAt) return;
+            for (int i = 0; i < copies && receivers.Count > 0; i++) Send(Receiver(i % receivers.Count), copied, false);
+            copies = 0;
+        }
+
+        // R306 [5]: 60 snapshots a second while they cost little enough (SnapshotRate), else 30. R1134: Pawn Rush's own budget
+        // takes a whole 6 v 6. A match that needs it goes at 60 from the shared start on, once its host's line has passed for
+        // it (LineTrial, behind the loading screens or in the race) and unless that line has fallen behind since
+        // (FastSnapshotGuard); else at 30, as it always was. A match the shared budget sends at 60 does as before, the guard
+        // only watching.
+        double NextInterval(double now)
+        {
+            double wanted = SnapshotRate.Interval(receivers.Count, outgoing.Count, SnapshotRate.PawnRushBudgetBytes);
+            if (Before.Always30) wanted = SnapshotRate.Normal;
+            ownBudget = wanted < SnapshotRate.Normal && SnapshotRate.Interval(receivers.Count, outgoing.Count) >= SnapshotRate.Normal;
+            int load = receivers.Count * SnapshotRate.SnapshotBytes(outgoing.Count);
+            GuardLine(now);
+            copies = ownBudget && !fastGuard.Slow && !ended && !lineTrial.Holds(load) ? TryLine(now, load) : 0;
+            if (!ownBudget) return wanted;
+            double next = Started() && lineTrial.Holds(load) && !fastGuard.Slow ? SnapshotRate.Fast : SnapshotRate.Normal;
+            if (next < snapshotInterval) Debug.Log($"[ChessFight] 스냅샷 초당 30 → 60: 받는 사람 {receivers.Count}명");
+            return next;
+        }
+
+        /// <summary>R1134: this PC's reading of its players' links for FastSnapshotGuard (as LabNetLink's, R1054, with what the
+        /// players' own games measure); why the rate goes down is written to Player.log.</summary>
+        void GuardLine(double now)
+        {
+            if (now < guardReadAt) return;
+            guardReadAt = now + FastSnapshotGuard.PawnRushCheckSeconds;
+            linkLoads.Clear();
+            foreach (ulong id in receivers) if (SteamRoute.Load(id, out var load)) linkLoads.Add(load);
+            // Fewer than half of them connected (a new host's first moment): no word on this PC's line yet.
+            if (linkLoads.Count * 2 < receivers.Count) linkLoads.Clear();
+            HearPlayers();
+            if (fastGuard.Check(now, linkLoads, bundled && ownBudget) >= 0) return;
+            lineTrial.Again();
+            Debug.Log($"[ChessFight] 스냅샷 초당 60 → 30 (물리 담당 보내기 밀림, 이 판 {fastGuard.Trips}번째): {fastGuard.TripReason} — "
+                      + (fastGuard.Stays ? "이 판은 끝까지 30" : $"밀림이 {fastGuard.Hold:0}초 없으면 회선을 다시 시험"));
+        }
+
+        // R1134: one step of the line's trial; how many copies of this snapshot it wants sent.
+        int TryLine(double now, int load)
+        {
+            HearPlayers();
+            int fails = lineTrial.Fails;
+            int more = lineTrial.Step(now, receivers.Count, load, linkLoads);
+            if (lineTrial.Fails > fails)
+                Debug.Log($"[ChessFight] 초당 60번 회선 시험 {lineTrial.Fails}번째 실패: {lineTrial.Reason} — "
+                          + (lineTrial.GivenUp ? "이 판은 끝까지 30" : $"{LineTrial.AgainSeconds:0}초 뒤 한 번 더"));
+            else if (lineTrial.Holds(load)) Debug.Log($"[ChessFight] 초당 60번 회선 시험 통과: 받는 사람 {receivers.Count}명");
+            return more;
+        }
+
+        // R1134: Steam's numbers of the last reading (linkLoads) with what the players' newest inputs say.
+        void HearPlayers()
+        {
+            float now = Time.realtimeSinceStartup;
+            for (int i = 0; i < linkLoads.Count; i++)
+            {
+                var load = linkLoads[i];
+                load.TripMs = 0;
+                load.Lost = -1f;
+                Heard(load.Id, now, ref load);
+                linkLoads[i] = load;
+            }
+        }
+
+        // R1134: what a player's own game says of the line with its newest input: its round trip and the share of the snapshots
+        // it missed over its last seconds. Nothing when none came lately (the guard then goes by Steam's numbers alone).
+        void Heard(ulong id, float now, ref LinkLoad load)
+        {
+            if (runners.TryGetValue(id, out var r))
+            {
+                if (r.InputAt < 0f || now - r.InputAt > InputTimeout) return;
+                load.TripMs = r.Input.roundTripMs;
+                load.Lost = r.Input.lossPercent / 100f;
+            }
+            else if (watchers.TryGetValue(id, out var w) && w.HeardAt >= 0f && now - w.HeardAt <= InputTimeout) load.Lost = w.LossPercent / 100f;
+        }
+
+        // R1134: who the host's packets go to now, once a tick: the match's players, then its spectators.
+        void ListReceivers()
+        {
+            receivers.Clear();
+            foreach (var id in session.Roster.Keys) if (Reaches(id)) receivers.Add(id);
+            foreach (var id in session.Spectators) if (Reaches(id) && !receivers.Contains(id)) receivers.Add(id);
+        }
+
+        // The i-th of them to be sent to: another one first every tick (SendOrder) in a match that is close to what a home line
+        // carries (ownBudget) - but its snapshots at 30 a second keep the list's own order (all but those a trial of the line
+        // adds its copies to), and so does all of a smaller match.
+        ulong Receiver(int i) => ownBudget ? receivers[SendOrder.At(tick, i, receivers.Count)] : receivers[i];
+
+        // R1134: they run: the shared start is over, and the start bar is down where a course has one (a match's has none).
+        bool Racing() => Started() && (StartBar.Current == null || StartBar.Current.Remaining <= 0f);
+
+        // R1134: one line of Player.log about what this PC sent as the host, at the end of its hosting: whether its line held 60.
+        void NoteSending()
+        {
+            if (hostSeconds > 0)
+                Debug.Log($"[ChessFight] 물리 담당으로 보낸 {hostSeconds}초 중 초당 60번 {fastSeconds}초 · 60 → 30 {fastGuard.Trips}번"
+                          + (fastGuard.Trips > 0 ? $" ({fastGuard.TripReason})" : "")
+                          + (lineTrial.Fails > 0 ? $" · 회선 시험 실패 {lineTrial.Fails}번 ({lineTrial.Reason})" : "")
+                          + $" · 업로드 평균 {sentSum / hostSeconds / 1024} KB/s, 최대 {sentMost / 1024} KB/s");
+            hostSeconds = fastSeconds = sentMost = 0;
+            sentSum = 0;
+        }
+
+        /// <summary>The skills packet, to each client with every snapshot or on its own turns (SkillsTurn): the busy pieces, the
+        /// bishops' wires, and the moments that client has not confirmed yet (as many as fit; the rest go in the next one).
+        /// <paramref name="more"/>: this tick's course state follows, and takes them along (R1134).</summary>
+        void SendSkills(uint stamp, bool more)
         {
             eventLog.Expire(stamp);
             skillOut.Clear();
             skillOut.HostTimeMs = stamp;
-            skillOut.FirstSeq = eventLog.First;
             foreach (var r in runners.Values)
             {
                 var pawn = r.Pawn;
                 if (pawn == null || pawn.SkillNetIdle || skillOut.States.Count >= SkillWire.MaxStates) continue;
                 var s = new SkillWireState { Pawn = RefOf(r) };
-                pawn.CaptureSkillNet(ref s, RefOf);
+                pawn.CaptureSkillNet(ref s, refOf);
                 skillOut.States.Add(s);
             }
             foreach (var wire in SkillTripwire.LiveWires)
             {
                 if (wire == null || wire.Remote || skillOut.Wires.Count >= SkillWire.MaxWires) continue;
                 var o = new SkillWireObject();
-                wire.CaptureNet(ref o, RefOf);
+                wire.CaptureNet(ref o, refOf);
                 skillOut.Wires.Add(o);
             }
             int budget = RagdollNetProtocol.MaxBytes - RagdollNetProtocol.HeaderBytes;
             int fit = SkillWire.EventsThatFit(budget, skillOut.States.Count, skillOut.Wires.Count, 0, 255);
-            foreach (var r in runners.Values)
+            for (int i = 0; i < receivers.Count; i++)
             {
-                if (r.Id == session.Self || r.Bot) continue;
-                ushort acked = r.AckSet ? r.EventAck : unchecked((ushort)(eventLog.First - 1));
+                ulong id = Receiver(i);
+                ushort acked = unchecked((ushort)(eventLog.First - 1));
+                if (runners.TryGetValue(id, out var r)) { if (r.AckSet) acked = r.EventAck; }
+                else
+                {
+                    // R697: and to each spectator, from the moment it last confirmed.
+                    if (!watchers.TryGetValue(id, out var w)) watchers[id] = w = new Watcher();
+                    if (w.AckSet) acked = w.EventAck;
+                }
                 eventLog.After(acked, fit, eventBatch);
+                skillOut.FirstSeq = eventLog.FirstAfter(acked);
                 skillOut.Events.Clear();
                 skillOut.Events.AddRange(eventBatch);
-                Send(r.Id, RagdollNetProtocol.Skills(session.Match, skillOut), false);
-            }
-            // R697: and to each spectator, from the moment it last confirmed.
-            foreach (var id in session.Spectators)
-            {
-                if (!watchers.TryGetValue(id, out var w)) watchers[id] = w = new Watcher();
-                ushort acked = w.AckSet ? w.EventAck : unchecked((ushort)(eventLog.First - 1));
-                eventLog.After(acked, fit, eventBatch);
-                skillOut.Events.Clear();
-                skillOut.Events.AddRange(eventBatch);
-                Send(id, RagdollNetProtocol.Skills(session.Match, skillOut), false);
+                Post(id, RagdollNetProtocol.Skills(session.Match, skillOut), false, more);
             }
         }
 
@@ -1189,6 +1441,7 @@ namespace ChessFight.RagdollLab.Net
                 Ux = e.normal.x, Uy = e.normal.y, Uz = e.normal.z,
                 Count = (byte)Mathf.Clamp(e.count, 0, 255), Size = e.size,
                 Source = e.source is SkillTripwire wire && wire != null ? wire.NetId : (ushort)0,
+                KeepMs = SkillFxEvent.KeepMs(e.kind),
             }, NowMs());
         }
 
@@ -1232,8 +1485,7 @@ namespace ChessFight.RagdollLab.Net
             reliable |= finish != null && finish.Winner != PawnRushFinish.None;
             WriteSeats(reliable);
             byte[] bytes = state.Write(session.Match);
-            foreach (var id in session.Roster.Keys) Send(id, bytes, reliable);
-            foreach (var id in session.Spectators) Send(id, bytes, reliable);
+            for (int i = 0; i < receivers.Count; i++) Post(Receiver(i), bytes, reliable, false);
         }
 
         // R538: each seat's checkpoint and piece into this state - the players in the match and those away - when
@@ -1266,21 +1518,28 @@ namespace ChessFight.RagdollLab.Net
             state.SeatCount = carry ? count : 0;
         }
 
+        bool Reaches(ulong id) => id != session.Self && !BotIdentity.IsBot(id) && session.IsPeer(id);
+
         /// <summary>False when <paramref name="id"/> is no one to send to (this PC, a bot, not in the room).</summary>
         bool Send(ulong id, byte[] bytes, bool reliable)
         {
-            if (id == session.Self || !session.IsPeer(id) || BotIdentity.IsBot(id)) return false;
+            if (!Reaches(id)) return false;
+            Post(id, bytes, reliable, false);
+            return true;
+        }
+
+        /// <summary>R1134: one message to somebody who is there (<see cref="Reaches"/>). <paramref name="more"/>: another one to
+        /// the same player follows in this tick and takes this one along (SteamSend.Held).</summary>
+        void Post(ulong id, byte[] bytes, bool reliable, bool more)
+        {
             sentBytes += bytes.Length;
-            var identity = new SteamNetworkingIdentity();
-            identity.SetSteamID64(id);
             var handle = GCHandle.Alloc(bytes, GCHandleType.Pinned);
             try
             {
-                SteamNetworkingMessages.SendMessageToUser(ref identity, handle.AddrOfPinnedObject(), (uint)bytes.Length,
-                    SteamSend.Flags(reliable), Channel);
+                SteamPeer.Send(session, id, handle.AddrOfPinnedObject(), bytes.Length,
+                    more && !reliable ? SteamSend.Held : SteamSend.Flags(reliable), Channel);
             }
             finally { handle.Free(); }
-            return true;
         }
 
         // ------------------------------------------------------------------ receiving
@@ -1292,9 +1551,10 @@ namespace ChessFight.RagdollLab.Net
             for (int round = 0; round < 8; round++)
             {
                 int count = SteamNetworkingMessages.ReceiveMessagesOnChannel(Channel, incoming, incoming.Length);
-                // R306 [0]: the host times each input from Steam's receipt (its wait for the physics step), on this clock.
+                // R306 [0]: the host times each input from Steam's receipt (its wait for the physics step), on this clock. R1134:
+                // a client each snapshot (PlaybackDelay.RidesStops).
                 double nowSeconds = Time.realtimeSinceStartupAsDouble;
-                long nowUs = authority && count > 0 ? SteamNetworkingUtils.GetLocalTimestamp().m_SteamNetworkingMicroseconds : 0L;
+                long nowUs = count > 0 ? SteamNetworkingUtils.GetLocalTimestamp().m_SteamNetworkingMicroseconds : 0L;
                 for (int i = 0; i < count; i++)
                 {
                     try
@@ -1305,8 +1565,14 @@ namespace ChessFight.RagdollLab.Net
                         receivedBytes += msg.m_cbSize;
                         byte[] bytes = inbound.Get(msg.m_cbSize);
                         Marshal.Copy(msg.m_pData, bytes, 0, bytes.Length);
-                        if (authority)
-                            ReceiveInput(id, bytes, nowSeconds - Math.Max(0L, nowUs - msg.m_usecTimeReceived.m_SteamNetworkingMicroseconds) / 1e6);
+                        long receivedUs = msg.m_usecTimeReceived.m_SteamNetworkingMicroseconds;   // (0: Steam did not say, so now)
+                        double arrivedAt = nowSeconds - (receivedUs > 0L ? Math.Max(0L, nowUs - receivedUs) : 0L) / 1e6;
+                        // R1134: left from the match before in this room (R1048: the same number; nobody reads the channel on the
+                        // room's screen, while the players still on the result send on). Its numbers were thousands up: one old
+                        // input, and the new ones were turned away as older - the pawn stood still as long as the last match
+                        // had gone - and so were a new host's snapshots after one of the old host's.
+                        if (arrivedAt < session.StartedHere) continue;
+                        if (authority) ReceiveInput(id, bytes, arrivedAt);
                         else if (id == session.Host)
                         {
                             if (PawnRushNetState.Read(bytes, session.Match, received))
@@ -1314,12 +1580,13 @@ namespace ChessFight.RagdollLab.Net
                                 if (lastState != 0 && !RagdollNetProtocol.Newer(received.Tick, lastState)) continue;
                                 lastState = received.Tick;
                                 hostSilence.Heard(Time.realtimeSinceStartup);
+                                heardHost = true;
                                 QueueState(received);
                                 continue;
                             }
                             byte type = RagdollNetProtocol.TypeOf(bytes);
                             if (type == RagdollNetProtocol.TypeSkills) ReceiveSkills(bytes);
-                            else if (type == RagdollNetProtocol.TypeSnapshot) ReceiveSnapshot(bytes);
+                            else if (type == RagdollNetProtocol.TypeSnapshot) ReceiveSnapshot(bytes, arrivedAt);
                             else if (type == RagdollNetProtocol.TypeLoadout) ReceiveLoadout(bytes);
                         }
                     }
@@ -1396,14 +1663,25 @@ namespace ChessFight.RagdollLab.Net
         // The room's manager, once its match has begun (offline the course plays what this PC kept by itself): the loadout it
         // kept in the skill tree, played over the game's - made at once by a manager that hosts, asked of the host by one
         // that does not. Once a match (a new host goes on with the loadout it heard).
+        const float ReplayWithin = 30f;   // (s after the go: who came to manage it while it loaded, still loading then)
+        const float ReplayAgain = 10f;    // (s after the go: a new host in that time is asked once more, SetAuthority)
         bool managerReplayed;
 
         void ReplayManager()
         {
             var course = PawnRushCourseSkills.Current;
-            if (managerReplayed || course == null || !PawnRushCourseSkills.SkillTest || Spectating || !Started()) return;
-            if (!session.PrivateRoom || !session.IsManager || !runners.TryGetValue(session.Self, out var me)) return;
+            // (R1149: a manager in a spectator's seat plays nothing of its own either: kept over its own, what it changes there)
+            if (course != null && Spectating) course.PlaysOwn = false;
+            // (R1149: from the start being told, 5 s before the go and the loading screen still up - at the go everybody had seen the
+            // game's skills in the bar through the 3, 2, 1. Not before the course has taken the match's loadout, or it would take it over this)
+            if (managerReplayed || course == null || !PawnRushCourseSkills.SkillTest || Spectating || SharedStart <= 0 || !course.PlaysMatch) return;
+            if (!runners.TryGetValue(session.Self, out var me)) return;
+            // R1149: looked at once, as the match begins for this PC, by whoever manages the room then. A player the room came to
+            // later (its manager gone; 12-22: 28 changes at once in the middle of a match) or a manager who comes back into a match
+            // under way goes on with the loadout being played - and what that one changes is kept over its own, not over this.
             managerReplayed = true;
+            course.PlaysOwn = session.PrivateRoom && session.IsManager && (session.ManagedStart || sharedClock() <= SharedStart + ReplayWithin);
+            if (!course.PlaysOwn) return;
             if (authority) course.ReplaySaved((op, value) => course.EditLoadout(op, value, true, me.Pawn));
             else course.ReplaySaved(AskLoadout);
         }
@@ -1422,6 +1700,7 @@ namespace ChessFight.RagdollLab.Net
             var course = PawnRushCourseSkills.Current;
             if (course == null || !RagdollNetProtocol.ReadLoadoutAsk(bytes, session.Match, out byte seq, out byte op, out byte value) || seq == r.LoadoutSeq) return;
             r.LoadoutSeq = seq;
+            if (!r.LoadoutAsks.Take(Time.realtimeSinceStartup, 30, 15)) return;   // R1183
             bool taken = course.EditLoadout(op, value, r.Id == session.Manager && session.PrivateRoom, r.Bot ? null : r.Pawn);
             Debug.Log($"[PawnRush] 스킬트리: {session.Name(r.Id)} 님이 바꿈 ({op} = {value})" + (taken ? "" : " - 받지 않음 (방장이 아니거나 같은 값)"));
         }
@@ -1484,6 +1763,8 @@ namespace ChessFight.RagdollLab.Net
                 {
                     if (!watchers.TryGetValue(id, out var w)) watchers[id] = w = new Watcher();
                     SkillWire.TakeAck(heard.eventAck, ref w.EventAck, ref w.AckSet);
+                    w.HeardAt = Time.realtimeSinceStartup;
+                    w.LossPercent = heard.lossPercent;
                 }
                 return;
             }
@@ -1492,7 +1773,12 @@ namespace ChessFight.RagdollLab.Net
             if (RagdollNetProtocol.TypeOf(bytes) == RagdollNetProtocol.TypeUnstuck) { ReceiveUnstuck(r, bytes); return; }
             if (RagdollNetProtocol.TypeOf(bytes) == RagdollNetProtocol.TypeLoadoutAsk) { ReceiveLoadoutAsk(r, bytes); return; }
             if (!RagdollNetProtocol.ReadLabInput(bytes, session.Match, out uint sequence, out uint clientTime, out var fresh)) return;
-            if (r.Sequence != 0 && !RagdollNetProtocol.Newer(sequence, r.Sequence)) return;   // overtaken: its counts are stale
+            if (r.Sequence != 0 && !RagdollNetProtocol.Newer(sequence, r.Sequence))
+            {
+                if (!InputRestart.Is(sequence, r.Sequence, Time.realtimeSinceStartup - r.InputAt)) return;   // overtaken: its counts are stale
+                r.Synced = r.AckSet = false;   // R1134: its game began again: its counts from here, and every moment kept
+                r.UnstuckSeq = r.LoadoutSeq = r.DevClearSeq = r.DevFlySeq = 0;   // (its asks count from 1 again as well)
+            }
             if (!r.Synced)
             {
                 // Counts start where they are when the host first hears the player (after a host change too).
@@ -1517,7 +1803,7 @@ namespace ChessFight.RagdollLab.Net
             if (fresh.emoteSeq != 0 && fresh.emoteSeq != r.EmoteSeq)
             {
                 r.EmoteSeq = fresh.emoteSeq;
-                if (r.Pawn != null) r.Pawn.PlayEmote(fresh.emoteAsk);
+                if (r.Pawn != null && r.EmoteAsks.Take(Time.realtimeSinceStartup, 10, 10)) r.Pawn.PlayEmote(fresh.emoteAsk);   // R1183
             }
             r.Jump = Mathf.Min(4, r.Jump + PressCount.Take(fresh.jumps, ref r.Jumps));
             r.Shove = Mathf.Min(4, r.Shove + PressCount.Take(fresh.shoves, ref r.Shoves));
@@ -1597,7 +1883,8 @@ namespace ChessFight.RagdollLab.Net
             return inputGate.Due(Time.realtimeSinceStartupAsDouble, changed, Before.SlotsOnly ? 0d : SendSchedule.Early);
         }
 
-        void ReceiveSnapshot(byte[] bytes)
+        // arrivedAt: when Steam received it, on Time.realtimeSinceStartupAsDouble's clock (R1134, as an input's).
+        void ReceiveSnapshot(byte[] bytes, double arrivedAt)
         {
             var snap = spare.Count > 0 ? spare.Pop() : new RagdollSnapshot();
             if (!RagdollNetProtocol.ReadSnapshot(bytes, session.Match, snap) || (lastPose != 0 && !RagdollNetProtocol.Newer(snap.tick, lastPose)))
@@ -1605,12 +1892,21 @@ namespace ChessFight.RagdollLab.Net
                 spare.Push(snap);
                 return;
             }
-            int lost = lastPose != 0 ? (int)Math.Min(30u, snap.tick - lastPose - 1) : 0;
+            // R1183: every PC's obstacles run by the one server clock, so an honest host's is within seconds of this PC's own. One
+            // that is not would set every obstacle elsewhere, or have this PC plan hours of them at once: the pose stands, the time is
+            // this PC's.
+            double shared = sharedClock != null ? sharedClock() : 0;
+            if (shared > 1e9 && Math.Abs(snap.obstacleTime - shared) > StrangeClock) snap.obstacleTime = shared;
+            // R1134: all of them (it was 30 at most): a line away for two seconds is not a host that stopped (PlaybackDelay).
+            int lost = lastPose != 0 ? (int)Math.Min(100000u, snap.tick - lastPose - 1) : 0;
             lastPose = snap.tick;
             snapshotsIn++;
             snapshotBytesLast = bytes.Length;
             hostSilence.Heard(Time.realtimeSinceStartup);
-            delay.Arrived(Time.realtimeSinceStartupAsDouble * 1000d, snap.hostTimeMs, lost);
+            heardHost = true;
+            // R1134: the loading's stops say nothing about the race, and a match that went at 60 before stays as it was.
+            delay.RidesStops = bigMatch && Racing();
+            delay.Arrived(Time.realtimeSinceStartupAsDouble * 1000d, snap.hostTimeMs, lost, arrivedAt * 1000d);
             // Round trip: my input's time as the host echoes it (the newest one its physics played, R306).
             uint nowMs = NowMs();
             double echoMs = -1d;
@@ -1710,6 +2006,7 @@ namespace ChessFight.RagdollLab.Net
             {
                 obstacleOffset = target;
                 obstacleSynced = true;
+                ObstacleClock.Jumped();
             }
             else obstacleOffset += Math.Max(-0.002, Math.Min(0.002, error));
         }
@@ -1723,27 +2020,61 @@ namespace ChessFight.RagdollLab.Net
         // The start bar sinks at the match's shared start plus its countdown, by the obstacle clock, on every PC.
         void ArmStartBar()
         {
-            if (startBarSet || StartBar.Current == null || session.StartAt <= 0) return;
+            if (startBarSet || StartBar.Current == null || SharedStart <= 0) return;
             startBarSet = true;
             // QA 16 · 17 (2026-12-09): the fly-over of the course from the throne to the start comes first, then the 3, 2, 1
             // (both drawn by PawnRushIntroFly; the entrance screen no longer counts). Protocol v83 (R1051; the 12.9-test
             // build's v80): a v82 PC sinks it sooner.
-            StartBar.Current.ReleaseAtClock(session.StartAt + PawnRushIntroFly.FlySeconds + StartBar.Current.Countdown);
+            StartBar.Current.ReleaseAtClock(SharedStart + PawnRushIntroFly.FlySeconds + StartBar.Current.Countdown);
             PawnRushIntroFly.Ensure();
+        }
+
+        // R1148: the shared start is known and still ahead: the screen has opened for the 3, 2, 1 (MatchStart.OpensAhead) and this
+        // PC's player stands. Each PC holds its own, as its loading screen did until the start: nothing on the wire. (A match
+        // whose start never came - 0 - holds nobody.)
+        bool CountingIn => SharedStart > 0 && sharedClock != null && sharedClock() < SharedStart;
+
+        // 3, 2, 1 and "출발!" over the match, where no start bar does it (PawnRushIntroFly; a match's course has none).
+        void CountIn()
+        {
+            if (StartBar.Current != null || SharedStart <= 0 || sharedClock == null || ended) return;
+            double left = SharedStart - sharedClock();
+            if (left > 0) MatchCount.Warm(Loc.T("출발!"));
+            if (left > MatchStart.CountSeconds || left <= -MatchCount.GoSeconds || LoadingScreenView.Showing || SettingsWindow.IsOpen) return;
+            MatchCount.Show((float)left, (float)MatchStart.CountSeconds, Loc.T("출발!"));
         }
 
         // R508: the round's sections count from the lobby's go once it is known (before the race: the mini-games are
         // built again from it), on every PC.
         void ArmMatchStart()
         {
-            if (matchStartSet || match == null || session.StartAt <= 0) return;
+            if (matchStartSet || match == null || SharedStart <= 0) return;
             matchStartSet = true;
-            match.StartAt(session.StartAt);
+            match.StartAt(SharedStart);
+            if (finish != null) finish.StartAtClock(SharedStart);   // R1138: the race's clock counts from here too, not from the scene's start
+            lineTrial.Anew();   // R1134: every PC stops for a moment to build them, and nobody's round trip is the line's then
         }
 
         // R295: the match's shared start has passed, by the runtime's shared clock: from then on at the latest a client
         // counts its host's silence.
-        bool Started() => session.StartAt > 0 && sharedClock != null && sharedClock() >= session.StartAt;
+        bool Started() => SharedStart > 0 && sharedClock != null && sharedClock() >= SharedStart;
+
+        // R1134: the match's shared start (0: not announced yet), out of the room's text once a frame: it is read several times
+        // in each, and each reading made the text anew.
+        double SharedStart
+        {
+            get
+            {
+                if (sharedStartRead != Time.frameCount)
+                {
+                    sharedStartRead = Time.frameCount;
+                    sharedStart = session.StartAt;
+                }
+                return sharedStart;
+            }
+        }
+        double sharedStart;
+        int sharedStartRead = -1;
 
         /// <summary>The host's skills packet: the states at once (D-S4), the moments queued to play with the bodies.</summary>
         void ReceiveSkills(byte[] bytes)
@@ -1760,7 +2091,7 @@ namespace ChessFight.RagdollLab.Net
             inbox.Window(skillIn.FirstSeq);
             foreach (var e in skillIn.Events)
             {
-                if (!inbox.Accept(e.Seq)) continue;
+                if (!inbox.AcceptNext(e.Seq)) continue;
                 int at = eventQueue.Count;
                 while (at > 0 && unchecked((int)(eventQueue[at - 1].TimeMs - e.TimeMs)) > 0) at--;
                 eventQueue.Insert(at, e);
@@ -1774,7 +2105,7 @@ namespace ChessFight.RagdollLab.Net
             {
                 var pawn = PawnOf(s.Pawn);
                 if (pawn == null || !pawn.NetworkPuppet) continue;
-                pawn.ApplySkillNet(s, PawnOf);
+                pawn.ApplySkillNet(s, pawnOf);
                 seenStates.Add(pawn);
             }
             foreach (var r in runners.Values)
@@ -1835,31 +2166,31 @@ namespace ChessFight.RagdollLab.Net
             eventQueue.RemoveRange(0, n);
             foreach (var e in eventBatch)
             {
-                if (playback - e.TimeMs > StaleEventMs || e.Mode != SkillWire.ModePawnRush) continue;
-                try { Play(e); }
+                if (e.Mode != SkillWire.ModePawnRush) continue;
+                try { Play(e, playback - e.TimeMs); }
                 catch (Exception ex) { Debug.LogException(ex); }
             }
         }
 
-        void Play(SkillWireEvent w)
+        // late: how long after the poses it belongs to (ms).
+        void Play(SkillWireEvent w, double late)
         {
             var kind = (SkillFxKind)w.Kind;
             SkillTripwire wire = null;
             if (w.Source != 0) remoteWires.TryGetValue(w.Source, out wire);
+            var fx = new SkillFxEvent
+            {
+                kind = kind, by = PawnOf(w.By), target = PawnOf(w.Target), at = new Vector3(w.X, w.Y, w.Z),
+                dir = new Vector3(w.Dx, w.Dy, w.Dz), normal = new Vector3(w.Ux, w.Uy, w.Uz), count = w.Count, size = w.Size, source = wire,
+            };
+            if (!fx.Told(late)) return;   // (over a second late - but something still standing, as far on as it is: R1134)
             if (kind == SkillFxKind.BishopWire)
             {
                 if (wire == null || wire.NetFxShown) return;
                 wire.NetFxShown = true;
             }
             replaying = true;
-            try
-            {
-                RagdollPawn.RaiseSkillFx(new SkillFxEvent
-                {
-                    kind = kind, by = PawnOf(w.By), target = PawnOf(w.Target), at = new Vector3(w.X, w.Y, w.Z),
-                    dir = new Vector3(w.Dx, w.Dy, w.Dz), normal = new Vector3(w.Ux, w.Uy, w.Uz), count = w.Count, size = w.Size, source = wire,
-                });
-            }
+            try { RagdollPawn.RaiseSkillFx(fx); }
             finally { replaying = false; }
         }
 
@@ -1883,10 +2214,10 @@ namespace ChessFight.RagdollLab.Net
             hostObstacles.Sample(HostObstacleClock.Interpolate(ownFrom.obstacleTime, ownTo.obstacleTime, ownT), Time.timeAsDouble, rate);
             bool lead = ownLeadMs > 0d;
             for (int i = 0; i < to.count; i++)
-                if (!lead || to.At(i).id != session.Self) Draw(to.At(i), from, t);
+                if (!lead || to.At(i).id != session.Self) Draw(to.At(i), from, to, t);
             if (lead)
                 for (int i = 0; i < ownTo.count; i++)
-                    if (ownTo.At(i).id == session.Self) { Draw(ownTo.At(i), ownFrom, ownT); break; }
+                    if (ownTo.At(i).id == session.Self) { Draw(ownTo.At(i), ownFrom, ownTo, ownT); break; }
             presses.Drawn(NowMs(), own);
             // 32: a second's 60 snapshots trimmed at the playback time anyway; the cap only bounds a stalled playback.
             while (buffer.Count > 2 && (buffer[1].hostTimeMs < playback || buffer.Count > 32))
@@ -1910,13 +2241,14 @@ namespace ChessFight.RagdollLab.Net
             t = Mathf.Clamp01((float)((time - from.hostTimeMs) / Math.Max(1, (double)to.hostTimeMs - from.hostTimeMs)));
         }
 
-        // One pawn drawn: its pose in the later snapshot, blended from the earlier one's (a snapped pose as it is).
-        void Draw(RagdollPose b, RagdollSnapshot from, float t)
+        // One pawn drawn: its pose in the later snapshot, blended from the earlier one's (as it is when the pawn was put
+        // there in between, R1134: JumpCut).
+        void Draw(RagdollPose b, RagdollSnapshot from, RagdollSnapshot to, float t)
         {
             if (!runners.TryGetValue(b.id, out var r) || r.Pawn == null) return;
             RagdollPose a = b;
             for (int j = 0; j < from.count; j++) if (from.At(j).id == b.id) { a = from.At(j); break; }
-            if (b.snap) r.Pawn.ApplyNetworkPose(b);
+            if (JumpCut.Cuts(a.snap, b.snap, Vector3.Distance(a.hips, b.hips), (double)to.hostTimeMs - from.hostTimeMs)) r.Pawn.ApplyNetworkPose(b);
             else
             {
                 RagdollPose.Blend(a, b, t, blend);

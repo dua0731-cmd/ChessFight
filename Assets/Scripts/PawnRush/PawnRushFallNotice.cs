@@ -147,11 +147,20 @@ namespace ChessFight.PawnRush
                 GUI.DrawTexture(full, Vignette());
                 GUI.color = new Color(0f, 0f, 0f, .22f * k);
                 GUI.DrawTexture(full, Texture2D.whiteTexture);
-                float y = Screen.height * .3f;
+                // R1174: from its blame line to its bar, under whatever is up at the top (a mini-game's card comes down this far)
+                float y = HudRows.Down("fall", HudRows.Fall, Screen.height * .3f - 42 * unit, 144 * unit) + 42 * unit;
                 Shadowed(new Rect(0, y, Screen.width, 60 * unit), FallLine(mine.Cause), title, Ivory, k);
                 // 12-05, the tease loop (PawnRushTease): the enemy the host blamed for this fall, over the title.
                 string blame = BlameLine(me, mine);
-                if (blame != null) Shadowed(new Rect(0, y - 42 * unit, Screen.width, 40 * unit), blame, blamer, Blamed, k);
+                if (blame != null)
+                {
+                    // R1174: smaller where a long name or another language would run under the live ranking's list
+                    int size = blamer.fontSize;
+                    float wide = blamer.CalcSize(new GUIContent(blame)).x, room = HudRows.TopRoom;
+                    if (wide > room) blamer.fontSize = Mathf.Max(1, Mathf.FloorToInt(size * room / wide));
+                    Shadowed(new Rect(0, y - 42 * unit, Screen.width, 40 * unit), blame, blamer, Blamed, k);
+                    blamer.fontSize = size;
+                }
                 Shadowed(new Rect(0, y + 58 * unit, Screen.width, 30 * unit), Loc.T("체크포인트로 돌아갑니다"), line, Brass, k);
                 if (mine.Delay > .3f)
                 {
@@ -172,8 +181,8 @@ namespace ChessFight.PawnRush
                     GUI.DrawTexture(full, Texture2D.whiteTexture);
                 }
                 float fade = Mathf.Clamp01((BackSeconds - back) / .4f);
-                Shadowed(new Rect(0, Screen.height * .3f + 14 * unit, Screen.width, 40 * unit),
-                    Loc.T(backCause == Cause.Zone ? "상대 진영입니다 · 체크포인트에서 다시 출발!" : "체크포인트에서 다시 출발!"), line, Ivory, fade);
+                Shadowed(new Rect(0, HudRows.Down("fall", HudRows.Fall, Screen.height * .3f + 14 * unit, 40 * unit), Screen.width, 40 * unit),
+                    Loc.T(backCause == Cause.Zone ? "상대 진영입니다. 체크포인트에서 다시 출발!" : "체크포인트에서 다시 출발!"), line, Ivory, fade);
             }
             GUI.color = old;
         }
@@ -187,11 +196,11 @@ namespace ChessFight.PawnRush
             if (!PawnRushTease.FallBlame(c.gameObject, drop.At - 1f, out var b)) return null;
             string who = Loc.T(ChessPieces.Name(b.ByPiece)) + " " + b.ByName;
             // 12-05 merge (종합안 2절): a fall a skill made names the skill too - "룩 철수의 핀!에 떨어졌어요!". The name comes
-            // with the blame (PawnRushTease.BlameNote.SkillName, filled where the skill book is seen); skill names are not
-            // translated anywhere in the game, so it goes in as the book has it.
+            // with the blame (PawnRushTease.BlameNote.SkillName, filled where the skill book is seen).
             // (12-05 review: the name's own "!" and "~" off and the name in quotes - "룩 철수의 '무엄하다'에 떨어졌어요!", not
             // "무엄하다!에".)
-            string skill = b.SkillName != null ? b.SkillName.TrimEnd('!', '~', ' ', '?') : "";
+            // (R1174: the skill's name in the language shown; the table has the match's skills since the codex.)
+            string skill = b.SkillName != null ? Loc.T(b.SkillName).TrimEnd('!', '~', ' ', '?', '\uff01') : "";
             if (b.How == PawnRushTease.BlameHow.Skill && b.Skill != 0 && skill.Length > 0)
             {
                 skill = "'" + skill + "'";

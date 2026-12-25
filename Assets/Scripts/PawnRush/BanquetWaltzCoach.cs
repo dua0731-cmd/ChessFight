@@ -74,7 +74,7 @@ namespace ChessFight.PawnRush
                         float w = Wait(clock, BanquetWaltz.AlightAt + (k - couple) * period, BanquetWaltz.Lap);
                         wait = w < 0f ? -1f : Mathf.Min(wait, w);
                     }
-                    Say(wait, "지금! 옷깃을 놓고 단상으로 걸어 내리기", "단상 앞에 멈출 때까지 {0}초 · 옷깃을 잡고 기다리기");
+                    Say(wait, "지금! 옷깃을 놓고 단상으로 걸어 내리기", "단상 앞에 멈출 때까지 {0}초, 옷깃을 잡고 기다리기");
                     return;
                 }
             }
@@ -106,7 +106,7 @@ namespace ChessFight.PawnRush
                 {
                     double at = Down(clock, from, 1), cycle = 2.0 * BanquetWaltz.Period;
                     for (int k = 0; k < BanquetWaltz.Couples && BanquetWaltz.CoupleAt(mine.Dance(at), 1) != mine.Couple; k++) at += cycle;
-                    Say(at <= clock ? -1f : (float)(at - clock), "지금! 금 발판을 건너 단상으로 내리기", "단상 앞에 멈출 때까지 {0}초 · 난간 안에서 기다리기");
+                    Say(at <= clock ? -1f : (float)(at - clock), "지금! 금 발판을 건너 단상으로 내리기", "단상 앞에 멈출 때까지 {0}초, 난간 안에서 기다리기");
                     return;
                 }
             }
@@ -150,7 +150,7 @@ namespace ChessFight.PawnRush
             float size = 16f * s, need = HudGlass.Width(line, HudGlass.Body, size, true) + 48f * s;
             float width = Mathf.Min(need, Screen.width - 16f), h = 34f * s;
             if (need > width) size *= width / need;
-            var box = new Rect((Screen.width - width) * .5f, Screen.height * .62f, width, h);
+            var box = new Rect((Screen.width - width) * .5f, HudRows.Down("waltz", HudRows.Waltz, Screen.height * .62f, h), width, h);
             HudGlass.Shadow(box, s, 6f, 2f, .35f);
             HudGlass.Box(box, s);
             float edge = Mathf.Max(1f, s);

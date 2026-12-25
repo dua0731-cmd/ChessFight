@@ -473,13 +473,14 @@ namespace ChessFight.RagdollLab
 
         Material thrownMat;
 
-        /// <summary>A copy of the bishop's sword to throw (point along +z, its middle at the origin); the forged stake if
-        /// there is no sword model.</summary>
-        Stake NewStake(float side)
+        /// <summary>A copy of the bishop's sword to throw (point along +z, its middle at the origin), with a skin on that very
+        /// skin (R1135); the forged stake if there is no sword model.</summary>
+        Stake NewStake(float side, SwordFightSkills by)
         {
+            var skin = by != null && by.Fighter != null ? by.Fighter.Skin : null;
             var go = new GameObject("Thrown sword");
             go.transform.SetParent(kit.root, false);
-            var prefab = Resources.Load<GameObject>("SwordFightSwords/" + PieceKind.Bishop);
+            var prefab = skin != null ? skin : Resources.Load<GameObject>("SwordFightSwords/" + PieceKind.Bishop);
             var mf = prefab != null ? prefab.GetComponentInChildren<MeshFilter>() : null;
             if (mf == null || mf.sharedMesh == null)
             {
@@ -499,7 +500,7 @@ namespace ChessFight.RagdollLab
             model.SetParent(go.transform, false);
             model.GetComponent<MeshFilter>().sharedMesh = mf.sharedMesh;
             var r = model.GetComponent<MeshRenderer>();
-            r.sharedMaterial = thrownMat;
+            r.sharedMaterial = skin != null ? skin.GetComponentInChildren<Renderer>().sharedMaterial : thrownMat;
             r.receiveShadows = false;
             // Exported standing up (+Y, pommel down): laid along +z, point first, its middle at the origin.
             model.SetLocalPositionAndRotation(new Vector3(0f, 0f, -b.center.y * ThrownSwordSize), Quaternion.Euler(90f, 0f, 0f));
@@ -609,7 +610,7 @@ namespace ChessFight.RagdollLab
             kit.Keep(s, "bishop real stakes", () =>
             {
                 var fx = new Kit.Fx();
-                var stakes = new[] { NewStake(-1f), NewStake(1f) };
+                var stakes = new[] { NewStake(-1f, s), NewStake(1f, s) };
                 bool glinted = false;
                 fx.end = () => { foreach (var k in stakes) if (k.t != null) Destroy(k.t.gameObject); };
                 fx.step = (x, d) =>
@@ -642,7 +643,7 @@ namespace ChessFight.RagdollLab
         /// </summary>
         void DriveStakes(SwordFightSkills by, Vector3 feet, Vector3 dir, RagdollPawn target, Func<bool> held, float fly)
         {
-            var stakes = new[] { NewStake(-1f), NewStake(1f) };
+            var stakes = new[] { NewStake(-1f, by), NewStake(1f, by) };
             foreach (var k in stakes)
             {
                 Vector3 from;
@@ -862,7 +863,7 @@ namespace ChessFight.RagdollLab
             if (king == null) return;
             Vector3 feet = Kit.FloorUnder(king.Hips.position, 0.6f);
             Vector3 dir = bishop != null ? bishop.Dir : Kit.FlatDir(king.Facing, Vector3.forward);
-            var stakes = new[] { NewStake(-1f), NewStake(1f) };
+            var stakes = new[] { NewStake(-1f, bishop), NewStake(1f, bishop) };
             var spin = new Vector3[2];
             var vel = new Vector3[2];
             foreach (var k in stakes)

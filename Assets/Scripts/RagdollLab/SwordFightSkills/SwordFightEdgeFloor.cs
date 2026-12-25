@@ -73,6 +73,9 @@ namespace ChessFight.RagdollLab
         public bool Hidden;
         /// <summary>R149: a rook's chunk is cut along this grid (the board's squares), 0 = anywhere.</summary>
         public float Snap;
+        /// <summary>R1135 ⑤: where the floor's middle is, looked for from 20 m over it (a match and the test bed: the scene's middle;
+        /// the lobby's codex stands its board far off, CodexSkillShow).</summary>
+        public Vector3 Centre;
 
         public bool Found { get; private set; }
         /// <summary>The floor's top, x / z.</summary>
@@ -117,7 +120,7 @@ namespace ChessFight.RagdollLab
             Found = false;
             // R655: the highest box first (RaycastAll's order is none), and never one of this floor's own boxes round a
             // hole (they are destroyed at the frame's end, so one could be found as the floor and take the board with it).
-            var hits = Physics.RaycastAll(new Vector3(0f, 20f, 0f), Vector3.down, 60f, ~0, QueryTriggerInteraction.Ignore);
+            var hits = Physics.RaycastAll(Centre + new Vector3(0f, 20f, 0f), Vector3.down, 60f, ~0, QueryTriggerInteraction.Ignore);
             Array.Sort(hits, (x, y) => x.distance.CompareTo(y.distance));
             foreach (var h in hits)
             {

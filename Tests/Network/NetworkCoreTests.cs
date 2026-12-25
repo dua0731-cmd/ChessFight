@@ -125,7 +125,7 @@ public static class NetworkCoreTests
         for (int st = 0; st < s.StationCount; st++)
         {
             s.Game[st] = (sbyte)(st == 3 ? -1 : st);
-            s.Progress[st] = st * 0.3f;
+            s.Progress[st] = st * 0.31f;   // (R1134: not 0.3 - 0.3 x 65535 is a half, which Mono and .NET round apart)
             s.Completed[st] = st == 1;
             s.BlockLength[st] = st * 9;
             for (int k = 0; k < s.BlockLength[st]; k++) s.Block[st][k] = (byte)(st * 50 + k * 7);
@@ -163,7 +163,11 @@ public static class NetworkCoreTests
     // The other five are the ones pinned at R297.
     // JY-skill-lab: the busy skills packet (the eighth) again - each state carries the skill under way and two more
     // slots' cooldowns (3d8feeaec99034d7 before).
-    const string Golden = "5692cf432cb34ea9 1bc69825b8c5743e a58dbecbc6b998b2 93eb863d4250712f 8286075e86dc6fe2 d8194986b34e5938 6aa7acd5e02fe864 "
+    // R1131: the two course states (the sixth and the seventh) are CFP7's - a new magic and an eagle count in the header
+    // (d8194986b34e5938 6aa7acd5e02fe864 before).
+    // R1134: the sixth again - its progress no longer lies on a rounding half, which came out as 3b192f31aeaa8e6c with one
+    // runtime and as ff0482567a48188d with another.
+    const string Golden = "5692cf432cb34ea9 1bc69825b8c5743e a58dbecbc6b998b2 93eb863d4250712f 8286075e86dc6fe2 ae3f5c09b1460a97 cc6ec05c55530027 "
                           + "27e6017943dc857c 0a5aaf2e798a59b6 52d23acd7ef29404";
     // The Royal Carriage Yard's four roaming carriages as RoyalCarriageYard and CarriageFleet build them (R286, R287):
     // RoamingFleet.Yard, the yard the seeds are vetted on; the map checks its own fleet against it.
@@ -509,6 +513,145 @@ public static class NetworkCoreTests
     {
         try
         {
+            // R1135: 도전과제 · 꾸미기 (from JY-steam's R1131).
+            Test("R1135 꾸미기's collection: crowns, no wrong slot, worn and saved", () => {
+                var bag = CourtInventory.Read(null);
+                Check(bag.Balance == 3 && bag.Owned(4) && bag.Wearing(6) && CourtInventory.SwordOf(bag.Look, PieceKind.King) == -1, "what everyone starts with: a ride, a spray, each piece's own sword");
+                Check(!bag.Equip(-1) && !bag.Purchase(200) && !bag.Purchase(2) && !bag.Equip(2) && !bag.Equip(35) && !bag.Equip(5), "no such item (0-3 are gone), or not owned");
+                Check(!bag.Purchase(37) && !bag.Purchase(8) && bag.Balance == 3, "a prize is not for sale; too dear");
+                Check(bag.Purchase(36) && bag.Balance == 0 && !bag.Purchase(36), "bought once");
+                Check(!bag.Purchase(5) && bag.Equip(36) && bag.Equip(4) && !bag.Equip(7), "a sword and a ride worn; an emote needs a key");
+                var read = CourtInventory.Read(bag.Encode());
+                Check(read.Wearing(36) && read.Wearing(4) && read.Wearing(6) && read.Balance == 0 && read.Look == bag.Look, "all kept");
+                Check(read.Equip(4) && read.Equipped(CourtInventory.Ride) == -1 && read.Equip(36) && !read.Wearing(36), "taken off again");
+                Check(CourtInventory.Choice(0x1234, CourtInventory.Spray) == -1 && CourtInventory.Choice(-1, CourtInventory.Ride) == -1 && CourtInventory.Choice(1 << CourtInventory.LookBits | 5, CourtInventory.Ride) == -1, "junk from the network");
+                Check(CourtInventory.SwordOf(-1, PieceKind.King) == -1 && CourtInventory.SwordOf(0xF00, PieceKind.King) == -1 && CourtInventory.SwordOf(1 << CourtInventory.LookBits | 0x100, PieceKind.King) == -1, "junk for a sword too");
+                Check(CourtInventory.Read("bad data").Look == new CourtInventory().Look && !CourtInventory.Read("4:0:0:256:0:0:10001000100010001000").Wearing(35), "a broken save; an item not owned"); });
+            Test("R1142 what the matches did for the challenges: reached ones in order, once; the one that came on, over a rematch too", () => {
+                var book = new RecordBook();
+                var bag = new CourtInventory();
+                var news = new GoalNews();
+                ulong match = 0;
+                void Play(string mode, RecordResult result, int knockouts)
+                {
+                    var was = GoalNews.Read(bag);
+                    Check(book.Add(new MatchRecord { Match = ++match, Mode = mode, Result = result, Knockouts = knockouts, Ours = 5, Theirs = 5, When = match }), "a record");
+                    bag.Reconcile(book);
+                    news.Note(was, bag);
+                }
+                Check(!news.TakeStep(out _, out _, out _) && news.Reached.Count == 0, "nothing played, nothing to tell");
+                Play(GameModes.SwordFight.Key, RecordResult.Loss, 3);
+                Check(news.Reached.SequenceEqual(new[] { 0, 3 }), "the first match with three knocked out reaches two");
+                Check(news.TakeStep(out int goal, out int from, out int to) && goal == 1 && from == 0 && to == 1, "and the five matches come on");
+                Check(!news.TakeStep(out _, out _, out _), "told once");
+                news.Told(0);
+                Play(GameModes.KingRush.Key, RecordResult.Win, 0);
+                Play(GameModes.KingRush.Key, RecordResult.Win, 0);
+                Check(news.Reached.SequenceEqual(new[] { 3 }), "what is not told stays; what was told does not come back");
+                Check(news.TakeStep(out goal, out from, out to) && goal == 1 && from == 1 && to == 3, "two matches before the lobby are one step, of the one nearest its end");
+                Play(GameModes.KingRush.Key, RecordResult.Win, 0);
+                Play(GameModes.KingRush.Key, RecordResult.Win, 0);
+                Check(news.Reached.SequenceEqual(new[] { 1, 3 }), "reached over a rematch");
+                Check(news.TakeStep(out goal, out from, out to) && goal == 2 && from == 2 && to == 4, "a reached one is no step");
+                Play(GameModes.SwordFight.Key, RecordResult.Loss, 1);
+                Check(!news.TakeStep(out _, out _, out _), "a match that brought nothing on"); });
+            Test("R1135 the cards' files: a picture of every item but the sprays and of the twelve pieces, a model of each sword skin", () => {
+                string resources = null;
+                for (var dir = new System.IO.DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory); dir != null && resources == null; dir = dir.Parent)
+                {
+                    var p = System.IO.Path.Combine(dir.FullName, "Assets", "Resources");
+                    if (System.IO.Directory.Exists(p)) resources = p;
+                }
+                Check(resources != null, "Assets/Resources not found");
+                Func<string, bool> card = name => System.IO.File.Exists(System.IO.Path.Combine(resources, "Menu", "Goods", name + ".png"));
+                for (int i = 0; i < CourtInventory.Count; i++)
+                    if (CourtInventory.Kind(i) >= 0 && CourtInventory.Kind(i) != CourtInventory.Spray)
+                        Check(card("Item_" + i), "no picture of item " + i + " (ChessFight > Lobby > 꾸미기 카드 그림 찍기)");
+                foreach (var kind in new[] { PieceKind.King, PieceKind.Queen, PieceKind.Rook, PieceKind.Bishop, PieceKind.Knight, PieceKind.Pawn })
+                    Check(card(kind + "_White") && card(kind + "_Black"), "no picture of the " + kind);
+                Check(System.IO.Directory.GetFiles(System.IO.Path.Combine(resources, "SwordFightSkins"), "*.prefab").Length == CourtInventory.SwordSets * CourtInventory.SwordPieces, "a model for each sword"); });
+            Test("R1135 sword skins: each one piece's own, five worn at once, in the look others get; a save from before them", () => {
+                var order = new[] { PieceKind.King, PieceKind.Queen, PieceKind.Rook, PieceKind.Bishop, PieceKind.Knight };
+                for (int i = CourtInventory.Swords; i < CourtInventory.Count; i++)
+                {
+                    int n = i - CourtInventory.Swords;
+                    Check(CourtInventory.Kind(i) == CourtInventory.Blade && CourtInventory.Fighter(i) == order[n % 5] && CourtInventory.Set(i) == n / 5, "whose it is, and its set");
+                    Check(CourtInventory.Sword(order[n % 5], n / 5) == i, "and back");
+                }
+                Check(CourtInventory.Count == 50 && CourtInventory.Sword(PieceKind.Pawn, 0) == -1 && CourtInventory.Sword(PieceKind.King, 3) == -1 && CourtInventory.Sword(PieceKind.King, -1) == -1, "none for the pawn; no fourth set");
+                var bag = new CourtInventory().TestCopy();
+                Check(bag.Equip(35) && bag.Equip(41) && bag.Equip(47) && bag.Equip(38) && bag.Equip(44) && bag.Equip(8) && bag.Equip(9), "a sword for each piece, a ride, a spray");
+                int look = bag.Look;
+                Check(look > 0 && look >> CourtInventory.LookBits == 0, "fits its bits");
+                Check(CourtInventory.SwordOf(look, PieceKind.King) == 35 && CourtInventory.SwordOf(look, PieceKind.Queen) == 41 && CourtInventory.SwordOf(look, PieceKind.Rook) == 47
+                    && CourtInventory.SwordOf(look, PieceKind.Bishop) == 38 && CourtInventory.SwordOf(look, PieceKind.Knight) == 44 && CourtInventory.SwordOf(look, PieceKind.Pawn) == -1, "each piece's own there");
+                Check(CourtInventory.Choice(look, CourtInventory.Ride) == 8 && CourtInventory.Choice(look, CourtInventory.Spray) == 9 && CourtInventory.Choice(look, CourtInventory.Blade) == -1, "the ride and the spray");
+                Check(bag.Equip(45) && !bag.Wearing(35) && CourtInventory.SwordOf(bag.Look, PieceKind.King) == 45 && CourtInventory.SwordOf(bag.Look, PieceKind.Queen) == 41, "another for the king changes only his");
+                Check(CourtInventory.Choice(CourtInventory.Read(bag.Encode()).Look, CourtInventory.Spray) == -1, "spray 9 is a goal's prize: a save without the goal does not have it");
+                Check(bag.Equip(6) && CourtInventory.Read(bag.Encode()).Look == bag.Look, "all of it kept");
+                // before the skins: sword 2 bought (3 crowns) and in the hand, ride 4 and spray 6
+                var old = CourtInventory.Read("3:3:85:1875:0:0:10001000100010001000");
+                Check(old.Balance == 6 && old.Wearing(4) && old.Wearing(6) && !old.Owned(2) && CourtInventory.SwordOf(old.Look, PieceKind.King) == -1, "its crowns back, the ride and the spray still on"); });
+            Test("R1135 도전과제: finished matches only, a rejoined one once, rooms and every version count", () => {
+                var bag = new CourtInventory();
+                var book = new RecordBook();
+                var pr = GameModes.KingRush.Key;
+                var sf = GameModes.SwordFight.Key;
+                var hold = RecordBuild.Left(pr, PieceKind.Pawn, 3, 3); hold.Match = 1;
+                Check(book.Hold(hold) && !bag.Reconcile(book) && !bag.Owned(10) && bag.Balance == 3, "nothing for leaving");
+                var first = new MatchRecord { Match = 1, Mode = pr, Result = RecordResult.Win };
+                Check(book.Add(first) && bag.Reconcile(book) && bag.Owned(10) && bag.Balance == 4, "the match finished after all");
+                Check(!book.Add(first) && !bag.Reconcile(book) && !CourtInventory.Read(bag.Encode()).Reconcile(RecordBook.Decode(book.Encode())), "never paid twice");
+                for (int i = 1; i < 10; i++)
+                    Check(book.Add(new MatchRecord { Match = (ulong)(1 + i), Custom = i % 2 == 0, Mode = GameModes.PawnRushVersions[i % GameModes.PawnRushVersions.Length].Key, Result = RecordResult.Win }), "nine more wins");
+                Check(bag.Reconcile(book) && bag.Progress(1) == 5 && bag.Owned(37) && bag.Owned(9) && !bag.Owned(39) && bag.Balance == 13, "the three goals of 폰 러쉬");
+                Check(book.Add(new MatchRecord { Match = 11, Mode = sf, Result = RecordResult.Loss, Knockouts = 2 }) && bag.Reconcile(book) && bag.Progress(3) == 2 && !bag.Owned(39), "a loss counts");
+                Check(book.Add(new MatchRecord { Match = 12, Mode = sf, Result = RecordResult.Draw, Custom = true, Knockouts = 1 }) && bag.Reconcile(book) && bag.Owned(39), "a draw in a room counts");
+                Check(bag.Purchase(35) && bag.Purchase(5) && bag.Purchase(8) && bag.Balance == 4, "all three bought");
+                foreach (int i in new[] { 4, 5, 6, 8, 9, 10, 35, 37, 39 })
+                    Check(CourtInventory.Read(bag.Encode()).Owned(i), "all of it kept");
+                for (int i = 0; i < RecordBook.Kept; i++) book.Add(new MatchRecord { Match = (ulong)(100 + i), Mode = sf, Result = RecordResult.Loss });
+                var reload = CourtInventory.Read(bag.Encode());
+                Check(reload.Reconcile(RecordBook.Decode(book.Encode())) && reload.Balance == 4 + RecordBook.Kept && !reload.Reconcile(book), "matches the list no longer keeps count"); });
+            Test("R1135 emote keys: the free one on Ctrl+1, a bought one on the first empty key, swapped, cleared and kept", () => {
+                var bag = new CourtInventory();
+                var book = new RecordBook();
+                for (int i = 0; i < 35; i++) book.Add(new MatchRecord { Match = (ulong)(i + 1), Mode = GameModes.KingRush.Key, Result = RecordResult.Loss });
+                bag.Reconcile(book);
+                int opening = bag.Balance;
+                for (int page = 0; page < CourtInventory.Pages; page++)
+                {
+                    int free = CourtInventory.Show(page, 1);
+                    var piece = CourtInventory.Performer(free);
+                    Check(bag.Owned(free) && !bag.Purchase(free) && bag.BoundTo(free) == 1 && bag.NativeKey(piece, 2) == 0, "the free one on Ctrl+1, the rest empty");
+                    for (int n = 2; n <= 5; n++)
+                    {
+                        int item = CourtInventory.Show(page, n);
+                        Check(!bag.Assign(item, 1) && bag.Purchase(item) && !bag.Purchase(item), "bought first, once");
+                        Check(bag.BoundTo(item) == n, "on the first empty key: five keys for a piece's five (the user 2026-12-01)");
+                        Check(EmoteSlots.EmoteOf(CourtInventory.Native(item)) == n - 1, "the piece's own animation");
+                    }
+                    int last = CourtInventory.Show(page, 5);
+                    Check(bag.Assign(last, 1) && bag.NativeKey(piece, 1) == 5 && bag.BoundTo(free) == 5, "the two change places");
+                    bag = CourtInventory.Read(bag.Encode());
+                    Check(bag.BoundTo(last) == 1 && bag.BoundTo(CourtInventory.Show(page, 2)) == 2 && bag.BoundTo(free) == 5, "kept");
+                    Check(bag.Assign(last, 0) && bag.Assign(free, 1) && bag.NativeKey(piece, 5) == 0 && bag.NativeKey(piece, 1) == 1, "moved to an empty key, its old one left empty");
+                    Check(bag.Assign(last, 1) && !bag.Wearing(free), "one that had no key takes a key over");
+                    Check(!bag.Assign(last, 6) && !bag.Assign(last, 1), "no sixth key; already there");
+                }
+                Check(bag.Balance == opening - 20 && bag.NativeKey(PieceKind.King, 1) == 0, "one crown each");
+                var pawn = PieceKind.Pawn;
+                for (int n = 1; n <= 5; n++) bag.Assign(CourtInventory.Show(0, n), 0);
+                Check(bag.NativeKey(pawn, 1) == 0 && CourtInventory.Read(bag.Encode()).NativeKey(pawn, 1) == 0, "all of them emptied stay empty");
+                string old = new CourtInventory().Encode();
+                old = old.Substring(0, old.LastIndexOf(':') + 1);
+                Check(CourtInventory.Read(old + new string('0', 20)).NativeKey(pawn, 1) == 1, "a save from before: the free one on its key");
+                var four = CourtInventory.Read(old + "0100" + new string('0', 16));
+                Check(four.NativeKey(pawn, 1) == 0 && four.NativeKey(pawn, 2) == 1 && four.NativeKey(PieceKind.Rook, 1) == 1, "a save with four keys a piece");
+                var bare = new CourtInventory();
+                var copy = bare.TestCopy();
+                for (int i = 0; i < CourtInventory.Count; ++i) Check(copy.Owned(i) == CourtInventory.Kind(i) >= 0, "all open to try");
+                Check(!bare.Owned(11) && !bare.Owned(8) && copy.Balance == bare.Balance && copy.NativeKey(pawn, 1) == 1, "the real one untouched"); });
             Test("R1109 Sword Fight on the result stage: the ribbon is the falls caused, most first, the best decides; a side's count is its score", () => {
                 var r = new MatchResult { Sword = true, WinningTeam = 1 };
                 r.Score[0] = 3; r.Score[1] = 11;
@@ -536,6 +679,15 @@ public static class NetworkCoreTests
                 Check(!RankGuard.Growth(new ModeTotals { RankedGames = 5, RankedWins = 6 }, null, 5, out _), "more wins than matches");
                 Check(RankGuard.Growth(new ModeTotals { RankedGames = 2, RankedWins = 1 }, null, 0, out _), "no Steam line, two of slack");
                 Check(RankGuard.Growth(new ModeTotals(), null, 0, out _), "nothing at all");
+            });
+            Test("R1138 rank guard: a ranked match left (up as a loss already) and won after coming back goes up, a win out of nothing does not", () => {
+                var steam = new ModeTotals { RankedGames = 31, RankedWins = 15 };   // the match left among them
+                var won = new ModeTotals { RankedGames = 31, RankedWins = 16 };
+                Check(RankGuard.Growth(won, steam, 1, out _), "the win takes the left match's place");
+                Check(!RankGuard.Growth(won, steam, 0, out _), "a win more, no match more and none started");
+                Check(!RankGuard.Growth(new ModeTotals { RankedGames = 31, RankedWins = 17 }, steam, 1, out _), "two wins from one match");
+                Check(RankGuard.Growth(new ModeTotals { RankedGames = 32, RankedWins = 17 }, steam, 2, out _), "that one and the next one won");
+                Check(!RankGuard.Growth(new ModeTotals { RankedGames = 32, RankedWins = 18 }, steam, 2, out _), "three wins from two matches");
             });
             Test("R1108 rank guard: the seal reads its own book, not an edited one, another owner's or other matches still to go", () => {
                 string book = new RecordBook().Encode(), pending = RankGuard.PendingText(1, 2);
@@ -589,7 +741,7 @@ public static class NetworkCoreTests
                 // R679: a section round's briefing line for every game, two clauses, and no count in it (R543 sizes the games)
                 Check(PawnRushMissions.HowTo.Length == PawnRushMissions.Count, "a briefing line for every game");
                 foreach (var how in PawnRushMissions.HowTo)
-                    Check(how.Split(new[] { " · " }, StringSplitOptions.None).Length == 2 && !System.Text.RegularExpressions.Regex.IsMatch(how, "(?<!×)[0-9]+(칸|개|장|바퀴|번| m)"), "two clauses and no count (H's 3×3 is a shape): " + how);
+                    Check(how.Split('\n').Length == 2 && !System.Text.RegularExpressions.Regex.IsMatch(how, "(?<!×)[0-9]+(칸|개|장|바퀴|번| m)"), "two clauses and no count (H's 3×3 is a shape): " + how);
                 int last1 = -1, last2 = -1;
                 for (int seed = 0; seed < 1000; seed++)
                 {
@@ -619,6 +771,26 @@ public static class NetworkCoreTests
                 for (int i = 0; i < 50; i++) Check(a.Next(10) == b.Next(10), "same seed");
                 Check(SeededSchedule.Hash(7, 2) != SeededSchedule.Hash(7, 3) && SeededSchedule.Hash(7, 2) != SeededSchedule.Hash(8, 2), "mixed");
                 Check(PawnRushSections.SectionSeed(5, 2) != PawnRushSections.SectionSeed(5, 4), "slots differ"); });
+            Test("R1138 a room that plays on: the first match's seed as before, another course for the matches after it", () => {
+                var games = new[] { 100, 101, 102, 103, 104, 105, 106, 107, 108, 109 };
+                var options = new[] { new[] { 0, 1, 2, 3, 4 }, games, new[] { 10, 11, 12, 13, 14 }, games, new[] { 20, 21, 22, 23 }, new[] { 30 } };
+                int same = 0, rooms = 300, rounds = 4;
+                for (int i = 0; i < rooms; i++)
+                {
+                    ulong room = 109775240000000000UL + (ulong)i * 7919UL;
+                    Check(PawnRushSections.MatchSeed(room, 0) == PawnRushSections.MatchSeed(room) && PawnRushSections.MatchSeed(room, -1) == PawnRushSections.MatchSeed(room), "the first match keeps its seed");
+                    var seen = new HashSet<int>();
+                    string last = "";
+                    for (int round = 0; round <= rounds; round++)
+                    {
+                        int seed = PawnRushSections.MatchSeed(room, round);
+                        Check(seen.Add(seed) && seed == PawnRushSections.MatchSeed(room, round), "a seed of its own, the same wherever it is worked out");
+                        string course = string.Join(",", PawnRushSections.Choose(seed, options));
+                        if (course == last) same++;
+                        last = course;
+                    }
+                }
+                Check(same <= rooms * rounds / 100, "the course of the match before again: " + same + " of " + rooms * rounds); });
             Test("Pawn Rush round: one prefab per section, shared games once a round, the previous pick left out", () => {
                 Check(PawnRushSections.Kind.Length == PawnRushSections.SlotCount && PawnRushSections.SlotNames.Length == PawnRushSections.SlotCount, "tables");
                 // R688: six sections - obstacle, mini-game, obstacle, mini-game, obstacle, the ending.
@@ -1628,37 +1800,55 @@ public static class NetworkCoreTests
                 Check(worstPaddle >= .05, "the buckets 5 cm and more off the paddles: " + worstPaddle + " " + wherePaddle);
                 Check(worstRider >= .05, "the riders 5 cm and more off the paddles: " + worstRider + " " + whereRider);
                 Check(worstSite >= .02, "the buckets clear of the quay, the landing, its trim, the cliff and the bed: " + worstSite + " " + whereSite); });
-            Test("Royal Carriage Yard easy way (R1057): the loft hoists sit 4 s at each end from the moment it opens, carrying on from where they were with no jump, the partners still half a period apart; the clack's moment as before", () => {
+            Test("Royal Carriage Yard easy way (R1057, R1138): the loft hoists sit 4 s at each end by the clock alone, the partners half a period apart; they go over to it where both beats sit at the same end - no jump, never off sooner than the lamp said, within 16.3 s - and PCs that opened it at different moments move alike from then on; the clack's moment as before", () => {
                 var a = SortingYardRules.YardHoist(false);
                 var b = SortingYardRules.YardHoist(true);
-                double half0 = a.Down + a.Move;
+                var ea = SortingYardRules.Eased(a, 4.0);
+                var eb = SortingYardRules.Eased(b, 4.0);
+                double p = SortingYardRules.Period(ea), half0 = a.Down + a.Move, longest = 0.0, all = 0.0;
+                int n = 0, alike = 0;
+                Check(ea.Down == 4.0 && eb.Down == 4.0 && ea.Move == a.Move && Math.Abs(p - 11.0) < 1e-9, "4 s at each end, as quick between: an 11 s round");
                 foreach (double start in new[] { 0.0, 1762000003.25 })
                 {
                     for (double t = start; t < start + 20; t += .07)
                         Check(Math.Abs(SortingYardRules.SwapAt(a, t) - (Math.Floor(t / half0) * half0 + a.Down)) < 1e-9, "the clack as before with no phase");
                     double tol = start > 0 ? 2e-5 : 1e-9;   // a double's step at Unix time, times the plates' speed
-                    for (double from = start; from < start + 8; from += .13)
+                    // In 407 s the two beats (7.4 and 11 s) have met in every way they can: every moment to open it.
+                    double before = start;
+                    for (double from = start; from < start + 407; from += .01)
                     {
-                        var ea = SortingYardRules.Eased(a, from, 4.0);
-                        var eb = SortingYardRules.Eased(b, from, 4.0);
-                        double p = SortingYardRules.Period(ea);
-                        Check(ea.Down == 4.0 && eb.Down == 4.0 && ea.Move == a.Move && Math.Abs(p - 11.0) < 1e-9, "4 s at each end, as quick between: an 11 s round");
-                        Check(Math.Abs(SortingYardRules.Top(ea, from) - SortingYardRules.Top(a, from)) < tol && Math.Abs(SortingYardRules.Top(eb, from) - SortingYardRules.Top(b, from)) < tol, "where it was");
+                        double over = SortingYardRules.EasedFrom(a, ea, from);
+                        Check(over >= from && over >= before - 2e-4, "not before it opened, nor before one opened sooner");
+                        before = over;
+                        longest = Math.Max(longest, over - from);
+                        all += over - from;
+                        n++;
+                        Check(Math.Abs(SortingYardRules.Top(ea, over) - SortingYardRules.Top(a, over)) < tol && Math.Abs(SortingYardRules.Top(eb, over) - SortingYardRules.Top(b, over)) < tol, "both pallets where the slow beat has them");
+                        Check(SortingYardRules.IsDown(a, over) == SortingYardRules.IsDown(ea, over) && SortingYardRules.IsUp(a, over) == SortingYardRules.IsUp(ea, over)
+                              && (SortingYardRules.IsDown(a, over) || SortingYardRules.IsUp(a, over)), "at the same end by both");
+                        Check(SortingYardRules.IsDown(a, over) ? SortingYardRules.BoardingFor(ea, over) >= SortingYardRules.BoardingFor(a, over) - 1e-6
+                                                               : SortingYardRules.ComesDownIn(ea, over) >= SortingYardRules.ComesDownIn(a, over) - 1e-6, "no sooner off than its lamp said");
+                    }
+                    for (double from = start; from < start + 407; from += 5.3)
+                    {
+                        double over = SortingYardRules.EasedFrom(a, ea, from);
+                        // Another PC: one that saw it a moment later, one that came back into the match 5 to 60 s after.
+                        double later = from + new[] { .03, 5.0, 17.0, 60.0 }[(int)((from - start) / 5.3) % 4], overLater = SortingYardRules.EasedFrom(a, ea, later);
                         double lastA = SortingYardRules.Top(a, from - .002), lastB = SortingYardRules.Top(b, from - .002);
-                        double downSince = double.NaN, upSince = double.NaN;
-                        bool wasDown = SortingYardRules.IsDown(ea, from), wasUp = SortingYardRules.IsUp(ea, from);
+                        double since = double.NaN;   // when it sat down at the end it is at, once seen
+                        bool wasDown = false, wasUp = false;
                         int runs = 0;
-                        for (int i = 0; i * .002 < 3 * p; i++)
+                        for (int i = 0; from + i * .002 < over + 3 * p; i++)
                         {
-                            double t = from + i * .002, ta = SortingYardRules.Top(ea, t), tb = SortingYardRules.Top(eb, t);
+                            double t = from + i * .002, ta = SortingYardRules.Top(t >= over ? ea : a, t), tb = SortingYardRules.Top(t >= over ? eb : b, t);
                             Check(Math.Abs(ta - lastA) <= 2.3 * .002 + tol && Math.Abs(tb - lastB) <= 2.3 * .002 + tol, "no jump, from before it too");
-                            Check(Math.Abs(tb - SortingYardRules.Top(ea, t + p * .5)) < tol, "partners half a period apart");
+                            Check(Math.Abs(tb - SortingYardRules.Top(t >= over ? ea : a, t + (t >= over ? p : 2.0 * half0) * .5)) < tol, "partners half a period apart");
+                            if (t >= overLater) alike += SortingYardRules.Top(ea, t) == ta ? 1 : -1000000;
                             lastA = ta; lastB = tb;
+                            if (t < over) continue;
                             bool down = SortingYardRules.IsDown(ea, t), up = SortingYardRules.IsUp(ea, t);
-                            if (down && !wasDown) downSince = t;
-                            if (!down && wasDown && !double.IsNaN(downSince)) { Check(Math.Abs(t - downSince - 4.0) < .005, "4 s down: " + (t - downSince)); runs++; }
-                            if (up && !wasUp) upSince = t;
-                            if (!up && wasUp && !double.IsNaN(upSince)) { Check(Math.Abs(t - upSince - 4.0) < .005, "4 s up: " + (t - upSince)); runs++; }
+                            if ((down && !wasDown || up && !wasUp) && t > over + .01) since = t;
+                            if ((!down && wasDown || !up && wasUp) && !double.IsNaN(since)) { Check(Math.Abs(t - since - 4.0) < .005, "4 s at each end: " + (t - since)); runs++; }
                             wasDown = down; wasUp = up;
                             if (i % 250 == 0)
                             {
@@ -1668,9 +1858,16 @@ public static class NetworkCoreTests
                                       && (SortingYardRules.IsDown(ea, swap - .01) || SortingYardRules.IsUp(ea, swap - .01)), "the pair starts moving then");
                             }
                         }
-                        Check(runs >= 4, "whole stays at both ends seen: " + runs);
+                        Check(runs >= 3, "whole stays at both ends seen: " + runs);
                     }
                 }
+                Console.WriteLine("  loft hoists: go over to the slow beat " + (all / n).ToString("0.0") + " s after it opens, " + longest.ToString("0.0") + " s at most");
+                Check(longest <= 16.31, "within 16.3 s: " + longest);
+                Check(alike > 100000, "the same as on the PC that opened it later, from the later change on: " + alike);
+                // Beats that never sit at the same end long enough (twice as quick, always a quarter off): the old one stays.
+                var h = new SortingYardRules.Hoist { Down = 1.0, Move = 1.0, Low = a.Low, High = a.High, Phase = 0.0 };
+                var never = new SortingYardRules.Hoist { Down = .5, Move = 1.5, Low = a.Low, High = a.High, Phase = 0.0 };
+                Check(double.IsPositiveInfinity(SortingYardRules.EasedFrom(h, never, 3.0)), "none found: never");
                 Check(SortingYardRules.Top(a, 0.0) == a.Low, "the old schedule kept for the rest"); });
             // R1058 (the user's pick of R1055, 12-12 "이대로 짓기"): the Grand Stair Hall's easy way where its obstacle stopping is
             // not enough (StairHallEasyRules; Docs/PawnRush/PAWN_RUSH_RELIEF_WAYS.md) - on the hall as GrandStairHallBuilder lays it.
@@ -4951,13 +5148,16 @@ public static class NetworkCoreTests
                 Check(PawnRushRules.Decode(new PawnRushRules{Skills=PawnRushRules.SkillsChessMoves}.Encode()).Skills==1&&PawnRushRules.Decode(32).Skills==1&&PawnRushRules.Decode(64).Skills==PawnRushRules.SkillsTree&&PawnRushRules.Decode(96).Skills==0&&new PawnRushRules{Skills=PawnRushRules.SkillsTree}.Encode()==64&&new PawnRushRules{Skills=2,EndingMap=3}.Encode()==64,"the skill plan and the skill tree (JY-skill-lab)");
                 Check(PawnRushRules.GateDelay==20,"the gate's delay"); });
             Test("R962: a match's size - what a party may pick, never fewer than its members; a room seats its size a side and is ready when both sides are full", () => {
-                Check(MatchFormat.Sizes(false).SequenceEqual(new[]{3,4,5,6})&&MatchFormat.Sizes(true).SequenceEqual(new[]{1,2,3,4,5,6})&&MatchFormat.Default==3,"the sizes offered");
+                Check(MatchFormat.Sizes(false).SequenceEqual(new[]{3,4,5,6})&&MatchFormat.Sizes(true).SequenceEqual(new[]{1,2,3,4,5,6})&&MatchFormat.Default==5,"the sizes offered");
                 Check(MatchFormat.Allowed(3,false)&&MatchFormat.Allowed(6,false)&&!MatchFormat.Allowed(2,false)&&!MatchFormat.Allowed(7,false)&&MatchFormat.Allowed(1,true)&&!MatchFormat.Allowed(0,true),"what may be picked");
-                Check(MatchFormat.For("4",1,false)==4&&MatchFormat.For("",1,false)==3&&MatchFormat.For("x",2,false,6)==6&&MatchFormat.For("3",5,false)==5&&MatchFormat.For("1",1,false)==3&&MatchFormat.For("1",1,true)==1&&MatchFormat.For("2",9,true)==6&&MatchFormat.For("9",1,false)==3,"a party's size");
+                Check(MatchFormat.For("4",1,false)==4&&MatchFormat.For("",1,false)==5&&MatchFormat.For("x",2,false,6)==6&&MatchFormat.For("3",5,false)==5&&MatchFormat.For("1",1,false)==3&&MatchFormat.For("1",1,true)==1&&MatchFormat.For("2",9,true)==6&&MatchFormat.For("9",1,false)==5,"a party's size");
                 Check(MatchFormat.Room("")==6&&MatchFormat.Room("2")==2&&MatchFormat.Room("0")==6&&MatchFormat.Room("7")==6&&MatchFormat.Room("-1")==6&&MatchFormat.Format(4)=="4","a room's size as it says it");
-                // R1009: the lobby's mode screen - Pawn Rush offers 3 or 6 a side, Sword Fight plays 4 a side (never fewer than the party)
-                Check(MatchFormat.Picks(GameModes.KingRush.Key,true).SequenceEqual(new[]{3,6})&&MatchFormat.Picks(GameModes.SwordFight.Key,false).SequenceEqual(new[]{4})&&MatchFormat.Picks("other",false).SequenceEqual(MatchFormat.Sizes(false)),"the sizes the mode screen offers");
+                // R1009, R1141: the lobby's mode screen - Pawn Rush offers 5 a side (3 or 6 before R1141, 5 or 6 before R1147: PawnRushSix), Sword Fight plays 4 a side (never fewer than the party)
+                Check(MatchFormat.Picks(GameModes.KingRush.Key,true).SequenceEqual(new[]{5})&&MatchFormat.Picks(GameModes.PawnRushFun.Key,false).SequenceEqual(new[]{5})&&!MatchFormat.PawnRushSix&&MatchFormat.Picks(GameModes.SwordFight.Key,false).SequenceEqual(new[]{4})&&MatchFormat.Picks("other",false).SequenceEqual(MatchFormat.Sizes(false)),"the sizes the mode screen offers");
                 Check(MatchFormat.Fixed(GameModes.SwordFight.Key)==4&&MatchFormat.Fixed(GameModes.KingRush.Key)==0&&MatchFormat.Fit(4,2)==4&&MatchFormat.Fit(4,5)==5&&MatchFormat.Fit(3,9)==6&&MatchFormat.Allowed(MatchFormat.SwordFightSize,false),"a fixed size fitted to the party");
+                // R1135: what the lobby's 매칭 시작 looks for - one of the mode's sizes, under neither the pick nor the party
+                Check(MatchFormat.Queue(GameModes.KingRush.Key,5,1)==5&&MatchFormat.Queue(GameModes.KingRush.Key,5,5)==5&&MatchFormat.Queue(GameModes.KingRush.Key,5,6)==5&&MatchFormat.Queue(GameModes.KingRush.Key,3,1)==5&&MatchFormat.Queue(GameModes.KingRush.Key,0,2)==5
+                      &&MatchFormat.Queue(GameModes.PawnRushFun.Key,6,1)==5&&MatchFormat.Queue(GameModes.SwordFight.Key,6,1)==4&&MatchFormat.Queue(GameModes.SwordFight.Key,3,6)==4,"the size the lobby's start button looks for");
                 // R1023: a room a player made keeps its size for a party of people bigger than a side (spectators' seats).
                 Check(MatchFormat.RoomFit(3,5,0)==3&&MatchFormat.RoomFit(3,4,0)==3&&MatchFormat.RoomFit(1,6,0)==1&&MatchFormat.RoomFit(1,7,0)==2
                       &&MatchFormat.RoomFit(3,3,1)==4&&MatchFormat.RoomFit(3,6,1)==6&&MatchFormat.LeastRoom(5,0)==1&&MatchFormat.LeastRoom(3,1)==4
@@ -5001,7 +5201,11 @@ public static class NetworkCoreTests
                 var kept=new TeamReservations{Rebalance=true}; kept.Restore(moving.Groups); Check(kept.Used(0)==6&&kept.Used(1)==6&&kept.Count==12,"a new host lost a seat");
                 // Sword Fight's random matching: four a side, no party bigger than that (방 생성 still seats it: Fit).
                 Check(!MatchFormat.TooBig(GameModes.SwordFight.Key,4)&&MatchFormat.TooBig(GameModes.SwordFight.Key,5)&&MatchFormat.TooBig(GameModes.SwordFight.Key,6)
-                      &&!MatchFormat.TooBig(GameModes.KingRush.Key,6)&&!MatchFormat.TooBig("other",6)&&MatchFormat.Fit(4,5)==5,"what Sword Fight's random matching takes");
+                      &&!MatchFormat.TooBig("other",6)&&MatchFormat.Fit(4,5)==5,"what Sword Fight's random matching takes");
+                // R1147 (the user 2026-12-23: "폰러쉬 5대5 6대6 고르는 거 일단 5대5로 해놔"): Pawn Rush's takes five at most for now.
+                Check(!MatchFormat.TooBig(GameModes.KingRush.Key,5)&&MatchFormat.TooBig(GameModes.KingRush.Key,6)&&MatchFormat.TooBig(GameModes.PawnRushFun.Key,6)&&MatchFormat.Allowed(6,false)
+                      &&string.Format(MatchFormat.TooBigMessage(GameModes.KingRush.Key),MatchFormat.MostParty(GameModes.KingRush.Key))=="폰 러쉬 매칭은 5명까지인 파티만 할 수 있습니다."
+                      &&MatchFormat.TooBigMessage(GameModes.SwordFight.Key)==MatchFormat.FixedSizeMessage&&MatchFormat.MostParty(GameModes.SwordFight.Key)==4,"what Pawn Rush's random matching takes");
                 Check(string.Format(MatchFormat.FixedSizeMessage,MatchFormat.Fixed(GameModes.SwordFight.Key))=="소드 파이트 매칭은 4명까지인 파티만 할 수 있습니다.","the line a party too big reads"); });
             Test("JY-audience-hall: the ending map packs beside the other rules (bits 8-10) and pins the last slot alike in the round and the course table", () => {
                 for (int map=0; map<=PawnRushRules.MapLast; map++) {
@@ -5184,7 +5388,7 @@ public static class NetworkCoreTests
                 Check(PawnRushSkillIds.DiagHit==181&&PawnRushSkillIds.SetFour(PawnRushSkillIds.DiagHit)&&PawnRushSkillIds.SetFourJY(PawnRushSkillIds.DiagHit)&&PawnRushSkillIds.Grade4(PawnRushSkillIds.DiagHit)==1
                       &&PawnRushSkillIds.FinalCandidate(PawnRushSkillIds.DiagHit)&&!PawnRushSkillIds.SetFour(182)&&PawnRushSkillIds.SetFour(PawnRushSkillIds.WallBuild),"the diagonal hit, 181: a set 4판 skill of the user's, a basic");
                 int[] pawn={PawnRushSkillIds.StepsDiag,PawnRushSkillIds.DiagHit,PawnRushSkillIds.RopePassant}, knight={PawnRushSkillIds.JumpStomp,PawnRushSkillIds.BackKick4,PawnRushSkillIds.Neigh},
-                      bishop={PawnRushSkillIds.PinBeam,PawnRushSkillIds.HolyWater4,PawnRushSkillIds.Sermon,PawnRushSkillIds.CrossRope}, rook={PawnRushSkillIds.Strongman,PawnRushSkillIds.WallBuild,PawnRushSkillIds.Timber,PawnRushSkillIds.GatePig},
+                      bishop={PawnRushSkillIds.CrossRope,PawnRushSkillIds.HolyWater4,PawnRushSkillIds.Sermon,PawnRushSkillIds.PinBeam}, rook={PawnRushSkillIds.Strongman,PawnRushSkillIds.WallBuild,PawnRushSkillIds.Timber,PawnRushSkillIds.GatePig},
                       queen={PawnRushSkillIds.Insolent,PawnRushSkillIds.Procession,PawnRushSkillIds.QueenSac4};
                 Check(PawnRushSkillIds.Confirmed.Length==5&&PawnRushSkillIds.Confirmed[0].SequenceEqual(pawn)&&PawnRushSkillIds.Confirmed[1].SequenceEqual(knight)&&PawnRushSkillIds.Confirmed[2].SequenceEqual(bishop)
                       &&PawnRushSkillIds.Confirmed[3].SequenceEqual(rook)&&PawnRushSkillIds.Confirmed[4].SequenceEqual(queen),"the meeting's list, piece by piece");
@@ -5196,11 +5400,15 @@ public static class NetworkCoreTests
                 Check(game.system==PawnRushLoadout.Many&&game.slotCount==2&&game.NormalSlots==2&&!game.supportOn&&!game.ultOn&&game.unlockTiming==PawnRushLoadout.UnlockAtOnce&&game.cooldownStep==0&&!game.gaugeCheat&&!game.Plays(PawnRushLoadout.UltSlot),"two slots, no support, no ultimate, every slot open from the start, no cheat");
                 Check(game.Skill(PieceKind.Pawn,0)==PawnRushSkillIds.StepsDiag&&game.Skill(PieceKind.Pawn,1)==PawnRushSkillIds.DiagHit&&game.Raw(0,2)==PawnRushSkillIds.RopePassant&&game.Skill(PieceKind.Pawn,2)==0
                       &&game.Skill(PieceKind.Knight,0)==PawnRushSkillIds.JumpStomp&&game.Skill(PieceKind.Knight,1)==PawnRushSkillIds.BackKick4&&game.Raw(1,2)==0
-                      &&game.Skill(PieceKind.Bishop,0)==PawnRushSkillIds.PinBeam&&game.Skill(PieceKind.Bishop,1)==PawnRushSkillIds.HolyWater4
+                      &&game.Skill(PieceKind.Bishop,0)==PawnRushSkillIds.CrossRope&&game.Skill(PieceKind.Bishop,1)==PawnRushSkillIds.HolyWater4
                       &&game.Skill(PieceKind.Rook,0)==PawnRushSkillIds.Strongman&&game.Skill(PieceKind.Rook,1)==PawnRushSkillIds.WallBuild
                       &&game.Skill(PieceKind.Queen,0)==PawnRushSkillIds.Insolent&&game.Skill(PieceKind.Queen,1)==PawnRushSkillIds.Procession&&!game.KingSlots,"each piece's first two in F and E, the pawn's rope waiting in R");
                 Check(PawnRushLoadout.SystemOf(PawnRushLoadout.FirstPreset)==PawnRushLoadout.Many&&PawnRushLoadout.Presets==PawnRushLoadout.FirstPreset+1&&PawnRushLoadout.Decode(game.Encode()).Same(game),"the 1st confirmed loadout comes with the game, into a text and back");
                 var asChange=PawnRushLoadout.Preset(0); Check(asChange.Apply(PawnRushLoadout.OpPreset,PawnRushLoadout.FirstPreset)&&asChange.Raw(0,2)==PawnRushSkillIds.RopePassant&&asChange.Raw(4,1)==PawnRushSkillIds.Procession,"and as a change");
+                Check(asChange.system==PawnRushLoadout.One && asChange.Raw(2,0)==PawnRushSkillIds.CrossRope && asChange.Raw(2,1)==PawnRushSkillIds.HolyWater4,"the first preset fills both Bishop slots without changing the single-slot mode");
+                var previous=PawnRushLoadout.GameDefault();
+                previous.Set(PawnRushLoadout.Row(PieceKind.Bishop),0,PawnRushSkillIds.PinBeam);
+                Check(PawnRushLoadout.Decode(previous.Encode()).Same(previous) && previous.Skill(PieceKind.Bishop,0)==PawnRushSkillIds.PinBeam && !previous.Same(game),"Pin remains selectable and old custom rooms still decode");
                 // The unlock timing: the pawn of three - F from the start, E after the opening mini-game, R after the middle one.
                 var three=PawnRushLoadout.GameDefault(); Check(three.Apply(PawnRushLoadout.OpUnlock,PawnRushLoadout.UnlockPawnThree),"the pawn of three picked");
                 Check(three.NormalSlotsOf(PieceKind.Pawn)==3&&three.NormalSlotsOf(PieceKind.Rook)==2&&three.Skill(PieceKind.Pawn,2)==PawnRushSkillIds.RopePassant&&three.SlotOf(PieceKind.Pawn,PawnRushSkillIds.RopePassant)==2
@@ -5340,6 +5548,26 @@ public static class NetworkCoreTests
                 bots.Reconcile(new HashSet<ulong> {host},26);
                 Check(bots.Count==4&&!bots.CoolingDown(host,26)&&!bots.CoolingDown(BotIdentity.Id(host,6),26),"bots made someone wait");
                 r.StartCooldown(5,0); r.Clear(); Check(!r.CoolingDown(5,1)&&!r.CoolingDown(1,1),"a new room kept the old room's cooldowns"); });
+            // R1138 (gap P of the 12-22 matchmaking load simulation, SESSION §18): a party's leader asks under a new ticket only when
+            // it has left the waiting room and come back; a host that has just taken the room over can still have its old seats.
+            Test("A party back in the waiting room it left gives its old seats up and is seated again; nobody else's seat or lease changes", () => {
+                var r=new TeamReservations(); Reserve(r,1,3); Reserve(r,7,2); r.Reconcile(new HashSet<ulong>(Ids(1,8)),1);
+                Check(r.CameBack(1,"new")&&r.CameBack(2,"new")&&!r.CameBack(1,"t1")&&!r.CameBack(5,"new"),"who came back");
+                Check(!r.Reserve(1,101,"new",Ids(1,3),2,out _)&&r.LetGo(1,101,"new",Ids(1,3))&&r.Find(1)==null&&r.Count==2,"the old seats were not given up");
+                Check(r.Reserve(1,101,"new",Ids(1,3),2,out var again)&&!again.Committed&&again.Deadline==27&&!r.CameBack(1,"new"),"the party was not seated like one that comes in");
+                // One who stayed in the room keeps the old seat, under its own lead.
+                var stayed=new TeamReservations(); Reserve(stayed,1,3); stayed.Reconcile(new HashSet<ulong>(Ids(1,3)),1);
+                Check(stayed.LetGo(1,101,"new",Ids(1,2))&&stayed.Find(3)!=null&&stayed.Find(3).Leader==3&&stayed.Find(3).Ticket=="t1"&&
+                      stayed.Reserve(1,101,"new",Ids(1,2),2,out _)&&stayed.Count==3,"the one who stayed lost the seat, or the party was refused");
+                // Seats whose people never all came: the same people go on with the lease they have, others are refused, and the cooldown comes.
+                var late=new TeamReservations(); Reserve(late,1,3); late.Reconcile(new HashSet<ulong> {1},1);
+                Check(!late.LetGo(1,101,"b",Ids(1,2))&&!late.Reserve(1,101,"b",Ids(1,2),5,out _)&&late.LetGo(1,101,"c",Ids(1,3))&&
+                      late.Reserve(1,101,"c",Ids(1,3),10,out var same)&&same.Deadline==25&&late.Count==3,"a new ticket changed the lease or its people");
+                late.Reconcile(new HashSet<ulong> {1},26); Check(late.Count==0&&late.CoolingDown(1,26),"a new ticket was a way round the cooldown");
+                // A party seated apart sits on seats of its own (Seat), those still on their way too; a member another party waits for stays that party's.
+                var apart=new TeamReservations(); foreach(ulong id in Ids(1,4)) Check(apart.Seat(id,(int)(id%2),0,id==1),"setup: seated apart");
+                Reserve(apart,5,2);
+                Check(apart.CameBack(1,"new")&&apart.LetGo(1,101,"new",new ulong[]{1,2,3,4,6})&&apart.Count==2&&apart.Find(6)!=null&&apart.Find(6).Leader==5,"seated apart: "+apart.Count); });
             Test("Fuzzed concurrent admissions never split or exceed team capacity", () => {
                 var random=new Random(17);
                 for(int run=0;run<1000;run++) { var r=new TeamReservations(); int id=1;
@@ -5473,6 +5701,21 @@ public static class NetworkCoreTests
                 Check(w.Changed(4, false), "and handed on");
                 var late = new HostWatch();
                 Check(!late.Changed(5, true) && late.Changed(5, false), "the role alone"); });
+            Test("Back from the result (R1134): a PC on its way back to its room is not silent while its lobby loads", () => {
+                var g = new ReturnGrace();
+                Func<float, bool, float, float> at = (now, back, silence) => { g.Note(7, back, now); return g.Silence(7, silence, now); };
+                Check(at(10, true, 3.5f) == 3.5f, "never away: as before");
+                Check(at(20, false, .1f) == 0 && at(28, false, 8f) == 0, "its lobby loading, the room not told yet that it is back");
+                Check(at(32, false, 12f) == 12f && at(40, false, 20f) == 20f, "its game gone on the result: its seat after twelve seconds");
+                Check(at(50, true, .1f) == 0 && at(53.5f, true, 3.5f) == 0 && at(61.9f, true, 11.9f) == 0, "back, its lobby loading");
+                Check(at(55, true, 12f) == 12f && at(62, true, 4f) == 4f && at(80, true, .1f) == .1f && at(84, true, 4f) == 4f, "after that as before");
+                Check(g.Silence(8, 5f, 51) == 5f, "one that was not away");
+                Check(at(100, false, .1f) == 0 && at(130, true, 8f) == 0 && at(142, true, 5f) == 5f, "and after the next match again");
+                g.Note(9, false, 200); g.Clear();
+                Check(g.Silence(9, 4f, 202) == 4f, "another room, another host: afresh");
+                g.Note(9, false, 210); g.Note(9, true, 211); g.Clear();
+                Check(g.Silence(9, 4f, 212) == 4f, "and one just back");
+                Check(ReturnGrace.Seconds >= LinkMonitor.LostAfter, "no shorter than a match's host may be silent"); });
             Test("Response time measures send to acknowledgement and ignores stale acks", () => {
                 var t=new ResponseTimer(); Check(t.Milliseconds<0,"empty");
                 for(uint s=1;s<=5;s++) t.Sent(s,s*0.033);
@@ -5552,6 +5795,23 @@ public static class NetworkCoreTests
                 Check(!PawnRushNetState.Read(thirteen, 11UL, b), "thirteen seats");
                 var cut = new byte[sent.Length - 1]; Array.Copy(sent, cut, cut.Length);
                 Check(!PawnRushNetState.Read(cut, 11UL, b), "a seat byte short"); });
+            Test("Pawn Rush course state (CFP7, R1131): the course eagles - section, number, seat, what it does - round-trip after the seats, too many are refused", () => {
+                var a = new PawnRushNetState { Tick = 4, HostTimeMs = 50, StationCount = 2, PartsLength = 3, SeatCount = 1, EagleCount = 3 };
+                a.SeatRef[0] = SkillWire.Ref(1, 2); a.SeatCheckpoint[0] = 7; a.SeatPiece[0] = (byte)PieceKind.Pawn;
+                for (int k = 0; k < 3; k++) { a.EagleSlot[k] = (byte)(k == 2 ? 1 : 0); a.EagleId[k] = (byte)(10 + k); a.EagleSeat[k] = SkillWire.Ref(k % 2, k); a.EagleDoing[k] = (byte)(k + 1); }
+                byte[] sent = (byte[])a.Write(12UL).Clone();
+                Check(sent.Length == a.Bytes && sent.Length == PawnRushNetState.HeaderBytes + 2 + 2 * PawnRushNetState.StationFixedBytes + 3 + PawnRushNetState.SeatBytes + 3 * PawnRushNetState.EagleBytes, "size " + sent.Length);
+                var b = new PawnRushNetState();
+                Check(PawnRushNetState.Read(sent, 12UL, b) && b.EagleCount == 3 && b.SeatCount == 1 && b.SeatCheckpoint[0] == 7, "read");
+                Check(b.EagleSlot[2] == 1 && b.EagleId[1] == 11 && b.EagleSeat[1] == SkillWire.Ref(1, 1) && b.EagleDoing[0] == 1 && b.EagleDoing[2] == 3, "each eagle");
+                var c = new PawnRushNetState(); c.CopyFrom(b);
+                Check(c.EagleCount == 3 && c.EagleId[2] == 12 && c.EagleDoing[1] == 2, "a copy carries them");
+                a.EagleCount = 0; byte[] none = (byte[])a.Write(12UL).Clone();
+                Check(none.Length == sent.Length - 3 * PawnRushNetState.EagleBytes && PawnRushNetState.Read(none, 12UL, b) && b.EagleCount == 0, "no eagles: no bytes");
+                var many = (byte[])sent.Clone(); many[PawnRushNetState.FinisherCountAt + 4] = (byte)(PawnRushNetState.MaxEagles + 1);
+                Check(!PawnRushNetState.Read(many, 12UL, b), "thirteen eagles");
+                var cut = new byte[sent.Length - 1]; Array.Copy(sent, cut, cut.Length);
+                Check(!PawnRushNetState.Read(cut, 12UL, b), "an eagle byte short"); });
             Test("Pawn Rush course state (CFP5, R508): a round's six stations and its sections' bytes round-trip, too many are refused", () => {
                 var a = new PawnRushNetState { Tick = 5, HostTimeMs = 99, StationCount = 6, PadsUsed = 0x3f };
                 for (int st = 0; st < 6; st++) { a.Game[st] = (sbyte)(st / 2 * 3); a.Progress[st] = st / 6f; a.Completed[st] = st == 5; a.PadChooser[st] = (byte)(st == 4 ? 7 : PawnRushNetState.NoChooser); }
@@ -5743,6 +6003,88 @@ public static class NetworkCoreTests
                 }
                 Check(hunt.Done, "captured " + hunt.Captured + " of 6 in 10 minutes");
                 Console.WriteLine("    (one pawn caught all six kings in " + (int)t + " s)"); });
+            Test("H checkmate hunt: a new host goes on from the hunt it heard, however often the host changes (R1138)", () => {
+                // What another PC holds of a hunt: every king through its two bytes (MgCheckmate's own: a slot for each of seven).
+                CheckmateHunt.King[] Heard(CheckmateHunt from)
+                {
+                    var told = new CheckmateHunt.King[CheckmateHunt.MaxKings];
+                    for (int k = 0; k < from.Count; k++) CheckmateHunt.Unpack(CheckmateHunt.Pack(from.All[k]), told[k] = new CheckmateHunt.King());
+                    return told;
+                }
+                foreach (int kings in new[] { 4, 5, 6, 7 })
+                {
+                    // One pawn runs at the nearest king as above, and the hunt goes back and forth between two PCs: each keeps
+                    // the hunt it had when it was the host last, which is not to come back.
+                    var pcs = new[] { new CheckmateHunt(kings), new CheckmateHunt(kings) };
+                    int host = 0, changes = 0, taken = 0;
+                    var me = new StationPoint(0f, 1f);
+                    double t = 50, change = 57; const float dt = .05f;
+                    pcs[0].Reset(t);
+                    while (!pcs[host].Done && t < 650)
+                    {
+                        var hunt = pcs[host];
+                        if (t >= change)
+                        {
+                            var next = pcs[host = 1 - host];
+                            Check(next.Resume(Heard(hunt), t), "a hunt on its way was not taken over");
+                            var turns = new List<double>();
+                            for (int k = 0; k < kings; k++)
+                            {
+                                Check(CheckmateHunt.Pack(next.All[k]) == CheckmateHunt.Pack(hunt.All[k]), "king " + k + " changed with the host");
+                                Check(next.All[k].NextTurn > t && next.All[k].NextTurn <= t + CheckmateHunt.TurnSeconds + 1e-6, "king " + k + "'s turn in " + (next.All[k].NextTurn - t));
+                                foreach (double other in turns) Check(Math.Abs(other - next.All[k].NextTurn) > .04, "two kings turn together");
+                                turns.Add(next.All[k].NextTurn);
+                            }
+                            hunt = next;
+                            change += 7; changes++;
+                        }
+                        int target = -1; float best = 1e9f;
+                        for (int k = 0; k < kings; k++)
+                        {
+                            if (hunt.All[k].State == CheckmateHunt.KingState.Captured) continue;
+                            float d = PawnRushBoard.Center(hunt.All[k].File, hunt.All[k].Rank).DistanceTo(me);
+                            if (d < best) { best = d; target = k; }
+                        }
+                        var king = hunt.All[target];
+                        var goal = PawnRushBoard.Center(king.File, king.Rank);
+                        float stop = king.State == CheckmateHunt.KingState.Frozen ? 0f : 1.2f, dist = goal.DistanceTo(me);
+                        if (dist > stop + .01f)
+                        {
+                            float step = Math.Min(2.5f * dt, dist - stop);
+                            me.V += (goal.V - me.V) / dist * step;
+                            me.U += (goal.U - me.U) / dist * step;
+                        }
+                        if (king.State == CheckmateHunt.KingState.Frozen) hunt.TryCapture(target, me, true, 0f);
+                        hunt.Step(t += dt, new[] { me }, new StationPoint[0]);
+                        Check(hunt.Captured >= taken, "a taken king is back on the board");
+                        taken = hunt.Captured;
+                    }
+                    Check(taken == kings, "captured " + taken + " of " + kings);
+                    Console.WriteLine("    (" + kings + " kings in " + (int)(t - 50) + " s, the host changed " + changes + " times)");
+                }
+
+                // A hunt that cannot be changes nothing: the caller begins one of its own, as before.
+                var old = new CheckmateHunt();
+                old.Reset(5);
+                string Now() { var all = new System.Text.StringBuilder(); foreach (var k in old.All) all.Append(CheckmateHunt.Pack(k)).Append('/').Append(k.NextTurn).Append(' '); return all.ToString(); }
+                string before = Now();
+                void Refused(string why, Action<CheckmateHunt.King[]> spoil)
+                {
+                    var told = Heard(new CheckmateHunt());
+                    spoil(told);
+                    Check(!old.Resume(told, 9) && Now() == before, why);
+                }
+                Check(!old.Resume(null, 9) && !old.Resume(new CheckmateHunt.King[3], 9) && Now() == before, "nothing told");
+                Refused("a king missing", k => k[5] = null);
+                Refused("two on one square", k => { k[4].File = k[1].File; k[4].Rank = k[1].Rank; });
+                Refused("one on a pillar", k => PawnRushBoard.Parse("f3", out k[2].File, out k[2].Rank));
+                Refused("one off the board", k => k[3].Rank = 9);
+                Refused("a state nobody has", k => k[0].State = (CheckmateHunt.KingState)3);
+                Refused("free after four checks", k => k[0].Checks = 4);
+                Refused("an empty block", k => { foreach (var king in k) if (king != null) CheckmateHunt.Unpack(0, king); });
+                var fine = Heard(new CheckmateHunt());
+                fine[2].State = CheckmateHunt.KingState.Captured; fine[2].File = fine[1].File; fine[2].Rank = fine[1].Rank;
+                Check(old.Resume(fine, 9) && old.Captured == 1, "a taken king's square is anyone's"); });
             Test("I check block: seeds 0..999 all give a position; rails off every line, escape off the new lines, same seed same position", () => {
                 int doubles = 0, knights = 0, pawns = 0;
                 for (int seed = 0; seed < 1000; seed++)
@@ -6175,6 +6517,140 @@ public static class NetworkCoreTests
                 // R112: 18..39 never came (22), and 16, 17 and 30 came again or too late (3).
                 Check(inbox.Missed==22&&inbox.Repeats==3,$"counted {inbox.Missed} missed, {inbox.Repeats} repeats");
                 inbox.Clear(); Check(inbox.Missed==0&&inbox.Repeats==0,"cleared"); });
+            Test("Skill moments (R1134): one of a wall that stands is told for longer than the others - each client gives up on the holes between, not on it", () => {
+                var log=new SkillEventLog();
+                ushort wall=log.Add(new SkillWireEvent{Kind=1,KeepMs=15000},1000);
+                for(uint t=1100;t<=5000;t+=100) log.Add(new SkillWireEvent{Kind=2},t);   // 2..41
+                log.Expire(5000);
+                Check(wall==1&&log.Count==17&&log.First==1&&log.Next==42,$"kept {log.Count} from {log.First}, next {log.Next}");
+                var batch=new List<SkillWireEvent>(); log.After(0,99,batch);
+                Check(batch[0].Seq==1&&batch[1].Seq==26&&batch[16].Seq==41,"the wall's, then those of the last 1.5 s");
+                Check(log.FirstAfter(0)==1&&log.FirstAfter(1)==26&&log.FirstAfter(30)==31&&log.FirstAfter(41)==42,"the oldest still coming to each");
+                // One that came in now: the wall's at once, confirmed; the next packet closes the hole.
+                var inbox=new SkillEventInbox(); inbox.Window(log.FirstAfter(0));
+                foreach(var e in batch) Check(inbox.Accept(e.Seq),"new to it");
+                Check(inbox.Acked==1,"confirmed up to the hole: "+inbox.Acked);
+                inbox.Window(log.FirstAfter(inbox.Acked)); Check(inbox.Acked==41,"past the hole: "+inbox.Acked);
+                foreach(var e in batch) Check(!inbox.Accept(e.Seq),"none twice");
+                // As the link takes them (AcceptNext): a number missing between two of a packet's is one the host has let go.
+                var next=new SkillEventInbox(); next.Window(log.FirstAfter(0));
+                foreach(var e in batch) Check(next.AcceptNext(e.Seq),"new to it");
+                Check(next.Acked==41&&next.Missed==24,"the whole packet confirmed at once, past its hole: "+next.Acked+", "+next.Missed);
+                foreach(var e in batch) Check(!next.AcceptNext(e.Seq),"none twice");
+                var none=new SkillEventInbox(); Check(!none.AcceptNext(0)||none.Acked==0,"before any window");
+                // One that had the wall's: not told again.
+                log.After(20,99,batch); Check(batch[0].Seq==26,"not again: "+batch[0].Seq);
+                log.Expire(16000); Check(log.Count==1&&log.First==1,"the wall's alone"); log.Expire(16001);
+                Check(log.Count==0&&log.First==42&&log.FirstAfter(7)==42,"gone in its turn");
+                // A moment a little ahead of the clock it is asked by is not old.
+                log.Add(new SkillWireEvent{Kind=2},16010); log.Expire(16005); Check(log.Count==1,"not old"); });
+            Test("Skill moments (R1134): a wall that went up while a client was cut off, or before another came in, reaches both once within a moment; nothing comes twice, nobody is held up", () => {
+                foreach(int skip in new[]{0,65330})   // (and over the numbers' end)
+                {
+                    var log=new SkillEventLog(); for(int i=0;i<skip;i++) { log.Add(new SkillWireEvent{Kind=9},0); if(i%400==0) log.Expire(60000); } log.Expire(60000);
+                    const uint T0=60000; const int N=3;   // 0 steady over 10% loss, 1 cut off 10.0 to 12.4 s, 2 in from 14 s
+                    var down=new LinkSimulator<byte[]>[N]; var up=new LinkSimulator<ushort>[N]; var inbox=new SkillEventInbox[N]; var ack=new ushort[N]; var ackSet=new bool[N];
+                    var got=new Dictionary<ushort,int>[N]; var at=new Dictionary<ushort,double>[N]; var walls=new List<ushort>(); var wallsSent=new int[N]; var rng=new Random(4);
+                    var raised=new Dictionary<ushort,double>();
+                    for(int c=0;c<N;c++) { down[c]=new LinkSimulator<byte[]>(31+c){Profile=new LinkProfile{RoundTripMs=60,LossPercent=c==0?10:2,JitterMs=10}}; up[c]=new LinkSimulator<ushort>(41+c){Profile=down[c].Profile}; inbox[c]=new SkillEventInbox(); got[c]=new Dictionary<ushort,int>(); at[c]=new Dictionary<ushort,double>(); }
+                    var batch=new List<SkillWireEvent>(); var packet=new SkillWirePacket(); var read=new SkillWirePacket(); int most=0;
+                    for(int tick=0;tick<60*32;tick++)
+                    {
+                        double now=tick/60.0; uint ms=T0+(uint)(tick*1000/60);
+                        void Add(uint keep) { ushort n=log.Add(new SkillWireEvent{Kind=1,KeepMs=keep},ms); raised[n]=now; if(keep>0) walls.Add(n); }
+                        if(rng.Next(3)==0&&now<30) for(int i=0,n=1+rng.Next(2);i<n;i++) Add(0);
+                        if(tick==626||tick==650||tick==680||tick==740) Add(15000);   // three legs in the cut and the first one's end
+                        bool Off(int c) => c==1&&now>=10&&now<12.4||c==2&&now<14;
+                        if(tick%2==0)
+                        {
+                            log.Expire(ms); most=Math.Max(most,log.Count);
+                            for(int c=0;c<N;c++)
+                            {
+                                ushort acked=ackSet[c]?ack[c]:unchecked((ushort)(log.First-1));
+                                log.After(acked,12,batch); packet.Clear(); packet.HostTimeMs=ms; packet.FirstSeq=log.FirstAfter(acked); packet.Events.AddRange(batch);
+                                if(Off(c)) continue;
+                                foreach(var e in batch) if(walls.Contains(e.Seq)) wallsSent[c]++;
+                                var m=new System.IO.MemoryStream(); var w=new System.IO.BinaryWriter(m); SkillWire.Write(w,packet); w.Flush(); down[c].Push(m.ToArray(),now);
+                            }
+                        }
+                        for(int c=0;c<N;c++)
+                        {
+                            int me=c;
+                            down[c].Release(now,b => {
+                                if(Off(me)) return;
+                                Check(SkillWire.Read(new System.IO.BinaryReader(new System.IO.MemoryStream(b)),b.Length,read),"read back"); inbox[me].Window(read.FirstSeq);
+                                foreach(var e in read.Events) if(inbox[me].AcceptNext(e.Seq)) { got[me][e.Seq]=got[me].TryGetValue(e.Seq,out int g)?g+1:1; at[me][e.Seq]=now; } });
+                            if(inbox[c].Started&&!Off(c)) up[c].Push(inbox[c].Acked,now);
+                            up[c].Release(now,a => SkillWire.TakeAck(a,ref ack[me],ref ackSet[me]));
+                        }
+                    }
+                    Check(walls.Count==4,"four of the walls'");
+                    for(int c=0;c<N;c++)
+                    {
+                        Check(got[c].Values.All(n=>n==1),$"client {c}: one came twice");
+                        foreach(ushort n in walls) Check(got[c].ContainsKey(n),$"client {c}: the wall's {n} never came");
+                        Check(unchecked((ushort)(inbox[c].Acked+1))==log.Next,$"client {c}: held up at {inbox[c].Acked}, next {log.Next}");
+                    }
+                    foreach(ushort n in walls) { Check(at[1][n]<12.4+0.8,$"cut off: told at {at[1][n]:0.00}"); Check(at[2][n]<14+0.25,$"came in: told at {at[2][n]:0.00}"); Check(at[0][n]-raised[n]<0.3,$"steady: told {at[0][n]-raised[n]:0.00} s later"); }
+                    // The steady one got every moment; the others only the walls' of what was over 1.5 s old.
+                    Check(raised.Keys.All(n=>got[0].ContainsKey(n)),"steady: every moment");
+                    Check(got[1].Keys.All(n=>at[1][n]-raised[n]<1.7||walls.Contains(n))&&got[2].Keys.All(n=>at[2][n]-raised[n]<1.7||walls.Contains(n)),"no other that old");
+                    Check(wallsSent[0]<=4*8,$"steady: the walls' were sent {wallsSent[0]} times");
+                    Check(most<100&&log.Count==0||log.Count<60,$"kept {most} at most");
+                } });
+            Test("Skill moments (R1134): on a course where three walls of five legs stand among a full match's other moments, a player who comes in has every leg within half a second, and nothing of its first seconds comes later than that", () => {
+                foreach(int seed in new[]{1,2,3,4,5,6})
+                {
+                    // Three rooks' builds, four turns each: a leg's beginning and end, a turn's flourish between them, every leg's end again; nine other moments a second.
+                    var rng=new Random(seed); var plan=new List<KeyValuePair<double,uint>>(); const double inAt=20;
+                    for(int rook=0;rook<3;rook++)
+                    {
+                        double t=10+rook*2.6+rng.NextDouble();
+                        for(int leg=0;leg<5;leg++) { plan.Add(new KeyValuePair<double,uint>(t,15000)); plan.Add(new KeyValuePair<double,uint>(t,0)); t+=0.5; plan.Add(new KeyValuePair<double,uint>(t,15000)); }
+                        for(int leg=0;leg<5;leg++) plan.Add(new KeyValuePair<double,uint>(t,15000));
+                    }
+                    for(double t=0;t<inAt+5;t+=-Math.Log(1-rng.NextDouble())/9) plan.Add(new KeyValuePair<double,uint>(t,0));
+                    plan=plan.OrderBy(p=>p.Key).ToList();
+                    var log=new SkillEventLog(); var happened=new Dictionary<ushort,double>(); var standing=new HashSet<ushort>(); var got=new Dictionary<ushort,double>();
+                    var down=new LinkSimulator<byte[]>(70+seed){Profile=new LinkProfile{RoundTripMs=80,LossPercent=1,JitterMs=6}}; var up=new LinkSimulator<ushort>(80+seed){Profile=down.Profile};
+                    var inbox=new SkillEventInbox(); ushort ack=0; bool ackSet=false; var batch=new List<SkillWireEvent>(); var packet=new SkillWirePacket(); var read=new SkillWirePacket(); int next=0;
+                    for(int tick=0;tick<60*30;tick++)
+                    {
+                        double now=tick/60.0; uint ms=(uint)(100000+tick*1000/60);
+                        while(next<plan.Count&&plan[next].Key<=now) { ushort n=log.Add(new SkillWireEvent{Kind=1,KeepMs=plan[next].Value},ms); happened[n]=now; if(plan[next].Value>0&&now<inAt) standing.Add(n); next++; }
+                        if(tick%2==0&&now>=inAt)
+                        {
+                            log.Expire(ms); ushort acked=ackSet?ack:unchecked((ushort)(log.First-1)); log.After(acked,16,batch);
+                            packet.Clear(); packet.HostTimeMs=ms; packet.FirstSeq=log.FirstAfter(acked); packet.Events.AddRange(batch);
+                            var m=new System.IO.MemoryStream(); var w=new System.IO.BinaryWriter(m); SkillWire.Write(w,packet); w.Flush(); down.Push(m.ToArray(),now);
+                        }
+                        down.Release(now,b => {
+                            Check(SkillWire.Read(new System.IO.BinaryReader(new System.IO.MemoryStream(b)),b.Length,read),"read back"); inbox.Window(read.FirstSeq);
+                            foreach(var e in read.Events) if(inbox.AcceptNext(e.Seq)) { Check(!got.ContainsKey(e.Seq),"twice"); got[e.Seq]=now; } });
+                        if(inbox.Started) up.Push(inbox.Acked,now);
+                        up.Release(now,a => SkillWire.TakeAck(a,ref ack,ref ackSet));
+                    }
+                    Check(standing.Count==45,"what stands: "+standing.Count);
+                    foreach(ushort n in standing) Check(got.ContainsKey(n)&&got[n]<inAt+0.5,$"seed {seed}: a leg's {n} came {(got.ContainsKey(n)?got[n]-inAt:-1):0.00} s after it");
+                    foreach(var x in happened) if(x.Value>=inAt&&x.Value<inAt+4) Check(got.ContainsKey(x.Key)&&got[x.Key]-x.Value<0.6,$"seed {seed}: {x.Key} of its first seconds {(got.ContainsKey(x.Key)?got[x.Key]-x.Value:-1):0.00} s late");
+                } });
+            Test("Skill moments (R1134): one told late is shown as if now up to a second, then not at all - that of something that stands on the course a while, as far on as it is, from 50 ms to its fifteen seconds", () => {
+                foreach(double late in new[]{-20.0,0,16,50}) Check(!SkillEventAge.Gone(0,late)&&!SkillEventAge.Gone(15000,late)&&!SkillEventAge.CatchesUp(0,late)&&!SkillEventAge.CatchesUp(15000,late),late+" ms: on time");
+                foreach(double late in new[]{51.0,500,1000}) Check(!SkillEventAge.Gone(0,late)&&!SkillEventAge.CatchesUp(0,late)&&!SkillEventAge.Gone(15000,late)&&SkillEventAge.CatchesUp(15000,late),late+" ms: a hit is drawn now, a wall as long as it is by now");
+                foreach(double late in new[]{1001.0,8000,15000}) Check(SkillEventAge.Gone(0,late)&&!SkillEventAge.CatchesUp(0,late)&&!SkillEventAge.Gone(15000,late)&&SkillEventAge.CatchesUp(15000,late),late+" ms: a hit is over, a wall still told");
+                Check(SkillEventAge.Gone(15000,15001)&&!SkillEventAge.CatchesUp(15000,15001),"nothing stands longer"); });
+            Test("Inputs begun anew (R1134): a game that starts again counts from 1 - taken after a silence and a long way back; an overtaken packet never is", () => {
+                Check(InputRestart.Is(1,36000,12)&&InputRestart.Is(1,122,1)&&InputRestart.Is(35000,36000,1),"begun anew");
+                Check(!InputRestart.Is(1,121,60)&&!InputRestart.Is(35880,36000,60),"not far enough back: the numbers pass the old ones in two seconds");
+                Check(!InputRestart.Is(1,36000,0.99)&&!InputRestart.Is(35000,36000,0),"heard a moment ago: overtaken");
+                Check(!InputRestart.Is(36000,36000,60)&&!InputRestart.Is(36001,36000,60)&&!InputRestart.Is(uint.MaxValue,5,60),"the same or a newer one is not anew");
+                // The host's own rule with it, from a match's 36,000 inputs: the new count is taken from its first packet on, whatever is lost or overtaken.
+                var rng=new Random(3); uint last=36000; double at=0; int refused=0,restarts=0; var way=new List<KeyValuePair<double,uint>>();
+                for(uint n=1;n<=600;n++) if(rng.Next(10)>0) way.Add(new KeyValuePair<double,uint>(9+n/60.0+rng.NextDouble()*0.05,n));
+                foreach(var p in way.OrderBy(x=>x.Key)) {
+                    if(!(unchecked((int)(p.Value-last))>0)) { if(!InputRestart.Is(p.Value,last,p.Key-at)) { refused++; continue; } restarts++; }
+                    last=p.Value; at=p.Key; }
+                Check(restarts==1&&last>=590&&refused<way.Count/2,"taken from the first: "+restarts+", "+refused+" overtaken, "+last); });
             Test("Skills packet: twelve busy pieces, twelve wires and a burst of moments fit in 1024 bytes (C12)", () => {
                 const int header=4+1+8;   // the ragdoll protocol's magic, type and match id
                 int fit=SkillWire.EventsThatFit(1024-header,12,12,4,999);
@@ -6285,8 +6761,100 @@ public static class NetworkCoreTests
                 Check(Math.Abs(SkillLag.Seconds(0,70)-(70+SkillLag.ExtraMs)/1000f)<1e-5f,"a loopback link: the playback delay alone");
                 Check(SkillLag.Seconds(300,160)==SkillLag.MostSeconds&&SkillLag.MostSeconds<=0.25f,"a far link stops at the cap (a dodge still counts)");
                 Check(SkillLag.Seconds(-5,-5)==0f,"nonsense is no look-back");
-                // a runner at the sprint speed (9.6 m/s) is this far past the picture a 40 ms / 70 ms client aimed at
-                float gap=9.6f*SkillLag.Seconds(40,70); Check(gap>1.2f&&gap<1.4f,"the gap the look-back closes: "+gap); });
+                // a runner at the sprint speed (3.6 m/s, RagdollTuning.asset) is this far past the picture a 40 ms / 70 ms client aimed at
+                float gap=3.6f*SkillLag.Seconds(40,70); Check(gap>0.45f&&gap<0.52f,"the gap the look-back closes: "+gap); });
+            Test("R1156 a pinned bot: back, round, round the other side, the other way, then a person's R and no sooner", () => {
+                const float dt=.02f; var u=new BotUnstick(); var did=new List<BotUnstick.Move>(); float now=0f, busy=-1f, asked=-1f;
+                for(;now<14f;now+=dt){ var m=u.Step(dt,now,5,1,5,true,false,now<busy); if(m!=BotUnstick.Move.None){did.Add(m); busy=now+1f;} if(asked<0f&&u.WantsBack) asked=now; }
+                Check(string.Join(",",did)=="Back,Round,RoundOther,OtherWay","wedged for good: "+string.Join(",",did));
+                Check(asked>=StuckWatch.StuckAfter+StuckWatch.HoldSeconds&&asked<12f,"asks after every try, not before a person could: "+asked);
+                u=new BotUnstick(); for(now=0f;now<60f;now+=dt) Check(u.Step(dt,now,now*3f,1,0,true,false,false)==BotUnstick.Move.None&&!u.WantsBack,"running on: never");
+                u=new BotUnstick(); for(now=0f;now<60f;now+=dt) Check(u.Step(dt,now,0,1,0,false,false,false)==BotUnstick.Move.None,"standing and not pushing: never");
+                u=new BotUnstick(); for(now=0f;now<60f;now+=dt) Check(u.Step(dt,now,0,1,0,true,true,false)==BotUnstick.Move.None&&!u.WantsBack,"held, queued or in a mini-game: never");
+                // It got free by backing off and is pinned at the same place again: the next try; far off, the first again.
+                u=new BotUnstick(); now=0f; BotUnstick.Move got=BotUnstick.Move.None;
+                Func<float,BotUnstick.Move> pin=x=>{ got=BotUnstick.Move.None; for(int i=0;i<400&&got==BotUnstick.Move.None;i++){now+=dt; got=u.Step(dt,now,x,1,0,true,false,false);} return got; };
+                Check(pin(0)==BotUnstick.Move.Back,"first"); now+=dt; u.Step(dt,now,-2f,1,0,true,false,false);
+                Check(pin(0)==BotUnstick.Move.Round,"pinned there again"); Check(pin(20)==BotUnstick.Move.Back,"another place"); });
+            // The numbers of Assets/Settings/RagdollTuning.asset (struggle*), read from the file so a retune is seen here.
+            Func<Func<string, float>> tuning = () => {
+                string path = null;
+                for (var dir = new System.IO.DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory); dir != null && path == null; dir = dir.Parent)
+                {
+                    var p = System.IO.Path.Combine(dir.FullName, "Assets", "Settings", "RagdollTuning.asset");
+                    if (System.IO.File.Exists(p)) path = p;
+                }
+                Check(path != null, "Assets/Settings/RagdollTuning.asset not found");
+                string asset = System.IO.File.ReadAllText(path);
+                return name => float.Parse(System.Text.RegularExpressions.Regex.Match(asset, @"\b" + name + @": ([0-9.]+)").Groups[1].Value,
+                    System.Globalization.CultureInfo.InvariantCulture);
+            };
+            Test("R1155 struggle by repulsion: one captor holds 3 to 4 s whatever the pace of the clicks, none gets free at once, a slow tap never does", () => {
+                var v = tuning();
+                // What RagdollPawn.Struggle does, at its 120 steps a second: seconds until free (-1: not in a minute), clicks, the hardest throw.
+                Func<float, bool, bool, int, float[]> mash = (rate, pull, jump, captors) => {
+                    const float dt = 1f / 120f; float rush = 0f, since = 9f, built = 0f, most = 0f; int n = 0; double next = 0;
+                    float grip = StruggleMeter.Grip(captors, v("struggleCrowd"), v("struggleCrowdMax")), bears = v("struggleGripForce") * grip;
+                    float slant = (float)Math.Sqrt(1 + (jump ? .4 * .4 : .15 * .15)), boost = (pull ? v("struggleAwayBonus") : 1f) * (jump ? v("struggleJumpBonus") : 1f);
+                    for (int i = 0; i < 60 * 120; i++)
+                    {
+                        rush = Math.Max(0f, rush - dt); since += dt;
+                        if (since > v("struggleGrace")) built = Math.Max(0f, built - v("struggleDecay") * bears * dt);
+                        if (i * (double)dt < next - 1e-6) continue;
+                        next += 1 / (double)rate; n++;
+                        rush = Math.Min(1f, rush + StruggleMeter.RushPerClick);
+                        float thrown = StruggleMeter.Throw(StruggleMeter.Shake(v("struggleShake"), v("struggleRushBonus"), rush, boost, built / bears) * slant,
+                            since, v("struggleWindUp"), v("struggleThrowMost"), v("struggleGripForce"), v("struggleFastest"));
+                        since = 0f; built += thrown; most = Math.Max(most, thrown);
+                        if (built >= bears * (1f - 1e-4f)) return new[] { i * dt, n, most };
+                    }
+                    return new[] { -1f, n, most };
+                };
+                string all = "";
+                foreach (float rate in new[] { 5f, 6f, 8f, 10f, 12f, 20f })
+                    foreach (int how in new[] { 0, 1, 3 })
+                    {
+                        var got = mash(rate, (how & 1) != 0, (how & 2) != 0, 1);
+                        all += " " + rate + "/s" + (how == 0 ? "" : how == 1 ? " pulling" : " pulling, jumping") + " " + got[0].ToString("0.00") + " s " + got[1] + ";";
+                        Check(got[0] >= 2.8f && got[0] <= 4.3f, "one captor, " + rate + " clicks a second (" + how + "): " + got[0] + " s");
+                        Check(got[2] <= v("struggleThrowMost") + 1e-3f && got[1] >= 13, "no click is worth a leap: " + got[2] + " N s, " + got[1] + " clicks");
+                    }
+                Check(mash(4f, true, false, 1)[0] < 4.2f && mash(3f, true, false, 1)[0] < 6f, "an unhurried hand, pulling, still gets out: " + mash(4f, true, false, 1)[0] + ", " + mash(3f, true, false, 1)[0]);
+                Check(mash(1 / .6f, true, true, 1)[0] < 0f, "a slow tap does not, whatever else it does");
+                float one = mash(6f, true, false, 1)[0], two = mash(6f, true, false, 2)[0], three = mash(6f, true, false, 3)[0], four = mash(6f, true, false, 4)[0];
+                Check(two > one * 1.35f && three > two * 1.25f && four > three * 1.15f && four < 10f, "more captors, longer: " + one + ", " + two + ", " + three + ", " + four);
+                Check(mash(20f, true, true, 2)[0] >= 4.2f && mash(20f, true, true, 9)[0] >= 7f, "and a macro does not beat a crowd either");
+                Check(StruggleMeter.Coil(1f / 6f, .15f) == 1f && StruggleMeter.Coil(9f, .15f) == 1.25f && StruggleMeter.Coil(.02f, .15f) < .2f, "a body has to coil up again");
+                Check(StruggleMeter.Burst(3.5f, 1f, 5f) == 3.5f && StruggleMeter.Burst(3.5f, 1.5f, 5f) > 4.2f && StruggleMeter.Burst(3.5f, 2.5f, 5f) == 5f, "bursts out harder from a crowd, up to a limit");
+            });
+            Test("R1155 struggle: a steady masher needs about 3 s, more captors make it longer, a slow tap never gets out", () => {
+                var v = tuning();
+                float taps = v("struggleTaps"), away = v("struggleAwayBonus"), jump = v("struggleJumpBonus"), grace = v("struggleGrace"), decay = v("struggleDecay");
+                Func<int, float, float, int> clicks = (captors, boost, every) => StruggleMeter.Clicks(
+                    StruggleMeter.Gain(taps, boost, StruggleMeter.Grip(captors, v("struggleCrowd"), v("struggleCrowdMax")), false), every, grace, decay);
+                Check(clicks(1, 1f, .125f) == 24, "standing " + clicks(1, 1f, .125f));
+                Check(clicks(1, away, .125f) == 20, "pulling " + clicks(1, away, .125f));
+                Check(clicks(1, away * jump, .125f) == 17, "pulling and jumping " + clicks(1, away * jump, .125f));
+                Check(clicks(2, 1f, .125f) == 36 && clicks(3, 1f, .125f) == 48 && clicks(4, 1f, .125f) == 60, "two, three, four captors");
+                Check(clicks(9, 1f, .125f) == 60, "the crowd is capped");
+                Check(clicks(0, 1f, .125f) == 24, "no known captor (the eagle) counts as one");
+                Check(clicks(1, 1f, .3f) == 24, "three clicks a second still gets out");
+                Check(clicks(1, 1f, .6f) == -1, "a slow tap does not");
+            });
+            Test("R1137 skill picture: a trail says how far back it goes, and one that only the picture has may not have gone far", () => {
+                const int wide=13; var t=new SkillTrail(48,wide); var row=new float[wide]; var got=new float[wide];
+                Check(!t.Covers(0)&&!t.Covers(1e9),"an empty trail goes back to nothing");
+                t.Add(10,row); Check(t.Covers(10)&&t.Covers(10.5)&&!t.Covers(9.99),"one sample: from it on");
+                for(int i=1;i<200;i++){for(int k=0;k<wide;k++) row[k]=i+k*1000f; t.Add(10+i/120.0,row);}
+                Check(t.Covers(t.Oldest)&&t.Covers(t.Newest)&&!t.Covers(t.Oldest-0.001),"full: from its oldest sample on");
+                Check(t.Newest-t.Oldest>SkillLag.MostSeconds+0.1,"at 120 steps a second it goes back past the most a look-back asks: "+(t.Newest-t.Oldest));
+                double then=t.Newest-SkillLag.MostSeconds;
+                Check(t.Covers(then)&&t.At(then,got)&&Math.Abs(got[0]-(199-SkillLag.MostSeconds*120))<1e-2&&Math.Abs(got[wide-1]-got[0]-(wide-1)*1000f)<1e-1,"every number of the same moment: "+got[0]+" "+got[wide-1]);
+                t.Clear(); Check(!t.Covers(then)&&!t.At(20,got),"cleared: it goes back to nothing again");
+                // The sprint is 3.6 m/s, 대각선 공격's lunge 12.2 at most (2.2 m in 0.18 s).
+                float home=SkillLag.Seconds(40,70);
+                Check(SkillLag.FartherNow>=3.6f*home&&SkillLag.FartherNow<=0.75f,"past a skill's reach by now: a sprint's way on a 40 ms link, less than a piece's own height: "+SkillLag.FartherNow);
+                Check(SkillLag.MovedMost>=1.25f*3.6f*SkillLag.MostSeconds&&SkillLag.MovedMost<12.2f*home,"moved since: more than a sprint in the longest look-back, less than a lunge on a home link: "+SkillLag.MovedMost); });
             Test("R819 skill trail: by time, a straight line between samples, the ends held, the oldest let go", () => {
                 var t=new SkillTrail(48,9); var row=new float[9]; var got=new float[9];
                 Check(!t.At(1,got)&&t.Count==0,"empty: nothing to give");
@@ -6503,6 +7071,371 @@ public static class NetworkCoreTests
                 var later=new List<LinkLoad>{new LinkLoad{Id=1,PingMs=120,Delivered=1f}};
                 Check(zero.Check(2,later,true)==0&&zero.Check(2.5,later,true)==0&&!zero.Slow,"a zero ping is not learned as the best");
                 Check(unknown.Check(6,new List<LinkLoad>(),true)==0&&unknown.Check(6.5,null,true)==0&&!unknown.Slow,"nobody to send to"); });
+            Test("Snapshot rate (R1134): Pawn Rush's budget sends its whole 6 v 6 at 60, a thirteenth person watching puts it at 30; the other budgets stay", () => {
+                Check(11L*SnapshotRate.SnapshotBytes(12)*60==550440&&550440<=SnapshotRate.PawnRushBudgetBytes&&SnapshotRate.PawnRushBudgetBytes==573440,"6 v 6: 538 KB/s of 560");
+                for(int players=2;players<=12;players++) Check(SnapshotRate.Interval(players-1,players,SnapshotRate.PawnRushBudgetBytes)==SnapshotRate.Fast,players+" players: 60");
+                for(int people=2;people<=12;people++) Check(SnapshotRate.Interval(people-1,12,SnapshotRate.PawnRushBudgetBytes)==SnapshotRate.Fast,people+" people and bots up to twelve: 60");
+                for(int watching=1;watching<=4;watching++) Check(SnapshotRate.Interval(11+watching,12,SnapshotRate.PawnRushBudgetBytes)==SnapshotRate.Normal,"6 v 6 and "+watching+" watching: 30");
+                Check(SnapshotRate.FastBudgetBytes==128*1024&&SnapshotRate.SwordBudgetBytes==256*1024,"the lab's, the yard's and Sword Fight's as before");
+                for(int people=2;people<=6;people++) Check(SnapshotRate.Interval(people-1,people)==SnapshotRate.Fast,people+" players: the shared budget has them at 60 already"); });
+            Test("Send order (R1134): every tick starts three players further on - each is sent to once a tick, takes every place equally, is never last twice running", () => {
+                for(int n=1;n<=23;n++) {
+                    var last=new int[n]; var place=new int[n,n]; int before=-1;
+                    for(uint t=0;t<(uint)n*4;t++) {
+                        var seen=new HashSet<int>();
+                        for(int i=0;i<n;i++) { int p=SendOrder.At(t,i,n); Check(p>=0&&p<n&&seen.Add(p),n+" players, tick "+t+": each once"); place[p,i]++; if(i==n-1) { last[p]++; Check(n==1||p!=before,n+" players: last twice running"); before=p; } }
+                    }
+                    for(int p=0;p<n;p++) { Check(last[p]==4,n+" players: last once a round"); for(int i=0;i<n;i++) Check(place[p,i]==4,"every place alike"); }
+                    for(int i=0;i<n;i++) Check(SendOrder.At(0,i,n)==i,"tick 0: the list's own order"); }
+                Check(SendOrder.Step(11)==3&&SendOrder.Step(10)==3&&SendOrder.Step(3)==4&&SendOrder.Step(9)==4&&SendOrder.Step(6)==5&&SendOrder.Step(12)==5&&SendOrder.Step(2)==3&&SendOrder.Step(1)==1&&SendOrder.Step(0)==1&&SendOrder.Step(-1)==1,"three places, or the next that shares nothing with the count");
+                // The last four places of eleven lost every tick (a thin line's queue full): nobody misses more than two in a row.
+                var row=new int[11]; int most=0; for(uint t=0;t<400;t++) for(int i=0;i<11;i++) { int p=SendOrder.At(t,i,11); row[p]=i>=7?row[p]+1:0; most=Math.Max(most,row[p]); }
+                Check(most==2,"four of eleven lost: "+most+" in a row");
+                for(uint t=uint.MaxValue-12;t!=5;t++) { var seen=new HashSet<int>(); for(int i=0;i<11;i++) Check(seen.Add(SendOrder.At(t,i,11)),"the tick wrapping round"); Check(seen.Count==11,"all of them"); }
+                Check(SendOrder.At(7,3,0)==0&&SendOrder.At(7,-2,5)==SendOrder.At(7,0,5),"nobody, an odd place"); });
+            Test("Skills' turn (R1134): at 60 a second by Pawn Rush's budget the skills and the course state take turns, 30 a second each; a new moment, a slow host or any other match sends them every time", () => {
+                foreach(double fps in new[]{30.0,36,45,60,75,100,144,240}) {
+                    var turn=new SkillsTurn(); var snapshots=new SendSchedule(); var states=new SendSchedule(); var rng=new Random(7);
+                    int ticks=0, skills=0, both=0; double lastSkills=-1, longest=0;
+                    for(double t=1;t<21;t+=1/fps*(1+(rng.NextDouble()-0.5)*0.04)) {
+                        if(!snapshots.Due(t,SnapshotRate.Fast)) continue;
+                        ticks++;
+                        bool state=states.Due(t,1.0/30), skill=turn.Due(t,true,state,5);
+                        Check(state||skill,fps+" fps: something always follows the snapshot");
+                        if(skill) { if(lastSkills>0) longest=Math.Max(longest,t-lastSkills); lastSkills=t; skills++; if(state) both++; } }
+                    Check(skills/20.0>=Math.Min(28.5,ticks/20.0-0.1),fps+" fps: "+(skills/20.0)+" skills' packets a second of "+(ticks/20.0));
+                    Check(longest<0.05,fps+" fps: "+longest*1000+" ms without one");
+                    if(fps>=59) Check(skills<ticks*(fps==75?0.72:0.53)&&both<ticks*(fps==75?0.22:0.02),fps+" fps: "+skills+" of "+ticks+", "+both+" beside the state"); }
+                var a=new SkillsTurn();
+                Check(a.Due(1,true,true,1),"the first");
+                Check(!a.Due(1.0167,true,true,1)&&a.Due(1.0167,true,false,1),"beside the state: the next tick's");
+                Check(a.Due(1.034,true,true,2)&&!a.Due(1.0507,true,true,2),"a new moment goes at once, once");
+                Check(a.Due(1.062,true,true,2),"25 ms since the last");
+                Check(a.Due(1.063,false,true,2)&&a.Due(1.064,false,true,2),"no turns: every tick");
+                a.Reset(); Check(a.Due(1.065,true,true,2),"another host: at once"); });
+            Test("Jump cut (R1134): a teleport's flag is on half a second of snapshots at any rate; it is drawn as a cut once, the flagged ones after it blended", () => {
+                Check(JumpCut.Snapshots(SnapshotRate.Normal)==15&&JumpCut.Snapshots(SnapshotRate.Fast)==30&&JumpCut.Snapshots(0)==30&&JumpCut.Snapshots(1)==4,"15 at 30, 30 at 60, never under the four of before");
+                double fast=1000.0/60, slow=1000.0/30;
+                Check(JumpCut.Cuts(false,true,300,fast)&&JumpCut.Cuts(false,true,0.1,fast)&&JumpCut.Cuts(false,true,300,2000),"where the flag begins: a cut, however far");
+                Check(!JumpCut.Cuts(true,true,0.16,fast)&&!JumpCut.Cuts(true,true,1.9,fast)&&!JumpCut.Cuts(true,true,0,0),"flagged to flagged, running on: blended");
+                Check(JumpCut.Cuts(true,true,40,fast)&&JumpCut.Cuts(true,true,2.5,slow)&&!JumpCut.Cuts(true,true,2.5,100),"put away a second time within the half second: a cut");
+                Check(!JumpCut.Cuts(true,false,300,fast)&&!JumpCut.Cuts(false,false,300,fast)&&!JumpCut.Cuts(false,false,3.4,slow),"no flag: blended, as ever (the king's call flies at 100 m/s)");
+                // Drawn: a pawn walking at 6 m/s, put 60 m away at 1 s, with every snapshot of 'burst' ms after it lost. Never between the two places.
+                foreach(double hz in new[]{30.0,60.0}) foreach(int burst in new[]{0,70,140,300,450}) {
+                    int flag=JumpCut.Snapshots(1/hz); double ax=0, at=0; bool aFlag=false; int left=0, cuts=0;
+                    for(int i=1;i<(int)(2.2*hz);i++) {
+                        double t=i*1000.0/hz; bool gone=t>=1000; double x=gone?60+(t-1000)*0.006:t*0.006;
+                        if(gone&&left==0&&cuts==0&&!aFlag&&t-1000<1000.0/hz) left=flag;
+                        bool flagged=left>0; if(left>0) left--;
+                        if(t>=1000&&t<1000+burst) continue;
+                        if(JumpCut.Cuts(aFlag,flagged,Math.Abs(x-ax),t-at)) cuts++;
+                        else for(double u=0;u<=1;u+=0.1) { double shown=ax+(x-ax)*u; Check(shown<6.7||shown>59.9,hz+" a second, "+burst+" ms lost: drawn at "+shown); }
+                        ax=x; at=t; aFlag=flagged; }
+                    Check(cuts==1,hz+" a second, "+burst+" ms lost: "+cuts+" cuts"); } });
+            Test("Fast snapshot guard (R1134), Pawn Rush's: only what it reads while they go at 60 makes a trip; then 30 until a minute without a bad reading; the second, whenever it comes, keeps the match at 30", () => {
+                // Eleven players: the first 'bad' of them with this many bytes waiting.
+                Func<int,List<LinkLoad>> links=bad=>{
+                    var l=new List<LinkLoad>();
+                    for(int i=0;i<11;i++) l.Add(new LinkLoad{Id=(ulong)(100+i),PingMs=40,QueuedBytes=i<bad?20000:0,QueueMs=i<bad?200:3,Delivered=0.99f,Lost=0f});
+                    return l; };
+                var calm=links(0); var queue=links(6); const double step=FastSnapshotGuard.PawnRushCheckSeconds;
+                var g=FastSnapshotGuard.ForPawnRush(); double t=0;
+                Check(step==0.25&&!g.Slow&&!g.Stays&&g.Hold==60&&g.Reason=="","as it starts");
+                Check(g.Check(t+=step,new List<LinkLoad>(),false)==0&&g.Check(t+=step,null,false)==0&&g.Check(t+=step,null,true)==0,"nobody to send to");
+                for(int i=0;i<40;i++) Check(g.Check(t+=step,queue,false)==0&&!g.Slow&&g.Trips==0,"at 30 a queue is no trip");
+                Check(g.Check(t+=step,queue,true)==0&&g.Check(t+=step,calm,true)==0&&!g.Slow,"nor do those at 30 count once they go at 60: one bad reading alone");
+                for(int i=0;i<240;i++) Check(g.Check(t+=step,i%2==0?calm:queue,true)==0,"a minute at 60, never two bad ones in a row");
+                g.Check(t+=step,calm,true);
+                Check(g.Check(t+=step,queue,true)==0&&g.Check(t+=step,queue,true)==-1&&g.Slow&&g.Trips==1&&g.Hold==60&&!g.Stays&&g.TripReason.Contains("6/11"),"half a second of it: 30 - "+g.TripReason);
+                for(int i=0;i<100;i++) Check(g.Check(t+=step,calm,false)==0&&g.Slow,"held "+i);
+                Check(g.Check(t+=step,queue,false)==0,"bad again");
+                for(int i=0;i<239;i++) Check(g.Check(t+=step,calm,false)==0&&g.Slow,"a minute from there "+i);
+                Check(g.Check(t+=step,calm,false)==1&&!g.Slow&&g.Trips==1,"the minute is over");
+                for(int i=0;i<2400;i++) Check(g.Check(t+=step,calm,i>20)==0,"ten more minutes");
+                g.Check(t+=step,queue,true);
+                Check(g.Check(t+=step,queue,true)==-1&&g.Trips==2&&g.Stays,"a second trip, however late: 30 to the end");
+                for(int i=0;i<2400;i++) Check(g.Check(t+=step,calm,false)==0&&g.Slow,"stays");
+                g.Reset();
+                Check(!g.Slow&&!g.Stays&&g.Trips==0&&g.Hold==60&&g.Reason==""&&g.TripReason=="","another PC hosts: from the start");
+                // Sword Fight's as it was: twice a second, those at 30 count too, 15 s, and its third trip is the one that stays.
+                var sword=new FastSnapshotGuard(); Check(sword.Hold==15&&FastSnapshotGuard.CheckSeconds==0.5,"Sword Fight's");
+                t=0; sword.Check(t+=0.5,queue,false); sword.Check(t+=0.5,queue,false); Check(sword.Check(t+=0.5,queue,true)==-1,"a line bad all along: 30 at once");
+                for(int trip=1;trip<=3;trip++) { while(sword.Slow||sword.Trips<trip) { sword.Check(t+=0.5,sword.Slow?calm:queue,true); if(sword.Stays) break; } Check(sword.Trips==trip&&sword.Stays==(trip==3),"trip "+trip); } });
+            Test("Fast snapshot guard (R1134): the round trip the players' own games measure counts like Steam's ping, a player once, and a smaller rise of the ping when it stays for 2 s; Sword Fight's goes by its 80 ms alone", () => {
+                // Eleven players: the first 'some' of them say 'theirs', the others 'others'; Steam's ping is 40 for all but the last 'pinged'.
+                Func<int,int,int,int,int,List<LinkLoad>> links=(some,theirs,others,pinged,ping)=>{
+                    var l=new List<LinkLoad>();
+                    for(int i=0;i<11;i++) l.Add(new LinkLoad{Id=(ulong)(100+i),PingMs=i>=11-pinged?ping:40,QueueMs=3,Delivered=0.99f,Lost=0f,TripMs=i<some?theirs:others});
+                    return l; };
+                Func<FastSnapshotGuard> at60=()=>{ var g=FastSnapshotGuard.ForPawnRush(); double t=-5; for(int i=0;i<12;i++) g.Check(t+=0.25,links(0,0,60,0,0),false); g.Check(0,links(0,0,60,0,0),true); return g; };
+                var a=at60();
+                for(int i=1;i<20;i++) Check(a.Check(i*0.25,links(11,119,60,0,0),true)==0,"59 ms over its lowest: no trip");
+                Check(a.TripReason==""&&a.Check(5,links(6,120,60,0,0),true)==0&&a.TripReason==""&&a.Check(5.25,links(6,120,60,0,0),true)==-1&&a.Reason.Contains("6/11"),"six of eleven 60 ms over theirs, Steam's ping still the same: "+a.Reason);
+                string tripped=a.TripReason; Check(tripped==a.Reason,"why it went back");
+                Check(a.Check(5.5,links(9,150,60,0,0),false)==0&&a.Reason.Contains("9/11")&&a.TripReason==tripped,"a bad reading while at 30 is not why: "+a.TripReason);
+                var b=at60();
+                for(int i=1;i<40;i++) Check(b.Check(i*0.25,links(5,900,60,0,0),true)==0,"five of eleven: their own links");
+                var both=at60();
+                for(int i=1;i<40;i++) { var l=links(5,900,60,0,0); for(int k=0;k<5;k++) { var x=l[k]; x.PingMs=300; l[k]=x; } Check(both.Check(i*0.25,l,true)==0,"both risen at the same five: still five"); }
+                var either=at60();
+                Check(either.Check(1,links(3,900,60,3,90),true)==0&&either.Check(1.25,links(3,900,60,3,90),true)==-1,"three by one, three more by the other (50 ms): six");
+                var unknown=at60();
+                for(int i=1;i<40;i++) Check(unknown.Check(i*0.25,links(11,0,0,0,0),true)==0,"0: not known, no round trip of 0 ms");
+                Check(unknown.Check(10,links(11,119,0,0,0),true)==0&&unknown.Check(10.25,links(11,119,0,0,0),true)==0&&unknown.Check(10.5,links(11,120,0,0,0),true)==0&&unknown.Check(10.75,links(11,120,0,0,0),true)==-1,"measured from the lowest it ever was");
+                // 40 ms more: not for a moment, but for two seconds.
+                var slow=at60(); int at=0; for(int i=1;i<=20&&at==0;i++) if(slow.Check(i*0.25,links(0,0,60,6,80),true)<0) at=i;
+                Check(at==8&&slow.TripReason.Contains("이어짐"),"six of eleven 40 ms up all along: after 2 s - "+at+" "+slow.TripReason);
+                var short6=at60(); for(int i=1;i<60;i++) Check(short6.Check(i*0.25,links(0,0,60,i%7==0?5:6,80),true)==0,"six readings of it, then not: no trip");
+                var less=at60(); for(int i=1;i<60;i++) Check(less.Check(i*0.25,links(0,0,60,11,79),true)==0,"39 ms: no trip");
+                var sword=new FastSnapshotGuard(); sword.Check(-1,links(0,0,0,0,0),true);
+                for(int i=0;i<40;i++) Check(sword.Check(i*0.5,links(0,0,0,11,119),true)==0,"Sword Fight's: 79 ms for as long as it likes");
+                Check(sword.Check(20,links(0,0,0,4,120),true)==0&&sword.Check(20.5,links(0,0,0,6,120),true)==0&&sword.Check(21,links(0,0,0,6,120),true)==-1,"80 ms from six: as before"); });
+            Test("Line trial (R1134): after a calm second the copies grow to everybody's snapshot twice over in 4 s, more than a second full of skills adds at 60; then the line holds that many bytes, until more players come or it trips", () => {
+                // n players at 30 snapshots a second from 'from' to 'to' (s), all well; how many copies went out.
+                Func<LineTrial,int,double,double,int> go=(x,n,from,to)=>{
+                    int sent=0; for(int k=(int)Math.Round(from*30);k<(int)Math.Round(to*30);k++) { var l=new List<LinkLoad>(); for(int i=0;i<n;i++) l.Add(new LinkLoad{Id=(ulong)(100+i),PingMs=40,Delivered=-1f,TripMs=60,Lost=0f}); sent+=x.Step(k/30.0,n,n*SnapshotRate.SnapshotBytes(12),l); }
+                    return sent; };
+                int one=SnapshotRate.SnapshotBytes(12); var a=new LineTrial();
+                Check(!a.Holds(1)&&!a.Ramping&&!a.GivenUp&&a.Reason=="","nothing tried yet");
+                Check(go(a,11,0,1.1)==0&&a.Ramping,"a calm second first");
+                int early=go(a,11,1.1,2); go(a,11,2,4); int late=go(a,11,4,5);
+                Check(early>0&&early<80&&late>540&&late<=660,"copies a second, slowly more: "+early+", at the end "+late);
+                Check(late*one/11.0>30*one+30*(13+SkillWire.HeaderBytes+12*SkillWire.StateBytes+SkillWire.EventBytes/2.0),"as much more as the fullest second at 60 for each: "+late*one/11);
+                Check(!a.Holds(11*one)&&go(a,11,5,5.5)==0&&a.Holds(11*one)&&a.Holds(10*one)&&!a.Ramping&&a.Fails==0&&a.Voids==0,"it has passed");
+                Check(!a.Holds(12*one)&&go(a,12,60,65.5)>1200&&a.Holds(12*one)&&a.Holds(11*one),"one more to send to: tried again for that");
+                a.Again(); Check(!a.Holds(1),"it did not hold after all");
+                Check(go(a,12,66,71.5)>1200&&a.Holds(12*one),"and passes again");
+                a.Reset(); Check(!a.Holds(1)&&a.Fails==0&&a.Voids==0,"another host's line");
+                var alone=new LineTrial(); Check(go(alone,1,0,5.5)>50&&alone.Holds(one),"one player alone"); });
+            Test("Line trial (R1134): half the players' round trips up 20 ms, or their losses 3%, stop it at once; ten seconds later once more, and that is all", () => {
+                Func<LineTrial,double,double,Func<double,int,LinkLoad>,int> go=(x,from,to,who)=>{
+                    int sent=0; for(int k=(int)Math.Round(from*30);k<(int)Math.Round(to*30);k++) { var l=new List<LinkLoad>(); for(int i=0;i<11;i++) { var p=who(k/30.0,i); p.Id=(ulong)(100+i); l.Add(p); } sent+=x.Step(k/30.0,11,11*834,l); }
+                    return sent; };
+                Func<int,int,float,LinkLoad> says=(trip,ping,lost)=>new LinkLoad{PingMs=ping,Delivered=-1f,TripMs=trip,Lost=lost};
+                Func<double,int,LinkLoad> well=(t,i)=>says(60,40,0f);
+                foreach(var sign in new Func<double,int,LinkLoad>[]{ (t,i)=>says(t>=3&&i<6?80:60,40,0f), (t,i)=>says(60,t>=3&&i<6?60:40,0f), (t,i)=>says(60,40,t>=3&&i<6?0.03f:0f), (t,i)=>says(t>=3&&i<2?80:60,t>=3&&i>=2&&i<4?60:40,t>=3&&i>=9?0.03f:0f) }) {
+                    var a=new LineTrial();
+                    Check(go(a,0,3,sign)>0&&a.Ramping&&a.Fails==0,"growing");
+                    go(a,3,3.1,sign); Check(a.Fails==1&&!a.Ramping&&!a.GivenUp&&!a.Holds(1)&&a.Reason.Contains("6/11"),"stopped within a tenth of a second: "+a.Reason);
+                    Check(go(a,3.1,13,sign)==0,"nothing for ten seconds");
+                    Check(go(a,13,18.7,well)>1200&&a.Holds(11*834)&&a.Voids==0,"once more, and now it has the room"); }
+                var b=new LineTrial(); Func<double,int,LinkLoad> thin=(t,i)=>says(t>=3&&t<13||t>=15?90:60,40,0f);
+                go(b,0,15.2,thin); Check(b.Fails==2&&b.GivenUp&&!b.Holds(1),"twice: given up");
+                Check(go(b,15.2,700,well)==0&&!b.Holds(1),"to the end of the match");
+                b.Reset(); Check(!b.GivenUp&&go(b,800,805.5,well)>1200&&b.Holds(1),"but another host's line is tried"); });
+            Test("Line trial (R1134): it does not take a player's own link, a wobble or a host standing still for a thin line, and never runs without knowing the players", () => {
+                Func<LineTrial,int,double,double,Func<double,int,LinkLoad>,int> go=(x,n,from,to,who)=>{
+                    int sent=0; for(int k=(int)Math.Round(from*30);k<(int)Math.Round(to*30);k++) { var l=new List<LinkLoad>(); for(int i=0;i<n;i++) { var p=who(k/30.0,i); p.Id=(ulong)(100+i); l.Add(p); } sent+=x.Step(k/30.0,11,11*834,l); }
+                    return sent; };
+                Func<int,int,float,LinkLoad> says=(trip,ping,lost)=>new LinkLoad{PingMs=ping,Delivered=-1f,TripMs=trip,Lost=lost};
+                Action<string,Func<double,int,LinkLoad>> passes=(what,who)=>{ var x=new LineTrial(); go(x,11,0,5.5,who); Check(x.Holds(11*834)&&x.Fails==0&&x.Voids==0,what); };
+                passes("five of eleven far up: their own links",(t,i)=>says(t>=3&&i<5?500:60,t>=3&&i<5?400:40,t>=3&&i<5?0.5f:0f));
+                passes("19 ms, 2%",(t,i)=>says(t>=3?79:60,t>=3?59:40,t>=3?0.02f:0f));
+                passes("everybody up for one snapshot",(t,i)=>says(Math.Abs(t-3)<0.02?200:60,40,0f));
+                passes("everybody up for two",(t,i)=>says(t>2.99&&t<3.05?200:60,40,0f));
+                passes("a ping that wobbled in the calm second says nothing",(t,i)=>says(60,t<1?40+(int)(t*30)%2*30:90,0f));
+                passes("five players' round trips all over the place",(t,i)=>says(i<5?60+(int)(t*30)%2*300:60,40,0f));
+                passes("losses that were there before",(t,i)=>says(60,40,0.04f));
+                // The host stands still for 0.3 s: everybody's round trip goes up with it.
+                var stood=new LineTrial(); Func<double,int,LinkLoad> after=(t,i)=>says(t>=3&&t<3.6?250:60,40,0f);
+                go(stood,11,0,3,after); Check(stood.Ramping,"growing"); go(stood,11,3.3,10,after);
+                Check(stood.Fails==0&&stood.Voids==1&&stood.Holds(11*834),"void, and over again: "+stood.Voids);
+                Action<string,Func<double,int,LinkLoad>> never=(what,who)=>{ var x=new LineTrial(); Check(go(x,11,0,60,who)==0&&!x.Holds(1)&&x.Fails==0,what); };
+                never("nobody's round trip steady",(t,i)=>says(60+(int)(t*30)%2*30,40,0f));
+                never("six of eleven not heard",(t,i)=>says(i<6?0:60,40,0f));
+                never("a line that loses 6% already",(t,i)=>says(60,40,0.06f));
+                var few=new LineTrial(); Check(go(few,10,0,60,(t,i)=>says(60,40,0f))==0&&!few.Holds(1),"one of the eleven not connected");
+                // Everybody's PC stops as the shared start comes, 1.5 s before it: told of it, the trial begins anew; untold it is the line's.
+                Func<double,int,LinkLoad> start=(t,i)=>says(t>=3.1&&t<3.4?130:60,40,0f);
+                foreach(bool told in new[]{true,false}) {
+                    var x=new LineTrial(); go(x,11,0,3,start); Check(x.Ramping,"growing"); if(told) x.Anew(); Check(x.Ramping==!told&&x.Voids==(told?1:0),"stopped at once: "+x.Voids);
+                    go(x,11,3,3.4,start); Check(x.Fails==(told?0:1),(told?"told":"not told")+": "+x.Fails);
+                    if(told) { Check(go(x,11,3.4,4.3,start)==0&&!x.Ramping,"another calm second first"); go(x,11,4.3,10.2,start); Check(x.Holds(11*834)&&x.Fails==0&&x.Voids==1,"and through"); x.Anew(); Check(x.Holds(11*834)&&x.Voids==1,"what has passed stays passed"); } }
+                { var x=new LineTrial(); x.Anew(); Check(x.Voids==0&&!x.Ramping&&go(x,11,0,5.5,(t,i)=>says(60,40,0f))>1200&&x.Holds(1),"told before anything began"); }
+                { var x=new LineTrial(); go(x,11,0,3.1,(t,i)=>says(t>=3&&i<6?80:60,40,0f)); Check(x.Fails==1,"failed"); x.Anew(); Check(go(x,11,3.1,12.9,(t,i)=>says(60,40,0f))==0&&go(x,11,12.9,18.8,(t,i)=>says(60,40,0f))>1200&&x.Holds(1),"the ten seconds after a failure stay ten"); }
+                var quiet=new LineTrial(); go(quiet,11,0,3,(t,i)=>says(60,40,0f)); Check(quiet.Ramping,"growing"); go(quiet,11,3,3.1,(t,i)=>says(0,40,0f)); Check(!quiet.Ramping&&quiet.Voids==1&&quiet.Fails==0,"players gone quiet in the middle: void");
+                var nobody=new LineTrial(); for(int k=0;k<200;k++) Check(nobody.Step(k/30.0,0,0,new List<LinkLoad>())==0&&nobody.Step(k/30.0,3,2502,null)==0,"nobody to send to"); });
+            Test("Fast snapshot guard (R1134): what the players say they missed counts against what it was at 30 a second; not known is not bad", () => {
+                Func<int,int,float,float,List<LinkLoad>> links=(n,some,theirs,others)=>{
+                    var l=new List<LinkLoad>();
+                    for(int i=0;i<n;i++) l.Add(new LinkLoad{Id=(ulong)(100+i),PingMs=40,QueueMs=3,Delivered=0.99f,Lost=i<some?theirs:others});
+                    return l; };
+                Func<List<LinkLoad>,FastSnapshotGuard> at60=before=>{ var g=FastSnapshotGuard.ForPawnRush(); double t=-5; for(int i=0;i<12;i++) g.Check(t+=0.25,before,false); g.Check(0,before,true); return g; };
+                var a=at60(links(11,0,0f,0f));
+                for(int i=1;i<20;i++) Check(a.Check(i*0.25,links(11,11,0.09f,0f),true)==0,"9% more: no trip");
+                Check(a.Check(5,links(11,6,0.11f,0f),true)==0&&a.Check(5.25,links(11,6,0.11f,0f),true)==-1&&a.Reason.Contains("놓친"),"six of eleven miss 11%: the host's line - "+a.Reason);
+                var b=at60(links(11,0,0f,0f));
+                for(int i=1;i<40;i++) Check(b.Check(i*0.25,links(11,5,0.9f,0f),true)==0,"five of eleven: their own links");
+                var wireless=at60(links(11,11,0.12f,0f));
+                for(int i=1;i<40;i++) Check(wireless.Check(i*0.25,links(11,11,0.15f,0f),true)==0,"12% missed at 30 as well: a wireless that loses at any rate");
+                Check(wireless.Check(10,links(11,11,0.23f,0f),true)==0&&wireless.Check(10.25,links(11,11,0.23f,0f),true)==-1,"11 points more than at 30: a trip");
+                var settling=at60(links(11,11,0.4f,0f));   // the loading's burst still in the average as 60 starts
+                for(int i=1;i<20;i++) Check(settling.Check(i*0.25,links(11,11,Math.Max(0f,0.4f-i*0.05f),0f),true)==0,"falling: no trip");
+                Check(settling.Check(5,links(11,11,0.11f,0f),true)==0&&settling.Check(5.25,links(11,11,0.11f,0f),true)==-1,"measured from the lowest since");
+                var unknown=at60(links(11,11,-1f,-1f));
+                for(int i=1;i<40;i++) Check(unknown.Check(i*0.25,links(11,11,-1f,-1f),true)==0,"not known");
+                Check(unknown.Check(10,links(11,11,0.05f,0f),true)==0&&unknown.Check(10.25,links(11,11,0.05f,0f),true)==0,"5% from a player first heard at 60");
+                var sword=new FastSnapshotGuard();
+                for(int i=0;i<40;i++) Check(sword.Check(i*0.5,links(7,7,-1f,-1f),true)==0,"Sword Fight's link does not fill it in"); });
+            Test("Playback delay (R1134): a host that keeps stopping raises the floor of 60 a second to its second longest stop of a minute, never past 30 a second's; one stop, or the switch off, changes nothing", () => {
+                // Snapshots every 'interval' ms of the host's clock, a stop of 'extra' ms more at the given times (ms); how it ends.
+                Func<bool,double,double,int[],int,PlaybackDelay> run=(rides,interval,extra,stops,length)=>{
+                    var d=new PlaybackDelay{RidesStops=rides}; double host=0; int next=0;
+                    while(host<length) { host+=interval; if(next<stops.Length&&host>=stops[next]) { host+=extra; next++; } uint h=(uint)Math.Round(host); d.Arrived(1000+h,h); }
+                    return d; };
+                double sixty=1000.0/60;
+                var none=run(true,sixty,40,new int[0],10000);
+                Check(none.StopsFloorMs==0&&Math.Abs(none.Milliseconds-37.33)<0.5,"no stops: "+none.Milliseconds);
+                var one=run(true,sixty,40,new[]{8000},10000);
+                Check(one.StopsFloorMs==0&&Math.Abs(one.Milliseconds-37.33)<0.5,"one stop: "+one.Milliseconds);
+                var two=run(true,sixty,40,new[]{6000,8000},10000);
+                Check(Math.Abs(two.StopsFloorMs-61)<1.6&&Math.Abs(two.Milliseconds-two.StopsFloorMs)<0.5,"two of 57 ms: 61 - "+two.Milliseconds);
+                var off=run(false,sixty,40,new[]{6000,8000},10000);
+                Check(off.StopsFloorMs==0&&Math.Abs(off.Milliseconds-37.33)<0.5,"switched off: "+off.Milliseconds);
+                var kept=run(true,sixty,40,new[]{2000,4000},61000); Check(kept.StopsFloorMs>59,"most of a minute later: "+kept.Milliseconds);
+                var old=run(true,sixty,40,new[]{2000,4000},63000);
+                Check(old.StopsFloorMs==0&&Math.Abs(old.Milliseconds-37.33)<0.5,"a minute after the first of them: "+old.Milliseconds);
+                var longer=run(true,sixty,120,new[]{6000,8000},10000);
+                Check(longer.StopsFloorMs==PlaybackDelay.MinMs&&longer.Milliseconds==PlaybackDelay.MinMs,"two of 137 ms: 30 a second's 70 and no more - "+longer.Milliseconds);
+                var many=run(true,sixty,30,Enumerable.Range(2,30).Select(i=>i*500).ToArray(),17000);
+                Check(Math.Abs(many.StopsFloorMs-50.7)<1.6,"more than it keeps: "+many.StopsFloorMs);
+                var thirty=run(true,1000.0/30,60,new[]{6000,7000,8000},10000); var thirtyOff=run(false,1000.0/30,60,new[]{6000,7000,8000},10000);
+                Check(thirty.Milliseconds==thirtyOff.Milliseconds&&thirty.Milliseconds==PlaybackDelay.MinMs&&thirty.StopsFloorMs==0,"at 30 a second nothing changes: "+thirty.Milliseconds);
+                // The loading's long frames, at 30 a second, are no stops of the match's.
+                var loading=new PlaybackDelay{RidesStops=true}; double clock=0;
+                for(int i=0;i<150;i++) { clock+=i%10==0?180:1000.0/30; uint h=(uint)Math.Round(clock); loading.Arrived(1000+h,h); }
+                for(int i=0;i<180;i++) { clock+=sixty; uint h=(uint)Math.Round(clock); loading.Arrived(1000+h,h); }
+                Check(loading.StopsFloorMs==0&&Math.Abs(loading.Milliseconds-37.33)<0.6,"60 a second after a loading at 30: "+loading.Milliseconds);
+                // A host whose every frame is slow has no stops: the floor already follows its interval.
+                var slowHost=run(true,22,0,new int[0],10000); Check(slowHost.StopsFloorMs==0&&Math.Abs(slowHost.Milliseconds-48)<0.6,"45 fps: "+slowHost.Milliseconds);
+                // One or two lost snapshots are no stop of the host's.
+                var lossy=new PlaybackDelay{RidesStops=true}; uint at=0; for(int i=0;i<600;i++) { at+=(uint)(i%3==0?16:17); if(i%40<2) continue; lossy.Arrived(1000+at,at,i%40==2?2:0); }
+                Check(lossy.StopsFloorMs==0,"two lost in a row: "+lossy.StopsFloorMs);
+                // On and off are the same number to the last bit while nothing stops, whatever the arrivals do.
+                var x=new PlaybackDelay{RidesStops=true}; var y=new PlaybackDelay(); var rng=new Random(33); uint hx=0;
+                for(int i=0;i<4000;i++) { hx+=(uint)(i%3==0?16:17); int lost=rng.Next(12)==0?1:0; if(lost>0) hx+=17; double local=1000+hx+rng.NextDouble()*rng.Next(1,25); x.Arrived(local,hx,lost); y.Arrived(local,hx,lost); Check(x.Milliseconds==y.Milliseconds&&x.JitterMs==y.JitterMs&&x.LossShare==y.LossShare&&x.IntervalMs==y.IntervalMs,"arrival "+i); }
+                two.Reset(); Check(two.StopsFloorMs==0&&two.Milliseconds==PlaybackDelay.MinMs&&two.RidesStops,"reset");
+                // Switched off, it forgets them at once: on again, it starts from none.
+                var again=run(true,sixty,40,new[]{6000,8000},10000); Check(again.StopsFloorMs>59,"they are in it: "+again.StopsFloorMs);
+                again.RidesStops=false; Check(again.StopsFloorMs==0,"off: "+again.StopsFloorMs); again.RidesStops=true; Check(again.StopsFloorMs==0,"on again: "+again.StopsFloorMs);
+                uint later=(uint)Math.Round(10000+sixty); for(int i=0;i<5;i++) { later+=17; again.Arrived(1000+later,later); }
+                Check(again.StopsFloorMs==0&&Math.Abs(again.Milliseconds-37.33)<0.6,"and stays there: "+again.Milliseconds); });
+            Test("Playback delay (R1134): a line that holds the snapshots back a moment raises the floor like a host that stops, by when they reached this PC - its own long frame, lost ones and a match's loading do not", () => {
+                // 60 a second; 'held': the times (ms) at which the line keeps them back for 'patch' ms and then lets them all go;
+                // this PC reads them in frames of 'frame' ms, one of 'own' ms more at each of 'mine'.
+                Func<double,int[],double,int[],int,bool,PlaybackDelay> run=(patch,held,own,mine,length,known)=>{
+                    var d=new PlaybackDelay{RidesStops=true}; var at=new List<KeyValuePair<double,uint>>(); double host=0;
+                    while(host<length) { host+=1000.0/60; double there=host+30; foreach(int h in held) if(host>=h&&host<h+patch) there=h+patch+30; at.Add(new KeyValuePair<double,uint>(there,(uint)Math.Round(host))); }
+                    double now=0; int k=0,next=0;
+                    while(k<at.Count) { now+=1000.0/60; if(next<mine.Length&&now>=mine[next]) { now+=own; next++; } while(k<at.Count&&at[k].Key<=now) { d.Arrived(now,at[k].Value,0,known?at[k].Key:-1); k++; } }
+                    return d; };
+                var none=new int[0];
+                var calm=run(0,none,0,none,10000,true); Check(calm.StopsFloorMs==0,"a calm line");
+                var once=run(60,new[]{8000},0,none,10000,true); Check(once.StopsFloorMs==0,"once: "+once.StopsFloorMs);
+                var twice=run(60,new[]{6000,8000},0,none,10000,true);
+                Check(twice.StopsFloorMs>60&&twice.StopsFloorMs<=PlaybackDelay.MinMs&&twice.Milliseconds>=twice.StopsFloorMs,"held back 60 ms twice: "+twice.StopsFloorMs);
+                var unknown=run(60,new[]{6000,8000},0,none,10000,false); Check(unknown.StopsFloorMs==0,"when it came is not known: as before");
+                var mineOnly=run(0,none,120,new[]{5000,6000,7000,8000},10000,true); Check(mineOnly.StopsFloorMs==0,"its own frames of 137 ms: "+mineOnly.StopsFloorMs);
+                var old=run(60,new[]{2000,4000},0,none,64100,true); Check(old.StopsFloorMs==0,"a minute later: "+old.StopsFloorMs);
+                // The line away for two seconds, twice: what was lost is no stop, neither the host's nor the line's.
+                var away=new PlaybackDelay{RidesStops=true}; uint h2=0; int gone=0;
+                for(int i=0;i<1500;i++) { h2+=(uint)(i%3==0?16:17); if((i>=300&&i<420)||(i>=900&&i<1020)) { gone++; continue; } away.Arrived(1000+h2,h2,gone,1000+h2); gone=0; }
+                Check(away.StopsFloorMs==0,"away for two seconds twice: "+away.StopsFloorMs);
+                // The loading at 60 a second (three a side), its frames long: the link counts none before they run, and starts afresh from there.
+                var small=new PlaybackDelay(); double clock=0;
+                for(int i=0;i<600;i++) { clock+=i%10==0?60:1000.0/60; uint h=(uint)Math.Round(clock); small.Arrived(1000+h,h,0,1000+h); }
+                small.RidesStops=true;
+                for(int i=0;i<120;i++) { clock+=1000.0/60; uint h=(uint)Math.Round(clock); small.Arrived(1000+h,h,0,1000+h); }
+                Check(small.StopsFloorMs==0&&Math.Abs(small.Milliseconds-37.33)<0.6,"after such a loading: "+small.Milliseconds); });
+            Test("Playback delay (R1134): three and more snapshots lost in a row, now and then, are a silence of the line's like any other; one or two, or losses all along, are the loss share's", () => {
+                // 60 a second; 'burst' lost in a row every 'every' snapshots, and each of the others with 'even'.
+                Func<int,int,double,PlaybackDelay> run=(burst,every,even)=>{
+                    var d=new PlaybackDelay{RidesStops=true}; var rng=new Random(12); double host=0; int gone=0;
+                    for(int i=0;i<3000;i++) { host+=1000.0/60; uint h=(uint)Math.Round(host); if(i%every>=every-burst||rng.NextDouble()<even) { gone++; continue; } d.Arrived(1000+h,h,gone,1000+h); gone=0; }
+                    return d; };
+                foreach(int burst in new[]{3,4,5,8}) { var d=run(burst,300,0); Check(d.StopsFloorMs==PlaybackDelay.MinMs&&d.Milliseconds>=PlaybackDelay.MinMs,burst+" in a row every 5 s: "+d.StopsFloorMs+", "+d.Milliseconds); }
+                foreach(int burst in new[]{1,2}) { var d=run(burst,300,0); Check(d.StopsFloorMs==0,burst+" in a row every 5 s: "+d.StopsFloorMs); }
+                Check(run(20,300,0).StopsFloorMs==0,"a third of a second away: longer than a delay can ride");
+                foreach(double even in new[]{0.02,0.05,0.08,0.12}) { var d=run(0,300,even); var plain=new PlaybackDelay(); Check(d.StopsFloorMs<=PlaybackDelay.MinMs&&(even<0.08||d.StopsFloorMs==0),"losses all along, "+even+": "+d.StopsFloorMs); }
+                // What it is for: the time drawn standing still, on a line that drops 60 ms every 4 s.
+                Func<bool,double> still=rides=>{
+                    var d=new PlaybackDelay{RidesStops=rides}; double play=0,newest=0,stood=0; int next=0,gone=0; const double way=30;
+                    for(int frame=0;frame<60*60;frame++) {
+                        double now=frame*1000.0/60;
+                        while(next*1000.0/60+way<=now) { double h=next*1000.0/60; next++; if(h%4000<60&&h>1000) { gone++; continue; } newest=h; d.Arrived(now,(uint)Math.Round(h),gone,h+way); gone=0; }
+                        double was=play; if(play<=0) play=newest-d.Milliseconds; play=PlaybackDelay.Advance(play,newest-d.Milliseconds,newest,1000.0/60,out _,out _);
+                        if(frame>600&&play-was<1000.0/60*0.5) stood+=1000.0/60-(play-was); }
+                    return stood; };
+                double with=still(true),without=still(false); Check(with<without*0.25&&without>50,"stood still "+with.ToString("0")+" ms of 50 s, without it "+without.ToString("0")); });
+            Test("A cooldown longer than the packet's 25.5 s (R1134): a client counts its first seconds from the skill's own whole cooldown; one the packet carries whole is what it is told", () => {
+                // A cooldown as the skills packet itself carries it.
+                Func<float,float> told=left=>{
+                    var packet=new SkillWirePacket(); packet.States.Add(new SkillWireState{Pawn=1,Cooldown=left,CooldownTotal=left});
+                    var ms=new System.IO.MemoryStream(); var w=new System.IO.BinaryWriter(ms); SkillWire.Write(w,packet); w.Flush(); var bytes=ms.ToArray();
+                    var read=new SkillWirePacket(); Check(SkillWire.Read(new System.IO.BinaryReader(new System.IO.MemoryStream(bytes)),bytes.Length,read),"read back"); return read.States[0].Cooldown; };
+                Check(told(30f)==PawnRushSkillTiming.WireSecondsMax&&told(25.4f)==25.4f,"the packet's most: "+told(30f));
+                // The host counts 'whole' s down from a moment on, 30 packets a second; the client's view runs on between them.
+                Func<float,float,float[]> run=(whole,full)=>{
+                    var seen=new List<float>(); float shown=0f; double host=whole; double t=0;
+                    for(int frame=0;frame<60*34;frame++) { t+=1/60.0; shown-=1/60f; host=whole-t; if(frame%2==0) shown=PawnRushSkillTiming.Seen(shown,told((float)Math.Max(0,host)),full); seen.Add(shown); }
+                    return seen.ToArray(); };
+                var high=run(30f,30f);
+                Check(Math.Abs(high[0]-30f)<0.05f,"it starts at 30: "+high[0]);
+                for(int i=1;i<high.Length;i++) Check(high[i]<=high[i-1]+0.11f&&high[i]>=high[i-1]-0.16f&&(i>=60*30||Math.Abs(high[i]-(30f-i/60f))<0.2f),"frame "+i+": "+high[i-1]+" to "+high[i]);
+                Check(high[60*4]<26.1f&&high[60*2]>27.8f,"no standing still at 26: "+high[60*2]+", "+high[60*4]);
+                // Twice as long (a room's option), a skill whose own number this PC takes for shorter than it is, and none longer than the packet.
+                var room=run(60f,60f); Check(Math.Abs(room[60*20]-40f)<0.2f,"60 s: "+room[60*20]);
+                Check(PawnRushSkillTiming.Seen(0f,25.5f,25.5f)==25.5f&&PawnRushSkillTiming.Seen(0f,25.5f,12f)==25.5f&&PawnRushSkillTiming.Seen(0f,25.5f,0f)==25.5f,"a whole not longer than the packet's: as told");
+                foreach(float left in new[]{0f,0.1f,6f,12f,20f,25.4f}) Check(PawnRushSkillTiming.Seen(29f,left,30f)==left&&PawnRushSkillTiming.Seen(0f,left,30f)==left,"told "+left+": that");
+                Check(PawnRushSkillTiming.Seen(25.3f,25.5f,30f)==25.5f&&PawnRushSkillTiming.Seen(24.3f,25.5f,30f)==25.5f&&PawnRushSkillTiming.Seen(20f,25.5f,30f)==25.5f,"ahead of the host: no second start");
+                // Packets held back 1.5 s as the host passes 26: the last "or longer" ones come late to a number that ran on.
+                { float shown=0f,was=99f; for(int frame=0;frame<60*12;frame++) { double t=frame/60.0; shown-=1/60f; if(!(t>=3&&t<4.6)&&frame%2==0) shown=PawnRushSkillTiming.Seen(shown,told((float)(30-(t>=4.6&&t<5?t-1.5:t))),30f); if(frame>0) Check(shown<was+1.7f,"at "+t.ToString("0.00")+": "+was+" to "+shown); was=shown; } }
+                Check(PawnRushSkillTiming.Seen(3f,25.5f,30f)==30f,"used again: from the whole"); });
+            Test("Pawn Rush's sending (R1134), eleven clients on one line from the race's first moment: one without the room for 60 stays at 30, one that has it goes at 60 within 6 s; one that falls to 4.9 Mbps goes back to 30 within 3 s; nobody ever stands still, nor waits long for the skills or the course's state", () => {
+                // The host's line, the router's queue in front of it dropping what does not fit, and the game's own order, turns, trial, guard and delay, as SteamPawnRushLink sends.
+                Func<double,double,double,double,double,double,double,(double gap,double rest,double first,double down,double back,int fails,int trips,double rate,double delay,string why)> run=(fps,lineKB,dipKB,dipFrom,dipTo,end,bufferMs)=>{
+                    const int n=11; const double rtt=30, overhead=60, state=190; int load=n*SnapshotRate.SnapshotBytes(12), copies=0;
+                    var trial=new LineTrial(); var guard=FastSnapshotGuard.ForPawnRush(); var send=new SendSchedule(); var states=new SendSchedule(); var turn=new SkillsTurn(); var rng=new Random(5);
+                    var delay=Enumerable.Range(0,n).Select(_=>new PlaybackDelay{RidesStops=true}).ToArray(); var lastAt=new double[n]; var missed=new int[n]; var trip=new double[n]; var links=new List<LinkLoad>();
+                    double t=0, cap=1, free=0, interval=SnapshotRate.Normal, guardAt=0, copiesAt=0, ping=rtt, gap=0, rest=0, first=-1, down=-1, back=-1; uint tick=0; var restAt=new double[2,n];
+                    // The skills (0) or the course's state (1) went out to a player: how long it had none.
+                    Action<int,int,bool> got=(kind,k,ok)=>{ if(ok) { rest=Math.Max(rest,t-restAt[kind,k]); restAt[kind,k]=t; } };
+                    // What the line does with a packet: how long it waits (ms), or none of it (-1).
+                    Func<double,double> put=bytes=>{ if(free-t>bufferMs) return -1; free+=bytes/cap; return free-t; };
+                    for(;t<end*1000;t+=1000.0/fps*(1+(rng.NextDouble()-0.5)*0.06)) {
+                        cap=(t/1000>=dipFrom&&t/1000<dipTo?dipKB:lineKB)*1.024; free=Math.Max(free,t);   // bytes a ms
+                        if(copies>0&&t>=copiesAt) { for(int i=0;i<copies;i++) put(SnapshotRate.SnapshotBytes(12)+overhead); copies=0; }
+                        if(!send.Due(t/1000,interval)) continue;
+                        ping+=(rtt+free-t-ping)*(1-Math.Exp(-interval*1000/700));
+                        tick++; bool fast=interval<SnapshotRate.Normal, held=fast||trial.Ramping, withState=!fast||states.Due(t/1000,SnapshotRate.Normal), withSkills=turn.Due(t/1000,fast,withState,0);
+                        double skills=13+SkillWire.HeaderBytes+12*SkillWire.StateBytes;
+                        for(int i=0;i<n;i++) {
+                            int k=held?SendOrder.At(tick,i,n):i; double all=SnapshotRate.SnapshotBytes(12)+(held&&withSkills?skills:0)+(held&&withState?state:0);
+                            double wait=put(Math.Min(all,1200)+overhead); bool whole=(all<=1200||put(all-1200+overhead)>=0)&&wait>=0; if(held) { if(withSkills) got(0,k,whole); if(withState) got(1,k,whole); }
+                            if(wait<0) { missed[k]++; continue; }
+                            double at=t+wait+rtt/2; if(lastAt[k]>0) gap=Math.Max(gap,at-lastAt[k]);
+                            trip[k]+=(rtt+12+wait-trip[k])*(trip[k]>0?0.2:1); delay[k].Arrived(at,(uint)t,missed[k],at); missed[k]=0; lastAt[k]=at; }
+                        if(!held) for(int i=0;i<n;i++) { int k=SendOrder.At(tick,i,n); bool ok=put(skills+state+overhead)>=0; got(0,k,ok); got(1,k,ok); }   // the two of them in one packet
+                        links.Clear(); for(int k=0;k<n;k++) links.Add(new LinkLoad{Id=(ulong)(k+1),PingMs=(int)ping,TripMs=(int)trip[k],Delivered=-1f,Lost=(float)Math.Round(delay[k].LossShare,2)});
+                        if(t>=guardAt) {
+                            guardAt=t+FastSnapshotGuard.PawnRushCheckSeconds*1000; int c=guard.Check(t/1000,links,fast);
+                            if(c<0) { trial.Again(); if(down<0) down=t/1000; }
+                            if(c>0) back=t/1000; }
+                        if(!guard.Slow&&!trial.Holds(load)) copies=trial.Step(t/1000,n,load,links);
+                        interval=trial.Holds(load)&&!guard.Slow?SnapshotRate.Fast:SnapshotRate.Normal;
+                        if(first<0&&interval<SnapshotRate.Normal) first=t/1000;
+                        copiesAt=t+interval*500-4; }
+                    for(int k=0;k<n;k++) { gap=Math.Max(gap,end*1000-lastAt[k]); for(int kind=0;kind<2;kind++) rest=Math.Max(rest,end*1000-restAt[kind,k]); }
+                    return (gap,rest,first,down,back,trial.Fails,guard.Trips,1/interval,delay.Max(d=>d.Milliseconds),trial.Reason+guard.TripReason); };
+                foreach(double fps in new[]{60.0,90,144}) foreach(double buffer in new[]{40.0,100.0,250.0}) {
+                    string at=fps+" fps, "+buffer+" ms of queue: ";
+                    var good=run(fps,4000,0,0,0,30,buffer); Check(good.first>5&&good.first<6&&good.fails==0&&good.trips==0&&good.rate>59&&good.gap<60&&good.rest<80&&good.delay<41,at+"a good line: "+good);
+                    var thin=run(fps,700,0,0,0,60,buffer); Check(thin.first<0&&thin.fails==2&&thin.trips==0&&thin.rate<31,at+"5.7 Mbps, both tries: "+thin); Check(thin.gap<100&&thin.rest<120,at+"5.7 Mbps, nobody stands still or waits for a gate: "+thin);
+                    var dip=run(fps,4000,600,40,60,140,buffer);
+                    Check(dip.trips==1&&dip.down>40&&dip.down<43,at+"a fall in the race: "+dip); Check(dip.gap<100&&dip.rest<200,at+"nobody stands still: "+dip); Check(dip.rate>59&&dip.fails==0&&dip.back>100&&dip.back<125&&dip.delay<71,at+"60 again a minute after: "+dip);
+                    // A queue with no room for a tick's packets (12 KB): it was the course's state that found none, for many seconds.
+                    var small=run(fps,600,0,0,0,60,20); Check(small.rest<350&&small.gap<120,at+"4.9 Mbps behind 20 ms: "+small);
+                    var stays=run(fps,4000,600,40,1000,180,buffer); Check(stays.trips==1&&stays.rate<31&&stays.gap<110&&stays.rest<200&&stays.fails>=1,at+"a line that stays thin: "+stays); } });
             Test("Playback delay (R1054): back from 60 to 30, three longer gaps take the new interval at once - one late send or lost snapshots do not", () => {
                 var d=new PlaybackDelay(); uint h=0; double local=1000;
                 Action<int> send=gap=>{ h+=(uint)gap; local+=gap; d.Arrived(local,h); };
@@ -6698,6 +7631,110 @@ public static class NetworkCoreTests
                 for (int a = 0; a <= 12; a++)
                     for (int b = 0; b <= 12; b++)
                         Check(!(YardRoom.MoveTo(5, a, 6, b, 1, 1) && YardRoom.MoveTo(6, b, 5, a, 1, 1)), "two lone parties would swap: " + a + " / " + b); });
+            // R1138 (BUGS_FOUND_R1134 Y1): one that came into a yard sent its own as its last word, and the PC whose yard it was took it.
+            Test("R1138 the yard on a PC is its room's only once it has run or drawn it there for a while: one just come in hands nothing over, and one whose yard it is takes nothing", () => {
+                double now = 100;
+                YardRun R() => new YardRun();
+                bool Go(YardRun run, ulong match, bool here, double seconds) { bool last = false; for (double end = now + seconds; now < end;) last = run.Step(match, here, now += 1 / 60.0); return last; }
+                var alone = R();
+                Check(!Go(alone, 7, true, YardRun.Settled - 0.2) && Go(alone, 7, true, 0.4), "alone in its yard: the room's after " + YardRun.Settled + " s");
+                Check(alone.Step(7, false, now += 1 / 60.0) && !alone.Step(7, false, now += 1 / 60.0), "in the frame another PC gets it, it still was (its last word goes out then); no longer after");
+                var guest = R();
+                Check(!Go(guest, 7, false, 0.3) && !guest.Step(7, true, now += 1 / 60.0), "one come in that has neither run nor drawn it");
+                var early = R();
+                Check(!Go(early, 7, true, 3) && !early.Step(7, false, now += 1 / 60.0), "one come in that took itself for the one that runs it until the others' data came");
+                var mover = R();
+                Check(Go(mover, 7, true, 20) && !mover.Step(8, true, now += 1 / 60.0) && !Go(mover, 8, true, YardRun.Settled - 0.2), "moved to another yard (a party alone does): its old one is not that room's");
+                Check(Go(mover, 8, true, 0.4), "and the new one is, in its turn");
+                var loading = R();
+                Check(!loading.Step(7, true, now) && !loading.Step(7, true, now += 30) && !Go(loading, 7, true, YardRun.Settled - 0.4), "a scene that loads for half a minute is not a yard running");
+                Check(!Go(R(), 0, true, 20), "no room: never");
+                var back = R(); Go(back, 7, true, 20); now -= 18;
+                Check(back.Step(7, true, now) && Go(back, 7, true, 1), "a clock that went back takes nothing away"); });
+            // R1138 (BUGS_FOUND_R1134 Y5): a player's skills in the online yard are judged by the picture it pressed them on.
+            Test("R1138 the picture a yard's player pressed its keys on: the time from it to the keys' coming, as a match reckons it; nothing said or nonsense is no look-back", () => {
+                Check(YardPicture.Stamp(0) == 0 && YardPicture.Stamp(-3) == 0 && YardPicture.Stamp(double.NaN) == 0 && YardPicture.Stamp(double.PositiveInfinity) == 0, "no picture yet");
+                Check(YardPicture.Stamp(0.0004) == 1 && YardPicture.Stamp(12.3456) == 12345, "ms; a time is never said as none");
+                Check(Math.Abs(YardPicture.Lag(12.5, YardPicture.Stamp(12.39)) - SkillLag.Seconds(110, 0)) < 1e-6f && SkillLag.Seconds(110, 0) == SkillLag.Seconds(40, 70), "110 ms old: a match's 40 ms there and back and 70 ms of playback");
+                Check(YardPicture.Lag(12.5, 0) == 0f && YardPicture.Lag(0, 12345) == 0f, "no picture said (an input before the first snapshot was drawn): none");
+                Check(YardPicture.Lag(12.5, YardPicture.Stamp(12.5)) == 0f && YardPicture.Lag(12.5, YardPicture.Stamp(12.6)) == 0f, "a picture of now or of later (another PC's clock): none");
+                Check(YardPicture.Lag(20, YardPicture.Stamp(19.2)) == SkillLag.MostSeconds && YardPicture.Lag(20, YardPicture.Stamp(18.9)) == 0f, "never past the cap, and none for one over a second old");
+                double wrap = 4294967.296;   // the low 32 bits of a millisecond clock start over
+                Check(Math.Abs(YardPicture.Lag(wrap + 0.05, YardPicture.Stamp(wrap - 0.05)) - SkillLag.Seconds(100, 0)) < 0.0011f, "over the clock's turn"); });
+            // R1159 (user 12-24: "눈을 뭉쳐가지고 눈싸움도 하고", "눈 사이에 몰래 돌을 넣어가지고"): the practice yard's snowballs.
+            Test("R1159 a pair of hands in the snow: the key held packs a ball, held again works a stone into it, a click throws it; let go of too soon there is nothing", () => {
+                const float dt = 1 / 120f;
+                // So many seconds of the same keys; what they brought about, in order.
+                List<SnowStep> Go(ref SnowHands h, float seconds, bool key, bool click = false, bool onSnow = true, bool free = true)
+                {
+                    var came = new List<SnowStep>();
+                    for (int i = 0, n = (int)Math.Round(seconds / dt); i < n; i++) { var step = h.Step(dt, key, click && i == 0, onSnow, free); if (step != SnowStep.None) came.Add(step); }
+                    return came;
+                }
+                bool Only(List<SnowStep> came, params SnowStep[] want) => came.SequenceEqual(want);
+                var hands = new SnowHands();
+                Check(Only(Go(ref hands, 1f, false)) && hands.Phase == SnowPhase.Empty && !hands.TakesClick, "no key: empty hands, and a click is the pawn's dive");
+                Check(Only(Go(ref hands, 1f, true, onSnow: false)) && hands.Phase == SnowPhase.Empty, "no snow under it: nothing");
+                Check(Only(Go(ref hands, .3f, true)) && hands.Phase == SnowPhase.Packing && hands.Kneading && !hands.HasBall && !hands.TakesClick && hands.Share > .5f && hands.Share < .7f, "packing");
+                Check(Only(Go(ref hands, .05f, false)) && hands.Phase == SnowPhase.Empty, "let go of too soon: nothing in the hands");
+                Check(Only(Go(ref hands, SnowRules.PackSeconds + .05f, true), SnowStep.Packed) && hands.Phase == SnowPhase.Ball && hands.HasBall && hands.TakesClick && !hands.Stone, "a ball");
+                Check(Only(Go(ref hands, 3f, true)) && hands.Phase == SnowPhase.Ball && !hands.Stone, "the same press goes on: no stone from it");
+                Go(ref hands, .1f, false);
+                Check(Only(Go(ref hands, .4f, true, onSnow: false)) && hands.Phase == SnowPhase.Hiding && hands.HasBall, "pressed again, off the snow too: a stone on its way in");
+                Go(ref hands, .1f, false);
+                Check(hands.Phase == SnowPhase.Ball && !hands.Stone, "let go of too soon: the ball still, no stone");
+                Check(Only(Go(ref hands, SnowRules.StoneSeconds + .05f, true), SnowStep.StoneIn) && hands.Phase == SnowPhase.Ball && hands.Stone, "a stone in it");
+                Go(ref hands, .1f, false);
+                Check(Only(Go(ref hands, 2f, true)) && hands.Phase == SnowPhase.Ball && hands.Stone, "one is enough");
+                Go(ref hands, .1f, false);
+                bool stone = false;
+                int thrown = 0;
+                for (int i = 0; i < 60; i++)
+                {
+                    var step = hands.Step(dt, false, i == 0, false, true);
+                    if (step == SnowStep.Thrown) { thrown++; stone = hands.Stone; Check(i * dt < SnowRules.ReleaseSeconds + 2 * dt, "it leaves the hand as the arm comes over: " + i * dt); }
+                }
+                Check(thrown == 1 && stone && hands.Phase == SnowPhase.Empty && !hands.Stone && !hands.HasBall, "thrown once, the stone in it, the hands empty again"); });
+            Test("R1159 the hands are needed for something else (a hit, a grab, a skill): a ball falls apart once, a half packed one says nothing; the key still down packs another only when pressed anew after a throw", () => {
+                const float dt = 1 / 120f;
+                var hands = new SnowHands();
+                for (int i = 0; i < 30; i++) hands.Step(dt, true, false, true, true);
+                Check(hands.Phase == SnowPhase.Packing && hands.Step(dt, true, false, true, false) == SnowStep.None && hands.Phase == SnowPhase.Empty, "half packed: gone without a word");
+                for (int i = 0; i < 80; i++) hands.Step(dt, true, false, true, true);
+                Check(hands.Phase == SnowPhase.Ball, "packed");
+                Check(hands.Step(dt, false, false, true, false) == SnowStep.Crumbled && hands.Phase == SnowPhase.Empty && hands.Step(dt, false, false, true, false) == SnowStep.None, "crumbled, once");
+                for (int i = 0; i < 80; i++) hands.Step(dt, true, false, true, true);
+                hands.Step(dt, true, true, true, true);   // the click with the key still down
+                int packed = 0;
+                for (int i = 0; i < 240; i++) if (hands.Step(dt, true, false, true, true) == SnowStep.Packed) packed++;
+                Check(packed == 0 && hands.Phase == SnowPhase.Empty, "the key held on after the throw: no second ball by itself, " + packed);
+                hands.Step(dt, false, false, true, true);
+                for (int i = 0; i < 80; i++) if (hands.Step(dt, true, false, true, true) == SnowStep.Packed) packed++;
+                Check(packed == 1, "pressed anew: another one"); });
+            Test("R1159 a PC that only draws the yard shows the hands it is told of: the time in a phase starts with it, and a thrown ball is out of the hand when it leaves", () => {
+                var hands = new SnowHands();
+                hands.Show(SnowPhase.Packing, false); hands.Run(.2f); hands.Show(SnowPhase.Packing, false); hands.Run(.1f);
+                Check(hands.Phase == SnowPhase.Packing && Math.Abs(hands.Since - .3f) < 1e-5f, "told again of the same: it runs on, " + hands.Since);
+                hands.Show(SnowPhase.Ball, true);
+                Check(hands.Since == 0f && hands.HasBall && hands.Stone, "a ball, its owner's PC told of the stone");
+                hands.Show(SnowPhase.Throwing, true); hands.Run(SnowRules.ReleaseSeconds * .5f);
+                bool still = hands.HasBall; hands.Run(SnowRules.ReleaseSeconds);
+                Check(still && !hands.HasBall, "in the hand until the arm is over");
+                hands.Show(SnowPhase.Empty, false);
+                Check(!hands.HasBall && !hands.Kneading && !hands.TakesClick, "empty"); });
+            Test("R1159 a snowball's arc passes the point it is aimed at, by the flatter of the two ways, and goes as far as it can for one out of reach", () => {
+                const double speed = 16, fall = 12;
+                foreach (double flat in new[] { 1.0, 4.0, 9.0, 15.0, 19.0 })
+                    foreach (double rise in new[] { -5.0, -.7, 0.0, 1.5 })
+                    {
+                        double a = SnowRules.Angle(flat, rise, speed, fall), t = SnowRules.Seconds(flat, a, speed), y = speed * Math.Sin(a) * t - fall * t * t / 2;
+                        // The flatter one: under half way between straight up and the line to the point.
+                        Check(Math.Abs(y - rise) < 1e-6 && a < (Math.PI / 2 + Math.Atan2(rise, flat)) / 2, "at " + flat + " m, " + rise + " m up: " + y + ", angle " + a);
+                    }
+                double far = SnowRules.Angle(40, 0, speed, fall);
+                Check(Math.Abs(far - Math.PI / 4) < 1e-9, "too far on the level: at 45 degrees, " + far);
+                Check(SnowRules.Angle(3, 30, speed, fall) > Math.PI / 4 && SnowRules.Angle(3, 30, speed, fall) < Math.PI / 2, "too high up: steeply");
+                Check(SnowRules.Angle(0, 2, speed, fall) == Math.PI / 2 && SnowRules.Angle(0, -2, speed, fall) == -Math.PI / 2 && SnowRules.Seconds(5, Math.PI / 2, speed) == 0, "straight up and down: no nonsense"); });
             // R504: a next in line that never claimed stopped the walk, and the match ended with healthy players after it.
             Test("Host claims (R504): the one right after a next in line that never claims may pass it over, saying so, two epochs up", () => {
                 var order = new List<ulong> { 2, 3, 4 };
@@ -6752,6 +7789,35 @@ public static class NetworkCoreTests
                 Check(slowFrom > 0 && m.Struggling(t) && m.Struggling(slowFrom + 5.01) && !m.Struggling(slowFrom + 4.9), "sustained slowness");
                 for (int i = 0; i < 100; i++, t += .1) m.Add(16, t);
                 Check(!m.Struggling(t) && m.AverageMs < 20, "recovered"); });
+            Test("R1149: a PC under ten frames a second for eight seconds has all but stopped, a slow one and a few long stops have not", () => {
+                var m = new FrameMonitor(); double t = 0;
+                for (; t < 5; t += .016) m.Add(16, t);
+                for (; t < 40; t += .06) { m.Add(60, t); Check(!m.Stalled(t), "17 frames a second"); }
+                Check(m.Struggling(t), "17 frames a second are slow all the same");
+                // A stop of a quarter of a second every second, 60 frames a second between them.
+                for (; t < 80; t += .25) { m.Add(250, t); for (int i = 0; i < 47; i++, t += .016) m.Add(16, t); Check(!m.Stalled(t), "stops now and then"); }
+                // A scene that loads: ten seconds in one frame, and well again.
+                t += 10; m.Add(10000, t); for (int i = 0; i < 700; i++, t += .016) { m.Add(16, t); Check(!m.Stalled(t), "one long stop"); }
+                double began = t, at = -1;
+                for (; t < began + 20; t += .165) { m.Add(165, t); if (at < 0 && m.Stalled(t)) at = t - began; }
+                Check(at >= FrameMonitor.StallSeconds && at < FrameMonitor.StallSeconds + 1.5, "six frames a second: " + at);
+                for (int i = 0; i < 120; i++, t += .016) m.Add(16, t);
+                Check(!m.Stalled(t), "it plays again");
+                // The host of 12-22: stops of half a second with a few quick frames between them. The average over frames forgets each
+                // of them before the next (so the match moved after 25 s, not 8).
+                began = t; at = -1; double low = 1000;
+                for (; t < began + 20 && at < 0; t += .5)
+                {
+                    m.Add(500, t); if (m.Stalled(t)) at = t - began;
+                    for (int i = 0; i < 6; i++, t += .02) m.Add(20, t);
+                    low = Math.Min(low, m.AverageMs);
+                }
+                Check(at >= FrameMonitor.StallSeconds && at < FrameMonitor.StallSeconds + 1.5 && low < FrameMonitor.StallMs, "stops with quick frames between them: " + at + " " + low);
+                for (int i = 0; i < 200; i++, t += .165) m.Add(165, t);
+                Check(m.Stalled(t), "and stops again"); m.Clear(); Check(!m.Stalled(t) && !m.Struggling(t) && m.AverageMs == -1, "cleared");
+                Check(HostFitness.AfterStall(1000) == 500 && HostFitness.AfterStall(1) == 1 && HostFitness.AfterStall(0) == 0 && HostFitness.AfterStall(-5) == 0, "what its machine counts for then");
+                Check(HostElection.Takeover(M(1, 100, HostFitness.AfterStall(1000)), new[] { M(2, 900, 760) }, HostElection.StruggleMargin) == 2
+                      && HostElection.Takeover(M(1, 100, HostFitness.AfterStall(1000)), new[] { M(2, 900, 740) }, HostElection.StruggleMargin) == 0, "three quarters of it are enough"); });
             Test("Match start: the host starts when everyone is ready or the slowest had its wait", () => {
                 Check(MatchStart.ShouldStart(new[] { 100, 100, 100 }, 0), "all ready");
                 Check(!MatchStart.ShouldStart(new[] { 100, 99, 100 }, MatchStart.MaxWait - .01), "one short, still waiting");
@@ -6884,6 +7950,51 @@ public static class NetworkCoreTests
                 Check(ChatFilter.Mask("시 발") == "* *" && ChatFilter.Mask("f u c k") == "* * * *", "spaced out on its own");
                 Check(ChatFilter.Mask("개 새로운 맵") == "개 새로운 맵" && ChatFilter.Mask("1등 시 발표") == "1등 시 발표", "a space between two ordinary words is not filler");
                 Check(ChatFilter.Mask("1") == "1" && ChatFilter.Mask("gg 1:1 ㄱㄱ") == "gg 1:1 ㄱㄱ" && ChatFilter.Mask("") == "" && ChatFilter.Mask(null) == null, "nothing to hide"); });
+            // R1166 (the mock chat of 12-24): everyday lines came out in stars.
+            Test("R1166 chat filter: everyday words that only hold a listed one stay, and so does every line of the string table", () => {
+                foreach (var said in new[] { "마이크 꺼져 있어요", "마이크 꺼져있음", "컴이 꺼져서 나갔다 옴", "화면이 꺼져버렸어", "스킬 씹혔어", "점프가 자꾸 씹혀", "키 씹힘", "아니미안ㅋㅋ", "미니미 폰 귀엽다",
+                                             "임시발판 밟아", "동시발사 하자", "즉시발동이야?", "다시발견함", "문제가 동시발생", "시발점이 어디야", "새끼손가락 걸고", "시간 닥쳐서 하네", "허리띠 졸라매자", "3개새로 나옴",
+                                             "push-it now", "Mishit, sorry" })
+                    Check(ChatFilter.Mask(said) == said, "[" + said + "] became [" + ChatFilter.Mask(said) + "]");
+                // The words themselves are starred as before, beside an ordinary one too.
+                Check(ChatFilter.Mask("꺼져") == "**" && ChatFilter.Mask("너 꺼져라") == "너 **라" && ChatFilter.Mask("닥쳐!") == "**!" && ChatFilter.Mask("씹새") == "*새", "the listed words alone");
+                Check(ChatFilter.Mask("아시발 동시발사") == "아** 동시발사" && ChatFilter.Mask("역시발 왜") == "역** 왜" && ChatFilter.Mask("시1발점") == "***점" && ChatFilter.Mask("bullshit") == "bull****"
+                      && ChatFilter.Mask("s-h-i-t") == "*******", "beside an ordinary word, or with something slipped in");
+                var dir = new System.IO.DirectoryInfo(System.IO.Directory.GetCurrentDirectory());
+                while (dir != null && !System.IO.File.Exists(System.IO.Path.Combine(dir.FullName, "Assets", "Resources", "Localization", "Strings.txt"))) dir = dir.Parent;
+                Check(dir != null, "Strings.txt not found");
+                foreach (var line in System.IO.File.ReadAllLines(System.IO.Path.Combine(dir.FullName, "Assets", "Resources", "Localization", "Strings.txt")))
+                    if (!line.StartsWith("#"))
+                        foreach (var cell in line.Split('\t')) Check(ChatFilter.Mask(cell) == cell, "a line of the table starred: " + ChatFilter.Mask(cell)); });
+            // R1166: what a player types into the chat must press nothing in the match. Every file of the game that reads a letter,
+            // a digit or a click by itself while the chat can be open says so by looking at ChatBox.KeysHeld.
+            Test("R1166 chat keys: the promotion cards, the result's board, King's Call and the struggle wait while the chat is typed into", () => {
+                var dir = new System.IO.DirectoryInfo(System.IO.Directory.GetCurrentDirectory());
+                while (dir != null && !System.IO.Directory.Exists(System.IO.Path.Combine(dir.FullName, "Assets", "Scripts", "PawnRush"))) dir = dir.Parent;
+                Check(dir != null, "Assets/Scripts not found");
+                foreach (var place in new[] {
+                    new[] { "PawnRush/PromotionChooser.cs", "KeyCode.Alpha1 + i" }, new[] { "Game/PawnRushResultDirector.cs", "GetKeyDown(KeyCode.H)" },
+                    new[] { "RagdollLab/PawnRushSkills/PawnRushKingCallUi.cs", "GetKeyDown(game.SkillKey)" }, new[] { "RagdollLab/PawnRushSkills/PawnRushCourseSkills.cs", "Pressed(ChessFight.Game.GameKey.Shove)" } })
+                {
+                    var source = System.IO.File.ReadAllLines(System.IO.Path.Combine(dir.FullName, "Assets", "Scripts", place[0].Replace('/', System.IO.Path.DirectorySeparatorChar)));
+                    int at = Array.FindIndex(source, line => line.Contains(place[1]));
+                    Check(at >= 0, place[0] + ": the key moved (" + place[1] + ")");
+                    Check(source.Skip(Math.Max(0, at - 3)).Take(4).Any(line => line.Contains("ChatBox.KeysHeld")), place[0] + " reads a key typed in the chat"); } });
+            // R1183 (user 12-25: "중계로 바꿔줘"): a stream that sent or accepted by itself would show strangers this player's IP address.
+            Test("R1183 relays: every message this game sends over Steam, and every session it takes in, goes through SteamPeer", () => {
+                var dir = new System.IO.DirectoryInfo(System.IO.Directory.GetCurrentDirectory());
+                while (dir != null && !System.IO.Directory.Exists(System.IO.Path.Combine(dir.FullName, "Assets", "Scripts", "RagdollLabSteam"))) dir = dir.Parent;
+                Check(dir != null, "Assets/Scripts not found");
+                string door = System.IO.Path.Combine(dir.FullName, "Assets", "Scripts", "Network", "SteamRoute.cs");
+                var own = new System.Text.RegularExpressions.Regex(@"\b(SendMessageToUser|AcceptSessionWithUser|SteamNetworkingSockets|SendP2PPacket|AcceptP2PSessionWithUser|AcceptP2PChannelWithUser|P2P_Transport_ICE_Enable)\b");
+                int seen = 0;
+                foreach (string file in System.IO.Directory.GetFiles(System.IO.Path.Combine(dir.FullName, "Assets"), "*.cs", System.IO.SearchOption.AllDirectories))
+                {
+                    string source = System.IO.File.ReadAllText(file);
+                    if (source.Contains("SteamPeer.Send(")) seen++;
+                    if (file != door) Check(!own.IsMatch(source), file + " talks to Steam past SteamPeer: " + own.Match(source).Value);
+                }
+                Check(System.IO.File.Exists(door) && seen == 8, seen + " streams send through SteamPeer, not 8"); });
             Test("R1024 chat commands: /w names a friend by the start of their name, /r answers, // sends a slash", () => {
                 Check(ChatCommands.Parse("안녕").Kind == ChatCommandKind.None && ChatCommands.Parse("안녕").Rest == "안녕", "a plain line");
                 Check(ChatCommands.Parse("//샵").Kind == ChatCommandKind.None && ChatCommands.Parse("//샵").Rest == "/샵", "a slash line");
@@ -7059,30 +8170,92 @@ public static class NetworkCoreTests
                 var full = new VoiceMuteList();
                 for (ulong id = 1; id <= VoiceMuteList.Capacity + 10; id++) full.Set(id, true);
                 Check(full.Count == VoiceMuteList.Capacity, "capped"); });
-            Test("Voice stream: waits for its cushion, resamples, drops the oldest past the limit, refills after running dry", () => {
-                var s = new VoiceStream(8000, .05, .2);   // 400 samples to start, 1600 at most
+            Test("Voice packet into a buffer used again: the same bytes", () => {
+                var voice = new byte[] { 9, 8, 7, 6, 5 };
+                var into = new byte[VoiceWire.HeaderBytes + VoiceWire.MaxPayload];
+                for (int i = 0; i < into.Length; i++) into[i] = 0xEE;
+                int n = VoiceWire.Encode(into, VoiceChannel.Party, 80, 12, voice, voice.Length);
+                Check(n == VoiceWire.HeaderBytes + 5 && into.Take(n).SequenceEqual(VoiceWire.Encode(VoiceChannel.Party, 80, 12, voice, 5)) && into[n] == 0xEE, "bytes"); });
+            Test("Voice activation, once open, stays open a little under the threshold (R1168)", () => {
+                var g = new VoiceGate();
+                Check(!g.Update(0, .3f, .35f), "under the threshold it does not open");
+                Check(g.Update(1, .36f, .35f), "opens");
+                for (double t = 1.02; t < 5; t += .02) Check(g.Update(t, .28f, .35f), "closed at " + t + " by a voice just under the threshold");
+                Check(!g.Update(5 + VoiceGate.Hold + .01, .26f, .35f), "really quiet: closes");
+                Check(!g.Update(5.5, .3f, .35f), "and needs the threshold again"); });
+            Test("Voice activation keeps the last moment before it opens (R1168)", () => {
+                var lead = new VoiceLead(); byte[] piece; int length;
+                Check(!lead.Take(out piece, out length), "empty");
+                for (int i = 0; i < 40; i++) lead.Keep(new[] { (byte)i, (byte)i }, 2, .02, i * .02);
+                lead.Trim(.8); Check(lead.Count == 8, "150 ms of 20 ms pieces: " + lead.Count);
+                for (int i = 32; i < 40; i++) Check(lead.Take(out piece, out length) && length == 2 && piece[0] == i, "in order: " + i);
+                Check(lead.Count == 0 && !lead.Take(out piece, out length), "all taken");
+                lead.Keep(new byte[900], 900, .24, 1); lead.Trim(1.24); Check(lead.Take(out piece, out length) && length == 900, "one long piece is kept whole");
+                lead.Keep(new byte[] { 1 }, 1, .02, 2); lead.Trim(2.4); Check(lead.Count == 0, "too long ago");
+                lead.Keep(new byte[] { 1 }, 1, .02, 3); lead.Clear(); Check(lead.Count == 0, "clear"); });
+            Test("Talk key: a key that was down for the chat is no talk key until it is let go (R1168)", () => {
+                var k = new VoiceKey();
+                Check(!k.Talking(false, true) && k.Talking(true, true) && k.Talking(true, true) && !k.Talking(false, true), "held: talks; let go: not");
+                // "...ㅍ", Enter: the chat shuts with the V of the last letter still down.
+                Check(!k.Talking(true, false) && !k.Talking(true, true) && !k.Talking(true, true), "the chat's last letter opened the microphone");
+                Check(!k.Talking(false, true) && k.Talking(true, true), "pressed anew it talks");
+                // Down through the chat and let go in it.
+                Check(!k.Talking(true, false) && !k.Talking(false, false) && k.Talking(true, true), "let go in the chat, pressed after it"); });
+            Test("Voice stream: starts a moment after the first sound, resamples, stays under the limit, plays to the last sample", () => {
+                var s = new VoiceStream(8000, .2);   // 480 samples of margin, 1600 at most
                 var pcm = new byte[600];   // 300 samples of 0.5
                 for (int i = 0; i < 300; i++) { pcm[2 * i] = 0; pcm[2 * i + 1] = 0x40; }
                 s.Write(pcm, pcm.Length, 1f, 0);
-                var stereo = new float[200];   // 100 stereo frames
-                Check(s.Read(stereo, 100, 2, 1, 1f) == 0 && stereo[0] == 0f, "silent until primed");
-                s.Write(pcm, pcm.Length, 1f, 0);   // 600 waiting now
-                Check(s.Read(stereo, 100, 2, 1, 1f) == 100 && Math.Abs(stereo[0] - .5f) < 1e-4 && stereo[0] == stereo[1], "plays, both channels");
-                Check(s.Buffered == 500, "a hundred taken");
+                var stereo = new float[800];   // 400 stereo frames
+                Check(s.Read(stereo, 400, 2, 1, 1f) == 0 && stereo[0] == 0f, "silent for 50 ms");
+                s.Write(pcm, pcm.Length, 1f, 0);
+                int n = s.Read(stereo, 400, 2, 1, 1f);
+                Check(n == 321 && Math.Abs(stereo[798] - .5f) < 1e-4 && stereo[798] == stereo[799], "plays from the 480th on, both channels: " + n);
+                Check(Math.Abs(stereo[2 * 79]) < .05f && stereo[2 * 90] < .5f, "faded in");
+                Check(s.Buffered == 279, "taken: " + s.Buffered);
                 var mono = new float[100];
-                Check(s.Read(mono, 100, 1, .5, 1f) == 100 && s.Buffered == 450, "half speed takes half as many");
+                Check(s.Read(mono, 100, 1, .5, 1f) == 100 && s.Buffered == 229, "half speed takes half as many: " + s.Buffered);
                 for (int i = 0; i < 10; i++) s.Write(pcm, pcm.Length, 1f, 1);
-                Check(s.Buffered == 1600, "capped at the limit");
+                Check(s.Buffered <= 1600 && s.Buffered > 1300, "capped at the limit: " + s.Buffered);
                 var lots = new float[2000];
-                Check(s.Read(lots, 2000, 1, 1, 1f) < 2000 && !s.Playing, "ran dry");
-                s.Write(pcm, pcm.Length, 2f, 2);
-                Check(s.Read(mono, 10, 1, 1, 1f) == 0, "waits for the cushion again");
-                s.Write(pcm, pcm.Length, 2f, 2);
-                Check(s.Read(mono, 10, 1, 1, 1f) == 10, "and plays again");
-                s.Clear(); Check(s.Buffered == 0 && !s.Playing, "clear");
-                var loud = new VoiceStream(8000, .001, .2);   // starts at once
-                loud.Write(pcm, pcm.Length, 4f, 0);
-                Check(loud.Read(mono, 1, 1, 1, .5f) == 1 && Math.Abs(mono[0] - .5f) < 1e-4, "gain clipped to 1, then volume"); });
+                n = s.Read(lots, 2000, 1, 1, 1f);
+                Check(n < 2000 && n > 1200 && !s.Playing && s.Buffered == 0 && Math.Abs(lots[n - 1]) < .05f, "played to the end, faded out: " + n);
+                for (int i = 1; i < lots.Length; i++) Check(Math.Abs(lots[i] - lots[i - 1]) < .05f, "a click at " + i + ": " + lots[i - 1] + " " + lots[i]);
+                s.Write(pcm, pcm.Length, 1f, 2); s.Clear(); Check(s.Buffered == 0 && !s.Playing, "clear");
+                var loud = new VoiceStream(8000, .2);
+                loud.Write(pcm, pcm.Length, 4f, 0); loud.Read(lots, 600, 1, 1, .5f);
+                Check(Math.Abs(lots[599] - .5f) < 1e-4, "gain clipped to 1, then volume: " + lots[599]); });
+            Test("Voice stream: a word shorter than the margin is heard at once and whole, not in front of the next one (R1168)", () => {
+                foreach (int ms in new[] { 20, 40, 60, 200 })
+                {
+                    var s = new VoiceStream(48000); var pcm = new byte[ms * 48 * 2]; for (int i = 1; i < pcm.Length; i += 2) pcm[i] = 0x20;
+                    var block = new float[1024];
+                    for (int word = 0; word < 4; word++)
+                    {
+                        s.Write(pcm, pcm.Length, 1f, word); int heard = 0, first = -1;
+                        for (int b = 0; b < 47; b++) { int n = s.Read(block, 1024, 1, 1, 1f); if (n > 0 && first < 0) first = b; heard += n; }
+                        Check(Math.Abs(heard - ms * 48) <= 96 && s.Buffered == 0, ms + " ms, word " + word + ": " + heard / 48 + " ms heard, " + s.Buffered / 48 + " left");
+                        Check(first <= 3, ms + " ms, word " + word + ": begins in block " + first);
+                    }
+                } });
+            Test("Voice stream: thirty seconds of talk in pieces of 20 to 250 ms, at 144 to 30 frames a second, without a break (R1168)", () => {
+                foreach (int piece in new[] { 20, 60, 100, 250 }) foreach (double fps in new[] { 144.0, 60, 30 }) for (int seed = 1; seed <= 3; seed++)
+                {
+                    var talk = new VoiceTalk(piece, fps, seed); talk.Run(30);
+                    Check(talk.Breaks == 0, piece + " ms pieces at " + fps + " fps: " + talk.Breaks + " breaks");
+                } });
+            Test("Voice stream: a stall is caught up with, lost pieces leave no click, and the margin comes back down (R1168)", () => {
+                var talk = new VoiceTalk(20, 60, 1); talk.Run(5); talk.Stall(1); talk.Run(8);
+                Check(talk.Stream.Buffered < 48000 * .13, "8 s after a stall of a second: " + talk.Stream.Buffered / 48 + " ms behind");
+                Check(talk.Clicks == 0, talk.Clicks + " clicks around a stall");
+                talk = new VoiceTalk(20, 60, 2) { Loss = .03 }; talk.Run(30);
+                Check(talk.Lost > 20 && talk.Clicks == 0, talk.Lost + " pieces lost, " + talk.Clicks + " clicks");
+                Check(talk.Silent < 48000 * .2, "silent for " + talk.Silent / 48 + " ms with 3 % lost");
+                // Four stalls of 200 ms, five seconds apart: only the first few are heard.
+                talk = new VoiceTalk(20, 60, 3); talk.Run(3); int broke = 0;
+                for (int i = 0; i < 6; i++) { int before = talk.Breaks; talk.Stall(.2); talk.Run(5); if (i >= 3) broke += talk.Breaks - before; }
+                Check(broke <= 1, "still breaks at the 4th to 6th stall: " + broke); Check(talk.Stream.MarginNow > .15, "the margin: " + talk.Stream.MarginNow);
+                talk.Run(60); Check(talk.Stream.MarginNow < .1, "a minute later the margin is still " + talk.Stream.MarginNow); });
             Test("Skill grades: a ring-out or a crowd is !!, a lone hit earns nothing, a miss on an attack is ?", () => {
                 var attack=SkillGradeRule.Attack(3); var move=SkillGradeRule.Move(2);
                 Check(SkillGrades.Decide(new SkillTally{Enemies=1,RingOuts=1},attack)==SkillGrade.Brilliant,"ring-out");
@@ -7729,6 +8902,54 @@ public static class NetworkCoreTests
                 bad = (byte[])good.Clone(); Array.Copy(bad, 30, bad, 30 + 67 + 76, 8); Check(!RagdollWire.ReadSnapshot(bad, 5, into), "an id twice");
                 Check(!RagdollWire.ReadSnapshot(RagdollWire.Snapshot(5, 1, 1, double.NaN, new List<PoseWire> { WirePose(1, 0) }, 1), 5, into), "NaN clock");
                 Check(RagdollWire.ReadSnapshot(good, 5, into) && into.Count == 3, "a refused packet leaves the next one readable"); });
+            // R1183 (user 12-24: "핵, 보안 문제를 점검해줘"): what a changed game may send, and what is done with it.
+            Test("R1183: a snapshot's clock years ahead is refused, and a clock that leaps does not have hours of obstacles planned", () => {
+                var into = new SnapshotWire(); var one = new List<PoseWire> { WirePose(1, 0) };
+                foreach (double t in new[] { 1e17, -1e17, 1e12, double.MaxValue }) Check(!RagdollWire.ReadSnapshot(RagdollWire.Snapshot(5, 1, 1, t, one, 1), 5, into), "clock " + t);
+                Check(RagdollWire.ReadSnapshot(RagdollWire.Snapshot(5, 1, 1, 1.9e9, one, 1), 5, into) && RagdollWire.ReadSnapshot(RagdollWire.Snapshot(5, 1, 1, 0, one, 1), 5, into), "an honest clock");
+                foreach (double to in new[] { 1.8e9 + 3e4, 1.8e9 + 1e7, 1.8e9 + 1e10, RagdollWire.MostObstacleTime })
+                {
+                    var roll = new RollingSchedule(3, 1.8e9); roll.Advance(1.8e9 + 60); int n = roll.Count; roll.Advance(to);
+                    var drop = new ChandelierSchedule(3, 1.8e9); drop.Advance(1.8e9 + 60); int m = drop.Count; drop.Advance(to);
+                    Check(n > 20 && roll.Count <= n + 2 && m > 30 && drop.Count <= m + 2, "planned " + (roll.Count - n) + " rolls and " + (drop.Count - m) + " drops for " + to);
+                    roll.Advance(to + 60); drop.Advance(to + 60); Check(roll.Count > n + 20 && drop.Count > m + 30, "nothing after the leap");
+                    var rules = new RoamingFleet.Rules { MinX = -12, MaxX = 12, MinZ = 0, MaxZ = 30, BodyRadius = 2.4, Tries = 64, MinCharge = 8, MaxCharge = 26 };
+                    var fleet = new RoamingFleet(7, 1.8e9, new double[] { 9, 9.3 }, new double[] { -6, 6 }, new double[] { 15, 15 }, new double[] { 90, -90 }, rules);
+                    fleet.At(0, 1.8e9 + 5); fleet.At(0, to); fleet.At(1, to + 5);
+                }
+                // A start of 1970 (the room's "go" set to 1) with the clock at now.
+                var old = new RollingSchedule(3, 1); old.Advance(1.8e9); Check(old.Count <= 2, "since 1970: " + old.Count);
+                Check(MatchStart.Sane(1000, 990) == 1000 && MatchStart.Sane(1000, 1000 + 5 * 3600) == 1000, "an honest start");
+                Check(MatchStart.Sane(1000, 900) == 0 && MatchStart.Sane(1, 1.8e9) == 0 && MatchStart.Sane(1e12, 1.8e9) == 0, "no start at all"); });
+            Test("R1183: a ranked match's end is asked whether it can be true", () => {
+                Func<string, RecordResult, int, int, double, double, bool> can = (mode, result, ours, theirs, clock, since) => ResultCheck.Possible(
+                    new MatchRecord { Mode = mode, Result = result, ScoreOurs = ours, ScoreTheirs = theirs, Detail = new MatchDetail { Duration = (float)clock } }, since, out _);
+                string sf = GameModes.SwordFight.Key, pr = GameModes.KingRush.Key;
+                Check(can(sf, RecordResult.Win, 12, 9, 240, 262) && can(sf, RecordResult.Loss, 9, 12, 240, 262) && can(sf, RecordResult.Draw, 9, 9, 300, 322) && can(sf, RecordResult.Win, 10, 9, 251, double.NaN), "honest sword ends");
+                Check(!can(sf, RecordResult.Win, 12, 9, 5, 20) && !can(sf, RecordResult.Win, 12, 9, 240, 30) && !can(sf, RecordResult.Win, 9, 12, 240, 262) && !can(sf, RecordResult.Loss, 0, 0, 240, 262) && !can(sf, RecordResult.Win, 3, -1, 240, 262), "sword ends that cannot be");
+                Check(can(pr, RecordResult.Win, 1, 0, 0, 300) && can(pr, RecordResult.Loss, 0, 1, 0, double.NaN) && !can(pr, RecordResult.Win, 1, 0, 0, 5) && !can(pr, RecordResult.Loss, 0, 1, 0, 59), "pawn rush");
+                Check(can(pr, RecordResult.Left, 0, 0, 0, 5) && can(sf, RecordResult.Left, 0, 0, 0, 5), "leaving is no result");
+                var w = new SwordMatchRules(5); w.Add(1, 0); w.Add(2, 1); w.Advance(15.1); w.Advance(3.1); var s = w.State(); SwordMatchState back = null;
+                Check(SwordMatchWire.Decode(SwordMatchWire.Encode(s, id => (byte)id), b => (ulong)b, out back), "setup");
+                s.Winner = 7; Check(!SwordMatchWire.Decode(SwordMatchWire.Encode(s, id => (byte)id), b => (ulong)b, out back), "a winner that is no team"); });
+            Test("R1183: asks over the budget are dropped, one player's loss weighs little, a party's mark is not its number", () => {
+                var b = new AskBudget(); int took = 0; for (int i = 0; i < 100; i++) if (b.Take(5, 8, 1)) took++;
+                Check(took == 8 && b.Take(6, 8, 1) && !b.Take(6, 8, 1) && b.Take(3, 8, 1) == false && b.Take(20, 8, 1), "budget " + took);
+                var many = new AskBudget(); took = 0; for (int i = 0; i < 600; i++) if (many.Take(i / 60.0, 10, 10)) took++; Check(took >= 105 && took <= 111, "a second's ten: " + took);
+                var line = new LineTrial(); int sent = 0;
+                for (int k = 0; k < 165; k++) { var l = new List<LinkLoad>(); for (int i = 0; i < 11; i++) l.Add(new LinkLoad { Id = (ulong)(100 + i), PingMs = 40, Delivered = -1f, TripMs = 60, Lost = i == 0 ? 1f : 0f }); sent += line.Step(k / 30.0, 11, 11 * 834, l); }
+                Check(sent > 0, "one player who says it gets nothing stopped the trial for ten");
+                ulong mark = TeamReservations.Mark(109775241000000001, "a");
+                Check(mark != 0 && mark != 109775241000000001 && mark == TeamReservations.Mark(109775241000000001, "a") && mark != TeamReservations.Mark(109775241000000001, "b") && mark != TeamReservations.Mark(109775241000000002, "a") && TeamReservations.Mark(0, "a") == 0 && TeamReservations.Mark(1, null) != 0, "mark"); });
+            Test("R1183: names and log files from other players", () => {
+                Check(PlayerNames.FromSteam("<size=400>King</size>") == "(size=400)King(/size)" && PlayerNames.FromSteam("a\n\tb\u202Ec\u200B") == "a bc", "markup and marks: " + PlayerNames.FromSteam("a\n\tb\u202Ec\u200B"));
+                Check(PlayerNames.FromSteam("운영자") == "" && PlayerNames.FromSteam("[Admin] 7") == "" && PlayerNames.FromSteam("BadmintonKing") == "BadmintonKing" && PlayerNames.FromSteam("운영자", true) == "운영자" && PlayerNames.FromSteam(null) == "" && PlayerNames.FromSteam(" \u200B ") == "", "staff and nothing");
+                Check(PlayerNames.FromSteam("승규 ♟ [CF]") == "승규 ♟ [CF]" && PlayerNames.FromSteam(new string('x', 80)).Length == 32 && !PlayerNames.FromSteam(new string('x', 31) + "😀").Any(char.IsSurrogate), "plain, long, a cut pair");
+                Check(!PlayerNames.Check("\u0430dminx", false).Ok && !PlayerNames.Check("P\u0430wnking", false).Ok && PlayerNames.Check("Иван Rook", false).Ok && PlayerNames.Check("철벽Rook", false).Ok && PlayerNames.Check("DJКирилл", false).Ok, "look-alike letters");
+                var random = new Random(1); string session = PlayLogFiles.NewSession(new DateTime(2026, 12, 24, 20, 0, 0), random);
+                foreach (var key in new[] { session + "_Player.log", "prev-20261224-200000_Player.log", "sections_20261224_200000.csv", "pr_" + session + "_1a2b3c4d-2_host.jsonl.gz", "sf_" + session + "_off3_pc_1.jsonl.gz" }) Check(PlayLogFiles.KnownKey(key), key);
+                foreach (var key in new[] { "a.exe", "Player.log.exe", "open.lnk", "desktop.ini", "CON", session + "_Player.log\n", "../x_Player.log", "pr_a.jsonl", "sections_x.csv", "pr_a.bat.jsonl.gz", null }) Check(!PlayLogFiles.KnownKey(key), "taken: " + key);
+                Check(!PlayLogFiles.ValidKey("Player.log\n"), "a line break"); });
             Test("Ragdoll snapshot (R297): the 16-bit echo of a send time still gives the round trip across its wrap", () => {
                 Check(RagdollWire.AckAge(70000, 69950u & 0xFFFF) == 50, "plain");
                 Check(RagdollWire.AckAge(65540u, 65500u & 0xFFFF) == 40, "across 65536");
@@ -7811,7 +9032,7 @@ public static class NetworkCoreTests
                       && NetHealth.Snapshots(0, 30) == NetGrade.Bad && NetHealth.Snapshots(5, 0) == NetGrade.None, "30 aimed at: green from 27; no rate is grey");
                 Check(NetHealth.Pace(1.0) == NetGrade.Good && NetHealth.Pace(0.9) == NetGrade.Warn && NetHealth.Pace(0.5) == NetGrade.Bad
                       && NetHealth.Pace(-1) == NetGrade.None, "physics against real time: 95% and 80%");
-                Check(NetHealth.Upload(261) == NetGrade.Good && NetHealth.Upload(500) == NetGrade.Warn && NetHealth.Upload(900) == NetGrade.Bad, "upload: 350 and 700 KB/s");
+                Check(NetHealth.Upload(261) == NetGrade.Good && NetHealth.Upload(790) == NetGrade.Good && NetHealth.Upload(1000) == NetGrade.Warn && NetHealth.Upload(1300) == NetGrade.Bad, "upload: 900 and 1200 KB/s");
                 Check(NetHealth.Worse(NetGrade.None, NetGrade.Good) == NetGrade.Good && NetHealth.Worse(NetGrade.Warn, NetGrade.Good) == NetGrade.Warn
                       && NetHealth.Worse(NetGrade.Warn, NetGrade.Bad) == NetGrade.Bad, "the head shows the worst; grey counts for nothing");
                 Check(NetHealth.AtMost(double.NaN, 1, 2) == NetGrade.None && NetHealth.AtLeast(double.NaN, 2, 1) == NetGrade.None, "NaN is not measured"); });
@@ -7835,8 +9056,9 @@ public static class NetworkCoreTests
                 Check(NetHealth.Snapshots(slow, slow) == NetGrade.Good && NetHealth.RateWarn < slow, "the slow rate itself is green, and its shortfall orange before red");
                 Check(NetHealth.LossWarn <= PlaybackDelay.LossyShare, "red by the time the jitter buffer waits a snapshot more for losses");
                 Check(NetHealth.JitterGood > PlaybackDelay.FreeJitterMs, "the jitter that costs nothing is green");
-                double twelve = SnapshotRate.SnapshotBytes(12) * (1 / SnapshotRate.Normal) * 11 / 1024.0;
-                Check(twelve < NetHealth.UploadGood && twelve > NetHealth.UploadGood / 2, "twelve players at 30 a second (" + twelve.ToString("0") + " KB/s) are green, not far under the line");
+                // R1134: a full Pawn Rush match goes at 60 snapshots a second.
+                double twelve = SnapshotRate.SnapshotBytes(12) / SnapshotRate.Interval(11, 12, SnapshotRate.PawnRushBudgetBytes) * 11 / 1024.0;
+                Check(twelve < NetHealth.UploadGood && twelve > NetHealth.UploadGood / 2, "twelve players at 60 a second (" + twelve.ToString("0") + " KB/s) are green, not far under the line");
                 Check(NetHealth.FpsGood <= 1 / SnapshotRate.Fast, "60 frames a second is green");
                 var none = RouteSummary.None;
                 Check(!none.Known && none.PingMs < 0, "no route known yet");
@@ -8198,7 +9420,7 @@ public static class NetworkCoreTests
                 var won = RecordBuild.PawnRush(result);
                 Check(won != null && won.Mode == pr && won.Result == RecordResult.Win && won.Piece == PieceKind.Knight, "a win as the knight");
                 Check(won.Place == 2 && won.CountsToWin && won.Ours == 2 && won.Theirs == 2, "second, counted, 2 a side");
-                Check(RecordText.Headline(won) == "2위 · 4:21" && RecordText.Sub(won) == "", "its lines, place and time only (R804): " + RecordText.Headline(won));
+                Check(RecordText.Headline(won) == "2위  4:21" && RecordText.Sub(won) == "", "its lines, place and time only (R804): " + RecordText.Headline(won));
                 result.Players[1].FinishSeconds = -1; result.Players[1].MetersLeft = 41.4f; result.WinningTeam = 1;
                 var lost = RecordBuild.PawnRush(result);
                 Check(lost.Result == RecordResult.Loss && lost.Place == 0 && RecordText.Headline(lost) == "도착 못 함" && RecordText.Sub(lost) == "", "a loss off the platform, no distance (R741)");
@@ -8209,8 +9431,8 @@ public static class NetworkCoreTests
                 Check(duel.Result == RecordResult.Win && duel.ScoreOurs == 10 && duel.ScoreTheirs == 7 && duel.End == SwordEnd.Target, "black won 10 : 7");
                 Check(RecordBuild.SwordFight(0, 8, 9, 1, 240, 240, PieceKind.Queen, 6, 6, 1, 2).End == SwordEnd.TimeUp, "the clock ran out");
                 Check(RecordBuild.SwordFight(0, 5, 5, -1, 300, 240, PieceKind.Queen, 6, 6, 1, 2).Result == RecordResult.Draw, "a draw");
-                Check(RecordText.Headline(RecordBuild.SwordFight(0, 8, 9, 1, 240, 240, PieceKind.Queen, 6, 6, 1, 2)) == "8 : 9 · 시간 종료", "the time-up line");
-                Check(RecordText.Sub(duel) == "내가 떨어뜨림 4 · 떨어짐 1", "falls caused and taken");
+                Check(RecordText.Headline(RecordBuild.SwordFight(0, 8, 9, 1, 240, 240, PieceKind.Queen, 6, 6, 1, 2)) == "8 : 9 (시간 종료)", "the time-up line");
+                Check(RecordText.Sub(duel) == "내가 떨어뜨림 4, 떨어짐 1", "falls caused and taken");
                 // The book.
                 var book = new RecordBook();
                 won.Match = 11; won.FinishSeconds = 261.4; won.When = 1000;
@@ -8241,9 +9463,22 @@ public static class NetworkCoreTests
                 Check(RecordBook.Decode("").Recent.Count == 0 && RecordBook.Decode("CFR0\nR|1").All.Games == 0, "nothing, another version");
                 Check(RecordBook.Decode(book.Encode().Replace("R|12|", "R|x|")).Recent.Count == 2, "a line that does not read is skipped");
                 Check(!book.Add(new MatchRecord { Mode = "a|b" }) && !book.Add(new MatchRecord()), "no mode, no record");
+                // R1135: the 전적 page's left side, for each filter of its list.
+                var glance = RecordGlance.Of(book, null, false);
+                Check(glance.Matches.Count == 3 && glance.Totals.Games == 3 && glance.HasPiece && glance.PieceGames == 1 && glance.LastWins == 3 && glance.LastLosses == 0, "every random match");
+                glance = RecordGlance.Of(book, sf, false);
+                Check(glance.Matches.Count == 1 && glance.Totals.Knockouts == 4 && glance.Piece == PieceKind.Rook && glance.PieceGames == 1, "one mode's");
+                var own = RecordBuild.SwordFight(0, 3, 10, 1, 180, 240, PieceKind.Bishop, 2, 2, 0, 5); own.Match = 14; own.Custom = true;
+                Check(book.Add(own) && RecordGlance.Of(book, null, false).Matches.Count == 3, "a room a player made's stays out of them");
+                glance = RecordGlance.Of(book, null, true);
+                Check(glance.Matches.Count == 1 && glance.Totals.Games == 1 && glance.Piece == PieceKind.Bishop && glance.LastLosses == 1 && glance.Last[0] == RecordResult.Loss, "and has its own");
+                glance = RecordGlance.Of(new RecordBook(), null, false);
+                Check(!glance.HasPiece && glance.PieceGames == 0 && glance.Last.Count == 0 && glance.Totals.Games == 0, "no match yet");
                 // Only the last Kept stay in the list; the totals keep every match.
                 for (int i = 0; i < RecordBook.Kept + 5; i++) book.Add(new MatchRecord { Match = (ulong)(100 + i), Mode = sf, Result = RecordResult.Loss });
                 Check(book.Recent.Count == RecordBook.Kept && book.All.Games == 3 + RecordBook.Kept + 5, "50 kept, all counted");
+                glance = RecordGlance.Of(book, sf, false);
+                Check(glance.Matches.Count == RecordBook.Kept && glance.PieceGames == 0 && glance.Last.Count == RecordGlance.Strip && glance.LastLosses == RecordGlance.Strip, "a mode's count by piece past the kept list is not told");
                 // When.
                 var offset = TimeSpan.FromHours(9);
                 var now = new DateTime(2026, 11, 21, 22, 0, 0);
@@ -8295,9 +9530,9 @@ public static class NetworkCoreTests
                 int today = RankRules.Day(1795200000);
                 Check(!RankRules.Resting(today - 29, today) && RankRules.Resting(today - 30, today) && !RankRules.Resting(0, today), "30 days rest; an unknown day never rests");
                 Check(RankText.Last(today, today) == "오늘" && RankText.Last(today - 1, today) == "어제" && RankText.Last(today - 3, today) == "3일 전" &&
-                      RankText.Last(today - 35, today) == "쉬는 중 · 35일 전" && RankText.Last(0, today) == "", "the last match");
+                      RankText.Last(today - 35, today) == "35일째 쉬는 중" && RankText.Last(0, today) == "", "the last match");
                 Check(RankText.Top(128, 712) == "상위 18%" && RankText.Top(1, 712) == "상위 1%" && RankText.Top(0, 712) == "", "the top share");
-                Check(RankText.Games(62, 32) == "62판 · 32승" && RankText.Progress(6, 20) == "6/20판", "matches and wins, matches so far");
+                Check(RankText.Games(62, 32) == "62판 32승" && RankText.Progress(6, 20) == "20판 중 6판", "matches and wins, matches so far");
                 // A line's details (R745, version 2: the ranked matches of the board's mode).
                 var d = RankDetails.Pack(new RankEntry { Games = 62, Wins = 32, LastDay = today - 2, Piece = PieceKind.Knight }, "나이트메어");
                 var e = RankDetails.Read(7, 128, RankRules.Score(62, 32), d, d.Length);
@@ -8445,10 +9680,21 @@ public static class NetworkCoreTests
                 for (int i = 0; i < 3; i++) pc.Add(new MatchRecord { Match = (ulong)(600 + i), Mode = sf, Result = RecordResult.Win, Piece = PieceKind.Pawn, When = t0 + 100 + i });
                 Check(read.RestoreInto(pc) && pc.Mode(pr).Games == 35 && pc.Mode(pr).Wins == 0 && pc.Mode(sf).Games == 12 && pc.Mode(sf).Wins == 6 && pc.Recent.Count == 38,
                       "each mode from where it has more matches; the list stays this PC's");
+                // R1183: a book that cannot be believed takes Steam's ranked numbers, more or fewer, and keeps its list; with none
+                // on Steam nothing in it is ranked - and what comes out goes up again from the next match.
+                var forged = new RecordBook();
+                for (int i = 0; i < 90; i++) forged.Add(new MatchRecord { Match = (ulong)(700 + i), Mode = pr, Result = RecordResult.Win, Piece = PieceKind.King, When = t0 + i, Ranked = true });
+                var nowhere = RecordBook.Decode(forged.Encode());
+                RankProgress.Settle(forged, read);
+                Check(forged.Mode(pr).RankedGames == 24 && forged.Mode(pr).RankedWins == 16 && forged.Mode(sf).RankedGames == 12 && forged.Recent.Count == 50 &&
+                      RankGuard.Growth(forged.Mode(pr), read.Rush, 0, out _), "ninety forged wins went");
+                RankProgress.Settle(nowhere, null);
+                Check(nowhere.Mode(pr).Games == 90 && nowhere.Mode(pr).RankedGames == 0 && nowhere.Mode(pr).RankedWins == 0 && RankUpload.From(nowhere, RankBoard.PawnRush) == null &&
+                      RankGuard.Growth(nowhere.Mode(pr), null, 0, out _) && RankProgress.From(nowhere).Pack("x").Length > 0, "on empty boards none is ranked, and the book may go up");
                 // A friend who is not on a board yet, as the 친구 view shows them.
                 var friend = read.Waiting(RankBoard.SwordFight);
                 Check(friend.Waiting && friend.Rank == 0 && friend.Have == 12 && friend.Need == 20 && friend.Games == 12 && friend.Wins == 6 && friend.Piece == PieceKind.Queen &&
-                      RankText.Progress(friend.Have, friend.Need) == "12/20판", "a friend 12 of Sword Fight's 20 along");
+                      RankText.Progress(friend.Have, friend.Need) == "20판 중 12판", "a friend 12 of Sword Fight's 20 along");
                 var swordOnly = read.Waiting(RankBoard.SwordFight);
                 Check(swordOnly.Have == 12 && swordOnly.Need == 20 && swordOnly.Piece == PieceKind.Queen && read.Count(RankBoard.PawnRush).Ranked, "12 of Sword Fight's 20; on Pawn Rush's board"); });
             // R1052 (the 12-09 build test: everyone in a room a player made got "탈주"; user "커스텀 판은 탈주로 기록하지 말고
@@ -8617,6 +9863,124 @@ public static class NetworkCoreTests
                 finally { Loc.Changed -= counted; Loc.Load(StringTable.Empty); }
                 Check(Loc.Lang == "ko" && Loc.T("언어") == "언어", "back to nothing"); });
             // R747: the table the game ships (found up from the test's folder, Temp/...), read with no problems.
+            // R1145 (user 12-23: "로비에 있는 모든 UI 설정창 나이트 . 칼 스킨 같이 .(중앙)에 들어간 부분 ai가 티나는 부분 글을 찾아서 수정해"):
+            // the lobby's and the settings window's words are sentences, commas or labels of their own - no middle dots, no dashes.
+            // Later the same day: "나머지도 고쳐줘", "되도록 . /는 쓰지마" - the room, the loading screen, the matches, the results and the yard
+            // too, and no slash between two words.
+            Test("R1145: no middle dots, dashes or slashes joining the words on screen", () => {
+                var dir = new System.IO.DirectoryInfo(System.IO.Directory.GetCurrentDirectory());
+                while (dir != null && !System.IO.Directory.Exists(System.IO.Path.Combine(dir.FullName, "Assets", "Scripts", "Game"))) dir = dir.Parent;
+                Check(dir != null, "Assets/Scripts/Game not found");
+                string game = System.IO.Path.Combine(dir.FullName, "Assets", "Scripts", "Game"), boot = System.IO.Path.Combine(dir.FullName, "Assets", "Scripts", "Bootstrap"),
+                       core = System.IO.Path.Combine(dir.FullName, "Assets", "Scripts", "Core"), res = System.IO.Path.Combine(dir.FullName, "Assets", "Resources");
+                var files = System.IO.Directory.GetFiles(game, "NetworkHudView*.cs").ToList();
+                foreach (var name in new[] { "CourtCloset.cs", "NameScreen.cs", "ChatBox.cs", "FriendChatWindow.cs", "SettingsWindow.cs" }) files.Add(System.IO.Path.Combine(game, name));
+                foreach (var name in new[] { "LobbyBootstrap.cs", "LobbyFriendChat.cs", "ChatRouter.cs" }) files.Add(System.IO.Path.Combine(boot, name));
+                foreach (var name in new[] { "ChatCommands.cs", "GameModes.cs", "MatchRecords.cs", "Ranking.cs" }) files.Add(System.IO.Path.Combine(core, name));
+                foreach (var name in new[] { "LoadingContent.cs", "PawnRushResultHud.cs", "SwordFightHud.cs", "VoiceHud.cs" }) files.Add(System.IO.Path.Combine(game, name));
+                files.AddRange(System.IO.Directory.GetFiles(game, "LoadingScreenView*.cs"));
+                foreach (var name in new[] { "IntroController.cs", "MatchLoader.cs" }) files.Add(System.IO.Path.Combine(boot, name));
+                files.Add(System.IO.Path.Combine(core, "PawnRushMissions.cs"));
+                string scripts = System.IO.Path.Combine(dir.FullName, "Assets", "Scripts"), lab = System.IO.Path.Combine(scripts, "RagdollLab"), course = System.IO.Path.Combine(scripts, "PawnRush"), skills = System.IO.Path.Combine(lab, "PawnRushSkills");
+                foreach (var name in new[] { "BanquetWaltzCoach.cs", "CrownFinish.cs", "MiniGameSection.Guidance.cs", "MiniGameSection.Rules.cs", "PawnRushFallNotice.cs", "PawnRushPromoCountText.cs", "PawnRushStandingsHud.cs", "PawnRushTeaseHud.cs", "PromotionChooser.cs", "PromotionChooser.Cards.cs", "PawnRushWatchBar.cs", "StationPromotion.cs" }) files.Add(System.IO.Path.Combine(course, name));
+                foreach (var name in new[] { "SwordFightMatch.Glass.cs", "SwordFightMatch.Hud.cs", "SwordFightMatch.Result.cs", "SwordFightMatch.ReworkHud.cs", "Tutorial/TutorialCourse.cs", "Tutorial/TutorialCourse.Look.cs", "PracticeYard/YardChess.cs", "PracticeYard/YardChess.Duel.cs", "PracticeYard/YardClones.cs", "PracticeYard/YardPiano.cs", "PracticeYard/YardRide.cs" }) files.Add(System.IO.Path.Combine(lab, name));
+                foreach (var name in new[] { "PawnRushChainPrompt.cs", "PawnRushKingCallUi.cs", "PawnRushPlanMarks.cs", "PawnRushPlanMarks.KitTwo.cs", "PawnRushPlanMarks.SetFourJY.cs", "PawnRushSkillFx.GreatDiagonal.cs", "PawnRushSkillFx.HolyDescent.cs", "PawnRushSkillFx.Hud.cs", "PawnRushSkillFx.KingWalk.cs", "PawnRushSkillFx.Nightmare.cs", "PawnRushSkillFx.PromotionRun.cs", "PawnRushSkillFx.QueenDescent.cs", "PawnRushSkillFx.RookRoll.cs", "PawnRushSkillFx.Support.cs", "PawnRushSkillFx.UltScreen.cs" }) files.Add(System.IO.Path.Combine(skills, name));
+                var slash = new System.Text.RegularExpressions.Regex("[가-힣] ?/ ?[가-힣]");
+                var found = new List<string>();
+                foreach (var file in files)
+                    foreach (var line in System.IO.File.ReadAllLines(file, System.Text.Encoding.UTF8))
+                    {
+                        // Comments and logs are not on screen; a place's name saved with " · " is shown without it.
+                        if (line.TrimStart().StartsWith("//", StringComparison.Ordinal) || line.Contains("Debug.Log") || line.Contains(".Replace(\" · \"") || line.Contains("F12 판정 표시")) continue;
+                        foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(line, "//|\"(?:[^\"\\\\]|\\\\.)*\""))
+                        {
+                            if (m.Value == "//") break;
+                            string text = m.Value.Trim('"');
+                            if (text != "···" && (text.Contains("·") || (text.Contains("—") && text.Trim().Length > 1) || slash.IsMatch(text))) found.Add(System.IO.Path.GetFileName(file) + ": " + text);
+                        }
+                    }
+                foreach (var name in new[] { "NetworkHud.uxml", "NameHud.uxml", "ChatHud.uxml", "SettingsHud.uxml", "LoadingHud.uxml", "MatchHud.uxml", "SwordFightHud.uxml" })
+                    foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(System.IO.File.ReadAllText(System.IO.Path.Combine(res, name), System.Text.Encoding.UTF8), "text=\"([^\"]*[·—][^\"]*)\""))
+                        if (m.Groups[1].Value.Length > 1) found.Add(name + ": " + m.Groups[1].Value);
+                // A Korean line without the dot has none in the other languages either.
+                foreach (var row in System.IO.File.ReadAllLines(System.IO.Path.Combine(res, "Localization", "Strings.txt"), System.Text.Encoding.UTF8))
+                {
+                    int tab = row.IndexOf('\t');
+                    if (tab > 0 && !row.StartsWith("#", StringComparison.Ordinal) && row.IndexOf('·') > tab && !row.Contains("···")) found.Add("Strings.txt: " + row);
+                }
+                Check(found.Count == 0, string.Join(" | ", found)); });
+            // R1174 (user 12-25: "번역표 전부 시험 돌려줘", "번역은 .(중앙), / 같은 건 쓰지 마"): every line of the shipped table in all
+            // four languages: all there, the same values in it, no middle dot, dash or slash joining words; and every line the
+            // code asks the table for is in it.
+            Test("R1174: the whole string table, line by line", () => {
+                var dir = new System.IO.DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory);
+                while (dir != null && !System.IO.File.Exists(System.IO.Path.Combine(dir.FullName, "Assets", "Resources", "Localization", "Strings.txt"))) dir = dir.Parent;
+                Check(dir != null, "Strings.txt not found");
+                var found = new List<string>();
+                var keys = new HashSet<string>();
+                bool head = false;
+                foreach (var row in System.IO.File.ReadAllLines(System.IO.Path.Combine(dir.FullName, "Assets", "Resources", "Localization", "Strings.txt"), System.Text.Encoding.UTF8))
+                {
+                    if (row.Length == 0 || row[0] == '#' || row[0] == '@') continue;
+                    var cells = row.Split('\t');
+                    if (!head) { head = true; Check(row == "ko\ten\tzh-Hans\tru", "the languages: " + row); continue; }
+                    if (cells.Length != 4 || cells.Any(string.IsNullOrWhiteSpace)) { found.Add("not in every language: " + row); continue; }
+                    if (!keys.Add(cells[0])) found.Add("twice: " + cells[0]);
+                    string slots = StringTable.Slots(cells[0]);
+                    for (int i = 0; i < cells.Length; i++)
+                    {
+                        string c = cells[i];
+                        if (StringTable.Slots(c) != slots) found.Add("other values: " + c);
+                        // The throne rooms' names are what prefabs and records hold; the screen shows them without the dot (PawnRushSections.Words).
+                        bool saved = i == 0 && c.StartsWith("국왕 알현실 ", StringComparison.Ordinal);
+                        string bare = System.Text.RegularExpressions.Regex.Replace(c, "(^|[^\\p{L}\\p{N}}])/[\\p{L}?{]", "$1");   // chat commands: /w, /?
+                        if ((!saved && c.IndexOfAny(new[] { '·', '•', '・', '—', '–' }) >= 0) || c.Contains(" - ") || bare.Contains("/")) found.Add("a mark joining words: " + c);
+                    }
+                }
+                Check(keys.Count > 1700, "rows read: " + keys.Count);
+                foreach (var file in System.IO.Directory.GetFiles(System.IO.Path.Combine(dir.FullName, "Assets", "Scripts"), "*.cs", System.IO.SearchOption.AllDirectories))
+                {
+                    if (file.Contains("Editor")) continue;
+                    foreach (var line in System.IO.File.ReadAllLines(file, System.Text.Encoding.UTF8))
+                    {
+                        if (line.TrimStart().StartsWith("//", StringComparison.Ordinal)) continue;
+                        foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(line, "Loc\\.[TF]\\(\"((?:[^\"\\\\]|\\\\.)*)\"[,)]"))
+                        {
+                            string key = m.Groups[1].Value.Replace("\\\"", "\"");
+                            if (System.Text.RegularExpressions.Regex.IsMatch(key, "[가-힣]") && !keys.Contains(key)) found.Add(System.IO.Path.GetFileName(file) + " asks for: " + key);
+                        }
+                    }
+                }
+                Check(found.Count == 0, found.Count + ": " + string.Join(" | ", found.Take(40))); });
+            // R1174 (user 12-25, a photo of two notices over each other): the rows of notices at the screen's top and bottom.
+            Test("R1174: notices in one column stand past each other", () => {
+                var rows = new ScreenRows();
+                Check(rows.Place("rule", 10, 64f, 30f, 8f, 100) == 64f, "alone, its own place");
+                Check(rows.Place("eagles", 20, 100f, 36f, 8f, 100) == 102f, "past the rule");
+                Check(rows.Place("strip", 0, 0f, 80f, 8f, 101) == 0f, "the strip at the edge");
+                Check(rows.Place("rule", 10, 64f, 30f, 8f, 101) == 88f && rows.Place("eagles", 20, 100f, 36f, 8f, 101) == 126f, "both make way for it");
+                Check(rows.Place("fall", 60, 300f, 144f, 8f, 101) == 300f, "one with room stays where it was");
+                Check(rows.Place("eagles", 20, 100f, 36f, 8f, 102) == 126f, "drawn first in the next frame: the others still count");
+                Check(rows.Reach(102) == 444f, "how far down they reach, the fall notice of the frame before with them: " + rows.Reach(102));
+                Check(rows.Place("eagles", 20, 100f, 36f, 8f, 104) == 100f, "back when they are gone");
+                Check(rows.Reach(104) == 136f && rows.Reach(110) == 0f, "nobody up reaches nowhere");
+                Check(rows.Place("eagles", 20, 100f, 36f, 8f, 3) == 100f, "the frames began again");
+                var any = new Random(11);
+                var orders = new[] { 0, 10, 20, 30, 40, 41, 42, 60, 70, 80 };
+                rows.Clear();
+                for (int frame = 1; frame < 400; frame++)
+                {
+                    // Whatever is up, in whatever order it draws: the second frame of the same notices has none over another.
+                    var up = orders.Where(_ => any.Next(3) > 0).Select(o => (Order: o, Alone: (float)any.Next(0, 500), Tall: (float)any.Next(10, 180))).OrderBy(_ => any.Next()).ToList();
+                    int now = frame * 10;
+                    foreach (var n in up) rows.Place("n" + n.Order, n.Order, n.Alone, n.Tall, 8f, now);
+                    var at = up.Select(n => (n.Order, Top: rows.Place("n" + n.Order, n.Order, n.Alone, n.Tall, 8f, now + 1), n.Alone, n.Tall)).OrderBy(n => n.Order).ToList();
+                    for (int i = 0; i < at.Count; i++)
+                    {
+                        Check(at[i].Top >= at[i].Alone, "never nearer the edge than its own place");
+                        if (i > 0) Check(at[i].Top >= at[i - 1].Top + at[i - 1].Tall + 7.99f, "over another: " + at[i - 1] + " " + at[i]);
+                    }
+                } });
             Test("localization: the shipped table", () => {
                 string path = null;
                 for (var dir = new System.IO.DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory); dir != null && path == null; dir = dir.Parent)
@@ -8643,12 +10007,12 @@ public static class NetworkCoreTests
                 Check(Languages.Choose("ko", Languages.FromSteam("english"), "", table) == "ko", "the settings' pick wins over Steam");
                 // R865: the rank tab's rules carry values (Loc.F) and are built once; after a change of language they are
                 // made again from what is on screen (Loc.Again -> Refill), in the order languages are switched in game.
-                string rule = string.Format("· 모드별로 순위 판을 {0}판 이상 하면 순위에 오릅니다", 20);
+                string rule = string.Format("그 모드의 순위 판을 {0}판 이상 하면 오릅니다", 20);
                 string en = table.Refill(rule, "ko", "en"), zh = table.Refill(en, "en", "zh-Hans"), ru = table.Refill(zh, "zh-Hans", "ru");
-                Check(en == string.Format(table.Get("· 모드별로 순위 판을 {0}판 이상 하면 순위에 오릅니다", "en"), 20) && en.Contains("20") && en != rule, "a rule with a value: Korean to English: " + en);
+                Check(en == string.Format(table.Get("그 모드의 순위 판을 {0}판 이상 하면 오릅니다", "en"), 20) && en.Contains("20") && en != rule, "a rule with a value: Korean to English: " + en);
                 Check(zh != null && zh.Contains("20") && ru != null && ru.Contains("20") && table.Refill(ru, "ru", "ko") == rule, "on to Chinese, Russian and back to Korean");
-                string vs = string.Format("· 순위 판: 랜덤 매칭 · 봇 없음 · {0} 대 {0} 이상", 2);
-                Check(table.Refill(vs, "ko", "en") == string.Format(table.Get("· 순위 판: 랜덤 매칭 · 봇 없음 · {0} 대 {0} 이상", "en"), 2), "one value used twice"); });
+                string vs = string.Format("봇 없는 {0} 대 {0} 이상 랜덤 매칭만 셉니다", 2);
+                Check(table.Refill(vs, "ko", "en") == string.Format(table.Get("봇 없는 {0} 대 {0} 이상 랜덤 매칭만 셉니다", "en"), 2), "one value used twice"); });
             // R1013: the play-log share of test builds (Core PlayLogShare, Docs/Network/PLAY_LOGS.md).
             Test("R1013 play logs: messages read back, and nothing else does", () => {
                 byte[] offer = PlayLogWire.Offer("20261207-213015-ab12_Player.log", 123456789012L, "트레푸스");
@@ -8722,7 +10086,7 @@ public static class NetworkCoreTests
                 Check(!PlayLogPace.MaySend(PlayLogPace.Mode.Paused, 99f, 0) && !PlayLogPace.MaySend(PlayLogPace.Mode.Busy, .1f, 0)
                       && !PlayLogPace.MaySend(PlayLogPace.Mode.Busy, .3f, 2000) && PlayLogPace.MaySend(PlayLogPace.Mode.Busy, .3f, 0)
                       && PlayLogPace.MaySend(PlayLogPace.Mode.Idle, 0f, 1 << 20), "the pace");
-                Check(PlayLogPace.Piece(PlayLogPace.Mode.Busy) == 16 * 1024 && PlayLogPace.Piece(PlayLogPace.Mode.Idle) == PlayLogWire.MaxPiece, "piece sizes"); });
+                Check(PlayLogPace.Piece(PlayLogPace.Mode.Busy) == 4 * 1024 && PlayLogPace.Piece(PlayLogPace.Mode.Idle) == PlayLogWire.MaxPiece, "piece sizes"); });
             Test("R1013 play logs: a log goes across in pieces, keeps up as it grows, goes on after a lost piece and with a new collector", () => {
                 string dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "cf_r1012_" + Guid.NewGuid().ToString("N"));
                 System.IO.Directory.CreateDirectory(dir);
@@ -8928,8 +10292,14 @@ public static class NetworkCoreTests
                     Check(store.Mirror(self, "승규", own, 0f) == 4 && store.Mirror(self, "승규", own, 1f) == 0, "copied, then nothing new");
                     System.IO.File.AppendAllText(mine, "two\n");
                     Check(store.Mirror(self, "승규", own, 2f) == 4 && store.PlayersThisRun == 0, "only what is new, and not counted");
+                    // R1149: with the size another thread measured, a file with nothing new is left alone; one that grew is copied to its end.
+                    var measured = own.Measured();
+                    Check(own.Size == -1 && measured.Size == 8 && measured.Key == own.Key && measured.Path == own.Path && store.Mirror(self, "승규", measured, 3f) == 0, "measured, nothing new");
+                    System.IO.File.AppendAllText(mine, "three\n");
+                    Check(store.Mirror(self, "승규", measured, 4f) == 0 && store.Mirror(self, "승규", measured.Measured(), 5f) == 6, "copied once its new size is known");
+                    Check(new PlayLogSource("gone.csv", System.IO.Path.Combine(dir, "gone.csv")).Measured().Size == -1, "no such file");
                     store.Dispose();
-                    Check(System.IO.File.ReadAllText(System.IO.Path.Combine(root, "승규 (" + self + ")", own.Key)) == "one\ntwo\n", "the copy");
+                    Check(System.IO.File.ReadAllText(System.IO.Path.Combine(root, "승규 (" + self + ")", own.Key)) == "one\ntwo\nthree\n", "the copy");
                 }
                 finally
                 {
@@ -8944,11 +10314,11 @@ public static class NetworkCoreTests
                 Check(PlayRecordFiles.MatchKey(lobby, 3, 0) != k1 && PlayRecordFiles.MatchKey(lobby + 1, 2, 0) != k1, "the next match or another room differ");
                 Check(PlayRecordFiles.LobbyHash(0) == "0" && PlayRecordFiles.MatchKey(0, 5, 3) == "off3", "offline");
                 string name = PlayRecordFiles.FileName("20261218-101500-ab12", k1, "host", 0);
-                Check(name == "pr_20261218-101500-ab12_" + k1 + "_host.jsonl" && PlayLogFiles.ValidKey(name + ".gz"), "the name, and the sharing takes it gzipped");
+                Check(name == "pr_20261218-101500-ab12_" + k1 + "_host.jsonl" && PlayLogFiles.KnownKey(name + ".gz"), "the name, and the sharing takes it gzipped");
                 Check(PlayRecordFiles.FileName("a b/c", "k", "pc", 2) == "pr_a-b-c_k_pc_2.jsonl", "no path or odd letters in a name, the part number last");
                 // R1125: the Sword Fight record's own files, shared the same way
                 string sword = PlayRecordFiles.FileName(PlayRecordFiles.SwordPrefix, "20261220-101500-ab12", k1, "host", 1);
-                Check(sword == "sf_20261220-101500-ab12_" + k1 + "_host_1.jsonl" && PlayLogFiles.ValidKey(sword + ".gz") && !sword.StartsWith("pr_"), "a fight's file: sf_, never read as a Pawn Rush one");
+                Check(sword == "sf_20261220-101500-ab12_" + k1 + "_host_1.jsonl" && PlayLogFiles.KnownKey(sword + ".gz") && !sword.StartsWith("pr_"), "a fight's file: sf_, never read as a Pawn Rush one");
                 Check(PlayRecordFiles.SwordSharedPattern == "sf_*.jsonl.gz" && PlayRecordFiles.SeatCode(0, 0) == "W1" && PlayRecordFiles.SeatCode(1, 5) == "B6" && PlayRecordFiles.SeatCode(1, -2) == "B1", "the seats as W1..B6");
                 var secret = new byte[] { 1, 2, 3, 4 };
                 string pk = PlayRecordFiles.PlayerKey(secret, 76561198000000003UL);
@@ -9883,5 +11253,59 @@ public static class NetworkCoreTests
             Console.WriteLine($"{passed} core tests passed."); return 0;
         }
         catch(Exception e) {Console.Error.WriteLine(e);return 1;}
+    }
+}
+
+// R1168: one who talks (a tone) and one who listens, by the clock: the microphone makes pieces of `piece` ms, the speaker's
+// frame picks them up, the network takes 30 to 40 ms, the listener's frame writes them, the sound card reads 1024 at a time.
+sealed class VoiceTalk
+{
+    const int Rate = 48000;
+    public readonly VoiceStream Stream = new VoiceStream(Rate);
+    public double Loss;
+    public int Breaks, Silent, Clicks, Lost;
+    readonly int piece;
+    readonly double fps;
+    readonly Random dice;
+    readonly Queue<KeyValuePair<double, int[]>> way = new Queue<KeyValuePair<double, int[]>>();
+    double speaker, listener, card, last, until;
+    int made, due;
+    float before;
+    bool begun, dry;
+    readonly float[] block = new float[1024];
+
+    public VoiceTalk(int pieceMs, double framesPerSecond, int seed) { piece = pieceMs; fps = framesPerSecond; dice = new Random(seed); speaker = dice.NextDouble() / fps; listener = dice.NextDouble() / fps; }
+
+    // The listener's PC stands still for so long.
+    public void Stall(double seconds) { listener += seconds; }
+
+    public void Run(double seconds)
+    {
+        for (until += seconds; card < until; card += 1024.0 / Rate)
+        {
+            for (; speaker <= card; speaker += (.9 + .2 * dice.NextDouble()) / fps)
+            {
+                int n = 0; while ((made + n + 1) * piece / 1000.0 <= speaker) n++;
+                if (n == 0) continue;
+                last = Math.Max(last, speaker + .03 + .01 * dice.NextDouble());
+                if (dice.NextDouble() >= Loss) way.Enqueue(new KeyValuePair<double, int[]>(last, new[] { made, n })); else Lost += n;
+                made += n;
+            }
+            for (; listener <= card; listener += (.9 + .2 * dice.NextDouble()) / fps)
+                while (way.Count > 0 && way.Peek().Key <= listener)
+                {
+                    var p = way.Dequeue().Value; int per = piece * Rate / 1000; var pcm = new byte[p[1] * per * 2];
+                    for (int i = 0; i < p[1] * per; i++) { short v = (short)(9830 * Math.Sin(2 * Math.PI * 233 * ((long)p[0] * per + i) / Rate)); pcm[2 * i] = (byte)v; pcm[2 * i + 1] = (byte)(v >> 8); }
+                    if (p[0] > due && due > 0) Stream.Missing((p[0] - due) * per * 2);
+                    due = p[0] + p[1];
+                    Stream.Write(pcm, pcm.Length, 1f, listener);
+                }
+            int heard = Stream.Read(block, 1024, 1, 1, 1f);
+            // A break: silence after the sound had begun (the block it begins in is half silent, and no break).
+            if (begun && heard < 1024) { if (!dry) Breaks++; Silent += 1024 - heard; }
+            dry = begun && heard < 1024;
+            if (heard > 0) begun = true;
+            foreach (float v in block) { if (Math.Abs(v - before) > .3 * 2 * Math.PI * 233 / Rate * 2.5) Clicks++; before = v; }
+        }
     }
 }

@@ -230,6 +230,81 @@ namespace ChessFight.RagdollLab
         public float size;
         /// <summary>The thing the effect lasts as long as (the bishop's wire).</summary>
         public UnityEngine.Object source;
+        /// <summary>R1134: on a PC told of something that stands only after it was put there (<see cref="Told"/>), s ago it
+        /// happened. 0 for every other: now.</summary>
+        public float late;
+
+        /// <summary>R1134: told over a second after: it stood already, so it is drawn without the sound, shake and splash of its
+        /// beginning (or not at all, one that only ends or marks something).</summary>
+        public bool Old { get { return late > (float)(SkillEventAge.StaleMs / 1000d); } }
+
+        /// <summary>R1134: this PC only draws what the moment stands on the course, the host's is the solid one: the piece is
+        /// another PC's, or its player has left since (the host raises its own with the piece at hand). Without the second, who
+        /// came in after the builder had gone met a wall it did not see.</summary>
+        public bool DrawnOnly { get { return by == null || by.NetworkPuppet; } }
+
+        /// <summary>R1134: how long the host tells of the moment (ms; 0: as long as of any, SkillWire.EventLifeMs). What it
+        /// puts on the course for a while - the rook's walls and towers, the holy water's puddles - stops or traps a piece on
+        /// the host alone, and every other PC draws it from the moment alone: one that was cut off for over a second as a wall
+        /// went up, or came in while it stood, saw the pieces stopped by nothing (up to 7 s; the wall of the user's rook,
+        /// PawnRushSkillIds.WallBuild, is in the game's own loadout). Longer than any of them stands, and an end as long as a
+        /// beginning, so nobody is told only of the beginning.</summary>
+        public static uint KeepMs(SkillFxKind kind)
+        {
+            switch (kind)
+            {
+                case SkillFxKind.JyWallLeg:
+                case SkillFxKind.JyWallEnd:
+                case SkillFxKind.S4Wall:
+                case SkillFxKind.S4Lift:
+                case SkillFxKind.S4Puddle:
+                case SkillFxKind.S3Puddle:
+                case SkillFxKind.S3Tower:
+                case SkillFxKind.S3TowerFall:
+                case SkillFxKind.KitWall:
+                case SkillFxKind.KitRankWall:
+                case SkillFxKind.KitTeamWall:
+                case SkillFxKind.KitWallBreak:
+                // (Traps, not in the game's own loadout: the pit waits 6 s, the poisoned pawn 8, the censer's smoke 4 and 3.)
+                case SkillFxKind.S4Pit:
+                case SkillFxKind.S4Poison:
+                case SkillFxKind.S4Censer:
+                    return 15000;
+                default:
+                    return 0;
+            }
+        }
+
+        /// <summary>R1134: a PC is told of the moment <paramref name="ms"/> after the poses it goes with (SkillEventAge). One of
+        /// those above is then drawn for the time it has left. False: it is not to be shown any more.</summary>
+        public bool Told(double ms)
+        {
+            uint keep = KeepMs(kind);
+            if (SkillEventAge.Gone(keep, ms)) return false;
+            if (!SkillEventAge.CatchesUp(keep, ms)) return true;
+            late = (float)(ms / 1000d);
+            switch (kind)
+            {
+                case SkillFxKind.S4Wall:
+                case SkillFxKind.S3Tower:
+                case SkillFxKind.KitWall:
+                case SkillFxKind.KitRankWall:
+                case SkillFxKind.KitTeamWall:
+                    size -= late;   // (the seconds it stands)
+                    return size > 0.3f;
+                case SkillFxKind.S4Pit:
+                case SkillFxKind.S4Poison:
+                    if (count != 0) return true;   // (sprung or gone: it ends the picture of it)
+                    size -= late;                  // (laid: the seconds it waits)
+                    return size > 0.3f;
+                case SkillFxKind.S4Censer:
+                    if (count != 0) return !Old;   // (somebody coughed in it)
+                    size -= late;
+                    return size > 0.3f;
+                default:
+                    return true;   // (their effects read "late", or they only end one)
+            }
+        }
     }
 
     /// <summary>
@@ -713,7 +788,7 @@ namespace ChessFight.RagdollLab
         /// how long a knockdown keeps it down (0: getUpDelay).</summary>
         /// <param name="edgeSafe">A basic's push (11-24, KITS 6.13): the piece hit stops edgeGap short of an edge
         /// (RagdollPawn.SetThree.cs, the system's safety rule); a mid or high skill's goes over.</param>
-        string SkillHit(RagdollPawn target, Vector3 push, bool knockdown, string cause, bool covered = false, float hold = 0f, bool edgeSafe = false)
+        string SkillHit(RagdollPawn target, Vector3 push, bool knockdown, string cause, bool covered = false, float hold = 0f, bool edgeSafe = false, bool flop = false)
         {
             skillHitFloored = false;
             if (target == null || target.NetworkPuppet) return "-";
@@ -743,7 +818,7 @@ namespace ChessFight.RagdollLab
             if (cover != null)
             {
                 target.LastSkillHit = $"{cause}: {cover.DisplayName}이(가) 대신 막음";
-                SkillHit(cover, push, knockdown, cause, true, hold, edgeSafe);
+                SkillHit(cover, push, knockdown, cause, true, hold, edgeSafe, flop);
                 skillHitFloored = false;   // (the one aimed at was not)
                 return $"{cover.DisplayName}이(가) 대신 막음";
             }
@@ -779,7 +854,12 @@ namespace ChessFight.RagdollLab
             }
             else if (knockdown)
             {
-                target.Knockdown(cause, hold);
+                // A real flop must run before Knockdown: GiveFlop4 deliberately rejects a second fall.
+                if (flop)
+                {
+                    if (!target.GiveCc(Cc4.Flop, hold, this)) return "콰당 차단";
+                }
+                else target.Knockdown(cause, hold);
                 target.AddVelocity(thrown);
                 target.struckStep4 = StepCount;   // (R1034, skill priority §4-5: its own hit of this very step still lands)
                 result = "넘어짐";
@@ -1462,7 +1542,7 @@ namespace ChessFight.RagdollLab
                         skillStage = SkillStage.Windup;
                         stageTime = 0f;
                         skillGrabLatch = skillGrabRaw;
-                        SkillDetail = Loc.T("조준 (마우스로 위치 · 좌클릭 설치 · 우클릭/F 취소)");
+                        SkillDetail = Loc.T("조준 (마우스로 위치, 좌클릭으로 설치, 우클릭이나 F로 취소)");
                         BishopAim(s);
                     }
                     break;

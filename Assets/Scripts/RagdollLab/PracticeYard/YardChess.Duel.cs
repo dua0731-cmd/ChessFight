@@ -273,7 +273,7 @@ namespace ChessFight.RagdollLab
                     if (n.a != from || n.b != me || !seeking) return;
                     BeginDuel(me, from);
                     SendBoard(true);
-                    hud?.Notice(Loc.F("{0} 님과 대국을 시작합니다 · 당신은 백입니다", NameOf(from)), 4f);
+                    hud?.Notice(Loc.F("{0} 님과 대국을 시작합니다. 당신은 백입니다", NameOf(from)), 4f);
                     break;
                 case ChessNote.Board:
                     if (n.a == from) HearBoard(from, n, hud);
@@ -306,7 +306,7 @@ namespace ChessFight.RagdollLab
                     if (joining != n.a) return;
                     if (asking) { asking = false; hud?.CloseAsk(); }
                     BeginDuel(n.a, me);
-                    hud?.Notice(Loc.F("{0} 님과 대국을 시작합니다 · 당신은 흑입니다", NameOf(n.a)), 4f);
+                    hud?.Notice(Loc.F("{0} 님과 대국을 시작합니다. 당신은 흑입니다", NameOf(n.a)), 4f);
                 }
                 else if (duelWhite != n.a || duelBlack != n.b)
                 {
@@ -330,7 +330,7 @@ namespace ChessFight.RagdollLab
                 else if (!ahead)
                 {
                     var set = ChessPosition.FromFen(n.fen);
-                    if (set == null) return;
+                    if (set == null || n.ply > ChessPosition.MostPly) return;   // R1183
                     set.Ply = n.ply;
                     position = set;
                     selected = -1;
@@ -449,10 +449,10 @@ namespace ChessFight.RagdollLab
 
         string Title()
         {
-            if (seeking) return Loc.T("체스 · 상대 찾는 중");
-            if (Watching) return Loc.T("체스 · 관전 중");
-            if (InDuel) return Loc.F("체스 · {0} 님과 대국", NameOf(Opponent));
-            return Loc.F("체스 · 난이도 {0}", LevelName(level));
+            if (seeking) return Loc.T("체스 상대 찾는 중");
+            if (Watching) return Loc.T("체스 관전 중");
+            if (InDuel) return Loc.F("{0} 님과 체스 대국", NameOf(Opponent));
+            return Loc.F("체스 난이도 {0}", LevelName(level));
         }
 
         // ------------------------------------------------------------------ for the automatic check

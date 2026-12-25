@@ -72,7 +72,8 @@ namespace ChessFight.Game
             hud.FriendChatAvailable = usable;
             if (window != null)
             {
-                window.Allowed = usable && hud.Tab == LobbyTab.Play && !hud.ModeSelectOpen;   // R1009: not over the mode screen
+                // R1009: not over the mode screen or a page - but beside the friends' card, which opens there too since R1135
+                window.Allowed = usable && (hud.FriendsOpen || hud.Tab == LobbyTab.Play && !hud.ModeSelectOpen);
                 window.BesideFriends = hud.FriendsOpen;
                 window.BottomGap = hud.SideCardsBottom;   // R999: end over the mode and size plates
                 hud.ChattingWith = window.Friend;
@@ -94,7 +95,7 @@ namespace ChessFight.Game
         {
             if (!presence.TryGetValue(id, out var friend)) return "";
             if (friend.Presence == FriendPresence.InGame)
-                return string.IsNullOrEmpty(friend.Detail) ? Loc.T("이 게임 중") : Loc.T("이 게임 중") + " · " + friend.Detail;
+                return string.IsNullOrEmpty(friend.Detail) ? Loc.T("이 게임 중") : Loc.T("이 게임 중") + ", " + friend.Detail;
             // R999: the presence alone - how the line reaches them is said once, in the empty conversation.
             return friend.Presence == FriendPresence.Offline ? Loc.T("오프라인")
                  : friend.Presence == FriendPresence.Away ? Loc.T("자리 비움") : Loc.T("Steam 온라인");

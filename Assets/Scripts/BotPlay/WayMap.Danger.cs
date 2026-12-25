@@ -39,6 +39,15 @@ namespace ChessFight.BotPlay
         // 50 ms to lay whole - lag_c3, 12-18 - three frames at once). Simulated runs lay it whole, as before.
         public static double FreshBudgetMs;
         const int FreshFirst = 12;
+        // R1128 (user 12-21: the bots' lag on a real match's host): at a map's first tick every danger had a fresh batch and
+        // their first steps took 73 - 116 ms in one frame (the carriage yard's 8 dangers, 10 - 17 s after the go - JY's
+        // Steam game of 12-21 stopped 0.95 s and 1.87 s at 10.4 - 10.7 s). With FreshCapMs (a host's, HostBudgets) the
+        // dangers asked in one tick stop once it is spent - the rest are asked at the next tick, the first one asked turning
+        // by one each tick so none waits behind the others, and a batch's first steps are laid one at a time while it lasts
+        // (two at least; the rest with FreshBudgetMs over the next ticks). 0 (offline runs): every danger every tick and
+        // FreshFirst steps at once, as before.
+        public static double FreshCapMs;
+        int freshTurn;
         struct FreshLeft { public WayDanger D; public long Next, Until; }
         readonly List<FreshLeft> freshLeft = new List<FreshLeft>();
 
@@ -46,6 +55,31 @@ namespace ChessFight.BotPlay
         {
             for (int i = 0; i < freshLeft.Count; i++) if (freshLeft[i].D == d) return i;
             return -1;
+        }
+
+        // Some of what is left of the fresh batches, FreshBudgetMs of it. On a host (FreshCapMs) the soonest step of them all
+        // first (R1149): one batch after the other, a yard of carriages had the later ones' charges go by before their turn came.
+        void LayLeft(long k)
+        {
+            long b0 = System.Diagnostics.Stopwatch.GetTimestamp(), budget = (long)(FreshBudgetMs * System.Diagnostics.Stopwatch.Frequency / 1000.0);
+            for (int i = 0; i < freshLeft.Count; i++)
+            {
+                var e = freshLeft[i];
+                if (e.Next < k) e.Next = k;
+                while (FreshCapMs <= 0 && e.Next <= e.Until && System.Diagnostics.Stopwatch.GetTimestamp() - b0 < budget) { LayFresh(e.D, e.Next, e.Next); e.Next++; }
+                freshLeft[i] = e;
+            }
+            freshLeft.RemoveAll(e => e.Next > e.Until);
+            while (FreshCapMs > 0 && freshLeft.Count > 0 && System.Diagnostics.Stopwatch.GetTimestamp() - b0 < budget)
+            {
+                int soonest = 0;
+                for (int i = 1; i < freshLeft.Count; i++) if (freshLeft[i].Next < freshLeft[soonest].Next) soonest = i;
+                var e = freshLeft[soonest];
+                LayFresh(e.D, e.Next, e.Next);
+                e.Next++;
+                if (e.Next > e.Until) freshLeft.RemoveAt(soonest);
+                else freshLeft[soonest] = e;
+            }
         }
 
         // Steps from .. to of a fresh danger's last batch: on the floor and on the decks.
@@ -130,7 +164,17 @@ namespace ChessFight.BotPlay
         void AdvanceDangers(double now)
         {
             long k = (long)Math.Floor(now / Dt);
-            if (k == dNow && dTop > dNow) return;
+            if (k == dNow && dTop > dNow)
+            {
+                // (R1149: a host ticks three times a step - what is left of the fresh batches goes on in each of them)
+                if (FreshCapMs > 0 && freshLeft.Count > 0)
+                {
+                    long f0 = System.Diagnostics.Stopwatch.GetTimestamp();
+                    LayLeft(k);
+                    Spent[7] += System.Diagnostics.Stopwatch.GetTimestamp() - f0;
+                }
+                return;
+            }
             if (now >= nextSolids) { nextSolids = now + 2.0; Solids(); }
             if (k >= dTop) dTop = k;
             dNow = k;
@@ -139,8 +183,12 @@ namespace ChessFight.BotPlay
             long t1 = System.Diagnostics.Stopwatch.GetTimestamp();
             Spent[6] += t1 - t0;
             // what has just shown its warning, and what moves by nobody's law
-            foreach (var d in dangers)
+            int nd = dangers.Count, first = FreshCapMs > 0 && nd > 0 ? (freshTurn++ & int.MaxValue) % nd : 0;
+            long cap = FreshCapMs > 0 ? (long)(FreshCapMs * System.Diagnostics.Stopwatch.Frequency / 1000.0) : long.MaxValue;
+            for (int j = 0; j < nd; j++)
             {
+                if (System.Diagnostics.Stopwatch.GetTimestamp() - t1 > cap) break;   // R1128: the rest at the next tick
+                var d = dangers[(first + j) % nd];
                 if (FreshLeftOf(d) >= 0) continue;     // (its last batch is still being laid: asked again when it is)
                 int fresh;
                 try { fresh = d.Fresh(now); }
@@ -148,21 +196,19 @@ namespace ChessFight.BotPlay
                 if (fresh <= 0) continue;
                 long until = Math.Min(k + Steps - 1, (long)Math.Ceiling(d.FreshUntil / Dt));
                 long stop = FreshBudgetMs > 0 ? Math.Min(until, k + FreshFirst - 1) : until;
-                LayFresh(d, k, stop);
+                if (FreshCapMs > 0)
+                {
+                    // (R1128: its first steps one at a time while the tick's cap lasts, two at least - one danger's 12 were
+                    // 48 ms in the carriage yard - and the rest with the budget over the next ticks)
+                    long q = k;
+                    do { LayFresh(d, q, q); q++; }
+                    while (q <= stop && (q < k + 2 || System.Diagnostics.Stopwatch.GetTimestamp() - t1 <= cap));
+                    stop = q - 1;
+                }
+                else LayFresh(d, k, stop);
                 if (stop < until) freshLeft.Add(new FreshLeft { D = d, Next = stop + 1, Until = until });
             }
-            if (freshLeft.Count > 0)
-            {
-                long b0 = System.Diagnostics.Stopwatch.GetTimestamp(), budget = (long)(FreshBudgetMs * System.Diagnostics.Stopwatch.Frequency / 1000.0);
-                for (int i = 0; i < freshLeft.Count; i++)
-                {
-                    var e = freshLeft[i];
-                    if (e.Next < k) e.Next = k;
-                    while (e.Next <= e.Until && System.Diagnostics.Stopwatch.GetTimestamp() - b0 < budget) { LayFresh(e.D, e.Next, e.Next); e.Next++; }
-                    freshLeft[i] = e;
-                }
-                freshLeft.RemoveAll(e => e.Next > e.Until);
-            }
+            if (freshLeft.Count > 0) LayLeft(k);
             long t2 = System.Diagnostics.Stopwatch.GetTimestamp();
             Spent[7] += t2 - t1;
             foreach (int n in stillNodes) still[n] = 0;
@@ -605,6 +651,8 @@ namespace ChessFight.BotPlay
             }
             if (from >= dTop) return false;
             long e = from;
+            // (nothing before the filled steps is blocked: over that stretch in one go, whole strides of 64 as the loop takes them)
+            if (e + 64 < dNow) e += (dNow - e - 1) / 64 * 64;
             while (e + 1 < dTop)
             {
                 ulong wb = Window(n, e + 1);
@@ -626,6 +674,7 @@ namespace ChessFight.BotPlay
             while (from < dTop && Blocked(n, from)) from++;
             if (from >= dTop) return false;
             long e = from;
+            if (e + 1 < dNow) e = dNow - 1;   // (as ClearFast: nothing before the filled steps is blocked)
             while (e + 1 < dTop && !Blocked(n, e + 1)) e++;
             to = e + 1 >= dTop ? long.MaxValue : e;
             return true;

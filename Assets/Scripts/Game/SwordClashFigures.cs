@@ -10,11 +10,11 @@ namespace ChessFight.Game
     // the team's skin, as Pawn Rush's versus stage and the menus show them), one transparent picture per piece, side and
     // facing. Each is drawn once far below the scenes, its feet near the picture's foot (so the clash's contact shadows
     // and reflections, made for a figure standing on its box's foot, still fit), lit like a stage: a warm key from the
-    // front, a soft fill and a rim from behind in the side's colour (cool blue for ours, red for theirs). Warm draws one
+    // front, a soft fill and a warm rim from behind (R1148; it was each side's blue and red). Warm draws one
     // missing picture a call, so the picks' screens can make them ahead of the clash a frame at a time.
     public sealed class SwordClashFigures
     {
-        const int Size = 512, Probe = 128;
+        const int Size = 768, Probe = 128;
         const float Fov = 18f;
         // the picture's side over the figure's height (or width, if wider): a little room round it
         const float Margin = 1.06f;
@@ -28,7 +28,8 @@ namespace ChessFight.Game
         static readonly Vector3 Origin = new Vector3(0f, -1800f, 0f);
         static readonly Color Clear = new Color(.04f, .04f, .05f, 0f);
         static readonly Color KeyColor = new Color(1f, .92f, .8f), FillColor = new Color(.85f, .82f, .78f);
-        static readonly Color RimUs = new Color(.45f, .7f, 1f), RimThem = new Color(1f, .42f, .36f);
+        // R1148: the hall's light on both sides (they were the teams' blue and red)
+        static readonly Color RimUs = new Color(1f, .9f, .72f), RimThem = new Color(1f, .68f, .46f);
 
         readonly Dictionary<int, RenderTexture> pictures = new Dictionary<int, RenderTexture>();
         GameObject root;
@@ -122,6 +123,8 @@ namespace ChessFight.Game
                 return null;
             }
             if (figure == null) return null;
+            // R1148: smooth, as it is in the match (drawn and gone before the once-a-second sweep, it kept its flat faces)
+            GameCharacters.SweepSkinned();
             foreach (var part in figure.Root.GetComponentsInChildren<Renderer>(true))
             {
                 part.shadowCastingMode = ShadowCastingMode.Off;

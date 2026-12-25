@@ -63,7 +63,7 @@ namespace ChessFight.PawnRush
         {
             var finish = round.Finish;
             bool racing = round.HasBuilt && !LoadingScreenView.Showing
-                          && (finish == null || finish.Winner == PawnRushFinish.None);
+                          && (finish == null || finish.Winner == PawnRushFinish.None && !finish.CountingIn);   // R1148: from "출발!"
             if (racing && !started)
             {
                 started = true;
@@ -72,7 +72,7 @@ namespace ChessFight.PawnRush
                 loop.PlayScheduled(at + (double)opening.clip.samples / opening.clip.frequency);
             }
             fade = Mathf.MoveTowards(fade, racing ? 1f : 0f, Time.unscaledDeltaTime / (racing ? FadeIn : FadeOut));
-            opening.volume = loop.volume = GameSettings.Music * Gain * fade * MusicDuck.Level;
+            opening.volume = loop.volume = GameSettings.Music * Gain * fade * MusicDuck.Level * MusicDuck.Emote;
             if (!racing && started && fade <= 0f)
             {
                 opening.Stop();

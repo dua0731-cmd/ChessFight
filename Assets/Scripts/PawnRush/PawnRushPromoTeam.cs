@@ -104,6 +104,16 @@ namespace ChessFight.PawnRush
             return PawnRushPromoFun.Allowed(Held(pad.Station.Team, out _), piece);
         }
 
+        /// <summary>The name of the team's runner who holds the piece; "" when nobody does.</summary>
+        public static string Holder(int team, PieceKind piece)
+        {
+            var finish = Finish;
+            if (finish == null) return "";
+            foreach (var r in finish.Runners)
+                if (r != null && r.Team == team && Alive(r.Driver) && PieceOf(r.Driver) == piece) return r.Name ?? "";
+            return "";
+        }
+
         /// <summary>The piece of a chooser who did not choose in time: as before (any of the four), or one it may have.</summary>
         public static PieceKind RandomPiece(StationPromotion pad)
         {

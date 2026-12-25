@@ -8,9 +8,9 @@ using UnityEngine;
 namespace ChessFight.RagdollLab.Net
 {
     // R1124 (user 12-20 "규칙 기반 봇으로 연결 해"): the bots' brains on the host. The bot code (ChessFight.BotPlay) makes
-    // them through MatchBotBrains.Race once the race has gone; every seat joins them - a bot to be driven, a person to be
-    // seen (the bots answer people as they answer each other). A driven bot's input comes from its brain, every frame,
-    // through the same SetInput a client's packet takes (FixedUpdate leaves it alone, BotDriven). This PC no longer
+    // them through MatchBotBrains.Race while the start is awaited (R1149; at the go before); every seat joins them - a bot to
+    // be driven, a person to be seen (the bots answer people as they answer each other). A driven bot's input comes from its
+    // brain, every frame, through the same SetInput a client's packet takes (FixedUpdate leaves it alone, BotDriven). This PC no longer
     // hosting drops them; a new host makes its own. Only while the room's test rules are on (NetworkRuntime.TestRules,
     // the switch that lets bots into a room): whether match bots ship is not decided (user 12-20). Nothing goes on the
     // wire - the clients draw the bots from the host's snapshots like anyone else.
@@ -28,13 +28,13 @@ namespace ChessFight.RagdollLab.Net
             if (!authority) { DropBotBrains(); return; }
             if (botBrains == null)
             {
-                if (botBrainsAsked || MatchBotBrains.Race == null || !NetworkRuntime.TestRules || !Started() || ended) return;
+                if (botBrainsAsked || MatchBotBrains.Race == null || !NetworkRuntime.TestRules || !CourseSet() || ended) return;
                 bool anyBot = false;
                 foreach (var r in runners.Values) anyBot |= r.Bot;
                 if (!anyBot) return;
                 botBrainsAsked = true;
                 botSeats.Clear();
-                try { botBrains = MatchBotBrains.Race(PawnRushSections.MatchSeed(session.Match), BotsLive); }
+                try { botBrains = MatchBotBrains.Race(PawnRushSections.MatchSeed(session.Match, session.RoomRound), BotsLive); }
                 catch (Exception e) { Debug.LogException(e); botBrains = null; }
                 if (botBrains == null) return;
                 Debug.Log("[PawnRush] 봇 두뇌 연결 (R1124): 이 PC가 방장, 봇이 직접 움직인다");
@@ -51,6 +51,20 @@ namespace ChessFight.RagdollLab.Net
             }
         }
 
+        // R1149: the brains are made as soon as the course stands as this match plays it - its mini-games are built again when the
+        // start is announced (ArmMatchStart), what they replace is gone a frame later. That is five seconds before the go: the
+        // loading screen is still up, then 3, 2, 1. Made at the go they stopped the host's screen for half a second in the very
+        // moment everybody runs off, which had been behind the loading screen until R1148.
+        const float CourseSettles = .3f;
+        float courseSetAt = -1f;
+        bool CourseSet()
+        {
+            if (Started()) return true;   // (a new host in the middle of the race: at once, as ever)
+            if (!matchStartSet) return false;
+            if (courseSetAt < 0f) courseSetAt = Time.unscaledTime;
+            return Time.unscaledTime - courseSetAt >= CourseSettles;
+        }
+
         // The race is on and this PC hosts it: before the go and after the finish the bots stand.
         bool BotsLive() => this != null && authority && Started() && !ended;
 
@@ -65,6 +79,19 @@ namespace ChessFight.RagdollLab.Net
         {
             if (!BotDriven(id)) return;   // (a person's seat too: the bots' picture of it moves with it)
             try { botBrains.Respawned(id); }
+            catch (Exception e) { Debug.LogException(e); }
+        }
+
+        // R1156: a pinned bot's R (StepUnstuck judges it by the person's rule).
+        bool BotWantsBack(ulong id)
+        {
+            try { return botBrains != null && botBrains.WantsBack(id); }
+            catch (Exception e) { Debug.LogException(e); return false; }
+        }
+
+        void BotSentBack(ulong id)
+        {
+            try { botBrains?.SentBack(id); }
             catch (Exception e) { Debug.LogException(e); }
         }
 

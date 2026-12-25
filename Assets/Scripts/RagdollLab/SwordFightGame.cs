@@ -79,7 +79,7 @@ namespace ChessFight.RagdollLab
             var blackSet = Resources.Load<Material>("PieceModels/Black/Pawn");
             black = blackSet != null ? new Material(blackSet) : new Material(white) { color = new Color(.15f, .18f, .24f) };
             CameraRig = FindFirstObjectByType<LabCamera>();
-            Automated = Array.IndexOf(Environment.GetCommandLineArgs(), "-swordFightTest") >= 0;
+            Automated = TestSwitch.Allowed(Debug.isDebugBuild) && Array.IndexOf(Environment.GetCommandLineArgs(), "-swordFightTest") >= 0;
             if (Automated) Application.runInBackground = true;
             InputLocked = false;
             // R149: the match scene plays the prototype match (the skill test scene has its bed instead).
@@ -167,6 +167,7 @@ namespace ChessFight.RagdollLab
             Fighters.Add(id, fighter);
             Match?.Joined(fighter);
             pawn.IsSelf = id == LocalId;
+            if (!bot) CourtAppearance.Bind(pawn, pawn.IsSelf, id);
             if (Match == null && !Automated) MatchNameplate.Attach(pawn, fighter);
             if (id == LocalId && CameraRig != null) CameraRig.soloTarget = pawn;
             return fighter;

@@ -10,8 +10,8 @@
 
 | 항목 | 내용 |
 |---|---|
-| `[PRLOG]` (R1017) | 예전엔 재미 시험(`PawnRushFunTest`)에서만 켜짐 → **시험 빌드의 모든 폰 러쉬 경기**(`NetworkRuntime.TestRules`, 지금은 모든 빌드)에서 켜짐. 시작 줄에 `buildId=`(빌드 GUID) · `room=`(방의 몇 번째 경기, `SteamSession.RoomRound`) · `key=`(기록 파일의 경기 키)가 붙음. `-noPlayLog`는 그대로 끔 |
-| 움직임 기록 (`PawnRushPlayRecord`) | 시험 빌드에서 켜짐. `-noPlayRecord`로 끔, `-playRecord`로 출시 빌드에서도 켬. 아무것도 보내지 않고 게임 판정을 바꾸지 않음(패킷 · 프로토콜 그대로) |
+| `[PRLOG]` (R1017) | 예전엔 재미 시험(`PawnRushFunTest`)에서만 켜짐 → **시험 빌드의 모든 폰 러쉬 경기**(`NetworkRuntime.TestRules`이고 `TestSwitch.Logs`, 지금은 모든 빌드)에서 켜짐. 시작 줄에 `buildId=`(빌드 GUID) · `room=`(방의 몇 번째 경기, `SteamSession.RoomRound`) · `key=`(기록 파일의 경기 키)가 붙음. `-noPlayLog`는 그대로 끔 |
+| 움직임 기록 (`PawnRushPlayRecord`) | 시험 빌드(`TestSwitch.Logs`가 켜진 것)에서만 켜짐. `-noPlayRecord`로 끔(출시 빌드에서 켜던 `-playRecord`는 R1183에서 없앰). 아무것도 보내지 않고 게임 판정을 바꾸지 않음(패킷 · 프로토콜 그대로) |
 | 구간 CSV (`SectionPlaytest`) | 열 넷 추가: `race_clock`(공유 장애물 시계로 출발 신호부터 초) · `build` · `match`(경기 키) · `seat`(이 PC의 자리) |
 
 ## 2. 파일 두 종류
@@ -34,7 +34,7 @@
 | ev | 언제 | 필드 |
 |---|---|---|
 | `match_start` | 파일 첫 줄 | version 1, recorder "game", kind host/pc, seed, team_size, sections(구간 이름들), build(빌드 GUID), protocol, dev, editor, match(경기 키), room, role(host/client/offline), mode(fun/normal), start_clock, shared_start(방의 `go`), utc, physics_hz, solver, solver_vel, notice(동의 문구 버전), hz |
-| `seat_info` | 출발 때 · 새 자리 | bot(자리 W1..B6), team, human, input(keyboard_mouse/bot), self, host, consent, pc(기물). **자기 자리에만**: pk(익명 키), party(파티 익명 키), games · rush_games(이 PC 전적의 판 수), first(첫 폰 러쉬), run_min(이번 실행 분), sens · invert · sprint(hold/toggle) · fov · cam_dist |
+| `seat_info` | 출발 때 · 새 자리 | bot(자리 W1..B6), team, human, input(keyboard_mouse/bot), self, host, consent, pc(기물). **자기 자리에만**: pk(익명 키), party(파티 익명 키), games · rush_games(이 PC 전적의 판 수), first(첫 폰 러쉬), run_min(이번 실행 분), sens · invert · sprint(hold/toggle) · fov · cam_dist **(R1149)** 자기 자리는 판마다 처음부터 다시 정한다: 전에는 앞 판의 자리가 남아, 한 번 켜서 여러 판을 한 PC의 둘째 판부터 자리 이름이 틀릴 수 있었다(12-22 기록 넷에서 B1로 적힌 사람이 실제로는 W2 — 경기 로그의 `self=1` 줄이 맞다) |
 | `race_start` | 출발 신호 | oc(장애물 시계), utc |
 | `rec_info` | 출발 · 자리 늘 때 | seats(열 순서), humans, cols, pr · held · fl · st 이름표, pc(기물 이름), cam 열, oc0 |
 | `beat_name` | 그 비트가 처음 나올 때 | id, name("구간 이름 / 비트" 또는 "구간 사이 복도"), idx(구간 번호) |
@@ -43,6 +43,7 @@
 | `down` | 넘어진 순간 | bot, cause(게임의 원인 말 "다이빙 태클" · "회전 봉" · "캐릭터 충돌" · "충격·낙하" …), by(부딪친 폰의 자리), what(부딪친 물체 이름), diving(제 다이브 중이었나), pos, section, beat |
 | `fall` | 떨어짐(킬 볼륨 · 물 · 낙하 거리) | bot, cause(kill/water/drop), section · beat(**마지막으로 서 있던** 비트), pos(그 자리), at(떨어진 자리), into(떨어진 곳의 비트) |
 | `net` | 초당 1번, 원격 플레이어마다 | bot, age(최신 입력이 몇 초 전 것), stale(0.35초 넘어 방장이 빈 입력을 쓰는 중), rtt, delay, loss |
+| `send` | 초당 1번, 방장 파일 (R1134) | target(고른 초당 횟수), sent(보낸 스냅샷), to(받는 사람), bytes(그 1초에 보낸 바이트), held(60번 대상인데 지금 30번인지), fails(회선 시험 실패), trips(60 → 30으로 내려간 횟수), why(까닭) |
 | `fx` | 스킬 효과 | kind, by, on, at |
 | `cam` | pc 파일, 초당 20번 | oc, bot, cam 행, fps |
 | `join` · `left` · `consent` · `host_change` | 그때 | bot / on / from · to |
@@ -61,7 +62,8 @@
 ## 4. 무엇을 기록하지 않나 · 끄기 (동의)
 
 - **이름 · Steam ID · 표시 이름 · 채팅 · 음성은 쓰지 않는다.** 자리(W1..B6)와 자기/방장/봇 표시, 익명 키만.
-- **익명 키 pk** = Steam ID의 HMAC-SHA256(시험 빌드에 든 비밀값) 앞 12자리(`PlayRecordFiles.PlayerKey`). 같은 사람은 같은 키, 비밀값 없이 ID로 되돌릴 수 없음. **출시 빌드에 이 비밀값을 넣으면 안 된다** — 출시 전에는 서버에서 해시하거나 이 기록을 끈다(`TestRulesInEveryBuild`를 false로 돌리면 기록도 꺼짐).
+- **익명 키 pk** = Steam ID의 HMAC-SHA256(시험 빌드에 든 비밀값) 앞 12자리(`PlayRecordFiles.PlayerKey`). 같은 사람은 같은 키, 비밀값 없이 ID로 되돌릴 수 없음. **출시 빌드에 이 비밀값을 넣으면 안 된다** — 출시 전에는 서버에서 해시하거나 이 기록을 끈다(`TestSwitch.Logs`나 `InEveryBuild`를 false로 돌리면 기록도 꺼짐).
+- **Steam 심사 빌드에는 이 기록을 넣지 않는다. main 빌드에는 남긴다**(R1135, 12-22, 사용자 "main에는 남기고 스팀 심사 빌드는 넣지 않을 것임"). 스위치(`TestSwitch.Logs`)로 끌 수 있지만 비밀값은 빌드에 남는다. 빌드 정의로 코드를 빼는 방법을 [작업 계획 4-3](../Project/WORKPLAN_UI_BOTS_STEAM.md)에 제안했다.
 - **설정 → 게임플레이 → 플레이 로그 → "움직임 · 입력 기록 허용"**(기본 켬, `cfrec`). 위에 안내문. 끄면: 이 PC는 pc 파일을 만들지 않고, 경기 방 멤버 데이터 `cfrec=0`을 걸어 방장의 host 파일에서 그 자리는 seat_info(consent false)만 남고 rec 행은 null, 누름 · 넘어짐 · 떨어짐 · 네트워크 줄도 없음. 멤버 데이터는 값이 바뀔 때만 건다. 끈 사람은 방장에게도 말한다(요청 문서).
 - **R1125 고침(12-20):** 처음부터 스위치를 끈 손님 PC는 파일을 열지 않고 바로 돌아가느라 경기 방에 `cfrec=0`을 걸지 못했다 — 그러면 방장 파일에 그 자리가 그대로 남는다. 이제 파일과 상관없이 먼저 건다(폰 러쉬 · 소드 파이트 둘 다). R1116 표 7번은 판 도중에 끈 경우였던 것으로 보고, [VALIDATION R1125](VALIDATION.md) 6번에서 처음부터 끈 경우를 다시 본다.
 - 원본 기록은 팀 밖으로 공개하지 않는다.
@@ -93,7 +95,7 @@
 
 사용자 "소드 파이트도 기록 남게 만들어"(봇 학습 순환 R1124: 팀 시험 기록 → JY 분석 → 봇 고침 → main 맞춤). 폰 러쉬 기록과 같은 틀에 소드 파이트에 맞는 줄 · 열. **사용자 Unity · Steam 확인 전**([VALIDATION R1125](VALIDATION.md)).
 
-- **켜짐 · 끄기 · 동의:** 폰 러쉬와 같다 — 시험 빌드의 모든 소드 파이트 경기(`NetworkRuntime.TestRules`), `-noPlayRecord`로 끔 · `-playRecord`로 켬, 같은 설정 스위치("움직임 · 입력 기록 허용")와 경기 방 표시 `cfrec`. 안내문이 이미 "시험 경기"를 말하니 문구 · 동의 문구 버전(1)은 그대로. 아무것도 보내지 않고 판정 · 프로토콜 그대로.
+- **켜짐 · 끄기 · 동의:** 폰 러쉬와 같다 — 시험 빌드의 모든 소드 파이트 경기(`NetworkRuntime.TestRules`이고 `TestSwitch.Logs`), `-noPlayRecord`로 끔, 같은 설정 스위치("움직임 · 입력 기록 허용")와 경기 방 표시 `cfrec`. 안내문이 이미 "시험 경기"를 말하니 문구 · 동의 문구 버전(1)은 그대로. 아무것도 보내지 않고 판정 · 프로토콜 그대로.
 - **파일:** 같은 `PlayRecords` 폴더에 `sf_<세션>_<경기 키>_host|pc[_조각].jsonl.gz`(Core `PlayRecordFiles.SwordPrefix` — `pr_*`를 읽는 폰 러쉬 도구가 칼 싸움 파일을 만나지 않게). 경기 키 · 익명 키 `pk`는 폰 러쉬와 같다(같은 비밀값이라 한 사람은 두 게임에서 같은 키). 로그 공유가 `sf_*.jsonl.gz`도 같이 보낸다.
 - **언제:** 경기가 고르기 단계를 벗어나면(3 · 2 · 1) 파일을 열고, 싸움이 시작되면(`Playing`) `fight_start` · 자리 줄 · `rec_info`를 쓰고 기록을 시작한다. 결과가 나오고 3초(실제 시간 — 끝의 느린 화면과 상관없이) 뒤 닫는다. 방장이 바뀌면 그 PC는 파일을 닫고 새 종류로 다시 연다(`_1`, …). 경기 키는 첫 파일을 열 때 정한다(온라인 연결 전이면 오프라인 키가 되지 않게).
 - **시각:** `t` = 경기 시계(`SwordFightMatch.Clock`, 싸운 초 — 모든 PC가 같고, 싸움 밖에선 멈춰 있음). `rec` · `cam` 줄에는 `rt`(파일을 연 뒤 실제 초)도 있어 순서가 늘 맞다.

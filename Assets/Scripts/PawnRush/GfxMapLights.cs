@@ -2,6 +2,9 @@ using System.Collections.Generic;
 using ChessFight.Game;
 using UnityEngine;
 using UnityEngine.Rendering;
+#if CF_URP
+using UnityEngine.Rendering.Universal;
+#endif
 
 namespace ChessFight.PawnRush
 {
@@ -29,6 +32,7 @@ namespace ChessFight.PawnRush
         {
             public bool Lid = true, ClearGlass = true;
             public float FixtureBoost = 1f, FixtureReach = 1f;
+            public bool BallroomReflection;
             public float LampIntensity = 2f;
             public Color LampColor = new Color(1f, .8f, .58f);
             public float UplightIntensity;
@@ -106,6 +110,7 @@ namespace ChessFight.PawnRush
             public float Intensity = 1f, Range = 10f, Angle = 60f, Inner = 40f;
             public Color Color = Color.white;
             public bool Shadows;
+            public bool Window; // Project an arch onto receivers using a soft spot cookie.
             /// <summary>Above 0: a spot's beam seen in the haze (a soft cone to where its light lands, GfxBeam), this bright.</summary>
             public float Beam;
             /// <summary>The share of its light that bounces in the bake (1 as real; lower keeps the light on what it is aimed
@@ -159,16 +164,18 @@ namespace ChessFight.PawnRush
 
         public static readonly List<Map> Maps = new List<Map>
         {
-            // R1052 (the user after the 12-09 build test: "특히 대연회장 같은 경우는 그 맵 안에서도 조명이 확 바뀌니까
-            // 어색했어"): the grand banquet hall keeps course 2's plain bright interior (Course2Default, its numbers copied
-            // at start) with the sun out while the camera is in it (GameCourses.Look.SunInside). Its walls' window bays are
-            // closed and it has no skylight, so within the shadow distance the lid already kept every bit of sun out.
+            // Closed hall. Its windows, hearths and chandelier drive the interior.
             new Map
             {
                 Key = "GrandBanquetHall",
-                Concept = "course 2's plain bright interior, shut to the sun (a hall wider than the shadow distance)",
-                Look = SunOut(Course2Default.Look.Copy("Grand banquet hall")),
-                Rig = new Rig(),
+                Concept = "Candlelit ballroom, rose pilasters, a gold chandelier canopy and light through the high windows",
+                Look = BanquetLight(),
+                Plan = BanquetPlan(),
+                Rig = new Rig
+                {
+                    LampIntensity = 1.25f, FixtureBoost = 1.06f, BallroomReflection = true,
+                    WashScale = 1.46f, UplightScale = .98f, DaylightScale = 1.31f
+                },
             },
             // R1186 (12-23, the user: "맵이 조명의 영향을 받지 않고 모든 구간이 어둡지 않게 잘 보이도록 해"): the royal chapel's own
             // materials read no light (ChapelLook), so nothing here may darken the picture either: no lid, no shafts, no
@@ -191,9 +198,9 @@ namespace ChessFight.PawnRush
                 Concept = "The grand entrance of light: a roofless stair court that climbs into the gold-lattice rotunda under the one morning sun. The key is the sun through the open nave and the dome's lattice, which casts real lattice patterns on the upper flight, the central landing and the dais. The race camera faces into the sun, so everything it sees face-on is in shade: the east wall, the drum walls and the gate. Hidden neutral daylight washes lift those surfaces until the walls read as bright as the floor, and two uplights make the north lattice glow cream-gold against the sky. Warmth stays in the team's candles, lanterns and chandelier, with their reach halved so the cream walls stay cream. The queen statue crowns the first flight. The gate between its two lanterns crowns the climb and is lit from high behind the player, and beyond it the sunlit runout ends at a lit exit portal.",
                 Look = new GameCourses.Look
                 {
-                    Name = "Grand stair hall", Indoor = 1f, Bounce = .5f, BounceTint = new Color(1f, .95f, .92f), Exposure = 0f, Contrast = 22f, Saturation = 15f, BloomIntensity = .5f, BloomThreshold = 1.4f, Vignette = .12f, ShaftIntensity = 1.3f, ShaftDensity = .025f,
+                    Name = "Grand stair hall", Indoor = .36f, SunInside = .74f, Bounce = .5f, BounceTint = new Color(1f, .95f, .92f), Exposure = 0f, Contrast = 22f, Saturation = 15f, BloomIntensity = .5f, BloomThreshold = 1.4f, Vignette = .12f, ShaftIntensity = 1.3f, ShaftDensity = .025f,
                 },
-                Rig = new Rig { UplightColor = new Color(1f, .9f, .78f), Lid = false, FixtureBoost = 1.2f, FixtureReach = .5f, LampIntensity = 0f, UplightIntensity = 0f, UplightMax = 16, GoalIntensity = 0f, ClearGlass = true, StageIntensity = 0f, HeartIntensity = 0f, FloorGloss = 0f },
+                Rig = new Rig { AccentScale = .18f, WashScale = .36f, UplightScale = .52f, UplightColor = new Color(1f, .9f, .78f), Lid = false, FixtureBoost = 1.2f, FixtureReach = .5f, LampIntensity = 0f, UplightIntensity = 0f, UplightMax = 16, GoalIntensity = 0f, ClearGlass = true, StageIntensity = 0f, HeartIntensity = 0f, FloorGloss = 0f },
             },
             new Map
             {
@@ -201,7 +208,7 @@ namespace ChessFight.PawnRush
                 Concept = "the royal workshop: daylight pouring in from above as through a skylight, sawdust haze, warm work-lamp pools over the benches and the pit, warm light washing up the columns, walnut planks underfoot instead of the dark slate",
                 Look = new GameCourses.Look
                 {
-                    Name = "Repair wing", Indoor = .85f, Bounce = .7f, Exposure = .1f, Contrast = 28f, Saturation = 16f, ShaftIntensity = 1.6f, ShaftDensity = .045f,
+                    Name = "Repair wing", Gamma = .12f, Lift = .001f, Indoor = .85f, Bounce = .7f, Exposure = .1f, Contrast = 28f, Saturation = 16f, ShaftIntensity = 1.6f, ShaftDensity = .045f,
                 },
                 Rig = new Rig { FloorTo = "PR_Mid_WalnutFloor", FloorFrom = "PR_Mid_SlateFloor", FloorGloss = .75f, UplightMax = 20, UplightIntensity = 4f, Lid = false, FixtureBoost = 3f, FixtureReach = 1.6f, LampIntensity = 4f, GoalIntensity = 2.5f },
             },
@@ -211,7 +218,7 @@ namespace ChessFight.PawnRush
                 Concept = "the bright reading room: cream daylight from above between the bookshelf towers, warm reading lamps and sconces, warm light up the columns, a polished herringbone parquet holding the lamps",
                 Look = new GameCourses.Look
                 {
-                    Name = "Reading room", Indoor = .85f, Bounce = .7f, Exposure = .1f, Contrast = 26f, Saturation = 18f, ShaftIntensity = 1.8f, ShaftDensity = .05f,
+                    Name = "Reading room", Gamma = .12f, Lift = .001f, Indoor = .85f, Bounce = .7f, Exposure = .1f, Contrast = 26f, Saturation = 18f, ShaftIntensity = 1.8f, ShaftDensity = .05f,
                 },
                 Rig = new Rig { FloorTo = "PR_Mid_Parquet", FloorFrom = "PR_Mid_SlateFloor", FloorGloss = .75f, UplightMax = 20, UplightIntensity = 4f, Lid = false, FixtureBoost = 3f, FixtureReach = 1.6f, LampIntensity = 4f, GoalIntensity = 2.5f },
             },
@@ -221,7 +228,7 @@ namespace ChessFight.PawnRush
                 Concept = "the glamour ballroom: the chandeliers are the stars, great warm pools on the dance floor and sparkle, gold columns lit from below, cool daylight from above, polished cream marble doubling the lamps",
                 Look = new GameCourses.Look
                 {
-                    Name = "Ballroom", Indoor = .85f, Bounce = .7f, Exposure = .1f, Contrast = 24f, Saturation = 20f, BloomIntensity = .95f, BloomThreshold = .8f, ShaftIntensity = 1.2f,
+                    Name = "Ballroom", Gamma = .09f, Lift = .001f, Indoor = .85f, Bounce = .7f, Exposure = .1f, Contrast = 24f, Saturation = 20f, BloomIntensity = .95f, BloomThreshold = .8f, ShaftIntensity = 1.2f,
                 },
                 Rig = new Rig { FloorTo = "PR_Mid_BallroomMarble", FloorFrom = "PR_Mid_SlateFloor", FloorGloss = .85f, Lid = false, FixtureBoost = 4f, FixtureReach = 1.6f, LampIntensity = 4f, UplightIntensity = 4f, UplightMax = 20, GoalIntensity = 3f },
             },
@@ -252,7 +259,7 @@ namespace ChessFight.PawnRush
                 Concept = "the king's game: the board as a stage under one great pool of light, long window grids across it, the hall's edges falling away into shade",
                 Look = new GameCourses.Look
                 {
-                    Name = "King's chess hall", Indoor = .4f, Bounce = .6f, Exposure = .1f, Contrast = 28f, Saturation = 16f, BloomIntensity = .9f, BloomThreshold = .85f, Vignette = .22f,
+                    Name = "King's chess hall", Gamma = .075f, Lift = .001f, Indoor = .4f, Bounce = .6f, Exposure = .1f, Contrast = 28f, Saturation = 16f, BloomIntensity = .9f, BloomThreshold = .85f, Vignette = .22f,
                     ShaftIntensity = 2.2f, ShaftDensity = .05f,
                 },
                 Rig = new Rig { LampIntensity = 5f, UplightIntensity = 4f, UplightMax = 10, GoalIntensity = 4f, StageIntensity = 8f },
@@ -263,7 +270,7 @@ namespace ChessFight.PawnRush
                 Concept = "the royal bedchamber: an intimate room in deep plum and red, the canopy bed glowing warm at its heart, soft daylight through the curtained windows, the lasers bright in the dim",
                 Look = new GameCourses.Look
                 {
-                    Name = "Bedchamber", Indoor = .4f, Bounce = .6f, Exposure = .1f, Contrast = 28f, Saturation = 18f, BloomIntensity = 1f, BloomThreshold = .8f, Vignette = .25f,
+                    Name = "Bedchamber", Gamma = .10f, Lift = .001f, Indoor = .4f, Bounce = .6f, Exposure = .1f, Contrast = 28f, Saturation = 18f, BloomIntensity = 1f, BloomThreshold = .8f, Vignette = .25f,
                     ShaftIntensity = 1.6f, ShaftDensity = .045f,
                 },
                 Rig = new Rig { LampIntensity = 5f, GoalIntensity = 3f, HeartWord = "bed", HeartIntensity = 5f, HeartRange = 10f },
@@ -271,13 +278,51 @@ namespace ChessFight.PawnRush
             new Map
             {
                 Key = "WarRoom",
+                Plan = new List<Fixture>
+                {
+                    // The west wall has six splayed windows, 6.4 m apart. Light the bridge in
+                    // intervals instead of using a single overhead beam down its whole length.
+                    new Fixture { Layer = "daylight", Note = "West lancets", Type = LightType.Spot,
+                        At = new Vector3(-13.7f, 9.9f, -16), To = new Vector3(-13.7f, 9.9f, 9.6f), Count = 3,
+                        Aim = new Vector3(13.7f, -10, 1.06f), Angle = 46, Inner = 30, Range = 26,
+                        Intensity = 358, Window = true, Shadows = true, Color = new Color(.64f, .8f, 1) },
+                    new Fixture { Layer = "daylight", Note = "East lancets", Type = LightType.Spot,
+                        At = new Vector3(13.7f, 9, -9.6f), To = new Vector3(13.7f, 9, 3.2f), Count = 2,
+                        Aim = new Vector3(-14, -9.4f, 1.5f), Angle = 63, Inner = 35, Range = 28,
+                        Intensity = 123, Color = new Color(.64f, .78f, 1) },
+                    new Fixture { Layer = "bounce", Note = "Cool vault", At = new Vector3(0, 10, -9),
+                        To = new Vector3(0, 10, 9), Count = 2, Color = new Color(.63f, .77f, 1), Range = 16, Intensity = 17 },
+                    new Fixture { Layer = "bounce", Note = "Light off the entrance arch", Type = LightType.Spot,
+                        At = new Vector3(6.2f, 9.2f, -18.5f), Aim = new Vector3(-6, -9, 3.5f),
+                        Angle = 70, Inner = 37, Range = 19, Intensity = 73, Shadows = true, Color = new Color(.62f, .79f, 1) },
+                    // The angled window reveals face the ribbed vault. The cool return light
+                    // separates the stonework above the amber lanterns from the recesses.
+                    new Fixture { Layer = "wash", Note = "West ribs", Type = LightType.Spot,
+                        At = new Vector3(-12, 10.2f, -16), To = new Vector3(-12, 10.2f, 16), Count = 4,
+                        Aim = new Vector3(4.6f, 4.7f, 2), Angle = 94, Inner = 39, Range = 14,
+                        Intensity = 67, Color = new Color(.38f, .56f, 1) },
+                    new Fixture { Layer = "wash", Note = "East ribs", Type = LightType.Spot,
+                        At = new Vector3(12, 10.2f, -16), To = new Vector3(12, 10.2f, 16), Count = 4,
+                        Aim = new Vector3(-4.6f, 4.7f, 2), Angle = 94, Inner = 39, Range = 14,
+                        Intensity = 67, Color = new Color(.38f, .56f, 1) },
+                    new Fixture { Layer = "uplight", Note = "Council pilasters", Type = LightType.Spot,
+                        At = new Vector3(-8, 2.2f, 20.1f), To = new Vector3(8, 2.2f, 20.1f), Count = 2,
+                        Aim = new Vector3(0, 5.2f, 4), Angle = 67, Inner = 20, Range = 12,
+                        Intensity = 35, Color = new Color(1, .585f, .27f) },
+                    new Fixture { Layer = "accent", Note = "Council seal", Type = LightType.Spot,
+                        At = new Vector3(4, 10.4f, 16.6f), Aim = new Vector3(-4, -5.8f, 7.5f),
+                        Angle = 58, Inner = 32, Range = 18, Intensity = 152, Color = new Color(1, .76f, .45f) },
+                    new Fixture { Layer = "accent", Note = "Final landing", Type = LightType.Spot,
+                        At = new Vector3(-4.6f, 8.5f, 21), Aim = new Vector3(4, -7.7f, -4.5f),
+                        Angle = 65, Inner = 32, Range = 17, Intensity = 86, Shadows = true, Color = new Color(1, .85f, .62f) },
+                },
                 Concept = "the war council before the end: a dark Gothic hall, lanterns marching along the bridge, cool light high through the lancets, the final golden door blazing",
                 Look = new GameCourses.Look
                 {
-                    Name = "War room", Indoor = .4f, Bounce = .6f, Exposure = .1f, Contrast = 28f, Saturation = 16f, BloomIntensity = 1f, BloomThreshold = .8f, Vignette = .24f,
+                    Name = "War room", Gamma = .11f, Lift = .0007f, Indoor = .12f, SunInside = 0f, Bounce = .6f, Exposure = .1f, Contrast = 28f, Saturation = 16f, BloomIntensity = 1f, BloomThreshold = .8f, Vignette = .24f,
                     ShaftIntensity = 2.4f, ShaftDensity = .06f,
                 },
-                Rig = new Rig { FixtureBoost = 1.2f, FixtureReach = 1.2f, LampIntensity = 3f, GoalIntensity = 8f },
+                Rig = new Rig { FixtureBoost = .82f, FixtureReach = 1f, LampIntensity = 2f, GoalIntensity = 5f },
             },
             new Map
             {
@@ -285,18 +330,145 @@ namespace ChessFight.PawnRush
                 Concept = "the night observatory (JY's own concept, 11-24): the runners' path lit from above like a stage under the night, the galleries round it as dark as a real night except where their lamps glow, and the starry dome itself the room's sky, its blue light falling over the whole hall",
                 Look = new GameCourses.Look
                 {
-                    Name = "Royal observatory", Indoor = 1f, Bounce = 0f, BounceTint = new Color(1f, 1f, 1f), Exposure = .15f, Contrast = 30f, Saturation = 14f, BloomIntensity = 1.1f, BloomThreshold = .75f, Vignette = .24f, ShaftIntensity = .45f, ShaftDensity = .012f, ShaftTint = new Color(.75f, .85f, 1f), Temperature = -18f, Tint = 6f, ShadowsLift = -.04f, BloomScatter = .78f, ShadowsTone = new Color(.86f, .9f, 1.12f), HighlightsTone = new Color(1.03f, 1f, .96f), BloomTint = new Color(.78f, .86f, 1f),
+                    Name = "Royal observatory", Indoor = 1f, Bounce = 0f, BounceTint = new Color(1f, 1f, 1f), Exposure = .15f, Contrast = 30f, Saturation = 14f, BloomIntensity = 1.1f, BloomThreshold = .75f, Vignette = .24f, ShaftIntensity = .45f, ShaftDensity = .012f, ShaftTint = new Color(.75f, .85f, 1f), Temperature = -18f, Tint = 6f, Gamma = .09f, Lift = .0022f, BloomScatter = .78f, ShadowsTone = new Color(.86f, .9f, 1.12f), HighlightsTone = new Color(1.03f, 1f, .96f), BloomTint = new Color(.78f, .86f, 1f),
                 },
-                Rig = new Rig { Lid = false, ClearGlass = true, FixtureBoost = 1f, FixtureReach = .7f, LampIntensity = 0f, UplightIntensity = 0f, GoalIntensity = 0f, StageIntensity = 0f, HeartIntensity = 0f, FloorGloss = 0f, OwnType = "RoyalObservatoryLighting", OwnSet = "moonIntensity=1.8;warmFill=0;ambientSky=.025|.03|.08;ambientEquator=.012|.015|.035;ambientGround=.006|.006|.015;hazeStart=30;hazeEnd=320;hazeColor=.01|.015|.04;shaftStrength=.08", OwnLightsOff = "Warm fill", ShadowsOn = true, GlowPart = "RoHall dome sky", GlowColor = new Color(1f, 1f, 1f), GlowIntensity = 2f, GlowMap = "Gfx/Glow/RO_DomeSky_Glow", Moon = true, MoonDistance = -2f, MoonSize = 9f, MoonIntensity = 2.5f, MoonColor = new Color(.86f, .92f, 1f) },
+                Rig = new Rig { Lid = false, ClearGlass = true, FixtureBoost = 1f, FixtureReach = .7f, LampIntensity = 0f, UplightIntensity = 0f, GoalIntensity = 0f, StageIntensity = 0f, HeartIntensity = 0f, FloorGloss = 0f, AccentScale = .32f, OwnType = "RoyalObservatoryLighting", OwnSet = "moonIntensity=1.8;warmFill=0;ambientSky=.025|.03|.08;ambientEquator=.012|.015|.035;ambientGround=.006|.006|.015;hazeStart=30;hazeEnd=320;hazeColor=.01|.015|.04;shaftStrength=.08", OwnLightsOff = "Warm fill", ShadowsOn = true, GlowPart = "RoHall dome sky", GlowColor = new Color(1f, 1f, 1f), GlowIntensity = 2f, GlowMap = "Gfx/Glow/RO_DomeSky_Glow", Moon = true, MoonDistance = -2f, MoonSize = 9f, MoonIntensity = 2.5f, MoonColor = new Color(.86f, .92f, 1f) },
             },
         };
 
-        /// <summary>The map a section is, by its name (its course's default when none is named).</summary>
-        static GameCourses.Look SunOut(GameCourses.Look look)
+        // The chandelier row, the upper order of windows and the lower ring of candles
+        // are independent light sources. All positions are in the hall's local frame.
+        static List<Fixture> BanquetPlan()
         {
+            var result = new List<Fixture>();
+            var honey = new Color(1, .754f, .466f);
+            var rose = new Color(1, .414f, .482f);
+            var iris = new Color(.39f, .55f, 1);
+            var pearl = new Color(.64f, .775f, 1);
+            var silk = new Color(1, .81f, .60f);
+
+            Fixture Spot(string layer, string note, Vector3 at, Vector3 aim, Color color,
+                         float power, float range, float cone, float inner, bool shade = false, bool window = false)
+            {
+                var spot = new Fixture { Layer = layer, Note = note, Type = LightType.Spot, At = at, Aim = aim,
+                    Color = color, Intensity = power, Range = range, Angle = cone, Inner = inner,
+                    Shadows = shade, Window = window };
+                result.Add(spot);
+                return spot;
+            }
+
+            void Row(Fixture f, int count, float endZ)
+            {
+                f.To = new Vector3(f.At.x, f.At.y, endZ);
+                f.Count = count;
+            }
+
+            // Amber candlelight on the walnut and brass below the gallery. One pool per
+            // real wall fixture, including the end walls, never one per mesh LOD.
+            result.Add(new Fixture { Layer = "decorative", Note = "Sconce flames", Each = "BH hall wall sconce",
+                Anchor = "top", Radial = true, Offset = new Vector3(.88f, .34f, 0), Spacing = 2.6f, Max = 28,
+                Color = new Color(1, .58f, .235f), Range = 9.5f, Intensity = 8.3f });
+            foreach (int s in new [] { -1, 1 })
+            {
+                // Light the shafts between windows from the foot of the upper order.
+                Row(Spot("uplight", "Rose pilasters", new Vector3(s * 25.6f, 16.7f, 11.14f),
+                    new Vector3(s * 5.2f, 7.8f, 0), rose, 139, 20, 68, 24), 6, 60.86f);
+                // Cool skylight returning into the outer ceiling coffers.
+                Row(Spot("wash", "Cove over the windows", new Vector3(s * 22, 24.5f, 11),
+                    new Vector3(s * 3, 8, 0), iris, 187, 23, 122, 63), 3, 61);
+                Spot("uplight", "High table return", new Vector3(s * 17, 16, 65.5f),
+                    new Vector3(s * 3.5f, 8, 6), iris, 242, 22, 90, 44);
+                Spot("uplight", "Organ return", new Vector3(s * 17, 21, 6),
+                    new Vector3(s * 2, 5, -6), rose, 119, 17, 86, 40);
+            }
+            // Overlapping, soft returns at the perimeter. The outer row grazes the
+            // walls behind the columns. Its partner faces into the room, where the
+            // undersides of the gallery and the backs of the dancers face away
+            // from the chandelier keys. No extra shadow maps or cookie textures.
+            foreach (int side in new [] { -1, 1 })
+            {
+                Row(Spot("bounce", "Lower gallery wall", new Vector3(18 * side, 14.6f, 9),
+                    new Vector3(12 * side, -8, 0), new Color(1, .872f, .735f),
+                    226, 26, 106, 58), 4, 63);
+                Row(Spot("bounce", "Arcade daylight", new Vector3(23 * side, 17, 10),
+                    new Vector3(-17 * side, -11, 0), new Color(.83f, .898f, 1),
+                    269, 33, 112, 63), 4, 62);
+                Row(Spot("wash", "High gallery vault", new Vector3(11.5f * side, 17.6f, 12),
+                    new Vector3(3 * side, 13, 0), new Color(1, .914f, .79f),
+                    145, 27, 121, 73), 3, 60);
+                Spot("bounce", "Musicians loft return", new Vector3(10 * side, 17.5f, 16),
+                    new Vector3(0, -3, -14), silk, 226, 29, 117, 59);
+                Spot("bounce", "Balcony underside", new Vector3(11 * side, 8.2f, 49),
+                    new Vector3(0, 3, 16), new Color(1, .89f, .755f), 184, 27, 113, 62);
+            }
+            // Return from the chandeliers onto the ceiling, and the much broader light
+            // below. Leave the ride signals and candle animation entirely to the game.
+            Row(Spot("wash", "Chandelier crowns", new Vector3(0, 24, 13), Vector3.up,
+                honey, 154, 23, 124, 73), 3, 59);
+            Spot("general", "First chandelier", new Vector3(0, 17.5f, 14), new Vector3(0, -18, 4),
+                silk, 301, 27, 96, 48);
+            Spot("general", "Waltz shadows", new Vector3(3.5f, 16.6f, 34.3f), new Vector3(-6, -16, 3),
+                silk, 556, 29, 105, 59, true);
+            Spot("bounce", "Gilt return over the dancers", new Vector3(-15, 13, 48), new Vector3(12, -6, -13),
+                new Color(1, .655f, .44f), 265, 30, 94, 45);
+            Spot("daylight", "Blue rim on the dancers", new Vector3(19, 20, 27), new Vector3(-14, -12, 10),
+                pearl, 448, 34, 79, 47);
+            Spot("wash", "Balcony arch", new Vector3(0, 18.2f, 61), new Vector3(0, 4, 10),
+                honey, 171, 20, 85, 40);
+            Spot("wash", "Entry arch", new Vector3(0, 14, 10), new Vector3(0, -5, -10),
+                honey, 220, 22, 78, 41);
+            Spot("bounce", "Table end", new Vector3(19.6f, 16, 47), new Vector3(.5f, -12, -6),
+                silk, 198, 21, 76, 42, true);
+            Spot("accent", "Gilt rim of the crown", new Vector3(9, 23, 31),
+                new Vector3(-9, -4, 5), honey, 266, 19, 58, 29);
+            Spot("accent", "Back of the crown", new Vector3(-9, 21, 42),
+                new Vector3(9, -2, -6), iris, 326, 19, 62, 28);
+
+            // Tall windows, feathered on the receiver. Occluders such as the dancers
+            // and the serving tray can cross these pools in real time.
+            Spot("daylight", "Servery", new Vector3(17, 21.5f, 1.6f), new Vector3(4, -19, 7),
+                new Color(1, .845f, .73f), 613, 34, 57, 41, true, true);
+            Spot("daylight", "Long table", new Vector3(30, 23, 36), new Vector3(-10, -18, -2),
+                pearl, 504, 34, 77, 53, false, true);
+            Spot("daylight", "Window above the lift", new Vector3(30, 22, 55.9f), new Vector3(-12, -14, -4),
+                pearl, 221, 30, 70, 43);
+            Spot("daylight", "West loft", new Vector3(-30, 27, 16), new Vector3(16, -6.4f, -11),
+                new Color(.83f, .89f, 1), 540, 34, 44, 34, true, true);
+            Spot("general", "High table", new Vector3(-6, 21.3f, 49.5f), new Vector3(5, -10, 8),
+                new Color(1, .88f, .74f), 250, 25, 66, 39, true);
+            // The head table is set back on a raised dais. Graze both returns evenly
+            // from the window sides, leaving the middle clear for the high table key.
+            foreach (int s in new [] { -1, 1 })
+                Spot("wash", "High table side wall", new Vector3(22.5f * s, 15.5f, 48.8f),
+                    new Vector3(-8 * s, -3, 10), new Color(.64f, .75f, 1), 134, 23, 90, 42);
+            // Theatre cross-light from both sides of the orchestra and over the fountain.
+            Spot("accent", "Orchestra velvet", new Vector3(-17, 20, 30), new Vector3(-10, -9, 11),
+                new Color(1, .33f, .45f), 389, 29, 67, 36);
+            Spot("accent", "Orchestra edge", new Vector3(-25, 20, 50), new Vector3(2, -11, -10),
+                iris, 454, 25, 72, 37);
+            Spot("general", "Orchestra key", new Vector3(-15, 23, 42), new Vector3(-8, -14, -4),
+                silk, 372, 27, 57, 31, true);
+            Spot("accent", "Chocolate fountain", new Vector3(-21.4f, 18.5f, 18), new Vector3(-6, -9, -7),
+                silk, 197, 25, 82, 50);
+            Spot("accent", "Exit gallery", new Vector3(-6, 26, 63), new Vector3(6, -10, 5),
+                silk, 152, 21, 74, 48);
+            result.Add(new Fixture { Layer = "bounce", Note = "Servery hearth", At = new Vector3(27.2f, 5.5f, 5.2f),
+                Range = 10, Intensity = 9, Color = honey });
+            result.Add(new Fixture { Layer = "bounce", Note = "Loft panelling", At = new Vector3(-8, 23.4f, 2.5f),
+                Range = 12, Intensity = 9, Color = honey });
+            return result;
+        }
+
+        static GameCourses.Look BanquetLight()
+        {
+            var look = Course2Default.Look.Copy("Grand banquet hall");
             look.SunInside = 0f;
+            look.Indoor = 1.12f;
+            // Direct sun must still reach the open-air game in front of either doorway.
+            look.BlendMetres = SectionCorridor.Length;
             return look;
         }
+
 
         public static Map For(string sectionName, int course)
         {
@@ -319,7 +491,12 @@ namespace ChessFight.PawnRush
             if (section == null || section.GetComponent<GfxMapRig>() != null) return;
             var map = For(section.name, course);
             var frame = section.transform;
-            if (!Box(frame, out var box)) return;
+            // The cloth renderer reserves space for the whole cloth animation. Its bounds
+            // extend through both adjacent minigames. Use the walls for the light volume,
+            // shadow lid, sconce directions and reflection probe in every assembled round.
+            Bounds box;
+            if (section.TryGetComponent<GrandBanquetHallSection>(out _)) box = GfxMapRig.Ballroom;
+            else if (!Box(frame, out box)) return;
             // A section that lights itself keeps its own light; only the look's shafts go over it (and its grade, OwnGrade).
             GameCourses.Add(frame, box, map.Look, !map.OwnLook, !map.OwnLook || map.OwnGrade);
             var rig = section.gameObject.AddComponent<GfxMapRig>();
@@ -558,6 +735,9 @@ namespace ChessFight.PawnRush
 
             // The map's light plan, line by line.
             Plan(box);
+#if CF_URP
+            if (section.TryGetComponent<GrandBanquetHallSection>(out _)) PrepareHallShadows(renderers);
+#endif
             LateUpdate();
         }
 
@@ -625,6 +805,7 @@ namespace ChessFight.PawnRush
                         l.innerSpotAngle = Mathf.Min(line.Inner, line.Angle);
                     }
                     l.shadows = line.Shadows ? LightShadows.Soft : LightShadows.None;
+                    if (line.Window && line.Type == LightType.Spot) l.cookie = Window();
                     l.color = line.Color;
                     l.bounceIntensity = line.Bounce;
                     l.intensity = 0f;
@@ -636,6 +817,41 @@ namespace ChessFight.PawnRush
                     }
                 }
             }
+        }
+
+        // A broad, defocused pair of arched lights in the spot cookie. The light itself
+        // illuminates the receiving materials. Moving occluders still use the URP shadow map.
+        Texture2D tracery;
+
+        Texture2D Window()
+        {
+            if (tracery != null) return tracery;
+            const int n = 128;
+            tracery = new Texture2D(n, n, TextureFormat.RGBA32, false, true)
+            {
+                name = "High windows", hideFlags = HideFlags.DontSave,
+                wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear
+            };
+            var pixels = new Color32[n * n];
+            for (int row = 0; row < n; ++row)
+            {
+                float y = (row + .5f) * (2f / n) - 1f;
+                for (int col = 0; col < n; ++col)
+                {
+                    float x = Mathf.Abs((col + .5f) * (2f / n) - 1f);
+                    float dx = Mathf.Abs(x - .253f);
+                    float dy = Mathf.Max(0, y - .41f);
+                    float rim = Mathf.Min(y + .80f, .218f - Mathf.Sqrt(dx * dx + dy * dy * .45f));
+                    float panes = Mathf.SmoothStep(0, 1, .5f + rim / .17f);
+                    float rail = Mathf.SmoothStep(.28f, 1, (Mathf.Abs(y + .19f) - .01f) / .10f);
+                    float haze = Mathf.Clamp01(1f - x*x - y*y);
+                    byte value = (byte)(255f * (.14f * haze + .86f * panes * rail));
+                    pixels[row * n + col] = new Color32(value, value, value, value);
+                }
+            }
+            tracery.SetPixels32(pixels);
+            tracery.Apply(false, true);
+            return tracery;
         }
 
         static Shader beamShader;
@@ -1048,8 +1264,141 @@ namespace ChessFight.PawnRush
             foreach (var k in f) t.Add(i + k);
         }
 
+        // The camera's travelling probes can miss the opposite wall in this 64 x 72 m room.
+        // Capture the hall once on entering. Grow its box only when all six faces and
+        // their roughness levels are ready, so the gold never samples an empty cube.
+        internal static readonly Bounds Ballroom = HallBounds();
+
+        static Bounds HallBounds()
+        {
+            var area = new Bounds();
+            area.SetMinMax(
+                new Vector3(GrandBanquetHallBuilder.HallX0, 0f, GrandBanquetHallSection.Entry.z),
+                new Vector3(GrandBanquetHallBuilder.HallX1, GrandBanquetHallBuilder.Ceiling, GrandBanquetHallBuilder.HallZ1));
+            return area;
+        }
+
+        ReflectionProbe hallProbe;
+        int hallRender = -1;
+        bool hallReady;
+
+#if CF_URP
+        // The ceiling mask and high front wall can cast a 35 m shadow back into
+        // the preceding outdoor game. Keep these surfaces on the hall lights,
+        // outside the directional sun's layer. Pieces keep their own layer (bit 1).
+        const uint HallLayer = 1u << 2;
+        List<Renderer> hallShell;
+        List<UniversalAdditionalLightData> hallLights;
+        bool hallLayersOn;
+
+        void PrepareHallShadows(MeshRenderer[] parts)
+        {
+            if (!(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp) || !urp.useRenderingLayers) return;
+            hallShell = new List<Renderer>();
+            hallLights = new List<UniversalAdditionalLightData>();
+            if (lid != null && lid.renderingLayerMask == 1u) hallShell.Add(lid);
+            // At the round's morning elevation the shadow travels about one metre
+            // towards the entrance for each metre of height. Only isolate the shell
+            // whose projected footprint reaches beyond the 10 m entry corridor.
+            var sun = RenderSettings.sun;
+            var toSun = sun != null ? transform.InverseTransformDirection(-sun.transform.forward) : Vector3.one;
+            float reach = toSun.y > .1f ? Mathf.Max(0f, toSun.z / toSun.y) : 1f;
+            foreach (var r in parts)
+            {
+                if (r.renderingLayerMask != 1u || r.shadowCastingMode == ShadowCastingMode.Off) continue;
+                var b = Local(r.bounds);
+                if (b.min.z - b.max.y * reach < Ballroom.min.z - SectionCorridor.Length) hallShell.Add(r);
+            }
+            foreach (var lamp in GetComponentsInChildren<Light>(true))
+            {
+                if (lamp.type == LightType.Directional || lamp.renderingLayerMask != 1) continue;
+                var data = lamp.GetUniversalAdditionalLightData();
+                if (!data.customShadowLayers && (uint)data.renderingLayers == 1u) hallLights.Add(data);
+            }
+        }
+
+        void HallShadows(bool on)
+        {
+            if (hallShell == null || on == hallLayersOn) return;
+            hallLayersOn = on;
+            foreach (var r in hallShell)
+                if (r != null) r.renderingLayerMask = on ? HallLayer : 1u;
+            foreach (var l in hallLights)
+                if (l != null) l.renderingLayers = on ? (1u | HallLayer) : 1u;
+        }
+#endif
+
+        void OnDisable()
+        {
+#if CF_URP
+            HallShadows(false);
+#endif
+            ReleaseReflection();
+        }
+
+        void ReleaseReflection()
+        {
+            if (hallProbe == null) return;
+            hallProbe.enabled = false;
+            hallReady = false;
+            hallRender = -1;
+        }
+
+        void BallroomReflection(bool on)
+        {
+            if (!on || !map.Rig.BallroomReflection || !GameProbes.On || !QualitySettings.realtimeReflectionProbes)
+            {
+                if (hallProbe != null && hallProbe.enabled) ReleaseReflection();
+                return;
+            }
+            if (hallProbe != null && hallProbe.enabled && hallRender >= 0)
+            {
+                if (hallReady || !hallProbe.IsFinishedRendering(hallRender)) return;
+                Vector3 WorldSize(Vector3 v)
+                {
+                    var w = transform.TransformVector(v);
+                    return new Vector3(Mathf.Abs(w.x), Mathf.Abs(w.y), Mathf.Abs(w.z));
+                }
+                var size = Ballroom.size;
+                hallProbe.size = WorldSize(Vector3.right * size.x) + WorldSize(Vector3.up * size.y) + WorldSize(Vector3.forward * size.z);
+                hallProbe.center = transform.TransformPoint(Ballroom.center) - hallProbe.transform.position;
+                hallProbe.blendDistance = 1.25f;
+                hallProbe.importance = 3;
+                hallReady = true;
+                return;
+            }
+            // During the loading tour the camera only stays in each section for one frame.
+            if (ZoneLight.Instant || ZoneLight.Inside(transform, Ballroom, 2) < .99f) return;
+            if (hallProbe == null)
+            {
+                var child = new GameObject("Banquet hall reflection");
+                child.transform.SetParent(transform, false);
+                child.transform.localPosition = new Vector3(0, 13.7f, 36);
+                child.transform.rotation = Quaternion.identity;
+                hallProbe = child.AddComponent<ReflectionProbe>();
+                hallProbe.mode = ReflectionProbeMode.Realtime;
+                hallProbe.refreshMode = ReflectionProbeRefreshMode.ViaScripting;
+                hallProbe.timeSlicingMode = ReflectionProbeTimeSlicingMode.IndividualFaces;
+                hallProbe.boxProjection = true;
+                hallProbe.resolution = 128;
+                hallProbe.hdr = true;
+                hallProbe.nearClipPlane = .5f;
+                hallProbe.farClipPlane = 80;
+            }
+            hallProbe.blendDistance = 0;
+            hallProbe.size = Vector3.one * .1f;
+            hallProbe.importance = 0;
+            hallReady = false;
+            hallProbe.enabled = true;
+            hallRender = hallProbe.RenderProbe();
+        }
+
         // The section's baked indirect light (GfxBakedLight, where one was baked) given back with it.
-        void OnDestroy() => GfxBaked.Set(transform, false);
+        void OnDestroy()
+        {
+            GfxBaked.Set(transform, false);
+            if (tracery != null) Destroy(tracery);
+        }
 
         void LateUpdate()
         {
@@ -1090,6 +1439,10 @@ namespace ChessFight.PawnRush
             }
             foreach (var (beam, light) in beams)
                 if (beam != null) beam.enabled = light != null && light.enabled;
+            if (rig.BallroomReflection || hallProbe != null) BallroomReflection(on);
+#if CF_URP
+            HallShadows(on);
+#endif
             if (lid != null) lid.enabled = on && rig.Lid;
             Floors(on);
             foreach (var kv in floors)

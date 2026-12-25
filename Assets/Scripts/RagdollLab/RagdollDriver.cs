@@ -11,7 +11,7 @@ namespace ChessFight.RagdollLab
     /// the pawn the same way, through IHitReceiver.
     /// </summary>
     [RequireComponent(typeof(RagdollPawn))]
-    public sealed class RagdollDriver : MonoBehaviour, ICharacterDriver, IHitReceiver, ITeamMember, ITeamAssignable, IStaminaReadout, IGripReadout, ILaunchable, IStatusReceiver, ISlipReceiver, IPromotable, IMiniGamePawn, IWindReceiver, ICheatFlight, ICarriable
+    public sealed class RagdollDriver : MonoBehaviour, ICharacterDriver, IHitReceiver, ITeamMember, ITeamAssignable, IStaminaReadout, IGripReadout, ILaunchable, IStatusReceiver, ISlipReceiver, IPromotable, IMiniGamePawn, IWindReceiver, ICheatFlight, ICarriable, IHangPose
     {
         RagdollPawn pawn;
 
@@ -75,6 +75,9 @@ namespace ChessFight.RagdollLab
         public void CarryTo(Vector3 hips, Vector3 velocity, float gain) => Pawn.Fly(hips, velocity, 0f, default, gain);
 
         public void EndCarry(Vector3 velocity) => Pawn.EndFlight(velocity);
+
+        // R1131: carried hanging from the course eagle's legs, the arms up to them.
+        public void HangFrom(Vector3 hands) => Pawn.HangFrom(hands);
 
         // An air vent's drift (Pawn Rush grand stair hall, R301).
         public bool Blow(Vector3 velocity) => Pawn.Blow(velocity);

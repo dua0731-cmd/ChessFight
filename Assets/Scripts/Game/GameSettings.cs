@@ -12,7 +12,7 @@ namespace ChessFight.Game
     // Unstuck (R, R786) is held to go back when the match says the pawn is stuck (SteamPawnRushLink.Unstuck, StuckWatch);
     // a new name, so a key once swapped onto the old Respawn does not come back with it.
     // Tease (12-05, the tease loop's 메롱, C; PawnRushTease.KeyPressed): a short picture over the head in a Pawn Rush round.
-    public enum GameKey { Forward, Back, Left, Right, Jump, Sprint, Shove, Grab, Skill, Use, Unstuck, Chat, Sheet, Talk, Tease }
+    public enum GameKey { Forward, Back, Left, Right, Jump, Sprint, Shove, Grab, Skill, Use, Unstuck, Chat, Sheet, Talk, Tease, Spray, YardRide, Snow }
 
     // What the settings window (R64, laid out again in R77) changes, kept on this
     // PC in PlayerPrefs and read by whoever it concerns: the movement code asks
@@ -89,8 +89,9 @@ namespace ChessFight.Game
         public static bool MuteInBackground => Bool("bgmute", true);
 
         // Vertical field of view of the match camera (the ragdoll camera's own default is 60).
-        public static float Fov => Float("fov", 60f);
-        public static float Brightness => Float("bright", 1f);
+        // R1183: kept to the menu's own range (SettingsWindow), whatever number stands in the registry.
+        public static float Fov => Math.Max(50f, Math.Min(80f, Float("fov", 60f)));
+        public static float Brightness => Math.Max(.5f, Math.Min(1.5f, Float("bright", 1f)));
         // R1100: the performance line (PerfLine, drawn by ScreenOverlay), each item on its own switch. 핑 표시 is off by default
         // now: it was on while only a placeholder scene's status line read it, and the line must stay away from anyone
         // who did not ask for it. 패킷 손실 표시 is new.
@@ -200,6 +201,9 @@ namespace ChessFight.Game
             // 12-05: C is free in a Pawn Rush round (only the F4 free camera flies down on it, and that camera takes the
             // pawn's keys away; the emote stages and the skill test bed read it in their own scenes).
             { GameKey.Tease, new[] { KeyCode.C, KeyCode.None } },
+            { GameKey.Spray, new[] { KeyCode.G, KeyCode.None } },
+            { GameKey.YardRide, new[] { KeyCode.B, KeyCode.None } },
+            { GameKey.Snow, new[] { KeyCode.Q, KeyCode.None } },   // R1159: the practice yard only
         };
         static readonly Dictionary<GameKey, KeyCode[]> keys = new Dictionary<GameKey, KeyCode[]>();
 
@@ -258,10 +262,25 @@ namespace ChessFight.Game
         public static bool Held(GameKey key) => Get(Key(key, 0), false) || Get(Key(key, 1), false);
         public static bool Pressed(GameKey key) => Get(Key(key, 0), true) || Get(Key(key, 1), true);
 
+        // R1168: the talk key. Also while the match sheet or the Esc menu has the mouse (PointerTaken): the left and the
+        // right button are theirs then, but a side button someone talks with went dead in the middle of the word.
+        public static bool TalkHeld => Talks(Key(GameKey.Talk, 0)) || Talks(Key(GameKey.Talk, 1));
+
+        static bool Talks(KeyCode code)
+        {
+            if (code < KeyCode.Mouse2 || code > KeyCode.Mouse6) return Get(code, false);
+            try { return Input.GetKey(code); }
+            catch (InvalidOperationException) { return false; }
+        }
+
         static bool Get(KeyCode code, bool down)
         {
             if (code == KeyCode.None) return false;
             if (PointerTaken && code >= KeyCode.Mouse0 && code <= KeyCode.Mouse6) return false;
+#if UNITY_EDITOR
+            // R1166: a key a check presses (LegacyKeys.Pretend; ChatTypingCheck).
+            if (down && code == LegacyKeys.Pretend && Time.frameCount == LegacyKeys.PretendFrame) return true;
+#endif
             try { return down ? Input.GetKeyDown(code) : Input.GetKey(code); }
             catch (InvalidOperationException) { return false; }
         }

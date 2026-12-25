@@ -59,6 +59,7 @@ namespace ChessFight.Game
             if (press != null) ChunkyButtons.Make(press);
             if (rename != null) GlassPlate.Button(rename, 10f);
             shownAt = Time.unscaledTime;
+            GameCharacters.RoundAhead();   // the name screen's pawn and the lobby's front row, before either is shown
             // The opening logo, once per run; the title counts its minimum time
             // from when the logo is gone.
             LogoIntro.Play(() => { logoDone = true; shownAt = Time.unscaledTime; LobbyMusic.Begin(); });   // R654: the music with the title
@@ -94,7 +95,11 @@ namespace ChessFight.Game
             // A failed Steam start still continues: the lobby has the retry button.
             if (ready && armed && !SettingsWindow.IsOpen)
             {
-                if (Released(press)) leaveAt = Time.unscaledTime;
+                if (Released(press))
+                {
+                    leaveAt = Time.unscaledTime;
+                    MenuSound.Play(MenuSound.Kind.GameStart);   // R1184 (user 12-25): on the click itself, not as the pointer comes onto it
+                }
                 else if (Released(rename))
                 {
                     armed = false;
@@ -292,7 +297,7 @@ namespace ChessFight.Game
             if (session.Online)
             {
                 string name = session.Name(session.Self);
-                return string.IsNullOrEmpty(name) ? Loc.T("STEAM 연결됨") : Loc.F("STEAM 연결됨 · {0}", name);
+                return string.IsNullOrEmpty(name) ? Loc.T("STEAM 연결됨") : Loc.F("STEAM 연결됨 ({0})", name);
             }
             return string.IsNullOrEmpty(session.Error) ? Loc.T("Steam 연결 중...") : session.Error;
         }

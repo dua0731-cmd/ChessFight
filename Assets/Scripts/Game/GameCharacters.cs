@@ -16,7 +16,7 @@ namespace ChessFight.Game
     ///           (_GfxCharacterLook) set from here.
     /// Everywhere the pieces are (the lobby too); GameGfx's switch puts the flat meshes and Look A back.
     /// </summary>
-    public static class GameCharacters
+    public static partial class GameCharacters
     {
         public static bool On = true;
         /// <summary>Faces meeting at less than this many degrees share a normal: a cylinder's facets go smooth, while a
@@ -44,6 +44,7 @@ namespace ChessFight.Game
         {
             smoothOf.Clear();
             flatOf.Clear();
+            roundOf.Clear();
             seen.Clear();
             shown = true;
             Apply();
@@ -75,6 +76,9 @@ namespace ChessFight.Game
         {
             Shader.SetGlobalFloat(OnId, 0f);
             foreach (var mesh in smoothOf.Values) if (mesh != null) Object.Destroy(mesh);
+            foreach (var mesh in roundOf.Values) if (mesh != null) Object.Destroy(mesh);
+            roundOf.Clear();
+            ahead.Clear();
             smoothOf.Clear();
             flatOf.Clear();
             seen.Clear();
@@ -109,9 +113,19 @@ namespace ChessFight.Game
             foreach (var r in Object.FindObjectsByType<SkinnedMeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
                 if (!seen.Add(r.GetInstanceID()) || !Wears(r)) continue;
-                var mesh = Swap(r.sharedMesh, smooth);
+                var mesh = Swap(r.sharedMesh, smooth, r.bones);
                 if (mesh != null && mesh != r.sharedMesh) r.sharedMesh = mesh;
             }
+        }
+
+        /// <summary>One skinned piece now. A renderer is looked at once, so whoever puts another piece's mesh on it while it
+        /// is on the screen says so here, else it stays flat (R1159, the practice yard's row of pieces).</summary>
+        public static void Again(SkinnedMeshRenderer r)
+        {
+            if (r == null || !Wears(r)) return;
+            seen.Add(r.GetInstanceID());
+            var mesh = Swap(r.sharedMesh, On && shown && GameGfx.Upgrade, r.bones);
+            if (mesh != null && mesh != r.sharedMesh) r.sharedMesh = mesh;
         }
 
         /// <summary>Something new came in (a round's sections, GfxSections' watch): every piece looked at on the next
@@ -121,14 +135,14 @@ namespace ChessFight.Game
         static bool woken;
 
         // The mesh to wear: the smooth copy (made once) or the flat original.
-        static Mesh Swap(Mesh mesh, bool smooth)
+        static Mesh Swap(Mesh mesh, bool smooth, Transform[] bones = null)
         {
             if (mesh == null) return null;
             if (!smooth) return flatOf.TryGetValue(mesh, out var original) ? original : mesh;
             if (flatOf.ContainsKey(mesh)) return mesh;   // already smooth
             if (!smoothOf.TryGetValue(mesh, out var copy))
             {
-                copy = Smooth(mesh);
+                copy = Smooth(mesh, RoundParts(mesh, bones));
                 smoothOf[mesh] = copy;
                 if (copy != null) flatOf[copy] = mesh;
             }
@@ -137,7 +151,7 @@ namespace ChessFight.Game
 
         // Normals averaged over the faces that meet at each point (weighted by their area), across faces that meet at
         // less than SmoothAngle to this corner's own face.
-        static Mesh Smooth(Mesh source)
+        static Mesh Smooth(Mesh source, bool[] round = null)
         {
             if (!source.isReadable) return null;
             var vertices = source.vertices;
@@ -186,11 +200,91 @@ namespace ChessFight.Game
                     var smooth = Unit(sum);
                     result[i] = smooth != Vector3.zero ? smooth : own;
                 }
+            if (round != null) Flow(source, round, groups, result);
             var copy = Object.Instantiate(source);
             copy.name = source.name + " (smooth)";
             copy.hideFlags = HideFlags.DontSave;
             copy.normals = result;
             return copy;
+        }
+
+        // A boot and a mitten are round all over, but modelled as large flat patches of many small faces: averaging where
+        // faces meet only softens the patches' edges, and black as they are every patch showed in their shine (R1135). There
+        // each normal also takes on its neighbours', a few faces far, never across an edge sharper than RoundAngle (a sole,
+        // a cuff).
+        const int RoundSteps = 16;
+        const float RoundAngle = 45f;
+
+        // The corners that hang on a foot or a hand (null: the mesh has none).
+        static bool[] RoundParts(Mesh mesh, Transform[] bones)
+        {
+            if (bones == null || bones.Length == 0 || !mesh.isReadable) return null;
+            var weights = mesh.boneWeights;
+            if (weights.Length == 0 || weights.Length != mesh.vertexCount) return null;
+            var part = new bool[bones.Length];
+            bool any = false;
+            for (int b = 0; b < bones.Length; b++)
+            {
+                string name = bones[b] != null ? bones[b].name : "";
+                part[b] = name.EndsWith("Foot") || name.EndsWith("ToeBase") || name.EndsWith("Hand");
+                any |= part[b];
+            }
+            if (!any) return null;
+            var round = new bool[weights.Length];
+            for (int i = 0; i < round.Length; i++)
+            {
+                int b = weights[i].boneIndex0;
+                round[i] = b >= 0 && b < part.Length && part[b];
+            }
+            return round;
+        }
+
+        static void Flow(Mesh source, bool[] round, Dictionary<Vector3Int, List<int>> groups, Vector3[] normals)
+        {
+            // The corners of one point with one normal are one knot; the triangles' sides tie the knots together.
+            var knot = new int[normals.Length];
+            for (int i = 0; i < knot.Length; i++) knot[i] = -1;
+            var at = new List<Vector3>();
+            float same = Mathf.Cos(8f * Mathf.Deg2Rad), limit = Mathf.Cos(RoundAngle * Mathf.Deg2Rad);
+            foreach (var list in groups.Values)
+                foreach (int i in list)
+                {
+                    if (!round[i] || knot[i] >= 0) continue;
+                    foreach (int j in list)
+                        if (round[j] && knot[j] < 0 && Vector3.Dot(normals[i], normals[j]) >= same) knot[j] = at.Count;
+                    knot[i] = at.Count;
+                    at.Add(normals[i]);
+                }
+            var from = new List<int>();
+            var to = new List<int>();
+            for (int s = 0; s < source.subMeshCount; s++)
+            {
+                if (source.GetTopology(s) != MeshTopology.Triangles) continue;
+                var triangles = source.GetTriangles(s);
+                for (int t = 0; t + 2 < triangles.Length; t += 3)
+                    for (int e = 0; e < 3; e++)
+                    {
+                        int a = knot[triangles[t + e]], b = knot[triangles[t + (e + 1) % 3]];
+                        if (a < 0 || b < 0 || a == b) continue;
+                        from.Add(a);
+                        to.Add(b);
+                    }
+            }
+            var now = at.ToArray();
+            var next = new Vector3[now.Length];
+            for (int step = 0; step < RoundSteps; step++)
+            {
+                System.Array.Copy(now, next, now.Length);
+                for (int l = 0; l < from.Count; l++)
+                {
+                    int a = from[l], b = to[l];
+                    if (Vector3.Dot(now[a], now[b]) < limit) continue;
+                    next[a] += now[b];
+                    next[b] += now[a];
+                }
+                for (int k = 0; k < now.Length; k++) now[k] = Unit(next[k]);
+            }
+            for (int i = 0; i < normals.Length; i++) if (knot[i] >= 0) normals[i] = now[knot[i]];
         }
 
         static Vector3 Unit(Vector3 v)
@@ -218,6 +312,7 @@ namespace ChessFight.Game
 
             void LateUpdate()
             {
+                TickAhead();
                 float now = Time.realtimeSinceStartup;
                 if (woken || now >= nextAll)
                 {

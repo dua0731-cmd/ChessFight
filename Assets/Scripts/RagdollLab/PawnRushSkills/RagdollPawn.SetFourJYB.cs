@@ -413,19 +413,16 @@ namespace ChessFight.RagdollLab
                     if (planTime < s.jyBeamPrep) break;
                     Vector3 dir = Pitched(AimRay(), 10f);
                     Vector3 from = Chest + Vector3.up * 0.25f + FlatDir(dir) * 0.35f;
+                    dir = JyBeamWay(s, from, dir);   // R1137 (S1)
                     float len = JyBeamLength(from, dir, s.jyBeamRange);
                     // The first two enemies on its line, nearest first.
-                    var on = new System.Collections.Generic.List<(float along, RagdollPawn who)>();
-                    foreach (var o in All)
+                    var on = JyBeamOn(s, from, dir, len);
+                    // R1138 (S24): ended by a wall right at the body: the light goes from the body to that wall.
+                    if (JyBeamEnds(from, on, out float wall))
                     {
-                        if (!UltFoe(o) || o.CurrentCc == Cc4.Frozen) continue;
-                        Vector3 rel = o.Chest - from;
-                        float along = Vector3.Dot(rel, dir);
-                        if (along < 0f || along > len + 0.3f) continue;
-                        if ((rel - dir * along).magnitude > s.jyBeamWide * 0.5f + 0.45f) continue;
-                        on.Add((along, o));
+                        from = Chest + Vector3.up * 0.25f;
+                        len = wall;
                     }
-                    on.Sort((a, b) => a.along.CompareTo(b.along));
                     Fx(SkillFxKind.JyBeam, null, from, dir, 1, len);
                     for (int i = 0; i < on.Count && i < Mathf.Max(1, s.jyBeamHits); i++)
                     {
@@ -447,6 +444,111 @@ namespace ChessFight.RagdollLab
                     StartCooldown(SetFourCooldown(PawnRushSkillIds.PinBeam, s));
                     break;
             }
+        }
+
+        /// <summary>The enemies on the beam, everyone where they are now, nearest first. R1138 (S24): with a wall right at the body
+        /// (JyBeamWalled), only those the bishop has in sight.</summary>
+        System.Collections.Generic.List<(float along, RagdollPawn who)> JyBeamOn(PawnRushSkillParams s, Vector3 from, Vector3 dir, float len)
+        {
+            var on = new System.Collections.Generic.List<(float along, RagdollPawn who)>();
+            bool walled = JyBeamWalled(Chest, from, out _);
+            foreach (var o in All)
+            {
+                if (!UltFoe(o) || o.CurrentCc == Cc4.Frozen) continue;
+                if (JyOnBeam(s, from, dir, len, o.Chest, out float along) && (!walled || JyBeamSees(Chest, o.Chest))) on.Add((along, o));
+            }
+            on.Sort((a, b) => a.along.CompareTo(b.along));
+            return on;
+        }
+
+        /// <summary>A chest on the beam: along it before its end, within half its width and half a body of its line.</summary>
+        static bool JyOnBeam(PawnRushSkillParams s, Vector3 from, Vector3 dir, float len, Vector3 chest, out float along)
+        {
+            Vector3 rel = chest - from;
+            along = Vector3.Dot(rel, dir);
+            if (along < 0f || along > len + 0.3f) return false;
+            return (rel - dir * along).magnitude <= s.jyBeamWide * 0.5f + 0.45f;
+        }
+
+        /// <summary>R1137 (S1): the way the beam goes. The aim itself; online, when one it was about to stop in the picture its
+        /// player aimed at (the first jyBeamHits on its line there: RagdollPawn.SkillLag.cs, from the bishop's chest there, as far
+        /// as the walls let it) has run off it since, onto that one or between two of them. Only for more of them than the aim
+        /// itself stops, and never at the cost of anyone it does stop: it can only add. Whom it stops is then asked of that beam
+        /// as every screen draws it: nobody off it.</summary>
+        Vector3 JyBeamWay(PawnRushSkillParams s, Vector3 from, Vector3 dir)
+        {
+            if (!SeenSelf4(out var me)) return dir;
+            Vector3 then = me.chest + Vector3.up * 0.25f + FlatDir(dir) * 0.35f;
+            float len = JyBeamLength(then, dir, s.jyBeamRange);
+            bool walled = JyBeamWalled(me.chest, then, out _);   // (R1138: as JyBeamOn)
+            var line = new System.Collections.Generic.List<(float along, RagdollPawn who)>();
+            foreach (var o in All)
+            {
+                if (!UltFoe(o) || o.CurrentCc == Cc4.Frozen) continue;
+                if (SeenOn4(o, out var it) && JyOnBeam(s, then, dir, len, it.chest, out float along) && (!walled || JyBeamSees(me.chest, it.chest))) line.Add((along, o));
+            }
+            line.Sort((a, b) => a.along.CompareTo(b.along));
+            var told = JyFirst(s, line);
+            var kept = JyBeamStops(s, from, dir);
+            // Onto each of the told that is about there still, then between two of them.
+            var onto = told.FindAll(o => SeenOn4(o, out var it) && Stayed4(o, it));
+            var ways = onto.ConvertAll(o => o.Chest - from);
+            for (int i = 1; i < onto.Count; i++) ways.Add((onto[i - 1].Chest + onto[i].Chest) * 0.5f - from);
+            Vector3 way = dir;
+            int most = kept.FindAll(told.Contains).Count;
+            RagdollPawn more = null;
+            foreach (var to in ways)
+            {
+                if (to.magnitude < 0.5f || Vector3.Angle(dir, to) > 45f) continue;
+                var on = JyBeamStops(s, from, to.normalized);
+                var got = on.FindAll(told.Contains);
+                if (got.Count <= most || !kept.TrueForAll(on.Contains)) continue;
+                most = got.Count;
+                way = to.normalized;
+                more = got.Find(o => !kept.Contains(o));
+            }
+            if (more != null) SeenNote4("핀!", more);
+            return way;
+        }
+
+        /// <summary>Whom a beam that way would stop now.</summary>
+        System.Collections.Generic.List<RagdollPawn> JyBeamStops(PawnRushSkillParams s, Vector3 from, Vector3 dir)
+            => JyFirst(s, JyBeamOn(s, from, dir, JyBeamLength(from, dir, s.jyBeamRange)));
+
+        /// <summary>As many as the beam stops, from the near end of a line already in order.</summary>
+        static System.Collections.Generic.List<RagdollPawn> JyFirst(PawnRushSkillParams s, System.Collections.Generic.List<(float along, RagdollPawn who)> line)
+            => line.GetRange(0, Mathf.Min(line.Count, Mathf.Max(1, s.jyBeamHits))).ConvertAll(x => x.who);
+
+        /// <summary>R1138 (S24): something solid between the body and the beam's start, 0.35 m ahead of it (<paramref name="wall"/>:
+        /// how far from the body, m). A ray does not see what it starts in or past, so JyBeamLength missed the wall a bishop was
+        /// pressed to (its body is 0.2 m from it), and the beam stopped the enemies behind it.</summary>
+        bool JyBeamWalled(Vector3 chest, Vector3 from, out float wall)
+        {
+            Vector3 body = chest + Vector3.up * 0.25f;
+            bool walled = SolidRay(body, (from - body).normalized, 0.36f, out var hit);   // (a hair past the start)
+            wall = hit.distance;
+            return walled;
+        }
+
+        /// <summary>Nothing solid between the two chests, not even a board right at the other's (InSight4 leaves the last 0.2 m).</summary>
+        bool JyBeamSees(Vector3 chest, Vector3 other)
+        {
+            Vector3 to = other - chest;
+            return !SolidRay(chest, to.normalized, to.magnitude, out _);
+        }
+
+        /// <summary>R1138 (S24): a wall right at the body ends the beam there, unless one on it (JyBeamOn) stands farther on than the
+        /// wall (by JyOnBeam's 0.3 m), in the bishop's sight past a door frame, a wall's end or a bar: then it goes on as before.</summary>
+        bool JyBeamEnds(Vector3 from, System.Collections.Generic.List<(float along, RagdollPawn who)> on, out float wall)
+            => JyBeamWalled(Chest, from, out wall) && (on.Count == 0 || on[on.Count - 1].along <= wall - 0.05f);
+
+        /// <summary>R1138: how far the beam that way would go now, and its start, for the screens before the shot
+        /// (PawnRushSkillFx.FunBeamLine); 0, ended by a wall right at the body.</summary>
+        public float JyBeamReach(PawnRushSkillParams s, float range, Vector3 dir, out Vector3 from)
+        {
+            from = Chest + Vector3.up * 0.25f + FlatDir(dir) * 0.35f;
+            float len = JyBeamLength(from, dir, range);
+            return s != null && JyBeamEnds(from, JyBeamOn(s, from, dir, len), out _) ? 0f : len;
         }
 
         /// <summary>How far the beam goes before a wall (pieces do not stop it).</summary>

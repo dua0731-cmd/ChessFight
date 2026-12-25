@@ -26,6 +26,7 @@ namespace ChessFight.ProtectKing
         Rigidbody body;
         Quaternion restLocalRotation;
         float previousTime;
+        int clockJumps;
 
         void Awake()
         {
@@ -56,7 +57,8 @@ namespace ChessFight.ProtectKing
         void FixedUpdate()
         {
             float time = RuntimeTime;
-            bool reset = time < previousTime; previousTime = time;
+            bool cut = ObstacleClock.Cut(ref clockJumps);   // R1149: the clock was set elsewhere - there at once, not swept
+            bool reset = time < previousTime || (cut && CanHit); previousTime = time;
             BallVelocity = Vector3.zero;
             if (reset)
             {

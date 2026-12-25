@@ -138,12 +138,19 @@ namespace ChessFight.PawnRush
 
         Vector3 World(Vector3 local) => transform.TransformPoint(local);
 
+        int clockJumps;
+
         void FixedUpdate()
         {
             if (station == null || statues == null) return;
             double now = ObstacleClock.Now;
+            bool cut = ObstacleClock.Cut(ref clockJumps);   // R1149: the clock was set elsewhere - there at once, not swept
             for (int i = 0; i < statues.Length; i++)
-                if (!taken[i] && bodies[i] != null) bodies[i].MovePosition(World(StatueLocal(i, now)));
+                if (!taken[i] && bodies[i] != null)
+                {
+                    if (cut) bodies[i].position = World(StatueLocal(i, now));
+                    else bodies[i].MovePosition(World(StatueLocal(i, now)));
+                }
             if (Remote || Completed) return;
             Judge(now);
         }
@@ -335,7 +342,7 @@ namespace ChessFight.PawnRush
 
         void ShowCount()
         {
-            if (counter != null) counter.text = Loc.F("잡은 폰 {0} / {1}", count, field.Count);
+            if (counter != null) counter.text = Loc.F("잡은 폰 {1}명 중 {0}명", count, field.Count);
         }
 
         // The wire (6 bytes): the taken statues (a bit each, up to 32), how many, and the last bounce - a counter with

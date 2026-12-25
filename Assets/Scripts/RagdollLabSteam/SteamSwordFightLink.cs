@@ -63,7 +63,7 @@ namespace ChessFight.RagdollLab.Net
             receivedAt = Time.realtimeSinceStartup;
             requests = Callback<SteamNetworkingMessagesSessionRequest_t>.Create(c =>
             {
-                if (session.IsPeer(c.m_identityRemote.GetSteamID64())) SteamNetworkingMessages.AcceptSessionWithUser(ref c.m_identityRemote);
+                if (session.IsPeer(c.m_identityRemote.GetSteamID64())) SteamPeer.Accept(session, ref c.m_identityRemote);
             });
             SyncRoster();
         }
@@ -145,10 +145,8 @@ namespace ChessFight.RagdollLab.Net
         void Send(ulong id, byte[] bytes, bool reliable)
         {
             if (id == session.Self || !session.IsPeer(id) || BotIdentity.IsBot(id)) return;
-            var identity = new SteamNetworkingIdentity(); identity.SetSteamID64(id);
             var handle = GCHandle.Alloc(bytes, GCHandleType.Pinned);
-            try { SteamNetworkingMessages.SendMessageToUser(ref identity, handle.AddrOfPinnedObject(), (uint)bytes.Length,
-                SteamSend.Flags(reliable), Channel); }
+            try { SteamPeer.Send(session, id, handle.AddrOfPinnedObject(), bytes.Length, SteamSend.Flags(reliable), Channel); }
             finally { handle.Free(); }
         }
         void Receive()

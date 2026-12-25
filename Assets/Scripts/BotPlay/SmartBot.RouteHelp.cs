@@ -15,8 +15,10 @@ namespace ChessFight.BotPlay
         bool RouteHelp(RagdollPawn pawn, Vector3 routeTarget, out PawnInput input)
         {
             input = default;
-            bool on = eyesSection >= 0 && world.Way.NoWay(eyesSection, Team)
-                      && (TypewriterStep(pawn, out input) || ChessStep(pawn, out input) || ConveyorStep(pawn, out input));
+            // (R1152: with prepared ways the conveyor is still its helper's: the records know nothing of the turrets' volleys)
+            bool on = eyesSection >= 0
+                      && (world.Way.NoWay(eyesSection, Team) && (TypewriterStep(pawn, out input) || ChessStep(pawn, out input) || ConveyorStep(pawn, out input))
+                          || world.Way.RoutesOf(eyesSection) != null && ConveyorStep(pawn, out input));
             if (on != routeHelping)
             {
                 routeHelping = on;

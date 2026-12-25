@@ -152,6 +152,17 @@ namespace ChessFight.PawnRush
         Vector2[] uvs = new Vector2[0];
         int[] tris = new int[0];
         int rings = -1, capacity;
+        static readonly float[] ringCos = new float[Sides + 1], ringSin = new float[Sides + 1];
+
+        static RopeTube()
+        {
+            for (int j = 0; j <= Sides; j++)
+            {
+                float a = j * (2f * Mathf.PI / Sides);
+                ringCos[j] = Mathf.Cos(a);
+                ringSin[j] = Mathf.Sin(a);
+            }
+        }
 
         public MeshRenderer Renderer => renderer;
 
@@ -214,16 +225,23 @@ namespace ChessFight.PawnRush
                     normal = (normal - tangent * Vector3.Dot(normal, tangent)).normalized;   // carried along, no twist
                     if (normal.sqrMagnitude < .5f) normal = Vector3.Cross(tangent, Vector3.up).normalized;
                 }
-                Vector3 bi = Vector3.Cross(tangent, normal);
-                Vector3 p = tr.InverseTransformPoint(at[i]);
-                for (int j = 0; j <= Sides; j++)
+                // (12-23: the ring's two directions turned into the tube's frame once, not each of its corners. The engine was asked
+                // for every corner, some 70,000 a frame for the yard's 18 halyards: 8 - 14 ms of every PC's frame)
+                Vector3 p = tr.InverseTransformPoint(at[i]), across = tr.InverseTransformDirection(normal),
+                        over = tr.InverseTransformDirection(Vector3.Cross(tangent, normal));
+                float v = along[i] / Lay;
+                for (int j = 0, k = i * perRing; j <= Sides; j++, k++)
                 {
-                    float a = j * (2f * Mathf.PI / Sides);
-                    Vector3 d = tr.InverseTransformDirection(normal * Mathf.Cos(a) + bi * Mathf.Sin(a));
-                    int k = i * perRing + j;
-                    verts[k] = p + d * radius;
-                    normals[k] = d;
-                    uvs[k] = new Vector2((float)j / Sides, along[i] / Lay);
+                    float c = ringCos[j], s = ringSin[j];
+                    float dx = across.x * c + over.x * s, dy = across.y * c + over.y * s, dz = across.z * c + over.z * s;
+                    verts[k].x = p.x + dx * radius;
+                    verts[k].y = p.y + dy * radius;
+                    verts[k].z = p.z + dz * radius;
+                    normals[k].x = dx;
+                    normals[k].y = dy;
+                    normals[k].z = dz;
+                    uvs[k].x = (float)j / Sides;
+                    uvs[k].y = v;
                 }
             }
             if (n != rings) mesh.Clear();
@@ -534,9 +552,26 @@ namespace ChessFight.PawnRush
             if (!Application.isPlaying) Finish();
         }
 
+        // 12-23: from farther than this the ropes (3.4 cm: under a pixel from 45 m) and the hands on them are left as they were - a
+        // round has every section in at once, and they were laid every frame wherever the camera was. The first frame back within
+        // it lays them as they are then (a pure function of the clock). A batch check sees everything, as in the banquet hall.
+        const float DrawnTo = 60f;
+
+        bool Near()
+        {
+            if (BanquetShowKit.SeeEverything) return true;
+            var viewer = BanquetShowKit.Viewer();
+            if (viewer == null) return true;
+            Vector3 p = content.InverseTransformPoint(viewer.transform.position);
+            float dx = Mathf.Max(0f, Mathf.Max(Mathf.Min(lowX, highX) - p.x, p.x - Mathf.Max(lowX, highX))), dz = p.z - B.MastZ[row];
+            return dx * dx + dz * dz < DrawnTo * DrawnTo;
+        }
+
         void LateUpdate()
         {
-            if (Application.isPlaying) Finish();   // after the Animation has posed the bodies
+            if (!Application.isPlaying) return;
+            if (ready && content != null && !Near()) { lastStage = (FlagDrillYardHoist.Stage)(-1); return; }
+            Finish();   // after the Animation has posed the bodies
         }
 
         void Finish()

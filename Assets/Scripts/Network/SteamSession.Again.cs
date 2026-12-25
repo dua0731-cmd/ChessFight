@@ -30,7 +30,9 @@ namespace ChessFight.Network
     public sealed partial class SteamSession
     {
         // How many times the room has been opened again (room data "round"; none: 0).
-        public int RoomRound => Match == 0 ? 0 : ParseInt(Data(Match, "round"));
+        // R1183: only of a room a player made - random matchmaking's never opens again, and its host raising the number sent
+        // everyone through EnterRound in the middle of the match.
+        public int RoomRound => Match == 0 || !privateRoom ? 0 : ParseInt(Data(Match, "round"));
         // The room and round of the last match this PC played (or watched), and whether it has gone back to the room's
         // screen since.
         ulong playedIn;
@@ -77,9 +79,14 @@ namespace ChessFight.Network
         void BackToRoom(string why)
         {
             Diagnose($"경기가 끝나 방 화면으로 돌아감({why})");
-            if (Started) { playedIn = Match; playedRound = RoomRound; }
+            ForgetJoinRefusal();   // R1150
+            // R1134: the round this PC last saw, not the one the room says now: when its host had opened the room again since
+            // this PC's last poll, it took the new round for the one it had played, waited on the room's screen for a room that
+            // was open already, and nobody could start. And the result is seen of the match it leaves only: one going back
+            // after the room had opened (AwayInResult) marked the next match, under the same number, as over from its start -
+            // a new host then ended it, and a player who fell out of it was not offered the way back.
+            if (Started) { playedIn = Match; playedRound = roundRoom == Match ? seenRound : RoomRound; SawResult(); }
             wentBack = true;
-            SawResult();
             Started = false;
             hostSilence = 0;
             loadPercent = 0; publishedLoad = -1; readySince = -1;
@@ -120,8 +127,20 @@ namespace ChessFight.Network
             if (!wentBack && playedIn == Match) Started = false;
             resultSeen = 0; rankedFor = 0; ownPick = ""; ownPickMatch = 0;
             loadPercent = 0; publishedLoad = -1; readySince = -1;
+            stalledIn = 0;   // (R1149: every match weighs the machines anew)
             chatMatchLive = false;
             foreach (string key in MatchMemberKeys) SteamMatchmaking.SetLobbyMemberData(Id(Match), key, "");
+            // R1134: the record may name this PC the host already: the one that opened the room has left it again before this PC
+            // looked (its lobby loading, its window held). It takes the role as one that is handed it does (ChangeWaitingHost);
+            // without that it had no seats in its books and closed the room under everybody, or, with the room still another's,
+            // never answered for it, and nobody could start or come in any more.
+            if (Host == Self)
+            {
+                ReadRoster();
+                adoptReservations = true;
+                ownWClaim = wepoch;
+                SteamMatchmaking.SetLobbyMemberData(Id(Match), "wclaim", ownWClaim.ToString(CultureInfo.InvariantCulture));
+            }
             Diagnose($"방이 다시 열림({round}번째): 같은 사람들로 다음 경기를 기다림");
             SessionChanged?.Invoke();
         }

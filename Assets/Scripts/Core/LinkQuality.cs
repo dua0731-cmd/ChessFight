@@ -61,6 +61,30 @@ namespace ChessFight.Network
         }
     }
 
+    // R1134: who is still on the last match's result, or only just back from it, in a waiting room opened again (R1048,
+    // SteamSession.Again.cs). A PC going back loads its lobby in one go (NetworkRuntime.Load) and sends nothing meanwhile: one
+    // that took more than three seconds over it was put out of the room. It may be silent for Seconds - from before the room
+    // hears that it is back, as that word may come only after the load.
+    public sealed class ReturnGrace
+    {
+        public const float Seconds = 12f;
+        readonly HashSet<ulong> away = new HashSet<ulong>();
+        readonly Dictionary<ulong, float> backAt = new Dictionary<ulong, float>();
+
+        // At every look: whether the room has the player back on its screen.
+        public void Note(ulong id, bool back, float now)
+        {
+            if (!back) away.Add(id);
+            else if (away.Remove(id)) backAt[id] = now;
+        }
+
+        // How long the player has been silent, as the room counts it.
+        public float Silence(ulong id, float silence, float now) =>
+            silence < Seconds && (away.Contains(id) || backAt.TryGetValue(id, out float at) && now - at < Seconds) ? 0 : silence;
+
+        public void Clear() { away.Clear(); backAt.Clear(); }
+    }
+
     // Input-to-confirmation time: from sending an input to the snapshot that
     // acknowledges it. This is what a player feels, so it includes the host's
     // tick and snapshot spacing on top of the wire ping.

@@ -49,11 +49,13 @@ namespace ChessFight.RagdollLab
             public RagdollPawn who, by;
             public Cc4 kind;
             public float until;
+            public float occupiedUntil;
             // R1034 (skill priority §4-4 rule 5): a freeze's - the hindrance it came over and that one's giver; and a look a
             // freeze came over, held (it ends with no show: the piece is still that, under the freeze).
             public Cc4 under;
             public RagdollPawn underBy;
             public bool held;
+            public bool byState;   // (R1134: no moment told of it - WatchCcLooks)
         }
         sealed class Brick4Fx { public RagdollPawn by, on; public Vector3 at, pos; public float born, delay, fall, landed; public int state; }
         sealed class Pit4Fx { public RagdollPawn by; public Vector3 at; public float until; public int state; }
@@ -256,6 +258,7 @@ namespace ChessFight.RagdollLab
         /// wobbling, rising a little, popping out.</summary>
         void SayBubble(RagdollPawn who, string word, float life, float height = 0.26f)
         {
+            if (NoWords) return;
             var b = MakeBubble(word, height);
             float wob = Random.value * 6f;
             var f = kit.Run(life, (fx, d) =>
@@ -297,6 +300,16 @@ namespace ChessFight.RagdollLab
             RagdollPawn underBy = null;
             if (ccLooks.TryGetValue(who, out var old))
             {
+                if (old.byState && old.kind == kind && Clock < old.until)
+                {
+                    // R1134: the moment of a look its state has begun (WatchCcLooks), late: that one goes on, with its time.
+                    old.byState = false;
+                    old.by = by;
+                    old.under = under;
+                    old.until = Clock + Mathf.Max(0.2f, e.size);
+                    if (kind != Cc4.Frozen) CcLabel(old, Mathf.Max(0.2f, e.size));
+                    return;
+                }
                 if (again && old.kind == kind) by = old.by;
                 if (again && old.kind == Cc4.Frozen && old.under == kind && old.underBy != null) by = old.underBy;   // (a thaw)
                 if (kind == Cc4.Frozen && under != Cc4.None && old.kind == under)
@@ -312,7 +325,14 @@ namespace ChessFight.RagdollLab
             float seconds = Mathf.Max(0.2f, e.size);
             var look = new CcLook { who = who, by = by, kind = kind, until = Clock + seconds, under = under, underBy = underBy };
             ccLooks[who] = look;
-            switch (kind)
+            CcBodyLook(look, lvl);
+            if (kind != Cc4.Flop && kind != Cc4.Frozen) CcLabel(look, seconds);   // (콰당! says itself; 멈춤's ⏸ and its ring tell it)
+            if (!again) CcNamePop(look);   // (PawnRushCcTuning.NamePop, off by default: PawnRushSkillFx.CcNamePop.cs)
+        }
+
+        void CcBodyLook(CcLook look, float lvl)
+        {
+            switch (look.kind)
             {
                 case Cc4.Flop: CcFlop(look, lvl); break;
                 case Cc4.Dizzy: CcDaze(look, lvl); break;
@@ -325,8 +345,48 @@ namespace ChessFight.RagdollLab
                 case Cc4.Flat: CcFlatLook(look, lvl); break;   // the user's own (PawnRushSkillFx.SetFourJY.cs)
                 case Cc4.Frozen: CcFrozenLook(look, lvl); break;
             }
-            if (kind != Cc4.Flop && kind != Cc4.Frozen) CcLabel(look, seconds);   // (콰당! says itself; 멈춤's ⏸ and its ring tell it)
-            if (!again) CcNamePop(look);   // (PawnRushCcTuning.NamePop, off by default: PawnRushSkillFx.CcNamePop.cs)
+        }
+
+        // R1134: on another PC, a hindrance whose moment never came here: it was given while this PC was cut off for longer
+        // than the host says a moment again, or before it joined. The piece stood there as ever, with a flat one's solid top
+        // at its shins. Its state tells the kind (RagdollPawn.ApplyCcNet), not the time left: the look starts by that, with no
+        // sound and no name, and ends with it. A moment comes the playback's delay after its state (0.16 s), a few lost
+        // packets more: only after CcMissedAfter without one.
+        const float CcMissedAfter = 0.6f, CcMissedLong = 12f;
+        readonly Dictionary<RagdollPawn, float> ccMissed = new Dictionary<RagdollPawn, float>();
+
+        void WatchCcLooks(float dt)
+        {
+            if (!effects) return;
+            foreach (var p in RagdollPawn.All)
+            {
+                if (p == null || !p.NetworkPuppet) continue;
+                var kind = p.CurrentCc;
+                bool drawn = ccLooks.TryGetValue(p, out var look) && Clock < look.until;
+                if (drawn && look.byState && look.kind != kind)
+                {
+                    look.until = Clock;   // (it ends its own way)
+                    drawn = false;
+                }
+                if (kind == Cc4.None || kind == Cc4.Flop || kind == Cc4.Pinned || drawn && look.kind == kind)
+                {
+                    ccMissed.Remove(p);
+                    continue;
+                }
+                ccMissed.TryGetValue(p, out float since);
+                since += dt;
+                ccMissed[p] = since;
+                if (since < CcMissedAfter) continue;
+                ccMissed.Remove(p);
+                S3Build();
+                if (kit == null) return;
+                if (drawn) look.until = Clock;
+                look = new CcLook { who = p, kind = kind, until = Clock + CcMissedLong, byState = true };
+                ccLooks[p] = look;
+                hush = true;
+                try { CcBodyLook(look, 0f); }
+                finally { hush = false; }
+            }
         }
 
         /// <summary>Its name over the head in its colour, a bar under it running down with the time.</summary>
@@ -344,6 +404,7 @@ namespace ChessFight.RagdollLab
 
         void CcLabel(CcLook look, float seconds)
         {
+            if (NoWords) return;
             if (look.who != null) ccLabelled.Add(look.who);
             if (font == null) return;
             var who = look.who;
@@ -366,6 +427,12 @@ namespace ChessFight.RagdollLab
                 float s = Mathf.Max(0.01f, Kit.EaseOutBack(Mathf.Clamp01(fx.age / 0.16f)) * (1f - outk)) * PawnRushCcTuning.LabelScale;
                 if (S4cHidden(who)) s = 0.01f;   // (swallowed: out of sight)
                 Vector3 at = DrawnHead(who) + Vector3.up * (0.7f + 0.34f * PawnRushCcTuning.LabelScale * CcLabelRank(who));
+                // The flattened piece owns the label. Keep it beside the feet of anyone standing on it.
+                if (look.kind == Cc4.Flat && Clock < look.occupiedUntil)
+                {
+                    float side = cam.WorldToViewportPoint(at).x > 0.78f ? -1f : 1f;
+                    at += cam.transform.right * (side * (0.58f + 0.5f * PawnRushCcTuning.LabelScale)) - Vector3.up * 0.55f;
+                }
                 if (JyWordNear(at, 2.5f)) s = 0.01f;   // (STAGING_REVIEW 공3: a word up here goes first)
                 if (CcNamePopUp(who)) s = 0.01f;   // (its big name is up over it: PawnRushSkillFx.CcNamePop.cs)
                 text.Place(at, cam, s, 1f);
@@ -861,7 +928,7 @@ namespace ChessFight.RagdollLab
                 CmPoof(e.at + Vector3.up * 0.08f, CmDirt, 5, size * 0.6f, 0.26f, 0.4f, 0.3f);
                 return;
             }
-            if (e.target != null) S4PitMound(e.target, e.at, Mathf.Max(0.2f, e.size), lvl);
+            if (e.target != null && (e.late <= 0f || e.size - e.late > 0.2f)) S4PitMound(e.target, e.at, Mathf.Max(0.2f, e.size - e.late), lvl);
         }
 
         /// <summary>Caught in the pit: dirt bursts up and a mound rises round it to the waist; out it pops at the end.</summary>
@@ -978,7 +1045,7 @@ namespace ChessFight.RagdollLab
             // R996 (design §4-3): the caster's team's bishop - ivory inked navy, ebony inked gold - or the old purple (no team).
             bool dressed = Dress(e.by) != null;
             var mini = CmProp(mesh, TeamPaint(e.by, Kit.Bishop), "Sermon bishop", dressed ? 0.016f : 0.012f);
-            Bubble4 blah = font != null ? MakeBubble("블라블라~", 0.14f) : null, ahem = font != null ? MakeBubble("어흠!", 0.14f) : null;
+            Bubble4 blah = font != null && !NoWords ? MakeBubble("블라블라~", 0.14f) : null, ahem = blah != null ? MakeBubble("어흠!", 0.14f) : null;
             Vector3 from = e.at;
             float born = Clock;
             const float Hop = 0.35f;
@@ -1503,6 +1570,7 @@ namespace ChessFight.RagdollLab
         {
             DestroySetFourB();
             ccLooks.Clear();
+            ccMissed.Clear();
             s4Bricks.Clear();
             s4Pits.Clear();
             s4Crowns.Clear();

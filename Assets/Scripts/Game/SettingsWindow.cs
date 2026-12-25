@@ -154,7 +154,7 @@ namespace ChessFight.Game
         public static PlayLogHooks PlayLogs;
         /// <summary>R1013: the switch "다른 플레이어 로그 받기" (kept on this PC; the runtime reads it every frame).</summary>
         public const string PlayLogSwitch = "cflogs";
-        /// <summary>R1116 (Docs/Network/PLAY_RECORDS.md): the switch "움직임 · 입력 기록" - on unless turned off; off, this PC
+        /// <summary>R1116 (Docs/Network/PLAY_RECORDS.md): the switch "움직임과 입력 기록" - on unless turned off; off, this PC
         /// writes no play record and asks the host's to leave its seat empty (PawnRushPlayRecord).</summary>
         public const string RecordSwitch = "cfrec";
         sealed class MicTest : Item { }
@@ -184,7 +184,7 @@ namespace ChessFight.Game
         static Choice LanguageChoice()
         {
             var offered = GameLanguage.Offered();
-            var names = offered.ConvertAll(l => l.Code == Loc.Source || Loc.Table.Ready(l.Code) ? l.Native : l.Native + " · " + Loc.T("번역 중")).ToArray();
+            var names = offered.ConvertAll(l => l.Code == Loc.Source || Loc.Table.Ready(l.Code) ? l.Native : l.Native + " (" + Loc.T("번역 중") + ")").ToArray();
             return new Choice
             {
                 Label = "언어", Drop = true, Options = () => names,
@@ -224,7 +224,7 @@ namespace ChessFight.Game
 
         static Item[] VoiceItems(out string note)
         {
-            note = VoiceLevel == null ? "Steam 연결 시 사용 가능" : "Steam 음성 · 파티와 팀";
+            note = VoiceLevel == null ? "Steam 연결 시 사용 가능" : "파티와 팀에서 Steam 음성 사용";
             return new Item[]
             {
                 Switch("vcon", "음성 채팅", true, "음성 채팅을 켜거나 끕니다."),
@@ -262,7 +262,7 @@ namespace ChessFight.Game
             var voiceItems = VoiceItems(out string voiceNote);
             string editorNote = Application.isEditor ? "Unity 에디터에서는 안 바뀌고, 빌드한 게임에서만 바뀌어요." : "";
             var res = Screen.currentResolution;
-            string screenNote = $"{res.width} × {res.height} · {Mathf.RoundToInt((float)res.refreshRateRatio.value)}Hz";
+            string screenNote = $"{res.width} × {res.height}, {Mathf.RoundToInt((float)res.refreshRateRatio.value)}Hz";
 
             var display = new Item[]
             {
@@ -404,7 +404,7 @@ namespace ChessFight.Game
                     } } } },
                     new Page { Name = "키 설정", Sections = new[]
                     {
-                        new Section { Title = "이동", Note = "칸을 클릭한 뒤 새 키를 누르세요 · 중복된 키는 서로 교체됩니다 · Delete로 지우기", Items = new Item[]
+                        new Section { Title = "이동", Note = "칸을 클릭한 뒤 새 키를 누르세요. 중복된 키는 서로 바뀌고, Delete 키로 지웁니다.", Items = new Item[]
                         {
                             Bind(GameKey.Forward, "앞으로 이동", "캐릭터를 앞으로 이동합니다."),
                             Bind(GameKey.Back, "뒤로 이동", "캐릭터를 뒤로 이동합니다."),
@@ -417,8 +417,8 @@ namespace ChessFight.Game
                         {
                             // R674: named after what each key does in the two modes now (Queen of the Hill's bells,
                             // levers and second abilities are gone); the skill test scenes keep their own keys.
-                            Bind(GameKey.Shove, "다이빙 · 칼 베기", "폰 러쉬에서는 앞으로 몸을 날리고, 소드 파이트에서는 칼을 휘두릅니다."),
-                            Bind(GameKey.Grab, "잡기 · 모아 베기", "폰 러쉬에서는 상대나 물체를 붙잡고, 소드 파이트에서는 꾹 눌러 모아 베기를 하거나 스킬 조준을 취소합니다."),   // R1114
+                            Bind(GameKey.Shove, "다이빙과 칼 베기", "폰 러쉬에서는 앞으로 몸을 날리고, 소드 파이트에서는 칼을 휘두릅니다."),
+                            Bind(GameKey.Grab, "잡기와 모아 베기", "폰 러쉬에서는 상대나 물체를 붙잡고, 소드 파이트에서는 꾹 눌러 모아 베기를 하거나 스킬 조준을 취소합니다."),   // R1114
                             Bind(GameKey.Use, "기물 스킬", "기물 고유 스킬을 사용합니다."),
                             Bind(GameKey.Skill, "두 번째 스킬", "두 번째 스킬을 사용합니다. 폰 러쉬에서 폰은 갈고리를 꺼내거나 넣습니다."),
                             // R786: held while the match says the pawn is stuck (SteamPawnRushLink.Unstuck).
@@ -430,6 +430,9 @@ namespace ChessFight.Game
                         } },
                         new Section { Title = "기타", Items = new Item[]
                         {
+                            Bind(GameKey.Spray, "스프레이", "발밑에 장착한 스프레이를 남깁니다."),
+                            Bind(GameKey.YardRide, "탈것 타고 내리기", "연습장에서 목마나 대포 카트를 타고 내립니다. 오리 튜브는 물에 닿으면 자동으로 펼쳐집니다."),
+                            Bind(GameKey.Snow, "눈 뭉치기", "연습장의 눈 위에서 길게 눌러 눈을 뭉칩니다. 뭉친 뒤 한 번 더 길게 누르면 눈 속에 돌을 숨깁니다."),   // R1159
                             Bind(GameKey.Chat, "채팅 열기", "채팅 입력창을 엽니다."),
                             Bind(GameKey.Sheet, "경기 명단 (기보지)", "경기 중 누르고 있으면 경기 명단이 열립니다. 팀 음성 채팅과 음소거를 관리할 수 있습니다."),
                             Bind(GameKey.Talk, "누르고 말하기", "누르고 있는 동안 음성이 전송됩니다."),
@@ -494,9 +497,9 @@ namespace ChessFight.Game
                         Pick("chatfrom", "표시할 채팅", new[] { "모두", "파티와 팀만", "파티만" }, 0,
                              "다른 플레이어의 채팅 중 표시할 채널을 선택합니다.", drop: true),
                     } } } },
-                    new Page { Name = "초대", Sections = new[]
+                    new Page { Name = "파티 초대", Sections = new[]
                     {
-                        new Section { Title = "초대", Items = new Item[]
+                        new Section { Title = "파티 초대", Items = new Item[]
                         {
                             Pick("invites", "파티 초대 허용", new[] { "모두", "Steam 친구만", "허용 안 함" }, 1,
                                  "게임 안에서 파티 초대를 받을 대상을 선택합니다.", drop: true),
@@ -510,7 +513,7 @@ namespace ChessFight.Game
                         ShownWhen(Switch("hidename", "다른 플레이어 이름 숨기기", true,
                                "다른 플레이어의 이름과 프로필 사진을 숨깁니다.",
                                indent: true), () => GameSettings.Streamer),
-                        ShownWhen(Switch("hidecode", "방 번호 · 파티 코드 숨기기", true,
+                        ShownWhen(Switch("hidecode", "방 번호와 파티 코드 숨기기", true,
                                "방 번호와 파티 코드를 숨깁니다.", indent: true), () => GameSettings.Streamer),
                     } } } },
                 } },
@@ -553,20 +556,20 @@ namespace ChessFight.Game
                     new Info
                     {
                         Label = "내 로그를 받는 사람",
-                        Desc = "같은 파티 · 경기 · 연습장에서 \"다른 플레이어 로그 받기\"를 켠 플레이어에게 이 PC의 플레이 로그가 자동으로 전송됩니다.",
+                        Desc = "같은 파티나 경기, 연습장에서 \"다른 플레이어 로그 받기\"를 켠 플레이어에게 이 PC의 플레이 로그가 자동으로 전송됩니다.",
                         Text = () => hooks.Sending != null ? hooks.Sending() : "",
                     },
                     // R1116: the play record's notice and its switch (the 12-15 record request: told before the match, can be turned off)
                     new Info
                     {
-                        Label = "움직임 · 입력 기록",
-                        Desc = "시험 경기 중에는 모든 플레이어의 움직임 · 입력(이동 · 점프 · 다이브 등)과 카메라 방향이 20분의 1초마다 기록되어 팀이 게임 개선과 AI 학습에 씁니다. 이름 · Steam ID · 채팅 · 음성은 기록하지 않고 자리(W1 · B2 …)와 익명 키만 남기며, 기록은 팀 밖으로 공개하지 않습니다.",
+                        Label = "움직임과 입력 기록",
+                        Desc = "시험 경기 중에는 모든 플레이어의 움직임과 입력(이동, 점프, 다이빙 등), 카메라 방향이 1초에 20번 기록되며, 개발팀이 게임 개선과 AI 학습에 사용합니다. 이름, Steam ID, 채팅, 음성은 기록하지 않습니다. 자리(W1, B2 등)와 익명 키만 남기고, 기록은 팀 밖으로 공개하지 않습니다.",
                         Text = () => GameSettings.Bool(RecordSwitch, true) ? "켜짐" : "꺼짐",
                     },
-                    Switch(RecordSwitch, "움직임 · 입력 기록 허용", true,
+                    Switch(RecordSwitch, "움직임과 입력 기록 허용", true,
                            "끄면 이 PC는 움직임 기록 파일을 만들지 않고, 방장의 기록에도 내 자리는 비워 둡니다. 끈 경우 방장에게도 알려 주세요."),
                     Switch(PlayLogSwitch, "다른 플레이어 로그 받기", false,
-                           "같은 파티 · 경기 · 연습장에 있는 다른 플레이어의 플레이 로그(Player.log와 폰 러쉬 구간 기록)를 이 PC로 받습니다. 받은 로그는 플레이어별 폴더에 저장됩니다. 켠 사람마다 같은 로그를 따로 받으니, 함께 플레이하는 사람 중 한두 명만 켜면 충분합니다."),
+                           "같은 파티나 경기, 연습장에 있는 다른 플레이어의 플레이 로그(Player.log와 폰 러쉬 구간 기록)를 이 PC로 받습니다. 받은 로그는 플레이어별 폴더에 저장됩니다. 켠 사람마다 같은 로그를 따로 받으니, 함께 플레이하는 사람 중 한두 명만 켜면 충분합니다."),
                     ShownWhen(new Info
                     {
                         Label = "받은 로그", Indent = true, Desc = "이번 실행에서 로그를 보낸 플레이어 수와 받은 양입니다.",
@@ -598,6 +601,7 @@ namespace ChessFight.Game
                                         new Vector2Int(1280, 720), out ownedPanel);
             if (root == null) return;
             if (ownedPanel != null) { ownedPanel.sortingOrder = SortingOrder; ownedPanel.scale = 1f; }
+            RuntimePanels.WholeWords(ownedPanel);
 
             var bg = root.Q<VisualElement>("s2-bg");
             if (bg != null)
@@ -646,7 +650,6 @@ namespace ChessFight.Game
                 var tab = new Button { focusable = false };
                 tab.AddToClassList("s2-tab");
                 var text = new Label(Loc.T(tabs[i].Name)) { pickingMode = PickingMode.Ignore };
-                text.AddToClassList("disp");
                 text.AddToClassList("s2-tab-text");
                 tab.Add(text);
                 // 10-30 design A: the chosen tab is underlined in gold (USS), no longer on a glass plate (10-27)
@@ -726,7 +729,7 @@ namespace ChessFight.Game
             foreach (var section in page.Sections)
             {
                 var head = Add(content, "s2-section");
-                Add(head, "disp s2-section-title", Loc.T(section.Title));
+                Add(head, "s2-section-title", Loc.T(section.Title));
                 if (!string.IsNullOrEmpty(section.Note)) Add(head, "s2-section-note", Loc.T(section.Note));
                 var group = Add(content, "s2-group");
                 foreach (var item in section.Items) Line(group, item);
@@ -1071,10 +1074,10 @@ namespace ChessFight.Game
             catcher.RegisterCallback<PointerDownEvent>(e => { MenuSound.Play(MenuSound.Kind.Close); CloseMenu(); e.StopPropagation(); });
             var card = Add(layer, "s2-ask");
             card.pickingMode = PickingMode.Position;
-            Add(card, "disp s2-ask-title", Loc.T("게임을 종료할까요?"));
+            Add(card, "s2-ask-title", Loc.T("게임을 종료할까요?"));
             string cost = null;
             try { cost = GameMenu.OnlineCost?.Invoke(); } catch (Exception e) { Debug.LogException(e); }
-            Add(card, "s2-ask-text", Loc.T("게임 창이 닫혀요."));
+            Add(card, "s2-ask-text", Loc.T("게임 창이 닫힙니다"));
             if (!string.IsNullOrEmpty(cost)) Add(card, "s2-ask-warn", cost);
             var row = Add(card, "row s2-ask-row");
             var stay = new Button { text = Loc.T("취소"), focusable = false };
@@ -1145,9 +1148,6 @@ namespace ChessFight.Game
         {
             var box = Add(val, "s2-keys");
             var button = new Button { text = Loc.T(a.Button), focusable = false };
-            button.AddToClassList("chunky");
-            button.AddToClassList("ch-ivory");
-            button.AddToClassList("ch-xs");
             button.AddToClassList("s2-key");
             button.AddToClassList(MenuSound.SoundClass(MenuSound.Kind.Confirm));
             button.clicked += () =>
@@ -1173,9 +1173,6 @@ namespace ChessFight.Game
             {
                 int s = slot;
                 var button = new Button { focusable = false };
-                button.AddToClassList("chunky");
-                button.AddToClassList("ch-ivory");
-                button.AddToClassList("ch-xs");
                 button.AddToClassList("s2-key");
                 button.clicked += () =>
                 {
@@ -1185,12 +1182,12 @@ namespace ChessFight.Game
                     waitingFrame = Time.frameCount;
                     Refresh();
                 };
+                ChunkyButtons.Springy(button);
                 box.Add(button);
                 refreshers.Add(() =>
                 {
                     bool asking = waitingKey == k.Key && waitingSlot == s;
-                    // Gold while it waits for a key; ivory otherwise.
-                    button.EnableInClassList("ch-ivory", !asking);
+                    button.EnableInClassList("s2-key-ask", asking);   // cream while it waits for a key
                     SetText(button, asking ? Loc.T("키를 누르세요…") : GameSettings.KeyName(GameSettings.Key(k.Key, s)));
                     button.MarkDirtyRepaint();
                 });
@@ -1208,18 +1205,31 @@ namespace ChessFight.Game
             var listen = Arrow(val, Loc.T("들어 보기"));
             listen.AddToClassList("s2-test");
             listen.clicked += () => { if (VoiceLevel != null) { VoiceEcho = !VoiceEcho; Refresh(); } };
-            refreshers.Add(() =>
+            float lookedAt = float.NegativeInfinity;
+            bool none = false;
+            (string, bool, bool)? drawn = null;
+            void State()
             {
                 bool steam = VoiceLevel != null;
                 string problem = "";
                 try { problem = VoiceProblem?.Invoke() ?? ""; } catch (Exception e) { Debug.LogException(e); }
-                if (problem == "" && !steam && Microphone.devices.Length == 0) problem = Loc.T("마이크가 없어요");
+                // R1168: with Steam too - its voice says nothing of a missing microphone, the meter just stood still. Only a
+                // look at the list of devices: nothing is recorded. The look takes 5 to 40 ms, so there is no second one while
+                // the meter moves.
+                if (lookedAt < 0f || Level <= 0f && Time.unscaledTime - lookedAt >= 5f) { lookedAt = Time.unscaledTime; none = Microphone.devices.Length == 0; }
+                if (problem == "" && none) problem = Loc.T("마이크가 없어요");
+                if (drawn == (problem, steam, VoiceEcho)) return;
+                drawn = (problem, steam, VoiceEcho);
                 note.text = problem;
                 note.style.display = problem != "" ? DisplayStyle.Flex : DisplayStyle.None;
                 meter.style.display = problem == "" ? DisplayStyle.Flex : DisplayStyle.None;
                 listen.SetEnabled(steam);
                 SetText(listen, Loc.T(!steam ? "Steam 필요" : VoiceEcho ? "그만 듣기" : "들어 보기"));
-            });
+            }
+            refreshers.Add(State);
+            // R1168: read again while the page is open. Steam says that an account may not use voice only once the microphone
+            // runs, a moment after the page is drawn; the note then never came (nor when the microphone was pulled out).
+            live.Add(State);
             meter.schedule.Execute(() =>
             {
                 int lit = Mathf.RoundToInt(Mathf.Clamp01(Level) * cells.Length);
