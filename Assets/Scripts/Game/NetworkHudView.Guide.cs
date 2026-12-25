@@ -248,8 +248,8 @@ namespace ChessFight.Game
                 shown++;
                 if (k <= i) at = shown;
             }
-            guideKicker.text = guideTour == GuideTour.Lobby ? Loc.F("로비 안내 {0} / {1}", at, shown)
-                             : guideTour == GuideTour.Modes ? Loc.F("게임 모드 안내 {0} / {1}", at, shown)
+            guideKicker.text = guideTour == GuideTour.Lobby ? Loc.F("로비 안내 {1}쪽 중 {0}쪽", at, shown)
+                             : guideTour == GuideTour.Modes ? Loc.F("게임 모드 안내 {1}쪽 중 {0}쪽", at, shown)
                              : Loc.T("매칭 중 안내");
             guideTitle.text = step.Title;
             guideBody.text = step.Body;

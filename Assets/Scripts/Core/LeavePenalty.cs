@@ -20,6 +20,7 @@ namespace ChessFight.Network
         public const double Window = 24 * 60 * 60;
         // What the third, the fourth, and the fifth and later cost.
         static readonly double[] Bans = { 10 * 60, 30 * 60, 60 * 60 };
+        public const double Longest = 60 * 60;
         // Entries kept between runs: far more than one day's bans can use.
         public const int Kept = 16;
 

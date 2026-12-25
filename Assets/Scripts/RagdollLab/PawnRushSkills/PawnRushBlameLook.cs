@@ -86,7 +86,7 @@ namespace ChessFight.RagdollLab
                 float pop = t < .12f ? Mathf.Lerp(1.4f, 1f, t / .12f) : 1f;
                 float alpha = Mathf.Clamp01(t / .05f) * Mathf.Clamp01((life - t) / .3f);
                 bool drawn = OverHead(camera, w, pop, alpha, t / life);
-                if (!drawn && theirs) OnScreen(w, me, pop, alpha);
+                if (!drawn && theirs) OnScreen(w, me, pop, alpha, i);
             }
             GUI.color = color;
             GUI.depth = depth;
@@ -108,10 +108,12 @@ namespace ChessFight.RagdollLab
         }
 
         // The two players' own screens, when the head is out of sight: the top middle, and the other one under it.
-        void OnScreen(Word w, RagdollPawn me, float pop, float alpha)
+        void OnScreen(Word w, RagdollPawn me, float pop, float alpha, int which)
         {
-            float size = .075f * Screen.height * pop;
-            var at = new Vector2(Screen.width * .5f, Screen.height * .2f);
+            float still = .075f * Screen.height, size = still * pop;
+            // R1174: the word and the name under it as one row of the top column (two at once: one under the other)
+            float top = HudRows.Down(which == 0 ? "revenge" : "revenge " + which, HudRows.Revenge, Screen.height * .2f - still * .6f, still * 1.45f + .02f * Screen.height);
+            var at = new Vector2(Screen.width * .5f, top + still * .6f);
             Outlined(at, Loc.T("복수!"), size, Gold, alpha);
             var other = me == w.By ? w.On : w.By;
             if (other == null) return;

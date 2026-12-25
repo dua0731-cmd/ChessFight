@@ -1,4 +1,5 @@
 using System.Text;
+using ChessFight.Game;
 using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -51,7 +52,7 @@ namespace ChessFight.RagdollLab.Editor
                 prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Resources/PieceModels/" + piece + ".prefab");
                 var look = prefab != null ? prefab.GetComponentInChildren<SkinnedMeshRenderer>(true) : null;
                 if (look == null || look.sharedMesh == null) return piece + " has no piece model";
-                if (look.sharedMesh.bindposes.Length != mesh.bindposes.Length) return piece + " does not fit the pawn's bones";
+                if (!PieceMane.CanWear(pawnSkin, look.sharedMesh)) return piece + " does not fit the pawn's bones";
                 mesh = look.sharedMesh;
                 material = look.sharedMaterial;
             }
@@ -67,7 +68,7 @@ namespace ChessFight.RagdollLab.Editor
                 visual.transform.localPosition = pawn.transform.InverseTransformPoint(pawnVisual.position);
                 visual.transform.localRotation = Quaternion.Inverse(pawn.transform.rotation) * pawnVisual.rotation;
                 var skin = visual.GetComponentInChildren<SkinnedMeshRenderer>(true);
-                skin.sharedMesh = mesh;
+                PieceMane.Fit(skin, mesh);
                 skin.sharedMaterial = material;
                 // The menus turn the arms and legs; keep the bounds with them.
                 skin.updateWhenOffscreen = true;

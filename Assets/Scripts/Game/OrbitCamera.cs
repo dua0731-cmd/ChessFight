@@ -170,7 +170,8 @@ namespace ChessFight.Game
                     Cursor.lockState = CursorLockMode.Locked;
                 Cursor.visible = Cursor.lockState != CursorLockMode.Locked;
                 // The free camera (승규 10-22 on F1; was V, which push-to-talk took over in R131; F4 since R529).
-                if (FlyKey != KeyCode.None && Input.GetKeyDown(FlyKey))
+                // R1183: test builds only (a released online match seen from anywhere is a wall hack).
+                if (FlyKey != KeyCode.None && ChessFight.Network.TestSwitch.Allowed(Debug.isDebugBuild) && Input.GetKeyDown(FlyKey))
                 {
                     FreeFly = !FreeFly;
                     if (!FreeFly) initialized = false;

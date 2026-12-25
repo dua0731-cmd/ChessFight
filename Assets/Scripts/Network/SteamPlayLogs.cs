@@ -12,7 +12,7 @@ namespace ChessFight.Network
 {
     /// <summary>
     /// R1013: the play-log share on Steam (Docs/Network/PLAY_LOGS.md; the rules, messages and files are Core PlayLogShare).
-    /// Test builds only: the runtime makes one while NetworkRuntime.TestRules is on. A build sends its logs - this run's
+    /// Test builds only: the runtime makes one while NetworkRuntime.TestRules and TestSwitch.Logs are on. A build sends its logs - this run's
     /// Player.log, the run before's and its Pawn Rush section CSVs - to every collector it shares a room with (its party,
     /// its match room, its practice yard); the editor sends nothing (its log is the editor's). A PC with
     /// <see cref="Collecting"/> on is a collector: its member data in every room it is in says so (<see cref="MemberKey"/>),
@@ -99,9 +99,9 @@ namespace ChessFight.Network
                 if (disposed) return;
                 ulong id = c.m_identityRemote.GetSteamID64();
                 if (senders.ContainsKey(id) || (Collecting && InRoom(id, Time.realtimeSinceStartup)))
-                    SteamNetworkingMessages.AcceptSessionWithUser(ref c.m_identityRemote);
+                    SteamPeer.Accept(session, ref c.m_identityRemote);
             });
-            Debug.Log($"[ChessFight] 플레이 로그 공유 켬 (시험 빌드) · 이 PC의 로그 {(sends ? "보냄" : "안 보냄 (에디터)")} · 받은 로그 폴더 {Folder}");
+            Debug.Log($"[ChessFight] 플레이 로그 공유 켬 (시험 빌드) · 이 PC의 로그 {(sends ? "보냄 · 같은 방에서 받기를 켠 모두에게" : "안 보냄 (에디터)")}");
         }
 
         public void Tick()
@@ -188,6 +188,10 @@ namespace ChessFight.Network
                 {
                     ulong member = SteamMatchmaking.GetLobbyMemberByIndex(id, i).m_SteamID;
                     if (member == 0 || member == self || BotIdentity.IsBot(member)) continue;
+                    // Everyone in the room, a Steam friend or not (user 12-25: "지금은그 방 전체에", as the Steam submission build
+                    // leaves the share out). The mark is the other PC's own word, so a build strangers can get must have
+                    // TestSwitch.Logs off: whoever writes it takes this player's logs of this run and the last and three days of match
+                    // records, with the names and Steam IDs of everyone they played with.
                     roomSeen[member] = now;
                     if (SteamMatchmaking.GetLobbyMemberData(id, new CSteamID(member), MemberKey) == "1") collectors.Add(member);
                 }
@@ -198,7 +202,7 @@ namespace ChessFight.Network
             {
                 foreach (ulong gone in senders.Keys.Where(c => !collectors.Contains(c)).ToList())
                 {
-                    Debug.Log($"[ChessFight] 플레이 로그: {session.RealName(gone)} ({gone})에게 보내기 멈춤 · 같은 파티 · 경기 · 연습장에 없음 · 이번 실행에서 보낸 양 {PlayLogFiles.SizeText(senders[gone].Delivered)}");
+                    Debug.Log($"[ChessFight] 플레이 로그: {session.RealName(gone)} ({gone})에게 보내기 멈춤 · 받기를 껐거나 같은 파티 · 경기 · 연습장에 없음 · 이번 실행에서 보낸 양 {PlayLogFiles.SizeText(senders[gone].Delivered)}");
                     senders[gone].Dispose();
                     senders.Remove(gone);
                 }
@@ -328,6 +332,15 @@ namespace ChessFight.Network
             }
             // Off means off, and only from players this PC is with.
             if (!Collecting || !InRoom(from, now)) return;
+            if (!PlayLogFiles.KnownKey(m.Key))
+            {
+                // Not a name the game gives a file (KnownKey): told to stop. A build from before R1183 offers it for as long as nobody
+                // answers, and nothing after it.
+                if (m.Type != PlayLogWire.TypeOffer) return;
+                Send(from, PlayLogWire.Want(m.Key, PlayLogWire.Stop));
+                if (told.Add(from + "/")) Debug.Log($"[ChessFight] 플레이 로그: {session.RealName(from)} ({from})의 {m.Key} 안 받음 · 게임이 만든 이름이 아님");
+                return;
+            }
             if (store == null) store = new PlayLogStore(Folder);
             string name = m.Type == PlayLogWire.TypeOffer && !string.IsNullOrEmpty(m.Name) ? m.Name : session.RealName(from);
             byte[] answer = m.Type == PlayLogWire.TypeOffer ? store.Offer(from, name, m.Key, m.Size)
@@ -342,15 +355,12 @@ namespace ChessFight.Network
                     : $"[ChessFight] 플레이 로그: {name} ({from})의 {m.Key} 받기 · 크기 {PlayLogFiles.SizeText(m.Size)} · 이미 받은 양 {PlayLogFiles.SizeText(a.Offset)}");
         }
 
-        static void Send(ulong to, byte[] bytes)
+        void Send(ulong to, byte[] bytes)
         {
-            var remote = new SteamNetworkingIdentity();
-            remote.SetSteamID64(to);
             var handle = GCHandle.Alloc(bytes, GCHandleType.Pinned);
             try
             {
-                SteamNetworkingMessages.SendMessageToUser(ref remote, handle.AddrOfPinnedObject(), (uint)bytes.Length,
-                    SteamSend.Reliable, PlayLogWire.SteamChannel);
+                SteamPeer.Send(session, to, handle.AddrOfPinnedObject(), bytes.Length, SteamSend.Reliable, PlayLogWire.SteamChannel);
             }
             finally { handle.Free(); }
         }

@@ -1,0 +1,57 @@
+==== leaps of 1.5 m from edge to edge (a run)
+v8 as it is
+   soonest 12.7 (9/10 15.3) | right 13.3 (9/10 16.4) | left 13.9 (9/10 17.6) | right first 47 %, within 3 s of each other 83 % | leaps 6.0, by the middle ring 100 %, by the inner 61 %
+   missing one leap in eight: 19.3 (9/10 42.4), falls 1.1, ends on the right 44 % | ways: omimoL 17 ommmoL 14 omiimoR 11 omimoR 11 ommoR 8
+v8, only the whirl turning back (8 to 12 s)
+   soonest 13.6 (9/10 16.9) | right 14.9 (9/10 19.0) | left 14.5 (9/10 17.7) | right first 44 %, within 3 s of each other 69 % | leaps 5.8, by the middle ring 100 %, by the inner 47 %
+   missing one leap in eight: 21.1 (9/10 45.4), falls 1.1, ends on the right 41 % | ways: omiimoL 9 omoL 9 omoR 7 ommoL 7 omiimoR 6
+B: 12 shells, no sinking, the whirl turning back
+   soonest 13.3 (9/10 16.2) | right 14.5 (9/10 17.0) | left 14.1 (9/10 17.7) | right first 51 %, within 3 s of each other 78 % | leaps 5.8, by the middle ring 93 %, by the inner 53 %
+   missing one leap in eight: 19.0 (9/10 42.1), falls 1.0, ends on the right 51 % | ways: omimoR 10 omimoL 9 ommmoL 8 omiimoL 5 omoL 5
+two walls of water, the whirl as it is
+   soonest 12.8 (9/10 14.6) | right 13.2 (9/10 15.5) | left 14.8 (9/10 18.0) | right first 82 %, within 3 s of each other 74 % | leaps 6.4, by the middle ring 100 %, by the inner 76 %
+   missing one leap in eight: 20.7 (9/10 45.0), falls 1.2, ends on the right 81 % | ways: omiimoR 22 omimoR 22 ommoR 11 omicimoL 5 ommmoL 5
+A: two walls of water, no sinking, the whirl turning back
+   soonest 13.8 (9/10 16.4) | right 14.9 (9/10 17.3) | left 14.4 (9/10 17.6) | right first 43 %, within 3 s of each other 83 % | leaps 6.8, by the middle ring 100 %, by the inner 92 %
+   missing one leap in eight: 21.3 (9/10 47.2), falls 1.3, ends on the right 46 % | ways: omiimoL 15 omimoR 11 omicimoL 10 omiimoR 7 omimoL 5
+A with the sinking kept
+   soonest 14.6 (9/10 18.1) | right 16.3 (9/10 20.1) | left 15.4 (9/10 19.3) | right first 36 %, within 3 s of each other 81 % | leaps 7.1, by the middle ring 100 %, by the inner 99 %
+   missing one leap in eight: 24.5 (9/10 50.9), falls 1.4, ends on the right 45 % | ways: omiimoL 17 omicimoL 15 omiimoR 9 omcimoL 5 omimoR 5
+==== leaps of 2.5 m from edge to edge (a sprint)
+v8 as it is
+   soonest 6.2 (9/10 7.6) | right 6.2 (9/10 7.6) | left 8.6 (9/10 10.2) | right first 99 %, within 3 s of each other 71 % | leaps 3.4, by the middle ring 1 %, by the inner 0 %
+   missing one leap in eight: 7.1 (9/10 16.5), falls 0.5, ends on the right 98 % | ways: ooR 45 oooR 26 ommoL 1
+v8, only the whirl turning back (8 to 12 s)
+   soonest 6.4 (9/10 8.0) | right 7.7 (9/10 10.1) | left 7.3 (9/10 9.4) | right first 43 %, within 3 s of each other 82 % | leaps 3.8, by the middle ring 14 %, by the inner 0 %
+   missing one leap in eight: 7.5 (9/10 18.0), falls 0.6, ends on the right 43 % | ways: oooL 22 oooR 14 ooR 13 ooL 11 ommoL 6
+B: 12 shells, no sinking, the whirl turning back
+   soonest 8.4 (9/10 9.4) | right 8.8 (9/10 10.2) | left 9.0 (9/10 10.1) | right first 54 %, within 3 s of each other 97 % | leaps 5.1, by the middle ring 97 %, by the inner 26 %
+   missing one leap in eight: 12.5 (9/10 27.2), falls 0.9, ends on the right 58 % | ways: ommoR 26 ommoL 19 omimoR 4 ommioR 4 ommioL 3
+two walls of water, the whirl as it is
+   soonest 9.9 (9/10 10.7) | right 10.1 (9/10 10.9) | left 10.8 (9/10 11.7) | right first 83 %, within 3 s of each other 92 % | leaps 6.2, by the middle ring 100 %, by the inner 92 %
+   missing one leap in eight: 15.7 (9/10 34.6), falls 1.2, ends on the right 80 % | ways: omimoR 28 omiimoR 15 omioR 5 omiimoL 4 ommoR 3
+A: two walls of water, no sinking, the whirl turning back
+   soonest 9.9 (9/10 10.3) | right 10.2 (9/10 11.6) | left 10.3 (9/10 11.6) | right first 56 %, within 3 s of each other 97 % | leaps 6.3, by the middle ring 100 %, by the inner 94 %
+   missing one leap in eight: 15.7 (9/10 35.6), falls 1.2, ends on the right 56 % | ways: omimoL 17 omiimoR 14 omimoR 14 omiimoL 8 omiioR 4
+A with the sinking kept
+   soonest 10.1 (9/10 11.3) | right 10.5 (9/10 12.3) | left 11.2 (9/10 12.6) | right first 57 %, within 3 s of each other 88 % | leaps 6.4, by the middle ring 100 %, by the inner 93 %
+   missing one leap in eight: 15.8 (9/10 36.9), falls 1.2, ends on the right 56 % | ways: omiimoR 16 omimoL 13 omimoR 12 omiimoL 11 omioR 3
+==== leaps of 3.4 m from edge to edge (a sprint and a dive, 1.5 s to get up)
+v8 as it is
+   soonest 7.0 (9/10 8.6) | right 7.0 (9/10 8.6) | left 10.9 (9/10 11.8) | right first 100 %, within 3 s of each other 33 % | leaps 3.1, by the middle ring 0 %, by the inner 0 %
+   missing one leap in eight: 7.6 (9/10 16.6), falls 0.5, ends on the right 100 % | ways: ooR 68 oooR 4
+v8, only the whirl turning back (8 to 12 s)
+   soonest 7.9 (9/10 9.8) | right 9.2 (9/10 11.6) | left 9.5 (9/10 11.7) | right first 58 %, within 3 s of each other 61 % | leaps 3.5, by the middle ring 19 %, by the inner 3 %
+   missing one leap in eight: 9.5 (9/10 19.9), falls 0.5, ends on the right 61 % | ways: ooR 25 ooL 22 oooR 9 ommoR 5 omoR 3
+B: 12 shells, no sinking, the whirl turning back
+   soonest 9.5 (9/10 10.6) | right 9.9 (9/10 11.8) | left 9.6 (9/10 11.6) | right first 53 %, within 3 s of each other 90 % | leaps 4.2, by the middle ring 86 %, by the inner 11 %
+   missing one leap in eight: 10.1 (9/10 26.4), falls 0.7, ends on the right 49 % | ways: ommoR 17 omoL 14 omoR 12 ommoL 11 oL 5
+two walls of water, the whirl as it is
+   soonest 11.6 (9/10 13.7) | right 11.6 (9/10 13.7) | left 13.2 (9/10 15.0) | right first 74 %, within 3 s of each other 85 % | leaps 5.7, by the middle ring 100 %, by the inner 88 %
+   missing one leap in eight: 16.7 (9/10 39.4), falls 1.1, ends on the right 76 % | ways: omimoR 15 omioR 14 oimoR 7 omiimoR 6 ommoR 5
+A: two walls of water, no sinking, the whirl turning back
+   soonest 11.6 (9/10 13.7) | right 12.9 (9/10 14.6) | left 12.6 (9/10 15.0) | right first 56 %, within 3 s of each other 85 % | leaps 5.8, by the middle ring 99 %, by the inner 89 %
+   missing one leap in eight: 17.9 (9/10 38.4), falls 1.1, ends on the right 59 % | ways: omimoR 18 omimoL 15 omioR 8 omioL 5 omiimoL 4
+A with the sinking kept
+   soonest 12.6 (9/10 14.0) | right 13.3 (9/10 15.6) | left 13.7 (9/10 15.8) | right first 56 %, within 3 s of each other 76 % | leaps 5.8, by the middle ring 100 %, by the inner 88 %
+   missing one leap in eight: 18.0 (9/10 42.5), falls 1.1, ends on the right 58 % | ways: omimoR 12 omimoL 10 omioR 9 omioL 6 omiimoL 5

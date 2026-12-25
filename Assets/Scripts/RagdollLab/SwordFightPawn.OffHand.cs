@@ -144,7 +144,8 @@ namespace ChessFight.RagdollLab
                             if (skin.bones[k] != null && skin.bones[k].name.EndsWith("LeftHand"))
                             {
                                 visualHandL = skin.bones[k];
-                                handMiddleL = HandMiddle(skin, k);
+                                var kept = SwordBodies.Of(Pawn.Piece);
+                                handMiddleL = kept != null ? kept.leftMitten : HandMiddle(skin, k);
                                 break;
                             }
                         if (visualHandL != null) break;

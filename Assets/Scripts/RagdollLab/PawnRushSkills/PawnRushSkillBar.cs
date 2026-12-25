@@ -161,9 +161,22 @@ namespace ChessFight.RagdollLab
             }
             var row = new Rect(x0, y0, right - x0, box);
             PawnRushFunHud.DrawKeyHints(me, shown, x0, y0, step, box, scale, keyName);   // 12-05 fun test: what F and E do, under them (PawnRushFunHud.cs)
+            float barLeft = x0 - 8f * scale, barTop = y0 - 8f * scale;
             if (doing != null)
-                HudGlass.Text(new Rect(row.x - 60f * scale, row.y - 34f * scale, row.width + 120f * scale, 24f * scale), doing, HudGlass.Body,
-                              15f * scale, HudGlass.GoldText, TextAnchor.MiddleCenter, true, 2f * scale);
+            {
+                // R1174: on the rows it needs, upward from the slots, inside the screen's right edge
+                // (and no wider than 320, to stay clear of the tutorial's card and the lines in the middle)
+                float size = 15f * scale, room = Mathf.Min(320f * scale, 2f * (Screen.width - 12f * scale - row.center.x));
+                var rows = HudRows.Words(doing, room, ref size, out float wide);
+                float tall = HudRows.Tall(rows, size, 24f * scale), y = y0 - 10f * scale - tall;
+                float line = tall / rows.Count;
+                for (int i = 0; i < rows.Count; i++)
+                    HudGlass.Text(new Rect(row.center.x - room * .5f, y + i * line, room, line), rows[i], HudGlass.Body, size, HudGlass.GoldText,
+                                  TextAnchor.MiddleCenter, true, 2f * scale);
+                barLeft = Mathf.Min(barLeft, row.center.x - wide * .5f);
+                barTop = y;
+            }
+            HudRows.BarAt(barLeft, Screen.height - barTop + 4f * scale);
             if (SheetOpen) DrawSheet(me, keyName, s, row, Mathf.Clamp(Screen.height / 1080f, 0.75f, 1.6f));
         }
 
@@ -260,7 +273,7 @@ namespace ChessFight.RagdollLab
             if (locked)
             {
                 HudGlass.Round(slot, new Color(0f, 0f, 0f, 0.55f), radius);
-                HudGlass.Text(new Rect(slot.x, slot.y + slot.height * 0.2f, slot.width, slot.height * 0.32f), "잠김", HudGlass.Display("잠김"), 15f * scale,
+                HudGlass.Text(new Rect(slot.x, slot.y + slot.height * 0.2f, slot.width, slot.height * 0.32f), Loc.T("잠김"), HudGlass.Display(Loc.T("잠김")), 15f * scale,
                               HudGlass.Ivory, TextAnchor.MiddleCenter, false, 1.5f * scale);
                 HudGlass.Text(new Rect(slot.x, slot.y + slot.height * 0.52f, slot.width, slot.height * 0.3f), OpensAt(me, k), HudGlass.Body, 9f * scale,
                               HudGlass.Alpha(HudGlass.Ivory, .75f), TextAnchor.MiddleCenter, true, 1f * scale);
@@ -281,9 +294,31 @@ namespace ChessFight.RagdollLab
             HudGlass.Round(bar, HudGlass.Alpha(HudGlass.Kick, .22f), 0f);
             if (entry != null && !locked) HudGlass.Round(new Rect(bar.x, bar.y, bar.width * (1f - barLeft), bar.height), HudGlass.Gold, 0f);
             if (entry != null)
-                HudGlass.Text(new Rect(r.center.x - 60f * scale, r.y + 89f * scale, 120f * scale, 18f * scale), entry.name, HudGlass.Body, 13f * scale,
-                              HudGlass.Ivory, TextAnchor.MiddleCenter, true, 1f * scale);
-            return running && entry != null ? $"{entry.name} · {PawnRushSkillBed.StageName(me)}" : null;
+            {
+                // R1174: the name in the language shown (the table has them since the codex), smaller where it would reach the next one's
+                string name = Loc.T(entry.name);
+                // (Russian, English), and on two rows when that is still not enough.
+                float size = 13f * scale, wide = HudGlass.Width(name, HudGlass.Body, size, true), room = 93f * scale;
+                if (wide > room * 1.2f && name.IndexOf(' ') > 0)
+                {
+                    float small = Mathf.Max(8f, Mathf.Floor(11f * scale)), tall = 12f * scale, y = r.y + 85f * scale;
+                    foreach (string part in HudGlass.Rows(name, room, small, true))
+                    {
+                        HudGlass.Text(new Rect(r.center.x - 60f * scale, y, 120f * scale, tall), part, HudGlass.Body, small, HudGlass.Ivory, TextAnchor.MiddleCenter, true, 1f * scale);
+                        y += tall;
+                    }
+                }
+                else
+                {
+                    if (wide > room) size = Mathf.Max(8f, Mathf.Floor(size * room / wide));
+                    HudGlass.Text(new Rect(r.center.x - 60f * scale, r.y + 89f * scale, 120f * scale, 18f * scale), name, HudGlass.Body, size,
+                                  HudGlass.Ivory, TextAnchor.MiddleCenter, true, 1f * scale);
+                }
+            }
+            if (!running || entry == null) return null;
+            string called = Loc.T(entry.name), stage = PawnRushSkillBed.StageName(me);
+            string bare = called.TrimEnd('!', '~', ' ', '\uff01');
+            return stage.StartsWith(bare, StringComparison.Ordinal) ? stage : called + "  " + stage;
         }
 
         /// <summary>The support (G): the piece's glyph in teal on the slot's dark square, a teal ring, its cap, bar and name.</summary>

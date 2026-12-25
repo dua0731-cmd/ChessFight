@@ -77,6 +77,7 @@ namespace ChessFight.RagdollLab
             public float ViewLag;
             public bool Synced;
             public byte Jumps, Shoves, Skills, Abilities, Homes;
+            public AskBudget EmoteAsks;   // R1183
             public int Jump, Shove, Skill, Ability, Home;
             // R1043: the newest skill moment this player has all of up to (its input's eventAck).
             public ushort EventAck;
@@ -807,7 +808,8 @@ namespace ChessFight.RagdollLab
             if (Authority)
             {
                 // Another player's ask: its pawn here plays it if it can (RagdollPawn.PlayEmote), and OnFx tells everybody.
-                if (kind == YardWire.EmoteAsk && runners.TryGetValue(from, out var r) && r.Pawn != null && !r.Seat.Mounted)
+                if (kind == YardWire.EmoteAsk && runners.TryGetValue(from, out var r) && r.Pawn != null && !r.Seat.Mounted
+                    && r.EmoteAsks.Take(Time.realtimeSinceStartup, 10, 10))   // R1183: a changed game's flood is told to nobody
                     r.Pawn.PlayEmote(value);
                 return;
             }

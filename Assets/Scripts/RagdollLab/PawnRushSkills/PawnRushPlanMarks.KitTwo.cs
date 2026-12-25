@@ -261,7 +261,7 @@ namespace ChessFight.RagdollLab
                 var font = Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "맑은 고딕", "Segoe UI" }, 32);
                 noticeStyle = new GUIStyle(GUI.skin.label) { font = font, fontSize = 26, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
             }
-            float w = 520f, h = 46f, x = (Screen.width - w) * 0.5f, y = 70f;
+            float w = 520f, h = 46f, x = (Screen.width - w) * 0.5f, y = ChessFight.Game.HudRows.Down("ultimate", ChessFight.Game.HudRows.Ultimate, 70f, h);
             GUI.color = new Color(0.08f, 0.05f, 0.02f, 0.78f);
             GUI.DrawTexture(new Rect(x, y, w, h), Texture2D.whiteTexture);
             GUI.color = Color.white;

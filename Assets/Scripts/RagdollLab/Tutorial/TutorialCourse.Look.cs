@@ -228,9 +228,8 @@ namespace ChessFight.RagdollLab
             slide *= slide;
             var old = GUI.color;
             GUI.color = new Color(1f, 1f, 1f, 1f - slide);
-            // over the skill bar's top (600 of 720) where a narrow screen brings the two together
-            float foot = Screen.width < 1152f * s ? 588f : 648f;
-            var card = new Rect((Screen.width - wide) * .5f, Screen.height - (720f - foot) * s - tall + slide * 16f * s, wide, tall);
+            // R1174: over the stamina bar, and over the skill slots where the card would reach them (HudRows)
+            var card = new Rect((Screen.width - wide) * .5f, HudRows.Up("lesson", HudRows.Lesson, 72f * s, tall, wide) + slide * 16f * s, wide, tall);
             Panel(card);
             var mark = new Rect(card.x + 12f * s, card.y + (body - chip) * .5f, chip, chip);
             HudGlass.Round(mark, CardCream, 4f * s);

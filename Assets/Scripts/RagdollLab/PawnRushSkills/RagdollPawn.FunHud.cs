@@ -93,7 +93,7 @@ namespace ChessFight.RagdollLab
         bool FunStepMayGo()
         {
             if (!PawnRushFunHud.StepGroundOn || Grounded) return true;
-            SkillDetail = "연결 (땅에 닿으면 나감)";
+            SkillDetail = Loc.T("땅에 닿으면 두 번째 걸음이 나갑니다");
             if (!funStepHeldNoted)
             {
                 funStepHeldNoted = true;

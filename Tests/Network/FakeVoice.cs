@@ -90,6 +90,9 @@ namespace Steamworks
         // Who has said yes to whose messages, and when each last asked.
         static readonly HashSet<(ulong me, ulong other)> accepted = new HashSet<(ulong, ulong)>();
         static readonly Dictionary<(ulong me, ulong other), double> asked = new Dictionary<(ulong, ulong), double>();
+        // R1183: what this side offered in its session with the other (FakeSteam.Ice), taken as it opened or accepted it and kept
+        // while the session lasts, as Valve's own source does. The two go straight only where neither offered relays alone.
+        public static readonly Dictionary<(ulong me, ulong other), int> Offers = new Dictionary<(ulong, ulong), int>();
         public static readonly Dictionary<IntPtr, SteamNetworkingMessage_t> Open = new Dictionary<IntPtr, SteamNetworkingMessage_t>();
         // The frames of the piece decompressed last: who said them, their numbers.
         public static readonly List<(ulong who, int frame)> Decoded = new List<(ulong, int)>();
@@ -97,19 +100,22 @@ namespace Steamworks
         public static double Delay = .03, Jitter, Loss;
         // Every packet sent, lost ones too.
         public static Action<ulong, ulong, byte[]> Sent;
+        // R1183: what the last one was sent with, and what Steam answers.
+        public static int SentFlags, SentChannel;
+        public static EResult Answer = EResult.k_EResultOK;
         static long order;
 
         static double Now => UnityEngine.Time.realtimeSinceStartup;
         public static void Reset()
         {
-            mics.Clear(); boxes.Clear(); accepted.Clear(); asked.Clear(); Decoded.Clear(); Sent = null; Dice = new Random(1); Delay = .03; Jitter = Loss = 0;
+            mics.Clear(); boxes.Clear(); accepted.Clear(); asked.Clear(); Offers.Clear(); Decoded.Clear(); Sent = null; Answer = EResult.k_EResultOK; Dice = new Random(1); Delay = .03; Jitter = Loss = 0;
             foreach (var p in Open.Keys.ToArray()) SteamNetworkingMessage_t.Release(p);
         }
         public static FakeMic Mic(ulong user) { if (!mics.TryGetValue(user, out var mic)) mics[user] = mic = new FakeMic(); return mic; }
         static List<Mail> Box(ulong user) { if (!boxes.TryGetValue(user, out var box)) boxes[user] = box = new List<Mail>(); return box; }
         // CloseSessionWithUser: what was on its way between the two is gone, and each has to say yes again.
-        public static void Close(ulong a, ulong b) { accepted.Remove((a, b)); accepted.Remove((b, a)); Box(a).RemoveAll(m => m.From == b); Box(b).RemoveAll(m => m.From == a); }
-        public static void Accept(ulong me, ulong other) { accepted.Add((me, other)); foreach (var m in Box(me)) if (m.From == other) m.Held = false; }
+        public static void Close(ulong a, ulong b) { accepted.Remove((a, b)); accepted.Remove((b, a)); Offers.Remove((a, b)); Offers.Remove((b, a)); Box(a).RemoveAll(m => m.From == b); Box(b).RemoveAll(m => m.From == a); }
+        public static void Accept(ulong me, ulong other) { if (accepted.Add((me, other))) Offers[(me, other)] = FakeSteam.Ice(me); foreach (var m in Box(me)) if (m.From == other) m.Held = false; }
 
         public static void Send(ulong to, byte[] data, int channel)
         {
@@ -172,11 +178,18 @@ namespace Steamworks
         {
             var bytes = new byte[size];
             Marshal.Copy(data, bytes, 0, (int)size);
+            FakeVoice.SentFlags = flags; FakeVoice.SentChannel = channel;
             FakeVoice.Send(id.GetSteamID64(), bytes, channel);
-            return EResult.k_EResultOK;
+            return FakeVoice.Answer;
         }
         public static int ReceiveMessagesOnChannel(int channel, IntPtr[] into, int max) => FakeVoice.Receive(channel, into, max);
         public static ESteamNetworkingConnectionState GetSessionConnectionInfo(ref SteamNetworkingIdentity id, out SteamNetConnectionInfo_t info, out SteamNetConnectionRealTimeStatus_t status)
-        { info = default; status = default; return ESteamNetworkingConnectionState.k_ESteamNetworkingConnectionState_None; }
+        {
+            // R1183: a session both have said yes to is up; straight where neither keeps to relays.
+            info = default; status = default; ulong me = FakeSteam.User, other = id.GetSteamID64();
+            if (!FakeVoice.Offers.TryGetValue((me, other), out int mine) || !FakeVoice.Offers.TryGetValue((other, me), out int theirs)) return ESteamNetworkingConnectionState.k_ESteamNetworkingConnectionState_None;
+            info.m_nFlags = mine == 0 || theirs == 0 ? Constants.k_nSteamNetworkConnectionInfoFlags_Relayed : 0; status.m_nPing = 12;
+            return ESteamNetworkingConnectionState.k_ESteamNetworkingConnectionState_Connected;
+        }
     }
 }

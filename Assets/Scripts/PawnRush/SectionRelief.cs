@@ -231,18 +231,18 @@ namespace ChessFight.PawnRush
                                        : Loc.F("{1}초 뒤 {0}에 쉬운 길이 열립니다", PawnRushSections.Words(Loc.T(warnName)), seconds);
                 alpha = 1f;
             }
-            float size = 16f * s, need = HudGlass.Width(line, HudGlass.Body, size, true) + 48f * s;
-            float width = Mathf.Min(need, Screen.width - 16f), h = 36f * s;
-            if (need > width) size *= width / need;
-            float top = Mathf.Max(100f * s, PawnRushStandingsHud.Showing ? PawnRushStandingsHud.Bottom + 10f * s : 0f);
-            var box = new Rect((Screen.width - width) * .5f, top, width, h);
+            // R1174: under the mini-game's card or rule while one is up (it was drawn over the rule), clear of the ranking list
+            float size = 16f * s;
+            var rows = HudRows.Words(line, HudRows.TopRoom - 48f * s, ref size, out float wide);
+            float width = wide + 48f * s, h = HudRows.Tall(rows, size, 36f * s);
+            var box = new Rect((Screen.width - width) * .5f, HudRows.Down("eagles", HudRows.Eagles, 100f * s, h), width, h);
             var was = GUI.color;
             GUI.color = new Color(1f, 1f, 1f, alpha);
             HudGlass.Shadow(box, s, 6f, 2f, .35f);
             HudGlass.Box(box, s);
             float edge = Mathf.Max(1f, s);
             HudGlass.Round(new Rect(box.x + edge, box.y + edge, 4f * s, h - 2f * edge), new Color(.55f, .9f, .6f), 0f);
-            HudGlass.Text(new Rect(box.x + 4f * s, box.y, width - 4f * s, h), line, HudGlass.Body, size, HudGlass.Ivory, TextAnchor.MiddleCenter, true);
+            HudRows.Draw(new Rect(box.x + 4f * s, box.y, width - 4f * s, h), rows, size, HudGlass.Ivory);
             GUI.color = was;
         }
     }
