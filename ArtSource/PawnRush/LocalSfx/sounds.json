@@ -133,9 +133,12 @@
     {"seconds": 2, "text": "A heavy rolling metal bar catches and judders to a stop, two quick ratchet clicks."},
     {"seconds": 10, "text": "A metal ratchet clicking twice and stopping, one at a time with pauses in between, close-up."}
   ]},
-  {"name": "RwCrownChain", "map": "wardrobe", "seconds": 0.9, "takes": 1, "loop": false, "level_db": -21, "order": 1, "shape": "act", "prompts": [
+  {"name": "RwCrownChain", "map": "wardrobe", "seconds": 0.9, "takes": 1, "loop": false, "level_db": -21, "order": 1, "shape": "act", "first": "m1@0.03", "prompts": [
     {"seconds": 10, "text": "A thick hanging metal chain trembling, a short burst of quick tense metallic rattling, one at a time with pauses in between, close-up."},
     {"seconds": 2.5, "text": "A thick chain holding something very heavy trembles, a quick tense metallic rattle."}
+  ], "mixes": [
+    {"seconds": 1.0, "parts": [{"take": "RwCrownChain_b2", "starts": [1.5], "long": 0.9, "at": 0.03, "fade": [0.004, 0.08]}]},
+    {"seconds": 1.0, "parts": [{"take": "RwCrownChain_b2", "starts": [1.5], "long": 0.92, "at": 0.03, "db": 0, "fade": [0.004, 0.1]}, {"take": "RwCrownRise_b1", "starts": [0.45], "long": 0.92, "at": 0.03, "db": 0, "fade": [0.004, 0.1]}]}
   ]},
   {"name": "RwEarringRise", "map": "wardrobe", "seconds": 0.9, "takes": 1, "loop": false, "level_db": -22, "order": 1, "shape": "rise", "first": "m1@0.08", "prompts": [
     {"seconds": 4, "text": "Large glass crystals clinking together faster and faster, delicate bright jingles that speed up."},
@@ -276,7 +279,7 @@
     {"seconds": 16, "text": "A round brass clothes rail turning slowly, a soft metal squeak and hanger hooks ticking."},
     {"seconds": 16, "text": "An old brass display stand turning slowly, light regular squeaks and small metal ticks."}
   ]},
-  {"name": "RwPuffShort", "map": "wardrobe", "seconds": 1.0, "takes": 1, "loop": false, "level_db": -21, "order": 2, "shape": "act", "prompts": [
+  {"name": "RwPuffShort", "map": "wardrobe", "seconds": 1.0, "takes": 1, "loop": false, "level_db": -21, "order": 2, "shape": "act", "first": "b2@0.5", "prompts": [
     {"seconds": 10, "text": "A perfume atomizer spraying fine mist, a soft airy hiss with tiny droplets, one at a time with pauses in between, close-up."},
     {"seconds": 2.5, "text": "A perfume atomizer sprays a fine mist, a soft airy hiss that starts strong and fades."}
   ]},
