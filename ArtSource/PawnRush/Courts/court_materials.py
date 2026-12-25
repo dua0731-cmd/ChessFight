@@ -16,6 +16,7 @@ TEMPLATE = "Assets/Resources/PawnRushCorridors/Materials/PR_Cor13_FrostGlass.mat
 PICTURES = "Assets/Art/PawnRushCourts/Textures"
 DRILL = PICTURES + "/PRC_DrillStone_Albedo.png"
 STABLES = "Assets/Resources/KnightStables/Models/"
+WAR = "Assets/Resources/PawnRushLibrary/WarProps/"
 
 # name: base colour, smoothness, metallic, picture (a texture's path) and its repeats a metre, emission
 TABLE = {
@@ -43,6 +44,32 @@ TABLE = {
     "PRC_FortFlags": ((.90, .90, .92), .14, 0., PICTURES + "/PRC_CastleStone_Albedo.png", .33, None),
     "PRC_FortFlagsWarm": ((.97, .95, .93), .14, 0., PICTURES + "/PRC_CastleStone_Albedo.png", .33, None),
     "PRC_FortFlagsDeep": ((.79, .79, .82), .14, 0., PICTURES + "/PRC_CastleStone_Albedo.png", .33, None),
+    # R1192, the passages (passage.py) into the late sections, whose own looks are made in code: the war room's stones, paint,
+    # banner and map (Course01v4Builder.LibraryLooks), the king's cabinet's walls, carpet and papers (KingsCabinetBuilder)
+    "PRC_WarStone": ((.945, .90, .855), .12, 0., WAR + "LibraryMarble.png", .33, None),
+    "PRC_WarFloor": ((.88, .83, .80), .2, 0., WAR + "LibraryMarble.png", .33, None),
+    "PRC_WarTeal": ((.30, .44, .47), .3, 0., None, 1., None),
+    "PRC_WarCloth": ((.33, .56, .60), .06, 0., None, 1., None),
+    "PRC_RookBanner": ((1., 1., 1.), .1, 0., WAR + "LibraryBanner.png", 1., None),
+    "PRC_CampaignMap": ((1., 1., 1.), .1, 0., WAR + "LibraryCampaignMap.png", 1., None),
+    "PRC_Globe": ((1., .95, .86), .6, 0., None, 1., (1.0, .84, .60)),
+    "PRC_BookCloth": ((.35, .072, .078), .06, 0., None, 1., None),
+    "PRC_CabinetWall": ((.337, .376, .455), .3, 0., None, 1., None),
+    "PRC_CabinetFloor": ((.80, .785, .755), .25, 0., WAR + "LibraryMarble.png", .33, None),
+    "PRC_CabinetCarpet": ((.62, .169, .169), .08, 0., None, 1., None),
+    "PRC_CabinetPaper": ((.965, .945, .894), .1, 0., None, 1., None),
+    # the chapel's colours where its passage is still in the court's light (its own look reads none: ChapelLook), its window
+    "PRC_ChapelWall": ((.941, .898, .808), .12, 0., None, 1., None),
+    "PRC_ChapelMarble": ((.98, .961, .918), .4, 0., None, 1., None),
+    "PRC_ChapelBlue": ((.298, .439, .722), .3, 0., None, 1., None),
+    "PRC_ChapelCloth": ((.247, .373, .651), .08, 0., None, 1., None),
+    "PRC_ChapelGold": ((1., .80, .36), .55, .35, None, 1., None),
+    "PRC_ChapelWater": ((.36, .80, .90), .85, 0., None, 1., (.12, .30, .34)),
+    "PRC_GlassBlue": ((.16, .30, .78), .6, 0., None, 1., (.14, .30, .86)),
+    "PRC_GlassAqua": ((.30, .72, .84), .6, 0., None, 1., (.26, .66, .80)),
+    "PRC_GlassRose": ((.86, .34, .50), .6, 0., None, 1., (.80, .26, .42)),
+    "PRC_GlassGold": ((1., .76, .30), .6, 0., None, 1., (.98, .66, .20)),
+    "PRC_GlassPale": ((.88, .94, 1.), .6, 0., None, 1., (.74, .84, .96)),
     # the king's colours: the flag on a mast, the banner on a wall
     "PRC_KingsStandard": ((1., 1., 1.), .1, 0., PICTURES + "/PRC_KingsStandard.png", 1., None),
     "PRC_KingsBanner": ((1., 1., 1.), .1, 0., PICTURES + "/PRC_KingsBanner.png", 1., None),

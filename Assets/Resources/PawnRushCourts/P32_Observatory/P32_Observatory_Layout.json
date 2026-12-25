@@ -1,0 +1,280 @@
+{
+ "id": "P32_Observatory",
+ "place": "왕실 천문대로 가는 통로",
+ "indoor": true,
+ "materials": [
+  {
+   "slot": "RO_NavyEnamel",
+   "file": "RoyalObservatory/Materials/RO_NavyEnamel"
+  },
+  {
+   "slot": "RO_VioletEnamel",
+   "file": "RoyalObservatory/Materials/RO_VioletEnamel"
+  },
+  {
+   "slot": "RO_Velvet",
+   "file": "RoyalObservatory/Materials/RO_Velvet"
+  },
+  {
+   "slot": "RO_Gold",
+   "file": "RoyalObservatory/Materials/RO_Gold"
+  },
+  {
+   "slot": "RO_Marble",
+   "file": "RoyalObservatory/Materials/RO_Marble"
+  },
+  {
+   "slot": "RO_Motif",
+   "file": "RoyalObservatory/Materials/RO_Motif"
+  },
+  {
+   "slot": "RO_BlackEnamel",
+   "file": "RoyalObservatory/Materials/RO_BlackEnamel"
+  },
+  {
+   "slot": "RO_Glass",
+   "file": "RoyalObservatory/Materials/RO_Glass"
+  },
+  {
+   "slot": "RO_PlanetEarth",
+   "file": "RoyalObservatory/Materials/RO_PlanetEarth"
+  }
+ ],
+ "pieces": [
+  {
+   "name": "Carpet",
+   "model": "PawnRushCourts/P32_Observatory/P32_Observatory",
+   "part": "Carpet",
+   "lod": 0.25,
+   "cull": 0.01,
+   "still": true
+  },
+  {
+   "name": "Colours",
+   "model": "PawnRushCourts/P32_Observatory/P32_Observatory",
+   "part": "Colours",
+   "lod": 0.25,
+   "cull": 0.01,
+   "still": true
+  },
+  {
+   "name": "NicheW",
+   "model": "PawnRushCourts/P32_Observatory/P32_Observatory",
+   "part": "NicheW",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "WallW",
+   "model": "PawnRushCourts/P32_Observatory/P32_Observatory",
+   "part": "WallW",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Light_W",
+   "model": "PawnRushCourts/P32_Observatory/P32_Observatory",
+   "part": "Light_W",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "NicheE",
+   "model": "PawnRushCourts/P32_Observatory/P32_Observatory",
+   "part": "NicheE",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "WallE",
+   "model": "PawnRushCourts/P32_Observatory/P32_Observatory",
+   "part": "WallE",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Light_E",
+   "model": "PawnRushCourts/P32_Observatory/P32_Observatory",
+   "part": "Light_E",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Head",
+   "model": "PawnRushCourts/P32_Observatory/P32_Observatory",
+   "part": "Head",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Ceiling",
+   "model": "PawnRushCourts/P32_Observatory/P32_Observatory",
+   "part": "Ceiling",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Door",
+   "model": "PawnRushCourts/P32_Observatory/P32_Observatory",
+   "part": "Door",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Light_N",
+   "model": "PawnRushCourts/P32_Observatory/P32_Observatory",
+   "part": "Light_N",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Under",
+   "model": "PawnRushCourts/P32_Observatory/P32_Observatory",
+   "part": "Under",
+   "lod": 0.25,
+   "cull": 0.01,
+   "still": true
+  }
+ ],
+ "bodies": [],
+ "lamps": [
+  {
+   "at": [
+    -5.42,
+    3.35,
+    42.45
+   ],
+   "range": 7.5,
+   "light": 1.3,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.86,
+    0.68
+   ]
+  },
+  {
+   "at": [
+    -5.44,
+    3.35,
+    45.68
+   ],
+   "range": 7.5,
+   "light": 1.3,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.86,
+    0.68
+   ]
+  },
+  {
+   "at": [
+    -5.3,
+    3.9,
+    40.9
+   ],
+   "range": 5.0,
+   "light": 0.9,
+   "flame": 0.0,
+   "color": [
+    0.92,
+    0.88,
+    1.0
+   ]
+  },
+  {
+   "at": [
+    -6.44,
+    4.2,
+    46.7
+   ],
+   "range": 7.0,
+   "light": 1.2,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.86,
+    0.68
+   ]
+  },
+  {
+   "at": [
+    5.42,
+    3.35,
+    42.45
+   ],
+   "range": 7.5,
+   "light": 1.3,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.86,
+    0.68
+   ]
+  },
+  {
+   "at": [
+    5.44,
+    3.35,
+    45.68
+   ],
+   "range": 7.5,
+   "light": 1.3,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.86,
+    0.68
+   ]
+  },
+  {
+   "at": [
+    5.3,
+    3.9,
+    40.9
+   ],
+   "range": 5.0,
+   "light": 0.9,
+   "flame": 0.0,
+   "color": [
+    0.92,
+    0.88,
+    1.0
+   ]
+  },
+  {
+   "at": [
+    6.44,
+    4.2,
+    46.7
+   ],
+   "range": 7.0,
+   "light": 1.2,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.86,
+    0.68
+   ]
+  }
+ ],
+ "banners": [],
+ "floor": {
+  "pattern": "grid",
+  "slab": [
+   1.4,
+   1.533
+  ],
+  "joint": 0.05,
+  "bevel": 0.0,
+  "sink": 0.004,
+  "stones": [
+   "RoyalObservatory/Materials/RO_Marble"
+  ],
+  "border": "RoyalObservatory/Materials/RO_Marble",
+  "borderWidth": 0.4,
+  "grout": "RoyalObservatory/Materials/RO_Gold",
+  "uv": 1.0
+ }
+}

@@ -69,6 +69,37 @@
    "cull": 0.01
   },
   {
+   "name": "Light_Gallery",
+   "model": "PawnRushCourts/C21_StairHall/C21_StairHall",
+   "part": "Light_Gallery",
+   "lod": 0.3,
+   "cull": 0.01
+  },
+  {
+   "name": "UG_Arms",
+   "model": "PawnRushCourts/C21_StairHall/C21_StairHall",
+   "part": "UG_Arms",
+   "lod": 0.3,
+   "cull": 0.01,
+   "passage": 2
+  },
+  {
+   "name": "UG_WayOn",
+   "model": "PawnRushCourts/C21_StairHall/C21_StairHall",
+   "part": "UG_WayOn",
+   "lod": 0.3,
+   "cull": 0.01,
+   "passage": 1
+  },
+  {
+   "name": "Light_WayOn",
+   "model": "PawnRushCourts/C21_StairHall/C21_StairHall",
+   "part": "Light_WayOn",
+   "lod": 0.3,
+   "cull": 0.01,
+   "passage": 1
+  },
+  {
    "name": "Lunette",
    "model": "PawnRushCourts/C21_StairHall/C21_StairHall",
    "part": "Lunette",
@@ -203,6 +234,28 @@
   }
  ],
  "lamps": [
+  {
+   "at": [
+    -5.300000000000001,
+    4.0,
+    39.35
+   ],
+   "range": 8.8,
+   "light": 1.2000000000000002,
+   "flame": 0.3,
+   "passage": 1
+  },
+  {
+   "at": [
+    5.300000000000001,
+    4.0,
+    39.35
+   ],
+   "range": 8.8,
+   "light": 1.2000000000000002,
+   "flame": 0.3,
+   "passage": 1
+  },
   {
    "at": [
     -15.9,

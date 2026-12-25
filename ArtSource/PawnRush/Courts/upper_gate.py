@@ -558,6 +558,11 @@ class Upper(P.Front):
         if gallery:
             q.part("UG_Gallery")
             self.gallery()
+            with q.aside(1191):
+                q.part("UG_Arms")
+                self.gallery_arms()
+                q.part("UG_WayOn")
+                self.way_on()
         return q
 
     def end(self, side, lo, hi):

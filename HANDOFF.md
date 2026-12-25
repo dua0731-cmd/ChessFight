@@ -29,6 +29,14 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 ## 0. 최근 기록 (최근 열 개 안팎)
 
+> **R1192 · 2026-12-26 · 미니게임 뒤 통로: 앞 코스로 시작해 다음 코스로 끝나는 길 (모델 · 코드 · 문서, 프로토콜 v113 → v114, `develop`에 커밋(12-26), main 아님, 사용자 Unity · Steam 미확인):** 사용자 "복도 바닥에 카펫길이라던가, 벽의 재질이나 색같은 것들도 자연스럽게 다음 코스로 이어져야 해. 모든 맵을 통일하라는 얘기는 아니고, 미니게임 통과 후 나오는 통로가 초반, 중반 사이, 중반, 후반 사이를 잇는 자연스러운 구간이 되어야 한다는거야." (같은 글의 대계단 외관은 R1191, 카메라가 당겨지는 버그는 따로 맡은 작업)
+> - **한 걸음에 하나씩만 바뀐다:** 전에는 바닥 · 벽 · 천장 · 색이 선 하나에서 한꺼번에 바뀌었고, 초반 다음은 어느 코스든 같은 복도였다. 이제 첫째 칸은 앞 코스의 돌과 왕의 문장, 둘째 칸은 두 바닥재의 체스판과 감실 속 다음 코스의 물건, 셋째 칸은 다음 코스의 첫 방과 같은 벽 · 천장 · 바닥이다.
+> - **카펫:** 두 팀의 융단이 문 앞의 둥근 융단에서 끝나고, 그 가운데에 다음 코스의 색과 문장이 있다. 다음 코스의 카펫이 거기서 시작해 그 코스 안까지 간다(대계단은 계단 발치까지).
+> - **열두 통로:** 다음 코스마다 하나(중반 다섯, 후반 일곱). 앞 코스의 절반과 다음 코스의 절반이 같은 선에서 만나므로 예순 조합이 모두 맞는다. 공간이 없는 구간 뒤와 엔딩 앞은 전의 복도 그대로다.
+> - **단단한 면은 그대로**이고, 3-5 집무실 앞의 문틀 양옆에만 벽 둘이 새로 생겼다(전실이 통로보다 좁아 뚫려 있던 자리). 그래서 프로토콜을 올렸다.
+> - **새 코스를 만들면** 그리로 들어가는 통로도 하나 만든다(`ArtSource/PawnRush/Courts/p**_*.py`, `SectionPassage.Ways`에 한 줄). 없으면 전의 복도가 나온다. → **[미니게임 뒤 통로](Docs/PawnRush/SECTION_PASSAGES.md)**
+> - 점검: Core 377 · 모의 세션 279 통과, 실행 코드 컴파일 통과. Unity 없이 그린 그림으로 예순 조합을 AI가 보고, 겹쳐 깜빡이는 면과 하늘이 보이는 틈을 찾아 막음. **PC의 Unity에서는 아직 안 돌렸다.** 볼 것은 [VALIDATION R1192](Docs/Network/VALIDATION.md).
+
 > **R1191 · 2026-12-26 · 대계단 현관홀: 샹들리에 구간부터 유리 다리까지를 '여왕이 손님을 맞는 날'의 홀로 (코드 · 시험 · 문서, 프로토콜 v112 → v113, `develop`에 커밋(12-26), main 아님, 사용자 Unity · Steam 미확인):** 사용자 "대계단 샹들리에 낙하 구간(최근에 손 본 곳)부터 오징어게임 다리까지 장애물 기획은 좋은데, 외관상 어색한 부분이 좀 있어." (벽의 컨셉, 난간, 둥글게 오르는 길, 유리 다리. 넷의 원문은 [REQUIREMENTS](Docs/Project/REQUIREMENTS.md) 맨 위)
 > - **그림만 더했다.** 새로 지은 것에는 충돌이 하나도 없다. 밟는 자리, 떨어지는 자리, 장애물의 때는 전과 같다.
 > - **벽 → 여왕 석상 앞의 꽃 난간벽:** 대계단의 금빛 난간 기둥 위에 장미 화단을 얹고, 석상 앞에는 왕관 문장, 양 끝에는 왕관 등불. 옆의 단상은 샹들리에가 떨어진 장미 꽃밭이 됐다. 바닥 가장자리와 석상 둘레에 검은 돌과 금의 테두리.
@@ -137,20 +145,6 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 > - **② 12-25 PC 점검과 고침(프로토콜 v101):** PC의 Unity에서 오류 0, 봇 24/24 통과, 위쪽 하늘 66.7 → 0.02 %. 찾은 것과 고친 것: ① 독수리가 시계 문을 못 넘어 홀 밖으로 나가 복도 바닥 아래로 날던 것(177 → 246 m) → 발코니의 높은 천장을 복도 앞 세 칸까지 잇고 문 위를 열어 둠 ② 떨어진 샹들리에가 떠 보이던 것 → 옆으로 눕히고 그림자 ③ 앞 홀 둥근 창 위 하늘 틈, 돔 창을 가로지르는 보, 단상 갓돌과 계단 기둥의 겹침 ④ 갈색으로 어둡던 천장 → 돌빛을 밝게, 앞 홀 천장 조명 2개. 남은 것: 층계참에서 봇이 20초 넘게 막힌 일 5번(24명 가운데), 머문 시간 가운데값 8 ~ 11 → 19 ~ 26초.
 > - **③ 12-25 두 번째 PC 점검과 고침(프로토콜 v103):** 고친 곳을 PC의 Unity에서 AI가 다시 봄. 독수리는 홀 안으로만 날아 출구까지 가고(202 m, 모델에 닿은 시간 0초), 하늘 틈과 돔 창의 보는 없어짐, 천장 밝기 앞 홀 0.32 → 0.42, 돔 0.33 → 0.38. 새로 고친 것: 높은 천장이 끝나는 벽(z 141.8)을 하얗게 태우던 조명(2-1의 "WAY OUT")을 벽 뒤로 옮김, 그 벽과 시계 문 뒷면에 금테와 장미 장식, 떨어진 샹들리에 둘레에 부서진 돌과 유리 조각. ③도 PC의 Unity에서 AI가 봄(얼룩 없음, 샹들리에가 놓여 보임). 거기서 나온 것(④, 프로토콜 v105): 너무 하얀 유리 조각을 푸른 회색으로, 돌 조각 모양을 고르지 않게, 독수리 날개 끝이 스치던 복도 입구의 갈비뼈를 뺌. **④는 Unity에서 아직 안 봄.** 남은 것: 단상과 벽의 안쪽 구석에서 카메라가 0.8 ~ 1.0 m까지 붙음.
 
-> **R1175 · 2026-12-24 · 왕실 마차뜰: 마차고 마당, 뗏목을 놓는 목재 크레인, 다섯 문을 내리찍는 하역대 (코드 · 모델 · 문서, 프로토콜 v97, 12-26 main에 합침, 사용자 Unity · Steam 미확인):** 사용자 "마차뜰의 마차들이 너무 뜬금없이 돌아다니는 느낌이 나. 마차들이 돌아다니는건 좋은데, 주변 환경이 마차가 돌아다니는 환경이었으면 좋겠어. 그리고 목재 크레인은 사실상 의미가 없는 장애물과 마찬가지야. 크레인이란 요소 자체는 좋은데, 좀 더 의미있는 장애물로 기획하고 만들어줘. 잡고 올라가는 물레방아 전에 있는 큰 박스를 잡고 놓는 크레인도 의미가 없어. 너무 느리고 단순해서 피하기도 너무 쉬워."
-> - **마당:** 양쪽 벽이 왕실 마차고가 됐다(세워 둔 마차, 말, 대장간, 바퀴 고치는 곳, 건초, 칸에서 나오는 바퀴 길). 돌아다니는 마차의 움직임은 그대로.
-> - **목재 크레인:** 벽에서 벽까지 저수지를 파고, 크레인 두 대가 놓았다 걷는 뗏목이 유일한 다리다. 탄 채 실려 갈 수도 있다.
-> - **하역장:** 상자 벽의 문 다섯을 궤짝 다섯이 3.4초마다 번갈아 찍는다. 구성과 숫자, 까닭은 [마차뜰 §22](Docs/PawnRush/ROYAL_CARRIAGE_YARD.md).
-> - **12-25 고침:** PC의 Unity 사본에서 AI가 보고(오류 0, 봇 24번 중 19번 건넘) 두 곳을 고침. 짐더미 줄과 하역대 사이를 6.2 m로 벌리고 충격파를 2.5 m로 줄여 기다리는 자리에서 문이 보이게, 내려오는 뗏목이 폰을 물에 빠뜨리지 않게. 바닥 배치가 달라져 프로토콜 v100, v102.
-> - **남은 일:** 사람이 달려 보기(고친 두 곳은 12-25 Unity 사본에서 AI가 다시 봄). 봇의 새 길 자료는 없다(옛 조각 59개를 뺌). 표지 글씨가 배경에 묻히는 것은 안 고침.
-> - 점검: Core 358 · 모의 세션 255 통과, 리눅스 컴파일 새 오류 없음, 모델은 렌더로만 봄. 볼 것은 [VALIDATION R1175](Docs/Network/VALIDATION.md).
-
-> **R1173 · 2026-12-24 · 왕실 수로 정원: 물 위의 둥근 북 여덟 개가 정말로 흔들림 (코드 · 시험 · 점검 도구 · 문서, 프로토콜 v94 → v95, 12-26 main에 합침, 사용자 Unity · Steam 미확인):** 사용자(북 발판 스크린샷) "왕실 수로 정원은 지금 굉장히 좋은데, 몇 가지 아쉬운게 있어. 스크린샷의 점프하는 구간이 짧지 않은데, 특별한 무언가가 없어. 단순히 점프로 넘어가는 것 뿐이야. 부표같은 발판인 것을 살려서 플레이어 캐릭터 위치에 따라 살짝 가라앉는 듯한 효과도 넣어놨는데 보기만 좋고 아무런 기능이 없어. 차라리 더 강렬하게 흔들렸으면 좋겠어."
-> - **전에는** 기우는 것이 그림뿐이고 밟는 면은 늘 평평했다. **이제** 북 자체(충돌체까지)가 기운다: 물결에 늘 흔들리고, 폰이 선 쪽으로 기울고, 내려앉으면 출렁이고, 둘이 한쪽에 몰리면 더 기운다. 4° 넘게 기울면 낮은 쪽으로 미끄러진다. 달리면 늘 빠져나오고, 가장자리에 가만히 있으면 물에 빠진다.
-> - 다음 북으로 뛰는 방향으로는 조금만, 옆으로는 크게(최대 16°) 기울어 점프가 닿지 않게 되는 일을 막았다. 북의 자리 · 크기 · 오르내림(±0.35 m, 6초)은 그대로. 쉬운 길이 열리면 평평하게 멈춘다.
-> - 숫자는 `Core/GardenDrumRules.cs` 한 곳, 몸은 `GardenDrumDip` → [정원 §3-1](Docs/PawnRush/PAWN_RUSH_ROYAL_GARDEN.md)
-> - 점검: Core 358 · 모의 세션 255 통과, 컴파일 통과. PC의 Unity 사본에서 게임의 폰으로 자동 점검 통과: 빈 북 최대 8.4°, 폰이 옆에 서면 16°, 한가운데서 15초 버팀, 1 m 옆 4.8초 · 2 m 옆 1.6 ~ 3초에 빠짐, 때를 맞춰 뛰는 자동 주자는 6번 모두 건넘(평균 24초, 점프 54번에 추락 0). **사람이 건너 본 것도, 온라인과 봇도 아직 없다.** 북 밑면이 물 위로 떠 보이는 것은 전부터 있던 일로 그대로다. 볼 것은 [VALIDATION R1173](Docs/Network/VALIDATION.md).
-
 ## 1. 현재 상태 스냅샷
 
 지금 상태만 적는다. 줄마다의 자세한 옛 설명은 [기록 보관 §2](Docs/Archive/HANDOFF_LOG_R966_R1144.md)에 있다.
@@ -158,7 +152,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 | 항목 | 현재 상태 |
 |---|---|
-| 프로토콜 | main **v112**(`SteamSession.Protocol`, R1188), `develop` **v113**(R1191 대계단의 외관). v112는 `develop`을 합친 main이다. 그 전의 main은 v94, `develop` 시험 빌드는 v95 ~ v111이라 모두 서로 못 만남), 연습장 방 `yardv` 3(R1159). 번호마다 바뀐 것은 `SteamSession.cs`의 주석과 [SESSION](Docs/Network/SESSION.md) |
+| 프로토콜 | main **v112**(`SteamSession.Protocol`, R1188), `develop` **v114**(R1192 미니게임 뒤 통로. v113은 R1191 대계단의 외관). v112는 `develop`을 합친 main이다. 그 전의 main은 v94, `develop` 시험 빌드는 v95 ~ v111이라 모두 서로 못 만남), 연습장 방 `yardv` 3(R1159). 번호마다 바뀐 것은 `SteamSession.cs`의 주석과 [SESSION](Docs/Network/SESSION.md) |
 | 작업 브랜치 `claude/project-thread-aitxma` | **12-24 저녁에 main에 합침(승규 님이 그대로 두기로 함).** `JY-skills-graphics-ai` 전부 + R1151 · R1152 · R1155 · R1156 · R1159가 main에 들어 있다. 12-28 Steam 심사용 빌드는 합친 뒤의 main에서 만들 수 있다. **그 뒤에 만든 새 독수리 모델(R1151 넷째 안)도 12-25 밤에 main에 넣었다**(dy 허락, 승규 님은 아직 보지 않음) |
 | 작업 브랜치 | **메인 기획자의 작업은 main에 넣기 전까지 모두 `develop` 하나에 올린다**(사용자 12-24, R1179). main에는 사용자가 말할 때만 합친다. dy · JY · 승규 쪽 브랜치는 그대로 |
 | 작업 위치 | main 폴더에서 직접 작업(메인 기획자 PC는 `C:\Users\dua07\GitHub\ChessFighter`). 사용자가 새로 요청하기 전에는 추가 워크트리를 만들지 않는다(T13, R496) |
@@ -240,13 +234,14 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 ## 3. 진행 중인 일과 다음 할 일
 
-다음 새 요청은 **R1192**부터 기록한다(R1185는 `claude/project-thread-mfinoz`가, R1190은 `claude/project-thread-3dxsij`가 쓴다. R1173, R1175 ~ R1181은 `develop`에서 왔고 main에 있다)(R1170과 R1171은 dy 쪽 브랜치도 쓰고 있어 건너뛴다). 다른 세션이 먼저 가져가는 일이 잦으니 쓰기 직전에 §0 맨 위와 REQUIREMENTS 맨 위를 다시 본다. dy 쪽에서 이어지는 일은 새 번호를 받지 않고 이미 가진 R1151 · R1152 · R1155 · R1156 · R1159에 날짜와 함께 적는다(main과 두 번 겹쳤다). **main 밖에서 이미 쓰는 번호:** R1153 룩 성벽길 그래픽 · R1154 옷방 그래픽(`claude/project-thread-kmc770`), R1170 대연회장 새 조명(main의 R1170은 소드 파이트 매칭 영상이다. 이번 빌드에서는 빼고 브랜치 `claude/project-thread-8ltvj4`에 보관, dy 12-24).
+다음 새 요청은 **R1193**부터 기록한다(R1185는 `claude/project-thread-mfinoz`가, R1190은 `claude/project-thread-3dxsij`가 쓴다. R1173, R1175 ~ R1181은 `develop`에서 왔고 main에 있다)(R1170과 R1171은 dy 쪽 브랜치도 쓰고 있어 건너뛴다). 다른 세션이 먼저 가져가는 일이 잦으니 쓰기 직전에 §0 맨 위와 REQUIREMENTS 맨 위를 다시 본다. dy 쪽에서 이어지는 일은 새 번호를 받지 않고 이미 가진 R1151 · R1152 · R1155 · R1156 · R1159에 날짜와 함께 적는다(main과 두 번 겹쳤다). **main 밖에서 이미 쓰는 번호:** R1153 룩 성벽길 그래픽 · R1154 옷방 그래픽(`claude/project-thread-kmc770`), R1170 대연회장 새 조명(main의 R1170은 소드 파이트 매칭 영상이다. 이번 빌드에서는 빼고 브랜치 `claude/project-thread-8ltvj4`에 보관, dy 12-24).
 줄마다의 원문(고칠 숫자의 자리, 되돌리는 법, 지난 결정)은 [기록 보관 §3](Docs/Archive/HANDOFF_LOG_R966_R1144.md)에서 R 번호로 찾는다.
 
 ### 3-1. 먼저 할 일
 
 - **R1183 보안:** 출시 · 심사 빌드를 뽑기 전에 [SECURITY §4 체크리스트](Docs/Project/SECURITY.md)를 본다(`TestSwitch`, `steam_appid.txt`). 깃허브 설정(§6)은 저장소 주인이 한다. 첫 제출에서 순위를 빼는 일(§4-1)은 사용자가 하라고 하면 한다. 순위 서버(§5)는 순위를 여는 때에 정한다. 이 일은 12-25에 main에 푸시했다. 처음 번호 R1173이 `develop`의 수로 정원 일과 겹쳐 R1183으로 바꿨다. **SECURITY 문서는 아직 git에 없다**(저장소가 공개인데 못 막은 약점이 적혀 있어, 승규 PC에만 두고 사용자에게 물어 봄).
 - **R1178 구간 끝의 미니게임 공간(`develop`)**: 사용자가 코스 시험(F9)에서 열 곳을 보고 분위기를 바꿀 곳을 말해 주면 고친다([VALIDATION R1178 표](Docs/Network/VALIDATION.md)). 고친 뒤에는 `Tools/Run-SectionCourts.ps1`로 사진 · 밝기 · 프레임을 다시 본다. 밝기는 `SectionCourtLight.Look` · `Plan`, 모델은 `ArtSource/PawnRush/Courts`의 스크립트에서 고친다. 코스 공개 화면의 그림은 `-Reveal`로 다시 찍는다(12-25에 바꿈). 남은 것: 온라인 두 PC, 독수리가 구간 끝에서 떠나는 모습, 봇이 세탁장(J)을 끝내지 못하는 것(`PawnRushBotRunner.Knight.cs`의 `KnightSpotTaken` · `KnightLaneFor`)과 연회장의 첫 팀파니에서 떨어지기를 되풀이하는 것.
+- **R1192 미니게임 뒤 통로(`develop`)**: 사용자가 `Open Section Test`(`]` 두 번, F8로 다른 조합)에서 보고 바꿀 곳을 말해 주면 그 통로의 `p**_*.py`만 고쳐 다시 만든다. 옷방(3-4)과 집무실(3-5)은 코스가 아직 회색 상자라 정해 둔 색에 맞췄으니, 코스에 모델이 들어갈 때 통로도 맞춘다. 통로에서 카메라가 당겨지는 버그는 따로 맡은 작업이 이 위에서 고친다.
 - **12-28 심사용 빌드:** 그 전에 dy와 친구가 같은 빌드로 Steam에서 [VALIDATION R1159 표](Docs/Network/VALIDATION.md)의 10 ~ 13번을 해 본다. 문제가 나왔는데 고칠 시간이 없으면 `PracticeYardLayout.Winter`를 `false`로(눈이 없는 연습장, 겨울이 지나도 그렇게). 눈사람은 dy가 하자고 하면 따로 만든다.
 - **R1151 독수리(새 모델, 12-25 밤 main에 넣음):** dy는 영상으로만 봤고 게임에서 해 본 사람이 아직 없다. 연습장에서 타 보고, 앉아 있는 독수리 앞에서 도발 감정표현을 해 본다. 볼 것은 [VALIDATION R1151](Docs/Network/VALIDATION.md).
 - **R1152 · R1156 봇:** 방 생성 방 + 봇 열하나로 [VALIDATION R1152 표](Docs/Network/VALIDATION.md)를 본다. 빠르기는 사람의 가운데보다 빠르고 가장 빠른 사람보다는 느리다([BOTS §9-9](Docs/Network/BOTS.md)). 이어서 할 것은 [BOTS §9-7 "덜 된 것"](Docs/Network/BOTS.md)이고, 왕실 예배당(3-6)은 봇의 준비된 길이 아직 없다(사람이 끝까지 간 기록과 dy의 허락이 있어야 만든다).
@@ -351,6 +346,7 @@ Docs/
 │  ├─ PAWN_RUSH_SECTIONS.md           구간 목록·연결·시험
 │  ├─ PAWN_RUSH_MINIGAME_SECTIONS.md  실제10종 프리팹·여는 법·수정 주의
 │  ├─ SECTION_COURTS.md               구간 끝의 미니게임 공간 열 곳(R1178)
+│  ├─ SECTION_PASSAGES.md             미니게임 뒤 통로 열둘(R1192)
 │  ├─ PAWN_RUSH_MINIGAME_MODELING.md  건축·소품·피벗·이동 공간
 │  ├─ ROYAL_CARRIAGE_YARD.md · PAWN_RUSH_MAP_TEST.md  팀원 맵 왕실 마차뜰(R508 슬롯1 구간 모드)·맵 시험 장면
 │  ├─ Prototype/                     Course01·이전 Opening/Castle/Final 기획
@@ -447,6 +443,7 @@ Prototype의41개 C# 파일은7개 asmref로 기존 어셈블리에 속한다.
 | **회색 상자 다음의 제작**(컨셉 · 모델링 · 재질 · 경량화 · 연출 · 효과 · 조명, 사운드는 빼고) | **[맵 제작 스킬](.claude/skills/pawn-rush-map-production/SKILL.md)** → 그 맵의 `PLAN.md` · 구역 `NOTES` | 본보기 `ArtSource/PawnRush/RoyalClockTowerModels/` · 맵마다 `*Dressing` |
 | 현재 맵 · 구간 목록 · 온라인 판 | [PawnRush README](Docs/PawnRush/README.md) → [구간](Docs/PawnRush/PAWN_RUSH_SECTIONS.md) | `PawnRushSections.asset` · `PawnRushRound` · `SteamPawnRushLink` · `PawnRushNetState` |
 | **구간 끝의 미니게임 공간**(R1178: 왕궁 앞마당 · 윗궁 문 앞의 방, 구간의 출구 쪽을 고칠 때도) | [구간 끝의 미니게임 공간](Docs/PawnRush/SECTION_COURTS.md) | `SectionCourt*` · `Resources/PawnRushCourts` · `ArtSource/PawnRush/Courts` |
+| **미니게임 뒤 통로**(R1192: 앞 코스에서 다음 코스로 이어지는 길, 구간의 들머리를 고칠 때도) | [미니게임 뒤 통로](Docs/PawnRush/SECTION_PASSAGES.md) | `SectionPassage` · `SectionCorridor` · `Resources/PawnRushCourts/P**` · `ArtSource/PawnRush/Courts/p*.py` |
 | 미니게임 열 종 | [실제 프리팹](Docs/PawnRush/PAWN_RUSH_MINIGAME_SECTIONS.md) → [규칙](Docs/PawnRush/PAWN_RUSH_MINIGAMES_v1.md) · [모델링](Docs/PawnRush/PAWN_RUSH_MINIGAME_MODELING.md) | `MiniGameSection*` · `Mg*` · Core `MiniGameScale` · `KnightRoad` · `PlankBridge` |
 | 코스 · 미니게임 모델링과 텍스처 | [3단계 아트 기준](Docs/PawnRush/PAWN_RUSH_ART_PHASES.md) → [모델링 지침](Docs/PawnRush/PAWN_RUSH_MINIGAME_MODELING.md) | `MiniGamePalaceArt*` · `ArtSource/PawnRush` |
 | 새 맵 다섯과 같은 재질로 새 조각 만들기 | [NEW_MAP_MATERIALS](Docs/PawnRush/NEW_MAP_MATERIALS.md) | `Tools/PawnRush/new_map_materials.py` · `map_materials_blender.py` |

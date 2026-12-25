@@ -37,6 +37,7 @@ namespace ChessFight.PawnRush.Editor
     //   (Tools/Run-SectionCourts.ps1 does it on a copy of the project)
     // With -courtReveal nothing is checked: the mini-games' pictures for the course reveal are taken, in the courts, into
     // Logs/SectionCourts/reveal under the names Resources/Loading/CourseReveal has them by.
+    // With -courtPassages the passages behind the mini-games are looked at instead (R1192, SectionCourtCheck.Passages.cs).
     // Results: Logs/SectionCourts/report.txt, <section>_<game>_<view>.jpg, sheet_early.jpg and sheet_mid.jpg; for each
     // section's first mini-game all its views on one picture (views_<section>.jpg) and the way in as the game camera sees it
     // (way_<section>.jpg, C4's pictures).
@@ -246,6 +247,11 @@ namespace ChessFight.PawnRush.Editor
                 if (Array.IndexOf(Environment.GetCommandLineArgs(), "-courtCamera") >= 0)
                 {
                     yield return Seams(set, sections, games);
+                    yield break;
+                }
+                if (Array.IndexOf(Environment.GetCommandLineArgs(), "-courtPassages") >= 0)
+                {
+                    yield return Passages(set, sections);
                     yield break;
                 }
                 int pairs = 0;
@@ -914,9 +920,9 @@ namespace ChessFight.PawnRush.Editor
                 eye.fieldOfView = 60f;
             }
 
-            IEnumerator Clock(List<double> into)
+            IEnumerator Clock(List<double> into, (string name, Vector3 eye, Vector3 target)[] views = null)
             {
-                foreach (var view in Views)
+                foreach (var view in views ?? Views)
                 {
                     Stand(view);
                     for (int i = 0; i < 8; i++) { Draw(full); yield return null; }

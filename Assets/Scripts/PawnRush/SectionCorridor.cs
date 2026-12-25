@@ -87,6 +87,9 @@ namespace ChessFight.PawnRush
             box.isTrigger = true;
             kill.AddComponent<KillVolume>();
 
+            // R1192: behind a mini-game in a section's court, a passage that begins as that court and ends as the next course
+            if (SectionPassage.Dress(root, before, after)) return root;
+
             // 2026-11-22: the modelled look of the place it leads into, where there is one (pictures only: the bodies above
             // stay as they are for every look, so every PC builds the same physics whatever models it has)
             var kit = MiniGamePalaceArt.LoadCorridorKit(MiniGamePalaceArt.CorridorKitId(before, after));

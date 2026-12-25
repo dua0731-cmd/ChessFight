@@ -153,6 +153,16 @@ class Kit:
         self.name = name
         return self
 
+    @contextlib.contextmanager
+    def apart(self, name):
+        """What stands free of the wall it is built with, a part of its own: the follow camera stops at a wall's model
+        (CameraShells), but goes by a part whose name says light or curtain."""
+        last, self.name = self.name, name
+        try:
+            yield self
+        finally:
+            self.name = last
+
     @property
     def low(self):
         return self.lod > 0
@@ -1394,6 +1404,15 @@ def sign_posts(half, top, out=2.9):
 
 
 def save_layout(court, layout):
+    # The passage into the next course (R1192): the court's side of it stands only where a course follows, and there the arms
+    # that look at the teams' doors make room for the next course's.
+    for p in layout["pieces"]:
+        if p.get("part", "").endswith("_WayOn"):
+            p["passage"] = 1
+            if "Back" not in p["part"]:
+                p.pop("still", None)
+        if p.get("part", "").endswith("_Arms"):
+            p["passage"] = 2
     rel = "%s/%s/%s_Layout.json" % (OUT, court, court)
     folder(os.path.dirname(rel))
     write(rel, json.dumps(layout, ensure_ascii=False, indent=1) + "\n")
