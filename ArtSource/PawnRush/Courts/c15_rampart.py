@@ -54,7 +54,7 @@ def rook(q, x, z, r, y, out=.72, n=9, high=.98, mat=STONE, rows=.5, ring=True):
     R = r + out
     if ring:
         q.lathe(x, z, [(r - .02, -.13), (r + .09, -.11), (r + .09, .11), (r - .02, .13)], GOLD, y=y - .3, n=28 if r > 2 else 18)
-    q.lathe(x, z, [(r - .02, -.1), (r + .07, 0), (r + out * .42, .3), (R - .08, .68), (R, .74), (R, .98)], TRIM, y=y, n=28 if r > 2 else 18, crease=30)
+    q.lathe(x, z, [(r - .3, -.1), (r - .02, -.1), (r + .07, 0), (r + out * .42, .3), (R - .08, .68), (R, .74), (R, .98)], TRIM, y=y, n=28 if r > 2 else 18, crease=30)
     q.drum(x, z, R - .06, y + .96, y + 1.9, mat, course=rows, block=.95 if r > 2 else .66, depth=.055, r=.05, jitter=.012, puff=.2)
     q.lathe(x, z, [(R - .1, 1.86), (R + .02, 1.86), (R + .08, 1.9), (R + .08, 2.02), (R - .56, 2.02), (R - .56, 1.3)], TRIM, y=y, n=28 if r > 2 else 18, crease=30)
     q.lathe(x, z, [(R - .5, 1.32), (.01, 1.32)], DEEP, y=y, n=18)
@@ -546,7 +546,7 @@ def layout(parts):
         materials += [{"slot": "z3_flag_banner_%03d" % i, "file": cloth + "PRC_StableBanner"}, {"slot": "z3_flag_gold_%03d" % i, "file": "PawnRushCarriageYard/Materials/RCY_Gold"}]
     return {"id": COURT, "place": "성채 안마당", "indoor": False, "materials": materials, "pieces": pieces, "bodies": bodies, "lamps": lamps, "banners": hung, "flags": flags,
             "opens": ["RR keep W", "RR keep E", "RR keep door lintel", "RR keep under the door"],
-            "pennant": {"at": [12., 14.05, 23.45], "width": 2.6, "height": 1.7}, "floor": floor, "signPost": {"model": MODEL, "part": "SignPost"}, "shade": P.SHADE, "skies": P.SKIES}
+            "pennant": {"at": [12., 14.05, 23.34], "width": 2.6, "height": 1.7}, "floor": floor, "signPost": {"model": MODEL, "part": "SignPost"}, "shade": P.SHADE, "skies": P.SKIES}
 
 
 if __name__ == "__main__":

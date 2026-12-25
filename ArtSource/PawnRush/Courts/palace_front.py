@@ -247,8 +247,10 @@ class Front:
             F = K.Frame((x + math.cos(a) * r, 0, z + math.sin(a) * r), (-math.sin(a), 0, math.cos(a)), (0, 1, 0), (math.cos(a), 0, math.sin(a)))
             q.corbel(F, 0., top + .02, .34, .8, flare + .06, s.trim)
         if q.low:
-            q.lathe(x, z, [(r, top - .7), (R, top)], s.trim, n=16)
-        q.lathe(x, z, [(r, top), (R + .1, top), (R + .16, top + .08), (R + .16, top + .26), (R + .08, top + .34), (R, top + .36)], s.trim, n=24)
+            q.lathe(x, z, [(r - .35, top - .7), (r, top - .7), (R, top)], s.trim, n=16)
+        # (this and the eaves reach into the wall: its many sides run a hand's breadth inside its round, and between them
+        # one looked up through the tower at the sky)
+        q.lathe(x, z, [(r - .35, top), (R + .1, top), (R + .16, top + .08), (R + .16, top + .26), (R + .08, top + .34), (R, top + .36)], s.trim, n=24)
         q.drum(x, z, R - .02, top + .36, top + head, s.wall, course=s.course, block=s.block, depth=s.depth, r=s.r, jitter=s.jitter, puff=s.puff * .6)
         # little windows round the head
         for i in range(n):
@@ -271,7 +273,7 @@ class Front:
             q.faces(np.array([[mid, P[i], P[(i + 1) % len(P)]] for i in range(len(P))]), s.glass, out=F.w)
             q.cbox(F, -.03, .03, y, y + h - .02, s.depth, s.depth + .09, s.trim, .01, skip="bdt")
             q.cbox(F, -w - .3, w + .3, y - .2, y + .02, .0, .3, s.trim, .035, skip="b")
-        q.lathe(x, z, [(R, top + head - .02), (R + .18, top + head + .06), (R + .24, top + head + .2), (R + .1, top + head + .3)], s.trim, n=24)
+        q.lathe(x, z, [(R - .35, top + head - .02), (R, top + head - .02), (R + .18, top + head + .06), (R + .24, top + head + .2), (R + .1, top + head + .3)], s.trim, n=24)
         h = roof
         q.cone(x, z, R + .55, top + head + .18, h, s.roof, rows=s.tiles, n=22, flare=.3, lip=s.lip)
         q.lathe(x, z, [(R + .12, top + head + .22), (R + .30, top + head + .12), (R + .62, top + head + .14), (R + .64, top + head + .28), (R + .52, top + head + .34)], s.gold, n=24)
@@ -409,7 +411,7 @@ class Front:
 
     def palace(self, y0=11.0, eave=21.5, ridge=31., half=21., keep=33., spire=17.):
         q, s = self.q, self.s
-        z0, z1 = 32.6, 45.2
+        z0, z1 = 32.6, 44.                                                     # (all of it before the wall with the sky on it, SKIES)
         F = facing("s", z0)
         course, block = s.course * 1.25, s.block * 1.35
         xs = [-18.4, -15.2, -12., -8.8, 8.8, 12., 15.2, 18.4]
@@ -423,7 +425,7 @@ class Front:
         self.string(-half, half, z0, 14.2, out=.22, high=.4, ends=10.)
         for side in (-1, 1):
             G = facing("e" if side > 0 else "w", side * half)
-            side_h = [Hole(z, .85, 15.3, 18.0) for z in (35.6, 38.9, 42.2)]
+            side_h = [Hole(z, .85, 15.3, 18.0) for z in (35.4, 38.4, 41.4)]
             self.wall(G, z0, z1, 0., eave - .6, side_h, course=course, block=block)
             for h in side_h:
                 q.window(G, h, s.trim, s.glass, ring=.3, front=.14, deep=.4, bars=(1, 3), n=9)
@@ -461,7 +463,7 @@ class Front:
     def keep(self, top=33., spire=17.):
         """The great tower over the middle of the palace: four sides, a corbelled head, a turret on each corner, a tall roof."""
         q, s = self.q, self.s
-        h, zc = 4.6, 38.2
+        h, zc = 4.6, 37.3
         y0 = 13.
         course, block = s.course * 1.25, s.block * 1.35
         for way, at, c in (("s", zc - h, 0.), ("n", zc + h, 0.), ("e", h, zc), ("w", -h, zc)):

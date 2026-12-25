@@ -778,5 +778,19 @@
  "signPost": {
   "model": "PawnRushCourts/C26_Gallery/C26_Gallery",
   "part": "SignPost"
- }
+ },
+ "skies": [
+  {
+   "min": [
+    -160.0,
+    7.66,
+    36.3
+   ],
+   "max": [
+    160.0,
+    90.0,
+    36.3
+   ]
+  }
+ ]
 }
