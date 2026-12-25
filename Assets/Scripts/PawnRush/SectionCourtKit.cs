@@ -41,6 +41,7 @@ namespace ChessFight.PawnRush
             public Horse[] horses = new Horse[0];
             public Person[] people = new Person[0];
             public Fire[] fires = new Fire[0];
+            public Sky[] skies = new Sky[0];
             public Pennant pennant = new Pennant();
             public Floor floor = new Floor();
             public Post signPost = new Post();
@@ -121,6 +122,13 @@ namespace ChessFight.PawnRush
             public string model = "", skin = "", clip = "";
             public float[] at = new float[3];
             public float yaw, time;                         // where in the clip it starts
+        }
+
+        // The sky on a wall across the view (SectionCourtSky): what stands behind it is not seen. It looks at the court (-z).
+        [Serializable]
+        public sealed class Sky
+        {
+            public float[] min = new float[3], max = new float[3];   // its lower left and its upper right corner, at one z
         }
 
         // Room beside the section that is built up now: its dressing lays coping stones along every open edge of a wall, and
@@ -239,6 +247,8 @@ namespace ChessFight.PawnRush
                 works.Add(hung, V(piece.axis), piece.step, piece.swing);
             }
             Cloths(root, layout);
+            foreach (var sky in layout.skies)
+                if (sky != null) SectionCourtSky.Make(root, V(sky.min), V(sky.max));
             if (game != 0 && layout.pennant != null && layout.pennant.at != null && layout.pennant.at.Length == 3)
                 for (int team = 0; team < 2; team++)
                 {

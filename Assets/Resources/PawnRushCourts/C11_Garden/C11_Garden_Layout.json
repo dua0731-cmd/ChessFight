@@ -487,5 +487,19 @@
   "model": "PawnRushCourts/C11_Garden/C11_Garden",
   "part": "SignPost"
  },
- "shade": 8.2
+ "shade": 8.2,
+ "skies": [
+  {
+   "min": [
+    -90.0,
+    8.2,
+    44.4
+   ],
+   "max": [
+    90.0,
+    75.0,
+    44.4
+   ]
+  }
+ ]
 }

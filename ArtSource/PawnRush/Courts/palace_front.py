@@ -21,6 +21,11 @@ GATE = 12.              # the teams' gates' middle
 HALF, SPRING = 2., 2.5  # a team gate's opening
 WALK = 11.6             # the wall walk
 SHADE = 8.2             # what casts the front's shadow (SectionCourtKit.Shade): the sun is behind it, and the plaza is to be bright
+# The sky on a wall behind the front (SectionCourtSky): the plain outside of whatever section comes next stood over the
+# curtain walls. Behind all of the front's own, over the corridor's ceiling (7.8 m), and before the sections beyond, which
+# reach back to z 44.5 (the portrait gallery's); as wide and as high as it takes to hide them from the far end of the
+# section before.
+SKIES = [{"min": [-90., 8.2, 44.4], "max": [90., 75., 44.4]}]
 
 
 class Style:
@@ -169,16 +174,18 @@ class Front:
         for way, z in (("n", 26.6), ("s", 27.8)):
             q.panel(facing(way, z), c - HALF - .32, c + HALF + .32, self.spring + HALF + .02, 10.8, s.wall, tint=.2)
             F = facing(way, z)
+            # (3 cm into the opening, over the chords of the arches' undersides: flush with them the sky showed along the curve)
+            half = HALF - (.03 if not q.low else .06)
             for a in (-1, 1):
-                q.panel(F, min(c + a * HALF, c + a * (HALF + .32)), max(c + a * HALF, c + a * (HALF + .32)), 0., self.spring + HALF + .02, s.wall, tint=.2)
+                q.panel(F, min(c + a * half, c + a * (HALF + .32)), max(c + a * half, c + a * (HALF + .32)), 0., self.spring + HALF + .02, s.wall, tint=.2)
             # the corners between the arch and the slot's square
-            h = Hole(c, HALF, 0., self.spring)
-            pts = h.curve(10)
+            h = Hole(c, half, 0., self.spring)
+            pts = h.curve(16 if not q.low else 8)
             for a in (-1, 1):
                 p = [t for t in pts if (t[0] - c) * a >= -1e-6]
                 if a > 0:
                     p = p[::-1]
-                corner = (c + a * HALF, self.spring + HALF + .02)
+                corner = (c + a * half, self.spring + HALF + .02)
                 tri = [[F.at(*corner), F.at(*p[i]), F.at(*p[i + 1])] for i in range(len(p) - 1)]
                 q.faces(tri, s.wall, out=F.w, tint=.2)
         q.panel(facing("down", 10.8), c - HALF - .32, c + HALF + .32, 26.55, 27.85, s.dark)
@@ -195,7 +202,7 @@ class Front:
         self.wall(F, x0, x1, base, WALK, holes)
         if foot < 0:
             self.wall(F, x0, x1, foot, 0.)
-            q.box(x0, x1, foot - .1, foot + .5, WALL - .3, WALL + .2, s.plinth, .08, skip="bdlr", moss=.4)
+            q.box(x0, x1, foot - .1, foot + .5, WALL - .3, WALL + .2, s.plinth, .08, skip="fdlr", moss=.4)
         q.cbox(F, x0, x1, 0., base, -.3, .15, s.plinth, s.r * 1.4, skip="bdlr", moss=.25)
         q.cbox(F, x0, x1, base - .02, base + .26, -.3, .19, s.band, .06, skip="blr")
         inner = facing("s", WALL + .55)
@@ -205,7 +212,9 @@ class Front:
             w = Hole(n, .95, 3.7, 6.0)
             self.wall(inner, n - 1.8, n + 1.8, base + .3, 8.45, [w], block=1.2, pad=.05)
             q.window(inner, w, s.trim, s.glass, ring=.26, front=.12, deep=.35, bars=(1, 4))
-            q.panel(facing("up", base + .3), n - 1.75, n + 1.75, WALL - .02, WALL + .6, s.trim)
+            q.panel(facing("up", base + .3), n - 1.75, n + 1.75, WALL - .02, WALL + .56, s.trim)
+            q.panel(facing("s", WALL - .02), n - 1.75, n + 1.75, base + .22, base + .3, s.trim)
+            q.panel(facing("up", base + .3), n - 4., n + 4., WALL + .56, WALL + 2.2, s.trim)     # (one looks along it under the inner wall's lowest stones)
         self.string(x0, x1, WALL, 9.15, out=.2, high=.34)
         q.corbels(F, x0 + .1, x1 - .1, WALK + .02, s.trim, step=.8, wide=.34, high=.62, out=.5)
         q.box(x0, x1, WALK, WALK + .34, WALL - .6, 30.2, s.trim, .05, skip="lr")
@@ -265,7 +274,7 @@ class Front:
         q.lathe(x, z, [(R, top + head - .02), (R + .18, top + head + .06), (R + .24, top + head + .2), (R + .1, top + head + .3)], s.trim, n=24)
         h = roof
         q.cone(x, z, R + .55, top + head + .18, h, s.roof, rows=s.tiles, n=22, flare=.3, lip=s.lip)
-        q.lathe(x, z, [(R + .30, top + head + .12), (R + .62, top + head + .14), (R + .64, top + head + .28), (R + .52, top + head + .34)], s.gold, n=24)
+        q.lathe(x, z, [(R + .12, top + head + .22), (R + .30, top + head + .12), (R + .62, top + head + .14), (R + .64, top + head + .28), (R + .52, top + head + .34)], s.gold, n=24)
         q.finial(x, top + head + .18 + h - .25, z, max(1.4, r * .75), s.gold, n=12)
         return top + head + h
 
@@ -307,11 +316,11 @@ class Front:
         self.crest(F.moved(v=0.), 0., 8.35, 1.0)
         # steps before it, shut off by a railing between the towers' feet
         for i in range(3):
-            q.box(-W + .2, W - .2, .15 * i, .15 * (i + 1), 24.62 + .32 * i, back + .1, s.trim, .035, skip="bd")
+            q.box(-W + .2, W - .2, .15 * i - .06, .15 * (i + 1), 24.62 + .32 * i, back + .1, s.trim, .035, skip="fd")     # (its foot under the step before it)
         # the balcony over it
         y = 9.35
         q.corbels(F, -2.9, 2.9, y + .02, s.trim, step=1.15, wide=.42, high=.95, out=1.05)
-        q.box(-3.15, 3.15, y, y + .3, back - 1.2, back + .1, s.trim, .05, skip="b")
+        q.box(-3.15, 3.15, y, y + .3, back - 1.2, back + .1, s.trim, .05, skip="f")
         q.balustrade((-3.0, back - 1.02), (3.0, back - 1.02), y + .3, s.trim, high=.98, step=.4, pier=1.5, ball=s.gold)
         for a in (-1, 1):
             q.balustrade((a * 3.0, back - 1.02), (a * 3.0, back + .02), y + .3, s.trim, high=.98, step=.4, pier=1.1, ends=(False, False))
@@ -332,6 +341,12 @@ class Front:
         for a in (-1, 1):
             lo, hi = sorted((a * (cx + r - .2), a * (GATE - 3.0)))
             self.wall(facing("s", WALL + .3), lo, hi, 0., WALK, block=.6)
+            # on into the tower's round side, and a little into the pavilion: a hand's width of sky showed on either side of it
+            with q.aside(26):
+                lo, hi = sorted((a * (cx + r - .85), a * (cx + r - .2)))
+                self.wall(facing("s", WALL + .3), lo, hi, 0., WALK, block=.6)
+            lo, hi = sorted((a * (GATE - 3.0), a * (GATE - 2.35)))
+            q.panel(facing("s", WALL + .27), lo, hi, 0., WALK, s.wall)
 
     def _glass(self, F, h, ring=.24):
         """A shallow window laid on a face (no hole in the wall behind it)."""
@@ -383,9 +398,14 @@ class Front:
     # ------------------------------------------------------------------------------------------------ the palace behind
     def apron(self):
         """The mini-game's floor (y .4) ends at z 24; the palace's plinths stand up to 60 cm behind it."""
-        s = self.s
-        for x0, x1 in ((-22.3, -GATE - 1.98), (-GATE + 1.98, GATE - 1.98), (GATE + 1.98, 22.3)):
-            self.q.box(x0, x1, -.1, .388, 23.9, 24.95, s.apron or s.accent, 0., skip="dbf")
+        q, s = self.q, self.s
+        mat = s.apron or s.accent
+        for x0, x1 in ((-22.3, -GATE - 1.98), (-GATE + 1.98, -2.012), (GATE + 1.98, 22.3)):
+            q.box(x0, x1, -.1, .388, 23.9, 24.95, mat, 0., skip="dbf")
+        with q.aside(3):
+            q.box(2.012, GATE - 1.98, -.1, .388, 23.9, 24.95, mat, 0., skip="dbf")
+        # The strip between the two teams' floors lies at the section's own height (y 0) and ends at z 24 too: on to the steps.
+        q.panel(facing("up", -.012), -2.05, 2.05, 23.9, 24.95, mat)
 
     def palace(self, y0=11.0, eave=21.5, ridge=31., half=21., keep=33., spire=17.):
         q, s = self.q, self.s
@@ -434,7 +454,7 @@ class Front:
         apex = top + 1.5
         q.faces([[(x - w - .2, top, z - s.depth), (x + w + .2, top, z - s.depth), (x, apex, z - s.depth)]], s.trim, out=(0, 0, -1))
         for a in (-1, 1):
-            q.slope((x + a * (w + .3), top - .12, z - .25), (x + a * (w + .3), top - .12, z + 4.6), (x, apex + .05, z + 4.6), (x, apex + .05, z - .25), s.roof, rows=4, lip=s.lip)
+            q.slope((x + a * (w + .3), top - .12, z - .25), (x + a * (w + .3), top - .12, z + 4.6), (x, apex + .05, z + 4.6), (x, apex + .05, z - .25), s.roof, rows=4, lip=s.lip, under=s.trim)
         q.ridge(np.array([x, apex + .1, z - .28]), np.array([x, apex + .1, z + 4.4]), s.ridge, r=.08)
         q.finial(x, apex + .05, z - .15, .9, s.gold, n=8)
 

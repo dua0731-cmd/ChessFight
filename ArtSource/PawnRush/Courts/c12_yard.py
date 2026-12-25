@@ -78,6 +78,8 @@ def front(q, side):
     s, S = STYLE, Side(q, side, FACE_X)
     F = S.F
     base, z1 = .95, 24.6
+    with q.aside(40 + side):
+        S.foot(s.wall)
     arches = [Hole(z, 1.55, 0., 2.55) for z in BAYS]
     lights = [Hole(z, .55, 5.3, 5.85) for i, z in enumerate(BAYS) if i in COACHES]
     q.ashlar(F, -.35, z1, base, EAVE - .3, s.wall, course=.86, block=1.35, depth=s.depth, r=s.r, jitter=s.jitter, holes=arches + lights, puff=s.puff)
@@ -134,7 +136,7 @@ def loft(q, S, z, i):
     for a in (-1, 1):
         e0, e1 = F.at(z + a * (w + .35), y1 - .22, .42), F.at(z + a * (w + .35), y1 - .22, -4.2)
         r0, r1 = F.at(z, apex + .12, .42), F.at(z, apex + .12, -4.2)
-        q.slope(e0, e1, r1, r0, s.roof, rows=5, lip=.05)
+        q.slope(e0, e1, r1, r0, s.roof, rows=5, lip=.05, under=s.trim)
         q.tube([F.at(z + a * (w + .34), y1 - .26, .4), F.at(z, apex + .1, .4)], .075, s.trim, n=5)
     q.tube([F.at(z, apex + .2, .46), F.at(z, apex + .2, -3.4)], .08, s.ridge, n=6)
     t = F.at(z, apex + .16, .4)
@@ -249,6 +251,8 @@ def back(q, side):
     top = 7.0
     cut = 20.
     q.ashlar(F, 0., cut, BED, top, s.wall, course=.92, block=1.6, depth=.07, r=.08, puff=.32)
+    with q.aside(60 + side):                    # up to the mews' end, a hand further on
+        q.ashlar(F, cut, cut + .42, BED, top, s.wall, course=.92, block=1.6, depth=.07, r=.08, puff=.32)
     q.cbox(F, 0., cut, BED, WATER + .75, -.2, .3, s.plinth, .12, skip="bdlr")
     B = Frame(F.at(0, 0, -1.3), F.u, F.v, -F.w)
     q.ashlar(B, 0., L, BED, top, s.wall, course=1.15, block=2.2, depth=.06, r=.08, puff=.3)
@@ -282,8 +286,8 @@ def moat(q, side):
     for u in (12.6, 21.2, 26.):
         q.cbox(F, side * u - .65, side * u + .65, BED, -2.4, -.1, .6, s.trim, .1, skip="bd")
         q.cbox(F, side * u - .55, side * u + .55, -2.5, -1.5, -.1, .34, s.trim, .16, skip="bd")
-    # the court's edge
-    q.cbox(F, lo, hi, -.44, -.02, -.5, .2, s.trim, .06, skip="blr")
+    # the court's edge (in under its floor, which begins at z 0)
+    q.cbox(F, lo, hi, -.44, -.02, -1.05, .2, s.trim, .06, skip="blr")
     a, b = sorted((side * 6.95, side * 21.9))
     q.balustrade((a, -.56), (b, -.56), -.02, s.trim, high=1.02, step=.46, pier=3.0)
     for i in range(6):
@@ -307,7 +311,7 @@ def gable(q, side):
     q.window(F, big, s.trim, s.glass, ring=.42, front=.14, deep=.4, bars=(3, 3), n=11)
     q.mould([(lo, -.35), (hi, -.35)], [(0, 0), (.08, .03), (.17, .13), (.17, .22), (.1, .3), (0, .32)], s.trim, y=.02, side=1)
     q.corbels(F, lo + .2, hi - .2, EAVE - .3, s.trim, step=.9, wide=.3, high=.5, out=.42)
-    q.box(lo - .1, hi + .1, EAVE - .32, EAVE - .02, -1.05, 0., s.trim, .05, skip="b")
+    q.box(lo - .1, hi + .1, EAVE - .32, EAVE - .02, -1.05, 0., s.trim, .05, skip="f")
     # a horse-shoe over the light: the mews' sign
     a = np.linspace(-.72 * math.pi, .72 * math.pi, 15)
     q.tube(F.at(c + .4 * np.sin(a), 6.0 + .46 * np.cos(a), np.full(15, .16)), [.075 + .02 * math.cos(t) for t in a], s.gold, n=8)
@@ -398,7 +402,7 @@ def layout(parts):
             z = (BAYS[i] + BAYS[i + 1]) / 2
             lamps.append({"at": [round(side * (FACE_X - .54), 2), 3.8, z], "range": 7., "light": 0., "flame": .2})
     return {"id": COURT, "place": "왕궁 마차 회차장", "indoor": False, "materials": [], "pieces": pieces, "bodies": posts, "lamps": lamps, "banners": [], "horses": horses,
-            "pennant": {"at": [12., 14.05, 23.45], "width": 2.6, "height": 1.7}, "floor": floor, "signPost": {"model": MODEL, "part": "SignPost"}, "shade": P.SHADE}
+            "pennant": {"at": [12., 14.05, 23.45], "width": 2.6, "height": 1.7}, "floor": floor, "signPost": {"model": MODEL, "part": "SignPost"}, "shade": P.SHADE, "skies": P.SKIES}
 
 
 if __name__ == "__main__":

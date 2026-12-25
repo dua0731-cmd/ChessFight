@@ -106,7 +106,7 @@ def wheel(q, F, teeth, r, wide, phase, mat=BRASS, gold=GOLD, spokes=6, rim=None,
     q.grid(G, mat, N=np.stack([-(np.cos(a)[:, None] * F.u + np.sin(a)[:, None] * F.v)] * 2))
     if gold and r > .9:
         for way in (-1, 1) if not q.low else (-1,) if F.w[0] > 0 and F.o[0] > 0 else (1,):
-            turned(q, Frame(F.o, F.u, F.v * way, F.w * way), [(inner + rim * .25, h - .01), (inner + rim * .25, h + .035), (inner + rim * .62, h + .035), (inner + rim * .62, h - .01)], gold, n=n // 2 * 2)
+            turned(q, Frame(F.o, F.u, F.v * way, F.w * way), [(inner + rim * .62, h - .01), (inner + rim * .62, h + .035), (inner + rim * .25, h + .035), (inner + rim * .25, h - .01)], gold, n=n // 2 * 2)
     # the spokes, wide at both ends, a ring through them
     for i in range(spokes):
         t = phase + 2 * math.pi * (i + .5) / spokes
@@ -123,7 +123,7 @@ def wheel(q, F, teeth, r, wide, phase, mat=BRASS, gold=GOLD, spokes=6, rim=None,
             q.grid(G, mat, out=way * (s[0] * F.u + s[1] * F.v))
     if ring and not (q.low and r < 2):
         for way in (-1, 1):
-            turned(q, Frame(F.o, F.u, F.v * way, F.w * way), [(ring - .1, h * .5), (ring - .1, h * .8), (ring + .1, h * .8), (ring + .1, h * .5)], gold, n=36)
+            turned(q, Frame(F.o, F.u, F.v * way, F.w * way), [(ring + .1, h * .5), (ring + .1, h * .8), (ring - .1, h * .8), (ring - .1, h * .5)], gold, n=36)
         for rr_, sgn in ((ring - .1, -1), (ring + .1, 1)):
             G = np.stack([F.at(np.cos(a) * rr_, np.sin(a) * rr_, np.full(n + 1, w)) for w in (-h * .6, h * .6)])
             q.grid(G, gold, N=np.stack([sgn * (np.cos(a)[:, None] * F.u + np.sin(a)[:, None] * F.v)] * 2))
@@ -257,7 +257,7 @@ def pendulum(q, F, rod, r, top=True):
     L = Frame(F.at(0., -rod, 0.), F.u, F.v, F.w)
     turned(q, L, [(0., -.26), (r * .5, -.22), (r * .86, -.1), (r, 0.), (r * .86, .1), (r * .5, .22), (0., .26)], BRASS, n=40, crease=30)
     for way in (-1, 1):
-        turned(q, Frame(L.o, L.u, L.v * way, L.w * way), [(r * .64, .16), (r * .64, .225), (r * .74, .2), (r * .74, .13)], GOLD, n=36)
+        turned(q, Frame(L.o, L.u, L.v * way, L.w * way), [(r * .74, .13), (r * .74, .2), (r * .64, .225), (r * .64, .16)], GOLD, n=36)
         turned(q, Frame(L.o, L.u, L.v * way, L.w * way), [(r * .2, .2), (r * .18, .32), (0., .36)], GOLD, n=16)
     q.tube([L.at(0, -r - .3, 0), L.at(0, -r + .05, 0)], .05, GOLD, n=6)
     turned(q, Frame(F.o, F.u, F.v, F.w), [(0., -.16), (.2, -.16), (.2, .16), (0., .16)], GOLD, n=16)
@@ -304,7 +304,7 @@ class Works(U.Upper):
         turned(q, G, [(r + .42, -.05), (r + .42, .16), (r + .3, .26), (r + .1, .26), (r + .02, .14), (r - .06, .1)], GOLD, n=64)
         turned(q, G, [(r, .09), (0., .09)], IVORY, n=64)
         for a, b in ((r * .62, .02), (r * .95, .025)):
-            turned(q, G, [(a, .095), (a, .11), (a + b, .11), (a + b, .095)], GOLD, n=48)
+            turned(q, G, [(a + b, .095), (a + b, .11), (a, .11), (a, .095)], GOLD, n=48)
         for i in range(60 if not q.low else 12):
             t = 2 * math.pi * i / (60 if not q.low else 12)
             hour = q.low or i % 5 == 0
@@ -359,6 +359,8 @@ def brace(q, a, b, c, thick, deep, mat, n=9):
     strip(A + d, B + d, np.broadcast_to(side, A.shape), thick)
     strip(A - d, A + d, -nrm, deep)
     strip(B - d, B + d, nrm, deep)
+    for k, way in ((0, -1), (n - 1, 1)):                    # its ends, which do not always go right into what they hold
+        q.faces([[A[k] - d, A[k] + d, B[k] + d, B[k] - d]], mat, out=tan[k] * way)
 
 
 def machine_wall(q, side):
@@ -367,7 +369,7 @@ def machine_wall(q, side):
     F = facing("w" if side > 0 else "e", side * SIDE)
     for z in POSTS:
         q.box(*X(21.94, 23.1), 0., .75, z - .62, z + .62, STONE, .07, skip="d", puff=.3)
-        q.box(*X(21.96, 23.05), .73, .95, z - .55, z + .55, STONE, .06, skip="db")
+        q.box(*X(21.96, 23.05), .73, .95, z - .55, z + .55, STONE, .06, skip="d")
         q.box(*X(SIDE + .02, SIDE + .9), .9, BEAM[0] + .05, z - .42, z + .42, WOOD, .05, skip="dt")
         for y0, y1, g in ((.93, 1.45, .035), (1.5, 1.6, .06), (9.75, 9.9, .05), (BEAM[0] - .5, BEAM[0] - .3, .05)):
             q.box(*X(SIDE + .02 - g, SIDE + .9 + g), y0, y1, z - .42 - g, z + .42 + g, GOLD, .02, skip="")
@@ -455,7 +457,7 @@ def round_window(q, F, u, v, r):
         A = Frame(G.o, d, np.cross(F.w, d), F.w)
         q.cbox(A, .5, r, -.06, .06, -.47, -.34, WOOD, .02, skip="blr")
     for a in (.55, 1.9, r - .14):
-        turned(q, G, [(a - .09, -.46), (a - .09, -.32), (a + .09, -.32), (a + .09, -.46)], WOOD, n=40)
+        turned(q, G, [(a + .09, -.46), (a + .09, -.32), (a - .09, -.32), (a - .09, -.46)], WOOD, n=40)
 
 
 def balusters(q, x, z0, z1):
@@ -514,7 +516,7 @@ def roof(q):
         A = Frame((0., TOP + 1.1, MID), d, np.cross((0, -1, 0), d), (0, -1, 0))
         q.cbox(A, .3, r, -.07, .07, -.1, .12, BRASS, .02, skip="blr")
     for b in (.5, 2.2):
-        turned(q, about("y", (0., TOP + 1.1, MID)), [(b + .12, .1), (b + .12, -.14), (b - .12, -.14), (b - .12, .1)], BRASS, n=36)
+        turned(q, about("y", (0., TOP + 1.1, MID)), [(b - .12, .1), (b - .12, -.14), (b + .12, -.14), (b + .12, .1)], BRASS, n=36)
 
 
 def entry_wall(q, up):
@@ -524,6 +526,12 @@ def entry_wall(q, up):
     wins = [Hole(a * x, half, sill, spring) for a in (-1, 1)]
     up.wall(F, -SIDE - .4, SIDE + .4, 0., TOP, [DOOR] + wins)
     q.arch(F, DOOR, .72, STONE, n=17, front=.16, reveal=.5, r=.05, course=.95, key=.2, key_mat=GOLD)
+    # the back of the bridge's gate, which was made to be seen from the bridge: a hand and a half narrower than this arch,
+    # and between the two one saw the sky
+    gate, wide = Hole(DOOR.u, 4.28, 0., DOOR.spring, rise=3.93), DOOR.grown(.06)
+    n = 33 if not q.low else 17
+    ring = [np.vstack([[(h.u - h.half, 0.)], h.curve(n), [(h.u + h.half, 0.)]]) for h in (gate, wide)]
+    q.grid(np.stack([facing("n", .425).at(c[:, 0], c[:, 1], 0.) for c in ring]), STONE, out=(0, 0, 1))
     for h in wins:
         q.arch(F, h, .44, STONE, n=11, front=.12, reveal=.45, r=.045, course=.75, key=.1)
         q.cbox(F, h.u - h.half - .55, h.u + h.half + .55, h.v0 - .34, h.v0 + .02, -.45, .2, STONE, .05, skip="b", puff=.3)
@@ -542,7 +550,7 @@ def entry_wall(q, up):
     # the oak bar the noon bells hang from
     q.box(-5.4, 5.4, 14.2, 14.6, ENTRY + .85, ENTRY + 1.25, WOOD, .05)
     for a in (-1, 1):
-        q.box(a * 5.0 - .18, a * 5.0 + .18, 13.9, 14.25, ENTRY - .05, ENTRY + 1.35, WOOD, .04, skip="f")
+        q.box(a * 5.0 - .18, a * 5.0 + .18, 13.9, 14.25, ENTRY - .05, ENTRY + 1.35, WOOD, .04, skip="b")
         brace(q, (a * 5.0, 12.4, ENTRY + .1), (a * 5.0, 13.95, ENTRY + 1.1), (a * 5.0, 13.75, ENTRY + .3), .26, .26, WOOD)
 
 
@@ -577,7 +585,7 @@ def facade(q):
                 G = facing(way, at)
                 q.panel(G, *sorted((OUT - .9 - g, OUT + 4.)), y0, y1, STONE, cut=5.)
         u = a * (edge + 1.5)
-        q.box(u - 2.25, u + 2.25, 19.1, 19.6, OUT - 1.25, OUT + 3.4, STONE, .08, skip="d")
+        q.box(u - 2.25, u + 2.25, 19.1, 19.6, OUT - 1.25, OUT + 3.4, STONE, .08)
         q.hip(u - 2.1, u + 2.1, OUT - 1.1, OUT + 3.2, 19.6, 5.2, SLATE, inset=2.1, over=.3, rows=9)
         q.finial(u, 24.7, OUT + 1.05, 1.2, GOLD)
     q.cbox(F, -edge, edge, crest, crest + .42, -.4, .5, STONE, .07, skip="blr", puff=.3)

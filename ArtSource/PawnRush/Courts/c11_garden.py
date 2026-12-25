@@ -41,6 +41,9 @@ def arcade(q, side):
     for h in holes:
         q.arch(inner, h, .42, s.trim, n=9, front=.12, reveal=.72, r=.055, course=.68, key=.06, jamb=False)
         q.arch(outer, h, .42, s.trim, n=9, front=.12, reveal=0., r=.055, course=.68, key=.06, jamb=False)
+        # the piers' cheeks in the opening
+        for way, z in (("n", h.u - h.half), ("s", h.u + h.half)):
+            q.panel(facing(way, z), *sorted((side * 22.08, side * 22.79)), base - .02, h.spring + .02, s.wall)
         # the railing in it
         x0, x1 = sorted((side * 22.2, side * 22.66))
         q.box(x0, x1, base - .02, base + .14, h.u - 1.5, h.u + 1.5, s.trim, .03, skip="dbf")
@@ -59,6 +62,8 @@ def arcade(q, side):
         for F in (inner, outer):
             q.cbox(F, z - .52, z + .52, 3.05, 3.42, -.1, .17, s.trim, .045, skip="b")
             q.cbox(F, z - .34, z + .34, base, 3.05, -.1, .1, s.trim, .05, skip="bdt")
+            for e in (-1, 1):
+                q.panel(F, *sorted((z + e * .32, z + e * .512)), base, 3.1, s.wall)     # the piers are too narrow for a stone beside it
             q.cbox(F, z - .44, z + .44, base - .02, base + .34, -.1, .15, s.trim, .045, skip="bd")
     # the cornice and what stands on it
     p = [(0, 0), (.1, .04), (.2, .2), (.28, .28), (.28, .46), (.18, .52)]
@@ -122,6 +127,8 @@ def grounds(q, side):
     s = STYLE
     # the garden's shore terrace stops 18 cm short of the court's floor
     q.box(*sorted((side * 5.9, side * 22.4)), -.4, -.016, -.2, .06, s.apron, 0., skip="d")
+    # its stairs are single stones with a finger's width between them: one saw the sky at the foot of each step
+    q.faces([[(0., -.06, -4.47), (side * 5.97, -.06, -4.47), (side * 5.97, .73, -6.05), (0., .73, -6.05)]], "GC | cream stone warm", out=(0, .9, .45), tint=.3)
     lo, hi = sorted((side * (OUT + .3), side * 60.))
     q.panel(facing("up", LAWN), lo, hi, -1.02, 24.5, "GC | lawn", cut=9.)
     lo, hi = sorted((side * 22.5, side * 60.))
@@ -224,7 +231,7 @@ def layout(parts):
     posts = K.sign_posts(.16, 5.1, 2.86)
     lamps = P.gallery_lamps()
     return {"id": COURT, "place": "성문 앞 물의 정원", "indoor": False, "materials": [], "pieces": pieces, "bodies": posts, "lamps": lamps, "banners": [],
-            "pennant": {"at": [12., 14.05, 23.45], "width": 2.6, "height": 1.7}, "floor": floor, "signPost": {"model": MODEL, "part": "SignPost"}, "shade": P.SHADE}
+            "pennant": {"at": [12., 14.05, 23.45], "width": 2.6, "height": 1.7}, "floor": floor, "signPost": {"model": MODEL, "part": "SignPost"}, "shade": P.SHADE, "skies": P.SKIES}
 
 
 if __name__ == "__main__":

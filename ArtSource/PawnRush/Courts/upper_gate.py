@@ -464,9 +464,9 @@ class Upper(P.Front):
         y0, y1 = 1.25, CORNICE
         for a in (-1, 1):
             for x in (4.35, 6.35):
-                q.box(a * x - .6, a * x + .6, 0., .3, 24.06, 25.2, base, .05, skip="db")
-                q.box(a * x - .52, a * x + .52, .28, y0 - .16, 24.12, 25.1, base, .03, skip="dtb")
-                q.box(a * x - .62, a * x + .62, y0 - .18, y0, 24.04, 25.2, base, .05, skip="b")
+                q.box(a * x - .6, a * x + .6, 0., .3, 24.06, 25.2, base, .05, skip="df")
+                q.box(a * x - .52, a * x + .52, .28, y0 - .16, 24.12, 25.1, base, .03, skip="dtf")
+                q.box(a * x - .62, a * x + .62, y0 - .18, y0, 24.04, 25.2, base, .05, skip="f")
                 q.cbox(facing("s", 24.12), a * x - .36, a * x + .36, .42, y0 - .3, 0., .02, s.gold, .015, skip="b")
                 q.cbox(facing("s", 24.12), a * x - .31, a * x + .31, .47, y0 - .35, 0., .03, base, .015, skip="b")
                 column(q, a * x, 24.62, y0, y1, .43, stone, s.gold)
@@ -515,7 +515,7 @@ class Upper(P.Front):
         # what the games' progress bar and exit board hang on
         for a in (-1, 1):
             for y, u in ((6.2, 1.75), (5.55, 1.35)):
-                q.box(c + a * u - .04, c + a * u + .04, y - .04, y + .04, 23.42, FACE, s.gold, .012, skip="b")
+                q.box(c + a * u - .04, c + a * u + .04, y - .04, y + .04, 23.42, FACE, s.gold, .012, skip="f")
                 q.stud(F, c + a * u, y, .02, .11, s.gold)
         self.passage(side)
 

@@ -217,7 +217,7 @@ def armoury(q, side):
     B = facing("w" if side > 0 else "e", S.x(back))
     q.ashlar(B, z0, END, 0., 4.75, STONE, course=.95, block=1.5, depth=.05, r=.06, puff=.3)
     q.cbox(B, z0, END, 0., .82, -.1, .12, DEEP, .05, skip="bdlr")
-    for way, z in (("n", z0 + .02), ("s", END - .2)):               # the palace's gold band runs behind the north one
+    for way, z in (("n", z0 + .45), ("s", END - .2)):               # before the blind arch of the end's outside; the palace's gold band runs behind the north one
         q.ashlar(facing(way, z), *sorted((S.x(.3), S.x(back))), 0., 4.75, STONE, course=.95, block=1.3, depth=.05, r=.06, puff=.3)
     q.panel(facing("down", 4.75), *sorted((S.x(.2), S.x(back))), z0, END, OAK, cut=6.)
     for i, z in enumerate(sorted(PIERS + MID)):
@@ -295,6 +295,7 @@ def end(q, side):
     c = (lo + hi) / 2 - side * .35
     h = Hole(c, 1.45, .9, 2.75)
     q.ashlar(F, lo, hi, -.45, TOP, HONEY, course=.66, block=1.1, depth=.07, r=.05, jitter=.02, holes=[h], puff=.3)
+    q.panel(facing("n", z + .02), *sorted((S.x(-.14), S.x(.03))), -.45, TOP, HONEY[1])      # (where it stands out past the arcade's front: its back to the court)
     q.arch(F, h, .46, HONEY, n=11, front=.12, reveal=.4, r=.055, course=.62, key=.12, key_mat=STONE)
     I = F.moved(w=-.4)
     curve = h.curve(9)
@@ -380,7 +381,7 @@ def layout(parts):
     posts = K.sign_posts(.18, 5.3)
     return {"id": COURT, "place": "의장대 앞뜰", "indoor": False, "opens": ["Label 사열대 뒤 → 출구"], "materials": [], "pieces": pieces, "bodies": posts, "lamps": lamps, "banners": hung, "flags": flags, "people": people,
             "blinds": [{"under": "Content", "min": [-12.6, -12.6, 0.], "max": [12.6, -.02, 1.]}],
-            "pennant": {"at": [12., 14.05, 23.45], "width": 2.6, "height": 1.7}, "floor": floor, "signPost": {"model": MODEL, "part": "SignPost"}, "shade": P.SHADE}
+            "pennant": {"at": [12., 14.05, 23.45], "width": 2.6, "height": 1.7}, "floor": floor, "signPost": {"model": MODEL, "part": "SignPost"}, "shade": P.SHADE, "skies": P.SKIES}
 
 
 if __name__ == "__main__":

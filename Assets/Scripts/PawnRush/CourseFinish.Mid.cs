@@ -50,8 +50,10 @@ namespace ChessFight.PawnRush
                     // (GrandBanquetHallDressing.Entrance): the joints that were at 12.4 and 21.6 are at -3.2 and 6.
                     Box(stone, side < 0 ? -12.4f : -3.2f, 16f, -.45f, 2.64f, 32.16f, .98f);
                     Box(stone, side < 0 ? -21.6f : 6f, 16f, -.45f, 2.64f, 32.16f, .98f);
-                    Box(stone, side * 10.5f, 16f, 72.45f, 2.64f, 32.16f, .98f);
-                    Box(stone, side * 20.65f, 16f, 72.45f, 2.64f, 32.16f, .98f);
+                    // R1178: only .44 deep, the hall's side as it was: the mini-game's court behind this wall
+                    // (C24_Banquet, whose own entry wall begins .43 m behind the exit) has its piers and banners there.
+                    Box(stone, side * 10.5f, 16f, 72.18f, 2.64f, 32.16f, .44f);
+                    Box(stone, side * 20.65f, 16f, 72.18f, 2.64f, 32.16f, .44f);
                     for (int i = 0; i <= 7; ++i)
                     {
                         float z = 1.2f + i * (69.6f / 7f);

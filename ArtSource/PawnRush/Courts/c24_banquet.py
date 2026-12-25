@@ -212,10 +212,20 @@ def fender(q, side):
 
 
 def entry(q):
-    """Daylight behind the entry wall's windows (the banquet hall lies behind them)."""
-    F = facing("n", ENTRY - .42)
+    """Daylight behind the entry wall's windows (the banquet hall lies behind them), and the wall beside the arch one comes in by."""
+    F, S = facing("n", ENTRY - .42), facing("s", .05)
     for a in (-1, 1):
         q.panel(F, a * 16.7 - 2., a * 16.7 + 2., 3.9, 13.2, "PRC_SkyPane")
+        # the banquet hall's own end windows look out on the sky, as its others do, and not into this room
+        q.panel(S, a * 15.55 - 2.05, a * 15.55 + 2.05, 3.9, 13.2, "PRC_SkyPane")
+    # The arch is the hall's own exit, whose stone looks into the hall only: from here one saw past its ring (8 m, its middle at
+    # 8.85 m) into the hall's roof. Up to the frieze, whose walnut goes over the whole wall.
+    v = np.linspace(8.3, TOP - .28, 17 if not q.low else 9)
+    ring = np.sqrt(7.9 ** 2 - np.maximum(0., v - 8.85) ** 2)
+    N = facing("n", ENTRY + .05)
+    for a in (-1, 1):
+        rows = [np.stack([a * x, v], -1) for x in (ring, np.full(len(v), 9.35))]
+        q.grid(np.stack([N.at(p[:, 0], p[:, 1], 0.) for p in rows]), STONE, out=(0, 0, 1), uv=np.stack(rows))
 
 
 def outside(q):
@@ -328,7 +338,8 @@ def layout(parts):
             pieces.append(hall_piece("Pier %s%d" % (name, i), PIER, (x, 0., z), yaw, (.5, 1., 1.)))
             pieces.append(hall_piece("Banner %s%d" % (name, i), KING if i == 1 else BISHOP, (x, 0., z), yaw, (.5, 1., 1.)))
         pieces.append(hall_piece("Front window " + name, BAY, (side * 18.95, 0., 24.62), -90., (.5, 1., 1.), .7))
-        pieces.append(hall_piece("Entry window " + name, BAY, (side * 16.7, 0., ENTRY), 90., (.6, 1., 1.), .7))
+        # as flat as the piers beside it: at .6 its back stood in the banquet hall's own end window, before the glass
+        pieces.append(hall_piece("Entry window " + name, BAY, (side * 16.7, 0., ENTRY), 90., (.3, 1., 1.), .7))
         for i, u in enumerate((11.1, 22.3)):
             pieces.append(hall_piece("Entry pier %s%d" % (name, i), PIER, (side * u, 0., ENTRY), 90., (.3, 1., 1.)))
             pieces.append(hall_piece("Entry banner %s%d" % (name, i), KING if i == 0 else BISHOP, (side * u, 0., ENTRY), 90., (.3, 1., 1.)))
@@ -359,7 +370,9 @@ def layout(parts):
             "shifts": [{"name": "BH hall north exit back 044", "grow": [1.0012, 1.0012, 1.]}, {"name": "BH hall panel bay.003 043", "by": [0., -.004, 0.]}],
             "materials": slots, "pieces": pieces, "bodies": posts, "lamps": lamps,
             "fires": [{"at": [24.19, .45, HEARTH], "yaw": 0.}, {"at": [-24.19, .45, HEARTH], "yaw": 180.}],
-            "banners": [], "pennant": {"at": [12., 13.0, 24.1], "width": 2.5, "height": 3.3}, "floor": floor, "signPost": {"model": MODEL, "part": "SignPost"}}
+            "banners": [], "pennant": {"at": [12., 13.0, 24.1], "width": 2.5, "height": 3.3}, "floor": floor, "signPost": {"model": MODEL, "part": "SignPost"},
+            # out of the front windows, over the wing's roof (7.6 m), one sees the sky and not the next section's outside
+            "skies": [{"min": [-90., 7.66, 36.3], "max": [90., 75., 36.3]}]}
 
 
 if __name__ == "__main__":

@@ -156,7 +156,7 @@ def entry_wall(q, up):
         for x in (11.0, 19.6):
             R.quoins(q, F, a * x, 0., U.CORNICE, STONE)
         R.quoins(q, F, a * 21.9, 0., U.CORNICE, STONE, sides=(a > 0, a < 0))
-    R.band(q, [(SIDE, ENTRY), (-SIDE, ENTRY)], U.CORNICE, U.HIGH, STONE, side=-1)
+    R.band(q, [(SIDE, ENTRY), (-SIDE, ENTRY)], U.CORNICE, U.HIGH, STONE)
 
 
 def vaults(q):

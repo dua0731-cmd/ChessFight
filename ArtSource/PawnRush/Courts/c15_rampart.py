@@ -56,7 +56,7 @@ def rook(q, x, z, r, y, out=.72, n=9, high=.98, mat=STONE, rows=.5, ring=True):
         q.lathe(x, z, [(r - .02, -.13), (r + .09, -.11), (r + .09, .11), (r - .02, .13)], GOLD, y=y - .3, n=28 if r > 2 else 18)
     q.lathe(x, z, [(r - .02, -.1), (r + .07, 0), (r + out * .42, .3), (R - .08, .68), (R, .74), (R, .98)], TRIM, y=y, n=28 if r > 2 else 18, crease=30)
     q.drum(x, z, R - .06, y + .96, y + 1.9, mat, course=rows, block=.95 if r > 2 else .66, depth=.055, r=.05, jitter=.012, puff=.2)
-    q.lathe(x, z, [(R + .02, 1.86), (R + .08, 1.9), (R + .08, 2.02), (R - .56, 2.02), (R - .56, 1.3)], TRIM, y=y, n=28 if r > 2 else 18, crease=30)
+    q.lathe(x, z, [(R - .1, 1.86), (R + .02, 1.86), (R + .08, 1.9), (R + .08, 2.02), (R - .56, 2.02), (R - .56, 1.3)], TRIM, y=y, n=28 if r > 2 else 18, crease=30)
     q.lathe(x, z, [(R - .5, 1.32), (.01, 1.32)], DEEP, y=y, n=18)
     q.round_merlons(x, z, R + .02, y + 2., mat, n=n, fill=.58, high=high, thick=.56)
 
@@ -87,7 +87,7 @@ def ladders(q, S, z, y0):
         a = np.array([S.x(d), y0, z + dz])
         b = np.array([S.x(NICHE - .18), y0 + h, z + dz + tilt * h])
         for s in (-.27, .27):
-            q.beam(a + (0, 0, s), b + (0, 0, s), .085, .11, TIMBER, .02, skip="d")
+            q.beam(a + (0, 0, s), b + (0, 0, s), .085, .11, TIMBER, .02)
         n = 9 if not q.low else 5
         for k in range(1, n + 1):
             p = a + (b - a) * k / (n + .8)
@@ -244,6 +244,8 @@ def wall(q, side):
         q.cbox(G, a, b, 8.02, 8.2, -.62, .12, TRIM, .045, skip="")
         q.merlons(G, a + .1, b - .1, 8.2, STONE, wide=1.0, gap=.78, high=.86, thick=.52, r=.07, w1=.03)
         q.panel(facing("w" if side < 0 else "e", S.x(.14)), a, b, WALK, 8.1, STONE)
+        for way, z in (("s", a), ("n", b)):                         # its ends, at the stand and at the gate
+            q.panel(facing(way, z), *sorted((S.x(-.46), S.x(.14))), 6.78, 8.06, STONE)
     q.panel(facing("up", WALK), *sorted((S.x(-.4), S.x(BACK))), .02, END, FLAGS)
     q.cbox(F, .02, END, 6.12, 6.24, -.1, .1, GOLD, .02, skip="b")
 
@@ -447,7 +449,7 @@ def sign_post(q):
         q.box(x - .17, x + .17, -3.5, .86, -.17, .17, TIMBER, .03, skip="d")
         for y in (-3.1, -1.3, .5):
             q.box(x - .19, x + .19, y - .06, y + .06, -.19, .19, IRON, .012)
-        q.lathe(x, 0., [(.26, .84), (.26, .94), (.17, 1.0), (.15, 1.3), (.27, 1.42), (.27, 1.56), (.01, 1.56)], TRIM, n=12, crease=30)
+        q.lathe(x, 0., [(.12, .84), (.26, .84), (.26, .94), (.17, 1.0), (.15, 1.3), (.27, 1.42), (.27, 1.56), (.01, 1.56)], TRIM, n=12, crease=30)
         q.lathe(x, 0., [(.15, 1.22), (.185, 1.24), (.185, 1.3), (.15, 1.32)], GOLD, n=12)
         q.round_merlons(x, 0., .27, 1.55, TRIM, n=5, fill=.56, high=.15, thick=.1)
     q.box(-2.76, 2.76, .5, .74, -.08, .08, TIMBER, .025, skip="lr")
@@ -544,7 +546,7 @@ def layout(parts):
         materials += [{"slot": "z3_flag_banner_%03d" % i, "file": cloth + "PRC_StableBanner"}, {"slot": "z3_flag_gold_%03d" % i, "file": "PawnRushCarriageYard/Materials/RCY_Gold"}]
     return {"id": COURT, "place": "성채 안마당", "indoor": False, "materials": materials, "pieces": pieces, "bodies": bodies, "lamps": lamps, "banners": hung, "flags": flags,
             "opens": ["RR keep W", "RR keep E", "RR keep door lintel", "RR keep under the door"],
-            "pennant": {"at": [12., 14.05, 23.45], "width": 2.6, "height": 1.7}, "floor": floor, "signPost": {"model": MODEL, "part": "SignPost"}, "shade": P.SHADE}
+            "pennant": {"at": [12., 14.05, 23.45], "width": 2.6, "height": 1.7}, "floor": floor, "signPost": {"model": MODEL, "part": "SignPost"}, "shade": P.SHADE, "skies": P.SKIES}
 
 
 if __name__ == "__main__":

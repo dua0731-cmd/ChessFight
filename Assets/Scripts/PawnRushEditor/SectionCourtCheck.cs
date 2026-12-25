@@ -28,6 +28,7 @@ namespace ChessFight.PawnRush.Editor
     //   C5  what it costs: the same views with the court, and with the mini-game's own room and corridor as before R1178
     //   C6  what flickers: a picture against one taken 4 mm further on (faces laid on one another change places)
     //   C7  with -courtCost: what C5's time goes on, each view timed with one thing left out at a time
+    //   C8  the wall with the sky on it that hides the next section (SectionCourtSky): that it cannot be told from the sky
     // C1 and the first two pictures for every pair; the rest for each section's first mini-game. Nobody plays it: how it
     // looks and feels is for a person.
     //   Unity -batchmode -projectPath <copy> -executeMethod ChessFight.PawnRush.Editor.SectionCourtCheck.RunBatch -logFile <file>
@@ -269,13 +270,13 @@ namespace ChessFight.PawnRush.Editor
 
             // Each mini-game in the court of a section the match draws (12-25), both of a slot's courts shown. From the court's
             // near right corner, high up (the user, R562: "오른쪽 모서리 상단에서 찍어야 돼"), over the game to the wall with the
-            // great gate and both teams' doors; A a little to the left (a banner stand at the edge), E from higher up and a
-            // little nearer the middle, where the king's gate shows between the bookcases.
+            // great gate and both teams' doors; A a little to the left (a banner stand at the edge), E from right under
+            // the ceiling and nearer the middle, where the king's gate shows between the bookcases.
             static readonly Vector3 Corner = new Vector3(18.6f, 8.6f, 1.4f), Gates = new Vector3(-4f, 3.9f, 25f);
             static readonly (string game, string section, Vector3 eye, Vector3 target)[] Reveals =
             {
                 ("A", "1-2", Corner, new Vector3(-5.6f, 3.9f, 25f)), ("C", "1-1", Corner, Gates), ("D", "1-2", Corner, Gates),
-                ("B", "2-1", Corner, Gates), ("E", "2-4", new Vector3(14.4f, 10.8f, 1.4f), new Vector3(-3.2f, 2.6f, 24f)), ("F", "2-1", Corner, Gates),
+                ("B", "2-1", Corner, Gates), ("E", "2-4", new Vector3(10f, 11.5f, 1.3f), new Vector3(-1.6f, 2.6f, 24f)), ("F", "2-1", Corner, Gates),
                 ("G", "2-4", Corner, Gates), ("H", "2-1", Corner, Gates), ("I", "2-4", Corner, Gates), ("J", "2-4", Corner, Gates),
             };
 
@@ -496,6 +497,7 @@ namespace ChessFight.PawnRush.Editor
                 {
                     yield return Shot(pair, "3_corner", W(-19f, 8.5f, 3f), W(6f, 3f, 24f), 66f);
                     yield return Shot(pair, "4_back", W(0f, 4.2f, 23f), W(0f, 3.6f, -6f), 66f);
+                    if (dock != null && dock.Court != null) yield return Sky(pair, dock.Court);
                     yield return Bright(pair);
                 }
                 Time.timeScale = 1f;
@@ -759,6 +761,83 @@ namespace ChessFight.PawnRush.Editor
                 var pixels = into.GetPixels32();
                 foreach (var p in pixels) sum += .2126 * p.r + .7152 * p.g + .0722 * p.b;
                 return (float)(sum / pixels.Length / 255);
+            }
+
+            // ----------------------------------------------------------------------------------------------- C8: the sky's wall
+
+            // Up at the sky from the section, and from the court over (or out of) its front, on either side.
+            static readonly (string name, Vector3 eye, Vector3 target)[] Skyward =
+            {
+                ("middle", new Vector3(0f, 4.2f, -6f), new Vector3(0f, 10f, 24f)),
+                ("left", new Vector3(-17f, 4.5f, 5f), new Vector3(-19.5f, 9.5f, 25f)),
+                ("right", new Vector3(17f, 4.5f, 5f), new Vector3(19.5f, 9.5f, 25f)),
+            };
+
+            // With nothing behind the wall the picture is to be the same with it and without: another blue, or a seam at its
+            // edge, would show. And what it hides: how much of the picture the next section takes up without it.
+            IEnumerator Sky(string pair, Transform court)
+            {
+                var walls = court.GetComponentsInChildren<SectionCourtSky>(true).Select(s => s.GetComponent<Renderer>()).Where(r => r != null).ToList();
+                if (walls.Count == 0) yield break;
+                var beyond = round.Sections.Skip(2).Cast<Component>().Concat(round.Corridors.Where(c => c != null)).SelectMany(c => c.GetComponentsInChildren<Renderer>(true))
+                    .Where(r => !r.forceRenderingOff).ToList();
+                float most = 0f;
+                string said = "";
+                foreach (var view in Skyward)
+                {
+                    Stand(view);
+                    GameProbes.Now(eye);
+                    foreach (var r in beyond) r.forceRenderingOff = true;
+                    for (int i = 0; i < 6; i++) { Draw(full); yield return null; }
+                    var with = Taken();
+                    foreach (var w in walls) w.forceRenderingOff = true;
+                    yield return null;
+                    var without = Taken();
+                    float apart = Apart(with, without, out _);
+                    most = Mathf.Max(most, apart);
+                    foreach (var r in beyond) r.forceRenderingOff = false;
+                    for (int i = 0; i < 3; i++) { Draw(full); yield return null; }
+                    var bare = Taken();
+                    File.WriteAllBytes(Path.Combine(Folder, pair + "_9_sky_" + view.name + "_without_wall.jpg"), fullRead.EncodeToJPG(88));
+                    foreach (var w in walls) w.forceRenderingOff = false;
+                    yield return null;
+                    Apart(bare, Taken(), out float hides);
+                    File.WriteAllBytes(Path.Combine(Folder, pair + "_9_sky_" + view.name + ".jpg"), fullRead.EncodeToJPG(88));
+                    said += "; " + view.name + " " + F(apart) + ", hides " + F(hides * 100f) + " %";
+                }
+                bool drawn = walls.All(w => w.enabled && w.gameObject.activeInHierarchy);
+                Check("C8 " + pair + " sky's wall", drawn && most <= 2f, (drawn ? "" : "not drawn; ") + "most a block of 16 x 16 differs by with nothing behind it, of 255: " + F(most) + said);
+            }
+
+            Color32[] Taken()
+            {
+                Draw(full);
+                Read(full, fullRead);
+                return fullRead.GetPixels32();
+            }
+
+            // The most any block of 16 x 16 pixels differs by in one of its colours' means, and the part of the picture that
+            // differs to the eye.
+            static float Apart(Color32[] a, Color32[] b, out float share)
+            {
+                const int Size = 16;
+                float most = 0f;
+                int changed = 0;
+                for (int y = 0; y + Size <= Height; y += Size)
+                    for (int x = 0; x + Size <= Width; x += Size)
+                    {
+                        int r = 0, g = 0, bl = 0;
+                        for (int j = 0; j < Size; j++)
+                            for (int i = 0; i < Size; i++)
+                            {
+                                Color32 p = a[(y + j) * Width + x + i], q = b[(y + j) * Width + x + i];
+                                r += p.r - q.r; g += p.g - q.g; bl += p.b - q.b;
+                                if (Mathf.Abs(p.r - q.r) + Mathf.Abs(p.g - q.g) + Mathf.Abs(p.b - q.b) > 18) changed++;
+                            }
+                        most = Mathf.Max(most, Mathf.Max(Mathf.Abs(r), Mathf.Max(Mathf.Abs(g), Mathf.Abs(bl))) / (float)(Size * Size));
+                    }
+                share = changed / (float)(Width * Height);
+                return most;
             }
 
             // ----------------------------------------------------------------------------------------------- C5: what it costs

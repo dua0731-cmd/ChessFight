@@ -81,7 +81,7 @@ def entry_wall(q, up):
         U.pilaster(q, F, a * 3.62, 0., 4.75, .42, .4, PIER, GOLD)
     q.cbox(F, -DOOR - .34, DOOR + .34, 4., 4.34, -.7, .2, STONE, .04, skip="b")
     q.cbox(F, -DOOR - .42, DOOR + .42, 4.34, 4.42, -.1, .12, GOLD, .02, skip="b")
-    U.entablature(q, [(4.3, ENTRY), (4.3, ENTRY + .42), (-4.3, ENTRY + .42), (-4.3, ENTRY)], 4.75, .8, STONE, GOLD, side=-1, k=.8)
+    U.entablature(q, [(4.3, ENTRY), (4.3, ENTRY + .42), (-4.3, ENTRY + .42), (-4.3, ENTRY)], 4.75, .8, STONE, GOLD, k=.8)
     q.panel(facing("down", 4.75), -4.3, 4.3, ENTRY, ENTRY + .42, STONE)
     q.panel(facing("up", 5.5), -4.4, 4.4, ENTRY, ENTRY + .5, STONE)
     for a in (-1, 1):
@@ -93,7 +93,7 @@ def entry_wall(q, up):
         for x in (6.2, 15.8, 21.95):
             U.pilaster(q, F, a * x, U.DADO, U.CORNICE, .44, .36, PIER, GOLD)
         up.dado(*sorted((a * 4.3, a * 22.6)), F=facing("n", 1.02), mat=WALNUT, cap=GOLD)
-    U.entablature(q, [(22.6, ENTRY), (-22.6, ENTRY)], U.CORNICE, U.HIGH, STONE, GOLD, side=-1)
+    U.entablature(q, [(22.6, ENTRY), (-22.6, ENTRY)], U.CORNICE, U.HIGH, STONE, GOLD)
     q.panel(facing("up", -.02), -DOOR - .4, DOOR + .4, -.6, .8, STONE)
 
 

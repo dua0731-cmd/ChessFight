@@ -181,12 +181,13 @@ namespace ChessFight.PawnRush
         static List<GfxMapLights.Fixture> PictureLamps(List<GfxMapLights.Fixture> plan)
         {
             const float exit = 160f;      // the gallery's exit in its own frame: the court's z 0
+            var strength = new[] { 3f, 6f, 9f, 13f, 20f };
             for (int i = 0; i < PortraitGalleryTimes.PartitionZ.Length; i++)
                 plan.Add(new GfxMapLights.Fixture
                 {
                     Layer = "wash", Note = "The gallery's portrait wall " + (i + 1), Type = LightType.Spot,
                     At = new Vector3(0f, 4.9f, PortraitGalleryTimes.PartitionZ[i] - exit - 1.9f), Aim = new Vector3(0f, -3.1f, 1.9f),
-                    Color = Candle, Intensity = 3f + 3f * i, Range = 10f, Angle = 135f, Inner = 80f,
+                    Color = Candle, Intensity = strength[Mathf.Min(i, strength.Length - 1)], Range = 10f, Angle = 135f, Inner = 80f,
                 });
             return plan;
         }

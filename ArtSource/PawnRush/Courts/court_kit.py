@@ -14,6 +14,7 @@
 #
 # Vertex colours (attribute "HM") are what the garden's weathered stone reads (RoyalWaterGardenBuilder.Concept.cs, R480):
 # R the piece's own shade (.5 none), G grime, B moss, A water streaks. Other materials ignore them.
+import contextlib
 import hashlib
 import json
 import math
@@ -155,6 +156,15 @@ class Kit:
     @property
     def low(self):
         return self.lod > 0
+
+    @contextlib.contextmanager
+    def aside(self, seed=1):
+        """What is built in here draws its chances from a row of its own: everything after it comes out as it did before."""
+        rng, self.rng = self.rng, np.random.default_rng(seed)
+        try:
+            yield self
+        finally:
+            self.rng = rng
 
     def mat(self, name):
         if name not in self.mats:
@@ -497,6 +507,11 @@ class Kit:
                 j = (i + 1) % 4
                 low = norm(mid * .45 + edge)
                 self.faces(np.stack([A[:, i], A[:, j], B[:, j], B[:, i]], 1), mat, N=np.stack([low, low, NB[:, j], NB[:, i]], 1), tint=tint, moss=moss, grime=.4)
+            # its stones' beds in to the core: a stone's corner stands out over the course under it, and past the corner one
+            # saw through the hollow tower, to the sky
+            if not self.low:
+                for y, R, way in ((a, ra, -up), (b, rb, up)):
+                    self.faces(np.stack([P(a0, y, R), P(a1, y, R), P(a1, y, R * core * .9), P(a0, y, R * core * .9)], 1), mat, out=way, tint=tint, moss=moss, grime=.6)
 
     def cbox(self, F, u0, u1, v0, v1, w0, w1, mat, r=.03, skip="", puff=.12, tint=None, moss=0., along=None):
         """A block with worn edges all round. skip: the sides nobody sees: l r (u), d t (v), b f (w). along: the grain's way
@@ -609,6 +624,8 @@ class Kit:
                 grow = norm(np.array([o[i] + o[i + 1] - c[i] - c[i + 1]]))[0] * ring * .28
                 d, e = d + grow, e + grow
                 a, b = a - grow * .35, b - grow * .35
+                # (it hangs under its neighbours: the back of that part, seen on the way out)
+                self.faces([[F.at(*p, back) for p in (a, b, c[i + 1], c[i])]], m, out=-F.w, tint=.5)
             self._stone(F, np.array([a, b, d, e]), f, back, m, ang, tint)
         # inside of the arch, from the stones' backs in (over their own undersides it would flicker)
         s = hole.curve(max(4, n))
@@ -835,8 +852,9 @@ class Kit:
                 inner = np.stack([x + cs * (r0 - lip * 1.1), np.full(n, y0 - .01), z + sn * (r0 - lip * 1.1)], -1)
                 self.grid(np.stack([inner, foot]), mat, out=None, N=np.broadcast_to(np.array([0, -1., 0]), (2, n, 3)), closed=True, tint=.2)
 
-    def slope(self, a, b, c, d, mat, rows=8, lip=.05, columns=1):
-        """A roof slope from its eave a-b to its ridge d-c (a triangle where c = d), in courses."""
+    def slope(self, a, b, c, d, mat, rows=8, lip=.05, columns=1, under=None):
+        """A roof slope from its eave a-b to its ridge d-c (a triangle where c = d), in courses. under: what its underside is
+        of, where one looks up into it."""
         a, b, c, d = (np.asarray(p, float) for p in (a, b, c, d))
         rows = max(2, rows // 2) if self.low else rows
         up = norm(np.cross(b - a, d - a) if np.linalg.norm(np.cross(b - a, d - a)) > 1e-6 else np.cross(b - a, c - a))
@@ -854,6 +872,8 @@ class Kit:
             if low[1] > 0:
                 low = -low
             self.faces([[p0 - up * .01, p1 - up * .01, p1 + up * lip, p0 + up * lip]], mat, out=low, tint=.2)
+        if under:
+            self.faces([[p - up * .01 for p in (a, b, c, d)]], under, out=-up, tint=.4)
 
     def ridge(self, a, b, mat, r=.09, n=6):
         self.tube([a, b], r, mat, n=n)
@@ -905,18 +925,19 @@ class Kit:
         w = step - gap
         for i in range(n):
             a = u0 + i * step
-            self.cbox(F, a, a + w, v, v + high, w1 - thick, w1, mat, r, skip="d")
+            # (with their undersides: they stand out over what is under them, and one looks up at them)
+            self.cbox(F, a, a + w, v, v + high, w1 - thick, w1, mat, r)
             if cap:
-                self.cbox(F, a - .06, a + w + .06, v + high - .02, v + high + .16, w1 - thick - .06, w1 + .06, cap, .04, skip="d")
+                self.cbox(F, a - .06, a + w + .06, v + high - .02, v + high + .16, w1 - thick - .06, w1 + .06, cap, .04)
 
     def round_merlons(self, x, z, r, y, mat, n=10, fill=.6, high=1., thick=.45, cap=None):
         for i in range(n):
             a = 2 * math.pi * i / n
             F = Frame((x + math.cos(a) * r, y, z + math.sin(a) * r), (-math.sin(a), 0, math.cos(a)), (0, 1, 0), (math.cos(a), 0, math.sin(a)))
             w = 2 * math.pi * r / n * fill
-            self.cbox(F, -w / 2, w / 2, 0, high, -thick, 0, mat, .045, skip="d")
+            self.cbox(F, -w / 2, w / 2, 0, high, -thick, 0, mat, .045)
             if cap:
-                self.cbox(F, -w / 2 - .05, w / 2 + .05, high - .02, high + .13, -thick - .05, .05, cap, .035, skip="d")
+                self.cbox(F, -w / 2 - .05, w / 2 + .05, high - .02, high + .13, -thick - .05, .05, cap, .035)
 
     def corbels(self, F, u0, u1, v, mat, step=.7, wide=.3, high=.55, out=.42, r=.03):
         """A row of brackets under a ledge whose underside is at v."""
@@ -952,7 +973,7 @@ class Kit:
             if (i == 0 and not ends[0]) or (i == k and not ends[1]):
                 continue
             self.cbox(F, s - w, s + w, 0, high + .02, -w, w, mat, .035, skip="d")
-            self.cbox(F, s - w - .06, s + w + .06, high, high + .14, -w - .06, w + .06, rail, .04, skip="d")
+            self.cbox(F, s - w - .06, s + w + .06, high, high + .14, -w - .06, w + .06, rail, .04)
             self.cbox(F, s - w - .05, s + w + .05, 0, .16, -w - .05, w + .05, mat, .03, skip="d")
             if ball:
                 q = F.at(s, high + .13, 0)
@@ -960,8 +981,9 @@ class Kit:
                 self.ball(q[0], q[1] + .24, q[2], .18, ball, n=12)
         for i in range(k):
             s, e = spots[i] + (w if ends[0] or i else 0), spots[i + 1] - (w if ends[1] or i < k - 1 else 0)
-            self.cbox(F, s, e, 0, .15, -.17, .17, mat, .03, skip="dlr")
-            self.cbox(F, s, e, high - .14, high, -.18, .18, rail, .04, skip="lr")
+            hid = ("l" if ends[0] or i else "") + ("r" if ends[1] or i < k - 1 else "")       # hidden by the piers they run into
+            self.cbox(F, s, e, 0, .15, -.17, .17, mat, .03, skip="d" + hid)
+            self.cbox(F, s, e, high - .14, high, -.18, .18, rail, .04, skip=hid)
             m = max(1, int(round((e - s) / step)))
             for j in range(m):
                 q = F.at(s + (e - s) * (j + .5) / m, 0, 0)
@@ -1012,6 +1034,12 @@ class Kit:
                 self.faces([[F.at(u, hole.v0, w + thick - .03), F.at(u, v1, w + thick - .03), F.at(inner, v1 - g, w + thick), F.at(inner, hole.v0, w + thick)]], wood, out=F.w + face * F.u, tint=tint * .5)
         if not self.low or True:
             self.panel(F, hole.u - hole.half, hole.u + hole.half, hole.v0, hole.spring, wood, w=w + thick - .04, tint=.05)
+            if hole.shape != "square":           # and behind the planks in the arch
+                o = np.array([hole.u, hole.spring])
+                c = o + (hole.curve(9) - o) * 1.04      # (into the rim: its chords would leave a hair's breadth open)
+                P = F.at(c[:, 0], c[:, 1], w + thick - .04)
+                mid = F.at(hole.u, hole.spring, w + thick - .04)
+                self.faces(np.array([[mid, P[i], P[i + 1]] for i in range(len(P) - 1)]), wood, out=F.w, tint=.05)
         for i in range(straps):
             v = hole.v0 + (hole.spring - hole.v0) * (i + .6) / straps
             for side in (-1, 1):
@@ -1036,7 +1064,7 @@ class Kit:
         for i in range(6):
             a = 2 * math.pi * i / 6
             self.tube([(x + math.cos(a) * .105 * k, y + .1 * k, z + math.sin(a) * .105 * k), (x + math.cos(a) * .15 * k, y + .45 * k, z + math.sin(a) * .15 * k)], .014 * k, iron, n=4)
-        self.lathe(x, z, [(.2 * k, .44 * k), (.19 * k, .48 * k), (.1 * k, .6 * k), (.04 * k, .64 * k), (.05 * k, .7 * k), (.01, .76 * k)], iron, y=y, n=8, crease=25)
+        self.lathe(x, z, [(.12 * k, .45 * k), (.2 * k, .44 * k), (.19 * k, .48 * k), (.1 * k, .6 * k), (.04 * k, .64 * k), (.05 * k, .7 * k), (.01, .76 * k)], iron, y=y, n=8, crease=25)
 
     def stud(self, F, u, v, w, r, mat):
         """A round nail head on a face."""

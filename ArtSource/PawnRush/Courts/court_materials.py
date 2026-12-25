@@ -142,6 +142,18 @@ def paint():
     print(rel)
 
 
+def sky():
+    """The sky's wall (SectionCourtSky): the game's sky material on the wall's shader."""
+    t = open(os.path.join(K.ROOT, "Assets/Resources/Gfx/GfxSky.mat"), encoding="utf8").read()
+    shader = re.search("guid: ([0-9a-f]+)", open(os.path.join(K.ROOT, "Assets/Shaders/URP/GfxSkyWall.shader.meta"), encoding="utf8").read()).group(1)
+    t = t.replace("m_Name: GfxSky", "m_Name: PRC_SkyWall")
+    t = re.sub(r"(m_Shader: \{fileID: 4800000, guid: )[0-9a-f]+", r"\g<1>" + shader, t)
+    rel = FOLDER + "/PRC_SkyWall.mat"
+    K.write(rel, t)
+    K.write(rel + ".meta", META % K.guid(rel))
+    print(rel)
+
+
 META = """fileFormatVersion: 2
 guid: %s
 NativeFormatImporter:
@@ -157,6 +169,7 @@ if __name__ == "__main__":
         K.folder(f)
     flags()
     paint()
+    sky()
     for name, row in TABLE.items():
         rel = "%s/%s.mat" % (FOLDER, name)
         K.write(rel, text(name, *row))

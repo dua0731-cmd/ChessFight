@@ -53,6 +53,8 @@ def slates(q, a, b, c, d, wide=.62, high=.5):
     rise = np.linalg.norm((c + d) / 2 - (a + b) / 2)
     rows, up = max(1, int(round(rise / high))), norm(np.cross(b - a, (c + d) / 2 - a))
     up = up if up[1] > 0 else -up
+    if not q.low:       # the roof under them: between two slates one saw the sky
+        q.faces([[p - up * .012 for p in (a, b, c, d)]], "GC | gate blue dark", out=up, tint=.4)
     for r in range(rows):
         t0, t1 = r / rows, (r + 1.16) / rows if r < rows - 1 else 1.
         p0, p1, q0, q1 = a + (d - a) * t0, b + (c - b) * t0, a + (d - a) * t1, b + (c - b) * t1
@@ -80,15 +82,17 @@ def slates(q, a, b, c, d, wide=.62, high=.5):
             q.faces([[F0 - up * .01, F1 - up * .01, F1 + up * lift, F0 + up * lift]], SLATE, out=low, uv=np.array([[(x0, y0), (x1, y0), (x1, y0 + .04), (x0, y0 + .04)]]))
 
 
-def bale(q, x, y, z, along=(0, 0, 1.), size=(1.45, .62, .82)):
-    """A hay bale lying on y: rounded straw, cut ends, two twines."""
+def bale(q, x, y, z, along=(0, 0, 1.), size=(1.45, .62, .82), hung=False):
+    """A hay bale lying on y (or hung there, its underside in view): rounded straw, cut ends, two twines."""
     u, v = norm(np.asarray(along, float)), np.array([0, 1., 0])
     F = Frame((x, y, z), u, v, np.cross(u, v))
     l, h, w = size
     l *= .96 + .08 * q.rng.random()
-    q.cbox(F, -l / 2, l / 2, 0., h, -w / 2, w / 2, STRAW, .09, skip="lrd", puff=.5)
+    r = .09
+    q.cbox(F, -l / 2, l / 2, 0., h, -w / 2, w / 2, STRAW, r, skip="lr" if hung else "lrd", puff=.5)
+    rim = [(h - r, w / 2), (h, w / 2 - r), (h, -w / 2 + r), (h - r, -w / 2)] + ([(r, -w / 2), (0., -w / 2 + r), (0., w / 2 - r), (r, w / 2)] if hung else [(0., -w / 2), (0., w / 2)])
     for s in (-1, 1):
-        q.faces([[F.at(s * l / 2, a, b) for a, b in ((.03, -w / 2 + .03), (.03, w / 2 - .03), (h - .05, w / 2 - .05), (h - .05, -w / 2 + .05))]], STRAW_END, out=F.u * s)
+        q.faces([[F.at(s * l / 2, a, b) for a, b in rim]], STRAW_END, out=F.u * s)
     if not q.low:
         for s in (-.27, .27):
             q.cbox(F, s * l - .018, s * l + .018, -.005, h + .012, -w / 2 - .012, w / 2 + .012, TWINE, .02, skip="lrd")
@@ -210,9 +214,9 @@ def boxes(q, side):
     q.ashlar(back, START, END, 0., 3.4, STONE, course=.62, block=.86, depth=.04, r=.045, jitter=.012, puff=.34)
     q.panel(facing("down", 3.34), *sorted((S.x(.3), S.x(DEEPNESS))), START, END, BOARDS, cut=6.)
     for z in np.arange(1.1, 24.6, 1.18):
-        S.box(.4, DEEPNESS, 3.08, 3.36, z - .1, z + .1, TIMBER, .025, skip="tno")
-    for way, z in (("n", START + .02), ("s", END - .25)):          # the palace's gold band runs behind the north one
-        q.ashlar(facing(way, z), *sorted((S.x(.42), S.x(DEEPNESS))), 0., 3.4, STONE, course=.62, block=.86, depth=.04, r=.045, puff=.34)
+        S.box(.4, DEEPNESS, 3.08, 3.36, z - .1, z + .1, TIMBER, .025, skip="to")
+    for way, z, d in (("n", START + .02, .02), ("s", END - .25, .42)):     # the palace's gold band runs behind the north one
+        q.ashlar(facing(way, z), *sorted((S.x(d), S.x(DEEPNESS))), 0., 3.4, STONE, course=.62, block=.86, depth=.04, r=.045, puff=.34)
     for a, b in ((START, STEP), (STEP, END)):
         q.panel(facing("up", floor_at(b) - .02), *sorted((S.x(-.3), S.x(DEEPNESS))), a, b, BEDDING)     # under the palace's apron (.388), not on it
     q.cbox(facing("s", STEP - .22), *sorted((S.x(.44), S.x(DEEPNESS))), -.02, .39, -.3, .02, DEEP, .04, skip="bd")
@@ -272,9 +276,18 @@ def loft(q, side):
             z += 1.5
     # the roof's boards from below, its rafters' tails under the eave
     up = np.array([S.x(RIDGE[0]) - S.x(EAVE[0]), RIDGE[1] - EAVE[1]])
-    A, B = (S.x(EAVE[0]), EAVE[1] - .03, START - .5), (S.x(EAVE[0]), EAVE[1] - .03, END)
-    C, D = (S.x(RIDGE[0]), RIDGE[1] - .03, END), (S.x(RIDGE[0]), RIDGE[1] - .03, START - .5)
-    q.faces([[A, B, C, D]], BOARDS, out=(0, -1., 0), uv=np.array([[(0, 0), (B[2] - A[2], 0), (B[2] - A[2], 5.), (0, 5.)]]))
+    def under(z0, z1, lo, hi, t=0.):
+        """The boards under a slope from its eave lo (t: from how far up) to its ridge."""
+        d, y = lo[0] + (hi[0] - lo[0]) * t, lo[1] + (hi[1] - lo[1]) * t - .03
+        P = [(S.x(d), y, z0), (S.x(d), y, z1), (S.x(hi[0]), hi[1] - .03, z1), (S.x(hi[0]), hi[1] - .03, z0)]
+        q.faces([P], BOARDS, out=(0, -1., 0), uv=np.array([[(z0, 5. * t), (z1, 5. * t), (z1, 5.), (z0, 5.)]]))
+    under(START - .5, HOIST - 2.3, EAVE, RIDGE)
+    under(HOIST - 2.3, HOIST + 2.3, EAVE, RIDGE, .62)       # the hoist's gable comes through under this
+    under(HOIST + 2.3, END, EAVE, RIDGE)
+    under(START - .5, START + .05, BACK, RIDGE)
+    # the loft's south end from within, up to the roof
+    top = lambda d: EAVE[1] + (RIDGE[1] - EAVE[1]) * (d - EAVE[0]) / (RIDGE[0] - EAVE[0]) - .03
+    q.faces([[(S.x(.03), LOFT, START + .03), (S.x(1.97), LOFT, START + .03), (S.x(1.97), top(1.97), START + .03), (S.x(.03), top(.03), START + .03)]], PLANKS, out=(0, 0, 1.), along=(0, 1., 0))
     slope = norm(np.array([up[0], up[1], 0.]))
     for z in np.arange(.0, 24.6, 1.18):
         if abs(z - HOIST) < 2.1:
@@ -314,7 +327,7 @@ def gable(q, side):
     q.ashlar(F, lo, hi, -.45, 3.3, STONE, course=.62, block=.86, depth=.05, r=.045, jitter=.012, puff=.34)
     for i in range(6):
         w = (.8, .55)[i % 2]
-        q.cbox(F, *sorted((S.x(-.02), S.x(w))), -.45 + i * .62, -.45 + (i + 1) * .62, -.3, .1, TRIM, .055, skip="b")
+        q.cbox(F, *sorted((S.x(-.02), S.x(w))), -.45 + i * .62, -.45 + (i + 1) * .62, -.3, .1, TRIM, .055)
     q.cbox(F, *sorted((S.x(-.1), S.x(BACK[0]))), 3.26, 3.6, -.3, .1, TIMBER, .035)
     def top(d):
         lo_, hi_ = (EAVE, RIDGE) if d < RIDGE[0] else (RIDGE, BACK)
@@ -406,7 +419,7 @@ def load(q, side):
     drop = 1.05
     q.tube([(0, -.1, 0), (0, -drop, 0)], .02, ROPE, n=5)
     y = -drop - 1.1
-    bale(q, 0, y, 0, along=(0, 0, 1.))
+    bale(q, 0, y, 0, along=(0, 0, 1.), hung=True)
     for s in (-.39, .39):
         q.tube([(0, -drop, 0), (0, y + .63, s)], .017, ROPE, n=4)
         q.box(-.43, .43, y - .012, y + .634, s - .022, s + .022, ROPE, .008)
@@ -458,7 +471,9 @@ def mass(q, side):
     q.ashlar(F, a, b, -.36, 1.24, STONE, course=.53, block=.86, depth=.05, r=.05, jitter=.012, puff=.34)
     N = facing("n", -.12)
     q.ashlar(N, a, b, -.02, 1.24, STONE, course=.42, block=.86, depth=.05, r=.05, jitter=.012, puff=.34)
-    q.cbox(F, a, b, 1.2, 1.36, -.8, .06, TRIM, .04, skip="lr")
+    q.cbox(F, a, b, 1.2, 1.36, -.8, .06, TRIM, .04, skip="r" if side > 0 else "l")
+    q.panel(facing("w" if side > 0 else "e", side * 8.62), -.8, -.12, -.36, 1.24, STONE)         # its end to the way in
+    q.panel(facing("up", -.015), a, b, -.13, .1, DEEP)                                          # its foot, in under the court's floor
     q.merlons(F, a + .1, b - .1, 1.36, STONE, wide=1.0, gap=.98, high=.72, thick=.72, r=.07, w1=.02)
     # the outer side
     G = facing("e" if side > 0 else "w", out)
@@ -583,7 +598,7 @@ def layout(parts):
     for i in range(1, 6):
         materials += [{"slot": "z3_flag_banner_%03d" % i, "file": "PawnRushCourts/Materials/PRC_StableBanner"}, {"slot": "z3_flag_gold_%03d" % i, "file": "PawnRushCarriageYard/Materials/RCY_Gold"}]
     return {"id": COURT, "place": "출정 마장", "indoor": False, "materials": materials, "pieces": pieces, "bodies": bodies, "lamps": lamps, "banners": [], "people": people,
-            "pennant": {"at": [12., 14.05, 23.45], "width": 2.6, "height": 1.7}, "floor": floor, "signPost": {"model": MODEL, "part": "SignPost"}, "shade": P.SHADE}
+            "pennant": {"at": [12., 14.05, 23.45], "width": 2.6, "height": 1.7}, "floor": floor, "signPost": {"model": MODEL, "part": "SignPost"}, "shade": P.SHADE, "skies": P.SKIES}
 
 
 if __name__ == "__main__":
