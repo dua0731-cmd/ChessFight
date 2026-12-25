@@ -1,7 +1,7 @@
 # R1153 (rook rampart): commits the rampart's models, pictures, materials and sounds to the work branch from this PC, because the cloud container cannot
 # reach GitHub's LFS check. Works in a small worktree of its own without a checkout; the project folder's own files, branch and index stay as they are.
 #   powershell -NoProfile -ExecutionPolicy Bypass -File rampart_push.ps1 -Pass 7            (-Dry: everything but the push)
-param([Parameter(Mandatory = $true)][string]$Pass, [switch]$Dry, [string]$Mine = 'claude/project-thread-24rktz')
+param([Parameter(Mandatory = $true)][string]$Pass, [switch]$Dry, [string]$Mine = 'claude/project-thread-rk73y4')
 $ErrorActionPreference = 'Stop'
 $root = 'C:\Users\trews\OneDrive\Desktop\chess5555\ChessFight'
 $here = Join-Path $root 'Logs\rampart_unity'
