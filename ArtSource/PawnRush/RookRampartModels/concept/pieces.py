@@ -243,6 +243,37 @@ LIGHT: perfectly even soft light, no shadows, no highlights, no darker or lighte
 Stylized, soft and hand-painted, as in a real-time party game. Not photorealistic. No objects, no text, no frame.
 """
 
+# Real stone (12-25, dy after the first pictures of the new floor: "지금 돌 재질이 너무 스타일라이즈야. 기존의 도개교나 마차뜰 바닥 한번 볼래? ... 그런 게 방향이
+# 맞아"): the surfaces the castle's stones and floors get, ordered as a photographed stone and not as a painted one. ref/game_rough.jpg and ref/game_flat.jpg
+# are the game's own drawbridge and carriage yard. Each is ordered three times, and what is taken gets a height map made of it (HEIGHT).
+SURFACE_HEAD = """The base colour map of a photo-scanned stone material for a game engine: one seamless, tileable square of a real surface, seen exactly straight on and filling the whole picture edge to edge.
+
+Images 1 and 2 are screenshots of stone that is already in the game. They show the direction only: real, worn stone with a surface one could feel. They are coarse and blurred; yours is much finer and richer. Do not take over their yellow colour, their shadows or their joints.
+
+"""
+SURFACE = {
+    "face": """THE SURFACE: the weathered face of one single huge block of limestone in a castle wall, about one and a half metres across, dressed by hand with a pick two hundred years ago. A fine sandy grain covers all of it. Over that lie shallow, uneven hollows and low broad rises, from the size of a palm to the size of a plate, left by the tool and all different. Small pits and pinholes of clearly different sizes are scattered in loose groups, with wide calm places between them. Here and there a chipped spot, two or three short hairline cracks, faint rain stains, a little dust in the hollows. It is one continuous stone: no joints, no bricks, no block edges.
+COLOUR: pale ivory grey limestone, average about #D6CCBA, very low saturation. The rises are a little paler, the hollows and pits a little darker and warmer; nothing is pure white and nothing is black.
+""",
+    "worn": """THE SURFACE: the top of one single huge limestone flagstone in an old castle, about two metres across, worn almost flat by two hundred years of feet. A fine dense grain, very shallow broad unevenness, many faint short scratches in all directions, small pits filled with pale dust, singly and in loose groups, a few shell-shaped fossil marks no bigger than a thumb, two or three long hairline cracks, soft cloudy differences of tone. It is one continuous stone: no joints, no tiles, no edges.
+COLOUR: pale ivory grey limestone, average about #DAD1C1, very low saturation, the pits and cracks darker and warmer; nothing is pure white and nothing is black.
+""",
+    "brown": """THE SURFACE: the top of one single huge slab of dark brown stone in the floor of an old castle, about two metres across, worn almost flat by two hundred years of feet. A fine dense grain, very shallow broad unevenness, many faint short scratches in all directions, small pits, singly and in loose groups, two or three long hairline cracks with thin pale veins beside them, soft cloudy differences of tone. It is one continuous stone, not wood and not leather: no joints, no tiles, no edges, no planks.
+COLOUR: dull chestnut brown stone, average about #70503F, low saturation, the scratches and the most worn places paler and dusty, the pits and cracks darker.
+""",
+    "walk": """THE SURFACE: the walk on top of a medieval castle wall, about three and a half metres across: a floor of broken limestone packed into lime mortar, rammed hard and level and trodden for two hundred years. The flat, worn tops of irregular stones of clearly different sizes, from a hand to half a metre, lie close together and level. Between them is rough, sandy lime mortar with gravel and small chips in it, a few millimetres lower than the stones. The stones have worn blunt corners, a fine grain, small pits, scratches and a few hairline cracks; dust lies in the low places. Nothing is rectangular, nothing lies in rows, no two stones are alike. No bricks, no cobbles, no round pebbles, no crazy-paving pattern of equal pieces, no wide dark gaps.
+COLOUR: pale ivory grey limestone, average about #D2C8B6, very low saturation; the mortar is a little darker and warmer than the stones, and the stones differ a little from one another; nothing is pure white and nothing is black.
+""",
+}
+SURFACE_TAIL = """
+LIGHT: this is a colour map and not a picture of a lit wall: perfectly even, diffuse light from everywhere, no direction, no cast shadows, no highlights, no darker or lighter corner. The left edge fits onto the right edge and the top onto the bottom without a visible seam.
+Photorealistic and sharp down to the single grain of sand. No brush strokes, no painted look, no outlines, no airbrushed softness. No moss, no plants, no writing, no objects, no frame.
+"""
+HEIGHT = """Image 1 is the colour map of a stone surface. Make its height map, as a game engine uses it for relief: the same square, with every stone, pit, crack, hollow, rise, chip and scratch of image 1 at exactly the same place, in exactly the same size and outline, but showing only how high the surface lies there.
+Greyscale only. The highest places are nearly white, the average surface is middle grey, the deepest pits and cracks are nearly black, with smooth continuous shades between them; a broad hollow is a broad soft darker area, a broad rise a broad soft lighter one. Differences of colour that are not relief, such as stains, do not appear.
+No light, no shadows, no highlights, no outlines, no text, no frame.
+"""
+
 if __name__ == "__main__":
     folder = sys.argv[1]
     os.makedirs(os.path.join(folder, "prompts"), exist_ok=True)
@@ -266,6 +297,14 @@ if __name__ == "__main__":
             f.write(GROUND_HEAD + text + GROUND_TAIL)
         for take in ("_a", "_b", "_c") if name in ("packed", "rammed") else ("",):
             jobs[name + take] = {"prompt": f"prompts/{name}.txt", "refs": ["ref/castle_near.png", "ref/finish.png"], "shape": "Square format, 1:1."}
+    for name, text in SURFACE.items():
+        with open(os.path.join(folder, "prompts", name + ".txt"), "w", encoding="utf-8", newline="\n") as f:
+            f.write(SURFACE_HEAD + text + SURFACE_TAIL)
+        for take in "abc":
+            jobs[f"{name}_{take}"] = {"prompt": f"prompts/{name}.txt", "refs": ["ref/game_rough.jpg", "ref/game_flat.jpg"], "shape": "Square format, 1:1."}
+            jobs[f"{name}_{take}_height"] = {"prompt": "prompts/height.txt", "refs": [f"out/{name}_{take}.png"], "shape": "Square format, 1:1."}
+    with open(os.path.join(folder, "prompts", "height.txt"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(HEIGHT)
     for name, (shape, text, stuff) in DEVICES.items():
         with open(os.path.join(folder, "prompts", name + ".txt"), "w", encoding="utf-8", newline="\n") as f:
             f.write(HEAD.replace("same stone, ", "same wood and stone, ") + text + TAIL.format(stuff=WOOD if stuff == "WOOD" else stuff))
