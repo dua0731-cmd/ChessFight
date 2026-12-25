@@ -1015,6 +1015,108 @@ public static class NetworkCoreTests
                 for (double phi = 0; phi < 360; phi += 3)   // the round hall, wall to wall
                     for (double r = 0; r <= 31; r += 1)
                         Check(StairHallVault.CeilingOver(r * Math.Cos(phi * Math.PI / 180), 92 + r * Math.Sin(phi * Math.PI / 180)) >= 25.4, "dome at " + phi); });
+            Test("Grand stair hall regalia (R1191): sound shapes, nothing in anyone's way, the same on every PC", () => {
+                var all = new List<StairHallVault.Part>();
+                foreach (var list in new[] { StairHallRegalia.Spiral(), StairHallRegalia.Bridge(), StairHallRegalia.Landing(true), StairHallRegalia.Landing(false),
+                                             StairHallRegalia.Inlay(), StairHallRegalia.StoneColumnParts(), StairHallVault.Rubble() }) all.AddRange(list);
+                all.Add(StairHallRegalia.Pane());
+                foreach (var part in all)
+                {
+                    Check(part.Points.Count == part.Normals.Count && part.Triangles.Count > 0 && part.Triangles.Count % 3 == 0, part.Name + " lists");
+                    foreach (var v in part.Points) Check(!double.IsNaN(v.X + v.Y + v.Z) && v.Length < 400, part.Name + " point");
+                    foreach (var v in part.Normals) Check(Math.Abs(v.Length - 1) < 1e-3, part.Name + " normal " + v.Length);
+                    int against = 0;
+                    for (int i = 0; i < part.Triangles.Count; i += 3)
+                    {
+                        int a = part.Triangles[i], b = part.Triangles[i + 1], c = part.Triangles[i + 2];
+                        var n = StairHallVault.V3.Cross(part.Points[b] - part.Points[a], part.Points[c] - part.Points[a]);
+                        if (StairHallVault.V3.Dot(n, part.Normals[a] + part.Normals[b] + part.Normals[c]) < 0) against++;
+                    }
+                    Check(against <= part.Triangles.Count / 3 / 200, part.Name + " winding: " + against + " of " + part.Triangles.Count / 3);
+                }
+                // Drawn only, so nothing may stand where a pawn runs: every floor of the spiral, the dais, the bridge, the landing.
+                var decks = new List<StairHallRegalia.Deck> { StairHallRegalia.Curving, StairHallRegalia.North, StairHallRegalia.Windy, StairHallRegalia.Last };
+                decks.AddRange(StairHallRegalia.Dives);
+                Func<StairHallVault.V3, string> Blocks = v =>
+                {
+                    double dx = v.X - StairHallEasyRules.HubX, dz = v.Z - StairHallEasyRules.HubZ, r = Math.Sqrt(dx * dx + dz * dz), at = Math.Atan2(dz, dx) * 180 / Math.PI;
+                    if (r < 7.95 && v.Y > 16.02 && v.Y < 18) return "dais";
+                    if (Math.Abs(v.X) < 2.38 && v.Z > 100.2 && v.Z < 121 && v.Y > 16.05 && v.Y < 18) return "bridge";
+                    if (Math.Abs(v.X) < 7.4 && v.Z > 121.02 && v.Z < 128 && v.Y > 16.02 && v.Y < 18) return "balcony";
+                    foreach (var d in decks)
+                        for (double phi = at; phi <= d.B; phi += 360)
+                            if (phi >= d.A && r > d.Inner(phi) + .06 && r < d.Outer(phi) - .06 && v.Y > d.Top(phi) + .02 && v.Y < d.Top(phi) + 2) return d.Name;
+                    double[] p = StairHallVault.Podium, w = StairHallVault.Wall;
+                    if (v.X > -13.95 && v.X < 13.95 && v.Z > 51.05 && v.Z < 65.95 && v.Y > 8.02 && v.Y < 10
+                        && !(v.X > p[0] - .14 && v.Z > p[2] - .14 && v.Z < p[3] + .14) && !(v.X > w[0] - .14 && v.X < w[1] && v.Z > w[2] - .14 && v.Z < w[3] + .14)) return "landing";
+                    return null;
+                };
+                foreach (var list in new[] { StairHallRegalia.Spiral(), StairHallRegalia.Bridge(), StairHallRegalia.Landing(true), StairHallRegalia.Landing(false), StairHallRegalia.Inlay(), StairHallVault.Rubble() })
+                    foreach (var part in list)
+                        foreach (var v in part.Points)
+                        {
+                            string where = Blocks(v);
+                            Check(where == null, part.Name + " stands on the " + where + " at " + v.X.ToString("0.00") + ", " + v.Y.ToString("0.00") + ", " + v.Z.ToString("0.00"));
+                        }
+                // The rails stand beside the floors, their ropes too, a hand over them; every way through stays open.
+                foreach (var rail in StairHallRegalia.Rails())
+                    for (int i = 0; i < rail.Posts.Count; i++)
+                    {
+                        var foot = rail.Posts[i].Foot;
+                        Check(Blocks(foot + new StairHallVault.V3(0, .5, 0)) == null, rail.Name + " post " + i);
+                        if (i + 1 == rail.Posts.Count) continue;
+                        var next = rail.Posts[i + 1].Foot;
+                        Check((next - foot).Length < 3.2, rail.Name + " span " + i + ": " + (next - foot).Length);
+                        for (double t = .1; t < 1; t += .1) Check(Blocks(foot + (next - foot) * t + new StairHallVault.V3(0, .5, 0)) == null, rail.Name + " rope " + i);
+                    }
+                // The pane is the square's own box: nothing past it, flat on top.
+                foreach (var v in StairHallRegalia.Pane().Points)
+                    Check(Math.Abs(v.X) <= .9 + 1e-9 && Math.Abs(v.Z) <= .9 + 1e-9 && Math.Abs(v.Y) <= .15 + 1e-9, "pane inside its square");
+                // Both sides of the bridge alike: nothing tells which square holds.
+                foreach (var part in StairHallRegalia.Bridge())
+                {
+                    double lean = 0, whole = 0;
+                    for (int i = 0; i < part.Triangles.Count; i += 3)
+                    {
+                        StairHallVault.V3 a = part.Points[part.Triangles[i]], b = part.Points[part.Triangles[i + 1]], c = part.Points[part.Triangles[i + 2]];
+                        double area = StairHallVault.V3.Cross(b - a, c - a).Length;
+                        lean += area * (a.X + b.X + c.X) / 3;
+                        whole += area;
+                    }
+                    Check(Math.Abs(lean / whole) < .01, part.Name + " leans to one side: " + lean / whole);
+                }
+                Func<List<StairHallVault.Part>, double> Sum = list => { double sum = 0; foreach (var part in list) foreach (var v in part.Points) sum += v.X * 3 + v.Y * 5 + v.Z * 7; return sum; };
+                Check(Sum(StairHallRegalia.Landing(true)) == Sum(StairHallRegalia.Landing(true)), "the same flowers every time");
+                Func<List<StairHallVault.Part>, int> Count = list => { int n = 0; foreach (var part in list) n += part.Triangles.Count / 3; return n; };
+                int spiral = Count(StairHallRegalia.Spiral()), bridge = Count(StairHallRegalia.Bridge()), near = Count(StairHallRegalia.Landing(true)), far = Count(StairHallRegalia.Landing(false));
+                Check(spiral < 95000 && bridge < 80000 && near < 80000 && far < 15000, "triangles: spiral " + spiral + ", bridge " + bridge + ", landing " + near + " / " + far); });
+            Test("Grand stair hall ropes (R1191): pulled they follow, let go they swing back and settle, however long the frame", () => {
+                var rest = new StairHallVault.V3(1, 2, 3);
+                foreach (double dt in new[] { 1 / 240.0, 1 / 60.0, 1 / 20.0, .5, 5 })
+                {
+                    var spring = new HallRope.Spring { X = rest + new StairHallVault.V3(.9, 0, -.3), V = new StairHallVault.V3(2, 0, 0) };
+                    double far = 0;
+                    for (double t = 0; t < 8; t += dt)
+                    {
+                        spring.Step(rest, 1.1, .7, dt);
+                        far = Math.Max(far, (spring.X - rest).Length);
+                    }
+                    Check(far < 1.3, "never flies off: " + far + " at " + dt);
+                    Check(spring.Still(rest, .01, .05), "still after eight seconds at " + dt);
+                }
+                // exact: one long step is many short ones
+                var a = new HallRope.Spring { X = rest + new StairHallVault.V3(.4, 0, 0) }; var b = a;
+                a.Step(rest, 1.1, .7, .4);
+                for (int i = 0; i < 40; i++) b.Step(rest, 1.1, .7, .01);
+                Check((a.X - b.X).Length < 1e-9 && (a.V - b.V).Length < 1e-9, "one step or forty");
+                var p0 = new StairHallVault.V3(0, 1, 0); var p1 = new StairHallVault.V3(2, 1, 0); var pull = new StairHallVault.V3(0, 0, .8);
+                foreach (double grip in new[] { 0, .5, 1 })
+                {
+                    Check((HallRope.Point(p0, p1, .17, pull, .3, grip, 0) - p0).Length < 1e-9 && (HallRope.Point(p0, p1, .17, pull, .3, grip, 1) - p1).Length < 1e-9, "tied at both ends");
+                    Check(Math.Abs(HallRope.Point(p0, p1, .17, pull, .3, grip, .3).Z - .8) < 1e-9, "where it is held it follows");
+                }
+                Check(Math.Abs(HallRope.Point(p0, p1, .17, pull, .5, 1, .25).Z - .4) < 1e-9 && HallRope.Point(p0, p1, .17, pull, .5, 0, .25).Z > .55, "held it is straight, let go it is round");
+                Check(Math.Abs(HallRope.Point(p0, p1, .17, new StairHallVault.V3(), .5, 0, .5).Y - .83) < 1e-9, "left alone it hangs"); });
             Test("Grand stair hall wings: one for 3 and 4 a side (either, by the seed), both from 5", () => {
                 Check(!GrandStairHallRules.BothWings(3) && !GrandStairHallRules.BothWings(4), "one wing");
                 Check(GrandStairHallRules.BothWings(5) && GrandStairHallRules.BothWings(6), "two wings");

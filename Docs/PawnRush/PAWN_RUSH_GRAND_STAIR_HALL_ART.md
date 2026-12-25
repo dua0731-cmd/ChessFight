@@ -37,9 +37,13 @@
 | 입구 · 현관 옆벽 | 손으로 지은 입구(아치는 호두나무), 막힌 창 | `.GrandStairHallEntrance.cs` | `EntranceV46.fbx` · `FoyerSidesV47.fbx` + `_Lights.txt`, `PR_WorldWood` |
 | 천장(R1177) | 현관 · 앞 홀 · 대계단 위의 둥근 천장(갈비뼈, 금테 격자, 장미 장식, 유리 천창), 돔 뒤의 막, 발코니 · 출구 복도. 그림자 없음, 단단한 면은 충돌 있음 | Core `StairHallVault.cs`(모양), `.GrandStairHallCeiling.cs`(재질과 붙이기) | 없음(코드가 메시를 만듦) |
 | 시계 문 뒤의 높은 천장(R1177 ②) | 발코니의 둥근 천장(꼭대기 35.4 m)이 복도 앞 세 칸(z 141.8)까지 이어지고 문 위가 열려 있음. **독수리가 폰을 매달고 넘는 자리라 막거나 낮추지 않는다**(문 장식 꼭대기 28.3 m). 양쪽 벽의 금테와 장미 장식은 아치 바깥에만, 벽에서 0.35 m 안쪽으로 | `StairHallVault.HighNorth` · `BehindGate` | 없음 |
-| 층계참의 단상 · 벽(R1177) | 크림 돌 난간 벽 + 금테, 단상 위에 떨어진 대형 샹들리에(1.15배), 바닥의 금빛 갈매기 | `.GrandStairHallCeiling.cs`(`GrandStairHallLanding`), `GrandStairHallWayDecals.cs` | `FallingChandelier.fbx`를 다시 씀 |
+| 층계참의 단상 · 벽(R1177, 모습은 R1191) | **여왕 석상 앞의 꽃 난간벽**: 대계단과 같은 금빛 난간 기둥 위의 장미 화단, 석상 앞(x 0)의 붉은 대리석 왕관 문장, 안쪽 기둥 둘에 장미 꽃병, 바깥 기둥 둘에 왕관 등불. 단상은 같은 몰딩의 장미 꽃밭이고 그 위에 떨어진 대형 샹들리에(1.15배)가 누워 있다. 바닥에는 검은 돌과 금의 테두리, 석상 둘레의 고리와 살, 금빛 갈매기. 22 m보다 멀면 간단한 모양(LOD). 부딪치는 상자는 `StairHallVault.Podium` · `Wall` 그대로, 그림은 최대 14 cm(꽃잎 끝)까지 나온다 | Core `StairHallRegalia.Landing.cs`, `StairHallVault.Rubble`, `.GrandStairHallCeiling.cs`(`GrandStairHallLanding`), `GrandStairHallWayDecals.cs` | `FallingChandelier.fbx`를 다시 씀 |
+| 난간(R1191) | **금빛 기둥에 건 벨벳 로프 두 줄**, 갈림목마다 돌 기둥(금 구슬이나 왕관 등불). 층계참, 나선 길의 열린 가장자리, 왕실 단, 발코니 앞. 길이 이어지는 곳과 해머 둘 · 환풍기 둘의 앞, 마지막 계단이 단으로 나오는 곳은 비움. **충돌 없음**: 폰이 지나가면 로프가 끌려 늘어났다가 출렁이며 돌아오고 가는 기둥은 휘었다 선다. 환풍기가 불면 옆의 로프가 부푼다. PC마다 그림만 | Core `StairHallRegalia.Rails.cs`(자리와 기둥) · `HallRope.cs`(출렁임), `RopeRail.cs` | 없음(코드가 메시를 만듦) |
+| 나선 길의 받침(R1191) | 벽을 도는 계단 밑 여덟 칸 아치 회랑, 북쪽 착지 밑의 아치 다리, 떠 있던 발판 여덟의 기둥(발판의 자식이라 같이 오르내리고 바닥의 깃을 지나감), 다이빙 발판의 부채 기둥, 왕실 단의 둥근 몸에서 뻗는 갈비뼈 열둘, 가장자리마다 돌림띠와 붉은 돌 단추 | Core `StairHallRegalia.cs`(`Spiral`, `StoneColumnParts`) · `HallMason.cs`(돌림 · 몰딩 · 조각), `.GrandStairHallRegalia.cs` | 없음 |
+| 홀 벽의 틈(R1191) | 둥근 벽 두 조각 사이(폭 1.7 m, 동서 하나씩)는 벽감과 기둥으로, 왕실 발코니 밑은 앞의 아치와 뒤의 붉은 문 셋이 있는 벽으로 막음. 그전에는 하늘이 보였다 | Core `StairHallRegalia.cs`(`Openings`) | 없음 |
+| 유리 징검다리(R1191) | **수정 샹들리에로 놓은 다리**: 왕실 단과 발코니의 등불 기둥 넷에 건 금 사슬 둘, 거기 매달린 쟁반 일곱(금테 두른 유리 판 둘을 하나로 묶음), 촛대와 수정 방울, 쟁반 사이의 구슬 줄. 유리 판은 자른 수정 모양의 메시로 바꿔 끼움(상자 콜라이더와 재질 그대로). 양쪽이 똑같아 약한 판은 알 수 없고, 깨지면 금테만 남는다 | Core `StairHallRegalia.Bridge.cs`, `.GrandStairHallRegalia.cs`(`Panes`), 판정은 `GuessBridge` 그대로 | 없음 |
 | 돔 | 크림 돌 뼈대 + 깎인 모서리 금선, 금 천창 | `.GrandStairHallDome.cs`, `HallAnchoredMaterials.cs` | `PR_PalaceTrim` |
-| 난간 | 호두나무(월드 좌표 결) | `.GrandStairHallEntrance.cs`(`WoodenGateAndRails`) | `PR_WorldWood` |
+| 현관 · 앞 홀의 난간 | 호두나무(월드 좌표 결) | `.GrandStairHallEntrance.cs`(`WoodenGateAndRails`) | `PR_WorldWood` |
 
 ## 3. Blender 원본
 
@@ -52,11 +56,15 @@
 - **월드 좌표를 재질에 바로 넣지 않는다.** 구역 · 구간은 지은 뒤 옮겨진다. 돔 중심 · 나선 문턱처럼 위치가 필요한 셰이더 값은 `HallAnchoredMaterials`로 넣는다(옮겨지면 다시 씀).
 - **모델에 UV가 없는 것이 많다**(홀 · 입구 · 난간). 그래서 대리석 · 돌 · 나무는 월드 좌표 셰이더다.
 - **`MeshCutOut`은 Play 때만 자른다**(계단참 난간, 단상 탑 기둥). 플레이어 빌드에서는 FBX의 Read/Write가 켜져 있어야 한다.
+- **폰 앞을 늘 가로지르는 가는 그림은 재질을 투명 순서(3000)로 둔다(R1191).** 가려진 내 폰의 파란 실루엣(큐 2990, R1127)은 폰 앞의 불투명한 것 위에 칠해진다. 로프와 사슬이 불투명 순서면 파란 줄이 그 위에 그어진다. `RopeRail.Look`이 같은 재질의 순서만 바꾼 사본을 준다. 대신 투명 순서의 단단한 것은 유리(`PR_Glass`) 너머로는 안 보인다.
+- **독수리 길 짜기는 그려진 메시를 벽으로 읽는다**(`CourseEagleWalls`). 가는 장식은 이름에 `fx`를 넣어 뺀다(로프, 사슬, 구슬). 이름이 든 것은 `StairHallRegalia.BridgeChains` · `RopeRail.Lay`. 시계 문 위(장식 꼭대기 28.3 m)에는 아무것도 두지 않는다.
+- **바닥에 새기는 무늬는 대리석 위 7 mm, 서로 겹치지 않는 띠로.** 4 mm에서는 멀리서 깜빡였고, 검은 띠와 금 띠를 겹쳐도 깜빡였다.
+- **벽과 단상의 그림은 판정에서 10 cm 안쪽으로** 지었다(가장 많이 나온 곳은 꽃잎 끝 14 cm, 금테 11 cm). 꽃 난간벽을 고치면 Core 시험 "Grand stair hall regalia (R1191)"이 삼각형 수와 폰의 자리를 다시 본다.
 - **메시를 따로 만든 `.meta`는 설정을 확인한다**(PNG가 큐브맵으로 들어온 적 있음).
 
 ## 5. 확인 상태
 
-전부 **Unity 미확인**(코드 컴파일만). 확인 목록은 [VALIDATION](../Network/VALIDATION.md)의 R309 표.
+전부 **사용자 Unity 미확인**. 확인 목록은 [VALIDATION](../Network/VALIDATION.md)의 R309 표와 R1177 · R1191 표. R1191은 Unity 없이 실제 모델과 함께 그린 그림으로만 봤다(12-26).
 
 ## 6. 소리 (R531~)
 

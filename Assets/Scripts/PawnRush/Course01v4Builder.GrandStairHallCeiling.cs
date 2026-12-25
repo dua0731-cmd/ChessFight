@@ -106,13 +106,15 @@ namespace ChessFight.PawnRush
                         if (ceilingWeb.HasProperty("_ShadeColor")) ceilingWeb.SetColor("_ShadeColor", new Color(.88f, .79f, .66f));
                     }
                     return ceilingWeb;
-                default: return stone;
+                case StairHallVault.Kind.Stone: return stone;
+                default: return RegaliaMaterial(kind);
             }
         }
 
         // R1177 (the user, 12-24: "대계단의 샹들리에 떨어지는 구간의 왼쪽 공간이 의미가 없어 ... 길도 없는 곳이라 사실상 버려지는
         // 공간이야"): the look of the landing's podium and wall (GrandStairHallBuilder.LandingDetour holds the blocks), a
-        // great chandelier that came down on the podium long ago, and the way round on the floor.
+        // great chandelier that came down on the podium long ago, and the way round on the floor. R1191: the wall is the
+        // flower-decked balustrade before the queen's statue (StairHallRegalia.Landing).
         const string WreckModel = "PawnRushGrandStairHall/FallingChandelier";
 
         public static void GrandStairHallLanding(GrandStairHall hall)
@@ -121,7 +123,9 @@ namespace ChessFight.PawnRush
             var blocks = content != null ? content.Find(GrandStairHallBuilder.DetourName) : null;
             if (blocks == null || blocks.Find("Landing parapet") != null) return;
             foreach (var r in blocks.GetComponentsInChildren<Renderer>(true)) r.enabled = false;
-            foreach (var part in StairHallVault.Parapet()) Lay(blocks, part, false, true);
+            TwoLevels(blocks, "Landing parapet", StairHallRegalia.Landing, 22f);
+            foreach (var part in StairHallRegalia.Inlay()) Lay(blocks, part, false, false);
+            foreach (var part in StairHallVault.Rubble()) Lay(blocks, part, false, true);
             Wreck(blocks);
             GrandStairHallWayDecals.Lay(blocks);
         }

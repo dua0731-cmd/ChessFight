@@ -17,7 +17,13 @@ namespace ChessFight.Network
     // the ceiling and what comes from outside passes it.
     public static class StairHallVault
     {
-        public enum Kind { Stone, Web, Gold, Silver, Glass, Crystal }
+        public enum Kind
+        {
+            Stone, Web, Gold, Silver, Glass, Crystal,
+            // R1191 (StairHallRegalia): dark red marble, black marble, velvet, leaves, roses, pale roses, wax, flame, lit crystal,
+            // a lantern's glowing globe
+            Porphyry, Black, Velvet, Leaf, Rose, Blush, Wax, Flame, Lustre, Globe,
+        }
 
         public struct V3
         {
@@ -43,6 +49,18 @@ namespace ChessFight.Network
             public readonly List<int> Triangles = new List<int>();
 
             int Add(V3 p, V3 n) { Points.Add(p); Normals.Add(n); return Points.Count - 1; }
+
+            // R1191, for HallMason: a corner with its own normal, and a face between three of them, turned the way their
+            // normals look.
+            public int Point(V3 p, V3 n) => Add(p, n);
+
+            public void Tri(int a, int b, int c)
+            {
+                var n = V3.Cross(Points[b] - Points[a], Points[c] - Points[a]);
+                if (n.Length < 1e-9) return;
+                if (V3.Dot(n, Normals[a] + Normals[b] + Normals[c]) < 0) Triangles.AddRange(new[] { a, c, b });
+                else Triangles.AddRange(new[] { a, b, c });
+            }
 
             // A flat four-sided face a b c d (in order round it) that looks the way `toward` points.
             public void Quad(V3 a, V3 b, V3 c, V3 d, V3 toward)
@@ -764,7 +782,7 @@ namespace ChessFight.Network
             }
         }
 
-        // ------------------------------------------------------------------ the landing's parapet (R1177)
+        // ------------------------------------------------------------------ the landing's wall (R1177; its look: R1191)
 
         public const double LandingFloor = 8, ParapetHeight = 1.7;
 
@@ -772,72 +790,24 @@ namespace ChessFight.Network
         // wall from it across the landing, open only at the west end - so the way up goes round by the left.
         public static readonly double[] Podium = { 8.05, 14.0, 51.15, 57.7 }, Wall = { -6.0, 8.05, 57.0, 57.7 };
 
-        public static List<Part> Parapet()
+        // What the fallen chandelier lost, thickest under it: crystals and gold, and a few stones out of the podium's rim (R1177;
+        // since R1191 it lies in a bed of roses, so the stones are few). Only looked at: no one gets up here.
+        public static List<Part> Rubble()
         {
             var s = new Set();
-            var stone = s.New("Landing parapet", Kind.Stone);
-            var gold = s.New("Landing parapet gilding", Kind.Gold);
-            // (drawn .1 m behind the stair's newel post at its corner)
-            Block(stone, gold, new[] { Podium[0], Podium[1], Podium[2] + .1, Podium[3] });
-            Block(stone, gold, Wall);
-            double z = (Wall[2] + Wall[3]) * .5;
-            const int n = 5;
-            for (int i = 0; i < n; i++) Pier(stone, gold, Wall[0] + .32 + (Wall[1] - Wall[0]) * i / n, z, i == 0);
-            Pier(stone, gold, Podium[0] + .3, z, true);
-            // No pier at the podium's south-west corner: the stair's own newel post stands there.
-            Rubble(s);
-            return s.Parts;
-        }
-
-        // A block of parapet: a plinth, a panelled face with gold frames, a gold line and a cap.
-        static void Block(Part stone, Part gold, double[] r)
-        {
-            const double y = LandingFloor;
-            Action<Part, double, double, double> Course = (p, y0, y1, grow) =>
-                p.Box(r[0] - grow, r[1] + grow, y + y0, y + y1, r[2] - grow, r[3] + grow);
-            Course(stone, 0, .26, .05);
-            Course(gold, .26, .31, .02);
-            Course(stone, .31, 1.42, -.08);
-            Course(gold, 1.43, 1.52, 0);
-            Course(stone, 1.5, ParapetHeight, .07);
-            for (int side = 0; side < 4; side++)
-            {
-                bool alongX = side < 2;
-                double from = alongX ? r[0] : r[2], to = alongX ? r[1] : r[3], len = to - from;
-                if (len < 2) continue;
-                double way = side % 2 == 0 ? -1 : 1, face = side == 0 ? r[2] + .08 : side == 1 ? r[3] - .08 : side == 2 ? r[0] + .08 : r[1] - .08;
-                double d0 = Math.Min(face, face + way * .03), d1 = Math.Max(face, face + way * .03);
-                Action<double, double, double, double> Bar = (p0, p1, y0, y1) =>
-                {
-                    if (alongX) gold.Box(p0, p1, y + y0, y + y1, d0, d1);
-                    else gold.Box(d0, d1, y + y0, y + y1, p0, p1);
-                };
-                int n = Math.Max(1, (int)Math.Round(len / 2.81));
-                for (int i = 0; i < n; i++)
-                {
-                    double a = from + len * i / n + .85, e = from + len * (i + 1) / n - .25;
-                    Bar(a, e, .5, .56); Bar(a, e, 1.17, 1.23); Bar(a, a + .06, .56, 1.17); Bar(e - .06, e, .56, 1.17);
-                }
-            }
-        }
-
-        // What the fallen chandelier broke out of the podium's top and lost itself: stone, crystals and gold, thickest under
-        // it (in the podium's shade its own shadow does not show, and it seemed to float). Only looked at: no one gets up here.
-        static void Rubble(Set s)
-        {
             var stone = s.New("Fallen chandelier rubble", Kind.Web);
             var glass = s.New("Fallen chandelier crystals", Kind.Crystal);
             var gold = s.New("Fallen chandelier splinters", Kind.Gold);
             var random = new Random(1177);
-            double cx = (Podium[0] + Podium[1]) * .5, cz = (Podium[2] + Podium[3]) * .5, y = LandingFloor + ParapetHeight;
-            for (int i = 0; i < 150; i++)
+            double cx = (Podium[0] + Podium[1]) * .5, cz = (Podium[2] + Podium[3]) * .5, y = LandingFloor + ParapetHeight + .07;
+            for (int i = 0; i < 96; i++)
             {
-                double f = random.NextDouble() * 2 * Math.PI, k = Math.Sqrt(random.NextDouble()), reach = i < 90 ? 1.9 : 2.65;
-                var at = new V3(cx + Math.Cos(f) * k * reach, y, cz + Math.Sin(f) * k * reach);
-                double pick = random.NextDouble();
-                double size = i < 90 ? .09 + .36 * pick * pick * (1.3 - k) : .05 + .08 * random.NextDouble();
-                Shard(i < 90 ? stone : i % 3 == 0 ? gold : glass, at, size, random);
+                double f = random.NextDouble() * 2 * Math.PI, k = Math.Sqrt(random.NextDouble()), reach = i < 12 ? 1.5 : 2.2;
+                double pick = random.NextDouble(), size = i < 12 ? .1 + .2 * pick * pick : .06 + .08 * pick;
+                var at = new V3(cx + Math.Cos(f) * k * reach, y + (k * reach > 1.3 ? .12 : 0), cz + Math.Sin(f) * k * reach);
+                Shard(i < 12 ? stone : i % 3 == 0 ? gold : glass, at, size, random);
             }
+            return s.Parts;
         }
 
         // A splinter lying on the ground: a crooked six-cornered lump, half sunk.
@@ -852,32 +822,6 @@ namespace ChessFight.Network
             V3 t0 = at + u * (size * .7) + w * Near(size * .15) + up * Near(tall), t1 = at - u * (size * .6) - w * Near(size * .15) + up * Near(tall * .8);
             Action<V3, V3, V3, V3> Face = (i, j, k, l) => p.Quad(i, j, k, l, (i + j + k + l) * .25 - at);
             Face(a, b, t0, a); Face(b, c, t1, t0); Face(c, d, t1, c); Face(d, a, t0, t1);
-        }
-
-        static void Pier(Part stone, Part gold, double x, double z, bool end)
-        {
-            const double y = LandingFloor;
-            Action<Part, double, double, double> B = (p, h, y0, y1) => p.Box(x - h, x + h, y + y0, y + y1, z - h, z + h);
-            B(stone, .45, 0, .32);
-            B(stone, .37, .32, 1.62);
-            B(gold, .4, 1.4, 1.48);
-            B(stone, .46, 1.62, 1.86);
-            if (!end) return;
-            B(gold, .2, 1.86, 1.94);
-            Ball(gold, new V3(x, y + 2.18, z), .27);
-        }
-
-        static void Ball(Part p, V3 c, double r)
-        {
-            const int n = 14, m = 8;
-            var g = new V3[n + 1, m + 1];
-            for (int i = 0; i <= n; i++)
-                for (int j = 0; j <= m; j++)
-                {
-                    double a = 2 * Math.PI * i / n, e = -Math.PI / 2 + Math.PI * j / m;
-                    g[i, j] = c + new V3(Math.Cos(e) * Math.Cos(a), Math.Sin(e), Math.Cos(e) * Math.Sin(a)) * r;
-                }
-            p.Sheet(g, q => q - c);
         }
     }
 }
