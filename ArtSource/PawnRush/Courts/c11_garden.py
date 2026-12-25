@@ -221,7 +221,7 @@ def layout(parts):
     floor = {"pattern": "grid", "slab": [88., 88.], "joint": 0., "bevel": .012, "sink": .02, "stones": [GC + "GC_floor_tile"],   # one sheet: the tiles are the picture's
              "border": GC + "GC_cream_stone_warm", "borderWidth": .5, "grout": GC + "GC_grout", "curb": GC + "GC_cream_stone", "pit": GC + "GC_castle_stone",
              "uv": .5, "curbUv": 1., "carpet": GC + "GC_royal_blue", "carpetEdge": GC + "GC_gold", "carpetHalf": 1.3, "carpetEdgeWidth": .16}
-    posts = [{"name": "Sign post", "min": [x - .16, .3, 4.04], "max": [x + .16, 5.1, 4.36], "unseen": True, "when": 1} for x in (-14.86, -9.14, 9.14, 14.86)]
+    posts = K.sign_posts(.16, 5.1, 2.86)
     lamps = P.gallery_lamps()
     return {"id": COURT, "place": "성문 앞 물의 정원", "indoor": False, "materials": [], "pieces": pieces, "bodies": posts, "lamps": lamps, "banners": [],
             "pennant": {"at": [12., 14.05, 23.45], "width": 2.6, "height": 1.7}, "floor": floor, "signPost": {"model": MODEL, "part": "SignPost"}, "shade": P.SHADE}

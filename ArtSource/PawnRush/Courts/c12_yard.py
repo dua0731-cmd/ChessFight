@@ -391,7 +391,7 @@ def layout(parts):
     floor = {"pattern": "running", "slab": [1.5, 1.0], "joint": .025, "bevel": .02, "sink": .025, "stones": [RCY + "RCY_Flag"],
              "border": RCY + "RCY_Shade", "borderWidth": .45, "grout": RCY + "RCY_Shade", "curb": RCY + "RCY_Marble", "pit": RCY + "RCY_Stone",
              "uv": 1., "curbUv": 1., "carpet": "PawnRushGardenConcept/Materials/GC_royal_blue", "carpetEdge": "PawnRushGardenConcept/Materials/GC_gold", "carpetHalf": 1.3, "carpetEdgeWidth": .16}
-    posts = [{"name": "Sign post", "min": [x - .18, .3, 4.02], "max": [x + .18, 5.2, 4.38], "unseen": True, "when": 1} for x in (-14.9, -9.1, 9.1, 14.9)]
+    posts = K.sign_posts(.18, 5.2)
     lamps = P.gallery_lamps()
     for side in (-1, 1):
         for i in range(4):

@@ -332,7 +332,7 @@ def layout(parts):
              "pit": M + STONE, "uv": 1., "curbUv": 1.}
     # the kitchen's own north wall reaches z .4, so the way in is deeper than the games' own
     bodies = [{"name": "Court entry", "min": [min(a, b), -1., -.9], "max": [max(a, b), 12., ENTRY], "when": 1} for a, b in ((-22.9, -6.), (6., 22.9))]
-    bodies += [{"name": "Sign post", "min": [x - .2, .3, 4.0], "max": [x + .2, 5.1, 4.4], "unseen": True, "when": 1} for x in (-14.9, -9.1, 9.1, 14.9)]
+    bodies += K.sign_posts(.2, 5.1)
     names = {"stone": "Stone", "brick": "Brick", "oak": "Oak", "iron": "Iron", "gold": "Gold", "brass": "Brass", "copper": "Copper", "soot": "Soot", "plaster": "Plaster", "glaze": "Glaze", "flagstone": "Flagstone",
              "leather": "Leather", "twine": "Twine", "roast": "Roast", "wetstone": "WetStone", "blade": "Blade", "leek": "Leek", "food": "Food", "k2 wicker": "K2_Wicker", "k2 cane": "K2_Cane", "k2 crust": "K2_Crust",
              "k2 flour": "K2_Flour", "k2 garlic": "K2_Garlic", "k2 ham skin": "K2_HamSkin", "k2 ham cut": "K2_HamCut", "k2 herb leaf": "K2_HerbLeaf", "k2 lavender": "K2_Lavender", "k2 cabbage": "K2_Cabbage",

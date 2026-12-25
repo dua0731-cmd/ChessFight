@@ -62,7 +62,7 @@
 | 파일(`Assets/Scripts/PawnRush/`) | 하는 일 |
 |---|---|
 | `SectionCourt` | 장애물 프리팹 뿌리의 컴포넌트(`courtId`). 판에서는 `PawnRushRound.Build`가 `SectionCourt.For(앞 구간, 미니게임)`으로 묻고 `TakeIn`. 혼자 놓인 구간은 빈 공간과 걸어 다닐 바닥을 스스로 짓는다(`StandAlone`). 구간 끝의 가리던 것을 치운다(`Open`) |
-| `SectionCourtDock` | 미니게임 뿌리에 붙는다. 미니게임 방의 그림을 끄고 공간을 짓는다(`Apply`, `MiniGameSectionBuilder.RebuildGames`의 끝에서). 출구의 인원 글자(`0 / 12`)는 옛 방의 어두운 벽에 맞춘 색이라 뒤에 판을 단다(`CountBoard`, 진척을 세는 게임만). **경기 도중 자기를 다시 짓는 게임(G의 길, I의 배치: 방장의 씨앗이 온 때)은 간판도 새로 지으므로 끝에서 `Again`을 부른다**([PITFALLS 212](../Environment/PITFALLS.md)) |
+| `SectionCourtDock` | 미니게임 뿌리에 붙는다. 미니게임 방의 그림을 끄고 공간을 짓는다(`Apply`, `MiniGameSectionBuilder.RebuildGames`의 끝에서). 출구의 인원 글자(`0 / 12`)는 옛 방의 어두운 벽에 맞춘 색이라 뒤에 판을 단다(`CountBoard`, 진척을 세는 게임만). **경기 도중 자기를 다시 짓는 게임(G의 길, I의 배치: 방장의 씨앗이 온 때)은 간판도 새로 지으므로 끝에서 `Again`을 부른다**([PITFALLS 212](../Environment/PITFALLS.md)). 게임 이름판은 계단(경사) 위에 걸리고(`Sign`), 받치는 기둥은 계단 양옆의 아래 바닥에 선다 |
 | `SectionCourtKit` | 배치 파일을 읽어 모델 · 단단한 면 · 등불 · 깃발 · 말 · 사람 · 불을 놓는다. 칸의 뜻은 `Layout` 아래 클래스마다 주석 |
 | `SectionCourtFloor` | 미니게임마다 다른 바닥 상자를 따라 구간의 바닥재를 깐다(왕의 융단 길 · 테두리 · 단의 턱). 꼭짓점 색의 뜻이 재질의 셰이더마다 달라서(마차뜰은 밝기, 정원은 때 · 이끼 · 물 자국) `Face.Colour`가 나눠 적는다([PITFALLS 203](../Environment/PITFALLS.md)) |
 | `SectionCourtWorks` | 톱니 · 진자(공용 장치 시계의 함수) |
@@ -71,7 +71,8 @@
 - 배치 파일: `Assets/Resources/PawnRushCourts/<id>/<id>_Layout.json`. 스크립트가 쓰므로 손으로 고치지 않는다.
 - 좌표는 미니게임의 것: 원점 = 구간의 출구, 앞이 +z, 벽 x ±22, 두 팀의 문이 있는 벽 z 24 ~ 30, 나가는 곳 z 36.
 - `PawnRushRound.Corridors`의 칸은 이제 **비어 있을 수 있다**(미니게임 앞). `corridors[i]`는 여전히 `sections[i]` 다음의 이음이다.
-- 판정에 쓰는 단단한 면은 미니게임의 것 그대로다. 공간의 `bodies`는 그 바깥에서 카메라를 막거나 구멍을 메우는 상자뿐이다.
+- 판정에 쓰는 단단한 면은 미니게임의 것 그대로다. 공간의 `bodies`는 그 바깥에서 카메라를 막거나 구멍을 메우는 상자이고, 걷는 자리 안에 서는 것은 이름판의 기둥 넷뿐이다(`court_kit.sign_posts`, z 3.4: 계단 양옆, 단 아래).
+- **팀의 단 위(z 4부터)에는 아무것도 세우지 않는다.** 폰은 단의 앞 가장자리를 따라 자기 자리로 걸어간다. 처음에는 기둥이 단의 모서리(z 4.2)에 서 있어서, 세탁장(J)에서 바깥쪽 통으로 가던 봇 넷이 기둥에 걸려 게임이 끝나지 않았다(봇 판 5037, 프로토콜 v111에서 옮김).
 
 ## 6. 빛
 

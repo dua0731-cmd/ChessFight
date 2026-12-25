@@ -351,7 +351,7 @@ def layout(parts):
     M = "BanquetHall/Materials/"
     floor = {"pattern": "grid", "slab": [2.4, 2.4], "joint": .012, "bevel": .008, "sink": .01, "stones": [M + LIGHT], "border": M + DARK, "borderWidth": .5, "grout": M + DARK, "curb": M + MARBLE,
              "pit": M + STONE, "uv": 1., "curbUv": 1., "carpet": M + "BH_Runner", "carpetEdge": M + GOLD, "carpetHalf": 1.6, "carpetEdgeWidth": .15}
-    posts = [{"name": "Sign post", "min": [x - .16, .3, 4.04], "max": [x + .16, 5.1, 4.36], "unseen": True, "when": 1} for x in (-14.9, -9.1, 9.1, 14.9)]
+    posts = K.sign_posts(.16, 5.1)
     slots = [{"slot": "BH | " + a, "file": M + "BH_" + b} for a, b in (("walnut", "Walnut"), ("gold", "Gold"), ("stone", "Stone"), ("marble", "Marble"), ("crystal", "Crystal"), ("linen", "Linen"), ("wax", "Wax"),
                                                                         ("piece_black", "Ebony"), ("emerald", "Emerald"), ("china", "China"))]
     return {"id": COURT, "place": "왕의 응접 홀", "indoor": True, "trims": [{"name": "BH hall window bay.002", "to": .35}],

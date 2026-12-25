@@ -523,7 +523,7 @@ def layout(parts):
              "raised": [cloth + "PRC_FortFlags", cloth + "PRC_FortFlagsDeep"], "border": cloth + "PRC_FortFlagsWarm", "borderWidth": .5, "grout": cloth + "PRC_FortFlagsDeep",
              "curb": cloth + "PRC_FortFlagsWarm", "pit": cloth + "PRC_FortFlagsDeep", "uv": 1., "curbUv": 1.,
              "carpet": "PawnRushCourts/Materials/PRC_HallCarpet", "carpetEdge": "PawnRushGardenConcept/Materials/GC_gold", "carpetHalf": 1.3, "carpetEdgeWidth": .16}
-    bodies = [{"name": "Sign post", "min": [x - .2, .3, 4.0], "max": [x + .2, 5.3, 4.4], "unseen": True, "when": 1} for x in (-14.9, -9.1, 9.1, 14.9)]
+    bodies = K.sign_posts(.2, 5.3)
     # the keep's plain front goes (opens): the gate three metres nearer in its place, the ward's foundation, the towers
     edge, low = FACE + OUT, BED - 1.
     # (shade: the sun behind the palace came through the joints between their stones and drew them on the bridge)

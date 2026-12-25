@@ -242,7 +242,7 @@ def layout(parts):
     floor = {"pattern": "grid", "slab": [2.2, 2.2], "joint": .012, "bevel": .01, "sink": .012, "stones": ["PR_CalacattaOro"],
              "border": "PR_Travertine", "borderWidth": .5, "grout": "PR_Travertine", "curb": STONE, "pit": STONE, "uv": 1., "curbUv": 1.,
              "carpet": "PawnRushCourts/Materials/PRC_HallCarpet", "carpetEdge": "PawnRushCorridors/Materials/" + GOLD, "carpetHalf": 1.6, "carpetEdgeWidth": .16}
-    posts = [{"name": "Sign post", "min": [x - .2, .3, 4.0], "max": [x + .2, 5.1, 4.4], "unseen": True, "when": 1} for x in (-14.88, -9.12, 9.12, 14.88)]
+    posts = K.sign_posts(.2, 5.1, 2.88)
     return {"id": COURT, "place": "대계단 위 접견 홀", "indoor": True, "opens": ["Hall gallery end wall", "HallV15_Balcony portal", "Exit terrace (CP 끝)"], "materials": [{"slot": WEB, "file": STONE, "tint": [.935, .908, .868]}], "pieces": pieces, "bodies": posts, "lamps": lamps,
             "banners": [], "pennant": {"at": [12., SPRING + 4.3, 24.1], "width": 2.7, "height": 3.3}, "floor": floor, "signPost": {"model": MODEL, "part": "SignPost"}}
 

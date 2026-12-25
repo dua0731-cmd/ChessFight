@@ -268,7 +268,7 @@ def layout(parts):
     # the gallery's door is narrower than the games' own ways in
     bodies = [{"name": "Court entry", "min": [min(a, b), -1., -.9], "max": [max(a, b), 12., ENTRY], "when": 1} for a, b in ((-22.9, -DOOR), (DOOR, 22.9))]
     bodies.append({"name": "Court entry head", "min": [-DOOR, 4., -.9], "max": [DOOR, 12., ENTRY], "when": 1})
-    bodies += [{"name": "Sign post", "min": [x - .16, .3, 4.04], "max": [x + .16, 5.1, 4.36], "unseen": True, "when": 1} for x in (-14.9, -9.1, 9.1, 14.9)]
+    bodies += K.sign_posts(.16, 5.1)
     slots = [{"slot": s, "file": M + s} for s in (STONE, PIER, CLOTH, WALNUT, GOLD, PLASTER, WOOD, GLASS, CANVAS, "PG_Carpet")]
     slots += [{"slot": "PG | " + a, "file": M + "PG_" + b} for a, b in (("gold", "Gold"), ("wood", "Wood"), ("glass", "Glass"), ("canvas", "Canvas"), ("iron", "Steel"), ("steel", "Steel"), ("stone", "Stone"))]
     return {"id": COURT, "place": "대화랑", "indoor": True, "materials": slots, "pieces": pieces, "bodies": bodies, "lamps": lamps, "banners": [],

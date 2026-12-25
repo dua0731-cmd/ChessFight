@@ -564,7 +564,7 @@ def layout(parts):
              "raised": ["PawnRushCourts/Materials/PRC_RidingSand"], "grout": "PawnRushCourts/Materials/PRC_CastleStone",
              "curb": "PawnRushCourts/Materials/PRC_StableTimber", "pit": "PawnRushCourts/Materials/PRC_CastleStone", "uv": 1., "curbUv": 1., "curbLength": 2.4,
              "carpet": "PawnRushGardenConcept/Materials/GC_royal_blue", "carpetEdge": "PawnRushGardenConcept/Materials/GC_gold", "carpetHalf": 1.3, "carpetEdgeWidth": .16}
-    bodies = [{"name": "Sign post", "min": [x - .2, .3, 4.0], "max": [x + .2, 5.3, 4.4], "unseen": True, "when": 1} for x in (-14.9, -9.1, 9.1, 14.9)]
+    bodies = K.sign_posts(.2, 5.3)
     # the yard under it can be walked: the mass and its towers are solid
     edge = FACE + OUT
     bodies.append({"name": "Court foundation", "min": [-edge, BED - .1, 0.], "max": [edge, -.5, 36.]})

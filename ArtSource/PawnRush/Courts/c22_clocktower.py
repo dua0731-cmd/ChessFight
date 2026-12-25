@@ -699,7 +699,7 @@ def layout(parts):
     floor = {"pattern": "running", "slab": [2.0, 1.33], "joint": .018, "bevel": .014, "sink": .02, "stones": [S], "border": S, "borderWidth": .6, "grout": M + MORTAR, "curb": S,
              "pit": M + "CT_Stone", "uv": 1., "curbUv": 1., "carpet": "PawnRushCourts/Materials/PRC_HallCarpet", "carpetEdge": M + GOLD, "carpetHalf": 1.5, "carpetEdgeWidth": .12, "carpetUv": .5}
     bodies = [{"name": "Court entry", "min": [a, -1., -.9], "max": [b, 12., ENTRY], "when": 1} for a, b in ((-22.9, -4.62), (4.22, 22.9))]
-    bodies += [{"name": "Sign post", "min": [x - .2, .3, 4.0], "max": [x + .2, 5.1, 4.4], "unseen": True, "when": 1} for x in (-14.9, -9.1, 9.1, 14.9)]
+    bodies += K.sign_posts(.2, 5.1)
     slots = [{"slot": s, "file": M + s} for s in (MORTAR, WOOD, WALNUT, BRASS, GOLD, IRON, IVORY, INK, SLATE)]
     slots += [{"slot": "CT | " + n.lower(), "file": M + "CT_" + n} for n in ("Stone", "Mortar", "Wood", "Walnut", "Brass", "Gold", "Iron", "Ivory", "Ink", "Slate", "Bronze", "Rope", "Glass", "Lens", "Enamel")]
     return {"id": COURT, "place": "톱니 기계 홀", "indoor": True, "opens": [], "materials": slots, "pieces": pieces, "bodies": bodies, "lamps": lamps, "banners": [],

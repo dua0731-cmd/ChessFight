@@ -1350,6 +1350,18 @@ def save_fbx(rel, kits, colours=True):
     return count
 
 
+# The mini-game's name board hangs over each station's ramp (SectionCourtDock.Sign puts it there: station x +-12, z 3.4). Its two
+# posts stand beside the ramp and not up on the station's floor: in the way along that floor's edge they held J's bots, sent to an
+# outer tub, to the end of the match (bots' match 5037).
+SIGN_Z = 3.4
+
+
+def sign_posts(half, top, out=2.9):
+    """The bodies of the name boards' posts, `out` to each side of a station's middle."""
+    return [{"name": "Sign post", "min": [round(c + s * out - half, 3), 0., round(SIGN_Z - half, 3)], "max": [round(c + s * out + half, 3), top, round(SIGN_Z + half, 3)],
+             "unseen": True, "when": 1} for c in (-12, 12) for s in (-1, 1)]
+
+
 def save_layout(court, layout):
     rel = "%s/%s/%s_Layout.json" % (OUT, court, court)
     folder(os.path.dirname(rel))

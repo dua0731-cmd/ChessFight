@@ -17,6 +17,7 @@ namespace ChessFight.PawnRush
     public sealed class SectionCourtDock : MonoBehaviour
     {
         const string FrameName = "Court sign frame", CountName = "Court count board";
+        const float SignBack = .8f;                             // (station z .2, its own room's place, to -.6)
         const float DoorZ = 27f;                            // the teams' doors' front face (MiniGameSectionBuilder.Station)
 
         [SerializeField] string courtId = "";
@@ -222,10 +223,14 @@ namespace ChessFight.PawnRush
             foreach (var barrier in station.GetComponentsInChildren<TeamBarrier>(true)) barrier.transform.position += back;
         }
 
-        // The name board: the game's name (the room's belongs to a room that is not here), on the court's own posts.
+        // The name board: the game's name (the room's belongs to a room that is not here), on the court's own posts. In its own
+        // room it hung in the air just inside the station; on posts there it stood in the way along the station's edge (J's bots,
+        // sent to an outer tub, pressed against them to the end of the match). It hangs over the ramp, a post on either side of
+        // it, down on the entry's floor (their bodies: court_kit.sign_posts, the same z).
         static void Sign(Transform sign, SectionCourtKit.Layout layout)
         {
             if (sign.Find(FrameName) != null) return;
+            sign.localPosition += Vector3.back * SignBack;
             var frame = SectionCourtKit.Group(sign, FrameName);
             if (layout.signPost != null && !string.IsNullOrEmpty(layout.signPost.model))
                 SectionCourtKit.Hang(frame, new SectionCourtKit.Piece { model = layout.signPost.model, part = layout.signPost.part }, SectionCourtKit.SlotMap(layout));
