@@ -64,7 +64,7 @@ namespace ChessFight.PawnRush
         const float BerthZ = (float)SortingYardRules.BerthZ, BerthBeam = 9f, BerthWallHalf = 1.2f, BerthWallTop = 2.7f;
         // The log pond across the crane field, from timber store to timber store (SortingYardRules), its water and its bed.
         const float PondZ0 = (float)SortingYardRules.PondZ0, PondZ1 = (float)SortingYardRules.PondZ1, PondWater = -.5f, PondBed = -2.6f;
-        // CP3, on the apron: 1.1 m past the heavy chests' circles (BerthZ + slamRadius 2.5 = 154.7), 1.05 m short of the basin.
+        // CP3, on the apron: 1.1 m past the heavy chests' circles (BerthZ + berthRadius 2.5 = 154.7), 1.05 m short of the basin.
         const float ApronZ = PoolZ0 - 1.05f;
 
         void SortingYard(Transform parent)
@@ -93,7 +93,7 @@ namespace ChessFight.PawnRush
             LogPond(s);
             foreach (float side in new[] { -1f, 1f })
                 Place<SlewCrane>(s, side < 0f ? "Timber crane W" : "Timber crane E", new Vector3(side * CraneX, 0f, CraneZ))
-                    .Configure(SortingYardRules.YardCrane(side > 0f, y.craneDock, y.craneRaise, y.craneSwing), y.cranePush,
+                    .Configure(SortingYardRules.YardCrane(side > 0f, y.craneDock, y.craneRaise, y.craneSwing), y.raftPush,
                                new Vector3(PondZ0 - CraneZ, PondZ1 - CraneZ, PondWater), later);
             foreach (float side in new[] { -1f, 1f })
                 TimberStore(s, side);
@@ -112,11 +112,11 @@ namespace ChessFight.PawnRush
             {
                 bool middle = i == SortingYardRules.Berths / 2;
                 float x = (float)SortingYardRules.BerthX(i);
-                float period = y.slamCarry + y.slamHold + y.slamFall + y.slamSit + y.slamHoist;
+                float period = y.berthCarry + y.berthHold + y.berthFall + y.berthSit + y.berthHoist;
                 var berth = Place<CargoSlam>(s, middle ? "Heavy berth gantry" : "Heavy berth " + (i + 1), new Vector3(x, 0f, BerthZ));
                 berth.Gateway(SortingYardRules.BerthPhase(i, period), !middle);
                 berth.Configure(SortHalf + .5f, 0f, BerthBeam, new Vector3(3.2f, 2.4f, 2.4f), (float)SortingYardRules.BerthHang, new[] { 0f }, false,
-                                6612 + i, y.slamCarry, y.slamHold, y.slamFall, y.slamSit, y.slamHoist, y.slamRadius, .2f, y.shockPush, 2f, y.shockKnockdown, 6f, later);
+                                6612 + i, y.berthCarry, y.berthHold, y.berthFall, y.berthSit, y.berthHoist, y.berthRadius, .2f, y.shockPush, 2f, y.shockKnockdown, 6f, later);
                 BerthMark(s, new Vector3(x, 0f, BerthZ));
             }
 
