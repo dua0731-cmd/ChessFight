@@ -92,7 +92,7 @@ namespace ChessFight.Game
             int by = LegacyKeys.Down(KeyCode.DownArrow) ? 1 : LegacyKeys.Down(KeyCode.UpArrow) ? -1 : 0;
             if (by != 0 && goalPicked + by >= 0 && goalPicked + by < glRows.Length)
             {
-                MenuSound.Play(MenuSound.Kind.Piece);
+                MenuSound.Play(MenuSound.Kind.Item);
                 PickGoal(goalPicked + by);
             }
             else if (EnterDown)
