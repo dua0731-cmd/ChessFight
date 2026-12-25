@@ -37,7 +37,9 @@ namespace ChessFight.RagdollLab.Editor
     {
         const string ActiveKey = "ChessFight.R1159.Film.Play", ExitKey = "ChessFight.R1159.Film.Exit", CodeKey = "ChessFight.R1159.Film.Code";
         const string Folder = "Logs/YardSnowFilm", Report = "film.txt", First = "snow.mp4", Snowmen = "snowman.mp4";
-        const int Fps = 30, Width = 1280, Height = 720;
+        const int Fps = 30, Width = 1920, Height = 1080;
+        // (Bits a second. Unity's own "High" is some four million: the picture goes to pieces when the view swings round.)
+        const int Rate = 18000000;
         const float RealLimit = 900f;            // s of real time at most
 
         sealed class Cut
@@ -147,9 +149,10 @@ namespace ChessFight.RagdollLab.Editor
         {
             CloseFilm();
             film = name;
-            encoder = new MediaEncoder(Path.Combine(Folder, film), new VideoTrackAttributes
+            var h264 = new H264EncoderAttributes { gopSize = Fps, numConsecutiveBFrames = 2, profile = VideoEncodingProfile.H264High };
+            encoder = new MediaEncoder(Path.Combine(Folder, film), new VideoTrackEncoderAttributes(h264)
             {
-                frameRate = new MediaRational(Fps), width = Width, height = Height, includeAlpha = false, bitRateMode = VideoBitrateMode.High,
+                frameRate = new MediaRational(Fps), width = Width, height = Height, includeAlpha = false, targetBitRate = Rate,
             });
         }
 
