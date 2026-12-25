@@ -32,7 +32,7 @@ namespace ChessFight.Game
         VisualElement stationHome, topCenter, stationMask, stationBlock, stationRow;
         StationFlight flight;
         int stationPlace;
-        bool stationUp, stationTold, gliding, landed;
+        bool stationUp, stationTold, gliding, flown, landed;
         // Where the block was, from where it is now; where its medallion was as it left.
         Vector2 glideFrom, liftFrom;
         float glideBegan, glideHeld = -1f, stationShift, thrownAt = -9f;
@@ -71,7 +71,7 @@ namespace ChessFight.Game
             // (under the banner of a match found there is no card: it is there at once)
             gliding = glide && !stationTold && !wasTold && !GameSettings.ReduceShake && !ModeSelectOpen && Tab == LobbyTab.Play && cardEmblem != null
                       && !float.IsNaN(glideFrom.x + glideFrom.y + lift.x + lift.y);
-            landed = false;
+            flown = landed = false;
             liftFrom = lift;
             // A start pressed here: from the press, so that its show is seen first.
             glideBegan = up ? Mathf.Max(thrownAt, Time.unscaledTime - StationFlight.Up.Fold) : Time.unscaledTime;
@@ -149,9 +149,15 @@ namespace ChessFight.Game
                 Sword = GameModes.Sword(msModel.ModeKey), Up = stationUp, Time = t, From = liftFrom, To = MedalAt(stationUp) - at,
                 Radius = cardEmblem.RingSize, Box = new Rect(corner.x, corner.y, wide, tall), Left = corner.x + left, Right = corner.x + right,
             });
+            // R1184: the card folds up and is off, and is down.
+            if (!flown && t >= beat.Fold)
+            {
+                flown = true;
+                if (glideHeld < 0f && after < 0f) MenuSound.Play(MenuSound.Kind.Flight);
+            }
             if (landed || after < 0f) return;
             landed = true;
-            if (glideHeld < 0f) MenuSound.Play(MenuSound.Kind.Piece);   // as a piece put down
+            if (glideHeld < 0f) MenuSound.Play(MenuSound.Kind.Land);
         }
 
         // The block seen only between two lines of its box; its layout stays as it is.

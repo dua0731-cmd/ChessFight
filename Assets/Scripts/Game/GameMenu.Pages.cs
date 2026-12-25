@@ -235,7 +235,7 @@ namespace ChessFight.Game
                         Call(yardStart.PickSize, sizes[i]);
                 y += 48f;
             }
-            bool started = Button("start", Side, y, iw, 56f, Loc.T("매칭 시작"), GoldLook, 21f, MenuSound.Kind.Confirm, why == null);
+            bool started = Button("start", Side, y, iw, 56f, Loc.T("매칭 시작"), GoldLook, 21f, MenuSound.Kind.MatchStart, why == null);
             y += 56f;
             if (why != null)
             {

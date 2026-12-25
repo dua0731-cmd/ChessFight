@@ -191,7 +191,12 @@ namespace ChessFight.Game
                 if (!held) snap = false;
                 if (pickHeld >= 0f) picked = pickHeld;
                 else if (searching && picked < Leaves) picked = Leaves;   // a start pressed meanwhile
-                else if (picked < Sealed && !Covered) picked += dt;
+                else if (picked < Sealed && !Covered)
+                {
+                    picked += dt;
+                    // R1184: it is down (not behind the curtain as the lobby comes up)
+                    if (wasPicked < Stamped && picked >= Stamped && !SceneTransition.Busy) MenuSound.Play(MenuSound.Kind.ModeStamp);
+                }
                 if (was != search || wasPicked != picked) Lay();
                 if (was > 0f || search > 0f) ring.Set(sword, Mathf.Clamp01(search * 2f - 1f), Time.unscaledTime - searchAt);
 

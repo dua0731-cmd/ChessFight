@@ -462,7 +462,7 @@ namespace ChessFight.Game
             else if (enter && ChattingWith == 0 && Time.unscaledTime >= stationGuardUntil)   // an open 1:1 chat takes Enter (FriendChatWindow)
             {
                 if (Usable(start)) { MenuSound.Play(MenuSound.Kind.Confirm); StartGame?.Invoke(); }
-                else if (Usable(play)) { MenuSound.Play(MenuSound.Kind.Confirm); PressPlay(); }
+                else if (Usable(play)) { FallbackSound(play); PressPlay(); }
                 else if (msModel.Busy && Usable(modeCard)) { MenuSound.Play(MenuSound.Kind.Open); OpenModeSelect(); }
             }
             if (LegacyKeys.Down(KeyCode.F))
@@ -633,6 +633,8 @@ namespace ChessFight.Game
         public void ShowToast(string text, bool error = false)
         {
             if (toast == null || string.IsNullOrEmpty(text)) return;
+            // (R1184; the same one said again while it still stands is one)
+            if (error && !(toast.text == text && Time.unscaledTime < toastUntil)) MenuSound.Play(MenuSound.Kind.Error);
             toast.text = text;
             toast.EnableInClassList("toast-error", error);
             Show(toast, true);
