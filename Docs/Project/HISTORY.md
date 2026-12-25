@@ -1,4 +1,5 @@
 # 변경 이력
+- 2026-12-26 R1189 · 유니티 Play를 늘 `PawnRush_Courses`로 돌리던 임시 파일 `SeoungTestGalleryOnly.cs` 삭제, Play는 열어 둔 장면에서 시작. `develop`, 사용자 Unity 미확인
 - 2026-12-26 R1188 · `develop`을 main에 합침(R1173, R1175 ~ R1178, R1180, R1131 (7) ~ (14)). 프로토콜 v112. 대연회장의 봇 길은 main의 새 파일에서 옛 입구 조각만 뺌(367 → 346), PITFALLS 198 ~ 214는 214 ~ 230으로.
 - 2026-12-25 밤 R1152 · 봇을 main에 합침(dy "그것도 완성되면 그냥 메인에 넣어도 될 것 같아."): 왕실 예배당을 뺀 열일곱 맵의 준비된 길, 장치를 시계로 읽기, 서로 싸우기, 달리기와 점프 다이빙. 이날 밤에 넓은 바닥에서 스스로 자리를 찾는 점프 다이빙(`RoutePilot.Open`, `RouteCourse.Field`)과 굴러오는 것을 비켜 달리기(`RoutePilot.Weave`)를 더함. 화면 없는 판에서 열일곱 맵 모두 열두 봇 전원 통과(모두 잘함일 때 한 판 평균 1-1 136초 → 88초, 2-1 166초 → 125초). 프로토콜 v94 그대로, 승규 님 확인 전, 사용자 Unity · Steam 미확인 — [BOTS §9-10](../Network/BOTS.md)
 - 2026-12-25 R1187 · 연습장과 튜토리얼의 배경 성벽에서 벽 조각 사이의 17 cm 틈 91곳을 막음(`TU_Map.fbx`, `ArtSource/Tutorial/tu_castle_seams_v1.py`). 벽의 모양과 그림, 탑, 성문, 충돌체, 코드는 그대로. 12-24에 dy PC의 시험 사본에서 연습장 검사 201개, 튜토리얼 44/46(실패 둘은 전부터). 새 모델을 시험 사본의 Unity에서 전후로 찍고 점검하는 `tu_map_try.ps1` · `tu_yard_shots.cs`. dy 허락으로 main에 합침(`claude/project-thread-58o39l`, 작업 중 번호 R1173), 사용자 확인 전 — [README](../../ArtSource/Tutorial/README.md)

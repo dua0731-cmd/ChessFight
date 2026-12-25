@@ -29,6 +29,11 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 ## 0. 최근 기록 (최근 열 개 안팎)
 
+> **R1189 · 2026-12-26 · 유니티 Play가 늘 코스 시험 장면으로 가던 것을 없앰 (에디터 코드 · 문서, 프로토콜 v112 그대로, `develop`에 커밋, 사용자 Unity 미확인):** 사용자 "유니티 엔진에서 플레이 버튼을 누르면 어떤 씬을 열고 시작하던 PawnRush_Courses 씬이 나오는데 왜이러는거야? 나는 intro씬부터 보고싶어"
+> - **까닭:** 초상화 회랑 모델링용 임시 파일 `SeoungTestGalleryOnly.cs`(R1083)가 R1114 병합 때 main에 딸려 왔다. 어느 장면에서 Play해도 `PawnRush_Courses`로 시작하게 하고, 에디터를 켤 때도 그 장면을 열었다. 파일 머리말에 main으로 옮기기 전에 지우라고 적혀 있던 것이다.
+> - **한 일:** 그 파일을 지웠다. 이제 Play는 열어 둔 장면에서 시작한다. 인트로부터 보려면 `Assets/Scenes/Intro.unity`를 열고 Play. 코스 시험은 ChessFight > Pawn Rush > Open Course Prefab Test로 열고 Play. 빌드에는 원래 영향이 없다(에디터 전용).
+> - **받은 뒤 한 번 에디터를 껐다 켠다**(켜져 있던 에디터에는 앞서 정해진 시작 장면이 남을 수 있다). 볼 것은 [VALIDATION R1189](Docs/Network/VALIDATION.md).
+
 > **R1188 · 2026-12-26 · `develop`에 모아 둔 메인 기획자의 작업을 모두 main에 합침 (합치기 · 문서, 프로토콜 v112, 사용자 Unity · Steam 미확인):** 사용자 "전부 메인 브런치에 깔끔하게 합쳐줘."
 > - **들어온 것:** 정원 R1173, 마차뜰 R1175, 대연회장 R1176, 대계단 R1177, 구간 끝의 미니게임 공간 R1178, 이름 바꾸기 전환 R1180, 독수리 구간 스킵 R1131 (7) ~ (14). main에 먼저 들어온 R1151 · R1152 · R1171 · R1174 · R1183 · R1184 · R1186 · R1187도 모두 그대로 있다.
 > - **모든 PC가 새 빌드(v112)여야 만난다.** 아래 기록의 v94 ~ v111은 그때의 번호다.
@@ -235,7 +240,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 ## 3. 진행 중인 일과 다음 할 일
 
-다음 새 요청은 **R1189**부터 기록한다(R1185는 `claude/project-thread-mfinoz`가, R1190은 `claude/project-thread-3dxsij`가 쓴다. R1173, R1175 ~ R1181은 `develop`에서 왔고 main에 있다)(R1170과 R1171은 dy 쪽 브랜치도 쓰고 있어 건너뛴다). 다른 세션이 먼저 가져가는 일이 잦으니 쓰기 직전에 §0 맨 위와 REQUIREMENTS 맨 위를 다시 본다. dy 쪽에서 이어지는 일은 새 번호를 받지 않고 이미 가진 R1151 · R1152 · R1155 · R1156 · R1159에 날짜와 함께 적는다(main과 두 번 겹쳤다). **main 밖에서 이미 쓰는 번호:** R1153 룩 성벽길 그래픽 · R1154 옷방 그래픽(`claude/project-thread-kmc770`), R1170 대연회장 새 조명(main의 R1170은 소드 파이트 매칭 영상이다. 이번 빌드에서는 빼고 브랜치 `claude/project-thread-8ltvj4`에 보관, dy 12-24).
+다음 새 요청은 **R1191**부터 기록한다(R1185는 `claude/project-thread-mfinoz`가, R1190은 `claude/project-thread-3dxsij`가 쓴다. R1173, R1175 ~ R1181은 `develop`에서 왔고 main에 있다)(R1170과 R1171은 dy 쪽 브랜치도 쓰고 있어 건너뛴다). 다른 세션이 먼저 가져가는 일이 잦으니 쓰기 직전에 §0 맨 위와 REQUIREMENTS 맨 위를 다시 본다. dy 쪽에서 이어지는 일은 새 번호를 받지 않고 이미 가진 R1151 · R1152 · R1155 · R1156 · R1159에 날짜와 함께 적는다(main과 두 번 겹쳤다). **main 밖에서 이미 쓰는 번호:** R1153 룩 성벽길 그래픽 · R1154 옷방 그래픽(`claude/project-thread-kmc770`), R1170 대연회장 새 조명(main의 R1170은 소드 파이트 매칭 영상이다. 이번 빌드에서는 빼고 브랜치 `claude/project-thread-8ltvj4`에 보관, dy 12-24).
 줄마다의 원문(고칠 숫자의 자리, 되돌리는 법, 지난 결정)은 [기록 보관 §3](Docs/Archive/HANDOFF_LOG_R966_R1144.md)에서 R 번호로 찾는다.
 
 ### 3-1. 먼저 할 일
