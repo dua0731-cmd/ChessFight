@@ -235,6 +235,8 @@ namespace ChessFight.RagdollLab.Editor
                 AddPieceSteps();
                 AddSnowSteps();
                 AddSnowmanSteps();
+                AddFeetSteps();
+                AddBurySteps();
                 return;
             }
             Add("start", 0f, () =>
@@ -855,6 +857,8 @@ namespace ChessFight.RagdollLab.Editor
             AddPieceSteps();
             AddSnowSteps();
             AddSnowmanSteps();
+            AddFeetSteps();
+            AddBurySteps();
             // R895: the online yard (PracticeYardValidation.Net.cs); its last step gives the shared settings back.
             AddNetSteps();
             Add("gave back", 0.3f, () =>

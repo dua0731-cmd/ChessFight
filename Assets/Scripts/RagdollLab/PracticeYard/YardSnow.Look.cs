@@ -95,6 +95,7 @@ namespace ChessFight.RagdollLab
             }
             if (voices.Count > 0) BuildSounds();
             BuildSight();
+            BuildSteps();
             view = ViewShare;
             steady = SteadyIn;
         }
@@ -102,6 +103,7 @@ namespace ChessFight.RagdollLab
         void OnDestroy()
         {
             foreach (var t in throwers) if (t.pawn != null && t.pawn.Snow == t.play) t.pawn.Snow = null;
+            if (ReferenceEquals(PawnRushStepSfx.Soft, this)) PawnRushStepSfx.Soft = null;
             if (OrbitCamera.AimShare == view)
                 OrbitCamera.AimShare = viewBefore?.Target is UnityEngine.Object still && still == null ? null : viewBefore;
             if (OrbitCamera.SteadyPoint == steady) OrbitCamera.SteadyPoint = steadyBefore;
@@ -196,7 +198,7 @@ namespace ChessFight.RagdollLab
             foreach (var b in balls) DrawFlight(b, now, dt);
             DrawMarks(now);
             DrawFallen(now, dt);
-            Steps(now);
+            Steps(now, dt);
             Flops(now);
             DrawBigs(now, dt);
             DrawRolled(now);
@@ -535,28 +537,6 @@ namespace ChessFight.RagdollLab
                 }, 1);
         }
 
-        // Whoever runs through the drifts kicks up a little of them.
-        void Steps(float now)
-        {
-            foreach (var t in throwers)
-            {
-                var pawn = t.pawn;
-                if (pawn == null || pawn.Hips == null || !pawn.isActiveAndEnabled || t.play.Rolled) continue;
-                Vector3 hips = pawn.Hips.position, was = t.stood;
-                float since = now - t.stepAt;
-                if (since < .15f) continue;
-                t.stepAt = now;
-                t.stood = hips;
-                float speed = Flat(hips - was).magnitude / since;
-                if (speed < .3f || speed > 14f || !YardSnowField.Enough(Feet(pawn))) continue;
-                // A track where it goes (YardSnowSheet), and a little powder when it runs.
-                Vector3 sole = Feet(pawn) + Vector3.up * .13f;
-                foreach (var s in sheets) { s.Press(sole, .17f); s.Press(Vector3.Lerp(sole, new Vector3(was.x, sole.y, was.z), .5f), .17f); }
-                if (speed < 1.2f) continue;
-                Powder(hips - Vector3.up * (pawn.standHeight - .06f), Flat(hips - was).normalized * (speed * .2f) + Vector3.up * .8f, speed > 4f ? 3 : 1, .5f, .2f);
-            }
-        }
-
         /// <summary>For the check: how often somebody has gone down in the snow, as this screen saw it.</summary>
         public int Flopped { get; private set; }
 
@@ -576,6 +556,13 @@ namespace ChessFight.RagdollLab
                 t.chestAt = now;
                 if (head.y > LiesUnder || !YardSnowField.Enough(chest)) { t.flat = false; continue; }
                 foreach (var s in sheets) { s.Press(head, .19f); s.Press(chest, .16f); s.Press(Of(pawn, BodyId.Hips, -.06f), .2f); }
+                if (!t.flat || Flat(chest - t.lainAt).sqrMagnitude > .01f)
+                {
+                    // Over the footprints it lies on.
+                    t.lainAt = chest;
+                    prints.Smudge(chest, .3f, now);
+                    prints.Smudge(head, .2f, now);
+                }
                 if (!t.flat && now - t.flopAt > CloudAgain)
                 {
                     t.flopAt = now;

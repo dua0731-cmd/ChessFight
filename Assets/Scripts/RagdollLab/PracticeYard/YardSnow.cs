@@ -24,6 +24,7 @@ namespace ChessFight.RagdollLab
     ///   The right button held on makes a big ball of it, to be rolled, stacked into a snowman and pushed off (YardSnow.Big.cs).
     ///   Whoever is hit again and again in a short time is a snowman itself for a moment (YardSnow.Coat.cs), and one of those big
     ///   balls, once it is large enough, takes in whoever it comes upon and rolls them along (YardSnow.Bury.cs; R1159 ③).
+    ///   The snow under the feet creaks, keeps their prints and flies up (YardSnow.Steps.cs).
     ///   The practice bots throw back at whoever hit them (PracticeYardBots.Snow.cs).
     /// </summary>
     [DefaultExecutionOrder(110)]   // after the skeletons are drawn (RagdollVisualSync, 100), before the camera (150)
@@ -65,13 +66,22 @@ namespace ChessFight.RagdollLab
             public Transform ball;
             public float grown, armShare;
             public Vector3 ballAt, hold;           // hold: the ball in the pawn's own frame
-            public Vector3 stood;                  // where it was at the last look at its steps, and when that was
-            public float stepAt;
+            // Its feet in the snow (YardSnow.Steps.cs): where it was at the last look (walked: there was one), how fast it goes, which
+            // way it went last; m/s it fell and went a moment ago; how long it has stood still, and whether both its feet are
+            // printed there; the last foot that came down; how much snow its soles carry, how out of breath it is, and when it
+            // breathes, leapt and stopped last. The soles of the model it wears, and the bones they hang on.
+            public Vector3 stood, pace, went = Vector3.forward;
+            public bool walked, inSnow, planted;
+            public float falls, quick, still, carries, winded, breathAt, leaptAt = -10f, stoppedAt = -10f;
+            public int foot;
+            public Mesh shod;
+            public Soles soles;
+            public readonly Transform[] feet = new Transform[2];
             public bool lay;                       // it was down at the last look (YardSnow.BigLook.cs, Strikes)
             // Down in the snow (Flops): whether it lay there at the last look, where its chest was then and when that was; when it
             // went down, and how far it has slid since powder last flew.
             public bool flat;
-            public Vector3 chestWas;
+            public Vector3 chestWas, lainAt;
             public float chestAt, flopAt = -10f, slid;
             public RagdollVisualSync sync;
             // The model it wears, and the bones its two mittens hang on.
@@ -104,7 +114,7 @@ namespace ChessFight.RagdollLab
         public static bool KeyForTest;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => KeyForTest = false;
+        static void ResetStatics() { KeyForTest = false; PawnRushStepSfx.Soft = null; }
 
         /// <summary>For the check: balls thrown, and what they came to, as this screen has seen them.</summary>
         public int Thrown { get; private set; }

@@ -29,6 +29,24 @@ namespace ChessFight.RagdollLab
     [DefaultExecutionOrder(212)]
     public sealed class PawnRushStepSfx : MonoBehaviour
     {
+        /// <summary>
+        /// R1159 ③ (12-25, the practice yard's snow, the user: "눈을 걷는 거나 발자국이 나는 거나 이펙트나 사운드나"): something soft that lies
+        /// on the floors and is no collider of theirs (YardSnow.Steps.cs). It is told of every footfall on this screen, and
+        /// where it lies it answers for it - its own sound, a print, a little of it thrown up - and the floor's dry step is
+        /// left out. None in a match.
+        /// </summary>
+        public interface ISoftGround
+        {
+            /// <summary>It lies at this point of the floor.</summary>
+            bool Covers(Vector3 at);
+
+            /// <summary>A foot of this pawn has come down, at so many m/s over the floor; or it is on its feet again after
+            /// <paramref name="off"/> seconds (0: a step). True: the floor's own step is not to be heard.</summary>
+            bool Trodden(RagdollPawn pawn, Vector3 over, bool sprint, float off);
+        }
+
+        public static ISoftGround Soft;
+
         public const string Folder = "PawnRushStepSfx";
         // bake_moves.py matches every step to one loudness (50 ms: walk -19 dB, sprint -14 dB); these set them under the rest.
         // R656: 1.5x (사용자 "지금보다 1.5배는 음량을 키워도 돼"): the walk step at about -26 dB, the sprint's -24.
@@ -202,6 +220,7 @@ namespace ChessFight.RagdollLab
                 bool landed = f.offFor >= LandGlassAfter;
                 float off = f.offFor;
                 f.offFor = 0f;
+                if (landed && Soft != null && Soft.Trodden(pawn, over, sprint, off)) continue;
                 if (off >= LandStrawAfter && strawUnder && strawLanding && strawLand.Count > 0)
                 {
                     // A landing in straw: the thump now, the next step on the legs' own count.
@@ -240,6 +259,7 @@ namespace ChessFight.RagdollLab
                     if (f.phase < 1f) continue;
                     f.phase = Mathf.Repeat(f.phase, 1f);
                 }
+                if (Soft != null && Soft.Trodden(pawn, over, sprint, 0f)) continue;
                 if (surfaceStep != null && surfaceStep.Count > 0) Step(f, sprint, false, false, false, hips, speed, cam, surfaceGain, surfaceStep);
                 else Step(f, sprint, wet, glass, wood, hips, speed, cam, 0f);
             }

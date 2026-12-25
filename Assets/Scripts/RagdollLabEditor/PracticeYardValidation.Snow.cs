@@ -550,13 +550,13 @@ namespace ChessFight.RagdollLab.Editor
                       && (got.aimPoint - sent.aimPoint).magnitude < 0.02f && got.ride == 2 && !got.chess, ok ? got.piece + ", aim " + V(got.aimPoint) : "not read");
                 var people = new List<PersonNet>
                 {
-                    new PersonNet { id = 11, black = true, snow = SnowPhase.Ball, stone = true }, new PersonNet { id = 12, snow = SnowPhase.Ball, stone = true }, new PersonNet { id = 13, snow = SnowPhase.Rolling },
+                    new PersonNet { id = 11, black = true, snow = SnowPhase.Ball, stone = true }, new PersonNet { id = 12, snow = SnowPhase.Ball, stone = true }, new PersonNet { id = 13, snow = SnowPhase.Rolling }, new PersonNet { id = 14, rolled = true },
                 };
                 var back = new List<PersonNet>();
                 byte[] told = (byte[])YardWire.People(42, 777, people, 12).Clone();
                 bool read = YardWire.ReadPeople(told, 42, out uint at, back);
-                Check("SNN2 everybody's side and hands come out as they went in, a stone told only to whose it is", read && at == 777 && back.Count == 3 && back[0].id == 11 && back[0].black
-                      && back[0].snow == SnowPhase.Ball && !back[0].stone && back[1].stone && !back[1].black && back[2].snow == SnowPhase.Rolling && !YardWire.ReadPeople(told, 43, out _, back), read ? told.Length + " bytes for three" : "not read");
+                Check("SNN2 everybody's side and hands come out as they went in, a stone told only to whose it is", read && at == 777 && back.Count == 4 && back[0].id == 11 && back[0].black && back[3].rolled && !back[2].rolled
+                      && back[0].snow == SnowPhase.Ball && !back[0].stone && back[1].stone && !back[1].black && back[2].snow == SnowPhase.Rolling && !YardWire.ReadPeople(told, 43, out _, back), read ? told.Length + " bytes for four" : "not read");
                 var ball = new SnowNote { kind = SnowNote.Throw, ball = 65000, stamp = 99, who = 12, stone = true, at = new Vector3(1.25f, 0.75f, -3f), way = new Vector3(-11.5f, 4.25f, 9.75f) };
                 var end = new SnowNote { kind = SnowNote.End, ball = 65000, stamp = 140, who = 13, stone = true, body = (byte)BodyId.Head, at = new Vector3(-4f, 0.9f, 2f), way = Vector3.left };
                 bool one = YardWire.ReadSnow((byte[])YardWire.Snow(42, ball).Clone(), 42, out var ball2), two = YardWire.ReadSnow((byte[])YardWire.Snow(42, end).Clone(), 42, out var end2);
