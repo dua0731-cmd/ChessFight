@@ -86,7 +86,7 @@ namespace ChessFight.RagdollLab
             Own(puffLook);
             flakes = YardEffects.Particles(transform, "Snowfall", Own(YardEffects.PuffLook(new Color(1f, 1f, 1f, .85f))), 600, 0f, 1f);
             crumbs = Solid(YardEffects.Particles(transform, "Snow crumbs", ballLook, 400, 1f, .15f), ballMesh);
-            clods = Solid(YardEffects.Particles(transform, "Snow clods", snowLook, 500, 1.1f, .7f), Own(Lump("Yard clod", 1f, .3f, .8f, 17, 8, 5, ClodBlue)));
+            clods = Solid(YardEffects.Particles(transform, "Snow clods", snowLook, 500, 1.1f, .7f), Own(Lump("Yard clod", 1f, .17f, .85f, 17, 10, 6, ClodBlue)));
             for (int i = 0; i < Voices; i++)
             {
                 var voice = YardEffects.Voice(transform, "Snow sound", 3.5f, 30f);

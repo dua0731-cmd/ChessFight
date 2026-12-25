@@ -36,7 +36,7 @@ namespace ChessFight.RagdollLab
         const float Lower = 0.55f, LowerBy = 0.85f, Stirs = 0.3f;
         const int Beside = 6;
 
-        const int Round = 14, Rings = 4, Each = Round * Rings + 1, Corners = Round * (6 * (Rings - 1) + 3);
+        const int Round = 18, Rings = 4, Each = Round * Rings + 1, Corners = Round * (6 * (Rings - 1) + 3);
         const MeshUpdateFlags Quietly = MeshUpdateFlags.DontNotifyMeshUsers | MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontValidateIndices;
 
         [StructLayout(LayoutKind.Sequential)]
