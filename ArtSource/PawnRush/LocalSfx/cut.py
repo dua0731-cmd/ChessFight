@@ -1,7 +1,8 @@
 # Cleans a raw take, finds the usable pieces in it and cuts them to a game sound's length. numpy only, no files: match_clap.py
 # on the PC and pick.py must see the same pieces. See README.md.
 #   x = clean(x, sr), once for a whole take, before anything else
-#   candidates(x, sr, sound) -> [dict(start, end, <numbers>)], best numbers first; piece(x, sr, sound, c) -> the finished sound
+#   candidates(x, sr, sound) -> [dict(start, end, <numbers>)], best numbers first; piece(x, sr, sound, c) -> the finished sound;
+#   filed(piece(x, sr, sound, c, level=False), sr, sound) -> the same as loud as a file of the game should be
 # A sound's shape says what a good piece is: hit (one blow that dies away), act (a movement that fills its time), rise (grows to
 # its end), swell (comes and goes), loop (steady, closes on itself).
 import numpy as np
@@ -214,3 +215,36 @@ def piece(x, sr, sound, c, level=True):
     if not level: return y
     y = y * 10 ** ((sound['level_db'] - now) / 20)
     return y * min(1.0, 10 ** (-1 / 20) / max(np.abs(y).max(), 1e-9))
+
+
+EFFECTS = .8                # the settings' effects volume, at which the lists' loudness is meant
+
+
+def volume(y, sr, sound):
+    """What the game has to multiply a file by so that it is heard as loud as the list wants (PAWN_RUSH_AUDIO.md section 0: a loop
+    by the whole of it, all else by its loudest 0.4 s, at the settings' effects volume). Over 1 the file is too quiet: the game
+    can only turn a file down."""
+    now = float(db(np.sqrt((y * y).mean()))) if sound['loop'] else loudest(y, sr, .4)
+    return 10 ** ((sound['level_db'] - now) / 20) / EFFECTS
+
+
+def held(y, sr, top, reach=.004):
+    """y with what goes over `top` pulled down under it, the gain moving within `reach` seconds before and after."""
+    k = int(reach * sr)
+    need = np.pad(np.minimum(1.0, top / np.maximum(np.abs(y), 1e-9)), 2 * k, constant_values=1.0)
+    low = np.lib.stride_tricks.sliding_window_view(need, 2 * k + 1).min(1)
+    w = np.hanning(2 * k + 3)[1:-1]
+    return y * np.convolve(low, w / w.sum(), 'valid')
+
+
+def filed(y, sr, sound, top=10 ** (-1 / 20)):
+    """A finished piece as loud as the team's files are: a loop at -20 dB, all else with its peak at -1 dB. Where one short spike
+    would leave the rest too quiet for the game (volume over .85), the spike is held down, by 8 dB at most."""
+    y = y / max(np.abs(y).max(), 1e-9) * top
+    if sound['loop']: y = y * min(1.0, .1 / np.sqrt((y * y).mean()))
+    push, out = 1.0, y
+    for _ in range(3):          # holding the spike costs a little loudness, so the next round adds what is missing
+        push = min(push * max(1.0, volume(out, sr, sound) / .85), 10 ** (8 / 20))
+        if push == 1: break
+        out = held(y * push, sr, top)
+    return out
