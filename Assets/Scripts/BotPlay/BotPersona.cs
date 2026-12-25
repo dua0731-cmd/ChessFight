@@ -77,6 +77,10 @@ namespace ChessFight.BotPlay
         public float FlickPace, FlickAt, PursuitTau, CamNoise, KeyHold, StrafeUse, StopSlop, GlanceRate;   // (look, keys)
         public string Jitter;         // the skill jitter factors drawn (applied only under sync), for bot_info
 
+        // What matches have made of the numbers its judgement goes by (BotGenes): a factor each.
+        [NonSerialized] public float[] Genes;
+        public float G(Gene g) => Genes != null ? Genes[(int)g] : 1f;
+
         public override string ToString() => Skill + "/" + Style + "/" + Social;
 
         public static BotPersona Make(string skill, string style)
@@ -87,18 +91,18 @@ namespace ChessFight.BotPlay
                 case "novice":
                     p.Reaction = .34f; p.TimingNoise = .12f; p.AimNoise = 9f; p.Wobble = 9f; p.Margin = .3f;
                     p.HeightMargin = .14f; p.Fumble = .07f; p.Lookahead = 2.2f; p.FirstLook = 2.5f; p.TapEvery = .3f;
-                    p.LookAgain = .55f; p.WindowMargin = -.1f; p.HopMean = 3.5f; p.SprintUse = .25f; p.GetUpEarly = .2f; p.Dodge = .1f; p.Wary = .3f;
+                    p.LookAgain = .55f; p.WindowMargin = -.1f; p.HopMean = 3.5f; p.SprintUse = .7f; p.GetUpEarly = .2f; p.Dodge = .1f; p.Wary = .3f;
                     break;
                 case "good":
                     p.Reaction = .2f; p.TimingNoise = .045f; p.AimNoise = 3f; p.Wobble = 4f; p.Margin = .1f;
                     p.HeightMargin = .05f; p.Fumble = .012f; p.Lookahead = 4.5f; p.FirstLook = .8f; p.TapEvery = .17f;
-                    p.LookAgain = .05f; p.WindowMargin = 0f; p.HopMean = 1.2f; p.SprintUse = 1f; p.GetUpEarly = .85f; p.Dodge = .45f; p.Wary = .65f;
+                    p.LookAgain = .05f; p.WindowMargin = 0f; p.HopMean = 1.2f; p.SprintUse = 1f; p.GetUpEarly = .95f; p.Dodge = .45f; p.Wary = .65f;
                     break;
                 default:
                     p.Skill = "average";
                     p.Reaction = .26f; p.TimingNoise = .08f; p.AimNoise = 6f; p.Wobble = 6f; p.Margin = .18f;
                     p.HeightMargin = .09f; p.Fumble = .03f; p.Lookahead = 3.2f; p.FirstLook = 1.5f; p.TapEvery = .23f;
-                    p.LookAgain = .3f; p.WindowMargin = 0f; p.HopMean = 1.7f; p.SprintUse = .5f; p.GetUpEarly = .5f; p.Dodge = .25f; p.Wary = .5f;
+                    p.LookAgain = .3f; p.WindowMargin = 0f; p.HopMean = 1.7f; p.SprintUse = .9f; p.GetUpEarly = .5f; p.Dodge = .25f; p.Wary = .5f;
                     break;
             }
             switch (style)
@@ -321,6 +325,7 @@ namespace ChessFight.BotPlay
             p.StartReact = Clamp(.17f + Gauss(r, .04f) + -.17f * (float)Math.Log(1.0 - r.NextDouble()), .12f, 1.2f);
             double late = r.NextDouble(), lateBy = r.NextDouble();
             p.LateStart = late < .10 ? .8f + 1.2f * (float)lateBy : 0f;
+            if (p.Skill == "good") { p.StartReact *= .6f; p.LateStart = 0f; }   // (somebody good has the key down when it goes)
             p.CamRate = U(r, 250f, 450f);
             p.TapCool = U(r, 3f, 8f);
             p.LaneHabit = Clamp(Gauss(r, .45f), -.85f, .85f);

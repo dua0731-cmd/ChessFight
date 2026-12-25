@@ -24,6 +24,7 @@ namespace ChessFight.BotPlay
             public Vector3 Axis;          // the way over: from the start floor's end to the far end (flat, unit)
             public float Lo, Hi;          // the carriage's two ends along Axis
             public float NearFloor, FarFloor;   // the static floors' edges round the deck's run, along Axis
+            public Crossing Cross;              // what a moment and a place on it are worth (SmartBot.Crossing.cs)
         }
 
         static readonly RaycastHit[] floorHits = new RaycastHit[8];
@@ -110,7 +111,7 @@ namespace ChessFight.BotPlay
             return from + way * 6f;
         }
 
-        static readonly List<Shuttle> shuttles = new List<Shuttle>();
+        static readonly List<Shuttle> shuttles = new List<Shuttle>(), shuttlesWere = new List<Shuttle>();
         static bool shuttleLogged;
         static float shuttlesAt = -999f;
         const float DeckHome = .45f, DeckFrontKeep = 1.4f, DeckWaitBack = 1f;
@@ -123,6 +124,8 @@ namespace ChessFight.BotPlay
         {
             if (Time.time - shuttlesAt < 2f && Time.time >= shuttlesAt) return;
             shuttlesAt = Time.time;
+            shuttlesWere.Clear();
+            shuttlesWere.AddRange(shuttles);
             shuttles.Clear();
             FindCannons();
             foreach (var driver in Object.FindObjectsByType<LibraryShuttleDriver>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
@@ -164,6 +167,8 @@ namespace ChessFight.BotPlay
                 var line = mid - axis * midAlong;
                 float near = FloorEdge(driver, line, axis, midAlong - halfLen - (carNow - lo), -1f, deckTop);
                 float farF = FloorEdge(driver, line, axis, midAlong + halfLen + (hi - carNow), 1f, deckTop);
+                var same = shuttlesWere.Find(x => x.Driver == driver && x.Deck == deck);
+                if (same != null) { shuttles.Add(same); continue; }
                 shuttles.Add(new Shuttle { Driver = driver, Deck = deck, Axis = axis, Lo = lo, Hi = hi, NearFloor = near, FarFloor = farF });
                 if (!shuttleLogged)
                 {
@@ -325,6 +330,8 @@ namespace ChessFight.BotPlay
                 // (home a while yet: where the carriage will be in 1.5 s, as anyone who watched a trip knows)
                 bool stays = home && sh.Driver.CarriageAt(ObstacleClock.Now + 1.5, out var later) && Vector3.Dot(later, axis) - sh.Lo < DeckHome;
                 bool onDeck = along > deckBack - .1f && along < deckFront + .1f && Mathf.Abs(across) < halfW + .2f && feet.y > top - .5f;
+                if (CrossStep(pawn, sh, along, across, deckMid, half, halfW, onDeck, out input)) return true;
+                input = default;
                 float lane = ((Index * 7) % 5 - 2) * .45f;   // (its own lane across the deck: a crowd waits side by side)
                 float gAlong, gAcross;
                 bool stand = false;

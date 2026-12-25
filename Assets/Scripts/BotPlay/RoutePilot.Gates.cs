@@ -5,7 +5,9 @@ namespace ChessFight.BotPlay
 {
     // At a heavy gate on the way (RouteCourse.Gates.cs), as the way planner opens one (WayPilot.Hands): the first ones take a
     // leaf and walk it open, the button held, till two can go through side by side; the others wait a step behind them and go
-    // through the middle as soon as a body fits.
+    // through the middle as soon as a body fits. Each at a place of its own along the leaves, and the hands only where the door is
+    // what they would take: they take whatever is nearest, and eleven bots of both sides, shoulder to shoulder before the carriage
+    // yard's shut gate, held one another there for a minute and a half (12-24).
     public sealed partial class RoutePilot
     {
         const int Pushers = 4;
@@ -36,7 +38,7 @@ namespace ChessFight.BotPlay
             idleSince = -1;
             var through = Flat(x.Frame * Vector3.forward).normalized;
             var q = Quaternion.Inverse(x.Frame) * (feet - x.Origin);
-            bool wide = RouteCourse.GateWide(x), open = wide || x.Gate.Swing >= x.Open, holds = WayPilot.HoldsOn(pawn, x);
+            bool wide = RouteCourse.GateWide(x), open = wide || x.Gate.Swing >= x.Open, holds = WayPilot.HoldsOn(pawn, x), other = pawn.Grabbing && !holds;
             if (holds && !wide)
             {
                 if (!gatePushed)
@@ -71,20 +73,63 @@ namespace ChessFight.BotPlay
                 input.aim = through;
                 return true;
             }
-            // to the leaf, in front of the ring nearer to it
-            float side = Mathf.Abs(q.x) > .15f ? Mathf.Sign(q.x) : (seed & 1) == 0 ? 1f : -1f;
-            var spot = x.Origin + x.Frame * new Vector3(side * Mathf.Clamp(Mathf.Abs(q.x), .5f, Mathf.Min(1.6f, x.Half - .5f)), q.y, -.75f);
+            // to the leaf
+            if (T >= leafLook) { leafLook = T + .4; leafAt = LeafAt(pawn, x, q); }
+            var spot = x.Origin + x.Frame * new Vector3(leafAt, q.y, -.75f);
             float d = Flat(spot - feet).magnitude;
+            bool free = !other && HandsFree(pawn, x, q);
             if (d > .3f)
             {
                 GoTo(ref input, spot + Vector3.up * course.Book.Stand, d > 2f ? 3.4f : WayMap.RunTop);
-                input.grab = d < .7f;
+                input.grab = d < .7f && free;
                 if (d < 1.2f) input.aim = through;
                 return true;
             }
-            input.grab = true;
+            input.grab = free;
             input.move = through * .6f;
             input.aim = through;
+            return true;
+        }
+
+        double leafLook;
+        float leafAt;
+        const float LeafStep = .85f, HandsWide = .75f;
+
+        // Its place along the leaves (across the gate): the nearest one with nobody at it, by its own side sooner than by the other.
+        float LeafAt(RagdollPawn pawn, WayMap.Hand x, Vector3 q)
+        {
+            float most = Mathf.Max(.5f, x.Half - .55f), best = float.MaxValue, at = Mathf.Clamp(q.x, -most, most);
+            for (float m = .5f; m <= most + .01f; m += LeafStep)
+                for (int s = -1; s <= 1; s += 2)
+                {
+                    float c = m * s, cost = Mathf.Abs(c - q.x) + m * .3f;
+                    foreach (var o in RagdollPawn.All)
+                    {
+                        if (o == pawn || !Beside(o, x, out var p) || p.z < -1.7f) continue;
+                        float gap = Mathf.Abs(p.x - c);
+                        if (gap < .9f) cost += (.9f - gap) * (pawn.PawnRushTeammate(o) ? 2f : 6f);
+                    }
+                    if (cost >= best) continue;
+                    best = cost;
+                    at = c;
+                }
+            return at;
+        }
+
+        // Where somebody is, off the gate's middle: before the leaves.
+        bool Beside(RagdollPawn o, WayMap.Hand x, out Vector3 p)
+        {
+            p = Vector3.zero;
+            if (o == null || o.Hips == null) return false;
+            p = Quaternion.Inverse(x.Frame) * (o.Hips.position - Vector3.up * course.Book.Stand - x.Origin);
+            return Mathf.Abs(p.x) < x.Half + 1f && Mathf.Abs(p.y) < 1.5f && p.z < RouteCourse.GateDeep(x);
+        }
+
+        // None of the others where its hands go.
+        bool HandsFree(RagdollPawn pawn, WayMap.Hand x, Vector3 q)
+        {
+            foreach (var o in RagdollPawn.All)
+                if (o != pawn && !pawn.PawnRushTeammate(o) && !o.GrabImmune && Beside(o, x, out var p) && Mathf.Abs(p.x - q.x) < HandsWide && p.z > q.z - .4f) return false;
             return true;
         }
 

@@ -264,6 +264,7 @@ namespace ChessFight.BotPlay
             {
                 racing = true;
                 raceAt = now;
+                RouteCourse.Started();
                 if (config.Eyes && config.Smart && !eyesMade)
                 {
                     long e0 = HostBotCost.Now;
@@ -385,23 +386,36 @@ namespace ChessFight.BotPlay
             t = cost.Lap(CNav, t);
             var input = b.Smart != null ? b.Smart.Step(b.Pawn, target, wait, clock, dt) : b.Brain.Step(b.Pawn, target, wait, clock, dt);
             t = cost.Lap(CThink, t);
-            if (!StablesStep(b, clock, ref input) && !RampartTowerStep(b, clock, ref input) && !RampartCraneStep(b, clock, ref input)) RouteClimbStep(b, clock, ref input);
-            KnightStep(b, clock, ref input);
-            VaultCoinsStep(b, clock, ref input);
-            VaultBridgeStep(b, clock, ref input);
-            VaultClimbStep(b, clock, ref input);
-            VaultScalesStep(b, clock, ref input);
-            if (!PadStep(b, clock, ref input)) MiniGameStep(b, clock, ref input);   // (a promotion pad first: .Pads.cs)
+            if (Turns) TurnMark(0, input);
+            // (a bot on prepared ways that is throwing itself at somebody, or holds him, is let be: these took the body from it half
+            // way through, and it went on from where it had been before they did, back over the coins it had just run across, 12-24)
+            if (b.Smart == null || !b.Smart.Acting)
+            {
+                bool led = StablesStep(b, clock, ref input) || RampartTowerStep(b, clock, ref input) || RampartCraneStep(b, clock, ref input) || RouteClimbStep(b, clock, ref input);
+                led |= KnightStep(b, clock, ref input);
+                led |= VaultCoinsStep(b, clock, ref input);
+                led |= VaultBridgeStep(b, clock, ref input);
+                led |= VaultClimbStep(b, clock, ref input);
+                led |= VaultScalesStep(b, clock, ref input);
+                led |= PadStep(b, clock, ref input) || MiniGameStep(b, clock, ref input);   // (a promotion pad first: .Pads.cs)
+                if (led) b.Smart?.Led();
+            }
             t = cost.Lap(CRooms, t);
+            if (Turns) TurnMark(1, input);
             MindStep(b, clock, dt, ref input);
             t = cost.Lap(CMind, t);
+            if (Turns) TurnMark(2, input);
             HumanTouch(b, clock, dt, ref input);
+            if (Turns) TurnMark(3, input);
             SkillStep(b, clock, ref input);
+            if (Turns) TurnMark(4, input);
             UnstickStep(b, now, dt, ref input);   // (R1156: .Unstick.cs)
             HopOffTheCloth(b, ref input);         // (R1156: .Cloth.cs)
+            TurnRound(b, clock, ref input);       // (.Hand.cs)
             HumanStill(b, dt, input);
             t = cost.Lap(CHuman, t);
             b.Pawn.SetInput(input);
+            if (Turns) { TurnMark(5, input); TurnSeen(b, clock); }
             WatchState(b, clock);
             Promote(b, now, clock);
             // (R1149: the progress clocks only - who gets on may scuffle again, SmartBot.WsBrawled, and a climb waits for a bot that
