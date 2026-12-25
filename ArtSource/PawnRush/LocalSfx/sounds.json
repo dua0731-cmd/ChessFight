@@ -35,14 +35,14 @@
     {"seconds": 20, "text": "A big wooden treadwheel of a medieval crane turning slowly, regular soft wooden creaks and knocks, close-up."},
     {"seconds": 20, "text": "An old wooden windmill gear turning slowly and evenly, dry timber creaking with a soft wooden knock at regular intervals."}
   ]},
-  {"name": "RrKnightLeap", "map": "rampart", "seconds": 3.4, "takes": 1, "loop": false, "level_db": -22, "order": 1, "shape": "swell", "prompts": [
+  {"name": "RrKnightLeap", "map": "rampart", "seconds": 3.4, "takes": 1, "loop": false, "level_db": -22, "order": 1, "shape": "swell", "first": "c3@0.9", "prompts": [
     {"seconds": 5, "text": "A very heavy wooden load swinging through the air on ropes in one wide arc, a low whoosh that swells and fades, with a faint rope creak."},
     {"seconds": 5, "text": "One big slow deep whoosh of something huge and heavy flying past, growing and then fading away, with faint creaking ropes."},
     {"seconds": 6, "text": "A very slow deep whoosh passing close by, a lot of air moved by something huge."},
     {"seconds": 16, "text": "A giant pendulum swinging slowly back and forth, each swing one long deep whoosh of air that swells and fades over three seconds."},
     {"seconds": 14, "text": "A long slow deep whoosh of wind swelling up and dying away again, as if something huge swings past on long ropes, one at a time with pauses in between."}
   ]},
-  {"name": "RrKnightLand", "map": "rampart", "seconds": 0.7, "takes": 2, "loop": false, "level_db": -19, "order": 1, "shape": "hit", "prompts": [
+  {"name": "RrKnightLand", "map": "rampart", "seconds": 0.7, "takes": 2, "loop": false, "level_db": -19, "order": 1, "shape": "hit", "first": "a1@3.62", "prompts": [
     {"seconds": 12, "text": "A very heavy wooden statue set down hard on stone, a deep thud followed by a short timber rattle, one at a time with pauses in between."},
     {"seconds": 2, "text": "A very heavy wooden figure lands hard on a stone wall, a deep thud with a short timber rattle."}
   ]},
