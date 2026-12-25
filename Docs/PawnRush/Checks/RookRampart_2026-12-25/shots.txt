@@ -1,47 +1,47 @@
-R1153 rook rampart in Play, 2026-12-25 12:52, NVIDIA GeForce RTX 4080
-models 63, grey pieces covered 974, parts with a far copy 162, triangles near 1,701,921, far 967,364
+R1153 rook rampart in Play, 2026-12-25 13:54, NVIDIA GeForce RTX 4080
+models 63, grey pieces covered 974, parts with a far copy 162, triangles near 1,705,348, far 972,849
 0 parts without their material
   outer/outer gate on Content: middle (7.5, 4.2, 10.7), size (15.2, 8.4, 12.5)
   inner/keep on Content: middle (0.0, 29.8, 147.4), size (30.0, 31.6, 2.4)
   ground/lawn on Content: middle (0.0, 0.8, 32.2), size (135.1, 1.6, 97.5)
   siege_tower/siege_tower on RR siege tower A: middle (21.0, 8.7, 30.0), size (7.2, 17.4, 7.2)
   siege_wheel/siege_wheel on RR siege tower A wheel: middle (17.8, 0.9, 28.0), size (0.5, 1.8, 1.8)
-  ladder_a/ladder_a on RR siege ladder 1: middle (-26.0, 4.7, 14.9), size (0.9, 6.5, 0.4)
+  ladder_a/ladder_a on RR siege ladder 1: middle (-26.0, 4.7, 15.0), size (0.9, 6.5, 0.3)
   trapdoor/trapdoor on RR trapdoor lid: middle (1.5, 4.5, 18.1), size (2.9, 2.9, 0.2)
   crane_rook/crane_rook on RR rook crane: middle (-45.0, 19.1, 95.5), size (7.4, 8.2, 7.4)
-  knight/knight on RR knight crane: middle (-36.7, 25.2, 103.8), size (3.3, 6.0, 3.4)
+  knight/knight on RR knight crane: middle (-36.7, 25.1, 103.9), size (3.3, 6.0, 3.4)
   trolley/trolley on RR rook crane trolley: middle (-45.0, 32.8, 95.5), size (5.5, 2.7, 3.1)
 the land round it: 138 parts
-rr_concept: clock 3.9 s, 848,953 triangles in 230 renderers, median 6.4 ms
-rr_whole: clock 3.9 s, 855,860 triangles in 256 renderers, median 3.6 ms
-rr_runner: clock 1.0 s, 929,501 triangles in 243 renderers, median 6.9 ms
-rr_climb: clock 2.0 s, 818,952 triangles in 218 renderers, median 4.1 ms
-rr_walk: clock 2.0 s, 552,234 triangles in 133 renderers, median 4.3 ms
-rr_holes: clock 0.3 s, 418,196 triangles in 105 renderers, median 5.7 ms
-rr_under: clock 2.0 s, 276,652 triangles in 52 renderers, median 4.1 ms
-rr_dust: clock 3.2 s, 418,196 triangles in 105 renderers, median 6.3 ms
-rr_join: clock 2.0 s, 711,047 triangles in 186 renderers, median 6.5 ms
-rr_yard: clock 2.0 s, 700,669 triangles in 171 renderers, median 4.5 ms
-rr_siege: clock 8.0 s, 870,845 triangles in 199 renderers, median 4.6 ms
-rr_bridge: clock 14.0 s, 485,650 triangles in 98 renderers, median 5.1 ms
-rr_board: clock 6.0 s, 661,479 triangles in 145 renderers, median 5.9 ms
-rr_cranes: clock 4.0 s, 511,063 triangles in 117 renderers, median 6.4 ms
-rr_knight: clock 4.0 s, 522,705 triangles in 110 renderers, median 6.7 ms
-rr_gate: clock 4.0 s, 410,488 triangles in 79 renderers, median 6.4 ms
-rr_house: clock 4.0 s, 678,753 triangles in 154 renderers, median 6.9 ms
-rr_banner: clock 4.0 s, 474,326 triangles in 103 renderers, median 3.9 ms
-rr_gust: clock 2.2 s, 474,326 triangles in 103 renderers, median 6.0 ms
-rr_roof: clock 2.2 s, 433,810 triangles in 106 renderers, median 5.1 ms
-rr_keep: clock 4.0 s, 305,535 triangles in 50 renderers, median 4.9 ms
-rr_last: clock 4.0 s, 331,565 triangles in 65 renderers, median 4.6 ms
-rr_back: clock 4.0 s, 897,751 triangles in 214 renderers, median 7.0 ms
-rr_west: clock 2.0 s, 172,102 triangles in 36 renderers, median 3.3 ms
-rr_east: clock 2.0 s, 96,930 triangles in 23 renderers, median 2.6 ms
-rr_south: clock 2.0 s, 208,743 triangles in 31 renderers, median 3.3 ms
-rr_river: clock 2.0 s, 290,252 triangles in 52 renderers, median 3.8 ms
-rr_high: clock 2.0 s, 630,258 triangles in 114 renderers, median 6.8 ms
-rr_ridge: clock 2.0 s, 403,698 triangles in 83 renderers, median 3.4 ms
-rr_door: clock 2.0 s, 174,108 triangles in 29 renderers, median 3.5 ms
-rr_beyond: clock 2.0 s, 788,329 triangles in 186 renderers, the land not drawn, median 6.7 ms
+rr_concept: clock 3.9 s, 854,786 triangles in 230 renderers, median 6.3 ms
+rr_whole: clock 3.9 s, 861,585 triangles in 256 renderers, median 5.7 ms
+rr_runner: clock 1.0 s, 935,253 triangles in 243 renderers, median 4.3 ms
+rr_climb: clock 2.0 s, 824,235 triangles in 218 renderers, median 4.5 ms
+rr_walk: clock 2.0 s, 554,652 triangles in 133 renderers, median 5.5 ms
+rr_holes: clock 0.3 s, 420,608 triangles in 105 renderers, median 6.2 ms
+rr_under: clock 2.0 s, 276,980 triangles in 52 renderers, median 4.3 ms
+rr_dust: clock 3.2 s, 420,608 triangles in 105 renderers, median 6.5 ms
+rr_join: clock 2.0 s, 715,333 triangles in 186 renderers, median 6.6 ms
+rr_yard: clock 2.0 s, 705,056 triangles in 171 renderers, median 7.8 ms
+rr_siege: clock 8.0 s, 875,151 triangles in 199 renderers, median 4.7 ms
+rr_bridge: clock 14.0 s, 487,390 triangles in 98 renderers, median 4.1 ms
+rr_board: clock 6.0 s, 664,110 triangles in 145 renderers, median 6.3 ms
+rr_cranes: clock 4.0 s, 513,754 triangles in 117 renderers, median 6.6 ms
+rr_knight: clock 4.0 s, 524,254 triangles in 110 renderers, median 7.0 ms
+rr_gate: clock 4.0 s, 412,421 triangles in 79 renderers, median 6.1 ms
+rr_house: clock 4.0 s, 682,024 triangles in 154 renderers, median 7.0 ms
+rr_banner: clock 4.0 s, 477,809 triangles in 103 renderers, median 3.9 ms
+rr_gust: clock 2.2 s, 477,809 triangles in 103 renderers, median 6.5 ms
+rr_roof: clock 2.2 s, 436,523 triangles in 106 renderers, median 5.1 ms
+rr_keep: clock 4.0 s, 306,529 triangles in 50 renderers, median 5.0 ms
+rr_last: clock 4.0 s, 332,799 triangles in 65 renderers, median 4.8 ms
+rr_back: clock 4.0 s, 903,330 triangles in 214 renderers, median 7.4 ms
+rr_west: clock 2.0 s, 172,304 triangles in 36 renderers, median 3.3 ms
+rr_east: clock 2.0 s, 97,453 triangles in 23 renderers, median 2.7 ms
+rr_south: clock 2.0 s, 208,395 triangles in 31 renderers, median 3.8 ms
+rr_river: clock 2.0 s, 291,452 triangles in 52 renderers, median 4.0 ms
+rr_high: clock 2.0 s, 632,935 triangles in 114 renderers, median 6.1 ms
+rr_ridge: clock 2.0 s, 404,624 triangles in 83 renderers, median 5.3 ms
+rr_door: clock 2.0 s, 174,405 triangles in 29 renderers, median 4.0 ms
+rr_beyond: clock 2.0 s, 794,432 triangles in 186 renderers, the land not drawn, median 7.1 ms
 31 pictures
 
