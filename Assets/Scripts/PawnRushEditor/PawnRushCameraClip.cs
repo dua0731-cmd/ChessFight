@@ -565,8 +565,8 @@ namespace ChessFight.PawnRush.Editor
             float[] without = new float[cells.Count * turns], with = new float[cells.Count * turns];
             var by = new Dictionary<string, (int n, float sum, float most, Vector3 at)>();
             var met = new RaycastHit[32];
-            var own = new (int nearer, float sum, string by, int pairs, int without, int with)[cells.Count];   // each place's own, for the table
-            int nearer = 0;
+            var own = new (int nearer, float sum, string by, int pairs, int without, int with, int touching, int inside, int hidden)[cells.Count];   // each place's own, for the table
+            int nearer = 0, touching = 0, inside = 0, hidden = 0;   // and why it may not stand where it stood: a shell at the eye, the eye in one, the piece hidden
             double sumWithout = 0, sumWith = 0, sumNearer = 0;
             for (int c = 0; c < cells.Count; c++)
                 for (int k = 0; k < turns; k++)
@@ -596,6 +596,9 @@ namespace ChessFight.PawnRush.Editor
                     own[c].nearer++;
                     own[c].sum += a - b;
                     own[c].by = what;
+                    if (CameraSolids.Touches(bare.eye, Radius)) { touching++; own[c].touching++; }
+                    else if (CameraSight.Inside(pose.pivot, bare.eye, null) != 0) { inside++; own[c].inside++; }
+                    else if (!CameraSight.Shown(bare.eye, bare.body, bare.rot * Vector3.right, CameraSight.SeenEnough, null)) { hidden++; own[c].hidden++; }
                 }
             CameraSolids.Enabled = true;
             // the next place along x and along z, on the same floor
@@ -631,7 +634,7 @@ namespace ChessFight.PawnRush.Editor
             var text = new StringBuilder();
             string head = file + ", where the camera stands: " + F((float)(sumWithout / poses)) + " m off without the shells, " + F((float)(sumWith / poses)) + " m with them; nearer by over " +
                           F(Nearer) + " m in " + nearer + " of " + poses + " poses (" + F(100f * nearer / poses) + " %, by " + F((float)(sumNearer / Mathf.Max(1, nearer))) +
-                          " m each); jumps of over " + F(Jump) + " m between two places " + F(cellSize) + " m apart: " + F(100f * jumpsWithout / Mathf.Max(1, pairs)) + " % without, " +
+                          " m each; where it stood a shell is at the eye " + touching + ", the eye is in one " + inside + ", the piece is hidden " + hidden + "); jumps of over " + F(Jump) + " m between two places " + F(cellSize) + " m apart: " + F(100f * jumpsWithout / Mathf.Max(1, pairs)) + " % without, " +
                           F(100f * jumpsWith / Mathf.Max(1, pairs)) + " % with (" + pairs + " pairs), " + F((float)watch.Elapsed.TotalSeconds, "0.0") + " s";
             text.AppendLine(head);
             text.AppendLine("poses | mean m | most m | the piece there (section x y z) | first shell on the line");
@@ -639,13 +642,13 @@ namespace ChessFight.PawnRush.Editor
                 text.AppendLine(kv.Value.n.ToString().PadLeft(6) + " | " + F(kv.Value.sum / kv.Value.n) + " | " + F(kv.Value.most) + " | " + V3(kv.Value.at) + " | " + kv.Key);
             File.WriteAllText(Path.Combine(Folder, file + "_pull.txt"), text.ToString());
             // place by place: most places a piece can stand are never run over, so a map's numbers are read along its way
-            var table = new StringBuilder("x,y,z,nearer,sum_m,by,pairs,jumps_without,jumps_with\n");
+            var table = new StringBuilder("x,y,z,nearer,sum_m,by,pairs,jumps_without,jumps_with,touching,inside,hidden\n");
             for (int c = 0; c < cells.Count; c++)
             {
                 var at = content.InverseTransformPoint(cells[c]);
                 var p = own[c];
                 table.Append(F(at.x)).Append(',').Append(F(at.y)).Append(',').Append(F(at.z)).Append(',').Append(p.nearer).Append(',').Append(F(p.sum)).Append(",\"").Append(p.by)
-                     .Append("\",").Append(p.pairs).Append(',').Append(p.without).Append(',').Append(p.with).Append('\n');
+                     .Append("\",").Append(p.pairs).Append(',').Append(p.without).Append(',').Append(p.with).Append(',').Append(p.touching).Append(',').Append(p.inside).Append(',').Append(p.hidden).Append('\n');
             }
             File.WriteAllText(Path.Combine(Folder, file + "_pull.csv"), table.ToString());
             Log(head);

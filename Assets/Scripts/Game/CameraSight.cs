@@ -45,6 +45,13 @@ namespace ChessFight.Game
     // what shows the piece behind an obstacle is its silhouette (CameraSilhouette) instead of ⑤'s round window. The rule
     // above stays; the window's search for the obstacles' drawn models to take out (and the sections' model lists it read)
     // is gone - the silhouette is drawn wherever anything hides the piece, so nothing needs finding.
+    //
+    // R1153 (12-25, the rook rampart's scan along the way twelve bots took): a map whose shells are only what stands out of
+    // its grey boxes (CameraShells.OnlyOut) has open shells - a parapet's outer side without its inner one, which lies on its
+    // box. Counting faces entered and left called every spot beyond such a parapet "inside" (the way out meets that side from
+    // behind, the way back from in front), and the camera came in from 6 m to 2 m all along the keep's bridge. For those
+    // shells the question is asked of the nearest face instead (InPart), and none of them is a floor or a wall (Line): what
+    // hides the piece is for the grey boxes under them to say.
     public static class CameraSight
     {
         // Off: the camera stands in front of the first wall, as before R1127 ③ (a switch for comparing in the scans).
@@ -59,6 +66,9 @@ namespace ChessFight.Game
         // for the view alone.
         const float Step = .3f, FloorReach = 40f, Skin = .03f, Closest = .3f;
         const int Spots = 10, Faces = 10;
+        // R1153: how far past the eye a face of an open shell may still have the eye behind it (a model stands out of its grey
+        // box by less than this).
+        const float PartDeep = .8f;
         // R1127 ⑤: what is a wall (both longer sides at least this, m); the piece's floor line, FloorUp over its feet,
         // which are FeetBelow under its steady point (OrbitCamera.SteadyPoint, the hips' height).
         public const float WallSide = 3f, FloorUp = .15f, FeetBelow = .26f;
@@ -198,7 +208,9 @@ namespace ChessFight.Game
             {
                 // a model's camera shell: that model (a shell whose model is gone is a wall, as before)
                 var model = CameraSolids.SourceOf(shellMet[i].collider);
-                var cover = model == null ? Cover.Blocked : Hit(model, null, shellMet[i].point, false, p);
+                var cover = model == null ? Cover.Blocked
+                    : CameraSolids.IsPart(shellMet[i].collider) && CameraSilhouette.Works ? Cover.Behind
+                    : Hit(model, null, shellMet[i].point, false, p);
                 if (cover > worst) worst = cover;
             }
             return worst;
@@ -276,7 +288,31 @@ namespace ChessFight.Game
         // nothing (a line does not meet what it starts inside, nor a face from behind - each count is of faces entered).
         // A model open on the far side (one face, no back) counts as inside: the camera does not stand behind it.
         public static int Inside(Vector3 pivot, Vector3 eye, Transform own) =>
-            Entered(pivot, eye, own, false) - Entered(eye, pivot, own, false) + 1000 * (Entered(pivot, eye, own, true) - Entered(eye, pivot, own, true));
+            Entered(pivot, eye, own, false) - Entered(eye, pivot, own, false) + 1000 * (Entered(pivot, eye, own, true) - Entered(eye, pivot, own, true))
+            + (InPart(pivot, eye, own) ? 1000000 : 0);
+
+        // R1153: whether the eye is in the part of a model that stands out of its grey box: the nearest face of an open shell,
+        // towards the piece or a little further out, faces away from the eye with nothing of the place in between.
+        static bool InPart(Vector3 pivot, Vector3 eye, Transform own)
+        {
+            if (!CameraSolids.AnyParts) return false;
+            Vector3 d = eye - pivot;
+            float length = d.magnitude;
+            if (length < 1e-3f) return false;
+            d /= length;
+            return BehindPart(eye, -d, length, own) || BehindPart(eye, d, PartDeep, own);
+        }
+
+        // Looked from `eye` along `dir` (unit) as far as the first face that is turned to it, then back from there: a face met
+        // on the way back is turned away from the eye.
+        static bool BehindPart(Vector3 eye, Vector3 dir, float reach, Transform own)
+        {
+            int n = Physics.RaycastNonAlloc(eye, dir, met, reach, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+                if (met[i].distance < reach && OrbitCamera.Stops(met[i].collider, own)) reach = met[i].distance;
+            if (CameraSolids.Meets(eye, dir, reach, out var facing)) reach = facing.distance;
+            return CameraSolids.Meets(eye + dir * reach, -dir, reach, out var away) && CameraSolids.IsPart(away.collider);
+        }
 
         static int Entered(Vector3 from, Vector3 to, Transform own, bool shells)
         {
@@ -292,7 +328,7 @@ namespace ChessFight.Game
                 if (shells)
                 {
                     if (!CameraSolids.Meets(from + d * s, d, length - s, out hit)) break;
-                    count++;
+                    if (!CameraSolids.IsPart(hit.collider)) count++;
                 }
                 else
                 {

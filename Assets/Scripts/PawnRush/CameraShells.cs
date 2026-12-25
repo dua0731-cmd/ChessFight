@@ -141,7 +141,7 @@ namespace ChessFight.PawnRush
                 ids.Dispose();
             }
             foreach (var (source, mesh) in chosen)
-                if (source != null) made.Add(CameraSolids.Add(source, mesh));
+                if (source != null) made.Add(CameraSolids.Add(source, mesh, part));
             Done = true;
         }
 
