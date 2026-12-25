@@ -22,6 +22,7 @@ param(
     [string]$Cell = '1',
     [switch]$Whole,
     [string]$Others = '',  # KnightStables,FlagDrillYard,RoyalKitchen,RoyalClockTower,PortraitGallery
+    [string]$OtherCell = '2',  # those are only looked at for what the shared code does: a quarter of the places will do
     [string]$Who = 'W1',
     [string]$Level = 'good',
     [string]$Seed = '5001',
@@ -228,7 +229,7 @@ switch ($Run) {
         New-Item -ItemType Directory -Force -Path $to | Out-Null
         if ($Others) {
             $began = Get-Date
-            $codes += Run-Unity 'clip_others' @('-executeMethod', 'ChessFight.PawnRush.Editor.PawnRushCameraClip.RunBatch', '-ccMaps', $Others, '-ccPictures', '0', '-ccCell', $Cell, '-ccPull')
+            $codes += Run-Unity 'clip_others' @('-executeMethod', 'ChessFight.PawnRush.Editor.PawnRushCameraClip.RunBatch', '-ccMaps', $Others, '-ccPictures', '0', '-ccCell', $OtherCell, '-ccPull')
             Get-ChildItem -LiteralPath $folder -File | Where-Object { $_.LastWriteTime -gt $began } | Copy-Item -Destination $to -Force
             foreach ($map in $Others -split ',') {
                 $report = Join-Path $to ($map + '_pull.txt')
