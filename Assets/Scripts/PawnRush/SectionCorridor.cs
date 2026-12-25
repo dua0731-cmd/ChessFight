@@ -87,6 +87,9 @@ namespace ChessFight.PawnRush
             box.isTrigger = true;
             kill.AddComponent<KillVolume>();
 
+            // The rook rampart's own stones run on to the next section's frame (R1153, 2026-12-25), so there is no picture to add.
+            if (after.Kind == PawnRushSection.SlotKind.MiniGame && RookRampartDressing.LeadOn(before)) return root;
+
             // 2026-11-22: the modelled look of the place it leads into, where there is one (pictures only: the bodies above
             // stay as they are for every look, so every PC builds the same physics whatever models it has)
             var kit = MiniGamePalaceArt.LoadCorridorKit(MiniGamePalaceArt.CorridorKitId(before, after));

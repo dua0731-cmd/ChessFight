@@ -6,11 +6,12 @@ Frame: x east, y up, z south (metres) from the object's origin.
 
 import devices as D
 import light
+import net
 import numpy as np
 import parts as K
 import soup as S
 import tower as T
-from build import LIP, MERLON, capped, core, evened, joined, moved, plain
+from build import LIP, MERLON, capped, core, joined, moved, plain
 
 BAND = (0.21, 0.335)  # the planks' iron bands lie at these x, both ways
 FLOORS = [6.0, 9.0333, 12.0667, 15.1]  # the siege tower's floors
@@ -18,7 +19,8 @@ RUNGS = (0.2756, 0.2965)  # the long ladder's lowest rung and the step between t
 HATCH = [-1.5, 1.5, -1.5]  # x of the ladders up to floors 2, 3, 4; each through a hatch 1.3 m wide, 1.0 .. 2.6 m south of the middle
 ROOF = dict(x=9.75, y=33.45, z=105.0, pole=2.9, top=44.2)  # the gatehouse's two blue roofs; the pennants' poles on them end at `top` (RookRampartFlags.cs)
 CRANE = dict(crown=3.75, floor=0.95, merlon=1.2, body=2.15, foot=2.6, low=-7.0)  # the ridden rook: its floor lies at y 0
-RING = dict(at=(-0.8812, 2.6949, -0.0601), out=(-0.9844, 0.1758, 0.0033), round=0.3233, bar=0.1117)  # an iron ring on the knight's collar, in the knight's frame
+# an iron ring on the knight's collar, in the knight's frame
+RING = dict(at=(-0.8812, 2.6949, -0.0601), out=(-0.9844, 0.1758, 0.0033), round=0.3233, bar=0.1117)
 LINK = dict(long=0.8, wide=0.54, eye=(1.4, 0.25), first=0.884, pitch=0.525, over=2.9)  # the cranes' chains, as RookRampartChains.cs lays them
 
 
@@ -104,17 +106,15 @@ def spoke(s, side=0.0):
     return D.axes(s, [[0, -1, 0], [1, 0, 0], [0, 0, 1]])
 
 
-def merlons(crown):
+def merlons(crown, n=720):
     """(from, to), radians, of the merlons round a crown"""
-    q = crown.P.reshape(-1, 3)
-    a, k = np.degrees(np.arctan2(q[:, 0], q[:, 2])), q[:, 1] > q[:, 1].max() - 0.9
-    on = np.histogram(a[k], 360, (-180, 180))[0] > 0
-    on = np.convolve(np.r_[on[-6:], on, on[:6]].astype(int), np.ones(13), "valid") > 0  # a small hole in a merlon's face is no gap
-    on = np.convolve(np.r_[~on[-6:], ~on, ~on[:6]].astype(int), np.ones(13), "valid") == 0
-    at = np.flatnonzero(~on)[0]
-    r = np.roll(on, -at)
-    e = np.flatnonzero(np.diff(np.r_[0, r.astype(int), 0]))
-    return [(np.radians(i + at - 180.0), np.radians(j + at - 180.0)) for i, j in zip(e[::2], e[1::2])]
+    p = crown.P[crown.P[:, :, 1].max(1) > crown.box()[1][1] - 0.4]
+    mid = np.arctan2(*p.mean(1)[:, [0, 2]].T)
+    a = np.angle(np.exp(1j * (np.arctan2(p[:, :, 0], p[:, :, 2]) - mid[:, None])))
+    on = np.zeros(n, bool)
+    for t in np.linspace(0, 1, 40):  # every direction that one of its triangles covers
+        on[np.floor((mid + a.min(1) * (1 - t) + a.max(1) * t + np.pi) / (2 * np.pi) * n).astype(int) % n] = True
+    return net.arcs(on)
 
 
 def around(s, frm, to):
@@ -172,7 +172,8 @@ def crane_rook(t, seed=8):
         return q
 
     body = S.Soup(body.P * np.float32(kb) + np.array([0, c["low"], 0], np.float32), body.N, body.UV)
-    at = [c["low"] - 1, *np.linspace(y1 - flare, y1, 6), y1 + 1]  # the plain drum inside is one long piece: it has to be cut to be bent like the stones before it
+    # the plain drum inside is one long piece: it has to be cut to be bent like the stones before it
+    at = [c["low"] - 1, *np.linspace(y1 - flare, y1, 6), y1 + 1]
     body = joined([body.slab(1, *e) for e in zip(at, at[1:])]).moved(f)
     return joined([body, crown])
 
@@ -264,7 +265,8 @@ def lining(shell, post):
 
 def siege(shell, planks, ladder, post):
     """the tower with its floors (their hatches free) and its three ladders -> [(material, soup)]"""
-    floors = [boards(planks, -3, 3, -3, 3, FLOORS[0], sets=3), boards(planks, -3.05, 3.05, -3.05, 3.05, 17.22, 0.13, sets=3).cut(1, 17.16, -1)]  # and the ceiling
+    ceiling = boards(planks, -3.05, 3.05, -3.05, 3.05, 17.22, 0.13, sets=3).cut(1, 17.16, -1)
+    floors = [boards(planks, -3, 3, -3, 3, FLOORS[0], sets=3), ceiling]
     for y, x in zip(FLOORS[1:], HATCH):
         floors += [
             boards(planks, -3, 3, -3, 1.0, y, sets=2),
@@ -297,16 +299,14 @@ def leaning(s, a, x, y, z):
     return S.Soup(s.P @ M.T + np.array([x, y, z], np.float32), s.N @ M.T, s.UV)
 
 
-def ledge(merlons, x0, x1, y0, y1, z0, z1, ats=None):
+def ledge(merlons, x0, x1, y0, y1, z0, z1):
     """the banner's ledge along z (z south): merlons laid on their backs side by side, their round tops at x0, their feet in the wall at x1, pressed as thin
-    as the grey box's ledge. ats: evened's measures, for the light copies"""
+    as the grey box's ledge"""
     n = int(round((z1 - z0) / MERLON))
     d = (z1 - z0) / n
-    out, own = [], []
+    out = []
     for i in range(n):
-        m, at = evened(merlons[i % len(merlons)], ats and ats[i % len(merlons)])
-        own.append(at)
-        m = m.cut(1, LIP + 0.1, 1).slab(0, -1.32, 1.32)
+        m = merlons[i % len(merlons)].cut(1, LIP + 0.1, 1)
         lo, hi = m.box()
         if i // len(merlons) % 2:
             m = flipped(m, 0)
@@ -316,7 +316,7 @@ def ledge(merlons, x0, x1, y0, y1, z0, z1, ats=None):
         m = D.axes(m, [[0, -1, 0], [0, 0, 1], [-1, 0, 0]])  # a turn: its top to -x, its face up
         out.append(moved(m, z=z0 + (i + 0.5) * d))
     a, b = (y0 + y1) / 2, (y1 - y0) / 6
-    return joined(out + [core((x0 + 0.5, a - b, z0 + 0.3), (x1, a + b, z1 - 0.3), plain(merlons[0]))]), own  # and stone in the grooves between them
+    return joined(out + [core((x0 + 0.5, a - b, z0 + 0.3), (x1, a + b, z1 - 0.3), plain(merlons[0]))])  # and stone in the grooves between them
 
 
 def rail(ladder, length, thick):
@@ -450,10 +450,7 @@ def statics(have, far=False):
         out["wheel axle " + n] = ("ladder", moved(D.axes(rail(ladder, 2.1, 1.3), toward(np.array([1.0, 0, 0]))), wheel - 1.05, y, -z))
     # what the knight is set down on
     out["landing"] = ("planks", moved(boards(planks, -2.2, 2.2, -2.2, 2.2, 0.05, 0.1, sets=2), CRANES[1], FLOOR3, -(wall3_face(CRANES[1]) + 3.5)))
-    m = have["wall"]["parts"]["merlons"]
-    at = (-16.2, -14.55, 25.7, 26.0, -122.5, -108.0)
-    s, ats = ledge(m, *at)
-    out["banner ledge"] = ("wall", s if not far else ledge(have["wall"]["far"]["merlons"], *at, ats)[0])
+    out["banner ledge"] = ("wall", ledge(have["wall"]["far" if far else "parts"]["merlons"], -16.2, -14.55, 25.7, 26.0, -122.5, -108.0))
     return out
 
 

@@ -21,6 +21,9 @@ namespace ChessFight.PawnRush
         [Tooltip("Build the rampart from code when it wakes (the prefab holds only its root).")]
         [SerializeField] bool buildIfEmpty = true;
 
+        // Set by RookRampartDressing.LeadOn when a round goes on behind the last door (SectionCorridor, R1153).
+        [System.NonSerialized] public bool LeadsOn;
+
         public bool HasContent => transform.Find(ContentName) != null;
 
         void Awake()

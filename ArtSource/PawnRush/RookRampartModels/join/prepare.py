@@ -10,6 +10,7 @@ import pickle
 import sys
 
 import light
+import net
 import numpy as np
 import parts as K
 import seams as Q
@@ -73,8 +74,8 @@ def lifted(s, dx, dy, dz=0.0):
 
 
 def wall(path, quarter, seams, tris=6000, size=2048):
-    """foot, courses, collar (rows of stones to lay) and merlons (each with half a gap of sill on both sides, PITCH long); seams: six heights, the last
-    one the sill's top between the merlons, which is no groove"""
+    """foot, courses, collar (rows of stones to lay) and merlons; seams: six heights, the last one the sill's top between the merlons, which is no groove.
+    tris None: only the generated wall's own parts, not lightened (net.even lays the round stones over them)"""
     s, pic = S.load(path)
     s = facing(s, quarter)
     lo, hi = s.box()
@@ -106,10 +107,9 @@ def wall(path, quarter, seams, tris=6000, size=2048):
     back = -float(np.median(B[r][np.isfinite(B[r])]))
     print("   blocks' faces behind at", round(back, 2))
     s = s.cut(2, HALF, 1) + K.shorter(s.cut(1, COLLAR - 0.12, 1), 2, back + 0.47, HALF).cut(2, HALF + 0.04, -1)
-    l, *pics = light.lighten(s, pic["base"], tris, size)
     ends = [collar.joints[0] + 0.1] + [(a[1] + b[0]) / 2 for a, b in zip(spans, spans[1:])] + [collar.joints[-1] - 0.1]
 
-    def apart(l):
+    def apart(l, seen=K.seen):
         def strip(r, a, b):
             return W.Run(lifted(l.slab(1, a, b).cut(2, HALF, 1), 0, -a), r.joints, r.name)
 
@@ -118,36 +118,42 @@ def wall(path, quarter, seams, tris=6000, size=2048):
         out["merlons"] = []
         for (a, b), x0, x1 in zip(spans, ends, ends[1:]):
             m = K.spread(l.cut(1, COLLAR, 1).slab(0, x0, x1), 0, [x0, a, b, x1], [-PITCH / 2, -MERLON / 2, MERLON / 2, PITCH / 2])
-            out["merlons"].append(K.seen(lifted(m, 0, -COLLAR)))
+            out["merlons"].append(seen(lifted(m, 0, -COLLAR)))
         return out
 
-    parts = grooved(apart(l))
-    return dict(parts=parts, far=far_wall(parts, light.whole(*pics)[1]), pics=pics, tris=len(l))
+    dense = apart(s, seen=lambda m: m)
+    if tris is None:
+        return dense
+    l, *pics = light.lighten(s, pic["base"], tris, size)
+    near, far = laid(apart(l), dense, light.whole(*pics)[1])
+    return dict(parts=near, far=far, pics=pics, tris=len(l))
 
 
 def grooved(parts):
-    """the rows ready to be laid: wall.between_grooves"""
-    out = dict(parts)
+    """the rows ready to be laid: wall.between_grooves -> (parts, kind -> the change of shape of each row)"""
+    out, shapes = dict(parts), {}
     for k in ("foot", "courses", "collar"):
         made = [(r, *W.between_grooves(r, k != "courses")) for r in parts[k]]
         out[k] = [W.Run(r.s.moved(f) if k != "courses" else r.s, j, r.name) for r, j, f in made]
-    return out
+        shapes[k] = [f for _, _, f in made]
+    return out, shapes
 
 
-def far_wall(parts, relief, rows=0.45, merlons=0.5):
-    """the far copy (LOD1): every row and every merlon lightened by itself, so that the same stones lie in the same places. relief: the normal picture"""
-    flat = dict(foot=None, courses=False, collar=None)
-    out = {k: [W.Run(light.half(r.s, rows, round_=flat[k], relief=relief), r.joints, r.name) for r in parts[k]] for k in flat}
-    out["merlons"] = [light.half(m, merlons, round_=False, relief=relief) for m in parts["merlons"]]
-    return out
+def laid(parts, dense, relief, rows=0.45):
+    """the light parts as the rules lay them, and their far copies (LOD1): the merlons and the rolls as an even net over the generated ones (net.py), the
+    courses lightened row by row, so that the same stones lie in the same places. relief: the normal picture"""
+    parts, shapes = grooved(parts)
+    near, far = net.even(parts, dense, shapes)
+    far["courses"] = [W.Run(light.half(r.s, rows, round_=False, relief=relief), r.joints, r.name) for r in parts["courses"]]
+    return {**parts, **near}, far
 
 
-def far_tower(parts, relief, foot=0.5, courses=0.45, crown=0.5):
-    return dict(
-        foot=light.half(parts["foot"], foot),
-        courses=[(light.half(s, courses, round_=True, relief=relief), h, j) for s, h, j in parts["courses"]],
-        crown=light.half(parts["crown"], crown),
-    )
+def crowned(parts, dense, relief, foot=0.5, courses=0.45):
+    """the light parts of a tower as the rules stack them, and their far copies: the crown as an even net over the generated one (dense, net.crown)"""
+    surface, islands = net.Surface(dense), net.Islands(parts["crown"], inner=9)
+    far = dict(foot=light.half(parts["foot"], foot), crown=net.crown(surface, islands, near=False))
+    far["courses"] = [(light.half(s, courses, round_=True, relief=relief), h, j) for s, h, j in parts["courses"]]
+    return {**parts, "crown": net.crown(surface, islands)}, far
 
 
 def tilted(s, line, x, y0):
@@ -165,7 +171,7 @@ def tilted(s, line, x, y0):
 
 def tower(path, quarter, seams, tris=7000, size=2048, rings=2, skip=(2,)):
     """foot (its rings), courses, crown (collar ring, floor, merlons) of the generated tower, scaled so that its foot stands 0.4 m out of the radius R.
-    skip: courses with a sliver of a stone in them, not to be laid"""
+    skip: courses with a sliver of a stone in them, not to be laid. tris None: only the generated crown itself"""
     s, pic = S.load(path)
     s = turned(s, 90 * quarter)
     s, fit = T.upright(s)
@@ -187,6 +193,9 @@ def tower(path, quarter, seams, tris=7000, size=2048, rings=2, skip=(2,)):
     crown = T.bend(crown, R, [even(0), over(x1, l1), even(to[-1] + 1.0), even(high)], [0, to[-1], to[-1] + 1.0, high])
     s = T.bend(s, R, [even(0)] + [over(x, l) for l in L] + [even(s.box()[1][1] + 2)], to + [s.box()[1][1] + 2])
     s = s.cut(1, to[-1] + 0.02, -1) + crown.cut(1, to[-1] - 0.02, 1)
+    dense = T.ring(s, to[-1], s.box()[1][1] + 0.01)
+    if tris is None:
+        return dense
     J = [T.joints(T.ring(s, to[i], to[i + 1]), R) for i in range(rings, n + 1)]
     l, *pics = light.lighten(s, pic["base"], tris, size)
     for i, j in enumerate(J):
@@ -198,8 +207,8 @@ def tower(path, quarter, seams, tris=7000, size=2048, rings=2, skip=(2,)):
         C = [(T.ring(l, to[i], to[i + 1]), to[i + 1] - to[i], j) for i, j in zip(range(rings, n + 1), J) if i - rings not in skip]
         return dict(foot=T.ring(l, 0, to[rings]), courses=C, crown=T.ring(l, to[-1], l.box()[1][1] + 0.01))
 
-    parts = apart(l)
-    return dict(parts=parts, far=far_tower(parts, light.whole(*pics)[1]), pics=pics, tris=len(l))
+    near, far = crowned(apart(l), dense, light.whole(*pics)[1])
+    return dict(parts=near, far=far, pics=pics, tris=len(l))
 
 
 def gate(path, quarter, arch, tris=12000, size=2048):

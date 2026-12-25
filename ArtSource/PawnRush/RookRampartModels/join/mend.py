@@ -1,10 +1,11 @@
 """Puts right what the first bake left wrong in the wall and the tower, without baking them again (12-25; prepare.py does the same from now on).
 
-    python3 mend.py <folder of the pickles>          then pieces.py, export.py
+    python3 mend.py <folder of the pickles> <the generated wall's .glb> <the tower's .glb>          then pieces.py, export.py
 
 1. the wall's rows begin and end at real grooves, not at the slice's own short corner stones (wall.between_grooves);
-2. the far copies of the wall and the tower: a stone's flat face is told by the generated surface itself, so that no slanting shade lies on it;
-3. the boards and the siege tower: their flat faces look straight ahead, so that no shade lies on a floor like clouds (light.straightened).
+2. its merlons and rolls and the tower's crown are an even net over the generated ones, round where they are round (net.py);
+3. the far copies of the wall and the tower: a stone's flat face is told by the generated surface itself, so that no slanting shade lies on it;
+4. the boards and the siege tower: their flat faces look straight ahead, so that no shade lies on a floor like clouds (light.straightened).
 """
 
 import os
@@ -25,10 +26,11 @@ if __name__ == "__main__":
             continue
         relief = light.whole(*d["pics"])[1]
         if name == "wall":
-            d["parts"] = M.grooved(d["parts"])
+            d["parts"], d["far"] = M.laid(d["parts"], M.wall(sys.argv[2], tris=None, **M.MODELS["wall"]), relief)
             for k in ("foot", "courses", "collar"):
                 print("  ", k, *[np.round(np.diff(r.joints), 2).tolist() for r in d["parts"][k]])
-        d["far"] = (M.far_wall if name == "wall" else M.far_tower)(d["parts"], relief)
+        else:
+            d["parts"], d["far"] = M.crowned(d["parts"], M.tower(sys.argv[3], tris=None, **M.MODELS["tower"]), relief)
         d["mended"] = True
         with open(path, "wb") as f:
             pickle.dump(d, f)

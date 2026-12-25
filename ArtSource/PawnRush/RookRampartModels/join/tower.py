@@ -109,6 +109,7 @@ def turned(s, a, mirror=False):
 
 
 INNER = 4.8  # the plain drum inside a stacked tower: behind the deepest joint
+SINK = 0.08  # so deep the crown's ring sits over the round upper edge of the course under it: no slit between them
 
 
 def clean(s, J):
@@ -169,7 +170,7 @@ def stack(foot, courses, crown, height, seed=0, far=None, near=None, high=1.0):
     """foot, crown (None: a drum without one): soups from y 0; courses: [(soup, height, joint angles)]. -> (soup, how much the courses were made higher).
     far: (foot, courses, crown) with fewer triangles, taken wherever near(height) is not true. high: about how much higher the courses are wanted"""
     rng = np.random.default_rng(seed)
-    fh, ch = foot.box()[1][1], crown.box()[1][1] if crown else 0.0
+    fh, ch = foot.box()[1][1], crown.box()[1][1] - SINK if crown else 0.0
     h = np.mean([c[1] for c in courses])
     n = max(1, int(round((height - fh - ch) / (h * high))))
     k = (height - fh - ch) / (n * h)
@@ -194,7 +195,7 @@ def stack(foot, courses, crown, height, seed=0, far=None, near=None, high=1.0):
     out = out + drum(INNER, fh - 0.4, y + (0.9 if crown else -0.05), plain)
     if crown:
         crown = turned(far[2] if low(y) else crown, rng.uniform(-np.pi, np.pi))
-        crown.P = crown.P + np.array([0, y, 0], np.float32)
+        crown.P = crown.P + np.array([0, y - SINK, 0], np.float32)
         beds.append(bed(under, crown, y, plain))
         out = out + crown
     for b in beds:

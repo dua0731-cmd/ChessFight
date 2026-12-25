@@ -26,7 +26,7 @@ namespace ChessFight.PawnRush
     [DefaultExecutionOrder(1000)]
     public sealed class RookRampartDressing : MonoBehaviour
     {
-        const string ModelFolder = "RookRampart/Models/", MaterialFolder = "RookRampart/Materials/RR_", Land = "land/";
+        const string ModelFolder = "RookRampart/Models/", MaterialFolder = "RookRampart/Materials/RR_", Land = "land/", Way = "castle/way";
 
         // Off: the grey box as the builder made it (a switch for comparing). LodOn off: every model drawn whole.
         public static bool Enabled = true, LodOn = true;
@@ -71,6 +71,9 @@ namespace ChessFight.PawnRush
             yield return new Hang("castle/inner", null, "RR inner wall*", "RR inner gatehouse*", "RR gatehouse*", "RR keep*", "RR gantry*", "RR banner ledge",
                                   "RR knight landing mark");
             yield return new Hang("castle/flat", null, "RR board square");
+            // The way behind the last door, only where a round leads on (LeadOn).
+            yield return new Hang(Way, null);
+            yield return new Hang(Way + "_floor", null);
             yield return new Hang("ground/ground", null, "RR glacis and lower ward", "RR lower ward by the middle wall", "RR ditch floor", "RR inner bailey",
                                   "RR siege mound*", "RR siege rut");
             // The land round the castle, without a collider: the river in its gorge, the meadows, the hills, the rocks of the castle's
@@ -111,13 +114,25 @@ namespace ChessFight.PawnRush
         public long Near { get; private set; }
         public long Far { get; private set; }
 
+        // The next section begins behind the last door: the ten metres to it (SectionCorridor's, whose bodies stay as they are) are the
+        // rampart's own stones then. Asked while a round is laid, before the rampart wakes. False: no models, so the corridor needs its picture.
+        public static bool LeadOn(PawnRushSection section)
+        {
+            if (!Enabled || section == null || !section.TryGetComponent<RookRampartSection>(out var rampart)
+                || Resources.Load<GameObject>(ModelFolder + Way) == null) return false;
+            return rampart.LeadsOn = true;
+        }
+
         void Start()
         {
             if (!Enabled) return;
+            var rampart = GetComponentInParent<RookRampartSection>(true);
+            bool leadsOn = rampart != null && rampart.LeadsOn;
             var darkLids = DarkLids();
             var land = new List<Renderer>();
             foreach (var hang in Hangs())
             {
+                if (!leadsOn && hang.model.StartsWith(Way, StringComparison.Ordinal)) continue;
                 var fbx = Resources.Load<GameObject>(ModelFolder + hang.model);
                 if (fbx == null)   // the grey pieces stay in sight
                 {
@@ -215,6 +230,9 @@ namespace ChessFight.PawnRush
                 if (!views.TryGetValue(r.name, out var view)) { r.enabled = false; continue; }
                 r.transform.SetParent(view.transform, true);
                 Far += Triangles(r);
+                // The stones are shells without a back, and the sun stands behind most of them: with one side only it shone through
+                // between them, as bright threads in the shadows.
+                view.shadowCastingMode = r.shadowCastingMode = ShadowCastingMode.TwoSided;
                 var group = view.gameObject.AddComponent<LODGroup>();
                 group.SetLODs(new[] { new LOD(.5f, new[] { view }), new LOD(CullBelow, new[] { r }) });
                 group.RecalculateBounds();

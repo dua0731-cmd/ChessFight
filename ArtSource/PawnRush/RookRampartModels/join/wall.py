@@ -50,16 +50,24 @@ def flat(s, D, x, y, rows, at=0.0):
 
 
 class Run:
-    """a row of stones side by side: soup from y 0 up, joints = x of every place where it may be cut"""
+    """a row of stones side by side: soup from y 0 up, joints = x of every place where it may be cut. many: how many triangles each stone has, one stone
+    after the other, if they are closed by themselves (net.py) and need no cut"""
 
-    def __init__(self, s, joints, name):
-        self.s, self.joints, self.name = s, np.asarray(joints, float), name
+    def __init__(self, s, joints, name, many=None):
+        self.s, self.joints, self.name, self.many = s, np.asarray(joints, float), name, many
 
     def turned(self):
-        return Run(self.s.mirrored(), -self.joints[::-1], self.name + "'")
+        s, many = self.s.mirrored(), self.many
+        if many is not None:
+            at = np.r_[0, np.cumsum(many)]
+            s, many = s.pick(np.concatenate([np.arange(at[k], at[k + 1]) for k in range(len(many))[::-1]])), many[::-1]
+        return Run(s, -self.joints[::-1], self.name + "'", many)
 
     def stones(self, a, b):
-        return self.s.slab(0, self.joints[a], self.joints[b])
+        if self.many is None:
+            return self.s.slab(0, self.joints[a], self.joints[b])
+        at = np.r_[0, np.cumsum(self.many)]
+        return self.s.pick(slice(at[a], at[b]))
 
 
 def row(s, y0, y1, name, least=0.012, apart=0.6, r=0.14, given=None):

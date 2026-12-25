@@ -30,7 +30,7 @@ def pack(have, path):
         if isinstance(x, S.Soup):
             return soup(x)
         if isinstance(x, W.Run):
-            return {"run": [soup(x.s), [float(j) for j in x.joints], x.name]}
+            return {"run": [soup(x.s), [float(j) for j in x.joints], x.name, x.many]}
         if isinstance(x, dict):
             return {"dict": {k: told(v) for k, v in x.items() if k != "pics"}}
         if isinstance(x, (list, tuple)):
@@ -59,7 +59,7 @@ def unpack(path):
         if kind == "soup":
             return soup(v)
         if kind == "run":
-            return W.Run(soup(v[0]["soup"]), v[1], v[2])
+            return W.Run(soup(v[0]["soup"]), *v[1:])
         if kind == "dict":
             return {k: made(q) for k, q in v.items()}
         if kind == "array":

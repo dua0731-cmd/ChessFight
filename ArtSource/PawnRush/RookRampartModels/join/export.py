@@ -42,7 +42,8 @@ SIZES = dict(wall=2048, tower=2048, gate=2048, siege=2048, rock=2048)  # picture
 EDGE = dict(x=(-34.0, 36.0), z=(-0.5, 64.0))  # the picture that says how far the bare earth's edge is (RR_Ground.shader) lies over this
 SHADER = ART + "/Shaders/RR_Ground.shader"
 WATER, WAVES = "Assets/Art/PawnRushMap/Shaders/PR_Water.shader", "Assets/Art/PawnRushMap/Resources/PR_Water_Normal.png"  # the other maps' water
-FAR = ("wall", "tower", "gate", "rook", "ladder", "siege", "knight", "wheel", "planks", "roof", "rock", "bush")  # the generated pieces; the floors' pictures repeat as well
+# the generated pieces; the floors' pictures repeat as well
+FAR = ("wall", "tower", "gate", "rook", "ladder", "siege", "knight", "wheel", "planks", "roof", "rock", "bush")
 SMOOTH = dict(roof=0.3, rook=0.22)  # how polished; everything else is dull
 DULL = 0.12
 
@@ -194,7 +195,12 @@ def pieces(name, s):
     return out
 
 
-ZONES = (("outer", ("outer", "gate ", "tower 1", "tower 2", "tower 3", "tower 4")), ("middle", ("middle", "tower 5", "tower 6", "great")), ("inner", ("",)))
+ZONES = (
+    ("outer", ("outer", "gate ", "tower 1", "tower 2", "tower 3", "tower 4")),
+    ("middle", ("middle", "tower 5", "tower 6", "great")),
+    ("way", ("way ",)),  # hung only where a round leads on (RookRampartDressing.LeadOn)
+    ("inner", ("",)),
+)
 
 
 def castle(folder, have, total):
@@ -204,7 +210,7 @@ def castle(folder, have, total):
         near, far = (P.castle(folder, have, light) for light in (False, True))
     near.update(O.statics(have))
     far.update(O.statics(have, True))
-    flat = {}
+    flat, beyond = {}, {}
     left = set(near)
     for zone, starts in ZONES:
         names = [n for n in near if n in left and n.startswith(starts)]
@@ -215,12 +221,12 @@ def castle(folder, have, total):
                 m, s = src[n]
                 if m in ("slabs", "dark"):
                     if not light:
-                        flat[n] = [(m, s)]
+                        (beyond if zone == "way" else flat)[n] = [(m, s)]
                     continue
                 objects.update({k: [(m, q)] for k, q in pieces(n, s).items()})
             total[light] += fbx("%s/Models/castle/%s%s.fbx" % (GAME, "LOD/" if light else "", zone + ("_LOD1" if light else "")), objects)
     flat["drill square"] = B.board()
-    n = fbx(GAME + "/Models/castle/flat.fbx", flat)
+    n = fbx(GAME + "/Models/castle/flat.fbx", flat) + fbx(GAME + "/Models/castle/way_floor.fbx", beyond)
     total[0] += n
     total[1] += n
 
@@ -366,7 +372,8 @@ def ground(folder):
     X, Z = np.meshgrid(x0 + (np.arange(w) + 0.5) * (x1 - x0) / w, z1 - (np.arange(h) + 0.5) * (z1 - z0) / h)
     im = np.clip((0.5 - P.earth(X, Z) / 3) * 255 + 0.5, 0, 255).astype(np.uint8)
     assert not np.concatenate([im[0], im[-1], im[:, 0], im[:, -1]]).any()  # the lawn goes on beyond it
-    e = png(ART + "/Textures/RR_GroundEdge.png", im, w, COLOUR_META, "metres", sRGBTexture=0, textureCompression=0, textureType=10, singleChannelComponent=1, wrapU=1, wrapV=1)
+    plain = dict(sRGBTexture=0, textureCompression=0, textureType=10, singleChannelComponent=1, wrapU=1, wrapV=1)
+    e = png(ART + "/Textures/RR_GroundEdge.png", im, w, COLOUR_META, "metres", **plain)
     for name, earth, edge, bare, slow in (("RR_Lawn", "earth", e, 0, P.SLOW), ("RR_Meadow", "earth", None, 0, LA.SLOW), ("RR_Ditch", "ditch", None, 1, P.SLOW)):
         colours = {"_EdgeBox": (x0, z0, 1 / (x1 - x0), 1 / (z1 - z0)), "_Slow": (*slow, 0, 0)}
         for slot, n, m in (("_Grass", "grass", "grass"), ("_Earth", "earth", earth)):
