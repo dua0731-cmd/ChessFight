@@ -23,7 +23,7 @@ class Listener:
         self.net.allocate_tensors()
         self.i, self.o = self.net.get_input_details()[0]['index'], self.net.get_output_details()[0]['index']
 
-    def __call__(self, x, sr):
+    def __call__(self, x, sr, birds=False):
         y = resample_poly(x, 1, sr // 16000).astype(np.float32)
         y = y / max(np.abs(y).max(), 1e-6) * .7
         n, found = 15600, []
@@ -34,7 +34,8 @@ class Listener:
             found.append(self.net.get_tensor(self.o)[0].copy())
         m = np.max(found, 0)
         of = lambda names: round(float(max(m[k] for k, n in enumerate(self.names) if n in names)), 3)
-        return dict(hears=[f'{self.names[k]} {m[k]:.2f}' for k in np.argsort(-m)[:5]], voice=of(VOICE), music=of(MUSIC), beast=of(BEAST), joke=of(JOKE))
+        return dict(hears=[f'{self.names[k]} {m[k]:.2f}' for k in np.argsort(-m)[:5]], voice=of(VOICE), music=of(MUSIC),
+                    beast=of(BEAST - {'Animal'} if birds else BEAST), joke=of(JOKE))     # YAMNet calls every bird an animal too
 
 
 def write_wav(path, y, sr):
@@ -59,14 +60,14 @@ def sort(sound):
     o, rows = options, []
     for file in sorted(glob.glob(os.path.join(o.takes, sound['name'] + '_*.flac'))):
         x, sr = soundfile.read(file)
-        x, scored = cut.clean(x, sr), match.get(os.path.basename(file), [])
+        x, scored = cut.ready(x, sr, sound), match.get(os.path.basename(file), [])
         for c in cut.candidates(x, sr, sound)[:10]:
             y = cut.piece(x, sr, sound, c)
-            r = dict(take=os.path.basename(file)[:-5], start=round(c['start'], 4), cut=c['penalty'], **listener(y, sr))
+            r = dict(take=os.path.basename(file)[:-5], start=round(c['start'], 4), cut=c['penalty'], **listener(y, sr, sound.get('birds', False)))
             r['numbers'] = {k: round(float(v), 2) for k, v in c.items() if k not in ('start', 'end', 'penalty')}
             r['peak_db'], r['loudest_db'] = round(float(cut.db(np.abs(y).max())), 1), round(cut.loudest(y, sr), 1)
-            m = min(scored, key=lambda m: abs(m['start'] - c['start']), default=None)
-            if m and abs(m['start'] - c['start']) < .1: r.update(own=m['own'], rank=m['rank'], reads_as=m['reads_as'], clap={k: m[k] for k in ('voice', 'music', 'animal')})
+            m = min(scored, key=lambda m: abs(m['start'] - c['start']), default=None)      # cut.py may have changed since: then the nearest
+            if m: r.update(own=m['own'], rank=m['rank'], reads_as=m['reads_as'], clap={k: m[k] for k in ('voice', 'music', 'animal')})
             rows.append((r, y, sr))
     if not rows: return None
     fits = [r['own'] for r, _, _ in rows if 'own' in r]
@@ -82,7 +83,10 @@ def sort(sound):
         k = t[0]['take']
         order.append((seen.get(k, 0), t[0]['score'], t))
         seen[k] = seen.get(k, 0) + 1
-    order.sort(key=lambda t: (min(t[0], 2) * 4 + t[1]))
+    first = sound.get('first')                              # "d3@0.2": this one was chosen by eye, from the spectrograms
+    chosen = lambda r: first and r['take'].endswith('_' + first.split('@')[0]) and abs(r['start'] - float(first.split('@')[1])) < .11
+    order.sort(key=lambda t: (not chosen(t[2][0]), min(t[0], 2) * 4 + t[1]))
+    if first and not chosen(order[0][2][0]): print(f"{sound['name']}: {first} is not among the pieces", flush=True)
     best = [t for _, _, t in order[:o.best]]
     for n, (r, y, sr) in enumerate(best, 1):
         r['file'] = f"{sound['name']}_{n}.wav"

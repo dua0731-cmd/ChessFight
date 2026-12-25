@@ -165,9 +165,9 @@ async function through(device, face, go) {
 
 function show(name) {
   const p = parts[name];
-  for (const [n, b] of p.picks) { const on = (picks[name] ?? 1) === n; b.setAttribute('aria-pressed', on); b.textContent = n ? (on ? '이걸로' : '고르기') : '다 별로예요'; }
+  for (const [n, b] of p.picks) { const on = (picks[name] ?? p.sound.use) === n; b.setAttribute('aria-pressed', on); b.textContent = n ? (on ? '이걸로' : '고르기') : '다 별로예요'; }
   draw(p.canvas, p.chosen().peaks, -1);
-  p.title.textContent = p.sound.title + (picks[name] > 1 ? ` (${picks[name]}번)` : picks[name] === 0 ? ' (다시 뽑기)' : '');
+  p.title.textContent = p.sound.title + (picks[name] && picks[name] !== p.sound.use ? ` (${picks[name]}번)` : picks[name] === 0 ? ' (다시 뽑기)' : '');
   const changed = all.filter(s => picks[s.name] !== undefined).length;
   count.textContent = changed ? `${all.length}가지 중 ${changed}가지에 답하셨어요` : `소리 ${all.length}가지`;
 }
@@ -194,7 +194,7 @@ for (const m of maps) {
     card.append(face);
     for (const s of d.sounds) {
       const one = el('div', 'sound'), row = el('div', 'row'), b = press('button', 'play'), text = el('span', 't'), title = el('b', '', s.title), canvas = el('canvas');
-      const chosen = () => s.clips.find(c => c.n === picks[s.name]) || s.clips.find(c => c.n === 1);
+      const chosen = () => s.clips.find(c => c.n === (picks[s.name] || s.use)) || s.clips[0];
       text.append(title, el('span', '', s.when)); b.append(text, canvas); b.setAttribute('aria-pressed', 'false');
       b.addEventListener('click', () => listen(chosen, s.loop, b, canvas));
       const open = press('button', 'open', '바꾸기'), more = el('div', 'more');

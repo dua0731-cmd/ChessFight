@@ -56,7 +56,7 @@ def main():
         loop, (label, when, now) = sounds[name]['loop'], (titles[name] + [None])[:3]
         clips = [clip(os.path.join(o.picked, r['file']), f'{name}_{i}', i, loop) for i, r in enumerate(report[name]['best'], 1)]
         if o.now and now: clips.append(clip(os.path.join(o.now, now + '.wav'), 'now_' + now, 0, loop))
-        return dict(name=name, title=label, when=when, loop=loop, clips=clips)
+        return dict(name=name, title=label, when=when, loop=loop, use=report[name].get('use', 1), clips=clips)
 
     maps = []
     for key, title in MAPS:

@@ -51,7 +51,7 @@
     {"seconds": 3, "text": "A big heavy flag beginning to flutter as the wind rises, soft cloth flapping that grows quickly."},
     {"seconds": 10, "text": "A flag on a pole flapping in the wind, the gusts growing stronger and stronger, close-up."}
   ]},
-  {"name": "RrBannerSnap", "map": "rampart", "seconds": 0.6, "takes": 1, "loop": false, "level_db": -18, "order": 1, "shape": "hit", "prompts": [
+  {"name": "RrBannerSnap", "map": "rampart", "seconds": 0.6, "takes": 1, "loop": false, "level_db": -18, "order": 1, "shape": "hit", "first": "d3@0.2", "prompts": [
     {"seconds": 12, "text": "A huge heavy cloth banner snapping full in sudden gusts of wind, a deep loud whump of cloth, one at a time with pauses in between, close-up."},
     {"seconds": 2, "text": "A huge heavy sail snaps full in a sudden gust, one deep loud cloth whump."},
     {"seconds": 12, "text": "A big thick canvas sail flapping hard in gusty wind, sharp loud cracks of heavy cloth, close-up."},
@@ -81,11 +81,11 @@
     {"seconds": 12, "text": "A small bronze hand bell struck once, clear and soft, again and again with a long pause after each strike, close-up."},
     {"seconds": 3, "text": "One small bronze bell struck once, clear and soft."}
   ]},
-  {"name": "RrWallWind", "map": "rampart", "seconds": 12.0, "takes": 1, "loop": true, "level_db": -32, "order": 1, "shape": "loop", "prompts": [
+  {"name": "RrWallWind", "map": "rampart", "seconds": 12.0, "takes": 1, "loop": true, "level_db": -32, "order": 1, "shape": "loop", "air": true, "prompts": [
     {"seconds": 30, "text": "Steady morning wind blowing over the top of a high stone castle wall, small pennants fluttering now and then, open air."},
     {"seconds": 30, "text": "Soft constant wind on a high open terrace, with light cloth flags flapping occasionally."}
   ]},
-  {"name": "RrYardTone", "map": "rampart", "seconds": 15.0, "takes": 1, "loop": true, "level_db": -34, "order": 1, "shape": "loop", "prompts": [
+  {"name": "RrYardTone", "map": "rampart", "seconds": 15.0, "takes": 1, "loop": true, "level_db": -34, "order": 1, "shape": "loop", "air": true, "birds": true, "prompts": [
     {"seconds": 30, "text": "A quiet castle courtyard in the early morning, very light breeze, a few small birds far away, a soft wooden creak now and then."},
     {"seconds": 30, "text": "Very quiet outdoor morning ambience, a faint breeze and distant small birds."},
     {"seconds": 30, "text": "Small birds chirping now and then in an open grassy courtyard on a calm morning, with a light steady breeze."}
@@ -105,7 +105,7 @@
     {"seconds": 2.5, "text": "A huge heavy cloth falls back flat against a stone wall, a soft broad cloth thump."},
     {"seconds": 10, "text": "A heavy blanket thrown down flat on the floor, a soft broad fabric flop, one at a time with pauses in between, close-up."}
   ]},
-  {"name": "RrHighWind", "map": "rampart", "seconds": 12.0, "takes": 1, "loop": true, "level_db": -32, "order": 2, "shape": "loop", "prompts": [
+  {"name": "RrHighWind", "map": "rampart", "seconds": 12.0, "takes": 1, "loop": true, "level_db": -32, "order": 2, "shape": "loop", "air": true, "prompts": [
     {"seconds": 30, "text": "Strong clean wind around the top of a tall stone tower, low and wide, constant."},
     {"seconds": 30, "text": "Deep steady wind at great height, broad low rushing air."}
   ]},
@@ -302,7 +302,7 @@
     {"seconds": 12, "text": "Single footsteps on a thick brass plate, short solid metallic taps with pauses in between, close-up."},
     {"seconds": 12, "text": "A leather shoe tapping a thick heavy brass plate, short dull metal taps, one at a time, close-up."}
   ]},
-  {"name": "RwHallTone", "map": "wardrobe", "seconds": 20.0, "takes": 1, "loop": true, "level_db": -36, "order": 3, "shape": "loop", "prompts": [
+  {"name": "RwHallTone", "map": "wardrobe", "seconds": 20.0, "takes": 1, "loop": true, "level_db": -36, "order": 3, "shape": "loop", "air": true, "prompts": [
     {"seconds": 30, "text": "The quiet room tone of a large room full of hanging clothes, warm, soft and very gentle, almost silent."},
     {"seconds": 30, "text": "Very quiet warm indoor room ambience, soft still air."},
     {"seconds": 30, "text": "The steady low air hum of a big old hall with thick carpets and curtains, constant and even, indoors."}
@@ -312,7 +312,7 @@
     {"seconds": 30, "text": "Occasional delicate glass tinkles, very soft and sparse, indoors."},
     {"seconds": 30, "text": "The small glass crystals of a chandelier tinkling against each other now and then, clear tiny glass tinkles, close-up."}
   ]},
-  {"name": "RwPressRoom", "map": "wardrobe", "seconds": 8.0, "takes": 1, "loop": true, "level_db": -34, "order": 3, "shape": "loop", "prompts": [
+  {"name": "RwPressRoom", "map": "wardrobe", "seconds": 8.0, "takes": 1, "loop": true, "level_db": -34, "order": 3, "shape": "loop", "air": true, "prompts": [
     {"seconds": 30, "text": "A quiet pressing room, soft intermittent puffs of steam and small warm metal ticks."},
     {"seconds": 30, "text": "Faint steam leaking now and then and hot metal ticking as it cools, in a quiet room."},
     {"seconds": 30, "text": "A laundry room with a steam boiler, short puffs of steam now and then and hot metal pipes ticking, close-up."}

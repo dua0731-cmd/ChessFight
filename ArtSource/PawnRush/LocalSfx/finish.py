@@ -1,4 +1,5 @@
-# Writes the finished temporary sounds of both maps: of every sound the piece a person picked, or else the first by the numbers.
+# Writes the finished temporary sounds of both maps: of every sound the piece a person picked, or else the report's own choice
+# (`use`, or simply the first).
 #   python -I finish.py <this folder> <takes folder> <picked folder> <out folder> [--picks picks.json] [--only a,b]
 # <picked folder> is pick.py's (its report.json says where each piece lies in the raw takes); picks.json is the page's {sound: n},
 # 0 = none of them, draw again. Writes <out>/<map>/<name>.wav, or <name>1.wav, <name>2.wav ... for a sound that wants several takes,
@@ -35,12 +36,12 @@ def main():
         if n == 0: again.append(name)
         if name not in report: never.append(name)
         if n == 0 or name not in report: continue
-        found = pieces_of(report[name]['best'], report[name]['rest'], n or 1, s['takes'])
+        found = pieces_of(report[name]['best'], report[name]['rest'], n or report[name].get('use', 1), s['takes'])
         folder = os.path.join(o.out, s['map'])
         os.makedirs(folder, exist_ok=True)
         for k, r in enumerate(found, 1):
             x, sr = soundfile.read(os.path.join(o.takes, r['take'] + '.flac'))
-            x = cut.clean(x, sr)
+            x = cut.ready(x, sr, s)
             c = min(cut.candidates(x, sr, s), key=lambda c: abs(c['start'] - r['start']))
             y = cut.filed(cut.piece(x, sr, s, c, level=False), sr, s)
             file = f"{name}{k if s['takes'] > 1 else ''}.wav"

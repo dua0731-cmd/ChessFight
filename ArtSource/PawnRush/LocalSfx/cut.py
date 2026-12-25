@@ -1,6 +1,6 @@
 # Cleans a raw take, finds the usable pieces in it and cuts them to a game sound's length. numpy only, no files: match_clap.py
 # on the PC and pick.py must see the same pieces. See README.md.
-#   x = clean(x, sr), once for a whole take, before anything else
+#   x = ready(x, sr, sound), once for a whole take, before anything else (match_clap.py: clean is enough to find the same pieces)
 #   candidates(x, sr, sound) -> [dict(start, end, <numbers>)], best numbers first; piece(x, sr, sound, c) -> the finished sound;
 #   filed(piece(x, sr, sound, c, level=False), sr, sound) -> the same as loud as a file of the game should be
 # A sound's shape says what a good piece is: hit (one blow that dies away), act (a movement that fills its time), rise (grows to
@@ -86,6 +86,25 @@ def clean(x, sr):
     return shaped(shaped(np.asarray(x, float), 3840, whine), 960, edge)
 
 
+def humless(x, sr):
+    """A wind or a room's air without a thin tone that stands in it from beginning to end: the model now and then hums one."""
+    w, starts = np.hanning(sr + 1)[:-1], range(0, len(x) - sr, sr // 2)                             # windows of 1 s: 1 Hz a bin
+    P = db(np.median([np.abs(np.fft.rfft(x[i:i + sr] * w))[:8100] for i in starts], 0))
+    over = P - np.median(np.lib.stride_tricks.sliding_window_view(np.pad(P, 40, mode='edge'), 81), -1)
+    X, f = np.fft.rfft(x), np.fft.rfftfreq(len(x), 1 / sr)
+    for i in range(80, 8000):
+        if i % 50 and over[i] > 14 and over[i] == over[i - 6:i + 7].max():                             # clean() has seen to the 50 Hz grid
+            near = np.flatnonzero(np.abs(f - i) < 1.5)
+            X *= 1 - .98 * np.exp(-((f - f[near[np.argmax(np.abs(X[near]))]]) / 3) ** 2)
+    return np.fft.irfft(X, len(x))
+
+
+def ready(x, sr, sound):
+    """A whole raw take as the pieces are cut from it."""
+    x = clean(x, sr)
+    return humless(x, sr) if sound.get('air') else x
+
+
 def onsets(e, top, floor):
     """Where a sound starts: the loudness jumps by 9 dB within 20 ms to within 20 dB of the take's loudest point."""
     k = int(.02 / HOP)
@@ -111,10 +130,11 @@ def faint(level):
     return .4 * max(0.0, -45 - level)
 
 
-def swells(w, peak):
-    """How often the loudness comes and goes: stretches within 12 dB of the peak with more than 0.1 s between them."""
-    up = np.flatnonzero(w > peak - 12)
-    return 1 + int((np.diff(up) > .1 / HOP).sum())
+def swells(w):
+    """How often the loudness (over 0.2 s, so that the flutter of a noise does not count) comes and goes: stretches within 12 dB of
+    its peak with more than 0.1 s between them."""
+    slow = db(spread(10 ** (w / 10), int(.1 / HOP))) / 2
+    return 1 + int((np.diff(np.flatnonzero(slow > slow.max() - 12)) > .1 / HOP).sum())
 
 
 def one_shots(x, sr, sound):
@@ -149,8 +169,9 @@ def one_shots(x, sr, sound):
         elif shape == 'rise':
             p += .8 * max(0.0, 6 - c['slope']) + 10 * max(0.0, .6 - c['filled']) + 8 * max(0.0, .5 - c['late'] / want)
         elif shape == 'swell':
-            c['swells'] = swells(w, peak)
+            c['swells'] = swells(w)
             p += .8 * max(0.0, 5 - c['middle']) + 14 * abs(c['late'] / want - .5) + .3 * max(0.0, c['end_level'] + 14) + 6 * (c['swells'] - 1)
+            p += 14 * max(0.0, .6 - c['filled'])                  # one short puff in the middle of a long movement
         c['penalty'] = round(p, 3)
         found.append(c)
     # overlapping pieces: keep the better one
@@ -215,6 +236,9 @@ def piece(x, sr, sound, c, level=True):
         # the end runs on into what followed it in the take, while the beginning comes up: no seam to hear
         y[:k] = y[:k] * np.sin(t) + y[n:n + k] * np.cos(t)
         y = y[:n]
+        a, b = (float(db(np.sqrt((v * v).mean()))) for v in (y[:sr // 50], y[-(sr // 50):]))
+        # a ring may begin anywhere: with a stroke of the sound right on the seam (over 9 dB apart, as the maps check) it begins in its quietest 50 ms instead
+        if abs(a - b) > 9: y = np.roll(y, -int(HOP * sr) * int(np.argmin(curve(np.concatenate([y, y[:sr // 20]]), sr, .05)[:int(want / HOP)])))
         now = float(db(np.sqrt((y * y).mean())))
     else:
         i = begins(x, sr, c, n, sound['shape'] == 'hit')
