@@ -28,11 +28,11 @@ namespace ChessFight.PawnRush
     //                      counterweighted hoists (PalletHoist) either side of the middle lift pallets to its deck, one of
     //                      each pair always down to board while the other is up; never wait under a raised one
     //   z 137.4 .. 140.6   the loft: a deck 2.4 m up over |x| <= 12 (high ends beyond it), open to the north - drop down
-    //   z 143 .. 144.8     storage row 2 (StackRow): the re-merge, twelve pawns and two gaps; 5.4 m short of the berths, so a
-    //                      camera 5 m behind a pawn at the gateways stands past it and sees them
-    //   z 150.2 .. 152.6   the heavy berths (R1175): a wall of crates with five gateways 3.6 m wide, a royal chest (CargoSlam)
+    //   z 143 .. 144.8     storage row 2 (StackRow): the re-merge, twelve pawns and two gaps; 6.2 m short of the berths, so the
+    //                      camera 6 m behind a pawn waiting just outside a wave looks past it at the gateways
+    //   z 151 .. 153.4     the heavy berths (R1175): a wall of crates with five gateways 3.6 m wide, a royal chest (CargoSlam)
     //                      stamping in each, 3.4 s a round, its neighbours never down with it: go through under one that has
-    //                      just gone up; each landing's wave runs 3.2 m
+    //                      just gone up; each landing's wave runs 2.5 m
     //   z 155.8            CP3 on the apron, then the mill basin and the one lifting wheel, as it always was
     //
     // Along both walls, sorting stalls under blue awnings (solid, never climbed) narrow the yard to +-StallFront, from the
@@ -64,7 +64,7 @@ namespace ChessFight.PawnRush
         const float BerthZ = (float)SortingYardRules.BerthZ, BerthBeam = 9f, BerthWallHalf = 1.2f, BerthWallTop = 2.7f;
         // The log pond across the crane field, from timber store to timber store (SortingYardRules), its water and its bed.
         const float PondZ0 = (float)SortingYardRules.PondZ0, PondZ1 = (float)SortingYardRules.PondZ1, PondWater = -.5f, PondBed = -2.6f;
-        // CP3, on the apron: 1.2 m past the heavy chests' circles (BerthZ + slamRadius 3.2 = 154.6), 1.05 m short of the basin.
+        // CP3, on the apron: 1.1 m past the heavy chests' circles (BerthZ + slamRadius 2.5 = 154.7), 1.05 m short of the basin.
         const float ApronZ = PoolZ0 - 1.05f;
 
         void SortingYard(Transform parent)

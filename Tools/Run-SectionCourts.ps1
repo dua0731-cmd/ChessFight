@@ -9,7 +9,7 @@
 # with this folder (never the copy's own Library), then runs SectionCourtCheck.RunBatch there in batch mode with a graphics
 # device: pictures under the game's light, brightness along the way, ms a frame against the mini-game's old room, the floor,
 # the player pawn running through.
-# Results: <copy>/Logs/SectionCourts (report.txt, sheet_early.jpg, sheet_mid.jpg, *.jpg), Unity's log
+# Results: <copy>/Logs/SectionCourts (report.txt, sheet_early.jpg, sheet_mid.jpg, views_*.jpg, way_*.jpg, *.jpg), Unity's log
 # <copy>/Logs/sectioncourts_unity.log. Not a play test with people and not online.
 #   ./Tools/Run-SectionCourts.ps1                                every section with every mini-game
 #   ./Tools/Run-SectionCourts.ps1 -Sections 1-1,2-1 -Games C,B   these only

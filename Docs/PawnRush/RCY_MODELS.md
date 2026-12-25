@@ -1036,6 +1036,6 @@ Inspected in Blender (temporary scene, removed afterwards). Stills: stills/rcy_a
 - `entrance_model.py`: 곳간의 짐을 빼고 `mews_bay`로 칸을 채움(`MEWS` = 코드의 `MewsBays`: C 마차 · H 말 · W 바퀴 · S 대장간 · Y 건초). 뒷벽의 마차 문 아치 `coach_house`, 바닥의 바퀴 길 `carriage_ways`. 마차와 말은 모델에 없고 `RoyalCarriageYard.Granaries.cs`가 세운다.
 - `sorting_model.py`: `log_pond`(돌 둑 · 고리 · 뜬 통나무), `berth_wall`(상자 벽 · 문틀 다섯). 바닥 판석은 저수지 자리를 비움.
 - `sorting_machines_model.py`: 들보 짐과 받침을 빼고 멍에를 더함. 새 `crane_raft` → `RcyCraneRaft`.
-- 12-25: 하역대 벽을 0.4 m 북쪽으로(`BERTH_Y` 127.4), RcySorting과 LOD1을 다시 냄. 삼각형 수는 같다.
+- 12-25: 하역대 벽을 1.2 m 북쪽으로(`BERTH_Y` 128.2, 벽기둥 하나는 문형 크레인 기둥을 피해 131.4로), RcySorting과 LOD1을 다시 냄. 삼각형 수는 같다.
 - 숫자를 바꾸면 `Core/SortingYardRules`와 두 모델 스크립트의 `POND_*` · `BERTH_*`를 같이 고친다.
 - 삼각형: RcyEntrance 287,968(LOD1 143,978), RcySorting 385,638(LOD1 192,816). 마감(z-fighting)은 렌더에서 눈으로만 봤고 표는 다시 굽지 않았다.
