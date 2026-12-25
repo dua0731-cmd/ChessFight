@@ -29,11 +29,11 @@ namespace ChessFight.PawnRush
         /// <summary>Holes one section may make (a way along inside something solid makes one a step).</summary>
         const int MaxHoles = 160;
         /// <summary>A drawn mesh with more triangles than this is not cut (a hitch); hidden only if it is small.</summary>
-        const int MaxTriangles = 120000;
+        const int MaxTriangles = 60000;
         /// <summary>Time a frame may give to cutting what is drawn (ms).</summary>
         const double CutMs = 3;
         /// <summary>Words in a name of something walked on (never broken).</summary>
-        static readonly string[] Walked = { "floor", "deck", "ledge", "landing", "stair", "step", "ground", "bridge", "walkway", "platform" };
+        static readonly string[] Walked = { "floor", "deck", "ledge", "landing", "stair", "step", "ground", "bridge", "walk", "platform" };
 
         CourseEaglePlanner planner;
         Transform section;
@@ -97,10 +97,22 @@ namespace ChessFight.PawnRush
             return true;
         }
 
-        static bool WalkedOn(Collider c)
+        static bool WalkedOn(Collider c) => WalkedOn(c.name);
+
+        static bool WalkedOn(string name)
         {
-            string name = c.name.ToLowerInvariant();
+            name = name.ToLowerInvariant();
             foreach (string w in Walked) if (name.Contains(w)) return true;
+            return false;
+        }
+
+        // A drawn thing walked on, by its name or its holder's (PC check 18: the gallery's servants' stair beside a passage
+        // wall was drawn cut with it): never cut.
+        static bool WalkedOn(Renderer r)
+        {
+            var t = r.transform;
+            for (int up = 0; up < 3 && t != null; up++, t = t.parent)
+                if (WalkedOn(t.name)) return true;
             return false;
         }
 
@@ -249,6 +261,7 @@ namespace ChessFight.PawnRush
             if (r == null || r.GetComponentInParent<Obstacle>() != null || r.GetComponentInParent<Rigidbody>() != null) return;
             if (r.GetComponentInParent<ICharacterDriver>() != null || r.GetComponentInParent<CourseEagleBird>() != null) return;
             if (r.GetComponent<ParticleSystem>() != null || !r.TryGetComponent(out MeshFilter mf) || mf.sharedMesh == null) return;
+            if (WalkedOn(r)) return;
             drawn.Add(r);
         }
 
@@ -313,7 +326,6 @@ namespace ChessFight.PawnRush
                 }
                 cuts.Enqueue((r, planes));
             }
-            Update();   // (the first ones this frame)
         }
 
         // A box may meet the space inside all the planes: no plane has all its corners outside.
@@ -371,21 +383,31 @@ namespace ChessFight.PawnRush
         };
 
         // The mesh with what lies inside all the planes taken out of each triangle (the planes into the mesh's own frame:
-        // its points are not moved); null if nothing was.
+        // its points are not moved); null if nothing was. (PC check 18: the library's typewriter, 6 holes in one frame,
+        // 962 ms) each point's planes it is outside of found once; a triangle outside one plane wholly keeps its points.
         static Mesh Clip(Mesh mesh, Matrix4x4 toWorld, Vector4[] world)
         {
             // n . (M x) + w = (M^T n) . x + w   (M affine: its linear part's transpose, its move folded into w)
-            var local = new Vector4[world.Length];
+            int planes = Mathf.Min(world.Length, 31);
+            var local = new Vector4[planes];
             Vector3 move = toWorld.GetColumn(3);
             var lin = toWorld.transpose;
-            for (int i = 0; i < world.Length; i++)
+            for (int i = 0; i < planes; i++)
             {
                 var n = new Vector3(world[i].x, world[i].y, world[i].z);
                 Vector3 a = lin.MultiplyVector(n);
                 // a hair's width counted outside: an edge cut before is not cut again
                 local[i] = new Vector4(a.x, a.y, a.z, Vector3.Dot(n, move) + world[i].w + 1e-4f);
             }
+            float Out(Vector3 x, int k) => local[k].x * x.x + local[k].y * x.y + local[k].z * x.z + local[k].w;   // >= 0: outside
             var pos = mesh.vertices;
+            var codes = new int[pos.Length];
+            for (int i = 0; i < pos.Length; i++)
+            {
+                int code = 0;
+                for (int k = 0; k < planes; k++) if (Out(pos[i], k) >= 0f) code |= 1 << k;
+                codes[i] = code;
+            }
             var nor = mesh.normals;
             var tan = mesh.tangents;
             var uv = mesh.uv;
@@ -398,14 +420,19 @@ namespace ChessFight.PawnRush
                 p = pos[i], n = hasN ? nor[i] : Vector3.zero, t = hasT ? tan[i] : Vector4.zero,
                 uv = hasUv ? uv[i] : Vector2.zero, uv2 = hasUv2 ? uv2[i] : Vector2.zero, c = hasC ? col[i] : Color.white,
             };
-            float Out(Vector3 x, int k) => local[k].x * x.x + local[k].y * x.y + local[k].z * x.z + local[k].w;   // >= 0: outside
 
             var outV = new List<V>(pos.Length);
+            var kept = new int[pos.Length];   // a point's place in the new mesh + 1 (0: not yet)
             var subs = new List<List<int>>();
             bool changed = false;
             var poly = new List<V>(12);
             var inside = new List<V>(12);
             var outside = new List<V>(12);
+            int Keep(int i)
+            {
+                if (kept[i] == 0) { outV.Add(Vert(i)); kept[i] = outV.Count; }
+                return kept[i] - 1;
+            }
             for (int sm = 0; sm < mesh.subMeshCount; sm++)
             {
                 var tris = mesh.GetTriangles(sm);
@@ -414,16 +441,12 @@ namespace ChessFight.PawnRush
                 for (int k = 0; k < tris.Length; k += 3)
                 {
                     int ia = tris[k], ib = tris[k + 1], ic = tris[k + 2];
-                    // wholly outside one plane: kept as it is
-                    bool clear = false;
-                    for (int fc = 0; fc < local.Length && !clear; fc++)
-                        clear = Out(pos[ia], fc) >= 0f && Out(pos[ib], fc) >= 0f && Out(pos[ic], fc) >= 0f;
-                    if (clear) { Emit(outV, into, Vert(ia), Vert(ib), Vert(ic)); continue; }
+                    if ((codes[ia] & codes[ib] & codes[ic]) != 0) { into.Add(Keep(ia)); into.Add(Keep(ib)); into.Add(Keep(ic)); continue; }
                     changed = true;
                     poly.Clear();
                     poly.Add(Vert(ia)); poly.Add(Vert(ib)); poly.Add(Vert(ic));
                     // each plane in turn: what is outside it kept, what is inside goes on to the next; inside all is the hole
-                    for (int fc = 0; fc < local.Length && poly.Count >= 3; fc++)
+                    for (int fc = 0; fc < planes && poly.Count >= 3; fc++)
                     {
                         inside.Clear();
                         outside.Clear();
