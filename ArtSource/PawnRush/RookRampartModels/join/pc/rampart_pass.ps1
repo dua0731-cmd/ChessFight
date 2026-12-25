@@ -1,16 +1,18 @@
 # R1153 (rook rampart): borrows the shared Unity copy for a commit of the work branch, lays that pass's new models and pictures over it, runs one Unity
 # job there, and gives the copy back exactly as it was found (its branch, its commit and its changed files, all checked by their hashes).
-#   powershell -NoProfile -ExecutionPolicy Bypass -File rampart_pass.ps1 -Run take|put|open|shots|walk|film|check|play|look|jpg|state|back -Pass 7 [-Commit <sha>]
+#   powershell -NoProfile -ExecutionPolicy Bypass -File rampart_pass.ps1 -Run take|put|open|shots|walk|film|check|play|clip|look|jpg|state|back -Pass 7 [-Commit <sha>]
 # take: write down and keep what the copy holds, then stand it on the commit; once more with another commit later on
 # put: unpack pass<N>_*.zip of this folder (rampart_make.ps1's models, the pictures and sounds from the cloud); open: let Unity compile and import
 # shots, walk (what a runner sees along the way), look: pictures; film: each device filmed with the game's sound, in zips small enough to send;
-# check, play: the course's two checks; jpg: the pictures small enough to send
+# check, play: the course's two checks; clip: where the follow camera sees into a model, without and with its own walls (CameraShells), every -Cell metres;
+# jpg: the pictures small enough to send
 param(
-    [Parameter(Mandatory = $true)][ValidateSet('take', 'put', 'open', 'shots', 'walk', 'film', 'check', 'play', 'look', 'jpg', 'state', 'back')][string]$Run,
+    [Parameter(Mandatory = $true)][ValidateSet('take', 'put', 'open', 'shots', 'walk', 'film', 'check', 'play', 'clip', 'look', 'jpg', 'state', 'back')][string]$Run,
     [string]$Pass = '7',
     [string]$Commit = '',
     [string]$Only = '',
     [int]$Minutes = 14,
+    [string]$Cell = '1',
     [string]$Root = 'C:\Users\trews\OneDrive\Desktop\chess5555\ChessFight',
     [string]$Copy = 'C:\cf-pr5\ChessFight'
 )
@@ -193,6 +195,22 @@ switch ($Run) {
         if (Test-Path -LiteralPath $report) { Get-Content -LiteralPath $report -Encoding UTF8 }
         Write-Output ('exit ' + $code)
     }
+    'clip' {
+        $Minutes = [math]::Max($Minutes, 28)  # the tool itself gives up after 25
+        $folder = Join-Path $Copy 'Logs\CameraClip'
+        if (Test-Path -LiteralPath $folder) { Get-ChildItem -LiteralPath $folder -File -Filter 'RookRampart*' | Remove-Item -Force }
+        $job = @('-executeMethod', 'ChessFight.PawnRush.Editor.PawnRushCameraClip.RunBatch', '-ccMaps', 'RookRampart', '-ccPictures', '12', '-ccCell', $Cell)
+        $before = Run-Unity 'clip_before' ($job + '-ccNoBlockers')
+        $after = Run-Unity 'clip_after' $job
+        $to = Join-Path $out 'clip'
+        New-Item -ItemType Directory -Force -Path $to | Out-Null
+        if (Test-Path -LiteralPath $folder) { Get-ChildItem -LiteralPath $folder -File -Filter 'RookRampart*' | Copy-Item -Destination $to -Force }
+        foreach ($name in 'RookRampart_noblock.txt', 'RookRampart.txt') {
+            $report = Join-Path $to $name
+            if (Test-Path -LiteralPath $report) { Get-Content -LiteralPath $report -Encoding UTF8 -TotalCount 40 } else { Say ('no ' + $name) }
+        }
+        Write-Output ('exit ' + $before + ' and ' + $after)
+    }
     'look' {
         $folder = Join-Path $out 'look'
         New-Item -ItemType Directory -Force -Path $folder | Out-Null
@@ -208,7 +226,7 @@ switch ($Run) {
         $quality = New-Object System.Drawing.Imaging.EncoderParameters 1
         $quality.Param[0] = New-Object System.Drawing.Imaging.EncoderParameter ([System.Drawing.Imaging.Encoder]::Quality, [long]90)
         $n = 0
-        foreach ($folder in 'shots', 'walk', 'look') {
+        foreach ($folder in 'shots', 'walk', 'look', 'clip') {
             $from = Join-Path $out $folder
             if (-not (Test-Path -LiteralPath $from)) { continue }
             foreach ($p in Get-ChildItem -LiteralPath $from -Filter '*.png') {
