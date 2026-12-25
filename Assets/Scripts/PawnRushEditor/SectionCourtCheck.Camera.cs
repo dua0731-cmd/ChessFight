@@ -13,10 +13,10 @@ namespace ChessFight.PawnRush.Editor
 {
     // C9 (R1127 ⑦; the user, 12-26: "미니게임 구간에서 다음 장애물 코스로 넘어갈 때 카메라가 급격히 줌 인되는 버그가 있어. 프리팹과
     // 프리팹 사이의 경계에서 발생하는 것 같아"): the game's own follow camera behind the player pawn where one prefab ends and
-    // the next begins - out of the obstacle section into the mini-game's court, and out of either team's door into the next
-    // section. With -courtCamera it is the only thing looked at, in twelve rounds that hold every section with a court,
-    // every mini-game and every section after one.
-    //   Each way twice: as the game is, and with the camera's look ahead off (CameraForesight).
+    // the next begins - out of the obstacle section into the mini-game's court, out of either team's door into the next
+    // section, and back in by the door, as in the user's film. With -courtCamera it is the only thing looked at, in twelve
+    // rounds that hold every section with a court, every mini-game and every section after one.
+    //   Each way on twice: as the game is, and with the camera's look ahead off (CameraForesight).
     //   Told: how near the camera came to its aim point (it stands 6 m off) and what it stopped at there, the most it was
     //   pulled in from one frame to the next and within a tenth of a second, how long it stood within 3.5 m, what its step
     //   costs. Pictures: camera_<pair>_<way>.jpg, one every 0.35 s, as the player sees it.
@@ -107,7 +107,7 @@ namespace ChessFight.PawnRush.Editor
                 // the section's last 10 m, over its exit and 12 m of the mini-game's own way
                 var into = Tail(10f);
                 into.AddRange(First(Game, Teams.White, 12f));
-                yield return Twice(pair, "into the court", Teams.White, into);
+                yield return Look(pair, "into the court", Teams.White, into, false);
                 var stations = Game.GetComponent<MiniGameSection>().Stations.Where(s => s != null).ToArray();
                 yield return OpenDoors(stations);
                 foreach (var station in stations)
@@ -119,7 +119,9 @@ namespace ChessFight.PawnRush.Editor
                         on.RemoveAt(on.Count - 1);
                         on.AddRange(First(round.Sections[2], station.Team, 12f));
                     }
-                    yield return Twice(pair, station.Team == Teams.White ? "from the white door on" : "from the black door on", station.Team, on);
+                    string door = station.Team == Teams.White ? "the white door" : "the black door";
+                    yield return Look(pair, "from " + door + " on", station.Team, on, true);
+                    yield return Look(pair, "back in by " + door, station.Team, BackIn(station), true, false);
                 }
                 Check("C1 " + pair, red.Count == 0, red.Count == 0 ? "no error" : red.Count + " errors: " + string.Join(" | ", red.Take(4)));
             }
@@ -157,17 +159,35 @@ namespace ChessFight.PawnRush.Editor
                 return first;
             }
 
-            IEnumerator Twice(string pair, string what, int team, List<Vector3> way)
+            // From 5 m into the passage back through a team's door, and on into the mini-game until the camera is through it too.
+            List<Vector3> BackIn(MissionStation station)
+            {
+                const float Room = 7f;
+                var back = On(station);
+                back.Reverse();
+                float door = L(station.Gate.transform.position).z;
+                var route = Game.GetComponentInChildren<ProgressPath>(true);
+                var inside = route != null ? route.World(station.Team).Where(p => L(p).z < door - 2f && L(p).z > door - Room).Reverse().ToList() : new List<Vector3>();
+                if (inside.Count == 0) inside.Add(W(L(back[back.Count - 1]).x, 0f, door - Room + 1f));
+                back.AddRange(inside);
+                return back;
+            }
+
+            // One way as the game is, and (`twice`) once more without the look ahead.
+            IEnumerator Look(string pair, string what, int team, List<Vector3> way, bool door, bool twice = true)
             {
                 Reel with = new Reel(), without = new Reel();
                 var seen = new List<Color32[]>();
                 CameraForesight.Enabled = true;
                 yield return Ride(with, team, way, seen);
-                CameraForesight.Enabled = false;
-                yield return Ride(without, team, way, null);
-                CameraForesight.Enabled = true;
-                Check("C9 " + pair + " " + what, with.Calm(what.EndsWith("on")), with.ToString());
-                Log("      without the look ahead: " + without);
+                if (twice)
+                {
+                    CameraForesight.Enabled = false;
+                    yield return Ride(without, team, way, null);
+                    CameraForesight.Enabled = true;
+                }
+                Check("C9 " + pair + " " + what, with.Calm(door), with.ToString());
+                if (twice) Log("      without the look ahead: " + without);
                 Together("camera_" + pair + "_" + what.Replace(' ', '_'), seen, 6, small.width, small.height);
             }
 
