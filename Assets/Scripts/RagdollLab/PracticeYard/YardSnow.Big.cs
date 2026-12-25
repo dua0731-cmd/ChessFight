@@ -663,6 +663,7 @@ namespace ChessFight.RagdollLab
             Vector3 off = Flat(way).normalized;
             head.body.linearVelocity = off * 2.4f + Vector3.up * 1.7f;
             head.body.angularVelocity = Vector3.Cross(Vector3.up, off) * 6f;
+            b.throwAt += BareSeconds;   // (not before it has a face again)
             ShowHeadOff(b, at, r, way);
             course.Bots?.Broke(b.id, ball.by);
         }

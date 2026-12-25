@@ -213,6 +213,9 @@ namespace ChessFight.RagdollLab
             last.Drawn = DrawSight;
         }
 
+        /// <summary>For the film, which turns the view when the frame's way has been drawn already.</summary>
+        public void SightForFilm() => DrawSight();
+
         // Once the camera stands where this frame shows it from: the way ends under the middle of the screen, not a frame behind.
         void DrawSight()
         {

@@ -19,12 +19,18 @@ namespace ChessFight.RagdollLab
     {
         /// <summary>The way up onto another ball, the dress coming on, an arm's throw and a head's look round (s, s, s, degrees a second).</summary>
         const float HopSeconds = 0.42f, DressSeconds = 0.34f, SwingSeconds = 0.5f, LookTurn = 150f;
+        /// <summary>A hat's jump from one head to the next as that comes up under it: how long it takes and how high it goes (s, m);
+        /// and how long what is left of a snowman stands there bare before it has a face again (s).</summary>
+        const float HatSeconds = 0.68f, HatJump = 0.62f, BareSeconds = 0.6f;
         /// <summary>How near somebody has to be for a snowman to look at (m), and how far round, up and down its head goes
         /// (degrees; no further down than its scarf lets its smile be seen).</summary>
         const float LooksAt = 8f, LooksRound = 75f, LooksUp = 18f, LooksDown = 8f;
         /// <summary>How uneven a big ball's skin is (Skin), and which of all such balls it is.</summary>
         const float BigRough = 0.035f;
         const int BigSeed = 5;
+        /// <summary>Where and how a hat sits on a head one metre in radius.</summary>
+        static readonly Vector3 HatAt = new Vector3(.06f, .74f, -.04f);
+        static readonly Quaternion HatTurn = Quaternion.Euler(-6f, 0f, -7f);
 
         sealed partial class Big
         {
@@ -40,6 +46,13 @@ namespace ChessFight.RagdollLab
             public float dressAt = -10f, shakeAt = -10f, swingAt = -10f, headTurn, headNod;
             public Vector3 shakeWay = Vector3.back, drawnAt;
             public float went, fast;         // metres since it was last heard; how fast it is seen to go (m/s)
+            // The hat: the one it wears and whose that is, and the one in the air between two heads, from where and how large.
+            public Transform worn, hat;
+            public PieceKind wornPiece;
+            public bool wornBlack;
+            public Vector3 hatFrom;
+            public Quaternion hatTurn = Quaternion.identity;
+            public float hatSize, hatDown = -10f, bareUntil = -10f;
             public int floored;              // whom it has bowled over in one go, as this screen saw it, and when the last of them
             public float flooredAt = -10f;
         }
@@ -175,9 +188,39 @@ namespace ChessFight.RagdollLab
                 b.balls[i].localRotation = Quaternion.AngleAxis(360f * eased, round.sqrMagnitude > 1e-4f ? round.normalized : Vector3.right) * (Quaternion.Inverse(b.root.rotation) * b.fromTurn);
             }
             if (b.dress != null && b.dressed != b.count) Undress(b);
-            if (hop < 1f) return;
-            if (b.dress == null) Dress(b, now);
-            Lives(b, now, dt);
+            if (hop >= 1f && b.dress == null && now >= b.bareUntil)
+            {
+                Dress(b, now);
+                if (b.bareUntil > 0f) ShowFaceAgain(b);
+                b.bareUntil = -10f;
+            }
+            if (b.dress != null) Lives(b, now, dt);
+            if (b.hat != null) HatOver(b, now);
+        }
+
+        /// <summary>For the check: the snowmen that have their face and their hat on now, and how many hats have jumped from one
+        /// head to the next.</summary>
+        public int SnowmenDressed { get { int n = 0; foreach (var b in bigs) if (b.worn != null && b.worn.gameObject.activeSelf) n++; return n; } }
+        public int HatsOver { get; private set; }
+
+        // From the head it sat on up into the air, over once, and down on the one that has come up under it.
+        void HatOver(Big b, float now)
+        {
+            float s = Mathf.Clamp01((now - b.hopAt) / HatSeconds);
+            int top = b.count - 1;
+            Quaternion look = b.head != null ? b.head.localRotation : Quaternion.identity;
+            Vector3 at = Vector3.Lerp(b.hatFrom, Vector3.up * Up(b, top) + look * HatAt * b.round[top], s) + Vector3.up * (HatJump * 4f * s * (1f - s));
+            b.hat.localPosition = at;
+            b.hat.localRotation = Quaternion.AngleAxis(-360f * Smoothed(s), Vector3.right) * Quaternion.Slerp(b.hatTurn, look * HatTurn, s);
+            b.hat.localScale = Vector3.one * Mathf.Lerp(b.hatSize, b.round[top], s);
+            if (s < 1f || b.worn == null) return;
+            Destroy(b.hat.gameObject);
+            b.hat = null;
+            HatsOver++;
+            b.worn.gameObject.SetActive(true);
+            b.hatDown = now;
+            Sound(pat, b.worn.position, .5f, 1.25f);
+            Powder(b.worn.position, Vector3.up * .3f, 5, .7f, .22f);
         }
 
         // It looks round, and its arm comes over.
@@ -215,6 +258,9 @@ namespace ChessFight.RagdollLab
             b.rightArm.localRotation = Quaternion.AngleAxis(arm, Vector3.right) * ArmRest(1f, wave);
             b.leftArm.localRotation = ArmRest(-1f, -wave);
             b.rightArm.localScale = b.leftArm.localScale = Vector3.one * grown;
+            // Its hat gives a little as it comes down on it.
+            float down = now - b.hatDown, give = down >= 0f && down < .8f ? .3f * Mathf.Exp(-7f * down) * Mathf.Cos(26f * down) : 0f;
+            b.worn.localScale = new Vector3(1f + give * .4f, 1f - give, 1f + give * .4f);
         }
 
         static float Smoothed(float t) => t <= 0f ? 0f : t >= 1f ? 1f : t * t * (3f - 2f * t);
@@ -296,7 +342,22 @@ namespace ChessFight.RagdollLab
             low.hopAt = Time.time;
             low.landed = false;
             low.shakeAt = -10f;
-            if (low.dress != null) Shed(low, Vector3.up * 1.2f, .25f);   // (it is dressed again in a moment)
+            low.bareUntil = -10f;
+            if (low.dress != null)
+            {
+                // Its hat jumps, and comes down on the new head (somebody else's ball: that one brings a hat of theirs). The rest
+                // comes off: it is dressed again in a moment.
+                Transform hat = low.hat == null && low.wornPiece == low.piece && low.wornBlack == low.black ? low.worn : null;
+                if (hat != null)
+                {
+                    hat.SetParent(low.tilt, true);
+                    low.hatFrom = hat.localPosition;
+                    low.hatTurn = hat.localRotation;
+                    low.hatSize = hat.localScale.x;
+                }
+                Shed(low, Vector3.up * 1.2f, .25f);
+                low.hat = hat;
+            }
             Sound(whoosh, from, .5f, .7f);
             Powder(from, Vector3.up * .8f, 8, .8f, .3f);
         }
@@ -330,12 +391,25 @@ namespace ChessFight.RagdollLab
         void ShowHeadOff(Big b, Vector3 at, float size, Vector3 way)
         {
             HeadsOff++;
-            Shed(b, Flat(way) * .1f + Vector3.up * 2f);
+            // What it wore goes the head's way, clear of what is left of it.
+            Vector3 aside = Flat(way);
+            if (aside.sqrMagnitude < .01f) aside = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * Vector3.forward;
+            Shed(b, aside.normalized * 1.5f + Vector3.up * 2.3f);
+            b.bareUntil = Time.time + BareSeconds;
             Powder(at - Vector3.up * (size * .8f), Vector3.up * .8f, 16, 1.6f, .35f);
             Crumbs(at - Vector3.up * (size * .8f), Vector3.up * .6f, 16, 1.8f, 1f);
             Sound(thud, at, .9f, .8f);
             Sound(crumble, at, .6f, 1f);
             if (b.count >= SnowRules.SnowmanFrom) ShowShake(b, way);
+        }
+
+        // What was its body has a face now.
+        void ShowFaceAgain(Big b)
+        {
+            int top = b.count - 1;
+            Vector3 neck = Middle(b, top) - Vector3.up * (b.round[top] * .7f);
+            Sound(pat, neck, .7f, 1.3f);
+            Powder(neck, Vector3.up * .3f, 8, 1f, .28f);
         }
 
         void ShowBurst(Big b, Vector3 way)
@@ -394,15 +468,17 @@ namespace ChessFight.RagdollLab
         // Its hat, its nose and its arms come off and lie about for a while (or for this share of it), the hat on its brim.
         void Shed(Big b, Vector3 speed, float share = 1f)
         {
+            void Loose(Transform t, Rest rest, float high)
+            {
+                t.SetParent(transform, true);
+                Fall(t, speed + Random.insideUnitSphere * .9f, 260f, Random.Range(5f, 6.5f) * share, high, rest);
+            }
+            if (b.hat != null) Loose(b.hat, Rest.Upright, .01f);   // (it was in the air)
+            b.hat = null;
             if (b.dress == null) return;
             void Off(string part, Rest rest, float high)
             {
-                foreach (var t in b.dress.GetComponentsInChildren<Transform>())
-                {
-                    if (t.name != part) continue;
-                    t.SetParent(transform, true);
-                    Fall(t, speed + Random.insideUnitSphere * 1.1f, 260f, Random.Range(5f, 6.5f) * share, high, rest);
-                }
+                foreach (var t in b.dress.GetComponentsInChildren<Transform>()) if (t.name == part) Loose(t, rest, high);
             }
             float head = b.round[b.count - 1];
             Off("Hat", Rest.Upright, .01f);
@@ -414,7 +490,8 @@ namespace ChessFight.RagdollLab
         static void Undress(Big b)
         {
             if (b.dress != null) Destroy(b.dress.gameObject);
-            b.dress = b.head = b.leftArm = b.rightArm = null;
+            if (b.hat != null) Destroy(b.hat.gameObject);
+            b.dress = b.head = b.leftArm = b.rightArm = b.worn = b.hat = null;
             b.dressed = 0;
         }
 
@@ -481,7 +558,10 @@ namespace ChessFight.RagdollLab
             b.head = LastSceneArt.Group(b.dress, "Head", headAt).transform;
             b.head.localScale = Vector3.one * .01f;
             Face(b.head, "snowman's face", Quaternion.identity);
-            Hat(b.head, b.piece, b.black);
+            b.worn = Hat(b.head, b.piece, b.black);
+            b.worn.gameObject.SetActive(b.hat == null);   // (it is on its way down)
+            b.wornPiece = b.piece;
+            b.wornBlack = b.black;
             // (The bits a ball has picked up would be moles on its face.)
             for (int i = 0; i < b.count; i++) b.balls[i].Find("Bits").gameObject.SetActive(i != top);
             // Three pieces of coal down its front, on the skin of a ball that lies there as it was rolled.
@@ -555,9 +635,12 @@ namespace ChessFight.RagdollLab
 
         // A hat after its maker's piece, on a head one metre in radius: a bobble cap for a pawn, a tower, a horse's ears and mane,
         // a mitre, and the two crowns.
-        void Hat(Transform head, PieceKind piece, bool black) =>
-            Made(LastSceneArt.Group(head, "Hat", new Vector3(.06f, .74f, -.04f), Quaternion.Euler(-6f, 0f, -7f)).transform,
-                 "hat of a " + (black ? "black " : "white ") + piece, on => HatParts(on, piece, black));
+        Transform Hat(Transform head, PieceKind piece, bool black)
+        {
+            var hat = LastSceneArt.Group(head, "Hat", HatAt, HatTurn).transform;
+            Made(hat, "hat of a " + (black ? "black " : "white ") + piece, on => HatParts(on, piece, black));
+            return hat;
+        }
 
         void HatParts(Transform hat, PieceKind piece, bool black)
         {
@@ -565,15 +648,21 @@ namespace ChessFight.RagdollLab
             var trim = LastSceneArt.Lit(black ? 0xE9B93C : 0xF7EBD2, .25f);
             var round = LastSceneArt.Sphere(.5f, 16, 10);
             GameObject Put(Mesh mesh, Material look, Vector3 at, Quaternion? turn = null, Vector3? size = null) => LastSceneArt.Part(hat, "Part", mesh, look, at, turn, size);
+            // What is seen of it from below as it tumbles through the air: a hollow this wide and deep, and dark.
+            void Inside(float wide, float deep, float high) =>
+                Put(LastSceneArt.Lathe("yard hat's inside " + wide + "_" + deep, new[] { new Vector2(0f, deep), new Vector2(wide * .72f, deep * .8f), new Vector2(wide, 0f) }, 20),
+                    LastSceneArt.Lit(black ? 0x1D1A21 : 0x2B3F85, .05f), Vector3.up * high);
             switch (piece)
             {
                 case PieceKind.Rook:
+                    Inside(.6f, 0f, -.03f);
                     Put(LastSceneArt.Cylinder(.7f, .6f, .56f, 20), main, Vector3.up * .26f);
                     Put(LastSceneArt.Cylinder(.74f, .76f, .2f, 20), trim, Vector3.up * .6f);
                     for (int i = 0; i < 6; i++)
                         Put(LastSceneArt.RoundedBox(new Vector3(.3f, .28f, .22f), .04f, 2), trim, Quaternion.Euler(0f, i * 60f, 0f) * new Vector3(0f, .8f, .63f), Quaternion.Euler(0f, i * 60f, 0f));
                     break;
                 case PieceKind.Knight:
+                    Inside(.74f, .16f, -.05f);
                     Put(LastSceneArt.Lathe("yard hood", new[] { new Vector2(.75f, -.06f), new Vector2(.75f, .16f), new Vector2(.68f, .36f), new Vector2(.5f, .54f), new Vector2(.26f, .63f), new Vector2(0f, .65f) }, 24), main, Vector3.zero);
                     foreach (float side in new[] { -1f, 1f })
                     {
@@ -598,6 +687,7 @@ namespace ChessFight.RagdollLab
                         float up = i == 0 ? 0f : Mathf.Lerp(.12f, 1.12f, (i - 1) / (egg.Length - 2f));
                         egg[i] = new Vector2(i == 0 ? .64f : Wide(up), up);
                     }
+                    Inside(.63f, .16f, .01f);
                     Put(LastSceneArt.Lathe("yard mitre", egg, 24), main, Vector3.zero);
                     Put(Torus("yard band", .1f, .12f), trim, Vector3.up * .06f, null, new Vector3(.67f, 1f, .67f));
                     for (int i = 0; i < 6; i++)
@@ -610,6 +700,7 @@ namespace ChessFight.RagdollLab
                     break;
                 }
                 case PieceKind.Queen:
+                    Inside(.52f, 0f, -.02f);
                     Put(LastSceneArt.Cylinder(.6f, .74f, .34f, 24), goldLook, Vector3.up * .16f);
                     Put(round, main, Vector3.up * .3f, null, new Vector3(1.24f, .62f, 1.24f));
                     for (int i = 0; i < 8; i++)
@@ -621,6 +712,7 @@ namespace ChessFight.RagdollLab
                     Put(round, goldLook, Vector3.up * .68f, null, Vector3.one * .24f);
                     break;
                 case PieceKind.King:
+                    Inside(.54f, 0f, -.02f);
                     Put(LastSceneArt.Cylinder(.62f, .72f, .36f, 24), goldLook, Vector3.up * .17f);
                     Put(round, main, Vector3.up * .34f, null, new Vector3(1.2f, .76f, 1.2f));
                     for (int i = 0; i < 6; i++)
@@ -632,6 +724,7 @@ namespace ChessFight.RagdollLab
                     Put(LastSceneArt.RoundedBox(new Vector3(.4f, .13f, .13f), .04f, 2), goldLook, Vector3.up * 1.02f);
                     break;
                 default:
+                    Inside(.74f, .16f, .01f);
                     Put(LastSceneArt.Lathe("yard cap", new[] { new Vector2(.76f, 0f), new Vector2(.75f, .2f), new Vector2(.66f, .42f), new Vector2(.46f, .6f), new Vector2(.2f, .69f), new Vector2(0f, .71f) }, 26), main, Vector3.zero);
                     Put(Torus("yard rim", .15f, .16f), trim, Vector3.up * .05f, null, new Vector3(.76f, 1f, .76f));
                     Put(round, trim, Vector3.up * .8f, null, Vector3.one * .4f);

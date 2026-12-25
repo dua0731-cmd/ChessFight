@@ -189,6 +189,7 @@ namespace ChessFight.RagdollLab.Editor
             if (orbit == null) return;
             orbit.FlyAt(orbit.transform.position, yaw, pitch);
             orbit.StopFly();
+            Yard.Snow?.SightForFilm();
         }
 
         // The game's own camera turned toward a point, at most so many degrees a frame.

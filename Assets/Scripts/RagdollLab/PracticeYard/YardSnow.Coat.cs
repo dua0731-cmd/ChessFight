@@ -1,4 +1,5 @@
 using ChessFight.Game;
+using ChessFight.Gameplay;
 using ChessFight.Network;
 using UnityEngine;
 
@@ -14,12 +15,12 @@ namespace ChessFight.RagdollLab
     public sealed partial class YardSnow
     {
         /// <summary>The two balls round a pawn: how large and how high (m). A larger piece wears them larger by so much of what it
-        /// is larger by: its crown looks out at the top.</summary>
+        /// is larger by: its crown looks out at the top. (A pawn, of whom nothing looks out, has a snowman's cap on.)</summary>
         const float CoatLow = 0.37f, CoatLowAt = 0.32f, CoatHigh = 0.268f, CoatHighAt = 0.785f, CoatGrows = 0.6f;
 
         sealed class Coat
         {
-            public Transform root;
+            public Transform root, hat;
             public float since, shaken = -10f;
         }
 
@@ -61,7 +62,17 @@ namespace ChessFight.RagdollLab
             if (!t.play.Buried || pawn == null || pawn.Hips == null || !pawn.isActiveAndEnabled)
             {
                 if (c == null) return;
-                if (pawn != null && pawn.Hips != null) ShowFree(c.root.position, c.root.localScale.x);
+                if (pawn != null && pawn.Hips != null)
+                {
+                    ShowFree(c.root.position, c.root.localScale.x);
+                    if (c.hat != null)
+                    {
+                        // Off its head and into the air with it.
+                        Vector3 back = -Front(pawn);
+                        c.hat.SetParent(transform, true);
+                        Fall(c.hat, back * 1.3f + Vector3.up * 3f + Random.insideUnitSphere * 0.5f, 300f, Random.Range(4f, 5f), 0.01f, Rest.Upright);
+                    }
+                }
                 Undress(t);
                 return;
             }
@@ -78,6 +89,7 @@ namespace ChessFight.RagdollLab
                 var head = LastSceneArt.Group(c.root, "Face", Vector3.up * CoatHighAt, face).transform;
                 head.localScale = Vector3.one * CoatHigh;
                 Face(head, pawn.Piece == PieceKind.Rook ? "face of a rook in a snowman" : "face of a pawn in a snowman", Quaternion.Inverse(face) * ball);
+                if (pawn.Piece == PieceKind.Pawn) c.hat = Hat(head, PieceKind.Pawn, pawn.Team == Teams.Black);
                 ShowBuried(t, feet);
             }
             // (An emote draws a body of its own somewhere else in it.)
