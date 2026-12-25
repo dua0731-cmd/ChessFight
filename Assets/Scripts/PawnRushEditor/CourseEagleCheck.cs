@@ -277,6 +277,7 @@ namespace ChessFight.PawnRush.Editor
                     Log("== " + Path.GetFileNameWithoutExtension(prefabs[next]));
                     return;
                 }
+                if (stage >= 2) BreachWatch();
                 switch (stage)
                 {
                     case 0:   // built, its Start run: the relief
@@ -292,6 +293,7 @@ namespace ChessFight.PawnRush.Editor
                         DrainSlow();
                         Ways();
                         BuildSeen();
+                        BreachBegin();
                         stage = 2;
                         return;
                     case 2:   // the rider put down just inside the entry: its eagle comes for it
@@ -578,7 +580,7 @@ namespace ChessFight.PawnRush.Editor
         static readonly HashSet<string> SeenGlass = new HashSet<string> { "glass", "window", "windows", "pane", "panes", "skylight", "skylights", "lens", "dome", "globe", "crystal" };
         static readonly char[] NameSplit = { ' ', '_', '-', '/', '(', ')', '.', '\'', ',' };
 
-        sealed class Copy { public Renderer r; public Transform src; public GameObject go; public string name; }
+        sealed class Copy { public Renderer r; public Transform src; public GameObject go; public string name; public MeshFilter mf; public MeshCollider mc; }
         static Scene seenScene;
         static PhysicsScene seen;
         static readonly List<Copy> copies = new List<Copy>();
@@ -665,7 +667,7 @@ namespace ChessFight.PawnRush.Editor
                     if (!mesh.isReadable) seenUnreadable++;
                     var mc = go.AddComponent<MeshCollider>();
                     mc.sharedMesh = mesh;
-                    var copy = new Copy { r = r, src = r.transform, go = go, name = PathUnder(r.transform) };
+                    var copy = new Copy { r = r, src = r.transform, go = go, name = PathUnder(r.transform), mf = r is SkinnedMeshRenderer ? null : r.GetComponent<MeshFilter>(), mc = mc };
                     r.transform.hasChanged = false;
                     go.SetActive(r.enabled && r.gameObject.activeInHierarchy);
                     copies.Add(copy);
@@ -719,6 +721,8 @@ namespace ChessFight.PawnRush.Editor
                 if (c.r == null) { if (c.go.activeSelf) c.go.SetActive(false); continue; }
                 bool on = c.r.enabled && c.r.gameObject.activeInHierarchy;
                 if (c.go.activeSelf != on) c.go.SetActive(on);
+                // (PC check 17) a mesh the eagle broke through (CourseEagleBreach gives it a new mesh with a hole): the copy too
+                if (on && c.mf != null && c.mf.sharedMesh != null && c.mc.sharedMesh != c.mf.sharedMesh) c.mc.sharedMesh = c.mf.sharedMesh;
                 if (on && c.src.hasChanged)
                 {
                     c.go.transform.SetPositionAndRotation(c.src.position, c.src.rotation);
@@ -973,6 +977,22 @@ namespace ChessFight.PawnRush.Editor
                     break;
                 }
             }
+            if (section.Id.Contains("PortraitGallery"))
+            {
+                // (PC check 17) the user's picture (seed 915514): the servants' stair inside the east wall (x 10.5 - 14.5, z 49 - 67,
+                // 0 - 6 m up, its ceiling at 13), by the keepers' red beams - where the pawn was lost as its eagle went through the wall
+                float[] zs = { 55.5f, 62.5f, 68.5f };
+                for (int i = 0; i < WallKinds.Length; i++)
+                    foreach (float x in new[] { 12.5f, 11.5f, 13.5f })
+                    {
+                        Vector3 q = section.transform.TransformPoint(new Vector3(x, 10f, zs[i]));
+                        if (!Physics.Raycast(q, Vector3.down, out RaycastHit wh, 14f, ~0, QueryTriggerInteraction.Ignore) || wh.normal.y < .6f) continue;
+                        if (Physics.CheckCapsule(wh.point + Vector3.up * .5f, wh.point + Vector3.up * 1.6f, .35f, ~0, QueryTriggerInteraction.Ignore)) continue;
+                        float wOver = Physics.Raycast(wh.point + Vector3.up * .3f, Vector3.up, out RaycastHit wu, 40f, ~0, QueryTriggerInteraction.Ignore) ? wu.distance + .3f : 99f;
+                        fetchSpots.Add(new FetchSpot { kind = WallKinds[i], floor = wh.point, below = 0f, over = wOver, narrow = 4f });
+                        break;
+                    }
+            }
             Pick("높은 길 아래 발코니", c => c.below >= 3f && c.over < c.below + 4f && c.over > 2.2f, c => -c.below);
             Pick("길보다 한참 낮은 바닥", c => c.below >= 4f, c => -c.below);
             Pick("아치·처마 밑", c => Mathf.Abs(c.below) < 2f && c.over > 2.2f && c.over < 6f, c => c.over);
@@ -1029,6 +1049,10 @@ namespace ChessFight.PawnRush.Editor
                         fetchHead = null;
                         foreach (var t in riderGo.GetComponentsInChildren<Transform>()) if (t.name.IndexOf("Head", StringComparison.OrdinalIgnoreCase) >= 0) { fetchHead = t; break; }
                         fetchPassed.Clear(); fetchPath.Clear(); fetchNextPath = 0; fetchShots = 0; fetchArriveNote = "";
+                        foreach (var body in riderGo.GetComponentsInChildren<Rigidbody>(true)) body.gameObject.AddComponent<Ear>();
+                        riderHits = 0; riderBumped.Clear();
+                        fetchGrabGap = "-"; fetchLastGap = "-"; wallBefore = false; wallShots = 0;
+                        breachTrialStart = breachComp != null ? breachComp.Holes : 0;
                         fetchPhase = 1;
                         return false;
                     }
@@ -1038,6 +1062,12 @@ namespace ChessFight.PawnRush.Editor
                         WatchSearch();
                         Walk(false);
                         FetchWatch(spot);
+                        if (IsWall(spot.kind) && !wallBefore && ObstacleClock.Now - fetchAt > .5)
+                        {
+                            wallBefore = true;
+                            WallPose(rider.HipsPosition);
+                            ShotAt(section.Id + WallTag() + "_1before");
+                        }
                         if (fetchArrived < 0 && flights.Arrived(rider))
                         {
                             fetchArrived = ObstacleClock.Now;
@@ -1061,19 +1091,43 @@ namespace ChessFight.PawnRush.Editor
                         if (flights.IsCarrying(rider))
                         {
                             fetchGrabs++; fetchTries++;
+                            fetchGrabGap = fetchLastGap;
                             Check(tag + " fetched and taken", true, $"over it {F(fetchArrived - fetchAt)} s after it was put down, a leg taken {F(ObstacleClock.Now - fetchHoldAt)} s after it held the grab button; " +
-                                  $"brushing drawn models while it came {F(v1[0])} s; {fetchArriveNote}; {Passed()}; " + FetchFrames());
-                            fetchPhase = 4;
+                                  $"brushing drawn models while it came {F(v1[0])} s; {fetchArriveNote}; just before the leg was taken {fetchGrabGap}; holes broken while it came {(breachComp != null ? breachComp.Holes - breachTrialStart : 0)}; {Passed()}; " + FetchFrames());
+                            // (PC check 17) in the gallery's wall: carried on out (is the pawn lost on the way out?)
+                            if (IsWall(spot.kind)) { riderHits = 0; riderBumped.Clear(); fetchCarryTau = 0f; fetchCarryTotal = flights.RideSeconds(rider); fetchPhase = 3; }
+                            else fetchPhase = 4;
                         }
+                        else fetchLastGap = GapNow();
+                        if (fetchPhase != 2) return false;
                         else if (ObstacleClock.Now - fetchHoldAt > 8.0)
                         {
                             fetchTries++;
                             Vector3 hips = rider.HipsPosition;
                             var e = flights.EagleAt(rider, out _, out _);
                             Check(tag + " fetched and taken", false, $"over it {F(fetchArrived - fetchAt)} s after it was put down, but no leg taken in 8 s of the grab button held " +
-                                  $"(the eagle {F(new Vector2(e.x - hips.x, e.z - hips.z).magnitude)} m aside of the hips, {F(e.y - hips.y)} m over them); brushing {F(v1[0])} s; {fetchArriveNote}; {Passed()}; " + FetchFrames());
+                                  $"(the eagle {F(new Vector2(e.x - hips.x, e.z - hips.z).magnitude)} m aside of the hips, {F(e.y - hips.y)} m over them); brushing {F(v1[0])} s; {fetchArriveNote}; at the end {GapNow()}; {Passed()}; " + FetchFrames());
                             fetchPhase = 4;
                         }
+                        return false;
+                    }
+                case 3:   // (PC check 17) the gallery's wall: carried out to the exit - lost on the way?
+                    {
+                        float tau = flights.RideTime(rider), total = flights.RideSeconds(rider);
+                        if (flights.IsCarrying(rider))
+                        {
+                            Measure(1, tau, total);
+                            fetchCarryTau = tau; fetchCarryTotal = total;
+                            if (ObstacleClock.Now - fetchHoldAt < total * 3f + 40f) return false;
+                        }
+                        float away = Vector3.Distance(RiderAt, section.ExitWorld.position);
+                        bool there = !flights.IsCarrying(rider) && fetchCarryTau >= fetchCarryTotal - .5f && away < 8f;
+                        Check(tag + " carried out of the wall without being lost", there,
+                              $"{(flights.IsCarrying(rider) ? "still carried" : "let go")} at {F(fetchCarryTau)} s of {F(fetchCarryTotal)} s (carry clock), {F(away)} m from the exit, the pawn at {Vs(section.transform.InverseTransformPoint(RiderAt))}; " +
+                              $"holes broken in this trial {(breachComp != null ? breachComp.Holes - breachTrialStart : 0)}; bumps while carried {riderHits} (last: {(riderBumped.Count == 0 ? "nothing" : string.Join(" | ", riderBumped))}); " +
+                              $"V1 carrying {F(v1[1])} s, V2 the pawn in drawn models {F(v2)} s");
+                        if (v2By.Count > 0) Top(v2By);
+                        fetchPhase = 4;
                         return false;
                     }
                 default:   // done: the pawn taken away (its eagle leaves), the next trial
@@ -1190,6 +1244,192 @@ namespace ChessFight.PawnRush.Editor
             }
             return false;
         }
+        // ---- (PC check 17) CourseEagleBreach (f7d788f8b): what the eagles break through, as it happens - the holes, the
+        // colliders let go (a box's parts are kept round the hole, "(eagle breach)"; a small one goes whole), the drawn meshes
+        // cut (or hidden), the editor frame it happened in, a wide collider under the pawn's feet among them (its floor?),
+        // and pictures at the moment and 1.5 s after.
+        static readonly string[] WallKinds = { "벽 속 계단 (빨간 빛 자리)", "벽 속 계단 위쪽", "벽 속 계단 위 층계참" };
+        static bool IsWall(string kind) => Array.IndexOf(WallKinds, kind) >= 0;
+        static string WallTag() => $"_wall{Array.IndexOf(WallKinds, fetchSpots[fetchSpot].kind) + 1}{(fetchTry == 0 ? "stand" : "walk")}";
+        static string fetchGrabGap = "-", fetchLastGap = "-";
+        static bool wallBefore;
+        static int wallShots, breachTrialStart;
+        static float fetchCarryTau, fetchCarryTotal;
+        static Vector3 posePut, poseLook;
+
+        static string GapNow()
+        {
+            if (!flights.HasEagle(rider)) return "no eagle";
+            Vector3 e = flights.EagleAt(rider, out _, out _);
+            Vector3 h = fetchHead != null ? fetchHead.position : rider.HipsPosition + Vector3.up * .9f;
+            return $"the eagle's body {F(new Vector2(e.x - h.x, e.z - h.z).magnitude)} m level from the pawn's head, {F(e.y - h.y)} m over it";
+        }
+
+        static void WallPose(Vector3 look)
+        {
+            Vector3 fwd = section.transform.forward; fwd.y = 0f; fwd = fwd.sqrMagnitude > 1e-4f ? fwd.normalized : Vector3.forward;
+            poseLook = look + Vector3.up * 1.2f;
+            posePut = Clear(poseLook, poseLook - fwd * 5f + Vector3.up * 1.8f, .4f);
+        }
+
+        static void ShotAt(string name)
+        {
+            camera.orthographic = false;
+            camera.fieldOfView = 70f;
+            camera.nearClipPlane = .1f;
+            camera.farClipPlane = 600f;
+            camera.transform.position = posePut;
+            camera.transform.rotation = Quaternion.LookRotation(poseLook - posePut, Vector3.up);
+            Shot(name, 1600, 900);
+        }
+
+        static CourseEagleBreach breachComp;
+        static int breachHoles, breachCut, breachFloor, breachEventsLogged, breachSectionShots;
+        static double breachLastReal, breachFrameMax, breachAfterAt = -1;
+        static string breachAfterName;
+        static readonly List<Collider> breachCols = new List<Collider>();
+        static readonly HashSet<Collider> breachSeenCols = new HashSet<Collider>();
+        static readonly Dictionary<MeshFilter, Mesh> breachMeshes = new Dictionary<MeshFilter, Mesh>();
+        static readonly List<Renderer> breachRends = new List<Renderer>();
+        static readonly HashSet<Renderer> breachSeenRends = new HashSet<Renderer>();
+        static readonly Dictionary<string, int> breachColNames = new Dictionary<string, int>(), breachCutNames = new Dictionary<string, int>(), breachByPhase = new Dictionary<string, int>();
+        static readonly List<double> breachFrames = new List<double>();
+
+        static void Count(Dictionary<string, int> d, string k, int n = 1) => d[k] = d.TryGetValue(k, out int o) ? o + n : n;
+
+        static void BreachBegin()
+        {
+            breachComp = flights.GetComponent<CourseEagleBreach>();
+            breachCols.Clear(); breachSeenCols.Clear(); breachMeshes.Clear(); breachRends.Clear(); breachSeenRends.Clear();
+            breachColNames.Clear(); breachCutNames.Clear(); breachByPhase.Clear(); breachFrames.Clear();
+            breachHoles = breachCut = breachFloor = breachEventsLogged = breachSectionShots = 0;
+            breachFrameMax = 0; breachAfterAt = -1;
+            breachLastReal = EditorApplication.timeSinceStartup;
+            if (breachComp == null) { Log("      (no CourseEagleBreach on the section's eagles)"); return; }
+            breachHoles = breachComp.Holes; breachCut = breachComp.Cut;
+            bool Moving(Component c) => c.GetComponentInParent<CourseEagleBird>(true) != null || c.GetComponentInParent<Obstacle>(true) != null || c.GetComponentInParent<Rigidbody>(true) != null;
+            foreach (var c in placed.GetComponentsInChildren<Collider>(true)) if (c.enabled && !c.isTrigger && !Moving(c)) breachCols.Add(c);
+            foreach (var mf in placed.GetComponentsInChildren<MeshFilter>(true)) if (mf.sharedMesh != null && !Moving(mf)) breachMeshes[mf] = mf.sharedMesh;
+            foreach (var r in placed.GetComponentsInChildren<MeshRenderer>(true)) if (r.enabled && r.gameObject.activeInHierarchy && !Moving(r)) breachRends.Add(r);
+        }
+
+        static string BreachPhase()
+        {
+            switch (stage)
+            {
+                case 6: case 7: return "코스 데리러 옴";
+                case 3: return "코스 운반";
+                case 8: return "코스 떠남";
+                case 9:
+                    if (fetchSpot >= fetchSpots.Count) return "F2";
+                    return $"F2 {fetchSpots[fetchSpot].kind} ({(fetchTry == 0 ? "서서" : "걸으며")}) {(fetchPhase == 3 ? "운반" : fetchPhase == 2 ? "잡기" : "데리러 옴")}";
+                default: return "그 밖";
+            }
+        }
+
+        static void BreachWatch()
+        {
+            double real = EditorApplication.timeSinceStartup, ms = (real - breachLastReal) * 1000.0;
+            breachLastReal = real;
+            if (breachComp == null || placed == null) return;
+            if (breachAfterAt >= 0 && ObstacleClock.Now >= breachAfterAt) { breachAfterAt = -1; ShotAt(breachAfterName); }
+            int h = breachComp.Holes, cut = breachComp.Cut;
+            if (h == breachHoles && cut == breachCut) return;
+            int dh = h - breachHoles, dc = cut - breachCut;
+            breachHoles = h; breachCut = cut;
+            string phase = BreachPhase();
+            Count(breachByPhase, phase.StartsWith("F2") ? (phase.EndsWith("운반") ? "F2 운반" : "F2 데리러 옴·잡기") : phase, dh);
+            breachFrames.Add(ms);
+            breachFrameMax = Math.Max(breachFrameMax, ms);
+            float feet = rider != null ? rider.HipsPosition.y - .9f : float.NegativeInfinity;
+            var cols = new List<string>();
+            var cuts = new List<string>();
+            bool floor = false, hasAt = false;
+            Vector3 at = Vector3.zero;
+            foreach (var c in breachCols)
+            {
+                if (c == null || c.enabled || breachSeenCols.Contains(c)) continue;
+                // the breach's own: a box leaves its parts "(eagle breach)" under it; another goes whole (its picture with it).
+                // Anything else let go meanwhile (the gallery's louvers turning) is not the eagle's.
+                if (c is BoxCollider && c.transform.Find(c.gameObject.name + " (eagle breach)") == null) continue;
+                breachSeenCols.Add(c);
+                string n = ShortName(c.transform);
+                cols.Add(n); Count(breachColNames, n);
+                var b = c.bounds;
+                if (!hasAt) { at = b.center; hasAt = true; }
+                if (rider != null && b.max.y <= feet + .6f && b.size.x > 1.5f && b.size.z > 1.5f) floor = true;
+            }
+            var changed = new List<MeshFilter>();
+            foreach (var kv in breachMeshes) if (kv.Key != null && kv.Key.sharedMesh != kv.Value) changed.Add(kv.Key);
+            foreach (var mf in changed)
+            {
+                breachMeshes[mf] = mf.sharedMesh;
+                string n = ShortName(mf.transform);
+                cuts.Add(n); Count(breachCutNames, n);
+                if (!hasAt) { at = mf.GetComponent<Renderer>() is Renderer rr ? rr.bounds.center : mf.transform.position; hasAt = true; }
+            }
+            foreach (var r in breachRends)
+                if (r != null && !r.enabled && breachSeenRends.Add(r)) { string n = ShortName(r.transform) + " (hidden)"; cuts.Add(n); Count(breachCutNames, n); }
+            if (floor) breachFloor++;
+            Vector3? eagle = rider != null && flights.HasEagle(rider) ? flights.EagleAt(rider, out _, out _) : (Vector3?)null;
+            if (breachEventsLogged < 40)
+            {
+                breachEventsLogged++;
+                Log($"      breach t{F(ObstacleClock.Now)} {phase}: holes +{dh} (section {h}), drawn cut +{dc}; " +
+                    $"the eagle at {(eagle.HasValue ? Vs(section.transform.InverseTransformPoint(eagle.Value)) : "-")}, the pawn at {(rider != null ? Vs(section.transform.InverseTransformPoint(rider.HipsPosition)) : "-")}; " +
+                    $"colliders: {(cols.Count == 0 ? "-" : string.Join(", ", cols.GetRange(0, Math.Min(6, cols.Count))))}; drawn: {(cuts.Count == 0 ? "-" : string.Join(", ", cuts.GetRange(0, Math.Min(6, cuts.Count))))}; " +
+                    $"this editor frame {ms:0} ms (x{TimeScale}){(floor ? "; FLOOR? a wide collider under the pawn's feet let go" : "")}");
+            }
+            // pictures: in the gallery's wall from where the pawn was pictured before; elsewhere the section's first two
+            bool wall = stage == 9 && fetchSpot < fetchSpots.Count && IsWall(fetchSpots[fetchSpot].kind);
+            if (breachAfterAt >= 0) return;
+            string name = null;
+            if (wall && wallShots < 2)
+            {
+                wallShots++;
+                if (!hasAt || Vector3.Distance(at, poseLook) > 8f) WallPose(hasAt ? at - Vector3.up * 1.2f : eagle ?? rider.HipsPosition);
+                name = section.Id + WallTag() + (fetchPhase == 3 ? "_carry" : "_fetch") + "_2breaking";
+            }
+            else if (!wall && breachSectionShots < 2)
+            {
+                breachSectionShots++;
+                Vector3 look = hasAt ? at : eagle ?? Vector3.zero;
+                Vector3 side = eagle.HasValue ? eagle.Value - look : Vector3.right; side.y = 0f;
+                side = side.sqrMagnitude > .25f ? Vector3.Cross(Vector3.up, side.normalized) : Vector3.right;
+                poseLook = look;
+                posePut = Clear(look, look + side * 6f + Vector3.up * 2f, .4f);
+                name = section.Id + "_breach" + breachSectionShots + "_1breaking";
+            }
+            if (name == null) return;
+            ShotAt(name);
+            breachAfterName = name.Replace("_2breaking", "_3after").Replace("_1breaking", "_2after");
+            breachAfterAt = ObstacleClock.Now + 1.5;
+        }
+
+        static void BreachReport()
+        {
+            if (breachComp == null || placed == null || section == null) return;
+            string Top12(Dictionary<string, int> d)
+            {
+                if (d.Count == 0) return "none";
+                var l = new List<KeyValuePair<string, int>>(d);
+                l.Sort((a, b) => b.Value.CompareTo(a.Value));
+                return string.Join(", ", l.GetRange(0, Math.Min(12, l.Count)).ConvertAll(kv => kv.Value > 1 ? $"{kv.Key} x{kv.Value}" : kv.Key));
+            }
+            var byPhase = new List<string>();
+            foreach (var kv in breachByPhase) byPhase.Add($"{kv.Key} {kv.Value}");
+            var fr = new List<double>(breachFrames); fr.Sort();
+            Log($"      breaches (CourseEagleBreach): holes {breachComp.Holes} (whole colliders {breachComp.Whole}), drawn meshes cut {breachComp.Cut}; by phase: {(byPhase.Count == 0 ? "none" : string.Join(", ", byPhase))}; " +
+                $"editor frames with a breach: longest {breachFrameMax:0} ms, middle {(fr.Count > 0 ? fr[fr.Count / 2].ToString("0", CultureInfo.InvariantCulture) : "-")} ms; wide colliders under the pawn's feet let go {breachFloor}");
+            Log("        colliders let go: " + Top12(breachColNames));
+            Log("        drawn cut or hidden: " + Top12(breachCutNames));
+            int course = 0;
+            foreach (var kv in breachByPhase) if (kv.Key.StartsWith("코스")) course += kv.Value;
+            Check("B1 " + section.Id + " nothing broken in the course's own fetch and carry", course == 0, $"{course} holes (the way planned with room: should be none)");
+            Check("B2 " + section.Id + " no floor broken under the pawn", breachFloor == 0, $"{breachFloor} times a wide collider under its feet was let go");
+            breachComp = null;
+        }
+
         const string EntryKind = "입구 아치 근처 바닥";
         static Transform fetchHead;
         static readonly Dictionary<string, int> fetchPassed = new Dictionary<string, int>();
@@ -1303,6 +1543,7 @@ namespace ChessFight.PawnRush.Editor
 
         static void Next()
         {
+            try { BreachReport(); } catch (Exception e) { Log("      (breach report: " + e.Message + ")"); }
             DropSeen();
             if (placed != null) Object.Destroy(placed);
             placed = null;
