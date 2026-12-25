@@ -29,6 +29,14 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 ## 0. 최근 기록 (최근 열 개 안팎)
 
+> **R1127 ⑦ · 2026-12-26 · 미니게임에서 다음 코스로 갈 때 카메라가 확 당겨지던 것 (코드 · 배치 파일 · 모델 하나 · 점검 도구 · 문서, 프로토콜 v114 그대로, `develop`에 커밋(12-26), main 아님, 사용자 Unity · Steam 미확인):** 사용자 "미니게임 구간에서 다음 장애물 코스로 넘어갈 때 카메라가 급격히 줌 인되는 버그가 있어. 프리팹과 프리팹 사이의 경계에서 발생하는 것 같아." (같은 글의 통로 모습은 R1192, 대계단은 R1191)
+> - **까닭:** 두 프리팹이 만나는 자리에 **그려지지 않는 벽 판정**이 서 있었다. ① 팀 문의 통로를 꽉 채운 `Team barrier`(상대 팀만 막는 상자)를 자기 팀 폰 뒤의 카메라도 벽으로 쳐서, 6.3 m 뒤에서 0.7 m까지 한 프레임에 붙었다. ② 미니게임 방의 앞벽(`Palace entry`)은 R1178에서 그림만 꺼지고 판정이 남았다. ③ 거꾸로 공간의 그려진 돌에는 판정이 없어 카메라가 돌 속에 섰다.
+> - **고침:** ① · ②는 카메라가 지나쳐 본다(`CameraSeeThrough`: `TeamBarrier`, `SectionCourtDock`). ③은 배치 파일의 조각에 `solid`를 적어 카메라만 멈추는 껍데기를 갖게 했다(`SectionCourtKit.Stone`).
+> - **진짜 벽에는 미리 천천히:** 팀 문을 나와 몸을 틀면 문 옆 벽이 카메라와 폰 사이에 들어온다. 이제 폰이 달리는 쪽과 시야가 도는 쪽으로 0.5초 앞을 보아(`CameraForesight`) 가려지기 전부터 다가간다. 모든 코스와 연습장의 카메라가 그렇게 된다. 소드 파이트의 카메라(`LabCamera`)는 건드리지 않았다. → **[카메라 기획 4-5절](Docs/Player/CAMERA_FOLLOW.md)**
+> - **초상화 회랑:** 입구 바닥에 판자 더미 하나가 잘못 놓여 카메라가 걸렸다(FBX에 자리가 빠짐, [PITFALLS 234](Docs/Environment/PITFALLS.md)). 제자리인 창고로 옮겼다.
+> - **재는 도구:** `Tools/Run-SectionCourts.ps1 -Camera`가 Unity에서 폰이 두 경계를 달리는 동안 카메라의 거리와 걸린 시간을 재고 화면을 남긴다(C9).
+> - 점검: Core 377 · 모의 세션 279 통과, 실행 코드 컴파일에서 새 오류 없음. Unity 없이 게임의 코드와 맵으로 열두 조합을 84번 걸어 전후를 견줌: 팀 문에서 다음 코스까지 한 프레임에 당겨지는 거리 5.8 → 0.4 m, 가장 가까이 0.6 → 2.2 m(고른 걸음). 새 통로에는 걸리는 곳이 없다. **PC의 Unity에서는 아직 안 돌렸고 사람이 본 적이 없다.** 볼 것은 [VALIDATION R1127 ⑦](Docs/Network/VALIDATION.md).
+
 > **R1192 · 2026-12-26 · 미니게임 뒤 통로: 앞 코스로 시작해 다음 코스로 끝나는 길 (모델 · 코드 · 문서, 프로토콜 v113 → v114, `develop`에 커밋(12-26), main 아님, 사용자 Unity · Steam 미확인):** 사용자 "복도 바닥에 카펫길이라던가, 벽의 재질이나 색같은 것들도 자연스럽게 다음 코스로 이어져야 해. 모든 맵을 통일하라는 얘기는 아니고, 미니게임 통과 후 나오는 통로가 초반, 중반 사이, 중반, 후반 사이를 잇는 자연스러운 구간이 되어야 한다는거야." (같은 글의 대계단 외관은 R1191, 카메라가 당겨지는 버그는 따로 맡은 작업)
 > - **한 걸음에 하나씩만 바뀐다:** 전에는 바닥 · 벽 · 천장 · 색이 선 하나에서 한꺼번에 바뀌었고, 초반 다음은 어느 코스든 같은 복도였다. 이제 첫째 칸은 앞 코스의 돌과 왕의 문장, 둘째 칸은 두 바닥재의 체스판과 감실 속 다음 코스의 물건, 셋째 칸은 다음 코스의 첫 방과 같은 벽 · 천장 · 바닥이다.
 > - **카펫:** 두 팀의 융단이 문 앞의 둥근 융단에서 끝나고, 그 가운데에 다음 코스의 색과 문장이 있다. 다음 코스의 카펫이 거기서 시작해 그 코스 안까지 간다(대계단은 계단 발치까지).
@@ -126,25 +134,6 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 > - **봇만으로 여덟 판(에디터 배치 모드):** 미니게임 열 종 가운데 아홉은 막힘없이 지나감. 세탁장(J)은 봇끼리 금색 통에서 비키기를 기다려 끝나지 않는다(공간 탓 아님, 안 고침). 팀 출구가 막혔던 것은 독수리의 부수기 탓이라 그쪽에서 고침(R1131 (14)).
 > - **남은 것:** 사용자가 열 곳을 보고 하는 말, 온라인 두 PC. 볼 것은 [VALIDATION R1178](Docs/Network/VALIDATION.md).
 
-> **R1176 · 2026-12-24 · 대연회장: 홀이 한눈에 보이는 새 입구, 식탁보 · 왈츠 지름길 · 초코분수 · 샹들리에 · 통과 빵파레 (코드 · 모델 · 봇 길 · 문서, 프로토콜 v96, 12-26 main에 합침, 사용자 Unity · Steam 미확인):** 사용자 12-24, 플레이한 뒤 스크린샷과 함께(전문은 [REQUIREMENTS R1176](Docs/Project/REQUIREMENTS.md)): "처음 보는 광경이 벽이야. 심지어 오른쪽으로 이동해야해."
-> - **입구:** 칸막이와 옆 복도를 없애고, 문을 식탁 정면(x 17)의 4.8 m 높은 층계참으로 옮겼다. 들어서면 홀 전체가 내려다보이고 계단이 곧장 식탁으로 내려간다. 떨어지면 비탈로 돌아 올라온다. → `GrandBanquetHallBuilder.Entrance.cs`, `GrandBanquetHallDressing.Entrance.cs`
-> - **식탁보:** 까닭은 둘. 접시 · 쟁반 모델의 면이 안팎이 뒤집혀 속이 비쳤고(FBX 넷을 고침), 천의 물결이 접시 바닥보다 높았다(접시 밑에서는 물결을 0으로).
-> - **왈츠:** 한 바퀴 더 돈 사람이 큰 북으로 뛰던 자리를 못 잡는 금빛 파이프 칸막이(높이 13.6 m)로 막았다.
-> - **초코분수:** 단 위에 선 폰은 가장자리로 천천히 미끄러진다. 넘어뜨리지 않는다. 전에는 닿지 않는 높이(0.5 m)를 보고 있어 한 번도 작동하지 않았다.
-> - **샹들리에:** 막대를 없애고, 줄이 천장 아래로 내린 금띠 들보에서 바로 시작한다. 흔들림 · 줄 길이 · 판정은 그대로.
-> - **통과:** 빵파레 소리와 색종이를 뺐다.
-> - **한 짝:** 구간의 입구 자리가 (0, 0, 0) → (17, 4.8, 0)이라 프리팹의 `entry`도 같이 고쳤다. 옛 입구를 지나던 봇 길 21조각은 뺐다(`Tools/BotRoutes/drop_pieces.py`).
-> - 점검: Core 357 · 모의 세션 255 통과, 리눅스 컴파일에서 이 일의 새 오류 없음, 새 도형을 실제 모델과 함께 그려 AI가 봄. **PC의 Unity 자동 점검(12-25, 사람이 플레이한 것은 아님):** 컴파일 오류 0, 검사 39 통과 · 3 실패(P26 · P28 · P29, 모두 쉬운 길이고 R1176 직전 커밋에서도 같음). 실제 폰으로 보다 초코분수 단의 가장자리에서 멈추는 것을 찾아 고침(`1d5eb2a6e`). 남은 것: 큰 북에서 뷔페로 짧게 떨어지는 일(전부터), 독수리가 큰 샹들리에를 0.52초 스침(까닭 모름). 볼 것은 [VALIDATION R1176](Docs/Network/VALIDATION.md).
-
-> **R1177 · 2026-12-24 · 대계단 현관홀: 샹들리에 구간의 왼쪽이 길이 되고, 홀에 천장이 생김 (코드 · 봇 길 · 시험 · 문서, 프로토콜 v94 → v96, 12-26 main에 합침, 사용자 Unity · Steam 미확인):** 사용자 "3. 대계단의 샹들리에 떨어지는 구간의 왼쪽 공간이 의미가 없어. 샹들리에가 떨어지긴 하지만, 길도 없는 곳이라 사실상 버려지는 공간이야. 그리고 천장이 없어. 대계단은 실내 공간인데 하늘이 뻥 뚫려있어. 모델링 된 것과 주변 환경들에 맞춰서 천장도 지어줘."
-> - **왼쪽(서쪽):** 계단을 올라오면 바로 오른쪽 나선 계단으로 갈 수 있어서 왼쪽 반이 버려졌다. 층계참 오른쪽 앞에 단상(떨어진 대형 샹들리에가 얹힘)과 난간 벽을 세워 왼쪽 끝으로만 돌아가게 했다. 길이 약 10 m, 어림 3 ~ 6초 길어진다. 샹들리에는 새 길 위에만 떨어지고(0.65 ~ 1.3초마다), 바닥에 금빛 갈매기가 길을 알려 준다.
-> - **천장:** 현관, 앞 홀, 대계단 위(갈비뼈와 금테 격자의 둥근 천장, 가운데 유리 천창), 돔 뒤의 막, 발코니, 출구 복도까지 모두 막았다. 그림자를 만들지 않아 홀의 햇빛은 그대로다. 단단한 면은 충돌도 있다(약 3만 4천 삼각형).
-> - **지은 방식:** 구운 프리팹은 그대로 두고 `GrandStairHall.Awake`에서 붙인다. 모양은 Core `StairHallVault`, 붙이기는 `Course01v4Builder.GrandStairHallCeiling.cs`, 길은 `GrandStairHallBuilder.Detour.cs`, 낙하는 `ChandelierSchedule.Landing()`. → [구간 문서](Docs/PawnRush/PAWN_RUSH_SECTIONS.md), [홀 아트 §2](Docs/PawnRush/PAWN_RUSH_GRAND_STAIR_HALL_ART.md)
-> - **봇:** `mid_2-1.bytes`의 길을 새 우회로로 옮겼다(`Tools/BotRoutes/detour_routes.py`). 계산으로는 400번 모두 끝까지 간다. 실제 봇 판으로는 아직 안 쟀다.
-> - 점검: Core 359 · 모의 세션 255 통과, Blender에서 전후 그림을 AI가 봄. 볼 것은 [VALIDATION R1177](Docs/Network/VALIDATION.md).
-> - **② 12-25 PC 점검과 고침(프로토콜 v101):** PC의 Unity에서 오류 0, 봇 24/24 통과, 위쪽 하늘 66.7 → 0.02 %. 찾은 것과 고친 것: ① 독수리가 시계 문을 못 넘어 홀 밖으로 나가 복도 바닥 아래로 날던 것(177 → 246 m) → 발코니의 높은 천장을 복도 앞 세 칸까지 잇고 문 위를 열어 둠 ② 떨어진 샹들리에가 떠 보이던 것 → 옆으로 눕히고 그림자 ③ 앞 홀 둥근 창 위 하늘 틈, 돔 창을 가로지르는 보, 단상 갓돌과 계단 기둥의 겹침 ④ 갈색으로 어둡던 천장 → 돌빛을 밝게, 앞 홀 천장 조명 2개. 남은 것: 층계참에서 봇이 20초 넘게 막힌 일 5번(24명 가운데), 머문 시간 가운데값 8 ~ 11 → 19 ~ 26초.
-> - **③ 12-25 두 번째 PC 점검과 고침(프로토콜 v103):** 고친 곳을 PC의 Unity에서 AI가 다시 봄. 독수리는 홀 안으로만 날아 출구까지 가고(202 m, 모델에 닿은 시간 0초), 하늘 틈과 돔 창의 보는 없어짐, 천장 밝기 앞 홀 0.32 → 0.42, 돔 0.33 → 0.38. 새로 고친 것: 높은 천장이 끝나는 벽(z 141.8)을 하얗게 태우던 조명(2-1의 "WAY OUT")을 벽 뒤로 옮김, 그 벽과 시계 문 뒷면에 금테와 장미 장식, 떨어진 샹들리에 둘레에 부서진 돌과 유리 조각. ③도 PC의 Unity에서 AI가 봄(얼룩 없음, 샹들리에가 놓여 보임). 거기서 나온 것(④, 프로토콜 v105): 너무 하얀 유리 조각을 푸른 회색으로, 돌 조각 모양을 고르지 않게, 독수리 날개 끝이 스치던 복도 입구의 갈비뼈를 뺌. **④는 Unity에서 아직 안 봄.** 남은 것: 단상과 벽의 안쪽 구석에서 카메라가 0.8 ~ 1.0 m까지 붙음.
-
 ## 1. 현재 상태 스냅샷
 
 지금 상태만 적는다. 줄마다의 자세한 옛 설명은 [기록 보관 §2](Docs/Archive/HANDOFF_LOG_R966_R1144.md)에 있다.
@@ -241,7 +230,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 - **R1183 보안:** 출시 · 심사 빌드를 뽑기 전에 [SECURITY §4 체크리스트](Docs/Project/SECURITY.md)를 본다(`TestSwitch`, `steam_appid.txt`). 깃허브 설정(§6)은 저장소 주인이 한다. 첫 제출에서 순위를 빼는 일(§4-1)은 사용자가 하라고 하면 한다. 순위 서버(§5)는 순위를 여는 때에 정한다. 이 일은 12-25에 main에 푸시했다. 처음 번호 R1173이 `develop`의 수로 정원 일과 겹쳐 R1183으로 바꿨다. **SECURITY 문서는 아직 git에 없다**(저장소가 공개인데 못 막은 약점이 적혀 있어, 승규 PC에만 두고 사용자에게 물어 봄).
 - **R1178 구간 끝의 미니게임 공간(`develop`)**: 사용자가 코스 시험(F9)에서 열 곳을 보고 분위기를 바꿀 곳을 말해 주면 고친다([VALIDATION R1178 표](Docs/Network/VALIDATION.md)). 고친 뒤에는 `Tools/Run-SectionCourts.ps1`로 사진 · 밝기 · 프레임을 다시 본다. 밝기는 `SectionCourtLight.Look` · `Plan`, 모델은 `ArtSource/PawnRush/Courts`의 스크립트에서 고친다. 코스 공개 화면의 그림은 `-Reveal`로 다시 찍는다(12-25에 바꿈). 남은 것: 온라인 두 PC, 독수리가 구간 끝에서 떠나는 모습, 봇이 세탁장(J)을 끝내지 못하는 것(`PawnRushBotRunner.Knight.cs`의 `KnightSpotTaken` · `KnightLaneFor`)과 연회장의 첫 팀파니에서 떨어지기를 되풀이하는 것.
-- **R1192 미니게임 뒤 통로(`develop`)**: 사용자가 `Open Section Test`(`]` 두 번, F8로 다른 조합)에서 보고 바꿀 곳을 말해 주면 그 통로의 `p**_*.py`만 고쳐 다시 만든다. 옷방(3-4)과 집무실(3-5)은 코스가 아직 회색 상자라 정해 둔 색에 맞췄으니, 코스에 모델이 들어갈 때 통로도 맞춘다. 통로에서 카메라가 당겨지는 버그는 따로 맡은 작업이 이 위에서 고친다.
+- **R1192 미니게임 뒤 통로(`develop`)**: 사용자가 `Open Section Test`(`]` 두 번, F8로 다른 조합)에서 보고 바꿀 곳을 말해 주면 그 통로의 `p**_*.py`만 고쳐 다시 만든다. 옷방(3-4)과 집무실(3-5)은 코스가 아직 회색 상자라 정해 둔 색에 맞췄으니, 코스에 모델이 들어갈 때 통로도 맞춘다. 통로에는 카메라가 걸리는 곳이 없다(R1127 ⑦에서 열두 통로를 걸어 봄, Unity 밖).
 - **12-28 심사용 빌드:** 그 전에 dy와 친구가 같은 빌드로 Steam에서 [VALIDATION R1159 표](Docs/Network/VALIDATION.md)의 10 ~ 13번을 해 본다. 문제가 나왔는데 고칠 시간이 없으면 `PracticeYardLayout.Winter`를 `false`로(눈이 없는 연습장, 겨울이 지나도 그렇게). 눈사람은 dy가 하자고 하면 따로 만든다.
 - **R1151 독수리(새 모델, 12-25 밤 main에 넣음):** dy는 영상으로만 봤고 게임에서 해 본 사람이 아직 없다. 연습장에서 타 보고, 앉아 있는 독수리 앞에서 도발 감정표현을 해 본다. 볼 것은 [VALIDATION R1151](Docs/Network/VALIDATION.md).
 - **R1152 · R1156 봇:** 방 생성 방 + 봇 열하나로 [VALIDATION R1152 표](Docs/Network/VALIDATION.md)를 본다. 빠르기는 사람의 가운데보다 빠르고 가장 빠른 사람보다는 느리다([BOTS §9-9](Docs/Network/BOTS.md)). 이어서 할 것은 [BOTS §9-7 "덜 된 것"](Docs/Network/BOTS.md)이고, 왕실 예배당(3-6)은 봇의 준비된 길이 아직 없다(사람이 끝까지 간 기록과 dy의 허락이 있어야 만든다).
@@ -249,6 +238,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 - **UI/UX → AI 봇 → Steam 심사**([작업 계획](Docs/Project/WORKPLAN_UI_BOTS_STEAM.md)): 사용자의 촬영 가이드가 오면 모드 그림을 찍어 넣는다(그 전에는 찍지 않음). 심사 빌드에서 플레이 기록 · 로그 공유를 빼는 것(K24)은 Steam 차례에.
 - **새 빌드(v94)로 볼 것**, 표는 모두 [VALIDATION](Docs/Network/VALIDATION.md): R1157(가장 먼저 파티로 다시 매칭) · R1158 · R1160 · R1161 · R1163 · R1164 · R1165 · R1166 · R1168 · R1172 · R1149와 R1150(봇 여섯인 판에서 물리 담당 PC의 `[프레임]` 줄) · R1137 · R1138 · R1135.
 - **R1134 폰 러쉬 6 대 6 초당 60번**은 세 단계로 본다: PC 2대 + 봇 10 → **방장 + 3명 + 봇 8** → 사람 12명. 방장 Player.log의 `초당 60번 회선 시험` · `물리 담당으로 보낸 …` 줄. 문제가 있으면 개발 빌드 `-latencyBefore=5` 또는 `PawnRushBudgetBytes`를 `128 * 1024`로.
+- **R1127 카메라(⑦, `develop`)**: PC의 Unity 사본에서 `Tools/Run-SectionCourts.ps1 -Camera`를 돌려 C9의 숫자(한 프레임에 당겨진 거리, 카메라가 쓰는 ms)와 화면을 본다. 그다음 사용자가 `Open Section Test`에서 `]` → F6 → 팀 문으로 달려 본다([VALIDATION R1127 ⑦](Docs/Network/VALIDATION.md)). 미리 다가가는 것이 어색하면 `CameraForesight.Enabled = false`로 견주고, 빠르기는 `OrbitCamera`의 `InLeast` · `InMost`.
 - **R1127 카메라 실루엣(⑥)**: 국왕 집무실 · 초상화 회랑에서 본다. 스킬 밧줄 · 사슬에 감겼을 때와 난간에 바짝 붙었을 때도([VALIDATION R1127 ⑥](Docs/Network/VALIDATION.md) 12 · 13행). 안 보이면 콘솔의 `[CameraSilhouette]` 줄, 그다음 `Tools/Run-CameraSilhouette.ps1`(실루엣을 고친 뒤에도 돌린다).
 - **R1131 독수리 구간 스킵**: 사용자가 코스 시험 F6으로 데리러 오기 · 머리 위 잡기 · 벽 부수기를 타 보고 피드백([VALIDATION R1131 (8) ~ (13)](Docs/Network/VALIDATION.md)). PC 배치 점검은 `Tools/Run-CourseEagle.ps1`(원격 세션, 19차까지 봄, v110은 20차 전). 남은 것은 [설계 §10](Docs/PawnRush/PAWN_RUSH_COURSE_EAGLE.md) 끝(서재의 한 다리, 읽기 꺼진 모델은 안 잘림, 부수는 프레임). 12-26 main에 합침(R1188).
 - **R1126 국왕 집무실(안 A)**: 메인 기획자가 여섯 군데 고친 판을 다시 달려 본다(특히 기송관). 이 안으로 가면 플레이타임(어림 110 ~ 140초, 목표 150 ~ 180초)을 맞추고, `KingsCabinetValidation` · 봇 `SmartBot.Cabinet` · `CabinetLightLeakCheck` · 쉬운 길 · 모델링 메모를 새 구조에 맞추고, 구조 A · B의 안 쓰는 코드를 걷어 낸다.
@@ -426,7 +416,7 @@ Prototype의41개 C# 파일은7개 asmref로 기존 어셈블리에 속한다.
 |---|---|---|
 | 기물 모델의 모양 · 뼈 무게 · 굽기(R1171) | [도구 안내](Tools/CharacterSkins/README.md) → [RAGDOLL "지금 모델에서 고친 곳"](Docs/Player/RAGDOLL.md) | `Tools/CharacterSkins` · `PieceModelBaker.BakeSkins` · `PawnLegs` · `PieceMane` · `SwordBodies` · `CharacterSkinFilm` |
 | 공용 래그돌 · 입력 · 이동 | [RAGDOLL](Docs/Player/RAGDOLL.md) → [MOVEMENT_INPUT](Docs/Player/MOVEMENT_INPUT.md) · [랩](Docs/RagdollLab/README.md) | `RagdollPawn*` · `RagdollDriver` · `ICharacterDriver` |
-| 폰 러쉬 따라가는 카메라 | [카메라 기획 4-3 · 4-4](Docs/Player/CAMERA_FOLLOW.md) → [PITFALLS §159 · §165](Docs/Environment/PITFALLS.md) | `OrbitCamera` · `CameraThin` · `CameraSight` · `CameraSilhouette` · `CameraShells` |
+| 폰 러쉬 따라가는 카메라 | [카메라 기획 4-3 · 4-4 · 4-5](Docs/Player/CAMERA_FOLLOW.md) → [PITFALLS §159 · §165 · §233](Docs/Environment/PITFALLS.md) | `OrbitCamera` · `CameraForesight` · `CameraThin` · `CameraSight` · `CameraSilhouette` · `CameraShells` |
 | 폰 러쉬 스킬 · 효과 | [스킬 체계 R965](Docs/Skills/PAWN_RUSH_SKILLS_R965.md) → [우선순위](Docs/Skills/PAWN_RUSH_SKILL_PRIORITY_v0.1.md) → [팀 구분 텍스처](Docs/Skills/PAWN_RUSH_SKILL_TEAM_TEXTURES_v0.1.md) → [VFX](Docs/VFX/README.md) · 아이콘은 [UI §3-10](Docs/Architecture/UI.md) | Core `PawnRushLoadout` · `RagdollPawn.SetFour*` · `RagdollPawn.SkillPriority` · `PawnRushSkillFx*` · `Tools/SkillIcons` |
 | 소드 파이트 | **🔒 [확정판 표](Docs/GameModes/SwordFight/REWORK_2026-12.md)(§4 규칙 16)** → [우선순위](Docs/Skills/SWORD_FIGHT_SKILL_PRIORITY_v0.1.md) · [스킬](Docs/Skills/SWORD_FIGHT.md) · [궁극기 화면 구분](Docs/Skills/SWORD_FIGHT_ULT_SCREENS_v0.1.md) · [PROTOTYPE](Docs/GameModes/SwordFight/PROTOTYPE.md) | Core `SwordVariant` · `SwordMatch` · `SwordFightMatch*` · `SwordFightSkills*` · `LabNetLink.Sword` · `PawnRushSkillFx.*`(기물별 궁극기 그림) · F · E 아이콘 `Tools/SkillIcons/sword-icons.html` |
 | 칼 타격감 · 온라인 지연 | [타격감 계획](Docs/GameModes/SwordFight/HIT_FEEL_PLAN.md) · [온라인 타격감 조사](Docs/GameModes/SwordFight/HIT_FEEL_ONLINE_2026-11-23.md) | `SwordFightFeelLog` · `Tools/Run-SwordHitFeel.ps1` |

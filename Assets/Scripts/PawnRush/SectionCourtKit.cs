@@ -21,6 +21,7 @@ namespace ChessFight.PawnRush
     public static class SectionCourtKit
     {
         public const string Folder = "PawnRushCourts/", PicturesName = "Pictures";
+        public const string StoneName = "Stone";
 
         [Serializable]
         public sealed class Layout
@@ -75,6 +76,7 @@ namespace ChessFight.PawnRush
             public string games = "";                       // only with these mini-games ("CD"), or not with them ("-A")
             public int when;                                // 0 always, 1 only with a mini-game in the court, 2 only without
             public int passage;                             // R1192: 1 only with a course after it, in the passage there; 2 only without one
+            public bool solid;                              // the follow camera stops at it as it is drawn (R1127 ⑦; Stone)
             public float[] axis = new float[0];             // a wheel or a pendulum: turns about `at` round this (SectionCourtWorks)
             public float step, swing;                       // degrees on with every tick of the tower's clock; degrees to either side
         }
@@ -245,7 +247,8 @@ namespace ChessFight.PawnRush
             var root = Group(court, PicturesName);
             var slots = SlotMap(layout);
             foreach (var piece in layout.pieces)
-                if (piece != null && piece.passage != 1 && Wanted(piece.when, game) && ForGame(piece.games, game)) Put(root, piece, slots);
+                if (piece != null && piece.passage != 1 && Wanted(piece.when, game) && ForGame(piece.games, game))
+                    Put(piece.solid ? Stone(root) : root, piece, slots);
             Cloths(root, layout);
             foreach (var sky in layout.skies)
                 if (sky != null) SectionCourtSky.Make(root, V(sky.min), V(sky.max));
@@ -257,6 +260,18 @@ namespace ChessFight.PawnRush
                     MiniGameFixtures.Pennant(root, "Team pennant " + team, at, layout.pennant.width, layout.pennant.height, MiniGamePalaceArt.TeamColor(team));
                 }
             return root;
+        }
+
+        // R1127 ⑦: the pieces that stand proud of the mini-game's undrawn walls (the palace front, what frames the way in, the
+        // corridor behind the doors) hang under one holder of their own, which makes camera-only shells of them (CameraShells):
+        // the follow camera went into their stone.
+        static Transform Stone(Transform pictures)
+        {
+            var stone = pictures.Find(StoneName);
+            if (stone != null) return stone;
+            stone = Group(pictures, StoneName);
+            stone.gameObject.AddComponent<CameraShells>();
+            return stone;
         }
 
         // One piece in its place, set going where it is a wheel or a pendulum.

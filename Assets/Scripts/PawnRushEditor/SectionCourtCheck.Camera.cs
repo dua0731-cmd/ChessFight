@@ -26,8 +26,13 @@ namespace ChessFight.PawnRush.Editor
     {
         static readonly FieldInfo YawField = Of("yaw"), DistanceField = Of("distance"), FocusField = Of("focus");
         static readonly MethodInfo CameraStep = typeof(OrbitCamera).GetMethod("LateUpdate", BindingFlags.Instance | BindingFlags.NonPublic);
-        // The most it may be pulled in from one frame to the next and within a tenth of a second, and the least it may stand off (m).
-        const float MostInFrame = 1.2f, MostInTenth = 2.8f, LeastOff = 1.2f;
+        // The most it may be pulled in from one frame to the next and within a tenth of a second, and the least it may stand off
+        // (m): out of a team's door, where only a wall's corner comes between, and over a section's exit, where 2-6 ends in a
+        // maze of pictures and 1-3 in shut gates. Reckoned outside Unity the doors give 0.4, 1.1 and 2.2 (before R1127 ⑦: 5.8,
+        // 5.8 and 0.6).
+        const float DoorFrame = .8f, DoorTenth = 1.8f, DoorOff = 1.5f, ExitFrame = 1.6f, ExitTenth = 3.2f, ExitOff = .6f;
+        // A frame longer than this is a hitch of the PC's: what the camera did in it is not told as one frame's doing (s).
+        const float Hitch = .025f;
 
         static FieldInfo Of(string field) => typeof(OrbitCamera).GetField(field, BindingFlags.Instance | BindingFlags.NonPublic);
 
@@ -40,6 +45,7 @@ namespace ChessFight.PawnRush.Editor
             public float InFrame { get; private set; }
             public float InTenth { get; private set; }
             float near;
+            int hitches;
             public float Seconds => time.Count > 0 ? time[time.Count - 1] : 0f;
             public string where = "", end = "";
 
@@ -47,7 +53,8 @@ namespace ChessFight.PawnRush.Editor
             public bool Add(float dt, float distance, double ms)
             {
                 float now = Seconds + dt;
-                if (off.Count > 0) InFrame = Mathf.Max(InFrame, off[off.Count - 1] - distance);
+                if (dt > Hitch) hitches++;
+                else if (off.Count > 0) InFrame = Mathf.Max(InFrame, off[off.Count - 1] - distance);
                 for (int i = off.Count - 1; i >= 0 && time[i] >= now - .1f; i--) InTenth = Mathf.Max(InTenth, off[i] - distance);
                 time.Add(now);
                 off.Add(distance);
@@ -59,10 +66,11 @@ namespace ChessFight.PawnRush.Editor
                 return true;
             }
 
-            public bool Calm => InFrame <= MostInFrame && InTenth <= MostInTenth && Least >= LeastOff;
+            public bool Calm(bool door) => off.Count > 0 && InFrame <= (door ? DoorFrame : ExitFrame) && InTenth <= (door ? DoorTenth : ExitTenth) &&
+                Least >= (door ? DoorOff : ExitOff);
 
             public override string ToString() => off.Count == 0 ? "no frame" + end : "nearest " + F(Least) + " m" + where + ", most in a frame " + F(InFrame) +
-                " m, in 0.1 s " + F(InTenth) + " m, within 3.5 m " + F(near) + " s of " + F(Seconds) + " s; " + off.Count + " frames, the camera's step " +
+                " m, in 0.1 s " + F(InTenth) + " m, within 3.5 m " + F(near) + " s of " + F(Seconds) + " s; " + off.Count + " frames (" + hitches + " over 25 ms), the camera's step " +
                 (cost / off.Count).ToString("0.000") + " ms, most " + F(costMost) + end;
         }
 
@@ -95,6 +103,7 @@ namespace ChessFight.PawnRush.Editor
             {
                 red.Clear();
                 yield return Build(slot, section, game, next);
+                yield return Shells(pair);
                 // the section's last 10 m, over its exit and 12 m of the mini-game's own way
                 var into = Tail(10f);
                 into.AddRange(First(Game, Teams.White, 12f));
@@ -113,6 +122,18 @@ namespace ChessFight.PawnRush.Editor
                     yield return Twice(pair, station.Team == Teams.White ? "from the white door on" : "from the black door on", station.Team, on);
                 }
                 Check("C1 " + pair, red.Count == 0, red.Count == 0 ? "no error" : red.Count + " errors: " + string.Join(" | ", red.Take(4)));
+            }
+
+            // The models the camera stops at are ready a few seconds after a section stands (CameraShells), in a match long before
+            // anyone gets here.
+            IEnumerator Shells(string pair)
+            {
+                float since = Time.unscaledTime;
+                var all = round.GetComponentsInChildren<CameraShells>(true);
+                while (Time.unscaledTime - since < 40f && all.Any(s => s != null && s.isActiveAndEnabled && !s.Done)) yield return null;
+                var stone = all.FirstOrDefault(s => s.name == SectionCourtKit.StoneName);
+                Check("C9 " + pair + " stone", stone != null && stone.Done && stone.Made > 0, (stone == null ? "none" : stone.Made + " shells, " + stone.Triangles + " triangles, " +
+                    stone.Flush + " models flat on their boxes") + ", ready after " + F(Time.unscaledTime - since) + " s");
             }
 
             // The first metres of a section's own way.
@@ -145,7 +166,7 @@ namespace ChessFight.PawnRush.Editor
                 CameraForesight.Enabled = false;
                 yield return Ride(without, team, way, null);
                 CameraForesight.Enabled = true;
-                Check("C9 " + pair + " " + what, with.Calm, with.ToString());
+                Check("C9 " + pair + " " + what, with.Calm(what.EndsWith("on")), with.ToString());
                 Log("      without the look ahead: " + without);
                 Together("camera_" + pair + "_" + what.Replace(' ', '_'), seen, 6, small.width, small.height);
             }

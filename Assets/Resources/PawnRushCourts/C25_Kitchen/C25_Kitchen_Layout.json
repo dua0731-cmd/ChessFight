@@ -197,49 +197,56 @@
    "model": "PawnRushCourts/C25_Kitchen/C25_Kitchen",
    "part": "UG_Royal",
    "lod": 0.3,
-   "cull": 0.01
+   "cull": 0.01,
+   "solid": true
   },
   {
    "name": "UG_DoorW",
    "model": "PawnRushCourts/C25_Kitchen/C25_Kitchen",
    "part": "UG_DoorW",
    "lod": 0.3,
-   "cull": 0.01
+   "cull": 0.01,
+   "solid": true
   },
   {
    "name": "UG_EndW",
    "model": "PawnRushCourts/C25_Kitchen/C25_Kitchen",
    "part": "UG_EndW",
    "lod": 0.3,
-   "cull": 0.01
+   "cull": 0.01,
+   "solid": true
   },
   {
    "name": "UG_DoorE",
    "model": "PawnRushCourts/C25_Kitchen/C25_Kitchen",
    "part": "UG_DoorE",
    "lod": 0.3,
-   "cull": 0.01
+   "cull": 0.01,
+   "solid": true
   },
   {
    "name": "UG_EndE",
    "model": "PawnRushCourts/C25_Kitchen/C25_Kitchen",
    "part": "UG_EndE",
    "lod": 0.3,
-   "cull": 0.01
+   "cull": 0.01,
+   "solid": true
   },
   {
    "name": "UG_Feet",
    "model": "PawnRushCourts/C25_Kitchen/C25_Kitchen",
    "part": "UG_Feet",
    "lod": 0.3,
-   "cull": 0.01
+   "cull": 0.01,
+   "solid": true
   },
   {
    "name": "UG_Gallery",
    "model": "PawnRushCourts/C25_Kitchen/C25_Kitchen",
    "part": "UG_Gallery",
    "lod": 0.3,
-   "cull": 0.01
+   "cull": 0.01,
+   "solid": true
   },
   {
    "name": "Light_Gallery",
@@ -306,7 +313,8 @@
    "part": "Entry",
    "lod": 0.3,
    "cull": 0.01,
-   "still": true
+   "still": true,
+   "solid": true
   },
   {
    "name": "Vaults",
