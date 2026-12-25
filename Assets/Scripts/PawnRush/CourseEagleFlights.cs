@@ -62,6 +62,10 @@ namespace ChessFight.PawnRush
         /// no sooner than this (s), stale when its end is this far from where to hover now (m), the queries a search gets a
         /// physics step, how far ahead along it the eagle steers (m).</summary>
         const float SearchAgain = 1.2f, SearchStale = 3f, PathLead = 3.5f;
+        /// <summary>How far the pawn goes from where no way was found before it is looked for afresh (m).</summary>
+        const float FailedMoved = 6f;
+        /// <summary>How much lower over its pawn the eagle may hover, drawn in, where there is no room higher (m).</summary>
+        static readonly float[] HoverLower = { .4f, .8f };
         const int SearchQueries = 600;
         public const int MaxEagles = 12;
         const int MaxRiders = 2;
@@ -93,6 +97,13 @@ namespace ChessFight.PawnRush
             // where to hover over its pawn (wantOk: there is such a place; tight: only drawn in), the way searched to it
             public Vector3 want;
             public bool wantOk, tight, hostOver, holding;
+            // (12-25) searches in a row that found nothing (the next goes through the drawn models), for where; after two,
+            // straight: it flies straight to its pawn (no room on any way it could find)
+            public int failed;
+            public Vector3 failedAt;
+            public bool straight;
+            // no room over or near its pawn at all, at the last look (Aim): flown to straight too, not searched
+            public bool cramped;
             public CourseEaglePlanner.Search search;
             public List<Vector3> path;
             public CourseEagleRun run;
@@ -406,24 +417,33 @@ namespace ChessFight.PawnRush
                 else e.aimOk = e.wantOk = false;
                 // (12-24) No straight line down to it (a balcony under the way, a pawn under an arch, a lower floor): a way
                 // searched to it, a little each physics step, and flown; again once its end is stale.
-                if (e.aimOk) { e.path = null; e.search = null; }
-                else if (e.wantOk && e.search == null && time >= e.searchAt
-                         && (e.path == null || (e.path[e.path.Count - 1] - e.want).sqrMagnitude > SearchStale * SearchStale))
+                if (e.aimOk) { e.path = null; e.search = null; e.failed = 0; e.straight = false; }
+                else if (e.wantOk)
                 {
-                    e.search = planner.FetchSearch(e.pos, e.want);
-                    e.searchAt = time + SearchAgain;
+                    // the pawn gone on from where nothing was found: looked for afresh
+                    if (e.failed > 0 && (e.want - e.failedAt).sqrMagnitude > FailedMoved * FailedMoved) { e.failed = 0; e.straight = false; }
+                    if (!e.straight && !e.cramped && e.search == null && time >= e.searchAt
+                        && (e.path == null || (e.path[e.path.Count - 1] - e.want).sqrMagnitude > SearchStale * SearchStale))
+                    {
+                        e.search = planner.FetchSearch(e.pos, e.want, e.failed > 0);
+                        e.searchAt = time + SearchAgain;
+                    }
                 }
             }
             float goal = e.sPawn, lead = Mathf.Max(4f, e.vel.magnitude * .8f);
             e.carrot = goal >= sMe ? Mathf.Min(goal, sMe + lead) : Mathf.Max(goal, sMe - lead);
             float left = Mathf.Abs(goal - sMe) + offMe;
-            bool over = e.aimOk && (left < 14f || e.arrived || (e.aim - e.pos).sqrMagnitude < 14f * 14f);
+            // (12-25, PC check 15: by a pawn on a balcony, under eaves, in a narrow aisle the eagle stayed up on the way 30 s
+            // and more) no way found to it, even through the drawn models: straight to it all the same
+            bool straight = (e.straight || e.cramped) && e.wantOk && !e.aimOk && e.path == null;
+            Vector3 aim = straight ? e.want : e.aim;
+            bool over = (e.aimOk || straight) && (left < 14f || e.arrived || (aim - e.pos).sqrMagnitude < 14f * 14f);
             Vector3 target;
             float speed;
             if (over)
             {
                 e.holding = false;
-                target = e.aimTrack ? new Vector3(hips.x, e.aim.y, hips.z) : e.aim;
+                target = e.aimTrack ? new Vector3(hips.x, aim.y, hips.z) : aim;
                 float d = Vector3.Distance(target, e.pos);
                 speed = Mathf.Min(FetchSpeed, Mathf.Sqrt(2f * FetchAccel * .6f * d), d * 2.5f);
                 if (!e.arrived && d < 1.2f)
@@ -476,9 +496,9 @@ namespace ChessFight.PawnRush
         {
             Vector3 floor = planner.FloorUnder(hips + Vector3.up * .2f);
             if (hips.y - floor.y > 3f) floor = hips - Vector3.up * .5f;   // in the air (a jump, a fall): as if standing
-            Vector3 over = floor + Vector3.up * CourseEaglePlanner.HoverUp;
+            Vector3 over = floor + Vector3.up * CourseEaglePlanner.HoverUp, over0 = over;
             e.aimTrack = true;
-            e.tight = false;
+            e.tight = e.cramped = false;
             bool ok = planner.FreeOver(over, CourseEaglePlanner.HoverUp);
             // (12-24, the team's play: "언제는 독수리가 잡히고 언제는 안잡힘") a pawn between columns, under an arch: the eagle
             // comes over it drawn in (its wings fold there) rather than hover at a place beside it the pawn has to find
@@ -487,6 +507,29 @@ namespace ChessFight.PawnRush
             {
                 e.aimTrack = false;
                 ok = planner.HoverOver(hips, ways[e.route].Dir(e.sPawn), 3f, out over);
+            }
+            // (12-25, PC check 15: under the vault's eaves, on its lower floor none of those had room, and the eagle stayed on
+            // its way) lower over it, drawn in (its legs nearer the pawn's hands); a place near it drawn in; at last over it
+            // with no room - flown to straight (Fetch), the pawn not left waiting
+            for (int i = 0; !ok && i < HoverLower.Length; i++)
+            {
+                Vector3 low = over0 - Vector3.up * HoverLower[i];
+                if (!planner.FreeOverTight(low, CourseEaglePlanner.HoverUp - HoverLower[i])) continue;
+                over = low;
+                ok = e.tight = e.aimTrack = true;
+            }
+            if (!ok && planner.HoverOverTight(hips, ways[e.route].Dir(e.sPawn), 5f, out over))
+            {
+                ok = e.tight = true;
+                e.aimTrack = false;
+            }
+            if (!ok)
+            {
+                e.tight = e.aimTrack = e.cramped = true;
+                e.wantOk = true;
+                e.want = over0;
+                e.aimOk = false;
+                return;
             }
             e.wantOk = ok;
             if (ok) e.want = over;
@@ -539,8 +582,15 @@ namespace ChessFight.PawnRush
             planner.Step(on.search, SearchQueries);
             if (!on.search.Done) return;
             var found = on.search.Way;
-            if (found != null) on.path = new List<Vector3>(found);
-            else if (on.path == null) Debug.Log($"[PawnRush] 독수리: {section.DisplayName}에서 폰 위({on.search.To})로 가는 길을 찾지 못해 길 위에서 기다립니다.");
+            if (found != null) { on.path = new List<Vector3>(found); on.failed = 0; on.straight = false; }
+            else
+            {
+                on.failed++;
+                on.failedAt = on.search.To;
+                if (on.failed >= 2) on.straight = true;
+                Debug.Log($"[PawnRush] 독수리: {section.DisplayName}에서 폰 위({on.search.To})로 가는 길을 찾지 못함({on.search.Said}) - "
+                          + (on.failed >= 2 ? "곧장 날아감." : "모델 사이로도 찾아봄."));
+            }
             on.search = null;
             on.searchAt = time + SearchAgain;
         }

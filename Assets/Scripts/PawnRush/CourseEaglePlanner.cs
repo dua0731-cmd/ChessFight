@@ -1023,6 +1023,15 @@ namespace ChessFight.PawnRush
         /// <summary>A hover over a spot (the floor under it, HoverUp over it) with room for the eagle over a standing pawn.</summary>
         public bool HoverOver(Vector3 spot, Vector3 ahead, float reach, out Vector3 hover) => FindHover(spot, ahead, reach, out hover);
 
+        /// <summary>The same for the eagle drawn in (TightGirth).</summary>
+        public bool HoverOverTight(Vector3 spot, Vector3 ahead, float reach, out Vector3 hover)
+        {
+            girthNow = TightGirth;
+            bool found = FindHover(spot, ahead, reach, out hover);
+            girthNow = Girth;
+            return found;
+        }
+
         public Vector3 FloorUnder(Vector3 p) => Floor(p);
 
         /// <summary>Within the cells the search may use.</summary>
@@ -1076,15 +1085,20 @@ namespace ChessFight.PawnRush
             public bool Done { get; internal set; }
             public int Steps { get; internal set; }
             public List<Vector3> Way => Done && scratch.Unplanned == 0 && leg.Count >= 2 ? leg : null;
+            /// <summary>What the search said last (why it found nothing, or which try found it).</summary>
+            public string Said => scratch.Notes.Count > 0 ? scratch.Notes[scratch.Notes.Count - 1] : "";
         }
 
         /// <summary>The cells a fetch's search may take.</summary>
         public const int FetchPops = 12000;   // (PC check 14: 6000 left a pawn on a lower floor, a balcony, unreached)
 
-        public Search FetchSearch(Vector3 from, Vector3 to)
+        /// <summary>throughModels: (12-25, after a search found nothing) the tries go on to one through the drawn models
+        /// (at WallThrough a cell: round them where it can) - an eagle that comes through a carved eave is better than one
+        /// that never comes.</summary>
+        public Search FetchSearch(Vector3 from, Vector3 to, bool throughModels = false)
         {
             var s = new Search { From = from, To = to };
-            s.work = Leg(from, to, s.leg, s.scratch, -1f, -1f, true, 1);
+            s.work = Leg(from, to, s.leg, s.scratch, -1f, -1f, true, throughModels ? 3 : 1);
             return s;
         }
 
@@ -1273,10 +1287,12 @@ namespace ChessFight.PawnRush
         }
 
         // The free cell nearest a point (within three cells), -1 for none.
+        // (12-25) For an eagle alone in a try through the drawn models, a cell among them too, on a line through them.
         int NearestFree(Vector3 world)
         {
             int c = CellOf(world);
             if (c < 0) return -1;
+            bool loose = aloneRoom && wallsSoft;
             Split(c, out int ci, out int cj, out int ck);
             int best = -1;
             float bestD = float.MaxValue;
@@ -1289,11 +1305,15 @@ namespace ChessFight.PawnRush
                             int i = ci + di, j = cj + dj, k = ck + dk;
                             if (i < 0 || j < 0 || k < 0 || i >= nx || j >= ny || k >= nz) continue;
                             int n = Index(i, j, k);
-                            if (Room(n) != 0) continue;
+                            byte room = Room(n);
+                            if (room != 0 && !(loose && room != 1)) continue;
                             float d = Vector3.Distance(Centre(n), world);
                             if (d >= bestD) continue;
                             if (aloneRoom) girthNow = TightGirth;   // (a fetch's end: over a pawn in a tight place)
-                            bool clear = Clear(world, Centre(n), false, HoverUp - .15f);
+                            // (PC check 15: an eagle alone was asked for a carrying eagle's room at the cell, 2.8 m under it -
+                            // by a pawn on a balcony, under eaves no cell near had it, and the search ended "도착 칸 없음"
+                            // over and over: 72 times at the library's eaves)
+                            bool clear = aloneRoom ? Clear(world, Centre(n), loose, AloneDepth, AloneDepth) : Clear(world, Centre(n), false, HoverUp - .15f);
                             girthNow = Girth;
                             if (clear) { bestD = d; best = n; }
                         }
