@@ -307,6 +307,46 @@ namespace ChessFight.RagdollLab.Editor
                 Yard.Snow.ClearBigs();
             });
 
+            // A larger one rolled against a smaller goes under it, and comes to stand on the floor, however it climbed on that.
+            Add("snowman: a small one in the way", 0.6f, () =>
+            {
+                Yard.Snow.MakeForTest(new Vector3(5.6f, 0f, 7.6f), 0f, PieceKind.Pawn, false, 0.25f);
+                Put(start, 270f);
+                Look(270f, 14f);
+            });
+            Add("snowman: a larger one on its way to it", 0.5f, () => YardSnow.KeyForTest = true);
+            Add("snowman: a larger one against it", 0f, () => { }, () =>
+            {
+                if (Pawn.Snow.Hands.Phase == SnowPhase.Rolling) Keys(west);
+                return Snowman().count == 2;
+            }, 14f);
+            Add("snowman: the smaller one on top", 0.7f, () =>
+            {
+                var b = Snowman();
+                Check("SM20 a larger one rolled against a smaller goes under it, and stands on the floor", Yard.Snow.Bigs == 1 && b.count == 2 && b.r0 > 0.3f && b.r1 < 0.28f && Mathf.Abs(b.at.y - b.r0) < 0.015f, Told(b));
+                YardSnow.KeyForTest = false;
+                Yard.Snow.ClearBigs();
+                // Before the middle one of the climbing walls, one to push against it.
+                Yard.Snow.MakeForTest(new Vector3(LabLayout.WallFrontX - 0.9f, 0f, LabLayout.WallZ[1]), 0f, PieceKind.Pawn, false, 0.36f);
+                Put(new Vector3(LabLayout.WallFrontX - 1.8f, 0f, LabLayout.WallZ[1]), 90f);
+                Look(90f, 14f);
+            });
+            Add("snowman: one pushed against a wall", 0.6f, () => { YardSnow.KeyForTest = true; high = 0f; began = 0f; });
+            Add("snowman: it stays down there", 0f, () =>
+            {
+                var b = Rolled();
+                Check("SM21 pushed against a wall it does not climb it, and stays in the hands", high < 0.03f && b.id != 0 && b.at.x + b.r0 > LabLayout.WallFrontX - 0.05f && Pawn.State == PawnState.Active,
+                      Told(b) + ", at most " + M(high * 100f) + " cm off the floor, the pawn " + Pawn.State + " at " + V(Pawn.Hips.position));
+                YardSnow.KeyForTest = false;
+                Yard.Snow.ClearBigs();
+            }, () =>
+            {
+                if (Pawn.Snow.Hands.Phase == SnowPhase.Rolling) { Keys(Vector3.right); if (began == 0f) began = Time.time; }
+                var b = Rolled();
+                if (b.id != 0) high = Mathf.Max(high, b.at.y - b.r0);
+                return began > 0f && Time.time - began > 1.8f;
+            }, 6f);
+
             // Along the big keyboard.
             Add("snowman: one rolls along the big keyboard", 0f, () =>
             {
@@ -341,13 +381,13 @@ namespace ChessFight.RagdollLab.Editor
             }, () => Yard.Snow.RolledBy(Bot()) != 0 && Rolled().r0 > 0.32f, 20f);
             Add("snowman: the bot is done", 1f, () =>
             {
-                Check("SM17 a bot builds one of three by itself", Yard.Bots.Built == built + 1 && Yard.Snow.Snowmen == 1 && Yard.Snow.Bigs == 1 && Snowman().count == 3,
+                Check("SM17 a bot builds one of three by itself, on the floor", Yard.Bots.Built == built + 1 && Yard.Snow.Snowmen == 1 && Yard.Snow.Bigs == 1 && Snowman().count == 3 && Mathf.Abs(Snowman().at.y - Snowman().r0) < 0.015f,
                       Yard.Snow.Bigs + " big ones, the snowman " + Told(Snowman()) + " after " + M(Time.time - began) + " s, the bot " + Bot().Snow.Hands.Phase + " at " + V(Bot().Hips.position));
             }, () => Yard.Bots.Built > built, 50f);
-            Add("snowman: the bot before it", 0f, () =>
+            Add("snowman: the bot before it", 1f, () =>
             {
                 Vector3 man = Snowman().at, to = Flat(Bot().Hips.position - man).normalized;
-                Picture("114_snowman_bot_done", man + to * 2.6f + Vector3.Cross(Vector3.up, to) * 1.6f + Vector3.up * 0.9f, man + Vector3.up * 0.45f, 48f);
+                Picture("114_snowman_bot_done", man + to * 1.6f + Vector3.Cross(Vector3.up, to) * 3.2f + Vector3.up * 1f, man + to * 0.5f + Vector3.up * 0.55f, 48f);
                 heads = Yard.Snow.HeadsOff;
                 next = 0f;
             });
@@ -362,6 +402,7 @@ namespace ChessFight.RagdollLab.Editor
             }, 5f);
             Add("snowman: over", 0.4f, () =>
             {
+                Yard.Bots.BuildForTest(0, 0);   // (it would mend the one it lost, in the middle of the online steps)
                 Yard.Snow.ClearBigs();
                 for (int i = 0; i < Yard.Bots.Count; i++) Yard.Bots.PinForTest(i, PracticeYardLayout.BotHomes[i % PracticeYardLayout.BotHomes.Length] + Vector3.up * 0.1f, 0f, 0f);
                 Put(new Vector3(10f, 0.5f, 9.5f), 180f);

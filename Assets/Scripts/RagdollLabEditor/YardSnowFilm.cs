@@ -326,7 +326,7 @@ namespace ChessFight.RagdollLab.Editor
             {
                 Vector3 at = Head(Bot(0));
                 float round = (20f + 28f * t) * Mathf.Deg2Rad;
-                See(at + new Vector3(Mathf.Cos(round), .28f, Mathf.Sin(round) - .35f) * 1.5f, at - Vector3.up * .12f, 40f);
+                See(at + new Vector3(Mathf.Cos(round), .28f, Mathf.Sin(round) - .35f) * 1.9f, at - Vector3.up * .1f, 40f);
             });
 
             // The stone.
@@ -505,7 +505,7 @@ namespace ChessFight.RagdollLab.Editor
                 Look(270f, 14f);
             });
             Unseen("one rolled up", 9f, null, t => { YardSnow.KeyForTest = true; if (Hands.Phase == SnowPhase.Rolling) Order(west); }, () => Rolled().id != 0 && start.x - Rolled().at.x > 1.4f);
-            Add("sent_off_at_the_bots", 3.4f, 1.15f, null, t =>
+            Add("sent_off_at_the_bots", 2.7f, 1.15f, null, t =>
             {
                 bool rolls = Hands.Phase == SnowPhase.Rolling;
                 YardSnow.KeyForTest = t < .35f;
@@ -555,6 +555,7 @@ namespace ChessFight.RagdollLab.Editor
 
             // A bot makes one all by itself (five times as fast), and is pleased with it.
             int built = 0;
+            float high = 0f;
             Vector3 middle = Vector3.zero, aside = Vector3.zero;
             Unseen("a bot set to it", .1f, () =>
             {
@@ -571,10 +572,12 @@ namespace ChessFight.RagdollLab.Editor
             }, () => Yard.Bots.Built > built, null, 5);
             Add("and_is_pleased_with_it", 2.6f, 1f, () =>
             {
+                // From the south of the two, so far off that all of it is in the picture, hat and all.
                 Vector3 to = Flat(Bot(0).Hips.position - Man().at).normalized;
-                aside = to * .9f + Vector3.Cross(Vector3.up, to) * (to.x > 0f ? 2.6f : -2.6f);   // from the south of the two
-                middle = Man().at + to * .5f;
-            }, t => See(middle + aside + Vector3.up * .75f, middle + Vector3.up * .3f, 46f));
+                high = Top().y + Man().r2 + .3f;
+                aside = (to * .35f + Vector3.Cross(Vector3.up, to) * (to.x > 0f ? 1f : -1f)).normalized * (high * 1.7f);
+                middle = Flat(Man().at) + to * .55f;
+            }, t => See(middle + aside + Vector3.up * (high * .5f), middle + Vector3.up * (high * .47f), 46f));
 
             // One rolled along the big keyboard.
             Vector3 low = Vector3.zero, along = Vector3.zero;

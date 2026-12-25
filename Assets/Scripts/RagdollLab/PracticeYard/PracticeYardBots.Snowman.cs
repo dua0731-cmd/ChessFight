@@ -16,7 +16,7 @@ namespace ChessFight.RagdollLab
         // After the yard has opened, after the last one, and how long one may take (s); how long it is pleased with it.
         const float BuildFirst = 12f, BuildAgain = 40f, BuildFor = 60f, PleasedFor = 2.8f;
         // So many big balls and snowmen about, and no bot makes another; the bottom one is rolled to this size (m), the next
-        // ones to so much of the one under them, neither for longer than so (s).
+        // ones to so much of the one they go on, neither for longer than so (s).
         const int EnoughOfThem = 3;
         const float BottomSize = 0.42f, NextShare = 0.8f, RollFor = 8f;
         // How far (m) from the skin of the big ones that are there another is begun, and the way of a rolled one leads past them.
@@ -44,12 +44,12 @@ namespace ChessFight.RagdollLab
         /// <summary>For the check: balls bot i still owes somebody.</summary>
         public int OwesForTest(int i) => this[i] != null ? bots[i].grudge.owes : 0;
 
-        /// <summary>For the check and the film: bot i begins one now, of so many balls.</summary>
+        /// <summary>For the check and the film: bot i begins one now, of so many balls (0: whoever is at one leaves off for good).</summary>
         public void BuildForTest(int i, int balls)
         {
             if (this[i] == null) return;
             EndBuild(Time.time);
-            Begin(bots[i], balls, Time.time);
+            if (balls > 0) Begin(bots[i], balls, Time.time);
         }
 
         void Begin(Bot bot, int balls, float now)
@@ -147,7 +147,9 @@ namespace ChessFight.RagdollLab
                     if (k < 0) return true;   // its hands are on the way to it
                     if (growUntil <= 0f) growUntil = now + RollFor;
                     bool bottom = low < 0 || rolled == work;
-                    if (seen[k].r0 >= (bottom ? BottomSize : seen[low].r0 * NextShare) || now > growUntil)
+                    // (The next ones as large as they should be when they get there: the way to it is over snow too.)
+                    float size = bottom ? seen[k].r0 : SnowRules.Grown(seen[k].r0, Flat(seen[low].at - seen[k].at).magnitude - seen[low].r0);
+                    if (size >= (bottom ? BottomSize : (seen[low].count > 1 ? seen[low].r1 : seen[low].r0) * NextShare) || now > growUntil)
                     {
                         if (!bottom) { move = Flat(seen[low].at - hips).normalized * JogInput; return true; }   // up with it
                         work = rolled;

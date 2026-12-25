@@ -87,7 +87,7 @@ namespace ChessFight.RagdollLab
         readonly List<Big> bigs = new List<Big>(), stepping = new List<Big>();
         readonly List<Bump> bumps = new List<Bump>();
         readonly List<Passing> passing = new List<Passing>();
-        PhysicsMaterial bigGrip;
+        PhysicsMaterial bigGrip, bigSlips;
         ushort nextBig;
         float bigsChanged = -10f;
 
@@ -151,7 +151,11 @@ namespace ChessFight.RagdollLab
             go.AddComponent<CameraSeeThrough>();   // the camera looks past it, it does not pull in for it
             var b = new Big { id = id, root = go.transform, at = at, turn = turn, touched = Time.time };
             b.round[0] = radius;
-            if (bigGrip == null) bigGrip = Own(new PhysicsMaterial("Yard big snowball") { dynamicFriction = .7f, staticFriction = .8f, bounciness = .05f, bounceCombine = PhysicsMaterialCombine.Minimum });
+            if (bigGrip == null)
+            {
+                bigGrip = Own(new PhysicsMaterial("Yard big snowball") { dynamicFriction = .7f, staticFriction = .8f, bounciness = .05f, bounceCombine = PhysicsMaterialCombine.Minimum });
+                bigSlips = Own(new PhysicsMaterial("Yard big snowball in hands") { dynamicFriction = 0f, staticFriction = 0f, bounciness = 0f, frictionCombine = PhysicsMaterialCombine.Minimum, bounceCombine = PhysicsMaterialCombine.Minimum });
+            }
             for (int i = 0; i < b.shells.Length; i++)
             {
                 b.shells[i] = go.AddComponent<SphereCollider>();
@@ -281,6 +285,7 @@ namespace ChessFight.RagdollLab
                     b.by = t;
                     b.held = true;
                     b.against = 0f;
+                    b.shells[0].sharedMaterial = bigSlips;   // it turns as it is told to (Steer): with a grip it would climb a wall it is pushed against
                     Limbs(t, b, false);
                     bigsChanged = now;
                 }
@@ -299,6 +304,7 @@ namespace ChessFight.RagdollLab
             b.held = false;
             bigsChanged = b.touched = Time.time;
             if (b.gone) return;
+            b.shells[0].sharedMaterial = bigGrip;
             if (b.count == 1 && !b.body.isKinematic)
             {
                 // (A kick sets both anew.)
@@ -464,9 +470,9 @@ namespace ChessFight.RagdollLab
             Vector3 from = top.at;
             Quaternion rolled = top.turn;
             float size = top.round[0];
-            low.at = low.count == 1 ? low.body.position : low.at;
             if (low.count == 1)
             {
+                low.at = Seated(low);
                 // It looks at whoever made it.
                 Vector3 way = Flat(maker.Hips.position - low.at);
                 low.rolled = low.turn;
@@ -483,6 +489,19 @@ namespace ChessFight.RagdollLab
             Shape(low);
             Put(low, low.at, low.turn);
             ShowHop(low, from, rolled, size);
+        }
+
+        // Where a loose ball lies once it is down on the map under it: one pushed against another goes up on that a little, and what
+        // is made of it would stand in the air.
+        Vector3 Seated(Big b)
+        {
+            Vector3 at = b.body.position;
+            float r = b.round[0], down = float.MinValue;
+            int n = Physics.RaycastNonAlloc(at, Vector3.down, hits, r + 0.5f, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+                if (hits[i].rigidbody == null && hits[i].normal.y > 0.3f) down = Mathf.Max(down, hits[i].point.y + r / hits[i].normal.y);
+            if (down > float.MinValue) at.y = Mathf.Min(at.y, down);
+            return at;
         }
 
         // A snowman stands there; somebody comes flying into it, or it owes somebody a ball.
