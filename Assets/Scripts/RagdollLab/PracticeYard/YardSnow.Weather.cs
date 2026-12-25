@@ -26,10 +26,11 @@ namespace ChessFight.RagdollLab
         float gustAt, liftDebt;
         bool blowing;
 
-        /// <summary>For the check and the film: how high the cap on this pawn's head is (0: none .. 3), and as if it had stood there so
-        /// much longer.</summary>
+        /// <summary>For the check and the film: how high the cap on this pawn's head is (0: none .. 3), as if it had stood there so
+        /// much longer, and the wind comes now.</summary>
         public int CapOn(RagdollPawn pawn) => pawn != null && byPawn.TryGetValue(pawn, out var t) && Capped(t) ? t.capped : 0;
         public void SnowOnFor(RagdollPawn pawn, float seconds) { if (pawn != null && byPawn.TryGetValue(pawn, out var t)) t.idle += seconds; }
+        public void BlowNow() { gustAt = Time.time; blowing = false; }
 
         void BuildWeather()
         {

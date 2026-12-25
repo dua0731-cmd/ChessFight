@@ -194,6 +194,7 @@ namespace ChessFight.RagdollLab
         void LateUpdate()
         {
             if (course == null) return;
+            using var cost = LookCost.Auto();
             float now = Time.time, dt = Time.deltaTime;
             foreach (var t in throwers) if (t.pawn != null && t.pawn.Hips != null) DrawHands(t, now, dt);
             foreach (var b in balls) DrawFlight(b, now, dt);

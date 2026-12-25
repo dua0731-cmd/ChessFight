@@ -3,8 +3,8 @@ using System.Linq;
 using ChessFight.Game;
 using ChessFight.Gameplay;
 using ChessFight.Network;
+using Unity.Profiling;
 using UnityEngine;
-using UnityEngine.Profiling;
 using Object = UnityEngine.Object;
 
 namespace ChessFight.RagdollLab.Editor
@@ -110,35 +110,32 @@ namespace ChessFight.RagdollLab.Editor
 
             // What it costs: this pawn and the bots at a run in it, on the worst frame and on the middle one.
             var costs = new List<float>();
-            var recorders = new List<Recorder>();
+            ProfilerRecorder steps = default, look = default;
             float until = 0f;
             Add("feet: all of them in it", 0.6f, () =>
             {
                 Put(start, 270f);
                 Look(270f, 14f);
                 for (int i = 0; i < Yard.Bots.Count; i++) Yard.Bots.PinForTest(i, new Vector3(3f + 1.6f * i, 0.3f, 8.6f), 90f, 0f);
-                var names = new List<string>();
-                Sampler.GetNames(names);
-                recorders.Clear();
-                var found = names.Where(n => n.StartsWith("YardSnow") || n.StartsWith("PawnRushStepSfx")).ToList();
-                foreach (string n in found) { var r = Recorder.Get(n); r.enabled = true; recorders.Add(r); }
-                Log("feet: measured are " + (found.Count == 0 ? "none (no such samplers)" : string.Join(", ", found)));
+                steps = ProfilerRecorder.StartNew(ProfilerCategory.Scripts, YardSnow.StepCosts);
+                look = ProfilerRecorder.StartNew(ProfilerCategory.Scripts, YardSnow.LookCosts);
                 costs.Clear();
                 until = Time.time + 4f;
             });
             Add("feet: what it costs", 0f, () =>
             {
-                foreach (var r in recorders) r.enabled = false;
+                bool measured = steps.Valid && look.Valid;
+                steps.Dispose();
+                look.Dispose();
                 costs.Sort();
-                if (costs.Count == 0) { Log("NOT RUN: SF7 what the snow costs a frame (no samplers)"); return; }
+                if (costs.Count == 0) { Log("NOT RUN: SF7 what the snow costs a frame (" + (measured ? "nothing came" : "it is not measured here") + ")"); return; }
                 float middle = costs[costs.Count / 2], worst = costs[(int)(costs.Count * 0.95f)];
                 Check("SF7 all of the snow costs well under a millisecond a frame", middle < 1f && worst < 3f, M(middle) + " ms on the middle frame, " + M(worst) + " ms on one in twenty, over " + costs.Count + " frames, "
                       + Yard.Snow.Prints + " prints, " + Yard.Snow.Tracks + " corners pressed");
             }, () =>
             {
                 Keys(Quaternion.Euler(0f, Time.time * 80f, 0f) * Vector3.forward);
-                long all = 0;
-                foreach (var r in recorders) all += r.elapsedNanoseconds;
+                long all = steps.Valid && look.Valid ? steps.LastValue + look.LastValue : 0;
                 if (all > 0) costs.Add(all / 1e6f);
                 return Time.time > until;
             }, 8f);

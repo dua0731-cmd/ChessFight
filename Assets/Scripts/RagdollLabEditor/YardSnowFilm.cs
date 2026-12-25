@@ -675,7 +675,7 @@ namespace ChessFight.RagdollLab.Editor
                 Vector3 at = Flat(Pawn.Hips.position);
                 See(at + new Vector3(-.5f, .55f, -2.5f), at + new Vector3(-.15f, .32f, 0f), 42f);
             });
-            Add("stopped_short", 1.9f, 1.15f, null, t =>
+            Add("stopped_short", 1.9f, 1.15f, () => Yard.Snow.BlowNow(), t =>
             {
                 Order(t < 1f ? west : Vector3.zero, sprint: t < 1f);
                 Vector3 at = Flat(Pawn.Hips.position);

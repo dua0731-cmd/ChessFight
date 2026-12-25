@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using ChessFight.Game;
 using ChessFight.Network;
+using Unity.Profiling;
 using UnityEngine;
 using L = ChessFight.RagdollLab.PracticeYardLayout;
 
@@ -221,9 +222,14 @@ namespace ChessFight.RagdollLab
 
         // ------------------------------------------------------------------ every frame
 
+        // What all of it costs, for the profiler and the check (a release build measures nothing).
+        static readonly ProfilerMarker StepCost = new ProfilerMarker(ProfilerCategory.Scripts, StepCosts), LookCost = new ProfilerMarker(ProfilerCategory.Scripts, LookCosts);
+        public const string StepCosts = "Yard snow, its steps", LookCosts = "Yard snow, its look";
+
         void Update()
         {
             if (course == null) return;
+            using var cost = StepCost.Auto();
             SyncThrowers();
             var me = course.Local;
             ReadAim();
@@ -249,6 +255,7 @@ namespace ChessFight.RagdollLab
         void FixedUpdate()
         {
             if (course == null || course.Remote) return;
+            using var cost = StepCost.Auto();
             float dt = Time.fixedDeltaTime;
             // On a vehicle or an eagle a pawn is only shown: its own step does not run, so its hands are emptied here.
             foreach (var t in throwers)
