@@ -1,0 +1,49 @@
+"""The moving floors a bot reckons (MovingFloor.cs, R1152) walked over without the game. See README.md. Linux with mono and dotnet.
+
+  python3 floors.py [all|shears|beam|skylight] [--bodies 2000] [--top 3.1] [--noise .12]
+
+A floor that is new, or a rule of one that changed, shows here in seconds what a match shows in five minutes: how long it takes over, how
+many of a thousand bodies fall and of what. `top` is how fast they run (m/s), `noise` how untrue their leaps are (.12: a dive meant to go
+5.7 m goes 5.0 to 6.4, and as much to one side). Exit code 1 if more than one in ten fell.
+"""
+import argparse, glob, os, re, subprocess, sys, tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SCRIPTS = os.path.join(HERE, "..", "..", "Assets", "Scripts")
+MONO = "/usr/lib/mono/4.5"
+
+
+def gallery():
+    """The portrait gallery's clock and measures, cut out of the sources they stand in among Unity's own things."""
+    movers = open(os.path.join(SCRIPTS, "PawnRush", "PortraitGalleryMovers.cs"), encoding="utf-8").read()
+    times = re.search(r"    public static class PortraitGalleryTimes\s*\n    \{.*?\n    \}\n", movers, re.S).group(0)
+    builder = open(os.path.join(SCRIPTS, "PawnRush", "PortraitGalleryBuilder.cs"), encoding="utf-8").read()
+    measures = "\n".join(re.findall(r"^        public (?:const float|static readonly Vector3) .*?;", builder, re.M | re.S))
+    return ("using System;\nusing System.Collections.Generic;\nusing UnityEngine;\nnamespace ChessFight.PawnRush\n{\n" + times
+            + "    public static class PortraitGalleryBuilder\n    {\n" + measures + "\n    }\n}\n")
+
+
+def main():
+    a = argparse.ArgumentParser()
+    a.add_argument("floor", nargs="?", default="all")
+    a.add_argument("--bodies", type=int, default=2000)
+    a.add_argument("--top", type=float, default=3.1)
+    a.add_argument("--noise", type=float, default=.12)
+    o = a.parse_args()
+    csc = sorted(glob.glob("/usr/lib/dotnet/sdk/*/Roslyn/bincore/csc.dll"))
+    if not csc:
+        sys.exit("no Roslyn: apt install dotnet-sdk-8.0 mono-complete")
+    with tempfile.TemporaryDirectory() as tmp:
+        cut, exe = os.path.join(tmp, "Gallery.cs"), os.path.join(tmp, "walk.exe")
+        open(cut, "w", encoding="utf-8").write(gallery())
+        bots = [os.path.join(SCRIPTS, "BotPlay", f) for f in ("MovingFloor.cs", "ShearFloor.cs", "GalleryFloors.cs")]
+        made = subprocess.run(["dotnet", "exec", csc[-1], "-nologo", "-noconfig", "-nostdlib+", "-langversion:preview", "-optimize+", "-nowarn:414,649,169,8632"]
+                              + ["-r:%s/%s.dll" % (MONO, r) for r in ("mscorlib", "System", "System.Core")] + ["-out:" + exe]
+                              + sorted(glob.glob(os.path.join(SCRIPTS, "Core", "*.cs"))) + bots + sorted(glob.glob(os.path.join(HERE, "floor", "*.cs"))) + [cut])
+        if made.returncode:
+            sys.exit(made.returncode)
+        sys.exit(subprocess.run(["mono", exe, o.floor, str(o.bodies), str(o.top), str(o.noise)]).returncode)
+
+
+if __name__ == "__main__":
+    main()

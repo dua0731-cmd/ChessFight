@@ -25,8 +25,19 @@ namespace ChessFight.BotPlay
 
     public static class BotGenes
     {
-        // (1 each: as they were written)
-        static readonly float[] Kept = Ones();
+        // What five generations of twenty-four matches on the water garden left (12-25). The team that had these was 2.0 s a bot better
+        // off than the one with the numbers as they were written (1 each), in 58 matches on all the maps, give or take 1.3: no
+        // worse, perhaps a little better.
+        static readonly float[] Kept =
+        {
+            1.60f, 1.05f, .98f, 1.09f, .75f, .97f, 1.38f, .89f, 1.01f, .96f,
+            .94f, .98f, 1.21f,
+            .99f, .91f, .71f, 1.07f, .88f,
+            .93f, 1.00f, .76f, .91f, .80f, .91f,
+            1.29f, .70f,
+            .98f,
+            .68f,
+        };
         static readonly Dictionary<string, float[]> Drawn = Read();
 
         static float[] Ones()

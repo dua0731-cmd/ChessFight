@@ -152,6 +152,7 @@ namespace ChessFight.BotPlay
             Domes = Dishes.Find(round.Sections[section]);
             Storm = SiegeLadders.Find(round.Sections[section], Origin, book.Stand);
             FindTack(round.Sections[section]);
+            FindFloors(round.Sections[section]);
             asks = new Ask[book.Clips.Length];
             for (int i = 0; i < asks.Length; i++) asks[i] = new Ask();
             foreach (var c in book.Clips) if (c.Goal) goalLow = Mathf.Min(goalLow, c.R[c.R.Length - 1].P.y);
