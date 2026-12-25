@@ -975,10 +975,10 @@
   "stones": [
    "PR_CalacattaOro"
   ],
-  "border": "PR_FloorMoulding",
+  "border": "PR_Travertine",
   "borderWidth": 0.5,
   "grout": "PR_Travertine",
-  "curb": "PR_FloorMoulding",
+  "curb": "PR_PalaceStone",
   "pit": "PR_PalaceStone",
   "uv": 1.0,
   "curbUv": 1.0,

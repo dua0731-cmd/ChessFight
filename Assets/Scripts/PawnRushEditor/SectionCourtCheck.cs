@@ -371,9 +371,49 @@ namespace ChessFight.PawnRush.Editor
             {
                 string wrong = "";
                 var step = new Step();
-                foreach (float x in new[] { -1f, 0f, 1f })
+                foreach (float x in new[] { -1f, 1f })
                     wrong += Floor(new List<Vector3> { W(x, 0f, -6f), W(x, 0f, 2f) }, step);
+                // the middle by the section's own way: a wall may stand there (2-6's last partition, its doorways beside it)
+                var middle = Tail(6f);
+                middle.Add(W(0f, 0f, 2f));
+                wrong += Floor(middle, step);
                 Check("C2 " + pair + " floor into the court", wrong.Length == 0 && step.high <= MostStep, step + wrong);
+            }
+
+            // The section's own way, null where it has none. In 2-6 it goes by the west portrait of each partition, and this
+            // round's door may be the east one (the other is a chute down): by the door there is.
+            List<Vector3> Way()
+            {
+                var path = Before.GetComponentInChildren<ProgressPath>(true);
+                var way = path != null ? path.World(Teams.White) : null;
+                var rooms = Before.GetComponentInChildren<PortraitRooms>(true);
+                if (way == null || rooms == null) return way;
+                var frame = Before.transform;
+                for (int i = 0; i < way.Count; i++)
+                {
+                    var at = frame.InverseTransformPoint(way[i]);
+                    for (int p = 0; p < PortraitGalleryTimes.PartitionZ.Length; p++)
+                        if (at.z > PortraitGalleryTimes.PartitionZ[p] - 1f && at.z < PortraitGalleryTimes.PartitionZ[p] + PortraitGalleryTimes.PartT + .7f &&
+                            Mathf.Abs(at.x - PortraitGalleryTimes.DoorWest[p]) < .1f)
+                            way[i] = frame.TransformPoint(new Vector3(PortraitGalleryTimes.DoorX(p, rooms.Door(p)), at.y, at.z));
+                }
+                return way;
+            }
+
+            // The section's own way over its last `metres`, its turns kept, to just before the exit.
+            List<Vector3> Tail(float metres)
+            {
+                var way = Way();
+                if (way == null || way.Count < 2) return new List<Vector3> { W(0f, 0f, -metres), W(0f, 0f, -.5f) };
+                float length = ProgressPath.Length(way), start = Mathf.Max(0f, length - metres), d = 0f;
+                var tail = new List<Vector3> { PointAt(way, start) };
+                for (int i = 1; i < way.Count; i++)
+                {
+                    d += Vector3.Distance(way[i - 1], way[i]);
+                    if (d > start + .1f && L(way[i]).z < -.6f) tail.Add(way[i]);
+                }
+                tail.Add(W(0f, 0f, -.5f));
+                return tail;
             }
 
             // Rays every 0.25 m along a way: the holes found, and the largest step from one to the next.
@@ -413,12 +453,11 @@ namespace ChessFight.PawnRush.Editor
 
             IEnumerator Walk(string pair)
             {
-                // The section's own way to its exit, its last 8 m, and on into white's half of the court.
-                var path = Before.GetComponentInChildren<ProgressPath>(true);
-                var way = path != null ? path.World(Teams.White) : null;
-                Vector3 from = way != null && way.Count > 1 ? PointAt(way, ProgressPath.Length(way) - 8f) : W(0f, 0f, -8f);
+                // The section's own way to its exit, its last 8 m with their turns, and on into white's half of the court.
+                var way = Tail(8f);
+                way.Add(W(-5f, 0f, 4f));
                 var trip = new Trip();
-                yield return Run(trip, Teams.White, new List<Vector3> { from, W(0f, 0f, -.5f), W(-5f, 0f, 4f) });
+                yield return Run(trip, Teams.White, way);
                 Check("C3 " + pair + " into the court", trip.there, F(trip.seconds) + " s" + trip.end);
 
                 // Both teams' mini-games done, their doors open (C's bridge takes its time).
@@ -526,8 +565,7 @@ namespace ChessFight.PawnRush.Editor
             // may turn: its own way there where it has one.
             IEnumerator Bright(string pair)
             {
-                var path = Before.GetComponentInChildren<ProgressPath>(true);
-                var way = path != null ? path.World(Teams.White) : new List<Vector3> { W(0f, 0f, -30f) };
+                var way = Way() ?? new List<Vector3> { W(0f, 0f, -30f) };
                 way.Add(W(0f, 0f, 0f));
                 float exit = ProgressPath.Length(way);
                 way.Add(W(0f, 0f, 20f));
