@@ -144,12 +144,15 @@ namespace ChessFight.RagdollLab
             for (int j = 0; j <= rings; j++)
                 for (int i = 0; i <= around; i++)
                 {
-                    float down = Mathf.PI * j / rings, round = 2f * Mathf.PI * (i % around) / around;
+                    float down = Mathf.PI * j / rings, round = 2f * Mathf.PI * (i % around) / around, skin;
                     var d = new Vector3(Mathf.Sin(down) * Mathf.Cos(round), Mathf.Cos(down), Mathf.Sin(down) * Mathf.Sin(round));
-                    var p = d * (radius * Skin(d, rough, seed));
+                    var p = d * (radius * (skin = Skin(d, rough, seed)));
                     p.y *= flat;
                     points[j * (around + 1) + i] = p;
-                    spots[j * (around + 1) + i] = new Vector2((float)i / around, (float)j / rings);
+                    // On the snow's picture (YardSnowField.Tones): white with faint clouds, a little bluer in its hollows. It hangs on
+                    // the place alone, so that no seam runs down the ball.
+                    float cloud = Mathf.PerlinNoise(d.x * 1.6f + 12f, d.y * 1.6f + d.z + 8f) + Mathf.PerlinNoise(d.z * 2.7f + 41f, d.y * 2.7f - d.x + 23f);
+                    spots[j * (around + 1) + i] = new Vector2(YardSnowField.OnTones(Mathf.Clamp01(.13f * cloud + 2.5f * (1f - skin))), .4f * d.x + .9f * d.y + .3f * d.z);
                 }
             var tris = new List<int>();
             for (int j = 0; j < rings; j++)
