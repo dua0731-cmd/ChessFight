@@ -1,18 +1,22 @@
 # R1153 (rook rampart): borrows the shared Unity copy for a commit of the work branch, lays that pass's new models and pictures over it, runs one Unity
 # job there, and gives the copy back exactly as it was found (its branch, its commit and its changed files, all checked by their hashes).
-#   powershell -NoProfile -ExecutionPolicy Bypass -File rampart_pass.ps1 -Run take|put|open|shots|walk|film|check|play|clip|look|jpg|state|back -Pass 7 [-Commit <sha>]
+#   powershell -NoProfile -ExecutionPolicy Bypass -File rampart_pass.ps1 -Run take|put|open|shots|walk|film|check|play|clip|cost|look|jpg|state|back -Pass 7 [-Commit <sha>]
 # take: write down and keep what the copy holds, then stand it on the commit; once more with another commit later on
 # put: unpack pass<N>_*.zip of this folder (rampart_make.ps1's models, the pictures and sounds from the cloud); open: let Unity compile and import
 # shots, walk (what a runner sees along the way), look: pictures; film: each device filmed with the game's sound, in zips small enough to send;
-# check, play: the course's two checks; clip: where the follow camera sees into a model, without and with its own walls (CameraShells), every -Cell metres;
+# check, play: the course's two checks; clip: where the follow camera sees into a model, without and with its own walls (CameraShells), every -Cell metres,
+# and how much nearer they bring it (-Whole: a third run with whole models as walls, to compare);
+# cost: how long one picture of the game takes at four places of this course and of the others (-Maps), all in one run on the same PC;
 # jpg: the pictures small enough to send
 param(
-    [Parameter(Mandatory = $true)][ValidateSet('take', 'put', 'open', 'shots', 'walk', 'film', 'check', 'play', 'clip', 'look', 'jpg', 'state', 'back')][string]$Run,
+    [Parameter(Mandatory = $true)][ValidateSet('take', 'put', 'open', 'shots', 'walk', 'film', 'check', 'play', 'clip', 'cost', 'look', 'jpg', 'state', 'back')][string]$Run,
     [string]$Pass = '7',
     [string]$Commit = '',
     [string]$Only = '',
     [int]$Minutes = 14,
     [string]$Cell = '1',
+    [switch]$Whole,
+    [string]$Maps = 'Early_1-5_RookRampart,Early_1-1_RoyalWaterGarden,Early_1-2_RoyalCarriageYard,Early_1-3_FlagDrillYard,Early_1-4_KnightStables,Mid_2-1_GrandStairHall,Mid_2-2_RoyalClockTower,Mid_2-5_RoyalKitchen,Early_1-5_RookRampart',  # the rampart first and last: the first course also pays for the start
     [string]$Root = 'C:\Users\trews\OneDrive\Desktop\chess5555\ChessFight',
     [string]$Copy = 'C:\cf-pr5\ChessFight'
 )
@@ -200,16 +204,25 @@ switch ($Run) {
         $folder = Join-Path $Copy 'Logs\CameraClip'
         if (Test-Path -LiteralPath $folder) { Get-ChildItem -LiteralPath $folder -File -Filter 'RookRampart*' | Remove-Item -Force }
         $job = @('-executeMethod', 'ChessFight.PawnRush.Editor.PawnRushCameraClip.RunBatch', '-ccMaps', 'RookRampart', '-ccPictures', '12', '-ccCell', $Cell)
-        $before = Run-Unity 'clip_before' ($job + '-ccNoBlockers')
-        $after = Run-Unity 'clip_after' $job
+        $codes = @(Run-Unity 'clip_before' ($job + '-ccNoBlockers'))
+        $codes += Run-Unity 'clip_after' ($job + '-ccPull')
+        if ($Whole) { $codes += Run-Unity 'clip_whole' ($job + @('-ccWhole', '-ccPull')) }
         $to = Join-Path $out 'clip'
         New-Item -ItemType Directory -Force -Path $to | Out-Null
         if (Test-Path -LiteralPath $folder) { Get-ChildItem -LiteralPath $folder -File -Filter 'RookRampart*' | Copy-Item -Destination $to -Force }
-        foreach ($name in 'RookRampart_noblock.txt', 'RookRampart.txt') {
+        foreach ($name in 'RookRampart_noblock.txt', 'RookRampart.txt', 'RookRampart_pull.txt', 'RookRampart_whole.txt', 'RookRampart_whole_pull.txt') {
             $report = Join-Path $to $name
-            if (Test-Path -LiteralPath $report) { Get-Content -LiteralPath $report -Encoding UTF8 -TotalCount 40 } else { Say ('no ' + $name) }
+            if (Test-Path -LiteralPath $report) { Get-Content -LiteralPath $report -Encoding UTF8 -TotalCount 40 } elseif ($Whole -or $name -notmatch 'whole') { Say ('no ' + $name) }
         }
-        Write-Output ('exit ' + $before + ' and ' + $after)
+        Write-Output ('exit ' + ($codes -join ' and '))
+    }
+    'cost' {
+        $folder = Join-Path $out 'cost'
+        New-Item -ItemType Directory -Force -Path $folder | Out-Null
+        $code = Run-Unity 'cost' @('-executeMethod', 'ChessFight.PawnRush.Editor.GfxShots.Run', '-gfxOut', ('"' + $folder + '"'), '-gfxTag', 'cost', '-gfxSections', $Maps, '-gfxSpots', '1,2,3,0wide', '-gfxTime', '60', '-gfxWidth', '1920', '-gfxHeight', '1080')
+        $report = Join-Path $folder 'times_cost.csv'
+        if (Test-Path -LiteralPath $report) { Get-Content -LiteralPath $report -Encoding UTF8 } else { Say 'no times_cost.csv' }
+        Write-Output ('exit ' + $code)
     }
     'look' {
         $folder = Join-Path $out 'look'
