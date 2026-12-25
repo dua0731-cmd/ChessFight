@@ -210,7 +210,7 @@ python3 export.py <폴더>                                    # Assets/Resources
 | `pc/` | dy의 PC에서 돌리는 스크립트(아래) |
 | `../sound/pack.py` | 다 된 소리 파일(WAV)을 게임에 넣을 `passN_sounds.zip`으로: 이름 · 채널 · 무음 · 깨짐을 살피고 `.meta`를 붙인다: `python3 sound/pack.py <소리 폴더> <zip>` |
 
-하이폴 GLB와 줄인 중간 파일은 저장소에 없다: 프로젝트 파일 `rook_rampart/2026-12-24_devices/glb`, `rook_rampart/2026-12-23_pieces`(하이폴), `rook_rampart/parts_2026-12-25`(그림까지 든 조각과 절벽 · 덤불의 원본, 쓰는 법은 그 안의 README), `rook_rampart/parts_2026-12-24`(바뀌지 않은 조각).
+하이폴 GLB와 줄인 중간 파일은 저장소에 없다: 프로젝트 파일 `rook_rampart/2026-12-24_devices/glb`, `rook_rampart/2026-12-23_pieces`(하이폴), `rook_rampart/parts_2026-12-25`(그림까지 든 조각과 절벽 · 덤불의 원본, 쓰는 법은 그 안의 README), `rook_rampart/parts_2026-12-24`(바뀌지 않은 조각). 프로젝트 파일은 dy가 그 프로젝트를 만든 계정에서만 열린다. 없어도 `pieces.npz`와 이 폴더의 스크립트로 모델을 다시 뽑을 수 있고, 게임에 들어간 모델 · 그림 · 소리는 모두 저장소에 있다. 하이폴이 꼭 필요해지면 그 계정의 자료실에서 받는다.
 
 **dy의 PC에서 모델을 뽑고 시험 사본 Unity에 입혀 보기 (`join/pc/`, Windows PowerShell)**
 
@@ -219,15 +219,17 @@ python3 export.py <폴더>                                    # Assets/Resources
 | `rampart_make.ps1 -Pass N [-Commit <커밋>]` | 이 브랜치의 `pieces.npz`를 받아 PC의 Blender로 FBX를 뽑고 `Logs\rampart_unity\passN_models.zip`으로 묶는다. 텍스처와 재질은 컨테이너에서 `export.py … pictures`로 만들어 `passN_pictures.zip`으로 넘긴다(큰 것은 `_1`, `_2`로 나눠도 `put`이 다 푼다). 소리 파일도 같은 식으로 `passN_sounds.zip`에 담는다 |
 | `rampart_pass.ps1 -Run take,put,open,shots,walk,film,bots,court,clip,cost,check,play,look,build,built,jpg,back -Pass N` | 함께 쓰는 시험 사본(`C:\cf-pr5\ChessFight`)을 **빌려** 이 브랜치의 커밋에 세우고(`take -Commit`), zip을 풀고, 사진(`shots` 34곳, `walk` 달리는 카메라 24자리)과 소리가 든 영상(`film` 아홉 장면)을 찍고, 봇 열둘을 매치 장면에서 끝까지 달리게 해 하나를 게임 카메라와 게임 소리 그대로 찍고(`bots`, 편집기 도구 `BotRunFilm.cs`, `-Who W1`로 누구를 따라갈지), 다리 끝의 성채 안마당에 초반 미니게임을 하나씩 세워 검사와 사진을 남기고(`court`: `Tools/Run-SectionCourts.ps1`과 같은 일, `-Only A,C`로 고를 수 있음), 카메라가 모델 속으로 들어가는 곳을 세고(`clip`: 카메라 벽이 없을 때와 있을 때 한 번씩, `-Cell`은 살피는 간격 m), 같은 PC에서 다른 맵과 한 장면의 시간을 견주고(`cost`), 판정 검사 둘을 돌리고, 빌릴 때 적어 둔 브랜치 · 커밋 · 바뀐 파일을 해시까지 맞춰 **돌려놓는다**(`back`). 원본 폴더는 건드리지 않는다 |
 | `rampart_queue.ps1 -Pass N -Steps "open -Minutes 45; check; play; shots; …"` | 사람이 쓰고 있는 PC에서 위의 단계들을 차례로 돌린다. 게임(League, 우리 게임)이나 다른 Unity, 로컬 3D가 돌고 있으면 끝나고 3분 조용해질 때까지 기다린다. 단계 도중에 게임이 켜지면 제가 띄운 Unity를 끄고 게임이 끝난 뒤 그 단계부터 다시 한다(파일을 들여오는 `open`만 가장 낮은 우선순위로 끝까지 간다). 기록은 `out\passN\queue.txt`, 단계마다 한 말은 `say_<단계>.txt` |
-| `rampart_look.ps1 -Pass N` | 사진을 JPG로 줄여 PC의 브랜치(`-Mine`: 그 PC의 Claude 세션이 올릴 수 있는 것, 지금은 `claude/project-thread-rk73y4`)에 올린다 |
+| `rampart_look.ps1 -Pass N` | 사진을 JPG로 줄여 PC의 브랜치(`-Mine`: 그 PC의 Claude 세션이 올려도 되는 것. 세션마다 다르다: 12-25에는 `claude/project-thread-rk73y4`, 12-26에는 `claude/project-thread-ln3zyl`)에 올린다 |
 | `rampart_push.ps1 -Pass N` | 그 번호의 zip에 든 모델 · 텍스처 · 재질을 LFS로 같은 브랜치에 올린다. zip에 없는 파일은 브랜치의 것이 그대로 남고, 이번에 만들지 않은 옛 모델이 있으면 이름을 적어 준다. 작업 브랜치는 그것을 그대로 이어받는다(fast-forward) |
 
-**다음 PC 차례(14번)의 순서(12-26 새벽에 준비함).** 시험 사본을 함께 쓰는 스레드와 때를 맞춘 뒤에:
+**다음 PC 차례(14번)의 순서.** 12-26 06:00에 dy의 말("지금 다른계정으로 바꿀꺼니까 작업 알아서 멈춰")로 차례를 기다리던 중에 멈췄다(기록은 PC의 `Logs\rampart_unity\out\pass14\queue.txt`). 어느 세션이든 여기서 이어 하면 된다. 시험 사본을 함께 쓰는 다른 작업(옷방, 적 붙잡기)과 때를 맞춘 뒤에:
 
-1. PC의 `Logs\rampart_unity`에 이 브랜치의 `join/pc/*.ps1`을 새로 놓고 `pass14_sounds.zip`을 넣는다. 다시 뽑은 임시 소리 넷(`RrLadderFall`, `RrCraneUp`, `RrCraneDown`, `RrCraneTurn`)이고, 프로젝트 파일 `rook_rampart/sounds/temp/`의 그 네 파일을 `sound/pack.py`로 묶으면 언제든 다시 나온다(네 파일 모두 검사를 통과했다).
-2. `take -Commit <이 브랜치의 끝>`, `put`, `open`. main의 새 맵까지 한꺼번에 들여와(열두 번째 이후 바뀐 파일 623개, 273 MB) 평소보다 오래 걸린다. 시작 전에 C: 빈 곳을 본다.
-3. `check`(38개)와 `play`(12개), `shots`(새 자리는 `citadel`, `ward`, `gatefoot`)와 `walk`, `court`, `clip`, `bots`, `cost`. 볼 것은 [VALIDATION R1153](../../../Docs/Network/VALIDATION.md)의 14번과 17번, 그리고 왕궁 정면의 밝기다(우리 보조 조명에 안마당의 되비치는 빛 둘이 더해진다).
-4. `rampart_push.ps1 -Pass 14`로 소리 넷을 올리고 이 브랜치가 이어받는다. 끝나면 `back`.
+1. ~~소리 넷을 PC에서 올리기.~~ 끝(`389efa8d4`). `RrLadderFall`, `RrCraneUp`, `RrCraneDown`, `RrCraneTurn`이 이 브랜치에 있다.
+2. PC의 `Logs\rampart_unity`에 이 브랜치의 `join/pc/*.ps1`을 놓는다(12-26 05:15에 놓은 것이 그대로 있다. 바뀌었으면 `cmd /c "git show <커밋>:<경로> > <파일>"`로 새로). `rampart_pass.ps1 -Pass 14 -Run take -Commit <이 브랜치의 끝>`, 이어서 `-Run put`. C:가 6 GB보다 적으면 하지 않는다.
+3. `rampart_queue.ps1 -Pass 14 -Steps "open -Minutes 45; check; play; shots; walk; court -Only A,C; jpg"`를 뒤에서 돌린다. main의 새 맵까지 한꺼번에 들여와(열두 번째 이후 바뀐 파일 623개, 273 MB) `open`이 평소보다 오래 걸린다. 게임이나 다른 Unity가 돌고 있으면 저절로 기다린다. `check` 38개와 `play` 12개가 통과해야 하고, 사진은 새 자리 `citadel`, `ward`, `gatefoot`부터 본다.
+4. 볼 것: [VALIDATION R1153](../../../Docs/Network/VALIDATION.md)의 14번(다리 끝의 문)과 17번(안마당), 왕궁 정면의 밝기(우리 보조 조명에 안마당의 되비치는 빛 둘이 더해진다), 안마당을 두른 하늘 벽, 석상의 색, 문으로 본 들판.
+5. 이어서 `rampart_queue.ps1 -Pass 14 -Steps "clip; bots; cost; jpg"`(카메라 훑기, 봇 한 판, 프레임).
+6. 고칠 것이 없으면 `-Run back`으로 사본을 돌려놓고, dy에게 다리 끝의 앞뒤 사진을 보여 드리고, 새 게임 빌드를 만들지 정한다(`-Run build`, 켜는 바로가기는 DirectX 11).
 
 모델과 텍스처(LFS)는 클라우드 컨테이너에서 올릴 수 없다. 마지막 확인 주소(`lfs.github.com`)가 이 환경의 네트워크 설정에 막혀 있다. 받는 것은 된다.
 
