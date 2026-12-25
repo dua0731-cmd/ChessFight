@@ -627,7 +627,9 @@ namespace ChessFight.PawnRush.Editor
 
             // One frame of each view drawn and waited out on the GPU (more than a game frame, whose CPU and GPU overlap: the
             // difference is what to read), with the court and with the mini-game's own room and corridor. The same section stands
-            // beyond in both: the engine draws it through the walls, and it weighs more than the court does.
+            // beyond in both: the engine draws it through the walls, and it weighs more than the court does. The court is timed
+            // before and after the room: whatever else the PC does in those minutes (another Unity, most of all) shows as the
+            // difference between its two numbers, and only what is more than that is the court's.
             IEnumerator Cost(string pair, int slot, GameObject section, GameObject game, GameObject next)
             {
                 var with = new List<double>();
@@ -646,9 +648,14 @@ namespace ChessFight.PawnRush.Editor
                 yield return Shot(pair, "8_as_before_R1178", W(0f, 3.4f, 2.5f), W(0f, 5.2f, 24f), 60f);
                 var without = new List<double>();
                 yield return Clock(without);
-                for (int i = 0; i < Views.Length; i++)
-                    Log("      C5 " + pair + " " + Views[i].name + ": " + F(with[i]) + " ms a frame with the court, " + F(without[i]) + " ms with the mini-game's own room (" + Width + "x" + Height + ")");
                 if (Costing) yield return Parts(pair + " with its own room");
+                yield return Clear();
+                yield return Build(slot, section, game, next);
+                Time.timeScale = 0f;
+                var again = new List<double>();
+                yield return Clock(again);
+                for (int i = 0; i < Views.Length; i++)
+                    Log("      C5 " + pair + " " + Views[i].name + ": " + F(with[i]) + " and " + F(again[i]) + " ms a frame with the court, " + F(without[i]) + " ms between them with the mini-game's own room (" + Width + "x" + Height + ")");
             }
 
             void Stand((string name, Vector3 eye, Vector3 target) view)
@@ -658,7 +665,7 @@ namespace ChessFight.PawnRush.Editor
                 eye.fieldOfView = 60f;
             }
 
-            IEnumerator Clock(List<double> medians)
+            IEnumerator Clock(List<double> into)
             {
                 foreach (var view in Views)
                 {
@@ -675,7 +682,7 @@ namespace ChessFight.PawnRush.Editor
                         if (i % 8 == 7) yield return null;
                     }
                     times.Sort();
-                    medians.Add(times[times.Count / 2]);
+                    into.Add(times[times.Count / 4]);   // the quiet quarter's: what disturbs a frame only ever makes it longer
                 }
             }
 

@@ -169,9 +169,26 @@ namespace ChessFight.PawnRush
                 case "C22_ClockTower": return Hall(11f, 13.6f, Noon, 170f, Candle, 1f, 200f);
                 case "C24_Banquet": return Hall(11.1f, 13.4f, Day, 170f, Candle, 1.2f, 330f);
                 case "C25_Kitchen": return Hall(15f, 12.4f, Noon, 135f, Hearth, 1.15f, 260f);
-                case "C26_Gallery": return Hall(10.5f, 13.4f, Day, 175f, Candle, .9f, 160f);
+                case "C26_Gallery": return PictureLamps(Hall(10.5f, 13.4f, Day, 160f, Candle, .9f, 145f));
                 default: return new List<GfxMapLights.Fixture>();
             }
+        }
+
+        // The way out of the gallery is its last five portrait walls, 2.5 m apart. They shut the sun out, and the court behind
+        // the last of them came at a stroke, twice as bright (R1052: the light does not jump). A lamp over each wall's
+        // portraits, a little brighter from wall to wall, takes one up to the court's light. Light only, no fixture, as on
+        // the gallery's own stair.
+        static List<GfxMapLights.Fixture> PictureLamps(List<GfxMapLights.Fixture> plan)
+        {
+            const float exit = 160f;      // the gallery's exit in its own frame: the court's z 0
+            for (int i = 0; i < PortraitGalleryTimes.PartitionZ.Length; i++)
+                plan.Add(new GfxMapLights.Fixture
+                {
+                    Layer = "wash", Note = "The gallery's portrait wall " + (i + 1), Type = LightType.Spot,
+                    At = new Vector3(0f, 4.9f, PortraitGalleryTimes.PartitionZ[i] - exit - 1.9f), Aim = new Vector3(0f, -3.1f, 1.9f),
+                    Color = Candle, Intensity = 2.5f + 1.5f * i, Range = 10f, Angle = 135f, Inner = 80f,
+                });
+            return plan;
         }
 
         // The same few lights in every hall (they are all 44 x 24 m before the gate, the ceiling from 12 m up): `x`, `under`
