@@ -17,6 +17,7 @@ def put(name, x1, path, left=SB, right=SB):
 def _hand(name, d, extra=(), left=SB, right=SB):
     """d: the pen's centre line from x = 0; the bearings count from the ink."""
     p = U(line(d) if d else None, *extra); x0, _, x1, _ = p.bounds
+    p = lean(p, name, rise=.012, tip=.022); x0, _, x1, _ = p.bounds
     G[name] = (round(left + x1 - x0 + right), move(p, left - x0))
 
 
@@ -47,7 +48,7 @@ def build():
     assert (B, T, X, A, Z) == (52, 672, 478, 718, -130)
     # ---- capitals: SVG paths of the pen's centre line, y up
     R('A', 'M0 52L215 672Q230 700 245 672L460 52M76 238L384 238', left=RB, right=RB)
-    R('B', 'M0 672L190 672C355 672 355 388 190 388L0 388M190 388C405 388 405 52 200 52L0 52L0 672', right=RB)
+    R('B', 'M0 52L0 672L190 672C355 672 355 388 190 388L0 388M190 388C405 388 405 52 200 52L0 52', right=RB)
     R('C', 'M415 552C375 632 312 672 240 672C95 672 0 545 0 362C0 179 95 52 240 52C312 52 375 92 415 172', left=RB, right=30)
     R('D', 'M0 52L0 672L165 672C335 672 432 550 432 362C432 174 335 52 165 52Z', right=RB)
     R('E', 'M352 672L0 672L0 52L360 52M0 370L316 370', right=34)
@@ -75,7 +76,7 @@ def build():
     # ---- small letters: one storey a and g, an l with a tail, so I l 1 never look alike
     bowl = lambda w=372: _ring(w, B, X)[1].transform(1, 0, 0, 1, -RB, 0)
     up = lambda x, top, foot=0: pawn(x + 52, top, foot)
-    def low(name, p, w, left, right): G[name] = (round(left + w + right), move(p, left))
+    def low(name, p, w, left, right): G[name] = (round(left + w + right), move(lean(p, name, rise=.012, tip=.022), left))
     low('a', U(bowl(), up(372, x)), 476, RB, SB)
     low('b', U(bowl(), up(0, ASC)), 476, SB, RB)
     R('c', 'M338 404C306 454 262 478 204 478C82 478 0 392 0 265C0 138 82 52 204 52C262 52 306 76 338 126', left=RB, right=26)
