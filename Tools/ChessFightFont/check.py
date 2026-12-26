@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Checks the built fonts: python3 check.py --fonts <folder> --base <folder of Noto CJK Black files>
+"""Checks the built fonts: python3 check.py --fonts <folder> --base <folder of Noto CJK Bold files>
 
 Hangul: every syllable must have the separate pieces and the closed counters its jamo call for (none grown together,
 none filled in). Han and kana: the finished letter must still cover its base letter. All: inside the line, no specks."""
@@ -14,7 +14,7 @@ import pathops
 import hangul, han
 
 HOLES = {c: 1 for c in 'ㅁㅂㅇㅍㅎㅒ'}
-PIECES = {'ㅎ': 2, 'ㅔ': 2, 'ㅖ': 2, 'ㅞ': 3}
+PIECES = {'ㅎ': 3, 'ㅊ': 2, 'ㅔ': 2, 'ㅖ': 2, 'ㅞ': 3}       # the ball of ㅊ ㅎ floats
 
 
 def wanted(ch):
@@ -57,14 +57,14 @@ def look(cp):
     elif B and cp > 0x2E00 and ch in B:
         a, b = np.array(ink(NEW, ch)), np.array(ink(OLD, ch, han.SCALE, han.LIFT))
         off = (ndimage.binary_erosion(a & ~b, iterations=3) | ndimage.binary_erosion(b & ~a, iterations=3)).sum()
-        if off > 50: out.append(f'differs {off}')          # more than a corner, a cut or a foot
+        if off > 50: out.append(f'differs {off}')          # more than a rounded corner
     return ch, out
 
 
 def main():
     a = argparse.ArgumentParser(); a.add_argument('--fonts', required=True); a.add_argument('--base', required=True); o = a.parse_args(); bad = 0
     for region in ('KR', 'SC', 'TC', 'JP'):
-        file = os.path.join(o.fonts, f'ChessFight-{region}.ttf'); base = None if region == 'KR' else os.path.join(o.base, f'NotoSans{region}_900Black.ttf')
+        file = os.path.join(o.fonts, f'ChessFight-{region}.ttf'); base = None if region == 'KR' else os.path.join(o.base, f'NotoSans{region}_700Bold.ttf')
         with Pool(os.cpu_count(), init, (file, base)) as pool: res = pool.map(look, sorted(TTFont(file).getBestCmap()), chunksize=64)
         wrong = [(c, w) for c, w in res if w]; bad += len(wrong)
         print(region, len(res), 'letters,', len(wrong), 'to look at', sorted(wrong, key=lambda r: r[1])[:40])
