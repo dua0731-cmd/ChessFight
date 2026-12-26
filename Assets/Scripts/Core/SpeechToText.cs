@@ -39,12 +39,16 @@ namespace ChessFight.Network
         sealed class Utterance
         {
             public ushort Number;
-            public float[] Sound = new float[1 << 16];
-            public int Count, ReadUpTo;
+            public float[] Sound;
+            public int Rate, Count, ReadUpTo;
             public bool Ended, Shout;
         }
 
         readonly List<Utterance> waiting = new List<Utterance>();   // the last one may still be growing
+        // Samples are only ever added to an utterance, so what there is of it is read where it lies. When it is over its room
+        // (2 MB, enough for the longest) is the next one's: talk leaves nothing for the garbage collector.
+        const int Room = 1 << 19;
+        readonly Stack<float[]> rooms = new Stack<float[]>();
         Utterance now;
         readonly float[] lead = new float[48000];
         int leadCount, leadAt, rate = 48000;
@@ -53,11 +57,14 @@ namespace ChessFight.Network
         // Loudness: how loud this person's utterances usually get, this one so far, and the last piece of it.
         double usual = Usually, top, level;
 
-        public SpeechToText(string folder, string language = "ko", int threads = 2)
+        // `threads` 0: two where there are processors to spare, else one. The library's second thread runs beside the game's own
+        // and not after them as this class's does; with one the words come a tenth of a second later.
+        public SpeechToText(string folder, string language = "ko", int threads = 0)
         {
             this.folder = folder;
             this.language = language;
-            this.threads = threads;
+            this.threads = threads > 0 ? threads : Environment.ProcessorCount >= 8 ? 2 : 1;
+            rooms.Push(new float[Room]);
         }
 
         public bool Ready => ready;
@@ -77,7 +84,7 @@ namespace ChessFight.Network
         public void Hear(byte[] pcm16, int bytes, int sampleRate, float gain, bool talking, double time)
         {
             int n = pcm16 == null ? 0 : Math.Min(bytes, pcm16.Length) / 2;
-            if (n <= 0 || worker == null) return;
+            if (n <= 0 || worker == null || problem != "") return;
             if (sampleRate != rate) { End(); rate = sampleRate; leadCount = 0; }
             double sum = 0;
             for (int i = 0; i < n; i++) { double s = (short)(pcm16[2 * i] | pcm16[2 * i + 1] << 8) / 32768.0 * gain; sum += s * s; }
@@ -97,7 +104,7 @@ namespace ChessFight.Network
             {
                 if (now == null)
                 {
-                    now = new Utterance { Number = ++number };
+                    now = new Utterance { Number = ++number, Rate = rate, Sound = rooms.Count > 0 ? rooms.Pop() : new float[Room] };
                     waiting.Add(now);
                     top = 0;
                     loudAt = time;
@@ -159,37 +166,40 @@ namespace ChessFight.Network
                 reader = SpeechReader.Open(folder, language, threads, out string why);
                 problem = why;
                 ready = reader != null;
-                var sound = new float[1 << 16];
                 double took = 0;
-                while (!closing)
+                while (reader != null && !closing)
                 {
                     Utterance u = null;
+                    float[] sound = null;
                     int count = 0;
                     bool last = false;
                     lock (gate)
                     {
                         // The ended ones first, in their order; the one still growing when it has grown enough.
                         foreach (var w in waiting)
-                            if (w.Ended || (w.Count - w.ReadUpTo) / (double)rate >= (w.ReadUpTo == 0 ? First : Math.Max(More, took * 2.5))) { u = w; break; }
+                            if (w.Ended || (w.Count - w.ReadUpTo) / (double)w.Rate >= (w.ReadUpTo == 0 ? First : Math.Max(More, took * 2.5))) { u = w; break; }
                         if (u != null)
                         {
+                            sound = u.Sound;
                             count = u.Count;
                             last = u.Ended;
                             u.ReadUpTo = count;
                             if (last) waiting.Remove(u);
-                            if (sound.Length < count) sound = new float[u.Sound.Length];
-                            Array.Copy(u.Sound, sound, count);
                         }
                     }
                     if (u == null) { wake.WaitOne(200); continue; }
                     string text = "";
-                    if (reader != null && count > rate / 5)
+                    if (count > u.Rate / 5)
                     {
                         var clock = System.Diagnostics.Stopwatch.StartNew();
-                        text = reader.Read(sound, count, rate);
+                        text = reader.Read(sound, count, u.Rate);
                         took = clock.Elapsed.TotalSeconds;
                     }
-                    lock (gate) said.Enqueue(new Saying { Number = u.Number, Text = text ?? "", Last = last, Shout = u.Shout });
+                    lock (gate)
+                    {
+                        said.Enqueue(new Saying { Number = u.Number, Text = text ?? "", Last = last, Shout = u.Shout });
+                        if (last) rooms.Push(u.Sound);
+                    }
                 }
             }
             catch (Exception e)

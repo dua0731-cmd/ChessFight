@@ -448,6 +448,7 @@ namespace ChessFight.Game
         // Settings and keys into the voice, the voice into the board the HUDs read.
         void UpdateVoice()
         {
+            long from = System.Diagnostics.Stopwatch.GetTimestamp();
             if (Voice != null)
             {
                 Voice.Enabled = GameSettings.VoiceOn;
@@ -475,6 +476,8 @@ namespace ChessFight.Game
                 Voice.Tick();
                 Voice.Talkers(talkers);
                 Words();
+                long drawn = bubbles != null ? bubbles.Spent() : 0;
+                if (!Covered) tally.Frame(System.Diagnostics.Stopwatch.GetTimestamp() - from + drawn);
                 if (tally.Ended(SpeakingPieces.Any, out string told)) Debug.Log(told);
             }
             else talkers.Clear();
@@ -492,12 +495,17 @@ namespace ChessFight.Game
             if (Session.Match == 0) MatchPieces.Clear();
         }
 
+        // A loading screen, or the way into or out of the practice yard, stands before the scene.
+        static bool Covered => LoadingScreenView.Showing || SceneTransition.Busy;
+
         // R1193: my own talk into words, over my piece and to everyone who hears me here. The recogniser's files are beside the
         // built game (SpeechReader); it is read in when pieces first stand somewhere, two seconds on a thread of its own.
         void Words()
         {
             bool want = GameSettings.VoiceOn && GameSettings.Bubbles;
             if (bubbles != null) bubbles.On = want;
+            // What the first word would make in the middle of a match is made while a screen still covers it, a thing a frame.
+            if (GameSettings.VoiceOn && Covered && (speakers == null || !speakers.Warm()) && want && bubbles != null) bubbles.Warm();
             if (want && !speechTried && SpeakingPieces.Any)
             {
                 speechTried = true;
@@ -536,8 +544,9 @@ namespace ChessFight.Game
         sealed class VoiceTally
         {
             readonly HashSet<ulong> bubbled = new HashSet<ulong>(), pieced = new HashSet<ulong>(), real = new HashSet<ulong>();
-            int said, read, bubbles;
+            int said, read, bubbles, frames;
             double pieceSeconds, lostSeconds, realSeconds;
+            long ticks, longest;
             bool on;
 
             public void Mine(bool words) { said++; if (words) read++; }
@@ -545,6 +554,8 @@ namespace ChessFight.Game
             public void Piece(ulong id, int readings) { pieceSeconds += readings * .01; pieced.Add(id); }
             public void Lost(int readings) => lostSeconds += readings * .01;
             public void Real(ulong id, int bytes, int rate) { realSeconds += bytes / 2.0 / Mathf.Max(1, rate); real.Add(id); }
+            // What all of it took of this frame, the bubbles' drawing with it.
+            public void Frame(long took) { frames++; ticks += took; longest = Math.Max(longest, took); }
 
             // True once, when the pieces are gone and there is something to tell.
             public bool Ended(bool stage, out string told)
@@ -555,14 +566,18 @@ namespace ChessFight.Game
                 bool any = said + bubbles + pieced.Count + real.Count > 0;
                 if (!stage && any)
                     told = $"[ChessFight] 음성 정리: 내 말 {said}번(글자로 {read}번), 받은 말풍선 {bubbles}번({bubbled.Count}명), " +
-                           $"기물 목소리 {pieceSeconds:0.0}초({pieced.Count}명, 빠진 소리 {lostSeconds:0.0}초), 원래 목소리 {realSeconds:0.0}초({real.Count}명)";
-                said = read = bubbles = 0;
+                           $"기물 목소리 {pieceSeconds:0.0}초({pieced.Count}명, 빠진 소리 {lostSeconds:0.0}초), 원래 목소리 {realSeconds:0.0}초({real.Count}명), " +
+                           $"한 프레임에 든 시간 평균 {Ms(ticks) / Math.Max(1, frames):0.00} ms, 가장 길 때 {Ms(longest):0.0} ms";
+                said = read = bubbles = frames = 0;
+                ticks = longest = 0;
                 pieceSeconds = lostSeconds = realSeconds = 0;
                 bubbled.Clear();
                 pieced.Clear();
                 real.Clear();
                 return told != "";
             }
+
+            static double Ms(long ticks) => ticks * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
         }
 
         // The match sheet's two columns: my team (me, then my party, then the rest) and the other team.

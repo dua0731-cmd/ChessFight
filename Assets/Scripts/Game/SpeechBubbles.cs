@@ -33,6 +33,7 @@ namespace ChessFight.Game
             public readonly List<Part> Parts = new List<Part>();
             public string Laid;
             public int LaidSize;
+            public bool LaidShout;
             public float Width, Height;
             // How far its box stands above its place over the head, for whoever is nearer (screen pixels); when it was last drawn.
             public float Lifted, Seen = -1f;
@@ -75,17 +76,30 @@ namespace ChessFight.Game
 
         static bool Over(Bubble b, float now) => now > b.Ends + FadeOut;
 
+        // What drawing them has taken since this was last asked, in Stopwatch ticks (the runtime's line in the log).
+        public long Spent() { long s = spent; spent = 0; return s; }
+        long spent;
+
         void OnGUI()
         {
             if (Event.current.type != EventType.Repaint || !On) return;
+            long from = System.Diagnostics.Stopwatch.GetTimestamp();
+            DrawAll();
+            spent += System.Diagnostics.Stopwatch.GetTimestamp() - from;
+        }
+
+        void DrawAll()
+        {
             if (!SpeakingPieces.Any) { if (bubbles.Count > 0) bubbles.Clear(); return; }
             if (SettingsWindow.IsOpen || LoadingScreenView.Showing) return;
             var camera = Camera.main;
             if (camera == null) return;
             float now = Time.unscaledTime;
             shown.Clear();
-            foreach (var piece in SpeakingPieces.All)
+            var pieces = SpeakingPieces.All;
+            for (int i = 0; i < pieces.Count; i++)
             {
+                var piece = pieces[i];
                 if (!piece.Shown) continue;
                 ulong id = piece.Self ? VoiceBoard.Self : piece.Id;
                 bool talks = VoiceBoard.IsTalking(id, out _);
@@ -261,8 +275,9 @@ namespace ChessFight.Game
         void Lay(Bubble b, int size)
         {
             string text = b.Text == "" ? "…" : b.Text;
-            if (b.Laid == text + (b.Shout ? "!" : "") && b.LaidSize == size) return;
-            b.Laid = text + (b.Shout ? "!" : "");
+            if (b.Laid == text && b.LaidShout == b.Shout && b.LaidSize == size) return;
+            b.Laid = text;
+            b.LaidShout = b.Shout;
             b.LaidSize = size;
             b.Parts.Clear();
             if (lettering == null)
@@ -348,6 +363,14 @@ namespace ChessFight.Game
         readonly List<(int from, int to, float width)> lines = new List<(int, int, float)>();
 
         // ---------- shapes ----------
+
+        // Behind a loading screen, one a call: the next of the shapes, drawn a point at a time. False when none is left.
+        public bool Warm()
+        {
+            if (tail == null) { Tail(); return true; }
+            for (int i = 0; i < signs.Length; i++) if (signs[i] == null) { Sign(i); return true; }
+            return false;
+        }
 
         static Texture2D Tail()
         {

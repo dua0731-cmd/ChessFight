@@ -123,6 +123,16 @@ namespace ChessFight.Game
             return banks[piece] = bank;
         }
 
+        // Behind a loading screen, one a call: the sounds of the next kind of piece, which otherwise stop the match for a
+        // moment when somebody first speaks as one. False when none is left.
+        public bool Warm()
+        {
+            if (PieceVoice != PieceVoiceKind.Feel) return false;
+            for (var piece = PieceKind.Pawn; piece <= PieceKind.Queen; piece++)
+                if (!banks.ContainsKey(piece)) { Bank(piece); return true; }
+            return false;
+        }
+
         void Place(ulong id, PieceSpeaker speaker)
         {
             float gain = 1f, side = 0f;

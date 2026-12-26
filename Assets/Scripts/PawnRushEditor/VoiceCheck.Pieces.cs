@@ -132,6 +132,20 @@ namespace ChessFight.PawnRush.Editor
             }
         }
 
+        // What the runtime has done behind a loading screen, one a frame: how long each would have stopped a match for.
+        static IEnumerator Ready(string what, Func<bool> warm)
+        {
+            var each = new List<double>();
+            for (bool more = true; more && each.Count < 100;)
+            {
+                double begin = watch.Elapsed.TotalMilliseconds;
+                more = warm();
+                if (more) each.Add(watch.Elapsed.TotalMilliseconds - begin);
+                yield return null;
+            }
+            lines.Add($"made ready behind the loading screen, {what}: {each.Count}, the longest {each.DefaultIfEmpty(0).Max():0.0} ms, all {each.Sum():0.0} ms");
+        }
+
         static IEnumerator Voices(List<Line> said)
         {
             const int rate = PieceVoices.Rate;
@@ -149,6 +163,7 @@ namespace ChessFight.PawnRush.Editor
             var sound = talk.ToArray();
             speakers = new GameObject("Voice speakers").AddComponent<VoicePlayback>();
             speakers.PieceOf = id => Six[(int)id - 1];
+            for (var ready = Ready("the six pieces' sounds", speakers.Warm); ready.MoveNext();) yield return null;
             var readings = new TalkReading[TalkWire.MaxReadings];
             foreach (var voice in new[] { PieceVoiceKind.Feel, PieceVoiceKind.Taps })
             {
@@ -297,6 +312,7 @@ namespace ChessFight.PawnRush.Editor
             }
             var bubbles = new GameObject("Bubbles").AddComponent<SpeechBubbles>();
             var paint = (Action)Delegate.CreateDelegate(typeof(Action), bubbles, typeof(SpeechBubbles).GetMethod("OnGUI", Any));
+            for (var ready = Ready("the bubbles' shapes", bubbles.Warm); ready.MoveNext();) yield return null;
 
             void Draw(string name)
             {
@@ -309,8 +325,17 @@ namespace ChessFight.PawnRush.Editor
             Talkers(0);
             VoiceBoard.SetTalking(talking);
             for (int i = 0; i < 40; i++) { Draw(""); yield return null; }
-            for (int i = 1; i < 6; i++) bubbles.Say((ulong)i + 1, 1, true, i == 4, words[i]);
-            for (int i = 0; i < 4; i++) { Draw(""); yield return null; }
+            // Each one's letters are made in the frame it first stands in.
+            var letters = new List<double>();
+            for (int i = 1; i < 6; i++)
+            {
+                bubbles.Say((ulong)i + 1, 1, true, i == 4, words[i]);
+                double begin = watch.Elapsed.TotalMilliseconds;
+                Draw("");
+                letters.Add(watch.Elapsed.TotalMilliseconds - begin);
+            }
+            lines.Add($"the first frame of a new sentence takes {string.Join(", ", letters.Select(l => l.ToString("0.0")))} ms");
+            for (int i = 0; i < 4; i++) { yield return null; Draw(""); }
             Draw("bubbles_pop");
             for (int i = 0; i < 60; i++) { Draw(""); yield return null; }
             Draw("bubbles");
