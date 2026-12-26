@@ -8457,6 +8457,63 @@ public static class NetworkCoreTests
                 foreach (string good in new[] { "내 신발 어디 갔어", "시발점", "불이 꺼져서 안 보여", "새끼손가락 아파", "같이 가", "classic", "assist", "pass the ball", "" })
                     Check(SpeechFilter.Cover(good) == good, "covered though harmless: " + good + " as " + SpeechFilter.Cover(good));
                 Check(SpeechFilter.Cover(null) == null || SpeechFilter.Cover(null) == "", "nothing"); });
+            Test("R1193 what the recogniser wrote is tidied: spaces inside words, letters of other languages, scraps it writes for noise", () => {
+                foreach (var (language, written, shown) in new[] {
+                    ("ko", "떨어졌 다", "떨어졌다"), ("ko", "세게 밀 었 네", "세게 밀었네"), ("ko", "잠깐 만 밀 지마", "잠깐만 밀지마"), ("ko", "비숍 이 맞 고 있 어", "비숍 이 맞고 있어"),
+                    ("ko", "같이 가자", "같이 가자"), ("ko", "나 좀 살려 줘", "나 좀 살려 줘"), ("ko", "하는 게 낫지", "하는 게 낫지"),
+                    ("ko", "크咳咳咳咳", "ㅋㅋㅋㅋㅋ"), ("ko", "크크크 그걸 놓쳐", "ㅋㅋㅋ 그걸 놓쳐"), ("ko", "야違", "야"), ("ko", "う", ""), ("ko", "<|Event_UNK|>", ""), ("ko", "뭐야 <|Speech|>", "뭐야"),
+                    ("ko", "그", ""), ("ko", "그거 봐", "그거 봐"), ("ko", "horse", "헐"), ("ko", "5", "오"), ("ko", "5 4 3", "5 4 3"), ("ko", "no", "노"), ("ko", "", ""),
+                    ("en", "the", ""), ("en", "the end", "the end"), ("en", "y", ""), ("en", "horse", "horse"), ("en", "no", "no"), ("en", "야 go", "go"), ("zh", "嗯", ""), ("zh", "你好", "你好"), ("none", "привет", ""), ("ko", null, "") })
+                    Check(SpeechFilter.Tidy(written, language) == shown, language + " [" + written + "] became [" + SpeechFilter.Tidy(written, language) + "]");
+                foreach (string scrap in new[] { "", "야", "go", "wait" }) Check(SpeechFilter.Stray(scrap), "worth a closer look: " + scrap);
+                foreach (string words in new[] { "야호", "run away", "이리 와", "right" }) Check(!SpeechFilter.Stray(words), "words: " + words); });
+            Test("R1193 a laugh and a scream are told from words, breath, clicks and music", () => {
+                const int rate = 48000;
+                var random = new Random(3);
+                // A throat: twelve harmonics, those near `mouth` Hz the loudest, the pitch never quite still. Loudness and pitch by the second.
+                float[] Throat(double seconds, Func<double, double> loud, Func<double, double> pitch, double mouth, double shaky)
+                {
+                    var x = new float[(int)(seconds * rate)];
+                    double phase = 0, off = 0;
+                    for (int i = 0; i < x.Length; i++)
+                    {
+                        double t = (double)i / rate, hz = pitch(t) * (1 + shaky * Math.Sin(2 * Math.PI * 6 * t) + off), sum = 0;
+                        if (i % 480 == 0) off = (random.NextDouble() - .5) * shaky;
+                        phase += 2 * Math.PI * hz / rate;
+                        for (int h = 1; h <= 12; h++) sum += Math.Sin(h * phase) / (1 + Math.Pow((h * hz - mouth) / 350, 2));
+                        x[i] = (float)(sum * loud(t) * .15);
+                    }
+                    return x;
+                }
+                Cry Told(float[] x, string heard = "Speech", bool loud = false, bool word = false, bool last = true) => TalkCry.Of(x, x.Length, rate, heard, loud, word, last, out _);
+                bool Toned(float[] x, string heard = "Speech") { TalkCry.Of(x, x.Length, rate, heard, false, true, true, out bool tone); return tone; }
+
+                double Held(double t) => Math.Min(1, t * 20);
+                var scream = Throat(1.2, Held, t => 420 + 40 * t, 1300, .02);
+                Check(Told(scream) == Cry.Scream && Told(scream, "") == Cry.Scream && Told(scream, word: true) == Cry.Scream, "a scream");
+                Check(Told(scream, "Breath") == Cry.None && Told(scream, "BGM") == Cry.None, "what the recogniser has another name for");
+                var shortOne = Throat(.65, Held, t => 420, 1300, .02);
+                Check(Told(shortOne) == Cry.Scream && Told(shortOne, word: true) == Cry.None && Toned(shortOne), "a short one: a scream, but not over a syllable that was read");
+                var man = Throat(1.2, Held, t => 170, 1300, .02);
+                Check(Told(man) == Cry.None && Told(man, loud: true) == Cry.Scream, "a low one only when it is loud");
+                Check(Told(Throat(1.2, Held, t => 420, 1300, 0)) == Cry.None, "a pitch that stands still is no throat's");
+                Check(Told(Throat(1.2, Held, t => 420, 420, .02)) == Cry.None, "a flute has nothing over one kilohertz");
+
+                // Ha-ha-ha: tenths of a second, a fifth apart.
+                double Ha(double t, double apart) => t % apart < .1 ? Math.Sin(Math.PI * (t % apart) / .1) : 0;
+                var laugh = Throat(1.5, t => Ha(t, .2), t => 300 - 400 * (t % .2), 900, .02);
+                Check(Told(laugh) == Cry.Laugh && Told(laugh, "") == Cry.Laugh && Told(laugh, last: false) == Cry.Laugh, "a laugh");
+                var begun = laugh.Take(rate).ToArray();
+                Check(Told(begun) == Cry.Laugh && Told(begun, last: false) == Cry.None, "the first second of one may still become a sentence");
+                Check(Told(laugh.Take(rate / 2).ToArray()) == Cry.None, "two or three syllables are none");
+                Check(Told(Throat(3, t => Ha(t, .5), t => 300, 900, .02)) == Cry.None, "nor is a dog barking twice a second");
+                Check(Told(new float[rate], "Laughter") == Cry.Laugh, "what the recogniser calls one");
+
+                float[] Hiss(double seconds, Func<double, double> loud) => Enumerable.Range(0, (int)(seconds * rate)).Select(i => (float)((random.NextDouble() - .5) * loud((double)i / rate))).ToArray();
+                Check(Told(Hiss(1, t => 1 - t)) == Cry.None, "breath");
+                var typing = Hiss(2, t => t % .15 < .008 ? 1 : .002);
+                Check(Told(typing) == Cry.None && !Toned(typing), "a keyboard: no cry, and no syllable either");
+                Check(!Toned(new float[rate]) && Told(new float[0]) == Cry.None, "nothing at all"); });
             Test("R1193 the pieces' two voices: every piece speaks while somebody talks, is silent when nobody does, and never too loud", () => {
                 var dir = new System.IO.DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory);
                 while (dir != null && !System.IO.Directory.Exists(System.IO.Path.Combine(dir.FullName, "Assets", "Resources", "PieceVoice"))) dir = dir.Parent;

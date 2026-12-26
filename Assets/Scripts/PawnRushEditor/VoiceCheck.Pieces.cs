@@ -91,7 +91,7 @@ namespace ChessFight.PawnRush.Editor
                     live.Tick(now);
                     while (live.Next(out var saying))
                     {
-                        string text = SpeechFilter.Cover(SpeechFilter.Tidy(saying.Text));
+                        string text = saying.Cry != Cry.None ? saying.Cry.ToString() : SpeechFilter.Cover(saying.Text);
                         last = now - started;
                         if (text != "" && first < 0) first = last;
                         if (text != "") shown = text;

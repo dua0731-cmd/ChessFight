@@ -12,7 +12,8 @@ namespace ChessFight.Network
         public struct Saying
         {
             public ushort Number;    // which utterance
-            public string Text;      // as recognised, swears and all: SpeechFilter comes before anything leaves this PC
+            public string Text;      // as recognised, swears and all: SpeechFilter.Cover comes before anything leaves this PC
+            public Cry Cry;          // there was no word in it: what to show instead
             public bool Last;        // nothing more comes for it
             public bool Shout;
         }
@@ -42,6 +43,7 @@ namespace ChessFight.Network
             public float[] Sound;
             public int Rate, Count, ReadUpTo;
             public bool Ended, Shout;
+            public Cry Cry;   // what it was taken for at the last reading
         }
 
         readonly List<Utterance> waiting = new List<Utterance>();   // the last one may still be growing
@@ -163,7 +165,7 @@ namespace ChessFight.Network
             SpeechReader reader = null;
             try
             {
-                reader = SpeechReader.Open(folder, language, threads, out string why);
+                reader = SpeechReader.Open(folder, language == "none" ? "auto" : language, threads, out string why);
                 problem = why;
                 ready = reader != null;
                 double took = 0;
@@ -189,15 +191,23 @@ namespace ChessFight.Network
                     }
                     if (u == null) { wake.WaitOne(200); continue; }
                     string text = "";
+                    var cry = Cry.None;
                     if (count > u.Rate / 5)
                     {
                         var clock = System.Diagnostics.Stopwatch.StartNew();
-                        text = reader.Read(sound, count, u.Rate);
+                        text = SpeechFilter.Tidy(reader.Read(sound, count, u.Rate, out string heard), language);
+                        if (SpeechFilter.Stray(text))
+                        {
+                            cry = TalkCry.Of(sound, count, u.Rate, heard, u.Shout, text != "", last, out bool tone);
+                            if (cry == Cry.None) cry = u.Cry;   // it stays one until there are words
+                            if (cry != Cry.None || !tone) text = "";
+                        }
+                        u.Cry = cry;
                         took = clock.Elapsed.TotalSeconds;
                     }
                     lock (gate)
                     {
-                        said.Enqueue(new Saying { Number = u.Number, Text = text ?? "", Last = last, Shout = u.Shout });
+                        said.Enqueue(new Saying { Number = u.Number, Text = text, Cry = cry, Last = last, Shout = u.Shout });
                         if (last) rooms.Push(u.Sound);
                     }
                 }
@@ -216,6 +226,109 @@ namespace ChessFight.Network
             closing = true;
             wake.Set();
             worker?.Join(1500);
+        }
+    }
+
+    // Talk without words: much of what people do in this game, and the recogniser writes nothing for it, or one stray syllable.
+    public enum Cry : byte { None, Laugh, Scream }
+
+    // Told by how it goes: a scream is one long high tone, a laugh a row of short ones, a click or a hiss has no tone at all.
+    // The numbers lie between recordings and machine-made samples of cries and short words on one side, and sentences, sighs,
+    // breath and a thousand noises on the other (UI.md 16-1).
+    public static class TalkCry
+    {
+        // A scream: the seconds its tone lasts, longer where a syllable was recognised in it; its pitch in Hz (men speak at 100
+        // to 150, women at 180 to 250), unless it is loud.
+        const double Holds = .5, HoldsOver = .8, High = 250;
+        // The share of a tone that may stand quite still. That of music, bells and engines does; no throat holds a pitch so well.
+        const double Still = .75;
+        // A laugh: this many peaks in a row, so many seconds apart, the loudness down to this share between them.
+        const int Peaks = 4;
+        const double Nearest = .1, Farthest = .28, Dip = .35;
+        // The first second of a sentence can go like a laugh: before this much of it, only one that is over is taken for one.
+        const double Sure = 1.3;
+        // No word is without a vowel, and no vowel is shorter than this.
+        const double Vowel = .05;
+
+        // `heard`: the recogniser's own name for the sound. `loud`: louder than this person usually is. `word`: it wrote a
+        // syllable. `last`: nothing more comes. `tone`: somebody may have said that syllable.
+        public static Cry Of(float[] sound, int count, int rate, string heard, bool loud, bool word, bool last, out bool tone)
+        {
+            tone = false;
+            if (heard == "Laughter") return Cry.Laugh;
+            if (heard != "" && heard != "Speech") return Cry.None;   // breath, a cough, music
+            var ear = new PieceEar(rate);
+            var level = new List<float>();
+            var pitch = new List<float>();   // 0 where there is no tone
+            double top = 0, low = 0, middle = 0, high = 0;
+            for (int i = 0; i < count; i++)
+            {
+                if (!ear.Feed(sound[i])) continue;
+                level.Add((float)ear.Level);
+                pitch.Add(ear.Voiced ? (float)ear.Pitch : 0f);
+                top = Math.Max(top, ear.Level);
+                if (!ear.Voiced) continue;
+                low += ear.Power[0] + ear.Power[1];
+                middle += ear.Power[2];
+                high += ear.Power[3] + ear.Power[4] + ear.Power[5];
+            }
+            // Readings of 10 ms. A tone may break off for five of them.
+            int run = 0, gap = 0, longest = 0, steps = 0, still = 0;
+            var tones = new List<float>();
+            for (int i = 0; i < level.Count; i++)
+            {
+                if (level[i] > top * .12 && pitch[i] > 0)
+                {
+                    tones.Add(pitch[i]);
+                    run += 1 + gap;
+                    gap = 0;
+                    longest = Math.Max(longest, run);
+                    if (i == 0 || pitch[i - 1] <= 0) continue;
+                    steps++;
+                    if (Math.Abs(pitch[i] / pitch[i - 1] - 1) < .003) still++;
+                }
+                else if (run > 0 && ++gap > 5) run = gap = 0;
+            }
+            tone = longest >= Vowel * 100;
+            if (!tone || still > steps * Still) return Cry.None;
+            if ((last || count > Sure * rate) && Row(level, pitch, top) >= Peaks) return Cry.Laugh;
+            tones.Sort();
+            bool screamed = longest >= (word ? HoldsOver : Holds) * 100 && (tones[tones.Count / 2] >= High || loud);
+            // Whoever cries out opens the mouth wide: most of it lies over 1 kHz, where instruments and animals have little.
+            return screamed && high > low && high > middle * .6 ? Cry.Scream : Cry.None;
+        }
+
+        // The longest row of peaks that hold a tone and follow each other as those of a laugh do.
+        static int Row(List<float> level, List<float> pitch, double top)
+        {
+            int row = 0, best = 0, tones = 0, at = 0, before = 0;
+            double peak = 0, dip = 0;
+            bool rising = true;
+            for (int i = 0; i <= level.Count; i++)
+            {
+                double l = i < level.Count ? level[i] : 0;
+                if (l > top * .12 && pitch[i] > 0) tones++;
+                if (!rising)
+                {
+                    if (l < dip) dip = l;
+                    else if (l > Math.Max(dip / Dip, top * .12)) { rising = true; peak = l; at = i; }
+                }
+                else if (l > peak) { peak = l; at = i; }
+                else if (l < peak * Dip)
+                {
+                    if (peak > top * .18)
+                    {
+                        bool follows = row > 0 && at - before >= Nearest * 100 && at - before <= Farthest * 100;
+                        row = tones < 3 ? 0 : follows ? row + 1 : 1;
+                        best = Math.Max(best, row);
+                        before = at;
+                    }
+                    rising = false;
+                    dip = l;
+                    tones = 0;
+                }
+            }
+            return best;
         }
     }
 }

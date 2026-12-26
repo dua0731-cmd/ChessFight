@@ -878,6 +878,8 @@ Steam 연결 시 사용 가능	Available when connected to Steam	连接 Steam �
 켜면 파티와 팀의 목소리도 기물 목소리로 들립니다.	Your party and team are also heard with their pieces' voices.	开启后，小队和队伍的声音也会变成棋子的声音。	Группа и команда тоже будут звучать голосами своих фигур.
 말풍선	Speech bubbles	对话气泡	Реплики
 말한 내용을 기물 머리 위에 말풍선으로 표시합니다. 욕은 체스 기물 그림으로 가려집니다. 끄면 내가 한 말도 글자로 보내지 않습니다.	Shows what is said in a bubble over the piece. Swearing is covered with small chess pieces. When off, your own words are not sent as text either.	在棋子头顶以气泡显示所说的话。脏话会用棋子图案遮住。关闭后，你说的话也不会以文字发送。	Показывает сказанное в облачке над фигурой. Ругань закрывается фигурками. Если выключено, ваши слова тоже не отправляются текстом.
+ㅋㅋㅋㅋ	Hahaha	哈哈哈哈	Ахахаха
+으아아아!	Aaaaah!	啊啊啊啊！	А-а-а-а!
 들어 보기 목소리	Listen as	试听的声音	Голос при прослушивании
 원래 목소리	Your own voice	原声	Свой голос
 "들어 보기"를 눌렀을 때 내 목소리를 어떤 소리로 들을지 선택합니다.	Choose how "Listen" plays your voice.	选择"试听"时播放的声音。	Выберите, как звучит ваш голос при прослушивании.

@@ -1,5 +1,5 @@
 // R1193: does the speech recogniser of the bubbles start and read on this PC, without the game?
-//   csc -out:SpeechCheck.exe Tests/Speech/SpeechCheck.cs Assets/Scripts/Core/SpeechReader.cs Assets/Scripts/Core/SpeechToText.cs Assets/Scripts/Core/SpeechFilter.cs
+//   csc -out:SpeechCheck.exe Tests/Speech/SpeechCheck.cs Assets/Scripts/Core/Speech*.cs Assets/Scripts/Core/PieceVoice.cs Assets/Scripts/Core/ChessPieces.cs
 //   mono SpeechCheck.exe <the Speech folder> <a 16-bit mono .wav> [...]
 // On Windows run it with Unity's own Mono (Editor/Data/MonoBleedingEdge/bin/mono.exe), which is the player's runtime too.
 using System;
@@ -23,9 +23,9 @@ static class SpeechCheck
         {
             var sound = Wav(args[i], out int rate);
             clock.Restart();
-            string text = reader.Read(sound, sound.Length, rate);
+            string text = reader.Read(sound, sound.Length, rate, out string heard);
             Console.WriteLine(Path.GetFileName(args[i]) + ", " + ((double)sound.Length / rate).ToString("0.0") + " s, read in " + clock.ElapsedMilliseconds +
-                              " ms: [" + text + "] shown as [" + SpeechFilter.Cover(SpeechFilter.Tidy(text)) + "]");
+                              " ms: [" + text + "], " + heard + ", shown as [" + SpeechFilter.Cover(SpeechFilter.Tidy(text, "ko")) + "]");
         }
         reader.Dispose();
 
@@ -50,7 +50,7 @@ static class SpeechCheck
                 if (at < sound.Length) live.Hear(piece, piece.Length, rate, 1f, true, time);
                 live.Tick(time);
                 while (live.Next(out var s))
-                    Console.WriteLine(time.ToString("0.00") + " s, #" + s.Number + (s.Last ? " done " : " ") + (s.Shout ? "(loud) " : "") + SpeechFilter.Cover(SpeechFilter.Tidy(s.Text)));
+                    Console.WriteLine(time.ToString("0.00") + " s, #" + s.Number + (s.Last ? " done " : " ") + (s.Shout ? "(loud) " : "") + (s.Cry != Cry.None ? s.Cry.ToString() : SpeechFilter.Cover(s.Text)));
                 Thread.Sleep(18);
             }
         }

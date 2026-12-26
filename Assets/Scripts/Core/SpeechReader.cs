@@ -102,9 +102,14 @@ namespace ChessFight.Network
             return null;
         }
 
-        // What is said in these samples (-1..1); "" when nothing is.
-        public string Read(float[] samples, int count, int rate)
+        // Where these stand in SherpaOnnxOfflineRecognizerResult, the same way.
+        const int ResultText = 0, ResultEvent = 64;
+
+        // What is said in these samples (-1..1); "" when nothing is. `sound`: the model's own name for what it heard ("Speech",
+        // "Laughter", "Breath", "Cough", ...); "" when it has none.
+        public string Read(float[] samples, int count, int rate, out string sound)
         {
+            sound = "";
             if (recognizer == IntPtr.Zero || samples == null || count <= 0) return "";
             IntPtr stream = createStream(recognizer);
             if (stream == IntPtr.Zero) return "";
@@ -114,7 +119,12 @@ namespace ChessFight.Network
                 decode(recognizer, stream);
                 IntPtr result = getResult(stream);
                 if (result == IntPtr.Zero) return "";
-                try { return Text(Marshal.ReadIntPtr(result, 0)); }
+                try
+                {
+                    sound = Text(Marshal.ReadIntPtr(result, ResultEvent)).Trim('<', '|', '>');
+                    if (sound == "Event_UNK") sound = "";
+                    return Text(Marshal.ReadIntPtr(result, ResultText));
+                }
                 finally { destroyResult(result); }
             }
             finally { destroyStream(stream); }

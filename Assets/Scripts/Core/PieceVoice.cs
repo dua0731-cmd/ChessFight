@@ -262,6 +262,8 @@ namespace ChessFight.Network
         public double Pitch { get; private set; }
         public bool Voiced { get; private set; }
         public bool Onset { get; private set; }
+        // How much there is of each of the six bands.
+        public readonly double[] Power = new double[6];
 
         public PieceEar(double sr)
         {
@@ -360,7 +362,7 @@ namespace ChessFight.Network
             else shape = past[pastCount++];
             past[pastCount - 1] = shape;
             double avg = 0;
-            for (int i = 0; i < 6; i++) { shape[i] = 10 * Math.Log10(be[i] / hop + 1e-9); be[i] = 0; avg += shape[i]; }
+            for (int i = 0; i < 6; i++) { Power[i] = be[i] / hop; shape[i] = 10 * Math.Log10(Power[i] + 1e-9); be[i] = 0; avg += shape[i]; }
             avg /= 6;
             double moved = 0;
             for (int i = 0; i < 6; i++) shape[i] -= avg;

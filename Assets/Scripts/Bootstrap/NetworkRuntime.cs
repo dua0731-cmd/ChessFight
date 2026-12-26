@@ -512,7 +512,7 @@ namespace ChessFight.Game
                 string folder = System.IO.Path.Combine(Application.streamingAssetsPath, "Speech");
                 if (SpeechReader.Present(folder))
                 {
-                    speech = new SpeechToText(folder, Loc.Lang == "ko" ? "ko" : Loc.Lang == "en" ? "en" : Loc.Lang.StartsWith("zh") ? "zh" : "auto");
+                    speech = new SpeechToText(folder, Loc.Lang == "ko" ? "ko" : Loc.Lang == "en" ? "en" : Loc.Lang.StartsWith("zh") ? "zh" : "none");
                     speech.Start();
                 }
                 else Debug.Log("[ChessFight] 말풍선: 음성 인식 파일이 없어 글자 없이 점 세 개만 보임 (" + folder + ")");
@@ -527,13 +527,14 @@ namespace ChessFight.Game
             speech.Tick(Time.realtimeSinceStartupAsDouble);
             while (speech.Next(out var saying))
             {
-                string text = SpeechFilter.Cover(SpeechFilter.Tidy(saying.Text));
+                string text = saying.Cry == Cry.Laugh ? Loc.T("ㅋㅋㅋㅋ") : saying.Cry == Cry.Scream ? Loc.T("으아아아!") : SpeechFilter.Cover(saying.Text);
+                bool shout = saying.Shout || saying.Cry == Cry.Scream;
                 if (saying.Last) tally.Mine(text != "" || toldNumber == saying.Number);
                 // Nothing said in it (a cough, a key): nothing to end either.
                 if (!want || (text == "" && toldNumber != saying.Number)) continue;
                 toldNumber = saying.Number;
-                if (bubbles != null) bubbles.Say(Session.Self, saying.Number, saying.Last, saying.Shout, text);
-                Voice.Say(saying.Number, saying.Last, saying.Shout, text);
+                if (bubbles != null) bubbles.Say(Session.Self, saying.Number, saying.Last, shout, text);
+                Voice.Say(saying.Number, saying.Last, shout, text);
             }
         }
 

@@ -206,9 +206,52 @@ namespace ChessFight.Network
             return b.ToString();
         }
 
-        static readonly Regex LooseEnd = Make("([가-힣]) (다|네|요|어|아|지|야|까|고|라|자|죠)(?=$|[.?!~])");
+        // Spaces the recogniser puts inside a word ("밀 었 네", "맞 고", "나 도"): before what begins no Korean word, before what is
+        // no word by itself, and before a last syllable.
+        static readonly Regex LooseMiddle = Make("(?<=[가-힣]) (?=[었았였겠]|지[마말않]|[를을는은들고지면도만에의로랑](?: |$))"),
+                              LooseEnd = Make("(?<=[가-힣]) (?=[다네요어아야까라자죠](?:$|[.?!~]))");
 
-        // The recogniser sometimes splits off a last syllable ("떨어졌 다").
-        public static string Tidy(string text) => string.IsNullOrEmpty(text) ? "" : LooseEnd.Replace(text.Trim(), "$1$2");
+        // Letters of the languages the recogniser knows: kana, Chinese characters, Hangul.
+        const string Kana = "\u3040-\u30FF", Hanzi = "\u3400-\u9FFF\uF900-\uFAFF", Hangul = "\u1100-\u11FF\u3130-\u318F\uAC00-\uD7A3";
+        static readonly Regex NotKorean = Make("[" + Kana + Hanzi + "]+"), NotEnglish = Make("[" + Kana + Hanzi + Hangul + "]+"),
+                              NotChinese = Make("[" + Kana + Hangul + "]+"), Snigger = Make("[크킄큭ㅋ咳]{3,}"),
+                              Gaps = Make(@"(?:<\|.*?\|>|\s)+");   // and the names it has for sounds, "<|Speech|>"
+        // What it writes for wind, engines and other noise, when it is all there is ("그" for one noise in nine, and in English
+        // "y" or "the" for four in ten). Nobody says one of these alone.
+        static readonly Regex Nothing = Make("^(?:그|嗯|我|在|[b-z]|the|theah|yah|yh|oah|okah|re|and)$");
+        static readonly Regex Latin = Make("^[A-Za-z]+$");
+        // Listening for Korean it writes a short cry now and then as an English word: the cry, and what it was read as.
+        static readonly string[] Misheard =
+        {
+            "야 ya yah", "헐 hor hort hart heart hert hurt horse horll her hall", "와 wa wah", "오 o oh 5", "아 a ah", "하 ha", "흠 hm hmm", "예 yeah", "얍 yep", "가 ka car",
+            "봐 pa part", "고 go", "노 no", "굿 good could ku", "슛 shoot hoot should", "나이스 nice", "오케이 ok okay ok케", "오예 5예 5해",
+        };
+
+        static string Heard(string text)
+        {
+            foreach (string row in Misheard)
+            {
+                string[] words = row.Split(' ');
+                if (Array.IndexOf(words, text, 1) > 0) return words[0];
+            }
+            return text;
+        }
+
+        // One syllable, one short word, or none: what a noise may be read as. TalkCry looks closer at the sound of these.
+        public static bool Stray(string text) => text.Length < 2 || (text.Length < 5 && Latin.IsMatch(text));
+
+        // What the recogniser wrote, as it is shown. For a sound that is no word it may write a letter of another language
+        // ("う" for a gasp, "크咳咳" for a snigger). `language`: the one it was told to listen for (SpeechReader.Open); "none":
+        // one it does not know, whose words would all be wrong.
+        public static string Tidy(string text, string language = "auto")
+        {
+            if (string.IsNullOrEmpty(text) || language == "none") return "";
+            if (language == "ko") text = NotKorean.Replace(Snigger.Replace(text, m => new string('ㅋ', m.Length)), " ");
+            else if (language == "en") text = NotEnglish.Replace(text, " ");
+            else if (language == "zh") text = NotChinese.Replace(text, " ");
+            text = LooseEnd.Replace(LooseMiddle.Replace(Gaps.Replace(text, " ").Trim(), ""), "");
+            if (language == "ko" && text.Length < 7) text = Heard(text);
+            return Nothing.IsMatch(text) ? "" : text;
+        }
     }
 }
