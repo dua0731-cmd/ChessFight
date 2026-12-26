@@ -109,7 +109,7 @@ namespace ChessFight.RagdollLab
             armsLeft = on != null ? ArmsBack : armsLeft - dt;
             if (on == armsIn && on != null || on == null && (armsPass.Count == 0 || armsLeft > 0f)) return;
             foreach (var (arm, body) in armsPass)
-                if (arm != null && body != null) Physics.IgnoreCollision(arm, body, false);
+                if (arm != null && body != null && !PassesThrough(body)) Physics.IgnoreCollision(arm, body, false);   // (not one that is a ghost by now)
             armsPass.Clear();
             armsIn = on;
             if (on == null) return;
@@ -288,6 +288,28 @@ namespace ChessFight.RagdollLab
             }
         }
 
+        /// <summary>Which way it goes when it comes to a lip (PawnRushStepOver): one that is dragged where the hand goes, whatever it wants itself.</summary>
+        Vector3 HoldStepWay()
+        {
+            Vector3 dragged = HeldLoose ? Flat(holder.input.move) : Vector3.zero;
+            return dragged.sqrMagnitude > 0.04f ? dragged : Flat(input.move);
+        }
+
+        /// <summary>The one that holds hops onto a lip: whoever it holds goes up with it. Its weight on the grip kept the hop down, and the two stood
+        /// before the lowest stair.</summary>
+        void HoldStepsUp(float up, float seconds)
+        {
+            if (!InHold || HeldLoose) return;
+            foreach (var other in All)
+            {
+                if (!InHoldWith(other)) continue;
+                foreach (var rb in other.bodies)
+                    if (!rb.isKinematic && rb.linearVelocity.y < up) rb.linearVelocity += Vector3.up * (up - rb.linearVelocity.y);
+                other.freeFlight = Mathf.Max(other.freeFlight, seconds);
+                other.airTimer = Mathf.Max(other.airTimer, 0.1f);
+            }
+        }
+
         /// <summary>On its feet and pulling the other way than this.</summary>
         bool Braced(Vector3 way) => !heldOver && Vector3.Dot(Flat(input.move), way) < -0.3f;
 
@@ -433,10 +455,11 @@ namespace ChessFight.RagdollLab
         const float HeldFeetless = 0.2f;   // of its balance, without its feet
         const float HeldGetsUp = 900f;     // N m, while it gets up again
 
-        /// <summary>A hand of <paramref name="captor"/> has let go of this pawn: over as it is, and nobody else has it, it falls just so.</summary>
+        /// <summary>A hand of <paramref name="captor"/> has let go of this pawn: over as it is, and nobody else has it, it falls just so. Not when it was
+        /// thrown off (ReleaseHolders): a king that lay in a hand and took his step out of it was floored by his own skill.</summary>
         internal void NotifyLetGo(RagdollPawn captor)
         {
-            if (NetworkPuppet || PoseOverride != null || captor.PoseOverride != null || State != PawnState.Active || grabImmune > 0f || launched) return;
+            if (NetworkPuppet || PoseOverride != null || captor.PoseOverride != null || State != PawnState.Active || grabImmune > 0f || launched || throwsOff) return;
             if (HipsTilt < P.heldFallTilt && !heldOver || Captors() > 0) return;
             heldTimer = 0f;
             KnockCause(captor, null);

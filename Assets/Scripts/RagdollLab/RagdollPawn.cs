@@ -744,13 +744,17 @@ namespace ChessFight.RagdollLab
         /// <summary>Whoever has this pawn by a hand lets go: their joint would drag it along.</summary>
         void ReleaseHolders(float cooldown)
         {
+            throwsOff = true;
             foreach (var other in All)
             {
                 if (other == this || other == null) continue;
                 foreach (var hand in new[] { other.handL, other.handR })
                     if (hand != null && hand.HeldCollider != null && ownSet.Contains(hand.HeldCollider)) hand.Release(cooldown);
             }
+            throwsOff = false;
         }
+
+        bool throwsOff;   // the hands on it are being thrown off, by a skill or a pad: R1155 (NotifyLetGo)
 
         void FixedUpdate()
         {
@@ -3625,6 +3629,7 @@ namespace ChessFight.RagdollLab
                 // A push that lifts: let it, instead of the launch guard cutting it off.
                 freeFlight = Mathf.Max(freeFlight, 0.4f);
                 airTimer = Mathf.Max(airTimer, 0.1f);
+                holdAir = 0f;   // nor is it a leap in a hold any more (R1155: LeapsNoHigher)
             }
         }
 

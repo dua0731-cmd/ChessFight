@@ -111,6 +111,7 @@ namespace ChessFight.RagdollLab
                 foreach (var rb in bodies) rb.linearVelocity += bounce;
                 freeFlight = Mathf.Max(freeFlight, 0.4f);
                 airTimer = Mathf.Max(airTimer, 0.15f);
+                holdAir = 0f;   // (a leap out of somebody's hand is over here: R1155, LeapsNoHigher)
                 return;
             }
         }
