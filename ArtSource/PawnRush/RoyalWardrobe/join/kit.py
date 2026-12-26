@@ -41,7 +41,9 @@ def piece(near, far, px=1024, far_px=256, source=None, **more):
     """registers a maker: near, far: triangles; px, far_px: how wide its colour pictures are; source: the generated piece it takes (its own name otherwise);
     coloured=True: the maker is given every triangle's colour, too; sheet: metres of the net that is laid over it from the front (sheet() below); skin: metres of the grain of its clean skin (closed_skin() below),
     front=True: only what is seen of that from the front; calm: over how many points of its relief picture that is smoothed (calmed() below); lacquer: over how many metres
-    its lacquered body is evened out (lacquered() below); soft: metres over which hanging cloth is smoothed, its net and its outline (smoothed_cloth() below): its relief is then that net's own"""
+    its lacquered body is evened out (lacquered() below); soft: metres over which hanging cloth is smoothed, its net and its outline (smoothed_cloth() below): its relief is then that net's own; clear=True: no
+    spot shines half as wood and half as velvet, which breaks the highlight on a rail into blotches: it is wood; finer=(middle, half sizes, times): what lies in that
+    ellipsoid gets a picture that many times as fine as the rest (light.enlarged)"""
 
     def take(f):
         MAKERS[f.__name__] = f
@@ -284,8 +286,10 @@ def clean_cords(d, s, how, step, soft):
             at = at[tuple(distance_transform_edt(np.isnan(at[..., 0]), return_distances=False, return_indices=True))]
             should = map_coordinates(cord, [(at[..., 1] - Y[0]) / step, (at[..., 0] - X[0]) / step], order=1, mode="nearest") > 0.5
             is_ = metal if pic is base else pic[..., 0] > 120
-            for side in (True, False):
-                pic[(should == side) & (is_ != side)] = np.median(pic[(should == side) & (is_ == side)], axis=0)
+            usual = {side: np.median(pic[(should == side) & (is_ == side)], axis=0) for side in (True, False)}
+            off = {side: np.abs(pic.astype(np.float32) - usual[side]).sum(-1) for side in usual}  # by the picture itself: the two pictures' edges are not the same to a point
+            for side in usual:
+                pic[(should == side) & (off[side] > off[not side])] = usual[side]
         d[k + "_base"], d[k + "_how"] = base, how_
 
 
@@ -562,7 +566,7 @@ def linen_cart(s):
 # ---------------------------------------------------------------- the lanes of chests
 
 
-@piece(9000, 1600, 2048, 512)
+@piece(9000, 1600, 2048, 512, calm=5.0, clear=True)
 def chest(s):
     """the southern half of the first chest of the right lane's side, without its floor: x -3.5..7.0 (its box from -3.5 to 3.5 round the lane's middle, the lid leans out over the hinge at 3.5
     toward the wall), y 4.0..15.3 with the rim at 8.4, z 0 (the middle of a chest 17 m long) to 8.5"""
@@ -585,7 +589,7 @@ def without_floor(s):
     return S.Soup(s.P[~m], s.N[~m], s.UV[~m])
 
 
-@piece(2400, 420, 512, 128)
+@piece(5200, 600, 1024, 128, finer=((0, 0.74, 0), (0.46, 0.53, 1), 1.8))
 def tiara(s):
     """4 m wide, 2.25 high; its zero: the foot's middle"""
     return tiara_size(s)
@@ -965,6 +969,9 @@ def _key(name):
             h.update(inspect.getsource(f).encode())
     if source == "maid":
         h.update(inspect.getsource(T.rosy).encode())
+    if source == "tiara":
+        for f in (T.jewel, T.set_in):
+            h.update(inspect.getsource(f).encode())
     h.update(repr(sorted(SPEC[name].items())).encode())
     h.update(repr(T.PIECES.get(source)).encode())
     h.update(repr([T.STUFF[k] for k in T.PIECES[source][1]]).encode())
@@ -1045,7 +1052,7 @@ def make(name):
     for which in ("near", "far"):
         px = spec["px"] if which == "near" else spec["far_px"]
         near = which == "near"
-        soup, b, n, k = L.lighten(s, p.base, p.normal, p.how, spec[which], size=px, reach=reach * (1 if near else 1.6), crease=spec.get("crease", 40), angle=66 if near else 80, shape=near, light=net[0 if near else 1], relief_of=net[0] if "soft" in spec else None)
+        soup, b, n, k = L.lighten(s, p.base, p.normal, p.how, spec[which], size=px, reach=reach * (1 if near else 1.6), crease=spec.get("crease", 40), angle=66 if near else 80, shape=near, light=net[0 if near else 1], relief_of=net[0] if "soft" in spec else None, finer=spec.get("finer"))
         if soup.UV.max() > 1.001:  # the packer lets its islands and the rims between them run over the edge when the picture is too small for them
             raise SystemExit("%s: its layout does not fit into %d x %d (%s)" % (name, px, px, which))
         d.update({which + "_" + a: getattr(soup, a) for a in ("P", "N", "UV")})
@@ -1056,6 +1063,11 @@ def make(name):
         d.update({"far_" + a: d["near_" + a] for a in ("P", "N", "UV")})
         for a, w in (("base", spec["far_px"]), ("how", spec["far_px"] // 2)):
             d["far_" + a] = np.asarray(Image.fromarray(d["near_" + a]).resize((w, w), Image.LANCZOS))
+    if spec.get("clear"):
+        for which in ("near", "far"):
+            how = d[which + "_how"]
+            wood = (how[..., 0] < 60) & (how[..., 1] < 75)
+            how[(how[..., 0] < 100) & (how[..., 1] >= 75) & (how[..., 1] < 225)] = np.median(how[wood], axis=0)
     if "lacquer" in spec:
         lacquered(d, spec["lacquer"])
     if "soft" in spec:

@@ -22,7 +22,7 @@ STUFF = {
     "gold": ((28, 52, 0.42, 1.01, 0.38, 1.01), (232, 186, 106), 0.95, 0.27, 0.0),
     "thread": ((20, 52, 0.43, 1.01, 0.55, 1.01), (226, 178, 92), 0.95, 0.27, 0.0),  # the cape's gold came out more orange; its hanger is the darker brown
     "wood": ((8, 27, 0.42, 1.01, 0.12, 0.86), (97, 58, 38), 0.0, 0.24, 0.0),
-    "edge": ((8, 60, 0.0, 0.48, 0.50, 1.01), (212, 160, 84), 0.95, 0.3, 0.0),  # the pale strip along the chest's lid: brass
+    "edge": ((4, 23, 0.36, 0.67, 0.60, 1.01), (206, 157, 92), 0.95, 0.27, 0.0),  # the strip along the chest's lid and rim, metal that came out pink: brass
     "crimson": ((336, 364, 0.55, 1.01, 0.15, 0.95), (98, 21, 33), 0.0, 0.95, 0.7),
     "claret": ((318, 352, 0.50, 1.01, 0.08, 0.80), (112, 27, 58), 0.0, 0.95, 0.8),
     "ruby": ((338, 362, 0.60, 1.01, 0.25, 1.01), None, 0.0, 0.10, 0.0),
@@ -61,7 +61,7 @@ STUFF = {
 }
 # ---- piece: its takes, its stuffs in the order they are looked for, how the rest is (metal, roughness, sheen), turn about y
 PIECES = {
-    "chest": (["chest_a_trellis"], ("gold", "wood", "crimson", "edge"), (0, 0.8, 0.3), 0),
+    "chest": (["chest_a_trellis"], ("edge", "gold", "wood", "crimson"), (0, 0.8, 0.3), 0),
     "king_robe": (["king_robe_b_pixal", "king_robe_b_trellis"], ("thread", "claret", "fur"), (0, 0.8, 0.2), 0),
     "bishop_robe": (["bishop_robe_b_trellis", "bishop_robe_b_pixal"], ("gold", "ivory"), (0, 0.8, 0.2), 0),
     "knight_uniform": (["knight_uniform_b_trellis", "knight_uniform_b_pixal"], ("gold", "wool"), (0, 0.85, 0.2), 0),
@@ -220,6 +220,9 @@ def jewel(base, pearl, places):
     seen, c = C.hsv(base), C.linear(base)
     gold = share(seen, (22, 54, 0.47, 1.01, 0.30, 1.01)) * (1 - pearl)
     ruby = share(seen, (332, 370, 0.58, 1.01, 0.10, 1.01)) * (1 - gold) * (1 - pearl)
+    clean = set_in(places, gold, ruby)
+    odd = (np.abs(clean[0] - gold) > 0.5) | (np.abs(clean[1] - ruby) > 0.5)  # their own light and dark is the other stuff's
+    gold, ruby = clean
     w = {"silver": np.clip(1 - pearl - gold - ruby, 0, 1), "gold": gold, "ruby": ruby, "pearl": pearl.astype(np.float32)}
     out, how = np.zeros_like(c), np.zeros(base.shape, np.float32)
     for k, m in w.items():
@@ -227,7 +230,7 @@ def jewel(base, pearl, places):
         on = m > 0.8
         if on.sum() < 200:
             continue
-        light = c.mean(2) / max(float(np.median(c.mean(2)[on & (base.max(2) > 8)])), 1e-4)
+        light = np.where(odd, 1, c.mean(2) / max(float(np.median(c.mean(2)[on & (base.max(2) > 8)])), 1e-4))
         print("   %-7s %4.1f %%" % (k, 100 * on.mean()))
         tint = np.clip(light, 0.05 if k == "ruby" else 0.6, 2.5)[..., None] ** keep * C.linear(np.array(to))
         if k == "ruby":
@@ -236,6 +239,33 @@ def jewel(base, pearl, places):
         out += m[..., None] * tint
         how += m[..., None] * np.float32([metal, rough_, k == "ruby"])
     return C.srgb8(out), (np.clip(how, 0, 1) * 255 + 0.5).astype(np.uint8)
+
+
+def set_in(places, gold, ruby):
+    """(gold, ruby) of the tiara with clean edges, by its shape: a stone ends in the furrow before its ring, the ring on the plate it stands on. By their colours alone flecks of
+    the one lie in the other there, and from near the ring looks like a saw"""
+    gold, ruby = gold.copy(), ruby.copy()
+    for side in (1, -1):
+        z = np.nan_to_num(places[..., 2] * side, nan=-1.0)
+        own = places[(ruby > 0.8) & (z > 0)][:, :2]
+        lo, hi = np.percentile(own, (1, 99), axis=0)
+        u = np.nan_to_num((places[..., :2] - (lo + hi) / 2) / ((hi - lo) / 2), nan=9.0)
+        r, way = np.hypot(u[..., 0], u[..., 1]), np.arctan2(u[..., 1], u[..., 0])
+        here = (z > 0) & (r < 1.7)
+        plate = np.median(z[here & (r > 1.5) & (np.abs(way + math.pi / 2) > 1)])
+        top = np.percentile(z[here & (gold > 0.8) & (r > 1.1) & (r < 1.3)], 99)  # below it the foot stands farther out, which is silver
+        ends = []
+        for of in (here & (r > 0.9) & (r < 1.15), here & (gold > 0.8) & (r > 1.15) & (z > plate + 0.01)):
+            k = np.flatnonzero(of)
+            q, h, bin_ = r.flat[k], z.flat[k], ((way.flat[k] + math.pi) / math.tau * 71.999).astype(int)
+            end = [np.median(q[m][h[m] <= np.percentile(h[m], 6)]) if not ends else np.percentile(q[m], 98) for m in (bin_ == b for b in range(72))]
+            a = np.arange(1, 5) * ((np.arange(72) + 0.5) / 72 * math.tau - math.pi)[:, None]
+            fit = np.linalg.lstsq(np.hstack([np.ones((72, 1)), np.cos(a), np.sin(a)]), np.array(end), rcond=None)[0]
+            a = np.arange(1, 5) * way[here][:, None]
+            ends.append(np.hstack([np.ones((len(a), 1)), np.cos(a), np.sin(a)]) @ fit)
+        stone = r[here] <= ends[0]
+        ruby[here], gold[here] = stone, ~stone & (r[here] < ends[1] + 0.03) & (z[here] > plate + 0.004) & (z[here] < top + 0.003)
+    return gold, ruby
 
 
 def across(a, own):
@@ -326,6 +356,8 @@ def dressed(base, stuffs, rest, shine=None):
         w = share(seen, where)
         if k == "gold" and shine is not None:  # brass that came out brown is still metal
             w = np.maximum(w, np.clip((shine - 0.62) / 0.2, 0, 1) * share(seen, (2, 62, 0.25, 1.01, 0.25, 1.01)))
+        if k == "edge":  # wood as pale as that is not metal
+            w = w * np.clip((shine - 0.5) / 0.2, 0, 1)
         w = np.minimum(w, left)
         m = w > 0.7
         n = int(m.sum())

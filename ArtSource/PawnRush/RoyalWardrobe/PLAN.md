@@ -17,7 +17,7 @@
 
 | 무엇 | 어디 |
 |---|---|
-| 부품 75개(옷 8벌, 티아라, 반지, 다리미, 메이드, 샹들리에, 왕관, 왕홀, 가위 …)를 757곳에. 가까이 2,584,842 · 멀리 623,098 삼각형 | `Assets/Resources/RoyalWardrobe/Models/*.fbx`, 자리 표 `dressing.txt` |
+| 부품 75개(옷 8벌, 티아라, 반지, 다리미, 메이드, 샹들리에, 왕관, 왕홀, 가위 …)를 757곳에. 가까이 2,779,513 · 멀리 632,934 삼각형 | `Assets/Resources/RoyalWardrobe/Models/*.fbx`, 자리 표 `dressing.txt` |
 | 회색 상자에 입히기, 가까운 모델과 먼 모델 바꾸기, 사진기가 모델 속으로 들어가지 않게 막는 벽(`CameraShells`) | `RoyalWardrobeDressing.cs` |
 | 방 전용 셰이더: 벨벳 결, 금속, 보석, 바닥에 비친 모습과 옷장 등의 긴 빛줄기, 모서리의 어둠, 튀는 빛 | `Shaders/RoyalWardrobeLit.shader` |
 | 등 290여 개(샹들리에, 벽 촛불, 옷장 등, 신호등)와 방의 색 | `RoyalWardrobeLighting.cs`, 자리와 세기는 `lamps.txt`, 그림자 등은 `SharpLamp.prefab` |
@@ -52,6 +52,8 @@
 | 진주 벽 | 벽보다 10 cm 안쪽 | 진주가 튀어나올 자리 |
 | 보석 상자의 끝 벽 바깥쪽 | 12 ~ 19 cm 안쪽 | 상자의 들어간 판 |
 | 열린 쪽 뚜껑 밑 호두나무 기둥과 금색 덮개 | 벽 안으로 10 cm, 밖으로 30 cm, 위로 50 cm | 뚜껑 모서리가 떠 보이지 않게 |
+| 큰 트렁크 남쪽 문 양옆의 신호등 기둥 | 받침이 문 안쪽으로 13 cm | 신호 구슬이 기둥 위에 앉게 |
+| 신호 구슬 다섯(트렁크 남쪽 문의 넷, 귀걸이 기둥의 하나) | 17 ~ 55 cm 옮김. 보이는 구슬만, 신호가 바뀌는 때는 그대로 | 회색 상자에서는 문 모서리에서 둘이 서로 겹치고, 귀걸이의 것은 기둥 위에 떠 있다. 옮긴 거리는 `course.py`의 `MOVED`, 자리 표의 `move` 줄 |
 | 문 옆 벽 | 28 cm 앞 | 문기둥 |
 | 다림판 북쪽 끝의 털 깃 | 지나갈 수 있다 | 장식 |
 | 홀 바닥의 기둥과 장식장, 옷장 갤러리의 기둥 | 24 ~ 44 cm 앞 | 회색 상자의 기둥도 단단하지 않다(홀 바닥은 떨어진 폰만 지난다) |
@@ -74,9 +76,10 @@
 | | `quicklook.py w1,w2,…` · `photo.py` | 유니티 밖 미리보기(3초 · 2분 반) |
 | | `fights.py 장면` | 겹쳐서 떨리는 면 찾기 |
 | | `touch.py feet` · `sides` · `backs` | 발이 묻히거나 뜨는 곳 · 몸이 벽에 묻히는 곳 · 속이 들여다보이는 곳 |
+| | `shader_flat.py` · `pc/shader_time.ps1` | 셰이더의 한 꼴을 한 장으로 펴서 DirectX 11 컴파일러가 걸리는 시간을 잰다. `RoyalWardrobeLit`를 고치면 다시 잰다(지금 3.6초, 고치기 전 56초) |
 
 **dy의 PC에서**(`join/pc/`): `wardrobe_queue.ps1`이 `steps.txt`를 되풀이해 읽고 `wardrobe_pass.ps1`을 부른다. 게임이 켜져 있으면 기다리고, 공용 사본 `C:\cf-pr5\ChessFight`를 빌렸다가 `back`으로 그대로 돌려준다.
-`take`(사본을 커밋에 세움) → `put`(모델 묶음 풀기) → `open` → `shots`(사진, `-Pawns` `-Layers` `-Sounds` `-Tries`) · `check`(맵 자체 검사) · `clip`(카메라) · `bots` · `build`(시험용 게임) · `built`(그 게임에서 봇을 찍음, `-Keep`이면 사진을 모두 남김) · `film`(그 사진에서 고른 곳을 묶음) · `store`(LFS 파일을 GitHub 저장소로 올림) → `back`.
+`take`(사본을 커밋에 세움) → `put`(모델 묶음 풀기) → `open` → `shots`(사진, `-Pawns` `-Layers` `-Sounds` `-Tries`) · `check`(맵 자체 검사) · `clip`(카메라) · `bots` · `build`(시험용 게임) · `built`(그 게임에서 봇을 찍음, `-Keep`이면 사진을 모두 남김) · `film`(그 사진에서 고른 곳을 묶음) · `shader`(셰이더가 컴파일되는 시간) · `store`(LFS 파일을 GitHub 저장소로 올림) → `back`.
 
 원화에서 잰 색: 상자 벨벳 (137,35,41), 다림판 예복 (124,34,56) ~ (133,40,60). 따뜻한 촛불 아래에서는 진홍이 주황으로 바뀌어서 타일의 채도를 미리 낮춰 두었다.
 

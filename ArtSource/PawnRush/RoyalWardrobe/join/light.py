@@ -6,7 +6,8 @@ with one picture more: what is metal and how rough it is.)
 import bpy
 import numpy as np
 import soup as S
-from scipy import ndimage
+from scipy import ndimage, sparse
+from scipy.sparse import csgraph
 
 
 def _mesh(name, s, uv=True):
@@ -136,6 +137,26 @@ def layers(uv, wide=1024):
     return layer
 
 
+def enlarged(o, centre, half, times):
+    """the islands of an object's layout that lie mostly inside an ellipsoid (its middle and half sizes in the piece's own metres), made `times` as wide: that much finer
+    a picture there, the packer makes room for them"""
+    n = len(o.data.polygons)
+    uv, at, P = np.empty(6 * n, np.float32), np.empty(3 * n, np.int32), np.empty(3 * len(o.data.vertices), np.float32)
+    o.data.uv_layers[0].data.foreach_get("uv", uv)
+    o.data.loops.foreach_get("vertex_index", at)
+    o.data.vertices.foreach_get("co", P)
+    uv, P = uv.reshape(-1, 3, 2), P.reshape(-1, 3)[at].reshape(-1, 3, 3)
+    q = np.unique(np.round(uv.reshape(-1, 2) * 1e5).astype(np.int64), axis=0, return_inverse=True)[1].reshape(-1, 3)
+    a, b = np.concatenate([q[:, 0], q[:, 1]]), np.concatenate([q[:, 1], q[:, 2]])
+    island = csgraph.connected_components(sparse.coo_matrix((np.ones(len(a)), (a, b)), (q.max() + 1,) * 2), directed=False)[1][q[:, 0]]
+    area = np.linalg.norm(np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]), axis=1)
+    inside = np.linalg.norm((P.mean(1) - np.float32(centre)) / np.float32(half), axis=1) < 1
+    wide = np.where(np.bincount(island, area * inside) > 0.5 * np.bincount(island, area), times, 1.0)[island]
+    middle = np.stack([np.bincount(island, uv[..., k].mean(1)) for k in (0, 1)], 1)[island] / np.bincount(island)[island][:, None]
+    uv = middle[:, None] + (uv - middle[:, None]) * wide[:, None, None]
+    o.data.uv_layers[0].data.foreach_set("uv", uv.astype(np.float32).ravel())
+
+
 def filled(a, known):
     """what is not known takes the nearest that is: no black from between the islands creeps into the smaller copies of a picture"""
     if known.all() or not known.any():
@@ -149,10 +170,10 @@ def filled(a, known):
 LOOKS = ((1, True), (2, True), (4, True), (1, False), (4, False))
 
 
-def lighten(high, base, normal, how, tris, size=1024, reach=0.05, crease=40, angle=66, samples=4, shape=True, light=None, relief_of=None):
+def lighten(high, base, normal, how, tris, size=1024, reach=0.05, crease=40, angle=66, samples=4, shape=True, light=None, relief_of=None, finer=None):
     """high: a dense soup; base, normal, how: its pictures (bytes; colour, OpenGL normals or None, metal and polish) -> (light soup, colour, normals, how): the
     colour `size` wide, the others half of it; shape: whether the normal picture is wanted; light: a soup to be reduced in place of the dense one; relief_of: a soup close
-    round it whose shape the normal picture shows, in place of the dense one's"""
+    round it whose shape the normal picture shows, in place of the dense one's; finer: (middle, half sizes, times) of a part that gets a finer picture"""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"
@@ -187,6 +208,11 @@ def lighten(high, base, normal, how, tris, size=1024, reach=0.05, crease=40, ang
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.uv.select_all(action="SELECT")
     bpy.ops.uv.average_islands_scale()
+    if finer:
+        bpy.ops.object.mode_set(mode="OBJECT")
+        enlarged(lo, *finer)
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.uv.select_all(action="SELECT")
     for rim in (6, 4, 3, 2, 1.5, 1):  # the packer runs over the picture's edge when islands and rims are too many for it: then narrower rims
         bpy.ops.uv.pack_islands(margin=rim / size, margin_method="FRACTION", rotate=True)
         bpy.ops.object.mode_set(mode="OBJECT")

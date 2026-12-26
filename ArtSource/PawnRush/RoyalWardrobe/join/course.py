@@ -110,6 +110,12 @@ def cup(at, wide, tall):
     return turned([(0.42 * r, 0), (0.42 * r, 0.12 * tall), (0.26 * r, 0.3 * tall), (0.26 * r, 0.42 * tall), (0.7 * r, 0.62 * tall), (r, 0.94 * tall), (r, tall), (0.86 * r, tall), (0.6 * r, 0.8 * tall), (0.0, 0.72 * tall)], "brass", at, fine(18, 8))
 
 
+def signal_post(at=(0, 0, 0), size=(1, 1, 1)):
+    """a gold post for a signal's ball, a round dish on it: the edge of the generated cup is ragged where the generated ball was cut out, and many of these balls show only now and then"""
+    dish = turned([(0.205, 1.715), (0.236, 1.735), (0.246, 1.765), (0.236, 1.795), (0.212, 1.8), (0.196, 1.786), (0.0, 1.786)], "brass", n=fine(28, 12))
+    return use("signal_post", at=at, size=size) + put(dish, at, size=size)
+
+
 # ---------------------------------------------------------------- joinery that comes more than once
 
 
@@ -730,17 +736,25 @@ for _i in range(4):
 # ---- east 3: the big trunk
 
 
+TRUNK_POST = 1.62  # from the middle of the trunk's southern doorway (3 m wide) to its posts
+# the cues' balls that would float beside what carries them now, and how far each goes (RoyalWardrobeDressing.cs moves them, only what is seen): the trunk's own from the
+# doorway's walls onto its posts, the scepter's, which blink now and then, from its corners onto the walls beside; the earrings' down into the gold neck of their post
+MOVED = {"Cue earrings": (0, -0.17, 0)}
+for _s, _side in ((-1, "W"), (1, "E")):
+    MOVED["RW trunk shell/Cue trunk S" + _side] = (-_s * (1.85 - TRUNK_POST), 0, 0)
+    MOVED["Cue scepter NE" + _side] = (_s * 0.55, 0, 0)
+
+
 def trunk():
     """the trunk's walls over its floor, that shake while it is shut; about the middle of its floor"""
     long, tall = 12.5, 2.2
     out = []
     for s in (-1, 1):
         out += both_walls(s)
-        for z, high in ((long / 2 - 0.2, tall), (-long / 2 + 0.2, 1.3)):  # its ends beside the doorways: the south one whole, the north one low
-            x = s * (1.5 + INSIDE) / 2
-            out += put(leather(INSIDE - 1.5, high), (x, 0, z))
-        for z in (long / 2 - 0.2, -long / 2 + 0.2):
-            out += cup((s * 1.85, tall - 0.02, z), 0.42, 0.1)
+        south, north = long / 2 - 0.2, -long / 2 + 0.2
+        for x, z, high in ((TRUNK_POST, south, tall), (1.5, north, 1.3)):  # its ends beside the doorways: the south one whole, a gold post on its edge, the north one low
+            out += put(leather(INSIDE - x, high), (s * (x + INSIDE) / 2, 0, z))
+        out += signal_post((s * TRUNK_POST, 0, south), (1, 1.23, 1)) + cup((s * 1.85, tall - 0.02, north), 0.42, 0.1)  # each carries one of the trunk's lights
     return out
 
 
@@ -872,7 +886,7 @@ for _i in (1, 2):
 def shear_boss():
     """the round over the screw, six metres wide, on its walnut foot, a signal's post on it; about the foot. One walks on it: its top lies where the feet stand"""
     top = FLOOR + 0.03
-    return put(use("shears_foot"), size=(1, top / 7.42, 1)) + use("signal_post", at=(0, top, 0))
+    return put(use("shears_foot"), size=(1, top / 7.42, 1)) + signal_post((0, top, 0))
 
 
 for _n, _lo, _hi in boxes("RW shears boss [0-9]+"):
@@ -880,7 +894,7 @@ for _n, _lo, _hi in boxes("RW shears boss [0-9]+"):
     fixed("shear_boss", (0, 0, _c[2]), ("RW shears (boss|screw post|screw head|screw lamp post)",), shear_boss)
 for _n, _lo, _hi in boxes("RW shears lamp post"):
     _c = (_lo + _hi) / 2
-    fixed("signal_post", (_c[0], _lo[1], _c[2]), ("RW shears lamp post",), lambda: use("signal_post"))
+    fixed("signal_post", (_c[0], _lo[1], _c[2]), ("RW shears lamp post",), signal_post)
 
 # ---------------------------------------------------------------- course 4: the rails of robes, the ironing board between them
 
@@ -1036,9 +1050,9 @@ for _o in grey().objects:
     _P = grey().triangles(_o)[0].reshape(-1, 3)
     _c, _wide = (_P.min(0) + _P.max(0)) / 2, float(np.ptp(_P[:, 0]))
     if _n.startswith("Cue scepter SE"):  # over the low wall of the earrings' chest: on a post
-        fixed("cue_post", (_c[0], 7.55, _c[2]), (), lambda: use("signal_post", size=(0.8, 0.56, 0.8)))
-    elif _n.startswith("Cue scepter NE"):  # over the trunk's porch
-        fixed("cue_post_high", (_c[0], 7.2, _c[2]), (), lambda: use("signal_post", size=(1.0, 1.36, 1.0)))
+        fixed("cue_post", (_c[0], 7.55, _c[2]), (), lambda: signal_post(size=(0.8, 0.56, 0.8)))
+    elif _n.startswith("Cue scepter NE"):  # on the trunk's wall, beside the post that carries the trunk's own light
+        fixed("cue_cup_small", tuple(_c + MOVED[_n]), (), lambda: cup((0, -0.32, 0), 0.30, 0.2))
     elif _n.startswith(("Cue scepter", "Cue crown")):
         fixed("cue_cup_%d" % round(_wide * 100), (_c[0], _c[1], _c[2]), (), lambda w=_wide: cup((0, -w / 2 - 0.12, 0), w * 1.05, 0.2))
 

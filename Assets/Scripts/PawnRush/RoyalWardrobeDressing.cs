@@ -21,6 +21,8 @@ namespace ChessFight.PawnRush
     //                                                                      that object's frame; it moves and stretches with it
     //     grey <model or *> <name>                                         a grey piece the model covers; a '#' at its end
     //                                                                      stands for any number
+    //     move <x> <y> <z> <path>                                          a cue's ball set that far aside, onto the post or cup
+    //                                                                      the models have for it (nobody touches it)
     // One mesh is drawn in many places (a wardrobe bay, a garment set, a ladder): the FBX files under Models/ hold every model once,
     // as an object of its name, and the same under LOD/ for its far copy.
     //
@@ -120,6 +122,13 @@ namespace ChessFight.PawnRush
                 {
                     var w = line.Split(new[] { ' ' }, 3);
                     if (w.Length == 3 && there.Contains(w[1])) grey.Add(w[2]);
+                }
+                else if (line.StartsWith("move ", StringComparison.Ordinal))
+                {
+                    var w = line.Split(new[] { ' ' }, 5);
+                    var ball = w.Length == 5 ? Host(w[4]) : null;
+                    if (ball != null) ball.localPosition += new Vector3(Number(w[1]), Number(w[2]), Number(w[3]));
+                    else lacking.Add(line);
                 }
             }
             if (Models == 0) return;

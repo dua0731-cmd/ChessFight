@@ -24,8 +24,8 @@ GROUPS = {
     ),
     "wall": dict(door=1024, pillar=1024, column=1024, chandelier=1024, newel=512, baluster=256, round_window=512, wall_light=512, candelabra=512),
     "lanes": dict(
-        chest=2048, pearl_wall=1024, crown=1024, scepter=1024, linen_cart=1024, shears_foot=1024, table=1024, tiara=512, ring=512, hatbox_post=512, hatbox_rose=512,
-        hatbox_cream=512, staff=512, staff_pivot=512, earring=256, earring_post=512, trunk_wall=1024, trunk_door=512, ladder=512, hatch=512, signal_lamp=256, signal_post=256,
+        chest=2048, pearl_wall=1024, crown=1024, scepter=1024, linen_cart=1024, shears_foot=1024, table=1024, tiara=1024, ring=512, hatbox_post=512, hatbox_rose=512,
+        hatbox_cream=256, staff=512, staff_pivot=512, earring=256, earring_post=512, trunk_wall=1024, trunk_door=512, ladder=512, hatch=512, signal_lamp=256, signal_post=256,
         shears_blade=512, shears_handle=512, small_maid=1024,
     ),
     "chamber": dict(

@@ -369,6 +369,7 @@ def table(has=None):
             ) not in seen:
                 seen.add((model, name))
                 lines.append("grey %s %s" % (model, name))
+    lines += ["move %s %s" % (n3([x, y, -z]), path) for path, (x, y, z) in W.MOVED.items()]
     path = GAME + "/dressing.txt"
     write(path, ("\n".join(lines) + "\n").encode())
     meta(path, "text")
