@@ -9,7 +9,7 @@ namespace ChessFight.RagdollLab
     /// While the pawn wears a chess piece's model (RagdollPawn.Piece), PoseAsPiece poses it instead.
     /// </summary>
     [DefaultExecutionOrder(100)]
-    public class RagdollVisualSync : MonoBehaviour
+    public partial class RagdollVisualSync : MonoBehaviour
     {
         [Serializable]
         public struct Entry
@@ -55,8 +55,10 @@ namespace ChessFight.RagdollLab
         const float PieceArmSwing = 0.35f;
         const float PieceArmMost = 30f;
         const float PieceArmDraw = 1.5f;
+        const float PieceReachEase = 0.1f;   // R1155: s from calm to reaching and back
         static readonly string[] PieceMarks = { "LeftShoulder", "LeftWrist", "RightShoulder", "RightWrist", "LeftFoot", "RightFoot" };
         bool pieceLook;
+        internal bool WearsPiece => pieceLook;
         Vector3[] restAt;          // per arm and foot entry: its body at rest, in this transform's space
         Vector3[] restInParent;    // per arm and hand entry: the arm body at rest in the chest's space;
                                    // per foot entry: the foot body at rest in the hips' space
@@ -68,6 +70,7 @@ namespace ChessFight.RagdollLab
         Vector3[] handRest;        // per hand entry: the hand body at rest in its arm body's space
         readonly Quaternion[] armDrawn = new Quaternion[2];   // this frame's drawn arm, left and right
         float rightShare;                                     // how free the drawn sword arm is (RightArmFree, eased off)
+        float reachShare;                                     // and both arms, reaching for something (ArmsReach, eased both ways)
 
         void Awake() => Setup();
 
@@ -188,14 +191,18 @@ namespace ChessFight.RagdollLab
         {
             // A per-screen hit stop (R111, online): the picture holds still while the bodies go on.
             if (pawn.VisualHeld) return;
-            if (pieceLook)
-            {
-                PoseAsPiece();
-                Posed?.Invoke();
-                return;
-            }
-            PoseAsPawn();
+            ReadyGrips();
+            if (aheadIn != Time.frameCount) Pose();   // (else one who holds this pawn has had it posed: RagdollVisualSync.Grip.cs)
+            aheadIn = -1;
+            posedIn = Time.frameCount;
+            DrawGrips();
             Posed?.Invoke();
+        }
+
+        void Pose()
+        {
+            if (pieceLook) PoseAsPiece();
+            else PoseAsPawn();
         }
 
         void PoseAsPawn()
@@ -230,8 +237,10 @@ namespace ChessFight.RagdollLab
             Quaternion hipsTurn = hips.rotation;
             Quaternion chest = Quaternion.Slerp(hipsTurn, chestBody.rotation, PieceWaistBend);
             Vector3 waist = chestBody.position;
-            // Reaching for something the arms go where their bodies are; otherwise they are calmed (R145).
-            bool reaching = pawn.ArmsStretched || pawn.Grabbing;
+            // Reaching for something the arms go where their bodies are; otherwise they are calmed (R145). R1155: from the reach
+            // on, not only once a hand holds, and over a moment both ways. Sword Fight, which poses its own arms, as it was.
+            float reachNow = pawn.ArmsStretched || pawn.ArmsReach ? 1f : 0f;
+            reachShare = pawn.ArmsStretched || pawn.PoseOverride != null ? reachNow : Mathf.MoveTowards(reachShare, reachNow, Time.deltaTime / PieceReachEase);
             // The sword arm is drawn free at once (the sword is in its hand) and calmed again over a moment.
             rightShare = pawn.RightArmFree ? 1f : Mathf.MoveTowards(rightShare, 0f, Time.deltaTime / 0.12f);
             for (int i = 0; i < entries.Length; i++)
@@ -261,13 +270,13 @@ namespace ChessFight.RagdollLab
                             float k = 1f;
                             float reach = Vector3.Distance(a.position, bodies[e.driverA + 1].position) / restLength[i];
                             if (pawn.ArmsStretched) k = Mathf.Max(1f, reach);
-                            else if (pawn.Grabbing) k = Mathf.Clamp(reach, 1f, PieceArmDraw);
+                            else if (reachShare > 0f) k = Mathf.Lerp(1f, Mathf.Clamp(reach, 1f, PieceArmDraw), reachShare);
                             Quaternion inChest = Quaternion.Inverse(chestBody.rotation) * a.rotation;
                             // 10-25 (승규 님: "이 모션이랑 팔 각도를 자연스럽게"): a sword arm goes all the way with its cut.
                             // 10-26: and a skill's free arm with its pose (LeftArmShare); each eases back to calm, so the
                             // arm does not pop down when a skill lets it go.
-                            float share = e.driverA == (int)BodyId.ArmR ? rightShare : pawn.LeftArmShare;
-                            if (!reaching && share < 1f)
+                            float share = Mathf.Max(reachShare, e.driverA == (int)BodyId.ArmR ? rightShare : pawn.LeftArmShare);
+                            if (share < 1f)
                             {
                                 Quaternion swing = Quaternion.Slerp(Quaternion.identity, Quaternion.Inverse(armRest[i]) * inChest, PieceArmSwing);
                                 Quaternion calm = armRest[i] * Quaternion.RotateTowards(Quaternion.identity, swing, PieceArmMost);
@@ -287,12 +296,15 @@ namespace ChessFight.RagdollLab
                             // Held to the arm, as far along it as the hand ball is (out on a hold while climbing).
                             Transform armBody = bodies[e.driverA - 1].transform;
                             Quaternion arm = armDrawn[e.driverA == (int)BodyId.HandL ? 0 : 1];
-                            Vector3 along = Quaternion.Inverse(armBody.rotation) * (a.position - armBody.position);
                             // R145: at the stub's end unless the arm reaches (then the stub is drawn out to it, up to
                             // PieceArmDraw while dragging).
-                            if (!reaching) along = handRest[i];
-                            else if (!pawn.ArmsStretched && along.magnitude > handRest[i].magnitude * PieceArmDraw)
-                                along = along.normalized * handRest[i].magnitude * PieceArmDraw;
+                            Vector3 along = handRest[i];
+                            if (reachShare > 0f)
+                            {
+                                Vector3 reached = Quaternion.Inverse(armBody.rotation) * (a.position - armBody.position);
+                                if (!pawn.ArmsStretched) reached = Vector3.ClampMagnitude(reached, along.magnitude * PieceArmDraw);
+                                along = Vector3.Lerp(along, reached, reachShare);
+                            }
                             e.bone.SetPositionAndRotation(
                                 waist + chest * (restInParent[i] + pieceShift[i]) + arm * (along + handInArm[i] * e.positionOffset - pieceShift[i]),
                                 arm * handInArm[i] * e.rotationOffset);

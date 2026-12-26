@@ -206,7 +206,7 @@ namespace ChessFight.RagdollLab
         }
 
         RagdollVisualSync visualSync;
-        RagdollVisualSync VisualSync => visualSync != null ? visualSync : visualSync = GetComponent<RagdollVisualSync>();
+        internal RagdollVisualSync VisualSync => visualSync != null ? visualSync : visualSync = GetComponent<RagdollVisualSync>();
 
         void Part(PrimitiveType shape, Vector3 at, Vector3 size)
         {

@@ -29,13 +29,12 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 ## 0. 최근 기록 (최근 열 개 안팎)
 
-> **R1155(이어서) · 2026-12-26 · 적 붙잡기 모션 다듬기 (까닭만 찾고 멈춤: 문서만 바뀜, 게임 코드와 프로토콜 v112 그대로, 작업 브랜치 `claude/project-thread-b40ojy`, main 밖):** dy "우선 간단하게 팀원이 말한 버그 고치기랑, 적을 붙잡을 때 팔이 적에 닿아있는게 아니라 너무 공중에 떠있는 모습인데 그 두개만 먼저 고치고 더 개선시킬게 있는지 볼까?" (성한 님이 말한 버그: 폰 말고 다른 기물은 잡기 자세에서 팔이 앞으로 안 뻗는다). dy 말로 여기서 멈췄다. 이어서 하라고 하면 아래부터 한다.
-> - **① 다른 기물의 팔이 안 뻗는 까닭(코드로 확인):** `RagdollVisualSync.PoseAsPiece`는 기물의 팔을 차분하게 그린다(R145: 팔 몸체가 도는 각도의 35 %, 많아야 30도). 이것이 풀리는 때가 `ArmsStretched || Grabbing`뿐인데 `Grabbing`은 손이 이미 무엇을 잡은 뒤에만 참이다. 그래서 잡기 키를 누르고 뻗는 동안은 팔이 몸 옆에 묶인다. 폰은 `PoseAsPawn`으로 그려서 멀쩡하다. 호스트가 아닌 PC에서는 손 관절이 없어 `Grabbing`이 늘 거짓이라, 잡고 있는 동안에도 안 뻗는다.
-> - **① 고칠 방향:** `RagdollPawn`에 "뻗는 자세이거나 잡고 있다"는 읽기를 하나 두고, 남의 화면에서는 `netGrabbing`을 쓴다. 0.1초쯤에 걸쳐 풀고 되돌린다. 달릴 때의 차분한 팔(R145)은 그대로 둔다. 아직 못 잡고 뻗기만 하는 것은 스냅샷에 안 실린다. 플래그 8비트가 다 찼고, 상태값 3을 보내면 `RagdollWire`가 스냅샷을 통째로 버린다. 두 팔 몸체가 함께 앞을 보는 것으로 알아내거나(달릴 때는 번갈아 흔들려 그렇게 안 된다) 프로토콜을 올린다.
-> - **② 손이 적에게서 떠 보이는 까닭(짐작, 아직 안 쟀다):** 손은 몸에서 5 cm 안에 들면 그 자리에 굳고 그 틈이 끝까지 남는다. 충돌체는 모든 기물이 폰의 것인데 보이는 몸은 더 가늘거나 크다. 기물의 장갑은 자기 어깨를 축으로 돌아서 실제 손 자리와 다르다. 잡은 팔과 빈 손은 적이 아니라 그냥 앞쪽 위를 향한다(`ReachPose`).
-> - **② 고칠 방향:** 그림만 고친다. 잡힌 쪽을 그린 다음에, 잡은 손의 장갑을 상대의 보이는 겉면에 붙이고 팔을 거기까지 늘여 그린다(기존 stretch 도우미). 빈 손도 함께 붙인다. 남의 화면에서는 `NearestHeld`로 짝을 찾는다.
-> - **③ 그다음:** 고치기 전후를 그림이나 영상으로 보여 주고, 더 고칠 것을 목록으로 보여 준 뒤 dy가 고른 것만 한다.
-> - **건드리지 말 것:** 소드 파이트도 오른쪽 클릭을 `input.grab`으로 쓴다(모아 베기, R1114). 그 팔 그림은 그대로여야 한다(§4 16번).
+> **R1155(이어서) · 2026-12-26 · 적 붙잡기 모습: 모든 기물이 팔을 뻗고, 장갑이 적의 몸에 닿는다 (게임 코드 · 자동 점검 · 문서, 그림만 바뀜, 프로토콜 v112 그대로, 작업 브랜치 `claude/project-thread-b40ojy`, main 밖, 승규 님 확인 전, 사용자 Unity · Steam 미확인):** dy "우선 간단하게 팀원이 말한 버그 고치기랑, 적을 붙잡을 때 팔이 적에 닿아있는게 아니라 너무 공중에 떠있는 모습인데 그 두개만 먼저 고치고 더 개선시킬게 있는지 볼까?" 성한 님 "폰 이외의 기물들 잡기 모션이 팔이 제대로 안 뻗어지는데 이거 수정 가능하실까요?"
+> - **① 뻗는 팔:** 기물의 팔을 차분하게 그리는 규칙(R145)이 손이 이미 무엇을 잡은 뒤에만 풀렸고, 방장이 아닌 PC에서는 한 번도 풀리지 않았다. 이제 손을 내미는 순간부터 풀린다(`RagdollPawn.ArmsReach`). 남의 화면에서는 두 팔 몸체가 함께 앞을 보는 것으로 알아내서 프로토콜은 그대로다.
+> - **② 닿는 장갑:** 손은 폰 모양 충돌체에서 최대 5 cm 떨어진 채 굳고 보이는 몸은 그보다 가늘어서, 여섯 기물의 36가지 짝에서 장갑이 적의 몸에서 2.5 ~ 24 cm(남의 화면에서는 35 cm까지) 떠 있었다. 이제 잡힌 쪽을 먼저 그린 다음 장갑을 그 몸의 보이는 겉면 한 곳에 붙이고 팔을 거기까지 늘여 그린다(`RagdollVisualSync.Grip.cs`). 한 손만 잡았어도 빈 손이 함께 잡는다. 다시 재니 36가지 모두, 두 화면 모두에서 닿아 있다.
+> - **그대로인 것:** 물리(몸, 관절, 끄는 힘, 탈출에 걸리는 시간)와 통신. 🔒 소드 파이트처럼 자세를 따로 정하는 폰(`PoseOverride`)은 전과 똑같이 그리고, 자동 점검이 그것도 본다. 벽과 상자처럼 폰이 아닌 것을 잡은 손도 전과 같다.
+> - **AI 검사(사용자 확인 아님):** Core 375 · 모의 세션 279 통과. 실제 게임 물리를 클라우드에서 화면 없이 돌려, 새 점검 `GrabLook` 8개 통과(고치기 전 코드에서는 4개 실패), 랩의 다른 점검 107개는 고치기 전과 결과가 모두 같다. 유니티에서는 아직 켜 보지 않았다.
+> - **다음:** Unity에서 [VALIDATION R1155(12-26) 표](Docs/Network/VALIDATION.md)를 본다 → 승규 님 확인 → main. 더 다듬을 것은 dy가 목록에서 고른 것만 한다. 그리는 법은 [RAGDOLL "붙잡기를 그리는 법"](Docs/Player/RAGDOLL.md).
 
 > **R1189 · 2026-12-26 · 유니티 Play가 늘 코스 시험 장면으로 가던 것을 없앰 (에디터 코드 · 문서, 프로토콜 v112 그대로, main에 커밋(12-26), 사용자 Unity 미확인):** 사용자 "유니티 엔진에서 플레이 버튼을 누르면 어떤 씬을 열고 시작하던 PawnRush_Courses 씬이 나오는데 왜이러는거야? 나는 intro씬부터 보고싶어"
 > - **까닭:** 초상화 회랑 모델링용 임시 파일 `SeoungTestGalleryOnly.cs`(R1083)가 R1114 병합 때 main에 딸려 왔다. 어느 장면에서 Play해도 `PawnRush_Courses`로 시작하게 하고, 에디터를 켤 때도 그 장면을 열었다. 파일 머리말에 main으로 옮기기 전에 지우라고 적혀 있던 것이다.
@@ -182,6 +181,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 | 낙오자 구제 | 쉬운 길 14비트(R1055 ~ R1059) + 독수리 구간 스킵(R1131, [문서](Docs/PawnRush/PAWN_RUSH_COURSE_EAGLE.md)) |
 | 폰 러쉬 스킬 | 체계 R965(기본 칸 2개, 스킬트리 F2는 방 생성 방의 방장만) · 만났을 때의 규칙 R1034 · 팀 재질 R996 · 아이콘 R1158 · JY의 스킬 변경과 대각선 공격 · 무엄하다! 버프(R1155) |
 | 붙잡기 탈출(R1155) | 클릭마다 준 반발력을 쌓아 버티는 힘을 넘으면 풀림. 한 명에게서 3초 안팎, 잡은 사람이 한 명 늘 때마다 +50 % → [랩 "버둥대기"](Docs/RagdollLab/README.md) |
+| 붙잡기 모습(R1155, 12-26) | **작업 브랜치 `claude/project-thread-b40ojy`, main 밖.** 모든 기물이 잡으려는 순간부터 팔을 뻗고, 잡으면 두 장갑이 상대의 보이는 몸에 닿는다. 그림만 바뀌고 물리와 프로토콜은 그대로 → [RAGDOLL](Docs/Player/RAGDOLL.md) |
 | 왕실 독수리(R1151) | 연습장 · 폰 러쉬 구제 · 오프닝이 한 코드. 표정 열 가지, 폰의 감정표현에 대답 → [만드는 법](ArtSource/Tutorial/README.md) |
 | 🔒 소드 파이트 | 확정판 하나(`SwordVariant.Final`, R1025). **§4 규칙 16 — 사용자 본인 말 없이는 바꾸지 않음** |
 | 네트워크 | 폰 러쉬 6 대 6(R1134)과 소드 파이트 4 대 4(R1054)는 스냅샷 초당 60장 + 안정장치. 경기 중에도 물리 담당이 넘어감(R536 · R1052). 방장이 아닌 사람의 스킬 판정은 누른 사람이 본 그림으로도 고름(R1137). 랜덤 매칭과 연습장의 모르는 사람은 Steam 중계로만(R1183) |
@@ -253,7 +253,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 ### 3-1. 먼저 할 일
 
-- **R1155 붙잡기 모션(dy 쪽, `claude/project-thread-b40ojy`)**: dy가 이어서 하라고 하면 §0의 R1155(이어서) 기록에 적은 ①과 ②를 고친다. 아직 코드는 안 고쳤다.
+- **R1155 붙잡기 모습(dy 쪽, `claude/project-thread-b40ojy`)**: 뻗는 팔과 닿는 장갑을 고쳤다. Unity에서 [VALIDATION R1155(12-26) 표](Docs/Network/VALIDATION.md)를 보고, 승규 님이 확인하면 main에 넣는다. 더 다듬을 것은 dy가 고른 뒤에 한다.
 - **R1183 보안:** 출시 · 심사 빌드를 뽑기 전에 [SECURITY §4 체크리스트](Docs/Project/SECURITY.md)를 본다(`TestSwitch`, `steam_appid.txt`). 깃허브 설정(§6)은 저장소 주인이 한다. 첫 제출에서 순위를 빼는 일(§4-1)은 사용자가 하라고 하면 한다. 순위 서버(§5)는 순위를 여는 때에 정한다. 이 일은 12-25에 main에 푸시했다. 처음 번호 R1173이 `develop`의 수로 정원 일과 겹쳐 R1183으로 바꿨다. **SECURITY 문서는 아직 git에 없다**(저장소가 공개인데 못 막은 약점이 적혀 있어, 승규 PC에만 두고 사용자에게 물어 봄).
 - **R1178 구간 끝의 미니게임 공간(`develop`)**: 사용자가 코스 시험(F9)에서 열 곳을 보고 분위기를 바꿀 곳을 말해 주면 고친다([VALIDATION R1178 표](Docs/Network/VALIDATION.md)). 고친 뒤에는 `Tools/Run-SectionCourts.ps1`로 사진 · 밝기 · 프레임을 다시 본다. 밝기는 `SectionCourtLight.Look` · `Plan`, 모델은 `ArtSource/PawnRush/Courts`의 스크립트에서 고친다. 코스 공개 화면의 그림은 `-Reveal`로 다시 찍는다(12-25에 바꿈). 남은 것: 온라인 두 PC, 독수리가 구간 끝에서 떠나는 모습, 봇이 세탁장(J)을 끝내지 못하는 것(`PawnRushBotRunner.Knight.cs`의 `KnightSpotTaken` · `KnightLaneFor`)과 연회장의 첫 팀파니에서 떨어지기를 되풀이하는 것.
 - **12-28 심사용 빌드:** 그 전에 dy와 친구가 같은 빌드로 Steam에서 [VALIDATION R1159 표](Docs/Network/VALIDATION.md)의 10 ~ 13번을 해 본다. 문제가 나왔는데 고칠 시간이 없으면 `PracticeYardLayout.Winter`를 `false`로(눈이 없는 연습장, 겨울이 지나도 그렇게). 눈사람은 dy가 하자고 하면 따로 만든다.
@@ -443,7 +443,7 @@ Prototype의41개 C# 파일은7개 asmref로 기존 어셈블리에 속한다.
 | 폰 러쉬 스킬 · 효과 | [스킬 체계 R965](Docs/Skills/PAWN_RUSH_SKILLS_R965.md) → [우선순위](Docs/Skills/PAWN_RUSH_SKILL_PRIORITY_v0.1.md) → [팀 구분 텍스처](Docs/Skills/PAWN_RUSH_SKILL_TEAM_TEXTURES_v0.1.md) → [VFX](Docs/VFX/README.md) · 아이콘은 [UI §3-10](Docs/Architecture/UI.md) | Core `PawnRushLoadout` · `RagdollPawn.SetFour*` · `RagdollPawn.SkillPriority` · `PawnRushSkillFx*` · `Tools/SkillIcons` |
 | 소드 파이트 | **🔒 [확정판 표](Docs/GameModes/SwordFight/REWORK_2026-12.md)(§4 규칙 16)** → [우선순위](Docs/Skills/SWORD_FIGHT_SKILL_PRIORITY_v0.1.md) · [스킬](Docs/Skills/SWORD_FIGHT.md) · [궁극기 화면 구분](Docs/Skills/SWORD_FIGHT_ULT_SCREENS_v0.1.md) · [PROTOTYPE](Docs/GameModes/SwordFight/PROTOTYPE.md) | Core `SwordVariant` · `SwordMatch` · `SwordFightMatch*` · `SwordFightSkills*` · `LabNetLink.Sword` · `PawnRushSkillFx.*`(기물별 궁극기 그림) · F · E 아이콘 `Tools/SkillIcons/sword-icons.html` |
 | 칼 타격감 · 온라인 지연 | [타격감 계획](Docs/GameModes/SwordFight/HIT_FEEL_PLAN.md) · [온라인 타격감 조사](Docs/GameModes/SwordFight/HIT_FEEL_ONLINE_2026-11-23.md) | `SwordFightFeelLog` · `Tools/Run-SwordHitFeel.ps1` |
-| 붙잡기와 버둥대기(R1006 · R1155) | [랩 "버둥대기"](Docs/RagdollLab/README.md) · [RAGDOLL](Docs/Player/RAGDOLL.md) | `RagdollPawn` · Core `StruggleMeter` · `RagdollTuning`의 `struggle*` · `GripHudGui` · 물리 시험 `StruggleTwoWays` |
+| 붙잡기와 버둥대기(R1006 · R1155) | [랩 "버둥대기"](Docs/RagdollLab/README.md) · [RAGDOLL](Docs/Player/RAGDOLL.md) | `RagdollPawn` · Core `StruggleMeter` · `RagdollTuning`의 `struggle*` · `GripHudGui` · 물리 시험 `StruggleTwoWays` · 모습은 `RagdollPawn.GrabLook` · `RagdollVisualSync.Grip` · 점검 `GrabLook` |
 | 매칭 연습장 | [설계 v0.2](Docs/Player/PRACTICE_YARD_DESIGN_v0.2.md)(§4-A 공용 대기방 · **§6-D 다른 기물 · 흑백 · 눈싸움 R1159**) · [SESSION §13](Docs/Network/SESSION.md) | `PracticeYard*` · `YardPieces` · `YardSnow*` · `RagdollPawn.Snow` · Core `SnowRules` · Core `YardRoom` · `SteamSession.Yard` · `SteamPracticeYardLink` · `Tools/Run-PracticeYard.ps1` |
 | 튜토리얼 · 로비 안내 | [튜토리얼 설계](Docs/Player/TUTORIAL_DESIGN_v0.1.md) | `TutorialCourse*` · `TutorialLayout` · `NetworkHudView.Guide` · `Tools/Run-Tutorial.ps1` · 독수리 [README](ArtSource/Tutorial/README.md). 점검의 L7-2(달아나는 봇 붙잡기)는 main에서도 거의 늘 실패(12-24, 까닭 모름) |
 | 왕실 독수리의 모델 · 움직임 · 표정(R1151, 연습장 · 폰 러쉬 구제 · 오프닝 공용) | [README "독수리 v3"](ArtSource/Tutorial/README.md) → [연습장 설계 §5](Docs/Player/PRACTICE_YARD_DESIGN_v0.2.md) · [독수리 구간 스킵](Docs/PawnRush/PAWN_RUSH_COURSE_EAGLE.md) | `Gameplay/EagleBody*` · `PracticeYard/YardEagle.Anim` · `PawnRush/CourseEagleBird` · `Tutorial/TutorialIntro` · `RagdollLabEditor/EagleFilm` |
