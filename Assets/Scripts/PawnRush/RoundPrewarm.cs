@@ -91,6 +91,9 @@ namespace ChessFight.PawnRush
             // The sections' Start first: their lights hang their rigs a frame or two in (RoyalLibraryLighting).
             yield return null;
             yield return null;
+            // Their map lights too (GfxSections looks for new sections only every two seconds): a hall passed before its lights are
+            // up is not drawn as it will look, and keeps no picture of itself for its marble and gold (GfxMapRig).
+            GfxSections.Find();
             var cam = Camera.main;
             var views = Views();
             if (cam == null || views.Count == 0)

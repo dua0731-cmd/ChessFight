@@ -69,6 +69,7 @@ namespace ChessFight.PawnRush.Editor
             // the user, the same day: "왕실 초상화 회랑도 진행 하긴 했지만 이 맵도 점검해" (R1083)
             new MapInfo("PortraitGallery", PortraitGalleryValidation.SectionPrefab),
             new MapInfo("RookRampart", RookRampartValidation.SectionPrefab, true),   // R1153 (12-25)
+            new MapInfo("RoyalWardrobe", RoyalWardrobeValidation.SectionPrefab, true),   // R1154 (12-26)
         };
 
         static readonly List<MapInfo> todo = new List<MapInfo>();
