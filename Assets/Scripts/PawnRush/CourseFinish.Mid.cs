@@ -11,8 +11,10 @@ namespace ChessFight.PawnRush
             var stone = Mat("PR_PalaceStone");
             if (stone != null)
                 for (int side = -1; side <= 1; side += 2)
-                    // Return from the balcony side to the rear of the last round-wall pier.
-                    Box(stone, side * 10.47f, 16.95f, 122.02f, 1.38f, 18.02f, 2.12f, shadow: true);
+                    // Return from the balcony side to the rear of the last round-wall pier. Its face lies 5 mm behind the
+                    // balcony's and its outer end inside the round wall: 4 cm before the one and short of the other, its two
+                    // sides, in the shade, drew black lines up the wall beside the bridge's end.
+                    Box(stone, side * 10.63f, 16.95f, 122.065f, 1.7f, 18.02f, 2.12f, shadow: true);
         }
 
         void Banquet()

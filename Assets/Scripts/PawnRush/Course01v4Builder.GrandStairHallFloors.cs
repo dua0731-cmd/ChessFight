@@ -24,8 +24,44 @@ namespace ChessFight.PawnRush
             // R1191: a copy in which the sun, low through the great windows, no longer burns a white patch as wide as a pawn's
             // run into the landing and the dais (it took the veins and the crown inlaid there with it).
             hallMarble = new Material(shared) { name = shared.name + " (hall)" };
-            hallMarble.SetFloat("_Glare", 1.3f);
+            hallMarble.SetFloat("_Glare", 1.1f);
             return hallMarble;
+        }
+
+        // The dark stone let into those floors (the landing's borders, the dais's board and star), of the same kind: as plain
+        // polished black it mirrored the sun as brightly as the white beside it, and the pattern went out in the glare.
+        static Material HallBlackMarble()
+        {
+            var black = new Color(.055f, .05f, .06f);
+            var white = HallMarble();
+            if (!white.HasProperty("_Glare")) return PieceFigure.Lit(black, .8f);
+            var m = new Material(white) { name = FloorMarble + " (hall, black)" };
+            m.SetColor("_BaseColor", black);
+            m.SetColor("_ShadeColor", new Color(.075f, .068f, .08f));
+            m.SetColor("_VeinColor", new Color(.30f, .28f, .27f));
+            m.SetColor("_GoldColor", new Color(.24f, .17f, .09f));
+            m.SetColor("_FineColor", new Color(.17f, .16f, .16f));
+            m.SetFloat("_VeinStrength", .4f);
+            m.SetFloat("_GoldStrength", .3f);
+            m.SetFloat("_FineStrength", .3f);
+            m.SetFloat("_Glare", 40f);   // times next to nothing: a dim grey sheen
+            return m;
+        }
+
+        // The gold let into them (the same borders, the star's bright halves, the crown). The walls' gilding is a metal: lying
+        // flat it went a neon yellow wherever the sun mirrored in it, the colour kept for the arrows that show the way.
+        static Material HallBrass()
+        {
+            var white = HallMarble();
+            if (!white.HasProperty("_Glare")) return PalaceMaterial("Palace_Gold");
+            var m = new Material(white) { name = FloorMarble + " (hall, brass)" };
+            m.SetColor("_BaseColor", new Color(.73f, .48f, .18f));
+            m.SetColor("_ShadeColor", new Color(.62f, .39f, .13f));
+            m.SetFloat("_VeinStrength", 0f);
+            m.SetFloat("_GoldStrength", 0f);
+            m.SetFloat("_FineStrength", 0f);
+            m.SetFloat("_Glare", 1.3f);
+            return m;
         }
 
         // The model's marble floors are 1 m slabs with 6 mm joints (and rings of curved slabs on the dais) laid on the

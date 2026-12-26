@@ -17,7 +17,8 @@ namespace ChessFight.PawnRush
             if (regalia.TryGetValue(kind, out var m) && m != null) return m;
             switch (kind)
             {
-                case StairHallVault.Kind.Black: m = PieceFigure.Lit(new Color(.055f, .05f, .06f), .8f); break;
+                case StairHallVault.Kind.Black: m = HallBlackMarble(); break;
+                case StairHallVault.Kind.Brass: m = HallBrass(); break;
                 // The dark colours keep a little of their own light: most of the hall lies in the shade of its walls, where the
                 // roses, their leaves and the red panels came out black, the candles grey.
                 case StairHallVault.Kind.Porphyry: m = Glowing(new Color(.36f, .04f, .065f), .5f, new Color(.022f, .0018f, .0036f)); break;
@@ -60,6 +61,7 @@ namespace ChessFight.PawnRush
             var content = hall != null ? hall.transform.Find(GrandStairHall.ContentName) : null;
             if (content == null || content.Find(RegaliaName) != null) return;
             OldHandRail(hall, content);
+            GateFrieze(content);
             var root = new GameObject(RegaliaName).transform;
             root.SetParent(content, false);
             int triangles = 0;
@@ -94,6 +96,21 @@ namespace ChessFight.PawnRush
                     slots[i].SetVector("_GoneAt", (a + b) * .5f);
                     slots[i].SetVector("_GoneHalf", new Vector3(Mathf.Abs(b.x - a.x), Mathf.Abs(b.y - a.y), Mathf.Abs(b.z - a.z)) * .5f);
                 }
+                r.sharedMaterials = slots;
+            }
+        }
+
+        // The chessboard over the clock gate, in the dais's black marble: the lamp on the gate burnt a white hole into the
+        // polished ebony, straight ahead of whoever crosses the bridge.
+        static void GateFrieze(Transform content)
+        {
+            var ebony = BalconyMaterial("Balcony_Ebony");
+            foreach (var r in content.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                if (r.name != "Gate_facade") continue;
+                var slots = r.sharedMaterials;
+                for (int i = 0; i < slots.Length; i++)
+                    if (slots[i] == ebony) slots[i] = RegaliaMaterial(StairHallVault.Kind.Black);
                 r.sharedMaterials = slots;
             }
         }

@@ -97,8 +97,11 @@ Shader "ChessFight/Pawn Rush Veined Marble"
                 c = lerp(c, _FineColor.rgb, fine * _FineStrength);
                 c = lerp(c, _VeinColor.rgb, bold * _VeinStrength);
                 half4 lit = CFShade(i, c, 0, _Glossiness * (0.92 + 0.08 * cloud), 1);
-                // Where the sun mirrors in a wide floor its veins still show (_Glare; at 100 the highlight is as it comes).
-                lit.rgb = min(lit.rgb, c * _Glare);
+                // Where the sun mirrors in a wide floor its veins still show, in the sun's own warmth (_Glare; at 100 the
+                // highlight is as it comes).
+                half most = max(_MainLightColor.r, max(_MainLightColor.g, _MainLightColor.b));
+                half3 warmth = most > 0.001 ? _MainLightColor.rgb / most : half3(1, 1, 1);
+                lit.rgb = min(lit.rgb, c * warmth * _Glare);
                 return lit;
             }
             ENDHLSL

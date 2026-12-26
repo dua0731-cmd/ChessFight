@@ -403,12 +403,15 @@ namespace ChessFight.Network
                 P = (x, y, d) => new V3(x, y, front + d), O = _ => new V3(0, 0, -1), T = _ => new V3(1, 0, 0), Under = _ => top,
             };
             Arcade(stone, gold, dark, arcade, new[] { -9.2, -3.07, 3.07, 9.2 }, 2.3, .8, .45);
-            // walls a brick thick, not faces: the sun behind the hall came through and lay across the doors
-            HallMason.Block(stone, new V3(0, (HallFloor + top) * .5, back + .15), new V3(half + .3, 0, 0), new V3(0, 0, .15), Up * ((top - HallFloor) * .5));
+            // walls a brick thick, not faces: the sun behind the hall came through and lay across the doors; each a little
+            // further up into the balcony than the next, so no two tops lie on one another
+            Action<double, double, double, double, double> Wall = (x, z, wide, deep, into) =>
+                HallMason.Block(stone, new V3(x, (HallFloor + top + into) * .5, z), new V3(wide * .5, 0, 0), new V3(0, 0, deep * .5), Up * ((top + into - HallFloor) * .5));
+            Wall(0, back + .15, 2 * half + .6, .3, .03);
             for (int e = -1; e <= 1; e += 2)
             {
-                HallMason.Block(stone, new V3(e * (half + .15), (HallFloor + top) * .5, (front + .1 + back) * .5), new V3(.15, 0, 0), new V3(0, 0, (back - front - .1) * .5), Up * ((top - HallFloor) * .5));
-                HallMason.Block(stone, new V3(e * 10.15, 2, 121.6), new V3(.45, 0, 0), new V3(0, 0, .5), Up * 6);   // up to the round wall
+                Wall(e * (half + .15), (front + .1 + back) * .5, .3, back - front - .1, .045);
+                Wall(e * 10.15, 121.6, .9, 1, .06);   // up to the round wall
             }
             for (int i = -1; i <= 1; i++) Doors(stone, gold, dark, door, new V3(i * 6.14, HallFloor, back), i == 0 ? 1.9 : 1.55, i == 0 ? 6.4 : 5.6);
             // a cornice over the doors, and a skirting from each door's frame to the next
