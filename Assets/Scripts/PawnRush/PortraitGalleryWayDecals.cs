@@ -23,13 +23,11 @@ namespace ChessFight.PawnRush
     // DrawDistance; pictures only, from Time.
     public sealed class PortraitGalleryWayDecals : MonoBehaviour
     {
-        const float Spacing = 5f, Speed = .9f, Size = .8f, Ends = .6f, DrawDistance = 28f;   // m, m/s, m, m, m
+        const float Size = .8f, DrawDistance = 28f;   // m
         public static bool Enabled = true;   // off: the builder's bar arrows stay (a switch for before / after pictures)
         static readonly Color Gold = new Color(1f, .62f, .12f);
 
-        sealed class Run { public Vector3 from, dir; public float length; public readonly List<Component> marks = new List<Component>(); }
-
-        readonly List<Run> runs = new List<Run>();
+        WayDecalFlow flow;
         int hidden;
 
         void Start()
@@ -46,6 +44,7 @@ namespace ChessFight.PawnRush
             }
             var material = new Material(source) { name = "PG way chevron" };
             material.SetTexture("Base_Map", Golden(chevron));
+            flow = new WayDecalFlow(transform, material, "PG way chevron (decal)", Size, DrawDistance);
 
             // the builder's arrows: two bars each, in order; a straight row of them along one direction is one run
             var bars = dressing.FindAll("PG arrow");
@@ -67,72 +66,29 @@ namespace ChessFight.PawnRush
                 if (same) continue;
                 var first = arrows[start];
                 var last = arrows[i - 1];
-                AddRun(first.at - first.dir * 1.5f, last.at + last.dir * 2f, material);
+                AddRun(first.at - first.dir * 1.5f, last.at + last.dir * 2f);
                 start = i;
             }
             // the servants' stair, foot to head (no bar arrows on it): the decals take each step
             var way = dressing.FindAll("PG the way");
             var frame = way.Count > 0 && way[0].parent != null ? way[0].parent : transform;   // the section frame (TheWay's group sits in it)
-            AddRun(frame.TransformPoint(new Vector3(12.5f, .03f, PortraitGalleryBuilder.StairZ0 - .3f)),
-                   frame.TransformPoint(new Vector3(12.5f, PortraitGalleryBuilder.StairTop + .03f, PortraitGalleryBuilder.StairZ1 + .3f)), material);
-            Tick(Time.time);
-            int n = 0;
-            foreach (var r in runs) n += r.marks.Count;
-            Debug.Log("[초상화 회랑 길 안내] 데칼 갈매기표 " + runs.Count + "구간 · " + n + "개 (금 막대 화살표 " + arrows.Count + "개 가림)");
-#endif
-        }
-
-        void AddRun(Vector3 from, Vector3 to, Material material)
-        {
-#if CF_URP
-            Vector3 d = to - from;
-            float length = d.magnitude;
-            if (length < .8f) return;
-            var run = new Run { from = from, dir = d / length, length = length };
-            int count = Mathf.Max(1, Mathf.RoundToInt(length / Spacing));
-            for (int i = 0; i < count; i++)
+            // through its corners: a straight line from before the foot to past the head lay 0.1 m off the treads at either end
+            // and lost the chevrons there (the user 12-22: "계단에서 데칼을 넣으면 사진과 같이 씹혀서")
+            Vector3 Stair(float y, float z) => transform.InverseTransformPoint(frame.TransformPoint(new Vector3(12.5f, y + .03f, z)));
+            flow.Add(new[]
             {
-                var go = new GameObject("PG way chevron (decal)");
-                go.transform.SetParent(transform, true);
-                var p = go.AddComponent<DecalProjector>();
-                p.material = material;
-                p.pivot = Vector3.zero;
-                p.size = new Vector3(Size, Size, 1.2f);
-                p.drawDistance = DrawDistance;
-                p.fadeScale = .85f;
-                // straight down; a face turned from it (a step's riser) lets the chevron go (the graph's angle fade)
-                p.startAngleFade = 45f;
-                p.endAngleFade = 70f;
-                run.marks.Add(p);
-            }
-            runs.Add(run);
+                Stair(0f, PortraitGalleryBuilder.StairZ0 - .3f), Stair(0f, PortraitGalleryBuilder.StairZ0),
+                Stair(PortraitGalleryBuilder.StairTop, PortraitGalleryBuilder.StairZ1), Stair(PortraitGalleryBuilder.StairTop, PortraitGalleryBuilder.StairZ1 + .3f),
+            });
+            flow.Tick(Time.time);
+            Debug.Log("[초상화 회랑 길 안내] 데칼 갈매기표 " + flow.Lines + "구간 · " + flow.Marks + "개 (금 막대 화살표 " + arrows.Count + "개 가림)");
 #endif
         }
 
-        void Update() => Tick(Time.time);
+        // A straight run between two points of the world.
+        void AddRun(Vector3 from, Vector3 to) => flow.Add(new[] { transform.InverseTransformPoint(from), transform.InverseTransformPoint(to) });
 
-        void Tick(float time)
-        {
-#if CF_URP
-            foreach (var run in runs)
-            {
-                int n = run.marks.Count;
-                float gap = run.length / n;
-                // projected straight down, the chevron's point (+y) along the way; up the stair each tread takes its part
-                Vector3 flat = Vector3.ProjectOnPlane(run.dir, Vector3.up);
-                var turn = Quaternion.LookRotation(Vector3.down, flat.sqrMagnitude > 1e-6f ? flat.normalized : Vector3.forward);
-                for (int i = 0; i < n; i++)
-                {
-                    float s = Mathf.Repeat(i * gap + time * Speed, run.length);
-                    var p = (DecalProjector)run.marks[i];
-                    p.transform.SetPositionAndRotation(run.from + run.dir * s, turn);
-                    // in at the run's start, out at its end, pulsing a little
-                    float edge = Mathf.Clamp01(Mathf.Min(s, run.length - s) / Ends);
-                    p.fadeFactor = edge * (.78f + .22f * Mathf.Sin(time * 3.2f + i * 1.7f));
-                }
-            }
-#endif
-        }
+        void Update() => flow?.Tick(Time.time);
 
         // The chevron (not readable on the CPU) copied through the GPU and painted gold: its shape is its alpha times its
         // brightness, so the decal's emission (its colour) is gold where the chevron is and nothing elsewhere.

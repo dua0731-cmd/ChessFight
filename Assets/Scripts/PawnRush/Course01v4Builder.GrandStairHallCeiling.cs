@@ -127,7 +127,6 @@ namespace ChessFight.PawnRush
             foreach (var part in StairHallRegalia.Inlay()) Lay(blocks, part, false, false);
             foreach (var part in StairHallVault.Rubble()) Lay(blocks, part, false, true);
             Wreck(blocks);
-            GrandStairHallWayDecals.Lay(blocks);
         }
 
         static void Wreck(Transform parent)
