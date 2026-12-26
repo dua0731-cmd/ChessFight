@@ -22,6 +22,8 @@ namespace ChessFight.Game
         public static VoiceChannel? Target { get; set; }
         public static bool PartyUsable { get; set; }
         public static bool TeamUsable { get; set; }
+        // R1193: the whole match hears each other (as pieces): the other team can be talking, and be muted.
+        public static bool AllUsable { get; set; }
         public static int PartyOthers { get; set; }
         public static int TeamOthers { get; set; }
         // The match sheet's choice of channel (null: the default); the runtime hands it to the voice.

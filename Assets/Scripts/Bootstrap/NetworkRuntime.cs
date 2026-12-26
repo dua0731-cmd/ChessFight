@@ -478,6 +478,7 @@ namespace ChessFight.Game
             VoiceBoard.Target = Voice?.Target;
             VoiceBoard.PartyUsable = Voice != null && Voice.PartyUsable;
             VoiceBoard.TeamUsable = Voice != null && Voice.TeamUsable;
+            VoiceBoard.AllUsable = Voice != null && Voice.AllUsable;
             VoiceBoard.PartyOthers = Voice != null ? Voice.PartyOthers : 0;
             VoiceBoard.TeamOthers = Voice != null ? Voice.TeamOthers : 0;
             VoiceBoard.Problem = Voice != null ? Voice.Problem : "";
