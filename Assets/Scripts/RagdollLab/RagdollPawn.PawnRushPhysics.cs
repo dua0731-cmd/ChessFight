@@ -228,9 +228,9 @@ namespace ChessFight.RagdollLab
             if (q == null) return;
             skidTimer -= dt;
             stepOverCooldown -= dt;
-            if (stepOverCooldown > 0f || State != PawnState.Active || Climbing || rope != null || Floating || BeingHeld
+            if (stepOverCooldown > 0f || State != PawnState.Active || Climbing || rope != null || Floating || BeingHeld && !HeldLoose
                 || Diving || BodyCarried || hookPhase == HookPhase.Pulling || HoldingEnvironment()) return;
-            Vector3 move = Flat(input.move);
+            Vector3 move = HoldStepWay();   // (its own, but for one that is dragged: R1155, RagdollPawn.GrabHold.cs)
             if (move.sqrMagnitude < 0.04f) return;
             Vector3 dir = move.normalized;
             bool planted = Grounded;
@@ -269,6 +269,7 @@ namespace ChessFight.RagdollLab
             // The launch guard and the standing spring leave the hop alone until it comes down.
             freeFlight = Mathf.Max(freeFlight, up / Mathf.Max(0.1f, g) + 0.05f);
             airTimer = Mathf.Max(airTimer, 0.1f);
+            HoldStepsUp(up, freeFlight);
             stepOverCooldown = 0.3f;
             StepOvers++;
         }
