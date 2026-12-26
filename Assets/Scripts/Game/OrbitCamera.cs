@@ -354,13 +354,15 @@ namespace ChessFight.Game
             else if (!coming) { shown = held; shownVelocity = 0f; }
             if (coming) { held = Mathf.Min(held, Mathf.Max(shown, soon)); heldVelocity = 0f; holdLeft = Mathf.Max(holdLeft, HoldSoon); }
             float standBack = Mathf.Max(Mathf.Min(0.3f, allowed), shown);
-            // R1127 ②③: it stands at the wall at once only where easing would show - the wall is right at the aim point
-            // (R1083's niche), or, once it is to come in (`held` under where it stands), the eye where it stands is lost:
-            // within EyeClear of something (its near plane in the wall shows the inside of the model), inside something,
-            // or none of the piece shown, in plain view or as its silhouette (CameraSight.Lost). Else it eases in: the piece was in view all the while. So
-            // does the step in front of a thin thing the lens would rest in (`swept`: the answer before that step).
-            if (allowed < HardWithin || (held < standBack && swept < standBack
-                                         && CameraSight.Lost(pivot, pivot + back * standBack, EyeClear, body, right, targetRoot, nearFound)))
+            // R1127 ②③: it stands at the wall at once only where easing would show: the eye where it stands is lost - within
+            // EyeClear of something (its near plane in the wall shows the inside of the model) or inside something
+            // (CameraSight.Lost). Else it eases in. So does the step in front of a thin thing the lens would rest in (`swept`: the
+            // answer before that step).
+            // R1127 ⑦: and not for the view's sake any more - a wall right at the aim point (HardWithin) or a piece of which
+            // nothing is shown, the eye still in the clear. The piece is seen as its silhouette meanwhile (⑥), and those cuts were
+            // what was left of the zoom: a fall past a floor's edge took the view from 6 m to 1.2 m in a frame or two.
+            if ((allowed < HardWithin || (held < standBack && swept < standBack))
+                && CameraSight.Lost(pivot, pivot + back * standBack, EyeClear, body, right, targetRoot, nearFound))
             {
                 shown = standBack = Mathf.Min(standBack, allowed);
                 shownVelocity = Mathf.Clamp((shown - before) / Mathf.Max(dt, 1e-4f), -10f, 0f);
@@ -439,11 +441,24 @@ namespace ChessFight.Game
         {
             float ease = cut ? 1f : 1f - Mathf.Exp(-LegEase * dt);
             float a = LegShare(body, focus, collisionRadius, targetRoot, hits);
+            if (a < 1f && UpAndOver(body, focus)) a = 1f;
             headShare = EaseLeg(headShare, a, ref headHold, ease, cut, dt);
             Vector3 head = body + (focus - body) * headShare;
             float b = LegShare(head, head + shoulderOffset, collisionRadius, targetRoot, hits);
             shoulderShare = EaseLeg(shoulderShare, b, ref shoulderHold, ease, cut, dt);
             return head + shoulderOffset * shoulderShare;
+        }
+
+        // R1127 ⑦: the aim point trails the body, so the leg up to it leans back over what the body has just come down from: its
+        // ball grazed the edge of a stair's tread or a ledge (0.2 m behind the body, within a hand of its middle's height), the
+        // aim point fell to the body in one frame and stayed there for LegHold, and the ledge, now higher than that, hid the piece:
+        // from 6 m to 0.4 m in the next step (seen in Unity on the steps at the end of 1-1, 1-2 and 2-1, on one run in two or
+        // three). What the leg is for is a lintel or a wall between the two, and neither lets the ball up beside the edge and
+        // then across.
+        bool UpAndOver(Vector3 body, Vector3 focus)
+        {
+            var over = new Vector3(body.x, focus.y, body.z);
+            return LegShare(body, over, collisionRadius, targetRoot, hits) >= 1f && LegShare(over, focus, collisionRadius, targetRoot, hits) >= 1f;
         }
 
         // A leg's share: in to `free` at once (never in a wall), back out after LegHold s clear.

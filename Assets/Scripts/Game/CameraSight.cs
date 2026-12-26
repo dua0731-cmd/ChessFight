@@ -154,10 +154,10 @@ namespace ChessFight.Game
             return inside != 0 ? "inside " + inside : "";
         }
 
-        // Whether an eye at `eye` must not be eased away from: within `near` of something, inside something, or none of
-        // the piece shown (in plain view or as its silhouette behind obstacles).
+        // Whether an eye at `eye` must not be eased away from: within `near` of something or inside something. R1127 ⑦: that none
+        // of the piece is shown from there is no reason any more while its silhouette is drawn over whatever hides it (⑥).
         public static bool Lost(Vector3 pivot, Vector3 eye, float near, Vector3 body, Vector3 right, Transform own, Collider[] found) =>
-            OrbitCamera.Touching(eye, near, own, found) || Inside(pivot, eye, own) != 0 || !Shown(eye, body, right, 1, own);
+            OrbitCamera.Touching(eye, near, own, found) || Inside(pivot, eye, own) != 0 || (!CameraSilhouette.Works && !Shown(eye, body, right, 1, own));
 
         // Whether at least `need` of the six points on the piece are shown from `eye`: in plain view, or behind obstacles
         // only (its silhouette shows there).
