@@ -6,6 +6,10 @@
   {
    "slot": "RW | rails",
    "file": "PawnRushCourts/Materials/PRC_WardrobeGarments"
+  },
+  {
+   "slot": "RW | floor",
+   "file": "RoyalWardrobe/Materials/RW_Floor"
   }
  ],
  "pieces": [
