@@ -502,6 +502,11 @@ def chest(name):
             out += put(brink(-INSIDE, INSIDE, sill), (0, 0, long / 2), turn=turn)
         elif half is not None:
             out += put(doorway(half, sill, top + 0.03), (0, 0, long / 2 if not turn else -long / 2), turn=turn)
+        if half is None and sill <= FLOOR and name != "E3":  # where the whole end is open, a post under the lid's corner: the end wall it stood on is gone
+            s = 1 if name[0] == "E" else -1
+            a, b = sorted((s * (INSIDE - 0.06), s * (OUTSIDE + 0.3)))
+            for m, q in board(a, b, sill - 0.05, top + 0.42, -0.6, 0.04, "walnut", 0.04, True, "d") + board(a - 0.04, b + 0.04, top + 0.40, top + 0.54, -0.64, 0.08, "brass", 0.04):
+                out += put([(m, q)], (0, 0, long / 2 if not turn else -long / 2), turn=0 if not turn else 180)
     if name == "E3":  # no walls round its porch: a walnut rim on the body
         half, sill = south
         out += put(doorway(half, sill, FLOOR + 0.012), (0, 0, long / 2))

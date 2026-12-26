@@ -118,8 +118,18 @@ namespace ChessFight.PawnRush
             nearPicture = Picture("Royal wardrobe near things", GraphicsFormat.R8G8_UNorm, x, y, z);
             nearPicture.SetPixelData(both, 0);
             nearPicture.Apply(false, true);
-            shownPicture = Picture("Royal wardrobe in its light", GraphicsFormat.B10G11R11_UFloatPack32, Whole(3), Whole(4), Whole(5));
-            shownPicture.SetPixelData(light, 0);
+            // packed in the file only: Unity makes no 3D picture of that format from a script
+            var open = new ushort[light.Length];
+            for (int i = 0; i < light.Length; i += 4)
+            {
+                uint c = BitConverter.ToUInt32(light, i);
+                open[i] = (ushort)((c & 0x7FF) << 4);
+                open[i + 1] = (ushort)((c >> 11 & 0x7FF) << 4);
+                open[i + 2] = (ushort)(c >> 22 << 5);
+                open[i + 3] = 0x3C00;
+            }
+            shownPicture = Picture("Royal wardrobe in its light", GraphicsFormat.R16G16B16A16_SFloat, Whole(3), Whole(4), Whole(5));
+            shownPicture.SetPixelData(open, 0);
             shownPicture.Apply(false, true);
         }
 

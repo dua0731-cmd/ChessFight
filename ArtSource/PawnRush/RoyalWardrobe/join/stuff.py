@@ -22,6 +22,7 @@ STUFF = {
     "gold": ((28, 52, 0.42, 1.01, 0.38, 1.01), (232, 186, 106), 0.95, 0.27, 0.0),
     "thread": ((20, 52, 0.43, 1.01, 0.55, 1.01), (226, 178, 92), 0.95, 0.27, 0.0),  # the cape's gold came out more orange; its hanger is the darker brown
     "wood": ((8, 27, 0.42, 1.01, 0.12, 0.86), (97, 58, 38), 0.0, 0.24, 0.0),
+    "edge": ((8, 60, 0.0, 0.42, 0.50, 1.01), (128, 80, 52), 0.0, 0.24, 0.0),  # a pale strip the generator left along the chest's lid: polished wood
     "crimson": ((336, 364, 0.55, 1.01, 0.15, 0.95), (98, 21, 33), 0.0, 0.95, 0.7),
     "claret": ((318, 352, 0.50, 1.01, 0.08, 0.80), (112, 27, 58), 0.0, 0.95, 0.8),
     "ruby": ((338, 362, 0.60, 1.01, 0.25, 1.01), None, 0.0, 0.10, 0.0),
@@ -60,7 +61,7 @@ STUFF = {
 }
 # ---- piece: its takes, its stuffs in the order they are looked for, how the rest is (metal, roughness, sheen), turn about y
 PIECES = {
-    "chest": (["chest_a_trellis"], ("gold", "wood", "crimson"), (0, 0.8, 0.3), 0),
+    "chest": (["chest_a_trellis"], ("gold", "wood", "crimson", "edge"), (0, 0.8, 0.3), 0),
     "king_robe": (["king_robe_b_pixal", "king_robe_b_trellis"], ("thread", "claret", "fur"), (0, 0.8, 0.2), 0),
     "bishop_robe": (["bishop_robe_b_trellis", "bishop_robe_b_pixal"], ("gold", "ivory"), (0, 0.8, 0.2), 0),
     "knight_uniform": (["knight_uniform_b_trellis", "knight_uniform_b_pixal"], ("gold", "wool"), (0, 0.85, 0.2), 0),
