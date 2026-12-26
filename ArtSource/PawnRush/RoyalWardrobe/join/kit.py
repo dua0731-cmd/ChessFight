@@ -883,6 +883,11 @@ def _key(name):
     h.update(inspect.getsource(MAKERS[name]).encode())
     if source == "bottle":
         h.update(inspect.getsource(scent).encode())
+        h.update(inspect.getsource(T.glass).encode())
+    if source in T.RUBIES:
+        h.update(repr((T.RUBIES[source], T.JEWEL["ruby"])).encode())
+        for f in (T.rubies, T.aglow, T.across):
+            h.update(inspect.getsource(f).encode())
     if source == "maid":
         h.update(inspect.getsource(T.rosy).encode())
     h.update(repr(sorted(SPEC[name].items())).encode())

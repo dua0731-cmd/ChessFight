@@ -252,7 +252,7 @@ def aglow(tint, u, v):
 
 
 # where the rubies of the other pieces are, by their colour as in STUFF: the iron's came out as brick, the bottle's rubber bulb is nearly as red as its stones
-RUBIES = {"iron": (345, 374, 0.60, 1.01, 0.30, 1.01), "bottle": (343, 366, 0.80, 1.01, 0.25, 1.01), "crown": (325, 372, 0.35, 1.01, 0.25, 1.01)}
+RUBIES = {"iron": (345, 374, 0.60, 1.1, 0.30, 1.1), "bottle": (343, 366, 0.80, 1.1, 0.25, 1.1), "crown": (325, 372, 0.35, 1.1, 0.25, 1.1)}
 
 
 def rubies(piece, base, new, how, places):
@@ -289,16 +289,18 @@ def glass(base, new, places, turns):
     """the scent bottle's rose glass as in the concept art: through its upper half one sees the dark room, below the lamps' light gathers in the scent; every facet shows
     another part of the room (turns: the way each place looks), and their edges are bright"""
     y, light = np.nan_to_num(places[..., 1], nan=9.0), C.linear(base).mean(-1)
-    on = share(C.hsv(base), STUFF["rose"][0]) * (y < 0.62)  # over that: the rubber bulb, nearly of the same colour
+    seen = C.hsv(base)
+    # all there is under the neck but the brass and the stones: the generator's own white lights on the glass too, which are no rose to the eye
+    on = (y < 0.62) * (1 - share(seen, STUFF["gold"][0])) * (1 - share(seen, (335, 372, 0.58, 1.1, 0.0, 1.1)))
     deep = np.clip((y / 0.57 - 0.28) / 0.5, 0, 1)
     deep = deep * deep * (3 - 2 * deep)
     x, u, z = np.moveaxis(np.nan_to_num(turns), -1, 0)
     facet = 0.5 + 0.5 * np.sin(11.0 * x + 5.0 * u + 1.0) * np.cos(9.0 * z - 4.0 * u)
-    seen = ~np.isnan(places[..., 0])
-    round_it = ndimage.gaussian_filter(light * seen, 14) / np.maximum(ndimage.gaussian_filter(seen.astype(np.float32), 14), 1e-3)
+    there = ~np.isnan(places[..., 0])
+    round_it = ndimage.gaussian_filter(light * there, 14) / np.maximum(ndimage.gaussian_filter(there.astype(np.float32), 14), 1e-3)
     edge = np.clip((light / np.maximum(round_it, 1e-4) - 1.10) / 0.35, 0, 1)
-    colour = C.linear(np.array((246, 156, 138))) * (1 - deep[..., None]) + C.linear(np.array((146, 80, 100))) * deep[..., None]
-    colour = colour * (0.72 + 0.55 * facet + 0.9 * edge)[..., None]
+    colour = C.linear(np.array((246, 156, 138))) * (1 - deep[..., None]) + C.linear(np.array((118, 60, 84))) * deep[..., None]
+    colour = colour * (0.65 + 0.7 * facet + 1.0 * edge)[..., None]
     return C.srgb8(C.linear(new) * (1 - on[..., None]) + colour * on[..., None])
 
 

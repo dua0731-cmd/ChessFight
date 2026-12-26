@@ -255,9 +255,9 @@ switch ($Run) {
     'clip' {
         $Minutes = [math]::Max($Minutes, 28)  # the tool itself gives up after 25
         $began = Get-Date
-        $job = @('-executeMethod', 'ChessFight.PawnRush.Editor.PawnRushCameraClip.RunBatch', '-ccMaps', 'RoyalWardrobe', '-ccPictures', '10', '-ccCell', $Cell)
-        $codes = @(Run-Unity 'clip_before' ($job + '-ccNoBlockers'))
-        $codes += Run-Unity 'clip_after' $job
+        $scan = @('-executeMethod', 'ChessFight.PawnRush.Editor.PawnRushCameraClip.RunBatch', '-ccMaps', 'RoyalWardrobe', '-ccPictures', '10', '-ccCell', $Cell)
+        $codes = @(Run-Unity 'clip_before' ($scan + '-ccNoBlockers'))
+        $codes += Run-Unity 'clip_after' $scan
         Take-New 'Logs\CameraClip' (Join-Path $out 'clip') $began
         Pack 'clip'
         foreach ($report in 'RoyalWardrobe_noblock.txt', 'RoyalWardrobe.txt') { Tell (Join-Path $out ('clip\' + $report)) 40 }
