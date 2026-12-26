@@ -11,8 +11,10 @@ namespace ChessFight.RagdollLab
     public partial class RagdollPawn
     {
         // How close a puppet's palm must be to a body of the held pawn to count as its hand (m, palm centre to
-        // body origin: a chest or a thigh is about 0.3 m from its own origin to its skin).
-        const float GripMatch = 0.55f;
+        // body origin: a chest or a thigh is about 0.3 m from its own origin to its skin). One that is over hangs on the hand by
+        // the top of its head, a crown's length away from any of its bodies' origins (R1155: 0.88 m at the most, of all pieces).
+        const float GripMatch = 0.55f, GripMatchOver = 0.95f;
+        float GripReach => Mathf.Lerp(GripMatch, GripMatchOver, Mathf.InverseLerp(15f, 45f, HipsTilt));
 
         bool netGrabbing;   // a puppet's "a hand holds something" off the wire (pose.grabbing)
 
@@ -68,7 +70,7 @@ namespace ChessFight.RagdollLab
                 }
             }
             // A puppet (or a captor that has just let go this frame): the nearest grabbing palm on this body.
-            float best = GripMatch;
+            float best = GripReach;
             bool found = false;
             foreach (var other in All)
             {
@@ -90,7 +92,7 @@ namespace ChessFight.RagdollLab
         {
             grip = default;
             victim = null;
-            float best = GripMatch;
+            float best = float.MaxValue;
             foreach (var other in All)
             {
                 if (other == null || other == captor || !other.BeingHeld || captor.PawnRushTeammate(other)) continue;
@@ -98,7 +100,7 @@ namespace ChessFight.RagdollLab
                 {
                     Vector3 palm = captor.Palm(slot);
                     float d = other.NearestBody(palm);
-                    if (d < best) { best = d; grip = palm; victim = other; }
+                    if (d < best && d < other.GripReach) { best = d; grip = palm; victim = other; }
                 }
             }
             return victim != null;

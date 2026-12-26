@@ -172,7 +172,7 @@ namespace ChessFight.RagdollLab
         void PawnRushGravity()
         {
             var q = PawnRushPhysics;
-            if (q == null || Grounded || BodyCarried || Climbing || rope != null || Floating || BeingHeld
+            if (q == null || Grounded || BodyCarried || Climbing || rope != null || Floating || BeingHeld && holdAir <= 0f   // R1155: one that leaps in a hold comes down as the other does
                 || hookPhase == HookPhase.Pulling) return;
             float scale = q.gravityScale * (ComVelocity().y < 0f ? q.fallGravity : 1f);
             if (scale <= 1.001f) return;

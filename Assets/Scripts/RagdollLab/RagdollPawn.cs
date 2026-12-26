@@ -805,6 +805,8 @@ namespace ChessFight.RagdollLab
                             && hookPhase != HookPhase.Pulling && rope == null && !handsFull;
             handL.Tick(wantGrab, p, dt, Climbing);
             handR.Tick(wantGrab, p, dt, Climbing);
+            HoldWhereDrawn(p, dt);   // R1155 (RagdollPawn.GrabHold.cs)
+            HeldStands(p, dt);
             SoundGrab(heldOn);   // R652: once when a hand takes hold, both hands at once included
             if (Grounded) pullUpUsed = false; // one ledge vault per trip off the ground
             Pose(p, dt);
@@ -851,7 +853,7 @@ namespace ChessFight.RagdollLab
             for (int i = 0; i < n; i++)
             {
                 var h = hits[i];
-                if (ownSet.Contains(h.collider) || h.distance <= 0f || PassesThrough(h.collider)) continue;
+                if (ownSet.Contains(h.collider) || h.distance <= 0f || PassesThrough(h.collider) || HeldUnderfoot(h.collider)) continue;
                 if (h.distance >= best) continue;
                 best = h.distance;
                 groundY = h.point.y;
@@ -896,7 +898,7 @@ namespace ChessFight.RagdollLab
             for (int i = 0; i < n; i++)
             {
                 var c = overlap[i];
-                if (ownSet.Contains(c) || PassesThrough(c) || IsLowRail(c)) continue;   // R856: a rail is not footing
+                if (ownSet.Contains(c) || PassesThrough(c) || HeldUnderfoot(c) || IsLowRail(c)) continue;   // R856: a rail is not footing
                 if (c is MeshCollider mesh && !mesh.convex) return true;
                 // Only support under the foot counts; a wall beside the foot is not ground.
                 if (c.ClosestPoint(footCenter).y < footCenter.y - half.y * 0.5f) return true;
@@ -1253,8 +1255,8 @@ namespace ChessFight.RagdollLab
             // is still running. Keep the hips pulled down to standing height through the coyote
             // window instead of letting the anchor ride up with them: that is what turned every
             // small bump into a hop, and pressing jump on top of the hop into a huge one.
-            bool planted = Grounded || (coyote > 0f && jumpTimer <= 0f && freeFlight <= 0f && groundFound
-                                        && hp.y - groundY < standHeight + 0.35f);
+            bool planted = (Grounded || (coyote > 0f && jumpTimer <= 0f && freeFlight <= 0f && groundFound
+                                        && hp.y - groundY < standHeight + 0.35f)) && holdHop <= 0f;
             // Everything below is worked out over the ground: relative to whatever the pawn stands on,
             // then carried along with it. Standing on a lift, a shuttle or a turntable the pawn stands
             // still ON it; in the air it keeps the speed of what it jumped off (a jump off a shuttle
@@ -1283,7 +1285,7 @@ namespace ChessFight.RagdollLab
             // Feet slide while travelling, lunging into a shove, or reeling from a hit; they grip when idle.
             bool sliding = moving || (anchorVel - frame).sqrMagnitude > 0.25f || shoveTimer > 0f || hitTimer > 0f || skidTimer > 0f
                            || ownSpeed > 0.6f;
-            float footFriction = sliding ? p.footFrictionMoving : p.footFrictionIdle;
+            float footFriction = sliding ? HeldLoose && !moving ? p.heldFootFriction : p.footFrictionMoving : p.footFrictionIdle;
             ownFootMaterial.dynamicFriction = footFriction;
             ownFootMaterial.staticFriction = footFriction * 1.15f;
             if (FaceHoldRate > 0f)
@@ -1340,6 +1342,11 @@ namespace ChessFight.RagdollLab
             anchorVel = ownAnchor + frame;
 
             Vector3 next = anchorPos + anchorVel * dt;
+            if (HoldGlides(planted))   // R1155 (RagdollPawn.GrabHold.cs)
+            {
+                anchorVel = ownVel + frame;
+                next = hp + anchorVel * dt;
+            }
             if (!moving && shoveTimer <= 0f)
             {
                 // Idle pawns settle where they are; when shoved or tangled they stay where physics put
@@ -1352,11 +1359,11 @@ namespace ChessFight.RagdollLab
                 // (autotest, 09-27). Slower than that, the body stays against the wall while it settles.
                 if (pressedWall > 0f)
                     follow = Mathf.Min(follow, 0.8f / Mathf.Max(0.05f, p.anchorDamperRatio > 0.0001f ? p.anchorDamperRatio : p.damperRatio));
-                next += Flat(hp - next) * (1f - Mathf.Exp(-follow * dt));
+                next += Flat(hp - next) * (1f - Mathf.Exp(-HoldFollow(p, follow) * dt));
             }
             // In the air the anchor may only lead a little: the bell-shaped skirt meets walls at a slant,
             // so pressing into a wall would push the pawn down and kill the jump.
-            float leash = planted ? p.anchorLeash : p.anchorLeash * p.airControl * 0.5f;
+            float leash = planted ? p.anchorLeash * HoldPull(p, move, ownVel, top) : p.anchorLeash * p.airControl * 0.5f;
             // Pushing into something that does not give - a wall, the back of a ledge top - the anchor sat
             // a whole leash inside it and the hips spring pinned the body there at full strength. Blocked
             // for a moment, it may only lead a little (eased in, so the anchor never jumps back). A pawn
@@ -1415,6 +1422,7 @@ namespace ChessFight.RagdollLab
                 float anchorAlong = Vector3.Dot(anchorVel - frame, dir);
                 if (anchorAlong > bodyAlong) anchorVel -= dir * (anchorAlong - Mathf.Max(0f, bodyAlong));
             }
+            next = HoldEases(p, next, hp, ownVel + frame, dt);   // R1155 (RagdollPawn.GrabHold.cs)
             // Running lifts the hips a little so the one-piece legs swing clear instead of scraping.
             // Airborne: ride along with the hips (one step ahead) so the vertical drive never brakes a jump.
             float lift = Gait(p.runLift, p.sprintLift) * Mathf.Clamp01((anchorVel - frame).magnitude / Mathf.Max(0.1f, top));
@@ -1455,7 +1463,7 @@ namespace ChessFight.RagdollLab
             // carried round that spin swept sideways across the camera - the side-to-side sway on
             // every reversal. It fades out while the pawn is not going where it faces.
             float align = ownAnchor.sqrMagnitude > 0.25f ? Mathf.Clamp01(Vector3.Dot(ownAnchor.normalized, facing)) : 1f;
-            leanAlign = Mathf.MoveTowards(leanAlign, align * align, 6f * dt);
+            leanAlign = Mathf.MoveTowards(leanAlign, align * align * HoldRunsUp(), 6f * dt);   // (R1155: RagdollPawn.GrabHold.cs)
             // Each footfall drives the body forward a little more (the push-off), then it rises.
             float drive = Posture(p.runDrive, p.sprintDrive) * (1f - spread) * speedN;
             float lean = (Posture(p.runLean, p.sprintLean) * speedN + drive) * leanAlign;
@@ -1466,7 +1474,7 @@ namespace ChessFight.RagdollLab
             // Rolling toward the stance leg reads as weight when the legs alternate. With both legs
             // together there is no stance side, so the same roll reads as a limp - fade it out.
             float roll = Posture(p.stepRoll, p.sprintRoll) * Mathf.Sin(gait) * speedN * (1f - p.boundGait) * leanAlign;
-            anchor.MoveRotation(LeanIntoAcceleration(p, dt) * Quaternion.AngleAxis(BodyTurn + SkillTurn, Vector3.up) * Quaternion.LookRotation(facing, Vector3.up)
+            anchor.MoveRotation(HoldLean(p, dt) * LeanIntoAcceleration(p, dt) * Quaternion.AngleAxis(BodyTurn + SkillTurn, Vector3.up) * Quaternion.LookRotation(facing, Vector3.up)
                                 * Quaternion.Euler(lean + Mathf.Clamp(SkillLean, -12f, 15f), 0f, roll));
             ClampOverspeed(p, dt);
         }
@@ -1474,7 +1482,7 @@ namespace ChessFight.RagdollLab
         void Jump(RagdollParams p, float dt)
         {
             // A jump on the wall is a kick-off (UpdateClimb); held by someone it powers the struggle.
-            if (Climbing || Floating || heldTimer > 0.15f || hookPhase == HookPhase.Pulling || rope != null)
+            if (Climbing || Floating || heldTimer > 0.15f && !HeldMayJump || hookPhase == HookPhase.Pulling || rope != null)
             {
                 jumpBuffered = 0f;
                 return;
@@ -1488,7 +1496,7 @@ namespace ChessFight.RagdollLab
             // Pawn Rush (R513): a press the pawn could not jump on yet is kept a moment (input.jump everywhere else).
             bool pressed = PawnRushJumpPressed(input.jump, dt);
             if ((!pressed && !autoVault) || State == PawnState.Ragdoll) return;
-            bool fromGround = coyote > 0f && airTimer <= 0f && !autoVault;
+            bool fromGround = coyote > 0f && airTimer <= 0f && !autoVault && !HoldOffFeet;   // (R1155: RagdollPawn.GrabHold.cs)
             bool pullUp = !fromGround && !pullUpUsed && onLedge;
             if (!fromGround && !pullUp) return;
             ledgePush = 0f;
@@ -1549,6 +1557,7 @@ namespace ChessFight.RagdollLab
             // A jump off the ground climbs the same however fast the pawn was going (GuardJumpRise).
             riseVel = ComVelocity().y;
             riseBudget = fromGround ? (exact ? RiseBudget * 2f : RiseBudget) : 0f;
+            if (fromGround) HoldLeap(p, up);   // R1155
             SoundJump(pullUp);   // R652: the jump's sound (RagdollPawn.CourseSounds.cs)
         }
 
@@ -1691,7 +1700,9 @@ namespace ChessFight.RagdollLab
         {
             Vector3 accel = (anchorVel - leanLastVel) / Mathf.Max(dt, 1e-4f);
             leanLastVel = anchorVel;
-            leanAccel = Vector3.Lerp(leanAccel, Flat(accel), 1f - Mathf.Exp(-10f * dt));
+            // (R1155: in a hold the anchor is at the end of its leash and jerks as the two bodies do. Leaning into that the one that pulls trembled,
+            // its hips 10 degrees to and fro 15 times a second; there HoldLean leans it.)
+            leanAccel = Vector3.Lerp(leanAccel, InHold ? Vector3.zero : Flat(accel), 1f - Mathf.Exp(-10f * dt));
             float cap = Mathf.Tan(Mathf.Clamp(Posture(p.turnLean, p.sprintTurnLean), 0f, 45f) * Mathf.Deg2Rad);
             Vector3 tilt = Vector3.ClampMagnitude(leanAccel * (p.accelLean / 9.81f), cap);
             return Quaternion.FromToRotation(Vector3.up, (Vector3.up + tilt).normalized);
@@ -1736,7 +1747,7 @@ namespace ChessFight.RagdollLab
             bool moving = Flat(input.move).sqrMagnitude > 0.04f;
             Sprinting = input.sprint && moving && State == PawnState.Active && !Climbing && !Floating && !Exhausted
                         && hookPhase != HookPhase.Charging && hookPhase != HookPhase.Pulling
-                        && !BeingHeld && stamina > 0f && p.sprintSpeed > p.moveSpeed + 0.01f && pieceStats.Sprint;
+                        && (!BeingHeld || HeldMaySprint(p)) && stamina > 0f && p.sprintSpeed > p.moveSpeed + 0.01f && pieceStats.Sprint;
             if (Sprinting)
             {
                 UseStamina(p, p.sprintDrain * dt);
@@ -1948,7 +1959,8 @@ namespace ChessFight.RagdollLab
             Vector3 haul = holder != null ? Flat(holder.Hips.linearVelocity) : Vector3.zero;
             bool pulling = want.sqrMagnitude > 0.04f
                            && ((away.sqrMagnitude > 1e-4f && Vector3.Dot(want.normalized, away.normalized) > 0.3f)
-                               || (haul.sqrMagnitude > 0.25f && Vector3.Dot(want.normalized, haul.normalized) < -0.3f));
+                               || (haul.sqrMagnitude > 0.25f && Vector3.Dot(want.normalized, haul.normalized) < -0.3f)
+                               || HeldHauls(want));
             bool jumping = sinceJumpPress < 0.25f;
             float boost = (pulling ? p.struggleAwayBonus : 1f) * (jumping ? p.struggleJumpBonus : 1f);
             // Out of stamina it still works, at half the rate: being stuck for good is no fun.
@@ -2044,6 +2056,7 @@ namespace ChessFight.RagdollLab
             if (!climbKinematic)
             {
                 AddVelocity((way * push + Vector3.up * (push * 0.4f)) * PushScale);
+                if (HeldLoose) FreeLeap(p);   // R1155
                 anchorVel += way * push;
                 freeFlight = Mathf.Max(freeFlight, 0.3f);
             }
@@ -2914,6 +2927,7 @@ namespace ChessFight.RagdollLab
         {
             // Step at the speed the pawn is trying to go, so a blocked pawn runs in place instead of skidding.
             float speed = State == PawnState.Ragdoll ? 0f : Mathf.Max(GroundSpeed, (anchorVel - carryVel).magnitude);
+            if (HeldLoose && !heldOver && Steps) speed = Mathf.Max(speed, HeldRuns * TopSpeed);   // R1155: pulled the other way it runs on the spot
             float speedN = Mathf.Clamp01(speed / Mathf.Max(0.1f, TopSpeed));
             // The tucked jump pose needs a reason: the jump button, or longer than coyote time off the
             // ground. Snapping the legs up on every one-frame loss of contact kicked the floor away,
@@ -3316,8 +3330,8 @@ namespace ChessFight.RagdollLab
         {
             Transform chest = bodies[(int)BodyId.Chest].transform;
             Vector3 shoulder = bodies[left ? (int)BodyId.ArmL : (int)BodyId.ArmR].position;
-            Vector3 aim = hand.HasReach && !hand.IsHolding
-                ? hand.ReachPoint - shoulder
+            Vector3 aim = hand.Pivots ? hand.Pivot - shoulder   // R1155: to where it holds
+                : hand.HasReach && !hand.IsHolding ? hand.ReachPoint - shoulder
                 : Quaternion.AngleAxis(air ? -45f : -15f, chest.right) * chest.forward;
             Vector3 local = chest.InverseTransformDirection(aim.normalized);
             return Quaternion.FromToRotation(left ? Vector3.left : Vector3.right, local);
@@ -3350,7 +3364,7 @@ namespace ChessFight.RagdollLab
             ApplyMasses(p);
             float r = p.damperRatio;
             // Dynamic softening hits the upper body and arms fully, legs/anchor only by lowerBodyDynamicShare.
-            float kLower = StateFactor * Mathf.Lerp(1f, Stiffness, p.lowerBodyDynamicShare);
+            float kLower = StateFactor * Mathf.Lerp(1f, Stiffness, p.lowerBodyDynamicShare) * heldUp;   // (heldUp 1 unless it is held: R1155)
             float anchorSpring = Floating ? 0f : p.hipAnchorStrength * kLower;   // the water holds it up
             // Near critical damping for the body on its anchor spring. At the shared 0.1 ratio it was
             // at 39% of critical, so after every change of direction the body swung past the path
@@ -3362,10 +3376,12 @@ namespace ChessFight.RagdollLab
             anchorJoint.zDrive = linear;
             // Anchor joint axis is world-up: X drive = yaw toward facing, YZ drive = keep the hips upright.
             anchorJoint.angularXDrive = new JointDrive { positionSpring = p.yawStrength * kLower, positionDamper = p.balanceDamper * 0.5f * kLower, maximumForce = float.MaxValue };
-            anchorJoint.angularYZDrive = new JointDrive { positionSpring = p.balanceStrength * kLower, positionDamper = p.balanceDamper * kLower, maximumForce = float.MaxValue };
+            float firm = HoldFirm(p);   // R1155: pulling at somebody it braces itself; held, it has only so much to do that with (1 and no limit else)
+            anchorJoint.angularYZDrive = new JointDrive { positionSpring = p.balanceStrength * kLower * firm, positionDamper = p.balanceDamper * kLower * Mathf.Sqrt(firm), maximumForce = HeldBalance(p) };
 
-            float lower = p.lowerBodySpring * kLower;
-            float upper = p.upperBodySpring * k;
+            float limp = struggleTimer > 0f ? 1f : Mathf.Lerp(0.3f, 1f, heldUp);   // R1155: one that hangs on a hand hangs, unless it thrashes
+            float lower = p.lowerBodySpring * (heldUp < 1f ? kLower / Mathf.Max(0.01f, heldUp) * limp : kLower);
+            float upper = p.upperBodySpring * k * limp;
             float arm = p.armSpring * k * (shoveTimer > 0f ? p.shoveArmMultiplier : 1f)
                         * (struggleTimer > 0f ? p.struggleArmMultiplier : 1f);
             float armL = arm * ArmBoost(handL, p);

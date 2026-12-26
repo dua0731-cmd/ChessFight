@@ -41,15 +41,23 @@ namespace ChessFight.RagdollLab
         /// <summary>
         /// The pawn that this one holds, and by which hand (0 left, 1 right): <paramref name="was"/> for as long as that one holds it, else the
         /// one that does. A puppet has no joints in its hands: the pair is the one that the grab HUD finds (NearestHeld), by the palm that is
-        /// nearest, and it stays with the first. Null in Sword Fight, on a wall, and for one that lies.
+        /// nearest, and it stays with the first hand, and with the first pawn (<paramref name="last"/>) until another one is clearly nearer.
+        /// Null in Sword Fight, on a wall, and for one that lies.
         /// </summary>
-        internal RagdollPawn GripOf(int was, out int hand)
+        internal RagdollPawn GripOf(int was, RagdollPawn last, out int hand)
         {
             hand = 0;
             if (PoseOverride != null || Climbing || State == PawnState.Ragdoll) return null;
             if (NetworkPuppet)
             {
-                if (!netGrabbing || !NearestHeld(this, out Vector3 grip, out RagdollPawn near)) return null;
+                if (!netGrabbing) return null;
+                bool found = NearestHeld(this, out Vector3 grip, out RagdollPawn near);
+                if (was >= 0 && last != null && last != near && last.isActiveAndEnabled && last.BeingHeld)
+                {
+                    float far = Mathf.Min(last.NearestBody(Palm(0)), last.NearestBody(Palm(1)));
+                    if (far < GripKept && (!found || near.NearestBody(grip) > far - GripNearer)) { near = last; found = true; }
+                }
+                if (!found) return null;
                 hand = was >= 0 ? was : (Palm(0) - grip).sqrMagnitude <= (Palm(1) - grip).sqrMagnitude ? 0 : 1;
                 return near;
             }
@@ -57,6 +65,8 @@ namespace ChessFight.RagdollLab
             hand = was == 1 && right != null ? 1 : was == 0 && left != null ? 0 : left != null ? 0 : 1;
             return hand == 0 ? left : right;
         }
+
+        const float GripKept = 1.1f, GripNearer = 0.2f;   // m
 
         RagdollPawn PawnIn(PawnHand hand) =>
             hand.IsHolding && hand.HeldCollider != null && ColliderOwner.TryGetValue(hand.HeldCollider, out var held) && held != this ? held : null;

@@ -183,6 +183,7 @@ namespace ChessFight.RagdollLab
             ("TeamGrab", TeamGrab),   // R664: no grip on a Pawn Rush teammate (LabAutoTest.TeamGrab.cs)
             ("GrabFirst", GrabFirst),   // R1006: the first grab wins, two at once bounce off (LabAutoTest.TeamGrab.cs)
             ("GrabLook", GrabLook),   // R1155: arms that reach at their own length, mittens on the one they hold (LabAutoTest.GrabLook.cs)
+            ("GrabHold", GrabHold),   // R1155: the grip where the hand is seen, speeds, falls and letting go (LabAutoTest.GrabHold.cs)
         };
 
         string JointErrors(RagdollPawn pawn)
@@ -1122,8 +1123,9 @@ namespace ChessFight.RagdollLab
             float highest = 0f;
             yield return MashOut(holder, victim, Vector3.zero, false, n => plain = n, y => highest = Mathf.Max(highest, y));
             // A slow tap (every 0.6 s) must never get out: the meter leaks between clicks. Twenty
-            // seconds, because a meter that leaks too slowly still lets it out in the end.
-            yield return Regrab(holder, victim);
+            // seconds, because a meter that leaks too slowly still lets it out in the end. From further back: the captor pushes it
+            // along all the while, 12 m of the 15 to the edge of the floor (R1155: a held one no longer brakes it).
+            yield return Regrab(holder, victim, -8f);
             bool regrabbed = victim.BeingHeld;
             int slow = -1;
             yield return MashOut(holder, victim, Vector3.zero, false, n => slow = n, null, 0.6f, 20f);
@@ -1172,13 +1174,13 @@ namespace ChessFight.RagdollLab
         }
 
         /// <summary>Put the two back face to face and let the captor take hold again.</summary>
-        IEnumerator Regrab(RagdollPawn holder, RagdollPawn victim)
+        IEnumerator Regrab(RagdollPawn holder, RagdollPawn victim, float z = 3f)
         {
             Drive(holder, Vector3.zero);
             Drive(victim, Vector3.zero);
             yield return Sim(1.6f);
-            holder.Teleport(new Vector3(6f, holder.standHeight + 0.02f, 3f), Vector3.forward);
-            victim.Teleport(new Vector3(6f, victim.standHeight + 0.02f, 3.7f), Vector3.back);
+            holder.Teleport(new Vector3(6f, holder.standHeight + 0.02f, z), Vector3.forward);
+            victim.Teleport(new Vector3(6f, victim.standHeight + 0.02f, z + 0.7f), Vector3.back);
             yield return Sim(0.6f);
             yield return Sim(1.4f, () => Drive(holder, Vector3.forward * 0.25f, grab: true));
         }

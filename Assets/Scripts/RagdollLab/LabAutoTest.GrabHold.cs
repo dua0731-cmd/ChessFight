@@ -1,0 +1,177 @@
+using System.Collections;
+using ChessFight.Gameplay;
+using ChessFight.Network;
+using UnityEngine;
+
+namespace ChessFight.RagdollLab
+{
+    /// <summary>
+    /// R1155 (12-26, dy): what a hold does to the two (RagdollPawn.GrabHold.cs). Each of the six pieces holds another one once and is held once:
+    ///   the grip        is where the mitten is drawn, also while the held one is dragged along
+    ///   the captor      drags it along, faster at a sprint and faster still in leaps
+    ///   the held one    slows that down: walking the other way, sprinting, leaping, each more than the one before
+    ///   by the waist    at a walk it stays on its feet, also when it is let go of
+    ///   by the head     taken in a leap it is bent down and goes over, and let go of it falls just so
+    ///   over            it gets up again when it steps along with the hand
+    /// And one that poses its own body (Sword Fight, PoseOverride) holds and is held as it was before all this. The grip is set by what is drawn,
+    /// so frames are the game's own here too. Run alone: RagdollLab.exe -batchmode -nographics -ragdollAutoTest r.txt -ragdollOnly GrabHold
+    /// </summary>
+    public partial class LabAutoTest
+    {
+        /// <summary>What the two do once a hand has hold, and what came of it.</summary>
+        sealed class HoldPlay
+        {
+            public float captor = -1f, held;                      // which way along the lane: 1 on, -1 back, times how fast
+            public float heldFrom;                                // s from which on the held one does that
+            public bool captorSprints, captorLeaps, heldSprints, heldLeaps, fromAbove, sword;
+            public bool grips, head, runs, over, up, let;         // it had hold; by the head; the held one sprinted in it; went over; was on its feet at the end; is down after it is let go of
+            public float speed, tilt, gap;                        // m/s that the held one is dragged; degrees; m from the mitten to the grip, on average
+        }
+
+        static readonly (PieceKind captor, PieceKind held)[] HoldPairs =
+        {
+            (PieceKind.Pawn, PieceKind.Rook), (PieceKind.Rook, PieceKind.Bishop), (PieceKind.Knight, PieceKind.King),
+            (PieceKind.Bishop, PieceKind.Pawn), (PieceKind.Queen, PieceKind.Knight), (PieceKind.King, PieceKind.Queen),
+        };
+
+        const float HoldLong = 2.4f, HoldFrom = 1f, HoldOver = 60f, HoldGap = 0.07f;       // s; s; degrees; m from the mitten to the grip in any pair: one that goes over to another place takes a moment
+        const float HoldLeapFrom = 1.7f;                                                   // m away from which a captor leaps at the other's head
+        static readonly Vector3 HoldLane = new Vector3(200f, 0f, 200f);
+
+        IEnumerator GrabHold()
+        {
+            float speed = Time.timeScale;
+            Time.timeScale = 1f;
+            Time.captureFramerate = 60;
+            var floor = new GameObject("grab-hold-floor");
+            floor.transform.position = HoldLane + Vector3.down * 0.5f;
+            floor.AddComponent<BoxCollider>().size = new Vector3(60f, 1f, 60f);
+
+            int n = HoldPairs.Length, plays = 0, held = 0, up = 0, heads = 0, over = 0, let = 0, rises = 0, faster = 0, slower = 0;
+            float gap = 0f, gapMost = 0f, lean = 0f, weakest = 9f;
+            string gapBy = "-", leanBy = "-", weakestBy = "-";
+            var way = new float[3];
+            var against = new float[4];
+            foreach (var (a, b) in HoldPairs)
+            {
+                string pair = ChessPieces.Name(a) + "→" + ChessPieces.Name(b);
+                var walk = new HoldPlay();
+                var sprint = new HoldPlay { captorSprints = true };
+                var leap = new HoldPlay { captorSprints = true, captorLeaps = true };
+                var walksOff = new HoldPlay { held = 1f };
+                var runsOff = new HoldPlay { held = 1f, heldSprints = true };
+                var leapsOff = new HoldPlay { held = 1f, heldSprints = true, heldLeaps = true };
+                var head = new HoldPlay { fromAbove = true };
+                var steps = new HoldPlay { fromAbove = true, held = -1f, heldFrom = 0.5f * HoldLong };
+                foreach (var play in new[] { walk, sprint, leap, walksOff, runsOff, leapsOff, head, steps })
+                {
+                    yield return GrabHoldPlay(a, b, play);
+                    plays++;
+                    if (play.grips) held++;
+                }
+                foreach (var play in new[] { walk, walksOff })
+                {
+                    gap += play.gap / (2 * n);
+                    if (play.gap > gapMost) { gapMost = play.gap; gapBy = pair; }
+                }
+                way[0] += walk.speed / n;
+                way[1] += sprint.speed / n;
+                way[2] += leap.speed / n;
+                if (sprint.speed > walk.speed + 0.2f && leap.speed > sprint.speed + 0.2f) faster++;
+                against[0] += walk.speed / n;
+                against[1] += walksOff.speed / n;
+                against[2] += runsOff.speed / n;
+                against[3] += leapsOff.speed / n;
+                if (walksOff.speed < walk.speed - 0.4f && leapsOff.speed < walksOff.speed - 0.2f) slower++;
+                if (walksOff.speed < weakest) { weakest = walksOff.speed; weakestBy = pair; }
+                if (walk.tilt > lean) { lean = walk.tilt; leanBy = pair; }
+                if (!walk.over && !walk.let) up++;
+                if (head.head) heads++;
+                if (head.over) over++;
+                if (head.let) let++;
+                if (steps.over && steps.up) rises++;
+            }
+            Report("붙잡기, 손이 보이는 곳이 붙잡는 지점", held == plays && gap < 0.04f && gapMost < HoldGap,
+                $"잡은 것 {held}/{plays}, 그려진 손과 붙잡은 지점 사이 평균 {gap * 100f:F1} cm, 가장 먼 짝 평균 {gapMost * 100f:F1} cm ({gapBy})");
+            Report("붙잡기, 붙잡은 쪽이 걷기 · 달리기 · 점프 달리기로 저마다 다른 빠르기로 끌고 감", faster >= n - 1 && way[0] > 1.4f && way[1] > way[0] + 0.4f && way[2] > way[1] + 0.4f,
+                $"평균 {way[0]:F1} / {way[1]:F1} / {way[2]:F1} m/s, 셋이 뚜렷이 다른 짝 {faster}/{n}");
+            Report("붙잡기, 잡힌 쪽이 버틸수록 느리게 끌려감 (가만히 · 걷기 · 달리기 · 점프)",
+                slower >= n - 1 && weakest > 0f && against[1] < against[0] - 0.6f && against[2] < against[1] - 0.2f && against[3] < against[2] && against[3] > -0.2f,
+                $"평균 {against[0]:F1} / {against[1]:F1} / {against[2]:F1} / {against[3]:F1} m/s, 뚜렷이 느려진 짝 {slower}/{n}, 걸어서 버티는 상대를 가장 느리게 끈 짝 {weakest:F1} m/s ({weakestBy})");
+            Report("붙잡기, 허리를 잡고 걸어서 끌면 선 채로 끌려오고 놓아도 서 있음", up == n, $"서 있는 짝 {up}/{n}, 가장 많이 기운 각도 {lean:F0}° ({leanBy})");
+            Report("붙잡기, 점프해서 머리를 잡고 끌면 넘어지고 놓으면 그대로 쓰러짐", heads == n && over == n && let == n,
+                $"머리를 잡은 짝 {heads}/{n}, 넘어진 짝 {over}/{n}, 놓은 뒤 쓰러진 짝 {let}/{n}");
+            Report("붙잡기, 넘어진 채 끌려가다가 걸어 나가면 일어섬", rises == n, $"다시 일어선 짝 {rises}/{n}");
+
+            var sword = new HoldPlay { held = 1f, heldSprints = true, sword = true };
+            yield return GrabHoldPlay(PieceKind.Knight, PieceKind.Queen, sword);
+            Report("붙잡기, 검술 대결은 전과 같음", sword.grips && sword.gap < 0f && !sword.runs && !sword.let,
+                $"잡음 {sword.grips}, 붙잡는 지점을 옮기지 않음 {sword.gap < 0f}, 잡힌 채 달리지 못함 {!sword.runs}, 놓아도 쓰러뜨리지 않음 {!sword.let}");
+            Destroy(floor);
+            Time.captureFramerate = 0;
+            Time.timeScale = speed;
+        }
+
+        IEnumerator GrabHoldPlay(PieceKind a, PieceKind b, HoldPlay play)
+        {
+            var captor = SpawnRush(HoldLane, Vector3.forward, "hold-captor");
+            var other = SpawnRush(HoldLane + Vector3.forward * (play.fromAbove ? HoldLeapFrom + 0.6f : 0.95f), Vector3.back, "hold-held");
+            captor.Team = Teams.White;
+            other.Team = Teams.Black;
+            captor.SetPiece(a);
+            other.SetPiece(b);
+            if (play.sword) captor.PoseOverride = other.PoseOverride = _ => null;
+            yield return Sim(0.8f);
+            int leapt = -1;
+            for (int i = 0; i < 400 && captor.GripAgeOn(other) < 0f; i++)
+            {
+                if (play.fromAbove && leapt < 0 && Flat(other.Hips.position - captor.Hips.position).magnitude < HoldLeapFrom) leapt = i;
+                bool leaps = play.fromAbove && leapt >= 0 && i - leapt < 3, reaches = !play.fromAbove || leapt >= 0 && i - leapt > 8;
+                yield return Sim(Dt, () => Drive(captor, Vector3.forward * (play.fromAbove ? 1f : 0.4f), jump: leaps, grab: reaches));
+            }
+            bool inAir = !captor.Grounded;
+            yield return Sim(play.fromAbove ? 0.6f : 0.45f, () => Drive(captor, Vector3.zero, grab: true));
+            play.grips = captor.GripAgeOn(other) >= 0f;
+            play.head = inAir && (captor.handL.HeldBody == other.bodies[(int)BodyId.Head] || captor.handR.HeldBody == other.bodies[(int)BodyId.Head]);
+
+            float t = 0f, from = 0f;
+            var stood = new float[2];
+            int seen = 0, frame = -1, side = -1;
+            Vector3 at = default;
+            yield return Sim(HoldLong, () =>
+            {
+                stood[0] = captor.Grounded ? stood[0] + Dt : 0f;
+                stood[1] = other.Grounded ? stood[1] + Dt : 0f;
+                bool acts = t >= play.heldFrom;
+                Drive(captor, Vector3.forward * play.captor, jump: play.captorLeaps && stood[0] > 0.05f, grab: true, sprint: play.captorSprints);
+                Drive(other, Vector3.forward * (acts ? play.held : 0f), jump: acts && play.heldLeaps && stood[1] > 0.05f, sprint: acts && play.heldSprints);
+                if (t < HoldFrom) from = other.Hips.position.z;
+                t += Dt;
+                play.runs |= other.Sprinting;
+                float tilt = other.HipsTilt;
+                play.tilt = Mathf.Max(play.tilt, tilt);
+                play.over |= tilt > HoldOver;
+                play.up = tilt < HoldOver * 0.5f;
+                // What is drawn is still the frame before this one: so is the place it has to be at. (And a step of the physics behind that:
+                // 2 cm at a walk.)
+                if (Time.frameCount != frame && side >= 0)
+                {
+                    float off = (Middle(DrawnPoints(captor, 1f, side == 0 ? "LeftHand" : "RightHand")) - at).magnitude;
+                    play.gap += off;
+                    seen++;
+                }
+                frame = Time.frameCount;
+                side = captor.handL.Pivots ? 0 : captor.handR.Pivots ? 1 : -1;
+                if (side >= 0) at = (side == 0 ? captor.handL : captor.handR).Pivot;
+            });
+            play.speed = (from - other.Hips.position.z) / (HoldLong - HoldFrom);
+            play.grips &= captor.GripAgeOn(other) >= 0f;
+            play.gap = seen > 0 ? play.gap / seen : -1f;
+
+            int falls = other.Knockdowns;
+            yield return Sim(0.5f, () => { Drive(captor, Vector3.zero); Drive(other, Vector3.zero); });
+            play.let = other.Knockdowns > falls && other.HipsTilt > 45f;
+            yield return Clear();
+        }
+    }
+}
