@@ -17,24 +17,25 @@ import quicklook as Q
 WARM, SMALL = (1.0, 0.775, 0.66), (1.0, 0.77, 0.55)  # Light.color, sRGB: the chandeliers' and all that shines with them; the small lamps'
 #             kind, strength, range, angle, inner angle, colour, casts shadows, lit only when the camera is nearer than that (0: always)
 LAYERS = {
-    "down": ("spot", 43.0, 42.0, 150.0, 95.0, WARM, 0, 0),  # under a chandelier, straight down on the ways
-    "shears": ("spot", 90.0, 42.0, 150.0, 95.0, WARM, 0, 0),  # the same in the shears' hall
-    "high": ("spot", 7.0, 42.0, 150.0, 95.0, WARM, 0, 0),  # the same in the robe chamber, where they hang three abreast: from right above the robe's folds do not show
-    "up": ("spot", 88.0, 22.0, 172.0, 110.0, (1.0, 0.60, 0.40), 0, 0),  # and up, for the cream vault round it; warmer than the vault is to look, for the shade on it is blue
-    "door": ("spot", 350.0, 45.0, 130.0, 70.0, WARM, 1, 0),  # low from over the doorway on the closets and up the lanes
+    "down": ("spot", 55.0, 42.0, 150.0, 95.0, WARM, 0, 0),  # under a chandelier, straight down on the ways
+    "shears": ("spot", 36.0, 42.0, 150.0, 95.0, WARM, 0, 0),  # the same in the shears' hall
+    "high": ("spot", 11.0, 42.0, 150.0, 95.0, WARM, 0, 0),  # the same in the robe chamber, where they hang three abreast: from right above the robe's folds do not show
+    "up": ("spot", 104.0, 22.0, 172.0, 110.0, (1.0, 0.60, 0.40), 0, 0),  # and up, for the cream vault round it; warmer than the vault is to look, for the shade on it is blue
+    "door": ("spot", 265.0, 45.0, 130.0, 70.0, WARM, 1, 0),  # low from over the doorway on the closets and up the lanes
     "front": ("spot", 100.0, 34.0, 74.0, 34.0, WARM, 0, 0),  # on every chest from before it: quilting, pearls and stones stand out
     "across": ("spot", 24.0, 30.0, 80.0, 36.0, WARM, 0, 0),  # and from the other lane's side
     # far beyond the gate and straight through its wall, on the robe, its ermine and the irons alone (a rendering layer of their own) and only while the camera is
     # north of 118: hung inside the room (up to 12-26 11:30 at (-5, 17.5, -172), 1300) it burnt whoever ran below it white. Near the robe a lamp's light is uneven
     # from one end to the other, from there it is even; no shadow, the wall would keep all of it out.
-    "board": ("spot", 25000.0, 300.0, 30.0, 20.0, WARM, 0, 0),
-    "rail1": ("spot", 165.0, 48.0, 90.0, 50.0, WARM, 0, 0),  # the clothes hanging on the two round rails, from the runner's side
-    "rail2": ("spot", 380.0, 48.0, 90.0, 50.0, WARM, 0, 0),
-    "maid": ("spot", 260.0, 40.0, 60.0, 30.0, WARM, 0, 0),  # on each of the four maids, from above the way before her
-    "closet": ("point", 4.0, 5.0, 0.0, 0.0, SMALL, 0, 45),  # behind every closet's signal, on the garments and the ladder
+    "board": ("spot", 19000.0, 300.0, 30.0, 20.0, WARM, 0, 0),
+    "rail1": ("spot", 70.0, 48.0, 90.0, 50.0, WARM, 0, 0),  # the clothes hanging on the two round rails, from the runner's side
+    "rail2": ("spot", 280.0, 48.0, 90.0, 50.0, WARM, 0, 0),
+    "maid": ("spot", 420.0, 40.0, 70.0, 40.0, WARM, 0, 0),  # on each of the four maids, from above the way before her
+    "closet": ("point", 6.0, 7.0, 0.0, 0.0, SMALL, 0, 45),  # behind every closet's signal, on the garments and the ladder
     "candle": ("point", 4.2, 6.0, 0.0, 0.0, SMALL, 0, 0),  # the wall lights and the gate's
     "shelf": ("point", 5.2, 4.5, 0.0, 0.0, SMALL, 0, 32),  # the brass picture lamps over the shelves
     "niche": ("point", 4.8, 5.5, 0.0, 0.0, SMALL, 0, 48),  # over what hangs in the arches of the gallery and beside the chests
+    "disc": ("spot", 420.0, 32.0, 24.0, 15.0, WARM, 0, 0),  # on the two big shears' brass discs alone, from right above: metal has no light of its own to stand out by
 }
 HANGS = 6.4  # how far under its hook a chandelier's light is: under the whole of it, or its own arms would shade the room
 CHANDELIERS = ((82.0, "down"), (121.0, "shears"), (999.0, "high"))  # up to where (north) which of them hang
@@ -43,13 +44,14 @@ BOARD = ((-16.0, 36.5, -256.0), (0.0, 13.0, -152.0))
 RAIL1 = ((0.0, 23.0, -112.0), (0.0, 10.0, -133.0))
 RAIL2 = ((0.0, 25.0, -154.0), (0.0, 15.5, -180.0))
 CHESTS = ((25.25, 13.75), (51.75, 11.25), (72.5, 13.5))  # the middle of each pair of chests, how far before it their front lamps hang
+DISCS = (94.75, 110.25)  # the shears' middles
 SHELF = (0.0, -0.55, 0.85)  # a picture lamp's light: before the shelf and under its glass, or it would only burn a hole into the wall above
 CANDLE = (0.0, 0.3, 0.27)  # a wall light's: a little over the flames, toward the room
 CANDLES_NEAR = 1.5
 # the depth between the two lanes, seen from above: dim, as in the concept art. (south, north, half its width, up to where), what stays of the chandeliers' light and of
 # the room's own there
 PIT = (17.5, 81.5, 5.5, 6.4, 0.30, 0.55)
-MAID = ((0.0, 23.0, 9.0), 8.4, 13.0)  # her lamp: before and above her feet, so far to the south; how high her face is
+MAID = ((0.0, 18.0, 9.0), 12.0, 9.5)  # her lamp: before and above her feet, so far to the south; how high her face is
 
 
 def candles(parts):
@@ -96,6 +98,8 @@ def table(g):
     spot("board", *BOARD)
     spot("rail1", *RAIL1)
     spot("rail2", *RAIL2)
+    for z in DISCS:
+        spot("disc", (0.0, 26.0, -z), (0.0, 7.2, -z))
     for z, before in CHESTS:
         for side in (-1, 1):
             spot("front", (side * 3.5, 19.0, -(z - before)), (side * 10.5, 9.0, -z))

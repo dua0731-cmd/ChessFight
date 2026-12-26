@@ -45,7 +45,7 @@ namespace ChessFight.PawnRush
         [Header("The place")]
         public float bounce = 1f, bounceColour = 1f;          // the light the room gives back, as it was reckoned; how much of its colour it keeps
         public float people = 1f;                             // the same for whoever walks through it
-        public float shadeRed = .057f, shadeGreen = .113f, shadeBlue = .27f; // a cool rest of light in the shade, as the concept art has it
+        public float shadeRed = .054f, shadeGreen = .08f, shadeBlue = .23f;  // a cool rest of light in the shade, as the concept art has it
         public float nooks = .85f;                            // how much darker a dark place's reflections are
         public float velvet = 2.2f, jewels = 1.6f;
         public float ambientScale = .9f, ambientNeutral = .5f; // without the reckoned light only
@@ -64,7 +64,7 @@ namespace ChessFight.PawnRush
         public float probePixels = 256f;
 
         [Header("Colour")]
-        public float exposure = .28f, contrast = 19f, saturation = -3f, temperature = 0f, tint = 0f; // as they come out on the screen (Asked)
+        public float exposure = .42f, contrast = 15f, saturation = -6f, temperature = 0f, tint = 0f; // as they come out on the screen (Asked)
         public float bloom = .25f, bloomFrom = 1f, bloomScatter = .65f;
 
         [Header("Haze")]

@@ -214,7 +214,7 @@ Shader "ChessFight/Royal Wardrobe/Lit"
                                      + GlossyEnvironmentReflection(high, inputData.positionWS, skin.body.perceptualRoughness, open, inputData.normalizedScreenSpaceUV));
                 }
                 else shown = GlossyEnvironmentReflection(mirrored, inputData.positionWS, skin.body.perceptualRoughness, nook, inputData.normalizedScreenSpaceUV);
-                shown *= 1.0h + 0.35h * surface.metallic; // the concept art's brass stands out from the dark wood it is set in
+                shown *= 1.0h + 0.6h * surface.metallic; // the concept art's brass stands out from the dark wood it is set in
                 half3 c = EnvironmentBRDF(skin.body, around, shown, fresnel);
                 c += around * (skin.velvet + skin.inside * 0.4h);
             #if defined(_CLEARCOAT)

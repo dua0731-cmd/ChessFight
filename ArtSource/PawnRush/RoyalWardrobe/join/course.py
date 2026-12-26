@@ -408,14 +408,23 @@ def wooden_border(parts):
         x, y, z = (s.P[..., i] for i in range(3))
         mouth = 3.05 - 0.17 * (y - 8.4)  # the mouth leans out over the lane
         f = np.cross(s.P[:, 1] - s.P[:, 0], s.P[:, 2] - s.P[:, 0])
+        f /= np.maximum(np.linalg.norm(f, axis=1, keepdims=True), 1e-12)
         by = np.abs(np.abs(z) - 5.08)  # the clasps
         clasp = ((x < mouth - 0.09) & (by < 0.75)).any(1) | ((by < 0.68) & (y > 14.3)).all(1)
-        k = (f[:, 0] < -0.3 * np.linalg.norm(f, axis=1)) & (y > 8.3).all(1) & (x > 1.0).all(1) & (x < mouth + 0.5).all(1) & ~clasp
-        out.append((m, s.pick(~k)))
-        s, y, z = s.pick(k), y[k], z[k]
         a, b = np.abs(z) - (long - 0.33 * np.clip((11.0 - y) / 2.3, 0, 1) ** 1.5 - r), y - (top - r)
         off = np.hypot(np.maximum(a, 0), np.maximum(b, 0)) + np.minimum(np.maximum(a, b), 0) - r  # how far outside the velvet's edge
-        out.append((m, s.clip(-off)))
+        # the border's face, and the short walls behind it that run back to the quilting: velvet
+        lid = (y > 8.3).all(1) & (x > 1.0).all(1) & ~clasp
+        face = lid & (f[:, 0] < -0.3) & (x < mouth + 0.5).all(1)
+        wall = lid & ~face & (x < mouth + 1.4).all(1) & (off.mean(1) < 0.3) & ((f[:, 2] * np.sign(z.mean(1)) < -0.2) | (f[:, 1] < -0.2))
+        k = face | wall
+        out.append((m, s.pick(~k)))
+        s, f, a, b, off = s.pick(k), np.abs(f[k]), a[k], b[k], off[k]
+        off = np.minimum(off, -0.3 * (0.6 + s.N[..., 0]))  # where the border turns into the wall behind it
+        for way, grain in ((0, (2, 1)), (1, (2, 0)), (2, (0, 1))):
+            m1 = f.argmax(1) == way
+            q = s.pick(m1).clip(-off[m1])
+            out.append(("crimson", S.Soup(q.P, q.N, q.P[..., grain] / METRES["crimson"])))
         for toward, grain in ((b - a, (2, 1)), (a - b, (1, 2))):  # above, at the ends
             q = _between(s, off, toward)
             out.append(("walnut", S.Soup(q.P, q.N, q.P[..., grain] / METRES["walnut"])))

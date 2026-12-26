@@ -39,13 +39,13 @@ ROOM = "RoyalWardrobeLit"
 
 # the repeating pictures: how polished, how strong their relief is, how much velvet (atlas.kinds), what their colour is multiplied with (linear)
 TILES = {
-    "walnut": (0.58, 1.0, 0, (0.86, 1.14, 1.18)),
-    "walnut_dark": (0.40, 1.0, 0, (0.86, 1.14, 1.18)),
-    "ink": (0.46, 1.0, 0, (0.83, 1.15, 1.08)),
-    "crimson": (0.08, 1.0, 0.7, (0.9, 1.1, 1.2)),
-    "claret": (0.08, 1.0, 0.8, (0.70, 0.74, 0.87)),
+    "walnut": (0.70, 1.0, 0, (0.93, 1.12, 1.08)),
+    "walnut_dark": (0.40, 1.0, 0, (0.90, 1.13, 1.12)),
+    "ink": (0.46, 1.0, 0, (0.81, 1.24, 1.08)),
+    "crimson": (0.08, 1.0, 0.7, (0.66, 0.65, 0.76)),
+    "claret": (0.08, 1.0, 0.8, (0.66, 0.58, 0.77)),
     "quilt": (0.08, 1.0, 0.8, (0.6, 0.75, 0.9)),
-    "marble_cream": (0.85, 0.0, 0, (1.10, 0.90, 0.80)),
+    "marble_cream": (0.85, 0.0, 0, (1.22, 0.93, 0.74)),
     "plaster": (0.12, 1.0, 0, (0.78, 0.67, 0.50)),
     "plaster_deep": (0.12, 1.0, 0, (0.78, 0.67, 0.50)),
     "floor": (0.86, 0.0, 0, (0.8, 0.8, 0.86)),

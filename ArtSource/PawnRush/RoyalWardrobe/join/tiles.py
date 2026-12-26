@@ -24,7 +24,7 @@ TILES = {
     "ink": ("ink", (43, 58, 96), 1.6, 0.18),
     "crimson": ("crimson", (98, 21, 33), 1.0, 0.30),
     "claret": ("crimson", (91, 27, 62), 1.0, 0.30),
-    "marble_cream": ("marble_cream", (230, 217, 198), 1.5, 0.0),
+    "marble_cream": ("marble_cream", (230, 217, 198), 2.4, 0.0),
     "marble_ink": ("marble_ink", (42, 51, 80), 1.6, 0.0),
     "plaster": ("marble_cream", (233, 220, 198), 0.35, 0.10),
 }
@@ -94,8 +94,9 @@ def tile(name):
     rim = pic.shape[0] // 60
     c = flat(C.linear(pic[rim:-rim, rim:-rim]), pic.shape[0] / 7)
     lap = c.shape[0] // 6
-    c = closed(c, lap)
-    c = closed(c.transpose(1, 0, 2), lap).transpose(1, 0, 2)
+    soft = 40.0 if "marble" in name else 3.0  # stone's clouds would show a sharp cut, the thread of a cloth or the grain of wood a wide one
+    c = closed(c, lap, soft)
+    c = closed(c.transpose(1, 0, 2), lap, soft).transpose(1, 0, 2)
     c = C.linear(np.array(to)) * (c / np.median(c, (0, 1))) ** contrast
     pic = resized(C.srgb8(c), SIZE)
     small = resized(pic, SIZE // 2)
@@ -116,7 +117,7 @@ def checker(squares=8, seed=5):
         for x in range(squares):
             m = np.roll(sheets[(x + y) % 2], r.integers(0, SIZE, 2), (0, 1))[:size, :size]
             m = np.rot90(m, r.integers(0, 4))
-            to = (np.array((168, 150, 146)), np.array((37, 57, 91)))[(x + y) % 2]
+            to = (np.array((226, 187, 162)), np.array((27, 62, 105)))[(x + y) % 2]
             c = C.linear(m)
             c = C.linear(to) * (c / np.median(c, (0, 1))) * k * r.uniform(0.94, 1.05)
             out[y * size : (y + 1) * size, x * size : (x + 1) * size] = C.srgb8(c)
