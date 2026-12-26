@@ -12,13 +12,14 @@ import inspect
 import os
 import subprocess
 import sys
+import warnings
 
 import numpy as np
 import stuff as T
 import tone as C
 import where
 from PIL import Image
-from scipy.ndimage import binary_dilation, distance_transform_edt, gaussian_filter
+from scipy.ndimage import binary_closing, binary_dilation, distance_transform_edt, gaussian_filter, map_coordinates
 from where import GLB, out
 
 import soup as S
@@ -40,7 +41,7 @@ def piece(near, far, px=1024, far_px=256, source=None, **more):
     """registers a maker: near, far: triangles; px, far_px: how wide its colour pictures are; source: the generated piece it takes (its own name otherwise);
     coloured=True: the maker is given every triangle's colour, too; sheet: metres of the net that is laid over it from the front (sheet() below); skin: metres of the grain of its clean skin (closed_skin() below),
     front=True: only what is seen of that from the front; calm: over how many points of its relief picture that is smoothed (calmed() below); lacquer: over how many metres
-    its lacquered body is evened out (lacquered() below)"""
+    its lacquered body is evened out (lacquered() below); soft: metres over which hanging cloth is smoothed, its net and its outline (smoothed_cloth() below): its relief is then that net's own"""
 
     def take(f):
         MAKERS[f.__name__] = f
@@ -142,13 +143,13 @@ def boxes(s):
     return fit(s, tall=1.75)
 
 
-@piece(3400, 700, 1024, 256, sheet=0.07)
+@piece(9000, 900, 2048, 256, sheet=0.025, soft=0.045)
 def curtains(s):
     """drawn and tied claret curtains for an arch, 5.2 m wide and 7.0 high; without their backs"""
     return fit(s, wide=5.2, tall=7.0, deep=1.0)
 
 
-@piece(1700, 360, 512, 128, sheet=0.06)
+@piece(5000, 500, 1024, 128, sheet=0.025, soft=0.045)
 def drape(s):
     """the cream curtain in an alcove (3.4 m wide, 4.4 high), drawn to the left and tied there"""
     return fit(s, wide=3.5, tall=4.4, deep=0.6).cut(0, 0.02, -1)
@@ -216,6 +217,80 @@ def sheet(s, step, jump=0.4):
             T_ += [(ring[0], ring[k], ring[k + 1]) for k in range(1, len(ring) - 1)]
     P = np.array([t for t in T_ if max(q[2] for q in t) - min(q[2] for q in t) < jump], np.float32)
     return S.Soup(P, S.smooth_normals(P, 60), np.zeros((len(P), 3, 2), np.float32))
+
+
+def smoothed_cloth(s, step, soft):
+    """hanging cloth as sheet() sees it, but smooth: no slits where the generated cloth is torn, no steps down the sides of its folds, no frayed outline. step: metres of
+    the net; soft: metres over which all that is evened out"""
+    from mathutils.bvhtree import BVHTree
+
+    tree = BVHTree.FromPolygons(s.P.reshape(-1, 3).tolist(), np.arange(3 * len(s)).reshape(-1, 3).tolist())
+    lo, hi = s.box()
+    X, Y = np.arange(lo[0] - 4 * step, hi[0] + 5 * step, step), np.arange(lo[1] - 4 * step, hi[1] + 5 * step, step)
+    hit = lambda x, y: tree.ray_cast((x, y, float(hi[2]) + 1), (0, 0, -1))[0]  # noqa: E731
+    Z = np.array([[p[2] if (p := hit(float(x), float(y))) is not None else np.nan for x in X] for y in Y])
+    on = binary_closing(~np.isnan(Z), iterations=2)
+    # what lies much deeper than most of the cloth round it was seen through a tear
+    span = 2 * int(round(1.5 * soft / step)) + 1
+    round_ = np.lib.stride_tricks.sliding_window_view(np.pad(Z, span // 2, constant_values=np.nan), (span, span)).reshape(*Z.shape, -1)
+    with np.errstate(all="ignore"), warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        most = np.nanpercentile(round_, 65, axis=2)
+    Z = np.where(np.isnan(Z) | (Z < most - soft), most, Z)
+    near_by = distance_transform_edt(np.isnan(Z), return_distances=False, return_indices=True)
+    Z = gaussian_filter(Z[tuple(near_by)], soft / step / 2)
+    M = gaussian_filter(on.astype(np.float64), soft / step) - 0.5
+    M[Y < lo[1] + 2 * step] = M[np.searchsorted(Y, lo[1] + 2 * step)]  # it ends on the floor in a straight line
+    T_ = []
+    for j, i in zip(*np.nonzero(sliding(M).max((2, 3)) > 0)):
+        c = [(float(X[u]), max(float(Y[v]), float(lo[1])), float(Z[v, u]), M[v, u]) for u, v in ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))]
+        ring = []
+        for a, b in zip(c, c[1:] + c[:1]):
+            if a[3] > 0:
+                ring.append(a[:3])
+            if (a[3] > 0) != (b[3] > 0):
+                k = a[3] / (a[3] - b[3])
+                ring.append(tuple(p + (q - p) * k for p, q in zip(a[:3], b[:3])))
+        T_ += [(ring[0], ring[k], ring[k + 1]) for k in range(1, len(ring) - 1)]
+    P = np.array(T_, np.float32)
+    P = P[np.linalg.norm(np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]), axis=1) > 1e-9]
+    return S.Soup(P, S.smooth_normals(P, 80), np.zeros((len(P), 3, 2), np.float32))
+
+
+def clean_cords(d, s, how, step, soft):
+    """the gold cords round smoothed_cloth(), its two copies in d, with a clean edge: the generated picture (how, of the piece s) frays into the cloth there. What is cord
+    is looked up on a net over its front and evened out; a spot on the wrong side of that edge takes the usual colour and polish of the right one"""
+    from mathutils.bvhtree import BVHTree
+
+    tree = BVHTree.FromPolygons(s.P.reshape(-1, 3).tolist(), np.arange(3 * len(s)).reshape(-1, 3).tolist())
+    lo, hi = s.box()
+    X, Y = np.arange(lo[0], hi[0] + step, step), np.arange(lo[1], hi[1] + step, step)
+    on, uv = np.zeros((len(Y), len(X)), bool), np.zeros((len(Y), len(X), 2), np.float32)
+    for j, y in enumerate(Y):
+        for i, x in enumerate(X):
+            p, _, k, _ = tree.ray_cast((float(x), float(y), float(hi[2]) + 1), (0, 0, -1))
+            if p is not None:
+                a, b, c = s.P[k].astype(np.float64)
+                w = np.linalg.lstsq(np.stack([b - a, c - a], 1), np.array(p) - a, rcond=None)[0]
+                on[j, i], uv[j, i] = True, s.UV[k, 0] + w[0] * (s.UV[k, 1] - s.UV[k, 0]) + w[1] * (s.UV[k, 2] - s.UV[k, 0])
+    near_by = distance_transform_edt(~on, return_distances=False, return_indices=True)
+    cord = gaussian_filter((T.at(how, uv.reshape(-1, 2)).reshape(*on.shape, -1)[..., 0] > 120).astype(np.float32)[tuple(near_by)], soft / step)
+    for k in ("near", "far"):
+        base, how_ = d[k + "_base"].copy(), d[k + "_how"].copy()
+        soup = S.Soup(d[k + "_P"], d[k + "_N"], d[k + "_UV"])
+        metal = np.asarray(Image.fromarray(how_).resize(base.shape[1::-1], Image.NEAREST))[..., 0] > 120
+        for pic in (base, how_):
+            at = T.where(soup, *pic.shape[:2])
+            at = at[tuple(distance_transform_edt(np.isnan(at[..., 0]), return_distances=False, return_indices=True))]
+            should = map_coordinates(cord, [(at[..., 1] - Y[0]) / step, (at[..., 0] - X[0]) / step], order=1, mode="nearest") > 0.5
+            is_ = metal if pic is base else pic[..., 0] > 120
+            for side in (True, False):
+                pic[(should == side) & (is_ != side)] = np.median(pic[(should == side) & (is_ == side)], axis=0)
+        d[k + "_base"], d[k + "_how"] = base, how_
+
+
+def sliding(M):
+    return np.lib.stride_tricks.sliding_window_view(M, (2, 2))
 
 
 FRONT = [(np.sin(a) * np.cos(b), np.sin(b), np.cos(a) * np.cos(b)) for a in np.radians((-80, -60, -40, -20, 0, 20, 40, 60, 80)) for b in np.radians((-50, -25, 0, 25, 55))]
@@ -722,7 +797,7 @@ def maid(s):
     return fit(s, tall=17.9)
 
 
-@piece(1300, 280, 256, 128, source="maid", skin=0.012)
+@piece(7000, 900, 1024, 256, source="maid")
 def small_maid(s):
     """the same, 1.02 m tall: who pushes the linen carts"""
     return fit(s, tall=1.02)
@@ -895,7 +970,7 @@ def _key(name):
     h.update(repr([T.STUFF[k] for k in T.PIECES[source][1]]).encode())
     for f in (T.raw, T.dressed, T.patched, T.upright, T.share):
         h.update(inspect.getsource(f).encode())
-    for k, f in (("sheet", sheet), ("skin", closed_skin), ("lacquer", lacquered)):
+    for k, f in (("sheet", sheet), ("skin", closed_skin), ("lacquer", lacquered), ("soft", smoothed_cloth), ("soft", clean_cords)):
         if k in SPEC[name]:
             h.update(inspect.getsource(f).encode())
     h.update(open(os.path.join(where.HERE, "light.py"), "rb").read())
@@ -961,7 +1036,7 @@ def make(name):
     spec = SPEC[name]
     s = MAKERS[name](p.soup, T.at(p.base, p.soup.UV.mean(1))) if spec.get("coloured") else MAKERS[name](p.soup)
     wide = float(size(s).max())
-    net = sheet(s, spec["sheet"]) if "sheet" in spec else closed_skin(s, spec["skin"], *((FRONT, 0.09) if spec.get("front") else ())) if "skin" in spec else None
+    net = smoothed_cloth(s, spec["sheet"], spec["soft"]) if "soft" in spec else sheet(s, spec["sheet"]) if "sheet" in spec else closed_skin(s, spec["skin"], *((FRONT, 0.09) if spec.get("front") else ())) if "skin" in spec else None
     net = net if isinstance(net, tuple) else (net, net)
     if spec.get("folds"):  # the depths of its folds are hardly seen, but without them it is torn open there: its far copy keeps them
         net = net[:1] * 2
@@ -970,7 +1045,7 @@ def make(name):
     for which in ("near", "far"):
         px = spec["px"] if which == "near" else spec["far_px"]
         near = which == "near"
-        soup, b, n, k = L.lighten(s, p.base, p.normal, p.how, spec[which], size=px, reach=reach * (1 if near else 1.6), crease=spec.get("crease", 40), angle=66 if near else 80, shape=near, light=net[0 if near else 1])
+        soup, b, n, k = L.lighten(s, p.base, p.normal, p.how, spec[which], size=px, reach=reach * (1 if near else 1.6), crease=spec.get("crease", 40), angle=66 if near else 80, shape=near, light=net[0 if near else 1], relief_of=net[0] if "soft" in spec else None)
         if soup.UV.max() > 1.001:  # the packer lets its islands and the rims between them run over the edge when the picture is too small for them
             raise SystemExit("%s: its layout does not fit into %d x %d (%s)" % (name, px, px, which))
         d.update({which + "_" + a: getattr(soup, a) for a in ("P", "N", "UV")})
@@ -983,6 +1058,8 @@ def make(name):
             d["far_" + a] = np.asarray(Image.fromarray(d["near_" + a]).resize((w, w), Image.LANCZOS))
     if "lacquer" in spec:
         lacquered(d, spec["lacquer"])
+    if "soft" in spec:
+        clean_cords(d, s, p.how, spec["sheet"], spec["soft"])
     part_ = out("kit/." + name + ".part.npz")
     np.savez(part_, key=_key(name), **d)
     os.replace(part_, out("kit/" + name + ".npz"))

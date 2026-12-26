@@ -1,7 +1,7 @@
 # R1154 (royal wardrobe): borrows the shared Unity copy for a commit of the work branch, lays the models and pictures over it that are not in the repository, runs
 # one Unity job there, and gives the copy back exactly as it was found (its branch, its commit and its changed files, all checked by their hashes). After the rook
 # rampart's rampart_pass.ps1 (R1153).
-#   powershell -NoProfile -ExecutionPolicy Bypass -File wardrobe_pass.ps1 -Run take|put|open|shots|check|clip|bots|build|built|film|store|jpg|state|back -Pass 1 [-Commit <sha>] [-Only w1,w2] [-Tries tries.txt] [-Layers]
+#   powershell -NoProfile -ExecutionPolicy Bypass -File wardrobe_pass.ps1 -Run take|put|open|shots|check|clip|bots|build|built|film|store|shader|jpg|state|back -Pass 1 [-Commit <sha>] [-Only w1,w2] [-Tries tries.txt] [-Layers]
 # take: write down and keep what the copy holds, then stand it on the commit; once more with another commit later on
 # put: unpack pass<N>_*.zip of this folder; open: let Unity compile and import
 # shots: pictures in Play (RoyalWardrobePlayShots): of the places -Only or of all; -Tries: under other light, as that file of this folder says; -Layers: every kind of
@@ -16,9 +16,10 @@
 #   -Cuts none: they are thrown away
 # store: the models, pictures, sounds and light data that lie in the copy go up to GitHub's store for large files (LFS), which the cloud container cannot reach; no commit
 #   and no push of a branch: the commit that names them is made in the container afterwards. out\pass<N>\store.txt: every file with its sum and size
+# shader: how long the DirectX 11 compiler takes for the flat shader texts of out\pass<N>\<Name>.zip (shader_time.ps1): <Name>.txt
 # jpg: a run's pictures once more as one file to send (shots does it by itself): out\pass<N>\<Name>.zip
 param(
-    [Parameter(Mandatory = $true)][ValidateSet('take', 'put', 'open', 'shots', 'check', 'clip', 'bots', 'build', 'built', 'film', 'store', 'jpg', 'state', 'back')][string]$Run,
+    [Parameter(Mandatory = $true)][ValidateSet('take', 'put', 'open', 'shots', 'check', 'clip', 'bots', 'build', 'built', 'film', 'store', 'shader', 'jpg', 'state', 'back')][string]$Run,
     [string]$Job = '',  # a mode by its name for a queue that was started before it knew that mode: check -Job clip
     [string]$Pass = '1',
     [string]$Commit = '',
@@ -335,8 +336,8 @@ switch ($Run) {
             New-Item -ItemType HardLink -Path $to -Target $f.FullName | Out-Null
         }
         $list = Join-Path $folder 'moments.txt'
-        $cuts = @($At -split ',' | ForEach-Object { $_.Trim() })
-        $moments = @('-100 ' + $cuts[0] + ' W1') + @(for ($i = 0; $i -lt $cuts.Count; $i++) { '{0} {1} W{2}' -f $cuts[$i], $(if ($i + 1 -lt $cuts.Count) { $cuts[$i + 1] } else { 99999 }), (1 + $i % 3) })  # without a gap: BotFilm does not find its camera again once it is off
+        $seconds = @($At -split ',' | ForEach-Object { $_.Trim() })
+        $moments = @('-100 ' + $seconds[0] + ' W1') + @(for ($i = 0; $i -lt $seconds.Count; $i++) { '{0} {1} W{2}' -f $seconds[$i], $(if ($i + 1 -lt $seconds.Count) { $seconds[$i + 1] } else { 99999 }), (1 + $i % 3) })  # without a gap: BotFilm does not find its camera again once it is off
         [System.IO.File]::WriteAllLines($list, [string[]]$moments)
         $arguments = @('-force-d3d11', '-screen-fullscreen', '0', '-screen-width', '1280', '-screen-height', '720', '-botFilm', ('"' + $film + '"'), '-botFilmList', ('"' + $list + '"'), '-botMatch', 'pawnrush', '-botMatches', '1',
             '-botSeed', $Seed, '-botTeamSize', '6', '-botBrain', 'route', '-botHostBench', '300', '-botMaxMatchSeconds', '900', '-botWayPartial', '-botRecord', '0', '-noPlayRecord', '-botOnlineSize', '-botPilot', 'late_3-4', '-botFrame', '60',
@@ -392,6 +393,13 @@ switch ($Run) {
         for ($i = 0; $i -lt $all.Count; $i += 40) { Say ('sent: ' + (@(Git-Copy (@('lfs', 'push', '--object-id', 'origin') + $all[$i..([math]::Min($i + 39, $all.Count - 1))])) | Select-Object -Last 1)) }
         [System.IO.File]::WriteAllLines((Join-Path $out 'store.txt'), [string[]]@($sums | ForEach-Object { $_.sum + ' ' + $_.size + ' ' + $_.name }))
         Say ('in the store: ' + $all.Count + ' files, ' + [math]::Round(($files | Measure-Object Length -Sum).Sum / 1MB, 1) + ' MB')
+        Write-Output 'exit 0'
+    }
+    'shader' {
+        $texts = Join-Path $out $Name
+        if (Test-Path -LiteralPath $texts) { Remove-Item -LiteralPath $texts -Recurse -Force }
+        Expand-Archive -LiteralPath (Join-Path $out ($Name + '.zip')) -DestinationPath $texts
+        foreach ($line in & (Join-Path $here 'shader_time.ps1') -Folder $texts -Out (Join-Path $out ($Name + '.txt')) -Minutes $Minutes) { Say ('  ' + $line) }
         Write-Output 'exit 0'
     }
     'jpg' { Pack $Name }

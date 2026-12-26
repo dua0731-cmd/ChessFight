@@ -20,13 +20,13 @@ import soup as S
 #            piece: how wide its colour picture is in there
 GROUPS = {
     "cloth": dict(
-        mantle=1024, robe=1024, uniform=1024, coat=1024, gown=1024, tabard=1024, robe_plum=1024, cloak=1024, curtains=1024, drape=512, linen=512, boxes=512
+        mantle=1024, robe=1024, uniform=1024, coat=1024, gown=1024, tabard=1024, robe_plum=1024, cloak=1024, curtains=2048, drape=1024, linen=512, boxes=512
     ),
     "wall": dict(door=1024, pillar=1024, column=1024, chandelier=1024, newel=512, baluster=256, round_window=512, wall_light=512, candelabra=512),
     "lanes": dict(
         chest=2048, pearl_wall=1024, crown=1024, scepter=1024, linen_cart=1024, shears_foot=1024, table=1024, tiara=512, ring=512, hatbox_post=512, hatbox_rose=512,
         hatbox_cream=512, staff=512, staff_pivot=512, earring=256, earring_post=512, trunk_wall=1024, trunk_door=512, ladder=512, hatch=512, signal_lamp=256, signal_post=256,
-        shears_blade=512, shears_handle=512, small_maid=256,
+        shears_blade=512, shears_handle=512, small_maid=1024,
     ),
     "chamber": dict(
         maid=2048, bottle=1024, iron=1024, collar=1024, sleeve=1024, gate_frame=1024, maid_stool=1024, rail_head=512, bulb=512, board_legs=512, end_post=256, gold_button=256,

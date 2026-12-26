@@ -273,6 +273,12 @@ Shader "ChessFight/Royal Wardrobe/Lit"
             #endif
             }
 
+        #if defined(_CLEARCOAT)
+            #define LOOKS 5
+        #else
+            #define LOOKS 3
+        #endif
+
             half4 RoomFragment(Varyings input) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(input);
@@ -342,36 +348,54 @@ Shader "ChessFight/Royal Wardrobe/Lit"
                 float3 look = mul((float3x3)_RwToRoom, (float3)mirrored);
                 half past = 1.0h;
                 half4 met = 0.0h;
-                half3 shown;
                 if (measured && floors && m.y > 0.9) met = Met(place + m * 0.1, look, skin.reach);
                 else if (measured) past = Past(place, m, look);
-                if (floors && met.a < 0.9h)
+                // The looks into the room's pictures (its reflection probes) that this place needs, each with its way, its roughness and its share. They are taken together
+                // in one loop: each is a loop through the probes near by, and seven of them written out made the shader half as long again.
+                half4 ways[LOOKS];
+                half shares[LOOKS];
+                ways[0] = ways[1] = ways[2] = half4(mirrored, skin.body.perceptualRoughness);
+                shares[0] = shares[1] = shares[2] = 0.0h;
+                if (!floors) shares[0] = nook;
+                else if (met.a < 0.9h)
                 {
                     // where the chandeliers are seen from, the floor shows them, however little light comes back to it from the walls
                     half seen = min(open, 1.0h);
                     if (measured && m.y > 0.9)
                     {
                         // what the mirror met nothing on is a way out through a doorway: of the room's picture, taken from its middle, only the light that comes from there
-                        shown = GlossyEnvironmentReflection(mirrored, inputData.positionWS, 0.85h, seen, inputData.normalizedScreenSpaceUV);
+                        ways[0].w = 0.85h;
+                        shares[0] = seen;
                     }
                     else
                     {
-                        shown = 0.4h * GlossyEnvironmentReflection(mirrored, inputData.positionWS, skin.body.perceptualRoughness, seen, inputData.normalizedScreenSpaceUV);
-                        half3 low = normalize(half3(mirrored.x, mirrored.y * 0.55h, mirrored.z)), high = normalize(half3(mirrored.x, mirrored.y * 1.7h, mirrored.z));
-                        shown += 0.3h * (GlossyEnvironmentReflection(low, inputData.positionWS, skin.body.perceptualRoughness, seen, inputData.normalizedScreenSpaceUV)
-                                         + GlossyEnvironmentReflection(high, inputData.positionWS, skin.body.perceptualRoughness, seen, inputData.normalizedScreenSpaceUV));
+                        ways[1].xyz = normalize(half3(mirrored.x, mirrored.y * 0.55h, mirrored.z));
+                        ways[2].xyz = normalize(half3(mirrored.x, mirrored.y * 1.7h, mirrored.z));
+                        shares[0] = 0.4h * seen;
+                        shares[1] = shares[2] = 0.3h * seen;
                     }
-                    shown = shown * (1.0h - met.a) + met.rgb;
                 }
-                else if (met.a > 0.0h) shown = met.rgb / met.a;
-                else
+            #if defined(_CLEARCOAT)
+                // on a stone's skin; and into the stone, back from its far side and out again: a facet turned a little shows a place far away from what its neighbour shows
+                ways[3] = half4(mirrored, skin.coat.perceptualRoughness);
+                ways[4] = half4(normalize(v + 3.0h * (n - v * dot(n, v))), 0.22h);
+                shares[3] = skin.coatMask > 0.0h ? past * nook : 0.0h;
+                shares[4] = skin.coatMask > 0.0h ? smoothstep(0.45h, 0.7h, kind.y) * 0.55h * (half)_RwTune.w * nook : 0.0h;
+            #endif
+                half3 shown = 0.0h, onSkin = 0.0h, within = 0.0h;
+                [loop] for (int k = 0; k < LOOKS; k++)
                 {
-                    shown = GlossyEnvironmentReflection(mirrored, inputData.positionWS, skin.body.perceptualRoughness, nook, inputData.normalizedScreenSpaceUV);
-                    if (past < 1.0h)
-                    {
-                        half4 thing = ShownAt(place + m * 0.1 + look * 0.7, 1.0);
-                        shown = lerp(thing.rgb / max(thing.a, 0.05h), shown, past);
-                    }
+                    if (shares[k] <= 0.0h) continue;
+                    half3 seen = shares[k] * GlossyEnvironmentReflection(ways[k].xyz, inputData.positionWS, ways[k].w, 1.0h, inputData.normalizedScreenSpaceUV);
+                    if (k < 3) shown += seen;
+                    else if (k == 3) onSkin = seen;
+                    else within = seen;
+                }
+                if (floors) shown = met.a < 0.9h ? shown * (1.0h - met.a) + met.rgb : met.rgb / max(met.a, 0.9h);
+                else if (past < 1.0h)
+                {
+                    half4 thing = ShownAt(place + m * 0.1 + look * 0.7, 1.0);
+                    shown = lerp(thing.rgb / max(thing.a, 0.05h), shown, past);
                 }
                 // the concept art's brass stands out from the dark wood it is set in; on paint, wood and cloth the pale vault, mirrored whole, would lie as a grey veil
                 shown *= floors ? 1.0h : lerp(0.8h, 1.6h, surface.metallic);
@@ -380,18 +404,8 @@ Shader "ChessFight/Royal Wardrobe/Lit"
                 half3 c = EnvironmentBRDF(skin.body, around, shown, fresnel);
                 c += around * (skin.velvet + skin.inside * 0.4h);
             #if defined(_CLEARCOAT)
-                if (skin.coatMask > 0.0h)
-                {
-                    half3 onSkin = past * GlossyEnvironmentReflection(mirrored, inputData.positionWS, skin.coat.perceptualRoughness, nook, inputData.normalizedScreenSpaceUV);
-                    half stone = smoothstep(0.45h, 0.7h, kind.y);
-                    if (stone > 0.0h)
-                    {
-                        // into the stone, back from its far side and out again: a facet turned a little shows a place far away from what its neighbour shows
-                        half3 back = normalize(v + 3.0h * (n - v * dot(n, v)));
-                        c += surface.albedo * (stone * 0.55h * (half)_RwTune.w) * GlossyEnvironmentReflection(back, inputData.positionWS, 0.22h, nook, inputData.normalizedScreenSpaceUV);
-                    }
-                    c = c * (1.0h - (kDielectricSpec.x + kDielectricSpec.a * fresnel) * skin.coatMask) + EnvironmentBRDFClearCoat(skin.coat, skin.coatMask, onSkin, fresnel);
-                }
+                // without a condition, for all but stones it changes nothing: with one more "has it a clear skin?" here the DirectX 11 compiler took a minute for a variant, not four seconds
+                c = (c + surface.albedo * within) * (1.0h - (kDielectricSpec.x + kDielectricSpec.a * fresnel) * skin.coatMask) + EnvironmentBRDFClearCoat(skin.coat, skin.coatMask, onSkin, fresnel);
             #endif
                 c *= ao.indirectAmbientOcclusion;
                 half heart = facing * facing, over = saturate(mirrored.y * 0.5h + 0.5h);
@@ -432,17 +446,7 @@ Shader "ChessFight/Royal Wardrobe/Lit"
                 // The closets' lamps alone run out into streaks: the great ones cast shadows, and those would cut hard shapes into a glow that wide.
                 half waxed = floors && n.y > 0.8h ? _SpecColor.y * (half)_RwStreak.z * (0.15h + 0.85h * away * away) : 0.0h;
                 uint pixelLightCount = GetAdditionalLightsCount();
-                #if USE_CLUSTER_LIGHT_LOOP
-                [loop] for (uint lightIndex = 0; lightIndex < min(URP_FP_DIRECTIONAL_LIGHTS_COUNT, MAX_VISIBLE_LIGHTS); lightIndex++)
-                {
-                    CLUSTER_LIGHT_LOOP_SUBTRACTIVE_LIGHT_CHECK
-                    Light light = GetAdditionalLight(lightIndex, inputData, shadowMask, ao);
-                    #if defined(_LIGHT_LAYERS)
-                    if (IsMatchingLightLayer(light.layerMask, layers))
-                    #endif
-                        c += Answer(skin, light, n, v, 1.0h, 1.0h, shine);
-                }
-                #endif
+                // no loop for further suns, as Lit has one: a course has a single one (ZoneLightMixer)
                 LIGHT_LOOP_BEGIN(pixelLightCount)
                     Light light = GetAdditionalLight(lightIndex, inputData, shadowMask, ao);
                     #if defined(_LIGHT_LAYERS)

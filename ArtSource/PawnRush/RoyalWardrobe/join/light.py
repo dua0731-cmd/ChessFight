@@ -149,9 +149,10 @@ def filled(a, known):
 LOOKS = ((1, True), (2, True), (4, True), (1, False), (4, False))
 
 
-def lighten(high, base, normal, how, tris, size=1024, reach=0.05, crease=40, angle=66, samples=4, shape=True, light=None):
+def lighten(high, base, normal, how, tris, size=1024, reach=0.05, crease=40, angle=66, samples=4, shape=True, light=None, relief_of=None):
     """high: a dense soup; base, normal, how: its pictures (bytes; colour, OpenGL normals or None, metal and polish) -> (light soup, colour, normals, how): the
-    colour `size` wide, the others half of it; shape: whether the normal picture is wanted; light: a soup to be reduced in place of the dense one"""
+    colour `size` wide, the others half of it; shape: whether the normal picture is wanted; light: a soup to be reduced in place of the dense one; relief_of: a soup close
+    round it whose shape the normal picture shows, in place of the dense one's"""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"
@@ -261,6 +262,12 @@ def lighten(high, base, normal, how, tris, size=1024, reach=0.05, crease=40, ang
             t2.image = _picture("normal", normal, False)
             nt.links.new(t2.outputs[0], k2.inputs["Color"])
             nt.links.new(k2.outputs[0], b.inputs["Normal"])
+        if relief_of is not None:
+            fine = _mesh("fine", relief_of, uv=False)
+            _smooth(fine, 180)
+            fine.data.materials.append(ml)
+            _only(fine, lo)
+            step[:] = 0
         relief = np.full((size // 2, size // 2, 3), (0.5, 0.5, 1.0), np.float32)
         for far in sorted({LOOKS[i][0] for i in np.unique(step[step >= 0])}):  # every spot at the look that found its colour
             m = np.isin(step, [i for i, (f, _) in enumerate(LOOKS) if f == far])
