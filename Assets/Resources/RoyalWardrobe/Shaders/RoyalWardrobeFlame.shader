@@ -1,9 +1,11 @@
 // The candle flames of the royal wardrobe's chandeliers and wall lights (R1154, 2026-12-26). They are small turned flame shapes
 // standing on the wicks, part of the lamp's own mesh (ArtSource/PawnRush/RoyalWardrobe/join/hall.py, lit), so a chandelier of
-// many candles costs one draw call and no object of its own. UV: x = the flame's own time, y = how high up it (0 foot .. 1 tip).
+// many candles costs one draw call and no object of its own. UV: x = the flame's own time (0 .. 1) and, before
+// the point, how thick its candle is in millimetres, y = how high up it (0 foot .. 1 tip).
 // A pale heart, a warm body, an orange edge and tip, a little blue at the foot (the colours of the banquet hall's candles,
 // BanquetShowKit.FlameTexture); its tip sways and stretches a little, every flame in its own time. A picture only: Unity's time.
-// A second pass is its glow in the air: the same shape blown up to a soft ball, added to what is behind it.
+// A second pass is its glow in the air: the same points laid out as a round disc that faces the camera, brightest in its middle, added to
+// what is behind it.
 Shader "ChessFight/Royal Wardrobe/Candle Flame"
 {
     Properties
@@ -15,8 +17,8 @@ Shader "ChessFight/Royal Wardrobe/Candle Flame"
         _Strength ("Brightness (HDR)", Float) = 6
         _Sway ("Sway of the tip (m)", Float) = 0.03
         _Glow ("Glow round it", Color) = (1, 0.52, 0.20, 1)
-        _GlowStrength ("Its brightness", Float) = 0.6
-        _GlowWide ("How wide it is (m)", Float) = 0.62
+        _GlowStrength ("Its brightness", Float) = 1
+        _GlowWide ("How far it reaches, times the thickness of its candle", Float) = 7.5
     }
     SubShader
     {
@@ -115,32 +117,33 @@ Shader "ChessFight/Royal Wardrobe/Candle Flame"
             struct Varyings
             {
                 float4 positionCS : SV_POSITION;
-                float3 normalWS : TEXCOORD0;
-                float3 viewWS : TEXCOORD1;
+                float3 disc : TEXCOORD0;      // xy: from its middle, 1 at its edge; z: 0 for the points under the flame's widest ring, which are not wanted
             };
 
             Varyings Vert(Attributes v)
             {
                 Varyings o;
-                // a whole ball, whatever the flame's own sides are like: its foot looks down, its tip up
-                float3 side = TransformObjectToWorldNormal(v.normalOS);
-                float up = sin((v.uv.y - 0.5) * PI), across = sqrt(saturate(1.0 - up * up)) / max(length(side.xz), 1e-3);
-                o.normalWS = float3(side.x * across, up, side.z * across);
-                float3 p = TransformObjectToWorld(v.positionOS.xyz) + o.normalWS * _GlowWide;
-                o.positionCS = TransformWorldToHClip(p);
-                o.viewWS = GetWorldSpaceViewDir(p);
-                // as deep as it would lie half a metre nearer: the wall or the vault behind a flame does not cut into its glow
-                float far = o.positionCS.w, nearer = max(far - 1.2 * _GlowWide, 0.5 * far);
-                float4 there = TransformWorldToHClip(GetCameraPositionWS() + (p - GetCameraPositionWS()) * (nearer / max(far, 1e-3)));
-                o.positionCS.z = there.z / there.w * far;
+                float thick = floor(v.uv.x) * 0.001, high = v.uv.y;
+                float3 side = TransformObjectToWorldNormal(v.normalOS), up = TransformObjectToWorldDir(float3(0.0, 1.0, 0.0));
+                float2 round = side.xz / max(length(side.xz), 1e-3);
+                // the flame's middle, from this point of its skin (join/hall.py lit: 4.4 times as high as its candle is thick)
+                float3 middle = TransformObjectToWorld(v.positionOS.xyz) + up * ((0.4 - high) * 4.4 * thick);
+                if (high > 0.05 && high < 0.95) middle.xz -= round * (0.65 * thick);
+                // its tip is the disc's middle, its widest ring the edge; a ring has but four corners far away, and the disc must be whole between them too
+                o.disc = float3(round * (1.45 * smoothstep(1.0, 0.27, high)), high > 0.2 ? 1.0 : 0.0);
+                // as deep as it would lie a metre and a half nearer: the wall a candle hangs on does not cut into its glow, seen along it neither
+                float3 eye = GetCameraPositionWS(), way = middle - eye;
+                float far = length(way), nearer = max(1.0 - 1.5 / max(far, 1e-3), 0.5);
+                float3 at = eye + (way + (UNITY_MATRIX_V[0].xyz * o.disc.x + UNITY_MATRIX_V[1].xyz * o.disc.y) * (_GlowWide * thick)) * nearer;
+                o.positionCS = TransformWorldToHClip(at);
                 return o;
             }
 
             half4 Frag(Varyings i) : SV_Target
             {
-                half facing = saturate(dot(normalize(i.normalWS), normalize(i.viewWS)));   // 1 in the ball's middle .. 0 at its edge
-                half thick = facing * facing;
-                return half4(_Glow.rgb * (_GlowStrength * thick * thick), 0.0h);
+                half off = (half)saturate(dot(i.disc.xy, i.disc.xy)), left = 1.0h - off;
+                half glow = 0.65h * exp(-14.0h * off) * left + 0.35h * left * left * left;
+                return half4(_Glow.rgb * (_GlowStrength * glow * step(0.99h, (half)i.disc.z)), 0.0h);
             }
             ENDHLSL
         }

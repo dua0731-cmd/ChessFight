@@ -12,7 +12,7 @@ import tone as C
 from numba import njit
 from PIL import Image
 from scipy.ndimage import gaussian_filter, map_coordinates
-from shapes import ball, fine, near, tube
+from shapes import METRES, ball, fine, near, tube
 from where import out
 
 import soup as S
@@ -114,6 +114,13 @@ def cord(half, lift):
     return tube(np.stack([2.85 - 0.03 * np.clip(y - 12.0, 0, 3) ** 1.5 + deep, y + lift, z], 1), r, "crimson", closed=True, n=fine(8, 5))
 
 
+def backing(half, lift):
+    """plain velvet close behind the quilting: where its seams run out under the border one would look through the lid and out of its open back"""
+    x, y0, y1, z = 3.75, FOOT - 0.35 + lift, HEAD + 0.4 + lift, half + 0.3
+    P = np.float32([(x, y0, -z), (x, y0, z), (x, y1, z), (x, y1, -z)])[[[0, 1, 2], [0, 2, 3]]]
+    return [("crimson", S.Soup(P, np.broadcast_to(np.float32([-1, 0, 0]), P.shape).copy(), P[..., [2, 1]] / METRES["crimson"]))]
+
+
 def lid(long, lift):
     """the velvet of a whole lid, about the middle of a chest `long` metres long whose lid is at +x; lift: how much higher its walls end than 8.4"""
     half = long / 2 - EDGE
@@ -143,7 +150,7 @@ def lid(long, lift):
     P, m, t = (np.concatenate([o[k] for o in out_]).astype(np.float32) for k in range(3))
     back = (np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]) * m[:, 0]).sum(1) < 0
     P[back], m[back], t[back] = P[back][:, ::-1], m[back][:, ::-1], t[back][:, ::-1]
-    parts = [("quilt", S.Soup(P, m, t).clip(inward(P[..., 2], P[..., 1] - lift, half) - 0.02))] + cord(half, lift)
+    parts = [("quilt", S.Soup(P, m, t).clip(inward(P[..., 2], P[..., 1] - lift, half) - 0.02))] + cord(half, lift) + backing(half, lift)
     for a in range(-2 * n - 12, 2 * n + 13):
         for b in range(-2 * n - 12, 2 * n + 13):
             bu, bv = (a + b) / 2, (a - b) / 2

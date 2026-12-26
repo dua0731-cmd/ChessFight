@@ -127,6 +127,13 @@ def level(x0, x1, z0, z1, y, tile, up=True, turn=False, at=None):
 FACES = {"l": (0, -1), "r": (0, 1), "d": (1, -1), "u": (1, 1), "b": (2, -1), "f": (2, 1)}  # letter: axis, side
 
 
+def _softened(m, n, first):
+    """the normals of an edge between two faces that look along m and n: they keep to the larger one's (the first or not) and turn only halfway toward the other's.
+    Turned all the way, an edge that looks away from the lamps is so dark that from afar, thinner than a point of the screen, it lies there as a row of black dots"""
+    half = (m + n) / math.sqrt(2)
+    return [m, m, half, half] if first else [half, half, n, n]
+
+
 def board(x0, x1, y0, y1, z0, z1, tile, bevel=0.04, upright=False, hide="b", grain=None):
     """a board with softened edges; hide: which faces nobody sees (l r left right, d u below above, b f back front); its grain runs along x, along y when it
     stands upright, or along the axis told (0, 1, 2)"""
@@ -179,7 +186,7 @@ def board(x0, x1, y0, y1, z0, z1, tile, bevel=0.04, upright=False, hide="b", gra
                     k0[e], k1[e] = -1, 1
                     c = [spot(k0, a1), spot(k1, a1), spot(k1, a2), spot(k0, a2)]
                     Q.append(c)
-                    N.append([eye[a1] * s1] * 2 + [eye[a2] * s2] * 2)
+                    N.append(_softened(eye[a1] * s1, eye[a2] * s2, half[a2] >= half[a1]))
                     T.append([uv(p, a1) for p in c])
         for k in [(i, j, m) for i in (-1, 1) for j in (-1, 1) for m in (-1, 1)]:
             if any((a, k[a]) in gone for a in range(3)):
@@ -350,7 +357,7 @@ def flat(outline, holes, z, deep, tile, bevel=0.03, at=(0, 0), upright=False, ba
             T.append([(s[k], 0), (s[k + 1], 0), (s[k + 1], deep), (s[k], deep)])
             if b:
                 Q.append([(*p, z - b), (*q, z - b), (*qf, z), (*pf, z)])
-                N.append([na, nb, (0, 0, 1), (0, 0, 1)])
+                N.append([(q[0] / 2**0.5, q[1] / 2**0.5, 1 / 2**0.5) for q in (na, nb)] + [(0, 0, 1)] * 2)  # softened as a board's edges are
                 T.append([(s[k], deep), (s[k + 1], deep), (s[k + 1], deep + b), (s[k], deep + b)])
         if Q:
             out.append(quads(np.array(Q), np.array(N), (np.array(T) + off) / METRES[tile]))

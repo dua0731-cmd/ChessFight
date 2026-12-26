@@ -17,6 +17,7 @@ import numpy as np
 import stuff as T
 import where
 from PIL import Image
+from scipy.ndimage import gaussian_filter
 from where import GLB, out
 
 import soup as S
@@ -37,7 +38,7 @@ class Part:
 def piece(near, far, px=1024, far_px=256, source=None, **more):
     """registers a maker: near, far: triangles; px, far_px: how wide its colour pictures are; source: the generated piece it takes (its own name otherwise);
     coloured=True: the maker is given every triangle's colour, too; sheet: metres of the net that is laid over it from the front (sheet() below); skin: metres of the grain of its clean skin (closed_skin() below),
-    front=True: only what is seen of that from the front"""
+    front=True: only what is seen of that from the front; calm: over how many points of its relief picture that is smoothed (calmed() below)"""
 
     def take(f):
         MAKERS[f.__name__] = f
@@ -678,7 +679,7 @@ def table(s):
 # ---------------------------------------------------------------- the robe chamber
 
 
-@piece(3000, 520, 1024, 256)
+@piece(3000, 520, 1024, 256, calm=3.0)
 def iron(s):
     """its nose to the north (- z): 5.3 m long, 2.7 wide, 3.1 high; its zero: the sole's middle"""
     return fit(T.turned(s, -90), wide=2.7, deep=5.3, tall=3.1)
@@ -891,6 +892,15 @@ def _key(name):
     return h.hexdigest()
 
 
+def calmed(n, wide):
+    """a relief picture without the fine ripples the generator leaves on smooth things: on polish every one of them is a streak of light. Edges stay as they are"""
+    v = n.astype(np.float32) / 127.5 - 1
+    soft = gaussian_filter(v, (wide, wide, 0), mode="nearest")
+    soft /= np.maximum(np.linalg.norm(soft, axis=2, keepdims=True), 1e-6)
+    v += (soft - v) * np.clip(1.6 - np.linalg.norm(soft - v, axis=2, keepdims=True) / 0.2, 0, 1)
+    return ((v / np.maximum(np.linalg.norm(v, axis=2, keepdims=True), 1e-6) * 0.5 + 0.5) * 255 + 0.5).astype(np.uint8)
+
+
 def make(name):
     """one piece; runs Blender's baker, so in a process of its own"""
     p = T.raw(SPEC[name]["source"])
@@ -914,7 +924,7 @@ def make(name):
         d.update({which + "_" + a: getattr(soup, a) for a in ("P", "N", "UV")})
         d[which + "_base"], d[which + "_how"] = b, k
         if near:
-            d["near_normal"] = n
+            d["near_normal"] = calmed(n, spec["calm"]) if "calm" in spec else n
     if len(d["far_P"]) > 0.8 * len(d["near_P"]):  # it does not become lighter: the same once more, with a smaller picture
         d.update({"far_" + a: d["near_" + a] for a in ("P", "N", "UV")})
         for a, w in (("base", spec["far_px"]), ("how", spec["far_px"] // 2)):

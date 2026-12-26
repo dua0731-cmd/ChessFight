@@ -783,8 +783,8 @@ fixed("landing", (0, 0, 83.5), ("RW landing",), landing)
 
 
 def table():
-    """the cutting table, 14 x 5 m, 7.2 high, its top cream marble; about its middle on the hall's floor"""
-    return use("table") + put(slab(14.0, 5.0), (0, FLOOR, 0))
+    """the cutting table, 14 x 5 m, 7.2 high, its top cream marble; about its middle on the hall's floor. Its plain panelled side looks to those who come"""
+    return use("table", turn=180.0) + put(slab(14.0, 5.0), (0, FLOOR, 0))
 
 
 fixed("table", (0, 0, 121.5), ("RW cutting table",), table)

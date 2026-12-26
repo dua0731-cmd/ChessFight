@@ -14,7 +14,9 @@ import numpy as np
 import place as P  # noqa: F401  (hall.LAMPS is filled when the hall is laid out)
 import quicklook as Q
 
-WARM, SMALL = (1.0, 0.775, 0.66), (1.0, 0.77, 0.55)  # Light.color, sRGB: the chandeliers' and all that shines with them; the small lamps'
+# Light.color, sRGB: the chandeliers' and all that shines with them; the small lamps', redder than their light is to look: white cloth close to a lamp loses its red
+# first (there is no more than 255 of it) and turns yellow
+WARM, SMALL = (1.0, 0.775, 0.66), (1.0, 0.68, 0.49)
 #             kind, strength, range, angle, inner angle, colour, casts shadows, lit only when the camera is nearer than that (0: always)
 LAYERS = {
     "down": ("spot", 55.0, 42.0, 150.0, 95.0, WARM, 0, 0),  # under a chandelier, straight down on the ways
@@ -33,9 +35,11 @@ LAYERS = {
     "rail1": ("spot", 100.0, 48.0, 90.0, 50.0, WARM, 0, 0),  # the clothes hanging on the two round rails, from the runner's side
     "rail2": ("spot", 195.0, 48.0, 90.0, 50.0, WARM, 0, 0),  # two, from either side: one from the middle burnt whoever ran at the robe's far end white
     "maid": ("spot", 180.0, 40.0, 70.0, 40.0, WARM, 0, 0),  # on each of the four maids, from above the way before her
-    "closet": ("point", 5.8, 6.0, 0.0, 0.0, SMALL, 0, 45),  # behind every closet's signal, on the garments and the ladder
+    "closet": ("point", 7.5, 6.0, 0.0, 0.0, SMALL, 0, 45),  # behind every closet's signal, on the garments and the ladder
     "candle": ("point", 1.9, 6.0, 0.0, 0.0, (1.0, 0.66, 0.40), 0, 0),  # the wall lights and the gate's
-    "shelf": ("point", 21.0, 4.5, 0.0, 0.0, SMALL, 0, 32),  # the brass picture lamps over the shelves
+    # the brass picture lamps over the shelves: weak, for whoever stands before them has them all, and lit from as far away as one sees the shelves; at 21 and 32
+    # the linens were burnt yellow from close by and grey from across the hall
+    "shelf": ("point", 8.0, 4.5, 0.0, 0.0, SMALL, 0, 48),
     "niche": ("point", 4.8, 5.5, 0.0, 0.0, SMALL, 0, 48),  # over what hangs in the arches of the gallery and beside the chests
     "disc": ("spot", 170.0, 32.0, 24.0, 15.0, WARM, 0, 0),  # on the two big shears' brass discs alone, from right above: metal has no light of its own to stand out by;
     # whoever rides on them stands in it too: at 420 a white pawn burnt out there

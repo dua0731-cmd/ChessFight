@@ -93,6 +93,7 @@ Shader "ChessFight/Royal Wardrobe/Lit"
             float4 _RwShownSize;        // _RwShown's size, w: its finest cells to a metre
             float4 _RwShade;            // x: how dark corners are, y: how dark it is under things
             float4 _RwAir;              // rgb: what the darkest corner still gives off
+            float4 _RwPolish;           // how bright all lamps' highlights together get at most, x: on a polished floor, y: on wood, paint and cloth; z: how blurred a floor's mirror is, w: how strong
             float4 _RwTune;             // x: the bounced light's strength (0: no pictures), y: how much darker nooks dull a reflection, z: velvet, w: jewels
             float4 _RwRobeWay, _RwRobeLight; // the lamp for the robe on the ironing board and its irons: the way to it (world), w: how much less they take of the chandeliers; what falls from it (rgb), a: lit
             float _RwHigh;              // above this height (world) a light is a chandelier
@@ -102,7 +103,8 @@ Shader "ChessFight/Royal Wardrobe/Lit"
             {
                 BRDFData body, coat;
                 half coatMask, most, brightest;
-                half3 velvet, inside;
+                half3 velvet, inside, tint;
+                float reach;            // how far a polished floor's mirror looks: a lamp beyond that leaves no highlight
             };
 
             // The room's own light round a place, for a surface facing n (as much as falls on it, as SampleSH gives it).
@@ -149,10 +151,12 @@ Shader "ChessFight/Royal Wardrobe/Lit"
 
             // What a polished floor's mirror meets on its way through the room, and its light; a: how much of the mirror that fills. No floor is flat like glass: the
             // further away, the more of what stands there runs together. The first metres go by how near things are, from then on by how much of the way they stop.
-            half4 Met(float3 at, float3 way)
+            // reach: how far the mirror looks before most of it is filled.
+            half4 Met(float3 at, float3 way, out float reach)
             {
                 const float Close = 4.0;
                 float t = 0.15, wide;
+                reach = 1000.0;
                 half3 light = 0.0h;
                 half left = 1.0h;
                 [loop] for (int i = 0; i < 16 && t < Close && left > 0.03h; i++)
@@ -160,13 +164,14 @@ Shader "ChessFight/Royal Wardrobe/Lit"
                     float3 p = at + way * t;
                     if (any(p < 0.0) || any(p > _RwNearSize.xyz)) return half4(light, 1.0h - left);
                     float d = NearBy(p).g;
-                    wide = 0.14 + 0.07 * t;
+                    wide = (0.14 + 0.07 * t) * _RwPolish.z;
                     half there = left * (half)saturate((wide - d) / (wide * 0.8));
                     if (there > 0.0h)
                     {
                         half4 c = ShownAt(p + way * (d * 0.5), 1.0);
                         light += c.rgb * (there / max(c.a, 0.05h));
                         left -= there;
+                        if (left < 0.5h) reach = min(reach, t);
                     }
                     t += max(d * 0.85, wide * 0.55);
                 }
@@ -174,11 +179,12 @@ Shader "ChessFight/Royal Wardrobe/Lit"
                 {
                     float3 p = at + way * t;
                     if (any(p < 0.0) || any(p > _RwNearSize.xyz)) break;
-                    wide = 0.14 + 0.07 * t;
+                    wide = (0.14 + 0.07 * t) * _RwPolish.z;
                     half4 c = ShownAt(p, 2.0 * wide);
                     half there = left * (1.0h - sqrt(saturate(1.0h - c.a)));      // half as far as what is looked at is wide
                     light += c.rgb * (there / max(c.a, 0.01h));
                     left -= there;
+                    if (left < 0.5h) reach = min(reach, t);
                 }
                 return half4(light, 1.0h - left);
             }
@@ -213,7 +219,8 @@ Shader "ChessFight/Royal Wardrobe/Lit"
                 return (half)(1.0 - sqrt(sqrt(saturate(rough * rough * rough * rough + spread))));
             }
 
-            half3 Answer(Skin s, Light light, half3 n, half3 v, half open)
+            // open: how much of the light comes there; mirrored: whether the lamp itself is seen in the surface; shine: the highlights so far.
+            half3 Answer(Skin s, Light light, half3 n, half3 v, half open, half mirrored, inout half3 shine)
             {
                 light.distanceAttenuation = min(light.distanceAttenuation, s.most);
                 half3 power = light.color * (light.distanceAttenuation * light.shadowAttenuation * open);
@@ -222,8 +229,9 @@ Shader "ChessFight/Royal Wardrobe/Lit"
                 if (s.coatMask > 0.0h) c = LightingPhysicallyBased(s.body, s.coat, light, n, v, s.coatMask, false);
                 else
                 {
-                    half3 falls = power * saturate(dot(n, light.direction)), shine = falls * s.body.specular * DirectBRDFSpecular(s.body, n, light.direction, v);
-                    c = falls * s.body.diffuse + shine / (1.0h + shine / s.brightest);
+                    half3 falls = power * saturate(dot(n, light.direction));
+                    shine += falls * s.body.specular * (mirrored * DirectBRDFSpecular(s.body, n, light.direction, v));
+                    c = falls * s.body.diffuse;
                 }
                 half side = dot(n, light.direction) * 0.5h;
                 c += power * s.velvet * (0.5h + side);
@@ -231,24 +239,16 @@ Shader "ChessFight/Royal Wardrobe/Lit"
                 return c + power * s.inside * (through * through);
             }
 
-            // How much of a light's lamp is seen from here: asked for the chandeliers only.
-            half Seen(uint lightIndex, half open)
+            float3 LampAt(uint lightIndex)
             {
-            #if USE_CLUSTER_LIGHT_LOOP
-                #if USE_STRUCTURED_BUFFER_FOR_LIGHT_DATA
-                float high = _AdditionalLightsBuffer[lightIndex].position.y;
-                #else
-                float high = _AdditionalLightsPosition[lightIndex].y;
-                #endif
-            #else
-                int own = GetPerObjectLightIndex(lightIndex);
-                #if USE_STRUCTURED_BUFFER_FOR_LIGHT_DATA
-                float high = _AdditionalLightsBuffer[own].position.y;
-                #else
-                float high = _AdditionalLightsPosition[own].y;
-                #endif
+            #if !USE_CLUSTER_LIGHT_LOOP
+                lightIndex = GetPerObjectLightIndex(lightIndex);
             #endif
-                return high > _RwHigh ? open : 1.0h;
+            #if USE_STRUCTURED_BUFFER_FOR_LIGHT_DATA
+                return _AdditionalLightsBuffer[lightIndex].position.xyz;
+            #else
+                return _AdditionalLightsPosition[lightIndex].xyz;
+            #endif
             }
 
             half4 RoomFragment(Varyings input) : SV_Target
@@ -279,7 +279,11 @@ Shader "ChessFight/Royal Wardrobe/Lit"
                 skin.most = rcp(max(_SpecColor.x * _SpecColor.x, 0.01h));
                 // enamel (.2) has only a stone's clear skin: no light from behind comes through it, as it does through stones (1) and pearls (.3)
                 skin.inside = sqrt(surface.albedo) * (kind.y * smoothstep(0.2h, 0.28h, kind.y) * facing * (half)_RwTune.w);
-                skin.brightest = lerp(0.14h, 16.0h, surface.metallic);     // polished wood right in a lamp's mirror glows, it does not burn white
+                // Polished wood right in the lamps' mirror glows in its own colour, however many of them there are: it does not burn white. A floor shows them as they are.
+                bool floors = _SpecColor.z > 0.0h;
+                skin.brightest = lerp(max((half)(floors ? _RwPolish.x : _RwPolish.y), 0.01h), 16.0h, surface.metallic);
+                skin.tint = floors ? 1.0h : lerp(sqrt(surface.albedo / max(Max3(surface.albedo.r, surface.albedo.g, surface.albedo.b), 0.01h)), 1.0h, surface.metallic);
+                skin.reach = 1000.0;
                 skin.coatMask = 0.0h;
                 skin.coat = (BRDFData)0;
             #if defined(_CLEARCOAT)
@@ -298,14 +302,15 @@ Shader "ChessFight/Royal Wardrobe/Lit"
                 half3 around = RoomLight(inputData.positionWS, n, open, nook, clear);
                 half fresnel = Pow4(away);
                 half3 mirrored = reflect(-v, n), plain = skin.body.specular + 0.045h * smoothstep(0.4h, 0.6h, surface.smoothness) * (1.0h - surface.metallic);
-                skin.body.specular = max(plain, _SpecColor.z);
+                skin.body.specular = max(plain, _SpecColor.z * (half)_RwPolish.w);
+                if (floors) skin.body.diffuse *= 1.0h - lerp(skin.body.specular, 1.0h, fresnel);    // what it mirrors it does not show of itself
                 float3 look = mul((float3x3)_RwToRoom, (float3)mirrored);
                 half past = 1.0h;
                 half4 met = 0.0h;
                 half3 shown;
-                if (measured && _SpecColor.z > 0.0h && m.y > 0.9) met = Met(place + m * 0.1, look);
+                if (measured && floors && m.y > 0.9) met = Met(place + m * 0.1, look, skin.reach);
                 else if (measured) past = Past(place, m, look);
-                if (_SpecColor.z > 0.0h && met.a < 0.9h)
+                if (floors && met.a < 0.9h)
                 {
                     // where the chandeliers are seen from, the floor shows them, however little light comes back to it from the walls
                     half seen = min(open, 1.0h);
@@ -326,7 +331,9 @@ Shader "ChessFight/Royal Wardrobe/Lit"
                     }
                 }
                 // the concept art's brass stands out from the dark wood it is set in; on paint, wood and cloth the pale vault, mirrored whole, would lie as a grey veil
-                shown *= _SpecColor.z > 0.0h ? 1.0h : lerp(0.8h, 1.6h, surface.metallic);
+                shown *= floors ? 1.0h : lerp(0.8h, 1.6h, surface.metallic);
+                // and it stays brass where one looks along it: a bare mirror there would lie as a white rim round every handle
+                shown *= lerp(1.0h, plain / max(Max3(plain.r, plain.g, plain.b), 0.01h), surface.metallic * fresnel);
                 half3 c = EnvironmentBRDF(skin.body, around, shown, fresnel);
                 c += around * (skin.velvet + skin.inside * 0.4h);
             #if defined(_CLEARCOAT)
@@ -354,13 +361,14 @@ Shader "ChessFight/Royal Wardrobe/Lit"
                 skin.body.roughness2MinusOne = skin.body.roughness2 - 1.0h;
                 skin.body.normalizationTerm = broad * 4.0h + 2.0h;
 
+                half3 shine = 0.0h;
                 half4 shadowMask = half4(1, 1, 1, 1);
                 Light sun = GetMainLight(inputData, shadowMask, ao);
             #if defined(_LIGHT_LAYERS)
                 uint layers = GetMeshRenderingLayer();
                 if (IsMatchingLightLayer(sun.layerMask, layers))
             #endif
-                    c += Answer(skin, sun, n, v, 1.0h);
+                    c += Answer(skin, sun, n, v, 1.0h, 1.0h, shine);
 
             #if defined(_LIGHT_LAYERS)
                 // The chandeliers hang right above the robe and the irons: in their light no fold shows, so these take only a part of it.
@@ -373,7 +381,7 @@ Shader "ChessFight/Royal Wardrobe/Lit"
                     robe.color = (half3)_RwRobeLight.rgb * ao.directAmbientOcclusion;
                     robe.distanceAttenuation = 1.0;
                     robe.shadowAttenuation = 1.0h;
-                    c += Answer(skin, robe, n, v, 1.0h);
+                    c += Answer(skin, robe, n, v, 1.0h, 1.0h, shine);
                 }
             #endif
 
@@ -387,7 +395,7 @@ Shader "ChessFight/Royal Wardrobe/Lit"
                     #if defined(_LIGHT_LAYERS)
                     if (IsMatchingLightLayer(light.layerMask, layers))
                     #endif
-                        c += Answer(skin, light, n, v, 1.0h);
+                        c += Answer(skin, light, n, v, 1.0h, 1.0h, shine);
                 }
                 #endif
                 LIGHT_LOOP_BEGIN(pixelLightCount)
@@ -395,12 +403,19 @@ Shader "ChessFight/Royal Wardrobe/Lit"
                     #if defined(_LIGHT_LAYERS)
                     if (IsMatchingLightLayer(light.layerMask, layers))
                     #endif
-                        c += Answer(skin, light, n, v, Seen(lightIndex, open));
+                    {
+                        // how much of a chandelier is seen from here is reckoned; the small lamps burn close to what they light
+                        float3 lamp = LampAt(lightIndex);
+                        half seen = floors ? 1.0h - (half)smoothstep(0.8, 2.5, distance(lamp, inputData.positionWS) - skin.reach) : 1.0h;
+                        c += Answer(skin, light, n, v, lamp.y > _RwHigh ? open : 1.0h, seen, shine);
+                    }
                 LIGHT_LOOP_END
             #elif defined(_ADDITIONAL_LIGHTS_VERTEX)
                 c += inputData.vertexLighting * skin.body.diffuse;
             #endif
 
+                shine *= skin.tint;
+                c += shine / (1.0h + Max3(shine.r, shine.g, shine.b) / skin.brightest);
                 c = c * (measured ? clear * Free(place, m) : clear) + own + (half3)_RwAir.rgb;
                 return half4(MixFog(c, inputData.fogCoord), 1.0h);
             }

@@ -41,7 +41,7 @@ namespace ChessFight.PawnRush
         const string Table = "RoyalWardrobe/lamps";
         static readonly int TuneId = Shader.PropertyToID("_RwTune"), ToRoomId = Shader.PropertyToID("_RwToRoom"), HighId = Shader.PropertyToID("_RwHigh"),
                             RobeWayId = Shader.PropertyToID("_RwRobeWay"), RobeLightId = Shader.PropertyToID("_RwRobeLight"), ShadeId = Shader.PropertyToID("_RwShade"),
-                            AirId = Shader.PropertyToID("_RwAir");
+                            AirId = Shader.PropertyToID("_RwAir"), PolishId = Shader.PropertyToID("_RwPolish");
 
         [Header("The place")]
         public float bounce = 1f, bounceColour = 1f;          // the light the room gives back, as it was reckoned; how much of its colour it keeps
@@ -50,6 +50,8 @@ namespace ChessFight.PawnRush
         public float nooks = .85f;                            // how much darker a dark place's reflections are
         public float corners = .9f, overhead = .5f;           // how dark it is where things stand close to one another, and under what hangs or juts out over them
         public float velvet = 2.2f, jewels = 1.6f;
+        public float floorGlint = 1.2f, woodGlint = .3f;      // how bright all lamps' highlights together get at most, on a polished floor and on wood and paint
+        public float floorBlur = 1f, floorMirror = 1f;        // how blurred a floor shows the room, and how strongly
         public float ambientScale = .9f, ambientNeutral = .5f; // without the reckoned light only
         public float sunScale = 0f, flatSunScale = 1f;        // with the upgrade off the pieces' flat look is lit by the sun alone
 
@@ -384,6 +386,7 @@ namespace ChessFight.PawnRush
             Shader.SetGlobalVector(TuneId, new Vector4(reckoned ? bounce : 0f, nooks, velvet, jewels));
             Shader.SetGlobalVector(ShadeId, new Vector4(corners, overhead, 0f, 0f));
             Shader.SetGlobalVector(AirId, new Vector4(airRed, airGreen, airBlue, 0f));
+            Shader.SetGlobalVector(PolishId, new Vector4(floorGlint, woodGlint, floorBlur, floorMirror));
             if (reckoned)
             {
                 glow.Show();

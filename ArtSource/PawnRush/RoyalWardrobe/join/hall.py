@@ -49,13 +49,14 @@ def use(piece, which=None, at=(0, 0, 0), size=1.0, flip=False, turn=0.0):
 
 
 def lit(piece, at=(0, 0, 0), size=1.0, flip=False, turn=0.0):
-    """a piece with candles, a small flame on each of them; a flame's UV says which one it is and how high up it a point lies (RoyalWardrobeFlame.shader)"""
+    """a piece with candles, a small flame on each of them; a flame's UV says how thick its candle is (whole millimetres) and which one it is (the rest), and how high
+    up it a point lies (RoyalWardrobeFlame.shader)"""
     out = [(m + A.LIT, s) for m, s in use(piece)]
     if out:
         for i, (x, y, z, r) in enumerate(K.candles(piece)):
             for m, s in turned([(0, 0), (0.62 * r, 0.45 * r), (0.8 * r, 1.2 * r), (0.5 * r, 2.5 * r), (0, 4.4 * r)], "flame", (x, y - 0.1 * r, z), fine(8, 4)):
                 up = (s.P[..., 1] - y + 0.1 * r) / (4.4 * r)
-                out.append((m, S.Soup(s.P, s.N, np.stack([np.full_like(up, i * 0.618 % 1), up], -1))))
+                out.append((m, S.Soup(s.P, s.N, np.stack([np.full_like(up, round(1000 * r * size) + 0.05 + 0.9 * (i * 0.618 % 1)), up], -1))))
     return put(out, at, size, flip, turn)
 
 
