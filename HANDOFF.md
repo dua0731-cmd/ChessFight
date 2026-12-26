@@ -42,6 +42,14 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 > - **코드:** 화면의 `Resources.Load("Fonts/BlackHanSans-Regular")`는 `RuntimePanels.DisplayFont` / `DisplayFor(글)`로 바뀌었다. 새 화면도 그것을 쓴다. 본문 글꼴, Exo 2 로고, 소드 파이트 규칙은 그대로. Black Han Sans 파일은 사용자가 정할 때까지 남겨 둔다.
 > - 점검: Core 387 · 모의 세션 279 통과, 컴파일에서 새 오류 없음. **Unity에서는 아직 안 열었다.** 볼 것은 [VALIDATION R1193](Docs/Network/VALIDATION.md).
 
+> **R1121(이어서) · 2026-12-26(밤) · 다른 맵 열일곱의 흐르는 길 안내 화살표를 main에 넣음 (그림만, 판정 · 프로토콜 v113 그대로, 사용자 Unity · Steam 미확인):** 사용자 "main에 넣어줘 / 17개 맵 화살표를 모두 꺼내 점검한 뒤 main에 넣습니다. 칼 스킨은 뺍니다".
+> - **맵:** 1-1 ~ 1-5 · 2-1 · 2-2 · 2-4 · 2-5 · 2-6 · 3-1 ~ 3-5 · 작전 회의실 · 왕좌 계단. 금빛 갈매기표가 5 m 간격으로 흐르고 서 있는 몸에는 비치지 않는다. 3-6 예배당은 이 열일곱에 없어 화살표가 없다.
+> - **옛 선을 그대로 쓰지 않음:** 12-22 뒤에 main의 맵이 바뀌어 길 파일 열한 개를 지금 맵에서 다시 구웠다(`Tools/Run-WayDecals.ps1 -Bake` → `Assets/Resources/WayDecals/<구간 id>.txt`). **맵의 길이나 바닥을 바꾸면 그 맵만 다시 굽고 점검한다.** 화살표를 안 까는 자리는 `WayLineBake.None`.
+> - **main에 있던 화살표와 겹친 두 곳:** 대계단 층계참의 멈춘 화살표(R1177, `GrandStairHallWayDecals`)는 지웠다. 구운 길이 같은 왼쪽 우회로를 따라간다. 룩 성벽길(R1153)은 자기 선 · 색을 그대로 두고 멈춰 있던 것만 흐르게 했다(길 파일 없음).
+> - **국왕 집무실**은 새 방(R1126, 둥근 등록청)에서 새로 구웠다. 옮겨 다니는 서가 통로, 접수 벨트, 정답을 고르는 기송관 앞에는 깔지 않았다.
+> - 점검(AI 자동, 사용자 확인 아님): `Tools/Run-WayDecals.ps1` 열일곱 맵 중 열여섯 통과(연무뜰은 행진하는 근위병 발이 화살표를 가린 순간에 한 번 걸려 다시 돌려 통과, 옷방은 예복 주름에 묻힌 자리를 빼고 다시 구워 통과). 왕의 서재 한 자리(책상 이음매, z 155.7)는 화살표의 78 %만 바닥에 남아 기준 80 %에 못 미치지만 사진에서는 모양이 보여 그대로 두었다. 대역 몸에 한도를 넘겨 비친 화살표는 모든 맵에서 0개. 옷방의 예복은 다리미에 따라 움직여 잠깐 묻히는 화살표가 있을 수 있다. 원문 [Checks/R1121_WayDecals](Docs/PawnRush/Checks/R1121_WayDecals/). Windows 전체 컴파일 · 모의 세션 279 통과. 프레임은 재지 않았다. 볼 것은 [VALIDATION](Docs/Network/VALIDATION.md) 맨 위 표.
+> - 칼 스킨의 시험 씬 판(R1133)은 사용자 말대로 넣지 않았다(`c7c195a1d`에만 있음).
+
 > **R1127 ⑦ · 2026-12-26 · 미니게임에서 다음 코스로 갈 때 카메라가 확 당겨지던 것 (코드 · 배치 파일 · 모델 하나 · 점검 도구 · 문서, 프로토콜 v114 그대로, `develop`에 커밋(12-26), main 아님, 사용자 Unity · Steam 미확인):** 사용자 "미니게임 구간에서 다음 장애물 코스로 넘어갈 때 카메라가 급격히 줌 인되는 버그가 있어. 프리팹과 프리팹 사이의 경계에서 발생하는 것 같아." (같은 글의 통로 모습은 R1192, 대계단은 R1191)
 > - **까닭:** 두 프리팹이 만나는 자리에 **그려지지 않는 벽 판정**이 서 있었다. ① 팀 문의 통로를 꽉 채운 `Team barrier`(상대 팀만 막는 상자)를 자기 팀 폰 뒤의 카메라도 벽으로 쳐서, 6.3 m 뒤에서 0.7 m까지 한 프레임에 붙었다. ② 미니게임 방의 앞벽(`Palace entry`)은 R1178에서 그림만 꺼지고 판정이 남았다. ③ 거꾸로 공간의 그려진 돌에는 판정이 없어 카메라가 돌 속에 섰다.
 > - **고침:** ① · ②는 카메라가 지나쳐 본다(`CameraSeeThrough`: `TeamBarrier`, `SectionCourtDock`). ③은 배치 파일의 조각에 `solid`를 적어 카메라만 멈추는 껍데기를 갖게 했다(`SectionCourtKit.Stone`).
@@ -49,6 +57,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 > - **초상화 회랑:** 입구 바닥에 판자 더미 하나가 잘못 놓여 카메라가 걸렸다(FBX에 자리가 빠짐, [PITFALLS 252](Docs/Environment/PITFALLS.md)). 제자리인 창고로 옮겼다.
 > - **재는 도구:** `Tools/Run-SectionCourts.ps1 -Camera`가 Unity에서 폰이 두 경계를 달리는 동안 카메라의 거리와 걸린 시간을 재고 화면을 남긴다(C9).
 > - 점검: Core 377 · 모의 세션 279 통과, 실행 코드 컴파일에서 새 오류 없음. Unity 없이 게임의 코드와 맵으로 열두 조합을 84번 걸어 전후를 견줌: 팀 문에서 다음 코스까지 한 프레임에 당겨지는 거리 5.8 → 0.4 m, 가장 가까이 0.6 → 2.2 m(고른 걸음). 새 통로에는 걸리는 곳이 없다. **PC의 Unity에서는 아직 안 돌렸고 사람이 본 적이 없다.** 볼 것은 [VALIDATION R1127 ⑦](Docs/Network/VALIDATION.md).
+> - **(12-26 밤) `main`이 합쳐진 뒤 다시 잼:** R1153의 카메라 수정과 함께 열두 조합은 값이 같거나 조금 낫고, 새 맵 넷의 경계에도 걸리는 곳이 없다. 새 맵 뒤에는 미니게임의 전의 방이 나오는데 도개교 방만 앞이 트인 채 앞벽 판정이 남아 있어 마저 지나쳐 보게 했다(`MiniGameSectionBuilder.LookPastEntry`).
 
 > **R1192 · 2026-12-26 · 미니게임 뒤 통로: 앞 코스로 시작해 다음 코스로 끝나는 길 (모델 · 코드 · 문서, 프로토콜 v113 → v114, `develop`에 커밋(12-26), main 아님, 사용자 Unity · Steam 미확인):** 사용자 "복도 바닥에 카펫길이라던가, 벽의 재질이나 색같은 것들도 자연스럽게 다음 코스로 이어져야 해. 모든 맵을 통일하라는 얘기는 아니고, 미니게임 통과 후 나오는 통로가 초반, 중반 사이, 중반, 후반 사이를 잇는 자연스러운 구간이 되어야 한다는거야." (같은 글의 대계단 외관은 R1191, 카메라가 당겨지는 버그는 따로 맡은 작업)
 > - **한 걸음에 하나씩만 바뀐다:** 전에는 바닥 · 벽 · 천장 · 색이 선 하나에서 한꺼번에 바뀌었고, 초반 다음은 어느 코스든 같은 복도였다. 이제 첫째 칸은 앞 코스의 돌과 왕의 문장, 둘째 칸은 두 바닥재의 체스판과 감실 속 다음 코스의 물건, 셋째 칸은 다음 코스의 첫 방과 같은 벽 · 천장 · 바닥이다.
@@ -67,12 +76,13 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 > - **유리 다리 → 수정 샹들리에로 놓은 다리:** 등불 기둥 넷에 건 금 사슬 둘에 금테를 두른 유리 판 일곱 줄이 매달린다(촛대, 수정 방울). 양쪽이 똑같아 어느 판이 깨지는지는 알 수 없고, 깨지면 금테만 남는다.
 > - **지은 방식:** 모양은 Core `StairHallRegalia*` · `HallMason` · `HallRope`(숫자만), 붙이기는 `Course01v4Builder.GrandStairHallRegalia.cs`와 `RopeRail.cs`. 프리팹은 다시 굽지 않아도 된다(`GrandStairHall.Awake`가 붙임). → [홀 아트 §2](Docs/PawnRush/PAWN_RUSH_GRAND_STAIR_HALL_ART.md), [홀 설계서 맨 위](Docs/PawnRush/PAWN_RUSH_GRAND_STAIR_HALL_DESIGN_v0.3.md)
 > - 점검: Core 377(새 시험 둘) · 모의 세션 279 통과, 실행 코드 컴파일 통과, Unity 없이 그린 그림으로 전후를 AI가 봄. **PC의 Unity에서는 아직 안 돌렸다.** 볼 것은 [VALIDATION R1191](Docs/Network/VALIDATION.md).
+> - **12-26 밤, `main`의 흐르는 길 안내 화살표(R1121)를 `develop`에 합침:** 층계참의 화살표는 이제 `Resources/WayDecals/Mid_2-1_GrandStairHall.txt`의 선을 따라 흐른다. 꽃 난간벽의 서쪽 끝에서 1.7 m 떨어져 돌고, 왕관과 별을 새긴 바닥에도 깔린다(새 바닥 그림은 대리석 위 1 cm 안이라 화살표의 상자에 든다). Unity 없이 그린 그림으로 봄. Core 387 · 모의 세션 279 통과, 실행 코드 컴파일 통과.
 
 > **R1120 · R1121 · R1122 · R1123 · 2026-12-26(밤) · 새 맵 넷을 main에 합침: 1-6 왕실 얼음 연못 · 1-7 왕실 동물원 · 2-7 왕실 연금술실 · 2-8 왕실 세공실 (새 구간 넷 · 문서, 프로토콜 v112 → v113, 초안 구간, 사용자 Unity · Steam 미확인):** 사용자 "채인지스 작업 한 거 전체 커밋 푸쉬 해주고 쓰레기 파일은 걸러 그리고 여태 작업한 4개 맵 main에 병합해줘".
 > - **들어온 것:** `seoungtest`(`c7c195a1d`)에서 만든 네 맵 전부. 얼음 연못 · 동물원 · 세공실은 모델 · 연출 · 물 · 조명까지, 세공실은 소리 일부까지 있고, **연금술실은 아직 회색 상자**다. 모두 `drafts`라 무작위 매치에는 나오지 않고 방 생성의 "코스"에서 고를 때만 나온다. 만든 기록의 원문은 [기록 보관 R1120 ~ R1123](Docs/Archive/HANDOFF_LOG_R1120_R1123.md).
 > - **모든 PC가 새 빌드(v113)여야 만난다.** 동물원의 구간 상태가 43바이트가 됐다(코끼리 · 악어 · 게 · 오랑우탄이 방장을 따름).
-> - **그 맵 밖에도 걸리는 것:** ① 폰에 빙판 미끄러짐(`RagdollPawn.FloorSlip`)과 장치가 태우고 가는 것(`RagdollPawn.MachineCarry`)이 생겼다. 얼음 연못 · 동물원 · 세공실의 장치만 부르므로 다른 맵의 달리기는 그대로다 ② 따라가는 카메라에 맵이 시선을 돌리는 자리(`OrbitCamera.Steer`, 세공실의 빛 타기만) ③ 바닥 소리 표시에 둥근 자리(`CourseSurfaceSound.Round`, 세공실만) ④ 구간이 시작할 때 구운 길이 있으면 금빛 화살표를 깐다(`WayDecalRoute`, 길 파일은 연금술실 · 세공실 둘뿐).
-> - **일부러 넣지 않은 것**(`seoungtest` `c7c195a1d`에 있음): 소드 파이트 칼 스킨의 시험 씬 판(R1133, main에는 R1135가 있음), 다른 맵 열일곱의 흐르는 길 안내 데칼(`Assets/Resources/WayDecals/`의 나머지 길 파일과 `FlagDrillYard` · `KnightStables` · `PortraitGallery` · `RoyalClockTower` · `RoyalKitchen`의 `WayDecals.cs`).
+> - **그 맵 밖에도 걸리는 것:** ① 폰에 빙판 미끄러짐(`RagdollPawn.FloorSlip`)과 장치가 태우고 가는 것(`RagdollPawn.MachineCarry`)이 생겼다. 얼음 연못 · 동물원 · 세공실의 장치만 부르므로 다른 맵의 달리기는 그대로다 ② 따라가는 카메라에 맵이 시선을 돌리는 자리(`OrbitCamera.Steer`, 세공실의 빛 타기만) ③ 바닥 소리 표시에 둥근 자리(`CourseSurfaceSound.Round`, 세공실만) ④ 구간이 시작할 때 구운 길이 있으면 금빛 화살표를 깐다(`WayDecalRoute`, 이때 길 파일은 연금술실 · 세공실 둘뿐이었고, 다른 맵의 것은 바로 위 기록).
+> - **일부러 넣지 않은 것**(`seoungtest` `c7c195a1d`에 있음): 소드 파이트 칼 스킨의 시험 씬 판(R1133, main에는 R1135가 있음). 다른 맵 열일곱의 흐르는 길 안내 화살표는 그 뒤에 따로 넣었다(바로 위 기록).
 > - **아직 없는 것:** 구간 끝의 미니게임 공간(R1178), 봇의 준비된 길(R1152). 둘 다 없어도 판은 이어지게 되어 있다(전처럼 복도와 자기 방).
 > - 함정 번호: `seoungtest`의 PITFALLS 164 ~ 169 · 188 · 198은 main과 겹쳐 241 ~ 248이 됐다.
 > - 점검(AI 자동, 사용자 확인 아님): Core · 모의 세션 279 통과, Windows 전체 컴파일 통과. 합친 판을 Unity 시험 사본에서: 네 맵으로 한 판 짓기, 세공실 · 동물원 · 얼음 연못의 온라인 점검, 동물원 · 세공실의 편집 · Play 점검 통과. 동물원 출구에서 우리 살 몇이 복도 첫머리에 들어오는 것은 남음(길은 열려 있음). 볼 것은 [VALIDATION R1120 ~ R1123](Docs/Network/VALIDATION.md).
@@ -492,7 +502,7 @@ Prototype의41개 C# 파일은7개 asmref로 기존 어셈블리에 속한다.
 |---|---|---|
 | 기물 모델의 모양 · 뼈 무게 · 굽기(R1171) | [도구 안내](Tools/CharacterSkins/README.md) → [RAGDOLL "지금 모델에서 고친 곳"](Docs/Player/RAGDOLL.md) | `Tools/CharacterSkins` · `PieceModelBaker.BakeSkins` · `PawnLegs` · `PieceMane` · `SwordBodies` · `CharacterSkinFilm` |
 | 공용 래그돌 · 입력 · 이동 | [RAGDOLL](Docs/Player/RAGDOLL.md) → [MOVEMENT_INPUT](Docs/Player/MOVEMENT_INPUT.md) · [랩](Docs/RagdollLab/README.md) | `RagdollPawn*` · `RagdollDriver` · `ICharacterDriver` |
-| 폰 러쉬 따라가는 카메라 | [카메라 기획 4-3 · 4-4 · 4-5](Docs/Player/CAMERA_FOLLOW.md) → [PITFALLS §159 · §165 · §233](Docs/Environment/PITFALLS.md) | `OrbitCamera` · `CameraForesight` · `CameraThin` · `CameraSight` · `CameraSilhouette` · `CameraShells` |
+| 폰 러쉬 따라가는 카메라 | [카메라 기획 4-3 · 4-4 · 4-5](Docs/Player/CAMERA_FOLLOW.md) → [PITFALLS §159 · §165 · §251](Docs/Environment/PITFALLS.md) | `OrbitCamera` · `CameraForesight` · `CameraThin` · `CameraSight` · `CameraSilhouette` · `CameraShells` |
 | 폰 러쉬 스킬 · 효과 | [스킬 체계 R965](Docs/Skills/PAWN_RUSH_SKILLS_R965.md) → [우선순위](Docs/Skills/PAWN_RUSH_SKILL_PRIORITY_v0.1.md) → [팀 구분 텍스처](Docs/Skills/PAWN_RUSH_SKILL_TEAM_TEXTURES_v0.1.md) → [VFX](Docs/VFX/README.md) · 아이콘은 [UI §3-10](Docs/Architecture/UI.md) | Core `PawnRushLoadout` · `RagdollPawn.SetFour*` · `RagdollPawn.SkillPriority` · `PawnRushSkillFx*` · `Tools/SkillIcons` |
 | 소드 파이트 | **🔒 [확정판 표](Docs/GameModes/SwordFight/REWORK_2026-12.md)(§4 규칙 16)** → [우선순위](Docs/Skills/SWORD_FIGHT_SKILL_PRIORITY_v0.1.md) · [스킬](Docs/Skills/SWORD_FIGHT.md) · [궁극기 화면 구분](Docs/Skills/SWORD_FIGHT_ULT_SCREENS_v0.1.md) · [PROTOTYPE](Docs/GameModes/SwordFight/PROTOTYPE.md) | Core `SwordVariant` · `SwordMatch` · `SwordFightMatch*` · `SwordFightSkills*` · `LabNetLink.Sword` · `PawnRushSkillFx.*`(기물별 궁극기 그림) · F · E 아이콘 `Tools/SkillIcons/sword-icons.html` |
 | 칼 타격감 · 온라인 지연 | [타격감 계획](Docs/GameModes/SwordFight/HIT_FEEL_PLAN.md) · [온라인 타격감 조사](Docs/GameModes/SwordFight/HIT_FEEL_ONLINE_2026-11-23.md) | `SwordFightFeelLog` · `Tools/Run-SwordHitFeel.ps1` |
