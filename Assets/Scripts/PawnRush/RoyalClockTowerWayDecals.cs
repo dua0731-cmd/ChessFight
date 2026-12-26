@@ -26,17 +26,14 @@ namespace ChessFight.PawnRush
     //  - The way is laid as polylines in the section's frame: TheWay's lines on each floor, plus the four stairs TheWay
     //    leaves bare (the three 1 : 3 flights and the west wall stair up to the bell frame), so the chevrons go up them.
     //    The ladders, the louvres, the drums' backs and the dial's numerals are climbed or ridden: no chevron there.
-    //  - One chevron Lead in from each line's start, then every Spacing measured along the line (round its turns), so
-    //    they are 5 m apart all the way; a line shorter than that keeps one. Each points the way its stretch goes.
-    //  - Still, with a soft brightness wave running over them the way's direction (the stables'), never going out.
+    //  - The chevrons flow along the lines, 5 m apart, as on every map (WayDecalFlow; the user 12-22: "기준을 동물원 길 안내
+    //    데칼처럼 흐르는 데칼로 맞추고 간격 5m로 모든 맵 맞춰" - before that they stood still under a brightness wave).
     //  - Projected straight down (a riser or a wall lets the chevron go: the material's angle fade), culled past
     //    DrawDistance. Pictures only: nothing of the course changes. The only gold in the tower's staging (the user,
     //    12-18: "바닥 안내 금빛을 제외하고 다른 곳에 예고 라는지 금빛 효과는 넣지마").
     public sealed class RoyalClockTowerWayDecals : MonoBehaviour
     {
-        public static float Spacing = 5f;   // m between chevrons along the way
-        const float Lead = 1f, Tail = .4f, WaveSpeed = 3f, WaveLength = 10f, Low = .4f;
-        const float Size = 1.05f, DrawDistance = 28f, Depth = 1.2f, Lift = .03f;
+        const float Size = 1.05f, DrawDistance = 28f, Lift = .03f;
         public static bool Enabled = true;   // off: the builder's bar arrows stay (a switch for before / after pictures)
 #if CF_URP
         public static bool Active => Enabled;
@@ -46,9 +43,7 @@ namespace ChessFight.PawnRush
         // the stables' deeper gold: the tower's pale stone floors and planks take the gallery's lighter one faintly
         static readonly Color Gold = new Color(1f, .5f, .04f);
 
-        sealed class Mark { public Component decal; public Vector3 at; public Quaternion turn; public float s; }
-
-        readonly List<Mark> marks = new List<Mark>();
+        WayDecalFlow flow;
 
         // The way in the section's frame: each line a list of points (x, y, z) walked in order.
         public static List<Vector3[]> Lines()
@@ -105,87 +100,19 @@ namespace ChessFight.PawnRush
             foreach (var way in dressing.FindAll("CT the way"))
                 foreach (var r in way.GetComponentsInChildren<Renderer>(true)) { r.forceRenderingOff = true; hidden++; }
 
-            float wave = 0f;   // the wave's distance runs on from one line to the next, as the way does
-            foreach (var line in Lines()) wave = LayLine(line, material, wave);
-            Tick(Time.time);
-            Debug.Log("[왕실 시계탑 길 안내] 데칼 갈매기표 " + marks.Count + "개 · " + Spacing + " m 간격 (금빛 막대 화살표 조각 " + hidden + "개 가림)");
+            flow = new WayDecalFlow(transform, material, "CT way chevron (decal)", Size, DrawDistance);
+            // the floors' lines and the stairs between them run on as one
+            foreach (var line in WayDecalFlow.Joined(Lines())) flow.Add(Array.ConvertAll(line, p => p + Vector3.up * Lift));
+            flow.Tick(Time.time);
+            Debug.Log("[왕실 시계탑 길 안내] 데칼 갈매기표 " + flow.Lines + "구간 · " + flow.Marks + "개 · " + WayDecalFlow.Spacing + " m 간격으로 흐름 (금빛 막대 화살표 조각 " + hidden + "개 가림)");
 #endif
         }
 
-        // Chevrons along one line: the first Lead in (half the line if shorter), then every Spacing while Tail is left.
-        float LayLine(Vector3[] line, Material material, float wave)
-        {
-#if CF_URP
-            float length = 0f;
-            for (int i = 1; i < line.Length; i++) length += Vector3.Distance(line[i - 1], line[i]);
-            if (length < .5f) return wave;
-            float first = Mathf.Min(Lead, length * .5f);
-            int count = 1 + Mathf.Max(0, Mathf.FloorToInt((length - Tail - first) / Spacing));
-            for (int k = 0; k < count; k++)
-            {
-                float s = first + k * Spacing;
-                At(line, s, out Vector3 at, out Vector3 dir);
-                Vector3 flat = Vector3.ProjectOnPlane(dir, Vector3.up);
-                var go = new GameObject("CT way chevron (decal)");
-                go.transform.SetParent(transform, false);
-                var p = go.AddComponent<DecalProjector>();
-                p.material = material;
-                p.pivot = Vector3.zero;
-                p.size = new Vector3(Size, Size, Depth);
-                p.drawDistance = DrawDistance;
-                p.fadeScale = .85f;
-                p.startAngleFade = 45f;
-                p.endAngleFade = 70f;
-                // projected straight down, the chevron's point (+y) along the way
-                var turn = Quaternion.LookRotation(Vector3.down, flat.sqrMagnitude > 1e-6f ? flat.normalized : Vector3.forward);
-                marks.Add(new Mark { decal = p, at = at + Vector3.up * Lift, turn = turn, s = wave + s });
-            }
-            return wave + length;
-#else
-            return wave;
-#endif
-        }
-
-        // The point `s` metres along `line` and the direction of the stretch it lies on.
-        static void At(Vector3[] line, float s, out Vector3 at, out Vector3 dir)
-        {
-            for (int i = 1; i < line.Length; i++)
-            {
-                Vector3 d = line[i] - line[i - 1];
-                float l = d.magnitude;
-                if (l < 1e-4f) continue;
-                if (s <= l || i == line.Length - 1)
-                {
-                    dir = d / l;
-                    at = line[i - 1] + dir * Mathf.Min(s, l);
-                    return;
-                }
-                s -= l;
-            }
-            at = line[0];
-            dir = Vector3.forward;
-        }
-
-        void Update() => Tick(Time.time);
-
-        void Tick(float time)
-        {
-#if CF_URP
-            foreach (var m in marks)
-            {
-                var p = (DecalProjector)m.decal;
-                if (p == null) continue;
-                // the section's frame is this object's (the built Content): it may be moved as a whole
-                p.transform.SetPositionAndRotation(transform.TransformPoint(m.at), transform.rotation * m.turn);
-                float w = .5f + .5f * Mathf.Cos(2f * Mathf.PI * (time * WaveSpeed - m.s) / WaveLength);
-                p.fadeFactor = Low + (1f - Low) * w * w;
-            }
-#endif
-        }
+        void Update() => flow?.Tick(Time.time);
 
         // The chevron (not readable on the CPU) copied through the GPU and painted gold: its shape is its alpha times its
         // brightness, so the decal's emission is gold where the chevron is and nothing elsewhere (the stables').
-        internal static Texture2D Golden(Texture2D chevron)
+        static Texture2D Golden(Texture2D chevron)
         {
             int w = chevron.width, h = chevron.height;
             var rt = RenderTexture.GetTemporary(w, h, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear);
