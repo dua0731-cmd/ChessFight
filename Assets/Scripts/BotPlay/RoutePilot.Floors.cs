@@ -50,7 +50,7 @@ namespace ChessFight.BotPlay
         }
 
         void TellFloor(string what, Vector3 p, double T) =>
-            world.Line("route_floor")?.S("bot", name).S("what", what).S("go", floorGo.ToString()).I("way", floorWay).F("s", (float)(T - deviceFrom), "0.#").V("pos", p).End();
+            world.Line("route_floor")?.S("bot", name).S("what", what).S("go", floorGo.ToString()).I("way", floorWay).F("s", (float)(T - deviceFrom), "0.#").B("tired", exhausted).V("pos", p).End();
 
         // True: nothing else steers now.
         bool OnFloor(ref PawnInput input, RagdollPawn pawn, double T, double gap, ref bool dived, ref bool jumped)
@@ -67,7 +67,7 @@ namespace ChessFight.BotPlay
                 if (at) { TellFloor(over ? "over" : f == null ? feet < floorHigh - .7f ? "fell" : "off" : "climbs", p, T); LeaveFloor(); }
                 return false;
             }
-            floorHigh = f.Height;
+            floorHigh = f.HeightAt(fx, fz);
             floorIs = f;
             if (at && bounding && Hopping(ref input, T, gap, ref dived, ref jumped)) return true;
             if (!at && bounding || !Engage(Device.Floor, T, f.Name)) return false;
@@ -98,7 +98,7 @@ namespace ChessFight.BotPlay
                 }
                 float ux = vel.x - cx, uz = vel.z - cz;
                 f.Turn(ref ux, ref uz, false);
-                float left = f.Next(T, fx, fz, ux, uz, floorOthers, n, floorGo == Go.Run ? floorWay : -1, FloorWary, floorLane ??= FloorLane, out floorGo, out floorWay, out floorFar);
+                float left = f.Next(T, fx, fz, ux, uz, exhausted ? WayMap.RunTop : WayMap.SprintTop, floorOthers, n, floorGo == Go.Run ? floorWay : -1, FloorWary, floorLane ??= FloorLane, out floorGo, out floorWay, out floorFar);
                 floorDoomed = left > 1e8f;
                 if (floorDoomed) f.Save(T, fx, fz, ux, uz, out floorGo, out floorWay, out floorFar);
                 MovingFloor.Way(floorWay, out float dx, out float dz);
@@ -117,7 +117,10 @@ namespace ChessFight.BotPlay
                 return true;
             }
             float along = (vel.x - cx) * floorDir.x + (vel.z - cz) * floorDir.z;
-            if (along >= (floorGo == Go.Throw ? MovingFloor.ThrowRun : floorGo == Go.Run ? float.MaxValue : floorFar < MovingFloor.HopFar || floorDoomed ? MovingFloor.HopRun : MovingFloor.HopSprint))
+            MovingFloor.Way(floorWay, out float wx, out float wz);
+            // (not fast enough yet and at the edge: better a short leap than none)
+            bool brink = floorGo == Go.Hop && along >= MovingFloor.HopRun && f.Bare(T + .05, fx + wx * .3f, fz + wz * .3f, .1f);
+            if (brink || along >= (floorGo == Go.Throw ? MovingFloor.ThrowRun : floorGo == Go.Run ? float.MaxValue : floorFar < MovingFloor.HopFar || floorDoomed ? MovingFloor.HopRun : MovingFloor.HopSprint))
             {
                 var end = hips + floorDir * floorFar + new Vector3(cx, 0f, cz) * .69f;
                 floorNext = 0;

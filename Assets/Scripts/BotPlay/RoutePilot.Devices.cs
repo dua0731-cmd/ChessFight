@@ -18,7 +18,7 @@ namespace ChessFight.BotPlay
         {
             None, Beads, Board, Ladders, Carriers, Cabins, Bridge, Robes, Mounts, Ridge, Straps, Arches, Towers, Trays, Waltz, Rows, Boats, Siege,
             Face, Crowns, Bales, Dishes, Carousel, Floes, Pouches, Palms, Lights, Stones, Keys, Waves, Votives, Doors, Tiers, Drums, Turnstile,
-            Frames, Keepers, Store, Planets, Handle, Locks, Shelves, Floor, Globe, Gears
+            Frames, Keepers, Store, Planets, Handle, Locks, Shelves, Floor, Globe, Gears, Blasts, Worm, Rings
         }
 
         RagdollPawn me;                               // its own body, to tell from the others
@@ -104,6 +104,9 @@ namespace ChessFight.BotPlay
             LeaveFloor();
             LeaveGlobe();
             LeaveGears();
+            LeaveBlasts();
+            LeaveWorm();
+            LeaveRings();
         }
     }
 }

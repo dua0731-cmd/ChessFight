@@ -163,6 +163,7 @@ namespace ChessFight.BotPlay
             Pans = Floes.Find(round.Sections[section], Origin);
             Roos = Pouches.Find(round.Sections[section], Origin);
             Table = Palms.Find(round.Sections[section], Origin);
+            Stills = Steam.Find(round.Sections[section]);
             Beams = Gems.Find(round.Sections[section], Origin);
             FindPassages(round.Sections[section]);
             Storm = SiegeLadders.Find(round.Sections[section], Origin, book.Stand);

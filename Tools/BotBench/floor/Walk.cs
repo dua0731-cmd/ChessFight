@@ -5,6 +5,8 @@ using System.Diagnostics;
 using ChessFight.BotPlay;
 using Go = ChessFight.BotPlay.MovingFloor.Go;
 using RC = ChessFight.Network.RoyalChapelRules;
+using Lab = ChessFight.PawnRush.RoyalAlchemyLabBuilder;
+using LT = ChessFight.PawnRush.RoyalAlchemyLabTimes;
 using T = ChessFight.PawnRush.PortraitGalleryTimes;
 
 // The moving floors walked over some thousand times without the game (Tools/BotBench/floors.py): a body is a point that takes time to
@@ -29,6 +31,9 @@ static class Walk
             new Course { Key = "shears", Floor = new ShearFloor(), X0 = -3f, X1 = 3f, Z0 = 84.2f, Z1 = 84.2f, Over = (x, z) => z > 119.4f },
             new Course { Key = "beam", Floor = new BeamFloor(), X0 = -12.3f, X1 = -11.2f, Z0 = 101.7f, Z1 = 104f, Struck = Tipped, InTheWay = Rising },
             new Course { Key = "skylight", Floor = new LouverFloor(), X0 = 11.2f, X1 = 12.3f, Z0 = 126.5f, Z1 = 129.5f },
+            new Course { Key = "stem", Floor = new StemFloor(), X0 = -1.5f, X1 = 1.5f, Z0 = 6.4f, Z1 = 7.2f },
+            new Course { Key = "joints", Floor = new JointFloor(), X0 = .9f, X1 = 1.7f, Z0 = -5.2f, Z1 = -4.6f },
+            new Course { Key = "pots", Floor = new PotFloor(), X0 = 26.6f, X1 = 27.4f, Z0 = 47.4f, Z1 = 48.4f, Struck = Foamed },
         };
         bool any = false, bad = false;
         if (a[0] == "light" || a[0] == "all") all = all.Concat(Lights()).ToArray();
@@ -46,6 +51,17 @@ static class Walk
             string key = "light " + RC.ShutterPattern(seed) + (RC.ShutterWay(seed) > 0 ? " north" : " south");
             if (had.Add(key)) yield return new Course { Key = key, Floor = new LightFloor(seed), X0 = -4.6f, X1 = -3.8f, Z0 = .8f, Z1 = 1.8f };
         }
+    }
+
+    // The alchemy lab's own rule (PotStill).
+    static bool Foamed(double t, float x, float z)
+    {
+        for (int k = 0; k < Lab.PotsDeg.Length; k++)
+        {
+            double a = Lab.PotsDeg[k] * Math.PI / 180, dx = x - Lab.EastT.x - Lab.PotR * Math.Cos(a), dz = z - Lab.EastT.y - Lab.PotR * Math.Sin(a);
+            if (LT.Foaming(k, t) && dx * dx + dz * dz < LT.FoamReach * LT.FoamReach) return true;
+        }
+        return false;
     }
 
     // The part of the bodies that fell or never came over.
@@ -73,7 +89,7 @@ static class Walk
             for (; end == null; t += Step)
             {
                 if (t - from > 80) { end = "never over"; break; }
-                if (c.Struck != null && c.Struck(t, x, z)) { end = "struck, " + (air > 0 ? "in the air" : how.ToString()); break; }
+                if (c.Struck != null && c.Struck(t, x, z)) { end = "struck, " + (air > 0 ? "in the air" : dive >= 0 ? "diving" : how + (doomed ? ", no way on" : "")); break; }
                 if (air > 0)
                 {
                     x += vx * Step;
@@ -109,7 +125,7 @@ static class Walk
                 if (t >= next)
                 {
                     next = t + .08 + rng.NextDouble() * .04;
-                    doomed = f.Next(t, x, z, vx, vz, null, 0, how == Go.Run ? way : -1, 0f, null, out how, out way, out far) > 1e8f;
+                    doomed = f.Next(t, x, z, vx, vz, top, null, 0, how == Go.Run ? way : -1, 0f, null, out how, out way, out far) > 1e8f;
                     if (doomed) f.Save(t, x, z, vx, vz, out how, out way, out far);
                 }
                 if (how == Go.Hop || how == Go.Throw)

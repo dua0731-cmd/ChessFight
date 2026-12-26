@@ -266,7 +266,7 @@ namespace ChessFight.BotPlay
                 || OnSiege(ref input, pawn, T, ref jumped) || OnFace(ref input, pawn, T, ref jumped) || OnCrowns(ref input, pawn, T, ref jumped)
                 || OnBales(ref input, pawn, T, ref jumped) || OnDishes(ref input, T, ref dived, ref jumped) || OnCarousel(ref input, pawn, T, ref jumped) || OnFloes(ref input, pawn, T, ref jumped)
                 || OnPouches(ref input, pawn, T, ref jumped) || OnPalms(ref input, pawn, T) || OnLights(ref input, pawn, T)
-                || OnStones(ref input, T, dt, ref jumped) || OnKeys(ref input, T, ref jumped) || OnWaves(ref input, T)
+                || OnSteam(ref input, pawn, T, ref dived, ref jumped) || OnStones(ref input, T, dt, ref jumped) || OnKeys(ref input, T, ref jumped) || OnWaves(ref input, T)
                 || OnDoors(ref input, T) || OnVotives(ref input, T) || OnTiers(ref input, pawn, T, ref jumped)
                 || OnDrums(ref input, pawn, T, ref jumped) || OnTurnstile(ref input, pawn, T) || OnFrames(ref input, pawn, T, ref dived, ref jumped)
                 || OnKeepers(ref input, pawn, T, ref jumped) || OnStore(ref input, pawn, T, ref jumped)

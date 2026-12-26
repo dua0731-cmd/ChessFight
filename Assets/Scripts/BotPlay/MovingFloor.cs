@@ -79,6 +79,7 @@ namespace ChessFight.BotPlay
 
         public abstract string Name { get; }          // (what a bot is said to do there)
         public abstract float Height { get; }         // of the floor, over the section's own
+        public virtual float HeightAt(float x, float z) => Height;   // ...and where it slopes
         // The clock its round goes by at the game's time t, if it is one of its own.
         protected virtual double Own(double t) => t;
         // Where a place of the section's is in its own frame, if that is another; and a direction of the section's in it, or back.
@@ -177,15 +178,16 @@ namespace ChessFight.BotPlay
             {
                 // (where there is floor to run on nobody needs to leap)
                 if (Stands(k + 3, x + Wx[i] * .8f + vx * .3f, z + Wz[i] * .8f + vz * .3f)) continue;
-                best = Math.Min(best, Leap(k, x, z, vx, vz, Wx[i], Wz[i], 0f, true, out _, out _) - Dt);
+                best = Math.Min(best, Leap(k, x, z, vx, vz, Wx[i], Wz[i], 0f, HopSprint, true, out _, out _) - Dt);
             }
             return best > 1e8f ? best : best + Late * (Math.Min(stays, Fall + 20f) - best);
         }
 
         // The best leap that way: the seconds from now on. Each kind goes off once it is fast enough for it (`along`: how fast it goes
         // that way now), and only if there is still floor where that is: without the run in the table a bot looked for the best place
-        // to dive from until it was too late to run up, and without the floor it ran over the edge (12-25).
-        float Leap(int k, float x, float z, float vx, float vz, float dx, float dz, float along, bool dives, out Go how, out float far)
+        // to dive from until it was too late to run up, and without the floor it ran over the edge (12-25). `top`: as fast as it can run -
+        // whoever is out of breath never gets to a leap out of a sprint (12-27).
+        float Leap(int k, float x, float z, float vx, float vz, float dx, float dz, float along, float top, bool dives, out Go how, out float far)
         {
             how = Go.Hop;
             far = HopNear;
@@ -193,6 +195,7 @@ namespace ChessFight.BotPlay
             for (int kind = 0; kind < (dives ? 3 : 2); kind++)
             {
                 float want = kind == 0 ? HopRun : kind == 1 ? HopSprint : ThrowRun;
+                if (want > top && along < want) continue;
                 float s = Math.Max(0f, want - along) / Quick, m = (along + want) * .5f * s;
                 int t = (int)Math.Round(s / Dt);
                 float fx = x + dx * m + vx * t * Dt, fz = z + dz * m + vz * t * Dt;
@@ -384,10 +387,11 @@ namespace ChessFight.BotPlay
 
         // What to do now: the kind, and the way (all of it in its own frame). `last`: the way it went last (-1: none), kept while another is hardly
         // better; `wary`: s that somebody in the way is worth; `lane`: s that those in the way of a dive that way cost (null: nobody
-        // is); ux, uz: how fast it goes on the floor by itself. The seconds that leaves.
-        public float Next(double t, float x, float z, float ux, float uz, Other[] others, int n, int last, float wary, Func<int, float> lane, out Go how, out int way, out float far)
+        // is); ux, uz: how fast it goes on the floor by itself; `top`: how fast it can. The seconds that leaves.
+        public float Next(double t, float x, float z, float ux, float uz, float top, Other[] others, int n, int last, float wary, Func<int, float> lane, out Go how, out int way, out float far)
         {
             const float H = .3f;
+            float pace = Math.Min(Pace, top);
             var p = At(Own(t));
             Carry(p, x, z, out float vx, out float vz);
             int k = TurnOf(t), k1 = k + (int)Math.Round(H / Dt);
@@ -400,7 +404,7 @@ namespace ChessFight.BotPlay
             float best = Left(k1, gx, gz) + H + Met(others, n, gx, gz, wary);
             for (int i = 0; i < Ways; i++)
             {
-                Glide(ux, uz, Wx[i] * Pace, Wz[i] * Pace, H, out gx, out gz);
+                Glide(ux, uz, Wx[i] * pace, Wz[i] * pace, H, out gx, out gz);
                 float tx = x + vx * H + gx, tz = z + vz * H + gz;
                 float s = Left(k1, tx, tz);
                 if (s > 1e8f || !Stands(k + 1, x + (tx - x) * .5f, z + (tz - z) * .5f, Some)) continue;
@@ -415,11 +419,11 @@ namespace ChessFight.BotPlay
             {
                 if (Stands(k + 3, x + Wx[i] * .8f + vx * .3f, z + Wz[i] * .8f + vz * .3f)) continue;
                 float along = ux * Wx[i] + uz * Wz[i];
-                float s = Leap(k, x, z, vx, vz, Wx[i], Wz[i], along, true, out var h, out float f);
+                float s = Leap(k, x, z, vx, vz, Wx[i], Wz[i], along, top, true, out var h, out float f);
                 if (s < best && h == Go.Throw && lane != null)
                 {
                     s += lane(i);
-                    float other = Leap(k, x, z, vx, vz, Wx[i], Wz[i], along, false, out var g, out float r);
+                    float other = Leap(k, x, z, vx, vz, Wx[i], Wz[i], along, top, false, out var g, out float r);
                     if (other < s) { s = other; h = g; f = r; }
                 }
                 if (s >= best) continue;
