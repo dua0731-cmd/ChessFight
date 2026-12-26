@@ -10,7 +10,9 @@ namespace ChessFight.PawnRush
     // and sinks under the irons reads as ONE garment being ironed; the user, 12-25: "다리미의 옷은 왕의 예복으로 하고"). A picture
     // only: the folds one hops over stay the grey box's ridges (RidgeTop), their colliders and their times; this draws one
     // cloth whose long folds are those rows. A fold stands where its ridge stands, lies flat under an iron and comes back after
-    // it; small wrinkles between the folds go where an iron has just passed and come back a little later.
+    // it; small wrinkles between the folds go where an iron has just passed and come back a little later. So that this is seen from
+    // far away and from behind the folds, too, every point also says how it lies (dye): the foot of a fold is darker, its crest has the
+    // velvet's sheen, and where an iron has just passed the pile lies flat and shines like satin (RoyalWardrobeLit.shader, _RwCloth).
     //
     // Everything is a function of the course's clock (ObstacleClock, taken once round IronPeriod as a double before it becomes
     // a float), so every PC sees the same cloth and nothing is sent.
@@ -34,6 +36,10 @@ namespace ChessFight.PawnRush
         // Pressed cloth has no small wrinkles for Keep seconds; they are back after Gone.
         const float Keep = 1.1f, Gone = 3f;
         const float SeenWithin = 75f;
+        // What a point is measured against lies so many grid steps along the folds and across them (.6 m); so much lower than that is a pit, so much higher a crest.
+        const int Beside = 2, Before = 4;
+        const float Pit = .16f, Top = .24f;
+        static readonly int ClothId = Shader.PropertyToID("_DetailNormalMapScale"); // a number of Lit's own that this shader has no other use for
         // The table of where an iron has just passed: metres and seconds from point to point.
         const float Cell = .6f, Tick = .1f;
 
@@ -49,6 +55,9 @@ namespace ChessFight.PawnRush
         int[] node;                         // per corner: its grid cell and its place in it
         float[] fx, fz;
         Vector3[] at, up;
+        Color32[] dye;                      // per corner: how it lies to what is round it (128: level with it, over: a crest), how freshly it is ironed
+        float[] lie, satin;                 // the same per grid point
+        Material[] own;
         readonly float[] stand = new float[R.RidgeRows * R.RidgeCols];
         byte[] pressed;                     // [tick][point of the coarse table]
         int px, pz, ticks;
@@ -70,7 +79,9 @@ namespace ChessFight.PawnRush
             if (!robe.Read(sheet.bytes)) { Destroy(o); return null; }
             o.AddComponent<MeshFilter>().sharedMesh = robe.mesh;
             robe.view = o.AddComponent<MeshRenderer>();
-            robe.view.sharedMaterials = new[] { velvet, hem };
+            robe.own = new[] { new Material(velvet) { name = "RW robe claret" }, new Material(hem) { name = "RW robe hem" } };
+            foreach (var m in robe.own) m.SetFloat(ClothId, 1f);
+            robe.view.sharedMaterials = robe.own;
             robe.view.shadowCastingMode = ShadowCastingMode.Off;
             robe.Fold(ObstacleClock.Now);
             return robe;
@@ -96,6 +107,8 @@ namespace ChessFight.PawnRush
             calm = Shares(b, ref k, n);
             small = Shares(b, ref k, n);
             high = new float[n];
+            lie = new float[n];
+            satin = new float[n];
             Folds(waves);
             Table();
 
@@ -108,6 +121,7 @@ namespace ChessFight.PawnRush
             }
             at = new Vector3[corners];
             up = new Vector3[corners];
+            dye = new Color32[corners];
             node = new int[corners];
             fx = new float[corners];
             fz = new float[corners];
@@ -136,6 +150,7 @@ namespace ChessFight.PawnRush
             mesh.MarkDynamic();
             mesh.SetVertices(at);
             mesh.SetNormals(up);
+            mesh.SetColors(dye);
             mesh.SetUVs(0, uv);
             mesh.SetTriangles(faces[0], 0, false);
             mesh.SetTriangles(faces[1], 1, false);
@@ -267,6 +282,8 @@ namespace ChessFight.PawnRush
         void OnDestroy()
         {
             if (mesh != null) Destroy(mesh);
+            if (own != null)
+                foreach (var m in own) Destroy(m);
         }
 
         // The cloth at a second of the clock.
@@ -308,11 +325,22 @@ namespace ChessFight.PawnRush
                     }
                     int q = cell[p];
                     float north = now[q + px] + (now[q + px + 1] - now[q + px]) * cu[p], south = now[q] + (now[q + 1] - now[q]) * cu[p];
-                    float w = small[p] * (south + (north - south) * cv[p]);
+                    float rough = south + (north - south) * cv[p], w = small[p] * rough;
+                    satin[p] = (1f - rough) * calm[p];
                     // the long folds and the small wrinkles melt into each other
                     if (w > .003f) h = h < .003f ? w : (float)Math.Pow(h * h * h + w * w * w, 1.0 / 3.0);
                     high[p] = h * calm[p];
                 }
+
+            for (int j = 0, p = 0; j < nz; j++)
+            {
+                int s = Mathf.Max(j - Before, 0) * nx, n0 = Mathf.Min(j + Before, nz - 1) * nx;
+                for (int i = 0; i < nx; i++, p++)
+                {
+                    float round = .25f * (high[s + i] + high[n0 + i] + high[p - i + Mathf.Max(i - Beside, 0)] + high[p - i + Mathf.Min(i + Beside, nx - 1)]) - high[p];
+                    lie[p] = .5f - .5f * round / (round > 0f ? Pit : Top);
+                }
+            }
 
             float floor = F(R.BoardY) + Lies, ax = .5f / dx, az = .5f / dz;
             for (int i = 0; i < at.Length; i++)
@@ -321,6 +349,8 @@ namespace ChessFight.PawnRush
                 float u = fx[i], v = fz[i];
                 float h00 = high[p], h10 = high[p + 1], h01 = high[p + nx], h11 = high[p + nx + 1];
                 at[i].y = floor + (h00 + (h10 - h00) * u) * (1f - v) + (h01 + (h11 - h01) * u) * v;
+                dye[i].r = Between(lie, p, u, v);
+                dye[i].g = Between(satin, p, u, v);
                 // its slope from the points on either side of the nearest grid point
                 int g = p + (u > .5f ? 1 : 0) + (v > .5f ? nx : 0), gi = g % nx, gj = g / nx;
                 float sx = high[gi < nx - 1 ? g + 1 : g] - high[gi > 0 ? g - 1 : g], sz = high[gj < nz - 1 ? g + nx : g] - high[gj > 0 ? g - nx : g];
@@ -331,6 +361,14 @@ namespace ChessFight.PawnRush
             }
             mesh.SetVertices(at, 0, at.Length, MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontValidateIndices);
             mesh.SetNormals(up, 0, up.Length, MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontValidateIndices);
+            mesh.SetColors(dye, 0, dye.Length, MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontValidateIndices);
+        }
+
+        // A share kept on the grid at a corner of the mesh, as a byte.
+        byte Between(float[] a, int p, float u, float v)
+        {
+            float south = a[p] + (a[p + 1] - a[p]) * u, north = a[p + nx] + (a[p + nx + 1] - a[p + nx]) * u;
+            return (byte)(255f * Mathf.Clamp01(south + (north - south) * v) + .5f);
         }
     }
 }

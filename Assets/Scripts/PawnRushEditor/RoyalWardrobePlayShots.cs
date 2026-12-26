@@ -246,7 +246,7 @@ namespace ChessFight.PawnRush.Editor
                 Destroy(board.GetComponent<Collider>());
                 board.transform.SetPositionAndRotation(section.transform.TransformPoint(V(0f, 20f, 200f)), section.transform.rotation);
                 board.transform.localScale = new Vector3(60f, 40f, 1f);
-                board.GetComponent<Renderer>().sharedMaterial = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { color = new Color(.36f, .24f, .19f) };
+                board.GetComponent<Renderer>().sharedMaterial = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { color = new Color(.075f, .06f, .10f) };
             }
 
             void Look(Shot shot)

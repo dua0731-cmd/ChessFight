@@ -15,9 +15,10 @@ import sys
 
 import numpy as np
 import stuff as T
+import tone as C
 import where
 from PIL import Image
-from scipy.ndimage import gaussian_filter
+from scipy.ndimage import binary_dilation, distance_transform_edt, gaussian_filter
 from where import GLB, out
 
 import soup as S
@@ -38,7 +39,8 @@ class Part:
 def piece(near, far, px=1024, far_px=256, source=None, **more):
     """registers a maker: near, far: triangles; px, far_px: how wide its colour pictures are; source: the generated piece it takes (its own name otherwise);
     coloured=True: the maker is given every triangle's colour, too; sheet: metres of the net that is laid over it from the front (sheet() below); skin: metres of the grain of its clean skin (closed_skin() below),
-    front=True: only what is seen of that from the front; calm: over how many points of its relief picture that is smoothed (calmed() below)"""
+    front=True: only what is seen of that from the front; calm: over how many points of its relief picture that is smoothed (calmed() below); lacquer: over how many metres
+    its lacquered body is evened out (lacquered() below)"""
 
     def take(f):
         MAKERS[f.__name__] = f
@@ -670,7 +672,7 @@ def signal_post(s):
     return s + lid(s, 1.775)
 
 
-@piece(2600, 420, 1024, 256)
+@piece(2600, 420, 1024, 256, crease=14, calm=2.0)
 def table(s):
     """the cutting table, 14 x 5 m, 7.2 high"""
     return fit(s, wide=14.0, tall=7.2, deep=5.0)
@@ -679,7 +681,7 @@ def table(s):
 # ---------------------------------------------------------------- the robe chamber
 
 
-@piece(3000, 520, 1024, 256, calm=3.0)
+@piece(3000, 520, 1024, 256, calm=3.0, lacquer=0.45)
 def iron(s):
     """its nose to the north (- z): 5.3 m long, 2.7 wide, 3.1 high; its zero: the sole's middle"""
     return fit(T.turned(s, -90), wide=2.7, deep=5.3, tall=3.1)
@@ -885,7 +887,7 @@ def _key(name):
     h.update(repr([T.STUFF[k] for k in T.PIECES[source][1]]).encode())
     for f in (T.raw, T.dressed, T.patched, T.upright, T.share):
         h.update(inspect.getsource(f).encode())
-    for k, f in (("sheet", sheet), ("skin", closed_skin)):
+    for k, f in (("sheet", sheet), ("skin", closed_skin), ("lacquer", lacquered)):
         if k in SPEC[name]:
             h.update(inspect.getsource(f).encode())
     h.update(open(os.path.join(where.HERE, "light.py"), "rb").read())
@@ -899,6 +901,46 @@ def calmed(n, wide):
     soft /= np.maximum(np.linalg.norm(soft, axis=2, keepdims=True), 1e-6)
     v += (soft - v) * np.clip(1.6 - np.linalg.norm(soft - v, axis=2, keepdims=True) / 0.2, 0, 1)
     return ((v / np.maximum(np.linalg.norm(v, axis=2, keepdims=True), 1e-6) * 0.5 + 0.5) * 255 + 0.5).astype(np.uint8)
+
+
+SOLE, SOLE_TOP = (214, 197, 194), 0.42  # the iron's sole: pale steel, up to where
+
+
+def lacquered(d, wide):
+    """the iron, its two copies in d: its lacquered body without the dents the generator left in it, for on that polish each of them is a star of light: every corner looks
+    the way the body does on the average within `wide` metres round it, what lies beyond an edge left aside; and its sole in pale steel, as in the concept art, not brass"""
+    unit = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-9)  # noqa: E731
+    like = lambda a, b, deg: np.clip((a @ b.T - np.cos(np.radians(deg))) / (1 - np.cos(np.radians(deg))), 0, 1)  # noqa: E731
+    for k in ("near", "far"):
+        P, N, uv, base, how = (d[k + a] for a in ("_P", "_N", "_UV", "_base", "_how"))
+        seen = T.at(base, uv.mean(1)).astype(int)
+        body = (T.at(how, uv.mean(1))[:, 0] < 120) & (seen[:, 2] > seen[:, 0])
+        q = P[body].astype(np.float64)
+        f = np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0])
+        area = np.linalg.norm(f, axis=1)
+        f = unit(f) * np.where((f * N[body].sum(1)).sum(1) < 0, -1, 1)[:, None]
+        mid = q.mean(1)
+        round_ = lambda at: area * np.exp(-((at[:, None] - mid) ** 2).sum(-1) / (0.5 * wide * wide))  # noqa: E731
+        even = unit((round_(mid) * like(f, f, 60)) @ f)
+        even = unit((round_(mid) * like(even, even, 45)) @ f)
+        at, own = q.reshape(-1, 3), np.repeat(even, 3, 0)
+        n = unit((round_(at) * like(own, even, 45)) @ f)
+        n = unit(((((at[:, None] - at) ** 2).sum(-1) < 1e-6) * like(n, n, 40)) @ n)  # faces that meet in a corner look the same way there
+        N[body] = n.reshape(-1, 3, 3).astype(np.float32)
+        wood = lambda a: np.asarray(Image.fromarray(a).resize(base.shape[1::-1], Image.NEAREST))  # noqa: E731  (a smaller picture's points at the colour's size)
+        metal = wood(how)[..., 0] > 120
+        if k == "near":
+            blue = binary_dilation(~metal & (base[..., 2].astype(int) > base[..., 0]), iterations=3)
+            flat = np.asarray(Image.fromarray(blue).resize(d["near_normal"].shape[1::-1], Image.NEAREST))
+            d["near_normal"] = np.where(flat[..., None], np.uint8([128, 128, 255]), d["near_normal"])
+        places = T.where(S.Soup(P, N, uv), *base.shape[:2])
+        near_by = distance_transform_edt(np.isnan(places[..., 1]), return_distances=False, return_indices=True)
+        on = metal & (places[..., 1][tuple(near_by)] < SOLE_TOP)
+        light = C.linear(base)
+        light = light @ np.float32([0.3, 0.6, 0.1]) / max(float(np.median(light[on] @ np.float32([0.3, 0.6, 0.1]))), 1e-4)
+        new = base.copy()
+        new[on] = C.srgb8(C.linear(np.array(SOLE)) * np.clip(light[on], 0.5, 1.15)[:, None] ** 0.6)
+        d[k + "_base"] = new
 
 
 def make(name):
@@ -929,6 +971,8 @@ def make(name):
         d.update({"far_" + a: d["near_" + a] for a in ("P", "N", "UV")})
         for a, w in (("base", spec["far_px"]), ("how", spec["far_px"] // 2)):
             d["far_" + a] = np.asarray(Image.fromarray(d["near_" + a]).resize((w, w), Image.LANCZOS))
+    if "lacquer" in spec:
+        lacquered(d, spec["lacquer"])
     part_ = out("kit/." + name + ".part.npz")
     np.savez(part_, key=_key(name), **d)
     os.replace(part_, out("kit/" + name + ".npz"))

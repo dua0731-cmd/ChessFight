@@ -103,15 +103,41 @@ def inward(z, y, half):
 def cord(half, lift):
     """a round cord of the same velvet laid along the quilting's edge, as upholsterers end it: pillows and border meet under it"""
     r, e, deep = CORD
-    y = np.linspace(FOOT + e, HEAD - CORNER, fine(24, 10))
-    up = np.stack([half - 0.33 * np.clip((11.0 - y) / 2.3, 0, 1) ** 1.5 - e, y], 1)
-    a = np.radians(np.linspace(0, 90, fine(9, 5)))[1:]
-    bow = np.stack([half - CORNER + (CORNER - e) * np.cos(a), HEAD - CORNER + (CORNER - e) * np.sin(a)], 1)
-    right = np.concatenate([up, bow])
+    right = edge(half, e, (fine(24, 10), fine(9, 5)))
     n = int(2 * half / fine(0.5, 1.5))
     over, under = (np.stack([np.linspace(s * q[0], -s * q[0], n + 1)[1:-1], np.full(n - 1, q[1])], 1) for s, q in ((1, right[-1]), (-1, right[0])))
     z, y = np.concatenate([right, over, right[::-1] * (-1, 1), under]).T
     return tube(np.stack([2.85 - 0.03 * np.clip(y - 12.0, 0, 3) ** 1.5 + deep, y + lift, z], 1), r, "crimson", closed=True, n=fine(8, 5))
+
+
+def edge(half, inside, m):
+    """the velvet's outline, `inside` metres within it: (z, y) from its lower end on the one side up, over and down to the other; m: points along a side and round a corner"""
+    y = np.linspace(FOOT + max(inside, 0), HEAD - CORNER, m[0])
+    up = np.stack([half - 0.33 * np.clip((11.0 - y) / 2.3, 0, 1) ** 1.5 - inside, y], 1)
+    a = np.radians(np.linspace(0, 90, m[1]))[1:]
+    bow = np.stack([half - CORNER + (CORNER - inside) * np.cos(a), HEAD - CORNER + (CORNER - inside) * np.sin(a)], 1)
+    return np.concatenate([up, bow])
+
+
+def reveal(half, lift):
+    """the short velvet wall all round the quilting, from the wooden border back to behind it. The generated chest has one, too, but where that chest was cut and drawn out it is
+    torn, and one looked through it into the hall"""
+    right = edge(half, 0.012, (fine(20, 8), fine(9, 5)))
+    z, y = np.concatenate([right, right[::-1] * (-1, 1)]).T
+    front, back = 3.05 - 0.17 * (y - 8.4) + 0.03, np.full_like(y, 3.8)  # the border's face leans out over the lane
+    along = np.concatenate([[0], np.cumsum(np.hypot(np.diff(z), np.diff(y)))])
+    way = np.stack([np.zeros_like(y), -np.gradient(z), np.gradient(y)], 1)  # toward the velvet's middle
+    mid = np.stack([np.zeros_like(y), 11.5 - y, -z], 1)
+    way *= np.where((way * mid).sum(1) < 0, -1, 1)[:, None]
+    way /= np.linalg.norm(way, axis=1, keepdims=True)
+    a, b = np.stack([front, y + lift, z], 1), np.stack([back, y + lift, z], 1)
+    ta, tb = np.stack([along, front], 1), np.stack([along, back], 1)
+    P = np.concatenate([np.stack([a[:-1], a[1:], b[1:]], 1), np.stack([a[:-1], b[1:], b[:-1]], 1)])
+    N = np.concatenate([np.stack([way[:-1], way[1:], way[1:]], 1), np.stack([way[:-1], way[1:], way[:-1]], 1)])
+    t = np.concatenate([np.stack([ta[:-1], ta[1:], tb[1:]], 1), np.stack([ta[:-1], tb[1:], tb[:-1]], 1)])
+    wrong = (np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]) * N[:, 0]).sum(1) < 0
+    P[wrong], N[wrong], t[wrong] = P[wrong][:, ::-1], N[wrong][:, ::-1], t[wrong][:, ::-1]
+    return [("crimson", S.Soup(P.astype(np.float32), N.astype(np.float32), (t / METRES["crimson"]).astype(np.float32)))]
 
 
 def backing(half, lift):
@@ -150,7 +176,7 @@ def lid(long, lift):
     P, m, t = (np.concatenate([o[k] for o in out_]).astype(np.float32) for k in range(3))
     back = (np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]) * m[:, 0]).sum(1) < 0
     P[back], m[back], t[back] = P[back][:, ::-1], m[back][:, ::-1], t[back][:, ::-1]
-    parts = [("quilt", S.Soup(P, m, t).clip(inward(P[..., 2], P[..., 1] - lift, half) - 0.02))] + cord(half, lift) + backing(half, lift)
+    parts = [("quilt", S.Soup(P, m, t).clip(inward(P[..., 2], P[..., 1] - lift, half) - 0.02))] + cord(half, lift) + reveal(half, lift) + backing(half, lift)
     for a in range(-2 * n - 12, 2 * n + 13):
         for b in range(-2 * n - 12, 2 * n + 13):
             bu, bv = (a + b) / 2, (a - b) / 2

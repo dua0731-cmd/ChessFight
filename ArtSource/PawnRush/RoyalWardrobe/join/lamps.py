@@ -128,9 +128,10 @@ def power(layer):
     return LAYERS[layer][1] * linear(LAYERS[layer][5])
 
 
-def falls(layer, at, way, points):
-    """how much of a lamp's light reaches these places, whichever way they face (no shadows), and the ways to it: (n,), (n, 3)"""
+def falls(layer, at, way, points, cone=None):
+    """how much of a lamp's light reaches these places, whichever way they face (no shadows), and the ways to it: (n,), (n, 3); cone: another one than its own"""
     kind, strength, reach, angle, inner = LAYERS[layer][:5]
+    angle, inner = cone or (angle, inner)
     v = np.asarray(at, np.float32) - points
     d2 = np.maximum((v * v).sum(1), 1e-4)
     to = v / np.sqrt(d2)[:, None]

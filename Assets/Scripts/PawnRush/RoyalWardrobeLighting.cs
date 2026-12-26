@@ -41,7 +41,7 @@ namespace ChessFight.PawnRush
         const string Table = "RoyalWardrobe/lamps";
         static readonly int TuneId = Shader.PropertyToID("_RwTune"), ToRoomId = Shader.PropertyToID("_RwToRoom"), HighId = Shader.PropertyToID("_RwHigh"),
                             RobeWayId = Shader.PropertyToID("_RwRobeWay"), RobeLightId = Shader.PropertyToID("_RwRobeLight"), ShadeId = Shader.PropertyToID("_RwShade"),
-                            AirId = Shader.PropertyToID("_RwAir"), PolishId = Shader.PropertyToID("_RwPolish");
+                            AirId = Shader.PropertyToID("_RwAir"), PolishId = Shader.PropertyToID("_RwPolish"), ClothId = Shader.PropertyToID("_RwCloth");
 
         [Header("The place")]
         public float bounce = 1f, bounceColour = 1f;          // the light the room gives back, as it was reckoned; how much of its colour it keeps
@@ -50,8 +50,11 @@ namespace ChessFight.PawnRush
         public float nooks = .85f;                            // how much darker a dark place's reflections are
         public float corners = .9f, overhead = .5f;           // how dark it is where things stand close to one another, and under what hangs or juts out over them
         public float velvet = 2.2f, jewels = 1.6f;
-        public float floorGlint = 1.2f, woodGlint = .3f;      // how bright all lamps' highlights together get at most, on a polished floor and on wood and paint
-        public float floorBlur = 1f, floorMirror = 1f;        // how blurred a floor shows the room, and how strongly
+        public float floorGlint = 1.8f, woodGlint = .4f;      // how bright all lamps' highlights together get at most, on a polished floor and on wood and paint
+        public float floorBlur = .5f, floorMirror = 1.6f;     // how blurred a floor shows the room, and how strongly
+        // the robe on the ironing board (RoyalWardrobeRobe.dye): how much more sheen a fold's crest has, how dark its foot is; how much of the room
+        // the freshly ironed velvet mirrors, how much paler it is
+        public float robeCrest = 1.2f, robeFoot = .5f, robeSatin = .14f, robePale = .9f;
         public float ambientScale = .9f, ambientNeutral = .5f; // without the reckoned light only
         public float sunScale = 0f, flatSunScale = 1f;        // with the upgrade off the pieces' flat look is lit by the sun alone
 
@@ -75,7 +78,7 @@ namespace ChessFight.PawnRush
         public float probePixels = 256f;
 
         [Header("Colour")]
-        public float exposure = .55f, contrast = 14f, saturation = 0f, temperature = 0f, tint = 0f; // as they come out on the screen (Asked)
+        public float exposure = .7f, contrast = 14f, saturation = 0f, temperature = 0f, tint = 0f; // as they come out on the screen (Asked)
         public float airRed = .0068f, airGreen = .0034f, airBlue = .0036f; // what the darkest corner still gives off (contrast cuts off all below .003): the concept art knows no black, only deep plum
         public float bloom = .25f, bloomFrom = 1f, bloomScatter = .65f;
 
@@ -83,7 +86,7 @@ namespace ChessFight.PawnRush
         public float hazeFrom = 20f, hazeTo = 340f;           // hazeTo at or under hazeFrom: none; from under 0 the game makes .1 of it
         public float hazeRed = .13f, hazeGreen = .12f, hazeBlue = .2f;
 
-        const float BlendMetres = 10f, Chandeliers = 22f;     // a lamp higher than that over the section's floor is a chandelier
+        const float BlendMetres = 10f, Chandeliers = 23.4f;   // a lamp higher than that over the section's floor is a chandelier (theirs hang at 23.6, a maid's at 22.8)
         const float Ahead = 6f;                               // so far before the camera is the piece it follows
         const string RobeLamp = "board";                      // in the lamps' table
         const uint RobeLayer = 1u << 3;                       // a rendering layer of the project's that nothing else uses (RoyalWardrobeLit.shader has it too)
@@ -387,6 +390,7 @@ namespace ChessFight.PawnRush
             Shader.SetGlobalVector(ShadeId, new Vector4(corners, overhead, 0f, 0f));
             Shader.SetGlobalVector(AirId, new Vector4(airRed, airGreen, airBlue, 0f));
             Shader.SetGlobalVector(PolishId, new Vector4(floorGlint, woodGlint, floorBlur, floorMirror));
+            Shader.SetGlobalVector(ClothId, new Vector4(robeCrest, robeFoot, robeSatin, robePale));
             if (reckoned)
             {
                 glow.Show();

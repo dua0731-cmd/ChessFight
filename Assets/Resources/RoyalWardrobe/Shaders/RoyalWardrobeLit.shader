@@ -38,6 +38,7 @@ Shader "ChessFight/Royal Wardrobe/Lit"
         [HDR] _EmissionColor ("Its own candles' light on it, times its colour", Color) = (0, 0, 0, 1)
         _SpecColor ("Nearest lamp (m), lamps' highlights, mirror, glass ball", Vector) = (0.8, 1, 0, 0)
         _Cutoff ("Alpha cutoff", Range(0, 1)) = 0.5
+        [HideInInspector] _DetailNormalMapScale ("The robe on the ironing board (RoyalWardrobeRobe)", Float) = 0
         [HideInInspector] _MainTex ("Colour (old name)", 2D) = "white" {}
         [HideInInspector] _Color ("Tint (old name)", Color) = (1, 1, 1, 1)
     }
@@ -56,7 +57,7 @@ Shader "ChessFight/Royal Wardrobe/Lit"
 
             HLSLPROGRAM
             #pragma target 3.5
-            #pragma vertex LitPassVertex
+            #pragma vertex RoomVertex
             #pragma fragment RoomFragment
 
             #pragma shader_feature_local _NORMALMAP
@@ -96,7 +97,16 @@ Shader "ChessFight/Royal Wardrobe/Lit"
             float4 _RwPolish;           // how bright all lamps' highlights together get at most, x: on a polished floor, y: on wood, paint and cloth; z: how blurred a floor's mirror is, w: how strong
             float4 _RwTune;             // x: the bounced light's strength (0: no pictures), y: how much darker nooks dull a reflection, z: velvet, w: jewels
             float4 _RwRobeWay, _RwRobeLight; // the lamp for the robe on the ironing board and its irons: the way to it (world), w: how much less they take of the chandeliers; what falls from it (rgb), a: lit
+            float4 _RwCloth;            // the robe on the ironing board, x: more sheen on a fold's crest, y: how dark its foot is; freshly ironed, z: how much of the room it mirrors, w: how much paler it is
             float _RwHigh;              // above this height (world) a light is a chandelier
+
+            // Lit's own, and in the place of the probes' light, which this room has no use for, how the robe's cloth lies there (RoyalWardrobeRobe.dye).
+            Varyings RoomVertex(Attributes input, half4 dye : COLOR)
+            {
+                Varyings output = LitPassVertex(input);
+                output.vertexSH = dye.rgb;
+                return output;
+            }
 
             // How a surface answers a light.
             struct Skin
@@ -262,6 +272,16 @@ Shader "ChessFight/Royal Wardrobe/Lit"
             #if defined(_METALLICSPECGLOSSMAP)
                 kind = SAMPLE_TEXTURE2D(_MetallicGlossMap, sampler_MetallicGlossMap, input.uv).gb;
             #endif
+                half crest = 0.0h, foot = 0.0h, satin = 0.0h;
+                if (_DetailNormalMapScale > 0.5h)
+                {
+                    crest = saturate(input.vertexSH.r * 2.0h - 1.0h);
+                    foot = saturate(1.0h - input.vertexSH.r * 2.0h);
+                    satin = input.vertexSH.g * saturate(kind.x * 1.5h);     // its velvet, not its gold
+                    surface.normalTS = lerp(surface.normalTS, half3(0.0, 0.0, 1.0), 0.7h * satin);
+                    surface.albedo *= 1.0h + satin * (half)_RwCloth.w;
+                    surface.smoothness = lerp(surface.smoothness, 0.62h, satin);
+                }
 
                 InputData inputData;
                 InitializeInputData(input, surface.normalTS, inputData);
@@ -275,13 +295,13 @@ Shader "ChessFight/Royal Wardrobe/Lit"
                 Skin skin;
                 half away = 1.0h - facing;
                 // the ends of a pile's threads are paler than its depth
-                skin.velvet = lerp(surface.albedo, sqrt(surface.albedo), 0.5h) * (kind.x * away * away * away * (half)_RwTune.z);
+                skin.velvet = lerp(surface.albedo, sqrt(surface.albedo), 0.5h) * (kind.x * away * away * away * (half)_RwTune.z * (1.0h + crest * (half)_RwCloth.x) * (1.0h - 0.7h * satin));
                 skin.most = rcp(max(_SpecColor.x * _SpecColor.x, 0.01h));
                 // enamel (.2) has only a stone's clear skin: no light from behind comes through it, as it does through stones (1) and pearls (.3)
                 skin.inside = sqrt(surface.albedo) * (kind.y * smoothstep(0.2h, 0.28h, kind.y) * facing * (half)_RwTune.w);
                 // Polished wood right in the lamps' mirror glows in its own colour, however many of them there are: it does not burn white. A floor shows them as they are.
                 bool floors = _SpecColor.z > 0.0h;
-                skin.brightest = lerp(max((half)(floors ? _RwPolish.x : _RwPolish.y), 0.01h), 16.0h, surface.metallic);
+                skin.brightest = lerp(max((half)(floors ? _RwPolish.x : _RwPolish.y) * (1.0h + 2.0h * satin), 0.01h), 16.0h, surface.metallic);
                 skin.tint = floors ? 1.0h : lerp(sqrt(surface.albedo / max(Max3(surface.albedo.r, surface.albedo.g, surface.albedo.b), 0.01h)), 1.0h, surface.metallic);
                 skin.reach = 1000.0;
                 skin.coatMask = 0.0h;
@@ -301,7 +321,7 @@ Shader "ChessFight/Royal Wardrobe/Lit"
                 half open, nook, clear;
                 half3 around = RoomLight(inputData.positionWS, n, open, nook, clear);
                 half fresnel = Pow4(away);
-                half3 mirrored = reflect(-v, n), plain = skin.body.specular + 0.045h * smoothstep(0.4h, 0.6h, surface.smoothness) * (1.0h - surface.metallic);
+                half3 mirrored = reflect(-v, n), plain = skin.body.specular + 0.045h * smoothstep(0.4h, 0.6h, surface.smoothness) * (1.0h - surface.metallic) + satin * (half)_RwCloth.z;
                 skin.body.specular = max(plain, _SpecColor.z * (half)_RwPolish.w);
                 if (floors) skin.body.diffuse *= 1.0h - lerp(skin.body.specular, 1.0h, fresnel);    // what it mirrors it does not show of itself
                 float3 look = mul((float3x3)_RwToRoom, (float3)mirrored);
@@ -416,7 +436,7 @@ Shader "ChessFight/Royal Wardrobe/Lit"
 
                 shine *= skin.tint;
                 c += shine / (1.0h + Max3(shine.r, shine.g, shine.b) / skin.brightest);
-                c = c * (measured ? clear * Free(place, m) : clear) + own + (half3)_RwAir.rgb;
+                c = c * ((measured ? clear * Free(place, m) : clear) * (1.0h - foot * (half)_RwCloth.y)) + own + (half3)_RwAir.rgb;
                 return half4(MixFog(c, inputData.fogCoord), 1.0h);
             }
             ENDHLSL
