@@ -50,7 +50,13 @@ $own = '^(Assets/Resources/RookRampart(Sfx)?(\.meta$|/)|Assets/Art/RookRampart(\
 New-Item -ItemType Directory -Force -Path $out | Out-Null
 
 function Free { [math]::Round((Get-PSDrive C).Free / 1GB, 2) }
-function Say([string]$t) { $line = (Get-Date -Format 'HH:mm:ss') + ' ' + $t; Write-Host $line; Add-Content -LiteralPath (Join-Path $out 'pass.txt') -Value $line -Encoding UTF8 }
+function Say([string]$t) {  # the note may be open in somebody's window: tried again, never a reason to stop
+    $line = (Get-Date -Format 'HH:mm:ss') + ' ' + $t
+    Write-Host $line
+    foreach ($try in 1..20) {
+        try { Add-Content -LiteralPath (Join-Path $out 'pass.txt') -Value $line -Encoding UTF8 -ErrorAction Stop; return } catch { Start-Sleep -Milliseconds 250 }
+    }
+}
 # git with its messages as plain lines; a failure stops the script.
 function Git-Copy([string[]]$what) {
     $old = $ErrorActionPreference

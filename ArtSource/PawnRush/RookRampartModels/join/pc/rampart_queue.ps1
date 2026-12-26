@@ -17,7 +17,14 @@ $tool = Join-Path $here 'rampart_pass.ps1'
 $out = Join-Path $here ('out\pass' + $Pass)
 New-Item -ItemType Directory -Force -Path $out | Out-Null
 
-function Say([string]$t) { $line = (Get-Date -Format 'HH:mm:ss') + ' ' + $t; Write-Host $line; Add-Content -LiteralPath (Join-Path $out 'queue.txt') -Value $line -Encoding UTF8 }
+# Somebody who watches the note (Get-Content -Wait) must not end the queue: the line is tried again, and at worst it is only on the screen.
+function Say([string]$t) {
+    $line = (Get-Date -Format 'HH:mm:ss') + ' ' + $t
+    Write-Host $line
+    foreach ($try in 1..20) {
+        try { Add-Content -LiteralPath (Join-Path $out 'queue.txt') -Value $line -Encoding UTF8 -ErrorAction Stop; return } catch { Start-Sleep -Milliseconds 250 }
+    }
+}
 function Running { @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue) }
 function Games($all) { @($all | Where-Object { $_.Name -in 'League of Legends.exe', 'ChessFight.exe', 'ChessFightLab.exe' }) }
 function Own($all) { @($all | Where-Object { $_.Name -eq 'Unity.exe' -and $_.CommandLine -match 'cf-pr5' }) }
