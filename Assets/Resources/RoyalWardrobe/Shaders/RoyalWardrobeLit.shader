@@ -95,6 +95,7 @@ Shader "ChessFight/Royal Wardrobe/Lit"
             float4 _RwShade;            // x: how dark corners are, y: how dark it is under things
             float4 _RwAir;              // rgb: what the darkest corner still gives off; w: how many times a lamp of the fifth rendering layer counts here (RoyalWardrobeLighting.WholeLayer)
             float4 _RwPolish;           // how bright all lamps' highlights together get at most, x: on a polished floor, y: on wood, paint and cloth; z: how blurred a floor's mirror is, w: how strong
+            float4 _RwStreak;           // the streaks a lamp leaves on a polished floor: 1 / how far they run toward the one who looks, 1 / how wide they are (as slopes), z: how bright
             float4 _RwTune;             // x: the bounced light's strength (0: no pictures), y: how much darker nooks dull a reflection, z: velvet, w: jewels
             float4 _RwRobeWay, _RwRobeLight; // the lamp for the robe on the ironing board and its irons: the way to it (world), w: how much less they take of the chandeliers; what falls from it (rgb), a: lit
             float4 _RwCloth;            // the robe on the ironing board, x: more sheen on a fold's crest, y: how dark its foot is; freshly ironed, z: how much of the room it mirrors, w: how much paler it is
@@ -112,7 +113,7 @@ Shader "ChessFight/Royal Wardrobe/Lit"
             struct Skin
             {
                 BRDFData body, coat;
-                half coatMask, most, brightest;
+                half coatMask, most, brightest, wax;
                 half3 velvet, inside, tint;
                 float reach;            // how far a polished floor's mirror looks: a lamp beyond that leaves no highlight
             };
@@ -229,6 +230,15 @@ Shader "ChessFight/Royal Wardrobe/Lit"
                 return (half)(1.0 - sqrt(sqrt(saturate(rough * rough * rough * rough + spread))));
             }
 
+            // Wax on marble is never quite even: a lamp in it runs out into a long streak toward the one who looks and stays narrow across.
+            half Streak(half3 n, half3 l, half3 v)
+            {
+                float3 h = (float3)l + (float3)v;
+                float2 lean = h.xz / max(h.y, 0.05) - (float2)n.xz / max((float)n.y, 0.3), to = normalize((float2)v.xz + 1e-4);
+                float along = dot(lean, to) * _RwStreak.x, across = (lean.x * to.y - lean.y * to.x) * _RwStreak.y, q = 1.0 + along * along + across * across;
+                return (half)(1.0 / (q * q));
+            }
+
             // open: how much of the light comes there; mirrored: whether the lamp itself is seen in the surface; shine: the highlights so far.
             half3 Answer(Skin s, Light light, half3 n, half3 v, half open, half mirrored, inout half3 shine)
             {
@@ -241,6 +251,7 @@ Shader "ChessFight/Royal Wardrobe/Lit"
                 {
                     half3 falls = power * saturate(dot(n, light.direction));
                     shine += falls * s.body.specular * (mirrored * DirectBRDFSpecular(s.body, n, light.direction, v));
+                    if (s.wax * mirrored > 0.0h) shine += power * (s.wax * mirrored * Streak(n, light.direction, v));
                     c = falls * s.body.diffuse;
                 }
                 half side = dot(n, light.direction) * 0.5h;
@@ -304,6 +315,7 @@ Shader "ChessFight/Royal Wardrobe/Lit"
                 skin.brightest = lerp(max((half)(floors ? _RwPolish.x : _RwPolish.y) * (1.0h + 2.0h * satin), 0.01h), 16.0h, surface.metallic);
                 skin.tint = floors ? 1.0h : lerp(sqrt(surface.albedo / max(Max3(surface.albedo.r, surface.albedo.g, surface.albedo.b), 0.01h)), 1.0h, surface.metallic);
                 skin.reach = 1000.0;
+                skin.wax = 0.0h;
                 skin.coatMask = 0.0h;
                 skin.coat = (BRDFData)0;
             #if defined(_CLEARCOAT)
@@ -391,7 +403,7 @@ Shader "ChessFight/Royal Wardrobe/Lit"
 
                 half3 shine = 0.0h;
                 half4 shadowMask = half4(1, 1, 1, 1);
-                Light sun = GetMainLight(inputData, shadowMask, ao);
+                Light sun = GetMainLight(inputData, shadowMask, ao);    // no streak of its own: it stands behind the doorway
             #if defined(_LIGHT_LAYERS)
                 uint layers = GetMeshRenderingLayer();
                 if (IsMatchingLightLayer(sun.layerMask, layers))
@@ -414,6 +426,7 @@ Shader "ChessFight/Royal Wardrobe/Lit"
             #endif
 
             #if defined(_ADDITIONAL_LIGHTS)
+                if (floors && n.y > 0.8h) skin.wax = _SpecColor.y * (half)_RwStreak.z * (0.15h + 0.85h * away * away);
                 uint pixelLightCount = GetAdditionalLightsCount();
                 #if USE_CLUSTER_LIGHT_LOOP
                 [loop] for (uint lightIndex = 0; lightIndex < min(URP_FP_DIRECTIONAL_LIGHTS_COUNT, MAX_VISIBLE_LIGHTS); lightIndex++)

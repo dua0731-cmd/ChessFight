@@ -223,14 +223,23 @@ STOREY = 2.4
 CLOSETS = ((-10.5, -3.5, 3.5, 10.5), (-7.0, 0.0, 7.0), (-3.5, 3.5))
 HALF, CLEAR, DEEP = 2.2, 2.2, 2.1  # a closet: half its width, its height, its depth
 HOLE = (1.2, -1.1, -2.1)  # the hole in its ceiling: half its width, from, to
-ROBES = ("mantle", "uniform", "robe", "cloak", "robe_plum", "tabard", "coat", "gown")
+HUNG = ("ride_mantle", "ride_uniform", "ride_robe", "ride_cloak", "ride_plum", "ride_tabard", "ride_coat", "ride_gown")
 
 
-def hung_here(x, i, s, k=0.42):
-    """three garments on one side (s) of a closet's rail, each turned a little to whoever looks in"""
-    out = []
+def hung_here(x, i, s):
+    """three garments on one side (s) of a closet's rail, each turned a little to whoever looks in. The round rails' whole ones, in their far copies: whoever climbs the
+    ladder sees them from behind"""
+    out, rail, foot = [], CLEAR - 0.13, 0.44
     for j, dx in enumerate((1.93, 1.55, 1.18)):
-        out += use(ROBES[(i * 3 + j) % len(ROBES)], "far", (x + s * dx, CLEAR - 0.13 - K.TALL * k, -0.55 - 0.05 * (j % 2)), k, turn=-s * (52 - 9 * j))
+        name, z = HUNG[(i * 3 + j) % len(HUNG)], -0.55 - 0.05 * (j % 2)
+        if not A.there(name):
+            continue
+        own = K.part(name).far.box()[1][1]
+        top = rail + 0.02 if name == "ride_robe" else rail - 0.09  # the bishop's hangs by its cap's tip
+        out += use(name, "far", (x + s * dx, foot, z), ({"ride_mantle": 0.57, "ride_gown": 0.55}.get(name, 0.475), (top - foot) / own, 0.46), turn=-s * (52 - 9 * j))
+        if name != "ride_robe" and near():
+            out += rod((x + s * dx, top - 0.03, z), (x + s * dx, rail - 0.045, z), 0.012, "brass")
+            out += tube([(x + s * dx, rail + 0.05 * np.cos(t), -0.55 + 0.05 * np.sin(t)) for t in np.linspace(0, 2 * np.pi, 7)[:-1]], 0.012, "brass", closed=True, n=4)
     return out
 
 

@@ -41,7 +41,8 @@ namespace ChessFight.PawnRush
         const string Table = "RoyalWardrobe/lamps";
         static readonly int TuneId = Shader.PropertyToID("_RwTune"), ToRoomId = Shader.PropertyToID("_RwToRoom"), HighId = Shader.PropertyToID("_RwHigh"),
                             RobeWayId = Shader.PropertyToID("_RwRobeWay"), RobeLightId = Shader.PropertyToID("_RwRobeLight"), ShadeId = Shader.PropertyToID("_RwShade"),
-                            AirId = Shader.PropertyToID("_RwAir"), PolishId = Shader.PropertyToID("_RwPolish"), ClothId = Shader.PropertyToID("_RwCloth");
+                            AirId = Shader.PropertyToID("_RwAir"), PolishId = Shader.PropertyToID("_RwPolish"), ClothId = Shader.PropertyToID("_RwCloth"),
+                            StreakId = Shader.PropertyToID("_RwStreak");
 
         [Header("The place")]
         public float bounce = 1f, bounceColour = 1f;          // the light the room gives back, as it was reckoned; how much of its colour it keeps
@@ -52,6 +53,7 @@ namespace ChessFight.PawnRush
         public float velvet = 2.2f, jewels = 1.6f;
         public float floorGlint = 1.8f, woodGlint = .4f;      // how bright all lamps' highlights together get at most, on a polished floor and on wood and paint
         public float floorBlur = .5f, floorMirror = 1.6f;     // how blurred a floor shows the room, and how strongly
+        public float streak = 2f, streakLong = .3f, streakWide = .05f; // a lamp's streak on a polished floor: how bright, how far it runs toward the camera, how wide it is
         // the robe on the ironing board (RoyalWardrobeRobe.dye): how much more sheen a fold's crest has, how dark its foot is; how much of the room
         // the freshly ironed velvet mirrors, how much paler it is
         public float robeCrest = 1.8f, robeFoot = .7f, robeSatin = .2f, robePale = 1.2f;
@@ -395,6 +397,7 @@ namespace ChessFight.PawnRush
             Shader.SetGlobalVector(ShadeId, new Vector4(corners, overhead, 0f, 0f));
             Shader.SetGlobalVector(AirId, new Vector4(airRed, airGreen, airBlue, 1f / Mathf.Max(closetPieces, .01f)));
             Shader.SetGlobalVector(PolishId, new Vector4(floorGlint, woodGlint, floorBlur, floorMirror));
+            Shader.SetGlobalVector(StreakId, new Vector4(1f / Mathf.Max(streakLong, .01f), 1f / Mathf.Max(streakWide, .01f), streak, 0f));
             Shader.SetGlobalVector(ClothId, new Vector4(robeCrest, robeFoot, robeSatin, robePale));
             if (reckoned)
             {

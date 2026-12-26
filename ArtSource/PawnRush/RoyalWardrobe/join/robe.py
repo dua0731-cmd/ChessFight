@@ -14,6 +14,7 @@ import struct
 import kit as K
 import numpy as np
 import tiles
+import tone as C
 from PIL import Image
 from scipy.ndimage import gaussian_filter, map_coordinates
 from scipy.spatial import cKDTree
@@ -266,17 +267,18 @@ def at(t, parts=None):
 
 def pictures():
     """(colour, relief, what it is: metal, velvet, jewel, polish as in atlas.kinds) of the hem and the fur; the gold lies on the claret velvet itself"""
-    from atlas import _fit  # noqa: F401
+    from unity import TILES as IN_GAME
 
     tile, bump = tiles.load("claret")[:2]
+    polish, _, pile, tint = IN_GAME["claret"]  # the cloth inside the hem is that repeating picture: the same colour, pile and polish here, or its edge shows
     px = int(round(METRES["claret"] * PX))
     velvet = np.asarray(Image.fromarray(tile).resize((px, px), Image.LANCZOS))
     velvet = np.tile(velvet, (SIZE // px + 1, SIZE // px + 1, 1))[:SIZE, :SIZE]
-    base = velvet.astype(np.float32)
+    base = C.srgb8(C.linear(velvet) * np.float32(tint)).astype(np.float32)
     nb = np.asarray(Image.fromarray(bump).resize((px, px), Image.LANCZOS)).astype(np.float32) / 127.5 - 1
     n = np.tile(nb, (SIZE // px + 1, SIZE // px + 1, 1))[:SIZE, :SIZE]
     how = np.zeros((SIZE, SIZE, 4), np.float32)
-    how[:] = (0, 0.7, 0, 0.08)  # velvet: hardly any polish, the same as the claret's own (unity.TILES)
+    how[:] = (0, pile, 0, polish)
     pics = OUT + "/../hem/"
     for name, times in (("edge", 1), ("run", 2)):
         a = np.tile(np.asarray(Image.open(pics + name + ".png").convert("RGBA")), (1, times, 1))
@@ -286,7 +288,7 @@ def pictures():
         r, g = BANDS[name], c[..., 3:] / 255
         base[r : r + TALL_PX] = base[r : r + TALL_PX] * (1 - g) + c[..., :3] * g
         gold = g[..., 0]
-        how[r : r + TALL_PX] = np.stack([0.55 * gold, 0.7 * (1 - gold), 0 * gold, 0.12 * (1 - gold) + 0.62 * gold], -1)
+        how[r : r + TALL_PX] = np.stack([0.55 * gold, pile * (1 - gold), 0 * gold, polish * (1 - gold) + 0.62 * gold], -1)
         h = gaussian_filter(h, 0.8, mode=("nearest", "wrap")) * 0.030 * PX  # three centimetres thick
         dx, dy = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) / 2, np.gradient(h, axis=0)
         k = np.stack([-dx, dy, np.ones_like(h)], -1)

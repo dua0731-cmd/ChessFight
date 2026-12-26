@@ -1,7 +1,7 @@
 # R1154 (royal wardrobe): borrows the shared Unity copy for a commit of the work branch, lays the models and pictures over it that are not in the repository, runs
 # one Unity job there, and gives the copy back exactly as it was found (its branch, its commit and its changed files, all checked by their hashes). After the rook
 # rampart's rampart_pass.ps1 (R1153).
-#   powershell -NoProfile -ExecutionPolicy Bypass -File wardrobe_pass.ps1 -Run take|put|open|shots|check|clip|bots|build|built|jpg|state|back -Pass 1 [-Commit <sha>] [-Only w1,w2] [-Tries tries.txt] [-Layers]
+#   powershell -NoProfile -ExecutionPolicy Bypass -File wardrobe_pass.ps1 -Run take|put|open|shots|check|clip|bots|build|built|store|jpg|state|back -Pass 1 [-Commit <sha>] [-Only w1,w2] [-Tries tries.txt] [-Layers]
 # take: write down and keep what the copy holds, then stand it on the commit; once more with another commit later on
 # put: unpack pass<N>_*.zip of this folder; open: let Unity compile and import
 # shots: pictures in Play (RoyalWardrobePlayShots): of the places -Only or of all; -Tries: under other light, as that file of this folder says; -Layers: every kind of
@@ -12,9 +12,11 @@
 # build: the game itself (a release build) with this commit, moved to -Builds as <day>-<Name>-<time>, with a shortcut that starts it on DirectX 11 (on DirectX 12 this
 #   Unity can close by itself); built: that game, without its Steam file, photographs bots on their way through the wardrobe (what the Editor draws, a build can still
 #   lose: a shader's variants, a model that cannot be read);
+# store: the models, pictures, sounds and light data that lie in the copy go up to GitHub's store for large files (LFS), which the cloud container cannot reach; no commit
+#   and no push of a branch: the commit that names them is made in the container afterwards. out\pass<N>\store.txt: every file with its sum and size
 # jpg: a run's pictures once more as one file to send (shots does it by itself): out\pass<N>\<Name>.zip
 param(
-    [Parameter(Mandatory = $true)][ValidateSet('take', 'put', 'open', 'shots', 'check', 'clip', 'bots', 'build', 'built', 'jpg', 'state', 'back')][string]$Run,
+    [Parameter(Mandatory = $true)][ValidateSet('take', 'put', 'open', 'shots', 'check', 'clip', 'bots', 'build', 'built', 'store', 'jpg', 'state', 'back')][string]$Run,
     [string]$Job = '',  # a mode by its name for a queue that was started before it knew that mode: check -Job clip
     [string]$Pass = '1',
     [string]$Commit = '',
@@ -351,6 +353,26 @@ switch ($Run) {
         Remove-Item -LiteralPath $player -Recurse -Force  # the links only: the build keeps its files
         Say ('files of the build: ' + @(Get-ChildItem -LiteralPath $game -Recurse -File).Count)
         Write-Output ('exit ' + $(if ($done) { $p.ExitCode } else { 99 }))
+    }
+    'store' {
+        if (-not (Test-Path -LiteralPath $ticket)) { throw 'The copy has not been taken (-Run take).' }
+        $env:GIT_TERMINAL_PROMPT = '0'  # without the PC's own sign-in it fails; no window asks for one
+        $env:GCM_INTERACTIVE = 'never'
+        $files = @(foreach ($top in $ours) {
+            $dir = In-Copy $top
+            if (Test-Path -LiteralPath $dir -PathType Container) { Get-ChildItem -LiteralPath $dir -Recurse -File | Where-Object { $_.Extension -in '.fbx', '.png', '.wav', '.bytes' } }
+        })
+        $names = @($files | ForEach-Object { $_.FullName.Substring($Copy.Length + 1) -replace '\\', '/' })
+        $plain = @(Git-Copy (@('check-attr', 'filter', '--') + $names) | Where-Object { $_ -notmatch ': filter: lfs$' })
+        if ($plain.Count -gt 0) { throw ('not for the store, says .gitattributes: ' + (($plain | Select-Object -First 5) -join ', ')) }
+        $sums = @(for ($i = 0; $i -lt $files.Count; $i++) { [pscustomobject]@{ sum = (Hash $files[$i].FullName).ToLower(); size = $files[$i].Length; name = $names[$i] } })
+        # git's own filter lays each file into the clone's store, from where it is sent
+        for ($i = 0; $i -lt $names.Count; $i += 40) { Git-Copy (@('hash-object', '-w', '--') + $names[$i..([math]::Min($i + 39, $names.Count - 1))]) | Out-Null }
+        $all = @($sums | ForEach-Object { $_.sum } | Select-Object -Unique)
+        for ($i = 0; $i -lt $all.Count; $i += 40) { Say ('sent: ' + (@(Git-Copy (@('lfs', 'push', '--object-id', 'origin') + $all[$i..([math]::Min($i + 39, $all.Count - 1))])) | Select-Object -Last 1)) }
+        [System.IO.File]::WriteAllLines((Join-Path $out 'store.txt'), [string[]]@($sums | ForEach-Object { $_.sum + ' ' + $_.size + ' ' + $_.name }))
+        Say ('in the store: ' + $all.Count + ' files, ' + [math]::Round(($files | Measure-Object Length -Sum).Sum / 1MB, 1) + ' MB')
+        Write-Output 'exit 0'
     }
     'jpg' { Pack $Name }
     'back' {
