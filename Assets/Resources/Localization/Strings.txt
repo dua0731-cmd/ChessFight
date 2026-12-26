@@ -883,7 +883,7 @@ Steam 연결 시 사용 가능	Available when connected to Steam	连接 Steam �
 "들어 보기"를 눌렀을 때 내 목소리를 어떤 소리로 들을지 선택합니다.	Choose how "Listen" plays your voice.	选择"试听"时播放的声音。	Выберите, как звучит ваш голос при прослушивании.
 들어 볼 기물	Piece to listen to	试听的棋子	Фигура для прослушивания
 "들어 보기"에서 내 목소리를 낼 기물을 선택합니다.	Choose the piece that speaks for you in "Listen".	选择在"试听"中替你发声的棋子。	Выберите фигуру, которая говорит за вас при прослушивании.
-파티와 팀에서 Steam 음성 사용	Steam voice for party and team	小队和队伍使用 Steam 语音	Голос Steam для группы и команды
+파티와 경기에서 Steam 음성 사용	Steam voice in parties and matches	小队和比赛中使用 Steam 语音	Голос Steam в группе и матчах
 음성 채팅을 켜거나 끕니다.	Turns voice chat on or off.	开启或关闭语音聊天。	Включает или выключает голосовой чат.
 파티 음성 자동 참여	Join party voice automatically	自动加入小队语音	Автовход в голос группы
 파티에 참가하면 파티 음성 채팅에 자동으로 연결됩니다.	Automatically joins party voice chat when you join a party.	加入小队时自动加入小队语音。	Автоматически подключает к голосовому чату группы при входе в неё.

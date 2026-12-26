@@ -224,7 +224,7 @@ namespace ChessFight.Game
 
         static Item[] VoiceItems(out string note)
         {
-            note = VoiceLevel == null ? "Steam 연결 시 사용 가능" : "파티와 팀에서 Steam 음성 사용";
+            note = VoiceLevel == null ? "Steam 연결 시 사용 가능" : "파티와 경기에서 Steam 음성 사용";
             return new Item[]
             {
                 Switch("vcon", "음성 채팅", true, "음성 채팅을 켜거나 끕니다."),

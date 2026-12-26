@@ -73,7 +73,7 @@ namespace ChessFight.Game
         readonly List<Row> rows = new List<Row>();
         Label mineHead, theirsHead, keyCap, voiceNote;
         ChessGlyphs.PieceMark mineKing, theirsKing;
-        VisualElement legend, picker;
+        VisualElement legend, theirsLegend, picker;
         Button pickParty, pickTeam;
         bool open, cursorWasLocked;
         int closedFrame = -10;
@@ -231,6 +231,10 @@ namespace ChessFight.Game
             theirs.Add(theirsKing);
             theirsHead = Text(theirs, "vh-colhead-text", Loc.T("흑") + " (" + Loc.T("상대 팀") + ")");
             Serif(theirsHead);
+            // R1193: they hear me, and I them, as pieces.
+            Add(theirs, "vh-grow");
+            theirsLegend = Add(theirs, "vh-legend");
+            Swatch(theirsLegend, VoiceBoard.AllColor, Loc.T("기물 목소리"));
 
             for (int i = 0; i < VoiceArt.Rows; i++)
             {
@@ -339,6 +343,7 @@ namespace ChessFight.Game
             bool running = VoiceBoard.Running;
             Show(picker, running);
             Show(legend, true);
+            Show(theirsLegend, VoiceBoard.AllUsable);
             voiceNote.text = running ? Loc.T("내 목소리") : Loc.T("음성 채팅 꺼짐");
             Choice(pickParty, VoiceBoard.Target == VoiceChannel.Party, VoiceBoard.PartyUsable);
             Choice(pickTeam, VoiceBoard.Target == VoiceChannel.Team, VoiceBoard.TeamUsable);

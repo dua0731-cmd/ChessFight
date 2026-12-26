@@ -214,7 +214,45 @@ namespace ChessFight.PawnRush.Editor
             }
         }
 
-        // OnGUI is not called without a Game view: a panel's IMGUIContainer calls it, over a picture of the scene.
+        // Without a Game view nobody calls OnGUI, and a runtime panel refuses an IMGUIContainer: this does what the container
+        // does around its handler, with the engine's own (not public) functions.
+        static void Paint(Action gui, RenderTexture onto)
+        {
+            var engine = typeof(GUI).Assembly;
+            Type clip = engine.GetType("UnityEngine.GUIClip"), stateType = engine.GetType("UnityEngine.ObjectGUIState");
+            MethodInfo begin = Engine(typeof(GUIUtility), "BeginContainer", stateType), end = Engine(typeof(GUIUtility), "Internal_EndContainer"),
+                       reset = Engine(typeof(GUIUtility), "ResetGlobalState"), pop = Engine(clip, "Internal_PopParentClip"),
+                       push = Engine(clip, "Internal_PushParentClip", typeof(Matrix4x4), typeof(Matrix4x4), typeof(Rect));
+            object state = Activator.CreateInstance(stateType, true);
+            var was = RenderTexture.active;
+            bool srgb = GL.sRGBWrite;
+            RenderTexture.active = onto;
+            GL.PushMatrix();
+            GL.LoadPixelMatrix(0, onto.width, onto.height, 0);
+            GL.sRGBWrite = false;   // the colours as they are written
+            begin.Invoke(null, new[] { state });
+            try
+            {
+                Event.current = new Event { type = EventType.Repaint };
+                push.Invoke(null, new object[] { Matrix4x4.identity, Matrix4x4.identity, new Rect(0, 0, onto.width, onto.height) });
+                reset.Invoke(null, null);
+                gui();
+                pop.Invoke(null, null);
+            }
+            finally
+            {
+                end.Invoke(null, null);
+                GL.sRGBWrite = srgb;
+                GL.PopMatrix();
+                RenderTexture.active = was;
+                (state as IDisposable)?.Dispose();
+            }
+        }
+
+        static MethodInfo Engine(Type type, string name, params Type[] with) =>
+            type.GetMethod(name, Any, null, with, null) ?? throw new MissingMethodException(type.Name + "." + name + ", there is: " +
+                string.Join(" | ", type.GetMethods(Any).Where(m => m.Name.Contains(name.Replace("Internal_", ""))).Select(m => m.ToString())));
+
         static IEnumerator Bubbles()
         {
             int wide = Screen.width, tall = Screen.height;
@@ -248,33 +286,35 @@ namespace ChessFight.PawnRush.Editor
             var bubbles = new GameObject("Bubbles").AddComponent<SpeechBubbles>();
             var paint = (Action)Delegate.CreateDelegate(typeof(Action), bubbles, typeof(SpeechBubbles).GetMethod("OnGUI", Any));
 
-            var settings = ScriptableObject.CreateInstance<PanelSettings>();
-            settings.themeStyleSheet = ScriptableObject.CreateInstance<ThemeStyleSheet>();
-            settings.scaleMode = PanelScaleMode.ConstantPixelSize;
-            settings.targetTexture = screen;
-            settings.clearColor = true;
-            var host = new GameObject("Screen");
-            var document = host.AddComponent<UIDocument>();
-            document.panelSettings = settings;
-            document.rootVisualElement.StretchToParentSize();
-            document.rootVisualElement.style.backgroundImage = Background.FromRenderTexture(world);
-            var gui = new IMGUIContainer(paint);
-            gui.StretchToParentSize();
-            document.rootVisualElement.Add(gui);
+            void Draw(string name)
+            {
+                Graphics.Blit(world, screen);
+                Paint(paint, screen);
+                if (name != "") Shot(name, screen);
+            }
 
             // The first of them only talks: "…".
             Talkers(0);
             VoiceBoard.SetTalking(talking);
-            for (int i = 0; i < 40; i++) { gui.MarkDirtyRepaint(); yield return null; }
+            for (int i = 0; i < 40; i++) { Draw(""); yield return null; }
             for (int i = 1; i < 6; i++) bubbles.Say((ulong)i + 1, 1, true, i == 4, words[i]);
-            for (int i = 0; i < 4; i++) { gui.MarkDirtyRepaint(); yield return null; }
-            Shot("bubbles_pop", screen);
-            int from = frames.Count;
-            for (int i = 0; i < 60; i++) { gui.MarkDirtyRepaint(); yield return null; }
-            Report("six bubbles stand there", from, frames.Count);
-            Shot("bubbles", screen);
+            for (int i = 0; i < 4; i++) { Draw(""); yield return null; }
+            Draw("bubbles_pop");
+            for (int i = 0; i < 60; i++) { Draw(""); yield return null; }
+            Draw("bubbles");
+            var costs = new List<double>();
+            for (int i = 0; i < 60; i++)
+            {
+                double begin = watch.Elapsed.TotalMilliseconds;
+                Paint(paint, screen);
+                costs.Add(watch.Elapsed.TotalMilliseconds - begin);
+                yield return null;
+            }
+            lines.Add($"six bubbles on the screen take {Median(costs):0.00} ms a frame, at most {costs.Max():0.00}");
+            // They go again: none left on the picture.
+            for (double until = Time.realtimeSinceStartupAsDouble + 5; Time.realtimeSinceStartupAsDouble < until;) { Draw(""); yield return null; }
+            Draw("bubbles_gone");
 
-            UnityEngine.Object.Destroy(host);
             UnityEngine.Object.Destroy(bubbles.gameObject);
             UnityEngine.Object.Destroy(view);
             foreach (var piece in there) SpeakingPieces.Remove(piece);
