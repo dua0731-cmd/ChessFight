@@ -196,6 +196,11 @@ namespace ChessFight.BotPlay
                     case Id.Procession:
                         if (distance > s.carpetLength * .7f || dot < .75f) continue;
                         break;
+                    case Id.RingShove:
+                        // R1195: all round her, whichever way she looks. She stands through the warning, so it is where he
+                        // will be at the blast that counts: well inside the ring, not at its rim.
+                        if (distance > s.queenRadius || SkillDrift(p, o, d, s.queenWindup) > s.queenRadius * .85f) continue;
+                        break;
                     default: return null;
                 }
                 if (p.JyLiftBarred4(o)) continue;
@@ -203,6 +208,15 @@ namespace ChessFight.BotPlay
                 best = o;
             }
             return best;
+        }
+
+        // How far from this piece, standing still by then, the other is in `seconds` if both go on as they do (m). `d` is the
+        // flat way to it now. The floor that carries them both is no way between them.
+        static float SkillDrift(RagdollPawn p, RagdollPawn o, Vector3 d, float seconds)
+        {
+            Vector3 gone = (o.Hips.linearVelocity - p.Hips.linearVelocity) * seconds;
+            gone.y = 0f;
+            return (d + gone).magnitude;
         }
 
         static Vector3 SkillAim(RagdollPawn p, RagdollPawn foe, int id)

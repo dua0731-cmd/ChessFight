@@ -177,6 +177,8 @@ namespace ChessFight.RagdollLab
             var loadout = PawnRushLoadout.GameDefault();
             // Keep the previous Bishop opener in the separate fun variant.
             if (PawnRushFunTest.On) loadout.Set(PawnRushLoadout.Row(PieceKind.Bishop), 0, PawnRushSkillIds.PinBeam);
+            // R1195: and its queen's E, the carpet that rolls its catch back (the game's own is the eight-way shove again).
+            if (PawnRushFunTest.On) loadout.Set(PawnRushLoadout.Row(PieceKind.Queen), 1, PawnRushSkillIds.Procession);
             if (!OldStepOn) return loadout;
             int row = Array.IndexOf(PawnRushLoadout.RowPieces, PieceKind.Pawn);
             if (row >= 0 && loadout.Raw(row, 0) == PawnRushSkillIds.StepsDiag) loadout.Set(row, 0, PawnRushSkillIds.TwoSteps);
@@ -232,6 +234,7 @@ namespace ChessFight.RagdollLab
             { PawnRushSkillIds.WallBuild, "{0} 뒤 이동 키: 꺾기" },
             { PawnRushSkillIds.Insolent, "{0}: 앞에 호통" },
             { PawnRushSkillIds.Procession, "{0}: 카펫 굴리기" },
+            { PawnRushSkillIds.RingShove, "{0}: 둘레 밀치기" },
         };
 
         /// <summary>A skill's few words for its key (in the player's language: Strings.txt), or null.</summary>

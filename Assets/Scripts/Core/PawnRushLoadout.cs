@@ -129,7 +129,9 @@ namespace ChessFight.Network
             new[] { JumpStomp, BackKick4, Neigh },                 // the knight
             new[] { CrossRope, HolyWater4, Sermon, PinBeam },      // the bishop
             new[] { Strongman, WallBuild, Timber, GatePig },       // the rook
-            new[] { Insolent, Procession, QueenSac4 },             // the queen
+            // R1195 (dy, the team's meeting 2026-12-26): her E is the eight-way shove Pawn Rush had before R965 (5) again; the
+            // carpet waits in the list as the bishop's pin does.
+            new[] { Insolent, RingShove, Procession, QueenSac4 },  // the queen
         };
 
         /// <summary>One of the 1st confirmed skills (<see cref="Confirmed"/>).</summary>

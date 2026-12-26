@@ -359,7 +359,7 @@ namespace ChessFight.RagdollLab
             Made(PawnRushSkillIds.ChainPull, "직선 사슬 견인", PieceKind.Rook, SkillOrigin.PawnRush, SkillTag.Block | SkillTag.Ally,
                 "키 = 조준 (10.5 m) · 좌클릭 = 사슬 던지기 · 우클릭/키 = 취소\n적은 앞 1.5 m로 끌려와 휘청 · 팀원은 2초 안에 우클릭으로 손잡이를 잡으면 옆으로 옴"),
             Made(PawnRushSkillIds.RingShove, "팔방 밀치기", PieceKind.Queen, SkillOrigin.PawnRush, SkillTag.Block,
-                "키 = 0.35초 예고 뒤 둘레 3 m 충격파 · 안쪽 1.8 m는 넘어지며 날아가고 바깥은 밀림"),
+                "키 = 0.35초 예고 뒤 둘레 3 m 충격파 (예고부터 끝까지 0.8초는 제자리) · 안쪽 1.8 m는 넘어지며 날아가고 바깥은 밀림\n잡힌 팀원은 풀려나고 상대의 밧줄은 끊김 · 벽 너머의 적은 안 맞음 · 쿨 8초"),
             // Skill plan 1-나.
             Made(PawnRushSkillIds.EnPassant, "앙파상", PieceKind.Pawn, SkillOrigin.Plan2, SkillTag.Block | SkillTag.Counter,
                 "적이 내 옆 2 m 안을 나보다 빠르게 스쳐 지나가면 그 적 발밑에 주황 고리가 1초 뜸 → 그동안 키 = 뛰어들어 발 걸기\n걸린 적은 달리던 쪽으로 넘어져 미끄러짐 · 스쳐 지나간 적이 없으면 무시\n혼자 시험: 왼쪽 창 \"앙파상 시험\" (M)"),
