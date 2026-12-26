@@ -82,6 +82,7 @@ namespace ChessFight.PawnRush
             {
                 content.AddComponent<RoyalWardrobeDressing>();   // R1154: the models over the graybox
                 RoyalWardrobeLighting.Build(content);            // and the room's own light
+                content.AddComponent<RoyalWardrobeSound>();      // and its sounds
             }
         }
 

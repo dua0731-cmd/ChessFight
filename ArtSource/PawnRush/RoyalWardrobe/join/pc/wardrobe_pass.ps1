@@ -5,7 +5,8 @@
 # take: write down and keep what the copy holds, then stand it on the commit; once more with another commit later on
 # put: unpack pass<N>_*.zip of this folder; open: let Unity compile and import
 # shots: pictures in Play (RoyalWardrobePlayShots): of the places -Only or of all; -Tries: under other light, as that file of this folder says; -Layers: every kind of
-#   lamp by itself, in linear light, to be mixed outside; -Grey: the grey box; -Pawns: with white and black pawns in them; -Time <n>: how long a picture takes, the middle one of n
+#   lamp by itself, in linear light, to be mixed outside; -Grey: the grey box; -Pawns: with white and black pawns in them; -Time <n>: how long a picture takes, the middle one of n;
+#   -Sounds: no pictures, but which sounds begin when
 # check: the course's own checks (RoyalWardrobeValidation); jpg: a run's pictures once more as one file to send (shots does it by itself): out\pass<N>\<Name>.zip
 param(
     [Parameter(Mandatory = $true)][ValidateSet('take', 'put', 'open', 'shots', 'check', 'jpg', 'state', 'back')][string]$Run,
@@ -18,6 +19,7 @@ param(
     [switch]$Layers,
     [switch]$Grey,
     [switch]$Pawns,
+    [switch]$Sounds,
     [int]$Minutes = 25,
     [string]$Root = 'C:\Users\trews\OneDrive\Desktop\chess5555\ChessFight',
     [string]$Copy = 'C:\cf-pr5\ChessFight'
@@ -31,8 +33,8 @@ $out = Join-Path $here ('out\pass' + $Pass)
 $kept = Join-Path $here 'kept'
 $ticket = Join-Path $kept 'ticket.json'
 $branch = 'claude/project-thread-wgvtp0'
-$ours = @('Assets/Resources/RoyalWardrobe', 'Assets/Art/RoyalWardrobe', 'Assets/Resources/RoyalWardrobe.meta', 'Assets/Art/RoyalWardrobe.meta')  # nothing but the wardrobe's own files is there
-$own = '^(Assets/Resources/RoyalWardrobe(\.meta$|/)|Assets/Art/RoyalWardrobe(\.meta$|/))'
+$ours = @('Assets/Resources/RoyalWardrobe', 'Assets/Resources/RoyalWardrobeSfx', 'Assets/Art/RoyalWardrobe', 'Assets/Resources/RoyalWardrobe.meta', 'Assets/Resources/RoyalWardrobeSfx.meta', 'Assets/Art/RoyalWardrobe.meta')  # nothing but the wardrobe's own files is there
+$own = '^(Assets/Resources/RoyalWardrobe(Sfx)?(\.meta$|/)|Assets/Art/RoyalWardrobe(\.meta$|/))'
 New-Item -ItemType Directory -Force -Path $out | Out-Null
 
 function Free { [math]::Round((Get-PSDrive C).Free / 1GB, 2) }
@@ -205,6 +207,7 @@ switch ($Run) {
         if ($Layers) { $more += '-rwLayers' }
         if ($Grey) { $more += '-rwGrey' }
         if ($Pawns) { $more += '-rwPawns' }
+        if ($Sounds) { $more += '-rwSounds' }
         $folder = Join-Path $Copy 'Logs\RoyalWardrobeShots'
         if (Test-Path -LiteralPath $folder) { Get-ChildItem -LiteralPath $folder -File | Remove-Item -Force }
         $code = Run-Unity $Name $more

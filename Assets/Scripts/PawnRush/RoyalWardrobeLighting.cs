@@ -54,7 +54,7 @@ namespace ChessFight.PawnRush
         public float floorBlur = .5f, floorMirror = 1.6f;     // how blurred a floor shows the room, and how strongly
         // the robe on the ironing board (RoyalWardrobeRobe.dye): how much more sheen a fold's crest has, how dark its foot is; how much of the room
         // the freshly ironed velvet mirrors, how much paler it is
-        public float robeCrest = 1.2f, robeFoot = .5f, robeSatin = .14f, robePale = .9f;
+        public float robeCrest = 1.8f, robeFoot = .7f, robeSatin = .2f, robePale = 1.2f;
         public float ambientScale = .9f, ambientNeutral = .5f; // without the reckoned light only
         public float sunScale = 0f, flatSunScale = 1f;        // with the upgrade off the pieces' flat look is lit by the sun alone
 

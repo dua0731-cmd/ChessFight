@@ -904,6 +904,7 @@ def calmed(n, wide):
 
 
 SOLE, SOLE_TOP = (214, 197, 194), 0.42  # the iron's sole: pale steel, up to where
+ENAMEL = 0.7  # how much of its light the iron's lacquer keeps: its broad top lies under all the lamps
 
 
 def lacquered(d, wide):
@@ -929,8 +930,8 @@ def lacquered(d, wide):
         N[body] = n.reshape(-1, 3, 3).astype(np.float32)
         wood = lambda a: np.asarray(Image.fromarray(a).resize(base.shape[1::-1], Image.NEAREST))  # noqa: E731  (a smaller picture's points at the colour's size)
         metal = wood(how)[..., 0] > 120
+        blue = binary_dilation(~metal & (base[..., 2].astype(int) > base[..., 0]), iterations=3)
         if k == "near":
-            blue = binary_dilation(~metal & (base[..., 2].astype(int) > base[..., 0]), iterations=3)
             flat = np.asarray(Image.fromarray(blue).resize(d["near_normal"].shape[1::-1], Image.NEAREST))
             d["near_normal"] = np.where(flat[..., None], np.uint8([128, 128, 255]), d["near_normal"])
         places = T.where(S.Soup(P, N, uv), *base.shape[:2])
@@ -939,6 +940,7 @@ def lacquered(d, wide):
         light = C.linear(base)
         light = light @ np.float32([0.3, 0.6, 0.1]) / max(float(np.median(light[on] @ np.float32([0.3, 0.6, 0.1]))), 1e-4)
         new = base.copy()
+        new[blue] = C.srgb8(C.linear(base[blue]) * ENAMEL)
         new[on] = C.srgb8(C.linear(np.array(SOLE)) * np.clip(light[on], 0.5, 1.15)[:, None] ** 0.6)
         d[k + "_base"] = new
 

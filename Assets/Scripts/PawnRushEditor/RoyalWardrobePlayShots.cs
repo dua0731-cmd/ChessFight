@@ -26,6 +26,7 @@ namespace ChessFight.PawnRush.Editor
     // -rwPawns: white and black pawns stand where the concept art has some: how large everything is, how both stand out in this light.
     // -rwShots: only these pictures. -rwGrey: models and light off (names end in _grey). -rwNoLod: every model drawn whole.
     // -rwTime n: every place drawn n more times, each waited out on the GPU, its median in the report.
+    // -rwSounds: no pictures; the listener stands by each device for 24 seconds of its clock, and the report says which sounds began when.
     // -rwTries: the same places under other light, one after another in one go. The file's lines:
     //     view <name> <eye x y z> <target x y z> <degrees wide> [clock seconds]   one place more (the section's frame, z north)
     //     try <name> [w1,w2]          a light of its own, for these places or for all; the pictures are named rw_<place>_<try>
@@ -186,6 +187,12 @@ namespace ChessFight.PawnRush.Editor
                 lit = light != null ? light.gameObject : null;
                 ObstacleClock.Use(() => clock);
                 int made = 0;
+                if (Args.Contains("-rwSounds"))
+                {
+                    yield return Sounds();
+                    tries.Clear();
+                    made = 1;
+                }
                 foreach (var one in tries)
                 {
                     if (one.name.Length > 0) yield return Relight(one);
@@ -236,6 +243,41 @@ namespace ChessFight.PawnRush.Editor
                 if (joins != null) Destroy(joins);
                 SessionState.SetInt(CodeKey, made > 0 && (grey || dressing != null && dressing.Models > 0 && dressing.Missing.Length == 0) ? 0 : 1);
                 EditorApplication.isPlaying = false;
+            }
+
+            // Where the listener stands (the section's frame), one place by each device.
+            static readonly (string by, Vector3 ear)[] Ears =
+            {
+                ("closets", V(0f, 1.6f, 6f)), ("rings", V(-7.5f, 9f, 27f)), ("staff", V(-7.5f, 9f, 52f)), ("crown", V(-7.5f, 9f, 74f)), ("tiaras", V(7.5f, 9f, 26f)),
+                ("earrings", V(7.5f, 9f, 50f)), ("trunk", V(7.5f, 9f, 74f)), ("shears", V(0f, 9f, 102f)), ("rail 1", V(0f, 9f, 126f)), ("robe", V(0f, 13.6f, 149f)),
+                ("rail 2", V(0f, 14f, 168f)),
+            };
+
+            // Nothing is heard on this PC: there is no listener in the scene, only a place it is taken to be at.
+            IEnumerator Sounds()
+            {
+                const float seconds = 24f, step = 1f / 30f;
+                var began = new List<(string file, double at)>();
+                Action<string> note = path => began.Add((path.Substring(path.LastIndexOf('/') + 1), clock));
+                RoyalWardrobeSound.Played += note;
+                foreach (var (by, ear) in Ears)
+                {
+                    SectionSoundGate.HoldEar(section.transform.TransformPoint(ear));
+                    began.Clear();
+                    double start = clock = 240.0;
+                    yield return null;
+                    while (clock < start + seconds)
+                    {
+                        clock += step;
+                        yield return null;
+                    }
+                    Line("by the " + by + ": " + string.Join(" | ", began.GroupBy(b => b.file).OrderBy(g => g.Key)
+                        .Select(g => g.Key + " " + string.Join(" ", g.Take(8).Select(b => (b.at - start).ToString("0.0", CultureInfo.InvariantCulture))))));
+                    Line("   humming: " + string.Join(", ", section.GetComponentsInChildren<AudioSource>().Where(a => a.loop && a.isPlaying)
+                        .Select(a => a.name.Substring(a.name.IndexOf(':') + 1).Trim() + " " + a.volume.ToString("0.00", CultureInfo.InvariantCulture)).Distinct()));
+                }
+                RoyalWardrobeSound.Played -= note;
+                SectionSoundGate.ReleaseEar();
             }
 
             // Beyond the gate stands the next map; without it the open gate would show the test scene's sky: a plain dim board instead.
