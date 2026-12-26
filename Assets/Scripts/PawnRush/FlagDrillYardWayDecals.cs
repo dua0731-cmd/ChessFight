@@ -18,33 +18,27 @@ namespace ChessFight.PawnRush
     // (KnightStablesWayDecals: the banquet hall's T_Turn_Chevron in gold, laid with the portrait gallery's URP decal material
     // PG Glow Decal; neither of their files is touched):
     //  - The builder's gold bar arrows ("FDY arrow", FlagDrillYardBuilder.TheWay: a ">" of two bars every 4 m) stop drawing
-    //    (renderers only). The decals follow the same lines (FlagDrillYardBuilder.WayLines), one run a leg of a line, so a
-    //    ramp's leg is its own run and every turn, ramp foot and ramp top has a chevron Lead in from it.
-    //  - One chevron every Spacing (5 m), the first Lead in, while Tail is left before the leg's end; a leg shorter than that
-    //    keeps one. They stay where they are; a soft brightness wave runs over them the way's way (WaveSpeed m/s, a crest
-    //    every WaveLength m), never below Low.
-    //  - In the mast forest a chevron that would fall on a halyard's line (where the rope lies and the crew stand) moves on
-    //    past it: gold paint on the rope and the hoisters' boots is not wanted.
+    //    (renderers only). The decals follow the same lines (FlagDrillYardBuilder.WayLines).
+    //  - The chevrons flow along the lines, 5 m apart, as on every map (WayDecalFlow; the user 12-22: "기준을 동물원 길 안내
+    //    데칼처럼 흐르는 데칼로 맞추고 간격 5m로 모든 맵 맞춰" - before that they stood still under a brightness wave).
+    //  - In the mast forest a chevron goes out before a halyard's line and comes in again past it: gold paint on the rope
+    //    and the hoisters' boots is not wanted.
     //  - The halyards' "low third" (where a taut rope is jumped: the builder's gold strip "FDY halyard low third") becomes a
     //    soft gold band decal on the stone, its two long edges brighter, the same gold: floor guidance like the chevrons.
     // Projected straight down (a riser or a wall lets it go: the material's angle fade); each culled past DrawDistance.
     // Pictures only, from Time: nothing of the course changes.
     public sealed class FlagDrillYardWayDecals : MonoBehaviour
     {
-        public const float Spacing = 5f;   // m between chevrons (the knight stables' and the kitchen's 5 m)
-        const float Lead = 1f, Tail = .5f, WaveSpeed = 3f, WaveLength = 10f, Low = .4f;
-        const float Size = 1.05f, DrawDistance = 30f, Depth = 1.2f, RopeClear = .9f;
-        const float BandDepth = .3f, BandLevel = .8f;
+        const float Size = 1.05f, DrawDistance = 30f, RopeClear = .9f;
+        const float BandLevel = .8f;
         public static bool Enabled = true;   // off: the builder's bar arrows and strips stay (a switch for before / after pictures)
         // the knight stables' gold: the gallery's paler gold went faint on the pale parade sand and the flagstones
         static readonly Color Gold = new Color(1f, .5f, .04f);
 
-        sealed class Run { public Vector3 from, dir; public float length; public readonly List<Component> marks = new List<Component>(); public readonly List<float> at = new List<float>(); }
-
-        readonly List<Run> runs = new List<Run>();
+        WayDecalFlow flow;
         readonly List<Component> bands = new List<Component>();
 
-        public int Chevrons { get { int n = 0; foreach (var r in runs) n += r.marks.Count; return n; } }
+        public int Chevrons => flow != null ? flow.Marks : 0;
         public int Bands => bands.Count;
 
         // Called by the dressing (Edit mode too: the validation's dressed pictures), once.
@@ -82,10 +76,9 @@ namespace ChessFight.PawnRush
 
             // the lines are in the section's frame (TheWay's group sits in it), on the floor one walks
             var frame = way != null && way.parent != null ? way.parent : transform;
-            foreach (var points in B.WayLines())
-                for (int i = 1; i < points.Length; i++)
-                    AddRun(frame, frame.TransformPoint(points[i - 1] + new Vector3(0f, .03f, 0f)),
-                           frame.TransformPoint(points[i] + new Vector3(0f, .03f, 0f)), material);
+            flow = new WayDecalFlow(frame, material, "FDY way chevron (decal)", Size, DrawDistance);
+            flow.Shown = OffTheRopes;
+            foreach (var points in B.WayLines()) flow.Add(Array.ConvertAll(points, p => p + Vector3.up * .03f), .1f);   // ramps, no stairs
 
             // the halyards' low thirds: a band each, along its strip (a unit cube scaled to the strip: YardKit.Box)
             var bandMaterial = new Material(source) { name = "FDY halyard low third (decal)" };
@@ -101,98 +94,29 @@ namespace ChessFight.PawnRush
                 go.transform.SetPositionAndRotation(t.position, Quaternion.LookRotation(-t.up, t.forward));
                 var p = go.AddComponent<DecalProjector>();
                 p.material = bandMaterial;
-                p.pivot = Vector3.zero;
-                p.size = new Vector3(t.lossyScale.x, t.lossyScale.z, BandDepth);
+                WayDecalBox.Fit(p, new Vector2(t.lossyScale.x, t.lossyScale.z), Vector3.forward);   // level
                 p.drawDistance = DrawDistance;
                 p.fadeScale = .85f;
-                p.startAngleFade = 45f;
-                p.endAngleFade = 70f;
                 p.fadeFactor = BandLevel;
                 bands.Add(p);
             }
 
-            Tick(Time.time);
-            Debug.Log("[깃발 연무뜰 길 안내] 데칼 갈매기표 " + runs.Count + "구간 · " + Chevrons + "개 · 낮은 3분의 1 띠 " + bands.Count
+            flow.Tick(Time.time);
+            Debug.Log("[깃발 연무뜰 길 안내] 데칼 갈매기표 " + flow.Lines + "구간 · " + Chevrons + "개 · 낮은 3분의 1 띠 " + bands.Count
                       + "개 (노란 막대 화살표 조각 " + hidden + "개 가림)");
 #endif
         }
 
-        void AddRun(Transform frame, Vector3 from, Vector3 to, Material material)
+        // In the mast forest, on its floor: none of a chevron over a halyard's line (where the rope lies and the crew stand).
+        static float OffTheRopes(Vector3 p)
         {
-#if CF_URP
-            Vector3 d = to - from;
-            float length = d.magnitude;
-            if (length < .8f) return;
-            var run = new Run { from = from, dir = d / length, length = length };
-            float first = Mathf.Min(Lead, length * .5f);
-            int count = 1 + Mathf.Max(0, Mathf.FloorToInt((length - Tail - first) / Spacing));
-            for (int i = 0; i < count; i++)
-            {
-                float s = OffTheRopes(frame, run, first + i * Spacing);
-                if (s > length - .2f) continue;
-                run.at.Add(s);
-                var go = new GameObject("FDY way chevron (decal)");
-                go.transform.SetParent(transform, true);
-                var p = go.AddComponent<DecalProjector>();
-                p.material = material;
-                p.pivot = Vector3.zero;
-                p.size = new Vector3(Size, Size, Depth);
-                p.drawDistance = DrawDistance;
-                p.fadeScale = .85f;
-                p.startAngleFade = 45f;
-                p.endAngleFade = 70f;
-                run.marks.Add(p);
-            }
-            if (run.marks.Count > 0) runs.Add(run);
-#endif
+            if (p.y > .5f || Mathf.Abs(p.x) > B.ForestX || p.z < B.ForestZ0 || p.z > B.ForestZ1) return 1f;
+            float near = float.MaxValue;
+            foreach (float z in B.MastZ) near = Mathf.Min(near, Mathf.Abs(p.z - z));
+            return Mathf.Clamp01((near - RopeClear + .3f) / .3f);
         }
 
-        // `s` along the run, moved on past any halyard's line it would fall on (in the mast forest, on its floor).
-        static float OffTheRopes(Transform frame, Run run, float s)
-        {
-            float along = Mathf.Abs(Vector3.Dot(frame.InverseTransformDirection(run.dir), Vector3.forward));
-            for (int pass = 0; pass < 3; pass++)
-            {
-                Vector3 p = frame.InverseTransformPoint(run.from + run.dir * s);
-                if (p.y > .5f || Mathf.Abs(p.x) > B.ForestX || p.z < B.ForestZ0 || p.z > B.ForestZ1) return s;
-                float moved = 0f;
-                foreach (float z in B.MastZ)
-                {
-                    float dz = Mathf.Abs(p.z - z);
-                    if (dz >= RopeClear) continue;
-                    // on past the line, the way it runs (northward here)
-                    float ahead = Mathf.Sign(Vector3.Dot(frame.InverseTransformDirection(run.dir), Vector3.forward)) * (p.z - z) >= 0f
-                                  ? RopeClear - dz : RopeClear + dz;
-                    moved = (ahead + .1f) / Mathf.Max(along, .2f);
-                    break;
-                }
-                if (moved <= 0f) return s;
-                s += moved;
-            }
-            return s;
-        }
-
-        void Update() => Tick(Time.time);
-
-        void Tick(float time)
-        {
-#if CF_URP
-            foreach (var run in runs)
-            {
-                // projected straight down, the chevron's point (+y) along the way
-                Vector3 flat = Vector3.ProjectOnPlane(run.dir, Vector3.up);
-                var turn = Quaternion.LookRotation(Vector3.down, flat.sqrMagnitude > 1e-6f ? flat.normalized : Vector3.forward);
-                for (int i = 0; i < run.marks.Count; i++)
-                {
-                    float s = run.at[i];
-                    var p = (DecalProjector)run.marks[i];
-                    p.transform.SetPositionAndRotation(run.from + run.dir * s, turn);
-                    float wave = .5f + .5f * Mathf.Cos(2f * Mathf.PI * (time * WaveSpeed - s) / WaveLength);
-                    p.fadeFactor = Low + (1f - Low) * wave * wave;
-                }
-            }
-#endif
-        }
+        void Update() => flow?.Tick(Time.time);
 
         // The chevron (not readable on the CPU) copied through the GPU and painted gold: its shape is its alpha times its
         // brightness (KnightStablesWayDecals').
