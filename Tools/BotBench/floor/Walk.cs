@@ -4,6 +4,7 @@ using System.Linq;
 using System.Diagnostics;
 using ChessFight.BotPlay;
 using Go = ChessFight.BotPlay.MovingFloor.Go;
+using RC = ChessFight.Network.RoyalChapelRules;
 using T = ChessFight.PawnRush.PortraitGalleryTimes;
 
 // The moving floors walked over some thousand times without the game (Tools/BotBench/floors.py): a body is a point that takes time to
@@ -30,9 +31,21 @@ static class Walk
             new Course { Key = "skylight", Floor = new LouverFloor(), X0 = 11.2f, X1 = 12.3f, Z0 = 126.5f, Z1 = 129.5f },
         };
         bool any = false, bad = false;
-        foreach (var c in all) if (a[0] == "all" || a[0] == c.Key) { any = true; bad |= Run(c, bodies, top, noise, shoves) > .1; }
+        if (a[0] == "light" || a[0] == "all") all = all.Concat(Lights()).ToArray();
+        foreach (var c in all) if (a[0] == "all" || c.Key.StartsWith(a[0])) { any = true; bad |= Run(c, bodies, top, noise, shoves) > .1; }
         if (!any) Console.WriteLine("no such floor");
         Environment.Exit(any && !bad ? 0 : 1);
+    }
+
+    // The chapel's bridge of light: every pattern of its wheel's shutters, turning either way.
+    static IEnumerable<Course> Lights()
+    {
+        var had = new HashSet<string>();
+        for (int seed = 1; had.Count < 2 * RC.PatternCount; seed++)
+        {
+            string key = "light " + RC.ShutterPattern(seed) + (RC.ShutterWay(seed) > 0 ? " north" : " south");
+            if (had.Add(key)) yield return new Course { Key = key, Floor = new LightFloor(seed), X0 = -4.6f, X1 = -3.8f, Z0 = .8f, Z1 = 1.8f };
+        }
     }
 
     // The part of the bodies that fell or never came over.

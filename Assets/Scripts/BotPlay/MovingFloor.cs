@@ -14,7 +14,7 @@ namespace ChessFight.BotPlay
         public enum Go : byte { Stay, Run, Hop, Throw }
 
         // How the floor lies at a moment: whatever its own Floor wants to know of it.
-        public struct Pose { public float A, B, C, D, E, F; }
+        public struct Pose { public float A, B, C, D, E, F; public ulong M, N; }
 
         // Someone else on it (its own frame, m), whom it had better not run into.
         public struct Other { public float X, Z; }
@@ -79,6 +79,11 @@ namespace ChessFight.BotPlay
 
         public abstract string Name { get; }          // (what a bot is said to do there)
         public abstract float Height { get; }         // of the floor, over the section's own
+        // The clock its round goes by at the game's time t, if it is one of its own.
+        protected virtual double Own(double t) => t;
+        // Where a place of the section's is in its own frame, if that is another; and a direction of the section's in it, or back.
+        public virtual void From(float x, float z, out float own, out float on) { own = x; on = z; }
+        public virtual void Turn(ref float x, ref float z, bool back) { }
         protected abstract Pose At(double t);
         // Is there floor at a place then, and how fast does it go there (m/s)?
         protected abstract bool Floor(in Pose p, float x, float z, out float vx, out float vz);
@@ -319,7 +324,7 @@ namespace ChessFight.BotPlay
 
         int TurnOf(double t)
         {
-            double u = t % cycle;
+            double u = Own(t) % cycle;
             if (u < 0.0) u += cycle;
             return (int)Math.Round(u / cycle * turns);
         }
@@ -371,19 +376,19 @@ namespace ChessFight.BotPlay
         // Is there none within so many metres of its middle then?
         public bool Bare(double t, float x, float z, float r)
         {
-            var p = At(t);
+            var p = At(Own(t));
             return !Floor(p, x, z, out _, out _) && !Floor(p, x + r, z, out _, out _) && !Floor(p, x - r, z, out _, out _) && !Floor(p, x, z + r, out _, out _) && !Floor(p, x, z - r, out _, out _);
         }
 
-        public void Carry(double t, float x, float z, out float vx, out float vz) => Carry(At(t), x, z, out vx, out vz);
+        public void Carry(double t, float x, float z, out float vx, out float vz) => Carry(At(Own(t)), x, z, out vx, out vz);
 
-        // What to do now: the kind, and the way (its own frame). `last`: the way it went last (-1: none), kept while another is hardly
+        // What to do now: the kind, and the way (all of it in its own frame). `last`: the way it went last (-1: none), kept while another is hardly
         // better; `wary`: s that somebody in the way is worth; `lane`: s that those in the way of a dive that way cost (null: nobody
         // is); ux, uz: how fast it goes on the floor by itself. The seconds that leaves.
         public float Next(double t, float x, float z, float ux, float uz, Other[] others, int n, int last, float wary, Func<int, float> lane, out Go how, out int way, out float far)
         {
             const float H = .3f;
-            var p = At(t);
+            var p = At(Own(t));
             Carry(p, x, z, out float vx, out float vz);
             int k = TurnOf(t), k1 = k + (int)Math.Round(H / Dt);
             how = Go.Stay;

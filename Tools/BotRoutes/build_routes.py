@@ -148,8 +148,8 @@ def kinds(c, marks, tube=None):
     down = False
     for i in range(n):
         st, fl, sup = c["st"][i] or 0, c["fl"][i] or 0, marks[i][0]
-        if fl & 256 and tube and all(tube[2 * j] < c[a][i] < tube[2 * j + 1] for j, a in enumerate("xyz")):
-            fl &= ~256                              # (carried through one of the course's own tubes)
+        if fl & 256 and any(all(q[2 * j] < c[a][i] < q[2 * j + 1] for j, a in enumerate("xyz")) for q in tube or ()):
+            fl &= ~256                              # (carried through one of the course's own tubes, or in a pouch)
         if fl & (4 | 128 | 256 | 1024):             # (256: flown there by a skill or the test build's F1, no way for a bot)
             k[i] = BAD
         elif st == 1:
@@ -444,6 +444,31 @@ ROOMED = 9                                         # ways up that are put into e
 # mouth; which it is this time the bots find out (RouteCourse.Tubes.cs).
 # course: (the box of the whole ride: x from, to, y from, to, z from, to; the mouths' middles on the floor: x, z; cm)
 TUBES = {"late_3-5": ((-400, 500, 1750, 2500, 3550, 5080), [(-186, 3696), (25, 3720), (234, 3681)])}
+
+# Where a course's own device takes people over a stretch: the menagerie's three kangaroos, in whose pouches they come over the
+# ha-ha; the jewel workshop's three lights and its two prisms' branches. That is a way too, not somebody's skill.
+# course: [(x from, to, y from, to, z from, to; cm)]
+CARRIED = {"early_1-7": [(2600, 4300, 440, 1900, 6800, 8900), (-2600, -500, 880, 1700, 8800, 10300)],
+           "mid_2-8": [(1000, 2900, 0, 900, 3000, 4650), (700, 2900, 450, 1300, 6150, 7750), (-150, 2900, 880, 1750, 9750, 11100),
+                       (2100, 3200, 1380, 2100, 11450, 12800), (300, 2100, 1760, 2400, 12600, 13600)]}
+# Its orangutans' hands go when somebody stands in their squares, not by the clock: the marker knows them at rest, where they are
+# the step's floor, and whoever is lifted stands on something unknown to it. Carried as well.
+# course: (the hands' names, the box they lift people in: x from, to, y from, to, z from, to; cm)
+LIFTS = {"early_1-7": (re.compile(r"RM orangutan \d's hand \d$"), CARRIED["early_1-7"][1])}
+
+
+def lifted(key, c, movers, marks):
+    if key not in LIFTS:
+        return c, marks
+    name, box = LIFTS[key]
+    on = {i for i, m in enumerate(movers) if name.search(m[3])}
+    out, fl = list(marks), list(c["fl"])
+    for i, m in enumerate(marks):
+        if m[0] in on:
+            out[i] = (-1, 0, 0, 0, *m[4:])
+        elif m[0] == -3 and (fl[i] or 0) & 1 and all(box[2 * j] < c[a][i] < box[2 * j + 1] for j, a in enumerate("xyz")):
+            fl[i] = 256
+    return {**c, "fl": fl}, out
 
 
 # Floors of boards laid end to end over an abyss, of which some are always missing, others from second to second (the portrait
@@ -775,7 +800,8 @@ def course(key, visits, marks, stand, sections, a):
                 types.append(ty)
                 how.append(ex)
             num.append(at[path])
-        for run in pieces(v, rolled(v["c"], movers, rows), TUBES[key][0] if key in TUBES else None):
+        v["c"], rows = lifted(key, v["c"], movers, rows)
+        for run in pieces(v, rolled(v["c"], movers, rows), [TUBES[key][0]] if key in TUBES else CARRIED.get(key)):
             over_wheels(run, movers)
             cut = cuts_of(run, movers)
             before = None

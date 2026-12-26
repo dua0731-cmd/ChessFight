@@ -14,8 +14,9 @@ namespace ChessFight.BotPlay
     {
         const double FloesFor = 75.0, FloesOff = 4.0;
         const float FloesFrom = 16.5f;                // m from the pavilion's middle: from here on it is in the line before the moat
-        const float FloeRun = 10f;                    // m/s² a run up to a hop begins with
-        static readonly float[] floeSoon = { 0f, .1f, .2f, .3f };
+        const float FloeRun = 4f, JettyRun = 3f;      // m/s² a run up to a hop has on a floe, on the jetty's ice (measured, 12-26)
+        const float FloeBack = .3f, FloeRim = .66f;   // m behind the middle of its floe that it waits; m before it that it leaves it at the latest
+        static readonly float[] floeSoon = { 0f, .1f, .2f, .3f, .4f, .5f, .65f };
         int floeOn = -1, floeTo = -1, floeSeat = -1;
         double floeAt = -1, floeAsk, floeWallAt = -1;
         bool floeHop, floeRuns, floeWall;
@@ -138,8 +139,8 @@ namespace ChessFight.BotPlay
                 AtLattice(ref input, s, me, p, T, ref jumped);
                 return;
             }
-            // (its own place: a little to that side, where the next hop begins)
-            var to = mid - o * (Pan.Outer(on) ? .2f : .1f);
+            // (its own place: a little to the far side, for the run-up to the next hop; the wall is a step away)
+            var to = mid + o * (Pan.Outer(on) ? FloeBack : -.1f);
             var own = Flat(to - p);
             Move(ref input, own.magnitude > .12f ? Vector3.ClampMagnitude(own * 4f, 2f) : Vector3.zero, false);
             input.aim = -o;
@@ -150,8 +151,9 @@ namespace ChessFight.BotPlay
         {
             int best = -1;
             // (while there is still room to run, only with something in hand: every hop from the outer ring that fell short, six of
-            // thirty-eight, began in the middle of the floe, 12-26)
-            float soon = 9f, most = room ? Pan.Ease : Pan.Pull, least = most;
+            // thirty-eight, began in the middle of the floe. And once it runs it goes on with it: stopping at every step that looked
+            // a little worse than the last, eight of twenty-four went round on their floes till the match was over. 12-26)
+            float soon = 9f, least = float.MaxValue, quick = floeOn >= 0 ? FloeRun : JettyRun;
             Vector3 down = default;
             var under = floeOn >= 0 ? s.Carried(floeOn, p) : Vector3.zero;
             for (int k = Pan.First(ring); k < Pan.End(ring); k++)
@@ -159,13 +161,14 @@ namespace ChessFight.BotPlay
                 if (Flat(s.At(k, T) - p).sqrMagnitude > 36f || !s.Ice.Open(k, 0, this, T) || Taken(s, k, p, T)) continue;
                 for (int i = 0; i < (room ? floeSoon.Length : 1) && floeSoon[i] <= soon; i++)
                 {
-                    float run = floeSoon[i];
+                    float run = floeSoon[i], most = run > 0f ? Pan.Ease + (floeRuns && k == floeTo ? 1.5f : 0f) : room ? Pan.Ease : Pan.Pull;
                     Vector3 from = p, v = Flat(vel);
                     if (run > 0f)
                     {
                         var way = Flat(s.At(k, T + run + Pan.Air) - p).normalized;
-                        v = Vector3.ClampMagnitude(v - under + way * (FloeRun * run), WayMap.RunTop) + under;
+                        v = Vector3.ClampMagnitude(v - under + way * (quick * run), WayMap.RunTop) + under;
                         from = p + (Flat(vel) + v) * (.5f * run);
+                        if (floeOn >= 0 && Vector3.Dot(s.At(floeOn, T + run) - from, s.Out(from)) > FloeRim) break;
                     }
                     float needs = s.Needs(k, from, v, T + run, out var to);
                     if (needs >= most || floeSoon[i] == soon && needs >= least) continue;

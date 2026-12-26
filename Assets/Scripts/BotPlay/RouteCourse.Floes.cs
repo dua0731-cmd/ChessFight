@@ -15,7 +15,7 @@ namespace ChessFight.BotPlay
         public sealed class Floes
         {
             public const float Air = .68f;                // s a hop on the level takes
-            public const float Pull = 4f, Ease = 2f;      // m/s² the air has to give one for it at most (it has 6.5), and had better
+            public const float Pull = 5f, Ease = 3f;      // m/s² the air has to give one for it at most (it has 6.5), and had better
             const float Top = .05f, Half = T.Floe * .5f, Foot = .16f;      // over the ice; half a floe; how far over its rim feet still stand
             const float Inside = .4f;                     // m from its middle one had better come down
             public const float Brink = T.RMoat + .28f;    // m from the pavilion's middle one stands on the jetty before a hop

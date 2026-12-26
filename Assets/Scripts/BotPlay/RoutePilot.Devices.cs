@@ -3,15 +3,23 @@ using ChessFight.RagdollLab;
 
 namespace ChessFight.BotPlay
 {
-    // At a device it goes over by the device's own measures and clock - the king's cabinet's rolling shelves, abacus, number board, rolling ladders,
-    // cash carriers and paternoster, the stables' hay stair, knights, ridge, tack wall and bridge, the wardrobe's robe rails, the
-    // banquet hall's silver dishes, waiters, queens, chocolate fountain and chandeliers, the clock tower's winding drums, the
-    // portrait gallery's carried frames, revolving door, watched stair and picture store, the observatory's folding stars, planets, flare and turning stars, the carriage
-    // yard's storage rows, the ice pond's skating carousel and its floes, the water garden's boats and lock, the rampart's siege ladders and towers, the wardrobe's shears: a person's piece over one fits a single
-    // moment of it and a single place in a crowd of twelve. Meanwhile no piece is looked for, and nothing calls it stuck.
+    // At a device it goes over by the device's own measures and clock - the king's cabinet's rolling shelves, abacus, number board,
+    // rolling ladders, cash carriers and paternoster; the stables' hay stair, knights, ridge, tack wall and bridge; the wardrobe's
+    // robe rails and shears; the banquet hall's silver dishes, waiters, queens, chocolate fountain and chandeliers; the clock tower's
+    // winding drums; the portrait gallery's carried frames, revolving door, watched stair and picture store; the observatory's folding
+    // stars, planets, flare and turning stars; the carriage yard's storage rows; the ice pond's skating carousel and floes; the
+    // menagerie's kangaroos and orangutans; the jewel workshop's lights, sieves and grindstones; the water garden's boats and lock;
+    // the rampart's siege ladders and towers; the chapel's font, water stairs, revolving doors, candle chute, organ, bridge of light
+    // and censers. A person's piece over one fits a single moment of it and a single place in a crowd of twelve. Meanwhile no piece
+    // is looked for, and nothing calls it stuck.
     public sealed partial class RoutePilot
     {
-        enum Device { None, Beads, Board, Ladders, Carriers, Cabins, Bridge, Robes, Mounts, Ridge, Straps, Arches, Towers, Trays, Waltz, Rows, Boats, Siege, Face, Crowns, Bales, Dishes, Carousel, Floes, Tiers, Drums, Turnstile, Frames, Keepers, Store, Planets, Handle, Locks, Shelves, Floor, Globe, Gears }
+        enum Device
+        {
+            None, Beads, Board, Ladders, Carriers, Cabins, Bridge, Robes, Mounts, Ridge, Straps, Arches, Towers, Trays, Waltz, Rows, Boats, Siege,
+            Face, Crowns, Bales, Dishes, Carousel, Floes, Pouches, Palms, Lights, Stones, Keys, Waves, Votives, Doors, Tiers, Drums, Turnstile,
+            Frames, Keepers, Store, Planets, Handle, Locks, Shelves, Floor, Globe, Gears
+        }
 
         RagdollPawn me;                               // its own body, to tell from the others
         Device device;
@@ -75,6 +83,14 @@ namespace ChessFight.BotPlay
             LeaveDishes();
             LeaveCarousel();
             LeaveFloes();
+            LeavePouches();
+            LeavePalms();
+            LeaveLights();
+            LeaveStones();
+            LeaveKeys();
+            LeaveWaves();
+            LeaveVotives();
+            LeaveDoors();
             LeaveTiers();
             LeaveDrums();
             LeaveStile();

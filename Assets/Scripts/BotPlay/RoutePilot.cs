@@ -27,6 +27,7 @@ namespace ChessFight.BotPlay
         readonly string name, skill;
         readonly System.Random rng;
         readonly int seed;
+        readonly float mean;                          // 0..1: how much it likes to knock others about
         readonly float liking;                        // s a piece may seem longer or shorter to it than it is
 
         RouteCourse course;
@@ -103,6 +104,7 @@ namespace ChessFight.BotPlay
             this.name = name;
             this.seed = seed;
             skill = p.Skill;
+            mean = p.Aggression;
             rng = new System.Random(unchecked(seed * 5479 + 31));
             liking = .5f + .8f * (float)rng.NextDouble();
             HopsOf(p);
@@ -262,7 +264,10 @@ namespace ChessFight.BotPlay
                 || OnRows(ref input, T, gap, ref dived, ref jumped) || OnBoats(ref input, T, ref jumped) || OnLocks(ref input, T, gap, ref dived, ref jumped)
                 || OnShelves(ref input, T, gap, ref dived, ref jumped) || OnFloor(ref input, pawn, T, gap, ref dived, ref jumped) || OnGlobe(ref input, T, gap, ref dived, ref jumped) || OnGears(ref input, T)
                 || OnSiege(ref input, pawn, T, ref jumped) || OnFace(ref input, pawn, T, ref jumped) || OnCrowns(ref input, pawn, T, ref jumped)
-                || OnBales(ref input, pawn, T, ref jumped) || OnDishes(ref input, T, ref dived, ref jumped) || OnCarousel(ref input, pawn, T, ref jumped) || OnFloes(ref input, pawn, T, ref jumped) || OnTiers(ref input, pawn, T, ref jumped)
+                || OnBales(ref input, pawn, T, ref jumped) || OnDishes(ref input, T, ref dived, ref jumped) || OnCarousel(ref input, pawn, T, ref jumped) || OnFloes(ref input, pawn, T, ref jumped)
+                || OnPouches(ref input, pawn, T, ref jumped) || OnPalms(ref input, pawn, T) || OnLights(ref input, pawn, T)
+                || OnStones(ref input, T, dt, ref jumped) || OnKeys(ref input, T, ref jumped) || OnWaves(ref input, T)
+                || OnDoors(ref input, T) || OnVotives(ref input, T) || OnTiers(ref input, pawn, T, ref jumped)
                 || OnDrums(ref input, pawn, T, ref jumped) || OnTurnstile(ref input, pawn, T) || OnFrames(ref input, pawn, T, ref dived, ref jumped)
                 || OnKeepers(ref input, pawn, T, ref jumped) || OnStore(ref input, pawn, T, ref jumped)
                 || OnHandle(ref input, T, gap, ref dived, ref jumped) || OnPlanets(ref input, T, ref jumped)) return input;

@@ -1,6 +1,6 @@
 """The moving floors a bot reckons (MovingFloor.cs, R1152) walked over without the game. See README.md. Linux with mono and dotnet.
 
-  python3 floors.py [all|shears|beam|skylight] [--bodies 2000] [--top 3.6] [--noise .12] [--shoves 2.5]
+  python3 floors.py [all|shears|beam|skylight|light] [--bodies 2000] [--top 3.6] [--noise .12] [--shoves 2.5]
 
 A floor that is new, or a rule of one that changed, shows here in seconds what a match shows in five minutes: how long it takes over, how
 many of a thousand bodies fall and of what. `top` is how fast they run (m/s), `noise` how untrue their leaps are (.12: a dive meant to go
@@ -37,7 +37,7 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         cut, exe = os.path.join(tmp, "Gallery.cs"), os.path.join(tmp, "walk.exe")
         open(cut, "w", encoding="utf-8").write(gallery())
-        bots = [os.path.join(SCRIPTS, "BotPlay", f) for f in ("MovingFloor.cs", "ShearFloor.cs", "GalleryFloors.cs")]
+        bots = [os.path.join(SCRIPTS, "BotPlay", f) for f in ("MovingFloor.cs", "ShearFloor.cs", "GalleryFloors.cs", "ChapelFloor.cs")]
         made = subprocess.run(["dotnet", "exec", csc[-1], "-nologo", "-noconfig", "-nostdlib+", "-langversion:preview", "-optimize+", "-nowarn:414,649,169,8632"]
                               + ["-r:%s/%s.dll" % (MONO, r) for r in ("mscorlib", "System", "System.Core")] + ["-out:" + exe]
                               + sorted(glob.glob(os.path.join(SCRIPTS, "Core", "*.cs"))) + bots + sorted(glob.glob(os.path.join(HERE, "floor", "*.cs"))) + [cut])

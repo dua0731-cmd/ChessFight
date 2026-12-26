@@ -26,6 +26,9 @@ namespace ChessFight.BotPlay
             return -1;
         }
 
+        // Whose that place is (null: nobody's).
+        public RoutePilot Who(int thing, int seat, double now) => who[thing, seat] != null && till[thing, seat] > now && till[thing, seat] <= now + Claim ? who[thing, seat] : null;
+
         public void Take(int thing, int seat, RoutePilot p, double now)
         {
             who[thing, seat] = p;
