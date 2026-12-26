@@ -1367,5 +1367,11 @@ Linux 검사(`Tools/run-tests-linux.sh --compile`)에는 R507 때 main 자체에
 ## 252. 네이티브 DLL을 게임에 실을 때: 윈도우에 이름이 같은 옛 DLL이 있고, Unity 폴더의 mono.exe는 32비트다 (R1193, 2026-12-26, dy PC에서 확인)
 
 - **증상:** ① 윈도우 11의 `System32`에 옛 `onnxruntime.dll`(1.17)이 있어서, 이름만으로 부르면 우리 것(1.28.2)이 아니라 그것이 걸릴 수 있다. ② 게임 밖에서 시험하려고 Unity 폴더의 `MonoBleedingEdge\bin\mono.exe`로 돌리면 64비트 DLL을 못 읽는다("not a 64-bit game").
-- **이렇게 한다:** ① 딸린 DLL부터 전체 경로로 먼저 불러온다(`SpeechReader`: `LoadLibraryExW`, 플래그 8). 한글이 든 폴더는 짧은 이름(8.3)으로 바꿔 넘긴다. ② 게임 밖 시험은 64비트 .NET Framework로 컴파일해 돌린다(`Tests/Speech/SpeechCheck.cs`). 게임과 같은 64비트 Mono로는 빌드를 켜서 `Player.log`의 "말풍선: 음성 인식 준비됨"을 본다.
+- **이렇게 한다:** ① 딸린 DLL부터 전체 경로로 먼저 불러온다(`SpeechReader`: `LoadLibraryExW`, 플래그 8). 한글이 든 폴더는 짧은 이름(8.3)으로 바꿔 넘긴다. ② 게임 밖 시험은 64비트 .NET Framework로 컴파일해 돌린다(`Tests/Speech/SpeechCheck.cs`). 게임과 같은 64비트 Mono로는 창 없는 Unity 점검 `VoiceCheck -voicePieces`를 돌리거나, 빌드를 켜서 `Player.log`의 "말풍선: 음성 인식 준비됨"을 본다.
 - **빨리 가리는 법:** 불러온 뒤 라이브러리가 말하는 판 번호를 견준다(`SpeechReader`는 "2.0.4"가 아니면 켜지 않는다. 구조체의 자리가 판마다 다르다).
+
+## 253. 창 없는 Unity(배치 모드)에서는 OnGUI가 불리지 않아 IMGUI 화면을 못 찍는다 (R1193, 2026-12-26, dy PC에서 확인)
+
+- **증상:** 말풍선처럼 `OnGUI`로 그리는 것을 `-batchmode` 점검에서 찍으면 빈 그림만 나온다(게임 화면 창이 없어 그리는 때가 오지 않는다). 대신 UI Toolkit의 `IMGUIContainer`에 넣어 보면 Unity 6은 "IMGUIContainer cannot be used in a runtime panel."을 되풀이하고 그리지 않는다.
+- **이렇게 한다:** 점검 안에서 엔진의 안쪽 함수로 그리는 때를 직접 연다(`VoiceCheck.Paint`: `GUIUtility.BeginContainer`, `GUIClip.Internal_PushParentClip`을 리플렉션으로). 화면 크기는 640x480이라 실제 게임보다 말풍선이 크고 빽빽하게 보인다. 함수가 없어지면 오류 줄이 "there is:" 뒤에 있는 이름들을 적는다. 게임 코드에는 쓰지 않는다.
+- **빨리 가리는 법:** 그림이 배경색뿐이면 먼저 `OnGUI`가 불렸는지 센다.
