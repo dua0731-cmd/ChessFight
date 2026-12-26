@@ -96,7 +96,8 @@ def level(j, x0, y0, x1, y1, w):
     b, e = (y0 + q, y1 - q) if up else (y1 - q, y0 + q)
     p = line(f'M{x0 + q} {b}L{x1 - q} {b}', w)
     d = 0 if j in 'ㅗㅜ' else max((x1 - x0) * .15, w * 1.0)
-    return U(p, *[line(f'M{cx + m} {b}L{cx + m} {e}', w) for m in ({-d, d})])
+    b += w * (.22 if up else -.22)                       # its end stays inside the bar, which arches
+    return U(p, *[line(f'M{cx + m} {b}L{cx + m} {e}', w) for m in sorted({-d, d})])
 
 
 def syllable(l, v, t):
