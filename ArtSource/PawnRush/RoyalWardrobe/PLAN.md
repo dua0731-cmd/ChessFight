@@ -17,9 +17,9 @@
 
 | 무엇 | 어디 |
 |---|---|
-| 부품 75개(옷 8벌, 티아라, 반지, 다리미, 메이드, 샹들리에, 왕관, 왕홀, 가위 …)를 757곳에. 가까이 2,574,359 · 멀리 615,999 삼각형 | `Assets/Resources/RoyalWardrobe/Models/*.fbx`, 자리 표 `dressing.txt` |
+| 부품 75개(옷 8벌, 티아라, 반지, 다리미, 메이드, 샹들리에, 왕관, 왕홀, 가위 …)를 757곳에. 가까이 2,584,842 · 멀리 623,098 삼각형 | `Assets/Resources/RoyalWardrobe/Models/*.fbx`, 자리 표 `dressing.txt` |
 | 회색 상자에 입히기, 가까운 모델과 먼 모델 바꾸기, 사진기가 모델 속으로 들어가지 않게 막는 벽(`CameraShells`) | `RoyalWardrobeDressing.cs` |
-| 방 전용 셰이더: 벨벳 결, 금속, 보석, 바닥에 비친 모습, 모서리의 어둠, 튀는 빛 | `Shaders/RoyalWardrobeLit.shader` |
+| 방 전용 셰이더: 벨벳 결, 금속, 보석, 바닥에 비친 모습과 옷장 등의 긴 빛줄기, 모서리의 어둠, 튀는 빛 | `Shaders/RoyalWardrobeLit.shader` |
 | 등 290여 개(샹들리에, 벽 촛불, 옷장 등, 신호등)와 방의 색 | `RoyalWardrobeLighting.cs`, 자리와 세기는 `lamps.txt`, 그림자 등은 `SharpLamp.prefab` |
 | 튀는 빛과 가까운 어둠을 담은 3차원 그림 | `RoyalWardrobeGlow.cs`, `glow.bytes`(46.8 MB) · `near.bytes`(10.3 MB) · `contact.png` |
 | 다림판 위 왕의 예복: 주름이 `RoyalWardrobeRules.Irons.cs`의 `RidgeFlat`을 따른다 | `RoyalWardrobeRobe.cs`, `robe.bytes` |
@@ -36,6 +36,7 @@
 - `Light.shadowResolution`은 코드에서 넣으면 오류가 난다. 프리팹(`SharpLamp`)으로 넣는다.
 - 폰의 셰이더는 등의 rendering layer를 보지 않는다. "방에만 비추는 등"도 폰을 비춘다. 그래서 옷장 등은 폰에게 알맞은 세기(0.35배)로 걸고, 방의 셰이더가 그만큼 되돌려 곱한다(`closetPieces`, `_RwAir.w`).
 - 반짝이는 바닥은 방의 probe를 비추지 않는다. 열린 문 너머에서 찢어진 모양이 된다. `near.bytes`를 따라간다(`Met`).
+- 바닥에 넓게 번지는 반짝임은 그림자가 없는 등에만 준다. 그림자를 드리우는 샹들리에에 주면 그림자의 딱딱한 모양이 그대로 찍힌다.
 - 스크립트로 `B10G11R11` 3D 텍스처를 만들 수 없다. `CameraShells`에는 읽을 수 있는 메시가 필요하다.
 
 ## 3. 회색 상자와 10 cm 넘게 다른 곳
@@ -86,7 +87,7 @@
 3. **승규 님 확인**: 이 브랜치와 2절의 다섯 파일(R1170). 그 뒤에만 main.
 4. **최종 소리**: 팀원이 유료 도구로. 파일 이름만 맞추면 된다([소리 문서](../../../Docs/PawnRush/PAWN_RUSH_ROYAL_WARDROBE_SFX.md) "바꾸는 법").
 5. 두 PC 온라인으로 F12 장치 시계 확인.
-6. 하면 좋은 것: 입구 바닥의 길고 따뜻한 빛줄기, 맨 위 갤러리 대리석의 무늬, 약한 PC에서 무거우면 `shelf`의 48 m를 40으로 줄이기.
+6. 하면 좋은 것: 맨 위 갤러리 대리석의 무늬, 약한 PC에서 무거우면 `shelf`의 48 m를 40으로 줄이기.
 
 ## 6. 검사 결과 (2026-12-26, dy PC RTX 4080, 1600 × 900)
 
