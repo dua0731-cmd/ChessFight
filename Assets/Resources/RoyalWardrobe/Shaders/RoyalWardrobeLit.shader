@@ -5,7 +5,8 @@
 //                              much of the chandeliers can be seen from there. So the pits between the lanes and the closets' insides
 //                              are dark and the vault is bright, without a baked map on any model. Outside Play, and wherever the
 //                              pictures are not there, it is the scene's own ambient light.
-//   the shade things stand in  on the two walked floors, from a picture of them seen from above (contact.py)
+//   the shade things stand in  on the two walked floors, from a picture of them seen from above (contact.py); and everywhere, from how near
+//                              the next surface is a little further out into the room and overhead (corners.py): shelves, corners, folds
 //   velvet                     its pile catches the light where one looks along it (the metal picture's green)
 //   jewels and glass           a hard clear skin over a stone the light goes into and comes out of on its far side (its blue): the
 //                              tiara's look the user liked on 12-26 ("보석 쉐이더가 엄청 예뻤고"); and its far facets send the room back
@@ -84,6 +85,9 @@ Shader "ChessFight/Royal Wardrobe/Lit"
             TEXTURE2D(_RwContact);      // the two walked floors seen from above, 48 x 192 m: how much of the room over them is free; red: down in the hall, green: the lanes
             float4x4 _RwToRoom;         // the world -> the room's frame (metres)
             float4 _RwCorner, _RwSize;  // the pictures' corner in that frame, their size; _RwCorner.w: how far before a surface they are read, _RwSize.w: _RwContact is there
+            TEXTURE3D(_RwNear);         // how far away the nearest standing surface is, 1: _RwNearCorner.w metres or more
+            float4 _RwNearCorner, _RwNearSize; // that picture's corner in the room's frame and its size; _RwNearCorner.w 0: it is not there
+            float4 _RwShade;            // x: how dark corners are, y: how dark it is under things
             float4 _RwTune;             // x: the bounced light's strength (0: no pictures), y: how much darker nooks dull a reflection, z: velvet, w: jewels
             float4 _RwRobeWay, _RwRobeLight; // the lamp for the robe on the ironing board and its irons: the way to it (world); what falls from it (rgb), a: lit
             float _RwHigh;              // above this height (world) a light is a chandelier
@@ -119,6 +123,25 @@ Shader "ChessFight/Royal Wardrobe/Lit"
                 float k = clamp(length(way), 1e-3, 0.98);
                 float q = saturate(dot(way, m) / k * 0.5 + 0.5), p = 1.0 + 2.0 * k, a = (1.0 - k) / (1.0 + k);
                 return (half3)(glow.rgb * (_RwTune.x * (a + (1.0 - a) * (p + 1.0) * pow(q, p))));
+            }
+
+            half NearAt(float3 at)
+            {
+                return (half)(SAMPLE_TEXTURE3D_LOD(_RwNear, sampler_LinearClamp, at / _RwNearSize.xyz, 0).r * _RwNearCorner.w);
+            }
+
+            // How much of the light comes to a place past the things that stand near it.
+            half Free(float3 positionWS, half3 n)
+            {
+                if (_RwTune.x <= 0.0 || _RwNearCorner.w <= 0.0) return 1.0h;
+                float3 m = mul((float3x3)_RwToRoom, (float3)n), at = mul(_RwToRoom, float4(positionWS, 1.0)).xyz - _RwNearCorner.xyz;
+                // an open wall is as far away as one has gone from it; whatever stands beside it is nearer
+                half3 about = saturate(half3(NearAt(at + m * 0.34) / 0.31h, NearAt(at + m * 0.8) / 0.75h, NearAt(at + m * 1.9) / 1.8h));
+                about = 1.0h - (1.0h - about) * half3(0.45, 0.35, 0.25);
+                // toward the chandeliers; what looks down is lit from below
+                float3 up = normalize(m * (0.45 + 1.6 * saturate(-m.y)) + float3(0.0, 1.0, 0.0)), from = at + m * 0.1;
+                half3 over = saturate(half3(NearAt(from + up * 0.45) / 0.27h, NearAt(from + up) / 0.6h, NearAt(from + up * 2.0) / 1.2h));
+                return lerp(1.0h, about.x * about.y * about.z, (half)_RwShade.x) * lerp(1.0h, min(over.x, min(over.y, over.z)), (half)_RwShade.y);
             }
 
             // Polish that a relief finer than the screen's points would only make flicker is taken away.
@@ -233,7 +256,7 @@ Shader "ChessFight/Royal Wardrobe/Lit"
             #endif
                 c *= ao.indirectAmbientOcclusion;
                 half heart = facing * facing, over = saturate(mirrored.y * 0.5h + 0.5h);
-                c += _EmissionColor.rgb * lerp(1.0h, 0.08h + 0.92h * over * over * over, surface.metallic) * lerp(surface.albedo, surface.albedo * (0.25h + 1.1h * heart) + 0.05h * heart * heart * heart, _SpecColor.w);
+                half3 own = _EmissionColor.rgb * lerp(1.0h, 0.08h + 0.92h * over * over * over, surface.metallic) * lerp(surface.albedo, surface.albedo * (0.25h + 1.1h * heart) + 0.05h * heart * heart * heart, _SpecColor.w);
                 skin.body.specular = plain * _SpecColor.y;
                 // A chandelier is metres wide, not a point: from polished stone or lacquer it comes back as a soft glow, never as one small white spot. Metal keeps its
                 // sparks, and so does a stone's clear skin.
@@ -287,7 +310,8 @@ Shader "ChessFight/Royal Wardrobe/Lit"
                 c += inputData.vertexLighting * skin.body.diffuse;
             #endif
 
-                return half4(MixFog(c * clear, inputData.fogCoord), 1.0h);
+                c = c * (clear * Free(inputData.positionWS, (half3)normalize(input.normalWS))) + own;
+                return half4(MixFog(c, inputData.fogCoord), 1.0h);
             }
             ENDHLSL
         }

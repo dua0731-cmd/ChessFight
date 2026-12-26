@@ -31,8 +31,8 @@ LAYERS = {
     "rail1": ("spot", 70.0, 48.0, 90.0, 50.0, WARM, 0, 0),  # the clothes hanging on the two round rails, from the runner's side
     "rail2": ("spot", 280.0, 48.0, 90.0, 50.0, WARM, 0, 0),
     "maid": ("spot", 420.0, 40.0, 70.0, 40.0, WARM, 0, 0),  # on each of the four maids, from above the way before her
-    "closet": ("point", 6.0, 7.0, 0.0, 0.0, SMALL, 0, 45),  # behind every closet's signal, on the garments and the ladder
-    "candle": ("point", 4.2, 6.0, 0.0, 0.0, SMALL, 0, 0),  # the wall lights and the gate's
+    "closet": ("point", 4.8, 6.0, 0.0, 0.0, SMALL, 0, 45),  # behind every closet's signal, on the garments and the ladder
+    "candle": ("point", 1.9, 6.0, 0.0, 0.0, (1.0, 0.66, 0.40), 0, 0),  # the wall lights and the gate's
     "shelf": ("point", 5.2, 4.5, 0.0, 0.0, SMALL, 0, 32),  # the brass picture lamps over the shelves
     "niche": ("point", 4.8, 5.5, 0.0, 0.0, SMALL, 0, 48),  # over what hangs in the arches of the gallery and beside the chests
     "disc": ("spot", 420.0, 32.0, 24.0, 15.0, WARM, 0, 0),  # on the two big shears' brass discs alone, from right above: metal has no light of its own to stand out by
@@ -50,7 +50,7 @@ CANDLE = (0.0, 0.3, 0.27)  # a wall light's: a little over the flames, toward th
 CANDLES_NEAR = 1.5
 # the depth between the two lanes, seen from above: dim, as in the concept art. (south, north, half its width, up to where), what stays of the chandeliers' light and of
 # the room's own there
-PIT = (17.5, 81.5, 5.5, 6.4, 0.30, 0.55)
+PIT = (17.5, 81.5, 5.5, 6.4, 0.10, 0.35)
 MAID = ((0.0, 18.0, 9.0), 12.0, 9.5)  # her lamp: before and above her feet, so far to the south; how high her face is
 
 
@@ -110,6 +110,11 @@ def table(g):
 def linear(c):
     c = np.asarray(c, float)
     return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+
+
+def power(layer):
+    """how strong a lamp of this kind shines, in its colour (linear)"""
+    return LAYERS[layer][1] * linear(LAYERS[layer][5])
 
 
 def falls(layer, at, way, points):

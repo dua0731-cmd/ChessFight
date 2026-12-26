@@ -1,17 +1,18 @@
 """Writes the wardrobe for Unity: models (FBX, each with its far copy), pictures, materials, the king's robe and the table of places, with their .meta files.
 
-    python unity.py [models] [pictures] [robe] [lamps] [glow [apart]] [contact] [table]  all of them without a word; RW_REPO: another folder to write into, laid out like the repository
+    python unity.py [models] [pictures] [robe] [lamps] [glow [apart]] [contact] [near] [table]  all of them without a word; RW_REPO: another folder to write into, laid out like the repository
 
 Models: Assets/Resources/RoyalWardrobe/Models/<book>.fbx and LOD/<book>_LOD1.fbx, every model an object of its name (hall.py, course.py); slots are named
 "RW | <material>". Pictures: Assets/Art/RoyalWardrobe/Textures. The robe on the ironing board: robe.bytes (robe.py; RoyalWardrobeRobe.cs reads it). The table:
 Assets/Resources/RoyalWardrobe/dressing.txt (RoyalWardrobeDressing.cs reads it). The light: lamps.txt (lamps.py; RoyalWardrobeLighting.cs) and glow.bytes, what
-the room itself gives back (bounce.py; RoyalWardrobeGlow.cs). A file whose content did not change is left alone, so that git and Unity see only what is new.
+the room itself gives back (bounce.py; RoyalWardrobeGlow.cs), contact.png and near.bytes, the shade things throw on one another (contact.py, corners.py). A file whose content did not change is left alone, so that git and Unity see only what is new.
 """
 
 import hashlib
 import os
 import re
 import sys
+import zlib
 from io import BytesIO
 
 import atlas as A
@@ -52,8 +53,8 @@ TILES = {
 }
 # RoyalWardrobeLit.shader, _SpecColor: from how near a lamp burns at most, how much of the lamps' own highlights shows, how much of the room is mirrored straight on,
 # whether it is a lit glass ball. On the polished floors the lamps would stand as single white spots: they show the room instead.
-POLISHED = {"floor": (0.8, 0.7, 0.17, 0), "marble_cream": (0.8, 0.7, 0.12, 0)}
-BY_ITS_LAMPS = (8.0, 1, 0, 0)  # a chandelier, a wall light: their own lamps hang among their arms
+POLISHED = {"floor": (0.8, 0.7, 0.07, 0), "marble_cream": (0.8, 0.7, 0.08, 0)}
+BY_ITS_LAMPS = (8.0, 1, 0, 0)  # a chandelier, a wall light, the shade of a closet's lamp: their own lamps hang among or right beside them
 BALL = (0.8, 0.5, 0, 1)
 STONES = ("wall", "lanes", "chamber", "things")  # the books with jewels, pearls or glass in them: a clear skin over it costs a little
 GLOW = 1.1  # how much brighter than white paper a lamp's light is: the game's bloom does the rest
@@ -61,7 +62,7 @@ GLOW = 1.1  # how much brighter than white paper a lamp's light is: the game's b
 SIGNALS = {"lamp_green": ((0.012, 0.62, 0.10), 2.6), "lamp_red": ((0.80, 0.014, 0.010), 3.2)}
 # linear: the light of a lamp's own candles on it (hall.lit; RoyalWardrobeLit.shader, _EmissionColor); of what lies beyond the gate in its cream curtains
 OWN_LIGHT = {"wall": (1.0, 0.62, 0.32), "far": (1.0, 0.62, 0.32), "cloth": (0.42, 0.26, 0.15)}
-AT_REST = (0.50, 0.30, 0.16)  # the same in the glass shade of a closet's lamp while it says nothing
+AT_REST = (0.20, 0.12, 0.065)  # the same in the glass shade of a closet's lamp while it says nothing
 # models that throw no shadow: the grey box's roof, ceiling and floor things throw none either
 NO_SHADOW = re.compile("floor|skin|roof|ceiling_.*|beam_.*|rib|cove_.*|eye|chamber_arch|chandelier|terraces|lane_board|robe_trim")
 
@@ -314,7 +315,7 @@ def pictures():
         elif glow:
             shines(asset_name(n), colour, GLOW * glow / 6)
         else:
-            room_material(asset_name(n), base=colour, smooth=1 - rough, metallic=metallic, candles=AT_REST if n == "shade" else None)
+            room_material(asset_name(n), base=colour, smooth=1 - rough, metallic=metallic, candles=AT_REST if n == "shade" else None, ways=BY_ITS_LAMPS if n == "shade" else None)
     for n, (colour, light) in SIGNALS.items():
         room_material(asset_name(n), base=colour, smooth=0.92, candles=(light,) * 3, ways=BALL)
     for n in set(OWN) - set(L.PLAIN):
@@ -386,6 +387,8 @@ def glow(apart=False):
     stronger and weaker in the game: three times as big"""
     z = np.load(out("glow.npz"))
     light, way, cell = z["glow"][:, ::-1], z["way"][:, ::-1] * (1, 1, -1), float(z["cell"])
+    # reckoned with the lamps as they were then: as much more or less light as they give now
+    light = light * (np.float32([Lamps.power(str(k)) for k in z["kinds"]]) / z["made"])[:, None, None, None]
     low, sees = z["low"], z["open"][::-1]
     x, y, north = (low[0] + (np.arange(light.shape[3]) + 0.5) * cell, low[1] + (np.arange(light.shape[2]) + 0.5) * cell, -(low[2] + light.shape[1] * cell) + (np.arange(light.shape[1]) + 0.5) * cell)
     south, end, half, top, seen, kept = Lamps.PIT
@@ -415,6 +418,19 @@ def contact():
     png(GAME + "/contact.png", im, im.shape[1], COLOUR_META, sRGBTexture=0, wrapU=1, wrapV=1)
 
 
+def near():
+    """what corners.py measured, as RoyalWardrobeGlow.cs reads it (the file's shape stands there), Unity's z: north"""
+    z = np.load(out("corners.npz"))
+    d, low, cell = z["near"][::-1], z["low"], float(z["cell"])
+    pack = zlib.compressobj(9, zlib.DEFLATED, -15)
+    head = np.int32(d.shape[::-1]).tobytes() + np.float32([cell, low[0], low[1], -(low[2] + d.shape[0] * cell), float(z["far"])]).tobytes()
+    path = GAME + "/near.bytes"
+    write(path, b"RWN1" + head + pack.compress(np.ascontiguousarray(d).tobytes()) + pack.flush())
+    meta(path, "text")
+    folders(path)
+    print("near.bytes %.1f MB" % (os.path.getsize(os.path.join(REPO, path)) / 1e6))
+
+
 def check(lines):
     """the table read back as the game does it: what it covers is what place.hidden says"""
     g = Grey()
@@ -442,6 +458,8 @@ if __name__ == "__main__":
         glow("apart" in what)
     if not what or "contact" in what:
         contact()
+    if not what or "near" in what:
+        near()
     if not what or "table" in what:
         lines = table((lambda m: m in count) if count else None)
         check(lines)

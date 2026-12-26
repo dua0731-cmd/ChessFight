@@ -1,4 +1,6 @@
 using System;
+using System.IO;
+using System.IO.Compression;
 using UnityEngine;
 using UnityEngine.Experimental.Rendering;
 using UnityEngine.Rendering;
@@ -10,17 +12,22 @@ namespace ChessFight.PawnRush
     // there. Reckoned outside Unity in a minute (ArtSource/PawnRush/RoyalWardrobe/join/bounce.py) and kept in Resources/RoyalWardrobe/
     // glow.bytes, about 3 MB for the whole map; no picture on any model, no lightmap. RoyalWardrobeLit.shader reads it for the room,
     // At() for whoever walks through it (the scene's ambient light, RoyalWardrobeLighting). Beside it lies contact.png (contact.py): the
-    // shade the standing things throw on the two walked floors, seen from above.
+    // shade the standing things throw on the two walked floors, seen from above; and near.bytes (corners.py): for every quarter of a metre how
+    // far away the nearest surface is. The shader looks from each point a little out into the room and upward in it: corners, shelves, folds and
+    // what lies under a gallery are darker, though hardly any of the room's three hundred lamps casts a shadow.
     //
     // The file: "RWG1", the cells along x, y, z and the kinds of lamps (4 ints: 1, all lamps together, or every layer of lamps.txt by
     // itself for trying them out), a cell's size and the first one's corner in the section's frame (4 floats); what is seen of the
     // chandeliers (a byte a cell, x running first, then y, then z); and for each kind the light (3 halves a cell) and its way (3 signed
     // bytes a cell, 127: all of it comes from there).
+    // near.bytes: "RWN1", its cells along x, y, z (3 ints), a cell's size, the first one's corner and how far away 255 is (5 floats), and
+    // deflated a byte a cell.
     public sealed class RoyalWardrobeGlow
     {
-        const string File = "RoyalWardrobe/glow", Contact = "RoyalWardrobe/contact";
+        const string File = "RoyalWardrobe/glow", Contact = "RoyalWardrobe/contact", Near = "RoyalWardrobe/near";
         static readonly int GlowId = Shader.PropertyToID("_RwGlow"), WayId = Shader.PropertyToID("_RwWay"), CornerId = Shader.PropertyToID("_RwCorner"),
-                            SizeId = Shader.PropertyToID("_RwSize"), ContactId = Shader.PropertyToID("_RwContact");
+                            SizeId = Shader.PropertyToID("_RwSize"), ContactId = Shader.PropertyToID("_RwContact"), NearId = Shader.PropertyToID("_RwNear"),
+                            NearCornerId = Shader.PropertyToID("_RwNearCorner"), NearSizeId = Shader.PropertyToID("_RwNearSize");
 
         /// <summary>How far before a surface its light is read (cells): not inside the wall it belongs to.</summary>
         const float Before = .7f;
@@ -40,7 +47,8 @@ namespace ChessFight.PawnRush
         readonly sbyte[][] ways;
         readonly Vector3[] glow, way;     // the kinds together, as Mix weighed them
         readonly Texture2D contact;
-        Texture3D glowPicture, wayPicture;
+        Texture3D glowPicture, wayPicture, nearPicture;
+        Vector4 nearCorner, nearSize;
 
         /// <summary>How little of a nook every cell is (255: none), as the last Mix found it.</summary>
         public byte[] Nooks { get; private set; }
@@ -78,6 +86,27 @@ namespace ChessFight.PawnRush
             glow = new Vector3[n];
             way = new Vector3[n];
             contact = Resources.Load<Texture2D>(Contact);
+            var near = Resources.Load<TextAsset>(Near);
+            if (near == null) return;
+            ReadNear(near.bytes);
+            Resources.UnloadAsset(near);
+        }
+
+        void ReadNear(byte[] b)
+        {
+            if (b.Length < 36 || b[0] != 'R' || b[1] != 'W' || b[2] != 'N' || b[3] != '1') throw new FormatException(Near);
+            int x = BitConverter.ToInt32(b, 4), y = BitConverter.ToInt32(b, 8), z = BitConverter.ToInt32(b, 12), at = 0;
+            float cell = BitConverter.ToSingle(b, 16);
+            nearCorner = new Vector4(BitConverter.ToSingle(b, 20), BitConverter.ToSingle(b, 24), BitConverter.ToSingle(b, 28), BitConverter.ToSingle(b, 32));
+            nearSize = new Vector4(x * cell, y * cell, z * cell, 0f);
+            var cells = new byte[x * y * z];
+            using (var packed = new DeflateStream(new MemoryStream(b, 36, b.Length - 36), CompressionMode.Decompress))
+                for (int n; at < cells.Length && (n = packed.Read(cells, at, cells.Length - at)) > 0;) at += n;
+            if (at != cells.Length) throw new FormatException(Near);
+            nearPicture = new Texture3D(x, y, z, GraphicsFormat.R8_UNorm, TextureCreationFlags.None)
+                { name = "Royal wardrobe near things", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, hideFlags = HideFlags.DontSave };
+            nearPicture.SetPixelData(cells, 0);
+            nearPicture.Apply(false, true);
         }
 
         static float Brightness(Vector3 c) => .2126f * c.x + .7152f * c.y + .0722f * c.z;
@@ -147,6 +176,10 @@ namespace ChessFight.PawnRush
             Shader.SetGlobalVector(CornerId, new Vector4(Corner.x, Corner.y, Corner.z, Before * Cell));
             Shader.SetGlobalVector(SizeId, new Vector4(X * Cell, Y * Cell, Z * Cell, contact != null ? 1f : 0f));
             if (contact != null) Shader.SetGlobalTexture(ContactId, contact);
+            Shader.SetGlobalVector(NearCornerId, nearPicture != null ? nearCorner : Vector4.zero);
+            if (nearPicture == null) return;
+            Shader.SetGlobalVector(NearSizeId, nearSize);
+            Shader.SetGlobalTexture(NearId, nearPicture);
         }
 
         /// <summary>The light at a place of the section's frame: what comes from all round on the average, and the way most of it comes from (its
@@ -194,7 +227,8 @@ namespace ChessFight.PawnRush
         {
             if (glowPicture != null) UnityEngine.Object.Destroy(glowPicture);
             if (wayPicture != null) UnityEngine.Object.Destroy(wayPicture);
-            glowPicture = wayPicture = null;
+            if (nearPicture != null) UnityEngine.Object.Destroy(nearPicture);
+            glowPicture = wayPicture = nearPicture = null;
         }
     }
 }

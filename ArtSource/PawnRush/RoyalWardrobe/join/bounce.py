@@ -6,7 +6,8 @@ what lies beside it. Nothing is painted on a model, and lamps, shadows and refle
     python bounce.py [rays]          <work>/game/glow.npz, and <work>/game/look/glow.jpg to look at; about two minutes
 
 Rays go out from the middle of every cell in all directions; what they meet gives back the light that falls on it, first the lamps' (with shadows), then the lamps'
-and what the round before found there. Kept apart for every kind of lamp (lamps.LAYERS), so that the game can be tried with one kind stronger or weaker.
+and what the round before found there. Kept apart for every kind of lamp (lamps.LAYERS), so that the game can be tried with one kind stronger or weaker,
+and so that a change of a kind's strength or colour in lamps.py needs no new reckoning (unity.py glow).
 """
 
 import multiprocessing as mp
@@ -250,7 +251,7 @@ def main(rays=384):
         glows.append(a)
         all_ways.append(w)
         print("%-18s the lamps %.3f, given back %.3f (all triangles, by their size)" % (name, *(np.average(x.mean(1), weights=s.size) for x in (lit[k], more))), flush=True)
-    np.savez(out("glow.npz"), glow=np.float32(glows), way=np.float32(all_ways), open=open_.astype(np.float32), ok=ok3, low=LOW, cell=CELL)
+    np.savez(out("glow.npz"), glow=np.float32(glows), way=np.float32(all_ways), open=open_.astype(np.float32), ok=ok3, low=LOW, cell=CELL, kinds=np.array(KINDS), made=np.float32([Lamps.power(k) for k in KINDS]))
     print("glow.npz: %.0f s" % (time.time() - t), flush=True)
     look(np.sum(glows, 0), open_)
 

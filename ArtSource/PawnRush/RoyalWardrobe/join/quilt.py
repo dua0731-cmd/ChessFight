@@ -17,7 +17,7 @@ from where import out
 
 import soup as S
 
-WIDE, TALL, DEEP = 1.5, 1.66, 0.30  # a pillow from button to button along the lid and up it, how deep its seams lie (metres)
+WIDE, TALL, DEEP = 1.5, 1.66, 0.40  # a pillow from button to button along the lid and up it, how deep its seams lie (metres)
 EDGE = 0.67  # how far the velvet ends before the chest's end
 CORD = (0.085, 0.05, 0.20)  # the corded seam all round it: its half thickness, how far inside the velvet's edge it lies, how far behind the pillows' crest
 FOOT, HEAD, CORNER = 8.67, 14.45, 0.9  # the velvet's lower and upper edge, its upper corners' radius, at a chest whose walls' top lies at 8.4
@@ -90,7 +90,7 @@ def sheet(size=1024):
     n[..., :2] += small[..., :2] / np.maximum(small[..., 2:], 0.3)
     n /= np.linalg.norm(n, axis=2, keepdims=True)
     pic = C.linear(np.asarray(Image.fromarray(base).resize((size, size), Image.LANCZOS)))
-    shade = 0.34 + 0.66 * np.clip(h / 0.55, 0, 1) ** 0.7
+    shade = 0.2 + 0.8 * np.clip(h / 0.65, 0, 1) ** 0.75
     return C.srgb8(pic * shade[..., None]), ((n * 0.5 + 0.5) * 255 + 0.5).astype(np.uint8)
 
 
