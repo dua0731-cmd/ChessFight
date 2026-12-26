@@ -5,7 +5,8 @@
 Models: Assets/Resources/RoyalWardrobe/Models/<book>.fbx and LOD/<book>_LOD1.fbx, every model an object of its name (hall.py, course.py); slots are named
 "RW | <material>". Pictures: Assets/Art/RoyalWardrobe/Textures. The robe on the ironing board: robe.bytes (robe.py; RoyalWardrobeRobe.cs reads it). The table:
 Assets/Resources/RoyalWardrobe/dressing.txt (RoyalWardrobeDressing.cs reads it). The light: lamps.txt (lamps.py; RoyalWardrobeLighting.cs) and glow.bytes, what
-the room itself gives back (bounce.py; RoyalWardrobeGlow.cs), contact.png and near.bytes, the shade things throw on one another (contact.py, corners.py). A file whose content did not change is left alone, so that git and Unity see only what is new.
+the room itself gives back (bounce.py; RoyalWardrobeGlow.cs), contact.png and near.bytes, the shade things throw on one another and what the polished floors mirror
+(contact.py, corners.py). A file whose content did not change is left alone, so that git and Unity see only what is new.
 """
 
 import hashlib
@@ -17,6 +18,7 @@ from io import BytesIO
 
 import atlas as A
 import bpy
+import corners
 import course as W
 import hall as H
 import lamps as Lamps
@@ -53,7 +55,7 @@ TILES = {
 }
 # RoyalWardrobeLit.shader, _SpecColor: from how near a lamp burns at most, how much of the lamps' own highlights shows, how much of the room is mirrored straight on,
 # whether it is a lit glass ball. On the polished floors the lamps would stand as single white spots: they show the room instead.
-POLISHED = {"floor": (0.8, 0.7, 0.07, 0), "marble_cream": (0.8, 0.7, 0.08, 0)}
+POLISHED = {"floor": (0.8, 0.7, 0.14, 0), "marble_cream": (0.8, 0.7, 0.12, 0)}
 BY_ITS_LAMPS = (8.0, 1, 0, 0)  # a chandelier, a wall light, the shade of a closet's lamp: their own lamps hang among or right beside them
 BALL = (0.8, 0.5, 0, 1)
 STONES = ("wall", "lanes", "chamber", "things")  # the books with jewels, pearls or glass in them: a clear skin over it costs a little
@@ -419,13 +421,15 @@ def contact():
 
 
 def near():
-    """what corners.py measured, as RoyalWardrobeGlow.cs reads it (the file's shape stands there), Unity's z: north"""
+    """what corners.py measured and what the polished floors mirror, as RoyalWardrobeGlow.cs reads it (the file's shape stands there), Unity's z: north"""
     z = np.load(out("corners.npz"))
-    d, low, cell = z["near"][::-1], z["low"], float(z["cell"])
+    d, low, cell = np.stack([z["near"], z["past"]])[:, ::-1], z["low"], float(z["cell"])
+    light = corners.shown()[::-1].clip(0, 60).astype(np.float16).view(np.uint16).astype(np.uint32)
+    light = light[..., 0] >> 4 | (light[..., 1] >> 4) << 11 | (light[..., 2] >> 5) << 22  # B10G11R11
     pack = zlib.compressobj(9, zlib.DEFLATED, -15)
-    head = np.int32(d.shape[::-1]).tobytes() + np.float32([cell, low[0], low[1], -(low[2] + d.shape[0] * cell), float(z["far"])]).tobytes()
+    head = np.int32([*d.shape[:0:-1], *light.shape[::-1]]).tobytes() + np.float32([cell, low[0], low[1], -(low[2] + d.shape[1] * cell), float(z["far"])]).tobytes()
     path = GAME + "/near.bytes"
-    write(path, b"RWN1" + head + pack.compress(np.ascontiguousarray(d).tobytes()) + pack.flush())
+    write(path, b"RWN2" + head + b"".join(pack.compress(np.ascontiguousarray(a).tobytes()) for a in (d[0], d[1], light)) + pack.flush())
     meta(path, "text")
     folders(path)
     print("near.bytes %.1f MB" % (os.path.getsize(os.path.join(REPO, path)) / 1e6))

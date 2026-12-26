@@ -126,6 +126,10 @@ Shader "ChessFight/Royal Wardrobe/Candle Flame"
                 float3 p = TransformObjectToWorld(v.positionOS.xyz) + o.normalWS * _GlowWide;
                 o.positionCS = TransformWorldToHClip(p);
                 o.viewWS = GetWorldSpaceViewDir(p);
+                // as deep as it would lie half a metre nearer: the wall or the vault behind a flame does not cut into its glow
+                float far = o.positionCS.w, nearer = max(far - 1.2 * _GlowWide, 0.5 * far);
+                float4 there = TransformWorldToHClip(GetCameraPositionWS() + (p - GetCameraPositionWS()) * (nearer / max(far, 1e-3)));
+                o.positionCS.z = there.z / there.w * far;
                 return o;
             }
 

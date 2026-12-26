@@ -117,7 +117,7 @@ def checker(squares=8, seed=5):
         for x in range(squares):
             m = np.roll(sheets[(x + y) % 2], r.integers(0, SIZE, 2), (0, 1))[:size, :size]
             m = np.rot90(m, r.integers(0, 4))
-            to = (np.array((226, 187, 162)), np.array((27, 62, 105)))[(x + y) % 2]
+            to = (np.array((212, 200, 184)), np.array((40, 84, 114)))[(x + y) % 2]
             c = C.linear(m)
             c = C.linear(to) * (c / np.median(c, (0, 1))) * k * r.uniform(0.94, 1.05)
             out[y * size : (y + 1) * size, x * size : (x + 1) * size] = C.srgb8(c)

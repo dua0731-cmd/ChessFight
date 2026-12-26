@@ -4,6 +4,7 @@ The game reads it as a small 3D picture (RoyalWardrobeGlow.cs, RoyalWardrobeLit.
 what lies beside it. Nothing is painted on a model, and lamps, shadows and reflections stay the game's own.
 
     python bounce.py [rays]          <work>/game/glow.npz, and <work>/game/look/glow.jpg to look at; about two minutes
+                                     <work>/game/shown.npz: what every surface looks like in that light, for the polished floors to mirror (corners.py)
 
 Rays go out from the middle of every cell in all directions; what they meet gives back the light that falls on it, first the lamps' (with shadows), then the lamps'
 and what the round before found there. Kept apart for every kind of lamp (lamps.LAYERS), so that the game can be tried with one kind stronger or weaker,
@@ -240,7 +241,7 @@ def main(rays=384):
     shape = (nz, ny, nx)
     ok3 = ok.reshape(shape)
     open_ = filled((seen / np.maximum(most, 1e-6)).reshape(*shape, 1), ok3)[..., 0]
-    glows, all_ways = [], []
+    glows, all_ways, looks = [], [], []
     before = (s.mid + s.n * CELL * 0.7 - LOW) / CELL - 0.5
     for k, name in enumerate(KINDS):
         glow, way, more = np.zeros((len(cells), 3), np.float32), np.zeros((len(cells), 3), np.float32), np.zeros_like(s.colour)
@@ -250,9 +251,11 @@ def main(rays=384):
             read(a, w, before.astype(np.float32), s.n, more)
         glows.append(a)
         all_ways.append(w)
+        looks.append((s.colour * (lit[k] + more)).astype(np.float16))
         print("%-18s the lamps %.3f, given back %.3f (all triangles, by their size)" % (name, *(np.average(x.mean(1), weights=s.size) for x in (lit[k], more))), flush=True)
     np.savez(out("glow.npz"), glow=np.float32(glows), way=np.float32(all_ways), open=open_.astype(np.float32), ok=ok3, low=LOW, cell=CELL, kinds=np.array(KINDS), made=np.float32([Lamps.power(k) for k in KINDS]))
-    print("glow.npz: %.0f s" % (time.time() - t), flush=True)
+    np.savez(out("shown.npz"), mid=s.mid, n=np.float16(s.n), size=s.size.astype(np.float32), looks=np.stack(looks), kinds=np.array(KINDS), made=np.float32([Lamps.power(k) for k in KINDS]))
+    print("glow.npz, shown.npz: %.0f s" % (time.time() - t), flush=True)
     look(np.sum(glows, 0), open_)
 
 

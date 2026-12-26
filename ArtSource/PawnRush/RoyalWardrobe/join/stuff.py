@@ -33,7 +33,7 @@ STUFF = {
     "wool": ((205, 250, 0.20, 1.01, 0.06, 0.80), (56, 68, 104), 0.0, 0.9, 0.35),
     "grey": ((0, 360, 0.0, 0.36, 0.15, 0.95), (141, 138, 144), 0.0, 0.9, 0.3),
     "rose": ((330, 364, 0.10, 0.58, 0.45, 1.01), None, 0.0, 0.08, 0.0),
-    "starch": ((0, 360, 0.0, 0.13, 0.55, 1.01), (248, 214, 186), 0.0, 0.8, 0.2),  # the maid's cap and apron
+    "starch": ((0, 360, 0.0, 0.13, 0.55, 1.01), (244, 212, 198), 0.0, 0.8, 0.2),  # the maid's cap and apron
     "dress": ((222, 262, 0.10, 0.60, 0.07, 0.45), (40, 46, 84), 0.0, 0.85, 0.3),
     "enamel_red": ((336, 366, 0.60, 1.01, 0.15, 1.01), (132, 18, 36), 0.0, 0.16, 0.0),  # the orbs of the scepter and the staff
     "lustre": ((0, 62, 0.0, 0.24, 0.62, 1.01), (250, 230, 216), 0.35, 0.2, 0.0),  # pearls
@@ -298,7 +298,7 @@ def rosy(base, new, places):
     """the maid's face and hands, nearer to the concept art's peach than to ivory, and her two cheeks: the generator left those a pale lilac, which the room's blue shade
     turns grey; the concept art's are a warm coral"""
     skin = share(C.hsv(base), (0, 70, 0.15, 0.5, 0.45, 1.01))[..., None]
-    new = C.srgb8(C.linear(new) * (1 - skin * np.float32([0.0, 0.16, 0.26])))
+    new = C.srgb8(C.linear(new) * (1 - skin * np.float32([0.08, 0.36, 0.36])))
     h, s, _ = C.hsv(base)
     lo, hi = np.nanmin(places, (0, 1)), np.nanmax(places, (0, 1))
     u = (places - lo) / (hi - lo)

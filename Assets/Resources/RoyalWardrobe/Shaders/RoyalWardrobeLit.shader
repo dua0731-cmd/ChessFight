@@ -7,6 +7,8 @@
 //                              pictures are not there, it is the scene's own ambient light.
 //   the shade things stand in  on the two walked floors, from a picture of them seen from above (contact.py); and everywhere, from how near
 //                              the next surface is a little further out into the room and overhead (corners.py): shelves, corners, folds
+//   what polish mirrors        a floor: what stands there on the way its mirror looks, followed through the same picture, in that thing's own light;
+//                              everything else: the room, as far as nothing near stands before it
 //   velvet                     its pile catches the light where one looks along it (the metal picture's green)
 //   jewels and glass           a hard clear skin over a stone the light goes into and comes out of on its far side (its blue): the
 //                              tiara's look the user liked on 12-26 ("보석 쉐이더가 엄청 예뻤고"); and its far facets send the room back
@@ -85,7 +87,8 @@ Shader "ChessFight/Royal Wardrobe/Lit"
             TEXTURE2D(_RwContact);      // the two walked floors seen from above, 48 x 192 m: how much of the room over them is free; red: down in the hall, green: the lanes
             float4x4 _RwToRoom;         // the world -> the room's frame (metres)
             float4 _RwCorner, _RwSize;  // the pictures' corner in that frame, their size; _RwCorner.w: how far before a surface they are read, _RwSize.w: _RwContact is there
-            TEXTURE3D(_RwNear);         // how far away the nearest standing surface is, 1: _RwNearCorner.w metres or more
+            TEXTURE3D(_RwNear);         // how far away the nearest standing surface is, 1: _RwNearCorner.w metres or more; green: the same without the polished floors
+            TEXTURE3D(_RwShown);        // the same box: what stands there looks like in the lamps' light
             float4 _RwNearCorner, _RwNearSize; // that picture's corner in the room's frame and its size; _RwNearCorner.w 0: it is not there
             float4 _RwShade;            // x: how dark corners are, y: how dark it is under things
             float4 _RwTune;             // x: the bounced light's strength (0: no pictures), y: how much darker nooks dull a reflection, z: velvet, w: jewels
@@ -125,16 +128,56 @@ Shader "ChessFight/Royal Wardrobe/Lit"
                 return (half3)(glow.rgb * (_RwTune.x * (a + (1.0 - a) * (p + 1.0) * pow(q, p))));
             }
 
+            // Places and ways from here on: in the picture's box (metres), m: the surface's way without its relief.
+            half2 NearBy(float3 at)
+            {
+                return (half2)(SAMPLE_TEXTURE3D_LOD(_RwNear, sampler_LinearClamp, at / _RwNearSize.xyz, 0).rg * _RwNearCorner.w);
+            }
+
             half NearAt(float3 at)
             {
-                return (half)(SAMPLE_TEXTURE3D_LOD(_RwNear, sampler_LinearClamp, at / _RwNearSize.xyz, 0).r * _RwNearCorner.w);
+                return NearBy(at).r;
+            }
+
+            half3 ShownAt(float3 at)
+            {
+                return (half3)SAMPLE_TEXTURE3D_LOD(_RwShown, sampler_LinearClamp, at / _RwNearSize.xyz, 0).rgb;
+            }
+
+            // What a polished floor's mirror meets on its way through the room, and its light; a: 0 when nothing stands there.
+            half4 Met(float3 at, float3 way)
+            {
+                float t = 0.15;
+                [loop] for (int i = 0; i < 26; i++)
+                {
+                    float3 p = at + way * t;
+                    if (any(p < 0.0) || any(p > _RwNearSize.xyz)) break;
+                    float d = NearBy(p).g;
+                    if (d < 0.14)
+                    {
+                        // the further away, the more of its height runs together: no floor is flat like glass
+                        float3 high = float3(0.0, clamp(t * 0.07, 0.1, 0.8), 0.0);
+                        p += way * 0.12;
+                        return half4(0.4h * ShownAt(p) + 0.3h * (ShownAt(p + high) + ShownAt(p - high)), 1.0h);
+                    }
+                    t += max(d, 0.14);
+                }
+                return 0.0h;
+            }
+
+            // How much of what a surface mirrors comes past the things near it.
+            half Past(float3 at, float3 m, float3 way)
+            {
+                float rise = saturate(dot(way, m));
+                float3 far = float3(0.4, 1.0, 2.0), own = 0.1 + far * rise;     // so far from it that way has gone by then: a surface does not shade itself
+                float3 from = at + m * 0.1;
+                half3 d = half3(NearAt(from + way * far.x), NearAt(from + way * far.y), NearAt(from + way * far.z)) / (half3)min(own * 0.85, far * 0.5);
+                return saturate(min(d.x, min(d.y, d.z)));
             }
 
             // How much of the light comes to a place past the things that stand near it.
-            half Free(float3 positionWS, half3 n)
+            half Free(float3 at, float3 m)
             {
-                if (_RwTune.x <= 0.0 || _RwNearCorner.w <= 0.0) return 1.0h;
-                float3 m = mul((float3x3)_RwToRoom, (float3)n), at = mul(_RwToRoom, float4(positionWS, 1.0)).xyz - _RwNearCorner.xyz;
                 // an open wall is as far away as one has gone from it; whatever stands beside it is nearer
                 half3 about = saturate(half3(NearAt(at + m * 0.34) / 0.31h, NearAt(at + m * 0.8) / 0.75h, NearAt(at + m * 1.9) / 1.8h));
                 about = 1.0h - (1.0h - about) * half3(0.45, 0.35, 0.25);
@@ -221,14 +264,23 @@ Shader "ChessFight/Royal Wardrobe/Lit"
                 InitializeBRDFData(surface, skin.body);
                 skin.coat = CreateClearCoatBRDFData(surface, skin.body);
 
+                bool measured = _RwTune.x > 0.0 && _RwNearCorner.w > 0.0;
+                float3 place = mul(_RwToRoom, float4(inputData.positionWS, 1.0)).xyz - _RwNearCorner.xyz;
+                float3 m = mul((float3x3)_RwToRoom, normalize((float3)input.normalWS));
+
                 AmbientOcclusionFactor ao = CreateAmbientOcclusionFactor(inputData, surface);
                 half open, nook, clear;
                 half3 around = RoomLight(inputData.positionWS, n, open, nook, clear);
                 half fresnel = Pow4(away);
                 half3 mirrored = reflect(-v, n), plain = skin.body.specular + 0.045h * smoothstep(0.4h, 0.6h, surface.smoothness) * (1.0h - surface.metallic);
                 skin.body.specular = max(plain, _SpecColor.z);
+                float3 look = mul((float3x3)_RwToRoom, (float3)mirrored);
+                half past = 1.0h;
+                half4 met = 0.0h;
                 half3 shown;
-                if (_SpecColor.z > 0.0h)
+                if (measured && _SpecColor.z > 0.0h && m.y > 0.9) met = Met(place + m * 0.1, look);
+                else if (measured) past = Past(place, m, look);
+                if (_SpecColor.z > 0.0h && met.a < 1.0h)
                 {
                     // where the chandeliers are seen from, the floor shows them, however little light comes back to it from the walls
                     shown = 0.4h * GlossyEnvironmentReflection(mirrored, inputData.positionWS, skin.body.perceptualRoughness, open, inputData.normalizedScreenSpaceUV);
@@ -236,14 +288,19 @@ Shader "ChessFight/Royal Wardrobe/Lit"
                     shown += 0.3h * (GlossyEnvironmentReflection(low, inputData.positionWS, skin.body.perceptualRoughness, open, inputData.normalizedScreenSpaceUV)
                                      + GlossyEnvironmentReflection(high, inputData.positionWS, skin.body.perceptualRoughness, open, inputData.normalizedScreenSpaceUV));
                 }
-                else shown = GlossyEnvironmentReflection(mirrored, inputData.positionWS, skin.body.perceptualRoughness, nook, inputData.normalizedScreenSpaceUV);
+                else if (met.a > 0.0h) shown = met.rgb;
+                else
+                {
+                    shown = GlossyEnvironmentReflection(mirrored, inputData.positionWS, skin.body.perceptualRoughness, nook, inputData.normalizedScreenSpaceUV);
+                    if (past < 1.0h) shown = lerp(ShownAt(place + m * 0.1 + look * 0.7), shown, past);
+                }
                 shown *= 1.0h + 0.6h * surface.metallic; // the concept art's brass stands out from the dark wood it is set in
                 half3 c = EnvironmentBRDF(skin.body, around, shown, fresnel);
                 c += around * (skin.velvet + skin.inside * 0.4h);
             #if defined(_CLEARCOAT)
                 if (skin.coatMask > 0.0h)
                 {
-                    half3 onSkin = GlossyEnvironmentReflection(mirrored, inputData.positionWS, skin.coat.perceptualRoughness, nook, inputData.normalizedScreenSpaceUV);
+                    half3 onSkin = past * GlossyEnvironmentReflection(mirrored, inputData.positionWS, skin.coat.perceptualRoughness, nook, inputData.normalizedScreenSpaceUV);
                     half stone = smoothstep(0.45h, 0.7h, kind.y);
                     if (stone > 0.0h)
                     {
@@ -257,7 +314,7 @@ Shader "ChessFight/Royal Wardrobe/Lit"
                 c *= ao.indirectAmbientOcclusion;
                 half heart = facing * facing, over = saturate(mirrored.y * 0.5h + 0.5h);
                 half3 own = _EmissionColor.rgb * lerp(1.0h, 0.08h + 0.92h * over * over * over, surface.metallic) * lerp(surface.albedo, surface.albedo * (0.25h + 1.1h * heart) + 0.05h * heart * heart * heart, _SpecColor.w);
-                skin.body.specular = plain * _SpecColor.y;
+                skin.body.specular = plain * (_SpecColor.y * past);
                 // A chandelier is metres wide, not a point: from polished stone or lacquer it comes back as a soft glow, never as one small white spot. Metal keeps its
                 // sparks, and so does a stone's clear skin.
                 half broad = max(skin.body.roughness, 0.12h * (1.0h - surface.metallic));
@@ -310,7 +367,7 @@ Shader "ChessFight/Royal Wardrobe/Lit"
                 c += inputData.vertexLighting * skin.body.diffuse;
             #endif
 
-                c = c * (clear * Free(inputData.positionWS, (half3)normalize(input.normalWS))) + own;
+                c = c * (measured ? clear * Free(place, m) : clear) + own;
                 return half4(MixFog(c, inputData.fogCoord), 1.0h);
             }
             ENDHLSL
