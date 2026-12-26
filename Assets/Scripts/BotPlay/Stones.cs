@@ -4,10 +4,11 @@ using UnityEngine;
 namespace ChessFight.BotPlay
 {
     // Things to stand on over a depth, a leap from one to the next, that go by a clock or by none (R1152, 12-26): the chapel's
-    // floating dishes, its censers and its trumpets, the jewel workshop's sieves and grindstones. A person's piece over such things is
-    // tied to the very ones that person stood on at that very moment. Here the seconds yet are reckoned backwards from the far side,
-    // for each of them at every moment of the next few seconds, once for all bots; whoever stands on one asks which leap leaves the
-    // least (RoutePilot.Stones.cs). No Unity but its vectors: Tools/BotBench/stones.py crosses them some hundred times without a game.
+    // floating dishes, its censers and its trumpets, the jewel workshop's sieves and grindstones, the garden's leaning drums
+    // (GardenStones.cs). A person's piece over such things is tied to the very ones that person stood on at that very moment. Here the
+    // seconds yet are reckoned backwards from the far side, for each of them at every moment of the next few seconds, once for all
+    // bots; whoever stands on one asks which leap leaves the least (RoutePilot.Stones.cs). No Unity but its vectors:
+    // Tools/BotBench/stones.py crosses them some hundred times without a game (not the drums: how they lean only the game knows).
     public abstract class Stones
     {
         public const float Air = .68f;                // s that a leap on the level takes (measured on the ice pond's floes, 12-26)
@@ -76,6 +77,20 @@ namespace ChessFight.BotPlay
         public virtual float Keeps(int k) => 0f;      // m to the side of its middle that is as good a place as any
         public virtual float Breadth => 0f;           // m across it that one takes who is on it (0: he takes all of it)
         protected virtual float Early => .1f;         // s before one comes down on it that what is on it counts
+        protected virtual float Underway => .5f;      // s that the one it is running for already is better for that
+        protected virtual float RunMore => AirMore;   // m/s more than AirTop that the leap may need as long as it is still running up to it
+        // (tops that lean, the garden's drums:)
+        protected virtual bool Leans => false;        // its top is not as high everywhere: Nearest says how high
+        protected virtual float Sinks => 0f;          // m that a leap off its rim is lower for that, mostly
+        protected virtual float Lifts(float rises) => 0f;             // m higher that a leap gets off a top which rises so fast under whoever leaps
+        protected virtual float Climbs => 99f;        // m that a leap gets up at the most
+        protected virtual float Dares(int k, float up) => 0f;         // s that a leap off it is worse for going up so high: some fall short
+        protected virtual float Girth => 1.5f;        // m from its middle that one may be on it
+        public virtual Vector3 Slips(int k, double t) => default;     // m/s that whoever is on it slips down it, while itself it stays
+        protected virtual bool Forth => false;        // nobody goes back to one that he has behind him
+        protected virtual void Look(double t) { }     // once a frame, before anything else is asked
+        protected virtual void Foresee(int on, int to, Vector3 p, Vector3 own, double t) { }  // somebody there, at that speed on it, looks at that one
+        protected virtual float Floor(int k, Vector3 p, double t) => p.y;     // how high its top is there then
         public abstract bool Near(Vector3 p);         // feet there may be on it or before it: roughly, and at once
         public virtual int Places => 0;               // before the first of them: a rank behind the other, each across the lanes
         public virtual Vector3 Place(int i) => default;
@@ -112,6 +127,7 @@ namespace ChessFight.BotPlay
         {
             if (t == sliced) return;
             sliced = t;
+            Look(t);
             if (t < asked || t > asked + moments * Dt * .8) { Forget(); sliced = t; }
             if (todo < 0)
             {
@@ -171,7 +187,7 @@ namespace ChessFight.BotPlay
                     var v = (at[go1 + k] - p) * (Air / Dt) + Belt(k) * Air;
                     for (int j = 0; j < all; j++)
                     {
-                        if (j == k || Sets(j)) continue;
+                        if (j == k || Sets(j) || Forth && j < k && k < Count) continue;
                         var q = at[l3 + j] + (at[l4 + j] - at[l3 + j]) * .4f;
                         float dx = q.x - p.x - v.x, dz = q.z - p.z - v.z;
                         if (dx * dx + dz * dz > (Over(j) ? wide2 : reach2)) continue;
@@ -197,9 +213,10 @@ namespace ChessFight.BotPlay
             double t = n * (double)Dt, land = t + Air;
             var from = Nearest(k, q - v, t, Rim);
             var to = Nearest(j, from + v, land, Inside);
-            if (Barred(from, to, t + Air * .5)) return Never;
-            float dx = to.x - from.x - v.x, dz = to.z - from.z - v.z, m = Mathf.Sqrt(dx * dx + dz * dz), air = AirTo(to.y - from.y), most = Mathf.Min(Top + Ease * .5f * air, AirTop) * air - Spare;
-            return m > most ? Never : m > most - .5f ? (m - most + .5f) * (m - most + .5f) * 4f : 0f;
+            if (!Sets(k)) from.y -= Sinks;
+            if (to.y - from.y > Climbs - .08f || Barred(from, to, t + Air * .5)) return Never;
+            float up = to.y - from.y, dx = to.x - from.x - v.x, dz = to.z - from.z - v.z, m = Mathf.Sqrt(dx * dx + dz * dz), air = AirTo(up), most = Mathf.Min(Top + Ease * .5f * air, AirTop) * air - Spare;
+            return m > most ? Never : Dares(k, up) + (m > most - .5f ? (m - most + .5f) * (m - most + .5f) * 4f : 0f);
         }
 
         // ------------------------------------------------------------------ what a body asks
@@ -246,6 +263,11 @@ namespace ChessFight.BotPlay
         {
             air = AirTo(Where(k, t + Air).y - p.y);
             to = Nearest(k, p + v * air, t + air, Inside);
+            if (Leans)
+            {
+                air = AirTo(to.y - p.y);
+                to = Nearest(k, p + v * air, t + air, Inside);
+            }
             float dx = to.x - p.x - v.x * air, dz = to.z - p.z - v.z * air, ox = (to.x - p.x) / air - under.x, oz = (to.z - p.z) / air - under.z;
             fast = Mathf.Sqrt(ox * ox + oz * oz) - AirTop;
             return 2f * Mathf.Sqrt(dx * dx + dz * dz) / (air * air);
@@ -254,17 +276,16 @@ namespace ChessFight.BotPlay
         // What one does now on stone `on` (or before the first), there and at that speed: leap to `to` (run 0), run up that `way` for
         // that long to do it (`runs`: it is already running to that one: once under way it goes on with it), or neither (-1): as good
         // as nothing is lost by waiting. `cost`: s that those who are on a stone or on their way there are worth; `late`: s that it has
-        // waited too long already.
+        // waited too long already. `down`, `flies`: where the leap comes down and how long it is in the air.
         // (the runs finely at first: what one is running for must not fall between two of them)
-        static readonly float[] Runs = { 0f, .03f, .06f, .1f, .15f, .2f, .25f, .3f, .35f, .4f, .5f, .6f, .7f, .8f, 1f, 1.2f };
-        const float Slack = .3f, Underway = .5f;
+        static readonly float[] Runs = { 0f, .03f, .06f, .1f, .15f, .2f, .25f, .3f, .35f, .4f, .5f, .6f, .7f, .8f, 1f, 1.2f, 1.5f };
+        const float Slack = .3f, AirMore = .3f;       // (m/s more than AirTop that a leap may need which one is running for already)
         const float Stops = .12f;                     // s of its speed that a body slides on when it stops (.085 measured), and before it does
-        const float AirMore = .3f;                    // m/s more than AirTop that a leap may need which one is running for already
         const float Tardy = .4f;                      // of what a moment's delay costs
 
-        public int Choose(int on, Vector3 p, Vector3 v, double t, int runs, Func<int, float> cost, float late, out float run, out Vector3 way, out Vector3 down)
+        public int Choose(int on, Vector3 p, Vector3 v, double t, int runs, Func<int, float> cost, float late, out float run, out Vector3 way, out Vector3 down, out float flies)
         {
-            run = 0f;
+            run = flies = 0f;
             way = down = default;
             int which = -1, all = All;
             var c = Where(on, t);
@@ -283,17 +304,19 @@ namespace ChessFight.BotPlay
             float outside = Mathf.Max(.0025f, out0.x * out0.x + out0.z * out0.z + .001f);
             for (int k = 0; k < all; k++)
             {
-                if (k == on || Sets(k)) continue;
+                if (k == on || Sets(k) || Forth && k < on && on < Count) continue;
                 var d = (Over(k) ? Nearest(k, p, t, Rim) : Where(k, t)) - p;
-                if (d.x * d.x + d.z * d.z > (Reach + 1.5f) * (Reach + 1.5f)) continue;
+                if (d.x * d.x + d.z * d.z > (Reach + Girth) * (Reach + Girth)) continue;
                 float crowd = cost == null ? 0f : cost(k), more = k == runs ? Underway : 0f;
                 if (crowd > 50f) continue;
                 float had = 0f;
                 bool brink = false;
+                Foresee(on, k, p, own, t);
                 for (int i = 0; i < Runs.Length && !brink; i++)
                 {
                     float r = Runs[i];
                     Vector3 from = p, w = v, dir = default, under = v - own;
+                    if (r == 0f && Leans && on < Count) from.y += Lofts(on, p, v, t);
                     if (r > 0f)
                     {
                         if (!RunUp(on, k, p, own, c, t, r, outside, out from, out w, out under, out dir))
@@ -319,19 +342,21 @@ namespace ChessFight.BotPlay
                     // (once it runs it goes on with it: at the edge there is no stopping any more)
                     bool goes = k == runs;
                     float needs = Needs(k, from, w, under, go, out var to, out float air, out float fast), most = (r > 0f ? Ease : Pull) + (goes ? 1.5f : 0f);
+                    if (to.y - from.y > Climbs + (goes ? .1f : 0f)) continue;
                     // (nor does it call off a leap at the limit of what it can for a hand's breadth: it lands so much nearer the edge)
-                    float over = fast - (goes ? AirMore : 0f);
+                    float over = fast - (!goes ? 0f : r > 0f ? RunMore : AirMore);
                     if (over > 0f) needs += 20f + 10f * over;
                     if (needs >= (must ? 60f : most)) continue;
                     if (Lost(k, go + air - (goes ? Early - .04f : Early), go + air + Rests) || Barred(from, to, go + air * .5)) continue;
                     double ready = go + air + Rests;
-                    float yet = Left(k, ready), left = r + air + Rests + Leapt + yet + Tardy * (Left(k, ready + Dt) + Dt - yet) + needs * .1f + crowd - more + (needs >= most ? 20f + needs * 3f : 0f);
+                    float yet = Left(k, ready), left = r + air + Rests + Leapt + yet + Tardy * (Left(k, ready + Dt) + Dt - yet) + needs * .1f + crowd - more + Dares(on, to.y - from.y) + (needs >= most ? 20f + needs * 3f : 0f);
                     if (left >= best) continue;
                     best = left;
                     which = k;
                     run = r;
                     way = dir;
                     down = to;
+                    flies = air;
                 }
             }
             return which;
@@ -343,11 +368,18 @@ namespace ChessFight.BotPlay
         {
             double go = t + r;
             // (where the stone will have carried it by then, and how fast)
-            var moved = Where(on, go) - c + Belt(on) * r;
+            var moved = Where(on, go) - c + (Belt(on) + (Slips(on, t) + Slips(on, go)) * .5f) * r;
             under = Carried(on, p + moved, go);
             var at = p + moved + under * Air;
             dir = Nearest(k, at, go + Air, Inside) - at;
             dir.y = 0f;
+            // (a round top: not straight at the other, but to where the two come nearest)
+            if (Leans && on < Count)
+            {
+                var rim = Nearest(on, Where(k, go), go, Rim) - p - moved;
+                rim.y = 0f;
+                if (rim.x * rim.x + rim.z * rim.z > .64f) dir = rim;
+            }
             dir *= 1f / Mathf.Max(.01f, Mathf.Sqrt(dir.x * dir.x + dir.z * dir.z));
             var then = own + dir * (Run * r);
             float s = Mathf.Sqrt(then.x * then.x + then.z * then.z);
@@ -357,9 +389,13 @@ namespace ChessFight.BotPlay
             float up = Mathf.Min(r, Mathf.Sqrt(gain.x * gain.x + gain.z * gain.z) / Run);
             from = p + moved + (own + then) * (.5f * up) + then * (r - up);
             w = then + under;
+            from.y = Floor(on, from, go) + (Leans && on < Count ? Lofts(on, from, w, go) : 0f);
             var edge = Nearest(on, from, go, Rim * .5f) - from;
             return edge.x * edge.x + edge.z * edge.z <= outside;
         }
+
+        // m that a leap from there gets higher for what its top does under whoever comes there at that speed: down a slope it starts downwards.
+        float Lofts(int on, Vector3 p, Vector3 v, double t) => Lifts((Floor(on, p, t) - Floor(on, p - v * .1f, t - .1)) * 10f);
 
         // Where it waits on a stone: in its middle, or off what is on one side of it, or beside that where it is broad; once it knows
         // where it goes next, a little to the far side for the run-up.

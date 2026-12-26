@@ -17,7 +17,7 @@ namespace ChessFight.BotPlay
         const double StonePatience = 6.0, StoneLine = 10.0;     // s on one of them, and before them, after which going counts for more and more
         const float StoneSwaps = 3f;                  // s that a leap is worse when somebody comes the other way
         double stoneAt = -1, stoneLands, stoneAsk, stoneLook, stoneSince, stoneAside;
-        float stoneShift, stoneFrame;                 // m to the side that it goes round others; s from one look to the next
+        float stoneShift, stoneFrame, stoneUp;        // m to the side that it goes round others; s from one look to the next; m that its leap goes up
         bool stoneHop, stoneRuns;
         Func<int, float> stoneCost;
 
@@ -35,7 +35,7 @@ namespace ChessFight.BotPlay
 
         void TellStone(string what, Vector3 f, double T) =>
             world.Line("route_stone")?.S("bot", name).S("what", what).I("on", stoneOn).I("to", stoneTo).I("seat", stoneSeat).F("s", (float)(T - deviceFrom), "0.#")
-                 .F("left", stoneOn >= 0 ? passage.S.Left(stoneOn, T) : -1f, "0.#").V("vel", vel).V("pos", f).End();
+                 .F("left", stoneOn >= 0 ? passage.S.Left(stoneOn, T) : -1f, "0.#").F("up", stoneUp, "0.##").V("vel", vel).V("pos", f).End();
 
         // True: nothing else steers now.
         bool OnStones(ref PawnInput input, double T, float dt, ref bool jumped)
@@ -160,9 +160,9 @@ namespace ChessFight.BotPlay
             Waiting = true;
             if (StonesOn(ref input, on, f, T, ref jumped)) return;
             var own = Flat(s.Waits(on, f + Aside(s, on, f, T), T) - f);
-            // (its top runs under it: against that)
-            var hold = -s.Belt(on);
-            Move(ref input, (own.magnitude > .12f ? Vector3.ClampMagnitude(own * 4f, 2f) : Vector3.zero) + hold, false);
+            // (its top runs under it, or leans: against that)
+            var slips = s.Slips(on, T);
+            Move(ref input, (own.magnitude > .12f ? Vector3.ClampMagnitude(own * 4f, 2f) : Vector3.zero) - s.Belt(on) - slips, slips.sqrMagnitude > 1f && own.sqrMagnitude > .5f);
             int j = s.Next(on, T, out _);
             if (j >= 0) input.aim = Flat(s.Where(j, T) - f).normalized;
         }
@@ -256,7 +256,8 @@ namespace ChessFight.BotPlay
             stoneLook = T + StoneThink;
             stoneCost ??= StoneCost;
             int to = s.Choose(from, f, Flat(vel), T, stoneRuns ? stoneTo : -1, stoneCost,
-                Mathf.Max(0f, (float)(T - stoneSince - (stoneOn >= 0 ? StonePatience : StoneLine))), out float run, out var way, out _);
+                Mathf.Max(0f, (float)(T - stoneSince - (stoneOn >= 0 ? StonePatience : StoneLine))), out float run, out var way, out var down, out float flies);
+            stoneUp = to < 0 ? 0f : down.y - f.y;
             if (to < 0)
             {
                 if (stoneRuns) TellStone("stop", f, T);
@@ -278,7 +279,7 @@ namespace ChessFight.BotPlay
             stoneRuns = false;
             stoneHop = true;
             stoneAt = T;
-            stoneLands = T + Stones.AirTo(s.Where(to, T + Stones.Air).y - f.y);
+            stoneLands = T + flies;
             input.jump = jumped = true;
             Leaps++;
             TellStone("hop", f, T);

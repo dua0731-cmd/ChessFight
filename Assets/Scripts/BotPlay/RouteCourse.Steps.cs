@@ -56,6 +56,12 @@ namespace ChessFight.BotPlay
                 Passages.Add(new Passage(new TrumpetStones(), chapel));
                 Passages.Add(new Passage(new CenserStones(), chapel));
             }
+            var drums = section.GetComponentsInChildren<GardenDrumDip>(true);
+            if (drums.Length == RoyalWaterGardenBuilder.PlatformCount)
+            {
+                Array.Sort(drums, (a, b) => a.transform.position.x.CompareTo(b.transform.position.x));
+                Passages.Add(new Passage(new DrumStones(drums, Origin)));
+            }
             if (section.GetComponentInChildren<SwingingSieve>(true) != null) Passages.Add(new Passage(new SieveStones()));
             if (section.GetComponentInChildren<GrindstoneTop>(true) != null)
                 for (int row = 0; row < 2; row++) Passages.Add(new Passage(new GrindStones(row)));
