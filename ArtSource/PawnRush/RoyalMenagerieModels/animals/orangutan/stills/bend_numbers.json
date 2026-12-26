@@ -1,0 +1,231 @@
+{
+ "rest": {
+  "sit": {
+   "seat": 0.537,
+   "head_top": 5.315,
+   "sitting_height": 4.778,
+   "front": -1.635,
+   "lowest": -0.51
+  },
+  "palms": {
+   "l": {
+    "centre": [
+     3.4,
+     -0.33,
+     1.57
+    ],
+    "span_x": 1.99,
+    "span_y": 2.1
+   },
+   "r": {
+    "centre": [
+     -3.25,
+     -0.39,
+     1.49
+    ],
+    "span_x": 2.1,
+    "span_y": 1.61
+   }
+  }
+ },
+ "sit_drop": 1.14,
+ "sit_folded": {
+  "stretch": {
+   "p99": 2.01,
+   "max": 8.18,
+   "max_at": [
+    [
+     0.84,
+     0.7,
+     0.8
+    ],
+    "thigh_l"
+   ],
+   "p1": 0.56,
+   "min": 0.12,
+   "min_at": [
+    [
+     -1.12,
+     0.27,
+     1.05
+    ],
+    "thigh_r"
+   ]
+  },
+  "sit": {
+   "seat": 0.037,
+   "head_top": 4.167,
+   "sitting_height": 4.13,
+   "front": -3.398,
+   "lowest": 0.02
+  }
+ },
+ "offer_palms": {
+  "stretch": {
+   "p99": 1.8,
+   "max": 8.32,
+   "max_at": [
+    [
+     -1.0,
+     0.35,
+     4.36
+    ],
+    "clavicle_r"
+   ],
+   "p1": 0.61,
+   "min": 0.12,
+   "min_at": [
+    [
+     -1.12,
+     0.27,
+     1.05
+    ],
+    "thigh_r"
+   ]
+  },
+  "sit": {
+   "seat": 0.037,
+   "head_top": 4.167,
+   "sitting_height": 4.13,
+   "front": -5.036,
+   "lowest": 0.02
+  },
+  "palms": {
+   "l": {
+    "centre": [
+     1.75,
+     -2.85,
+     1.67
+    ],
+    "span_x": 1.92,
+    "span_y": 2.48
+   },
+   "r": {
+    "centre": [
+     -1.67,
+     -2.85,
+     1.86
+    ],
+    "span_x": 1.69,
+    "span_y": 2.07
+   }
+  }
+ },
+ "cup_grip": {
+  "stretch": {
+   "p99": 2.59,
+   "max": 13.6,
+   "max_at": [
+    [
+     4.27,
+     -1.23,
+     1.09
+    ],
+    "hand_l"
+   ],
+   "p1": 0.55,
+   "min": 0.12,
+   "min_at": [
+    [
+     -1.12,
+     0.27,
+     1.05
+    ],
+    "thigh_r"
+   ]
+  },
+  "sit": {
+   "seat": 0.037,
+   "head_top": 4.167,
+   "sitting_height": 4.13,
+   "front": -4.664,
+   "lowest": 0.02
+  },
+  "palms": {
+   "l": {
+    "centre": [
+     1.75,
+     -2.85,
+     1.67
+    ],
+    "span_x": 1.92,
+    "span_y": 2.57
+   },
+   "r": {
+    "centre": [
+     -1.67,
+     -2.85,
+     1.86
+    ],
+    "span_x": 1.69,
+    "span_y": 2.17
+   }
+  }
+ },
+ "arms_up": {
+  "stretch": {
+   "p99": 1.96,
+   "max": 16.7,
+   "max_at": [
+    [
+     -1.52,
+     0.16,
+     2.56
+    ],
+    "upperarm_r"
+   ],
+   "p1": 0.57,
+   "min": 0.12,
+   "min_at": [
+    [
+     -1.12,
+     0.27,
+     1.05
+    ],
+    "thigh_r"
+   ]
+  },
+  "sit": {
+   "seat": 0.037,
+   "head_top": 8.472,
+   "sitting_height": 8.436,
+   "front": -1.108,
+   "lowest": 0.02
+  }
+ },
+ "head_turn": {
+  "stretch": {
+   "p99": 2.57,
+   "max": 8.75,
+   "max_at": [
+    [
+     -1.0,
+     0.35,
+     4.36
+    ],
+    "clavicle_r"
+   ],
+   "p1": 0.55,
+   "min": 0.06,
+   "min_at": [
+    [
+     1.09,
+     -0.36,
+     3.76
+    ],
+    "spine_02"
+   ]
+  },
+  "sit": {
+   "seat": 0.037,
+   "head_top": 4.137,
+   "sitting_height": 4.101,
+   "front": -3.398,
+   "lowest": 0.02
+  }
+ },
+ "goal": {
+  "palm": 1.6,
+  "sit_height": 4.0
+ }
+}

@@ -1,0 +1,23 @@
+{
+ "rm_z3_east.blend": {
+  "RM z3 pens": {
+   "ratio": 0.9,
+   "small": [
+    0.15,
+    0.04
+   ]
+  },
+  "RM z3 props": {
+   "planar": 0
+  },
+  "RM z3 haha": {
+   "planar": 0
+  },
+  "RM z3 tiers": {
+   "small": [
+    0.15,
+    0.04
+   ]
+  }
+ }
+}

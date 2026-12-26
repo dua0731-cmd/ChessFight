@@ -31,26 +31,33 @@ namespace ChessFight.PawnRush.Editor
     // pose itself (the camera's near plane, a red stand-in where the piece is). Nothing is judged, nothing in the project
     // changes. Run it on the copy (Tools/Run-CameraClip.ps1), never in the user's open Editor.
     //   Unity -batchmode -projectPath <copy> -executeMethod ChessFight.PawnRush.Editor.PawnRushCameraClip.RunBatch
-    //         -logFile <file> [-ccMaps KnightStables,RoyalKitchen] [-ccPictures 10] [-ccOld] [-ccNoBlockers]
+    //         -logFile <file> [-ccMaps KnightStables,RoyalKitchen] [-ccPictures 10] [-ccCell 0.5] [-ccOld] [-ccNoBlockers]
+    //         [-ccWhole] [-ccPull]
     // -ccOld: the camera before 12-16 (near plane always 0.3 m, the eye at least 0.3 m back, the aim point not stopped at a
     // wall), to compare. -ccNoBlockers: CameraBlockers' camera-only shells left out (the state before this fix).
+    // -ccCell: metres between the places looked from (a large open map: 1).
+    // -ccWhole: whole models as shells where a map takes only what stands out of its grey boxes (CameraShells.OnlyOut), to compare.
+    // -ccPull: every pose without and with the shells as well: how much nearer they bring the camera and at which model, and how
+    // often its distance jumps between two places side by side (<map>_pull.txt) - a count of see-through poses does not show that.
     // Results: Logs/CameraClip/<map>.txt / .csv / *.png and clip.txt (the summary).
     [InitializeOnLoad]
     public static class PawnRushCameraClip
     {
         const string ActiveKey = "ChessFight.CameraClip.Play", ExitKey = "ChessFight.CameraClip.Exit", MapsKey = "ChessFight.CameraClip.Maps",
-                     PicturesKey = "ChessFight.CameraClip.Pictures", OldKey = "ChessFight.CameraClip.Old", NoBlockKey = "ChessFight.CameraClip.NoBlockers";
+                     PicturesKey = "ChessFight.CameraClip.Pictures", OldKey = "ChessFight.CameraClip.Old", NoBlockKey = "ChessFight.CameraClip.NoBlockers",
+                     CellKey = "ChessFight.CameraClip.Cell", WholeKey = "ChessFight.CameraClip.Whole", PullKey = "ChessFight.CameraClip.Pull";
         const string Folder = "Logs/CameraClip", Report = "clip.txt";
         const double Limit = 1500.0;
         const int Width = 1280, Height = 720;
-        const float Cell = .5f, Hips = .35f, LookHeight = .6f, Shoulder = .45f, Radius = .2f, Reach = 6f, BaseNear = .3f, Fov = 60f, Aspect = 16f / 9f;
+        const float Hips = .35f, LookHeight = .6f, Shoulder = .45f, Radius = .2f, Reach = 6f, BaseNear = .3f, Fov = 60f, Aspect = 16f / 9f;
         static readonly float[] Pitches = { -20f, 10f, 35f, 60f };
         const int Yaws = 12;
 
         struct MapInfo
         {
             public string name, prefab;
-            public MapInfo(string n, string p) { name = n; prefab = p; }
+            public bool asked;   // scanned only when -ccMaps names it: a large map would take the run past its limit
+            public MapInfo(string n, string p, bool onlyAsked = false) { name = n; prefab = p; asked = onlyAsked; }
         }
 
         static readonly MapInfo[] AllMaps =
@@ -61,13 +68,16 @@ namespace ChessFight.PawnRush.Editor
             new MapInfo("RoyalClockTower", RoyalClockTowerValidation.SectionPrefab),
             // the user, the same day: "왕실 초상화 회랑도 진행 하긴 했지만 이 맵도 점검해" (R1083)
             new MapInfo("PortraitGallery", PortraitGalleryValidation.SectionPrefab),
+            new MapInfo("RookRampart", RookRampartValidation.SectionPrefab, true),   // R1153 (12-25)
+            new MapInfo("RoyalWardrobe", RoyalWardrobeValidation.SectionPrefab, true),   // R1154 (12-26)
         };
 
         static readonly List<MapInfo> todo = new List<MapInfo>();
         static int mapAt, frames, pictures;
         static GameObject placed;
         static double began, placedAt;
-        static bool old, noBlockers;
+        static bool old, noBlockers, whole, pull;
+        static float cellSize = .5f;
         static Camera camera;
 
         static PawnRushCameraClip()
@@ -88,37 +98,44 @@ namespace ChessFight.PawnRush.Editor
         }
 
         [MenuItem("ChessFight/Pawn Rush/Validate/Camera Through Walls - four new maps (Play)", false, 230)]
-        public static void RunMenu() => Run("", 10, false, false);
+        public static void RunMenu() => Run("", 10, false, false, .5f, false, false);
 
         public static void RunBatch()
         {
             string maps = "";
             int count = 10;
-            bool o = false, nb = false;
+            float cell = .5f;
+            bool o = false, nb = false, w = false, pl = false;
             var args = Environment.GetCommandLineArgs();
             for (int i = 0; i < args.Length; i++)
             {
                 if (args[i] == "-ccMaps" && i + 1 < args.Length) maps = args[i + 1];
                 if (args[i] == "-ccPictures" && i + 1 < args.Length) int.TryParse(args[i + 1], out count);
+                if (args[i] == "-ccCell" && i + 1 < args.Length && float.TryParse(args[i + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out float c)) cell = Mathf.Clamp(c, .25f, 4f);
                 if (args[i] == "-ccOld") o = true;
                 if (args[i] == "-ccNoBlockers") nb = true;
+                if (args[i] == "-ccWhole") w = true;
+                if (args[i] == "-ccPull") pl = true;
             }
-            Run(maps, count, o, nb);
+            Run(maps, count, o, nb, cell, w, pl);
         }
 
-        static void Run(string maps, int count, bool o, bool nb)
+        static void Run(string maps, int count, bool o, bool nb, float cell, bool w, bool pl)
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode) return;
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             Directory.CreateDirectory(Folder);
             File.AppendAllText(Path.Combine(Folder, Report), "\nCamera through walls (" + DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) +
                 "), offline, nobody in it. Maps: " + (string.IsNullOrWhiteSpace(maps) ? "all four" : maps) + (o ? ", the camera before 12-16 (-ccOld)" : "") +
-                (nb ? ", no camera blockers (-ccNoBlockers)" : "") + "\n");
+                (nb ? ", no camera blockers (-ccNoBlockers)" : "") + (w ? ", whole models as shells (-ccWhole)" : "") + ", every " + F(cell) + " m\n");
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             SessionState.SetString(MapsKey, maps ?? "");
             SessionState.SetInt(PicturesKey, count);
+            SessionState.SetFloat(CellKey, cell);
             SessionState.SetBool(OldKey, o);
             SessionState.SetBool(NoBlockKey, nb);
+            SessionState.SetBool(WholeKey, w);
+            SessionState.SetBool(PullKey, pl);
             SessionState.SetBool(ActiveKey, true);
             SessionState.SetBool(ExitKey, false);
             EditorApplication.isPlaying = true;
@@ -131,11 +148,14 @@ namespace ChessFight.PawnRush.Editor
                 var tokens = SessionState.GetString(MapsKey, "").Split(new[] { ',', ' ', ';' }, StringSplitOptions.RemoveEmptyEntries);
                 todo.Clear();
                 foreach (var m in AllMaps)
-                    if (tokens.Length == 0 || tokens.Any(t => m.name.StartsWith(t, StringComparison.OrdinalIgnoreCase))) todo.Add(m);
+                    if (tokens.Length == 0 ? !m.asked : tokens.Any(t => m.name.StartsWith(t, StringComparison.OrdinalIgnoreCase))) todo.Add(m);
                 pictures = SessionState.GetInt(PicturesKey, 10);
+                cellSize = SessionState.GetFloat(CellKey, .5f);
                 old = SessionState.GetBool(OldKey, false);
                 noBlockers = SessionState.GetBool(NoBlockKey, false);
                 CameraSolids.Enabled = !noBlockers;
+                CameraShells.Whole = whole = SessionState.GetBool(WholeKey, false);
+                pull = SessionState.GetBool(PullKey, false);
                 mapAt = 0; frames = 0; placed = null; camera = null;
                 began = EditorApplication.timeSinceStartup;
                 EditorApplication.update -= Tick;
@@ -198,6 +218,7 @@ namespace ChessFight.PawnRush.Editor
             SessionState.SetBool(ActiveKey, false);
             SessionState.SetBool(ExitKey, true);
             CameraSolids.Enabled = true;
+            CameraShells.Whole = false;
             EditorApplication.isPlaying = false;
         }
 
@@ -302,6 +323,82 @@ namespace ChessFight.PawnRush.Editor
 
         // ---- the scan ----
 
+        // For a film of a run (BotRunFilm): how far from a body the follow camera comes to rest, with the camera-only shells and without
+        // them, and the first things its sweep touches on the way back, nearest first ("shell" before a shell's model).
+        internal static (float with, float without, string touched) Rests(Vector3 body, float yaw, float pitch, Transform own)
+        {
+            var rot = Quaternion.Euler(pitch, yaw, 0f);
+            Vector3 back = rot * Vector3.back, right = rot * Vector3.right, from = body;
+            float Rest()
+            {
+                from = OrbitCamera.Pivot(body, body + Vector3.up * LookHeight, right * Shoulder, Radius, own, hits);
+                return Vector3.Distance(from + back * OrbitCamera.Rest(from, back, Reach, Radius, own, hits, found, body, right), body);
+            }
+            bool on = CameraSolids.Enabled;
+            CameraSolids.Enabled = false;
+            float without = Rest();
+            CameraSolids.Enabled = on;
+            float with = Rest();
+            return (with, without, Touched(from, back, own));
+        }
+
+        // The same from where the game's camera is really pulled back in this frame (`pivot`: its aim point trails the body and is cut short by
+        // what stands round it): how far back it may stand, what the sweep touches and, if that is not all the way, what is wrong with the
+        // furthest spot.
+        internal static (float allowed, string touched, string why) RestsFrom(Vector3 pivot, Vector3 body, float yaw, float pitch, Transform own)
+        {
+            var rot = Quaternion.Euler(pitch, yaw, 0f);
+            Vector3 back = rot * Vector3.back, right = rot * Vector3.right, eye = pivot + back * Reach;
+            float allowed = OrbitCamera.Rest(pivot, back, Reach, Radius, own, hits, found, body, right);
+            return (allowed, Touched(pivot, back, own), allowed > Reach - .3f ? "" : CameraSight.Fault(pivot, eye, Radius, body, right, own, found));
+        }
+
+        // Why the camera may not stand where it stood, in words: what is wrong with each of ten spots along its boom, and what a line over
+        // the whole boom meets on the way out and on the way back (each face it goes in at).
+        internal static string Spots(Vector3 pivot, Vector3 body, float yaw, float pitch, Transform own)
+        {
+            var rot = Quaternion.Euler(pitch, yaw, 0f);
+            Vector3 back = rot * Vector3.back, right = rot * Vector3.right;
+            var spots = new List<string>();
+            for (int i = 10; i > 0; i--)
+            {
+                float d = Reach * i / 10f;
+                string fault = CameraSight.Fault(pivot, pivot + back * d, Radius, body, right, own, found);
+                spots.Add(F(d) + " " + (fault == "" ? "good" : fault));
+            }
+            return string.Join(", ", spots) + "; out: " + Met(pivot, back, own) + "; back: " + Met(pivot + back * Reach, -back, own);
+        }
+
+        static string Met(Vector3 from, Vector3 dir, Transform own)
+        {
+            var met = new List<(float at, string what)>();
+            foreach (var hit in Physics.RaycastAll(from, dir, Reach, ~0, QueryTriggerInteraction.Ignore))
+                if (OrbitCamera.Stops(hit.collider, own)) met.Add((hit.distance, hit.collider.name));
+            int n = CameraSolids.All(from, dir, Reach, hits);
+            for (int i = 0; i < n; i++)
+            {
+                var of = CameraSolids.SourceOf(hits[i].collider);
+                met.Add((hits[i].distance, "shell " + (of != null ? of.name : "?")));
+            }
+            return met.Count == 0 ? "nothing" : string.Join(" / ", met.OrderBy(t => t.at).Select(t => t.what + " " + F(t.at)));
+        }
+
+        // The first things a sweep of the camera's ball touches, nearest first ("shell" before a shell's model).
+        static string Touched(Vector3 from, Vector3 dir, Transform own)
+        {
+            var touched = new List<(float at, string what)>();
+            int n = Physics.SphereCastNonAlloc(from, Radius, dir, hits, Reach, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+                if (hits[i].distance > 0f && OrbitCamera.Stops(hits[i].collider, own)) touched.Add((hits[i].distance, hits[i].collider.name));
+            n = CameraSolids.All(from, dir, Reach, hits);
+            for (int i = 0; i < n; i++)
+            {
+                var of = CameraSolids.SourceOf(hits[i].collider);
+                touched.Add((hits[i].distance, "shell " + (of != null ? of.name : "?")));
+            }
+            return string.Join(" / ", touched.OrderBy(t => t.at).Take(3).Select(t => t.what + " " + F(t.at)));
+        }
+
         sealed class Group
         {
             public int renderer, count, near, inside;
@@ -382,7 +479,11 @@ namespace ChessFight.PawnRush.Editor
                     for (int yi = 0; yi < Yaws; yi++)
                         foreach (float pitch in Pitches)
                         {
+                            // (12-25: the camera asks the game's physics as in a match - with back faces met too, as the queries
+                            // on the drawn triangles below need them, CameraSight never took a spot for one inside a model)
+                            Physics.queriesHitBackfaces = backfaces;
                             var pose = CameraPose(cell, yi * 360f / Yaws, pitch);
+                            Physics.queriesHitBackfaces = true;
                             poses++;
                             Vector3 fwd = pose.rot * Vector3.forward, right = pose.rot * Vector3.right, up = pose.rot * Vector3.up;
                             // 1) a drawn face between the eye and the near plane (9 rays across the screen)
@@ -448,13 +549,14 @@ namespace ChessFight.PawnRush.Editor
                     csv.AppendLine(string.Join(",", g.cause, g.count, g.near, g.inside, F(at.x), F(at.y), F(at.z), F(g.proud), "\"" + model + "\"",
                         F(e.x), F(e.y), F(e.z), F(b.x), F(b.y), F(b.z), F(g.pose.yaw, "0"), F(g.pose.pitch, "0")));
                 }
-                string suffix = (old ? "_old" : "") + (noBlockers ? "_noblock" : "");
+                string suffix = (old ? "_old" : "") + (noBlockers ? "_noblock" : "") + (whole ? "_whole" : "");
                 File.WriteAllText(Path.Combine(Folder, name + suffix + ".txt"), text.ToString());
                 File.WriteAllText(Path.Combine(Folder, name + suffix + ".csv"), csv.ToString());
                 Log(head);
 
                 // pictures of the largest groups, from the pose itself
                 Physics.queriesHitBackfaces = backfaces;
+                if (pull && !noBlockers && !old) Pull(name + suffix, cells, content, root.transform);
                 // the camera's own first, then two of a piece inside a model
                 var shown = sorted.Where(g => g.cause == "camera").Take(pictures).Concat(sorted.Where(g => g.cause == "piece").Take(2)).ToList();
                 for (int i = 0; i < shown.Count; i++)
@@ -484,7 +586,7 @@ namespace ChessFight.PawnRush.Editor
                         var was = CameraPose(floor, P(15), P(16));
                         CameraSolids.Enabled = true;
                         var pose = CameraPose(floor, P(15), P(16));
-                        string file = name + "_pair_" + k.ToString("00");
+                        string file = name + suffix + "_pair_" + k.ToString("00");
                         Picture(was, file + "_before");
                         Picture(pose, file + "_after");
                         Log("      pictures " + file + "_before / _after.png - " + c[8] + " (before: eye " + F(Vector3.Distance(was.eye, was.pivot)) +
@@ -498,6 +600,143 @@ namespace ChessFight.PawnRush.Editor
                 SceneManager.UnloadSceneAsync(scene);
                 foreach (var m in baked) Object.Destroy(m);
             }
+        }
+
+        // R1153 (-ccPull): what the camera-only shells do to where the camera stands. Every pose without them and with them; what
+        // brings it in (the first shell between the aim point and where it stood) and how often its distance jumps from one
+        // place to the next, seen the same way ("급격한 줌인 줌아웃", R1127) - with the shells it must not jump more than without.
+        static void Pull(string file, List<Vector3> cells, Transform content, Transform root)
+        {
+            const float Nearer = .3f, Jump = 1.5f;
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            int turns = Yaws * Pitches.Length;
+            float[] without = new float[cells.Count * turns], with = new float[cells.Count * turns];
+            var by = new Dictionary<string, (int n, float sum, float most, Vector3 at)>();
+            var met = new RaycastHit[32];
+            var own = new (int nearer, float sum, string by, int pairs, int without, int with, int touching, int inside, int hidden)[cells.Count];   // each place's own, for the table
+            int nearer = 0, touching = 0, inside = 0, hidden = 0;   // and why it may not stand where it stood: a shell at the eye, the eye in one, the piece hidden
+            double sumWithout = 0, sumWith = 0, sumNearer = 0;
+            var judged = new Judged();
+            for (int c = 0; c < cells.Count; c++)
+                for (int k = 0; k < turns; k++)
+                {
+                    float yaw = k / Pitches.Length * 360f / Yaws, pitch = Pitches[k % Pitches.Length];
+                    CameraSolids.Enabled = false;
+                    var bare = CameraPose(cells[c], yaw, pitch);
+                    Judge(bare.pivot, bare.rot * Vector3.back, ref judged);
+                    CameraSolids.Enabled = true;
+                    var pose = CameraPose(cells[c], yaw, pitch);
+                    float a = Vector3.Distance(bare.eye, bare.pivot), b = Vector3.Distance(pose.eye, pose.pivot);
+                    without[c * turns + k] = a;
+                    with[c * turns + k] = b;
+                    sumWithout += a;
+                    sumWith += b;
+                    if (b > a - Nearer) continue;
+                    nearer++;
+                    sumNearer += a - b;
+                    Vector3 line = bare.eye - pose.pivot;
+                    string what = "(no shell on the line)";
+                    int n = line.sqrMagnitude > 1e-4f ? CameraSolids.All(pose.pivot, line.normalized, line.magnitude + Radius, met) : 0;
+                    float first = float.MaxValue;
+                    for (int i = 0; i < n; i++)
+                        if (met[i].distance < first) { first = met[i].distance; var of = CameraSolids.SourceOf(met[i].collider); what = of != null ? PathOf(of, root) : "?"; }
+                    by.TryGetValue(what, out var g);
+                    if (a - b > g.most) { g.most = a - b; g.at = content.InverseTransformPoint(cells[c]); }
+                    by[what] = (g.n + 1, g.sum + a - b, g.most, g.at);
+                    own[c].nearer++;
+                    own[c].sum += a - b;
+                    own[c].by = what;
+                    if (CameraSolids.Touches(bare.eye, Radius)) { touching++; own[c].touching++; }
+                    else if (CameraSight.Inside(pose.pivot, bare.eye, null) != 0) { inside++; own[c].inside++; }
+                    else if (!CameraSight.Shown(bare.eye, bare.body, bare.rot * Vector3.right, CameraSight.SeenEnough, null)) { hidden++; own[c].hidden++; }
+                }
+            CameraSolids.Enabled = true;
+            // the next place along x and along z, on the same floor
+            (int, int) Key(Vector3 p) => (Mathf.RoundToInt(p.x / cellSize), Mathf.RoundToInt(p.z / cellSize));
+            var places = new Dictionary<(int, int), List<int>>();
+            for (int c = 0; c < cells.Count; c++)
+            {
+                if (!places.TryGetValue(Key(cells[c]), out var list)) places[Key(cells[c])] = list = new List<int>();
+                list.Add(c);
+            }
+            long pairs = 0, jumpsWithout = 0, jumpsWith = 0;
+            for (int c = 0; c < cells.Count; c++)
+            {
+                var (x, z) = Key(cells[c]);
+                foreach (var next in new[] { (x + 1, z), (x, z + 1) })
+                {
+                    if (!places.TryGetValue(next, out var list)) continue;
+                    foreach (int d in list)
+                    {
+                        if (Mathf.Abs(cells[d].y - cells[c].y) > .4f) continue;
+                        for (int k = 0; k < turns; k++)
+                        {
+                            pairs++;
+                            own[c].pairs++;
+                            if (Mathf.Abs(without[c * turns + k] - without[d * turns + k]) > Jump) { jumpsWithout++; own[c].without++; }
+                            if (Mathf.Abs(with[c * turns + k] - with[d * turns + k]) > Jump) { jumpsWith++; own[c].with++; }
+                        }
+                        break;
+                    }
+                }
+            }
+            int poses = Mathf.Max(1, without.Length);
+            var text = new StringBuilder();
+            string head = file + ", where the camera stands: " + F((float)(sumWithout / poses)) + " m off without the shells, " + F((float)(sumWith / poses)) + " m with them; nearer by over " +
+                          F(Nearer) + " m in " + nearer + " of " + poses + " poses (" + F(100f * nearer / poses) + " %, by " + F((float)(sumNearer / Mathf.Max(1, nearer))) +
+                          " m each; where it stood a shell is at the eye " + touching + ", the eye is in one " + inside + ", the piece is hidden " + hidden + "); jumps of over " + F(Jump) + " m between two places " + F(cellSize) + " m apart: " + F(100f * jumpsWithout / Mathf.Max(1, pairs)) + " % without, " +
+                          F(100f * jumpsWith / Mathf.Max(1, pairs)) + " % with (" + pairs + " pairs); of " + judged.eyes + " eyes that touch nothing the place's colliders count as inside " + judged.now +
+                          " (" + judged.gained + " of them new), " + judged.before + " as counted until 12-26; " + F((float)watch.Elapsed.TotalSeconds, "0.0") + " s";
+            text.AppendLine(head);
+            text.AppendLine("poses | mean m | most m | the piece there (section x y z) | first shell on the line");
+            foreach (var kv in by.OrderByDescending(kv => kv.Value.sum).Take(60))
+                text.AppendLine(kv.Value.n.ToString().PadLeft(6) + " | " + F(kv.Value.sum / kv.Value.n) + " | " + F(kv.Value.most) + " | " + V3(kv.Value.at) + " | " + kv.Key);
+            File.WriteAllText(Path.Combine(Folder, file + "_pull.txt"), text.ToString());
+            // place by place: most places a piece can stand are never run over, so a map's numbers are read along its way
+            var table = new StringBuilder("x,y,z,nearer,sum_m,by,pairs,jumps_without,jumps_with,touching,inside,hidden\n");
+            for (int c = 0; c < cells.Count; c++)
+            {
+                var at = content.InverseTransformPoint(cells[c]);
+                var p = own[c];
+                table.Append(F(at.x)).Append(',').Append(F(at.y)).Append(',').Append(F(at.z)).Append(',').Append(p.nearer).Append(',').Append(F(p.sum)).Append(",\"").Append(p.by)
+                     .Append("\",").Append(p.pairs).Append(',').Append(p.without).Append(',').Append(p.with).Append(',').Append(p.touching).Append(',').Append(p.inside).Append(',').Append(p.hidden).Append('\n');
+            }
+            File.WriteAllText(Path.Combine(Folder, file + "_pull.csv"), table.ToString());
+            Log(head);
+        }
+
+        // R1153 (12-26): CameraSight.Inside counts each of the place's colliders on its own. Until then it went from face to face with a
+        // step in between, and called an eye in the open inside where a line entered two bodies within that step of each other. Both
+        // ways here for two eyes on every boom, the camera-only shells off, so that a map shows what the change did to it.
+        struct Judged { public int eyes, before, now, gained; }
+
+        static void Judge(Vector3 pivot, Vector3 back, ref Judged judged)
+        {
+            for (float d = Reach; d > 1f; d -= Reach * .5f)
+            {
+                Vector3 eye = pivot + back * d;
+                if (Physics.CheckSphere(eye, Radius, ~0, QueryTriggerInteraction.Ignore)) continue;
+                bool before = Stepped(pivot, eye) != Stepped(eye, pivot), now = CameraSight.Inside(pivot, eye, null) != 0;
+                judged.eyes++;
+                if (before) judged.before++;
+                if (now) judged.now++;
+                if (now && !before) judged.gained++;
+            }
+        }
+
+        static int Stepped(Vector3 from, Vector3 to)
+        {
+            Vector3 d = to - from;
+            float length = d.magnitude, s = 0f;
+            d /= length;
+            int count = 0;
+            for (int i = 0; i < 10 && s < length; i++)
+            {
+                if (!Physics.Raycast(from + d * s, d, out var hit, length - s, ~0, QueryTriggerInteraction.Ignore)) break;
+                if (OrbitCamera.Stops(hit.collider, null)) count++;
+                s += hit.distance + .03f;
+            }
+            return count;
         }
 
         // the renderers drawn up close: LOD level 0 of every LOD group and everything not in one, switched on, not shadows only
@@ -534,16 +773,16 @@ namespace ChessFight.PawnRush.Editor
             return true;
         }
 
-        // Floors a piece can stand on (up-facing, room for a pawn), every 0.5 m, every storey; then only floor areas with at
+        // Floors a piece can stand on (up-facing, room for a pawn), every 0.5 m (-ccCell), every storey; then only floor areas with at
         // least 4 cells that have 6 of their 8 neighbours (a wall's top, a beam: none - not a place a piece stands about).
         static List<Vector3> Cells(Transform root, Bounds box)
         {
             var all = new Dictionary<(int, int), List<Vector3>>();
-            int nx = Mathf.CeilToInt(box.size.x / Cell), nz = Mathf.CeilToInt(box.size.z / Cell);
+            int nx = Mathf.CeilToInt(box.size.x / cellSize), nz = Mathf.CeilToInt(box.size.z / cellSize);
             for (int i = 0; i <= nx; i++)
                 for (int k = 0; k <= nz; k++)
                 {
-                    float x = box.min.x + i * Cell, z = box.min.z + k * Cell, y = box.max.y + 1f;
+                    float x = box.min.x + i * cellSize, z = box.min.z + k * cellSize, y = box.max.y + 1f;
                     for (int floor = 0; floor < 24; floor++)
                     {
                         if (!Physics.Raycast(new Vector3(x, y, z), Vector3.down, out var h, y - box.min.y + 1f, ~0, QueryTriggerInteraction.Ignore)) break;

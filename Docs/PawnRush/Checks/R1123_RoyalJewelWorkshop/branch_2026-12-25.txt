@@ -1,0 +1,23 @@
+R1123 jewel workshop effects in Play, 2026-12-25 20:28
+PASS  effects made: RoyalJewelWorkshopFx runs
+PASS  the crane's beams: 5 of 5 (2 runways, 3 bridges)
+PASS  no stone piles left: 0 drawn
+PASS  a new round: all six lit: 1 1 1 1 1 1
+PASS  the first one's wrong ring tips its frame: tipped True
+PASS  wrong branch: its light goes out, the others stay: 1 0 1 1 1 1
+PASS  wrong branch: its ring carries nobody: stood in it 1.5 s, moved 0 m
+PASS  whoever is on a branch that goes out drops: rode True, let go 1, from (30.5, 16.0, 119.0) to (30.5, 12.9, 119.3)
+PASS  two out, the right one lit: 1 0 0 1 1 1
+PASS  the right ring still carries up: lit True, hips at (21.7, 18.6, 127.0)
+PASS  a new round: all six lit (online clock): 1 1 1 1 1 1
+PASS  the first one's wrong ring tips its frame (online clock): tipped True
+PASS  wrong branch: its light goes out, the others stay: 1 0 1 1 1 1
+PASS  wrong branch: its ring carries nobody: stood in it 1.5 s, moved 0 m
+PASS  whoever is on a branch that goes out drops (online clock): rode True, let go 1, from (30.5, 16.0, 119.0) to (30.5, 12.9, 119.3)
+PASS  two out, the right one lit (online clock): 1 0 0 1 1 1
+PASS  the right ring still carries up (online clock): lit True, hips at (22.5, 18.6, 127.0)
+      most particles at once 215
+PASS  particles: 215 at once
+PASS  no errors: none
+took 27.214 s in Play, 21.25 s of the game
+ALL PASS

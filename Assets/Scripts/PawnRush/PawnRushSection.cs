@@ -128,6 +128,8 @@ namespace ChessFight.PawnRush
             Apply();
             // R529: the section's sounds are heard only inside it (SectionSoundGate).
             SectionSoundGate.GateAll(transform);
+            // 2026-12-22: the way's chevrons, on the maps with baked lines for them.
+            WayDecalRoute.Lay(this);
         }
 
         void OnEnable() => SectionSoundGate.Register(this);

@@ -1,0 +1,22 @@
+﻿03:40:04 put assets_1.zip in
+03:40:04 put assets_2.zip in
+03:40:04 put assets_3.zip in
+03:40:04 put assets_4.zip in
+03:40:04 put code.zip in
+03:40:04 put pass2_code.zip in
+03:40:04 put pass2_files_1.zip in
+03:40:04 put pass2_files_2.zip in
+03:40:05 put pass2_files_3.zip in
+03:40:05 put pass2_files_4.zip in
+03:40:05 put pass3_code.zip in
+03:40:05 put pass4_files_1.zip in
+03:40:05 put pass5_code.zip in
+03:40:06 put pass5_files_1.zip in
+03:40:06 put pass6_code.zip in
+03:40:06 files of ours in the copy: 198, C: 11.45 GB free
+03:47:50 unity shots starts, C: 11.39 GB free
+03:48:36 unity shots done, exit code 0, 46 s, C: 11.36 GB free
+03:48:37 unity check starts, C: 11.34 GB free
+03:48:47 unity check done, exit code 0, 10 s, C: 11.34 GB free
+03:48:48 unity play starts, C: 11.33 GB free
+03:49:14 unity play done, exit code 0, 26 s, C: 11.33 GB free

@@ -294,6 +294,8 @@ namespace ChessFight.PawnRush.Editor
                         foreach (var (tuneName, settings) in tunes)
                         {
                             Look(settings);
+                            // rook=0, fill=1, gloss=.13, bump=0, paint=0, yard=1: one thing of a map's own look taken away or given to it (GfxTrials).
+                            GfxTrials.Set(section, settings);
                             // msaa=1, shd=40, casc=2: the pipeline's MSAA and shadows for this look (the game before the
                             // upgrade had MSAA off and 40 m of shadows in 2 cascades; the switch does not touch them).
                             int samples = settings.TryGetValue("msaa", out var ms) && int.TryParse(ms, out var m) ? Mathf.Max(1, m) : runMsaa;
@@ -333,6 +335,7 @@ namespace ChessFight.PawnRush.Editor
                     if (pawns != null) Destroy(pawns);
                     if (lineup != null) Destroy(lineup);
                     if (joins != null) Destroy(joins);
+                    GfxTrials.Done();
                     Destroy(section);
                     yield return null;
                     yield return null;
@@ -1189,11 +1192,22 @@ namespace ChessFight.PawnRush.Editor
             // What one frame of this look costs at this spot: the camera drawn `frames` times, each waited out (CPU and
             // GPU one after the other, so more than a game frame that overlaps them; the differences between looks are
             // what to read). cpu: until the draw was handed to the GPU.
+            // As fast as it goes, after a second of drawing flat out: held to 60 frames a second the card dozes between
+            // two of them and turns its clock down, the more the lighter the look (JY PC 12-24: 435 to 2,865 MHz within
+            // one run, and the same look at the same spot 11.0 ms and then 4.0).
             IEnumerator Clock(RenderTexture rt, string section, string spot, string look, int samples, int frames)
             {
                 var total = new List<double>(frames);
                 var cpu = new List<double>(frames);
-                Sync(rt);
+                int rate0 = Application.targetFrameRate;
+                Application.targetFrameRate = -1;
+                var warm = System.Diagnostics.Stopwatch.StartNew();
+                while (warm.ElapsedMilliseconds < 1000)
+                {
+                    for (int i = 0; i < 4; i++) Draw(rt);
+                    Sync(rt);
+                    yield return null;
+                }
                 for (int i = 0; i < frames; i++)
                 {
                     var watch = System.Diagnostics.Stopwatch.StartNew();
@@ -1203,6 +1217,7 @@ namespace ChessFight.PawnRush.Editor
                     total.Add(watch.Elapsed.TotalMilliseconds);
                     yield return null;
                 }
+                Application.targetFrameRate = rate0;
                 total.Sort();
                 cpu.Sort();
                 var pipe = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;

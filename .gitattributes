@@ -176,3 +176,6 @@ LightingData.asset     binary
 # JY-gfx baked indirect light (GfxBakedLight assets exceed 100 MB)
 Assets/Resources/Gfx/Baked/*.asset lfs
 Assets/Resources/Gfx/Baked/**/*.asset lfs
+
+# R1154 (royal wardrobe): the room's reckoned light and the robe's sheet, up to 47 MB
+Assets/Resources/RoyalWardrobe/*.bytes lfs

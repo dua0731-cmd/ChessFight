@@ -446,11 +446,14 @@ namespace ChessFight.Network
         //      No packet changed.
         // v112 (R1188, 2026-12-26): all of the above and main's own work since v94 (the bots, the Royal Chapel among the courses,
         //      schedules that start again after a leap of the clock), joined on main. No packet changed, but neither side's older builds have both.
-        // v113 (R1191, 2026-12-26): the grand stair hall dressed for the queen's reception (StairHallRegalia: arcades, columns, the
-        //      crystal bridge's frames). Pictures only, but the course eagle's planner reads them. No packet changed.
-        // v114 (R1192, 2026-12-26): the passages after the mini-games lead into the next course (SectionPassage). Pictures only but
-        //      for two wall ends beside the door frame before the king's cabinet (3-5), whose anteroom is narrower. No packet changed.
-        public const string Protocol = "chessfight.dua0731.network.v114";
+        // v113 on main (R1120 - R1123, 2026-12-26): four more courses to pick in a room (the ice pond, the menagerie, the alchemy lab
+        //      and the jewel workshop); the menagerie's section state is 43 bytes (its elephants, crocodiles, crabs and orangutans
+        //      as the host has them), and a pawn may slip on a course's ice.
+        // v113, v114 on develop alone (2026-12-26): R1191 the grand stair hall dressed for the queen's reception (StairHallRegalia:
+        //      pictures only, but the course eagle's planner reads them); R1192 the passages after the mini-games lead into the next
+        //      course (SectionPassage: pictures but for two wall ends beside the door frame before the king's cabinet, 3-5).
+        // v115 (2026-12-26): the two above joined on develop. No packet changed, but neither side's older builds have both.
+        public const string Protocol = "chessfight.dua0731.network.v115";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
         public const uint DevAppId = 480;

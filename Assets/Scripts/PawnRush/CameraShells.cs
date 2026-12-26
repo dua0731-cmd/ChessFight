@@ -28,6 +28,15 @@ namespace ChessFight.PawnRush
         // Off: no shells (the scan's -ccNoBlockers sets CameraSolids.Enabled instead, which also covers shells made already).
         public static bool Build = true;
 
+        // R1153 (12-25, the rook rampart): over zero, only the part of a model that stands out of the game's colliders by more
+        // than this (m) becomes its shell, and to CameraSight that shell is never a wall (its source is a bare transform): what
+        // hides the piece stays for the grey boxes to say. For a castle whose models are merged by the stretch: as whole shells
+        // each merlon between the camera and the piece was a wall 16 m long, and the camera came in at every one of them, where
+        // the grey box's own merlon - an obstacle (R1127) - lets it stay. Zero: whole models, as on the maps before.
+        public float OnlyOut;
+        // On: whole models whatever OnlyOut says (a switch for the scan's comparison, PawnRushCameraClip -ccWhole).
+        public static bool Whole;
+
         const float MinLength = .4f, MinAcross = .12f;
         static readonly HashSet<string> Skip = new HashSet<string>
         {
@@ -39,6 +48,7 @@ namespace ChessFight.PawnRush
         };
 
         readonly List<GameObject> made = new List<GameObject>();
+        readonly List<Mesh> cut = new List<Mesh>();   // OnlyOut's own meshes
         public bool Done { get; private set; }
         public int Made => made.Count;
         // the shells' triangles (each mesh once), for the scan's report
@@ -65,13 +75,52 @@ namespace ChessFight.PawnRush
             var kept = new List<(Transform, Mesh)>();
             var corners = new Dictionary<Mesh, (Vector3[], int[])>();
             var clock = System.Diagnostics.Stopwatch.StartNew();
+            bool part = OnlyOut > 0f && !Whole;
             foreach (var (source, mesh) in chosen)
             {
                 if (clock.ElapsedMilliseconds > 3) { yield return null; clock.Restart(); }
                 if (source == null) continue;
                 if (!corners.TryGetValue(mesh, out var vt)) corners[mesh] = vt = (mesh.vertices, mesh.triangles);
                 if (!Sane(mesh, vt.Item1)) continue;
-                if (Proud(source.localToWorldMatrix, vt.Item1, vt.Item2)) kept.Add((source, mesh));
+                if (!part)
+                {
+                    if (Proud(source.localToWorldMatrix, vt.Item1, vt.Item2)) kept.Add((source, mesh));
+                    continue;
+                }
+                // OnlyOut: every corner is looked at once, a large face's middle too; the faces with one of them outside stay
+                Vector3[] v = vt.Item1;
+                int[] t = vt.Item2;
+                var to = source.localToWorldMatrix;
+                var state = new byte[v.Length];   // 0 not looked at yet, 1 in or on a collider, 2 out
+                var faces = new List<int>();
+                for (int i = 0; i + 2 < t.Length && source != null; i += 3)
+                {
+                    if (clock.ElapsedMilliseconds > 3)
+                    {
+                        yield return null;
+                        clock.Restart();
+                        if (source == null) break;
+                        to = source.localToWorldMatrix;   // a device has moved on, and its colliders with it
+                    }
+                    bool outside = false;
+                    for (int k = 0; k < 3; k++)
+                    {
+                        int c = t[i + k];
+                        if (state[c] == 0) state[c] = (byte)(Off(to, v[c], OnlyOut) ? 2 : 1);
+                        outside |= state[c] == 2;
+                    }
+                    if (!outside)
+                    {
+                        Vector3 a = to.MultiplyPoint3x4(v[t[i]]), b = to.MultiplyPoint3x4(v[t[i + 1]]), c = to.MultiplyPoint3x4(v[t[i + 2]]);
+                        if (Mathf.Max((b - a).sqrMagnitude, Mathf.Max((c - b).sqrMagnitude, (a - c).sqrMagnitude)) > 1f)
+                            outside = Off(to, (v[t[i]] + v[t[i + 1]] + v[t[i + 2]]) / 3f, OnlyOut);
+                    }
+                    if (outside) { faces.Add(t[i]); faces.Add(t[i + 1]); faces.Add(t[i + 2]); }
+                }
+                if (source == null || faces.Count == 0) continue;
+                var at = new GameObject(source.name + " (camera)").transform;
+                at.SetParent(source, false);
+                kept.Add((at, Part(mesh.name, v, faces)));
             }
             Flush = chosen.Count - kept.Count;
             chosen = kept;
@@ -92,7 +141,7 @@ namespace ChessFight.PawnRush
                 ids.Dispose();
             }
             foreach (var (source, mesh) in chosen)
-                if (source != null) made.Add(CameraSolids.Add(source, mesh));
+                if (source != null) made.Add(CameraSolids.Add(source, mesh, part));
             Done = true;
         }
 
@@ -131,7 +180,7 @@ namespace ChessFight.PawnRush
             return false;
         }
 
-        static bool Off(Matrix4x4 toWorld, Vector3 p) => !Physics.CheckSphere(toWorld.MultiplyPoint3x4(p), FlushGap, ~0, QueryTriggerInteraction.Ignore);
+        static bool Off(Matrix4x4 toWorld, Vector3 p, float gap = FlushGap) => !Physics.CheckSphere(toWorld.MultiplyPoint3x4(p), gap, ~0, QueryTriggerInteraction.Ignore);
 
         struct BakeJob : IJobParallelFor
         {
@@ -139,10 +188,29 @@ namespace ChessFight.PawnRush
             public void Execute(int i) => Physics.BakeMesh(ids[i], false);
         }
 
+        // OnlyOut: a mesh of these faces (three corners each) of a model, with no other corners in it.
+        Mesh Part(string name, Vector3[] v, List<int> faces)
+        {
+            var at = new Dictionary<int, int>();
+            var corners = new List<Vector3>();
+            for (int i = 0; i < faces.Count; i++)
+            {
+                if (!at.TryGetValue(faces[i], out int k)) { at[faces[i]] = k = corners.Count; corners.Add(v[faces[i]]); }
+                faces[i] = k;
+            }
+            var mesh = new Mesh { name = name + " (camera)", indexFormat = corners.Count > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
+            mesh.SetVertices(corners);
+            mesh.SetTriangles(faces, 0);
+            cut.Add(mesh);
+            return mesh;
+        }
+
         void OnDestroy()
         {
             foreach (var go in made) CameraSolids.Remove(go);
             made.Clear();
+            foreach (var mesh in cut) if (mesh != null) Destroy(mesh);
+            cut.Clear();
         }
 
         int Signature()

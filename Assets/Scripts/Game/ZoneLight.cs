@@ -63,6 +63,10 @@ namespace ChessFight.Game
         /// <summary>JY-gfx: the colour the bounced light takes from the room (its walls' and floors' own: warm for cream
         /// stone and wood); AmbientNeutral turns that much of the sky's light into grey times this.</summary>
         public Color AmbientTint = Color.white;
+        /// <summary>JY-gfx: light the room itself gives back, on top of the ambient light above, as harmonics (null: none): a
+        /// wide soft light from any side that costs nothing to draw. 1 in it is 1 on a surface facing it, whatever the scene's
+        /// ambient intensity.</summary>
+        public SphericalHarmonicsL2? Bounced;
         /// <summary>A linear haze (off: the scene's fog stays).</summary>
         public bool Fog;
         public Color FogColor = Color.gray;

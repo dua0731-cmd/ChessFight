@@ -35,12 +35,13 @@ namespace ChessFight.RagdollLab
         public string fen;
     }
 
-    /// <summary>R1159: a pawn of the yard as its pose does not say it (YardWire.People): its side, and what its hands do with
-    /// snow. The stone in a ball is told to nobody but the player who put it there.</summary>
+    /// <summary>R1159: a pawn of the yard as its pose does not say it (YardWire.People): its side, what its hands do with snow,
+    /// and whether so much of it hit it that it is a snowman itself, or a big ball has taken it in (R1159 ③). The stone in a ball
+    /// is told to nobody but the player who put it there.</summary>
     public struct PersonNet
     {
         public ulong id;
-        public bool black, stone;
+        public bool black, stone, buried, rolled;
         public SnowPhase snow;
     }
 
@@ -55,6 +56,20 @@ namespace ChessFight.RagdollLab
         public ulong who;           // Throw: the thrower; End: who it hit (0 nobody)
         public bool stone;          // End only: a throw does not give it away
         public Vector3 at, way;     // Throw: the speed; End: out of what it hit
+    }
+
+    /// <summary>R1159 ②: a big snowball or a snowman as the other PCs need to draw it (YardSnow.Big.cs fills and shows it): its
+    /// number, the ball that was put on it last (or the snowman it fell off), of how many balls it is and their radii, the hits
+    /// its head has taken, whether somebody rolls it, its maker's piece and side, and where the lowest ball is and lies.</summary>
+    public struct BigNet
+    {
+        public ushort id, last;
+        public byte count, hits;
+        public bool held, black;
+        public PieceKind piece;
+        public float r0, r1, r2;
+        public Vector3 at;
+        public Quaternion turn;
     }
 
     /// <summary>One eagle as the other PCs need to draw it (YardEagle.Net.cs fills and applies it).</summary>
@@ -74,8 +89,9 @@ namespace ChessFight.RagdollLab
 
     /// <summary>
     /// The practice yard's own packets (R895): a player's keys to the PC that simulates the yard, the eagles back, a
-    /// line for one player's screen, (R967) an emote asked for and started, and (R1159) everybody's side and hands and the
-    /// snowballs thrown and landed. The pawns travel as the matches' snapshots do (RagdollNetProtocol.Snapshot), the
+    /// line for one player's screen, (R967) an emote asked for and started, and (R1159) everybody's side and hands, the
+    /// snowballs thrown and landed, and the big ones and the snowmen. The pawns travel as the matches' snapshots do
+    /// (RagdollNetProtocol.Snapshot), the
     /// practice bots in a second one under the room's number turned by <see cref="BotSalt"/>, and (R1043) the pieces'
     /// skills as a match's do (RagdollNetProtocol.Skills: the busy pieces' states and the skill moments). Every packet starts with
     /// <see cref="Magic"/>, a type and the room's number; one for another room, or cut short, is refused.
@@ -83,7 +99,7 @@ namespace ChessFight.RagdollLab
     public static class YardWire
     {
         public const uint Magic = 0x44524159;   // "YARD"
-        public const byte TypeInput = 1, TypeState = 2, TypeTell = 3, TypeChess = 4, TypeEmote = 5, TypePeople = 6, TypeSnow = 7;
+        public const byte TypeInput = 1, TypeState = 2, TypeTell = 3, TypeChess = 4, TypeEmote = 5, TypePeople = 6, TypeSnow = 7, TypeBig = 8;
         public const ulong BotSalt = 0x00000000B0750000UL;
         public const int MaxEagles = 8, MaxBytes = 1024;
         public const int InputBytes = 4 + 1 + 8 + 4 + 4 + 2 + 2 + 2 + 1 + 5 + 2 + 1 + 6;   // 42 (R1043: + the skill moments' ack; R1159: + the look and the aimed point)
@@ -362,7 +378,7 @@ namespace ChessFight.RagdollLab
             {
                 var p = people[n];
                 w.Write(p.id);
-                w.Write((byte)((p.black ? 1 : 0) | (((int)p.snow & 7) << 1) | (p.stone && p.id == to ? 16 : 0)));
+                w.Write((byte)((p.black ? 1 : 0) | (((int)p.snow & 7) << 1) | (p.stone && p.id == to ? 16 : 0) | (p.buried ? 32 : 0) | (p.rolled ? 64 : 0)));
             }
             return streams.Finish();
         }
@@ -383,7 +399,8 @@ namespace ChessFight.RagdollLab
                 p.black = (bits & 1) != 0;
                 p.snow = (SnowPhase)((bits >> 1) & 7);
                 p.stone = (bits & 16) != 0;
-                if (p.snow > SnowPhase.Throwing) return false;
+                p.buried = (bits & 32) != 0;
+                p.rolled = (bits & 64) != 0;
                 into.Add(p);
             }
             return true;
@@ -421,6 +438,62 @@ namespace ChessFight.RagdollLab
             n.way = new Vector3(r.ReadInt16(), r.ReadInt16(), r.ReadInt16()) / 1000f;
             if (float.IsNaN(n.at.x + n.at.y + n.at.z) || float.IsInfinity(n.at.x + n.at.y + n.at.z)) return false;
             return (n.kind == SnowNote.Throw || n.kind == SnowNote.End) && n.body < RagdollPawn.Count;
+        }
+
+        // ---------------------------------------------------------------- the big snowballs and the snowmen (R1159 2, YardSnow.Big.cs)
+
+        public const int MaxBig = 14;   // YardSnow.MostBig, with room for the heads that come off
+        const int BigBytes = 2 + 2 + 1 + 1 + 6 + 6 + 8;   // 26
+        const float TurnScale = 32767f;   // (a step of the way one lies is a few hundredths of a mm on the skin of the largest)
+
+        public static byte[] Big(ulong match, uint hostMs, IReadOnlyList<BigNet> bigs)
+        {
+            int count = Mathf.Min(MaxBig, bigs != null ? bigs.Count : 0);
+            var w = Begin(TypeBig, match);
+            w.Write(hostMs);
+            w.Write((byte)count);
+            for (int n = 0; n < count; n++)
+            {
+                var b = bigs[n];
+                w.Write(b.id);
+                w.Write(b.last);
+                w.Write((byte)((b.count & 3) | (b.held ? 4 : 0) | (b.black ? 8 : 0) | (((int)b.piece & 7) << 4)));
+                w.Write(b.hits);
+                w.Write(U(b.r0, 1000f)); w.Write(U(b.r1, 1000f)); w.Write(U(b.r2, 1000f));   // mm: they have no largest size
+                w.Write(Q(b.at.x, 400f)); w.Write(Q(b.at.y, 400f)); w.Write(Q(b.at.z, 400f));
+                w.Write(Q(b.turn.x, TurnScale)); w.Write(Q(b.turn.y, TurnScale)); w.Write(Q(b.turn.z, TurnScale)); w.Write(Q(b.turn.w, TurnScale));
+            }
+            return streams.Finish();
+        }
+
+        public static bool ReadBig(byte[] bytes, ulong match, out uint hostMs, List<BigNet> into)
+        {
+            hostMs = 0;
+            into.Clear();
+            var r = Open(bytes, TypeBig, match);
+            if (r == null || bytes.Length < Header + 5) return false;
+            hostMs = r.ReadUInt32();
+            int count = r.ReadByte();
+            if (count > MaxBig || bytes.Length != Header + 5 + count * BigBytes) return false;
+            for (int n = 0; n < count; n++)
+            {
+                var b = new BigNet { id = r.ReadUInt16(), last = r.ReadUInt16() };
+                byte bits = r.ReadByte();
+                b.count = (byte)(bits & 3);
+                b.held = (bits & 4) != 0;
+                b.black = (bits & 8) != 0;
+                b.piece = (PieceKind)((bits >> 4) & 7);
+                b.hits = r.ReadByte();
+                b.r0 = r.ReadUInt16() / 1000f; b.r1 = r.ReadUInt16() / 1000f; b.r2 = r.ReadUInt16() / 1000f;
+                b.at = new Vector3(r.ReadInt16(), r.ReadInt16(), r.ReadInt16()) / 400f;
+                var turn = new Quaternion(r.ReadInt16() / TurnScale, r.ReadInt16() / TurnScale, r.ReadInt16() / TurnScale, r.ReadInt16() / TurnScale);
+                float size = Mathf.Sqrt(Quaternion.Dot(turn, turn));
+                b.turn = size > 0.1f ? new Quaternion(turn.x / size, turn.y / size, turn.z / size, turn.w / size) : Quaternion.identity;
+                // A changed game's packet: no number, no ball, a ball of no size or a piece there is not.
+                if (b.id == 0 || b.count < 1 || b.r0 < 0.05f || (b.count > 1 && b.r1 < 0.05f) || (b.count > 2 && b.r2 < 0.05f) || !ChessPieces.IsValid((int)b.piece)) { into.Clear(); return false; }
+                into.Add(b);
+            }
+            return true;
         }
     }
 }

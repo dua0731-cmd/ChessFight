@@ -15,6 +15,8 @@ namespace ChessFight.Gameplay
     //   step:  (R1097 12-20, the royal kitchen's drums - its list's C-1 BarrelFloor) a footstep on it (RagdollLab
     //          PawnRushStepSfx), walking or running, is one of `step`0 .. `step`(stepTakes - 1) at stepGain instead of the
     //          mark's (WoodFloor ...) or the dry step - so a map adds a floor's steps without a mark of its own.
+    //   round: (R1123 12-26, the royal jewel workshop's brass plates, pictures on a marble floor) a round patch of this floor
+    //          that sounds of another mark, one on an object of its own at the patch's middle.
     // Every PC finds the surface itself from the moment's place, so nothing more is sent.
     public sealed class CourseSurfaceSound : MonoBehaviour
     {
@@ -27,6 +29,24 @@ namespace ChessFight.Gameplay
         public int stepTakes = 1;
         public float stepGain = 1f;
 
+        System.Collections.Generic.List<(CourseSurfaceSound mark, float radius)> rounds;
+
+        public void Round(CourseSurfaceSound mark, float radius) =>
+            (rounds ?? (rounds = new System.Collections.Generic.List<(CourseSurfaceSound, float)>())).Add((mark, radius));
+
+        /// <summary>The mark at a world point of this floor: a round patch's there, else this one.</summary>
+        public CourseSurfaceSound At(Vector3 point)
+        {
+            if (rounds == null) return this;
+            foreach (var (mark, radius) in rounds)
+            {
+                if (mark == null) continue;
+                Vector3 d = point - mark.transform.position;
+                if (d.x * d.x + d.z * d.z <= radius * radius) return mark;
+            }
+            return this;
+        }
+
         static readonly RaycastHit[] hits = new RaycastHit[16];
         static readonly Collider[] near = new Collider[16];
 
@@ -37,14 +57,17 @@ namespace ChessFight.Gameplay
             int n = Physics.RaycastNonAlloc(at + Vector3.up * .5f, Vector3.down, hits, depth + .5f, ~0, QueryTriggerInteraction.Ignore);
             float best = float.MaxValue;
             Collider floor = null;
+            Vector3 spot = at;
             for (int i = 0; i < n; i++)
             {
                 var c = hits[i].collider;
                 if (hits[i].distance >= best || (skip != null && skip(c))) continue;
                 best = hits[i].distance;
                 floor = c;
+                spot = hits[i].point;
             }
-            return floor != null ? floor.GetComponent<CourseSurfaceSound>() : null;
+            var under = floor != null ? floor.GetComponent<CourseSurfaceSound>() : null;
+            return under != null ? under.At(spot) : null;
         }
 
         /// <summary>The marked wall with a climb sound nearest `at` within `reach`, or null.</summary>

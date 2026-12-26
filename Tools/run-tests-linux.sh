@@ -74,6 +74,9 @@ unity6_to_2021() {
   # the 2021.3 equivalents are refreshRate and customReflection (a Cubemap, which is what is set).
   grep -rlE 'refreshRateRatio|customReflectionTexture' "$dir" | xargs -r sed -i \
     -e 's/\.refreshRateRatio\.value/.refreshRate/g' -e 's/customReflectionTexture/customReflection/g'
+  # SystemInfo.supportsIndirectArgumentsBuffer (the ice pond's avalanche) is newer than 2021.3: compute support stands in for it.
+  grep -rl 'supportsIndirectArgumentsBuffer' "$dir" | xargs -r sed -i \
+    -e 's/SystemInfo\.supportsIndirectArgumentsBuffer/SystemInfo.supportsComputeShaders/g'
   # Painter2D (MeshGenerationContext.painter2D) is Unity 2022.1+. The menu art draws with it, so
   # the copy gets a signature-only stand-in: the calls are type-checked, nothing is drawn.
   if grep -rlq 'painter2D' "$dir"; then

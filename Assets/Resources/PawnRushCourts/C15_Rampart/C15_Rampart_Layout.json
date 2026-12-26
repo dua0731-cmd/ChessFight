@@ -7,27 +7,27 @@
    "slot": "PRC_FortStone",
    "file": "PawnRushCourts/Materials/PRC_CastleStone",
    "tint": [
-    0.93,
-    0.93,
-    0.97
+    0.98,
+    1.12,
+    1.27
    ]
   },
   {
    "slot": "PRC_FortTrim",
    "file": "PawnRushCourts/Materials/PRC_CastleStone",
    "tint": [
-    1.05,
-    1.03,
-    1.02
+    1.02,
+    1.16,
+    1.31
    ]
   },
   {
    "slot": "PRC_FortDeep",
    "file": "PawnRushCourts/Materials/PRC_CastleStone",
    "tint": [
-    0.7,
-    0.69,
-    0.72
+    0.78,
+    0.885,
+    1.01
    ]
   },
   {
@@ -46,9 +46,9 @@
     2.0
    ],
    "tint": [
-    1.06,
-    1.05,
-    1.04
+    1.03,
+    1.18,
+    1.33
    ]
   },
   {
@@ -1083,7 +1083,27 @@
   "RR keep W",
   "RR keep E",
   "RR keep door lintel",
-  "RR keep under the door"
+  "RR keep under the door",
+  "keep",
+  "keep arch",
+  "keep rear",
+  "keep rear arch",
+  "keep way",
+  "keep tower 1",
+  "keep tower 2",
+  "keep back",
+  "keep rear back",
+  "keep walk"
+ ],
+ "trims": [
+  {
+   "name": "keep bridge walk",
+   "to": 0.0
+  },
+  {
+   "name": "keep bridge",
+   "to": -2.6
+  }
  ],
  "pennant": {
   "at": [

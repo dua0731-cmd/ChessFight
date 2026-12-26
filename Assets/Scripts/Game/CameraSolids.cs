@@ -34,19 +34,23 @@ namespace ChessFight.Game
         static readonly Collider[] found = new Collider[2];
         // R1127 ⑤: each shell's model, by the shell's collider (the round window takes that model out of its picture)
         static readonly Dictionary<int, Transform> sources = new Dictionary<int, Transform>();
+        // R1153: the shells that are only some faces of their model (CameraShells.OnlyOut), by their colliders: open, with no
+        // inside of their own that faces entered and left would tell (CameraSight.InPart).
+        static readonly HashSet<int> parts = new HashSet<int>();
         static int syncedFrame = -1;
 
         public static int Count => shells.Count;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() { shells.Clear(); faces.Clear(); sources.Clear(); scene = default; Enabled = true; syncedFrame = -1; }
+        static void ResetStatics() { shells.Clear(); faces.Clear(); sources.Clear(); parts.Clear(); scene = default; Enabled = true; syncedFrame = -1; }
 
         // A loaded scene of its own; a single-mode scene load unloads it with the shells in it - made again on the next Add.
         static bool Live => scene.IsValid() && scene.isLoaded;
 
         // A camera-only copy of `mesh` where `source` stands (mesh in source's space; readable in a player build, or its
-        // collision baked already with Physics.BakeMesh). Returns the shell's object, for Remove.
-        public static GameObject Add(Transform source, Mesh mesh)
+        // collision baked already with Physics.BakeMesh). `part`: the mesh is only some of the model's faces. Returns the
+        // shell's object, for Remove.
+        public static GameObject Add(Transform source, Mesh mesh, bool part = false)
         {
             if (source == null || mesh == null) return null;
             if (!Live)
@@ -63,6 +67,7 @@ namespace ChessFight.Game
             collider.sharedMesh = mesh;
             s.id = collider.GetInstanceID();
             sources[s.id] = source;
+            if (part) parts.Add(s.id);
             shells.Add(s);
             return go;
         }
@@ -98,9 +103,9 @@ namespace ChessFight.Game
             for (int i = shells.Count - 1; i >= 0; i--)
             {
                 var s = shells[i];
-                if (s.body == null) { sources.Remove(s.id); shells.RemoveAt(i); continue; }
+                if (s.body == null) { sources.Remove(s.id); parts.Remove(s.id); shells.RemoveAt(i); continue; }
                 if (frame < s.next) continue;
-                if (s.source == null) { Object.Destroy(s.body.gameObject); sources.Remove(s.id); shells.RemoveAt(i); continue; }
+                if (s.source == null) { Object.Destroy(s.body.gameObject); sources.Remove(s.id); parts.Remove(s.id); shells.RemoveAt(i); continue; }
                 Vector3 p = s.source.position;
                 Quaternion r = s.source.rotation;
                 if (p == s.position && r == s.rotation)
@@ -115,7 +120,7 @@ namespace ChessFight.Game
                 s.body.SetPositionAndRotation(p, r);
                 moved = true;
             }
-            if (shells.Count == 0) { faces.Clear(); sources.Clear(); }   // the meshes went with their section
+            if (shells.Count == 0) { faces.Clear(); sources.Clear(); parts.Clear(); }   // the meshes went with their section
             if (moved) Physics.SyncTransforms();
         }
 
@@ -148,6 +153,10 @@ namespace ChessFight.Game
         // R1127 ⑤: the model a shell was made of (null: not a shell, or its model is gone).
         public static Transform SourceOf(Collider shell) =>
             shell != null && sources.TryGetValue(shell.GetInstanceID(), out var source) && source != null ? source : null;
+
+        // R1153: whether a shell is only some faces of its model, and whether there is any such shell.
+        public static bool IsPart(Collider shell) => parts.Count > 0 && shell != null && parts.Contains(shell.GetInstanceID());
+        public static bool AnyParts => Enabled && parts.Count > 0 && Live;
 
         // A sweep meets a shell's faces from both sides. Seen from behind - the sweep starting inside the model, where a
         // piece stands inside a model wider than its collider - the face is the way out, not a wall: without this the camera

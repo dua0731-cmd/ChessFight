@@ -1,0 +1,18 @@
+R1120 ice pond effects in Play, 2026-12-22 14:57
+PASS  saws made: the ground ice is there
+PASS  saw 1 slot: 0 of the cart's 30889 triangles in the blade's way; cut 303
+PASS  saw 2 slot: 0 of the cart's 30889 triangles in the blade's way; cut 303
+      chips in the air 10053, lying 4838, floating 7992
+      offline: landed after 0.567 s (free fall 0.553)
+PASS  floe dip offline: clock 9.9, landings 1, deepest 8.204 cm (its collider 8.204), settles about 3.231 cm, feet off its top at most 0.314 cm, 2 s after leaving 0.048 cm, before 0; cm a frame: 0.416 4.943 7.645 8.154 7.078 5.408 4.001 3.3 3.315 3.778 4.348 4.768 4.932
+      online: landed after 0.55 s (free fall 0.553)
+PASS  floe dip online: clock 1797919054.7, landings 1, deepest 8.21 cm (its collider 8.21), settles about 3.231 cm, feet off its top at most 0.19 cm, 2 s after leaving 0.046 cm, before 0; cm a frame: 0.831 5.252 7.768 8.112 6.948 5.272 3.913 3.276 3.341 3.826 4.391 4.792 4.934
+      client: landed after 0.533 s (free fall 0.553)
+PASS  floe dip client: clock 1797919060.5, landings 1, deepest 8.204 cm (its collider 8.204), settles about 3.231 cm, feet off its top at most 0.279 cm, 2 s after leaving 0.044 cm, before 0; cm a frame: 0.416 4.943 7.645 8.154 7.078 5.408 4.001 3.3 3.315 3.778 4.348 4.768 4.932
+PASS  floe dip the same on every clock: 8.204 cm / 8.21 cm / 8.204 cm
+PASS  snow made: 200,000 grains
+PASS  snow falls where it knocks: falling 103016, lying 16650, ploughed 48180, powder 13507; past the eave at climbing height 12536, of them in the knocking sector 10697
+PASS  snow's cost: 0.062 ms of the graphics card a frame (compute)
+PASS  no errors: none
+took 5.485 s in Play, 28.517 s of the game
+ALL PASS

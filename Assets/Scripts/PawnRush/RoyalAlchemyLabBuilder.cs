@@ -1,0 +1,376 @@
+using ChessFight.Gameplay;
+using UnityEngine;
+using Object = UnityEngine.Object;
+using Look = ChessFight.PawnRush.RoyalClockTowerLook;
+
+namespace ChessFight.PawnRush
+{
+    // The Royal Alchemy Lab (왕실 연금술실, R1122: structure A "the hub", devices as picked, design v0.1, grey box), middle
+    // obstacle section 2-7: a distillery hall on a day the still runs on its own. A round hall (radius 40 m, ceiling 34 m)
+    // whose floor is the store of casks at -9 m - more than 8 m under every floor walked, so a fall anywhere is a fall back
+    // to a checkpoint. In its middle the still (cauldron, neck, helmet, beak pipe), the two brick athanors either side, the
+    // cooling tank and the gold receiving flask by the north wall. The way: up the stem pipe to the cauldron's front plate
+    // (4.4 m), out along the west pipe bridge to the west athanor, round its top and '펑' - the steam under a circle throws
+    // it up to the neck ring (8.8 m; a super jump, the user 12-20) - out along the east pipe bridge, up the cooling worm by
+    // hand to the east athanor's top (13.2 m), round it and thrown again to the top deck (17.6 m), round the helmet to the
+    // forked-pipe landing, then the pressure fork (grey box v0.3, 12-20): one circle of four throws on to the tank's lid
+    // and one of three to the flask, and out. Heights from the entry's floor, which is the section's frame (the entry's
+    // threshold is the origin); x east, z north (the way in).
+    // Every number is alchemy_lab_layout.py's (ArtSource/PawnRush/RoyalAlchemyLab) - the devices' in RoyalAlchemyLabTimes -
+    // and from now on these are the ones that count. Colours are meanings (RoyalClockTowerLook): orange held, slate not
+    // held, purple moving or carrying, red a signal, grey floor; copper and gold are pictures out of reach. No pieces
+    // anywhere (the user, 12-16): the machines are seen.
+    public static partial class RoyalAlchemyLabBuilder
+    {
+        public const string FrameName = "Alchemy lab (the entry's floor at section y 0)", RoofName = "AL roof";
+
+        // ------------------------------------------------------------------ the place (alchemy_lab_layout.py)
+        public const float L0 = 0f, L1 = 4.4f, L2 = 8.8f, L3 = 13.2f, L4 = 17.6f, Ceiling = 34f, Cellar = -9f;
+        public static readonly Vector2 HallC = new Vector2(0f, 40f);
+        public const float HallR = 40f, HallWall = 1f, DoorHalf = 6.5f, DoorH = 6f;
+        public const float EntryX0 = -6f, EntryX1 = 6f, EntryZ1 = 7f;
+        // The stem walk rises to 4.4 m at the front plate's outer edge (z 30, radius 16 at 270 degrees; grey box: the layout
+        // script's slope ran to z 32.5 under the plate and left a 0.43 m lip there) and is flat over the plate to 32.5.
+        public const float StemX0 = -3f, StemX1 = 3f, StemZ0 = 7f, StemTop = 30f, StemZ1 = 32.5f, StemThick = .8f;
+        public static readonly Vector2 StillC = new Vector2(0f, 46f);
+        public const float CauldronR = 10f, NeckR = 4f, HeadR = 5f, NeckTop = 24f, HeadTop = 30f;
+        public const float PlateR0 = 11f, PlateR1 = 16f, PlateFrom = 235f, PlateTo = 290f;   // the cauldron's front plate (4.4 m)
+        public const float RingR0 = 8.5f, RingR1 = 13.5f, RingFrom = 63f, RingTo = 95f;      // the neck ring (8.8 m)
+        public const float DeckR0 = 4f, DeckR1 = 8f, DeckLo = 112f, DeckHi = 262f;            // the top deck (17.6 m), walked 262 -> 112
+        public const float SteamFrom = 140f;                                                // the lid's vents: 140 .. 262 (none by the landing)
+        // The vents shut (a brass shutter on the neck) round checkpoint 9 (212 degrees): whoever comes back there stands out of
+        // the steam ring (12-20, the user: "이 구간 리스폰이 도면 장애물이 바로 있어서 죽어버려").
+        public const float QuietFrom = 202f, QuietTo = 222f;
+        public static readonly Vector2 WestT = new Vector2(-29f, 50f), EastT = new Vector2(29f, 42f);
+        public const float TowerR = 7.5f, TowerWalk = 6f, FlueR = 2.2f;
+        public const float ForkX0 = -17f, ForkX1 = -2.5f, ForkZ0 = 51f, ForkZ1 = 59f;      // the forked-pipe landing (17.6 m), hung
+        public static readonly Vector2 TankC = new Vector2(14f, 66f);
+        public const float TankR = 4.5f;
+        public const float FlaskX0 = -6f, FlaskX1 = 6f, FlaskZ0 = 74f, ExitZ = 80f;          // the receiving flask's landing (17.6 m)
+        public const float PipeLow = 21f;                                                   // the beak pipe overhead: 21 m and up
+
+        // ② the west pipe bridge (4.4 m): from the plate to the west athanor's top, six sliding joints
+        public static readonly Vector3 BridgeA = new Vector3(-5.21f, L1, 33.55f), BridgeB = new Vector3(-31.32f, L1, 44.46f);
+        // Grey box: the joints every 3.8 m from 4 m (the layout script's 4 .. 24 m put the sixth half over the athanor's top,
+        // which then floored its gap) - all six over the air between the plate (to 3.0 m) and the athanor (from 23.9 m).
+        public const float BridgeW = 2.6f, BridgeThick = .6f, JointGap = 1.4f;
+        public static readonly float[] JointsAt = { 4f, 7.8f, 11.6f, 15.4f, 19.2f, 23f };
+
+        // ① the stem's iron posts and their shield plates (on the walk's east half), the two bellows east of it
+        public static readonly float[] PostsZ = { 8.5f, 12.5f, 16.5f, 20.5f, 24.5f, 28.5f, 32.5f };
+        public const float PostX = 2.6f, ShieldX0 = 2.05f, ShieldX1 = 2.2f, ShieldHalf = .7f, ShieldH = 2.2f, LeeX0 = .4f;
+        public static readonly float[] BellowsZ = { 14.5f, 26.5f };
+        public static readonly Vector2[] Zones = { new Vector2(8.5f, 20.5f), new Vector2(20.5f, 32.5f) };   // z0, z1 each bellows blows over
+        public const float BellowsX0 = 5.2f, BellowsX1 = 9f;
+
+        // ③ ⑤ the piers and their steam jumps (two side by side, 1.8 m either side of the pier's end)
+        public static readonly Vector3 WestPierA = new Vector3(-29.21f, L1, 56f), WestPierB = new Vector3(-19.87f, L1, 56.32f);
+        public static readonly Vector3 EastPierA = new Vector3(28.16f, L3, 36.06f), EastPierB = new Vector3(18.5f, L3, 37.4f);
+        public const float CircleSide = 1.8f, CircleD = 3.4f, Row2D = 3f;
+        // ③ ⑤ the valve board's bottom over the pier head (on its gantry over the arrival).
+        public const float BoardUp = 3.4f;
+
+        // ④ the east pipe bridge (8.8 m, flat) from the neck ring to the worm on the east athanor's north-west (109 degrees)
+        public static readonly Vector3 EastA = new Vector3(3.34f, L2, 56.48f), WormFoot = new Vector3(26.54f, L2, 49.09f);
+        public static readonly Vector2 EastDir = new Vector2(.9528f, -.3037f);
+        public const float WormDeg = 109.13f, WormW = 2.4f, WormDepth = .5f, WormLanding = 2.8f;
+        // Grey box: the east athanor's top is one floor, so anticlockwise from the worm (153 degrees, no pots) would reach the
+        // pier sooner than the way round past the pots (207 degrees). A brick fire wall at rail height, which cannot be held,
+        // runs from the flue out past the rim just beyond the worm's top and shuts that side.
+        public const float FireWallDeg = 126f, FireWallH = 1.2f, FireWallThick = .5f, FireWallOut = 1.2f;
+
+        // ⑤ the pot stills round the east athanor's flue (degrees about the athanor, 3.6 m out)
+        public static readonly float[] PotsDeg = { 40f, -25f, -75f };
+        public const float PotR = 3.6f, PotD = 2.6f, PotH = 1.8f;
+
+        // Grey-box pictures (no collider unless said).
+        static Material Copper => Arena.Lit("M_AlchemyCopper", Arena.Hex("#B8733F"), 0f, .35f);
+        static Material Leather => Arena.Lit("M_AlchemyLeather", Arena.Hex("#6E4A2E"), 0f, .85f);
+        static Material Soot => Arena.Lit("M_AlchemySoot", Arena.Hex("#2A2624"), 0f, .95f);
+        static Material Steam => Arena.Lit("M_AlchemySteam", Arena.Hex("#F2F4F5"), 0f, .9f);
+        static Material Smoke => Arena.Lit("M_AlchemySmoke", Arena.Hex("#9A9A9A"), 0f, .95f);
+        static Material Foam => Arena.Lit("M_AlchemyFoam", Arena.Hex("#EFE6CF"), 0f, .9f);
+        static Material Cask => Arena.Lit("M_AlchemyCask", Arena.Hex("#7A5432"), 0f, .85f);
+        static Material Store => Arena.Lit("M_AlchemyStore", Arena.Hex("#3B3530"), 0f, .95f);
+        static Material Dial => Look.Dial;
+        static Material Carpet => Arena.Lit("M_AlchemyCarpet", Arena.Hex("#9E2B2B"), 0f, .9f);
+        static Material Arrow => Arena.Lit("M_AlchemyArrow", Arena.Hex("#FFD45A"), .7f, .5f);
+        static Material Brass => YardKit.Gold;
+        static Material Iron => YardKit.Iron;
+        static Material ScorchedRim => Arena.Lit("M_AlchemyScorched", Arena.Hex("#1E1B1A"), 0f, .95f);
+        static Material GoldRim => Arena.Lit("M_AlchemyGoldDrop", Arena.Hex("#FFC93C"), .9f, .3f);
+
+        public static void Build(RoyalAlchemyLabSection lab)
+        {
+            var root = lab.transform;
+            var old = root.Find(RoyalAlchemyLabSection.ContentName);
+            if (old != null) Object.DestroyImmediate(old.gameObject);
+            var content = new GameObject(RoyalAlchemyLabSection.ContentName);
+            content.SetActive(false);
+            content.transform.SetParent(root, false);
+            var frame = new GameObject(FrameName).transform;
+            frame.SetParent(content.transform, false);
+            var b = new CourseBuilder(Look.Kit, frame);
+
+            Hall(b);
+            EntryAndStem(b);
+            TheStill(b);
+            Athanors(b);
+            Bridges(b);
+            Landings(b);
+            Bellows(b);
+            Joints(b);
+            BeatCircles(b);
+            Worm(b);
+            Pots(b);
+            Lid(b);
+            Forks(b);
+            TheWay(b);
+            Course(b);
+
+            lab.GetComponent<PawnRushSection>().Describe(RoyalAlchemyLabSection.Id, RoyalAlchemyLabSection.DisplayName,
+                PawnRushSection.SlotKind.Obstacle, RoyalAlchemyLabSection.Entry, RoyalAlchemyLabSection.Exit, 0f, Beats());
+            content.SetActive(true);   // the devices wake here with their pose on the clock
+        }
+
+        // ------------------------------------------------------------------ helpers
+
+        static Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
+
+        // A point `r` m from `c` at `deg` degrees anticlockwise from east (x) towards north (z), at height `y`.
+        public static Vector3 Polar(Vector2 c, float r, float deg, float y)
+        {
+            float a = deg * Mathf.Deg2Rad;
+            return new Vector3(c.x + r * Mathf.Cos(a), y, c.y + r * Mathf.Sin(a));
+        }
+
+        // The height of the stem pipe's walk at `z`.
+        public static float StemY(float z) => z <= StemZ0 ? L0 : z >= StemTop ? L1 : Mathf.Lerp(L0, L1, (z - StemZ0) / (StemTop - StemZ0));
+
+        // A turn whose local z points out from a centre at `deg` degrees (local x along the circle, clockwise).
+        static Quaternion Out(float deg) => Quaternion.Euler(0f, 90f - deg, 0f);
+
+        // A floor walked on whose edges cannot be held: grey (or `material`), `thick` deep under `top`.
+        // The beak pipe's three pieces (a picture: the pressure fork's throws pass under it, the validation measures how near).
+        public static (Vector3 from, Vector3 to, float diameter)[] BeakPipe => new[]
+        {
+            (V(StillC.x + 3.5f, 27f, StillC.y + 3.5f), V(TankC.x, PipeLow + 2.6f, TankC.y), 2f),
+            (V(TankC.x, PipeLow + 2.6f, TankC.y), V(0f, PipeLow + 1.6f, 76f), 1.6f),
+            (V(0f, PipeLow + 1.6f, 76f), V(0f, PipeLow, 76f), 1.2f),
+        };
+
+        static GameObject Deck(CourseBuilder b, string name, float x0, float x1, float z0, float z1, float top, float thick, Material material = null)
+        {
+            var go = YardKit.Span(b.parent, name, V(x0, top - thick, z0), V(x1, top, z1), material != null ? material : Look.Floor, YardKit.Solid.NoClimb);
+            go.AddComponent<CourseFloor>();
+            return go;
+        }
+
+        // A straight floor whose top centre line runs from `a` to `b2`, `width` across.
+        static GameObject Band(Transform parent, string name, Vector3 a, Vector3 b2, float width, float thick, Material material = null)
+        {
+            var go = YardKit.Slab(parent, name, a, b2, width, thick, material != null ? material : Look.Floor, YardKit.Solid.NoClimb);
+            go.AddComponent<CourseFloor>();
+            return go;
+        }
+
+        // A ring-sector floor round `c` (radii r0 .. r1, from a0 to a1 degrees), as boxes of at most 6 degrees each.
+        static void Sector(Transform parent, string name, Vector2 c, float r0, float r1, float a0, float a1, float top, float thick,
+                           Material material, YardKit.Solid solid = YardKit.Solid.NoClimb, bool floor = true)
+        {
+            int n = Mathf.Max(1, Mathf.CeilToInt(Mathf.Abs(a1 - a0) / 6f));
+            float rm = (r0 + r1) * .5f;
+            for (int i = 0; i < n; i++)
+            {
+                float d0 = a0 + (a1 - a0) * i / n, d1 = a0 + (a1 - a0) * (i + 1) / n, dm = (d0 + d1) * .5f;
+                float chord = 2f * r1 * Mathf.Sin(Mathf.Abs(d1 - d0) * .5f * Mathf.Deg2Rad) + .06f;
+                var go = YardKit.Box(parent, name, Polar(c, rm, dm, top - thick * .5f), V(chord, thick, r1 - r0), material, solid, Out(dm));
+                if (floor) go.AddComponent<CourseFloor>();
+            }
+        }
+
+        // A cylinder from `from` to `to` (a pipe, a rod), a picture.
+        static GameObject Pipe(Transform parent, string name, Vector3 from, Vector3 to, float diameter, Material material)
+        {
+            var d = to - from;
+            return YardKit.Cylinder(parent, name, (from + to) * .5f, d, diameter, d.magnitude, material, YardKit.Solid.None);
+        }
+
+        static GameObject Picture(Transform parent, string name, Vector3 centre, Vector3 size, Material material, Quaternion? turn = null) =>
+            YardKit.Box(parent, name, centre, size, material, YardKit.Solid.None, turn);
+
+        // ------------------------------------------------------------------ the hall and the store (-9 m)
+
+        static void Hall(CourseBuilder b)
+        {
+            var at = b.Group("AL hall");
+            const int n = 60;
+            float step = 360f / n, rm = HallR + HallWall * .5f;
+            float chord = 2f * (HallR + HallWall) * Mathf.Sin(step * .5f * Mathf.Deg2Rad) + .05f;
+            for (int i = 0; i < n; i++)
+            {
+                float d = step * (i + .5f);
+                var turn = Out(d);
+                void Part(float y0, float y1)
+                {
+                    if (y1 > y0) YardKit.Box(at, "AL hall wall", Polar(HallC, rm, d, (y0 + y1) * .5f), V(chord, y1 - y0, HallWall), Look.NoClimb, YardKit.Solid.NoClimb, turn);
+                }
+                float x = Mathf.Abs(HallR * Mathf.Cos(d * Mathf.Deg2Rad));
+                bool door = x < DoorHalf + chord * .5f, south = Mathf.Sin(d * Mathf.Deg2Rad) < 0f;
+                if (door && south) { Part(Cellar, L0 - 1f); Part(L0 + DoorH, Ceiling); }
+                else if (door) { Part(Cellar, L4 - 1f); Part(L4 + DoorH, Ceiling); }
+                else Part(Cellar, Ceiling);
+            }
+            // The store's floor and its casks (where a fall ends: the kill volume over it sends the pawn back).
+            YardKit.Span(at, "AL store floor", V(-HallR - 1f, Cellar - 1f, HallC.y - HallR - 1f), V(HallR + 1f, Cellar, HallC.y + HallR + 1f), Store, YardKit.Solid.Solid);
+            var casks = new[] { V(-22f, 0f, 20f), V(-30f, 0f, 30f), V(22f, 0f, 22f), V(31f, 0f, 58f), V(-14f, 0f, 70f), V(-34f, 0f, 62f), V(10f, 0f, 24f), V(-10f, 0f, 24f) };
+            for (int i = 0; i < casks.Length; i++)
+            {
+                var c = casks[i];
+                for (int k = 0; k < 3; k++)
+                    Pipe(at, "AL cask", V(c.x - 1.6f, Cellar + 1.1f, c.z + k * 2.3f), V(c.x + 1.6f, Cellar + 1.1f, c.z + k * 2.3f), 2.2f, Cask);
+                Pipe(at, "AL cask", V(c.x - 1.6f, Cellar + 3f, c.z + 1.15f), V(c.x + 1.6f, Cellar + 3f, c.z + 1.15f), 2.2f, Cask);
+            }
+            // The ceiling (a picture; the overview pictures leave it out).
+            var roof = b.Group(RoofName);
+            Picture(roof, "AL ceiling", V(0f, Ceiling + .25f, HallC.y), V(2f * HallR + 2f, .5f, 2f * HallR + 2f), Look.NoClimb);
+        }
+
+        // ------------------------------------------------------------------ ① the entry plate and the stem pipe (0 -> 4.4 m)
+
+        static void EntryAndStem(CourseBuilder b)
+        {
+            Deck(b, "AL entry plate", EntryX0, EntryX1, 0f, EntryZ1, L0, 1f);
+            var at = b.Group("AL stem pipe");
+            Band(at, "AL stem pipe walk", V(0f, L0, StemZ0), V(0f, L1, StemTop), StemX1 - StemX0, StemThick);
+            Band(at, "AL stem pipe walk", V(0f, L1, StemTop - .1f), V(0f, L1, StemZ1), StemX1 - StemX0, StemThick);
+            // The copper pipe under the walk (a picture).
+            var along = V(0f, L1 - L0, StemTop - StemZ0);
+            var down = Vector3.Cross(along.normalized, Vector3.right).normalized;   // under the walk, square to it
+            if (down.y > 0f) down = -down;
+            Pipe(at, "AL stem copper pipe", V(0f, L0, StemZ0) + down * 3.2f, V(0f, L1, StemTop) + down * 3.2f, 5f, Copper);
+            // The iron posts that hang it from the ceiling, each with its shield plate on the walk's east half.
+            foreach (float z in PostsZ)
+            {
+                float y = StemY(z);
+                YardKit.Cylinder(at, "AL stem post", V(PostX, (y + Ceiling) * .5f, z), Vector3.up, .4f, Ceiling - y, Iron, YardKit.Solid.NoClimb);
+                YardKit.Span(at, "AL wind shield", V(ShieldX0, y - .3f, z - ShieldHalf), V(ShieldX1, y + ShieldH, z + ShieldHalf), Look.NoClimb, YardKit.Solid.NoClimb);
+            }
+        }
+
+        // ------------------------------------------------------------------ the still: cauldron, front plate, neck, neck ring, helmet
+
+        static void TheStill(CourseBuilder b)
+        {
+            var at = b.Group("AL still");
+            // The cauldron (from the store to 1.6 m) and its domed top (to the neck): not walked - the kill volumes over the
+            // dome send whoever drops on it back (Course).
+            YardKit.Cylinder(at, "AL still cauldron", V(StillC.x, (Cellar + 1.6f) * .5f, StillC.y), Vector3.up, 2f * CauldronR, 1.6f - Cellar, Look.NoClimb, YardKit.Solid.NoClimb);
+            var dome = YardKit.Ball(at, "AL still cauldron dome", V(StillC.x, 1.6f, StillC.y), 1f, Look.NoClimb, YardKit.Solid.None);
+            dome.transform.localScale = V(2f * CauldronR, 6f, 2f * CauldronR);
+            var round = dome.AddComponent<MeshCollider>();
+            round.sharedMesh = dome.GetComponent<MeshFilter>().sharedMesh;
+            round.convex = true;
+            dome.AddComponent<NoClimbSurface>();
+            // The front plate (4.4 m): the stem lands on it at 270 degrees, the west bridge leaves it at 247.
+            Sector(at, "AL cauldron plate", StillC, PlateR0, PlateR1, PlateFrom, PlateTo, L1, .8f, Look.Floor);
+            // The neck (smooth, not held) and the helmet with its lid (a picture that rattles: HelmetLid).
+            YardKit.Cylinder(at, "AL still neck", V(StillC.x, (L1 + NeckTop) * .5f, StillC.y), Vector3.up, 2f * NeckR, NeckTop - L1, Look.NoClimb, YardKit.Solid.NoClimb);
+            YardKit.Cylinder(at, "AL still head", V(StillC.x, (NeckTop + HeadTop) * .5f, StillC.y), Vector3.up, 2f * HeadR, HeadTop - NeckTop, Copper, YardKit.Solid.NoClimb);
+            // The neck ring (8.8 m), hung from the neck on rods.
+            Sector(at, "AL neck ring", StillC, RingR0, RingR1, RingFrom, RingTo, L2, .6f, Look.Floor);
+            foreach (float d in new[] { 66f, 79f, 92f })
+                Pipe(at, "AL neck ring rod", Polar(StillC, RingR1 - .3f, d, L2), Polar(StillC, NeckR, d, L2 + 6f), .15f, Iron);
+            // The top deck (17.6 m): half a ring round the neck, south -> west -> north-west.
+            Sector(at, "AL top deck", StillC, DeckR0, DeckR1, DeckLo, DeckHi, L4, .6f, Look.Floor);
+            // The steam vents on the neck over the deck (from 140 to 262 degrees; none by the landing), and the brass shutter
+            // over them round checkpoint 9.
+            for (float d = SteamFrom + 6f; d < DeckHi; d += 12f)
+                if (d < QuietFrom - 2f || d > QuietTo + 2f)
+                    Picture(at, "AL steam vent", Polar(StillC, NeckR + .05f, d, L4 + 1.25f), V(.5f, .35f, .2f), Soot, Out(d));
+            float shut = (QuietFrom + QuietTo) * .5f;
+            Picture(at, "AL vent shutter", Polar(StillC, NeckR + .08f, shut, L4 + 1.25f), V(2f * NeckR * Mathf.Sin((QuietTo - QuietFrom) * .5f * Mathf.Deg2Rad), .7f, .16f), Brass, Out(shut));
+            // The beak pipe overhead: helmet -> over the cooling tank -> down to the receiving flask's neck (21 m and up).
+            foreach (var (from, to, diameter) in BeakPipe) Pipe(at, "AL beak pipe", from, to, diameter, Copper);
+        }
+
+        // ------------------------------------------------------------------ the athanors (west top 4.4 m, east top 13.2 m)
+
+        static void Athanors(CourseBuilder b)
+        {
+            void Athanor(string name, Vector2 c, float top)
+            {
+                var at = b.Group("AL " + name);
+                var body = YardKit.Cylinder(at, "AL " + name, V(c.x, (Cellar + top) * .5f, c.y), Vector3.up, 2f * TowerR, top - Cellar, Look.NoClimb, YardKit.Solid.NoClimb);
+                body.AddComponent<CourseFloor>();
+                YardKit.Cylinder(at, "AL " + name + " flue", V(c.x, (top + Ceiling) * .5f, c.y), Vector3.up, 2f * FlueR, Ceiling - top, Soot, YardKit.Solid.NoClimb);
+                // The sand bed round the flue and the fire door low on the athanor (pictures; the fire itself is code, later).
+                YardKit.Cylinder(at, "AL " + name + " sand bed", V(c.x, top + .03f, c.y), Vector3.up, 2f * (FlueR + 2.6f), .06f, Foam, YardKit.Solid.None);
+            }
+            Athanor("west athanor", WestT, L1);
+            Athanor("east athanor", EastT, L3);
+            float r0 = FlueR - .1f, r1 = TowerR + FireWallOut;
+            YardKit.Box(b.Group("AL east athanor"), "AL east athanor fire wall", Polar(EastT, (r0 + r1) * .5f, FireWallDeg, L3 + FireWallH * .5f),
+                        V(FireWallThick, FireWallH, r1 - r0), Look.NoClimb, YardKit.Solid.NoClimb, Out(FireWallDeg));
+        }
+
+        // ------------------------------------------------------------------ the pipe bridges and the piers
+
+        static void Bridges(CourseBuilder b)
+        {
+            // ② The west bridge: walked segments between the six joints (Joints adds those).
+            var west = b.Group("AL west bridge");
+            var dir = (BridgeB - BridgeA).normalized;
+            float length = (BridgeB - BridgeA).magnitude, s0 = 0f;
+            foreach (float s in JointsAt)
+            {
+                Band(west, "AL west bridge", BridgeA + dir * s0, BridgeA + dir * (s - JointGap * .5f), BridgeW, BridgeThick);
+                s0 = s + JointGap * .5f;
+            }
+            Band(west, "AL west bridge", BridgeA + dir * s0, BridgeB, BridgeW, BridgeThick);
+            Pipe(west, "AL west bridge copper pipe", BridgeA + Vector3.down * 1.6f, BridgeB + Vector3.down * 1.6f, 2f, Copper);
+
+            // ③ The west pier off the athanor's top and its head with the two steam jumps.
+            var wp = b.Group("AL west pier");
+            Band(wp, "AL west pier", WestPierA, WestPierB, BridgeW, .6f);
+            Deck(b, "AL west pier head", WestPierB.x - 1.95f, WestPierB.x + 1.95f, WestPierB.z - CircleSide - 1.95f, WestPierB.z + CircleSide + 1.85f, L1, .6f).transform.SetParent(wp, true);
+
+            // ④ The east bridge (flat, 8.8 m) from the neck ring to the worm, and the landing at the worm's foot.
+            var east = b.Group("AL east bridge");
+            Band(east, "AL east bridge", EastA, WormFoot, BridgeW, .6f);
+            Pipe(east, "AL east bridge copper pipe", EastA + Vector3.down * 1.6f, WormFoot + Vector3.down * 1.6f, 2f, Copper);
+            var landing = YardKit.Box(east, "AL worm landing", Polar(EastT, TowerR + WormLanding * .5f, WormDeg, L2 - .3f), V(WormLanding, .6f, WormLanding),
+                                      Look.Floor, YardKit.Solid.NoClimb, Out(WormDeg));
+            landing.AddComponent<CourseFloor>();
+
+            // ⑤ The east pier off the athanor's top and its head.
+            var ep = b.Group("AL east pier");
+            Band(ep, "AL east pier", EastPierA, EastPierB, BridgeW, .6f);
+            Deck(b, "AL east pier head", EastPierB.x - 1.9f, EastPierB.x + 1.9f, EastPierB.z - CircleSide - 2f, EastPierB.z + CircleSide + 2f, L3, .6f).transform.SetParent(ep, true);
+        }
+
+        // ------------------------------------------------------------------ the forked-pipe landing, the cooling tank, the flask
+
+        static void Landings(CourseBuilder b)
+        {
+            var at = b.Group("AL landings");
+            // The forked-pipe landing (17.6 m), hung from the vault on smooth rods (pictures: nothing to hold). Grey box v0.3:
+            // the rods stand at its west corners and the middle of its south edge, out of every throw of the pressure fork
+            // (they leave east-north-east) - the old ones ran to the helmet across the circles.
+            Deck(b, "AL forked-pipe landing", ForkX0, ForkX1, ForkZ0, ForkZ1, L4, .6f).transform.SetParent(at, true);
+            foreach (var foot in new[] { V(ForkX0 + .4f, L4, ForkZ0 + .4f), V(ForkX0 + .4f, L4, ForkZ1 - .4f), V((ForkX0 + ForkX1) * .5f, L4, ForkZ0 + .4f) })
+                Pipe(at, "AL landing rod", foot, V(foot.x, Ceiling, foot.z), .15f, Iron);
+            // The cooling tank: an iron-hooped wooden tub standing on the store's floor, its lid at 17.6 m.
+            var tank = YardKit.Cylinder(at, "AL cooling tank", V(TankC.x, (Cellar + L4) * .5f, TankC.y), Vector3.up, 2f * TankR, L4 - Cellar, Look.NoClimb, YardKit.Solid.NoClimb);
+            tank.AddComponent<CourseFloor>();
+            YardKit.Cylinder(at, "AL cooling tank lid", V(TankC.x, L4 + .02f, TankC.y), Vector3.up, 2f * TankR - .1f, .04f, Look.Floor, YardKit.Solid.None);
+            for (float y = Cellar + 3f; y < L4; y += 5f)
+                YardKit.Cylinder(at, "AL cooling tank hoop", V(TankC.x, y, TankC.y), Vector3.up, 2f * TankR + .15f, .3f, Iron, YardKit.Solid.None);
+            // The receiving flask: its landing (the exit is its north edge) over the gold flask's mouth.
+            Deck(b, "AL receiving flask landing", FlaskX0, FlaskX1, FlaskZ0, ExitZ, L4, 1f).transform.SetParent(at, true);
+            YardKit.Ball(at, "AL receiving flask", V(0f, 8f, 72f), 14f, Brass, YardKit.Solid.None);
+            YardKit.Cylinder(at, "AL receiving flask neck", V(0f, (14f + L4 - 1f) * .5f, 76f), Vector3.up, 7f, L4 - 1f - 14f, Brass, YardKit.Solid.None);
+            Picture(at, "AL receiving flask rim", V(0f, L4 + .03f, FlaskZ0 + .15f), V(FlaskX1 - FlaskX0, .06f, .3f), Brass);
+        }
+    }
+}

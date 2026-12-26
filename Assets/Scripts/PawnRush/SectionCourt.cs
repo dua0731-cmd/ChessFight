@@ -102,12 +102,14 @@ namespace ChessFight.PawnRush
             foreach (var t in GetComponentsInChildren<Transform>(true))
                 if (System.Array.IndexOf(layout.opens, t.name) >= 0) t.gameObject.SetActive(false);
             var exit = GetComponent<PawnRushSection>().ExitLocal;
-            foreach (var trim in layout.trims)
-            {
-                if (trim == null || trim.name.Length == 0) continue;
+            if (layout.trims.Length > 0)
                 foreach (var r in GetComponentsInChildren<MeshRenderer>(true))
-                    if (r.name.StartsWith(trim.name, System.StringComparison.Ordinal)) Press(r, exit, trim.to);
-            }
+                    foreach (var trim in layout.trims)
+                    {
+                        if (trim == null || trim.name.Length == 0 || !r.name.StartsWith(trim.name, System.StringComparison.Ordinal)) continue;
+                        Press(r, exit, trim.to);
+                        break;   // the first that fits: "keep bridge walk" before "keep bridge" (1-5)
+                    }
             foreach (var shift in layout.shifts)
             {
                 if (shift == null || shift.name.Length == 0) continue;

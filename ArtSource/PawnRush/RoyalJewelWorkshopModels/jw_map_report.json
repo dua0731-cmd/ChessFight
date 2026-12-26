@@ -1,0 +1,140 @@
+{
+ "hall": {
+  "objects": 456,
+  "tris": 711448,
+  "meshes": 34
+ },
+ "yard": {
+  "objects": 225,
+  "tris": 233310,
+  "meshes": 24
+ },
+ "lofts": {
+  "objects": 147,
+  "tris": 436560,
+  "meshes": 21
+ },
+ "machines": {
+  "objects": 119,
+  "tris": 375540,
+  "meshes": 32
+ },
+ "lights": {
+  "objects": 61,
+  "tris": 91370,
+  "meshes": 27
+ },
+ "dressing": {
+  "objects": 20,
+  "tris": 63476,
+  "meshes": 12
+ },
+ "total": {
+  "tris": 1911704,
+  "objects": 1028,
+  "meshes": 150,
+  "mesh_tris": 550013
+ },
+ "heaviest": [
+  [
+   "JW loft capital",
+   209428
+  ],
+  [
+   "JW half column",
+   207270
+  ],
+  [
+   "JW cornice bracket",
+   144624
+  ],
+  [
+   "JW corbel",
+   90384
+  ],
+  [
+   "JW stand scroll",
+   87600
+  ],
+  [
+   "JW saw cart",
+   59400
+  ],
+  [
+   "JW window tracery",
+   51072
+  ],
+  [
+   "JW sieve",
+   50290
+  ],
+  [
+   "JW grindstone against",
+   47808
+  ],
+  [
+   "JW raw heap 1",
+   44840
+  ],
+  [
+   "JW wall west",
+   42058
+  ],
+  [
+   "JW wall east",
+   41538
+  ],
+  [
+   "JW rail 43",
+   38996
+  ],
+  [
+   "JW raw heap 0",
+   37700
+  ],
+  [
+   "JW cornice 8.562",
+   37024
+  ],
+  [
+   "JW claw wall bracket",
+   32850
+  ],
+  [
+   "JW loft column foot",
+   30504
+  ],
+  [
+   "JW ceiling rosette",
+   27300
+  ],
+  [
+   "JW raw heap 4",
+   27216
+  ],
+  [
+   "JW raw heap 2",
+   25080
+  ],
+  [
+   "JW grindstone drive against",
+   19808
+  ],
+  [
+   "JW trough rail 19",
+   19740
+  ],
+  [
+   "JW skylight",
+   17486
+  ],
+  [
+   "JW cutting loft",
+   17316
+  ],
+  [
+   "JW wall south",
+   15520
+  ]
+ ]
+}

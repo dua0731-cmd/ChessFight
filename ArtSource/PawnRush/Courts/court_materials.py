@@ -40,10 +40,10 @@ TABLE = {
     "PRC_StrawEnd": ((1., 1., 1.), .15, 0., STABLES + "Z1/Z1_A01_hay_bale/z1_r1095_straw_end.png", 1., None),
     "PRC_StableBanner": ((1., 1., 1.), .2, 0., STABLES + "Z3/Z3_B20_banner_lining/z3_flag_banner.png", 1., None),
     "PRC_RidingSand": ((1., 1., 1.), .08, 0., STABLES + "Z2/Z2_R14_ring_floor/z2_r1072_ring_sand.png", .3, None),
-    # the rampart's (a grey box still): its flags are the castle stone, cooler; its walls are tints of it in the layout
-    "PRC_FortFlags": ((.90, .90, .92), .14, 0., PICTURES + "/PRC_CastleStone_Albedo.png", .33, None),
-    "PRC_FortFlagsWarm": ((.97, .95, .93), .14, 0., PICTURES + "/PRC_CastleStone_Albedo.png", .33, None),
-    "PRC_FortFlagsDeep": ((.79, .79, .82), .14, 0., PICTURES + "/PRC_CastleStone_Albedo.png", .33, None),
+    # the rampart's: its flags are the castle stone in the colour of the rampart's own wall walks; its walls are tints of it in the layout
+    "PRC_FortFlags": ((.87, 1.01, 1.07), .14, 0., PICTURES + "/PRC_CastleStone_Albedo.png", .33, None),
+    "PRC_FortFlagsWarm": ((.93, 1.065, 1.13), .14, 0., PICTURES + "/PRC_CastleStone_Albedo.png", .33, None),
+    "PRC_FortFlagsDeep": ((.765, .885, .94), .14, 0., PICTURES + "/PRC_CastleStone_Albedo.png", .33, None),
     # R1192, the passages (passage.py) into the late sections, whose own looks are made in code: the war room's stones, paint,
     # banner and map (Course01v4Builder.LibraryLooks), the king's cabinet's walls, carpet and papers (KingsCabinetBuilder)
     "PRC_WarStone": ((.945, .90, .855), .12, 0., WAR + "LibraryMarble.png", .33, None),

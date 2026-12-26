@@ -1,0 +1,192 @@
+{
+ "rest": {
+  "pouch": {
+   "bottom_in": 1.351,
+   "bottom_out": 1.249,
+   "lip": 1.721,
+   "width": 1.219,
+   "mouth_front": -0.306,
+   "mouth_back": 0.184,
+   "ahead": 0.008,
+   "lowest": 0.003
+  }
+ },
+ "crouch_pouch": {
+  "stretch": {
+   "p99": 1.93,
+   "max": 7.59,
+   "max_at": [
+    [
+     -0.59,
+     0.1,
+     1.9
+    ],
+    "pouch_r"
+   ],
+   "p1": 0.55,
+   "min": 0.13,
+   "min_at": [
+    [
+     -0.53,
+     0.7,
+     1.21
+    ],
+    "thigh_r"
+   ],
+   "lowest": 0.015
+  },
+  "pouch": {
+   "bottom_in": 0.474,
+   "bottom_out": 0.474,
+   "lip": 0.68,
+   "width": 1.365,
+   "mouth_front": -0.654,
+   "mouth_back": -0.037,
+   "ahead": 0.285,
+   "lowest": 0.015
+  }
+ },
+ "tail_thump_1": {
+  "stretch": {
+   "p99": 1.91,
+   "max": 7.59,
+   "max_at": [
+    [
+     -0.59,
+     0.1,
+     1.9
+    ],
+    "pouch_r"
+   ],
+   "p1": 0.55,
+   "min": 0.13,
+   "min_at": [
+    [
+     -0.53,
+     0.7,
+     1.21
+    ],
+    "thigh_r"
+   ],
+   "lowest": 0.015
+  }
+ },
+ "tail_thump_2": {
+  "stretch": {
+   "p99": 1.93,
+   "max": 7.59,
+   "max_at": [
+    [
+     -0.59,
+     0.1,
+     1.9
+    ],
+    "pouch_r"
+   ],
+   "p1": 0.55,
+   "min": 0.13,
+   "min_at": [
+    [
+     -0.53,
+     0.7,
+     1.21
+    ],
+    "thigh_r"
+   ],
+   "lowest": 0.015
+  }
+ },
+ "hop_air": {
+  "stretch": {
+   "p99": 1.75,
+   "max": 4.5,
+   "max_at": [
+    [
+     0.38,
+     0.3,
+     0.46
+    ],
+    "foot_l"
+   ],
+   "p1": 0.54,
+   "min": 0.1,
+   "min_at": [
+    [
+     -0.47,
+     1.0,
+     1.32
+    ],
+    "thigh_r"
+   ],
+   "lowest": 0.822
+  }
+ },
+ "tip_pour": {
+  "stretch": {
+   "p99": 1.92,
+   "max": 7.29,
+   "max_at": [
+    [
+     -0.59,
+     0.1,
+     1.9
+    ],
+    "pouch_r"
+   ],
+   "p1": 0.56,
+   "min": 0.12,
+   "min_at": [
+    [
+     0.52,
+     0.06,
+     1.72
+    ],
+    "pouch"
+   ],
+   "lowest": 0.01
+  },
+  "pouch": {
+   "bottom_in": 0.191,
+   "bottom_out": 0.162,
+   "lip": 0.324,
+   "width": 1.353,
+   "mouth_front": -1.148,
+   "mouth_back": -0.669,
+   "ahead": 0.835,
+   "lowest": 0.01
+  }
+ },
+ "head_ears": {
+  "stretch": {
+   "p99": 1.29,
+   "max": 2.33,
+   "max_at": [
+    [
+     0.32,
+     0.45,
+     3.65
+    ],
+    "head"
+   ],
+   "p1": 0.86,
+   "min": 0.23,
+   "min_at": [
+    [
+     0.05,
+     0.34,
+     3.75
+    ],
+    "head"
+   ],
+   "lowest": 0.003
+  }
+ },
+ "crouch_drop": 0.7,
+ "goal": {
+  "lip": 0.6,
+  "width": 1.4,
+  "depth": 1.2,
+  "ahead": 0.6,
+  "bottom": 0.1
+ }
+}
