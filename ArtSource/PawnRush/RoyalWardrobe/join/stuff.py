@@ -285,7 +285,7 @@ def rubies(piece, base, new, how, places):
     return C.srgb8(out), (what + 0.5).astype(np.uint8)
 
 
-def glass(base, new, places, turns):
+def glass(base, new, how, places, turns):
     """the scent bottle's rose glass as in the concept art: through its upper half one sees the dark room, below the lamps' light gathers in the scent; every facet shows
     another part of the room (turns: the way each place looks), and their edges are bright"""
     y, light = np.nan_to_num(places[..., 1], nan=9.0), C.linear(base).mean(-1)
@@ -301,7 +301,9 @@ def glass(base, new, places, turns):
     edge = np.clip((light / np.maximum(round_it, 1e-4) - 1.10) / 0.35, 0, 1)
     colour = C.linear(np.array((246, 156, 138))) * (1 - deep[..., None]) + C.linear(np.array((118, 60, 84))) * deep[..., None]
     colour = colour * (0.65 + 0.7 * facet + 1.0 * edge)[..., None]
-    return C.srgb8(C.linear(new) * (1 - on[..., None]) + colour * on[..., None])
+    even = on[..., None]  # and polished alike all over: where the generator's white lights were, the stuffs above found neither rose nor glass
+    how = (how * (1 - even) + np.float32([0, 255 * STUFF["rose"][3], 0]) * even + 0.5).astype(np.uint8)
+    return C.srgb8(C.linear(new) * (1 - even) + colour * even), how
 
 
 def share(seen, w):
@@ -621,7 +623,7 @@ def raw(name):
     if name == "bottle":
         face = np.cross(s.P[:, 1] - s.P[:, 0], s.P[:, 2] - s.P[:, 0])
         face = np.repeat((face / np.maximum(np.linalg.norm(face, axis=-1, keepdims=True), 1e-12))[:, None], 3, 1)
-        new = glass(base, new, where(s, *base.shape[:2]), where(S.Soup(face, s.N, s.UV), *base.shape[:2]))
+        new, how = glass(base, new, how, where(s, *base.shape[:2]), where(S.Soup(face, s.N, s.UV), *base.shape[:2]))
     if name == "drape":
         new = bleached(base, new)
     if name == "maid":
