@@ -43,6 +43,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 > - **초상화 회랑:** 입구 바닥에 판자 더미 하나가 잘못 놓여 카메라가 걸렸다(FBX에 자리가 빠짐, [PITFALLS 252](Docs/Environment/PITFALLS.md)). 제자리인 창고로 옮겼다.
 > - **재는 도구:** `Tools/Run-SectionCourts.ps1 -Camera`가 Unity에서 폰이 두 경계를 달리는 동안 카메라의 거리와 걸린 시간을 재고 화면을 남긴다(C9).
 > - 점검: Core 377 · 모의 세션 279 통과, 실행 코드 컴파일에서 새 오류 없음. Unity 없이 게임의 코드와 맵으로 열두 조합을 84번 걸어 전후를 견줌: 팀 문에서 다음 코스까지 한 프레임에 당겨지는 거리 5.8 → 0.4 m, 가장 가까이 0.6 → 2.2 m(고른 걸음). 새 통로에는 걸리는 곳이 없다. **PC의 Unity에서는 아직 안 돌렸고 사람이 본 적이 없다.** 볼 것은 [VALIDATION R1127 ⑦](Docs/Network/VALIDATION.md).
+> - **(12-26 밤) `main`이 합쳐진 뒤 다시 잼:** R1153의 카메라 수정과 함께 열두 조합은 값이 같거나 조금 낫고, 새 맵 넷의 경계에도 걸리는 곳이 없다. 새 맵 뒤에는 미니게임의 전의 방이 나오는데 도개교 방만 앞이 트인 채 앞벽 판정이 남아 있어 마저 지나쳐 보게 했다(`MiniGameSectionBuilder.LookPastEntry`).
 
 > **R1192 · 2026-12-26 · 미니게임 뒤 통로: 앞 코스로 시작해 다음 코스로 끝나는 길 (모델 · 코드 · 문서, 프로토콜 v113 → v114, `develop`에 커밋(12-26), main 아님, 사용자 Unity · Steam 미확인):** 사용자 "복도 바닥에 카펫길이라던가, 벽의 재질이나 색같은 것들도 자연스럽게 다음 코스로 이어져야 해. 모든 맵을 통일하라는 얘기는 아니고, 미니게임 통과 후 나오는 통로가 초반, 중반 사이, 중반, 후반 사이를 잇는 자연스러운 구간이 되어야 한다는거야." (같은 글의 대계단 외관은 R1191, 카메라가 당겨지는 버그는 따로 맡은 작업)
 > - **한 걸음에 하나씩만 바뀐다:** 전에는 바닥 · 벽 · 천장 · 색이 선 하나에서 한꺼번에 바뀌었고, 초반 다음은 어느 코스든 같은 복도였다. 이제 첫째 칸은 앞 코스의 돌과 왕의 문장, 둘째 칸은 두 바닥재의 체스판과 감실 속 다음 코스의 물건, 셋째 칸은 다음 코스의 첫 방과 같은 벽 · 천장 · 바닥이다.
@@ -486,7 +487,7 @@ Prototype의41개 C# 파일은7개 asmref로 기존 어셈블리에 속한다.
 |---|---|---|
 | 기물 모델의 모양 · 뼈 무게 · 굽기(R1171) | [도구 안내](Tools/CharacterSkins/README.md) → [RAGDOLL "지금 모델에서 고친 곳"](Docs/Player/RAGDOLL.md) | `Tools/CharacterSkins` · `PieceModelBaker.BakeSkins` · `PawnLegs` · `PieceMane` · `SwordBodies` · `CharacterSkinFilm` |
 | 공용 래그돌 · 입력 · 이동 | [RAGDOLL](Docs/Player/RAGDOLL.md) → [MOVEMENT_INPUT](Docs/Player/MOVEMENT_INPUT.md) · [랩](Docs/RagdollLab/README.md) | `RagdollPawn*` · `RagdollDriver` · `ICharacterDriver` |
-| 폰 러쉬 따라가는 카메라 | [카메라 기획 4-3 · 4-4 · 4-5](Docs/Player/CAMERA_FOLLOW.md) → [PITFALLS §159 · §165 · §233](Docs/Environment/PITFALLS.md) | `OrbitCamera` · `CameraForesight` · `CameraThin` · `CameraSight` · `CameraSilhouette` · `CameraShells` |
+| 폰 러쉬 따라가는 카메라 | [카메라 기획 4-3 · 4-4 · 4-5](Docs/Player/CAMERA_FOLLOW.md) → [PITFALLS §159 · §165 · §251](Docs/Environment/PITFALLS.md) | `OrbitCamera` · `CameraForesight` · `CameraThin` · `CameraSight` · `CameraSilhouette` · `CameraShells` |
 | 폰 러쉬 스킬 · 효과 | [스킬 체계 R965](Docs/Skills/PAWN_RUSH_SKILLS_R965.md) → [우선순위](Docs/Skills/PAWN_RUSH_SKILL_PRIORITY_v0.1.md) → [팀 구분 텍스처](Docs/Skills/PAWN_RUSH_SKILL_TEAM_TEXTURES_v0.1.md) → [VFX](Docs/VFX/README.md) · 아이콘은 [UI §3-10](Docs/Architecture/UI.md) | Core `PawnRushLoadout` · `RagdollPawn.SetFour*` · `RagdollPawn.SkillPriority` · `PawnRushSkillFx*` · `Tools/SkillIcons` |
 | 소드 파이트 | **🔒 [확정판 표](Docs/GameModes/SwordFight/REWORK_2026-12.md)(§4 규칙 16)** → [우선순위](Docs/Skills/SWORD_FIGHT_SKILL_PRIORITY_v0.1.md) · [스킬](Docs/Skills/SWORD_FIGHT.md) · [궁극기 화면 구분](Docs/Skills/SWORD_FIGHT_ULT_SCREENS_v0.1.md) · [PROTOTYPE](Docs/GameModes/SwordFight/PROTOTYPE.md) | Core `SwordVariant` · `SwordMatch` · `SwordFightMatch*` · `SwordFightSkills*` · `LabNetLink.Sword` · `PawnRushSkillFx.*`(기물별 궁극기 그림) · F · E 아이콘 `Tools/SkillIcons/sword-icons.html` |
 | 칼 타격감 · 온라인 지연 | [타격감 계획](Docs/GameModes/SwordFight/HIT_FEEL_PLAN.md) · [온라인 타격감 조사](Docs/GameModes/SwordFight/HIT_FEEL_ONLINE_2026-11-23.md) | `SwordFightFeelLog` · `Tools/Run-SwordHitFeel.ps1` |
