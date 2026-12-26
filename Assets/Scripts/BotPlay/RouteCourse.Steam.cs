@@ -15,9 +15,11 @@ namespace ChessFight.BotPlay
         // which is gold (ForkPipes) - never which one has the pressure.
         public sealed class Steam
         {
-            public const int Places = 4, Circles = 11, Spots = 7, Lanes = 3, Rows = 16;
+            public const int Places = 4, Circles = 11, Spots = 7, Lanes = 2, Next = 3, Rows = 16;
             const float SpotOut = 1.1f;                   // m from a circle's middle to six of its places; the seventh is the middle
-            const float Lane = .75f;                      // m between two climbers on the worm
+            // m between two climbers on the worm, and from those to the next: as the hands take hold of a wall the body is upright on it at
+            // once (RagdollPawn.ApplyClimbPose), and its head and hands, at 30 to 60 m/s, floor whoever is within a metre of it, and it too
+            const float Lane = 1.4f, Clear = 1.25f, Near = .5f;
             const float Body = .3f;
             const float PierMouth = 4.4f;                 // m along a pier to where the tower's top ends beside it
             const float Touches = .935f;                  // of the way to where it is thrown its feet are on the floor's height
@@ -164,20 +166,27 @@ namespace ChessFight.BotPlay
                 return gone > 0f && gone < 8.4f && Mathf.Abs(q.x * back.z - q.z * back.x) < Lab.BridgeW * .5f + .3f;
             }
 
-            // Three abreast at its foot, three behind them, and two by two along the bridge.
+            // Two abreast at its foot, as near as the hands reach it from; the next three behind them, and two by two along the bridge.
             public static Vector3 Row(int k)
             {
-                if (k < 2 * Lanes) return foot + along * ((k % Lanes - 1) * Lane) + outward * (k < Lanes ? .72f : 1.75f);
-                k -= 2 * Lanes;
+                if (k < Lanes) return foot + along * ((k - .5f) * Lane) + outward * Near;
+                k -= Lanes;
+                if (k < Next) return foot + along * ((k - 1) * .95f) + outward * (Near + Clear);
+                k -= Next;
                 float gone = 4f + k / 2 * 1.05f;
                 return Lab.WormFoot + back * gone + new Vector3(-back.z, 0f, back.x) * (k % 2 == 0 ? .5f : -.5f);
             }
 
-            // The way there from the bridge: along its middle as far as the landing, whose corner stands out beside it with nothing before it.
+            public static int RankOf(int k) => k < Lanes ? 0 : k < Lanes + Next ? 1 : 2 + (k - Lanes - Next) / 2;
+
+            // The way there from the bridge: along its middle as far as the landing, whose corner stands out beside it with nothing before it;
+            // and to the far one of the two behind whoever is at the near one.
             public static Vector3 ToRow(int k, Vector3 p)
             {
                 float gone = Vector3.Dot(Flat(p - Lab.WormFoot), back);
-                return k < 2 * Lanes && gone > 2.6f ? Lab.WormFoot + back * Mathf.Max(1.9f, gone - 2.2f) : Row(k);
+                if (RankOf(k) < 2 && gone > 2.6f) return Lab.WormFoot + back * Mathf.Max(1.9f, gone - 2.2f);
+                if (k == Lanes - 1 && Before(p, out float aside) < Near + 1f && aside < -.1f) return foot + along * .2f + outward * (Near + 1.1f);
+                return Row(k);
             }
 
             // Is there floor so far round it, on the landing or on the bridge? `middle`: the way to where there is most of it.

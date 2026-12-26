@@ -18,7 +18,9 @@ namespace ChessFight.BotPlay
         const float BlastUnknown = 2.2f;              // s that one place less taken on an untried circle is worth
         const float BlastSlides = 4.2f;               // m/s over the floor as it comes down (12 of them): so fast it goes nowhere yet, it stops
         const double BlastLasts = 3.0;                // s after which it has come down somewhere, whatever became of it
-        const double WormFrom = .95, WormTill = 2.15; // s since the pump's stroke: whoever leaps at the worm then meets no slug on it
+        // s since the pump's stroke: whoever leaps at the worm then has the slug out of his reach over him, and is over it before the next one
+        // is at his hands (the last only with all his breath)
+        const double WormFrom = 1.2, WormTill = 2.15, WormLast = 2.5;
         const float WormNear = 1.5f;                  // m the slug has to be over its hands for a leap up the worm
         const float RingDuck = .24f, RingStands = .13f;   // s before the ring is there that it throws itself down: out of a run, off its feet as it stands
         int blastPlace = -1, blastCircle = -1, blastSpot = -1, wormAt = -1;
@@ -188,7 +190,7 @@ namespace ChessFight.BotPlay
                 for (int k = 0; k < Steam.Rows; k++)
                 {
                     if (!s.Line.Open(0, k, this, T)) continue;
-                    float d = Flat(Steam.Row(k) - p).magnitude + 4f * (k < 2 * Steam.Lanes ? k / Steam.Lanes : 2 + (k - 2 * Steam.Lanes) / 2) - (k == wormAt ? .5f : 0f);
+                    float d = Flat(Steam.Row(k) - p).magnitude + 4f * Steam.RankOf(k) - (k == wormAt ? .5f : 0f);
                     if (d < least) { least = d; best = k; }
                 }
                 if (best != wormAt) s.Line.Leave(this);
@@ -198,7 +200,7 @@ namespace ChessFight.BotPlay
             s.Line.Take(0, wormAt, this, T);
             var to = Steam.Row(wormAt);
             double pump = Steam.Pumped(T);
-            if (wormAt < Steam.Lanes && ground && Flat(to - p).magnitude < .4f && pump > WormFrom && pump < WormTill && Free(p))
+            if (wormAt < Steam.Lanes && ground && Flat(to - p).magnitude < .4f && pump > WormFrom && pump < (pawn.Stamina > .8f ? WormLast : WormTill) && Free(p, pump < WormFrom + .4))
             {
                 wormUp = true;
                 wormFrom = T;
@@ -206,7 +208,7 @@ namespace ChessFight.BotPlay
                 UpWorm(ref input, pawn, p, feet, T, ref jumped);
                 return true;
             }
-            loose = wormAt >= 2 * Steam.Lanes;
+            loose = Steam.RankOf(wormAt) > 1;
             StandBy(ref input, course.Origin + AtHeight(Steam.ToRow(wormAt, p), p.y), Steam.Into, 3f, .22f);
             // (round the others in its way, but not round them over the edge)
             var next = p + Flat(vel) * .15f + Flat(input.move).normalized * .35f;
@@ -214,8 +216,8 @@ namespace ChessFight.BotPlay
             return true;
         }
 
-        // Nobody hangs just over it on the worm.
-        bool Free(Vector3 p)
+        // Nobody hangs just over it on the worm, nor (while there is time) stands so near that both would be floored.
+        bool Free(Vector3 p, bool time)
         {
             Steam.Before(p, out float mine);
             foreach (var o in RagdollPawn.All)
@@ -223,7 +225,8 @@ namespace ChessFight.BotPlay
                 if (o == null || o == me || o.Hips == null) continue;
                 var q = o.Hips.position - course.Origin;
                 float up = q.y - p.y;
-                if (up > .3f && up < 1.9f && Steam.Before(q, out float aside) < 1.1f && Mathf.Abs(aside - mine) < .6f) return false;
+                if (up > .3f && up < 1.6f && Steam.Before(q, out float aside) < 1.1f && Mathf.Abs(aside - mine) < .6f) return false;
+                if (time && Mathf.Abs(up) <= .3f && Flat(q - p).magnitude < 1f && !o.Climbing && o.State == PawnState.Active) return false;
             }
             return true;
         }
@@ -233,9 +236,9 @@ namespace ChessFight.BotPlay
             var into = Steam.Into;
             wormFace.Into = into;
             wormFace.Top = course.Origin.y + Lab.L3 + course.Book.Stand;
-            // (no leap up it with the slug near over its hands, or coming up from under it)
+            // (no leap up it with the slug at its hands or near over them; away from one that comes up from under it, it leaps on)
             float over = Steam.Slug(T) - (feet - Lab.L2 + 1f);
-            if (over > -1.6f && over < WormNear) faceLunge = Math.Max(faceLunge, T + .1);
+            if (over > -.7f && over < WormNear) faceLunge = Math.Max(faceLunge, T + .1);
             if (UpFace(ref input, pawn, wormFace, T)) { wormFrom = T; course.Stills.Line.Leave(this); return; }
             faceHeld = false;
             double since = T - wormFrom;
