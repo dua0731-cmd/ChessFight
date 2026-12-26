@@ -869,7 +869,7 @@ Esc 메뉴에서 튜토리얼을 건너뛸 수 있습니다	You can skip the tut
 # ===== settings window rows (R749): SettingsWindow item names, descriptions, options and notes; GameSettings key, display, frame, quality and monitor names
 Steam 연결 시 사용 가능	Available when connected to Steam	连接 Steam 后可用	Доступно при подключении к Steam
 전체 음성 채팅	Whole-match voice chat	全场语音聊天	Общий голосовой чат
-경기 중인 모두와 이야기합니다. 상대편에게는 내 목소리가 기물 목소리로 바뀌어 들리고, 파티와 팀에게는 원래 목소리로 들립니다.	Talk with everyone in the match. Opponents hear your piece's voice instead of yours; your party and team hear your real voice.	与比赛中的所有人交谈。对手听到的是棋子的声音，小队和队伍听到的是你的原声。	Разговор со всеми в матче. Соперники слышат голос вашей фигуры, а группа и команда — ваш настоящий голос.
+경기 중인 모두와 이야기합니다. 상대편에게는 내 목소리가 기물 목소리로 바뀌어 들리고, 파티와 팀에게는 원래 목소리로 들립니다.	Talk with everyone in the match. Opponents hear your piece's voice instead of yours; your party and team hear your real voice.	与比赛中的所有人交谈。对手听到的是棋子的声音，小队和队伍听到的是你的原声。	Разговор со всеми в матче. Соперники слышат голос вашей фигуры, а группа и команда слышат ваш настоящий голос.
 기물 목소리	Piece voice	棋子的声音	Голос фигур
 감정 옹알이	Babble	咿呀细语	Лепет
 체스 톡톡	Chess taps	棋子轻敲	Стук фигур

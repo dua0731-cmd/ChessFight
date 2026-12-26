@@ -8342,7 +8342,7 @@ public static class NetworkCoreTests
                 Check(ch == VoiceChannel.Team && gain == 150 && seq == 65535 && at == VoiceWire.HeaderBytes && len == 5 && b[at + 4] == 5, "fields");
                 Check(VoiceWire.Encode(VoiceChannel.Party, 999, 1, voice, 5)[5] == VoiceWire.MaxGain, "gain capped");
                 var bad = (byte[])b.Clone(); bad[0] ^= 1; Check(!VoiceWire.TryDecode(bad, bad.Length, out ch, out gain, out seq, out at, out len), "magic");
-                bad = (byte[])b.Clone(); bad[4] = 2; Check(!VoiceWire.TryDecode(bad, bad.Length, out ch, out gain, out seq, out at, out len), "channel");
+                bad = (byte[])b.Clone(); bad[4] = 3; Check(!VoiceWire.TryDecode(bad, bad.Length, out ch, out gain, out seq, out at, out len), "channel");
                 Check(!VoiceWire.TryDecode(b, VoiceWire.HeaderBytes, out ch, out gain, out seq, out at, out len), "no voice");
                 int big = VoiceWire.HeaderBytes + VoiceWire.MaxPayload + 1;
                 Check(!VoiceWire.TryDecode(new byte[big], big, out ch, out gain, out seq, out at, out len), "too big");
@@ -8361,7 +8361,71 @@ public static class NetworkCoreTests
                 Check(VoiceRules.Hear(VoiceChannel.Team, false, true, true, true), "teammate");
                 Check(!VoiceRules.Hear(VoiceChannel.Team, true, false, true, true), "the other team, even a party friend");
                 Check(!VoiceRules.Hear(VoiceChannel.Party, true, true, false, true) && !VoiceRules.Hear(VoiceChannel.Team, true, true, true, false), "channel left");
-                Check(VoiceRules.Label(VoiceChannel.Party) == "파티" && VoiceRules.Label(VoiceChannel.Team) == "팀", "labels"); });
+                Check(VoiceRules.Label(VoiceChannel.Party) == "파티" && VoiceRules.Label(VoiceChannel.Team) == "팀" && VoiceRules.Label(VoiceChannel.All) == "전체", "labels"); });
+            Test("R1193 voice to the whole match: heard from anyone here while it is on, from nobody else, and never as party or team", () => {
+                Check(VoiceRules.Hear(VoiceChannel.All, false, false, true, true, true, true), "an opponent");
+                Check(!VoiceRules.Hear(VoiceChannel.All, true, true, true, true, false, true) && !VoiceRules.Hear(VoiceChannel.All, true, true, true, true, true, false), "not here, or switched off");
+                Check(!VoiceRules.Hear(VoiceChannel.All, true, true, true, true), "off unless it is said");
+                Check(!VoiceRules.Hear(VoiceChannel.Team, false, false, true, true, true, true) && !VoiceRules.Hear(VoiceChannel.Party, false, false, true, true, true, true), "an opponent's packet that calls itself team or party");
+                Check(VoiceRules.Resolve(null, false, false, false) == null && VoiceRules.Default(false) != VoiceChannel.All, "it is nobody's target: it goes out beside the target");
+                var voice = new byte[] { 9, 8, 7 };
+                var b = VoiceWire.Encode(VoiceChannel.All, 100, 7, voice, 3);
+                Check(VoiceWire.TryDecode(b, b.Length, out var ch, out _, out ushort seq, out _, out int len) && ch == VoiceChannel.All && seq == 7 && len == 3, "round trip"); });
+            Test("R1193 speech bubble packet: round trip, one tidy line, and anything else is refused", () => {
+                var b = new byte[BubbleWire.MaxBytes];
+                foreach (bool last in new[] { false, true }) foreach (bool shout in new[] { false, true })
+                {
+                    int n = BubbleWire.Encode(b, 65535, last, shout, "내 신발 ♟♛ 어디 갔어?!");
+                    Check(BubbleWire.TryDecode(b, n, out ushort number, out bool l, out bool s, out string text) && number == 65535 && l == last && s == shout && text == "내 신발 ♟♛ 어디 갔어?!", "round trip: " + last + shout);
+                    // Neither packet is ever taken for the other.
+                    Check(!VoiceWire.TryDecode(b, n, out _, out _, out _, out _, out _), "read as voice");
+                }
+                var voice = VoiceWire.Encode(VoiceChannel.All, 100, 7, new byte[40], 40);
+                Check(!BubbleWire.TryDecode(voice, voice.Length, out _, out _, out _, out _), "voice read as words");
+                Check(!BubbleWire.TryDecode(b, 3, out _, out _, out _, out _) && !BubbleWire.TryDecode(null, 9, out _, out _, out _, out _) && !BubbleWire.TryDecode(new byte[9999], 9999, out _, out _, out _, out _), "junk");
+                Check(BubbleWire.Clean("  a\n\n b\u200b\t c  ") == "a b c" && BubbleWire.Clean(null) == "" && BubbleWire.Clean(" \n ") == "", "one line: [" + BubbleWire.Clean("  a\n\n b\u200b\t c  ") + "]");
+                string longer = new string('가', 300) + "끝";
+                Check(BubbleWire.Clean(longer).Length == BubbleWire.MaxLetters && BubbleWire.Clean(longer)[0] == '…' && BubbleWire.Clean(longer).EndsWith("끝"), "the end of a long one stays");
+                Check(BubbleWire.Encode(b, 1, true, false, longer) <= BubbleWire.MaxBytes, "fits its buffer");
+                Check(BubbleWire.TryDecode(b, BubbleWire.Encode(b, 3, true, false, ""), out _, out bool end, out _, out string nothing) && end && nothing == "", "an end without words"); });
+            Test("R1193 swears in a bubble become chess pieces, words that only look like them stay", () => {
+                foreach (string bad in new[] { "야 씨발 뭐해", "씨 발", "개새끼야", "병신", "ㅅㅂ", "ㅂㅅ", "좆같네", "미친년", "지랄하네", "닥쳐", "fuck you", "asshole" })
+                {
+                    string shown = SpeechFilter.Cover(bad);
+                    Check(shown != bad && shown.Any(c => SpeechFilter.Pieces.IndexOf(c) >= 0), "stays readable: " + bad + " as " + shown);
+                    Check(SpeechFilter.Cover(shown) == shown, "covered twice it changes: " + shown);
+                }
+                foreach (string good in new[] { "내 신발 어디 갔어", "시발점", "불이 꺼져서 안 보여", "새끼손가락 아파", "같이 가", "classic", "assist", "pass the ball", "" })
+                    Check(SpeechFilter.Cover(good) == good, "covered though harmless: " + good + " as " + SpeechFilter.Cover(good));
+                Check(SpeechFilter.Cover(null) == null || SpeechFilter.Cover(null) == "", "nothing"); });
+            Test("R1193 the pieces' two voices: every piece speaks while somebody talks, is silent when nobody does, and never too loud", () => {
+                var dir = new System.IO.DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory);
+                while (dir != null && !System.IO.Directory.Exists(System.IO.Path.Combine(dir.FullName, "Assets", "Resources", "PieceVoice"))) dir = dir.Parent;
+                Check(dir != null, "the repository");
+                foreach (PieceKind piece in Enum.GetValues(typeof(PieceKind)))
+                {
+                    var bank = SyllableBank.Read(System.IO.File.ReadAllBytes(System.IO.Path.Combine(dir.FullName, "Assets", "Resources", PieceVoices.BankName(piece) + ".bytes")));
+                    Check(bank != null, "its syllables: " + piece);
+                    foreach (PieceVoiceKind kind in Enum.GetValues(typeof(PieceVoiceKind)))
+                    {
+                        var voice = PieceVoices.Make(kind, piece, bank, 0);
+                        double talk = 0, after = 0, most = 0;
+                        int second = PieceVoices.Rate;
+                        for (int i = 0; i < 6 * second; i++)
+                        {
+                            // Two seconds of a made-up voice (syllables five times a second), then nothing.
+                            double t = (double)i / second, sound = 0;
+                            if (t < 2) for (int k = 1; k < 12; k++) sound += Math.Sin(2 * Math.PI * 170 * k * t) / k * .12 * Math.Max(0, Math.Sin(2 * Math.PI * 5 * t));
+                            double v = voice.Step(sound) * PieceVoices.Gain(kind, piece);
+                            Check(!double.IsNaN(v) && !double.IsInfinity(v), kind + " " + piece + " breaks at " + t);
+                            most = Math.Max(most, Math.Abs(v));
+                            if (t < 2) talk += v * v; else if (t > 4.5) after += v * v;
+                        }
+                        talk = Math.Sqrt(talk / (2 * second)); after = Math.Sqrt(after / (1.5 * second));
+                        Check(talk > .01 && most < 4, kind + " " + piece + ": " + talk.ToString("0.0000") + " at most " + most.ToString("0.00"));
+                        Check(after < talk * .02, kind + " " + piece + " goes on after the talk: " + after.ToString("0.00000"));
+                    }
+                }});
             Test("Voice level: -60 dB and below is 0, full scale 1; 16-bit PCM measured", () => {
                 Check(VoiceLevel.FromRms(0) == 0 && VoiceLevel.FromRms(double.NaN) == 0 && VoiceLevel.FromRms(.0005) == 0, "floor");
                 Check(Math.Abs(VoiceLevel.FromRms(1) - 1) < 1e-6 && Math.Abs(VoiceLevel.FromRms(.031623) - .5f) < .01, "scale");

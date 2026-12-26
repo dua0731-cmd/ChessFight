@@ -44,8 +44,7 @@ namespace ChessFight.Game
         readonly StringBuilder run = new StringBuilder();
         GUIStyle lettering;
         static Texture2D tail;
-        static readonly Texture2D[] signs = new Texture2D[6], bursts = new Texture2D[4];
-        static readonly float[] BurstShapes = { 1.3f, 2f, 3f, 4.4f };
+        static readonly Texture2D[] signs = new Texture2D[6];
 
         void Awake() => useGUILayout = false;
 
@@ -127,7 +126,7 @@ namespace ChessFight.Game
             Lay(b, size);
             float k = Size(b, piece, far), w = b.Width * k, h = b.Height * k, edge = size * .25f;
             // Above the name tag, which stands on the same point.
-            float bottom = Screen.height - at.y - (piece.Self && !GameSettings.ShowMyName ? 2f : 27f * Mathf.Clamp(Screen.height / 900f, .8f, 1.6f)) - size * .55f * k;
+            float bottom = Screen.height - at.y - (piece.Self && !GameSettings.ShowMyName ? 2f : 27f * Mathf.Clamp(Screen.height / 900f, .8f, 1.6f)) - size * (b.Shout ? 1f : .55f) * k;
             var box = new Rect(Mathf.Clamp(at.x - w / 2, edge, Mathf.Max(edge, Screen.width - w - edge)), bottom - h, w, h);
             for (int round = 0; round < taken.Count; round++)
                 foreach (var other in taken)
@@ -153,15 +152,19 @@ namespace ChessFight.Game
             float tx = Mathf.Clamp((at.x - foot.x) / k, -w / 2 + size * .7f, w / 2 - size * .7f), drop = size * .55f, wide = size * .62f;
             if (w < size * 1.4f) tx = 0f;
             Color ink = Fade(Ink, alpha), paper = Fade(Paper, alpha);
+            float round = Mathf.Min(h * .5f, size * .8f);
             if (b.Shout && b.Text != "")
             {
-                float out1 = size * .42f;
-                GUI.DrawTexture(new Rect(tx - wide * .6f, -line, wide * 1.2f, drop + line), Tail(), ScaleMode.StretchToFill, true, 0, ink, 0, 0);
-                GUI.DrawTexture(new Rect(body.x - out1, body.y - out1, w + 2 * out1, h + 2 * out1), Burst(w / Mathf.Max(1f, h)), ScaleMode.StretchToFill, true, 0, Fade(Color.white, alpha), 0, 0);
+                // A shout: points all around the box, the outline of all of them first, then the paper.
+                GUI.DrawTexture(new Rect(tx - wide * .8f, -line, wide * 1.6f, drop * 1.9f + line), Tail(), ScaleMode.StretchToFill, true, 0, ink, 0, 0);
+                Points(body, size, line, ink);
+                Box(new Rect(body.x - line, body.y - line, w + 2 * line, h + 2 * line), ink, size * .3f + line);
+                Points(body, size, 0f, paper);
+                Box(body, paper, size * .3f);
+                GUI.DrawTexture(new Rect(tx - wide * .8f + line * 1.5f, -line * .6f, wide * 1.6f - line * 3f, drop * 1.9f - line * 2.4f), Tail(), ScaleMode.StretchToFill, true, 0, paper, 0, 0);
             }
             else
             {
-                float round = Mathf.Min(h * .5f, size * .8f);
                 Box(new Rect(body.x - line, body.y - line + size * .12f, w + 2 * line, h + 2 * line), new Color(0, 0, 0, .22f * alpha), round + line);
                 GUI.DrawTexture(new Rect(tx - wide / 2, -line, wide, drop + line), Tail(), ScaleMode.StretchToFill, true, 0, ink, 0, 0);
                 Box(new Rect(body.x - line, body.y - line, w + 2 * line, h + 2 * line), ink, round + line);
@@ -193,6 +196,41 @@ namespace ChessFight.Game
                     lettering.Draw(new Rect(x, y - size * .1f, part.W + size, size * 1.2f), content, false, false, false, false);
                 }
             }
+        }
+
+        // The points of a shout around its box, each as long as its place says, so that they stand still while it is shown.
+        void Points(Rect body, float size, float outline, Color color)
+        {
+            var basis = GUI.matrix;
+            int across = Mathf.Max(2, Mathf.RoundToInt(body.width / (size * .92f))), up = Mathf.Max(1, Mathf.RoundToInt(body.height / (size * 1.05f)));
+            float wide = size * 1.12f, inside = size * .3f;
+            for (int i = 0; i < 2 * (across + up) + 4; i++)
+            {
+                Vector2 at, way;
+                if (i < 2 * across)
+                {
+                    float t = (i / 2 + .5f) / across, side = i % 2 == 0 ? -1f : 1f;
+                    at = new Vector2(body.x + body.width * t, side < 0f ? body.y : body.yMax);
+                    way = new Vector2((t - .5f) * 1.1f, side);
+                }
+                else if (i < 2 * (across + up))
+                {
+                    int k = i - 2 * across;
+                    float t = (k / 2 + .5f) / up, side = k % 2 == 0 ? -1f : 1f;
+                    at = new Vector2(side < 0f ? body.x : body.xMax, body.y + body.height * t);
+                    way = new Vector2(side, (t - .5f) * .9f);
+                }
+                else
+                {
+                    int k = i - 2 * (across + up);
+                    way = new Vector2(k % 2 == 0 ? -1f : 1f, k < 2 ? -.8f : .8f);
+                    at = new Vector2(way.x < 0f ? body.x + inside * .5f : body.xMax - inside * .5f, way.y < 0f ? body.y + inside * .5f : body.yMax - inside * .5f);
+                }
+                float length = size * (.34f + .3f * Mathf.Repeat(Mathf.Sin((i + 3) * 127.1f) * 43758.5f, 1f));
+                GUI.matrix = basis * Matrix4x4.TRS(at, Quaternion.Euler(0, 0, Mathf.Atan2(-way.x, way.y) * Mathf.Rad2Deg), Vector3.one);
+                GUI.DrawTexture(new Rect(-wide / 2 - outline * 1.6f, -inside, wide + 3.2f * outline, inside + length + outline * 2.6f), Tail(), ScaleMode.StretchToFill, true, 0, color, 0, 0);
+            }
+            GUI.matrix = basis;
         }
 
         static Color Fade(Color c, float alpha) { c.a *= alpha; return c; }
@@ -341,44 +379,6 @@ namespace ChessFight.Game
                 if ((shape[i].y > p.y) != (shape[j].y > p.y) && p.x < (shape[j].x - shape[i].x) * (p.y - shape[i].y) / (shape[j].y - shape[i].y) + shape[i].x)
                     inside = !inside;
             return inside;
-        }
-
-        // The jagged box of a shout, for a few shapes of it (made once each; a little stretched in between).
-        static Texture2D Burst(float shape)
-        {
-            int best = 0;
-            for (int i = 1; i < BurstShapes.Length; i++) if (Mathf.Abs(BurstShapes[i] - shape) < Mathf.Abs(BurstShapes[best] - shape)) best = i;
-            if (bursts[best] != null) return bursts[best];
-            const int W = 320;
-            int H = Mathf.RoundToInt(W / BurstShapes[best]);
-            H = Mathf.Max(H, 72);
-            const int Points = 44;
-            var points = new Vector2[Points];
-            for (int i = 0; i < Points; i++)
-            {
-                float a = i * Mathf.PI * 2f / Points, c = Mathf.Cos(a), s = Mathf.Sin(a);
-                float r = Mathf.Pow(Mathf.Pow(Mathf.Abs(c), 3.2f) + Mathf.Pow(Mathf.Abs(s), 3.2f), -1f / 3.2f);
-                float spike = i % 2 != 0 ? 0f : 13f + 7f * Mathf.Repeat(Mathf.Sin((i + 3) * 127.1f) * 43758.5f, 1f);
-                points[i] = new Vector2(W / 2f + c * r * (W / 2f - 24f) + c * spike, H / 2f + s * r * (H / 2f - 24f) + s * spike);
-            }
-            var t = Blank(W, H);
-            for (int y = 0; y < H; y++)
-                for (int x = 0; x < W; x++)
-                {
-                    var p = new Vector2(x + .5f, y + .5f);
-                    float near = float.MaxValue;
-                    for (int i = 0, j = Points - 1; i < Points; j = i++)
-                    {
-                        Vector2 e = points[i] - points[j], q = p - points[j];
-                        near = Mathf.Min(near, (q - e * Mathf.Clamp01(Vector2.Dot(q, e) / e.sqrMagnitude)).sqrMagnitude);
-                    }
-                    float d = Mathf.Sqrt(near) * (Inside(points, p) ? 1f : -1f);
-                    var color = Color.Lerp(Ink, Paper, Mathf.Clamp01(d - 5.5f));
-                    color.a = Mathf.Clamp01(d + .5f);
-                    t.SetPixel(x, y, color);
-                }
-            t.Apply();
-            return bursts[best] = t;
         }
 
         static Texture2D Blank(int w, int h) =>
