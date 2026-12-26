@@ -1,4 +1,5 @@
 # 변경 이력
+- 2026-12-27 R1194 · 이름 바꾸기 화면에 들어갈 때 체스판이 폰 그림을 기다리며 오래 닫혀 있던 버그를 고침(`NameScreen.ShowPawn`, R1135부터). `develop`, main 아님, 사용자 Unity · Steam 미확인.
 - 2026-12-27 R1127 ⑦ 이어서 · 1-1 · 1-2 · 2-1 코스 끝의 계단을 내려서 미니게임으로 들어갈 때 카메라가 한 프레임에 4.6 m 당겨지던 것을 고침(PC의 Unity 자동 점검에서 나옴): 조준점까지의 다리를 위로 먼저, 그다음 뒤로 보내고, 보기 때문에 한 번에 자르지 않고, 벽에 붙은 폰의 조준점이 벽 속으로 들어가지 않게 함(`OrbitCamera.EasedPivot` · `LegShare`, `CameraSight.Lost`). 구덩이로 떨어질 때와 상자 모서리를 돌 때 튀던 것도 줄어듦. 프로토콜 그대로, `develop`에 커밋, 사용자 Unity · Steam 미확인 — [카메라 4-5절](../Player/CAMERA_FOLLOW.md)
 - 2026-12-27 R1193 ② · 체스파이트 글꼴을 귀엽고 잘 읽히는 둥근 펜 글씨로 다시 그림(네 파일 모두, 도구 `Tools/ChessFightFont`도 바뀜). `develop`에 커밋(12-27), 사용자 Unity 확인 전
 - 2026-12-26 R1193 · 체스파이트 전용 글꼴: 네 파일(`ChessFight-KR` · `SC` · `TC` · `JP`)로 열세 언어의 제목 · 버튼 · 점수를 그림. 만드는 도구 `Tools/ChessFightFont`, 글자 표 `DisplayGlyphs.Table.cs`, 고르기 `RuntimePanels.DisplayFor`. `develop`에 커밋(12-26), 사용자 Unity 확인 전
