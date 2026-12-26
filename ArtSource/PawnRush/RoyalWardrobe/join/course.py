@@ -827,8 +827,9 @@ for _i in (1, 2):
 
 
 def shear_boss():
-    """the round over the screw, six metres wide, on its walnut foot, a signal's post on it; about the foot"""
-    return use("shears_foot") + use("signal_post", at=(0, FLOOR + 0.2, 0))
+    """the round over the screw, six metres wide, on its walnut foot, a signal's post on it; about the foot. One walks on it: its top lies where the feet stand"""
+    top = FLOOR + 0.03
+    return put(use("shears_foot"), size=(1, top / 7.42, 1)) + use("signal_post", at=(0, top, 0))
 
 
 for _n, _lo, _hi in boxes("RW shears boss [0-9]+"):

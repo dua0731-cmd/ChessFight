@@ -72,6 +72,7 @@ namespace ChessFight.PawnRush
         public float robeFrom = 104f, robeTo = 120f;          // it comes in while the camera goes from here to there (metres north of the doorway)
         public float pieces = .8f, piecesAtDoor = .3f;        // how strong the pieces' own lamp is; at the entrance, where the doorway's lamp is on them too
         public float piecesAtShears = .2f;                    // and in the shears' hall, right under its strong chandeliers
+        public float closetPieces = .35f;                     // how much of a closet's lamp falls on them: whole, it burnt a white pawn out that climbed right under it
 
         [Header("Mirrors (reflection probes)")]
         public float probes = 1f;
@@ -91,6 +92,9 @@ namespace ChessFight.PawnRush
         const string RobeLamp = "board";                      // in the lamps' table
         const uint RobeLayer = 1u << 3;                       // a rendering layer of the project's that nothing else uses (RoyalWardrobeLit.shader has it too)
         static readonly Vector3 Board = new Vector3(0f, 13f, 152f); // the middle of the robe on the ironing board
+        const string ClosetLamp = "closet";
+        const uint WholeLayer = 1u << 4;                      // marks a lamp that hangs in the scene weaker than it is, for the pieces' shader takes every lamp as it is;
+                                                              // the room's own shader takes it whole (RoyalWardrobeLit.shader, _RwAir.w)
         static readonly Vector3 PiecesWay = new Vector3(-.39f, .65f, -.65f); // from the piece to its lamp, as the camera looks
         const float PiecesFar = 60f, PiecesReach = 400f;
         // The room in the section's frame: the chamber's width, from the doorway to the gate, floor to roof.
@@ -225,6 +229,7 @@ namespace ChessFight.PawnRush
             light.shadows = LightShadows.None;
             light.enabled = false;
             ZoneLight.Own(light);
+            if (name == ClosetLamp) Only(light, 1u | WholeLayer);
             lamps.Add(new Lamp { layer = layer, light = light, local = at, chandelier = hung });
         }
 
@@ -388,7 +393,7 @@ namespace ChessFight.PawnRush
             Shader.SetGlobalFloat(HighId, transform.position.y + Chandeliers);
             Shader.SetGlobalVector(TuneId, new Vector4(reckoned ? bounce : 0f, nooks, velvet, jewels));
             Shader.SetGlobalVector(ShadeId, new Vector4(corners, overhead, 0f, 0f));
-            Shader.SetGlobalVector(AirId, new Vector4(airRed, airGreen, airBlue, 0f));
+            Shader.SetGlobalVector(AirId, new Vector4(airRed, airGreen, airBlue, 1f / Mathf.Max(closetPieces, .01f)));
             Shader.SetGlobalVector(PolishId, new Vector4(floorGlint, woodGlint, floorBlur, floorMirror));
             Shader.SetGlobalVector(ClothId, new Vector4(robeCrest, robeFoot, robeSatin, robePale));
             if (reckoned)
@@ -444,6 +449,7 @@ namespace ChessFight.PawnRush
         {
             Lit = Shadowed = 0;
             layers.TryGetValue(RobeLamp, out var robes);
+            layers.TryGetValue(ClosetLamp, out var closets);
             float robe = robeFound && LayersOn ? Mathf.InverseLerp(robeFrom, robeTo, camera.z) : 0f;
             foreach (var lamp in lamps)
             {
@@ -461,7 +467,7 @@ namespace ChessFight.PawnRush
                 if (Mathf.Abs(power - lamp.now) > layer.made * .002f || power == 0f && lamp.now != 0f)
                 {
                     lamp.now = power;
-                    light.intensity = power;
+                    light.intensity = layer == closets && LayersOn ? power * closetPieces : power;
                     light.enabled = power > 0f;
                 }
                 if (power <= 0f) continue;

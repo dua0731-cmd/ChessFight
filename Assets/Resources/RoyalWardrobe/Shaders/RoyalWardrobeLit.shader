@@ -93,7 +93,7 @@ Shader "ChessFight/Royal Wardrobe/Lit"
             float4 _RwNearCorner, _RwNearSize; // their corner in the room's frame, _RwNear's size; _RwNearCorner.w 0: they are not there
             float4 _RwShownSize;        // _RwShown's size, w: its finest cells to a metre
             float4 _RwShade;            // x: how dark corners are, y: how dark it is under things
-            float4 _RwAir;              // rgb: what the darkest corner still gives off
+            float4 _RwAir;              // rgb: what the darkest corner still gives off; w: how many times a lamp of the fifth rendering layer counts here (RoyalWardrobeLighting.WholeLayer)
             float4 _RwPolish;           // how bright all lamps' highlights together get at most, x: on a polished floor, y: on wood, paint and cloth; z: how blurred a floor's mirror is, w: how strong
             float4 _RwTune;             // x: the bounced light's strength (0: no pictures), y: how much darker nooks dull a reflection, z: velvet, w: jewels
             float4 _RwRobeWay, _RwRobeLight; // the lamp for the robe on the ironing board and its irons: the way to it (world), w: how much less they take of the chandeliers; what falls from it (rgb), a: lit
@@ -185,7 +185,7 @@ Shader "ChessFight/Royal Wardrobe/Lit"
                     }
                     t += max(d * 0.85, wide * 0.55);
                 }
-                [loop] for (t = Close; t < 90.0 && left > 0.03h; t += wide)
+                [loop] for (t = min(t, Close); t < 90.0 && left > 0.03h; t += wide)    // along a wall the first steps are short and end sooner
                 {
                     float3 p = at + way * t;
                     if (any(p < 0.0) || any(p > _RwNearSize.xyz)) break;
@@ -334,10 +334,18 @@ Shader "ChessFight/Royal Wardrobe/Lit"
                 {
                     // where the chandeliers are seen from, the floor shows them, however little light comes back to it from the walls
                     half seen = min(open, 1.0h);
-                    shown = 0.4h * GlossyEnvironmentReflection(mirrored, inputData.positionWS, skin.body.perceptualRoughness, seen, inputData.normalizedScreenSpaceUV);
-                    half3 low = normalize(half3(mirrored.x, mirrored.y * 0.55h, mirrored.z)), high = normalize(half3(mirrored.x, mirrored.y * 1.7h, mirrored.z));
-                    shown += 0.3h * (GlossyEnvironmentReflection(low, inputData.positionWS, skin.body.perceptualRoughness, seen, inputData.normalizedScreenSpaceUV)
-                                     + GlossyEnvironmentReflection(high, inputData.positionWS, skin.body.perceptualRoughness, seen, inputData.normalizedScreenSpaceUV));
+                    if (measured && m.y > 0.9)
+                    {
+                        // what the mirror met nothing on is a way out through a doorway: of the room's picture, taken from its middle, only the light that comes from there
+                        shown = GlossyEnvironmentReflection(mirrored, inputData.positionWS, 0.85h, seen, inputData.normalizedScreenSpaceUV);
+                    }
+                    else
+                    {
+                        shown = 0.4h * GlossyEnvironmentReflection(mirrored, inputData.positionWS, skin.body.perceptualRoughness, seen, inputData.normalizedScreenSpaceUV);
+                        half3 low = normalize(half3(mirrored.x, mirrored.y * 0.55h, mirrored.z)), high = normalize(half3(mirrored.x, mirrored.y * 1.7h, mirrored.z));
+                        shown += 0.3h * (GlossyEnvironmentReflection(low, inputData.positionWS, skin.body.perceptualRoughness, seen, inputData.normalizedScreenSpaceUV)
+                                         + GlossyEnvironmentReflection(high, inputData.positionWS, skin.body.perceptualRoughness, seen, inputData.normalizedScreenSpaceUV));
+                    }
                     shown = shown * (1.0h - met.a) + met.rgb;
                 }
                 else if (met.a > 0.0h) shown = met.rgb / met.a;
@@ -421,6 +429,7 @@ Shader "ChessFight/Royal Wardrobe/Lit"
                 LIGHT_LOOP_BEGIN(pixelLightCount)
                     Light light = GetAdditionalLight(lightIndex, inputData, shadowMask, ao);
                     #if defined(_LIGHT_LAYERS)
+                    if ((light.layerMask & 16u) != 0u) light.color *= (half)max(_RwAir.w, 1.0);
                     if (IsMatchingLightLayer(light.layerMask, layers))
                     #endif
                     {
