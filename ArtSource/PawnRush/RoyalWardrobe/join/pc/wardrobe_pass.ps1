@@ -327,7 +327,7 @@ switch ($Run) {
         $film = Join-Path $(if ($Keep) { $out } else { $folder }) 'film'
         $player = Join-Path $out 'built_player'  # hard links to the build's files but steam_api64.dll: Steam shall not see a test as somebody playing
         foreach ($old in $folder, $film, $player) { if (Test-Path -LiteralPath $old) { Remove-Item -LiteralPath $old -Recurse -Force } }
-        New-Item -ItemType Directory -Force -Path $film | Out-Null
+        New-Item -ItemType Directory -Force -Path $folder, $film | Out-Null
         foreach ($f in Get-ChildItem -LiteralPath $game -Recurse -File) {
             if ($f.Name -eq 'steam_api64.dll') { continue }
             $to = Join-Path $player $f.FullName.Substring($game.Length + 1)
