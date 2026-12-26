@@ -1,0 +1,36 @@
+Way chevrons on the floor only, 2026-12-26 22:04, in Play, offline
+PASS  Early_1-4_KnightStables: 157 chevrons measured (156 with a floor to compare); floor kept 0.978 on average, least 0.024, under 0.8: 0 (and 3 cut by things standing there); body painted: 135 -> 0 chevrons, most 0.178 -> 0.073; slopes and stairs gone over: 220 places, cut at 0
+        KS way chevron (decal) at (-35.00, 6.63, 40.41), pitch 0: floor 0.515 (whole with 0.5 m over the line), body 0.16 -> 0.002
+        KS way chevron (decal) at (-35.00, 1.30, 16.14), pitch 31.43: floor 0.595 (whole with -1 m over the line), body 0.151 -> 0.017
+        KS way chevron (decal) at (-35.00, 6.63, 29.64), pitch 0: floor 0.024 (whole with 0.2 m over the line), body 0 -> 0
+FAIL  Early_1-3_FlagDrillYard: 161 chevrons measured (161 with a floor to compare); floor kept 0.969 on average, least 0.682, under 0.8: 0 (and 2 cut by things standing there); body painted: 143 -> 0 chevrons, most 0.222 -> 0.015; slopes and stairs gone over: 115 places, cut at 2
+        FDY way chevron (decal) at (-22.00, 9.08, 91.92), pitch 1.302: floor 0.772 (whole with 0.3 m over the line), body 0.162 -> 0.002
+        FDY way chevron (decal) at (-21.21, 10.03, 49.42), pitch 1.029: floor 0.682 (whole with 0.4 m over the line), body 0.065 -> 0
+        on a slope at (-21.10, 10.03, 49.20), pitch 3.537: 0.731 of the chevron
+        on a slope at (-22.00, 9.07, 92.17), pitch 1.302: 0.793 of the chevron
+PASS  Mid_2-2_RoyalClockTower: 105 chevrons measured (105 with a floor to compare); floor kept 0.985 on average, least 0.847, under 0.8: 0 (and 0 cut by things standing there); body painted: 85 -> 0 chevrons, most 0.176 -> 0.026; slopes and stairs gone over: 201 places, cut at 0
+PASS  Mid_2-5_RoyalKitchen: 52 chevrons measured (52 with a floor to compare); floor kept 0.988 on average, least 0.506, under 0.8: 0 (and 1 cut by things standing there); body painted: 47 -> 0 chevrons, most 0.089 -> 0.004; slopes and stairs gone over: 0 places, cut at 0
+        RK way chevron (decal) at (-31.00, -9.97, 21.20), pitch 0: floor 0.506 (whole with 0.1 m over the line), body 0.086 -> 0.002
+PASS  Mid_2-6_PortraitGallery: 80 chevrons measured (80 with a floor to compare); floor kept 0.983 on average, least 0.485, under 0.8: 0 (and 2 cut by things standing there); body painted: 80 -> 0 chevrons, most 0.098 -> 0.021; slopes and stairs gone over: 76 places, cut at 0
+        PG way chevron (decal) at (-5.00, 0.03, 16.45), pitch 0: floor 0.74 (whole with 0.3 m over the line), body 0.084 -> 0.003
+        PG way chevron (decal) at (9.55, 18.53, 128.00), pitch 0: floor 0.485 (whole with 0.4 m over the line), body 0.084 -> 0
+PASS  Early_1-1_RoyalWaterGarden: 106 chevrons measured (106 with a floor to compare); floor kept 0.997 on average, least 0.907, under 0.8: 0 (and 0 cut by things standing there); body painted: 106 -> 0 chevrons, most 0.176 -> 0.005; slopes and stairs gone over: 95 places, cut at 0
+PASS  Early_1-2_RoyalCarriageYard: 100 chevrons measured (100 with a floor to compare); floor kept 0.994 on average, least 0.632, under 0.8: 0 (and 1 cut by things standing there); body painted: 99 -> 0 chevrons, most 0.173 -> 0.008; slopes and stairs gone over: 22 places, cut at 0
+        Route way chevron (decal) at (0.00, 0.04, 1.16), pitch 0.022: floor 0.632 (whole with 0.2 m over the line), body 0.062 -> 0.001
+PASS  Early_1-5_RookRampart: 86 chevrons measured (86 with a floor to compare); floor kept 0.998 on average, least 0.849, under 0.8: 0 (and 0 cut by things standing there); body painted: 86 -> 0 chevrons, most 0.215 -> 0.003; slopes and stairs gone over: 0 places, cut at 0
+PASS  Mid_2-1_GrandStairHall: 152 chevrons measured (152 with a floor to compare); floor kept 0.992 on average, least 0.796, under 0.8: 0 (and 1 cut by things standing there); body painted: 152 -> 0 chevrons, most 0.183 -> 0.035; slopes and stairs gone over: 456 places, cut at 0
+        Route way chevron (decal) at (3.58, 8.03, 61.95), pitch 0: floor 0.796 (whole with 0.5 m over the line), body 0.165 -> 0.001
+PASS  Mid_2-4_GrandBanquetHall: 72 chevrons measured (72 with a floor to compare); floor kept 0.996 on average, least 0.919, under 0.8: 0 (and 0 cut by things standing there); body painted: 71 -> 0 chevrons, most 0.181 -> 0.017; slopes and stairs gone over: 114 places, cut at 0
+FAIL  Late_3-1_RoyalLibrary: 107 chevrons measured (107 with a floor to compare); floor kept 0.967 on average, least 0.63, under 0.8: 1 (and 1 cut by things standing there); body painted: 107 -> 0 chevrons, most 0.164 -> 0.01; slopes and stairs gone over: 135 places, cut at 0
+        Route way chevron (decal) at (0.00, 0.00, 155.71), pitch 0.12: floor 0.78 (whole with -1 m over the line), body 0.161 -> 0.001
+        Route way chevron (decal) at (0.00, 0.03, -124.78), pitch -0.057: floor 0.63 (whole with 0.13 m over the line), body 0.162 -> 0.001
+PASS  Late_3-2_RoyalObservatory: 91 chevrons measured (91 with a floor to compare); floor kept 0.981 on average, least 0.941, under 0.8: 0 (and 0 cut by things standing there); body painted: 91 -> 0 chevrons, most 0.184 -> 0.01; slopes and stairs gone over: 300 places, cut at 0
+PASS  Late_3-3_RoyalVault: 78 chevrons measured (78 with a floor to compare); floor kept 0.992 on average, least 0.742, under 0.8: 0 (and 2 cut by things standing there); body painted: 78 -> 0 chevrons, most 0.163 -> 0.015; slopes and stairs gone over: 93 places, cut at 0
+        Route way chevron (decal) at (0.01, 9.63, 175.76), pitch -0.032: floor 0.772 (whole with 0.2 m over the line), body 0.065 -> 0.003
+        Route way chevron (decal) at (0.01, 9.63, 177.29), pitch -0.032: floor 0.742 (whole with 0.2 m over the line), body 0.141 -> 0.003
+FAIL  Late_3-4_RoyalWardrobe: 28 chevrons measured (28 with a floor to compare); floor kept 0.998 on average, least 0.982, under 0.8: 0 (and 0 cut by things standing there); body painted: 28 -> 0 chevrons, most 0.162 -> 0.037; slopes and stairs gone over: 35 places, cut at 1
+        on a slope at (0.00, 12.15, 155.19), pitch -2.479: 0.453 of the chevron
+PASS  Late_3-5_KingsCabinet: 47 chevrons measured (47 with a floor to compare); floor kept 1 on average, least 0.99, under 0.8: 0 (and 0 cut by things standing there); body painted: 40 -> 0 chevrons, most 0.184 -> 0.004; slopes and stairs gone over: 0 places, cut at 0
+PASS  Final_WarRoom: 16 chevrons measured (16 with a floor to compare); floor kept 0.995 on average, least 0.95, under 0.8: 0 (and 0 cut by things standing there); body painted: 16 -> 0 chevrons, most 0.164 -> 0.003; slopes and stairs gone over: 43 places, cut at 0
+PASS  Final_AudienceHall_E_ThroneStair: 24 chevrons measured (24 with a floor to compare); floor kept 0.976 on average, least 0.798, under 0.8: 0 (and 0 cut by things standing there); body painted: 24 -> 0 chevrons, most 0.162 -> 0.037; slopes and stairs gone over: 25 places, cut at 0
+3 FAILED, 245.835 s

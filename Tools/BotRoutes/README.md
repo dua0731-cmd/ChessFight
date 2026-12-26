@@ -71,4 +71,4 @@ python Tools/BotRoutes/build_routes.py make <작업>/people_runs.jsonl.gz <작�
 
 ## 올려도 되는 것
 
-`people_runs.jsonl.gz` · `*.visits.txt` · `*.marks.txt`는 사람이 실제로 움직인 자료다. **이 저장소는 공개라서 커밋하지 않는다**(원본 기록은 팀 밖으로 공개하지 않는다는 PLAY_RECORDS 4절). 저장소에는 그것으로 만든 길(`Assets/Resources/BotRoutes/*.bytes`)만 들어간다. dy가 허락한 맵(12-24): 심사용 여섯 맵(1-1 · 1-2 · 2-1 · 2-4 · 3-2 · 작전실), 1-5 · 2-2 · 2-5 · 3-3 · 알현실, 그리고 1-3 · 1-4 · 2-6 · 3-1 · 3-4 · 3-5(뒤의 열하나는 **지금 봇보다 잘 뛰는 것이 확인된 뒤에**). 새 맵은 다시 묻는다. 점수 표(`*.tries.json`)와 `*.barred.txt`는 넣지 않는다. 올리기 전에 `check_book.py`로 끝까지 읽어 본다.
+`people_runs.jsonl.gz` · `*.visits.txt` · `*.marks.txt`는 사람이 실제로 움직인 자료다. **이 저장소는 공개라서 커밋하지 않는다**(원본 기록은 팀 밖으로 공개하지 않는다는 PLAY_RECORDS 4절). 저장소에는 그것으로 만든 길(`Assets/Resources/BotRoutes/*.bytes`)만 들어간다. dy가 허락한 맵(12-24): 심사용 여섯 맵(1-1 · 1-2 · 2-1 · 2-4 · 3-2 · 작전실), 1-5 · 2-2 · 2-5 · 3-3 · 알현실, 그리고 1-3 · 1-4 · 2-6 · 3-1 · 3-4 · 3-5(뒤의 열하나는 **지금 봇보다 잘 뛰는 것이 확인된 뒤에**), 12-27에 1-6 · 1-7 · 2-7 · 2-8 · 3-6. 또 새 맵이 생기면 다시 묻는다. 점수 표(`*.tries.json`)와 `*.barred.txt`는 넣지 않는다. 올리기 전에 `check_book.py`로 끝까지 읽어 본다.
