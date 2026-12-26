@@ -223,7 +223,17 @@ namespace ChessFight.PawnRush
                     Destroy(go);
                     continue;
                 }
-                if (sections.Count > 0)
+                // R1178: a mini-game stands in the court at the end of the obstacle section before it (SectionCourt): its entry
+                // right on that section's exit, no corridor between them (null keeps corridors[i] the join after sections[i]).
+                var own = section.GetComponent<SectionCourt>();
+                if (own != null) own.JoinRound();
+                var court = sections.Count > 0 ? SectionCourt.For(sections[sections.Count - 1], section) : null;
+                if (court != null)
+                {
+                    corridors.Add(null);
+                    court.TakeIn(section);
+                }
+                else if (sections.Count > 0)
                 {
                     var corridor = SectionCorridor.Build(holder.transform, at, sections[sections.Count - 1], section, corridors.Count + 1);
                     corridor.SetSiblingIndex(go.transform.GetSiblingIndex());   // in the hierarchy as on the way: before it

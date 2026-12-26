@@ -210,6 +210,14 @@ namespace ChessFight.PawnRush.Editor
                 var c = corridors[i];
                 var before = sections[i];
                 var after = sections[i + 1];
+                // R1178: a mini-game in the court of the section before it has no corridor before it: it stands on its exit.
+                if (c == null)
+                {
+                    Check(after.GetComponent<SectionCourtDock>() != null, "seed " + seed + ": no corridor before " + after.name + ", and no court");
+                    float apart = Vector3.Distance(before.ExitWorld.position, after.EntryWorld.position);
+                    Check(apart < .01f, "seed " + seed + ": " + after.name + " stands " + apart.ToString("0.000") + " m off the exit of " + before.name);
+                    continue;
+                }
                 string name = "seed " + seed + " corridor " + (i + 1) + " (" + c.name + ", " + (before.Slot + 1) + " " + before.DisplayName + " -> " + (after.Slot + 1) + " " + after.DisplayName + ")";
                 var style = SectionCorridor.After(before.Slot);
                 float from = before.Kind == PawnRushSection.SlotKind.MiniGame ? SectionCorridor.FromMiniGame : 0f;

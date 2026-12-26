@@ -1,0 +1,699 @@
+{
+ "id": "C12_CarriageYard",
+ "place": "왕궁 마차 회차장",
+ "indoor": false,
+ "materials": [],
+ "pieces": [
+  {
+   "name": "PF_Gatehouse",
+   "model": "PawnRushCourts/C12_CarriageYard/C12_CarriageYard",
+   "part": "PF_Gatehouse",
+   "lod": 0.3,
+   "cull": 0.012,
+   "still": true
+  },
+  {
+   "name": "PF_GateW",
+   "model": "PawnRushCourts/C12_CarriageYard/C12_CarriageYard",
+   "part": "PF_GateW",
+   "lod": 0.3,
+   "cull": 0.012,
+   "still": true
+  },
+  {
+   "name": "PF_LightW",
+   "model": "PawnRushCourts/C12_CarriageYard/C12_CarriageYard",
+   "part": "PF_LightW",
+   "lod": 0.3,
+   "cull": 0.012,
+   "games": "-D",
+   "still": true
+  },
+  {
+   "name": "PF_SlotW",
+   "model": "PawnRushCourts/C12_CarriageYard/C12_CarriageYard",
+   "part": "PF_SlotW",
+   "lod": 0.3,
+   "cull": 0.012,
+   "games": "D",
+   "still": true
+  },
+  {
+   "name": "PF_WallW",
+   "model": "PawnRushCourts/C12_CarriageYard/C12_CarriageYard",
+   "part": "PF_WallW",
+   "lod": 0.3,
+   "cull": 0.012,
+   "still": true
+  },
+  {
+   "name": "PF_CornerW",
+   "model": "PawnRushCourts/C12_CarriageYard/C12_CarriageYard",
+   "part": "PF_CornerW",
+   "lod": 0.3,
+   "cull": 0.012,
+   "still": true
+  },
+  {
+   "name": "PF_GateE",
+   "model": "PawnRushCourts/C12_CarriageYard/C12_CarriageYard",
+   "part": "PF_GateE",
+   "lod": 0.3,
+   "cull": 0.012,
+   "still": true
+  },
+  {
+   "name": "PF_LightE",
+   "model": "PawnRushCourts/C12_CarriageYard/C12_CarriageYard",
+   "part": "PF_LightE",
+   "lod": 0.3,
+   "cull": 0.012,
+   "games": "-D",
+   "still": true
+  },
+  {
+   "name": "PF_SlotE",
+   "model": "PawnRushCourts/C12_CarriageYard/C12_CarriageYard",
+   "part": "PF_SlotE",
+   "lod": 0.3,
+   "cull": 0.012,
+   "games": "D",
+   "still": true
+  },
+  {
+   "name": "PF_WallE",
+   "model": "PawnRushCourts/C12_CarriageYard/C12_CarriageYard",
+   "part": "PF_WallE",
+   "lod": 0.3,
+   "cull": 0.012,
+   "still": true
+  },
+  {
+   "name": "PF_CornerE",
+   "model": "PawnRushCourts/C12_CarriageYard/C12_CarriageYard",
+   "part": "PF_CornerE",
+   "lod": 0.3,
+   "cull": 0.012,
+   "still": true
+  },
+  {
+   "name": "PF_Gallery",
+   "model": "PawnRushCourts/C12_CarriageYard/C12_CarriageYard",
+   "part": "PF_Gallery",
+   "lod": 0.3,
+   "cull": 0.012,
+   "still": true
+  },
+  {
+   "name": "PF_Palace",
+   "model": "PawnRushCourts/C12_CarriageYard/C12_CarriageYard",
+   "part": "PF_Palace",
+   "lod": 0.3,
+   "cull": 0.012,
+   "still": true
+  },
+  {
+   "name": "MewsW",
+   "model": "PawnRushCourts/C12_CarriageYard/C12_CarriageYard",
+   "part": "MewsW",
+   "lod": 0.3,
+   "cull": 0.012
+  },
+  {
+   "name": "RoomsW",
+   "model": "PawnRushCourts/C12_CarriageYard/C12_CarriageYard",
+   "part": "RoomsW",
+   "lod": 0.3,
+   "cull": 0.012
+  },
+  {
+   "name": "CastleW",
+   "model": "PawnRushCourts/C12_CarriageYard/C12_CarriageYard",
+   "part": "CastleW",
+   "lod": 0.3,
+   "cull": 0.012
+  },
+  {
+   "name": "MoatW",
+   "model": "PawnRushCourts/C12_CarriageYard/C12_CarriageYard",
+   "part": "MoatW",
+   "lod": 0.3,
+   "cull": 0.012
+  },
+  {
+   "name": "MewsE",
+   "model": "PawnRushCourts/C12_CarriageYard/C12_CarriageYard",
+   "part": "MewsE",
+   "lod": 0.3,
+   "cull": 0.012
+  },
+  {
+   "name": "RoomsE",
+   "model": "PawnRushCourts/C12_CarriageYard/C12_CarriageYard",
+   "part": "RoomsE",
+   "lod": 0.3,
+   "cull": 0.012
+  },
+  {
+   "name": "CastleE",
+   "model": "PawnRushCourts/C12_CarriageYard/C12_CarriageYard",
+   "part": "CastleE",
+   "lod": 0.3,
+   "cull": 0.012
+  },
+  {
+   "name": "MoatE",
+   "model": "PawnRushCourts/C12_CarriageYard/C12_CarriageYard",
+   "part": "MoatE",
+   "lod": 0.3,
+   "cull": 0.012
+  },
+  {
+   "name": "Tracks",
+   "model": "PawnRushCourts/C12_CarriageYard/C12_CarriageYard",
+   "part": "Tracks",
+   "lod": 0.3,
+   "cull": 0.012,
+   "still": true
+  },
+  {
+   "name": "Royal coach",
+   "model": "PawnRushCarriageYard/RcyCoach",
+   "at": [
+    -25.34,
+    0.0,
+    2.95
+   ],
+   "yaw": 90.0,
+   "scale": [
+    0.9
+   ],
+   "cull": 0.02
+  },
+  {
+   "name": "Royal coach",
+   "model": "PawnRushCarriageYard/RcyCoach",
+   "at": [
+    -25.34,
+    0.0,
+    11.95
+   ],
+   "yaw": 90.0,
+   "scale": [
+    0.9
+   ],
+   "cull": 0.02
+  },
+  {
+   "name": "Royal coach",
+   "model": "PawnRushCarriageYard/RcyCoach",
+   "at": [
+    -25.34,
+    0.0,
+    20.95
+   ],
+   "yaw": 90.0,
+   "scale": [
+    0.9
+   ],
+   "cull": 0.02
+  },
+  {
+   "name": "Cargo raft",
+   "model": "PawnRushCarriageYard/RcyCraneRaft",
+   "pivot": [
+    6.2,
+    0.0,
+    0.0
+   ],
+   "at": [
+    -17.2,
+    -4.58,
+    -3.3
+   ],
+   "yaw": -4.0,
+   "cull": 0.02
+  },
+  {
+   "name": "Crate",
+   "model": "PawnRushCarriageYard/RcyStackCrate",
+   "at": [
+    -19.099999999999998,
+    -4.3,
+    -3.3
+   ],
+   "yaw": 8.0,
+   "scale": [
+    0.5
+   ],
+   "cull": 0.02
+  },
+  {
+   "name": "Crate",
+   "model": "PawnRushCarriageYard/RcyStackCrate",
+   "at": [
+    -17.8,
+    -4.3,
+    -3.1999999999999997
+   ],
+   "yaw": -14.0,
+   "scale": [
+    0.42
+   ],
+   "cull": 0.02
+  },
+  {
+   "name": "Crate",
+   "model": "PawnRushCarriageYard/RcyStackCrate",
+   "at": [
+    -15.5,
+    -4.3,
+    -3.3499999999999996
+   ],
+   "yaw": 3.0,
+   "scale": [
+    0.5
+   ],
+   "cull": 0.02
+  },
+  {
+   "name": "Royal coach",
+   "model": "PawnRushCarriageYard/RcyCoach",
+   "at": [
+    25.34,
+    0.0,
+    2.95
+   ],
+   "yaw": -90.0,
+   "scale": [
+    0.9
+   ],
+   "cull": 0.02
+  },
+  {
+   "name": "Royal coach",
+   "model": "PawnRushCarriageYard/RcyCoach",
+   "at": [
+    25.34,
+    0.0,
+    11.95
+   ],
+   "yaw": -90.0,
+   "scale": [
+    0.9
+   ],
+   "cull": 0.02
+  },
+  {
+   "name": "Royal coach",
+   "model": "PawnRushCarriageYard/RcyCoach",
+   "at": [
+    25.34,
+    0.0,
+    20.95
+   ],
+   "yaw": -90.0,
+   "scale": [
+    0.9
+   ],
+   "cull": 0.02
+  },
+  {
+   "name": "Cargo raft",
+   "model": "PawnRushCarriageYard/RcyCraneRaft",
+   "pivot": [
+    6.2,
+    0.0,
+    0.0
+   ],
+   "at": [
+    17.2,
+    -4.58,
+    -3.3
+   ],
+   "yaw": 4.0,
+   "cull": 0.02
+  },
+  {
+   "name": "Crate",
+   "model": "PawnRushCarriageYard/RcyStackCrate",
+   "at": [
+    15.299999999999999,
+    -4.3,
+    -3.3
+   ],
+   "yaw": 8.0,
+   "scale": [
+    0.5
+   ],
+   "cull": 0.02
+  },
+  {
+   "name": "Crate",
+   "model": "PawnRushCarriageYard/RcyStackCrate",
+   "at": [
+    16.599999999999998,
+    -4.3,
+    -3.1999999999999997
+   ],
+   "yaw": -14.0,
+   "scale": [
+    0.42
+   ],
+   "cull": 0.02
+  },
+  {
+   "name": "Crate",
+   "model": "PawnRushCarriageYard/RcyStackCrate",
+   "at": [
+    18.9,
+    -4.3,
+    -3.3499999999999996
+   ],
+   "yaw": 3.0,
+   "scale": [
+    0.5
+   ],
+   "cull": 0.02
+  }
+ ],
+ "bodies": [
+  {
+   "name": "Sign post",
+   "min": [
+    -15.08,
+    0.0,
+    3.22
+   ],
+   "max": [
+    -14.72,
+    5.2,
+    3.58
+   ],
+   "unseen": true,
+   "when": 1
+  },
+  {
+   "name": "Sign post",
+   "min": [
+    -9.28,
+    0.0,
+    3.22
+   ],
+   "max": [
+    -8.92,
+    5.2,
+    3.58
+   ],
+   "unseen": true,
+   "when": 1
+  },
+  {
+   "name": "Sign post",
+   "min": [
+    8.92,
+    0.0,
+    3.22
+   ],
+   "max": [
+    9.28,
+    5.2,
+    3.58
+   ],
+   "unseen": true,
+   "when": 1
+  },
+  {
+   "name": "Sign post",
+   "min": [
+    14.72,
+    0.0,
+    3.22
+   ],
+   "max": [
+    15.08,
+    5.2,
+    3.58
+   ],
+   "unseen": true,
+   "when": 1
+  }
+ ],
+ "lamps": [
+  {
+   "at": [
+    -15.9,
+    4.0,
+    30.7
+   ],
+   "range": 11.0,
+   "light": 1.5,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    -4.1,
+    4.0,
+    30.7
+   ],
+   "range": 11.0,
+   "light": 0.0,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    4.1,
+    4.0,
+    30.7
+   ],
+   "range": 11.0,
+   "light": 1.5,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    15.9,
+    4.0,
+    30.7
+   ],
+   "range": 11.0,
+   "light": 0.0,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    -16.5,
+    4.0,
+    35.3
+   ],
+   "range": 11.0,
+   "light": 0.0,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    -8.2,
+    4.0,
+    35.3
+   ],
+   "range": 11.0,
+   "light": 1.5,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    8.2,
+    4.0,
+    35.3
+   ],
+   "range": 11.0,
+   "light": 0.0,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    16.5,
+    4.0,
+    35.3
+   ],
+   "range": 11.0,
+   "light": 1.5,
+   "flame": 0.3
+  },
+  {
+   "at": [
+    -21.55,
+    3.8,
+    5.2
+   ],
+   "range": 7.0,
+   "light": 0.0,
+   "flame": 0.2
+  },
+  {
+   "at": [
+    -21.55,
+    3.8,
+    9.7
+   ],
+   "range": 7.0,
+   "light": 0.0,
+   "flame": 0.2
+  },
+  {
+   "at": [
+    -21.55,
+    3.8,
+    14.2
+   ],
+   "range": 7.0,
+   "light": 0.0,
+   "flame": 0.2
+  },
+  {
+   "at": [
+    -21.55,
+    3.8,
+    18.7
+   ],
+   "range": 7.0,
+   "light": 0.0,
+   "flame": 0.2
+  },
+  {
+   "at": [
+    21.55,
+    3.8,
+    5.2
+   ],
+   "range": 7.0,
+   "light": 0.0,
+   "flame": 0.2
+  },
+  {
+   "at": [
+    21.55,
+    3.8,
+    9.7
+   ],
+   "range": 7.0,
+   "light": 0.0,
+   "flame": 0.2
+  },
+  {
+   "at": [
+    21.55,
+    3.8,
+    14.2
+   ],
+   "range": 7.0,
+   "light": 0.0,
+   "flame": 0.2
+  },
+  {
+   "at": [
+    21.55,
+    3.8,
+    18.7
+   ],
+   "range": 7.0,
+   "light": 0.0,
+   "flame": 0.2
+  }
+ ],
+ "banners": [],
+ "horses": [
+  {
+   "at": [
+    -23.71,
+    0.03,
+    6.5
+   ],
+   "yaw": 90.0,
+   "coat": 0,
+   "seed": 9
+  },
+  {
+   "at": [
+    -23.71,
+    0.03,
+    8.4
+   ],
+   "yaw": 90.0,
+   "coat": 1,
+   "seed": 10
+  },
+  {
+   "at": [
+    23.71,
+    0.03,
+    6.5
+   ],
+   "yaw": -90.0,
+   "coat": 1,
+   "seed": 4
+  },
+  {
+   "at": [
+    23.71,
+    0.03,
+    8.4
+   ],
+   "yaw": -90.0,
+   "coat": 2,
+   "seed": 5
+  }
+ ],
+ "pennant": {
+  "at": [
+   12.0,
+   14.05,
+   23.2
+  ],
+  "width": 2.6,
+  "height": 1.7
+ },
+ "floor": {
+  "pattern": "running",
+  "slab": [
+   1.5,
+   1.0
+  ],
+  "joint": 0.025,
+  "bevel": 0.02,
+  "sink": 0.025,
+  "stones": [
+   "PawnRushCarriageYard/Materials/RCY_Flag"
+  ],
+  "border": "PawnRushCarriageYard/Materials/RCY_Shade",
+  "borderWidth": 0.45,
+  "grout": "PawnRushCarriageYard/Materials/RCY_Shade",
+  "curb": "PawnRushCarriageYard/Materials/RCY_Marble",
+  "pit": "PawnRushCarriageYard/Materials/RCY_Stone",
+  "uv": 1.0,
+  "curbUv": 1.0,
+  "carpet": "PawnRushGardenConcept/Materials/GC_royal_blue",
+  "carpetEdge": "PawnRushGardenConcept/Materials/GC_gold",
+  "carpetHalf": 1.3,
+  "carpetEdgeWidth": 0.16
+ },
+ "signPost": {
+  "model": "PawnRushCourts/C12_CarriageYard/C12_CarriageYard",
+  "part": "SignPost"
+ },
+ "shade": 8.2,
+ "skies": [
+  {
+   "min": [
+    -90.0,
+    8.2,
+    44.4
+   ],
+   "max": [
+    90.0,
+    75.0,
+    44.4
+   ]
+  }
+ ]
+}

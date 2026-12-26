@@ -15,7 +15,7 @@
 | 정원·홀·미니게임·작전 회의실 프리팹 | Project에서 선택 | `Assets/Prefabs/PawnRushSections/` |
 | 맵 프리팹 하나씩(왕실 마차뜰 등, R507 병합) | **ChessFight → Pawn Rush → Open Map Test**, `[` `]`로 맵 고르기 | `Assets/Scenes/PawnRush_MapTest.unity` · `Assets/Prefabs/PawnRushMaps/` |
 
-한 판은 6구간이다(R688, 컨셉은 R690 "세 구역, 두 관문"). 지금 후보는 다음과 같다(자세한 것은 [구간 §3](PAWN_RUSH_SECTIONS.md)).
+한 판은 6구간이다(R688, 컨셉은 R690 "세 구역, 두 관문"). R1178(`develop`)부터 두 미니게임은 앞 장애물 구간 끝의 공간에서 열린다([구간 끝의 미니게임 공간](SECTION_COURTS.md)). 지금 후보는 다음과 같다(자세한 것은 [구간 §3](PAWN_RUSH_SECTIONS.md)).
 
 | 슬롯 | 현재 후보 |
 |---|---|
@@ -34,6 +34,7 @@
 |---|---|
 | **장애물 구간의 레벨 디자인을 새로 잡거나 고칠 때**(R964) | **[레벨 디자인 스킬](../../.claude/skills/pawn-rush-section-design/SKILL.md)** — 일곱 기준 · 작업 순서와 관문 · 자가 검수표, 참고 파일(본보기 대계단 · 천문대 · 따라붙는 구간 · 쉬운 길 · 숫자 · 그림 · 설계서 틀). Claude Code에서는 `/pawn-rush-section-design` |
 | 전체 구간 규격·배치·후보 추가 | [PAWN_RUSH_SECTIONS](PAWN_RUSH_SECTIONS.md) |
+| 구간 끝의 미니게임 공간(R1178: 왕궁 앞마당 다섯 · 윗궁 문 앞의 방 다섯) | [SECTION_COURTS](SECTION_COURTS.md) |
 | 미니게임10종·여는 법·저장/Play 구조 | [PAWN_RUSH_MINIGAME_SECTIONS](PAWN_RUSH_MINIGAME_SECTIONS.md) |
 | 정원 규칙·동선 | [PAWN_RUSH_ROYAL_GARDEN](PAWN_RUSH_ROYAL_GARDEN.md) |
 | 정원 아트·현재 제작 흐름 | [PAWN_RUSH_GARDEN](PAWN_RUSH_GARDEN.md) · [아트 원본](../../ArtSource/PawnRush/README.md) |

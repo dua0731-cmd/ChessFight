@@ -46,7 +46,6 @@ namespace ChessFight.Game
         string scene = "";
         LoadingScreenView view;
         WarmupMeter warmup;
-        ThreadPriority loadingPriority;
         bool skipFrame;
         float shownAt, readyAt = -1, matchingSince, gateSince = -1;
         // R693: the screen of a match found by random matching waits for the party's walk out of the lobby's gate
@@ -118,8 +117,7 @@ namespace ChessFight.Game
             session.ReportLoading(0);
             // Loading in the background is throttled by default; nothing else
             // needs the frame while the screen is up.
-            loadingPriority = Application.backgroundLoadingPriority;
-            Application.backgroundLoadingPriority = ThreadPriority.High;
+            LoadPriority.Raise();
             load = SceneManager.LoadSceneAsync(sceneName);
             phase = Phase.Loading;
             shownAt = Time.unscaledTime;
@@ -402,7 +400,7 @@ namespace ChessFight.Game
         public void SceneLoaded(string name)
         {
             if (phase != Phase.Opening || name != scene) return;
-            Application.backgroundLoadingPriority = loadingPriority;
+            LoadPriority.Lower();
             warmup = new WarmupMeter();
             // The frame the scene switched on is the load itself, not a warm-up frame.
             skipFrame = true;
@@ -416,7 +414,7 @@ namespace ChessFight.Game
             if (phase == Phase.Idle && view == null) return;
             if (phase == Phase.Loading || phase == Phase.Opening)
             {
-                Application.backgroundLoadingPriority = loadingPriority;
+                LoadPriority.Lower();
                 // A load held back from switching on would hold up every later
                 // scene load, so let it finish.
                 if (load != null) load.allowSceneActivation = true;

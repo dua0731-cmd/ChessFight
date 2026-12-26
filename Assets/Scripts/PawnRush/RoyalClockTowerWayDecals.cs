@@ -185,7 +185,7 @@ namespace ChessFight.PawnRush
 
         // The chevron (not readable on the CPU) copied through the GPU and painted gold: its shape is its alpha times its
         // brightness, so the decal's emission is gold where the chevron is and nothing elsewhere (the stables').
-        static Texture2D Golden(Texture2D chevron)
+        internal static Texture2D Golden(Texture2D chevron)
         {
             int w = chevron.width, h = chevron.height;
             var rt = RenderTexture.GetTemporary(w, h, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear);

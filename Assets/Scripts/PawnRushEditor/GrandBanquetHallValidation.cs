@@ -197,15 +197,16 @@ namespace ChessFight.PawnRush.Editor
             // on four cables and two chains. R905: a candle beam under each of the ropes' three handovers, each a checkpoint
             // (eleven with the eight there were), and the loose chandeliers' part. R1027: seven bigger couples, the timpani's
             // two drums (a LaunchPad on each head), a sixth kill volume (the buffet's east side). R1045: the curtain's twenty
-            // pleats gone, the rostrum on the stage's front, a seventh kill volume (the orchestra's floor).
+            // pleats gone, the rostrum on the stage's front, a seventh kill volume (the orchestra's floor). R1176: an eighth (over the drop beside
+            // the servery).
             Check(id + " what is there", waiters == 4 && cloches == 4 && couples == BanquetWaltz.Couples && rostrum == 1 && ropes == 10 && great == 1 && tricks == 1 && flows == 3 &&
-                  ripples == 3 && ladders == 1 && posts == 3 && hoists == 6 && lamps == 4 && cps == B.CheckpointCount && kills == 7 && gaps == 6 &&
+                  ripples == 3 && ladders == 1 && posts == 3 && hoists == 6 && lamps == 4 && cps == B.CheckpointCount && kills == 8 && gaps == 6 &&
                   beams == B.BeamAfter.Length && loose == 1 && pads == 2,
                   "waiters " + waiters + " (4), cloche lifts' parts " + cloches + " (2 platters + 2 cloches), their frame's posts " + posts + " (3) and hoist lines " + hoists +
                   " (4 cables + 2 chains), couples " + couples + " (" + BanquetWaltz.Couples + "), the rostrum " + rostrum + " (1), kettledrums " + pads + " (2), chandeliers " + ropes + " (10) and the great one " + great +
                   " (1), candle beams " + beams + " (" + B.BeamAfter.Length + "), loose chandeliers' part " + loose + " (1), tablecloth tricks " + tricks +
                   " (1), chocolate tiers " + flows + " (3) with ripples " + ripples + " (3), ladders " + ladders +
-                  " (the loft's only), lamps " + lamps + " (4), checkpoints " + cps + " (" + B.CheckpointCount + "), kill volumes " + kills + " (7), meant gaps " + gaps +
+                  " (the loft's only), lamps " + lamps + " (4), checkpoints " + cps + " (" + B.CheckpointCount + "), kill volumes " + kills + " (8), meant gaps " + gaps +
                   " (6); colliders " + content.GetComponentsInChildren<Collider>(true).Length);
         }
 
@@ -270,8 +271,13 @@ namespace ChessFight.PawnRush.Editor
                     ", wanted " + (climb ? "a face to climb" : "a face that cannot be climbed"));
             }
             Vector3 n1 = Vector3.forward, s1 = Vector3.back, e1 = Vector3.right, w1 = Vector3.left;
-            Face("the screens", false, new Vector3(0f, 3f, 3f), n1);
-            Face("the counter's side", false, new Vector3(23f, 1.2f, 2.6f), n1);
+            // R1176: the entrance's rails and cabinet, the counter's north side, the organ beside the big kettledrum
+            Face("the landing's west rail", false, new Vector3(B.DoorX - 4f, B.EntryY + .5f, 1f), w1);
+            Face("the stair's west rail", false, new Vector3(B.StepOffX0 + 2f, (B.EntryY + B.TrayY) * .5f + .5f, (B.LandingEnd + B.StairEnd) * .5f), w1);
+            Face("the cabinet at the landing's east end", false, new Vector3(B.DoorX + 4f, B.EntryY + .5f, 1f), e1);
+            Face("the counter's side", false, new Vector3(25f, 1.2f, B.CounterZ1 + 2f), s1);
+            Face("the organ (from over the dance floor)", false, new Vector3(-18.5f, B.DrumSY + .5f, B.DrumSZ), w1);
+            Face("the organ (from the big kettledrum's head)", false, new Vector3(B.DrumSX, B.DrumSY + .5f, B.DrumSZ), e1);
             Face("a plate stack (the second waiter's, by the counter)", true, new Vector3(27.4f, 3.7f, 5f), n1);
             Face("a waiter's body", false, new Vector3(32f, 3.5f, B.WaiterZ0 + B.WaiterLane / B.Waiters), w1);
             Face("the pantry's wall over the table's east edge", false, new Vector3(22f, 6f, 40f), e1);
@@ -307,7 +313,6 @@ namespace ChessFight.PawnRush.Editor
             Face("the dais's west screen (from over the dance floor)", false, new Vector3(-16f, 11.6f, B.DaisZ - 1f), n1);
             Face("the dais's east screen (from over the long table)", false, new Vector3(29f, 11.6f, B.DaisZ - 1f), n1);
             Face("the china cabinet (from the gallery)", false, new Vector3(B.CabinetX - 1.5f, 11.4f, 58.9f), e1);
-            Face("the passage's west end", false, new Vector3(-3f, 2f, 3f), w1);
             Face("the loft's east end", false, new Vector3(2f, 21f, 3f), e1);
             Check("E4 faces to climb and faces that must not be", bad == 0, n + " rays, " + bad + " wrong");
             // The openings: nothing in the boarding place's way down to the queen, nor over the cloches' landing.
@@ -796,15 +801,13 @@ namespace ChessFight.PawnRush.Editor
             held.Add(new Held(T + 0.9, "fountain_04_tier", fountain + new Vector3(5.2f, 0f, 3f), fountain + new Vector3(0f, -1.5f, 0f), 50f));
             held.Add(new Held(T + 1.7, "fountain_05_side_close", fountain + new Vector3(4.2f, -2.6f, 2.2f), fountain + new Vector3(0f, -3.2f, 0f), 48f));
             held.Add(new Held(T + 0.4, "fountain_06_from_below", fountain + new Vector3(7.5f, -3.8f, 6f), fountain + new Vector3(0f, 1f, 0f), 60f));
-            // The waiters' walk, the great chandelier's candles and crystals, the dais's candles and the balcony's shower, the
+            // The waiters' walk, the great chandelier's candles and crystals, the dais's candles, the
             // guests at the trick (the trick's 10 s: the drum 5 .. 5.6, the pull 5.6, laid again 8 ..), the hall's walls.
             held.Add(new Held(T + 1.0, "waiter_01_walk", new Vector3(22f, 5.5f, 9f), new Vector3(29.8f, 3.5f, 16f), 58f));
             held.Add(new Held(T + 1.25, "waiter_02_walk_step", new Vector3(22f, 5.5f, 9f), new Vector3(29.8f, 3.5f, 16f), 58f));
             held.Add(new Held(T, "great_01_candles", new Vector3(9f, 21.5f, B.GreatZ - 8f), new Vector3(0f, 18.2f, B.GreatZ), 52f));
             held.Add(new Held(T, "great_02_crystals", new Vector3(6.5f, 16.2f, B.GreatZ - 5f), new Vector3(3f, 16.8f, B.GreatZ - 1.5f), 50f));
             held.Add(new Held(T, "dais_01_candelabra", new Vector3(14f, 17f, 52f), new Vector3(12f, 15.5f, B.TablesZ0 + 3f), 55f));
-            held.Add(new Held(T, "dais_02_balcony_shower", new Vector3(10f, 22f, B.BalconyZ0 - 6f), new Vector3(0f, 18.5f, B.BalconyZ0 + 4f), 58f,
-                              () => content.GetComponent<BanquetDaisShow>()?.Celebrate(), 1.1f));
             held.Add(new Held(T + 5.4, "guests_01_drum", new Vector3(22f, 8.5f, 20f), new Vector3(12.8f, 3.6f, 30f), 58f));
             held.Add(new Held(T + 5.9, "guests_02_pull", new Vector3(22f, 8.5f, 20f), new Vector3(12.8f, 3.6f, 30f), 58f));
             held.Add(new Held(T + 8.6, "guests_03_clap", new Vector3(22f, 8.5f, 20f), new Vector3(12.8f, 3.6f, 30f), 58f));
@@ -869,8 +872,6 @@ namespace ChessFight.PawnRush.Editor
             var wand = content.GetComponent<BanquetWandShow>();
             if (wand != null && h.name.StartsWith("wand", StringComparison.Ordinal))
                 Log("      " + h.name + ": wand bright " + F(wand.Brightness) + ", sparks shown " + wand.Sparks);
-            var dais = content.GetComponent<BanquetDaisShow>();
-            if (dais != null && h.name.StartsWith("dais", StringComparison.Ordinal)) Log("      " + h.name + ": confetti in the air " + dais.Falling);
             var hallShow = content.GetComponent<BanquetHallShow>();
             if (hallShow != null && h.name.StartsWith("hall_wall", StringComparison.Ordinal)) Log("      " + h.name + ": banners' points out " + F(hallShow.Stirred) + " m");
             var lifts = content.GetComponent<BanquetLiftShow>();
@@ -1821,10 +1822,10 @@ namespace ChessFight.PawnRush.Editor
                 return;
             }
             Check("P18 the waiters waddle, the great chandelier and the head tables' candles burn, the guests watch, the walls' sconces burn and banners stir",
-                  waiter.Waiters == B.Waiters && great.Candles == 24 && great.Skinned > 0 && dais.Candles > 0 && dais.Pieces > 0 &&
+                  waiter.Waiters == B.Waiters && great.Candles == 24 && great.Skinned > 0 && dais.Candles > 0 &&
                   guests.Guests == 9 && hall.Candles > 0 && hall.Banners > 0,
                   "waiters " + waiter.Waiters + "; great chandelier candles " + great.Candles + ", crystal meshes " + great.Skinned + "; head tables' candles " +
-                  dais.Candles + ", confetti " + dais.Pieces + "; guests " + guests.Guests + "; sconce candles " + hall.Candles + ", banners " + hall.Banners);
+                  dais.Candles + "; guests " + guests.Guests + "; sconce candles " + hall.Candles + ", banners " + hall.Banners);
             var wand = content.GetComponent<BanquetWandShow>();
             Check("P19 the magician's wand is found (its tip raised beside him) and carries the magic",
                   wand != null && wand.Found && wand.TipInFrame.y > 3f && wand.TipInFrame.y < 9f,
@@ -1848,6 +1849,10 @@ namespace ChessFight.PawnRush.Editor
             pictures.Enqueue(() => Capture("hall_00_top", new Vector3(0f, 120f, 36f), new Vector3(0f, 0f, 36f), Vector3.forward, 40f, true, 1024, 1152, true));
             Shot("hall_01_from_south_east", new Vector3(70f, 62f, -24f), new Vector3(-4f, 6f, 38f), 50f);
             Shot("hall_02_from_east", new Vector3(78f, 40f, 40f), new Vector3(-6f, 8f, 36f), 52f);
+            Shot("entry_01_landing", new Vector3(B.DoorX, B.EntryY + 1.6f, .3f), new Vector3(B.DoorX - 3f, B.EntryY - .4f, 20f), 60f, false);
+            Shot("entry_02_from_the_table", new Vector3(15f, 9f, 24f), new Vector3(18f, 3f, 4f), 62f, false);
+            Shot("hall_15_girders", new Vector3(-7f, 20f, 8f), new Vector3(1f, 25f, 24f), 62f, false);
+            Shot("hall_16_organ", new Vector3(-9f, 13f, 24f), new Vector3(-20f, 10f, 32f), 60f, false);
             Shot("hall_03_servery_waiters", new Vector3(14f, 8f, 1f), new Vector3(27f, 3f, 14f), 62f, false);
             Shot("hall_04_long_table", new Vector3(24f, 9.5f, 13f), new Vector3(19f, 5f, 40f), 60f, false);
             Shot("hall_05_cloches_dais", new Vector3(30f, 14f, 44f), new Vector3(17f, 8f, 56f), 55f);

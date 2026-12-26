@@ -90,7 +90,7 @@ namespace ChessFight.PawnRush
             Granaries(s);
             RoamingCarriages(s);
             // In front of the closed gate, where the start court looks.
-            Sign(s, "1. 짐마차 마당: 돌진하는 마차와 말 피하기", new Vector3(0f, 4.3f, -.7f), 1.1f);
+            Sign(s, "1. 왕실 마차고 마당: 드나드는 마차 피하기", new Vector3(0f, 4.3f, -.7f), 1.1f);
         }
 
         // The horse-drawn carriages share the whole yard between the sheds (CarriageFleet): each keeps charging to a
@@ -262,7 +262,16 @@ namespace ChessFight.PawnRush
         {
             var s = Group("3 Loading and sorting yard", later);
             // The floor: the whole width up to the mill basin (R659: the basin runs wall to wall, no dead ends beside it).
-            YardKit.Floor(s, "Arena", -SortHalf, SortHalf, ArenaStart, PoolZ0, 0f);
+            // R1175: cut for the log pond between the timber stores.
+            YardKit.Floor(s, "Arena", -SortHalf, SortHalf, ArenaStart, PondZ0, 0f);
+            YardKit.Floor(s, "Arena N", -SortHalf, SortHalf, PondZ1, PoolZ0, 0f);
+            YardKit.Floor(s, "Arena W", -SortHalf, -StoreFront, PondZ0, PondZ1, 0f);
+            YardKit.Floor(s, "Arena E", StoreFront, SortHalf, PondZ0, PondZ1, 0f);
+            // The banks under the floors' slabs, down to the pond's bed.
+            YardKit.Wall(s, "Pond bank S", -StoreFront, StoreFront, PondBed, -1f, PondZ0 - 1f, PondZ0, YardKit.WallStone);
+            YardKit.Wall(s, "Pond bank N", -StoreFront, StoreFront, PondBed, -1f, PondZ1, PondZ1 + 1f, YardKit.WallStone);
+            YardKit.Wall(s, "Pond bank W", -StoreFront - 1f, -StoreFront, PondBed, -1f, PondZ0, PondZ1, YardKit.WallStone);
+            YardKit.Wall(s, "Pond bank E", StoreFront, StoreFront + 1f, PondBed, -1f, PondZ0, PondZ1, YardKit.WallStone);
             YardKit.Wall(s, "Arena wall SW", -27f, -22f, 0f, 6f, ArenaStart - 1f, ArenaStart, YardKit.WallStone);
             YardKit.Wall(s, "Arena wall SE", 22f, 27f, 0f, 6f, ArenaStart - 1f, ArenaStart, YardKit.WallStone);
             YardKit.Wall(s, "Side wall W", -27f, -26f, 0f, Top + 3f, ArenaStart - 1f, GateZ + 3f, YardKit.WallStone);

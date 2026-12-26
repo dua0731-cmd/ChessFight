@@ -65,7 +65,8 @@ namespace ChessFight.PawnRush
             var view = parent.gameObject.AddComponent<ArenaDressing>();
             view.Configure(station, symbol, title, fill.transform, count);
             view.Installed(game);
-            title.text = MiniGameSectionBuilder.Names[game];
+            // R1178: in the court of the section before it there is no room to name: the board says the game.
+            title.text = station.GetComponentInParent<SectionCourtDock>(true) != null ? PawnRushMissions.Names[game].Substring(2) : MiniGameSectionBuilder.Names[game];
         }
 
         static void DressGate(MissionStation station, int game)
