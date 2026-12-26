@@ -18,6 +18,8 @@ namespace ChessFight.Game
         // Letters in one line, about.
         const float LineLetters = 11f;
         const float FadeOut = .25f, Pop = .2f, DotsAfter = .25f;
+        // Two side by side do not change places with every step: whoever has the lower place counts as this much nearer.
+        const float Keeps = 1.5f;
 
         public bool On { get; set; } = true;
 
@@ -32,14 +34,18 @@ namespace ChessFight.Game
             public string Laid;
             public int LaidSize;
             public float Width, Height;
+            // How far its box stands above its place over the head, for whoever is nearer (screen pixels); when it was last drawn.
+            public float Lifted, Seen = -1f;
             public Font Font;
         }
 
         struct Part { public string Text; public int Sign; public float X, Y, W; }
 
         readonly Dictionary<ulong, Bubble> bubbles = new Dictionary<ulong, Bubble>();
-        readonly List<(Bubble bubble, ISpeakingPiece piece, Vector3 at, float far)> shown = new List<(Bubble, ISpeakingPiece, Vector3, float)>();
-        readonly List<Rect> taken = new List<Rect>();
+        readonly List<(Bubble bubble, ISpeakingPiece piece, Vector3 at, float far, float order)> shown =
+            new List<(Bubble, ISpeakingPiece, Vector3, float, float)>();
+        // Where each box goes, and what it takes up with a shout's points around it.
+        readonly List<Rect> boxes = new List<Rect>(), taken = new List<Rect>();
         readonly GUIContent content = new GUIContent();
         readonly StringBuilder run = new StringBuilder();
         GUIStyle lettering;
@@ -97,20 +103,24 @@ namespace ChessFight.Game
                 }
                 float far = Vector3.Distance(camera.transform.position, piece.Head);
                 if (far > Gone || !piece.OnScreen(camera, out var at)) continue;
-                shown.Add((b, piece, at, far));
+                bool fresh = now - b.Seen > .1f;
+                b.Seen = now;
+                if (fresh) b.Lifted = -1f;
+                shown.Add((b, piece, at, far, fresh || b.Lifted > 1f ? far : far - Keeps));
             }
             if (shown.Count == 0) return;
             // The nearest takes its place first and is drawn last.
-            shown.Sort((x, y) => x.far.CompareTo(y.far));
+            shown.Sort((x, y) => x.order.CompareTo(y.order));
             int depth = GUI.depth;
             var matrix = GUI.matrix;
             var color = GUI.color;
             GUI.depth = 90;
             GUI.color = Color.white;
             float ui = Mathf.Clamp(Screen.height / 900f, .8f, 2.4f);
+            boxes.Clear();
             taken.Clear();
-            for (int i = 0; i < shown.Count; i++) taken.Add(Room(shown[i].bubble, shown[i].piece, shown[i].at, shown[i].far, ui));
-            for (int i = shown.Count - 1; i >= 0; i--) Draw(shown[i].bubble, shown[i].piece, shown[i].at, taken[i], ui, now);
+            for (int i = 0; i < shown.Count; i++) boxes.Add(Room(shown[i].bubble, shown[i].piece, shown[i].at, shown[i].far, ui));
+            for (int i = shown.Count - 1; i >= 0; i--) Draw(shown[i].bubble, shown[i].piece, shown[i].at, boxes[i], ui, now);
             GUI.matrix = matrix;
             GUI.color = color;
             GUI.depth = depth;
@@ -119,7 +129,8 @@ namespace ChessFight.Game
         static float Size(Bubble b, ISpeakingPiece piece, float far) =>
             (piece.Self ? Mine : Mathf.Lerp(1f, Small, Mathf.InverseLerp(Near, Far, far))) * (b.Shout ? 1.15f : 1f);
 
-        // Where the bubble's box goes (screen pixels, y down): over the head, over whoever is nearer, inside the screen.
+        // Where the bubble's box goes (screen pixels, y down): over the head, over whoever is nearer, inside the screen. A
+        // shout's points cover nobody's words, and one that stands over another keeps its tail free of it.
         Rect Room(Bubble b, ISpeakingPiece piece, Vector3 at, float far, float ui)
         {
             int size = Mathf.RoundToInt(30 * ui);
@@ -128,10 +139,17 @@ namespace ChessFight.Game
             // Above the name tag, which stands on the same point.
             float bottom = Screen.height - at.y - (piece.Self && !GameSettings.ShowMyName ? 2f : 27f * Mathf.Clamp(Screen.height / 900f, .8f, 1.6f)) - size * (b.Shout ? 1f : .55f) * k;
             var box = new Rect(Mathf.Clamp(at.x - w / 2, edge, Mathf.Max(edge, Screen.width - w - edge)), bottom - h, w, h);
+            bool shout = b.Shout && b.Text != "";
+            float points = size * k * (shout ? .5f : .1f), under = size * k * (shout ? .9f : .55f);
             for (int round = 0; round < taken.Count; round++)
                 foreach (var other in taken)
-                    if (box.Overlaps(other)) box.y = other.y - h - edge * .5f;
+                    if (new Rect(box.x - points, box.y - points, w + 2 * points, h + points + under).Overlaps(other)) box.y = other.y - h - under - .5f;
             box.y = Mathf.Max(edge, box.y);
+            taken.Add(new Rect(box.x - points, box.y - points, w + 2 * points, h + 2 * points));
+            // One that is there already slides to its new place.
+            float lift = bottom - box.yMax;
+            b.Lifted = b.Lifted < 0f ? lift : Mathf.Lerp(b.Lifted, lift, 1f - Mathf.Exp(-14f * Time.unscaledDeltaTime));
+            box.y = bottom - b.Lifted - h;
             return box;
         }
 
@@ -149,19 +167,22 @@ namespace ChessFight.Game
             GUI.matrix = Matrix4x4.TRS(foot, Quaternion.Euler(0, 0, shake), new Vector3(k * pop, k * pop, 1f));
             float w = b.Width, h = b.Height, line = Mathf.Max(2f, size * .1f);
             var body = new Rect(-w / 2, -h, w, h);
-            float tx = Mathf.Clamp((at.x - foot.x) / k, -w / 2 + size * .7f, w / 2 - size * .7f), drop = size * .55f, wide = size * .62f;
+            // The tail reaches down to where it would be over the head alone, behind the nearer ones' boxes.
+            float up = Mathf.Max(0f, b.Lifted / k), tx = Mathf.Clamp((at.x - foot.x) / k, -w / 2 + size * .7f, w / 2 - size * .7f);
+            bool shout = b.Shout && b.Text != "";
+            float drop = size * (shout ? 1.05f : .55f) + up, wide = size * (shout ? 1f : .62f) + Mathf.Min(up * .12f, size * .3f);
             if (w < size * 1.4f) tx = 0f;
             Color ink = Fade(Ink, alpha), paper = Fade(Paper, alpha);
             float round = Mathf.Min(h * .5f, size * .8f);
-            if (b.Shout && b.Text != "")
+            if (shout)
             {
                 // A shout: points all around the box, the outline of all of them first, then the paper.
-                GUI.DrawTexture(new Rect(tx - wide * .8f, -line, wide * 1.6f, drop * 1.9f + line), Tail(), ScaleMode.StretchToFill, true, 0, ink, 0, 0);
+                GUI.DrawTexture(new Rect(tx - wide / 2, -line, wide, drop + line), Tail(), ScaleMode.StretchToFill, true, 0, ink, 0, 0);
                 Points(body, size, line, ink);
                 Box(new Rect(body.x - line, body.y - line, w + 2 * line, h + 2 * line), ink, size * .3f + line);
                 Points(body, size, 0f, paper);
                 Box(body, paper, size * .3f);
-                GUI.DrawTexture(new Rect(tx - wide * .8f + line * 1.5f, -line * .6f, wide * 1.6f - line * 3f, drop * 1.9f - line * 2.4f), Tail(), ScaleMode.StretchToFill, true, 0, paper, 0, 0);
+                GUI.DrawTexture(new Rect(tx - wide / 2 + line * 1.5f, -line * .6f, wide - line * 3f, drop - line * 2.4f), Tail(), ScaleMode.StretchToFill, true, 0, paper, 0, 0);
             }
             else
             {
@@ -176,8 +197,8 @@ namespace ChessFight.Game
                 float dot = size * .24f;
                 for (int i = 0; i < 3; i++)
                 {
-                    float up = Mathf.Max(0f, Mathf.Sin(now * 7f - i * .9f)) * size * .16f;
-                    Box(new Rect((i - 1) * size * .42f - dot / 2, -h / 2 - dot / 2 - up, dot, dot), ink, dot / 2);
+                    float hop = Mathf.Max(0f, Mathf.Sin(now * 7f - i * .9f)) * size * .16f;
+                    Box(new Rect((i - 1) * size * .42f - dot / 2, -h / 2 - dot / 2 - hop, dot, dot), ink, dot / 2);
                 }
                 return;
             }
