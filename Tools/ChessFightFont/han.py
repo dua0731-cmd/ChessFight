@@ -1,4 +1,4 @@
-"""Han, kana and wide marks: Noto Sans CJK Black (SIL OFL 1.1) set to our size, then through the same finishing pass."""
+"""Han, kana and wide marks: Noto Sans CJK Bold (SIL OFL 1.1) set to our size, then through the same finishing pass."""
 from fontTools.ttLib import TTFont
 from fontTools.misc.transform import Transform
 from fontTools.pens.transformPen import TransformPen

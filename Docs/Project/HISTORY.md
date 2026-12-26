@@ -1,4 +1,5 @@
 # 변경 이력
+- 2026-12-27 R1193 ② · 체스파이트 글꼴을 귀엽고 잘 읽히는 둥근 펜 글씨로 다시 그림(네 파일 모두, 도구 `Tools/ChessFightFont`도 바뀜). `develop`에 커밋(12-27), 사용자 Unity 확인 전
 - 2026-12-26 R1193 · 체스파이트 전용 글꼴: 네 파일(`ChessFight-KR` · `SC` · `TC` · `JP`)로 열세 언어의 제목 · 버튼 · 점수를 그림. 만드는 도구 `Tools/ChessFightFont`, 글자 표 `DisplayGlyphs.Table.cs`, 고르기 `RuntimePanels.DisplayFor`. `develop`에 커밋(12-26), 사용자 Unity 확인 전
 - 2026-12-26 R1121 · 다른 맵 열일곱의 흐르는 길 안내 화살표(5 m 간격, 몸에 안 비침)를 main에 넣음. 길 파일 열한 개를 지금 맵에서 다시 구움, 대계단의 멈춘 화살표(R1177)를 지우고 룩 성벽길(R1153) 것을 흐르게 함. 그림만, 프로토콜 그대로. 칼 스킨은 넣지 않음. 사용자 Unity · Steam 미확인.
 - 2026-12-26 R1127 ⑦ · 미니게임에서 다음 코스로 갈 때 카메라가 확 당겨지던 것을 고침: 팀 문의 안 보이는 막이와 미니게임 방의 안 보이는 앞벽을 카메라가 지나쳐 보고, 진짜 벽에는 0.5초 앞을 보아 미리 천천히 다가가며(`CameraForesight`), 구간 끝 공간의 그려진 돌 속으로는 안 들어감. 초상화 회랑 입구에 잘못 놓여 있던 판자 더미도 제자리로. 두 경계를 재는 `Run-SectionCourts.ps1 -Camera`. 프로토콜 v114 그대로, `develop`에 커밋, 사용자 Unity · Steam 미확인 — [CAMERA_FOLLOW 4-5](../Player/CAMERA_FOLLOW.md)

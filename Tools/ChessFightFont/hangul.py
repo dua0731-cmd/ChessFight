@@ -1,4 +1,4 @@
-"""All 11,172 modern Hangul syllables, set from jamo that are redrawn for the room they get in each syllable."""
+"""All 11,172 modern Hangul syllables, written with one round pen and set anew for the room each jamo gets."""
 from draw import *
 
 L = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'
@@ -7,204 +7,161 @@ T = ['', 'ㄱ', 'ㄲ', 'ㄱㅅ', 'ㄴ', 'ㄴㅈ', 'ㄴㅎ', 'ㄷ', 'ㄹ', 'ㄹ�
 DOUBLE = {'ㄲ': 'ㄱㄱ', 'ㄸ': 'ㄷㄷ', 'ㅃ': 'ㅂㅂ', 'ㅆ': 'ㅅㅅ', 'ㅉ': 'ㅈㅈ'}
 MIXED = {'ㅘ': ('ㅗ', 'ㅏ'), 'ㅙ': ('ㅗ', 'ㅐ'), 'ㅚ': ('ㅗ', 'ㅣ'), 'ㅝ': ('ㅜ', 'ㅓ'), 'ㅞ': ('ㅜ', 'ㅔ'), 'ㅟ': ('ㅜ', 'ㅣ'), 'ㅢ': ('ㅡ', 'ㅣ')}
 FLAT = 'ㅗㅛㅜㅠㅡ'
-W, Y0, Y1, SIDE = 768, -16, 782, 38          # the square; ADV = its width with the bearings
+W, Y0, Y1, SIDE = 772, -30, 786, 42           # the ink's square; ADV = its width with the bearings
 ADV = W + 2 * SIDE
-VM, HM = 178, 146                             # the heaviest stem and bar
-GAP = 40
+FULL = 116                                    # the pen where there is room
+GAP = 44                                      # white between two jamo
+WHITE, LEAST = .92, .62                       # white between two strokes in pens: wanted, and in a crowded syllable
 
-# bars stacked in a letter (its height need) and stems side by side (its width need)
-BARS = {'ㄱ': 1.35, 'ㄴ': 1.35, 'ㄷ': 2, 'ㄹ': 3, 'ㅁ': 2, 'ㅂ': 2.25, 'ㅅ': 1.9, 'ㅇ': 2, 'ㅈ': 2.65, 'ㅊ': 3.3, 'ㅋ': 2.1, 'ㅌ': 3, 'ㅍ': 2.1, 'ㅎ': 3.7}
-STEMS = {'ㄱ': 1.45, 'ㄴ': 1.45, 'ㄷ': 1.5, 'ㄹ': 2, 'ㅁ': 2, 'ㅂ': 2, 'ㅅ': 2, 'ㅇ': 2, 'ㅈ': 2, 'ㅊ': 2, 'ㅋ': 1.5, 'ㅌ': 1.5, 'ㅍ': 2.3, 'ㅎ': 2}
-VBARS = {'ㅗ': 1.7, 'ㅛ': 1.7, 'ㅜ': 1.7, 'ㅠ': 1.7, 'ㅡ': 1}
+# strokes stacked in a letter (its height need) and side by side (its width need)
+BARS = {'ㄱ': 1.7, 'ㄴ': 1.7, 'ㄷ': 2, 'ㄹ': 3, 'ㅁ': 2.2, 'ㅂ': 2.9, 'ㅅ': 2.3, 'ㅇ': 2.3, 'ㅈ': 2.7, 'ㅊ': 3.5, 'ㅋ': 2.7, 'ㅌ': 3, 'ㅍ': 2.2, 'ㅎ': 4.7}
+STEMS = {'ㄱ': 1.8, 'ㄴ': 1.8, 'ㄷ': 1.8, 'ㄹ': 2, 'ㅁ': 2, 'ㅂ': 2, 'ㅅ': 2.3, 'ㅇ': 2, 'ㅈ': 2.4, 'ㅊ': 2.4, 'ㅋ': 1.8, 'ㅌ': 1.8, 'ㅍ': 2.6, 'ㅎ': 2.2}
+VBARS = {'ㅗ': 1.9, 'ㅛ': 1.9, 'ㅜ': 1.9, 'ㅠ': 1.9, 'ㅡ': 1}
 
 
-def parts(j): return DOUBLE.get(j, j)
+def parts(j): return j if len(j) > 1 else DOUBLE.get(j, j)
 def bars(j): return max(BARS[c] for c in parts(j)) if j else 0
-def fit(room, n, most, white=.68): return min(most, room / (n + (n - 1) * white))
+def need(n, white=WHITE): return n + (n - 1) * white if n else 0
 
 
-def cons(c, x0, y0, x1, y1, v, h, sweep=False):
-    """One consonant filling its box. sweep: ㄱ ㅋ before an upright vowel lean their leg to the left."""
-    w, t = x1 - x0, y1 - y0; cx = (x0 + x1) / 2; r = rect
-    def leg(top):
-        if sweep and t > 330:
-            d = min(w * .34, 150)
-            return poly((x1 - v, top), (x1, top), (x1, y1 - h - t * .12), (x1 - d + v * .10, y0), (x1 - d - v * .96, y0), (x1 - v, y1 - h - t * .14))
-        return r(x1 - v, y0, x1, top)
-    if c == 'ㄱ': return U(r(x0, y1 - h, x1, y1), leg(y1))
-    if c == 'ㅋ':
-        b = min(h, t / 2.75); m = y1 - b * 2 - max(b * .5, (t - 2 * b) * .30)
-        lean = min(w * .34, 150) * .3 if sweep and t > 330 else 0
-        return U(r(x0, y1 - b, x1, y1), leg(y1), r(x0, m, x1 - v * .5 - lean, m + b * .96))
-    if c == 'ㄴ': return U(r(x0, y0, x0 + v, y1), r(x0, y0, x1, y0 + h))
-    if c == 'ㄷ': return U(r(x0, y0, x0 + v, y1), r(x0, y0, x1, y0 + h), r(x0, y1 - h, x1, y1))
-    if c == 'ㅌ':
-        m = (y0 + y1) / 2 - h / 2
-        return U(r(x0, y0, x0 + v, y1), r(x0, y0, x1, y0 + h), r(x0, y1 - h, x1, y1), r(x0, m, x1 - w * .03, m + h))
+def cons(c, x0, y0, x1, y1, w, sweep=False):
+    """One consonant whose ink fills the box. sweep: ㄱ ㅋ before an upright vowel swing their leg to the left."""
+    if c == 'ㅎ': w = min(w, (y1 - y0 - 36) / 5)                  # its ring must stay open
+    q = w / 2; x0 += q; x1 -= q; y0 += q; y1 -= q                 # the pen's centre line
+    a, t = x1 - x0, y1 - y0; cx = (x0 + x1) / 2; r = min(120, a * .30, t * .42)
+    if c in 'ㄱㅋ':
+        if sweep:
+            leg = f'M{x0} {y1}L{x1 - r} {y1}C{x1 - r * .3} {y1} {x1} {y1 - r * .3} {x1 - 4} {y1 - r}C{x1 - a * .10} {y0 + t * .42} {x1 - a * .42} {y0 + t * .16} {x0 + a * .10} {y0}'
+            p = line(leg, w); m = y1 - max(w * 1.75, t * .40); e = x1 - a * .10
+        else: p = bend([(x0, y1), (x1, y1), (x1 - min(16, a * .05), y0)], r, w); m = y1 - max(w * 1.55, t * .47); e = x1 - 4
+        return p if c == 'ㄱ' else U(p, line(f'M{x0 + 6} {m}L{e} {m}', w))
+    if c == 'ㄴ': return bend([(x0, y1), (x0, y0), (x1, y0)], r, w)
+    if c in 'ㄷㅌ':
+        p = U(bend([(x0, y1), (x0, y0), (x1, y0)], r * .9, w), line(f'M{x0} {y1}L{x1 - 8} {y1}', w))
+        return p if c == 'ㄷ' else U(p, line(f'M{x0} {(y0 + y1) / 2}L{x1 - 14} {(y0 + y1) / 2}', w))
     if c == 'ㄹ':
-        m = (y0 + y1) / 2 - h / 2
-        return U(r(x0, y1 - h, x1, y1), r(x1 - v, m, x1, y1), r(x0, m, x1, m + h), r(x0, y0, x0 + v, m + h), r(x0, y0, x1, y0 + h))
-    if c == 'ㅁ': return D(r(x0, y0, x1, y1), r(x0 + v, y0 + h, x1 - v, y1 - h))
+        m = (y0 + y1) / 2; return bend([(x0, y1), (x1, y1), (x1, m), (x0, m), (x0, y0), (x1, y0)], min(r, t * .22), w)
+    if c == 'ㅁ': return bend([(x0, y0), (x0, y1), (x1, y1), (x1, y0)], r * .42, w, True)      # squarer than ㅇ, never taken for it
     if c == 'ㅂ':
-        b = min(h, t / 2.95); under = max(b * .46, (t - 2 * b) * .40)
-        return U(r(x0, y0, x0 + v, y1), r(x1 - v, y0, x1, y1), r(x0, y0, x1, y0 + b), r(x0, y0 + b + under, x1, y0 + 2 * b + under))
+        m = y0 + max(t * .48, min(w * 1.5, t * .60)); return U(bend([(x0, y1), (x0, y0), (x1, y0), (x1, y1)], r * .8, w), line(f'M{x0} {m}L{x1} {m}', w))
     if c == 'ㅍ':
-        d = w * .15; vv = min(v, w * .235)
-        return U(r(x0, y1 - h, x1, y1), r(x0, y0, x1, y0 + h), r(x0 + d, y0, x0 + d + vv, y1), r(x1 - d - vv, y0, x1 - d, y1))
-    if c == 'ㅇ':
-        return ring(x0, y0, x1, y1, min(v, w * .36), min(h, t * .36), .5, .5)
-    if c == 'ㅅ': return siot(x0, y0, x1, y1, v, h)
+        d = a * .24; return U(line(f'M{x0} {y1}L{x1} {y1}M{x0} {y0}L{x1} {y0}', w), line(f'M{x0 + d} {y1}L{x0 + d + 6} {y0}M{x1 - d} {y1}L{x1 - d - 6} {y0}', w))
+    if c == 'ㅇ': return loop(x0, y0, x1, y1, w)
+    if c == 'ㅅ': return skirt(x0, y0, x1, y1, w)
     if c == 'ㅈ':
-        return U(r(x0 + w * .03, y1 - h, x1 - w * .03, y1), siot(x0, y0, x1, y1 - h * .55, v, h))
-    if c in 'ㅊㅎ':
-        k = min(h * .92, t * .19); tick = r(cx - min(v * .62, w * .24), y1 - k - 3, cx + min(v * .62, w * .24), y1)
-        if c == 'ㅊ': return U(tick, cons('ㅈ', x0, y0, x1, y1 - k, v, h))
-        g = max(16, h * .22); b = y1 - k - h
-        return U(tick, r(x0, b, x1, b + h), cons('ㅇ', x0 + w * .05, y0, x1 - w * .05, b - g, v, h))
+        n = a * .05; return U(line(f'M{x0 + n} {y1}L{x1 - n} {y1}', w), skirt(x0, y0, x1, y1, w))
+    if c in 'ㅊㅎ':       # their tick is the pawn's head: a ball that floats over the bar
+        b = min(w * .68, t * .12 + w * .10); g = max(13, w * .22); top = y1 + q
+        p = dot(cx, top - b, b); top -= 2 * b + g
+        if c == 'ㅊ': return U(p, cons('ㅈ', x0 - q, y0 - q, x1 + q, top, w))
+        g = max(14, w * .26); o = a * .05
+        return U(p, line(f'M{x0} {top - q}L{x1} {top - q}', w), loop(x0 + o, y0, x1 - o, top - w - g - q, w))
     raise KeyError(c)
 
 
-def siot(x0, y0, x1, y1, v, h):
-    """ㅅ: two legs from one neck, like a pawn's skirt."""
-    w, t = x1 - x0, y1 - y0; cx = (x0 + x1) / 2
-    k = min(v * .98, w * (.36 if w > 330 else .43), t * .60)
-    a = stroke([(cx, y1 + 20), (cx, y1 - t * .10), ((cx, y1 - t * .52), (cx - w * .20, y0 + t * .26), (x0 - w * .02 + k * .16, y0 + k * .30))], k)
-    b = a.transform(-1, 0, 0, 1, 2 * cx, 0)
-    return I(U(a, b), rect(x0 - 6, y0, x1 + 6, y1))
+def skirt(x0, y0, x1, y1, w):
+    """ㅅ: a pawn's skirt, the left leg from the neck, the right one leaving it on the way."""
+    a, t = x1 - x0, y1 - y0; c = x0 + a * .5; f = y1 - t * .34
+    return line(f'M{c} {y1}C{c} {y1 - t * .45} {c - a * .20} {y0 + t * .20} {x0} {y0}M{c - a * .015} {f}C{c + a * .07} {f - t * .28} {c + a * .27} {y0 + t * .14} {x1} {y0}', w)
 
 
-def cluster(j, x0, y0, x1, y1, v, h, sweep=False):
+def cluster(j, x0, y0, x1, y1, w, sweep=False):
     """A consonant, a double one or a cluster of two, side by side."""
-    p = parts(j)
-    if len(p) == 1: return cons(p, x0, y0, x1, y1, fit(x1 - x0, STEMS[p], v, .66), h, sweep)
-    g = 24 if sweep else 30; w = x1 - x0 - g
-    a, b = STEMS[p[0]] + .4, STEMS[p[1]] + .4
-    m = x0 + w * a / (a + b)
-    va, vb = fit(m - x0, STEMS[p[0]], v, .58), fit(x1 - m - g, STEMS[p[1]], v, .58)
-    vv = min(va, vb) * 1.12
-    return U(cons(p[0], x0, y0, m, y1, min(va, vv), h, sweep and p == 'ㄱㄱ' and False), cons(p[1], m + g, y0, x1, y1, min(vb, vv), h))
+    p = parts(j); room = x1 - x0
+    if len(p) == 1: return cons(p, x0, y0, x1, y1, min(w, room / need(STEMS[p]), (y1 - y0) / need(BARS[p], LEAST)), sweep)
+    g = max(24, w * .42); a, b = need(STEMS[p[0]]) + .5, need(STEMS[p[1]]) + .5
+    m = x0 + (room - g) * a / (a + b)
+    w = min(w, (m - x0) / (a - .5), (x1 - m - g) / (b - .5), (y1 - y0) / need(bars(j), LEAST))
+    return U(cons(p[0], x0, y0, m, y1, w, sweep and p == 'ㄱㄱ'), cons(p[1], m + g, y0, x1, y1, w, sweep and p == 'ㄱㄱ'))
 
 
-def upright(j, x1, y0, y1, vm, h, narrow=1.0):
-    """An upright vowel standing against x1. Returns its left edge at the consonant's height, and its path."""
-    ts = 1 if j in 'ㅏㅓㅐㅔ' else 2
-    tick = 104 * narrow; H = min(h, 132)
-    c = y0 + (y1 - y0) * (.50)
-    ys = [c] if ts == 1 else [c + (y1 - y0) * .155 + H * .1, c - (y1 - y0) * .155 - H * .1]
-    th = H if ts == 1 else min(H, (y1 - y0) * .20)
-    marks = lambda a, b: [rect(a, y - th / 2, b, y + th / 2) for y in ys]
-    if j == 'ㅣ': return x1 - vm, rect(x1 - vm, y0, x1, y1)
-    if j in 'ㅏㅑ': return x1 - tick - vm, U(rect(x1 - tick - vm, y0, x1 - tick, y1), *marks(x1 - tick - 20, x1))
-    if j in 'ㅓㅕ': return x1 - vm - tick, U(rect(x1 - vm, y0, x1, y1), *marks(x1 - vm - tick, x1 - vm + 20))
-    v = vm * (.80 if narrow == 1 else .84); gap = 58 * narrow
-    if j in 'ㅐㅒ':
-        a = x1 - 2 * v - gap
-        return a, U(rect(a, y0 + 14, a + v, y1 - 8), rect(x1 - v, y0, x1, y1), *marks(a + v - 20, x1 - v + 20))
-    a = x1 - 2 * v - gap * .62; tick = 92 * narrow
-    return a - tick, U(rect(a, y0 + 14, a + v, y1 - 8), rect(x1 - v, y0, x1, y1), *marks(a - tick, a + 20))
+def upright(j, x1, y0, y1, w, tight=1.0, at=None):
+    """An upright vowel standing against x1: its left edge, and its path. at = height of a lone tick."""
+    q = w / 2; tick = 128 * tight; c = y0 + (y1 - y0) * .5 if at is None else at
+    two = j in 'ㅑㅒㅕㅖ'; d = max(w * .95, (y1 - y0) * .125); ys = [c + d, c - d] if two else [c]
+    ticks = lambda a, b: [line(f'M{a} {y}L{b} {y}', w) for y in ys]
+    if j == 'ㅣ': return x1 - w - 6, pawn(x1 - q - 6, y1, y0, w)
+    if j in 'ㅏㅑ': s = x1 - tick - q; return s - q, U(pawn(s, y1, y0, w), *ticks(s, x1 - q))
+    if j in 'ㅓㅕ': s = x1 - q - 6; return s - tick - q, U(pawn(s, y1, y0, w), *ticks(s - tick, s))
+    b = x1 - q - 6
+    if j in 'ㅐㅒ': a = b - max(w * 1.8, 150 * tight); return a - q, U(pawn(a, y1 - 16, y0 + 24, w), pawn(b, y1, y0, w), *ticks(a, b))
+    a = b - max(w * 1.6, 136 * tight); tick = 108 * tight
+    return a - tick - q, U(pawn(a, y1 - 16, y0 + 24, w), pawn(b, y1, y0, w), *ticks(a - tick, a))
 
 
-def level(j, x0, y0, x1, y1, v, h):
+def level(j, x0, y0, x1, y1, w):
     """A lying vowel: its bar and what stands on it or hangs from it."""
-    w = x1 - x0; cx = (x0 + x1) / 2
-    if j == 'ㅡ': return rect(x0, y0, x1, y0 + h)
-    up = j in 'ㅗㅛ'
-    bar_ = rect(x0, y0, x1, y0 + h) if up else rect(x0, y1 - h, x1, y1)
-    a, b = (y0 + h - 10, y1) if up else (y0, y1 - h + 10)
-    if j in 'ㅗㅜ': return U(bar_, rect(cx - v / 2, a, cx + v / 2, b))
-    vv = min(v, w * .24); d = w * .20
-    return U(bar_, rect(cx - d - vv / 2, a, cx - d + vv / 2, b), rect(cx + d - vv / 2, a, cx + d + vv / 2, b))
+    q = w / 2; cx = (x0 + x1) / 2; up = j in 'ㅗㅛ'
+    if j == 'ㅡ': return line(f'M{x0 + q} {(y0 + y1) / 2}L{x1 - q} {(y0 + y1) / 2}', w)
+    b, e = (y0 + q, y1 - q) if up else (y1 - q, y0 + q)
+    p = line(f'M{x0 + q} {b}L{x1 - q} {b}', w)
+    d = 0 if j in 'ㅗㅜ' else max((x1 - x0) * .15, w * 1.0)
+    return U(p, *[line(f'M{cx + m} {b}L{cx + m} {e}', w) for m in ({-d, d})])
 
 
 def syllable(l, v, t):
-    y0, y1 = Y0, Y1; H = y1 - y0; out = []
-    nl, nt = bars(l), (max(BARS[c] for c in T_parts(t)) if t else 0)
+    y0, y1 = Y0, Y1; H = y1 - y0; out = []; nl, nt = bars(l), bars(t)
     flat = v if v in FLAT else MIXED[v][0] if v in MIXED else None
-    tall = v if v not in FLAT and v not in MIXED else MIXED[v][1] if v in MIXED else None
+    tall = None if v in FLAT else MIXED[v][1] if v in MIXED else v
     nv = VBARS[flat] if flat else 0
-    if v in 'ㅝㅞ': nv = 2.05
-    # tiers from the top: consonant, lying vowel, final; each gets height by its bars
-    need = lambda n: n + (n - 1) * .68 if n else 0
-    tiers = [need(nl), need(nv), need(nt)]
-    gaps = (GAP if flat else 0) + (GAP if t else 0)
-    if flat == 'ㅗ' or flat == 'ㅛ': gaps -= 6
-    unit = (H - gaps) / sum(tiers)
-    top_h = min(HM, unit)
-    if unit > HM:        # room to spare: the consonants take it, the lying vowel a little
-        hv = need(nv) * HM * (1.10 if flat != 'ㅡ' else 1.0) if flat else 0
-        rest = H - gaps - hv
-        # softened towards even shares
-        a, b = tiers[0] + 1.0, (tiers[2] + 1.0 if t else 0)
+    if v in 'ㅝㅞ': nv = 2.7
+    gap = GAP * (.72 if flat and t else 1)
+    gaps = (gap if flat else 0) + (gap if t else 0)
+    white = WHITE
+    while True:          # a crowded syllable gives up white before its pen gets thin
+        tiers = [need(n, white) for n in (nl, nv, nt)]; unit = (H - gaps) / sum(tiers)
+        if unit >= 104 or white <= LEAST: break
+        white -= .04
+    w = min(FULL if not t else 110, unit)      # with a final, never far from the crowded ones beside it
+    many = len(parts(l)) > 1
+    if tall in ('ㅐ', 'ㅒ', 'ㅔ', 'ㅖ'): w = min(w, 102 if not flat else 92)
+    if many and tall: w = min(w, 96)
+    if flat and tall: w = min(w, 104)
+    if unit > w:         # room to spare: the consonants take it, the lying vowel a little
+        hv = tiers[1] * w * (1.12 if flat != 'ㅡ' else 1) if flat else 0
+        rest = H - gaps - hv; a, b = tiers[0] + 1.1, (tiers[2] + 1.1 if t else 0)
         hl = rest * a / (a + b); ht = rest - hl
-    else:
-        hl, hv, ht = (tiers[0] * unit, tiers[1] * unit, tiers[2] * unit)
+    else: hl, hv, ht = (n * unit for n in tiers)
     if t and not flat:   # the upright vowels want height above the final
-        ht = min(ht, H * .455); hl = H - gaps - ht
-    h = top_h
-    hh = lambda room, n: min(HM, h * 1.16, fit(room, n, HM))
+        ht = min(ht, H * (.48 if 'ㅎ' in t else .44)); hl = H - gaps - ht
+        w = min(w, 1.3 * ht / need(nt, LEAST), 1.3 * hl / need(nl, LEAST))
+    if not t and flat and not tall: hl = min(hl, 470); 
     yl0 = y1 - hl
-    split = ht + GAP if t else 0
+    split = ht + gap if t else 0
     if tall:
-        crowd = len(parts(l)) > 1 or flat
-        narrow = .84 if (len(parts(l)) > 1 or tall in 'ㅐㅒㅔㅖ' and flat) else .92 if tall in 'ㅐㅒㅔㅖ' or flat else 1
-        vm = VM * (.94 if narrow == 1 else .84 if narrow < .9 else .90)
-        edge, p = upright(tall, W, y0 + split, y1, vm, h, narrow)
-        out.append(p)
+        tight = (.80 if flat else .86 if many or tall in 'ㅐㅒㅔㅖ' else 1) * (.94 if t else 1)
         if flat:
-            sg = 26
-            right = edge - sg
-            if tall in 'ㅓㅔ':   # ㅝ ㅞ: the tick reaches in under the bar of ㅜ
-                right = edge + (92 if tall == 'ㅔ' else 104) * narrow - 34
-            out.append(cluster(l, 14, yl0, right - 14, y1, VM * .90, hh(hl, nl)))
-            fy0 = yl0 - GAP - hv + (6 if flat == 'ㅗ' else 0); fy1 = yl0 - GAP + (6 if flat == 'ㅗ' else 0)
-            if flat == 'ㅡ': fy1 = fy0 + hv
-            fv = min(VM * .80, right * .30)
-            lh = min(HM * .94, h * 1.05)
-            if tall in 'ㅓㅔ':
-                under = fy1 - fy0 - lh          # the white below the bar of ㅜ, where the tick goes
-                th = min(h * .92, under - max(14, h * .22)); out[0] = mixed_eo(tall, y0 + split, y1, vm, narrow, fy0 + max(0, (under - max(14, h * .22) - th)) + th / 2, th)
-            out.append(level(flat, 0, fy0, right, fy1, fv, lh))
+            fy1 = yl0 - gap; fy0 = fy1 - hv
+            at = None
+            if tall in 'ㅓㅔ': at = fy0 + w * .5 + 2          # ㅝ ㅞ: the tick lies under the bar of ㅜ, beside its leg
+            edge, p = upright(tall, W, y0 + split, y1, w, tight, at); out.append(p)
+            right = edge - 34
+            if at is not None:
+                stem = edge + (108 if tall == 'ㅔ' else 128) * tight
+                right = stem - 26
+                out.append(U(line(f'M{w / 2} {fy1 - w / 2}L{right - w / 2} {fy1 - w / 2}', w), line(f'M{(edge - 26) * .5} {fy1 - w / 2}L{(edge - 26) * .5} {fy0 + w / 2}', w)))
+            else: out.append(level(flat, 0, fy0, right, fy1, w))
+            i = 22 if l != 'ㅇ' else 60
+            lo = max(yl0, y1 - (right - 2 * i) * 1.12) if l == 'ㅇ' else yl0      # a round ㅇ, not an egg
+            out.append(cluster(l, i, (lo + yl0) / 2, right - i, y1 - 6 - (lo - yl0) / 2, w))
         else:
-            g = 34 if tall in 'ㅓㅕㅔㅖ' else 42
-            ins = 0 if t else (34 if l in 'ㅇㅁㅂㄷㄴㄹㅌㅍ' else 20)
-            lo = yl0 + (0 if t else ins)
-            hi = y1 - (0 if t else ins * .6)
-            if l == 'ㅇ' and not t:
-                lo, hi = y0 + 96, y1 - 86
-            out.append(cluster(l, 0, lo, edge - g, hi, VM, hh(hi - lo, nl), sweep=not t))
+            edge, p = upright(tall, W, y0 + split, y1, w, tight); out.append(p)
+            g = 32 if tall in 'ㅓㅕㅔㅖ' else 46
+            if t: lo, hi = yl0, y1 - 8
+            else: k = {'ㅇ': 125, 'ㅁ': 125, 'ㄴ': 110, 'ㄷ': 105, 'ㄹ': 85, 'ㅂ': 85, 'ㅌ': 85, 'ㅍ': 105, 'ㄸ': 105, 'ㅃ': 100}.get(l, 70); lo, hi = y0 + k, y1 - k * .78
+            out.append(cluster(l, 0, lo, edge - g, hi, w, sweep=not t or hi - lo > 300 and l != 'ㅋ'))
     else:
-        side = 46 if l not in 'ㄲㄸㅃㅆㅉ' else 14
-        if l == 'ㅇ': side = 130 if not t else 150
-        elif l in 'ㅅㅈㅊ': side = 40
-        elif l == 'ㅎ': side = 90
-        out.append(cluster(l, side, yl0, W - side, y1, VM, hh(hl, nl)))
-        fy1 = yl0 - GAP + (6 if flat in 'ㅗㅛ' else 0); fy0 = fy1 - hv
-        if not t: fy0 = y0
-        lh = min(HM, h * 1.08)
-        if flat == 'ㅡ': fy1 = fy0 + lh
-        out.append(level(flat, 0, fy0, W, fy1, VM * .96, lh))
+        side = {'ㅇ': 160, 'ㅎ': 130, 'ㅁ': 110, 'ㅂ': 110, 'ㄱ': 90, 'ㄴ': 90, 'ㄷ': 90, 'ㄹ': 90, 'ㅋ': 90, 'ㅌ': 90, 'ㅅ': 70, 'ㅈ': 70, 'ㅊ': 70, 'ㅍ': 60}.get(l, 30)
+        fy1 = yl0 - gap; fy0 = fy1 - hv
+        if not t: fy0 = max(y0 + 14, fy1 - 330) if flat != 'ㅡ' else y0 + 90
+        if flat == 'ㅡ': fy1 = fy0 + w if not t else fy1; 
+        if not t and flat == 'ㅡ': yl0 = max(yl0, fy1 + 80)
+        out += [cluster(l, side, yl0, W - side, y1, w), level(flat, 0, fy0, W, fy1, w)]
     if t:
-        side = 24 if len(T_parts(t)) == 1 else 4
-        if t == 'ㅇ': side = 118
-        elif t == 'ㅎ': side = 80
-        x1 = W - (0 if tall else side)
-        x0 = side + (34 if tall and len(T_parts(t)) == 1 and t != 'ㅇ' else 0)
-        if t == 'ㅇ' and tall: x0, x1 = 150, W - 20
-        out.append(cluster(t if len(t) == 1 else t, x0, y0, x1, y0 + ht, VM, hh(ht, nt)))
+        side = 20 if len(parts(t)) > 1 else {'ㅇ': 160, 'ㅎ': 120, 'ㅅ': 70, 'ㅈ': 70, 'ㅊ': 70, 'ㅍ': 60}.get(t, 95)
+        x0, x1 = (side + 22, W - 6) if tall and len(parts(t)) == 1 and t not in 'ㅇㅎㅅㅈㅊ' else (side + 40, W - side + 40) if tall and len(parts(t)) == 1 else (side, W - (side if not tall else 0))
+        out.append(cluster(t, x0, y0, x1, y0 + ht, w))
     return U(*out)
-
-
-def mixed_eo(j, y0, y1, vm, narrow, y, th):
-    """ㅓ ㅔ beside ㅜ: their tick sits under its bar, right of the hanging stem."""
-    tick = (104 if j == 'ㅓ' else 92) * narrow
-    if j == 'ㅓ': return U(rect(W - vm, y0, W, y1), rect(W - vm - tick - 30, y - th / 2, W - vm + 20, y + th / 2))
-    v = vm * .84; a = W - 2 * v - 36 * narrow
-    return U(rect(a, y0 + 14, a + v, y1 - 8), rect(W - v, y0, W, y1), rect(a - tick - 30, y - th / 2, a + 20, y + th / 2))
-
-
-def T_parts(t): return DOUBLE.get(t, t)
-_parts = parts
-def parts(j): return j if len(j) > 1 else DOUBLE.get(j, j)
 
 
 def split(ch):
@@ -216,15 +173,14 @@ def glyph(ch):
     """(advance, path) of a syllable or a lone jamo of the ㄱ..ㅣ block."""
     if '가' <= ch <= '힣': return ADV, syllable(*split(ch)).transform(1, 0, 0, 1, SIDE, 0)
     if ch in V:
-        if ch in FLAT: p = level(ch, 0, 200, W, 200 + (HM if ch == 'ㅡ' else 380), VM, HM)
+        if ch in FLAT: p = level(ch, 0, 220, W, 220 + (FULL if ch == 'ㅡ' else 330), FULL)
         elif ch in MIXED:
-            f, u = MIXED[ch]; e, q = upright(u, W, Y0, Y1, VM * .86, HM, .86)
-            if u in 'ㅓㅔ': q = mixed_eo(u, Y0, Y1, VM * .86, .86, 330, 100); e += 60
-            p = U(q, level(f, 0, 230, e - 26, 230 + (HM if f == 'ㅡ' else 330), VM * .8, HM * .94))
-        else:
-            e, q = upright(ch, W, Y0, Y1, VM, HM); p = q.transform(1, 0, 0, 1, -e / 2, 0)
+            f, u = MIXED[ch]; w = 86; e, q = upright(u, W, Y0, Y1, w, .8, 260 if u in 'ㅓㅔ' else None)
+            if u in 'ㅓㅔ':
+                r = e + (108 if u == 'ㅔ' else 128) * .8 - 26
+                p = U(q, line(f'M{w / 2} 430L{r - w / 2} 430M{(e - 26) / 2} 430L{(e - 26) / 2} 180', w))
+            else: p = U(q, level(f, 0, 200, e - 34, 200 + (w if f == 'ㅡ' else 280), w))
+        else: e, q = upright(ch, W, Y0, Y1, FULL); p = q.transform(1, 0, 0, 1, -e / 2, 0)
         return ADV, p.transform(1, 0, 0, 1, SIDE, 0)
     names = {'ㄳ': 'ㄱㅅ', 'ㄵ': 'ㄴㅈ', 'ㄶ': 'ㄴㅎ', 'ㄺ': 'ㄹㄱ', 'ㄻ': 'ㄹㅁ', 'ㄼ': 'ㄹㅂ', 'ㄽ': 'ㄹㅅ', 'ㄾ': 'ㄹㅌ', 'ㄿ': 'ㄹㅍ', 'ㅀ': 'ㄹㅎ', 'ㅄ': 'ㅂㅅ'}
-    j = names.get(ch, ch)
-    n = max(BARS[c] for c in parts(j))
-    return ADV, cluster(j, 40, 40, W - 40, 740, VM, fit(700, n, HM)).transform(1, 0, 0, 1, SIDE, 0)
+    return ADV, cluster(names.get(ch, ch), 60, 60, W - 60, 720, FULL).transform(1, 0, 0, 1, SIDE, 0)
