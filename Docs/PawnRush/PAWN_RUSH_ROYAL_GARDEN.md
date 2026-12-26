@@ -53,6 +53,8 @@ Blender 원본(`seoungtest`의 `ArtSource/PawnRush/Garden`, [PAWN_RUSH_GARDEN](h
 - 4°를 넘으면 1°마다 0.17 m/s, 최대 2.0 m/s로 낮은 쪽으로 미끄러진다. 달리기(2.5 m/s)보다 늘 느려서 움직이는 폰은 빠져나온다.
 - `GardenDrumDip`이 `ObstacleMotion.tilt`로 몸을 기울인다. 온라인은 PC마다 자기가 그리는 폰으로 같은 셈을 하고(새 패킷 없음), 미끄러짐은 물리를 맡은 PC만 건다. 쉬운 길은 `Calm()`으로 평평하게 멈춘다.
 - 더 세게 · 약하게: `SwellZ`, `LoadZ`(흔들림), `SlidePerDegree` · `SlideMost`(미끄러짐). 바꾸면 모든 PC가 같은 빌드여야 한다. 점검은 `Tools/Run-GardenDrums.ps1`.
+- 봇(R1152, 12-27)은 같은 식(`GardenDrumRules`)으로 북이 2초 뒤까지 어떻게 기울지 셈해 건너므로 위 숫자를 바꾸면 따라간다. 북의 수 · 자리 · 지름은 `RoyalWaterGardenBuilder`에서 읽지만, 양쪽 둑의 자리는 `GardenStones.cs`에 숫자로 적혀 있다([BOTS §9-11](../Network/BOTS.md)).
+- **사람과 봇이 건넌 것**(12-26 회의의 한 판과 클라우드 시험판): 사람 넷은 18 · 31 · 42 · 47초에 한 명이 두 번꼴로 빠졌고, 고친 봇은 28 ~ 37초에 두 명에 한 번꼴이다. 두 북은 가운데를 잇는 선에서 1.2 m로 가장 가깝고, 그 자리로 달려가 뛰는 것이 가장 덜 빠진다. 내리막으로 달리다 뛰면 0.2 ~ 0.3 m 덜 오른다.
 
 ## 4. 지름길
 
