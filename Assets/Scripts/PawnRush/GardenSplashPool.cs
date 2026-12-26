@@ -16,6 +16,12 @@ namespace ChessFight.PawnRush
 
         [SerializeField] float surface;
 
+        // How fast a remote piece goes, where a map measures it (the royal ice pond's IcePondSpeeds, R1120 12-26): its splash
+        // is then the one the host sees. Without it, or when it does not know the piece, the speed above.
+        public System.Func<ICharacterDriver, Vector3> PuppetSpeed;
+        public int Splashes { get; private set; }
+        public Vector3 LastVelocity { get; private set; }
+
         readonly Dictionary<ICharacterDriver, int> inside = new Dictionary<ICharacterDriver, int>();
         readonly Dictionary<ICharacterDriver, float> splashedAt = new Dictionary<ICharacterDriver, float>();
         readonly List<ICharacterDriver> gone = new List<ICharacterDriver>();
@@ -56,10 +62,12 @@ namespace ChessFight.PawnRush
             splashedAt[driver] = Time.time;
             // R444: the whole velocity - a piece going in at a slant throws its splash forward.
             var body = other.attachedRigidbody;
-            var velocity = body != null && !body.isKinematic ? body.linearVelocity : Vector3.zero;
+            var velocity = body != null && !body.isKinematic ? body.linearVelocity : PuppetSpeed != null ? PuppetSpeed(driver) : Vector3.zero;
             if (-velocity.y < 1f) velocity = new Vector3(velocity.x, -DefaultSpeed * Random.Range(.85f, 1.15f), velocity.z);
             var local = transform.InverseTransformPoint(other.bounds.center);
             var at = transform.TransformPoint(new Vector3(local.x, surface, local.z));
+            Splashes++;
+            LastVelocity = velocity;
             GardenSplashFx.Play(at, velocity);
         }
 

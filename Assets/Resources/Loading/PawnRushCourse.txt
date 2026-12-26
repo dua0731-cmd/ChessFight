@@ -7,6 +7,8 @@
 0	Early_1-5_RookRampart	룩 성벽길	draft
 0	Early_1-4_KnightStables	나이트 마구간	draft
 0	Early_1-3_FlagDrillYard	깃발 연무뜰	draft
+0	Early_1-6_RoyalIcePond	왕실 얼음 연못	draft
+0	Early_1-7_RoyalMenagerie	왕실 동물원	draft
 1	Early_MG_C_MoatDrawbridge	해자 도개교
 1	Early_MG_D_PortcullisCourt	정문 쇠살문 누각
 1	Early_MG_A_ParadeCourt	정문 의장 광장
@@ -15,6 +17,8 @@
 2	Mid_2-2_RoyalClockTower	왕실 시계탑	draft
 2	Mid_2-6_PortraitGallery	왕실 초상화 회랑	draft
 2	Mid_2-5_RoyalKitchen	왕궁 주방	draft
+2	Mid_2-8_RoyalJewelWorkshop	왕실 세공실	draft
+2	Mid_2-7_RoyalAlchemyLab	왕실 연금술실	draft
 3	Mid_MG_B_RepairWing	보수 중인 동관
 3	Mid_MG_E_RoyalLibrary	왕궁 서고
 3	Mid_MG_F_ClockworkBallroom	대무도회장

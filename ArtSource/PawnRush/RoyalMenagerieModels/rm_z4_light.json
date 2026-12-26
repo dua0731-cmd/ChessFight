@@ -1,0 +1,26 @@
+{
+ "rm_z4_pond.blend": {
+  "RM z4 pond": {
+   "planar": 0
+  },
+  "RM z4 rocks": {
+   "small": [
+    0.15,
+    0.04
+   ]
+  },
+  "RM z4 bridge": {
+   "planar": 0
+  },
+  "RM z4 beach": {
+   "ratio": 0.65,
+   "small": [
+    0.15,
+    0.04
+   ]
+  },
+  "RM z4 basin": {
+   "planar": 0
+  }
+ }
+}

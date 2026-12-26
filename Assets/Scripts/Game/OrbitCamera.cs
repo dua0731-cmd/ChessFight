@@ -48,6 +48,8 @@ namespace ChessFight.Game
 
         public bool FreeFly { get; private set; }
         public float Yaw => yaw;
+        /// <summary>The body it follows now (null while it flies free): a map may ask what stands between the two (R1121).</summary>
+        public Transform Followed => FreeFly ? null : target;
         // R442 (승규 11-05): the lowest the following camera may go at a point - over water: its surface is drawn from
         // above only, so from under it the sky showed through where a piece had fallen in. The gameplay side sets it
         // (WaterZone); null or -infinity, no floor. Not for the free camera.
@@ -60,6 +62,12 @@ namespace ChessFight.Game
         // is ridden (a catch's close look is over in half a second) and back.
         public static float WidenEase = 2.5f;
         Vector2 widened;
+        // R1123 (2-8 royal jewel workshop, a light that is ridden): a place may turn the view where the followed body is -
+        // a flat direction the camera's yaw is eased towards (SteerEase per second), so a body carried along a light looks
+        // where it goes (the light's polishing arms are seen coming); the mouse still turns it on top. Every PC's own camera
+        // asks for its own body. Null, or a zero direction: nothing.
+        public static System.Func<Vector3, Vector3> Steer;
+        public static float SteerEase = 3f;
         // R786 (settings → 질주할 때 시야 넓어짐, which reached only Sword Fight's LabCamera before): whether the followed
         // body sprints (with stamina to spend), 0..1. The ragdoll side sets it (LabCamera.ShareSprint) - this assembly
         // cannot see the pawn. The view widens by SprintFov, eased like LabCamera's. Null: never.
@@ -95,7 +103,7 @@ namespace ChessFight.Game
         public static KeyCode FlyKey = DefaultFlyKey;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() { FlyKey = DefaultFlyKey; Widen = null; WidenEase = 2.5f; AimShare = null; }
+        static void ResetStatics() { FlyKey = DefaultFlyKey; Widen = null; WidenEase = 2.5f; AimShare = null; Steer = null; SteerEase = 3f; }
 
         void OnEnable()
         {
@@ -229,6 +237,13 @@ namespace ChessFight.Game
                 return;
             }
             if (target == null) return;
+            if (Steer != null)
+            {
+                Vector3 along = Steer(target.position);
+                along.y = 0f;
+                if (along.sqrMagnitude > 1e-4f)
+                    yaw = Mathf.LerpAngle(yaw, Mathf.Atan2(along.x, along.z) * Mathf.Rad2Deg, 1f - Mathf.Exp(-SteerEase * dt));
+            }
             CameraSolids.Sync();   // the models' camera-only shells after the models (12-16)
 
             // R1127: the body's steady point (centre of mass, standing height), not the hips' own bob and sway.

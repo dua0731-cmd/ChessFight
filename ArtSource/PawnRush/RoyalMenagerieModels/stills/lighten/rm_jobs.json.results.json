@@ -1,0 +1,255 @@
+{
+ "[\"rm_z1_tigers.blend\", \"RM z1 lines\"]": {
+  "blend": "rm_z1_tigers.blend",
+  "target": "RM z1 lines",
+  "before": 29832,
+  "spec": null,
+  "after": 29832
+ },
+ "[\"rm_z1_tigers.blend\", \"RM z1 meat\"]": {
+  "blend": "rm_z1_tigers.blend",
+  "target": "RM z1 meat",
+  "before": 17544,
+  "spec": {
+   "ratio": 0.9
+  },
+  "after": 14901
+ },
+ "[\"rm_z1_tigers.blend\", \"RM z1 rail\"]": {
+  "blend": "rm_z1_tigers.blend",
+  "target": "RM z1 rail",
+  "before": 56048,
+  "spec": {
+   "ratio": 0.95,
+   "small": [
+    0.15,
+    0.04
+   ]
+  },
+  "after": 51452
+ },
+ "[\"rm_z2_elephants.blend\", \"RM z2 gates\"]": {
+  "blend": "rm_z2_elephants.blend",
+  "target": "RM z2 gates",
+  "before": 85872,
+  "spec": {
+   "ratio": 0.95
+  },
+  "after": 81126
+ },
+ "[\"rm_z2_elephants.blend\", \"RM z2 fence\"]": {
+  "blend": "rm_z2_elephants.blend",
+  "target": "RM z2 fence",
+  "before": 80256,
+  "spec": {
+   "ratio": 0.95,
+   "small": [
+    0.15,
+    0.04
+   ]
+  },
+  "after": 73016
+ },
+ "[\"rm_z2_elephants.blend\", \"RM z2 hay\"]": {
+  "blend": "rm_z2_elephants.blend",
+  "target": "RM z2 hay",
+  "before": 62368,
+  "spec": {
+   "small": [
+    0.15,
+    0.04
+   ]
+  },
+  "after": 62172
+ },
+ "[\"rm_z2_elephants.blend\", \"RM z2 net\"]": {
+  "blend": "rm_z2_elephants.blend",
+  "target": "RM z2 net",
+  "before": 35584,
+  "spec": {
+   "ratio": 0.95,
+   "small": [
+    0.15,
+    0.04
+   ]
+  },
+  "after": 32980
+ },
+ "[\"rm_z2_elephants.blend\", \"RM z2 board\"]": {
+  "blend": "rm_z2_elephants.blend",
+  "target": "RM z2 board",
+  "before": 7776,
+  "spec": {
+   "ratio": 0.95,
+   "small": [
+    0.15,
+    0.04
+   ]
+  },
+  "after": 7386
+ },
+ "[\"rm_z3_east.blend\", \"RM z3 pens\"]": {
+  "blend": "rm_z3_east.blend",
+  "target": "RM z3 pens",
+  "before": 40176,
+  "spec": {
+   "ratio": 0.9,
+   "small": [
+    0.15,
+    0.04
+   ]
+  },
+  "after": 30934
+ },
+ "[\"rm_z3_east.blend\", \"RM z3 props\"]": {
+  "blend": "rm_z3_east.blend",
+  "target": "RM z3 props",
+  "before": 39012,
+  "spec": null,
+  "after": 39012
+ },
+ "[\"rm_z3_east.blend\", \"RM z3 haha\"]": {
+  "blend": "rm_z3_east.blend",
+  "target": "RM z3 haha",
+  "before": 9444,
+  "spec": null,
+  "after": 9444
+ },
+ "[\"rm_z3_east.blend\", \"RM z3 tiers\"]": {
+  "blend": "rm_z3_east.blend",
+  "target": "RM z3 tiers",
+  "before": 24852,
+  "spec": {
+   "small": [
+    0.15,
+    0.04
+   ]
+  },
+  "after": 22232
+ },
+ "[\"rm_z4_pond.blend\", \"RM z4 pond\"]": {
+  "blend": "rm_z4_pond.blend",
+  "target": "RM z4 pond",
+  "before": 38728,
+  "spec": null,
+  "after": 38728
+ },
+ "[\"rm_z4_pond.blend\", \"RM z4 rocks\"]": {
+  "blend": "rm_z4_pond.blend",
+  "target": "RM z4 rocks",
+  "before": 33354,
+  "spec": {
+   "small": [
+    0.15,
+    0.04
+   ]
+  },
+  "after": 32654
+ },
+ "[\"rm_z4_pond.blend\", \"RM z4 bridge\"]": {
+  "blend": "rm_z4_pond.blend",
+  "target": "RM z4 bridge",
+  "before": 31268,
+  "spec": null,
+  "after": 31268
+ },
+ "[\"rm_z5_observatory.blend\", \"RM z5 pavilion\"]": {
+  "blend": "rm_z5_observatory.blend",
+  "target": "RM z5 pavilion",
+  "before": 44568,
+  "spec": null,
+  "after": 44568
+ },
+ "[\"rm_z4_pond.blend\", \"RM z4 beach\"]": {
+  "blend": "rm_z4_pond.blend",
+  "target": "RM z4 beach",
+  "before": 46504,
+  "spec": {
+   "ratio": 0.65,
+   "small": [
+    0.15,
+    0.04
+   ]
+  },
+  "after": 29710
+ },
+ "[\"rm_z5_observatory.blend\", \"RM z5 steps\"]": {
+  "blend": "rm_z5_observatory.blend",
+  "target": "RM z5 steps",
+  "before": 37644,
+  "spec": {
+   "small": [
+    0.15,
+    0.04
+   ]
+  },
+  "after": 37098
+ },
+ "[\"rm_z5_observatory.blend\", \"RM z5 plinth\"]": {
+  "blend": "rm_z5_observatory.blend",
+  "target": "RM z5 plinth",
+  "before": 15328,
+  "spec": {
+   "ratio": 0.95,
+   "small": [
+    0.15,
+    0.04
+   ]
+  },
+  "after": 14534
+ },
+ "[\"rm_z5_observatory.blend\", \"RM z5 bridge\"]": {
+  "blend": "rm_z5_observatory.blend",
+  "target": "RM z5 bridge",
+  "before": 10516,
+  "spec": {
+   "ratio": 0.9,
+   "small": [
+    0.15,
+    0.04
+   ]
+  },
+  "after": 9204
+ },
+ "[\"rm_z6_cage.blend\", \"RM z6 cage\"]": {
+  "blend": "rm_z6_cage.blend",
+  "target": "RM z6 cage",
+  "before": 90032,
+  "spec": null,
+  "after": 90032
+ },
+ "[\"rm_z6_cage.blend\", \"RM z6 gate\"]": {
+  "blend": "rm_z6_cage.blend",
+  "target": "RM z6 gate",
+  "before": 31652,
+  "spec": {
+   "ratio": 0.95
+  },
+  "after": 29906
+ },
+ "[\"rm_z6_cage.blend\", \"RM z6 floor\"]": {
+  "blend": "rm_z6_cage.blend",
+  "target": "RM z6 floor",
+  "before": 24202,
+  "spec": {
+   "small": [
+    0.15,
+    0.04
+   ]
+  },
+  "after": 24186
+ },
+ "[\"rm_z6_cage.blend\", \"RM z6 carpets\"]": {
+  "blend": "rm_z6_cage.blend",
+  "target": "RM z6 carpets",
+  "before": 2904,
+  "spec": {
+   "ratio": 0.9,
+   "small": [
+    0.15,
+    0.04
+   ]
+  },
+  "after": 2612
+ }
+}

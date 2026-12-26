@@ -1,0 +1,146 @@
+{
+ "JW_Amethyst": {
+  "tile": 0.8,
+  "metallic": 0.0,
+  "smoothness": 0.8998764753341675,
+  "size": 1024,
+  "cutout": false,
+  "mean": "#652698",
+  "source": "JW_Ruby's facets, sheet A05 / A06 colours"
+ },
+ "JW_Sapphire": {
+  "tile": 0.8,
+  "metallic": 0.0,
+  "smoothness": 0.8998764753341675,
+  "size": 1024,
+  "cutout": false,
+  "mean": "#204490",
+  "source": "JW_Ruby's facets, sheet A05 / A06 colours"
+ },
+ "JW_Emerald": {
+  "tile": 0.8,
+  "metallic": 0.0,
+  "smoothness": 0.8998764753341675,
+  "size": 1024,
+  "cutout": false,
+  "mean": "#156940",
+  "source": "JW_Ruby's facets, sheet A05 / A06 colours"
+ },
+ "JW_Diamond": {
+  "tile": 0.8,
+  "metallic": 0.0,
+  "smoothness": 0.8998764753341675,
+  "size": 1024,
+  "cutout": false,
+  "mean": "#C6CDD6",
+  "source": "JW_Ruby's facets, sheet A05 / A06 colours"
+ },
+ "JW_RoseGem": {
+  "tile": 0.8,
+  "metallic": 0.0,
+  "smoothness": 0.8998764753341675,
+  "size": 1024,
+  "cutout": false,
+  "mean": "#CE7191",
+  "source": "JW_Ruby's facets, sheet A05 / A06 colours"
+ },
+ "JW_AquaGem": {
+  "tile": 0.8,
+  "metallic": 0.0,
+  "smoothness": 0.8998764753341675,
+  "size": 1024,
+  "cutout": false,
+  "mean": "#52ABBE",
+  "source": "JW_Ruby's facets, sheet A05 / A06 colours"
+ },
+ "JW_Prism": {
+  "tile": 0.8,
+  "metallic": 0.0,
+  "smoothness": 0.8998764753341675,
+  "size": 1024,
+  "cutout": false,
+  "mean": "#D1E1EE",
+  "source": "JW_Ruby's facets, sheet A05 / A06 colours"
+ },
+ "JW_RawRose": {
+  "tile": 1.6,
+  "metallic": 0.0,
+  "smoothness": 0.6998999714851379,
+  "size": 1024,
+  "cutout": false,
+  "mean": "#E6B4BF",
+  "source": "JW_Crystal's cracks, sheet A03 / A04 colours"
+ },
+ "JW_RawAmethyst": {
+  "tile": 1.6,
+  "metallic": 0.0,
+  "smoothness": 0.6998999714851379,
+  "size": 1024,
+  "cutout": false,
+  "mean": "#8A65B0",
+  "source": "JW_Crystal's cracks, sheet A03 / A04 colours"
+ },
+ "JW_RawAqua": {
+  "tile": 1.6,
+  "metallic": 0.0,
+  "smoothness": 0.6998999714851379,
+  "size": 1024,
+  "cutout": false,
+  "mean": "#A5D1CF",
+  "source": "JW_Crystal's cracks, sheet A03 / A04 colours"
+ },
+ "JW_RawClear": {
+  "tile": 1.6,
+  "metallic": 0.0,
+  "smoothness": 0.6998999714851379,
+  "size": 1024,
+  "cutout": false,
+  "mean": "#DBDEE4",
+  "source": "JW_Crystal's cracks, sheet A03 / A04 colours"
+ },
+ "JW_RawCitrine": {
+  "tile": 1.6,
+  "metallic": 0.0,
+  "smoothness": 0.6998999714851379,
+  "size": 1024,
+  "cutout": false,
+  "mean": "#E2BC70",
+  "source": "JW_Crystal's cracks, sheet A03 / A04 colours"
+ },
+ "JW_SawSteel": {
+  "tile": 0.8,
+  "metallic": 0.95,
+  "smoothness": 0.68,
+  "size": 1024,
+  "cutout": false,
+  "mean": "#A7A8AC",
+  "source": "JW_Steel's brushing, A04's blade grey"
+ },
+ "JW_Wool": {
+  "tile": 0.5,
+  "metallic": 0.0,
+  "smoothness": 0.05,
+  "size": 1024,
+  "cutout": false,
+  "mean": "#EEE7D6",
+  "source": "A05's wool pad"
+ },
+ "JW_Belt": {
+  "tile": 0.6,
+  "metallic": 0.0,
+  "smoothness": 0.35,
+  "size": 1024,
+  "cutout": false,
+  "mean": "#8C5C35",
+  "source": "drive belts' leather"
+ },
+ "JW_Mesh": {
+  "tile": 0.4,
+  "metallic": 0.8,
+  "smoothness": 0.55,
+  "size": 1024,
+  "cutout": true,
+  "mean": "#958D7A",
+  "source": "A03's sieve net"
+ }
+}
