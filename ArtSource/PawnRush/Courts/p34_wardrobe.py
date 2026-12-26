@@ -7,6 +7,7 @@ import math
 
 import numpy as np
 
+import court_materials as M
 import passage as W
 import upper_gate as U
 from court_kit import Frame, facing
@@ -21,9 +22,10 @@ PLINTH, RAIL, UPPER = .95, 4.75, 5.22
 POST = END - .38                    # the door's post begins
 PRESS = (BOARD1 + .56, POST - .07)  # the open cupboard, from and to
 BAR = 4.42                          # its brass rail
-# The room's floor is one picture of eight by eight tiles, laid on its corner: this much of it a metre (hall.fbx, `floor`),
-# from the middle of its doorway.
-LAID = .80523849 / 15.
+# The room's floor is one picture of eight by eight tiles, laid on its corner, from the middle of its doorway; and the room's
+# own stuff for it, which the room's own light falls on (RoyalWardrobeLit.shader).
+DOOR = M.DOORWAY
+ROOM = "RW | floor"
 # The room's clothes (course.fbx): name and how tall they are. Left the king's, right the queen's side.
 CLOTHES = {-1: (("ride_robe", 3.55), ("ride_mantle", 3.13), ("ride_uniform", 3.11)), 1: (("ride_coat", 3.11), ("ride_gown", 3.26), ("ride_plum", 3.31))}
 TALL = 2.08                         # how tall they hang here
@@ -202,7 +204,7 @@ class Wardrobe(W.Passage):
         hang("King's mantle", "ride_mantle", PLANE + DEEP - .3, SILL + .14, NICHE.u, 1, .8, 2.42 / 3.13, .5)
         return out
 
-    slots = [{"slot": "RW | rails", "file": "PawnRushCourts/Materials/PRC_WardrobeGarments"}]
+    slots = [{"slot": "RW | rails", "file": "PawnRushCourts/Materials/PRC_WardrobeGarments"}, {"slot": ROOM, "file": "RoyalWardrobe/Materials/RW_Floor"}]
 
     def head(self):
         """An arch hung with velvet, drawn back to either side."""
@@ -279,7 +281,9 @@ class Wardrobe(W.Passage):
 
     # ------------------------------------------------------------------------------------------------ the floor
     # The chessboard's squares are laid in the game (SectionCourtFloor.Passage); the last bay's floor is here: a marble sill
-    # under the arch, then the room's own picture.
+    # under the arch, then the room's own, tile for tile. The room is lit by itself and may be far darker than the passage, so
+    # two floors lie over each other: the room's, and as the passage's light shows it, thinner and thinner toward the doorway
+    # (court_materials.py `doorway`).
     floor = dict(pattern="model", slab=[1., 1.], joint=.012, bevel=.008, sink=.012, stones=["PawnRushCourts/Materials/PRC_WardrobeSlate"], uv=1.)
 
     def more(self):
@@ -289,9 +293,12 @@ class Wardrobe(W.Passage):
         q.box(-6.1, 6.1, -.12, -.003, BOARD1, z, MARBLE, .006, skip="dlr")
         for z0 in (BOARD1 - .005, z - .035):
             q.panel(facing("up", .0), -6.1, 6.1, z0, z0 + .04, BRASS)
-        # (it goes in under the room's, or one looks in between the two)
-        P = np.array([(-6.1, -.002, z), (6.1, -.002, z), (6.1, -.002, END + .06), (-6.1, -.002, END + .06)])
-        q.faces([P], FLOOR, out=(0, 1, 0), uv=[[(LAID * (x - (d - END)), LAID * (-x - (d - END))) for x, _, d in P]])
+        # (they go in under the room's, or one looks in between the two)
+        far, a, k = DOOR["door"] + DOOR["under"], DOOR["half"], DOOR["laid"]
+        for y, mat in ((-.008, ROOM), (-.002, FLOOR)):
+            P = np.array([(-a, y, DOOR["start"]), (a, y, DOOR["start"]), (a, y, far), (-a, y, far)])
+            uv = [(k * (x - (d - END)), k * (-x - (d - END))) for x, _, d in P] if mat == ROOM else [(0, 0), (1, 0), (1, 1), (0, 1)]
+            q.faces([P], mat, out=(0, 1, 0), uv=[uv])
 
     def layout(self, parts):
         out = W.Passage.layout(self, parts)
