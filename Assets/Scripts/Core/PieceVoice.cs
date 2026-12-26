@@ -5,25 +5,84 @@ namespace ChessFight.Network
 {
     // R1193: the voice everyone outside my party and team hears (Docs/Architecture/UI.md "전체 음성 채팅"): how something was
     // said - loudness, pitch, rhythm, laughing, screaming - and never what was said. dy listened to it as a web trial first
-    // (12-26); this is that trial's code, sample for sample, so the numbers here are its numbers.
+    // (12-26); all but the hum (HumVoice) is that trial's code, so the numbers here are its numbers.
     //
-    // Every voice takes the talk one sample at a time and gives one back, about 30 ms late. All that is read from the talk:
-    // loudness, pitch, voiced or not, and where a syllable starts (PieceEar); Feel also keeps its tones under about 170 Hz.
+    // The speaker's PC only listens (TalkEar): every 10 ms how loud, how high, voiced or not, and whether a syllable starts.
+    // These readings are all that leaves it. The listener's PC makes the voice of them (IPieceVoice), in the kind its player
+    // chose, one sample at a time and about 30 ms late.
     public enum PieceVoiceKind : byte
     {
-        Feel = 0,   // 감정 옹알이: the piece babbles made-up syllables, the speaker's own low tones softly under it
+        Feel = 0,   // 감정 옹알이: the piece babbles made-up syllables, a hum of the speaker's own melody softly under it
         Taps = 1,   // 체스 톡톡: the piece knocks on a wooden board, moving through its notes the way it moves on the board
     }
 
     public interface IPieceVoice
     {
-        double Step(double x);
+        // A reading every PieceVoices.Hop samples, then the samples.
+        void Hear(TalkReading talk);
+        double Step();
+    }
+
+    // What somebody's voice was like for 10 ms, in two bytes. default: nothing is said.
+    public readonly struct TalkReading
+    {
+        // Loudness in steps of 0.74 dB, pitch in steps of a seventh of a semitone.
+        const double Softest = -46, Lowest = 70, Octaves = 3.2;
+        const int Levels = 63, Pitches = 255;
+        public readonly ushort Bits;
+
+        public TalkReading(ushort bits) => Bits = bits;
+
+        public TalkReading(double level, double pitch, bool voiced, bool onset)
+        {
+            int l = level > 0 ? Step(20 * Math.Log10(level) - Softest, -Softest, Levels) : 0, p = pitch > 0 ? Step(VoiceMath.Log2(pitch / Lowest), Octaves, Pitches) : 0;
+            Bits = (ushort)(l | p << 6 | (voiced ? 1 << 14 : 0) | (onset ? 1 << 15 : 0));
+        }
+
+        static int Step(double v, double most, int steps) => 1 + (int)VoiceMath.Round(VoiceMath.Clamp(v / most, 0, 1) * (steps - 1));
+
+        // Root mean square, 0..1; 0 when nothing is said.
+        public double Level { get { int l = Bits & Levels; return l == 0 ? 0 : Math.Pow(10, (Softest - Softest * (l - 1) / (Levels - 1)) / 20); } }
+        // Hz; 0 when there is none.
+        public double Pitch { get { int p = Bits >> 6 & Pitches; return p == 0 ? 0 : Lowest * Math.Pow(2, Octaves * (p - 1) / (Pitches - 1)); } }
+        public bool Voiced => (Bits & 1 << 14) != 0;
+        public bool Onset => (Bits & 1 << 15) != 0;
+
+        // The same for longer, no new syllable.
+        public TalkReading Again() => new TalkReading((ushort)(Bits & ~(1 << 15)));
+
+        // And softer: in place of one that was lost on the way after this one.
+        public TalkReading Fading()
+        {
+            int l = Math.Max(0, (Bits & Levels) - 3);
+            return new TalkReading((ushort)(l == 0 ? 0 : Bits & ~(Levels | 1 << 15) | l));
+        }
+    }
+
+    // The speaker's side: sound in, readings out.
+    public sealed class TalkEar
+    {
+        readonly PieceEar ear = new PieceEar(PieceVoices.Rate);
+
+        // 16-bit PCM at PieceVoices.Rate; how many readings there are in `into`.
+        public int Hear(byte[] pcm16, int bytes, double gain, TalkReading[] into)
+        {
+            int n = 0;
+            for (int i = 0; i + 1 < bytes; i += 2)
+            {
+                if (!ear.Feed(VoiceMath.Clamp((short)(pcm16[i] | pcm16[i + 1] << 8) / 32768.0 * gain, -1, 1)) || n == into.Length) continue;
+                into[n++] = new TalkReading(ear.Level, ear.Pitch, ear.Voiced, ear.Onset);
+            }
+            return n;
+        }
     }
 
     public static class PieceVoices
     {
         // The rate the voices run at: speech has little above 12 kHz, and it is half the work of 48 kHz.
         public const int Rate = 24000;
+        // A reading of the talk stands for this many samples (10 ms).
+        public const int Hop = Rate / 100;
 
         // `bank`: the piece's syllables (BankName), needed for Feel only; without them Feel falls back to the taps.
         // `tone`, -1..1: a little lower or higher, so that two players of one piece can be told apart.
@@ -341,28 +400,25 @@ namespace ChessFight.Network
         }
     }
 
-    // The ear's readings against how this person usually speaks: loudness 0..1 of their own loudest, pitch in semitones
-    // from their own middle.
+    // The readings against how this person usually speaks: loudness 0..1 of their own loudest, pitch in semitones from their
+    // own middle.
     sealed class VoiceFollow
     {
-        readonly PieceEar ear;
         double last;
         int n = 15, slip;
 
         public double Loud, Semis, Hz, Peak = .05, Mean = VoiceMath.Log2(185);
         public bool Voiced, Onset;
 
-        public VoiceFollow(double sr) => ear = new PieceEar(sr);
-
-        public bool Feed(double x)
+        public void Take(TalkReading ear)
         {
-            if (!ear.Feed(x)) return false;
             Onset = ear.Onset;
             Voiced = ear.Voiced;
-            if (ear.Level > 0)
+            double level = ear.Level;
+            if (level > 0)
             {
-                Peak = Math.Max(ear.Level, Math.Max(Peak * .998, .02));
-                Loud = Math.Min(1, ear.Level / Peak);
+                Peak = Math.Max(level, Math.Max(Peak * .998, .02));
+                Loud = Math.Min(1, level / Peak);
             }
             else Loud = 0;
             double f = ear.Pitch;
@@ -382,8 +438,7 @@ namespace ChessFight.Network
                 Hz = f;
                 Semis = VoiceMath.Clamp(12 * (VoiceMath.Log2(f) - Mean), -10, 14);
             }
-            else if (!(ear.Level > 0)) last = 0;
-            return true;
+            else if (!(level > 0)) last = 0;
         }
 
         double Far(double f) => Math.Abs(VoiceMath.Log2(f / last));
@@ -518,57 +573,43 @@ namespace ChessFight.Network
         }
     }
 
-    // The real voice as if spoken into a hood: every tone above the cut is gone (they carry the words), and a few soft
-    // overtones that are always the same take their place. The cut follows the pitch up when somebody screams.
-    sealed class HoodVoice
+    // The speaker's melody hummed as if into a hood: one tone that follows their pitch and loudness, with a few soft overtones
+    // that are always the same. A laugh stays a laugh. (The web trial kept the real voice's tones under 170 Hz here: nine
+    // tenths of them were this one tone, and this loud.)
+    sealed class HumVoice
     {
-        const double Cut = 170, Over = 1.35;
         static readonly double[] Mouth = { 480, 1050, 1900 }, Sharp = { 2.2, 3.5, 4.5 }, Share = { .85, .6, .32 };
         readonly double sr, wet;
-        readonly SweepFilter[] low = new SweepFilter[3], mouth = new SweepFilter[3];
-        readonly SweepFilter rumble, cloth;
+        readonly SweepFilter[] mouth = new SweepFilter[3];
+        readonly SweepFilter cloth;
         readonly EchoRoom room;
-        double cut = Cut, goal = Cut, el = .04, ef, g = 1, gate, to, pk = .12;
-        int k;
+        double phase, hz, want = 185, loud, loudTo, gate, to;
 
-        public HoodVoice(double rate, double size, double roomShare, double wide, double back)
+        public HumVoice(double rate, double size, double roomShare, double wide, double back)
         {
             sr = rate;
             wet = roomShare;
-            for (int i = 0; i < 3; i++) low[i] = new SweepFilter(rate);
             for (int i = 0; i < 3; i++) mouth[i] = new SweepFilter(rate, Mouth[i] * size, Sharp[i]);
-            rumble = new SweepFilter(rate, 75, .7);
             cloth = new SweepFilter(rate, 2600 * size, .6);
             room = new EchoRoom(rate, 1.1 * wide, back, .35);
-            SetCut();
-        }
-
-        void SetCut()
-        {
-            low[0].Set(cut, .52);
-            low[1].Set(cut, .71);
-            low[2].Set(cut, 1.93);
         }
 
         public void Frame(VoiceFollow v)
         {
-            if (v.Voiced) goal = VoiceMath.Clamp(Math.Max(Cut, v.Hz * Over), 120, 1300);
+            if (v.Voiced) want = v.Hz;
+            if (loud < .01) hz = want;
             to = v.Loud > 0 ? 1 : 0;
-            ef = v.Loud * v.Peak;
-            pk += (v.Peak - pk) * .05;
+            loudTo = .58 * Math.Pow(v.Loud, 1.3) * (v.Voiced ? 1 : .65);
         }
 
-        public double Step(double x)
+        public double Step()
         {
             double u = 48000 / sr;
-            if ((k = (k + 1) % 32) == 0) { cut += (goal - cut) * .08 * u; SetCut(); }
-            double y = rumble.High(x);
-            for (int i = 0; i < 3; i++) y = low[i].Run(y);
-            if (to > 0) { double a = Math.Abs(y) * 1.25; el += (a - el) * (a > el ? .004 : .0012) * u; }
-            double r = Math.Pow(VoiceMath.Clamp((ef + .004) / (el + .004), .4, 9), .85);
-            g += (r - g) * (r < g ? .004 : .001) * u;
-            y *= g;
-            double n = VoiceMath.Clamp(y / (pk * 1.6), -2.2, 2.2), h = n * n * .55 - Math.Abs(n) * n * n * .12 + n * .5;
+            hz += (want - hz) * .0015 * u;
+            loud += (loudTo - loud) * (loudTo > loud ? .003 : .001) * u;
+            phase += hz / sr;
+            phase -= Math.Floor(phase);
+            double n = Math.Sin(VoiceMath.Tau * phase) * loud, h = n * n * .55 - Math.Abs(n) * n * n * .12 + n * .5;
             double z = n * .55;
             for (int i = 0; i < 3; i++) { mouth[i].Run(h); z += mouth[i].Band * Share[i]; }
             gate += (to - gate) * (to > gate ? .006 : .0006) * u;
@@ -578,58 +619,57 @@ namespace ChessFight.Network
         }
     }
 
-    // 감정 옹알이: the babble, and the speaker's own low tones under it (a laugh stays a laugh). Both follow the same pitch,
-    // whole octaves apart, so they sound like one voice.
+    // 감정 옹알이: the babble, and the speaker's own melody hummed under it. Both follow the same pitch, whole octaves apart, so
+    // they sound like one voice.
     public sealed class FeelVoice : IPieceVoice
     {
         readonly VoiceFollow follow;
         readonly BabbleVoice babble;
-        readonly HoodVoice hood;
+        readonly HumVoice hum;
         readonly double home;
-        int k;
 
         public FeelVoice(int rate, PieceKind piece, SyllableBank bank)
         {
-            follow = new VoiceFollow(rate);
+            follow = new VoiceFollow();
             switch (PieceVoices.Index(piece))
             {
                 case 1:
                     babble = new BabbleVoice(rate, bank, home = 225, 120, 620, new[] { 8.5, 1.5, .22 }, .10, 1, .55);
-                    hood = new HoodVoice(rate, 1.1, .12, 1, .5);
+                    hum = new HumVoice(rate, 1.1, .12, 1, .5);
                     break;
                 case 2:
                     babble = new BabbleVoice(rate, bank, home = 150, 85, 330, new[] { 4.8, .2, .2 }, .55, 2.4, .8);
-                    hood = new HoodVoice(rate, 1, .5, 2.2, .8);
+                    hum = new HumVoice(rate, 1, .5, 2.2, .8);
                     break;
                 case 3:
                     babble = new BabbleVoice(rate, bank, home = 104, 65, 235, null, .22, 1.6, .6);
-                    hood = new HoodVoice(rate, .72, .3, 1.6, .65);
+                    hum = new HumVoice(rate, .72, .3, 1.6, .65);
                     break;
                 case 4:
                     babble = new BabbleVoice(rate, bank, home = 350, 200, 900, new[] { 5.6, .55, .16 }, .3, 1.8, .7);
-                    hood = new HoodVoice(rate, 1.2, .25, 1.7, .7);
+                    hum = new HumVoice(rate, 1.2, .25, 1.7, .7);
                     break;
                 case 5:
                     babble = new BabbleVoice(rate, bank, home = 130, 75, 320, null, .2, 1.7, .6);
-                    hood = new HoodVoice(rate, .85, .2, 1.5, .6);
+                    hum = new HumVoice(rate, .85, .2, 1.5, .6);
                     break;
                 default:
                     babble = new BabbleVoice(rate, bank, home = 390, 200, 900, null, .10, 1, .55);
-                    hood = new HoodVoice(rate, 1.3, .12, 1, .5);
+                    hum = new HumVoice(rate, 1.3, .12, 1, .5);
                     break;
             }
         }
 
-        public double Step(double x)
+        public void Hear(TalkReading talk)
         {
-            if ((k = (k + 1) % 480) == 0)
-            {
-                double middle = Math.Pow(2, follow.Mean);
-                babble.Base = middle * Math.Pow(2, VoiceMath.Round(VoiceMath.Log2(home / middle)));
-            }
-            if (follow.Feed(x)) { babble.Frame(follow); hood.Frame(follow); }
-            return Math.Tanh(babble.Step() * .95 + hood.Step(x) * .42);
+            double middle = Math.Pow(2, follow.Mean);
+            babble.Base = middle * Math.Pow(2, VoiceMath.Round(VoiceMath.Log2(home / middle)));
+            follow.Take(talk);
+            babble.Frame(follow);
+            hum.Frame(follow);
         }
+
+        public double Step() => Math.Tanh(babble.Step() * .95 + hum.Step() * .42);
     }
 
     // Things that are struck: a handful of tones that ring out, the board under them, and the click of the touch.
@@ -789,7 +829,7 @@ namespace ChessFight.Network
             piece = PieceVoices.Index(kind);
             r = Recipes[piece];
             this.tone = tone * 3;
-            follow = new VoiceFollow(rate);
+            follow = new VoiceFollow();
             kit = new KnockKit(rate, dice);
             room = new EchoRoom(rate, r.Size, r.Back, .45);
             top = new SweepFilter(rate, 7000, .6);
@@ -874,9 +914,14 @@ namespace ChessFight.Network
             slideTo = on && !v.Voiced ? r.Slide * v.Loud : 0;
         }
 
-        public double Step(double x)
+        public void Hear(TalkReading talk)
         {
-            if (follow.Feed(x)) Frame(follow);
+            follow.Take(talk);
+            Frame(follow);
+        }
+
+        public double Step()
+        {
             double y = kit.Step();
             slideGain += (slideTo - slideGain) * .002 * 48000 / sr;
             if (slideGain > 1e-4) { slide.Run((dice.Next() * 2 - 1) * slideGain); y += slide.Band * .5; }

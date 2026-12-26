@@ -429,8 +429,8 @@ namespace ChessFight.Game
             Voice = new SteamVoice(Session) { Muted = VoiceBoard.IsMuted };
             Voice.Sink = (id, pcm, bytes, gain) => { if (id != Session.Self) tally.Real(id, bytes, Voice.SampleRate); if (speakers != null) speakers.Push(id, pcm, bytes, gain); };
             Voice.Missed = (id, bytes) => { if (speakers != null) speakers.Missing(id, bytes); };
-            Voice.PieceSink = (id, pcm, bytes, gain) => { if (id != Session.Self) tally.Piece(id, bytes); if (speakers != null) speakers.PushPiece(id, pcm, bytes, gain); };
-            Voice.PieceMissed = (id, bytes) => { tally.Lost(bytes); if (speakers != null) speakers.PieceMissing(id, bytes); };
+            Voice.PieceSink = (id, talk, count) => { if (id != Session.Self) tally.Piece(id, count); if (speakers != null) speakers.PushPiece(id, talk, count); };
+            Voice.PieceMissed = (id, count) => { tally.Lost(count); if (speakers != null) speakers.PieceMissing(id, count); };
             Voice.Mine = (pcm, bytes, gain, talking) =>
             {
                 if (GameSettings.Bubbles) speech?.Hear(pcm, bytes, Voice.SampleRate, gain, talking, Time.realtimeSinceStartupAsDouble);
@@ -542,8 +542,8 @@ namespace ChessFight.Game
 
             public void Mine(bool words) { said++; if (words) read++; }
             public void Bubble(ulong id) { bubbles++; bubbled.Add(id); }
-            public void Piece(ulong id, int bytes) { pieceSeconds += bytes / 2.0 / PieceVoices.Rate; pieced.Add(id); }
-            public void Lost(int bytes) => lostSeconds += bytes / 2.0 / PieceVoices.Rate;
+            public void Piece(ulong id, int readings) { pieceSeconds += readings * .01; pieced.Add(id); }
+            public void Lost(int readings) => lostSeconds += readings * .01;
             public void Real(ulong id, int bytes, int rate) { realSeconds += bytes / 2.0 / Mathf.Max(1, rate); real.Add(id); }
 
             // True once, when the pieces are gone and there is something to tell.

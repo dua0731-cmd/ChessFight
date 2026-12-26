@@ -17,6 +17,19 @@ public static class NetworkCoreTests
     static void Check(bool condition, string message) { if (!condition) throw new Exception(message); }
     static void Test(string name, Action test) { test(); passed++; Console.WriteLine("PASS " + name); }
     static ulong[] Ids(int start, int count) => Enumerable.Range(start, count).Select(x => (ulong)x).ToArray();
+    // R1193: a made-up voice for two seconds (a note of `hz` with its overtones, five syllables a second), then nothing; 16-bit PCM.
+    static byte[] Spoken(double seconds, double hz)
+    {
+        var pcm = new byte[(int)(seconds * PieceVoices.Rate) * 2];
+        for (int i = 0; i < pcm.Length / 2; i++)
+        {
+            double t = (double)i / PieceVoices.Rate, sound = 0;
+            if (t < 2) for (int k = 1; k < 12; k++) sound += Math.Sin(2 * Math.PI * hz * k * t) / k * .12 * Math.Max(0, Math.Sin(2 * Math.PI * 5 * t));
+            short v = (short)(sound * 32767);
+            pcm[2 * i] = (byte)v; pcm[2 * i + 1] = (byte)(v >> 8);
+        }
+        return pcm;
+    }
     // R745: a player a match started with (Starters), for the ranked-match rule.
     static Starters.Seat StartSeat(ulong id, int team, int slot) => new Starters.Seat { Id = id, Team = team, Slot = slot };
     // R745: a record book's text as an older build wrote it - its totals lines cut to `totals` fields, its records to `records`.
@@ -8368,9 +8381,55 @@ public static class NetworkCoreTests
                 Check(!VoiceRules.Hear(VoiceChannel.All, true, true, true, true), "off unless it is said");
                 Check(!VoiceRules.Hear(VoiceChannel.Team, false, false, true, true, true, true) && !VoiceRules.Hear(VoiceChannel.Party, false, false, true, true, true, true), "an opponent's packet that calls itself team or party");
                 Check(VoiceRules.Resolve(null, false, false, false) == null && VoiceRules.Default(false) != VoiceChannel.All, "it is nobody's target: it goes out beside the target");
-                var voice = new byte[] { 9, 8, 7 };
-                var b = VoiceWire.Encode(VoiceChannel.All, 100, 7, voice, 3);
-                Check(VoiceWire.TryDecode(b, b.Length, out var ch, out _, out ushort seq, out _, out int len) && ch == VoiceChannel.All && seq == 7 && len == 3, "round trip"); });
+                var b = VoiceWire.Encode(VoiceChannel.All, 100, 7, new byte[] { 9, 8, 7 }, 3);
+                Check(!VoiceWire.TryDecode(b, b.Length, out _, out _, out _, out _, out _), "a real voice sent to everybody (a changed game's) is not played"); });
+            Test("R1193 readings of a voice: loudness, pitch and a syllable's start in two bytes, near enough, and nothing for silence", () => {
+                foreach (double level in new[] { .006, .02, .1, .35, 1 }) foreach (double pitch in new[] { 71.0, 110, 185, 300, 600 })
+                {
+                    var r = new TalkReading(level, pitch, true, pitch == 110);
+                    Check(Math.Abs(20 * Math.Log10(r.Level / level)) < .38 && Math.Abs(12 * Math.Log(r.Pitch / pitch, 2)) < .08, level + " " + pitch + " became " + r.Level + " " + r.Pitch);
+                    Check(r.Voiced && r.Onset == (pitch == 110) && new TalkReading(r.Bits).Bits == r.Bits, "flags");
+                }
+                Check(new TalkReading(.1, 0, false, true).Pitch == 0 && !new TalkReading(.1, 0, false, true).Voiced && default(TalkReading).Level == 0 && new TalkReading(0, 0, false, false).Bits == 0, "no pitch, silence");
+                Check(new TalkReading(9, 9999, true, false).Level <= 1.0001 && new TalkReading(9, 9999, true, false).Pitch < 650 && new TalkReading(1e-9, 1, true, false).Level > 0, "wild ones are held in");
+                var fading = new TalkReading(1, 200, true, true); int steps = 0;
+                for (double before = fading.Level; fading.Level > 0; before = fading.Level, steps++) { fading = fading.Fading(); Check(fading.Level < before && !fading.Onset && (fading.Level == 0 || Math.Abs(fading.Pitch - 200) < 2), "fading"); }
+                Check(steps > 10 && steps < 30 && fading.Bits == 0 && fading.Fading().Bits == 0, "gone after " + steps); });
+            Test("R1193 the packet of readings: round trip, an empty one, and anything else is refused", () => {
+                var b = new byte[1200]; var got = new TalkReading[TalkWire.MaxReadings];
+                foreach (int n in new[] { 0, 1, 7, TalkWire.MaxReadings })
+                {
+                    var talk = Enumerable.Range(0, n).Select(i => new TalkReading((ushort)(i * 641))).ToArray();
+                    int size = TalkWire.Encode(b, 65535, talk, n);
+                    Check(size == TalkWire.HeaderBytes + 2 * n && TalkWire.TryDecode(b, size, out ushort seq, got, out int count) && seq == 65535 && count == n && got.Take(n).SequenceEqual(talk), n + " readings");
+                    Check(!VoiceWire.TryDecode(b, size, out _, out _, out _, out _, out _) && !BubbleWire.TryDecode(b, size, out _, out _, out _, out _), "taken for another packet");
+                    if (n > 0) Check(!TalkWire.TryDecode(b, size - 1, out _, got, out _), "half a reading");
+                }
+                Check(TalkWire.Encode(b, 1, new TalkReading[500], 500) == TalkWire.HeaderBytes + 2 * TalkWire.MaxReadings, "no more than fit");
+                Check(!TalkWire.TryDecode(b, 5, out _, got, out _) && !TalkWire.TryDecode(null, 9, out _, got, out _) && !TalkWire.TryDecode(new byte[60], 60, out _, got, out _), "junk");
+                TalkWire.Encode(b, 1, new TalkReading[0], 0);
+                Check(!TalkWire.TryDecode(b, TalkWire.HeaderBytes + 2 * TalkWire.MaxReadings + 2, out _, got, out _), "too long");
+                var voice = VoiceWire.Encode(VoiceChannel.Team, 100, 7, new byte[40], 40);
+                Check(!TalkWire.TryDecode(voice, voice.Length, out _, got, out _), "a voice read as readings"); });
+            Test("R1193 the speaker's ear: a hundred readings a second, however the sound is cut; how loud, how high, and where a syllable starts", () => {
+                var pcm = Spoken(3, 170);
+                var whole = new TalkReading[400]; int n = new TalkEar().Hear(pcm, pcm.Length, 1, whole);
+                Check(n == 300, n + " readings of 3 s");
+                foreach (int piece in new[] { 960, 2000, 9614 })
+                {
+                    var ear = new TalkEar(); var some = new TalkReading[TalkWire.MaxReadings]; var all = new List<TalkReading>();
+                    for (int at = 0; at < pcm.Length; at += piece) { var cut = pcm.Skip(at).Take(piece).ToArray(); int k = ear.Hear(cut, cut.Length, 1, some); all.AddRange(some.Take(k)); }
+                    Check(all.SequenceEqual(whole.Take(n)), "cut into " + piece + " bytes it is heard otherwise");
+                }
+                var said = whole.Take(200).ToArray();
+                for (int k = 0; k < 10; k++) Check(said.Skip(k * 20).Take(6).Any(r => r.Onset), "syllable " + k + " has no start");
+                var high = said.Where(r => r.Voiced).ToArray();
+                Check(high.Length > 80 && high.Count(r => Math.Abs(12 * Math.Log(r.Pitch / 170, 2)) < .5) > high.Length * .95, "the pitch: " + high.Length + " voiced, " + high.Count(r => Math.Abs(12 * Math.Log(r.Pitch / 170, 2)) < .5) + " right");
+                Check(whole.Skip(210).Take(90).All(r => r.Bits == 0), "the quiet after it");
+                // The speaker's own loudness setting is in it.
+                var soft = new TalkReading[400]; new TalkEar().Hear(pcm, pcm.Length, .5, soft);
+                double loudest = said.Max(r => r.Level), halved = soft.Take(200).Max(r => r.Level);
+                Check(Math.Abs(20 * Math.Log10(loudest / halved) - 6) < 1, "half as loud: " + loudest + " " + halved); });
             Test("R1193 speech bubble packet: round trip, one tidy line, and anything else is refused", () => {
                 var b = new byte[BubbleWire.MaxBytes];
                 foreach (bool last in new[] { false, true }) foreach (bool shout in new[] { false, true })
@@ -8402,6 +8461,7 @@ public static class NetworkCoreTests
                 var dir = new System.IO.DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory);
                 while (dir != null && !System.IO.Directory.Exists(System.IO.Path.Combine(dir.FullName, "Assets", "Resources", "PieceVoice"))) dir = dir.Parent;
                 Check(dir != null, "the repository");
+                var pcm = Spoken(3, 170); var heard = new TalkReading[400]; int said = new TalkEar().Hear(pcm, pcm.Length, 1, heard);
                 foreach (PieceKind piece in Enum.GetValues(typeof(PieceKind)))
                 {
                     var bank = SyllableBank.Read(System.IO.File.ReadAllBytes(System.IO.Path.Combine(dir.FullName, "Assets", "Resources", PieceVoices.BankName(piece) + ".bytes")));
@@ -8413,10 +8473,9 @@ public static class NetworkCoreTests
                         int second = PieceVoices.Rate;
                         for (int i = 0; i < 6 * second; i++)
                         {
-                            // Two seconds of a made-up voice (syllables five times a second), then nothing.
-                            double t = (double)i / second, sound = 0;
-                            if (t < 2) for (int k = 1; k < 12; k++) sound += Math.Sin(2 * Math.PI * 170 * k * t) / k * .12 * Math.Max(0, Math.Sin(2 * Math.PI * 5 * t));
-                            double v = voice.Step(sound) * PieceVoices.Gain(kind, piece);
+                            double t = (double)i / second;
+                            if (i % PieceVoices.Hop == 0) voice.Hear(i / PieceVoices.Hop < said ? heard[i / PieceVoices.Hop] : default);
+                            double v = voice.Step() * PieceVoices.Gain(kind, piece);
                             Check(!double.IsNaN(v) && !double.IsInfinity(v), kind + " " + piece + " breaks at " + t);
                             most = Math.Max(most, Math.Abs(v));
                             if (t < 2) talk += v * v; else if (t > 4.5) after += v * v;
@@ -8534,6 +8593,43 @@ public static class NetworkCoreTests
                 for (int i = 0; i < 6; i++) { int before = talk.Breaks; talk.Stall(.2); talk.Run(5); if (i >= 3) broke += talk.Breaks - before; }
                 Check(broke <= 1, "still breaks at the 4th to 6th stall: " + broke); Check(talk.Stream.MarginNow > .15, "the margin: " + talk.Stream.MarginNow);
                 talk.Run(60); Check(talk.Stream.MarginNow < .1, "a minute later the margin is still " + talk.Stream.MarginNow); });
+            Test("R1193 readings on their way: thirty seconds of talk without a break and in order, a stall caught up with, lost ones filled in, a short word at once", () => {
+                foreach (int piece in new[] { 20, 60, 100, 250 }) foreach (double fps in new[] { 144.0, 60, 30 }) for (int seed = 1; seed <= 3; seed++)
+                {
+                    var talk = new VoiceTalk(piece, fps, seed); talk.Run(30);
+                    Check(talk.Holes == 0 && talk.Left < 12 && talk.Twice < 12 && talk.Said > 2900, piece + " ms pieces at " + fps + " fps: " + talk.Said + " said, " + talk.Twice + " twice, " + talk.Left + " left out, " + talk.Holes + " holes");
+                    Check(talk.Readings.Buffered < 45, piece + " ms pieces at " + fps + " fps: " + talk.Readings.Buffered + " wait");
+                }
+                var stalled = new VoiceTalk(20, 60, 1); stalled.Run(5); stalled.Stall(1); stalled.Run(8);
+                Check(stalled.Readings.Buffered < 14, "8 s after a stall of a second: " + stalled.Readings.Buffered * 10 + " ms behind");
+                var lossy = new VoiceTalk(20, 60, 2) { Loss = .03 }; lossy.Run(30);
+                Check(lossy.Lost > 20 && lossy.Holes <= 2 * lossy.Lost + 20 && lossy.Readings.Buffered < 14, lossy.Lost + " pieces lost, " + lossy.Holes + " readings of holes");
+                var often = new VoiceTalk(20, 60, 3); often.Run(3); int late = 0;
+                for (int i = 0; i < 6; i++) { int before = often.Holes; often.Stall(.2); often.Run(5); if (i >= 3) late += often.Holes - before; }
+                Check(late <= 12, "still holes at the 4th to 6th stall: " + late);
+                double margin = often.Readings.MarginNow; often.Run(60); Check(margin > 11 && often.Readings.MarginNow < 10, "the margin: " + margin + ", a minute later " + often.Readings.MarginNow);
+                foreach (int n in new[] { 1, 3, 6, 20 })
+                {
+                    var s = new TalkStream(); var word = Enumerable.Range(0, n).Select(i => new TalkReading(.5, 200 + 10 * i, true, i == 0)).ToArray();
+                    for (int again = 0; again < 3; again++)
+                    {
+                        s.Write(word, n, again); int waited = 0; TalkReading r;
+                        while (!s.Next(out r)) waited++;
+                        Check(waited <= 6, n + " readings begin after " + waited);
+                        for (int i = 0; i < n; s.Next(out r)) if (r.Bits == word[i].Bits) i++; else Check(i > 0 && r.Bits == word[i - 1].Again().Bits, n + " readings: the " + i + "th is another");
+                        double level = r.Level; int tail = 0;
+                        for (; s.Next(out r); tail++) { Check(r.Level < level && !r.Onset, "the end does not fade"); level = r.Level; }
+                        Check(tail < 25 && r.Bits == 0, "goes on for " + tail);
+                        for (int i = 0; i < 100; i++) Check(!s.Next(out r) && r.Bits == 0, "silence");
+                    }
+                }
+                // What is not needed any more: the quiet goes, and never the start of a syllable.
+                var full = new TalkStream(); int id = 0, starts = 0, heard = 0;
+                TalkReading Next() { bool start = id % 13 == 0, quiet = id % 13 > 9; id++; if (start) starts++; return quiet ? default : new TalkReading(.3, 150, true, start); }
+                full.Write(Enumerable.Range(0, 38).Select(_ => Next()).ToArray(), 38, 0);
+                for (int i = 0; i < 600; i++) { full.Write(new[] { Next() }, 1, i); if (full.Next(out var r) && r.Onset) heard++; }
+                Check(full.Buffered < 12, "still " + full.Buffered + " wait"); while (full.Next(out var r)) if (r.Onset) heard++;
+                Check(heard == starts, heard + " of " + starts + " syllables start"); });
             Test("Skill grades: a ring-out or a crowd is !!, a lone hit earns nothing, a miss on an attack is ?", () => {
                 var attack=SkillGradeRule.Attack(3); var move=SkillGradeRule.Move(2);
                 Check(SkillGrades.Decide(new SkillTally{Enemies=1,RingOuts=1},attack)==SkillGrade.Brilliant,"ring-out");
@@ -11636,6 +11732,12 @@ sealed class VoiceTalk
     float before;
     bool begun, dry;
     readonly float[] block = new float[1024];
+    // R1193: the same talk as readings, a number in each, one taken every 10 ms: how many were said, said twice, left out, and
+    // for how many there was nothing to say but a fading end (a hole).
+    public readonly TalkStream Readings = new TalkStream();
+    public int Said, Twice, Left, Holes;
+    int tens, latest = -1;
+    static TalkReading Number(int i) => new TalkReading((ushort)(1 + i % 60 | 1 + i / 60 % 250 << 6 | 1 << 14));
 
     public VoiceTalk(int pieceMs, double framesPerSecond, int seed) { piece = pieceMs; fps = framesPerSecond; dice = new Random(seed); speaker = dice.NextDouble() / fps; listener = dice.NextDouble() / fps; }
 
@@ -11659,10 +11761,19 @@ sealed class VoiceTalk
                 {
                     var p = way.Dequeue().Value; int per = piece * Rate / 1000; var pcm = new byte[p[1] * per * 2];
                     for (int i = 0; i < p[1] * per; i++) { short v = (short)(9830 * Math.Sin(2 * Math.PI * 233 * ((long)p[0] * per + i) / Rate)); pcm[2 * i] = (byte)v; pcm[2 * i + 1] = (byte)(v >> 8); }
-                    if (p[0] > due && due > 0) Stream.Missing((p[0] - due) * per * 2);
+                    int ten = piece / 10;
+                    if (p[0] > due && due > 0) { Stream.Missing((p[0] - due) * per * 2); Readings.Missing((p[0] - due) * ten); }
                     due = p[0] + p[1];
                     Stream.Write(pcm, pcm.Length, 1f, listener);
+                    Readings.Write(Enumerable.Range(p[0] * ten, p[1] * ten).Select(Number).ToArray(), p[1] * ten, listener);
                 }
+            for (; tens * .01 <= card; tens++)
+            {
+                bool any = Readings.Next(out var r); int i = latest + 1;
+                while (any && i < latest + 200 && Number(i).Bits != r.Bits) i++;
+                if (any && i < latest + 200) { Said++; if (latest >= 0) Left += i - latest - 1; latest = i; }
+                else if (latest >= 0) { if (r.Bits == Number(latest).Bits) Twice++; else Holes++; }
+            }
             int heard = Stream.Read(block, 1024, 1, 1, 1f);
             // A break: silence after the sound had begun (the block it begins in is half silent, and no break).
             if (begun && heard < 1024) { if (!dry) Breaks++; Silent += 1024 - heard; }

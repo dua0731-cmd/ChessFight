@@ -9,8 +9,8 @@ namespace ChessFight.Game
     // no near-only voices), at settings → 소리 → 음성 채팅. Steam-agnostic: the runtime pushes decoded
     // 16-bit PCM in (SteamVoice.Sink).
     //
-    // R1193: and the voices that come out as a piece's (PushPiece): the same, with PieceVoice between the stream and the
-    // speakers, softer from far off and a little to the side they come from, so that one of ten can be found.
+    // R1193: and the voices that come out as a piece's (PushPiece): readings of a talk instead of its sound, and a PieceVoice
+    // that speaks after them, softer from far off and a little to the side they come from, so that one of ten can be found.
     [DisallowMultipleComponent]
     public sealed class VoicePlayback : MonoBehaviour
     {
@@ -27,7 +27,7 @@ namespace ChessFight.Game
         sealed class PieceSpeaker
         {
             public GameObject Host;
-            public VoiceStream Stream;
+            public TalkStream Stream;
             public PieceVoiceOutput Output;
             public PieceVoiceKind Kind;
             public PieceKind Piece;
@@ -77,13 +77,13 @@ namespace ChessFight.Game
         // Full to Near metres from the camera, down to Softest from Far on.
         const float Near = 7f, Far = 40f, Softest = .3f, Side = .55f;
 
-        // 16-bit PCM at PieceVoices.Rate.
-        public void PushPiece(ulong id, byte[] pcm, int bytes, float gain)
+        // `count` readings of somebody's talk (SteamVoice.PieceSink).
+        public void PushPiece(ulong id, TalkReading[] talk, int count)
         {
-            if (pcm == null || bytes <= 0) return;
+            if (talk == null || count <= 0) return;
             if (!pieces.TryGetValue(id, out var speaker))
             {
-                var stream = new VoiceStream(PieceVoices.Rate);
+                var stream = new TalkStream();
                 var output = Host<PieceVoiceOutput>("Piece voice " + id, out var host);
                 output.Step = (double)PieceVoices.Rate / OutputRate;
                 output.Stream = stream;
@@ -91,12 +91,12 @@ namespace ChessFight.Game
             }
             Dress(id, speaker);
             Place(id, speaker);
-            speaker.Stream.Write(pcm, bytes, gain, Time.realtimeSinceStartupAsDouble);
+            speaker.Stream.Write(talk, count, Time.realtimeSinceStartupAsDouble);
         }
 
-        public void PieceMissing(ulong id, int bytes)
+        public void PieceMissing(ulong id, int count)
         {
-            if (pieces.TryGetValue(id, out var speaker)) speaker.Stream.Missing(bytes);
+            if (pieces.TryGetValue(id, out var speaker)) speaker.Stream.Missing(count);
         }
 
         // A new voice when the piece is another one (a promotion) or another voice was chosen.
@@ -251,21 +251,21 @@ namespace ChessFight.Game
         }
     }
 
-    // R1193: the same end for a voice that comes out as a piece's. The voice runs at PieceVoices.Rate and is brought up to
-    // the output's rate here, and goes on a moment after the talk for what still rings.
+    // R1193: the same end for a voice that comes out as a piece's: a reading of the talk every 10 ms into the voice, whose
+    // samples come at PieceVoices.Rate and are brought up to the output's rate here. It goes on a moment after the talk for
+    // what still rings.
     [DisallowMultipleComponent]
     public sealed class PieceVoiceOutput : MonoBehaviour
     {
-        const float RingsFor = 1.5f;
-        public VoiceStream Stream;
+        const int RingsFor = 150;   // readings
+        public TalkStream Stream;
         public double Step = 1;
         public volatile IPieceVoice Voice;
         public volatile float Loudness = 1f, Left = 1f, Right = 1f;
 
-        float[] talk = new float[2048];
         double at;
         float a, b, c, d, left, right;
-        int ringing;
+        int next, ringing;
 
         void OnAudioFilterRead(float[] data, int channels)
         {
@@ -273,19 +273,20 @@ namespace ChessFight.Game
             var voice = Voice;
             if (stream == null || voice == null || channels <= 0) return;
             int frames = data.Length / channels;
-            int need = (int)(at + frames * Step) + 1;
-            if (talk.Length < need) talk = new float[need];
-            if (stream.Read(talk, need, 1, 1, 1f) > 0) ringing = (int)(RingsFor * PieceVoices.Rate);
-            else if (ringing <= 0) { System.Array.Clear(data, 0, data.Length); return; }
-            int next = 0;
             float loud = Loudness, l = Left, r = Right;
             for (int i = 0; i < frames; i++)
             {
                 for (at += Step; at >= 1; at -= 1)
                 {
+                    if (--next < 0)
+                    {
+                        next = PieceVoices.Hop - 1;
+                        if (stream.Next(out var talk)) ringing = RingsFor;
+                        else if (ringing > 0) ringing--;
+                        if (ringing > 0) voice.Hear(talk);
+                    }
                     a = b; b = c; c = d;
-                    d = (float)System.Math.Tanh(voice.Step(next < need ? talk[next] : 0f) * loud);
-                    next++;
+                    d = ringing > 0 ? (float)System.Math.Tanh(voice.Step() * loud) : 0f;
                 }
                 // Between the four last samples (Hermite), and the volume moves smoothly.
                 float t = (float)at, m = (c - a) * .5f, n = (d - b) * .5f;
@@ -298,7 +299,6 @@ namespace ChessFight.Game
                 data[o + 1] = y * right;
                 for (int k = 2; k < channels; k++) data[o + k] = 0f;
             }
-            ringing -= next;
         }
     }
 }

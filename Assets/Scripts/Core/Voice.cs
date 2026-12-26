@@ -8,8 +8,8 @@ namespace ChessFight.Network
     // Voice chat (Docs/Architecture/UI.md "음성 채팅", R131): two channels as in Overwatch. The party
     // channel is everyone in my party, in the lobby and in a match; the team channel is everyone on
     // my team in the match room. These two are the real voice, at the same loudness wherever they stand.
-    // R1193: and All, everybody else in the match, who hears the piece's voice instead (PieceVoice.cs).
-    // Builds from before it drop its packets unread.
+    // R1193: and All, everybody else in the match, who hears the piece's voice instead (PieceVoice.cs). No voice is ever
+    // sent on it, only readings of one (TalkWire).
     public enum VoiceChannel : byte { Party = 0, Team = 1, All = 2 }
 
     // One voice packet: "CFV1", the channel it was spoken on, the speaker's microphone gain in percent
@@ -53,7 +53,7 @@ namespace ChessFight.Network
             length = Math.Min(length, b.Length);
             if (length <= HeaderBytes || length > HeaderBytes + MaxPayload) return false;
             uint magic = b[0] | (uint)b[1] << 8 | (uint)b[2] << 16 | (uint)b[3] << 24;
-            if (magic != Magic || b[4] > (byte)VoiceChannel.All) return false;
+            if (magic != Magic || b[4] > (byte)VoiceChannel.Team) return false;
             channel = (VoiceChannel)b[4];
             gainPercent = Math.Min(MaxGain, (int)b[5]);
             sequence = (ushort)(b[6] | b[7] << 8);
@@ -63,6 +63,35 @@ namespace ChessFight.Network
 
         // Unreliable packets can come out of order; an older one is dropped (wrapping at 65536).
         public static bool Newer(ushort next, ushort last) => (short)(next - last) > 0;
+    }
+
+    // R1193: what goes to everybody outside my party and team in place of my voice: "CFT1", the voice packets' own number, then
+    // a reading (TalkReading, two bytes) for every 10 ms. Builds from before it drop it unread.
+    public static class TalkWire
+    {
+        public const uint Magic = 0x43465431;   // "CFT1"
+        public const int HeaderBytes = 4 + 2, MaxReadings = 100;   // a second: longer is the sound of a stall, too old to be worth saying
+
+        public static int Encode(byte[] b, ushort sequence, TalkReading[] talk, int count)
+        {
+            count = Math.Max(0, Math.Min(count, Math.Min(MaxReadings, talk?.Length ?? 0)));
+            unchecked { b[0] = (byte)Magic; b[1] = (byte)(Magic >> 8); b[2] = (byte)(Magic >> 16); b[3] = (byte)(Magic >> 24); }
+            b[4] = (byte)sequence; b[5] = (byte)(sequence >> 8);
+            for (int i = 0; i < count; i++) { b[HeaderBytes + 2 * i] = (byte)talk[i].Bits; b[HeaderBytes + 2 * i + 1] = (byte)(talk[i].Bits >> 8); }
+            return HeaderBytes + 2 * count;
+        }
+
+        // `into` holds MaxReadings.
+        public static bool TryDecode(byte[] b, int length, out ushort sequence, TalkReading[] into, out int count)
+        {
+            sequence = 0; count = 0;
+            if (b == null || length < HeaderBytes || length > b.Length || length > HeaderBytes + 2 * MaxReadings || (length - HeaderBytes) % 2 != 0) return false;
+            if ((b[0] | (uint)b[1] << 8 | (uint)b[2] << 16 | (uint)b[3] << 24) != Magic) return false;
+            sequence = (ushort)(b[4] | b[5] << 8);
+            count = (length - HeaderBytes) / 2;
+            for (int i = 0; i < count; i++) into[i] = new TalkReading((ushort)(b[HeaderBytes + 2 * i] | b[HeaderBytes + 2 * i + 1] << 8));
+            return true;
+        }
     }
 
     // R1193: what somebody is saying, for the bubble over their piece: "CFB1", bits, which of their utterances, the words in
@@ -482,6 +511,106 @@ namespace ChessFight.Network
                 fraction = waited = hurried = 0;
                 dryFor = double.PositiveInfinity;
             }
+        }
+    }
+
+    // R1193: the same as VoiceStream for the readings of a voice: in on the main thread as they come, out on the audio thread
+    // one every 10 ms. The same rules: a moment's margin at the start, more of it when readings come too late, less again while
+    // none do. Readings cannot be played slower or faster: nearly run dry, one in ten is said twice; of what nobody needs any
+    // more the quiet ones are left out, or one in ten when there is no quiet moment, never the start of a syllable.
+    public sealed class TalkStream
+    {
+        // In readings (10 ms).
+        const double Margin = 6, MaxMargin = 24, Settle = .4;
+        const int Most = 40, Late = 50, Close = 2, Window = 100, Often = 10;
+
+        readonly object gate = new object();
+        readonly TalkReading[] ring = new TalkReading[Most + 1];
+        int read, count, low, waited, dry = Late, watched, spare, kept;
+        double margin = Margin, piece;
+        bool playing;
+        TalkReading last;
+
+        public double LastWrite { get; private set; } = double.NegativeInfinity;
+        public int Buffered { get { lock (gate) return count; } }
+        public double MarginNow { get { lock (gate) return margin; } }
+
+        public void Write(TalkReading[] talk, int n, double now)
+        {
+            n = Math.Min(n, talk?.Length ?? 0);
+            if (n <= 0) return;
+            lock (gate)
+            {
+                LastWrite = now;
+                if (!playing && count == 0) waited = 0;
+                piece = piece <= 0 ? n : piece + (n - piece) * .1;
+                for (int i = Math.Max(0, n - Most); i < n; i++) Append(talk[i]);
+            }
+        }
+
+        // `n` readings were lost on the way: their place is kept, the last one fading away in it.
+        public void Missing(int n)
+        {
+            lock (gate)
+            {
+                if (!playing || count == 0) return;
+                var fading = ring[(read + count - 1) % ring.Length];
+                for (n = Math.Min(n, Most - count); n > 0; n--) Append(fading = fading.Fading());
+            }
+        }
+
+        void Append(TalkReading talk)
+        {
+            ring[(read + count) % ring.Length] = talk;
+            if (++count > Most) Take();
+        }
+
+        TalkReading Take()
+        {
+            var talk = ring[read];
+            read = (read + 1) % ring.Length;
+            low = Math.Min(low, --count);
+            return talk;
+        }
+
+        // What is said in the next 10 ms; false when nothing is. Where the readings stop (the end, or the next are late) the
+        // last one fades away.
+        public bool Next(out TalkReading talk)
+        {
+            lock (gate)
+            {
+                if (playing && count == 0) { playing = false; dry = 0; }
+                if (!playing && !Start())
+                {
+                    talk = last = last.Fading();
+                    return talk.Level > 0;
+                }
+                if (++watched >= Window || (low < Close && spare >= 0))
+                {
+                    // What lay there untouched for a second, past the margin, is not needed; next to nothing is too little at once.
+                    spare = low < Close ? low - Close : Math.Max(0, (int)(low - margin));
+                    if (watched >= Window) margin = Math.Max(Margin, margin - Settle);
+                    low = count;
+                    watched = 0;
+                }
+                kept++;
+                if (spare < 0 && kept > Often) { spare++; kept = 0; talk = last = last.Again(); return true; }
+                for (; spare > 0 && count > 1 && !ring[read].Onset && (kept > Often || ring[read].Level <= 0); spare--) { Take(); kept = 0; }
+                talk = last = Take();
+                return true;
+            }
+        }
+
+        bool Start()
+        {
+            if (count == 0) { if (dry < Late) dry++; return false; }
+            // Or at once, with the margin in hand and a piece more (what a stall held back comes together).
+            if (++waited < (dry < Late ? Margin : margin) && count < margin + piece) return false;
+            // It ran dry and as much as the break was long came at once: that was late, not a pause.
+            if (dry < Late && count >= waited + dry * .7) margin = Math.Min(MaxMargin, margin + dry + 2);
+            low = count;
+            watched = spare = 0;
+            return playing = true;
         }
     }
 }

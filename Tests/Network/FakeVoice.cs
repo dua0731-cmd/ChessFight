@@ -149,7 +149,7 @@ namespace Steamworks
             return due.Count;
         }
 
-        // Each frame as a level held for 20 ms: its root mean square is how loud it was said.
+        // Each frame as a square wave of 200 Hz: a voice with a pitch, whose root mean square is how loud it was said.
         public static EVoiceResult Decompress(byte[] voice, uint size, byte[] into, uint room, out uint written, uint rate)
         {
             written = 0;
@@ -164,7 +164,12 @@ namespace Steamworks
                 if (voice[at] != 0xA7) return EVoiceResult.k_EVoiceResultDataCorrupted;
                 Decoded.Add((BitConverter.ToUInt64(voice, at + 1), BitConverter.ToInt32(voice, at + 9)));
                 short level = (short)Math.Min(32767, BitConverter.ToSingle(voice, at + 13) * 32768);
-                for (int i = 0; i < samples; i++) { int o = (f * samples + i) * 2; into[o] = (byte)level; into[o + 1] = (byte)(level >> 8); }
+                for (int i = 0; i < samples; i++)
+                {
+                    int o = (f * samples + i) * 2;
+                    short v = (f * samples + i) * 400L / rate % 2 == 0 ? level : (short)-level;
+                    into[o] = (byte)v; into[o + 1] = (byte)(v >> 8);
+                }
             }
             written = need;
             return EVoiceResult.k_EVoiceResultOK;

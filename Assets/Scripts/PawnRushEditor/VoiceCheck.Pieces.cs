@@ -149,6 +149,7 @@ namespace ChessFight.PawnRush.Editor
             var sound = talk.ToArray();
             speakers = new GameObject("Voice speakers").AddComponent<VoicePlayback>();
             speakers.PieceOf = id => Six[(int)id - 1];
+            var readings = new TalkReading[TalkWire.MaxReadings];
             foreach (var voice in new[] { PieceVoiceKind.Feel, PieceVoiceKind.Taps })
             {
                 speakers.Clear();
@@ -156,6 +157,7 @@ namespace ChessFight.PawnRush.Editor
                 yield return null;
                 yield return null;
                 int from = frames.Count, given = 0;
+                var ear = new TalkEar();
                 double started = Time.realtimeSinceStartupAsDouble;
                 while (Time.realtimeSinceStartupAsDouble - started < (double)sound.Length / rate + 1)
                 {
@@ -163,7 +165,8 @@ namespace ChessFight.PawnRush.Editor
                     if (due - given >= rate / 50 || (due > given && due == sound.Length))
                     {
                         var pcm = Pcm(sound, given, due - given);
-                        for (ulong id = 1; id <= 6; id++) speakers.PushPiece(id, pcm, pcm.Length, 1f);
+                        int count = ear.Hear(pcm, pcm.Length, 1, readings);
+                        for (ulong id = 1; id <= 6; id++) speakers.PushPiece(id, readings, count);
                         given = due;
                         foreach (var output in speakers.GetComponentsInChildren<PieceVoiceOutput>())
                             if (output.GetComponent<Meter>() == null) output.gameObject.AddComponent<Meter>();
@@ -177,7 +180,12 @@ namespace ChessFight.PawnRush.Editor
                 if (meters.Length != 6 || meters.Any(m => m.Loud == 0)) errors.Add(voice + ": not all six pieces are heard");
                 if (meters.Any(m => m.Bad > 0)) errors.Add(voice + ": broken samples");
             }
-            // What one costs: the thread the sound is made on has to do this for everyone who talks.
+            // What one costs: the thread the sound is made on has to do this for everyone who talks. And listening to oneself.
+            var whole = new TalkReading[sound.Length / PieceVoices.Hop + 1];
+            var all = Pcm(sound, 0, sound.Length);
+            double heard = watch.Elapsed.TotalMilliseconds;
+            int spoken = new TalkEar().Hear(all, all.Length, 1, whole);
+            lines.Add($"listening to oneself takes of a core: {(watch.Elapsed.TotalMilliseconds - heard) / 10 / ((double)sound.Length / rate):0.0} %, {spoken} readings");
             foreach (var voice in new[] { PieceVoiceKind.Feel, PieceVoiceKind.Taps })
             {
                 var costs = new List<string>();
@@ -187,7 +195,11 @@ namespace ChessFight.PawnRush.Editor
                     if (file == null) { errors.Add("no syllables: " + PieceVoices.BankName(kind)); continue; }
                     var made = PieceVoices.Make(voice, kind, SyllableBank.Read(file.bytes));
                     double begin = watch.Elapsed.TotalMilliseconds, sum = 0;
-                    foreach (float x in sound) sum += made.Step(x);
+                    for (int i = 0; i < spoken; i++)
+                    {
+                        made.Hear(whole[i]);
+                        for (int k = 0; k < PieceVoices.Hop; k++) sum += made.Step();
+                    }
                     costs.Add($"{kind} {(watch.Elapsed.TotalMilliseconds - begin) / 10 / ((double)sound.Length / rate):0.0} %");
                     if (double.IsNaN(sum)) errors.Add($"{voice}, {kind}: not a number");
                     yield return null;
