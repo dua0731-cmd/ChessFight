@@ -645,7 +645,7 @@ namespace ChessFight.RagdollLab
         // ---------------------------------------------------------------- the big stamp
 
         /// <summary>The stamp on a diagonal glass band between two gold hairlines (the canvas's "장외!"): an optional chip
-        /// over the title ("백팀 +1" with the king), the title in Black Han Sans, a line under it. It pops in from 1.8x and
+        /// over the title ("백팀 +1" with the king), the title in the display face, a line under it. It pops in from 1.8x and
         /// fades at the end as before.</summary>
         void BandStamp(float w, float h, string title, string sub, float u, string chip, int chipTeam)
         {

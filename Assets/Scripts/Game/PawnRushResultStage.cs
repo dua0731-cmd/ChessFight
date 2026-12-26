@@ -951,7 +951,7 @@ namespace ChessFight.Game
 
         // ---------- the board's letters ----------
 
-        // Gold a-h and 1-8 cut from the display font (Black Han Sans) into textures once, so a
+        // Gold a-h and 1-8 cut from the display font into textures once, so a
         // rebuild of the font's atlas never touches them. Top to bottom #FFF0C2, #E9C57A, #8A6224,
         // as the page's letterTex.
         sealed class BoardGlyphs

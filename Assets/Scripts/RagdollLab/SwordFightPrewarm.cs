@@ -449,7 +449,7 @@ namespace ChessFight.RagdollLab
             foreach (var kind in Pieces) lines.Append(Loc.T(ChessPieces.Name(kind)));
             string title = Distinct(titles), line = Distinct(lines);
             int asked = 0;
-            var display = Resources.Load<Font>("Fonts/BlackHanSans-Regular");
+            var display = RuntimePanels.DisplayFont;
             if (display != null)
             {
                 display.RequestCharactersInTexture(title, Mathf.Max(1, Mathf.RoundToInt(78f * s)), FontStyle.Normal);

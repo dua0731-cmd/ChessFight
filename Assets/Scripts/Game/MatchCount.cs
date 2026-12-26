@@ -188,7 +188,7 @@ namespace ChessFight.Game
         {
             bool latin = true;
             foreach (char c in text) latin &= c < 0x250 || c >= 0x400 && c < 0x460;
-            var face = latin ? RuntimePanels.TitleFont : RuntimePanels.DisplayFont != null && DisplayGlyphs.Covers(text) ? RuntimePanels.DisplayFont : null;
+            var face = latin ? RuntimePanels.TitleFont : RuntimePanels.DisplayFor(text);
             label.style.unityFont = face != null ? face : RuntimePanels.BodyFont;
             label.style.unityFontStyleAndWeight = face == null ? FontStyle.BoldAndItalic : latin ? FontStyle.Normal : FontStyle.Italic;
             return face != null && !latin;

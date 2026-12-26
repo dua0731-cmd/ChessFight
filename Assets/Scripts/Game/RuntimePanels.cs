@@ -17,8 +17,7 @@ namespace ChessFight.Game
         // Marks a display element whose text is already being watched (Display), so a second call adds no second watch.
         const string WatchClass = "disp-watched";
 
-        static Font display;
-        static bool displayTried;
+        static readonly Dictionary<string, Font> displays = new Dictionary<string, Font>();
         static readonly Dictionary<Script, Font> bodies = new Dictionary<Script, Font>();
 
         // The built-in LegacyRuntime font carries no Hangul, so take a Korean
@@ -40,35 +39,37 @@ namespace ChessFight.Game
             }
         }
 
-        // Black Han Sans (SIL OFL 1.1, Resources/Fonts with its licence), the menu
-        // design's title face. It carries the 2,350 common Hangul syllables; null
-        // if the file is missing, and then titles keep the body font.
-        public static Font DisplayFont
+        // R1193: the game's own typeface (Resources/Fonts/ChessFight-KR, -SC, -TC, -JP; drawn in Tools/ChessFightFont,
+        // Docs/Project/TYPEFACE.md), titles, buttons and big numbers in every language. It took over from Black Han
+        // Sans, whose line height it keeps. The face of the language shown; null if its file is missing, and then
+        // titles keep the body font.
+        public static Font DisplayFont => Face(DisplayGlyphs.FaceOf(Loc.Current.Script));
+
+        static Font Face(string name)
         {
-            get
-            {
-                if (display == null && !displayTried)
-                {
-                    displayTried = true;
-                    display = Resources.Load<Font>("Fonts/BlackHanSans-Regular");
-                    if (display == null) Debug.LogWarning("[ChessFight] 제목 글꼴(Resources/Fonts/BlackHanSans-Regular)을 찾지 못했습니다.");
-                }
-                return display;
-            }
+            if (name == null) return null;
+            if (displays.TryGetValue(name, out var font)) return font;
+            font = Resources.Load<Font>("Fonts/ChessFight-" + name);
+            if (font == null) Debug.LogWarning("[ChessFight] 제목 글꼴(Resources/Fonts/ChessFight-" + name + ")을 찾지 못했습니다.");
+            return displays[name] = font;
+        }
+
+        /// <summary>The display face that has every letter of the text (a Korean name in a Chinese lobby takes the Korean
+        /// one); null when none has, and the text is better drawn all in the body font.</summary>
+        public static Font DisplayFor(string text) => Face(DisplayGlyphs.FaceFor(text, Loc.Current.Script));
+
+        /// <summary>One of the game's display faces: it has a single, heavy weight, so never a fake bold on it.</summary>
+        public static bool IsDisplay(Font font)
+        {
+            if (font == null) return false;
+            foreach (var face in displays.Values) if (face == font) return true;
+            return false;
         }
 
         // Gives every element under `root` that has DisplayClass the display font.
         // Call again for elements added later (or use Display on each).
-        // R747: the display font for the language shown, null when Black Han Sans has not its letters (it has Hangul
-        // and plain Latin only): those titles keep the body font until each script has a display face of its own.
-        public static Font DisplayFace
-        {
-            get
-            {
-                var script = Loc.Current.Script;
-                return script == Script.Hangul || script == Script.Latin ? DisplayFont : null;
-            }
-        }
+        // R747: the display font for the language shown. Every language has one since R1193.
+        public static Font DisplayFace => DisplayFont;
 
         public static void ApplyDisplay(VisualElement root)
         {
@@ -103,7 +104,7 @@ namespace ChessFight.Game
             element.AddToClassList(WatchClass);
             element.style.unityFontStyleAndWeight = FontStyle.Normal;
             FaceFor(element);
-            // 11-23 (user, "권등떄이"): a text set later - a player's name - may have a letter Black Han Sans lacks, which
+            // 11-23 (user, "권등떄이"): a text set later - a player's name - may have a letter the face lacks, which
             // Unity would borrow alone from 맑은 고딕. The label then takes the body font whole; checked a few times a second
             // because setting Label.text sends no event.
             if (first && element is TextElement text)
@@ -118,13 +119,13 @@ namespace ChessFight.Game
             }
         }
 
-        // The display face, or the body font when the element's text has a letter the face lacks.
+        // The display face, another of the four that has the letters, or the body font when the element's text has a letter the face lacks.
         static void FaceFor(VisualElement element)
         {
-            var face = DisplayFace;
-            if (face == null) { element.style.unityFont = StyleKeyword.Null; return; }
+            if (DisplayFace == null) { element.style.unityFont = StyleKeyword.Null; return; }
             var text = element as TextElement;
-            element.style.unityFont = text == null || DisplayGlyphs.Covers(text.text) ? face : BodyFont;
+            var face = text == null ? DisplayFace : DisplayFor(text.text);
+            element.style.unityFont = face != null ? face : BodyFont;
         }
 
         // R625: editor captures only (PawnRushEditor/VersusSceneCapture): while set, a panel made here draws into this texture

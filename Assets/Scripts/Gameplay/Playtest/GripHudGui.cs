@@ -10,7 +10,7 @@ namespace ChessFight.Gameplay
     // "연타는 플레이어 위에 띄어도 괜찮고", then "연타 부분은 약간만 크게 해서 눈에 띌 만큼 하고 유니티에 넣어줘"): no plate,
     // no words and no pinch of the screen's edges any more.
     //   held     over this PC's own pawn's head (where its name tag sits, above the tag when it shows): a drawn mouse
-    //            with its left button lit and two tick marks, "연타" in Black Han Sans, gold, and the way-out bar under
+    //            with its left button lit and two tick marks, "연타" in the display face, gold, and the way-out bar under
     //            them. It pops in.
     //            R1155 (승규 님 12-23, "연타하는 맛"): every click answers at once, on this PC, before the host's meter comes
     //            back: the mouse is pressed down and tilts the other way each time, a ring and sparks fly off it, and the

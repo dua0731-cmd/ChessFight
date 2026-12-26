@@ -7,7 +7,7 @@ namespace ChessFight.Game
     /// <summary>
     /// R1010 (user 12-05, the Pawn Rush HUD canvas "A안 3차" https://claude.ai/artifact/MA4pUQkbvPq3RREdwJkpAz: "유니티에
     /// 넣어줘"): the lobby's look for the IMGUI match HUD - smoked glass inside a thin gold line (NetworkHud.uss design A),
-    /// gold kickers, Black Han Sans for numbers and titles, the lobby's chess icons, a drawn mouse and keyboard keys. Shared
+    /// gold kickers, the display face for numbers and titles, the lobby's chess icons, a drawn mouse and keyboard keys. Shared
     /// by the Pawn Rush standings, skill bar, stamina bar, grab cue and mini-game card. Everything is laid out on the
     /// canvas's 1280 x 720 and scaled by the screen's height (<see cref="Scale"/>); sizes passed in are pixels already
     /// scaled. Boxes are square ("폰러는 네모 박스로"), rounded only as much as the canvas's 4 px.
@@ -111,12 +111,11 @@ namespace ChessFight.Game
         /// <summary>The body font of the language shown.</summary>
         public static Font Body => RuntimePanels.BodyFont;
 
-        /// <summary>The display face (Black Han Sans) when it has every letter of <paramref name="text"/> and the language
-        /// shown uses it, else the body font.</summary>
+        /// <summary>The display face that has every letter of <paramref name="text"/>, else the body font.</summary>
         public static Font Display(string text)
         {
-            var face = RuntimePanels.DisplayFace;
-            return face != null && DisplayGlyphs.Covers(text ?? "") ? face : RuntimePanels.BodyFont;
+            var face = RuntimePanels.DisplayFor(text);
+            return face != null ? face : RuntimePanels.BodyFont;
         }
 
         public static GUIStyle Style(Font font, float size, TextAnchor anchor, bool bold)
@@ -130,7 +129,7 @@ namespace ChessFight.Game
             words.fontSize = Mathf.Max(1, Mathf.RoundToInt(size));
             words.alignment = anchor;
             // the display face has one weight; a fake bold on it smears
-            words.fontStyle = bold && font != RuntimePanels.DisplayFont ? FontStyle.Bold : FontStyle.Normal;
+            words.fontStyle = bold && !RuntimePanels.IsDisplay(font) ? FontStyle.Bold : FontStyle.Normal;
             return words;
         }
 
