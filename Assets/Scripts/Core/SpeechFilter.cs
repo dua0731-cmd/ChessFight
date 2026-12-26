@@ -256,8 +256,40 @@ namespace ChessFight.Network
             return text;
         }
 
-        // One syllable, one short word, or none: what a noise may be read as. TalkCry looks closer at the sound of these.
-        public static bool Stray(string text) => text.Length < 2 || (text.Length < 5 && Latin.IsMatch(text));
+        // One syllable, one short word, or none: what a noise may be read as.
+        public static bool Scrap(string text) => text.Length < 2 || (text.Length < 5 && Latin.IsMatch(text));
+
+        // Laughter written out, in any of its languages, and a row of open vowels: what a laugh and a scream may be read as.
+        static readonly Regex Ha = Make("[하허흐호히헤哈呵嘿嘻はひふへほハヒフヘホ]|h[aeiu]h?(?![aeiu])"),
+                              Open = Make("^[아어으악억윽하허흐호히헤啊呃哦嗯欧呜哎呀哇哈呵嘿嘻あいうえおんアイウエオンわワっッーはひふへほハヒフヘホaehou ]+$");
+
+        // How many syllables of laughter it is; 0 when there is anything else in it.
+        public static int Laughs(string text)
+        {
+            int n = 0;
+            return Ha.Replace(text, m => { n++; return ""; }).Trim() == "" ? n : 0;
+        }
+
+        // Too little to go by, so that TalkCry looks closer at the sound.
+        public static bool Stray(string text) => Scrap(text) || Open.IsMatch(text);
+
+        // Shouts that are drawn out, as they are written then.
+        static readonly string[] Called =
+        {
+            "야 야아아아!", "와 와아아아!", "오 오오오오!", "예 예에에에!", "노 노오오오!", "왜 왜애애애!",
+            "no nooooo!", "go gooooo!", "yeah yeaaah!", "yay yaaaay!", "yes yeeees!", "hey heeeey!", "wow woooow!", "bye byeeee!", "by byeeee!",
+            "不 不!!!", "快 快!!!", "跑 跑!!!", "走 走!!!", "滚 滚!!!",
+        };
+        // Scraps it writes for a scream in English that are words too.
+        static readonly Regex Screamed = Make("^(?:..?|yah|wah|hah|noh|nah|oah|the|okay|w[aeo]h|h[aeu]l)$");
+
+        // A single word over a long loud tone: drawn out, or as it is ("help!"). "" where it is no more than a scream.
+        public static string Drawn(string text)
+        {
+            foreach (string row in Called)
+                if (row.StartsWith(text + " ", StringComparison.OrdinalIgnoreCase)) return row.Substring(text.Length + 1);
+            return Latin.IsMatch(text) && !Screamed.IsMatch(text) ? text + "!" : "";
+        }
 
         // What the recogniser wrote, as it is shown. For a sound that is no word it may write a letter of another language
         // ("う" for a gasp, "크咳咳" for a snigger). `language`: the one it was told to listen for (SpeechReader.Open); "none":
@@ -270,6 +302,7 @@ namespace ChessFight.Network
             else if (language == "zh") text = NotChinese.Replace(text, " ");
             text = LooseEnd.Replace(LooseMiddle.Replace(Gaps.Replace(text, " ").Trim(), ""), "");
             if (language == "ko" && text.Length < 7) text = Heard(text);
+            if (language == "ko" && Open.IsMatch(text)) text = text.Replace(" ", "");   // "어 어 어 어"
             return Nothing.IsMatch(text) ? "" : text;
         }
     }

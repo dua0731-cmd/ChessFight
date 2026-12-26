@@ -13,7 +13,7 @@ namespace ChessFight.Network
         {
             public ushort Number;    // which utterance
             public string Text;      // as recognised, swears and all: SpeechFilter.Cover comes before anything leaves this PC
-            public Cry Cry;          // there was no word in it: what to show instead
+            public Cry Cry;          // there was no word in it: what to show where Text is empty
             public bool Last;        // nothing more comes for it
             public bool Shout;
         }
@@ -191,23 +191,16 @@ namespace ChessFight.Network
                     }
                     if (u == null) { wake.WaitOne(200); continue; }
                     string text = "";
-                    var cry = Cry.None;
                     if (count > u.Rate / 5)
                     {
                         var clock = System.Diagnostics.Stopwatch.StartNew();
-                        text = SpeechFilter.Tidy(reader.Read(sound, count, u.Rate, out string heard), language);
-                        if (SpeechFilter.Stray(text))
-                        {
-                            cry = TalkCry.Of(sound, count, u.Rate, heard, u.Shout, text != "", last, out bool tone);
-                            if (cry == Cry.None) cry = u.Cry;   // it stays one until there are words
-                            if (cry != Cry.None || !tone) text = "";
-                        }
-                        u.Cry = cry;
+                        string wrote = reader.Read(sound, count, u.Rate, out string heard);
+                        text = TalkCry.Shown(wrote, heard, language, sound, count, u.Rate, u.Shout, last, ref u.Cry);
                         took = clock.Elapsed.TotalSeconds;
                     }
                     lock (gate)
                     {
-                        said.Enqueue(new Saying { Number = u.Number, Text = text, Cry = cry, Last = last, Shout = u.Shout });
+                        said.Enqueue(new Saying { Number = u.Number, Text = text, Cry = u.Cry, Last = last, Shout = u.Shout });
                         if (last) rooms.Push(u.Sound);
                     }
                 }
@@ -239,30 +232,49 @@ namespace ChessFight.Network
     public enum Cry : byte { None, Laugh, Scream }
 
     // Told by how it goes: a scream is one long high tone, a laugh a row of short ones, a click or a hiss has no tone at all.
-    // The numbers lie between recordings and machine-made samples of cries and short words on one side, and sentences, sighs,
-    // breath and a thousand noises on the other (UI.md 16-1).
+    // The numbers lie between actors' laughs and screams (voices of three free games) on one side, and their other lines,
+    // sentences, sighs, breath and a thousand noises on the other (UI.md 16-1).
     public static class TalkCry
     {
         // A scream: the seconds its tone lasts, longer where a syllable was recognised in it; its pitch in Hz (men speak at 100
         // to 150, women at 180 to 250), unless it is loud.
         const double Holds = .5, HoldsOver = .8, High = 250;
+        // How much of it lies over 1 kHz, against what lies between 600 and 1100 Hz: an open mouth has its loudest tone there.
+        const double Wide = .3;
         // The share of a tone that may stand quite still. That of music, bells and engines does; no throat holds a pitch so well.
         const double Still = .75;
-        // A laugh: this many peaks in a row, so many seconds apart, the loudness down to this share between them.
+        // A laugh: this many peaks in a row, so many seconds apart, the loudness down to this share between them. Laughter of one
+        // breath goes on in a tone as long as a scream's and is told from it by shallower dips.
         const int Peaks = 4;
-        const double Nearest = .1, Farthest = .28, Dip = .35;
+        const double Nearest = .1, Farthest = .28, Dip = .35, Shallow = .45;
         // The first second of a sentence can go like a laugh: before this much of it, only one that is over is taken for one.
         const double Sure = 1.3;
         // No word is without a vowel, and no vowel is shorter than this.
         const double Vowel = .05;
 
-        // `heard`: the recogniser's own name for the sound. `loud`: louder than this person usually is. `word`: it wrote a
-        // syllable. `last`: nothing more comes. `tone`: somebody may have said that syllable.
-        public static Cry Of(float[] sound, int count, int rate, string heard, bool loud, bool word, bool last, out bool tone)
+        // One reading of an utterance as it is shown: words, a word drawn out, or "" (then `cry` says what else there is to
+        // show). `wrote` and `heard`: the recogniser's text and its own name for the sound. `cry`: what the utterance was
+        // taken for at the last reading, and now is.
+        public static string Shown(string wrote, string heard, string language, float[] sound, int count, int rate, bool loud, bool last, ref Cry cry)
+        {
+            string text = SpeechFilter.Tidy(wrote, language), plain = SpeechFilter.Tidy(wrote);
+            // Words; or those of a language the game does not listen for, which are nothing to show and no cry either.
+            if (!SpeechFilter.Stray(text) || (text == "" && !SpeechFilter.Stray(plain)))
+            {
+                cry = Cry.None;
+                return text;
+            }
+            var now = Of(sound, count, rate, heard, loud, plain, text != "", last, out bool tone);
+            if (now != Cry.None) cry = now;   // it stays one until there are words
+            return cry == Cry.Scream ? SpeechFilter.Drawn(text) : cry == Cry.None && tone ? text : "";
+        }
+
+        // `loud`: louder than this person usually is. `scrap`: the stray syllable that was written, in whatever language; `word`:
+        // it can be shown. `last`: nothing more comes. `tone`: somebody may have said it.
+        public static Cry Of(float[] sound, int count, int rate, string heard, bool loud, string scrap, bool word, bool last, out bool tone)
         {
             tone = false;
-            if (heard == "Laughter") return Cry.Laugh;
-            if (heard != "" && heard != "Speech") return Cry.None;   // breath, a cough, music
+            if (heard != "" && heard != "Speech" && heard != "Laughter") return Cry.None;   // breath, a cough, music
             var ear = new PieceEar(rate);
             var level = new List<float>();
             var pitch = new List<float>();   // 0 where there is no tone
@@ -296,16 +308,23 @@ namespace ChessFight.Network
                 else if (run > 0 && ++gap > 5) run = gap = 0;
             }
             tone = longest >= Vowel * 100;
-            if (!tone || still > steps * Still) return Cry.None;
-            if ((last || count > Sure * rate) && Row(level, pitch, top) >= Peaks) return Cry.Laugh;
+            int laughs = SpeechFilter.Laughs(scrap);
+            bool laughter = heard == "Laughter" || laughs > 2;
+            if (!tone || still > steps * Still) return laughter ? Cry.Laugh : Cry.None;
             tones.Sort();
-            bool screamed = longest >= (word ? HoldsOver : Holds) * 100 && (tones[tones.Count / 2] >= High || loud);
-            // Whoever cries out opens the mouth wide: most of it lies over 1 kHz, where instruments and animals have little.
-            return screamed && high > low && high > middle * .6 ? Cry.Scream : Cry.None;
+            // Whoever cries out opens the mouth wide: much of it lies over 1 kHz, where instruments and animals have little.
+            bool screamed = longest >= (word ? HoldsOver : Holds) * 100 && (tones[tones.Count / 2] >= High || loud) &&
+                            high > low && high > middle * Wide;
+            int row = Row(level, pitch, top, screamed || laughter ? Shallow : Dip);
+            if (laughter) return screamed && row < 2 ? Cry.Scream : Cry.Laugh;
+            // Four syllables that were read as such ("어 어 어 어") are no laugh.
+            bool may = laughs > 0 || SpeechFilter.Scrap(scrap);
+            if (may && row >= (laughs > 0 ? Peaks - 1 : Peaks) && (last || screamed || count > Sure * rate)) return Cry.Laugh;
+            return screamed ? Cry.Scream : Cry.None;
         }
 
         // The longest row of peaks that hold a tone and follow each other as those of a laugh do.
-        static int Row(List<float> level, List<float> pitch, double top)
+        static int Row(List<float> level, List<float> pitch, double top, double to)
         {
             int row = 0, best = 0, tones = 0, at = 0, before = 0;
             double peak = 0, dip = 0;
@@ -317,10 +336,10 @@ namespace ChessFight.Network
                 if (!rising)
                 {
                     if (l < dip) dip = l;
-                    else if (l > Math.Max(dip / Dip, top * .12)) { rising = true; peak = l; at = i; }
+                    else if (l > Math.Max(dip / to, top * .12)) { rising = true; peak = l; at = i; }
                 }
                 else if (l > peak) { peak = l; at = i; }
-                else if (l < peak * Dip)
+                else if (l < peak * to)
                 {
                     if (peak > top * .18)
                     {

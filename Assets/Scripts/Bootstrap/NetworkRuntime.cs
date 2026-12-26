@@ -536,7 +536,7 @@ namespace ChessFight.Game
             speech.Tick(Time.realtimeSinceStartupAsDouble);
             while (speech.Next(out var saying))
             {
-                string text = saying.Cry == Cry.Laugh ? Loc.T("ㅋㅋㅋㅋ") : saying.Cry == Cry.Scream ? Loc.T("으아아아!") : SpeechFilter.Cover(saying.Text);
+                string text = saying.Text != "" ? SpeechFilter.Cover(saying.Text) : saying.Cry == Cry.Laugh ? Loc.T("ㅋㅋㅋㅋ") : saying.Cry == Cry.Scream ? Loc.T("으아아아!") : "";
                 bool shout = saying.Shout || saying.Cry == Cry.Scream;
                 if (saying.Last) tally.Mine(text != "" || toldNumber == saying.Number);
                 // Nothing said in it (a cough, a key): nothing to end either.

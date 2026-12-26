@@ -8470,11 +8470,17 @@ public static class NetworkCoreTests
                     ("ko", "떨어졌 다", "떨어졌다"), ("ko", "세게 밀 었 네", "세게 밀었네"), ("ko", "잠깐 만 밀 지마", "잠깐만 밀지마"), ("ko", "비숍 이 맞 고 있 어", "비숍 이 맞고 있어"),
                     ("ko", "같이 가자", "같이 가자"), ("ko", "나 좀 살려 줘", "나 좀 살려 줘"), ("ko", "하는 게 낫지", "하는 게 낫지"),
                     ("ko", "크咳咳咳咳", "ㅋㅋㅋㅋㅋ"), ("ko", "크크크 그걸 놓쳐", "ㅋㅋㅋ 그걸 놓쳐"), ("ko", "야違", "야"), ("ko", "う", ""), ("ko", "<|Event_UNK|>", ""), ("ko", "뭐야 <|Speech|>", "뭐야"),
-                    ("ko", "그", ""), ("ko", "그거 봐", "그거 봐"), ("ko", "horse", "헐"), ("ko", "5", "오"), ("ko", "5 4 3", "5 4 3"), ("ko", "no", "노"), ("ko", "", ""),
+                    ("ko", "그", ""), ("ko", "그거 봐", "그거 봐"), ("ko", "horse", "헐"), ("ko", "하 하 하", "하하하"), ("ko", "아 어디 가", "아 어디 가"), ("ko", "5", "오"), ("ko", "5 4 3", "5 4 3"), ("ko", "no", "노"), ("ko", "", ""),
                     ("en", "the", ""), ("en", "the end", "the end"), ("en", "y", ""), ("en", "horse", "horse"), ("en", "no", "no"), ("en", "야 go", "go"), ("zh", "嗯", ""), ("zh", "你好", "你好"), ("none", "привет", ""), ("ko", null, "") })
                     Check(SpeechFilter.Tidy(written, language) == shown, language + " [" + written + "] became [" + SpeechFilter.Tidy(written, language) + "]");
-                foreach (string scrap in new[] { "", "야", "go", "wait" }) Check(SpeechFilter.Stray(scrap), "worth a closer look: " + scrap);
-                foreach (string words in new[] { "야호", "run away", "이리 와", "right" }) Check(!SpeechFilter.Stray(words), "words: " + words); });
+                foreach (string scrap in new[] { "", "야", "go", "wait", "아하", "하하하", "아 어 어", "ha ha ha", "哈哈哈哈", "ああ" }) Check(SpeechFilter.Stray(scrap), "worth a closer look: " + scrap);
+                foreach (string words in new[] { "야호", "run away", "이리 와", "right", "아 진짜", "하지마", "你好吗" }) Check(!SpeechFilter.Stray(words), "words: " + words);
+                foreach (var (text, laughs) in new[] { ("하하하", 3), ("하 하", 2), ("haha", 2), ("ha ha ha", 3), ("hah", 1), ("哈哈哈哈", 4), ("ははは", 3), ("아하", 0), ("하지마", 0), ("hat", 0), ("", 0) })
+                    Check(SpeechFilter.Laughs(text) == laughs, text + " is " + SpeechFilter.Laughs(text) + " syllables of laughter");
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                Check(!SpeechFilter.Stray(string.Concat(Enumerable.Repeat("haha", 500)) + "x") && SpeechFilter.Laughs(string.Concat(Enumerable.Repeat("haha", 500))) == 1000 && clock.ElapsedMilliseconds < 500, "a very long laugh is looked through at once");
+                foreach (var (said, shown) in new[] { ("야", "야아아아!"), ("노", "노오오오!"), ("no", "nooooo!"), ("help", "help!"), ("不", "不!!!"), ("아", ""), ("으", ""), ("oh", ""), ("the", ""), ("", "") })
+                    Check(SpeechFilter.Drawn(said) == shown, "drawn out [" + said + "] is [" + SpeechFilter.Drawn(said) + "]"); });
             Test("R1193 a laugh and a scream are told from words, breath, clicks and music", () => {
                 const int rate = 48000;
                 var random = new Random(3);
@@ -8493,8 +8499,8 @@ public static class NetworkCoreTests
                     }
                     return x;
                 }
-                Cry Told(float[] x, string heard = "Speech", bool loud = false, bool word = false, bool last = true) => TalkCry.Of(x, x.Length, rate, heard, loud, word, last, out _);
-                bool Toned(float[] x, string heard = "Speech") { TalkCry.Of(x, x.Length, rate, heard, false, true, true, out bool tone); return tone; }
+                Cry Told(float[] x, string heard = "Speech", bool loud = false, bool word = false, bool last = true) => TalkCry.Of(x, x.Length, rate, heard, loud, word ? "아" : "", word, last, out _);
+                bool Toned(float[] x, string heard = "Speech") { TalkCry.Of(x, x.Length, rate, heard, false, "아", true, true, out bool tone); return tone; }
 
                 double Held(double t) => Math.Min(1, t * 20);
                 var scream = Throat(1.2, Held, t => 420 + 40 * t, 1300, .02);
@@ -8516,6 +8522,28 @@ public static class NetworkCoreTests
                 Check(Told(laugh.Take(rate / 2).ToArray()) == Cry.None, "two or three syllables are none");
                 Check(Told(Throat(3, t => Ha(t, .5), t => 300, 900, .02)) == Cry.None, "nor is a dog barking twice a second");
                 Check(Told(new float[rate], "Laughter") == Cry.Laugh, "what the recogniser calls one");
+                // Laughter of one breath: the tone goes on, only its loudness goes up and down.
+                var giggle = Throat(1.2, t => .7 - .3 * Math.Cos(2 * Math.PI * t / .16), t => 420, 1300, .02);
+                Check(Told(giggle) == Cry.Laugh && Told(giggle, word: true) == Cry.Laugh, "a laugh in one breath is no scream");
+                Check(Told(scream, "Laughter") == Cry.Scream && Told(giggle, "Laughter") == Cry.Laugh && Told(laugh, "Laughter") == Cry.Laugh, "one long high tone is a scream, whatever the recogniser calls it");
+
+                // What is shown, reading after reading.
+                var cry = Cry.None;
+                string Shown(string wrote, float[] x, string language = "ko", bool loud = false) => TalkCry.Shown(wrote, "Speech", language, x, x.Length, rate, loud, true, ref cry);
+                Check(Shown("", scream) == "" && cry == Cry.Scream, "a scream without a word");
+                Check(Shown("아 잠깐만", scream) == "아 잠깐만" && cry == Cry.None, "words take it back");
+                Check(Shown("야", scream) == "야아아아!" && cry == Cry.Scream && Shown("야", shortOne) == "야아아아!", "a word drawn out, and it stays so");
+                cry = Cry.None;
+                Check(Shown("야", shortOne) == "야" && cry == Cry.None, "a short one is as it was said");
+                Check(Shown("하하하", laugh) == "" && cry == Cry.Laugh, "laughter written out is a laugh");
+                foreach (var (language, wrote) in new[] { ("none", "you should not have done that"), ("none", "たとかのチャーわ"), ("ko", "你好吗"), ("en", "안녕하세요") })
+                {
+                    cry = Cry.Laugh;
+                    Check(Shown(wrote, laugh, language) == "" && cry == Cry.None, "words of a language nobody listens for are no laugh: " + wrote);
+                }
+                Check(Shown("ハハハハ", laugh, "none") == "" && cry == Cry.Laugh, "but laughter is, in every language");
+                cry = Cry.None;
+                Check(Shown("어 어 어 어", laugh) == "어어어어" && cry == Cry.None, "four syllables in a row are no laugh: " + cry);
 
                 float[] Hiss(double seconds, Func<double, double> loud) => Enumerable.Range(0, (int)(seconds * rate)).Select(i => (float)((random.NextDouble() - .5) * loud((double)i / rate))).ToArray();
                 Check(Told(Hiss(1, t => 1 - t)) == Cry.None, "breath");
