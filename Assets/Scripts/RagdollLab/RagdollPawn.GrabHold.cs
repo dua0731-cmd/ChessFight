@@ -90,6 +90,17 @@ namespace ChessFight.RagdollLab
             ArmsPass(holds ? on : null, dt);
         }
 
+        /// <summary>
+        /// The part of the held one that this hand has: with the other hand carrying it (HoldAt), the part that one has. This hand only lies on it
+        /// then (Lie), maybe on a hand of it, and the whole throw of a click (StruggleClick) went into that hand: the body hung still while the hand
+        /// whipped about at 20 m/s, and where it met the captor's chest both went down.
+        /// </summary>
+        internal Collider HeldPart(PawnHand hand)
+        {
+            PawnHand other = hand == handL ? handR : handL;
+            return !hand.Pivots && other.Pivots && PawnIn(other) == PawnIn(hand) ? other.HeldCollider : hand.HeldCollider;
+        }
+
         static Collider SkinOf(Rigidbody part)
         {
             foreach (Collider c in part.GetComponentsInChildren<Collider>())
