@@ -2,7 +2,7 @@
 
 ## R1195 · 퀸의 E: 행차에서 팔방 밀치기로 (2026-12-27, 프로토콜 그대로, 작업 브랜치 `claude/queen-ring-shove`, 사용자 Unity · Steam 미확인)
 
-**Core · 모의 세션 시험과 컴파일을 아직 돌리지 않았다**(만든 클라우드에 mono와 .NET이 없음). 합치기 전에 `Tools/run-tests-linux.sh --compile`이나 `Tools/Test-NetworkCore.ps1` · `Test-NetworkCompile.ps1`을 먼저 돌린다.
+AI 자동 점검(2026-12-27, 클라우드, 사람이 해 본 것 아님): Core 385 · 모의 세션 279 통과, 리눅스 컴파일에 main에 없던 오류 없음. Unity에서는 켜 보지 않았다.
 
 | # | 볼 것 | 어디서 | 결과 |
 |---|---|---|---|
