@@ -79,6 +79,8 @@ namespace ChessFight.PawnRush.Editor
             new Shot("chamber", V(8f, 16f, 142f), V(-20f, 12.5f, 158f), 72f, .05f), new Shot("lane", V(-7.5f, 11.2f, 24f), V(-5f, 10.5f, 60f), 62f),
             // as the game's camera follows a piece: up the first chest; back over the robe, whose lamp shines from the gate
             new Shot("run", V(-7.5f, 10.1f, 18.4f), V(-7.5f, 8.3f, 25f), 78f), new Shot("south", V(.4f, 15.4f, 157f), V(0f, 12.6f, 147f), 78f),
+            // jewels and glass from near by
+            new Shot("crown", V(-5.6f, 11.6f, 66.5f), V(-7.5f, 9.6f, 76.8f), 48f), new Shot("bottle", V(-6f, 11.2f, 125.4f), V(-12.2f, 9.9f, 131.4f), 40f),
         };
 
         // -rwPawns: in which picture, where (its foot is put on what lies under it), which way it looks (degrees from north), of which side.

@@ -11,6 +11,7 @@ import glb as G
 import numpy as np
 import tone as C
 from PIL import Image
+from scipy import ndimage
 from where import FLECKS, GLB
 
 import soup as S
@@ -231,14 +232,74 @@ def jewel(base, pearl, places):
         tint = np.clip(light, 0.05 if k == "ruby" else 0.6, 2.5)[..., None] ** keep * C.linear(np.array(to))
         if k == "ruby":
             x, y = places[..., 0], places[..., 1]
-            (x0, x1), (y0, y1) = np.nanpercentile(x[on], (1, 99)), np.nanpercentile(y[on], (1, 99))
-            u, v = np.nan_to_num((x - x0) / (x1 - x0) * 2 - 1), np.nan_to_num((y - y0) / (y1 - y0) * 2 - 1)
-            glow = np.clip(1.15 - np.hypot(u / 0.75, (v + 0.62) / 0.62), 0, 1) ** 1.3
-            shade = (1 - 0.45 * np.clip((v + 0.1) / 0.9, 0, 1)) * (1 - 0.5 * np.clip((np.hypot(u, v) - 0.72) / 0.28, 0, 1))
-            tint = tint * shade[..., None] + glow[..., None] * C.linear(np.array((232, 80, 100)))
+            tint = aglow(tint, np.nan_to_num(across(x, x[on])), np.nan_to_num(across(y, y[on])))
         out += m[..., None] * tint
         how += m[..., None] * np.float32([metal, rough_, k == "ruby"])
     return C.srgb8(out), (np.clip(how, 0, 1) * 255 + 0.5).astype(np.uint8)
+
+
+def across(a, own):
+    """-1 .. 1 from one end of a stone to the other"""
+    lo, hi = np.nanpercentile(own, (1, 99))
+    return (a - lo) / (hi - lo) * 2 - 1
+
+
+def aglow(tint, u, v):
+    """a ruby's colour at a place on it, u across and v up it: dark above and at its edge, a glow below"""
+    glow = np.clip(1.15 - np.hypot(u / 0.75, (v + 0.62) / 0.62), 0, 1) ** 1.3
+    shade = (1 - 0.45 * np.clip((v + 0.1) / 0.9, 0, 1)) * (1 - 0.5 * np.clip((np.hypot(u, v) - 0.72) / 0.28, 0, 1))
+    return tint * shade[..., None] + glow[..., None] * C.linear(np.array((232, 80, 100)))
+
+
+# where the rubies of the other pieces are, by their colour as in STUFF: the iron's came out as brick, the bottle's rubber bulb is nearly as red as its stones
+RUBIES = {"iron": (345, 374, 0.60, 1.01, 0.30, 1.01), "bottle": (343, 366, 0.80, 1.01, 0.25, 1.01), "crown": (325, 372, 0.35, 1.01, 0.25, 1.01)}
+
+
+def rubies(piece, base, new, how, places):
+    """every ruby of a piece painted as the tiara's, whose look dy liked so much (2026-12-26), each by its own place and size: (colour, what it is)"""
+    on = share(C.hsv(base), RUBIES[piece]) * ~np.isnan(places[..., 0])
+    if piece == "crown":  # not the velvet in it, which is as red: only what is set into the gold's own skin (kit.crown)
+        r, y = np.nan_to_num(np.hypot(places[..., 0], places[..., 2])), np.nan_to_num(places[..., 1] * 50).astype(int)
+        on *= r > np.array([np.percentile(r[y == k], 99) if (y == k).any() else 0 for k in range(y.max() + 1)])[y] - 0.05
+    m = on > 0.5
+    spots = places[m]
+    cells = ((spots - spots.min(0)) / 0.015).astype(int)
+    grid = np.zeros(cells.max(0) + 1, bool)
+    grid[tuple(cells.T)] = True
+    which = ndimage.label(grid, np.ones((3, 3, 3)))[0][tuple(cells.T)]
+    tint, found = np.zeros(spots.shape, np.float32), 0
+    for k, n in zip(*np.unique(which, return_counts=True)):
+        own = which == k
+        p = spots[own] - spots[own].mean(0)
+        face = np.linalg.eigh(np.cov(p.T) if n > 3 else np.eye(3))[1][:, 0]  # the way the stone looks
+        up = np.float32([0, 1, 0]) if abs(face[1]) < 0.85 else np.float32([0, 0, 1])
+        up = up - (up @ face) * face
+        u, v = p @ np.cross(up, face), p @ up
+        flat = min(np.ptp(u), np.ptp(v)) < 1e-4
+        tint[own] = C.linear(np.array(JEWEL["ruby"][0])) if flat else aglow(C.linear(np.array(JEWEL["ruby"][0])), across(u, u), across(v, v))
+        found += n > 150
+    print("   rubies   %4.1f %%, %d stones" % (100 * m.mean(), found))
+    out, what = C.linear(new), how.astype(np.float32)
+    out[m] += (tint - out[m]) * on[m][:, None]
+    what[m] += (np.float32(JEWEL["ruby"][1:3] + (0,)) * 255 - what[m]) * on[m][:, None]
+    return C.srgb8(out), (what + 0.5).astype(np.uint8)
+
+
+def glass(base, new, places, turns):
+    """the scent bottle's rose glass as in the concept art: through its upper half one sees the dark room, below the lamps' light gathers in the scent; every facet shows
+    another part of the room (turns: the way each place looks), and their edges are bright"""
+    y, light = np.nan_to_num(places[..., 1], nan=9.0), C.linear(base).mean(-1)
+    on = share(C.hsv(base), STUFF["rose"][0]) * (y < 0.62)  # over that: the rubber bulb, nearly of the same colour
+    deep = np.clip((y / 0.57 - 0.28) / 0.5, 0, 1)
+    deep = deep * deep * (3 - 2 * deep)
+    x, u, z = np.moveaxis(np.nan_to_num(turns), -1, 0)
+    facet = 0.5 + 0.5 * np.sin(11.0 * x + 5.0 * u + 1.0) * np.cos(9.0 * z - 4.0 * u)
+    seen = ~np.isnan(places[..., 0])
+    round_it = ndimage.gaussian_filter(light * seen, 14) / np.maximum(ndimage.gaussian_filter(seen.astype(np.float32), 14), 1e-3)
+    edge = np.clip((light / np.maximum(round_it, 1e-4) - 1.10) / 0.35, 0, 1)
+    colour = C.linear(np.array((246, 156, 138))) * (1 - deep[..., None]) + C.linear(np.array((146, 80, 100))) * deep[..., None]
+    colour = colour * (0.72 + 0.55 * facet + 0.9 * edge)[..., None]
+    return C.srgb8(C.linear(new) * (1 - on[..., None]) + colour * on[..., None])
 
 
 def share(seen, w):
@@ -553,6 +614,12 @@ def raw(name):
         new, how = jewel(base, on_pearls(places, pearls), places)
     else:
         new, how = dressed(base, stuffs, rest, metal)
+    if name in RUBIES:
+        new, how = rubies(name, base, new, how, where(s, *base.shape[:2]))
+    if name == "bottle":
+        face = np.cross(s.P[:, 1] - s.P[:, 0], s.P[:, 2] - s.P[:, 0])
+        face = np.repeat((face / np.maximum(np.linalg.norm(face, axis=-1, keepdims=True), 1e-12))[:, None], 3, 1)
+        new = glass(base, new, where(s, *base.shape[:2]), where(S.Soup(face, s.N, s.UV), *base.shape[:2]))
     if name == "drape":
         new = bleached(base, new)
     if name == "maid":
