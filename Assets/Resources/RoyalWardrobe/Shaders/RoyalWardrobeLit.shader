@@ -14,7 +14,7 @@
 //                              tiara's look the user liked on 12-26 ("보석 쉐이더가 엄청 예뻤고"); and its far facets send the room back
 //                              once more, each facet another part of it, so that stones and scent bottles glitter as one walks past
 //   polished wood              has a little more of a mirror than paint and cloth do: shellac
-//   polished floors            show the room's lamps as streaks toward the one who looks, as wax on marble does
+//   polished floors            show the closets' lamps as streaks toward the one who looks, as wax on marble does
 //   chandeliers, wall lights   stand in the light of their own candles, which hang too close to them to be lights of the game: _EmissionColor.
 //                              Wax and cloth take it as they are, brass shows it only where it mirrors what is over it
 //   fine gold                  gets duller where its relief is finer than the screen's points, so that it does not flicker
@@ -99,6 +99,7 @@ Shader "ChessFight/Royal Wardrobe/Lit"
             float4 _RwTune;             // x: the bounced light's strength (0: no pictures), y: how much darker nooks dull a reflection, z: velvet, w: jewels
             float4 _RwRobeWay, _RwRobeLight; // the lamp for the robe on the ironing board and its irons: the way to it (world), w: how much less they take of the chandeliers; what falls from it (rgb), a: lit
             float4 _RwCloth;            // the robe on the ironing board, x: more sheen on a fold's crest, y: how dark its foot is; freshly ironed, z: how much of the room it mirrors, w: how much paler it is
+            float4 _RwCrest;            // rgb: how much warmer the sheen on a fold's crest is than the cloth
             float _RwHigh;              // above this height (world) a light is a chandelier
 
             // Lit's own, and in the place of the probes' light, which this room has no use for, how the robe's cloth lies there (RoyalWardrobeRobe.dye).
@@ -307,6 +308,7 @@ Shader "ChessFight/Royal Wardrobe/Lit"
                 half away = 1.0h - facing;
                 // the ends of a pile's threads are paler than its depth
                 skin.velvet = lerp(surface.albedo, sqrt(surface.albedo), 0.5h) * (kind.x * away * away * away * (half)_RwTune.z * (1.0h + crest * (half)_RwCloth.x) * (1.0h - 0.7h * satin));
+                skin.velvet *= lerp(half3(1.0, 1.0, 1.0), (half3)_RwCrest.rgb, crest);
                 skin.most = rcp(max(_SpecColor.x * _SpecColor.x, 0.01h));
                 // enamel (.2) has only a stone's clear skin: no light from behind comes through it, as it does through stones (1) and pearls (.3)
                 skin.inside = sqrt(surface.albedo) * (kind.y * smoothstep(0.2h, 0.28h, kind.y) * facing * (half)_RwTune.w);
@@ -426,7 +428,8 @@ Shader "ChessFight/Royal Wardrobe/Lit"
             #endif
 
             #if defined(_ADDITIONAL_LIGHTS)
-                if (floors && n.y > 0.8h) skin.wax = _SpecColor.y * (half)_RwStreak.z * (0.15h + 0.85h * away * away);
+                // The closets' lamps alone run out into streaks: the great ones cast shadows, and those would cut hard shapes into a glow that wide.
+                half waxed = floors && n.y > 0.8h ? _SpecColor.y * (half)_RwStreak.z * (0.15h + 0.85h * away * away) : 0.0h;
                 uint pixelLightCount = GetAdditionalLightsCount();
                 #if USE_CLUSTER_LIGHT_LOOP
                 [loop] for (uint lightIndex = 0; lightIndex < min(URP_FP_DIRECTIONAL_LIGHTS_COUNT, MAX_VISIBLE_LIGHTS); lightIndex++)
@@ -442,7 +445,9 @@ Shader "ChessFight/Royal Wardrobe/Lit"
                 LIGHT_LOOP_BEGIN(pixelLightCount)
                     Light light = GetAdditionalLight(lightIndex, inputData, shadowMask, ao);
                     #if defined(_LIGHT_LAYERS)
-                    if ((light.layerMask & 16u) != 0u) light.color *= (half)max(_RwAir.w, 1.0);
+                    bool closets = (light.layerMask & 16u) != 0u;
+                    if (closets) light.color *= (half)max(_RwAir.w, 1.0);
+                    skin.wax = closets ? waxed : 0.0h;
                     if (IsMatchingLightLayer(light.layerMask, layers))
                     #endif
                     {
