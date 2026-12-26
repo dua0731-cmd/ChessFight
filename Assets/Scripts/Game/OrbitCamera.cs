@@ -198,7 +198,8 @@ namespace ChessFight.Game
 
         void LateUpdate()
         {
-            float dt = Time.unscaledDeltaTime;
+            // (a film steps the game by a fixed time a picture, however long that picture takes: BotRunFilm. In the game captureDeltaTime is 0.)
+            float dt = Time.captureDeltaTime > 0f ? Time.captureDeltaTime : Time.unscaledDeltaTime;
             var widenTo = Widen != null && target != null && !FreeFly ? Widen(target.position) : Vector2.zero;
             widened = Vector2.Lerp(widened, widenTo, 1f - Mathf.Exp(-WidenEase * dt));
             // R710 (승규 "마우스 스크롤로 조절 못하게"): in a widened place the wheel does nothing and the camera stands at

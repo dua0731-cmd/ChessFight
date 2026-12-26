@@ -9,6 +9,9 @@
 #
 # The section's own end (the keep's plain front, a grey box behind the exit) goes when this court stands there: its gate is
 # built three metres nearer, so that the exit is the gate's inner side. The ward stands sixteen metres over the bailey.
+#
+# R1153 (12-26): the rampart has its models now (RookRampartDressing). Their last building, which stood where this gate does,
+# goes too, the bridge's rails end with their posts before the gate, and the stone here has the colour of theirs.
 import math
 
 import numpy as np
@@ -538,14 +541,19 @@ def layout(parts):
                 hi = min(z + r * b, 0.) if x < 20 else z + r * b
                 bodies.append({"name": "Citadel tower", "min": [round(s * x - r * a, 2), low, round(z - r * b, 2)], "max": [round(s * x + r * a, 2), top + 2., round(hi, 2)], "shade": .25})
     stone = "PawnRushCourts/Materials/PRC_CastleStone"
-    materials = [{"slot": "PRC_FortStone", "file": stone, "tint": [.93, .93, .97]}, {"slot": "PRC_FortTrim", "file": stone, "tint": [1.05, 1.03, 1.02]},
-                 {"slot": "PRC_FortDeep", "file": stone, "tint": [.70, .69, .72]}, {"slot": "GC_gate_blue", "file": "PawnRushGardenConcept/Materials/GC_gate_blue", "tint": [1.0, .92, .84]},
-                 {"slot": "PieceBody", "file": stone, "tile": [2.], "tint": [1.06, 1.05, 1.04]},
+    # (the castle stone's picture is peach; the rampart's is a whitish ivory grey, as JY asked: these make the one the other's
+    # mean colour, linear .74 .68 .54, the trim a tenth lighter, the plinths six tenths of it. PRC_FortFlags*: court_materials.py)
+    materials = [{"slot": "PRC_FortStone", "file": stone, "tint": [.98, 1.12, 1.27]}, {"slot": "PRC_FortTrim", "file": stone, "tint": [1.02, 1.16, 1.31]},
+                 {"slot": "PRC_FortDeep", "file": stone, "tint": [.78, .885, 1.01]}, {"slot": "GC_gate_blue", "file": "PawnRushGardenConcept/Materials/GC_gate_blue", "tint": [1.0, .92, .84]},
+                 {"slot": "PieceBody", "file": stone, "tile": [2.], "tint": [1.03, 1.18, 1.33]},
                  {"slot": "z3_flag_banner", "file": cloth + "PRC_StableBanner"}, {"slot": "z3_flag_gold", "file": "PawnRushCarriageYard/Materials/RCY_Gold"}]
     for i in range(1, 6):
         materials += [{"slot": "z3_flag_banner_%03d" % i, "file": cloth + "PRC_StableBanner"}, {"slot": "z3_flag_gold_%03d" % i, "file": "PawnRushCarriageYard/Materials/RCY_Gold"}]
     return {"id": COURT, "place": "성채 안마당", "indoor": False, "materials": materials, "pieces": pieces, "bodies": bodies, "lamps": lamps, "banners": hung, "flags": flags,
-            "opens": ["RR keep W", "RR keep E", "RR keep door lintel", "RR keep under the door"],
+            "opens": ["RR keep W", "RR keep E", "RR keep door lintel", "RR keep under the door",
+                      # the models' last building (castle/inner, castle/flat)
+                      "keep", "keep arch", "keep rear", "keep rear arch", "keep way", "keep tower 1", "keep tower 2", "keep back", "keep rear back", "keep walk"],
+            "trims": [{"name": "keep bridge walk", "to": 0.}, {"name": "keep bridge", "to": -2.6}],
             "pennant": {"at": [12., 14.05, 23.2], "width": 2.6, "height": 1.7}, "floor": floor, "signPost": {"model": MODEL, "part": "SignPost"}, "shade": P.SHADE, "skies": P.SKIES}
 
 
