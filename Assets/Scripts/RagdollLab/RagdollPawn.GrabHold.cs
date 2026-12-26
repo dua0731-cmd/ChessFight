@@ -48,7 +48,7 @@ namespace ChessFight.RagdollLab
                 return;
             }
             gripInHeld = hand.HeldBody.transform.InverseTransformPoint(middle);
-            gripSlides = true;
+            gripSlides += Time.deltaTime;
         }
 
         /// <summary>It has just taken hold of this one, by the head, out of a leap: from above. (A PC that only draws the two goes by the height alone.)</summary>
@@ -64,7 +64,7 @@ namespace ChessFight.RagdollLab
 
         bool PullsAgainst(RagdollPawn on) => Vector3.Dot(Flat(input.move), Flat(on.input.move)) <= -0.1f;
 
-        bool gripSlides;
+        float gripSlides;                   // s of play that the drawing's last word on where the mitten lies is good for: as long as its frame
         float headOut;                      // s that the head of the one held has been on its way out of the hand
         const float HeadOutMost = 1.5f, HeadOutTilt = 10f;   // s; degrees
         const float GripSlideRate = 2f;     // m/s
@@ -80,9 +80,9 @@ namespace ChessFight.RagdollLab
             if (part != null && on != null && System.Array.IndexOf(on.bodies, part) >= 0)
                 hand.HoldAt(bodies[(int)BodyId.Chest], gripInChest, part, SkinOf(part), gripInHeld, p);
             bool holds = on != null && hand.Pivots;
-            if (holds && gripSlides)
+            if (holds && gripSlides > 0f)
                 hand.Slide(gripInHeld, (hand.HeldBody != on.bodies[(int)BodyId.Head] ? GripSlideRate : gripInHeld.y > hand.HeldAt.y ? HeadUpRate : HeadDownRate) * dt);
-            gripSlides = false;
+            gripSlides = holds ? Mathf.Max(0f, gripSlides - dt) : 0f;
             // (Bent down to the hand that glides down over its head it is on its way up yet: nothing pulls it over again before that is done.)
             headOut = holds && HeadSlips(on) && (hand.HeldBody == on.bodies[(int)BodyId.Head] || headOut > 0f && on.HipsTilt > HeadOutTilt) ? headOut + dt : 0f;
             if (headOut > 0f && headOut < HeadOutMost) on.heldRising = Mathf.Max(on.heldRising, 2f * dt);
