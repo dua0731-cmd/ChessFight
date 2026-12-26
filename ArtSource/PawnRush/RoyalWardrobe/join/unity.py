@@ -178,7 +178,7 @@ def fbx(path, objects):
         embed_textures=False,
         colors_type="LINEAR",
     )
-    meta(path, MODEL_META, isReadable=0)
+    meta(path, MODEL_META)  # readable, as on the other maps: a build takes the camera's walls from them (CameraShells)
     folders(path)
     print("%-26s %7d triangles in %3d models, %5.1f MB" % (path[len(GAME) + 8 :], sum(n.values()), len(n), os.path.getsize(here) / 1e6), flush=True)
     return n

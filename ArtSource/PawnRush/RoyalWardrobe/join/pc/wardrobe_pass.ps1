@@ -1,15 +1,21 @@
 # R1154 (royal wardrobe): borrows the shared Unity copy for a commit of the work branch, lays the models and pictures over it that are not in the repository, runs
 # one Unity job there, and gives the copy back exactly as it was found (its branch, its commit and its changed files, all checked by their hashes). After the rook
 # rampart's rampart_pass.ps1 (R1153).
-#   powershell -NoProfile -ExecutionPolicy Bypass -File wardrobe_pass.ps1 -Run take|put|open|shots|check|jpg|state|back -Pass 1 [-Commit <sha>] [-Only w1,w2] [-Tries tries.txt] [-Layers]
+#   powershell -NoProfile -ExecutionPolicy Bypass -File wardrobe_pass.ps1 -Run take|put|open|shots|check|clip|bots|build|built|jpg|state|back -Pass 1 [-Commit <sha>] [-Only w1,w2] [-Tries tries.txt] [-Layers]
 # take: write down and keep what the copy holds, then stand it on the commit; once more with another commit later on
 # put: unpack pass<N>_*.zip of this folder; open: let Unity compile and import
 # shots: pictures in Play (RoyalWardrobePlayShots): of the places -Only or of all; -Tries: under other light, as that file of this folder says; -Layers: every kind of
 #   lamp by itself, in linear light, to be mixed outside; -Grey: the grey box; -Pawns: with white and black pawns in them; -Time <n>: how long a picture takes, the middle one of n;
 #   -Sounds: no pictures, but which sounds begin when
-# check: the course's own checks (RoyalWardrobeValidation); jpg: a run's pictures once more as one file to send (shots does it by itself): out\pass<N>\<Name>.zip
+# check: the course's own checks (RoyalWardrobeValidation: as built, then in Play); clip: where the follow camera sees into a model, without and with its own walls
+#   (CameraShells), every -Cell metres; bots: twelve pawns cross the course (RoyalWardrobeBotTest);
+# build: the game itself (a release build) with this commit, moved to -Builds as <day>-<Name>-<time>, with a shortcut that starts it on DirectX 11 (on DirectX 12 this
+#   Unity can close by itself); built: that game, without its Steam file, photographs bots on their way through the wardrobe (what the Editor draws, a build can still
+#   lose: a shader's variants, a model that cannot be read);
+# jpg: a run's pictures once more as one file to send (shots does it by itself): out\pass<N>\<Name>.zip
 param(
-    [Parameter(Mandatory = $true)][ValidateSet('take', 'put', 'open', 'shots', 'check', 'jpg', 'state', 'back')][string]$Run,
+    [Parameter(Mandatory = $true)][ValidateSet('take', 'put', 'open', 'shots', 'check', 'clip', 'bots', 'build', 'built', 'jpg', 'state', 'back')][string]$Run,
+    [string]$Job = '',  # a mode by its name for a queue that was started before it knew that mode: check -Job clip
     [string]$Pass = '1',
     [string]$Commit = '',
     [string]$Only = '',
@@ -21,10 +27,15 @@ param(
     [switch]$Pawns,
     [switch]$Sounds,
     [int]$Minutes = 25,
+    [string]$Cell = '1',
+    [string]$Seed = '5001',
+    [string]$At = '2,8,14,20,28,36,44,54,64,76,88,100,115,130,145,165',  # built: the seconds of the race when another bot is looked at
+    [string]$Builds = 'C:\Users\trews\OneDrive\Desktop\chess5555\Builds',
     [string]$Root = 'C:\Users\trews\OneDrive\Desktop\chess5555\ChessFight',
     [string]$Copy = 'C:\cf-pr5\ChessFight'
 )
 $ErrorActionPreference = 'Stop'
+if ($Job) { $Run = $Job }
 # Started from PowerShell 7, Windows PowerShell gets 7's folder of commands and then does not find its own (Get-FileHash).
 if ($PSVersionTable.PSVersion.Major -lt 6) { $env:PSModulePath = "$env:ProgramFiles\WindowsPowerShell\Modules;$env:SystemRoot\System32\WindowsPowerShell\v1.0\Modules" }
 try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }  # without a console there is nothing to set
@@ -38,7 +49,13 @@ $own = '^(Assets/Resources/RoyalWardrobe(Sfx)?(\.meta$|/)|Assets/Art/RoyalWardro
 New-Item -ItemType Directory -Force -Path $out | Out-Null
 
 function Free { [math]::Round((Get-PSDrive C).Free / 1GB, 2) }
-function Say([string]$t) { $line = (Get-Date -Format 'HH:mm:ss') + ' ' + $t; Write-Host $line; Add-Content -LiteralPath (Join-Path $out 'pass.txt') -Value $line -Encoding UTF8 }
+function Say([string]$t) {  # the note may be open in somebody's window: tried again, never a reason to stop
+    $line = (Get-Date -Format 'HH:mm:ss') + ' ' + $t
+    Write-Host $line
+    foreach ($try in 1..20) {
+        try { Add-Content -LiteralPath (Join-Path $out 'pass.txt') -Value $line -Encoding UTF8 -ErrorAction Stop; return } catch { Start-Sleep -Milliseconds 250 }
+    }
+}
 # git with its messages as plain lines; a failure stops the script.
 function Git-Copy([string[]]$what) {
     $old = $ErrorActionPreference
@@ -90,6 +107,16 @@ function Take([string]$from, [string]$to) {
         Copy-Item -Path (Join-Path $source '*') -Destination $to -Recurse -Force
     } else { Say ('nothing at ' + $from) }
 }
+# What a tool has written into a folder of the copy's Logs since then; whatever lay there before stays and is nobody's of this run.
+function Take-New([string]$from, [string]$to, [datetime]$since) {
+    New-Item -ItemType Directory -Force -Path $to | Out-Null
+    Get-ChildItem -LiteralPath $to -File | Remove-Item -Force
+    $source = Join-Path $Copy $from
+    if (Test-Path -LiteralPath $source) { Get-ChildItem -LiteralPath $source -File | Where-Object { $_.LastWriteTime -ge $since } | Copy-Item -Destination $to -Force } else { Say ('nothing at ' + $from) }
+}
+function Tell([string]$report, [int]$most) {
+    if (Test-Path -LiteralPath $report) { Get-Content -LiteralPath $report -Encoding UTF8 -TotalCount $most | ForEach-Object { if ($_.Length -gt 600) { $_.Substring(0, 600) } else { $_ } } } else { Say ('no ' + (Split-Path $report -Leaf)) }
+}
 # One file to send of what a run made: its pictures as jpg, its layers (exr) and its report.
 function Pack([string]$run) {
     Add-Type -AssemblyName System.Drawing, System.IO.Compression, System.IO.Compression.FileSystem
@@ -103,7 +130,7 @@ function Pack([string]$run) {
     try {
         foreach ($f in Get-ChildItem -LiteralPath $from -File) {
             if ($f.Extension -ne '.png') {
-                $null = [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($z, $f.FullName, $f.Name, 'NoCompression')
+                $null = [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($z, $f.FullName, $f.Name, $(if ($f.Extension -in '.txt', '.csv', '.log', '.json') { 'Optimal' } else { 'NoCompression' }))
                 continue
             }
             $image = [System.Drawing.Image]::FromFile($f.FullName)
@@ -218,9 +245,112 @@ switch ($Run) {
         Write-Output ('exit ' + $code)
     }
     'check' {
-        $code = Run-Unity 'check' @('-executeMethod', 'ChessFight.PawnRush.Editor.RoyalWardrobeValidation.RunBatch')
-        Select-String -LiteralPath (Join-Path $out 'unity_check.log') -Encoding UTF8 -Pattern 'FAIL|PASS' | ForEach-Object { $_.Line.Trim() } | Select-Object -Last 60
+        $began = Get-Date
+        $codes = @(Run-Unity 'check_edit' @('-executeMethod', 'ChessFight.PawnRush.Editor.RoyalWardrobeValidation.RunEditBatch'))
+        $codes += Run-Unity 'check_play' @('-executeMethod', 'ChessFight.PawnRush.Editor.RoyalWardrobeValidation.RunPlayBatch', '-wardrobeNoCapture')
+        Take-New 'Logs\RoyalWardrobeValidation' (Join-Path $out 'check') $began
+        foreach ($report in 'wardrobe_edit.txt', 'wardrobe_play.txt') { Tell (Join-Path $out ('check\' + $report)) 200 }
+        Write-Output ('exit ' + ($codes -join ' and '))
+    }
+    'clip' {
+        $Minutes = [math]::Max($Minutes, 28)  # the tool itself gives up after 25
+        $began = Get-Date
+        $job = @('-executeMethod', 'ChessFight.PawnRush.Editor.PawnRushCameraClip.RunBatch', '-ccMaps', 'RoyalWardrobe', '-ccPictures', '10', '-ccCell', $Cell)
+        $codes = @(Run-Unity 'clip_before' ($job + '-ccNoBlockers'))
+        $codes += Run-Unity 'clip_after' $job
+        Take-New 'Logs\CameraClip' (Join-Path $out 'clip') $began
+        Pack 'clip'
+        foreach ($report in 'RoyalWardrobe_noblock.txt', 'RoyalWardrobe.txt') { Tell (Join-Path $out ('clip\' + $report)) 40 }
+        Write-Output ('exit ' + ($codes -join ' and '))
+    }
+    'bots' {
+        $began = Get-Date
+        $code = Run-Unity 'bots' @('-executeMethod', 'ChessFight.PawnRush.Editor.RoyalWardrobeBotTest.RunPlayBatch', '-wardrobeBotRuns', '1', '-wardrobeBotNoCapture')
+        Take-New 'Logs\RoyalWardrobeBots' (Join-Path $out 'bots') $began
+        Pack 'bots'
+        Tell (Join-Path $out 'bots\report.txt') 120
         Write-Output ('exit ' + $code)
+    }
+    'build' {
+        Nobody-There
+        if (-not (Test-Path -LiteralPath $ticket)) { throw 'The copy has not been taken (-Run take).' }
+        if ((Free) -lt 14) { throw ('Only ' + (Free) + ' GB free on C:, a build takes 6 and leaves a cache of its own') }
+        $Minutes = [math]::Max($Minutes, 40)  # the first one of a copy compiles every shader
+        $made = Join-Path $Copy 'Builds\ReleaseTest'
+        $aside = $made + '_aside_' + (Get-Date -Format 'MMdd_HHmm')
+        $another = Test-Path -LiteralPath $made
+        if ($another) { Move-Item -LiteralPath $made -Destination $aside; Say ('another build stood in the copy: it waits in ' + $aside) }
+        $good = $false
+        $code = 1
+        $began = Get-Date
+        try {
+            $code = Run-Unity 'build' @('-quit', '-executeMethod', 'ChessFight.Editor.NetworkSetup.BuildRelease')
+            $good = $code -eq 0 -and (Test-Path -LiteralPath (Join-Path $made 'ChessFight.exe')) -and (Test-Path -LiteralPath (Join-Path $made 'steam_appid.txt'))
+            if ($good -and ((Get-Content -LiteralPath (Join-Path $made 'ChessFight_Data\boot.config') -Encoding UTF8) -match 'player-connection')) { Say 'boot.config names this PC: a development build?'; $good = $false }
+            if ($good) {
+                Get-ChildItem -LiteralPath $made -Directory | Where-Object { $_.Name -match 'DoNotShip|DontShip' } | Remove-Item -Recurse -Force
+                $to = Join-Path $Builds ((Get-Date -Format 'MM.dd') + '-' + $Name + '-' + (Get-Date -Format 'HHmm'))
+                New-Item -ItemType Directory -Force -Path $Builds | Out-Null
+                Move-Item -LiteralPath $made -Destination $to
+                Set-Content -LiteralPath (Join-Path $out 'build.txt') -Value $to -Encoding UTF8
+                $link = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $to 'start_dx11.lnk'))
+                $link.TargetPath = Join-Path $to 'ChessFight.exe'
+                $link.Arguments = '-force-d3d11'
+                $link.WorkingDirectory = $to
+                $link.Save()
+                $words = -join (0xC5EC, 0xAE30, 0xB85C, 0x20, 0xCF1C, 0xAE30 | ForEach-Object { [char]$_ })  # "start here", for a reader of Korean; this file stays in English letters
+                Rename-Item -LiteralPath (Join-Path $to 'start_dx11.lnk') -NewName ($words + ' (DirectX 11).lnk')
+                $files = @(Get-ChildItem -LiteralPath $to -Recurse -File)
+                Say ('the build: ' + $to + ', ' + $files.Count + ' files, ' + [math]::Round(($files | Measure-Object Length -Sum).Sum / 1GB, 2) + ' GB, ' + [int]((Get-Date) - $began).TotalSeconds + ' s, C: ' + (Free) + ' GB free')
+            } else {
+                Say ('no build, exit ' + $code)
+                $log = Join-Path $out 'unity_build.log'
+                if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log -Tail 40 -Encoding UTF8 }
+            }
+        } finally {
+            if ($another) {
+                if (Test-Path -LiteralPath $made) { Move-Item -LiteralPath $made -Destination ($made + '_failed_' + (Get-Date -Format 'MMdd_HHmm')) }
+                Move-Item -LiteralPath $aside -Destination $made
+            }
+        }
+        Write-Output ('exit ' + $(if ($good) { 0 } elseif ($code) { $code } else { 1 }))
+    }
+    'built' {
+        $game = (Get-Content -LiteralPath (Join-Path $out 'build.txt') -Encoding UTF8 -TotalCount 1).Trim()
+        $folder = Join-Path $out 'built'
+        $film = Join-Path $folder 'film'
+        $player = Join-Path $out 'built_player'  # hard links to the build's files but steam_api64.dll: Steam shall not see a test as somebody playing
+        foreach ($old in $folder, $player) { if (Test-Path -LiteralPath $old) { Remove-Item -LiteralPath $old -Recurse -Force } }
+        New-Item -ItemType Directory -Force -Path $film | Out-Null
+        foreach ($f in Get-ChildItem -LiteralPath $game -Recurse -File) {
+            if ($f.Name -eq 'steam_api64.dll') { continue }
+            $to = Join-Path $player $f.FullName.Substring($game.Length + 1)
+            New-Item -ItemType Directory -Force -Path (Split-Path $to -Parent) | Out-Null
+            New-Item -ItemType HardLink -Path $to -Target $f.FullName | Out-Null
+        }
+        $list = Join-Path $folder 'moments.txt'
+        $cuts = @($At -split ',' | ForEach-Object { $_.Trim() })
+        $moments = @('-100 ' + $cuts[0] + ' W1') + @(for ($i = 0; $i -lt $cuts.Count; $i++) { '{0} {1} W{2}' -f $cuts[$i], $(if ($i + 1 -lt $cuts.Count) { $cuts[$i + 1] } else { 99999 }), (1 + $i % 3) })  # without a gap: BotFilm does not find its camera again once it is off
+        [System.IO.File]::WriteAllLines($list, [string[]]$moments)
+        $arguments = @('-force-d3d11', '-screen-fullscreen', '0', '-screen-width', '1280', '-screen-height', '720', '-botFilm', ('"' + $film + '"'), '-botFilmList', ('"' + $list + '"'), '-botMatch', 'pawnrush', '-botMatches', '1',
+            '-botSeed', $Seed, '-botTeamSize', '6', '-botBrain', 'route', '-botHostBench', '300', '-botMaxMatchSeconds', '900', '-botWayPartial', '-botRecord', '0', '-noPlayRecord', '-botOnlineSize', '-botPilot', 'late_3-4', '-botFrame', '60',
+            '-botOut', ('"' + $folder + '"'), '-logFile', ('"' + (Join-Path $folder 'player.log') + '"'))
+        $began = Get-Date
+        $p = Start-Process -FilePath (Join-Path $player 'ChessFight.exe') -ArgumentList $arguments -PassThru
+        $null = $p.Handle
+        $done = $p.WaitForExit(12 * 60000)
+        if (-not $done) { Say 'the game did not end by itself after 12 minutes: closed'; & taskkill.exe /PID $p.Id /T /F | Out-Null; $p.WaitForExit() }
+        $pictures = @(Get-ChildItem -LiteralPath $film -Filter '*.jpg')
+        Say ('the build ran the wardrobe: ' + [int]((Get-Date) - $began).TotalSeconds + ' s, exit ' + $(if ($done) { $p.ExitCode } else { 'closed' }) + ', pictures: ' + $pictures.Count)
+        Select-String -LiteralPath (Join-Path $folder 'player.log') -Encoding UTF8 -Pattern 'Exception|Shader|error|Missing' | ForEach-Object { $_.Line.Trim() } | Select-Object -Unique | Select-Object -First 25 | ForEach-Object { Say ('  LOG ' + $_) }
+        foreach ($f in $pictures) {  # a run leaves thousands: the first and the hundred and twentieth of every moment
+            if ($f.Name -match '_00(001|120)\.jpg$') { Move-Item -LiteralPath $f.FullName -Destination (Join-Path $folder ('film_' + $f.Name)) } else { Remove-Item -LiteralPath $f.FullName -Force }
+        }
+        foreach ($f in Get-ChildItem -LiteralPath $film -File) { Move-Item -LiteralPath $f.FullName -Destination (Join-Path $folder ('film_' + $f.Name)) }
+        Pack 'built'
+        Remove-Item -LiteralPath $player -Recurse -Force  # the links only: the build keeps its files
+        Say ('files of the build: ' + @(Get-ChildItem -LiteralPath $game -Recurse -File).Count)
+        Write-Output ('exit ' + $(if ($done) { $p.ExitCode } else { 99 }))
     }
     'jpg' { Pack $Name }
     'back' {

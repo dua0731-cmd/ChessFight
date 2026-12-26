@@ -296,10 +296,11 @@ fixed("terraces", (0, 0, 8.5), ("RW gallery( .*)?", "RW storey \\d base", "RW do
 def terraces_back():
     """what the top gallery stands on, seen from the lanes, with the two housings behind its closets. About the gallery's north edge on the ground"""
     out = put(panelled(30.0, 0.0, 7.2, rows=2, n=12), turn=180.0) + put(nose(30.0, 7.2), turn=180.0)
-    for x in (-3.5, 3.5):
-        out += put(panelled(4.4, 4.6, 7.2, n=2) + nose(4.4, 7.2), (x, 0, -1.45), turn=180.0)
+    for s in (-1, 1):
+        x, a, b = 3.5 * s, *sorted((1.3 * s, 4.4 * s))  # from |x| 4.4 on the lane's board lies on it: that has the floor there
+        out += put(panelled(4.4, 4.6, 7.2, n=2), (x, 0, -1.45), turn=180.0) + put(nose(3.0, 7.2), (2.8 * s, 0, -1.45), turn=180.0)
         out += put(panelled(1.45, 4.6, 7.2, n=1), (x - HALF, 0, -0.725), turn=-90.0) + put(panelled(1.45, 4.6, 7.2, n=1), (x + HALF, 0, -0.725), turn=90.0)
-        out += [("walnut", level(x - HALF, x + HALF, -1.45, 0, 4.6, "walnut", up=False)), ("marble_cream", level(x - HALF, x + HALF, -1.45, 0, 7.2, "marble_cream"))]
+        out += [("walnut", level(x - HALF, x + HALF, -1.45, 0, 4.6, "walnut", up=False)), ("marble_cream", level(a, b, -1.45, 0, 7.2, "marble_cream", at=(x - HALF, -1.45)))]
     return out
 
 
@@ -320,7 +321,7 @@ for _s, _x in (("W", -7.5), ("E", 7.5)):
 
 def roof_door():
     """the trapdoor in a gallery, 2.36 x .84 m, hinged on its edge x = 0 (it lies toward -x), its top y 0: its panelled side looks down into the closet"""
-    out = use("hatch", at=(-1.2, 0, 0))
+    out = use("hatch", at=(-1.2, -0.015, 0), size=0.975)  # a little inside the board over it, so that neither flickers
     return out + board(-2.38, -0.02, -0.1, 0.0, -0.42, 0.42, "walnut", 0.03, hide="d")
 
 

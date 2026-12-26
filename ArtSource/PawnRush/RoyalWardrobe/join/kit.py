@@ -683,8 +683,11 @@ def table(s):
 
 @piece(3000, 520, 1024, 256, calm=3.0, lacquer=0.45)
 def iron(s):
-    """its nose to the north (- z): 5.3 m long, 2.7 wide, 3.1 high; its zero: the sole's middle"""
-    return fit(T.turned(s, -90), wide=2.7, deep=5.3, tall=3.1)
+    """its nose to the north (- z): 5.3 m long, 2.7 wide, 3.1 high; its zero: the sole's middle. It came with its ruby on one side of the handle: from the brass posts' necks
+    upwards that side is taken twice"""
+    s = fit(T.turned(s, -90), wide=2.7, deep=5.3, tall=3.1)
+    half = s.cut(1, 1.65, 1).cut(0, 0.0, -1)
+    return heap([s.cut(1, 1.65, -1), half, half.mirrored()])
 
 
 BULB = 2.37  # how far behind the tip of its nozzle the middle of the scent bottle's squeeze bulb lies

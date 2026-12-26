@@ -85,7 +85,7 @@ while (((Get-Date) - $idle).TotalHours -lt 6) {
     $end = $false
     foreach ($line in @(Get-Content -LiteralPath $list -Encoding UTF8 -ErrorAction SilentlyContinue)) {
         if ($line.Trim() -eq 'end') { $end = $true; break }
-        if ($line -match '^\s*(\d+)\s+(take|put|open|shots|check|jpg|state|back)((\s+[\w\-.,/]+)*)\s*$' -and -not $done[$Matches[1]]) { $next = @($Matches[1], $Matches[2], $Matches[3].Trim()); break }
+        if ($line -match '^\s*(\d+)\s+(take|put|open|shots|check|clip|bots|build|built|jpg|state|back)((\s+[\w\-.,/]+)*)\s*$' -and -not $done[$Matches[1]]) { $next = @($Matches[1], $Matches[2], $Matches[3].Trim()); break }
     }
     if ($next) {
         $number, $mode, $more = $next
