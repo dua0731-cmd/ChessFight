@@ -36,6 +36,13 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 ## 0. 최근 기록 (최근 열 개 안팎)
 
+> **R1193 · 2026-12-26 · 전체 음성 채팅: 상대편에게는 기물 목소리로 들리고, 한 말은 기물 머리 위 말풍선으로 뜬다 (코드 · 소리 재료 · 번역 · 시험 · 문서, 프로토콜 v113 그대로, 시험판, `claude/project-thread-qjzebg`에만 있고 main에는 없음, 승규 님 확인 전, 사용자 Unity · Steam 미확인):** dy 20:30 "1번이랑 3번 둘 다 보고 싶어. 일단 이 게임의 전체 음성 채팅 이 되도록 해야 하고, 이 기능도 설정에서 변경할 수 있게 해야 해.", 20:31 "말풍선도 같이 해. … 다음 빌드는 그거 넣어서 뽑아 줘."
+> - **무엇:** 말하면 같은 경기의 모두가 듣는다. 파티와 팀은 전처럼 원래 목소리로, 나머지는 말한 사람의 기물이 내는 목소리로(감정 옹알이 또는 체스 톡톡, 듣는 사람이 고름). 한 말은 말한 사람의 PC에서 글자로 바뀌고 욕은 체스 기물 그림으로 가려진 뒤에 보내져 말풍선으로 뜬다. 켜고 끄기와 고르기는 설정 → 소리 → 음성 채팅의 "전체 음성 채팅". 연습장에서도 되고, 혼자 있으면 내 말풍선만 뜬다 → [UI §16-1](Docs/Architecture/UI.md).
+> - **갈라진 곳:** 새 붙잡기(R1155 ③)가 든 `claude/project-thread-b40ojy`의 `17040fb6a`. 목소리만 main에 넣을 때는 제목이 R1193인 커밋만 가져간다.
+> - **음성 인식 파일 여섯(약 240 MB)은 저장소에 없다.** 빌드한 뒤 `ChessFight_Data/StreamingAssets/Speech`에 넣는다(dy의 PC `C:\cf-aitxma\speech`, 받는 곳은 [UI §16-1](Docs/Architecture/UI.md)). 없으면 말풍선에 점 세 개만 뜨고 나머지는 그대로 된다.
+> - **정식으로 넣기 전에 바꿀 것:** ① 지금은 진짜 목소리가 상대 PC까지 가서 그 PC가 기물 목소리로 바꾼다. 고친 게임이라면 진짜 목소리를 들을 수 있으니 말하는 PC에서 바꿔 보내게 한다 ② SenseVoiceSmall의 라이선스를 유료 판매 전에 다시 본다 ③ 기보지에서 상대편 음소거는 코드에 있지만 12-26 빌드에는 없다.
+> - 점검(AI 자동, 사용자 확인 아님): Core 389 · 모의 세션 283 통과, Unity 빌드 컴파일 통과, 음성 인식은 dy의 PC에서 게임 밖 시험으로 한 문장 0.05초. 말풍선 모양은 진짜 그리는 코드를 게임 화면 그림 위에 돌려서 봤다. 진짜 마이크, 사람 둘, 게임 안의 모습은 아무도 안 봤다. 볼 것은 [VALIDATION R1193](Docs/Network/VALIDATION.md).
+
 > **R1120 · R1121 · R1122 · R1123 · 2026-12-26(밤) · 새 맵 넷을 main에 합침: 1-6 왕실 얼음 연못 · 1-7 왕실 동물원 · 2-7 왕실 연금술실 · 2-8 왕실 세공실 (새 구간 넷 · 문서, 프로토콜 v112 → v113, 초안 구간, 사용자 Unity · Steam 미확인):** 사용자 "채인지스 작업 한 거 전체 커밋 푸쉬 해주고 쓰레기 파일은 걸러 그리고 여태 작업한 4개 맵 main에 병합해줘".
 > - **들어온 것:** `seoungtest`(`c7c195a1d`)에서 만든 네 맵 전부. 얼음 연못 · 동물원 · 세공실은 모델 · 연출 · 물 · 조명까지, 세공실은 소리 일부까지 있고, **연금술실은 아직 회색 상자**다. 모두 `drafts`라 무작위 매치에는 나오지 않고 방 생성의 "코스"에서 고를 때만 나온다. 만든 기록의 원문은 [기록 보관 R1120 ~ R1123](Docs/Archive/HANDOFF_LOG_R1120_R1123.md).
 > - **모든 PC가 새 빌드(v113)여야 만난다.** 동물원의 구간 상태가 43바이트가 됐다(코끼리 · 악어 · 게 · 오랑우탄이 방장을 따름).
@@ -307,11 +314,12 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 ## 3. 진행 중인 일과 다음 할 일
 
-다음 새 요청은 **R1192**부터 기록한다(R1185는 `claude/project-thread-mfinoz`가, R1190은 `claude/project-thread-3dxsij`가 쓴다. R1173, R1175 ~ R1181은 `develop`에서 왔고 main에 있다)(R1170과 R1171은 dy 쪽 브랜치도 쓰고 있어 건너뛴다). 다른 세션이 먼저 가져가는 일이 잦으니 쓰기 직전에 §0 맨 위와 REQUIREMENTS 맨 위를 다시 본다. dy 쪽에서 이어지는 일은 새 번호를 받지 않고 이미 가진 R1151 · R1152 · R1155 · R1156 · R1159에 날짜와 함께 적는다(main과 두 번 겹쳤다). **main 밖에서 이미 쓰는 번호:** R1170 대연회장 새 조명(main의 R1170은 소드 파이트 매칭 영상이다. 이번 빌드에서는 빼고 브랜치 `claude/project-thread-8ltvj4`에 보관, dy 12-24).
+다음 새 요청은 **R1194**부터 기록한다(R1192는 다른 브랜치가, R1193은 `claude/project-thread-qjzebg`의 전체 음성 채팅이 쓴다. R1185는 `claude/project-thread-mfinoz`가, R1190은 `claude/project-thread-3dxsij`가 쓴다. R1173, R1175 ~ R1181은 `develop`에서 왔고 main에 있다)(R1170과 R1171은 dy 쪽 브랜치도 쓰고 있어 건너뛴다). 다른 세션이 먼저 가져가는 일이 잦으니 쓰기 직전에 §0 맨 위와 REQUIREMENTS 맨 위를 다시 본다. dy 쪽에서 이어지는 일은 새 번호를 받지 않고 이미 가진 R1151 · R1152 · R1155 · R1156 · R1159에 날짜와 함께 적는다(main과 두 번 겹쳤다). **main 밖에서 이미 쓰는 번호:** R1170 대연회장 새 조명(main의 R1170은 소드 파이트 매칭 영상이다. 이번 빌드에서는 빼고 브랜치 `claude/project-thread-8ltvj4`에 보관, dy 12-24).
 줄마다의 원문(고칠 숫자의 자리, 되돌리는 법, 지난 결정)은 [기록 보관 §3](Docs/Archive/HANDOFF_LOG_R966_R1144.md)에서 R 번호로 찾는다.
 
 ### 3-1. 먼저 할 일
 
+- **R1193 전체 음성 채팅(dy 쪽, `claude/project-thread-qjzebg`)**: 12-26 저녁 회의에서 두 번째 빌드로 해 본다(dy). 해 본 사람의 말을 듣고 고친 뒤, dy가 넣기로 하고 승규 님이 확인하면 main에 넣는다. 그 전에 §0 R1193의 "정식으로 넣기 전에 바꿀 것" 셋. 볼 것은 [VALIDATION R1193](Docs/Network/VALIDATION.md).
 - **R1155 붙잡기(dy 쪽, `claude/project-thread-b40ojy`)**: 뻗는 팔과 닿는 손은 main에 있고, 다시 만든 힘과 움직임은 이 브랜치에만 있다(12-26 20:13, §0의 R1155 ③). 12-26 저녁 회의에서 이 브랜치로 뽑은 빌드로 해 본다(dy). [VALIDATION R1155(12-26) 표](Docs/Network/VALIDATION.md)를 보며 해 본 사람의 말을 듣고 고친 뒤, 승규 님이 확인하면 main에 넣는다. **넘어지는 것을 막지도 억지로 시키지도 않고, 버둥거리는 동작을 새로 만들지 않고, 팔을 늘이지 않는다(dy).**
 - **R1183 보안:** 출시 · 심사 빌드를 뽑기 전에 [SECURITY §4 체크리스트](Docs/Project/SECURITY.md)를 본다(`TestSwitch`, `steam_appid.txt`). 깃허브 설정(§6)은 저장소 주인이 한다. 첫 제출에서 순위를 빼는 일(§4-1)은 사용자가 하라고 하면 한다. 순위 서버(§5)는 순위를 여는 때에 정한다. 이 일은 12-25에 main에 푸시했다. 처음 번호 R1173이 `develop`의 수로 정원 일과 겹쳐 R1183으로 바꿨다. **SECURITY 문서는 아직 git에 없다**(저장소가 공개인데 못 막은 약점이 적혀 있어, 승규 PC에만 두고 사용자에게 물어 봄).
 - **R1159 ② ③ 눈싸움 조준, 눈사람, 파묻어 굴리기, 눈의 느낌:** main에 있다(12-26, R1191). 연습장 방 버전이 5라 전 빌드와 같은 연습장에서 만나지 않는다. 볼 것은 [VALIDATION R1159 ②와 ③](Docs/Network/VALIDATION.md).
@@ -327,7 +335,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 - **R1131 독수리 구간 스킵**: 사용자가 코스 시험 F6으로 데리러 오기 · 머리 위 잡기 · 벽 부수기를 타 보고 피드백([VALIDATION R1131 (8) ~ (13)](Docs/Network/VALIDATION.md)). PC 배치 점검은 `Tools/Run-CourseEagle.ps1`(원격 세션, 19차까지 봄, v110은 20차 전). 남은 것은 [설계 §10](Docs/PawnRush/PAWN_RUSH_COURSE_EAGLE.md) 끝(서재의 한 다리, 읽기 꺼진 모델은 안 잘림, 부수는 프레임). 12-26 main에 합침(R1188).
 - **R1126 국왕 집무실(안 A)**: 메인 기획자가 여섯 군데 고친 판을 다시 달려 본다(특히 기송관). 이 안으로 가면 플레이타임(어림 110 ~ 140초, 목표 150 ~ 180초)을 맞추고, `KingsCabinetValidation` · 봇 `SmartBot.Cabinet` · `CabinetLightLeakCheck` · 쉬운 길 · 모델링 메모를 새 구조에 맞추고, 구조 A · B의 안 쓰는 코드를 걷어 낸다.
 - **R1191로 12-26에 먼저 들어온 넷(옷방 · 룩 성벽길 · 연습장의 눈 · 붙잡기 팔):** 승규 님이 볼 것은 이 맵들 밖에도 걸리는 셋이다: 카메라 셈 `CameraSight.Entered`, 공용 빛 파일 다섯, `SectionCourt`의 `trims`. 하나만 빼는 법은 §0 R1191.
-- **main 밖에 남은 dy 쪽 브랜치**(dy가 넣자고 하고 승규 님이 확인한 뒤에 합친다): 대연회장 새 조명 R1170 `claude/project-thread-8ltvj4`(dy 12-24 "좋긴한데 이번엔 뺄게". 그 조명의 공용 파일 다섯은 옷방 R1154와 함께 12-26에 main에 들어왔고, 대연회장의 새 조명 자체는 아직 밖에 있다), 다시 만드는 붙잡기 R1155 `claude/project-thread-b40ojy`(팔 위치 수정만 12-26에 main에 들어왔다). 스킬이 부딪치면 [작업 계획 1-2](Docs/Project/WORKPLAN_UI_BOTS_STEAM.md), 봇은 [BOTS "JY 브랜치와 합칠 때"](Docs/Network/BOTS.md). 봇 코드를 고치면 `PawnRushBotRunner.Update`와 `HostedUpdate`를 함께 고친다. 심사판의 움직임 기록과 로그 공유 방침은 승규 님께 먼저 확인한다.
+- **main 밖에 남은 dy 쪽 브랜치**(dy가 넣자고 하고 승규 님이 확인한 뒤에 합친다): 대연회장 새 조명 R1170 `claude/project-thread-8ltvj4`(dy 12-24 "좋긴한데 이번엔 뺄게". 그 조명의 공용 파일 다섯은 옷방 R1154와 함께 12-26에 main에 들어왔고, 대연회장의 새 조명 자체는 아직 밖에 있다), 다시 만드는 붙잡기 R1155 `claude/project-thread-b40ojy`(팔 위치 수정만 12-26에 main에 들어왔다), 전체 음성 채팅과 말풍선 R1193 `claude/project-thread-qjzebg`(붙잡기 브랜치 위에서 만든 시험판). 스킬이 부딪치면 [작업 계획 1-2](Docs/Project/WORKPLAN_UI_BOTS_STEAM.md), 봇은 [BOTS "JY 브랜치와 합칠 때"](Docs/Network/BOTS.md). 봇 코드를 고치면 `PawnRushBotRunner.Update`와 `HostedUpdate`를 함께 고친다. 심사판의 움직임 기록과 로그 공유 방침은 승규 님께 먼저 확인한다.
 - **R1177 대계단**: 대계단을 달려 보고 왼쪽 우회로의 길이와 난이도, 천장의 밝기를 정한다. 길이는 `StairHallVault.Wall`의 서쪽 끝(-6), 낙하는 `ChandelierSchedule.Landing()`. 이 값을 바꾸면 봇 길(`detour_routes.py`)과 프로토콜도 함께.
 - **봇 시험**은 F12(장애물 시각을 온라인 크기로)를 켜고도 한 번 돌린다.
 
@@ -492,6 +500,7 @@ Prototype의41개 C# 파일은7개 asmref로 기존 어셈블리에 속한다.
 | 순위 · Steam 순위표 | [UI §3-3](Docs/Architecture/UI.md) → [DECISIONS U22 · U23](Docs/Project/DECISIONS.md) | 화면 `NetworkHudView.Ranking` · Core `Ranking` · Game `Rankings` · Bootstrap `SteamLeaderboards` |
 | 채팅 · 친구 1:1 대화 | [UI §9 · §9-1](Docs/Architecture/UI.md#9-채팅-r61-2026-09-30) → [SESSION §9](Docs/Network/SESSION.md) | `ChatBox` · `FriendChatWindow` · `RuntimePanels.ChatFace` · Core `FriendChat` · `ChatCommands` · `ChatFilter` · `SteamFriendChat` · `ChatRouter` · `Tools/Run-ChatTypingCheck.ps1`(R1166) |
 | 음성 채팅 | [UI §16](Docs/Architecture/UI.md) | Core `Voice.cs` · `SteamVoice` · `VoicePlayback` · `VoiceHud` · 시험 `VoiceFlowTests` · `Tools/Run-VoiceCheck.ps1`(R1168) |
+| 전체 음성 채팅 · 기물 목소리 · 말풍선(R1193, 작업 브랜치) | [UI §16-1](Docs/Architecture/UI.md) | Core `PieceVoice` · `SpeechToText` · `SpeechReader` · `SpeechFilter` · `Voice.cs`(`BubbleWire`) · `SteamVoice` · Game `SpeechBubbles` · `SpeakingPieces` · `VoicePlayback` · RagdollLab `SpeakingPiece` · 시험 `Tests/Speech/SpeechCheck.cs` |
 | 설정 창 | [UI §12](Docs/Architecture/UI.md) | `SettingsWindow` · `GameSettings` · 배경 `SettingsBackdrop`(코드로 그림, R77 · R1167) |
 | 메뉴 소리 · 게임 나가기 | [UI §3-2 · §12-1](Docs/Architecture/UI.md) → [DECISIONS U21](Docs/Project/DECISIONS.md) | `MenuSound` · `NetworkHudView.Sound` · `ArtSource/Lobby/UiSound` |
 | 경기 BGM · 동작 효과음 | [경기 오디오](Docs/PawnRush/PAWN_RUSH_AUDIO.md) | `PawnRushRoundMusic` · `SectionSoundGate` · `PawnRushStepSfx` · `SwordFightMusic` · `ArtSource/PawnRush/{Music,Sfx}` |
