@@ -48,6 +48,7 @@ class Kitchen(W.Passage):
     end = 45.34                         # the kitchen's own front wall stands z 45.3 .. 46.6
     half, band = 1.3, .2
     to = 46.75
+    beneath = FLAG
 
     def runner(self):
         W.Passage.runner(self)
@@ -135,6 +136,12 @@ class Kitchen(W.Passage):
 
     def ceiling(self):
         self.barrel([BOARD1 + .6, self.end - .24], 5, STONE, BRICK, None, rib=(.44, .22), purlin=(.02, .01), rosette=False)
+        # a row of dressed stones before the kitchen's own lintel, whose picture is drawn far too large on three blocks
+        q, F = self.q, facing("s", 45.49)
+        x = np.array([-6.6, -5.1, -3.75, -2.35, -.62, .62, 2.35, 3.75, 5.1, 6.6])
+        for i, (a, b) in enumerate(zip(x, x[1:])):
+            key = i == 4
+            q.cbox(F, a + .015, b - .015, 5.0, 6.08, 0., .19 + .06 * key, STONE, .05, skip="b", puff=.22, moss=0.)
 
     def door(self):
         """The ring light over the last bay."""
@@ -157,7 +164,12 @@ class Kitchen(W.Passage):
 
     def sill(self):
         W.Passage.sill(self)
-        self.q.panel(facing("up", -.07), -38.4, 17.5, 45.75, 47.6, STONE, cut=8.)         # (the kitchen's floor stops a hand short of its own front wall)
+        # the doorstep on both sides of the mat: worn slabs over the door's own one, which lies in one plane with the floor behind it
+        up = facing("up", 0.)
+        for x0, x1 in ((self.half + .01, 2.75), (2.75, 4.4), (4.4, 5.9)):
+            for a, b in ((-x1, -x0), (x0, x1)):
+                self.q.cbox(up, a + .008, b - .008, 45.47, 46.6, -.05, .02, STONE, .012, skip="b", puff=0.)
+        self.q.panel(facing("up", -.07), -38.4, 17.5, 45.75, 47.6, FLAG, cut=8.)          # (the kitchen's floor stops a hand short of its own front wall)
 
     floor = dict(pattern="grid", slab=[3., 3.], joint=.01, bevel=.006, sink=.01, stones=["RoyalKitchen/Materials/" + FLAG], border="RoyalKitchen/Materials/" + STONE, borderWidth=.6, grout="RoyalKitchen/Materials/" + SOOT, uv=1., end=45.5)
     slots = [{"slot": s, "file": "RoyalKitchen/Materials/" + s} for s in (STONE, BRICK, OAK, IRON, "RK_Gold", BRASS, COPPER, SOOT, PLASTER, "RK_Glaze", FLAG)] + [{"slot": MAT, "file": "RoyalKitchen/Materials/" + MAT, "tile": [1., 2.]}]

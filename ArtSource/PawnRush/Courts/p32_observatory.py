@@ -57,6 +57,7 @@ class Observatory(W.Passage):
     half = 3.
     proud = 0.
     under, beneath = 2.9, GOLD              # (the bridge's first carpet leaves a joint open along its gold edge)
+    HALL, ROUND = 59.7, 50.3                # the hall's wall over its doors: how far off it stands, and round which circle
 
     def runner(self):
         """The bridge's own star pictures, on to the round carpet."""
@@ -166,10 +167,10 @@ class Observatory(W.Passage):
         for x in (BOARD1, z1 - .32):
             self.globe(F.moved(w=.22), x, 3.35)
 
-    def globe(self, F, u, v, k=1.):
+    def globe(self, F, u, v, k=1., part=None):
         """A pearl globe on a gold arm."""
         q = self.q
-        with q.apart(W.light_part(F)):
+        with q.apart(part or W.light_part(F)):
             q.cbox(F, u - .1 * k, u + .1 * k, v - .4 * k, v + .1 * k, 0., .05, GOLD, .02, skip="b")
             t = np.linspace(0, 1, 6)
             q.tube(F.at(np.full(6, u), v - .3 * k + .06 * np.sin(t * math.pi) * -k, .04 + .3 * t * k), .026 * k, GOLD, n=6)
@@ -193,9 +194,9 @@ class Observatory(W.Passage):
         """The night over the last bay: a flat vault of navy enamel between gold ribs, sown with stars."""
         q = self.q
         self.barrel([BOARD1 + .55, (BOARD1 + END) / 2 + .1, END - .22], 6, GOLD, NAVY, GOLD, foot=5.35, rib=(.26, .16), purlin=(.05, .05), rosette=False)
-        self.gable(END - .02, 5.35, 6.95, NAVY)
+        self.gable(END - .045, 5.35, 6.95, NAVY)            # (the pilasters' ends stand at END - .02)
         for a in (-1, 1):
-            self.stars(facing("n", END - .02), [(a * x, y, k) for x, y, k in ((5.42, 6.45, 2.4), (4.86, 6.7, 1.3), (5.7, 6.05, 1.3))], .0)
+            self.stars(facing("n", END - .045), [(a * x, y, k) for x, y, k in ((5.42, 6.45, 2.4), (4.86, 6.7, 1.3), (5.7, 6.05, 1.3))], .0)
         if q.low:
             return
         rng = np.random.default_rng(32)
@@ -263,6 +264,42 @@ class Observatory(W.Passage):
             q.slope((max(a * half, 0.), eave - .3, END - 1.1), (min(a * half, 0.), eave - .3, END - 1.1), (min(a * (half - 3.), 0.), eave + 6.5, END - 8.), (max(a * (half - 3.), 0.), eave + 6.5, END - 8.), STONE.roof, rows=8, lip=.05, under=STONE.trim)
             front.tower(a * (half + 1.2), END - 1.6, 2.1, foot, eave + 2.4, 7.4, plinth=False, rings=(8.12, -3.4), moss=0., windows=())
 
+        self.night()
+
+    def night(self):
+        """The wall over the hall's doors at the bridge's far end. The hall shows it to the bridge from behind, plain navy
+        and in the dark a black hole over the way in: here it is the night sky, the round carpet's star large in its middle
+        between two moons, pearl globes to light it. All of it lies on the hall's round."""
+        q, at = self.q, facing("s", self.HALL)
+        u, v = 0., 9.2
+        with q.apart("Night"):
+            roundel(q, at, 1, 3, u, v, 1.45, .1)
+            W.disc_plate(q, at, u, v, 1.4, 1.62, .16, 0., self.badge, n=48)
+            W.disc_plate(q, at, u, v, 1.78, 1.84, .07, 0., self.badge, n=48)
+            for i in range(16):
+                a = i * math.pi / 8
+                d, e = np.array([math.sin(a), math.cos(a)]), np.array([math.cos(a), -math.sin(a)])
+                long = 2.62 if i % 4 == 0 else 2.32 if i % 2 == 0 else 2.1
+                W.plate(q, at, [d * 1.9 - e * .085, d * 1.9 + e * .085, d * long] + np.array([u, v]), .07, 0., self.badge)
+            for a in (-1, 1):
+                W.plate(q, at, crescent(.8) * (-a, 1.) + (a * 4.35, v), .09, 0., self.badge, chamfer=.02)
+                W.plate(q, at, W.star(.3, 5, .42) + (a * 4.0, v), .08, 0., self.badge)
+            for y in (6.42, 12.0):
+                x = np.linspace(-8.7, 8.7, 41 if not q.low else 13)
+                q.tube(at.at(x, np.full(len(x), y), np.full(len(x), .03)), .06, self.badge, n=6)
+            rng, spots = np.random.default_rng(3), []
+            for x, y, k in np.stack([rng.uniform(-8.3, 8.3, 900), rng.uniform(6.8, 11.6, 900), rng.choice([.55, .8, .8, 1.1, 1.7], 900)], -1):
+                near = math.hypot(x - u, y - v) < 2.75 + .1 * k or abs(abs(x) - 4.35) < 1.05 and abs(y - v) < 1.05
+                if not near and all(math.hypot(x - a, y - b) > .34 + .22 * (k + c) for a, b, c in spots):
+                    spots.append((x, y, k))
+            for x, y, k in spots if not q.low else spots[::2]:
+                W.plate(q, at, W.star(.15 * k, 8 if k > 1.5 else 4, .36 if k > 1.5 else .3) + (x, y), .03, 0., self.badge)
+        for a in (-1, 1):
+            self.globe(at, a * 6.35, 7.6, k=2., part="Light_night")
+        for name in ("Night", "Light_night"):
+            for p in q.parts[name].p:
+                p[:, 2] += self.ROUND - np.sqrt(self.ROUND ** 2 - p[:, 0] ** 2)
+
     floor = dict(pattern="grid", slab=[1.4, 1.533], joint=.05, bevel=.0, sink=.004, stones=["RoyalObservatory/Materials/RO_Marble"], border="RoyalObservatory/Materials/RO_Marble", borderWidth=.4, grout="RoyalObservatory/Materials/RO_Gold", uv=1.)
     slots = [{"slot": s, "file": "RoyalObservatory/Materials/" + s} for s in (NAVY, VIOLET, VELVET, GOLD, MARBLE, MOTIF, BLACK, GLASS, "RO_PlanetEarth")]
 
@@ -275,6 +312,8 @@ class Observatory(W.Passage):
                 out.append({"at": [round(float(c), 3) for c in p], "range": 7.5, "light": 1.3, "flame": 0., "color": [1., .86, .68]})
             out.append({"at": [a * 5.3, 3.9, NICHE.u], "range": 5., "light": .9, "flame": 0., "color": [.92, .88, 1.]})
             out.append({"at": [a * 6.44, 4.2, END + .7], "range": 7., "light": 1.2, "flame": 0., "color": [1., .86, .68]})
+            out.append({"at": [a * 6.35, 7.9, self.HALL - .9], "range": 8.5, "light": 1.8, "flame": 0., "color": [1., .9, .74]})
+        out.append({"at": [0., 8.2, self.HALL - 2.6], "range": 8., "light": 1.5, "flame": 0., "color": [.95, .9, 1.]})
         return out
 
 

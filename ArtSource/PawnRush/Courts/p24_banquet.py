@@ -62,6 +62,7 @@ class Banquet(W.Passage):
     def sign(self, F, u, v, k, w, mat, flat=False):
         """The king's goblet."""
         q = self.q
+        v -= .17 * k                    # (the crown over it counts in)
         t = 0. if flat else .05
         half = [(.0, .5), (.30, .5), (.29, .3), (.22, .12), (.09, .02), (.05, -.06), (.09, -.12), (.05, -.18), (.05, -.32), (.14, -.4), (.24, -.44), (.24, -.5), (.0, -.5)]
         line = [(x, y) for x, y in half[1:-1]] + [(-x, y) for x, y in half[1:-1]][::-1]

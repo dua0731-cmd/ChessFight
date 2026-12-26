@@ -128,6 +128,20 @@
    "cull": 0.01
   },
   {
+   "name": "Night",
+   "model": "PawnRushCourts/P32_Observatory/P32_Observatory",
+   "part": "Night",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Light_night",
+   "model": "PawnRushCourts/P32_Observatory/P32_Observatory",
+   "part": "Light_night",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
    "name": "Under",
    "model": "PawnRushCourts/P32_Observatory/P32_Observatory",
    "part": "Under",
@@ -200,6 +214,21 @@
   },
   {
    "at": [
+    -6.35,
+    7.9,
+    58.800000000000004
+   ],
+   "range": 8.5,
+   "light": 1.8,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.9,
+    0.74
+   ]
+  },
+  {
+   "at": [
     5.42,
     3.35,
     42.45
@@ -256,6 +285,36 @@
     1.0,
     0.86,
     0.68
+   ]
+  },
+  {
+   "at": [
+    6.35,
+    7.9,
+    58.800000000000004
+   ],
+   "range": 8.5,
+   "light": 1.8,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.9,
+    0.74
+   ]
+  },
+  {
+   "at": [
+    0.0,
+    8.2,
+    57.1
+   ],
+   "range": 8.0,
+   "light": 1.5,
+   "flame": 0.0,
+   "color": [
+    0.95,
+    0.9,
+    1.0
    ]
   }
  ],

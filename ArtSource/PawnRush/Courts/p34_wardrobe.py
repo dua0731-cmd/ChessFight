@@ -9,7 +9,7 @@ import numpy as np
 
 import passage as W
 import upper_gate as U
-from court_kit import facing
+from court_kit import Frame, facing
 from passage import BOARD1, END, HEAD, HIGH, NICHE, PLANE, SILL
 
 INK, WALNUT, DARK, PLASTER, PALE, MARBLE, FLOOR, VELVET, PINK = ("PRC_Wardrobe" + n for n in ("Ink", "Walnut", "WalnutDark", "PlasterDeep", "Plaster", "Marble", "Floor", "Velvet", "Pink"))
@@ -57,13 +57,34 @@ class Wardrobe(W.Passage):
         q.lathe(p[0], p[2], [(r * .97, h * .7), (r + .02, h * .7), (r + .02, h), (0., h + .01)], lid, y=p[1], n=18)
         q.lathe(p[0], p[2], [(r + .024, h * .70), (r + .03, h * .75), (r + .024, h * .8)], BRASS, y=p[1], n=18)
 
+    def crown(self, F, p, r=.23):
+        """The king's crown as one can walk round it: a jewelled band, eight leaves, two bows under an orb, its velvet cap."""
+        q = self.q
+        q.lathe(p[0], p[2], [(r * .98, 0), (r + .022, .012), (r + .022, .04), (r, .05), (r, .105), (r + .022, .115), (r + .022, .14), (r * .98, .152)], BRASS, y=p[1], n=24)
+        q.lathe(p[0], p[2], [(r * .96, .1), (r * .97, .2), (r * .86, .3), (r * .55, .37), (0., .39)], VELVET, y=p[1], n=20)
+        leaf = np.array([(-.034, 0), (.034, 0), (.03, .05), (.07, .085), (.062, .125), (.028, .115), (0, .185), (-.028, .115), (-.062, .125), (-.07, .085), (-.03, .05)])
+        for i in range(8):
+            a = i * math.pi / 4
+            out = math.sin(a) * F.u + math.cos(a) * F.w
+            L = Frame(p + out * r, math.cos(a) * F.u - math.sin(a) * F.w, F.v, out)
+            W.plate(q, L, leaf * (1., 1. if i % 2 else 1.25) + (0, .14), .02, -.004, BRASS, chamfer=.006, rear=True)
+            q.ball(*L.at(0, .078, .004), .026, (SILVER, VELVET)[i % 2], n=8)
+        t = np.linspace(0, math.pi, 13 if not q.low else 7)
+        for a in (0, math.pi / 2):
+            d = math.sin(a) * F.u + math.cos(a) * F.w
+            q.tube([p + d * r * .97 * math.cos(x) + F.v * (.2 + .27 * math.sin(x)) for x in t], .02, BRASS, n=6)
+        q.ball(*(p + F.v * .52), .05, BRASS, n=12)
+        for u0, u1, v0, v1 in ((-.014, .014, .55, .69), (-.046, .046, .61, .64)):
+            q.cbox(Frame(p, F.u, F.v, F.w), u0, u1, v0, v1, -.012, .012, BRASS, .004)
+
     # ------------------------------------------------------------------------------------------------ the niches
     def middle(self, F):
         self.dado(F, W.BOARD0 + .3, HEAD + .1)
         self.niche(F)
 
     def niche(self, F, **k):
-        W.Passage.niche(self, F, back=VELVET if F.w[0] < 0 else INK, inside=WALNUT, deep=DEEP)
+        # ink blue on both sides: the mantle is claret and the crown on it brass, and on claret both of them were lost
+        W.Passage.niche(self, F, back=INK, inside=WALNUT, deep=DEEP)
 
     def content(self, F, u, v, deep):
         q = self.q
@@ -73,8 +94,8 @@ class Wardrobe(W.Passage):
             # what the king's mantle hangs on (the mantle: pieces), his crown over it
             q.lathe(p[0], p[2], [(.46, 0), (.46, .07), (.42, .1), (.12, .13), (.05, .2)], WALNUT, y=p[1], n=24)
             q.tube([p + (0, .15, 0), p + (0, 2.36, 0)], .045, WALNUT, n=8)
-            q.lathe(p[0], p[2], [(.05, 2.3), (.13, 2.4), (.16, 2.5), (.14, 2.62), (.0, 2.68)], VELVET, y=p[1], n=16)
-            self.up.crown(G, u, v + 2.52, .42, w=.27)
+            q.lathe(p[0], p[2], [(.05, 2.24), (.085, 2.3), (.085, 2.36), (.06, 2.4), (.06, 2.48), (.1, 2.53), (.19, 2.55), (.19, 2.58), (.0, 2.58)], BRASS, y=p[1], n=16)
+            self.crown(G, p + (0, 2.57, 0))
         else:
             # a tall glass in a gold frame, the hat boxes before it
             m = v + 1.62
