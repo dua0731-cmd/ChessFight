@@ -7,6 +7,8 @@
 # lowest priority, because half an import would leave the copy in a mess. Its Unity gives way to everything else on the PC but while it measures times.
 # What each step said is in said\<number>_<mode>.txt, what the queue did in queue.txt.
 $ErrorActionPreference = 'Stop'
+# Started from PowerShell 7, Windows PowerShell gets 7's folder of commands and then does not find its own (Get-FileHash).
+if ($PSVersionTable.PSVersion.Major -lt 6) { $env:PSModulePath = "$env:ProgramFiles\WindowsPowerShell\Modules;$env:SystemRoot\System32\WindowsPowerShell\v1.0\Modules" }
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $tool = Join-Path $here 'wardrobe_pass.ps1'
 $list = Join-Path $here 'steps.txt'

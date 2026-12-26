@@ -22,6 +22,8 @@ param(
     [string]$Copy = 'C:\cf-pr5\ChessFight'
 )
 $ErrorActionPreference = 'Stop'
+# Started from PowerShell 7, Windows PowerShell gets 7's folder of commands and then does not find its own (Get-FileHash).
+if ($PSVersionTable.PSVersion.Major -lt 6) { $env:PSModulePath = "$env:ProgramFiles\WindowsPowerShell\Modules;$env:SystemRoot\System32\WindowsPowerShell\v1.0\Modules" }
 try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }  # without a console there is nothing to set
 $here = Join-Path $Root 'Logs\wardrobe_pass'
 $out = Join-Path $here ('out\pass' + $Pass)
@@ -96,7 +98,8 @@ switch ($Run) {
         if (-not $Commit) { throw 'Which commit? (-Commit)' }
         if ((Free) -lt 8) { throw ('Only ' + (Free) + ' GB free on C:') }
         if (-not (Test-Path -LiteralPath $ticket)) {
-            if (Test-Path -LiteralPath $kept) { throw ($kept + ' is there without a ticket: look at it first') }
+            # Kept files without a ticket: a take that broke off before it changed anything in the copy (the ticket comes first). They are put aside.
+            if (Test-Path -LiteralPath $kept) { Move-Item -LiteralPath $kept -Destination ($kept + '_unfinished_' + (Get-Date -Format 'HHmmss')) }
             New-Item -ItemType Directory -Force -Path $kept | Out-Null
             $was = @(Git-Copy @('branch', '--show-current')) -join ''
             $files = @()

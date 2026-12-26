@@ -282,6 +282,16 @@ def bleached(base, new):
     return C.srgb8(cream * (1 - gold) + C.linear(new) * gold)
 
 
+def rolled(base, new, places):
+    """the two rolls of cloth, whose colours the kit let run into each other half way along: the front one rose, the one behind it cream"""
+    light = C.linear(base).mean(-1)
+    front = places[..., 2] > (np.nanmin(places[..., 2]) + np.nanmax(places[..., 2])) / 2
+    for side, to in ((front, STUFF["roll_rose"][1]), (~front & ~np.isnan(places[..., 2]), STUFF["cream"][1])):
+        shade = np.clip(light / np.median(light[side]), 0.1, 1.3)[side][:, None] ** 0.5
+        new[side] = C.srgb8(C.linear(np.array(to)) * shade)
+    return new
+
+
 def turned(s, deg):
     if not deg:
         return s
@@ -420,7 +430,21 @@ def sill(s):
     return s + S.Soup(P, N.astype(np.float32), np.broadcast_to(uv, (len(P), 3, 2)).astype(np.float32).copy())
 
 
-MEND = {"tiara_b_trellis": sill, "chest_a_trellis": lambda s: plank(s, -0.77, -0.32, 0.0, 0.0475, 0.5068), "door_a_trellis": squared}
+def level(s):
+    """a round thing that came out leaning, set upright: the lowest points round its rim lie in one plane"""
+    v = s.P.reshape(-1, 3).astype(float)
+    x, z = v[:, 0] - (v[:, 0].min() + v[:, 0].max()) / 2, v[:, 2] - (v[:, 2].min() + v[:, 2].max()) / 2
+    rim, way = np.hypot(x, z) > 0.9 * np.hypot(x, z).max(), ((np.arctan2(z, x) + math.pi) / math.tau * 35.99).astype(int)
+    low = np.array([np.flatnonzero(rim & (way == k))[np.argmin(v[rim & (way == k), 1])] for k in range(36) if (rim & (way == k)).any()])
+    a, b, _ = np.linalg.lstsq(np.stack([x[low], z[low], np.ones(len(low))], 1), v[low, 1], rcond=None)[0]
+    up = np.array([-a, 1, -b]) / math.sqrt(a * a + b * b + 1)
+    side = np.cross(up, (0, 0, 1.0))
+    side /= np.linalg.norm(side)
+    turn = np.stack([side, up, np.cross(side, up)]).astype(np.float32)
+    return S.Soup(s.P @ turn.T, s.N @ turn.T, s.UV)
+
+
+MEND = {"tiara_b_trellis": sill, "pincushion_a_trellis": level, "chest_a_trellis": lambda s: plank(s, -0.77, -0.32, 0.0, 0.0475, 0.5068), "door_a_trellis": squared}
 
 
 def picture(path, which="metallicRoughnessTexture"):
@@ -487,6 +511,8 @@ def raw(name):
         new, how = dressed(base, stuffs, rest, metal)
     if name == "drape":
         new = bleached(base, new)
+    if name == "cloth_rolls":
+        new = rolled(base, new, where(s, *base.shape[:2]))
     s = turned(MEND.get(f, lambda q: q)(s), turn)
     s = patched(s, base)
     lo, hi = s.box()

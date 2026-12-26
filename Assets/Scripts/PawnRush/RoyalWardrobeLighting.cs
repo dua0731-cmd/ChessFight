@@ -105,6 +105,7 @@ namespace ChessFight.PawnRush
         public int Lit { get; private set; }
         public int Shadowed { get; private set; }
         public bool MirrorsDrawn => drawn >= mirrors.Count;
+        public IEnumerable<string> Layers => layers.Keys;
 
         // ------------------------------------------------------------------ the wardrobe's own map (no course look over it)
 
