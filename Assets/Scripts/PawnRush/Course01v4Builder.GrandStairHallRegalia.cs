@@ -17,13 +17,16 @@ namespace ChessFight.PawnRush
             if (regalia.TryGetValue(kind, out var m) && m != null) return m;
             switch (kind)
             {
-                case StairHallVault.Kind.Porphyry: m = PieceFigure.Lit(new Color(.33f, .035f, .06f), .62f); break;
                 case StairHallVault.Kind.Black: m = PieceFigure.Lit(new Color(.055f, .05f, .06f), .8f); break;
-                case StairHallVault.Kind.Velvet: m = PieceFigure.Lit(new Color(.46f, .03f, .07f), .22f); break;
-                case StairHallVault.Kind.Leaf: m = PieceFigure.Lit(new Color(.12f, .24f, .09f), .3f); break;
-                case StairHallVault.Kind.Rose: m = PieceFigure.Lit(new Color(.68f, .03f, .07f), .3f); break;
-                case StairHallVault.Kind.Blush: m = PieceFigure.Lit(new Color(.96f, .82f, .76f), .3f); break;
-                case StairHallVault.Kind.Wax: m = PieceFigure.Lit(new Color(.96f, .93f, .86f), .3f); break;
+                // The dark colours keep a little of their own light: most of the hall lies in the shade of its walls, where the
+                // roses, their leaves and the red panels came out black, the candles grey.
+                case StairHallVault.Kind.Porphyry: m = Glowing(new Color(.36f, .04f, .065f), .5f, new Color(.022f, .0018f, .0036f)); break;
+                case StairHallVault.Kind.Velvet: m = Glowing(new Color(.52f, .035f, .07f), .1f, new Color(.03f, .002f, .004f)); break;
+                case StairHallVault.Kind.Leaf: m = Glowing(new Color(.20f, .36f, .13f), .12f, new Color(.010f, .024f, .006f)); break;
+                case StairHallVault.Kind.Hedge: m = Glowing(new Color(.085f, .17f, .065f), .05f, new Color(.0025f, .0065f, .0015f)); break;
+                case StairHallVault.Kind.Rose: m = Glowing(new Color(.74f, .035f, .08f), .12f, new Color(.075f, .003f, .008f)); break;
+                case StairHallVault.Kind.Blush: m = Glowing(new Color(.97f, .82f, .76f), .12f, new Color(.075f, .052f, .044f)); break;
+                case StairHallVault.Kind.Wax: m = Glowing(new Color(.97f, .92f, .80f), .2f, new Color(.42f, .31f, .17f)); break;   // lit by its flame
                 case StairHallVault.Kind.Flame:
                     // the hub chandelier's candle light, turned down: these burn a metre from the runners
                     m = LitMaterials.NewLit(new Color(1f, .9f, .64f), .6f);
@@ -41,6 +44,14 @@ namespace ChessFight.PawnRush
             return regalia[kind] = m;
         }
 
+        // A solid colour with a little light of its own (a linear colour, as the shader takes it).
+        internal static Material Glowing(Color color, float smooth, Color own)
+        {
+            var m = LitMaterials.NewLit(color, smooth);
+            LitMaterials.SetEmission(m, own);
+            return m;
+        }
+
         // The same looks for what is drawn elsewhere (RopeRail).
         public static Material RegaliaLook(StairHallVault.Kind kind) => CeilingMaterial(kind);
 
@@ -48,6 +59,7 @@ namespace ChessFight.PawnRush
         {
             var content = hall != null ? hall.transform.Find(GrandStairHall.ContentName) : null;
             if (content == null || content.Find(RegaliaName) != null) return;
+            OldHandRail(hall, content);
             var root = new GameObject(RegaliaName).transform;
             root.SetParent(content, false);
             int triangles = 0;
@@ -62,6 +74,28 @@ namespace ChessFight.PawnRush
             Panes(content);
             foreach (var rail in StairHallRegalia.Rails()) triangles += RopeRail.Lay(root, rail);
             Debug.Log("[대계단 홀] 손님맞이 단장: 조각 " + root.childCount + "개, 삼각형 " + triangles + "개");
+        }
+
+        // The landing's old wooden railing is out of the hall's model (R823) but for two slivers of its hand rail, 18 m long:
+        // they hung in the air along the landing's north edge, through the ropes that stand there now. They are part of one
+        // mesh with the hall's other railings, which a build cannot read, so its wood leaves them out (PR_WorldWood).
+        static void OldHandRail(GrandStairHall hall, Transform content)
+        {
+            foreach (var r in hall.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                if (r.name != "HallV15_Balustrades") continue;
+                Vector3 a = r.transform.InverseTransformPoint(content.TransformPoint(new Vector3(-14.2f, 8.88f, 66f)));
+                Vector3 b = r.transform.InverseTransformPoint(content.TransformPoint(new Vector3(4.2f, 9.08f, 66.12f)));
+                var slots = r.sharedMaterials;
+                for (int i = 0; i < slots.Length; i++)
+                {
+                    if (slots[i] == null || !slots[i].HasProperty("_GoneHalf")) continue;
+                    slots[i] = new Material(slots[i]) { name = slots[i].name + " (without the landing's)" };
+                    slots[i].SetVector("_GoneAt", (a + b) * .5f);
+                    slots[i].SetVector("_GoneHalf", new Vector3(Mathf.Abs(b.x - a.x), Mathf.Abs(b.y - a.y), Mathf.Abs(b.z - a.z)) * .5f);
+                }
+                r.sharedMaterials = slots;
+            }
         }
 
         // The same thing drawn fine up to `nearFor` metres from its middle and plain beyond.

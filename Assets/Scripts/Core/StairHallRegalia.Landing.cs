@@ -40,6 +40,7 @@ namespace ChessFight.Network
             var dark = s.New("Landing parapet panels", Kind.Porphyry);
             var globe = s.New("Landing parapet lanterns", Kind.Globe);
             var leaf = s.New("Landing flowers leaves", Kind.Leaf);
+            var hedge = near ? s.New("Landing flowers shade", Kind.Hedge) : leaf;   // what shows between the leaves; far off there are none
             var rose = s.New("Landing flowers red", Kind.Rose);
             var blush = s.New("Landing flowers pale", Kind.Blush);
             var random = new Random(1191);
@@ -50,23 +51,23 @@ namespace ChessFight.Network
 
             // the beds: three on the wall, one round the podium's rim
             var beds = new List<double[]> { new[] { -PierX + PierHalf, -PierInner - PierHalf }, new[] { PierInner + PierHalf, PierX - PierHalf }, new[] { PierX + PierHalf, w[1] - .05 } };
-            foreach (var b in beds) Flowers(leaf, rose, blush, new V3(b[0], L + Bed - .09, z), new V3(b[1], L + Bed - .09, z), .31, .4, random, near);
+            foreach (var b in beds) Flowers(hedge, leaf, rose, blush, new V3(b[0], L + Bed - .09, z), new V3(b[1], L + Bed - .09, z), .31, .4, random, near);
             double x0 = p[0] + .3, x1 = p[1] - .3, z0 = p[2] + .45, z1 = p[3] - .3, y = L + Bed - .09;
-            Flowers(leaf, rose, blush, new V3(x0, y, z1), new V3(x0, y, z0 + .55), .27, .3, random, near);
-            Flowers(leaf, rose, blush, new V3(x0 + .55, y, z0), new V3(x1, y, z0), .27, .3, random, near);
-            Flowers(leaf, rose, blush, new V3(x1, y, z0), new V3(x1, y, z1), .27, .3, random, near);
-            Flowers(leaf, rose, blush, new V3(x1, y, z1), new V3(x0, y, z1), .27, .3, random, near);
-            Bedding(leaf, rose, blush, x0 + .12, x1 - .12, z0 + .12, z1 - .12, y, random, near);
+            Flowers(hedge, leaf, rose, blush, new V3(x0, y, z1), new V3(x0, y, z0 + .55), .27, .3, random, near);
+            Flowers(hedge, leaf, rose, blush, new V3(x0 + .55, y, z0), new V3(x1, y, z0), .27, .3, random, near);
+            Flowers(hedge, leaf, rose, blush, new V3(x1, y, z0), new V3(x1, y, z1), .27, .3, random, near);
+            Flowers(hedge, leaf, rose, blush, new V3(x1, y, z1), new V3(x0, y, z1), .27, .3, random, near);
+            Bedding(hedge, leaf, rose, blush, x0 + .12, x1 - .12, z0 + .12, z1 - .12, y, random, near);
             // garlands on the wall's two faces, between its piers
             for (int side = -1; side <= 1; side += 2)
                 foreach (var b in new[] { beds[0], beds[1] })
                 {
                     V3 a = new V3(b[0] - .02, L + 1.36, z + side * .335), c = new V3(b[1] + .02, L + 1.36, z + side * .335);
-                    Garland(leaf, rose, blush, gold, a, (a + c) * .5 + Up * .02, new V3(0, 0, side), random, near);
-                    Garland(leaf, rose, blush, gold, (a + c) * .5 + Up * .02, c, new V3(0, 0, side), random, near);
+                    Garland(hedge, leaf, rose, blush, gold, a, (a + c) * .5 + Up * .02, new V3(0, 0, side), random, near);
+                    Garland(hedge, leaf, rose, blush, gold, (a + c) * .5 + Up * .02, c, new V3(0, 0, side), random, near);
                 }
             // the urns' roses
-            foreach (int side in new[] { -1, 1 }) Bouquet(leaf, rose, blush, new V3(side * PierInner, L + 2.74, z), .4, random, near);
+            foreach (int side in new[] { -1, 1 }) Bouquet(hedge, leaf, rose, blush, new V3(side * PierInner, L + 2.74, z), .4, random, near);
             return s.Parts;
         }
 
@@ -271,8 +272,8 @@ namespace ChessFight.Network
             return new V3(q * Math.Cos(a), y, q * Math.Sin(a));
         }
 
-        // A bed of roses from a to b: a green mound `half` either side and `high`, leaves and roses all over it.
-        static void Flowers(Part leaf, Part rose, Part blush, V3 a, V3 b, double half, double high, Random random, bool near)
+        // A bed of roses from a to b: a dark mound `half` either side and `high`, leaves and roses all over it.
+        static void Flowers(Part hedge, Part leaf, Part rose, Part blush, V3 a, V3 b, double half, double high, Random random, bool near)
         {
             V3 along = (b - a).Unit, side = V3.Cross(Up, along);
             double length = (b - a).Length;
@@ -288,21 +289,28 @@ namespace ChessFight.Network
                     g[i, j] = a + along * (length * i / n) + side * (-Math.Cos(f) * half * 1.12 * bump) + Up * (Math.Pow(Math.Sin(f), .8) * high * .8 * bump * end - (j == 0 || j == m ? .02 : 0));
                 }
             }
-            int first = leaf.Normals.Count;
-            leaf.Sheet(g, q => q - (a + along * V3.Dot(q - a, along)) + Up * .1);
-            Ruffle(leaf, first, random);
-            int blooms = (int)(length * (near ? 21 : 13)), leaves = near ? (int)(length * 52) : 0;
+            int first = hedge.Normals.Count;
+            hedge.Sheet(g, q => q - (a + along * V3.Dot(q - a, along)) + Up * .1);
+            if (!near) Ruffle(hedge, first, random);
+            int blooms = (int)(length * (near ? 21 : 13)), leaves = near ? (int)(length * 110) : 0;
             for (int i = 0; i < blooms + leaves; i++)
             {
-                double u = length * (i + random.NextDouble()) / (blooms + leaves);
-                if (near) u = length * random.NextDouble();
-                double f = Math.PI * (.06 + .88 * random.NextDouble());
+                bool flower = i < blooms;
+                // the leaves evenly over it, the roses as they fall
+                double u = !near ? length * (i + random.NextDouble()) / blooms : flower ? length * random.NextDouble() : length * (i - blooms + random.NextDouble()) / leaves;
+                double f = Math.PI * (.04 + .92 * (flower ? random.NextDouble() : i * .618034 % 1));
                 V3 o = (side * (-Math.Cos(f) * .9) + Up * Math.Sin(f)).Unit;
                 V3 at = a + along * u + side * (-Math.Cos(f) * half * 1.1) + Up * (Math.Pow(Math.Sin(f), .8) * high * .8);
-                bool flower = near ? i < blooms : true;
-                if (flower) Rose(random.NextDouble() < .72 ? rose : blush, at + o * .02, (o + Any(random) * .35).Unit, .062 + .035 * random.NextDouble(), near);
-                else Blade(leaf, at, (o + Any(random) * .75).Unit, (Any(random) + o * .5).Unit, .1 + .06 * random.NextDouble());
+                if (flower) Rose(random.NextDouble() < .72 ? rose : blush, at + o * .035, (o + Any(random) * .35).Unit, .062 + .035 * random.NextDouble(), near);
+                else Laid(leaf, at, o, .1 + .06 * random.NextDouble(), random);
             }
+        }
+
+        // A leaf lying on what looks to `o`, its tip a little up.
+        static void Laid(Part leaf, V3 at, V3 o, double size, Random random)
+        {
+            V3 along = V3.Cross(o, Any(random)).Unit, n = (o + Any(random) * .45).Unit;
+            Blade(leaf, at - along * (size * .4) + o * .008, (along + o * (.15 + .5 * random.NextDouble())).Unit, n, size, 1);
         }
 
         // What is drawn since `first` as if of many small leaves: every corner looks its own way.
@@ -311,8 +319,8 @@ namespace ChessFight.Network
             for (int i = first; i < p.Normals.Count; i++) p.Normals[i] = (p.Normals[i] + Any(random) * .85).Unit;
         }
 
-        // The podium's bed: a low green ground with pale roses in it, trodden down in its middle, where the chandelier lies.
-        static void Bedding(Part leaf, Part rose, Part blush, double x0, double x1, double z0, double z1, double y, Random random, bool near)
+        // The podium's bed: low green with pale roses in it, trodden down in its middle, where the chandelier lies.
+        static void Bedding(Part hedge, Part leaf, Part rose, Part blush, double x0, double x1, double z0, double z1, double y, Random random, bool near)
         {
             int n = near ? 22 : 8, m = near ? 24 : 9;
             double cx = (x0 + x1) * .5, cz = (z0 + z1) * .5;
@@ -326,21 +334,24 @@ namespace ChessFight.Network
                 for (int j = 0; j <= m; j++)
                 {
                     double x = x0 + (x1 - x0) * i / n, z = z0 + (z1 - z0) * j / m;
-                    g[i, j] = new V3(x, y + High(x, z) + .07 * random.NextDouble(), z);
+                    bool edge = i == 0 || i == n || j == 0 || j == m;   // tucked under the roses round it
+                    g[i, j] = new V3(x, edge ? y : y + High(x, z) + .07 * random.NextDouble(), z);
                 }
-            int first = leaf.Normals.Count;
-            leaf.Sheet(g, _ => Up);
-            Ruffle(leaf, first, random);
-            int count = near ? 620 : 70;
-            for (int i = 0; i < count; i++)
+            int first = hedge.Normals.Count;
+            hedge.Sheet(g, _ => Up);
+            if (!near) Ruffle(hedge, first, random);
+            for (int i = 0; i < (near ? 130 : 70); i++)
             {
                 double x = x0 + (x1 - x0) * random.NextDouble(), z = z0 + (z1 - z0) * random.NextDouble(), h = High(x, z);
-                var at = new V3(x, y + h + .04, z);
-                V3 o = (Up + Any(random) * .4).Unit;
-                bool flower = !near || i % 5 == 0;
-                if (flower && h < .2 && i % 3 != 0) continue;   // few still stand under the wreck
-                if (flower) Rose(i % 4 == 0 ? rose : blush, at + Up * .02, o, .07 + .03 * random.NextDouble(), near);
-                else Blade(leaf, at, (Up + Any(random) * .9).Unit, Any(random), .12 + .08 * random.NextDouble());
+                if (h < .2 && i % 3 != 0) continue;   // few still stand under the wreck
+                Rose(i % 4 == 0 ? rose : blush, new V3(x, y + h + .08, z), (Up + Any(random) * .4).Unit, .07 + .03 * random.NextDouble(), near);
+            }
+            // leaves, a row of them every 13 cm
+            int nx = near ? (int)((x1 - x0) / .13) : 0, nz = (int)((z1 - z0) / .13);
+            for (int i = 0; i < nx * nz; i++)
+            {
+                double x = x0 + (x1 - x0) * (i % nx + random.NextDouble()) / nx, z = z0 + (z1 - z0) * (i / nx + random.NextDouble()) / nz;
+                Laid(leaf, new V3(x, y + High(x, z) + .055, z), (Up + Any(random) * .35).Unit, .13 + .07 * random.NextDouble(), random);
             }
         }
 
@@ -361,13 +372,13 @@ namespace ChessFight.Network
             }
         }
 
-        // A leaf: a folded blade seen from both sides.
-        static void Blade(Part p, V3 at, V3 d, V3 n, double size)
+        // A leaf: a folded blade, seen from both sides or only from where `n` looks.
+        static void Blade(Part p, V3 at, V3 d, V3 n, double size, int sides = 2)
         {
             V3 t = V3.Cross(d, n).Unit;
             n = V3.Cross(t, d);
             V3 a = at - t * (size * .3) + d * (size * .5) + n * (size * .1), b = at + t * (size * .3) + d * (size * .5) + n * (size * .1), tip = at + d * size;
-            for (int s = -1; s <= 1; s += 2)
+            for (int s = 1; s > 1 - 2 * sides; s -= 2)
             {
                 V3 l = (n * s + t * .3).Unit, r = (n * s - t * .3).Unit;
                 p.Tri(p.Point(at, l), p.Point(a, l), p.Point(tip, l));
@@ -376,7 +387,7 @@ namespace ChessFight.Network
         }
 
         // A garland hung against a face that looks to `o`: leaves and roses along a slack rope, thicker in its middle.
-        static void Garland(Part leaf, Part rose, Part blush, Part gold, V3 a, V3 b, V3 o, Random random, bool near)
+        static void Garland(Part hedge, Part leaf, Part rose, Part blush, Part gold, V3 a, V3 b, V3 o, Random random, bool near)
         {
             var way = HallMason.Hanging(a, b, .3, near ? 12 : 6);
             var frames = HallMason.Along(way);
@@ -391,7 +402,7 @@ namespace ChessFight.Network
                     g[i, j] = way[i] + frames[i].U * (r * Math.Cos(f)) + frames[i].V * (r * Math.Sin(f));
                 }
             }
-            leaf.Sheet(g, q => { double best = 1e9; V3 c = way[0]; foreach (var w in way) { double d = (w - q).Length; if (d < best) { best = d; c = w; } } return q - c; });
+            hedge.Sheet(g, q => { double best = 1e9; V3 c = way[0]; foreach (var w in way) { double d = (w - q).Length; if (d < best) { best = d; c = w; } } return q - c; });
             int count = near ? 46 : 9;
             for (int i = 0; i < count; i++)
             {
@@ -406,9 +417,9 @@ namespace ChessFight.Network
         }
 
         // Roses in an urn: a ball of them over its rim.
-        static void Bouquet(Part leaf, Part rose, Part blush, V3 c, double r, Random random, bool near)
+        static void Bouquet(Part hedge, Part leaf, Part rose, Part blush, V3 c, double r, Random random, bool near)
         {
-            HallMason.Lathe(leaf, c, HallMason.Arc(0, 0, r * .86, r * .8, -60, 90, 4), near ? 10 : 6, 80);
+            HallMason.Lathe(hedge, c, HallMason.Arc(0, 0, r * .86, r * .8, -60, 90, 4), near ? 10 : 6, 80);
             int blooms = near ? 46 : 16, leaves = near ? 70 : 0;
             for (int i = 0; i < blooms + leaves; i++)
             {

@@ -101,14 +101,16 @@ namespace ChessFight.PawnRush
         }
 
         // A slab of the outline's shape (anticlockwise seen from above, convex or seen whole from its first corner): its
-        // top at y 0, `thick` deep. Submesh 0 the top (UVs: metres / tile), 1 the sides and the bottom.
-        public static Mesh Prism(Vector2[] outline, float thick, float tile)
+        // top at y 0, `thick` deep. Submesh 0 the top (UVs: metres / tile), 1 the sides and the bottom, 2 the sides that
+        // `inner` picks (from a corner to the next), if it is given.
+        public static Mesh Prism(Vector2[] outline, float thick, float tile, System.Func<Vector2, Vector2, bool> inner = null)
         {
             int n = outline.Length;
             var v = new List<Vector3>();
             var uv = new List<Vector2>();
             var topFaces = new List<int>();
             var sideFaces = new List<int>();
+            var innerFaces = new List<int>();
             for (int i = 0; i < n; i++)
             {
                 v.Add(new Vector3(outline[i].x, 0f, outline[i].y));
@@ -137,15 +139,17 @@ namespace ChessFight.PawnRush
                 v.Add(new Vector3(a.x, -thick, a.y)); uv.Add(new Vector2(run, -thick));
                 run += length;
                 // Outward is to the right of a -> b (anticlockwise outline): the quad wound clockwise seen from outside.
-                sideFaces.Add(k); sideFaces.Add(k + 1); sideFaces.Add(k + 2);
-                sideFaces.Add(k); sideFaces.Add(k + 2); sideFaces.Add(k + 3);
+                var into = inner != null && inner(a, b) ? innerFaces : sideFaces;
+                into.Add(k); into.Add(k + 1); into.Add(k + 2);
+                into.Add(k); into.Add(k + 2); into.Add(k + 3);
             }
             var mesh = new Mesh { name = "Relief stepping stone" };
             mesh.SetVertices(v);
             mesh.SetUVs(0, uv);
-            mesh.subMeshCount = 2;
+            mesh.subMeshCount = inner != null ? 3 : 2;
             mesh.SetTriangles(topFaces, 0);
             mesh.SetTriangles(sideFaces, 1);
+            if (inner != null) mesh.SetTriangles(innerFaces, 2);
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
             return mesh;

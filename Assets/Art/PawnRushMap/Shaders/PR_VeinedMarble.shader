@@ -22,6 +22,7 @@ Shader "ChessFight/Pawn Rush Veined Marble"
         _GoldStrength ("Gold strength", Range(0, 1)) = 0.45
         _FineStrength ("Fine vein strength", Range(0, 1)) = 0.35
         _Glossiness ("Smoothness", Range(0, 1)) = 0.86
+        _Glare ("Brightest it shines (times its own colour)", Range(1, 100)) = 100
     }
     SubShader
     {
@@ -32,7 +33,7 @@ Shader "ChessFight/Pawn Rush Veined Marble"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         CBUFFER_START(UnityPerMaterial)
         half4 _BaseColor, _ShadeColor, _VeinColor, _GoldColor, _FineColor;
-        half _CloudScale, _VeinScale, _FineScale, _Warp, _VeinWidth, _FineWidth, _VeinStrength, _GoldStrength, _FineStrength, _Glossiness;
+        half _CloudScale, _VeinScale, _FineScale, _Warp, _VeinWidth, _FineWidth, _VeinStrength, _GoldStrength, _FineStrength, _Glossiness, _Glare;
         CBUFFER_END
         ENDHLSL
 
@@ -95,7 +96,10 @@ Shader "ChessFight/Pawn Rush Veined Marble"
                 c = lerp(c, _GoldColor.rgb, halo * (1 - bold) * _GoldStrength);
                 c = lerp(c, _FineColor.rgb, fine * _FineStrength);
                 c = lerp(c, _VeinColor.rgb, bold * _VeinStrength);
-                return CFShade(i, c, 0, _Glossiness * (0.92 + 0.08 * cloud), 1);
+                half4 lit = CFShade(i, c, 0, _Glossiness * (0.92 + 0.08 * cloud), 1);
+                // Where the sun mirrors in a wide floor its veins still show (_Glare; at 100 the highlight is as it comes).
+                lit.rgb = min(lit.rgb, c * _Glare);
+                return lit;
             }
             ENDHLSL
         }

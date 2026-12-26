@@ -66,9 +66,9 @@ namespace ChessFight.Network
             var inner = New("windy way inner 1");
             Along(inner, Dives[2], -1, 560.9, 574.6, PostKind.Newel, PostKind.Slim);
             Along(inner, Windy, -1, 580.6, 586.8, PostKind.Slim, PostKind.Newel);
-            Along(New("windy way inner 2"), Windy, -1, 601.2, 613.6, PostKind.Newel, PostKind.Newel);
+            Along(New("windy way inner 2"), Windy, -1, 601.2, 612.8, PostKind.Newel, PostKind.Newel);
             inner = New("last stair inner");
-            Along(inner, Windy, -1, 628.4, 633.2, PostKind.Newel, PostKind.Slim);
+            Along(inner, Windy, -1, 629.6, 633.8, PostKind.Newel, PostKind.Slim);
             Along(inner, Last, -1, 641.4, 692, PostKind.Newel, PostKind.Lantern);
             Dais(New("dais west"), 180 - MastAngle, 331, PostKind.Mast, PostKind.Lantern);
             // the balcony's front, either side of the crystal bridge

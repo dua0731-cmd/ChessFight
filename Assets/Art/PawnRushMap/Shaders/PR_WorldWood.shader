@@ -14,6 +14,8 @@ Shader "ChessFight/Pawn Rush World Wood"
         _Scale ("Grain picture size (m)", Range(0.2, 6)) = 1.2
         _BumpScale ("Grain relief", Range(0, 2)) = 0.6
         _Glossiness ("Smoothness (varnish)", Range(0, 1)) = 0.55
+        _GoneAt ("Left out: the middle of a box in the mesh's own space", Vector) = (0, 0, 0, 0)
+        _GoneHalf ("Left out: the box's half size (0: nothing is)", Vector) = (0, 0, 0, 0)
     }
     SubShader
     {
@@ -25,7 +27,15 @@ Shader "ChessFight/Pawn Rush World Wood"
         CBUFFER_START(UnityPerMaterial)
         half4 _Tint;
         half _Scale, _BumpScale, _Glossiness;
+        float4 _GoneAt, _GoneHalf;
         CBUFFER_END
+
+        // R1191: a triangle whose corners all lie in the box is not drawn (they meet in one point off the screen): what is
+        // left of the landing's old hand rail in the hall's merged balustrades, a mesh that a build cannot read to cut it.
+        float4 Kept(float3 positionOS, float4 positionCS)
+        {
+            return _GoneHalf.x > 0 && all(abs(positionOS - _GoneAt.xyz) < _GoneHalf.xyz) ? float4(2, 2, 2, 1) : positionCS;
+        }
         ENDHLSL
 
         Pass
@@ -35,7 +45,7 @@ Shader "ChessFight/Pawn Rush World Wood"
 
             HLSLPROGRAM
             #pragma target 3.0
-            #pragma vertex CFLitVertex
+            #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
@@ -48,6 +58,13 @@ Shader "ChessFight/Pawn Rush World Wood"
             // JY-gfx: its own picture is the material; no surface set over it.
             #define CF_SURFACE_NONE
             #include "Assets/Shaders/URP/CFLit.hlsl"
+
+            CFLitVaryings vert(CFLitAttributes v)
+            {
+                CFLitVaryings o = CFLitVertex(v);
+                o.positionCS = Kept(v.positionOS.xyz, o.positionCS);
+                return o;
+            }
 
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
             TEXTURE2D(_BumpMap); SAMPLER(sampler_BumpMap);
@@ -86,11 +103,18 @@ Shader "ChessFight/Pawn Rush World Wood"
             ZWrite On ZTest LEqual ColorMask 0
 
             HLSLPROGRAM
-            #pragma vertex CFShadowVertex
+            #pragma vertex vert
             #pragma fragment CFShadowFragment
             #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
             #pragma multi_compile_instancing
             #include "Assets/Shaders/URP/CFShadowCaster.hlsl"
+
+            CFShadowVaryings vert(CFShadowAttributes v)
+            {
+                CFShadowVaryings o = CFShadowVertex(v);
+                o.positionCS = Kept(v.positionOS.xyz, o.positionCS);
+                return o;
+            }
             ENDHLSL
         }
 
@@ -101,10 +125,17 @@ Shader "ChessFight/Pawn Rush World Wood"
             ZWrite On ColorMask R
 
             HLSLPROGRAM
-            #pragma vertex CFDepthVertex
+            #pragma vertex vert
             #pragma fragment CFShadowFragment
             #pragma multi_compile_instancing
             #include "Assets/Shaders/URP/CFShadowCaster.hlsl"
+
+            CFShadowVaryings vert(CFShadowAttributes v)
+            {
+                CFShadowVaryings o = CFDepthVertex(v);
+                o.positionCS = Kept(v.positionOS.xyz, o.positionCS);
+                return o;
+            }
             ENDHLSL
         }
     }

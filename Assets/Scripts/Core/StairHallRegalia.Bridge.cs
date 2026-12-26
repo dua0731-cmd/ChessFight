@@ -23,9 +23,9 @@ namespace ChessFight.Network
         public const double PaneSize = 1.8, PaneInner = .6, PaneThick = .3, RowFrom = 101.05, RowStep = 2.85;
         public static double RowMiddle(int row) => RowFrom + PaneSize * .5 + row * RowStep;
 
-        // The chains' ends (the masts' tops) and how low they hang; the masts stand where the rails on the dais and the
-        // balcony end.
-        public const double MastAngle = 66, BalconyFront = 121, BalconyMast = 3.4, ChainTop = 20.9, ChainSag = 3.2, MastHalf = .2, MastOut = .21;
+        // The chains' ends (the masts' tops) and how low they hang (their middle 2.5 m over the glass: seen from the side they
+        // pass over a pawn's head, not through it); the masts stand where the rails on the dais and the balcony end.
+        public const double MastAngle = 66, BalconyFront = 121, BalconyMast = 3.4, ChainTop = 20.9, ChainSag = 2.4, MastHalf = .2, MastOut = .21;
         const double Rim = .09;   // a frame's width round its pane
 
         static V3 DaisMast(int side) => Polar(side > 0 ? MastAngle : 180 - MastAngle, DaisEdge + MastOut, DaisTop);
@@ -101,14 +101,14 @@ namespace ChessFight.Network
                 HallMason.Corner(way, c - e * half - n * half, e * -1, n * -1);
                 HallMason.Sweep(gold, way, new[]
                 {
-                    -.012, -.345, .03, -.36, .062, -.345, .07, -.31, .05, -.275, .035, -.265, .035, -.125, .05, -.115, .078, -.09, Rim, -.06, Rim, -.035, .07, -.012, .035, -.006, .004, -.012,
+                    -.012, -.345, .03, -.36, .062, -.345, .07, -.31, .05, -.275, .035, -.265, .035, -.125, .05, -.115, .078, -.09, Rim, -.06, Rim, -.04, .07, -.02, .035, -.014, .004, -.018,
                 }, true);
-                // its corners: a gilt block with a flower, a drop under it
+                // its corners: a gilt block with a boss, a drop under it; all of it under the glass, which the easy way spreads over it
                 for (int i = 0; i < 4; i++)
                 {
                     V3 u = e * (i % 2 == 0 ? 1 : -1), v = n * (i < 2 ? 1 : -1), at = c + (u + v) * (half + Rim * .5);
-                    HallMason.Pier(gold, at + Down * .37, e, Up, n, .052, .052, new[] { .0, 0, .012, .015, .012, .34, .0, .356 });
-                    HallMason.Ball(gold, at + Up * .0, .042, 8, 4);
+                    HallMason.Pier(gold, at + Down * .37, e, Up, n, .052, .052, new[] { .0, 0, .012, .015, .012, .336, .0, .35 });
+                    HallMason.Ball(gold, at + Down * .052, .042, 8, 4);
                     Drop(crystal, at + Down * .38, 1.0);
                 }
                 for (int i = -1; i <= 1; i++)

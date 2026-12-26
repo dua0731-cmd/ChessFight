@@ -127,6 +127,16 @@ namespace ChessFight.PawnRush
             foreach (var part in StairHallRegalia.Inlay()) Lay(blocks, part, false, false);
             foreach (var part in StairHallVault.Rubble()) Lay(blocks, part, false, true);
             Wreck(blocks);
+            // The grand stair's lantern on the podium's corner stood an arm's length over the flowers and burnt them white:
+            // its light comes from higher up there, and dimmer.
+            double[] p = StairHallVault.Podium;
+            foreach (var light in hall.GetComponentsInChildren<Light>(true))
+            {
+                var at = content.InverseTransformPoint(light.transform.position);
+                if (light.name != "Lantern light" || at.y < StairHallVault.LandingFloor || at.x < p[0] - .7 || at.x > p[1] + .7 || at.z < p[2] - .7 || at.z > p[3] + .7) continue;
+                light.transform.position += content.up;
+                light.intensity *= .4f;
+            }
         }
 
         static void Wreck(Transform parent)
