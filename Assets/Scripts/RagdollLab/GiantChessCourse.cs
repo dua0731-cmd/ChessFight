@@ -231,7 +231,7 @@ namespace ChessFight.RagdollLab
             sign.transform.localPosition = new Vector3(0, 10, tileSize * 8 + 10.9f);
             var label = sign.AddComponent<TextMesh>(); label.text = "다음 구간 EXIT"; label.fontSize = 48; label.characterSize = .18f;
             label.anchor = TextAnchor.MiddleCenter; label.font = RuntimePanels.KoreanFont;
-            if (label.font) sign.GetComponent<Renderer>().sharedMaterial = label.font.material;
+            if (label.font) sign.GetComponent<Renderer>().sharedMaterial = WorldText.For(label.font, .35f) ?? label.font.material;
             for (int side = 0; side < 2; side++) BuildGiant(side);
             var warRoom = GetComponent<GiantChessWarRoom>();
             if (warRoom != null && warRoom.enabled) warRoom.Build(tileSize);

@@ -1,7 +1,8 @@
-# R1192: the passage into 3-4 the royal wardrobe (passage.py): cream panelling and brass, purple velvet drawn back from the
-# way, robes on their rails, hat boxes, the king's gown on a tailor's form. (The wardrobe itself is still a grey box; its colours
-# are those the third stage is to have, PAWN_RUSH_ART_PHASES.md: cream marble, a purple runner, velvet, ermine, dull brass.)
-#   python p34_wardrobe.py
+# R1192: the passage into 3-4 the royal wardrobe (passage.py), fitted to the room's own graphics (R1154) on 2026-12-26: a
+# marble arch hung with claret velvet, as the wardrobe's own gate; behind it the room's cupboards begin - ink blue and walnut,
+# their plinth, rail and doors at the room's heights -, the king's and the queen's clothes on a brass rail (the room's own
+# models), a cream coffered ceiling, and the room's chequered marble floor, tile for tile as it goes on inside.
+#   python p34_wardrobe.py     (the materials: plain_stone.py PRC_WardrobeSlate, court_materials.py)
 import math
 
 import numpy as np
@@ -9,19 +10,29 @@ import numpy as np
 import passage as W
 import upper_gate as U
 from court_kit import facing
-from passage import BOARD1, END, HIGH, NICHE, PLANE, SILL
+from passage import BOARD1, END, HEAD, HIGH, NICHE, PLANE, SILL
 
-CREAM, MARBLE, WALNUT, DARK, BRASS, PURPLE, NAVY = "PR_Cor_Plaster", "PR_Cor_MarbleCream", "PR_Cor_Walnut", "PR_Cor_WalnutDark", "PR_Cor_Brass", "PR_Cor_VelvetPurple", "PR_Cor_VelvetNavy"
-ERMINE, SILVER = "PRC_CabinetPaper", "PRC_WindowSilver"
-ROBES = [PURPLE, "PR_Cor_BookRed", NAVY, "PRC_WarCloth", ERMINE, "PRC_BookCloth", "PR_Cor_BookGreen", PURPLE, "PR_Cor_BookBlue", "PR_Cor_BookTan"]
+INK, WALNUT, DARK, PLASTER, PALE, MARBLE, FLOOR, VELVET, PINK = ("PRC_Wardrobe" + n for n in ("Ink", "Walnut", "WalnutDark", "PlasterDeep", "Plaster", "Marble", "Floor", "Velvet", "Pink"))
+BRASS, SILVER, ERMINE = "PR_Cor_Brass", "PRC_WindowSilver", "PRC_CabinetPaper"
 DEEP = .5
 GOWN = W._turned([(.30, -.5), (.36, -.44), (.26, -.2), (.12, .06), (.09, .14), (.15, .3), (.27, .22), (.32, .29), (.17, .46), (.09, .42)], [(0., .36)])
+# The room's own lines (closed_south in its hall.fbx): the plinth's top, the rail over the lower doors, its top.
+PLINTH, RAIL, UPPER = .95, 4.75, 5.22
+POST = END - .38                    # the door's post begins
+PRESS = (BOARD1 + .56, POST - .07)  # the open cupboard, from and to
+BAR = 4.42                          # its brass rail
+# The room's floor is one picture of eight by eight tiles, laid on its corner: this much of it a metre (hall.fbx, `floor`),
+# from the middle of its doorway.
+LAID = .80523849 / 15.
+# The room's clothes (course.fbx): name and how tall they are. Left the king's, right the queen's side.
+CLOTHES = {-1: (("ride_robe", 3.55), ("ride_mantle", 3.13), ("ride_uniform", 3.11)), 1: (("ride_coat", 3.11), ("ride_gown", 3.26), ("ride_plum", 3.31))}
+TALL = 2.08                         # how tall they hang here
 
 
 class Wardrobe(W.Passage):
     id = "P34_Wardrobe"
     place = "왕실 옷방으로 가는 통로"
-    style = U.Style(wall=CREAM, trim=MARBLE, plinth=CREAM, band=BRASS, accent=MARBLE, gold=BRASS, wood=CREAM, iron=BRASS, ceiling=CREAM, cloth=PURPLE, candle="BH_Wax", runner=(PURPLE, BRASS), field=CREAM, ring=MARBLE, r=.03)
+    style = U.Style(wall=INK, trim=MARBLE, plinth=INK, band=WALNUT, accent=MARBLE, gold=BRASS, wood=PALE, iron=BRASS, ceiling=PLASTER, cloth=VELVET, candle="BH_Wax", runner=(VELVET, BRASS), field=INK, ring=MARBLE, navy=VELVET, r=.03)
     half, band = 1.6, .1
     to = 49.6
 
@@ -40,37 +51,6 @@ class Wardrobe(W.Passage):
         crown = [(-.13, 0), (.13, 0), (.17, .17), (.08, .09), (0., .2), (-.08, .09), (-.17, .17)]
         W.plate(q, F, np.array(crown) * k + (u, v + .32 * k), w, back, mat)
 
-    # ------------------------------------------------------------------------------------------------ clothes
-    def robe(self, F, u, v, long, mat, trim, wide=.13, rail=.24):
-        """A robe on the rail as one sees it from the room: its edge, a sleeve down it; v the rail, long how far it hangs."""
-        q = self.q
-        rows = [(0., .03, .10), (.05, .045, .19), (.14, .055, .225), (.45, .05, .20), (.75, .06, .235), (1., .068, .25)]
-        t = np.array([r[0] for r in rows])
-        h, d = np.array([r[1] for r in rows]) / .068 * wide / 2, np.array([r[2] for r in rows])
-        y = v - .05 - t * long
-        n = 7 if not q.low else 4
-        a = np.linspace(0, math.pi, n)
-        G = np.stack([F.at(u + np.cos(a) * h[i] * (1 + .06 * np.sin(9 * a + u * 40)), y[i], rail + np.sin(a) * d[i]) for i in range(len(rows))])
-        q.grid(G, mat, out=F.w)
-        if trim and not q.low:
-            i = len(rows) - 1
-            k = .93
-            low = [F.at(u + np.cos(a) * (h[i] * z + .004), v - .05 - s * long, rail + np.sin(a) * (d[i] * (z ** .3) + .006)) for s, z in ((k, .98), (1.002, 1.))]
-            q.grid(np.stack(low), trim, out=F.w)
-
-    def rail(self, F, u0, u1, v, long, seed):
-        q = self.q
-        q.tube([F.at(u0, v, .24), F.at(u1, v, .24)], .022, BRASS, n=6)
-        rng = np.random.default_rng(seed)
-        u, last = u0 + .1, -1
-        while u < u1 - .07:
-            i = int(rng.integers(len(ROBES)))
-            i = (i + 1) % len(ROBES) if i == last else i
-            last = i
-            wide = rng.uniform(.13, .175)
-            self.robe(F, u, v, long * rng.uniform(.84, 1.), ROBES[i], (BRASS, ERMINE, None)[int(rng.integers(3))] if ROBES[i] != ERMINE else BRASS, wide=wide)
-            u += wide + rng.uniform(-.005, .02)
-
     def hatbox(self, p, r, h, mat, lid):
         q = self.q
         q.lathe(p[0], p[2], [(r, 0), (r, h * .72)], mat, y=p[1], n=18)
@@ -78,26 +58,23 @@ class Wardrobe(W.Passage):
         q.lathe(p[0], p[2], [(r + .024, h * .70), (r + .03, h * .75), (r + .024, h * .8)], BRASS, y=p[1], n=18)
 
     # ------------------------------------------------------------------------------------------------ the niches
+    def middle(self, F):
+        self.dado(F, W.BOARD0 + .3, HEAD + .1)
+        self.niche(F)
+
     def niche(self, F, **k):
-        W.Passage.niche(self, F, back=PURPLE if F.w[0] < 0 else CREAM, inside=MARBLE, deep=DEEP)
+        W.Passage.niche(self, F, back=VELVET if F.w[0] < 0 else INK, inside=WALNUT, deep=DEEP)
 
     def content(self, F, u, v, deep):
         q = self.q
         G = F.moved(w=-deep)
         p = G.at(u, v, .29)
         if F.w[0] < 0:
-            # the king's state gown on a tailor's form, ermine at its hem and shoulders
-            q.lathe(p[0], p[2], [(.44, 0), (.44, .07), (.4, .1), (.0, .1)], MARBLE, y=p[1], n=24)
-            fold = lambda a: 1. + .045 * np.sin(9 * a)
-            q.lathe(p[0], p[2], [(.40, .10), (.41, .16), (.40, .28)], ERMINE, y=p[1], n=36, wave=fold)
-            q.lathe(p[0], p[2], [(.395, .27), (.37, .5), (.30, .9), (.21, 1.2), (.145, 1.38)], ERMINE if False else "PRC_BookCloth", y=p[1], n=36, wave=fold)
-            q.lathe(p[0], p[2], [(.15, 1.36), (.155, 1.4), (.15, 1.44)], BRASS, y=p[1], n=18)
-            q.lathe(p[0], p[2], [(.145, 1.42), (.17, 1.56), (.2, 1.72), (.19, 1.84), (.12, 1.94)], "PRC_BookCloth", y=p[1], n=18)
-            q.lathe(p[0], p[2], [(.27, 1.68), (.275, 1.74), (.24, 1.86), (.14, 1.96), (.09, 1.97)], ERMINE, y=p[1], n=18)
-            q.lathe(p[0], p[2], [(.075, 1.95), (.07, 2.04), (.085, 2.07), (.0, 2.12)], WALNUT, y=p[1], n=12)
-            for x in (-.17, .17):
-                q.tube([G.at(u + x * .5, v + 1.4, .29 + .15), G.at(u + x * .8, v + .95, .29 + .29), G.at(u + x, v + .32, .29 + .37)], .018, BRASS, n=5)
-            q.ball(*(p + G.w * .2 + (0, 1.62, 0)), .04, "RV_Ruby", n=8)
+            # what the king's mantle hangs on (the mantle: pieces), his crown over it
+            q.lathe(p[0], p[2], [(.46, 0), (.46, .07), (.42, .1), (.12, .13), (.05, .2)], WALNUT, y=p[1], n=24)
+            q.tube([p + (0, .15, 0), p + (0, 2.36, 0)], .045, WALNUT, n=8)
+            q.lathe(p[0], p[2], [(.05, 2.3), (.13, 2.4), (.16, 2.5), (.14, 2.62), (.0, 2.68)], VELVET, y=p[1], n=16)
+            self.up.crown(G, u, v + 2.52, .42, w=.27)
         else:
             # a tall glass in a gold frame, the hat boxes before it
             m = v + 1.62
@@ -109,60 +86,107 @@ class Wardrobe(W.Passage):
                 q.tube([G.at(u + a * .62, v + .03, .12), G.at(u + a * .62, m + .1, .12)], .03, BRASS, n=8)
                 q.ball(*G.at(u + a * .62, m + .14, .12), .055, BRASS, n=8)
                 q.tube([G.at(u + a * .62, v + .04, .02), G.at(u + a * .62, v + .04, .4)], .03, BRASS, n=6)
-            for x, y, r, h, i in ((-.34, 0., .22, .26, 0), (.36, 0., .24, .22, 2), (-.32, .27, .17, .2, 3), (.36, .23, .17, .24, 1)):
-                self.hatbox(G.at(u + x, v + y, .27), r, h, (PURPLE, "PRC_BookCloth", ERMINE, "PRC_WarCloth")[i], (ERMINE, ERMINE, PURPLE, ERMINE)[i])
+            for x, y, r, h, i in ((-.34, 0., .22, .26, 0), (.36, 0., .24, .22, 1), (-.32, .27, .17, .2, 1), (.36, .23, .17, .24, 0)):
+                self.hatbox(G.at(u + x, v + y, .27), r, h, (PINK, ERMINE)[i], (PINK, ERMINE)[i])
 
     # ------------------------------------------------------------------------------------------------ the last bay
-    def pier(self, F, z, half=.42, out=.22, top=None):
-        U.pilaster(self.q, F, z, 0., top or HIGH - .02, half, out, MARBLE, BRASS)
+    def leaf(self, F, u0, u1, v0, v1, grip):
+        """A cupboard door as the room's: a flat frame, a raised field, a long brass handle on its `grip` side."""
+        q = self.q
+        q.cbox(F, u0, u1, v0, v1, -.02, .035, INK, .012, skip="b")
+        q.cbox(F, u0 + .1, u1 - .1, v0 + .1, v1 - .1, .0, .02, INK, .0, skip="bdtlr" if q.low else "b")
+        if not q.low:
+            W.bead(q, F, W.frame_line(u0 + .1, u1 - .1, v0 + .1, v1 - .1), .035, .018, INK, n=4)
+        q.cbox(F, u0 + .16, u1 - .16, v0 + .16, v1 - .16, .0, .06, INK, .025, skip="b")
+        u, m = (u1 - .055 if grip > 0 else u0 + .055), (v0 + v1) / 2
+        long = min(.42, (v1 - v0) * .3)
+        q.tube([F.at(u, m - long * .5, .075), F.at(u, m + long * .5, .075)], .013, BRASS, n=5)
+        for a in (-1, 1):
+            W.plate(q, F, W.oval(.032, long * .2, 12 if not q.low else 8) + (u, m + a * long * .5), .09, .05, BRASS)
+            q.tube([F.at(u, m + a * long * .42, .03), F.at(u, m + a * long * .42, .07)], .012, BRASS, n=4)
+
+    def plinth(self, F, u0, u1, out=0., drawers=0, back=-.5, open="lr"):
+        """The walnut foot all the room's cupboards stand on; open = its ends nobody sees."""
+        q = self.q
+        q.cbox(F, u0, u1, -.05, PLINTH - .08, back, .03 + out, WALNUT, .02, skip="bdt" + open)
+        q.cbox(F, u0, u1, -.05, .2, max(back, -.1), .08 + out, WALNUT, .025, skip="bd" + open)
+        q.cbox(F, u0, u1, .65, .71, max(back, -.1), .065 + out, WALNUT, .015, skip="b" + open)
+        q.cbox(F, u0, u1, PLINTH - .09, PLINTH, back, .1 + out, WALNUT, .025, skip="b" + open)
+        for i in range(drawers):
+            a, b = u0 + (u1 - u0) * i / drawers + .07, u0 + (u1 - u0) * (i + 1) / drawers - .07
+            q.cbox(F, a, b, .25, .6, .0, .065 + out, WALNUT, .02, skip="b")
+            q.ball(*F.at((a + b) / 2, .425, .095 + out), .035, BRASS, n=8)
 
     def wall(self, F):
-        """An open press of robes in two tiers, drawers under it, the hat boxes over it."""
-        q, z0, z1 = self.q, BOARD1 + .3, END
+        """The room's cupboards: an open one with the clothes on its rail, a row of small doors over it, walnut between."""
+        q = self.q
         side = 1 if F.w[0] < 0 else -1
-        a, b = z0 + .34, z1 - .3
         G = F.moved(w=.03)
-        q.panel(F, BOARD1, z1 + .05, 6.62, HIGH, CREAM, cut=3.)
-        for u0, u1 in ((z0 - .1, a), (b, z1 + .02)):
-            q.cbox(G, u0, u1, 0., 6.7, -.5, .0, CREAM, .02, skip="bdt")
-            q.cbox(G, u0, u1, -.05, .2, -.1, .07, MARBLE, .02, skip="bdlr")
-            c = u0 if u0 > z0 else a
-            q.cbox(G, *sorted((c - .0, c + (.07 if c == u0 else -.07))), 1.12, 6.0, -.02, .05, BRASS, .015, skip="b")
-        # the drawers
-        q.cbox(G, a - .06, b + .06, 0., SILL - .02, -.5, .02, CREAM, .02, skip="bdlrt")          # (past the posts' cut edges)
-        q.cbox(G, z0, z1, SILL - .1, SILL, -.5, .1, MARBLE, .03, skip="blr")
-        q.cbox(G, a - .06, b + .06, -.05, .16, -.1, .08, MARBLE, .02, skip="bdlr")
-        n = 3
+        z0, (a, b) = BOARD1 + .3, PRESS
+        self.plinth(G, z0, POST + .02, drawers=3)
+        # the press: ink blue without, walnut within
+        for u0, u1 in ((z0, a), (b, POST + .02)):
+            q.cbox(G, u0, u1, PLINTH - .01, RAIL + .02, -.5, .0, INK, .02, skip="bdt")
+        for u, s in ((a, 1), (b, -1)):
+            q.cbox(G, *sorted((u - s * .01, u + s * .04)), PLINTH - .02, RAIL + .02, -.48, .02, WALNUT, .012, skip="bdt")
+        q.panel(G, a, b, PLINTH - .02, RAIL + .02, DARK, w=-.47)
+        if not q.low:
+            for u in np.linspace(a, b, 8)[1:-1]:
+                q.cbox(G, u - .012, u + .012, PLINTH - .02, RAIL, -.48, -.455, WALNUT, .0, skip="bdt")
+        q.panel(facing("down", RAIL - .02), *sorted((side * (PLANE - .05), side * (PLANE + .46))), a, b, DARK)
+        q.cbox(G, a, b, 1.93, 2.0, -.48, -.015, WALNUT, .012, skip="blr")
+        q.tube([G.at(a, BAR, -.22), G.at(b, BAR, -.22)], .03, BRASS, n=8 if not q.low else 5)
+        for u, s in ((a + .04, 1), (b - .04, -1)):
+            q.tube([G.at(u, BAR, -.22), G.at(u + s * .035, BAR, -.22)], .065, BRASS, n=10 if not q.low else 6)
+        for u, top in self.places():
+            q.tube([G.at(u, BAR - .025, -.22), G.at(u, top - .02, -.22)], .012, BRASS, n=4)
+        # hat boxes under the clothes
+        x = np.linspace(a + .3, b - .3, 5)
+        for i, u in enumerate(x):
+            r, h = (.21, .23, .2, .22, .21)[i], (.42, .3, .4, .32, .38)[i]
+            first = (i + (side > 0)) % 2
+            p = G.at(u, PLINTH, -.24)
+            self.hatbox(p, r, h, (PINK, ERMINE)[first], (PINK, ERMINE)[first])
+            if h > .35:
+                self.hatbox(p + (0, h + .012, 0), r * .8, h * .8, (ERMINE, PINK)[first], (ERMINE, PINK)[first])
+        # the rail over it, the small doors, the cornice (each up to the door case's own bands, or the two share their planes)
+        q.cbox(G, z0, POST - .02, RAIL, UPPER, -.5, .05, WALNUT, .02, skip="blr")
+        q.cbox(G, z0, POST - .02, RAIL, RAIL + .08, -.1, .09, WALNUT, .02, skip="blr")
+        q.cbox(G, z0, POST - .02, UPPER - .1, UPPER, -.1, .12, WALNUT, .025, skip="blr")
+        q.cbox(G, z0, POST + .02, UPPER - .02, 6.7, -.5, .0, INK, .02, skip="bdtlr")
+        n, u0, u1 = 4, a - .1, POST - .05
         for i in range(n):
-            u0, u1 = a + (b - a) * i / n + .06, a + (b - a) * (i + 1) / n - .06
-            for v0, v1 in ((.24, .58), (.64, .98)):
-                q.cbox(G, u0, u1, v0, v1, .0, .055, CREAM, .02, skip="b")
-                q.ball(*G.at((u0 + u1) / 2, (v0 + v1) / 2, .075), .035, BRASS, n=8)
-        # the press
-        q.panel(G, a, b, SILL - .02, 6.02, DARK, w=-.48)
-        q.panel(facing("down", 5.98), *sorted((side * (PLANE - .03), side * (PLANE + .46))), a, b, CREAM)
-        for v0 in (3.1, 5.06):
-            q.cbox(G, a, b, v0, v0 + .07, -.48, -.03, CREAM, .015, skip="blr")
-        H = G.moved(w=-.42)
-        self.rail(H, a + .04, b - .04, 3.02, 1.72, 41 + side)
-        self.rail(H, a + .04, b - .04, 4.98, 1.68, 43 + side)
-        for i, x in enumerate(np.linspace(a + .3, b - .3, 4)):
-            r = (.24, .2, .25, .22)[i]
-            p = G.at(x, 5.13, -.24)
-            self.hatbox(p, r, .36, (PURPLE, "PRC_WarCloth", "PRC_BookCloth", NAVY)[i], ERMINE if i % 2 else BRASS if False else ERMINE)
-            if i % 2 == 0:
-                self.hatbox(p + (0, .37, 0), r * .78, .28, ("PRC_BookCloth", PURPLE, NAVY, PURPLE)[i], ERMINE)
-        # its cornice, the king's crown on it
-        q.cbox(G, z0, z1, 6.0, 6.14, -.5, .1, BRASS, .02, skip="blr")
-        q.cbox(G, z0, z1, 6.12, 6.5, -.1, .06, CREAM, .02, skip="blr")
-        q.cbox(G, z0, z1, 6.48, 6.66, -.1, .2, MARBLE, .04, skip="blr")
-        mid = (a + b) / 2
-        W.P.crown_flat(q, G.moved(w=.05), mid, 6.12, .62, .03, BRASS)
+            self.leaf(G, u0 + (u1 - u0) * i / n + .012, u0 + (u1 - u0) * (i + 1) / n - .012, UPPER + .07, 6.6, 1 if i % 2 == 0 else -1)
+        q.cbox(G, z0, POST - .02, 6.66, 6.78, -.5, .08, WALNUT, .02, skip="blr")
+        q.cbox(G, z0, POST + .02, 6.76, 6.98, -.5, .04, INK, .015, skip="blr")
+        q.cbox(G, z0, POST - .02, 6.96, 7.08, -.5, .16, WALNUT, .03, skip="blr")
+        q.panel(F, z0, END + .05, 7.0, HIGH, PLASTER)
+        # a brass light over the clothes
+        W.picture_light(q, G.moved(w=.05), (a + b) / 2, RAIL + .12, .8, BRASS)
+
+    def places(self):
+        """Where the clothes hang along the rail, and how high their tops are."""
+        a, b = PRESS
+        return [(u, BAR - .14) for u in np.linspace(a + .56, b - .56, 3)]
+
+    def pieces(self):
+        """The room's own clothes: on the rail (flat, for the cupboard is not deep), and the king's mantle in the niche."""
+        out = []
+        def hang(name, part, x, y, z, side, wide, tall, deep):
+            out.append({"name": name, "model": "RoyalWardrobe/Models/course", "part": part, "at": [round(float(c), 4) for c in (x, y, z)], "yaw": 90. * side,
+                        "scale": [round(float(c), 4) for c in (wide, tall, deep)], "cull": .02, "still": True})
+        for side in (-1, 1):
+            for i, ((u, top), (part, high)) in enumerate(zip(self.places(), CLOTHES[side])):
+                hang("Clothes %s%d" % ("W" if side < 0 else "E", i + 1), part, side * (PLANE - .03 + .22), top - TALL, u, side, .62, TALL / high, .4)
+        hang("King's mantle", "ride_mantle", PLANE + DEEP - .3, SILL + .14, NICHE.u, 1, .8, 2.42 / 3.13, .5)
+        return out
+
+    slots = [{"slot": "RW | rails", "file": "PawnRushCourts/Materials/PRC_WardrobeGarments"}]
 
     def head(self):
         """An arch hung with velvet, drawn back to either side."""
         q, h = self.q, self.ARCH
-        self.arch(wall=CREAM, ring_mat=MARBLE, gold=BRASS, wide=.5, course=1.2, front=.1, key=.16)
+        self.arch(wall=INK, ring_mat=MARBLE, gold=BRASS, wide=.5, course=1.2, front=.1, key=.16)
         for way, z in (("s", BOARD1 - .36), ("n", BOARD1 + .36)):
             F = facing(way, z)
             line = h.grown(.52).curve(33 if not q.low else 17)
@@ -199,8 +223,8 @@ class Wardrobe(W.Passage):
             rows.append(np.stack([a * x, y, z], -1))
         G = np.stack(rows)
         dz = np.array([0., 0., .012])
-        q.grid(G - dz, PURPLE, out=(0, 0, -1))
-        q.grid(G + dz, PURPLE, out=(0, 0, 1))
+        q.grid(G - dz, VELVET, out=(0, 0, -1))
+        q.grid(G + dz, VELVET, out=(0, 0, 1))
         for z in (-.016, .016):                                          # its hem, the edge toward the way
             E = G[:, :2] + (0, 0, z)
             E = np.stack([E[:, 0], E[:, 0] * .55 + E[:, 1] * .45 + (0, 0, z * .2)], 1)
@@ -212,25 +236,56 @@ class Wardrobe(W.Passage):
             q.lathe(a * 5.27, BOARD1 + .02 + i * .13, [(.0, -.42), (.06, -.4), (.035, -.16), (.05, -.12), (.03, -.05), (.0, .0)], BRASS, y=tie, n=8)
 
     def ceiling(self):
-        self.coffers(BOARD1, END - .2, 4, 2, CREAM, CREAM, BRASS)        # (up to the lintel)
+        self.coffers(BOARD1, END - .2, 4, 2, PALE, PLASTER, BRASS)        # (up to the lintel)
 
     def door(self):
-        """The wardrobe's opening is a little lower than this ceiling."""
+        """The room's doorway in its walnut case: a post on either side, the lintel, the lining of its wall (0.6 m)."""
         q = self.q
-        q.box(-6.05, 6.05, 7.18, 7.54, END - .2, END + .02, MARBLE, .03, skip="tlr")         # (up to the wall over the opening, 7.5)
-        q.box(-6.05, 6.05, 7.1, 7.2, END - .24, END + .02, BRASS, .015, skip="lr")
+        for a in (-1, 1):
+            F = facing("w" if a > 0 else "e", a * PLANE).moved(w=.03)
+            self.plinth(F, POST, END + .72, out=.1, back=-.16, open="")      # (round the wall's corner, to the room's own)
+            q.cbox(F, POST, END, PLINTH - .01, 7.0, -.3, .1, WALNUT, .025, skip="bdt")
+            for v0, v1 in ((PLINTH + .2, RAIL - .2), (UPPER + .2, 6.46)):
+                q.cbox(F, POST + .08, END - .08, v0, v1, .05, .115, INK, .012, skip="b")
+                W.bead(q, F, W.frame_line(POST + .08, END - .08, v0, v1), .11, .012, BRASS, n=4)
+            for v0, v1, w in ((RAIL, RAIL + .08, .19), (RAIL, UPPER, .15), (UPPER - .1, UPPER, .22), (6.66, 6.78, .18), (6.96, 7.08, .26)):
+                q.cbox(F, POST - .02, END + .01, v0, v1, -.1, w, WALNUT, .02, skip="b")
+            q.panel(facing("n", END + .62), *sorted((a * (PLANE - .13), a * (PLANE + .02))), 0., 7.5, WALNUT)
+            q.box(*sorted((a * (PLANE - .13), a * (PLANE + .012))), -.02, 7.5, END - .01, END + .62, WALNUT, .02, skip="df" + ("r" if a > 0 else "l"))
+        q.box(-6.05, 6.05, 7.08, 7.54, END - .24, END + .02, WALNUT, .03, skip="tlr")          # (up to the wall over the opening, 7.5)
+        q.box(-6.05, 6.05, 7.16, 7.22, END - .28, END - .2, BRASS, .015, skip="lr")
+        q.panel(facing("down", 7.45), -PLANE, PLANE, END, END + .4, WALNUT)                    # (its own moulding is there from .4 on)
 
-    floor = dict(pattern="grid", slab=[1.5, 1.5], joint=.012, bevel=.008, sink=.012, stones=["PawnRushCorridors/Materials/PR_Cor_MarbleCream", "PawnRushCorridors/Materials/PR_Cor_MarbleShade"], border="PawnRushCorridors/Materials/PR_Cor_MarbleCream", borderWidth=.5,
-                 grout="PawnRushCorridors/Materials/PR_Cor_Brass", uv=1.)
-    slots = [{"slot": "RV_Ruby", "file": "RoyalVault/Materials/RV_Ruby"}]
+    # ------------------------------------------------------------------------------------------------ the floor
+    # The chessboard's squares are laid in the game (SectionCourtFloor.Passage); the last bay's floor is here: a marble sill
+    # under the arch, then the room's own picture.
+    floor = dict(pattern="model", slab=[1., 1.], joint=.012, bevel=.008, sink=.012, stones=["PawnRushCourts/Materials/PRC_WardrobeSlate"], uv=1.)
+
+    def more(self):
+        q = self.q
+        q.part("Floor")
+        z = BOARD1 + .36
+        q.box(-6.1, 6.1, -.12, -.003, BOARD1, z, MARBLE, .006, skip="dlr")
+        for z0 in (BOARD1 - .005, z - .035):
+            q.panel(facing("up", .0), -6.1, 6.1, z0, z0 + .04, BRASS)
+        # (it goes in under the room's, or one looks in between the two)
+        P = np.array([(-6.1, -.002, z), (6.1, -.002, z), (6.1, -.002, END + .06), (-6.1, -.002, END + .06)])
+        q.faces([P], FLOOR, out=(0, 1, 0), uv=[[(LAID * (x - (d - END)), LAID * (-x - (d - END))) for x, _, d in P]])
+
+    def layout(self, parts):
+        out = W.Passage.layout(self, parts)
+        for p in out["pieces"]:
+            if p["name"] == "Floor":
+                p["still"] = True
+        return out
 
     def lamps(self):
         out = []
-        mid = (BOARD1 + END) / 2 + .3
+        mid = (PRESS[0] + PRESS[1]) / 2
         for a in (-1, 1):
-            out.append({"at": [a * 4.6, 5.6, round(mid, 3)], "range": 7., "light": 1.1, "flame": 0., "color": [1., .9, .74]})
-            out.append({"at": [a * 4.6, 2.6, round(mid, 3)], "range": 4.5, "light": .6, "flame": 0., "color": [1., .9, .74]})
-            out.append({"at": [a * 5.2, 3.9, NICHE.u], "range": 5., "light": 1., "flame": 0., "color": [1., .9, .74]})
+            out.append({"at": [a * 5.3, 4.5, round(mid, 3)], "range": 5., "light": 1.2, "flame": 0., "color": [1., .84, .62]})
+            out.append({"at": [a * 4.4, 6.2, round(mid, 3)], "range": 6., "light": .7, "flame": 0., "color": [1., .88, .7]})
+            out.append({"at": [a * 5.2, 3.9, NICHE.u], "range": 5., "light": 1., "flame": 0., "color": [1., .88, .7]})
         return out
 
 

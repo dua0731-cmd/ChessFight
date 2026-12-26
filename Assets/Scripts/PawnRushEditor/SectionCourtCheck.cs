@@ -708,6 +708,7 @@ namespace ChessFight.PawnRush.Editor
                 if (!trip.there && trip.end.Length == 0) trip.end = ", stopped at " + L(pawn.hips.position).ToString("F1") + " on the way to " + L(way[to]).ToString("F1");
                 if (jumps > 0) trip.end += ", held up " + jumps + " times (jumped)";
                 Destroy(pawn.go);
+                yield return null;   // (gone at the frame's end: the next look at the floor found the pawn's head)
             }
 
             static Pawn Put(Vector3 at, Vector3 way, int team)

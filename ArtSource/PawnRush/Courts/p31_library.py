@@ -60,10 +60,10 @@ class Library(W.Passage):
         F = facing("s", 35.98).moved(w=.11)
         for x in W.P.ARMS:
             for v, k in ((1.62, .17), (4.32, .17)):
-                W.plate(q, F, np.array([(0, -k), (k * .7, 0), (0, k), (-k * .7, 0)]) + (x, v), .012, 0., BRASS)
+                W.plate(q, F, np.array([(0, -k), (k * .7, 0), (0, k), (-k * .7, 0)]) + (x, v), .012, 0., self.badge)
             for v in (1.62, 1.78):
                 for a in (-1, 1):
-                    q.cbox(F, *sorted((x + a * .2, x + a * .72)), v - .012, v + .012, 0., .012, BRASS, 0., skip="b")
+                    q.cbox(F, *sorted((x + a * .2, x + a * .72)), v - .012, v + .012, 0., .012, self.badge, 0., skip="b")
 
     # ------------------------------------------------------------------------------------------------ the wainscot
     def dado(self, F, z0, z1, mat=None, cap=None, w=.02):

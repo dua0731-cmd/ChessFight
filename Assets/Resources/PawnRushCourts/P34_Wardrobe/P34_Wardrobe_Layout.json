@@ -4,8 +4,8 @@
  "indoor": true,
  "materials": [
   {
-   "slot": "RV_Ruby",
-   "file": "RoyalVault/Materials/RV_Ruby"
+   "slot": "RW | rails",
+   "file": "PawnRushCourts/Materials/PRC_WardrobeGarments"
   }
  ],
  "pieces": [
@@ -40,6 +40,13 @@
    "cull": 0.01
   },
   {
+   "name": "Light_W",
+   "model": "PawnRushCourts/P34_Wardrobe/P34_Wardrobe",
+   "part": "Light_W",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
    "name": "NicheE",
    "model": "PawnRushCourts/P34_Wardrobe/P34_Wardrobe",
    "part": "NicheE",
@@ -50,6 +57,13 @@
    "name": "WallE",
    "model": "PawnRushCourts/P34_Wardrobe/P34_Wardrobe",
    "part": "WallE",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Light_E",
+   "model": "PawnRushCourts/P34_Wardrobe/P34_Wardrobe",
+   "part": "Light_E",
    "lod": 0.25,
    "cull": 0.01
   },
@@ -88,38 +102,172 @@
    "lod": 0.25,
    "cull": 0.01,
    "still": true
+  },
+  {
+   "name": "Floor",
+   "model": "PawnRushCourts/P34_Wardrobe/P34_Wardrobe",
+   "part": "Floor",
+   "lod": 0.25,
+   "cull": 0.01,
+   "still": true
+  },
+  {
+   "name": "Clothes W1",
+   "model": "RoyalWardrobe/Models/course",
+   "part": "ride_robe",
+   "at": [
+    -6.17,
+    2.2,
+    43.57
+   ],
+   "yaw": -90.0,
+   "scale": [
+    0.62,
+    0.5859,
+    0.4
+   ],
+   "cull": 0.02,
+   "still": true
+  },
+  {
+   "name": "Clothes W2",
+   "model": "RoyalWardrobe/Models/course",
+   "part": "ride_mantle",
+   "at": [
+    -6.17,
+    2.2,
+    44.28
+   ],
+   "yaw": -90.0,
+   "scale": [
+    0.62,
+    0.6645,
+    0.4
+   ],
+   "cull": 0.02,
+   "still": true
+  },
+  {
+   "name": "Clothes W3",
+   "model": "RoyalWardrobe/Models/course",
+   "part": "ride_uniform",
+   "at": [
+    -6.17,
+    2.2,
+    44.99
+   ],
+   "yaw": -90.0,
+   "scale": [
+    0.62,
+    0.6688,
+    0.4
+   ],
+   "cull": 0.02,
+   "still": true
+  },
+  {
+   "name": "Clothes E1",
+   "model": "RoyalWardrobe/Models/course",
+   "part": "ride_coat",
+   "at": [
+    6.17,
+    2.2,
+    43.57
+   ],
+   "yaw": 90.0,
+   "scale": [
+    0.62,
+    0.6688,
+    0.4
+   ],
+   "cull": 0.02,
+   "still": true
+  },
+  {
+   "name": "Clothes E2",
+   "model": "RoyalWardrobe/Models/course",
+   "part": "ride_gown",
+   "at": [
+    6.17,
+    2.2,
+    44.28
+   ],
+   "yaw": 90.0,
+   "scale": [
+    0.62,
+    0.638,
+    0.4
+   ],
+   "cull": 0.02,
+   "still": true
+  },
+  {
+   "name": "Clothes E3",
+   "model": "RoyalWardrobe/Models/course",
+   "part": "ride_plum",
+   "at": [
+    6.17,
+    2.2,
+    44.99
+   ],
+   "yaw": 90.0,
+   "scale": [
+    0.62,
+    0.6284,
+    0.4
+   ],
+   "cull": 0.02,
+   "still": true
+  },
+  {
+   "name": "King's mantle",
+   "model": "RoyalWardrobe/Models/course",
+   "part": "ride_mantle",
+   "at": [
+    6.18,
+    1.26,
+    40.9
+   ],
+   "yaw": 90.0,
+   "scale": [
+    0.8,
+    0.7732,
+    0.5
+   ],
+   "cull": 0.02,
+   "still": true
   }
  ],
  "bodies": [],
  "lamps": [
   {
    "at": [
-    -4.6,
-    5.6,
-    44.525
+    -5.3,
+    4.5,
+    44.28
    ],
-   "range": 7.0,
-   "light": 1.1,
+   "range": 5.0,
+   "light": 1.2,
    "flame": 0.0,
    "color": [
     1.0,
-    0.9,
-    0.74
+    0.84,
+    0.62
    ]
   },
   {
    "at": [
-    -4.6,
-    2.6,
-    44.525
+    -4.4,
+    6.2,
+    44.28
    ],
-   "range": 4.5,
-   "light": 0.6,
+   "range": 6.0,
+   "light": 0.7,
    "flame": 0.0,
    "color": [
     1.0,
-    0.9,
-    0.74
+    0.88,
+    0.7
    ]
   },
   {
@@ -133,38 +281,38 @@
    "flame": 0.0,
    "color": [
     1.0,
-    0.9,
-    0.74
+    0.88,
+    0.7
    ]
   },
   {
    "at": [
-    4.6,
-    5.6,
-    44.525
+    5.3,
+    4.5,
+    44.28
    ],
-   "range": 7.0,
-   "light": 1.1,
+   "range": 5.0,
+   "light": 1.2,
    "flame": 0.0,
    "color": [
     1.0,
-    0.9,
-    0.74
+    0.84,
+    0.62
    ]
   },
   {
    "at": [
-    4.6,
-    2.6,
-    44.525
+    4.4,
+    6.2,
+    44.28
    ],
-   "range": 4.5,
-   "light": 0.6,
+   "range": 6.0,
+   "light": 0.7,
    "flame": 0.0,
    "color": [
     1.0,
-    0.9,
-    0.74
+    0.88,
+    0.7
    ]
   },
   {
@@ -178,28 +326,24 @@
    "flame": 0.0,
    "color": [
     1.0,
-    0.9,
-    0.74
+    0.88,
+    0.7
    ]
   }
  ],
  "banners": [],
  "floor": {
-  "pattern": "grid",
+  "pattern": "model",
   "slab": [
-   1.5,
-   1.5
+   1.0,
+   1.0
   ],
   "joint": 0.012,
   "bevel": 0.008,
   "sink": 0.012,
   "stones": [
-   "PawnRushCorridors/Materials/PR_Cor_MarbleCream",
-   "PawnRushCorridors/Materials/PR_Cor_MarbleShade"
+   "PawnRushCourts/Materials/PRC_WardrobeSlate"
   ],
-  "border": "PawnRushCorridors/Materials/PR_Cor_MarbleCream",
-  "borderWidth": 0.5,
-  "grout": "PawnRushCorridors/Materials/PR_Cor_Brass",
   "uv": 1.0
  }
 }

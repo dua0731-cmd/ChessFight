@@ -169,6 +169,9 @@ namespace ChessFight.PawnRush
             Prism(b.parent, "KC hall ceiling", HallDisc(outer, -40f, 40f, -10f, 80f, 10f), H.Top, H.Top + H.CeilingT, Look.NoClimb, YardKit.Solid.NoClimb);
 
             var at = b.Group("KC hall (pictures)");
+            // The vestibule's carpet as one picture over both floors: they lie at one height and overlap by a metre at the hall's
+            // edge, where red and grey flickered through each other (R1192, on the PC).
+            PictureSpan(at, "KC red carpet", V(-H.VestHalf, .005f, 0f), V(H.VestHalf, .02f, H.VestZ1), Carpet);
             // The registry's shelves round the west wall, the clerestory windows under the ceiling, a cornice.
             for (float cw = 196f; cw < 345f; cw += 12f)
             {

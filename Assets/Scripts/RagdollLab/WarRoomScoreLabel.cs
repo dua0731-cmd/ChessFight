@@ -55,7 +55,7 @@ namespace ChessFight.RagdollLab
             var go=new GameObject("Score caption");go.transform.SetParent(contents.transform,false);go.transform.localPosition=position;
             var text=go.AddComponent<TextMesh>();text.text=value;text.font=RuntimePanels.KoreanFont;
             text.fontSize=48;text.characterSize=.15f;text.anchor=TextAnchor.MiddleCenter;text.color=color;
-            var renderer=go.GetComponent<MeshRenderer>();if(text.font!=null)renderer.sharedMaterial=text.font.material;
+            var renderer=go.GetComponent<MeshRenderer>();if(text.font!=null)renderer.sharedMaterial=WorldText.For(text.font,.35f)??text.font.material;
             if(renderer.bounds.size.x>width)go.transform.localScale*=width/renderer.bounds.size.x;
         }
         void OnDestroy(){if(white!=null)Destroy(white);if(black!=null)Destroy(black);if(teal!=null)Destroy(teal);}

@@ -99,7 +99,7 @@ namespace ChessFight.ProtectKing
             var text = go.AddComponent<TextMesh>(); text.text = value; text.anchor = TextAnchor.MiddleCenter;
             text.alignment = TextAlignment.Center; text.font = RuntimePanels.KoreanFont; text.fontSize = 64; text.characterSize = height; text.color = color;
             var renderer = go.GetComponent<MeshRenderer>();
-            if (text.font != null) renderer.sharedMaterial = text.font.material;
+            if (text.font != null) renderer.sharedMaterial = WorldText.For(text.font, .35f) ?? text.font.material;
             Vector3 size = renderer.localBounds.size;
             float scale = Mathf.Min(1, Mathf.Min(width / Mathf.Max(.001f, size.x), height / Mathf.Max(.001f, size.y)));
             go.transform.localScale = Vector3.one * scale;

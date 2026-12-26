@@ -118,7 +118,8 @@ namespace ChessFight.PawnRush
                 float end = look.end > 0f ? look.end : z3;
                 var own = next == 0 ? new Patch(-half, half, z0, z1, 0f) : new Patch(-half, half, z2, end, 0f);
                 var floor = new SectionCourtFloor(look, new List<Patch> { own }, false, 1191 + next);
-                floor.Framed(own, next != 0, next == 0);
+                // (a course whose floor is one picture, the wardrobe's, has its last bay's in its model: only its squares are laid)
+                if (look.pattern != "model") floor.Framed(own, next != 0, next == 0);
                 // The chessboard's mortar lies lower than its neighbours' and goes in under both: the two courses' lie at different
                 // depths, and one looks in between them.
                 if (next == 0)

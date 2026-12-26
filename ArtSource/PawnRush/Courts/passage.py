@@ -251,6 +251,7 @@ class Passage:
     half = 1.3                  # its runner's half width
     band = .16                  # and that of the runner's edge
     to = END                    # how far the runner goes
+    badge = "PRC_SignGold"      # the emblems' gold, on the flags and in the round carpet
 
     def __init__(self, kit):
         self.q, self.s = kit, self.style
@@ -289,7 +290,7 @@ class Passage:
         q, s = self.q, self.s
         ring(q, 0., MIDDLE, 0., INNER, .029, s.runner[0])
         ring(q, 0., MIDDLE, INNER - .07, INNER, .033, s.runner[1], n=40)
-        self.sign(facing("up", .033).moved(0., MIDDLE), 0., 0., 2.0, 0., s.runner[1], flat=True)
+        self.sign(facing("up", .033).moved(0., MIDDLE), 0., 0., 2.0, 0., self.badge if s.runner[1] == s.gold else s.runner[1], flat=True)
 
     # ------------------------------------------------------------------------------------------------ the arms over against the doors
     def sign(self, F, u, v, k, w, mat, flat=False):
@@ -307,8 +308,8 @@ class Passage:
             q.faces(np.array([[mid, A[i], A[(i + 1) % len(A)]] for i in range(len(A))]), s.cloth, out=F.w)
             if not q.low:
                 line = np.vstack([[(x - .93, 1.24)], (h.curve(9) - (x, 3.9)) * .885 + (x, 3.9), [(x + .93, 1.24)]])
-                bead(q, F, line, .138, .022, s.gold, n=4)
-            self.sign(F, x, 2.95, 1.45, .128, s.gold)
+                bead(q, F, line, .138, .022, self.badge, n=4)
+            self.sign(F, x, 2.95, 1.45, .128, self.badge)
 
     # ------------------------------------------------------------------------------------------------ the middle bay
     def dado(self, F, z0, z1, mat=None, cap=None, w=.02):

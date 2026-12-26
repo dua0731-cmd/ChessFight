@@ -12,8 +12,10 @@ namespace ChessFight.PawnRush.Editor
     //   P1  the passage stands, both its halves, and nothing red on the console
     //   P2  the floor goes on from either team's door through the passage and 3 m into the course
     //   P3  the player pawn runs that way
-    //   P4  how bright the way is: the game camera's picture every 2 m, from the round carpet to 16 m into the course
+    //   P4  how bright the way is: the game camera's picture every 2 m, from the round carpet to 16 m into the course; it may
+    //       not jump on the way there and in the course's first 4 m (further in is the course's own light, only written down)
     //   P5  what it costs: three views with the passage and with the corridor as before R1192, each also without its pictures
+    //   P6  the course's words (TextMesh): which are drawn over everything, so also through the passage's walls
     // and eight pictures of each, looked over for what flickers (C6). Nobody plays it: how it looks is for a person.
     //   Tools/Run-SectionCourts.ps1 -Passages [-Sections 2-1,3-5]      (here -Sections are the courses gone into)
     // Results in Logs/SectionCourts: into_<course>.jpg (the eight, and the corridor as before, on one picture),
@@ -91,6 +93,7 @@ namespace ChessFight.PawnRush.Editor
                 foreach (var view in Along)
                     yield return Shot(name, view.name, W(view.eye.x, view.eye.y, view.eye.z), W(view.target.x, view.target.y, view.target.z), 66f, true);
                 yield return Brighten(name);
+                yield return Words(name);
 
                 // Both teams' mini-games done, their doors open (C's bridge takes its time).
                 var stations = Game.GetComponent<MiniGameSection>().Stations.Where(s => s != null).ToArray();
@@ -140,6 +143,26 @@ namespace ChessFight.PawnRush.Editor
                 foreach (var r in drawn) if (r != null) r.forceRenderingOff = false;
             }
 
+            // The course's words, and a few of the library's from where they are read (its boards' captions, the typewriter's keys).
+            IEnumerator Words(string name)
+            {
+                var words = round.Sections[2].GetComponentsInChildren<TextMesh>(true);
+                var over = words.Where(t => t.TryGetComponent<MeshRenderer>(out var r) && r.sharedMaterial != null && r.sharedMaterial.shader.name == "GUI/Text Shader").ToArray();
+                Log("      P6 " + name + " words: " + words.Length + ", drawn over everything " + over.Length +
+                    (over.Length == 0 ? "" : ": " + string.Join(", ", over.Select(t => t.name + " \"" + t.text.Split('\n')[0] + "\"").Distinct().Take(8))));
+                if (name != "into_3-1") yield break;
+                int shot = 0;
+                foreach (string kind in new[] { "Printed lettering", "Score caption", "Exit sign" })
+                {
+                    var some = words.Where(t => t.name == kind && t.gameObject.activeInHierarchy).ToArray();
+                    foreach (var t in some.Length < 3 ? some : new[] { some[0], some[some.Length / 2], some[some.Length - 1] })
+                    {
+                        var at = t.GetComponent<Renderer>().bounds.center;
+                        yield return Shot(name, "words_" + ++shot, at - t.transform.forward * 9f + Vector3.up * 1.5f, at, 60f);
+                    }
+                }
+            }
+
             // The game camera behind a pawn that walks from the round carpet through the passage into the course, by its own way.
             IEnumerator Brighten(string name)
             {
@@ -149,7 +172,7 @@ namespace ChessFight.PawnRush.Editor
                 else way.Add(W(0f, 0f, Entry + 20f));
                 var list = new List<float>();
                 var seen = new List<Color32[]>();
-                float most = 0f, where = 0f;
+                float most = 0f, where = 0f, further = 0f, there = 0f;
                 for (float d = 0f; d <= 28f; d += 2f)
                 {
                     var at = PointAt(way, d);
@@ -160,14 +183,13 @@ namespace ChessFight.PawnRush.Editor
                     for (int i = 0; i < 4; i++) { Draw(small); yield return null; }
                     float luma = Luma(small, smallRead);
                     seen.Add(smallRead.GetPixels32());
-                    if (list.Count > 0 && Mathf.Abs(luma - list[list.Count - 1]) > most)
-                    {
-                        most = Mathf.Abs(luma - list[list.Count - 1]);
-                        where = d;
-                    }
+                    float jump = list.Count > 0 ? Mathf.Abs(luma - list[list.Count - 1]) : 0f;
+                    bool own = Exit - 2f + d > Entry + 4f;
+                    if (!own && jump > most) { most = jump; where = d; }
+                    if (own && jump > further) { further = jump; there = d; }
                     list.Add(luma);
                 }
-                Check("P4 " + name + " light", most <= MostJump, "most in 2 m " + F(most) + " at z " + F(Exit - 2f + where) + " (the course begins at 46); every 2 m from 34: " +
+                Check("P4 " + name + " light", most <= MostJump, "most in 2 m " + F(most) + " at z " + F(Exit - 2f + where) + " (the course begins at 46; in it " + F(further) + " at z " + F(Exit - 2f + there) + "); every 2 m from 34: " +
                     string.Join(" ", list.Select(v => F(v))));
                 Together("way_" + name, seen, 5, small.width, small.height);
             }

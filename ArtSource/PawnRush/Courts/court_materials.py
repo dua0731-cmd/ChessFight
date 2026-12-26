@@ -1,9 +1,10 @@
 # R1178: the few materials the courts need that no section has as an asset (the stair hall makes its own in code). Writes
 # Assets/Resources/PawnRushCourts/Materials/<name>.mat and its .meta: plain URP Lit; and the king's flags' pictures.
-#   python court_materials.py   (plain_stone.py first: the flag yard's stone is its picture)
+#   python court_materials.py [name ...]   (plain_stone.py first: the flag yard's stone is its picture)
 import math
 import os
 import re
+import sys
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
@@ -17,6 +18,7 @@ PICTURES = "Assets/Art/PawnRushCourts/Textures"
 DRILL = PICTURES + "/PRC_DrillStone_Albedo.png"
 STABLES = "Assets/Resources/KnightStables/Models/"
 WAR = "Assets/Resources/PawnRushLibrary/WarProps/"
+ROBES = "Assets/Art/RoyalWardrobe/Textures/"
 
 # name: base colour, smoothness, metallic, picture (a texture's path) and its repeats a metre, emission
 TABLE = {
@@ -57,6 +59,7 @@ TABLE = {
     "PRC_CabinetWall": ((.337, .376, .455), .3, 0., None, 1., None),
     "PRC_CabinetFloor": ((.80, .785, .755), .25, 0., WAR + "LibraryMarble.png", .33, None),
     "PRC_CabinetCarpet": ((.62, .169, .169), .08, 0., None, 1., None),
+    "PRC_SignGold": ((.95, .66, .20), .38, .35, None, 1., None),              # emblems lying flat: a course's own gold mirrors one dark spot of the room
     "PRC_CabinetPaper": ((.965, .945, .894), .1, 0., None, 1., None),
     # the chapel's colours where its passage is still in the court's light (its own look reads none: ChapelLook), its window
     "PRC_ChapelWall": ((.941, .898, .808), .12, 0., None, 1., None),
@@ -70,10 +73,27 @@ TABLE = {
     "PRC_GlassRose": ((.86, .34, .50), .6, 0., None, 1., (.80, .26, .42)),
     "PRC_GlassGold": ((1., .76, .30), .6, 0., None, 1., (.98, .66, .20)),
     "PRC_GlassPale": ((.88, .94, 1.), .6, 0., None, 1., (.74, .84, .96)),
+    # the royal wardrobe's (R1154), its own pictures and tints on plain Lit: its pieces' shader reads the room's light, which
+    # the passage has not. Its floor's picture is laid as the room lays it, its blue marble alone is in the chessboard.
+    "PRC_WardrobeInk": ((.91, 1.10, 1.03), .4, 0., ROBES + "RW_Ink_Albedo.png", .5, None),
+    "PRC_WardrobeWalnut": ((.97, 1.05, 1.03), .5, 0., ROBES + "RW_Walnut_Albedo.png", .5, None),
+    "PRC_WardrobeWalnutDark": ((.52, .59, .65), .3, 0., ROBES + "RW_Walnut_Albedo.png", .5, None),
+    "PRC_WardrobePlaster": ((.90, .84, .74), .12, 0., ROBES + "RW_Plaster_Albedo.png", .5, None),
+    "PRC_WardrobePlasterDeep": ((.80, .72, .62), .12, 0., ROBES + "RW_Plaster_Albedo.png", .5, None),
+    "PRC_WardrobeMarble": ((1.06, 1., .93), .5, 0., ROBES + "RW_MarbleCream_Albedo.png", .3, None),
+    "PRC_WardrobeFloor": ((.91, .91, .94), .6, 0., ROBES + "RW_Floor_Albedo.png", 1., None),
+    "PRC_WardrobeSlate": ((.91, .91, .94), .6, 0., PICTURES + "/PRC_WardrobeSlate_Albedo.png", .3037, None),
+    "PRC_WardrobeVelvet": ((.93, .81, .92), .15, 0., ROBES + "RW_Claret_Albedo.png", .7, None),
+    "PRC_WardrobePink": ((.72, .30, .42), .35, 0., None, 1., None),
+    "PRC_WardrobeGarments": ((1., 1., 1.), 1., 1., ROBES + "RW_Rails_Albedo.png", 1., None),
     # the king's colours: the flag on a mast, the banner on a wall
     "PRC_KingsStandard": ((1., 1., 1.), .1, 0., PICTURES + "/PRC_KingsStandard.png", 1., None),
     "PRC_KingsBanner": ((1., 1., 1.), .1, 0., PICTURES + "/PRC_KingsBanner.png", 1., None),
 }
+
+# A material's further pictures: its relief, its metal and shine.
+MAPS = {"PRC_WardrobeGarments": {"_BumpMap": ROBES + "RW_Rails_Normal.png", "_MetallicGlossMap": ROBES + "RW_Rails_Metal.png"}}
+WORDS = {"_BumpMap": "_NORMALMAP", "_MetallicGlossMap": "_METALLICSPECGLOSSMAP"}
 
 
 def text(name, colour, smooth, metal, picture, tile, glow):
@@ -93,6 +113,13 @@ def text(name, colour, smooth, metal, picture, tile, glow):
         t = re.sub(r"- _EmissionColor: \{[^}]*\}", "- _EmissionColor: {r: %g, g: %g, b: %g, a: 1}" % glow, t)
         t = t.replace("m_ValidKeywords: []", "m_ValidKeywords:\n  - _EMISSION")
         t = re.sub(r"m_LightmapFlags: \d+", "m_LightmapFlags: 2", t)
+    maps = MAPS.get(name, {})
+    for slot, more in maps.items():
+        g = re.search("guid: ([0-9a-f]+)", open(os.path.join(K.ROOT, more + ".meta"), encoding="utf8").read()).group(1)
+        t = re.sub(r"(- %s:\n\s+m_Texture: )\{fileID: 0\}" % slot, r"\g<1>{fileID: 2800000, guid: %s, type: 3}" % g, t)
+    if maps:
+        t = t.replace("m_ValidKeywords: []", "m_ValidKeywords:\n" + "\n".join("  - " + w for w in sorted(WORDS[slot] for slot in maps)))
+        t = re.sub(r"- _GlossMapScale: [\d.]+", "- _GlossMapScale: 1", t)
     return t
 
 
@@ -194,10 +221,14 @@ NativeFormatImporter:
 if __name__ == "__main__":
     for f in (FOLDER, "Assets/Art/PawnRushCourts", PICTURES):
         K.folder(f)
-    flags()
-    paint()
-    sky()
+    only = sys.argv[1:]
+    if not only:
+        flags()
+        paint()
+        sky()
     for name, row in TABLE.items():
+        if only and name not in only:
+            continue
         rel = "%s/%s.mat" % (FOLDER, name)
         K.write(rel, text(name, *row))
         K.write(rel + ".meta", META % K.guid(rel))
