@@ -137,8 +137,9 @@ namespace ChessFight.PawnRush
 
         /// <summary>The kinds of lamps weighed (1: as strong as they were reckoned with), a rest of light added that comes from everywhere (less of it
         /// where little is seen of the chandeliers), and made into the two pictures the room's shader reads. colour: how much of its colour the light keeps
-        /// (0: grey) that warm lamps have sent from wood and velvet to the next wall.</summary>
-        public void Mix(Vector3 rest, float colour, params float[] share)
+        /// (0: grey) that warm lamps have sent from wood and velvet to the next wall. far: how many times the chandeliers' own light counts at a place of the
+        /// section's frame (none: once everywhere).</summary>
+        public void Mix(Vector3 rest, float colour, float[] share, Func<Vector3, float> far = null)
         {
             int n = X * Y * Z;
             Array.Clear(glow, 0, n);
@@ -175,7 +176,9 @@ namespace ChessFight.PawnRush
                 first[j] = Mathf.FloatToHalf(glow[i].x);
                 first[j + 1] = Mathf.FloatToHalf(glow[i].y);
                 first[j + 2] = Mathf.FloatToHalf(glow[i].z);
-                first[j + 3] = Mathf.FloatToHalf(open[i] / 255f);
+                float seen = open[i] / 255f;
+                if (far != null && seen > 0f) seen *= far(Corner + new Vector3(i % X + .5f, i / X % Y + .5f, i / (X * Y) + .5f) * Cell);
+                first[j + 3] = Mathf.FloatToHalf(seen);
                 second[i] = new Color(way[i].x * .5f + .5f, way[i].y * .5f + .5f, way[i].z * .5f + .5f, Nooks[i] / 255f);
             }
             if (glowPicture == null)

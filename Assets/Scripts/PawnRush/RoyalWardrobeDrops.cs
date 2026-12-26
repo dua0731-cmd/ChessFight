@@ -18,13 +18,13 @@ namespace ChessFight.PawnRush
     [RequireComponent(typeof(ParticleSystem))]
     public sealed class RoyalWardrobeDrops : MonoBehaviour
     {
-        const int Count = 2200, Haze = 90;
+        const int Count = 2200, Haze = 130;
         // Degrees to either side and up and down that the drops spread, and how far they fly (metres).
         const float Side = 23f, Rise = 32f, Near = 3.4f, Far = 6.4f, Sink = .55f;
         const float LifeMin = .55f, LifeMax = 1f;
         // The haze: how wide a puff of it is when it leaves and when it is gone (metres), how thick at most.
-        const float HazeFrom = .25f, HazeTo = 1.5f, HazeThick = .085f;
-        static readonly Color HazeColour = new Color(.92f, .55f, .74f);
+        const float HazeFrom = .22f, HazeTo = 1.7f, HazeThick = .17f;
+        static readonly Color HazeColour = new Color(.95f, .42f, .66f), Water = new Color(1f, .84f, .92f);
 
         struct Drop
         {
@@ -126,7 +126,7 @@ namespace ChessFight.PawnRush
                 else
                 {
                     set[n].startSize = d.wide * Mathf.Min(1f, .45f + u / .35f) * Mathf.Sqrt(Mathf.Min(1f, left / .3f));
-                    set[n].startColor = Color.white;
+                    set[n].startColor = Water;
                 }
                 set[n].remainingLifetime = 1f;
                 set[n].startLifetime = 1f;

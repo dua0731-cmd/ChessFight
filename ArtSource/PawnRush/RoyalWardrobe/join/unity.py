@@ -390,7 +390,7 @@ def glow(apart=False):
     z = np.load(out("glow.npz"))
     light, way, cell = z["glow"][:, ::-1], z["way"][:, ::-1] * (1, 1, -1), float(z["cell"])
     # reckoned with the lamps as they were then: as much more or less light as they give now
-    light = light * (np.float32([Lamps.power(str(k)) for k in z["kinds"]]) / z["made"])[:, None, None, None]
+    light = light * (np.float32([Lamps.power(str(k)) * Lamps.BACK.get(str(k), 1.0) for k in z["kinds"]]) / z["made"])[:, None, None, None]
     low, sees = z["low"], z["open"][::-1]
     x, y, north = (low[0] + (np.arange(light.shape[3]) + 0.5) * cell, low[1] + (np.arange(light.shape[2]) + 0.5) * cell, -(low[2] + light.shape[1] * cell) + (np.arange(light.shape[1]) + 0.5) * cell)
     south, end, half, top, seen, kept = Lamps.PIT

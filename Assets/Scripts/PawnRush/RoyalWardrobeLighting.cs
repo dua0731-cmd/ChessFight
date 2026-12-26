@@ -45,7 +45,7 @@ namespace ChessFight.PawnRush
         [Header("The place")]
         public float bounce = 1f, bounceColour = 1f;          // the light the room gives back, as it was reckoned; how much of its colour it keeps
         public float people = 1f;                             // the same for whoever walks through it
-        public float shadeRed = .045f, shadeGreen = .072f, shadeBlue = .18f; // a cool rest of light in the shade, as the concept art has it
+        public float shadeRed = .044f, shadeGreen = .072f, shadeBlue = .145f; // a cool rest of light in the shade, as the concept art has it
         public float nooks = .85f;                            // how much darker a dark place's reflections are
         public float corners = 1f, overhead = .55f;           // how dark it is where things stand close to one another, and under what hangs or juts out over them
         public float velvet = 2.2f, jewels = 1.6f;
@@ -56,16 +56,23 @@ namespace ChessFight.PawnRush
         public float shadowFull = 4.5f, shadowNone = 7.5f;    // metres over the floor from the piece the camera follows; none 0: none of them casts any
         public float shadowStrength = .85f;
 
+        [Header("The chandeliers far below (Far)")]
+        public float farShears = 1.2f, farShearsFrom = 19.3f; // in the shears' hall their light falls off no more beyond so many metres, up to so many times
+        public float farChamber = 3f, farBoard = 1.5f, farChamberFrom = 9f; // in the robe chamber: before the ironing board, and beside and behind it
+        public float farWalls = .35f;                         // from the floor to six metres over it this effect sinks to so much of itself
+        public float robeShare = .1f;                         // how much of the chandeliers' light the robe and the irons take: from right above no fold shows
+
         [Header("The robe's lamp and the pieces'")]
         public float robeFrom = 104f, robeTo = 120f;          // it comes in while the camera goes from here to there (metres north of the doorway)
         public float pieces = .8f, piecesAtDoor = .3f;        // how strong the pieces' own lamp is; at the entrance, where the doorway's lamp is on them too
+        public float piecesAtShears = .2f;                    // and in the shears' hall, right under its strong chandeliers
 
         [Header("Mirrors (reflection probes)")]
         public float probes = 1f;
         public float probePixels = 256f;
 
         [Header("Colour")]
-        public float exposure = .6f, contrast = 22f, saturation = -6f, temperature = 0f, tint = 0f; // as they come out on the screen (Asked)
+        public float exposure = .5f, contrast = 16f, saturation = -5f, temperature = 0f, tint = 0f; // as they come out on the screen (Asked)
         public float bloom = .25f, bloomFrom = 1f, bloomScatter = .65f;
 
         [Header("Haze")]
@@ -112,6 +119,7 @@ namespace ChessFight.PawnRush
         readonly Dictionary<string, Layer> layers = new Dictionary<string, Layer>();
         readonly List<Layer> kinds = new List<Layer>();       // in the table's order, the one the bounced light was reckoned in
         readonly List<Lamp> lamps = new List<Lamp>();
+        readonly List<Vector3> northern = new List<Vector3>(); // where the chandeliers of the shears' hall and the robe chamber hang (Far)
         readonly List<ReflectionProbe> mirrors = new List<ReflectionProbe>();
         RoyalWardrobeGlow glow;
         ZoneLight zone;
@@ -271,7 +279,9 @@ namespace ChessFight.PawnRush
                 // one kind in the file: all of them together, as they were reckoned
                 var share = new float[glow.Kinds];
                 for (int k = 0; k < share.Length; k++) share[k] = share.Length == 1 || k >= kinds.Count ? 1f : kinds[k].strength / Mathf.Max(kinds[k].made, 1e-4f);
-                glow.Mix(new Vector3(shadeRed, shadeGreen, shadeBlue), bounceColour, share);
+                northern.Clear();
+                foreach (var lamp in lamps) if (lamp.chandelier && lamp.local.z > 80f) northern.Add(lamp.local);
+                glow.Mix(new Vector3(shadeRed, shadeGreen, shadeBlue), bounceColour, share, Far);
             }
             if (grade != null) DestroyImmediate(grade);
 #if CF_URP
@@ -284,6 +294,21 @@ namespace ChessFight.PawnRush
                 bloomThreshold = bloomFrom, bloomIntensity = bloom, bloomScatter = bloomScatter, bloomTint = new Color(1f, .93f, .84f), vignette = 0f, vignetteSmoothness = .4f,
             });
             drawn = 0;
+        }
+
+        // How many times the chandeliers' own light counts at a place (section's frame). A lamp as strong as the wide floor asks for would burn all that hangs,
+        // stands and runs half way up to it, the pieces first (their shader takes every lamp as it is); so the lamps stay as strong as is good up there, and
+        // for the room's own shader their light falls off more slowly further down, the floor most, the walls less.
+        float Far(Vector3 at)
+        {
+            if (at.z < 80f) return 1f;
+            float near = float.MaxValue;
+            foreach (var lamp in northern) near = Mathf.Min(near, (lamp - at).sqrMagnitude);
+            float More(float from, float most) => Mathf.Clamp(near / (from * from), 1f, Mathf.Max(most, 1f)) - 1f;
+            float chamber = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(119f, 128f, at.z)), board = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(138f, 156f, at.z));
+            float more = Mathf.Lerp(More(farShearsFrom, farShears) * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(80f, 88f, at.z)),
+                                    Mathf.Lerp(More(farChamberFrom, farChamber), More(farChamberFrom, farBoard), board), chamber);
+            return 1f + more * Mathf.Lerp(1f, farWalls, Mathf.InverseLerp(1.5f, 6f, at.y));
         }
 
         // GameGrade.CourseColour draws a course's exposure, contrast and saturation toward the round's: this is the number that comes out as
@@ -374,7 +399,8 @@ namespace ChessFight.PawnRush
         // On the pieces alone, from over the camera's left shoulder, from so far that all of them get about as much.
         void Pieces(float weight, Vector3 piece, Camera camera)
         {
-            float power = weight * Mathf.Lerp(piecesAtDoor, pieces, Mathf.InverseLerp(14f, 22f, piece.z));
+            float power = weight * Mathf.Lerp(Mathf.Lerp(piecesAtDoor, pieces, Mathf.InverseLerp(14f, 22f, piece.z)), piecesAtShears,
+                                              Mathf.InverseLerp(80f, 88f, piece.z) * Mathf.InverseLerp(128f, 119f, piece.z));
             if (own == null)
             {
                 if (power <= 0f || group == null) return;
@@ -398,7 +424,8 @@ namespace ChessFight.PawnRush
         {
             var to = transform.TransformPoint(lamp.local) - transform.TransformPoint(Board);
             var light = lamp.layer.colour.linear * (power / Mathf.Max(to.sqrMagnitude, 1f));
-            Shader.SetGlobalVector(RobeWayId, to.normalized);
+            var way = to.normalized;
+            Shader.SetGlobalVector(RobeWayId, new Vector4(way.x, way.y, way.z, 1f - robeShare));
             Shader.SetGlobalVector(RobeLightId, new Vector4(light.r, light.g, light.b, power > 0f ? 1f : 0f));
         }
 
