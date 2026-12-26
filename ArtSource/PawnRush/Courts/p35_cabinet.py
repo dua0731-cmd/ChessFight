@@ -34,13 +34,13 @@ def feather(bend=.16, n=14):
 class Cabinet(W.Passage):
     id = "P35_Cabinet"
     place = "국왕 집무실로 가는 통로"
-    style = U.Style(wall=SLATE, trim=NAVY, plinth=SLATE, band=BRASS, accent=NAVY, gold=BRASS, wood=NAVY, iron=IRON, ceiling=PLASTER, cloth=PAPER, candle="BH_Wax", runner=(RED, BRASS), field=PLASTER, ring=WALNUT, r=.03)
+    style = U.Style(wall=SLATE, trim=NAVY, plinth=SLATE, band=BRASS, accent=NAVY, gold=BRASS, wood=NAVY, iron=IRON, ceiling=PLASTER, cloth=PAPER, candle="BH_Wax", runner=(RED, W.THREAD), field=PLASTER, ring=WALNUT, r=.03)
     half, band = 1.7, .12
 
     def runner(self):
         W.Passage.runner(self)
         for a in (-1, 1):
-            self.strip(*sorted((a * (self.half - .24), a * (self.half - .28))), BRASS, W.EDGE)
+            self.strip(*sorted((a * (self.half - .24), a * (self.half - .28))), W.THREAD, W.EDGE)
 
     def sign(self, F, u, v, k, w, mat, flat=False):
         """A quill in its ink."""

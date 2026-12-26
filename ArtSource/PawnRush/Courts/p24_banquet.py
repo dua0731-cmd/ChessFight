@@ -18,7 +18,7 @@ class Banquet(W.Passage):
     id = "P24_Banquet"
     place = "대연회장으로 가는 통로"
     style = U.Style(wall=STONE, trim=WOOD, plinth=WOOD, band=GOLD, accent=WOOD, gold=GOLD, wood=WOOD, iron=GOLD, ceiling=MARBLE, cloth="BH_Runner", candle=WAX,
-                    runner=("BH_Runner", GOLD), field=MARBLE, ring=MARBLE, navy="BH_Runner", r=.03)
+                    runner=("BH_Runner", W.THREAD), field=MARBLE, ring=MARBLE, navy="BH_Runner", r=.03)
     end = 45.12                         # the hall's own doorway stands z 45 .. 46.6
     to = STAIR[0] - .01
 

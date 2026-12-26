@@ -20,14 +20,14 @@ DEEP = .48
 class Vault(W.Passage):
     id = "P33_Vault"
     place = "왕실 금고로 가는 통로"
-    style = U.Style(wall=NAVY, trim=CREAM, plinth=NAVY, band=GOLD, accent=CREAM, gold=GOLD, wood=NAVY, iron=GOLD, ceiling=NAVY, cloth=RED, candle="BH_Wax", runner=(RED, GOLD), field=NAVY, ring=CREAM, r=.03)
+    style = U.Style(wall=NAVY, trim=CREAM, plinth=NAVY, band=GOLD, accent=CREAM, gold=GOLD, wood=NAVY, iron=GOLD, ceiling=NAVY, cloth=RED, candle="BH_Wax", runner=(RED, W.THREAD), field=NAVY, ring=CREAM, r=.03)
     half, band = 1.7, .2
     to = 50.                            # the vault's great carpet begins there
 
     def runner(self):
         W.Passage.runner(self)
         for a in (-1, 1):
-            self.strip(*sorted((a * (self.half - .32), a * (self.half - .35))), GOLD, W.EDGE)
+            self.strip(*sorted((a * (self.half - .32), a * (self.half - .35))), W.THREAD, W.EDGE)
 
     def sign(self, F, u, v, k, w, mat, flat=False):
         """Two crossed keys."""

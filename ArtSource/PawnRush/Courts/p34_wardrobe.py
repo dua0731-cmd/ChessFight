@@ -32,15 +32,15 @@ TALL = 2.08                         # how tall they hang here
 class Wardrobe(W.Passage):
     id = "P34_Wardrobe"
     place = "왕실 옷방으로 가는 통로"
-    style = U.Style(wall=INK, trim=MARBLE, plinth=INK, band=WALNUT, accent=MARBLE, gold=BRASS, wood=PALE, iron=BRASS, ceiling=PLASTER, cloth=VELVET, candle="BH_Wax", runner=(VELVET, BRASS), field=INK, ring=MARBLE, navy=VELVET, r=.03)
+    style = U.Style(wall=INK, trim=MARBLE, plinth=INK, band=WALNUT, accent=MARBLE, gold=BRASS, wood=PALE, iron=BRASS, ceiling=PLASTER, cloth=VELVET, candle="BH_Wax", runner=(VELVET, W.THREAD), field=INK, ring=MARBLE, navy=VELVET, r=.03)
     half, band = 1.6, .1
     to = 49.6
 
     def runner(self):
         W.Passage.runner(self)
         for a in (-1, 1):
-            self.strip(*sorted((a * (self.half - .3), a * (self.half - .36))), BRASS, W.EDGE)
-        self.fringe(self.to, BRASS)
+            self.strip(*sorted((a * (self.half - .3), a * (self.half - .36))), W.THREAD, W.EDGE)
+        self.fringe(self.to, W.THREAD)
 
     def sign(self, F, u, v, k, w, mat, flat=False):
         """A royal gown, the crown over it."""

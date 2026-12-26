@@ -21,7 +21,7 @@ SHOWN = {1: ("knight", "queen"), -1: ("rook", "bishop")}
 class Library(W.Passage):
     id = "P31_Library"
     place = "왕실 서재로 가는 통로"
-    style = U.Style(wall=WALNUT, trim=WALNUT, plinth=WALNUT, band=BRASS, accent=DARK, gold=BRASS, wood=WALNUT, iron=BRASS, ceiling=DARK, cloth=LEATHER, candle="BH_Wax", runner=("PRC_BookCloth", BRASS), field=DARK, ring=MARBLE, r=.03)
+    style = U.Style(wall=WALNUT, trim=WALNUT, plinth=WALNUT, band=BRASS, accent=DARK, gold=BRASS, wood=WALNUT, iron=BRASS, ceiling=DARK, cloth=LEATHER, candle="BH_Wax", runner=("PRC_BookCloth", W.THREAD), field=DARK, ring=MARBLE, r=.03)
     end = 48.
     half, band = 1.6, .12
     to = 50.8
@@ -30,8 +30,8 @@ class Library(W.Passage):
     def runner(self):
         W.Passage.runner(self)
         for a in (-1, 1):
-            self.strip(*sorted((a * (self.half - .22), a * (self.half - .26))), BRASS, W.EDGE)
-        self.fringe(self.to, BRASS)
+            self.strip(*sorted((a * (self.half - .22), a * (self.half - .26))), W.THREAD, W.EDGE)
+        self.fringe(self.to, W.THREAD)
 
     def sign(self, F, u, v, k, w, mat, flat=False):
         """An open book."""

@@ -29,7 +29,7 @@ def sword(k, turn):
 class WarRoom(W.Passage):
     id = "P3W_WarRoom"
     place = "작전 회의실로 가는 통로"
-    style = U.Style(wall=STONE, trim=STONE, plinth=STONE, band=TEAL, accent=STONE, gold=BRASS, wood=TEAL, iron=IRON, ceiling=STONE, cloth=CLOTH, candle="BH_Wax", runner=(CLOTH, BRASS), field=TEAL,
+    style = U.Style(wall=STONE, trim=STONE, plinth=STONE, band=TEAL, accent=STONE, gold=BRASS, wood=TEAL, iron=IRON, ceiling=STONE, cloth=CLOTH, candle="BH_Wax", runner=(CLOTH, W.THREAD), field=TEAL,
                     ring=STONE, course=.86, block=1.8, depth=.03, r=.03, jitter=.005, puff=.12)
     half, band = 1.5, .12
     to = 50.5                           # to the compass in the war room's floor
@@ -37,8 +37,8 @@ class WarRoom(W.Passage):
     def runner(self):
         W.Passage.runner(self)
         for a in (-1, 1):
-            self.strip(*sorted((a * (self.half - .22), a * (self.half - .25))), BRASS, W.EDGE)
-        self.fringe(self.to, BRASS)
+            self.strip(*sorted((a * (self.half - .22), a * (self.half - .25))), W.THREAD, W.EDGE)
+        self.fringe(self.to, W.THREAD)
 
     def sign(self, F, u, v, k, w, mat, flat=False):
         """The king's rook over two crossed swords."""

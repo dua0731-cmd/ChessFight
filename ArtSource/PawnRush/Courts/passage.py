@@ -26,6 +26,7 @@ END = 46.                       # the next course's entry
 HEAD = 42.                      # where the next course's own pier begins (its middle on BOARD1)
 UP, DOWN = facing("up", 0.), facing("down", HIGH)
 RUNNER, EDGE = .012, .016       # the carpets' heights: over the floors, under the round one (.021)
+THREAD = "PRC_SignGold"         # a runner's gold edge: woven. A course's polished gold, laid flat, mirrors one dark spot of the room all along one side
 INNER = 1.76                    # the round carpet's middle, the next course's
 
 Style = U.Style
@@ -251,7 +252,7 @@ class Passage:
     half = 1.3                  # its runner's half width
     band = .16                  # and that of the runner's edge
     to = END                    # how far the runner goes
-    badge = "PRC_SignGold"      # the emblems' gold, on the flags and in the round carpet
+    badge = THREAD              # the emblems' gold, on the flags and in the round carpet
 
     def __init__(self, kit):
         self.q, self.s = kit, self.style
