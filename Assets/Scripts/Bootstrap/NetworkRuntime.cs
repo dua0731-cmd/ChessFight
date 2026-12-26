@@ -427,16 +427,20 @@ namespace ChessFight.Game
         {
             if (Voice != null || !Session.Online) return;
             Voice = new SteamVoice(Session) { Muted = VoiceBoard.IsMuted };
-            Voice.Sink = (id, pcm, bytes, gain) => { if (speakers != null) speakers.Push(id, pcm, bytes, gain); };
+            Voice.Sink = (id, pcm, bytes, gain) => { if (id != Session.Self) tally.Real(id, bytes, Voice.SampleRate); if (speakers != null) speakers.Push(id, pcm, bytes, gain); };
             Voice.Missed = (id, bytes) => { if (speakers != null) speakers.Missing(id, bytes); };
-            Voice.PieceSink = (id, pcm, bytes, gain) => { if (speakers != null) speakers.PushPiece(id, pcm, bytes, gain); };
-            Voice.PieceMissed = (id, bytes) => { if (speakers != null) speakers.PieceMissing(id, bytes); };
+            Voice.PieceSink = (id, pcm, bytes, gain) => { if (id != Session.Self) tally.Piece(id, bytes); if (speakers != null) speakers.PushPiece(id, pcm, bytes, gain); };
+            Voice.PieceMissed = (id, bytes) => { tally.Lost(bytes); if (speakers != null) speakers.PieceMissing(id, bytes); };
             Voice.Mine = (pcm, bytes, gain, talking) =>
             {
                 if (GameSettings.Bubbles) speech?.Hear(pcm, bytes, Voice.SampleRate, gain, talking, Time.realtimeSinceStartupAsDouble);
             };
             // Covered once more here: another player's game is not to be trusted with it.
-            Voice.Said = (id, number, last, shout, text) => { if (bubbles != null) bubbles.Say(id, number, last, shout, SpeechFilter.Cover(text)); };
+            Voice.Said = (id, number, last, shout, text) =>
+            {
+                if (last) tally.Bubble(id);
+                if (bubbles != null) bubbles.Say(id, number, last, shout, SpeechFilter.Cover(text));
+            };
             SettingsWindow.VoiceLevel = () => Voice != null ? Voice.MicLevel : 0f;
             SettingsWindow.VoiceProblem = () => Voice != null ? Voice.Problem : "";
         }
@@ -471,6 +475,7 @@ namespace ChessFight.Game
                 Voice.Tick();
                 Voice.Talkers(talkers);
                 Words();
+                if (tally.Ended(SpeakingPieces.Any, out string told)) Debug.Log(told);
             }
             else talkers.Clear();
             VoiceBoard.Running = Voice != null && GameSettings.VoiceOn;
@@ -515,11 +520,48 @@ namespace ChessFight.Game
             while (speech.Next(out var saying))
             {
                 string text = SpeechFilter.Cover(SpeechFilter.Tidy(saying.Text));
+                if (saying.Last) tally.Mine(text != "" || toldNumber == saying.Number);
                 // Nothing said in it (a cough, a key): nothing to end either.
                 if (!want || (text == "" && toldNumber != saying.Number)) continue;
                 toldNumber = saying.Number;
                 if (bubbles != null) bubbles.Say(Session.Self, saying.Number, saying.Last, saying.Shout, text);
                 Voice.Say(saying.Number, saying.Last, saying.Shout, text);
+            }
+        }
+
+        // How much was said and heard while pieces stood together, one line in the log when they are gone. Only numbers: no
+        // word and no name.
+        readonly VoiceTally tally = new VoiceTally();
+
+        sealed class VoiceTally
+        {
+            readonly HashSet<ulong> bubbled = new HashSet<ulong>(), pieced = new HashSet<ulong>(), real = new HashSet<ulong>();
+            int said, read, bubbles;
+            double pieceSeconds, lostSeconds, realSeconds;
+            bool on;
+
+            public void Mine(bool words) { said++; if (words) read++; }
+            public void Bubble(ulong id) { bubbles++; bubbled.Add(id); }
+            public void Piece(ulong id, int bytes) { pieceSeconds += bytes / 2.0 / PieceVoices.Rate; pieced.Add(id); }
+            public void Lost(int bytes) => lostSeconds += bytes / 2.0 / PieceVoices.Rate;
+            public void Real(ulong id, int bytes, int rate) { realSeconds += bytes / 2.0 / Mathf.Max(1, rate); real.Add(id); }
+
+            // True once, when the pieces are gone and there is something to tell.
+            public bool Ended(bool stage, out string told)
+            {
+                told = "";
+                if (on == stage) return false;
+                on = stage;
+                bool any = said + bubbles + pieced.Count + real.Count > 0;
+                if (!stage && any)
+                    told = $"[ChessFight] 음성 정리: 내 말 {said}번(글자로 {read}번), 받은 말풍선 {bubbles}번({bubbled.Count}명), " +
+                           $"기물 목소리 {pieceSeconds:0.0}초({pieced.Count}명, 빠진 소리 {lostSeconds:0.0}초), 원래 목소리 {realSeconds:0.0}초({real.Count}명)";
+                said = read = bubbles = 0;
+                pieceSeconds = lostSeconds = realSeconds = 0;
+                bubbled.Clear();
+                pieced.Clear();
+                real.Clear();
+                return told != "";
             }
         }
 
