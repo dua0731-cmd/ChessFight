@@ -38,10 +38,15 @@ namespace ChessFight.RagdollLab
         /// The held one's skin gives way to its bodies' turning, its waist most of all, and the mitten goes with the skin: the place on it that is
         /// held goes along (world, where the mitten lies now).
         /// </summary>
-        internal void GripSlides(int side, RagdollPawn on, Vector3 middle)
+        internal void GripSlides(int side, RagdollPawn on, BodyId part, Vector3 middle)
         {
             PawnHand hand = HandOf(side);
             if (NetworkPuppet || !hand.Pivots || PawnIn(hand) != on) return;
+            if (hand.HeldBody == on.bodies[(int)BodyId.Head] && part != BodyId.Head)
+            {
+                GripDrawn(side, on, part, hand.Pivot);   // over the neck, from the head to the body
+                return;
+            }
             gripInHeld = hand.HeldBody.transform.InverseTransformPoint(middle);
             gripSlides = true;
         }
@@ -60,8 +65,10 @@ namespace ChessFight.RagdollLab
         bool PullsAgainst(RagdollPawn on) => Vector3.Dot(Flat(input.move), Flat(on.input.move)) <= -0.1f;
 
         bool gripSlides;
+        float headOut;                      // s that the head of the one held has been on its way out of the hand
+        const float HeadOutMost = 1.5f, HeadOutTilt = 10f;   // s; degrees
         const float GripSlideRate = 2f;     // m/s
-        const float HeadUpRate = 0.5f, HeadDownRate = 1.2f;   // m/s: a head that comes up through the hand pushes the whole of the one held off; and back
+        const float HeadUpRate = 1.2f, HeadDownRate = 1.2f;   // m/s: a head that comes up through the hand pushes the whole of the one held off; and back
 
         /// <summary>The grip goes to the place where the mitten is drawn: what is seen to hold is what holds.</summary>
         void HoldWhereDrawn(RagdollParams p, float dt)
@@ -76,6 +83,9 @@ namespace ChessFight.RagdollLab
             if (holds && gripSlides)
                 hand.Slide(gripInHeld, (hand.HeldBody != on.bodies[(int)BodyId.Head] ? GripSlideRate : gripInHeld.y > hand.HeldAt.y ? HeadUpRate : HeadDownRate) * dt);
             gripSlides = false;
+            // (Bent down to the hand that glides down over its head it is on its way up yet: nothing pulls it over again before that is done.)
+            headOut = holds && HeadSlips(on) && (hand.HeldBody == on.bodies[(int)BodyId.Head] || headOut > 0f && on.HipsTilt > HeadOutTilt) ? headOut + dt : 0f;
+            if (headOut > 0f && headOut < HeadOutMost) on.heldRising = Mathf.Max(on.heldRising, 2f * dt);
             if (holds && PawnIn(other) == on) other.Lie(p);
             ArmsPass(holds ? on : null, dt);
         }

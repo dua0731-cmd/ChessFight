@@ -16,6 +16,7 @@ namespace ChessFight.RagdollLab
     {
         const float GripEase = 0.1f;       // s that a mitten takes onto the body
         const float GripBack = 0.2f;       // s back to its own place
+        const float GripSweep = 60f;       // degrees that an arm may turn in that time; for more of them it takes the longer
         const float GripPress = 0.01f;     // m that it is pressed in, so that it touches from every side
         const float ArmMost = 1.1f, ArmLeast = 0.85f;   // times its own length: no longer and no shorter than this is an arm drawn
         const float GripStray = 0.05f;     // m that a spot may get out of reach before the hand takes another
@@ -126,17 +127,15 @@ namespace ChessFight.RagdollLab
             }
             else if (settled && body != null && body.spots != null && grips[lead].spot >= 0 && Slips(on, body, body.spots.head[grips[lead].spot]))
             {
-                // Held by its head, one that runs off pulls that out of the hand, which gets hold of its body instead: hanging on up there
-                // the hand had it leaning back, and was pulled up on top of it.
-                offHead |= body.spots.head[grips[lead].spot];
-                settled = shifts = false;
-                again = true;
+                // Held by its head, one that runs off or gets up pulls that out of the hand: that goes down over it to its body, and has hold of it all the
+                // way. Hanging on up there the hand had it leaning back, and was pulled up on top of it.
+                if (body.spots.head[grips[lead].spot]) { offHead = true; shifts = false; layHigh = body.spots.high[grips[lead].spot]; }
+                else { settled = shifts = false; again = true; }
             }
-            else if (offHead && !settled && body != null && !pawn.NetworkPuppet && !pawn.HeadSlips(on))
-            {
-                offHead = false;   // it did not get away: back to where the body still has it
-                again = true;
-            }
+            else if (offHead && settled && body != null && grips[lead].spot >= 0 && body.spots.head[grips[lead].spot] && !pawn.NetworkPuppet && !pawn.HeadSlips(on))
+                offHead = false;   // it did not get away
+            // The head that this one has goes down, or comes up, right in front of its own: that makes room at once.
+            bool crowds = settled && body != null && (byHead || offHead) && body.Bent() > HeadUpAt && (offHead || body.Bent() < HeadIsDown);
             if (settled)
             {
                 // The grip goes with the chest (RagdollPawn.GrabHold), so the whole drawn body does: about the chest's own up, however the one
@@ -148,8 +147,10 @@ namespace ChessFight.RagdollLab
             else if (body != null)
             {
                 Vector3 way = Vector3.ProjectOnPlane(on.Hips.transform.position - pawn.Hips.transform.position, Vector3.up);
-                if (way.sqrMagnitude > 1e-4f) toward = way.normalized;
-                raised = Vector3.up;
+                // Back from the chest's up to the world's: at once that threw the whole drawn body over in a single frame.
+                float most = holds == null ? Mathf.PI : Rights * Mathf.Deg2Rad * Time.deltaTime;
+                if (way.sqrMagnitude > 1e-4f) toward = Vector3.RotateTowards(toward, way.normalized, most, 0f);
+                raised = Vector3.RotateTowards(raised, Vector3.up, most, 0f);
             }
             if (on != null)
             {
@@ -175,9 +176,9 @@ namespace ChessFight.RagdollLab
                     grips[lead].look = 0f;
                 }
                 stanceAge += Time.deltaTime;
-                if (Time.time >= stanceNext)
+                if (Time.time >= stanceNext || crowds && stanceNext > Time.time + StanceSoon)
                 {
-                    stanceNext = Time.time + (stanceAge < StanceNew ? StanceSoon : StanceLate);
+                    stanceNext = Time.time + (stanceAge < StanceNew || crowds ? StanceSoon : StanceLate);
                     FindStance(body, other || again);
                     if (fresh) stanceNow = stance;
                 }
@@ -185,24 +186,25 @@ namespace ChessFight.RagdollLab
             else holds = null;
             close = Mathf.MoveTowards(close, on != null ? 1f : 0f, Time.deltaTime / (on != null ? CloseEase : OpenEase));
             float dt = Time.deltaTime;
-            stanceNow = new Stance(Mathf.MoveTowards(stanceNow.turn, stance.turn, 150f * dt), Mathf.MoveTowards(stanceNow.lean, stance.lean, 45f * dt),
-                Mathf.MoveTowards(stanceNow.step, stance.step, 0.5f * dt), Mathf.MoveTowards(stanceNow.look, stance.look, 3f * dt));
+            stanceNow = new Stance(Mathf.MoveTowards(stanceNow.turn, stance.turn, 150f * dt), Mathf.MoveTowards(stanceNow.lean, stance.lean, (crowds ? 150f : 45f) * dt),
+                Mathf.MoveTowards(stanceNow.step, stance.step, (crowds ? 1f : 0.5f) * dt), Mathf.MoveTowards(stanceNow.look, stance.look, 3f * dt));
             Nudge(on != null && close >= 1f ? body : null);
-            awayNow = Vector2.MoveTowards(awayNow, on != null ? away : Vector2.zero, AwayRate * dt);
-            if (on != null) body.AskAway(askFor, -toward);
+            awayNow = Vector2.MoveTowards(awayNow, on != null ? away : Vector2.zero, (crowds ? 2f : 1f) * AwayRate * dt);
+            if (body != null) body.AskAway(askFor, -toward);
             if (close > 0f) TakeStance(Ease(close));
             DrawMitten(lead, body, -1);
             DrawMitten(1 - lead, body, lead);
             if (on != null && close >= 1f)
             {
                 if (!settled || shifts) Settle(on, body);
-                // (A head that comes up out of the hand: that goes down over the body until it has hold of it there, and lets it get up so.)
-                if ((settled ? !shifts : byHead && offHead) && body != null && body.SpotAt(grips[lead].spot, out Vector3 at, out Vector3 normal))
-                    pawn.GripSlides(lead, on, at + normal * (grips[lead].mitten.radius - GripPress + grips[lead].lift) + goesRound);
+                if (settled && !shifts && body != null && body.SpotAt(grips[lead].spot, out Vector3 at, out Vector3 normal))
+                    pawn.GripSlides(lead, on, body.PartOf(grips[lead].spot), at + normal * (grips[lead].mitten.radius - GripPress + grips[lead].lift) + goesRound);
             }
         }
 
         const float GripMisses = 0.1f, GripRisen = 0.2f;   // s
+        const float Rights = 180f;                         // degrees/s
+        const float HeadUpAt = 12f, HeadIsDown = 80f;      // degrees that one is bent, from which on its head is no more up, and is down
         const float GripStands = 22f, GripDown = 35f;      // degrees that the chest of one that is up is bent at the most, and of one that is down at the least
 
         /// <summary>
@@ -210,7 +212,7 @@ namespace ChessFight.RagdollLab
         /// for then the one on the host has.
         /// </summary>
         bool Slips(RagdollPawn on, RagdollVisualSync body, bool head) =>
-            pawn.NetworkPuppet ? misses > GripMisses && Upright() && body.Upright() : head && pawn.HeadSlips(on);
+            pawn.NetworkPuppet ? misses > GripMisses && Upright() && body.Upright() : head && !offHead && pawn.HeadSlips(on);
 
         /// <summary>
         /// The mitten of the hand that holds has come to lie on the one held: the body underneath takes hold there (RagdollPawn.GrabHold), and
@@ -280,13 +282,13 @@ namespace ChessFight.RagdollLab
             if (body != null)
             {
                 Vector3 at = default, normal = default, along = Vector3.zero;
-                bool round = side == lead && settled && !shifts && g.spot >= 0 && !body.spots.head[g.spot];
+                bool round = side == lead && settled && !shifts && g.spot >= 0 && (offHead || !body.spots.head[g.spot]);
                 if (round)
                 {
                     // The pieces are turned on a lathe: one that turns about turns in the hand, which stays where it is.
                     Vector3 lay = chest.TransformPoint(layAt);
-                    // One that has got up out of the hand that had its head is held where the hand came by: by the neck, bent down to it. The hand goes on
-                    // down the body until it has that where it is itself, and lets it straighten up.
+                    // One that gets up out of the hand that had its head is bent down to that. It goes down over head and neck and body until it has hold of
+                    // that where it is itself, and lets it straighten up.
                     if (offHead) layHigh = Mathf.MoveTowards(layHigh, Mathf.Clamp(lay.y - Floor().y, RestHips, layHigh), HandDown * Time.deltaTime);
                     if (body.RoundTo(lay, layHigh, offHead, g, out int next, out float off))
                     {
@@ -346,16 +348,18 @@ namespace ChessFight.RagdollLab
             }
             else if (!g.rests) Turn(g, true, g.drawn);
             if (side == lead) misses = settled ? missed : 0f;
-            g.eased = Mathf.MoveTowards(g.eased, 1f, Time.deltaTime / (g.rests ? GripBack : GripEase));
+            // About the shoulder: straight from one place to the other a mitten went by next to that, and the arm flew round in a single frame.
+            Vector3 left = chest.TransformPoint(g.from) - shoulder, right = goal - shoulder;
+            float sweep = g.eased < 1f ? Mathf.Max(1f, Vector3.Angle(left, right) / GripSweep) : 1f;
+            g.eased = Mathf.MoveTowards(g.eased, 1f, Time.deltaTime / ((g.rests ? GripBack : GripEase) * sweep));
             if (g.rests && g.eased >= 1f) return;
-            float s = Ease(g.eased);
-            Vector3 middle = s < 1f ? Vector3.Lerp(chest.TransformPoint(g.from), goal, s) : goal;
+            Vector3 middle = g.eased < 1f ? shoulder + Vector3.Slerp(left, right, Ease(g.eased)) : goal;
             DrawArmTo(g, arm, hand, free, ref middle, side == 0 ? -1f : 1f);
             g.drawn = chest.InverseTransformPoint(middle);
         }
 
         const float FarOff = 0.12f;   // m out of reach at which an arm only half points at the one it holds
-        const float HandDown = 0.5f;  // m/s at which a hand that had the head goes down the body
+        const float HandDown = 1f;    // m/s at which a hand that had the head goes down the body
 
         int chestEntry = -1;
         const float OwnShows = 0.6f;    // of a mitten's radius that its middle is out of its owner's body at the least
@@ -998,7 +1002,7 @@ namespace ChessFight.RagdollLab
             float best = float.MaxValue;
             for (int i = 0; i < spots.count; i++)
             {
-                if (spots.head[i]) continue;
+                if (spots.head[i] && !(down && spots.head[g.spot])) continue;
                 float off = spots.high[i] - high;
                 if (Mathf.Abs(off) > SpotApart) continue;
                 float cost = (placeAt[i] + placeNormal[i] * radius - lay).sqrMagnitude + 4f * off * off;
