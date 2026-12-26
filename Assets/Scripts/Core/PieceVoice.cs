@@ -32,7 +32,8 @@ namespace ChessFight.Network
 
         public static string BankName(PieceKind piece) => "PieceVoice/talk_" + piece.ToString().ToLowerInvariant();
 
-        // How loud each comes out next to an ordinary voice (measured with the same twelve lines for all).
+        // Brings the six pieces to one loudness (the same lines through each, the limiter in PieceVoiceOutput included):
+        // Feel to -19.5 LUFS, Taps to -20. As they came out of the web trial they lay up to 3 dB apart.
         public static double Gain(PieceVoiceKind kind, PieceKind piece) =>
             kind == PieceVoiceKind.Feel ? FeelGain[Index(piece)] : TapGain[Index(piece)];
 
@@ -49,8 +50,8 @@ namespace ChessFight.Network
             }
         }
 
-        static readonly double[] FeelGain = { 1, 1, 1, 1, 1, 1 };
-        static readonly double[] TapGain = { 1, 1, 1, 1, 1, 1 };
+        static readonly double[] FeelGain = { 1.04, 1.11, 1.01, 1.34, 1.01, 1.10 };
+        static readonly double[] TapGain = { 1.58, 1.41, 1.35, 1.11, 1.56, 1.03 };
     }
 
     // A piece's syllables: short clips of one voice at a few pitches, each with a stretch that can be held.

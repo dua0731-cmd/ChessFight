@@ -26,9 +26,9 @@ namespace ChessFight.PawnRush.Editor
     // are measured as ChatTypingCheck measures the chat: every frame's time and allocations.
     // The settings page starts Unity's microphone when Steam's voice is not there (VoiceLevel null): it is given a made-up one
     // before the window is ever opened, and the check fails if any device records.
-    // Tools/Run-VoiceCheck.ps1 (batch Unity on the project copy; -Screens: only the names and the sheet, for measuring again). Results: Logs/VoiceCheck/voice.txt, *.png.
+    // Tools/Run-VoiceCheck.ps1 (batch Unity on the project copy; -Screens: only the names and the sheet, for measuring again; -voicePieces: VoiceCheck.Pieces.cs). Results: Logs/VoiceCheck/voice.txt, *.png.
     [InitializeOnLoad]
-    public static class VoiceCheck
+    public static partial class VoiceCheck
     {
         const string ActiveKey = "VoiceCheck.Active", ExitKey = "VoiceCheck.Exit", CodeKey = "VoiceCheck.Code";
         const string Folder = "Logs/VoiceCheck";
@@ -289,6 +289,12 @@ namespace ChessFight.PawnRush.Editor
             AudioListener.volume = 0f;
             Rate = AudioSettings.outputSampleRate;
             for (int i = 0; i < 60; i++) yield return null;
+            if (Environment.GetCommandLineArgs().Contains("-voicePieces"))
+            {
+                var pieces = Pieces();   // R1193 (VoiceCheck.Pieces.cs)
+                while (pieces.MoveNext()) yield return null;
+                yield break;
+            }
             int at = frames.Count;
             for (int i = 0; i < 120; i++) yield return null;
             Report("nothing on screen", at, frames.Count);
