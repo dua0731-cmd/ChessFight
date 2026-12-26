@@ -48,6 +48,7 @@ namespace ChessFight.RagdollLab
             public Vector3 from;                   // where it came from, in the chest body's space
             public Vector3 drawn;                  // where it was drawn last, in the chest body's space
             public bool rests = true;              // it is on its way back to its own place, or there
+            public Vector3 went, pace, calm;       // where it was to go last, how fast that has gone lately (m/s), and where it is of late: in the chest body's space
         }
 
         readonly Grip[] grips = { new Grip(), new Grip() };
@@ -188,7 +189,7 @@ namespace ChessFight.RagdollLab
             float dt = Time.deltaTime;
             stanceNow = new Stance(Mathf.MoveTowards(stanceNow.turn, stance.turn, 150f * dt), Mathf.MoveTowards(stanceNow.lean, stance.lean, (crowds ? 150f : 45f) * dt),
                 Mathf.MoveTowards(stanceNow.step, stance.step, (crowds ? 1f : 0.5f) * dt), Mathf.MoveTowards(stanceNow.look, stance.look, 3f * dt));
-            Nudge(on != null && close >= 1f ? body : null);
+            Nudge(on != null && close >= 1f ? body : null, crowds);
             awayNow = Vector2.MoveTowards(awayNow, on != null ? away : Vector2.zero, (crowds ? 2f : 1f) * AwayRate * dt);
             if (body != null) body.AskAway(askFor, -toward);
             if (close > 0f) TakeStance(Ease(close));
@@ -241,9 +242,15 @@ namespace ChessFight.RagdollLab
         }
 
         const float NudgeMost = 0.12f, NudgeRate = 1f;   // m; m/s
+        const float NudgeSoon = 0.05f;     // s that it takes to go along
+        const float NudgeRoom = 0.05f;     // of an arm's length that it goes along farther than need be: then the arm has room, and the body stands still
+        const float NudgeBack = 0.25f;     // m/s at which it goes back again, as far as the arm lets it
 
-        /// <summary>As the two move, the spot goes nearer to the shoulder and farther from it: the one that holds goes along, so that its arm reaches it as long as it is.</summary>
-        void Nudge(RagdollVisualSync body)
+        /// <summary>
+        /// As the two move, the spot goes nearer to the shoulder and farther from it: the one that holds goes along, so that its arm reaches it as long
+        /// as it is. Only when it does not: with a step worked out anew every frame the whole drawn body trembled with the skin of the one it held.
+        /// </summary>
+        void Nudge(RagdollVisualSync body, bool crowds)
         {
             Vector3 want = Vector3.zero;
             Grip g = grips[lead];
@@ -251,12 +258,26 @@ namespace ChessFight.RagdollLab
             {
                 Vector3 floor = Floor();
                 StanceMove(stanceNow, floor, out Quaternion turn, out Vector3 to);
-                Vector3 way = at + normal * (g.mitten.radius - GripPress + g.lift) - (turn * (stretch[g.arm].position - floor) + to);
-                Vector3 level = Vector3.ProjectOnPlane(way, Vector3.up);
-                float reach = Mathf.Clamp(way.magnitude, g.mitten.reach * ArmLeast, g.mitten.reach * ArmMost), far = level.magnitude;
-                if (far > 0.01f) want = level * Mathf.Clamp((far - Mathf.Sqrt(Mathf.Max(0f, reach * reach - way.y * way.y))) / far, -NudgeMost / far, NudgeMost / far);
+                Vector3 way = at + normal * (g.mitten.radius - GripPress + g.lift) + goesRound - (turn * (stretch[g.arm].position - floor) + to);
+                float high = way.y, least = g.mitten.reach * ArmLeast, most = g.mitten.reach * ArmMost, room = crowds ? 0f : g.mitten.reach * NudgeRoom;
+                way.y = 0f;
+                float Long(Vector3 step) => Mathf.Sqrt((way - step).sqrMagnitude + high * high);
+                float now = Long(nudge);
+                want = nudge;
+                if (now > most || now < least)
+                {
+                    float aim = now > most ? most - room : least + room;
+                    Vector3 left = way - nudge;
+                    if (left.sqrMagnitude > 1e-4f) want = Vector3.ClampMagnitude(way - left.normalized * Mathf.Sqrt(Mathf.Max(0f, aim * aim - high * high)), NudgeMost);
+                }
+                else
+                {
+                    Vector3 back = Vector3.MoveTowards(nudge, Vector3.zero, (crowds ? NudgeRate : NudgeBack) * Time.deltaTime);
+                    float then = Long(back);
+                    if (then < most - room && then > least + room) { nudge = back; return; }
+                }
             }
-            nudge = Vector3.MoveTowards(nudge, want, NudgeRate * Time.deltaTime);
+            nudge += Vector3.ClampMagnitude((want - nudge) * (1f - Mathf.Exp(-Time.deltaTime / NudgeSoon)), NudgeRate * Time.deltaTime);
         }
 
         const float GripLies = 0.015f;   // m off its spot at which a mitten still lies on it
@@ -296,11 +317,7 @@ namespace ChessFight.RagdollLab
                         g.spot = next;
                         g.lift = off;
                     }
-                    if (body.SpotAt(g.spot, out at, out normal))
-                    {
-                        along = Vector3.Cross(normal, body.pawn.bodies[(int)BodyId.Chest].transform.up).normalized;
-                        along *= Mathf.Clamp(Vector3.Dot(lay - at, along), -SpotApart, SpotApart);
-                    }
+                    if (body.SpotAt(g.spot, out at, out normal)) along = body.Round(g.spot, at + normal * (g.mitten.radius - GripPress + g.lift), lay);
                 }
                 else if (side == lead && settled && !shifts && byHead && !offHead && g.spot >= 0 && Time.time >= headNext)
                 {
@@ -339,11 +356,12 @@ namespace ChessFight.RagdollLab
                     if (off > GripLies) missed = misses + Time.deltaTime;
                     if (off > 0f)
                     {
-                        // Out of reach: it points there, the less the farther off it is, and keeps its length.
-                        float still = Mathf.Clamp01(1f - off / FarOff);
+                        // Out of reach: it points there, the less the farther off it is, and keeps its length. One that has hold does so altogether as long
+                        // as it is only just short of it: there it shook with its own free arm.
+                        float still = Mathf.Clamp01(1f - (side == lead && settled ? off - GripStray : off) / FarOff);
                         goal = shoulder + Vector3.Slerp((free - shoulder).normalized, way / far, 0.4f + 0.6f * still) * Mathf.Lerp(g.mitten.reach, longest, still);
                     }
-                    if (side != lead) goal = PastOwn(g, shoulder, goal, off <= 0f);
+                    if (side != lead) goal = chest.TransformPoint(Calm(g, chest.InverseTransformPoint(PastOwn(g, shoulder, goal, Mathf.Clamp01(off / GripStray)))));
                 }
             }
             else if (!g.rests) Turn(g, true, g.drawn);
@@ -369,7 +387,7 @@ namespace ChessFight.RagdollLab
         /// The other arm hangs at the side that is turned away, and a wide body (a rook's) is between it and the one held: reaching for that one it
         /// went right through its own. It turns ahead only so far that it stays out of it.
         /// </summary>
-        Vector3 PastOwn(Grip g, Vector3 shoulder, Vector3 goal, bool lies)
+        Vector3 PastOwn(Grip g, Vector3 shoulder, Vector3 goal, float shows)
         {
             if (!HasSpots()) return goal;
             for (int i = 0; i < entries.Length && chestEntry < 0; i++)
@@ -382,7 +400,8 @@ namespace ChessFight.RagdollLab
             if (off < 0.01f || along < 0.01f) return goal;
             // Seen from above the arm goes round the shoulder, and the body's wall round its middle: how far from straight inward the arm has to be.
             float most = Inward(spots.WideAt(joint.y + 0.5f * way.y) - OwnHides, off, 0.5f * along);
-            if (!lies) most = Mathf.Min(most, Inward(spots.WideAt(joint.y + way.y) + OwnShows * g.mitten.radius, off, along));
+            // One that does not lie on the other keeps its mitten out of it too, the more the farther off that is: from one to the other it slides.
+            if (shows > 0f) most = Mathf.Lerp(most, Mathf.Min(most, Inward(spots.WideAt(joint.y + way.y) + OwnShows * g.mitten.radius, off, along)), shows);
             Vector2 inward = -from / off, ahead = from.x < 0f ? new Vector2(-inward.y, inward.x) : new Vector2(inward.y, -inward.x);
             if (Vector2.Dot(arm, inward) <= most * along) return goal;
             arm = (inward * most + ahead * Mathf.Sqrt(1f - most * most)) * along;
@@ -392,6 +411,23 @@ namespace ChessFight.RagdollLab
         /// <summary>The cosine of the angle from straight inward at which a point so far along an arm is just out of a round body.</summary>
         static float Inward(float wide, float shoulder, float along) =>
             Mathf.Clamp((along * along + shoulder * shoulder - wide * Mathf.Max(0f, wide)) / (2f * along * shoulder), -1f, 1f);
+
+        const float CalmPace = 2.5f, CalmLeast = 2.5f, CalmMore = 18f;   // Hz, and Hz more for every m/s
+
+        /// <summary>
+        /// The other arm holds nobody: half pointing at the one held it shook with every step of the two. What goes to and fro is smoothed away, and
+        /// what goes one way is followed the closer the faster it goes.
+        /// </summary>
+        static Vector3 Calm(Grip g, Vector3 to)
+        {
+            float dt = Mathf.Max(1e-4f, Time.deltaTime);
+            if (g.eased <= 0f) { g.went = g.calm = to; g.pace = Vector3.zero; }
+            g.pace = Vector3.Lerp(g.pace, (to - g.went) / dt, Within(CalmPace, dt));
+            g.went = to;
+            return g.calm = Vector3.Lerp(g.calm, to, Within(CalmLeast + CalmMore * g.pace.magnitude, dt));
+        }
+
+        static float Within(float hertz, float dt) => 1f - Mathf.Exp(-2f * Mathf.PI * hertz * dt);
 
         static void Turn(Grip g, bool rests, Vector3 from)
         {
@@ -745,6 +781,7 @@ namespace ChessFight.RagdollLab
             public int[] bones;              // the ones that these weights name
             public bool[] head;              // one a spot: it is on the head
             public float[] high;             // one a spot: how high up it is on a body at rest (m)
+            public Vector3[] middle;         // one a spot: the body's middle at that height, in the mesh's space
             public float top;                // where a hand has a head by its top (HeadTop)
             public float[] wide;             // how far out the body (not the head) goes at rest, one every SliceHigh from the floor up (m)
 
@@ -857,6 +894,9 @@ namespace ChessFight.RagdollLab
                 if (w.weight2 > 0f) moved.Add(w.boneIndex2);
                 if (w.weight3 > 0f) moved.Add(w.boneIndex3);
             }
+            Matrix4x4 toMesh = toPawn.inverse;
+            made.middle = new Vector3[made.count];
+            for (int i = 0; i < made.count; i++) made.middle[i] = toMesh.MultiplyPoint3x4(new Vector3(0f, made.high[i], 0f));
             made.head = new bool[made.count];
             for (int i = 0; i < made.count; i++) made.head[i] = bones[made.weights[i * 3 + (made.share[i].x > 0f ? 0 : made.share[i].y > 0f ? 1 : 2)].boneIndex0].name.EndsWith("Head", System.StringComparison.Ordinal);
             var heads = new List<float>();
@@ -900,6 +940,18 @@ namespace ChessFight.RagdollLab
             if (spot < 0 || !HasBones() || spot >= spots.count) return false;
             Place(spot, out at, out normal);
             return true;
+        }
+
+        /// <summary>The body's middle at that spot's height as it is drawn now: moved as the spot's largest corner is.</summary>
+        Vector3 Middle(int spot)
+        {
+            Vector3 share = spots.share[spot], at = Vector3.zero;
+            BoneWeight w = spots.weights[spot * 3 + (share.x >= share.y && share.x >= share.z ? 0 : share.y >= share.z ? 1 : 2)];
+            if (w.weight0 > 0f) at += w.weight0 * spotSkin[w.boneIndex0].MultiplyPoint3x4(spots.middle[spot]);
+            if (w.weight1 > 0f) at += w.weight1 * spotSkin[w.boneIndex1].MultiplyPoint3x4(spots.middle[spot]);
+            if (w.weight2 > 0f) at += w.weight2 * spotSkin[w.boneIndex2].MultiplyPoint3x4(spots.middle[spot]);
+            if (w.weight3 > 0f) at += w.weight3 * spotSkin[w.boneIndex3].MultiplyPoint3x4(spots.middle[spot]);
+            return at;
         }
 
         void Place(int spot, out Vector3 at, out Vector3 normal)
@@ -989,6 +1041,20 @@ namespace ChessFight.RagdollLab
             return spot >= 0;
         }
 
+        const float RoundMost = 45f;       // degrees from its spot that a hand is round the body
+        const float RoundKeep = 0.5f;      // it goes to another one only if that is nearer by so much (squares): half-way between two it went back and forth
+
+        /// <summary>From a place off one of its spots round this body, a piece turned on a lathe, to the side where the hand is: m on top of that place.</summary>
+        Vector3 Round(int spot, Vector3 from, Vector3 hand)
+        {
+            Vector3 up = pawn.bodies[(int)BodyId.Chest].transform.up, middle = Middle(spot);
+            Vector3 was = Vector3.ProjectOnPlane(from - middle, up), way = Vector3.ProjectOnPlane(hand - middle, up);
+            float far = was.magnitude;
+            if (far < 0.01f || way.sqrMagnitude < 1e-4f) return Vector3.zero;
+            float most = spots.head[spot] ? Mathf.Min(RoundMost, SpotApart / far * Mathf.Rad2Deg) : RoundMost;   // a head is not that round
+            return Quaternion.AngleAxis(Mathf.Clamp(Vector3.SignedAngle(was, way, up), -most, most), up) * was - was;
+        }
+
         /// <summary>The spot as high up on this one as the hand has it, that is nearest to where the hand is now (false: it is on it already).</summary>
         bool RoundTo(Vector3 lay, float high, bool down, Grip g, out int spot, out float lift)
         {
@@ -998,14 +1064,15 @@ namespace ChessFight.RagdollLab
             if (!SpotAt(spot, out Vector3 at, out Vector3 normal)) return false;
             Vector3 up = pawn.bodies[(int)BodyId.Chest].transform.up;
             if (Mathf.Abs(Vector3.Dot(lay - at, Vector3.Cross(normal, up).normalized)) < SpotApart * 0.6f && (!down || spots.high[spot] - high < SpotApart * 0.6f)) return false;
+            if (!down && Time.time < g.look) return false;
+            g.look = Time.time + StanceSoon;
             PlaceAll();
-            float best = float.MaxValue;
+            float Cost(int i) => (placeAt[i] + placeNormal[i] * radius - lay).sqrMagnitude + 4f * (spots.high[i] - high) * (spots.high[i] - high);
+            float best = down ? float.MaxValue : RoundKeep * Cost(spot);
             for (int i = 0; i < spots.count; i++)
             {
-                if (spots.head[i] && !(down && spots.head[g.spot])) continue;
-                float off = spots.high[i] - high;
-                if (Mathf.Abs(off) > SpotApart) continue;
-                float cost = (placeAt[i] + placeNormal[i] * radius - lay).sqrMagnitude + 4f * off * off;
+                if (spots.head[i] && !(down && spots.head[g.spot]) || Mathf.Abs(spots.high[i] - high) > SpotApart) continue;
+                float cost = Cost(i);
                 if (cost >= best) continue;
                 best = cost;
                 spot = i;
