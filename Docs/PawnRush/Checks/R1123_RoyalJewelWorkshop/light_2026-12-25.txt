@@ -1,0 +1,31 @@
+R1123 jewel workshop effects in Play, 2026-12-25 20:54
+PASS  effects made: RoyalJewelWorkshopFx runs
+PASS  the crane's beams: 5 of 5 (2 runways, 3 bridges)
+PASS  no stone piles left: 0 drawn
+      sun Directional Light 1.65, its way in the hall (-0.50, -0.60, -0.62), shadows 40 m
+PASS  light made: built
+PASS  light not darker: brightness x 0.995 to x 2.077
+        1_entry: brightness 89.52 -> 135.283, burnt white 0 -> 0 %
+        2_from_south: brightness 90.24 -> 143.023, burnt white 0 -> 0 %
+        3_from_north: brightness 99.78 -> 124.339, burnt white 0 -> 0 %
+        4_west_wall: brightness 137.32 -> 136.612, burnt white 0 -> 0 %
+        5_bins: brightness 76.34 -> 154.506, burnt white 0 -> 0 %
+        6_saws: brightness 82.2 -> 123.292, burnt white 0 -> 0 %
+        7_grindstones: brightness 82.93 -> 114.843, burnt white 0 -> 0 %
+        8_polishing: brightness 87.52 -> 130.304, burnt white 0 -> 0 %
+        9_crown: brightness 115.75 -> 126.683, burnt white 0 -> 0 %
+        10_water: brightness 73.51 -> 120.701, burnt white 0 -> 0 %
+        12_under_the_glass: brightness 88.14 -> 183.095, burnt white 0 -> 0 %
+        13_patches: brightness 83.5 -> 115.564, burnt white 0 -> 0 %
+        11_ceiling: brightness 124.27 -> 157.967, burnt white 0 -> 0 %
+PASS  light burns nothing: at most 0 % more of a picture white
+      2_from_south: 28.162 ms a picture (1920x1080), 23.405 without the hall's light
+      1_entry: 19.018 ms a picture (1920x1080), 18.128 without the hall's light
+      4_west_wall: 28.296 ms a picture (1920x1080), 26.334 without the hall's light
+PASS  light by the camera's place: weight 1 inside, 0.575 at the door, 0 outside; the picture on the sun True inside, let go outside True, back True
+PASS  the sky's light lasts: on a level face 0.286 inside, 0.219 outside, 0.286 back
+      most particles at once 0
+PASS  particles: 0 at once
+PASS  no errors: none
+took 50.261 s in Play, 18.8 s of the game
+ALL PASS

@@ -1,0 +1,2753 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using ChessFight.Gameplay;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using Object = UnityEngine.Object;
+using B = ChessFight.PawnRush.RoyalMenagerieBuilder;
+using T = ChessFight.PawnRush.RoyalMenagerieTimes;
+
+namespace ChessFight.PawnRush.Editor
+{
+    // Checks for the royal menagerie's grey box (왕실 동물원, R1121), in Edit mode only: the prefab built by
+    // RoyalMenagerieBuilder in a scratch scene, the section checks (SectionValidator), what is there, the animals' clock
+    // (no leaps, the elephants' homes, sight over the way and where a caught pawn is set down, a pouch always open, the
+    // crab file's ends, the crocodiles apart and their throws into the water), floors under the way and the drops,
+    // which faces can be held, the net's top-out, the way seen from the game camera (the skill's 70 % / 15 % rule and the
+    // landmark at each beat's start) and pictures with every animal where the shared clock has it. Nobody runs the course
+    // here: whether a pawn dives into a pouch, keeps its feet on a neck or picks the right hand is for a person.
+    //   Unity -batchmode -projectPath <copy> -executeMethod ChessFight.PawnRush.Editor.RoyalMenagerieValidation.RunBatch -logFile <file>
+    //         (Tools/Run-RoyalMenagerie.ps1 does it on a copy of the project)
+    // Results: Logs/RoyalMenagerieValidation/menagerie.txt, sight.txt and *.png.
+    public static class RoyalMenagerieValidation
+    {
+        public const string Folder = "Logs/RoyalMenagerieValidation";
+        const string Report = "menagerie.txt", SightReport = "sight.txt";
+        public const string SectionPrefab = "Assets/Prefabs/PawnRushSections/Early_1-7_RoyalMenagerie.prefab";
+        const float Hug = .23f;   // RagdollTuning climbHug
+        const float Jump = .87f;  // the pawn's jump (Docs: numbers.md)
+
+        static readonly List<string> failures = new List<string>();
+        static Transform frame;
+        static Camera camera;
+
+        static string F(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
+        static string Vs(Vector3 v) => "(" + F(v.x) + ", " + F(v.y) + ", " + F(v.z) + ")";
+
+        static void Log(string value)
+        {
+            Directory.CreateDirectory(Folder);
+            File.AppendAllText(Path.Combine(Folder, Report), value + "\n");
+            if (value.Length > 0) Debug.Log("[RoyalMenagerie] " + value);
+        }
+
+        static void Check(string name, bool ok, string detail)
+        {
+            Log((ok ? "PASS  " : "FAIL  ") + name + ": " + detail);
+            if (!ok) failures.Add(name + ": " + detail);
+        }
+
+        [MenuItem("ChessFight/Pawn Rush/Validate/Royal Menagerie (Edit)", false, 217)]
+        public static void RunMenu() => RunBatch();
+
+        public static void RunBatch()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            Directory.CreateDirectory(Folder);
+            File.WriteAllText(Path.Combine(Folder, Report), "R1121 royal menagerie checks (" +
+                DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + "). Edit mode, not a play test: no pawn runs it.\n");
+            failures.Clear();
+            try { Run(); }
+            catch (Exception e) { Check("E0 run", false, e.GetType().Name + ": " + e.Message + "\n" + e.StackTrace); }
+            Log(failures.Count == 0 ? "ALL PASS" : failures.Count + " FAILED");
+            if (Application.isBatchMode) EditorApplication.Exit(failures.Count == 0 ? 0 : 1);
+        }
+
+        static Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
+
+        static void Run()
+        {
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(SectionPrefab);
+            if (prefab == null) { Check("E0 prefab", false, "none at " + SectionPrefab); return; }
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
+            var menagerie = go.GetComponent<RoyalMenagerieSection>();
+            var section = go.GetComponent<PawnRushSection>();
+            if (menagerie == null || section == null) { Check("E0 prefab", false, "no RoyalMenagerieSection or PawnRushSection"); return; }
+            B.Build(menagerie);
+            var content = go.transform.Find(RoyalMenagerieSection.ContentName);
+            frame = content.Find(B.FrameName);
+            Physics.SyncTransforms();
+
+            Log("");
+            Log("== The section checks (SectionValidator)");
+            var notes = new List<string>();
+            var errors = SectionValidator.Run(section, notes);
+            foreach (var n in notes) Log("      " + n);
+            foreach (var e in errors) Log("      error: " + e);
+            Check("E1 section checks", errors.Count == 0, errors.Count + " errors");
+            Check("E1 entry and exit", section.EntryLocal.position == Vector3.zero && (section.ExitLocal.position - T.Exit).magnitude < .01f,
+                  Vs(section.EntryLocal.position) + " -> " + Vs(section.ExitLocal.position));
+
+            Log("");
+            Log("== What is there");
+            void Count<TC>(string what, int expected) where TC : Component
+            {
+                int n = content.GetComponentsInChildren<TC>(true).Length;
+                Check("E2 " + what, n == expected, n + " (expected " + expected + ")");
+            }
+            Count<MeatLineTiger>("tigers", T.LineB.Length);
+            Count<HuntingElephant>("hunting elephants", T.Elephants);
+            Count<PouchKangaroo>("kangaroos", T.RooR.Length);
+            Count<GiraffePart>("giraffes' bones that carry a solid part", 2 * T.GirMovers);
+            Count<BeachCrab>("crabs", 4);
+            Count<BridgeCrocodile>("crocodiles beside the bridge", T.Crocs);
+            Count<OrangutanBody>("orangutans", T.Orangs);
+            Count<OrangutanTrunk>("the orangutans' trunks", T.Orangs);
+            Count<OrangutanHand>("orangutans' hands", T.Orangs * 2);
+            Count<OrangutanHands>("the hands' draw", 1);
+            Count<CourseCheckpoint>("checkpoints", 7);
+            Count<ProgressPath>("progress path", 1);
+            Count<IntendedGap>("crossings in the air (the kangaroos' hop, the necks)", 2);
+            var kills = new HashSet<string>();
+            foreach (var k in content.GetComponentsInChildren<KillVolume>(true)) kills.Add(k.name + " " + F(k.RespawnDelay) + " s");
+            Check("E2 what ends a run (deep, ha-ha, giraffe pen, the pond, the waterfall pool)", kills.Count == 5, string.Join(" | ", kills));
+            var way = B.Way();
+            float length = 0f;
+            for (int i = 1; i < way.Count; i++) length += (way[i].at - way[i - 1].at).magnitude;
+            Log("      the way: " + way.Count + " points, " + F(length) + " m");
+
+            Log("");
+            Log("== The animals' clock");
+            Clock();
+
+            Log("");
+            Log("== Floors, faces and holds");
+            Geometry();
+
+            var hands = content.GetComponentInChildren<OrangutanHands>(true);
+            hands.Draw(1);
+            Sight();
+            Pictures(hands);
+        }
+
+        // ------------------------------------------------------------------ the clock
+
+        // The tigers' runs over five minutes (12-22, the user having seen them in Unity: "내려올 때 속도를 약간만 빠르게 ... 올라갈 때는 너무 느려 ...
+        // 꼭 지정된 경로로만 갈 필요는 없어"; 12-25: "올라갈 때 여전히 느려 보임 ... 가장 오른 쪽 2마리 는 경로가 c 자로 되어 있어서"): their speeds, up at
+        // least as fast as down; how far they stray off their lines, their own each turn; that no two bodies touch and none
+        // goes through a rail; that nothing jumps where one stage meets the next; and the gallop's strides whole and the
+        // clip's length within a tenth (the paws are held where they stand: TigerMotion.Paws, P36).
+        static void TigerRuns()
+        {
+            float down = 0f, lane = 0f, bank = 0f, most = 0f, turnRun = 0f, stray = 0f, least = float.MaxValue, stretch = 0f, straight = 0f;
+            float shortest = float.MaxValue, longest = 0f, close = float.MaxValue, rail = float.MaxValue, jerk = 0f, bite = 0f, lumpJump = 0f, off = 0f;
+            string turnWhat = "-", closeWhat = "-", railWhat = "-", jerkWhat = "-", lumpWhat = "-";
+            int runs = 0, alike = 0;
+            const double dt = .01;
+            const int Steps = 30000;
+            int lines = T.LineB.Length;
+            var mids = new Vector3[lines, Steps];
+            var ways = new float[lines, Steps];
+            for (int k = 0; k < lines; k++)
+            {
+                float swung = 0f, before = float.NaN;
+                Vector3 at = Vector3.zero, moved = Vector3.zero, lumpAt = Vector3.zero;
+                var last = default(T.TigerState);
+                // straight: every point of the line on the chord from the post to the winch
+                Vector3 a = T.LinePoint(k, T.RailR + .45f), z = T.LinePoint(k, T.WinchR), chord = (z - a).normalized;
+                for (float r = T.RailR + .45f; r < T.WinchR; r += .5f) straight = Mathf.Max(straight, Vector3.Cross(T.LinePoint(k, r) - a, chord).magnitude);
+                for (int i = 0; i < Steps; i++)
+                {
+                    double t = i * dt;
+                    var s = T.TigerNow(k, t);
+                    Vector3 p = T.LineSpot(k, s.m, s.side), step = p - at;
+                    mids[k, i] = p; ways[k, i] = s.yaw;
+                    var lump = T.TigerLump(k, s);
+                    Vector3 lies = T.LumpAt(k, lump, out _);
+                    bool up = s.does == T.TigerDoes.Up, running = up || s.does == T.TigerDoes.Down;
+                    if (s.does == T.TigerDoes.Wiggle) { shortest = Mathf.Min(shortest, s.length); longest = Mathf.Max(longest, s.length); }
+                    if (i > 0)
+                    {
+                        float v = step.magnitude / (float)dt, r = T.Radius(p);
+                        most = Mathf.Max(most, v);
+                        if (s.does == T.TigerDoes.Down) down = Mathf.Max(down, v);
+                        if (up) { if (r < T.BankFoot - 1f) lane = Mathf.Max(lane, v); else if (r > T.BankFoot + 2f) bank = Mathf.Max(bank, v); }
+                        if (s.does == T.TigerDoes.EatRail && Mathf.Abs(s.at - TigerMoves.Rail.bite) < .006f) bite = Mathf.Max(bite, v);
+                        // its speed never changes by more than a leap's worth from one hundredth to the next
+                        if (i > 1)
+                        {
+                            float j = (step - moved).magnitude / (float)dt;
+                            if (j > jerk) { jerk = j; jerkWhat = "tiger " + k + " " + s.does + " at " + F(s.age) + " s"; }
+                        }
+                        float lv = (lies - lumpAt).magnitude / (float)dt;
+                        if (lv > lumpJump) { lumpJump = lv; lumpWhat = "tiger " + k + " " + s.does + " at " + F(s.age) + " s"; }
+                        if (running && last.does == s.does)
+                        {
+                            float w = Mathf.Abs(Mathf.DeltaAngle(last.yaw, s.yaw)) / (float)dt;
+                            if (w > turnRun) { turnRun = w; turnWhat = "tiger " + k + " " + s.does + " at " + F(s.age) + " s"; }
+                        }
+                    }
+                    if (running)
+                    {
+                        if (Mathf.Abs(s.side) > Mathf.Abs(swung)) swung = s.side;
+                        float stride = up ? TigerMoves.StrideUp : TigerMoves.StrideDown;
+                        stretch = Mathf.Max(stretch, Mathf.Abs(s.runs / Mathf.Max(1, Mathf.RoundToInt(s.runs / stride)) / stride - 1f));
+                    }
+                    // its box off the pit's rail (round it inside RailR; along bearing 270 from there out to the bank's foot)
+                    foreach (int sx in new[] { -1, 1 })
+                        foreach (int sz in new[] { -1, 1 })
+                        {
+                            Vector3 c = p + T.Level(s.yaw) * (sz * T.TigL * .5f) + T.Level(s.yaw + 90f) * (sx * T.TigW * .5f);
+                            float gap = T.Radius(c) - T.RailR;
+                            if (T.Radius(c) < T.BankFoot) gap = Mathf.Min(gap, T.Radius(c) * Mathf.Sin(Mathf.DeltaAngle(T.Bearing(c), 270f) * Mathf.Deg2Rad));
+                            if (gap < rail) { rail = gap; railWhat = "tiger " + k + " " + s.does + " at " + F(s.age) + " s"; }
+                        }
+                    if (i > 0 && last.does != s.does && (last.does == T.TigerDoes.Down || last.does == T.TigerDoes.Up) && last.age > .5f && t > 2.0)
+                    {
+                        runs++;
+                        stray = Mathf.Max(stray, Mathf.Abs(swung));
+                        least = Mathf.Min(least, Mathf.Abs(swung));
+                        if (Mathf.Abs(swung - before) < .02f) alike++;
+                        before = swung;
+                        swung = 0f;
+                    }
+                    last = s; at = p; moved = step; lumpAt = lies;
+                }
+            }
+            for (int k = 0; k + 1 < lines; k++)
+                for (int i = 0; i < Steps; i += 2)
+                {
+                    float gap = BoxesApart(mids[k, i], ways[k, i], mids[k + 1, i], ways[k + 1, i]);
+                    if (gap < close) { close = gap; closeWhat = "tigers " + k + " and " + (k + 1) + " at " + F((float)(i * dt)) + " s"; }
+                }
+            off = T.LineAcross(T.LineB.Length - 1, T.LinePoint(T.LineB.Length - 1, T.LumpTop));
+            Check("E3 the tigers' runs: down about 9 m/s and up faster still (12-25), slowing to a walk as they bite", down > 8.5f && down < 10.5f && lane > 9.5f && bank > 9.5f && most < 12f && bite < 2f,
+                  "down at most " + F(down) + " m/s, up the lane " + F(lane) + ", up the bank " + F(bank) + " (along the slope); at the bite " + F(bite) + " m/s; tiger 1 down " + F(T.TigRunDownOf[0]) + " s, up "
+                  + F(T.TigRunUpOf[0]) + " s, " + F(T.TigCycle) + " s a turn");
+            Check("E3 every meat line is straight, and each run strays its own way off it (12-25)", straight < .01f && off < .01f && stray <= 1.1f
+ && least > .15f && alike <= runs / 10 && longest - shortest > .3f,
+                  "a line off its chord at most " + F(straight) + " m; " + runs + " runs over 5 minutes, off their lines at most " + F(least) + " .. " + F(stray) + " m, " + alike
+                  + " within 2 cm of the one before's; the wiggle " + F(shortest) + " .. " + F(longest) + " s");
+            Check("E3 no tiger's body touches its neighbour's or a rail", close > .3f && rail > 0f,
+                  "two bodies at least " + F(close) + " m apart (" + closeWhat + "); a body off the rails by at least " + F(rail) + " m (" + railWhat + ")");
+            Check("E3 the gallop runs in whole strides within a tenth of the clip's and never spins", stretch < .125f && turnRun < 200f,
+                  "a stride at most " + F(stretch * 100f) + " % off the clip's; turning at most " + F(turnRun) + " deg/s (" + turnWhat + ")");
+            Check("E3 nothing jumps where one stage meets the next (12-25)", jerk < 1.2f && lumpJump < 17f,
+                  "the body's speed changes at most " + F(jerk) + " m/s in 0.01 s (" + jerkWhat + "); the lump at most " + F(lumpJump) + " m/s (" + lumpWhat + ")");
+        }
+
+        // How far apart two tigers' boxes are, level (m; below 0 they overlap): along the best of their four sides' ways.
+        static float BoxesApart(Vector3 a, float ya, Vector3 b, float yb)
+        {
+            if ((a - b).sqrMagnitude > 36f) return (a - b).magnitude - 4.5f;
+            float best = float.NegativeInfinity;
+            foreach (float y in new[] { ya, ya + 90f, yb, yb + 90f })
+            {
+                Vector3 n = T.Level(y);
+                float Half(float yaw) => T.TigL * .5f * Mathf.Abs(Vector3.Dot(n, T.Level(yaw))) + T.TigW * .5f * Mathf.Abs(Vector3.Dot(n, T.Level(yaw + 90f)));
+                best = Mathf.Max(best, Mathf.Abs(Vector3.Dot(b - a, n)) - Half(ya) - Half(yb));
+            }
+            return best;
+        }
+
+        static void Clock()
+        {
+            float nose = float.MaxValue;
+            foreach (var rail in new[] { TigerMoves.Rail, TigerMoves.Rail2 })
+                for (int f = 0; f < rail.body.Length / 4; f++) nose = Mathf.Min(nose, T.LumpRail + rail.body[f * 4 + 1] - T.TigL * .5f - T.RailR);
+            Check("E3 the tigers' turn (10 .. 12 s, the same on every line)", T.TigCycle >= 10f && T.TigCycle <= 12f, F(T.TigCycle) + " s; down " + F(T.TigRunDownOf[0]) + " .. " + F(T.TigRunDownOf[5]) + " s, up "
+                  + F(T.TigRunUpOf[0]) + " .. " + F(T.TigRunUpOf[5]) + " s, the wiggle " + F(T.TigWiggleOf[0]) + " .. " + F(T.TigWiggleOf[5]) + " s, the meals " + F(TigerMoves.Rail.length) + " and " + F(TigerMoves.Top.length) + " s");
+            Check("E3 a tiger's nose stops at the rail", nose >= 0f, "its nose at least " + F(nose) + " m from the rail");
+            TigerRuns();
+            // 12-22 (the user: "장치 판정 변경하고 남은 점 보완"): the meat lump never runs through its tiger - out of its mouth, its
+            // middle is never inside the body, from the rump to 0.6 m short of the mouth and its width, over two minutes of
+            // every line
+            float lumpIn = float.NegativeInfinity;
+            string lumpInWhat = "-";
+            for (int k = 0; k < T.LineB.Length; k++)
+                for (double t = 0.0; t < 120.0; t += .01)
+                {
+                    var s = T.TigerNow(k, t);
+                    var lump = T.TigerLump(k, s);
+                    if (lump.held > 0f) continue;
+                    Vector3 rel = Quaternion.Euler(0f, -s.yaw, 0f) * (T.LineSpot(k, lump.m, lump.side) - T.LineSpot(k, s.m, s.side));
+                    float inside = Mathf.Min(Mathf.Min(rel.z + T.TigL * .5f, 1.4f - rel.z), T.TigW * .5f - Mathf.Abs(rel.x));
+                    if (inside > lumpIn) { lumpIn = inside; lumpInWhat = "tiger " + k + " " + s.does + " at " + F(s.age) + " s"; }
+                }
+            Check("E3 the meat lump never runs through its tiger (out of its mouth: from its rump to 0.6 m short of its mouth)", lumpIn <= 0f,
+                  "deepest " + F(lumpIn) + " m (" + lumpInWhat + "; below 0: clear by that much)");
+            // Every animal's pose moves less than 5 m and 90 degrees in 0.02 s (the R1118 leap guard), over two minutes.
+            float worst = 0f, worstTurn = 0f;
+            string worstWhat = "", worstTurnWhat = "";
+            void Track(string what, Func<double, Vector3> at)
+            {
+                Vector3 last = at(0.0);
+                for (double t = .02; t < 120.0; t += .02)
+                {
+                    Vector3 now = at(t);
+                    float d = (now - last).magnitude;
+                    if (d > worst) { worst = d; worstWhat = what + " at " + F(t) + " s"; }
+                    last = now;
+                }
+            }
+            void Turn(string what, Func<double, float> yaw)
+            {
+                float last = yaw(0.0);
+                for (double t = .02; t < 120.0; t += .02)
+                {
+                    float now = yaw(t), d = Mathf.Abs(Mathf.DeltaAngle(last, now));
+                    if (d > worstTurn) { worstTurn = d; worstTurnWhat = what + " at " + F(t) + " s"; }
+                    last = now;
+                }
+            }
+            for (int k = 0; k < T.LineB.Length; k++) { int kk = k; Track("tiger " + k, t => MeatLineTiger.Middle(kk, t, out _, out _)); }
+            for (int i = 0; i < T.RooR.Length; i++) { int ii = i; Track("kangaroo " + i, t => T.Roo(ii, t, out _, out _)); }
+            for (int k = 0; k < T.Crocs; k++)
+            {
+                int kk = k;
+                Track("crocodile " + k, t => T.Croc(kk, t, out _));
+                Turn("crocodile " + k, t => { T.Croc(kk, t, out float yaw); return yaw; });
+            }
+            Track("crab file", t => V(0f, 0f, T.CrabShift(t)));
+            Check("E3 no animal leaps (most in 0.02 s)", worst < .5f && worstTurn < 10f, F(worst) + " m, " + worstWhat + "; turns at most " + F(worstTurn) + " degrees (" + worstTurnWhat + ")");
+
+            // The elephants (12-22, four that follow and wind - the user "코끼리는 4마리로 줄이고 플레이어를 따라가는 추적"): each
+            // home where it may stand (its leash, the fences, the gates) and the homes ApartR apart; the way's line across the
+            // board in some elephant's sight everywhere (nobody crosses unhunted); where a caught pawn is set down from
+            // anywhere an elephant can stand and catch: on the board, clear of the fences, of the other elephants' homes and of
+            // the elephant itself.
+            {
+                bool homes = true;
+                float homeGap = float.MaxValue;
+                for (int e = 0; e < T.Elephants; e++)
+                {
+                    homes &= T.ElephantMayStand(e, T.ElephantSpot(e));
+                    for (int f = e + 1; f < T.Elephants; f++) homeGap = Mathf.Min(homeGap, (T.ElephantSpot(e) - T.ElephantSpot(f)).magnitude);
+                }
+                Check("E3 the elephants: four homes where each may stand (leash, fences, gates), ApartR apart", homes && homeGap >= T.ApartR && T.Elephants == 4,
+                      T.Elephants + " elephants, the nearest two homes " + F(homeGap) + " m apart (ApartR " + F(T.ApartR) + ", leash " + F(T.LeashR) + ")");
+                var wayAll = B.Way();
+                // (the first metres in from each gate are out of sight: the elephants keep GateClear from the gates)
+                float unseen = 0f, watched = 0f, byGate = 0f;
+                for (int i = 1; i < wayAll.Count; i++)
+                {
+                    if (wayAll[i].beat != B.BeatBoard) continue;
+                    Vector3 a = wayAll[i - 1].at, b = wayAll[i].at;
+                    for (float s = 0f; s <= 1f; s += .02f)
+                    {
+                        Vector3 p = Vector3.Lerp(a, b, s);
+                        if (!T.OnBoard(p, 0f)) continue;
+                        float near = float.MaxValue;
+                        for (int e = 0; e < T.Elephants; e++) near = Mathf.Min(near, (V(p.x, 0f, p.z) - T.ElephantSpot(e)).magnitude);
+                        bool gate = Mathf.Min((V(p.x, 0f, p.z) - T.GateWest).magnitude, (V(p.x, 0f, p.z) - T.GateEast).magnitude) < 3f;
+                        if (gate) { if (near > T.SightR) byGate += (b - a).magnitude * .02f; continue; }
+                        watched = Mathf.Max(watched, near);
+                        if (near > T.SightR) unseen += (b - a).magnitude * .02f;
+                    }
+                }
+                Check("E3 the way across the board is in an elephant's sight everywhere past the gates' first 3 m", unseen < .01f,
+                      F(unseen) + " m of it out of every sight (SightR " + F(T.SightR) + "); the farthest from a home " + F(watched) + " m; within 3 m of a gate "
+                      + F(byGate) + " m out of sight");
+                int bad = 0, tried = 0;
+                string firstBad = "";
+                float nearest = float.MaxValue, fence = float.MaxValue, self = float.MaxValue;
+                var others = new List<Vector3>();
+                for (int e = 0; e < T.Elephants; e++)
+                {
+                    others.Clear();
+                    for (int f = 0; f < T.Elephants; f++) if (f != e) others.Add(T.ElephantSpot(f));
+                    // the elephant anywhere it may stand (a 0.5 m grid), the one caught anywhere it can be caught (every 15 deg)
+                    for (float dx = -T.LeashR; dx <= T.LeashR + .01f; dx += .5f)
+                        for (float dz = -T.LeashR; dz <= T.LeashR + .01f; dz += .5f)
+                        {
+                            Vector3 mid = T.ElephantSpot(e) + V(dx, 0f, dz);
+                            if (!T.ElephantMayStand(e, mid)) continue;
+                            for (float yaw = -180f; yaw < 180f; yaw += 15f)
+                                for (float r = T.ReachMin - .6f; r <= T.ReachMax + T.GrabR + .01f; r += .8f)
+                                {
+                                    Vector3 grab = mid + T.Ahead(yaw) * r;
+                                    if (!T.OnBoard(grab, 0f)) continue;
+                                    tried++;
+                                    Vector3 down = T.SetDown(T.HoldFeet(mid, grab), others);
+                                    float near = float.MaxValue;
+                                    foreach (var o in others) near = Mathf.Min(near, (down - o).magnitude);
+                                    float toFence = Mathf.Min(Mathf.Min(down.x - T.BoardX0, T.BoardX1 - down.x), Mathf.Min(down.z - T.BoardZ0, T.BoardZ1 - down.z));
+                                    float own = (down - mid).magnitude;
+                                    nearest = Mathf.Min(nearest, near);
+                                    fence = Mathf.Min(fence, toFence);
+                                    self = Mathf.Min(self, own);
+                                    // clear of its own hidden body (its front 1.8 m ahead of its middle) by a pawn's width
+                                    if (near < T.ClearOf - .01f || toFence < 1.19f || own < 2.5f)
+                                    {
+                                        if (bad == 0) firstBad = "elephant " + (e + 1) + " at " + Vs(mid) + " catching at " + Vs(grab) + " -> " + Vs(down);
+                                        bad++;
+                                    }
+                                }
+                        }
+                }
+                Check("E3 a caught pawn is set down on the board, clear of the fences, the other elephants and the one that caught it", bad == 0 && tried > 1000,
+                      bad + " bad of " + tried + (bad > 0 ? " (first " + firstBad + ")" : "") + "; at least " + F(nearest) + " m from another elephant's home (ClearOf "
+                      + F(T.ClearOf) + "), " + F(fence) + " m from a fence, " + F(self) + " m from the elephant's own middle");
+            }
+
+            // The kangaroos: one pouch open at every moment (ROO_GAP < the time a pouch is there).
+            double shut = 0;
+            for (double t = 0; t < T.RooCycle * 3; t += .01)
+            {
+                bool any = false;
+                for (int i = 0; i < T.RooR.Length; i++) any |= T.PouchThere(i, t);
+                if (!any) shut += .01;
+            }
+            Check("E3 a pouch open at every moment", shut < .02, F(shut) + " s with none open in " + F(T.RooCycle * 3) + " s");
+            double neck = 0;
+            for (double t = 0; t < T.GirCycle; t += .01) if (T.NeckDown(0, t) || T.NeckDown(1, t)) neck += .01;
+            Log("      a giraffe's neck down " + F(neck / T.GirCycle * 100) + " % of the time (two necks, " + F(T.GirDown) + " s of " + F(T.GirCycle) + " each); " +
+                F(T.GirWalkEnd + T.GirStand) + " m from the tier's edge over a giraffe to its nose");
+            // The crab file: its ends behind the rock piles.
+            float inner0 = T.CrabMiddleR(0) - T.CrabW * .5f, outer0 = T.CrabMiddleR(3) + T.CrabW * .5f;
+            float innerOpen = inner0 + T.CrabSwing - T.RockIn, outerOpen = T.RockOut - outer0;
+            RoyalMenagerieCrabCourse.Run(Check);
+            Check("E3 the crab file: its inner end always in the inner rock pile, its outer end opens at most 1.5 m",
+                  innerOpen <= 0f && outerOpen <= 1.5f && outer0 + T.CrabSwing <= T.TierR1 + .25f,
+                  "inner end " + F(inner0) + " .. " + F(inner0 + T.CrabSwing) + " m (pile to " + F(T.RockIn) + "), outer end " + F(outer0) + " .. " +
+                  F(outer0 + T.CrabSwing) + " m (pile from " + F(T.RockOut) + ", opening " + F(Mathf.Max(0f, outerOpen)) + " m)");
+            // The bridge: water on both sides of it all along (the user: "왼쪽에 물 공간이 너무 없어"), its ends on the shores.
+            float waterIn = float.MaxValue, waterOut = float.MaxValue;
+            for (float a = 1f; a <= T.BridgeLen - 1f; a += .25f)
+            {
+                waterIn = Mathf.Min(waterIn, T.Radius(T.BridgeAt(a, T.BridgeW * .5f)) - T.TierR0);
+                waterOut = Mathf.Min(waterOut, T.TierR1 - T.Radius(T.BridgeAt(a, -T.BridgeW * .5f)));
+            }
+            float endA = T.Bearing(T.BridgeAt(0f)), endB = T.Bearing(T.BridgeAt(T.BridgeLen));
+            Check("E3 the bridge: a gentle arc with open water on both sides, its ends on the shores",
+                  waterIn >= 4.5f && waterOut >= 4.5f && endA > T.PoolB1 && endB < T.PoolB0,
+                  F(T.BridgeLen) + " m long, bowed " + F(T.BridgeSag) + " m in (arc radius " + F(T.BridgeR) + " m); water at least " + F(waterIn) +
+                  " m on its left (in) and " + F(waterOut) + " m on its right (out); its ends at bearings " + F(endA) + " and " + F(endB));
+            // The crocodiles: always in the water beside the deck (never on the path), never near each other.
+            float apart = float.MaxValue, offDeck = float.MaxValue;
+            int dryCroc = 0;
+            for (double t = 0; t < 60.0; t += .05)
+                for (int a = 0; a < T.Crocs; a++)
+                {
+                    var ca = T.Croc(a, t, out _);
+                    offDeck = Mathf.Min(offDeck, Mathf.Abs(T.BridgeLocal(ca).y) - T.BridgeW * .5f);
+                    float cb = T.Bearing(ca), cr = T.Radius(ca);
+                    if (cb < T.PoolB0 + .6f || cb > T.PoolB1 - .6f || cr < T.TierR0 + .6f || cr > T.TierR1 - .6f) dryCroc++;
+                    for (int c = a + 1; c < T.Crocs; c++)
+                        apart = Mathf.Min(apart, (ca - T.Croc(c, t, out _)).magnitude);
+                }
+            Check("E3 the crocodiles swim in the water beside the bridge, never on it, never near each other",
+                  apart >= 4f && offDeck >= .5f && dryCroc == 0,
+                  "at least " + F(apart) + " m apart, " + F(offDeck) + " m off the deck's edge, " + dryCroc + " times out of the water; loops " +
+                  F(T.CrocLoopLength(0)) + " m at " + F(T.CrocV) + " m/s");
+            // A bite: its ring on its own half of the deck; whoever it drags lands in open water on its side.
+            int dry = 0;
+            float off = float.MaxValue;
+            for (float a = 0f; a <= T.BridgeLen + .001f; a += .25f)
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    var ringAt = T.CrocRing(T.BridgeAt(a), side);
+                    var to = T.CrocDrop(ringAt, side);
+                    float b = T.Bearing(to), r = T.Radius(to), fromDeck = Mathf.Abs(T.BridgeLocal(to).y);
+                    off = Mathf.Min(off, fromDeck);
+                    if (b < T.PoolB0 + .5f || b > T.PoolB1 - .5f || r < T.TierR0 + .5f || r > T.TierR1 - .5f || fromDeck < T.BridgeW * .5f + 1.5f || T.BridgeLocal(to).y * side < 0f) dry++;
+                }
+            Check("E3 a crocodile drags whoever it bites into the pond's water on its own side", dry == 0, dry + " landings off the water; at least " + F(off) + " m from the deck's middle line");
+            // Risers a pawn cannot jump: the chess table's steps and the observatory's base.
+            Check("E3 the chess table's risers over a jump", T.StepY[1] - T.StepY[0] > Jump + .1f && T.L3 - T.StepY[3] > Jump + .1f,
+                  "steps " + F(T.StepY[1] - T.StepY[0]) + " m, the observatory " + F(T.L3 - T.StepY[3]) + " m, jump " + F(Jump) + " m");
+        }
+
+        // ------------------------------------------------------------------ floors and faces
+
+        static void Pose(double time)
+        {
+            foreach (var p in frame.GetComponentsInChildren<IRampartPreview>(true)) p.Preview(time);
+            foreach (var p in frame.GetComponentsInChildren<IMenageriePicture>(true)) p.PosePicture(time);
+            Physics.SyncTransforms();
+        }
+
+        // Something that moves near a way point at the pose's time (its floor is checked elsewhere, or not a floor).
+        static bool Busy(Vector3 p)
+        {
+            foreach (var m in frame.GetComponentsInChildren<RampartMover>(true))
+            {
+                if (m is GiraffePart || m is OrangutanHand || m is OrangutanTrunk) continue;
+                Vector3 q = frame.InverseTransformPoint(m.transform.position) - p;
+                if (Mathf.Abs(q.y) > 4f) continue;
+                q.y = 0f;
+                if (q.magnitude < 3.5f) return true;
+            }
+            return false;
+        }
+
+        static void Geometry()
+        {
+            Pose(1.0);   // giraffe 1's neck down; the crocodiles on the bridge's middle and its beach end
+            var way = B.Way();
+            // Floors under the way's points: every one but those on the net and those by an animal at the pose's time.
+            var skipped = new List<int>();
+            for (int i = 0; i < way.Count; i++)
+            {
+                Vector3 at = way[i].at;
+                if (Mathf.Abs(at.x - 31.2f) < .05f || Busy(at)) { skipped.Add(i); continue; }
+                Under("E4 floor under the way's point " + i + " (" + way[i].beat + ")", at + Vector3.up * .5f, at.y);
+            }
+            Log("      (way points not checked: on the net or by an animal at the pose's time: " + string.Join(", ", skipped) + ")");
+            Under("E4 floor under the exit's last step", T.Exit + V(0f, .5f, -.5f), T.L3);
+            for (int o = 0; o < T.Orangs; o++)
+            {
+                Under("E4 floor where orangutan " + (o + 1) + "'s right hand sets down", T.RightDrop(o) + Vector3.up * .5f, T.RightDrop(o).y);
+                Under("E4 floor where orangutan " + (o + 1) + "'s wrong hand sets down", T.WrongDrop(o) + Vector3.up * .5f, T.WrongDrop(o).y);
+                for (int h = 0; h < 2; h++)
+                    Under("E4 the floor of orangutan " + (o + 1) + "'s square " + h, T.PalmHome(o, h) + Vector3.up * .5f, T.StepY[o]);
+            }
+            HandWays();
+            for (int i = 0; i < T.RooR.Length; i++)
+                Under("E4 floor where kangaroo " + (i + 1) + " tips its rider", T.RooDrop(i) + Vector3.up * .5f, T.L2);
+            Under("E4 the wall elephant's saddle (4.4)", V(33.7f, 5f, 58.6f), T.L1);
+            for (int i = 0; i < T.NeckR.Length; i++)
+            {
+                Vector3 back = T.GirTopAt(i, -.9f);                         // 12-25: on the drawn back's line
+                Under("E4 giraffe " + (i + 1) + "'s back, half way to its withers", back + Vector3.up * .5f, back.y);
+            }
+            Vector3 neckMiddle = T.GirTopAt(0, 2.6f);
+            Under("E4 giraffe 1's neck, down, half way to its end", neckMiddle + Vector3.up * .5f, neckMiddle.y);
+            Under("E4 the giraffes' pen floor (3.2) between the two", T.P(34.5f, 42f, 6f), T.PenFloor);
+            // The hill's mesh: every normal and tangent a real unit vector (a NaN one lit the hill in a white glare).
+            {
+                int bad = 0, n = 0;
+                foreach (var mf in frame.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    if (mf.name != "RM tigers' hill" || mf.sharedMesh == null) continue;
+                    var normals = mf.sharedMesh.normals;
+                    var tangents = mf.sharedMesh.tangents;
+                    n += normals.Length;
+                    for (int i = 0; i < normals.Length; i++)
+                    {
+                        Vector3 v = normals[i];
+                        Vector4 t = i < tangents.Length ? tangents[i] : Vector4.zero;
+                        bool ok = !float.IsNaN(v.x + v.y + v.z) && Mathf.Abs(v.magnitude - 1f) < .01f && !float.IsNaN(t.x + t.y + t.z + t.w) && Mathf.Abs(new Vector3(t.x, t.y, t.z).magnitude - 1f) < .01f;
+                        if (!ok) bad++;
+                    }
+                }
+                Check("E4 the tigers' hill mesh: no broken normal or tangent (the white glare)", n > 0 && bad == 0, bad + " broken of " + n);
+            }
+            Under("E4 the bridge's deck a quarter along", T.BridgeAt(T.BridgeLen * .25f) + Vector3.up * .5f, T.L2);
+            // 12-21: the waterfall pool sunk a step under the pit's floor behind its coping; the pit's floor stops at the coping but
+            // goes on under the ha-ha
+            Under("E4 the waterfall pool's floor under its water (a step under the pit's)", V(0f, 1f, 80f), B.NorthPoolFloor);
+            Under("E4 the waterfall pool's coping beyond the board's frame", V(0f, 1f, (B.PoolCopingZ + B.PoolFaceZ) * .5f), B.PoolCopingTop);
+            Under("E4 the board's frame by the pool (the pit's floor)", V(0f, 1f, B.PoolCopingZ - .2f), 0f);
+            Under("E4 the ha-ha's floor by its mouth", T.P(57f, 40f, 1f), 0f);
+
+            // Faces: the net held; the elephant's flank, the tiers' walls, the bank, the steps' risers and the observatory not.
+            Face("E5 the saddle net is held", V(30.6f, 2f, 58.6f), Vector3.right, true);
+            Face("E5 the wall elephant's flank beside the net is not", V(30.6f, 2f, 56.3f), Vector3.right, false);
+            TopOut("E5 the net tops out on the saddle (4.4)", V(31.1f, T.L1 - .5f, 58.6f), Vector3.right, T.L1, .1f);
+            Face("E5 the east tier's wall is not held", T.P(100f, 33f, 2f), T.Ahead(100f), false);
+            Face("E5 the north-east tier's wall over the ha-ha is not held", T.P(56f, 44f, T.L1 + 2f), T.Ahead(T.YawDown(56f)), false);
+            Face("E5 the tigers' bank is not held", T.P(240f, T.BankFoot + .3f, 1f), T.Ahead(240f), false);
+            Face("E5 a chess table step's riser is not held", T.P(-11f, 42f, T.StepY[0] + .5f), T.Ahead(T.YawDown(-11f)), false);
+            Face("E5 the observatory's base is not held", T.P(-24f, 42f, T.StepY[3] + .5f), T.Ahead(T.YawDown(-24f)), false);
+            Face("E5 the pond's lip (under the water) is not held", T.P(9f, 37.5f, T.PoolWater - .8f), T.Ahead(T.YawIn(9f)), false);
+            Face("E5 the giraffes' pen wall is not held", T.P(35f, 33f, 2f), T.Ahead(35f), false);
+            // Bars stop a walker: the pit's rail from the lane, the komodo's pen from the forecourt, the ha-ha's mouth, the
+            // paddock's fences; its two gates are open.
+            Ahead("E6 the pit's rail stops whoever leaves the lane inward", T.P(240f, T.LaneR, .6f), T.Ahead(T.YawIn(240f)), 5f, true);
+            Ahead("E6 the pit's gate is open", T.P(T.GateB, T.LaneR, .6f), T.Ahead(T.YawIn(T.GateB)), 6f, false);
+            Ahead("E6 the komodo's pen is barred from the forecourt", T.P(204f, 32f, 1f), T.Ahead(204f), 3f, true);
+            Ahead("E6 the ha-ha's mouth is barred from the pit", T.P(57f, 33f, .6f), T.Ahead(57f), 4f, true);
+            Ahead("E6 the giraffes' pen wall stops a walker in the pit", T.P(35f, 33f, .6f), T.Ahead(35f), 4f, true);
+            Ahead("E6 the paddock's north fence stops a walker on the board", V(5.6f, .6f, T.BoardZ1 - 2f), Vector3.forward, 3f, true);
+            Ahead("E6 the paddock's south fence stops a walker on the board", V(5.6f, .6f, T.BoardZ0 + 2f), Vector3.back, 3f, true);
+            Ahead("E6 the paddock's west gate is open", V(-20.5f, .6f, T.CZ), Vector3.right, 5f, false);
+            Ahead("E6 the paddock's east gate is open", V(21.5f, .6f, T.CZ), Vector3.left, 5f, false);
+            Ahead("E6 the paddock's west fence beside its gate stops a walker", V(-20.5f, .6f, T.CZ - 5f), Vector3.right, 5f, true);
+        }
+
+        static void Under(string name, Vector3 from, float expect)
+        {
+            Vector3 o = frame.TransformPoint(from);
+            bool hit = Physics.Raycast(o, Vector3.down, out var floor, 40f, ~0, QueryTriggerInteraction.Ignore);
+            float at = hit ? frame.InverseTransformPoint(floor.point).y : float.NaN;
+            Check(name, hit && Mathf.Abs(at - expect) < .1f, hit ? floor.collider.name + " at y " + F(at) : "nothing under " + Vs(from));
+        }
+
+        // ⑥ What each orangutan's hand carries, all the way (12-22: from both its squares, up a step and down one): nothing of the
+        // course in that space - the riser it goes over, the plinth, the dome's bars, the next orangutan's home.
+        static void HandWays()
+        {
+            var hits = new SortedSet<string>(StringComparer.Ordinal);
+            int looked = 0;
+            for (int o = 0; o < T.Orangs; o++)
+                for (int h = 0; h < 2; h++)
+                    foreach (var way in new[] { T.OrangWay.Up, T.WayOf(o, false) })
+                        for (float u = .4f; u < T.HandOpen(way); u += .02f)
+                        {
+                            Vector3 p = T.HandAt(way, h, u, out float turn);
+                            var q = T.OrangTurn(o) * Quaternion.Euler(0f, turn, 0f);
+                            looked++;
+                            foreach (var c in Physics.OverlapBox(frame.TransformPoint(T.ByOrang(o, p.x, p.z, p.y + .55f)), V(.76f, .5f, .76f), frame.rotation * q, ~0, QueryTriggerInteraction.Ignore))
+                                if (c.GetComponentInParent<OrangutanHand>() == null)
+                                    hits.Add("orangutan " + (o + 1) + " square " + h + " " + way + ": " + c.name);
+                        }
+            Check("E4 nothing in the way of what the orangutans' hands carry", hits.Count == 0, looked + " places looked at" + (hits.Count > 0 ? "; " + string.Join(" | ", hits) : ""));
+        }
+
+        static void Ahead(string name, Vector3 from, Vector3 dir, float distance, bool expectHit)
+        {
+            Vector3 o = frame.TransformPoint(from), d = frame.TransformDirection(dir);
+            bool hit = Physics.Raycast(o, d, out var h, distance, ~0, QueryTriggerInteraction.Ignore);
+            Check(name, hit == expectHit, hit ? h.collider.name + " at " + Vs(frame.InverseTransformPoint(h.point)) : "nothing within " + F(distance) + " m");
+        }
+
+        static void Face(string name, Vector3 from, Vector3 dir, bool held)
+        {
+            Vector3 o = frame.TransformPoint(from), d = frame.TransformDirection(dir);
+            if (!Physics.Raycast(o, d, out var hit, 8f, ~0, QueryTriggerInteraction.Ignore)) { Check(name, false, "nothing hit from " + Vs(from)); return; }
+            bool climbable = Holdable(hit);
+            Check(name, climbable == held, hit.collider.name + (climbable ? " (held)" : " (not held)"));
+        }
+
+        static bool Holdable(RaycastHit hit)
+        {
+            var mark = hit.collider.GetComponent<NoClimbSurface>();
+            if (mark != null && mark.enabled) return false;
+            if (hit.collider.GetComponent<GrabOnlySurface>() != null) return false;
+            var rb = hit.collider.attachedRigidbody;
+            if (rb != null && !rb.isKinematic && rb.GetComponent<Obstacle>() == null) return false;
+            return Mathf.Abs(hit.normal.y) <= Mathf.Cos(55f * Mathf.Deg2Rad);
+        }
+
+        static void TopOut(string name, Vector3 from, Vector3 dir, float expectTop, float tolerance)
+        {
+            Vector3 o = frame.TransformPoint(from), d = frame.TransformDirection(dir);
+            if (!Physics.Raycast(o, d, out var face, 6f, ~0, QueryTriggerInteraction.Ignore)) { Check(name, false, "no face ahead of " + Vs(from)); return; }
+            Vector3 anchor = face.point + face.normal * Hug;
+            Vector3 over = anchor + Vector3.up * .9f - face.normal * (Hug + .4f);
+            bool inside = Physics.CheckSphere(over, .05f, ~0, QueryTriggerInteraction.Ignore);
+            bool floor = Physics.Raycast(over, Vector3.down, out var top, 1.5f, ~0, QueryTriggerInteraction.Ignore) && top.normal.y >= .6f;
+            float at = floor ? frame.InverseTransformPoint(top.point).y : float.NaN;
+            bool ok = !inside && floor && Mathf.Abs(at - expectTop) <= tolerance;
+            Check(name, ok, (inside ? "the probe starts inside " : "") + (floor ? "lands on " + top.collider.name + " at y " + F(at) : "no floor under the probe") +
+                  " (face " + face.collider.name + ")");
+        }
+
+        // ------------------------------------------------------------------ the way seen from the game camera
+
+        // The skill's measure (Docs/PawnRush/PAWN_RUSH_PATH_VISIBILITY_2026-12-18.md): a camera 5.8 m behind and 3.1 m over
+        // the pawn's feet, pitched 15 degrees down, 60 degrees tall, 16:9 (OrbitCamera), pulled in where something solid is
+        // between it and the pawn; every 2 m along the way it counts which of the next 40 m (a point every metre, 0.9 m over
+        // the floor) is on screen and not behind something solid. See-through bars and the animals do not hide the way.
+        // Needs: 70 % on average, at most 15 % of the places with less than 10 m in sight, the next landmark on screen at each
+        // beat's start.
+        const float CamBack = 5.8f, CamUp = 3.1f, CamPitch = 15f, CamFov = 60f, CamAspect = 16f / 9f, LookAhead = 40f;
+
+        struct Eye { public Vector3 at; public Quaternion turn; }
+
+        static readonly List<string> sightLines = new List<string>();
+
+        static void SightLog(string value)
+        {
+            sightLines.Add(value);
+            Log(value);
+        }
+
+        static bool Hides(Collider c)
+        {
+            if (c == null || c.isTrigger) return false;
+            if (c.name.Contains(B.SeeThrough)) return false;
+            return c.GetComponentInParent<Obstacle>() == null;
+        }
+
+        static bool Blocked(Vector3 a, Vector3 c)
+        {
+            Vector3 d = c - a;
+            float length = d.magnitude;
+            if (length < .01f) return false;
+            foreach (var h in Physics.RaycastAll(a, d / length, length - .05f, ~0, QueryTriggerInteraction.Ignore))
+                if (Hides(h.collider)) return true;
+            return false;
+        }
+
+        static Eye CameraAt(Vector3 feet, Vector3 ahead)
+        {
+            Vector3 forward = ahead - feet;
+            forward.y = 0f;
+            if (forward.sqrMagnitude < 1e-4f) forward = Vector3.forward;
+            forward.Normalize();
+            Vector3 target = feet + Vector3.up * 1.55f, eye = feet + Vector3.up * CamUp - forward * CamBack;
+            // Pulled in toward the pawn when something solid is in between (as the orbit camera's collision does).
+            Vector3 wt = frame.TransformPoint(target), we = frame.TransformPoint(eye), d = we - wt;
+            float best = d.magnitude;
+            foreach (var h in Physics.RaycastAll(wt, d.normalized, d.magnitude, ~0, QueryTriggerInteraction.Ignore))
+                if (Hides(h.collider) && h.distance < best) best = Mathf.Max(.3f, h.distance - .25f);
+            eye = target + (eye - target).normalized * best;
+            return new Eye { at = eye, turn = Quaternion.LookRotation(forward, Vector3.up) * Quaternion.Euler(CamPitch, 0f, 0f) };
+        }
+
+        static bool OnScreen(Eye eye, Vector3 p)
+        {
+            Vector3 v = Quaternion.Inverse(eye.turn) * (p - eye.at);
+            if (v.z < .2f) return false;
+            float ty = Mathf.Tan(CamFov * .5f * Mathf.Deg2Rad), tx = ty * CamAspect;
+            return Mathf.Abs(v.x / v.z) <= tx && Mathf.Abs(v.y / v.z) <= ty;
+        }
+
+        static bool Seen(Eye eye, Vector3 p) => OnScreen(eye, p) && !Blocked(frame.TransformPoint(eye.at), frame.TransformPoint(p));
+
+        // The way resampled every metre: points and the distance along to each.
+        static List<(Vector3 at, float s, string beat)> Resampled(out float total)
+        {
+            var way = B.Way();
+            var list = new List<(Vector3, float, string)>();
+            total = 0f;
+            for (int i = 0; i + 1 < way.Count; i++)
+            {
+                Vector3 a = way[i].at, c = way[i + 1].at;
+                float leg = (c - a).magnitude;
+                int n = Mathf.Max(1, Mathf.CeilToInt(leg));
+                for (int k = 0; k < n; k++) list.Add((Vector3.Lerp(a, c, k / (float)n), total + leg * k / n, way[i].beat));
+                total += leg;
+            }
+            list.Add((way[way.Count - 1].at, total, way[way.Count - 1].beat));
+            return list;
+        }
+
+        static Vector3 AtAlong(List<(Vector3 at, float s, string beat)> path, float s)
+        {
+            for (int i = 1; i < path.Count; i++)
+                if (path[i].s >= s) return Vector3.Lerp(path[i - 1].at, path[i].at, Mathf.InverseLerp(path[i - 1].s, path[i].s, s));
+            return path[path.Count - 1].at;
+        }
+
+        // The game camera where the pawn stands on way point `point`, facing the way 6 m on (where it is running to).
+        static Eye CameraAtPoint(int point)
+        {
+            var path = Resampled(out float total);
+            var way = B.Way();
+            float s = 0f;
+            for (int i = 1; i <= point; i++) s += (way[i].at - way[i - 1].at).magnitude;
+            return CameraAt(way[point].at, AtAlong(path, Mathf.Min(total, s + 6f)));
+        }
+
+        static void Sight()
+        {
+            Pose(0.0);
+            sightLines.Clear();
+            Log("");
+            Log("== The way from the game camera");
+            var path = Resampled(out float total);
+            Vector3 At(float s) => AtAlong(path, s);
+            string BeatAt(float s)
+            {
+                string beat = path[0].beat;
+                foreach (var p in path) { if (p.s > s) break; beat = p.beat; }
+                return beat;
+            }
+            int places = 0, shortSight = 0;
+            float sum = 0f;
+            var byBeat = new Dictionary<string, (float sum, int n, int shorts)>();
+            var worst = new List<(float frac, float s)>();
+            for (float s = 0f; s < total - 1f; s += 2f)
+            {
+                var eye = CameraAt(At(s), At(Mathf.Min(total, s + 4f)));
+                int count = 0, seen = 0;
+                float run = 0f;
+                bool broken = false;
+                for (float q = s + 1f; q <= Mathf.Min(total, s + LookAhead); q += 1f)
+                {
+                    count++;
+                    bool ok = Seen(eye, At(q) + Vector3.up * .9f);
+                    if (ok) seen++;
+                    if (!ok) broken = true;
+                    if (!broken) run = q - s;
+                }
+                if (count == 0) continue;
+                float frac = seen / (float)count;
+                places++;
+                sum += frac;
+                bool shortOne = run < 10f && count >= 10;
+                if (shortOne) shortSight++;
+                string beat = BeatAt(s);
+                byBeat.TryGetValue(beat, out var acc);
+                byBeat[beat] = (acc.sum + frac, acc.n + 1, acc.shorts + (shortOne ? 1 : 0));
+                worst.Add((frac, s));
+            }
+            float mean = places > 0 ? sum / places : 0f, shortShare = places > 0 ? shortSight / (float)places : 1f;
+            SightLog("the way " + F(total) + " m, a camera every 2 m: " + places + " places");
+            Check("E7 the way in sight: on average at least 70 % of the next 40 m", mean >= .7f, F(mean * 100) + " %");
+            Check("E7 places with less than 10 m in sight: at most 15 %", shortShare <= .15f, F(shortShare * 100) + " % (" + shortSight + " of " + places + ")");
+            foreach (var kv in byBeat)
+                SightLog("      " + kv.Key + ": " + F(kv.Value.sum / kv.Value.n * 100) + " % on average, " + kv.Value.shorts + " of " + kv.Value.n + " places under 10 m");
+            worst.Sort((a, c) => a.frac.CompareTo(c.frac));
+            for (int i = 0; i < Mathf.Min(6, worst.Count); i++)
+                SightLog("      least seen: " + F(worst[i].frac * 100) + " % at " + F(worst[i].s) + " m (" + BeatAt(worst[i].s) + ", " + Vs(At(worst[i].s)) + ")");
+
+            // The landmark ahead at each beat's start (and at the lane's start: the pit's gate).
+            var way = B.Way();
+            var marks = new List<(string where, int point, string what, Vector3 mark)>
+            {
+                ("1 입구", 0, "전망대 금빛 지붕", T.Observatory + V(0f, 8f, 0f)),
+                ("1 호랑이 길 시작", 3, "구덩이 문", T.P(T.GateB, T.RailR, 1.6f)),
+                ("2 구덩이 문", way.FindIndex(p => p.beat == B.BeatBoard), "안장 그물", V(31.5f, 2.2f, 58.6f)),
+                ("3 동쪽 단", way.FindIndex(p => p.beat == B.BeatRoos), "캥거루", T.RooHome(1) + V(0f, 2f, 0f)),
+                ("4 북동 단", way.FindIndex(p => p.beat == B.BeatNecks), "기린 건초 시렁", T.P(T.PenB0, 42f, T.L2 + .5f)),
+                ("5 모래톱", way.FindIndex(p => p.beat == B.BeatPool), "악어 다리 들머리", T.BridgeA + V(0f, .6f, 0f)),
+                ("6 오랑우탄 판", way.FindIndex(p => p.beat == B.BeatHands), "전망대(기둥과 난간)", T.Observatory + V(0f, 3.5f, 0f)),
+                ("7 전망대", way.FindIndex(p => p.beat == B.BeatObservatory), "출구 다리 문", T.Exit + V(0f, 2f, 0f)),
+            };
+            foreach (var m in marks)
+            {
+                // From where the pawn stands at the beat's start, facing the way 6 m on.
+                var eye = CameraAtPoint(m.point);
+                bool screen = OnScreen(eye, m.mark), clear = screen && !Blocked(frame.TransformPoint(eye.at), frame.TransformPoint(m.mark));
+                Check("E7 landmark at " + m.where + ": " + m.what, screen && clear, screen ? (clear ? "on screen" : "on screen but hidden") : "off screen");
+            }
+            {
+                // The observatory's golden roof from the orangutans' plate: near it, the roof may be over the top of the screen.
+                var eye = CameraAtPoint(way.FindIndex(p => p.beat == B.BeatHands));
+                Vector3 roof = T.Observatory + V(0f, 8f, 0f);
+                SightLog("      the observatory's golden roof from the orangutans' plate: " + (OnScreen(eye, roof) ? "on screen" : "over the top of the screen (the observatory's pillars are the landmark there)"));
+            }
+            File.WriteAllLines(Path.Combine(Folder, SightReport), sightLines);
+        }
+
+        // ------------------------------------------------------------------ pictures
+
+        static void Pictures(OrangutanHands hands)
+        {
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) { Log("NOT RUN: pictures (no graphics device)"); return; }
+            RenderSettings.skybox = AssetDatabase.GetBuiltinExtraResource<Material>("Default-Skybox.mat");
+            RenderSettings.ambientMode = AmbientMode.Skybox;
+            RenderSettings.ambientIntensity = 1f;
+            var sun = new GameObject("Validation sun").AddComponent<Light>();
+            sun.type = LightType.Directional; sun.intensity = 1.25f; sun.shadows = LightShadows.Soft;
+            sun.transform.rotation = Quaternion.Euler(55f, -35f, 0f);
+            RenderSettings.sun = sun;
+            camera = new GameObject("Validation camera").AddComponent<Camera>();
+            camera.clearFlags = CameraClearFlags.Skybox;
+            camera.nearClipPlane = .1f; camera.farClipPlane = 900f;
+            Log("");
+            Log("== Pictures (each at a clock time: where the shared clock puts every animal)");
+            double run = T.TigWiggleOf[0] + T.TigerBeat(0, 0) + TigerMoves.Spring.length + T.TigRunDownOf[0] * .7;   // tiger 1 in its sprint down
+            double hop = T.RooLeapAt(0) + (T.RooDownAt(0) - T.RooLeapAt(0)) * .45; // kangaroo 1 in the air
+            double necks = 1.0;                                     // giraffe 1's neck down, giraffe 2's up
+            double crocs = 1.0;                                     // crocodile 2 at the bridge's middle, 3 at its beach end
+            var elephants = frame.GetComponentsInChildren<HuntingElephant>(true);
+            var crocodiles = frame.GetComponentsInChildren<BridgeCrocodile>(true);
+            HuntingElephant Elephant(int e) => Array.Find(elephants, x => x.Index == e);
+            BridgeCrocodile Crocodile(int k) => Array.Find(crocodiles, x => x.Index == k);
+            // The orangutans at home, no hand out, as in Play when nobody comes.
+            hands.PretendClear();
+            Shot("rm_00_overview", 1.0, V(0f, 160f, 53.9f), V(0f, 0f, 54f), 50f);   // north up
+            Shot("rm_01_from_the_south", 1.0, V(30f, 70f, -45f), V(0f, 4f, 56f), 55f);
+            // The game camera at each beat's start (the camera the sight measure uses).
+            var way = B.Way();
+            var starts = new List<int> { 0, 3 };
+            foreach (var beat in new[] { B.BeatBoard, B.BeatRoos, B.BeatNecks, B.BeatPool, B.BeatHands, B.BeatObservatory })
+                starts.Add(way.FindIndex(p => p.beat == beat));
+            string[] names = { "entry", "lane", "pit_gate", "east_tier", "northeast_tier", "beach", "plate", "observatory" };
+            for (int i = 0; i < starts.Count; i++)
+            {
+                var eye = CameraAtPoint(starts[i]);
+                Shot("rm_g" + (i + 1) + "_game_camera_" + names[i], 1.0, eye.at, eye.at + eye.turn * Vector3.forward * 10f, CamFov);
+            }
+            Shot("rm_10b_tigers_bent_lines", run, T.P(238f, T.LaneR - 1f, 6.5f), T.P(268f, 44f, 3f), 64f);
+            Shot("rm_10_tigers_lane", run, T.P(200f, T.LaneR - 1f, 7f), T.P(232f, T.BankFoot + 1f, 1.5f), 62f);
+            // The herd (12-22, four that follow and wind): elephant 2 (south-west) stopped and reaching for someone west of
+            // it, 1 (north-west) walking after someone, 3 (north-east) holding someone up before its eyes, 4 (south-east)
+            // winding round the air.
+            const double hunt = 1.0;
+            Vector3 sw = T.ElephantSpot(1) + V(-2f, 0f, 0f), nw = T.ElephantSpot(0) + V(-1.5f, 0f, -1f);
+            Elephant(1)?.PretendForPicture(HuntingElephant.Does.Lock, sw, -90f, sw + V(-4.5f, 0f, 0f), T.LockT - .2f, hunt);
+            Elephant(0)?.PretendForPicture(HuntingElephant.Does.Track, nw, -120f, nw + T.Ahead(-120f) * 6f, .5f, hunt);
+            Elephant(2)?.PretendForPicture(HuntingElephant.Does.Hold, T.ElephantSpot(2), -90f, T.ElephantSpot(2) + V(-4.5f, 0f, 0f), T.LiftT * .9f, hunt);
+            Elephant(3)?.PretendForPicture(HuntingElephant.Does.Empty, T.ElephantSpot(3), -90f, T.ElephantSpot(3) + V(-4.2f, 0f, .5f), 1f, hunt);
+            Shot("rm_11_board_elephants", hunt, V(-28f, 14f, 44f), V(2f, 0f, 56f), 62f);
+            Shot("rm_21_elephant_close", hunt, V(-13f, 4.5f, 38.5f), V(-8f, 1.8f, 46.6f), 50f);
+            foreach (var e in elephants) e.PretendForPicture(HuntingElephant.Does.Idle, T.ElephantSpot(e.Index), T.RestYaw(e.Index), T.ElephantSpot(e.Index), 0f, hunt);
+            Shot("rm_12_wall_elephant_net", 1.0, V(20f, 5f, 54f), V(33f, 2.5f, 59f), 60f);
+            Shot("rm_13_kangaroos_haha", hop, T.P(78f, 34f, T.L1 + 4f), T.P(56f, 44f, T.L1 + 2f), 64f);
+            Shot("rm_18_kangaroo_close", T.RooGap + .5, T.P(70f, 39f, T.L1 + 2.2f), T.RooHome(1) + V(0f, 1.4f, 0f), 45f);
+            Shot("rm_14_giraffes", necks, T.P(52f, 38f, T.L2 + 5f), T.P(33f, 43f, 6.5f), 64f);
+            Shot("rm_14b_giraffes_side", necks, T.P(34.5f, 21f, 10f), T.P(34.5f, 42f, 6f), 60f);
+            // Crocodile 2 aiming at someone on the bridge ahead of it.
+            // Crocodile 1 (left of the bridge) up on the planks biting someone, crocodile 3 (right) rearing at someone.
+            float bite = T.BridgeLocal(T.Croc(0, crocs, out _)).x, rear = T.BridgeLocal(T.Croc(2, crocs, out _)).x;
+            Crocodile(0)?.PretendForPicture(BridgeCrocodile.Does.Bite, T.BridgeAt(bite, .3f), T.LungeT, crocs);
+            Crocodile(2)?.PretendForPicture(BridgeCrocodile.Does.Lock, T.BridgeAt(rear, -.3f), T.SnapLock, crocs);
+            Shot("rm_15_crabs_and_crocodiles", crocs, T.P(30f, 34f, T.L2 + 9f), T.P(8f, 46f, T.L2), 64f);
+            Vector3 biteRing = T.CrocRing(T.BridgeAt(bite, .3f), 1f);
+            Shot("rm_22_crocodile_close", crocs, T.BridgeAt(Mathf.Max(0f, bite - 6f), -.6f) + V(0f, 2.6f, 0f), biteRing + V(0f, .2f, 0f), 50f);
+            Shot("rm_22b_bridge_from_beach", crocs, T.P(23.5f, 45.5f, T.L2 + 2.4f), T.BridgeAt(T.BridgeLen * .6f), 66f);
+            foreach (var c in crocodiles) c.PretendForPicture(BridgeCrocodile.Does.Idle, Vector3.zero, 99f, crocs);
+            double crabAt = 2.0;
+            Vector3 crab = T.P(T.CrabB, T.CrabMiddleR(1), T.L2) + Quaternion.Euler(0f, T.CrabB, 0f) * V(0f, 0f, T.CrabShift(crabAt));
+            Shot("rm_20_crab_close", crabAt, T.P(T.CrabB + 8f, T.Radius(crab) - 1f, T.L2 + 2.4f), crab + V(0f, .6f, 0f), 45f);
+            // The chess table as if a round were on: orangutan 1 holding someone from its right square up before its face,
+            // orangutan 2 having shown its answer (its wrong square gone), orangutan 3 about to set someone down a step.
+            double when = 50.0;
+            hands.Body(0).PretendForPicture(T.HandMove(T.OrangWay.Up, hands.RightOf(0)), 1.6f, when);
+            hands.PretendShown(1, when);
+            hands.Body(2).PretendForPicture(T.HandMove(T.OrangWay.Down, 1 - hands.RightOf(2)), 2.6f, when);
+            Shot("rm_16_orangutans_hands", when, T.P(2f, 40f, T.L2 + 5f), T.P(-16f, 45f, T.StepY[1]), 64f);
+            Shot("rm_19_orangutan_close", when, T.ByOrang(0, -4f, 10f, 4f), T.ByOrang(0, 0f, 1.5f, 1.8f), 50f);
+            Shot("rm_17_observatory_exit", when, T.P(-8f, 40f, T.L3 + 6f), T.Exit + V(0f, 2f, 0f), 62f);
+            hands.PretendClear();
+            Object.DestroyImmediate(camera.gameObject);
+            Object.DestroyImmediate(sun.gameObject);
+        }
+
+        static void Shot(string name, double time, Vector3 eye, Vector3 target, float fieldOfView)
+        {
+            Pose(time);
+            const int width = 1600, height = 900;
+            camera.transform.position = frame.TransformPoint(eye);
+            camera.transform.rotation = Quaternion.LookRotation(frame.TransformPoint(target) - frame.TransformPoint(eye), Vector3.up);
+            camera.fieldOfView = fieldOfView;
+            camera.aspect = (float)width / height;
+            var texture = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32);
+            var before = RenderTexture.active;
+            Texture2D picture = null;
+            try
+            {
+                texture.Create();
+                var request = new RenderPipeline.StandardRequest { destination = texture };
+                if (GraphicsSettings.currentRenderPipeline != null && RenderPipeline.SupportsRenderRequest(camera, request))
+                    RenderPipeline.SubmitRenderRequest(camera, request);
+                else { camera.targetTexture = texture; camera.Render(); camera.targetTexture = null; }
+                RenderTexture.active = texture;
+                picture = new Texture2D(width, height, TextureFormat.RGB24, false);
+                picture.ReadPixels(new Rect(0f, 0f, width, height), 0, 0);
+                picture.Apply();
+                File.WriteAllBytes(Path.Combine(Folder, name + ".png"), picture.EncodeToPNG());
+                Log("      picture " + name + ".png (clock " + F(time) + " s)");
+            }
+            finally
+            {
+                RenderTexture.active = before;
+                if (picture != null) Object.DestroyImmediate(picture);
+                texture.Release();
+                Object.DestroyImmediate(texture);
+            }
+        }
+    }
+
+    // The menagerie in Play Mode for 15 s, offline (the obstacle clock is the scene's time): every animal woken kinematic and
+    // where the clock puts it, and stand-ins (StandIn: a body that can be driven, hit and thrown) where each animal should or
+    // should not reach them - on tiger 1's line in the lane and between two lines, walkers before two elephants on the board
+    // (one caught, one sprinting out of the red ring), a corner out of every elephant's sight and just out of the east gate, two in kangaroo 1's pouch, on the crab file's line and beside
+    // it, on the bridge's deck by a crocodile and on the beach beside the bridge's end; and three real pawns on the chess table's
+    // steps, from square to square (RoyalMenagerieOrangutanCheck.cs). Still nobody runs it.
+    //   Unity -batchmode -projectPath <copy> -executeMethod ChessFight.PawnRush.Editor.RoyalMenageriePlayCheck.RunPlayBatch -logFile <file>
+    // Results: Logs/RoyalMenagerieValidation/play.txt.
+    [InitializeOnLoad]
+    public static partial class RoyalMenageriePlayCheck
+    {
+        const string ActiveKey = "ChessFight.R1121.Menagerie.Play", ExitKey = "ChessFight.R1121.Menagerie.Exit", BadKey = "ChessFight.R1121.Menagerie.Bad";
+        // 12-22 -rmOnline: the same run on the prefab tests' online clock (F12, ObstacleClock.UseOnlineSize: a match's Unix seconds)
+        static string Report => HasArg("-rmOnline") ? "play_online.txt" : "play.txt";
+        const double Watch = 15.0, Limit = 300.0;
+
+        static readonly List<string> errors = new List<string>();
+        static readonly List<string> failures = new List<string>();
+        static GameObject placed;
+        static Transform zoo;
+        static double began, placedAt, placedClock;   // placed: scene time and the obstacle clock (12-22: they differ by a match's size on -rmOnline)
+        static int steps;
+        static StandIn onLine, betweenLines, inHole, outEast, onFile, offFile, onBridge, byBridge;
+        static int crocAimed = -1;
+        static CrocDodger crocDodger;
+
+        sealed class StandIn : MonoBehaviour, ICharacterDriver, IHitReceiver, ILaunchable
+        {
+            public float feet;
+            public readonly List<(double at, Vector3 push, float down, bool drop)> Hits = new List<(double, Vector3, float, bool)>();
+            public readonly List<(double at, Vector3 velocity)> Launches = new List<(double, Vector3)>();
+            public void SetCommand(in CharacterCommand command) { }
+            public Transform FollowTarget => transform;
+            public void Teleport(Vector3 position, Quaternion rotation) { }
+            public void ApplyHit(Vector3 push, float knockdownSeconds, float staminaDamage, bool dropFromWallOrRide) =>
+                Hits.Add((ObstacleClock.Now, push, knockdownSeconds, dropFromWallOrRide));
+            public Vector3 LaunchFrom => transform.position + Vector3.down * feet;
+            public void Launch(Vector3 velocity) => Launches.Add((ObstacleClock.Now, velocity));
+        }
+
+        static StandIn Place(string name, Transform parent, Vector3 feetAt, float height = 1.6f)
+        {
+            var go = new GameObject("R1121 stand-in " + name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = feetAt + Vector3.up * (height * .5f);
+            go.AddComponent<BoxCollider>().size = new Vector3(.4f, height, .4f);
+            var s = go.AddComponent<StandIn>();
+            s.feet = height * .5f;
+            return s;
+        }
+
+        // 12-22 (the crocodiles: the user's video review): a stand-in on the bridge's deck that steps along it (3.6 m/s)
+        // to its other spot whenever a crocodile rears (Lock) with its ring on it - out of the ring before the bite.
+        sealed class CrocDodger : MonoBehaviour, ICharacterDriver, IHitReceiver, ILaunchable
+        {
+            public float feet, off, spotA, spotB, goal;
+            public int Dodges;
+            public readonly List<(double at, Vector3 velocity)> Launches = new List<(double, Vector3)>();
+            readonly Dictionary<int, double> seen = new Dictionary<int, double>();
+            Transform Frame => transform.parent;
+            public void SetCommand(in CharacterCommand command) { }
+            public Transform FollowTarget => transform;
+            public void Teleport(Vector3 position, Quaternion rotation) { }
+            public void ApplyHit(Vector3 push, float knockdownSeconds, float staminaDamage, bool dropFromWallOrRide) { }
+            public Vector3 LaunchFrom => transform.position + Vector3.down * feet;
+            public void Launch(Vector3 velocity) => Launches.Add((ObstacleClock.Now, velocity));
+
+            void FixedUpdate()
+            {
+                Vector3 me = Frame.InverseTransformPoint(LaunchFrom);
+                float along = T.BridgeLocal(me).x;
+                foreach (var c in Frame.GetComponentsInChildren<BridgeCrocodile>())
+                {
+                    if (c.Doing != BridgeCrocodile.Does.Lock || c.Clock - c.Since < .05 || seen.TryGetValue(c.Index, out double at) && at == c.Since) continue;
+                    Vector3 d = c.RingAt - me;
+                    d.y = 0f;
+                    if (d.magnitude > T.CrocGripR + 1f) continue;
+                    seen[c.Index] = c.Since;
+                    goal = Mathf.Abs(along - spotA) < Mathf.Abs(along - spotB) ? spotB : spotA;
+                    Dodges++;
+                }
+                float step = 3.6f * Time.fixedDeltaTime;
+                if (Mathf.Abs(goal - along) < 1e-4f) return;
+                along = Mathf.Abs(goal - along) <= step ? goal : along + Mathf.Sign(goal - along) * step;
+                transform.position = Frame.TransformPoint(T.BridgeAt(along, off) + Vector3.up * feet);
+            }
+        }
+
+        static CrocDodger Dodger(string name, Transform parent, float from, float other, float off, float height = 1.6f)
+        {
+            var go = new GameObject("R1121 stand-in " + name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = T.BridgeAt(from, off) + Vector3.up * (height * .5f);
+            go.AddComponent<BoxCollider>().size = new Vector3(.4f, height, .4f);
+            var s = go.AddComponent<CrocDodger>();
+            s.feet = height * .5f;
+            s.off = off;
+            s.spotA = s.goal = from;
+            s.spotB = other;
+            return s;
+        }
+
+        // 12-22 (the elephants: four that follow and wind): a stand-in that walks on the board's floor (the frame's y 0), can
+        // be carried by a machine (IMachineCarry: the trunk) and staggered (IStatusReceiver), and records each. `dodgeFrom`:
+        // the elephant whose red ring it sprints out of once (3.6 m/s, sideways, as the ring stops).
+        sealed class Walker : MonoBehaviour, ICharacterDriver, IHitReceiver, ILaunchable, IMachineCarry, IStatusReceiver
+        {
+            public float feet;
+            public Vector3 goal;
+            public float speed;
+            public bool held, dodged;
+            public HuntingElephant dodgeFrom;
+            public double dodgedAt = double.NaN, dizzyUntil = double.NegativeInfinity;
+            public readonly List<(double at, Vector3 hips, Vector3 facing)> Carries = new List<(double, Vector3, Vector3)>();
+            public readonly List<(double at, Vector3 feetAt)> Drops = new List<(double, Vector3)>();
+            public readonly List<(double at, float seconds)> Staggers = new List<(double, float)>();
+            public readonly List<(double at, Vector3 velocity)> Launches = new List<(double, Vector3)>();
+            public int HitCount;
+            Transform Frame => transform.parent;
+            public Vector3 Feet => Frame.InverseTransformPoint(transform.position) - Vector3.up * feet;
+            public void SetCommand(in CharacterCommand command) { }
+            public Transform FollowTarget => transform;
+            public void Teleport(Vector3 position, Quaternion rotation) { }
+            public void ApplyHit(Vector3 push, float knockdownSeconds, float staminaDamage, bool dropFromWallOrRide) => HitCount++;
+            public Vector3 LaunchFrom => transform.position + Vector3.down * feet;
+            public void Launch(Vector3 velocity) => Launches.Add((ObstacleClock.Now, velocity));
+            public bool Carry(Vector3 hips, Vector3 velocity, Vector3 facing, float lean)
+            {
+                held = true;
+                transform.position = hips;
+                Vector3 flat = new Vector3(facing.x, 0f, facing.z);
+                if (flat.sqrMagnitude > 1e-6f) transform.rotation = Quaternion.LookRotation(flat, Vector3.up);
+                Carries.Add((ObstacleClock.Now, Frame.InverseTransformPoint(hips), Frame.InverseTransformDirection(flat)));
+                return true;
+            }
+            public void Drop(Vector3 velocity)
+            {
+                held = false;
+                Vector3 p = Feet;
+                p.y = 0f;
+                transform.position = Frame.TransformPoint(p + Vector3.up * feet);
+                Drops.Add((ObstacleClock.Now, p));
+            }
+            public Vector3 CarryMove => Vector3.zero;
+            public bool CarrySprint(float dt) => false;
+            public bool CarryShove => false;
+            public bool Squash(float seconds, float immunity) => false;
+            public bool Stagger(float seconds)
+            {
+                Staggers.Add((ObstacleClock.Now, seconds));
+                dizzyUntil = ObstacleClock.Now + seconds;
+                return true;
+            }
+
+            void FixedUpdate()
+            {
+                if (held || ObstacleClock.Now < dizzyUntil) return;
+                // (its ring round this one: 12-25, a real pawn's ring first, it ran 9 m from it and was never reached for)
+                if (dodgeFrom != null && !dodged && dodgeFrom.Doing == HuntingElephant.Does.Lock && dodgeFrom.Clock - dodgeFrom.Since >= .05
+                    && new Vector2(dodgeFrom.RingAt.x - Feet.x, dodgeFrom.RingAt.z - Feet.z).magnitude <= T.GrabR)
+                {
+                    Vector3 me = Feet, from = me - Frame.InverseTransformPoint(dodgeFrom.transform.position);
+                    from.y = 0f;
+                    Vector3 side = Vector3.Cross(Vector3.up, from.normalized);
+                    goal = me + side * 4.4f;
+                    if (!T.OnBoard(goal, -1.2f)) goal = me - side * 4.4f;
+                    speed = 3.6f;
+                    dodged = true;
+                    dodgedAt = ObstacleClock.Now;
+                }
+                if (speed <= 0f) return;
+                Vector3 p = Feet, d = goal - p;
+                d.y = 0f;
+                float step = speed * Time.fixedDeltaTime;
+                if (d.magnitude <= step) { p = new Vector3(goal.x, p.y, goal.z); speed = 0f; }
+                else p += d.normalized * step;
+                transform.position = Frame.TransformPoint(p + Vector3.up * feet);
+            }
+        }
+
+        static Walker Walk(string name, Transform parent, Vector3 feetAt, float height = 1.6f)
+        {
+            var go = new GameObject("R1121 walker " + name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = feetAt + Vector3.up * (height * .5f);
+            go.AddComponent<BoxCollider>().size = new Vector3(.4f, height, .4f);
+            var w = go.AddComponent<Walker>();
+            w.feet = height * .5f;
+            // seen in the pictures (a pawn-sized capsule, no collider of its own)
+            var body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            Object.Destroy(body.GetComponent<Collider>());
+            body.name = "R1121 walker body (picture)";
+            body.transform.SetParent(go.transform, false);
+            body.transform.localScale = new Vector3(.45f, height * .5f, .45f);
+            return w;
+        }
+
+        static RoyalMenageriePlayCheck()
+        {
+            EditorApplication.playModeStateChanged += OnPlayMode;
+            if (SessionState.GetBool(ExitKey, false) && !EditorApplication.isPlayingOrWillChangePlaymode)
+                EditorApplication.delayCall += Finish;
+        }
+
+        static string F(double v) => v.ToString("0.###", CultureInfo.InvariantCulture);
+        static Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
+
+        static void Log(string value)
+        {
+            Directory.CreateDirectory(RoyalMenagerieValidation.Folder);
+            File.AppendAllText(Path.Combine(RoyalMenagerieValidation.Folder, Report), value + "\n");
+            if (value.Length > 0) Debug.Log("[RoyalMenagerie] " + value);
+        }
+
+        static void Check(string name, bool ok, string detail)
+        {
+            Log((ok ? "PASS  " : "FAIL  ") + name + ": " + detail);
+            if (!ok) failures.Add(name);
+        }
+
+        [MenuItem("ChessFight/Pawn Rush/Validate/Royal Menagerie (Play)", false, 218)]
+        public static void RunPlayBatch()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            Directory.CreateDirectory(RoyalMenagerieValidation.Folder);
+            File.WriteAllText(Path.Combine(RoyalMenagerieValidation.Folder, Report), "R1121 royal menagerie in Play (" +
+                DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + "), offline, no pawn" + (HasArg("-rmOnline") ? ", on the online clock (F12: the clock at today's Unix seconds)" : "") + ".\n");
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            SessionState.SetBool(ActiveKey, true);
+            SessionState.SetBool(ExitKey, false);
+            SessionState.SetInt(BadKey, 0);
+            EditorApplication.isPlaying = true;
+        }
+
+        static void OnPlayMode(PlayModeStateChange change)
+        {
+            if (change == PlayModeStateChange.EnteredPlayMode && SessionState.GetBool(ActiveKey, false))
+            {
+                errors.Clear(); failures.Clear();
+                placed = null; zoo = null;
+                // 12-21 z-fighting: -rmZFix scans without the pushes (to make them), -rmZFight as drawn
+                RoyalMenagerieDressing.ZFixOn = !HasArg("-rmZFix");
+                ObstacleClock.UseOnlineSize(HasArg("-rmOnline"));
+                // 12-23 RM_CLOCK_AT: the seconds P40 wrote for an online run, to have that very run again
+                if (HasArg("-rmOnline") && double.TryParse(Environment.GetEnvironmentVariable("RM_CLOCK_AT"), NumberStyles.Float, CultureInfo.InvariantCulture, out double clockAt)) ObstacleClock.SceneOffset = clockAt;
+                still.Clear();
+                stillClock = double.NaN;
+                stillShift = 0.0;
+                stillShiftAt = double.NegativeInfinity;
+                steps = 0;
+                onLine = betweenLines = inHole = outEast = onFile = offFile = onBridge = byBridge = null;
+                OrangClear();
+                crocAimed = -1;
+                crocDodger = null;
+                CrocCalmReset();
+                crocShots.Clear();
+                crocWas.Clear();
+                crocHow.Clear();
+                crocLater.Clear();
+                tigerShots.Clear();
+                eleShots.Clear();
+                eleWas.Clear();
+                eleCloseWas.Clear();
+                eleCloses = 0;
+                eleCloseAcross = eleCloseAlong = eleCloseDevice = 0f;
+                eleCloseWhat = "";
+                eleIdleAt.Clear();
+                eleGrazeT = eleStrollM = eleGrazeBeat = eleStrollBeat = 0f;
+                eleRestSet = false;
+                HuntingElephant.CheckRestBeats = 0;
+                RealPawnGone();
+                CrocRealGone();
+                caughtOne = dodger = null;
+                dropsSeen = 0;
+                dropClear = float.MaxValue;
+                earGap = float.MaxValue;
+                idleTrunk = 0f;
+                CrabClear();
+                RooClear();
+                began = EditorApplication.timeSinceStartup;
+                Application.logMessageReceived += OnLog;
+                EditorApplication.update -= Tick;
+                EditorApplication.update += Tick;
+            }
+            if (change == PlayModeStateChange.EnteredEditMode && SessionState.GetBool(ExitKey, false)) Finish();
+        }
+
+        static void OnLog(string condition, string stack, LogType type)
+        {
+            if (condition != null && condition.StartsWith("Host type is not matching any asset type") && condition.Contains(".urtshader")) return;
+            // The editor's own search index starting up in batch mode (UnityEditor.Search.SearchInit), not the game's.
+            if (stack != null && stack.Contains("UnityEditor.Search.")) return;
+            if (type == LogType.Error || type == LogType.Assert || type == LogType.Exception) errors.Add(condition + "\n" + stack);
+            if (type == LogType.Warning && condition != null && condition.StartsWith("[Obstacle]")) errors.Add(condition);
+        }
+
+        static void Tick()
+        {
+            if (!EditorApplication.isPlaying) return;
+            try
+            {
+                if (EditorApplication.timeSinceStartup - began > Limit) throw new InvalidOperationException("ran over " + Limit + " s");
+                if (placed == null)
+                {
+                    var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(RoyalMenagerieValidation.SectionPrefab);
+                    RoyalMenagerieWater.RunUnseen = true;     // the water solves whether or not this test's cameras see it
+                    CrabMotion.PoseUnseen = true;             // and the crabs keep sampling their clips
+                    CrabPhysicsRate();                        // 12-22 3rd: RM_CRAB_HZ=120, a run at the game's physics rate
+                    KangarooMotion.PoseUnseen = true;         // the kangaroos and the orangutans too
+                    OrangutanMotion.PoseUnseen = true;
+                    TigerMotion.PoseUnseen = true;            // the tigers and the crocodiles too
+                    CrocodileMotion.PoseUnseen = true;
+                    CrocodileMotion.Measure = true;           // and measured frame to frame (12-22, the user's video review)
+                    ElephantMotion.PoseUnseen = true;         // the elephants and the giraffes too
+                    GiraffeMotion.PoseUnseen = true;
+                    placed = Object.Instantiate(prefab);
+                    placedAt = Time.timeAsDouble;
+                    placedClock = ObstacleClock.Now;
+                    zoo = placed.transform.Find(RoyalMenagerieSection.ContentName + "/" + RoyalMenagerieBuilder.FrameName);
+                    var at = zoo;
+                    double now = ObstacleClock.Now;
+                    // On tiger 1's line in the lane (its sprint down crosses it, its run back up too), and between lines 1 and 2.
+                    onLine = Place("on tiger 1's line in the lane", at, T.P(T.LineB[0], 31f));
+                    betweenLines = Place("between tiger lines 1 and 2, by the bank", at, T.P((T.LineB[0] + T.LineB[1]) * .5f, 33.3f));
+                    // 12-22 the elephants (four that follow and wind): one standing 7 m west of the south-west elephant
+                    // (followed, caught, carried, set down and staggered; caught again once it is spared no more), one 7.6 m
+                    // north-east of the north-east elephant that sprints out of its red ring once (a miss); a corner out of
+                    // every elephant's sight, and just out of the east gate.
+                    caughtOne = Walk("west of the south-west elephant", at, T.ElephantSpot(1) + V(-7f, 0f, 0f));
+                    dodger = Walk("north-east of the north-east elephant", at, T.ElephantSpot(2) + V(6f, 0f, 4.65f));
+                    inHole = Place("in the board's south-west corner, out of every elephant's sight", at, V(T.BoardX0 + 1.3f, 0f, T.BoardZ0 + 1.3f));
+                    dodger.dodgeFrom = Array.Find(placed.GetComponentsInChildren<HuntingElephant>(), x => x.Index == 2);
+                    outEast = Place("just out of the paddock's east gate", at, V(T.BoardX1 + .8f, 0f, T.CZ));
+                    if (Environment.GetEnvironmentVariable("RM_ELE_REALPAWN") == "1") RealPawnPlace(at);
+                    // On the deck in the middle of crocodile 1's stretch (its left half, crocodile 3 swims across the deck
+                    // from it), and on the beach beside the bridge's beach end.
+                    crocAimed = 0;
+                    // (12-25) Those on the deck stand there from CrocDeckAfter on: RoyalMenagerieCrocodileCheck.CrocDeck.
+                    byBridge = Place("on the beach just off the bridge's end", at, T.P(21.4f, 50.5f, T.L2));
+                    RooDolls();                               // RoyalMenagerieKangarooCheck.cs
+                    CrabPlace(at);                            // RoyalMenagerieCrabCheck.cs
+                    return;
+                }
+                if (orangHands == null) { OrangPlace(zoo); return; }   // after the hands' draw
+                Sample();
+                if (Time.timeAsDouble - placedAt < Math.Max(WatchFor, GirWatch)) return;
+                Judge();
+            }
+            catch (Exception e)
+            {
+                Log("FAIL  P0 run: " + e.GetType().Name + ": " + e.Message + "\n" + e.StackTrace);
+                failures.Add("P0");
+            }
+            Stop();
+        }
+
+        // 12-22, the user's video review ("중간에 튀는 부분 전부 자연스럽게 다듬어 프레임별로"): every change of a
+        // crocodile's stage pictured as it happens and 0.2 s later (once each kind: the hunt up to the bite, then the catch
+        // or the miss, or a track given up), and on the test's path at its moments - rearing, the bite, the carry or the
+        // push back, the roll or the turn - from its outer side a little ahead.
+        static readonly (float at, string name)[] CrocMoments = { (.95f, "rear"), (1.2f, "bite"), (1.7f, "after"), (2.6f, "later") };
+        static readonly HashSet<string> crocShots = new HashSet<string>();
+        static readonly Dictionary<int, BridgeCrocodile.Does> crocWas = new Dictionary<int, BridgeCrocodile.Does>();
+        static readonly Dictionary<int, string> crocHow = new Dictionary<int, string>();
+        static readonly List<(double at, int index, string name)> crocLater = new List<(double, int, string)>();
+
+        static void CrocHuntShots()
+        {
+            foreach (var cm in placed.GetComponentsInChildren<CrocodileMotion>())
+            {
+                var c = cm.Device;
+                if (c == null || cm.Pivot == null) continue;
+                double now = c.Clock;
+                var does = c.Doing;
+                if (crocWas.TryGetValue(c.Index, out var was) && was != does)
+                {
+                    // what this stage belongs to: the hunt up to the bite; after it the catch or the miss; a track given up
+                    // (12-25: Wait, lying in wait at its post, is of the hunt; leaving it for home a hunt given up)
+                    string how = does == BridgeCrocodile.Does.Track || does == BridgeCrocodile.Does.Wait || does == BridgeCrocodile.Does.Lock || does == BridgeCrocodile.Does.Bite ? "hunt"
+                               : was == BridgeCrocodile.Does.Track || was == BridgeCrocodile.Does.Wait ? "gaveup"
+                               : does == BridgeCrocodile.Does.Idle && crocHow.TryGetValue(c.Index, out var back) ? back
+                               : c.Judged && !c.Caught ? "miss" : "catch";
+                    if (does == BridgeCrocodile.Does.Return) crocHow[c.Index] = how;
+                    string name = how + "_" + was + "_to_" + does;
+                    if (crocShots.Add(name))
+                    {
+                        CrocShot(cm, name + "_0s", "the change of stage");
+                        crocLater.Add((now + .2, c.Index, name + "_02s"));
+                    }
+                }
+                crocWas[c.Index] = does;
+                for (int i = crocLater.Count - 1; i >= 0; i--)
+                    if (crocLater[i].index == c.Index && now >= crocLater[i].at)
+                    {
+                        CrocShot(cm, crocLater[i].name, "0.2 s after the change");
+                        crocLater.RemoveAt(i);
+                    }
+                float h = cm.HuntAge;
+                if (h < 0f) continue;
+                foreach (var (at, moment) in CrocMoments)
+                {
+                    string name = (h < T.CrocLockH + T.SnapLock + T.LungeT ? "hunt" : c.Caught ? "catch" : "miss") + "_path_" + moment;
+                    if (h >= at && h <= at + .25f && crocShots.Add(name)) CrocShot(cm, name, F(h) + " s into the test's hunt");
+                }
+            }
+            CrocRealShots();
+        }
+
+        // 12-22, third pass (the coordinator: look at it with a real pawn): RagdollPawns (a run with RM_CROC_REALPAWN=1)
+        // standing on the deck along crocodile 4's stretch (the far half), facing the bridge's way. 4th order (the bite
+        // between the jaws, "진짜 폰으로 얕은 자리와 깊은 자리에서 각각"): one ReachNear in from crocodile 4's edge (its
+        // shallow bite; 1.8 m from crocodile 2's across, its deep one), one ReachFar in (its deep bite; 1.2 m from
+        // crocodile 2's). Each bite on one: the jaws' grip point against its chest body as they shut (across and up), the
+        // crocodile's ring against the grip point; while carried how far its hips are off where the jaws hang them and how
+        // far they went; where it is let go. Five pictures: the lunge, the jaws shut from the side and from above, carried,
+        // in the water. RM_CROC_REALPAWN=run instead: one running (the crab's work, 12-22: a running pawn's body leads its
+        // feet by 0.11 .. 0.14 m) along the deck ReachNear .. ReachFar in, to and fro over crocodile 4's stretch until a
+        // bite: the chest body against the grip point as the jaws shut, its speed then. =runup (12-22, 5th pass): the same, at
+        // RunUpPace of its run until a crocodile has been after it for RunUpAfter s, then at full - it gets to the crocodile's
+        // spot before it: the late rearing, whose spot goes on with it (T.CrocAimShift).
+        // =jump (12-25, "뛰기만 되풀이" is no way over any more): running too, a jump every JumpEvery s all the way - a crocodile
+        // goes up after whoever is in the air already as it lunges (T.CrocRise); from JumpInto s before the lunge at it on the
+        // button is down, so that it is in the air by then.
+        const float RunUpPace = .8f, RunUpAfter = .3f, JumpEvery = .95f, JumpInto = .3f;
+        const float CrocRealNear = .65f;
+        static bool CrocRealRunUp => Environment.GetEnvironmentVariable("RM_CROC_REALPAWN") == "runup";
+        const string CrocRealPath = "Assets/Prefabs/RagdollPawn.prefab";
+        static readonly (float at, string name)[] CrocRealMoments = { (-.1f, "1_lunge"), (0f, "2_shut_side"), (0f, "3_shut_top"), (.35f, "4_carried"), (1.07f, "5_water") };
+        sealed class CrocRealPawn
+        {
+            public string spot;
+            public GameObject go;
+            public ICharacterDriver driver;
+            public ILaunchable one;
+            public Vector3 home;
+            public readonly HashSet<string> shots = new HashSet<string>();
+            public BridgeCrocodile by;
+            public double bitAt = double.NaN;
+            public float carryOff, carryWent, followOff;
+            public int carrySteps;
+            public Vector3 carryWas;
+            public int letGoSeen;
+            public bool run, taken;
+            public float lane, lo, hi, way = 1f;
+            public double jumpAt;
+            public int turns;
+            public readonly HashSet<BridgeCrocodile> hunters = new HashSet<BridgeCrocodile>();
+            public readonly Dictionary<BridgeCrocodile, double> huntFrom = new Dictionary<BridgeCrocodile, double>();
+            public readonly Dictionary<BridgeCrocodile, BridgeCrocodile.Does> was = new Dictionary<BridgeCrocodile, BridgeCrocodile.Does>();
+        }
+        static readonly List<CrocRealPawn> crocReals = new List<CrocRealPawn>();
+        static float crocRealMaxDelta = -1f;   // the frames' longest step before a hunt on a real pawn held them to 1/60 s
+
+        static void CrocRealPlace(Transform frame)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(CrocRealPath);
+            if (prefab == null) { Log("      no real pawn for the crocodiles: nothing at " + CrocRealPath); return; }
+            T.CrocReach(3, out float lo, out float hi);
+            float side = T.CrocSide(3);
+            bool running = Environment.GetEnvironmentVariable("RM_CROC_REALPAWN") is "run" or "runup" or "jump";
+            // (12-25: ReachNear is .15 now, the very edge: .65 in as before, where a pawn has ground under both feet)
+            var spots = running ? new[] { ("run", -1f / (hi - lo), CrocRealNear) } : new[] { ("shallow", 1f / 3f, CrocRealNear), ("deep", 2f / 3f, T.ReachFar) };
+            foreach (var (spot, k, depth) in spots)
+            {
+                float along = Mathf.LerpUnclamped(lo, hi, k);
+                var r = new CrocRealPawn { spot = spot, home = T.BridgeAt(along, side * (T.BridgeW * .5f - depth)), run = running, lane = side * (T.BridgeW * .5f - depth), lo = lo, hi = hi };
+                r.go = Object.Instantiate(prefab, frame.TransformPoint(r.home), frame.rotation * Quaternion.LookRotation(T.BridgeHeading(along)));
+                r.go.name = "R1121 real pawn on the bridge by crocodile 4 (" + spot + ")";
+                r.driver = r.go.GetComponentInChildren<ICharacterDriver>();
+                r.one = r.go.GetComponentInChildren<ILaunchable>();
+                if (r.driver is ITeamAssignable member) member.AssignTeam(0);
+                r.driver?.SetCommand(default);
+                crocReals.Add(r);
+                Log("      a real pawn (" + CrocRealPath + ", " + spot + ") " + (running ? "runs to and fro from " : "stands on the deck ") + F(along) + " m along, " + F(depth) + " m in from crocodile 4's edge ("
+                    + F(T.BridgeW - depth) + " m from crocodile 2's)" + (r.driver == null ? " - no ICharacterDriver on it" : ""));
+            }
+        }
+
+        static void CrocRealGone()
+        {
+            CrocRealTimeBack();
+            foreach (var r in crocReals)
+                if (r.go != null) Object.Destroy(r.go);
+            crocReals.Clear();
+        }
+
+        static Vector3 CrocRealChest(CrocRealPawn r)
+        {
+            Transform hips = r.driver.FollowTarget, chest = hips.parent != null ? hips.parent.Find("Chest") : null;
+            return chest != null ? chest.position : hips.position;
+        }
+
+        // The running one's command: along the deck on its lane, turning past crocodile 4's stretch (four lengths at most);
+        // none once a crocodile has it.
+        static void CrocRealRun(CrocRealPawn r, CrocodileMotion[] crocs)
+        {
+            if (r.taken) return;
+            foreach (var cm in crocs)
+                if (cm.Device != null && ReferenceEquals(cm.Device.Held, r.one)) r.taken = true;
+            if (r.taken || r.carrySteps > 0) { r.taken = true; r.driver.SetCommand(default); return; }
+            Vector3 feet = zoo.InverseTransformPoint(r.one.LaunchFrom);
+            Vector2 b = T.BridgeLocal(feet);
+            r.home = feet;
+            if (r.way > 0f && b.x > r.hi + 1f || r.way < 0f && b.x < r.lo - 1f) { r.way = -r.way; r.turns++; }
+            Vector3 move = T.BridgeHeading(b.x) * r.way + T.BridgeSide(b.x) * Mathf.Clamp((r.lane - b.y) * 2f, -.5f, .5f);
+            move = zoo.TransformDirection(move);
+            move.y = 0f;
+            float pace = 1f;
+            if (CrocRealRunUp)
+            {
+                pace = RunUpPace;
+                foreach (var c in r.hunters) if (r.huntFrom.TryGetValue(c, out double from) && c.Clock - from > RunUpAfter) pace = 1f;
+            }
+            // (=jump: a button held down for .1 s every JumpEvery)
+            bool jump = Environment.GetEnvironmentVariable("RM_CROC_REALPAWN") == "jump" && r.turns < 4 && b.x > -.5f && b.x < T.BridgeLen + .5f && Time.timeAsDouble >= r.jumpAt;
+            if (jump) r.jumpAt = Time.timeAsDouble + JumpEvery;
+            if (Environment.GetEnvironmentVariable("RM_CROC_REALPAWN") == "jump")
+                foreach (var c in r.hunters)
+                    if (c.Doing == BridgeCrocodile.Does.Lock && ReferenceEquals(c.Target, r.one)) jump = c.PathTime(c.Clock) > T.CrocLockH + T.SnapLock - JumpInto;
+            r.driver.SetCommand(new CharacterCommand { Move = r.turns >= 4 ? Vector3.zero : move.normalized * pace, Jump = jump });
+        }
+
+        static void CrocRealShots()
+        {
+            bool hold = false;
+            var crocs = crocReals.Count > 0 ? placed.GetComponentsInChildren<CrocodileMotion>() : null;
+            foreach (var r in crocReals)
+            {
+                if (r.driver == null || r.driver.FollowTarget == null) continue;
+                if (r.run) CrocRealRun(r, crocs);
+                Transform hipsT = r.driver.FollowTarget;
+                Vector3 hips = zoo.InverseTransformPoint(hipsT.position);
+                foreach (var cm in crocs)
+                {
+                    var c = cm.Device;
+                    if (c == null || cm.Pivot == null) continue;
+                    // the running one: only the crocodiles that hunt it (from their Track to their Return)
+                    if (ReferenceEquals(c.Target, r.one)) { if (r.hunters.Add(c)) r.huntFrom[c] = c.Clock; }
+                    else if (c.Doing == BridgeCrocodile.Does.Idle || c.Doing == BridgeCrocodile.Does.Return)
+                    {
+                        // given up on the running one (Track or Wait straight to Return): where its ring and the pawn were
+                        if (r.hunters.Remove(c) && r.run && r.was.TryGetValue(c, out var before) && before is BridgeCrocodile.Does.Track or BridgeCrocodile.Does.Wait)
+                            Log("      the real pawn (run): crocodile " + (c.Index + 1) + " gave it up " + F((float)(c.Clock - r.huntFrom[c])) + " s into its hunt - its ring "
+                                + F(T.BridgeLocal(c.RingAt).x) + " m along, the pawn " + F(T.BridgeLocal(zoo.InverseTransformPoint(r.one.LaunchFrom)).x) + " m along, its swim "
+                                + F(c.Left) + " m short" + CrocRealRunning(r, CrocRealChest(r)));
+                    }
+                    r.was[c] = c.Doing;
+                    if (c.PathTime(c.Clock) < 0f) continue;
+                    if (r.run ? !r.hunters.Contains(c) && !ReferenceEquals(c.Held, r.one)
+                              : Vector3.ProjectOnPlane(c.RingAt - r.home, Vector3.up).magnitude > T.CrocGripR + .6f && !ReferenceEquals(c.Held, r.one)) continue;
+                    float h = c.PathTime(c.Clock), since = h - T.CrocBiteH;
+                    if (h < T.CrocLetGoH + .3f) hold = true;
+                    double bite = c.Clock - since;
+                    // the bite: once, as its Recover begins
+                    if (c.Judged && (r.by != c || double.IsNaN(r.bitAt) || Math.Abs(r.bitAt - bite) > .5))
+                    {
+                        r.by = c;
+                        r.bitAt = bite;
+                        r.carryOff = r.carryWent = r.followOff = 0f;
+                        r.carrySteps = 0;
+                        r.letGoSeen = c.LetGo;
+                        Vector3 g = zoo.TransformPoint(c.GripAt(bite)), chest = CrocRealChest(r);
+                        Vector3 gap = chest - g;
+                        Log("      the real pawn (" + r.spot + "): crocodile " + (c.Index + 1) + " bit " + F(since) + " s after its jaws shut, " + (c.Caught && ReferenceEquals(c.Held, r.one) ? "caught it" : c.Caught ? "caught someone else" : "missed")
+                            + " - its bite " + F(c.Deep) + " m in from its edge, the ring " + F(Vector3.ProjectOnPlane(zoo.TransformPoint(c.RingAt) - g, Vector3.up).magnitude) + " m off the grip point across"
+                            + "; the chest body " + F(Vector3.ProjectOnPlane(gap, Vector3.up).magnitude) + " m off the grip point across, " + F(gap.y) + " m over it (the device judged "
+                            + F(c.LastGripOff) + " m across, feet " + F(c.LastGripUnder) + " m under; caught within " + F(T.CrocGripR) + ")"
+                            + (r.run ? CrocRealRunning(r, chest) : ""));
+                    }
+                    // carried: its hips against where the jaws hang them (after the first CrocAlignT)
+                    if (ReferenceEquals(c.Held, r.one))
+                    {
+                        Vector3 want0 = zoo.TransformPoint(c.HangAt(c.Clock)), want1 = zoo.TransformPoint(c.HangAt(c.Clock + Time.fixedDeltaTime));
+                        float off = Mathf.Min((hipsT.position - want0).magnitude, (hipsT.position - want1).magnitude);
+                        if (c.Clock - r.bitAt > T.CrocAlignT) r.carryOff = Mathf.Max(r.carryOff, off);
+                        r.followOff = Mathf.Max(r.followOff, (CrocRealChest(r) - zoo.TransformPoint(c.GripAt(c.Clock))).magnitude);
+                        if (r.carrySteps > 0) r.carryWent += (hipsT.position - r.carryWas).magnitude;
+                        r.carryWas = hipsT.position;
+                        r.carrySteps++;
+                    }
+                    if (c.LetGo > r.letGoSeen && r.by == c && r.carrySteps > 0)
+                    {
+                        r.letGoSeen = c.LetGo;
+                        Vector3 let = c.LastLetGo;
+                        Log("      the real pawn (" + r.spot + "): let go " + F(since) + " s after the bite, " + F(Mathf.Abs(T.BridgeLocal(let).y) - T.BridgeW * .5f) + " m off the deck's edge, its feet "
+                            + F(let.y - T.PoolWater) + " m over the water; carried " + r.carrySteps + " frames, " + F(r.carryWent) + " m, its hips at most " + F(r.carryOff)
+                            + " m off where the jaws hang them (after " + F(T.CrocAlignT) + " s), its chest at most " + F(r.followOff) + " m from the grip point");
+                    }
+                    foreach (var (at, name) in CrocRealMoments)
+                    {
+                        bool now = at < 0f ? c.Doing == BridgeCrocodile.Does.Bite && since >= at
+                                           : c.Judged && since >= at && (at < .2f || c.Caught);
+                        if (!now || !r.shots.Add(name)) continue;
+                        float along = T.BridgeLocal(hips).x;
+                        Vector3 outward = T.BridgeSide(along) * T.CrocSide(c.Index), heading = T.BridgeHeading(along);
+                        Vector3 g = c.GripAt(c.Clock), look = name.StartsWith("2_") || name.StartsWith("3_") ? g : hips + Vector3.up * .1f;
+                        Vector3 eye = name == "1_lunge" ? hips + heading * 3.4f + outward * .3f + Vector3.up * 1.2f
+                                    : name == "2_shut_side" ? g + heading * 2.6f + Vector3.up * .5f
+                                    : name == "3_shut_top" ? g + Vector3.up * 3.2f + heading * .4f - outward * .3f
+                                    : name == "5_water" ? hips - outward * 3.2f + heading * 1.2f + Vector3.up * 2.6f
+                                    : hips + heading * 3.2f + outward * 3.4f + Vector3.up * 1.6f;
+                        var cam = new GameObject("Croc real pawn camera").AddComponent<Camera>();
+                        try { PlayShot(cam, "rm_play_croc_real_" + r.spot + "_" + name, eye, look, 50f); }
+                        finally { Object.Destroy(cam.gameObject); }
+                        Vector3 chest = zoo.InverseTransformPoint(CrocRealChest(r));
+                        Log("      the real pawn (" + r.spot + "), crocodile " + (c.Index + 1) + " " + c.Doing + " " + F(since) + " s from the bite: rm_play_croc_real_" + r.spot + "_" + name + ".png, hips "
+                            + F(hips.y - T.L2) + " m over the deck, " + F(Vector3.ProjectOnPlane(hips - r.home, Vector3.up).magnitude) + " m from where it stood, leaning "
+                            + F(Vector3.Angle(hipsT.up, zoo.up)) + " deg; its chest " + F((chest - g).magnitude) + " m from the grip point");
+                    }
+                }
+            }
+            // from a rearing on such a pawn to its let-go, no frame moves the scene on more than 1/60 s (a picture takes a
+            // few tenths of a second, which would leave the moments behind); the crab strips' hold (GripTimeBack) is told
+            if (hold && crocRealMaxDelta < 0f)
+            {
+                crocRealMaxDelta = gripMaxDelta >= 0f ? gripMaxDelta : Time.maximumDeltaTime;
+                Time.maximumDeltaTime = 1f / 60f;
+                Log("      a real pawn's crocodile rears (clock " + F((float)ObstacleClock.Now) + " s): frames held to 1/60 s until it lets go");
+            }
+            else if (!hold) CrocRealTimeBack();
+        }
+
+        static string CrocRealRunning(CrocRealPawn r, Vector3 chest)
+        {
+            var body = r.driver.FollowTarget.GetComponent<Rigidbody>();
+            Vector3 v = body != null ? body.linearVelocity : Vector3.zero, d = chest - r.one.LaunchFrom;
+            v.y = d.y = 0f;
+            return "; " + CrocRealGap(r, chest) + "running " + F(v.magnitude) + " m/s (pass " + (r.turns + 1) + "), its chest " + F(v.sqrMagnitude > .01f ? Vector3.Dot(d, v.normalized) : 0f) + " m ahead of its feet";
+        }
+
+        // The body against the grip point split along the bridge (+ past it, the way it runs) and across it, with the pace the
+        // crocodile saw as it reared (12-22: to tell a late rearing from a wrong pace).
+        static string CrocRealGap(CrocRealPawn r, Vector3 chest)
+        {
+            if (r.by == null) return "";
+            Vector2 c = T.BridgeLocal(zoo.InverseTransformPoint(chest)), g = T.BridgeLocal(r.by.GripAt(r.bitAt)), feet = T.BridgeLocal(zoo.InverseTransformPoint(r.one.LaunchFrom));
+            return "the body " + F((c.x - g.x) * r.way) + " m past it along the bridge (feet " + F((feet.x - g.x) * r.way) + "), " + F(c.y - g.y) + " m across; it reared " + r.by.RearNote + "; ";
+        }
+
+        static void CrocRealTimeBack()
+        {
+            if (crocRealMaxDelta < 0f) return;
+            if (gripMaxDelta >= 0f) gripMaxDelta = crocRealMaxDelta;   // the crab strips still hold: they put it back
+            else Time.maximumDeltaTime = crocRealMaxDelta;
+            crocRealMaxDelta = -1f;
+        }
+
+        static void CrocShot(CrocodileMotion cm, string name, string what)
+        {
+            Vector3 q = zoo.InverseTransformPoint(cm.Pivot.position);
+            float along = T.BridgeLocal(q).x;
+            Vector3 outward = T.BridgeSide(along) * T.CrocSide(cm.Index);
+            Vector3 eye = q + T.BridgeHeading(along) * 6.5f + outward * 4f + Vector3.up * 3f;
+            var cam = new GameObject("Croc hunt camera").AddComponent<Camera>();
+            try { PlayShot(cam, "rm_play_croc_" + name, eye, q + Vector3.up * .6f, 50f); }
+            finally { Object.Destroy(cam.gameObject); }
+            Log("      crocodile " + (cm.Index + 1) + " (" + what + ", " + cm.Device.Doing + "): rm_play_croc_" + name + ".png, its root "
+                + F(q.y - T.PoolWater) + " m over the water, swimming " + F(cm.Device.Speed) + " m/s, turning " + F(cm.Device.TurnRate) + " deg/s");
+        }
+
+        // the light LOD on the posed bones: the most a corner of the 60 % mesh's baked box stands off the full one's
+        // (an FBX with takes comes in posed; the croc's near shot is often behind the bridge's rail)
+        static float LodGap(Component lodPivot)
+        {
+            var lodGroup = lodPivot.GetComponentInChildren<LODGroup>(true);
+            if (lodGroup == null || lodGroup.lodCount < 2) return float.NaN;
+            var lodLevels = lodGroup.GetLODs();
+            Bounds? BakedBox(Renderer[] lodRs)
+            {
+                Bounds? bakedBox = null;
+                foreach (var lodR in lodRs)
+                {
+                    if (!(lodR is SkinnedMeshRenderer lodSkin) || lodSkin.sharedMesh == null) continue;
+                    // skinned by hand (bone x bind pose, weighted): the two meshes' own nodes stand at other scales
+                    var lodMesh = lodSkin.sharedMesh;
+                    var lodBones = lodSkin.bones;
+                    var lodBind = lodMesh.bindposes;
+                    var lodMats = new Matrix4x4[lodBones.Length];
+                    for (int bi = 0; bi < lodMats.Length; bi++)
+                        lodMats[bi] = lodBones[bi] != null && bi < lodBind.Length ? lodBones[bi].localToWorldMatrix * lodBind[bi] : lodSkin.transform.localToWorldMatrix;
+                    var lodVerts = lodMesh.vertices;
+                    var lodPer = lodMesh.GetBonesPerVertex();
+                    var lodWeights = lodMesh.GetAllBoneWeights();
+                    for (int vi = 0, wi = 0; vi < lodVerts.Length; vi++)
+                    {
+                        Vector3 lodW = Vector3.zero;
+                        for (int j = 0; j < lodPer[vi]; j++, wi++)
+                            lodW += lodWeights[wi].weight * lodMats[lodWeights[wi].boneIndex].MultiplyPoint3x4(lodVerts[vi]);
+                        if (bakedBox == null) bakedBox = new Bounds(lodW, Vector3.zero);
+                        else { var grown = bakedBox.Value; grown.Encapsulate(lodW); bakedBox = grown; }
+                    }
+                }
+                return bakedBox;
+            }
+            var lodFull = BakedBox(lodLevels[0].renderers);
+            var lodHalf = BakedBox(lodLevels[1].renderers);
+            if (lodFull == null || lodHalf == null) return float.NaN;
+            return Mathf.Max((lodFull.Value.min - lodHalf.Value.min).magnitude, (lodFull.Value.max - lodHalf.Value.max).magnitude);
+        }
+
+        // 12-22 (online, PITFALLS 158): every animal model keeps moving - the longest its bones (any of them) stood still. On the
+        // online clock a time cast to float steps every 128 s: a model sampled that way freezes for seconds, then jumps.
+        sealed class Still
+        {
+            public string name;
+            public Transform[] bones;
+            public Quaternion[] rot;
+            public Vector3[] pos;
+            public double since, longest, jumpAt;
+            public string jumpBone;
+            public float jump;   // the fastest a bone moved over the obstacle clock (m/s; a batch frame can be long, so speed, not metres)
+        }
+        static readonly List<Still> still = new List<Still>();
+        const double StillMost = 2.0;
+        const float JumpMost = 40f;
+        static double stillClock = double.NaN, stillShift, stillShiftAt = double.NegativeInfinity;
+
+        static void StillSample()
+        {
+            double now = Time.timeAsDouble, clock = ObstacleClock.Now, dt = double.IsNaN(stillClock) ? 0.0 : clock - stillClock;
+            stillClock = clock;
+            // the crabs' check-only gesture clock moved on (the chorus and spar pictures): their claws snap, not a game's jump
+            // (and their gestures settle into the shifted clock: left out for a third of a second after it moves)
+            if (CrabMotion.CheckShift != stillShift) stillShiftAt = clock;
+            stillShift = CrabMotion.CheckShift;
+            bool shifted = clock - stillShiftAt < .35;
+            if (still.Count == 0)
+            {
+                foreach (var smr in placed.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                {
+                    if (smr.bones == null || smr.bones.Length == 0 || smr.name.Contains("LOD1")) continue;
+                    var bones = Array.FindAll(smr.bones, b => b != null);
+                    var one = new Still { name = smr.transform.parent != null ? smr.transform.parent.name + "/" + smr.name : smr.name, bones = bones, rot = new Quaternion[bones.Length], pos = new Vector3[bones.Length], since = now };
+                    for (int i = 0; i < bones.Length; i++) { one.rot[i] = bones[i].localRotation; one.pos[i] = bones[i].position; }
+                    still.Add(one);
+                }
+                return;
+            }
+            foreach (var one in still)
+            {
+                bool moved = false;
+                for (int i = 0; i < one.bones.Length; i++)
+                {
+                    var b = one.bones[i];
+                    if (b == null) continue;
+                    if (Quaternion.Angle(b.localRotation, one.rot[i]) > .01f) moved = true;
+                    float step = (b.position - one.pos[i]).magnitude;
+                    if (step > .0001f) moved = true;
+                    if (dt > 1e-3 && !shifted && step / dt > one.jump) { one.jump = (float)(step / dt); one.jumpAt = clock; one.jumpBone = b.name; }
+                    one.rot[i] = b.localRotation;
+                    one.pos[i] = b.position;
+                }
+                if (moved) one.since = now;
+                one.longest = Math.Max(one.longest, now - one.since);
+            }
+        }
+
+        static void StillJudge()
+        {
+            int frozen = 0, jumped = 0;
+            double worst = 0.0;
+            float worstJump = 0f;
+            string who = "", whoJump = "";
+            foreach (var one in still)
+            {
+                if (one.longest > StillMost) { frozen++; Log("      still " + F(one.longest) + " s: " + one.name); }
+                if (one.jump > JumpMost) { jumped++; Log("      moved " + F(one.jump) + " m/s: " + one.name + " (" + one.jumpBone + ", clock " + F(one.jumpAt) + " s)"); }
+                if (one.longest > worst) { worst = one.longest; who = one.name; }
+                if (one.jump > worstJump) { worstJump = one.jump; whoJump = one.name; }
+            }
+            Check("P40 every animal model keeps moving on " + (HasArg("-rmOnline") ? "the online clock (F12 size, " + F(ObstacleClock.SceneOffset) + " s added)" : "scene time") + ": none of its bones all still over " + F(StillMost) + " s, no bone faster than " + F(JumpMost) + " m/s (a jump)",
+                still.Count > 0 && frozen == 0 && jumped == 0,
+                still.Count + " models, longest all still " + F(worst) + " s (" + who + "), fastest bone " + F(worstJump) + " m/s (" + whoJump + ")");
+        }
+
+        // (12-22, 5th pass) every crocodile until it first leaves its loop (a hunt, or letting go of the loop for one), each
+        // frame against the clock: the look at the end alone had nobody to look at when all four had hunted by then.
+        static int crocCalmSamples;
+        static readonly int[] crocCalmEach = new int[4];
+        static string crocCalmLeft = "";                    // the first to leave its loop: when, and for whom
+        static float crocCalmMost;
+        static string crocCalmWhere = "";
+
+        static void CrocCalmReset()
+        {
+            crocCalmSamples = 0;
+            Array.Clear(crocCalmEach, 0, crocCalmEach.Length);
+            crocCalmLeft = "";
+            crocCalmMost = 0f;
+            crocCalmWhere = "";
+        }
+
+        static void CrocCalmSample()
+        {
+            foreach (var c in placed.GetComponentsInChildren<BridgeCrocodile>())
+            {
+                if (!c.OnItsLoop && c.Target is Component whom && whom != null && crocCalmLeft.Length == 0)
+                    crocCalmLeft = "crocodile " + (c.Index + 1) + " the first off, " + F((float)(Time.timeAsDouble - placedAt)) + " s in, for " + whom.transform.root.name + " / " + whom.name
+                                   + " at " + zoo.InverseTransformPoint(whom.transform.position).ToString("0.0");
+                // (12-25) all along, not only until its first hunt: on its loop, and the gap it joined it with gone
+                if (!c.OnItsLoop || c.Clock < c.MergedAt + c.MergeFor + .1) continue;
+                Vector3 at = zoo.InverseTransformPoint(c.transform.position);
+                float off = float.PositiveInfinity;
+                for (double d = 0; d <= .06; d += .005) off = Mathf.Min(off, (at - T.Croc(c.Index, c.Clock - d, out _)).magnitude);
+                crocCalmSamples++;
+                crocCalmEach[c.Index]++;
+                if (off <= crocCalmMost) continue;
+                crocCalmMost = off;
+                crocCalmWhere = "crocodile " + (c.Index + 1) + " at " + F((float)(Time.timeAsDouble - placedAt)) + " s in";
+            }
+        }
+
+        static void Sample()
+        {
+            steps++;
+            CrocDeck();
+            CrocHuntShots();
+            CrocFilms();
+            ElephantGiraffeSample();
+            GiraffeSample();                             // RoyalMenagerieGiraffeCheck.cs
+            GiraffeFilm();                               // RoyalMenagerieGiraffeFilm.cs (RM_GIR_FILM)
+            CrabShots();
+            TigerShots();
+            CrocCalmSample();
+            StillSample();
+            OrangSample();
+            RooSample();                                 // RoyalMenagerieKangarooCheck.cs
+        }
+
+        static void Judge()
+        {
+            CrocFilmDone();
+            double now = ObstacleClock.Now;
+            Log("");
+            Log("== After " + F(Time.timeAsDouble - placedAt) + " s in Play (clock " + F(now) + " s, " + steps + " frames)");
+            StillJudge();
+            var movers = placed.GetComponentsInChildren<RampartMover>();
+            int loose = 0;
+            foreach (var m in movers) if (!m.GetComponent<Rigidbody>().isKinematic) loose++;
+            int want = T.LineB.Length + T.Elephants + T.RooR.Length * 2 + T.NeckR.Length * T.GirMovers + 4 + T.Crocs + T.Orangs * 3;
+            Check("P1 every animal woken kinematic (6 tigers, 4 elephants, 3 kangaroos, 2 giraffes' bones, 4 crabs, 4 crocodiles, 4 orangutans and their 8 hands)",
+                  movers.Length == want && loose == 0, movers.Length + " movers, " + loose + " not kinematic");
+            // (The movers step in FixedUpdate: compare with the clock up to 0.06 s back.)
+            var tiger = placed.GetComponentsInChildren<MeatLineTiger>()[0];
+            Vector3 tAt = zoo.InverseTransformPoint(tiger.transform.position);
+            float tOff = float.PositiveInfinity;
+            for (double d = 0; d <= .06; d += .005) tOff = Mathf.Min(tOff, (tAt - MeatLineTiger.Middle(0, now - d, out _, out _)).magnitude);
+            Check("P2 tiger 1 where the clock puts it", tOff < .2f, F(tOff) + " m off");
+            var elephants = placed.GetComponentsInChildren<HuntingElephant>();
+            var quiet = Array.Find(elephants, x => x.Index == 0);
+            float eOff = (zoo.InverseTransformPoint(quiet.transform.position) - T.ElephantSpot(0)).magnitude;
+            // (12-22: at rest it strolls up to StrollR from its home)
+            Check("P2 the north-west elephant (nobody in its sight) at rest by its home", eOff < T.StrollR + .3f && quiet.Hunts == 0 && quiet.Doing == HuntingElephant.Does.Idle,
+                  F(eOff) + " m off, " + quiet.Hunts + " hunts, " + quiet.Doing + " (" + quiet.Resting + ")");
+            var skull = Array.Find(placed.GetComponentsInChildren<GiraffePart>(), x => x.Index == 0 && x.Bone == T.GirHead);
+            Vector3 hAt = zoo.InverseTransformPoint(skull.transform.position);
+            float hOff = float.PositiveInfinity;
+            for (double d = 0; d <= .06; d += .005) hOff = Mathf.Min(hOff, (hAt - T.GirPlace(0, T.GirPoseAt(0, now - d).At[T.GirHead])).magnitude);
+            Check("P2 giraffe 1's head where the clock puts it", hOff < .1f, F(hOff) + " m off");
+            var crocodiles = placed.GetComponentsInChildren<BridgeCrocodile>();
+            // Crocodile 2 (left, the bridge's far half: nobody near it) swims its loop where the clock puts it. 12-22, third
+            // pass: the crocodiles watch whoever comes along the deck (the dodger's 3 m steps toward crocodile 2's reach
+            // may set it off), so the first of crocodiles 2, 4, 1, 3 that never hunted.
+            var croc = Array.Find(crocodiles, x => x.Index == 1);
+            bool calmFound = false;
+            foreach (int crocK in new[] { 1, 3, 0, 2 })
+            {
+                var calm = Array.Find(crocodiles, x => x.Index == crocK);
+                if (calm == null || calm.Snaps > 0) continue;
+                croc = calm;
+                calmFound = true;
+                break;
+            }
+            // A run with a real pawn on the far half (RM_CROC_REALPAWN=1) may set every crocodile off: then the first one
+            // back on its loop (a hunt ends by joining the loop where the clock puts it).
+            bool backInstead = !calmFound && crocReals.Count > 0;
+            if (backInstead)
+                foreach (int crocK in new[] { 1, 3, 0, 2 })
+                {
+                    var back = Array.Find(crocodiles, x => x.Index == crocK);
+                    if (back == null || !back.OnItsLoop) continue;
+                    croc = back;
+                    break;
+                }
+            Vector3 cAt = zoo.InverseTransformPoint(croc.transform.position);
+            float cOff = float.PositiveInfinity;
+            for (double d = 0; d <= .06; d += .005) cOff = Mathf.Min(cOff, (cAt - T.Croc(croc.Index, now - d, out _)).magnitude);
+            // (12-22, 5th pass) every one until it first hunted, all along; and at the end one that never did, if there is one.
+            // (12-25) They lie in wait as long as anyone stands on the deck now, so none may be back on its loop at the end:
+            // then the looks before (CrocDeckAfter s with nobody there) and whenever one was back on it stand for it.
+            bool backThere = croc.OnItsLoop && croc.Clock > croc.MergedAt + croc.MergeFor + .1;
+            Check("P2 a crocodile nobody came near where the clock puts it (every one whenever it is on its loop, each frame; at the end one that never hunted)",
+                  // (12-25 night: 12 looks at each of the four, not 100 together: at some clocks a pawn meant for the crabs starts near the
+                  // deck's end and they are off to lie in wait for it within half a second, as they should: 72 looks, the same each time)
+                  Array.TrueForAll(crocCalmEach, n => n >= 12) && crocCalmMost < .2f && (!calmFound && !backThere || cOff < .2f && croc.OnItsLoop),
+                  crocCalmSamples + " looks on their loops (" + string.Join(" + ", crocCalmEach) + "; " + crocCalmLeft + "), at most " + F(crocCalmMost) + " m off (" + crocCalmWhere + "); at the end crocodile " + (croc.Index + 1) + ": " + F(cOff) + " m off, hunted " + croc.Snaps + " times"
+                  + (calmFound || backInstead ? "" : " (every crocodile hunted in this run)")
+                  + (backInstead ? " (every crocodile hunted, a real pawn on the deck: the first back on its loop)" : ""));
+
+            Log("");
+            Log("== The stand-ins");
+            Vector3 inward = zoo.TransformDirection(T.Ahead(T.YawIn(T.LineB[0])));
+            int down = onLine.Hits.FindAll(h => Vector3.Dot(h.push, inward) > 3f).Count, up = onLine.Hits.FindAll(h => Vector3.Dot(h.push, inward) < -3f).Count;
+            Check("P10 tiger 1 bowls over whoever is on its line in the lane, once a run: down toward the rail, up toward the bank",
+                  down >= 1 && up >= 1 && onLine.Hits.TrueForAll(h => h.down > 1f && h.push.y > 1f) && MinHitGap(onLine) > 1.0,
+                  Hits(onLine));
+            Check("P11 between two lines by the bank no tiger reaches", betweenLines.Hits.Count == 0, Hits(betweenLines));
+            // 12-22 the elephants (four that follow and wind; RoyalMenagerieTimes ②)
+            var sw = Array.Find(elephants, x => x.Index == 1);
+            var ne = Array.Find(elephants, x => x.Index == 2);
+            float turnMost = 0f, apartLeast = float.MaxValue, leashMost = 0f;
+            foreach (var he in elephants)
+            {
+                turnMost = Mathf.Max(turnMost, he.TurnMost);
+                apartLeast = Mathf.Min(apartLeast, he.Nearest);
+                leashMost = Mathf.Max(leashMost, he.Farthest);
+            }
+            Check("P12 the south-west elephant walks after whoever stands in its sight (no faster than WalkV); every elephant turns by its steps, keeps its leash and its distance from the others",
+                  sw.Hunts >= 1 && sw.WalkMost > .6f && sw.WalkMost <= T.WalkV + .01f && sw.Farthest > 1f && leashMost <= T.LeashR + .05f && turnMost <= T.TurnStand + .5f && apartLeast >= T.ApartR - .05f,
+                  "the south-west one followed " + sw.Hunts + " times, walked up to " + F(sw.WalkMost) + " m/s (WalkV " + F(T.WalkV) + "), " + F(sw.Farthest) + " m from its home; any elephant at most "
+                      + F(leashMost) + " m from its home (leash " + F(T.LeashR) + "), turned at most " + F(turnMost) + " deg/s (TurnStand " + F(T.TurnStand) + "), two at least " + F(apartLeast) + " m apart (ApartR " + F(T.ApartR) + ")");
+            // the first catch: carried from the grab to the let-go (wound and lifted LiftH in LiftT, held, unwound down
+            // spinning), set down on the board clear of the elephants, staggered DizzyT
+            var c = caughtOne;
+            bool carried = c.Carries.Count > 0;
+            double c0 = carried ? c.Carries[0].at : 0.0;
+            var first = carried ? c.Carries.FindAll(k => k.at - c0 <= T.CarryT + .05) : new List<(double at, Vector3 hips, Vector3 facing)>();
+            float y0 = carried ? first[0].hips.y : 0f, top = 0f, topAt = 0f, spun = 0f, spinWant = 0f;
+            for (int i = 0; i < first.Count; i++)
+            {
+                float rise = first[i].hips.y - y0;
+                if (rise > top + .002f) { top = rise; topAt = (float)(first[i].at - c0); }
+                if (i > 0) spun += Mathf.Abs(Mathf.DeltaAngle(Mathf.Atan2(first[i - 1].facing.x, first[i - 1].facing.z) * Mathf.Rad2Deg, Mathf.Atan2(first[i].facing.x, first[i].facing.z) * Mathf.Rad2Deg));
+            }
+            for (float u = 0f; u < T.CarryT; u += .005f) spinWant += Mathf.Abs(T.PawnSpin(u + .005f) - T.PawnSpin(u));
+            bool dropped = c.Drops.Count > 0, staggered = c.Staggers.Count > 0;
+            double dropAt = dropped ? c.Drops[0].at - c0 : 0.0;
+            Vector3 downAt = dropped ? c.Drops[0].feetAt : Vector3.zero;
+            float lost = staggered ? (float)(c.Staggers[0].at + c.Staggers[0].seconds - c0) : 0f;
+            int catches = 0;
+            for (int i = 0; i < c.Carries.Count; i++) if (i == 0 || c.Carries[i].at - c.Carries[i - 1].at > .5) catches++;
+            Check("P12 the south-west elephant catches its stand-in: wound and lifted LiftH, held, unwound down spinning with the coil, set down on the board clear of the elephants, staggered",
+                  carried && first.Count >= .8f * T.CarryT / Time.fixedDeltaTime && Mathf.Abs(top - T.LiftH) < .12f && topAt > T.LiftT - .25f && topAt < T.LiftT + T.StareT + .05f
+                      && spun > .75f * spinWant && spun < 1.25f * spinWant && dropped && Math.Abs(dropAt - T.CarryT) < .1 && staggered && Mathf.Approximately(c.Staggers[0].seconds, T.DizzyT)
+                      && T.OnBoard(downAt, -1.1f) && dropClear >= T.ClearOf - .3f && c.Launches.Count == 0 && sw.Carried >= 1,
+                  catches + " catches (" + sw.Catches + " grabs, " + sw.Carried + " carried, " + sw.SetDownCount + " set down, " + sw.Staggered + " staggered); the first carried " + first.Count + " steps, lifted "
+                      + F(top) + " m (LiftH " + F(T.LiftH) + ") at its top " + F(topAt) + " s in, spun " + F(spun) + " deg in all (the coil's " + F(spinWant) + "), let go " + F(dropAt) + " s in (CarryT "
+                      + F(T.CarryT) + "), staggered " + (staggered ? F(c.Staggers[0].seconds) : "-") + " s; set down at " + downAt.ToString("0.0") + ", " + F(dropClear) + " m from the nearest elephant's middle; time lost in all "
+                      + F(lost) + " s; " + c.Launches.Count + " throws");
+            if (catches >= 2)
+            {
+                double again = double.NaN;
+                for (int i = 1; i < c.Carries.Count; i++) if (c.Carries[i].at - c.Carries[i - 1].at > .5) { again = c.Carries[i].at - c0; break; }
+                Check("P12 caught again only once it is spared no more (CarryT + DizzyT + SpareT after the grab)", again >= T.CarryT + T.DizzyT + T.SpareT - .1,
+                      "the second catch " + F(again) + " s after the first (" + F(T.CarryT + T.DizzyT + T.SpareT) + ")");
+            }
+            else Log("      (the south-west elephant caught its stand-in once in the watch: the second catch after it is spared, " + F(T.CarryT + T.DizzyT + T.SpareT) + " s on, not reached)");
+            Check("P12 the north-east elephant's red ring: its stand-in sprints out of it (3.6 m/s, 0.05 s after it stops) and the trunk winds round the air",
+                  dodger.dodged && ne.Misses >= 1 && (dodger.Carries.Count == 0 || dodger.Carries[0].at > dodger.dodgedAt + T.EmptyT),
+                  (dodger.dodged ? "sprinted out at clock " + F(dodger.dodgedAt) : "never sprinted") + "; the north-east elephant reached " + ne.Locks + " times, caught " + ne.Catches + ", missed " + ne.Misses
+                      + "; its stand-in carried " + (dodger.Carries.Count > 0 ? "from clock " + F(dodger.Carries[0].at) : "never"));
+            Check("P13 a corner of the board out of every elephant's sight: never caught", inHole.Launches.Count == 0 && inHole.Hits.Count == 0, Launches(inHole));
+            Check("P13 just out of the paddock's east gate: never caught", outEast.Launches.Count == 0, Launches(outEast));
+            RooJudge();    // P14, P15 (RoyalMenagerieKangarooCheck.cs)
+            CrabJudge();   // P16 .. P17 (RoyalMenagerieCrabCheck.cs)
+            if (onBridge != null)
+            {
+                var aimer = Array.Find(crocodiles, x => x.Index == crocAimed);
+                var across = Array.Find(crocodiles, x => x.Index == 2);
+                Vector3 feet = zoo.InverseTransformPoint(onBridge.LaunchFrom), sideways = zoo.TransformDirection(T.BridgeSide(T.BridgeLocal(feet).x));
+                // Every bite drags them sideways off the deck (into the water on the biter's side), low.
+                Check("P22 a crocodile beside the bridge comes up onto the planks, bites whoever is on the deck by it and drags them into the water",
+                      onBridge.Launches.Count >= 1 && aimer.Thrown >= 1 && onBridge.Launches.TrueForAll(l =>
+                      {
+                          Vector3 flat = new Vector3(l.velocity.x, 0f, l.velocity.z);
+                          return flat.magnitude > 1f && Mathf.Abs(Vector3.Dot(flat.normalized, sideways)) > .6f && l.velocity.y < 5f;
+                      }),
+                      Launches(onBridge) + "; crocodile 1 hunted " + aimer.Snaps + " times, bit " + aimer.Thrown + "; crocodile 3 (across) " + across.Snaps + " / " + across.Thrown);
+            }
+            else Check("P22 a crocodile beside the bridge bites whoever is on the deck by it", false, "no stand-in on the deck");
+            if (crocDodger != null)
+            {
+                int misses = 0, gaveUp = 0;
+                foreach (var cr in crocodiles) { misses += cr.Misses; gaveUp += cr.GaveUp; }
+                // 12-22: whoever steps out of the red ring before the bite is missed (the miss: jaws shut on nothing)
+                Check("P22 whoever steps out of the crocodile's red ring before the bite is not bitten (the bite shuts on nothing)",
+                      crocDodger.Launches.Count == 0 && (crocDodger.Dodges == 0 || misses >= 1),
+                      "stepped out " + crocDodger.Dodges + " times" + (crocDodger.Dodges == 0 ? " (no crocodile reared at it in this run)" : "")
+                          + ", thrown " + crocDodger.Launches.Count + " times; the crocodiles missed " + misses + " times, gave up " + gaveUp + " tracks");
+            }
+            Check("P23 on the beach just off the bridge's end (between it and the crab file): nothing", byBridge.Launches.Count == 0, Launches(byBridge));
+            OrangJudge();
+            Dressing();
+            ZFight();
+            foreach (var e in errors) Log("ERROR logged in Play: " + e.Split('\n')[0]);
+            Check("P8 errors (and leap warnings) logged in Play", errors.Count == 0, errors.Count.ToString());
+        }
+
+        static long Triangles(Mesh m)
+        {
+            long n = 0;
+            for (int i = 0; i < m.subMeshCount; i++) n += m.GetIndexCount(i) / 3;
+            return n;
+        }
+
+        static bool HasArg(string name) => Array.IndexOf(Environment.GetCommandLineArgs(), name) >= 0;
+
+        // R1121 12-21 (the user: "z-fighting 점검 해주고"): RoyalMenagerieZFight over the dressed section, as drawn
+        // (-rmZFight) or without the pushes, writing them (-rmZFix): zfight.txt / .csv, zfix.txt in the results folder.
+        static void ZFight()
+        {
+            bool bake = HasArg("-rmZFix");
+            if (!bake && !HasArg("-rmZFight")) return;
+            var dressing = placed.GetComponentInChildren<RoyalMenagerieDressing>();
+            if (dressing == null) { Check("P27 z-fighting scan", false, "no RoyalMenagerieDressing"); return; }
+            Log("      " + RoyalMenagerieZFight.Scan(dressing.transform, RoyalMenagerieValidation.Folder, bake) +
+                (dressing.ZFixDone ? "" : " (the pushes not all in yet)"));
+        }
+
+        // R1121 12-21 (the user: "확정, 시험 한 점"): the test piece - the meat winch's two models on all six lines over the
+        // graybox wheel, spoke and post - and two pictures of it in Play (RoyalMenagerieDressing, .T0.cs). Then zone 1
+        // (the user: "확정, 유니티에 걸어"): the lines with their posts, the pit rail and a meat lump in every ball (.Z1.cs).
+        static readonly string[] DressedGrey =
+        {
+            "RM winch wheel", "RM winch wheel's spoke", "RM winch post", "RM meat line's rope", "RM meat line's groove",
+            "RM meat line's post", "RM pit rail bar", "RM pit rail rail",
+            // zones 2 - 6 (12-21, the user "Unity에 걸기"): .Z2Elephants ... .Z6Cage
+            "RM board square", "RM board's frame", "RM paddock fence bar", "RM paddock fence rail", "RM paddock gate post",
+            "RM paddock gate arch", "RM pit gate post", "RM pit gate arch", "RM hay rack", "RM hay", "RM net's rope",
+            "RM wall elephant's saddle net (held)",
+            "RM east tier", "RM east tier top", "RM north-east tier", "RM north-east tier top", "RM giraffe pen's floor",
+            "RM giraffe pen's floor top", "RM hay store", "RM hay store top", "RM camel pen bars bar", "RM camel pen bars rail",
+            "RM komodo pen bars bar", "RM komodo pen bars rail", "RM komodo pen's north bars bar", "RM komodo pen's north bars rail",
+            "RM giraffe's rack", "RM giraffe's stand", "RM giraffe's stand post", "RM giraffe's step", "RM ha-ha's sign post",
+            "RM beach", "RM beach top", "RM beach's rock pile", "RM pond's bed", "RM pond's bed top", "RM pond's lip",
+            "RM C bridge's deck", "RM C bridge's post", "RM C bridge's pillar", "RM waterfall pool's rocks",
+            "RM orangutans' plate", "RM orangutans' plate top", "RM orangutans' step 1", "RM orangutans' step 1 top",
+            "RM orangutans' step 2", "RM orangutans' step 2 top", "RM orangutans' step 3", "RM orangutans' step 3 top",
+            "RM north tier (under the observatory)", "RM north tier (under the observatory) top", "RM observatory's base",
+            "RM observatory's floor", "RM pavilion pillar", "RM pavilion's ring", "RM pavilion's dome", "RM pavilion's finial",
+            "RM great telescope", "RM observatory bridge", "RM observatory bridge's east railing",
+            "RM observatory bridge's west railing", "RM north door's lintel",
+            "RM cage bar", "RM cage ring", "RM dome rib", "RM crown", "RM gate post", "RM gate arch", "RM cage floor",
+            "RM flower bed", "RM carpet", "RM red carpet",
+        };
+
+        // zones 2 - 6: five, four, six (the waterfall pool's basin since 12-21, the rocks behind the fall since 12-22), four
+        // and four models (rm_export.py), each once in the section's frame; and the orangutans' eight squares (12-22)
+        const int ZoneModels = 5 + 4 + 6 + 4 + 4 + 8;
+
+        static void Dressing()
+        {
+            var dressing = placed.GetComponentInChildren<RoyalMenagerieDressing>();
+            int lines = T.LineB.Length;
+            int greyLeft = 0;
+            foreach (var r in placed.GetComponentsInChildren<MeshRenderer>(true))
+                if (r.enabled && r.GetComponentInParent<RoyalMenagerieDressing>() != null
+                    && !r.transform.name.EndsWith(" (model)", System.StringComparison.Ordinal)
+                    && (System.Array.IndexOf(DressedGrey, r.name) >= 0 || r.name.StartsWith("RM meat ", System.StringComparison.Ordinal) && r.name.Length <= 9))
+                    greyLeft++;
+            Check("P24 the winch, zone 1's lines and posts, the pit rail, the meat lumps and zones 2 - 6 hang (" + (3 * lines + 2 + ZoneModels) + " models) and every grey piece they cover stops drawing",
+                  dressing != null && dressing.Models == 3 * lines + 2 + ZoneModels && greyLeft == 0,
+                  dressing == null ? "no RoyalMenagerieDressing" : dressing.Models + " models, " + dressing.Covered.Count + " grey pieces off, " + greyLeft + " still drawing");
+            // the far halves (.Lod.cs, rm_export.py): every cell with a half has its LOD group, the halves about half
+            Check("P25 the models' 16 m cells of 1,500+ triangles switch to their halves far away (LOD groups, about half the triangles)",
+                  dressing != null && dressing.Lods.Count >= 80 && dressing.LodFar > 0 && dressing.LodFar < dressing.LodNear * .6,
+                  dressing == null ? "no RoyalMenagerieDressing" : dressing.Lods.Count + " cells, " + dressing.LodNear.ToString("N0") + " -> " + dressing.LodFar.ToString("N0") + " triangles");
+            // the meat ropes (12-21, .Z1Rope.cs): one a line, and where a lump is out its rope reaches up to the lashing
+            int ropes = 0, tied = 0, out_ = 0;
+            string loose = "";
+            foreach (var rope in placed.GetComponentsInChildren<RoyalMenagerieDressing.MeatLineRope>(true))
+            {
+                ropes++;
+                var lump = rope.transform.parent.Find("RM meat " + rope.name.Substring(13, 1));
+                var stand = lump != null ? lump.Find("RM meat stand " + rope.name.Substring(13, 1)) : null;
+                // (on the ground or in a tiger's teeth: there is one lump, 12-25)
+                if (lump == null || !lump.gameObject.activeInHierarchy || stand == null) continue;
+                out_++;
+                var mesh = rope.GetComponent<MeshFilter>().sharedMesh;
+                Vector3 tie = rope.transform.InverseTransformPoint(stand.TransformPoint(new Vector3(.41f, -.07f, 0f)));
+                float best = float.MaxValue;
+                foreach (var v in mesh.vertices) best = Mathf.Min(best, (v - tie).magnitude);
+                if (best < .1f) tied++; else loose += "; line " + rope.name.Substring(13, 1) + "'s lump " + F(best) + " m off";
+            }
+            Check("P26 every meat line has its rope, and each rope out with a lump runs up to the lump's lashing",
+                  ropes == lines && tied == out_, ropes + " ropes, " + tied + " of " + out_ + " lumps out tied" + loose);
+            // the rigged animals (12-21, the user "동물도 유니티에 넣어"; .Animals.cs): one on every grey animal and the wall
+            // elephant, drawn, every grey animal picture off; their sizes as drawn (width x height x length, metres)
+            int wantAnimals = T.LineB.Length + T.Elephants + 1 + T.RooR.Length + T.NeckR.Length + 4 + T.Crocs + T.Orangs;
+            int drawnAnimals = 0, greyAnimals = 0;
+            var sizes = new SortedDictionary<string, string>();
+            if (dressing != null)
+            {
+                foreach (var a in dressing.Animals)
+                {
+                    var skins = a.GetComponentsInChildren<SkinnedMeshRenderer>();
+                    if (skins.Length == 0 || !skins[0].enabled || skins[0].sharedMesh == null) continue;
+                    drawnAnimals++;
+                    var box = skins[0].bounds;
+                    foreach (var s in skins) box.Encapsulate(s.bounds);
+                    Vector3 size = new Vector3(Vector3.Scale(box.size, a.transform.right).magnitude, box.size.y, Vector3.Scale(box.size, a.transform.forward).magnitude);
+                    string key = a.Model != null ? a.Model.name : a.name;
+                    if (!sizes.ContainsKey(key)) sizes[key] = key + " " + size.x.ToString("0.0", CultureInfo.InvariantCulture) + " x " + size.y.ToString("0.0", CultureInfo.InvariantCulture) + " x " + size.z.ToString("0.0", CultureInfo.InvariantCulture);
+                }
+                foreach (var r in dressing.AnimalGrey) if (r.enabled) greyAnimals++;
+            }
+            Check("P27 a rigged animal on every grey animal (" + wantAnimals + ", with the wall elephant), drawn, and the grey animals' pictures off",
+                  dressing != null && dressing.Animals.Count == wantAnimals && drawnAnimals == wantAnimals && greyAnimals == 0 && dressing.AnimalGrey.Count > 0,
+                  dressing == null ? "no RoyalMenagerieDressing" : dressing.Animals.Count + " animals, " + drawnAnimals + " drawn, " + dressing.AnimalGrey.Count + " grey pictures off, " + greyAnimals + " still drawing; " + string.Join(", ", sizes.Values));
+            // their light LOD (12-21, the user "동물 LOD는 약간만 걸어"; rm_animal_lod.py): a LODGroup on each, the 60 % mesh on
+            // the same bones (its box within 5 % of the full one's), never culled
+            int lods = 0, bound = 0;
+            long fullTris = 0, halfTris = 0;
+            if (dressing != null)
+                foreach (var a in dressing.Animals)
+                {
+                    var group = a.GetComponentInChildren<LODGroup>();
+                    if (group == null) continue;
+                    var levels = group.GetLODs();
+                    if (levels.Length != 2 || levels[1].screenRelativeTransitionHeight > 0f || levels[1].renderers.Length == 0) continue;
+                    lods++;
+                    Bounds full = levels[0].renderers[0].bounds, half = levels[1].renderers[0].bounds;
+                    if ((full.size - half.size).magnitude <= .05f * full.size.magnitude && (full.center - half.center).magnitude <= .05f * full.size.magnitude) bound++;
+                    foreach (var r in levels[0].renderers) if (r is SkinnedMeshRenderer fullSkin && fullSkin.sharedMesh != null) fullTris += Triangles(fullSkin.sharedMesh);
+                    foreach (var r in levels[1].renderers) if (r is SkinnedMeshRenderer halfSkin && halfSkin.sharedMesh != null) halfTris += Triangles(halfSkin.sharedMesh);
+                }
+            // the way's gold chevron decals (12-21, the user "흐르는 방향으로 길안내 데칼 넣어 왕실 얼음 연못처럼"): one run on
+            // every walked line, about one every 5 m, the builder's bar arrows off
+            var decals = zoo != null ? zoo.GetComponent<RoyalMenagerieWayDecals>() : null;
+            int wantLines = RoyalMenagerieWayDecals.WalkedLines().Count;
+            Check("P29 gold chevron decals flow along every walked line of the way, the builder's arrows off",
+                  !RoyalMenagerieWayDecals.Active || decals != null && decals.Lines == wantLines && decals.Marks >= 30 && decals.HiddenArrows > 0,
+                  decals == null ? (RoyalMenagerieWayDecals.Active ? "no RoyalMenagerieWayDecals on the frame" : "decals off (no URP)")
+                                 : decals.Lines + " of " + wantLines + " lines, " + decals.Marks + " chevrons, " + decals.HiddenArrows + " arrow strips off");
+            // the tigers' hill (12-21): the slate fills off, its own lawn, the stone walls on its open sides, grass tufts and
+            // a kick of dust for every tiger
+            var hillAir = zoo != null ? zoo.GetComponentInChildren<RoyalMenagerieDressing.HillAir>(true) : null;
+            int hillTigers = zoo != null ? zoo.GetComponentsInChildren<MeatLineTiger>(true).Length : 0;
+            bool lawnOn = false;
+            if (zoo != null)
+                foreach (var hr in zoo.GetComponentsInChildren<MeshRenderer>(true))
+                    if (hr.name == "RM tigers' hill" && hr.sharedMaterial != null && hr.sharedMaterial.name.StartsWith("RM_HillGrass", StringComparison.Ordinal)) lawnOn = true;
+            Check("P30 the tigers' hill: slate fills off, its lawn, stone walls, grass tufts, a dust kick per tiger",
+                  !RoyalMenagerieDressing.HillOn || dressing != null && dressing.HillFillsHidden > 0 && lawnOn && dressing.HillWalls != null
+                      && (dressing.HillTufts > 3000 || dressing.Blades != null) && hillAir != null && hillAir.Tigers == hillTigers && hillTigers > 0,
+                  dressing == null ? "no dressing" : dressing.HillFillsHidden + " fill pictures off, lawn " + (lawnOn ? "on" : "OFF") + ", walls " + (dressing.HillWalls != null ? "on" : "OFF")
+                      + ", " + (dressing.Blades != null ? "blades instead of tufts" : dressing.HillTufts + " tufts in " + dressing.HillTuftChunks + " chunks") + ", kicks for " + (hillAir != null ? hillAir.Tigers : 0) + " of " + hillTigers + " tigers");
+            Check("P28 every rigged animal has its light LOD (60 % on the same bones, never culled)",
+                  dressing != null && lods == wantAnimals && bound == wantAnimals,
+                  lods + " LOD groups, " + bound + " halves where the full ones are; triangles " + fullTris.ToString("N0", CultureInfo.InvariantCulture) + " -> " + halfTris.ToString("N0", CultureInfo.InvariantCulture) + " far off");
+            // the crabs' clips (12-21 night, .Crabs.cs): each samples its walk and its gestures on the shared clock, a
+            // walking leg turning
+            int crabMotions = 0, crabLive = 0, crabClips = 0;
+            float crabSwing = float.MaxValue;
+            var crabNow = new List<string>();
+            if (zoo != null)
+                foreach (var cm in zoo.GetComponentsInChildren<CrabMotion>(true))
+                {
+                    crabMotions++;
+                    if (cm.Live) crabLive++;
+                    crabSwing = Mathf.Min(crabSwing, cm.LegSwing);
+                    crabClips = cm.Clips;
+                    crabNow.Add(cm.Now);
+                }
+            Check("P33 every crab walks, gestures and grips from its clips (33), a walking leg turning",
+                  crabMotions == 4 && crabLive == 4 && crabClips == 33 && crabSwing > 5f,
+                  crabMotions + " crabs, " + crabLive + " posed, " + crabClips + " clips, the least leg turn " + F(crabMotions > 0 ? crabSwing : 0f)
+                      + " deg; playing " + string.Join(", ", crabNow));
+            // the kangaroos' and the orangutans' clips (12-22, .Kangaroos.cs / .Orangutans.cs), sampled on the device clocks
+            int rooMotions = 0, rooLive = 0, rooClips = 0;
+            float rooSwing = float.MaxValue;
+            var rooNow = new List<string>();
+            if (zoo != null)
+                foreach (var km in zoo.GetComponentsInChildren<KangarooMotion>(true))
+                {
+                    rooMotions++;
+                    if (km.Live) rooLive++;
+                    rooSwing = Mathf.Min(rooSwing, km.Swing);
+                    rooClips = km.Clips;
+                    rooNow.Add(km.Now + " at " + F(km.Phase) + " s (most turned " + km.SwingBone + " " + F(km.Swing) + " deg)");
+                }
+            Check("P34 every kangaroo hops from its clip (3) on its own clock, its bones turning",
+                  rooMotions == 3 && rooLive == 3 && rooClips == 3 && rooSwing > 10f,
+                  rooMotions + " kangaroos, " + rooLive + " posed, " + rooClips + " clips; hops thrown under " + F(T.RooG) + " m/s2, "
+                      + F(T.RooDownAt(0) - T.RooLeapAt(0)) + " s in the air, " + F(T.RooApex(0) - T.L1) + " m over home; " + string.Join("; ", rooNow));
+            int orangMotions = 0, orangLive = 0, orangClips = 0;
+            float orangSwing = float.MaxValue;
+            var orangNow = new List<string>();
+            var orangPlayed = new SortedSet<string>(StringComparer.Ordinal);
+            if (zoo != null)
+                foreach (var om in zoo.GetComponentsInChildren<OrangutanMotion>(true))
+                {
+                    orangMotions++;
+                    if (om.Live) orangLive++;
+                    orangSwing = Mathf.Min(orangSwing, om.Swing);
+                    orangClips = om.Clips;
+                    orangNow.Add(om.Now + " (most turned " + om.SwingBone + " " + F(om.Swing) + " deg)");
+                    orangPlayed.UnionWith(om.Played);
+                }
+            Check("P35 every orangutan drawn from its clips (one a move, " + T.OrangFor.Length + ") as its body goes, its bones turning",
+                  orangMotions == 4 && orangLive == 4 && orangClips == T.OrangFor.Length && orangSwing > 10f,
+                  orangMotions + " orangutans, " + orangLive + " posed, " + orangClips + " clips; now " + string.Join("; ", orangNow)
+                      + "; played " + string.Join(", ", orangPlayed));
+            // the tigers' and the crocodiles' clips (12-22, .Tigers.cs / .Crocodiles.cs), sampled on the device clocks
+            TigerVerdict();
+            int crocMotions = 0, crocLive = 0, crocClips = 0, crocHunts = 0, crocMeasured = 0;
+            float crocSwing = float.MaxValue, crocFace = 0f, crocLod = 0f, crocRear = 0f, crocHead = float.PositiveInfinity, crocBent = 0f;
+            float crocBone = 0f, crocBoneTurn = 0f, crocRoot = 0f, crocHard = 0f, crocSpin = 0f, crocSlip = 0f;
+            float crocLeap = 0f;
+            string crocBoneAt = "-", crocBoneTurnAt = "-", crocRootAt = "-", crocHardAt = "-", crocSpinAt = "-", crocSlipAt = "-";
+            int crocPath = 0;
+            var crocNow = new List<string>();
+            var crocPlayed = new SortedSet<string>(StringComparer.Ordinal);
+            if (zoo != null)
+                foreach (var cm in zoo.GetComponentsInChildren<CrocodileMotion>(true))
+                {
+                    crocMotions++;
+                    if (cm.Live) crocLive++;
+                    crocSwing = Mathf.Min(crocSwing, cm.Swing);
+                    crocClips = cm.Clips;
+                    crocHunts += cm.Hunts;
+                    if (!float.IsNaN(cm.Refaced)) crocFace = Mathf.Max(crocFace, cm.Refaced);
+                    float lodOff = LodGap(cm);
+                    crocLod = float.IsNaN(lodOff) ? float.PositiveInfinity : Mathf.Max(crocLod, lodOff);
+                    crocNow.Add(cm.Now + " (most turned " + cm.SwingBone + " " + F(cm.Swing) + " deg)");
+                    crocPlayed.UnionWith(cm.Played);
+                    crocPath += cm.OnPath;
+                    crocRear = Mathf.Max(crocRear, cm.Reared);
+                    crocLeap = Mathf.Max(crocLeap, cm.Leapt);
+                    if (cm.BitesPosed > 0) crocHead = Mathf.Min(crocHead, cm.HeadOver);
+                    crocBent = Mathf.Max(crocBent, cm.Bent);
+                    crocMeasured += cm.Measured;
+                    string who = "crocodile " + (cm.Index + 1) + ", ";
+                    if (cm.BoneFastest > crocBone) { crocBone = cm.BoneFastest; crocBoneAt = who + cm.BoneFastestAt; }
+                    if (cm.BoneTurnFastest > crocBoneTurn) { crocBoneTurn = cm.BoneTurnFastest; crocBoneTurnAt = who + cm.BoneTurnFastestAt; }
+                    if (cm.RootFastest > crocRoot) { crocRoot = cm.RootFastest; crocRootAt = who + cm.RootFastestAt; }
+                    if (cm.RootHardest > crocHard) { crocHard = cm.RootHardest; crocHardAt = who + cm.RootHardestAt; }
+                    if (cm.RootTurnFastest > crocSpin) { crocSpin = cm.RootTurnFastest; crocSpinAt = who + cm.RootTurnFastestAt; }
+                    if (cm.Slip > crocSlip) { crocSlip = cm.Slip; crocSlipAt = who + cm.SlipAt; }
+                    var dev = cm.Device;
+                    if (dev != null)
+                        Log("      crocodile " + (cm.Index + 1) + ": hunted " + dev.Snaps + ", bit " + dev.Thrown + ", missed " + dev.Misses + ", gave up " + dev.GaveUp
+                            + "; measured " + cm.Measured + " frames: bones up to " + F(cm.BoneFastest) + " m/s and " + F(cm.BoneTurnFastest) + " deg/s, its root "
+                            + F(cm.RootFastest) + " m/s, " + F(cm.RootHardest) + " m/s2, turning " + F(cm.RootTurnFastest) + " deg/s, its shoulders sideways " + F(cm.Slip) + " m/s");
+                }
+            // 12-22 decision 3: a hunt drawn on the test's path - posed on it, rearing over the deck. (12-23, the user: "여전히
+            // 부자연스러워 특히 물고 같이 내려갈 때") until now its root had to come higher than the deck's top, which only its flight
+            // after the bite did (1.44 m, its whole body in the air): now its head bone is over the planks as its jaws shut, at
+            // every bite, and its root never flies higher than CrocFlyMost over the water.
+            // 12-22, the user's video review ("중간에 튀는 부분 전부 자연스럽게 다듬어 프레임별로"): measured frame to frame on the
+            // device's clock - no bone and no root jumps (a jump of a few centimetres in one frame is tens of m/s): the root
+            // (12-25: what it goes up after someone in the air, T.CrocRise at most, comes on top of CrocFlyMost: its root's height is
+            // measured without it, and it by itself)
+            // at most CrocRootMost m/s (the test's carry: 7.1), CrocHardMost m/s2 (the test's lunge and yank: 83 at 30 a
+            // second), turning at most CrocSpinMost deg/s, its shoulders never sliding sideways over CrocSlipMost m/s
+            // while it swims, every bone at most CrocBoneMost m/s and CrocBoneTurnMost deg/s (the death roll).
+            const float CrocFlyMost = 1.05f, CrocHeadLeast = .2f;
+            const float CrocRootMost = 8f, CrocHardMost = 120f, CrocSpinMost = 300f, CrocSlipMost = .3f, CrocBoneMost = 15f, CrocBoneTurnMost = 1500f;
+            Check("P37 every crocodile swims its loop (and hunts) from its clips (11: the deep bite's four with them) on its own clock, its bones turning, nothing jumping frame to frame",
+                  crocMotions == T.Crocs && crocLive == crocMotions && crocClips == 11 && crocSwing > 5f && crocLod < .15f
+                      && (crocHunts == 0 || crocPath > 0 && crocRear <= CrocFlyMost && crocLeap <= T.CrocRise + 1e-3f && (float.IsPositiveInfinity(crocHead) || crocHead >= CrocHeadLeast))
+                      && crocMeasured > 0 && crocRoot <= CrocRootMost && crocHard <= CrocHardMost && crocSpin <= CrocSpinMost && crocSlip <= CrocSlipMost
+                      && crocBone <= CrocBoneMost && crocBoneTurn <= CrocBoneTurnMost,
+                  crocMotions + " crocodiles, " + crocLive + " posed, " + crocClips + " clips, " + crocHunts + " hunts, "
+                      + crocPath + " frames on the test's path (its root up to " + F(crocRear) + " m over the water, at most " + F(CrocFlyMost) + ", and up to " + F(crocLeap) + " m more after someone in the air, at most " + F(T.CrocRise) + "; its head bone as the jaws shut at least " + F(crocHead) + " m over the planks, at least " + F(CrocHeadLeast) + "), bent into a C up to " + F(crocBent)
+                      + " deg, turned by its spine up to " + F(crocFace) + " deg, LOD1 off the full mesh at most " + F(crocLod) + " m; measured " + crocMeasured
+                      + " frames: the root at most " + F(crocRoot) + " m/s (" + crocRootAt + "), " + F(crocHard) + " m/s2 (" + crocHardAt + "), turning "
+                      + F(crocSpin) + " deg/s (" + crocSpinAt + "), its shoulders sideways " + F(crocSlip) + " m/s (" + crocSlipAt + "); bones at most "
+                      + F(crocBone) + " m/s (" + crocBoneAt + "), " + F(crocBoneTurn) + " deg/s (" + crocBoneTurnAt + "); now " + string.Join("; ", crocNow)
+                      + "; played " + string.Join(", ", crocPlayed));
+            // 12-22, third pass (the coordinator: "고리와 판정이 어긋나면 안 됩니다 ... 고리와 턱이 닿는 곳이 맞는지 보는 검사"):
+            // the ring is where the jaws shut. Worked out for every ring a crocodile can show (ReachNear .. ReachFar in from
+            // its edge, either side, either way along): its middle on the grip point at the bite, the grip point at the
+            // jaws' height over the deck; the ring's red disc CrocGripR round; every bite this run posed: the model's head
+            // where the test has it at the bite (its base, and its line toward the snout), blended as deep as the device's
+            // bite - so the jaws the player sees shut on the ring the player saw.
+            // (4th pass: a bite is the shallow clip's or the deep one's, never between - someone anywhere in its reach)
+            // (12-23) it bites where they are, and up to CrocAimShift on along the bridge: the grip point there for each.
+            float ringOff = 0f, ringHigh = float.MaxValue, ringLow = float.MinValue;
+            int between = 0;
+            for (int k = 0; k < T.Crocs; k++)
+            {
+                T.CrocReach(k, out float rlo, out float rhi);
+                float rside = T.CrocSide(k);
+                for (float ra = rlo; ra <= rhi + 1e-3f; ra += (rhi - rlo) / 4f)
+                    for (float depth = T.ReachNear - T.CrocGripR; depth <= T.ReachFar + T.CrocGripR + 1e-3f; depth += .05f)
+                        for (int way = -1; way <= 1; way += 2)
+                        {
+                            Vector3 spot = T.BridgeAt(ra, rside * (T.BridgeW * .5f - depth));
+                            float deep = T.CrocDeep(T.CrocRing(spot, rside), rside);
+                            if (T.CrocClip(deep) != 0f && T.CrocClip(deep) != 1f || Mathf.Abs(deep - Mathf.Clamp(depth, T.ReachNear, T.ReachFar)) > .01f) between++;
+                            for (int on = -1; on <= 1; on++)
+                            {
+                                float aim = on * T.CrocAimShift;
+                                Vector3 ring = T.BridgeAt(ra + aim, T.CrocRingY(deep, rside));
+                                Vector3 g = T.CrocGripAt(deep, T.CrocBiteH, ra, aim, way, rside);
+                                ringOff = Mathf.Max(ringOff, Vector3.ProjectOnPlane(g - ring, Vector3.up).magnitude);
+                                ringHigh = Mathf.Min(ringHigh, g.y - T.L2);
+                                ringLow = Mathf.Max(ringLow, g.y - T.L2);
+                            }
+                        }
+            }
+            float discOff = 0f;
+            int discs = 0;
+            if (zoo != null)
+                foreach (var mf in zoo.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    if (mf.name != "RM ring's danger" || mf.sharedMesh == null || mf.transform.parent == null || !mf.transform.parent.name.StartsWith("RM crocodile")) continue;
+                    discs++;
+                    float across = mf.sharedMesh.bounds.size.x * mf.transform.lossyScale.x;
+                    discOff = Mathf.Max(discOff, Mathf.Abs(across - 2f * T.CrocGripR));
+                }
+            int bites = 0, bitesPosed = 0;
+            float headOff = 0f, headTurn = 0f;
+            string headAt = "-";
+            if (zoo != null)
+                foreach (var cm in zoo.GetComponentsInChildren<CrocodileMotion>(true))
+                {
+                    bites += cm.Bites;
+                    bitesPosed += cm.BitesPosed;
+                    if (cm.BitesPosed > 0 && cm.BiteHeadOff >= headOff) { headOff = cm.BiteHeadOff; headAt = "crocodile " + (cm.Index + 1) + ", " + cm.BiteHeadAt; }
+                    headTurn = Mathf.Max(headTurn, cm.BiteHeadTurn);
+                }
+            Check("P37b a crocodile's ring is where its jaws shut: the ring's middle on the grip point at the bite (someone " + F(T.ReachNear - T.CrocGripR) + " - " + F(T.ReachFar + T.CrocGripR)
+                  + " m in, bitten where they are between " + F(T.ReachNear) + " and " + F(T.ReachFar) + " m in, up to " + F(T.CrocAimShift) + " m on along the bridge), the ring "
+                  + F(2f * T.CrocGripR) + " m across (the bite's reach), the model's head where the test has it as the jaws shut",
+                  ringOff < .03f && between == 0 && ringHigh > .2f && ringLow < .5f && discs == T.Crocs && discOff < .02f && headOff < .1f && headTurn < 8f && (bitesPosed > 0 || bites == 0),
+                  "the ring's middle at most " + F(ringOff) + " m off the grip point, " + between + " bites between the clips or not where they are, the grip point " + F(ringHigh) + " - " + F(ringLow) + " m over the deck; " + discs + " red discs, at most "
+                      + F(discOff) + " m off " + F(2f * T.CrocGripR) + " m across; " + bites + " bites, " + bitesPosed + " of them measured at their own moment: the head's base at most " + F(headOff) + " m off the test's (" + headAt
+                      + "), its line at most " + F(headTurn) + " deg off" + (bites == 0 ? " (no bite in this run: the model's part unseen)" : bitesPosed == 0 ? " (NOT ONE BITE MEASURED: a failure)" : ""));
+            ElephantVerdict();
+            GiraffeVerdict();                            // RoyalMenagerieGiraffeCheck.cs
+            if (dressing == null || SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) return;
+            if (RenderSettings.sun == null)
+            {
+                RenderSettings.skybox = AssetDatabase.GetBuiltinExtraResource<Material>("Default-Skybox.mat");
+                RenderSettings.ambientMode = AmbientMode.Skybox;
+                RenderSettings.ambientIntensity = 1f;
+                var sun = new GameObject("Play check sun").AddComponent<Light>();
+                sun.type = LightType.Directional; sun.intensity = 1.25f; sun.shadows = LightShadows.Soft;
+                sun.transform.rotation = Quaternion.Euler(50f, 20f, 0f);
+                RenderSettings.sun = sun;
+                DynamicGI.UpdateEnvironment();
+            }
+            int bladesDrawn = 0;
+            var cam = new GameObject("Play check camera").AddComponent<Camera>();
+            cam.clearFlags = CameraClearFlags.Skybox;
+            cam.nearClipPlane = .05f; cam.farClipPlane = 900f;
+            try
+            {
+                Vector3 Around(int k, float r, float turn, float above)
+                {
+                    float y = T.LineGround(k, r).y + above;
+                    return T.P(T.LineBearing(k, r) + turn, r, y);
+                }
+                Vector3 wheel = T.LineGround(0, T.WinchR - .45f, .8f);
+                PlayShot(cam, "rm_play_winch_close", Around(0, T.WinchR - 4.6f, 4.5f, 1.9f), wheel, 46f);
+                PlayShot(cam, "rm_play_winch_side", Around(0, T.WinchR - 1.4f, 7.5f, 1.4f), wheel, 50f);
+                PlayShot(cam, "rm_play_winches_hill", Around(2, T.RailR + 1.5f, 0f, 5.5f), T.LineGround(2, T.WinchR - 2f, 1f), 64f);
+                // zone 1: a rope post by the rail, the rail along the lane, a meat lump on its line
+                Vector3 post = T.P(T.LineB[2], T.RailR + .45f, .8f);
+                PlayShot(cam, "rm_play_z1_post", Around(2, T.LaneR, 5f, 1.5f), post, 50f);
+                PlayShot(cam, "rm_play_z1_rail", Around(1, T.LaneR + 2.5f, -9f, 2.2f), T.P(T.LineB[1] + 2f, T.RailR, .7f), 60f);
+                Transform lump = null;   // the shown lump farthest from its tiger (which runs at its heels)
+                float far = -1f;
+                foreach (var t in placed.GetComponentsInChildren<Transform>(false))
+                    if (t.name.StartsWith("RM meat stand ", System.StringComparison.Ordinal))
+                    {
+                        float gap = float.MaxValue;
+                        foreach (var g in placed.GetComponentsInChildren<Transform>(false))
+                            if (g.name == "RM tiger " + t.name.Substring(14)) gap = Vector3.Distance(g.position, t.position);
+                        if (gap > far) { far = gap; lump = t; }
+                    }
+                if (lump != null)
+                {
+                    Vector3 m = lump.position;
+                    Vector3 side = Vector3.Cross(Vector3.up, lump.right).normalized;
+                    PlayShot(cam, "rm_play_z1_meat", m + side * 1.3f + lump.right * .5f + Vector3.up * 3.4f, m, 26f);   // from above
+                    // the rope tied to it, low from the side (12-21)
+                    PlayShot(cam, "rm_play_z1_rope", m + side * 2.6f - lump.right * .6f + Vector3.up * .9f, m + lump.right * .6f, 45f);
+                }
+                // the crown seen from the floor (12-21), the flower bed, the trough's greens, the telescope
+                PlayShot(cam, "rm_play_z6_crown_under", new Vector3(4f, 22f, 50f), new Vector3(0f, 33.5f, 54f), 40f);
+                PlayShot(cam, "rm_play_z6_bed", new Vector3(5.5f, 2.4f, 2f), new Vector3(8.5f, .6f, 6f), 50f);
+                PlayShot(cam, "rm_play_z3_racks", T.P(34f, 37f, 10.4f), T.P(29f, 42.3f, 8.2f), 58f);
+                PlayShot(cam, "rm_play_z5_telescope", new Vector3(-21.5f, 15.2f, 86f), new Vector3(-23.9f, 15f, 90f), 55f);
+                // zones 2 - 6 (12-21): one or two views each, from where a runner sees them, and the whole from outside
+                PlayShot(cam, "rm_play_z2_board", new Vector3(-12f, 9f, 38f), new Vector3(0f, 0f, 54f), 60f);
+                PlayShot(cam, "rm_play_z2_hayrack", new Vector3(28f, 4.5f, 56f), new Vector3(35.4f, 3f, 59f), 50f);
+                PlayShot(cam, "rm_play_z2_gate", new Vector3(-18f, 2.5f, 47f), new Vector3(-25.4f, 2.6f, 51.8f), 55f);
+                PlayShot(cam, "rm_play_z3_east", new Vector3(22f, 7f, 40f), new Vector3(40.4f, 4.4f, 52f), 60f);
+                PlayShot(cam, "rm_play_z3_giraffes", new Vector3(14f, 7f, 82f), new Vector3(25.4f, 3.2f, 90.9f), 60f);
+                PlayShot(cam, "rm_play_z4_bridge", new Vector3(-2f, 12f, 86f), new Vector3(6f, 8.6f, 96.7f), 60f);
+                PlayShot(cam, "rm_play_z4_rocks", new Vector3(1f, 3f, 62f), new Vector3(1f, .5f, 72.8f), 55f);
+                PlayShot(cam, "rm_play_z5_steps", new Vector3(-6f, 14f, 86f), new Vector3(-14.4f, 11f, 96.5f), 60f);
+                PlayShot(cam, "rm_play_z5_pavilion", new Vector3(-12f, 16f, 78f), new Vector3(-24.6f, 17f, 90.5f), 60f);
+                PlayShot(cam, "rm_play_z6_gate", new Vector3(0f, 2.2f, -12f), new Vector3(0f, 4f, 6f), 60f);
+                PlayShot(cam, "rm_play_z6_cage", new Vector3(0f, 3f, 20f), new Vector3(0f, 12f, 70f), 70f);
+                PlayShot(cam, "rm_play_overview", new Vector3(30f, 30f, -10f), new Vector3(0f, 5f, 54f), 60f);
+                // the tigers' hill (12-21): the user's two views - its south end over the komodo pen from the forecourt, and the
+                // north tier's end from the hill's north end - and its lawn close up
+                PlayShot(cam, "rm_play_hill_south", RoyalMenagerieTimes.P(203f, 41f, 2.2f), RoyalMenagerieTimes.P(216f, 44f, 2.5f), 70f);
+                PlayShot(cam, "rm_play_hill_north", RoyalMenagerieTimes.P(300f, 46f, 6.4f), RoyalMenagerieTimes.P(318f, 44f, 6f), 70f);
+                PlayShot(cam, "rm_play_hill_lawn", RoyalMenagerieTimes.P(250f, 40f, 4.6f), RoyalMenagerieTimes.P(262f, 49f, 3.6f), 60f);
+                PlayShot(cam, "rm_play_hill_wide", RoyalMenagerieTimes.P(262f, 22f, 9f), RoyalMenagerieTimes.P(262f, 48f, 3f), 70f);
+                // the grass blades (12-21, the user: "시험 한 조각 만들기" -> "언덕 전체로 넓히기"): four views of the first test
+                // piece and three of the whole hill (behind a runner on the lane, the hill's top, from the board), each with the
+                // blades and the same without them, and the time a frame takes with and without from the whole-hill views
+                var bladesHere = dressing.Blades;
+                if (bladesHere != null)
+                {
+                    var bladeCentre = RoyalMenagerieDressing.BladeShotCentre;
+                    float bladeR = RoyalMenagerieTimes.Radius(bladeCentre), bladeB = RoyalMenagerieTimes.Bearing(bladeCentre) + 360f;
+                    Vector3 OnHill(float db, float dr, float up) =>
+                        RoyalMenagerieTimes.P(bladeB + db, bladeR + dr, RoyalMenagerieTimes.Ground(Mathf.Clamp(bladeR + dr, 0f, RoyalMenagerieTimes.TierR1), bladeB + db) + up);
+                    var bladeViews = new (string name, Vector3 eye, Vector3 at, float fov)[]
+                    {
+                        ("lane", RoyalMenagerieTimes.P(bladeB, bladeR - 10f, 2.6f), OnHill(0f, 1f, .2f), 60f),
+                        ("close", OnHill(-3.5f, -2.5f, 1.4f), OnHill(1f, 1.5f, .1f), 55f),
+                        ("down", OnHill(0f, 7f, 1.8f), OnHill(0f, -1f, 0f), 60f),
+                        ("side", OnHill(11f, 0f, 1.6f), OnHill(0f, 0f, 0f), 55f),
+                        ("game", RoyalMenagerieTimes.P(224f, RoyalMenagerieTimes.LaneR - 1.2f, 3.2f), RoyalMenagerieTimes.P(238f, RoyalMenagerieTimes.LaneR + 2f, 1.2f), 60f),
+                        ("top", OnHill(-16f, 8f, 1.9f), OnHill(4f, 6f, .3f), 60f),
+                        ("overview", RoyalMenagerieTimes.P(bladeB + 15f, 12f, 10f), RoyalMenagerieTimes.P(bladeB + 15f, 46f, 3f), 70f),
+                        // the bank's foot from above the lane (12-21, "풀 넘어오지 말게 해") and the south end's wall
+                        ("foot", RoyalMenagerieTimes.P(bladeB + 3f, RoyalMenagerieTimes.BankFoot - 1.4f, 1.6f), RoyalMenagerieTimes.P(bladeB + 3f, RoyalMenagerieTimes.BankFoot + .5f, 0f), 50f),
+                        ("foot2", RoyalMenagerieTimes.P(bladeB - 18f, RoyalMenagerieTimes.BankFoot - 2.5f, 2.4f), RoyalMenagerieTimes.P(bladeB - 12f, RoyalMenagerieTimes.BankFoot + .8f, 0f), 50f),
+                        ("end", RoyalMenagerieTimes.P(211f, 42f, 5.5f), RoyalMenagerieTimes.P(216.5f, 42f, RoyalMenagerieTimes.Ground(42f, 216.5f)), 55f),
+                    };
+                    var bladeTimes = new List<string>();
+                    foreach (var bladeView in bladeViews)
+                    {
+                        PlayShot(cam, "rm_play_blades_" + bladeView.name, bladeView.eye, bladeView.at, bladeView.fov);
+                        int[] bladeSeen = (int[])bladesHere.LastDrawn.Clone();
+                        int seenTris = bladesHere.LastTriangles;
+                        // the same with the near mesh in every cell (the same thinning): what changing meshes changes
+                        // (12-21, the user: "LOD가 그때그때 바껴서"); compared picture to picture after the run
+                        if (bladeView.name == "lane" || bladeView.name == "top" || bladeView.name == "game")
+                        {
+                            RoyalMenagerieDressing.HillBlades.ForceLod = 0;
+                            PlayShot(cam, "rm_play_blades_" + bladeView.name + "_allnear", bladeView.eye, bladeView.at, bladeView.fov);
+                            RoyalMenagerieDressing.HillBlades.ForceLod = -1;
+                        }
+                        bool timed = bladeView.name == "lane" || bladeView.name == "game" || bladeView.name == "top" || bladeView.name == "overview";
+                        double onMs = timed ? FrameMs(cam, 20) : 0;
+                        bladesHere.enabled = false;
+                        PlayShot(cam, "rm_play_blades_" + bladeView.name + "_off", bladeView.eye, bladeView.at, bladeView.fov);
+                        double offMs = timed ? FrameMs(cam, 20) : 0;
+                        bladesHere.enabled = true;
+                        if (timed) bladeTimes.Add(bladeView.name + " " + onMs.ToString("0.00", CultureInfo.InvariantCulture) + " / " + offMs.ToString("0.00", CultureInfo.InvariantCulture));
+                        Log("      blades " + bladeView.name + ": cells near " + bladeSeen[0] + " / middle " + bladeSeen[1] + " / far " + bladeSeen[2] + ", " + seenTris.ToString("N0", CultureInfo.InvariantCulture) + " triangles");
+                        if (bladeView.name == "lane") bladesDrawn = bladeSeen[0] + bladeSeen[1] + bladeSeen[2];
+                    }
+                    Log("      blades: a frame with / without, ms (1600 x 900, the copy's GPU): " + string.Join(", ", bladeTimes));
+                }
+                var bladeShader = bladesHere != null ? Resources.Load<Material>("RoyalMenagerie/Materials/RM_HillBlades") : null;
+                Check("P31 grass blades over the whole tigers' hill: its cells, the mask, the shader compiled, drawn from the lane",
+                      !RoyalMenagerieDressing.BladesOn || bladesHere != null && bladesHere.Cells >= 1000 && bladesHere.MaskReady && bladeShader != null
+                          && bladeShader.shader.isSupported && !ShaderUtil.ShaderHasError(bladeShader.shader) && bladesDrawn > 0,
+                      bladesHere == null ? "no HillBlades" : bladesHere.Cells + " cells, mask " + (bladesHere.MaskReady ? "made" : "MISSING") + ", shader "
+                          + (bladeShader == null ? "no material" : bladeShader.shader.name + (bladeShader.shader.isSupported ? "" : " UNSUPPORTED") + (ShaderUtil.ShaderHasError(bladeShader.shader) ? " WITH ERRORS" : " ok"))
+                          + ", " + bladesDrawn + " cells drawn from the lane, " + bladesHere.Pushers + " pushers now");
+                // the water (12-21, the user: "물 표현은 목포수 그에따른 바닥 물 상호작용 물반사 등등 계산하여 물그래픽이 압도하는 현상이
+                // 있으면 좋겠어", "입자 30~40만개 도 활용 할 수 있으면 해"): the pool, the pond and the waterfall solved on the GPU,
+                // 345,000 particles. Pictures of the fall, the plunge, the brink, the reflections, the pond and a pawn falling in
+                // (0.25 s and 0.8 s after); the time a frame takes with and without it, and the solver's own time a frame
+                if (RoyalMenagerieDressing.WaterOn)
+                {
+                    var wat = dressing.Water;
+                    string watNote;
+                    bool watOk = false;
+                    if (wat == null || !wat.Ready) watNote = "no RoyalMenagerieWater (compute shaders " + (SystemInfo.supportsComputeShaders ? "supported" : "NOT supported") + ")";
+                    else
+                    {
+                        var watViews = new (string name, Vector3 eye, Vector3 at, float fov)[]
+                        {
+                            ("fall", V(5f, 2.6f, 67f), V(5f, 3.4f, 88f), 60f),
+                            ("plunge", V(4f, 1.2f, 79f), V(5f, -.4f, 86.2f), 55f),
+                            ("side", V(16f, 2.5f, 82.5f), V(3f, 2f, 87.5f), 55f),
+                            ("brink", V(3f, 10f, 93f), V(4f, -.6f, 82f), 60f),
+                            ("reflect", V(-22f, .7f, 73f), V(6f, 1.5f, 87f), 50f),
+                            ("pond", V(0f, 11f, 92f), V(9f, 7.8f, 101f), 60f),
+                            ("wide", V(6f, 16f, 62f), V(5f, 0f, 85f), 60f),
+                            ("top", V(5f, 13f, 80f), V(5f, -.6f, 86.2f), 50f),
+                            // the rocks behind the fall and the water over them (12-22), from near and from its two ends
+                            ("near", V(8f, 3f, 76f), V(4f, 3.6f, 87f), 60f),
+                            ("west", V(-9f, 2.2f, 78f), V(1f, 3f, 87.5f), 55f),
+                            ("east", V(17f, 5f, 76f), V(8f, 3.2f, 87f), 55f),
+                        };
+                        var watTimes = new List<string>();
+                        wat.UpdateSun();                          // this check's sun, lit a moment ago
+                        wat.TimeFrames(2);
+                        foreach (var watView in watViews)
+                        {
+                            PlayShot(cam, "rm_play_water_" + watView.name, watView.eye, watView.at, watView.fov);
+                            if (watView.name != "fall" && watView.name != "wide") continue;
+                            wat.gameObject.SetActive(false);
+                            PlayShot(cam, "rm_play_water_" + watView.name + "_off", watView.eye, watView.at, watView.fov);
+                            wat.gameObject.SetActive(true);
+                            // a frame with it and without, in turns, five pairs: the middle difference of the five (the copy's
+                            // GPU is shared - one pair alone swung by 20 ms, a part's share came out -19.5 ms, 12-21 night)
+                            double WatPairs(Action watOffNow, Action watBack, out double watWithMs)
+                            {
+                                var watDiffs = new List<double>();
+                                var watWiths = new List<double>();
+                                for (int watK = 0; watK < 5; watK++)
+                                {
+                                    double watA = FrameMs(cam, 6);
+                                    watOffNow();
+                                    double watB = FrameMs(cam, 6);
+                                    watBack();
+                                    watDiffs.Add(watA - watB);
+                                    watWiths.Add(watA);
+                                }
+                                watDiffs.Sort();
+                                watWiths.Sort();
+                                watWithMs = watWiths[2];
+                                return watDiffs[2];
+                            }
+                            double watCost = WatPairs(() => wat.gameObject.SetActive(false), () => wat.gameObject.SetActive(true), out double watOnMs);
+                            watTimes.Add(watView.name + " " + watOnMs.ToString("0.00", CultureInfo.InvariantCulture) + " / " + (watOnMs - watCost).ToString("0.00", CultureInfo.InvariantCulture));
+                            // what each part costs: the frame again with that part off (the surfaces, the sheet, the cloud at its
+                            // foot, the particles, the mist alone, the walls' shimmer, the reflection's march alone), in turns as above
+                            var watParts = new List<string>();
+                            foreach (var watPart in new[] { "surfaces", "fall", "cloud", "dots", "mist", "shimmer", "march" })
+                            {
+                                var watOff = new List<GameObject>();
+                                var watMats = new List<(Material mat, string prop, float was)>();
+                                void PartOff(string watChild)
+                                {
+                                    var watTr = wat.transform.Find(watChild);
+                                    if (watTr != null && watTr.gameObject.activeSelf) { watTr.gameObject.SetActive(false); watOff.Add(watTr.gameObject); }
+                                }
+                                void PartZero(string watChild, string watProp)
+                                {
+                                    var watTr = wat.transform.Find(watChild);
+                                    var watMr = watTr != null ? watTr.GetComponent<MeshRenderer>() : null;
+                                    if (watMr == null || watMr.sharedMaterial == null || !watMr.sharedMaterial.HasProperty(watProp)) return;
+                                    watMats.Add((watMr.sharedMaterial, watProp, watMr.sharedMaterial.GetFloat(watProp)));
+                                    watMr.sharedMaterial.SetFloat(watProp, 0f);
+                                }
+                                void PartAllOff()
+                                {
+                                    if (watPart == "surfaces") { PartOff("RM waterfall pool's water"); PartOff("RM crocodiles' pond's water"); }
+                                    else if (watPart == "fall") PartOff("RM waterfall");
+                                    else if (watPart == "cloud") PartOff("RM waterfall's spray cloud");
+                                    else if (watPart == "dots") PartOff("RM water's spray, drops, foam and mist");
+                                    else if (watPart == "mist") PartZero("RM water's spray, drops, foam and mist", "_MistAlpha");
+                                    else if (watPart == "shimmer") PartOff("RM pool's walls: wet band and shimmer");
+                                    else { PartZero("RM waterfall pool's water", "_SSRSteps"); PartZero("RM crocodiles' pond's water", "_SSRSteps"); }
+                                }
+                                void PartBack()
+                                {
+                                    foreach (var watGo in watOff) watGo.SetActive(true);
+                                    foreach (var (watM, watP, watV) in watMats) watM.SetFloat(watP, watV);
+                                    watOff.Clear();
+                                    watMats.Clear();
+                                }
+                                double partCost = WatPairs(PartAllOff, PartBack, out _);
+                                watParts.Add(watPart + " " + partCost.ToString("0.0", CultureInfo.InvariantCulture));
+                            }
+                            watTimes.Add("(" + watView.name + " by part: " + string.Join(", ", watParts) + ")");
+                        }
+                        // a pawn falling into the pool: the splash 0.25 s on, its rings 0.8 s on
+                        Vector3 watSplash = V(-6f, RoyalMenagerieWater.PoolLevel, 78f);
+                        wat.Splash(zoo.TransformPoint(watSplash), 1.2f);
+                        wat.TimeFrames(15);
+                        PlayShot(cam, "rm_play_water_splash", V(-9.5f, 1.6f, 73.2f), watSplash + V(0f, .3f, .5f), 45f);
+                        wat.TimeFrames(33);
+                        PlayShot(cam, "rm_play_water_splash_rings", V(-6f, 4.5f, 72.2f), watSplash + V(0f, 0f, 1.5f), 50f);
+                        double watSolveMs = wat.TimeFrames(30);
+                        var watN = wat.Measure();
+                        Log("      water along the fall's middle (r: churn / foam / wave cm):" + watN.profile);
+                        string watShaders = "";
+                        foreach (var watName in new[] { "RM_PoolWater", "RM_Waterfall", "RM_SprayCloud", "RM_WaterParticles", "RM_WaterShimmer" })
+                        {
+                            var watSh = Resources.Load<Shader>("RoyalMenagerie/Water/" + watName);
+                            if (watSh == null || !watSh.isSupported || ShaderUtil.ShaderHasError(watSh))
+                                watShaders += " " + watName + (watSh == null ? " missing" : !watSh.isSupported ? " unsupported" : " with errors");
+                        }
+                        var watCs = Resources.Load<ComputeShader>("RoyalMenagerie/Water/RM_Water");
+                        int watCsErrors = 0;
+                        if (watCs == null) watShaders += " RM_Water.compute missing";
+                        else
+                            foreach (var watMsg in ShaderUtil.GetComputeShaderMessages(watCs))
+                                if (watMsg.severity.ToString() == "Error") { watCsErrors++; Log("      RM_Water.compute: " + watMsg.message + " (line " + watMsg.line + ")"); }
+                        float watStability = 9.81f * watN.poolMaxSymbol / 3600f;
+                        watOk = watShaders.Length == 0 && watCsErrors == 0 && dressing.WaterPicturesHidden > 0
+                                && watN.spray >= RoyalMenagerieWater.SprayCount * .8f && watN.drops >= RoyalMenagerieWater.DropCount * .8f
+                                && watN.flecks >= RoyalMenagerieWater.FleckCount * .5f && watN.mist >= RoyalMenagerieWater.MistCount * .8f
+                                && watN.waveRms > .0008f && watN.waveRms < .08f && watN.waveMax < .59f && watN.pondWaveRms > .0002f && watN.pondWaveRms < .03f
+                                && watN.poolTaps == 113 && watN.poolFit < .06f && watStability < 3.2f;
+                        watNote = "particles alive: spray " + watN.spray + " / " + RoyalMenagerieWater.SprayCount + ", drops " + watN.drops + " / " + RoyalMenagerieWater.DropCount
+                                  + ", foam flecks " + watN.flecks + " / " + RoyalMenagerieWater.FleckCount + ", mist " + watN.mist + " / " + RoyalMenagerieWater.MistCount
+                                  + " (highest spray " + F(watN.highestSpray) + " m); the pool's waves rms " + F(watN.waveRms * 100f) + " cm, highest " + F(watN.waveMax * 100f)
+                                  + " cm, the pond's rms " + F(watN.pondWaveRms * 100f) + " cm, the pool's foam " + F(watN.foamMean) + "; kernel " + watN.poolTaps + " taps, fit "
+                                  + F(watN.poolFit * 100f) + " % (pond " + F(watN.pondFit * 100f) + " %), long waves as over " + F(watN.poolLongDepth) + " m, g G dt^2 "
+                                  + F(watStability) + "; " + dressing.WaterPicturesHidden + " grey water pictures off" + (watShaders.Length > 0 ? ";" + watShaders : "")
+                                  + (watCsErrors > 0 ? "; RM_Water.compute " + watCsErrors + " errors" : "");
+                        Log("      water: a frame with / without it, ms (1600 x 900, the copy's GPU): " + string.Join(", ", watTimes) + "; the solver alone "
+                            + watSolveMs.ToString("0.00", CultureInfo.InvariantCulture) + " ms a frame (" + (RoyalMenagerieWater.ParticleCount / 10000) + "만 "
+                            + (RoyalMenagerieWater.ParticleCount % 10000 / 1000) + "천 particles)");
+                    }
+                    Check("P32 the water: the pool, the pond and the waterfall solved on the GPU, 345,000 particles alive, the pond's waves under 3 cm rms, the shaders compiled, the grey pictures off",
+                          watOk, watNote);
+                }
+                // from outside the cage, low and high, all round (12-21, the user: "밖에서 보면 안쪽까지 보임"): nothing hollow
+                // may show through the bars
+                if (HasArg("-rmOutside"))
+                    for (int ob = 0; ob < 360; ob += 30)
+                        foreach (float oy in new[] { 2.5f, 9f })
+                            PlayShot(cam, "rm_play_out_" + ob.ToString("000") + "_" + (oy < 5f ? "low" : "high"),
+                                     RoyalMenagerieTimes.P(ob, RoyalMenagerieTimes.CageR + 7f, oy), RoyalMenagerieTimes.P(ob, RoyalMenagerieTimes.CageR - 14f, oy - 1.5f), 70f);
+                // the way's chevron decals (12-21): from behind a runner a third of the way into each walked line
+                int wayShot = 0;
+                foreach (var wayLine in RoyalMenagerieWayDecals.WalkedLines())
+                {
+                    float wayLen = 0f;
+                    for (int i = 1; i < wayLine.Length; i++) wayLen += Vector3.Distance(wayLine[i - 1], wayLine[i]);
+                    float wayAt = wayLen * .3f;
+                    Vector3 wayHere = wayLine[0], wayDir = Vector3.forward;
+                    for (int i = 1; i < wayLine.Length; i++)
+                    {
+                        Vector3 wayLeg = wayLine[i] - wayLine[i - 1];
+                        if (wayLeg.magnitude < 1e-4f) continue;
+                        wayDir = wayLeg.normalized;
+                        if (wayAt <= wayLeg.magnitude || i == wayLine.Length - 1) { wayHere = wayLine[i - 1] + wayDir * Mathf.Min(wayAt, wayLeg.magnitude); break; }
+                        wayAt -= wayLeg.magnitude;
+                    }
+                    PlayShot(cam, "rm_play_way_" + wayShot++, wayHere - wayDir * 5f + Vector3.up * 3.6f, wayHere + wayDir * 8f, 60f);
+                }
+                // the carpets' bends (12-26, the user: "카펫 이 딱딱 끊어져 보여서"): in from the gate, the lane, its corner, the
+                // east tier, the observatory
+                PlayShot(cam, "rm_play_carpet_0_gate", new Vector3(3f, 3.4f, -1.5f), new Vector3(-1f, 0f, 11f), 60f);
+                PlayShot(cam, "rm_play_carpet_1_lane", new Vector3(-11f, 3.2f, 24.5f), new Vector3(-19f, 0f, 31f), 60f);
+                PlayShot(cam, "rm_play_carpet_2_corner", new Vector3(-30.5f, 3.4f, 42f), new Vector3(-27f, 0f, 51f), 60f);
+                PlayShot(cam, "rm_play_carpet_3_east", new Vector3(35f, RoyalMenagerieTimes.L1 + 3.6f, 57.5f), new Vector3(40.5f, RoyalMenagerieTimes.L1, 63f), 60f);
+                PlayShot(cam, "rm_play_carpet_4_saddle", new Vector3(29f, RoyalMenagerieTimes.L1 + 3f, 57f), new Vector3(37f, RoyalMenagerieTimes.L1, 59.4f), 60f);
+                PlayShot(cam, "rm_play_carpet_5_observatory", new Vector3(-17.5f, RoyalMenagerieTimes.L3 + 3f, 90.5f), new Vector3(-24.6f, RoyalMenagerieTimes.L3, 97f), 60f);
+                // the rigged animals (12-21): the first of each, from its side and a little ahead, near and far
+                var seen = new HashSet<string>();
+                foreach (var a in dressing.Animals)
+                {
+                    string kind = a.name.Contains("(wall)") ? "Elephant_wall" : a.Model != null ? a.Model.name.Replace("RM_A_", "") : a.name;
+                    if (!seen.Add(kind)) continue;
+                    float size = kind.StartsWith("Giraffe") ? 16f : kind.StartsWith("Elephant") || kind == "Orangutan" ? 11f : kind == "Crab" ? 5f : 7f;
+                    float high = kind.StartsWith("Giraffe") ? 5f : kind.StartsWith("Elephant") || kind == "Orangutan" ? 2.6f : .9f;
+                    Vector3 at = a.transform.position + Vector3.up * high;
+                    // the wall elephant stands half inside the east tier: seen from the board's pit (its west flank)
+                    Vector3 side = a.transform.right * (kind == "Elephant_wall" ? -1f : 1f);
+                    Vector3 eye = at + side * size * .8f + a.transform.forward * size * .55f + Vector3.up * size * .2f;
+                    PlayShot(cam, "rm_play_a_" + kind.ToLowerInvariant(), zoo.InverseTransformPoint(eye), zoo.InverseTransformPoint(at), 45f);
+                    Vector3 away = at + side * size * 1.8f + a.transform.forward * size * 1.2f + Vector3.up * size * .9f;
+                    PlayShot(cam, "rm_play_a_" + kind.ToLowerInvariant() + "_far", zoo.InverseTransformPoint(away), zoo.InverseTransformPoint(at), 50f);
+                    // the same near shot on the 60 % mesh (the LOD's before / after)
+                    var lod = a.GetComponentInChildren<LODGroup>();
+                    if (lod != null)
+                    {
+                        lod.ForceLOD(1);
+                        PlayShot(cam, "rm_play_a_" + kind.ToLowerInvariant() + "_lod1", zoo.InverseTransformPoint(eye), zoo.InverseTransformPoint(at), 45f);
+                        lod.ForceLOD(-1);
+                    }
+                }
+                // every tiger (12-22, the user's decision 4): the six are spread over the cycle, so between them most stages
+                // are in the pictures - from its left, a little ahead, the stage in the log
+                foreach (var tm in zoo.GetComponentsInChildren<TigerMotion>(true))
+                {
+                    var tMover = tm.GetComponentInParent<MeatLineTiger>();
+                    var tt = tMover != null ? tMover.transform : tm.transform;
+                    Vector3 tAt = tm.transform.position + Vector3.up * .7f;
+                    Vector3 tLeft = Vector3.ProjectOnPlane(-tt.right, Vector3.up).normalized, tAhead = Vector3.ProjectOnPlane(tt.forward, Vector3.up).normalized;
+                    string tName = "rm_play_a_tiger_k" + (tMover != null ? tMover.Index : 0);
+                    PlayShot(cam, tName, zoo.InverseTransformPoint(tAt + tLeft * 5.2f + tAhead * 3.4f + Vector3.up * 1.6f), zoo.InverseTransformPoint(tAt), 45f);
+                    Log("      " + tName + ": " + tm.Now);
+                }
+            }
+            finally { Object.Destroy(cam.gameObject); }
+        }
+
+        // The time one frame of this camera takes at 1600 x 900 (render and wait for it), n times over.
+        static double FrameMs(Camera cam, int n)
+        {
+            var texture = new RenderTexture(1600, 900, 24, RenderTextureFormat.ARGB32);
+            var one = new Texture2D(1, 1, TextureFormat.RGB24, false);
+            var before = RenderTexture.active;
+            try
+            {
+                texture.Create();
+                var watch = System.Diagnostics.Stopwatch.StartNew();
+                for (int i = 0; i < n; i++)
+                {
+                    var request = new RenderPipeline.StandardRequest { destination = texture };
+                    if (GraphicsSettings.currentRenderPipeline != null && RenderPipeline.SupportsRenderRequest(cam, request))
+                        RenderPipeline.SubmitRenderRequest(cam, request);
+                    else { cam.targetTexture = texture; cam.Render(); cam.targetTexture = null; }
+                    RenderTexture.active = texture;
+                    one.ReadPixels(new Rect(0f, 0f, 1f, 1f), 0, 0);
+                }
+                watch.Stop();
+                return watch.Elapsed.TotalMilliseconds / n;
+            }
+            finally
+            {
+                RenderTexture.active = before;
+                Object.DestroyImmediate(one);
+                texture.Release();
+                Object.DestroyImmediate(texture);
+            }
+        }
+
+        static void PlayShot(Camera cam, string name, Vector3 eye, Vector3 target, float fieldOfView)
+        {
+            const int width = 1600, height = 900;
+            cam.transform.position = zoo.TransformPoint(eye);
+            cam.transform.rotation = Quaternion.LookRotation(zoo.TransformPoint(target) - zoo.TransformPoint(eye), Vector3.up);
+            cam.fieldOfView = fieldOfView;
+            cam.aspect = (float)width / height;
+            var texture = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32);
+            var before = RenderTexture.active;
+            Texture2D picture = null;
+            try
+            {
+                texture.Create();
+                var request = new RenderPipeline.StandardRequest { destination = texture };
+                if (GraphicsSettings.currentRenderPipeline != null && RenderPipeline.SupportsRenderRequest(cam, request))
+                    RenderPipeline.SubmitRenderRequest(cam, request);
+                else { cam.targetTexture = texture; cam.Render(); cam.targetTexture = null; }
+                RenderTexture.active = texture;
+                picture = new Texture2D(width, height, TextureFormat.RGB24, false);
+                picture.ReadPixels(new Rect(0f, 0f, width, height), 0, 0);
+                picture.Apply();
+                File.WriteAllBytes(Path.Combine(RoyalMenagerieValidation.Folder, name + ".png"), picture.EncodeToPNG());
+                Log("      picture " + name + ".png (in Play)");
+            }
+            finally
+            {
+                RenderTexture.active = before;
+                if (picture != null) Object.DestroyImmediate(picture);
+                texture.Release();
+                Object.DestroyImmediate(texture);
+            }
+        }
+
+        static double MinHitGap(StandIn s)
+        {
+            double gap = double.PositiveInfinity;
+            for (int i = 1; i < s.Hits.Count; i++) gap = Math.Min(gap, s.Hits[i].at - s.Hits[i - 1].at);
+            return gap;
+        }
+
+        static double MinGap(StandIn s)
+        {
+            double gap = double.PositiveInfinity;
+            for (int i = 1; i < s.Launches.Count; i++) gap = Math.Min(gap, s.Launches[i].at - s.Launches[i - 1].at);
+            return gap;
+        }
+
+        static string Hits(StandIn s)
+        {
+            var parts = new List<string>();
+            foreach (var h in s.Hits) parts.Add("clock " + F(h.at) + " s push " + h.push.ToString("0.0") + (h.down > 0f ? " down " + F(h.down) + " s" : "") + (h.drop ? " let go" : ""));
+            return s.Hits.Count + " hits" + (parts.Count > 0 ? ": " + string.Join(", ", parts.GetRange(0, Math.Min(6, parts.Count))) + (parts.Count > 6 ? ", ..." : "") : "");
+        }
+
+        static string Launches(StandIn s)
+        {
+            var parts = new List<string>();
+            foreach (var l in s.Launches) parts.Add("clock " + F(l.at) + " s " + l.velocity.ToString("0.0"));
+            return s.Launches.Count + " throws" + (parts.Count > 0 ? ": " + string.Join(", ", parts) : "");
+        }
+
+        static void Stop()
+        {
+            EditorApplication.update -= Tick;
+            Application.logMessageReceived -= OnLog;
+            ObstacleClock.UseOnlineSize(false);
+            RoyalMenagerieWater.RunUnseen = false;
+            CrabMotion.PoseUnseen = false;
+            CrabMotion.CheckShift = 0.0;
+            CrabMotion.CheckQuiet = false;
+            CrabClear();
+            RooClear();
+            KangarooMotion.PoseUnseen = false;
+            OrangutanMotion.PoseUnseen = false;
+            OrangClear();
+            TigerMotion.PoseUnseen = false;
+            CrocodileMotion.PoseUnseen = false;
+            CrocodileMotion.Measure = false;
+            ElephantMotion.PoseUnseen = false;
+            HuntingElephant.CheckRestBeats = 0;
+            RealPawnGone();
+            CrocRealGone();
+            GiraffeMotion.PoseUnseen = false;
+            GiraffeClear();
+            SessionState.SetInt(BadKey, failures.Count);
+            SessionState.SetBool(ActiveKey, false);
+            SessionState.SetBool(ExitKey, true);
+            EditorApplication.isPlaying = false;
+        }
+
+        static void Finish()
+        {
+            SessionState.SetBool(ExitKey, false);
+            int bad = SessionState.GetInt(BadKey, 1);
+            Log(bad == 0 ? "ALL PASS" : bad + " FAILED");
+            if (Application.isBatchMode) EditorApplication.Exit(bad == 0 ? 0 : 1);
+        }
+    }
+}

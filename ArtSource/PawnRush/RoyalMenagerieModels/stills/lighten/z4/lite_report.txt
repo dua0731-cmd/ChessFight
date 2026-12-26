@@ -1,0 +1,6 @@
+rm_z4_pond.blend RM z4 pond: 24188 -> 24188 {"planar": 0}
+rm_z4_pond.blend RM z4 rocks: 30488 -> 29752 {"small": [0.15, 0.04]}
+rm_z4_pond.blend RM z4 bridge: 31268 -> 31268 {"planar": 0}
+rm_z4_pond.blend RM z4 beach: 46504 -> 29710 {"ratio": 0.65, "small": [0.15, 0.04]}
+rm_z4_pond.blend RM z4 basin: 31310 -> 31310 {"planar": 0}
+rm_z4_pond.blend: whole 163758 -> 146228; far level 5 objects, 146228 -> 73107 (LOD1 x0.50) -> rm_z4_pond_lite.blend

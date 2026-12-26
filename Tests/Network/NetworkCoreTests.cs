@@ -5,6 +5,7 @@ using ChessFight.Network;
 using R = ChessFight.Network.RoyalVaultRules;
 using W = ChessFight.Network.RoyalWardrobeRules;
 using RC = ChessFight.Network.RoyalChapelRules;
+using Claw = ChessFight.Network.JewelClawRules;
 using CY = ChessFight.Network.CarriageYardEasyRules;
 using SH = ChessFight.Network.StairHallEasyRules;
 using BE = ChessFight.Network.BanquetEasyRules;
@@ -11462,6 +11463,91 @@ public static class NetworkCoreTests
                     }
                 }
                 Check(crossings.Average() > 9 && crossings.Average() < 16, "who misses nothing is over in " + crossings.Average().ToString("0.0") + " s");
+            });
+            Test("R1123 jewel claws: a claw follows a pawn on its stretch, stops over it and picks it; running straight on or standing is caught, stopping, turning back, coming at a sprint or stepping aside is not", () => {
+                const double dt = .02, clock = 1.8e9;   // the online clock's size
+                // pace(t since Lock, or -1 before it) -> the pawn's m/s along z; side: metres stepped across after Lock
+                Func<Func<double, double>, double, double, int[]> run = (pace, z0, rest) => {
+                    var s = Claw.Start(0, clock);
+                    double z = z0, vz = 0, lockAt = -1; int judged = 0, caught = 0;
+                    for (int i = 0; i < 900 && judged == 0; i++)
+                    {
+                        double now = clock + i * dt;
+                        if (s.Phase == JewelClawPhase.Lock && lockAt < 0) lockAt = s.Since;
+                        double want = lockAt < 0 && z >= rest ? 0 : pace(lockAt < 0 ? -1 : now - lockAt);
+                        vz += Math.Max(-30 * dt, Math.Min(30 * dt, want - vz));
+                        z += vz * dt;
+                        var seen = new List<JewelClawSeen>();
+                        if (Claw.Sees(0, -24, 0, z)) seen.Add(new JewelClawSeen { Id = 7, X = -24, Z = z, VZ = vz });
+                        Claw.Step(ref s, 0, now, dt, seen);
+                        if (Claw.Judges(ref s, now)) { judged++; if (Claw.Catches(s, -24, z)) caught++; }
+                    }
+                    return new[] { judged, caught };
+                };
+                double far = 1e9, react = .35;
+                Func<int[], int, int, bool> Is = (r, j, c) => r[0] == j && r[1] == c;
+                Check(Is(run(t => 2.5, 10, far), 1, 1), "running straight on: picked");
+                Check(Is(run(t => 0, 16, far), 1, 1), "standing still: picked");
+                Check(Is(run(t => t < react ? 2.5 : 0, 10, far), 1, 0), "stopping when it locks: missed");
+                Check(Is(run(t => t < react ? 2.5 : -2.5, 10, far), 1, 0), "turning back: missed");
+                Check(run(t => 3.6, 10, far)[1] == 0, "sprinting all the way: missed or never locked at");
+                Check(Is(run(t => t < 0 ? 0 : t < react ? 0 : 2.5, 16, far), 1, 0), "standing, then running " + react + " s after it locks: missed");
+                Check(Claw.Warning > 1 && Claw.Warning < 1.2, "the warning, Lock to the jaws");
+            });
+            Test("R1123 jewel claws: only pawns on the causeway, stretches meeting with no safe gap, claws never into each other, the round with and without a catch, nobody: swaying", () => {
+                Check(!Claw.Sees(0, -24, 0, 7) && !Claw.Sees(0, -21, 2.5, 16) && !Claw.Sees(0, -24, 4, 16) && !Claw.Sees(0, -28, -7, 16) && Claw.Sees(0, -24, 0, 16), "not at the checkpoint, on the heap, in the jaws or in the pit");
+                for (int k = 0; k + 1 < Claw.Count; k++)
+                {
+                    double gap = Claw.HomeZ(k + 1) - Claw.HomeZ(k) - 2 * Claw.Travel;
+                    Check(gap > 2 && gap < 2 * Claw.GrabR, "between two claws at their nearest: " + gap);
+                    Check(Claw.HomeZ(k) + Claw.SeeAfter > Claw.HomeZ(k + 1) - Claw.SeeBefore, "seen all along");
+                }
+                foreach (double x in new[] { Claw.CauseX0, Claw.CauseX1 }) Check(Math.Min(Math.Abs(x - Claw.ReachX0), Math.Abs(x - Claw.ReachX1)) < Claw.GrabR, "the causeway's edges are within reach");
+                var none = new List<JewelClawSeen>();
+                var s = Claw.Start(1, 100);
+                for (double t = 100; t < 130; t += .02)
+                {
+                    Claw.Step(ref s, 1, t, .02, none);
+                    Check(s.Phase == JewelClawPhase.Watch && Math.Abs(s.Z - Claw.HomeZ(1)) <= Claw.SwayAmp + .1, "nobody: it sways over its stretch");
+                }
+                foreach (bool held in new[] { true, false })
+                {
+                    s = Claw.Start(0, 0); s.Phase = JewelClawPhase.Lock; s.Since = 0; s.X = -24.3; s.Z = 16.4; s.Low = 1;
+                    var order = new List<JewelClawPhase>(); double lastX = -24.3, lastY = Claw.AimY; bool first = true;
+                    for (double t = 0; t < 7; t += .01)
+                    {
+                        Claw.Advance(ref s, 0, t);
+                        if (Claw.Judges(ref s, t)) s.Held = held;
+                        if (order.Count == 0 || order[order.Count - 1] != s.Phase) order.Add(s.Phase);
+                        if (s.Phase == JewelClawPhase.Watch) Claw.Lower(ref s, .01);
+                        Claw.Hub(s, t, out double x, out double y, out double z);
+                        if (s.Phase == JewelClawPhase.Watch) break;
+                        Check(first || Math.Abs(x - lastX) < .1 && Math.Abs(y - lastY) < .25, "no jump: " + s.Phase + " " + x + " " + y);
+                        Check(Claw.Open(s, t) >= -1e-9 && Claw.Open(s, t) <= 1 + 1e-9, "the jaws");
+                        lastX = x; lastY = y; first = false;
+                    }
+                    string way = string.Join(" ", order);
+                    Check(way == (held ? "Lock Drop Shut Lift Carry Let Back Watch" : "Lock Drop Shut Lift Rest Watch"), way);
+                }
+            });
+            Test("R1123 jewel claws online: the state in 4 bytes at the online clock's size, the same moment whatever the delay, a stale packet does not turn it back", () => {
+                const double clock = 1.8e9 + 3.217;
+                var s = Claw.Start(2, clock); s.Phase = JewelClawPhase.Lock; s.Since = clock; s.X = -24.37; s.Z = 27.91; s.Low = 1;
+                foreach (double delay in new[] { -.05, 0, .08, .3 })
+                {
+                    var bytes = new byte[Claw.NetBytes];
+                    var w = new NetBlock(bytes, 0, bytes.Length); Claw.Write(ref w, 2, s);
+                    Check(w.At == Claw.NetBytes, "its bytes");
+                    var r = new NetBlock(bytes, 0, bytes.Length);
+                    var got = Claw.Read(ref r, 2, clock + delay, Claw.Start(2, clock));
+                    Check(got.Phase == JewelClawPhase.Lock && Math.Abs(got.Since - s.Since) < .021 && Math.Abs(got.X - s.X) < .01 && Math.Abs(got.Z - s.Z) < .01, "after " + delay + " s: " + got.Phase + " " + (got.Since - s.Since));
+                }
+                var old = new byte[Claw.NetBytes];
+                var ow = new NetBlock(old, 0, old.Length); Claw.Write(ref ow, 2, s);
+                var here = s; Claw.Advance(ref here, 2, clock + .7);
+                var or = new NetBlock(old, 0, old.Length);
+                var after = Claw.Read(ref or, 2, clock + .7, here);
+                Check(here.Phase == JewelClawPhase.Drop && after.Phase == JewelClawPhase.Drop && Math.Abs(after.Since - here.Since) < .03, "a packet from before it fell");
             });
             Console.WriteLine($"{passed} core tests passed."); return 0;
         }

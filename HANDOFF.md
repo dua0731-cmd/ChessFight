@@ -12,13 +12,18 @@
 
 | R | 무엇 | 합친 옛 번호 |
 |---|---|---|
-| **R1060** | 새 맵 다섯(1-4 나이트 마구간 · 1-3 깃발 연무뜰 · 2-2 왕실 초상화 회랑 · 2-5 왕궁 주방 · 2-2 왕실 시계탑 다시 설계)의 **레벨 디자인 전부** — 구조 안 · 장치 제안 · 설계서 · 회색 상자 · 회색 상자에서 고친 판정 · 장치 · 크기 | R1055 ~ R1059, R1061 ~ R1071, R1073 ~ R1079, R1081, R1082 (seoungtest 번호 — main의 R1055 ~ R1059는 쉬운 길 짓기라 겹쳐서 R1060으로) |
+| **R1060** | 새 맵 다섯(1-4 나이트 마구간 · 1-3 깃발 연무뜰 · 2-6 왕실 초상화 회랑 · 2-5 왕궁 주방 · 2-2 왕실 시계탑 다시 설계)의 **레벨 디자인 전부** — 구조 안 · 장치 제안 · 설계서 · 회색 상자 · 회색 상자에서 고친 판정 · 장치 · 크기 | R1055 ~ R1059, R1061 ~ R1071, R1073 ~ R1079, R1081, R1082 (seoungtest 번호 — main의 R1055 ~ R1059는 쉬운 길 짓기라 겹쳐서 R1060으로) |
 | **R1072** | 1-4 나이트 마구간 제작 — 컨셉 · 애셋 그림 · 3D · 모델링 · 리깅 · 연출 · 효과 · 사운드 · 조명 · 경량화 · 작업환경 · 커밋 | R1083(이 PC 작업환경), R1084, R1086, R1087, R1089, R1090, R1095 |
 | **R1080** | 1-3 깃발 연무뜰 제작(같은 범위) | R1085, R1088 |
-| **R1083** | 2-2 왕실 초상화 회랑 제작(같은 범위) | R1091, R1094, R1096 |
+| **R1083** | 2-6 왕실 초상화 회랑 제작(같은 범위) | R1091, R1094, R1096 |
 | **R1097** | 2-5 왕궁 주방 제작(같은 범위) — 12-13 시작 | — |
 | **R1098** | 2-2 왕실 시계탑 제작(같은 범위) — 12-14 시작 | — |
 | **R1111** | 새 맵 3-3 국왕 집무실의 **레벨 디자인 전부**(구조 안 · 장치 제안 · 설계서 · 회색 상자 · 지붕 블록 아웃 · 컨셉 아트 고르기 · 판정 손질) — 12-16 시작. 제작(모델링부터)은 시작하는 세션이 새 번호 하나를 받아 이 표에 올린다([시작 메모](ArtSource/PawnRush/KingsCabinetModels/PLAN.md)) | — |
+| **R1119** | 새 장소 넷 컨셉([PAWN_RUSH_PLACES_NEW4.md](Docs/PawnRush/PAWN_RUSH_PLACES_NEW4.md)) · 초상화 회랑 자리 2-6 정리 (12-19 ~ 12-20) | — |
+| **R1120** | 새 맵 1-6 왕실 얼음 연못 — 레벨 디자인부터 제작까지 전부(구조 · 장치 · 설계서 · 회색 상자 · 모델링 · 연출 · 효과 · 사운드 · 조명 · 경량화 · 커밋) | — |
+| **R1121** | 새 맵 1-7 왕실 동물원 — 같은 범위(동물 모델은 사용자가 Tripo로 줌) | — |
+| **R1122** | 새 맵 2-7 왕실 연금술실 — 같은 범위 | — |
+| **R1123** | 새 맵 2-8 왕실 세공실 — 같은 범위 | — |
 | **R1153** | 1-5 룩 성벽길 제작(컨셉부터) — 12-23 시작, dy가 맡음([계획](ArtSource/PawnRush/RookRampartModels/PLAN.md)) | R1151(작업 브랜치 `claude/project-thread-kmc770`의 첫 커밋 둘. 지금 그 번호는 독수리) |
 | **R1154** | 3-4 왕실 옷방 제작(컨셉부터 모델링 · 빛 · 효과 · 임시 소리) — 12-23 시작, dy가 맡음, `claude/project-thread-wgvtp0`에서 만듦([계획과 상태](ArtSource/PawnRush/RoyalWardrobe/PLAN.md)) | — |
 | **R1186** | 3-6 왕실 예배당 **전부**(제안 · 구조 · 장치 · 전체 디자인 · 임시 소리 · 봇 시험) — 12-21 시작, 12-25 main에 합침([지은 기록](Docs/PawnRush/PAWN_RUSH_ROYAL_CHAPEL_DESIGN_v1.0.md)) | R1131(작업 브랜치 `chapel-design`의 커밋 메시지는 이 번호 — main의 R1131은 독수리 구간 스킵) |
@@ -30,6 +35,15 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 정리 범위·경로·예외·복구 방법은 [R497 정리 안내](Docs/Architecture/PROJECT_CLEANUP_R497.md)를 따른다.
 
 ## 0. 최근 기록 (최근 열 개 안팎)
+
+> **R1120 · R1121 · R1122 · R1123 · 2026-12-26(밤) · 새 맵 넷을 main에 합침: 1-6 왕실 얼음 연못 · 1-7 왕실 동물원 · 2-7 왕실 연금술실 · 2-8 왕실 세공실 (새 구간 넷 · 문서, 프로토콜 v112 → v113, 초안 구간, 사용자 Unity · Steam 미확인):** 사용자 "채인지스 작업 한 거 전체 커밋 푸쉬 해주고 쓰레기 파일은 걸러 그리고 여태 작업한 4개 맵 main에 병합해줘".
+> - **들어온 것:** `seoungtest`(`c7c195a1d`)에서 만든 네 맵 전부. 얼음 연못 · 동물원 · 세공실은 모델 · 연출 · 물 · 조명까지, 세공실은 소리 일부까지 있고, **연금술실은 아직 회색 상자**다. 모두 `drafts`라 무작위 매치에는 나오지 않고 방 생성의 "코스"에서 고를 때만 나온다. 만든 기록의 원문은 [기록 보관 R1120 ~ R1123](Docs/Archive/HANDOFF_LOG_R1120_R1123.md).
+> - **모든 PC가 새 빌드(v113)여야 만난다.** 동물원의 구간 상태가 43바이트가 됐다(코끼리 · 악어 · 게 · 오랑우탄이 방장을 따름).
+> - **그 맵 밖에도 걸리는 것:** ① 폰에 빙판 미끄러짐(`RagdollPawn.FloorSlip`)과 장치가 태우고 가는 것(`RagdollPawn.MachineCarry`)이 생겼다. 얼음 연못 · 동물원 · 세공실의 장치만 부르므로 다른 맵의 달리기는 그대로다 ② 따라가는 카메라에 맵이 시선을 돌리는 자리(`OrbitCamera.Steer`, 세공실의 빛 타기만) ③ 바닥 소리 표시에 둥근 자리(`CourseSurfaceSound.Round`, 세공실만) ④ 구간이 시작할 때 구운 길이 있으면 금빛 화살표를 깐다(`WayDecalRoute`, 길 파일은 연금술실 · 세공실 둘뿐).
+> - **일부러 넣지 않은 것**(`seoungtest` `c7c195a1d`에 있음): 소드 파이트 칼 스킨의 시험 씬 판(R1133, main에는 R1135가 있음), 다른 맵 열일곱의 흐르는 길 안내 데칼(`Assets/Resources/WayDecals/`의 나머지 길 파일과 `FlagDrillYard` · `KnightStables` · `PortraitGallery` · `RoyalClockTower` · `RoyalKitchen`의 `WayDecals.cs`).
+> - **아직 없는 것:** 구간 끝의 미니게임 공간(R1178), 봇의 준비된 길(R1152). 둘 다 없어도 판은 이어지게 되어 있다(전처럼 복도와 자기 방).
+> - 함정 번호: `seoungtest`의 PITFALLS 164 ~ 169 · 188 · 198은 main과 겹쳐 241 ~ 248이 됐다.
+> - 점검(AI 자동, 사용자 확인 아님): Core · 모의 세션 279 통과, Windows 전체 컴파일 통과. 합친 판을 Unity 시험 사본에서: 네 맵으로 한 판 짓기, 세공실 · 동물원 · 얼음 연못의 온라인 점검, 동물원 · 세공실의 편집 · Play 점검 통과. 동물원 출구에서 우리 살 몇이 복도 첫머리에 들어오는 것은 남음(길은 열려 있음). 볼 것은 [VALIDATION R1120 ~ R1123](Docs/Network/VALIDATION.md).
 
 > **R1191 · 2026-12-26 · dy가 만든 넷을 main에 따로따로 합침: 옷방 그래픽(R1154), 룩 성벽길 그래픽(R1153), 연습장의 눈(R1159 ② ③), 붙잡기 팔(R1155의 팔만) (합치기 · 문서, 프로토콜 v112 그대로, 연습장 방 버전 5, main, 승규 님 확인 전, 사용자 Unity · Steam 미확인):** dy "오늘 이따가 한 8시 정도에 회의하니까 그 전에 내가 진행한 것들 메인에 올려서 웬만한 것들은 같이 테스트해보면 좋을 것 같고", 승규 님 확인 전에 넣어도 되는지 묻자 "바로 메인에 넣기".
 > - **나중에 하나만 빼는 법**(dy "이것만 빼야 하는 경우가 생겼을 때 번거로운 거 없어?"): 넷은 합친 커밋이 따로다. 붙잡기 팔 `4aac010c5`, 연습장의 눈 `4e791e3cf`, 룩 성벽길 `c4fbce03a`, 옷방 `b91539646`. `git revert -m 1 <번호>`를 하고, 문서에서 부딪치면 지금 것을 그대로 둔다(`git checkout HEAD -- HANDOFF.md Docs`). 룩 성벽길을 뺄 때만 옷방도 쓰는 에디터 도구 하나를 옷방의 것으로 놓는다: `git checkout 2d836fdb8 -- Assets/Scripts/PawnRushEditor/PawnRushCameraClip.cs`. 넷을 하나씩 실제로 빼 보니 게임 코드에서 부딪치는 곳이 없고 컴파일도 된다. 옷방을 빼면 전의 회색 상자로 돌아간다.
@@ -204,7 +218,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 | 항목 | 현재 상태 |
 |---|---|
-| 프로토콜 | **v112**(`SteamSession.Protocol`, R1188: `develop`을 합친 main. 그 전의 main은 v94, `develop` 시험 빌드는 v95 ~ v111이라 모두 서로 못 만남), 연습장 방 `yardv` 5(R1159 ③, 12-26에 main에 들어옴. 3이던 빌드와는 같은 연습장에서 만나지 않는다). 번호마다 바뀐 것은 `SteamSession.cs`의 주석과 [SESSION](Docs/Network/SESSION.md) |
+| 프로토콜 | **v113**(`SteamSession.Protocol`, R1120 ~ R1123: 새 맵 넷. 그 전의 main은 v112, R1188: `develop`을 합친 main. 그 전의 main은 v94, `develop` 시험 빌드는 v95 ~ v111이라 모두 서로 못 만남), 연습장 방 `yardv` 5(R1159 ③, 12-26에 main에 들어옴. 3이던 빌드와는 같은 연습장에서 만나지 않는다). 번호마다 바뀐 것은 `SteamSession.cs`의 주석과 [SESSION](Docs/Network/SESSION.md) |
 | 작업 브랜치 `claude/project-thread-aitxma` | **12-24 저녁에 main에 합침(승규 님이 그대로 두기로 함).** `JY-skills-graphics-ai` 전부 + R1151 · R1152 · R1155 · R1156 · R1159가 main에 들어 있다. 12-28 Steam 심사용 빌드는 합친 뒤의 main에서 만들 수 있다. **그 뒤에 만든 새 독수리 모델(R1151 넷째 안)도 12-25 밤에 main에 넣었다**(dy 허락, 승규 님은 아직 보지 않음) |
 | 작업 브랜치 | **메인 기획자의 작업은 main에 넣기 전까지 모두 `develop` 하나에 올린다**(사용자 12-24, R1179). main에는 사용자가 말할 때만 합친다. dy · JY · 승규 쪽 브랜치는 그대로 |
 | 작업 위치 | main 폴더에서 직접 작업(메인 기획자 PC는 `C:\Users\dua07\GitHub\ChessFighter`). 사용자가 새로 요청하기 전에는 추가 워크트리를 만들지 않는다(T13, R496) |
@@ -214,7 +228,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 | 랜덤 매칭 인원 | 폰 러쉬는 5 대 5만(R1147, `MatchFormat.PawnRushSix` = false), 소드 파이트는 4 대 4만(R1011). 방 생성은 3 ~ 6명 |
 | 폰 러쉬 한 판(R688) | 여섯 구간: 장애물 1 → 미니게임 1 → 장애물 2 → 미니게임 2 → 장애물 3 → 엔딩. 목록은 `Assets/Settings/PawnRushSections.asset`(`prefabs` = 경기에 나옴, `drafts` = 코스 시험과 방 생성의 "코스"에서만). 두 미니게임이 앞 장애물 구간 끝의 공간에서 열리고 그 사이에 복도가 없다(R1178, [문서](Docs/PawnRush/SECTION_COURTS.md)) |
 | 경기에 나오는 구간 | 장애물 1: 수로 정원 · 왕실 마차뜰 / 장애물 2: 대계단 현관홀 · 대연회장 / 장애물 3: 국왕 작전실 · 왕의 서재 · 왕실 천문대 · 왕실 금고실 · 왕실 옷방 / 미니게임 1: C · D · A / 미니게임 2: B · E · F · J · G · H · I / 엔딩: E 왕좌 계단 |
-| 초안 구간(`drafts`) | 룩 성벽길 · 나이트 마구간 · 깃발 연무뜰 / 왕실 시계탑 · 초상화 회랑 · 왕궁 주방 / 국왕 집무실(R1126 안 A) · 왕실 예배당(R1186) / 엔딩 A ~ D |
+| 초안 구간(`drafts`) | 룩 성벽길 · 나이트 마구간 · 깃발 연무뜰 · 왕실 얼음 연못(R1120) · 왕실 동물원(R1121) / 왕실 시계탑 · 초상화 회랑 · 왕궁 주방 · 왕실 연금술실(R1122, 회색 상자) · 왕실 세공실(R1123) / 국왕 집무실(R1126 안 A) · 왕실 예배당(R1186) / 엔딩 A ~ D |
 | 폰 러쉬 온라인 | 로비의 폰 러쉬 = `PawnRush_Round`(매치 번호로 판 결정, 골 팀 과반 승리). Course01은 `Assets/Prototype/PawnRush`에 남고 로비에서는 안 엶 |
 | 미니게임 규모(R543) | 크기 · 개수 · 진척이 경기를 시작한 인원(3 ~ 6)에 따라 달라짐(Core `MiniGameScale`, [규칙 §14](Docs/PawnRush/PAWN_RUSH_MINIGAMES_v1.md)) |
 | 낙오자 구제 | 쉬운 길 14비트(R1055 ~ R1059) + 독수리 구간 스킵(R1131, [문서](Docs/PawnRush/PAWN_RUSH_COURSE_EAGLE.md)) |
@@ -340,8 +354,12 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 | 1-4 나이트 마구간(R1072) | 정할 것: 훈련 나이트 '태워 나름' 표시(권함: 바닥 보라 고리), 출구 통과 연출, 마부 장대 미리 미끄러짐, A01 빨간 안장 깔개, Z1 A15 성가퀴 · A07 · A10 색, 바닥 재질 두 갈래, 건초 구멍 등불 세기. 연출은 [합친 기획 §8](Docs/PawnRush/ConceptArt/KnightStablesAssets/FxPlan/README.md) 순서. **주의:** `ks_unity_export.py`는 다시 돌리지 말 것(A12 자리 버그), 날뛰는 말 A01은 Blender를 거치면 귀가 어긋남, 다시 내보낼 땐 `z2_lite.py` → `ks_lod.py` 순서, 다시 구우면 링 모래가 착지 판 밑으로 밀림(PITFALLS 163) |
 | 1-3 깃발 연무뜰(R1080) | 정할 것: 팔이 떨어진 새 사람 모델(A 자세), 깃대 색. 사운드는 사용자가 말할 때. 알려진 흠은 구역 NOTES |
 | 1-5 룩 성벽길(R1153) | 그래픽을 입힘([PLAN §7](ArtSource/PawnRush/RookRampartModels/PLAN.md)), 아직 초안 구간. dy가 세 번 봄(12-25): "방향은 괜찮지만" 다듬어야 함 → "전체적으로 괜찮아졌긴 하거든" → 성벽 위 바닥과 체스판을 말대로 고친 게임 화면 사진을 보고 "일단 이걸로 괜찮은 것 같아" → 12-26에 빌드에서 한 판을 끝까지 뜀(그 느낌에 대한 말은 아직). 남은 것: 사람(사용자 Tripo, 없어도 됨), 맵 조명(최종 그래픽 때), 장치 소리의 최종 파일([소리](Docs/PawnRush/PAWN_RUSH_ROOK_RAMPART_SFX.md), 지금은 임시 소리와 빌린 소리), 여러 명이 온라인으로 뛰어 보기. 깃발 · 사다리에서 정말 떨어지는지 사람 확인 |
+| 1-6 왕실 얼음 연못(R1120) | 사용자가 보고 말한 곳을 다듬는다([VALIDATION R1120](Docs/Network/VALIDATION.md)). 소리 없음. 끝의 미니게임 공간 · 봇 길 없음. [`PLAN.md`](ArtSource/PawnRush/RoyalIcePondModels/PLAN.md) |
+| 1-7 왕실 동물원(R1121) | 사용자가 보고 말한 곳을 다듬는다([VALIDATION R1121](Docs/Network/VALIDATION.md)). 난이도는 게 `SideMost`, 악어 `CrocFollowT` · `CrocNextT`, 코끼리 `HomeIn`, 호랑이 `TigWiggleOf`부터. 출구에서 우리 살 몇이 복도 첫머리에 들어온다(`RoyalMenagerieBuilder` `BarsRing`). 소리 없음. 끝의 미니게임 공간 · 봇 길 없음. [`PLAN.md`](ArtSource/PawnRush/RoyalMenagerieModels/PLAN.md) |
+| 2-7 왕실 연금술실(R1122) | 회색 상자. **레벨 디자인을 더 손본다**(사용자 12-26 "아직 레벨디자인 손좀 봐야 하니까", 그때까지 점검에서도 뺀다) → 정해지면 제작([설계서](Docs/PawnRush/PAWN_RUSH_ROYAL_ALCHEMY_LAB_DESIGN_v0.1.md)) |
+| 2-8 왕실 세공실(R1123) | 소리를 안내 표지 차례로 넣는 중: 흔들 체 · 뽑기 집게 · 빛 타기까지 넣음, 다음은 3번 원석 톱 수레([소리 목록](Docs/PawnRush/PAWN_RUSH_ROYAL_JEWEL_WORKSHOP_SFX.md)). 끝의 미니게임 공간 · 봇 길 없음. [`PLAN.md`](ArtSource/PawnRush/RoyalJewelWorkshopModels/PLAN.md) |
 | 2-2 왕실 시계탑(R1098) | 정할 것: 문자판 로마 숫자와 색, 작은 종, 다리 밑 물 · 정원, 진자 렌즈 투명도, 까마귀. 남은 제작은 [`PLAN.md` 7절](ArtSource/PawnRush/RoyalClockTowerModels/PLAN.md). 까마귀가 정해지면 꼭대기 공간음을 다시 고름. 못 푼 것: 1판 W1이 다음 구간 체크포인트로 103.7 m 앞에서 되살아남 |
-| 2-2 초상화 회랑(R1083) | 소리까지 끝. [`PLAN.md`](ArtSource/PawnRush/PortraitGalleryModels/PLAN.md) |
+| 2-6 초상화 회랑(R1083) | 소리까지 끝. [`PLAN.md`](ArtSource/PawnRush/PortraitGalleryModels/PLAN.md) |
 | 2-5 왕궁 주방(R1097) | 정할 것: 칼 든 요리사의 팔, 그릇장 동쪽 선반, 큰 구리 솥 무늬, 귀로 고를 신호음 A5 ~ A8([소리 문서](Docs/PawnRush/PAWN_RUSH_ROYAL_KITCHEN_SFX.md)). 남은 제작은 [`PLAN.md` 7절](ArtSource/PawnRush/RoyalKitchenModels/PLAN.md) |
 | 3-3 국왕 집무실(R1111 · R1126) | 3-1의 확인이 끝난 뒤 모델링([시작 메모](ArtSource/PawnRush/KingsCabinetModels/PLAN.md), 제작 R 번호를 새로 받음). 메모는 구조 A 기준이라 새 구조에 맞춰야 함 |
 | 왕실 옷방 | 사용자가 보고 고칠 것과 정할 것(전체 길이, 두 길의 균형, 옷장 지붕 문의 경첩 쪽, 올라타는 곳의 튕김 때문에 **공용 폰 코드를 고칠지** — 설계서 §32.3)은 [설계서](Docs/PawnRush/PAWN_RUSH_ROYAL_WARDROBE_DESIGN_v0.2.md) §28 ~ §35. 큰 상자의 순간이동 · 반지와 왕관의 밀어냄이 온라인에서 한 번씩 같게 일어나는지 확인 |
@@ -520,8 +538,12 @@ Prototype의41개 C# 파일은7개 asmref로 기존 어셈블리에 속한다.
 | 1-3 깃발 연무뜰 | [설계서](Docs/PawnRush/PAWN_RUSH_FLAG_DRILL_YARD_DESIGN_v0.1.md) · [제안](Docs/PawnRush/PAWN_RUSH_FLAG_DRILL_YARD_PROPOSAL.md) · 구역 기록 `Docs/PawnRush/ConceptArt/FlagDrillYardAssets/Z*/NOTES.md` | `FlagDrillYard*` · `Tools/Run-FlagDrillYard.ps1`(`-Dressed`) |
 | 1-4 나이트 마구간 | [설계서](Docs/PawnRush/PAWN_RUSH_KNIGHT_STABLES_DESIGN_v0.1.md) · [제안](Docs/PawnRush/PAWN_RUSH_KNIGHT_STABLES_PROPOSAL.md) · [연출 기획](Docs/PawnRush/ConceptArt/KnightStablesAssets/FxPlan/README.md) · [소리](Docs/PawnRush/PAWN_RUSH_KNIGHT_STABLES_SFX.md) | `KnightStables*` · `Tools/Run-KnightStables.ps1` |
 | 1-5 룩 성벽길 | [설계](Docs/PawnRush/PAWN_RUSH_ROOK_RAMPART_DESIGN_v0.1.md) · [2D 설명](Docs/PawnRush/PAWN_RUSH_ROOK_RAMPART_2D_v0.1.html) · [제작 `PLAN.md`](ArtSource/PawnRush/RookRampartModels/PLAN.md)(정해진 것 · 그만둔 것 · 잇는 규칙) · [소리](Docs/PawnRush/PAWN_RUSH_ROOK_RAMPART_SFX.md) | `RookRampart*`(그래픽은 `RookRampartDressing` · `Land` · `Chains` · `WayDecals` · `Flags` · `Fx` · `Light`, 소리는 `RookRampartSound`) · `Tools/Run-RookRampart.ps1` · 사진 `RookRampartPlayShots`. 모델 `Assets/Resources/RookRampart/`는 손으로 고치지 않고 `RookRampartModels/join/export.py`로 다시 뽑는다 |
+| 1-6 왕실 얼음 연못 | [설계서](Docs/PawnRush/PAWN_RUSH_ROYAL_ICE_POND_DESIGN_v0.1.md) · [제안](Docs/PawnRush/PAWN_RUSH_ROYAL_ICE_POND_PROPOSAL.md) · [제작 `PLAN.md`](ArtSource/PawnRush/RoyalIcePondModels/PLAN.md) | `RoyalIcePond*` · `RagdollPawn.FloorSlip` · `Tools/Run-RoyalIcePond.ps1` · `Tools/Run-RoyalIcePondEffects.ps1` |
+| 1-7 왕실 동물원 | [설계서](Docs/PawnRush/PAWN_RUSH_ROYAL_MENAGERIE_DESIGN_v0.1.md) · [제작 `PLAN.md`](ArtSource/PawnRush/RoyalMenagerieModels/PLAN.md) · [동물](ArtSource/PawnRush/RoyalMenagerieModels/ANIMALS_HANDOFF.md) → 맡은 동물의 `animals/<동물>/NOTES.md` 마지막 절 | 장치 `RoyalMenagerieMovers*` · `RoyalMenagerieHands`(오랑우탄) · `RoyalMenagerieTimes*`, 온라인 `RoyalMenagerieNet*`, 그림 `RoyalMenagerieDressing.<동물>` · `Tools/Run-RoyalMenagerie.ps1` · `Tools/Run-SectionOnline.ps1` |
+| 2-7 왕실 연금술실 | [설계서](Docs/PawnRush/PAWN_RUSH_ROYAL_ALCHEMY_LAB_DESIGN_v0.1.md) · [제안](Docs/PawnRush/PAWN_RUSH_ROYAL_ALCHEMY_LAB_PROPOSAL.md) | `RoyalAlchemyLab*` · `Tools/Run-RoyalAlchemyLab.ps1` |
+| 2-8 왕실 세공실 | [설계서](Docs/PawnRush/PAWN_RUSH_ROYAL_JEWEL_WORKSHOP_DESIGN_v0.1.md) · [제안](Docs/PawnRush/PAWN_RUSH_ROYAL_JEWEL_WORKSHOP_PROPOSAL.md) · [제작 `PLAN.md`](ArtSource/PawnRush/RoyalJewelWorkshopModels/PLAN.md) · [소리](Docs/PawnRush/PAWN_RUSH_ROYAL_JEWEL_WORKSHOP_SFX.md) | `RoyalJewelWorkshop*` · Core `JewelClawRules` · `Tools/Run-RoyalJewelWorkshop.ps1` · `Tools/Run-RoyalJewelWorkshopFx.ps1` · `Tools/Run-SectionOnline.ps1` |
 | 2-2 왕실 시계탑 | [설계서 v0.2](Docs/PawnRush/PAWN_RUSH_ROYAL_CLOCK_TOWER_DESIGN_v0.2.md) · [제작 `PLAN.md`](ArtSource/PawnRush/RoyalClockTowerModels/PLAN.md) | `RoyalClockTower*` · `Tools/Run-RoyalClockTower.ps1`(`-Play` · `-Shots`) |
-| 2-2 왕실 초상화 회랑(프리팹 `Mid_2-6`) | [설계서](Docs/PawnRush/PAWN_RUSH_PORTRAIT_GALLERY_DESIGN_v0.1.md) · [제작 `PLAN.md`](ArtSource/PawnRush/PortraitGalleryModels/PLAN.md) · [소리](Docs/PawnRush/PAWN_RUSH_PORTRAIT_GALLERY_SFX.md) | `PortraitGallery*` · `Tools/Run-PortraitGallery.ps1` |
+| 2-6 왕실 초상화 회랑 | [설계서](Docs/PawnRush/PAWN_RUSH_PORTRAIT_GALLERY_DESIGN_v0.1.md) · [제작 `PLAN.md`](ArtSource/PawnRush/PortraitGalleryModels/PLAN.md) · [소리](Docs/PawnRush/PAWN_RUSH_PORTRAIT_GALLERY_SFX.md) | `PortraitGallery*` · `Tools/Run-PortraitGallery.ps1` |
 | 2-4 대연회장 | [설계 v0.4](Docs/PawnRush/PAWN_RUSH_BANQUET_HALL_DESIGN_v0.4.md) · [소리](Docs/PawnRush/PAWN_RUSH_BANQUET_HALL_SFX.md) | `GrandBanquetHall*` · `Banquet*` · `Tools/Run-GrandBanquetHall.ps1` |
 | 2-5 왕궁 주방 | [설계서](Docs/PawnRush/PAWN_RUSH_ROYAL_KITCHEN_DESIGN_v0.1.md) · [제작 `PLAN.md`](ArtSource/PawnRush/RoyalKitchenModels/PLAN.md) · [소리](Docs/PawnRush/PAWN_RUSH_ROYAL_KITCHEN_SFX.md) | `RoyalKitchen*` · `Tools/Run-RoyalKitchen.ps1` |
 | 3-1 왕의 서재 · 거인 체스 | [GIANT_CHESS_ONLINE](Docs/PawnRush/GIANT_CHESS_ONLINE.md) → [구조](Docs/PawnRush/ROYAL_LIBRARY_STRUCTURE.md) | `RoyalLibrary*` · Core `GiantChessReplay` · `GiantChessCourse` |

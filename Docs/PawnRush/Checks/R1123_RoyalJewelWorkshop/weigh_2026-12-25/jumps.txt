@@ -1,0 +1,28 @@
+R1123 jewel workshop effects in Play, 2026-12-25 19:00
+PASS  effects made: RoyalJewelWorkshopFx runs
+PASS  the crane's beams: 5 of 5 (2 runways, 3 bridges)
+PASS  no stone piles left: 0 drawn
+
+== Jumping off a sieve that gives, beside a stiff one
+      gives 0: 2.439 m; from 0.941 on the bed, sunk 3.579 cm, off at 4.165 m/s and 2.92 up, top 0.439 m
+      gives 1: 1.662 m; from 0.962 on the bed, sunk 3.481 cm, off at 3.398 m/s and 2.506 up, top 0.314 m
+      gives 2: 2.139 m; from 0.916 on the bed, sunk 3.469 cm, off at 4.231 m/s and 2.241 up, top 0.261 m
+      gives 3: 1.989 m; from 0.927 on the bed, sunk 3.403 cm, off at 3.757 m/s and 2.56 up, top 0.357 m
+      gives 4: 2.042 m; from 0.932 on the bed, sunk 3.478 cm, off at 3.526 m/s and 2.424 up, top 0.321 m
+      gives 5: 2.466 m; from 0.948 on the bed, sunk 3.515 cm, off at 4.293 m/s and 2.738 up, top 0.415 m
+      gives 6: 1.662 m; from 0.916 on the bed, sunk 3.414 cm, off at 3.532 m/s and 2.44 up, top 0.284 m
+      gives 7: 2.364 m; from 0.943 on the bed, sunk 3.582 cm, off at 3.901 m/s and 2.906 up, top 0.455 m
+      stiff 0: 2.217 m; from 0.939 on the bed, sunk 0 cm, off at 4.062 m/s and 2.462 up, top 0.316 m
+      stiff 1: 1.586 m; from 0.939 on the bed, sunk 0 cm, off at 3.39 m/s and 2.148 up, top 0.232 m
+      stiff 2: 2.469 m; from 0.944 on the bed, sunk 0 cm, off at 4.184 m/s and 2.721 up, top 0.387 m
+      stiff 3: 2.369 m; from 0.931 on the bed, sunk 0 cm, off at 3.734 m/s and 2.907 up, top 0.438 m
+      stiff 4: 1.725 m; from 0.956 on the bed, sunk 0 cm, off at 3.574 m/s and 2.224 up, top 0.24 m
+      stiff 5: 3.262 m; from 0.917 on the bed, sunk 0 cm, off at 4.225 m/s and 3.464 up, top 0.666 m
+      stiff 6: 1.845 m; from 0.905 on the bed, sunk 0 cm, off at 3.439 m/s and 2.463 up, top 0.303 m
+      stiff 7: 1.913 m; from 0.959 on the bed, sunk 0 cm, off at 3.917 m/s and 2.1 up, top 0.217 m
+PASS  a jump off it reaches nearly as far as off a stiff one: 2.095 m on average and 1.662 at least, off a stiff one 2.173 and 1.586
+      most particles at once 162
+PASS  particles: 162 at once
+PASS  no errors: none
+took 51.471 s in Play, 64.883 s of the game
+ALL PASS

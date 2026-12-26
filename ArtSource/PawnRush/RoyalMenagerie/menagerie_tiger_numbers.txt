@@ -1,0 +1,19 @@
+1-7 Royal Menagerie (R1121) - beat ① with tigers instead of hedgehogs (the user, 12-20). Lane 32.2 m, 400 walks each, seed 1121.
+Nobody has run any of this; the lane, the pawn and the budget rows come from menagerie_layout.py.
+
+가 meat line: 6 tigers, cycle 8.86 s (wiggle 1.0, down 7.0 m/s, eat by the rail 1.6, rise 0.4, up 6.0 m/s, bank up 4.0 m/s, eat on top 1.4)
+   crossings at the way line: down at 2.31 s (holds 0.80 s), up at 4.99 s (holds 0.88 s); late 0.20 / 0.35
+나 naps: 3 tigers at 5.4, 16.1, 26.8 m, sight +-5.35 m, sleep (4.4, 5.2, 6.0) / twitch 1.0 / look 1.6 (cycles (7.0, 7.800000000000001, 8.6)), offsets (0.0, 2.0, 4.0), react 0.4 s, missed stop 0.33
+다 cubs: 6 places x 2 cubs, cycle 8.99 s: ball 1.4 m at 2.36 s (holds 0.42), cubs 0.6 m at 4.51 and 5.31 s (hold 0.42)
+
+lane walks (mean s | waited | lost to knocks | 9 in 10 within):
+  hedgehogs (design v0.1)   16.6 |  1.1 |  2.5 |  19.5
+  가 meat line               17.1 |  2.0 |  2.2 |  20.3
+  나 naps                    20.9 |  6.2 |  1.8 |  28.2
+  다 cubs                    15.6 |  0.9 |  1.7 |  18.0
+
+section budget, one ordinary runner (only row ① changes; the stair share stays):
+  hedgehogs: row ① 21.8 s, section 149.5 s, twelve 167 s
+  가: row ① 22.4 s (move 17.7 wait 2.0 lost 2.2 read 0.5), section 150.0 s (+0.5), twelve 168 s
+  나: row ① 26.2 s (move 17.7 wait 6.3 lost 1.8 read 0.5), section 153.9 s (+4.4), twelve 172 s
+  다: row ① 20.8 s (move 17.7 wait 1.0 lost 1.7 read 0.5), section 148.5 s (-1.0), twelve 166 s

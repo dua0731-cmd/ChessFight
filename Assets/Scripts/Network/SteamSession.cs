@@ -446,7 +446,10 @@ namespace ChessFight.Network
         //      No packet changed.
         // v112 (R1188, 2026-12-26): all of the above and main's own work since v94 (the bots, the Royal Chapel among the courses,
         //      schedules that start again after a leap of the clock), joined on main. No packet changed, but neither side's older builds have both.
-        public const string Protocol = "chessfight.dua0731.network.v112";
+        // v113 (R1120 - R1123, 2026-12-26): four more courses to pick in a room (the ice pond, the menagerie, the alchemy lab and
+        //      the jewel workshop); the menagerie's section state is 43 bytes (its elephants, crocodiles, crabs and orangutans as
+        //      the host has them), and a pawn may slip on a course's ice.
+        public const string Protocol = "chessfight.dua0731.network.v113";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
         public const uint DevAppId = 480;

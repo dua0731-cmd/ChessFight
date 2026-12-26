@@ -21,10 +21,12 @@
   - 주방: `KitchenFire.shader`(상자 레이마치 볼륨 불 — 사용자 "작은 것들을 이어 붙여서 … 불 그래픽을 더 좋게"), `KitchenSoup.shader`("실제 국물 같은 효과"), 김 · 물 · 기름.
   - 시계탑: 째깍 먼지 · 진자 모래 · 기름 방울(광선으로 바닥을 찾아 떨어지는 시간만큼 살고 튐) · 차가운 흰 소리 고리(빛나지 않음).
   - 물보라 GPU 입자는 모든 맵 공용.
+  - 동물원(R1121, 12-21 "물그래픽이 압도하는 현상이 있으면 좋겠어 수학을 적극적으로 사용하여" · "입자 ３０～４０만개"): `RoyalMenagerieWater` + `RM_Water.compute` — 물결 방정식(iWave, 분산 관계에 맞춘 커널), 둑 넘침 수리학으로 폭포 모양 · 두께, Beer–Lambert 물빛, 입자 34만 6천. 무엇을 왜 그렇게 셌는지는 `ArtSource/PawnRush/RoyalMenagerieModels/PLAN.md` 16절. 12-22부터 폭포는 두께 있는 몸통 + 부피 안개(`RM_SprayCloud.shader`)이고, 맵을 열 때 돌 메시 위로 물을 떨어뜨려 물길을 낸다(`RoyalMenagerieWaterCourse.cs`, 16-6절 — 돌을 옮기면 물이 따라간다).
 - 결: "약간의 실사 같은 느낌을 추구하면서 게임적인 요소도 섞어줘"(주방), 먼지 · 예고 "실사에 가깝게"(12-18).
 - 예산: 한 화면 입자 250 ~ 400알 이하, Iris Xe 25 fps 이상.
 - 블룸 기준(`Docs/VFX/README.md` §6): GameLook Threshold 1.2 · Intensity 0.3 · ACES · 노출 +0.6 고정. HDR 사다리: 몸통 ≤ 1.2, 은은한 빛 1.5 ~ 3, 뜨거운 심 4 ~ 8, 0.1초 섬광 10 ~ 20.
 - 이름으로 찾는 셰이더는 `Resources/VfxShaderKeep.asset`에 넣는다(안 넣으면 빌드에서 사라짐).
+- 코드가 `SetTexture`로 넣는 텍스처(계산 셰이더의 격자 등)도 셰이더 Properties에 `[HideInInspector][NoScaleOffset]`로 선언한다. 안 하면 같은 셰이더를 쓰는 다른 재질의 텍스처로 그려지는 시점이 생긴다(SRP Batcher, 동물원 물 12-22 — `references/pitfalls.md`).
 - 모델에 굽지 않는 것: 불 · 빛 · 불티 · 연기 · 먼지 · 물 튐 · 흔들리는 천 · 빛나는 유리. 모델은 빈 컵 · 등 몸통 · 굳은 주름까지.
 - 코드: `<맵>Fx.cs`(맵 효과 한곳), 공용 `PortraitGalleryDust.cs`, 기준 `Docs/Skills/EFFECTS.md`.
 

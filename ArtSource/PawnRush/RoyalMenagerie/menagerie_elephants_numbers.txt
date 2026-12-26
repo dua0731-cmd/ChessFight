@@ -1,0 +1,129 @@
+R1121 ② elephants: four that follow, reach and wind (flow model, guessed pawns, nobody ran it)
+
+device: walk 1.2 m/s (acc 1.7), turn 50 deg/s standing / 22 walking, sight 9 m, leash 4.6 m, apart 7.6 m, reach 3-5 m within 35 deg, lock 0.45 s, ring r 1.6 m, held 3.4 s (lift 1.1, stare 0.35, unwind 0.35, trumpet 1.6), a caught pawn loses 3.63 s (+ spin 0.83, dizzy 1), empty coil 2.3 s, spared 4 s
+pawns: run 2.5, sprint 3.6, dive 5.5 m/s; react to the red ring 45-95 % (0.22-0.5 s), falter 0-50 %
+
+A slalom, 6 pawns (in over 4 s)  <- picked
+  layout                 A slalom
+  n                      6
+  rounds                 300
+  crossings              1800
+  caught %               28.61
+  twice %                7.94
+  never locked %         31.83
+  locks per pawn         1.66
+  lost s (all)           1.33
+  lost s (caught)        4.66
+  cross s                16.74
+  cross s straight run   13.44
+  catches by elephant    [129, 83, 167, 282]
+  grabs that missed %    40.13
+  first in lost s        1.09
+  last in lost s         2.03
+  spread in s            2.80
+  spread out s           7.57
+
+A slalom, 12 pawns (in over 6 s)  <- picked
+  layout                 A slalom
+  n                      12
+  rounds                 300
+  crossings              3600
+  caught %               26.83
+  twice %                6.33
+  never locked %         21.69
+  locks per pawn         2.02
+  lost s (all)           1.22
+  lost s (caught)        4.56
+  cross s                17.20
+  cross s straight run   13.44
+  catches by elephant    [268, 197, 319, 429]
+  grabs that missed %    39.74
+  first in lost s        1.04
+  last in lost s         2.38
+  spread in s            5.08
+  spread out s           10.97
+
+B two pairs, 6 pawns (in over 4 s)
+  layout                 B two pairs
+  n                      6
+  rounds                 150
+  crossings              900
+  caught %               34.11
+  twice %                5.78
+  never locked %         18.78
+  locks per pawn         1.71
+  lost s (all)           1.46
+  lost s (caught)        4.29
+  cross s                19.68
+  cross s straight run   13.44
+  catches by elephant    [115, 13, 235, 0]
+  grabs that missed %    30.06
+  first in lost s        2.03
+  last in lost s         2.06
+  spread in s            2.81
+  spread out s           7.07
+
+B two pairs, 12 pawns (in over 6 s)
+  layout                 B two pairs
+  n                      12
+  rounds                 150
+  crossings              1800
+  caught %               26.72
+  twice %                4.39
+  never locked %         14.89
+  locks per pawn         1.89
+  lost s (all)           1.16
+  lost s (caught)        4.35
+  cross s                20.22
+  cross s straight run   13.44
+  catches by elephant    [191, 66, 319, 0]
+  grabs that missed %    33.26
+  first in lost s        1.94
+  last in lost s         2.15
+  spread in s            5.17
+  spread out s           9.89
+
+C diamond, 6 pawns (in over 4 s)
+  layout                 C diamond
+  n                      6
+  rounds                 150
+  crossings              900
+  caught %               55.33
+  twice %                15.44
+  never locked %         5.56
+  locks per pawn         2.84
+  lost s (all)           2.76
+  lost s (caught)        4.99
+  cross s                18.58
+  cross s straight run   13.44
+  catches by elephant    [199, 204, 0, 281]
+  grabs that missed %    26.61
+  first in lost s        4.84
+  last in lost s         2.13
+  spread in s            2.88
+  spread out s           8.61
+
+C diamond, 12 pawns (in over 6 s)
+  layout                 C diamond
+  n                      12
+  rounds                 150
+  crossings              1800
+  caught %               39.50
+  twice %                7.61
+  never locked %         6.50
+  locks per pawn         2.55
+  lost s (all)           1.77
+  lost s (caught)        4.48
+  cross s                18.54
+  cross s straight run   13.44
+  catches by elephant    [261, 275, 0, 342]
+  grabs that missed %    29.14
+  first in lost s        3.85
+  last in lost s         2.20
+  spread in s            5.16
+  spread out s           10.73
+
+one pawn alone on A slalom:
+  never reacts   caught 28 %, lost 1.05 s on average
+  always reacts  caught 21 %, lost 0.86 s on average
+

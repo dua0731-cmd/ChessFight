@@ -1635,6 +1635,10 @@ Tab으로 '친구' 채널을 고르면 최근 대화한 친구에게 이어서 �
 왕궁 주방	Palace Kitchen	王宫厨房	Дворцовая кухня
 국왕 집무실	King's Cabinet	国王办公室	Кабинет короля
 왕실 옷방	Royal Wardrobe	王室衣帽间	Королевская гардеробная
+왕실 얼음 연못	Royal Ice Pond	王室冰池	Королевский ледяной пруд
+왕실 동물원	Royal Menagerie	王室动物园	Королевский зверинец
+왕실 연금술실	Royal Alchemy Lab	王室炼金室	Королевская алхимическая лаборатория
+왕실 세공실	Royal Jewel Workshop	王室珠宝工坊	Королевская ювелирная мастерская
 왕실 예배당	Royal Chapel	王室礼拜堂	Королевская часовня
 # --- R1135: the lobby's mode card and buttons, the mode screen, their guided tours (NetworkHudView.Station / ModeSelect / Guide)
 모드 변경	Change mode	更换模式	Сменить режим

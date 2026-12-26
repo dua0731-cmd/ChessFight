@@ -1,0 +1,5 @@
+rm_z3_east.blend RM z3 pens: 40176 -> 30934 {"ratio": 0.9, "small": [0.15, 0.04]}
+rm_z3_east.blend RM z3 props: 71872 -> 71872 {"planar": 0}
+rm_z3_east.blend RM z3 haha: 9444 -> 9444 {"planar": 0}
+rm_z3_east.blend RM z3 tiers: 24852 -> 22232 {"small": [0.15, 0.04]}
+rm_z3_east.blend: whole 146344 -> 134482; far level 4 objects, 134482 -> 64928 (LOD1 x0.50) -> rm_z3_east_lite.blend

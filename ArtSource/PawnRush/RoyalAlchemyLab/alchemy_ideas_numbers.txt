@@ -1,0 +1,20 @@
+R1122 2-7 royal alchemy lab - device proposal numbers (rough; nobody has run it)
+
+time by hand, the recommended set (run 2.5 m/s, climb 1.2 m/s):
+  ① 솥으로 가는 관                     walk  32.9 m  run  13.2 s  climb  0.0 s  hop  0.0 s  device 12.0 s  (가 풀무 바람)
+  ② 서쪽 관 다리                      walk  33.6 m  run  13.5 s  climb  0.0 s  hop  0.0 s  device 12.0 s  (나 미끄러지는 관 마디)
+  ③ 서쪽 화로탑 → 목 고리                walk  25.6 m  run  10.2 s  climb  0.0 s  hop  6.0 s  device  2.0 s  (라 박자 원과 밸브판)
+  ④ 동쪽 관 다리 → 나선관                walk  32.9 m  run  13.2 s  climb  4.1 s  hop  0.0 s  device  4.0 s  (바 냉각 나선관 오르기)
+  ⑤ 동쪽 화로탑 → 꼭대기 판               walk  27.6 m  run  11.0 s  climb  0.0 s  hop  6.0 s  device 12.0 s  (아 끓어 넘치는 단지)
+  ⑥ 꼭대기 판 → 부리 끝                 walk  16.8 m  run   6.7 s  climb  0.0 s  hop  0.0 s  device 10.0 s  (자 들썩이는 투구 뚜껑)
+  ⑦ 부리 끝 → 냉각 통 → 받는 플라스크        walk  10.0 m  run   4.0 s  climb  0.0 s  hop  9.6 s  device  0.0 s  (따라붙는 구간 A(다 드러난 뒤))
+  sum: walk 179 m, an ordinary runner 149.5 s, twelve x1.12 -> 167.4 s
+
+catch-up A (rows [4, 3], wrong 8 s): leader alone loses 20.0 s (13 %), mean wrongs 2.50; 10 s lead -> 1.17 s out, caught 75 %, never wrong 8.3 %
+catch-up B (6 valves, wrong 8.5 s): leader alone loses 21.2 s (14 %); 10 s lead -> 1.92 s out, caught 67 %, never wrong 16.7 %
+
+flow model (300 rounds, entries over 25 s):
+  12 players hidden    middle 154.2 s  span in 23.6 -> out 35.4 s  first stays first 18 %  wait at circles 2.7 s (max 5.3)  first's wrongs 0.90
+  12 players not hidden middle 152.1 s  span in 23.3 -> out 50.1 s  first stays first 21 %  wait at circles 2.9 s (max 5.3)  first's wrongs 0.00
+   6 players hidden    middle 158.5 s  span in 21.5 -> out 25.0 s  first stays first 26 %  wait at circles 2.6 s (max 5.3)  first's wrongs 1.12
+   6 players not hidden middle 153.3 s  span in 21.6 -> out 40.2 s  first stays first 40 %  wait at circles 2.8 s (max 5.3)  first's wrongs 0.00

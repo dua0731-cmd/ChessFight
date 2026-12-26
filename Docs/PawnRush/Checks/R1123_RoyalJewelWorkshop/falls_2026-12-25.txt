@@ -1,0 +1,29 @@
+R1123 jewel workshop effects in Play, 2026-12-25 20:57
+PASS  effects made: RoyalJewelWorkshopFx runs
+PASS  the crane's beams: 5 of 5 (2 runways, 3 bridges)
+PASS  no stone piles left: 0 drawn
+
+== Falls with the game's pawn
+PASS  fall: pit 1, off the sieves: JW dust pit 1 (dead zone), 1.042 s after it was let go; hips at y -4.36; back at checkpoint 0, stands at (0.0, 0.3, 1.0)
+PASS  fall: pit 2, off the causeway: JW dust pit 2 (dead zone), 1.042 s after it was let go; hips at y -4.36; back at checkpoint 1, stands at (-29.5, 0.3, 7.0)
+PASS  fall: the vat, over the yard's parapet: JW polishing vats' dead zone, 0.85 s after it was let go; 0.033 s after touching the water, its lowest limb 0.393 m under; back at checkpoint 2, stands at (-20.5, 0.3, 31.8)
+PASS  fall: the vat, off light 1: JW polishing vats' dead zone, 1.2 s after it was let go; 0.033 s after touching the water, its lowest limb 0.411 m under; back at checkpoint 3, stands at (8.5, 0.3, 31.8)
+PASS  fall: the vat, off the carts' lip: JW polishing vats' dead zone, 1.2 s after it was let go; 0.033 s after touching the water, its lowest limb 0.411 m under; back at checkpoint 4, stands at (27.5, 4.7, 45.0)
+PASS  fall: the vat, off light 2: JW polishing vats' dead zone, 1.367 s after it was let go; 0.033 s after touching the water, its lowest limb 0.436 m under; back at checkpoint 5, stands at (14.1, 4.7, 63.0)
+PASS  fall: trough 1, west of the stones: JW trough 1's dead zone, 0.525 s after it was let go; 0.058 s after touching the water, its lowest limb 0.343 m under; back at checkpoint 6, stands at (27.5, 9.1, 76.6)
+PASS  fall: trough 1, east of the stones: JW trough 1's dead zone, 0.525 s after it was let go; 0.058 s after touching the water, its lowest limb 0.343 m under; back at checkpoint 6, stands at (27.5, 9.1, 76.6)
+PASS  fall: trough 2, south of the stones: JW trough 2's dead zone, 0.525 s after it was let go; 0.058 s after touching the water, its lowest limb 0.343 m under; back at checkpoint 7, stands at (27.5, 9.1, 99.2)
+PASS  fall: trough 2, north of the stones: JW trough 2's dead zone, 0.525 s after it was let go; 0.058 s after touching the water, its lowest limb 0.343 m under; back at checkpoint 7, stands at (27.5, 9.1, 99.2)
+PASS  fall: the vat, off light 3: JW polishing vats' dead zone, 1.65 s after it was let go; 0.017 s after touching the water, its lowest limb 0.456 m under; back at checkpoint 8, stands at (-2.2, 9.1, 98.9)
+PASS  fall: the vat, out of prism 1's frame: JW polishing vats' dead zone, 2.042 s after it was let go; 0.025 s after touching the water, its lowest limb 0.599 m under; back at checkpoint 9, stands at (27.5, 13.5, 108.5)
+PASS  fall: the vat, out of prism 2's frame: JW polishing vats' dead zone, 2.158 s after it was let go; 0.008 s after touching the water, its lowest limb 0.47 m under; back at checkpoint 10, stands at (27.0, 17.9, 129.0)
+PASS  fall: the vat, off the crown stand: JW polishing vats' dead zone, 2.192 s after it was let go; 0.025 s after touching the water, its lowest limb 0.54 m under; back at checkpoint 11, stands at (3.0, 20.3, 132.0)
+PASS  checkpoint 1: the causeway's foot, off the last sieve: reached 1, at (-24.0, 0.3, 10.9)
+PASS  checkpoint 2: off the causeway, hugging the heap: reached 2, at (-17.4, 0.3, 30.1)
+PASS  the water takes nobody off the stones of row 1: 3 runs, 21.023 m the furthest, 0 fell in, 0 taken with the hips over the water; the lowest limb while on them y 8.505 (the zone's top 8.1)
+PASS  the water takes nobody off the stones of row 2: 3 runs, 15.649 m the furthest, 0 fell in, 0 taken with the hips over the water; the lowest limb while on them y 8.442 (the zone's top 8.1)
+      most particles at once 214
+PASS  particles: 214 at once
+PASS  no errors: none
+took 55.882 s in Play, 141.117 s of the game
+ALL PASS

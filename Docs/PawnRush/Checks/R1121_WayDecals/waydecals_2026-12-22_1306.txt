@@ -1,0 +1,21 @@
+Way chevrons on the floor only, 2026-12-22 13:06, in Play, offline
+PASS  Early_1-7_RoyalMenagerie: 117 chevrons measured (117 with a floor to compare); floor kept 0.991 on average, least 0.454, under 0.8: 0 (and 1 cut by things standing there); body painted: 117 -> 0 chevrons, most 0.185 -> 0.005
+        RM way chevron (decal) at (-23.66, 0.03, 36.08), pitch 0: floor 0.454 (whole with 0.5 m over the line), body 0.104 -> 0
+PASS  Early_1-6_RoyalIcePond: 42 chevrons measured (41 with a floor to compare); floor kept 0.986 on average, least 0.64, under 0.8: 0 (and 2 cut by things standing there); body painted: 41 -> 0 chevrons, most 0.164 -> 0.004
+        IP way chevron (decal) at (-11.02, -4.37, 42.68), pitch 0: floor 0.786 (whole with 0.08 m over the line), body 0.163 -> 0.003
+        IP way chevron (decal) at (-20.46, -4.37, 51.47), pitch 0: floor 0.64 (whole with 0.5 m over the line), body 0.104 -> 0
+PASS  Early_1-4_KnightStables: 156 chevrons measured (154 with a floor to compare); floor kept 0.974 on average, least 0, under 0.8: 0 (and 4 cut by things standing there); body painted: 135 -> 0 chevrons, most 0.164 -> 0.072
+        KS way chevron (decal) at (-35.00, 6.63, 33.39), pitch 0: floor 0.529 (whole with 0.5 m over the line), body 0.163 -> 0.002
+        KS way chevron (decal) at (-35.00, 4.64, 25.59), pitch 31.43: floor 0.571 (whole with -1 m over the line), body 0.157 -> 0.065
+        KS way chevron (decal) at (-35.00, 6.63, 40.43), pitch 0: floor 0.494 (whole with 0.5 m over the line), body 0.164 -> 0.001
+        KS way chevron (decal) at (-35.00, 0.51, 14.83), pitch 31.43: floor 0 (whole with -1 m over the line), body 0.162 -> 0.016
+PASS  Early_1-3_FlagDrillYard: 159 chevrons measured (159 with a floor to compare); floor kept 0.969 on average, least 0.565, under 0.8: 0 (and 1 cut by things standing there); body painted: 141 -> 0 chevrons, most 0.223 -> 0.013
+        FDY way chevron (decal) at (0.00, 12.03, 135.21), pitch 0: floor 0.565 (whole with 0.2 m over the line), body 0.161 -> 0.003
+PASS  Mid_2-2_RoyalClockTower: 102 chevrons measured (102 with a floor to compare); floor kept 0.983 on average, least 0.78, under 0.8: 0 (and 0 cut by things standing there); body painted: 86 -> 0 chevrons, most 0.215 -> 0.039
+PASS  Mid_2-5_RoyalKitchen: 49 chevrons measured (49 with a floor to compare); floor kept 0.98 on average, least 0.154, under 0.8: 0 (and 1 cut by things standing there); body painted: 45 -> 0 chevrons, most 0.129 -> 0.004
+        RK way chevron (decal) at (-31.00, -9.97, 22.21), pitch 0: floor 0.154 (whole with 0.2 m over the line), body 0.093 -> 0
+PASS  Mid_2-6_PortraitGallery: 81 chevrons measured (81 with a floor to compare); floor kept 0.977 on average, least 0.52, under 0.8: 0 (and 3 cut by things standing there); body painted: 81 -> 0 chevrons, most 0.135 -> 0.021
+        PG way chevron (decal) at (-1.73, 0.03, 17.40), pitch 0: floor 0.52 (whole with 0.3 m over the line), body 0.088 -> 0
+        PG way chevron (decal) at (12.50, 6.03, 69.00), pitch 0: floor 0.796 (whole with 0.5 m over the line), body 0.085 -> 0
+        PG way chevron (decal) at (10.70, 9.53, 74.00), pitch 0: floor 0.616 (whole with 0.25 m over the line), body 0.09 -> 0.002
+ALL PASS, 66.116 s
