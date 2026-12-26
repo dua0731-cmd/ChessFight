@@ -99,7 +99,7 @@ Shader "ChessFight/Royal Wardrobe/Lit"
             float4 _RwTune;             // x: the bounced light's strength (0: no pictures), y: how much darker nooks dull a reflection, z: velvet, w: jewels
             float4 _RwRobeWay, _RwRobeLight; // the lamp for the robe on the ironing board and its irons: the way to it (world), w: how much less they take of the chandeliers; what falls from it (rgb), a: lit
             float4 _RwCloth;            // the robe on the ironing board, x: more sheen on a fold's crest, y: how dark its foot is; freshly ironed, z: how much of the room it mirrors, w: how much paler it is
-            float4 _RwCrest;            // rgb: how much warmer the sheen on a fold's crest is than the cloth
+            float4 _RwWarm;             // rgb: what red velvet's own colour is multiplied with where its pile catches the light
             float _RwHigh;              // above this height (world) a light is a chandelier
 
             // Lit's own, and in the place of the probes' light, which this room has no use for, how the robe's cloth lies there (RoyalWardrobeRobe.dye).
@@ -291,7 +291,7 @@ Shader "ChessFight/Royal Wardrobe/Lit"
                     foot = saturate(1.0h - input.vertexSH.r * 2.0h);
                     satin = input.vertexSH.g * saturate(kind.x * 1.5h);     // its velvet, not its gold
                     surface.normalTS = lerp(surface.normalTS, half3(0.0, 0.0, 1.0), 0.7h * satin);
-                    surface.albedo *= 1.0h + satin * (half)_RwCloth.w;
+                    surface.albedo *= (1.0h + satin * (half)_RwCloth.w) * lerp(half3(1.0, 1.0, 1.0), (half3)_RwWarm.rgb, saturate(crest * kind.x * 1.5h + satin));
                     surface.smoothness = lerp(surface.smoothness, 0.62h, satin);
                 }
 
@@ -306,9 +306,10 @@ Shader "ChessFight/Royal Wardrobe/Lit"
 
                 Skin skin;
                 half away = 1.0h - facing;
-                // the ends of a pile's threads are paler than its depth
+                // The ends of a pile's threads are paler than its depth; red ones turn salmon there, as in the concept art, not pink.
+                half most = max(surface.albedo.r, 0.01h), red = saturate(1.2h - 4.0h * surface.albedo.g / most) * saturate(2.5h - 2.5h * surface.albedo.b / most);
                 skin.velvet = lerp(surface.albedo, sqrt(surface.albedo), 0.5h) * (kind.x * away * away * away * (half)_RwTune.z * (1.0h + crest * (half)_RwCloth.x) * (1.0h - 0.7h * satin));
-                skin.velvet *= lerp(half3(1.0, 1.0, 1.0), (half3)_RwCrest.rgb, crest);
+                skin.velvet *= lerp(half3(1.0, 1.0, 1.0), (half3)_RwWarm.rgb, red);
                 skin.most = rcp(max(_SpecColor.x * _SpecColor.x, 0.01h));
                 // enamel (.2) has only a stone's clear skin: no light from behind comes through it, as it does through stones (1) and pearls (.3)
                 skin.inside = sqrt(surface.albedo) * (kind.y * smoothstep(0.2h, 0.28h, kind.y) * facing * (half)_RwTune.w);

@@ -42,7 +42,7 @@ namespace ChessFight.PawnRush
         static readonly int TuneId = Shader.PropertyToID("_RwTune"), ToRoomId = Shader.PropertyToID("_RwToRoom"), HighId = Shader.PropertyToID("_RwHigh"),
                             RobeWayId = Shader.PropertyToID("_RwRobeWay"), RobeLightId = Shader.PropertyToID("_RwRobeLight"), ShadeId = Shader.PropertyToID("_RwShade"),
                             AirId = Shader.PropertyToID("_RwAir"), PolishId = Shader.PropertyToID("_RwPolish"), ClothId = Shader.PropertyToID("_RwCloth"),
-                            StreakId = Shader.PropertyToID("_RwStreak"), CrestId = Shader.PropertyToID("_RwCrest");
+                            StreakId = Shader.PropertyToID("_RwStreak"), WarmId = Shader.PropertyToID("_RwWarm");
 
         [Header("The place")]
         public float bounce = 1f, bounceColour = 1f;          // the light the room gives back, as it was reckoned; how much of its colour it keeps
@@ -53,11 +53,11 @@ namespace ChessFight.PawnRush
         public float velvet = 2.2f, jewels = 1.6f;
         public float floorGlint = 1.8f, woodGlint = .4f;      // how bright all lamps' highlights together get at most, on a polished floor and on wood and paint
         public float floorBlur = .5f, floorMirror = 1.6f;     // how blurred a floor shows the room, and how strongly
-        public float streak = 6f, streakLong = .35f, streakWide = .05f; // a closet lamp's streak on a polished floor: how bright, how far it runs toward the camera, how wide it is
+        public float streak = 9f, streakLong = .45f, streakWide = .06f; // a closet lamp's streak on a polished floor: how bright, how far it runs toward the camera, how wide it is
         // the robe on the ironing board (RoyalWardrobeRobe.dye): how much more sheen a fold's crest has, how dark its foot is; how much of the room
         // the freshly ironed velvet mirrors, how much paler it is
-        public float robeCrest = 1.8f, robeFoot = .7f, robeSatin = .2f, robePale = 1.2f;
-        public float crestRed = 1.2f, crestGreen = 1.5f, crestBlue = 1f; // the concept art's folds are wine in their depth and salmon on their crests, not a paler wine
+        public float robeCrest = 2.2f, robeFoot = .7f, robeSatin = .2f, robePale = 1.2f;
+        public float warmRed = 1.15f, warmGreen = 1.5f, warmBlue = .78f; // red velvet where its pile catches the light: salmon, not a paler red, which looks pink
         public float ambientScale = .9f, ambientNeutral = .5f; // without the reckoned light only
         public float sunScale = 0f, flatSunScale = 1f;        // with the upgrade off the pieces' flat look is lit by the sun alone
 
@@ -400,7 +400,7 @@ namespace ChessFight.PawnRush
             Shader.SetGlobalVector(PolishId, new Vector4(floorGlint, woodGlint, floorBlur, floorMirror));
             Shader.SetGlobalVector(StreakId, new Vector4(1f / Mathf.Max(streakLong, .01f), 1f / Mathf.Max(streakWide, .01f), streak, 0f));
             Shader.SetGlobalVector(ClothId, new Vector4(robeCrest, robeFoot, robeSatin, robePale));
-            Shader.SetGlobalVector(CrestId, new Vector4(crestRed, crestGreen, crestBlue, 0f));
+            Shader.SetGlobalVector(WarmId, new Vector4(warmRed, warmGreen, warmBlue, 0f));
             if (reckoned)
             {
                 glow.Show();
