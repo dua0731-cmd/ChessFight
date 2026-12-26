@@ -1,7 +1,7 @@
 """Royal jewel workshop material library into Unity, without the editor (R1123, 12-22; the menagerie's
 rm_unity_materials.py for jw_kit.SLOTS).
 
-    blender -b --factory-startup --python jw_unity_materials.py
+    blender -b --factory-startup --python jw_unity_materials.py [-- sand,dust]      (named: only those slots' materials, no textures)
 
 Through the carriage yard's writer, GUIDs fixed by the path (a rerun overwrites the files and keeps the .meta files):
   Assets/Art/RoyalJewelWorkshop/Textures/JW_<Name>_Albedo.png / _Normal.png + .meta
@@ -27,6 +27,12 @@ SLOTS_CS = "Assets/Scripts/PawnRush/RoyalJewelWorkshopDressing.Slots.cs"
 BIG = {"JW_Stone", "JW_Floor", "JW_Marble", "JW_Gold", "JW_Brass", "JW_Steel", "JW_Water", "JW_Whetstone", "JW_GemDust", "JW_Mesh"}
 BUMP = {"gold": .4, "carpet": .5, "water": .6}
 SEE = {"glass": .16, "prism": .7}
+GEMS = "Assets/Resources/RoyalJewelWorkshopFx/Gems"
+# 12-25: the raw crystals and the bins' dust have shaders of their own (light goes into them; grains that glint): how much is seen through
+RAW = {"raw_rose": .55, "raw_amethyst": .55, "raw_aqua": .55, "raw_clear": .62, "raw_citrine": .55}
+# 12-25: lit from within (linear): the lamps' globes, and the ceiling stones where JewelGem.shader does not run
+GLOW = {"lamp": (2.6, 2.05, 1.35), "sunstone": (.55, .50, .40)}
+MATT = {"crownvelvet"}             # 12-26: cloth that mirrors nothing (the hall's light greyed its red)
 KEYS = "  m_ValidKeywords:\n  - _NORMALMAP\n  - _SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A\n"
 
 
@@ -78,6 +84,20 @@ def constant_smoothness(text, v):
     return swap(swap(text, "_SmoothnessTextureChannel: 1", "_SmoothnessTextureChannel: 0"), "    - _Smoothness: 1\n", "    - _Smoothness: %g\n" % round(v, 3))
 
 
+def own_shader(text, name, **floats):
+    """The same material on a shader of the workshop's own (its .meta made once, Tools/Generators/mkmeta.py's guid)."""
+    guid = open(os.path.join(ROOT, GEMS, name + ".shader.meta"), encoding="utf-8").read().split("\n")[1].split()[1]
+    text = swap(swap(text, ru.LIT_GUID, guid), KEYS, "  m_ValidKeywords: []\n")
+    text = swap(text, "    - _BumpScale: 1\n", "    - _BumpScale: %g\n" % floats.pop("_BumpScale"))
+    return swap(text, "    m_Floats:\n", "    m_Floats:\n" + "".join("    - %s: %g\n" % kv for kv in floats.items()))
+
+
+def glowing(text, rgb):
+    text = swap(text, "  m_ValidKeywords: []\n", "  m_ValidKeywords:\n  - _EMISSION\n") if "  m_ValidKeywords: []\n" in text else swap(text, "  m_ValidKeywords:\n", "  m_ValidKeywords:\n  - _EMISSION\n")
+    text = swap(text, "  m_LightmapFlags: 4\n", "  m_LightmapFlags: 2\n")
+    return swap(text, "    - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}\n", "    - _EmissionColor: {r: %g, g: %g, b: %g, a: 1}\n" % rgb)
+
+
 def see_through(text, keys):
     text = swap(text, keys, "  m_ValidKeywords:\n%s  - _SURFACE_TYPE_TRANSPARENT\n" % ("  - _NORMALMAP\n" if "_NORMALMAP" in keys else ""))
     text = swap(text, "  m_CustomRenderQueue: -1\n", "  m_CustomRenderQueue: 3000\n")
@@ -89,7 +109,7 @@ def see_through(text, keys):
     return text
 
 
-def main():
+def main(only=()):
     info = {}
     for f in ("jw_textures.json", "jw_extra.json"):
         info.update(json.load(open(os.path.join(k.LIB, f), encoding="utf-8")))
@@ -101,14 +121,17 @@ def main():
         if key == "sky":                                   # the pictures' own background
             continue
         asset = tile if tile and key not in BUMP and key != "slab" or key in ("gold", "water") else None
-        asset = {"slab": "JW_Marble", "carpet": "JW_Carpet"}.get(key, asset or tile or "JW_" + key.capitalize())
+        asset = {"slab": "JW_Marble", "carpet": "JW_Carpet", "sand": "JW_GemSand", "sunstone": "JW_Sunstone"}.get(key, asset or tile or "JW_" + key.capitalize())
         rows[key] = asset
-        if key == "slab":
+        if key == "slab" or only and key not in only:
             continue
         if tile:
             s = info[tile]
             if tile not in g:
                 size = 1024 if tile in BIG else 512
+                if only:                                    # the textures stand already
+                    g[tile] = [open(os.path.join(ROOT, "%s/%s_%s.png.meta" % (TEX, tile, q)), encoding="utf-8").read().split("\n")[1].split()[1] for q in ("Albedo", "Normal")]
+            if tile not in g:
                 g[tile] = [texture(tile, q, size, bool(s.get("cutout"))) for q in ("Albedo", "Normal")]
             text = ru.material(asset, *g[tile], s["tile"], s["metallic"])
             if key in BUMP:
@@ -116,6 +139,10 @@ def main():
             if key in k.TINT:
                 lin = k.TINT[key]
                 text = colour(text, [c * 12.92 if c <= .0031308 else 1.055 * c ** (1 / 2.4) - .055 for c in lin])
+            if key == "sand":
+                text = own_shader(text, "JewelSand", _BumpScale=.7, _Glint=1.6, _Grain=22)
+            if key in RAW:
+                text = own_shader(text, "JewelRaw", _BumpScale=.35, _Clear=RAW[key], _Mirror=.09, _Near=32)
             if s.get("cutout"):
                 text = swap(text, KEYS, "  m_ValidKeywords:\n  - _ALPHATEST_ON\n  - _NORMALMAP\n")
                 text = swap(swap(text, "  m_CustomRenderQueue: -1\n", "  m_CustomRenderQueue: 2450\n"), "    RenderType: Opaque\n", "    RenderType: TransparentCutout\n")
@@ -128,6 +155,11 @@ def main():
             text = colour(constant_smoothness(text, 1 - rough), rgb, SEE.get(key, 1.0))
             if key in SEE:
                 text = see_through(text, "  m_ValidKeywords: []\n")
+            if key in MATT:
+                text = swap(text, "  m_ValidKeywords: []\n", "  m_ValidKeywords:\n  - _ENVIRONMENTREFLECTIONS_OFF\n  - _SPECULARHIGHLIGHTS_OFF\n")
+                text = swap(swap(text, "_EnvironmentReflections: 1", "_EnvironmentReflections: 0"), "_SpecularHighlights: 1", "_SpecularHighlights: 0")
+        if key in GLOW:
+            text = glowing(text, GLOW[key])
         rel = "%s/%s.mat" % (MAT, asset)
         ru.write(rel, text)
         if not os.path.exists(os.path.join(ROOT, rel + ".meta")):
@@ -147,4 +179,4 @@ def main():
     print("JW_SLOTS", len(rows))
 
 
-main()
+main(sys.argv[sys.argv.index("--") + 1].split(",") if "--" in sys.argv else ())

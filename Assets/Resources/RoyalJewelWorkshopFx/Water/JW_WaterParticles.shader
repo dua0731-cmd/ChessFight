@@ -32,6 +32,7 @@ Shader "ChessFight/Jewel Water Particles"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "JW_WaterCommon.hlsl"
+            #include "../JewelSun.hlsl"
 
             StructuredBuffer<JW_Particle> _Particles;
             CBUFFER_START(UnityPerMaterial)
@@ -86,6 +87,7 @@ Shader "ChessFight/Jewel Water Particles"
                 }
                 o.positionCS = TransformWorldToHClip(posWS);
                 Light sun = GetMainLight(TransformWorldToShadowCoord(centre));
+                sun.shadowAttenuation *= JW_SunIn(centre, 2).g;      // only where the glass lets it in
                 half shadow = sun.shadowAttenuation;
                 half3 air = SampleSH(half3(0, 1, 0));
                 half through = pow(saturate(dot(-V, sun.direction)), 5);

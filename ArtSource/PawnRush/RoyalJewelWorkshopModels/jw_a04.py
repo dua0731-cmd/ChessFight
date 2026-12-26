@@ -20,15 +20,19 @@ def xbrace(b, p, q, wd, t, slot="steel"):
 
 # ------------------------------------------------------------------ rails (A04 2)
 
-def rails(b, x0, x1, gauge=.6, h=.04, step=.9):
+def rails(b, x0, x1, gauge=.6, h=.04, step=.9, pads=False):
     """Two steel rails with brass clips let into the floor (tops h over it), on marble sleepers flush with the deck.
-    The track runs along x at y 0; the rail heads at y +-gauge. Over .1 high they show their whole I section (A04 2)."""
+    The track runs along x at y 0; the rail heads at y +-gauge. Over .1 high they show their whole I section (A04 2).
+    pads: a short pad under each rail in place of a sleeper across (a wide track)."""
     n = max(1, round((x1 - x0) / step))
     full = h > .1
     for i in range(n):
         x = x0 + (x1 - x0) * (i + .5) / n
         if full:
             b.span((x - .30, -gauge - .5, -.24), (x + .30, gauge + .5, 0), "marble", .035)
+        elif pads:
+            for sg in (-1, 1):
+                b.span((x - .17, sg * gauge - .205, -.02), (x + .17, sg * gauge + .205, .018), "marble", .012, ("-z",))
         else:
             b.span((x - .19, -gauge - .34, -.02), (x + .19, gauge + .34, .018), "marble", .012, ("-z",))
         for sg in (-1, 1):
@@ -52,6 +56,9 @@ def rails(b, x0, x1, gauge=.6, h=.04, step=.9):
 
 # ------------------------------------------------------------------ the cart (A04 1) and its stone (A04 3)
 
+RAIL_H, BLADE_D, BLADE_Z = .04, 2.6, 1.7                # the rails' heads over the deck; the saw's blade and its middle
+SAW_IN = .05                                            # how far before the wall that middle is (= the builder's saw)
+
 def wheel(b, x, y, z, r, wd=.16, slot="steel"):
     """A spoked cart wheel (A04 1), its axle along y: a steel tyre with a flange, eight spokes, a brass hub."""
     b.ring((x, y, z), (0, 1, 0), r * .90, r * .10, "sawsteel", 28, 6, (1, 1))
@@ -67,24 +74,28 @@ def wheel(b, x, y, z, r, wd=.16, slot="steel"):
 
 def cart(b, LX=5.0, LY=3.0, top=3.4, post=.30, stone=True, clear=.7, stop=2.6, shalf=2.05, sdep=1.8):
     """The gantry on wheels: four steel posts on two wheeled sills, a braced head with brass corner plates, the stone slung
-    under it on chains. Local: x = the way it runs, y across, z 0 = the deck. The way under the stone stays clear."""
+    under it on chains. Local: x = the way it runs, y across, z 0 = the deck. The way under the stone stays clear.
+    12-25 (the user, over a picture of it at the saw: "여기 부분 이상해서 자연스럽게 고쳐"): the braces ended in the air beside the
+    posts, the sills ran 12 cm into the wall, the wheels stood beside the rails, the chains hung beside the sling's eyes and
+    the saw's end was barred where the blade comes in. It carries its own shoes now, and its +x end is open for the blade."""
     X, Y = LX * .5, LY * .5
-    r = .30
+    r = .29
+    zw = RAIL_H + r                                     # the wheels run on the rails' heads
     for sy in (-1, 1):
         y = sy * (Y - post * .5)
         # sill just over the wheels at the ends only (nothing to trip on between the posts)
         for sx in (-1, 1):
             x = sx * (X - post * .5)
-            b.box((x - sx * .22, y, r * 2.55), (.98, post * .92, .24), "steel", .03)
+            b.box((x - sx * .315, y, r * 2.55), (.87, post * .92, .24), "steel", .03)
             for q in (-1, 1):
-                b.box((x - sx * .22, y + q * post * .44, r * 2.55), (.80, .04, .15), "brass", .012)
+                b.box((x - sx * .315, y + q * post * .44, r * 2.55), (.70, .04, .15), "brass", .012)
                 for g in (-1, 0, 1):
-                    bolt(b, (x - sx * .22 + g * .30, y + q * post * .505, r * 2.55), .03, (0, q, 0), "steel")
+                    bolt(b, (x - sx * .315 + g * .26, y + q * post * .505, r * 2.55), .03, (0, q, 0), "steel")
             b.box((x - sx * .70, y, r * 2.55), (.10, post * 1.02, .28), "brass", .025)
-            wheel(b, x - sx * .22, y, r, r, .13)
+            wheel(b, x - sx * .25, y, zw, r, .13)
             for q in (-1, 1):                              # the guard the axle turns in
-                b.box((x - sx * .22, y + q * .115, r * 1.55), (.20, .035, r * 1.7), "steel", .01)
-                b.cyl((x - sx * .22, y + q * .10, r), (x - sx * .22, y + q * .145, r), .085, "brass", 14, .01)
+                b.box((x - sx * .25, y + q * .115, r * 1.62), (.20, .035, r * 1.7), "steel", .01)
+                b.cyl((x - sx * .25, y + q * .10, zw), (x - sx * .25, y + q * .145, zw), .085, "brass", 14, .01)
             b.box((x, y, (top + r * 2.2) * .5), (post * .82, post * .82, top - r * 2.2), "steel", .03)
             for q in (-1, 1):
                 b.box((x + q * post * .42, y, (top + r * 2.8) * .5), (.03, post * .34, top - r * 4), "brass", .008)
@@ -104,24 +115,41 @@ def cart(b, LX=5.0, LY=3.0, top=3.4, post=.30, stone=True, clear=.7, stop=2.6, s
             for q in (-1, 1):
                 for g in (-1, 1):
                     bolt(b, (a, y + q * post * .25, top - .36 + g * .13), .032, (0, q, 0))
-        for sx in (-1, 1):                              # knee braces
-            xbrace(b, (sx * (X - post), y, top - 1.45), (sx * (X - post - .72), y, top - .70), .13, .12)
-            b.box((sx * (X - post - .74), y, top - .70), (.24, post * .8, .12), "brass", .02)
+        for sx in (-1, 1):                              # knee braces, from a shoe on the post to a shoe under the head
+            xi, zi, zo, run = X - post * .91, top - 1.52, top - .72, .80
+            xbrace(b, (sx * (xi + .06), y, zi - .06), (sx * (xi - run - .06), y, zo + .06), .13, .12)
+            b.box((sx * (xi - .02), y, zi - .02), (.07, post * .86, .40), "brass", .018)
+            b.box((sx * (xi - run + .02), y, zo - .02), (.40, post * .86, .07), "brass", .018)
+            for q in (-1, 1):
+                bolt(b, (sx * (xi - .055), y + q * .085, zi - .15), .030, (-sx, 0, 0), "steel")
+                bolt(b, (sx * (xi - .055), y + q * .085, zi + .11), .030, (-sx, 0, 0), "steel")
+                bolt(b, (sx * (xi - run - .11), y + q * .085, zo - .055), .030, (0, 0, -1), "steel")
+                for u in (.20, .80):                    # a pin through each end of the brace
+                    p = Vector((sx * (xi - run * u), y, zi + (zo - zi) * u))
+                    bolt(b, (p.x, y + q * .058, p.z), .034, (0, q, 0))
     for sx in (-1, 0, 1):
         b.box((sx * (X - post * .5), 0, top - .10), (.22, LY - post, .19), "steel", .025)
-        if sx:
+        if sx < 0:
             b.box((sx * (X - post * .5), 0, top - .62), (.18, LY - post, .16), "steel", .025)
             for q in (-1, 1):
                 xbrace(b, (sx * (X - post * .5), 0, top - .16), (sx * (X - post * .5), q * (Y - post), top - .58), .08, .08)
+        elif sx:                                        # the saw's end: a yoke, open in the middle where the blade comes in
+            x = X - post * .5
+            for q in (-1, 1):
+                b.box((x, q * (Y - post + .42) * .5, top - .62), (.18, Y - post - .42 + .04, .16), "steel", .025)
+                b.box((x, q * .47, top - .36), (.15, .12, .60), "steel", .02)
+                b.box((x, q * .46, top - .62), (.21, .10, .20), "brass", .02)
+                bolt(b, (x - .105, q * .46, top - .62), .034, (-1, 0, 0), "steel")
+                xbrace(b, (x, q * .52, top - .16), (x, q * (Y - post), top - .56), .08, .08)
     for sx in (-1, 1):                                  # the winch drums the chains come off
-        x = sx * shalf * .62
+        x = sx * shalf * .55                            # over the sling's own eyes
         b.cyl((x, -LY * .5 + post, top - .28), (x, LY * .5 - post, top - .28), .15, "brass", 20, .02)
         for sy in (-1, 1):
             b.cyl((x, sy * sdep * .34 - .05, top - .28), (x, sy * sdep * .34 + .05, top - .28), .23, "brass", 20, .02)
             if stone:
                 b.chain((x, sy * sdep * .34, top - .46), (x, sy * sdep * .34, stop + .06), "brass", .17, .026, 5, 8)
     if stone:
-        slung_stone(b, 0, 0, clear, stop, shalf, sdep)
+        slung_stone(b, 0, 0, clear, stop, shalf, sdep, kerf=(X - .05, BLADE_Z, BLADE_D * .5 + .035, .075))
 
 
 def rock(b, c, size, slot, seed=1, n=7, rough=.13, flat=None, box=.62):
@@ -177,10 +205,65 @@ def rock(b, c, size, slot, seed=1, n=7, rough=.13, flat=None, box=.62):
                     b.face([f[0], f[2], f[3]], slot, [uv[0], uv[2], uv[3]])
 
 
-def slung_stone(b, x, y, z0, z1, hx, dy, seed=4, sawn=1):
-    """The raw aqua block in its sling: rough all round, the face the saw meets (+x when sawn = 1) cut flat."""
+def kerfed(b, build, c, r, half):
+    """What build(b) makes with the saw's cut in it: a disc of radius r round c (x, z) in the xz plane, 2 half wide in y."""
+    import bpy
+    one = k.B()
+    one.M = b.M.copy()
+    build(one)
+    one.bm.normal_update()
+    me = bpy.data.meshes.new("whole")
+    one.bm.to_mesh(me)
+    cut = k.B()
+    n = 72
+    ring = [(c[0] + r * math.cos(2 * math.pi * i / n), c[1] + r * math.sin(2 * math.pi * i / n)) for i in range(n)]
+    lo, hi = [cut._v((x, -half, z)) for x, z in ring], [cut._v((x, half, z)) for x, z in ring]
+    s = one.slots[0]
+    cut.face(lo, s, [(x * .10, z * .10) for x, z in ring])
+    cut.face(hi[::-1], s, [(x * .10 + .31, z * .10) for x, z in ring[::-1]])
+    for i in range(n):
+        j = (i + 1) % n
+        cut.face([lo[j], lo[i], hi[i], hi[j]], s, [(i * .01 + .01, 0), (i * .01, 0), (i * .01, half * .2), (i * .01 + .01, half * .2)])
+    import bmesh
+    bmesh.ops.recalc_face_normals(cut.bm, faces=cut.bm.faces[:])
+    mc = bpy.data.meshes.new("cut")
+    cut.bm.to_mesh(mc)
+    a, d = bpy.data.objects.new("whole", me), bpy.data.objects.new("cut", mc)
+    for o in (a, d):
+        bpy.context.scene.collection.objects.link(o)
+    m = a.modifiers.new("cut", "BOOLEAN")
+    m.operation, m.solver, m.object = "DIFFERENCE", "MANIFOLD", d      # (EXACT left this stone whole, without a word)
+    dg = bpy.context.evaluated_depsgraph_get()
+    out = bpy.data.meshes.new_from_object(a.evaluated_get(dg), preserve_all_data_layers=True, depsgraph=dg)
+    full, less = one.bm.calc_volume(), bmesh.new()
+    less.from_mesh(out)
+    assert less.calc_volume() < full - .02, "the saw's cut is not in the stone"
+    less.free()
+    was = len(b.bm.faces)
+    b.bm.from_mesh(out)
+    b.bm.faces.ensure_lookup_table()
+    si = b._s(s)
+    for f in b.bm.faces[was:]:
+        f.material_index, f.smooth = si, True
+        f[b.done] = 1
+    for o in (a, d):
+        bpy.data.objects.remove(o)
+    for x in (me, mc, out):
+        bpy.data.meshes.remove(x)
+    one.bm.free()
+    cut.bm.free()
+
+
+def slung_stone(b, x, y, z0, z1, hx, dy, seed=4, sawn=1, kerf=None):
+    """The raw aqua block in its sling: rough all round, the face the saw meets (+x when sawn = 1) cut flat.
+    kerf: (x, z, radius, half width) of the cut the blade stands in when the cart is at the saw."""
     H, cz = z1 - z0, (z0 + z1) * .5
-    rock(b, (x, y, cz), (hx * 2.06, dy, H), "raw_aqua", seed, 13, .16, ("+x" if sawn > 0 else "-x"), .72)
+    def lump(o):
+        rock(o, (x, y, cz), (hx * 2.06, dy, H), "raw_aqua", seed, 13, .16, ("+x" if sawn > 0 else "-x"), .72)
+    if kerf:
+        kerfed(b, lump, kerf[:2], kerf[2], kerf[3])
+    else:
+        lump(b)
     for sx in (-1, 1):                                  # the sling: a brass strap all round, twice
         xx = x + sx * hx * .55
         ry, rz = dy * .5 + .015, H * .5 + .02
@@ -230,8 +313,9 @@ def saw_blade(b, D=2.6, t=.07, teeth=36):
 
 def saw_house(b, half=2.02, h=3.92, d=.30):
     """The saw's place in the wall: a marble frame wide and high enough for the cart's end to run into (its clear opening
-    is 1.56 a side, 3.46 high), the dark slot behind the blade, the riveted brass hood over the blade's top (A04 1) on two
-    arms off the lintel. The wall at y 0, the room at -y; the blade's axle runs along y at z 1.7."""
+    is 1.56 a side, 3.46 high). The wall at y 0, the room at -y. The blade stands along the cart's way (12-25; it stood across
+    it and spun like a coin): its axle is in the wall, SAW_IN before it, and the blade comes out of a brass-lipped slot, under a
+    short riveted guard, over a basin for what it grinds off."""
     op, oh = 1.56, 3.46
     for sg in (-1, 1):
         a, c = sorted((sg * op, sg * half))
@@ -244,44 +328,48 @@ def saw_house(b, half=2.02, h=3.92, d=.30):
     b.span((-half, -d, oh), (half, 0, h - .22), "marble", .03, ("+y",))
     b.span((-half - .04, -d - .05, h - .24), (half + .04, 0, h - .10), "brass", .035, ("+y",))
     b.span((-half - .09, -d - .12, h - .11), (half + .09, 0, h + .06), "marble", .035, ("+y",))
+    # the back: a steel plate in a brass frame, riveted, the slot in its middle
     b.quad([(-op, -.012, 0), (op, -.012, 0), (op, -.012, oh), (-op, -.012, oh)], "steel")
-    b.quad([(-.30, -.02, .1), (.30, -.02, .1), (.30, -.02, oh - .1), (-.30, -.02, oh - .1)], "dark")
+    zc, R, s = BLADE_Z, BLADE_D * .5, .11
+    lo, hi = zc - R - .10, zc + R + .10
+    b.quad([(-s, -.02, lo), (s, -.02, lo), (s, -.02, hi), (-s, -.02, hi)], "dark")
     for sg in (-1, 1):
-        b.span((sg * .36 - .06, -.05, .06), (sg * .36 + .06, 0, oh - .06), "brass", .015, ("+y",))
-        b.span((sg * 1.0 - .04, -.04, .06), (sg * 1.0 + .04, 0, oh - .06), "brass", .012, ("+y",))
-    # hood: a sheet over the teeth, a lip down each face, rivets, a red enamel line; within +-.95 so the cart's sides pass
-    R, a0, a1 = 1.40, 47, 133
-    y0, y1 = -.62, -.30
-    w.strap(b, arc(0, 1.7, R, a0, a1, 18), y0, y1, .05, "brass")
-    for yy, fl in ((y0, 1), (y1, -1)):
-        ring = []
-        for q in range(19):
-            t = math.radians(a0 + (a1 - a0) * q / 18)
-            ring.append((math.cos(t), math.sin(t)))
-        for (c0, s0), (c1, s1) in zip(ring, ring[1:]):
-            for r0, r1, sl, o in ((R - .32, R + .02, "brass", 0),):
-                f = [(c0 * r0, yy + o, 1.7 + s0 * r0), (c0 * r1, yy + o, 1.7 + s0 * r1), (c1 * r1, yy + o, 1.7 + s1 * r1), (c1 * r0, yy + o, 1.7 + s1 * r0)]
-                b.quad(f[::-1] if fl > 0 else f, sl)
-                b.quad(f if fl > 0 else f[::-1], sl) if sl == "brass" else None
-        if fl > 0:
-            for q in range(9):
-                t = math.radians(a0 + 4 + (a1 - a0 - 8) * q / 8)
-                bolt(b, (math.cos(t) * (R - .06), yy, 1.7 + math.sin(t) * (R - .06)), .035, (0, -1, 0), "steel")
-        w.strap(b, arc(0, 1.7, R - .32, a0, a1, 18), yy - .018, yy + .018, .035, "brass")
-        w.strap(b, arc(0, 1.7, R + .01, a0, a1, 18), yy - .03, yy + .03, .06, "brass")
-    for a in (a0, 90, a1):                                  # the hood's riveted end plates and its joint
-        with b.at(move(0, 0, 1.7) @ rot(-a, "Y")):
-            b.box((R - .14, (y0 + y1) * .5, 0), (.44, y1 - y0 + .06, .13), "brass", .02)
-            for g in (0, 1):
-                bolt(b, (R - .04 - g * .18, y0 - .03, 0), .035, (0, -1, 0))
-    for sg in (-1, 1):
-        x = sg * .55
-        z0 = 1.7 + math.sqrt(R * R - x * x) - .02
-        b.span((x - .07, -.53, z0), (x + .07, -.39, oh + .28), "steel", .02)
-        b.span((x - .07, -.53, oh + .10), (x + .07, -.1, oh + .26), "steel", .02)
-        b.span((x - .13, -d - .06, oh + .04), (x + .13, -d + .02, oh + .32), "brass", .02)
+        b.span((sg * (s + .045) - .045, -.075, lo - .09), (sg * (s + .045) + .045, 0, hi + .09), "brass", .015, ("+y",))
+        for i in range(8):
+            bolt(b, (sg * (s + .05), -.075, lo + (hi - lo) * (i + .5) / 8), .024, (0, -1, 0), "steel")
+        # the bearings' cheek plate with the axle's cap showing
+        b.span((sg * .44 - .21, -.05, zc - .46), (sg * .44 + .21, 0, zc + .46), "steel", .02, ("+y",))
+        b.span((sg * .44 - .235, -.032, zc - .49), (sg * .44 + .235, 0, zc + .49), "brass", .01, ("+y",))
+        with b.at(k.axis_z((sg * .44, -.045, zc), (0, -1, 0))):
+            b.lathe([(.165, 0), (.165, .03), (.145, .045), (.105, .045), (.095, .08), (.05, .10), (0, .105)], "brass", 24)
+        for x in (-.15, .15):
+            for z in (-.38, .38):
+                bolt(b, (sg * .44 + x, -.05, zc + z), .032, (0, -1, 0))
+        b.span((sg * 1.02 - .04, -.045, .06), (sg * 1.02 + .04, 0, oh - .06), "brass", .012, ("+y",))
+        for z in (.30, 1.25, 2.15, 3.10):
+            bolt(b, (sg * 1.29, -.012, z), .032, (0, -1, 0))
+    b.span((-s - .09, -.075, hi), (s + .09, 0, hi + .09), "brass", .015, ("+y",))
+    b.span((-s - .09, -.075, lo - .09), (s + .09, 0, lo), "brass", .015, ("+y",))
+    # the guard over the teeth, short: the stone's top and the cart's head pass before and over it
+    G, a0, a1, w_ = R + .10, 66, 93, .135
+    with b.at(move(0, -SAW_IN, zc) @ rot(-90)):                # x' = out into the room, y' = across the blade
+        w.strap(b, arc(0, 0, G, a0, a1, 8), -w_, w_, .04, "brass")
+        for sg in (-1, 1):
+            w.strap(b, arc(0, 0, G - .09, a0, a1, 8), sg * w_ - .014, sg * w_ + .014, .20, "brass")
+            for q in range(3):
+                g = math.radians(a0 + (a1 - a0) * (q + .4) / 3)
+                bolt(b, (math.cos(g) * (G - .08), sg * (w_ + .014), math.sin(g) * (G - .08)), .024, (0, sg, 0), "steel")
+        g = math.radians(a0)
+        with b.at(move(math.cos(g) * (G - .08), 0, math.sin(g) * (G - .08)) @ rot(-a0, "Y")):
+            b.box((0, 0, 0), (.24, w_ * 2 + .07, .06), "brass", .018)
+    # the basin under it: the stone's own dust lies in it
+    b.span((-.40, -.46, 0), (.40, 0, .20), "marble", .03, ("+y",))
+    b.span((-.43, -.49, .19), (.43, 0, .245), "brass", .02, ("+y",))
+    rng = random.Random(7)
+    b.boulder((0, -.22, .235), (.66, .34, .13), "raw_aqua", rng, 26, k.Matrix())
+    for i in range(7):
+        b.boulder((rng.uniform(-.3, .3), rng.uniform(-.40, -.08), .27), (rng.uniform(.05, .10),) * 3, "raw_aqua", rng, 8)
     w.keystone(b, 0, oh - .02, .22, .46, y=-d - .02, d=.10)
-    b.cyl((0, -.30, 1.7), (0, 0, 1.7), .13, "steel", 18, .02)
 
 
 # ------------------------------------------------------------------ grindstones (A04 4)
@@ -320,6 +408,22 @@ def grind_bearing(b, x, y, z, foot, r=.11):
     b.span((x - .12, y - r * 2.9, foot + .06), (x + .12, y + r * 2.9, foot + .12), "brass", .02)
     for sy in (-1, 1):
         b.cyl((x, y + sy * r * 2.6, foot + .11), (x, y + sy * r * 2.6, foot + .175), .05, "brass", 6, .01)
+
+
+def belt_pulley(b, R=.375, groove=.316, wd=.22):
+    """A drive belt's pulley, its axle along local x at the origin (12-25: it turns in Unity, RoyalJewelWorkshopBelts.cs; the
+    belt is laid there too): a flanged rim the belt runs in, five spokes and a bolted hub, open between so that it is seen to turn."""
+    h = wd * .5
+    with b.at(rot(90, "Y")):
+        b.lathe([(groove - .045, -h + .015), (R - .012, -h), (R, -h + .012), (R, -h + .030), (groove, -h + .052), (groove, h - .052), (R, h - .030),
+                 (R, h - .012), (R - .012, h), (groove - .045, h - .015), (groove - .045, -h + .015)], "brass", 40)
+        b.lathe([(.10, -h - .005), (.165, -h - .005), (.175, -h + .008), (.175, h - .008), (.165, h + .005), (.10, h + .005)], "steel", 24)
+    for i in range(5):
+        with b.at(rot(72 * i, "X")):
+            b.box((0, 0, .225), (wd * .42, .062, .14), "brass", .012)
+        for sg in (-1, 1):
+            a = math.radians(72 * i + 36)
+            bolt(b, (sg * (h + .004), .138 * math.cos(a), .138 * math.sin(a)), .020, (sg, 0, 0), "brass")
 
 
 def grind_pier(b, x, y, z0, z1, wx=.42, wy=.62):

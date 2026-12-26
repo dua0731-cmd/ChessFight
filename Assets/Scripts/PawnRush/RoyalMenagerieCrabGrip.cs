@@ -81,8 +81,23 @@ namespace ChessFight.PawnRush
         // sway at that moment counted) and at most TurnMost round from it, at the moment that needs the least step; the body
         // turns the rest and steps out or back the rest (BeachCrab.LungeAt, '뻗기'), both in TurnIn, so the grip point closes
         // right over them; the aim turns at most AimRate deg/s and steps at most LungeRate m/s while it follows. Their lead is
-        // at most LeadMost. After an act it walks RestT before the next strike.
-        public const float AimR = .15f, TurnMost = 25f, TurnIn = .25f, AimRate = 240f, LungeRate = 1f, LeadMost = 1.2f, RestT = .3f;
+        // at most LeadMost (12-25: 1.2 m stopped 0.36 short of a sprinter, 3.6 m/s x 0.43 s). After an act it walks RestT before
+        // the next strike; after a miss it strikes again from AgainT, its claw still on the way back (12-25; it stood 1.4 s).
+        // (TurnIn .25 -> .3 with TurnMost 25 -> 35: round in .25 s its feet could not keep up.)
+        public const float AimR = .15f, TurnMost = 35f, TurnIn = .3f, AimRate = 240f, LungeRate = 1f, LeadMost = 2.2f, RestT = .15f, AgainT = LiftT + AlignT;
+        // 12-25 (the user: "게 판정이 너무 쉬워"): what counts as caught is as it was; the crab goes for them. Measured before:
+        // 4 in 10 who ran for a gap were caught and nobody who jumped, for no claw reached the middle 0.8 m of a gap, nor
+        // anyone in the air. So it sees them from SeeFar before it (on the giraffe's neck) and, for whoever will cross its line
+        // within SoonT in its half of the gap beside it, goes up to AheadMost to meet them and along the file as far as it is
+        // short of them (what is over SideCover to its side), at most SideMost, its body turned up to FaceMost their way; a
+        // spring (NearW, BackW back into its file; 1/s), and never nearer than SideApart to its neighbour's middle.
+        // SideMost is the one number for harder or easier. Caught of those who run straight for a gap, one at a time
+        // (animals/crab/bench): 0.15 -> 63 %, 0.3 -> 71 %, 0.45 -> 84 %.
+        public const float SideMost = .3f, AheadMost = .6f, FaceMost = 15f, SideCover = 1.2f, SideApart = 3.2f, ReachX = 1.15f;
+        public const float SeeFar = 6f, SoonT = 1.4f, NearW = 6f, BackW = 3.5f;
+        // Someone in the air (up or down faster than FliesV within the last FlewT): their neck is taken to fall at FallG
+        // (the pawn's jump: 13.7 up, 15.8 down) until it is NeckStand over the sand, so the claw closes where they come down.
+        public const float NeckStand = .565f, FallG = 14.5f, FliesV = 1.5f, FlewT = .25f, NeckHigh = 1.35f;
         // After a miss the body turns and steps back from MissBackFrom.
         public const float MissBackFrom = .4f;
         // The one set down passes through the crab's own shell this long after.
@@ -193,7 +208,8 @@ namespace ChessFight.PawnRush
         // about the level line square to its reach, so the grip point closes at the neck's height: the walk's lean and bob
         // put it 0.46 .. 0.58 m over the sand, and a real pawn's neck at the game's 120 Hz is 0.54 .. 0.58 m over it. Only
         // the arm turns (the legs stay on the sand). The aim follows the neck's height until LockT, at most RaiseRate deg/s.
-        public const float RaiseMost = 9f, RaiseRate = 60f;
+        // 12-25: up to 30 degrees (9, 60 deg/s until then; down still 9), a claw held up to a neck 1 m over the sand: a jumper's.
+        public const float RaiseMost = 30f, RaiseDown = 9f, RaiseRate = 120f;
 
         public static Vector3 Shoulder(int side) => side == 0 ? ShoulderL : ShoulderR;
 
@@ -218,7 +234,7 @@ namespace ChessFight.PawnRush
             float flat = new Vector2(d.x, d.z).magnitude, r = d.magnitude;
             if (r < 1e-3f) return 0f;
             float a = Mathf.Asin(Mathf.Clamp((h - s.y) / r, -1f, 1f)) - Mathf.Atan2(d.y, flat);
-            return Mathf.Clamp(a * Mathf.Rad2Deg, -RaiseMost, RaiseMost);
+            return Mathf.Clamp(a * Mathf.Rad2Deg, -RaiseDown, RaiseMost);
         }
 
         // ---- a catch (12-22 night): the lift, the shake and the set-down, their whole course fixed as the jaws close
@@ -408,11 +424,13 @@ namespace ChessFight.PawnRush
                 return BodyAt(t) * Quaternion.Inverse(Swaying(Crab, t));
             }
 
-            // The arm: its raise at the shoulder (the strike's, off in 0.5 s; then the strokes'; then the set-down's; then none),
+            // The arm: its raise at the shoulder (the strike's - caught high in the air, down to RaiseDown in the lift -, off in
+            // 0.5 s; then the strokes'; then the set-down's; then none),
             // and each stroke's own width and slant.
             public float RaiseAt(double t)
             {
-                float r = Mathf.Lerp(raise0, raise1, In(t, ShakeAt, ShakeAt + .5));
+                float held = Mathf.Min(raise0, RaiseDown);
+                float r = t < ShakeAt ? Mathf.Lerp(raise0, held, In(t, CaughtAt, ShakeAt)) : Mathf.Lerp(held, raise1, In(t, ShakeAt, ShakeAt + .5));
                 return Mathf.Lerp(r, raise2, In(t, LetAt - .5, LetAt - .05)) * (1f - In(t, LetAt + .1, EndAt));
             }
 

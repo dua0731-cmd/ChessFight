@@ -140,6 +140,9 @@ namespace ChessFight.PawnRush
         public static readonly float[] CartZ = { 49f, 53.5f, 58f };
         public const float CartWEnd = B.StripX0 + CartLen * .5f, CartEEnd = B.HallX1 - CartLen * .5f;
         public const float CartPush = 4.5f, CartKnock = .7f;
+        // What of it is solid, as jw_a04.cart has it: the posts' width; the wheels' trucks (their middle from the cart's, length
+        // and height); the head's depth. CartTouch: how far before a part's west face it pushes one - its own touch, no more.
+        public const float CartPost = .28f, CartWheelX = 2.035f, CartWheelLen = .87f, CartWheelTop = .86f, CartHead = .71f, CartTouch = .1f;
 
         static double CartU(int c, double t) => Mod(t + CartAt[c], CartT);
 
@@ -165,6 +168,9 @@ namespace ChessFight.PawnRush
         // two belts are crossed (With) and run with it. Five go north on the strip, a corner, five go west on the wing.
         public const float StoneD = 3.5f, StoneW = 1.2f, StonePitch = 3.8f, StoneV = 1.2f, TroughD = 1.5f, StoneOver = .2f;
         public const float StepL = .9f, StepOver = .15f, StepDepth = .65f;
+        // R1123 (12-25): how far under its face any water here (the troughs, the vats) takes one: in with a splash, not sunk
+        // through; a foot between a stone and its step (0.17 m under the face at most) stays over it.
+        public const float WaterKill = .3f;
         public const int StoneN = 10, RowSplit = 5;
         public static readonly int[] With = { 2, 7 };
 
@@ -253,9 +259,15 @@ namespace ChessFight.PawnRush
     }
 
     // ① A swinging sieve: this body (its top level with the lips at rest) swings along its line on the clock. Riders are
-    //    carried (an Obstacle is an IMovingSurface). Its ropes are pictures, children of it.
-    public sealed class SwingingSieve : RampartMover
+    //    carried (an Obstacle is an IMovingSurface). Its ropes are pictures, children of it. On top of the clock's swing it
+    //    gives under whoever stands on it (12-25: SieveGive - the one part of its pose that is not the clock's).
+    public sealed class SwingingSieve : RampartMover, IJumpSpringSurface
     {
+        // Off: the clock's swing alone (a switch for comparing).
+        public static bool Gives = true;
+
+        public SieveGive Give { get; } = new SieveGive();
+
         [SerializeField] int line, index;
         [SerializeField] Vector3 along = Vector3.left;   // the line's way (this object's local frame: no turn from the frame)
 
@@ -273,11 +285,26 @@ namespace ChessFight.PawnRush
         {
             offset = along * T.SieveShift(index, time);
             turn = Quaternion.identity;
+            Give.Pose(ref offset, ref turn);        // (as it gives now: a bot that asks for a later time gets this)
         }
+
+        System.Func<Vector3, Vector3> speedAt;
+
+        protected override void FixedUpdate()
+        {
+            base.FixedUpdate();
+            // This step's pose is settled; what the pawns do to it shows in the next one's.
+            if (Gives) Give.Step(transform, StartRotation, speedAt ??= PointVelocity, Time.fixedDeltaTime);
+        }
+
+        // A jump is measured from the floor it leaves, and this one is on its way down under whoever runs to its edge: half the
+        // jumps off it went half as high. It gives that back, so a jump off a sieve is a jump off any floor (the swing is level).
+        public float TakeJumpBonus(Vector3 from) => Gives ? Mathf.Max(0f, -PointVelocity(from).y) : 0f;
     }
 
     // ③ A stone-saw cart: this body (the gantry and the slung stone) runs along its rail on the clock; while it comes west it
-    //    pushes whoever is just west of it towards the lip (once a pass). Built at the loading end (x CartWEnd).
+    //    pushes whoever a post, a wheel or the stone comes against towards the lip (once a pass); one who stands between the
+    //    posts and lower than the stone hangs (knocked down) is passed over (12-25: it pushed all before its whole front). Built at the loading end.
     public sealed class SawCart : RampartMover, IWorkshopPicture
     {
         [SerializeField] int index;
@@ -309,11 +336,21 @@ namespace ChessFight.PawnRush
             if (!T.CartBacking(index, now)) return;
             long round = T.CartRound(index, now);
             if (round != pushedRound) { pushed.Clear(); pushedRound = round; }
+            float x = T.CartX(index, now), side = T.CartDepth * .5f - .15f;
+            foreach (float z in new[] { -side, side })
+            {
+                Push(x - T.CartLen * .5f, 0f, T.CartTop, z, T.CartPost * .5f);                                  // the west posts, on their wheels
+                Push(x + T.CartWheelX - T.CartWheelLen * .5f, 0f, T.CartWheelTop, z, T.CartPost * .5f);         // the east ones' wheels
+            }
+            Push(x - T.CartStoneHalf, T.CartClear + .05f, T.CartStoneTop, 0f, .8f);
+        }
+
+        // Whoever touches the west face at `west` of a part from `low` to `high` over the deck, `half` each side of z.
+        void Push(float west, float low, float high, float z, float half)
+        {
             var parent = transform.parent;
-            float west = T.CartX(index, now) - T.CartLen * .5f;
-            Vector3 centre = parent.TransformPoint(new Vector3(west - .4f, B.SawY + 1f, T.CartZ[index]));
-            Vector3 half = new Vector3(.5f, 1f, T.CartDepth * .5f + .1f);
-            foreach (var actor in WorkshopReach.Actors(centre, half, parent.rotation))
+            Vector3 centre = parent.TransformPoint(new Vector3(west - T.CartTouch * .5f + .05f, B.SawY + (low + high) * .5f, T.CartZ[index] + z));
+            foreach (var actor in WorkshopReach.Actors(centre, new Vector3(T.CartTouch * .5f + .05f, (high - low) * .5f, half), parent.rotation))
             {
                 if (!actor.CanReceiveObstacle || !pushed.Add(actor)) continue;
                 actor.AddObstacleHit(parent.TransformDirection(new Vector3(-T.CartPush, 1.5f, 0f)), T.CartKnock);

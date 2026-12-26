@@ -19,20 +19,23 @@ namespace ChessFight.PawnRush
     }
 
     // R1120 12-22 - the snow over the pavilion and the cart that clears it. The user: "눈 입자 10만개~20만개가 위에서 계속 나와
-    // 눈을 치운다". Pictures only (EaveSnow keeps the knock and its times; nothing is sent):
-    //  - Count grains on the graphics card (IP_Snow.compute / .shader): Falling come down from above without a stop, the rest
-    //    are what the plough rolls before it, throws out along its blade and over the eave behind the cart, and its powder;
+    // 눈을 치운다". 12-26 the user, 17 fps on it: "눈내리게 하지 마 프레임 드랍이 좀 심하고 … 눈 바닥을 입자로 해서 걸을 때도 발자국 남게
+    // 해서 생동감 살려줘": nothing falls any more, the floor is of grains and keeps footprints (RoyalIcePondSnow.Tracks.cs).
+    // Pictures only (EaveSnow keeps the knock and its times; nothing is sent):
+    //  - Count grains on the graphics card (IP_Snow.compute / .shader): what the plough rolls before it, throws out along its
+    //    blade and over the eave behind the cart (the climbers' warning), and its powder;
+    //  - Grains lying on the snow (IP_SnowFloor.shader), from their number and the clock alone;
     //  - the snow lying on the roof (IP_SnowCover.shader): how deep is a function of the place and the cart's angle on the
     //    obstacle clock (IP_SnowCommon.hlsl), so what is cleared is the same on every PC, offline and online.
     // The roof's heights are Resources/RoyalIcePond/Fx/ip_roof_height (baked from the pavilion's model: ip_roof_height.py).
     // The grey curtain "IP falling snow" goes; without compute shaders it stays.
     [DisallowMultipleComponent]
-    public sealed class RoyalIcePondSnow : MonoBehaviour
+    public sealed partial class RoyalIcePondSnow : MonoBehaviour
     {
-        public const int Count = 200_000, Falling = 120_000;
+        public const int Count = 48_000, Grains = 40_000;
         public const float FullDepth = .11f, LongestFrame = 1f / 20f, FarAway = 120f;
         public static readonly Vector2 Wind = new Vector2(.45f, -.3f);     // the pond's north-westerly, sheltered (m/s)
-        const int Stride = 48, MapSide = 320, Around = 720;
+        const int Stride = 48, MapSide = 320, Around = 560;
         const float MapHalf = 6.4f, Eave = 5.33f;
         const string Folder = "RoyalIcePond/Fx/";
         public static bool On = true;
@@ -40,10 +43,10 @@ namespace ChessFight.PawnRush
 
         ComputeShader cs;
         ComputeBuffer flakes;
-        Texture2D roof;
-        Material dots, cover;
-        Mesh dotsMesh, coverMesh;
-        MeshRenderer dotsRenderer, coverRenderer;
+        Texture2D roof, grain;
+        Material dots, cover, floor;
+        Mesh dotsMesh, coverMesh, floorMesh;
+        MeshRenderer dotsRenderer, coverRenderer, floorRenderer;
         int kernel;
         uint frame;
 
@@ -53,8 +56,9 @@ namespace ChessFight.PawnRush
             var compute = Resources.Load<ComputeShader>(Folder + "IP_Snow");
             var spots = Resources.Load<Shader>(Folder + "IP_Snow");
             var lying = Resources.Load<Shader>(Folder + "IP_SnowCover");
+            var ground = Resources.Load<Shader>(Folder + "IP_SnowFloor");
             var heights = Resources.Load<TextAsset>(Folder + "ip_roof_height");
-            if (compute == null || spots == null || lying == null || heights == null || !spots.isSupported || !lying.isSupported ||
+            if (compute == null || spots == null || lying == null || ground == null || heights == null || !spots.isSupported || !lying.isSupported || !ground.isSupported ||
                 !compute.HasKernel("Snow") || !compute.IsSupported(compute.FindKernel("Snow")) || heights.bytes.Length < MapSide * MapSide * 2)
             {
                 Debug.LogWarning("[왕실 얼음 연못 눈] Resources/" + Folder + " 셰이더나 지붕 높이표가 없거나 안 됨: 회색 상자 눈 그대로");
@@ -63,20 +67,20 @@ namespace ChessFight.PawnRush
             var go = new GameObject("IP pavilion snow");
             go.transform.SetParent(sweep, false);
             var s = go.AddComponent<RoyalIcePondSnow>();
-            s.Init(compute, spots, lying, heights.bytes);
+            s.Init(compute, spots, lying, ground, heights.bytes);
             foreach (var r in sweep.GetComponentsInChildren<Renderer>(true))
                 if (r.name == "IP falling snow") r.enabled = false;
-            Debug.Log("[왕실 얼음 연못 눈] 눈 입자 " + Count.ToString("N0") + "개(내리는 눈 " + Falling.ToString("N0") + " · 밀려나는 눈 " + (Count - Falling).ToString("N0") + ")");
+            Debug.Log("[왕실 얼음 연못 눈] 눈 입자 " + Count.ToString("N0") + "개(수레가 미는 눈) + 바닥 눈 알갱이 " + Grains.ToString("N0") + "개");
             return s;
         }
 
-        void Init(ComputeShader compute, Shader spots, Shader lying, byte[] heights)
+        void Init(ComputeShader compute, Shader spots, Shader lying, Shader ground, byte[] heights)
         {
             cs = Instantiate(compute);
             kernel = cs.FindKernel("Snow");
             roof = Roof(heights);
             flakes = new ComputeBuffer(Count, Stride);
-            flakes.SetData(new float[Count * Stride / 4]);          // life 0: the falling ones start all the way down
+            flakes.SetData(new float[Count * Stride / 4]);          // life 0: none yet
             dots = new Material(spots) { name = "IP pavilion snow" };
             dots.SetBuffer("_Flakes", flakes);
             cover = new Material(lying) { name = "IP pavilion snow cover" };
@@ -90,12 +94,20 @@ namespace ChessFight.PawnRush
                 }
                 cover.SetColor("_BaseColor", library.GetColor("_BaseColor"));
             }
+            floor = new Material(ground) { name = "IP pavilion snow floor" };
             cover.SetTexture("_Roof", roof);
-            var all = new Bounds(new Vector3(0f, 5.6f, 0f), new Vector3(15f, 12.6f, 15f));
+            floor.SetTexture("_Roof", roof);
+            grain = GrainMap();
+            cover.SetTexture("_Grain", grain);
+            cover.SetFloat("_GrainPerM", 1f / GrainTile);
+            InitTracks();
+            var all = new Bounds(new Vector3(0f, 2.6f, 0f), new Vector3(15f, 6.6f, 15f));
             dotsMesh = RoyalIcePondSaws.Quads(Count, all, "IP pavilion snow");
             coverMesh = CoverMesh();
-            coverRenderer = Child("IP pavilion snow cover", coverMesh, cover, ShadowCastingMode.On);
+            floorMesh = RoyalIcePondSaws.Quads(Grains, coverMesh.bounds, "IP pavilion snow floor");
+            coverRenderer = Child("IP pavilion snow cover", coverMesh, cover, ShadowCastingMode.Off);     // (the roof under it casts the shadow)
             dotsRenderer = Child("IP pavilion snow grains", dotsMesh, dots, ShadowCastingMode.Off);
+            floorRenderer = Child("IP pavilion snow floor grains", floorMesh, floor, ShadowCastingMode.Off);
             Drive();
             Run(1f / 60f);
         }
@@ -154,12 +166,12 @@ namespace ChessFight.PawnRush
             return t;
         }
 
-        // Rings about the finial, finer in the plough's lane, and a skirt under the last one.
+        // Rings about the finial, fine wherever one walks, and a skirt under the last one.
         static Mesh CoverMesh()
         {
             var radii = new List<float>();
-            for (float r = .35f; r < 3f; r += .12f) radii.Add(r);
-            for (float r = 3f; r < Eave - .02f; r += .055f) radii.Add(r);
+            for (float r = .35f; r < 1f; r += .12f) radii.Add(r);
+            for (float r = 1f; r < Eave - .02f; r += .055f) radii.Add(r);
             radii.Add(Eave);
             int rings = radii.Count + 1, side = Around + 1;
             var v = new Vector3[rings * side];
@@ -186,20 +198,22 @@ namespace ChessFight.PawnRush
         }
 
         // the clock into the shaders
+        static Vector4 Sweep => new Vector4(T.SnowAngle(ObstacleClock.Now) * Mathf.Deg2Rad, 2f * Mathf.PI / T.SnowTurn, T.SnowTurn, T.SnowR);
+
         void Drive()
         {
             double now = ObstacleClock.Now;
-            var sweep = new Vector4(T.SnowAngle(now) * Mathf.Deg2Rad, 2f * Mathf.PI / T.SnowTurn, T.SnowTurn, T.SnowR);
+            var sweep = Sweep;
             // (a clock of its own round: the noise it moves must not see the online clock's size)
             var fall = new Vector4(FullDepth, Wind.x, Wind.y, (float)T.Mod(now, T.SnowTurn * 100.0));
             cover.SetVector("_Sweep", sweep); cover.SetVector("_Fall", fall);
+            floor.SetVector("_Sweep", sweep); floor.SetVector("_Fall", fall);
             cs.SetVector("_Sweep", sweep); cs.SetVector("_Fall", fall);
         }
 
         void Run(float dt)
         {
             cs.SetInt("_Count", Count);
-            cs.SetInt("_Falling", Falling);
             cs.SetInt("_Frame", (int)(frame++ & 0xFFFFFF));
             cs.SetFloat("_FrameDt", dt);
             cs.SetTexture(kernel, "_Roof", roof);
@@ -217,13 +231,14 @@ namespace ChessFight.PawnRush
                 if (!dotsRenderer.isVisible && !coverRenderer.isVisible) return;
                 var eye = Camera.main;
                 bool far = eye != null && (eye.transform.position - transform.position).sqrMagnitude > FarAway * FarAway;
-                if (dotsRenderer.enabled == far) dotsRenderer.enabled = !far;
+                if (dotsRenderer.enabled == far) dotsRenderer.enabled = floorRenderer.enabled = !far;
                 if (far) return;
             }
             Run(dt);
+            Tracks(dt);
         }
 
-        public struct Numbers { public int falling, lying, ploughed, powder, overEave, inTime; }
+        public struct Numbers { public float highest; public int ploughed, powder, overEave, inTime; }
 
         // The grains now (the checks): alive of each kind; of the ploughed ones falling past the eave (climbing height), how
         // many are where EaveSnow knocks climbers off at this moment.
@@ -237,7 +252,8 @@ namespace ChessFight.PawnRush
             {
                 if (data[i + 3] >= data[i + 7]) continue;
                 float kind = data[i + 10];
-                if (kind < .5f) { if (data[i + 11] > .5f) n.lying++; else n.falling++; continue; }
+                n.highest = Mathf.Max(n.highest, data[i + 1]);
+                if (kind < .5f) continue;
                 if (kind > 1.5f) { n.powder++; continue; }
                 n.ploughed++;
                 float x = data[i], y = data[i + 1], z = data[i + 2], r = Mathf.Sqrt(x * x + z * z);
@@ -262,7 +278,8 @@ namespace ChessFight.PawnRush
         void OnDestroy()
         {
             flakes?.Release();
-            foreach (Object o in new Object[] { cs, roof, dots, cover, dotsMesh, coverMesh }) if (o != null) Destroy(o);
+            if (tracks != null) tracks.Release();
+            foreach (Object o in new Object[] { cs, tread, tracks, grain, roof, dots, cover, floor, dotsMesh, coverMesh, floorMesh }) if (o != null) Destroy(o);
         }
     }
 }

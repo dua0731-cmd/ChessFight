@@ -35,6 +35,7 @@ Shader "ChessFight/Jewel Gem"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "JewelEnv.hlsl"
+            #include "../JewelSun.hlsl"
             #define BOUNCES 6
             #define FACETS 128
 
@@ -140,6 +141,7 @@ Shader "ChessFight/Jewel Gem"
                 float F = JW_FresnelIn(saturate(dot(nWS, V)), _Ior.y);
                 half3 mirrored = JW_Seen(posWS + nWS * 0.01, R, _Floor) * _Bright;
                 Light sun = GetMainLight(TransformWorldToShadowCoord(posWS));
+                sun.shadowAttenuation *= JW_SunIn(posWS, 0).g;      // only where the glass lets it in
                 float nh = saturate(dot(nWS, normalize(sun.direction + V)));
                 mirrored += sun.color * sun.shadowAttenuation * pow(nh, 900) * 60;
                 col += mirrored * F;

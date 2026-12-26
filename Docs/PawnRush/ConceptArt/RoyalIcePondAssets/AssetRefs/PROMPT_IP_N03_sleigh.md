@@ -1,0 +1,12 @@
+You are generating an asset reference image for a 3D modeler (it will be turned into ONE 3D model with an image-to-3D tool, then rigged and animated). Use your image generation tool; do NOT write code. Generate exactly ONE image, 1536x1024 landscape. Read no other file and change nothing else. If the image tool asks for a file path, give it the absolute path of the current working directory plus `IP_N03_sleigh.png`; if it saves somewhere else, copy the file unchanged into the current working directory as `IP_N03_sleigh.png`. Never resize, crop or convert. After saving, reply with the path and one line.
+
+Attached image:
+1. IP_A11_christmas_props.png - the third prop is THE SLEIGH of this map: keep its design, colours and materials (cranberry red boards, thick gold rim, simple gold scrollwork on the side, curled gold runners), but make it Santa's own flying sleigh as described here.
+
+STYLE: a stylized 3D family-game model with chunky, softly rounded sculpted forms like carved and painted wood or soft clay, clearly readable big shapes, warm matte painted colours with soft broad shading, no photoreal hair, fur, skin or cloth detail. Thin parts are made thick.
+
+THE OBJECT: Santa's sleigh, EMPTY, nobody in it and nothing in front of it. An open body with a high curled dashboard in front, a clear foot space, then ONE wide padded dark green bench seat with a padded back, fully visible and empty so that a stout figure can be seated on it, and behind the seat back a separate rear tray packed with a closed cream-coloured gift sack and four big wrapped gifts (cranberry, dark green, cream, gold ribbons) that stand above the rim and do not touch the seat. Two thick gold runners, curled up high at the front, joined to the body by four sturdy struts, with clear open white gaps between the body and the runners. One small gold ring at each front corner of the dashboard. No reins, no ropes, no reindeer, no Santa, no snow on it, no lamps, no garlands, nothing hanging loose.
+
+VIEW: 3/4 front view from slightly above, so that the front, one whole side, the seat and both runners are seen; standing level and straight.
+
+PURE WHITE background with only a soft contact shadow, soft even studio light, the whole subject in frame, large, centred, with white space all round. No text, no letters, no labels, no numbers, no arrows, no frame, no second view, no ground, no snow, no glow, no flames, no lit lamps.

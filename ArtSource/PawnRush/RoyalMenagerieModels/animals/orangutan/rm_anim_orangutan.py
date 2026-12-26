@@ -62,7 +62,7 @@ for d in (STILLS, TEXTURES, WORK):
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 SCALE = 7.4        # Tripo's 0.717 m tall -> 5.31 m standing, crotch 1.50: sitting about 4.0 m
 HAND = 2.1         # the hands about the wrists: 0.75 m wide -> 1.58 (the grey box's palm 1.6)
-TRIS = 20000
+TRIS = 32000
 TEX = 2048         # base colour, normal
 TEX_R = 1024       # roughness
 BAKE_SAMPLES = 4
@@ -503,6 +503,36 @@ def unfold(low, hi, limit=35.0, crease=40.0, rounds=6):
     return len(bad)
 
 
+def part_uv_overlaps(low):
+    """A projected piece that lies over itself bakes one spot's colour onto another (12-26: a brown patch on the left
+    cuff's tuft). The faces that do are projected again by themselves, flatter, and all the pieces packed, until none does."""
+    sys.path.append(os.path.normpath(os.path.join(HERE, "..", "elephant")))
+    from rm_anim_elephant import uv_overlaps
+    me = low.data
+
+    def pick(which):
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_mode(type="FACE")
+        bm = bmesh.from_edit_mesh(me)
+        for f in bm.faces:
+            f.select_set(bool(which[f.index]))
+        bmesh.update_edit_mesh(me)
+
+    for turn in range(6):
+        bad = uv_overlaps(me)
+        log("uv: %d faces lying over another" % int(bad.sum()))
+        if not bad.any():
+            return
+        pick(bad)
+        bpy.ops.uv.smart_project(angle_limit=math.radians(25), island_margin=.003, area_weight=0.0, correct_aspect=True,
+                                 scale_to_bounds=False)
+        pick(np.ones(len(bad), bool))
+        bpy.ops.uv.select_all(action="SELECT")
+        bpy.ops.uv.average_islands_scale()
+        bpy.ops.uv.pack_islands(margin=.002, margin_method="FRACTION", rotate=True, shape_method="CONCAVE")
+        bpy.ops.object.mode_set(mode="OBJECT")
+
+
 def make_low(hi):
     """The mesh the game draws: the original decimated to about TRIS (joints, hands and face kept denser), smooth,
     fresh UVs."""
@@ -549,6 +579,7 @@ def make_low(hi):
     bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=.003, area_weight=0.0, correct_aspect=True,
                              scale_to_bounds=False)
     bpy.ops.object.mode_set(mode="OBJECT")
+    part_uv_overlaps(low)
     for p in me.polygons:
         p.use_smooth = True
     low.data.materials.clear()

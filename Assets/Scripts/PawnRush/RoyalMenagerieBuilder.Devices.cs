@@ -81,7 +81,7 @@ namespace ChessFight.PawnRush
                     Strip(at, "RM meat line's groove", T.LineGround(k, r0, .012f), T.LineGround(k, r1, .012f), .35f, Groove);
                     Strip(at, "RM meat line's rope", T.LineGround(k, r0, .03f), T.LineGround(k, r1, .03f), .05f, Iron);
                 }
-                Picture(at, "RM meat line's post", T.P(lb, T.RailR + .45f, .6f), V(.3f, 1.2f, .3f), Wood);
+                Picture(at, "RM meat line's post", T.LineGround(k, T.RailR + .45f, .6f), V(.3f, 1.2f, .3f), Wood);
                 float turnTo = T.LineTurn(k, T.WinchR);
                 Picture(at, "RM winch post", T.LineGround(k, T.WinchR, .8f), V(.5f, 1.6f, .5f), Wood, Quaternion.Euler(0f, lb + turnTo, 0f));
                 var wheel = Root(at, "RM winch wheel " + k, T.LineGround(k, T.WinchR - .45f, 1.3f));
@@ -177,144 +177,189 @@ namespace ChessFight.PawnRush
 
         // ------------------------------------------------------------------ ③ kangaroos at the ha-ha
 
-        // A kangaroo crouched forward, its pouch the low front of its belly, down at the ground (the pouch's colliders are a
-        // floor, a lip and two sides, one pawn's room; drawn as a round pale sack with a dark opening on top that the belly
-        // runs down into).
+        // A kangaroo crouched forward over its open pouch (12-25: the judged pouch is the drawn one's own shape - a bowl and a wall
+        // up to its rim, KangarooPouchShape - on a body of its own that goes with it; the body is capsules round the drawn one as
+        // it sits: rm_roo_check.py's measures). The grey pictures are what is seen without the model.
         static void Kangaroos(CourseBuilder b)
         {
             var at = b.Group("RM ③ kangaroos at the ha-ha");
             for (int i = 0; i < T.RooR.Length; i++)
             {
                 var roo = Root(at, "RM kangaroo " + i, T.RooHome(i));
+                // Its local +z is the way it faces.
+                var body = new List<Collider>
+                {
+                    Limbed(roo, "RM kangaroo's rump", V(0f, 1.2f, -.62f), V(0f, 1.45f, -.36f), .7f),
+                    Limbed(roo, "RM kangaroo's chest", V(0f, 1.6f, -.15f), V(0f, 1.95f, .26f), .5f),
+                    Limbed(roo, "RM kangaroo's neck", V(0f, 2.1f, .48f), V(0f, 2.4f, .7f), .3f),
+                    Limbed(roo, "RM kangaroo's head", V(0f, 2.45f, .75f), V(0f, 2.5f, 1.15f), .38f),
+                    Limbed(roo, "RM kangaroo's tail", V(0f, 1.2f, -.7f), V(0f, .72f, -1.88f), .42f),
+                    Limbed(roo, "RM kangaroo's tail", V(0f, .72f, -1.88f), V(0f, .44f, -3.05f), .35f),
+                    Limbed(roo, "RM kangaroo's tail", V(0f, .44f, -3.05f), V(0f, .62f, -4f), .27f),
+                };
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    body.Add(Limbed(roo, "RM kangaroo's thigh", V(side * .5f, 1.35f, -.25f), V(side * 1.02f, 1.02f, .27f), .3f));
+                    body.Add(Limbed(roo, "RM kangaroo's shin", V(side * 1.05f, 1f, .3f), V(side * .59f, .26f, -.24f), .17f));
+                    body.Add(Limbed(roo, "RM kangaroo's foot", V(side * .6f, .16f, -.2f), V(side * .85f, .12f, 1.05f), .13f));
+                }
+                var core = new Collider[] { Limbed(roo, "RM kangaroo's hips (standing)", V(0f, .5f, 0f), V(0f, 2.1f, 0f), .5f) };
+
+                Egg(roo, "RM kangaroo's pouch", V(0f, .5f, .84f), V(1.5f, .9f, 1.15f), RooBelly);
+                Egg(roo, "RM kangaroo's pouch opening", V(0f, .8f, .82f), V(1.3f, .3f, .95f), RooLining);
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    Picture(roo, "RM kangaroo's foot", V(side * .8f, .11f, .35f), V(.3f, .22f, 1.5f), Roo);
+                    Egg(roo, "RM kangaroo's thigh", V(side * .8f, 1.1f, 0f), V(.72f, 1f, 1.35f), Roo);
+                    Bar(roo, "RM kangaroo's arm", V(side * .4f, 1.9f, .5f), V(side * .64f, 1.15f, .95f), .18f, Roo);
+                    Picture(roo, "RM kangaroo's ear", V(side * .2f, 3f, .55f), V(.12f, .55f, .22f), Roo, Quaternion.Euler(0f, 0f, -side * 14f));
+                }
+                Egg(roo, "RM kangaroo's body", V(0f, 1.5f, -.3f), V(1.4f, 1.6f, 1.7f), Roo, Quaternion.Euler(40f, 0f, 0f));
+                Egg(roo, "RM kangaroo's head", V(0f, 2.5f, .85f), V(.7f, .7f, 1f), Roo);
+                Egg(roo, "RM kangaroo's tail", V(0f, .8f, -2.2f), V(.6f, .6f, 3.6f), Roo, Quaternion.Euler(-14f, 0f, 0f));
+
+                // The pouch, a body of its own beside it.
+                var sack = Root(at, "RM kangaroo " + i + "'s pouch", T.RooHome(i));
+                var rim = Root(sack, "RM kangaroo's pouch rim", Vector3.zero);
                 var parts = new List<Collider>();
-                // Its local +z is the way it faces (at home: to whoever comes up the east tier). Body behind, pouch in front.
-                parts.Add(Hidden(roo, "RM kangaroo's body", V(0f, 1.25f, -.35f), V(1.1f, 2.5f, .9f)).GetComponent<Collider>());
-                // The pouch: a floor 0.15 up, a front lip 0.6 high and sides, open on top - one pawn's room.
-                float z0 = .95f - T.PouchD * .5f, z1 = .95f + T.PouchD * .5f, x = T.PouchW * .5f;
-                parts.Add(YardKit.Span(roo, "RM kangaroo's pouch floor", V(-x, 0f, z0), V(x, .15f, z1), RooLining, YardKit.Solid.NoClimb).GetComponent<Collider>());
-                var lip = YardKit.Span(roo, "RM kangaroo's pouch lip", V(-x - .1f, 0f, z1), V(x + .1f, T.PouchLip, z1 + .12f), Roo, YardKit.Solid.NoClimb);
-                Undrawn(lip);
-                parts.Add(lip.GetComponent<Collider>());
-                for (int side = -1; side <= 1; side += 2)
-                {
-                    var flank = YardKit.Span(roo, "RM kangaroo's pouch side", V(side < 0 ? -x - .1f : x, 0f, z0), V(side < 0 ? -x : x + .1f, .9f, z1), Roo, YardKit.Solid.NoClimb);
-                    Undrawn(flank);
-                    parts.Add(flank.GetComponent<Collider>());
-                }
-                // The pouch's pictures: a round sack of pale belly fur (its rim at the lip's height) and the dark opening on it;
-                // the lower belly runs down into its back.
-                Egg(roo, "RM kangaroo's pouch", V(0f, .2f, .95f), V(T.PouchW + .4f, 1f, T.PouchD + .6f), RooBelly);
-                Egg(roo, "RM kangaroo's pouch opening", V(0f, .63f, .9f), V(T.PouchW - .1f, .14f, T.PouchD - .1f), RooLining);
-                Egg(roo, "RM kangaroo's lower belly", V(0f, .85f, .2f), V(1.3f, 1.2f, .8f), RooBelly, Quaternion.Euler(20f, 0f, 0f));
-                // The kangaroo: long feet flat beside the pouch, folded thighs, a body leaning forward over the pouch, small
-                // arms hanging to its rim, a head with tall ears.
-                for (int side = -1; side <= 1; side += 2)
-                {
-                    Picture(roo, "RM kangaroo's foot", V(side * 1.02f, .11f, .35f), V(.36f, .22f, 1.7f), Roo);
-                    Egg(roo, "RM kangaroo's thigh", V(side * .8f, .75f, -.3f), V(.72f, 1.25f, 1.35f), Roo);
-                    Bar(roo, "RM kangaroo's arm", V(side * .4f, 2.3f, .3f), V(side * .36f, 1.45f, .72f), .18f, Roo);
-                    Picture(roo, "RM kangaroo's ear", V(side * .17f, 3.55f, .1f), V(.12f, .55f, .22f), Roo, Quaternion.Euler(0f, 0f, -side * 14f));
-                    YardKit.Ball(roo, "RM kangaroo's eye", V(side * .17f, 3.22f, .5f), .09f, Stripe, YardKit.Solid.None);
-                }
-                Egg(roo, "RM kangaroo's body", V(0f, 1.55f, -.2f), V(1.3f, 2.2f, 1.15f), Roo, Quaternion.Euler(18f, 0f, 0f));
-                Egg(roo, "RM kangaroo's belly", V(0f, 1.35f, .22f), V(.98f, 1.5f, .55f), RooBelly, Quaternion.Euler(18f, 0f, 0f));
-                Egg(roo, "RM kangaroo's chest", V(0f, 2.6f, .08f), V(.75f, 1f, .75f), Roo);
-                Egg(roo, "RM kangaroo's head", V(0f, 3.15f, .25f), V(.55f, .55f, .8f), Roo);
-                Egg(roo, "RM kangaroo's snout", V(0f, 3.05f, .64f), V(.34f, .3f, .45f), RooBelly);
-                var tail = Root(roo, "RM kangaroo's tail", V(0f, .5f, -.75f));
-                Egg(tail, "RM kangaroo's tail", V(0f, -.25f, -.85f), V(.42f, .38f, 1.9f), Roo, Quaternion.Euler(12f, 0f, 0f));
-                roo.gameObject.AddComponent<PouchKangaroo>().Configure(i, parts.ToArray(), tail);
+                Hulls(sack.gameObject, KangarooPouchShape.FloorParts, parts);
+                Hulls(rim.gameObject, KangarooPouchShape.RimParts, parts);
+                var pouch = sack.gameObject.AddComponent<KangarooPouch>();
+                var kangaroo = roo.gameObject.AddComponent<PouchKangaroo>();
+                kangaroo.Configure(i, pouch, body.ToArray(), core);
+                pouch.Configure(kangaroo, rim, parts.ToArray());
             }
             // The ha-ha's far side: the north-east tier's wall, and a feed trough there.
             Picture(at, "RM ha-ha's sign post", T.P(T.HahaB1 + .5f, T.TierR0 + 1f, T.L1 + 1f), V(.2f, 2f, .2f), Wood);
         }
 
-        // ------------------------------------------------------------------ ④ giraffes in the pen
+        // A capsule from a to c that cannot be held and is not drawn (part of an animal's body).
+        static Collider Limbed(Transform parent, string name, Vector3 a, Vector3 c, float radius)
+        {
+            var limb = Root(parent, name, (a + c) * .5f);
+            limb.localRotation = Quaternion.FromToRotation(Vector3.up, c - a);
+            var capsule = limb.gameObject.AddComponent<CapsuleCollider>();
+            capsule.radius = radius;
+            capsule.height = (c - a).magnitude + 2f * radius;
+            limb.gameObject.AddComponent<NoClimbSurface>();
+            return capsule;
+        }
 
-        // Two whole giraffes standing in the pen (its floor 3.2 up), their backs level with the north-east tier: a back
-        // (walked on) from the tier's edge to the withers, then the neck (a mover) lowered across the rest of the pen to the
-        // trough on the beach's edge, raised while it chews. Legs, belly, tail and head are pictures.
+        // Convex pieces of one thing on one object, none of them to be held.
+        static void Hulls(GameObject on, Mesh[] pieces, List<Collider> to)
+        {
+            foreach (var mesh in pieces)
+            {
+                var c = on.AddComponent<MeshCollider>();
+                c.convex = true;
+                c.sharedMesh = mesh;
+                to.Add(c);
+            }
+            on.AddComponent<NoClimbSurface>();
+        }
+
+        // ------------------------------------------------------------------ ④ giraffes over the pen
+
+        // Two whole giraffes in the pen between the north-east tier and the beach (12-25: made again, their solid parts cut from
+        // the drawn skin - RoyalMenagerieTimes.Giraffes): the step onto the rump, the back, the lowered neck, between the horns,
+        // down the face and off the nose onto the sand, or onto the second one's wooden stand; the hay racks they eat from.
         static void Giraffes(CourseBuilder b)
         {
             var at = b.Group("RM ④ giraffes in the pen");
+            var held = T.GirHeld;
             for (int i = 0; i < T.NeckR.Length; i++)
             {
-                Vector3 rump = T.Rump(i), foot = T.NeckFoot(i);
-                Vector3 along = foot - rump, flat = along;
-                flat.y = 0f;
-                flat.Normalize();
-                Vector3 side = Vector3.Cross(Vector3.up, flat);
-                // Its back: a floor (the tier's edge to its withers, rising GirWithers) along the model's own back (12-22,
-                // GirBackLine: straight pieces on its skin), its belly under it.
-                for (int k = 0; k + 1 < T.GirBackLine[i].Length; k++)
+                // Its own frame (between its hooves, facing the beach), its back a floor that stays, and one mover a bone for
+                // the neck's walked pieces and the head's solid parts (12-25, RoyalMenagerieTimes.Giraffes: hulls cut from the
+                // drawn skin, held by the sums that pose it). None of it can be held: a slip off the neck is a fall.
+                var stand = Root(at, "RM giraffe " + i, T.GirAt(i));
+                stand.localRotation = T.GirTurn(i);
+                var ridden = new Dictionary<int, Transform>();
+                foreach (var part in T.GirParts)
                 {
-                    var back = YardKit.Slab(at, "RM giraffe's back", T.GirBackPoint(i, k), T.GirBackPoint(i, k + 1), T.GirBackW, 1.7f, Giraffe, YardKit.Solid.NoClimb);
-                    back.AddComponent<CourseFloor>();
-                }
-                Vector3 mid = (rump + foot) * .5f;
-                var turn = Quaternion.LookRotation(along.normalized, Vector3.up);
-                Egg(at, "RM giraffe's belly", mid + Vector3.up * -1.15f, V(1.8f, 1.6f, T.GirBack + .5f), Giraffe, turn);
-                Egg(at, "RM giraffe's chest", foot + flat * .1f + Vector3.up * -.9f, V(1.6f, 1.9f, 1.4f), Giraffe, turn);
-                for (int s = 0; s < 6; s++)
-                    Picture(at, "RM giraffe's spot", Vector3.Lerp(rump, foot, (s + .5f) / 6f) + side * ((s % 2 - .5f) * .7f) + Vector3.up * .012f, V(.45f, .02f, .55f), GiraffeSpot, turn);
-                float legTop = rump.y - 1.4f;
-                foreach (float k in new[] { .12f, .88f })
-                    for (int s = -1; s <= 1; s += 2)
+                    var host = stand;
+                    if (part.Bone >= 0 && !ridden.TryGetValue(part.Bone, out host))
                     {
-                        Vector3 top = Vector3.Lerp(rump, foot, k) + side * (s * .45f);
-                        top.y = legTop + (k > .5f ? T.GirWithers : 0f);
-                        Vector3 hoof = top + flat * ((k > .5f ? .15f : -.15f)) + side * (s * .1f);
-                        hoof.y = T.PenFloor;
-                        Bar(at, "RM giraffe's leg", top, hoof, .3f, Giraffe);
-                        Picture(at, "RM giraffe's hoof", hoof + Vector3.up * .12f, V(.38f, .24f, .38f), Stripe);
+                        host = Root(stand, "RM giraffe " + i + "'s " + T.GirBone[part.Bone], held.At[part.Bone]);
+                        host.localRotation = held.Turn[part.Bone];
+                        ridden[part.Bone] = host;
                     }
-                Bar(at, "RM giraffe's tail", rump - flat * .1f + Vector3.up * -.4f, rump - flat * .45f + Vector3.up * -2f, .12f, Giraffe);
-                YardKit.Ball(at, "RM giraffe's tail tuft", rump - flat * .47f + Vector3.up * -2.1f, .3f, Stripe, YardKit.Solid.None);
+                    var piece = Hull(host, "RM giraffe's " + part.Name, part.Points, part.Bone >= 0 ? T.GirRest[part.Bone] : Vector3.zero, part.Tris, part.Name == "horn" ? GiraffeSpot : Giraffe);
+                    piece.AddComponent<NoClimbSurface>();
+                    if (part.Floor) piece.AddComponent<CourseFloor>().sloped = true;
+                    else piece.GetComponent<Collider>().sharedMaterial = SlipperyHay;      // the horns: a pawn off the middle slides in between them
+                }
+                foreach (var kv in ridden) kv.Value.gameObject.AddComponent<GiraffePart>().Configure(i, kv.Key);
 
-                // The neck: the pivot at the withers, level, turned GirNeckYaw right of the back (the model's neck); its top
-                // (12-22: GirNeckLine, straight pieces on the lowered model's neck) runs to where the head begins; the head
-                // eats from the trough beside that end. It rises NeckUpDeg about the pivot's x.
-                var line = T.GirNeckLine[i];
-                Vector3 end = line[line.Length - 1];
-                float span = end.z;
-                var pivot = Root(at, "RM giraffe " + i + "'s neck", foot);
-                pivot.localRotation = T.GirNeckFrame(i);
-                for (int k = 0; k + 1 < line.Length; k++)
+                // The step from the tier's edge over its tail onto its rump; the wooden stand before the second one's nose
+                // (the pen is a metre wider there).
+                Vector3 down = T.Ahead(T.YawDown(T.PenB1)), up = T.Ahead(T.YawUp(T.PenB0));
+                YardKit.Box(at, "RM giraffe's step", T.Rump(i) + down * (T.GirStep * .5f) + Vector3.down * .04f, V(T.GirStepW, .08f, T.GirStep), Wood, YardKit.Solid.NoClimb,
+                            Quaternion.LookRotation(down, Vector3.up)).AddComponent<CourseFloor>();
+                float deck = T.GirDeck(i);
+                Vector3 edge = T.P(T.PenB0, T.NeckR[i], T.L2);
+                var turn = Quaternion.LookRotation(up, Vector3.up);
+                if (deck > .05f)
                 {
-                    var neck = YardKit.Slab(pivot, "RM giraffe's neck", line[k], line[k + 1], T.NeckW, T.NeckT, Giraffe, YardKit.Solid.NoClimb);
-                    neck.AddComponent<CourseFloor>();
+                    YardKit.Box(at, "RM giraffe's stand", edge + up * (deck * .5f) + Vector3.down * .1f, V(T.GirStandW, .2f, deck), Wood, YardKit.Solid.NoClimb, turn).AddComponent<CourseFloor>();
+                    foreach (float s in new[] { -1f, 1f })
+                        Bar(at, "RM giraffe's stand post", edge + up * (deck - .15f) + turn * V(s * (T.GirStandW * .5f - .2f), -.2f, 0f), T.P(T.PenB0, T.NeckR[i], T.PenFloor) + up * (deck - .15f) + turn * V(s * (T.GirStandW * .5f - .2f), 0f, 0f), .18f, Wood);
                 }
-                for (int s = 0; s < 5; s++)
+                // The hay rack it eats from, hung under that edge: its hay slopes 50 degrees down from the edge and is
+                // slippery - nobody stands under the head as it comes down.
+                Vector3 hook = edge + up * deck;
+                var rackPoints = new List<Vector3>();
+                foreach (float s in new[] { -1f, 1f })
+                    foreach (var p in T.GirRack) rackPoints.Add(hook + turn * V(s * T.GirRackW * .5f, p.y, p.x));
+                int n = T.GirRack.Length;
+                var rackTris = new List<int>();
+                for (int k = 0; k < n; k++)
                 {
-                    float z = 1.2f + s * (span - 2.4f) / 4f;
-                    Picture(pivot, "RM giraffe's spot", NeckTop(line, z) + V(0f, .01f, 0f), V(T.NeckW * .6f, .02f, .5f), GiraffeSpot);
+                    int l = (k + 1) % n;
+                    rackTris.AddRange(new[] { k, n + k, l, l, n + k, n + l });
+                    if (k > 0 && k + 1 < n) rackTris.AddRange(new[] { 0, k, k + 1, n, n + k + 1, n + k });
                 }
-                Picture(pivot, "RM giraffe's mane", NeckTop(line, span * .5f) + V(0f, .05f, 0f), V(.18f, .1f, span - .6f), GiraffeSpot);
-                Egg(pivot, "RM giraffe's head", end + V(-.45f, -.15f, .2f), V(.75f, .7f, 1.15f), Giraffe);
-                Egg(pivot, "RM giraffe's muzzle", end + V(-1.3f, -.4f, .25f), V(.55f, .45f, .45f), GiraffeSpot);
-                var ears = Root(pivot, "RM giraffe's ears", end + V(0f, .3f, .2f));
-                Picture(ears, "RM giraffe's ears", Vector3.zero, V(1.2f, .12f, .22f), GiraffeSpot);
-                for (int s = -1; s <= 1; s += 2)
-                {
-                    YardKit.Cylinder(ears, "RM giraffe's ossicone", V(s * .16f, .2f, .05f), Vector3.up, .1f, .4f, GiraffeSpot, YardKit.Solid.None);
-                    YardKit.Ball(ears, "RM giraffe's ossicone tip", V(s * .16f, .42f, .05f), .14f, Stripe, YardKit.Solid.None);
-                }
-                pivot.gameObject.AddComponent<GiraffeNeck>().Configure(i, ears);
-                // The trough on the beach's edge it eats from.
-                Picture(at, "RM giraffe's trough", T.P(T.PenB0 - .9f, T.NeckR[i], T.L2 + .25f), V(1.2f, .5f, 2.2f), Wood, Quaternion.Euler(0f, T.PenB0, 0f));
-                Picture(at, "RM giraffe's hay", T.P(T.PenB0 - .9f, T.NeckR[i], T.L2 + .52f), V(1f, .1f, 2f), Hay, Quaternion.Euler(0f, T.PenB0, 0f));
+                var rack = Hull(at, "RM giraffe's rack", rackPoints.ToArray(), Vector3.zero, rackTris.ToArray(), Hay);
+                rack.AddComponent<NoClimbSurface>();
+                rack.GetComponent<Collider>().sharedMaterial = SlipperyHay;
             }
             // The pen's back bars (outer side) - its floor ends a run (Course).
             BarsRing(b, "RM giraffe pen's back bars", T.PenB0, T.PenB1, RowR1, 0f, T.L2 + 1.2f, 1.2f, false);
         }
 
-        // The lowered neck's top `z` m along its frame (GirNeckLine, between its knots).
-        static Vector3 NeckTop(Vector3[] line, float z)
+        static PhysicsMaterial slipperyHay;
+        static PhysicsMaterial SlipperyHay => slipperyHay != null ? slipperyHay : (slipperyHay = new PhysicsMaterial("Menagerie hay rack")
         {
-            for (int k = 0; k + 1 < line.Length; k++)
-                if (z <= line[k + 1].z || k + 2 == line.Length)
-                    return Vector3.Lerp(line[k], line[k + 1], Mathf.InverseLerp(line[k].z, line[k + 1].z, z));
-            return line[0];
+            dynamicFriction = 0f,
+            staticFriction = 0f,
+            frictionCombine = PhysicsMaterialCombine.Minimum,
+            bounciness = 0f,
+            bounceCombine = PhysicsMaterialCombine.Minimum
+        });
+
+        // A convex solid of the given points and triangles, flat faced, its points taken from `origin`.
+        static GameObject Hull(Transform parent, string name, Vector3[] points, Vector3 origin, int[] tris, Material material)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            var corners = new Vector3[tris.Length];
+            var order = new int[tris.Length];
+            var uvs = new Vector2[tris.Length];
+            for (int k = 0; k < tris.Length; k++)
+            {
+                corners[k] = points[tris[k]] - origin;
+                order[k] = k;
+                uvs[k] = new Vector2(corners[k].x + corners[k].z, corners[k].y);
+            }
+            var mesh = new Mesh { name = name, vertices = corners, uv = uvs, triangles = order };
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = material;
+            var hull = go.AddComponent<MeshCollider>();
+            hull.convex = true;
+            hull.sharedMesh = mesh;
+            return go;
         }
 
         // ------------------------------------------------------------------ ⑤ crabs on the beach
@@ -457,7 +502,9 @@ namespace ChessFight.PawnRush
                 // folded legs, a big belly, broad shoulders, a head with cheek pads.
                 var trunk = Root(at, "RM orangutan " + o + "'s trunk", ape.localPosition);
                 trunk.localRotation = ape.localRotation;
-                Hidden(trunk, "RM orangutan's body", V(0f, 1.6f, -.1f), V(1.9f, 3f, 1.8f));
+                // (12-26: the follow camera looks through it, as through its hands' walls and floor below; an orangutan that then
+                // stands between the camera and its pawn is drawn see-through, OrangutanSeeThrough)
+                Hidden(trunk, "RM orangutan's body", V(0f, 1.6f, -.1f), V(1.9f, 3f, 1.8f)).AddComponent<ChessFight.Game.CameraSeeThrough>();
                 for (int side = -1; side <= 1; side += 2)
                 {
                     Egg(trunk, "RM orangutan's leg", V(side * .75f, .35f, .35f), V(.95f, .7f, 1.5f), Orang, Quaternion.Euler(0f, -side * 25f, 0f));
@@ -487,6 +534,7 @@ namespace ChessFight.PawnRush
                     hand.localRotation = T.OrangTurn(o);
                     var floor = YardKit.Span(hand, "RM palm's floor", V(-half, -.2f, -half), V(half, 0f, half), Look.Mover, YardKit.Solid.NoClimb);
                     floor.AddComponent<CourseFloor>();
+                    floor.AddComponent<ChessFight.Game.CameraSeeThrough>();
                     var rims = new List<Collider>();
                     var grey = new List<Renderer> { floor.GetComponent<Renderer>() };
                     for (int side = 0; side < 4; side++)   // right, left, ahead, behind (OrangutanHand closes them in)
@@ -496,6 +544,9 @@ namespace ChessFight.PawnRush
                         Vector3 s = side < 2 ? V(.12f, 0f, T.Palm + .24f) : V(T.Palm + .24f, 0f, .12f);
                         Picture(square, "RM square's edge", c + V(0f, .02f, 0f), s + V(0f, .04f, 0f), Orang);
                         var finger = YardKit.Box(hand, "RM hand's finger", c + V(0f, T.HandRim * .5f, 0f), s + V(0f, T.HandRim, 0f), Orang, YardKit.Solid.NoClimb);
+                        // 12-26 (the user: "오랑우탄을 타면 카메라가 in 되는 현상도 고쳐줘"): the follow camera looks through them. Not
+                        // drawn, chest high and right round the rider, they stopped it at once in four views of five.
+                        finger.AddComponent<ChessFight.Game.CameraSeeThrough>();
                         rims.Add(finger.GetComponent<Collider>());
                         grey.Add(finger.GetComponent<Renderer>());
                     }
@@ -512,6 +563,7 @@ namespace ChessFight.PawnRush
                 mover.PosePicture(0.0);
             }
             at.gameObject.AddComponent<OrangutanHands>().Configure(hands.ToArray(), apes.ToArray());
+            at.gameObject.AddComponent<MenagerieNet>();   // (12-26) online: what the host's animals do
         }
     }
 }

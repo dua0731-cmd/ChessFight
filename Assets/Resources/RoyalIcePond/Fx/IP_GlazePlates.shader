@@ -1,5 +1,6 @@
-// R1120 12-22 - the ice the sand blast breaks off the glazed bridge (IP_GlazeCommon.hlsl): plates that fit together into the
-// sheet; as the sand comes over its middle each jumps, turns over and goes off the nearer side of the bridge into the pond.
+// R1120 12-22 - the ice the sand breaks off the glazed bridge (IP_GlazeCommon.hlsl): plates that fit together into the sheet.
+// 12-25 ("모래가 덮히는 연출"): most of them are heaved up by the bank, tip and go under in it, their corners standing out for a
+// while; one in six is thrown and goes off the nearer side of the bridge into the pond.
 // POSITION: from the plate's middle (across, up, below the crown); uv: its middle; uv1: its four numbers.
 Shader "ChessFight/Royal Ice Pond Glaze Plates"
 {
@@ -21,11 +22,25 @@ Shader "ChessFight/Royal Ice Pond Glaze Plates"
     bool Fly(Attributes i, out float3 p, out float3 n)
     {
         p = 0; n = 0;
-        float t = Grit(i.mid.y) + 0.02;
+        float t = Grit(i.mid) + 0.02;
         if (t < 0 || t > 2.4) return false;
+        if (i.own.w > 0.17)
+        {
+            // (two in five stand out of the sand for a while, the rest are under the bank at once)
+            bool out_ = i.own.y > 0.60;
+            float heave = smoothstep(0, 0.09 + 0.05 * i.own.x, t), gone = out_ ? smoothstep(0.35 + 0.8 * i.own.z, 1.0 + 1.1 * i.own.z, t) : smoothstep(0.05, 0.22, t);
+            float lift = (0.04 + 0.13 * i.own.y) * heave * exp(-t * 2.6) + (out_ ? 0.012 : 0) * heave - 0.17 * gone;
+            float3 about = normalize(float3(1, 0, (i.own.x - 0.5) * 2.4));
+            float tilt = (out_ ? 0.14 + 0.46 * i.own.z * i.own.z : 0.16) * heave * (1 + 0.25 * exp(-t * 6) * sin(t * 34)) * (frac(i.own.x * 7.3) > 0.35 ? 1 : -1);
+            float3 r = Turn(float3(i.v.x, i.v.y, -i.v.z) * (0.88 - 0.46 * i.own.x), about, tilt);
+            n = Turn(float3(i.n.x, i.n.y, -i.n.z), about, tilt);
+            p = OnDeck(i.mid + float2((i.own.x - 0.5) * 0.10 + 0.05, 0.10 + 0.32 * i.own.y) * (1 - exp(-t * 7)), lift) + r;
+            return gone < 0.999;
+        }
+        i.own.w /= 0.17;
         float side = i.mid.x + (i.own.x - 0.5) * 0.9 > 0 ? 1 : -1;
-        float vx = 2.3 + 2.4 * i.own.y, off = (2.1 - side * i.mid.x) / vx;                // s till it is over the edge
-        float up = 1.6 + 2.6 * i.own.z;
+        float vx = 1.9 + 2.0 * i.own.y, off = (2.1 - side * i.mid.x) / vx;                // s till it is over the edge
+        float up = 1.2 + 1.7 * i.own.z;
         float3 at = float3(i.mid.x + side * vx * t, 0, i.mid.y + (1.2 + 1.8 * i.own.w) * t);
         float y = up * t - 4.905 * t * t;
         // back on the deck it skids on to the edge, and drops from there
@@ -35,7 +50,7 @@ Shader "ChessFight/Royal Ice Pond Glaze Plates"
         float3 k = normalize(float3(i.own.w - 0.5, 0.25 * (i.own.x - 0.5), side * -0.9));
         float spin = (2.5 + 6 * i.own.x) * t * smoothstep(0, 0.15, t);
         if (t < off && y <= deck + 0.001) spin *= 0.6;
-        float small = 1 - 0.35 * saturate(t * 2);
+        float small = 0.80 - 0.30 * saturate(t * 2);
         float3 q = Turn(float3(i.v.x, i.v.y, -i.v.z) * small, k, spin);
         n = Turn(float3(i.n.x, i.n.y, -i.n.z), k, spin);
         p = OnDeck(at.xz, y) + q;

@@ -1,203 +1,164 @@
 using System;
 using System.Collections.Generic;
+using ChessFight.Gameplay;
 using UnityEngine;
-using UnityEngine.Animations;
-using UnityEngine.Playables;
 using T = ChessFight.PawnRush.RoyalMenagerieTimes;
 
 namespace ChessFight.PawnRush
 {
-    public sealed partial class RoyalMenagerieDressing
-    {
-        AnimationClip[] giraffeClips;
-
-        // the giraffe FBX's own clips (AN_Giraffe_Cycle_0 / _1, its takes)
-        AnimationClip[] GiraffeClips => giraffeClips ??= Resources.LoadAll<AnimationClip>(AnimalFolder + "Giraffe");
-    }
-
-    // A giraffe's neck cycle (R1121, 12-22: baked from its Blender test - ArtSource/PawnRush/RoyalMenagerieModels/animals/
-    // giraffe/NOTES.md 'Unity에 넣음'), sampled, never played: giraffe i holds AN_Giraffe_Cycle_i at the place its grey neck
-    // (GiraffeNeck) is in its cycle - Mod(clock - GirOff[i], GirCycle), wound in double and then float - so the neck is down,
-    // rises, chews up high and comes down when the grey neck does. Each clip carries its own giraffe's neck: the bones spaced
-    // x 0.911 / 1.091 (its keyed places) and lowered to its own fitted angles; the head bites, tugs the hay, chews and looks
-    // round, the ears flick their warning in the last second down, the tail swishes.
-    // 12-22 ("전체 동물 남은 점 보완"): a sprig of the trough's leaves in its mouth (the Blender test's hank of hay; the
-    // trough here holds green browse, so leaves, RM_Leaf): pulled out as the neck rises, it hangs from the mouth's corner on
-    // the jaw (so it rides the chewing) and is eaten down to a stub, gone before the neck goes down again. And the chewing,
-    // hard to see from the course (32 m), made bigger: the jaw's own turn from its rest x 1.9 and the head nodding 2.5 deg
-    // with each stroke (the clip's 1.1 strokes a second). All on the clip's phase: the device's clock.
+    // A giraffe's drawn bones (R1121, 12-25: made again - RoyalMenagerieTimes.Giraffes): every bone of the model put where the
+    // giraffe's own sums have it on the device's clock, the same sums its solid parts ride. No clips any more: they were baked
+    // beside the judged neck and did not lie on it while it rose and came down. Drawn a physics step behind, as the parts are
+    // (bodies drawn between their last two steps), so the feet of a pawn riding the neck stay on the skin.
+    // The sprig of browse in its mouth (12-22) is kept: pulled out of the rack as the neck rises, hanging from the mouth's
+    // corner, eaten down to a stub; since 12-25 a short one at each bite too.
     [DefaultExecutionOrder(1090)]
     public sealed class GiraffeMotion : MonoBehaviour
     {
         public static bool PoseUnseen;   // a check poses it whether or not a camera sees it
 
-        GiraffeNeck neck;
-        Transform model, withers, head;
+        int index;
+        Transform stand;                 // the giraffe's own frame: between its hooves, on the pen's floor, facing the beach
         Renderer[] drawn = Array.Empty<Renderer>();
-        Dictionary<string, AnimationClip> clips = new Dictionary<string, AnimationClip>();
-        string clipName;
-        Transform[] bones = Array.Empty<Transform>();
-        Quaternion[] rest = Array.Empty<Quaternion>();
+        Transform[] bones = Array.Empty<Transform>();           // as GirBone
+        Quaternion[] rest = Array.Empty<Quaternion>();          // their turns at rest in that frame
 
-        PlayableGraph graph;
-        AnimationClipPlayable player;
-
-        // the chewing made bigger (the clip's CHEW_HZ, from GirDown + GirRise), the sprig's beats in the cycle (s)
-        const float ChewHz = 1.1f, JawMore = .9f, NodDeg = 2.5f;
         const float SprigLength = 1.1f;
-        Transform jaw, sprig;
-        Quaternion jawRest;
-        Vector3 jawAxis;            // the jaw bone's length axis in its own frame (the one toward the mouth)
-        float jawLength;            // its length in its own units (rm_anim_giraffe: 0.9575 m, its head 1.156 m from the head's)
+        Transform sprig;
         static Mesh sprigMesh;
         static Material sprigMat;
 
-        public int Clips => clips.Count;
+        public int Index => index;
         public bool Live { get; private set; }
-        public float Phase { get; private set; }      // where in its cycle the clip is now (s)
-        public float Swing { get; private set; }      // the most any bone has turned from its rest (degrees)
+        public float Phase { get; private set; }        // where in its cycle it is drawn (s)
+        public int Bones { get; private set; }          // of the model, found
+        public float Swing { get; private set; }        // the most any bone has turned from its rest (degrees)
         public string SwingBone { get; private set; }
-        public float NeckGapDown { get; private set; }  // the most the model's neck (neck_01 to head) has stood off the grey one (withers to its walk line's end), down
-        public float NeckGapUp { get; private set; }    // ... and up (degrees)
-        public string Now => Live ? clipName + " at " + Phase.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + " s" : "-";
-        public Transform Head => head;
-        public Transform Jaw => jaw;
+        public string Now => Live ? "cycle " + Phase.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + " s" : "-";
+        public Transform Stand => stand;
+        public Transform Head => bones.Length > 0 ? bones[T.GirHead] : null;
+        public Transform Jaw => bones.Length > 0 ? bones[T.GirJaw] : null;
         public Transform Sprig => sprig;
-        public int Index => neck != null ? neck.Index : 0;
-        public float SprigShown { get; private set; }   // seconds of a cycle the sprig has shown (a check's)
-        public float ChewMost { get; private set; }     // the most the jaw has turned from its rest while chewing (degrees)
-        public Vector3 MouthTip => jaw != null ? jaw.TransformPoint(jawAxis * jawLength) : head != null ? head.position : transform.position;
+        public float SprigShown { get; private set; }   // seconds of a cycle the sprig has shown up there (a check's)
+        public float ChewMost { get; private set; }     // the most the jaw has opened while chewing (degrees)
+        public Vector3 MouthTip { get; private set; }
+        public T.GirPose Pose { get; private set; }     // what is drawn now
 
-        public void Configure(GiraffeNeck n, Transform m, AnimationClip[] all)
-        {
-            neck = n;
-            model = m;
-            clips = RoyalMenagerieDressing.ClipsNamed(all, "AN_Giraffe_");
-            clipName = "AN_Giraffe_Cycle_" + Mathf.Clamp(n != null ? n.Index : 0, 0, 1);
-            drawn = m.GetComponentsInChildren<Renderer>(true);
-            foreach (var t in m.GetComponentsInChildren<Transform>(true))
-            {
-                if (t.name == "neck_01") withers = t;
-                else if (t.name == "head") head = t;
-                else if (t.name == "jaw") jaw = t;
-            }
-            var restOf = MenagerieRest.Local(MenagerieRest.Full(m));
-            bones = new Transform[restOf.Count];
-            rest = new Quaternion[restOf.Count];
-            int at = 0;
-            foreach (var kv in restOf) { bones[at] = kv.Key; rest[at] = kv.Value; at++; }
-            if (jaw != null && head != null && restOf.TryGetValue(jaw, out jawRest))
-            {
-                // the jaw's length axis: of its own axes, the one along the head's bone toward the mouth (rest pose)
-                Vector3 toward = Quaternion.Inverse(jawRest) * jaw.localPosition.normalized;
-                jawAxis = Vector3.up;
-                float best = -2f;
-                foreach (var a in new[] { Vector3.right, Vector3.left, Vector3.up, Vector3.down, Vector3.forward, Vector3.back })
-                    if (Vector3.Dot(a, toward) > best) { best = Vector3.Dot(a, toward); jawAxis = a; }
-                jawLength = .9575f * jaw.localPosition.magnitude / 1.156f;
-                sprig = new GameObject("RM giraffe's sprig").transform;
-                sprig.SetParent(jaw, false);
-                var mf = sprig.gameObject.AddComponent<MeshFilter>();
-                mf.sharedMesh = sprigMesh != null ? sprigMesh : (sprigMesh = SprigMesh());
-                var mr = sprig.gameObject.AddComponent<MeshRenderer>();
-                if (sprigMat == null)
-                {
-                    // the kit's leaf green, matte: the glossy pond leaf mirrors the sky (pale blue) on a sprig held up high
-                    var leaf = Resources.Load<Material>("RoyalMenagerie/Materials/RM_Leaf");
-                    if (leaf != null)
-                    {
-                        sprigMat = new Material(leaf) { name = "RM giraffe's sprig (matte leaf)" };
-                        if (sprigMat.HasProperty("_Smoothness")) sprigMat.SetFloat("_Smoothness", .2f);
-                        if (sprigMat.HasProperty("_SpecColor")) sprigMat.SetColor("_SpecColor", new Color(.06f, .06f, .06f, 1f));
-                    }
-                }
-                if (sprigMat != null) mr.sharedMaterial = sprigMat;
-                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
-                sprig.gameObject.SetActive(false);
-            }
-        }
+        public double DrawnClock => ObstacleClock.Now - (Application.isPlaying ? Time.fixedDeltaTime : 0f);
 
-        void OnDestroy()
+        public void Configure(int giraffe, Transform frame, Transform model)
         {
-            if (graph.IsValid()) graph.Destroy();
+            index = giraffe;
+            stand = frame;
+            drawn = model.GetComponentsInChildren<Renderer>(true);
+            var byName = new Dictionary<string, Transform>();
+            foreach (var t in model.GetComponentsInChildren<Transform>(true)) if (!byName.ContainsKey(t.name)) byName[t.name] = t;
+            var full = MenagerieRest.Full(model);
+            var world = MenagerieRest.World(full);
+            bones = new Transform[T.GirBones];
+            rest = new Quaternion[T.GirBones];
+            Bones = 0;
+            for (int b = 0; b < bones.Length; b++)
+            {
+                if (!byName.TryGetValue(T.GirBone[b], out bones[b])) { bones[b] = null; continue; }
+                Bones++;
+                // from the bind poses: the skin at rest, whatever the FBX came in standing in
+                Quaternion turn = bones[b].rotation;
+                if (world.TryGetValue(bones[b], out var m) && m.GetColumn(2).sqrMagnitude > 1e-12f) turn = Quaternion.LookRotation(m.GetColumn(2), m.GetColumn(1));
+                rest[b] = Quaternion.Inverse(stand.rotation) * turn;
+            }
+            // The culling box round every pose, not the rest pose's: the lowered neck reaches 2.3 m past it, and from its
+            // back the neck went out of the picture with the body behind the camera.
+            foreach (var r in drawn)
+            {
+                if (!(r is SkinnedMeshRenderer skin)) continue;
+                var root = skin.rootBone != null ? skin.rootBone : skin.transform;
+                var box = new Bounds(root.InverseTransformPoint(stand.TransformPoint(new Vector3(0f, 5.3f, 1.9f))), Vector3.zero);
+                for (int c = 0; c < 8; c++)
+                    box.Encapsulate(root.InverseTransformPoint(stand.TransformPoint(new Vector3((c & 1) == 0 ? -2f : 2f, (c & 2) == 0 ? -.2f : 11f, (c & 4) == 0 ? -2.9f : 6.7f))));
+                skin.localBounds = box;
+            }
+            MakeSprig();
         }
 
         void LateUpdate()
         {
-            if (neck == null || model == null || !clips.ContainsKey(clipName)) return;
+            if (stand == null || bones.Length == 0) return;
             bool seen = PoseUnseen;
             if (!seen) foreach (var r in drawn) if (r != null && r.isVisible) { seen = true; break; }
-            if (!seen) return;
-            if (!graph.IsValid() && !Build()) return;
-            int i = Mathf.Clamp(neck.Index, 0, T.GirOff.Length - 1);
-            // the grey neck's own place in its cycle (RoyalMenagerieTimes.NeckAngle's u): double, then float (PITFALLS 158)
-            Phase = (float)T.Mod(neck.Clock - T.GirOff[i], T.GirCycle);
-            player.SetTime(Math.Min(Phase, player.GetAnimationClip().length));
-            graph.Evaluate(0f);
-            Chew(Phase);
-            PlaceSprig(Phase);
-            Live = true;
-            if (!PoseUnseen) return;
+            if (seen) Draw(DrawnClock);
+        }
+
+        public void Draw(double time)
+        {
+            var pose = T.GirPoseAt(index, time);
+            Pose = pose;
+            Phase = T.GirPhase(index, time, out _);
+            Vector3 at = stand.position;
+            Quaternion turn = stand.rotation;
+            // the belly's breath: the middle of the back swells, what hangs on it does not
+            if (bones[T.GirSpine + 1] != null) bones[T.GirSpine + 1].localScale = Vector3.one * pose.Breath;
+            if (bones[T.GirSpine + 2] != null) bones[T.GirSpine + 2].localScale = Vector3.one / pose.Breath;
             for (int b = 0; b < bones.Length; b++)
             {
-                float d = Quaternion.Angle(rest[b], bones[b].localRotation);
-                if (d > Swing) { Swing = d; SwingBone = bones[b].name; }
+                if (bones[b] == null) continue;
+                bones[b].SetPositionAndRotation(at + turn * pose.At[b], turn * pose.Turn[b] * rest[b]);
+                if (!PoseUnseen) continue;
+                float d = Quaternion.Angle(Quaternion.identity, pose.Turn[b]);
+                if (d > Swing) { Swing = d; SwingBone = T.GirBone[b]; }
             }
-            if (withers != null && head != null)
-            {
-                var line = T.GirNeckLine[i];
-                float gap = Vector3.Angle(head.position - withers.position, neck.transform.rotation * line[line.Length - 1]);
-                double u = T.Mod(neck.Clock - T.GirOff[i], T.GirCycle);
-                // held down / held up only (the rise and the lowering are on their way between the two)
-                if (u > .3 && u < T.GirDown - .1) NeckGapDown = Mathf.Max(NeckGapDown, gap);
-                else if (u > T.GirDown + T.GirRise + .3 && u < T.GirDown + T.GirRise + T.GirUp - .1) NeckGapUp = Mathf.Max(NeckGapUp, gap);
-            }
+            MouthTip = at + turn * pose.Of(T.GirJaw, T.GirLips);
+            if (pose.Chew > .9f) ChewMost = Mathf.Max(ChewMost, Quaternion.Angle(pose.Turn[T.GirHead], pose.Turn[T.GirJaw]));
+            PlaceSprig(pose, at, turn, Phase);
+            Live = true;
         }
 
-        // The clip's chewing (rm_motion_giraffe.pose: from T_UP + 0.1 to T_LOWER - 0.4) made bigger: the jaw's turn x 1.9,
-        // a nod with each stroke.
-        void Chew(float u)
-        {
-            if (jaw == null || head == null || withers == null) return;
-            float up = T.GirDown + T.GirRise, lower = up + T.GirUp;
-            float chewing = T.Ease((u - (up + .1f)) / .3f) * (1f - T.Ease((u - (lower - .4f)) / .35f));
-            if (chewing <= 0f) return;
-            float stroke = Mathf.Sin(2f * Mathf.PI * ChewHz * (u - up));
-            Quaternion turn = Quaternion.Inverse(jawRest) * jaw.localRotation;
-            jaw.localRotation = jawRest * Quaternion.SlerpUnclamped(Quaternion.identity, turn, 1f + JawMore * chewing);
-            ChewMost = Mathf.Max(ChewMost, Quaternion.Angle(jawRest, jaw.localRotation));
-            Vector3 fwd = head.position - withers.position;
-            fwd.y = 0f;
-            if (fwd.sqrMagnitude < 1e-6f) return;
-            Vector3 right = Vector3.Cross(Vector3.up, fwd.normalized);
-            head.rotation = Quaternion.AngleAxis(NodDeg * stroke * chewing, right) * head.rotation;
-        }
-
-        // The sprig: from the neck's rise (pulled out of the trough) to just before it goes down, eaten down to a stub.
-        void PlaceSprig(float u)
+        // The sprig: at each bite a short one, then from the neck's rise (pulled out of the rack) to just before it goes down
+        // again, eaten down to a stub.
+        void PlaceSprig(T.GirPose pose, Vector3 at, Quaternion turn, float u)
         {
             if (sprig == null) return;
             float rise = T.GirDown, up = rise + T.GirRise, lower = up + T.GirUp;
-            bool shown = u > rise + .1f && u < lower - .3f;
+            bool browse = u > rise - .3f && u < lower - .3f;
+            float bite = T.GirBiteAge(index, u, Pose.Cycle);
+            bool shown = browse || bite >= .38f && bite < .98f;
             if (sprig.gameObject.activeSelf != shown) sprig.gameObject.SetActive(shown);
             if (!shown) return;
-            if (PoseUnseen) SprigShown = Mathf.Max(SprigShown, u - (rise + .1f));
-            // at the mouth's corner (the jaw's tip, back 0.15 m, out to its left), out to the side and drooping
-            Vector3 tip = jaw.TransformPoint(jawAxis * jawLength), along = (tip - jaw.position).normalized;
-            Vector3 left = Vector3.Cross(along, Vector3.up);
-            if (left.sqrMagnitude < 1e-6f) left = -head.right;
-            left.Normalize();
-            float scale = jaw.lossyScale.x != 0f ? 1f / jaw.lossyScale.x : 1f;
-            sprig.position = tip + along * .05f + left * .1f;
+            if (PoseUnseen && browse) SprigShown = Mathf.Max(SprigShown, u - (rise - .3f));
+            // at the mouth's corner (its lips' tip, back 0.05 m, out to its left), out to the side and drooping
+            Vector3 tip = pose.Of(T.GirJaw, T.GirLips), along = (tip - pose.At[T.GirJaw]).normalized;
+            Vector3 left = Vector3.Cross(along, Vector3.up).normalized;
             Vector3 outward = (left * .85f - along * .25f + Vector3.down * .35f).normalized;
-            sprig.rotation = Quaternion.LookRotation(outward, Vector3.up);
-            float eaten = T.Ease((u - (up + .2f)) / (lower - .5f - up - .2f));
-            float k = Mathf.Max(.12f, 1f - eaten), sway = 6f * Mathf.Sin(2f * Mathf.PI * ChewHz * (u - up));
-            sprig.rotation = Quaternion.AngleAxis(sway, along) * sprig.rotation;
-            sprig.localScale = new Vector3(scale, scale, scale * k);
+            float chew = pose.Chew * Mathf.Sin(2f * Mathf.PI * 1.2f * (u - up));
+            float k = browse ? Mathf.Max(.12f, 1f - T.Ease((u - (up + .2f)) / (lower - .5f - up - .2f))) * T.Ease((u - (rise - .3f)) / .25f + .15f)
+                             : .5f * (1f - T.Ease((bite - .55f) / .4f)) + .06f;
+            sprig.SetPositionAndRotation(at + turn * (tip - along * .05f + left * .1f), turn * Quaternion.AngleAxis(6f * chew, along) * Quaternion.LookRotation(outward, Vector3.up));
+            sprig.localScale = new Vector3(Mathf.Min(1f, .35f + k), Mathf.Min(1f, .35f + k), k);
         }
 
-        // A sprig of browse along +z: a drooping stem with leaves either side (both faces), 1.1 m (the giraffe is 12.4 m).
+        void MakeSprig()
+        {
+            sprig = new GameObject("RM giraffe's sprig").transform;
+            sprig.SetParent(stand, false);
+            sprig.gameObject.AddComponent<MeshFilter>().sharedMesh = sprigMesh != null ? sprigMesh : (sprigMesh = SprigMesh());
+            var mr = sprig.gameObject.AddComponent<MeshRenderer>();
+            if (sprigMat == null)
+            {
+                // the kit's leaf green, matte: the glossy pond leaf mirrors the sky (pale blue) on a sprig held up high
+                var leaf = Resources.Load<Material>("RoyalMenagerie/Materials/RM_Leaf");
+                if (leaf != null)
+                {
+                    sprigMat = new Material(leaf) { name = "RM giraffe's sprig (matte leaf)" };
+                    if (sprigMat.HasProperty("_Smoothness")) sprigMat.SetFloat("_Smoothness", .2f);
+                    if (sprigMat.HasProperty("_SpecColor")) sprigMat.SetColor("_SpecColor", new Color(.06f, .06f, .06f, 1f));
+                }
+            }
+            if (sprigMat != null) mr.sharedMaterial = sprigMat;
+            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+            sprig.gameObject.SetActive(false);
+        }
+
+        // A sprig of browse along +z: a drooping stem with leaves either side (both faces), 1.1 m (the giraffe is 10.6 m).
         static Mesh SprigMesh()
         {
             var verts = new List<Vector3>();
@@ -244,24 +205,6 @@ namespace ChessFight.PawnRush
             mesh.SetTriangles(tris, 0);
             mesh.RecalculateBounds();
             return mesh;
-        }
-
-        bool Build()
-        {
-            var animator = model.GetComponent<Animator>();
-            if (animator == null) animator = model.gameObject.AddComponent<Animator>();
-            animator.runtimeAnimatorController = null;
-            animator.applyRootMotion = false;
-            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
-            animator.enabled = true;
-            graph = PlayableGraph.Create("RM giraffe " + neck.Index);
-            graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
-            var output = AnimationPlayableOutput.Create(graph, "giraffe", animator);
-            player = AnimationClipPlayable.Create(graph, clips[clipName]);
-            player.SetApplyFootIK(false);
-            output.SetSourcePlayable(player);
-            graph.Play();
-            return true;
         }
     }
 }

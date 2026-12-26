@@ -60,6 +60,16 @@ float SnowDepth(float2 xz)
     return d + heap;
 }
 
+// 12-26: what the characters have trodden (IP_SnowTracks.compute): under 0 pressed (-1: to a thin crust), over 0 a rim (m)
+#ifdef SNOW_TRACKS
+Texture2D<float> _Tracks;
+float Trod(float2 xz) { return _Tracks.SampleLevel(snow_linear_clamp_sampler, xz / (2 * ROOF_HALF) + 0.5, 0); }
+float SnowLies(float deep, float trod)
+{
+    return trod < 0 ? lerp(deep, min(deep, 0.040), min(-trod, 1)) : deep + trod * saturate(deep / 0.05);
+}
+#endif
+
 struct IP_Flake
 {
     float3 p;
@@ -68,8 +78,8 @@ struct IP_Flake
     float life;
     float size;
     float seed;
-    float kind;     // 0 falling, 1 ploughed snow, 2 a puff of powder, 3 a lump of the sliding mass
-    float rest;     // 1 lying
+    float kind;     // 1 ploughed snow, 2 a puff of powder, 3 a lump of the sliding mass
+    float rest;     // 1 afloat in the moat
 };
 
 #endif

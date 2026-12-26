@@ -680,4 +680,106 @@ namespace ChessFight.PawnRush
             return Mathf.Max(Mathf.Max(all, Soonest), (float)(leg.Since - leg.Seen) + Mathf.Max(T.OrangLands(leg.Move, 0), T.OrangLands(leg.Move, 1)));
         }
     }
+
+    // An orangutan between the follow camera and the pawn it follows is drawn see-through (12-26, the user: "오랑우탄을 타면
+    // 카메라가 in 되는 현상도 고쳐줘"). The camera no longer comes in for its hands and body (CameraSeeThrough), so looking away
+    // from the one that carries you its back filled the screen. RM_A_Orangutan_See is its own material, blended; this PC's
+    // camera only, eased; its shadow stays. Pictures only.
+    [DefaultExecutionOrder(1100)]   // after OrbitCamera (150) and its pose
+    public sealed class OrangutanSeeThrough : MonoBehaviour
+    {
+        const float Faint = .35f, Ease = 5f, Through = .5f;       // its alpha then; 1/s; metres of it in the way before it counts
+        // about the model on the walking trunk: a little more than the box that is judged by
+        static readonly Vector3 Middle = new Vector3(0f, 2.1f, 0f), Half = new Vector3(1.45f, 2.2f, 1.15f);
+        static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
+        static readonly List<OrangutanSeeThrough> all = new List<OrangutanSeeThrough>();
+
+        Transform trunk;
+        SkinnedMeshRenderer[] skins = Array.Empty<SkinnedMeshRenderer>();
+        Material[] solid = Array.Empty<Material>();
+        Material faint;
+        float alpha = 1f;
+        ChessFight.Game.OrbitCamera orbit;
+
+        public bool Faded => alpha < .99f;
+        public static int FadedNow { get { int n = 0; foreach (var o in all) if (o.Faded) n++; return n; } }
+
+        public void Configure(Transform walking, SkinnedMeshRenderer[] drawn)
+        {
+            trunk = walking;
+            skins = drawn;
+            solid = Array.ConvertAll(drawn, r => r.sharedMaterial);
+            var like = Resources.Load<Material>("RoyalMenagerie/Materials/RM_A_Orangutan_See");
+            if (like != null) faint = new Material(like) { name = like.name + " (own)" };
+        }
+
+        void OnEnable() => all.Add(this);
+
+        void OnDisable()
+        {
+            all.Remove(this);
+            Draw(1f);
+        }
+
+        void OnDestroy()
+        {
+            if (faint != null) Destroy(faint);
+        }
+
+        void LateUpdate()
+        {
+            if (faint == null || trunk == null) return;
+            if (orbit == null || !orbit.isActiveAndEnabled)
+            {
+                var main = Camera.main;
+                orbit = main != null ? main.GetComponent<ChessFight.Game.OrbitCamera>() : null;
+            }
+            var body = orbit != null ? orbit.Followed : null;
+            bool hides = body != null && Hides(orbit.transform.position, body.position + Vector3.up * .3f);
+            float want = hides ? Faint : 1f;
+            if (alpha != want) Draw(Mathf.MoveTowards(alpha, want, Ease * Time.unscaledDeltaTime));
+        }
+
+        // Whether more than Through metres of the line from the eye to the pawn run inside it.
+        bool Hides(Vector3 eye, Vector3 pawn)
+        {
+            Vector3 a = trunk.InverseTransformPoint(eye) - Middle, d = trunk.InverseTransformPoint(pawn) - Middle - a;
+            float from = 0f, to = 1f;
+            for (int i = 0; i < 3; i++)
+            {
+                if (Mathf.Abs(d[i]) < 1e-5f)
+                {
+                    if (Mathf.Abs(a[i]) > Half[i]) return false;
+                    continue;
+                }
+                float u = (-Half[i] - a[i]) / d[i], v = (Half[i] - a[i]) / d[i];
+                from = Mathf.Max(from, Mathf.Min(u, v));
+                to = Mathf.Min(to, Mathf.Max(u, v));
+            }
+            return (to - from) * d.magnitude > Through;
+        }
+
+        void Draw(float a)
+        {
+            bool was = Faded;
+            alpha = a;
+            if (faint == null) return;
+            if (Faded)
+            {
+                var c = faint.GetColor(BaseColor);
+                c.a = alpha;
+                faint.SetColor(BaseColor, c);
+            }
+            if (Faded == was) return;
+            for (int i = 0; i < skins.Length; i++)
+                if (skins[i] != null) skins[i].sharedMaterial = Faded ? faint : solid[i];
+        }
+
+        // A check's pictures: at once as a camera at `eye` following a pawn at `pawn` would have them; none: all solid.
+        public static void LookNow(Vector3 eye, Vector3 pawn, bool any = true)
+        {
+            foreach (var o in all)
+                if (o.trunk != null) o.Draw(any && o.Hides(eye, pawn) ? Faint : 1f);
+        }
+    }
 }

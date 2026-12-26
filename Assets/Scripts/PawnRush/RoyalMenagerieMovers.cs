@@ -68,145 +68,15 @@ namespace ChessFight.PawnRush
         }
     }
 
-    // ③ A kangaroo at the ha-ha: its pouch (child colliders, in front at its home) holds one rider. At the hop the rider is
-    // thrown on the hop's own arc to the north-east tier, a step ahead of where the kangaroo lands and tips (grey box: a
-    // throw, not a carried body - a ragdoll in a pouch flying 1.3 s was not trusted); a second diver bounces off a full
-    // pouch. The pouch is gone (colliders off) from the hop until it is home again: a late diver flies into the ha-ha.
-    public sealed class PouchKangaroo : RampartMover
-    {
-        [SerializeField] int index;
-        [SerializeField] Collider[] pouch = new Collider[0];
-        [SerializeField] Transform tail;
+    // ③ The pouch kangaroos: RoyalMenagerieKangaroos.cs.
 
-        readonly List<ILaunchable> seat = new List<ILaunchable>();
-        readonly List<ILaunchable> inside = new List<ILaunchable>();
-        readonly Dictionary<ILaunchable, double> bouncedAt = new Dictionary<ILaunchable, double>();
-        float lastU = -1f;
-        const double BounceAgain = 1.0;   // a bounced one still in the pouch is bounced again only after this
-
-        public int Index => index;
-        public double Clock => ObstacleClock.Now + phase;   // its own clock (KangarooMotion samples its clip on it)
-        public int Carried { get; private set; }
-        public int Bounced { get; private set; }
-        public event Action<Vector3> Thrown;
-
-        public void Configure(int i, Collider[] pouchParts, Transform tailPicture)
-        {
-            index = i;
-            pouch = pouchParts;
-            tail = tailPicture;
-        }
-
-        protected override void Local(double time, out Vector3 offset, out Quaternion turn)
-        {
-            offset = T.Roo(index, time, out float yaw, out float lean) - T.RooHome(index);
-            turn = Quaternion.Euler(lean, yaw, 0f);
-        }
-
-        // The pouch's inside: in front of the kangaroo at its home (its frame: +z the way it faces).
-        Vector3 PouchCentre => transform.TransformPoint(new Vector3(0f, .55f, .95f));
-        Vector3 PouchHalf => new Vector3(T.PouchW * .5f, .55f, T.PouchD * .5f);
-
-        protected override void FixedUpdate()
-        {
-            base.FixedUpdate();
-            double now = ObstacleClock.Now + phase;
-            float u = T.RooPhase(index, now);
-            bool there = u < T.RooCrouch + T.RooThump;
-            foreach (var c in pouch) if (c != null && c.enabled != there) c.enabled = there;
-            // Two thumps of the tail in RooThump: the tell.
-            if (tail != null)
-                tail.localRotation = Quaternion.Euler(u >= T.RooCrouch && there ? 25f * Mathf.Abs(Mathf.Sin(Mathf.PI * (u - T.RooCrouch) / (T.RooThump * .5f))) : 0f, 0f, 0f);
-            if (!ObstacleClock.Authority) { lastU = u; return; }
-            bool hop = lastU >= 0f && lastU < T.RooCrouch + T.RooThump && !there;
-            lastU = u;
-            if (there)
-            {
-                inside.Clear();
-                foreach (var one in MenagerieReach.Launchables(PouchCentre, PouchHalf + Vector3.one * .1f, transform.rotation))
-                {
-                    Vector3 local = transform.InverseTransformPoint(one.LaunchFrom);
-                    if (Mathf.Abs(local.x) > T.PouchW * .5f + .1f || local.z < .95f - T.PouchD * .5f - .1f || local.z > .95f + T.PouchD * .5f + .1f) continue;
-                    if (local.y < -.2f || local.y > 1.3f) continue;
-                    inside.Add(one);
-                }
-                seat.RemoveAll(s => !inside.Contains(s));
-                if (bouncedAt.Count > 32) bouncedAt.Clear();
-                foreach (var one in inside)
-                    if (!seat.Contains(one) && !(bouncedAt.TryGetValue(one, out double at) && now - at < BounceAgain)) seat.Add(one);
-                // One seat: whoever came in after the first is bounced back toward the east tier (once a second while
-                // they stay in it).
-                while (seat.Count > 1)
-                {
-                    var extra = seat[seat.Count - 1];
-                    seat.RemoveAt(seat.Count - 1);
-                    bouncedAt[extra] = now;
-                    var hits = MenagerieReach.HitsOf(extra);
-                    if (hits == null) continue;
-                    hits.ApplyHit(transform.TransformDirection(new Vector3(0f, 1.5f, T.RooBouncePush)), T.RooBounceKnock, 0f, true);
-                    Bounced++;
-                }
-                return;
-            }
-            if (!hop) return;
-            if (seat.Count > 0)
-            {
-                var rider = seat[0];
-                var parent = transform.parent;
-                Vector3 from = rider.LaunchFrom, to = parent.TransformPoint(T.RooDrop(index));
-                // over the top of the kangaroo's own hop, as high as its pouch rides (12-22: the hop is thrown, RooG)
-                Vector3 top = T.RooLand(index);
-                top.y = T.RooApex(index) + T.PouchLip;
-                float apex = parent.TransformPoint(top).y;
-                float clear = Mathf.Max(.5f, apex - Mathf.Max(from.y, to.y));
-                rider.Launch(LaunchPad.ArcVelocity(from, to, clear, -Physics.gravity.y));
-                Carried++;
-                Thrown?.Invoke(from);
-            }
-            seat.Clear();
-        }
-    }
-
-    // ④ A giraffe's neck: a beam from its withers (its back, a floor, runs from the north-east tier's edge to them) across
-    // the rest of the pen to the beach, its head in the trough beside its end, eating, raised NeckUpDeg[i] while it chews.
-    // This object is the withers' pivot, level, turned to face along the neck (GirNeckFrame: GirNeckYaw right of the back);
-    // the neck's top (GirNeckLine: straight pieces on the lowered model's own neck, 12-22) runs from the withers to where
-    // the head begins when down. The ears and the head are pictures under it.
-    public sealed class GiraffeNeck : RampartMover, IMenageriePicture
-    {
-        [SerializeField] int index;
-        [SerializeField] Transform ears;
-
-        public int Index => index;
-        public double Clock => ObstacleClock.Now + phase;    // its own clock (GiraffeMotion samples its clip on it)
-
-        public void Configure(int i, Transform earPictures)
-        {
-            index = i;
-            ears = earPictures;
-        }
-
-        protected override void Local(double time, out Vector3 offset, out Quaternion turn)
-        {
-            offset = Vector3.zero;
-            turn = Quaternion.Euler(-T.NeckAngle(index, time), 0f, 0f);
-        }
-
-        void LateUpdate() => PosePicture(ObstacleClock.Now + phase);
-
-        public void PosePicture(double time)
-        {
-            if (ears == null) return;
-            float flick = T.EarsFlick(index, time) ? 35f * Mathf.Sin((float)T.Mod(time * 9.0 * Math.PI * 2.0, Math.PI * 2.0)) : 0f;
-            ears.localRotation = Quaternion.Euler(0f, 0f, flick);
-        }
-    }
+    // (④ The giraffes' necks and heads: GiraffePart, RoyalMenagerieMovers.Giraffes.cs - 12-25.)
 
     // ⑤ A crab in the beach's file: walks sideways along the file (this object's +z, out from the cage's middle) with the
     // others, facing whoever comes from the giraffes (+x) with its claws. It grips only with a claw (12-22, the user: "게
     // 판정이 실제 기물에 안집혔는데 판정이 돼 실제로 집게 손으로 꼬집고 던져야지 판정이 너무 좋아"): whoever this PC sees who
     // will be where one of its claws can close (CrabGrip: 1.3 m out 25 deg to that claw's side, or 1.65 m out 50 deg, the
-    // body turning up to 25 deg more) it strikes at, aimed where they will be as the jaws close 0.43 s on (the aim follows
+    // body turning up to 35 deg more) it strikes at, aimed where they will be as the jaws close 0.43 s on (the aim follows
     // until 0.13 s before). As they close, the one whose neck is within GripR of the grip point is caught. Thrown into the
     // pond until 12-22 night, then the user: "게가 집게로 던지는 게 아니라 집게로 플레이어를 잡고 위 아래로 흔드는 애니메이션을
     // 넣어". So: lifted before the shell (0.47 s), shaken up and down by the neck three to five times, their body and legs
@@ -214,7 +84,9 @@ namespace ChessFight.PawnRush
     // close), hung from the claw all the while (IMachineCarry, on the PC that simulates them); it walks on with its file
     // as it shakes, stands still to set them down, backs away and catches up. Nobody there: the jaws snap on air (1.1 s).
     // One set down is left alone PinchAgain by every crab. CrabMotion draws the same acts on the same clock.
-    public sealed class BeachCrab : RampartMover
+    // 12-25 (the user: "게 판정이 너무 쉬워"): it goes for them - steps out of its file toward whoever comes (Near), closes on
+    // where a jumper comes down, strikes again soon after a miss, by turns with its neighbour. The jaws judge as before.
+    public sealed partial class BeachCrab : RampartMover
     {
         public enum Act { Walk, Strike, Lift, Shake, Miss }
 
@@ -231,14 +103,28 @@ namespace ChessFight.PawnRush
         // whoever any crab holds (one claw each), and whoever one has set down: left alone by all of them until then
         static readonly HashSet<ILaunchable> heldByAny = new HashSet<ILaunchable>();
         static readonly Dictionary<ILaunchable, double> spared = new Dictionary<ILaunchable, double>();
+        static readonly List<BeachCrab> crabs = new List<BeachCrab>();
 
-        // the pawns in sight: their neck over their feet (12-22 3rd: a runner leans on), when (clock), their speed (smoothed)
-        readonly Dictionary<ILaunchable, (Vector3 at, double when, Vector3 velocity)> seen = new Dictionary<ILaunchable, (Vector3, double, Vector3)>();
+        // the pawns in sight: their neck over their feet (12-22 3rd: a runner leans on), when (clock), their speed (smoothed),
+        // when they last went up or down as fast as someone in the air
+        readonly Dictionary<ILaunchable, (Vector3 at, double when, Vector3 velocity, double flew)> seen = new Dictionary<ILaunchable, (Vector3, double, Vector3, double)>();
+        // (On a PC that only draws the characters each is moved once a frame, several physics steps long: they were where they
+        // are shown at that frame's clock, and are the more on their way since. Read as if new at every step, a runner there
+        // stood and leapt by turns, and its claws closed beside those the host's had caught, 12-25.)
+        double shownAt = double.NaN;
+        const double Fresh = .05, FreshShown = .25;
         readonly List<ILaunchable> stale = new List<ILaunchable>();
         readonly List<(Collider[] parts, double until)> freed = new List<(Collider[], double)>();
         Collider[] own, rocks;
 
         float aimYaw, aimAt, aimReach, reachAt, aimRaise, raiseAt;
+        float yawFrom, raiseFrom;   // how it stood as the strike began: still coming back from a miss, or turned their way
+        Vector3 lungeFrom;
+        // toward whoever comes (Near): how far off its place in the file (x ahead, z along it, m; y its turn, degrees), how
+        // fast, at clock offAt, and where it goes, by a spring of offW (1/s)
+        Vector3 off, offV, offTo;
+        float offW = CrabGrip.BackW;
+        double offAt = double.NaN;
         Vector3 lungeG;      // the strike's grip point as it closes before the body's turn (its frame, level): the step's way
         Vector3 lungeEnd;    // how far it had stepped as the strike ended (its frame): held, then taken back
         double readyAt;
@@ -304,17 +190,19 @@ namespace ChessFight.PawnRush
         public float ClipRate => Does == Act.Shake ? hold.Rate : 1f;
 
         // The body's turn at clock t (degrees, + toward its left): toward the aim as it strikes, held as it lifts, round to
-        // where it sets them down as it shakes, and back.
-        public float YawAt(double t)
+        // where it sets them down as it shakes, and back; walking, toward whoever comes.
+        public float YawAt(double t) => YawOf(t) + slipYaw.At(t).x;   // (12-26: the host's word eased in, RoyalMenagerieNet)
+
+        float YawOf(double t)
         {
             float u = (float)(t - DoesAt);
             switch (Does)
             {
-                case Act.Strike: return aimYaw * T.Ease(u / CrabGrip.TurnIn);
+                case Act.Strike: return Mathf.Lerp(yawFrom, aimYaw, T.Ease(u / CrabGrip.TurnIn));
                 case Act.Lift:
                 case Act.Shake: return hold.YawAt(t);
                 case Act.Miss: return aimYaw * (1f - T.Ease((u - CrabGrip.MissBackFrom) / (CrabGrip.MissT - CrabGrip.MissBackFrom)));
-                default: return 0f;
+                default: return Off(t, out _).y;
             }
         }
 
@@ -329,7 +217,7 @@ namespace ChessFight.PawnRush
                 case Act.Strike:
                     Vector3 way = CrabGrip.Turned(lungeG, aimYaw);
                     way.y = 0f;
-                    return way.sqrMagnitude > 1e-6f ? way.normalized * (aimReach * T.Ease(u / CrabGrip.TurnIn)) : Vector3.zero;
+                    return Vector3.Lerp(lungeFrom, way.sqrMagnitude > 1e-6f ? way.normalized * aimReach : Vector3.zero, T.Ease(u / CrabGrip.TurnIn));
                 case Act.Lift:
                 case Act.Shake: return hold.LungeAt(t);
                 case Act.Miss: return lungeEnd * (1f - T.Ease((u - CrabGrip.MissBackFrom) / (CrabGrip.MissT - CrabGrip.MissBackFrom)));
@@ -337,9 +225,47 @@ namespace ChessFight.PawnRush
             }
         }
 
-        // Its own steps off its file at clock t (its frame, m: ahead, and along the file) to set someone down and back: its box
-        // goes with them.
-        public Vector3 StepAt(double t) => hold != null ? hold.StepAt(t) : Vector3.zero;
+        // Its own steps off its file at clock t (its frame, m: ahead, and along the file), toward whoever comes and to set
+        // someone down and back: its box goes with them.
+        public Vector3 StepAt(double t) => (hold != null ? hold.StepAt(t) + OffAt(t) : OffAt(t)) + slip.At(t);
+
+        // How far toward whoever comes it is off its place in the file at clock t (its frame, m).
+        public Vector3 OffAt(double t)
+        {
+            Vector3 p = Off(t, out _);
+            p.y = 0f;
+            return p;
+        }
+
+        // Whether it is in its place in the file at clock t, as far as it knows now, and faces ahead.
+        public bool InFile(double t)
+        {
+            if (offTo != Vector3.zero) return false;
+            Vector3 p = Off(t, out _);
+            return Mathf.Abs(p.y) < .5f && p.x * p.x + p.z * p.z < 1e-4f;
+        }
+
+        // The spring from `off` at offAt to offTo, critically damped, worked out: any moment ahead is known with the goal.
+        Vector3 Off(double t, out Vector3 v)
+        {
+            float s = (float)(t - offAt);
+            v = Vector3.zero;
+            if (!(s > -.25f && s < 30f)) return offTo;   // (never yet, or the clock was set elsewhere)
+            Vector3 d = off - offTo, c = offV + d * offW;
+            float e = Mathf.Exp(-offW * s);
+            v = (offV - c * (offW * s)) * e;
+            return offTo + (d + c * s) * e;
+        }
+
+        void Go(Vector3 to, float w, double t)
+        {
+            off = Off(t, out Vector3 v);
+            offV = v;
+            offAt = t;
+            offTo = to;
+            offW = w;
+            if (to == Vector3.zero && off.sqrMagnitude < 1e-6f && v.sqrMagnitude < 1e-4f) off = offV = Vector3.zero;
+        }
 
         // The striking arm's raise at clock t (degrees at its shoulder, + up; 12-22 3rd): toward the neck's height as it
         // strikes, held as it lifts, the shake's own then (or down again after the miss).
@@ -348,7 +274,7 @@ namespace ChessFight.PawnRush
             float u = (float)(t - DoesAt);
             switch (Does)
             {
-                case Act.Strike: return aimRaise * T.Ease(u / CrabGrip.TurnIn);
+                case Act.Strike: return Mathf.Lerp(raiseFrom, aimRaise, T.Ease(u / CrabGrip.TurnIn));
                 case Act.Lift:
                 case Act.Shake: return hold.RaiseAt(t);
                 case Act.Miss: return aimRaise * (1f - T.Ease((u - CrabGrip.MissBackFrom) / (CrabGrip.MissT - CrabGrip.MissBackFrom)));
@@ -386,8 +312,11 @@ namespace ChessFight.PawnRush
 
         static bool Gone(ILaunchable one) => one == null || one is UnityEngine.Object o && o == null;
 
+        void OnEnable() => crabs.Add(this);
+
         void OnDisable()
         {
+            crabs.Remove(this);
             Let(Clock);
             foreach (var f in freed) Pass(f.parts, own, false);
             freed.Clear();
@@ -402,18 +331,23 @@ namespace ChessFight.PawnRush
             turn = Quaternion.identity;
         }
 
+        void LateUpdate() => shownAt = Clock;
+
         protected override void FixedUpdate()
         {
             base.FixedUpdate();
             double now = Clock;
             float dt = Time.fixedDeltaTime;
+            Listen(now);
             Look(now);
             for (int i = freed.Count - 1; i >= 0; i--)
                 if (now >= freed[i].until) { Pass(freed[i].parts, own, false); freed.RemoveAt(i); }
+            if (Does == Act.Walk || Does == Act.Miss && now - DoesAt >= CrabGrip.MissBackFrom) Near(now);
+            else if (Does == Act.Shake) Go(Vector3.zero, CrabGrip.BackW, now);
             switch (Does)
             {
                 case Act.Walk:
-                    if (now >= readyAt) Choose(now);
+                    if (!led && now >= readyAt) Choose(now);
                     return;
                 case Act.Strike:
                     Aim(now, dt);
@@ -434,6 +368,7 @@ namespace ChessFight.PawnRush
                 case Act.Miss:
                     if (maybe != null && Late(now, dt)) return;
                     if (now - DoesAt >= CrabGrip.MissT) End(DoesAt + CrabGrip.MissT);
+                    else if (!led && maybe == null && now - DoesAt >= CrabGrip.AgainT) Choose(now);
                     return;
             }
         }
@@ -452,17 +387,28 @@ namespace ChessFight.PawnRush
             maybe = null;
         }
 
-        // The pawns in sight (before it, out past its reach by a run's lead): their neck (where the claw is to close, a
-        // runner's leaning on ahead of its feet) and its speed.
+        // The pawns in sight (before its place in the file, out to SeeFar): their neck (where the claw is to close, a runner's
+        // leaning on ahead of its feet) and its speed.
         void Look(double now)
         {
-            Vector3 centre = World(now, new Vector3(.8f, .7f, 0f)), half = new Vector3(2.6f, 1.5f, 3.2f);
+            const float Behind = 1.8f;
+            Vector3 centre = FileAt(now) + StartRotation * new Vector3((CrabGrip.SeeFar - Behind) * .5f, .7f, 0f), half = new Vector3((CrabGrip.SeeFar + Behind) * .5f, 2f, 3.4f);
+            double when = ObstacleClock.Authority || !(now >= shownAt && now - shownAt < FreshShown) ? now : shownAt;
             foreach (var one in MenagerieReach.Launchables(centre, half, StartRotation))
             {
                 Vector3 neck = CrabGrip.Neck(one, out _), velocity = Vector3.zero;
-                if (seen.TryGetValue(one, out var was) && now - was.when > 1e-4 && now - was.when < .5)
-                    velocity = Vector3.Lerp(was.velocity, (neck - was.at) / (float)(now - was.when), .5f);
-                seen[one] = (neck, now, velocity);
+                double flew = double.NegativeInfinity;
+                if (seen.TryGetValue(one, out var was))
+                {
+                    if (!ObstacleClock.Authority && Math.Abs(when - was.when) < 1e-4) continue;   // (the same frame still)
+                    if (when - was.when > 1e-4 && when - was.when < .5)
+                    {
+                        float share = ObstacleClock.Authority ? .5f : 1f - Mathf.Pow(.5f, (float)(when - was.when) / Time.fixedDeltaTime);   // (a frame's steps at once)
+                        velocity = Vector3.Lerp(was.velocity, (neck - was.at) / (float)(when - was.when), share);
+                        flew = Mathf.Abs(velocity.y) > CrabGrip.FliesV ? now : was.flew;
+                    }
+                }
+                seen[one] = (neck, when, velocity, flew);
             }
             if (seen.Count < 24) return;
             stale.Clear();
@@ -471,8 +417,12 @@ namespace ChessFight.PawnRush
             foreach (var one in stale) seen.Remove(one);
         }
 
+        // How long ago a pawn seen at clock `when` was there (0 where they are simulated), and whether that is still to be gone by.
+        static float Since(double when, double now) => ObstacleClock.Authority ? 0f : Mathf.Max(0f, (float)(now - when));
+        static bool Sees(double when, double now) => now - when <= (ObstacleClock.Authority ? Fresh : FreshShown);
+
         bool Free(ILaunchable one, double now) =>
-            !Gone(one) && !heldByAny.Contains(one) && !(spared.TryGetValue(one, out double until) && now - phase < until);
+            !Gone(one) && !heldByAny.Contains(one) && !(spared.TryGetValue(one, out double until) && now - phase < until - 1e-3);   // (the same step on every PC)
 
         // Left alone by every crab until clock t.
         void Spare(ILaunchable one, double t)
@@ -487,16 +437,21 @@ namespace ChessFight.PawnRush
             spared[one] = t - phase;
         }
 
-        // Its neck as the jaws would close at clock `snap` (led by its speed over the ground, its height as it is now), in
-        // its frame there.
+        // Its neck as the jaws would close at clock `snap` (led by its speed over the ground, its height as it is now; someone
+        // in the air: as high as they are by then, or down), in its frame there.
         bool Ahead(ILaunchable one, double now, double snap, out Vector3 q)
         {
             q = default;
-            if (!seen.TryGetValue(one, out var s) || now - s.when > .05) return false;
-            Vector3 lead = s.velocity * (float)(snap - now);
+            if (!seen.TryGetValue(one, out var s) || !Sees(s.when, now)) return false;
+            float left = (float)(snap - now) + Since(s.when, now);
+            Vector3 lead = s.velocity * left;
             lead.y = 0f;
             lead = Vector3.ClampMagnitude(lead, CrabGrip.LeadMost);
             q = Quaternion.Inverse(StartRotation) * (s.at + lead - At(snap));
+            if (now - s.flew < CrabGrip.FlewT && (q.y > CrabGrip.NeckStand + .05f || s.velocity.y > 0f))
+            {
+                q.y = Mathf.Max(CrabGrip.NeckStand, q.y + (s.velocity.y - .5f * CrabGrip.FallG * left) * left);
+            }
             return true;
         }
 
@@ -517,10 +472,54 @@ namespace ChessFight.PawnRush
             yaw = Mathf.DeltaAngle(Mathf.Atan2(g.z, g.x) * Mathf.Rad2Deg, Mathf.Atan2(q.z, q.x) * Mathf.Rad2Deg);
         }
 
+        // Another crab is striking at them and still follows them: this one's turn comes once that claw has shot.
+        bool Taken(ILaunchable one, double now)
+        {
+            foreach (var c in crabs)
+                if (c != this && c.Does == Act.Strike && ReferenceEquals(c.Aimed, one) && now - c.DoesAt < CrabGrip.LockT) return true;
+            return false;
+        }
+
+        // Toward whoever comes (12-25): the one who will cross its line soonest, in its half of the gap beside it - ahead to meet
+        // them, but not nearer than its claws close; along the file by what its claws are short of them; turned their way as it
+        // walks. Nobody: back into its file.
+        void Near(double now)
+        {
+            float first = CrabGrip.SoonT, ahead = 0f, along = 0f, turn = 0f;
+            Quaternion inv = Quaternion.Inverse(StartRotation);
+            Vector3 file = FileAt(now);
+            bool comes = false;
+            foreach (var kv in seen)
+            {
+                if (!Sees(kv.Value.when, now) || !Free(kv.Key, now)) continue;
+                Vector3 p = inv * (kv.Value.at + kv.Value.velocity * Since(kv.Value.when, now) - file), v = inv * kv.Value.velocity;
+                if (p.x < .2f || p.x > CrabGrip.SeeFar) continue;
+                float soon = p.x < CrabGrip.ReachX + .75f ? CrabGrip.StrikeT : v.x < -.5f ? (p.x - CrabGrip.ReachX) / -v.x : float.MaxValue;
+                if (soon >= first) continue;
+                float z = p.z + v.z * soon - (T.CrabShift(now + soon) - T.CrabShift(now)), aside = Mathf.Abs(z);
+                if (aside > (T.CrabW + T.CrabGap) * .5f + .3f) continue;
+                comes = true;
+                first = soon;
+                along = Mathf.Sign(z) * Mathf.Clamp(aside - CrabGrip.SideCover, 0f, CrabGrip.SideMost);
+                turn = Mathf.Sign(z) * Mathf.Clamp(Mathf.Atan2(aside, CrabGrip.ReachX) * Mathf.Rad2Deg - 25f, 0f, CrabGrip.FaceMost);
+                ahead = Mathf.Clamp(p.x + Mathf.Min(0f, v.x) * CrabGrip.StrikeT - CrabGrip.ReachX, 0f, CrabGrip.AheadMost);
+            }
+            // (clear of the crabs beside it, wherever they stand to set someone down)
+            float mine = hold != null ? hold.StepAt(now + .3).z : 0f, room = T.CrabW + T.CrabGap - CrabGrip.SideApart;
+            foreach (var c in crabs)
+            {
+                int side = c.index - index;
+                if (side != 1 && side != -1 || (c.StartPosition - StartPosition).sqrMagnitude > 36f) continue;
+                float his = c.StepAt(now + .3).z - mine;
+                along = side > 0 ? Mathf.Min(along, Mathf.Max(0f, room + his)) : Mathf.Max(along, Mathf.Min(0f, his - room));
+            }
+            Go(new Vector3(ahead, Does == Act.Walk ? turn : 0f, along), comes ? CrabGrip.NearW : CrabGrip.BackW, now);
+        }
+
         // Walking: the one a claw can best close on 0.43 s on - within AimR of where its grip point will be (the body steps
         // the rest), at the moment it needs the least step (a step later no less; or the last before they leave its reach),
         // the body turning at most TurnMost. 12-22 2nd: it struck as they came within 0.15 m and the grip point closed that
-        // short of them, the fingers on their edge.
+        // short of them, the fingers on their edge. 12-25: after a miss too, from as it stands then.
         void Choose(double now)
         {
             double snap = now + CrabGrip.StrikeT, next = snap + Time.fixedDeltaTime;
@@ -530,7 +529,7 @@ namespace ChessFight.PawnRush
             int bestSide = 0, bestReach = 0;
             foreach (var one in seen.Keys)
             {
-                if (!Free(one, now) || !Ahead(one, now, snap, out Vector3 q) || q.y < .2f || q.y > 1.2f) continue;
+                if (!Free(one, now) || !Ahead(one, now, snap, out Vector3 q) || q.y < .2f || q.y > CrabGrip.NeckHigh || Taken(one, now)) continue;
                 Ahead(one, now, next, out Vector3 qNext);
                 for (int side = 0; side < 2; side++)
                     for (int reach = 0; reach < 2; reach++)
@@ -553,6 +552,12 @@ namespace ChessFight.PawnRush
                     }
             }
             if (best == null) return;
+            yawFrom = YawAt(now);
+            lungeFrom = LungeAt(now);
+            raiseFrom = bestSide == Side ? RaiseAt(now) : 0f;   // (the other arm hangs at rest)
+            // (its turn is the strike's own from here on)
+            Go(new Vector3(offTo.x, 0f, offTo.z), offW, now);
+            off.y = offV.y = 0f;
             Side = bestSide;
             Reach = bestReach;
             aimYaw = aimAt = bestYaw;
@@ -567,9 +572,11 @@ namespace ChessFight.PawnRush
         // Striking: the body follows its aim until LockT, turning at most AimRate and stepping at most LungeRate.
         void Aim(double now, float dt)
         {
-            if (now - DoesAt >= CrabGrip.LockT || Gone(Aimed)) return;
+            // (12-26, led: at what the host says its claw goes for)
+            if (led) StepOut();
+            else if (now - DoesAt >= CrabGrip.LockT || Gone(Aimed)) return;
             double snap = DoesAt + CrabGrip.StrikeT;
-            if (Ahead(Aimed, now, snap, out Vector3 q))
+            if (!led && Ahead(Aimed, now, snap, out Vector3 q))
             {
                 Fit(Side, Reach, snap, q, out float dr, out float yaw, out float raise, out _, out lungeG);
                 aimAt = Mathf.Clamp(yaw, -CrabGrip.TurnMost, CrabGrip.TurnMost);
@@ -593,7 +600,9 @@ namespace ChessFight.PawnRush
             foreach (var one in MenagerieReach.Launchables(g, half, StartRotation))
             {
                 if (!Free(one, now)) continue;
-                Vector3 neck = CrabGrip.Neck(one, out Vector3 up), d = g - neck, feet = one.LaunchFrom;
+                Vector3 neck = CrabGrip.Neck(one, out Vector3 up), feet = one.LaunchFrom;
+                if (!ObstacleClock.Authority && seen.TryGetValue(one, out var s) && Sees(s.when, now)) neck += s.velocity * (float)Math.Max(0.0, at - s.when);
+                Vector3 d = g - neck;
                 float along = Vector3.Dot(d, up), off = (d - up * along).magnitude;
                 if (off > bestOff || Mathf.Abs(along) > CrabGrip.NeckHalf) continue;
                 best = one;
@@ -605,7 +614,7 @@ namespace ChessFight.PawnRush
             if (best == null)
             {
                 Misses++;
-                if (!ObstacleClock.Authority && !Gone(Aimed)) maybe = new CrabGrip.Hold(index, Side, Reach, at, aimYaw, lungeEnd, aimRaise, hold);
+                if (!ObstacleClock.Authority && !led && !Gone(Aimed)) maybe = new CrabGrip.Hold(index, Side, Reach, at, aimYaw, lungeEnd, aimRaise, hold);
                 Begin(Act.Miss, at);
                 return;
             }
@@ -621,12 +630,12 @@ namespace ChessFight.PawnRush
         {
             Catches++;
             Held = one;
-            heldByAny.Add(one);
+            if (one != null) heldByAny.Add(one);
             hold = course;
             maybe = null;
             rose = false;
             doubt = 0f;
-            Spare(one, course.LetAt + T.PinchAgain);
+            if (one != null) Spare(one, course.LetAt + T.PinchAgain);
             Begin(Act.Lift, course.CaughtAt);
         }
 
@@ -695,6 +704,7 @@ namespace ChessFight.PawnRush
         {
             if (Held == null) return;
             if (Gone(Held)) { Lose(now); return; }
+            if (led) return;   // (12-26: whether it still has them is the host's)
             if (!ObstacleClock.Authority)
             {
                 rose |= Rises(Held, hold, now);
@@ -724,7 +734,9 @@ namespace ChessFight.PawnRush
         void Lose(double now)
         {
             Lost++;
-            if (!Gone(Held)) Spare(Held, now - doubt + T.PinchAgain);   // (since when, on a PC that only draws them)
+            // (since when, on a PC that only draws them: doubt counts the step it first saw it as well. A step early, its crab was
+            // on guard a step before the host's and struck then: 0.1 m off through the shake, 12-25)
+            if (!Gone(Held)) Spare(Held, now - Mathf.Max(0f, doubt - Time.fixedDeltaTime) + T.PinchAgain);
             Let(now);
             hold.Cut(now);
             float yaw = YawAt(now), raise = RaiseAt(now);
@@ -740,7 +752,7 @@ namespace ChessFight.PawnRush
         {
             Vector3 g = course.Local(now, CrabGrip.Part.G);
             return now - course.CaughtAt > .2 && g.y > course.Local(course.CaughtAt, CrabGrip.Part.G).y + LateR + CrabGrip.NeckHalf
-                   && (CrabGrip.Neck(one, out _) - FileAt(now) - StartRotation * (course.StepAt(now) + g)).sqrMagnitude < LateR * LateR;
+                   && (CrabGrip.Neck(one, out _) - FileAt(now) - StartRotation * (course.StepAt(now) + OffAt(now) + g)).sqrMagnitude < LateR * LateR;
         }
 
         // There too: whoever it had stays down as its claw goes up, so the PC that simulates them saw a miss. It goes on as
@@ -814,21 +826,23 @@ namespace ChessFight.PawnRush
         }
     }
 
-    // ⑤ A crocodile in the pond beside the bridge (never on it): on the shared clock it swims its loop (T.Croc). When
-    // someone is on the deck within SnapR it leaves the loop: it swims to the deck's edge level with them and turns to
-    // them (Track, its ring rippling under them on the deck), rears with the ring red (Lock), lunges its front half onto
-    // the planks and bites the ring (Bite: whoever is in it is thrown a little out into the water on its side - the pond
-    // ends their run), falls back into the water with them and rolls - or, the ring empty, shuts its jaws on nothing and
-    // pushes back into the water (Recover) - and swims back onto its loop (Return). Every PC hunts from the pawns it sees;
-    // the PC that simulates the characters throws them. No collider: nothing of it is ever in the way on the deck.
+    // ⑤ A crocodile in the pond beside the bridge (never on it): on the shared clock it swims its loop (T.Croc). When someone
+    // comes to the bridge it leaves the loop and swims to its post by the deck's edge (Track), lies there on the water turned
+    // to the deck, its head after whoever is coming (Wait), rears as they come by - its ring on the deck going on with them a
+    // moment, then standing, red (Lock) - lunges its front half onto the planks and shuts its jaws where the ring is (Bite:
+    // whoever's body is between them goes back into the water with it), slides back and rolls with them - or, nobody between
+    // them, slides back alone (Recover) and lies in wait again or strikes at the next at once - and swims back onto its loop
+    // once nobody comes any more (Return). How hard: RoyalMenagerieTimes 'How hard the crocodiles are' (2026-12-25, the user:
+    // "악어 난이도가 너무 쉬움"; before, it chased one pawn from its loop, once every four to six seconds). Every PC hunts from the
+    // pawns it sees; the PC that simulates the characters carries them. No collider: nothing of it is in the way on the deck.
     // 12-22, the user's video review ("타겟을 표작한 뒤 그에따른 움직임 떄문에 부자연스러워 ... 끝난 후도 자연스럽게"): one
     // body all the way (RoyalMenagerieTimes CrocShoulder .. CrocPathPose). Off its loop it swims: its shoulders go only the
-    // way it faces, its speed and its turn change gradually - no sideways slide, no jump. Track ends where the hunt test's
-    // Lock begins, stopped and turned to the deck; Lock, Bite and Recover are the test's own root path, the model's clip
+    // way it faces, its speed and its turn change gradually - no sideways slide, no jump. Its post is where the hunt test's
+    // Lock begins, turned to the deck; Lock, Bite and Recover are the test's own root path, the model's clip
     // played on it (CrocodileMotion); Return ends on its loop where the clock is by then.
-    public sealed class BridgeCrocodile : RampartMover, IMenageriePicture
+    public sealed partial class BridgeCrocodile : RampartMover, IMenageriePicture
     {
-        public enum Does { Idle, Track, Lock, Bite, Recover, Return }
+        public enum Does { Idle, Track, Wait, Lock, Bite, Recover, Return }
 
         [SerializeField] int index;
         [SerializeField] Vector3 reference;
@@ -849,7 +863,7 @@ namespace ChessFight.PawnRush
         // the first T.CrocFollowT of its rearing); the one it caught, hung from its jaws' grip point into the water
         // (IMachineCarry, the PC that simulates them) - their hips `hang` under it and caughtOff off it as the jaws shut
         // (brought under it over T.CrocAlignT), at caughtAt
-        float deep = T.CrocShallowIn, aim, hang, heldYaw;
+        float deep = T.CrocShallowIn, aim, hang, tip, heldYaw;
         ILaunchable held;
         IMachineCarry carry;
         Transform heldHips;
@@ -867,24 +881,41 @@ namespace ChessFight.PawnRush
         int planN, planAt;
         float planLen, planEst, planAlong, planYaw;
         double triedAt = double.NegativeInfinity;
-        // Track's meeting (12-22, third pass): when they get to its spot (on its clock), the way they come along the
-        // bridge (+1 / -1, 0 standing), when it got to its Lock waiting for them; its ring shown (they are on the deck)
-        double due, arrivedAt = double.NaN;
-        float aimDir;
+        // 12-25: how high over its test's bite its jaws go this time (T.CrocRise: after someone in the air), set as it
+        // lunges; since when nobody has been coming to its post; the turn after whoever it watches as it lies there, how
+        // fast that turns, how fast its bite's spot goes on along the bridge
+        float rise, eye, eyeV, aimV;
+        // 12-25, on a PC that only draws the characters: who was nearest its jaws as they shut and where, how long that body has
+        // gone otherwise than this PC judged the bite; the bite judged again, the gap between the two ways fading from swapAt on
+        ILaunchable nearest;
+        Vector3 nearestAt, swapGap, swapGapV;
+        float doubt, swapYaw, swapYawV;
+        double swapAt = double.NegativeInfinity;
+        // (12-25) off its post: backing away from the deck since when (NaN: not), the way its nose turns (+1 to its right)
+        double backAt = double.NaN;
+        float backTurn;
+        double poisedFrom = double.NegativeInfinity;   // since when it has been within T.CrocPoise of its post
+        bool restless;     // it is about to leave its post: its head back to where it lies, then off
+        double idleFrom = double.NaN;
         // 12-22, 5th pass: letting go of its loop for a hunt (still Idle; T.CrocHandSlip): its shoulders' sideways speed left
         bool leaving;
         float slip;
-        bool ringOn;
         // Who the crocodiles watch (T.CrocWatched), worked out once a physics step for the section: where they are, how
         // far along the bridge and how fast along it (eased over T.CrocPaceT); the last along, pace and time of each
         struct Watched
         {
             public ILaunchable one;
             public Vector3 p;
-            public float along, pace;
+            public float along, pace, up, still;     // (12-25) how fast its feet go up (m/s), how long it has stood (s)
         }
+        // Of each one watched: along, pace, when (as before) - and how high its feet were, since when it has stood
+        struct Seen { public float along, pace, high, up, now, stood; }
         static readonly List<Watched> watched = new List<Watched>();
-        static readonly Dictionary<ILaunchable, Vector3> paces = new Dictionary<ILaunchable, Vector3>();
+        static readonly Dictionary<ILaunchable, Seen> paces = new Dictionary<ILaunchable, Seen>();
+        // 12-25: who was struck at last and when those jaws shut, how often they were bitten and when last (ObstacleClock.Now);
+        // each PC keeps it by what it sees, as it judges the bites
+        struct Mark { public double due, bitten; public int bites; }
+        static readonly Dictionary<ILaunchable, Mark> bitten = new Dictionary<ILaunchable, Mark>();
         static readonly HashSet<ILaunchable> seenNow = new HashSet<ILaunchable>();
         static readonly List<ILaunchable> stale = new List<ILaunchable>();
         static readonly Collider[] watchHits = new Collider[1024];
@@ -920,14 +951,17 @@ namespace ChessFight.PawnRush
         public Vector3 LastLetGo { get; private set; }
         // its last rearing, for a check: how far past its spot they would be as its jaws shut, at the pace it saw, and how
         // long it had waited there
-        float rearCome, rearShift, rearPace, rearWaited, choseLate, chosePace;
-        public string RearNote => rearCome.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture) + " m past its spot expected (the spot moved on " + rearShift.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture) + " m) at " + rearPace.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)
-                                  + " m/s, having waited " + rearWaited.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + " s (chosen at " + chosePace.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)
-                                  + " m/s, " + choseLate.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + " s late)";
+        float rearCome, rearShift, rearPace, rearWaited;
+        public string RearNote => rearCome.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture) + " m past its post expected (its spot moved on " + rearShift.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture) + " m) at " + rearPace.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)
+                                  + " m/s, having lain there " + rearWaited.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + " s, its jaws " + rise.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + " m higher";
+        public float Rise => rise;
+        public float RiseNow(double t) => RiseAt(PathTime(t));   // how much of it at clock t (m)
+        public bool Backing => does == Does.Wait && !double.IsNaN(backAt);   // (12-25) backing off its post
+        public float Eyes => eye;                    // how far it has turned after whoever it watches as it lies (degrees, + to its right)
         // its jaws' grip point at clock t on the path (the section's frame)
-        public Vector3 GripAt(double t) => T.CrocGripAt(deep, PathTime(t), frameAlong, aim, pathDir, Side);
+        public Vector3 GripAt(double t) => T.CrocGripAt(deep, PathTime(t), frameAlong, aim, pathDir, Side) + Vector3.up * RiseAt(PathTime(t));
         // a point q of the hunt test's frame where the model has it at clock t on the path (the section's frame; a check's)
-        public Vector3 TestPoint(double t, Vector3 q) => T.CrocTestPoint(deep, PathTime(t), q, frameAlong, aim, pathDir, Side);
+        public Vector3 TestPoint(double t, Vector3 q) => T.CrocTestPoint(deep, PathTime(t), q, frameAlong, aim, pathDir, Side) + Vector3.up * RiseAt(PathTime(t));
         public double MergedAt => mergedAt;          // when it last joined its loop; the gap fades over MergeFor
         public float MergeFor => mergeFor;
         public float Planned => planEst;             // how long its last planned Track swim should take (s)
@@ -959,6 +993,7 @@ namespace ChessFight.PawnRush
         }
 
         float Side => T.CrocSide(index);
+        Vector2 Reach { get { T.CrocReach(index, out float lo, out float hi); return new Vector2(lo, hi); } }
 
         static Vector3 Flat(Vector3 v) { v.y = 0f; return v; }
 
@@ -1000,23 +1035,36 @@ namespace ChessFight.PawnRush
             ringAt = T.BridgeAt(planAlong, T.CrocRingY(deep, Side));
         }
 
+        // How much of its higher bite (rise) it has h s into the hunt: up from its lunge to the bite, down again as it falls back.
+        float RiseAt(float h)
+        {
+            if (rise <= 0f) return 0f;
+            const float from = T.CrocLockH + T.SnapLock;
+            return rise * (h <= T.CrocBiteH ? T.Ease((h - from) / (T.CrocBiteH - from)) : 1f - T.Ease((h - T.CrocBiteH) / .5f));
+        }
+
         // Its bite's spot goes on to `along` the bridge (its rearing's first T.CrocFollowT): at most T.CrocAimShift from
         // its own spot and within its reach.
-        void AimAt(float along)
+        // (12-25: drawn there softly over dt s, at most CrocAimV - whoever stops or sets off under it does not jerk it; 0: at once.)
+        // `most`: how fast it may go on just now (its last T.CrocAimEase of following slows to a stand: 12-25, no jerk as it stops).
+        void AimAt(float along, float dt, float most = T.CrocAimV)
         {
             T.CrocReach(index, out float lo, out float hi);
-            aim = Mathf.Clamp(Mathf.Clamp(along - frameAlong, -T.CrocAimShift, T.CrocAimShift), lo - frameAlong, hi - frameAlong);
+            float want = Mathf.Clamp(Mathf.Clamp(along - frameAlong, -T.CrocAimShift, T.CrocAimShift), lo - frameAlong, hi - frameAlong);
+            if (dt <= 0f)
+            {
+                aim = want;
+                aimV = 0f;
+            }
+            else
+            {
+                aimV += (900f * (want - aim) - 60f * aimV) * dt;
+                aimV = Mathf.Clamp(aimV, -most, most);
+                aim += aimV * dt;
+            }
             Vector3 g = T.CrocGripAt(deep, T.CrocBiteH, frameAlong, aim, pathDir, Side);
             ringAt = new Vector3(g.x, ringAt.y, g.z);
             rearShift = aim;
-        }
-
-        // Someone another crocodile hunts (Track to its bite).
-        bool Hunted(ILaunchable one)
-        {
-            foreach (var c in hunters)
-                if (c != this && c.transform.parent == transform.parent && c.live && (c.does == Does.Track || c.does == Does.Lock || c.does == Does.Bite) && ReferenceEquals(c.target, one)) return true;
-            return false;
         }
 
         // A spot `along` the bridge within CrocApart of another's (hunting or on its way back) on this side.
@@ -1024,6 +1072,15 @@ namespace ChessFight.PawnRush
         {
             foreach (var c in hunters)
                 if (c != this && c.transform.parent == transform.parent && c.live && c.does != Does.Idle && c.does != Does.Return && T.CrocSide(c.index) == Side && Mathf.Abs(c.frameAlong - along) < T.CrocApart) return true;
+            return false;
+        }
+
+        // (12-25) The jaws of another one going up to `along` now: two never meet over the deck.
+        bool Meets(float along)
+        {
+            foreach (var c in hunters)
+                if (c != this && c.transform.parent == transform.parent && c.live && (c.does == Does.Lock || c.does == Does.Bite || c.does == Does.Recover && c.PathTime(c.Clock) < T.CrocBiteH + .5f)
+                    && Mathf.Abs(c.frameAlong + c.aim - along) < 1.2f) return true;
             return false;
         }
 
@@ -1045,20 +1102,26 @@ namespace ChessFight.PawnRush
                 var one = watchHits[i].GetComponentInParent<ILaunchable>();
                 if (one == null || !seenNow.Add(one)) continue;
                 Vector3 p = parent.InverseTransformPoint(one.LaunchFrom);
-                float along = T.BridgeLocal(p).x, pace = 0f;
-                if (paces.TryGetValue(one, out var was) && now - was.z > 1e-4f && now - was.z < .5f)
+                var s = new Seen { along = T.BridgeLocal(p).x, high = p.y, now = now, stood = now };
+                if (paces.TryGetValue(one, out var was) && now - was.now > 1e-4f && now - was.now < .5f)
                 {
-                    float dt = now - was.z;
-                    pace = was.y + ((along - was.x) / dt - was.y) * (1f - Mathf.Exp(-dt / T.CrocPaceT));
+                    float dt = now - was.now;
+                    s.pace = was.pace + ((s.along - was.along) / dt - was.pace) * (1f - Mathf.Exp(-dt / T.CrocPaceT));
+                    s.up = was.up + ((p.y - was.high) / dt - was.up) * (1f - Mathf.Exp(-dt / .03f));
+                    if (Mathf.Abs(s.pace) < T.CrocStill) s.stood = was.stood;
                 }
-                paces[one] = new Vector3(along, pace, now);
-                if (T.CrocWatched(p, pace)) watched.Add(new Watched { one = one, p = p, along = along, pace = pace });
+                paces[one] = s;
+                if (T.CrocWatched(p, s.pace)) watched.Add(new Watched { one = one, p = p, along = s.along, pace = s.pace, up = s.up, still = now - s.stood });
             }
             // whoever left (or is gone) starts again from standing
             stale.Clear();
             foreach (var kv in paces)
-                if (now - kv.Value.z > 1f) stale.Add(kv.Key);
+                if (now - kv.Value.now > 1f) stale.Add(kv.Key);
             foreach (var one in stale) paces.Remove(one);
+            stale.Clear();
+            foreach (var kv in bitten)
+                if (Gone(kv.Key) || Math.Abs(ObstacleClock.Now - Math.Max(kv.Value.due, kv.Value.bitten)) > T.CrocForget) stale.Add(kv.Key);
+            foreach (var one in stale) bitten.Remove(one);
         }
 
         bool Sighted(ILaunchable one, out Watched w)
@@ -1074,11 +1137,47 @@ namespace ChessFight.PawnRush
             return false;
         }
 
-        // Someone watched it can hunt, nearest first (in its reach, or coming to it; nobody else's): it starts Track.
+        // How fast someone goes, as its aim takes it: nothing while they stand (its rocking is no going), all of it from T.CrocStill on.
+        static float Going(in Watched w) => w.pace * T.Ease((Mathf.Abs(w.pace) - .5f * T.CrocStill) / (.5f * T.CrocStill));
+
+        // (12-25) Someone let past: bitten T.CrocSpareAfter times of late.
+        static bool Spared(ILaunchable one) => bitten.TryGetValue(one, out var m) && m.bites >= T.CrocSpareAfter;
+
+        // Whether they may be bitten at `due` (ObstacleClock.Now): T.CrocNextT after the last jaws at them, longer the oftener
+        // they were caught.
+        static bool Fair(ILaunchable one, double due) =>
+            !bitten.TryGetValue(one, out var m) || m.bites < T.CrocSpareAfter && (due - m.due >= T.CrocNextT + T.CrocSpare * m.bites || m.due > due + 10.0);
+
+        static void Struck(ILaunchable one, double due, bool caught)
+        {
+            bitten.TryGetValue(one, out var m);
+            m.due = due;
+            if (caught) { m.bites++; m.bitten = due; }
+            bitten[one] = m;
+        }
+
+        // Someone coming to (or by) a post `along` the bridge: how long until they are within T.CrocAimShift of it (0 already
+        // there), -1 if they are not (past it, standing elsewhere, let past, out of its jaws' reach across).
+        float ComesTo(in Watched w, float along)
+        {
+            if (Gone(w.one) || Spared(w.one)) return -1f;
+            float gap = along - w.along;
+            // (someone standing where its jaws do not reach across - by the far rail - is another one's)
+            if (Mathf.Abs(w.pace) < T.CrocStill && !T.CrocCanReach(w.p, Side, 0f)) return -1f;
+            if (Mathf.Abs(gap) <= T.CrocAimShift) return 0f;
+            // (standing on the deck further off: they may come yet - it waits on, unless nobody lies by them)
+            if (Mathf.Abs(w.pace) < T.CrocStill) return Mathf.Abs(gap) < T.CrocNear && T.OnBridge(w.p) ? 5f : -1f;
+            if (gap * w.pace < 0f) return -1f;
+            return (Mathf.Abs(gap) - T.CrocAimShift) / Mathf.Abs(w.pace);
+        }
+
+        // (12-25) Whoever is on the bridge or coming to it: it goes to lie in wait at its post - ahead of them, where it can be
+        // before they are past - nearest first; someone standing in its reach, by them.
         bool Look(double now)
         {
             Watch(transform.parent);
             T.CrocReach(index, out float lo, out float hi);
+            float mine = T.CrocPost(index, ObstacleClock.Now);
             if (looked.Length < watched.Count) looked = new bool[watched.Count * 2];
             for (int i = 0; i < watched.Count; i++) looked[i] = false;
             for (int pass = 0; pass < watched.Count; pass++)
@@ -1095,10 +1194,8 @@ namespace ChessFight.PawnRush
                 }
                 looked[pick] = true;
                 var w = watched[pick];
-                bool inside = w.along >= lo - .3f && w.along <= hi + .3f;
-                bool coming = Mathf.Abs(w.pace) >= T.CrocStill && ((hi - w.along) * w.pace > 0f || (lo - w.along) * w.pace > 0f);
-                if (!inside && !coming || !T.CrocCanReach(w.p, Side, 0f) || Gone(w.one) || Hunted(w.one) || !ChooseLock(w, now, T.CrocTrackGo)) continue;
-                if (!leaving && Mathf.Abs(ShoulderSlip) > T.CrocHandSlip)
+                if (Gone(w.one) || Spared(w.one) || !Post(w, mine, lo, hi)) continue;
+                if (does == Does.Idle && !leaving && Mathf.Abs(ShoulderSlip) > T.CrocHandSlip)
                 {
                     // (its loop swings its shoulders out now: it lets go of the loop first)
                     leaving = true;
@@ -1107,9 +1204,8 @@ namespace ChessFight.PawnRush
                 }
                 target = w.one;
                 frameAlong = planAlong;
-                RingOnSpot(w.p);
-                ringOn = T.OnBridge(w.p);
-                arrivedAt = double.NaN;
+                aim = 0f;
+                judged = caught = false;
                 Enter(Does.Track, now);
                 Snaps++;
                 return true;
@@ -1117,33 +1213,91 @@ namespace ChessFight.PawnRush
             return false;
         }
 
-        // Track's spot for someone watched (12-22, third pass): standing, by them (as before: at its Lock within `most`
-        // s); going, the first spot of its reach ahead of them it can be at its Lock by when they get there (T.CrocAimNear
-        // on, T.CrocAimStep apart, at most T.CrocAimMax ahead). Planned (PlanTrack); false when there is none.
-        bool ChooseLock(in Watched w, double now, float most)
+        // A post for someone watched, planned (PlanTrack): standing on the deck, by them; going, its own (mine), or the next
+        // ones on their way where it can lie before they are past.
+        bool Post(in Watched w, float mine, float lo, float hi)
+        {
+            if (Mathf.Abs(w.pace) < T.CrocStill)
+            {
+                float by = Mathf.Clamp(w.along, lo, hi);
+                return T.CrocCanReach(w.p, Side, 0f) && Mathf.Abs(w.along - by) <= T.CrocAimShift && !Crowded(by) && PlanTrack(by, 99f);
+            }
+            float dir = Mathf.Sign(w.pace);
+            for (float l = mine; l >= lo - 1e-3f && l <= hi + 1e-3f; l += dir * .8f)
+            {
+                float past = (l + dir * T.CrocAimShift * .6f - w.along) / w.pace - T.CrocLead;
+                if (past <= 0f || Crowded(l)) continue;
+                if (PlanTrack(l, past)) return true;
+            }
+            return false;
+        }
+
+        // Whom it strikes at from its post now (12-25): who will be within T.CrocAimShift of it as its jaws shut, on the deck and
+        // in their reach across - each time at another point of the way past it (its dice), someone standing after
+        // T.CrocStillT; not oftener than is fair, not into another's jaws.
+        bool Strike(double now, out Watched whom, out float on)
+        {
+            whom = default;
+            on = 0f;
+            Watch(transform.parent);
+            float best = float.MaxValue;
+            float dice = T.CrocDice(index, ObstacleClock.Now) * 1.4f - .9f;
+            foreach (var w in watched)
+            {
+                if (Gone(w.one) || !T.CrocCanReach(w.p, Side, 0f) || !Fair(w.one, ObstacleClock.Now + T.CrocLead)) continue;
+                bool still = Mathf.Abs(w.pace) < T.CrocStill;
+                if (still && w.still < T.CrocStillT) continue;
+                float off = w.along + Going(w) * T.CrocLead - frameAlong;
+                if (Mathf.Abs(off) > T.CrocAimShift || !still && off * w.pace < dice * T.CrocAimShift * Mathf.Abs(w.pace)) continue;
+                if (frameAlong + off < .5f || frameAlong + off > T.BridgeLen - .5f || Meets(frameAlong + off) || Mathf.Abs(off) >= best) continue;
+                best = Mathf.Abs(off);
+                whom = w;
+                on = off;
+            }
+            return best < float.MaxValue;
+        }
+
+        // It strikes: up at whoever Strike found, off its post by gap.
+        void Strike(double now, in Watched w, float on)
+        {
+            target = w.one;
+            RingFor(w.p, 99f, out ringAt);
+            ringFrom = ringAt;
+            rearCome = on;
+            rearPace = w.pace;
+            rearWaited = does == Does.Wait ? (float)(now - since) : 0f;
+            AtPost(out Vector3 gap, out float gapYaw);
+            Struck(w.one, ObstacleClock.Now + T.CrocLead, false);
+            Rear(now, gap, gapYaw);
+            AimAt(frameAlong + on, 0f);
+        }
+
+        // Someone standing on the deck in its reach whom no crocodile that reaches them lies by (or swims to).
+        bool Alone(out Watched whom)
         {
             T.CrocReach(index, out float lo, out float hi);
-            float a = w.along, v = w.pace;
-            if (Mathf.Abs(v) < T.CrocStill)
+            foreach (var w in watched)
             {
-                float by = Mathf.Clamp(a, lo, hi);
-                if (Mathf.Abs(a - by) > T.CrocStillNear || Crowded(by) || !PlanTrack(by, most)) return false;
-                due = now + planEst;
-                aimDir = 0f;
+                if (w.still < T.CrocStillT || Gone(w.one) || Spared(w.one) || w.along < lo - .3f || w.along > hi + .3f || !T.OnBridge(w.p) || !T.CrocCanReach(w.p, Side, 0f)) continue;
+                bool by = false;
+                foreach (var c in hunters)
+                    if (c.transform.parent == transform.parent && c.live && c.does != Does.Idle && c.does != Does.Return && Mathf.Abs(c.frameAlong - w.along) <= T.CrocAimShift && T.CrocCanReach(w.p, c.Side, 0f)) { by = true; break; }
+                if (by) continue;
+                whom = w;
                 return true;
             }
-            float dir = Mathf.Sign(v), l = a >= lo && a <= hi ? Mathf.Clamp(a + dir * T.CrocAimNear, lo, hi) : dir > 0f ? lo : hi;
-            if ((l - a) * dir < 0f) return false;
-            for (int k = 0; k < T.CrocAimTries && l >= lo - 1e-3f && l <= hi + 1e-3f; k++, l += dir * T.CrocAimStep)
+            whom = default;
+            return false;
+        }
+
+        // Anyone still coming to its post (or standing by it) within `within` s.
+        bool Expects(float within)
+        {
+            Watch(transform.parent);
+            foreach (var w in watched)
             {
-                float tp = (l - a) / v;
-                if (tp > T.CrocAimMax) return false;
-                if (tp <= T.CrocLead || Crowded(l) || !PlanTrack(l, tp - T.CrocLead + T.CrocAimLate)) continue;
-                due = now + tp - T.CrocLead;
-                choseLate = planEst - (tp - T.CrocLead);
-                chosePace = v;
-                aimDir = dir;
-                return true;
+                float t = ComesTo(w, frameAlong);
+                if (t >= 0f && t <= within) return true;
             }
             return false;
         }
@@ -1151,15 +1305,12 @@ namespace ChessFight.PawnRush
         // How fast its shoulders go sideways (m/s, + to its right) as of its last step: its root's and its turn's at them.
         float ShoulderSlip => Vector3.Dot(Flat(vel), Forward(yawNow + 90f)) + turnRate * Mathf.Deg2Rad * T.CrocShoulder;
 
-        // Stopped where the test's Lock begins (for its spot), turned to the deck (or nearly, near its line's end after
-        // CrocTrackMax).
-        bool AtLock(float u, out Vector3 gap, out float gapYaw)
+        // How far it is off where the test's Lock begins (for its post), and off turned to the deck.
+        void AtPost(out Vector3 gap, out float gapYaw)
         {
-            Vector3 lockPose = T.CrocPathPose(false, T.CrocLockH, planAlong, 1f, Side, out float lockYawAt);
+            Vector3 lockPose = T.CrocPathPose(false, T.CrocLockH, frameAlong, pathDir, Side, out float lockYawAt);
             gap = at - lockPose;
             gapYaw = Mathf.DeltaAngle(lockYawAt, yawNow);
-            float off = Flat(gap).magnitude;
-            return off < .15f && Mathf.Abs(gapYaw) < 10f && speed < .6f || u >= T.CrocTrackMax && left < .3f && off < .5f && Mathf.Abs(gapYaw) < 30f;
         }
 
         protected override void FixedUpdate()
@@ -1169,9 +1320,13 @@ namespace ChessFight.PawnRush
             // first, and after the clock jumped (a cut, as Obstacle takes it): on its loop where the clock is
             if (!live || double.IsNaN(lastNow) || Mathf.Abs((float)(now - lastNow) - dt) > .25f) Wake(now);
             lastNow = now;
-            Hunt(now);
-            Move(now, dt);
-            CarryOn(now, dt);
+            if (Listens(now)) Follow(now, dt);   // (12-26: on a PC that only draws the characters, as the host's does)
+            else
+            {
+                Hunt(now);
+                Move(now, dt);
+                CarryOn(now, dt);
+            }
             base.FixedUpdate();
         }
 
@@ -1183,9 +1338,6 @@ namespace ChessFight.PawnRush
             vel = Forward(yawNow) * T.CrocV;
             turnRate = 0f;
             target = null;
-            aimDir = 0f;
-            arrivedAt = double.NaN;
-            ringOn = false;
             does = Does.Idle;
             since = now;
             mergedAt = double.NegativeInfinity;
@@ -1224,78 +1376,65 @@ namespace ChessFight.PawnRush
                     return;
                 case Does.Track:
                 {
-                    // gone, no longer watched (off the deck, not coming onto it) or another's: it gives up and swims home
-                    if (Gone(target) || !Sighted(target, out var w) || Hunted(target))
+                    // off its line: planned again from where it is
+                    if (Follow() > .35f && !PlanTrack(planAlong, 99f)) { Home(now, true); return; }
+                    if (Expects(9f)) idleFrom = double.NaN;
+                    else if (double.IsNaN(idleFrom)) idleFrom = now;
+                    // nobody is coming any more: after someone else from here, or home
+                    // (on its last way in, its nose to the deck: there first, and off again as from any post)
+                    else if (now - idleFrom > .4 && left > 1.2f)
                     {
-                        Home(now, true);
+                        idleFrom = double.NaN;
+                        if (!Look(now)) Home(now, true);
                         return;
                     }
-                    // out of its jaws' reach across: theirs across the deck (or nobody's) - it gives up
-                    if (!T.CrocCanReach(w.p, Side, T.CrocReachSlack))
+                    AtPost(out Vector3 gap, out float gapYaw);
+                    float off = Flat(gap).magnitude, turned = Mathf.Abs(gapYaw);
+                    if (left >= T.CrocPoise) poisedFrom = now;
+                    // near its post it may strike as it comes in; there, it lies in wait
+                    if (off < T.CrocStrikeNear && turned < 25f && now - Math.Max(poisedFrom, since) >= T.CrocPoiseT && Strike(now, out var w, out float on)) { Strike(now, w, on); return; }
+                    if (off < .15f && turned < 12f || left < .05f && off < .6f && turned < 40f) Lie(now, gap, gapYaw);
+                    else if (left < .05f) { if (!PlanTrack(planAlong, 99f)) Home(now, true); }
+                    return;
+                }
+                case Does.Wait:
+                {
+                    if (Backing)
                     {
-                        Home(now, true);
+                        // off its post: to whoever stands where no crocodile lies, someone else, or home
+                        if (now - backAt < T.CrocBackT) return;
+                        if (Alone(out var to) && !Crowded(Mathf.Clamp(to.along, Reach.x, Reach.y)) && PlanTrack(Mathf.Clamp(to.along, Reach.x, Reach.y), 99f)) Enter(Does.Track, now);
+                        else if (!Look(now)) Home(now, false);
                         return;
                     }
-                    ringOn = T.OnBridge(w.p);
-                    float a = w.along, v = w.pace;
-                    bool still = Mathf.Abs(v) < T.CrocStill;
-                    // they stopped short of its spot or turned back, or (standing) set off away from it or stand off it: it
-                    // chooses again
-                    if (aimDir != 0f ? (still || v * aimDir < 0f) && Mathf.Abs(a - planAlong) > 1f
-                                     : !still ? Mathf.Abs(a + v * (Mathf.Max((float)(due - now), 0f) + T.CrocLead) - planAlong) > 1f : Mathf.Abs(a - planAlong) > T.CrocStillNear)
-                    {
-                        if (!ChooseLock(w, now, Mathf.Max(T.CrocAimTrack - u, .6f)))
-                        {
-                            Home(now, true);
-                            return;
-                        }
-                    }
-                    else if (aimDir != 0f) due = now + Mathf.Max((planAlong - a) / v - T.CrocLead, 0f);
-                    RingOnSpot(w.p);
-                    // off its line: planned again from where it is (given up if it cannot be there in time)
-                    if (Follow() > .35f && !PlanTrack(planAlong, Mathf.Max(T.CrocAimTrack - u, .6f)))
-                    {
-                        Home(now, true);
-                        return;
-                    }
-                    frameAlong = planAlong;
-                    if (u >= T.SnapTrack && AtLock(u, out Vector3 gap, out float gapYaw))
-                    {
-                        // there; it rears CrocLead before they come to its spot (or as they stand on it), or once it has
-                        // waited CrocHold
-                        if (double.IsNaN(arrivedAt)) arrivedAt = now;
-                        float come = aimDir != 0f ? (a + v * T.CrocLead - planAlong) * aimDir : -Mathf.Abs(a - planAlong);
-                        if (come >= -T.CrocAimEarly || still && Mathf.Abs(a - planAlong) < T.CrocStillNear || now - arrivedAt >= T.CrocHold)
-                        {
-                            if (Mathf.Abs(a - planAlong) > T.CrocAimMiss)
-                            {
-                                Home(now, true);
-                                return;
-                            }
-                            // (12-22, 5th pass) well past it by then: not a bite at the empty deck behind them - after them again
-                            if (aimDir != 0f && come > T.CrocAimPast)
-                            {
-                                if (!ChooseLock(w, now, Mathf.Max(T.CrocAimTrack - u, .6f))) Home(now, true);
-                                return;
-                            }
-                            ringFrom = ringAt;
-                            ringOn = true;
-                            rearCome = come;
-                            rearPace = v;
-                            rearWaited = (float)(now - arrivedAt);
-                            Rear(now, gap, gapYaw);
-                            if (!still) AimAt(a + v * T.CrocLead);
-                            return;
-                        }
-                    }
-                    else arrivedAt = double.NaN;
-                    if (u >= T.CrocAimTrack) Home(now, true);
+                    if (Strike(now, out var w, out float on)) { Strike(now, w, on); return; }
+                    if (Expects(9f)) idleFrom = double.NaN;
+                    else if (double.IsNaN(idleFrom)) idleFrom = now;
+                    // someone stands where no crocodile lies: this one goes to them; nobody comes any more: after someone
+                    // else, or home - once its head has turned back
+                    Watched a = default;
+                    bool lone = u > .5f && Alone(out a) && !Crowded(Mathf.Clamp(a.along, Reach.x, Reach.y));
+                    restless = lone || now - idleFrom > (watched.Count > 0 ? .3 : T.CrocWaitT);
+                    if (!restless || Mathf.Abs(ShoulderSlip) > T.CrocHandSlip) return;
+                    // its nose is at the deck: first it backs off, turning along the bridge - the way they are, or its stretch's middle
+                    backAt = now;
+                    T.CrocPathPose(false, T.CrocLockH, frameAlong, pathDir, Side, out float lies);
+                    backTurn = Mathf.Sign(Vector3.Dot(Forward(lies + 90f), T.BridgeHeading(frameAlong) * (lone ? Mathf.Sign(a.along - frameAlong) : pathDir)));
                     return;
                 }
                 case Does.Lock:
                     // (12-23) its spot goes on with them a moment longer; then it stands, and its ring turns red
-                    if (u <= T.CrocFollowT && !Gone(target) && Sighted(target, out var f) && Mathf.Abs(f.pace) >= T.CrocStill) AimAt(f.along + f.pace * (T.CrocBiteH - PathTime(now)));
-                    if (PathTime(now) >= T.CrocLockH + T.SnapLock) Enter(Does.Bite, now);
+                    if (u <= T.CrocFollowT && !Gone(target) && Sighted(target, out var f)) AimAt(f.along + Going(f) * (T.CrocBiteH - PathTime(now)), Time.fixedDeltaTime, T.CrocAimV * Mathf.Clamp01((T.CrocFollowT - u) / T.CrocAimEase));
+                    if (PathTime(now) < T.CrocLockH + T.SnapLock) return;
+                    // it lunges: as high as they will be if they are in the air already (12-25)
+                    rise = 0f;
+                    if (!Gone(target) && Sighted(target, out var j))
+                    {
+                        const float to = T.LungeT;
+                        float high = j.p.y - T.L2;
+                        if (high > .12f) rise = Mathf.Clamp(high + j.up * to - .5f * T.CrocFall * to * to, 0f, T.CrocRise);
+                    }
+                    Enter(Does.Bite, now);
                     return;
                 case Does.Bite:
                     // the jaws shut at the test's bite, on its path's time (as the model shows them shut)
@@ -1307,7 +1446,25 @@ namespace ChessFight.PawnRush
                     Enter(Does.Recover, now);
                     return;
                 case Does.Recover:
-                    if (PathTime(now) >= T.CrocPathEnd(!caught)) Home(now, false);
+                    if (!ObstacleClock.Authority && nearest != null) SeeAgain(now);
+                    // (12-25) slid back off nobody: at whoever is there now, or in wait again where it is
+                    if (!caught && PathTime(now) >= T.CrocAgainH)
+                    {
+                        float was = frameAlong, wasAim = aim;
+                        Vector3 lockPose = T.CrocPathPose(false, T.CrocLockH, was, pathDir, Side, out _);
+                        frameAlong = Mathf.Clamp(was + T.BridgeLocal(at).x - T.BridgeLocal(lockPose).x, Reach.x, Reach.y);
+                        aim = 0f;
+                        AtPost(out Vector3 gap, out float gapYaw);
+                        // (before it has turned away from the deck)
+                        if (Flat(gap).magnitude < .7f && Mathf.Abs(gapYaw) < 25f)
+                        {
+                            if (Strike(now, out var w, out float on)) { Snaps++; Strike(now, w, on); return; }
+                            if (Expects(4f)) { Snaps++; Lie(now, gap, gapYaw); return; }
+                        }
+                        frameAlong = was;
+                        aim = wasAim;
+                    }
+                    if (PathTime(now) >= T.CrocPathEnd(!caught) && !Look(now)) Home(now, false);
                     return;
                 default:
                     // going home, it may hunt again (12-22, third pass)
@@ -1336,10 +1493,9 @@ namespace ChessFight.PawnRush
 
         void Rear(double now, Vector3 gap, float gapYaw)
         {
-            Frame();
+            rise = 0f;
             // its bite as deep as the ring is in from its edge, the ring where its jaws will shut (12-22, third pass)
             deep = T.CrocDeep(ringAt, Side);
-            AimAt(frameAlong);
             lockGap = gap;
             lockYaw = gapYaw;
             // how fast it still moves against the path's start: carried on, the gap closing over CrocLockFit
@@ -1347,8 +1503,10 @@ namespace ChessFight.PawnRush
             Vector3 p0 = T.CrocPathPose(false, T.CrocLockH, frameAlong, pathDir, Side, out float y0), p1 = T.CrocPathPose(false, T.CrocLockH + step, frameAlong, pathDir, Side, out float y1);
             lockGapV = vel - (p1 - p0) / step;
             lockYawV = turnRate - Mathf.DeltaAngle(y0, y1) / step;
-            lockAt = now;
+            // (as of its last step: from now on it would stand still for one, 2 m/s to 0 and back)
+            lockAt = now - Time.fixedDeltaTime;
             judged = caught = false;
+            swapAt = double.NegativeInfinity;
             Enter(Does.Lock, now);
         }
 
@@ -1359,25 +1517,35 @@ namespace ChessFight.PawnRush
         bool Bite(double now)
         {
             var parent = transform.parent;
-            Vector3 g = T.CrocGripAt(deep, T.CrocBiteH, frameAlong, aim, pathDir, Side);
+            Vector3 g = T.CrocGripAt(deep, T.CrocBiteH, frameAlong, aim, pathDir, Side) + Vector3.up * rise;
             Vector3 centre = parent.TransformPoint(g), half = new Vector3(T.CrocGripR + .4f, 1.3f, T.CrocGripR + .4f);
             near.Clear();
             near.AddRange(MenagerieReach.Launchables(centre, half, parent.rotation));
             ILaunchable best = null;
-            float bestOff = float.MaxValue, bestUnder = 0f;
+            float bestOff = float.MaxValue, bestUnder = 0f, closest = .9f;
+            nearest = null;
+            doubt = 0f;
             foreach (var one in near)
             {
                 if (Gone(one)) continue;
                 Vector3 feet = parent.InverseTransformPoint(one.LaunchFrom), body = parent.InverseTransformPoint(BodyAt(one));
                 float off = Flat(body - g).magnitude, under = g.y - feet.y;
+                if (off < closest)
+                {
+                    closest = off;
+                    nearest = one;
+                    nearestAt = body;
+                }
                 if (off > T.CrocGripR || under < -T.CrocJawHalf || under > T.CrocPawnTall + T.CrocJawHalf || off >= bestOff) continue;
                 best = one;
                 bestOff = off;
                 bestUnder = under;
             }
             if (best == null) return false;
+            nearest = best;
             LastGripOff = bestOff;
             LastGripUnder = bestUnder;
+            Struck(best, ObstacleClock.Now, true);
             if (!ObstacleClock.Authority) return true;
             var c = best as Component;
             carry = c != null ? c.GetComponentInParent<IMachineCarry>() : null;
@@ -1393,10 +1561,42 @@ namespace ChessFight.PawnRush
             held = best;
             caughtAt = now;
             hang = hips.y - g.y;
+            tip = T.CrocTip * Mathf.InverseLerp(0f, .25f, hang);
             caughtOff = Flat(hips - g);
             Vector3 faces = heldHips != null ? Flat(parent.InverseTransformDirection(heldHips.forward)) : Vector3.zero;
             heldYaw = faces.sqrMagnitude > 1e-4f ? T.YawOf(faces) : yawNow + 180f;
             return true;
+        }
+
+        // (12-25) A PC that only draws the characters judges the bite by where it sees them, a moment late: at the grip's rim it
+        // may take a catch for a miss, or a miss for a catch. The body itself tells within half a second - dragged off with the
+        // jaws, or not: then this crocodile goes over to the other way (its clip with it), with no word sent.
+        void SeeAgain(double now)
+        {
+            float u = PathTime(now) - T.CrocBiteH;
+            if (u > T.CrocSeeT || Gone(nearest)) { nearest = null; return; }
+            Vector3 body = transform.parent.InverseTransformPoint(BodyAt(nearest)), g = GripAt(now);
+            bool with = (body - g).magnitude < .45f && Flat(body - nearestAt).magnitude > .25f, without = u > .3f && (body - g).magnitude > .7f;
+            doubt = (caught ? without : with) ? doubt + Time.fixedDeltaTime : 0f;
+            if (doubt < .1f) return;
+            const float step = 1f / 120f;
+            PathPose(now, out Vector3 p0, out float y0);
+            PathPose(now + step, out Vector3 q0, out float z0);
+            caught = !caught;
+            swapAt = double.NegativeInfinity;
+            PathPose(now, out Vector3 p1, out float y1);
+            PathPose(now + step, out Vector3 q1, out float z1);
+            swapGap = p0 - p1;
+            swapGapV = (q0 - p0 - (q1 - p1)) / step;
+            swapYaw = Mathf.DeltaAngle(y1, y0);
+            swapYawV = (Mathf.DeltaAngle(y0, z0) - Mathf.DeltaAngle(y1, z1)) / step;
+            swapAt = now;
+            Misses += caught ? -1 : 1;
+            bitten.TryGetValue(nearest, out var m);
+            m.bites = Mathf.Max(0, m.bites + (caught ? 1 : -1));
+            if (caught) m.bitten = ObstacleClock.Now;
+            bitten[nearest] = m;
+            nearest = null;
         }
 
         // Where someone's body is at the jaws' height (world): a ragdoll pawn's chest body (standing, it is there), anything
@@ -1444,11 +1644,19 @@ namespace ChessFight.PawnRush
             }
             // turned across its snout, whichever way is nearer; tipping that way is its roll
             Vector3 way = RollWay(now + dt);
-            float roll = T.CrocTurnAt(PathTime(now + dt)).y, across = T.YawOf(way);
+            float roll = HeldRoll(now + dt), across = T.YawOf(way);
             if (Mathf.Abs(Mathf.DeltaAngle(heldYaw, across)) > 90f) { across += 180f; roll = -roll; }
             float faces = Mathf.LerpAngle(heldYaw, across, T.Ease((float)(now + dt - caughtAt) / T.CrocTurnHeldT));
             if (carry.Carry(b, v, parent.rotation * Forward(faces), Mathf.DeltaAngle(0f, roll))) Carried++;
             else Let();
+        }
+
+        // How far the caught one is turned over beside its snout at clock t (degrees, the way of RollWay): with its roll, and
+        // (12-25) toppling over first when only their feet are in its jaws (caught in the air).
+        float HeldRoll(double t)
+        {
+            float h = PathTime(t), roll = T.CrocTurnAt(h).y;
+            return tip <= 0f ? roll : roll + tip * T.Ease((float)(t - caughtAt) / T.CrocTipT) * (1f - T.Ease((h - T.CrocTipOff) / T.CrocTipOffT));
         }
 
         // The way its back goes over as it rolls at clock t (level, the section's frame): its left with the deck on its right.
@@ -1462,7 +1670,7 @@ namespace ChessFight.PawnRush
         // where they were as the jaws shut over T.CrocAlignT; round it with the roll.
         public Vector3 HangAt(double t)
         {
-            float roll = T.CrocTurnAt(PathTime(t)).y * Mathf.Deg2Rad;
+            float roll = HeldRoll(t) * Mathf.Deg2Rad;
             Vector3 up = roll != 0f ? Vector3.up * Mathf.Cos(roll) + RollWay(t) * Mathf.Sin(roll) : Vector3.up;
             return GripAt(t) + up * hang + caughtOff * (1f - T.Ease((float)((t - caughtAt) / T.CrocAlignT)));
         }
@@ -1472,6 +1680,72 @@ namespace ChessFight.PawnRush
             held = null;
             carry = null;
             heldHips = null;
+        }
+
+        // (12-25) It lies in wait at its post, `gap` off it: the swim's last way (its speed, its turn) fades into its lying there.
+        void Lie(double now, Vector3 gap, float gapYaw)
+        {
+            lockGap = gap;
+            lockYaw = gapYaw;
+            lockGapV = vel;
+            lockYawV = turnRate;
+            eye = eyeV = 0f;
+            restless = false;
+            backAt = double.NaN;
+            idleFrom = double.NaN;
+            planAlong = frameAlong;
+            planEst = 0f;
+            left = 0f;
+            target = null;
+            judged = caught = false;
+            Enter(Does.Wait, now - Time.fixedDeltaTime);
+        }
+
+        // Where it lies at clock t: the test's Lock pose at its post, rocking a little on the water, turned after whoever it watches.
+        Vector3 Lying(double t, out float yaw)
+        {
+            Vector3 p = T.CrocPathPose(false, T.CrocLockH, frameAlong, pathDir, Side, out yaw);
+            float u = (float)(t - since), k = u / T.CrocWaitFit, w = T.Ease(u / 1.2f);
+            p += Vector3.up * (T.CrocRock * w * Wave(t, 3.3, 0f)) + Forward(yaw) * (.03f * w * Wave(t, 5.7, .2f));
+            yaw += eye + w * 1.2f * Wave(t, 7.9, .4f);
+            if (k < 1f)
+            {
+                float k0 = 2f * k * k * k - 3f * k * k + 1f, k1 = (k * k * k - 2f * k * k + k) * T.CrocWaitFit;
+                p += lockGap * k0 + lockGapV * k1;
+                yaw += lockYaw * k0 + lockYawV * k1;
+            }
+            if (Backing)
+            {
+                // its shoulders back round a circle of CrocBackR, its nose turning along the deck: no slip across it
+                float arc = T.Ease((float)(t - backAt) / T.CrocBackT) * T.CrocBackAngle * Mathf.Deg2Rad;
+                Vector3 nose = Forward(yaw), over = Forward(yaw + 90f * backTurn), s = p + nose * T.CrocShoulder - (nose * Mathf.Sin(arc) + over * (1f - Mathf.Cos(arc))) * T.CrocBackR;
+                yaw += backTurn * arc * Mathf.Rad2Deg;
+                p = s - Forward(yaw) * T.CrocShoulder;
+            }
+            yaw = Mathf.DeltaAngle(0f, yaw);
+            return p;
+        }
+
+        // A slow wave of `every` s at clock t, each crocodile's another (wound in double and then float: PITFALLS 158).
+        float Wave(double t, double every, float from) => Mathf.Sin(2f * Mathf.PI * ((float)(T.Mod(t, every) / every) + from + index * .27f));
+
+        // Whoever it watches as it lies: the nearest one coming to it (or standing by); it turns after them.
+        void Eye(double now, float dt)
+        {
+            float want = 0f, best = float.MaxValue;
+            foreach (var w in watched)
+            {
+                float t = restless ? -1f : ComesTo(w, frameAlong);
+                if (t < 0f || t >= best) continue;
+                best = t;
+                Vector3 to = Flat(w.p - at);
+                T.CrocPathPose(false, T.CrocLockH, frameAlong, pathDir, Side, out float yaw);
+                want = Mathf.Clamp(Mathf.DeltaAngle(yaw, T.YawOf(to)) * .5f, -T.CrocEye, T.CrocEye);
+            }
+            // a turn that starts and stops softly (a damped spring), never faster than CrocEyeV
+            eyeV += (16f * (want - eye) - 8f * eyeV) * dt;
+            eyeV = Mathf.Clamp(eyeV, -T.CrocEyeV, T.CrocEyeV);
+            eye += eyeV * dt;
         }
 
         void Home(double now, bool gaveUp)
@@ -1486,17 +1760,25 @@ namespace ChessFight.PawnRush
         // as Track's, CrocReturnV on its straights) - and the line there (12-22, second pass).
         void PlanJoin(double now)
         {
-            for (float tau = T.CrocJoinMin; tau <= T.CrocJoinMax + 1e-3f; tau += .25f)
+            // (12-25: else faster, later and nearer the deck's edge, at last at a crawl; before, it went the first way there was -
+            // under the deck, or there long before the loop and on past its end)
+            for (int pass = 0; pass < 4; pass++)
             {
-                Vector3 g = T.Croc(index, now + tau, out float gy);
-                if (!Plan(g, gy, 0f, tau, T.CrocReturnV, T.CrocJoinR, true)) continue;
-                joinAt = now + tau;
-                return;
+                float keep = pass == 0 ? T.CrocPlanKeep : pass < 3 ? .5f : .3f, pace = pass == 0 ? .85f : pass == 1 ? .6f : pass == 2 ? .4f : 0f;   // (12-25, second pass: .6 first - a third of its way home it crawled)
+                for (float tau = T.CrocJoinMin; tau <= (pass == 0 ? T.CrocJoinMax : 1.5f * T.CrocJoinMax) + 1e-3f; tau += pass == 0 ? .25f : .5f)
+                {
+                    Vector3 g = T.Croc(index, now + tau, out float gy);
+                    if (!Plan(g, gy, 0f, tau, pass == 0 ? T.CrocReturnV : .9f * T.CrocReturnMax, T.CrocJoinR, keep) || planLen < pace * tau) continue;
+                    joinAt = now + tau;
+                    return;
+                }
             }
-            // none in time, or none off the deck's edge (it should not happen): the far one, however it gets there
+            // none in time, or none off the deck's edge (it should not happen): the far one, as far off the edge as there is a way
             joinAt = now + T.CrocJoinMax;
             Vector3 far = T.Croc(index, joinAt, out float fy);
-            if (!Plan(far, fy, 0f, 99f, T.CrocReturnV, T.CrocJoinR, true)) Plan(far, fy, 0f, 99f, T.CrocReturnV, T.CrocJoinR, false);
+            for (float keep = .5f; keep > -.7f; keep -= .2f)
+                if (Plan(far, fy, 0f, 99f, T.CrocReturnV, T.CrocJoinR, keep)) return;
+            Plan(far, fy, 0f, 99f, T.CrocReturnV, T.CrocJoinR, float.NegativeInfinity);
         }
 
         // Back on its loop once it is where the loop is now, facing its way; the gap left fades over mergeFor.
@@ -1519,7 +1801,7 @@ namespace ChessFight.PawnRush
                 Enter(Does.Idle, now);
                 return;
             }
-            if (now > joinAt + .4 || joinAt - now < .3 && left > 1.2f || Follow() > .35f) PlanJoin(now);
+            if (now > joinAt + .4 || joinAt - now < .3 && left > 1.2f || joinAt - now > .8 && left < .1f || Follow() > .35f) PlanJoin(now);
         }
 
         void Move(double now, float dt)
@@ -1546,13 +1828,19 @@ namespace ChessFight.PawnRush
                     float k0 = k < 1f ? 2f * k * k * k - 3f * k * k + 1f : 0f, k1 = k < 1f ? (k * k * k - 2f * k * k + k) * mergeFor : 0f;
                     at = loop + mergeGap * k0 + mergeGapV * k1;
                     yawNow = Mathf.DeltaAngle(0f, yaw + mergeYaw * k0 + mergeYawV * k1);
-                    speed = T.CrocV;
+                    speed = Vector3.Dot(Flat(at - was), Forward(yawNow)) / dt;
                     turnRate = Mathf.DeltaAngle(wasYaw, yawNow) / dt;
                     break;
                 }
                 case Does.Track:
                 case Does.Return:
                     SwimPlan(now, dt);
+                    break;
+                case Does.Wait:
+                    Eye(now, dt);
+                    at = Lying(now, out yawNow);
+                    speed = Vector3.Dot(Flat(at - was), Forward(yawNow)) / dt;
+                    turnRate = Mathf.DeltaAngle(wasYaw, yawNow) / dt;
                     break;
                 default:
                     PathPose(now, out at, out yawNow);
@@ -1570,16 +1858,16 @@ namespace ChessFight.PawnRush
         bool PlanTrack(float along, float most)
         {
             Vector3 goal = T.CrocPathPose(false, T.CrocLockH, along, 1f, Side, out float gy);
-            if (!Plan(goal, gy, T.CrocApproach, most, 2f, T.CrocPlanR, true)) return false;
-            planAlong = along;
+            if (!Plan(goal, gy, T.CrocApproach, most, 2.4f, T.CrocPlanR, T.CrocPlanKeep)) return false;
+            planAlong = frameAlong = along;
             Frame(along);
             return true;
         }
 
         // The quickest of the four lines (turns of radius r) from its shoulders to `approach` before the goal's (the
         // goal's root and yaw), then straight in: no slower than `most` s (its turns at CrocArcV, its straights at
-        // `straight` m/s), `keep`: off the deck's edge and in its water. Sampled into plan; false when there is none.
-        bool Plan(Vector3 goal, float gy, float approach, float most, float straight, float r, bool keep)
+        // `straight` m/s), `keep` m off the deck's edge and in its water (-infinity: anywhere). Sampled into plan; false when there is none.
+        bool Plan(Vector3 goal, float gy, float approach, float most, float straight, float r, float keep)
         {
             Vector3 gf = Forward(gy);
             Vector3 s = Flat(at) + Forward(yawNow) * T.CrocShoulder, pre = Flat(goal) + gf * (T.CrocShoulder - approach);
@@ -1591,7 +1879,7 @@ namespace ChessFight.PawnRush
                 lenTry[3] = approach;
                 float total = lenTry[0] + lenTry[1] + lenTry[2] + lenTry[3], arcs = lenTry[0] + lenTry[2];
                 float est = arcs / T.CrocArcV + (total - arcs) / straight + .45f;
-                if (est >= best || est > most || total > (PlanMax - 1) * PlanStep || keep && !KeepsOff(s, yawNow, total, r)) continue;
+                if (est >= best || est > most || total > (PlanMax - 1) * PlanStep || keep > -9f && !KeepsOff(s, yawNow, total, r, keep)) continue;
                 best = est;
                 for (int i = 0; i < 4; i++) { turnBest[i] = turnTry[i]; lenBest[i] = lenTry[i]; }
             }
@@ -1613,15 +1901,15 @@ namespace ChessFight.PawnRush
         // A candidate line (turnTry / lenTry) from shoulders s: off the deck's edge but for its first half metre and last
         // metre, in its water
         // (within 4.3 m of the edge, and its reach's ends and a little over).
-        bool KeepsOff(Vector3 s, float yaw, float total, float r)
+        bool KeepsOff(Vector3 s, float yaw, float total, float r, float keep)
         {
             T.CrocReach(index, out float lo, out float hi);
-            float edge = T.BridgeW * .5f;
+            float edge = T.BridgeW * .5f, over = keep < .5f ? .6f : 0f;   // (a last way out may go a little past its water's ends)
             for (float d = .5f; d < total - 1f; d += .1f)
             {
                 var b = T.BridgeLocal(Walk(s, yaw, turnTry, lenTry, d, r, out _));
                 float off = b.y * Side;
-                if (off < edge + T.CrocPlanKeep || off > edge + 4.3f || b.x < lo - .6f || b.x > hi + .6f) return false;
+                if (off < edge + keep || off > edge + 4.3f + over || b.x < lo - .6f - over || b.x > hi + .6f + over) return false;
             }
             return true;
         }
@@ -1670,13 +1958,10 @@ namespace ChessFight.PawnRush
             if (tracking)
             {
                 want = Mathf.Min(T.CrocSwimMax, Mathf.Sqrt(2f * T.CrocBrake * Mathf.Max(0f, left - .02f)));
-                // meeting someone going: there as they get there, not long before (12-22, third pass)
-                float rest = (float)(due - now);
-                if (aimDir != 0f && rest > .2f) want = Mathf.Min(want, Mathf.Max(T.CrocAimSlow, T.CrocAimPace * left / rest));
             }
             else
             {
-                float due = (float)(joinAt - now), onTime = due > .15f ? Mathf.Clamp(2f * left / due - T.CrocV, .35f, T.CrocReturnMax) : T.CrocV;
+                float due = (float)(joinAt - now), onTime = due > .15f ? Mathf.Clamp(2f * left / due - T.CrocV, .7f, T.CrocReturnMax) : T.CrocV;
                 want = Mathf.Min(onTime, Mathf.Sqrt(T.CrocV * T.CrocV + 2f * T.CrocBrake * left));
             }
             for (int i = planAt; i < planN; i += 4)
@@ -1694,7 +1979,9 @@ namespace ChessFight.PawnRush
             Vector3 root = s - Forward(yawNow) * T.CrocShoulder;
             // its height: down to the Lock's as it comes in, up to its float going home
             float y = tracking ? Mathf.Lerp(T.CrocFloat, T.CrocPathPose(false, T.CrocLockH, planAlong, 1f, Side, out _).y, Mathf.Clamp01(1f - left / 1.5f)) : T.CrocFloat;
-            at = new Vector3(root.x, Mathf.MoveTowards(at.y, y, .3f * dt), root.z);
+            // (12-25, second pass: no faster up than half as fast as it swims - it came up under the bridge like a lift)
+            float climb = Mathf.Clamp(speed * .5f, .2f, .5f), up = Mathf.MoveTowards(vel.y, Mathf.Clamp((y - at.y) * 5f, -.5f, climb), 6f * dt);
+            at = new Vector3(root.x, at.y + up * dt, root.z);
         }
 
         // One of the four turn-straight-turn lines (kind 0 LSL, 1 RSR, 2 LSR, 3 RSL; radius r) from p facing yaw y to g
@@ -1760,7 +2047,7 @@ namespace ChessFight.PawnRush
             yaw = yawNow;
             float h = PathTime(t);
             if (h < 0f) return false;
-            p = T.CrocPathPose(judged && !caught, deep, h, frameAlong, aim, pathDir, Side, out yaw);
+            p = T.CrocPathPose(judged && !caught, deep, h, frameAlong, aim, pathDir, Side, out yaw) + Vector3.up * RiseAt(h);
             float k = (h - T.CrocLockH) / T.CrocLockFit;
             if (k < 1f)
             {
@@ -1769,6 +2056,15 @@ namespace ChessFight.PawnRush
                 p += lockGap * k0 + lockGapV * k1;
                 yaw = Mathf.DeltaAngle(0f, yaw + lockYaw * k0 + lockYawV * k1);
             }
+            k = (float)(t - swapAt) / T.CrocSwapT;
+            if (judged && k >= 0f && k < 1f)
+            {
+                float k0 = 2f * k * k * k - 3f * k * k + 1f, k1 = (k * k * k - 2f * k * k + k) * T.CrocSwapT;
+                p += swapGap * k0 + swapGapV * k1;
+                yaw = Mathf.DeltaAngle(0f, yaw + swapYaw * k0 + swapYawV * k1);
+            }
+            p += eased.At(t);
+            yaw = Mathf.DeltaAngle(0f, yaw + easedYaw.At(t).x);
             return true;
         }
 
@@ -1777,20 +2073,20 @@ namespace ChessFight.PawnRush
         public void PosePicture(double time)
         {
             float u = (float)(time - since);
-            bool tracking = does == Does.Track, locked = does == Does.Lock || does == Does.Bite;
+            bool tracking = does == Does.Track || does == Does.Wait, locked = does == Does.Lock || does == Does.Bite;
             if (ring != null)
             {
-                bool shown = tracking && ringOn || locked || does == Does.Recover && u < .25f;
+                bool shown = locked || does == Does.Recover && u < .25f;
                 if (ring.gameObject.activeSelf != shown) ring.gameObject.SetActive(shown);
                 // (moved on as it reared: slid there, not jumped)
                 if (shown) ring.localPosition = (does == Does.Lock ? Vector3.Lerp(ringFrom, ringAt, T.Ease(u / T.CrocFollowT)) : ringAt) + Vector3.up * .03f;
                 // red once it stands (12-23: T.CrocWarnT before the jaws shut)
-                bool moving = tracking || does == Does.Lock && u < T.CrocFollowT;
+                bool moving = does == Does.Lock && u < T.CrocFollowT;
                 if (ripple != null) ripple.enabled = moving;
                 if (danger != null) danger.enabled = !moving;
             }
             // The jaws open as it rears and shut on the bite; shut while it drags and swims.
-            float open = tracking ? .3f * T.Ease(u / T.SnapTrack) : does == Does.Lock ? Mathf.Lerp(.3f, 1f, T.Ease(u / T.SnapLock)) : does == Does.Bite ? 1f - T.Ease(u / T.LungeT) : 0f;
+            float open = tracking ? .3f : does == Does.Lock ? Mathf.Lerp(.3f, 1f, T.Ease(u / T.SnapLock)) : does == Does.Bite ? 1f - T.Ease(u / T.LungeT) : 0f;
             if (head != null) head.localRotation = Quaternion.identity;
             if (jaw != null) jaw.localRotation = Quaternion.Euler(-38f * open, 0f, 0f);
         }
@@ -1807,7 +2103,6 @@ namespace ChessFight.PawnRush
                 return;
             }
             live = true;
-            ringOn = true;
             if (!RingFor(ringPoint, 99f, out ringAt)) ringAt = T.CrocRing(ringPoint, Side);
             deep = T.CrocDeep(ringAt, Side);
             aim = 0f;

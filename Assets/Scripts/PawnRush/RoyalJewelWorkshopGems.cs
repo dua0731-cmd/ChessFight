@@ -20,21 +20,22 @@ namespace ChessFight.PawnRush
     // are read from the mesh and given to JewelGem.shader as planes, which follows light through them (mirrored, bent by colour,
     // tinted, mirrored inside). What gets out is counted by JewelPhotons.compute, some photons a frame for the jewel whose turn
     // it is, and laid on the floor, the walls and the players round it by JewelCast.shader; the source wanders by a finger's
-    // width, so the patches live. The mirrors show the lights (JewelMirror.shader). A picture only: whom a light carries and
+    // width, so the patches live. 12-25: so do the two stones in the ceiling the prisms' lights come in by (the user: "빛이 천장에
+    // 있을 때 디테일"), lit from over them. The mirrors show the lights (JewelMirror.shader). A picture only: whom a light carries and
     // where to is untouched, and nothing goes over the network. Without compute shaders only the thrown patches are left out.
     [DefaultExecutionOrder(1210)]
     public sealed class RoyalJewelWorkshopGems : MonoBehaviour
     {
         public static bool Enabled = true;
         public const int MapSize = 256, Photons = 131072, MostFacets = 128;
-        public const float Near = 26f, CastReach = 5f, Shell = 1.3f, Blend = .1f;
+        public const float Near = 26f, WellNear = 36f, WellFade = 9f, CastReach = 5f, Shell = 1.3f, Blend = .1f;
         const string Folder = "RoyalJewelWorkshopFx/Gems/", MirrorSlot = "JW_Mirror";
-        static readonly string[] GemSlots = { "JW_Amethyst", "JW_Emerald", "JW_RoseGem", "JW_Prism" };
+        static readonly string[] GemSlots = { "JW_Amethyst", "JW_Emerald", "JW_RoseGem", "JW_Prism", "JW_Sunstone" };
 
         sealed class Gem
         {
             public string name;
-            public bool prism;
+            public bool prism, well;                        // well: in the ceiling, over a prism
             public Vector3 centre;                          // the frame's
             public readonly List<Vector4> facets = new List<Vector4>();
             public readonly List<Vector3> inner = new List<Vector3>();     // the ways of the light from its heart (unit)
@@ -43,6 +44,7 @@ namespace ChessFight.PawnRush
             public Mesh mesh;
             public RenderTexture map;
             public Vector4 absorb, ior;
+            public float strength;
         }
 
         readonly List<Gem> gems = new List<Gem>();
@@ -56,7 +58,8 @@ namespace ChessFight.PawnRush
         int kTrace, kResolve, turn, mirrorsLeft = 6;
         uint tick;
 
-        public int Jewels => gems.Count;
+        public int Jewels => gems.FindAll(g => !g.well).Count;
+        public int Wells => gems.FindAll(g => g.well).Count;
         public int Mirrors { get; private set; }
         public int MostPlanes { get; private set; }
         public bool Ready { get; private set; }
@@ -120,6 +123,14 @@ namespace ChessFight.PawnRush
                 Vector3 at = Local(line, onto ? line.To : line.From);
                 if (gems.Exists(g => (g.centre - at).sqrMagnitude < .25f)) continue;
                 gems.Add(new Gem { name = (onto ? "prism " : "jewel ") + (gems.Count + 1), prism = onto, centre = at });
+            }
+            foreach (var line in dressing.GetComponentsInChildren<LightLine>(true))
+            {
+                Vector3 at = Local(line, line.From);
+                if (!line.name.StartsWith("JW light (onto", StringComparison.Ordinal) || line.name.Contains("beyond") || gems.Exists(g => (g.centre - at).sqrMagnitude < .25f)) continue;
+                var well = new Gem { name = "ceiling stone " + (gems.FindAll(g => g.well).Count + 1), well = true, centre = at };
+                Way(well, Vector3.up);
+                gems.Add(well);
             }
             foreach (var line in dressing.GetComponentsInChildren<LightLine>(true))
             {
@@ -213,13 +224,13 @@ namespace ChessFight.PawnRush
             at.gameObject.AddComponent<MeshFilter>().sharedMesh = g.mesh;
             g.look = new Material(look) { name = "JW " + g.name };
             // amethyst, emerald, rose by where they stand (the first, second and third light); the prisms clear
-            int kind = g.prism ? 3 : g.centre.z < 45f ? 0 : g.centre.z < 80f ? 1 : 2;
-            g.look.SetColor("_Tint", new[] { new Color(.55f, .2f, .85f), new Color(.12f, .75f, .38f), new Color(.95f, .38f, .52f), new Color(.86f, .93f, 1f) }[kind]);
-            g.absorb = new[] { new Vector4(2f, 5.2f, .45f), new Vector4(7f, .7f, 3.4f), new Vector4(.2f, 4.2f, 2.6f), new Vector4(.10f, .05f, .03f) }[kind];
+            int kind = g.well ? 4 : g.prism ? 3 : g.centre.z < 45f ? 0 : g.centre.z < 80f ? 1 : 2;
+            g.look.SetColor("_Tint", new[] { new Color(.55f, .2f, .85f), new Color(.12f, .75f, .38f), new Color(.95f, .38f, .52f), new Color(.86f, .93f, 1f), new Color(1f, .95f, .84f) }[kind]);
+            g.absorb = new[] { new Vector4(2f, 5.2f, .45f), new Vector4(7f, .7f, 3.4f), new Vector4(.2f, 4.2f, 2.6f), new Vector4(.10f, .05f, .03f), new Vector4(.02f, .05f, .14f) }[kind];
             g.ior = g.prism ? new Vector4(1.55f, 1.60f, 1.67f) : new Vector4(1.72f, 1.77f, 1.85f);
             g.look.SetVector("_Absorb", g.absorb);
             g.look.SetVector("_Ior", g.ior);
-            g.look.SetFloat("_Floor", g.centre.y - RoyalJewelWorkshopTimes.JewelUp);
+            g.look.SetFloat("_Floor", g.well ? (g.centre.z < 120f ? B.PolishY : B.ShelfY) : g.centre.y - RoyalJewelWorkshopTimes.JewelUp);
             var planes = new Vector4[MostFacets];
             g.facets.CopyTo(planes);
             g.look.SetVectorArray("_Facets", planes);
@@ -239,7 +250,7 @@ namespace ChessFight.PawnRush
             g.lay = new Material(lay) { name = "JW " + g.name + " thrown light" };
             g.lay.SetTexture("_Map", g.map);
             g.lay.SetFloat("_Reach", CastReach);
-            g.lay.SetFloat("_Strength", g.prism ? 1.5f : kind == 2 ? 6.5f : 11f);
+            g.lay.SetFloat("_Strength", g.strength = g.well ? 9f : g.prism ? 1.5f : kind == 2 ? 6.5f : 11f);
             g.lay.SetFloat("_Cut", g.prism ? 4f : 1.15f);
             var over = new GameObject("JW " + g.name + "'s thrown light");
             over.transform.SetParent(at, false);
@@ -269,9 +280,9 @@ namespace ChessFight.PawnRush
             float mid = g.ior.y, spread = g.prism ? 2.2f : 2f;
             photons.SetVector("_Ior", new Vector4(mid + (g.ior.x - mid) * spread, mid, mid + (g.ior.z - mid) * spread));
             var sway = new Vector3(Mathf.Sin(t * .53f) + .5f * Mathf.Sin(t * 1.31f), Mathf.Sin(t * .41f + 1f), Mathf.Cos(t * .47f) + .5f * Mathf.Sin(t * 1.13f + 2f)) * .012f;
-            photons.SetVector("_Source", new Vector4(sway.x, sway.y, sway.z, g.prism ? .16f : .022f));
-            photons.SetVector("_Fall", g.prism ? new Vector4(0f, -1f, 0f, 1f) : Vector4.zero);
-            photons.SetVector("_Stand", g.prism ? new Vector4(.66f, .5f) : new Vector4(.33f, .33f));
+            photons.SetVector("_Source", new Vector4(sway.x, sway.y, sway.z, g.well ? .62f : g.prism ? .16f : .022f));
+            photons.SetVector("_Fall", g.prism || g.well ? new Vector4(0f, -1f, 0f, 1f) : Vector4.zero);
+            photons.SetVector("_Stand", g.well ? new Vector4(9f, 0f) : g.prism ? new Vector4(.66f, .5f) : new Vector4(.33f, .33f));
             photons.SetFloat("_Shell", Shell);
             photons.SetFloat("_Blend", blend);
             photons.SetBuffer(kTrace, "_Counts", counts);
@@ -316,7 +327,9 @@ namespace ChessFight.PawnRush
             for (int i = 0; i < gems.Count; i++)
             {
                 var g = gems[(turn + i) % gems.Count];
-                bool near = eye == null || (frame.InverseTransformPoint(eye.transform.position) - g.centre).sqrMagnitude < Near * Near;
+                float away = eye == null ? 0f : (frame.InverseTransformPoint(eye.transform.position) - g.centre).magnitude;
+                bool near = away < (g.well ? WellNear : Near);
+                if (g.well && near) g.lay.SetFloat("_Strength", g.strength * Mathf.Clamp01((WellNear - away) / WellFade));      // seen from the floor far under it: no sudden end
                 g.cast.enabled = near;
                 if (near && next == null && g.cast.isVisible) next = g;
             }

@@ -17,8 +17,8 @@ namespace ChessFight.PawnRush.Editor
 {
     // Checks for the royal jewel workshop's grey box (왕실 세공실, R1123), in Edit mode only: the prefab built by
     // RoyalJewelWorkshopBuilder in a scratch scene, the section checks (SectionValidator), what is there, the floors, which
-    // faces can be held (a ray at the two ladders and at walls that must not be), where the ladders top out (RagdollPawn's
-    // probe), the clocks' functions (the sieves, the claws, the carts), where the lights end, the ways ridden along them and
+    // faces can be held (a ray at walls that must not be), that whoever falls anywhere in the hall is put back or can walk
+    // back (12-25), the checkpoints along the path, the clocks' functions (the sieves, the claws, the carts), where the lights end, the ways ridden along them and
     // that nothing solid is in those ways, the prisms' draw and frames, the grindstones' tops, then the path seen through
     // the game camera (the 12-18 method: Docs/PawnRush/PAWN_RUSH_PATH_VISIBILITY_2026-12-18.md) and pictures with every
     // device where the shared clock has it (and what a rider sees from a light). Nobody runs the course here: whether a pawn
@@ -30,7 +30,6 @@ namespace ChessFight.PawnRush.Editor
     {
         const string Folder = "Logs/RoyalJewelWorkshopValidation", Report = "jewel.txt";
         public const string SectionPrefab = "Assets/Prefabs/PawnRushSections/Mid_2-8_RoyalJewelWorkshop.prefab";
-        const float Hug = .23f;   // RagdollTuning climbHug
         // The game camera (OrbitCamera, Pawn Rush): 6 m back, 15 degrees down, 60 degrees, the hips 0.26 m over the feet
         // (RagdollPawn.standHeight), the aim 0.6 m over them, 0.45 m over the right shoulder, a 0.2 m sphere pulled in.
         const float CamBack = 6f, CamPitch = 15f, CamFov = 60f, Hips = .256f, LookHeight = .6f, Shoulder = .45f, CamRadius = .2f;
@@ -135,14 +134,15 @@ namespace ChessFight.PawnRush.Editor
             Count<PrismFrames>("the prisms' frames", 1);
             Count<PolishArm>("polishing arms (one over light 2, two over light 3)", T.ArmLight.Length);
             Count<RampartMover>("movers on the clock (sieves, carts)", sieves + T.CartZ.Length);
-            Count<CourseCheckpoint>("checkpoints", 10);
+            Count<CourseCheckpoint>("checkpoints", 12);
             Count<ProgressPath>("progress path", 1);
             Count<IntendedGap>("gaps meant (3 lights, 2 prism branches ridden; the sieve line jumped)", 6);
-            Count<KillVolume>("floors that end a run (the vats, the two dust pits' dead zones, deep)", 4);
+            Count<KillVolume>("floors that end a run (the vats, the two troughs, the two dust pits' dead zones, deep)", 6);
             kills = content.GetComponentsInChildren<KillVolume>(true);
 
             Floors();
             Faces();
+            Falls(content.GetComponentInChildren<ProgressPath>(true), content.GetComponentsInChildren<CourseCheckpoint>(true));
             Clocks();
             var beams = content.GetComponentsInChildren<JewelBeam>(true);
             Lights(beams);
@@ -185,6 +185,13 @@ namespace ChessFight.PawnRush.Editor
             Under("E3 the step between stones 1 and 2", V(B.RowX, B.GrindY + 1.5f, B.Row1Z0 + T.StonePitch), B.GrindY + T.StepOver);
             Under("E3 trough 1 (in the water)", V(25f, B.GrindY + 1.5f, 85f), B.GrindY - T.TroughD);
             Under("E3 trough 2 (in the water)", V(12f, B.GrindY + 1.5f, 96f), B.GrindY - T.TroughD);
+            Water("E3 trough 1, west of its stones", 24f, 80f, B.TroughY);
+            Water("E3 trough 1, east of its stones", 31.5f, 96f, B.TroughY);
+            Water("E3 trough 2, south of its stones", 22f, 95.6f, B.TroughY);
+            Water("E3 trough 2, north of its stones", 5f, 100.4f, B.TroughY);
+            Water("E3 the vat by the yard", -31f, 34.6f, B.VatY);
+            Water("E3 the vat under the lofts", 27f, 90f, B.VatY);
+            Water("E3 the vat by the north wall", -20f, 136f, B.VatY);
             Under("E3 the grinding corner", V(30f, B.GrindY + 1.5f, 99f), B.GrindY);
             Under("E3 the third jewel's floor", V(-2f, B.GrindY + 1.5f, 96f), B.GrindY);
             Under("E3 the polishing loft at light 3's landing", B.Land3 + Vector3.up * 1.5f, B.PolishY);
@@ -201,7 +208,7 @@ namespace ChessFight.PawnRush.Editor
         static void Faces()
         {
             Log("");
-            Log("== Faces (held or not, by the climb's own rule) and where the ladders top out");
+            Log("== Faces (held or not, by the climb's own rule)");
             Vector2 s0 = T.SieveAt(0, 0), c1 = T.StoneAt(1);
             Face("E4 pit 1's north wall", V(-12f, -1f, 8.5f), Vector3.forward, false);
             Face("E4 pit 1's south wall", V(-15f, -1f, 1f), Vector3.back, false);
@@ -216,10 +223,8 @@ namespace ChessFight.PawnRush.Editor
             Face("E4 a grindstone's side", V(25f, 8.3f, c1.y), Vector3.right, false);
             Face("E4 trough 1's west wall", V(25f, 8f, 90f), Vector3.left, false);
             Face("E4 trough 2's north railing (its lower bar)", V(12f, B.GrindY + .46f, 99.5f), Vector3.forward, false);
-            Face("E4 trough 1's ladder", V(24.8f, 7.8f, 82f), Vector3.back, true);
-            Face("E4 trough 2's ladder", V(20f, 7.8f, 99.8f), Vector3.right, true);
-            TopOut("E4 trough 1's ladder tops out on the grinding apron", V(24.8f, 8.7f, 79.5f), Vector3.back, B.GrindY, .15f);
-            TopOut("E4 trough 2's ladder tops out on the grinding corner", V(21.5f, 8.7f, 99.8f), Vector3.right, B.GrindY, .15f);
+            Face("E4 trough 1's south wall (its ladder gone, 12-25)", V(24.8f, 7.8f, 82f), Vector3.back, false);
+            Face("E4 trough 2's east wall (its ladder gone, 12-25)", V(20f, 7.8f, 99.8f), Vector3.right, false);
             Face("E4 prism 1's crystal stand", V(B.Prism1.x, B.PolishY + .4f, B.Prism1.z - 1.5f), Vector3.forward, false);
             Face("E4 prism 2's crystal stand", V(B.Prism2.x + 1.5f, B.ShelfY + .4f, B.Prism2.z), Vector3.left, false);
             Face("E4 a catching frame's wall", V(B.ShelfFrameX[0], B.ShelfY + .7f, B.ShelfZ0 - .6f), Vector3.forward, false);
@@ -426,12 +431,12 @@ namespace ChessFight.PawnRush.Editor
             }
         }
 
-        // R1123 (12-21, the user came back on the crown stand after a wrong frame): the checkpoint past a prism (7, 8) is
+        // R1123 (12-21, the user came back on the crown stand after a wrong frame): the checkpoint past a prism (10, 11) is
         // reached by any limb in its trigger. From a frame's side of its wall (up to 2.4 m, across the frame) it keeps a metre
         // off - an arm over the wall does not reach it; the right branch's landing is in it, half a metre from its edge.
         static void NextCheckpoint(string name, PrismFrames frames, int k, CourseCheckpoint[] checkpoints)
         {
-            int number = k / PrismFrames.PerPrism == 0 ? 8 : 9;
+            int number = k / PrismFrames.PerPrism == 0 ? 10 : 11;
             CourseCheckpoint cp = null;
             foreach (var c in checkpoints) if (c.Number == number) cp = c;
             if (cp == null) { Check("E7 " + name + ": checkpoint " + number, false, "none"); return; }
@@ -627,6 +632,165 @@ namespace ChessFight.PawnRush.Editor
                   (zone != null ? zone.name + " y " + F(min.y) + " .. " + F(max.y) + ", delay " + F(zone.RespawnDelay) + " s" : "no dead zone"));
         }
 
+        // R1123 (12-25, "물에 떨어지면 뚫고 들어가고"): water at (x, z) whose face is at `face` takes one just under it, at once, down to its bed.
+        static void Water(string name, float x, float z, float face)
+        {
+            bool hit = Physics.Raycast(frame.TransformPoint(V(x, face, z)), Vector3.down, out var floor, 10f, ~0, QueryTriggerInteraction.Ignore);
+            float bed = hit ? frame.InverseTransformPoint(floor.point).y : float.NaN;
+            string found = "no dead zone";
+            bool ok = false;
+            foreach (var k in kills)
+            {
+                Zone(k, out var min, out var max);
+                if (x < min.x || x > max.x || z < min.z || z > max.z || max.y < bed || max.y > face + 1f) continue;
+                ok = hit && k.RespawnDelay == 0f && Mathf.Abs(face - T.WaterKill - max.y) < .02f && min.y < bed;
+                found = k.name + " y " + F(min.y) + " .. " + F(max.y) + ", delay " + F(k.RespawnDelay) + " s";
+            }
+            Check(name + ": taken as one goes under", ok, "the water's face " + F(face) + ", its bed " + F(bed) + "; " + found);
+        }
+
+        static void Zone(KillVolume k, out Vector3 min, out Vector3 max)
+        {
+            var box = k.GetComponent<BoxCollider>();
+            Vector3 c = frame.InverseTransformPoint(k.transform.TransformPoint(box.center)), half = Vector3.Scale(box.size, k.transform.lossyScale) * .5f;
+            min = c - half;
+            max = c + half;
+        }
+
+        // R1123 (the user, 12-25: "체크포인트 데드존 누락된 부분 확인 해"): the whole hall, every half metre, every surface one can stand
+        // on: it lies in a dead zone, or one gets from it (walking, dropping, jumping JumpTop up, a gap of GapWide) to the
+        // path or into a dead zone. What is left would hold a fallen pawn for good. Then the path itself: every checkpoint
+        // met in its order, and no more than CheckpointFar walked between two (the longest is one device: the sieve line, the
+        // claws' causeway). The saw carts are left out: they drive off whoever is between or under them every 8 s.
+        const float JumpTop = .8f, GapWide = 1f, GridStep = .5f, CheckpointFar = 32f;
+
+        static void Falls(ProgressPath path, CourseCheckpoint[] checkpoints)
+        {
+            Log("");
+            Log("== Falls: is there anywhere one cannot come back from");
+            int nx = Mathf.RoundToInt((B.HallX1 - B.HallX0) / GridStep), nz = Mathf.RoundToInt(B.HallZ1 / GridStep);
+            var zones = new List<(Vector3 min, Vector3 max)>();
+            foreach (var k in kills) { Zone(k, out var a, out var z); zones.Add((a, z)); }
+            var carts = new List<Collider>();
+            foreach (var cart in frame.GetComponentsInChildren<SawCart>(true))
+                foreach (var c in cart.GetComponentsInChildren<Collider>(true)) if (c.enabled) { carts.Add(c); c.enabled = false; }
+            Physics.SyncTransforms();
+            var stand = new List<(Vector3 at, string on)>[nx, nz];
+            var rays = new RaycastHit[96];
+            int spots = 0, taken = 0, bare = 0;
+            for (int i = 0; i < nx; i++)
+                for (int j = 0; j < nz; j++)
+                {
+                    var here = stand[i, j] = new List<(Vector3, string)>();
+                    Vector3 top = V(B.HallX0 + (i + .5f) * GridStep, B.Ceiling - 1f, (j + .5f) * GridStep);
+                    int n = Physics.RaycastNonAlloc(frame.TransformPoint(top), Vector3.down, rays, 60f, ~0, QueryTriggerInteraction.Ignore);
+                    if (n == 0) bare++;
+                    for (int r = 0; r < n; r++)
+                    {
+                        if (rays[r].normal.y < .6f || Physics.CheckSphere(rays[r].point + Vector3.up * .4f, .15f, ~0, QueryTriggerInteraction.Ignore)) continue;
+                        here.Add((frame.InverseTransformPoint(rays[r].point), rays[r].collider.name));
+                        spots++;
+                    }
+                }
+            var points = new List<Vector3>();
+            for (int i = 0; i < path.Count; i++) points.Add(frame.InverseTransformPoint(path.Point(i, Teams.White)));
+            bool OnPath(Vector3 p)
+            {
+                for (int i = 0; i + 1 < points.Count; i++)
+                {
+                    Vector3 a = points[i], d = points[i + 1] - a;
+                    if (Mathf.Abs(d.y) > .5f || Mathf.Abs(p.y - a.y) > .35f) continue;
+                    d.y = 0f;
+                    Vector3 to = V(p.x - a.x, 0f, p.z - a.z);
+                    float s = d.sqrMagnitude > 1e-6f ? Mathf.Clamp01(Vector3.Dot(to, d) / d.sqrMagnitude) : 0f;
+                    if ((to - d * s).magnitude < .75f) return true;
+                }
+                return false;
+            }
+            var back = new HashSet<(int, int, int)>();
+            var open = new Queue<(int i, int j, int k)>();
+            for (int i = 0; i < nx; i++)
+                for (int j = 0; j < nz; j++)
+                    for (int k = 0; k < stand[i, j].Count; k++)
+                    {
+                        Vector3 p = stand[i, j][k].at;
+                        bool dead = false;
+                        foreach (var (min, max) in zones) dead |= p.x >= min.x && p.x <= max.x && p.z >= min.z && p.z <= max.z && p.y + .2f <= max.y;
+                        if (dead) taken++;
+                        if (dead || OnPath(p)) { back.Add((i, j, k)); open.Enqueue((i, j, k)); }
+                    }
+            int far = Mathf.RoundToInt((GapWide + GridStep) / GridStep);
+            while (open.Count > 0)
+            {
+                var (i, j, k) = open.Dequeue();
+                Vector3 to = stand[i, j][k].at;
+                for (int di = -far; di <= far; di++)
+                    for (int dj = -far; dj <= far; dj++)
+                    {
+                        int a = i + di, b = j + dj;
+                        if (a < 0 || b < 0 || a >= nx || b >= nz || di * di + dj * dj > far * far) continue;
+                        for (int l = 0; l < stand[a, b].Count; l++)
+                        {
+                            if (back.Contains((a, b, l))) continue;
+                            Vector3 from = stand[a, b][l].at;
+                            if (to.y > from.y + JumpTop) continue;
+                            // over whatever is between at the top of a jump, then down onto it
+                            Vector3 up = from + Vector3.up * (JumpTop + .1f), over = V(to.x, up.y, to.z);
+                            if (Physics.Linecast(frame.TransformPoint(from + Vector3.up * .1f), frame.TransformPoint(up), ~0, QueryTriggerInteraction.Ignore) ||
+                                Physics.Linecast(frame.TransformPoint(up), frame.TransformPoint(over), ~0, QueryTriggerInteraction.Ignore) ||
+                                Physics.Linecast(frame.TransformPoint(over), frame.TransformPoint(to + Vector3.up * .05f), ~0, QueryTriggerInteraction.Ignore)) continue;
+                            back.Add((a, b, l));
+                            open.Enqueue((a, b, l));
+                        }
+                    }
+            }
+            foreach (var c in carts) c.enabled = true;
+            Physics.SyncTransforms();
+            var held = new Dictionary<string, (int n, Vector3 at)>();
+            for (int i = 0; i < nx; i++)
+                for (int j = 0; j < nz; j++)
+                    for (int k = 0; k < stand[i, j].Count; k++)
+                        if (!back.Contains((i, j, k)))
+                            held[stand[i, j][k].on] = held.TryGetValue(stand[i, j][k].on, out var had) ? (had.n + 1, had.at) : (1, stand[i, j][k].at);
+            var kept = new List<string>();
+            foreach (var h in held) kept.Add(h.Key + ": " + h.Value.n + " spots, e.g. " + Vs(h.Value.at));
+            Check("E11 nowhere in the hall holds one who fell there", held.Count == 0 && bare == 0,
+                  spots + " spots looked at (" + carts.Count + " colliders of the carts left out), " + taken + " of them in a dead zone, " + bare + " columns with nothing under them" + (kept.Count > 0 ? "; held: " + string.Join("; ", kept) : ""));
+
+            var met = new List<int>();
+            var parts = new List<string>();
+            float walked = 0f, since = 0f, most = 0f;
+            for (int i = 0; i + 1 < points.Count; i++)
+            {
+                Vector3 d = points[i + 1] - points[i];
+                bool ride = Mathf.Abs(d.y) > .5f;
+                int n = Mathf.Max(1, Mathf.CeilToInt(d.magnitude / .1f));
+                for (int s = 1; s <= n; s++)
+                {
+                    if (!ride) { walked += d.magnitude / n; since += d.magnitude / n; }
+                    most = Mathf.Max(most, since);
+                    Vector3 at = frame.TransformPoint(points[i] + d * ((float)s / n) + Vector3.up * .3f);
+                    foreach (var cp in checkpoints)
+                    {
+                        if (met.Contains(cp.Number)) continue;
+                        foreach (var box in cp.GetComponents<BoxCollider>())
+                        {
+                            Vector3 q = cp.transform.InverseTransformPoint(at) - box.center;
+                            if (Mathf.Abs(q.x) > box.size.x * .5f || Mathf.Abs(q.y) > box.size.y * .5f || Mathf.Abs(q.z) > box.size.z * .5f) continue;
+                            parts.Add(cp.Number + " after " + F(since) + " m");
+                            met.Add(cp.Number);
+                            since = 0f;
+                            break;
+                        }
+                    }
+                }
+            }
+            bool ordered = met.Count == checkpoints.Length;
+            for (int i = 0; i < met.Count; i++) ordered &= met[i] == i;
+            Check("E11 every checkpoint is met on the path, in order", ordered, string.Join(" · ", parts));
+            Check("E11 no more than " + F(CheckpointFar) + " m is walked between two checkpoints", most <= CheckpointFar, F(most) + " m the most, " + F(walked) + " m walked in all");
+        }
+
         static void Under(string name, Vector3 from, float expect)
         {
             Vector3 o = frame.TransformPoint(from);
@@ -653,21 +817,6 @@ namespace ChessFight.PawnRush.Editor
             var rb = hit.collider.attachedRigidbody;
             if (rb != null && !rb.isKinematic && rb.GetComponent<Obstacle>() == null) return false;
             return Mathf.Abs(hit.normal.y) <= Mathf.Cos(55f * Mathf.Deg2Rad);
-        }
-
-        // TryStartTopOut's probe from a climber whose chest has just passed the top of the face ahead of `from` along `dir`.
-        static void TopOut(string name, Vector3 from, Vector3 dir, float expectTop, float tolerance)
-        {
-            Vector3 o = frame.TransformPoint(from), d = frame.TransformDirection(dir);
-            if (!Physics.Raycast(o, d, out var face, 6f, ~0, QueryTriggerInteraction.Ignore)) { Check(name, false, "no face ahead of " + Vs(from)); return; }
-            Vector3 anchor = face.point + face.normal * Hug;
-            Vector3 over = anchor + Vector3.up * .9f - face.normal * (Hug + .4f);
-            bool inside = Physics.CheckSphere(over, .05f, ~0, QueryTriggerInteraction.Ignore);
-            bool floor = Physics.Raycast(over, Vector3.down, out var top, 1.5f, ~0, QueryTriggerInteraction.Ignore) && top.normal.y >= .6f;
-            float at = floor ? frame.InverseTransformPoint(top.point).y : float.NaN;
-            bool ok = !inside && floor && Mathf.Abs(at - expectTop) <= tolerance;
-            Check(name, ok, (inside ? "the probe starts inside " : "") + (floor ? "lands on " + top.collider.name + " at y " + F(at) : "no floor under the probe") +
-                  " (face " + face.collider.name + ")");
         }
 
         // ------------------------------------------------------------------ the path through the game camera (12-18)
@@ -1068,7 +1217,7 @@ namespace ChessFight.PawnRush.Editor
         static Transform workshop;
         static double began, placedAt;
         static int steps, sieveOff;
-        static StandIn rider1, sprinter2, shover3, shoved3, underClaw, besideWay, byCart, rightDoor, wrongDoor, armHit2, dodger2;
+        static StandIn rider1, sprinter2, shover3, shoved3, underClaw, besideWay, byCart, underStone, rightDoor, wrongDoor, armHit2, dodger2;
         static JewelBeam beam2, beam3;
         static PolishArm[] arms;
         static double atSprint, atShove, atHit, atDodge;
@@ -1176,7 +1325,7 @@ namespace ChessFight.PawnRush.Editor
                 errors.Clear(); failures.Clear();
                 placed = null; workshop = null; prisms = null; rides = null;
                 steps = sieveOff = 0;
-                rider1 = sprinter2 = shover3 = shoved3 = underClaw = besideWay = byCart = rightDoor = wrongDoor = armHit2 = dodger2 = null;
+                rider1 = sprinter2 = shover3 = shoved3 = underClaw = besideWay = byCart = underStone = rightDoor = wrongDoor = armHit2 = dodger2 = null;
                 beam2 = beam3 = null;
                 arms = null;
                 atSprint = atShove = atHit = atDodge = double.PositiveInfinity;
@@ -1241,8 +1390,10 @@ namespace ChessFight.PawnRush.Editor
                         F(atHit) + " s (middle of light 2), " + F(atDodge) + " s (dodger, light 2)");
                     underClaw = Place("standing still under claw 1", workshop, V(T.ClawX, B.YardY, T.ClawZ[0]), 1.2f, true);
                     besideWay = Place("0.8 m beside the causeway, by claw 2", workshop, V(T.CauseX1 + .8f, B.YardY, T.ClawZ[1]), 1.2f, true);
-                    // Just west of cart 1's west face at its loading place (the lip is 0.6 m behind).
-                    byCart = Place("by cart 1's loading place", workshop, V(B.StripX0 + .6f, B.SawY, T.CartZ[0]));
+                    // Just west of cart 1's west face at its loading place (the lip is 0.6 m behind): in the way of its south post,
+                    // and one between the posts who is lower than the stone hangs (12-25: it pushes what it touches).
+                    byCart = Place("by cart 1's loading place", workshop, V(B.StripX0 + .6f, B.SawY, T.CartZ[0] - T.CartDepth * .5f + .15f));
+                    underStone = Place("between cart 1's posts", workshop, V(B.StripX0 + .6f, B.SawY, T.CartZ[0]), T.CartClear - .2f);
                     return;
                 }
                 if (rightDoor == null)
@@ -1423,8 +1574,9 @@ namespace ChessFight.PawnRush.Editor
             bool west = byCart.Hits.TrueForAll(h => h.push.x < -1f && h.down > 0f);
             var rounds = new HashSet<long>();
             foreach (var h in byCart.Hits) rounds.Add(T.CartRound(0, h.at));
-            Check("P16 cart 1 pushes whoever is in its way west off the lip on its way back (from 6 s), once a pass",
+            Check("P16 cart 1 pushes whoever is in its post's way west off the lip on its way back (from 6 s), once a pass",
                   pushes >= 1 && west && rounds.Count == pushes, Hits(byCart));
+            Check("P16b and passes over one between its posts, under the stone", underStone.Hits.Count == 0, Hits(underStone));
 
             Log("");
             Log("== Prism 1's branches");

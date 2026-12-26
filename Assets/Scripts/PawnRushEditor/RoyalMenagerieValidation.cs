@@ -104,7 +104,7 @@ namespace ChessFight.PawnRush.Editor
             Count<MeatLineTiger>("tigers", T.LineB.Length);
             Count<HuntingElephant>("hunting elephants", T.Elephants);
             Count<PouchKangaroo>("kangaroos", T.RooR.Length);
-            Count<GiraffeNeck>("giraffes' necks", T.NeckR.Length);
+            Count<GiraffePart>("giraffes' bones that carry a solid part", 2 * T.GirMovers);
             Count<BeachCrab>("crabs", 4);
             Count<BridgeCrocodile>("crocodiles beside the bridge", T.Crocs);
             Count<OrangutanBody>("orangutans", T.Orangs);
@@ -138,106 +138,150 @@ namespace ChessFight.PawnRush.Editor
 
         // ------------------------------------------------------------------ the clock
 
-        // 12-22, the user having seen the tigers in Unity ("내려올 때 속도를 약간만 빠르게 ... 올라갈 때는 너무 느려 ... 꼭 지정된
-        // 경로로만 갈 필요는 없어 ... 먹잇감에 다가가면 속도를 약간 감속하면서"): the runs' speeds as they move over five minutes, the
-        // speed as it bites, how far the runs stray off their lines (their own each turn, none near another tiger), the
-        // body never turning fast but on the spot, the wiggle's length each turn, and the gallop's phase running with the
-        // ground covered (the paws never slide).
+        // The tigers' runs over five minutes (12-22, the user having seen them in Unity: "내려올 때 속도를 약간만 빠르게 ... 올라갈 때는 너무 느려 ...
+        // 꼭 지정된 경로로만 갈 필요는 없어"; 12-25: "올라갈 때 여전히 느려 보임 ... 가장 오른 쪽 2마리 는 경로가 c 자로 되어 있어서"): their speeds, up at
+        // least as fast as down; how far they stray off their lines, their own each turn; that no two bodies touch and none
+        // goes through a rail; that nothing jumps where one stage meets the next; and the gallop's strides whole and the
+        // clip's length within a tenth (the paws are held where they stand: TigerMotion.Paws, P36).
         static void TigerRuns()
         {
-            float down = 0f, lane = 0f, bank = 0f, into = 0f, bite = 0f, turnRun = 0f, slide = 0f, stray = 0f, strayLane = 0f, least = float.MaxValue;
-            float shortest = float.MaxValue, longest = 0f, close = float.MaxValue;
-            string turnWhat = "-", slideWhat = "-";
+            float down = 0f, lane = 0f, bank = 0f, most = 0f, turnRun = 0f, stray = 0f, least = float.MaxValue, stretch = 0f, straight = 0f;
+            float shortest = float.MaxValue, longest = 0f, close = float.MaxValue, rail = float.MaxValue, jerk = 0f, bite = 0f, lumpJump = 0f, off = 0f;
+            string turnWhat = "-", closeWhat = "-", railWhat = "-", jerkWhat = "-", lumpWhat = "-";
             int runs = 0, alike = 0;
             const double dt = .01;
-            for (int k = 0; k < T.LineB.Length; k++)
+            const int Steps = 30000;
+            int lines = T.LineB.Length;
+            var mids = new Vector3[lines, Steps];
+            var ways = new float[lines, Steps];
+            for (int k = 0; k < lines; k++)
             {
-                float most = 0f, before = float.NaN;
-                bool begun = false;            // the run now seen from its start
-                T.TigerDoes last = T.TigerDoes.Wiggle;
-                Vector3 at = Vector3.zero;
-                float yaw = 0f, track = 0f;
-                for (double t = 0.0; t < 300.0; t += dt)
+                float swung = 0f, before = float.NaN;
+                Vector3 at = Vector3.zero, moved = Vector3.zero, lumpAt = Vector3.zero;
+                var last = default(T.TigerState);
+                // straight: every point of the line on the chord from the post to the winch
+                Vector3 a = T.LinePoint(k, T.RailR + .45f), z = T.LinePoint(k, T.WinchR), chord = (z - a).normalized;
+                for (float r = T.RailR + .45f; r < T.WinchR; r += .5f) straight = Mathf.Max(straight, Vector3.Cross(T.LinePoint(k, r) - a, chord).magnitude);
+                for (int i = 0; i < Steps; i++)
                 {
-                    var does = T.Tiger(k, t, out float r, out float y, out _, out _, out _, out float side, out float age, out float length);
-                    Vector3 p = T.TigerAt(k, r, side);
-                    long turn = T.TigerTurn(k, t);
-                    bool up = does == T.TigerDoes.Up;
-                    float d = does == T.TigerDoes.Down || up ? T.TigerTrack(k, turn, up, r) : 0f;
-                    if (does == T.TigerDoes.Wiggle) { shortest = Mathf.Min(shortest, length); longest = Mathf.Max(longest, length); }
-                    if (does == last && t > 0.0)
+                    double t = i * dt;
+                    var s = T.TigerNow(k, t);
+                    Vector3 p = T.LineSpot(k, s.m, s.side), step = p - at;
+                    mids[k, i] = p; ways[k, i] = s.yaw;
+                    var lump = T.TigerLump(k, s);
+                    Vector3 lies = T.LumpAt(k, lump, out _);
+                    bool up = s.does == T.TigerDoes.Up, running = up || s.does == T.TigerDoes.Down;
+                    if (s.does == T.TigerDoes.Wiggle) { shortest = Mathf.Min(shortest, s.length); longest = Mathf.Max(longest, s.length); }
+                    if (i > 0)
                     {
-                        float v = (p - at).magnitude / (float)dt;
-                        if (does == T.TigerDoes.Down) down = Mathf.Max(down, v);
+                        float v = step.magnitude / (float)dt, r = T.Radius(p);
+                        most = Mathf.Max(most, v);
+                        if (s.does == T.TigerDoes.Down) down = Mathf.Max(down, v);
                         if (up) { if (r < T.BankFoot - 1f) lane = Mathf.Max(lane, v); else if (r > T.BankFoot + 2f) bank = Mathf.Max(bank, v); }
-                        if (does == T.TigerDoes.Catch)
+                        if (s.does == T.TigerDoes.EatRail && Mathf.Abs(s.at - TigerMoves.Rail.bite) < .006f) bite = Mathf.Max(bite, v);
+                        // its speed never changes by more than a leap's worth from one hundredth to the next
+                        if (i > 1)
                         {
-                            into = Mathf.Max(into, v);
-                            if (Mathf.Abs(age - .27f) < .006f) bite = Mathf.Max(bite, v);
+                            float j = (step - moved).magnitude / (float)dt;
+                            if (j > jerk) { jerk = j; jerkWhat = "tiger " + k + " " + s.does + " at " + F(s.age) + " s"; }
                         }
-                        if (does == T.TigerDoes.Down || up)
+                        float lv = (lies - lumpAt).magnitude / (float)dt;
+                        if (lv > lumpJump) { lumpJump = lv; lumpWhat = "tiger " + k + " " + s.does + " at " + F(s.age) + " s"; }
+                        if (running && last.does == s.does)
                         {
-                            float w = Mathf.Abs(Mathf.DeltaAngle(yaw, y)) / (float)dt, off = Mathf.Abs((d - track) / Mathf.Max(1e-4f, (p - at).magnitude) - 1f);
-                            if (w > turnRun) { turnRun = w; turnWhat = "tiger " + k + " " + does + " at " + F((float)t) + " s"; }
-                            if (off > slide) { slide = off; slideWhat = "tiger " + k + " " + does + " at " + F(r) + " m"; }
-                            most = Mathf.Abs(side) > Mathf.Abs(most) ? side : most;
-                            if (r < T.BankFoot) strayLane = Mathf.Max(strayLane, Mathf.Abs(side));
-                            // the tigers next to it now, both running
-                            for (int o = 0; o < T.LineB.Length; o++)
-                            {
-                                if (o == k) continue;
-                                T.Tiger(o, t, out float or, out _, out _, out _, out _, out float oside);
-                                close = Mathf.Min(close, (T.TigerAt(o, or, oside) - p).magnitude);
-                            }
+                            float w = Mathf.Abs(Mathf.DeltaAngle(last.yaw, s.yaw)) / (float)dt;
+                            if (w > turnRun) { turnRun = w; turnWhat = "tiger " + k + " " + s.does + " at " + F(s.age) + " s"; }
                         }
                     }
-                    if (does != last && begun)
+                    if (running)
+                    {
+                        if (Mathf.Abs(s.side) > Mathf.Abs(swung)) swung = s.side;
+                        float stride = up ? TigerMoves.StrideUp : TigerMoves.StrideDown;
+                        stretch = Mathf.Max(stretch, Mathf.Abs(s.runs / Mathf.Max(1, Mathf.RoundToInt(s.runs / stride)) / stride - 1f));
+                    }
+                    // its box off the pit's rail (round it inside RailR; along bearing 270 from there out to the bank's foot)
+                    foreach (int sx in new[] { -1, 1 })
+                        foreach (int sz in new[] { -1, 1 })
+                        {
+                            Vector3 c = p + T.Level(s.yaw) * (sz * T.TigL * .5f) + T.Level(s.yaw + 90f) * (sx * T.TigW * .5f);
+                            float gap = T.Radius(c) - T.RailR;
+                            if (T.Radius(c) < T.BankFoot) gap = Mathf.Min(gap, T.Radius(c) * Mathf.Sin(Mathf.DeltaAngle(T.Bearing(c), 270f) * Mathf.Deg2Rad));
+                            if (gap < rail) { rail = gap; railWhat = "tiger " + k + " " + s.does + " at " + F(s.age) + " s"; }
+                        }
+                    if (i > 0 && last.does != s.does && (last.does == T.TigerDoes.Down || last.does == T.TigerDoes.Up) && last.age > .5f && t > 2.0)
                     {
                         runs++;
-                        stray = Mathf.Max(stray, Mathf.Abs(most));
-                        least = Mathf.Min(least, Mathf.Abs(most));
-                        if (Mathf.Abs(most - before) < .02f) alike++;
-                        before = most;
-                        most = 0f;
+                        stray = Mathf.Max(stray, Mathf.Abs(swung));
+                        least = Mathf.Min(least, Mathf.Abs(swung));
+                        if (Mathf.Abs(swung - before) < .02f) alike++;
+                        before = swung;
+                        swung = 0f;
                     }
-                    if (does != last && t > 0.0) { begun = does == T.TigerDoes.Down || up; most = 0f; }
-                    last = does; at = p; yaw = y; track = d;
+                    last = s; at = p; moved = step; lumpAt = lies;
                 }
             }
-            Check("E3 the tigers' runs (12-22): down about 9 m/s and up over 7, slowing to a walk as they bite", down > 8.5f && down < 10.5f && lane > 7.5f && bank > 6.5f && into <= 4.6f && bite < 2f,
-                  "down at most " + F(down) + " m/s, up the lane " + F(lane) + ", up the bank " + F(bank) + " (along the slope); into the catch " + F(into) + ", at the bite "
-                  + F(bite) + " m/s; tiger 1 down " + F(T.TigRunDown) + " s, up " + F(T.TigRunUp) + " s, " + F(T.TigCycle) + " s a turn");
-            Check("E3 each run strays its own way off its line, never near another tiger", stray <= T.TigSwayMost * 1.02f && least > .15f && alike <= runs / 10 && close > 2.4f && longest - shortest > .3f,
-                  runs + " runs over 5 minutes, off their lines at most " + F(least) + " .. " + F(stray) + " m (in the lane " + F(strayLane) + "), " + alike
-                  + " within 2 cm of the one before's; two tigers' middles at least " + F(close) + " m apart; the wiggle " + F(shortest) + " .. " + F(longest) + " s");
-            Check("E3 the gallop runs with the ground (the paws do not slide) and never spins", slide < .03f && turnRun < 200f,
-                  "its stride off the ground covered at most " + F(slide * 100f) + " % (" + slideWhat + "); turning at most " + F(turnRun) + " deg/s (" + turnWhat + ")");
+            for (int k = 0; k + 1 < lines; k++)
+                for (int i = 0; i < Steps; i += 2)
+                {
+                    float gap = BoxesApart(mids[k, i], ways[k, i], mids[k + 1, i], ways[k + 1, i]);
+                    if (gap < close) { close = gap; closeWhat = "tigers " + k + " and " + (k + 1) + " at " + F((float)(i * dt)) + " s"; }
+                }
+            off = T.LineAcross(T.LineB.Length - 1, T.LinePoint(T.LineB.Length - 1, T.LumpTop));
+            Check("E3 the tigers' runs: down about 9 m/s and up faster still (12-25), slowing to a walk as they bite", down > 8.5f && down < 10.5f && lane > 9.5f && bank > 9.5f && most < 12f && bite < 2f,
+                  "down at most " + F(down) + " m/s, up the lane " + F(lane) + ", up the bank " + F(bank) + " (along the slope); at the bite " + F(bite) + " m/s; tiger 1 down " + F(T.TigRunDownOf[0]) + " s, up "
+                  + F(T.TigRunUpOf[0]) + " s, " + F(T.TigCycle) + " s a turn");
+            Check("E3 every meat line is straight, and each run strays its own way off it (12-25)", straight < .01f && off < .01f && stray <= 1.1f
+ && least > .15f && alike <= runs / 10 && longest - shortest > .3f,
+                  "a line off its chord at most " + F(straight) + " m; " + runs + " runs over 5 minutes, off their lines at most " + F(least) + " .. " + F(stray) + " m, " + alike
+                  + " within 2 cm of the one before's; the wiggle " + F(shortest) + " .. " + F(longest) + " s");
+            Check("E3 no tiger's body touches its neighbour's or a rail", close > .3f && rail > 0f,
+                  "two bodies at least " + F(close) + " m apart (" + closeWhat + "); a body off the rails by at least " + F(rail) + " m (" + railWhat + ")");
+            Check("E3 the gallop runs in whole strides within a tenth of the clip's and never spins", stretch < .125f && turnRun < 200f,
+                  "a stride at most " + F(stretch * 100f) + " % off the clip's; turning at most " + F(turnRun) + " deg/s (" + turnWhat + ")");
+            Check("E3 nothing jumps where one stage meets the next (12-25)", jerk < 1.2f && lumpJump < 17f,
+                  "the body's speed changes at most " + F(jerk) + " m/s in 0.01 s (" + jerkWhat + "); the lump at most " + F(lumpJump) + " m/s (" + lumpWhat + ")");
+        }
+
+        // How far apart two tigers' boxes are, level (m; below 0 they overlap): along the best of their four sides' ways.
+        static float BoxesApart(Vector3 a, float ya, Vector3 b, float yb)
+        {
+            if ((a - b).sqrMagnitude > 36f) return (a - b).magnitude - 4.5f;
+            float best = float.NegativeInfinity;
+            foreach (float y in new[] { ya, ya + 90f, yb, yb + 90f })
+            {
+                Vector3 n = T.Level(y);
+                float Half(float yaw) => T.TigL * .5f * Mathf.Abs(Vector3.Dot(n, T.Level(yaw))) + T.TigW * .5f * Mathf.Abs(Vector3.Dot(n, T.Level(yaw + 90f)));
+                best = Mathf.Max(best, Mathf.Abs(Vector3.Dot(b - a, n)) - Half(ya) - Half(yb));
+            }
+            return best;
         }
 
         static void Clock()
         {
-            Check("E3 the tigers' turn (straight lines 10 .. 12 s, the two bent ones at most 17 s)", T.TigCycle >= 10f && T.TigCycle <= 12f && T.TigCycleOf[4] <= 17f && T.TigCycleOf[5] <= 17f, F(T.TigCycle) + " s (bent lines " + F(T.TigCycleOf[4]) + " and " + F(T.TigCycleOf[5]) + " s, running down " + F(T.LineDistance(4, T.TigStop)) + " and " + F(T.LineDistance(5, T.TigStop)) + " m); run down " + F(T.TigRunDown) + " s, up " + F(T.TigRunUp) + " s; bank " + F(T.HillR - T.BankFoot) + " m across, its middle at " + F(T.BankDeg) + " degrees, rounded " + F(T.BankRound) + " m at foot and crest, hummocks up to " + F(T.BumpMost()) + " m");
-            Check("E3 a tiger's nose stops at the rail", T.TigStop - T.TigL * .5f >= T.RailR,
-                  "middle " + F(T.TigStop) + " m when it stops, its nose " + F(T.TigStop - T.TigL * .5f - T.RailR) + " m from the rail");
+            float nose = float.MaxValue;
+            foreach (var rail in new[] { TigerMoves.Rail, TigerMoves.Rail2 })
+                for (int f = 0; f < rail.body.Length / 4; f++) nose = Mathf.Min(nose, T.LumpRail + rail.body[f * 4 + 1] - T.TigL * .5f - T.RailR);
+            Check("E3 the tigers' turn (10 .. 12 s, the same on every line)", T.TigCycle >= 10f && T.TigCycle <= 12f, F(T.TigCycle) + " s; down " + F(T.TigRunDownOf[0]) + " .. " + F(T.TigRunDownOf[5]) + " s, up "
+                  + F(T.TigRunUpOf[0]) + " .. " + F(T.TigRunUpOf[5]) + " s, the wiggle " + F(T.TigWiggleOf[0]) + " .. " + F(T.TigWiggleOf[5]) + " s, the meals " + F(TigerMoves.Rail.length) + " and " + F(TigerMoves.Top.length) + " s");
+            Check("E3 a tiger's nose stops at the rail", nose >= 0f, "its nose at least " + F(nose) + " m from the rail");
             TigerRuns();
-            // 12-22 (the user: "장치 판정 변경하고 남은 점 보완"): the meat lump never runs through its tiger - drawn (not eaten,
-            // not settling on the top where the mouth takes it), its middle is never inside the body, from the rump to 0.6 m
-            // short of the mouth and its width, over two minutes of every line (it stops short of the lump, the lump runs
-            // ahead of its mouth: RoyalMenagerieTimes.TigMeatRail, LumpUp)
+            // 12-22 (the user: "장치 판정 변경하고 남은 점 보완"): the meat lump never runs through its tiger - out of its mouth, its
+            // middle is never inside the body, from the rump to 0.6 m short of the mouth and its width, over two minutes of
+            // every line
             float lumpIn = float.NegativeInfinity;
             string lumpInWhat = "-";
             for (int k = 0; k < T.LineB.Length; k++)
                 for (double t = 0.0; t < 120.0; t += .01)
                 {
-                    var does = T.Tiger(k, t, out float r, out float yaw, out _, out _, out float meat, out float side);
-                    if (float.IsNaN(meat) || meat > T.LumpTop - T.MeatSettle) continue;
-                    Vector3 rel = Quaternion.Euler(0f, -yaw, 0f) * (T.LinePoint(k, meat) - T.TigerAt(k, r, side));
-                    float inside = Mathf.Min(Mathf.Min(rel.z + T.TigL * .5f, T.TigNose - .6f - rel.z), T.TigW * .5f - Mathf.Abs(rel.x));
-                    if (inside > lumpIn) { lumpIn = inside; lumpInWhat = "tiger " + k + " " + does + " at " + F((float)t) + " s"; }
+                    var s = T.TigerNow(k, t);
+                    var lump = T.TigerLump(k, s);
+                    if (lump.held > 0f) continue;
+                    Vector3 rel = Quaternion.Euler(0f, -s.yaw, 0f) * (T.LineSpot(k, lump.m, lump.side) - T.LineSpot(k, s.m, s.side));
+                    float inside = Mathf.Min(Mathf.Min(rel.z + T.TigL * .5f, 1.4f - rel.z), T.TigW * .5f - Mathf.Abs(rel.x));
+                    if (inside > lumpIn) { lumpIn = inside; lumpInWhat = "tiger " + k + " " + s.does + " at " + F(s.age) + " s"; }
                 }
-            Check("E3 the meat lump never runs through its tiger (drawn: from its rump to 0.6 m short of its mouth)", lumpIn <= 0f,
-                  "deepest " + F(lumpIn) + " m (" + lumpInWhat + "; below 0: clear by that much); the top " + F(T.TigTop)
-                  + " m, the lump " + F(T.TigStop - T.LumpRail) + " m ahead of its middle at the rail, " + F(T.LumpTop - T.TigTop) + " m on the top");
+            Check("E3 the meat lump never runs through its tiger (out of its mouth: from its rump to 0.6 m short of its mouth)", lumpIn <= 0f,
+                  "deepest " + F(lumpIn) + " m (" + lumpInWhat + "; below 0: clear by that much)");
             // Every animal's pose moves less than 5 m and 90 degrees in 0.02 s (the R1118 leap guard), over two minutes.
             float worst = 0f, worstTurn = 0f;
             string worstWhat = "", worstTurnWhat = "";
@@ -363,8 +407,8 @@ namespace ChessFight.PawnRush.Editor
             Check("E3 a pouch open at every moment", shut < .02, F(shut) + " s with none open in " + F(T.RooCycle * 3) + " s");
             double neck = 0;
             for (double t = 0; t < T.GirCycle; t += .01) if (T.NeckDown(0, t) || T.NeckDown(1, t)) neck += .01;
-            Log("      a giraffe's neck down " + F(neck / T.GirCycle * 100) + " % of the time (two necks, " + F(T.GirDown) + " s of " + F(T.GirCycle) + " each); necks " +
-                F(T.NeckLength(0)) + " and " + F(T.NeckLength(1)) + " m");
+            Log("      a giraffe's neck down " + F(neck / T.GirCycle * 100) + " % of the time (two necks, " + F(T.GirDown) + " s of " + F(T.GirCycle) + " each); " +
+                F(T.GirWalkEnd + T.GirStand) + " m from the tier's edge over a giraffe to its nose");
             // The crab file: its ends behind the rock piles.
             float inner0 = T.CrabMiddleR(0) - T.CrabW * .5f, outer0 = T.CrabMiddleR(3) + T.CrabW * .5f;
             float innerOpen = inner0 + T.CrabSwing - T.RockIn, outerOpen = T.RockOut - outer0;
@@ -434,7 +478,7 @@ namespace ChessFight.PawnRush.Editor
         {
             foreach (var m in frame.GetComponentsInChildren<RampartMover>(true))
             {
-                if (m is GiraffeNeck || m is OrangutanHand || m is OrangutanTrunk) continue;
+                if (m is GiraffePart || m is OrangutanHand || m is OrangutanTrunk) continue;
                 Vector3 q = frame.InverseTransformPoint(m.transform.position) - p;
                 if (Mathf.Abs(q.y) > 4f) continue;
                 q.y = 0f;
@@ -470,10 +514,10 @@ namespace ChessFight.PawnRush.Editor
             Under("E4 the wall elephant's saddle (4.4)", V(33.7f, 5f, 58.6f), T.L1);
             for (int i = 0; i < T.NeckR.Length; i++)
             {
-                Vector3 back = T.GirTopAt(i, -T.GirBack * .5f);            // 12-22: on the model's back line
+                Vector3 back = T.GirTopAt(i, -.9f);                         // 12-25: on the drawn back's line
                 Under("E4 giraffe " + (i + 1) + "'s back, half way to its withers", back + Vector3.up * .5f, back.y);
             }
-            Vector3 neckMiddle = T.GirTopAt(0, T.GirNeckLine[0][T.GirNeckLine[0].Length - 1].z * .5f);
+            Vector3 neckMiddle = T.GirTopAt(0, 2.6f);
             Under("E4 giraffe 1's neck, down, half way to its end", neckMiddle + Vector3.up * .5f, neckMiddle.y);
             Under("E4 the giraffes' pen floor (3.2) between the two", T.P(34.5f, 42f, 6f), T.PenFloor);
             // The hill's mesh: every normal and tangent a real unit vector (a NaN one lit the hill in a white glare).
@@ -755,7 +799,7 @@ namespace ChessFight.PawnRush.Editor
                 ("1 호랑이 길 시작", 3, "구덩이 문", T.P(T.GateB, T.RailR, 1.6f)),
                 ("2 구덩이 문", way.FindIndex(p => p.beat == B.BeatBoard), "안장 그물", V(31.5f, 2.2f, 58.6f)),
                 ("3 동쪽 단", way.FindIndex(p => p.beat == B.BeatRoos), "캥거루", T.RooHome(1) + V(0f, 2f, 0f)),
-                ("4 북동 단", way.FindIndex(p => p.beat == B.BeatNecks), "기린 여물통", T.P(T.PenB0 - .9f, 42f, T.L2 + .5f)),
+                ("4 북동 단", way.FindIndex(p => p.beat == B.BeatNecks), "기린 건초 시렁", T.P(T.PenB0, 42f, T.L2 + .5f)),
                 ("5 모래톱", way.FindIndex(p => p.beat == B.BeatPool), "악어 다리 들머리", T.BridgeA + V(0f, .6f, 0f)),
                 ("6 오랑우탄 판", way.FindIndex(p => p.beat == B.BeatHands), "전망대(기둥과 난간)", T.Observatory + V(0f, 3.5f, 0f)),
                 ("7 전망대", way.FindIndex(p => p.beat == B.BeatObservatory), "출구 다리 문", T.Exit + V(0f, 2f, 0f)),
@@ -793,8 +837,8 @@ namespace ChessFight.PawnRush.Editor
             camera.nearClipPlane = .1f; camera.farClipPlane = 900f;
             Log("");
             Log("== Pictures (each at a clock time: where the shared clock puts every animal)");
-            double run = T.TigWiggle + T.TigerBeat(0, 0) + T.TigRunDown * .7;   // tiger 1 in its sprint down
-            double hop = T.RooCrouch + T.RooThump + T.RooHop * .45; // kangaroo 1 in the air
+            double run = T.TigWiggleOf[0] + T.TigerBeat(0, 0) + TigerMoves.Spring.length + T.TigRunDownOf[0] * .7;   // tiger 1 in its sprint down
+            double hop = T.RooLeapAt(0) + (T.RooDownAt(0) - T.RooLeapAt(0)) * .45; // kangaroo 1 in the air
             double necks = 1.0;                                     // giraffe 1's neck down, giraffe 2's up
             double crocs = 1.0;                                     // crocodile 2 at the bridge's middle, 3 at its beach end
             var elephants = frame.GetComponentsInChildren<HuntingElephant>(true);
@@ -919,7 +963,7 @@ namespace ChessFight.PawnRush.Editor
         static Transform zoo;
         static double began, placedAt, placedClock;   // placed: scene time and the obstacle clock (12-22: they differ by a match's size on -rmOnline)
         static int steps;
-        static StandIn onLine, betweenLines, inHole, outEast, pouchA, pouchB, onFile, offFile, onBridge, byBridge;
+        static StandIn onLine, betweenLines, inHole, outEast, onFile, offFile, onBridge, byBridge;
         static int crocAimed = -1;
         static CrocDodger crocDodger;
 
@@ -1054,7 +1098,9 @@ namespace ChessFight.PawnRush.Editor
             void FixedUpdate()
             {
                 if (held || ObstacleClock.Now < dizzyUntil) return;
-                if (dodgeFrom != null && !dodged && dodgeFrom.Doing == HuntingElephant.Does.Lock && dodgeFrom.Clock - dodgeFrom.Since >= .05)
+                // (its ring round this one: 12-25, a real pawn's ring first, it ran 9 m from it and was never reached for)
+                if (dodgeFrom != null && !dodged && dodgeFrom.Doing == HuntingElephant.Does.Lock && dodgeFrom.Clock - dodgeFrom.Since >= .05
+                    && new Vector2(dodgeFrom.RingAt.x - Feet.x, dodgeFrom.RingAt.z - Feet.z).magnitude <= T.GrabR)
                 {
                     Vector3 me = Feet, from = me - Frame.InverseTransformPoint(dodgeFrom.transform.position);
                     from.y = 0f;
@@ -1146,7 +1192,7 @@ namespace ChessFight.PawnRush.Editor
                 stillShift = 0.0;
                 stillShiftAt = double.NegativeInfinity;
                 steps = 0;
-                onLine = betweenLines = inHole = outEast = pouchA = pouchB = onFile = offFile = onBridge = byBridge = null;
+                onLine = betweenLines = inHole = outEast = onFile = offFile = onBridge = byBridge = null;
                 OrangClear();
                 crocAimed = -1;
                 crocDodger = null;
@@ -1174,6 +1220,7 @@ namespace ChessFight.PawnRush.Editor
                 earGap = float.MaxValue;
                 idleTrunk = 0f;
                 CrabClear();
+                RooClear();
                 began = EditorApplication.timeSinceStartup;
                 Application.logMessageReceived += OnLog;
                 EditorApplication.update -= Tick;
@@ -1232,28 +1279,15 @@ namespace ChessFight.PawnRush.Editor
                     // On the deck in the middle of crocodile 1's stretch (its left half, crocodile 3 swims across the deck
                     // from it), and on the beach beside the bridge's beach end.
                     crocAimed = 0;
-                    T.CrocStretch(0, out float a0, out float a1);
-                    // (12-22, 5th pass) on the online clock, its start another every run, 0.8 m in from crocodile 1's edge, out
-                    // of crocodile 3's reach: at 0.3 crocodile 3 kept it to itself for the whole check in 2 runs of 8 (the
-                    // sim: 15 of 120 starts; at 0.6 crocodile 1 bites it within 15 s from every one).
-                    onBridge = Place("on the bridge's deck by crocodile 1's stretch", at, T.BridgeAt((a0 + a1) * .5f, HasArg("-rmOnline") ? .6f : .3f));
-                    // 12-22 (the crocodiles' review): one on the deck's outer half between the beach end and crocodile 1's
-                    // stand-in that steps 3 m along the deck out of the red ring whenever a crocodile rears at it (the
-                    // bite shuts on nothing: the miss), more than 4.8 m from crocodile 2's loop. (12-22, third pass: 0.8 m
-                    // in from the left edge, in the left crocodiles' jaws' reach - 0.5 m was in nobody's)
-                    crocDodger = Dodger("on the deck's outer half, stepping out of the red ring", at, 5f, 2f, -.6f);
+                    // (12-25) Those on the deck stand there from CrocDeckAfter on: RoyalMenagerieCrocodileCheck.CrocDeck.
                     byBridge = Place("on the beach just off the bridge's end", at, T.P(21.4f, 50.5f, T.L2));
-                    if (Environment.GetEnvironmentVariable("RM_CROC_REALPAWN") is "1" or "run" or "runup") CrocRealPlace(at);
-                    // Two in kangaroo 1's pouch (they ride along: children of it): one seat, so one is thrown and one bounced.
-                    var roo = placed.GetComponentsInChildren<PouchKangaroo>()[0].transform;
-                    pouchA = Place("in kangaroo 1's pouch (left)", roo, V(-.3f, .15f, .95f), 1.2f);
-                    pouchB = Place("in kangaroo 1's pouch (right)", roo, V(.3f, .15f, .95f), 1.2f);
+                    RooDolls();                               // RoyalMenagerieKangarooCheck.cs
                     CrabPlace(at);                            // RoyalMenagerieCrabCheck.cs
                     return;
                 }
                 if (orangHands == null) { OrangPlace(zoo); return; }   // after the hands' draw
                 Sample();
-                if (Time.timeAsDouble - placedAt < WatchFor) return;
+                if (Time.timeAsDouble - placedAt < Math.Max(WatchFor, GirWatch)) return;
                 Judge();
             }
             catch (Exception e)
@@ -1285,8 +1319,9 @@ namespace ChessFight.PawnRush.Editor
                 if (crocWas.TryGetValue(c.Index, out var was) && was != does)
                 {
                     // what this stage belongs to: the hunt up to the bite; after it the catch or the miss; a track given up
-                    string how = does == BridgeCrocodile.Does.Track || does == BridgeCrocodile.Does.Lock || does == BridgeCrocodile.Does.Bite ? "hunt"
-                               : was == BridgeCrocodile.Does.Track ? "gaveup"
+                    // (12-25: Wait, lying in wait at its post, is of the hunt; leaving it for home a hunt given up)
+                    string how = does == BridgeCrocodile.Does.Track || does == BridgeCrocodile.Does.Wait || does == BridgeCrocodile.Does.Lock || does == BridgeCrocodile.Does.Bite ? "hunt"
+                               : was == BridgeCrocodile.Does.Track || was == BridgeCrocodile.Does.Wait ? "gaveup"
                                : does == BridgeCrocodile.Does.Idle && crocHow.TryGetValue(c.Index, out var back) ? back
                                : c.Judged && !c.Caught ? "miss" : "catch";
                     if (does == BridgeCrocodile.Does.Return) crocHow[c.Index] = how;
@@ -1327,7 +1362,11 @@ namespace ChessFight.PawnRush.Editor
         // bite: the chest body against the grip point as the jaws shut, its speed then. =runup (12-22, 5th pass): the same, at
         // RunUpPace of its run until a crocodile has been after it for RunUpAfter s, then at full - it gets to the crocodile's
         // spot before it: the late rearing, whose spot goes on with it (T.CrocAimShift).
-        const float RunUpPace = .8f, RunUpAfter = .3f;
+        // =jump (12-25, "뛰기만 되풀이" is no way over any more): running too, a jump every JumpEvery s all the way - a crocodile
+        // goes up after whoever is in the air already as it lunges (T.CrocRise); from JumpInto s before the lunge at it on the
+        // button is down, so that it is in the air by then.
+        const float RunUpPace = .8f, RunUpAfter = .3f, JumpEvery = .95f, JumpInto = .3f;
+        const float CrocRealNear = .65f;
         static bool CrocRealRunUp => Environment.GetEnvironmentVariable("RM_CROC_REALPAWN") == "runup";
         const string CrocRealPath = "Assets/Prefabs/RagdollPawn.prefab";
         static readonly (float at, string name)[] CrocRealMoments = { (-.1f, "1_lunge"), (0f, "2_shut_side"), (0f, "3_shut_top"), (.35f, "4_carried"), (1.07f, "5_water") };
@@ -1347,6 +1386,7 @@ namespace ChessFight.PawnRush.Editor
             public int letGoSeen;
             public bool run, taken;
             public float lane, lo, hi, way = 1f;
+            public double jumpAt;
             public int turns;
             public readonly HashSet<BridgeCrocodile> hunters = new HashSet<BridgeCrocodile>();
             public readonly Dictionary<BridgeCrocodile, double> huntFrom = new Dictionary<BridgeCrocodile, double>();
@@ -1361,8 +1401,9 @@ namespace ChessFight.PawnRush.Editor
             if (prefab == null) { Log("      no real pawn for the crocodiles: nothing at " + CrocRealPath); return; }
             T.CrocReach(3, out float lo, out float hi);
             float side = T.CrocSide(3);
-            bool running = Environment.GetEnvironmentVariable("RM_CROC_REALPAWN") is "run" or "runup";
-            var spots = running ? new[] { ("run", -1f / (hi - lo), T.ReachNear) } : new[] { ("shallow", 1f / 3f, T.ReachNear), ("deep", 2f / 3f, T.ReachFar) };
+            bool running = Environment.GetEnvironmentVariable("RM_CROC_REALPAWN") is "run" or "runup" or "jump";
+            // (12-25: ReachNear is .15 now, the very edge: .65 in as before, where a pawn has ground under both feet)
+            var spots = running ? new[] { ("run", -1f / (hi - lo), CrocRealNear) } : new[] { ("shallow", 1f / 3f, CrocRealNear), ("deep", 2f / 3f, T.ReachFar) };
             foreach (var (spot, k, depth) in spots)
             {
                 float along = Mathf.LerpUnclamped(lo, hi, k);
@@ -1414,7 +1455,13 @@ namespace ChessFight.PawnRush.Editor
                 pace = RunUpPace;
                 foreach (var c in r.hunters) if (r.huntFrom.TryGetValue(c, out double from) && c.Clock - from > RunUpAfter) pace = 1f;
             }
-            r.driver.SetCommand(new CharacterCommand { Move = r.turns >= 4 ? Vector3.zero : move.normalized * pace });
+            // (=jump: a button held down for .1 s every JumpEvery)
+            bool jump = Environment.GetEnvironmentVariable("RM_CROC_REALPAWN") == "jump" && r.turns < 4 && b.x > -.5f && b.x < T.BridgeLen + .5f && Time.timeAsDouble >= r.jumpAt;
+            if (jump) r.jumpAt = Time.timeAsDouble + JumpEvery;
+            if (Environment.GetEnvironmentVariable("RM_CROC_REALPAWN") == "jump")
+                foreach (var c in r.hunters)
+                    if (c.Doing == BridgeCrocodile.Does.Lock && ReferenceEquals(c.Target, r.one)) jump = c.PathTime(c.Clock) > T.CrocLockH + T.SnapLock - JumpInto;
+            r.driver.SetCommand(new CharacterCommand { Move = r.turns >= 4 ? Vector3.zero : move.normalized * pace, Jump = jump });
         }
 
         static void CrocRealShots()
@@ -1435,8 +1482,8 @@ namespace ChessFight.PawnRush.Editor
                     if (ReferenceEquals(c.Target, r.one)) { if (r.hunters.Add(c)) r.huntFrom[c] = c.Clock; }
                     else if (c.Doing == BridgeCrocodile.Does.Idle || c.Doing == BridgeCrocodile.Does.Return)
                     {
-                        // given up on the running one (Track straight to Return): where its ring and the pawn were
-                        if (r.hunters.Remove(c) && r.run && r.was.TryGetValue(c, out var before) && before == BridgeCrocodile.Does.Track)
+                        // given up on the running one (Track or Wait straight to Return): where its ring and the pawn were
+                        if (r.hunters.Remove(c) && r.run && r.was.TryGetValue(c, out var before) && before is BridgeCrocodile.Does.Track or BridgeCrocodile.Does.Wait)
                             Log("      the real pawn (run): crocodile " + (c.Index + 1) + " gave it up " + F((float)(c.Clock - r.huntFrom[c])) + " s into its hunt - its ring "
                                 + F(T.BridgeLocal(c.RingAt).x) + " m along, the pawn " + F(T.BridgeLocal(zoo.InverseTransformPoint(r.one.LaunchFrom)).x) + " m along, its swim "
                                 + F(c.Left) + " m short" + CrocRealRunning(r, CrocRealChest(r)));
@@ -1672,15 +1719,17 @@ namespace ChessFight.PawnRush.Editor
 
         // (12-22, 5th pass) every crocodile until it first leaves its loop (a hunt, or letting go of the loop for one), each
         // frame against the clock: the look at the end alone had nobody to look at when all four had hunted by then.
-        static readonly bool[] crocCalmOver = new bool[T.Crocs];
         static int crocCalmSamples;
+        static readonly int[] crocCalmEach = new int[4];
+        static string crocCalmLeft = "";                    // the first to leave its loop: when, and for whom
         static float crocCalmMost;
         static string crocCalmWhere = "";
 
         static void CrocCalmReset()
         {
-            Array.Clear(crocCalmOver, 0, crocCalmOver.Length);
             crocCalmSamples = 0;
+            Array.Clear(crocCalmEach, 0, crocCalmEach.Length);
+            crocCalmLeft = "";
             crocCalmMost = 0f;
             crocCalmWhere = "";
         }
@@ -1689,12 +1738,16 @@ namespace ChessFight.PawnRush.Editor
         {
             foreach (var c in placed.GetComponentsInChildren<BridgeCrocodile>())
             {
-                if (crocCalmOver[c.Index]) continue;
-                if (c.Snaps > 0 || !c.OnItsLoop) { crocCalmOver[c.Index] = true; continue; }
+                if (!c.OnItsLoop && c.Target is Component whom && whom != null && crocCalmLeft.Length == 0)
+                    crocCalmLeft = "crocodile " + (c.Index + 1) + " the first off, " + F((float)(Time.timeAsDouble - placedAt)) + " s in, for " + whom.transform.root.name + " / " + whom.name
+                                   + " at " + zoo.InverseTransformPoint(whom.transform.position).ToString("0.0");
+                // (12-25) all along, not only until its first hunt: on its loop, and the gap it joined it with gone
+                if (!c.OnItsLoop || c.Clock < c.MergedAt + c.MergeFor + .1) continue;
                 Vector3 at = zoo.InverseTransformPoint(c.transform.position);
                 float off = float.PositiveInfinity;
                 for (double d = 0; d <= .06; d += .005) off = Mathf.Min(off, (at - T.Croc(c.Index, c.Clock - d, out _)).magnitude);
                 crocCalmSamples++;
+                crocCalmEach[c.Index]++;
                 if (off <= crocCalmMost) continue;
                 crocCalmMost = off;
                 crocCalmWhere = "crocodile " + (c.Index + 1) + " at " + F((float)(Time.timeAsDouble - placedAt)) + " s in";
@@ -1704,15 +1757,18 @@ namespace ChessFight.PawnRush.Editor
         static void Sample()
         {
             steps++;
+            CrocDeck();
             CrocHuntShots();
             CrocFilms();
             ElephantGiraffeSample();
-            GiraffeFloorSample();
+            GiraffeSample();                             // RoyalMenagerieGiraffeCheck.cs
+            GiraffeFilm();                               // RoyalMenagerieGiraffeFilm.cs (RM_GIR_FILM)
             CrabShots();
             TigerShots();
             CrocCalmSample();
             StillSample();
             OrangSample();
+            RooSample();                                 // RoyalMenagerieKangarooCheck.cs
         }
 
         static void Judge()
@@ -1725,8 +1781,8 @@ namespace ChessFight.PawnRush.Editor
             var movers = placed.GetComponentsInChildren<RampartMover>();
             int loose = 0;
             foreach (var m in movers) if (!m.GetComponent<Rigidbody>().isKinematic) loose++;
-            int want = T.LineB.Length + T.Elephants + T.RooR.Length + T.NeckR.Length + 4 + T.Crocs + T.Orangs * 3;
-            Check("P1 every animal woken kinematic (6 tigers, 4 elephants, 3 kangaroos, 2 necks, 4 crabs, 4 crocodiles, 4 orangutans and their 8 hands)",
+            int want = T.LineB.Length + T.Elephants + T.RooR.Length * 2 + T.NeckR.Length * T.GirMovers + 4 + T.Crocs + T.Orangs * 3;
+            Check("P1 every animal woken kinematic (6 tigers, 4 elephants, 3 kangaroos, 2 giraffes' bones, 4 crabs, 4 crocodiles, 4 orangutans and their 8 hands)",
                   movers.Length == want && loose == 0, movers.Length + " movers, " + loose + " not kinematic");
             // (The movers step in FixedUpdate: compare with the clock up to 0.06 s back.)
             var tiger = placed.GetComponentsInChildren<MeatLineTiger>()[0];
@@ -1740,10 +1796,11 @@ namespace ChessFight.PawnRush.Editor
             // (12-22: at rest it strolls up to StrollR from its home)
             Check("P2 the north-west elephant (nobody in its sight) at rest by its home", eOff < T.StrollR + .3f && quiet.Hunts == 0 && quiet.Doing == HuntingElephant.Does.Idle,
                   F(eOff) + " m off, " + quiet.Hunts + " hunts, " + quiet.Doing + " (" + quiet.Resting + ")");
-            var neck = placed.GetComponentsInChildren<GiraffeNeck>()[0];
-            float pitch = -Mathf.DeltaAngle(0f, (Quaternion.Inverse(zoo.rotation * T.GirNeckFrame(0)) * neck.transform.rotation).eulerAngles.x), nOff = float.PositiveInfinity;
-            for (double d = 0; d <= .06; d += .005) nOff = Mathf.Min(nOff, Mathf.Abs(pitch - T.NeckAngle(0, now - d)));
-            Check("P2 giraffe 1's neck where the clock puts it", nOff < 2f, "raised " + F(pitch) + " degrees (clock " + F(T.NeckAngle(0, now)) + ")");
+            var skull = Array.Find(placed.GetComponentsInChildren<GiraffePart>(), x => x.Index == 0 && x.Bone == T.GirHead);
+            Vector3 hAt = zoo.InverseTransformPoint(skull.transform.position);
+            float hOff = float.PositiveInfinity;
+            for (double d = 0; d <= .06; d += .005) hOff = Mathf.Min(hOff, (hAt - T.GirPlace(0, T.GirPoseAt(0, now - d).At[T.GirHead])).magnitude);
+            Check("P2 giraffe 1's head where the clock puts it", hOff < .1f, F(hOff) + " m off");
             var crocodiles = placed.GetComponentsInChildren<BridgeCrocodile>();
             // Crocodile 2 (left, the bridge's far half: nobody near it) swims its loop where the clock puts it. 12-22, third
             // pass: the crocodiles watch whoever comes along the deck (the dodger's 3 m steps toward crocodile 2's reach
@@ -1773,9 +1830,14 @@ namespace ChessFight.PawnRush.Editor
             float cOff = float.PositiveInfinity;
             for (double d = 0; d <= .06; d += .005) cOff = Mathf.Min(cOff, (cAt - T.Croc(croc.Index, now - d, out _)).magnitude);
             // (12-22, 5th pass) every one until it first hunted, all along; and at the end one that never did, if there is one.
-            Check("P2 a crocodile nobody came near where the clock puts it (every one until its first hunt, each frame; at the end one that never hunted)",
-                  crocCalmSamples >= 100 && crocCalmMost < .2f && (!calmFound && !backInstead || cOff < .2f && (croc.Snaps == 0 || backInstead) && croc.OnItsLoop),
-                  crocCalmSamples + " looks before their first hunts, at most " + F(crocCalmMost) + " m off (" + crocCalmWhere + "); at the end crocodile " + (croc.Index + 1) + ": " + F(cOff) + " m off, hunted " + croc.Snaps + " times"
+            // (12-25) They lie in wait as long as anyone stands on the deck now, so none may be back on its loop at the end:
+            // then the looks before (CrocDeckAfter s with nobody there) and whenever one was back on it stand for it.
+            bool backThere = croc.OnItsLoop && croc.Clock > croc.MergedAt + croc.MergeFor + .1;
+            Check("P2 a crocodile nobody came near where the clock puts it (every one whenever it is on its loop, each frame; at the end one that never hunted)",
+                  // (12-25 night: 12 looks at each of the four, not 100 together: at some clocks a pawn meant for the crabs starts near the
+                  // deck's end and they are off to lie in wait for it within half a second, as they should: 72 looks, the same each time)
+                  Array.TrueForAll(crocCalmEach, n => n >= 12) && crocCalmMost < .2f && (!calmFound && !backThere || cOff < .2f && croc.OnItsLoop),
+                  crocCalmSamples + " looks on their loops (" + string.Join(" + ", crocCalmEach) + "; " + crocCalmLeft + "), at most " + F(crocCalmMost) + " m off (" + crocCalmWhere + "); at the end crocodile " + (croc.Index + 1) + ": " + F(cOff) + " m off, hunted " + croc.Snaps + " times"
                   + (calmFound || backInstead ? "" : " (every crocodile hunted in this run)")
                   + (backInstead ? " (every crocodile hunted, a real pawn on the deck: the first back on its loop)" : ""));
 
@@ -1843,21 +1905,7 @@ namespace ChessFight.PawnRush.Editor
                       + "; its stand-in carried " + (dodger.Carries.Count > 0 ? "from clock " + F(dodger.Carries[0].at) : "never"));
             Check("P13 a corner of the board out of every elephant's sight: never caught", inHole.Launches.Count == 0 && inHole.Hits.Count == 0, Launches(inHole));
             Check("P13 just out of the paddock's east gate: never caught", outEast.Launches.Count == 0, Launches(outEast));
-            var roo = placed.GetComponentsInChildren<PouchKangaroo>()[0];
-            Vector3 toTier = zoo.TransformDirection(T.RooDrop(0) - T.RooHome(0));
-            toTier.y = 0f;
-            var thrown = new List<(double at, Vector3 velocity)>();
-            thrown.AddRange(pouchA.Launches);
-            thrown.AddRange(pouchB.Launches);
-            int hops = 0;
-            for (double t = placedClock; t < now; t += .01)
-                if (T.RooPhase(0, t) < T.RooCrouch + T.RooThump && T.RooPhase(0, t + .01) >= T.RooCrouch + T.RooThump) hops++;
-            Check("P14 kangaroo 1 throws one rider at each hop, over the ha-ha toward the north-east tier",
-                  thrown.Count >= hops - 1 && thrown.Count <= hops && hops >= 2 && thrown.TrueForAll(l => Vector3.Dot(new Vector3(l.velocity.x, 0f, l.velocity.z), toTier) > 0f && l.velocity.y > 3f),
-                  hops + " hops; " + Launches(pouchA) + " / " + Launches(pouchB) + "; carried " + roo.Carried);
-            int bounced = pouchA.Hits.Count + pouchB.Hits.Count;
-            Check("P15 a full pouch bounces the second one off (dropped, pushed back toward the east tier), at most once a second",
-                  bounced >= 1 && roo.Bounced >= 1 && MinHitGap(pouchA) >= .95 && MinHitGap(pouchB) >= .95, bounced + " hits, " + roo.Bounced + " bounces");
+            RooJudge();    // P14, P15 (RoyalMenagerieKangarooCheck.cs)
             CrabJudge();   // P16 .. P17 (RoyalMenagerieCrabCheck.cs)
             if (onBridge != null)
             {
@@ -1927,7 +1975,7 @@ namespace ChessFight.PawnRush.Editor
             "RM east tier", "RM east tier top", "RM north-east tier", "RM north-east tier top", "RM giraffe pen's floor",
             "RM giraffe pen's floor top", "RM hay store", "RM hay store top", "RM camel pen bars bar", "RM camel pen bars rail",
             "RM komodo pen bars bar", "RM komodo pen bars rail", "RM komodo pen's north bars bar", "RM komodo pen's north bars rail",
-            "RM giraffe's trough", "RM giraffe's hay", "RM ha-ha's sign post",
+            "RM giraffe's rack", "RM giraffe's stand", "RM giraffe's stand post", "RM giraffe's step", "RM ha-ha's sign post",
             "RM beach", "RM beach top", "RM beach's rock pile", "RM pond's bed", "RM pond's bed top", "RM pond's lip",
             "RM C bridge's deck", "RM C bridge's post", "RM C bridge's pillar", "RM waterfall pool's rocks",
             "RM orangutans' plate", "RM orangutans' plate top", "RM orangutans' step 1", "RM orangutans' step 1 top",
@@ -1969,15 +2017,14 @@ namespace ChessFight.PawnRush.Editor
                 ropes++;
                 var lump = rope.transform.parent.Find("RM meat " + rope.name.Substring(13, 1));
                 var stand = lump != null ? lump.Find("RM meat stand " + rope.name.Substring(13, 1)) : null;
-                // (12-22: while a tiger has the meat the rope is tied to the copy it holds)
-                var held = rope.Holder != null && rope.Holder.gameObject.activeInHierarchy ? rope.Holder : null;
-                if (held == null && (lump == null || !lump.gameObject.activeInHierarchy || stand == null)) continue;
+                // (on the ground or in a tiger's teeth: there is one lump, 12-25)
+                if (lump == null || !lump.gameObject.activeInHierarchy || stand == null) continue;
                 out_++;
                 var mesh = rope.GetComponent<MeshFilter>().sharedMesh;
-                Vector3 tie = rope.transform.InverseTransformPoint((held != null ? held : stand).TransformPoint(new Vector3(.41f, -.07f, 0f)));
+                Vector3 tie = rope.transform.InverseTransformPoint(stand.TransformPoint(new Vector3(.41f, -.07f, 0f)));
                 float best = float.MaxValue;
                 foreach (var v in mesh.vertices) best = Mathf.Min(best, (v - tie).magnitude);
-                if (best < .1f) tied++; else loose += "; line " + rope.name.Substring(13, 1) + (held != null ? "'s held meat " : "'s lump ") + F(best) + " m off";
+                if (best < .1f) tied++; else loose += "; line " + rope.name.Substring(13, 1) + "'s lump " + F(best) + " m off";
             }
             Check("P26 every meat line has its rope, and each rope out with a lump runs up to the lump's lashing",
                   ropes == lines && tied == out_, ropes + " ropes, " + tied + " of " + out_ + " lumps out tied" + loose);
@@ -2079,7 +2126,7 @@ namespace ChessFight.PawnRush.Editor
             Check("P34 every kangaroo hops from its clip (3) on its own clock, its bones turning",
                   rooMotions == 3 && rooLive == 3 && rooClips == 3 && rooSwing > 10f,
                   rooMotions + " kangaroos, " + rooLive + " posed, " + rooClips + " clips; hops thrown under " + F(T.RooG) + " m/s2, "
-                      + F(T.RooHop) + " s in the air, " + F(T.RooApex(0) - T.L1) + " m over home; " + string.Join("; ", rooNow));
+                      + F(T.RooDownAt(0) - T.RooLeapAt(0)) + " s in the air, " + F(T.RooApex(0) - T.L1) + " m over home; " + string.Join("; ", rooNow));
             int orangMotions = 0, orangLive = 0, orangClips = 0;
             float orangSwing = float.MaxValue;
             var orangNow = new List<string>();
@@ -2103,6 +2150,7 @@ namespace ChessFight.PawnRush.Editor
             int crocMotions = 0, crocLive = 0, crocClips = 0, crocHunts = 0, crocMeasured = 0;
             float crocSwing = float.MaxValue, crocFace = 0f, crocLod = 0f, crocRear = 0f, crocHead = float.PositiveInfinity, crocBent = 0f;
             float crocBone = 0f, crocBoneTurn = 0f, crocRoot = 0f, crocHard = 0f, crocSpin = 0f, crocSlip = 0f;
+            float crocLeap = 0f;
             string crocBoneAt = "-", crocBoneTurnAt = "-", crocRootAt = "-", crocHardAt = "-", crocSpinAt = "-", crocSlipAt = "-";
             int crocPath = 0;
             var crocNow = new List<string>();
@@ -2122,6 +2170,7 @@ namespace ChessFight.PawnRush.Editor
                     crocPlayed.UnionWith(cm.Played);
                     crocPath += cm.OnPath;
                     crocRear = Mathf.Max(crocRear, cm.Reared);
+                    crocLeap = Mathf.Max(crocLeap, cm.Leapt);
                     if (cm.BitesPosed > 0) crocHead = Mathf.Min(crocHead, cm.HeadOver);
                     crocBent = Mathf.Max(crocBent, cm.Bent);
                     crocMeasured += cm.Measured;
@@ -2144,6 +2193,8 @@ namespace ChessFight.PawnRush.Editor
             // every bite, and its root never flies higher than CrocFlyMost over the water.
             // 12-22, the user's video review ("중간에 튀는 부분 전부 자연스럽게 다듬어 프레임별로"): measured frame to frame on the
             // device's clock - no bone and no root jumps (a jump of a few centimetres in one frame is tens of m/s): the root
+            // (12-25: what it goes up after someone in the air, T.CrocRise at most, comes on top of CrocFlyMost: its root's height is
+            // measured without it, and it by itself)
             // at most CrocRootMost m/s (the test's carry: 7.1), CrocHardMost m/s2 (the test's lunge and yank: 83 at 30 a
             // second), turning at most CrocSpinMost deg/s, its shoulders never sliding sideways over CrocSlipMost m/s
             // while it swims, every bone at most CrocBoneMost m/s and CrocBoneTurnMost deg/s (the death roll).
@@ -2151,11 +2202,11 @@ namespace ChessFight.PawnRush.Editor
             const float CrocRootMost = 8f, CrocHardMost = 120f, CrocSpinMost = 300f, CrocSlipMost = .3f, CrocBoneMost = 15f, CrocBoneTurnMost = 1500f;
             Check("P37 every crocodile swims its loop (and hunts) from its clips (11: the deep bite's four with them) on its own clock, its bones turning, nothing jumping frame to frame",
                   crocMotions == T.Crocs && crocLive == crocMotions && crocClips == 11 && crocSwing > 5f && crocLod < .15f
-                      && (crocHunts == 0 || crocPath > 0 && crocRear <= CrocFlyMost && (float.IsPositiveInfinity(crocHead) || crocHead >= CrocHeadLeast))
+                      && (crocHunts == 0 || crocPath > 0 && crocRear <= CrocFlyMost && crocLeap <= T.CrocRise + 1e-3f && (float.IsPositiveInfinity(crocHead) || crocHead >= CrocHeadLeast))
                       && crocMeasured > 0 && crocRoot <= CrocRootMost && crocHard <= CrocHardMost && crocSpin <= CrocSpinMost && crocSlip <= CrocSlipMost
                       && crocBone <= CrocBoneMost && crocBoneTurn <= CrocBoneTurnMost,
                   crocMotions + " crocodiles, " + crocLive + " posed, " + crocClips + " clips, " + crocHunts + " hunts, "
-                      + crocPath + " frames on the test's path (its root up to " + F(crocRear) + " m over the water, at most " + F(CrocFlyMost) + "; its head bone as the jaws shut at least " + F(crocHead) + " m over the planks, at least " + F(CrocHeadLeast) + "), bent into a C up to " + F(crocBent)
+                      + crocPath + " frames on the test's path (its root up to " + F(crocRear) + " m over the water, at most " + F(CrocFlyMost) + ", and up to " + F(crocLeap) + " m more after someone in the air, at most " + F(T.CrocRise) + "; its head bone as the jaws shut at least " + F(crocHead) + " m over the planks, at least " + F(CrocHeadLeast) + "), bent into a C up to " + F(crocBent)
                       + " deg, turned by its spine up to " + F(crocFace) + " deg, LOD1 off the full mesh at most " + F(crocLod) + " m; measured " + crocMeasured
                       + " frames: the root at most " + F(crocRoot) + " m/s (" + crocRootAt + "), " + F(crocHard) + " m/s2 (" + crocHardAt + "), turning "
                       + F(crocSpin) + " deg/s (" + crocSpinAt + "), its shoulders sideways " + F(crocSlip) + " m/s (" + crocSlipAt + "); bones at most "
@@ -2222,38 +2273,7 @@ namespace ChessFight.PawnRush.Editor
                       + F(discOff) + " m off " + F(2f * T.CrocGripR) + " m across; " + bites + " bites, " + bitesPosed + " of them measured at their own moment: the head's base at most " + F(headOff) + " m off the test's (" + headAt
                       + "), its line at most " + F(headTurn) + " deg off" + (bites == 0 ? " (no bite in this run: the model's part unseen)" : bitesPosed == 0 ? " (NOT ONE BITE MEASURED: a failure)" : ""));
             ElephantVerdict();
-            int girMotions = 0, girLive = 0, girClips = 0;
-            float girSwing = float.MaxValue, girDown = 0f, girUp = 0f, girLod = 0f, girSprig = 0f, girChew = 0f;
-            var girNow = new List<string>();
-            if (zoo != null)
-                foreach (var gm in zoo.GetComponentsInChildren<GiraffeMotion>(true))
-                {
-                    girMotions++;
-                    if (gm.Live) girLive++;
-                    girSwing = Mathf.Min(girSwing, gm.Swing);
-                    girClips = gm.Clips;
-                    girDown = Mathf.Max(girDown, gm.NeckGapDown);
-                    girUp = Mathf.Max(girUp, gm.NeckGapUp);
-                    girSprig = Mathf.Max(girSprig, gm.SprigShown);
-                    girChew = Mathf.Max(girChew, gm.ChewMost);
-                    float lodOff = LodGap(gm);
-                    girLod = float.IsNaN(lodOff) ? float.PositiveInfinity : Mathf.Max(girLod, lodOff);
-                    girNow.Add(gm.Now + " (most turned " + gm.SwingBone + " " + F(gm.Swing) + " deg; its neck off the grey one down "
-                               + F(gm.NeckGapDown) + ", up " + F(gm.NeckGapUp) + " deg)");
-                }
-            Check("P39 both giraffes eat and chew from their clips (2) where their grey necks are in the cycle, the necks along the grey ones, a sprig of leaves in the mouth while they chew",
-                  girMotions == T.NeckR.Length && girLive == girMotions && girClips == 2 && girSwing > 10f && girDown < 10f && girUp < 10f && girLod < .15f
-                      && girSprig > 3f && girChew > 10f,
-                  girMotions + " giraffes, " + girLive + " posed, " + girClips + " clips, the sprig shown up to " + F(girSprig) + " s of a cycle, the jaw turned up to "
-                      + F(girChew) + " deg chewing, LOD1 off the full mesh at most " + F(girLod) + " m; "
-                      + string.Join("; ", girNow));
-            Check("P39a the giraffes' judged back and lowered neck lie on their skin (BakeMesh): the skin's top within 0.06 m of the walked floor all along",
-                  girFloorDone[0] && girFloorDone[1] && girRays[0] > 60 && girRays[1] > 70 && Mathf.Max(girSkinAbove[0], girSkinAbove[1], girSkinBelow[0], girSkinBelow[1]) < .06f,
-                  "giraffe 0: skin over the floor up to " + F(girSkinAbove[0]) + " m, under it " + F(girSkinBelow[0]) + " m (" + girRays[0] + " rays); giraffe 1: "
-                      + F(girSkinAbove[1]) + " / " + F(girSkinBelow[1]) + " m (" + girRays[1] + " rays)");
-            Check("P39b the lowered giraffes' mouths in their troughs' greens (inside the trough, 9.3 - 9.8 m up)",
-                  girFloorDone[0] && girFloorDone[1] && girMouthOut[0] < .05f && girMouthOut[1] < .05f && girMouthY[0] > 9.3f && girMouthY[0] < 9.8f && girMouthY[1] > 9.3f && girMouthY[1] < 9.8f,
-                  "giraffe 0: the mouth's tip " + F(girMouthY[0]) + " m up, " + F(girMouthOut[0]) + " m outside; giraffe 1: " + F(girMouthY[1]) + " m, " + F(girMouthOut[1]) + " m outside");
+            GiraffeVerdict();                            // RoyalMenagerieGiraffeCheck.cs
             if (dressing == null || SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) return;
             if (RenderSettings.sun == null)
             {
@@ -2306,7 +2326,7 @@ namespace ChessFight.PawnRush.Editor
                 // the crown seen from the floor (12-21), the flower bed, the trough's greens, the telescope
                 PlayShot(cam, "rm_play_z6_crown_under", new Vector3(4f, 22f, 50f), new Vector3(0f, 33.5f, 54f), 40f);
                 PlayShot(cam, "rm_play_z6_bed", new Vector3(5.5f, 2.4f, 2f), new Vector3(8.5f, .6f, 6f), 50f);
-                PlayShot(cam, "rm_play_z3_trough", new Vector3(16.2f, 11f, 87.6f), new Vector3(18.22f, 9.3f, 89.61f), 50f);
+                PlayShot(cam, "rm_play_z3_racks", T.P(34f, 37f, 10.4f), T.P(29f, 42.3f, 8.2f), 58f);
                 PlayShot(cam, "rm_play_z5_telescope", new Vector3(-21.5f, 15.2f, 86f), new Vector3(-23.9f, 15f, 90f), 55f);
                 // zones 2 - 6 (12-21): one or two views each, from where a runner sees them, and the whole from outside
                 PlayShot(cam, "rm_play_z2_board", new Vector3(-12f, 9f, 38f), new Vector3(0f, 0f, 54f), 60f);
@@ -2553,6 +2573,14 @@ namespace ChessFight.PawnRush.Editor
                     }
                     PlayShot(cam, "rm_play_way_" + wayShot++, wayHere - wayDir * 5f + Vector3.up * 3.6f, wayHere + wayDir * 8f, 60f);
                 }
+                // the carpets' bends (12-26, the user: "카펫 이 딱딱 끊어져 보여서"): in from the gate, the lane, its corner, the
+                // east tier, the observatory
+                PlayShot(cam, "rm_play_carpet_0_gate", new Vector3(3f, 3.4f, -1.5f), new Vector3(-1f, 0f, 11f), 60f);
+                PlayShot(cam, "rm_play_carpet_1_lane", new Vector3(-11f, 3.2f, 24.5f), new Vector3(-19f, 0f, 31f), 60f);
+                PlayShot(cam, "rm_play_carpet_2_corner", new Vector3(-30.5f, 3.4f, 42f), new Vector3(-27f, 0f, 51f), 60f);
+                PlayShot(cam, "rm_play_carpet_3_east", new Vector3(35f, RoyalMenagerieTimes.L1 + 3.6f, 57.5f), new Vector3(40.5f, RoyalMenagerieTimes.L1, 63f), 60f);
+                PlayShot(cam, "rm_play_carpet_4_saddle", new Vector3(29f, RoyalMenagerieTimes.L1 + 3f, 57f), new Vector3(37f, RoyalMenagerieTimes.L1, 59.4f), 60f);
+                PlayShot(cam, "rm_play_carpet_5_observatory", new Vector3(-17.5f, RoyalMenagerieTimes.L3 + 3f, 90.5f), new Vector3(-24.6f, RoyalMenagerieTimes.L3, 97f), 60f);
                 // the rigged animals (12-21): the first of each, from its side and a little ahead, near and far
                 var seen = new HashSet<string>();
                 foreach (var a in dressing.Animals)
@@ -2695,6 +2723,7 @@ namespace ChessFight.PawnRush.Editor
             CrabMotion.CheckShift = 0.0;
             CrabMotion.CheckQuiet = false;
             CrabClear();
+            RooClear();
             KangarooMotion.PoseUnseen = false;
             OrangutanMotion.PoseUnseen = false;
             OrangClear();
@@ -2706,6 +2735,7 @@ namespace ChessFight.PawnRush.Editor
             RealPawnGone();
             CrocRealGone();
             GiraffeMotion.PoseUnseen = false;
+            GiraffeClear();
             SessionState.SetInt(BadKey, failures.Count);
             SessionState.SetBool(ActiveKey, false);
             SessionState.SetBool(ExitKey, true);

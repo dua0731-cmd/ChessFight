@@ -1,7 +1,7 @@
 """Sheet A03: the yard - sieves on their shaft, the claw gantries, pits, raw stones, railings (R1123, 12-22)."""
 import math, random
 import jw_kit as k
-from jw_kit import B, move, rot, arc, Vector
+from jw_kit import B, Matrix, move, rot, arc, Vector
 import jw_a01 as w
 import jw_a02 as l
 
@@ -16,26 +16,37 @@ def rivets(b, p, q, n, r, up, slot="brass"):
 # ------------------------------------------------------------------ the sieve (A03 1)
 
 def sieve_load(b, slot, seed, W=3.0, D=5.0, rim=.24):
-    """What lies on one sieve (JWX_01: each its own colour): bits ankle-low over the net, bigger points only at its two
-    short ends, where nobody lands."""
+    """What lies on one sieve (JWX_01: each its own colour). Since 12-25 every stone is a loose one (the user: "실제 보석도 흔들리게
+    해줘"): Unity takes this mesh apart piece by piece and lets each slide, roll and knock about as the sieve swings
+    (RoyalJewelWorkshopSieveGems.cs), so they lie here side by side, none through another, and none is taller than a pawn's
+    ankle. Fewer and of clearer sizes than the bed of 160 bits before: a few long points, lumps, cut stones, bits."""
     rng = random.Random(seed)
-    ix, iy = W * .5 - rim - .1, D * .5 - rim - .1
-    n = 120
-    for i in range(n):                                  # a bed of bits, thickest in the middle
-        a, q = i * 2.39996, ((i + .5) / n) ** .62
-        c = rng.uniform(.10, .24)
-        b.boulder((math.cos(a) * q * ix, math.sin(a) * q * iy, c * .16 + .05 * (1 - q)), (c, c * .9, c * .6), slot if i % 6 else "raw_clear", rng, 8)
-    for i in range(16):                                 # points lying flat among them
-        a, q = i * 2.39996 + 1, math.sqrt((i + .5) / 16) * .8
-        r = rng.uniform(.07, .11)
-        t = rng.uniform(0, 6.28)
-        b.crystal((math.cos(a) * q * ix, math.sin(a) * q * iy, r * .5), (math.cos(t), math.sin(t), .12), r, r * 3.6, slot, rng, 6, .34, .95)
-    for sg in (-1, 1):
-        for i in range(12):
-            x = -ix * .86 + ix * 1.72 * (i + rng.uniform(.1, .9)) / 12
-            y = sg * (iy - rng.uniform(.08, .55))
-            r = rng.uniform(.09, .19)
-            b.crystal((x, y, -.05), (rng.uniform(-.7, .7), sg * rng.uniform(-.6, .4), 1), r, r * rng.uniform(2.3, 3.2), slot, rng, 6, .34, .95)
+    ix, iy = W * .5 - rim, D * .5 - rim
+    laid = []
+
+    def spot(r):
+        for _ in range(4000):
+            u, v = rng.uniform(-1, 1), rng.gauss(.25, .5)            # a drift towards one short end, open net at the other
+            x, y = u * (ix - r), v * (iy - r)
+            if abs(v) < 1 and all(math.hypot(x - q[0], y - q[1]) > r + q[2] for q in laid):
+                laid.append((x, y, r))
+                return x, y
+        raise RuntimeError("no room on the sieve")
+    for i in range(7):                                  # long points lying flat
+        r = rng.uniform(.085, .13)
+        L, t = r * rng.uniform(3.3, 4.0), rng.uniform(0, 6.28)
+        x, y = spot(L * .52)
+        b.crystal((x - math.cos(t) * L * .5, y - math.sin(t) * L * .5, r - .045), (math.cos(t), math.sin(t), 0), r, L, slot if i % 4 else "raw_clear", rng, 6, .34, .9)
+    for i in range(15):
+        c = rng.uniform(.16, .27)
+        b.boulder((*spot(c * .56), c * .36 - .045), (c, c * .9, c * .76), slot if i % 5 else "raw_clear", rng, 12)
+    cut = {"raw_rose": "rose", "raw_amethyst": "amethyst", "raw_aqua": "aqua", "raw_clear": "diamond", "raw_citrine": "diamond"}[slot]
+    for i in range(6):
+        r = rng.uniform(.07, .10)
+        b.gem((*spot(r * 1.05), r * .82 - .045), r, cut, "round", 8)
+    for i in range(30):
+        c = rng.uniform(.07, .13)
+        b.boulder((*spot(c * .56), c * .36 - .045), (c, c * .9, c * .76), slot if i % 6 else "raw_clear", rng, 8)
 
 
 def sieve(b, W=3.0, D=5.0, H=.30, rim=.24, chips=True):
@@ -65,6 +76,11 @@ def sieve(b, W=3.0, D=5.0, H=.30, rim=.24, chips=True):
         b.box((0, yy, -H * .62), (ix * 2 + .02, .09, .12), "brass", .02)
     b.box((0, 0, -H * .62), (.09, iy * 2 + .02, .12), "brass", .02)
     b.quad([(-ix, -iy, -.045), (ix, -iy, -.045), (ix, iy, -.045), (-ix, iy, -.045)], "mesh", [(-ix, -iy), (ix, -iy), (ix, iy), (-ix, iy)])
+    for sg in (-1, 1):                                  # what holds the net down (12-25): a strip of blue steel along the rim, its screws
+        b.box((sg * (ix - .035), 0, -.029), (.07, iy * 2, .020), "steel", .005)
+        b.box((0, sg * (iy - .035), -.029), (ix * 2 - .14, .07, .020), "steel", .005)
+        rivets(b, (sg * (ix - .035), -iy + .05, -.019), (sg * (ix - .035), iy - .05, -.019), 9, .016, (0, 0, 1))
+        rivets(b, (-ix + .12, sg * (iy - .035), -.019), (ix - .12, sg * (iy - .035), -.019), 5, .016, (0, 0, 1))
     if chips:                                           # the sheet's drift of small chips over the net's middle
         rng = random.Random(int(D * 10))
         for i in range(230):
@@ -95,19 +111,64 @@ def collar(b, x, y, z, r, wd=.40, slot="brass", eye=True):
         b.ring((x, y, z - r * 2.4), (1, 0, 0), r * .55, r * .21, slot, 14, 6)
 
 
+def links(b, L, pitch, w, r, arc=5, sub=8, slot="brass", first=1):
+    """Forged links along the local X from 0 to L: straight sides, round ends, each a quarter turned to the last; its section
+    round enough (45 deg a side) that the kit shades it smooth (a five-sided one showed every edge)."""
+    n = max(1, round(L / pitch))
+    step = L / n
+    half = step * .5 + r * 1.15
+    for i in range(n):
+        with b.at(move(step * (i + .5)) @ rot(90 * ((i + first) % 2), "X")):
+            pts = [(half - w + w * math.sin(math.pi * j / arc), w * math.cos(math.pi * j / arc), 0) for j in range(arc + 1)]
+            pts += [(-x, -y, 0) for x, y, _ in pts]
+            b.tube(pts, r, slot, sub, closed=True)
+
+
 def sieve_chains(b, cx, top, shaft_z, W=3.0, D=5.0, rim=.24, r=.175, off=.55, full=5.0):
-    """The four chains from a tray's corners up to two collars on the shaft (x along it, y 0): rods at the top, links on
-    the last `full` metres."""
+    """The four chains from a tray's corners up to two collars on the shaft (x along it, y 0). From the tray up (12-25, the
+    user: "흔들체 사슬이나 이런 부분도 디테일 넣어줘"): a bow shackle through the corner's eye with a blue steel pin, forged links
+    for `full` metres (rounder below, where they are seen), a turnbuckle, a turned rod. Unity takes this mesh apart too
+    and lets the links sway (RoyalJewelWorkshopSieveChains.cs), so no piece here is longer than the rod."""
     for sx in (-1, 1):
         for sy in (-1, 1):
-            p = Vector((cx + sx * (W * .5 - rim * .5), sy * (D * .5 - rim * .5), top + .21))
+            p = Vector((cx + sx * (W * .5 - rim * .5), sy * (D * .5 - rim * .5), top + .225))
             q = Vector((cx + sx * off, 0, shaft_z - r * 2.7))
-            d = q - p
-            m = p + d * min(1, full / d.length)
-            b.chain(p, m, "brass", .26, .030, 5, 8)
-            if d.length > full + .1:
-                b.cyl(m, q, .034, "brass", 8, 0)
-                b.ball(m, .07, "brass", 8)
+            d = (q - p).normalized()
+            L = (q - p).length
+            side = (Vector((0, 1, 0)) - d * d.y).normalized()          # the bow stands across the eye's ring (which lies in x, z)
+            M = Matrix((d, side, d.cross(side))).transposed().to_4x4()
+            M.translation = p
+            with b.at(M):
+                R = .072
+                bow = [(.17, R, 0), (.08, R * 1.06, 0)] + [(.02 + R * 1.12 * math.sin(a), R * 1.12 * math.cos(a), 0) for a in (math.radians(-20 - 28 * i) for i in range(6))]
+                bow += [(.08, -R * 1.06, 0), (.17, -R, 0)]
+                b.tube(bow, [.026, .027] + [.030] * 6 + [.027, .026], "brass", 8)
+                for sg in (-1, 1):
+                    b.cyl((.17, sg * .040, 0), (.17, sg * .108, 0), .050, "brass", 14, .010)
+                    b.cyl((.17, sg * .106, 0), (.17, sg * .128, 0), .036, "steel", 6, .006)
+                b.cyl((.17, -.112, 0), (.17, .112, 0), .021, "steel", 10, 0)
+                a, m = .150, min(L - .2, full)
+                low = min(m - a, 2.6)
+                n = max(1, round(low / .235))
+                links(b, low, low / n, .084, .027, 7, 8)
+                if m - a > low + .3:
+                    with b.at(move(a - .150 + low)):
+                        links(b, m - low - a, .235, .084, .027, 5, 8, first=1 + n % 2)
+                if L > full + .1:
+                    # the turnbuckle: an eye round the last link, a barrel open at its sides, its two screws; then the rod
+                    with b.at(move(m - a + .150 - .150)):
+                        b.ring((.045, 0, 0), (0, 1, 0) if (n + max(1, round((m - low - a) / .235))) % 2 == 0 else (0, 0, 1), .058, .024, "brass", 14, 8)
+                    with b.at(move(m - a) @ rot(90, "Y")):
+                        b.lathe([(.020, .10), (.034, .11), (.034, .15), (.020, .16), (.020, .24)], "brass", 10)
+                        b.lathe([(.020, .235), (.058, .24), (.066, .26), (.066, .30), (.052, .32), (.052, .62), (.066, .64), (.066, .68), (.058, .70), (.020, .705)], "brass", 12)
+                        b.lathe([(.053, .44), (.060, .45), (.060, .49), (.053, .50)], "steel", 12)
+                        b.lathe([(.020, .70), (.020, .78), (.040, .80), (.050, .84), (.040, .88), (.028, .90)], "brass", 10)
+                    b.cyl((m - a + .89, 0, 0), (L, 0, 0), .028, "brass", 8, 0)
+                    z = m - a + 1.9
+                    while z < L - .5:                       # turned knops on the rod, a jewel band between two beads
+                        with b.at(move(z) @ rot(90, "Y")):
+                            b.lathe([(.028, -.09), (.044, -.075), (.028, -.055), (.050, -.03), (.056, 0), (.050, .03), (.028, .055), (.044, .075), (.028, .09)], "brass", 10)
+                        z += 1.3
 
 
 # ------------------------------------------------------------------ the shaft and its bearings (A03 2)

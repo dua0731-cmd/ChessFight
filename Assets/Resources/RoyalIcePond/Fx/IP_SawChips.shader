@@ -52,7 +52,7 @@ Shader "ChessFight/Royal Ice Pond Saw Chips"
                 float3 centre = TransformObjectToWorld(P.p);
                 float3 V = normalize(_WorldSpaceCameraPos - centre);
                 float pxPerM = abs(UNITY_MATRIX_P._m11) * _ScreenParams.y * 0.5 / max(TransformWorldToHClip(centre).w, 1e-3);
-                float size = puff ? P.size * (1 + 2.6 * k) : P.size;
+                float size = puff ? P.size * (1 + 4.2 * k) : P.size;
                 float grow = clamp(1.2 / max(size * pxPerM, 1e-6), 1.0, 6.0);
                 float sz = size * grow;
                 float3 right = normalize(cross(float3(0, 1, 0), V) + 1e-4), up = cross(V, right);
@@ -84,8 +84,9 @@ Shader "ChessFight/Royal Ice Pond Saw Chips"
                 half3 col; half alpha;
                 if (puff)
                 {
-                    col = _FrostColor.rgb * (sky + sun.color * 0.55 * lerp(0.35, 1, shadow));
-                    alpha = 0.30 * saturate(k * 9) * (1 - k) * (1 - k);
+                    // (12-25: wider and thinner, as white as the snow in the sun - they hung over the ice as a row of tan balls)
+                    col = min(_FrostColor.rgb * (sky + sun.color * 0.75 * lerp(0.35, 1, shadow)), 1.3);
+                    alpha = 0.17 * saturate(k * 9) * (1 - k) * (1 - k);
                 }
                 else
                 {

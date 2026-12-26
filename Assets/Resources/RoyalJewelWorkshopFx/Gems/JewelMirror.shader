@@ -24,6 +24,7 @@ Shader "ChessFight/Jewel Mirror"
             #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "JewelEnv.hlsl"
+            #include "../JewelSun.hlsl"
             struct Varyings { float4 positionCS : SV_POSITION; float3 p : TEXCOORD0; float3 n : TEXCOORD1; float fog : TEXCOORD2; };
             Varyings vert (float4 positionOS : POSITION, float3 normalOS : NORMAL)
             {
@@ -45,6 +46,7 @@ Shader "ChessFight/Jewel Mirror"
                 c += JW_LightsAlong(i.p, R, 60, 0.004) + JW_LightsAlong(i.p, R, 60, 0.06) * 0.35;
                 c *= _Silver.rgb;
                 Light sun = GetMainLight(TransformWorldToShadowCoord(i.p));
+                sun.shadowAttenuation *= JW_SunIn(i.p, 0).g;      // only where the glass lets it in
                 c += sun.color * sun.shadowAttenuation * pow(saturate(dot(n, normalize(sun.direction + V))), 1500) * 30;
                 return half4(MixFog(c, i.fog), 1);
             }

@@ -12,8 +12,10 @@ Models, all in the section's frame (not exported to Unity yet - the user's word)
                  lies on the cage floor; its kill volume stays).
   RM_Z3_Pens   - the camel's and the komodo's pen bars: white iron bars, a gold-balled post at every graybox bar; covers
                  "RM camel pen bars (bars)", "RM komodo pen bars (bars)", "RM komodo pen's north bars (bars)".
-  RM_Z3_Props  - the giraffes' two lattice troughs with greens (sheet A06) and the ha-ha's sign post; covers "RM giraffe's
-                 trough", "RM giraffe's hay", "RM ha-ha's sign post".
+  RM_Z3_Props  - what the giraffes eat from (12-25, made again with them; until then sheet A06's lattice troughs): a hay rack
+                 of wood and white iron bars hung under the beach's edge before each, the second one's wooden stand, the
+                 plank steps from the north-east tier onto their rumps, and the ha-ha's sign post; covers "RM giraffe's rack",
+                 "RM giraffe's stand", "RM giraffe's stand post", "RM giraffe's step", "RM ha-ha's sign post".
 """
 import math, os, random, sys
 
@@ -29,6 +31,12 @@ import rm_rings as rr                   # noqa: E402
 HAHA_B0, HAHA_B1 = 52.0, 62.0
 PEN_B0, PEN_B1, PEN_FLOOR = 28.0, 41.0, 3.2
 HAY_B0, HAY_B1 = 96.0, 142.0
+# the giraffes (RoyalMenagerieTimes.Giraffes.cs, .GiraffeRig.cs; metres): the rings they stand on, their hooves' middle from
+# the north-east tier's edge, the nose of the lowered head from the hooves, the gap it leaves, the step, the stand, the rack
+NECK_R = (40.0, 44.5)
+GIR_STAND, GIR_NOSE, GIR_NOSE_GAP = 2.5, 6.122, .42
+STEP, STEP_W, STAND_W, RACK_W = .42, 1.7, 3.0, 1.9
+RACK = ((0, -.03), (.10, -.05), (.72, -.79), (.70, -.95), (.30, -1.45), (0, -1.55))      # out from the edge, up from it
 
 
 def _nodes(name):
@@ -172,87 +180,191 @@ def pens(col):
 
 # ------------------------------------------------------------------ props
 
-def lattice_trough(col, n, greens=True):
-    """A honey-wood lattice trough (sheet A06's planter): legs, rails, X slats on the sides, greens heaped in it; in the
-    frame of the graybox box n (its size: Unity x across, y up, z along)."""
-    m = k.blender_matrix(n)
-    c = m.to_translation()
-    R3 = m.to_3x3()
-    X = (R3 @ Vector((1, 0, 0)))
-    Y = (R3 @ Vector((0, 1, 0)))      # Unity local z
-    sx, sy, sz = X.length, Y.length, (R3 @ Vector((0, 0, 1))).length
-    X, Y = X.normalized(), Y.normalized()
-    Z = Vector((0, 0, 1))
-    base = c - Z * (sz / 2)
+class Edge:
+    """A place on a tier's edge over the pen: P(s, o, z) = s along the edge, o out over the pen, z up from the walked top."""
 
-    def P(x, y, z):
-        return base + X * x + Y * y + Z * z
+    def __init__(self, bearing, radius, out):
+        a = math.radians(bearing)
+        self.at = rr.P(bearing, radius, rr.L2)
+        self.o = Vector((math.cos(a), -math.sin(a), 0)) * out          # out = 1: to larger bearings
+        self.s = Vector((0, 0, 1)).cross(self.o)
 
+    def moved(self, o):
+        e = Edge.__new__(Edge)
+        e.at, e.o, e.s = self.at + self.o * o, self.o, self.s
+        return e
+
+    def P(self, s, o, z):
+        return self.at + self.s * s + self.o * o + Vector((0, 0, z))
+
+
+def deck_of(i):
+    """How far before the beach's wall the feeding stand comes (none before the first giraffe)."""
+    span = (rr.P(PEN_B0, NECK_R[i]) - rr.P(PEN_B1, NECK_R[i])).length
+    return max(0.0, span - GIR_STAND - GIR_NOSE - GIR_NOSE_GAP)
+
+
+def hay_rack(col, e, rnd):
+    """A V of honey wood and curved white iron bars full of hay with green sprigs in it, hung under the edge `e` (its cut:
+    RACK, the solid in the game). The hay slopes 50 degrees down from the edge: the giraffe eats from it, nobody stands there."""
+    P, hw = e.P, RACK_W / 2
     parts = []
-    hx, hy, top = sx / 2, sy / 2, sz + .12
-    B = lambda nm, a, b, t: parts.append(w._beam(nm, col, "wood", a, b, t, .015))  # noqa: E731
-    for x in (-hx, hx):
-        for y in (-hy, hy):
-            B("RM trough leg", P(x * .92, y * .96, 0), P(x * .92, y * .96, top), .1)
-    for z in (.12, top - .05):
-        for x in (-hx, hx):
-            B("RM trough rail", P(x * .92, -hy - .04, z), P(x * .92, hy + .04, z), .08)
-        for y in (-hy, hy):
-            B("RM trough rail", P(-hx - .04, y * .96, z), P(hx + .04, y * .96, z), .08)
-    parts.append(w._board("RM trough floor", col, "wood", P(0, -hy, .2), P(0, hy, .2), sx * .9, .05, Z, .01))
-    # a rounded rim on top (sheet A06), a dense lattice (two crossing slats a bay, four bays a side)
-    rim = [P(-hx - .05, -hy - .05, top + .02), P(hx + .05, -hy - .05, top + .02), P(hx + .05, hy + .05, top + .02),
-           P(-hx - .05, hy + .05, top + .02), P(-hx - .05, -hy - .05, top + .02)]
-    for a, b in zip(rim, rim[1:]):
-        parts.append(w._beam("RM trough rim", col, "wood", a, b, .12, .045))
-    for x in (-hx, hx):
-        bays = 4
-        for i in range(bays):
-            y0 = -hy * .94 + (2 * hy * .94) * i / bays + .03
-            y1 = -hy * .94 + (2 * hy * .94) * (i + 1) / bays - .03
-            for a, b in ((y0, y1), (y1, y0)):
-                parts.append(w._board("RM trough slat", col, "wood", P(x * .97, a, .2), P(x * .97, b, top - .1), .07, .035, X, .012))
-        parts.append(w._box("RM trough panel", col, "walnut", (.02, 2 * hy * .94, top - .3), P(x * .9, 0, .18 + (top - .3) / 2), _rot_of(X, Y), .0))
-    for y in (-hy, hy):
-        for a, b in ((-hx * .85, hx * .85), (hx * .85, -hx * .85)):
-            parts.append(w._board("RM trough slat", col, "wood", P(a, y * .985, .2), P(b, y * .985, top - .1), .07, .035, Y, .012))
-        parts.append(w._box("RM trough panel", col, "walnut", (2 * hx * .9, .02, top - .3), P(0, y * .93, .18 + (top - .3) / 2), _rot_of(X, Y), .0))
-    # the soil (12-21, the user: "꽃 밑에 흙이 텍스쳐만 이어붙이는 느낌 현실감을 살려"): a heaped, lumpy bed of earth inside
-    # the rim, higher in the middle, with clods and a few pebbles on it - not a flat textured board
-    rnd_s = random.Random(int(abs(c.x) * 13))
-    ex, ey = hx * .86, hy * .92
-    nx, ny = max(6, int(2 * ex / .1)), max(8, int(2 * ey / .1))
-    seed = Vector((rnd_s.uniform(0, 50), rnd_s.uniform(0, 50), 0))
+    B = lambda a, b, t: parts.append(w._beam("RM rack rail", col, "wood", a, b, t, .015))  # noqa: E731
+    B(P(-hw - .07, .695, -.865), P(hw + .07, .695, -.865), .095)       # the front rail
+    B(P(-hw, .115, -.13), P(hw, .115, -.13), .08)                      # on the wall, top and foot
+    B(P(-hw, .10, -1.49), P(hw, .10, -1.49), .09)
+    for z in (-.45, -.8, -1.15):
+        parts.append(w._board("RM rack back", col, "wood", P(-hw, .095, z), P(hw, .095, z), .16, .035, e.o, .01))
+    for s in (-1, 1):
+        # the cheeks: three boards on the cut, and the frame's slanting edge
+        inner = [(.09, -.11), (.66, -.80), (.65, -.92), (.28, -1.42), (.09, -1.50)]
+        bm = bmesh.new()
+        lo = [bm.verts.new(P(s * (hw - .045), o, z)) for o, z in inner]
+        hi = [bm.verts.new(P(s * hw, o, z)) for o, z in inner]
+        n = len(inner)
+        for i in range(n):
+            bm.faces.new((lo[i], lo[(i + 1) % n], hi[(i + 1) % n], hi[i]))
+        bm.faces.new(lo)
+        bm.faces.new(hi)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+        parts.append(w._obj("RM rack cheek", bm, col, ("wood",), (0, 0, 0), .012))
+        B(P(s * (hw - .02), .10, -.10), P(s * (hw - .02), .70, -.815), .07)
+        parts.append(w._ball("RM rack ball", col, "gold", P(s * (hw + .115), .695, -.865), .065, 14))
+    curve = ((.09, -1.49), (.26, -1.415), (.45, -1.225), (.61, -1.03), (.70, -.87))
+    for i in range(9):
+        s = -hw + .16 + (2 * hw - .32) * i / 8
+        parts.append(z1._tube("RM rack bar", col, "iron", [P(s, o, z) for o, z in curve], .017, 8))
+    # the hay: a heap from the wall over the front rail and down behind the bars
+    prof = [(.10, -.075), (.20, -.165), (.32, -.315), (.45, -.475), (.57, -.625), (.655, -.735), (.665, -.83), (.60, -.98), (.43, -1.19), (.24, -1.385), (.11, -1.46)]
+    fine = []
+    for a, b in zip(prof, prof[1:]):
+        fine += [(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) for t in (0, .5)]
+    fine.append(prof[-1])
+    seed = Vector((rnd.uniform(0, 50), rnd.uniform(0, 50), 0))
+    ns = 40
     bm = bmesh.new()
     rows = []
-    for i in range(nx + 1):
+    for i in range(ns + 1):
+        s = (-hw + .05) + (2 * hw - .10) * i / ns
         row = []
-        for j in range(ny + 1):
-            u, v = -1 + 2 * i / nx, -1 + 2 * j / ny
-            edge = min(1.0, (1 - abs(u)) * 5) * min(1.0, (1 - abs(v)) * 5)
-            q = Vector((u * ex * 2, v * ey * 2, 0))
-            h = .09 * edge * (1 - .4 * u * u - .2 * v * v) + .025 * edge * noise.noise(q * 2.5 + seed) + .01 * noise.noise(q * 10 + seed)
-            row.append(bm.verts.new(P(u * ex, v * ey, top - .2 + h)))
+        for j, (o, z) in enumerate(fine):
+            a, b = fine[max(j - 1, 0)], fine[min(j + 1, len(fine) - 1)]
+            nx, nz = b[1] - a[1], a[0] - b[0]                             # out of the heap
+            ln = -math.hypot(nx, nz)
+            q = Vector((s * 3.2, j * .33, 0)) + seed
+            bump = .028 * noise.noise(q) + .014 * noise.noise(q * 3.1)
+            if j > 12:
+                bump = min(bump, 0) - .012                              # behind the bars
+            row.append(bm.verts.new(P(s, o + nx / ln * bump, z + nz / ln * bump)))
         rows.append(row)
-    for i in range(nx):
-        for j in range(ny):
-            bm.faces.new((rows[i][j], rows[i + 1][j], rows[i + 1][j + 1], rows[i][j + 1])).smooth = True
-    soil = k.new_object("RM trough soil", bm, col, ("soil",))
+    for i in range(ns):
+        for j in range(len(fine) - 1):
+            bm.faces.new((rows[i][j], rows[i][j + 1], rows[i + 1][j + 1], rows[i + 1][j])).smooth = True
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    heap = k.new_object("RM rack hay", bm, col, ("hay",))
     bpy.context.view_layer.update()
-    k.surface_uvs(soil)
-    parts.append(soil)
-    for i in range(int(4 * ex * ey * 22)):
-        q = P(rnd_s.uniform(-ex * .9, ex * .9), rnd_s.uniform(-ey * .9, ey * .9), top - .13 + rnd_s.uniform(0, .03))
-        big = rnd_s.random() < .25
-        parts.append(w._ball("RM trough clod", col, "stone" if big else rnd_s.choice(("soil", "walnut")), q,
-                             rnd_s.uniform(.025, .045) if big else rnd_s.uniform(.012, .028), 6))
-    if greens:
-        rnd = random.Random(int(abs(c.x) * 10))
-        n_pl = max(4, int(sy / .3))
-        for i in range(n_pl):
-            for j in (-1, 1):
-                pb = P(j * hx * .4 + rnd.uniform(-.06, .06), -hy * .85 + (2 * hy * .85) * (i + .5) / n_pl, top - .12)
-                parts += plant(col, pb, rnd)
+    if (heap.matrix_world.to_3x3() @ heap.data.polygons[len(heap.data.polygons) // 2].normal).dot(e.o + Vector((0, 0, .5))) < 0:
+        heap.data.flip_normals()
+    k.surface_uvs(heap)
+    parts.append(heap)
+
+    def on(t):                                                          # a point on the slope: t 0 at the wall, 1 at the rail
+        return .10 + .57 * t, -.075 - .69 * t
+    slope = (e.o * .57 + Vector((0, 0, -.69))).normalized()
+    up = (e.o * .69 + Vector((0, 0, .57))).normalized()
+    # loose straws lying on it, some over the rail and out between the bars (one mesh: 600 objects took minutes to join)
+    straws = bmesh.new()
+    uv = straws.loops.layers.uv.new("UVMap")
+    for i in range(300):
+        ln = rnd.uniform(.16, .38)
+        a = rnd.uniform(0, math.pi)
+        d = (e.s * math.cos(a) + slope * math.sin(a) + up * rnd.uniform(-.12, .16)).normalized()
+        if i < 220:
+            t = rnd.uniform(.02, .98)
+            o, z = on(t)
+            base = P(rnd.uniform(-hw + .12, hw - .12), o, z) + up * rnd.uniform(.0, .022)
+        else:
+            o, z = rnd.choice(((.66, -.80), (.62, -.97), (.47, -1.16), (.30, -1.34)))
+            base = P(rnd.uniform(-hw + .12, hw - .12), o, z)
+            d = (e.o * rnd.uniform(.15, .55) + e.s * rnd.uniform(-.7, .7) + Vector((0, 0, rnd.uniform(-1.0, .1)))).normalized()
+            ln *= .8
+        bend = Vector((0, 0, -1)) * ln * rnd.uniform(.02, .10)
+        side = d.cross(up) * ln * rnd.uniform(-.08, .08)
+        thick, rings = rnd.uniform(.004, .0075), []
+        a, b = d.cross(up).normalized(), up
+        for p in (base - d * ln / 2 + bend, base + side, base + d * ln / 2 + bend):
+            rings.append([straws.verts.new(p + (a * math.cos(t) + b * math.sin(t)) * thick) for t in (.5, 2.6, 4.7)])
+        for r0, r1, v in ((rings[0], rings[1], 0.0), (rings[1], rings[2], ln / 2)):
+            for j in range(3):
+                f = straws.faces.new((r0[j], r1[j], r1[(j + 1) % 3], r0[(j + 1) % 3]))
+                f.smooth = True
+                for loop, (x, y) in zip(f.loops, ((v, j), (v + ln / 2, j), (v + ln / 2, j + 1), (v, j + 1))):
+                    loop[uv].uv = (x, y * .02)
+    bmesh.ops.recalc_face_normals(straws, faces=straws.faces[:])
+    parts.append(k.new_object("RM rack straws", straws, col, ("hay",)))
+    # green sprigs in the hay (the leaves it has in its mouth)
+    for i in range(9):
+        o, z = on(.12 + .8 * ((i * .618) % 1.0))
+        base = P(-hw + .22 + (2 * hw - .44) * (i + rnd.uniform(.25, .75)) / 9, o, z)
+        lie = (e.s * rnd.uniform(-.9, .9) + slope * rnd.uniform(-.2, .9)).normalized()
+        tip = base + lie * .20 + up * .045
+        parts.append(z1._tube("RM rack stem", col, "leaf", [base - lie * .06 - up * .02, base + lie * .08 + up * .03, tip], .011, 5, taper=lambda t: 1 - .35 * t))
+        for j in range(5):
+            f = .15 + .85 * j / 4
+            q = base + lie * .20 * f + up * (.02 + .025 * f)
+            across = lie.cross(up) * (1 if j % 2 else -1)
+            parts.append(leaf(col, q, lie * (.5 if j < 4 else 1.0) + across * (.8 if j < 4 else 0) + up * rnd.uniform(.02, .22), rnd.uniform(.13, .2), rnd))
+    # leafy branches standing up out of the hay to where the lowered mouth is (its lips 0.32 m under the edge, 0.71 out; as it
+    # bites 0.57 under, 0.80 out): what it tears its sprig from. Pictures only: over the solid hay
+    for i in range(11):
+        mid = i < 7
+        s0 = (i - 3) * .115 + rnd.uniform(-.04, .04) if mid else (-1 if i % 2 else 1) * rnd.uniform(.5, .82)
+        o, z = on(rnd.uniform(.72, .98) if mid else rnd.uniform(.4, .9))
+        high = (rnd.uniform(-.52, -.40) if mid else rnd.uniform(-.62, -.48)) - z
+        foot = P(s0, o, z - .04)
+        tip = P(s0 * (1.12 if mid else 1.05) + rnd.uniform(-.05, .05), (rnd.uniform(.66, .92) if mid else o + rnd.uniform(.02, .12)), z + max(high, .12))
+        bow = (foot + tip) / 2 - e.o * rnd.uniform(.0, .05) + Vector((0, 0, .02))
+        parts.append(z1._tube("RM rack branch", col, "walnut", [foot, bow, tip], .013, 6, taper=lambda t: 1 - .55 * t))
+        for j in range(8 if mid else 6):
+            f = .3 + .7 * j / (7 if mid else 5)
+            q = foot.lerp(bow, f * 2) if f < .5 else bow.lerp(tip, f * 2 - 1)
+            a_ = j * 2.4 + i
+            d = e.s * math.cos(a_) + e.o * math.sin(a_) + Vector((0, 0, rnd.uniform(-.15, .35) if j < (7 if mid else 5) else .8))
+            parts.append(leaf(col, q, d, rnd.uniform(.12, .185), rnd))
+    return parts
+
+
+def stand(col, e, deep):
+    """The second giraffe's feeding stand: a deck of boards before the beach's edge on two tall posts in the pen (the pen is a
+    metre wider there)."""
+    P, hw, floor = e.P, STAND_W / 2, PEN_FLOOR - rr.L2
+    parts = []
+    n = 6
+    for i in range(n):
+        o = .02 + (deep - .02) * (i + .5) / n
+        parts.append(w._board("RM stand board", col, "wood", P(-hw, o, -.012), P(hw, o, -.012), (deep - .02) / n - .012, .06, Vector((0, 0, 1)), .01))
+    for o in (.16, deep - .15):
+        parts.append(w._beam("RM stand joist", col, "wood", P(-hw + .04, o, -.115), P(hw - .04, o, -.115), .145, .015))
+    for s in (-1, 1):
+        x = s * (hw - .2)
+        parts.append(w._beam("RM stand post", col, "wood", P(x, deep - .15, -.18), P(x, deep - .15, floor + .02), .17, .02))
+        parts.append(w._box("RM stand foot", col, "stone", (.34, .34, .16), P(x, deep - .15, floor + .1), _rot_of(e.s, e.o), .025))
+        parts.append(w._beam("RM stand brace", col, "wood", P(x, deep - .17, -1.15), P(x, .10, -.24), .1, .012))
+        parts.append(w._beam("RM stand brace", col, "wood", P(x - s * .03, deep - .15, -.95), P(x - s * .72, deep - .15, -.2), .09, .012))
+        parts.append(w._ball("RM stand ball", col, "gold", P(s * (hw + .02), deep - .06, -.09), .06, 14))
+    parts.append(w._beam("RM stand rail", col, "wood", P(-hw + .2, deep - .15, floor + 1.7), P(hw - .2, deep - .15, floor + 1.7), .1, .012))
+    return parts
+
+
+def step(col, e):
+    """The plank step from the tier's edge over the tail onto the rump, on two iron brackets."""
+    P, hw = e.P, STEP_W / 2
+    parts = []
+    for o in (.13, .32):
+        parts.append(w._board("RM step board", col, "wood", P(-hw, o, -.012), P(hw, o, -.012), .185, .06, Vector((0, 0, 1)), .012))
+    for s in (-1, 1):
+        parts.append(z1._tube("RM step bracket", col, "iron", [P(s * (hw - .12), .08, -.42), P(s * (hw - .12), .10, -.28), P(s * (hw - .12), .20, -.12), P(s * (hw - .12), .37, -.055)], .02, 8))
+        parts.append(z1._tube("RM step bracket", col, "iron", [P(s * (hw - .12), .08, -.055), P(s * (hw - .12), .38, -.055)], .02, 8))
     return parts
 
 
@@ -290,25 +402,6 @@ def leaf(col, base, d, ln, rnd):
     return w._obj("RM trough leaf", bm, col, ("leaf",), (0, 0, 0), .0)
 
 
-def plant(col, base, rnd):
-    """A clump of leaves on curving green stems out of the trough's soil (12-21: leaves of different sizes and heights,
-    the stems the leaves' green, bending outward, the young leaves in the middle more upright)."""
-    parts = []
-    n = rnd.randint(9, 12)
-    for i in range(n):
-        ang = 2 * math.pi * i / n + rnd.uniform(-.45, .45)
-        inner = rnd.random() < .3
-        h = rnd.uniform(.16, .3) if inner else rnd.uniform(.08, .2)
-        out = rnd.uniform(.03, .06) if inner else rnd.uniform(.08, .16)
-        dirn = Vector((math.cos(ang), math.sin(ang), 0))
-        tip = base + dirn * out + Vector((0, 0, h))
-        mid = base + dirn * out * .25 + Vector((0, 0, h * .65))
-        parts.append(z1._tube("RM trough stem", col, "leaf", [base, mid, tip], .011, 5, taper=lambda t: 1 - .35 * t))
-        d = dirn * (rnd.uniform(.35, .6) if inner else rnd.uniform(.7, 1.0)) + Vector((0, 0, rnd.uniform(.5, .9) if inner else rnd.uniform(.15, .45)))
-        parts.append(leaf(col, tip, d, rnd.uniform(.18, .24) if inner else rnd.uniform(.24, .33), rnd))
-    return parts
-
-
 def _rot_of(X, Y):
     return Matrix((X, Y, X.cross(Y))).transposed()
 
@@ -332,8 +425,13 @@ def sign_post(col):
 
 def props(col):
     parts = []
-    for n in _nodes("RM giraffe's trough"):
-        parts += lattice_trough(col, n)
+    for i, r in enumerate(NECK_R):
+        rnd = random.Random(1225 + i)
+        parts += step(col, Edge(PEN_B1, r, -1))
+        beach, deep = Edge(PEN_B0, r, 1), deck_of(i)
+        if deep > .05:
+            parts += stand(col, beach, deep)
+        parts += hay_rack(col, beach.moved(deep), rnd)
     parts += sign_post(col)
     return parts
 
@@ -372,7 +470,7 @@ def stills(cols):
     out = os.path.join(HERE, "stills", "z3")
     os.makedirs(out, exist_ok=True)
     a02, a06, a01, a04 = (k.sheet(s) for s in ("A02", "A06", "A01", "A04"))
-    trough = k.blender_matrix(_nodes("RM giraffe's trough")[0]).to_translation()
+    rack0, rack1 = Edge(PEN_B0, NECK_R[0], 1), Edge(PEN_B0, NECK_R[1], 1).moved(deck_of(1))
     jobs = (
         # name, sheet, crop, collections shown, target, camera
         ("tiers", a02, (1320, 245, 1505, 700), ("tiers",), rr.P(46, rr.TIER_R0, 4.5), rr.P(44, 22, 6.0)),
@@ -380,7 +478,9 @@ def stills(cols):
         ("hay_store", a04, (900, 470, 1095, 620), ("tiers",), rr.P(112, rr.TIER_R0, 5.5), rr.P(110, 27, 6.5)),
         ("haha", a02, (995, 535, 1300, 700), ("tiers", "haha"), rr.P(57, 44, .5), rr.P(57, 30, 7.5)),
         ("pens", a01, (1185, 600, 1505, 765), ("pens",), rr.P(150, rr.TIER_R0, 1.7), rr.P(147, 31.5, 1.9)),
-        ("trough", a06, (1040, 460, 1335, 620), ("props",), trough + Vector((0, 0, .3)), trough + Vector((-3.0, -1.2, 1.3))),
+        ("rack", a06, (1040, 460, 1335, 620), ("props",), rack0.P(0, .3, -.7), rack0.P(1.4, 3.0, .9)),
+        ("stand", a06, (1040, 460, 1335, 620), ("props",), rack1.P(0, 0, -1.6), rack1.P(-3.4, 6.0, .8)),
+        ("step", a06, (1040, 460, 1335, 620), ("props",), Edge(PEN_B1, NECK_R[0], -1).P(0, .2, -.2), Edge(PEN_B1, NECK_R[0], -1).P(1.2, 2.2, .8)),
     )
     for name, sheet, box, shown, target, frm in jobs:
         sc, cam = k.still_setup(900, 760, lens=40)

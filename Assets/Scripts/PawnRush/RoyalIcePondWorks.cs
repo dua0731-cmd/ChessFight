@@ -17,7 +17,9 @@ namespace ChessFight.PawnRush
 
     // The royal ice pond's smaller works (R1120 12-22, the user: "나머지 연출 진행해줘"), pictures only:
     //  ⑤ the glazed bridge - a wave down the deck that freezes behind (IP_GlazeSheet.shader: ice where RoyalIcePondTimes.Glazed
-    //    is slippery, sand where it is not), the sand blast that throws the ice off it in plates (IP_GlazePlates.shader);
+    //    is slippery, sand where it is not), the bank of sand that heaves the ice up in plates and buries it
+    //    (IP_GlazePlates.shader), the slush out of the sprinkler's mouth on the right and the sand off the hopper's disc on the
+    //    left (IP_GlazePour.shader, 12-25);
     //  ③ snow off the windmill's sails and the skating carousel's arms;
     //  ① ② ④ ice shaved up by whoever slides fast over the ice or the sled run, a burst where one lands;
     //    snow smoke creeping over the ice band;
@@ -35,14 +37,15 @@ namespace ChessFight.PawnRush
         public static bool RunUnseen;                 // the checks: the camera's distance does not matter
         public static Transform CheckEye;             // the checks: their camera
 
-        enum Kind { Drop, Mist, Sand, Snow, Powder }
+        enum Kind { Drop, Mist, Sand, Snow, Powder, Ice, Dust }
 
         struct Bit { public Vector3 p; public float age; public Vector3 v; public float life, size, seed, kind, rest; public Vector4 ground; }
 
         ComputeShader cs;
         ComputeBuffer bits;
         Material dots, glaze, plates;
-        MeshRenderer platesDrawn;
+        Material pour;
+        MeshRenderer platesDrawn, pourDrawn;
         readonly List<Object> made = new List<Object>();
         readonly List<Material> cloths = new List<Material>();
         MeshRenderer grains;
@@ -51,11 +54,12 @@ namespace ChessFight.PawnRush
         int waiting;
         float lastDies;
         System.Random rng = new System.Random(7);
-        readonly float[] owed = new float[16];
+        readonly float[] owed = new float[24];
 
         GlazeBridge bridge;
         SkateCarousel carousel;
         Transform sails;
+        RoyalIcePondChuteSnow chuteSnow;
         double clockWas = double.NaN;
 
         public int Flags => cloths.Count;
@@ -63,6 +67,8 @@ namespace ChessFight.PawnRush
         public int Shaved { get; private set; }
         public int Landings { get; private set; }
         public bool GlazeDrawn => glaze != null;
+        public bool PourMade => pour != null;
+        public bool PourDrawn => pourDrawn != null && pourDrawn.enabled;
 
         public static RoyalIcePondWorks Make(Transform frame)
         {
@@ -104,6 +110,7 @@ namespace ChessFight.PawnRush
             var all = new Bounds(new Vector3(T.C.x, 6f, T.C.y), new Vector3(120f, 30f, 130f));
             grains = Child("IP smaller works' grains", transform, Keep(RoyalIcePondSaws.Quads(Count, all, "IP smaller works' grains")), dots, ShadowCastingMode.Off);
             grains.enabled = false;
+            chuteSnow = RoyalIcePondChuteSnow.Make(frame);
         }
 
         K Keep<K>(K one) where K : Object { made.Add(one); return one; }
@@ -177,12 +184,47 @@ namespace ChessFight.PawnRush
             if (ice != null) glaze.SetTexture("_BaseMap", ice.GetTexture("_BaseMap"));
             Child("IP glaze (water, ice, sand)", bridge.transform, mesh, glaze, ShadowCastingMode.Off);
             bridge.HidePatches();
+            var thrown = Resources.Load<Shader>(Folder + "IP_GlazePour");
+            if (thrown != null && thrown.isSupported)
+            {
+                pour = Keep(new Material(thrown) { name = "IP glaze pours" });
+                pour.SetVector("_Deck", deck);
+                var wide = all;
+                wide.Expand(new Vector3(3f, 2f, 3f));
+                pourDrawn = Child("IP glaze (slush and sand from the carts)", bridge.transform, Keep(Pours(wide)), pour, ShadowCastingMode.Off);
+                pourDrawn.enabled = false;
+            }
             if (broken == null || !broken.isSupported) return;
             plates = Keep(new Material(broken) { name = "IP glaze plates" });
             plates.SetVector("_Deck", deck);
             if (ice != null) plates.SetTexture("_BaseMap", ice.GetTexture("_BaseMap"));
             all.Expand(new Vector3(9f, 11f, 6f));
             platesDrawn = Child("IP glaze (plates thrown off)", bridge.transform, Keep(Plates(half, len, all)), plates, ShadowCastingMode.On);
+        }
+
+        // Both fans and the sand on the chute as grids of numbers (IP_GlazePour.shader places them): across the fan, along the
+        // flight, across the mouth. A fan is four curtains one behind the other and three layers that lie across the mouth.
+        static Mesh Pours(Bounds bounds)
+        {
+            var v = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>();
+            void Grid(int nx, int ny, float kind, float layer, Func<float, float, Vector3> at)
+            {
+                int from = v.Count;
+                for (int j = 0; j <= ny; j++)
+                    for (int i = 0; i <= nx; i++) { v.Add(at(i / (float)nx, j / (float)ny)); uv.Add(new Vector2(kind, layer)); }
+                for (int j = 0; j < ny; j++)
+                    for (int i = 0; i < nx; i++) { int p = from + j * (nx + 1) + i, q = p + nx + 1; t.AddRange(new[] { p, q, p + 1, p + 1, q, q + 1 }); }
+            }
+            for (int kind = 0; kind < 2; kind++)
+            {
+                for (int k = 0; k < 4; k++) { float w = k / 3f * 2f - 1f; Grid(40, 22, kind, .06f + .11f * k, (a, s) => new Vector3(a, s, w)); }
+                for (int k = 0; k < 3; k++) { float a0 = .22f + .30f * k; Grid(8, 22, kind, .56f + .11f * k, (w, s) => new Vector3(a0, s, w * 2f - 1f)); }
+            }
+            Grid(12, 30, 2f, .9f, (w, s) => new Vector3(0f, s, w * 2f - 1f));
+            var m = new Mesh { name = "IP glaze pours" };
+            m.SetVertices(v); m.SetUVs(0, uv); m.SetTriangles(t, 0, false);
+            m.bounds = bounds;
+            return m;
         }
 
         // The sheet in 9 x 18 plates with crooked edges in common, 5 cm thick.
@@ -242,6 +284,27 @@ namespace ChessFight.PawnRush
             Born++;
         }
 
+        // Crumbs a foot kicks up as it comes down in deep snow (the pavilion's roof, RoyalIcePondSnow.Tracks.cs); went: its way (m/s).
+        public void Kick(Vector3 world, Vector3 went)
+        {
+            var at = transform.InverseTransformPoint(world);
+            if (!Close(at)) return;
+            var v = Vector3.ClampMagnitude(transform.InverseTransformDirection(went), 6f);
+            v.y = 0f;
+            float hard = Mathf.Clamp01(v.magnitude / 5f);
+            // (they lie where they fall: a plane at the snow's top, sloping with the roof)
+            var out_ = new Vector2(at.x - T.C.x, at.z - T.C.y).normalized * -.15f;
+            var ground = new Vector4(at.y - out_.x * at.x - out_.y * at.z, out_.x, out_.y, 0f);
+            int m = (int)((9f + 17f * hard) * Amount);
+            for (int i = 0; i < m; i++)
+            {
+                float a = R(0f, 2f * Mathf.PI); var dir = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                bool puff = i % 11 == 10;
+                Throw(puff ? Kind.Powder : Kind.Snow, at + dir * R(.07f, .16f), dir * R(.2f, .8f) + v * R(.1f, .5f) + Vector3.up * R(.4f, .9f + 1.1f * hard),
+                      puff ? R(.08f, .18f) : R(.006f, .018f), puff ? R(.4f, .8f) : 1.1f, ground);
+            }
+        }
+
         int Owe(int slot, float perSecond, float dt)
         {
             owed[slot] += perSecond * Amount * dt;
@@ -263,6 +326,12 @@ namespace ChessFight.PawnRush
             {
                 var clock = new Vector4((float)T.Mod(now, T.GlazeCycle), T.SheetV, T.GlazeHold, T.SandV);
                 glaze.SetVector("_Glaze", clock);
+                if (pour != null)
+                {
+                    pour.SetVector("_Glaze", clock);
+                    float over = T.GlazeLen / T.SheetV + .6f, sandOver = T.GlazeHold + T.GlazeLen / T.SandV + .65f;
+                    pourDrawn.enabled = clock.x < over || clock.x > T.GlazeHold - .15f && clock.x < sandOver;
+                }
                 if (plates != null)
                 {
                     plates.SetVector("_Glaze", clock);
@@ -283,6 +352,7 @@ namespace ChessFight.PawnRush
                 Smoke(dt);
                 Feet(dt);
             }
+            if (chuteSnow != null) chuteSnow.Tick(dt, RunUnseen || eye != null && chuteSnow.Within(eye.position, RoyalIcePondChuteSnow.Near));
             if (waiting > 0)
             {
                 int first = Mathf.Min(waiting, Count - next);
@@ -299,7 +369,8 @@ namespace ChessFight.PawnRush
             cs.Dispatch(kernel, (Count + 255) / 256, 1, 1);
         }
 
-        // ⑤ The sprinkler throws water across the deck ahead of the sheet; the sand cart strews grit the same way.
+        // ⑤ What flies off the two pours: drops and splinters of ice out of the sprinkler's mouth on the right, grains and dust off
+        // the sand cart's disc on the left, the crest's spray, the ice the bank breaks, and what runs over the deck's edges.
         void Bridge(double now, float dt)
         {
             if (bridge == null) return;
@@ -316,44 +387,92 @@ namespace ChessFight.PawnRush
             var pond = Flat(T.WaterY, true);
             double water = T.Mod(now, T.GlazeCycle), gritty = T.Mod(now - T.GlazeHold, T.GlazeCycle);
             float cart = T.CartAt(water, T.SheetV), barrow = T.CartAt(gritty, T.SandV);
-            // before they set off: the barrel hisses, sand trickles out of the barrow
-            for (int n = Owe(6, 60f * T.CartReady(water), dt); n > 0; n--)
-                Throw(R() < .3f ? Kind.Mist : Kind.Drop, At(half + .2f, .62f, cart), Way(new Vector3(-R(.4f, 1.8f), R(.2f, 1.2f), R(-.5f, .5f))), R() < .3f ? .14f : R(.006f, .012f), .7f, ground);
-            for (int n = Owe(7, 220f * T.CartReady(gritty), dt); n > 0; n--)
-                Throw(Kind.Sand, At(half + .8f, .6f, barrow) + Ball() * .05f, Way(new Vector3(-R(.3f, 1.2f), R(0f, .5f), R(-.3f, .3f))), R(.004f, .009f), 1.2f, NoGround);
+            // IP_GlazePour's mouth, disc and flights: across, over the deck, below the crown from the cart
+            const float mouthX = T.CartRail - .682f, mouthY = .65f, mouthD = .114f, discX = -T.CartRail + .60f, discY = .37f, discD = .057f;
+            Vector3 Slung(float x0, float y0, float x1, float fly, float along) =>
+                Way(new Vector3((x1 - x0) / fly, 4.905f * fly - y0 / fly - slope * along, -along));
+
+            // before they set off: cold smoke and drops push out under the rattling flap, sand trickles through the gate
+            float hiss = T.CartReady(water), trickle = T.CartReady(gritty);
+            for (int n = Owe(6, 95f * hiss, dt); n > 0; n--)
+            {
+                float k = R();
+                var kind = k < .34f ? Kind.Powder : k < .72f ? Kind.Drop : Kind.Ice;
+                Throw(kind, At(mouthX, mouthY - R(.02f, .07f), cart + mouthD + R(-.24f, .24f)), Way(new Vector3(-R(.3f, 1.5f), R(-.3f, .5f), R(-.3f, .3f))),
+                      kind == Kind.Powder ? R(.05f, .12f) : kind == Kind.Drop ? R(.003f, .007f) : R(.006f, .014f), kind == Kind.Powder ? R(.5f, 1f) : .9f, ground);
+            }
+            for (int n = Owe(7, 420f * trickle, dt); n > 0; n--)
+            {
+                float k = R();
+                Throw(Kind.Sand, At(-T.CartRail + Mathf.Lerp(.12f, .46f, k), Mathf.Lerp(.63f, .48f, k), barrow + .09f + R(-.10f, .10f)), Way(new Vector3(R(.5f, 1.1f), -R(.1f, .5f), R(-.1f, .1f))), R(.003f, .007f), .5f, NoGround);
+            }
             if (spray >= 0f)
             {
-                var nozzle = At(half + .20f, .62f, spray);
-                for (int n = Owe(0, 1500f, dt); n > 0; n--)
-                    Throw(Kind.Drop, nozzle + Ball() * .05f, Way(new Vector3(-R(1.2f, 9.2f), R(.8f, 2.8f), -T.SheetV * R(.6f, 1.1f))), R(.005f, .014f), 1.1f, ground);
-                // torn off the crest, and over the deck's two sides down into the pond
-                for (int n = Owe(1, 2100f, dt); n > 0; n--)
-                    Throw(Kind.Drop, At(R(-half, half), R(.16f, .36f), Mathf.Clamp(spray - R(0f, .35f), 0f, len)), Way(new Vector3(R(-.6f, .6f), R(.3f, 2.2f), -T.SheetV * R(.7f, 1.25f))), R(.005f, .015f), 1f, ground);
-                for (int n = Owe(8, 1500f, dt); n > 0; n--)
+                float from = spray + mouthD;
+                for (int n = Owe(0, 1100f, dt); n > 0; n--)
                 {
-                    float s = R() < .5f ? -1f : 1f;
-                    Throw(Kind.Drop, At(s * (half + .06f), R(0f, .12f), Mathf.Clamp(spray - R(0f, 2.2f), 0f, len)), Way(new Vector3(s * R(.4f, 1.6f), R(-.2f, .5f), -R(1f, 3.5f))), R(.008f, .022f), 2f, pond);
+                    float q = R(-.05f, 1.06f), fly = Mathf.Lerp(.24f, .56f, q) * R(.88f, 1.12f);
+                    Throw(Kind.Drop, At(mouthX, mouthY + R(-.05f, .06f), from + R(-.25f, .25f)), Slung(mouthX, mouthY, Mathf.Lerp(1.62f, -1.98f, q), fly, T.SheetV * R(.86f, 1f)) + Ball() * .25f, R(.002f, .005f), 1.1f, ground);
                 }
-                for (int n = Owe(9, 90f, dt); n > 0; n--)
+                // the ice in it, some lumps as big as a thumb: they skip down the deck with the wave
+                for (int n = Owe(12, 420f, dt); n > 0; n--)
+                {
+                    float q = R(), fly = Mathf.Lerp(.24f, .56f, q) * R(.9f, 1.15f), big = R();
+                    Throw(Kind.Ice, At(mouthX, mouthY + R(-.05f, .05f), from + R(-.24f, .24f)), Slung(mouthX, mouthY, Mathf.Lerp(1.62f, -1.95f, q), fly, T.SheetV * R(.86f, 1f)) + Ball() * .3f, .007f + .026f * big * big * big, 1.5f, ground);
+                }
+                // cold smoke rolls out of the hole over the fan
+                for (int n = Owe(13, 60f, dt); n > 0; n--)
+                    Throw(Kind.Powder, At(mouthX - R(0f, .5f), mouthY + R(-.05f, .10f), from + R(-.25f, .25f)), Way(new Vector3(-R(.6f, 2.6f), R(-.2f, .5f), -T.SheetV * R(.25f, .6f))), R(.07f, .17f), R(.6f, 1.2f), ground);
+                // torn off the crest, and over the deck's two sides down into the pond
+                for (int n = Owe(1, 1300f, dt); n > 0; n--)
+                    Throw(Kind.Drop, At(R(-half, half), R(.16f, .36f), Mathf.Clamp(spray - R(0f, .35f), 0f, len)), Way(new Vector3(R(-.9f, .3f), R(.2f, 1.9f), -T.SheetV * R(.7f, 1.2f))), R(.002f, .006f), 1f, ground);
+                for (int n = Owe(8, 1000f, dt); n > 0; n--)
+                {
+                    float s = R() < .7f ? -1f : 1f;                                                        // (the pour pushes it to the far side)
+                    Throw(Kind.Drop, At(s * (half + .06f), R(0f, .12f), Mathf.Clamp(spray - R(0f, 2.2f), 0f, len)), Way(new Vector3(s * R(.4f, 1.6f), R(-.2f, .5f), -R(1f, 3.5f))), R(.005f, .014f), 2f, pond);
+                }
+                for (int n = Owe(9, 70f, dt); n > 0; n--)
                     Throw(Kind.Mist, At(R(-half, half), R(.1f, .35f), Mathf.Clamp(spray + R(-.8f, .2f), 0f, len)), Way(new Vector3(R(-.5f, .5f), R(.3f, 1f), -R(1.5f, 4f))), R(.16f, .38f), R(.6f, 1.2f), ground);
             }
-            // the cold off the fresh ice
             else if (water < 2.4)
+            {
+                // the cold off the fresh ice; the last of it drips off the lip
                 for (int n = Owe(10, 42f, dt); n > 0; n--)
                     Throw(Kind.Powder, At(R(-half, half), .08f, R(0f, len)), Way(new Vector3(R(-.2f, .2f), R(.05f, .25f), -R(.2f, .8f))), R(.18f, .36f), R(1f, 1.8f), ground);
+                for (int n = Owe(14, 90f * (float)(1.0 - (water - 1.3) / 1.1), dt); n > 0; n--)
+                    Throw(R() < .75f ? Kind.Drop : Kind.Ice, At(mouthX, mouthY - .07f, cart + mouthD + R(-.25f, .25f)), Way(new Vector3(-R(0f, .35f), -R(0f, .2f), 0f)), R(.004f, .009f), .8f, ground);
+            }
             if (sand >= 0f)
             {
-                var spout = At(half + .85f, .70f, sand);
-                for (int n = Owe(2, 3000f, dt); n > 0; n--)
-                    Throw(Kind.Sand, spout + Ball() * .08f, Way(new Vector3(-R(2.4f, 10.5f), R(.6f, 2.2f), -T.SandV * R(.55f, 1.05f))), R(.004f, .010f), 2f, ground);
-                // the ice bursting under it
-                for (int n = Owe(11, 1500f, dt); n > 0; n--)
+                float from = sand + discD;
+                for (int n = Owe(2, 2100f, dt); n > 0; n--)
                 {
-                    float x = R(-half, half);
-                    bool puff = R() < .05f;
-                    Throw(puff ? Kind.Powder : Kind.Snow, At(x, .06f, Mathf.Clamp(sand + R(-.3f, .3f), 0f, len)), Way(new Vector3(x * .7f + R(-1.6f, 1.6f), R(.8f, 4.2f), -R(-.5f, 4f))), puff ? R(.16f, .34f) : R(.006f, .024f), puff ? 1f : 1.6f, ground);
+                    float q = R(-.06f, 1.08f), fly = Mathf.Lerp(.20f, .58f, q) * R(.86f, 1.16f);
+                    Throw(Kind.Sand, At(discX + R(0f, .12f), discY + R(-.02f, .03f), from + R(-.20f, .20f)), Slung(discX, discY, Mathf.Lerp(-1.62f, 2.05f, q), fly, T.SandV * R(.86f, 1.02f)) + Ball() * .3f, R(.0018f, .0042f), 1.7f, ground);
+                }
+                // dust hangs over the bank
+                for (int n = Owe(15, 85f, dt); n > 0; n--)
+                    Throw(Kind.Dust, At(R(-half, half), R(.12f, .40f), Mathf.Clamp(sand - R(-.1f, .9f), 0f, len)), Way(new Vector3(R(-.2f, .9f), R(.1f, .6f), -T.SandV * R(.15f, .5f))), R(.10f, .24f), R(.7f, 1.5f), ground);
+                // the ice splitting under it: splinters jump out of the bank's foot
+                for (int n = Owe(11, 1100f, dt); n > 0; n--)
+                {
+                    float x = R(-half, half), big = R();
+                    Throw(Kind.Ice, At(x, .06f, Mathf.Clamp(sand + R(-.15f, .30f), 0f, len)), Way(new Vector3(R(-1.1f, 1.5f), R(.5f, 2.9f), -R(.5f, 4.5f))), .006f + .022f * big * big * big, 1.5f, ground);
+                }
+                // and the bank spills over both edges
+                for (int n = Owe(16, 1500f, dt); n > 0; n--)
+                {
+                    float s = R() < .6f ? 1f : -1f;
+                    Throw(Kind.Sand, At(s * (half + R(0f, .06f)), R(.02f, .14f), Mathf.Clamp(sand - R(0f, 1.8f), 0f, len)), Way(new Vector3(s * R(.15f, .9f), R(-.2f, .3f), -R(.3f, 2.2f))), R(.0025f, .006f), 2f, pond);
                 }
             }
+            // it goes on trickling over the edges for a moment
+            else if (gritty < 3.2)
+                for (int n = Owe(17, 340f * (float)(1.0 - (gritty - 1.3) / 1.9), dt); n > 0; n--)
+                {
+                    float s = R() < .6f ? 1f : -1f;
+                    Throw(Kind.Sand, At(s * (half + R(0f, .05f)), .02f, (Mathf.Floor(R(0f, 12f)) + R(.3f, .5f)) * len / 12f), Way(new Vector3(s * R(.05f, .25f), 0f, -R(0f, .2f))), R(.003f, .006f), 2f, pond);
+                }
         }
 
         // ③ The windmill's sails throw off the snow that lies on them.
@@ -440,9 +559,10 @@ namespace ChessFight.PawnRush
                 var world = IcePondReach.Feet(kv.Key);
                 var at = transform.InverseTransformPoint(world);
                 var v = (at - f.was) / Mathf.Max(Time.deltaTime, 1e-4f);
+                var from = f.was;
                 f.was = at;
                 if (v.sqrMagnitude > 900f || !Close(at)) { f.on = false; f.vy = 0f; continue; }
-                bool ice = false, snow = false;
+                bool ice = false, snow = false, chute = false;
                 var normal = Vector3.up;
                 int n = Physics.RaycastNonAlloc(world + Vector3.up * .3f, Vector3.down, under, .55f, ~0, QueryTriggerInteraction.Ignore);
                 float best = float.MaxValue, y = at.y;
@@ -452,7 +572,8 @@ namespace ChessFight.PawnRush
                     if (under[i].distance >= best || c.GetComponentInParent<ICharacterDriver>() != null) continue;
                     best = under[i].distance;
                     ice = c.GetComponentInParent<PondIce>() != null;
-                    snow = c.name == "IP chute" || c.name.StartsWith("IP ice house roof boards", StringComparison.Ordinal);
+                    chute = c.name == "IP chute";
+                    snow = chute || c.name.StartsWith("IP ice house roof boards", StringComparison.Ordinal);
                     normal = transform.InverseTransformDirection(under[i].normal);
                     y = transform.InverseTransformPoint(under[i].point).y;
                 }
@@ -477,6 +598,7 @@ namespace ChessFight.PawnRush
                     }
                 }
                 f.on = true;
+                if (chute && chuteSnow != null) chuteSnow.Press(transform.TransformPoint(from), world);
                 float speed = new Vector2(v.x, v.z).magnitude;
                 float work = Mathf.Clamp01((speed - 2.6f) / 5f);
                 if (work <= 0f) { f.owed = 0f; continue; }

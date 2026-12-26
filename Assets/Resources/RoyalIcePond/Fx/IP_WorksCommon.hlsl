@@ -9,8 +9,9 @@ struct IP_Bit
     float life;
     float size;
     float seed;
-    float kind;     // 0 a drop, 1 mist, 2 sand, 3 snow or shaved ice, 4 powder snow
+    float kind;     // 0 a drop, 1 mist, 2 sand, 3 snow or shaved ice, 4 powder snow, 5 a splinter of ice, 6 sand dust
     float rest;     // 1 lying, 2 splashed
     float4 ground;  // the floor under it: y = x + y * p.x + z * p.z; w 1 water
 };
+bool IP_Cloud(float kind) { return kind > 0.5 && kind < 1.5 || kind > 3.5 && kind < 4.5 || kind > 5.5; }
 #endif

@@ -7,6 +7,9 @@
 //  - faint threads and clouds in the haze and motes of jewel dust lit in it, all drifting the way the light carries one;
 //  - what the light falls on: the opaque scene near it, lit as by a line lamp (its closed form too), by its facing;
 //  - hidden softly behind what stands in front (the depth texture); let go within NearHide of the camera (LightLine).
+//  - (12-26, the user: "빛이 끝 부분 처리를 자연스럽게") a light that ends in a frame (_EndAt) no longer stops as a cut rod: over its
+//    last _EndFade metres the core thins out and the sheath opens and lets go, and what it brings lies round its end as a
+//    soft glow on the frame's floor, its posts and the lip behind.
 // _Spread: a prism's branches come apart a little into colours across. _Point: a round flare (a light's end, a jewel, a mirror).
 Shader "ChessFight/Jewel Beam"
 {
@@ -24,6 +27,9 @@ Shader "ChessFight/Jewel Beam"
         _Point ("A flare rather than a line", Float) = 0
         _NearHide ("Let go within (m)", Float) = 4
         _Reach ("Bounds round it (m)", Float) = 1.5
+        _EndAt ("Where it ends (world; w 1: it lets go there)", Vector) = (0, 0, 0, 0)
+        _EndFade ("Lets go over its last (m)", Float) = 2.0
+        _On ("Lit (a prism's wrong branch goes out)", Range(0, 1)) = 1
     }
     SubShader
     {
@@ -49,7 +55,9 @@ Shader "ChessFight/Jewel Beam"
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _Core, _Sheath, _Bloom;
-                float _SheathAmount, _BloomAmount, _Cast, _Spread, _Flow, _Motes, _Point, _NearHide, _Reach;
+                float4 _EndAt;
+                float _EndFade;
+                float _SheathAmount, _BloomAmount, _Cast, _Spread, _Flow, _Motes, _Point, _NearHide, _Reach, _On;
             CBUFFER_END
 
             struct Varyings
@@ -140,15 +148,17 @@ Shader "ChessFight/Jewel Beam"
                                  * 0.6 + JW_Noise(float3(s * 1.7 - time * _Flow * 1.6, side / thick * 7.0, 9.1)) * 0.4;
                     float along = 0.93 + 0.07 * sin(s * 1.3 - time * _Flow * 2.6);
                     // the colours apart (a prism's branches), more so the further it has gone
+                    float left = _EndAt.w > 0.5 ? saturate(distance(A + u * s, _EndAt.xyz) / max(_EndFade, 0.01)) : 1;
+                    float keep = left * left * (3 - 2 * left), open = 1 - keep;
                     float apart = _Spread * (0.45 + 0.55 * saturate(s / 6));
                     float out2 = max(d * d - side * side, 0);
                     float3 dc = side + float3(-apart, 0, apart);
                     float3 d2 = out2 + dc * dc;
-                    float3 core = exp(-d2 / (rc * rc)) * thin * slant;
-                    float3 reach = rSheath * float3(1.12, 1.0, 0.86);
-                    float3 sheath = exp(-d2 / (reach * reach)) * slant * (0.5 + 0.9 * cloud) * (0.72 + 0.56 * thread);
+                    float3 core = exp(-d2 / (rc * rc)) * thin * slant * keep * keep;
+                    float3 reach = rSheath * float3(1.12, 1.0, 0.86) * (1 + 1.5 * open);
+                    float3 sheath = exp(-d2 / (reach * reach)) * slant * (0.5 + 0.9 * cloud) * (0.72 + 0.56 * thread) * keep;
                     float edge = saturate(1 - d / _Reach);
-                    float bloom = exp(-d / rBloom) * edge * edge * (0.6 + 0.8 * cloud);
+                    float bloom = exp(-d / rBloom) * edge * edge * (0.6 + 0.8 * cloud) * keep;
                     col = (_Core.rgb * core * (0.9 + 0.2 * thread) * along * InFront(sceneT, t, rc)
                            + _Sheath.rgb * sheath * _SheathAmount * InFront(sceneT, t, rSheath)
                            + _Bloom.rgb * bloom * _BloomAmount * InFront(sceneT, t, rBloom)) * near;
@@ -171,7 +181,8 @@ Shader "ChessFight/Jewel Beam"
                         float3 o = ro + rd * tm - m;
                         float rm = 0.006 + 0.007 * h1, rp = max(rm, perPixel * tm * 0.8);
                         float twinkle = 0.35 + 0.65 * pow(saturate(0.5 + 0.5 * sin(time * (1.5 + 3 * h0) + h2 * 40)), 3);
-                        lit += exp(-dot(o, o) / (rp * rp)) * (rm * rm) / (rp * rp) * twinkle * exp(-wide / (thick * 1.8));
+                        lit += exp(-dot(o, o) / (rp * rp)) * (rm * rm) / (rp * rp) * twinkle * exp(-wide / (thick * 1.8))
+                             * (_EndAt.w > 0.5 ? saturate(distance(m, _EndAt.xyz) / 0.6) : 1);
                     }
                     col += (_Core.rgb * 0.6 + _Sheath.rgb) * lit * 2.2 * _Motes * near;
 
@@ -192,13 +203,32 @@ Shader "ChessFight/Jewel Beam"
                             float fall = saturate(1 - far / _Reach);
                             float faces = 0.25 + 0.75 * saturate(dot(n, to / max(far, 1e-3)));
                             half3 own = min(SampleSceneColor(suv), 1.2);
-                            col += (own * 0.85 + 0.015) * half3(1.0, 0.92, 0.75) * lamp * fall * fall * faces * _Cast * (1 - alpha);
+                            col += (own * 0.85 + 0.015) * half3(1.0, 0.92, 0.75) * lamp * fall * fall * faces * _Cast * keep * (1 - alpha);
+                        }
+                    }
+
+                    // where it ends: a soft glow in the air and on what stands round it (by the piece that reaches the end)
+                    if (_EndAt.w > 0.5 && distance(B, _EndAt.xyz) < 0.05)
+                    {
+                        float te = max(dot(_EndAt.xyz - ro, rd), 0);
+                        float de = length(ro + rd * te - _EndAt.xyz);
+                        float round = saturate(1 - de / _Reach), awake = smoothstep(_NearHide - 0.2, _NearHide + 1.8, te);
+                        col += _Bloom.rgb * exp(-de * de / 0.36) * round * round * 0.30 * (0.7 + 0.6 * cloud) * InFront(sceneT, te, 0.6) * awake;
+                        if (!sky)
+                        {
+                            float3 to = _EndAt.xyz - P;
+                            float far = length(to), fall = saturate(1 - far / _Reach);
+                            float3 n = cross(ddy(P), ddx(P));
+                            n /= max(length(n), 1e-6);
+                            if (dot(n, rd) > 0) n = -n;
+                            half3 own = min(SampleSceneColor(suv), 1.2);
+                            col += (own * 0.9 + 0.02) * half3(1.0, 0.90, 0.70) * fall * fall * (0.35 + 0.65 * saturate(dot(n, to / max(far, 1e-3)))) * 3.0 * awake * (1 - alpha);
                         }
                     }
                 }
                 float fogged = ComputeFogIntensity(ComputeFogFactor(TransformWorldToHClip(ro + rd * max(dot((A + B) * 0.5 - ro, rd), 0.1)).z));
                 col *= lerp(1, fogged, 0.6);
-                return half4(max(col, 0), alpha);
+                return half4(max(col, 0), alpha) * _On;
             }
             ENDHLSL
         }

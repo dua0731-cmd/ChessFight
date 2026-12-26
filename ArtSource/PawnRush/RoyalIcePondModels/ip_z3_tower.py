@@ -339,6 +339,8 @@ def roof():
     parts.append(t.obj("ip tower finial plinth", col, bev=.03))
     parts.append(p.ball("ip tower finial", 0.0, cy, APEX + .22, r=.34))
     pb = k.lathe([(.0, APEX + 1.0), (.07, APEX + 1.0), (.06, 21.0), (.0, 21.0)], segments=10, close_bottom=True)
+    for v in pb.verts:
+        v.co.y += cy                    # (12-25: a lathe stands at the origin; the pole hung over the entry, 116 m from its flag)
     pole = k.new_object("ip tower flag pole", pb, col, slots=("iron",))
     p.world_uvs(pole)
     parts.append(pole)

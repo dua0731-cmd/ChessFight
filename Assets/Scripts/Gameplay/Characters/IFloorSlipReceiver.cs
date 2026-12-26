@@ -7,7 +7,8 @@ namespace ChessFight.Gameplay
     // machine that simulates the character calls it.
     public interface IFloorSlipReceiver
     {
-        // Slippery underfoot for `seconds` from now (a floor calls it again while someone stays on it). False when it did not take.
-        bool FloorSlip(float seconds);
+        // Slippery underfoot for `seconds` from now (a floor calls it again while someone stays on it). `grip`: how much of
+        // 미끌미끌's own grip is left (1 as slippery as that state, less = more slippery). False when it did not take.
+        bool FloorSlip(float seconds, float grip = 1f);
     }
 }

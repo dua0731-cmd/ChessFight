@@ -51,7 +51,9 @@
 
 ## 왕관 (사용자 Tripo)
 - 기준 그림: `../RoyalJewelWorkshopConcept/Exact/tripo_crown_ref_user.png`.
+- Tripo에 넣을 그림(12-26): `AssetRefs/JW_CROWN_tripo.png`. 기준 그림이 97 × 87칸이라 흰 바탕에 크게 다시 뽑았다. 첫 장(실사 상품 사진 같음)은 사용자 "살짝 게임이랑 그림체가 다른데"로 버렸고, 큼직한 덩어리 + 반짝이는 꿀빛 금 + 파랑 · 초록 · 빨강 보석으로 맞췄다. Codex가 한도에 걸려 ElevenLabs(`gpt-image-2.5-sunburst`)로 글만 보내 뽑았다(`PROMPT_JW_CROWN_tripo.md`).
 - Tripo 권장 면 수: **약 30,000**. 이유: 출구 앞에서 가까이 보이는 하나뿐인 끝 표지물이다. 손질 뒤 목표는 약 8,000이고, 화면 높이 컷 LOD1은 그 반이다.
+- 받은 모델(49,682면)을 12-26에 Blender로 다듬었다: 42,358면 + LOD1 11,754면(`ArtSource/PawnRush/RoyalJewelWorkshopModels/PLAN.md` '왕관 다듬기'). 같은 날 맵의 회색 왕관 자리에 넣었다(사용자 Unity 확인 전).
 - 방석과 진열대 윗면은 Blender로 짓는다.
 
 ## 다시 쓸 것 (시트에 없음)

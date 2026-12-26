@@ -36,14 +36,20 @@ namespace ChessFight.PawnRush
                 "IP east bank strip", "IP north yard", "IP north yard (to the bank's edge)", "IP north yard west wall",
                 "IP north yard east wall", "IP north yard far wall (west)", "IP north yard far wall (east)",
             } },
-            // The glaze's tracks on timber brackets off the bridge's south wall, and its two carts (the user "확정" 12-21,
-            // ip_z3_glaze.py). The carts ride their groups (GlazeBridge moves them; index 0 is the group, its picture
-            // shares the name); their models carry the rails' pitch. The glaze patches stay as they are.
+            // The glaze's tracks on timber brackets off the bridge's two side walls, and its two carts (the user "확정" 12-21; one on
+            // each side with an open mouth and a tipping hopper 12-25: ip_z3_glaze.py). The carts ride their groups (GlazeBridge
+            // moves them; index 0 is the group, its picture shares the name); their models carry the rails' pitch, their moving
+            // parts are level and ride groups of their own. The glaze patches stay as they are.
             new Hang { zone = Z3, model = "ip_z3_glaze_rails", under = "IP glaze (sprinkler and sand cart)", covers = new[] { "IP glaze cart rail" } },
             new Hang { zone = Z3, model = "ip_z3_cart_sprinkler", on = "IP sprinkler cart", index = 0, under = "IP glaze (sprinkler and sand cart)",
                        covers = new[] { "IP sprinkler cart" } },
             new Hang { zone = Z3, model = "ip_z3_cart_sand", on = "IP sand cart", index = 0, under = "IP glaze (sprinkler and sand cart)",
                        covers = new[] { "IP sand cart" } },
+            new Hang { zone = Z3, model = "ip_z3_ice_flap", on = "IP sprinkler flap" },
+            new Hang { zone = Z3, model = "ip_z3_sand_hopper", on = "IP sand hopper" },
+            new Hang { zone = Z3, model = "ip_z3_sand_gate", on = "IP sand gate" },
+            new Hang { zone = Z3, model = "ip_z3_sand_load", on = "IP sand load" },
+            new Hang { zone = Z3, model = "ip_z3_sand_disc", on = "IP sand disc" },
         };
     }
 }

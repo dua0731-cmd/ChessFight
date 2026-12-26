@@ -14,6 +14,8 @@ The gait is the test's own (rotary gallop, NOTES.md "움직임 연구"), one str
                       of the hips, the hips lower, the stance longer (Maas et al. 2007), the head looking down the
                       slope; the slope's tilt itself is the mover's pitch
   ..._M               the same with the other lead (right hind first): the mirror image of the footfalls
+12-25 (rm_anim_tiger_meal.py): AN_Tiger_RunUp (+_M), the gallop up, 16 frames a stride of 3.8 m; AN_Tiger_Spring, _Rail,
+_Top (+_M), the spring down and the two meals, one movement each; of the clips of 12-22 only AN_Tiger_Wiggle is left.
 The clip's phase is the run's distance (NOTES.md "Unity 클립"): frame 0 = the test's start (phase 0.55, the fore pair
 about to land), so a Down run of 5 strides ends on the same frame it started.
 """
@@ -28,6 +30,7 @@ _argv = sys.argv
 sys.argv = _argv[:_argv.index("--")] if "--" in _argv else _argv   # the run module reads its own options: none
 import rm_anim_tiger_run as RUN              # noqa: E402
 import rm_anim_tiger_bank as TOP             # noqa: E402
+import rm_anim_tiger_meal as MEAL            # noqa: E402
 sys.argv = _argv
 import rm_anim_lib as L                      # noqa: E402
 import rm_clip_lib as C                      # noqa: E402
@@ -83,7 +86,7 @@ def run_basis(ps, name, slope_deg, f):
     return basis
 
 
-def clip_list(ps, bank=None):
+def clip_list(ps, bank=None, ups=None):
     clips = []
     for act, slope in (("Run", 0.0), ("RunDown", BANK)):
         for suffix, foot in (("", FOOT_LEAD), ("_M", FOOT_MIRROR)):
@@ -91,7 +94,12 @@ def clip_list(ps, bank=None):
             clips.append(dict(name=name, frames=list(range(N_STRIDE + 1)), loop=True, bones=TOP.ANIMATED,
                               setup=lambda slope=slope, foot=foot: use_gait(slope, foot),
                               basis=lambda f, name=name, slope=slope: run_basis(ps, name, slope, f)))
-    # out of the runs (rm_anim_tiger_bank.py, 12-22): posed beforehand, the rig free of actions
+    # the gallop up (12-25, rm_anim_tiger_meal.py): one stride of 3.8 m a clip, on the ground's own plane
+    for name, frames in (ups or {}).items():
+        clips.append(dict(name=name, frames=list(range(len(frames))), loop=True, bones=TOP.ANIMATED,
+                          basis=lambda f, frames=frames: frames[f]))
+    # out of the runs: the wiggle (rm_anim_tiger_bank.py, 12-22), the spring and the two meals (rm_anim_tiger_meal.py,
+    # 12-25: they took the place of the catch, eating and turning clips): posed beforehand, the rig free of actions
     for name, frames in (bank or {}).items():
         clips.append(dict(name=name, frames=list(range(len(frames))), loop=False, bones=TOP.ANIMATED,
                           basis=lambda f, frames=frames: frames[f]))
@@ -170,14 +178,17 @@ def main():
     C.log("objects in the rig file:", [o.name for o in bpy.data.objects])
     C.prepare(rig)
     ps = RUN.Poser(rig)
+    TOP.CLIPS, TOP.FOLLOWS = TOP.CLIPS[:1], ()           # the wiggle; the others' places are the meals'
     bank = TOP.precompute(rig, low, log=C.log)
+    meals, ups = MEAL.unity_clips(rig, TOP.Skin(rig, low))
+    bank.update(meals)
     C.reset(rig)
     C.log("stride %.3f m (%.2f Hz at 8 m/s; the clip's own speed %.2f m/s), bank %.2f deg, phase at frame 0 %.2f" % (
         RUN.STRIDE, RUN.FREQ, RUN.STRIDE / (N_STRIDE / C.FPS), BANK, PH0 % 1.0))
-    clips = clip_list(ps, bank)
+    clips = clip_list(ps, bank, ups)
     C.bake(rig, clips)
     C.export_like_rig(rig, low, FBX_OUT)
-    check(rig, [c for c in clips if c["loop"]])
+    check(rig, [c for c in clips if (c["name"], 0) in RECORD])
     if "sheet" in OPT:
         sheet(rig)
     bpy.context.preferences.filepaths.save_version = 0

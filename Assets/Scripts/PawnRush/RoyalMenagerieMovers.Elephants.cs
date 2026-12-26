@@ -19,7 +19,7 @@ namespace ChessFight.PawnRush
     // walk and the trunk are drawn everywhere; the caught one is carried (IMachineCarry, the jewel workshop's flight) and
     // staggered only where the characters are simulated (ObstacleClock.Authority). This object is the elephant's foot point
     // (its middle), turned to where it faces; the grey trunk and the ring are pictures (the ring in the frame).
-    public sealed class HuntingElephant : RampartMover, IMenageriePicture
+    public sealed partial class HuntingElephant : RampartMover, IMenageriePicture
     {
         public enum Does { Idle, Track, Lock, Hold, Empty, Back }
 
@@ -34,6 +34,8 @@ namespace ChessFight.PawnRush
 
         Does does;
         double since, actionAt = double.NaN;
+        double swapAt = double.NegativeInfinity;   // when it last went from one to another: as long to notice them (NoticeT) before it
+                                                   // reaches (12-25: it reached the same instant, its head and trunk still at the last one)
         ILaunchable target, caught;
         IMachineCarry carry;
         IStatusReceiver status;
@@ -49,6 +51,9 @@ namespace ChessFight.PawnRush
         ILaunchable paceOf;
         Vector3 paceAt, pace;
         float yaw, speed, turnRate, hipsAbove = .25f, aim;
+        // its pace and its turn as they change (T.Settle), what it wants of both and how far round it still has to go: the
+        // steps its legs take are planned by them (ElephantMotion). pivot: how far behind its middle it turns now
+        float speedAcc, turnAcc, speedWant, turnWant, turnLeft, pivot = T.Pivot;
         double walked, turned, walkedBefore, turnedBefore;
         bool live, carrying, missed, grazing;
         T.ElephantRest resting;
@@ -59,10 +64,16 @@ namespace ChessFight.PawnRush
         public int Index => index;
         public Does Doing => does;
         public Vector3 RingAt => ringAt;
-        public Vector3 At => at;                              // its middle in the frame (where the clock-time pose puts it)
-        public float Yaw => yaw;
+        public Vector3 At => at + slip.At(Clock);             // its middle in the frame (where the clock-time pose puts it)
+        public float Yaw => Wrapped(yaw + slipYaw.At(Clock).x);
         public float Speed => speed;                          // m/s now
         public float TurnRate => turnRate;                    // deg/s now (+ to the right, seen from above)
+        public float SpeedAcc => speedAcc;
+        public float TurnAcc => turnAcc;
+        public float SpeedWant => speedWant;
+        public float TurnWant => turnWant;
+        public float TurnLeft => turnLeft;                    // deg to the heading it turns to (+ to the right)
+        public float PivotBack => pivot;                      // m behind its middle that it turns about
         public float Aim => aim;                              // the heading to the one it follows (Track, Lock)
         public bool Alert => does == Does.Track || does == Does.Lock;   // after someone: head and trunk up (ElephantMotion)
         public bool Grazing => grazing;                       // at rest, grazing where it stands (ElephantMotion's graze clip)
@@ -121,8 +132,8 @@ namespace ChessFight.PawnRush
         protected override void Local(double time, out Vector3 offset, out Quaternion turn)
         {
             if (!live) { at = Home; yaw = T.RestYaw(index); }
-            offset = at - Home;
-            turn = Quaternion.Euler(0f, yaw, 0f);
+            offset = at + slip.At(time) - Home;
+            turn = Quaternion.Euler(0f, yaw + slipYaw.At(time).x, 0f);
         }
 
         protected override void FixedUpdate()
@@ -137,6 +148,7 @@ namespace ChessFight.PawnRush
             }
             walkedBefore = walked;
             turnedBefore = turned;
+            Listen(now, Time.fixedDeltaTime);
             Hunt(now, Time.fixedDeltaTime);
             if (carrying) CarryOn(now, Time.fixedDeltaTime);
             Farthest = Mathf.Max(Farthest, Flat(at - Home).magnitude);
@@ -172,12 +184,21 @@ namespace ChessFight.PawnRush
             return best;
         }
 
-        // Whether its middle may stand at p: its leash, the fences, the gates (T), and ApartR from the other elephants.
-        bool MayStand(Vector3 p)
+        // Whether its middle may stand at p: its leash, the fences, the gates (T), and ApartR from the other elephants, from
+        // where each is and from where it comes to stand if it stops now (two walking at each other each saw only the other's
+        // place and stopped 9.1 m apart, 12-25). `more`: kept beyond ApartR where it plans to go, for the other's step in the
+        // same instant (1,800 crossings: 9.41 m at the least without it, 9.62 with ApartMore).
+        const float ApartMore = .2f;
+        bool MayStand(Vector3 p, float more = 0f)
         {
             if (!T.ElephantMayStand(index, p)) return false;
             foreach (var o in herd)
-                if (o != this && o.live && o.transform.parent == transform.parent && Flat(o.at - p).magnitude < T.ApartR) return false;
+            {
+                if (o == this || !o.live || o.transform.parent != transform.parent) continue;
+                Vector3 from = Flat(p - o.at), way = T.Ahead(o.yaw) * T.StopWay(o.speed, o.speedAcc);
+                float along = way.sqrMagnitude > 1e-6f ? Mathf.Clamp01(Vector3.Dot(from, way) / way.sqrMagnitude) : 0f;
+                if ((from - way * along).magnitude < T.ApartR + more) return false;
+            }
             return true;
         }
 
@@ -188,62 +209,71 @@ namespace ChessFight.PawnRush
             float d = 0f;
             while (d < 3f)
             {
-                if (!MayStand(at + f * (d + .1f))) return d;
+                if (!MayStand(at + f * (d + .1f), ApartMore)) return d;
                 d += .1f;
             }
             return d;
         }
 
-        // Turn toward `toward` by its steps and walk on at up to `want` m/s, stopping before it would step where it may not
-        // stand. Its turn speeds up and slows down by at most T.TurnAcc (it slows in time to stop on the heading), up to
-        // T.TurnCap at its pace and `most` (12-22, "자연스럽게": no snap round as it sees someone or lets go).
+        // Turn toward `toward` and walk on at up to `want` m/s, stopping before it would step where it may not stand; both
+        // come to it as a heavy body's do (T.Settle; 12-25), the turn up to T.TurnCap at its pace and `most`, about a point
+        // T.Pivot behind its middle: its forelegs step round its hind ones.
         void Steer(float toward, float want, float dt, float most = float.MaxValue)
         {
-            // setting off it first slows its turn to what its feet hold at the next pace (TurnCap falls from TurnStand
-            // standing to a slow walk's few deg/s), and goes no faster while it turns more than that: setting off from a
-            // turn on the spot it walked 0.3 m/s still turning 34 deg/s (its turn slowing by TurnAcc), its feet dragged
-            // (12-22 Play)
-            float next = want > speed ? Mathf.Min(want, speed + T.WalkAcc * dt) : speed;
-            float cap = Mathf.Min(Mathf.Min(T.TurnCap(speed), T.TurnCap(next)), most), off = Mathf.DeltaAngle(yaw, toward);
-            float wantRate = Mathf.Sign(off) * Mathf.Min(cap, 2f * Mathf.Abs(off), Mathf.Sqrt(2f * T.TurnAcc * Mathf.Abs(off)));
-            turnRate = Mathf.MoveTowards(turnRate, wantRate, T.TurnAcc * dt);
+            if (want > 0f && Room() < T.StopWay(speed, speedAcc) + .15f) want = 0f;
+            float off = Mathf.DeltaAngle(yaw, toward);
+            speedWant = want;
+            turnWant = Mathf.Sign(off) * Mathf.Min(T.TurnCap(speed), Mathf.Min(most, T.TurnGain * Mathf.Abs(off)));
+            turnLeft = off;
+            T.Settle(ref speed, ref speedAcc, speedWant, T.PaceRate, dt);
+            T.Settle(ref turnRate, ref turnAcc, turnWant, T.TurnRate, dt);
+            if (speed < 0f) speed = 0f;
             float step = turnRate * dt;
+            Vector3 was = T.Ahead(yaw), on = T.Ahead(yaw + step * .5f);
             yaw = Mathf.Repeat(yaw + step + 180f, 360f) - 180f;
             turned += step;
-            TurnMost = Mathf.Max(TurnMost, Mathf.Abs(turnRate));
-            if (Room() < speed * speed / (2f * T.WalkAcc) + .15f) want = 0f;
-            if (want > speed && Mathf.Abs(turnRate) > T.TurnCap(next) + .5f) want = speed;
-            speed = want > speed ? Mathf.Min(want, speed + T.WalkAcc * dt) : Mathf.Max(want, speed - T.WalkAcc * dt);
-            at += T.Ahead(yaw) * (speed * dt);
+            // no room to swing its middle round: about its middle itself, by and by
+            Vector3 swing = T.Ahead(yaw) - was, beside = swing.sqrMagnitude > 1e-12f ? swing.normalized : Vector3.zero;
+            pivot = Mathf.MoveTowards(pivot, MayStand(at + beside * .4f, ApartMore) ? T.Pivot : 0f, dt);
+            at += on * (speed * dt) + swing * pivot;
             walked += speed * dt;
+            TurnMost = Mathf.Max(TurnMost, Mathf.Abs(turnRate));
             WalkMost = Mathf.Max(WalkMost, speed);
         }
 
-        // Walking pace toward a bearing `off` degrees off its face: full under PaceFull, none over PaceNone (it turns where it
-        // stands).
-        static float Pace(float off) => T.WalkV * Mathf.Clamp01((T.PaceNone - Mathf.Abs(off)) / (T.PaceNone - T.PaceFull));
+        // Its pace toward a bearing `off` degrees off its face.
+        static float Pace(float off) => T.WalkV * T.PaceShare(off);
 
         // At rest (12-22, the user: "계속 자연스럽게 움직이다가"): what this beat's plan has it do (T.RestPlan, a hash of its
         // number and the beat): walk to its spot at StrollV (its home, or a stroll's end), then turn to the plan's heading and
         // stand there or graze; slowly (IdleTurn).
-        long strollBeat = long.MinValue;
+        long strollBeat = long.MinValue, lookBeat = long.MinValue;
+        float lookYaw;
         Vector3 strollSpot;
 
         void Rest(double now, float dt)
         {
-            long beat = (long)Math.Floor(now / T.IdleBeat) + CheckRestBeats;
+            long beat = T.RestBeat(index, now) + CheckRestBeats;
             resting = T.RestPlan(index, beat, out Vector3 spot, out float heading);
             if (resting == T.ElephantRest.Stroll)
             {
                 // as the beat begins: off ahead (within StrollAhead of its face) as far as the plan's spot is from home,
-                // its end within StrollR of home; the plan's own spot if that one may not be stood on
+                // its end within StrollR of home; further and further round to that side while that is no way to go (at the
+                // edge of its ground facing out: a stroll of a step or none, 12-25), the plan's own spot if there is none
                 if (strollBeat != beat)
                 {
                     strollBeat = beat;
-                    float turn = (float)(MenagerieHash.Hash01(index, beat, 15) * 2.0 - 1.0) * T.StrollAhead;
-                    Vector3 to = at + T.Ahead(yaw + turn) * Flat(spot - Home).magnitude, fromHome = Flat(to - Home);
-                    if (fromHome.magnitude > T.StrollR) to = Home + fromHome.normalized * T.StrollR;
-                    strollSpot = T.ElephantMayStand(index, to) ? to : spot;
+                    strollSpot = spot;
+                    float turn = (float)(MenagerieHash.Hash01(index, beat, 15) * 2.0 - 1.0) * T.StrollAhead, far = Flat(spot - Home).magnitude;
+                    float round = Mathf.DeltaAngle(yaw, T.YawOf(Flat(Home - at))) < 0f ? -40f : 40f;
+                    for (int n = 0; n < 5; n++, turn += round)
+                    {
+                        Vector3 to = at + T.Ahead(yaw + turn) * far, fromHome = Flat(to - Home);
+                        if (fromHome.magnitude > T.StrollR) to = Home + fromHome.normalized * T.StrollR;
+                        if (Flat(to - at).magnitude < .8f * T.StrollMin || !T.ElephantMayStand(index, to)) continue;
+                        strollSpot = to;
+                        break;
+                    }
                 }
                 spot = strollSpot;
                 heading = T.YawOf(Flat(spot - Home));
@@ -254,6 +284,18 @@ namespace ChessFight.PawnRush
             if (resting == T.ElephantRest.Stand || resting == T.ElephantRest.Graze)
                 heading = T.RestYaw(index) + Mathf.Clamp(Mathf.DeltaAngle(T.RestYaw(index), yaw), -T.IdleLook, T.IdleLook);
             else if (resting == T.ElephantRest.Stroll && Flat(spot - at).magnitude < .3f) heading = yaw;
+            else if (resting == T.ElephantRest.Look)
+            {
+                // a look round is a turn one sees (LookLeast deg or more): the other way when it faces about there already
+                if (lookBeat != beat)
+                {
+                    lookBeat = beat;
+                    float from = Mathf.Clamp(Mathf.DeltaAngle(T.RestYaw(index), yaw), -T.IdleLook, T.IdleLook), to = Mathf.DeltaAngle(T.RestYaw(index), heading);
+                    if (Mathf.Abs(to - from) < T.LookLeast) to = from + (from > 0f ? -T.LookLeast : T.LookLeast);
+                    lookYaw = T.RestYaw(index) + to;
+                }
+                heading = lookYaw;
+            }
             Vector3 d = Flat(spot - at);
             float toward = T.YawOf(d), off = Mathf.DeltaAngle(yaw, toward);
             bool there = d.magnitude < .3f || Mathf.Abs(off) < 10f && Room() < .4f;
@@ -276,7 +318,7 @@ namespace ChessFight.PawnRush
                 case Does.Idle:
                 case Does.Back:
                 {
-                    var one = NearestOne(now, out _);
+                    var one = led ? null : NearestOne(now, out _);   // (12-26, led: the host says)
                     if (one != null)
                     {
                         target = one;
@@ -304,25 +346,26 @@ namespace ChessFight.PawnRush
                 }
                 case Does.Track:
                 {
+                    if (led) { Trail(now, u, dt); return; }
                     bool ok = Huntable(target, now, out Vector3 p) && Flat(p - at).magnitude <= T.LoseR;
                     var nearest = NearestOne(now, out float nd);
                     if (!ok)
                     {
                         if (nearest == null) { target = null; does = Does.Back; since = now; Steer(yaw, 0f, dt); return; }
                         target = nearest;
+                        swapAt = now;
                         Huntable(target, now, out p);
                     }
                     else if (nearest != null && nearest != target && nd < Flat(p - at).magnitude - T.Retarget)
                     {
                         target = nearest;
+                        swapAt = now;
                         Huntable(target, now, out p);
                     }
-                    FollowPace(Flat(p), dt);
-                    ringAt = Flat(p) + Vector3.ClampMagnitude(pace * T.RingLeadT, T.RingLeadMost);
+                    Eyes(Flat(p), dt);
                     Vector3 to = Flat(ringAt - at);
                     float dist = to.magnitude, toward = T.YawOf(to), off = Mathf.DeltaAngle(yaw, toward);
-                    aim = T.YawOf(Flat(p - at));   // its head looks at them
-                    if (u >= T.NoticeT && T.OnBoard(ringAt, 0f) && dist >= T.ReachMin && dist <= T.ReachMax && Mathf.Abs(off) <= T.ReachCone && dist * Mathf.Sin(Mathf.Abs(off) * Mathf.Deg2Rad) <= T.ReachSide)
+                    if (u >= T.NoticeT && now - swapAt >= T.NoticeT && T.OnBoard(ringAt, 0f) && dist >= T.ReachMin && dist <= T.ReachMax && Mathf.Abs(off) <= T.ReachCone && dist * Mathf.Sin(Mathf.Abs(off) * Mathf.Deg2Rad) <= T.ReachSide)
                     {
                         does = Does.Lock;
                         since = actionAt = now;
@@ -331,12 +374,7 @@ namespace ChessFight.PawnRush
                         Steer(toward, 0f, dt);
                         return;
                     }
-                    // it turns to and walks for where they will be (AimLeadT on; less the nearer that is to its own middle, so
-                    // someone running at it does not turn it round)
-                    Vector3 lead = pace * T.AimLeadT, on = Flat(p - at) + lead;
-                    on = Flat(p - at) + lead * Mathf.Clamp01((on.magnitude - 1f) / (T.ReachMin - 1f));
-                    toward = T.YawOf(on);
-                    Steer(toward, on.magnitude > T.StopGap ? Pace(Mathf.DeltaAngle(yaw, toward)) : 0f, dt);
+                    Walk(p, u, dt);
                     return;
                 }
                 case Does.Lock:
@@ -348,6 +386,7 @@ namespace ChessFight.PawnRush
                 case Does.Hold:
                     Steer(yaw, 0f, dt);
                     if (u < T.HoldT) return;
+                    if (!carrying) caught = null;   // (12-26: where the characters are only drawn it stayed held for good)
                     does = Does.Back;
                     since = now;
                     return;
@@ -358,6 +397,33 @@ namespace ChessFight.PawnRush
                     since = now;
                     return;
             }
+        }
+
+        // Following whoever is at p (12-26: apart, as a PC led by the host's word does the same - RoyalMenagerieNet): its ring ahead
+        // of them, its head at them, and its body after them, a step.
+        void After(Vector3 p, float u, float dt)
+        {
+            Eyes(Flat(p), dt);
+            Walk(p, u, dt);
+        }
+
+        void Eyes(Vector3 p, float dt)
+        {
+            FollowPace(p, dt);
+            ringAt = p + Vector3.ClampMagnitude(pace * T.RingLeadT, T.RingLeadMost);
+            aim = T.YawOf(Flat(p - at));   // its head looks at them
+        }
+
+        void Walk(Vector3 p, float u, float dt)
+        {
+            // it sees them first - its head comes round, its ears out (ElephantMotion) - and its body goes after (WakeT)
+            if (u < T.WakeT) { Steer(yaw, 0f, dt); return; }
+            // it turns to and walks for where they will be (AimLeadT on; less the nearer that is to its own middle, so
+            // someone running at it does not turn it round), slowing down as it comes within reach
+            Vector3 lead = pace * T.AimLeadT, on = Flat(p - at) + lead;
+            on = Flat(p - at) + lead * Mathf.Clamp01((on.magnitude - 1f) / (T.ReachMin - 1f));
+            float toward = T.YawOf(on);
+            Steer(toward, Pace(Mathf.DeltaAngle(yaw, toward)) * Mathf.Clamp01((on.magnitude - T.StopGap) / T.SlowGap), dt);
         }
 
         // The pace of the one it follows (flat, m/s in the frame), smoothed over T.PaceEase; none yet for a new one.
@@ -504,12 +570,7 @@ namespace ChessFight.PawnRush
             CloseGapUp = bestUp;
             does = Does.Hold;
             caught = best;
-            holdFeet = T.HoldFeet(at, grabFeet);
-            others.Clear();
-            foreach (var o in herd)
-                if (o != this && o.transform.parent == parent) others.Add(o.at);
-            downFeet = T.SetDown(holdFeet, others) + Vector3.up * bestFeet.y;
-            face = Flat(at - grabFeet).sqrMagnitude > 1e-4f ? Flat(at - grabFeet).normalized : Vector3.forward;
+            HoldsFrom(bestFeet.y);
             if (best is UnityEngine.Object key) spared[key] = now + T.CarryT + T.DizzyT + T.SpareT;
             if (!ObstacleClock.Authority) return;
             var c = best as Component;
@@ -526,6 +587,17 @@ namespace ChessFight.PawnRush
                 best.Launch(parent.TransformDirection(Vector3.up * Mathf.Sqrt(2f * -Physics.gravity.y * T.LiftH)));
             }
             else Carried++;
+        }
+
+        // Where it holds the caught one up and sets them down, from where the coil closed (12-26: apart, for RoyalMenagerieNet).
+        void HoldsFrom(float floor)
+        {
+            holdFeet = T.HoldFeet(at, grabFeet);
+            others.Clear();
+            foreach (var o in herd)
+                if (o != this && o.transform.parent == transform.parent) others.Add(o.at);
+            downFeet = T.SetDown(holdFeet, others) + Vector3.up * floor;
+            face = Flat(at - grabFeet).sqrMagnitude > 1e-4f ? Flat(at - grabFeet).normalized : Vector3.forward;
         }
 
         // The authority's catch each step: the hips held where the coil has them, turned with it; then let go and staggered.

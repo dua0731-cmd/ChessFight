@@ -20,12 +20,12 @@ namespace ChessFight.PawnRush.Editor
     // real one) offline, on the online clock's size and as a client, the pavilion's snow and its plough. Numbers and pictures
     // in <copy>/Logs/RoyalIcePondEffects. The frames are a 60th of a second each whatever they take. Not people, not Steam.
     [InitializeOnLoad]
-    public static class RoyalIcePondEffectsCheck
+    public static partial class RoyalIcePondEffectsCheck
     {
         const string Active = "ChessFight.R1120.Effects", Bad = "ChessFight.R1120.EffectsBad", Exit = "ChessFight.R1120.EffectsExit";
         const string Section = "Assets/Prefabs/PawnRushSections/Early_1-6_RoyalIcePond.prefab", PawnPath = "Assets/Prefabs/RagdollPawn.prefab";
         const string LightScene = "Assets/Scenes/PawnRush_Courses.unity";
-        const double Limit = 420.0;
+        static double Limit => Has("-ipOnline") ? 1200.0 : 420.0;
         static string Folder => Path.GetFullPath(Path.Combine(Application.dataPath, "../Logs/RoyalIcePondEffects"));
 
         static readonly List<string> errors = new List<string>();
@@ -124,6 +124,8 @@ namespace ChessFight.PawnRush.Editor
             Check("no errors", errors.Count == 0, errors.Count == 0 ? "none" : errors.Count + ":\n" + string.Join("\n", errors.Take(8)));
             Log("took " + F(EditorApplication.timeSinceStartup - began) + " s in Play, " + F(Time.timeAsDouble) + " s of the game");
             Time.captureDeltaTime = 0f;
+            RoyalIcePondLighting.Hold = -1f;
+            RoyalIcePondLighting.Enabled = true;
             SessionState.SetInt(Bad, failed);
             SessionState.SetBool(Active, false);
             SessionState.SetBool(Exit, true);
@@ -157,6 +159,10 @@ namespace ChessFight.PawnRush.Editor
         {
             Time.captureDeltaTime = 1f / 60f;
             RoyalIcePondWater.RunUnseen = RoyalIcePondWorks.RunUnseen = RoyalIcePondSlide.RunUnseen = RoyalIcePondSnow.RunUnseen = RoyalIcePondSaws.RunUnseen = true;
+            // the pond's own light: in every picture here (its weight held at 1), but for the "before" ones of its own check
+            bool light = !Has("-ipOnly") || Has("-ipLight");
+            RoyalIcePondLighting.Hold = 1f;
+            RoyalIcePondLighting.Enabled = !light;
             placed = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(Section));
             frame = placed.GetComponentsInChildren<Transform>(true).First(t => t.name == RoyalIcePondBuilder.FrameName);
             cam = new GameObject("effects check camera").AddComponent<Camera>();
@@ -170,16 +176,327 @@ namespace ChessFight.PawnRush.Editor
             extra.renderPostProcessing = true;
             extra.requiresDepthTexture = extra.requiresColorTexture = true;
 #endif
+            bool sky = !Has("-ipOnly") || Has("-ipSanta");
             bool saw = !Has("-ipOnly") || Has("-ipSaw"), floe = !Has("-ipOnly") || Has("-ipFloe"), snow = !Has("-ipOnly") || Has("-ipSnow"), slide = !Has("-ipOnly") || Has("-ipSlide"), works = !Has("-ipOnly") || Has("-ipWorks"), pond = !Has("-ipOnly") || Has("-ipWater");
             for (int i = 0; i < 30; i++) yield return null;
             var dressing = placed.GetComponentInChildren<RoyalIcePondDressing>();
             for (int i = 0; i < 600 && !(dressing.ZFixDone && dressing.SlotsCut); i++) yield return null;
+            if (sky) { var s = FlyingSanta(); while (s.MoveNext()) yield return null; }
+            if (light) { var s = Lighting(dressing); while (s.MoveNext()) yield return null; }
             if (pond) { var s = Pond(); while (s.MoveNext()) yield return null; }
             if (saw) { var s = Saws(dressing); while (s.MoveNext()) yield return null; }
             if (floe) { var s = Floes(); while (s.MoveNext()) yield return null; }
+            if (!Has("-ipOnly") || Has("-ipSkate")) { var s = Skate(); while (s.MoveNext()) yield return null; }
+            if (Has("-ipOnline")) { var s = Online(); while (s.MoveNext()) yield return null; }
+            if (!Has("-ipOnly") || Has("-ipSweep")) { var s = Sweep(); while (s.MoveNext()) yield return null; }
             if (snow) { var s = Snow(); while (s.MoveNext()) yield return null; }
             if (slide) { var s = Slide(); while (s.MoveNext()) yield return null; }
+            if (!Has("-ipOnly") || Has("-ipChute")) { var s = ChuteSnow(); while (s.MoveNext()) yield return null; }
             if (works) { var s = Works(); while (s.MoveNext()) yield return null; }
+        }
+
+        // The chute's shallow snow (12-26): shallow, ploughed by whoever slides, back after a while; no collider of its own.
+        static IEnumerator ChuteSnow()
+        {
+            var works = placed.GetComponentInChildren<RoyalIcePondWorks>();
+            var snow = placed.GetComponentInChildren<RoyalIcePondChuteSnow>();
+            Check("the chute's snow made", snow != null, snow != null ? "yes" : "none");
+            if (snow == null) yield break;
+            RoyalIcePondWorks.CheckEye = cam.transform;
+            var drawn = snow.GetComponentsInChildren<Renderer>();
+            Check("the chute's snow is drawn", drawn.Length == 2 && drawn.All(r => r.enabled && r.sharedMaterial.shader.isSupported), string.Join(", ", drawn.Select(r => r.name + " " + r.enabled)));
+            Check("the chute's snow is a picture only", snow.GetComponentsInChildren<Collider>(true).Length == 0, "no colliders");
+            var lies = snow.Lies();
+            Check("the chute's snow is shallow", lies.mean > .01f && lies.mean < .05f && lies.most < .1f, "mean " + F(lies.mean) + " m, most " + F(lies.most) + " m, boards showing " + F(lies.bare * 100f) + " %");
+            Vector3 gate = T.Gate, way = (T.ChuteFoot - gate).normalized;
+            void Look(string tag)
+            {
+                Shot("chute_" + tag + "_down", V(0f, 8.3f, 15.6f), V(-1.4f, .5f, 30f), 60f);
+                Shot("chute_" + tag + "_up", T.ChuteFoot + V(0f, 1.5f, 3f), gate + way * 6f, 60f);
+                Shot("chute_" + tag + "_close", gate + way * 5f + V(.7f, 1.3f, -.6f), gate + way * 7f + V(-.3f, 0f, 0f), 50f);
+                Shot("chute_" + tag + "_foot", T.ChuteFoot + V(3.4f, 1.5f, 1.6f), T.ChuteFoot + V(0f, .4f, -1.4f), 50f);
+            }
+            Look("lies");
+            Vector3 eye = V(0f, 8.3f, 15.6f), to = V(-1.4f, .5f, 30f);
+            // (the best of three turns each: one turn alone swings by several ms when the PC is busy)
+            float with = float.MaxValue, without = float.MaxValue;
+            for (int turn = 0; turn < 3; turn++)
+            {
+                with = Mathf.Min(with, FrameTime(eye, to));
+                foreach (var r in drawn) r.forceRenderingOff = true;
+                without = Mathf.Min(without, FrameTime(eye, to));
+                foreach (var r in drawn) r.forceRenderingOff = false;
+            }
+            Log("      the chute's snow: " + F(with - without) + " ms drawn more than " + F(without) + " (1600 x 900)");
+            // a pawn slides down it by itself
+            var pawn = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(PawnPath), frame.TransformPoint(gate + way * 2.5f + Vector3.up * 1.4f), Quaternion.LookRotation(frame.TransformDirection(new Vector3(way.x, 0f, way.z))));
+            var driver = pawn.GetComponentInChildren<ICharacterDriver>();
+            driver.SetCommand(default);
+            var feet = driver as ILaunchable ?? pawn.GetComponentInChildren<ILaunchable>();
+            var bodies = pawn.GetComponentsInChildren<Rigidbody>().Where(b => !b.isKinematic).ToArray();
+            var trail = new List<(Vector3 at, float deep)>();
+            float before = lies.mean; bool shown = false;
+            for (int i = 0; i < 260; i++)
+            {
+                if (i == 65) foreach (var b in bodies) b.linearVelocity = frame.TransformDirection(way) * 7f;
+                if (i > 65 && frame.InverseTransformPoint(feet.LaunchFrom).y > .4f)
+                    foreach (var b in bodies) if (Vector3.Dot(b.linearVelocity, frame.TransformDirection(way)) < 7f) b.linearVelocity += frame.TransformDirection(way) * .5f;
+                yield return null;
+                var here = frame.InverseTransformPoint(feet.LaunchFrom);
+                if (i > 65 && here.z > gate.z + 3f && here.z < 29f) trail.Add((here, snow.DeepAt(here)));
+                if (!shown && here.z > 23.5f) { shown = true; Shot("chute_slides", here + V(1.0f, 1.7f, 3.4f), here + Vector3.up * .3f, 55f); Shot("chute_slides_behind", here - way * 3.4f + Vector3.up * 1.6f, here + way, 55f); }
+                if (here.y < .2f) break;
+            }
+            Object.Destroy(pawn);
+            yield return null;
+            float groove = trail.Count == 0 ? 1f : trail.Average(t => t.deep);
+            Check("a slider ploughs a groove", trail.Count > 20 && groove < .012f, trail.Count + " places on its way, " + F(groove) + " m left on them (mean before " + F(before) + ")");
+            for (int i = 0; i < 20; i++) yield return null;
+            Look("groove");
+            var w = Wait(16f); while (w.MoveNext()) yield return null;
+            var again = snow.Lies();
+            Check("it snows shut again", Mathf.Abs(again.mean - before) < .001f, "mean " + F(again.mean) + " m after 16 s");
+            // what it costs to think of while it mends
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            for (int i = 0; i < 100; i++) { snow.Press(frame.TransformPoint(gate + way * 5f), frame.TransformPoint(gate + way * 5.12f)); snow.Tick(1f / 60f, true); }
+            Log("      a frame of ploughing and mending: " + F(watch.Elapsed.TotalMilliseconds / 100.0) + " ms");
+        }
+
+        // Santa, Rudolph and the sleigh over the pond (12-25): in nobody's way, the same on the online clock's size, no jump where
+        // the round begins again, the reins on their rings; then pictures from beside it and from where players stand.
+        static IEnumerator FlyingSanta()
+        {
+            RoyalIcePondSanta.RunUnseen = true;
+            var s = placed.GetComponentInChildren<RoyalIcePondSanta>();
+            Check("santa made", s != null && s.Drawn.Count(r => r is SkinnedMeshRenderer) == 6, s == null ? "none" : s.Drawn.Count + " renderers, " + s.Drawn.Count(r => r is SkinnedMeshRenderer) + " with bones, " + s.Drawn.Sum(r => r is SkinnedMeshRenderer k ? (long)k.sharedMesh.GetIndexCount(0) / 3 : 0L).ToString("N0", CultureInfo.InvariantCulture) + " triangles with the halves");
+            if (s == null) yield break;
+            Check("santa's bridge starts from nothing", s.Laid <= Time.timeAsDouble && s.Laid < 20f, F(s.Laid) + " s laid, " + F(Time.timeAsDouble) + " s after Play began");
+            float laidWas = s.Laid;
+            for (int i = 0; i < 30; i++) yield return null;
+            Check("santa's bridge grows", s.Laid - laidWas > .4f && s.Laid - laidWas < .7f, F(s.Laid - laidWas) + " s more after 0.5 s");
+            foreach (float laid in new[] { 0f, 4f, 11f })
+            {
+                RoyalIcePondSanta.CheckLaid = laid;
+                Phase(18.0 + laid, RoyalIcePondSanta.Period);
+                for (int i = 0; i < 3; i++) yield return null;
+                Shot("santa_start_" + F(laid), V(0f, 9.6f, 6f), V(-14f, 13f, 60f), 60f);
+            }
+            RoyalIcePondSanta.CheckLaid = 99f;
+            var solids = s.GetComponentsInChildren<Collider>(true).Length;
+            Check("santa is a picture only", solids == 0, solids + " colliders");
+            // what stands within 4 m of the round (the runners' middle to Santa's hat, 6 m up)
+            var tall = placed.GetComponentsInChildren<Renderer>().Where(r => !r.transform.IsChildOf(s.transform) && r.bounds.size.magnitude < 40f && frame.InverseTransformPoint(r.bounds.max).y > 14f && r.enabled).ToArray();
+            float near = 99f; string by = "none";
+            for (int i = 0; i < 160; i++)
+            {
+                var p = frame.TransformPoint(RoyalIcePondSanta.Path(i / 160f));
+                foreach (var hit in Physics.OverlapCapsule(p, p + Vector3.up * 6f, 4f)) { near = 0f; by = "collider " + hit.name + " at " + i; }
+                foreach (var r in tall)
+                {
+                    float d = Mathf.Sqrt(Mathf.Min(r.bounds.SqrDistance(p), Mathf.Min(r.bounds.SqrDistance(p + Vector3.up * 3f), r.bounds.SqrDistance(p + Vector3.up * 6f))));
+                    if (d < near) { near = d; by = r.name + " at " + i + "/160"; }
+                }
+            }
+            Check("santa's way is clear", near >= 2.2f, "nearest " + F(near) + " m: " + by + " (" + tall.Length + " tall things)");
+            var parts = s.GetComponentsInChildren<Transform>().ToArray();
+            Vector3[] Where() => parts.Select(x => frame.InverseTransformPoint(x.position)).ToArray();
+            float worst = 0f, step = 0f, gapLeast = 99f, gapMost = 0f; string far = "";
+            double kept = ObstacleClock.SceneOffset;
+            foreach (double at in new[] { 3.3, 17.9, 39.99 })
+            {
+                Phase(at, RoyalIcePondSanta.Period); s.SendMessage("LateUpdate"); var a = Where();
+                ObstacleClock.SceneOffset += RoyalIcePondSanta.Period * 45000000.0; s.SendMessage("LateUpdate"); var b = Where();
+                for (int i = 0; i < a.Length; i++) { float d = Vector3.Distance(a[i], b[i]); if (d > worst) { worst = d; far = parts[i].name; } }
+                ObstacleClock.SceneOffset -= RoyalIcePondSanta.Period * 45000000.0;
+            }
+            Check("santa the same online", worst < .02f, "1.8 billion s later at most " + F(worst) + " m off " + far);
+            Phase(39.995, RoyalIcePondSanta.Period); s.SendMessage("LateUpdate"); var end = Where();
+            Phase(.005, RoyalIcePondSanta.Period); s.SendMessage("LateUpdate"); var start = Where();
+            for (int i = 0; i < end.Length; i++) { float d = Vector3.Distance(end[i], start[i]); if (d > step) { step = d; far = parts[i].name; } }
+            Check("santa's round closes", step < .3f, "over 0.01 s of the seam at most " + F(step) + " m (" + far + ")");
+            for (int i = 0; i < 200; i++)
+            {
+                Phase(i * .2, RoyalIcePondSanta.Period); s.SendMessage("LateUpdate");
+                gapLeast = Mathf.Min(gapLeast, s.RopeGap); gapMost = Mathf.Max(gapMost, s.RopeGap);
+            }
+            Check("santa's traces keep their length", gapMost - gapLeast < .9f, F(gapLeast) + " to " + F(gapMost) + " m");
+            // beside the team: at places of the round (right = the pond's side)
+            foreach (var (name, at, off, look, fov) in new (string, double, Vector3, Vector3, float)[]
+            {
+                ("side_low", 14.6, V(15f, -1f, 3f), V(0f, 2.8f, 4f), 60f), ("side_wave", 25.0, V(14f, -2f, 8f), V(0f, 3.4f, 4f), 60f),
+                ("front", 25.4, V(9f, 2f, 23f), V(0f, 2.4f, 3f), 45f), ("behind", 26.5, V(5f, 6f, -17f), V(0f, 1.5f, 6f), 60f),
+                ("nose", 14.6, V(7f, 5f, 19f), V(0f, 5f, 12f), 45f), ("santa_close", 25.2, V(7f, 6f, 8f), V(0f, 4.6f, .5f), 45f),
+                ("outside", 5.0, V(-22f, 5f, -14f), V(0f, 0f, -4f), 60f),
+            })
+            {
+                Phase(at, RoyalIcePondSanta.Period);
+                for (int i = 0; i < 3; i++) yield return null;
+                var way = Quaternion.LookRotation(Vector3.ProjectOnPlane(s.Sleigh.forward, Vector3.up).normalized);
+                Vector3 mid = frame.InverseTransformPoint(s.Sleigh.position), wayIn = frame.InverseTransformDirection(way * Vector3.forward);
+                var turn = Quaternion.LookRotation(wayIn);
+                Shot("santa_" + name, mid + turn * off, mid + turn * look, fov);
+            }
+            // from where players stand, the camera a little down as it stands by itself, and looked up
+            foreach (var (name, at, eye, target) in new (string, double, Vector3, Vector3)[]
+            {
+                ("play_entry", 26.0, V(0f, 9.6f, 6f), V(0f, 8f, 60f)), ("play_entry_up", 26.0, V(0f, 9.6f, 6f), V(8f, 17f, 60f)),
+                ("play_saws", 21.0, V(-6.49f, 3.2f, 44.03f), V(-26f, 6.4f, 41f)), ("play_yard", 24.5, V(-20.8f, 2.6f, 72f), V(-44f, 10f, 66f)),
+                ("play_pavilion", 33.0, V(-1.4f, 3f, 79.9f), V(0f, 8f, 50f)), ("play_pavilion_back", 12.0, V(-1.4f, 3f, 50f), V(0f, 9f, 79f)),
+                ("play_tower", 34.0, V(24f, 12f, 90f), V(0f, 16f, 118f)), ("play_deck", 14.0, V(0f, 11f, 110f), V(0f, 13f, 60f)),
+                ("above", 23.0, V(70f, 52f, -20f), V(-4f, 14f, 66f)), ("above_goes", 31.0, V(0f, 40f, -40f), V(0f, 16f, 66f)),
+            })
+            {
+                Phase(at, RoyalIcePondSanta.Period);
+                for (int i = 0; i < 3; i++) yield return null;
+                Shot("santa_" + name, eye, target, 60f);
+            }
+            // its cost, seen whole
+            float with = float.MaxValue, without = float.MaxValue;
+            for (int turn = 0; turn < 3; turn++)
+            {
+                with = Mathf.Min(with, FrameTime(V(0f, 14f, 4f), V(0f, 18f, 66f)));
+                foreach (var r in s.Drawn) r.forceRenderingOff = true;
+                yield return null;
+                without = Mathf.Min(without, FrameTime(V(0f, 14f, 4f), V(0f, 18f, 66f)));
+                foreach (var r in s.Drawn) r.forceRenderingOff = false;
+                yield return null;
+            }
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            for (int i = 0; i < 200; i++) s.SendMessage("LateUpdate");
+            Log("      santa's cost: " + F(with - without) + " ms drawn more than " + F(without) + " (1600 x 900), " + F(watch.Elapsed.TotalMilliseconds / 200.0) + " ms of sums a frame");
+            ObstacleClock.SceneOffset = kept;
+            RoyalIcePondSanta.RunUnseen = false;
+            RoyalIcePondSanta.CheckLaid = -1f;
+        }
+
+        // The light that comes from everywhere but the sun, on a face up / level / down (what a shaded wall is lit by).
+        static float Ambient(out string words)
+        {
+            var way = new[] { Vector3.up, Vector3.forward, Vector3.back, Vector3.down };
+            var got = new Color[4];
+            RenderSettings.ambientProbe.Evaluate(way, got);
+            float level = (got[1].grayscale + got[2].grayscale) * .5f;
+            words = "up " + F(got[0].grayscale) + ", level " + F(level) + ", down " + F(got[3].grayscale) + " (" + RenderSettings.ambientMode + ", sky "
+                    + (RenderSettings.skybox != null ? RenderSettings.skybox.name : "none") + ", noted anew " + ZoneLight.Renotes + ")";
+            return level;
+        }
+
+        static float Ambient(string when)
+        {
+            float level = Ambient(out string words);
+            Log("      ambient, " + when + ": " + words);
+            return level;
+        }
+
+        // The pond's own light (12-25): the same views without it and with it, the game's grade and bloom in both; it may not be
+        // darker anywhere ("너무 어두워졌어") nor burn the snow white ("눈뽕"). Then its cost, and its fade by the camera's place.
+        static IEnumerator Lighting(RoyalIcePondDressing dressing)
+        {
+            var views = new (string name, Vector3 eye, Vector3 target, float fov)[]
+            {
+                ("entry", V(0f, 7f, -4f), V(0f, 5f, 60f), 62f),
+                ("chute_top", V(0f, 9.6f, 14.5f), V(-3f, 3.2f, 50f), 62f),
+                ("saws", V(-6.49f, 3.2f, 44.03f), V(-26f, 3.4f, 41f), 60f),
+                ("skating_yard", V(-20.8f, 2.6f, 72f), V(-44f, 6.4f, 58f), 60f),
+                ("pavilion", V(-1.4f, 3f, 79.9f), V(0f, 2.8f, 64f), 55f),
+                ("bridge", V(25.23f, 6.9f, 70.29f), V(13.58f, 4f, 67.39f), 58f),
+                ("ice_house", V(33.22f, 11f, 82.44f), V(33.45f, 6.6f, 96.3f), 62f),
+                ("yard", V(22f, 7.5f, 106.5f), V(-8f, 8.5f, 112f), 62f),
+                ("tower", V(24f, 12f, 90f), V(0f, 10f, 118f), 55f),
+                ("deck", V(-3f, 10.6f, 111f), V(0f, 9f, 132f), 62f),
+                ("market", V(-37.5f, 11.6f, 37.5f), V(-46f, 13f, 26f), 60f),
+                ("pond_from_above", V(20f, 20f, 8f), V(-8f, 2f, 70f), 60f),
+            };
+            for (int i = 0; i < 20; i++) yield return null;
+            float bare = Ambient("the scene's own");
+            var was = new (float mean, float white)[views.Length];
+            measure = true;
+            for (int i = 0; i < views.Length; i++) { Shot("light_" + views[i].name + "_before", views[i].eye, views[i].target, views[i].fov); was[i] = (mean, white); }
+            RoyalIcePondLighting.Enabled = true;
+            RoyalIcePondLighting.AddTo(dressing);
+            var mood = dressing.GetComponent<RoyalIcePondLighting>();
+            for (int i = 0; i < 300 && !(mood != null && mood.Built); i++) yield return null;
+            Check("light made", mood != null && mood.Built && mood.Bulbs > 500 && mood.PanesLit >= 16 && mood.LampCount >= 15,
+                  mood == null ? "none" : mood.Bulbs + " fairy lights in " + mood.BulbTriangles.ToString("N0", CultureInfo.InvariantCulture) + " triangles, " + mood.PanesLit + " panes, " + mood.LampCount + " point lights");
+            if (mood == null || !mood.Built) yield break;
+            for (int i = 0; i < 20; i++) yield return null;
+            float lit = Ambient("the pond's light on");
+            float least = 9f, most = 0f, whiter = 0f; string table = "";
+            for (int i = 0; i < views.Length; i++)
+            {
+                Shot("light_" + views[i].name + "_with", views[i].eye, views[i].target, views[i].fov);
+                least = Mathf.Min(least, mean / was[i].mean); most = Mathf.Max(most, mean / was[i].mean); whiter = Mathf.Max(whiter, white - was[i].white);
+                table += "\n        " + views[i].name + ": brightness " + F(was[i].mean) + " -> " + F(mean) + " of 255, burnt white " + F(was[i].white * 100f) + " -> " + F(white * 100f) + " %";
+            }
+            Check("light not darker", least >= .98f, "brightness x " + F(least) + " to x " + F(most) + table);
+            Check("light burns no snow", whiter < .02f, "at most " + F(whiter * 100f) + " % more of a picture white");
+            // -ipLooks <file>: other numbers tried, a look a line ("name exposure=.1 snowTint=1.06,.92,1.2"), each in the views it names
+            int given = Array.IndexOf(Environment.GetCommandLineArgs(), "-ipLooks");
+            if (given >= 0)
+                foreach (var line in File.ReadAllLines(Environment.GetCommandLineArgs()[given + 1]))
+                {
+                    var words = line.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                    if (words.Length < 2) continue;
+                    var kept = JsonUtility.ToJson(mood);
+                    foreach (var word in words.Skip(1))
+                    {
+                        var field = typeof(RoyalIcePondLighting).GetField(word.Split('=')[0]);
+                        var n = word.Split('=')[1].Split(',').Select(x => float.Parse(x, CultureInfo.InvariantCulture)).ToArray();
+                        field.SetValue(mood, n.Length == 1 ? n[0] : n.Length == 3 ? new Color(n[0], n[1], n[2]) : (object)new Vector4(n[0], n[1], n[2], n[3]));
+                    }
+                    mood.Refresh();
+                    for (int i = 0; i < 8; i++) yield return null;
+                    string means = "";
+                    foreach (int i in new[] { 0, 3, 7, 10, 11 }) { Shot("look_" + words[0] + "_" + views[i].name, views[i].eye, views[i].target, views[i].fov); means += " " + views[i].name + " x " + F(mean / was[i].mean); }
+                    Log("      look " + words[0] + ":" + means);
+                    JsonUtility.FromJsonOverwrite(kept, mood);
+                    mood.Refresh();
+                    for (int i = 0; i < 4; i++) yield return null;
+                }
+            measure = false;
+            // its cost: on and off in turn, the best of each (a frame's time wanders by more than it costs)
+            var bulbs = placed.GetComponentsInChildren<Renderer>().Where(r => r.name.StartsWith("fairy lights") || r.name.StartsWith("lit lanterns")).ToArray();
+            foreach (int k in new[] { 0, 11 })
+            {
+                float on = float.MaxValue, off = float.MaxValue;
+                for (int turn = 0; turn < 3; turn++)
+                {
+                    on = Mathf.Min(on, FrameTime(views[k].eye, views[k].target));
+                    RoyalIcePondLighting.Hold = 0f;
+                    foreach (var r in bulbs) r.enabled = false;
+                    for (int i = 0; i < 3; i++) yield return null;
+                    off = Mathf.Min(off, FrameTime(views[k].eye, views[k].target));
+                    RoyalIcePondLighting.Hold = 1f;
+                    foreach (var r in bulbs) r.enabled = true;
+                    for (int i = 0; i < 3; i++) yield return null;
+                }
+                Log("      its cost, " + views[k].name + ": " + F(on - off) + " ms more than " + F(off) + " (1600 x 900)");
+                Ambient("after three times off and on");
+            }
+            // left to itself: nothing of it far off, all of it on the pond, and the scene's own light back again
+            RoyalIcePondLighting.Hold = -1f;
+            Color fogWas = RenderSettings.fogColor;
+            string tagWas = cam.tag;
+            cam.tag = "MainCamera";
+            cam.enabled = true;
+            cam.transform.position = frame.TransformPoint(V(0f, 6f, -70f));
+            // (it eases by the wall's clock)
+            for (float until = Time.unscaledTime + 5f; Time.unscaledTime < until;) yield return null;
+            float far = mood.Weight;
+            Color fogFar = RenderSettings.fogColor;
+            float left = Ambient("70 m before the pond");
+            cam.transform.position = frame.TransformPoint(V(0f, 9f, 20f));
+            for (float until = Time.unscaledTime + 6f; Time.unscaledTime < until;) yield return null;
+            float inside = mood.Weight, back = Ambient("back on the sled hill");
+            // (12-25: shaded walls had gone black after this, which no picture's mean showed)
+            Check("the sky's light lasts", bare > .02f && Mathf.Abs(left - bare) < .05f * bare && Mathf.Abs(back - lit) < .05f * lit,
+                  "on a level face " + F(bare) + " of the scene's, " + F(left) + " once left; " + F(lit) + " on the pond, " + F(back) + " once back");
+            Check("light by the camera's place", far < .01f && inside > .99f && Mathf.Abs(fogFar.r - fogWas.r) > .02f,
+                  "weight " + F(far) + " 70 m before the pond, " + F(inside) + " on the sled hill; the haze " + fogWas + " there, " + fogFar + " outside");
+            cam.enabled = false;
+            cam.tag = tagWas;
+            RoyalIcePondLighting.Hold = 1f;
+            for (int i = 0; i < 10; i++) yield return null;
         }
 
         static IEnumerator Saws(RoyalIcePondDressing dressing)
@@ -229,6 +546,34 @@ namespace ChessFight.PawnRush.Editor
             Shot("saw_f_open_water", Rail(3.5f, 3.4f, 2.4f), Rail(6.5f, 0f, -.2f), 50f);
             w = Wait(1.3f); while (w.MoveNext()) yield return null;
             Shot("saw_g_refreezing", Rail(3.5f, 3.4f, 2.4f), Rail(6.5f, 0f, -.2f), 50f);
+            // 12-25: the strip goes in two and comes together again. No slab jumps: it opens and shuts in no less than a
+            // quarter of a second anywhere on the rail (before, near the ends it snapped shut as the cart came back over it)
+            float most = 0f, where = 0f; int rail = 0;
+            for (int i = 0; i < T.Rails.Length; i++)
+                for (int k = 0; k < T.StripSegments; k++)
+                {
+                    float s = (k + .5f) * T.RailLen / T.StripSegments, was = T.StripOpen(0.0, i, s);
+                    for (int f = 1; f <= T.SawCycle * 60; f++)
+                    {
+                        float now = T.StripOpen(f / 60.0, i, s);
+                        if (Mathf.Abs(now - was) > most) { most = Mathf.Abs(now - was); where = s; rail = i + 1; }
+                        was = now;
+                    }
+                }
+            Check("no slab jumps", most < .12f, "at most " + F(most * T.OpenSink) + " m in a 60th of a second (rail " + rail + ", " + F(where) + " m out)");
+            var strip = saws.GetComponentsInChildren<MeshFilter>().Where(m => m.name == "IP saw strip halves").Select(m => m.sharedMesh).ToArray();
+            Check("strips in two halves", strip.Length == T.Rails.Length, strip.Length + " strips, " + string.Join(" / ", strip.Select(m => m.vertexCount + " vertices")) + ", " + RoyalIcePondSaws.LumpsPerSaw + " lumps each");
+            // the same place by the crossing, by the seconds since the cart went over it
+            foreach (float after in new[] { -.15f, .1f, .28f, .42f, .6f, .9f, 1.6f, 3.2f, 3.55f, 3.75f, 3.95f, 4.3f, 6f })
+            {
+                Phase(T.SawShift[0] + T.SawPause + 7f / T.SawV + after, T.SawCycle);
+                yield return null; yield return null;
+                Shot("saw_s_" + ((int)Math.Round((after + 1f) * 100f)).ToString("000", CultureInfo.InvariantCulture) + "_over", Rail(4.2f, 2.3f, 2.5f), Rail(7.4f, 0f, -.15f), 50f);
+                if (after > .2f) Shot("saw_t_" + ((int)Math.Round((after + 1f) * 100f)).ToString("000", CultureInfo.InvariantCulture) + "_close", Rail(5.6f, .5f, 1.5f), Rail(7.2f, -.1f, -.1f), 50f);
+            }
+            // what drawing the strips and what flies off them costs
+            float drawn = DrawCost(saws.GetComponentsInChildren<Renderer>(), Rail(3.5f, 3.4f, 2.4f), Rail(6.5f, 0f, -.2f));
+            Log("      drawing the strips and the chips, 1600 x 900 beside a rail: " + F(drawn) + " ms");
         }
 
         // the triangle meets the disc of the blade: |x| < 3 cm, 0.13 - 0.56 m from its axle
@@ -305,6 +650,114 @@ namespace ChessFight.PawnRush.Editor
             Object.Destroy(pawn);
         }
 
+        // The ice way underfoot (12-26): the real pawn on the skating yard - from standing to a sprint, about turn at full
+        // speed, then let go - as it was (all of 미끌미끌's grip, no scrabble), with the new grip alone, and with the feet
+        // scrabbling. (The pawn's own assembly is not referenced here: read by name.)
+        static IEnumerator Skate()
+        {
+            const System.Reflection.BindingFlags Any = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static;
+            float grip = IceFloor.WayGrip;
+            var ways = new[] { ("before", 1f, false), ("grip", grip, false), ("feet", grip, true) };
+            var starts = new List<float>(); var stops = new List<float>(); var bobs = new List<float>(); var tops = new List<float>(); var steps = new List<float>(); var busies = new List<float>();
+            int fell = 0, hops = 0;
+            foreach (var (name, hold, scrabble) in ways)
+            {
+                IceFloor.WayGrip = hold;
+                Vector3 from = T.P(27f, 125f, 0f), way = (T.P(27f, 124f, 0f) - from).normalized;
+                var body = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(PawnPath), frame.TransformPoint(from + Vector3.up * 1f), Quaternion.LookRotation(frame.TransformDirection(way)));
+                var driver = body.GetComponentInChildren<ICharacterDriver>();
+                var pawn = body.GetComponentsInChildren<MonoBehaviour>().First(m => m.GetType().Name == "RagdollPawn");
+                var type = pawn.GetType();
+                type.GetField("FloorSlipFeetOn", Any).SetValue(null, scrabble);
+                var feel = type.GetProperty("PawnRushPhysics", Any);
+                if (feel != null) feel.SetValue(pawn, Activator.CreateInstance(feel.PropertyType));
+                else { var field = type.GetField("PawnRushPhysics", Any); field.SetValue(pawn, Activator.CreateInstance(field.FieldType)); }
+                var parts = (Rigidbody[])type.GetField("bodies", Any).GetValue(pawn);
+                var amount = type.GetProperty("SlipFeet", Any); var state = type.GetProperty("State", Any); var hop = type.GetProperty("HopsCaught", Any);
+                Vector3 At(int i) => frame.InverseTransformPoint(parts[i].position);
+                float Along() => Vector3.Dot(frame.InverseTransformDirection(parts[0].linearVelocity), way);
+                driver.SetCommand(default);
+                for (int i = 0; i < 90; i++) yield return null;
+                int hopsBefore = (int)hop.GetValue(pawn);
+                CharacterCommand Go(float sign) => new CharacterCommand { Move = frame.TransformDirection(way) * sign, Sprint = sign != 0f };
+                void Look(string tag, int i)
+                {
+                    if (name == "grip") return;
+                    var p = At(0);
+                    var side = Vector3.Cross(Vector3.up, way);
+                    Shot("skate_" + name + "_" + tag + "_" + i.ToString("00"), p + side * 1.5f + way * .5f + Vector3.up * .15f, p + Vector3.down * .22f, 45f);
+                    Shot("skate_" + name + "_" + tag + "_behind_" + i.ToString("00"), p - way * 2.4f + Vector3.up * 1f, p, 40f);
+                }
+                float full = -1f, low = 9f, high = -9f, stepSum = 0f; int stepN = 0; float top = 0f;
+                float lastSpread = 0f, turned = -1f, busy = 0f, wide = 0f; int crossings = 0, early = 0;
+                string amounts = "";
+                void Read(int i)
+                {
+                    if ((state.GetValue(pawn)?.ToString() ?? "") == "Ragdoll") fell++;
+                    float spread = Vector3.Dot(At(8) - At(10), way);
+                    stepSum += Mathf.Abs(spread); stepN++;
+                    if (spread * lastSpread < 0f) crossings++;
+                    lastSpread = spread;
+                    if (early < 42)
+                    {
+                        // the first 0.7 s from standing: how fast the feet go under the body, how far apart sideways
+                        early++;
+                        for (int f = 8; f <= 10; f += 2) busy += (parts[f].linearVelocity - parts[0].linearVelocity).magnitude * .5f / 42f;
+                        wide = Mathf.Max(wide, Mathf.Abs(Vector3.Dot(At(8) - At(10), Vector3.Cross(Vector3.up, way))));
+                    }
+                    low = Mathf.Min(low, At(0).y); high = Mathf.Max(high, At(0).y);
+                    if (i % 12 == 0) amounts += F((float)amount.GetValue(pawn)) + " ";
+                }
+                // from standing: 2.5 s of sprint
+                driver.SetCommand(Go(1f));
+                for (int i = 0; i < 150; i++)
+                {
+                    yield return null;
+                    Read(i);
+                    top = Mathf.Max(top, Along());
+                    if (full < 0f && Along() >= 3.2f) full = i / 60f;
+                    if (i >= 3 && i < 27 && i % 3 == 0) Look("start", i / 3 - 1);
+                    if (i == 120 || i == 128) Look("run", i);
+                }
+                int startCrossings = crossings;
+                // let go: how far it slides on
+                Vector3 let = At(0);
+                driver.SetCommand(default);
+                float slid = 0f;
+                for (int i = 0; i < 120; i++)
+                {
+                    yield return null;
+                    Read(i);
+                    slid = Vector3.Dot(At(0) - let, way);
+                    if (i >= 3 && i < 27 && i % 3 == 0) Look("stop", i / 3 - 1);
+                }
+                // up to speed again, then about turn
+                driver.SetCommand(Go(-1f));
+                for (int i = 0; i < 120; i++) { yield return null; Read(i); }
+                driver.SetCommand(Go(1f));
+                for (int i = 0; i < 90; i++)
+                {
+                    yield return null;
+                    Read(i);
+                    if (turned < 0f && Along() > 0f) turned = i / 60f;
+                    if (i >= 3 && i < 27 && i % 3 == 0) Look("turn", i / 3 - 1);
+                }
+                hops += (int)hop.GetValue(pawn) - hopsBefore;
+                busies.Add(busy);
+                starts.Add(full); stops.Add(slid); bobs.Add(high - low); tops.Add(top); steps.Add(stepSum / stepN);
+                Log("      " + name + ": 3.2 m/s after " + F(full) + " s, top " + F(top) + " m/s, slides on " + F(slid) + " m, turned about after " + F(turned) + " s; hips up and down " + F((high - low) * 100f)
+                    + " cm, the feet " + F(stepSum / stepN * 100f) + " cm apart along the way on average, passing each other " + startCrossings + " times in the first 2.5 s; in the first 0.7 s the feet go " + F(busy) + " m/s under the body, at most " + F(wide * 100f) + " cm apart sideways; scrabble every 0.2 s: " + amounts);
+                Object.Destroy(body);
+                yield return null;
+            }
+            IceFloor.WayGrip = grip;
+            Check("the ice way is a little more slippery", starts.All(s => s > 0f) && stops[2] > stops[0] * 1.1f && stops[2] < stops[0] * 1.6f, "slides on " + string.Join(" / ", stops.Select(s => F(s) + " m")) + " (before / new grip / with the scrabble)");
+            Check("the scrabble is in the feet only", Mathf.Abs(stops[2] - stops[1]) < .25f && Mathf.Abs(starts[2] - starts[1]) < .25f && tops[2] > tops[1] - .3f && bobs[2] < bobs[1] + .05f,
+                  "with against without: slide " + F(stops[2] - stops[1]) + " m, start " + F(starts[2] - starts[1]) + " s, top speed " + F(tops[2] - tops[1]) + " m/s, hips' travel " + F((bobs[2] - bobs[1]) * 100f) + " cm");
+            Check("the feet are plainly busier as it starts", busies[2] > busies[1] * 1.4f, string.Join(" / ", busies.Select(b => F(b) + " m/s")));
+            Check("nobody falls or hops of itself", fell == 0 && hops == 0, fell + " frames down, " + hops + " hops");
+        }
+
         static void FloeShot(string name, PondFloe floe)
         {
             var p = frame.InverseTransformPoint(floe.transform.position);
@@ -314,7 +767,7 @@ namespace ChessFight.PawnRush.Editor
         static IEnumerator Snow()
         {
             var snow = placed.GetComponentInChildren<RoyalIcePondSnow>();
-            Check("snow made", snow != null, snow != null ? RoyalIcePondSnow.Count.ToString("N0") + " grains" : "no RoyalIcePondSnow");
+            Check("snow made", snow != null, snow != null ? RoyalIcePondSnow.Count.ToString("N0") + " grains before the plough, " + RoyalIcePondSnow.Grains.ToString("N0") + " on the floor" : "no RoyalIcePondSnow");
             if (snow == null) yield break;
             var online = ObstacleClock.SceneOffset;
             ObstacleClock.UseOnlineSize(true);
@@ -332,11 +785,82 @@ namespace ChessFight.PawnRush.Editor
             Shot("snow_e_behind", cart - on * 3.4f + Vector3.up * 2.1f, cart + Vector3.down * .3f, 55f);
             Shot("snow_f_top", mid + V(0f, 16f, -5f), mid + V(0f, 3f, 0f), 48f);
             var n = snow.Measure();
-            Check("snow falls where it knocks", n.falling > 60000 && n.ploughed > 30000 && n.inTime > n.overEave * .7f,
-                  "falling " + n.falling + ", lying " + n.lying + ", ploughed " + n.ploughed + ", powder " + n.powder + "; past the eave at climbing height " + n.overEave + ", of them in the knocking sector " + n.inTime);
+            Check("snow goes over the eave where it knocks", n.ploughed > 15000 && n.inTime > n.overEave * .7f,
+                  "ploughed " + n.ploughed + ", powder " + n.powder + "; past the eave at climbing height " + n.overEave + ", of them in the knocking sector " + n.inTime);
+            Check("nothing falls from above, all of it a picture", snow.GetComponentsInChildren<Collider>(true).Length == 0 && n.highest < T.PavCrownTop + 2f, "highest grain " + F(n.highest) + " m over the ice (the roof's crown " + F(T.PavCrownTop) + "), no colliders");
+            // what drawing it takes, from behind someone on the roof (the best of three turns each) and from the floes
+            var drawn = snow.GetComponentsInChildren<Renderer>();
+            foreach (var (from, eye, to) in new[] { ("on the roof", mid + V(-5.6f, 5.4f, -3.4f), mid + V(0f, 3.6f, 0f)), ("from the floes", mid + V(-9f, 2.6f, -8f), mid + V(0f, 3f, 0f)) })
+            {
+                // with and without by turns, the middle of nine differences: the PC's own ups and downs fall out
+                float Takes(IEnumerable<Renderer> what)
+                {
+                    var more = new List<float>();
+                    for (int turn = 0; turn < 9; turn++)
+                    {
+                        float with = FrameTime(eye, to);
+                        foreach (var r in what) r.forceRenderingOff = true;
+                        more.Add(with - FrameTime(eye, to));
+                        foreach (var r in what) r.forceRenderingOff = false;
+                    }
+                    more.Sort();
+                    return more[more.Count / 2];
+                }
+                Log("      the pavilion's snow " + from + ": " + F(Takes(drawn)) + " ms of a frame of " + F(FrameTime(eye, to)) + " (1600 x 900)");
+                if (from == "on the roof") foreach (var one in drawn) Log("        of it " + one.name + ": " + F(Takes(new[] { one })) + " ms");
+            }
             Check("snow's cost", snow.Profile() < 2f, F(snow.Profile()) + " ms of the graphics card a frame (compute)");
             w = Wait(.12f); while (w.MoveNext()) yield return null;
             Shot("snow_c_eave_2", mid + T.Dir(a + 14f) * 10.5f + Vector3.up * 2.4f, mid + T.Dir(a + 5f) * 5f + Vector3.up * 2.4f, 50f);
+            // someone walks and runs round it: footprints, that come back
+            RoyalIcePondWorks.CheckEye = cam.transform;
+            Vector3 OnRoof(float deg, float r) => mid + T.Dir(deg) * r + Vector3.up * T.PavRoofY(r);
+            float start = T.SnowAngle(ObstacleClock.Now) - 130f;       // well before the cart, going the way it goes
+            var pawn = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(PawnPath), frame.TransformPoint(OnRoof(start, 2.3f) + Vector3.up * 1.1f), Quaternion.identity);
+            var driver = pawn.GetComponentInChildren<ICharacterDriver>();
+            var feet = driver as ILaunchable ?? pawn.GetComponentInChildren<ILaunchable>();
+            driver.SetCommand(default);
+            w = Wait(1f); while (w.MoveNext()) yield return null;
+            int stepsBefore = snow.Steps;
+            var path = new List<Vector3>();
+            // the trail 1.1 m behind it, from the side and from above
+            void Prints(string tag, Vector3 here)
+            {
+                var on = path.LastOrDefault(p => (p - here).magnitude > 1.1f);
+                if (on == Vector3.zero) on = path[0];
+                var o = V(on.x - mid.x, 0f, on.z - mid.z).normalized;
+                Shot("snow_i_prints_" + tag, on + o * 1.5f + Vector3.up * 1.0f, on, 55f);
+                Shot("snow_k_prints_" + tag + "_above", on + o * .5f + Vector3.up * 2.4f, on, 55f);
+            }
+            int walkShot = 0; float walked = 0f; var last = frame.InverseTransformPoint(feet.LaunchFrom); float at0 = Time.time;
+            while (Time.time - at0 < 4f)
+            {
+                var here = frame.InverseTransformPoint(feet.LaunchFrom);
+                var off = here - mid; off.y = 0f;
+                walked += V(here.x - last.x, 0f, here.z - last.z).magnitude; last = here;
+                path.Add(here);
+                if (path.Count > 5 && Time.time - at0 > 1.9f && walkShot == 0) { walkShot = 1; Prints("walk", here); }
+                float deg = Mathf.Atan2(off.z, off.x) * Mathf.Rad2Deg;
+                var go = (mid + T.Dir(deg - 28f) * 2.35f - here); go.y = 0f;
+                driver.SetCommand(new CharacterCommand { Move = frame.TransformDirection(go.normalized) * (Time.time - at0 < 2f ? .55f : 1f) });
+                yield return null;
+            }
+            driver.SetCommand(default);
+            float trod = snow.Trodden();
+            Check("walking leaves footprints", snow.Steps - stepsBefore >= 6 && trod > .15f, (snow.Steps - stepsBefore) + " steps over " + F(walked) + " m, " + F(trod) + " m² pressed");
+            var stood = frame.InverseTransformPoint(feet.LaunchFrom);
+            Shot("snow_g_prints_top", stood + V(0f, 4.2f, -.6f), stood, 50f);
+            var outw = V(stood.x - mid.x, 0f, stood.z - mid.z).normalized;
+            Shot("snow_h_prints_game", stood + outw * 3.6f + Vector3.up * 2.1f, stood - outw * .6f, 55f);
+            Prints("run", stood);
+            Shot("snow_j_prints_whole", mid + V(0f, 11f, -4f), mid + V(0f, 3.8f, 0f), 45f);
+            Object.Destroy(pawn);
+            yield return null;
+            w = Wait(12f); while (w.MoveNext()) yield return null;
+            float later = snow.Trodden();
+            w = Wait(9f); while (w.MoveNext()) yield return null;
+            float gone = snow.Trodden();
+            Check("the prints come back", later < trod && gone < .001f, F(trod) + " m² pressed, " + F(later) + " after 12 s, " + F(gone) + " after 21 s");
             ObstacleClock.SceneOffset = online;
         }
 
@@ -434,8 +958,23 @@ namespace ChessFight.PawnRush.Editor
                     Check("the drawn snow is the snow that carries", n.inBand > n.onRoof * .72f && n.toe > T.SlideToeR(T.SlideSince(ObstacleClock.Now, 0)) - 1.1f,
                           "moving cells " + n.onRoof + ", in the carrying band " + n.inBand + ", deepest " + F(n.deepest) + " m, drawn r " + F(n.toe) + " - " + F(n.tail) + ", band " + F(T.SlideToeR(u)) + " - " + F(T.SlideTailR(u))
                           + "; grains " + n.grains + ", lumps " + n.lumps + ", powder " + n.powder);
+                    int lives = n.grains + n.lumps + n.powder + n.afloat, drawn = slide.Drawn();
+                    Check("every living grain is drawn, no other", drawn == lives && lives > 50000, drawn + " drawn of " + lives + " living (" + RoyalIcePondSlide.Count.ToString("N0") + " in all)");
                 }
-                if (tag == "5_falls") Log("      drawing it, 1600 x 900 from the pond: " + F(DrawCost(slide.GetComponentsInChildren<Renderer>(), T.P(25f, 31f, 5.5f), Roof(5f, 46f, -1f))) + " ms of the graphics card");
+                if (tag == "4_edge" || tag == "5_falls")
+                {
+                    // what it takes from where it is widest, someone waiting beside it: with and without by turns, the middle of five
+                    Vector3 eye = Roof(9.6f, 44.6f, 2f), to = Roof(3.4f, 49f, .7f);
+                    var skin = slide.GetComponentsInChildren<Renderer>();
+                    float Takes(Action<bool> off)
+                    {
+                        var more = new List<float>();
+                        for (int turn = 0; turn < 5; turn++) { float with = FrameTime(eye, to); off(true); more.Add(with - FrameTime(eye, to)); off(false); }
+                        more.Sort();
+                        return more[2];
+                    }
+                    Log("      drawing it at " + F(u) + " s, 1600 x 900 from beside it: grains " + F(Takes(x => RoyalIcePondSlide.GrainsOff = x)) + " ms, snow " + F(Takes(x => { foreach (var r in skin) r.forceRenderingOff = x; })) + " ms of a frame of " + F(FrameTime(eye, to)));
+                }
             }
             float cost = slide.Profile();
             Check("avalanche's cost", cost < 2f, F(cost) + " ms of the graphics card a frame (compute)");
@@ -492,10 +1031,37 @@ namespace ChessFight.PawnRush.Editor
                 Shot("works_glaze_" + tag + "_near", Deck(-.9f, 1.3f, 7.4f), Deck(.2f, 0f, 4.4f), 55f);
                 Shot("works_glaze_" + tag + "_side", Deck(-8f, 1.6f, 8f), Deck(0f, -.4f, 4f), 50f);
             }
-            foreach (var (u, tag) in new[] { (.75, "1_wave"), (1.55, "2_freezes"), (3.3, "3_ice"), (4.35, "4_breaks"), (4.75, "5_thrown"), (7.5, "6_sand") })
+            // 12-25, the user: "얼음은 오른쪽 모래는 왼쪽에 배치해주고 얼음이 나오는 구멍 모래가 덮히는 연출 디테일 살려서"
+            Vector3 iceAt = bridge.transform.InverseTransformPoint(bridge.SprayCart.position), sandAt = bridge.transform.InverseTransformPoint(bridge.SandCart.position);
+            Check("the ice cart runs on the right of the bridge, the sand cart on the left", iceAt.x > T.BridgeW * .5f && sandAt.x < -T.BridgeW * .5f, "x " + F(iceAt.x) + " and " + F(sandAt.x) + " m");
+            string[] moving = { "ip_z3_ice_flap (model)", "ip_z3_sand_hopper (model)", "ip_z3_sand_gate (model)", "ip_z3_sand_load (model)", "ip_z3_sand_disc (model)" };
+            var hung = bridge.GetComponentsInChildren<Transform>(true).Select(t => t.name).ToArray();
+            Check("the carts' moving parts hang on them", moving.All(m => hung.Contains(m)), string.Join(", ", moving.Where(m => !hung.Contains(m)).DefaultIfEmpty("all five")));
+            // the mouth and the chute from the deck, close: `d` = the cart's metres under the crown then
+            void Mouth(string tag, float d)
+            {
+                Shot("works_mouth_" + tag, Deck(.35f, .95f, d + 1.7f), Deck(2.1f, .45f, d + .05f), 50f);
+                Shot("works_mouth_" + tag + "_front", Deck(-.6f, .55f, d + .55f), Deck(2.3f, .55f, d + .05f), 42f);
+            }
+            void Chute(string tag, float d)
+            {
+                Shot("works_chute_" + tag, Deck(-.35f, 1.1f, d + 1.7f), Deck(-2.2f, .42f, d + .05f), 50f);
+                Shot("works_chute_" + tag + "_front", Deck(.7f, .7f, d + .6f), Deck(-2.3f, .5f, d + .05f), 42f);
+            }
+            foreach (var (u, tag, ice, sandy) in new[] { (.06, "0_opens", true, false), (.50, "1_pours", true, false), (1.02, "2_pours", true, false), (1.75, "3_shut", true, false),
+                                                         (3.45, "4_ready", false, true), (3.72, "5_tips", false, true), (4.20, "6_strews", false, true), (4.65, "7_strews", false, true), (8.75, "8_ready", true, false) })
+            {
+                var w = UntilOf(u, T.GlazeCycle); while (w.MoveNext()) yield return null;
+                if (ice) Mouth(tag, T.CartAt(u, T.SheetV));
+                if (sandy) Chute(tag, T.CartAt(T.Mod(u - T.GlazeHold, T.GlazeCycle), T.SandV));
+                if (tag == "2_pours" || tag == "6_strews") Check("the pour is drawn while the cart runs (" + tag + ")", works.PourMade && works.PourDrawn, "u " + F((float)u));
+            }
+            foreach (var (u, tag) in new[] { (.75, "1_wave"), (1.55, "2_freezes"), (3.3, "3_ice"), (3.9, "4_breaks0"), (4.35, "4_breaks"), (4.75, "5_thrown"), (5.4, "5_thrown2"), (7.5, "6_sand") })
             {
                 var w = UntilOf(u, T.GlazeCycle); while (w.MoveNext()) yield return null;
                 Bridge(tag);
+                if (tag == "1_wave" || tag == "4_breaks")
+                    Log("      the pour alone (" + tag + "): " + F(DrawCost(bridge.GetComponentsInChildren<Renderer>().Where(r => r.name == "IP glaze (slush and sand from the carts)").ToArray(), Deck(-1.3f, 2.1f, 10.4f), Deck(.4f, .2f, 4f))) + " ms");
                 if (tag == "4_breaks") Log("      grains alive " + works.LiveBits() + "; drawing them and the glaze " + F(DrawCost(works.GetComponentsInChildren<Renderer>().Concat(bridge.GetComponentsInChildren<Renderer>().Where(r => r.name.StartsWith("IP glaze ("))).ToArray(), Deck(-1.3f, 2.1f, 10.4f), Deck(.4f, .2f, 4f))) + " ms");
             }
             // the judgment is what is drawn: a pawn is washed down by the wave and slid by the ice, not on the sand - both clocks
@@ -604,6 +1170,17 @@ namespace ChessFight.PawnRush.Editor
         // Milliseconds these renderers add to a frame seen from `eye` (12 frames with, 12 without, waited for).
         static float DrawCost(Renderer[] what, Vector3 eye, Vector3 target)
         {
+            float with = FrameTime(eye, target);
+            var on = what.Where(r => r.enabled).ToArray();
+            foreach (var r in on) r.enabled = false;
+            float without = FrameTime(eye, target);
+            foreach (var r in on) r.enabled = true;
+            return with - without;
+        }
+
+        // Milliseconds of a frame seen from `eye`: the best of 12, waited for.
+        static float FrameTime(Vector3 eye, Vector3 target)
+        {
             cam.transform.position = frame.TransformPoint(eye);
             cam.transform.rotation = Quaternion.LookRotation(frame.TransformPoint(target) - frame.TransformPoint(eye), Vector3.up);
             var texture = new RenderTexture(1600, 900, 24, RenderTextureFormat.ARGB32);
@@ -623,16 +1200,16 @@ namespace ChessFight.PawnRush.Editor
                 }
                 return best;
             }
-            float with = Run();
-            var on = what.Where(r => r.enabled).ToArray();
-            foreach (var r in on) r.enabled = false;
-            float without = Run();
-            foreach (var r in on) r.enabled = true;
+            float took = Run();
             texture.Release();
             Object.DestroyImmediate(texture);
             Object.DestroyImmediate(one);
-            return with - without;
+            return took;
         }
+
+        // `measure`: the last picture's brightness (0 to 255) and how much of it is burnt white (0 to 1)
+        static bool measure;
+        static float mean, white;
 
         static void Shot(string name, Vector3 eye, Vector3 target, float fieldOfView)
         {
@@ -651,6 +1228,18 @@ namespace ChessFight.PawnRush.Editor
             var picture = new Texture2D(width, height, TextureFormat.RGB24, false);
             picture.ReadPixels(new Rect(0f, 0f, width, height), 0, 0);
             picture.Apply();
+            if (measure)
+            {
+                double sum = 0; int burnt = 0;
+                var dots = picture.GetPixels32();
+                foreach (var d in dots)
+                {
+                    sum += .2126 * d.r + .7152 * d.g + .0722 * d.b;
+                    if (d.r >= 250 && d.g >= 250 && d.b >= 250) burnt++;
+                }
+                mean = (float)(sum / dots.Length);
+                white = (float)burnt / dots.Length;
+            }
             File.WriteAllBytes(Path.Combine(Folder, name + ".jpg"), picture.EncodeToJPG(92));
             RenderTexture.active = before;
             Object.DestroyImmediate(picture);

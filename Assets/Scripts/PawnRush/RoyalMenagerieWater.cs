@@ -116,6 +116,8 @@ namespace ChessFight.PawnRush
         bool seeding;
         Vector4 sunOS = new Vector4(.3f, .9f, .3f, 1f), sunShift;
         Vector4 burst;
+        public int Bursts { get; private set; }            // pawns that fell in, and how strong their splashes were together (the online check)
+        public float BurstStrength { get; private set; }
         float burstBody;
         readonly Collider[] hits = new Collider[256];
         readonly HashSet<int> counted = new HashSet<int>();
@@ -1177,8 +1179,12 @@ namespace ChessFight.PawnRush
                 {
                     var rb = col.attachedRigidbody;
                     if (!MaySplash(id)) continue;
-                    float down = rb != null && !rb.isKinematic ? -rb.linearVelocity.y : 6f;
+                    // (a client's pawns are drawn, not simulated: how fast one falls in is measured, 12-26)
+                    float down = rb != null && !rb.isKinematic ? -rb.linearVelocity.y : -IcePondSpeeds.Of(driver).y;
+                    if (rb == null || rb.isKinematic && down <= 0f) down = 6f;
+                    Bursts++;
                     burst = new Vector4(at.x, body.level, at.z, Mathf.Clamp(down / 6f, .55f, 1.5f));
+                    BurstStrength += burst.w;
                     burstBody = isPond ? 1f : 0f;
                     AddKick(body, at.x, at.z, Mathf.Max(r, .45f), -.025f * burst.w);
                 }

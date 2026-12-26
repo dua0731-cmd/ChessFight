@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using ChessFight.Game;
 using ChessFight.Gameplay;
 using UnityEngine;
@@ -82,25 +83,31 @@ namespace ChessFight.PawnRush
     // The avalanche's pictures: the snow lying on the drift and the roof as a field on the graphics card (IP_Slide.compute
     // "Surface", drawn by IP_SlideCover.shader with the curtain that falls over the edge), Count grains, lumps and powder
     // that come off it ("Slide", drawn by the pavilion snow's IP_Snow.shader), the log wedge, a rumble of the camera near
-    // it. All of it is worked out from the obstacle clock; the solved pond takes the fall (RoyalIcePondWater.SlideSplash).
+    // it. 12-26 ("연출은 거의 그대로 두고 프레임 드랍 막아줘"): only the living grains are drawn, by a list the graphics card makes
+    // (an indirect draw a camera, Before), the falling curtain only while something falls, the noise of both read from a tile. All of it is worked out from the obstacle clock; the solved pond takes the fall (RoyalIcePondWater.SlideSplash).
     [DisallowMultipleComponent]
     public sealed class RoyalIcePondSlide : MonoBehaviour
     {
         public const int Count = 180_000;
         public const float FarAway = 130f, LongestFrame = 1f / 20f;
-        const int Stride = 48, FieldW = 336, FieldH = 224, Cols = 280, RowsR = 190, FallCols = 200, FallRows = 48;
+        const int Stride = 48, FieldW = 336, FieldH = 224, Cols = 280, RowsR = 190, FallCols = 200, FallRows = 48, GrainSide = 512;
         const float S0 = -.45f, S1 = 18.25f, R0 = 43f, R1 = 55.7f;
+        const float FallFrom = 1.2f;       // s after a lane let go: nothing of it is over the roof's edge before
         const string Folder = "RoyalIcePond/Fx/";
         public static bool On = true;
         public static bool RunUnseen;      // the checks: run whether or not a camera sees it
+        public static bool GrainsOff;      // the checks: what drawing them takes
 
         ComputeShader cs;
-        ComputeBuffer flakes;
-        RenderTexture field;
+        ComputeBuffer flakes, bits, starts, alive;
+        GraphicsBuffer corners, args;
+        RenderTexture field, grain;
         Material snow, dots;
-        Mesh coverMesh, dotsMesh, wedgeMesh;
-        MeshRenderer cover, grains;
-        int kSurface, kSlide;
+        Mesh coverMesh, fallMesh, wedgeMesh;
+        MeshRenderer cover, falling;
+        Bounds all;
+        bool far;
+        int kSurface, kSlide, kSum, kPack, kGrain;
         uint frame;
 
         public static RoyalIcePondSlide Make(RoyalIcePondDressing dressing, Transform at)
@@ -115,7 +122,8 @@ namespace ChessFight.PawnRush
             var spots = Resources.Load<Shader>(Folder + "IP_Snow");
             if (compute == null || lying == null || spots == null || !lying.isSupported || !spots.isSupported ||
                 !compute.HasKernel("Surface") || !compute.IsSupported(compute.FindKernel("Surface")) ||
-                !compute.HasKernel("Slide") || !compute.IsSupported(compute.FindKernel("Slide")))
+                !SystemInfo.supportsIndirectArgumentsBuffer ||
+                new[] { "Slide", "Sum", "Pack", "Grain" }.Any(k => !compute.HasKernel(k) || !compute.IsSupported(compute.FindKernel(k))))
             {
                 Debug.LogWarning("[왕실 얼음 연못 눈사태] Resources/" + Folder + " 셰이더가 없거나 안 됨: 눈사태가 보이지 않음");
                 return null;
@@ -134,6 +142,9 @@ namespace ChessFight.PawnRush
             cs = Instantiate(compute);
             kSurface = cs.FindKernel("Surface");
             kSlide = cs.FindKernel("Slide");
+            kSum = cs.FindKernel("Sum");
+            kPack = cs.FindKernel("Pack");
+            kGrain = cs.FindKernel("Grain");
             field = new RenderTexture(FieldW, FieldH, 0, RenderTextureFormat.ARGBHalf, RenderTextureReadWrite.Linear)
             {
                 name = "IP avalanche field", enableRandomWrite = true, filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp,
@@ -141,6 +152,26 @@ namespace ChessFight.PawnRush
             field.Create();
             flakes = new ComputeBuffer(Count, Stride);
             flakes.SetData(new float[Count * Stride / 4]);
+            const int groups = (Count + 255) / 256;
+            bits = new ComputeBuffer(groups * 8, 4);
+            starts = new ComputeBuffer(groups, 4);
+            alive = new ComputeBuffer(Count, 4);
+            args = new GraphicsBuffer(GraphicsBuffer.Target.IndirectArguments, 5, 4);
+            args.SetData(new uint[5]);
+            corners = new GraphicsBuffer(GraphicsBuffer.Target.Index, Count * 6, 4);
+            var idx = new int[Count * 6];
+            for (int p = 0, k = 0; p < Count; p++)
+            {
+                int a = p * 4;
+                idx[k++] = a; idx[k++] = a + 2; idx[k++] = a + 1;
+                idx[k++] = a + 1; idx[k++] = a + 2; idx[k++] = a + 3;
+            }
+            corners.SetData(idx);
+            grain = new RenderTexture(GrainSide, GrainSide, 0, RenderTextureFormat.ARGBHalf, RenderTextureReadWrite.Linear)
+            {
+                name = "IP avalanche noise", enableRandomWrite = true, useMipMap = true, autoGenerateMips = false, filterMode = FilterMode.Trilinear, wrapMode = TextureWrapMode.Repeat,
+            };
+            Grain();
             snow = new Material(lying) { name = "IP avalanche snow" };
             if (library != null)
             {
@@ -152,18 +183,32 @@ namespace ChessFight.PawnRush
                 snow.SetColor("_BaseColor", library.GetColor("_BaseColor"));
             }
             snow.SetTexture("_FieldNow", field);
+            snow.SetTexture("_Grain", grain);
             dots = new Material(spots) { name = "IP avalanche grains", renderQueue = (int)RenderQueue.Transparent + 23 };
+            dots.EnableKeyword("IP_PACKED");
             dots.SetBuffer("_Flakes", flakes);
+            dots.SetBuffer("_Alive", alive);
+            dots.SetTexture("_Grain", grain);
+            dots.SetTexture("_FieldNow", field);
             dots.SetFloat("_Puff", .24f);
             dots.SetFloat("_PuffGrow", 3.2f);
             var mid = T.Dir(T.VaultMid);
-            var all = new Bounds(mid * 44f + Vector3.up * 5.4f, new Vector3(34f, 13.5f, 34f));
+            all = new Bounds(mid * 44f + Vector3.up * 5.4f, new Vector3(34f, 13.5f, 34f));
             coverMesh = CoverMesh(all);
-            dotsMesh = RoyalIcePondSaws.Quads(Count, all, "IP avalanche grains");
+            fallMesh = FallMesh(all);
             cover = Child("IP avalanche snow", coverMesh, snow, ShadowCastingMode.On);
-            grains = Child("IP avalanche grains", dotsMesh, dots, ShadowCastingMode.Off);
+            falling = Child("IP avalanche snow falling", fallMesh, snow, ShadowCastingMode.On);
             Drive();
             Run(1f / 60f);
+        }
+
+        // the noise's tile (again if the graphics card lost it)
+        void Grain()
+        {
+            grain.Create();
+            cs.SetTexture(kGrain, "_GrainOut", grain, 0);
+            cs.Dispatch(kGrain, GrainSide / 8, GrainSide / 8, 1);
+            grain.GenerateMips();
         }
 
         MeshRenderer Child(string label, Mesh mesh, Material material, ShadowCastingMode shadows)
@@ -179,7 +224,28 @@ namespace ChessFight.PawnRush
             return r;
         }
 
-        // x: metres along the roof, z: metres from the pond's middle; y 0 the snow, -1 its skirt, 1 - 2 the fall past the edge
+        static void Sheet(List<int> t, int at, int across, int up)
+        {
+            for (int j = 0; j + 1 < up; j++)
+                for (int i = 0; i + 1 < across; i++)
+                {
+                    int p = at + j * across + i, q = p + across;
+                    t.Add(p); t.Add(p + 1); t.Add(q);
+                    t.Add(q); t.Add(p + 1); t.Add(q + 1);
+                }
+        }
+
+        static Mesh Made(string label, List<Vector3> v, List<int> t, Bounds all)
+        {
+            var m = new Mesh { name = label, indexFormat = IndexFormat.UInt32 };
+            m.SetVertices(v);
+            m.SetTriangles(t, 0, false);
+            m.bounds = all;
+            m.UploadMeshData(true);
+            return m;
+        }
+
+        // x: metres along the roof, z: metres from the pond's middle; y 0 the snow, -1 its skirt (1 - 2 the fall past the edge)
         static Mesh CoverMesh(Bounds all)
         {
             var v = new List<Vector3>();
@@ -192,31 +258,23 @@ namespace ChessFight.PawnRush
                     float x = Mathf.Lerp(S0, S1, Mathf.Clamp(i - 1, 0, Cols - 1) / (Cols - 1f)), z = Mathf.Lerp(R0, R1, Mathf.Clamp(j - 1, 0, RowsR - 1) / (RowsR - 1f));
                     v.Add(new Vector3(x, rim ? -1f : 0f, z));
                 }
-            void Sheet(int at, int across, int up)
-            {
-                for (int j = 0; j + 1 < up; j++)
-                    for (int i = 0; i + 1 < across; i++)
-                    {
-                        int p = at + j * across + i, q = p + across;
-                        t.Add(p); t.Add(p + 1); t.Add(q);
-                        t.Add(q); t.Add(p + 1); t.Add(q + 1);
-                    }
-            }
-            Sheet(0, w, h);
+            Sheet(t, 0, w, h);
+            return Made("IP avalanche snow", v, t, all);
+        }
+
+        static Mesh FallMesh(Bounds all)
+        {
+            var v = new List<Vector3>();
+            var t = new List<int>();
             for (int lane = 0; lane < T.SlideS0.Length; lane++)
             {
                 int at = v.Count, across = FallCols / 2;
                 for (int j = 0; j < FallRows; j++)
                     for (int i = 0; i < across; i++)
                         v.Add(new Vector3(Mathf.Lerp(T.SlideS0[lane] - .2f, T.SlideS1[lane] + .2f, i / (across - 1f)), 1f + j / (FallRows - 1f), R0));
-                Sheet(at, across, FallRows);
+                Sheet(t, at, across, FallRows);
             }
-            var m = new Mesh { name = "IP avalanche snow", indexFormat = IndexFormat.UInt32 };
-            m.SetVertices(v);
-            m.SetTriangles(t, 0, false);
-            m.bounds = all;
-            m.UploadMeshData(true);
-            return m;
+            return Made("IP avalanche snow falling", v, t, all);
         }
 
         // The wedge that parts the snow: upright logs along the grey pieces, their tops cut to points, a rail behind them.
@@ -295,6 +353,7 @@ namespace ChessFight.PawnRush
             var run = new Vector4(T.SlidePull, T.SlideSpeed, T.SlideToe0, T.SlideTail0);
             var more = new Vector4(T.SlideLag, T.BankRun, T.VaultA0 * Mathf.Deg2Rad, T.SlideCycle);
             snow.SetVector("_SlideU", u); snow.SetVector("_SlideLane", lane); snow.SetVector("_SlideRun", run); snow.SetVector("_SlideMore", more);
+            dots.SetVector("_SlideU", u); dots.SetVector("_SlideLane", lane); dots.SetVector("_SlideRun", run); dots.SetVector("_SlideMore", more);
             cs.SetVector("_SlideU", u); cs.SetVector("_SlideLane", lane); cs.SetVector("_SlideRun", run); cs.SetVector("_SlideMore", more);
         }
 
@@ -307,21 +366,36 @@ namespace ChessFight.PawnRush
             cs.SetInt("_Frame", (int)(frame++ & 0xFFFFFF));
             cs.SetFloat("_FrameDt", dt);
             cs.SetTexture(kSlide, "_FieldNow", field);
+            const int groups = (Count + 255) / 256;
             cs.SetBuffer(kSlide, "_Flakes", flakes);
-            cs.Dispatch(kSlide, (Count + 255) / 256, 1, 1);
+            cs.SetBuffer(kSlide, "_Bits", bits);
+            cs.SetBuffer(kSlide, "_Starts", starts);
+            cs.Dispatch(kSlide, groups, 1, 1);
+            cs.SetBuffer(kSum, "_Starts", starts);
+            cs.SetBuffer(kSum, "_Args", args);
+            cs.Dispatch(kSum, 1, 1, 1);
+            cs.SetBuffer(kPack, "_Bits", bits);
+            cs.SetBuffer(kPack, "_Starts", starts);
+            cs.SetBuffer(kPack, "_Alive", alive);
+            cs.Dispatch(kPack, groups, 1, 1);
         }
 
         void LateUpdate()
         {
             Drive();
+            double now = ObstacleClock.Now;
+            // the curtain: from the toe's lobes passing the edge until the last of it is in the water
+            bool falls = false;
+            for (int lane = 0; lane < T.SlideS0.Length; lane++) { float u = T.SlideSince(now, lane); falls |= u > FallFrom && u < T.SlideOver + T.SlideFall; }
+            if (falling.enabled != falls) falling.enabled = falls;
+            if (!grain.IsCreated()) Grain();
             float dt = Mathf.Min(Time.deltaTime, LongestFrame);
             if (dt <= 0f) return;
             if (!RunUnseen)
             {
-                if (!cover.isVisible && !grains.isVisible) return;
+                if (!cover.isVisible) return;
                 var eye = Camera.main;
-                bool far = eye != null && (eye.transform.position - transform.TransformPoint(T.Dir(T.VaultMid) * 47f)).sqrMagnitude > FarAway * FarAway;
-                if (grains.enabled == far) grains.enabled = !far;
+                far = eye != null && (eye.transform.position - transform.TransformPoint(T.Dir(T.VaultMid) * 47f)).sqrMagnitude > FarAway * FarAway;
             }
             Run(dt);
         }
@@ -334,6 +408,19 @@ namespace ChessFight.PawnRush
             float u = T.SlideSince(now, lane), left = T.SlideCycle - u;
             if (left < T.SlideWarn) { float w = 1f - left / T.SlideWarn; return .22f * w * w; }
             return u < 3.6f ? Mathf.Lerp(.22f, 1f, T.Ease(u / .5f)) * (1f - T.Ease((u - 2.2f) / 1.4f)) : 0f;
+        }
+
+        // the living grains, for this camera's picture
+        void Grains(Camera cam)
+        {
+            if (dots == null || far || GrainsOff || cam.cameraType == CameraType.Preview || (cam.cullingMask & 1 << gameObject.layer) == 0) return;
+            var to = transform.localToWorldMatrix;
+            dots.SetMatrix("_SlideAt", to);
+            Graphics.RenderPrimitivesIndexedIndirect(new RenderParams(dots)
+            {
+                camera = cam, layer = gameObject.layer, shadowCastingMode = ShadowCastingMode.Off, receiveShadows = true,
+                worldBounds = GeometryUtility.CalculateBounds(new[] { all.min, all.max, new Vector3(all.min.x, all.min.y, all.max.z), new Vector3(all.max.x, all.max.y, all.min.z) }, to),
+            }, MeshTopology.Triangles, corners, args);
         }
 
         const float ShakeMost = .055f, ShakeReach = 30f;
@@ -355,6 +442,7 @@ namespace ChessFight.PawnRush
         // The game camera, only while it draws (put back after): its own follow never sees it. 화면 흔들림 scales it.
         void Before(ScriptableRenderContext context, Camera cam)
         {
+            Grains(cam);
             if (cam.cameraType != CameraType.Game || cam != Camera.main) return;
             double now = ObstacleClock.Now;
             float most = 0f;
@@ -419,6 +507,14 @@ namespace ChessFight.PawnRush
             return n;
         }
 
+        // How many grains the graphics card is told to draw: all that live, no more.
+        public int Drawn()
+        {
+            var a = new uint[5];
+            args.GetData(a);
+            return (int)(a[0] / 6);
+        }
+
         // GPU milliseconds a frame of the compute shader (the checks): 20 runs, waited for.
         public float Profile()
         {
@@ -432,9 +528,10 @@ namespace ChessFight.PawnRush
 
         void OnDestroy()
         {
-            flakes?.Release();
+            flakes?.Release(); bits?.Release(); starts?.Release(); alive?.Release(); corners?.Release(); args?.Release();
             if (field != null) field.Release();
-            foreach (Object o in new Object[] { cs, field, snow, dots, coverMesh, dotsMesh, wedgeMesh }) if (o != null) Destroy(o);
+            if (grain != null) grain.Release();
+            foreach (Object o in new Object[] { cs, field, grain, snow, dots, coverMesh, fallMesh, wedgeMesh }) if (o != null) Destroy(o);
         }
     }
 }

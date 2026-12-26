@@ -2,6 +2,8 @@
 // 붙잡히게 하면 좋을 듯"). A simulation, nobody ran it: the device (HuntingElephant, RoyalMenagerieTimes.Elephants.cs) copied by
 // hand and guessed pawns nearer a player than menagerie_elephants.py's: 22 m/s^2 legs, 8 s of stamina, most holding sprint
 // (3.6 m/s), on the decals' way, straight from gate to gate or along a fence. Change a number there, change it here.
+// 2026-12-25: this is the device as it was on 12-23. Since then its walk is another (Steer, WakeT, StopGap, RestIn 55, the
+// rests), and bench/ (xc.sh) measures the real sources instead of a copy: use that for the catch rate now.
 //   dotnet run rm_elephant_difficulty.cs                       the 12-22 device and the new one side by side
 //   dotnet run rm_elephant_difficulty.cs -- homeIn=.7 / homeIn=2.3 dodge=4    the new one with other numbers, a set after each /
 using System.Globalization;

@@ -15,7 +15,7 @@ void Works(uint3 id : SV_DispatchThreadID)
     float dt = _FrameDt;
     P.age += dt;
     float ground = P.ground.x + P.ground.y * P.p.x + P.ground.z * P.p.z;
-    bool air = P.kind > 0.5 && P.kind < 1.5 || P.kind > 3.5;
+    bool air = IP_Cloud(P.kind);
     if (air)
     {
         float t = _Time_ * 1.2 + P.seed * 40;
@@ -29,7 +29,7 @@ void Works(uint3 id : SV_DispatchThreadID)
     }
     if (P.rest > 0.5 && P.rest < 1.5) { _Bits[id.x] = P; return; }
     P.v.y -= 9.81 * dt;
-    P.v.xz += (_Wind.xz - P.v.xz) * saturate((P.kind > 2.5 ? 1.0 / (1 + P.size * 90) : 0.12) * dt);
+    P.v.xz += (_Wind.xz - P.v.xz) * saturate((P.kind > 2.5 && P.kind < 4.5 ? 1.0 / (1 + P.size * 90) : 0.12) * dt);
     P.p += P.v * dt;
     if (P.p.y < ground)
     {

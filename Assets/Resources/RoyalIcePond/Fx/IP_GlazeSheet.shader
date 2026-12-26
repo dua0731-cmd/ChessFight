@@ -37,7 +37,7 @@ Shader "ChessFight/Royal Ice Pond Glaze"
                 h = Top(p);
                 float m = Behind(p);
                 // the crest hangs over
-                float lean = Grit(p.y) > 0 ? 0 : 0.55 * saturate((h - 0.10) * 5) * saturate(h - 0.05) * step(0, m);
+                float lean = Grit(p) > 0 ? 0 : 0.55 * saturate((h - 0.10) * 5) * saturate(h - 0.05) * step(0, m);
                 return OnDeck(p + float2(0, lean), h);
             }
             Varyings vert (float4 v : POSITION)
@@ -53,10 +53,37 @@ Shader "ChessFight/Royal Ice Pond Glaze"
                 o.h = float2(h, ComputeFogFactor(o.positionCS.z));
                 return o;
             }
+            // 12-25: strewn grit, about -0.5 - 0.5. One lattice of noise 1.6 cm apart lay square to the bridge and read as woven
+            // cloth: three sizes now, each turned its own way and pushed about by a slower one, each gone before a pixel
+            // is as wide as its grains.
+            float2 Turned(float2 p) { return float2(0.80 * p.x + 0.60 * p.y, 0.80 * p.y - 0.60 * p.x); }
+            float Strewn(float2 p, float px)
+            {
+                p += (float2(GN(p * 7.3 + 2), GN(p * 7.3 + 41)) - 0.5) * 0.09;
+                float2 a = Turned(p), b = float2(0.35 * p.x - 0.94 * p.y, 0.94 * p.x + 0.35 * p.y);
+                float3 keep = saturate(1.5 - px * float3(19, 43, 96) * 1.4);
+                return (GN(a * 19) - 0.5) * 0.38 * keep.x + (GN(b * 43 + 9) - 0.5) * 0.36 * keep.y + (GN(a * 96 + b * 5) - 0.5) * 0.34 * keep.z;
+            }
+            // broken ice strewn about: how far outside the nearest splinter a spot is (m x the scale; < 0 inside) and its number
+            float2 Splinter(float2 p)
+            {
+                float2 c = floor(p); float best = 9, id = 0;
+                [loop] for (int j = -1; j <= 1; j++) [loop] for (int i = -1; i <= 1; i++)
+                {
+                    float2 at = c + float2(i, j); float h = GH(at), k = GH(at + 31.7), e, f;
+                    if (h < 0.62) continue;
+                    float2 d = p - at - 0.2 - 0.6 * float2(k, GH(at + 17.3));
+                    sincos(k * 40, e, f);
+                    d = float2(d.x * f + d.y * e, d.y * f - d.x * e);
+                    float big = 0.10 + 0.17 * frac(h * 37), o = max(max(abs(d.x) + d.y * 0.5, abs(d.y) * (1.5 + 1.8 * k)), -d.x * 0.8 - d.y * 1.4) - big;
+                    if (o < best) { best = o; id = h; }
+                }
+                return float2(best, id);
+            }
             half4 frag (Varyings i) : SV_Target
             {
                 float2 p = i.p;
-                float m = Behind(p), g = Grit(p.y);
+                float m = Behind(p), g = Grit(p);
                 bool sandy = m < 0 || g > 0;
                 float edge = 1 - smoothstep(1.86, 1.95, abs(p.x) + (GN(float2(p.y * 3.1, p.x > 0 ? 2 : 7)) - 0.5) * 0.14);
                 clip(edge - 0.02);
@@ -67,15 +94,42 @@ Shader "ChessFight/Royal Ice Pond Glaze"
                 half3 c; float a;
                 if (sandy)
                 {
-                    float age = g > 0 ? g : _Glaze.x + _Deck.z - _Glaze.z - p.y / _Glaze.w;
+                    float age = SandAge(p);
                     float worn = saturate(age / _Deck.z);
+                    float2 dx = ddx(p), dy = ddy(p);
+                    float px = max(length(dx), length(dy));
                     float patch_ = GN(p * 1.9) * 0.55 + GN(p * 5.3 + 7) * 0.30 + GN(p * 17 + 3) * 0.15;
-                    float grain = GH(floor(p * 150)), fine = GN(p * 62);
-                    a = smoothstep(0.20 + 0.16 * worn, 0.36 + 0.16 * worn, patch_ + (fine - 0.5) * 0.30) * edge;
-                    float2 slope = float2(GN(p * 62 + float2(0.5, 0)) - fine, GN(p * 62 + float2(0, 0.5)) - fine) * 0.55 + float2(0, 0.10 * GN(p * 0.9 + 21) * cos(p.y * 27 + 11 * GN(p * float2(0.9, 0.6)) + 2.5 * GN(p * 4)));
+                    float fine = Strewn(p, px);
+                    // grains one by one where they can be told apart, their mean beyond
+                    float grain = lerp(0.5, GH(floor(Turned(p + fine * 0.01) * 170)), saturate(1.6 - px * 170));
+                    // it lies thin at a drift's edge: single grains and small clumps on the bare stone, not a mesh
+                    // 12-25: fresh, it covers everything; the feet and the wind wear it to drifts only towards the cycle's end
+                    float bare = lerp(-0.45, 0.30, smoothstep(0.10, 0.62, worn));
+                    a = smoothstep(bare, bare + 0.18, patch_ + fine * 0.34 + (grain - 0.5) * 0.10) * edge;
+                    const float e = 0.006;
+                    float2 slope = float2(Strewn(p + float2(e, 0), px) - fine, Strewn(p + float2(0, e), px) - fine) * 1.1 + float2(0, 0.10 * GN(p * 0.9 + 21) * cos(p.y * 27 + 11 * GN(p * float2(0.9, 0.6)) + 2.5 * GN(p * 4)));
+                    // the bank rolls: its face crumbles, small lumps run down it
+                    float rolls = exp(-age * 3.2);
+                    float2 tumbling = p * float2(13, 9) + float2(0, _Glaze.x * 9);
+                    slope += float2(GN(tumbling + float2(0.3, 0)) - GN(tumbling - float2(0.3, 0)), GN(tumbling + float2(0, 0.3)) - GN(tumbling - float2(0, 0.3))) * 0.75 * rolls;
                     float3 n = normalize(N0 - X * slope.x + Z * slope.y);
-                    half3 base = _SandColor.rgb * (0.78 + 0.36 * grain) * (0.86 + 0.24 * patch_);
-                    c = base * (SampleSH(n) + sun.color * saturate(dot(n, sun.direction)) * sun.shadowAttenuation);
+                    // damp where it has just come over the ice, dry again in a second and a half
+                    float damp = exp(-age * 1.6);
+                    half3 base = _SandColor.rgb * (0.80 + 0.32 * grain + 0.22 * fine) * (0.86 + 0.24 * patch_) * lerp(1, half3(0.84, 0.80, 0.76), damp * 0.8);
+                    // splinters of the ice it broke, lying in it till they melt
+                    float2 chip2 = age < 3 ? Splinter(p * float2(6.5, 6) + 13) : float2(9, 0);
+                    float3 chip = float3(chip2.x, 0, chip2.y);
+                    // (each goes under in its own time: it shrinks into the sand)
+                    float left = smoothstep(0.012, -0.012, chip.x + 0.30 * smoothstep(0.5 + 1.2 * frac(chip.z * 31), 1.5 + 1.4 * frac(chip.z * 31), age)) * saturate(age * 6);
+                    // (loose sand on the roll hands the light on between its grains: its steep face is brown, not charcoal)
+                    float loose = exp(-age * 1.3), face = dot(n, sun.direction);
+                    half3 light = SampleSH(n) * lerp(1, half3(1.16, 1.0, 0.82), loose)
+                                + sun.color * lerp(saturate(face), saturate(face * 0.65 + 0.35), loose) * lerp(sun.shadowAttenuation, 1, 0.34 * loose);
+                    c = base * light;
+                    half3 icy = half3(0.62, 0.86, 0.94) * (0.80 + 0.35 * frac(chip.z * 57)) * light + sun.color * step(0.86, frac(chip.z * 91)) * 0.35 * sun.shadowAttenuation;
+                    c = lerp(c, icy, saturate(left) * 0.9);
+                    // the front's foot throws its own shade on the ice before it
+                    c *= lerp(0.72, 1, saturate(age * 26));
                 }
                 else
                 {
@@ -105,6 +159,7 @@ Shader "ChessFight/Royal Ice Pond Glaze"
                     float crack = smoothstep(0.045, 0, crackAt.y - crackAt.x);
                     // cracks shoot through just before the sand is on it
                     float soon = saturate(1 + g * 2.2);
+                    float under = saturate(1 + g * 14);        // the bank's shade, just ahead of it
                     float shiver = smoothstep(0.02 + 0.05 * soon, 0, crackAt.y - crackAt.x) * soon;
                     // the sheet's own two edges: thick, white, broken
                     float lip = smoothstep(1.76, 1.88, abs(p.x) + (GN(float2(p.y * 4.3, p.x > 0 ? 12 : 17)) - 0.5) * 0.16) * ice;
@@ -124,6 +179,7 @@ Shader "ChessFight/Royal Ice Pond Glaze"
                     c = lerp(dif, refl, fres * (1 - white * 0.8)) + sun.color * spec;
                     // light through the wave's thin crest
                     c += half3(0.03, 0.34, 0.38) * saturate((i.h.x - 0.05) * 5) * (1 - foam) * sun.color * 0.6;
+                    c *= 1 - 0.45 * under * under;
                     a = saturate(al + fres) * edge * smoothstep(0, 0.03, m);
                 }
                 return half4(MixFog(c, i.h.y), a);

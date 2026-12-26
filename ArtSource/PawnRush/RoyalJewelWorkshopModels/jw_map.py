@@ -17,6 +17,8 @@ import jw_a03 as y3
 import jw_a04 as m4
 import jw_a05 as d5
 import jw_a06 as s6
+import jw_bins as bins
+import jw_pit as pit
 
 # ------------------------------------------------------------------ the builder's numbers
 X0, X1, Y0, Y1 = -32.0, 32.0, 0.0, 137.0
@@ -368,15 +370,6 @@ RAW = ("raw_rose", "raw_amethyst", "raw_aqua", "raw_clear", "raw_citrine")
 SIEVE = ("raw_amethyst", "raw_aqua", "raw_citrine", "raw_rose", "raw_clear")      # the sieves' stones, east to west (JWX_01)
 
 
-# the bins sorted by colour (indices into RAW), rows north to south, west to east
-ZONE = {0: [(4, 0, 1, 2, 0), (1, 2, 4, 0, 1)], 1: [(4, 1, 2, 0), (0, 3, 4, 1), (2, 0, 1, 4)], 2: [(2, 0, 1)]}
-
-
-def heap_mesh(i):
-    slots = [(c,) * 9 + ("raw_clear",) for c in RAW][i]
-    return mesh("raw heap %d" % i, y3.heap, 3.0, 2.8, 2.1, random.Random(20 + i), slots, 10, .52, 0)
-
-
 def yard():
     b = part("yard")
     def fl(x0, x1, y0, y1):
@@ -386,8 +379,8 @@ def yard():
     # pits
     for p, (x0, x1, y0, y1) in enumerate(PITS):
         nx, ny = math.ceil((x1 - x0) / .8), math.ceil((y1 - y0) / .8)
-        g = [[b._v((x0 + (x1 - x0) * i / nx, y0 + (y1 - y0) * j / ny, ground_y(p, x0 + (x1 - x0) * i / nx, y0 + (y1 - y0) * j / ny))) for i in range(nx + 1)] for j in range(ny + 1)]
-        for j in range(ny):
+        g = [] if p else [[b._v((x0 + (x1 - x0) * i / nx, y0 + (y1 - y0) * j / ny, ground_y(p, x0 + (x1 - x0) * i / nx, y0 + (y1 - y0) * j / ny))) for i in range(nx + 1)] for j in range(ny + 1)]
+        for j in range(0 if p else ny):                       # (the claws' pit: the same ground with a little colour, jw_pit.py)
             for i in range(nx):
                 b.face([g[j][i], g[j][i + 1], g[j + 1][i + 1], g[j + 1][i]], "dust")
         D = -8.3
@@ -430,7 +423,8 @@ def yard():
         return s - math.floor(s)
     def drift(b, slot, seed):
         s6.cluster(b, .75, 1.25, slot, seed, 10)
-    for p, r in enumerate(PITS):                               # chips on the ground between them, each place its colour
+    feet = []
+    for p, r in enumerate(PITS):                           # chips on the ground between them, each place its colour
         b, rng = B(), random.Random(90 + p)
         for i in range(230 if p == 0 else 130):
             x, y = rng.uniform(r[0] + .5, r[1] - .5), rng.uniform(r[2] + .5, r[3] - .5)
@@ -446,7 +440,11 @@ def yard():
                 x, y, sl = r[1] - (r[1] - r[0]) * q, r[2] + 1.9 + (r[3] - r[2] - 3.8) * (i % 3 + v) / 3, SIEVE[min(4, i // 3)]
             else:
                 x, y, sl = r[0] + 1.6 + (r[1] - r[0] - 3.2) * (i % 3 + v) / 3, r[2] + (r[3] - r[2]) * q, RAW[(i // 3) % 5]
-            put("yard", "spilt stones %d-%d" % (p, i), mesh("spilt " + sl, drift, sl, 40 + RAW.index(sl)), move(min(max(x, r[0] + 1.6), r[1] - 1.6), min(max(y, r[2] + 1.6), r[3] - 1.6), ground_y(p, x, y) - .12) @ rot(360 * v) @ Matrix.Scale(sz, 4))
+            fx, fy = min(max(x, r[0] + 1.6), r[1] - 1.6), min(max(y, r[2] + 1.6), r[3] - 1.6)
+            put("yard", "spilt stones %d-%d" % (p, i), mesh("spilt " + sl, drift, sl, 40 + RAW.index(sl)), move(fx, fy, ground_y(p, x, y) - .12) @ rot(360 * v) @ Matrix.Scale(sz, 4))
+            if p:
+                feet.append((fx, fy, sz, sl))
+    pit.lay(put, part, PITS[1], lambda x, y: ground_y(1, x, y), feet)
     # the heaps: marble bins full of raw stones
     b = part("bins")
     H = 1.30
@@ -469,11 +467,6 @@ def yard():
                 for i in range(n):
                     x_0, x_1 = L * i / n + .42, L * (i + 1) / n - .42
                     l.bead(b, [(x_0, .46), (x_1, .46), (x_1, H - .36), (x_0, H - .36)], .058, .02)
-    # what the stones lie on
-    for (x0, x1, y0, y1) in HEAPS:
-        b.quad([(x0 + .3, y0 + .3, 1.0), (x1 - (.3 if x1 < 32 else 0), y0 + .3, 1.0), (x1 - (.3 if x1 < 32 else 0), y1 - .3, 1.0), (x0 + .3, y1 - .3, 1.0)], "dust")
-    b.quad([(17.8, 29.2, .99), (32, 29.2, .99), (32, 29.8, .99), (17.8, 29.8, .99)], "dust")
-    b.quad([(5.7, 10.3, .99), (6.3, 10.3, .99), (6.3, 29.2, .99), (5.7, 29.2, .99)], "dust")
     for x, y in ((6.28, 10.22),):                              # the corner where the counter meets the bins
         b.span((x - .34, y - .34, -.1), (x + .34, y + .34, 1.42), "marble", .03)
         b.span((x - .39, y - .39, 1.40), (x + .39, y + .39, 1.52), "marble", .03)
@@ -482,25 +475,7 @@ def yard():
             b.lathe([(.18, 0), (.18, .04), (.09, .09), (.10, .12)], "gold", 16)
             b.ball((0, 0, .29), .19, "gold", 18)
     put("yard", "bins", b.finish("JW bins"))
-    rng = random.Random(7)
-    i = 0
-    for h, (x0, x1, y0, y1) in enumerate(HEAPS):
-        nx, ny = max(1, round((x1 - x0) / 2.7)), max(1, round((y1 - y0) / 2.6))
-        for a in range(nx):
-            for c in range(ny):
-                x, y = x0 + (x1 - x0) * (a + .5) / nx, y0 + (y1 - y0) * (c + .5) / ny
-                if h == 0 and -18.6 < x < -5.4 and 13.2 < y < 21.8:
-                    continue                                   # the big stone stands here
-                if h == 1 and x < 9 and y < 10.4:
-                    continue                                   # the counters
-                x += rng.uniform(-.25, .25); y += rng.uniform(-.25, .25)
-                edge = min(x - x0, y - y0, y1 - y, (x1 - x) if x1 < 32 else 99)
-                sc = 1.0 if edge > 1.9 else .82
-                kind = (ZONE[h][min(len(ZONE[h]) - 1, int((y1 - y) / (y1 - y0) * len(ZONE[h])))])
-                kind = kind[min(len(kind) - 1, int((x - x0) / (x1 - x0) * len(kind)))]
-                x = min(max(x, x0 + 1.65 * sc), x1 - 1.65 * sc); y = min(max(y, y0 + 1.6 * sc), y1 - 1.6 * sc)
-                put("yard", "raw heap %d" % i, heap_mesh(kind), move(x, y, 1.0) @ rot(rng.uniform(0, 360)) @ Matrix.Diagonal((sc, sc, sc * rng.uniform(.85, 1.1), 1)))
-                i += 1
+    bins.lay(put, mesh, part)                                  # the drifts, stones, dividers and glass (12-25)
     # the giant roller stone in its cradle
     def roller(b):
         R, W = 3.5, 10.0
@@ -699,9 +674,7 @@ def troughs():
     put("lofts", "trough 1 rail", r1, move(23.125, 78, GRIND) @ rot(90))
     put("lofts", "trough 2 rail south", r1, move(4, 95.125, GRIND))
     put("lofts", "trough 2 rail north", r1, move(4, 100.875, GRIND))
-    ld = mesh("trough ladder", m4.ladder, 1.2, 0, 1.5)
-    put("lofts", "trough 1 ladder", ld, move(24.8, 78.25, F) @ rot(180))
-    put("lofts", "trough 2 ladder", ld, move(22.75, 99.8, F) @ rot(-90))
+    # (no ladders out of them since 12-25: the water ends a run)
 
 
 def stand():
@@ -760,8 +733,10 @@ def machines():
         cx = -3 - (1.15 + 1.5 + kk * 4.6)
         def f(b):
             y3.sieve(b, chips=False)
+        def hang(b):
             y3.sieve_chains(b, 0, 0, S)
         put("machines", "sieve %d" % (kk + 1), mesh("sieve", f), move(cx, 5, 0))
+        put("machines", "sieve %d chains" % (kk + 1), mesh("sieve chains", hang), move(cx, 5, 0))
         put("machines", "sieve %d stones" % (kk + 1), mesh("sieve stones " + SIEVE[kk], y3.sieve_load, SIEVE[kk], 60 + kk), move(cx, 5, 0))
         def c(b):
             for sx in (-1, 1):
@@ -807,13 +782,13 @@ def machines():
             put("machines", "claw pile %d-%d" % (i + 1, q), mesh("claw pile lump", lump), move(-24 + (q % 2 - .5) * .8, y + (q // 2 - .5) * .75, 0) @ rot(97 * q))
     # the saws and their carts
     def sr(b):
-        m4.rails(b, 23.05, 31.6)
+        m4.rails(b, 23.05, 31.93, 1.35, m4.RAIL_H, .9, True)          # under the carts' own wheels (12-25)
     for i, y in enumerate((49.0, 53.5, 58.0)):
         put("machines", "cart rails %d" % (i + 1), mesh("cart rails", sr), move(0, y, SAW))
         put("machines", "saw cart %d" % (i + 1), mesh("saw cart", m4.cart), move([25.5, 27.4, 25.5][i], y, SAW))
         M = move(32, y, SAW) @ rot(-90)
         put("machines", "saw housing %d" % (i + 1), mesh("saw housing", m4.saw_house), M)
-        put("machines", "saw blade %d" % (i + 1), mesh("saw blade", m4.saw_blade), move(31.55, y, SAW + 1.7) @ rot(-90) @ rot(90, "X"))
+        put("machines", "saw blade %d" % (i + 1), mesh("saw blade", m4.saw_blade), move(32 - m4.SAW_IN, y, SAW + m4.BLADE_Z) @ rot(90, "X"))
     # the grindstones
     ZG = 7.25
     for i in range(10):
@@ -831,18 +806,8 @@ def machines():
             for sg in (-1, 1):
                 if sg < 0:
                     m4.grind_bearing(b, sg * .95, 0, 0, 7.3 - ZG)
-            with b.at(rot(90, "Y")):                            # the belt's pulley on the hub
-                b.lathe([(.10, .74), (.36, .74), (.36, .78), (.31, .80), (.31, .90), (.36, .92), (.36, .96), (.10, .96)], "brass", 26)
             m4.grind_bearing(b, 1.12, 0, 0, 7.3 - ZG)
-            for sg in (-1, 1):                                  # the belt up to the shaft
-                top = (12.5 - ZG)
-                s2 = -sg if good else sg
-                a, c = Vector((.85, sg * .33, 0)), Vector((.85, s2 * .33, top))
-                d = c - a
-                with b.at(k.along(a, d, (1, 0, 0))):
-                    b.box((d.length / 2, 0, 0), (d.length, .035, .11), "green" if good else "belt", .008)
-            with b.at(move(0, 0, 12.5 - ZG) @ rot(90, "Y")):
-                b.lathe([(.12, .74), (.36, .74), (.36, .78), (.31, .80), (.31, .90), (.36, .92), (.36, .96), (.12, .96)], "brass", 26)
+            # (12-25: the belt and its two pulleys run in Unity now: m4.belt_pulley, RoyalJewelWorkshopBelts.cs)
         put("machines", "grindstone drive %d" % (i + 1), mesh("grindstone drive " + ("with" if good else "against"), ax), move(x, y, ZG) @ rot(r))
     def sh(b):
         b.cyl((0, -10.6, 0), (0, 10.6, 0), .15, "steel", 18, .02)
@@ -970,7 +935,9 @@ def lights():
                 with b.at(move(x, y, 0)):
                     b.lathe([(.27, 0), (.27, .05), (.24, .08), (.10, .09), (.09, .12), (0, .125)], "brass", 24)
     put("lights", "chain loop", mesh("chain loop", loop), move(0, 0, POLISH))
-    # the prisms
+    # the prisms, and over each the stone its light comes in by
+    for x, y in ((26.5, 112.5), (23, 131)):
+        put("lights", "light well %d" % (1 if x > 25 else 2), mesh("light well", d5.light_well), move(x, y, CEIL))
     for p, (c, rings, dirv) in enumerate((((26.5, 112.5, POLISH), [(22.5, 116.5), (26.5, 116.5), (30.5, 116.5)], (0, 1)), ((23, 131, SHELF), [(18.5, 127), (18.5, 131), (18.5, 135)], (-1, 0)))):
         put("lights", "prism %d stand" % (p + 1), mesh("prism stand", d5.prism_stand), move(*c))
         put("lights", "prism %d" % (p + 1), mesh("prism stone", d5.prism_stone, 1.06, 1.42), move(c[0], c[1], c[2] + .69) @ rot(math.degrees(math.atan2(dirv[1], dirv[0]))))

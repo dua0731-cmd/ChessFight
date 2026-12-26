@@ -22,143 +22,17 @@ namespace ChessFight.PawnRush.Editor
         // pictured at its moments (the coil, held before its eyes, the unwind, spun down); the north-east one's empty coil;
         // where the caught one is set down; the ears' gap between elephants; the giraffe's eating pictured at its moments.
         // frame by frame (P38): the fastest a bone may move (m/s) or turn (deg/s) between two poses by its clock, the body's
-        // fastest walk, turn and change of speed (the device's own: 1.2 m/s, 50 deg/s, 1.7 m/s2 - room for the frames' spread)
-        // (the unwind whips the trunk's tip round: 260 deg in 0.35 s, 1,139 deg/s at its fastest - a turn, not a pop)
-        // a bone faster than the trunk's strike (4.5 m out in 0.45 s, 16 m/s at its fastest), or its speed changing more than
-        // EleKickMost between two frames (a jump, not a swing), fails
-        const float EleKickMost = 400f;
-        const float EleBoneMost = 20f, EleSpinMost = 1440f, EleRootMost = 1.4f, EleRootTurnMost = 60f, EleRootAccelMost = 6f;
+        // fastest walk, turn and change of speed (the device's own: 1.2 m/s, 42 deg/s, 1.5 m/s2 - room for the frames' spread)
+        // (the unwind turns the trunk's end round: 260 deg in 0.6 s, 770 deg/s at its fastest)
+        // a bone faster than the trunk's strike and the forefeet's steps (10 m/s in the test bench), or its speed changing more
+        // than EleKickMost between two frames (a jump, not a swing), fails; a planted sole slides under EleSlideMost on average
+        // (12-25, the walk made anew: all of them tighter than they were - 20 m/s, 400 m/s2, 1440 deg/s, 60 deg/s, 6 m/s2, 0.3)
+        const float EleKickMost = 350f, EleSlideMost = .06f;
+        const float EleBoneMost = 16f, EleSpinMost = 1150f, EleRootMost = 1.4f, EleRootTurnMost = 50f, EleRootAccelMost = 4f;
         static readonly (float at, string name)[] EleMoments =
             { (T.LockT + .35f, "coil"), (T.LockT + T.LiftT + .12f, "held_stare"), (T.LockT + T.LiftT + T.StareT + .17f, "unwind"), (T.LockT + T.LiftT + T.StareT + T.PullT + .3f, "spun_down") };
         // the empty loop whole before its eyes, the head tilted one way, then the other (12-22: shot from its side, slanted)
         static readonly (float at, string name)[] EleMissMoments = { (T.LockT + .85f, "empty_coil"), (T.LockT + 1.4f, "empty_tilt") };
-        // 12-22 판정 맞춤 (R1121, the user "장치 판정 변경하고 남은 점 보완"): each giraffe once, held down between its bites
-        // (1.6 - 2.4 s of its cycle): its skin baked (BakeMesh) into a collider of its own, rays straight down along its walk
-        // line (the back and the lowered neck, every 0.1 m; the skin's highest across +-0.3 m, as rm_fit_giraffe_floor.py
-        // reads it) against the judged floor's top there (its back's and neck's pieces); its mouth's tip against the trough
-        // (the grey trough's footprint, the greens 9.3 - 9.8 m up); stand-in pawns on the walk line pictured from the side.
-        static readonly float[] girSkinAbove = new float[2], girSkinBelow = new float[2], girMouthOut = new float[2], girMouthY = new float[2];
-        static readonly int[] girRays = new int[2];
-        static readonly bool[] girFloorDone = new bool[2];
-
-        // The highest point of the given triangles straight over p (x, z), or -infinity.
-        static float SkinTopOver(Vector3[] vs, int[] tris, List<int> which, Vector3 p)
-        {
-            float best = float.NegativeInfinity;
-            foreach (int t in which)
-            {
-                Vector3 a = vs[tris[t]], b = vs[tris[t + 1]], c = vs[tris[t + 2]];
-                float d = (b.z - c.z) * (a.x - c.x) + (c.x - b.x) * (a.z - c.z);
-                if (Mathf.Abs(d) < 1e-9f) continue;
-                float u = ((b.z - c.z) * (p.x - c.x) + (c.x - b.x) * (p.z - c.z)) / d;
-                float w = ((c.z - a.z) * (p.x - c.x) + (a.x - c.x) * (p.z - c.z)) / d;
-                if (u < 0f || w < 0f || u + w > 1f) continue;
-                best = Mathf.Max(best, u * a.y + w * b.y + (1f - u - w) * c.y);
-            }
-            return best;
-        }
-
-        static void GiraffeFloorSample()
-        {
-            if (steps <= 1)
-                for (int i = 0; i < 2; i++) { girFloorDone[i] = false; girRays[i] = 0; girSkinAbove[i] = girSkinBelow[i] = 0f; girMouthOut[i] = girMouthY[i] = float.NaN; }
-            if (placed == null || zoo == null) return;
-            foreach (var gm in placed.GetComponentsInChildren<GiraffeMotion>())
-            {
-                int i = gm.Index;
-                if (i < 0 || i > 1 || girFloorDone[i] || !gm.Live || gm.Phase < 1.6f || gm.Phase > 2.4f) continue;
-                girFloorDone[i] = true;
-                SkinnedMeshRenderer skin = null;
-                foreach (var r in gm.GetComponentsInChildren<SkinnedMeshRenderer>(true))
-                    if (!r.name.Contains("LOD1") && (skin == null || r.sharedMesh != null && skin.sharedMesh != null && r.sharedMesh.vertexCount > skin.sharedMesh.vertexCount)) skin = r;
-                if (skin == null) continue;
-                // the skin as it is drawn now (BakeMesh), in the zoo's frame; a MeshCollider made from it in Play was never hit,
-                // so the skin's top over a point is found from its triangles (straight down)
-                var baked = new Mesh();
-                skin.BakeMesh(baked, true);
-                var vs = baked.vertices;
-                var tris = baked.triangles;
-                Object.Destroy(baked);
-                // BakeMesh's space (with or without the renderer's scale) differs between Unity versions: take the frame whose
-                // box matches the drawn one
-                var noScale = Matrix4x4.TRS(skin.transform.position, skin.transform.rotation, Vector3.one);
-                var bakedAt = noScale;
-                float bestOff = float.PositiveInfinity;
-                foreach (var cand in new[] { noScale, skin.transform.localToWorldMatrix })
-                {
-                    var box = new Bounds(cand.MultiplyPoint3x4(vs[0]), Vector3.zero);
-                    foreach (var v in vs) box.Encapsulate(cand.MultiplyPoint3x4(v));
-                    float off = (box.size - skin.bounds.size).magnitude + (box.center - skin.bounds.center).magnitude;
-                    if (off < bestOff) { bestOff = off; bakedAt = cand; }
-                }
-                for (int v = 0; v < vs.Length; v++) vs[v] = zoo.InverseTransformPoint(bakedAt.MultiplyPoint3x4(vs[v]));
-                int topCount = 0;
-                var topTris = new List<int>();     // the triangles high enough to be the back or the neck
-                for (int t = 0; t < tris.Length; t += 3)
-                    if (Mathf.Max(vs[tris[t]].y, vs[tris[t + 1]].y, vs[tris[t + 2]].y) > T.L2 - .2f) topTris.Add(t);
-                topCount = topTris.Count;
-                var line = T.GirNeckLine[i];
-                float end = line[line.Length - 1].z;
-                for (float a = -T.GirBack + .1f; a <= end - .05f; a += .1f)
-                {
-                    Vector3 top = T.GirTopAt(i, a);
-                    Vector3 across = (a < 0f ? T.GirBodyTurn(i) : T.GirNeckFrame(i)) * Vector3.right;
-                    float floorY = float.NegativeInfinity;
-                    foreach (var h in Physics.RaycastAll(zoo.TransformPoint(top + Vector3.up * 3f), Vector3.down, 8f, ~0, QueryTriggerInteraction.Ignore))
-                        if (h.collider.name == "RM giraffe's back" || h.collider.name == "RM giraffe's neck")
-                            floorY = Mathf.Max(floorY, zoo.InverseTransformPoint(h.point).y);
-                    float skinY = float.NegativeInfinity;
-                    for (int k = -3; k <= 3; k++)
-                        skinY = Mathf.Max(skinY, SkinTopOver(vs, tris, topTris, top + across * (k * .1f)));
-                    if (float.IsNegativeInfinity(floorY) || float.IsNegativeInfinity(skinY)) continue;
-                    girRays[i]++;
-                    girSkinAbove[i] = Mathf.Max(girSkinAbove[i], skinY - floorY);
-                    girSkinBelow[i] = Mathf.Max(girSkinBelow[i], floorY - skinY);
-                }
-                // the mouth: in the trough's footprint (the grey trough: 1.2 x 2.2 m, turned PenB0), at its greens
-                Vector3 m = zoo.InverseTransformPoint(gm.MouthTip);
-                Vector3 d = Quaternion.Inverse(Quaternion.Euler(0f, T.PenB0, 0f)) * (m - T.P(T.PenB0 - .9f, T.NeckR[i], m.y));
-                girMouthOut[i] = Mathf.Max(0f, Mathf.Abs(d.x) - .6f) + Mathf.Max(0f, Mathf.Abs(d.z) - 1.1f);
-                girMouthY[i] = m.y;
-                // the pictures: stand-in pawns (0.8 m, their feet on the judged top) along the walk line, from the side; the mouth
-                var marks = new List<GameObject>();
-                try
-                {
-                    var white = new Material(Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color")) { color = new Color(.95f, .95f, 1f) };
-                    if (white.HasProperty("_BaseColor")) white.SetColor("_BaseColor", new Color(.95f, .95f, 1f));
-                    for (float a = -3.6f; a <= end - .2f; a += 1.2f)
-                    {
-                        Vector3 feet = zoo.TransformPoint(T.GirTopAt(i, a));
-                        var body = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                        body.transform.position = feet + Vector3.up * .3f;
-                        body.transform.localScale = new Vector3(.4f, .3f, .4f);
-                        var headBall = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                        headBall.transform.position = feet + Vector3.up * .7f;
-                        headBall.transform.localScale = Vector3.one * .3f;
-                        foreach (var go in new[] { body, headBall })
-                        {
-                            Object.DestroyImmediate(go.GetComponent<Collider>());
-                            go.GetComponent<Renderer>().sharedMaterial = white;
-                            marks.Add(go);
-                        }
-                    }
-                    Vector3 mid = T.GirTopAt(i, end * .5f - 1f);
-                    Vector3 side = T.GirBodyTurn(i) * (i == 0 ? Vector3.left : Vector3.right);
-                    var cam = new GameObject("Giraffe floor camera").AddComponent<Camera>();
-                    try
-                    {
-                        PlayShot(cam, "rm_play_gir_floor_side_" + i, mid + side * 6f + Vector3.up * .6f, mid + Vector3.up * .2f, 55f);
-                        Vector3 fwd = T.GirNeckFrame(i) * Vector3.forward;
-                        PlayShot(cam, "rm_play_gir_mouth_" + i, m + fwd * 2.2f + side * 1.4f + Vector3.up * 1.1f, m, 50f);
-                    }
-                    finally { Object.Destroy(cam.gameObject); }
-                }
-                finally { foreach (var go in marks) Object.Destroy(go); }
-                Log("      giraffe " + i + " held down (" + gm.Now + "): skin over the judged floor up to " + F(girSkinAbove[i]) + " m, under it up to " + F(girSkinBelow[i])
-                    + " m (" + girRays[i] + " rays, every 0.1 m from the rump to the neck's end; the skin " + vs.Length + " points, " + topCount + " high triangles); its mouth's tip " + F(girMouthY[i]) + " m up, " + F(girMouthOut[i]) + " m outside the trough");
-            }
-        }
-
         static readonly (float at, string name, bool far)[] GirMoments =
             { (.6f, "bite", false), (4.6f, "pull", false), (6.3f, "chew", false), (6.4f, "chew_course", true), (9.2f, "stub", false) };
         static readonly HashSet<string> eleShots = new HashSet<string>();
@@ -509,9 +383,122 @@ namespace ChessFight.PawnRush.Editor
                 + " deg/s, head up " + F(em.AlertWeight) + ", grazing " + F(em.GrazeWeight) + ", " + F((q - T.ElephantSpot(he.Index)).magnitude) + " m from its home; " + em.Now);
         }
 
+        // at rest, each elephant (12-25): s at rest, m moved in it, s stood still, the longest on end and as it is now
+        static readonly float[] eleRestT = new float[4], eleRestM = new float[4], eleStillT = new float[4], eleStillMost = new float[4], eleStillNow = new float[4];
+
+        // The film (12-25, as the tigers' and the crocodiles'): RM_ELE_FILM=<pictures a second> takes the whole watch, small
+        // pictures on sheets read left to right, row by row (rm_ele_film_<board|one>_NN.jpg; which is which: ele_film.txt): the
+        // board with the four of them from above, and elephant RM_ELE_WHO (0 - 3, 1 if not said) from its side, the camera
+        // standing where it stood as what it is about changed (so a foot that slides is seen sliding). While it is on, no frame
+        // moves the scene on more than 1/60 s.
+        static float EleFps => float.TryParse(Environment.GetEnvironmentVariable("RM_ELE_FILM"), NumberStyles.Float, CultureInfo.InvariantCulture, out float v) ? v : 0f;
+        const int EleFilmW = 480, EleFilmH = 300, EleFilmCols = 5, EleFilmRows = 4;
+        static readonly string[] EleViews = { "board", "one" };
+        static readonly List<byte[]>[] eleFilm = { new List<byte[]>(), new List<byte[]>() };
+        static readonly List<string> eleFilmNotes = new List<string>();
+        static double eleFilmNext = double.NegativeInfinity;
+        static float eleFilmMaxDelta = -1f;
+        static Camera eleFilmCam;
+        static RenderTexture eleFilmTo;
+        static Texture2D eleFilmOne;
+        static Vector3 eleFilmStand, eleFilmWay;
+        static bool eleFilmStood;
+        static HuntingElephant.Does eleFilmWas;
+
+        static void EleFilms()
+        {
+            if (EleFps <= 0f || placed == null || zoo == null) return;
+            HuntingElephant one = null;
+            int which = int.TryParse(Environment.GetEnvironmentVariable("RM_ELE_WHO"), out int w) ? w : 1;
+            var herd = placed.GetComponentsInChildren<HuntingElephant>();
+            foreach (var he in herd) if (he.Index == which) one = he;
+            if (one == null) return;
+            double now = one.Clock;
+            if (eleFilmTo == null)
+            {
+                foreach (var old in Directory.GetFiles(RoyalMenagerieValidation.Folder, "rm_ele_film_*.jpg")) File.Delete(old);
+                eleFilmTo = new RenderTexture(EleFilmW, EleFilmH, 24, RenderTextureFormat.ARGB32);
+                eleFilmTo.Create();
+                eleFilmOne = new Texture2D(EleFilmW, EleFilmH, TextureFormat.RGB24, false);
+                eleFilmCam = new GameObject("Elephant film camera").AddComponent<Camera>();
+                eleFilmCam.enabled = false;
+                eleFilmMaxDelta = Time.maximumDeltaTime;
+                Time.maximumDeltaTime = 1f / 60f;
+            }
+            if (now < eleFilmNext) return;
+            eleFilmNext = Math.Max(eleFilmNext, now - 1.0 / EleFps) + 1.0 / EleFps;
+            Vector3 at = one.At, prey = one.Alert ? one.RingAt - one.At : T.Ahead(one.Yaw);
+            prey.y = 0f;
+            if (!eleFilmStood || (at - eleFilmStand).magnitude > 4f || one.Doing == HuntingElephant.Does.Track && eleFilmWas != HuntingElephant.Does.Track)
+            {
+                eleFilmStood = true;
+                eleFilmStand = at;
+                eleFilmWay = prey.normalized;
+            }
+            eleFilmWas = one.Doing;
+            var middle = new Vector3(0f, 0f, T.CZ);
+            for (int v = 0; v < EleViews.Length; v++)
+            {
+                Vector3 across = Vector3.Cross(Vector3.up, eleFilmWay);
+                Vector3 eye = v == 0 ? middle + new Vector3(-24f, 15f, -9f) : eleFilmStand + across * 9f + eleFilmWay * 5.5f + Vector3.up * 3.4f;
+                Vector3 look = v == 0 ? middle + new Vector3(0f, .5f, 0f) : eleFilmStand + eleFilmWay * 1.6f + Vector3.up * 1.6f;
+                eleFilmCam.transform.position = zoo.TransformPoint(eye);
+                eleFilmCam.transform.rotation = Quaternion.LookRotation(zoo.TransformPoint(look) - eleFilmCam.transform.position, Vector3.up);
+                eleFilmCam.fieldOfView = v == 0 ? 46f : 45f;
+                eleFilmCam.nearClipPlane = .05f;
+                eleFilmCam.aspect = (float)EleFilmW / EleFilmH;
+                var before = RenderTexture.active;
+                var request = new RenderPipeline.StandardRequest { destination = eleFilmTo };
+                if (GraphicsSettings.currentRenderPipeline != null && RenderPipeline.SupportsRenderRequest(eleFilmCam, request)) RenderPipeline.SubmitRenderRequest(eleFilmCam, request);
+                else { eleFilmCam.targetTexture = eleFilmTo; eleFilmCam.Render(); eleFilmCam.targetTexture = null; }
+                RenderTexture.active = eleFilmTo;
+                eleFilmOne.ReadPixels(new Rect(0f, 0f, EleFilmW, EleFilmH), 0, 0);
+                RenderTexture.active = before;
+                eleFilm[v].Add(eleFilmOne.EncodeToJPG(86));
+            }
+            string note = "clock " + F((float)T.Mod(now, 1000.0));
+            foreach (var he in herd) note += "; " + (he.Index + 1) + " " + he.Doing + (he.Doing == HuntingElephant.Does.Idle ? " " + he.Resting : "") + " " + F(he.Speed) + " m/s " + F(he.TurnRate) + " deg/s";
+            eleFilmNotes.Add(note);
+        }
+
+        static void EleFilmDone()
+        {
+            if (eleFilmTo == null) return;
+            int per = EleFilmCols * EleFilmRows;
+            for (int v = 0; v < EleViews.Length; v++)
+                for (int sheet = 0; sheet * per < eleFilm[v].Count; sheet++)
+                {
+                    var page = new Texture2D(EleFilmW * EleFilmCols, EleFilmH * EleFilmRows, TextureFormat.RGB24, false);
+                    for (int i = 0; i < per && sheet * per + i < eleFilm[v].Count; i++)
+                    {
+                        eleFilmOne.LoadImage(eleFilm[v][sheet * per + i]);
+                        page.SetPixels32(i % EleFilmCols * EleFilmW, (EleFilmRows - 1 - i / EleFilmCols) * EleFilmH, EleFilmW, EleFilmH, eleFilmOne.GetPixels32());
+                    }
+                    page.Apply();
+                    File.WriteAllBytes(Path.Combine(RoyalMenagerieValidation.Folder, "rm_ele_film_" + EleViews[v] + "_" + sheet.ToString("00") + ".jpg"), page.EncodeToJPG(86));
+                    Object.DestroyImmediate(page);
+                }
+            var all = new List<string>();
+            for (int i = 0; i < eleFilmNotes.Count; i++) all.Add("sheet " + i / per + " row " + (i / EleFilmCols % EleFilmRows + 1) + " col " + (i % EleFilmCols + 1) + ": " + eleFilmNotes[i]);
+            File.WriteAllLines(Path.Combine(RoyalMenagerieValidation.Folder, "ele_film.txt"), all);
+            Log("      the elephants' film: rm_ele_film_*.jpg, " + eleFilmNotes.Count + " pictures " + F(1f / EleFps) + " s apart (ele_film.txt)");
+            foreach (var view in eleFilm) view.Clear();
+            eleFilmNotes.Clear();
+            Object.DestroyImmediate(eleFilmCam.gameObject);
+            Object.DestroyImmediate(eleFilmOne);
+            eleFilmTo.Release();
+            Object.DestroyImmediate(eleFilmTo);
+            eleFilmTo = null;
+            Time.maximumDeltaTime = eleFilmMaxDelta;
+            eleFilmStood = false;
+            eleFilmNext = double.NegativeInfinity;
+        }
+
         static void ElephantGiraffeSample()
         {
             CrossStep();
+            if (!eleRestSet) foreach (var rests in new[] { eleRestT, eleRestM, eleStillT, eleStillMost, eleStillNow }) Array.Clear(rests, 0, rests.Length);
+            EleFilms();
             var ems = placed.GetComponentsInChildren<ElephantMotion>();
             var ears = new List<(int e, Vector3 at)>();
             // a new set-down: how far from every elephant's middle (as they stand now)
@@ -561,7 +548,10 @@ namespace ChessFight.PawnRush.Editor
                     int skip = int.TryParse(System.Environment.GetEnvironmentVariable("RM_ELE_SKIP"), out int sk) ? Mathf.Max(0, sk) : 0;
                     // (12-22: with under 4.5 s of its beat left as the check begins, the next one - it saw 0.65 s of grazing of
                     // the 4 it asks for on the online clock)
-                    long b0 = (long)Math.Floor((he.Clock + 4.5) / T.IdleBeat);
+                    // (12-25: the beats are of different lengths now, 3.6 s the shortest: the first with 4.7 s of it to come)
+                    double from = he.Clock;
+                    while (from < he.Clock + 14.0 && T.RestBeat(0, from) != T.RestBeat(0, from + 4.7)) from += .1;
+                    long b0 = T.RestBeat(0, from);
                     for (int n = 0; n < 256; n++)
                         if (T.RestPlan(0, b0 + n, out _, out _) == want && skip-- == 0) { HuntingElephant.CheckRestBeats = n; break; }
                     Log("      the rest plans moved on " + HuntingElephant.CheckRestBeats + " beats (the north-west elephant " + want + " first)");
@@ -569,17 +559,21 @@ namespace ChessFight.PawnRush.Editor
                 // at rest: seconds grazed, metres strolled; once each a graze, a stroll and a look round pictured
                 if (he.Doing == HuntingElephant.Does.Idle)
                 {
+                    eleRestT[e] += Time.deltaTime;
+                    eleStillNow[e] = he.Speed < .02f && Mathf.Abs(he.TurnRate) < 1f ? eleStillNow[e] + Time.deltaTime : 0f;
+                    eleStillT[e] += eleStillNow[e] > 0f ? Time.deltaTime : 0f;
+                    eleStillMost[e] = Mathf.Max(eleStillMost[e], eleStillNow[e]);
                     if (em.GrazeWeight > .9f) eleGrazeT += Time.deltaTime;
                     if (he.Resting == T.ElephantRest.Graze) eleGrazeBeat += Time.deltaTime;
                     if (he.Resting == T.ElephantRest.Stroll) eleStrollBeat += Time.deltaTime;
-                    if (eleIdleAt.TryGetValue(e, out var was)) eleStrollM += new Vector2(q.x - was.x, q.z - was.z).magnitude;
+                    if (eleIdleAt.TryGetValue(e, out var was)) { eleStrollM += new Vector2(q.x - was.x, q.z - was.z).magnitude; eleRestM[e] += new Vector2(q.x - was.x, q.z - was.z).magnitude; }
                     eleIdleAt[e] = q;
                     string rest = em.GrazeWeight > .95f ? "rest_graze"
                         : he.Resting == T.ElephantRest.Stroll && he.Speed > .3f ? "rest_stroll"
                         : he.Resting == T.ElephantRest.Look && Mathf.Abs(he.TurnRate) > 12f ? "rest_look" : null;
                     if (rest != null && eleShots.Add(rest)) EleShot(he, em, rest, q, fwd, side);
                 }
-                else eleIdleAt.Remove(e);
+                else { eleIdleAt.Remove(e); eleStillNow[e] = 0f; }
                 if (e != 1 && e != 2) continue;
                 // each change of what it does, the frame after; and the frame before where it can be seen coming (someone just
                 // outside its sight, just outside its reach, the coil's close, the let-go, home in sight)
@@ -692,9 +686,12 @@ namespace ChessFight.PawnRush.Editor
             // the elephants' and the giraffes' clips (12-22, .Elephants.cs / .Giraffes.cs), sampled on the device clocks: the
             // elephants' feet by the metres walked and the degrees turned, their trunks fitted round the one caught or the
             // air from the reach to the let-go; LOD1 skinned by hand on the posed bones
+            EleFilmDone();
+            for (int e = 0; e < 4; e++)
+                Log("      elephant " + (e + 1) + " at rest: " + F(eleRestT[e]) + " s, moved " + F(eleRestM[e]) + " m, stood still " + F(eleStillT[e]) + " s of it, " + F(eleStillMost[e]) + " s on end at most");
             int eleMotions = 0, eleLive = 0, eleClips = 0, eleActions = 0, eleFits = 0, eleWall = 0;
             float eleSwing = float.MaxValue, eleCoil = 0f, eleEmpty = 0f, eleMiss = 0f, eleStretch = 1f, eleLod = 0f, eleWalk = 0f, eleTurn = 0f, eleSlide = 0f, eleSlideSum = 0f, eleSlideTime = 0f, eleTurnSum = 0f, eleTurnTime = 0f, eleWalkSum = 0f, eleWalkTime = 0f, eleJump = 0f,
-                  eleCurveSum = 0f, eleCurveTime = 0f, eleMixSum = 0f, eleMixTime = 0f, eleCurve = 0f,
+                  eleCurveSum = 0f, eleCurveTime = 0f, eleCurve = 0f,
                   eleSpin = 0f, eleRootV = 0f, eleRootW = 0f, eleRootA = 0f, eleGraze = 0f, eleAlert = 0f, eleEmptyFull = 0f, eleKick = 0f, eleBow = 0f;
             string eleJumpWhat = "", eleSpinWhat = "", eleRootWhat = "", eleKickWhat = "", eleMissWhere = "";
             var eleNow = new List<string>();
@@ -726,8 +723,6 @@ namespace ChessFight.PawnRush.Editor
                     eleWalkTime += em.WalkSlideTime;
                     eleCurveSum += em.CurveSlideMean * em.CurveSlideTime;
                     eleCurveTime += em.CurveSlideTime;
-                    eleMixSum += em.MixSlideMean * em.MixSlideTime;
-                    eleMixTime += em.MixSlideTime;
                     eleCurve = Mathf.Max(eleCurve, em.CurveShareMost);
                     if (em.BoneJump > eleJump) { eleJump = em.BoneJump; eleJumpWhat = (em.Wall ? "the wall one: " : "") + em.BoneJumpWhat; }
                     if (em.BoneSpin > eleSpin) { eleSpin = em.BoneSpin; eleSpinWhat = (em.Wall ? "the wall one: " : "") + em.BoneSpinWhat; }
@@ -739,31 +734,30 @@ namespace ChessFight.PawnRush.Editor
                     eleGraze = Mathf.Max(eleGraze, em.GrazeMost);
                     eleAlert = Mathf.Max(eleAlert, em.AlertMost);
                     if (!em.Wall) Log("      elephant feet: the fastest slide " + em.SlideWorst + "; mean walk " + F(em.WalkSlideMean) + " (" + F(em.WalkSlideTime) + " s), curve " + F(em.CurveSlideMean) + " (" + F(em.CurveSlideTime)
-                                      + " s), spot " + F(em.TurnSlideMean) + " (" + F(em.TurnSlideTime) + " s), blends " + F(em.MixSlideMean) + " (" + F(em.MixSlideTime) + " s)"
-                                      + (em.MixWorst.Length > 0 ? "; the fastest in the blends " + em.MixWorst : ""));
+                                      + " s), spot " + F(em.TurnSlideMean) + " (" + F(em.TurnSlideTime) + " s)");
                     float lodOff = LodGap(em);
                     eleLod = float.IsNaN(lodOff) ? float.PositiveInfinity : Mathf.Max(eleLod, lodOff);
                     if (em.Actions > 0 || em.Wall) eleNow.Add((em.Wall ? "wall " : "") + em.Now + " (" + em.Actions + " reaches, most turned " + em.SwingBone + " " + F(em.Swing) + " deg)");
                 }
             float eleSlideMean = eleSlideTime > 0f ? eleSlideSum / eleSlideTime : 0f;
             float eleWalkSlide = eleWalkTime > 0f ? eleWalkSum / eleWalkTime : 0f, eleSpotSlide = eleTurnTime > 0f ? eleTurnSum / eleTurnTime : 0f;
-            float eleCurveSlide = eleCurveTime > 0f ? eleCurveSum / eleCurveTime : 0f, eleMixSlide = eleMixTime > 0f ? eleMixSum / eleMixTime : 0f;
+            float eleCurveSlide = eleCurveTime > 0f ? eleCurveSum / eleCurveTime : 0f;
             Log("      elephant bones: the fastest " + eleJumpWhat + "; the fastest turning " + eleSpinWhat + "; the body at its most " + eleRootWhat);
             Log("      elephant bones: the sharpest change of speed " + F(eleKick) + " m/s2: " + eleKickWhat);
             Log("      elephant trunk: short of the coil by up to " + F(eleMiss) + " m" + eleMissWhere + "; its neck after a far reach by up to " + F(eleBow) + " deg");
-            Check("P38 every elephant stands, grazes, walks, turns and catches from its clips (8: idle, graze, walk, turn, walking turn left / right, grab, miss) on its own clock (the wall one stands): at rest it grazes and strolls, after someone its head comes up; frame by frame on its clock no bone faster than "
-                  + F(EleBoneMost) + " m/s, changing speed by more than " + F(EleKickMost) + " m/s2 between two frames or turning faster than " + F(EleSpinMost) + " deg/s, its body under " + F(EleRootMost) + " m/s, " + F(EleRootTurnMost) + " deg/s and " + F(EleRootAccelMost) + " m/s2 of speed change; its feet by the metres walked and the degrees turned, a planted foot's sole hardly sliding (under 0.3 m/s on average) walking straight, walking round its curve, turning on the spot and in the blends between them, and in all; its trunk wound round the one caught (90 to 260 deg) or round the air when it catches no one",
+            Check("P38 every elephant stands, grazes, and catches from its clips (8; idle, graze, grab, miss in use), walks and turns by its own steps on its own clock (the wall one stands): at rest it grazes and strolls, after someone its head comes up; frame by frame on its clock no bone faster than "
+                  + F(EleBoneMost) + " m/s, changing speed by more than " + F(EleKickMost) + " m/s2 between two frames or turning faster than " + F(EleSpinMost) + " deg/s, its body under " + F(EleRootMost) + " m/s, " + F(EleRootTurnMost) + " deg/s and " + F(EleRootAccelMost) + " m/s2 of speed change; its feet planted where they come down, a planted foot's sole hardly sliding (under " + F(EleSlideMost) + " m/s on average) walking straight, walking round its curve, turning on the spot and in the blends between them, and in all; its trunk wound round the one caught (90 to 260 deg) or round the air when it catches no one",
                   eleMotions == T.Elephants + 1 && eleLive == eleMotions && eleWall == 1 && eleClips == 8 && eleSwing > 3f && eleActions > 0 && eleFits > 0
-                      && eleGrazeBeat > 4f && eleGraze > .9f && eleGrazeT > 1f && (eleStrollBeat < 4f || eleStrollM > .5f) && eleAlert > .9f && eleEmptyFull > .4f
+                      && eleGrazeBeat > 4f && eleGraze > .9f && eleGrazeT > 1f && (eleStrollBeat < 4f || eleStrollM > 1f) && eleAlert > .9f && eleEmptyFull > .4f
                       && eleJump < EleBoneMost && eleKick < EleKickMost && eleSpin < EleSpinMost && eleRootV < EleRootMost && eleRootW < EleRootTurnMost && eleRootA < EleRootAccelMost
-                      && eleCoil > 200f && eleEmpty > 250f && eleLod < .15f && eleMiss < .05f && eleStretch < 1.21f && eleWalk > .5f && eleTurn > .2f && eleCurve > .5f && (eleWalkTime < .1f || eleWalkSlide < .3f) && eleSpotSlide < .3f && eleTurnTime > .5f
-                      && (eleCurveTime < .1f || eleCurveSlide < .3f) && eleMixSlide < .3f && eleSlideMean < .3f && eleSlideTime > 2f
+                      && eleCoil > 200f && eleEmpty > 250f && eleLod < .15f && eleMiss < .05f && eleStretch < 1.21f && eleWalk > .5f && eleTurn > .2f && eleCurve > .5f && (eleWalkTime < .1f || eleWalkSlide < EleSlideMost) && eleSpotSlide < EleSlideMost && eleTurnTime > .5f
+                      && (eleCurveTime < .1f || eleCurveSlide < EleSlideMost) && eleSlideMean < EleSlideMost && eleSlideTime > 2f
                       && earGap > 2.5f && idleTrunk < 2.38f,
                   eleMotions + " elephants, " + eleLive + " posed, " + eleClips + " clips, " + eleActions + " reaches, the trunk fitted " + eleFits + " frames, wound up to " + F(eleCoil)
                       + " deg round someone and " + F(eleEmpty) + " round the air (more than once round for " + F(eleEmptyFull) + " s), stretched up to x" + eleStretch.ToString("0.00", CultureInfo.InvariantCulture) + ", short of the coil by up to " + F(eleMiss)
                       + " m; the walk weighed up to " + F(eleWalk) + ", the turn " + F(eleTurn) + ", the walking turn " + F(eleCurve) + "; a planted sole slid " + F(eleWalkSlide) + " m/s on average walking straight (over " + F(eleWalkTime)
                       + " s), " + F(eleCurveSlide) + " walking round its curve (over " + F(eleCurveTime) + " s), " + F(eleSpotSlide) + " turning on the spot (over " + F(eleTurnTime) + " s), "
-                      + F(eleMixSlide) + " in the blends (over " + F(eleMixTime) + " s), " + F(eleSlideMean) + " in all (over " + F(eleSlideTime) + " s, fastest "
+                      + F(eleSlideMean) + " in all (over " + F(eleSlideTime) + " s, fastest "
                       + F(eleSlide) + "); grazed " + F(eleGrazeT) + " s of " + F(eleGrazeBeat) + " s of grazing beats at rest (weighed up to " + F(eleGraze) + "), strolled " + F(eleStrollM) + " m in " + F(eleStrollBeat) + " s of strolling beats at rest, the head up after someone up to " + F(eleAlert)
                       + "; the fastest bone " + F(eleJump) + " m/s, its speed changing by up to " + F(eleKick) + " m/s2, turning " + F(eleSpin) + " deg/s; the body up to " + F(eleRootV) + " m/s, " + F(eleRootW) + " deg/s, " + F(eleRootA) + " m/s2; the ears of two elephants at least " + F(earGap) + " m apart; the trunk before a reach at most " + F(idleTrunk) + " m along its bones (its own 2.358); the least bone turn "
                       + F(eleMotions > 0 ? eleSwing : 0f) + " deg, LOD1 off the full mesh at most " + F(eleLod) + " m; " + string.Join("; ", eleNow));

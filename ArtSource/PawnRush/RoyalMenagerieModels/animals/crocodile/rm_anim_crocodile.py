@@ -46,8 +46,8 @@ NAME = "Crocodile"
 
 # ---- size (RoyalMenagerieTimes: CrocL 3.6, CrocW 1, CrocH 0.55, CrocSnout 1.7) ----------------------------------------
 LENGTH = 3.6            # m, snout tip to tail tip
-TRIS = 12000            # the whole crocodile with its mouth (the brief's aim)
-BODY_TRIS = 10200       # the skin alone: the mouth (pocket, teeth, tongue) takes the rest
+TRIS = 24000            # the whole crocodile with its mouth (the brief's aim)
+BODY_TRIS = 22000       # the skin alone: the mouth (pocket, teeth, tongue) takes the rest
 TEX, TEX_R = 2048, 1024
 
 # ---- the Tripo crocodile's own numbers (model units: 1 m long, front -y, ground z 0), read off it (12-21) --------------

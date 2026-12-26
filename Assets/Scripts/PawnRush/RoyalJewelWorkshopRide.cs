@@ -129,6 +129,9 @@ namespace ChessFight.PawnRush
         public int Shoves { get; private set; }
         public float SprintSeconds { get; private set; }
         public int ArmKnocks { get; private set; }
+        /// <summary>Two riders met, as judged here: where (world), and whether one shoved the other (else they bumped). For the
+        /// sounds (R1123 12-26); only on the PC that judges.</summary>
+        public event Action<Vector3, bool> Met;
 
         PolishArm[] Arms
         {
@@ -234,6 +237,20 @@ namespace ChessFight.PawnRush
             }
         }
 
+        /// <summary>The light under this rider is out: it drops where it is (R1123 12-25, a wrong prism branch).</summary>
+        public bool LetGo(ICharacterDriver driver)
+        {
+            for (int i = riders.Count - 1; i >= 0; i--)
+            {
+                var r = riders[i];
+                if (r.driver != driver || Gone(r)) continue;
+                r.way.Point(r.s, out Vector3 dir);
+                Finish(i, false, dir * (r.v * T.FallKeep) + Right(dir) * (r.steer + r.kick));
+                return true;
+            }
+            return false;
+        }
+
         void Finish(int i, bool landed, Vector3 velocity)
         {
             var r = riders[i];
@@ -262,6 +279,12 @@ namespace ChessFight.PawnRush
             return false;
         }
 
+        Vector3 Place(float s, float side, Way way)
+        {
+            Vector3 p = way.Point(s, out Vector3 dir);
+            return transform.TransformPoint(p + Right(dir) * side);
+        }
+
         // Two riders on the same light who meet: the one behind cannot pass through the one in front (held to its speed),
         // and both are bumped apart sideways - harder for whoever the other pushes into.
         void Meet(Rider a, Rider b)
@@ -279,6 +302,7 @@ namespace ChessFight.PawnRush
             b.kick = sign * (T.BumpV + T.BumpPush * onB);
             a.bumpCool = b.bumpCool = T.BumpCool;
             Bumps++;
+            Met?.Invoke(Place(a.way == b.way ? (a.s + b.s) * .5f : a.s, (a.side + b.side) * .5f, a.way), false);
         }
 
         // A left click: whoever is beside the rider or just ahead is shoved away from it.
@@ -293,6 +317,7 @@ namespace ChessFight.PawnRush
                 o.kick = sign * T.ShoveV;
                 o.bumpCool = T.BumpCool;
                 Shoves++;
+                Met?.Invoke(Place(o.s, o.side, o.way), true);
             }
         }
 

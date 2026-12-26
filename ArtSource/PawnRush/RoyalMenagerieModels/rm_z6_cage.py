@@ -4,6 +4,7 @@ the main gate, the floor, the forecourt's flower beds and the red carpets (R1121
 cap, the gate), RM_A07 (the planter box with round bushes), the concept panel (the red carpet).
 
     blender -b --factory-startup --python rm_z6_cage.py -- [stills] [export]
+    blender -b --factory-startup --python rm_z6_cage.py -- carpets      (only the carpets, in both blends)
 
 Models, all in the section's frame (not exported - the user's word):
   RM_Z6_Cage    - 140 white bars on marble feet (the gate's gap open; at the north door only up to the bridge), three
@@ -364,28 +365,158 @@ def floor(col):
 
 # ------------------------------------------------------------------ carpets
 
-def carpet(col, n, border=.07):
-    m = k.blender_matrix(n)
-    c = m.to_translation()
-    R3 = m.to_3x3()
-    X, Y = (R3 @ Vector((1, 0, 0))), (R3 @ Vector((0, 1, 0)))
-    sx, sy, sz = X.length, Y.length, (R3 @ Vector((0, 0, 1))).length
-    X, Y = X.normalized(), Y.normalized()
-    rot = Matrix((X, Y, X.cross(Y))).transposed()
-    top = c.z + sz / 2 + .004
-    parts = [w._box("RM carpet", col, "carpet", (sx, sy, .02), Vector((c.x, c.y, top - .01)), rot, .006)]
-    for d in (-1, 1):
-        off = X * (d * (sx / 2 - border * 1.6))
-        parts.append(w._box("RM carpet border", col, "gold", (border * .55, sy - .05, .008), Vector((c.x, c.y, top + .002)) + off, rot, .0))
-    return parts
+# 12-26 (the user: "카펫 이 딱딱 끊어져 보여서 자연스럽게 이우 붙여"): until now every grey strip was a box of its own, so at each
+# turn the outer corners stood open, the gold borders crossed, and the lane's carpet lay on the wide one of the gate. Now
+# the strips that meet are one line, its corners rounded, and one ribbon is swept along it: no joints, borders that run on,
+# the gate's 3 m narrowing into the lane's 1.3 m, a gold band across each end. One skin with no underside, so no two faces
+# lie in one plane. The chevron decals round their line the same way (RoyalMenagerieWayDecals.Rounded).
+
+ROUND = 3.0            # metres: how far before and after a corner its bend reaches (at most half of each stretch)
+STEP_DEG = 2.5         # one cross-section every so many degrees of a bend
+WIDE_TO, LANE_FROM = 4.5, 11.5     # metres from the gate: the 3 m carpet narrows to the lane's between these
+
+
+def rounded(pts):
+    """The line with each corner replaced by the arc that touches both stretches ROUND (or half a stretch) from it."""
+    out = [pts[0].copy()]
+    for p, c, n in zip(pts, pts[1:], pts[2:]):
+        a, b = p - c, n - c
+        t = min(ROUND, a.length / 2, b.length / 2)
+        a.normalize()
+        b.normalize()
+        turn = math.pi - a.angle(b)
+        if turn < 1e-3:
+            out.append(c.copy())
+            continue
+        r = t / math.tan(turn / 2)
+        mid = c + (a + b).normalized() * (r / math.cos(turn / 2))
+        u, v = (c + a * t - mid) / r, (c + b * t - mid) / r
+        steps = max(2, math.ceil(math.degrees(turn) / STEP_DEG))
+        for i in range(steps + 1):
+            f = i / steps
+            out.append(mid + (u * math.sin((1 - f) * turn) + v * math.sin(f * turn)) / math.sin(turn) * r)
+    out.append(pts[-1].copy())
+    line = [out[0]]
+    for q in out[1:]:
+        if (q - line[-1]).length > .02:
+            line.append(q)
+    return line
+
+
+def _lines():
+    """The grey strips as lines: those that meet end to start are one. [(points, width)]; a point's z is the strip's top."""
+    lines = []
+    for n in _nodes("RM carpet"):
+        m = k.blender_matrix(n)
+        c, half = m.to_translation(), m.to_3x3() @ Vector((0, .5, 0))
+        up = Vector((0, 0, (m.to_3x3() @ Vector((0, 0, 1))).length / 2 + .010))     # 10 mm: clear of the observatory's floor and its bridge's boards
+        a, b = c - half + up, c + half + up
+        if lines and (lines[-1][0][-1] - a).length < .02:
+            lines[-1][0].append(b)
+        else:
+            lines.append(([a, b], (m.to_3x3() @ Vector((1, 0, 0))).length))
+    return lines
+
+
+def _smooth(x):
+    x = min(1.0, max(0.0, x))
+    return x * x * (3 - 2 * x)
+
+
+def ribbon(col, pts, width):
+    """One carpet along pts; width(metres from its start) wide. Across it: a side, red, the raised gold border, red, the
+    border, red, a side; a gold band runs across just inside each end."""
+    line = rounded(pts)
+    far = [0.0]
+    for p, q in zip(line, line[1:]):
+        far.append(far[-1] + (q - p).length)
+    total = far[-1]
+    # the sections: the bends' own, the ends' bands, and every half metre where the width changes
+    cuts = {0.0, total, .012, total - .012}
+    band = (.09, .15)
+    for e in band:
+        for d in (e, e + .004):
+            cuts |= {d, total - d}
+    if abs(width(0) - width(total)) > .01:
+        cuts |= {.5 * i for i in range(1, int(min(total, LANE_FROM + 1) * 2))}
+    cuts |= set(far)
+    cuts = sorted(cuts)
+    cuts = [c for i, c in enumerate(cuts) if i == 0 or c - cuts[i - 1] > .0015]
+
+    def at(d):
+        i = max(0, min(len(far) - 2, next((j for j in range(len(far) - 1) if far[j + 1] >= d), len(far) - 2)))
+        f = (d - far[i]) / (far[i + 1] - far[i])
+        return line[i].lerp(line[i + 1], f)
+
+    def across(d):
+        a, b = at(max(0, d - .06)), at(min(total, d + .06))
+        way = (b - a).normalized()
+        return Vector((way.y, -way.x, 0))
+
+    top, gold, soft, foot = .004, .0085, .01, -.03
+    bm = bmesh.new()
+    rows = []
+    for d in cuts:
+        half = width(d) / 2
+        o = .112 if half < .66 else .112 + (half - .65) / .85 * .048         # the border's middle from the edge, as it was
+        g = .019 if half < .66 else .019 + (half - .65) / .85 * .0085        # half the border's breadth
+        end = min(d, total - d)
+        inside = band[0] + .002 < end < band[1] + .002                 # on the band across an end
+        z = top if end > .006 else top - soft
+        lift = gold if inside else z
+        xs = [(-half, foot), (-half, z - soft), (-half + soft, z), (-half + o - g - .002, z), (-half + o - g, gold), (-half + o + g, gold), (-half + o + g + .002, lift)]
+        if end < band[0] + .002:                                       # the borders start at the band
+            xs = [(x, min(h, z)) for x, h in xs]
+        xs += [(-x, h) for x, h in reversed(xs)]
+        p, r = at(d), across(d)
+        rows.append([bm.verts.new(p + r * x + Vector((0, 0, h))) for x, h in xs])
+    red, gilt = 0, 1
+    for i, (a, b) in enumerate(zip(rows, rows[1:])):
+        mid = (cuts[i] + cuts[i + 1]) / 2
+        end = min(mid, total - mid)
+        for j in range(len(a) - 1):
+            f = bm.faces.new((a[j], a[j + 1], b[j + 1], b[j]))
+            border = j in (3, 4, 5, 7, 8, 9) and end > band[0]
+            across_end = j == 6 and band[0] < end < band[1] + .004
+            f.material_index = gilt if border or across_end else red
+    for row in (rows[0], rows[-1]):                                    # the ends' own faces, down to the floor
+        low = [bm.verts.new((v.co.x, v.co.y, row[0].co.z)) for v in row[1:-1]]
+        low = [row[0]] + low + [row[-1]]
+        for j in range(len(row) - 1):
+            vs = [row[j], row[j + 1], low[j + 1], low[j]]
+            vs = [v for n, v in enumerate(vs) if v not in vs[:n]]
+            if len(vs) > 2:
+                bm.faces.new(vs)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    if sum(f.normal.z * f.calc_area() for f in bm.faces) < 0:
+        bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
+    return w._obj("RM carpet", bm, col, ("carpet", "gold"), (0, 0, 0), None)
 
 
 def carpets(col):
+    wide = (k.blender_matrix(_nodes("RM red carpet")[0]).to_3x3() @ Vector((1, 0, 0))).length
     parts = []
-    for name in ("RM carpet", "RM red carpet"):
-        for n in _nodes(name):
-            parts += carpet(col, n, .1 if name == "RM red carpet" else .07)
+    for i, (pts, lane) in enumerate(_lines()):
+        if i == 0:                                                     # from the gate: the wide carpet runs into the lane's
+            parts.append(ribbon(col, pts, lambda d, lane=lane: wide + (lane - wide) * _smooth((d - WIDE_TO) / (LANE_FROM - WIDE_TO))))
+        else:
+            parts.append(ribbon(col, pts, lambda d, lane=lane: lane))
     return parts
+
+
+def carpets_only():
+    """Only the carpets built anew, in rm_z6_cage.blend and in rm_z6_cage_lite.blend (whose carpets are the same: a swept
+    ribbon has nothing to lighten, and thinned out its bends would show corners again). The other models stay as they are."""
+    for name in ("rm_z6_cage.blend", "rm_z6_cage_lite.blend"):
+        bpy.ops.wm.open_mainfile(filepath=os.path.join(HERE, name))
+        col = bpy.data.collections["RM z6 carpets"]
+        for o in list(col.all_objects):
+            bpy.data.objects.remove(o)
+        carpets(col)
+        bpy.context.view_layer.update()
+        k.join([o for o in col.all_objects if o.type == "MESH"], "RM z6 carpets")
+        print("RM_Z6 tris carpets", k.tris(col.all_objects), name)
+        bpy.ops.wm.save_mainfile()
 
 
 # ------------------------------------------------------------------ build, stills, export
@@ -458,6 +589,9 @@ def export(cols):
 
 if __name__ == "__main__":
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    if "carpets" in args:
+        carpets_only()
+        sys.exit(0)
     cols = build()
     if "stills" in args:
         stills(cols)

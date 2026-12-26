@@ -54,7 +54,7 @@ namespace ChessFight.PawnRush
             const float under = .6f, over = .05f;
             SectorTrigger<KillVolume>(b, name + " kill volume (5 s)", b0, b1, r0, r1, bed - .5f, surface - .1f, k => k.SetRespawnDelay(5f));
             SectorTrigger<WaterZone>(b, name + " water", b0, b1, r0, r1, bed, surface, w => w.Report = false);
-            SectorTrigger<GardenSplashPool>(b, name + " splash", b0, b1, r0, r1, surface - under, surface + over, s => s.Configure((under - over) * .5f));
+            SectorTrigger<GardenSplashPool>(b, name + " splash", b0, b1, r0, r1, surface - under, surface + over, s => { s.Configure((under - over) * .5f); s.gameObject.AddComponent<IcePondSpeeds>(); });
         }
 
         // The same over a box x0..x1, z0..z1.
@@ -63,7 +63,9 @@ namespace ChessFight.PawnRush
             const float under = .6f, over = .05f;
             b.Trigger<KillVolume>(name + " kill volume (5 s)", V(x0, bed - .5f, z0), V(x1, surface - .1f, z1)).SetRespawnDelay(5f);
             b.Trigger<WaterZone>(name + " water", V(x0, bed, z0), V(x1, surface, z1)).Report = false;
-            b.Trigger<GardenSplashPool>(name + " splash", V(x0, surface - under, z0), V(x1, surface + over, z1)).Configure((under - over) * .5f);
+            var splash = b.Trigger<GardenSplashPool>(name + " splash", V(x0, surface - under, z0), V(x1, surface + over, z1));
+            splash.Configure((under - over) * .5f);
+            splash.gameObject.AddComponent<IcePondSpeeds>();      // (on a client: how fast a remote pawn falls in)
         }
 
         // ------------------------------------------------------------------ checkpoints

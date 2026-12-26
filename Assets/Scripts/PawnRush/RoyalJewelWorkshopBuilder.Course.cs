@@ -6,18 +6,26 @@ using T = ChessFight.PawnRush.RoyalJewelWorkshopTimes;
 
 namespace ChessFight.PawnRush
 {
-    // What makes the jewel workshop a section of the round: ten checkpoints (the design's, three nudged off the jewels'
-    // plates so nobody is put back into a light; since 12-21 one more after the sieves), the floors that end a run - the
-    // polishing vats under the lofts (1.5 s: a scattered light, a cart's push, a tipped frame), the dust pits' dead zones
-    // (Yard: at once, on the way down) and a deep one under it all - the progress path, the beats, the signs and the
-    // arrows. The grinding troughs are not ends: walk to their ladder. All in the workshop's frame, which is the section's.
+    // What makes the jewel workshop a section of the round: twelve checkpoints (the design's, three nudged off the jewels'
+    // plates so nobody is put back into a light; since 12-21 one more after the sieves, since 12-25 one after the claws and
+    // one on the grinding corner), the floors that end a run - the polishing vats under the lofts (a scattered light, a
+    // cart's push, a tipped frame), the two grindstone troughs, the dust pits' dead zones (Yard) and a deep one under it
+    // all - the progress path, the beats, the signs and the arrows. All in the workshop's frame, which is the section's.
+    // R1123 (the user, 12-25: "물에 떨어지면 뚫고 들어가고 물레방쪽은 아예 데드존이 없어"): the vats waited 1.5 s, the body sinking
+    // through the water to its floor meanwhile, and the troughs were waded in, back to a ladder. Now every water takes one
+    // T.WaterKill under its face, at once.
     public static partial class RoyalJewelWorkshopBuilder
     {
         static void Course(CourseBuilder b)
         {
             Checkpoints(b);
             b.Trigger<KillVolume>("JW kill volume (deep)", V(-70f, -14f, -30f), V(70f, -12f, 170f));
-            b.Trigger<KillVolume>("JW polishing vats (1.5 s)", V(HallX0, VatFloor + .4f, YardZ1), V(HallX1, VatY + .5f, HallZ1)).SetRespawnDelay(1.5f);
+            b.Trigger<KillVolume>("JW polishing vats' dead zone", V(HallX0, VatFloor - .5f, YardZ1), V(HallX1, VatY - T.WaterKill, HallZ1)).SetRespawnDelay(0f);
+            // The troughs, wall to wall: under the feet of whoever crosses between a stone and its step.
+            const float w = TroughWall;
+            float bed = GrindY - T.TroughD - .3f, face = TroughY - T.WaterKill;
+            b.Trigger<KillVolume>("JW trough 1's dead zone", V(StripX0 + w, bed, Row1Z0 + w), V(HallX1, face, Row1Z1 - w)).SetRespawnDelay(0f);
+            b.Trigger<KillVolume>("JW trough 2's dead zone", V(Row2X0 + w, bed, GrindWingZ0 + w), V(Row2X1 - w, face, GrindZ1 - w)).SetRespawnDelay(0f);
             // Ridden on a light, not walked (IntendedGap: the validator's 1.5 m rule does not apply). And the sieve line's gaps
             // (0.7 - 2.5 m as the sieves swing, jumped on the beat), counted as floor while the pit was 1.5 m deep (12-21).
             void Gap(string name, Vector3 min, Vector3 max, string why)
@@ -46,33 +54,55 @@ namespace ChessFight.PawnRush
         {
             CourseBuilder.CheckpointBox(b.Checkpoint(0, V(0f, YardY, 1f), 0f, 10f), Vector3.zero, V(12f, 3f, 2f));                     // the entry
             // 12-21: past the sieves, facing the claws' causeway (pit 2 has no ramp back now).
-            Cover(b.Checkpoint(1, V(-29.5f, YardY, 7f), 0f, 4f), HallX0, Pits[0].x, 1f, Pits[1].z);                // the south-west corner
-            Cover(b.Checkpoint(2, V(8.5f, YardY, 31.8f), 90f, 4f), 3f, Plate1.x - PlateR, Heaps[0].w, YardZ1 - .3f); // the north way
-            Cover(b.Checkpoint(3, V(RowX, SawY, 45f), 0f, 6f), StripX0, HallX1, SawZ0, T.CartZ[0] - 2f);             // the cutting loft
+            var corner = b.Checkpoint(1, V(-29.5f, YardY, 7f), 0f, 4f);
+            Cover(corner, HallX0, Pits[0].x, 1f, Pits[1].z);                                                         // the south-west corner
+            // R1123 (12-25): and the causeway's foot - one who jumped off the last sieve straight to it passed the corner by,
+            // and the first claw then sent them back to the entry. Off pit 1's edge, so nobody falling in touches it.
+            Also(corner, Pits[0].x, T.CauseX1, Pits[0].w + .6f, Pits[1].z);
+            // R1123 (12-25, the user: "체크포인트 데드존 누락된 부분 확인 해"): past the claws there was none for 30 m - over the
+            // parapet, or back into pit 2, meant all three claws again. A metre off pit 2 (one let go over it, arms out, does
+            // not reach it), the heap's whole side from 2 m past the causeway (beyond the claws' reach).
+            var past = b.Checkpoint(2, V(-20.5f, YardY, 31.8f), 90f, 4f);
+            Cover(past, HallX0, T.CauseX1 + 2f, Pits[1].w + 1f, YardZ1 - .3f);                                       // past the claws
+            Also(past, T.CauseX1 + 2f, -12f, Heaps[0].w, YardZ1 - .3f);
+            Cover(b.Checkpoint(3, V(8.5f, YardY, 31.8f), 90f, 4f), 3f, Plate1.x - PlateR, Heaps[0].w, YardZ1 - .3f); // the north way
+            Cover(b.Checkpoint(4, V(RowX, SawY, 45f), 0f, 6f), StripX0, HallX1, SawZ0, T.CartZ[0] - 2f);             // the cutting loft
             // R1123 (the user, 12-21: "빛 2에서 떨어지고 다시 리스폰 됐을 때 약간 뒤에서 태어나 약간만 앞에서 리스폰 되고 몇걸음만 가면 빛 2를
             // 다시 탈 수 있게 해줘 그러나 바로 타지면 안돼"): its spots 0.9 m nearer light 2 (x 15 -> 14.1), about 2.1 m from its mouth -
             // a few steps on, still over the check's RespawnKeep (2 m).
-            Cover(b.Checkpoint(4, V(14.1f, SawY, 63f), 270f, 5f), Plate2.x + PlateR + .5f, HallX1, T.CartZ[2] + 2f, SawZ1); // the cutting wing
-            Cover(b.Checkpoint(5, V(RowX, GrindY, 76.6f), 0f, 6f), StripX0, HallX1, GrindZ0, Row1Z0);              // the grinding apron
+            Cover(b.Checkpoint(5, V(14.1f, SawY, 63f), 270f, 5f), Plate2.x + PlateR + .5f, HallX1, T.CartZ[2] + 2f, SawZ1); // the cutting wing
+            Cover(b.Checkpoint(6, V(RowX, GrindY, 76.6f), 0f, 6f), StripX0, HallX1, GrindZ0, Row1Z0);              // the grinding apron
+            // R1123 (12-25): the corner between the rows - trough 2 takes one now, and its row starts here. Half a metre past
+            // trough 1's wall and its last step.
+            Cover(b.Checkpoint(7, V(RowX, GrindY, 99.2f), 270f, 3f), StripX0, HallX1, Row1Z1 + .5f, GrindZ1);        // the grinding corner
             // R1123 (the user, 12-21: "빛 3 구간에서 망치로 떨어지고 리스폰 되면 리스폰 구역 때문에 바로 빛을 타고 가"): its spots stood
             // 1.3 m beside light 3's mouth, facing it - a fall off light 3 came back straight into the light. Now down the wing's
             // west end (z 97.1 - 100.6, 0.7 m apart), over 2.1 m from the mouth (the check's RespawnKeep 2 m), facing east to the plate.
-            Cover(b.Checkpoint(6, V(GrindWingX0 + .8f, GrindY, 98.85f), 90f, 4.5f), GrindWingX0, Row2X0, GrindWingZ0, GrindZ1); // past the stones
-            Cover(b.Checkpoint(7, V(RowX, PolishY, 108.5f), 0f, 6f), StripX0, HallX1, PolishZ0, Rings1Z - 1.2f);  // the polishing strip, facing prism 1
-            Cover(b.Checkpoint(8, V(27f, ShelfY, 129f), 270f, 6f), Rings2X + 2f, HallX1, ShelfZ0 + CatchKeep, HallZ1);  // the north shelf, facing prism 2 (CatchKeep off prism 1's frames)
-            Cover(b.Checkpoint(9, V(3f, StandY, 132f), 270f, 4f), StandX0, StandX1 - CatchKeep, StandZ0, HallZ1);  // the crown stand (CatchKeep off prism 2's frames)
+            Cover(b.Checkpoint(8, V(GrindWingX0 + .8f, GrindY, 98.85f), 90f, 4.5f), GrindWingX0, Row2X0, GrindWingZ0, GrindZ1); // past the stones
+            Cover(b.Checkpoint(9, V(RowX, PolishY, 108.5f), 0f, 6f), StripX0, HallX1, PolishZ0, Rings1Z - 1.2f);  // the polishing strip, facing prism 1
+            Cover(b.Checkpoint(10, V(27f, ShelfY, 129f), 270f, 6f), Rings2X + 2f, HallX1, ShelfZ0 + CatchKeep, HallZ1);  // the north shelf, facing prism 2 (CatchKeep off prism 1's frames)
+            Cover(b.Checkpoint(11, V(3f, StandY, 132f), 270f, 4f), StandX0, StandX1 - CatchKeep, StandZ0, HallZ1);  // the crown stand (CatchKeep off prism 2's frames)
         }
 
         // R1123 (the user, 12-21: "아직 5번 구역 빛 3에서 다시 태어나면 바로 빛이 타져"): CourseBuilder.CoverFloor grows the
         // checkpoint's own box over the floor, and the offline respawn (Checkpoint.RespawnPosition) is that box's floor centre -
-        // checkpoint 6's fell on light 3's plate (moving its spots changed only online and bots), 4's 9 m back from light 2.
+        // the west end's fell on light 3's plate (moving its spots changed only online and bots), the wing's 9 m back from light 2.
         // Now the own box stays a 0.4 m marker at the checkpoint's point (the spots' middle, so offline and online respawn
         // alike) and a second trigger covers the floor (the vault's and the carriage yard's pattern): passing anywhere on it
         // still counts.
         static void Cover(CourseCheckpoint cp, float x0, float x1, float z0, float z1)
         {
-            var t = cp.transform;
             var own = cp.GetComponent<BoxCollider>();
+            Also(cp, x0, x1, z0, z1);
+            own.center = Vector3.zero;
+            own.size = new Vector3(.4f, own.size.y, .4f);
+        }
+
+        // One more piece of floor that counts as that checkpoint.
+        static void Also(CourseCheckpoint cp, float x0, float x1, float z0, float z1)
+        {
+            var t = cp.transform;
+            float high = cp.GetComponent<BoxCollider>().size.y;
             var back = Quaternion.Inverse(t.localRotation);
             Vector3 a = back * (new Vector3(x0, t.localPosition.y, z0) - t.localPosition);
             Vector3 c = back * (new Vector3(x1, t.localPosition.y, z1) - t.localPosition);
@@ -80,9 +110,7 @@ namespace ChessFight.PawnRush
             var cover = cp.gameObject.AddComponent<BoxCollider>();
             cover.isTrigger = true;
             cover.center = new Vector3((min.x + max.x) * .5f, 0f, (min.z + max.z) * .5f);
-            cover.size = new Vector3(max.x - min.x, own.size.y, max.z - min.z);
-            own.center = Vector3.zero;
-            own.size = new Vector3(.4f, own.size.y, .4f);
+            cover.size = new Vector3(max.x - min.x, high, max.z - min.z);
         }
 
         // ------------------------------------------------------------------ the progress path
@@ -173,7 +201,7 @@ namespace ChessFight.PawnRush
         {
             var at = b.parent;
             Look.Sign(at, "왕실 세공실 · 새 왕관의 원석을 자르는 날", V(0f, EntryLid + 1.4f, .6f), 1.3f);
-            Look.Sign(at, "1. 흔들 체: 이웃한 체는 서로 반대로 흔들린다 · 틈이 좁아질 때 건너뛸 것 · 떨어지면 줄 처음의 비탈로",
+            Look.Sign(at, "1. 흔들 체: 이웃한 체는 서로 반대로 흔들린다 · 틈이 좁아질 때 건너뛸 것 · 떨어지면 줄 처음부터",
                       V(1.5f, 3.4f, Heaps[0].z - .2f), .75f);
             Look.Sign(at, "1. 뽑기 집게: 머리 위로 따라오다 멈춰서 떨어진다\n멈추면 그림자 밖으로 — 뽑히면 구덩이에 버려진다",
                       V(T.ClawX, 3.6f, Pits[1].z - .8f), .6f);
@@ -183,7 +211,7 @@ namespace ChessFight.PawnRush
                       V(RowX, SawY + 4f, Land1.z + 1.5f), .75f);
             Look.Sign(at, "4. 빛 2: 거울에서 꺾여 숫돌 다락으로 · 같은 빛을 탄 상대를 밀어낼 수 있다",
                       V(Plate2.x + 4.5f, SawY + 3.6f, Plate2.z), .75f, -90f);
-            Look.Sign(at, "5. 숫돌 줄: 숫돌 윗면은 거꾸로 돈다 · 초록 띠 숫돌만 앞으로 · 빠지면 주황 사다리로 줄 처음에",
+            Look.Sign(at, "5. 숫돌 줄: 숫돌 윗면은 거꾸로 돈다 · 초록 띠 숫돌만 앞으로 · 물에 빠지면 그 줄 처음부터",
                       V(RowX, GrindY + 4.5f, Row1Z0 - .5f), .75f);
             Look.Sign(at, "5. 빛 3: 가장 긴 빛 — 광내기 다락으로",
                       V(Plate3.x + 2f, GrindY + 3.8f, GrindZ1 - .3f), .7f, -90f);

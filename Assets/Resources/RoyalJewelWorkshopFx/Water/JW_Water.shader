@@ -56,6 +56,7 @@ Shader "ChessFight/Jewel Water"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareOpaqueTexture.hlsl"
             #include "../JewelLight.hlsl"
+            #include "../JewelSun.hlsl"
 
             TEXTURE2D(_WaveMap); SAMPLER(sampler_WaveMap);
             TEXTURE2D(_State); SAMPLER(sampler_State);
@@ -247,6 +248,7 @@ Shader "ChessFight/Jewel Water"
                 if (dot(n, V) < 0.02) n = normalize(n + V * (0.03 - dot(n, V)));
 
                 Light sun = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
+                sun.shadowAttenuation *= JW_SunIn(i.positionWS, 1).g;      // only where the glass lets it in
                 half shadow = sun.shadowAttenuation;
                 half3 air = SampleSH(half3(0, 1, 0));
 
@@ -266,7 +268,7 @@ Shader "ChessFight/Jewel Water"
                 float straight = (under - eye) / max(dot(-V, -UNITY_MATRIX_V[2].xyz), 0.05);
                 bool own = straight > path * 1.12 + 0.05 || any(bedXZ < 0) || any(bedXZ > _Basin.xy);
                 bedXZ = clamp(bedXZ, 0, _Basin.xy);
-                half bedShadow = MainLightRealtimeShadow(TransformWorldToShadowCoord(bedAt));
+                half bedShadow = MainLightRealtimeShadow(TransformWorldToShadowCoord(bedAt)) * JW_SunIn(bedAt, 1).g;
                 half3 bedLight = air * 0.9 + sun.color * bedShadow * saturate(sun.direction.y) * 0.75;
                 half3 seen = own ? Bed(bedXZ, dist) * bedLight : SampleSceneColor(ruv);
                 if (!own) path = max(straight, 0);

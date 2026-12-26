@@ -42,7 +42,9 @@ namespace ChessFight.PawnRush
         // time: NOTES.md). (up / down; 0 - 2.3)
         public const float HomeIn = 1.2f;
         // how far each turns at rest from the west toward the gates' line (deg): sooner round to whoever comes (up / down)
-        public const float RestIn = 40f;
+        // (12-25: 40 -> 55, and IdleLook 70 -> 55 - strolling more, they faced away more often: 54 % caught in the simulation;
+        // 57 % now, 59 % before the new walk)
+        public const float RestIn = 55f;
         // it sees whoever is on the board this near its middle and lets go of them this far off (m) (up / down; over 9 the
         // north-west one may see the validation's P2 stand-in by the south-west one)
         public const float SightR = 9f, LoseR = 11f;
@@ -58,7 +60,8 @@ namespace ChessFight.PawnRush
         // it follows someone at least this long (s) before the ring may turn red: the dust ring is read first, and the last
         // catch's or miss's clip has faded out (12-23 Play: red 0.04 s after the last one ended, the new clip's start under the
         // old one's last 0.96 snapped its ears at 28 m/s) (down, not under the fade-out's 0.4 / up)
-        public const float NoticeT = .42f;
+        // WakeT: it looks before it goes (12-25): its body sets off this long (s) after it has seen someone
+        public const float NoticeT = .42f, WakeT = .25f;
         // (the coil's pace ReachV below is a sprint's less 0.4: over 3.6 no dodge but a dive would work)
 
         public const float Sq = 4.2f, BoardX0 = -4f * Sq, BoardX1 = 4f * Sq, BoardZ0 = CZ - 4f * Sq, BoardZ1 = CZ + 4f * Sq;
@@ -66,58 +69,81 @@ namespace ChessFight.PawnRush
         public const float ElephantL = 5f, ElephantW = 3f, ElephantH = 4.6f;
         public const int Elephants = 4;
         static readonly Vector3[] Homes = { new Vector3(-8.4f, 0f, CZ + 6.3f - HomeIn), new Vector3(-4.2f, 0f, CZ - 7.35f + HomeIn), new Vector3(4.2f, 0f, CZ + 7.35f - HomeIn), new Vector3(8.4f, 0f, CZ - 6.3f + HomeIn) };
-        // the walk and the turns (the Blender test's: 1.2 m/s reached in 0.7 s, a stride of 2.2 m). Its turn speeds up and
-        // slows down by at most TurnAcc deg/s^2 (12-22, the user: "타겟을 포작하면 자연스럽게 타겟쪽으로 가게": no snap round);
-        // it walks off while still turning (full pace within PaceFull of its face, none past PaceNone), round a curve the
-        // walking turn's clip draws (CurvePerM: AN_Elephant_WalkTurnL/R), its feet held down by ElephantMotion's lock.
-        public const float WalkV = 1.2f, WalkAcc = 1.7f, TurnStand = 50f, TurnWalk = 22f, Stride = 2.2f;
-        public const float CurvePerM = TurnWalk / WalkV, TurnAcc = 90f, PaceFull = 20f, PaceNone = 50f;
-        // walking, it turns no faster than its feet hold (12-22 Play: walking slowly and turning hard, the walking turn's clip,
-        // stepping on the metres walked, and the turn's, stepping on the degrees turned, put the feet down out of step - the
-        // soles slid 0.33 - 0.77 m/s): the walking turn's curve plus what the feet's lock holds over a stance (TurnHoldPerM
-        // deg/s for each m/s: 0.3 m of the lock's LockDrift 0.45 at a foot 1.4 m out, a stance of 0.7 strides - at 11 a slow
-        // walk dragged its feet at the drift's end), up to TurnWalk; the turn's clip (TurnStand) only as it stands (faded out
-        // by TurnClipFade m/s: at 0.35 a slow walk still turned with the turn's clip, out of step). An elephant slows down,
-        // or stops, to turn hard
-        public const float TurnHoldPerM = 8f, TurnClipFade = .12f;
-        // at rest (12-22, "계속 자연스럽게 움직이다가 … 끝난 후도 자연스럽게"): every IdleBeat s each elephant does the next of
-        // four - stand, graze, stroll to a spot within StrollR of its home at StrollV, turn to look up to IdleLook off its rest
-        // heading - in an order shuffled every four beats (a hash of its number and the four beats), turning at most IdleTurn
-        // deg/s; after a catch or a miss it walks back at BackV and is at rest again within BackNear of its home.
+        // the walk and the turns (12-25, the user: "타겟 시 여전히 걸어 올 때 약간 부자연스러움 ... 모든 동작을 자연스럽게": it turned
+        // like a top about its middle, 50 deg/s flat out, stopped to do it, and reached or lost its pace in 0.7 s). A body of
+        // some tons now: its pace and its turn come to what it wants as a critically damped spring does (PaceRate, TurnRate
+        // 1/s: no corner in either; 1.2 m/s 1.2 s after setting off, StopWay m to stand still from it). It walks on round a
+        // curve instead of stopping to turn (PaceShare), its forelegs stepping round its hind ones (Pivot m behind its
+        // middle). A forefoot goes no faster than FeetV over the ground (the walk's pace and the turn at FeetArm together:
+        // TurnCap), at most TurnStand
+        public const float WalkV = 1.2f, PaceRate = 3.2f, TurnRate = 5f, TurnGain = 1.5f, TurnStand = 42f, FeetV = 1.42f, FeetArm = 1.75f, Pivot = .4f;
+        // at rest (12-22, "계속 자연스럽게 움직이다가 … 끝난 후도 자연스럽게"): every beat (RestBeat) each elephant does the next of
+        // its plan - stand, graze, stroll to a spot within StrollR of its home at StrollV, turn to look up to IdleLook off its
+        // rest heading (RestPlan: a hash of its number and the beat), turning at most IdleTurn deg/s; after a catch or a miss
+        // it walks back at BackV and is at rest again within BackNear of its home.
+        // 12-25 (the user: "코끼리도 평소에는 지금보다 약간 더 움직여야 하며"; 26 s of rest measured: 1.26 m walked each, 19 s of it
+        // standing, 21 s on end at the worst, the four changing at the same moment): two strolls in five beats instead of one
+        // in four, a little longer and quicker (StrollR 1.6 -> 2.3, StrollV .45 -> .6), never more than two beats without one
+        // and one of those two a turn; the beats of each its own, 0.6 - 1.4 of IdleBeat long
         // 12-22 Play: it stands, grazes and looks where it is (within RestNear of its home; farther, it walks home first),
         // facing as it faces (kept within IdleLook of its rest heading; a look turns to its own heading): back home after a
         // stroll it had turned round for the whole next beat (up to 180 deg at IdleTurn) and never grazed. A stroll goes
         // StrollMin - StrollR from its home (at less it was a shuffle of 0.3 m)
-        public const float IdleBeat = 7f, StrollR = 1.6f, StrollV = .45f, IdleLook = 70f, IdleTurn = 25f, BackV = .8f, BackNear = 1.2f;
+        public const float IdleBeat = 6f, StrollR = 2.3f, StrollV = .6f, IdleLook = 55f, IdleTurn = 25f, BackV = .8f, BackNear = 1.2f;
         // a stroll heads off within StrollAhead of where it faces as the beat begins (its end kept within StrollR of home;
         // 12-22 Play: a spot anywhere round its home had it turn up to 180 deg at IdleTurn first - 4 s of a stroll beat
         // went by turning, 0.36 m walked)
-        public const float StrollMin = .8f, RestNear = StrollR + .3f, StrollAhead = 60f;
+        public const float StrollMin = 1.3f, RestNear = StrollR + .3f, StrollAhead = 75f, LookLeast = 40f;
 
-        // The most it may turn (deg/s) walking at `speed`: TurnStand standing, what its feet hold walking (TurnWalk at full pace).
-        public static float TurnCap(float speed)
+        // The most it may turn (deg/s) walking at `speed`: what is left of its forefeet's pace.
+        public static float TurnCap(float speed) =>
+            Mathf.Min(TurnStand, Mathf.Sqrt(Mathf.Max(0f, FeetV * FeetV - speed * speed)) / FeetArm * Mathf.Rad2Deg);
+
+        // The share of its pace it walks at toward a bearing `off` degrees off its face: all within 25, less the further round
+        // it has to turn (0.42 across, 0.2 behind it: it walks a curve round).
+        public static float PaceShare(float off)
         {
-            float s = Mathf.Abs(speed), hold = Mathf.Min(TurnWalk, (CurvePerM + TurnHoldPerM) * s);
-            return Mathf.Lerp(TurnStand, hold, Ease(s / TurnClipFade));
+            off = Mathf.Abs(off);
+            return off < 90f ? Mathf.Lerp(1f, .42f, Ease((off - 25f) / 65f)) : Mathf.Lerp(.42f, .2f, Ease((off - 90f) / 60f));
         }
+
+        // `v` brought to `want`, `a` its rate of change: a critically damped spring's step (exact: the same at any step rate).
+        public static void Settle(ref float v, ref float a, float want, float rate, float dt)
+        {
+            float off = v - want, pull = a + rate * off, e = Mathf.Exp(-rate * dt);
+            v = want + (off + pull * dt) * e;
+            a = (a - rate * dt * pull) * e;
+        }
+
+        // How far it still goes, stopping from `v` (m) changing by `a`.
+        public static float StopWay(float v, float a) => Mathf.Max(0f, (2f * v + a / PaceRate) / PaceRate);
 
         public enum ElephantRest { Stand, Graze, Stroll, Look }
 
-        // What elephant `e` does at rest in beat `beat` (IdleBeat s of its clock): what, where it walks to (its home for all
-        // but a stroll) and the heading it turns to.
+        // The beat elephant `e` rests in at `now` (its clock): IdleBeat s each, its own start in them, every beat's own start up
+        // to 0.4 of one late (hashes) - 0.6 to 1.4 of IdleBeat long, no two elephants changing together.
+        public static long RestBeat(int e, double now)
+        {
+            double x = now / IdleBeat + .27 * e + MenagerieHash.Hash01(e, 21);
+            long k = (long)Math.Floor(x);
+            return x - k < .4 * MenagerieHash.Hash01(e, k, 22) ? k - 1 : k;
+        }
+
+        // What elephant `e` does at rest in beat `beat` (RestBeat): what, where it walks to (its home for all but a stroll) and
+        // the heading it turns to.
         public static ElephantRest RestPlan(int e, long beat, out Vector3 spot, out float heading)
         {
-            // the four's order this cycle: one of the 24 (a hash), its picks from those left (Lehmer digits 0-3, 0-2, 0-1)
-            long cycle = (long)Math.Floor(beat / 4.0);
-            int slot = (int)(beat - cycle * 4), p = Mathf.Min(23, (int)(MenagerieHash.Hash01(e, cycle, 20) * 24.0)), left = 15, item = 0;
-            for (int s = 0; s <= slot; s++)
-            {
-                int digit = s == 0 ? p / 6 : s == 1 ? p % 6 / 2 : s == 2 ? p % 2 : 0;
-                for (item = 0; item < 4; item++)
-                    if ((left & (1 << item)) != 0 && digit-- == 0) break;
-                left &= ~(1 << item);
-            }
-            var what = (ElephantRest)item;
+            // five beats: a stroll, one or two of the others, a stroll, the rest of them - the two that come together a look
+            // round and one it stands still for (12-25; before: each of the four once in four beats, in any order)
+            long cycle = (long)Math.Floor(beat / 5.0);
+            int slot = (int)(beat - cycle * 5), p = Mathf.Min(7, (int)(MenagerieHash.Hash01(e, cycle, 20) * 8.0));
+            bool pairFirst = (p & 1) != 0, lookFirst = (p & 2) != 0;
+            var still = (p & 4) != 0 ? ElephantRest.Graze : ElephantRest.Stand;
+            int second = pairFirst ? 3 : 2, pair = pairFirst ? 1 : 3;
+            var what = slot == 0 || slot == second ? ElephantRest.Stroll
+                : slot == pair ? (lookFirst ? ElephantRest.Look : still)
+                : slot == pair + 1 ? (lookFirst ? still : ElephantRest.Look)
+                : still == ElephantRest.Graze ? ElephantRest.Stand : ElephantRest.Graze;
             double r = MenagerieHash.Hash01(e, beat, 12), a = MenagerieHash.Hash01(e, beat, 13);
             heading = RestYaw(e) + (float)(MenagerieHash.Hash01(e, beat, 14) * 2.0 - 1.0) * IdleLook;
             spot = ElephantSpot(e);
@@ -133,7 +159,7 @@ namespace ChessFight.PawnRush
         // six real pawns between them two elephants' ears came within 1.5 m of each other - 2.5 m clear now, however they turn)
         public const float LeashR = 4.6f, ApartR = 9.6f, FenceGap = 3.9f, GateClear = 7.5f, HuntHigh = 3f, Retarget = 1.5f;
         // the reach and the catch
-        public const float ReachMin = 3f, ReachMax = 5f, ReachCone = 35f, StopGap = 4.45f, LockT = .45f, GrabR = 1.6f, GrabHigh = 2.5f;
+        public const float ReachMin = 3f, ReachMax = 5f, ReachCone = 35f, StopGap = 4.25f, SlowGap = .7f, LockT = .45f, GrabR = 1.6f, GrabHigh = 2.5f;
         // and no more than ReachSide m to the side of its face (12-22, a real pawn: locked 35 deg off at 5 m, the trunk fell
         // 9 cm short of the coil - it lines its trunk up first; 35 deg up to 3.5 m, 24 deg at 5 m)
         public const float ReachSide = 2f;
@@ -150,15 +176,19 @@ namespace ChessFight.PawnRush
         public const float ReachV = 3.2f, ReachAcc = 40f, ReachLead = 1.65f, ReachLow = .3f, ReachHigh = 1.6f;
         public const float GrabNeck = .08f, GrabNeckUp = .15f, HeldAlignT = .2f;
         // what follows a catch (s from the grab) and the pawn's part
-        public const float LiftT = 1.1f, LiftH = 1.5f, StareT = .35f, PullT = .35f, TrumpetT = 1.6f, HoldT = LiftT + StareT + PullT + TrumpetT;
-        public const float SpinT = .83f, DizzyT = 1f, EmptyT = 2.3f, CarryT = LiftT + StareT + PullT + SpinT;
+        public const float LiftT = 1.1f, LiftH = 1.5f, StareT = .35f, PullT = .6f, TrumpetT = 2.1f, HoldT = LiftT + StareT + PullT + TrumpetT;
+        public const float SpinT = .87f, DizzyT = 1f, EmptyT = 2.7f, CarryT = LiftT + StareT + PullT + SpinT;
         // the coil's middle CoilAbove over the caught one's feet: a pawn's neck under its head (12-22, a real RagdollPawn
         // 0.98 m tall, narrowest 0.5 - 0.58 m up: at 0.8 the loop sat round its head)
-        public const float CoilGrab = 90f, CoilFull = 260f, CoilAbove = .58f, HoldAhead0 = 3.9f, HoldAhead1 = 4.6f, ClearOf = 3.4f;
+        // (held 1.2 m out before the trunk's root, 12-25: at 3.9 - 4.6, right under it, half a metre of the trunk too much folded
+        // back under its chin and flipped from one fold to the next)
+        public const float CoilGrab = 90f, CoilFull = 260f, CoilAbove = .58f, HoldAhead0 = 4.8f, HoldAhead1 = 5f, ClearOf = 3.4f;
         // the trunk's root ahead of its middle (the model, 12-21 test) and how near its middle a pawn's feet can be held
         public const float TrunkRoot = 3.63f;
         // a pawn on the floor after the unwind: its base's friction slows its spin evenly (the test's top, mu 0.3)
-        public const float SpinMu = .3f, SpinBase = .32f, SpinBody = .2f;
+        // (12-25: the coil comes off in 0.6 s instead of 0.35 - its end turned 1,240 deg/s, a flick of the last frames - and the
+        // pawn spins on as long over a smoother floor, mu 0.3 -> 0.17; the trumpet 1.6 -> 2.1 s, its trunk let down slowly)
+        public const float SpinMu = .17f, SpinBase = .32f, SpinBody = .2f;
 
         public static Vector3 ElephantSpot(int e) => Homes[e];   // its home
         // At home each faces west (toward whoever comes in by the gate), RestIn round toward the gates' line.
@@ -211,8 +241,8 @@ namespace ChessFight.PawnRush
 
         // How far the caught one has turned about its own up `u` s after the grab (degrees): with the coil while it winds (its
         // tip pushes them round, 0.6 of the wraps), a little shake while held, back 1 : 1 as the coil is pulled off (the
-        // string), fastest at the release (2 x 260 / PullT, ~1490 deg/s); on the floor its base's friction slows it evenly
-        // ((4/3) mu g r_base / r^2, ~1800 deg/s^2: 0.83 s and 1.7 turns more).
+        // string), fastest at the release (2 x 260 / PullT, 870 deg/s); on the floor its base's friction slows it evenly
+        // ((4/3) mu g r_base / r^2, ~1020 deg/s^2: 0.85 s and a turn more).
         public static float PawnSpin(float u)
         {
             const float share = .6f;

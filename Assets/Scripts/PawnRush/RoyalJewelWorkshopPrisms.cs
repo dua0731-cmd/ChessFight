@@ -15,7 +15,9 @@ namespace ChessFight.PawnRush
     // PC. Stepping into the right ring puts one on the next level (the shelf; the crown stand); stepping into another puts
     // one in its frame, and TipS later the frame tips outward and pours one into the gap below (the 8 m rule) - back at
     // the checkpoint before that prism. A tipped frame hangs dark for the rest of the round and the right frame's tip lamp
-    // is lit once someone has landed through it. The branch carries its rider there along the light (LightRides, R1123
+    // is lit once someone has landed through it. A tipped frame's branch goes out with it (R1123 12-25, the user: "먼저 간
+    // 사람이 빛 3구간에서 잘못 된 길로 갈 경우 이런 경우는 빛을 끄게 해"; drawn by RoyalJewelWorkshopLight): its ring carries nobody
+    // any more and whoever was on it drops. Every PC knows it from the 'tipped' bit, nothing more is sent. The branch carries its rider there along the light (LightRides, R1123
     // after the user's first run, 12-20: no teleport; sprinting and shoving as on the jewels' lights). Who rode what is
     // judged only by the PC that simulates the characters (ObstacleClock.Authority) and sent in 1 byte (six frames'
     // 'tipped', two prisms' 'lit'). This object sits at the workshop's origin (its frame).
@@ -42,6 +44,8 @@ namespace ChessFight.PawnRush
         readonly bool[] lit = new bool[2];
         readonly List<KeyValuePair<int, double>> pending = new List<KeyValuePair<int, double>>();
         readonly Dictionary<ICharacterDriver, double> held = new Dictionary<ICharacterDriver, double>();
+        readonly Dictionary<ICharacterDriver, int> riding = new Dictionary<ICharacterDriver, int>();
+        readonly List<ICharacterDriver> leaving = new List<ICharacterDriver>();
         LightRides rides;
         bool shown;
 
@@ -58,6 +62,7 @@ namespace ChessFight.PawnRush
         public int RightRides { get; private set; }
         public int WrongRides { get; private set; }
         public int TipPushes { get; private set; }
+        public int LetGo { get; private set; }
 
         public void Configure(Vector3[] doorways, float[] doorwayYaw, Vector3[] frameFloorTops, Vector3[] tipWays, Vector3[] rightLandings, float[] landingFacing,
                               Collider[] floorColliders, Transform[] framePictures, Renderer[] frameBars, Renderer[] tipLamps,
@@ -132,6 +137,7 @@ namespace ChessFight.PawnRush
             lit[0] = lit[1] = false;
             pending.Clear();
             held.Clear();
+            riding.Clear();
             for (int k = 0; k < frameFloors.Length; k++)
                 if (frameFloors[k] != null) frameFloors[k].enabled = true;
         }
@@ -148,8 +154,9 @@ namespace ChessFight.PawnRush
         {
             for (int k = 0; k < frameFloors.Length && k < Frames; k++)
                 if (frameFloors[k] != null) frameFloors[k].enabled = !tipped[k];
-            if (!ObstacleClock.Authority) return;
+            if (!ObstacleClock.Authority) { drewOnly = true; return; }
             double now = ObstacleClock.Now;
+            if (drewOnly) { drewOnly = false; TakeOver(now); }
             for (int i = pending.Count - 1; i >= 0; i--)
             {
                 if (now < pending[i].Value) continue;
@@ -157,8 +164,13 @@ namespace ChessFight.PawnRush
                 pending.RemoveAt(i);
                 Tip(k);
             }
+            // A branch that is out: whoever is still on it drops, and nobody more is carried.
+            foreach (var on in riding) if (tipped[on.Value]) leaving.Add(on.Key);
+            foreach (var driver in leaving) if (!Rides.LetGo(driver)) riding.Remove(driver); else LetGo++;
+            leaving.Clear();
             for (int k = 0; k < mouths.Length && k < Frames; k++)
             {
+                if (tipped[k]) continue;
                 Mouth(k, out Vector3 centre, out Vector3 half, out Quaternion turn);
                 var inside = WorkshopReach.Drivers(transform.TransformPoint(centre), half, transform.rotation * turn);
                 if (inside.Count == 0) continue;
@@ -178,7 +190,10 @@ namespace ChessFight.PawnRush
             int prism = k / PerPrism;
             bool right = k % PerPrism == RightOf(prism);
             if (Rides != null && Rides.Begin(driver, new LightRides.Way(Corners(k, right, (RightRides % 3 - 1) * .8f)), (d, landed) => Landed(k, d, landed)))
+            {
+                riding[driver] = k;
                 return;
+            }
             // Cannot be carried through the air: put there at once (the grey box's first way).
             var facing = Quaternion.Euler(0f, landingYaw[prism], 0f);
             if (right)
@@ -204,6 +219,7 @@ namespace ChessFight.PawnRush
         {
             double now = ObstacleClock.Now;
             held[driver] = now + T.Hold;
+            riding.Remove(driver);
             if (!landed) return;
             int prism = k / PerPrism;
             if (k % PerPrism == RightOf(prism))
@@ -217,6 +233,20 @@ namespace ChessFight.PawnRush
             foreach (var p in pending)
                 if (p.Key == k && p.Value >= now) return;
             pending.Add(new KeyValuePair<int, double>(k, at));
+        }
+
+        // The host left and this PC judges from now on (12-26): which frames were about to tip was known only to the host, so
+        // whoever stands in a wrong one that still hangs level would have stood there for good. It tips TipS from now.
+        bool drewOnly;
+        void TakeOver(double now)
+        {
+            for (int k = 0; k < floors.Length && k < Frames; k++)
+            {
+                if (tipped[k] || k % PerPrism == RightOf(k / PerPrism)) continue;
+                Vector3 centre = transform.TransformPoint(floors[k] + Vector3.up * 1.1f);
+                if (WorkshopReach.Drivers(centre, new Vector3(1.1f, 1f, .6f), transform.rotation * Quaternion.LookRotation(outward[k], Vector3.up)).Count > 0)
+                    pending.Add(new KeyValuePair<int, double>(k, now + T.TipS));
+            }
         }
 
         // The frame tips: its floor goes and whoever is in it is pushed out over the gap.

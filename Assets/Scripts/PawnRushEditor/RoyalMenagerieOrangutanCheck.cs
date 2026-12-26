@@ -69,6 +69,9 @@ namespace ChessFight.PawnRush.Editor
             foreach (var p in orangPawns) if (p.Go != null) Object.Destroy(p.Go);
             orangPawns.Clear();
             orangTrips.Clear();
+            orangViews.Clear();
+            orangSeen.Clear();
+            orangFaded.Clear();
             orangGauges.Clear();
             orangHands = null;
             orangPoints = null;
@@ -680,6 +683,7 @@ namespace ChessFight.PawnRush.Editor
         static void OrangSample()
         {
             OrangDrive();
+            OrangView();
             float fps = OrangSwitch("RM_ORANG_FILM");
             if (fps <= 0f) return;
             double now = ObstacleClock.Now;
@@ -691,6 +695,108 @@ namespace ChessFight.PawnRush.Editor
                 var m = orangGauges.Find(x => x.Motion.Ape.Orang == film.Orang)?.Motion;
                 film.Take(now, m != null ? m.Ape.Doing + " " + m.Now : "-");
             }
+        }
+
+        // ------------------------------------------------------------------ the rider's camera
+
+        // 12-26 (the user: "오랑우탄을 타면 카메라가 in 되는 현상도 고쳐줘"): while a hand carries a pawn, how far back its follow camera
+        // may go (OrbitCamera's own casts, the map test's 6 m) looking every 30 degrees round, 20 degrees up, level, 15 and 30 down -
+        // against how far it could with the orangutans not there. By what came first in its way: how often, and the least left.
+        sealed class OrangInWay { public int Views; public float Least = 99f, Free; public string Where; public int[] ByYaw = new int[12]; }
+        static readonly Dictionary<string, OrangInWay> orangViews = new Dictionary<string, OrangInWay>();
+        static readonly RaycastHit[] orangHits = new RaycastHit[32];
+        const float OrangReach = 6f, OrangRound = .2f;
+
+        static void OrangView()
+        {
+            double now = ObstacleClock.Now;
+            Transform apes = orangHands.transform;
+            foreach (var p in orangPawns)
+            {
+                if (p.On == null || p.Driver?.FollowTarget == null) continue;
+                float u = p.On.Into(now);
+                if (u < 0f || u > T.HandOut(p.On.Way)) continue;
+                Vector3 body = p.Driver.FollowTarget.position, head = body + Vector3.up * .6f;
+                float way = T.YawDown(T.LaneB[p.On.Orang]) + zoo.eulerAngles.y;
+                if (u >= 1.5f && u < 1.8f) OrangRiderShots(p, way);
+                for (int y = 0; y < 12; y++)
+                    foreach (float down in new[] { -20f, 0f, 15f, 30f })
+                    {
+                        Quaternion look = Quaternion.Euler(down, way + y * 30f, 0f);
+                        Vector3 eye = ChessFight.Game.OrbitCamera.Pivot(body, head, look * Vector3.right * .45f, OrangRound, p.Go.transform, orangHits), back = look * Vector3.back;
+                        float with = ChessFight.Game.OrbitCamera.Free(eye, back, OrangReach, OrangRound, p.Go.transform, orangHits);
+                        float without = ChessFight.Game.CameraSolids.Free(eye, OrangRound, back, OrangReach), first = 99f;
+                        string what = null;
+                        int n = Physics.SphereCastNonAlloc(eye, OrangRound, back, orangHits, OrangReach, ~0, QueryTriggerInteraction.Ignore);
+                        for (int i = 0; i < n; i++)
+                        {
+                            var h = orangHits[i];
+                            if (h.distance <= 0f || h.collider.transform.IsChildOf(p.Go.transform)) continue;
+                            if (h.collider.transform.IsChildOf(apes))
+                            {
+                                if (h.distance < first && !ChessFight.Game.CameraSeeThrough.Skips(h.collider)) { first = h.distance; what = h.collider.name; }
+                            }
+                            else if (!orangPawns.Exists(o => h.collider.transform.IsChildOf(o.Go.transform))) without = Mathf.Min(without, h.distance);
+                        }
+                        Put("all views", 0f, without, false);
+                        if (what != null && without - with > .3f && first < without) Put(what, with, without, true);
+                        void Put(string name, float left, float free, bool where)
+                        {
+                            if (!orangViews.TryGetValue(name, out var v)) orangViews[name] = v = new OrangInWay();
+                            v.Views++;
+                            if (!where) return;
+                            v.ByYaw[y]++;
+                            if (left >= v.Least) return;
+                            v.Least = left;
+                            v.Free = free;
+                            v.Where = "pawn " + p.Name + " by " + (p.On.Orang + 1) + " " + p.On.Way + " " + F(u) + " s, " + y * 30 + " deg round, " + F(down) + " down";
+                        }
+                    }
+            }
+        }
+
+        // What the rider sees 1.5 s into the first carry up and the first down, on to the next step and the three ways round from it.
+        static readonly HashSet<T.OrangWay> orangSeen = new HashSet<T.OrangWay>();
+
+        static void OrangRiderShots(OrangPawn p, float way)
+        {
+            if (!orangSeen.Add(p.On.Way)) return;
+            var cam = new GameObject("Orangutan rider's camera").AddComponent<Camera>();
+            try
+            {
+                Vector3 body = p.Driver.FollowTarget.position, head = body + Vector3.up * .6f;
+                for (int y = 0; y < 360; y += 90)
+                {
+                    Quaternion look = Quaternion.Euler(15f, way + y, 0f);
+                    Vector3 eye = ChessFight.Game.OrbitCamera.Pivot(body, head, look * Vector3.right * .45f, OrangRound, p.Go.transform, orangHits), back = look * Vector3.back;
+                    eye += back * Mathf.Max(.3f, ChessFight.Game.OrbitCamera.Free(eye, back, OrangReach, OrangRound, p.Go.transform, orangHits));
+                    OrangutanSeeThrough.LookNow(eye, body + Vector3.up * .3f);
+                    if (y == 270) orangFaded.Add(OrangutanSeeThrough.FadedNow);
+                    PlayShot(cam, "rm_play_orang_rider_" + p.On.Way.ToString().ToLowerInvariant() + "_" + y, zoo.InverseTransformPoint(eye), zoo.InverseTransformPoint(eye - back), 60f);
+                }
+            }
+            finally
+            {
+                OrangutanSeeThrough.LookNow(Vector3.zero, Vector3.zero, false);
+                Object.Destroy(cam.gameObject);
+            }
+        }
+
+        static readonly List<int> orangFaded = new List<int>();     // see-through ones, looking away from the one that carries
+
+        static void OrangViewJudge()
+        {
+            int all = orangViews.TryGetValue("all views", out var a) ? a.Views : 0, pulled = 0;
+            foreach (var kv in orangViews)
+            {
+                if (kv.Value == a) continue;
+                pulled += kv.Value.Views;
+                Log("      the rider's camera stopped by " + kv.Key + ": " + kv.Value.Views + " of " + all + " views, at the least " + F(kv.Value.Least) + " m of " + F(kv.Value.Free) + " (" + kv.Value.Where
+                    + "); by the way it looks (0 = on to the next step, every 30 deg clockwise): " + string.Join(" ", kv.Value.ByYaw));
+            }
+            Check("P18b nothing of the orangutans pulls the camera in on the pawn they carry", all > 1000 && pulled == 0, pulled + " of " + all + " views pulled in");
+            Check("P18c looking away from the orangutan that carries, it is drawn see-through between the camera and the pawn, and solid again after",
+                  orangFaded.Count > 0 && orangFaded.TrueForAll(n => n > 0) && OrangutanSeeThrough.FadedNow == 0, string.Join(" · ", orangFaded) + " see-through in " + orangFaded.Count + " rides; now " + OrangutanSeeThrough.FadedNow);
         }
 
         // ------------------------------------------------------------------ the verdict
@@ -723,6 +829,7 @@ namespace ChessFight.PawnRush.Editor
                 foreach (var w in what) Log("      " + w);
                 Check("P18 a right square takes a real pawn a step up, a wrong one a step down, the first one's along the plate, on their feet in the hand all the way",
                       bad == 0 && ways.Count == 3, ways.Count + " ways of 3, " + (orangTrips.Count - bad) + " of " + orangTrips.Count + " rides as they should be");
+                OrangViewJudge();
                 int shown = 0, left = 0;
                 for (int o = 0; o < T.Orangs; o++)
                 {

@@ -18,22 +18,19 @@ namespace ChessFight.PawnRush.Editor
     // Moved out of RoyalMenagerieValidation.cs unchanged (2026-12-23) so each animal can be worked on in its own file.
     public static partial class RoyalMenageriePlayCheck
     {
-        // 12-22, the tigers' open points and the user's look: each stage out of the runs pictured at its moments (once each,
-        // the first tiger that reaches it), from its left and a little ahead, and from above where the name says so - slowing
-        // onto the meat at the rail, the bite, down on it; eating; up and round with it in its mouth; the winch pulling it
-        // out; the bite on the top, the meat laid between its paws clear of the winch, the turn, the drop (a time below 0:
+        // Each stage pictured at its moments (once each, the first tiger that reaches it), from its left and a little ahead, and
+        // from above where the name says so (12-22; the stages as of 12-25): off the top, braking onto the meat at the rail,
+        // the bite, hauling back, round and off with it; up; the bite on the top, round, the meat laid down (a time below 0:
         // that long before the stage's end)
         static readonly (T.TigerDoes does, float at, string name)[] TigerMoments =
         {
-            (T.TigerDoes.Down, -.12f, "catch_1_slowing"), (T.TigerDoes.Down, -.12f, "catch_1_slowing_above"),
-            (T.TigerDoes.Catch, .1f, "catch_2_reaching"), (T.TigerDoes.Catch, .1f, "catch_2_reaching_above"),
-            (T.TigerDoes.Catch, .24f, "catch_3_bite"), (T.TigerDoes.Catch, .24f, "catch_3_bite_above"),
-            (T.TigerDoes.Catch, .38f, "catch_4_down"), (T.TigerDoes.Catch, .38f, "catch_4_down_above"),
-            (T.TigerDoes.EatRail, .6f, "rail_eat"), (T.TigerDoes.TurnRail, .24f, "turn_1_up"), (T.TigerDoes.TurnRail, .46f, "turn_2_round"),
-            (T.TigerDoes.TurnRail, .46f, "turn_2_round_above"), (T.TigerDoes.TurnRail, .66f, "turn_3_round"), (T.TigerDoes.TurnRail, .9f, "turn_4_off"),
-            (T.TigerDoes.Up, .04f, "up_1_pulled"), (T.TigerDoes.Up, .5f, "up_2_lane"), (T.TigerDoes.Up, -.1f, "top_1_slowing"),
-            (T.TigerDoes.CatchTop, .1f, "top_2_reaching"), (T.TigerDoes.CatchTop, .22f, "top_3_bite"), (T.TigerDoes.EatTop, .12f, "top_lay"),
-            (T.TigerDoes.EatTop, .5f, "top_eat"), (T.TigerDoes.EatTop, .62f, "top_above"), (T.TigerDoes.EatTop, 1.15f, "top_turn"), (T.TigerDoes.EatTop, 1.34f, "top_drop"),
+            (T.TigerDoes.Spring, .12f, "spring_1"), (T.TigerDoes.Spring, .3f, "spring_2"), (T.TigerDoes.Down, 1.1f, "down"),
+            (T.TigerDoes.EatRail, .12f, "rail_1_braking"), (T.TigerDoes.EatRail, .3f, "rail_2_bite"), (T.TigerDoes.EatRail, .3f, "rail_2_bite_above"),
+            (T.TigerDoes.EatRail, .72f, "rail_3_haul"), (T.TigerDoes.EatRail, 1.6f, "rail_4_round"), (T.TigerDoes.EatRail, 1.6f, "rail_4_round_above"),
+            (T.TigerDoes.EatRail, 2f, "rail_5_round"), (T.TigerDoes.EatRail, 2f, "rail_5_round_above"), (T.TigerDoes.EatRail, -.3f, "rail_6_off"),
+            (T.TigerDoes.Up, .1f, "up_1_pulled"), (T.TigerDoes.Up, .5f, "up_2_lane"), (T.TigerDoes.Up, 1.2f, "up_3_bank"),
+            (T.TigerDoes.EatTop, .3f, "top_1_bite"), (T.TigerDoes.EatTop, .3f, "top_1_bite_above"), (T.TigerDoes.EatTop, .7f, "top_2_haul"),
+            (T.TigerDoes.EatTop, 1.3f, "top_3_round"), (T.TigerDoes.EatTop, 1.3f, "top_3_round_above"), (T.TigerDoes.EatTop, 2.1f, "top_4_laid"),
             (T.TigerDoes.Wiggle, .5f, "wiggle"),
         };
         static readonly HashSet<string> tigerShots = new HashSet<string>();
@@ -110,24 +107,24 @@ namespace ChessFight.PawnRush.Editor
                     tigNow.Add(tm.Now + " (most turned " + tm.SwingBone + " " + F(tm.Swing) + " deg)");
                     tigPlayed.UnionWith(tm.Played);
                 }
-            // 12-22 (the user's decision 4): a clip in every stage (the wiggle, the turn, eating at the rail, the rise, eating
-            // on the top), the clips' ground on the ground (nothing under it by more than 5 cm while it lies, wiggles or eats)
+            // a clip in every stage (12-25: the wiggle, the spring, each gallop, the two meals, either hand first), nothing under the
+            // ground by more than 5 cm
             int tigBank = 0;
-            foreach (var n in new[] { "AN_Tiger_Wiggle", "AN_Tiger_Catch", "AN_Tiger_EatRail", "AN_Tiger_TurnRail", "AN_Tiger_CatchTop", "AN_Tiger_EatTop" })
-                if (tigPlayed.Contains(n)) tigBank++;
+            foreach (var n in new[] { "AN_Tiger_Wiggle", "AN_Tiger_Spring", "AN_Tiger_Run", "AN_Tiger_RunUp", "AN_Tiger_Rail", "AN_Tiger_Top" })
+                if (tigPlayed.Contains(n) || tigPlayed.Contains(n + "_M") || n == "AN_Tiger_Rail" && (tigPlayed.Contains(n + "2") || tigPlayed.Contains(n + "2_M"))) tigBank++;
             float tigSunk = 0f;
             float tigHigh = float.MinValue;      // and resting on it: the lowest point in no stage over 0.3 m (a baked mesh measured)
             foreach (var low in tigLow.Values) { tigSunk = Mathf.Min(tigSunk, low); tigHigh = Mathf.Max(tigHigh, low); }
             var tigLowSaid = new List<string>();
             foreach (var low in tigLow) tigLowSaid.Add(low.Key + " " + F(low.Value) + " m (" + tigLowWhere[low.Key] + ")");
-            Check("P36 every tiger moves by its clips (10: the gallop 4, the wiggle, the catch, eating at the rail, the turn round, the catch on the top, eating there) on its own clock, its bones turning, no bone jumping, nothing under the ground",
-                  tigMotions == T.LineB.Length && tigLive == tigMotions && tigClips == tigWanted && tigWanted == 10 && tigSwing > 10f && tigLod < .15f
-                      && tigBank >= 3 && tigLow.Count >= 3 && tigSunk > -.05f && tigHigh < .3f && tigGround < .05f
+            Check("P36 every tiger moves by its clips (15: the gallop 4, the gallop up 2, the wiggle, the spring 2, the meal at the rail 2 + 2, on the top 2) on its own clock, its bones turning, no bone jumping, nothing under the ground",
+                  tigMotions == T.LineB.Length && tigLive == tigMotions && tigClips == tigWanted && tigWanted == 15 && tigSwing > 10f && tigLod < .15f
+                      && tigBank == 6 && tigLow.Count == 6 && tigSunk > -.05f && tigHigh < .3f && tigGround < .05f
                       && tigMeatFast < 40f && tigMeatTurn < 5000f && tigBone < 40f && tigBody < 13f && (float.IsInfinity(tigWinch) || tigWinch > 0f),
                   tigMotions + " tigers, " + tigLive + " posed, " + tigClips + " / " + tigWanted + " clips, turned by its spine up to " + F(tigFace)
                       + " deg, LOD1 off the full mesh at most " + F(tigLod) + " m, the clips' ground off the box's bottom at most " + F(tigGround)
-                      + " m; out of the runs " + tigBank + " / 6 clips played, the lowest point over the ground: " + string.Join("; ", tigLowSaid)
-                      + "; the eaten meat shown " + tigMeat + " frames, caught " + tigCatch + " times, the fastest bone " + F(tigBone) + " m/s (" + tigBoneWhere + "), the body " + F(tigBody) + " m/s (" + tigBodyWhere + "), the meat seen moving at most "
+                      + " m; " + tigBank + " / 6 kinds of clip played, the lowest point over the ground: " + string.Join("; ", tigLowSaid)
+                      + "; the meat in its teeth " + tigMeat + " frames, caught " + tigCatch + " times, the fastest bone " + F(tigBone) + " m/s (" + tigBoneWhere + "), the body " + F(tigBody) + " m/s (" + tigBodyWhere + "), the meat seen moving at most "
                       + F(tigMeatFast) + " m/s (" + tigMeatWhere + ") and turning at most " + F(tigMeatTurn) + " deg/s (" + tigMeatTurnWhere + "), laid on the top "
                       + (float.IsInfinity(tigWinch) ? "not seen" : F(tigWinch) + " m clear of the winch's stand (its " + tigWinchWhat + ")")
                       + "; now " + string.Join("; ", tigNow) + "; played " + string.Join(", ", tigPlayed));
@@ -140,8 +137,10 @@ namespace ChessFight.PawnRush.Editor
         static void TigerBite()
         {
             int tigers = 0, bitten = 0, jaw = 0, head = 0, least = int.MaxValue;
-            float fast = 0f, grip = 0f, near = float.PositiveInfinity, far = 0f, low = float.PositiveInfinity;
-            string fastWhere = "-", turnsWhere = "-";
+            float fast = 0f, grip = 0f, near = float.PositiveInfinity, far = 0f, low = float.PositiveInfinity, slide = 0f;
+            float bars = float.PositiveInfinity;
+            string fastWhere = "-", turnsWhere = "-", slideWhere = "-", barsWhere = "-";
+            int stood = 0;
             if (zoo != null)
                 foreach (var tm in zoo.GetComponentsInChildren<TigerMotion>(true))
                 {
@@ -156,18 +155,27 @@ namespace ChessFight.PawnRush.Editor
                     near = Mathf.Min(near, tm.FangLeast);
                     far = Mathf.Max(far, tm.FangMost);
                     low = Mathf.Min(low, tm.PawLowest);
+                    stood += tm.PawStands;
+                    if (tm.PawSlide > slide) { slide = tm.PawSlide; slideWhere = tm.PawSlideWhere; }
+                    if (tm.BarsLeast < bars) { bars = tm.BarsLeast; barsWhere = tm.BarsLeastWhere; }
                 }
-            Check("P36 the tigers hold the meat in their teeth without a tremble: the jaw and the head back and forth at most 6 times a second, the head turning under 700 deg/s, the bite on the lashing within 3 cm, the fangs 0.05 .. 0.2 m from the bone's middle line; no paw over 5 cm under the ground in the run up",
+            Check("P36 the tigers hold the meat in their teeth without a tremble: the jaw and the head back and forth at most 6 times a second, the head turning under 700 deg/s, the bite on the lashing within 3 cm, the fangs 0.05 .. 0.2 m from the bone's middle line; no paw over 5 cm under the ground",
                   tigers == T.LineB.Length && least > 0 && jaw <= 6 && head <= 6 && fast < 700f && grip < .03f && near > .05f && far < .2f && low > -.05f,
                   "the jaw " + jaw + " and the head " + head + " times a second at most (" + turnsWhere + "), the head turning at most " + F(fast) + " deg/s (" + fastWhere + "); over "
-                  + bitten + " frames bitten the bite at most " + F(grip) + " m off the lashing, the fangs " + F(near) + " .. " + F(far) + " m from the bone's middle; a paw's lowest in the run up " + F(low) + " m");
+                  + bitten + " frames bitten the bite at most " + F(grip) + " m off the lashing, the fangs " + F(near) + " .. " + F(far) + " m from the bone's middle; a paw's lowest " + F(low) + " m");
+            Check("P36 a tiger's paw stays where it stands, in the runs, the meals and the turns alike: at most 3 cm off (12-25)", stood > 50 && slide < .03f,
+                  stood + " stands, at most " + F(slide) + " m off where it came down (" + slideWhere + ")");
+            Check("P36 nothing of a tiger nor the meat in its teeth goes through the bars beside it (the pit's rail, the komodo's pen; 12-25)", tigers == T.LineB.Length && bars > .1f,
+                  "at least " + F(bars) + " m off them (" + barsWhere + ")");
+
         }
 
         // ------------------------------------------------------------------ 12-23: the film and the record
         // (the user: "올라갈 때 아직도 부자연 스러운 부분이 좀 있음 … 입도 덜덜 떨리고 고기를 무는 것 같이 않음")
-        //   RM_TIGER_FILM=<n>  n small pictures a second of one tiger (RM_TIGER_WHO=<k>, 0) out of its run down, from its
-        //                      side, before it and close to its mouth, on sheets (rm_tiger_<view>_<sheet>.jpg; which is
-        //                      which: tiger_film.txt); frames of 1/60 s
+        //   RM_TIGER_FILM=<n>  n small pictures a second of the tigers RM_TIGER_WHO names (0; 0,4,5: three of them) out of
+        //                      their run down (RM_TIGER_ALL=1: in it too), from the side, before it, close to its mouth and
+        //                      from above (RM_TIGER_VIEWS=side,top: these only), on sheets
+        //                      (rm_tiger<k>_<view>_<sheet>.jpg; which is which: tiger_film.txt); frames of 1/60 s
         //   RM_TIGER_DUMP=1    every frame's bones and meat of every tiger into tiger_dump.bin
         static double tigerFilmFrom = double.NaN;
         static float tigerCapture = -1f;
@@ -193,12 +201,15 @@ namespace ChessFight.PawnRush.Editor
                 {
                     OrangLight();
                     File.WriteAllText(Path.Combine(RoyalMenagerieValidation.Folder, "tiger_film.txt"), "");
-                    foreach (var view in new[] { "side", "front", "mouth" }) tigerFilms.Add(new TigerFilm { View = view });
+                    string views = Environment.GetEnvironmentVariable("RM_TIGER_VIEWS");
+                    foreach (int k in TigerFilmed())
+                        foreach (var view in (string.IsNullOrEmpty(views) ? "side,front,mouth,top" : views).Split(','))
+                            tigerFilms.Add(new TigerFilm { View = view.Trim(), Who = k });
                 }
                 if (dump) tigerDump = new BinaryWriter(File.Create(Path.Combine(RoyalMenagerieValidation.Folder, "tiger_dump.bin")));
             }
             double now = ObstacleClock.Now;
-            int who = (int)TigerSwitch("RM_TIGER_WHO");
+            bool all = TigerSwitch("RM_TIGER_ALL") > 0f;
             bool shot = fps > 0f && now >= tigerFilmNext;
             if (shot) tigerFilmNext = double.IsInfinity(tigerFilmNext) ? now + 1.0 / fps : tigerFilmNext + 1.0 / fps;
             foreach (var tm in placed.GetComponentsInChildren<TigerMotion>())
@@ -206,9 +217,19 @@ namespace ChessFight.PawnRush.Editor
                 var mover = tm.GetComponentInParent<MeatLineTiger>();
                 if (!tm.Live || mover == null) continue;
                 if (tigerDump != null) TigerRecord(tm, mover);
-                if (shot && mover.Index == who && tm.Does != T.TigerDoes.Down && tm.Does != T.TigerDoes.Wiggle)
-                    foreach (var film in tigerFilms) film.Take(tm, mover);
+                if (shot && (all || tm.Does != T.TigerDoes.Down && tm.Does != T.TigerDoes.Wiggle))
+                    foreach (var film in tigerFilms) if (film.Who == mover.Index) film.Take(tm, mover);
             }
+        }
+
+        // the tigers filmed: RM_TIGER_WHO, their numbers with commas between them (the first alone without it)
+        static List<int> TigerFilmed()
+        {
+            var who = new List<int>();
+            foreach (var part in (Environment.GetEnvironmentVariable("RM_TIGER_WHO") ?? "").Split(','))
+                if (int.TryParse(part.Trim(), out int k) && k >= 0 && k < T.LineB.Length) who.Add(k);
+            if (who.Count == 0) who.Add(0);
+            return who;
         }
 
         // One frame of one tiger: a header the first time (the bones' names and rests), then clock, tiger, stage, age, the
@@ -257,6 +278,7 @@ namespace ChessFight.PawnRush.Editor
         {
             const int W = 400, H = 300, Cols = 6, Rows = 6;
             public string View;
+            public int Who;
             int cell, sheet;
             Texture2D page;
             Camera cam;
@@ -277,12 +299,23 @@ namespace ChessFight.PawnRush.Editor
                 Vector3 fwd = Vector3.ProjectOnPlane(mover.transform.forward, Vector3.up).normalized, left = Vector3.Cross(fwd, Vector3.up);
                 Vector3 eye, look;
                 if (View == "side") { look = body; eye = body - across * 6f + Vector3.up * .9f; }
+                else if (View == "stand")
+                {
+                    // where a player stands (12-25, second): on the ground 6.5 m to the line's side, still while it eats and turns, so
+                    // its paws and its pace are seen against the ground; turning after it as it runs
+                    bool above = tm.Does == T.TigerDoes.EatTop || tm.Does == T.TigerDoes.Wiggle || tm.Does == T.TigerDoes.Spring, runs = tm.Does == T.TigerDoes.Down || tm.Does == T.TigerDoes.Up;
+                    int k = mover.Index;
+                    float m = above ? T.LineOut(k, T.TigTop) : 2.6f, side = k == 0 && !above ? 6.5f : -6.5f;
+                    look = runs ? body : zoo.TransformPoint(T.LineSpot(k, m, 0f, .7f));
+                    eye = zoo.TransformPoint(T.LineSpot(k, m + (above ? -2.5f : 2.5f), side, 2f));
+                }
+                else if (View == "top") { look = body + up * .6f; eye = look + Vector3.up * 8.5f - up * .02f; }
                 else if (View == "front") { look = body + fwd * .5f; eye = body + fwd * 5.4f + left * 2.2f + Vector3.up * .9f; }
                 else { look = head.position + fwd * .4f - Vector3.up * .1f; eye = look + fwd * 2.1f + left * 1.7f + Vector3.up * .25f; }
                 cam.transform.position = eye;
-                cam.transform.rotation = Quaternion.LookRotation(look - eye, Vector3.up);
-                cam.fieldOfView = View == "side" ? 42f : 40f;
-                cam.nearClipPlane = Mathf.Max(.05f, (look - eye).magnitude - (View == "side" ? 2.5f : View == "front" ? 2.4f : 1.1f));      // the rails and bars before it cut away
+                cam.transform.rotation = Quaternion.LookRotation(look - eye, View == "top" ? up : Vector3.up);      // from above: up the line is up the picture
+                cam.fieldOfView = View == "stand" ? 46f : View == "side" || View == "top" ? 42f : 40f;
+                cam.nearClipPlane = View == "stand" ? .3f : Mathf.Max(.05f, (look - eye).magnitude - (View == "side" || View == "top" ? 2.5f : View == "front" ? 2.4f : 1.1f));      // the rails and bars before it cut away
                 cam.aspect = (float)W / H;
                 var before = RenderTexture.active;
                 var request = new RenderPipeline.StandardRequest { destination = to };
@@ -291,7 +324,7 @@ namespace ChessFight.PawnRush.Editor
                 RenderTexture.active = to;
                 page.ReadPixels(new Rect(0f, 0f, W, H), cell % Cols * W, (Rows - 1 - cell / Cols) * H);
                 RenderTexture.active = before;
-                notes.AppendLine(View + " sheet " + sheet + " row " + (cell / Cols + 1) + " col " + (cell % Cols + 1) + ": " + tm.Does + " " + F(tm.StageAge) + " s, " + tm.Now);
+                notes.AppendLine("tiger " + Who + " " + View + " sheet " + sheet + " row " + (cell / Cols + 1) + " col " + (cell % Cols + 1) + ": " + tm.Does + " " + F(tm.StageAge) + " s, " + tm.Now);
                 if (++cell == Cols * Rows) Turn();
             }
 
@@ -299,7 +332,7 @@ namespace ChessFight.PawnRush.Editor
             {
                 if (page == null || cell == 0) return;
                 page.Apply();
-                File.WriteAllBytes(Path.Combine(RoyalMenagerieValidation.Folder, "rm_tiger_" + View + "_" + sheet.ToString("00") + ".jpg"), page.EncodeToJPG(88));
+                File.WriteAllBytes(Path.Combine(RoyalMenagerieValidation.Folder, "rm_tiger" + Who + "_" + View + "_" + sheet.ToString("00") + ".jpg"), page.EncodeToJPG(88));
                 File.AppendAllText(Path.Combine(RoyalMenagerieValidation.Folder, "tiger_film.txt"), notes.ToString());
                 notes.Clear();
                 Object.DestroyImmediate(page);

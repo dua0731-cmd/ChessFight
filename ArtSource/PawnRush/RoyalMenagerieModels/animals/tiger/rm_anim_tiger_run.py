@@ -158,10 +158,12 @@ def frame_at(sig, w=0.0):
 
 # ------------------------------------------------------------------ the gait (NOTES.md "움직임 연구")
 HIP_REST, SHOULDER_REST = 1.10, 1.00         # the rig: hip joint (thigh head) and shoulder joint (upperarm head) high
-HIP_H, SHOULDER_H = 0.96, 0.90               # galloping: the girdles lower than standing (crouched, compliant legs)
-BOB = 0.045                                  # +- each girdle, lowest at the middle of its pair's support
+# 12-25, second, the user: "내려 올때 속도감을 약간만 더 줘 애니메이션도 좀 더 다듬어" - lower (0.96, 0.90 before), the back's bend nearly twice
+# as deep and the trunk drawn together and thrown open with it (FLEX 9, no FOLD before)
+HIP_H, SHOULDER_H = 0.945, 0.865             # galloping: the girdles lower than standing (crouched, compliant legs)
+BOB = 0.055                                  # +- each girdle, lowest at the middle of its pair's support
 STRIDES = 5                                  # whole strides in the run: STRIDE = RUN / 5 = 4.38 m (Alexander 4.32)
-STRIDE = RUN / STRIDES
+STRIDE = 4.75                                # (12-25, second: RUN / 5 = 4.38 before; its runs now are four of these, within a twentieth)
 FREQ = TIG_VDOWN / STRIDE                    # 1.83 Hz
 DUTY = 0.30                                  # each paw's share of the stride on the ground (rotary gallop)
 # touchdown phase per paw: rotary gallop, left hind first, then right hind, right fore, left fore (Hildebrand's
@@ -175,7 +177,8 @@ PAD = 0.09                                   # the toe / finger joint over the g
 CLEAR = {"H": 0.26, "F": 0.32}               # swing clearance at its height (the fore paws lifted higher)
 # Day & Jayne 2007 Table 6, tigers: metatarsal 46 deg from vertical at footfall, 21 at mid-stance; metacarpal 38, 18.
 # Lift-off and the swing's fold are not in the table: estimates (the paw rolls over the toes, then tucks up).
-MT_ANGLE = {"H": (46.0, 21.0, -8.0, 58.0), "F": (38.0, 18.0, -10.0, 70.0)}    # td, mid, lo, swing's most
+# (12-25, second: 40 and 34 at footfall here - at 46 and 38 this rig's big heels went 3 cm into the ground as they landed)
+MT_ANGLE = {"H": (40.0, 21.0, -8.0, 58.0), "F": (34.0, 18.0, -10.0, 70.0)}    # td, mid, lo, swing's most
 # a downhill slope (Maas et al. 2007 Table 1, cats at -26.6 deg): the paw lands further ahead of the hip (Da 10.0 ->
 # 15.7 cm) and leaves nearer under it (Dp 15.1 -> 5.9 cm), so the stance moves forward ~0.22 limb lengths; the hip
 # 11 % lower (22.2 -> 19.8 cm); stance 60.6 -> 64.0 % of the cycle. Scaled by slope / 26.6 deg here.
@@ -184,8 +187,10 @@ HLL, FLL = 1.48, 1.30                        # the rig's hind / fore limb length
 SHIFT = {"H": 0.22 * HLL, "F": 0.08 * FLL}   # the fore smaller: at 0.15 the forelimb missed its first step on the
                                              # slope by 10 - 13 cm (the check); 0.08 and the scapula reach it
 SCAP = 10.0                                  # +- scapula swing (deg), back through stance, forward in swing
-FLEX = 9.0                                   # the back's bend (deg) over the lumbar spine: flexed in the gathered
-                                             # flight, extended in the extended one
+FLEX, ARCH = 17.0, 0.25                      # the back's bend (deg) over the lumbar spine: flexed in the gathered
+                                             # flight, extended in the extended one (ARCH: folded further than opened)
+NECK = 17.0                                  # the neck laid forward, low, the head level on it (deg; 12-25, second: 0 before)
+FOLD = 0.07                                  # the hips drawn forward under it as it folds, the shoulders back (m each way)
 
 
 def downhill(s):
@@ -322,11 +327,11 @@ def pose_at(ps, t):
     basis = {}
     # the back: flexed in the gathered flight (phase ~0.96), extended in the extended one (~0.46)
     c = math.cos(2.0 * math.pi * (ph - 0.96))
-    tuck = -0.6 * FLEX * c
-    basis["hips"] = rx(tuck)
-    basis["spine_01"] = rx(-tuck + 0.45 * FLEX * c)
-    basis["spine_02"] = rx(0.35 * FLEX * c)
-    basis["spine_03"] = rx(0.20 * FLEX * c)
+    bent = FLEX * (c + ARCH)
+    basis["hips"] = rx(-0.6 * bent)
+    basis["spine_01"] = rx(1.05 * bent)
+    basis["spine_02"] = rx(0.35 * bent)
+    basis["spine_03"] = rx(0.20 * bent)
     # the scapulae swing back through their paw's stance and forward through its swing
     for limb, sd in (("LF", "l"), ("RF", "r")):
         u = (ph - FOOT[limb]) % 1.0
@@ -335,10 +340,10 @@ def pose_at(ps, t):
         basis["shoulder_" + sd] = rx(a)
     # the tail streams out behind, a little up, waving with the back
     for i in range(1, 7):
-        basis["tail_%02d" % i] = rx((6.0 if i == 1 else 0.0) + 4.0 * math.sin(2 * math.pi * (ph - 0.96 - 0.12 * i)))
+        basis["tail_%02d" % i] = rx((6.0 + 0.3 * bent if i == 1 else 0.0) + 4.0 * math.sin(2 * math.pi * (ph - 0.96 - 0.12 * i)))
     # where the girdles go: off the ground under them along its normal, the slope's crouch, the bob
-    hip_s = girdle_sigma(s_mid, "H")
-    sh_s = girdle_sigma(s_mid, "F")
+    hip_s = girdle_sigma(s_mid, "H") + FOLD * c
+    sh_s = girdle_sigma(s_mid, "F") - FOLD * c
     gh, _, nh = frame_at(hip_s)
     gs, _, ns = frame_at(sh_s)
     hh = HIP_H * (1.0 - 0.11 * downhill(s_of(hip_s))) - BOB * math.cos(2 * math.pi * (ph - 0.20))
@@ -352,7 +357,7 @@ def pose_at(ps, t):
     a0 = math.atan2((sh0 - hip0).z, -(sh0 - hip0).y)
     a1 = math.atan2((sh_w - hip_w).z, -(sh_w - hip_w).y)
     R = Matrix.Rotation(-(a1 - a0), 4, "X")   # +X rotation lowers the nose: pitch down = a1 below a0
-    T = hip_w - (R @ hip0)
+    T = (hip_w + sh_w) * 0.5 - (R @ ((hip0 + sh0) * 0.5))          # (what the bent back is short of them they share)
     body = Matrix.Translation(T) @ R
     basis["root"] = ps.rest["root"].inverted() @ body @ ps.rest["root"]
     # the head steadied: looks a little down the slope ahead, whatever the back does
@@ -362,8 +367,8 @@ def pose_at(ps, t):
     ahead = -math.degrees(math.atan(slope(s_mid + 4.0)))
     want = 6.0 + 0.6 * ahead
     fix = want - now
-    basis["neck_01"] = rx(0.55 * fix)
-    basis["neck_02"] = rx(0.45 * fix)
+    basis["neck_01"] = rx(0.55 * fix + NECK)
+    basis["neck_02"] = rx(0.45 * fix - NECK)
     pose = ps.fk(basis)
     # the paws: IK targets at the hock / wrist, the metatarsal / metacarpal at its angle, the toes on the ground
     fixed = {}

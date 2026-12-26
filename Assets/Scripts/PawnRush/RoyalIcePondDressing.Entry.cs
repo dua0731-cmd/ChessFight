@@ -16,6 +16,11 @@ namespace ChessFight.PawnRush
             {
                 "IP entry yard west wall", "IP entry yard east wall", "IP gate wall (west)", "IP gate wall (east)", "IP gate arch",
             } },
+            // 12-26: the walls from the sled hill to the cut's walls (ip_yard_walls.py), of the same stones
+            new Hang { zone = Entry, model = "ip_yard_walls", covers = new[]
+            {
+                "IP yard wall (west)", "IP yard wall (east)", "IP yard wall pier (west)", "IP yard wall pier (east)",
+            } },
         };
     }
 }

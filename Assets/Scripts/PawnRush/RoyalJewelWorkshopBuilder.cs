@@ -50,7 +50,7 @@ namespace ChessFight.PawnRush
         // The grindstone row: row 1 north along the strip, the corner, row 2 west along the wing.
         public const float Row1Z0 = 78f, Row1Z1 = Row1Z0 + T.RowSplit * T.StonePitch, Row2Z = 98f, Row2X1 = 23f;
         public const float Row2X0 = Row2X1 - (T.StoneN - T.RowSplit) * T.StonePitch;
-        public const float TroughRail = 1f, TroughWall = .25f, LadderW = 1.2f;
+        public const float TroughRail = 1f, TroughWall = .25f, TroughY = GrindY - .4f;   // TroughY: the water's face
         // The jewels' plates, the mirrors, the frames the lights end in and where a ride puts one.
         public const float PlateR = 2f, PlateT = .12f;
         public static readonly Vector3 Plate1 = new Vector3(13f, YardY, 32f), Plate2 = new Vector3(11f, SawY, 63f), Plate3 = new Vector3(1f, GrindY, 98f);
@@ -124,6 +124,7 @@ namespace ChessFight.PawnRush
             workshop.GetComponent<PawnRushSection>().Describe(RoyalJewelWorkshopSection.Id, RoyalJewelWorkshopSection.DisplayName,
                 PawnRushSection.SlotKind.Obstacle, RoyalJewelWorkshopSection.Entry, RoyalJewelWorkshopSection.Exit, 0f, Beats());
             if (Application.isPlaying) content.AddComponent<RoyalJewelWorkshopDressing>();   // R1123 (12-22): the Blender models over the grey box
+            if (Application.isPlaying) content.AddComponent<RoyalJewelWorkshopSound>();      // R1123 (12-26): the sounds, sign by sign
             content.SetActive(true);   // the movers wake here with their pose on the clock
         }
 

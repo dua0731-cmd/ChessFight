@@ -59,173 +59,62 @@ namespace ChessFight.PawnRush
 
         // ------------------------------------------------------------------ ③ kangaroos at the ha-ha (바)
 
-        // Three kangaroos at the ha-ha's edge on the east tier (4.4), 4 m apart: each crouches with its pouch open (mouth 0.6 m
-        // over the floor), thumps twice (the grey box's tail; the model stamps its hind feet, 12-22), hops over the ha-ha up onto the north-east tier (8.8), leans and tips its
-        // rider out, hops back. One seat: a full pouch bounces the next diver off. ROO_GAP apart.
+        // Three kangaroos at the ha-ha's edge on the east tier (4.4), 4 m apart, made again on 12-25 (the user: "점프 뛰고 돌아서는
+        // 과정이 아직 많이 다듬어야 해"). Each waits crouched with its pouch open, stamps, looks round, turns in two or three small
+        // hops, leaps the ha-ha up onto the north-east tier (8.8), tips its rider out, turns and leaps home. Its feet's places
+        // and times are KangarooTable.Stances (rm_roo_motion.py, with its clips): no two of them turn alike. One seat: a full
+        // pouch bounces the next one off. ROO_GAP apart, the outer of two neighbours always the one that is away.
         public static readonly float[] RooR = { 38.5f, 42.5f, 46.5f };
+        static readonly int[] RooSlot = { 0, 2, 1 };
         public const float RooB = 64f, RooLandB = 48f, HahaB0 = 52f, HahaB1 = 62f;
-        public const float RooCrouch = 1.8f, RooThump = .6f, RooHop = 1.3f, RooTip = .8f, RooBack = 1.3f;
-        public const float RooCycle = RooCrouch + RooThump + RooHop + RooTip + RooBack;
-        public const float RooGap = RooCycle / 3f;
-        public const float RooLean = 35f, RooAhead = 1.4f;   // the tip
-        // The hops are thrown (R1121 12-22, the user's decision 2, "approved": the 0.97 s in the air of the old eased arc,
-        // a fall of 2.7 g, looked light): a real parabola the whole RooHop / RooBack in the air under RooG (1.5 g - the
-        // giant breed's 1.55 x slower clock between the earth's 1 g and the old 2.7 g), even speed across. The cycle, the
-        // pouch's open time and the three kangaroos' gaps are as they were. Over the ha-ha's far edge (bearing 52) the feet
-        // clear the 8.8 tier by about 1.2 m both ways.
+        public const float RooCycle = 6.9f, RooGap = RooCycle / 3f;   // (5.8 before: turning on the ground takes the 1.1 s)
+        // The pouch takes someone in from RooOpen to RooShut of its cycle: in the cycle's 6.9 s one of the three is always open.
+        public const float RooOpen = .05f, RooShut = 2.36f;
+        // The rider is let go of over there: RooPour after its feet are down the pouch has tipped, RooRoll later they have rolled
+        // out over the lip onto their feet, RooDropAhead ahead of it.
+        public const float RooPour = 8f / 30f, RooRoll = 16f / 30f, RooDropAhead = 2.4f;
+        // The hops are thrown (R1121 12-22, the user's decision 2): real parabolas under RooG (1.5 g), even speed across.
         public const float RooG = 14.7f;
-        public const float PouchLip = .6f, PouchW = 1.4f, PouchD = 1.2f;
         public const float RooBouncePush = 3f, RooBounceKnock = .6f;
 
-        public static float RooPhase(int i, double t) => (float)Mod(t - i * (double)RooGap, RooCycle);
-        public static bool PouchThere(int i, double t) => RooPhase(i, t) < RooCrouch + RooThump;
-        public static Vector3 RooHome(int i) => P(RooB, RooR[i], L1);
-        public static Vector3 RooLand(int i) => P(RooLandB, RooR[i], L2);
-        // Where a rider tipped out lands: a step ahead of the kangaroo on the north-east tier, toward the giraffes.
-        public static Vector3 RooDrop(int i) => RooLand(i) + Ahead(YawDown(RooLandB)) * RooAhead + Vector3.up * .05f;
-
-        // The top of kangaroo i's hop over the ha-ha (its foot point's height): the rider is thrown over it (PouchKangaroo).
-        public static float RooApex(int i)
-        {
-            float rise = RooLand(i).y - RooHome(i).y, up = (rise + .5f * RooG * RooHop * RooHop) / RooHop;
-            return RooHome(i).y + up * up / (2f * RooG);
-        }
-
-        // a thrown body from `a` to `b` in `seconds` under RooG, `k` of the way (time): even speed across, a parabola up
-        static Vector3 Thrown(Vector3 a, Vector3 b, float k, float seconds)
-        {
-            var p = Vector3.Lerp(a, b, k);
-            float t = k * seconds, up = (b.y - a.y + .5f * RooG * seconds * seconds) / seconds;
-            p.y = a.y + up * t - .5f * RooG * t * t;
-            return p;
-        }
-
-        // Kangaroo i at time t: its foot point, yaw and forward lean. At home it faces whoever comes up the east tier.
-        public static Vector3 Roo(int i, double t, out float yaw, out float lean)
+        public static float RooPhase(int i, double t) => (float)Mod(t - RooSlot[i] * (double)RooGap, RooCycle);
+        public static bool PouchThere(int i, double t)
         {
             float u = RooPhase(i, t);
-            Vector3 home = RooHome(i), land = RooLand(i);
-            float homeYaw = YawUp(RooB), landYaw = YawDown(RooLandB);
+            return u >= RooOpen && u < RooShut;
+        }
+        public static Vector3 RooHome(int i) => P(RooB, RooR[i], L1);
+        public static Vector3 RooLand(int i) => P(RooLandB, RooR[i], L2);
+
+        // The stance it leaps from and the one it comes down in over there (the first on the higher tier).
+        static int RooThere(int i)
+        {
+            var s = KangarooTable.Stances[i];
+            int k = 0;
+            while (s[k].At.y < L2 - .5f) k++;
+            return k;
+        }
+        public static float RooLeapAt(int i) => KangarooTable.Stances[i][RooThere(i) - 1].Off;
+        public static float RooDownAt(int i) => KangarooTable.Stances[i][RooThere(i)].Land;
+        public static float RooPourAt(int i) => RooDownAt(i) + RooPour;
+        // Where its rider comes to stand: ahead of the kangaroo on the north-east tier, toward the giraffes.
+        public static Vector3 RooDrop(int i) => RooLand(i) + Ahead(KangarooTable.Stances[i][RooThere(i)].Yaw) * RooDropAhead + Vector3.up * .05f;
+
+        // The top of kangaroo i's leap over the ha-ha (its foot point's height).
+        public static float RooApex(int i)
+        {
+            float sec = RooDownAt(i) - RooLeapAt(i), up = (L2 - L1 + .5f * RooG * sec * sec) / sec;
+            return L1 + up * up / (2f * RooG);
+        }
+
+        // Kangaroo i at time t: its foot point and yaw. (Its lean is its clip's now: always 0.)
+        public static Vector3 Roo(int i, double t, out float yaw, out float lean)
+        {
             lean = 0f;
-            if (u < RooCrouch + RooThump) { yaw = homeYaw; return home; }
-            u -= RooCrouch + RooThump;
-            if (u < RooHop)
-            {
-                float k = u / RooHop;
-                yaw = Mathf.LerpAngle(homeYaw, landYaw, Ease(k * 1.6f));
-                return Thrown(home, land, k, RooHop);
-            }
-            u -= RooHop;
-            if (u < RooTip)
-            {
-                yaw = landYaw;
-                lean = RooLean * Mathf.Sin(Mathf.PI * u / RooTip);
-                return land;
-            }
-            u -= RooTip;
-            float j = u / RooBack;
-            yaw = Mathf.LerpAngle(landYaw, homeYaw, Ease(j * 1.6f));
-            return Thrown(land, home, j, RooBack);
+            return KangarooTable.Root(i, RooPhase(i, t), out yaw);
         }
 
-        // ------------------------------------------------------------------ ④ giraffes: over the back, along the lowered neck (아)
-
-        // The user (12-20): "기린 구간에 기린 목만 보이는 게 아니라 기린을 실제로 넣어서 할거니 구간 사이를 넓혀서 기린 전체를
-        // 담을 수 있게 수정". Grey box: the pen is 13 degrees wide (11 before) and its floor 3.2 m up; two whole giraffes
-        // (about twice life size) stand in it along the way, their rumps at the north-east tier's edge. Their backs are level
-        // with the tier at the rump and rise GirWithers to the withers (a walkable slope); each lowers its neck from the
-        // withers across the rest of the pen onto the beach's trough to eat (GirDown), flicks its ears a second before the hay
-        // runs out, raises it (GirRise), chews (GirUp) and lowers it (GirLower). Half a cycle apart.
-        public static readonly float[] NeckR = { 40f, 44.5f };
-        public const float PenB0 = 28f, PenB1 = 41f, PenFloor = 3.2f;
-        public const float NeckW = 1.4f, NeckT = .6f;
-        public const float GirBack = 4.4f, GirBackW = 1.5f, GirWithers = .6f, GirRumpGap = .15f, GirBody = 2f;
-        public const float GirDown = 4.2f, GirRise = 1f, GirUp = 4.8f, GirLower = 1f;
-        public const float GirCycle = GirDown + GirRise + GirUp + GirLower;
-        public static readonly float[] GirOff = { 0f, GirCycle / 2f };
-
-        static float Along(float r, float metres) => metres / r * Mathf.Rad2Deg;
-        public static Vector3 Rump(int i) => P(PenB1 - Along(NeckR[i], GirRumpGap), NeckR[i], L2);
-        public static Vector3 NeckFoot(int i) => P(PenB1 - Along(NeckR[i], GirRumpGap + GirBack), NeckR[i], L2 + GirWithers);   // the withers
-
-        // 12-22 판정 맞춤 (user: "장치 판정 변경하고 남은 점 보완"): the judged floor is the lowered model's own top, read off
-        // its skin by rm_fit_giraffe_floor.py (ArtSource/PawnRush/RoyalMenagerieModels/animals/giraffe, NOTES '판정 맞춤
-        // (12-22)'): the back from the rump to the withers, then the neck from the withers to where the head begins, as
-        // straight pieces no steeper than 18.4 deg, within 4 cm of the skin. The model stands on PenFloor, its withers' top
-        // on NeckFoot, facing along its back; its neck turned GirNeckYaw right of that (all the cycle), its head turned
-        // into the trough beside the neck's end. The neck rises NeckUpDeg about the withers in that turned plane.
-        //   GirBackLine[i]: (along the back from the withers (- behind), up from NeckFoot)
-        //   GirNeckLine[i]: (across (+ right), up, along) in the neck's frame (GirNeckFrame), from NeckFoot, held down
-        public static readonly float[] NeckUpDeg = { 50.7f, 52.7f };
-        public static readonly float[] GirNeckYaw = { 11.74f, 12.01f };
-        public static readonly Vector2[][] GirBackLine =
-        {
-            new[] { new Vector2(-4.400f, -0.573f), new Vector2(-4.100f, -0.474f), new Vector2(-3.800f, -0.374f), new Vector2(-3.500f, -0.291f), new Vector2(-3.200f, -0.264f), new Vector2(-2.900f, -0.254f), new Vector2(-2.600f, -0.245f), new Vector2(-2.300f, -0.234f), new Vector2(-2.000f, -0.222f), new Vector2(-1.700f, -0.210f), new Vector2(-1.400f, -0.195f), new Vector2(-1.100f, -0.178f), new Vector2(-0.800f, -0.154f), new Vector2(-0.500f, -0.117f), new Vector2(-0.200f, -0.082f), new Vector2(0.000f, -0.027f) },
-            new[] { new Vector2(-4.400f, -0.573f), new Vector2(-4.100f, -0.474f), new Vector2(-3.800f, -0.374f), new Vector2(-3.500f, -0.291f), new Vector2(-3.200f, -0.264f), new Vector2(-2.900f, -0.254f), new Vector2(-2.600f, -0.245f), new Vector2(-2.300f, -0.234f), new Vector2(-2.000f, -0.222f), new Vector2(-1.700f, -0.210f), new Vector2(-1.400f, -0.195f), new Vector2(-1.100f, -0.178f), new Vector2(-0.800f, -0.154f), new Vector2(-0.500f, -0.118f), new Vector2(-0.200f, -0.083f), new Vector2(0.000f, -0.027f) },
-        };
-        public static readonly Vector3[][] GirNeckLine =
-        {
-            new[] { new Vector3(0.000f, -0.000f, 0.000f), new Vector3(-0.034f, 0.099f, 0.300f), new Vector3(-0.069f, 0.176f, 0.600f), new Vector3(-0.080f, 0.197f, 0.675f), new Vector3(-0.092f, 0.197f, 0.750f), new Vector3(-0.098f, 0.165f, 0.900f), new Vector3(-0.099f, 0.066f, 1.200f), new Vector3(-0.099f, 0.041f, 1.275f), new Vector3(-0.100f, 0.042f, 1.350f), new Vector3(-0.100f, 0.083f, 1.500f), new Vector3(-0.089f, 0.183f, 1.800f), new Vector3(-0.075f, 0.279f, 2.100f), new Vector3(-0.063f, 0.357f, 2.400f), new Vector3(-0.051f, 0.441f, 2.700f), new Vector3(-0.039f, 0.527f, 3.000f), new Vector3(-0.028f, 0.582f, 3.300f), new Vector3(-0.016f, 0.665f, 3.600f), new Vector3(-0.008f, 0.708f, 3.750f), new Vector3(-0.004f, 0.731f, 3.900f), new Vector3(0.000f, 0.739f, 3.992f) },
-            new[] { new Vector3(0.000f, 0.003f, 0.000f), new Vector3(-0.036f, 0.103f, 0.300f), new Vector3(-0.071f, 0.182f, 0.600f), new Vector3(-0.095f, 0.226f, 0.750f), new Vector3(-0.095f, 0.235f, 0.825f), new Vector3(-0.102f, 0.222f, 0.900f), new Vector3(-0.108f, 0.128f, 1.200f), new Vector3(-0.114f, 0.042f, 1.500f), new Vector3(-0.115f, 0.059f, 1.650f), new Vector3(-0.112f, 0.097f, 1.800f), new Vector3(-0.103f, 0.192f, 2.100f), new Vector3(-0.094f, 0.279f, 2.400f), new Vector3(-0.084f, 0.320f, 2.700f), new Vector3(-0.073f, 0.370f, 3.000f), new Vector3(-0.063f, 0.437f, 3.300f), new Vector3(-0.052f, 0.499f, 3.600f), new Vector3(-0.042f, 0.539f, 3.900f), new Vector3(-0.031f, 0.600f, 4.200f), new Vector3(-0.021f, 0.673f, 4.500f), new Vector3(-0.011f, 0.699f, 4.800f), new Vector3(0.000f, 0.720f, 5.092f) },
-        };
-        public static readonly Vector3 GirNeckRoot = new Vector3(-0.000f, -0.270f, 0.223f);   // the model's neck_01 from the withers' top (body frame)
-
-        public static Quaternion GirBodyTurn(int i)
-        {
-            Vector3 flat = NeckFoot(i) - Rump(i);
-            flat.y = 0f;
-            return Quaternion.LookRotation(flat.normalized, Vector3.up);
-        }
-
-        public static Quaternion GirNeckFrame(int i) => GirBodyTurn(i) * Quaternion.Euler(0f, GirNeckYaw[i], 0f);
-        public static Vector3 GirBackPoint(int i, int k) => NeckFoot(i) + GirBodyTurn(i) * new Vector3(0f, GirBackLine[i][k].y, GirBackLine[i][k].x);
-        public static Vector3 GirNeckPoint(int i, int k) => NeckFoot(i) + GirNeckFrame(i) * GirNeckLine[i][k];
-
-        // The walked top `along` m from the withers (down): on the back (along < 0) or on the lowered neck.
-        public static Vector3 GirTopAt(int i, float along)
-        {
-            if (along < 0f)
-            {
-                var b = GirBackLine[i];
-                for (int k = 0; k + 1 < b.Length; k++)
-                    if (along <= b[k + 1].x || k + 2 == b.Length)
-                    {
-                        float t = Mathf.InverseLerp(b[k].x, b[k + 1].x, along);
-                        return Vector3.Lerp(GirBackPoint(i, k), GirBackPoint(i, k + 1), t);
-                    }
-            }
-            var n = GirNeckLine[i];
-            for (int k = 0; k + 1 < n.Length; k++)
-                if (along <= n[k + 1].z || k + 2 == n.Length)
-                {
-                    float t = Mathf.InverseLerp(n[k].z, n[k + 1].z, along);
-                    return Vector3.Lerp(GirNeckPoint(i, k), GirNeckPoint(i, k + 1), t);
-                }
-            return NeckFoot(i);
-        }
-
-        public static Vector3 NeckTip(int i) => GirNeckPoint(i, GirNeckLine[i].Length - 1);         // the walk line's end (down)
-        public static float NeckLength(int i) => GirNeckLine[i][GirNeckLine[i].Length - 1].magnitude;
-
-        public static float NeckAngle(int i, double t)
-        {
-            float u = (float)Mod(t - GirOff[i], GirCycle);
-            if (u < GirDown) return 0f;
-            u -= GirDown;
-            if (u < GirRise) return NeckUpDeg[i] * Ease(u / GirRise);
-            u -= GirRise;
-            if (u < GirUp) return NeckUpDeg[i];
-            u -= GirUp;
-            return NeckUpDeg[i] * (1f - Ease(u / GirLower));
-        }
-
-        public static bool NeckDown(int i, double t) => Mod(t - GirOff[i], GirCycle) < GirDown;
-
-        public static bool EarsFlick(int i, double t)
-        {
-            double u = Mod(t - GirOff[i], GirCycle);
-            return u >= GirDown - 1.0 && u < GirDown;
-        }
+        // (④ the giraffes: RoyalMenagerieTimes.Giraffes.cs, their model's bones and solid parts .GiraffeRig.cs - 12-25.)
 
         // ------------------------------------------------------------------ ⑤ crabs on the beach, crocodiles on the C bridge
 
@@ -235,11 +124,11 @@ namespace ChessFight.PawnRush
         // out over the tier's edge, and its outer end opens at most 1.5 m before the outer pile. Each faces whoever comes
         // from the giraffes with its two claws; whoever a claw shuts round is shaken up and down by the neck and set down on
         // the sand before it (12-22 night, the user; thrown into the pond before that - CrabGrip.Hold), and left alone by
-        // every crab for PinchAgain after.
+        // every crab for PinchAgain after (2 s until 12-25, when they were made harder: 3, so nobody goes from claw to claw).
         public const float CrabB = 23.5f, CrabW = 2.5f, CrabGap = 2f, CrabDepth = 1.2f, CrabH = 1.2f, CrabV = 1f, CrabSwing = 4.5f, CrabStop = .5f;
         public const float CrabR0 = 33.5f, RockIn = 38.5f, RockOut = 51f, BeachB0 = 20f, BeachB1 = 28f, CrabReach = 1.05f;
         public const float CrabCycle = 2f * (CrabSwing / CrabV + CrabStop);
-        public const float PinchAgain = 2f;
+        public const float PinchAgain = 3f;
 
         public static float CrabShift(double t)
         {
@@ -349,18 +238,15 @@ namespace ChessFight.PawnRush
         // along the test's own arc into the water and is let go there at CrocLetGoH with G's speed - where and when the
         // throw before landed them.
         //
-        // 12-23, the user: "악어 구간이 너무 쉽고". Counted (check/bridge_tune.py, six crossing): it bit 35 % of those who ran straight
-        // over, 19 % of those who sprinted, 8 % of those who watched the ring. Why: the 0.65 m by either rail was in nobody's reach,
-        // its spot stood still 0.67 s before its jaws shut, and it never met a sprinter in time. Now: it bites anywhere from
-        // ReachNear to ReachFar in from its edge, where they are (the clip nearer to that, its whole body that much further
-        // out or in: CrocOut); its spot goes on with them for the first CrocFollowT of its rearing, at most CrocAimShift, and
-        // only then stands and turns red, CrocWarnT before its jaws shut - time to stop, sprint on, step aside or jump; it
-        // looks out for them CrocWatch before the bridge and swims to them sooner. Six crossing it now bites 59 % running,
-        // 42 % sprinting, 43 % who stop once, 16 % who all watch the ring; still only a body between its jaws (CrocGripR).
-        public const float ReachNear = .65f, ReachFar = 1.6f;
+        // 12-23, the user: "악어 구간이 너무 쉽고": it bites anywhere from ReachNear to ReachFar in from its edge, where they are (the clip
+        // nearer to that, its whole body that much further out or in: CrocOut); its spot goes on with them for the first
+        // CrocFollowT of its rearing, at most CrocAimShift, and only then stands and turns red, CrocWarnT before its jaws shut.
+        // 12-25, "악어 난이도가 너무 쉬움": still too easy - see 'How hard the crocodiles are' below for the rule now. ReachNear .65 before:
+        // walking the very edge was in nobody's reach.
+        public const float ReachNear = .15f, ReachFar = 1.6f;
         // the two clips' own bites (metres in from the edge) and where one goes over to the other
         public const float CrocShallowIn = 1f, CrocDeepIn = 1.6f, CrocClipAt = 1.1f;
-        public const float CrocFollowT = .1f, CrocWarnT = SnapLock + LungeT - CrocFollowT;
+        public const float CrocFollowT = .235f, CrocWarnT = SnapLock + LungeT - CrocFollowT;
         public const float CrocGripR = .35f, CrocJawHalf = .12f, CrocChestOver = .33f, CrocPawnTall = .8f, CrocAlignT = .2f, CrocTurnHeldT = .5f;
         public const float CrocBiteH = CrocLockH + SnapLock + LungeT;
 
@@ -449,54 +335,43 @@ namespace ChessFight.PawnRush
         // the way it faces, at most CrocSwimMax hunting and CrocReturnMax going home, speeding up at most CrocAccel and
         // slowing at most CrocBrake; it turns at most CrocTurnMax swimming and CrocTurnStill nearly still (a crocodile
         // pivots on its shoulders, its tail sweeping round), its turn changing at most CrocTurnAccel; it keeps CrocPlanKeep
-        // off the deck's edge but for its last metre in. Track lasts SnapTrack at least and CrocTrackMax at most (else it
-        // gives up and swims home); its ring stays within CrocReach - CrocReachPast past its stretch's ends and where the
-        // water is (CrocDrop's ends). No two hunt one pawn, and none hunts within CrocApart of another's ring on its side.
+        // off the deck's edge but for its last metre in; its ring stays within CrocReach - CrocReachPast past its stretch's ends and where the
+        // water is (CrocDrop's ends). None hunts within CrocApart of another's post on its side.
         // 12-22, second pass (the steering above never settled: in Play every track was given up): Track's swim is planned
         // once - the shortest turn, straight and turn (CrocPlanR) to CrocApproach before the Lock's shoulders, then straight
         // in - and followed; planned again when it strays or the ring moves on. Its turns no faster than CrocArcV, its
-        // shoulders CrocPlanKeep off the deck's edge but for the last metre. It hunts only when it can be at its Lock within
-        // CrocTrackGo; else it swims on round its loop and looks again (a crocodile waits for its moment).
+        // shoulders CrocPlanKeep off the deck's edge but for the last metre.
         // Home: it swims to the soonest point of its loop (CrocJoinMin .. CrocJoinMax ahead) it can be at by the time the
         // clock is there, on a line planned as Track's (CrocReturnV on its straights), and the last gap fades over
         // CrocMergeT.
-        public const float CrocShoulder = .9f, CrocSwimMax = 3.8f, CrocReturnMax = 2.2f, CrocReturnV = 1.4f, CrocAccel = 3f, CrocBrake = 3f;
-        public const float CrocTurnMax = 110f, CrocTurnStill = 70f, CrocTurnAccel = 360f;
-        public const float CrocTrackMax = 4f, CrocReachPast = 1.2f, CrocApart = 2.5f;
-        public const float CrocPlanR = .6f, CrocArcV = 1f, CrocApproach = .4f, CrocPlanKeep = .9f, CrocTrackGo = 3.2f;
+        public const float CrocShoulder = .9f, CrocSwimMax = 3.8f, CrocReturnMax = 2.2f, CrocReturnV = 1.4f, CrocAccel = 4f, CrocBrake = 4f;
+        public const float CrocTurnMax = 130f, CrocTurnStill = 70f, CrocTurnAccel = 420f;
+        public const float CrocReachPast = 1.2f, CrocApart = 2.5f;
+        public const float CrocPlanR = .7f, CrocArcV = 1.4f, CrocApproach = .4f, CrocPlanKeep = .9f;
         // CrocJoinR: the turns of its swim home, wider than a hunt's (no hurry; at 1 m/s 64 deg/s, well inside its
         // turn, where a hunt's 0.6 m made it slow to a crawl to keep to the line as it came off the hunt test's path)
         public const float CrocJoinMin = 1f, CrocJoinMax = 10f, CrocMergeT = .8f, CrocJoinR = .9f;
-        // 12-22, third pass (counted against the rule before 12-22: hunting only someone it could be at the Lock by within
-        // CrocTrackGo, it reared at nobody running across - 0 rears a crossing, 3.3 before): it watches everyone on the
-        // deck or coming onto it (CrocWatch before an end, heading in) and how fast they go along it (eased over
-        // CrocPaceT). Someone going (faster than CrocStill) it meets: the first spot of its reach ahead of them
-        // (CrocAimNear on, then CrocAimStep apart, CrocAimTries at most) it can be at the Lock by when they get there,
-        // at most CrocAimMax ahead (and CrocAimLate late); its swim there slowed to arrive with them (CrocAimPace times
-        // the even pace, no slower than CrocAimSlow). It rears as they come within CrocAimEarly of the spot (standing,
-        // within a metre), or after waiting CrocHold; more than CrocAimMiss off, it gives up. Someone standing: as before.
-        // Track lasts CrocAimTrack at most; swimming home it may hunt again after CrocHomeSettle. Each turn it swims at
-        // least as fast as a CrocPlanR circle takes (no turning on the spot). (12-22, fifth pass: CrocAimLate .2 before - it
-        // reared up to .2 s late, someone running then .5 m past its spot, its jaws behind them.)
-        public const float CrocWatch = 8f, CrocPaceT = .2f, CrocStill = .5f, CrocAimNear = .3f, CrocAimStep = .4f, CrocAimMax = 5f;
-        public const float CrocAimLate = .3f, CrocAimPace = 1.6f, CrocAimSlow = .5f, CrocAimEarly = .1f, CrocHold = 1f, CrocAimMiss = 2.5f;
+        // 12-22, third pass: it watches everyone on the deck or coming onto it (CrocWatch before an end, heading in) and how fast
+        // they go along it (eased over CrocPaceT; slower than CrocStill they stand). (12-25: it goes to its post before they are
+        // there, not to meet them: 'How hard the crocodiles are'.) Swimming home it may hunt again after CrocHomeSettle. Each
+        // turn it swims at least as fast as a CrocPlanR circle takes (no turning on the spot).
+        public const float CrocWatch = 12f, CrocPaceT = .2f, CrocStill = .5f;
         // (12-22, 5th pass; 12-23 all the first CrocFollowT of its rearing) its spot goes on to where they will be as its jaws
-        // shut, at most CrocAimShift either way, its ring sliding there; so it may be up to CrocAimLate late.
-        // More than CrocAimPast past it, it does not rear: it chooses again, or gives up.
-        public const float CrocAimShift = .7f, CrocAimPast = 1f;
-        // (12-22, third pass: the bite only between the jaws) it rears CrocLead s before someone going gets to its spot -
-        // the jaws shut on them there, not a step behind (0: as they get there, the Track before); someone standing it
-        // rears at only within CrocStillNear of its spot (further, it chooses again); it hunts only someone its jaws
-        // reach across (CrocCanReach: the ring's ReachNear .. ReachFar in from its edge, CrocGripR either side), the far
-        // strip is the crocodile across's and the strip by its own edge nobody's.
-        public const float CrocLead = CrocBiteH - CrocLockH, CrocStillNear = .3f, CrocReachSlack = .2f;
+        // shut, at most CrocAimShift either way from its post, its ring sliding there.
+        public const float CrocAimShift = 1.3f;
+        // (12-22, third pass: the bite only between the jaws) its jaws shut CrocLead s after it begins to rear; it strikes only at
+        // someone they reach across (CrocCanReach: the ring's ReachNear .. ReachFar in from its edge, CrocGripR either side).
+        public const float CrocLead = CrocBiteH - CrocLockH, CrocReachSlack = .2f;
         public static float CrocDepth(Vector3 p, float side) => BridgeW * .5f - BridgeLocal(p).y * side;
         public static bool CrocCanReach(Vector3 p, float side, float slack)
         {
             float d = CrocDepth(p, side);
             return d >= ReachNear - CrocGripR - slack && d <= ReachFar + CrocGripR + slack;
         }
-        public const float CrocAimTrack = 6f, CrocHomeSettle = .5f;
+        public const float CrocHomeSettle = .5f;
+        // 12-25: off its post it first backs away from the deck in CrocBackT s, its shoulders round a circle of CrocBackR, its nose
+        // turning CrocBackAngle along the bridge - with its nose at the deck there is no way ahead that does not go under it.
+        public const float CrocBackT = 1.3f, CrocBackR = .9f, CrocBackAngle = 52f;
         // (12-22, 5th pass) it leaves its loop only while its shoulders go the way it faces: on the loop its root is led
         // round the turns (its shoulders swing out at 1.1 m/s), off it its shoulders lead, so a hunt begun on a turn - or
         // with the gap it joined its loop with still closing - kicked it sideways in one step (0.98 m/s, on the online
@@ -504,7 +379,49 @@ namespace ChessFight.PawnRush
         // and its turn dying down as it swims ahead, about 0.2 s, then looks again and hunts. (It first swam on until its
         // loop ran straight: 30 .. 40 % of the time, up to 2.6 s, it could not hunt anyone.)
         public const float CrocHandSlip = .2f, CrocSlipBrake = 5f;
-        public const int CrocAimTries = 16;
+
+        // ---- How hard the crocodiles are (2026-12-25, the user: "악어 난이도가 너무 쉬움"): every knob of it, here.
+        // Easier: CrocNextT, CrocSpare up; CrocFollowT, CrocAimShift, CrocRise, CrocWatch down. Harder: the other way.
+        // They lie in wait: whoever comes to the bridge (CrocWatch before an end, CrocFan wider a metre further off) brings
+        // them to their posts beside the deck (CrocPost: one after another along it, CrocPostVary either way, never twice
+        // the same); there each strikes at anyone who will be within CrocAimShift of its post as its jaws shut. Its spot goes
+        // on with them for the first CrocFollowT of its rearing (above: then the ring stands, red, CrocWarnT); standing still
+        // on the deck is no way out (CrocStillT later it strikes), nor is jumping all the way (its jaws go up after whoever
+        // is in the air already as it lunges, CrocRise at most: only a jump into the lunge itself clears it), nor the very
+        // edge (ReachNear). Two bites at one pair of feet are CrocNextT apart at least, whoever's jaws they are. A bite that
+        // shut on nothing slides back and lies in wait again (CrocAgainH), it does not swim its loop first.
+        // (The same day, the user: "난이도는 지금보다 약간만 더 올려주고": CrocFollowT .22 before, CrocAimShift 1.2, CrocNextT 1.8.)
+        public const float CrocFan = .6f, CrocPostVary = .9f, CrocStillT = .35f, CrocRise = .45f, CrocFall = 14.6f, CrocNextT = 1.6f, CrocAgainH = 2.1f;
+        // Nobody is bitten on and on: every bite someone has had makes the next ones at them CrocSpare s further apart, and
+        // after CrocSpareAfter of them they are let past, until CrocForget s without one.
+        public const float CrocSpare = 1.5f, CrocForget = 60f;
+        public const int CrocSpareAfter = 2;
+        // How long it lies at its post with nobody coming, how long the swim's last way fades into its lying there, how near
+        // its post it may already strike from (still swimming in) - its last CrocPoise m of the way at least CrocPoiseT long: its
+        // model glides into the hunt's first pose there (CrocodileMotion's IntoHunt .25 s), folded arms and all.
+        public const float CrocWaitT = 1.5f, CrocWaitFit = .6f, CrocStrikeNear = .45f, CrocNear = 9f, CrocAimV = 5f, CrocAimEase = .08f;
+        public const float CrocPoise = .6f, CrocPoiseT = .33f;
+        // Whoever it caught in the air by their feet alone topples over beside its snout, CrocTip degrees in CrocTipT s, and is
+        // held upright to it again as it rolls (from CrocTipOff s into the hunt on, over CrocTipOffT).
+        public const float CrocTip = 100f, CrocTipT = .55f, CrocTipOff = 3f, CrocTipOffT = 1.3f;
+        // On a PC that only draws the characters (BridgeCrocodile.SeeAgain): how long after a bite it may still see that it was
+        // judged otherwise, how long the going over takes.
+        public const float CrocSeeT = .6f, CrocSwapT = .45f;
+        // As it lies there: turned after whoever it watches (CrocEye degrees at most, CrocEyeV a second), rocking on the water.
+        public const float CrocEye = 16f, CrocEyeV = 40f, CrocRock = .035f;
+
+        // Crocodile k's post (metres along the bridge) at clock t: one after another along the deck - the 3rd's, the 1st's,
+        // the 4th's, the 2nd's from the beach's end - and never quite where it was the last time (its dice, the same on
+        // every PC: thrown by the clock).
+        static readonly float[] CrocPosts = { 7f, 14.6f, 3.2f, 11f };
+        public static float CrocPost(int k, double t)
+        {
+            CrocReach(k, out float lo, out float hi);
+            return Mathf.Clamp(CrocPosts[k] + CrocPostVary * (2f * (float)MenagerieHash.Hash01(8, k, (long)System.Math.Floor(t / 7.0)) - 1f), lo, hi);
+        }
+
+        // 0 .. 1, another every 3 s: at which point of someone's way past it it strikes.
+        public static float CrocDice(int k, double t) => (float)MenagerieHash.Hash01(9, k, (long)System.Math.Floor(t / 3.0 + k * .37));
 
         // Someone at p (the section's frame) going `pace` m/s along the bridge is watched by the crocodiles: on its deck,
         // or within CrocWatch before an end, on the deck's line, heading onto it.
@@ -512,7 +429,8 @@ namespace ChessFight.PawnRush
         {
             if (OnBridge(p)) return true;
             var b = BridgeLocal(p);
-            if (Mathf.Abs(b.y) > BridgeW * .5f + .4f || p.y < L2 - .5f || p.y > L2 + 2.5f) return false;
+            float before = Mathf.Max(-b.x, b.x - BridgeLen, 0f);
+            if (Mathf.Abs(b.y) > BridgeW * .5f + .4f + CrocFan * before || p.y < L2 - .5f || p.y > L2 + 2.5f) return false;
             return b.x > -CrocWatch && b.x <= .4f && pace > CrocStill || b.x >= BridgeLen - .4f && b.x < BridgeLen + CrocWatch && pace < -CrocStill;
         }
 
@@ -555,7 +473,7 @@ namespace ChessFight.PawnRush
 
         // Where the leaning puts its root (the test's frame: x off the edge, y back along the bridge) and how far it turns it
         // (degrees, + from the deck toward ahead): the grip point at the bite CrocOut further out and `on` m further ahead.
-        public const float CrocAimTurn = 20f, CrocAimTurnShare = .65f, CrocLeanBack = 1.1f;
+        public const float CrocAimTurn = 32f, CrocAimTurnShare = .65f, CrocLeanBack = 1.1f;
         static Vector2 CrocLean(float deep, float h, float on, Vector2 root, out float turn)
         {
             float k = h <= CrocBiteH ? Ease((h - CrocLockH) / (CrocBiteH - CrocLockH)) : 1f - Ease((h - CrocBiteH) / CrocLeanBack);

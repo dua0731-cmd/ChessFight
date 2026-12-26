@@ -181,6 +181,32 @@ namespace ChessFight.Game
             return 1f - Mathf.SmoothStep(0f, 1f, d / Mathf.Max(.5f, blend));
         }
 
+        /// <summary>
+        /// R1126 (2026-12-20, the user: "집무실을 고치니까 다른 맵(스크린샷은 초상화 회랑)이 조명이 어두워졌어"): puts an
+        /// ambient probe that was read from RenderSettings.ambientProbe back so it reads the same again. In the sky mode
+        /// Unity's getter gives the probe it was given times the ambient intensity as a linear factor (the round's sky is
+        /// at .8: x .6, CabinetLightLeakCheck.ProbeRoundTripBatch), so a plain read-then-write took 40 % of the sky's light
+        /// away each time - every place that noted the scene's light and put it back (the mixer at its last place out,
+        /// a gradient made for a moment, a skill's dimming) left the scene darker, and the next map was lit from that.
+        /// Written once, read back, and written again scaled by what was lost when the two differ.
+        /// </summary>
+        public static void PutBackAmbient(SphericalHarmonicsL2 probe)
+        {
+            float gain = WriteAndMeasure(probe);
+            if (gain != 1f) RenderSettings.ambientProbe = probe * gain;
+        }
+
+        // The mixer also needs the inverse gain of a sky probe while the camera is
+        // crossing a threshold. Measure it on the active renderer and quality setting.
+        internal static float WriteAndMeasure(SphericalHarmonicsL2 probe)
+        {
+            RenderSettings.ambientProbe = probe;
+            var got = RenderSettings.ambientProbe;
+            float want = .2126f * probe[0, 0] + .7152f * probe[1, 0] + .0722f * probe[2, 0];
+            float have = .2126f * got[0, 0] + .7152f * got[1, 0] + .0722f * got[2, 0];
+            return want > 1e-6f && have > 1e-6f && Mathf.Abs(have / want - 1f) > 1e-4f ? want / have : 1f;
+        }
+
         /// <summary>The scene's sun as the mixer drives it (null while no place is in).</summary>
         public static Light Sun => ZoneLightMixer.Sun;
 
@@ -210,7 +236,7 @@ namespace ChessFight.Game
             RenderSettings.ambientEquatorColor = equator0;
             RenderSettings.ambientGroundColor = ground0;
             RenderSettings.ambientLight = flat0;
-            RenderSettings.ambientProbe = probe0;
+            PutBackAmbient(probe0);   // R1126: read with the intensity in, so put back as read
             bool sameColours = mode == AmbientMode.Trilight && sky0 == sky && equator0 == equator && ground0 == ground;
             if (made == probe0 && !sameColours)
             {

@@ -4,12 +4,22 @@
 // surge of powder up. Before it lets go, crumbs run down from the tear; after it, snow blows in over the crest.
 #pragma kernel Surface
 #pragma kernel Slide
+#pragma kernel Sum
+#pragma kernel Pack
+#pragma kernel Grain
 #include "IP_SlideCommon.hlsl"
 
 RWTexture2D<float4> _Field;
 Texture2D<float4> _FieldNow;
 int2 _FieldSize;
 RWStructuredBuffer<IP_Flake> _Flakes;
+// 12-26: only what is there is drawn. Most of the grains wait for their turn, and every one of them went through the vertex
+// shader four times a frame. "Slide" leaves a bit for each living one, "Sum" and "Pack" list them in their own order (it
+// must not change from frame to frame: they are blended) and write the draw's count.
+RWStructuredBuffer<uint> _Bits;      // 8 words a group of 256
+RWStructuredBuffer<uint> _Starts;    // how many live in a group, then how many before it
+RWStructuredBuffer<uint> _Alive;
+RWBuffer<uint> _Args;
 int _Count;
 uint _Frame;
 float _FrameDt;
@@ -205,14 +215,78 @@ void Born(uint i, inout IP_Flake P, inout uint rng, float dt)
     }
 }
 
+groupshared uint living[8];
+
 [numthreads(256, 1, 1)]
-void Slide(uint3 id : SV_DispatchThreadID)
+void Slide(uint3 id : SV_DispatchThreadID, uint3 at : SV_GroupThreadID, uint3 group : SV_GroupID)
 {
-    uint i = id.x;
-    if (i >= (uint)_Count) return;
-    IP_Flake P = _Flakes[i];
-    uint rng = Hash(i * 9781u + _Frame * 6271u + 177u);
-    if (P.age < P.life) Move(P, rng, _FrameDt);
-    else Born(i, P, rng, _FrameDt);
-    _Flakes[i] = P;
+    uint i = id.x, w = at.x >> 5;
+    if (at.x < 8) living[at.x] = 0;
+    GroupMemoryBarrierWithGroupSync();
+    if (i < (uint)_Count)
+    {
+        uint rng = Hash(i * 9781u + _Frame * 6271u + 177u);
+        float age = _Flakes[i].age, life = _Flakes[i].life;
+        IP_Flake P = (IP_Flake)0;
+        if (age < life)
+        {
+            P = _Flakes[i];
+            Move(P, rng, _FrameDt);
+            _Flakes[i] = P;
+        }
+        else
+        {
+            P.age = 1;                                                                 // (not born: older than its life, 0)
+            Born(i, P, rng, _FrameDt);
+            if (P.age < P.life) _Flakes[i] = P;
+        }
+        if (P.age < P.life) InterlockedOr(living[w], 1u << (at.x & 31u));
+    }
+    GroupMemoryBarrierWithGroupSync();
+    if (at.x < 8) _Bits[group.x * 8 + at.x] = living[at.x];
+    if (at.x == 0)
+    {
+        uint n = 0;
+        for (uint k = 0; k < 8; k++) n += countbits(living[k]);
+        _Starts[group.x] = n;
+    }
+}
+
+[numthreads(1, 1, 1)]
+void Sum(uint3 id : SV_DispatchThreadID)
+{
+    uint groups = ((uint)_Count + 255) / 256, all = 0;
+    for (uint g = 0; g < groups; g++) { uint n = _Starts[g]; _Starts[g] = all; all += n; }
+    _Args[0] = all * 6; _Args[1] = 1; _Args[2] = 0; _Args[3] = 0; _Args[4] = 0;
+}
+
+[numthreads(256, 1, 1)]
+void Pack(uint3 id : SV_DispatchThreadID, uint3 at : SV_GroupThreadID, uint3 group : SV_GroupID)
+{
+    uint w = at.x >> 5, bit = 1u << (at.x & 31u), mine = _Bits[group.x * 8 + w];
+    if ((mine & bit) == 0) return;
+    uint before = countbits(mine & (bit - 1));
+    for (uint k = 0; k < w; k++) before += countbits(_Bits[group.x * 8 + k]);
+    _Alive[_Starts[group.x] + before] = id.x;
+}
+
+// The noise the snow is drawn with, worked out once into a tile (GRAIN_SIDE, its mips after it) in place of up to eight of it
+// a pixel. r: the powder's torn edge (SnowNoise's three octaves over 16 cells), g, b: the lying snow's crumbs, how one octave
+// of them leans over 64 cells.
+RWTexture2D<float4> _GrainOut;
+#define GRAIN_SIDE 512
+float Round(float2 p, float period)
+{
+    float2 i = floor(p), f = frac(p);
+    f = f * f * (3 - 2 * f);
+    #define H(x, y) SnowHash(fmod(i + float2(x, y), period))
+    return lerp(lerp(H(0, 0), H(1, 0), f.x), lerp(H(0, 1), H(1, 1), f.x), f.y);
+}
+[numthreads(8, 8, 1)]
+void Grain(uint3 id : SV_DispatchThreadID)
+{
+    float2 uv = (float2(id.xy) + 0.5) / GRAIN_SIDE, a = uv * 16, b = uv * 64;
+    float torn = Round(a, 16) * 0.5 + Round(a * 2.25 + 5, 36) * 0.3 + Round(a * 5.0625 + 9, 81) * 0.2;
+    float n = Round(b, 64);
+    _GrainOut[id.xy] = float4(torn, Round(b + float2(0.35, 0), 64) - n, Round(b + float2(0, 0.35), 64) - n, n);
 }

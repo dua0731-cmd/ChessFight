@@ -114,18 +114,139 @@ namespace ChessFight.PawnRush.Editor
             Count<IntendedGap>("crossings in the air (the carousel, the floes)", 2);
             var kills = new List<string>();
             int waters = 0;
-            KillVolume tank = null;
             foreach (var k in content.GetComponentsInChildren<KillVolume>(true))
             {
                 kills.Add(k.name);
                 if (k.name.Contains("water") && Mathf.Abs(k.RespawnDelay - 1.5f) < .01f) waters++;
-                if (k.name.Contains("ice house")) tank = k;
             }
-            Check("E3 the floors that end a run (deep, the pond's water and the ice house's tank 1.5 s)", kills.Count == 3 && waters == 2,
+            Check("E3 the floors that end a run (deep, the pond's water 1.5 s)", kills.Count == 2 && waters == 1,
                   kills.Count + " kill volumes, " + waters + " of them water at 1.5 s");
+            // 12-25, the user: "산사태 구간에 두 번 물에 떨어지는 사운드가 있는데": one water only, or a fall through both splashes twice
+            var wet = content.GetComponentsInChildren<WaterZone>(true);
+            Check("E3 one water over the whole pond (a fall splashes once)", wet.Length == 1 && content.GetComponentsInChildren<GardenSplashPool>(true).Length == 1, wet.Length + " water zones");
             int handles = 0;
             foreach (var c in content.GetComponentInChildren<SkateCarousel>(true).GetComponentsInChildren<GrabOnlySurface>(true)) handles++;
             Check("E3 the carousel's handles are held with the grab button only (GrabOnlySurface)", handles == T.Arms, handles + " grab-only handles");
+
+            // The user, 12-25: "체크포인트가 좁게 있어서 체크포인트 구간으로 안가면 갱신이 안돼": across the whole way there is no gap to run
+            // through beside a checkpoint's triggers (a pawn's middle, 0.8 m up, every 0.3 m).
+            Log("");
+            Log("== Checkpoints over the whole way");
+            var points = new Dictionary<int, CourseCheckpoint>();
+            foreach (var cp in content.GetComponentsInChildren<CourseCheckpoint>(true)) points[cp.Number] = cp;
+            void Across(int number, string where, Vector3 from, Vector3 to)
+            {
+                points.TryGetValue(number, out var cp);
+                int n = Mathf.CeilToInt(Vector3.Distance(from, to) / .3f), missed = 0;
+                string first = "";
+                for (int i = 0; i <= n; i++)
+                {
+                    Vector3 at = Vector3.Lerp(from, to, i / (float)n) + Vector3.up * .8f, world = frame.TransformPoint(at);
+                    bool inside = false;
+                    if (cp != null)
+                        foreach (var box in cp.GetComponents<BoxCollider>())
+                        {
+                            Vector3 p = box.transform.InverseTransformPoint(world) - box.center, h = box.size * .5f;
+                            if (box.isTrigger && Mathf.Abs(p.x) <= h.x && Mathf.Abs(p.y) <= h.y && Mathf.Abs(p.z) <= h.z) inside = true;
+                        }
+                    if (inside) continue;
+                    missed++;
+                    if (first == "") first = ", first at " + Vs(at);
+                }
+                Check("E4 checkpoint " + number + " cannot be run round: " + where, missed == 0, (n + 1) + " places across, " + missed + " outside" + first);
+            }
+            Across(1, "the landing yard, the band's 15 m", T.P(T.RIceIn + .1f, 258f), T.P(T.RIceOut - .1f, 258f));
+            Across(2, "between the saws, the band's 15 m", T.P(T.RIceIn + .1f, 227f), T.P(T.RIceOut - .1f, 227f));
+            Across(3, "the lane's south edge", V(-34.2f, 0f, 57f), V(-18.8f, 0f, 57f));
+            Across(4, "the skating yard, the band's 15 m", T.P(T.RIceIn + .1f, 159f), T.P(T.RIceOut - .1f, 159f));
+            Across(5, "the jetty's root", T.P(T.RIceIn + .3f, T.JettyA - 5.5f), T.P(T.RIceIn + .3f, T.JettyA + 5.5f));
+            Across(5, "round the jetty's root", T.P(T.RIceIn + .3f, T.JettyA + 13f), T.P(T.RIceOut - .3f, T.JettyA + 7f));
+            for (int k = 0; k < 8; k++)
+                Across(6, "the pavilion's roof, " + k * 45 + " degrees", T.P(.3f, k * 45f, T.PavRoofY(.3f)), T.P(4.2f, k * 45f, T.PavRoofY(4.2f)));
+            Across(6, "the bridge's foot", OnBridge(6.8f, -1.9f), OnBridge(6.8f, 1.9f));
+            Across(7, "the east bank before the ice house", T.P(43.2f, 24f, T.BankY), T.P(50.8f, 24f, T.BankY));
+            Across(8, "the tower's deck", V(T.TowerX0 + .3f, T.DeckY, 116f), V(T.TowerX1 - .3f, T.DeckY, 116f));
+            Vector3 OnBridge(float r, float side) => T.P(r, T.BridgeA, T.BridgeY(r)) + new Vector3(Mathf.Sin(T.BridgeA * Mathf.Deg2Rad), 0f, -Mathf.Cos(T.BridgeA * Mathf.Deg2Rad)) * side;
+            // and nobody counts as over the lane while still hanging on a handle
+            int early = 0;
+            for (int k = 0; k < 72; k++)
+            {
+                Vector3 at = V(T.K.x + T.RArm * Mathf.Cos(k * 5f * Mathf.Deg2Rad), 0f, T.K.y + T.RArm * Mathf.Sin(k * 5f * Mathf.Deg2Rad));
+                foreach (var box in points[4].GetComponents<BoxCollider>())
+                {
+                    Vector3 p = box.transform.InverseTransformPoint(frame.TransformPoint(at)) - box.center, h = box.size * .5f + V(.45f, 9f, .45f);
+                    if (Mathf.Abs(p.x) <= h.x && Mathf.Abs(p.z) <= h.z) { early++; break; }
+                }
+            }
+            Check("E4 checkpoint 4 does not reach whoever still hangs on a handle", early == 0, early + " of 72 places on the handles' ring");
+
+            Log("");
+            Log("== The camera behind whoever rides the carousel");
+            Ride();
+            void Ride()
+            {
+                var wheel = content.GetComponentInChildren<SkateCarousel>(true).transform;
+                var sees = wheel.GetComponentsInChildren<ChessFight.Game.CameraSeeThrough>(true);
+                Quaternion was = wheel.localRotation;
+                var hit = new RaycastHit[16];
+                const float reach = 6f, radius = .2f;          // PawnRush_Round's camera (OrbitCamera)
+                // hanging: the hips under the bar and swung a little, all the way round, every 15 degrees of yaw
+                (int near, int cut, float least) Look()
+                {
+                    int near = 0, cut = 0; float least = reach;
+                    for (int turn = 0; turn < 36; turn++)
+                    {
+                        wheel.localRotation = Quaternion.Euler(0f, 10f * turn, 0f);
+                        Physics.SyncTransforms();
+                        Vector3 bar = wheel.TransformPoint(T.Dir(0f) * T.RArm + Vector3.up * T.HandleY), along = wheel.TransformDirection(Vector3.forward);
+                        foreach (float under in new[] { .5f, .75f })
+                            foreach (float swing in new[] { -.3f, 0f, .3f })
+                                foreach (float pitch in new[] { 0f, 15f, 35f })
+                                    for (int yaw = 0; yaw < 360; yaw += 15)
+                                    {
+                                        var rot = Quaternion.Euler(pitch, yaw, 0f);
+                                        Vector3 hips = bar - Vector3.up * under + along * swing, head = hips + Vector3.up * .6f, side = rot * Vector3.right * .45f;
+                                        Vector3 pivot = ChessFight.Game.OrbitCamera.Pivot(hips, head, side, radius, null, hit);
+                                        if (Vector3.Distance(pivot, head + side) > .06f) cut++;
+                                        float free = ChessFight.Game.OrbitCamera.Free(pivot, rot * Vector3.back, reach, radius, null, hit);
+                                        if (free < 4.5f) near++;
+                                        least = Mathf.Min(least, free);
+                                    }
+                    }
+                    return (near, cut, least);
+                }
+                const int poses = 36 * 2 * 3 * 3 * 24;
+                foreach (var s in sees) s.enabled = false;
+                var before = Look();
+                foreach (var s in sees) s.enabled = true;
+                var after = Look();
+                wheel.localRotation = was;
+                Physics.SyncTransforms();
+                Log("      with the bars as walls (as before 12-25): nearer than 4.5 m in " + before.near + " of " + poses + " views, the aim point pushed off in " + before.cut + ", nearest " + F(before.least) + " m");
+                Check("E5 the camera is not pulled in by the carousel's bars", sees.Length == T.Arms && after.near == 0 && after.cut == 0,
+                      "nearer than 4.5 m in " + after.near + " of " + poses + " views, the aim point pushed off in " + after.cut + ", nearest " + F(after.least) + " m (the hub)");
+            }
+
+            // 12-26, the user: "분홍색으로 칠해진 부분 벽으로 막아주고" - nobody gets past the sled hill in the entry yard: a ball of 0.3 m
+            // thrown north every 0.1 m of the yard's width, from the floor to over a jump, stops at the walls.
+            {
+                Pose(0.0);
+                int thrown = 0, past = 0, held = 0; string first = "";
+                foreach (float up in new[] { .2f, .9f, 1.6f, 2.3f })
+                    for (float x = -17.9f; x <= 17.9f; x += .1f)
+                    {
+                        if (Mathf.Abs(x) < B.HillX + .05f) continue;
+                        thrown++;
+                        Vector3 from = V(x, T.BankY + up, B.HillZ1 - 2.5f);
+                        if (!Physics.SphereCast(frame.TransformPoint(from), .15f, frame.TransformDirection(Vector3.forward), out var stop, 5f, ~0, QueryTriggerInteraction.Ignore)
+                            || !stop.collider.name.StartsWith("IP yard wall", StringComparison.Ordinal) && !stop.collider.name.StartsWith("IP entry yard", StringComparison.Ordinal) && !stop.collider.name.StartsWith("IP sled hill", StringComparison.Ordinal))
+                        { past++; if (first == "") first = ", first at x " + F(x) + " and " + F(up) + " m up"; }
+                    }
+                foreach (var wall in frame.GetComponentsInChildren<Collider>(true))
+                    if (wall.name.StartsWith("IP yard wall", StringComparison.Ordinal) && wall.GetComponentInParent<NoClimbSurface>() == null) held++;
+                Check("E6 the entry yard is shut beside the sled hill", thrown > 0 && past == 0, past + " of " + thrown + " throws got past" + first);
+                Check("E6 its walls cannot be jumped or climbed", held == 0 && B.YardWallY - T.BankY > 1.6f, F(B.YardWallY - T.BankY) + " m high, " + held + " parts that can be held");
+            }
 
             Log("");
             Log("== Floors (a ray down)");
@@ -218,6 +339,17 @@ namespace ChessFight.PawnRush.Editor
             float falling = 0f;
             for (double t = 0; t < T.SnowTurn; t += .01) if (T.SnowFalling(t, T.JettyA)) falling += .01f;
             Check("C5 the eave's snow: at one spot " + F(T.SnowFall) + " s every " + F(T.SnowTurn) + " s", Mathf.Abs(falling - T.SnowFall) < .05f, F(falling) + " s falling a turn");
+            // ... and on the roof (12-26): shorter than the walk across the lane leaves, clear of the crown and of checkpoint 6's spots.
+            float onRoof = 0f, furthest = 0f;
+            for (double t = 0; t < T.SnowTurn; t += .01) if (T.SnowOnRoof(t, T.JettyA)) onRoof += .01f;
+            foreach (var cp in frame.root.GetComponentsInChildren<CourseCheckpoint>(true))
+                for (int i = 0; cp.name == "CP6" && i < cp.SpotCount; i++)
+                {
+                    var p = frame.InverseTransformPoint(cp.SpotWorld(i));
+                    furthest = Mathf.Max(furthest, new Vector2(p.x - T.C.x, p.z - T.C.y).magnitude);
+                }
+            Check("C5b the eave's snow on the roof: half a second at one spot, checkpoint 6's spots clear of it", onRoof > .3f && onRoof < .6f && furthest > 0f && furthest < T.RoofSnowR0 - .2f,
+                  F(onRoof) + " s a turn from " + F(T.RoofSnowR0) + " to " + F(T.RoofSnowR1) + " m out; the furthest spot " + F(furthest) + " m out");
             // ⑤ The glaze: dry at its middle between the sand cart and the next sheet.
             float wet = 0f;
             for (double t = 0; t < T.GlazeCycle; t += .01) if (T.Glazed(t, T.GlazeLen * .5f)) wet += .01f;
@@ -651,7 +783,7 @@ namespace ChessFight.PawnRush.Editor
         static double began, placedAt;
         static int steps, stripBad, editorSearch;
         static float stripOff, yawOff;
-        static StandIn onIce, onChute, onWall, onFloeBelow, floeA, floeB, floeAlone, onGlaze, belowGlaze, onRoof, inSlide, onLattice, besideLattice;
+        static StandIn onIce, onChute, onWall, onFloeBelow, besideCart, onCrown, atSpot, atBridge, floeA, floeB, floeAlone, onGlaze, belowGlaze, onRoof, inSlide, onLattice, besideLattice;
         static PondFloe tippedFloe, loneFloe;
         static float tippedMost, loneMost;
 
@@ -669,7 +801,8 @@ namespace ChessFight.PawnRush.Editor
             public Vector3 LaunchFrom => transform.position + Vector3.down * feet;
             public void Launch(Vector3 velocity) { }
             public bool Slip(float seconds) { SkillSlips++; return true; }   // the skills' 미끌미끌: never from the pond
-            public bool FloorSlip(float seconds) { Slips.Add(ObstacleClock.Now); return true; }
+            public bool FloorSlip(float seconds, float grip = 1f) { Slips.Add(ObstacleClock.Now); Grips.Add(grip); return true; }
+            public readonly List<float> Grips = new List<float>();
             public int SkillSlips;
             public bool Blow(Vector3 velocity) { Blows.Add((ObstacleClock.Now, velocity)); return true; }
         }
@@ -732,7 +865,7 @@ namespace ChessFight.PawnRush.Editor
                 steps = stripBad = editorSearch = 0;
                 stripOff = yawOff = 0f;
                 tippedMost = loneMost = 0f;
-                onIce = onChute = onWall = onFloeBelow = floeA = floeB = floeAlone = onGlaze = belowGlaze = onRoof = inSlide = onLattice = besideLattice = null;
+                onIce = onChute = onWall = onFloeBelow = besideCart = onCrown = atSpot = atBridge = floeA = floeB = floeAlone = onGlaze = belowGlaze = onRoof = inSlide = onLattice = besideLattice = null;
                 tippedFloe = loneFloe = null;
                 began = EditorApplication.timeSinceStartup;
                 Application.logMessageReceived += OnLog;
@@ -769,6 +902,11 @@ namespace ChessFight.PawnRush.Editor
                     // The pavilion's wall at 100° (the snow falls there 0.72 of each turn in) and a floe's height below it.
                     onWall = Place("on the pavilion's wall at 100°", at, T.P(T.RPav + .4f, 100f, 1.5f));
                     onFloeBelow = Place("at the wall's foot at 100°, on the ice", at, T.P(T.RPav + .6f, 100f, .85f));
+                    // Its roof at 100° (12-26): beside the cart, on the crown, as far out as checkpoint 6's furthest spot; the bridge past its foot.
+                    besideCart = Place("on the pavilion's roof beside the cart at 100°", at, T.P(4.7f, 100f, T.PavRoofY(4.7f) + .8f));
+                    onCrown = Place("on the roof's crown at 100°", at, T.P(2.4f, 100f, T.PavRoofY(2.4f) + .8f));
+                    atSpot = Place("as far out as checkpoint 6's spots at 100°", at, T.P(3.13f, 100f, T.PavRoofY(3.13f) + .8f));
+                    atBridge = Place("on the bridge past its foot", at, T.P(T.RPav + 1.2f, T.BridgeA, T.BridgeY(T.RPav + 1.2f) + .8f));
                     // The glaze: 4 m under the crown (wet 0.67 - 4.27 s, 9.67 - 13.27 s), and the bridge below the glaze.
                     float r = T.GlazeR1 - 4f;
                     onGlaze = Place("on the glaze 4 m under the crown", at, T.P(r, T.BridgeA, T.BridgeY(r) + .8f));
@@ -847,11 +985,20 @@ namespace ChessFight.PawnRush.Editor
                 Check("P10 on the band's ice: slippery all along (every 0.1 s)", onIce.Slips.Count > 100 && onIce.Slips[0] < .4 && MaxGap(onIce.Slips) < .3, SlipSpan(onIce));
             else
                 Check("P10 on the band's ice: nothing (IceSlips off)", onIce.Slips.Count == 0, SlipSpan(onIce));
+            if (B.IceSlips)
+                Check("P10b the ice way slips a little more than 미끌미끌, the bridge's glaze as before", onIce.Grips.Count > 0 && onIce.Grips.TrueForAll(g => g == IceFloor.WayGrip) && onGlaze.Grips.TrueForAll(g => g == 1f),
+                      "grip on the band " + F(IceFloor.WayGrip) + ", on the glaze 1");
             Check("P11 on the sled chute (not ice): nothing", onChute.Slips.Count == 0, SlipSpan(onChute));
             Check("P12 the eave's snow knocks whoever climbs the wall under it off, outwards, as it falls (" + F(SnowAt100) + " and " + F(SnowAt100 + T.SnowTurn) + " s)",
                   onWall.Hits.Count == 2 && onWall.Hits.TrueForAll(h => h.drop && h.push.y < 0f) && Math.Abs(onWall.Hits[0].at - SnowAt100) < .3 && Math.Abs(onWall.Hits[1].at - SnowAt100 - T.SnowTurn) < .3,
                   Hits(onWall));
             Check("P13 at the wall's foot (not climbing): no snow", onFloeBelow.Hits.Count == 0, Hits(onFloeBelow));
+            double onRoofAt = SnowAt100 - T.RoofSnowAhead / 360.0 * T.SnowTurn;
+            Check("P13b on the roof beside the cart: knocked off outwards the same way as its snow comes (" + F(onRoofAt) + " and " + F(onRoofAt + T.SnowTurn) + " s)",
+                  besideCart.Hits.Count == 2 && besideCart.Hits.TrueForAll(h => h.drop && h.down > 0f) && Math.Abs(besideCart.Hits[0].at - onRoofAt) < .1 && Math.Abs(besideCart.Hits[1].at - onRoofAt - T.SnowTurn) < .1,
+                  Hits(besideCart));
+            Check("P13c on the roof's crown, on checkpoint 6's furthest spot and on the bridge past its foot: no snow", onCrown.Hits.Count + atSpot.Hits.Count + atBridge.Hits.Count == 0,
+                  Hits(onCrown) + "; " + Hits(atSpot) + "; " + Hits(atBridge));
             Check("P14 two on one floe tip it (" + F(T.TiltMax) + "°)", tippedMost >= T.TiltMax - .5f, "most " + F(tippedMost) + "°");
             Check("P15 one alone on a floe: it stays level", loneMost < .5f, "most " + F(loneMost) + "°");
             double firstSlip = onGlaze.Slips.Count > 0 ? onGlaze.Slips[0] : double.NaN;

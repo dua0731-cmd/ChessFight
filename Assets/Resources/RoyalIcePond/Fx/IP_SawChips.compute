@@ -1,6 +1,7 @@
 // R1120 12-22 - what an ice saw throws up (RoyalIcePondSaws.cs). The user: "빙판 갈려나가는 연출 그에 따른 물과 상호작용".
 // Chips and frost fly off the teeth where they come up out of the ice, fan out beside the cut, bounce and slide on the ice
-// and lie there a moment; where the strip breaks open behind the cart, water is thrown up with bits of ice. What comes down
+// and lie there a moment; where the strip opens behind the cart (12-25: in two halves, from the middle), water is thrown up
+// between them with bits of ice. What comes down
 // on open water floats and melts. The rail's frame (IP_SawCommon.hlsl).
 #pragma kernel Chips
 #include "IP_SawCommon.hlsl"
@@ -66,13 +67,13 @@ void Chips(uint3 id : SV_DispatchThreadID)
     else
     {
         float cut = _Rail2.z;
-        // 1 in 14 a puff, 1 in 3 thrown up where the strip breaks, the rest off the teeth
-        bool puff = i % 9u == 0u, breaks = !puff && i % 3u == 1u;
+        // 1 in 31 a puff (12-25: 1 in 9 hid the breaking ice behind white fog), 1 in 3 thrown up where the strip breaks, the rest off the teeth
+        bool puff = i % 31u == 0u, breaks = !puff && i % 3u == 1u;
         float way = _Rail2.y;
         float blade = _Rail2.x + _Rail2.w, brk = _Rail2.x - way * _Rail1.x * (_Rail1.z + 0.08);
         float at = breaks ? brk : blade;
         bool on = at > 0.1 && at < _Rail1.y - 0.1;
-        float rate = puff ? 1.6 : breaks ? 1.5 : 2.2;
+        float rate = puff ? 1.6 : breaks ? 0.9 : 2.2;
         if (!on || Rand(rng) >= rate * cut * dt) { _Chips[i] = P; return; }
         float a = Rand(rng), b = Rand(rng), c = Rand(rng), d = Rand(rng), e = Rand(rng);
         P.seed = Rand(rng);
@@ -84,17 +85,17 @@ void Chips(uint3 id : SV_DispatchThreadID)
             P.kind = 2;
             P.p = float3(side * 0.05, 0.05, blade + 0.1 * (b - 0.5));
             P.v = float3(side * (0.5 + 1.6 * c), 0.4 + 1.1 * d, _CartV * 0.55 + 1.4 * e);
-            P.size = 0.06 + 0.14 * b * b;
+            P.size = 0.05 + 0.09 * b * b;
             P.life = 0.5 + 0.7 * c;
         }
         else if (breaks)
         {
-            float x = (a * 2 - 1) * 0.94;
-            P.kind = b < 0.62 ? 1 : 0;
+            float x = (a * 2 - 1) * abs(a * 2 - 1) * 0.5;
+            P.kind = b < 0.66 ? 1 : 0;
             P.p = float3(x, SAW_WATER + 0.06, at + 0.5 * (c - 0.5));
             float up = 1.5 + 2.6 * d * d;
-            P.v = float3((e - 0.5) * 1.5 + x * 0.35, up, _CartV * 0.12 + (Rand(rng) - 0.5) * 1.3);
-            P.size = P.kind > 0.5 ? 0.005 + 0.012 * e * e : 0.006 + 0.034 * pow(e, 6);
+            P.v = float3((e - 0.5) * 1.1 + x * 1.2, up, _CartV * 0.12 + (Rand(rng) - 0.5) * 1.3);
+            P.size = P.kind > 0.5 ? 0.005 + 0.012 * e * e : 0.008 + 0.042 * pow(e, 4);
             P.life = 0.7 + 1.0 * c;
         }
         else

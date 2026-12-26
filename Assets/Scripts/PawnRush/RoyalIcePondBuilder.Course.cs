@@ -13,20 +13,6 @@ namespace ChessFight.PawnRush
     // is the character's own FallDistanceRespawn as well. All in the pond's frame (the ice at 0).
     public static partial class RoyalIcePondBuilder
     {
-        // The ice house tank's water as a box (the pond's frame): the vault's corners, kept inside its walls' rim.
-        public static void TankBox(out Vector3 min, out Vector3 max)
-        {
-            min = new Vector3(float.MaxValue, 0f, float.MaxValue);
-            max = new Vector3(float.MinValue, 0f, float.MinValue);
-            foreach (float r in new[] { T.StripR0 + .5f, T.StripR1 - .5f })
-                for (int k = 0; k <= 8; k++)
-                {
-                    Vector3 p = T.P(r, Mathf.Lerp(T.VaultA0, T.VaultA1, k / 8f));
-                    min = Vector3.Min(min, p);
-                    max = Vector3.Max(max, p);
-                }
-        }
-
         static void Course(CourseBuilder b)
         {
             Checkpoints(b);
@@ -34,13 +20,13 @@ namespace ChessFight.PawnRush
             b.Trigger<KillVolume>("IP kill volume (the pond's water, 1.5 s)", V(-T.RBank, T.WaterY - 3f, T.C.y - T.RBank), V(T.RBank, T.WaterY - .1f, T.C.y + T.RBank))
                 .SetRespawnDelay(1.5f);
             b.Trigger<WaterZone>("IP water (the pond)", V(-T.RBank, T.WaterY - 2.2f, T.C.y - T.RBank), V(T.RBank, T.WaterY, T.C.y + T.RBank)).Report = false;
-            // The ice house's tank under the hatches: the same 1.5 s back to checkpoint 7 (a box round the vault, below the bank).
-            TankBox(out Vector3 t0, out Vector3 t1);
-            b.Trigger<KillVolume>("IP kill volume (the ice house's water, 1.5 s)", V(t0.x, T.TankY - 2f, t0.z), V(t1.x, T.TankY - .1f, t1.z)).SetRespawnDelay(1.5f);
-            b.Trigger<WaterZone>("IP water (the ice house's tank)", V(t0.x, T.TankY - 2.2f, t0.z), V(t1.x, T.TankY, t1.z)).Report = false;
+            // The ice house's tank has none of its own any more (12-25): the roof is whole since the avalanche, nobody can fall in,
+            // and its box - square round a curved vault - stood 2.9 m over the pond up to 8.6 m out from the bank: whoever the
+            // avalanche threw off splashed in the air and then again in the pond.
             const float under = .6f, over = .05f;
-            b.Trigger<GardenSplashPool>("IP splash (the pond)", V(-T.RBank, T.WaterY - under, T.C.y - T.RBank), V(T.RBank, T.WaterY + over, T.C.y + T.RBank))
-                .Configure((under - over) * .5f);
+            var splash = b.Trigger<GardenSplashPool>("IP splash (the pond)", V(-T.RBank, T.WaterY - under, T.C.y - T.RBank), V(T.RBank, T.WaterY + over, T.C.y + T.RBank));
+            splash.Configure((under - over) * .5f);
+            splash.gameObject.AddComponent<IcePondSpeeds>();
             if (IceSlips)
             {
                 var ice = new GameObject("IP the ice slips (IceFloor)");
@@ -64,19 +50,41 @@ namespace ChessFight.PawnRush
         // ------------------------------------------------------------------ checkpoints
 
         // royal_ice_pond_layout.py CP (5 moved 1.5 m out onto the band: its spots stand on the ice). The round makes them 0 .. 8.
+        // R1120 (the user, 12-25: "체크포인트가 좁게 있어서 체크포인트 구간으로 안가면 갱신이 안돼"): a strip 8 m wide and 2 m deep on
+        // a band 15 m wide could be run round. Each now has a second trigger over the whole way it stands on (Cover); the
+        // spots, the numbers and where a fall comes back to are as they were.
         static void Checkpoints(CourseBuilder b)
         {
+            const float rIn = T.RIceIn, rOut = T.RIceOut;
             float Along(float a) => Yaw(Mathf.Sin(a * Mathf.Deg2Rad), -Mathf.Cos(a * Mathf.Deg2Rad));   // clockwise round the pond
             float Round(float a) => Yaw(-Mathf.Sin(a * Mathf.Deg2Rad), Mathf.Cos(a * Mathf.Deg2Rad));    // anticlockwise
             CourseBuilder.CheckpointBox(b.Checkpoint(0, V(0f, T.BankY, 1f), 0f, 10f), Vector3.zero, V(12f, 3f, 2f));      // the entry yard's gate
-            b.Checkpoint(1, T.Land, Along(258f), 8f);                                                                       // the landing yard
-            b.Checkpoint(2, T.P(T.RRun, 227f), Along(227f), 8f);                                                            // between the two saw rails
-            b.Checkpoint(3, V(-26f, 0f, 56f), 0f, 8f);                                                                      // by the carousel's grab spot
-            b.Checkpoint(4, T.P(26f, 160f), Along(160f), 8f);                                                               // the skating yard
-            b.Checkpoint(5, T.P(T.RIceIn + 2f, T.JettyA + 5f), Yaw(-Mathf.Cos(T.JettyA * Mathf.Deg2Rad), -Mathf.Sin(T.JettyA * Mathf.Deg2Rad)), 6f); // by the jetty's root, on the band
-            b.Checkpoint(6, T.P(2f, 50f, T.PavRoofY(2f) + .04f), Yaw(Mathf.Cos(T.BridgeA * Mathf.Deg2Rad), Mathf.Sin(T.BridgeA * Mathf.Deg2Rad)), 4f); // the pavilion's roof
-            b.Checkpoint(7, T.P(T.BankRun, T.VaultA0 - 6f, T.BankY), Round(T.VaultA0 - 6f), 6f);                             // the east bank, before the ice house
+            // On the band x runs inward (x = the checkpoint's r - r) and z along the way.
+            Cover(b.Checkpoint(1, T.Land, Along(258f), 8f), T.RRun - rOut, T.RRun - rIn + .6f, -6f, 3.4f);                  // the landing yard, from the chute's foot to before saw 1
+            Cover(b.Checkpoint(2, T.P(T.RRun, 227f), Along(227f), 8f), T.RRun - rOut - .6f, T.RRun - rIn + .6f, -2.9f, 2.9f); // between the two saws' strips, a little past both edges
+            Cover(b.Checkpoint(3, V(-26f, 0f, 56f), 0f, 8f), -9f, 8.4f, -2f, 2.2f);                                         // the lane's south edge, by the carousel's grab spot
+            Cover(b.Checkpoint(4, T.P(26f, 160f), Along(160f), 8f), 26f - rOut, 26f - rIn + 1f, -.3f, 6f);                  // the skating yard, out of the handles' reach (holding on over the ice does not count)
+            Cover(b.Checkpoint(5, T.P(rIn + 2f, T.JettyA + 5f), Yaw(-Mathf.Cos(T.JettyA * Mathf.Deg2Rad), -Mathf.Sin(T.JettyA * Mathf.Deg2Rad)), 6f), -5.5f, 4f, rIn - rOut + 1.8f, 2.5f); // round the jetty's root, on the band
+            // The pavilion's roof (its middle is at (1.18, -1.62) here): three boxes for the round of it, inside the eave so that
+            // hanging on the wall does not count yet, and one on over the bridge's foot.
+            var roof = b.Checkpoint(6, T.P(2f, 50f, T.PavRoofY(2f) + .04f), Yaw(Mathf.Cos(T.BridgeA * Mathf.Deg2Rad), Mathf.Sin(T.BridgeA * Mathf.Deg2Rad)), 4f);
+            float mx = 2f * Mathf.Sin((50f - T.BridgeA) * Mathf.Deg2Rad), mz = -2f * Mathf.Cos((50f - T.BridgeA) * Mathf.Deg2Rad);
+            Cover(roof, mx - 4.4f, mx + 4.4f, mz - 2.4f, mz + 2.4f, -2.1f);
+            Cover(roof, mx - 3.5f, mx + 3.5f, mz - 3.5f, mz + 3.5f, -2.1f);
+            Cover(roof, mx - 2.4f, mx + 2.4f, mz - 4.4f, mz + 7.5f, -2.1f);
+            Cover(b.Checkpoint(7, T.P(T.BankRun, T.VaultA0 - 6f, T.BankY), Round(T.VaultA0 - 6f), 6f), -4.3f, 5.4f, -7f, 1.2f); // the east bank, from the bridge's end to the ice house's stair (x outward)
             CourseBuilder.CoverFloor(b.Checkpoint(8, V(0f, T.DeckY, 116f), 0f, 8f), T.TowerX0, T.TowerX1, T.TowerZ0, T.TowerZ1); // the tower's deck
+        }
+
+        // A second trigger on a checkpoint, in its own frame (x across, z along the way, from `y0` 4.5 m up; -1.5 = its floor).
+        // Its first box stays as it is: the offline respawn is that box's floor (Checkpoint.RespawnPosition).
+        static void Cover(CourseCheckpoint cp, float x0, float x1, float z0, float z1, float y0 = -1.5f)
+        {
+            const float tall = 4.5f;
+            var box = cp.gameObject.AddComponent<BoxCollider>();
+            box.isTrigger = true;
+            box.center = V((x0 + x1) * .5f, y0 + tall * .5f, (z0 + z1) * .5f);
+            box.size = V(x1 - x0, tall, z1 - z0);
         }
 
         // ------------------------------------------------------------------ the progress path

@@ -93,8 +93,10 @@ SlideSnow SlideAt(float s, float r)
         float toe = SlideToe(u) + SlideLobes(s, k, u), tail = min(SlideTail(u), scar);
         float q = (r - toe) / max(tail - toe, 0.2);
         // blocks of the sheet, riding down with it: big ones first, then they grind each other small
+        // (12-26: only where the body is; outside it they come to nothing below)
         float2 m = float2(s, r + D);
-        float3 big = SlideCells(m * float2(1.15, 1.35)), small = SlideCells(m * 3.1 + 40);
+        float3 big = float3(0, 1, 0.45), small = float3(0, 1, 0.5);
+        [branch] if (under > 0 && q >= 0 && q <= 1) { big = SlideCells(m * float2(1.15, 1.35)); small = SlideCells(m * 3.1 + 40); }
         float edgeB = big.y - big.x, edgeS = small.y - small.x;
         float grind = smoothstep(0.35, 1.2, u);
         float inBody = step(0, q) * step(q, 1);
@@ -132,7 +134,8 @@ SlideSnow SlideAt(float s, float r)
             // it creeps, tears along the crest and shivers into sheets
             float D = 0.10 * warn * warn;
             float2 m = float2(s, r + D);
-            float3 big = SlideCells(m * float2(1.15, 1.35));
+            float3 big = float3(0, 1, 0.5);
+            [branch] if (under * hill > 0) big = SlideCells(m * float2(1.15, 1.35));
             float open = smoothstep(0.25, 1, warn);
             float run = saturate(warn * 1.6 - abs(s - 0.5 * (s0 + s1)) / (s1 - s0) * 1.1);   // the tear runs out from the middle
             float tear = exp(-pow((r - scar + 0.05 * run) / (0.028 + 0.055 * run), 2)) * run * lane;

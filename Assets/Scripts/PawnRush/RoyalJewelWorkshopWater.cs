@@ -61,6 +61,7 @@ namespace ChessFight.PawnRush
                     return null;
                 }
             var w = d.gameObject.AddComponent<RoyalJewelWorkshopWater>();
+            d.gameObject.AddComponent<IcePondSpeeds>();      // (on a client: how fast the remote pawns go, 12-26)
             w.dressing = d;
             w.frame = d.transform.Find(B.FrameName) ?? d.transform;
             w.hidden = new Material(nothing) { name = "JW water (hidden)" };
@@ -144,6 +145,8 @@ namespace ChessFight.PawnRush
 
         public sealed class Basin
         {
+            public int FellIn { get; private set; }          // pawns that fell in, and their speeds together (the online check)
+            public float FellSpeeds { get; private set; }
             public readonly string Name;
             public readonly int Stones, Nx, Nz;
             public int WetCells { get; private set; }
@@ -473,7 +476,8 @@ namespace ChessFight.PawnRush
                     var driver = body != null || c is CharacterController ? c.GetComponentInParent<ICharacterDriver>() : null;
                     if (driver == null || driver.FollowTarget == null) continue;
                     int id = driver.FollowTarget.GetInstanceID();
-                    var v = body != null ? body.linearVelocity : ((CharacterController)c).velocity;
+                    // (a client's pawns are drawn, not simulated - no velocity to read, and they fell in without a crater: measured)
+                    var v = body == null ? ((CharacterController)c).velocity : body.isKinematic ? IcePondSpeeds.Of(driver) : body.linearVelocity;
                     if (waders.TryGetValue(id, out var had)) { had.box.Encapsulate(c.bounds); waders[id] = (had.box, Vector3.Lerp(had.v, v, .3f)); }
                     else waders[id] = (c.bounds, v);
                 }
@@ -483,7 +487,7 @@ namespace ChessFight.PawnRush
                     var b = kv.Value.box;
                     float under = surface - b.min.y;
                     if (under <= 0f) continue;
-                    if (!since.TryGetValue(kv.Key, out float fell)) since[kv.Key] = fell = Time.time;
+                    if (!since.TryGetValue(kv.Key, out float fell)) { since[kv.Key] = fell = Time.time; FellIn++; FellSpeeds += Mathf.Max(0f, -kv.Value.v.y); }
                     float age = Time.time - fell;
                     var at2 = frame.InverseTransformPoint(b.center);
                     var v = frame.InverseTransformDirection(kv.Value.v);

@@ -8,13 +8,6 @@
   },
   "RM z6 floor": {
    "planar": 0
-  },
-  "RM z6 carpets": {
-   "ratio": 0.9,
-   "small": [
-    0.15,
-    0.04
-   ]
   }
  }
 }

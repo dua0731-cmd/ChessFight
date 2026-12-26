@@ -20,7 +20,7 @@ namespace ChessFight.PawnRush
     // gets up as soon as somebody is on its step, so that it is on its feet when they stand in a square. This object is the
     // orangutan's home: the floor between its feet, facing the cage's middle.
     [DefaultExecutionOrder(-10)]   // before its hands and its body (movers) step
-    public sealed class OrangutanBody : MonoBehaviour
+    public sealed partial class OrangutanBody : MonoBehaviour
     {
         public enum Does { Act, Come, Carry, Miss, Back }
 
@@ -112,7 +112,9 @@ namespace ChessFight.PawnRush
         {
             var leg = legs[k];
             float own = Own(leg, t), into = (float)(t - leg.Seen), body = OrangutanOver.Body(leg.Over);
-            if (into >= body || k + 1 >= count) return own;
+            // (12-25: a leg with nothing to go over, asked for a moment before it began - by the next one, begun within a sixtieth
+            // of it - divided 0 by 0 below: no place at all for its trunk as long as that next one was going over, half a second)
+            if (body <= 0f || into >= body || k + 1 >= count) return own;
             const double Before = 1.0 / 60.0;
             float off = Ahead(k + 1, leg.Seen) - Own(leg, leg.Seen), was = Ahead(k + 1, leg.Seen - Before) - Own(leg, leg.Seen - Before);
             return own + new Dying(new Vector3(off, 0f), new Vector3((float)((off - was) / Before), 0f), 6f, body).At(Mathf.Max(0f, into)).x;
@@ -146,6 +148,7 @@ namespace ChessFight.PawnRush
                 var act = T.OrangPlays(orang, now, out double began);
                 Push(Does.Act, act, began, 0);
             }
+            if (Follows(now)) return;   // (12-26: on a PC that only draws the characters, the host's moves - RoyalMenagerieNet)
             if (legs[0].Does == Does.Act && Wanted(out int square)) LeaveOff(now, square);
             else if (legs[0].Does == Does.Act && about) GetUp(now);
             if (legs[0].Does == Does.Miss) Late(now);
@@ -354,7 +357,7 @@ namespace ChessFight.PawnRush
 
         public void HostServes(bool farther)
         {
-            if (count == 0 || legs[0].Does != Does.Come || (serving == 0) == farther) return;
+            if (led || count == 0 || legs[0].Does != Does.Come || (serving == 0) == farther) return;
             double now = Clock;
             var leg = legs[0];
             if (now - leg.Since > (leg.At == 0 ? SureFor : SureFor * .5f) || !farther && double.IsNaN(waiting[1])) return;   // by its squares it is there sooner
@@ -496,6 +499,14 @@ namespace ChessFight.PawnRush
             Judged = false;
             Trips++;
             if (ObstacleClock.Now - at > .1) cutAt = ObstacleClock.Now;   // (online) well under way at the host's
+        }
+
+        // Online: the host's made no such trip (12-26).
+        public void CallOff()
+        {
+            if (!Moving(ObstacleClock.Now)) return;
+            startedAt = double.NaN;
+            cutAt = ObstacleClock.Now;
         }
 
         // Seconds into the trip at clock time t (-1: at rest).

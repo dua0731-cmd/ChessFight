@@ -117,6 +117,7 @@ namespace ChessFight.PawnRush
         bool jumped, stale;                 // something floating jumped this frame / the water was not run last frame
         double clockWas = double.NaN;
         public int Reseats { get; private set; }
+        public int InWater { get; private set; }    // pawns the water feels now
         public float SimulatedSeconds { get; private set; }
         public int WetCells { get; private set; }
 
@@ -369,6 +370,7 @@ namespace ChessFight.PawnRush
                         var c = hits[k];
                         if (c == null || c.GetComponentInParent<RampartMover>() != null) continue;
                         if (c.attachedRigidbody != null && !c.attachedRigidbody.isKinematic) continue;   // anyone in it
+                        if (c.GetComponentInParent<ICharacterDriver>() != null) continue;                // ... on a client too (a puppet: kinematic)
                         solid = true;
                     }
                     if (solid) continue;
@@ -744,25 +746,32 @@ namespace ChessFight.PawnRush
                 if (c == null) continue;
                 var body = c.attachedRigidbody;
                 bool controller = c is CharacterController;
-                if ((body == null || body.isKinematic) && !controller) continue;
+                if (body == null && !controller) continue;
                 if (c.GetComponentInParent<RampartMover>() != null) continue;
+                // a pawn drawn from the host's poses (a client) or climbing is kinematic: whoever it is, not what machine
+                bool held = body != null && body.isKinematic;
+                var puppet = held && IcePondSpeeds.On ? c.GetComponentInParent<ICharacterDriver>() : null;
+                if (held && puppet == null) continue;
                 int id = (body != null ? body.transform.root : c.transform.root).GetInstanceID();
                 var b = c.bounds;
                 if (pawnsNow.TryGetValue(id, out var had)) { had.Encapsulate(b); pawnsNow[id] = had; }
                 else
                 {
                     pawnsNow[id] = b;
-                    if (body != null) pawnVel[id] = body.linearVelocity;
+                    if (held) pawnVel[id] = IcePondSpeeds.Of(puppet);
+                    else if (body != null) pawnVel[id] = body.linearVelocity;
                     else if (controller) pawnVel[id] = ((CharacterController)c).velocity;
                 }
             }
             float water = centre.y;
             float time = Time.time;
+            InWater = 0;
             foreach (var kv in pawnsNow)
             {
                 var b = kv.Value;
                 float under = water - b.min.y;
                 if (under <= 0f || b.min.y < water - 3f) continue;
+                InWater++;
                 var local = pond.InverseTransformPoint(b.center);
                 var mid = Grid(local);
                 int gi = Mathf.FloorToInt(mid.x / dx), gj = Mathf.FloorToInt(mid.y / dx);

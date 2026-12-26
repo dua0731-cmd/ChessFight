@@ -100,11 +100,12 @@ namespace ChessFight.PawnRush
         }
     }
 
-    // A pouch kangaroo's hop (R1121, 12-22: baked by its rigging session - ArtSource/PawnRush/RoyalMenagerieModels/animals/
-    // kangaroo/NOTES.md 'Unity 클립'), sampled, never played: kangaroo i holds AN_Kangaroo_Cycle_i at RooPhase(i, its clock)
-    // - one RooCycle of crouching, the tell (stamping its hind feet), the hop, tipping the pouch and the hop back - while the
-    // grey kangaroo it rides carries it (place, yaw, lean). Its tail lies over its own ha-ha edge (each one's clip). Over the
-    // clip its ears flick now and then from a hash of (kangaroo, ear, 0.6 s slot): the same on every PC.
+    // A pouch kangaroo's hop (R1121; made again 12-25, ArtSource/PawnRush/RoyalMenagerieModels/animals/kangaroo/NOTES.md),
+    // sampled, never played: kangaroo i holds AN_Kangaroo_Cycle_i at RooPhase(i, its clock) - waiting, stamping, looking round,
+    // turning in small hops, the leap, tipping the pouch, turning and the leap home - while its device carries it (place and
+    // yaw). Over the clip: with someone in its pouch it sinks a little on its legs (the feet stay where they are) and the
+    // sack's floor hangs lower and swings (PouchKangaroo.SagAt, what is judged too); its ears flick now and then from a hash
+    // of (kangaroo, ear, 0.6 s slot), the same on every PC.
     [DefaultExecutionOrder(1090)]
     public sealed class KangarooMotion : MonoBehaviour
     {
@@ -119,6 +120,8 @@ namespace ChessFight.PawnRush
         Renderer[] drawn = Array.Empty<Renderer>();
         Dictionary<string, AnimationClip> clips = new Dictionary<string, AnimationClip>();
         readonly Transform[] ears = new Transform[2];
+        readonly Transform[] thighs = new Transform[2], shins = new Transform[2], feet = new Transform[2];
+        Transform hips, floor;
         Transform[] bones = Array.Empty<Transform>();
         Quaternion[] rest = Array.Empty<Quaternion>();
 
@@ -140,8 +143,19 @@ namespace ChessFight.PawnRush
             drawn = m.GetComponentsInChildren<Renderer>(true);
             foreach (var t in m.GetComponentsInChildren<Transform>(true))
             {
-                if (t.name == "ear_01_l") ears[0] = t;
-                else if (t.name == "ear_01_r") ears[1] = t;
+                switch (t.name)
+                {
+                    case "ear_01_l": ears[0] = t; break;
+                    case "ear_01_r": ears[1] = t; break;
+                    case "thigh_l": thighs[0] = t; break;
+                    case "thigh_r": thighs[1] = t; break;
+                    case "shin_l": shins[0] = t; break;
+                    case "shin_r": shins[1] = t; break;
+                    case "foot_l": feet[0] = t; break;
+                    case "foot_r": feet[1] = t; break;
+                    case "hips": hips = t; break;
+                    case "pouch_floor": floor = t; break;
+                }
             }
             // the rest each bone's turn is measured from (the check's): its bind pose, not the take it came in posed by
             var restOf = MenagerieRest.Local(MenagerieRest.Full(m));
@@ -168,6 +182,7 @@ namespace ChessFight.PawnRush
             cycle.SetTime(Math.Min(Phase, cycle.GetAnimationClip().length));
             graph.Evaluate(0f);
             Vector3 up = model.up;
+            Weigh(roo.SagAt(now), up);
             for (int e = 0; e < 2; e++)
             {
                 if (ears[e] == null) continue;
@@ -181,6 +196,42 @@ namespace ChessFight.PawnRush
                     float a = Quaternion.Angle(rest[i], bones[i].localRotation);
                     if (a > Swing) { Swing = a; SwingBone = bones[i].name; }
                 }
+        }
+
+        // The rider's weight on the pose: the hips go down with a part of the sag, the legs give so the feet keep their places, the
+        // sack's floor hangs the rest lower and a little fuller. (A bone whose curve never moves is not written back by the
+        // graph, so what is changed here is set from the clip's pose each time: all of these move in every clip.)
+        void Weigh(float sag, Vector3 up)
+        {
+            if (hips == null || floor == null) return;
+            if (floorScale == Vector3.zero) floorScale = floor.localScale;
+            floor.localScale = floorScale;
+            if (Mathf.Abs(sag) < 1e-4f) return;
+            Vector3 down = up * (-sag * PouchKangaroo.HipsShare);
+            for (int e = 0; e < 2; e++)
+                if (feet[e] != null) { footAt[e] = feet[e].position; footTurn[e] = feet[e].rotation; }
+            hips.position += down;
+            for (int e = 0; e < 2; e++)
+                if (feet[e] != null && shins[e] != null && thighs[e] != null) Leg(thighs[e], shins[e], feet[e], footAt[e], footTurn[e]);
+            floor.position += up * (-sag * (1f - PouchKangaroo.HipsShare));
+            floor.localScale = floorScale * (1f + .35f * Mathf.Max(0f, sag));
+        }
+
+        Vector3 floorScale;
+        readonly Vector3[] footAt = new Vector3[2];
+        readonly Quaternion[] footTurn = new Quaternion[2];
+
+        // Two bones to a point: the knee's bend first, then the thigh onto it, the knee kept in the plane it was in.
+        static void Leg(Transform thigh, Transform shin, Transform foot, Vector3 to, Quaternion turn)
+        {
+            Vector3 a = thigh.position, b = shin.position, c = foot.position;
+            float la = (b - a).magnitude, lb = (c - b).magnitude, d = Mathf.Clamp((to - a).magnitude, Mathf.Abs(la - lb) + 1e-3f, la + lb - 1e-3f);
+            Vector3 axis = Vector3.Cross(a - b, c - b);
+            if (axis.sqrMagnitude < 1e-10f || la < 1e-4f || lb < 1e-4f) return;
+            float is_ = Vector3.Angle(a - b, c - b), want = Mathf.Acos(Mathf.Clamp((la * la + lb * lb - d * d) / (2f * la * lb), -1f, 1f)) * Mathf.Rad2Deg;
+            shin.rotation = Quaternion.AngleAxis(want - is_, axis.normalized) * shin.rotation;
+            thigh.rotation = Quaternion.FromToRotation(foot.position - a, to - a) * thigh.rotation;
+            foot.SetPositionAndRotation(to, turn);
         }
 
         bool Build()

@@ -87,7 +87,7 @@ namespace ChessFight.RagdollLab
         }
 
         // R1120: a slippery floor without the 미끌미끌 state's look and sound (the royal ice pond's ice).
-        public bool FloorSlip(float seconds) => Pawn.FloorSlip(seconds);
+        public bool FloorSlip(float seconds, float grip = 1f) => Pawn.FloorSlip(seconds, grip);
 
         // Pawn Rush mini-games v1.0 (R126).
         public bool Down => Pawn.State != PawnState.Active && !Pawn.Diving;

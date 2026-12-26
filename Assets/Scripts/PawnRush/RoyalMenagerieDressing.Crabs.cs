@@ -190,10 +190,11 @@ namespace ChessFight.PawnRush
             else Sense(t);
             Want(t, grip, out string want, out double wantAt);
             int wantIn = want != null && inputOf.TryGetValue(want, out int w) ? w : -1;
-            bool turns = wantIn != curIn || wantIn >= 0 && wantAt != curAt, blends = false;
+            bool turns = wantIn != curIn || wantIn >= 0 && wantAt != curAt, blends = false, goesOn = false;
             if (turns)
             {
                 bool carriesOn = wantIn >= 0 && curIn >= 0 && CrabGrip.CarriesOn(gestureClips[curIn].GetAnimationClip().name, want);
+                goesOn = carriesOn && t - lastAt < .25;
                 blends = !carriesOn && t - lastAt > 1e-4 && t - lastAt < .25;
                 curRate = grip ? crab.ClipRate : 1f;
                 curIn = wantIn;
@@ -209,7 +210,7 @@ namespace ChessFight.PawnRush
             // the body's turn (its aim, the way it sets someone down) about the crab's middle, its reach out toward its aim; and
             // the crab where it is at this very moment (its mover is drawn up to a physics step behind)
             var host = transform.parent;
-            float yaw = grip ? crab.YawAt(t) : 0f;
+            float yaw = CheckQuiet ? 0f : crab.YawAt(t);   // (walking: toward whoever comes, 12-25)
             Vector3 lunge = grip ? crab.LungeAt(t) : Vector3.zero, ahead = Vector3.zero;
             if (CheckShift == 0.0) ahead = Quaternion.Inverse(host.rotation) * (crab.At(t) - host.position);
             if (ahead.sqrMagnitude > .25f) ahead = Vector3.zero;
@@ -244,7 +245,9 @@ namespace ChessFight.PawnRush
                 body.position += frame * sunk;
                 body.rotation = frame * tipped * Quaternion.Inverse(frame) * body.rotation;
             }
-            if (feet && (Feet(t) || pushed)) StandOnFeet();
+            // (off its place in the file by what is left of its steps toward someone, its feet are the walk's again: the body
+            // moves over them)
+            if (feet && (Feet(t) || pushed || yaw != 0f || crab.OffAt(t) != Vector3.zero)) StandOnFeet();
             // the striking arm turned at its shoulder: raised toward the neck's height (12-22 3rd; CrabGrip.Raised - the same
             // turn), and each stroke's own width and slant
             float raise = grip ? crab.RaiseAt(t) : 0f;
@@ -254,7 +257,9 @@ namespace ChessFight.PawnRush
                 Quaternion on = frame * crab.ArmAt(t, out Quaternion arm);
                 shoulder.rotation = on * arm * Quaternion.Inverse(on) * shoulder.rotation;
             }
-            if (turns) Leave(t, !blends ? 0f : grip && crab.Does == BeachCrab.Act.Strike ? OntoStrike : Onto);
+            // (one that carries on from the last pose: with what was left before it. Taken up late on another PC, 0.17 s before the
+            // shake, the claw jumped as that was dropped, 12-25)
+            if (turns && !goesOn) Leave(t, !blends ? 0f : grip && crab.Does == BeachCrab.Act.Strike ? OntoStrike : Onto);
             bool clear = TurnClaws(t);
             PosedAt = t;
             PosedYaw = yaw;
@@ -358,14 +363,16 @@ namespace ChessFight.PawnRush
         // Back on its file each goes over to the walk. One that can wait until the walk lifts it goes up with it; one that
         // cannot (its leg gets too short) steps to where the walk has it stand, down with the walk's own foot or after it. The
         // place is settled as it lifts: moved to the walk's while it was coming down, it slid 7 cm (12-22). None goes up while
-        // more than UpMost of the others are, or will be (all eight were in the air at times).
+        // more than UpMost of the others are, or will be (all eight were in the air at times). 12-25, stepping out toward people:
+        // from HurryUp of them on a step takes no longer than it has to, and even one whose leg gets too short waits while more
+        // than UpMost are up (one foot was left on the sand for a frame or two).
         // This PC's picture only: nothing is judged by it. Its twin without Unity:
         // ArtSource/PawnRush/RoyalMenagerieModels/animals/crab/check/crab_sim.py (feet).
         const float Comfort = .28f, NearLength = .93f, LandLength = .86f, AllLength = .985f, StepAhead = .14f, MustAhead = .035f;
         const float StepMin = .13f, StepMax = .3f, StepShare = .42f, StepV = 7f, HurryV = 9f, StepHigh = .12f, Lands = .7f, PoseT = .12f;
         const float Settled = .8f;   // of its way: from here on where it lands stays put (followed to the end, the last frame took it 3 cm along the sand, 12-23)
         const float Lifting = .15f, Look = .04f;   // the walk is just lifting a foot (of its way through the air); s
-        const int UpMost = 4;
+        const int UpMost = 4, HurryUp = 3;
         static readonly int[] Beside = { 1, 4, 0, 2, 1, 3, 2, 7, 5, 0, 4, 6, 5, 7, 6, 3 };
 
         // the clip's feet (its file's frame), and off them on its beat: what is left of its own steps, gone with the next lift
@@ -440,9 +447,10 @@ namespace ChessFight.PawnRush
             return true;
         }
 
-        // Whether it does nothing but walk its file at clock t, as far as it knows now (a strike: until it has closed).
+        // Whether it does nothing but walk its file at clock t, as far as it knows now (a strike: until it has closed; 12-25:
+        // stepping out toward whoever comes: until nobody does).
         bool WalksAt(double t) => CheckQuiet || (crab.Does == BeachCrab.Act.Miss ? t >= crab.DoesAt + CrabGrip.MissT : crab.Does != BeachCrab.Act.Strike)
-                                                && (crab.Catch == null || t >= crab.Catch.BackAt);
+                                                && (crab.Catch == null || t >= crab.Catch.BackAt) && crab.InFile(t);
 
         // Where each foot is to be now; false when the clip has them all there already.
         bool Feet(double t)
@@ -474,7 +482,7 @@ namespace ChessFight.PawnRush
                 {
                     // walking again: up with the walk as it lifts this one, or its already where it stands; held down while
                     // too many are up
-                    bool lifts = air > 0f && air < Lifting && (own[i] || was <= 0f), goes = high <= UpMost;
+                    bool lifts = air > 0f && air < Lifting && (own[i] || was <= 0f), goes = high < UpMost;
                     if (lifts && goes) high++;
                     if (own[i] && (lifts ? goes : air <= 0f && (footAt[i] - clip).sqrMagnitude < 1e-4f))
                     {
@@ -541,7 +549,7 @@ namespace ChessFight.PawnRush
         static float Ease5(float k) => k * k * k * (10f + k * (6f * k - 15f));
 
         // Which feet go now: those the body leaves behind most first, while the ones beside them stand; one whose leg would be
-        // too short a moment on, whatever the others do. Walking again: those that cannot wait for the walk.
+        // too short a moment on, while no more than UpMost are up. Walking again: those that cannot wait for the walk.
         int LiftFeet(double t, int up)
         {
             int stands = 0;
@@ -569,11 +577,12 @@ namespace ChessFight.PawnRush
                 for (int k = 0; k < CrabGrip.Legs; k++) if (urge[k] > 1f && (i < 0 || urge[k] > urge[i])) i = k;
                 if (i < 0) break;
                 int near = (Up(Beside[i * 2]) ? 1 : 0) + (Up(Beside[i * 2 + 1]) ? 1 : 0);
-                bool must = (footAt[i] - soon.Of(hipOff[i])).magnitude > legLong[i] * AllLength;
+                bool must = up <= UpMost && (footAt[i] - soon.Of(hipOff[i])).magnitude > legLong[i] * AllLength;
                 if (must || walks || up < UpMost && near == 0 || urge[i] > 1.25f && up <= UpMost && near < 2)
                 {
                     float takes = Takes(i, t, 1f, out double mid);
-                    bool full = WalksAt(t + takes) && Busy(i, t, takes) > UpMost;
+                    if (!walks && up >= HurryUp) takes = Hurried(i, t, takes, mid);
+                    bool full = (walks || WalksAt(t + takes)) && Busy(i, t, takes) > UpMost;
                     if (full)
                     {
                         takes = Hurried(i, t, takes, mid);
@@ -707,7 +716,7 @@ namespace ChessFight.PawnRush
             float s2 = s * s, s3 = s2 * s;
             Vector3 from = stepFrom[i], way = stepTo[i] - from, p = from + way * (3f * s2 - 2f * s3) + stepSpeed[i] * ((s3 - 2f * s2 + s) * stepT[i]);
             way.y = 0f;
-            float high = 4f * StepHigh * Mathf.Min(1f, .35f + way.magnitude / .6f), rise = from.y > 0f ? stepSpeed[i].y * stepT[i] : high;
+            float high = 4f * StepHigh * Mathf.Min(1f, .35f + way.magnitude / .6f), rise = from.y > .02f || from.y > 0f && stepSpeed[i].y < 0f ? stepSpeed[i].y * stepT[i] : high;   // (one just off the sand: as from it)
             p.y = Mathf.Max(0f, (1f - s) * (from.y + (rise + from.y) * s + (high - 2f * from.y - rise) * s2));
             return p;
         }

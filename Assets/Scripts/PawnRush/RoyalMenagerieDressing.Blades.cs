@@ -222,7 +222,7 @@ namespace ChessFight.PawnRush
                 for (int k = 0; k < T.LineB.Length && a > 0f; k++)
                 {
                     if (r > T.WinchR + 1.6f) continue;
-                    float across = Mathf.Abs(Mathf.DeltaAngle(b, T.LineBearing(k, Mathf.Min(r, T.TigTop)))) * rad;
+                    float across = T.LineAcross(k, T.P(b, r));
                     a *= Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.26f, .42f, across));
                     if (r > T.WinchR - 1.6f) a *= Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(1.3f, 1.6f, across));
                 }

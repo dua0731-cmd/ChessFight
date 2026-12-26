@@ -4,13 +4,20 @@
     [switch]$Claws,
     [switch]$Rest,
     [switch]$Look,
+    [switch]$Gems,
+    [switch]$Places,
+    [switch]$Sounds,
+    [switch]$LightSounds,
     [string[]]$Leave = @(),
     [int]$WaitMinutes = 60,
     [string]$Out = ''
 )
 # R1123 12-22: the royal jewel workshop's claws that pick players and every device's warning and effects
 # (RoyalJewelWorkshopFxCheck.RunBatch) in Play on a copy of this project, so the Editor can keep the original open.
-# -Claws / -Rest / -Look: only the claws / only the other devices / only the solved water and the lights. -Out <folder>: the report and the pictures copied there.
+# -Claws / -Rest / -Look: only the claws / only the other devices / only the solved water and the lights.
+# -Gems (12-25): the loose stones on the sieves and the yard's bins (only with this switch). -Places (12-25): pictures of the saw at the
+# east wall, of the lights where they leave the ceiling and of the claws' pit (only with this switch). -Out <folder>: the report and the pictures copied there.
+# -Sounds (12-26): the sounds, counted and timed (only with this switch); -LightSounds: of them sign 2's only (the lights).
 # Results: <copy>/Logs/RoyalJewelWorkshopFx. Not a play test with people and not online.
 #   ./Tools/Run-RoyalJewelWorkshopFx.ps1 -Claws -Out C:/somewhere
 $ErrorActionPreference = 'Stop'
@@ -61,10 +68,14 @@ $logs = Join-Path $Copy 'Logs'
 New-Item -ItemType Directory -Path $logs -Force | Out-Null
 $unityLog = Join-Path $logs 'royaljewelworkshop_fx_unity.log'
 $arguments = @('-batchmode', '-projectPath', "`"$Copy`"", '-executeMethod', 'ChessFight.PawnRush.Editor.RoyalJewelWorkshopFxCheck.RunBatch', '-logFile', "`"$unityLog`"")
-if ($Claws -or $Rest -or $Look) {
+if ($Claws -or $Rest -or $Look -or $Gems -or $Places -or $Sounds -or $LightSounds) {
     if (!$Claws) { $arguments += '-jwNoClaws' }
     if (!$Rest) { $arguments += '-jwNoRest' }
     if (!$Look) { $arguments += '-jwNoLook' }
+    if ($Gems) { $arguments += '-jwGems' }
+    if ($Places) { $arguments += '-jwPlaces' }
+    if ($Sounds -or $LightSounds) { $arguments += '-jwSounds' }
+    if ($LightSounds) { $arguments += '-jwLightSounds' }
 }
 $started = Get-Date
 # (not -Wait: that waits for every program Unity started as well)

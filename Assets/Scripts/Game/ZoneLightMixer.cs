@@ -42,6 +42,7 @@ namespace ChessFight.Game
         AmbientMode ambientMode0;
         Color sky0, equator0, ground0, flat0;
         SphericalHarmonicsL2 probe0, ambient0;
+        float sceneGain = 1f, measuredIntensity = -1f;
         bool fog0;
         FogMode fogMode0;
         Color fogColor0;
@@ -68,6 +69,7 @@ namespace ChessFight.Game
             else if (wrote && !Same(RenderSettings.ambientProbe, written))
             {
                 probe0 = ambient0 = RenderSettings.ambientProbe;
+                measuredIntensity = -1f;
                 ZoneLight.Renotes++;
                 lastWeights.Clear();
             }
@@ -153,6 +155,7 @@ namespace ChessFight.Game
             // ambient is that exactly; the mix writes harmonics in the sky mode (the only mode that takes them written).
             probe0 = RenderSettings.ambientProbe;
             ambient0 = probe0;
+            measuredIntensity = -1f;
 
             fog0 = RenderSettings.fog;
             fogMode0 = RenderSettings.fogMode;
@@ -210,11 +213,18 @@ namespace ChessFight.Game
                 if (RenderSettings.sun != sun) RenderSettings.sun = sun;
             }
 
-            // Ambient: blended as harmonics, so a little of a place is a little of its light and none is the scene's.
-            var sh = ambient0 * rest;
+            // The captured sky already contains ambient intensity. Without compensation,
+            // entering even a .001-weight zone dims the untouched part of the sky twice.
+            // Only correct the scene share, preserving each authored interior at full weight.
+            if (RenderSettings.ambientMode != AmbientMode.Skybox) RenderSettings.ambientMode = AmbientMode.Skybox;
+            if (rest > 0f && measuredIntensity != RenderSettings.ambientIntensity)
+            {
+                sceneGain = ZoneLight.WriteAndMeasure(ambient0);
+                measuredIntensity = RenderSettings.ambientIntensity;
+            }
+            var sh = ambient0 * (rest * sceneGain);
             foreach (var z in Zones)
                 if (z.weight > Off) sh += (z.AmbientScale >= 0f ? Neutral(ambient0, z.AmbientNeutral, z.AmbientTint) * z.AmbientScale : z.AmbientSH()) * (z.weight * share);
-            if (RenderSettings.ambientMode != AmbientMode.Skybox) RenderSettings.ambientMode = AmbientMode.Skybox;
             RenderSettings.ambientProbe = sh;
             written = RenderSettings.ambientProbe;
             wrote = true;
@@ -310,7 +320,7 @@ namespace ChessFight.Game
             RenderSettings.ambientEquatorColor = equator0;
             RenderSettings.ambientGroundColor = ground0;
             RenderSettings.ambientLight = flat0;
-            RenderSettings.ambientProbe = probe0;
+            ZoneLight.PutBackAmbient(probe0);   // R1126: the scene's light exactly, not 40 % less each time
             RestoreFog();
         }
 

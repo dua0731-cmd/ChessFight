@@ -47,6 +47,8 @@ namespace ChessFight.Game
 
         public bool FreeFly { get; private set; }
         public float Yaw => yaw;
+        /// <summary>The body it follows now (null while it flies free): a map may ask what stands between the two (R1121).</summary>
+        public Transform Followed => FreeFly ? null : target;
         // R442 (승규 11-05): the lowest the following camera may go at a point - over water: its surface is drawn from
         // above only, so from under it the sky showed through where a piece had fallen in. The gameplay side sets it
         // (WaterZone); null or -infinity, no floor. Not for the free camera.

@@ -24,7 +24,7 @@ namespace ChessFight.PawnRush.Editor
     // fed the host's bytes late; then every device's warning and effects as pictures. Numbers and pictures in
     // <copy>/Logs/RoyalJewelWorkshopFx. A frame is a 60th of a second whatever it takes. Not people, not Steam.
     [InitializeOnLoad]
-    public static class RoyalJewelWorkshopFxCheck
+    public static partial class RoyalJewelWorkshopFxCheck
     {
         const string Active = "ChessFight.R1123.Fx", Bad = "ChessFight.R1123.FxBad", Exit = "ChessFight.R1123.FxExit";
         const string Section = "Assets/Prefabs/PawnRushSections/Mid_2-8_RoyalJewelWorkshop.prefab", PawnPath = "Assets/Prefabs/RagdollPawn.prefab";
@@ -76,7 +76,7 @@ namespace ChessFight.PawnRush.Editor
                 foreach (var m in ShaderUtil.GetShaderMessages(s))
                     if (m.severity == UnityEditor.Rendering.ShaderCompilerMessageSeverity.Error) { bad++; Log("      " + s.name + ": " + m.message + " (" + Path.GetFileName(m.file) + ":" + m.line + ")"); }
             }
-            foreach (var path in Directory.GetFiles("Assets/Resources/RoyalJewelWorkshopFx/Water", "*.shader").Concat(Directory.GetFiles("Assets/Resources/RoyalJewelWorkshopFx/Gems", "*.shader")))
+            foreach (var path in Directory.GetFiles("Assets/Resources/RoyalJewelWorkshopFx/Water", "*.shader").Concat(Directory.GetFiles("Assets/Resources/RoyalJewelWorkshopFx/Gems", "*.shader")).Concat(Directory.GetFiles("Assets/Resources/RoyalJewelWorkshopFx/Light", "*.shader")))
             {
                 var s = AssetDatabase.LoadAssetAtPath<Shader>(path.Replace('\\', '/'));
                 foreach (var m in ShaderUtil.GetShaderMessages(s))
@@ -203,6 +203,14 @@ namespace ChessFight.PawnRush.Editor
             if (!Has("-jwNoClaws")) { var s = Claws(); while (s.MoveNext()) yield return null; }
             if (!Has("-jwNoRest")) { var s = Rest(); while (s.MoveNext()) yield return null; }
             if (!Has("-jwNoLook")) { var s = Looks(); while (s.MoveNext()) yield return null; }
+            if (Has("-jwGems")) { var s = Gems(); while (s.MoveNext()) yield return null; }
+            if (Has("-jwPlaces")) { var s = Places(); while (s.MoveNext()) yield return null; }
+            if (Has("-jwSounds")) { var s = Sounds(); while (s.MoveNext()) yield return null; }
+            if (Has("-jwFalls")) { var s = FallsIn(); while (s.MoveNext()) yield return null; }
+            if (Has("-jwWeigh")) { var s = Weigh(); while (s.MoveNext()) yield return null; }
+            if (Has("-jwJumps")) { var s = Jumps(); while (s.MoveNext()) yield return null; }
+            if (Has("-jwBranch")) { var s = BranchOnly(); while (s.MoveNext()) yield return null; }
+            if (Has("-jwLight")) { var s = HallLight(); while (s.MoveNext()) yield return null; }
             Log("      most particles at once " + mostAlive);
             Check("particles", mostAlive < 520, mostAlive + " at once");
         }
@@ -433,6 +441,7 @@ namespace ChessFight.PawnRush.Editor
                     Check("prism: the wrong frame tips", prisms.Tipped(k), "after " + F(Time.timeAsDouble - inAt) + " s in it");
                     w = Wait(.12f); while (w.MoveNext()) yield return null;
                     Shot("prism_3_tipped");
+                    var o = WrongBranch(prisms, k); while (o.MoveNext()) yield return null;
                 }
                 else
                 {
@@ -479,10 +488,7 @@ namespace ChessFight.PawnRush.Editor
             Aim(wade + V(-1.4f, 2.7f, -3.2f), wade + V(.5f, 1f, 1.2f), 55f);
             Put(wade + Vector3.up * 2.4f);
             w = Wait(.62f); while (w.MoveNext()) yield return null;
-            Shot("water_5_falling_in");
-            Go(Vector3.forward);
-            w = Wait(.9f); while (w.MoveNext()) yield return null;
-            Shot("water_6_wading");
+            Shot("water_5_falling_in");   // (nobody wades since 12-25: the water takes one - RoyalJewelWorkshopFallCheck)
             Put(V(0f, .1f, 3.5f));
             // the vat
             Aim(V(6f, 2.4f, 32.6f), V(2f, -1.6f, 45f), 60f);
@@ -546,7 +552,7 @@ namespace ChessFight.PawnRush.Editor
             Shot("look_2_hall_back");
             // the light in the jewels, what they mirror and let through
             var gems = placed.GetComponentInChildren<RoyalJewelWorkshopGems>();
-            Check("light through the jewels", gems != null && gems.Ready && gems.Jewels == 5 && gems.Mirrors > 0, gems == null ? "none" : gems.Jewels + " of 5 (3 jewels, 2 prisms), facets up to " + gems.MostPlanes + ", mirror slots " + gems.Mirrors + ", photons a frame " + RoyalJewelWorkshopGems.Photons + ": " + gems.Cost().ToString("0.000") + " ms");
+            Check("light through the jewels", gems != null && gems.Ready && gems.Jewels == 5 && gems.Wells == 2 && gems.Mirrors > 0, gems == null ? "none" : gems.Jewels + " of 5 (3 jewels, 2 prisms), " + gems.Wells + " of 2 in the ceiling, facets up to " + gems.MostPlanes + ", mirror slots " + gems.Mirrors + ", photons a frame " + RoyalJewelWorkshopGems.Photons + ": " + gems.Cost().ToString("0.000") + " ms");
             var back = placed.GetComponentInChildren<RoyalJewelWorkshopDressing>().Covered.Where(r => r != null && r.enabled && r.gameObject.activeInHierarchy && r.shadowCastingMode != UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly).Select(r => r.name).Distinct().ToArray();
             Check("covered grey pieces stay hidden", back.Length == 0, back.Length == 0 ? "none drawn" : string.Join(", ", back));
             float known = Shader.GetGlobalFloat("_JWLineCount");

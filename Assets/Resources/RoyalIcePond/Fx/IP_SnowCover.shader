@@ -7,6 +7,8 @@ Shader "ChessFight/Royal Ice Pond Snow Cover"
     {
         _BaseMap ("Snow", 2D) = "white" {}
         _BumpMap ("Normal", 2D) = "bump" {}
+        [NoScaleOffset] _Grain ("Grains", 2D) = "gray" {}
+        _GrainPerM ("Tiles of grains a metre", Float) = 0.4167
         _BaseColor ("Tint", Color) = (1, 1, 1, 1)
         _Hollow ("Light through it", Color) = (0.10, 0.17, 0.30, 1)
     }
@@ -14,24 +16,35 @@ Shader "ChessFight/Royal Ice Pond Snow Cover"
     #pragma target 4.5
     #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
     #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+    #define SNOW_TRACKS
     #include "IP_SnowCommon.hlsl"
     TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
     TEXTURE2D(_BumpMap); SAMPLER(sampler_BumpMap);
+    TEXTURE2D(_Grain); SAMPLER(sampler_Grain);
     CBUFFER_START(UnityPerMaterial)
         float4 _BaseMap_ST, _BumpMap_ST;
         half4 _BaseColor, _Hollow;
+        float _GrainPerM;
     CBUFFER_END
     float Top(float2 xz) { return RoofAt(xz).x + SnowDepth(xz); }
     // v.y: 0 on the snow, -1 the skirt under its edge
+    // (12-26: with what is trodden into it; its fine slopes are the pixels': Dents)
     float3 Lift(float3 v)
     {
-        float y = Top(v.xz);
+        float y = RoofAt(v.xz).x + SnowLies(SnowDepth(v.xz), Trod(v.xz));
         return float3(v.x, v.y < -0.5 ? y - 0.16 : y, v.z);
+    }
+    float2 Dents(float2 xz, float deep)
+    {
+        const float e = 0.018;
+        return float2(SnowLies(deep, Trod(xz - float2(e, 0))) - SnowLies(deep, Trod(xz + float2(e, 0))),
+                      SnowLies(deep, Trod(xz - float2(0, e))) - SnowLies(deep, Trod(xz + float2(0, e)))) / (2 * e);
     }
     float3 Up(float2 xz)
     {
         const float e = 0.035;
-        return normalize(float3(Top(xz - float2(e, 0)) - Top(xz + float2(e, 0)), 2 * e, Top(xz - float2(0, e)) - Top(xz + float2(0, e))));
+        float here = Top(xz);
+        return normalize(float3(here - Top(xz + float2(e, 0)), e, here - Top(xz + float2(0, e))));
     }
     ENDHLSL
     SubShader
@@ -55,12 +68,16 @@ Shader "ChessFight/Royal Ice Pond Snow Cover"
             Varyings vert (float4 v : POSITION)
             {
                 Varyings o;
-                float3 p = Lift(v.xyz);
+                // (each depth worked out once: the place's own and two beside it for the slope)
+                const float e = 0.035;
+                bool skirt = v.y < -0.5;
+                float deep = SnowDepth(v.xz), roof = RoofAt(v.xz).x, lies = roof + SnowLies(deep, Trod(v.xz));
+                float3 p = float3(v.x, skirt ? lies - 0.16 : lies, v.z);
                 o.os = p;
                 o.ws = TransformObjectToWorld(p);
                 o.positionCS = TransformWorldToHClip(o.ws);
-                o.n = v.y < -0.5 ? float3(normalize(v.xz), 0).xzy : Up(v.xz);
-                o.depthFog = float2(SnowDepth(v.xz), ComputeFogFactor(o.positionCS.z));
+                o.n = skirt ? float3(normalize(v.xz), 0).xzy : normalize(float3(roof + deep - Top(v.xz + float2(e, 0)), e, roof + deep - Top(v.xz + float2(0, e))));
+                o.depthFog = float2(deep, ComputeFogFactor(o.positionCS.z));
                 return o;
             }
             half4 frag (Varyings i) : SV_Target
@@ -69,16 +86,19 @@ Shader "ChessFight/Royal Ice Pond Snow Cover"
                 half3 base = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv * _BaseMap_ST.xy).rgb * _BaseColor.rgb;
                 half3 nt = UnpackNormal(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, uv * _BumpMap_ST.xy * 2));
                 float3 n = normalize(i.n);
-                // crumbs: a fine grain, coarser in the heap
-                // (turned off the grid's axes, and gone before it is smaller than a pixel)
                 float seen = distance(_WorldSpaceCameraPos, i.ws), px = seen * 2.0 / abs(UNITY_MATRIX_P._m11) / _ScreenParams.y;
+                // 12-26: it is of grains (RoyalIcePondSnow.Grain.cs), coarser ones in the heap; turned off the grid's axes, their
+                // mips fade them out far off
                 float2x2 turn = float2x2(0.8, 0.6, -0.6, 0.8);
-                float2 ua = mul(turn, uv) * 21, ub = mul(turn, ua) * 2.17 + 7;
-                float ka = saturate(1.4 - px * 21 * 1.6), kb = saturate(1.4 - px * 46 * 1.6) * 0.5;
-                float a0 = SnowNoise(ua) * ka + SnowNoise(ub) * kb;
-                float2 crumb = float2(SnowNoise(ua + float2(0.35, 0)) * ka + SnowNoise(ub + float2(0.76, 0)) * kb - a0,
-                                      SnowNoise(ua + float2(0, 0.35)) * ka + SnowNoise(ub + float2(0, 0.76)) * kb - a0);
-                n = normalize(n + float3(nt.x, 0, nt.y) * 0.5 - float3(crumb.x, 0, crumb.y) * (0.16 + 0.9 * saturate((i.depthFog.x - 0.12) * 6)));
+                float3 fine = SAMPLE_TEXTURE2D(_Grain, sampler_Grain, mul(turn, uv) * _GrainPerM).rgb;
+                float3 coarse = SAMPLE_TEXTURE2D(_Grain, sampler_Grain, uv.yx * _GrainPerM * 0.37 + 0.31).rgb;
+                float2 lean = mul(fine.xy * 2 - 1.004, turn) * 0.42 + (coarse.yx * 2 - 1.004) * (0.10 + 0.6 * saturate((i.depthFog.x - 0.12) * 6));
+                n = normalize(n + float3(nt.x, 0, nt.y) * 0.5 + float3(lean.x, 0, lean.y));
+                base *= 0.93 + 0.10 * fine.z;
+                // footprints: their walls and rims, and the packed snow at their bottom a little darker and bluer
+                float2 dent = Dents(uv, max(i.depthFog.x, 0)) * saturate(2 - px * 60);
+                n = normalize(n + float3(dent.x, 0, dent.y) * 0.8);
+                base *= lerp(half3(1, 1, 1), half3(0.72, 0.80, 0.90), saturate(-Trod(uv)) * saturate(i.depthFog.x * 20));
                 float3 nw = TransformObjectToWorldNormal(n);
                 float3 V = GetWorldSpaceNormalizeViewDir(i.ws);
 

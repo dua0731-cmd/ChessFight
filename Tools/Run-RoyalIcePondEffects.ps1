@@ -7,6 +7,12 @@
     [switch]$Slide,
     [switch]$Works,
     [switch]$Water,
+    [switch]$Light,
+    [switch]$Chute,
+    [switch]$Skate,
+    [switch]$Sweep,
+    [switch]$Online,
+    [string]$Act = '',
     [string[]]$Leave = @(),
     [int]$WaitMinutes = 60,
     [string]$Out = ''
@@ -14,7 +20,9 @@
 # R1120 12-22: the royal ice pond's effects (RoyalIcePondEffectsCheck.RunBatch) in Play on a copy of this project, so the
 # Editor can keep the original open: the saws' slot and ground ice, the floes sitting down under a landing pawn (offline, the
 # online clock's size, a client), the pavilion's snow and its plough, the avalanche off the ice
-# house's drift, the smaller works (glazed bridge, sails, flags, feet), the water keeping its volume. -Saw / -Floe / -Snow / -Slide / -Works / -Water: only those. -Out <folder>: the
+# house's drift, the smaller works (glazed bridge, sails, flags, feet), the water keeping its volume, the pond's own light (12-25: the same
+# views without it and with it, brightness measured). -Saw / -Floe / -Snow / -Slide / -Works / -Water / -Light / -Chute (the sled chute's shallow snow, 12-26) / -Skate (the ice way underfoot, 12-26) / -Sweep (real pawns standing on the pavilion's roof in the sweep cart's snow, 12-26) / -Online (every place
+# played as the host, then drawn from its snapshots as a client, 12-26; three minutes, only when asked for; -Act carousel: that place alone): only those. -Out <folder>: the
 # report and the pictures copied there. Results: <copy>/Logs/RoyalIcePondEffects. Not a play test with people and not online.
 #   ./Tools/Run-RoyalIcePondEffects.ps1 -Snow -Out C:/somewhere
 $ErrorActionPreference = 'Stop'
@@ -65,13 +73,19 @@ $logs = Join-Path $Copy 'Logs'
 New-Item -ItemType Directory -Path $logs -Force | Out-Null
 $unityLog = Join-Path $logs 'royalicepond_effects_unity.log'
 $arguments = @('-batchmode', '-projectPath', "`"$Copy`"", '-executeMethod', 'ChessFight.PawnRush.Editor.RoyalIcePondEffectsCheck.RunBatch', '-logFile', "`"$unityLog`"")
-if ($Saw -or $Floe -or $Snow -or $Slide -or $Works -or $Water) { $arguments += '-ipOnly' }
+if ($Saw -or $Floe -or $Snow -or $Slide -or $Works -or $Water -or $Light -or $Chute -or $Skate -or $Sweep -or $Online) { $arguments += '-ipOnly' }
 if ($Saw) { $arguments += '-ipSaw' }
 if ($Floe) { $arguments += '-ipFloe' }
 if ($Snow) { $arguments += '-ipSnow' }
 if ($Slide) { $arguments += '-ipSlide' }
 if ($Works) { $arguments += '-ipWorks' }
 if ($Water) { $arguments += '-ipWater' }
+if ($Light) { $arguments += '-ipLight' }
+if ($Chute) { $arguments += '-ipChute' }
+if ($Skate) { $arguments += '-ipSkate' }
+if ($Sweep) { $arguments += '-ipSweep' }
+if ($Online) { $arguments += '-ipOnline' }
+if ($Online -and $Act) { $arguments += @('-ipAct', $Act) }
 $started = Get-Date
 # (not -Wait: that waits for every program Unity started as well)
 $unity = Start-Process -FilePath (Join-Path $UnityEditor 'Unity.exe') -ArgumentList $arguments -PassThru

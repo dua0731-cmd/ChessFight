@@ -21,65 +21,61 @@ namespace ChessFight.PawnRush
         public const float RailR = 25.5f, BankFoot = 34f, HillR = 47.5f, HillY = L1, LaneR = (RailR + BankFoot) * .5f;
         public const float BankRound = 3f, BumpFade = 5f;
         public const float LaneB0 = 206f, LaneB1 = 262f, GateB = 265f;
-        // Where each line meets the rail (8.8 degrees apart; 8.4 before the user's "호랑이 간격을 살짝 띄어주고", 12-20).
+        // The bearing of each line's lump at the rail (8.8 degrees apart; 8.4 before the user's "호랑이 간격을 살짝 띄어주고", 12-20).
         public static readonly float[] LineB = { 216f, 224.8f, 233.6f, 242.4f, 251.2f, 260f };
-        // The last two lines bend round the hill (the user drew them, 12-20: "마지막 2명 경로는 내가 그린 분홍색 선에서
-        // 달려오게"): straight across the lane, then up the bank they swing this much further round toward the gate's side,
-        // their tops and winches there.
-        public static readonly float[] LineBend = { 0f, 0f, 0f, 0f, 20f, 30f };
+        // How far each line leans from straight out (degrees at its lump by the rail, toward the gate's side as it goes out).
+        // 12-20 the user drew the last two ("마지막 2명 경로는 내가 그린 분홍색 선에서 달려오게") and they bent 20 and 30 degrees round
+        // the hill as they climbed it; 12-25: "가장 오른 쪽 2마리 는 경로가 c 자로 되어 있어서 움직이는 동작이 정해져 있어 부자연 스러워 보임".
+        // Every line is dead straight now, as a taut rope is, and those two come down across the hill: they reach the rail where
+        // they did, their tops are 258.4 and 273.7 degrees round (271.2 and 290 before: a straight line from there would go
+        // through the bars at 270, the sixth's would never reach the rail). The first leans off the bars of the komodo's pen
+        // (bearing 214: 1.7 m from its top before, and a tiger turning round with its meat reaches 2.4 m to its side, through
+        // them), the second half as much.
+        public static readonly float[] LineSkew = { 5f, 2.5f, 0f, 0f, 15f, 28f };
         public const float TigScale = 1.5f, TigL = 2.8f * TigScale, TigW = .9f * TigScale, TigH = 1f * TigScale;
-        // 12-22, the user having seen it in Unity: "호랑이 애니메이션이 부자연스러워 지금 내려올 때 속도를 약간만 빠르게 해서
-        // 속도감을 높여주고 올라갈 때는 너무 느려 ... 어느정도 정해진 경로로 움직이돼 꼭 지정된 경로로만 갈 필요는 없어 ... 먹잇감을
-        // 잡을 때 발 디딤 없이 슉 가버리니 부자연스러워 차라리 90도 회전을 넣지 말고 먹잇감에 다가가면 속도를 약간 감속하면서
-        // 먹잇감을 잡는 입으로 잡는 듯 하게". Down 9 m/s (8 before), up the lane 8.5 (6.5) and the bank 7.5 (4.5); off the mark at
-        // TigVFrom, up to speed at TigAccel*, braked over the last metres at TigBrake* (the gallop's phase is the distance run,
-        // so its paws never slide at any speed). No skid onto its side at the rail any more: it slows onto the meat lying on its
-        // line and bites it (TigCatch: in at TigVCatch, stopped TigCatchSlide on), eats lying head-on at it, gets up and turns
-        // round on the spot with its steps, the meat in its mouth (TigTurnRail: up over TigRiseFor, round to its right from
-        // TigTurnFrom over TigTurnFor), and the winch pulls the meat from its mouth up the line; on the top it slows onto the
-        // meat stopped there the same way (TigCatchTop). Each turn its own (a hash of the tiger and the turn, the same on every
-        // PC): the wiggle TigBeat longer or shorter (eating at the rail as much shorter or longer: the turn's length is the
-        // same), and each run strays off its line - one bow or an S, TigSwayMin .. TigSwayMost at most (TigSwayBent as much on
-        // the two bent lines), none at its ends; and on those two it swings into the bend and out of it more gently than the
-        // rope's line does (TigEasy: TigerLine) - along the line it spun at up to 270 degrees a second at the bank's foot.
-        public const float TigWiggle = 1.2f, TigVDown = 9f, TigCatch = .45f, TigEatRail = 1.5f, TigTurnRail = 1.4f, TigVUp = 8.5f,
-                           TigVBank = 7.5f, TigCatchTop = .4f, TigEatTop = 1.65f;
-        public const float TigVFrom = 3f, TigAccelDown = 18f, TigAccelUp = 12f, TigBrakeDown = 12f, TigBrakeUp = 10f;
-        public const float TigVCatch = 4.5f, TigCatchSlide = .9f, TigVCatchTop = 3f, TigCatchTopSlide = .45f;
-        // (12-22, 5th pass) from the meal's crouch into the wiggle's and out of that into the sprint its middle's height
-        // changes over TigLieFor s: in one step (0.16 m and 0.11 m) the picture, lifted back by the same, jumped with it
-        // whenever a frame and a step did not line up (the body at 15.8 m/s on the online clock at 120 Hz).
-        public const float TigLieFor = .3f;
-        // 12-23 (the user: "고기를 물고 돌 때 아직 여전히 부자연스러움"): it turned round with the meat in 0.6 s at the rail and 0.5 s
-        // on the top - 4.2 m of tiger whipped round. 0.95 and 0.75 s now, the stages with them 1.4 s (1 before) and 1.65 s
-        // (1.4), eating at the rail 1.5 s (1.6): a turn 0.55 s longer in all (11.93 s on a straight line). It shoves whoever
-        // stands there as long as it turns (0.95 s, 0.6 before).
-        public const float TigRiseFor = .3f, TigTurnFrom = .3f, TigTurnFor = .95f, TigTopTurnFor = .75f;
-        public const float TigBeat = .3f, TigSwayMin = .25f, TigSwayMost = .9f, TigSwayBent = .7f, TigEasy = .7f;
+        // 12-25, the user: "호랑이 애니메이션이 여전히 부자연스러워 1. 고기를 잡고 돌 때 2. 올라갈 때 여전히 느려 보임 ... 모든 건 시간 판정
+        // 바꿔도 됨 애니메이션만 최대치로 해서 작업 해". A turn is six stages now, each one movement (RoyalMenagerieTimes.TigerMoves.cs, made in
+        // Blender as one piece and set down here: the box goes the way the movement went): crouched on the top (Wiggle), the
+        // spring off its hind legs, the run down, the meal at the rail (braked onto the meat on its forepaws, the bite, two
+        // hauls back, round on its haunches in a small arc and off without a stop), the run up, the meal on the top (a haul,
+        // round, the meat laid down before it, down into the crouch). They used to be a brake, lying down, getting up and a turn
+        // on the spot laid end to end. The runs begin and end in the gallop's flight (TigGate: no paw on the ground), a whole
+        // number of strides between.
+        // Second look the same day ("내려 올때 속도감을 약간만 더 줘 ... 아직도 돌 때 약간 부자연 스러워"): down it gathers speed all along the bank,
+        // TigVDown off the top to TigVFoot on the lane (9 all the way before); at the rail half a second more to go round, one of
+        // two ways (TigerMoves.Rail and Rail2: its hauls, its bow and its steps differ), and 0.4 s more on the top.
+        // Up 10.5 on the lane and 10 on the bank (8.5 and 7.5 before), off the mark at
+        // 5.6 out of the turn and 24 m/s2 (3 and 12), by a gallop of its own.
+        public const float TigVDown = 9f, TigVFoot = 10.1f, TigVUp = 10.5f, TigVBank = 10f;
+        public const float TigAccelDown = 14f, TigAccelUp = 24f, TigBrakeDown = 13f, TigBrakeUp = 16f;
+        // Each turn its own (a hash of the tiger and the turn, the same on every PC): the wiggle TigBeat longer or shorter, the
+        // tearing at the rail as much shorter or longer (TearFrom .. TearTo of its movement: it stands there); either hand first
+        // and round either way (TigerOther), at the rail one of two ways (TigerWide); onto the meat at the rail from TigComeLeast .. TigCome to the side it will go round by (so it comes in and goes off along its line,
+        // the bow between: 12-25, second), .. TigComeTop on the top;
+        // and each run strays off its line besides, one bow or an S, TigSwayMin .. TigSwayMost at most.
+        public const float TigBeat = .15f, TearFrom = .52f, TearTo = 1.1f, TigCome = 9f, TigComeLeast = 2f, TigComeTop = 8f, TigSwayMin = .25f, TigSwayMost = .75f;
+        public const float TigWiggleLeast = 1.05f;      // the wiggle on the longest line; the others' as much longer as their runs are shorter
         // Grey box: a running tiger bowls over whoever it meets (6 m/s along its run, 2 up, down 1.6 s: with rolling and getting
         // up about the design's 3 s); turning round at the rail it shoves them away from it (TigShove).
-        public const float TigPush = 6f, TigShove = 4f, TigLift = 2f, TigKnock = 1.6f, MeatV = 5f, WinchR = HillR + 5.6f;
+        public const float TigPush = 6f, TigShove = 4f, TigLift = 2f, TigKnock = 1.6f, WinchR = HillR + 5.6f;
         public static readonly int[] TigOrder = { 0, 3, 1, 4, 2, 5 };
         public static readonly float BankSlope = HillY / (HillR - BankFoot - BankRound);      // the straight middle's slope
         public static readonly float BankDeg = Mathf.Atan(BankSlope) * Mathf.Rad2Deg;
-        // 12-22 (the user: "장치 판정 변경하고 남은 점 보완"): its middle on the hill top 0.3 m in from where its rump would be
-        // over the crest's edge - the meat laid between its paws was 0.08 m from the winch's stand, now 0.38 m (its hind paws
-        // are 0.66 m behind its middle, still on the flat top)
-        public const float TigTopIn = .3f;
-        public static readonly float TigTop = HillR + TigL * .5f - TigTopIn;    // its middle on the hill top
-        // The meat lump: it slides down its line at MeatVDown ahead of the tiger (never less than MeatLead ahead of its mouth,
-        // TigNose ahead of its middle) and stops at LumpRail, just short of its post by the rail; the tiger stops TigMeatRail
-        // behind it, its bone between the forepaws and the mouth on the meat (rm_anim_tiger_bank.py MEAT_RAIL).
-        // Pulled up from its mouth at MeatVUp, still MeatLead ahead, it eases to a stop at LumpTop over MeatSettle - between
-        // the forepaws of the tiger stopped on the top (MEAT_TOP), clear of the winch's stand. A picture only (no collider,
-        // nothing online); the tiger's meat is a copy of it while it is in its mouth or under its paws (TigerMotion).
-        public const float TigNose = 2f, TigMeatRail = 1.85f, TigMeatTop = 1.5f, MeatLead = .8f, MeatLeadIn = .15f, MeatVDown = 7f,
-                           MeatVUp = 7f, MeatSettle = .4f;
-        public const float LumpRail = RailR + 1.15f;    // (at 1 m its tail's tip touched the post as it had turned round)
-        public static readonly float TigStop = LumpRail + TigMeatRail;          // its middle when it has caught the meat at the rail
-        public static readonly float LumpTop = TigTop + TigMeatTop;
-        // A line's ground track: its bearing at radius r (straight across the lane, bending up the bank), its point.
-        public static float LineBearing(int k, float r) => LineB[k] + LineBend[k] * Ease((r - BankFoot) / (TigTop - BankFoot));
+        // Its middle on the hill top, about (each turn's crouch is where the meal before it ended: within a metre of this).
+        public const float TigTop = 49.3f;
+        // The meat lump lies LumpHigh up: at LumpRail by its post at the rail, at LumpTop on the top, clear of the winch's stand.
+        // Let down its line at up to LumpV from where the tiger laid it, its bone trailing toward the tiger; pulled out of its
+        // mouth as it leaps off up the line, on ahead of it by LumpLead more than it held it, and stopped at LumpTop.
+        public const float LumpRail = RailR + 1.15f, LumpTop = TigTop + 1.5f, LumpHigh = .3f, LumpV = 9f, LumpA = 9f, LumpLead = 2.1f, LumpStop = 1f;
+
+        // ---- a line, straight: metres out along it from its lump at the rail (m), and off it (side: to its right going down).
+        static float LineClose(int k) => LumpRail * Mathf.Sin(LineSkew[k] * Mathf.Deg2Rad);      // how near the pit's middle it would pass
+        static float LineBefore(int k) => LumpRail * Mathf.Cos(LineSkew[k] * Mathf.Deg2Rad);     // ... and how far on from there its lump is
+        public static float LineOut(int k, float r) => Mathf.Sqrt(Mathf.Max(0f, r * r - LineClose(k) * LineClose(k))) - LineBefore(k);
+        public static float LineR(int k, float m) => new Vector2(LineBefore(k) + m, LineClose(k)).magnitude;
+        // A line's ground track: its bearing at radius r, its point.
+        public static float LineBearing(int k, float r) =>
+            LineSkew[k] == 0f ? LineB[k] : LineB[k] + LineSkew[k] - Mathf.Asin(Mathf.Clamp(LineClose(k) / Mathf.Max(r, 1e-3f), -1f, 1f)) * Mathf.Rad2Deg;
         public static Vector3 LinePoint(int k, float r) => P(LineBearing(k, r), r);
         public static Vector3 LineGround(int k, float r, float above = 0f)
         {
@@ -87,54 +83,64 @@ namespace ChessFight.PawnRush
             return P(b, r, Ground(r, b) + above);
         }
 
-        // Its heading at r going down (in toward the rail) or up.
+        // Its heading going down (in toward the rail) or up: the same all along it.
         public static float LineYaw(int k, float r, bool down)
         {
-            Vector3 d = LinePoint(k, r - .05f) - LinePoint(k, r + .05f);
-            return YawOf(down ? d : -d);
+            Vector3 d = LinePoint(k, RailR + 20f) - LinePoint(k, RailR + 1f);
+            return YawOf(down ? -d : d);
         }
 
-        // How far a line turns from straight in at r (for the winch's wheel).
+        // How far a line is turned from straight in (for the winch's wheel).
         public static float LineTurn(int k, float r) => Mathf.DeltaAngle(YawIn(LineB[k]), LineYaw(k, r, true));
 
-        // Metres along a line's ground track from its tiger's place on the hill top down to r, and back (tables).
-        const int LineSteps = 800;
-        static readonly float[][] LineDist = BuildLineDist();
+        // Metres along a line's ground track from r up to its tiger's place on the hill top.
+        public static float LineDistance(int k, float r) => LineOut(k, TigTop) - LineOut(k, r);
 
-        static float[][] BuildLineDist()
+        // How far a place is from a line's rope, level (m).
+        public static float LineAcross(int k, Vector3 p)
         {
-            var all = new float[LineB.Length][];
-            for (int k = 0; k < LineB.Length; k++)
-            {
-                var d = new float[LineSteps + 1];
-                for (int i = LineSteps - 1; i >= 0; i--)
-                    d[i] = d[i + 1] + (LinePoint(k, StepR(i)) - LinePoint(k, StepR(i + 1))).magnitude;
-                all[k] = d;
-            }
-            return all;
+            OnLine(k, p, out _, out float side);
+            return Mathf.Abs(side);
         }
 
-        static float StepR(int i) => RailR + (TigTop - RailR) * i / LineSteps;
+        // The level way of a yaw (Ahead, without a quaternion).
+        public static Vector3 Level(float yaw) => new Vector3(Mathf.Sin(yaw * Mathf.Deg2Rad), 0f, Mathf.Cos(yaw * Mathf.Deg2Rad));
 
-        public static float LineDistance(int k, float r)
+        // The place m out along line k and `side` off it, on the ground and `above` it.
+        public static Vector3 LineSpot(int k, float m, float side, float above = 0f) => OnGround(LineLevel(k, m, side), above);
+
+        // ... level, the lane's height.
+        static readonly Vector3[] LineStarts = new Vector3[LineB.Length], LineWays = new Vector3[LineB.Length];
+        static Vector3 LineLevel(int k, float m, float side)
         {
-            float f = Mathf.Clamp01((r - RailR) / (TigTop - RailR)) * LineSteps;
-            int i = Mathf.Min((int)f, LineSteps - 1);
-            return Mathf.Lerp(LineDist[k][i], LineDist[k][i + 1], f - i);
+            Vector3 way = LineWays[k];
+            if (way == Vector3.zero)
+            {
+                LineStarts[k] = LinePoint(k, LumpRail);
+                way = LineWays[k] = Level(LineYaw(k, LumpRail, false));
+            }
+            return LineStarts[k] + way * m + new Vector3(-way.z, 0f, way.x) * side;       // (its right going down is its left going up)
         }
 
-        public static float LineRadius(int k, float distance)
+        // Where a place is on line k: metres out along it, and off it.
+        public static void OnLine(int k, Vector3 p, out float m, out float side)
         {
-            var d = LineDist[k];
-            if (distance <= 0f) return TigTop;
-            if (distance >= d[0]) return RailR;
-            int lo = 0, hi = LineSteps;   // d falls as i rises
-            while (hi - lo > 1)
-            {
-                int mid = (lo + hi) / 2;
-                if (d[mid] >= distance) lo = mid; else hi = mid;
-            }
-            return Mathf.Lerp(StepR(lo), StepR(hi), (d[lo] - distance) / Mathf.Max(1e-5f, d[lo] - d[hi]));
+            Vector3 d = p - LineLevel(k, 0f, 0f), way = LineWays[k];
+            m = d.x * way.x + d.z * way.z;
+            side = d.z * way.x - d.x * way.z;
+        }
+
+        public static Vector3 OnGround(Vector3 p, float above = 0f)
+        {
+            float b = Bearing(p);
+            p.y = Ground(Radius(p), b < 0f ? b + 360f : b) + above;
+            return p;
+        }
+
+        public static float OutOf(int k, Vector3 p)
+        {
+            OnLine(k, p, out float m, out _);
+            return m;
         }
 
         static float[] EachLine(Func<int, float> f)
@@ -144,67 +150,10 @@ namespace ChessFight.PawnRush
             return a;
         }
 
-        // Each line's two runs (12-22): the distance along its ground track against time, as tables - RunSteps + 1 even
-        // distances, the time at each. Down from the top to TigCatchSlide short of its stop; up from its stop to
-        // TigCatchTopSlide short of the top. The speed at a distance is the least of: off the mark (TigVFrom, then TigAccel*),
-        // the run's own (up: the lane's, then the bank's over the bank's rounded foot) and braking to the catch (TigBrake*).
-        const int RunSteps = 600;
-        public static readonly float[] TigRunDownLength = EachLine(k => LineDistance(k, TigStop + TigCatchSlide));
-        public static readonly float[] TigRunUpLength = EachLine(k => LineDistance(k, TigStop) - LineDistance(k, TigTop - TigCatchTopSlide));
-        static readonly float[][] DownTime = EachRun(false), UpTime = EachRun(true);
+        // ---- which turn, and what is its own
+        public static long TigerTurn(int k, double t) => (long)Math.Floor((t - TigOff(k)) / TigCycle);
 
-        static float[][] EachRun(bool up)
-        {
-            var all = new float[LineB.Length][];
-            for (int k = 0; k < all.Length; k++)
-            {
-                float length = up ? TigRunUpLength[k] : TigRunDownLength[k], fromTop = LineDistance(k, TigStop);
-                var t = new float[RunSteps + 1];
-                for (int i = 0; i < RunSteps; i++)
-                {
-                    float d = (i + .5f) * length / RunSteps;
-                    t[i + 1] = t[i] + length / RunSteps / RunSpeed(k, up, d, length, fromTop);
-                }
-                all[k] = t;
-            }
-            return all;
-        }
-
-        static float RunSpeed(int k, bool up, float d, float length, float fromTop)
-        {
-            float off = Mathf.Sqrt(TigVFrom * TigVFrom + 2f * (up ? TigAccelUp : TigAccelDown) * d);
-            float end = up ? TigVCatchTop : TigVCatch;
-            float brake = Mathf.Sqrt(end * end + 2f * (up ? TigBrakeUp : TigBrakeDown) * Mathf.Max(0f, length - d));
-            float own = TigVDown;
-            if (up) own = Mathf.Lerp(TigVUp, TigVBank, Ease((LineRadius(k, fromTop - d) - (BankFoot - .75f)) / 1.5f));
-            return Mathf.Min(own, Mathf.Min(off, brake));
-        }
-
-        // The distance run (m) s seconds into a run, from its table.
-        static float RunDistance(float[] time, float length, float s)
-        {
-            if (s <= 0f) return 0f;
-            if (s >= time[RunSteps]) return length;
-            int lo = 0, hi = RunSteps;
-            while (hi - lo > 1)
-            {
-                int mid = (lo + hi) / 2;
-                if (time[mid] <= s) lo = mid; else hi = mid;
-            }
-            return length * (lo + (s - time[lo]) / Mathf.Max(1e-6f, time[hi] - time[lo])) / RunSteps;
-        }
-
-        // Each line's runs and turn (the bent ones are longer); the plain names are line 1's.
-        public static readonly float[] TigRunDownOf = EachLine(k => DownTime[k][RunSteps]);
-        public static readonly float[] TigRunUpOf = EachLine(k => UpTime[k][RunSteps]);
-        public static readonly float[] TigCycleOf = EachLine(k => TigWiggle + TigRunDownOf[k] + TigCatch + TigEatRail + TigTurnRail + TigRunUpOf[k] + TigCatchTop + TigEatTop);
-        public static readonly float TigRunDown = TigRunDownOf[0], TigRunUp = TigRunUpOf[0], TigCycle = TigCycleOf[0];
-
-        public static float TigOff(int k) => Array.IndexOf(TigOrder, k) * TigCycleOf[k] / LineB.Length;
-
-        // Which turn of its cycle tiger k is in at time t (counted from its offset), and a number 0 .. 1 for it (salted).
-        public static long TigerTurn(int k, double t) => (long)Math.Floor((t - TigOff(k)) / TigCycleOf[k]);
-
+        // A number 0 .. 1 for tiger k's turn (salted).
         public static float TigerHash(int k, long turn, int salt)
         {
             unchecked
@@ -217,97 +166,216 @@ namespace ChessFight.PawnRush
             }
         }
 
-        // How much longer this turn's wiggle is (s, - shorter; eating at the rail as much shorter).
+        // How much longer this turn's wiggle is (s, - shorter; the tearing at the rail as much shorter).
         public static float TigerBeat(int k, long turn) => (TigerHash(k, turn, 0) * 2f - 1f) * TigBeat;
+        // Whether this turn's movements are the mirror image: the other legs leading, round the other way.
+        public static bool TigerOther(int k, long turn) => TigerHash(k, turn, 5) < .5f;
+        // Whether it tears and goes round at the rail the second way (12-25: TigerMoves.Rail2; both are as long, bite, let go and
+        // leave at the same times), never as the tiger beside it in the same turn.
+        public static bool TigerWide(int k, long turn) => TigerHash(0, turn, 8) < .5f == (k % 2 == 0);
+        static TigerMove RailMove(bool wide) => wide ? TigerMoves.Rail2 : TigerMoves.Rail;
+        public static TigerMove RailOf(in TigerState s) => RailMove(s.wide);
 
-        // How far run `up` of tiger k's turn strays off its line at radius r (m, to the line's right going down): one bow
-        // (sin^2) or an S (sin 2x sin x, scaled to the same most), none at the run's two ends and level into them.
-        public static float TigerSway(int k, long turn, bool up, float r)
+        // ---- a movement (TigerMoves) set down on a line: where its own middle is (m, side), how its tiger comes there (degrees
+        // to the left of straight down the line, or straight up it), and whether it is the mirror image.
+        struct Seat { public float m, side, way; public bool up, other; }
+
+        static void Put(in Seat s, float x, float y, float left, out float m, out float side, out float way)
         {
-            float lo = up ? TigStop : TigStop + TigCatchSlide, hi = up ? TigTop - TigCatchTopSlide : TigTop;
-            float x = Mathf.Clamp01((r - lo) / (hi - lo)), s = Mathf.Sin(Mathf.PI * x);
-            int salt = up ? 2 : 1;
-            float most = Mathf.Lerp(TigSwayMin, TigSwayMost, TigerHash(k, turn, salt)) * (TigerHash(k, turn, salt + 10) < .5f ? -1f : 1f);
-            if (LineBend[k] != 0f) most *= TigSwayBent;
-            return most * (TigerHash(k, turn, salt + 20) < .5f ? s * s : 1.3f * Mathf.Sin(2f * Mathf.PI * x) * s);
+            if (s.other) { x = -x; left = -left; }
+            float a = s.way * Mathf.Deg2Rad, cos = Mathf.Cos(a), sin = Mathf.Sin(a), px = x * cos - y * sin, py = x * sin + y * cos;
+            m = s.up ? s.m - py : s.m + py;
+            side = s.up ? s.side + px : s.side - px;
+            way = s.way + left;
         }
 
-        // The line a tiger runs by: the rope's, but easing into and out of a bend (at the bank's foot and the top it is on it).
-        static Vector3 TigerLine(int k, float r)
+        static Seat RailSeat(int k, long turn) =>
+            new Seat { way = Mathf.Lerp(k == 0 ? 5f : TigComeLeast, k == 0 ? 8f : TigCome, TigerHash(k, turn, 6)) * (TigerOther(k, turn) ? -1f : 1f), other = TigerOther(k, turn) };
+        static Seat TopSeat(int k, long turn) =>
+            new Seat { m = LineOut(k, LumpTop), way = Mathf.Lerp(TigComeLeast, TigComeTop, TigerHash(k, turn, 7)) * (TigerOther(k, turn) ? -1f : 1f), up = true, other = TigerOther(k, turn) };
+        // Crouched in its wiggle: where the meal on the top of the turn before left it.
+        static Seat SpringSeat(int k, long turn)
         {
-            float x = Mathf.Clamp01((r - BankFoot) / (TigTop - BankFoot)), soft = x * x * x * (x * (6f * x - 15f) + 10f);
-            return P(LineB[k] + LineBend[k] * Mathf.Lerp(Ease(x), soft, TigEasy), r);
+            var top = TopSeat(k, turn - 1);
+            Body(top, TigerMoves.Top, TigerMoves.Top.length, out float m, out float side, out float way, out _);
+            return new Seat { m = m, side = side, way = Mathf.DeltaAngle(180f, way), other = TigerOther(k, turn) };
         }
 
-        // Each run's own track (12-22): the distance over the ground - the slope and the sway too - from the run's start, at
-        // RunTrackSteps + 1 even radii, for the last turns asked for. The run's table says how far it is through its run (its
-        // line's length); the same share of the track is run, so it goes over the ground at an even speed whatever way it
-        // takes, and the gallop's phase is the ground covered: a paw never slides.
-        sealed class Track { public long turn = long.MinValue; public readonly float[] d = new float[RunTrackSteps + 1]; }
+        // A movement's row at `at` seconds, smooth between its frames (Catmull - Rom).
+        const float MoveRate = 30f;
+        static float Row(float[] t, int wide, int col, float at)
+        {
+            int last = t.Length / wide - 1;
+            float f = Mathf.Clamp(at * MoveRate, 0f, last);
+            int i = Mathf.Min((int)f, last - 1);
+            float u = f - i, b = t[i * wide + col], c = t[(i + 1) * wide + col];
+            float a = i > 0 ? t[(i - 1) * wide + col] : 2f * b - c, d = i + 2 <= last ? t[(i + 2) * wide + col] : 2f * c - b;
+            return b + .5f * u * (c - a + u * (2f * a - 5f * b + 4f * c - d + u * (3f * (b - c) + d - a)));
+        }
+
+        static void Body(in Seat s, TigerMove move, float at, out float m, out float side, out float way, out float lie)
+        {
+            Put(s, Row(move.body, 4, 0, at), Row(move.body, 4, 1, at), Row(move.body, 4, 2, at), out m, out side, out way);
+            lie = Mathf.Clamp01(Row(move.body, 4, 3, at));
+        }
+
+        // ---- the runs: from where one movement leaves it to where the next takes it up, heading as they do, straying on the way
+        // (one bow, sin^2, or an S, sin 2x sin x scaled to the same most: none at the ends and level into them). The distance is
+        // the ground's own, slope and straying too, at RunTrackSteps + 1 even places; for the last turns asked for.
+        sealed class Track
+        {
+            public long turn = long.MinValue;
+            public float m0, m1, side0, side1, lean0, lean1, sway;
+            public bool bow;
+            public readonly float[] d = new float[RunTrackSteps + 1];
+            public float All => d[RunTrackSteps];
+            public float Side(float m)
+            {
+                float h = m1 - m0, u = (m - m0) / h;
+                if (u <= 0f) return side0 + lean0 * (m - m0);
+                if (u >= 1f) return side1 + lean1 * (m - m1);
+                float s = Mathf.Sin(Mathf.PI * u);
+                return End(m - m0, side0, lean0) + End(m - m1, side1, lean1) + sway * (bow ? s * s : 1.3f * Mathf.Sin(2f * Mathf.PI * u) * s);
+            }
+            // From where an end leaves it, headed as it is, onto the line within OntoLine metres.
+            static float End(float x, float side, float lean)
+            {
+                float v = 1f - Mathf.Abs(x) / OntoLine;
+                return v <= 0f ? 0f : side * Ease(v) + lean * x * v * v;
+            }
+            // The place out along the line it has come to after d metres (straight on before its start and past its end), and back.
+            public float Out(float gone)
+            {
+                float way = Mathf.Sign(m1 - m0);
+                if (gone <= 0f) return m0 + way * gone;
+                if (gone >= All) return m1 + way * (gone - All);
+                int lo = 0, hi = RunTrackSteps;
+                while (hi - lo > 1) { int mid = (lo + hi) / 2; if (d[mid] <= gone) lo = mid; else hi = mid; }
+                return Mathf.Lerp(m0, m1, (lo + (gone - d[lo]) / Mathf.Max(1e-5f, d[hi] - d[lo])) / RunTrackSteps);
+            }
+        }
+        const float OntoLine = 8f;
+
         const int RunTrackSteps = 160, TurnsKept = 4;
         static readonly Track[] Tracks = new Track[LineB.Length * 2 * TurnsKept];
 
-        static float RunFrom(bool up) => up ? TigStop : TigTop;
-        static float RunTo(bool up) => up ? TigTop - TigCatchTopSlide : TigStop + TigCatchSlide;
-
-        static float[] TrackOf(int k, long turn, bool up)
+        static Track TrackOf(int k, long turn, bool up)
         {
             int at = (k * 2 + (up ? 1 : 0)) * TurnsKept + (int)(turn & (TurnsKept - 1));
             var one = Tracks[at] ?? (Tracks[at] = new Track());
-            if (one.turn == turn) return one.d;
+            if (one.turn == turn) return one;
+            int salt = up ? 2 : 1;
+            one.sway = Mathf.Lerp(TigSwayMin, TigSwayMost, TigerHash(k, turn, salt)) * (TigerHash(k, turn, salt + 10) < .5f ? -1f : 1f);
+            one.bow = TigerHash(k, turn, salt + 20) < .5f;
+            // By the bank, half way between two lines, nobody is reached: the first two lines, the longest, stray less there (12-25,
+            // second: line 1 came over whoever stood there about one run in twelve).
+            if (k <= 1) one.sway *= one.bow ? .7f : .4f - .08f * (1 - k);
+            if (k == LineB.Length - 1) one.sway = one.bow ? Mathf.Abs(one.sway) : one.sway * .5f;       // the last line passes the rail along 270 on that side
+            Lay(one, k, up ? RailSeat(k, turn) : SpringSeat(k, turn), up ? TopSeat(k, turn) : RailSeat(k, turn), up, RailMove(TigerWide(k, turn)));
+            one.turn = turn;
+            return one;
+        }
+
+        // A track from the end of one movement to the start of the next.
+        static void Lay(Track one, int k, in Seat from, in Seat to, bool up, TigerMove rail)
+        {
+            var off = up ? rail : TigerMoves.Spring;
+            Body(from, off, off.length, out one.m0, out one.side0, out float way0, out _);
+            Body(to, up ? TigerMoves.Top : rail, 0f, out one.m1, out one.side1, out float way1, out _);
+            if (up) way0 = Mathf.DeltaAngle(180f, way0);
+            one.lean0 = Mathf.Tan(way0 * Mathf.Deg2Rad);          // (metres to the side a metre out: the same sign going up or down)
+            one.lean1 = Mathf.Tan(way1 * Mathf.Deg2Rad);
             Vector3 last = Vector3.zero;
             for (int i = 0; i <= RunTrackSteps; i++)
             {
-                float r = Mathf.Lerp(RunFrom(up), RunTo(up), i / (float)RunTrackSteps);
-                Vector3 p = TigerAt(k, r, TigerSway(k, turn, up, r));
+                float m = Mathf.Lerp(one.m0, one.m1, i / (float)RunTrackSteps);
+                Vector3 p = LineSpot(k, m, one.Side(m));
                 one.d[i] = i == 0 ? 0f : one.d[i - 1] + (p - last).magnitude;
                 last = p;
             }
-            one.turn = turn;
-            return one.d;
         }
 
-        // Its radius when it has run a share (0 .. 1) of this turn's track.
-        static float TrackRadius(int k, long turn, bool up, float share)
+        // Each line's runs against time, of its straightest track: RunSteps + 1 even shares of it, the time at each. The speed is
+        // the least of: off the mark (the movement's own as it leaves, then TigAccel*), the run's own (up: the lane's, then the
+        // bank's over its rounded foot) and braking to the next movement's (TigBrake*). A turn's own track is a few centimetres
+        // longer or shorter and is run by the same shares.
+        const int RunSteps = 600;
+
+        static float[][] EachRun(bool up)
         {
-            var d = TrackOf(k, turn, up);
-            float want = Mathf.Clamp01(share) * d[RunTrackSteps];
-            int lo = 0, hi = RunTrackSteps;
-            while (hi - lo > 1)
+            var all = new float[LineB.Length][];
+            var track = new Track();
+            for (int k = 0; k < all.Length; k++)
             {
-                int mid = (lo + hi) / 2;
-                if (d[mid] <= want) lo = mid; else hi = mid;
+                var top = new Seat { m = LineOut(k, LumpTop), up = true };
+                var rail = new Seat();
+                Body(top, TigerMoves.Top, TigerMoves.Top.length, out float m, out float side, out float way, out _);
+                Lay(track, k, up ? rail : new Seat { m = m, side = side, way = Mathf.DeltaAngle(180f, way) }, up ? top : rail, up, TigerMoves.Rail);
+                float length = track.All, from = up ? TigerMoves.Rail.vOut : TigerMoves.Spring.vOut, to = up ? TigerMoves.Top.vIn : TigerMoves.Rail.vIn;
+                var t = new float[RunSteps + 1];
+                for (int i = 0; i < RunSteps; i++)
+                {
+                    float d = (i + .5f) * length / RunSteps;
+                    float off = Mathf.Sqrt(from * from + 2f * (up ? TigAccelUp : TigAccelDown) * d);
+                    float brake = Mathf.Sqrt(to * to + 2f * (up ? TigBrakeUp : TigBrakeDown) * Mathf.Max(0f, length - d));
+                    float own = up ? Mathf.Lerp(TigVUp, TigVBank, Ease((LineR(k, track.Out(d)) - (BankFoot - .75f)) / 1.5f)) : Mathf.Lerp(TigVDown, TigVFoot, Ease(d / (length * .6f)));
+                    t[i + 1] = t[i] + length / RunSteps / Mathf.Min(own, Mathf.Min(off, brake));
+                }
+                all[k] = t;
             }
-            return Mathf.Lerp(RunFrom(up), RunTo(up), (lo + (want - d[lo]) / Mathf.Max(1e-5f, d[hi] - d[lo])) / RunTrackSteps);
+            return all;
         }
 
-        // The distance it has run over the ground at r in this turn's run (m, from the run's start) - the gallop's phase.
-        public static float TigerTrack(int k, long turn, bool up, float r)
+        // The share of a run done s seconds into it.
+        static float RunShare(float[] time, float s)
         {
-            var d = TrackOf(k, turn, up);
-            float f = Mathf.Clamp01((r - RunFrom(up)) / (RunTo(up) - RunFrom(up))) * RunTrackSteps;
-            int i = Mathf.Min((int)f, RunTrackSteps - 1);
-            return Mathf.Lerp(d[i], d[i + 1], f - i);
+            if (s <= 0f) return 0f;
+            if (s >= time[RunSteps]) return 1f;
+            int lo = 0, hi = RunSteps;
+            while (hi - lo > 1) { int mid = (lo + hi) / 2; if (time[mid] <= s) lo = mid; else hi = mid; }
+            return (lo + (s - time[lo]) / Mathf.Max(1e-6f, time[hi] - time[lo])) / RunSteps;
         }
 
-        // Where a paw comes down (12-23): d metres on along this run's track (before its start and past its end straight on),
-        // `left` metres to its left, on the ground there; and the way along the ground there.
-        public static Vector3 TigerTrackPoint(int k, long turn, bool up, float d, float left, out Vector3 along)
+        public static float TigOff(int k) => Array.IndexOf(TigOrder, k) * TigCycle / LineB.Length;
+
+        // This run's track d metres on, level (before its start and past its end straight on), and its level way there.
+        public static Vector3 TigerTrackAt(int k, long turn, bool up, float d, out Vector3 along)
         {
-            float all = TrackOf(k, turn, up)[RunTrackSteps], way = Mathf.Sign(RunTo(up) - RunFrom(up));
-            float r = d <= 0f ? RunFrom(up) + way * d : d >= all ? RunTo(up) + way * (d - all) : TrackRadius(k, turn, up, d / all);
-            Vector3 At(float x) => TigerAt(k, x, TigerSway(k, turn, up, x));
-            Vector3 p = At(r), ahead = At(r + way * .1f) - At(r - way * .1f);
-            Vector3 flat = new Vector3(ahead.x, 0f, ahead.z).normalized;
-            Vector3 OnGround(Vector3 q)
-            {
-                float b = Bearing(q);
-                q.y = Ground(Radius(q), b < 0f ? b + 360f : b);
-                return q;
-            }
-            p = OnGround(p + Vector3.Cross(flat, Vector3.up) * left);
-            along = (OnGround(p + flat * .1f) - OnGround(p - flat * .1f)).normalized;
-            return p;
+            var track = TrackOf(k, turn, up);
+            float m = track.Out(d);
+            along = TrackWay(k, track, up, m);
+            return LineLevel(k, m, track.Side(m));
+        }
+
+        static Vector3 TrackWay(int k, Track track, bool up, float m)
+        {
+            float way = up ? .05f : -.05f;
+            return (LineLevel(k, m + way, track.Side(m + way)) - LineLevel(k, m - way, track.Side(m - way))).normalized;
+        }
+
+        // How sharply the track turns there (1 / m, + to its right).
+        public static float TigerTrackTurns(int k, long turn, bool up, float d)
+        {
+            TigerTrackAt(k, turn, up, d - .4f, out Vector3 a);
+            TigerTrackAt(k, turn, up, d + .4f, out Vector3 b);
+            return Vector3.SignedAngle(a, b, Vector3.up) * Mathf.Deg2Rad / .8f;
+        }
+
+        // A place in the movement a tiger is in (TigerMoves' own frame), level.
+        public static Vector3 TigerMoveSpot(int k, in TigerState s, float x, float y)
+        {
+            var seat = s.does == TigerDoes.Spring ? SpringSeat(k, s.turn) : s.does == TigerDoes.EatRail ? RailSeat(k, s.turn) : TopSeat(k, s.turn);
+            Put(seat, x, y, 0f, out float m, out float side, out _);
+            return LineLevel(k, m, side);
+        }
+
+        // The ground's own up at p.
+        public static Vector3 GroundUp(Vector3 p)
+        {
+            const float e = .12f;
+            float dx = OnGround(p + new Vector3(e, 0f, 0f)).y - OnGround(p - new Vector3(e, 0f, 0f)).y;
+            float dz = OnGround(p + new Vector3(0f, 0f, e)).y - OnGround(p - new Vector3(0f, 0f, e)).y;
+            return new Vector3(-dx, 2f * e, -dz).normalized;
         }
 
         // The bank's profile: flat lane, a rounded foot (a parabola over BankRound), a straight middle, a rounded crest, the
@@ -373,157 +441,225 @@ namespace ChessFight.PawnRush
         public static float GroundPitch(float r, float b, float yaw) =>
             Mathf.Atan(GroundSlope(r, b)) * Mathf.Rad2Deg * Mathf.Cos(Mathf.DeltaAngle(yaw, YawIn(b)) * Mathf.Deg2Rad);
 
-        public enum TigerDoes { Wiggle, Down, Catch, EatRail, TurnRail, Up, CatchTop, EatTop }
+        // (made here, after the ground they run on: a class's own numbers are made in the order they are written)
+        static readonly float[][] DownTime = EachRun(false), UpTime = EachRun(true);
 
-        // Tiger k at time t: its middle's radius on its line, its yaw and pitch (head down the bank: +), how low it lies (0
-        // standing .. 1 lying), and the meat lump's radius (NaN: the tiger has it). One turn (about 11.8 s on a straight
-        // line): crouched on the hill top wiggling its rump while the lump starts down; a sprint down the bank and across the
-        // lane, slowing onto the meat at the rail and biting it; eating it lying there; up and round on the spot with it in
-        // its mouth; the winch pulls it out up the line and the tiger runs after it, back across the lane and up the bank,
-        // slowing onto it on the top; eating there and turning round. All on the double clock wound into the cycle, then
-        // float (PITFALLS 158).
-        public static TigerDoes Tiger(int k, double t, out float r, out float yaw, out float pitch, out float lie, out float meat) =>
-            Tiger(k, t, out r, out yaw, out pitch, out lie, out meat, out _, out _, out _);
+        // Each line's stages; every line's turn is as long as the longest line's (neighbours stay a third of a turn apart).
+        public static readonly float[] TigRunDownOf = EachLine(k => DownTime[k][RunSteps]);
+        public static readonly float[] TigRunUpOf = EachLine(k => UpTime[k][RunSteps]);
+        static readonly float TigMoves = TigerMoves.Spring.length + TigerMoves.Rail.length + TigerMoves.Top.length;
+        public static readonly float TigCycle = TigWiggleLeast + TigMoves + Mathf.Max(EachLine(k => TigRunDownOf[k] + TigRunUpOf[k]));
+        public static readonly float[] TigWiggleOf = EachLine(k => TigCycle - TigMoves - TigRunDownOf[k] - TigRunUpOf[k]);
 
-        // ... and how far its middle is off its line (m, to the line's right going down: TigerSway; TigerAt puts it there).
-        public static TigerDoes Tiger(int k, double t, out float r, out float yaw, out float pitch, out float lie, out float meat, out float side) =>
-            Tiger(k, t, out r, out yaw, out pitch, out lie, out meat, out side, out _, out _);
+        public enum TigerDoes { Wiggle, Spring, Down, EatRail, Up, EatTop }
 
-        // ... and the time into its stage and the stage's length this turn (s).
-        public static TigerDoes Tiger(int k, double t, out float r, out float yaw, out float pitch, out float lie, out float meat, out float side,
-                                      out float age, out float length)
+        // Tiger k at one time.
+        public struct TigerState
         {
-            float b = LineB[k];
+            public TigerDoes does;
+            public long turn;
+            public bool other;          // the mirror image this turn
+            public bool wide;           // at the rail the second way this turn
+            public float age, length;   // the time into its stage and the stage's length this turn (s)
+            public float at;            // ... and the time into the stage's movement as it was made (s)
+            public float m, side, yaw;  // its middle: metres out along its line from its lump at the rail, off it (to its right going down); its heading
+            public float lie;           // how low its box is (0 standing .. 1)
+            public float run, runs;     // in a run: the ground gone over, and in all (m)
+        }
+
+        // Tiger k at time t. All on the double clock wound into the turn, then float (PITFALLS 158).
+        public static TigerState TigerNow(int k, double t)
+        {
             double since = t - TigOff(k);
-            long turn = (long)Math.Floor(since / TigCycleOf[k]);
-            float u = (float)Mod(since, TigCycleOf[k]);
-            float beat = TigerBeat(k, turn), wiggle = TigWiggle + beat, eatRail = TigEatRail - beat;
-            pitch = 0f;
-            lie = 0f;
-            side = 0f;
-            meat = float.NaN;
-            if (u < wiggle)
+            var s = new TigerState { turn = (long)Math.Floor(since / TigCycle) };
+            float u = (float)Mod(since, TigCycle), beat = TigerBeat(k, s.turn), way;
+            s.other = TigerOther(k, s.turn);
+            s.wide = TigerWide(k, s.turn);
+            var spring = TigerMoves.Spring; var rail = RailOf(s); var top = TigerMoves.Top;
+            void Is(TigerDoes does, float length) { s.does = does; s.age = u; s.length = length; s.at = u; }
+            float stage = TigWiggleOf[k] + beat;
+            if (u < stage)
             {
-                age = u; length = wiggle;
-                r = TigTop; lie = Mathf.Lerp(.6f, .25f, Ease(u / TigLieFor)); OwnPose(k, r, true, out yaw, out pitch);
-                meat = Mathf.Max(LumpRail, HillR - u * MeatVDown);     // from under its chin, where it dropped it
-                return TigerDoes.Wiggle;
+                Is(TigerDoes.Wiggle, stage);
+                var seat = SpringSeat(k, s.turn);
+                s.m = seat.m; s.side = seat.side; s.yaw = LineYaw(k, LumpRail, true) - seat.way;
+                s.lie = Mathf.Lerp(TigerMoves.Crouch, TigerMoves.Gather, Ease((u / stage - .75f) / .25f));
+                return s;
             }
-            u -= wiggle;
-            if (u < TigRunDownOf[k])
+            u -= stage;
+            if (u < spring.length)
             {
-                age = u; length = TigRunDownOf[k];
-                lie = .25f * (1f - Ease(u / TigLieFor));
-                r = TrackRadius(k, turn, false, RunDistance(DownTime[k], TigRunDownLength[k], u) / TigRunDownLength[k]);
-                RunPose(k, turn, false, r, out side, out yaw, out pitch);
-                meat = Mathf.Max(LumpRail, Mathf.Min(HillR - (wiggle + u) * MeatVDown, r - TigNose - MeatLead));
-                return TigerDoes.Down;
+                Is(TigerDoes.Spring, spring.length);
+                Body(SpringSeat(k, s.turn), spring, u, out s.m, out s.side, out way, out s.lie);
+                s.yaw = LineYaw(k, LumpRail, true) - way;
+                return s;
             }
+            u -= spring.length;
+            if (u < TigRunDownOf[k]) { Is(TigerDoes.Down, TigRunDownOf[k]); Running(k, ref s, false); return s; }
             u -= TigRunDownOf[k];
-            if (u < TigCatch)
+            stage = rail.length - beat;
+            if (u < stage)
             {
-                // slowing onto the meat: in at TigVCatch, stopped TigCatchSlide on, lying down as it bites
-                age = u; length = TigCatch;
-                r = TigStop + TigCatchSlide - Slid(u, TigVCatch, TigCatchSlide); yaw = YawIn(b); lie = Ease((u - .18f) / .27f);
-                meat = LumpRail;
-                return TigerDoes.Catch;
+                Is(TigerDoes.EatRail, stage);
+                float tear = TearTo - TearFrom - beat;
+                s.at = u < TearFrom ? u : u < TearFrom + tear ? TearFrom + (u - TearFrom) * (TearTo - TearFrom) / tear : u + beat;
+                Body(RailSeat(k, s.turn), rail, s.at, out s.m, out s.side, out way, out s.lie);
+                s.yaw = LineYaw(k, LumpRail, true) - way;
+                return s;
             }
-            u -= TigCatch;
-            if (u < eatRail)
-            {
-                age = u; length = eatRail;
-                r = TigStop; yaw = YawIn(b); lie = 1f;
-                return TigerDoes.EatRail;
-            }
-            u -= eatRail;
-            if (u < TigTurnRail)
-            {
-                // up, and round to its right on the spot (the clip steps its paws as the body turns over them)
-                age = u; length = TigTurnRail;
-                r = TigStop; yaw = YawIn(b) + 180f * Ease((u - TigTurnFrom) / TigTurnFor); lie = 1f - Ease(u / TigRiseFor);
-                return TigerDoes.TurnRail;
-            }
-            u -= TigTurnRail;
-            if (u < TigRunUpOf[k])
-            {
-                age = u; length = TigRunUpOf[k];
-                r = TrackRadius(k, turn, true, RunDistance(UpTime[k], TigRunUpLength[k], u) / TigRunUpLength[k]);
-                RunPose(k, turn, true, r, out side, out yaw, out pitch);
-                meat = LumpUp(k, u, r, yaw, side);
-                return TigerDoes.Up;
-            }
+            u -= stage;
+            if (u < TigRunUpOf[k]) { Is(TigerDoes.Up, TigRunUpOf[k]); Running(k, ref s, true); return s; }
             u -= TigRunUpOf[k];
-            if (u < TigCatchTop)
-            {
-                age = u; length = TigCatchTop;
-                r = TigTop - TigCatchTopSlide + Slid(u, TigVCatchTop, TigCatchTopSlide);
-                OwnPose(k, r, false, out yaw, out pitch); lie = .6f * Ease((u - .1f) / .25f);
-                meat = LumpUp(k, TigRunUpOf[k] + u, r, yaw, 0f);
-                return TigerDoes.CatchTop;
-            }
-            u -= TigCatchTop;
-            age = u; length = TigEatTop;
-            r = TigTop; lie = .6f;
-            OwnPose(k, r, false, out float upYaw, out float upPitch);
-            float round = 180f * Ease((u - (TigEatTop - TigTopTurnFor)) / TigTopTurnFor);
-            yaw = upYaw + round;
-            pitch = upPitch * Mathf.Cos(round * Mathf.Deg2Rad);
-            return TigerDoes.EatTop;
+            Is(TigerDoes.EatTop, top.length);
+            Body(TopSeat(k, s.turn), top, u, out s.m, out s.side, out way, out s.lie);
+            s.yaw = LineYaw(k, LumpRail, false) - way;
+            return s;
         }
 
-        // How far it has slid s seconds into a catch: in at v, braking evenly to a stop `slide` on.
-        public static float Slid(float s, float v, float slide)
+        static void Running(int k, ref TigerState s, bool up)
         {
-            float stop = 2f * slide / v;
-            if (s >= stop) return slide;
-            return v * s - v * v / (4f * slide) * s * s;
+            var track = TrackOf(k, s.turn, up);
+            s.runs = track.All;
+            s.run = RunShare(up ? UpTime[k] : DownTime[k], s.age) * s.runs;
+            s.m = track.Out(s.run);
+            s.side = track.Side(s.m);
+            s.yaw = YawOf(TrackWay(k, track, up, s.m));
         }
 
-        // Its yaw and pitch at r on this turn's run, from the strayed track (its heading and the ground along it).
-        static void RunPose(int k, long turn, bool up, float r, out float side, out float yaw, out float pitch)
+        // Where it stands: the ground under its middle, its yaw, its pitch (head down the slope: +) and its roll with the ground
+        // (its right side higher: +).
+        public static Vector3 TigerStands(int k, in TigerState s, out float pitch, out float roll)
         {
-            side = TigerSway(k, turn, up, r);
-            float r0 = r - .1f, r1 = r + .1f;
-            Along(TigerAt(k, r0, TigerSway(k, turn, up, r0)), TigerAt(k, r1, TigerSway(k, turn, up, r1)), !up, out yaw, out pitch);
-        }
-
-        // ... and where it does not run, on its own line (TigerLine), facing down or up it.
-        static void OwnPose(int k, float r, bool down, out float yaw, out float pitch) =>
-            Along(TigerAt(k, r - .1f, 0f), TigerAt(k, r + .1f, 0f), down, out yaw, out pitch);
-
-        static void Along(Vector3 lo, Vector3 hi, bool down, out float yaw, out float pitch)
-        {
-            yaw = YawOf(down ? lo - hi : hi - lo);
-            float deg = Mathf.Atan2(hi.y - lo.y, new Vector2(hi.x - lo.x, hi.z - lo.z).magnitude) * Mathf.Rad2Deg;
-            pitch = down ? deg : -deg;
-        }
-
-        // Where tiger k's middle is: its radius on its line (TigerLine) and how far off it (Tiger's side: to the line's right
-        // going down), on the ground and `above` it.
-        public static Vector3 TigerAt(int k, float r, float side, float above = 0f)
-        {
-            Vector3 p = TigerLine(k, r);
-            if (side != 0f) p += Ahead(YawOf(TigerLine(k, r - .05f) - TigerLine(k, r + .05f)) + 90f) * side;
-            float b = Bearing(p);
-            p.y = Ground(Radius(p), b < 0f ? b + 360f : b) + above;
+            Vector3 p = LineSpot(k, s.m, s.side), ahead = Level(s.yaw), right = Level(s.yaw + 90f);
+            pitch = Mathf.Atan2(OnGround(p - ahead * .1f).y - OnGround(p + ahead * .1f).y, .2f) * Mathf.Rad2Deg;
+            roll = Mathf.Atan2(OnGround(p + right * .4f).y - OnGround(p - right * .4f).y, .8f) * Mathf.Rad2Deg;
             return p;
         }
 
-        // The lump pulled up from the tiger's mouth s seconds into the run up: at MeatVUp from where its mouth was, never less
-        // than MeatLead ahead of its mouth (the lead growing over the run's first MeatLeadIn), easing to a stop at LumpTop
-        // over the last MeatSettle.
-        static float LumpUp(int k, float s, float r, float yaw, float side)
+        // (as the checks ask for it) its middle's radius on its line and how far off it, its yaw, pitch and lie; its lump's
+        // radius (NaN: the tiger has it).
+        public static TigerDoes Tiger(int k, double t, out float r, out float yaw, out float pitch, out float lie, out float meat, out float side,
+                                      out float age, out float length)
         {
-            Vector3 mouth = TigerAt(k, r, side) + Ahead(yaw) * TigNose;
-            float x = Mathf.Max(TigStop + TigNose + s * MeatVUp, Radius(mouth) + MeatLead * Ease(s / MeatLeadIn));
-            float knee = LumpTop - MeatSettle;
-            return x <= knee ? x : LumpTop - MeatSettle * Mathf.Exp(-(x - knee) / MeatSettle);
+            var s = TigerNow(k, t);
+            r = LineR(k, s.m); side = s.side; yaw = s.yaw; lie = s.lie; age = s.age; length = s.length;
+            TigerStands(k, s, out pitch, out _);
+            var lump = TigerLump(k, s);
+            meat = lump.held > 0f ? float.NaN : LineR(k, lump.m);
+            return s.does;
         }
 
-        public static bool Running(TigerDoes d) => d == TigerDoes.Down || d == TigerDoes.Catch || d == TigerDoes.Up || d == TigerDoes.CatchTop;
+        public static Vector3 TigerAt(int k, float r, float side, float above = 0f) => LineSpot(k, LineOut(k, r), side, above);
 
-        // Which turn of tiger k this is, and which half (0 down, 1 up): one knock per actor per half.
-        public static long TigerRun(int k, double t, TigerDoes d) =>
-            TigerTurn(k, t) * 2 + (d == TigerDoes.TurnRail || d == TigerDoes.Up || d == TigerDoes.CatchTop || d == TigerDoes.EatTop ? 1 : 0);
+        // ---- its lump: metres out along the line, off it and over the ground; its bone's yaw and rise; how much it is the teeth's
+        // (0 .. 1).
+        public struct LumpState { public float m, side, up, yaw, rise, held; }
+
+        public static LumpState TigerLump(int k, in TigerState s)
+        {
+            float down = LineYaw(k, LumpRail, true);
+            switch (s.does)
+            {
+                case TigerDoes.EatRail:
+                {
+                    var seat = RailSeat(k, s.turn);
+                    var move = RailOf(s);
+                    if (s.at < move.letGo) return Carried(seat, move, s.at, down);
+                    return PulledOut(k, s, s.at - move.letGo);
+                }
+                case TigerDoes.Up: return PulledOut(k, s, RailOf(s).length - RailOf(s).letGo + s.age);
+                case TigerDoes.EatTop: return Carried(TopSeat(k, s.turn), TigerMoves.Top, s.at, down + 180f);
+            }
+            // let down from where the tiger laid it: slower at both ends, onto its line, its bone round to trail behind
+            float t = s.age;
+            if (s.does != TigerDoes.Wiggle) t += TigWiggleOf[k] + TigerBeat(k, s.turn);
+            if (s.does == TigerDoes.Down) t += TigerMoves.Spring.length;
+            var from = Carried(TopSeat(k, s.turn - 1), TigerMoves.Top, TigerMoves.Top.length, down + 180f);
+            float all = from.m, gone = Slid(t, all), trail = down + 180f, there = trail - RailSeat(k, s.turn).way;
+            from.m = all - gone;
+            from.side *= 1f - Ease(gone / 4f);
+            from.yaw = Mathf.LerpAngle(Mathf.LerpAngle(from.yaw, trail, Ease(gone / 2.5f)), there, Ease((gone - (all - 2.5f)) / 2.5f));
+            from.up = LumpHigh;
+            from.rise = 0f;
+            from.held = 0f;
+            return from;
+        }
+
+        // How far the lump has slid t seconds after it is let go down a line `all` long: up to LumpV and to a stop again at LumpA.
+        static float Slid(float t, float all)
+        {
+            float v = Mathf.Min(LumpV, Mathf.Sqrt(all * LumpA)), ramp = v / LumpA, level = all / v - ramp;
+            if (t <= 0f) return 0f;
+            if (t < ramp) return .5f * LumpA * t * t;
+            if (t < ramp + level) return .5f * v * ramp + v * (t - ramp);
+            float left = Mathf.Max(0f, 2f * ramp + level - t);
+            return all - .5f * LumpA * left * left;
+        }
+
+        static LumpState Carried(in Seat seat, TigerMove move, float at, float straight)
+        {
+            LumpState l;
+            Put(seat, Row(move.lump, 5, 0, at), Row(move.lump, 5, 1, at), Row(move.lump, 5, 3, at), out l.m, out l.side, out float way);
+            l.up = Row(move.lump, 5, 2, at);
+            l.yaw = straight - way;
+            l.rise = Row(move.lump, 5, 4, at);
+            l.held = Mathf.Clamp01((at - move.bite) / .07f) * (at >= move.letGo ? Mathf.Clamp01(1f - (at - move.letGo) / .1f) : 1f);
+            return l;
+        }
+
+        // Out of its mouth: from where it held it as it leapt, on ahead, down to the ground and onto the line, the bone
+        // round to trail behind; to a stop at LumpTop before the tiger is there.
+        static LumpState PulledOut(int k, in TigerState s, float t)
+        {
+            var move = RailOf(s);
+            float at = move.letGo, hand = s.other ? -1f : 1f;
+            float x = Row(move.lump, 5, 0, at) - Row(move.body, 4, 0, at), y = Row(move.lump, 5, 1, at) - Row(move.body, 4, 1, at), a = Row(move.body, 4, 2, at) * Mathf.Deg2Rad;
+            float left = (x * Mathf.Cos(a) + y * Mathf.Sin(a)) * hand, ahead = -(-x * Mathf.Sin(a) + y * Mathf.Cos(a));
+            float bone = Mathf.DeltaAngle(0f, Row(move.lump, 5, 3, at) - Row(move.body, 4, 2, at));
+            if (bone < -90f) bone += 360f;
+            ahead += LumpLead * Ease(t / .85f);
+            left *= 1f - Ease(t / .5f);
+            float d = (s.yaw - LineYaw(k, LumpRail, false)) * Mathf.Deg2Rad, cos = Mathf.Cos(d), sin = Mathf.Sin(d);
+            LumpState l;
+            l.m = s.m + ahead * cos + left * sin;
+            l.side = (s.side - ahead * sin + left * cos) * (1f - Ease((t - .05f) / .9f));
+            float stop = LineOut(k, LumpTop), over = l.m - (stop - LumpStop);
+            if (over > 0f) l.m = over < 2f * LumpStop ? stop - LumpStop + over - over * over / (4f * LumpStop) : stop;
+            float fall = 1f - Ease(t / .36f);
+            l.up = LumpHigh + (Row(move.lump, 5, 2, at) - LumpHigh) * fall;
+            l.yaw = s.yaw - Mathf.Lerp(bone, 180f, Ease(t / .45f)) * hand;
+            l.rise = Row(move.lump, 5, 4, at) * fall;
+            l.held = Mathf.Clamp01(1f - t / .1f);
+            return l;
+        }
+
+        // The lump in the section's frame: its middle, and its turn (its bone along x) - lying, along the ground.
+        public static Vector3 LumpAt(int k, in LumpState l, out Quaternion turn)
+        {
+            Vector3 p = LineSpot(k, l.m, l.side), way = Level(l.yaw);
+            float lying = 1f - Ease((l.up - LumpHigh) / .15f), slope = Mathf.Atan2(OnGround(p + way * .3f).y - OnGround(p - way * .3f).y, .6f) * lying;
+            float e = l.rise * Mathf.Deg2Rad + slope;
+            Vector3 x = way * Mathf.Cos(e) + Vector3.up * Mathf.Sin(e), y = Vector3.up * Mathf.Cos(e) - way * Mathf.Sin(e);
+            turn = Quaternion.LookRotation(Vector3.Cross(x, y), y);
+            return p + Vector3.up * l.up;
+        }
+
+        // Is it running: it bowls over whoever it meets. Is it turning round at the rail: it shoves them.
+        public static bool Running(in TigerState s)
+        {
+            switch (s.does)
+            {
+                case TigerDoes.Down: case TigerDoes.Up: return true;
+                case TigerDoes.Spring: return s.at > .16f;
+                case TigerDoes.EatRail: return s.at < .22f || s.at > RailOf(s).turnTo;
+                case TigerDoes.EatTop: return s.at < .22f;
+                default: return false;
+            }
+        }
+        public static bool Turning(in TigerState s) => s.does == TigerDoes.EatRail && s.at >= RailOf(s).turnFrom && s.at <= RailOf(s).turnTo;
+
+        // Which turn of tiger k this is, and which half (0 down, 1 from its turn at the rail up): one knock per actor per half.
+        public static long TigerRun(in TigerState s) =>
+            s.turn * 2 + (s.does == TigerDoes.Up || s.does == TigerDoes.EatTop || s.does == TigerDoes.EatRail && s.at >= RailOf(s).turnFrom ? 1 : 0);
     }
 }

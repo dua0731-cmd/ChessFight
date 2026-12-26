@@ -19,7 +19,8 @@ Shader "ChessFight/Royal Ice Pond Avalanche"
     #include "IP_SlideCommon.hlsl"
     TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
     TEXTURE2D(_BumpMap); SAMPLER(sampler_BumpMap);
-    Texture2D<float4> _FieldNow;
+    Texture2D<float4> _FieldNow, _Grain;
+    SamplerState snow_trilinear_repeat_sampler;
     CBUFFER_START(UnityPerMaterial)
         float4 _BaseMap_ST, _BumpMap_ST;
         half4 _BaseColor, _Hollow;
@@ -135,15 +136,19 @@ Shader "ChessFight/Royal Ice Pond Avalanche"
                 if (falling) uv = i.mat.xy;
                 else if (D > 0) { int k = s < 0.5 * (_SlideLane.y + _SlideLane.z) ? 0 : 1; uv.y += SlideD(k == 0 ? _SlideU.x : _SlideU.y); }
                 if (!falling) uv.y += f.x * 0.6;                                  // (its steep faces have grain too)
+                // 12-25: the cut under its edge (the skirt) took one line of the snow all the way down and read as corrugated
+                // sheet: there it is laid along the edge (s or r, the other stays) and up it
+                if (i.v.y < -0.01) uv = float2(s + r, i.os.y);
                 half3 base = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv * _BaseMap_ST.xy).rgb * _BaseColor.rgb;
                 half3 nt = UnpackNormal(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, uv * _BumpMap_ST.xy * 2));
                 float seen = distance(_WorldSpaceCameraPos, i.ws), px = seen * 2.0 / abs(UNITY_MATRIX_P._m11) / _ScreenParams.y;
                 float2x2 turn = float2x2(0.8, 0.6, -0.6, 0.8);
                 float2 ua = mul(turn, uv) * 17, ub = mul(turn, ua) * 2.17 + 7;
                 float ka = saturate(1.4 - px * 17 * 1.6), kb = saturate(1.4 - px * 37 * 1.6) * 0.5;
-                float a0 = SnowNoise(ua) * ka + SnowNoise(ub) * kb;
-                float2 crumb = float2(SnowNoise(ua + float2(0.35, 0)) * ka + SnowNoise(ub + float2(0.76, 0)) * kb - a0,
-                                      SnowNoise(ua + float2(0, 0.35)) * ka + SnowNoise(ub + float2(0, 0.76)) * kb - a0);
+                // (12-26: read from a tile, IP_Slide.compute "Grain": worked out here it was eight noises a pixel. The finer
+                // octave's step was 0.76 of a cell for the tile's 0.35: twice as steep)
+                float2 crumb = _Grain.Sample(snow_trilinear_repeat_sampler, ua / 64).gb * ka
+                             + _Grain.Sample(snow_trilinear_repeat_sampler, ub / 64).gb * (kb * 1.75);
                 float rough = falling ? 1.5 : 0.20 + 1.5 * saturate(f.z * 0.4) + 0.25 * f.w;
                 float3 along = TransformObjectToWorldDir(float3(a2.x, 0, a2.y)), out_ = TransformObjectToWorldDir(float3(o2.x, 0, o2.y));
                 n = normalize(n - (along * (crumb.x * rough - nt.x * 0.4) + out_ * (crumb.y * rough - nt.y * 0.4)));

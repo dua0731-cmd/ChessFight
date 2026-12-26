@@ -1,5 +1,5 @@
 // R1120 12-22 - the ice saws (RoyalIcePondSaws.cs): the clock's functions the strip's ice (IP_SawStrip.shader) and the chips
-// (IP_SawChips.compute) share. The same as RoyalIcePondTimes.SincePass / StripOpen: a picture that shows the judgment.
+// (IP_SawChips.compute) share. The same as RoyalIcePondTimes.StripOpen: a picture that shows the judgment.
 // The rail's frame: x across (metres from the cut), y up from the ice's top, z out along the rail.
 #ifndef IP_SAW_COMMON_INCLUDED
 #define IP_SAW_COMMON_INCLUDED

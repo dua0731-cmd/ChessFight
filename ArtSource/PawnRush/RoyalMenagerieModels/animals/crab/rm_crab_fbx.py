@@ -1,4 +1,5 @@
-"""rm_crab_fbx.py - read the crab's FBX and swap clips in it, leaving every other byte of data as it is (R1121, 12-22).
+"""rm_crab_fbx.py - read the crab's FBX and swap clips (or, since 12-26, the skin) in it, leaving every other byte of data
+as it is (R1121, 12-22).
 
 The crab's rig file (rm_anim_crab.blend) is not on every PC, and a file imported into Blender and exported again comes
 back with its normals and weights a little moved. Nothing but the animation has to change when a clip is added or taken
@@ -301,6 +302,55 @@ class CrabFile:
         enc, turn = self._encoder()
         out = enc.FBXElem(b"")
         for e in tree: out.elems.append(turn(e))
+        enc.write(path, out, self.version)
+
+
+    def reskin(self, path, v, f, m, w, n):
+        """Write the file at `path` with another skin on the same bones: vertices v (rig's frame, metres), triangles f, a
+        material slot for each (the file's own order), weights w ({bone: share} a vertex, 4 at most), a normal n for each
+        vertex. Names, slots, bones, bind pose and clips stay as they are; a bone left without a vertex is refused, for
+        Unity would drop it from the skin and the clips would miss it."""
+        E = self.parse.FBXElem
+        v, f, n = np.asarray(v, dtype=float), np.asarray(f, dtype=np.int32), np.asarray(n, dtype=float)
+        shares = {}
+        for i, x in enumerate(w):
+            x = sorted(((k, b) for b, k in x.items() if k > 1e-4), reverse=True)[:4]
+            total = sum(k for k, _ in x)
+            for k, b in x: shares.setdefault(b, []).append((i, k / total))
+        poly = f.copy()
+        poly[:, 2] = ~poly[:, 2]
+        flat, seen, edges = f.ravel(), set(), []
+        for i in range(len(flat)):
+            j = i + 1 if i % 3 < 2 else i - 2
+            e = (min(flat[i], flat[j]), max(flat[i], flat[j]))
+            if e not in seen:
+                seen.add(e)
+                edges.append(i)
+        code = array.array("i").typecode
+        put = {b"Vertices": array.array("d", v.ravel().tolist()), b"PolygonVertexIndex": array.array(code, poly.ravel().tolist()),
+               b"Edges": array.array(code, edges), b"Normals": array.array("d", n.ravel().tolist()), b"NormalsIndex": array.array(code, flat.tolist()),
+               b"Materials": array.array(code, np.asarray(m, dtype=np.int32).tolist()), b"Smoothing": array.array(code, [1] * len(f))}
+
+        def changed(e):
+            if e.id in put and len(e.props) == 1 and isinstance(e.props[0], array.array): return E(e.id, [put[e.id]], e.props_type, [])
+            return E(e.id, e.props, e.props_type, [changed(c) for c in e.elems])
+        bone_of = {}
+        for e in self.objects:
+            if e.id == b"Deformer" and e.props[2] == b"Cluster":
+                bone_of[e.props[0]] = [self.model_name[c] for _, c, _ in self.down.get(e.props[0], ()) if c in self.model_name][0]
+        lost = [b for e, b in bone_of.items() if b not in shares and any(c.id == b"Indexes" for c in self.by_id[e].elems)]
+        if lost or set(shares) - set(bone_of.values()): raise SystemExit("bones and skin do not match: %s %s" % (lost, set(shares) - set(bone_of.values())))
+        objects = []
+        for e in self.objects:
+            if e.id == b"Geometry": e = changed(e)
+            elif e.props[0] in bone_of and bone_of[e.props[0]] in shares:
+                s = shares[bone_of[e.props[0]]]
+                new = {b"Indexes": array.array(code, [i for i, _ in s]), b"Weights": array.array("d", [k for _, k in s])}
+                e = E(e.id, e.props, e.props_type, [E(c.id, [new[c.id]], c.props_type, []) if c.id in new else c for c in e.elems])
+            objects.append(e)
+        enc, turn = self._encoder()
+        out = enc.FBXElem(b"")
+        for e in self.root.elems: out.elems.append(turn(E(e.id, e.props, e.props_type, objects if e.id == b"Objects" else e.elems)))
         enc.write(path, out, self.version)
 
 

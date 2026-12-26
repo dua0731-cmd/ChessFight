@@ -12,7 +12,7 @@ namespace ChessFight.PawnRush
     // catching frames, gold or dark as their grey bars are painted.
     //
     // Kept grey on purpose: the lights and their ends, the frames' tip lamps, the signs, the way's
-    // arrows (the user's staging and light stages) and the crown (the user's own model comes there).
+    // arrows (the user's staging and light stages).
     public sealed partial class RoyalJewelWorkshopDressing
     {
         static readonly Hang[] Building =
@@ -31,6 +31,8 @@ namespace ChessFight.PawnRush
                 covers = new[] { "JW yard (*", "JW entry apron", "JW apron rail", "JW the yard's big grindstone", "JW yard parapet*" },
                 off = new[] { "JW dust pit 1 (ground)", "JW dust pit 2 (ground)", "JW dust pit 1 stones (pictures)", "JW dust pit 2 stones (pictures)", "JW raw-stone heap*", "JW yard (pictures)" },
             },
+            // what lies in the bins (jw_bins.py, 12-25): drifts of jewel dust, a few groups of stones, the dividers, the glass front
+            new Hang { zone = "Static", model = "JW_Gems", casts = new[] { "gems small", "bin dividers" } },
             new Hang
             {
                 zone = "Static", model = "JW_Lofts", casts = new[] { "lofts small", "stand tower" },
@@ -55,6 +57,8 @@ namespace ChessFight.PawnRush
                               // which draws a piece that was left to its shadow again - over the model's own mirror
                               "JW mirror glass" },
             },
+            // the user's own crown (Tripo, made clean in jw_crown.py, 12-26)
+            new Hang { zone = "Static", model = "JW_Crown", off = new[] { "JW the crown (picture)" }, casts = new[] { "crown", "JW_Crown" } },
             new Hang { zone = "Static", model = "JW_Dressing", off = new[] { RoyalJewelWorkshopBuilder.PropName + "*" } },
         };
 
@@ -65,6 +69,8 @@ namespace ChessFight.PawnRush
         {
             Mover("JW_Sieve", "JW sieve 1-1"), Mover("JW_Sieve", "JW sieve 1-2"), Mover("JW_Sieve", "JW sieve 1-3"), Mover("JW_Sieve", "JW sieve 1-4"),
             Mover("JW_Sieve", "JW sieve 1-5", -1, null, "JW sieve bed", "JW sieve mesh", "JW sieve rope"),
+            Mover("JW_SieveChains", "JW sieve 1-1"), Mover("JW_SieveChains", "JW sieve 1-2"), Mover("JW_SieveChains", "JW sieve 1-3"),
+            Mover("JW_SieveChains", "JW sieve 1-4"), Mover("JW_SieveChains", "JW sieve 1-5"),
             Mover("JW_SieveStones1", "JW sieve 1-1"), Mover("JW_SieveStones2", "JW sieve 1-2"), Mover("JW_SieveStones3", "JW sieve 1-3"),
             Mover("JW_SieveStones4", "JW sieve 1-4"), Mover("JW_SieveStones5", "JW sieve 1-5"),
             Mover("JW_ClawTrolley", "JW claw trolley", -1, null, "JW claw trolley", "JW claw rope"),
@@ -248,11 +254,5 @@ namespace ChessFight.PawnRush
                     Paint(f);
                 }
         }
-
-        // The grey crown over the model's plumper cushion, until the user's own crown comes.
-        static readonly Action<RoyalJewelWorkshopDressing> CrownUp = d =>
-        {
-            foreach (var crown in d.FindAll("JW the crown (picture)")) crown.localPosition += Vector3.up * .09f;
-        };
     }
 }

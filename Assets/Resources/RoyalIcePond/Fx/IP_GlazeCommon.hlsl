@@ -22,9 +22,14 @@ float3 GCells(float2 p)
     }
     return float3(sqrt(best), sqrt(second), id);
 }
-// metres behind the wave's front (< 0: it has not come yet); seconds since the sand came
-float Behind(float2 p) { return _Glaze.x * _Glaze.y - p.y - (GN(float2(p.x * 1.7, 3)) - 0.5) * 0.30; }
-float Grit(float d) { return _Glaze.x - _Glaze.z - d / _Glaze.w; }
+// metres behind the wave's front (< 0: it has not come yet); seconds since the sand came. The slush comes from the right and the
+// sand from the left (12-25), so each front runs a hand ahead on its own side and as much behind on the other.
+float Behind(float2 p) { return _Glaze.x * _Glaze.y - p.y - (GN(float2(p.x * 1.7, 3)) - 0.5) * 0.30 + 0.06 * p.x; }
+float Grit(float2 p)
+{
+    float ragged = (GN(float2(p.x * 2.3, 9)) - 0.5) * 0.034 + (GN(p * float2(9, 6)) - 0.5) * 0.020;
+    return _Glaze.x - _Glaze.z - p.y / _Glaze.w - 0.012 * p.x + ragged;
+}
 // how far a spot has frozen, 0 - 1, out of scattered seeds
 float Frozen(float m, float seed) { return saturate((m / _Glaze.y - 0.22 - 0.30 * seed) / 0.55); }
 
@@ -48,13 +53,23 @@ float WaveTop(float2 p, float m)
     return crest * smoothstep(-0.02, 0.30, m) * exp(-back * 1.9) * (1 - 0.35 * smoothstep(1.5, 2.0, abs(p.x)))
          + 0.030 * exp(-back * 0.7) * sin(back * 9 - _Glaze.x * 5 + p.x * 1.6) * smoothstep(0.1, 0.8, m);
 }
-float SandTop(float2 p, float age) { return 0.012 + 0.018 * GN(p * 1.7) + 0.05 * exp(-age * 5); }
+// The sand (12-25, "모래가 덮히는 연출"): it comes on as a bank a hand's breadth and more high that rolls over the ice, higher on the
+// cart's side, and leaves a thick cover that settles; grains one by one slip off the deck's two edges.
+float SandTop(float2 p, float age)
+{
+    float m = age * _Glaze.w, rim = 1 - 0.75 * smoothstep(1.45, 1.95, abs(p.x));
+    float lumps = 0.60 + 0.34 * GN(float2(p.x * 1.5 + 3, p.y * 0.8)) + 0.26 * GN(p * float2(4.6, 3.7)) + 0.12 * GN(p * 11);
+    float bank = 0.235 * lumps * (1 - 0.17 * p.x) * smoothstep(-0.02, 0.40, m) * exp(-max(m - 0.40, 0) * 0.60);
+    float lie = 0.012 + 0.024 * GN(p * 1.7) + 0.034 * exp(-age * 0.75) * (0.6 + 0.8 * GN(p * 2.9 + 7)) + 0.045 * exp(-(p.x + 2) * 2.2) * exp(-age * 0.25);
+    return (bank + lie * smoothstep(0, 0.20, m)) * rim;
+}
+float SandAge(float2 p) { float g = Grit(p); return g > 0 ? g : _Glaze.x + _Deck.z - _Glaze.z - p.y / _Glaze.w; }
 
 float Top(float2 p)
 {
-    float m = Behind(p), g = Grit(p.y);
-    if (m < 0) return SandTop(p, 3);
-    if (g > 0) return SandTop(p, g);
+    float m = Behind(p), g = Grit(p);
+    if (m < 0) return SandTop(p, SandAge(p));
+    if (g > 0) return max(SandTop(p, g), 0.030 * (0.8 + 0.4 * GN(p * 2.1)) * (1 - smoothstep(0, 0.05, g)));      // it climbs the ice
     float set = saturate(m / _Glaze.y / 1.1 - 0.35);
     return 0.018 * smoothstep(0, 0.2, m) + WaveTop(p, m) * (1 - set) + 0.030 * set * (0.8 + 0.4 * GN(p * 2.1));
 }

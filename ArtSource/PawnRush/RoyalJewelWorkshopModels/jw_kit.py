@@ -42,6 +42,8 @@ SLOTS = {
     "whetstone": ("JW_Whetstone", "#D5D3D4", 0, .88), "crystal": ("JW_Crystal", "#B3809E", 0, .3), "ruby": ("JW_Ruby", "#7B071A", 0, .1),
     "slab": ("JW_Marble", "#DDDEDF", 0, .28), "carpet": ("JW_Velvet", "#62020B", 0, .92),      # the same tiles, laid larger on big faces
     "water": ("JW_Water", "#9BCCC7", 0, .05), "dust": ("JW_GemDust", "#D3C3C4", 0, .45), "velvet": ("JW_Velvet", "#62020B", 0, .92),
+    "lamp": (None, "#FFF1D2", 0, .3), "sunstone": ("JW_Diamond", "#FFF6E4", 0, .08),      # lit from within: the pit's lamps, the stones the light comes in by
+    "sand": ("JW_GemDust", "#D3C3C4", 0, .5),                 # the bins' drifts: the dust times the mesh's own colours (jw_bins.py)
     "amethyst": ("JW_Amethyst", "#7A34AE", 0, .1), "sapphire": ("JW_Sapphire", "#2550A8", 0, .1), "emerald": ("JW_Emerald", "#1A7F4C", 0, .1),
     "diamond": ("JW_Diamond", "#E4E9F0", 0, .08), "rose": ("JW_RoseGem", "#E48BA8", 0, .1), "aqua": ("JW_AquaGem", "#66BDCF", 0, .1),
     "prism": ("JW_Prism", "#E2EDF6", 0, .05),
@@ -51,13 +53,13 @@ SLOTS = {
     "mesh": ("JW_Mesh", "#A89F8A", .8, .45),
     # plain: no tile
     "glass": (None, "#DDEBF2", 0, .03), "mirror": (None, "#D5DBE2", 1, .06), "dark": (None, "#2A2623", .3, .6),
-    "green": (None, "#1F8A56", 0, .3), "red": (None, "#A3262C", 0, .3), "sky": (None, "#7DB6EE", 0, 1),
+    "green": (None, "#1F8A56", 0, .3), "red": (None, "#A3262C", 0, .3), "pearl": (None, "#CFC5BA", 0, .18), "crowngold": (None, "#FFB81C", 1, .26), "crownvelvet": (None, "#8C0A12", 0, .9), "sky": (None, "#7DB6EE", 0, 1),
 }
 METAL = {"brass", "gold", "steel", "sawsteel"}
 # the metal tiles carry a painted highlight band across the brushing: along the brushing (u) they are stretched, so a bar
 # shows one slow sheen and not a stripe every .8 m
 # cut stones: each facet shows one small patch of the tile (its own place), so the facets read and not the painted ones
-FACET = {"amethyst": .10, "sapphire": .10, "emerald": .10, "ruby": .10, "diamond": .10, "rose": .10, "aqua": .16, "prism": .07,
+FACET = {"amethyst": .10, "sapphire": .10, "emerald": .10, "ruby": .10, "diamond": .10, "sunstone": .10, "rose": .10, "aqua": .16, "prism": .07,
          "raw_rose": .42, "raw_amethyst": .42, "raw_aqua": .42, "raw_clear": .42, "raw_citrine": .42}
 METAL_UV = {"brass": (.10, .9, .16), "steel": (.10, .9, .12), "sawsteel": (.12, .9, .16), "gold": (.5, .5, .0), "velvet": (.38, .38, .1), "slab": (.36, .36, .0), "carpet": (.16, .16, .0)}
 TINT = {"water": (.22, .66, .68)}             # the tile's tint in the material (the concept's deep teal)
@@ -126,6 +128,12 @@ def preview_materials():
             mul = nt.nodes.new("ShaderNodeMixRGB")
             mul.blend_type, mul.inputs[0].default_value, mul.inputs[2].default_value = "MULTIPLY", 1, (*TINT[name], 1)
             nt.links.new(a.outputs["Color"], mul.inputs[1])
+            nt.links.new(mul.outputs[0], p.inputs["Base Color"])
+        elif name == "sand":
+            mul, own = nt.nodes.new("ShaderNodeMixRGB"), nt.nodes.new("ShaderNodeVertexColor")
+            mul.blend_type, mul.inputs[0].default_value, own.layer_name = "MULTIPLY", 1, "Col"
+            nt.links.new(a.outputs["Color"], mul.inputs[1])
+            nt.links.new(own.outputs["Color"], mul.inputs[2])
             nt.links.new(mul.outputs[0], p.inputs["Base Color"])
         else:
             nt.links.new(a.outputs["Color"], p.inputs["Base Color"])

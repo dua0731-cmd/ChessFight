@@ -387,8 +387,8 @@ namespace ChessFight.PawnRush
                 if (!Close(at)) continue;
                 if (u >= saw && u < back - CartLead)
                 {
-                    // the blade (its axis across) bites the stone's east end; what it throws goes west over the stone's top and off its sides
-                    Vector3 bite = new Vector3(B.HallX1 - 1.75f, B.SawY + T.CartStoneTop + .35f, z);
+                    // the blade stands in the stone's east end, its teeth going west and down: what it throws leaves the cut's top
+                    Vector3 bite = new Vector3(B.HallX1 - 1f, B.SawY + 2.65f, z);
                     for (int i = Due(ref f.sparkDebt, 70f, dt); i > 0; i--)
                         Spark(bite + new Vector3(Random.Range(-.1f, .4f), 0f, Random.Range(-.08f, .08f)), new Vector3(-Random.Range(1.5f, 6f), Random.Range(.4f, 3.4f), Random.Range(-2.6f, 2.6f)), 1f, .06f);
                     for (int i = Due(ref f.dustDebt, 7f, dt); i > 0; i--)

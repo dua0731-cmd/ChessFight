@@ -117,8 +117,8 @@ namespace ChessFight.PawnRush
                 float top = T.BridgeY(r) - .6f, bottom = T.WaterY - 1f;
                 Picture(at, "IP bridge pier", OnRadius(T.BridgeA, r, 0f, (top + bottom) * .5f), V(T.BridgeW - .4f, top - bottom, 1.2f), Stone, Radial(T.BridgeA));
             }
-            // The glaze (GlazeBridge at its foot on the bridge's middle line, local z up the bridge): a patch a metre, the rails
-            // beside the deck and the two carts on them.
+            // The glaze (GlazeBridge at its foot on the bridge's middle line, local z up the bridge): a patch a metre, a rail
+            // beside each edge of the deck and the cart on it (the user, 12-25: the ice on the right, the sand on the left).
             var glaze = new GameObject("IP glaze (sprinkler and sand cart)");
             glaze.transform.SetParent(at, false);
             glaze.transform.localPosition = T.P(T.GlazeR0, T.BridgeA, T.GlazeY0);
@@ -132,7 +132,7 @@ namespace ChessFight.PawnRush
                 patches[k] = Picture(g, "IP glaze", V(0f, rise * z / len + .03f, z), V(T.BridgeW - .2f, .03f, 1.02f), Glaze, Quaternion.Euler(-pitch, 0f, 0f))
                     .GetComponent<Renderer>();
             }
-            foreach (float x in new[] { T.BridgeW * .5f + .55f, T.BridgeW * .5f + 1.35f })
+            foreach (float x in new[] { T.CartRail, -T.CartRail })
                 Picture(g, "IP glaze cart rail", V(x, rise * .5f + .02f, len * .5f), V(.12f, .08f, slant + 1f), Iron, Quaternion.Euler(-pitch, 0f, 0f));
             var spray = new GameObject("IP sprinkler cart").transform;
             spray.SetParent(g, false);
@@ -142,7 +142,23 @@ namespace ChessFight.PawnRush
             sand.SetParent(g, false);
             Picture(sand, "IP sand cart", V(0f, .35f, 0f), V(.7f, .7f, .9f), Wood);
             Picture(sand, "IP sand cart's load", V(0f, .78f, 0f), V(.6f, .25f, .8f), Sand);
-            glaze.AddComponent<GlazeBridge>().Configure(patches, spray, sand, rise);
+            // Their moving parts, no grey box of their own (ip_z3_glaze.py PIVOTS, in the carts' frames): the flap over the
+            // sprinkler's mouth, the tipping hopper with its gate and load, the disc that slings the sand.
+            Transform Part(Transform on, string name, Vector3 pivot)
+            {
+                var part = new GameObject(name).transform;
+                part.SetParent(on, false);
+                part.localPosition = pivot;
+                return part;
+            }
+            var flap = Part(spray, "IP sprinkler flap", V(-.642f, .644f, -.130f));
+            var hopper = Part(sand, "IP sand hopper", V(0f, .698f, -.140f));
+            var gate = Part(hopper, "IP sand gate", V(.229f, -.046f, 0f));
+            var load = Part(hopper, "IP sand load", V(0f, -.03f, 0f));
+            var disc = Part(sand, "IP sand disc", V(.515f, .225f, -.057f));
+            var bridge = glaze.AddComponent<GlazeBridge>();
+            bridge.Configure(patches, spray, sand, rise);
+            bridge.ConfigureParts(flap, hopper, gate, load, disc, pitch);
         }
 
         // ------------------------------------------------------------------ the east bank's stone strip
@@ -166,7 +182,7 @@ namespace ChessFight.PawnRush
             Sector(at, "IP ice house end wall (south-east)", T.StripR0, T.StripR1, a0 - end, a0, low, top, Look.NoClimb, YardKit.Solid.NoClimb);
             Sector(at, "IP ice house end wall (north-west)", T.StripR0, T.StripR1, a1, a1 + end, low, top, Look.NoClimb, YardKit.Solid.NoClimb);
             // The tank (the user 12-20, "가 안: 얼음물": no chute carrying the fallen out): ice water 4 m under the mats with
-            // blocks floating in it; the water's kill volume is in Course (1.5 s, like the pond's).
+            // blocks floating in it; a picture only since 12-25 (Course: nobody can fall in).
             FloorSector(at, "IP ice house tank floor", T.StripR0 + .5f, T.StripR1 - .5f, a0, a1, T.TankFloorY, .4f, Look.NoClimb);
             Sector(at, "IP ice house tank water", T.StripR0 + .5f, T.StripR1 - .5f, a0, a1, T.TankY - .05f, T.TankY, YardKit.Water, YardKit.Solid.None);
             for (int k = 0; k < 4; k++)

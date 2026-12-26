@@ -4,6 +4,7 @@
 #ifndef JEWEL_ENV_INCLUDED
 #define JEWEL_ENV_INCLUDED
 #include "../JewelLight.hlsl"
+#include "../JewelSun.hlsl"
 
 float4x4 _JWToHall;         // world -> the hall's frame
 float4 _JWHallLo, _JWHallHi, _JWOpen;   // its corners; the opening (x0, x1, z0, z1)
@@ -23,7 +24,7 @@ half3 JW_HallSeen(float3 posWS, float3 dirWS, float floorY)
     float3 t3 = (lim - from) / (abs(R) < 1e-4 ? 1e-4 : R);
     float far = min(t3.x, min(t3.y, t3.z));
     float3 at = from + R * far;
-    half3 c = half3(0.155, 0.105, 0.098) * (0.55 + 0.75 * saturate((at.y + 2) / 34)) * (0.55 + air);
+    half3 c = lerp(half3(0.155, 0.105, 0.098), half3(0.225, 0.190, 0.155), _JWSunOn) * (0.55 + 0.75 * saturate((at.y + 2) / 34)) * (0.55 + air);
     if (far == t3.y)
     {
         if (R.y > 0)

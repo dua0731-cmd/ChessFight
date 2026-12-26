@@ -2883,6 +2883,7 @@ namespace ChessFight.RagdollLab
             Quaternion footL = Quaternion.Euler(0.8f * legAmp * s, 0f, 0f);
             Quaternion footR = Quaternion.Euler(-0.8f * ampR * s, 0f, 0f);
             PawnRushFootRoll(s, speedN, ref footL, ref footR);   // Pawn Rush only: heel down in front, toes push off behind
+            FloorSlipFeet(air, dt, ref thighL, ref thighR, ref footL, ref footR);   // only on a slippery floor: the feet scrabble (RagdollPawn.FloorSlip.cs)
             PawnRushSlopeLegs(air, ref thighL, ref thighR, ref footL, ref footR);   // Pawn Rush only: legs and soles follow a slope
             // Two different arm actions. The run lets the arms hang beside the body and swings them
             // forward and back like pendulums (lower first, then turn about the body's side-to-side
@@ -3704,6 +3705,14 @@ namespace ChessFight.RagdollLab
             {
                 anchorPos = bodies[0].position;
                 anchorVel = Vector3.zero;
+                // R1123 (12-26): the anchor's body too. A puppet's poses move only anchorPos: the body still stood where the
+                // pawn was simulated last (its start), and its first step brought it here at once - the hips' joint took the
+                // speed of that (4.6 m in one step: a pawn hung from a claw flew off at 85 m/s, 228 m high) as this PC took
+                // the match over. As Teleport sets it.
+                var upright = Quaternion.LookRotation(FlatDir(facing, Vector3.forward));
+                anchor.transform.SetPositionAndRotation(anchorPos, upright);
+                anchor.position = anchorPos;
+                anchor.rotation = upright;
                 Diving = false;
                 State = PawnState.Active;
                 StateFactor = 1f;

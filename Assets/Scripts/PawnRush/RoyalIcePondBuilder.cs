@@ -218,6 +218,8 @@ namespace ChessFight.PawnRush
 
         // ------------------------------------------------------------------ ① the entry yard, the sled hill and the chute
 
+        public const float YardWallY = 7.1f;                 // the top of the walls beside the sled hill (12-26)
+
         static void EntryYard(CourseBuilder b)
         {
             var at = b.Group("IP entry yard");
@@ -263,6 +265,16 @@ namespace ChessFight.PawnRush
             Block(b, "IP sled hill rail (south-east)", RampHalf, HillX, T.HillY, T.HillY + 1.2f, HillZ0, HillZ0 + .2f).transform.SetParent(at, true);
             Block(b, "IP sled hill rail (north-west)", -HillX, -ChuteHalf - .3f, T.HillY, T.HillY + 1.2f, HillZ1 - .2f, HillZ1).transform.SetParent(at, true);
             Block(b, "IP sled hill rail (north-east)", ChuteHalf + .3f, HillX, T.HillY, T.HillY + 1.2f, HillZ1 - .2f, HillZ1).transform.SetParent(at, true);
+            // From the hill's north corners to the cut's walls (12-26, the user's pink lines: "분홍색으로 칠해진 부분 벽으로 막아주고"): behind the
+            // hill there is only the bare edge of the bank. 2.7 m: over a jump (0.87 m) and not held, low enough to see the pond over.
+            foreach (float s in new[] { -1f, 1f })
+            {
+                string which = s < 0f ? "west" : "east";
+                Block(b, "IP yard wall (" + which + ")", Mathf.Min(s * HillX, s * YardX), Mathf.Max(s * HillX, s * YardX),
+                      T.BankY - .5f, YardWallY, HillZ1 - .5f, HillZ1).transform.SetParent(at, true);
+                Block(b, "IP yard wall pier (" + which + ")", Mathf.Min(s * 10.85f, s * 11.65f), Mathf.Max(s * 10.85f, s * 11.65f),
+                      T.BankY - .5f, YardWallY + .75f, HillZ1 - .65f, HillZ1 + .15f).transform.SetParent(at, true);
+            }
 
             // The chute (26°, 3 m) from the gate over the bank wall and the moat onto the ice, with 1.2 m rails as far as the
             // band (none gets on or off it but at its ends) and a trestle under it over the yard.
@@ -382,7 +394,10 @@ namespace ChessFight.PawnRush
                 Vector3 dir = T.Dir(a), across = new Vector3(Mathf.Sin(a * Mathf.Deg2Rad), 0f, -Mathf.Cos(a * Mathf.Deg2Rad));
                 Picture(f, "IP carousel arm", dir * ((T.HubR + T.RArm) * .5f) + V(0f, T.ArmY, 0f), V(.22f, .22f, T.RArm - T.HubR + .3f), Wood, Radial(a));
                 Picture(f, "IP carousel hanger", dir * T.RArm + V(0f, (T.ArmY + T.HandleY) * .5f, 0f), V(.06f, T.ArmY - T.HandleY, .06f), Iron);
-                YardKit.Cylinder(f, "IP carousel handle (held)", dir * T.RArm + V(0f, T.HandleY, 0f), across, T.HandleD, T.HandleL, Look.Climb, YardKit.Solid.GrabOnly);
+                // (the user, 12-25: "회전 손잡이 탈 때 카메라가 불필요 하게 당겨지는 거 고쳐줘": the bar is right by the head of whoever hangs
+                // on it, and the camera took it for a wall. It looks through the bars now; the hub still stops it.)
+                YardKit.Cylinder(f, "IP carousel handle (held)", dir * T.RArm + V(0f, T.HandleY, 0f), across, T.HandleD, T.HandleL, Look.Climb, YardKit.Solid.GrabOnly)
+                       .AddComponent<ChessFight.Game.CameraSeeThrough>();
             }
             // The windmill on the west bank that turns it (pictures; its shaft under the water).
             float baseY = T.BankY + (T.Radius(T.Windmill) - (T.RBank - .3f)) * Mathf.Tan(SlopeDeg * Mathf.Deg2Rad);

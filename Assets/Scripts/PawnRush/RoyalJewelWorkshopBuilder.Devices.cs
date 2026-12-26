@@ -11,7 +11,7 @@ namespace ChessFight.PawnRush
     // LightRides; the notched pedestal, the mirrors and the chain loop parked while LightsFixed), the stone-saw carts, the
     // grindstone row in its water troughs, the polishing arms over lights 2 and 3, and the two prisms with their rings and
     // catching frames (R1123 after the first run, 12-20). What moves is
-    // purple, what cannot be held slate, the one ladder out of each trough orange, a warning red. Their clocks and
+    // purple, what cannot be held slate, a warning red. Their clocks and
     // behaviour are RoyalJewelWorkshopMovers.cs, RoyalJewelWorkshopClaws.cs, RoyalJewelWorkshopRide.cs,
     // RoyalJewelWorkshopArms.cs and RoyalJewelWorkshopPrisms.cs.
     public static partial class RoyalJewelWorkshopBuilder
@@ -262,6 +262,9 @@ namespace ChessFight.PawnRush
 
         // ------------------------------------------------------------------ ③ the stone-saw carts
 
+        // Pictures' measures (jw_a04.py's): half the rails' gauge (under the posts' wheels), the saw's middle before the wall.
+        const float CartGauge = 1.35f, SawIn = .05f;
+
         static void Carts(CourseBuilder b)
         {
             var at = b.Group("JW saws and rails (pictures)");
@@ -270,11 +273,11 @@ namespace ChessFight.PawnRush
             {
                 float z = T.CartZ[c];
                 foreach (float s in new[] { -1f, 1f })
-                    PictureSpan(at, "JW cart rail", V(StripX0, SawY, z + s * .6f - .06f), V(HallX1, SawY + .04f, z + s * .6f + .06f), Iron);
-                // The round saw at the east wall: it spins while its cart is in.
+                    PictureSpan(at, "JW cart rail", V(StripX0, SawY, z + s * CartGauge - .06f), V(HallX1, SawY + .04f, z + s * CartGauge + .06f), Iron);
+                // The round saw at the east wall, along the cart's way: it spins while its cart is in, its near half out of the wall.
                 var saw = new GameObject("JW round saw " + (c + 1)).transform;
                 saw.SetParent(at, false);
-                saw.localPosition = V(HallX1 - .45f, SawY + 1.7f, z);
+                saw.localPosition = V(HallX1 - SawIn, SawY + 1.7f, z);
                 YardKit.Cylinder(saw, "JW saw blade", Vector3.zero, Vector3.forward, 2.6f, .08f, Iron, YardKit.Solid.None);
                 for (int i = 0; i < 8; i++)
                 {
@@ -283,24 +286,59 @@ namespace ChessFight.PawnRush
                 }
                 PictureSpan(at, "JW saw housing", V(HallX1 - .3f, SawY, z - 1.6f), V(HallX1, SawY + 3.4f, z + 1.6f), Wood);
 
-                // The cart: four posts, the gantry over them and the raw stone slung between.
+                // The cart: four posts, the gantry over them and the raw stone slung between. What is solid is the model's own
+                // shape (12-25, the user: "수레 콜라이더 상자가 판정이 너무 넓어 수레에 맞게 판정하게 해"): the posts, the wheels under them,
+                // the head and the stone's chipped outline (SlungStone); the way under the stone and between the posts is open.
                 var cart = new GameObject("JW saw cart " + (c + 1)).transform;
                 cart.SetParent(b.parent, false);
                 cart.localPosition = V(T.CartWEnd, SawY, z);
                 foreach (float sx in new[] { -1f, 1f })
                     foreach (float sz in new[] { -1f, 1f })
-                        YardKit.Box(cart, "JW cart post", V(sx * hx, postH * .5f, sz * hz), V(.3f, postH, .3f), Look.Mover, YardKit.Solid.NoClimb);
+                    {
+                        YardKit.Box(cart, "JW cart post", V(sx * hx, postH * .5f, sz * hz), V(T.CartPost, postH, T.CartPost), Look.Mover, YardKit.Solid.NoClimb);
+                        YardKit.Box(cart, "JW cart post", V(sx * T.CartWheelX, T.CartWheelTop * .5f, sz * hz), V(T.CartWheelLen, T.CartWheelTop, T.CartPost), Look.Mover, YardKit.Solid.NoClimb);
+                    }
                 foreach (float sz in new[] { -1f, 1f })
-                    YardKit.Box(cart, "JW cart beam", V(0f, postH + .1f, sz * hz), V(T.CartLen, .2f, .3f), Look.Mover, YardKit.Solid.NoClimb);
+                    YardKit.Box(cart, "JW cart beam", V(0f, T.CartTop - T.CartHead * .5f, sz * hz), V(T.CartLen, T.CartHead, .24f), Look.Mover, YardKit.Solid.NoClimb);
                 YardKit.Box(cart, "JW cart cross beam", V(0f, postH + .1f, 0f), V(.3f, .2f, T.CartDepth), Look.Mover, YardKit.Solid.NoClimb);
                 YardKit.Box(cart, "JW raw stone (slung)", V(0f, (T.CartClear + T.CartStoneTop) * .5f, 0f),
-                            V(T.CartStoneHalf * 2f, T.CartStoneTop - T.CartClear, 1.8f), Heap, YardKit.Solid.NoClimb);
+                            V(T.CartStoneHalf * 2f, T.CartStoneTop - T.CartClear, 1.8f), Heap, YardKit.Solid.None);
+                SlungStone(cart);
                 foreach (float sx in new[] { -1.4f, 1.4f })
                     Picture(cart, "JW stone sling", V(sx, (T.CartStoneTop + postH) * .5f, 0f), V(.08f, postH - T.CartStoneTop, .08f), Iron);
                 cart.gameObject.AddComponent<SawCart>().Configure(c, saw);
             }
             // The chain that pulls them, along the east wall (a picture).
             PictureSpan(at, "JW cart chain", V(HallX1 - .2f, SawY + .1f, T.CartZ[0] - 1.6f), V(HallX1 - .05f, SawY + .25f, T.CartZ[T.CartZ.Length - 1] + 1.6f), Iron);
+        }
+
+        // The slung stone as the model has it (JW_SawCart's "raw_aqua"): its outermost corner in 90 directions round it.
+        static readonly Vector3[] StoneCorners =
+        {
+            V(1.94f, 2.56f, -.86f), V(-1.57f, 2.48f, .79f), V(.82f, 2.6f, -.9f), V(1.94f, 2.43f, .74f), V(-2.05f, 2.57f, -.74f), V(-1.8f, 2.46f, .65f),
+            V(-.48f, 2.58f, -.89f), V(-2.07f, 2.58f, -.34f), V(.74f, 2.52f, .82f), V(-1.93f, 2.52f, -.82f), V(-2.06f, 2.15f, .61f), V(-2.11f, 2.17f, -.9f),
+            V(-1.98f, 1.86f, .84f), V(1.94f, 2.12f, .84f), V(-1.75f, 1.86f, .88f), V(-2.09f, 1.43f, .89f), V(1.94f, 1.13f, -.9f), V(1.94f, 1.72f, .89f),
+            V(-2.11f, 1.43f, -.9f), V(1.94f, .99f, -.9f), V(-2.02f, .74f, -.86f), V(1.94f, .75f, .85f), V(-2.09f, .85f, .48f), V(1.13f, .7f, .9f),
+            V(1.94f, .7f, .62f), V(-2.02f, 1.16f, .86f), V(-1.85f, .82f, .79f), V(1.94f, .7f, -.62f), V(-1.72f, .73f, -.87f), V(-2.11f, .7f, -.07f),
+            V(.77f, .75f, -.85f), V(1.94f, .7f, .08f),
+        };
+        static Mesh stoneHull;
+
+        static void SlungStone(Transform cart)
+        {
+            if (stoneHull == null)
+            {
+                // a convex hull needs only the corners, but a mesh without a triangle is not taken
+                var tris = new int[(StoneCorners.Length - 2) * 3];
+                for (int i = 0; i < StoneCorners.Length - 2; i++) { tris[i * 3 + 1] = i + 1; tris[i * 3 + 2] = i + 2; }
+                stoneHull = new Mesh { name = "JW slung stone", hideFlags = HideFlags.HideAndDontSave, vertices = StoneCorners, triangles = tris };
+            }
+            var stone = new GameObject("JW raw stone (solid)");
+            stone.transform.SetParent(cart, false);
+            var hull = stone.AddComponent<MeshCollider>();
+            hull.convex = true;
+            hull.sharedMesh = stoneHull;
+            stone.AddComponent<NoClimbSurface>();
         }
 
         // A railing on a wall top (cannot be held, the camera sees through it): posts at most 2 m apart and two bars.
@@ -325,7 +363,7 @@ namespace ChessFight.PawnRush
         {
             float stoneY = GrindY + T.StoneOver - T.StoneD * .5f, floorY = GrindY - T.TroughD, low = floorY - .5f;
             float w = TroughWall;
-            // The troughs: floors (walked in the water), walls that cannot be held (a rail where the vat is behind them).
+            // The troughs: floors (under their dead zones, Course), walls that cannot be held (a rail where the vat is behind them).
             Deck(b, "JW grinding trough 1 (floor)", StripX0 + w, HallX1, Row1Z0 + w, Row1Z1 - w, floorY, .5f);
             Deck(b, "JW grinding trough 2 (floor)", Row2X0 + w, Row2X1 - w, GrindWingZ0 + w, GrindZ1 - w, floorY, .5f);
             Block(b, "JW trough 1 west wall (railed)", StripX0, StripX0 + w, low, GrindY, Row1Z0, Row1Z1);
@@ -339,11 +377,9 @@ namespace ChessFight.PawnRush
             Block(b, "JW trough 2 west wall", Row2X0, Row2X0 + w, low, GrindY, GrindWingZ0 + w, GrindZ1 - w);
             Block(b, "JW trough 2 east wall", Row2X1 - w, Row2X1, low, GrindY, GrindWingZ0 + w, GrindZ1 - w);
             var water = b.Group("JW trough water (pictures)");
-            PictureSpan(water, "JW trough 1 water", V(StripX0 + w, GrindY - .45f, Row1Z0 + w), V(HallX1, GrindY - .4f, Row1Z1 - w), YardKit.Water);
-            PictureSpan(water, "JW trough 2 water", V(Row2X0 + w, GrindY - .45f, GrindWingZ0 + w), V(Row2X1 - w, GrindY - .4f, GrindZ1 - w), YardKit.Water);
-            // The one ladder out of each trough, back to its row's start.
-            YardKit.Span(b.parent, "JW trough 1 ladder", V(StripX0 + 1.2f, floorY, Row1Z0 + w), V(StripX0 + 1.2f + LadderW, GrindY, Row1Z0 + w + .2f), Look.Climb, YardKit.Solid.Solid);
-            YardKit.Span(b.parent, "JW trough 2 ladder", V(Row2X1 - w - .2f, floorY, Row2Z + 1.2f), V(Row2X1 - w, GrindY, Row2Z + 1.2f + LadderW), Look.Climb, YardKit.Solid.Solid);
+            PictureSpan(water, "JW trough 1 water", V(StripX0 + w, TroughY - .05f, Row1Z0 + w), V(HallX1, TroughY, Row1Z1 - w), YardKit.Water);
+            PictureSpan(water, "JW trough 2 water", V(Row2X0 + w, TroughY - .05f, GrindWingZ0 + w), V(Row2X1 - w, TroughY, GrindZ1 - w), YardKit.Water);
+            // (No ladder out since 12-25: the water ends a run, Course.)
 
             // The stones, the steps between them and the belts from their shafts.
             var belts = b.Group("JW grindstone belts (pictures)");
@@ -417,6 +453,9 @@ namespace ChessFight.PawnRush
         // crystal from the ceiling; three branches drop from it to the floor and run in brass channels into three gold rings
         // (the jewels' ring: step in and ride); in each ring the light rises and goes straight on - beside the other two,
         // never across - to an alike frame on the next level's lip ahead. No doorways, no posts.
+        // The stone in the ceiling its light comes in by (12-25, a picture: jw_a05.light_well): its middle, its point under that.
+        public const float LightStoneDrop = .95f, LightStonePoint = .67f;
+
         static void Prisms(CourseBuilder b)
         {
             var at = b.Group("JW prisms (pictures)");
@@ -480,7 +519,7 @@ namespace ChessFight.PawnRush
                 Vector3 foot = prisms[p], crystal = foot + Vector3.up * T.JewelUp;
                 YardKit.Cylinder(b.parent, "JW prism stand", V(foot.x, foot.y + (T.JewelUp - .4f) * .5f, foot.z), Vector3.up, 1.2f, T.JewelUp - .4f, Brass, YardKit.Solid.NoClimb);
                 Picture(at, "JW prism", crystal, V(.8f, .9f, .8f), Crystal, Quaternion.Euler(35f, 45f, 0f));
-                LightStrand(at, "JW light (onto the prism)", V(foot.x, Ceiling, foot.z), crystal);
+                LightStrand(at, "JW light (onto the prism)", V(foot.x, Ceiling - LightStoneDrop, foot.z), crystal);
                 for (int k = 0; k < PrismFrames.PerPrism; k++)
                 {
                     int f = p * PrismFrames.PerPrism + k;

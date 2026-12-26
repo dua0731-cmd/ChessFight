@@ -80,6 +80,31 @@ namespace ChessFight.PawnRush
             return lines;
         }
 
+        // 12-26: the carpets bend round their corners now (rm_z6_cage.py rounded(): the arc touching both stretches Round m, or
+        // half a stretch, from the corner), so the chevrons on them take the same bends.
+        const float Round = 3f, StepDeg = 2.5f;
+
+        public static Vector3[] Rounded(Vector3[] line)
+        {
+            var o = new List<Vector3> { line[0] };
+            for (int i = 1; i + 1 < line.Length; i++)
+            {
+                Vector3 c = line[i], a = line[i - 1] - c, b = line[i + 1] - c;
+                float t = Mathf.Min(Round, Mathf.Min(a.magnitude, b.magnitude) * .5f);
+                a.Normalize();
+                b.Normalize();
+                float turn = Mathf.PI - Vector3.Angle(a, b) * Mathf.Deg2Rad;
+                if (turn < .01f || turn > 3f) { o.Add(c); continue; }
+                float r = t / Mathf.Tan(turn * .5f);
+                Vector3 mid = c + (a + b).normalized * (r / Mathf.Cos(turn * .5f));
+                int steps = Mathf.Max(2, Mathf.CeilToInt(turn * Mathf.Rad2Deg / StepDeg));
+                for (int n = 0; n <= steps; n++)
+                    o.Add(mid + Vector3.SlerpUnclamped(c + a * t - mid, c + b * t - mid, (float)n / steps));
+            }
+            o.Add(line[line.Length - 1]);
+            return o.ToArray();
+        }
+
         public void Lay(RoyalMenagerieDressing dressing)
         {
 #if CF_URP
@@ -99,7 +124,7 @@ namespace ChessFight.PawnRush
             HiddenArrows = hidden;
 
             flow = new WayDecalFlow(transform, material, "RM way chevron (decal)", Size, DrawDistance);
-            foreach (var line in WalkedLines()) flow.Add(Array.ConvertAll(line, p => p + Vector3.up * Lift));
+            foreach (var line in WalkedLines()) flow.Add(Array.ConvertAll(Rounded(line), p => p + Vector3.up * Lift));
             flow.Tick(Time.time);
             Debug.Log("[왕실 동물원 길 안내] 데칼 갈매기표 " + Lines + "구간 · " + Marks + "개 · " + WayDecalFlow.Spacing + " m 간격으로 흐름 (금빛 막대 화살표 " + hidden + "개 가림)");
 #endif

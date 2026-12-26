@@ -3,8 +3,10 @@
     blender -b --factory-startup --python jw_export.py -- near     -> Resources/RoyalJewelWorkshop/Models/<zone>/JW_*.fbx
     blender -b --factory-startup --python jw_export.py -- far      -> .../<zone>/LOD/JW_*_LOD1.fbx (after near: jw_export.json)
 
+    ... near JW_Yard,JW_Gems,JW_SieveStones    only the files whose names start so (12-25); then the same with far
+
 The map is built as jw_map.py builds it, lightened (jw_light.json), and written in two kinds:
-  Static  one FBX a group of the map (JW_Hall, JW_Outside, JW_Yard, JW_Lofts, JW_Machines, JW_Lights, JW_Dressing), in the
+  Static  one FBX a group of the map (JW_Hall, JW_Outside, JW_Yard, JW_Gems, JW_Lofts, JW_Machines, JW_Lights, JW_Dressing), in the
           builder's frame. A piece over CUT m long is cut in CELL m cells "<name> i_j" (as the menagerie's rm_export.py: along
           the cells' borders, its shading carried over the cut). Pieces of under SMALL triangles are joined into one mesh a
           cell ("<group> small i_j_k"): 150 ceiling rosettes are a dozen draws, not 150. The rest keep their own objects and
@@ -32,18 +34,21 @@ JOB = os.path.join(k.HERE, "jw_export.json")
 def chain_piece(b):
     """.6 m of the claws' three chains, hung end to end from the hub up (the dressing hides what is past the trolley)."""
     for q in (-.15, 0, .15):
-        b.chain((q, 0, 0), (q, 0, .6), "brass", .20, .028, 5, 8)
+        with b.at(move(q, 0, 0) @ rot(-90, "Y")):              # (four links: an odd number met its neighbour piece unturned)
+            m.y3.links(b, .6, .15, .058, .023, 4, 8)
 
 
 # fbx -> [(the map's object, its place in the grey object's frame)]
 MOVERS = {
-    "JW_Sieve": [("sieve 1", I), ("sieve collars 1", move(0, 0, 10))],
+    # (12-25: the collars on the shaft go with the chains, not the tray: it tips under a pawn now, SieveGive)
+    "JW_Sieve": [("sieve 1", I)], "JW_SieveChains": [("sieve 1 chains", I), ("sieve collars 1", move(0, 0, 10))],
     **{"JW_SieveStones%d" % i: [("sieve %d stones" % i, I)] for i in range(1, 6)},
     "JW_ClawTrolley": [("claw trolley 1", I)], "JW_ClawHub": [("claw hub 1", I)], "JW_ClawJaw": [("claw jaw 1-1", rot(90))],
     "JW_ClawStone": [("claw stone 1", I)], "JW_ClawChain": [("claw chain piece", I)],
-    "JW_SawCart": [("saw cart 1", I)], "JW_SawBlade": [("saw blade 1", rot(-90) @ rot(90, "X"))],
+    "JW_SawCart": [("saw cart 1", I)], "JW_SawBlade": [("saw blade 1", rot(90, "X"))],
     "JW_Grindstone1": [("grindstone 1", I)], "JW_Grindstone1With": [("grindstone 3", I)],
     "JW_Grindstone2": [("grindstone 6", rot(90))], "JW_Grindstone2With": [("grindstone 8", rot(90))],
+    "JW_BeltPulley": [("belt pulley", I)],
     "JW_Mirror": [("mirror 1", rot(180))], "JW_PolishArm": [("polishing arm", I)],
     "JW_CatchingFrame1": [("catching frame 1-1", I)], "JW_CatchingFrame2": [("catching frame 2-1", rot(90))],
 }
@@ -209,7 +214,9 @@ def write(zone, model, obs, far):
     return n
 
 
-def main(far):
+def main(far, only=()):
+    def wanted(model):
+        return not only or model.startswith(tuple(only))
     pg.ROOT = k.ROOT
     for o in list(bpy.data.objects):
         bpy.data.objects.remove(o)
@@ -217,7 +224,8 @@ def main(far):
     m.k.preview_materials, keep = (lambda: None), m.k.preview_materials
     m.build_all()
     piece = m.mesh("claw chain piece", chain_piece)
-    job = json.load(open(JOB)) if far else {"static": {}, "tris": {}}
+    pulley = m.mesh("belt pulley", m.m4.belt_pulley)
+    job = json.load(open(JOB)) if far or only else {"static": {}, "tris": {}}
     half = {}                                       # a one-off run's far half: collapsed whole, before the cut
     groups, byname = {}, {}
     for g, c in m.ROOT.items():
@@ -227,6 +235,7 @@ def main(far):
             if not moving(n):
                 groups.setdefault("outside" if n == "outside" else g, []).append((n, o.data, o.matrix_world.copy()))
     byname["claw chain piece"] = (piece, I)
+    byname["belt pulley"] = (pulley, I)
     for o in list(bpy.data.objects):
         bpy.data.objects.remove(o)
     done = {}
@@ -257,6 +266,8 @@ def main(far):
 
     total = 0
     for g, pieces in groups.items():
+        if not wanted("JW_" + g.capitalize()):
+            continue
         obs, small = [], {}
         for n, me, mm in pieces:
             t = ready(me)
@@ -289,6 +300,8 @@ def main(far):
         for o in list(bpy.data.objects):
             bpy.data.objects.remove(o)
     for model, parts in MOVERS.items():
+        if not wanted(model):
+            continue
         obs = [obj(n, ready(byname[n][0]), mm) for n, mm in parts if kept(model + "/" + n, ready(byname[n][0]))]
         if obs:
             write("Movers", model, obs, far)
@@ -300,4 +313,5 @@ def main(far):
 
 
 if __name__ == "__main__":
-    main(sys.argv[sys.argv.index("--") + 1] == "far")
+    args = sys.argv[sys.argv.index("--") + 1:]
+    main(args[0] == "far", args[1].split(",") if len(args) > 1 else ())

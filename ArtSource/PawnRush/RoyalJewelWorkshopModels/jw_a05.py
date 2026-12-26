@@ -45,6 +45,39 @@ def jewel(b, d=.7, slot="amethyst", h=1.0, seg=8):
     b.hull(pts, slot)
 
 
+def light_well(b):
+    """Where the light comes in through the ceiling (12-25; the user, over a picture of a light starting bare out of a coffer's
+    edge: "빛이 천장에 있을 때 디테일"): a marble drum with gold lips let into the ceiling, a sunburst round its mouth, and in the
+    mouth a great cut stone held in eight claws like one in a ring, its point down: the light leaves by the point.
+    The ceiling at z 0, everything under it; the point at z -1.62, the light's line down the middle."""
+    with b.at(rot(180, "X")):                                  # from here z is down
+        b.lathe([(1.50, 0), (1.50, .44)], "marble", 48)
+        b.lathe([(1.50, .43), (1.56, .45), (1.58, .50), (1.56, .56), (1.50, .59), (1.42, .60), (1.40, .575)], "gold", 48)
+        b.lathe([(1.41, .575), (1.13, .575)], "marble", 48)
+        b.lathe([(1.14, .57), (1.13, .63), (1.08, .66), (1.02, .64), (.99, .56), (.98, .48)], "gold", 48)
+        b.lathe([(.985, .485), (.0, .485)], "lamp", 32)           # the sky behind the stone (under the ribs, .45)
+        for i in range(24):                                      # the sunburst, let into the marble
+            with b.at(rot(15 * i)):
+                q = 1.385 if i % 2 == 0 else 1.31
+                b.plate([(1.155, -.050), (q, 0), (1.155, .050)], .570, .590, "gold", .004, bottom=False)
+        for i in range(32):
+            a = 2 * math.pi * i / 32
+            b.ball((1.545 * math.cos(a), 1.545 * math.sin(a), .505), .038, "gold", 8)
+        for i in range(8):                                       # the claws
+            with b.at(rot(45 * i + 22.5)):
+                b.tube([(1.03, 0, .58), (1.00, 0, .80), (.90, 0, .97), (.80, 0, 1.05)], [.055, .050, .042, .038], "gold", 8, squash=None)
+                b.ball((.785, 0, 1.06), .060, "gold", 10)
+    r = .82                                                    # the stone: its girdle at z -.95, its point at -1.62
+    pts, n = [], 8                                             # (JewelGem.shader follows at most 128 facets)
+    for i in range(n):
+        a = 2 * math.pi * i / n
+        c = a + math.pi / n
+        for q, t, z in ((.54, c, .36), (.80, a, .24), (.95, c, .10), (1.0, a, .02), (1.0, c, -.02), (.80, a, -.20), (.56, c, -.42), (.30, a, -.62)):
+            pts.append((r * q * math.cos(t), r * q * math.sin(t), -.95 + r * z))
+    pts.append((0, 0, -1.62))
+    b.hull(pts, "sunstone")
+
+
 # ------------------------------------------------------------------ hoops (A05 2)
 
 def hoop(b, R=1.25, tube=.085, feet=True, wd=.20, spread=.55):

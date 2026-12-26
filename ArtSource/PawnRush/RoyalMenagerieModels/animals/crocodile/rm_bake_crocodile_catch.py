@@ -4,12 +4,17 @@ go of the pawn before its one roll. Now: its weight pulls it back over the deck'
 dragged along the planks, its tail in first and then the rest; three turns about its own axis half under, the one in its jaws
 going round with it, sinking as they slow; away under water. The bite at nothing: the same slide back, no roll.
 
-    blender -b --factory-startup -P rm_bake_crocodile_catch.py -- [preview=<dir>] [export] [tables]
+    blender -b --factory-startup -P rm_bake_crocodile_catch.py -- [preview=<dir>] [export] [tables] [out=<dir>]
 
 Works on the shipped model (Assets/Resources/RoyalMenagerie/Animals/RM_A_Crocodile.fbx; nothing in it is changed). Writes, with
 `export`, RM_A_CrocodileCatch.fbx: the eight hunt clips under their own names, frame for frame the old ones up to the bite
 (frame 38), which RoyalMenagerieDressing takes in place of the old ones; with `tables`, the root's way, its pitch and roll and
-the jaws' grip point for RoyalMenagerieTimes.CrocodileCatch.cs. The device has the place and the yaw, the clip's root the pitch and
+the jaws' grip point for RoyalMenagerieTimes.CrocodileCatch.cs.
+2026-12-25, second pass ("악어가 여전히 부자연 스러움", "특히데스롤 할 때 부자연스러워"): its rearing up to the bite is made here too (LUNGE; the
+pose at the bite is the old one): it crouches, its tail sweeps, it goes up in one go - before, it rose, stood in the air over the
+deck's edge for a tenth of a second with its hands up, and went on. The death roll: bent into a C that stays where it is in the
+water while the body turns inside it, head first and tail last, two turns at once, a stop to shake its head and bend the other
+way, one more - before, a straight log at one speed. The device has the place and the yaw, the clip's root the pitch and
 the roll, as before.
 Frame of the tables (the hunt test's): x off the deck's edge, y back along the bridge, z over the water; yaw 0 along the bridge
 (-y), -90 at the deck."""
@@ -25,6 +30,7 @@ OUT_FBX = os.path.join(REPO, "Assets/Resources/RoyalMenagerie/Animals/RM_A_Croco
 TIMES = os.path.join(REPO, "Assets/Scripts/PawnRush/RoyalMenagerieTimes.cs")
 OUT_CS = os.path.join(REPO, "Assets/Scripts/PawnRush/RoyalMenagerieTimes.CrocodileCatch.cs")
 OPT = dict((a.split("=", 1) + [True])[:2] for a in (sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []))
+def put(path): return os.path.join(OPT["out"], os.path.basename(path)) if "out" in OPT else path      # (out=<dir>: written there)
 FPS, BITE = 30, 38
 AXIS = .28                       # the trunk's axis over the root
 DECK = 1.0
@@ -32,21 +38,42 @@ DECK = 1.0
 # ---- the motion: s seconds from the bite -------------------------------------------------------------------------------
 # the slide back: s, x, z over the water, pitch (nose up); its first row is the bite's own (from the tables)
 SLIDE = {
-    "Hunt":      [(.10, .325, .805, 32), (.28, .60, .755, 32), (.46, 1.16, .52, 33), (.62, 1.70, .08, 27), (.78, 2.06, -.36, 12), (.94, 2.32, -.47, 1), (1.10, 2.42, -.42, -1)],
-    "HuntDeep":  [(.10, -.125, .935, 13), (.28, .24, .88, 20), (.46, .92, .64, 29), (.62, 1.56, .17, 27), (.78, 2.00, -.32, 13), (.94, 2.30, -.47, 1), (1.10, 2.42, -.42, -1)],
-    "Hunt_Miss": [(.10, .335, .80, 31), (.26, .66, .70, 30), (.42, 1.28, .46, 27), (.56, 1.74, .06, 18), (.70, 1.96, -.38, 6), (.84, 2.10, -.49, -2), (1.0, 2.16, -.40, -1)],
-    "HuntDeep_Miss": [(.10, -.115, .93, 13), (.26, .26, .84, 19), (.42, 1.02, .62, 25), (.56, 1.62, .13, 18), (.70, 1.92, -.36, 7), (.84, 2.09, -.49, -2), (1.0, 2.16, -.40, -1)],
+    # (2026-12-25: it hung there stiff for .35 s with whoever it had; now it wrenches them from side to side - SHAKE - and goes
+    # back sooner)
+    "Hunt":      [(.08, .33, .80, 32), (.22, .60, .745, 33), (.38, 1.16, .51, 34), (.54, 1.70, .07, 28), (.71, 2.06, -.36, 14), (.89, 2.32, -.50, 3), (1.10, 2.44, -.40, 0)],
+    "HuntDeep":  [(.08, -.12, .935, 13), (.22, .24, .875, 20), (.38, .92, .64, 29), (.54, 1.56, .16, 27), (.71, 2.00, -.32, 14), (.89, 2.30, -.50, 3), (1.10, 2.44, -.40, 0)],
+    # (2026-12-25: nothing between its jaws, nothing holds it up there - it hung on for a third of a second; now it drops as it
+    # shoves off, in the water .5 s after the snap, and lies turned to the deck a little longer: it may go up again from there)
+    "Hunt_Miss": [(.08, .33, .805, 31), (.19, .62, .71, 31), (.31, 1.20, .44, 28), (.42, 1.66, .03, 19), (.53, 1.92, -.36, 7), (.66, 2.08, -.49, -2), (.82, 2.15, -.41, -1)],
+    "HuntDeep_Miss": [(.08, -.12, .935, 13), (.19, .22, .87, 19), (.31, .96, .68, 24), (.43, 1.62, .20, 18), (.55, 1.92, -.31, 7), (.67, 2.07, -.48, -2), (.82, 2.15, -.41, -1)],
 }
-ROLL0, ROLL1, TURNS, ROLL_UP, ROLL_DOWN = .80, 3.35, 3, .40, .90     # the death roll: from, to, whole turns, its spin up and down
+# the death roll, in bouts: from, to, whole turns, its spin up and down (it begins as it drops off the deck: no lying there first)
+BOUTS = [(.50, 1.98, 2, .40, .50), (1.90, 3.14, 1, .34, .62)]
+# the C it is bent into: s, how much (+ toward its left), as the world sees it - it does not go round with the skin
+CURL = [(0, 0), (.42, 0), (.62, -.35), (.95, 1.0), (1.45, .85), (1.75, .35), (1.98, -.55), (2.25, -1.0), (2.65, -.75), (3.0, -.25), (3.3, 0), (3.9, 0)]
+CURL_HEAD, CURL_TAIL, CURL_OFF = 11.0, 12.5, .13   # degrees a bone of its neck and of its tail, the trunk thrown out the other way (m)
+LEAD, WRING = .016, .017                           # its head goes round before its trunk, each tail bone after the one before (s a bone)
+REGRIP, REGRIP_T = 1.98, .20                       # between the bouts: its head shakes who it holds
 CATCH_END, MISS_END = 3.9, 2.1
 LETGO = 3.30
+SHAKE, SHAKE_T, SHAKE_FOR = 3.4, .27, .62      # degrees a bone of its neck, one there and back (s), until when from the bite
 # from the slide's end on: s, x, y, z, yaw
 SWIM_OFF = {
-    "catch": [(1.10, 2.42, .10, -.42, -90), (1.7, 2.46, .16, -.46, -74), (2.3, 2.50, .30, -.60, -48), (2.9, 2.54, .42, -.84, -20), (3.4, 2.56, .30, -1.02, -3), (3.9, 2.56, -.10, -.94, 0)],
-    "miss":  [(1.0, 2.16, .06, -.40, -84), (1.25, 2.18, .12, -.36, -58), (1.5, 2.16, .10, -.375, -28), (1.8, 2.12, -.12, -.38, -5), (2.1, 2.10, -.42, -.38, 0)],
+    "catch": [(1.10, 2.44, .08, -.40, -88), (1.5, 2.50, .14, -.36, -78), (1.95, 2.52, .24, -.37, -60), (2.3, 2.54, .36, -.42, -42), (2.7, 2.56, .44, -.52, -26), (3.1, 2.58, .40, -.74, -12), (3.5, 2.58, .12, -.98, -3), (3.9, 2.56, -.26, -1.02, 0)],
+    "miss":  [(.82, 2.15, .06, -.41, -88), (1.15, 2.18, .12, -.36, -64), (1.45, 2.16, .10, -.375, -30), (1.78, 2.12, -.12, -.38, -5), (2.1, 2.10, -.42, -.38, 0)],
 }
 
+# the rearing: s from its Lock's start (frame LOCK), x, z over the water, pitch. It crouches (back and down a little, its nose
+# too), its tail throws it up and out in one go, slowed by its weight alone once it is out, and it comes down onto them. The first
+# and the last row are the path's own.
+LOCK = 19
+LUNGE = [(.08, 1.895, -.33, -3), (.14, 1.865, -.25, 6), (.22, 1.67, -.02, 23), (.30, 1.36, .28, 36), (.38, 1.02, .525, 40), (.46, .70, .71, 38.5), (.545, .425, .828, 35)]
+SWEEP = [(0, 0), (.08, -1.0), (.21, 1.25), (.40, -.45), (.54, .1), (.6333, 0)]          # its tail from side to side: cocked, thrown across
+SWEEP_TAIL, SWEEP_LAG, GAPE = 6.5, .016, 1.25
+
 def ease(x): x = min(max(x, 0.0), 1.0); return x * x * (3 - 2 * x)
+
+def bump(x, a, m, b): return ease((x - a) / (m - a)) if x < m else ease((b - x) / (b - m))
 
 def spline(rows, v0=None, v1=None):
     """A cubic through rows (time first), its slope at the ends given (or free); f(t) -> values, held past the ends."""
@@ -62,24 +89,40 @@ def spline(rows, v0=None, v1=None):
         return ((1 + 2 * k) * (1 - k) ** 2 * y[i] + k * (1 - k) ** 2 * h[i] * m[i] + k * k * (3 - 2 * k) * y[i + 1] + k * k * (k - 1) * h[i] * m[i + 1])
     return f
 
+def bout(s, b):
+    t0, t1, turns, up, down = b; T = t1 - t0; w = 360.0 * turns / (T - .5 * up - .5 * down); x = min(max(s - t0, 0.0), T)
+    def ramp(x, a): k = min(max(x / a, 0.0), 1.0); return a * (k ** 3 - .5 * k ** 4)     # what `ease` adds up to
+    got = ramp(x, up) + max(0.0, min(x, T - down) - up) + (ramp(down, down) - ramp(T - x, down) if x > T - down else 0.0)
+    return w * got, w * ease(x / up) * ease((T - x) / down), w
+
 def spin(s):
     """The roll (degrees) and how fast (degrees a second), s from the bite."""
-    T = ROLL1 - ROLL0; w = 360.0 * TURNS / (T - .5 * ROLL_UP - .5 * ROLL_DOWN)
-    def speed(x): return w * ease(x / ROLL_UP) * ease((T - x) / ROLL_DOWN) if 0 < x < T else 0.0
-    n = max(1, int((s - ROLL0) / .002)); x = min(max(s - ROLL0, 0.0), T)
-    tot = sum(speed((i + .5) * x / n) for i in range(n)) * x / n if x > 0 else 0.0
-    return min(tot, 360.0 * TURNS) if s < ROLL1 else 360.0 * TURNS, speed(s - ROLL0), w
+    got = [bout(s, b) for b in BOUTS]
+    return sum(g[0] for g in got), sum(g[1] for g in got), max(g[2] for g in got)
+
+_curl = None
+def curl(s):
+    global _curl
+    if _curl is None: _curl = spline(CURL, (0,), (0,))
+    return float(_curl(s)[0])
 
 class Way:
     """The root's place and turn from the bite on, of one clip pair."""
     def __init__(s, kind):
-        s.kind, s.miss = kind, kind.endswith("Miss"); s.end = MISS_END if s.miss else CATCH_END
+        s.sweep, s.rears = None, {}; s.kind, s.miss = kind, kind.endswith("Miss"); s.end = MISS_END if s.miss else CATCH_END
         p = table("Croc" + kind.replace("_Miss", "") + "Path", 4)
         if s.miss: p = table("Croc" + ("MissDeep" if "Deep" in kind else "Miss") + "Path", 4)
-        s.before = p[:BITE + 1]
-        g = table("CrocHuntDeepGrip" if "Deep" in kind else "CrocHuntGrip", 3); s.grip = g[:BITE + 1]
-        x0, y0, z0, _ = p[BITE]; vx, vy, vz, _ = (p[BITE] - p[BITE - 1]) * FPS * .5
+        p[:LOCK, :3] = p[LOCK, :3]                              # (the device starts it from a stand, not on the old clip's way)
         p0 = 12.0 if "Deep" in kind else 32.0
+        g = table("CrocHuntDeepGrip" if "Deep" in kind else "CrocHuntGrip", 3); s.grip = g[:BITE + 1].copy()
+        # its way up, over the old rows (the deep bite's: on further from the crouch on)
+        s.last = float(BITE - LOCK) / FPS; shallow = table("CrocHuntPath", 4)[BITE]
+        rows = [(0, p[LOCK][0], p[LOCK][2], 1.0)] + LUNGE + [(s.last, shallow[0], shallow[2], 32.0)]
+        s.lunge = spline(rows, (0, 0, 0), (-.6, -.25, -20)); s.more = np.array([p[BITE][0] - shallow[0], p[BITE][2] - shallow[2], p0 - 32.0])
+        for f in range(LOCK + 1, BITE):
+            x, z, _ = s.rear((f - LOCK) / FPS); p[f][0], p[f][2] = x, z
+        s.before = p[:BITE + 1]
+        x0, y0, z0, _ = p[BITE]; vx, vy, vz, _ = (p[BITE] - p[BITE - 1]) * FPS * .5
         off = SWIM_OFF["miss" if s.miss else "catch"]
         s.t1 = off[0][0]
         rows = [(0, x0, z0, p0)] + [tuple(r) for r in SLIDE[kind]]
@@ -88,6 +131,9 @@ class Way:
         s.off = spline(off, (vel[0] * .6, 0, vel[2] * .6, vel[3] * (.5 if not s.miss else 1)), (0, -1.0 if s.miss else -.9, 0 if s.miss else .2, 0))
         s.y0, s.y1, s.vy, s.w1 = y0, off[0][2], vy, off[0][4]
         s.yslide = spline([(0, y0, -90), (s.t1 * .5, (y0 + s.y1) / 2, -90), (s.t1, s.y1, s.w1)], (vy * .3, 0), (0, vel[3] * (.5 if not s.miss else 1)))
+    def rear(s, u):
+        """x, z, pitch u s into the Lock"""
+        return s.lunge(u) + s.more * ease((u - .08) / (s.last - .08))
     def at(s, t):
         """x, y, z, yaw, pitch, roll"""
         if t <= s.t1:
@@ -97,8 +143,11 @@ class Way:
         r = 0.0
         if not s.miss:
             r, v, most = spin(t)
-            z += .045 * (v / most) * math.cos(math.radians(2 * r))         # wider than deep: it bobs twice a turn
-            p += 4 * (v / most) * math.sin(math.radians(r))                # and does not turn quite true
+            z += .05 * (v / most) * math.cos(math.radians(2 * r))          # wider than deep: it bobs twice a turn
+            p += 5 * (v / most) * math.sin(math.radians(r))                # and does not turn quite true
+            p += 7 * bump(t, 1.70, REGRIP + .02, 2.35) - 13 * bump(t, 2.75, 3.35, 3.95)     # its head up between the bouts; down it goes, nose first
+            c = curl(t); a = math.radians(w)                               # bent into its C, its trunk goes out the other way
+            x -= CURL_OFF * c * math.cos(a); y -= CURL_OFF * c * math.sin(a)
         return np.array([x, y, z, w, p, r])
 
 # ---- the rig ------------------------------------------------------------------------------------------------------------
@@ -155,19 +204,61 @@ def root_turn(p, r):
 
 TAIL = ["tail_%02d" % i for i in range(1, 9)]
 
+def bender(rig, m):
+    def bend(chain, axis, each):
+        for i, n in enumerate(chain):
+            at = m[n].translation.copy(); d = each(i) if callable(each) else each
+            for c in rig.order:
+                q = c
+                while q and q != n: q = rig.parent[q]
+                if q == n: m[c] = turn_about(m[c], at, axis, d)
+    return bend
+
+FORE = ["shoulder", "upperarm", "forearm", "hand", "finger"]
+
+def rearing(rig, way, u, lie, bite, gape):
+    """The bones u s into its Lock (basis): from lying in wait (lie) to the bite's own pose, up in one go."""
+    x, z, p = way.rear(u); last = way.last
+    trunk, tail, hind, fore = ease((u - .10) / (last - .10)), ease((u - .22) / (last - .22)), ease((u - .08) / .30), ease((u - .33) / (last - .33))
+    b = blend(lie, bite, trunk)
+    by = {"tail": blend(lie, bite, tail), "hind": blend(lie, bite, hind), "fore": blend(lie, bite, fore)}
+    for n in b:
+        q = "tail" if n.startswith("tail") else "hind" if n[:-2] in ("thigh", "shin", "foot", "toe") else "fore" if n[:-2] in FORE else None
+        if q: b[n] = by[q][n]
+    # its jaws: shut as it breaks the water, wide over the deck, on them in the last tenth of a second
+    lj, _, _ = b["jaw"].decompose(); shut, wide, held = (k["jaw"].to_quaternion() for k in (lie, gape, bite))
+    d = shut.rotation_difference(wide); wide = shut @ Quaternion(d.axis, d.angle * GAPE)
+    q = shut.slerp(wide, ease((u - .24) / .27)); q = q.slerp(held, ease((u - (last - .10)) / .10))
+    b["jaw"] = Matrix.Translation(lj) @ q.to_matrix().to_4x4()
+    b["root"] = rig.local["root"].inverted() @ root_turn(p, 0) @ rig.local["root"]
+    m = rig.world(b); R = root_turn(p, 0).to_3x3(); up, left = (R @ Vector((0, 0, 1))).normalized(), Vector((1, 0, 0)); bend = bender(rig, m)
+    if way.sweep is None: way.sweep = spline(SWEEP, (0,), (0,))
+    s = lambda v: float(way.sweep(v)[0])
+    bend(TAIL, up, lambda i: -SWEEP_TAIL * (.55 + .13 * i) * s(max(0.0, u - SWEEP_LAG * i) if u < last - .02 else u))
+    bend(["spine_01", "spine_02", "spine_03"], up, lambda i: -2.6 * s(u + .03))
+    # its nose leads out of the water and comes down again on them; its tail trails after the way it goes
+    bend(["spine_03", "neck_01", "head"], left, lambda i: -7.5 * bump(u, .07, .27, last - .02))
+    bend(TAIL, left, lambda i: 3.2 * bump(u, .10, .26, .46))
+    # its arms along its flanks, then swung down and forward under it to the planks
+    for sd in ("l", "r"):
+        bend(["upperarm_" + sd], left, lambda i: 22 * bump(u, .30, .48, last))
+        bend(["forearm_" + sd], left, lambda i: 40 * bump(u, .32, .46, last - .01))
+    return rig.basis(m), m, np.array([x, way.before[LOCK][1] + (way.before[BITE][1] - way.before[LOCK][1]) * ease(u / last), z, way.before[LOCK][3], p, 0.0])
+
 def pose(rig, way, t, bite, swims, jaw_bite):
     """The bones t s from the bite (basis): the bite's own pose let go into the swim's, the tail and the legs after the trunk."""
     x, y, z, w, p, r = way.at(t)
     miss = way.miss
     # the swim under it: its tail beats hard as it pushes off and rolls, slower as it dies down; whole beats at the end
-    beats = 2.0 if miss else 5.0
+    beats = 2.0 if miss else 4.0
     phase = beats * (t / way.end) ** (.85 if not miss else .9)
     sw = swims[int(round(phase * (len(swims) - 1))) % (len(swims) - 1)]
-    k = ease((t - .12) / (.62 if not miss else .5))
+    k = ease((t - .12) / .62) if not miss else ease((t - .09) / .4)
     b = blend(bite, sw, k)
     # its jaws: shut on the one it holds, let go at LETGO, then as the swim's
-    hold = 1 - (ease(t / .1) if miss else ease((t - LETGO) / .4))       # (at nothing: snapped shut)
+    hold = 0 if miss else 1 - ease((t - LETGO) / .4)
     lj, qj, _ = b["jaw"].decompose(); qb = jaw_bite.to_quaternion()
+    if miss: qj = qb.slerp(sw["jaw"].to_quaternion(), ease(t / .09))     # (12-25: at nothing they clap right shut, they stood open .3 s)
     b["jaw"] = Matrix.Translation(lj) @ qj.slerp(qb, hold).to_matrix().to_4x4()
     b["root"] = rig.local["root"].inverted() @ root_turn(p, r) @ rig.local["root"]
     m = rig.world(b)
@@ -177,33 +268,40 @@ def pose(rig, way, t, bite, swims, jaw_bite):
     e = .02
     pv = (way.at(t + e)[4] - way.at(max(t - e, 0))[4]) / (t + e - max(t - e, 0)) / 100.0
     zv = (way.at(t + e)[2] - way.at(max(t - e, 0))[2]) / (t + e - max(t - e, 0))
-    def bend(chain, axis, each):
-        for i, n in enumerate(chain):
-            at = m[n].translation.copy(); d = each(i) if callable(each) else each
-            for c in rig.order:
-                q = c
-                while q and q != n: q = rig.parent[q]
-                if q == n: m[c] = turn_about(m[c], at, axis, d)
-    # the tail: wrung after the trunk's roll, dragged up behind as the body drops, whipping from side to side in the roll
-    if abs(v) > 1e-4: bend(TAIL, fwd, lambda i: 7.5 * v)
-    if abs(v) > 1e-4: bend(TAIL, up, lambda i: 6.0 * v * math.sin(math.radians(r) * 1.0 - i * .45))
-    lift = max(-1.0, min(1.0, -zv / 3.0)) * (1 - ease((t - .7) / .5))
+    bend = bender(rig, m)
+    # wrung by its roll: its head goes round before the trunk, its tail bone after bone behind it ...
+    r_at = lambda s: spin(max(s, 0.0))[0] if not miss else 0.0
+    if not miss:
+        bend(["spine_02", "spine_03", "neck_01", "head"], fwd, lambda i: r_at(t + LEAD * i) - r_at(t + LEAD * (i + 1)))
+        bend(TAIL, fwd, lambda i: r_at(t - WRING * i) - r_at(t - WRING * (i + 1)))
+        # ... and all of it bent into a C that stays where it is while it goes round (about the level's up, not its back's)
+        up0 = (root_turn(p, 0).to_3x3() @ Vector((0, 0, 1))).normalized()
+        bend(["spine_02", "spine_03", "neck_01", "head"], up0, lambda i: CURL_HEAD * (.7 + .2 * i) * curl(t + .02 * i))
+        bend(TAIL, up0, lambda i: -CURL_TAIL * (.65 + .1 * i) * curl(t - .035 * i))
+    lift = max(-1.0, min(1.0, -zv / 3.0)) * (1 - ease((t - (.7 if not miss else .55)) / .5))
     if abs(lift) > 1e-4: bend(TAIL, left, lambda i: -5.5 * lift)
     # its trunk curls into the roll, its head shakes who it holds
     if not miss:
-        shake = v * 7 * math.sin(math.radians(r) + .6)
-        bend(["spine_02", "spine_03", "neck_01"], up, lambda i: shake)
-        jerk = math.exp(-((t - .17) / .07) ** 2)
+        # off and away under water: its tail takes over again
+        off = ease((t - 2.75) / .45) * (1 - ease((t - 3.45) / .4))
+        bend(TAIL, up0, lambda i: 5.5 * off * (.45 + .11 * i) * math.sin(2 * math.pi * (t - 2.75) / .85 - .55 * i))
+        shake = 8 * math.sin(2 * math.pi * (t - REGRIP) / REGRIP_T) * bump(t, REGRIP - .24, REGRIP + .04, REGRIP + .34)
+        bend(["spine_03", "neck_01", "head"], up0, lambda i: shake)
+        wrench = math.sin(2 * math.pi * t / SHAKE_T) * ease(t / .1) * (1 - ease((t - .25) / (SHAKE_FOR - .25)))
+        bend(["spine_03", "neck_01", "head"], up, lambda i: SHAKE * wrench)
+        lash = ease(t / .12) * (1 - ease((t - .35) / .5))
+        bend(TAIL, up, lambda i: -4.2 * lash * math.sin(2 * math.pi * t / SHAKE_T / 1.5 - i * .5))
+        jerk = math.exp(-((t - .14) / .06) ** 2)
         bend(["neck_01"], left, lambda i: 5 * jerk)
     else:
         toss = math.exp(-((t - .13) / .07) ** 2)
         bend(["neck_01", "head"], left, lambda i: 4 * toss)
     # its legs: thrown out by the roll, after the trunk; pushing at the deck as it slides
     for sd, sg in (("l", 1), ("r", -1)):
-        push = math.sin(math.pi * min(max((t - .02) / .5, 0), 1))
-        for n, a in (("upperarm_" + sd, 16), ("thigh_" + sd, 20)):
+        push = math.sin(math.pi * min(max((t - .02) / (.5 if not miss else .4), 0), 1))
+        for n, a in (("upperarm_" + sd, 9), ("thigh_" + sd, 11)):
             if v > 1e-4:
-                bend([n], fwd, lambda i: (-sg * a * v + 9 * v))
+                bend([n], fwd, lambda i: (-sg * a * v + 7 * v))
         if push > 1e-4: bend(["upperarm_" + sd], left, lambda i: -14 * push)
     return rig.basis(m), m, way.at(t)
 
@@ -218,9 +316,13 @@ def bake(arm):
         firstL = [basis_at(arm, acts[base + "_L" + tail], f) for f in range(BITE + 1)]
         N = int(round(way.end * FPS))
         poses, worlds, ways = [], [], []
-        # the grip point rides on the head bone from the bite on
+        gape = basis_at(arm, old, 35); up = [rearing(rig, way, (f - LOCK) / FPS, first[LOCK], bite, gape) for f in range(LOCK + 1, BITE)]
+        for f, (q, _, _) in zip(range(LOCK + 1, BITE), up): first[f] = q; firstL[f] = rig.mirror(q)
+        # the grip point rides on the head bone (up to the Lock: the old table's)
         mb = rig.world(bite); O = Matrix.Translation((way.before[BITE][0], way.before[BITE][1], way.before[BITE][2])) @ Matrix.Rotation(math.radians(-90), 4, "Z")
         gl = (O @ mb["head"]).inverted() @ Vector(way.grip[BITE]); grips = []
+        for f, (_, m, a) in zip(range(LOCK + 1, BITE), up):
+            g = Matrix.Translation(a[:3]) @ Matrix.Rotation(math.radians(a[3]), 4, "Z") @ m["head"] @ gl; way.grip[f] = g; way.before[f][1] = a[1]; way.rears[f] = a
         for f in range(1, N + 1):
             b, m, a = pose(rig, way, f / FPS, bite, swims, bite["jaw"])
             poses.append(b); worlds.append(m); ways.append(a)
@@ -255,28 +357,29 @@ def preview(arm, mesh, rig, out, where):
     sc.render.image_settings.file_format = "PNG"
     kinds = OPT.get("kinds", "Hunt").split(","); step = int(OPT.get("step", 2))
     for kind in kinds:
-        o = out[kind]; frames = list(range(0, BITE + len(o["poses"]) + 1))[BITE - 4::step]
+        o = out[kind]; frames = list(range(0, BITE + len(o["poses"]) + 1))[BITE + int(OPT.get("from", -4))::step]
         frames = frames[:int(OPT.get("most", 48))]
         deepest = 0
         for view in OPT.get("views", "side,low").split(","):
             shots = []
             for f in frames:
-                if f <= BITE: b, a, g = o["first"][f], np.r_[o["way"].before[f], 0, 0], o["way"].grip[f]
+                if f <= BITE: b, a, g = o["first"][f], o["way"].rears.get(f, np.r_[o["way"].before[f], 0, 0]), o["way"].grip[f]
                 else: b, a, g = o["poses"][f - BITE - 1], o["ways"][f - BITE - 1], o["grips"][f - BITE - 1]
                 arm.matrix_world = Matrix.Translation(a[:3]) @ Matrix.Rotation(math.radians(a[3]), 4, "Z") @ BASE
                 for pb in arm.pose.bones: pb.matrix_basis = b[pb.name]
                 rr = Matrix.Rotation(math.radians(a[3]), 4, "Z") @ Matrix.Rotation(math.radians(a[5]), 4, "Y")
                 pawn.hide_render = kind.endswith("Miss"); pawn.rotation_mode = "QUATERNION"; pawn.location = Vector(g) + rr @ Vector((0, 0, -.1)); pawn.rotation_quaternion = rr.to_quaternion()
-                eye, look = (Vector((3.6, -5.2, 2.4)), Vector((1.2, 0, .3))) if view == "side" else (Vector((6.6, 1.4, .8)), Vector((1.2, 0, .35)))
+                eye, look = {"side": (Vector((3.6, -5.2, 2.4)), Vector((1.2, 0, .3))), "low": (Vector((6.6, 1.4, .8)), Vector((1.2, 0, .35))),
+                             "roll": (Vector((5.4, -2.6, 2.6)), Vector((2.3, .2, -.2))), "flat": (Vector((.6, -6.2, 1.1)), Vector((.6, 0, .7)))}[view]
                 cam.location = eye; cam.rotation_mode = "QUATERNION"; cam.rotation_quaternion = (look - eye).to_track_quat("-Z", "Y")
                 sc.render.filepath = os.path.join(where, "_f.png"); bpy.ops.render.render(write_still=True)
                 im = bpy.data.images.load(sc.render.filepath, check_existing=False); px = np.empty(320 * 210 * 4, np.float32); im.pixels.foreach_get(px); bpy.data.images.remove(im)
                 shots.append(px.reshape(210, 320, 4)[::-1])
-                if view == "side" and f > BITE:
+                if view == "side" and f > LOCK:
                     ev = mesh.evaluated_get(bpy.context.evaluated_depsgraph_get()); co = np.empty(len(ev.data.vertices) * 3, np.float32); ev.data.vertices.foreach_get("co", co)
                     co = co.reshape(-1, 3) @ np.array(ev.matrix_world.to_3x3()).T + np.array(ev.matrix_world.translation)
                     inn = co[(co[:, 0] < -.02) & (co[:, 2] < DECK) & (co[:, 2] > DECK - .24)]
-                    if len(inn): print("  %s s %.2f: %d corners in the deck, %.2f deep" % (kind, (f - BITE) / FPS, len(inn), DECK - inn[:, 2].min()))
+                    if len(inn): print("  %s f %d s %.2f: %d corners in the deck, %.2f deep" % (kind, f, (f - BITE) / FPS, len(inn), DECK - inn[:, 2].min()))
             cols = 6; rows = -(-len(shots) // cols); sheet = np.ones((rows * 210, cols * 320, 4), np.float32)
             for i, s in enumerate(shots): sheet[i // cols * 210:(i // cols + 1) * 210, i % cols * 320:(i % cols + 1) * 320] = s
             im = bpy.data.images.new("sheet", cols * 320, rows * 210); im.pixels.foreach_set(sheet[::-1].ravel()); im.filepath_raw = os.path.join(where, "%s_%s.png" % (kind, view)); im.file_format = "PNG"; im.save()
@@ -297,26 +400,28 @@ def tables(out):
         o = out[kind]; rows[name] = [tuple(r) for r in o["way"].before] + [tuple(a[:4]) for a in o["ways"]]
         if "Miss" not in kind:
             rows[name.replace("Path", "Grip")] = [tuple(g) for g in o["way"].grip] + [tuple(g) for g in o["grips"]]
-    rows["CrocCatchTurn"] = [(0.0, 0.0)] * (BITE + 1) + [(a[4], a[5]) for a in out["Hunt"]["ways"]]
+    # (its roll as its head has it: who hangs from its jaws goes round with those)
+    o = out["Hunt"]["ways"]; rows["CrocCatchTurn"] = [(0.0, 0.0)] * (BITE + 1) + [(a[4], spin((i + 1) / FPS + LEAD * 4)[0]) for i, a in enumerate(o)]
     what = dict(CrocHuntPath="the shallow bite's root: x, y, z, yaw", CrocMissPath="the shallow bite's at nothing", CrocHuntDeepPath="the deep bite's root",
                 CrocMissDeepPath="the deep bite's at nothing", CrocHuntGrip="the jaws' grip point, the shallow bite: x, y, z", CrocHuntDeepGrip="the deep bite's",
                 CrocCatchTurn="pitch (nose up; from the bite on) and roll (toward its left with the deck on its right ahead) of the catch")
     t = ["namespace ChessFight.PawnRush", "{", "    // Written by ArtSource/PawnRush/RoyalMenagerieModels/animals/crocodile/rm_bake_crocodile_catch.py (R1121, 12-23): what a",
-         "    // crocodile does h s into its hunt, %d frames a second - up to the bite (frame %d) the hunt test's own (hunt_path.json," % (FPS, BITE),
-         "    // miss_path.json: 12-22), from it on the slide back into the water, the death roll and its way off. The test's frame:", "    // x off the deck's edge, y back along the bridge, z over the water; yaw 0 along the bridge, -90 at the deck.",
+         "    // crocodile does h s into its hunt, %d frames a second - up to its Lock (frame %d) the hunt test's own (hunt_path.json," % (FPS, LOCK),
+         "    // miss_path.json: 12-22), then its rearing to the bite (frame 38), the slide back into the water, the death roll and its way off. The test's frame:", "    // x off the deck's edge, y back along the bridge, z over the water; yaw 0 along the bridge, -90 at the deck.",
          "    public static partial class RoyalMenagerieTimes", "    {",
          "        public const float CrocLetGoH = %.3ff;    // the jaws let go" % (BITE / FPS + LETGO), ""]
     for name, r in rows.items():
         t += ["        // " + what[name], "        public static readonly float[] %s =" % name, "        {"]
         t += ["            " + " ".join(("%.3ff," if i == 3 or len(q) == 2 else "%.4ff,") % (v + 0.0) for i, v in enumerate(q)) for q in r] + ["        };", ""]
     t[-1:] = ["    }", "}", ""]
-    open(OUT_CS, "w", encoding="utf-8", newline="").write("\r\n".join(t)); print("wrote", OUT_CS)
+    open(put(OUT_CS), "w", encoding="utf-8", newline="").write("\r\n".join(t)); print("wrote", put(OUT_CS))
 
 def export(arm, mesh, out):
     sys.path.insert(0, os.path.join(HERE, "..", "tiger"))
     import rm_clip_lib as C
     for a in list(bpy.data.actions): a.use_fake_user = False
     use(arm, None)
+    arm.matrix_world = BASE.copy()                          # (a preview had it somewhere)
     for t in list(arm.animation_data.nla_tracks): arm.animation_data.nla_tracks.remove(t)
     for a in list(bpy.data.actions): bpy.data.actions.remove(a)
     for pb in arm.pose.bones: pb.rotation_mode = "QUATERNION"
@@ -337,14 +442,14 @@ def export(arm, mesh, out):
     keep = bpy.data.objects.new("", None); nm = mesh.name; mesh.name = nm + ".mesh"; keep.name = nm
     bpy.context.scene.collection.objects.link(keep); keep.matrix_world = mesh.matrix_world
     C.activate(arm, keep); C.drop_unit_scale_curves(); arm.animation_data.action = None
-    bpy.ops.export_scene.fbx(filepath=OUT_FBX, use_selection=True, object_types={"ARMATURE", "EMPTY"}, axis_forward="-Z", axis_up="Y",
+    bpy.ops.export_scene.fbx(filepath=put(OUT_FBX), use_selection=True, object_types={"ARMATURE", "EMPTY"}, axis_forward="-Z", axis_up="Y",
                              apply_scale_options="FBX_SCALE_ALL", add_leaf_bones=False, use_armature_deform_only=True, path_mode="STRIP",
                              bake_anim=True, bake_anim_use_all_bones=True, bake_anim_use_nla_strips=True, bake_anim_use_all_actions=False,
                              bake_anim_force_startend_keying=True, bake_anim_step=1.0, bake_anim_simplify_factor=0.0)
-    print("exported %s (%.0f KB)" % (OUT_FBX, os.path.getsize(OUT_FBX) / 1024))
+    print("exported %s (%.0f KB)" % (put(OUT_FBX), os.path.getsize(put(OUT_FBX)) / 1024))
 
 def read_back(out):
-    """The new file against the model: the same nodes at rest, the same bones up to the bite."""
+    """The new file against the model: the same nodes at rest, the same bones up to the Lock, and at the bite."""
     from io_scene_fbx import parse_fbx
     def nodes(path):
         root, _ = parse_fbx.parse(path); got = {}
@@ -354,20 +459,20 @@ def read_back(out):
             pr = next(x for x in e.elems if x.id == b"Properties70")
             got[e.props[1].split(b"\x00")[0].decode()] = {q.props[0].decode(): [float(v) for v in q.props[4:7]] for q in pr.elems if q.props[0] in (b"Lcl Translation", b"Lcl Scaling", b"PreRotation")}
         return got
-    a, b = nodes(MODEL), nodes(OUT_FBX); worst = 0.0
+    a, b = nodes(MODEL), nodes(put(OUT_FBX)); worst = 0.0
     print("nodes in the model and not here:", sorted(set(a) - set(b)), "; here and not there:", sorted(set(b) - set(a)))
     for n in set(a) & set(b):
         for k in set(a[n]) | set(b[n]):
             d = max(abs(x - y) for x, y in zip(a[n].get(k, [0, 0, 0] if "Scal" not in k else [1, 1, 1]), b[n].get(k, [0, 0, 0] if "Scal" not in k else [1, 1, 1])))
             if d > .01 and n not in ("Crocodile",): print("  ", n, k, a[n].get(k), b[n].get(k))
     arms = []
-    for path in (MODEL, OUT_FBX):
+    for path in (MODEL, put(OUT_FBX)):
         bpy.ops.wm.read_factory_settings(use_empty=True); bpy.context.scene.render.fps = FPS
         bpy.ops.import_scene.fbx(filepath=path, anim_offset=0.0)
         arm = next(o for o in bpy.data.objects if o.type == "ARMATURE"); acts = {x.name.split("|")[-1]: x for x in bpy.data.actions if x.name.startswith("Crocodile rig|")}; got = {}
         for n in ("AN_Crocodile_Hunt_R", "AN_Crocodile_HuntDeep_L", "AN_Crocodile_Hunt_L_Miss"):
             use(arm, acts[n]); f0 = acts[n].frame_range[0]; got[n, "len"] = acts[n].frame_range[1] - f0
-            for f in (0, 20, 38, 60, 100):
+            for f in (0, 19, 28, 38, 60, 100):
                 bpy.context.scene.frame_set(int(f0) + f); bpy.context.view_layer.update()
                 got[n, f] = {p.name: np.array(arm.matrix_world @ p.matrix) for p in arm.pose.bones}
         arms.append(got)

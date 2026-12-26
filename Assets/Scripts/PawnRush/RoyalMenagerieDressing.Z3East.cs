@@ -13,7 +13,7 @@ namespace ChessFight.PawnRush
             new Hang { zone = "Z3", model = "RM_Z3_Haha" },
             new Hang { zone = "Z3", model = "RM_Z3_Pens", covers = new[] {
                 "RM camel pen bars (bars)", "RM komodo pen bars (bars)", "RM komodo pen's north bars (bars)" } },
-            new Hang { zone = "Z3", model = "RM_Z3_Props", covers = new[] { "RM giraffe's trough", "RM giraffe's hay", "RM ha-ha's sign post" } },
+            new Hang { zone = "Z3", model = "RM_Z3_Props", covers = new[] { "RM giraffe's rack", "RM giraffe's stand", "RM giraffe's stand post", "RM giraffe's step", "RM ha-ha's sign post" } },
         };
     }
 }

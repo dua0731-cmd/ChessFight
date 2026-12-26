@@ -34,8 +34,9 @@ SWING, V, STOP, CYCLE, R0, WIDTH, GAP = 4.5, 1.0, .5, 10.0, 33.5, 2.5, 2.0
 ROCK_IN, ROCK_OUT, TIER0, TIER1 = 38.5, 51.0, 36.0, 53.8
 GAIT_STEPS, GAIT_PHASE = np.array([7, 8, 8, 7]), [.03, .53, .03, .53]
 SHOULDER = {0: np.array([.41693, .68421, .57729]), 1: np.array([.51675, .66882, -.49209])}
-SNAP, LIFT, MISS, MISS_BACK, TURN_IN = 13 / 30, 14 / 30, 33 / 30, .4, .25
+SNAP, LIFT, MISS, MISS_BACK, TURN_IN = 13 / 30, 14 / 30, 33 / 30, .4, .3
 SHAKE_T, RATE, WIDE, SLANT = 2.5, .08, .12, .22
+TURN_MOST, RAISE_MOST, RAISE_DOWN = 35, 30, 9
 SET_H, STAND_T, BACK_T, AHEAD, EDGE, ALONG_MOST, YAW_MOST, GIRTH, LAG = .585, .25, 2.6, .25, .45, 1.0, 50.0, .35, .22
 UP, RIGHT, FWD = np.array([0, 1.0, 0]), np.array([1.0, 0, 0]), np.array([0, 0, 1.0])
 
@@ -160,7 +161,8 @@ class Hold:
         return (s.y0 + (s.yaw - s.y0) * a) * (1 - within(t, s.let + .1, s.end))
 
     def raise_at(s, t):
-        r = s.r0 + (s.up - s.r0) * within(t, s.shake, s.shake + .5)
+        held = min(s.r0, RAISE_DOWN)                                # someone caught in the air: down with them as it lifts
+        r = s.r0 + (held - s.r0) * within(t, s.at, s.shake) if t < s.shake else held + (s.up - held) * within(t, s.shake, s.shake + .5)
         return (r + (s.set_raise - r) * within(t, s.let - .5, s.let - .05)) * (1 - within(t, s.let + .1, s.end))
 
     def lunge(s, t): return s.l0 * (1 - within(t, s.shake, s.shake + 1))
@@ -216,7 +218,7 @@ def catches(n, seed=3):
     rng = np.random.default_rng(seed)
     while n > 0:
         crab, side, reach, at = int(rng.integers(4)), int(rng.integers(2)), int(rng.integers(2)), float(rng.uniform(0, 40))
-        h = Hold(crab, side, reach, at, float(rng.uniform(-25, 25)), reach_way(side, reach, rng.uniform(-.15, .15)), float(rng.uniform(-9, 9)), rng.random(4))
+        h = Hold(crab, side, reach, at, float(rng.uniform(-TURN_MOST, TURN_MOST)), reach_way(side, reach, rng.uniform(-.15, .15)), float(rng.uniform(-RAISE_DOWN, RAISE_MOST)), rng.random(4))
         if not 36.05 < h.world(at)[2] < 53.5: continue              # nobody stands there
         n -= 1
         yield h
@@ -280,7 +282,7 @@ def clear(n, seed=3):
 # ------------------------------------------------------------------------------------------- its feet (CrabMotion.Feet)
 
 COMFORT, NEAR_LENGTH, LAND_LENGTH, ALL_LENGTH, STEP_AHEAD, MUST_AHEAD = .28, .93, .86, .985, .14, .035
-STEP_MIN, STEP_MAX, STEP_SHARE, STEP_V, STEP_HIGH, UP_MOST, LANDS = .13, .30, .42, 7.0, .12, 4, .7
+STEP_MIN, STEP_MAX, STEP_SHARE, STEP_V, STEP_HIGH, UP_MOST, HURRY_UP, LANDS = .13, .30, .42, 7.0, .12, 4, 3, .7
 LOOK, HURRY_V, SETTLED = .04, 9.0, .8
 BESIDE = [(1, 4), (0, 2), (1, 3), (2, 7), (5, 0), (4, 6), (5, 7), (7 - 1, 3)]
 DT = 1 / 60
@@ -342,7 +344,7 @@ def feet(n, seed=1):
         short, ups, dur, far, fast, slid, stood, count, t_ = [], [], [], [], [], [], [], 0, time.time()
         for q in range(n):
             k, t0, side, reach = q % 4, float(rng.uniform(0, 10)), int(rng.random() < .5), int(rng.random() < .5)
-            yaw, lunge = float(rng.uniform(-25, 25)), reach_way(side, reach, rng.uniform(-.15, .15))
+            yaw, lunge = float(rng.uniform(-TURN_MOST, TURN_MOST)), reach_way(side, reach, rng.uniform(-.15, .15))
             h = Hold(k, side, reach, t0 + SNAP, yaw, lunge, 0.0, rng.random(4)) if name == "caught" else None
             t = t0 + np.arange(int(9.2 / DT)) * DT
             u = t - t0
@@ -432,7 +434,7 @@ def steps(under, hips, clip, air, long_, frames, over, stands):
             if q >= over and own and not isinstance(f, dict):
                 off = [a - b for a, b in zip(f, clip[q, i])] if f else None
                 if 0 < k < .15 and (f or air[q - 1, i] <= 0):       # the walk lifts it: it goes along, unless too many are up
-                    if high <= UP_MOST:
+                    if high < UP_MOST:
                         high += 1
                         if f: foot[i], left[i], base[i] = None, off, [x / (1 - ease5(k)) for x in off]
                     elif not f: foot[i] = [float(clip[q - 1, i][0] + left[i][0]), 0.0, float(clip[q - 1, i][2] + left[i][2])]
@@ -456,7 +458,7 @@ def steps(under, hips, clip, air, long_, frames, over, stands):
                     go, run = 3 * s * s - 2 * s ** 3, (s ** 3 - 2 * s * s + s) * f["takes"]
                     p, v = f["p"], f["v"]
                     rise = STEP_HIGH * min(1, .35 + math.hypot(x - p[0], z - p[2]) / .6)
-                    first = v[1] * f["takes"] if p[1] > 0 else 4 * rise
+                    first = v[1] * f["takes"] if p[1] > .02 or p[1] > 0 > v[1] else 4 * rise
                     pos.append([p[0] + (x - p[0]) * go + v[0] * run, max(0, (1 - s) * (p[1] + (first + p[1]) * s + (4 * rise - 2 * p[1] - first) * s * s)), p[2] + (z - p[2]) * go + v[2] * run])
                     continue
             pos.append(f)
@@ -473,10 +475,11 @@ def steps(under, hips, clip, air, long_, frames, over, stands):
         for u, i in sorted(urge, reverse=True):
             if u <= 1: break
             near, p = sum(up[w] for w in BESIDE[i]), foot[i]
-            must = dist(p, hips[b][i]) > long_[i] * ALL_LENGTH
+            must = sum(up) <= UP_MOST and dist(p, hips[b][i]) > long_[i] * ALL_LENGTH
             if not (must or q >= over or sum(up) < UP_MOST and near == 0 or u > 1.25 and sum(up) <= UP_MOST and near < 2): continue
             step = begin(i, q, p, [0.0, 0.0, 0.0], 1)
-            if q + step["takes"] / DT >= over and busy(i, q, step["takes"]) > UP_MOST:
+            if q < over and sum(up) >= HURRY_UP: step = hurry(i, q, step)
+            if (q >= over or q + step["takes"] / DT >= over) and busy(i, q, step["takes"]) > UP_MOST:
                 step = hurry(i, q, step)
                 if not must and busy(i, q, step["takes"]) > UP_MOST: continue
             foot[i], up[i] = step, True

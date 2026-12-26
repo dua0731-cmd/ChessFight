@@ -29,9 +29,6 @@ namespace ChessFight.PawnRush
         public const float AnimalLodHeight = .08f;
         const string AnimalLodFolder = "RoyalMenagerie/Animals/LOD/RM_A_";
 
-        // The giraffes' neck bones spaced to each one's judged neck (animals/giraffe/NOTES.md: one model for both).
-        static readonly float[] GiraffeNeckScale = { .911f, 1.091f };
-
         static readonly Action<RoyalMenagerieDressing> RiggedAnimals = d => { if (AnimalsOn) d.HangAnimals(); };
 
         void HangAnimals()
@@ -92,26 +89,27 @@ namespace ChessFight.PawnRush
                     if (pose != null && pose.Model != null)
                     {
                         pose.gameObject.AddComponent<OrangutanMotion>().Configure(trunk.Body, pose.Model, OrangutanClips);
+                        pose.gameObject.AddComponent<OrangutanSeeThrough>().Configure(t, pose.transform.GetComponentsInChildren<SkinnedMeshRenderer>(true));
                         for (int h = 0; h < 2; h++) trunk.Body.Hand(h).Dressed();
                     }
                     HideUnder(t);
                     foreach (var bar in trunk.Arm) if (bar != null) HideUnder(bar);
                 }
             }
-            // The giraffes: pictures in the frame (the back is a floor), the neck a pivot of its own at the withers.
+            // The giraffes (12-25): each in its own frame between its hooves, its bones posed by the sums that carry its solid
+            // parts (.Giraffes.cs); the solid parts' grey hulls switched off (the step, the stand and the racks: Z3East).
             var pen = frame.Find("RM ④ giraffes in the pen");
             if (pen != null)
-            {
                 for (int i = 0; i < T.NeckR.Length; i++)
                 {
-                    var neck = pen.Find("RM giraffe " + i + "'s neck");
-                    var pose = Giraffe(pen, i, neck);
-                    if (neck != null) HideUnder(neck);
+                    var stand = pen.Find("RM giraffe " + i);
+                    if (stand == null) continue;
+                    Giraffe(stand, i);
+                    foreach (var r in stand.GetComponentsInChildren<MeshRenderer>(false))
+                        if (r.name == "RM giraffe's back" || r.name == "RM giraffe's neck" || r.name == "RM giraffe's skull" || r.name == "RM giraffe's face"
+                            || r.name == "RM giraffe's muzzle" || r.name == "RM giraffe's horn")
+                            Hide(r);
                 }
-                foreach (var r in pen.GetComponentsInChildren<MeshRenderer>(false))
-                    if (r.name.StartsWith("RM giraffe's ", StringComparison.Ordinal) && r.name != "RM giraffe's trough" && r.name != "RM giraffe's hay")
-                        Hide(r);
-            }
             // The wall elephant eating at the hay rack (its pictures in the frame; the saddle and its net stay).
             // Placed from its grey body and head as drawn (bounds read before they are switched off): feet under the body's
             // legs (.72 m), facing from the body to the head.
@@ -150,23 +148,12 @@ namespace ChessFight.PawnRush
             AnimalGrey.Add(r);
         }
 
-        AnimalPose Giraffe(Transform pen, int i, Transform neck)
+        AnimalPose Giraffe(Transform stand, int i)
         {
-            // Standing on the pen's floor below (its hooves on PenFloor), its withers' top on the grey withers, facing along
-            // its back (12-22 판정 맞춤: the judged back and neck are read off this placing - GirBackLine / GirNeckLine).
-            Vector3 rump = T.Rump(i), foot = T.NeckFoot(i), flat = foot - rump;
-            flat.y = 0f;
-            var pose = Animal(pen, "Giraffe", foot, flat.normalized, "RM_A_Giraffe " + i);
-            if (pose == null) return null;
-            float k = GiraffeNeckScale[Mathf.Min(i, GiraffeNeckScale.Length - 1)];
-            pose.SpaceChain(k, "neck_02", "neck_03", "neck_04", "neck_05", "neck_06", "neck_07", "neck_08", "head");
-            // the withers on the grey withers: move the pivot so neck_01 lands where it sits under the withers' top
-            // (GirNeckRoot: 0.27 m down, 0.22 m ahead; it was put on the top itself before, the model 0.27 m in the air)
-            var withers = pose.Bone("neck_01");
-            if (withers != null) pose.transform.position += pen.TransformPoint(foot + T.GirBodyTurn(i) * T.GirNeckRoot) - withers.position;
-            // its neck cycle from its clip where the grey neck is in it (.Giraffes.cs; no longer reaching along the grey neck)
-            var device = neck != null ? neck.GetComponent<GiraffeNeck>() : null;
-            if (device != null && pose.Model != null) pose.gameObject.AddComponent<GiraffeMotion>().Configure(device, pose.Model, GiraffeClips);
+            var pose = Animal(stand, "Giraffe", Vector3.zero, Vector3.forward, "RM_A_Giraffe " + i);
+            if (pose == null || pose.Model == null) return pose;
+            pose.transform.localRotation = Quaternion.identity;      // the model's own frame is the stand's (Forward() is off by its uneven shoulders)
+            pose.gameObject.AddComponent<GiraffeMotion>().Configure(i, stand, pose.Model);
             return pose;
         }
 

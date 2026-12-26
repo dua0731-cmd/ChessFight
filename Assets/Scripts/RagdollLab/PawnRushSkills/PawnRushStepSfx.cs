@@ -317,6 +317,7 @@ namespace ChessFight.RagdollLab
                 hayUnder = strawMark != null && strawMark.hay;
                 saddleUnder = h.collider.GetComponent<ChessFight.Gameplay.SaddleFloor>() != null;
                 var surfaceMark = h.collider.GetComponent<ChessFight.Gameplay.CourseSurfaceSound>();
+                if (surfaceMark != null) surfaceMark = surfaceMark.At(h.point);
                 surfaceStep = surfaceMark != null && !string.IsNullOrEmpty(surfaceMark.step) ? StepsOf(surfaceMark) : null;
                 surfaceGain = surfaceMark != null ? surfaceMark.stepGain : 1f;
             }

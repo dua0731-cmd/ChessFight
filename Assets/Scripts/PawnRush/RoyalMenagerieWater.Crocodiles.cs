@@ -23,7 +23,7 @@ namespace ChessFight.PawnRush
     {
         public const int CrocDrops = 12_288;            // its drops, after the mist (RM_Water.compute _CrocDrops)
         const int MostStirs = 32, MostJets = 32, MostBorn = 1_200;
-        const float FoamMost = .75f, PushMost = .13f, PlungeMost = .2f, BowMost = .04f, RollMost = .08f, PushEase = .06f, BubblesFor = 2.6f, DripFor = 1.3f, OneSplashIn = 3f;
+        const float FoamMost = .6f, PushMost = .13f, PlungeMost = .2f, BowMost = .04f, RollMost = .08f, PushEase = .06f, BubblesFor = 2.6f, DripFor = 1.3f, OneSplashIn = 3f;
 
         static readonly string[] BackBones = { "head", "neck_01", "spine_03", "hips", "tail_03", "tail_06", "tail_08" };
         // how thick the body is there (m)
@@ -157,8 +157,8 @@ namespace ChessFight.PawnRush
                     }
                 }
                 float tears = v.y * v.y + .12f * fast * fast + .8f * surface * surface;
-                float froth = meets * Mathf.Clamp((tears - 1.2f) * .3f, 0f, 3.5f);
-                Vector2 drag = meets * (.45f * flat + .35f * surface * new Vector2(over.x, over.z));
+                float froth = meets * Mathf.Clamp((tears - 1.2f) * .22f, 0f, 2.4f);
+                Vector2 drag = meets * (.5f * flat + .5f * surface * new Vector2(over.x, over.z));
                 float spin = surface == 0f ? 0f : meets * .3f * Mathf.Abs(surface) * (k == 2 ? 1f : k == 4 ? -1f : 0f);
                 if (froth > .02f || drag.sqrMagnitude > .02f || spin != 0f) Stir(p.x, p.z, r * 1.3f, froth, drag, spin);
                 // drops off the surface it tears
