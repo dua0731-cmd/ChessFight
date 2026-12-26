@@ -40,10 +40,10 @@ namespace ChessFight.PawnRush
 
         const string Table = "RoyalWardrobe/lamps";
         static readonly int TuneId = Shader.PropertyToID("_RwTune"), ToRoomId = Shader.PropertyToID("_RwToRoom"), HighId = Shader.PropertyToID("_RwHigh"),
-                            MiddleId = Shader.PropertyToID("_RwMiddle"), RobeWayId = Shader.PropertyToID("_RwRobeWay"), RobeLightId = Shader.PropertyToID("_RwRobeLight");
+                            RobeWayId = Shader.PropertyToID("_RwRobeWay"), RobeLightId = Shader.PropertyToID("_RwRobeLight");
 
         [Header("The place")]
-        public float bounce = 1f;                             // the light the room gives back, as it was reckoned
+        public float bounce = 1f, bounceColour = 1f;          // the light the room gives back, as it was reckoned; how much of its colour it keeps
         public float people = 1f;                             // the same for whoever walks through it
         public float shadeRed = .057f, shadeGreen = .113f, shadeBlue = .27f; // a cool rest of light in the shade, as the concept art has it
         public float nooks = .85f;                            // how much darker a dark place's reflections are
@@ -127,6 +127,7 @@ namespace ChessFight.PawnRush
         public int Shadowed { get; private set; }
         public bool MirrorsDrawn => drawn >= mirrors.Count;
         public IEnumerable<string> Layers => layers.Keys;
+        public byte[] Nooks => glow?.Nooks;
 
         // ------------------------------------------------------------------ the wardrobe's own map (no course look over it)
 
@@ -269,7 +270,7 @@ namespace ChessFight.PawnRush
                 // one kind in the file: all of them together, as they were reckoned
                 var share = new float[glow.Kinds];
                 for (int k = 0; k < share.Length; k++) share[k] = share.Length == 1 || k >= kinds.Count ? 1f : kinds[k].strength / Mathf.Max(kinds[k].made, 1e-4f);
-                glow.Mix(new Vector3(shadeRed, shadeGreen, shadeBlue), share);
+                glow.Mix(new Vector3(shadeRed, shadeGreen, shadeBlue), bounceColour, share);
             }
             if (grade != null) DestroyImmediate(grade);
 #if CF_URP
@@ -355,7 +356,6 @@ namespace ChessFight.PawnRush
             if (reckoned)
             {
                 glow.Show();
-                Shader.SetGlobalFloat(MiddleId, glow.BrightnessAt(new Vector3(0f, 14f, 60f)));
             }
             Reflect(on && probes > 0f, weight);
         }

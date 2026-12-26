@@ -9,7 +9,8 @@ namespace ChessFight.PawnRush
     // send there after the lamps have shone on them, from where most of it comes, and how much of the chandeliers can be seen from
     // there. Reckoned outside Unity in a minute (ArtSource/PawnRush/RoyalWardrobe/join/bounce.py) and kept in Resources/RoyalWardrobe/
     // glow.bytes, about 3 MB for the whole map; no picture on any model, no lightmap. RoyalWardrobeLit.shader reads it for the room,
-    // At() for whoever walks through it (the scene's ambient light, RoyalWardrobeLighting).
+    // At() for whoever walks through it (the scene's ambient light, RoyalWardrobeLighting). Beside it lies contact.png (contact.py): the
+    // shade the standing things throw on the two walked floors, seen from above.
     //
     // The file: "RWG1", the cells along x, y, z and the kinds of lamps (4 ints: 1, all lamps together, or every layer of lamps.txt by
     // itself for trying them out), a cell's size and the first one's corner in the section's frame (4 floats); what is seen of the
@@ -17,12 +18,19 @@ namespace ChessFight.PawnRush
     // bytes a cell, 127: all of it comes from there).
     public sealed class RoyalWardrobeGlow
     {
-        const string File = "RoyalWardrobe/glow";
+        const string File = "RoyalWardrobe/glow", Contact = "RoyalWardrobe/contact";
         static readonly int GlowId = Shader.PropertyToID("_RwGlow"), WayId = Shader.PropertyToID("_RwWay"), CornerId = Shader.PropertyToID("_RwCorner"),
-                            SizeId = Shader.PropertyToID("_RwSize");
+                            SizeId = Shader.PropertyToID("_RwSize"), ContactId = Shader.PropertyToID("_RwContact");
 
         /// <summary>How far before a surface its light is read (cells): not inside the wall it belongs to.</summary>
         const float Before = .7f;
+
+        /// <summary>The hall's middle: what is as bright as it is no nook.</summary>
+        static readonly Vector3 Middle = new Vector3(0f, 14f, 60f);
+
+        /// <summary>For the picture tool only: set, every Mix keeps these nooks (Nooks of the whole light). Without that a single kind of lamp's picture
+        /// would show more in its mirrors than the same lamp adds to all the others.</summary>
+        public static byte[] Kept;
 
         public readonly int X, Y, Z, Kinds;
         public readonly float Cell;
@@ -31,7 +39,11 @@ namespace ChessFight.PawnRush
         readonly ushort[][] lights;
         readonly sbyte[][] ways;
         readonly Vector3[] glow, way;     // the kinds together, as Mix weighed them
+        readonly Texture2D contact;
         Texture3D glowPicture, wayPicture;
+
+        /// <summary>How little of a nook every cell is (255: none), as the last Mix found it.</summary>
+        public byte[] Nooks { get; private set; }
 
         public static RoyalWardrobeGlow Load()
         {
@@ -65,13 +77,15 @@ namespace ChessFight.PawnRush
             }
             glow = new Vector3[n];
             way = new Vector3[n];
+            contact = Resources.Load<Texture2D>(Contact);
         }
 
         static float Brightness(Vector3 c) => .2126f * c.x + .7152f * c.y + .0722f * c.z;
 
         /// <summary>The kinds of lamps weighed (1: as strong as they were reckoned with), a rest of light added that comes from everywhere (less of it
-        /// where little is seen of the chandeliers), and made into the two pictures the room's shader reads.</summary>
-        public void Mix(Vector3 rest, params float[] share)
+        /// where little is seen of the chandeliers), and made into the two pictures the room's shader reads. colour: how much of its colour the light keeps
+        /// (0: grey) that warm lamps have sent from wood and velvet to the next wall.</summary>
+        public void Mix(Vector3 rest, float colour, params float[] share)
         {
             int n = X * Y * Z;
             Array.Clear(glow, 0, n);
@@ -91,15 +105,25 @@ namespace ChessFight.PawnRush
             }
             var first = new ushort[n * 4];
             var second = new Color32[n];
+            for (int i = 0; i < n; i++)
+            {
+                glow[i] = Vector3.LerpUnclamped(Vector3.one * Brightness(glow[i]), glow[i], colour) + rest * (.4f + .6f / 255f * open[i]);
+                way[i] /= Mathf.Max(Brightness(glow[i]), 1e-6f);
+            }
+            float middle = Mathf.Max(BrightnessAt(Middle), 1e-4f);
+            Nooks = Kept;
+            if (Nooks == null || Nooks.Length != n)
+            {
+                Nooks = new byte[n];
+                for (int i = 0; i < n; i++) Nooks[i] = (byte)Mathf.RoundToInt(255f * Mathf.Clamp01(Brightness(glow[i]) / middle));
+            }
             for (int i = 0, j = 0; i < n; i++, j += 4)
             {
-                glow[i] += rest * (.4f + .6f / 255f * open[i]);
-                way[i] /= Mathf.Max(Brightness(glow[i]), 1e-6f);
                 first[j] = Mathf.FloatToHalf(glow[i].x);
                 first[j + 1] = Mathf.FloatToHalf(glow[i].y);
                 first[j + 2] = Mathf.FloatToHalf(glow[i].z);
                 first[j + 3] = Mathf.FloatToHalf(open[i] / 255f);
-                second[i] = new Color(way[i].x * .5f + .5f, way[i].y * .5f + .5f, way[i].z * .5f + .5f, 1f);
+                second[i] = new Color(way[i].x * .5f + .5f, way[i].y * .5f + .5f, way[i].z * .5f + .5f, Nooks[i] / 255f);
             }
             if (glowPicture == null)
             {
@@ -121,7 +145,8 @@ namespace ChessFight.PawnRush
             Shader.SetGlobalTexture(GlowId, glowPicture);
             Shader.SetGlobalTexture(WayId, wayPicture);
             Shader.SetGlobalVector(CornerId, new Vector4(Corner.x, Corner.y, Corner.z, Before * Cell));
-            Shader.SetGlobalVector(SizeId, new Vector4(X * Cell, Y * Cell, Z * Cell, 0f));
+            Shader.SetGlobalVector(SizeId, new Vector4(X * Cell, Y * Cell, Z * Cell, contact != null ? 1f : 0f));
+            if (contact != null) Shader.SetGlobalTexture(ContactId, contact);
         }
 
         /// <summary>The light at a place of the section's frame: what comes from all round on the average, and the way most of it comes from (its

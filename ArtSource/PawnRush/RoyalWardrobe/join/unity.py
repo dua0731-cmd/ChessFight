@@ -1,6 +1,6 @@
 """Writes the wardrobe for Unity: models (FBX, each with its far copy), pictures, materials, the king's robe and the table of places, with their .meta files.
 
-    python unity.py [models] [pictures] [robe] [lamps] [glow [apart]] [table]  all of them without a word; RW_REPO: another folder to write into, laid out like the repository
+    python unity.py [models] [pictures] [robe] [lamps] [glow [apart]] [contact] [table]  all of them without a word; RW_REPO: another folder to write into, laid out like the repository
 
 Models: Assets/Resources/RoyalWardrobe/Models/<book>.fbx and LOD/<book>_LOD1.fbx, every model an object of its name (hall.py, course.py); slots are named
 "RW | <material>". Pictures: Assets/Art/RoyalWardrobe/Textures. The robe on the ironing board: robe.bytes (robe.py; RoyalWardrobeRobe.cs reads it). The table:
@@ -215,7 +215,7 @@ def png(path, im, width, template, **more):
     write(path, f.getvalue())
     meta(path, template, maxTextureSize=max(i.size), **more)
     folders(path)
-    print("%-34s %d x %d, %.1f MB" % (path[len(ART) + 10 :], *i.size, len(f.getvalue()) / 1e6), flush=True)
+    print("%-34s %d x %d, %.1f MB" % (os.path.basename(path), *i.size, len(f.getvalue()) / 1e6), flush=True)
     return guid(path)
 
 
@@ -407,6 +407,14 @@ def glow(apart=False):
     print("glow.bytes %.1f MB, %d kinds of lamps" % (len(data) / 1e6, kinds))
 
 
+def contact():
+    """contact.py's picture of the shade on the two walked floors, for RoyalWardrobeLit.shader; its lower edge lies at the doorway"""
+    seen = np.load(out("contact.npz"))["seen"][::-1]
+    im = np.zeros((*seen.shape[:2], 3), np.uint8)
+    im[..., :2] = (seen.clip(0, 1) * 255 + 0.5).astype(np.uint8)
+    png(GAME + "/contact.png", im, im.shape[1], COLOUR_META, sRGBTexture=0, wrapU=1, wrapV=1)
+
+
 def check(lines):
     """the table read back as the game does it: what it covers is what place.hidden says"""
     g = Grey()
@@ -432,6 +440,8 @@ if __name__ == "__main__":
         lamps()
     if not what or "glow" in what:
         glow("apart" in what)
+    if not what or "contact" in what:
+        contact()
     if not what or "table" in what:
         lines = table((lambda m: m in count) if count else None)
         check(lines)

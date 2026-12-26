@@ -5,6 +5,7 @@
 //                              much of the chandeliers can be seen from there. So the pits between the lanes and the closets' insides
 //                              are dark and the vault is bright, without a baked map on any model. Outside Play, and wherever the
 //                              pictures are not there, it is the scene's own ambient light.
+//   the shade things stand in  on the two walked floors, from a picture of them seen from above (contact.py)
 //   velvet                     its pile catches the light where one looks along it (the metal picture's green)
 //   jewels and glass           a hard clear skin over a stone the light goes into and comes out of on its far side (its blue): the
 //                              tiara's look the user liked on 12-26 ("보석 쉐이더가 엄청 예뻤고"); and its far facets send the room back
@@ -79,12 +80,13 @@ Shader "ChessFight/Royal Wardrobe/Lit"
 
             // What RoyalWardrobeGlow sets for the whole room: never a material's own, so outside the material's buffer.
             TEXTURE3D(_RwGlow);         // rgb: the light that comes from all round, on the average; a: how much of the chandeliers is seen
-            TEXTURE3D(_RwWay);          // xyz: from where most of it comes, and how much of it does (0 .5 .. 1)
+            TEXTURE3D(_RwWay);          // xyz: from where most of it comes, and how much of it does (0 .5 .. 1); a: how little of a nook it is there (1: none)
+            TEXTURE2D(_RwContact);      // the two walked floors seen from above, 48 x 192 m: how much of the room over them is free; red: down in the hall, green: the lanes
             float4x4 _RwToRoom;         // the world -> the room's frame (metres)
-            float4 _RwCorner, _RwSize;  // the pictures' corner in that frame, their size; _RwCorner.w: how far before a surface they are read
+            float4 _RwCorner, _RwSize;  // the pictures' corner in that frame, their size; _RwCorner.w: how far before a surface they are read, _RwSize.w: _RwContact is there
             float4 _RwTune;             // x: the bounced light's strength (0: no pictures), y: how much darker nooks dull a reflection, z: velvet, w: jewels
             float4 _RwRobeWay, _RwRobeLight; // the lamp for the robe on the ironing board and its irons: the way to it (world); what falls from it (rgb), a: lit
-            float _RwHigh, _RwMiddle;   // above this height (world) a light is a chandelier; how bright the bounced light is in the hall's middle
+            float _RwHigh;              // above this height (world) a light is a chandelier
 
             // How a surface answers a light.
             struct Skin
@@ -95,17 +97,24 @@ Shader "ChessFight/Royal Wardrobe/Lit"
             };
 
             // The room's own light round a place, for a surface facing n (as much as falls on it, as SampleSH gives it).
-            half3 RoomLight(float3 positionWS, half3 n, out half open, out half nook)
+            half3 RoomLight(float3 positionWS, half3 n, out half open, out half nook, out half clear)
             {
                 open = 1.0h;
                 nook = 1.0h;
+                clear = 1.0h;
                 if (_RwTune.x <= 0.0) return SampleSH(n);
                 float3 m = mul((float3x3)_RwToRoom, (float3)n);
-                float3 at = (mul(_RwToRoom, float4(positionWS, 1.0)).xyz + m * _RwCorner.w - _RwCorner.xyz) / _RwSize.xyz;
+                float3 room = mul(_RwToRoom, float4(positionWS, 1.0)).xyz, at = (room + m * _RwCorner.w - _RwCorner.xyz) / _RwSize.xyz;
                 float4 glow = SAMPLE_TEXTURE3D_LOD(_RwGlow, sampler_LinearClamp, at, 0);
-                float3 way = SAMPLE_TEXTURE3D_LOD(_RwWay, sampler_LinearClamp, at, 0).xyz * 2.0 - 1.0;
+                float4 from = SAMPLE_TEXTURE3D_LOD(_RwWay, sampler_LinearClamp, at, 0);
+                float3 way = from.xyz * 2.0 - 1.0;
                 open = (half)saturate(glow.a);
-                nook = (half)lerp(1.0, saturate(Luminance(glow.rgb) / max(_RwMiddle, 1e-4)), _RwTune.y);
+                nook = (half)lerp(1.0, from.a, _RwTune.y);
+                if (_RwSize.w > 0.0 && m.y > 0.8)
+                {
+                    half2 over = (half2)SAMPLE_TEXTURE2D_LOD(_RwContact, sampler_LinearClamp, float2(room.x / 48.0 + 0.5, room.z / 192.0), 0).rg;
+                    clear = abs(room.y) < 0.2 ? over.r : abs(room.y - 7.2) < 0.2 ? over.g : 1.0h;
+                }
                 // Light from one side falls off round a body faster than the plain first harmonics say (Hazel, Geomerics 2015).
                 float k = clamp(length(way), 1e-3, 0.98);
                 float q = saturate(dot(way, m) / k * 0.5 + 0.5), p = 1.0 + 2.0 * k, a = (1.0 - k) / (1.0 + k);
@@ -190,8 +199,8 @@ Shader "ChessFight/Royal Wardrobe/Lit"
                 skin.coat = CreateClearCoatBRDFData(surface, skin.body);
 
                 AmbientOcclusionFactor ao = CreateAmbientOcclusionFactor(inputData, surface);
-                half open, nook;
-                half3 around = RoomLight(inputData.positionWS, n, open, nook);
+                half open, nook, clear;
+                half3 around = RoomLight(inputData.positionWS, n, open, nook, clear);
                 half fresnel = Pow4(away);
                 half3 mirrored = reflect(-v, n), plain = skin.body.specular + 0.045h * smoothstep(0.4h, 0.6h, surface.smoothness) * (1.0h - surface.metallic);
                 skin.body.specular = max(plain, _SpecColor.z);
@@ -278,7 +287,7 @@ Shader "ChessFight/Royal Wardrobe/Lit"
                 c += inputData.vertexLighting * skin.body.diffuse;
             #endif
 
-                return half4(MixFog(c, inputData.fogCoord), 1.0h);
+                return half4(MixFog(c * clear, inputData.fogCoord), 1.0h);
             }
             ENDHLSL
         }

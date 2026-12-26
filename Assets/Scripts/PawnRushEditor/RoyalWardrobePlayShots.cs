@@ -153,6 +153,7 @@ namespace ChessFight.PawnRush.Editor
             Camera cam;
             GameObject section, lit;
             RoyalWardrobeLighting light;
+            double clock = 4.0;
 
             IEnumerator Start()
             {
@@ -183,7 +184,6 @@ namespace ChessFight.PawnRush.Editor
                 Unpainted();
                 light = section.GetComponentInChildren<RoyalWardrobeLighting>(true);
                 lit = light != null ? light.gameObject : null;
-                double clock = 4.0;
                 ObstacleClock.Use(() => clock);
                 int made = 0;
                 foreach (var one in tries)
@@ -327,6 +327,7 @@ namespace ChessFight.PawnRush.Editor
                 var data = cam.GetUniversalAdditionalCameraData();
                 var kinds = new List<string> { "self", "rest" };
                 kinds.AddRange(light.Layers);
+                RoyalWardrobeGlow.Kept = light.Nooks;
                 foreach (string kind in kinds)
                 {
                     var one = new Try { name = kind };
@@ -338,6 +339,8 @@ namespace ChessFight.PawnRush.Editor
                     foreach (var shot in places)
                     {
                         if (only.Length > 0 && !only.Contains(shot.name)) continue;
+                        clock = shot.clock;
+                        for (int i = 0; i < 3; i++) yield return new WaitForFixedUpdate();
                         Look(shot);
                         var target = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGBHalf);
                         var small = new RenderTexture(Width / 2, Height / 2, 0, RenderTextureFormat.ARGBHalf);
@@ -359,6 +362,7 @@ namespace ChessFight.PawnRush.Editor
                     data.renderPostProcessing = true;
                     data.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
                 }
+                RoyalWardrobeGlow.Kept = null;
                 Line("layers: " + string.Join(" ", kinds));
             }
 
