@@ -28,8 +28,8 @@ namespace ChessFight.PawnRush.Editor
         static readonly FieldInfo YawField = Of("yaw"), DistanceField = Of("distance"), FocusField = Of("focus");
         static readonly MethodInfo CameraStep = typeof(OrbitCamera).GetMethod("LateUpdate", BindingFlags.Instance | BindingFlags.NonPublic);
         // What the trace of a pull tells of the camera (Frame, Met), by its fields' names.
-        static readonly FieldInfo HeadField = Of("headShare"), SideField = Of("shoulderShare"), OverField = Of("shoulder"), ShownField = Of("shown"),
-            HeldField = Of("held"), AllowedField = Of("lastAllowed"), HiddenField = Of("hideTime");
+        static readonly FieldInfo HeadField = Of("headShare"), TrailField = Of("trailShare"), SideField = Of("shoulderShare"), OverField = Of("shoulder"),
+            ShownField = Of("shown"), HeldField = Of("held"), AllowedField = Of("lastAllowed"), HiddenField = Of("hideTime");
         static readonly FieldInfo ShellScene = typeof(CameraSolids).GetField("physics", BindingFlags.Static | BindingFlags.NonPublic);
         // Pulled in this much from one frame to the next (m), a ride tells how it came to it: the frames before and after, and
         // what stood between.
@@ -355,7 +355,7 @@ namespace ChessFight.PawnRush.Editor
                 object Of(string property) => ragdoll != null ? ragdoll.GetType().GetProperty(property)?.GetValue(ragdoll) : null;
                 string N(FieldInfo field) => F((float)field.GetValue(orbit));
                 return F(time) + " s: pawn " + L(pawn.hips.position).ToString("F2") + " " + Of("State") + (Of("Grounded") is true ? " on the floor" : " in the air") + ", followed at " +
-                    L(Steady(pawn)).ToString("F2") + ", aim " + L(aim).ToString("F2") + " (up to it " + N(HeadField) + ", aside " + N(SideField) + "); may stand " + N(AllowedField) +
+                    L(Steady(pawn)).ToString("F2") + ", aim " + L(aim).ToString("F2") + " (up to it " + N(HeadField) + ", back " + N(TrailField) + ", aside " + N(SideField) + "); may stand " + N(AllowedField) +
                     ", held " + N(HeldField) + ", stands " + N(ShownField) + ", hidden " + N(HiddenField) + " s; " + F(off) + " m off";
             }
 
@@ -366,12 +366,12 @@ namespace ChessFight.PawnRush.Editor
             string Met(OrbitCamera orbit, Pawn pawn, Vector3 aim, float stood)
             {
                 var own = pawn.go.transform;
-                Vector3 body = Steady(pawn), right = eye.transform.right, back = -eye.transform.forward, up = aim - body;
-                var head = body + up * (float)HeadField.GetValue(orbit);
-                var pivot = head + right * ((float)OverField.GetValue(orbit) * (float)SideField.GetValue(orbit));
+                Vector3 body = Steady(pawn), right = eye.transform.right, back = -eye.transform.forward, way = aim - body, up = new Vector3(0f, way.y, 0f), pivot = orbit.PulledFrom;
+                float over = (float)OverField.GetValue(orbit);
                 var from = pivot + back * stood;
                 string Or(string what) => what.Length > 0 ? what : "nothing";
-                string text = "up: " + Or(Ball(body, up.normalized, up.magnitude, own)) + "; aside: " + Or(Ball(head, right, (float)OverField.GetValue(orbit), own)) +
+                string text = "to the aim point: " + Or(Ball(body, way.normalized, way.magnitude, own)) + "; up: " + Or(Ball(body, up.normalized, up.magnitude, own)) +
+                    "; aside: " + Or(Ball(pivot - right * (over * (float)SideField.GetValue(orbit)), right, over, own)) +
                     "; back: " + Or(Ball(pivot, back, 6f, own)) + "; from " + L(from).ToString("F2") + " where it stood: " +
                     Or(CameraSight.Fault(pivot, from, .2f, body, right, own, new Collider[8])) + "; before the pawn:";
                 foreach (var mark in new[] { new Vector2(0f, .45f), new Vector2(0f, .25f), new Vector2(0f, .05f), new Vector2(0f, -.17f), new Vector2(-.2f, .25f), new Vector2(.2f, .25f) })

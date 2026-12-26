@@ -50,6 +50,8 @@ namespace ChessFight.Game
         public float Yaw => yaw;
         /// <summary>The body it follows now (null while it flies free): a map may ask what stands between the two (R1121).</summary>
         public Transform Followed => FreeFly ? null : target;
+        /// <summary>Where it was pulled back from this frame: the aim point, as far as the way to it is free (for the editor's checks and films).</summary>
+        public Vector3 PulledFrom { get; private set; }
         // R442 (승규 11-05): the lowest the following camera may go at a point - over water: its surface is drawn from
         // above only, so from under it the sky showed through where a piece had fallen in. The gameplay side sets it
         // (WaterZone); null or -infinity, no floor. Not for the free camera.
@@ -283,7 +285,7 @@ namespace ChessFight.Game
             // through the wall, showing the inside of the grey box.
             // R1118: each leg comes in at once and goes back out eased (as the pull-in below): cut at once by a beam or a
             // wall beside the shoulder, it no longer jumps back the frame the sphere is clear of it.
-            Vector3 pivot = EasedPivot(body, focus, rot * Vector3.right * Mathf.Lerp(shoulder, AimShoulder, aimK), cut, dt);
+            Vector3 pivot = PulledFrom = EasedPivot(body, focus, rot * Vector3.right * Mathf.Lerp(shoulder, AimShoulder, aimK), cut, dt);
             Vector3 back = rot * Vector3.back;
             // Pull in in front of walls (quickly), ease back out (slowly). The character's
             // own colliders never count, nor a moving part that only sweeps past (CameraSeeThrough), nor the other pieces.
@@ -432,33 +434,32 @@ namespace ChessFight.Game
         // R1118: how fast a cut pivot leg goes back out (1/s, as the pull-out), and how far along each leg it stands now.
         // R1127: and only after the leg has been clear for LegHold s (a beam or a wall beside the shoulder passing a frame
         // at a time dropped and raised the view, which read as a tilt on a climb), more softly (4 -> 3/s).
-        const float LegEase = 3f, LegHold = .35f;
-        float headShare = 1f, shoulderShare = 1f, headHold, shoulderHold;
+        // R1127 ⑦: LegLine, the line that goes along with a leg's ball (LegShare): its own radius, m.
+        const float LegEase = 3f, LegHold = .35f, LegLine = .04f;
+        float headShare = 1f, trailShare = 1f, shoulderShare = 1f, headHold, trailHold, shoulderHold;
 
         // Pivot (R1083) with each leg's share eased out: never further along a leg than is free this frame (so never in a
         // wall), back out at LegEase when the wall is gone.
+        // R1127 ⑦: the leg up to the aim point in two where something is in its way - up beside the body, then back to where the
+        // aim point trails behind it. In one it leans back over what the body has just come down from or come round: its ball
+        // grazed the edge of a stair's tread or a ledge 0.2 m behind, or a crate's corner, the aim point fell to the body in one
+        // frame and stayed there for LegHold, and the ledge, now higher than that, hid the piece - from 6 m to 0.4 m in the next
+        // step (seen in Unity on the steps at the end of 1-1, 1-2 and 2-1, on two runs in three). Now only what is over the body
+        // lowers the aim point (a lintel, a low ceiling), and what is behind it only takes off some of its trailing.
         Vector3 EasedPivot(Vector3 body, Vector3 focus, Vector3 shoulderOffset, bool cut, float dt)
         {
             float ease = cut ? 1f : 1f - Mathf.Exp(-LegEase * dt);
-            float a = LegShare(body, focus, collisionRadius, targetRoot, hits);
-            if (a < 1f && UpAndOver(body, focus)) a = 1f;
+            bool straight = LegShare(body, focus, collisionRadius, targetRoot, hits) >= 1f;
+            Vector3 up = new Vector3(0f, focus.y - body.y, 0f), trail = new Vector3(focus.x - body.x, 0f, focus.z - body.z);
+            float a = straight ? 1f : LegShare(body, body + up, collisionRadius, targetRoot, hits, true);
             headShare = EaseLeg(headShare, a, ref headHold, ease, cut, dt);
-            Vector3 head = body + (focus - body) * headShare;
+            Vector3 head = body + up * headShare;
+            float back = straight && headShare > .999f ? 1f : LegShare(head, head + trail, collisionRadius, targetRoot, hits);
+            trailShare = EaseLeg(trailShare, back, ref trailHold, ease, cut, dt);
+            head += trail * trailShare;
             float b = LegShare(head, head + shoulderOffset, collisionRadius, targetRoot, hits);
             shoulderShare = EaseLeg(shoulderShare, b, ref shoulderHold, ease, cut, dt);
             return head + shoulderOffset * shoulderShare;
-        }
-
-        // R1127 ⑦: the aim point trails the body, so the leg up to it leans back over what the body has just come down from: its
-        // ball grazed the edge of a stair's tread or a ledge (0.2 m behind the body, within a hand of its middle's height), the
-        // aim point fell to the body in one frame and stayed there for LegHold, and the ledge, now higher than that, hid the piece:
-        // from 6 m to 0.4 m in the next step (seen in Unity on the steps at the end of 1-1, 1-2 and 2-1, on one run in two or
-        // three). What the leg is for is a lintel or a wall between the two, and neither lets the ball up beside the edge and
-        // then across.
-        bool UpAndOver(Vector3 body, Vector3 focus)
-        {
-            var over = new Vector3(body.x, focus.y, body.z);
-            return LegShare(body, over, collisionRadius, targetRoot, hits) >= 1f && LegShare(over, focus, collisionRadius, targetRoot, hits) >= 1f;
         }
 
         // A leg's share: in to `free` at once (never in a wall), back out after LegHold s clear.
@@ -544,13 +545,24 @@ namespace ChessFight.Game
             ownModes.Clear();
         }
 
-        // How far along from -> to (0..1) a sphere goes before a wall, stopped 5 cm short of it (as Leg).
-        static float LegShare(Vector3 from, Vector3 to, float radius, Transform own, RaycastHit[] hits)
+        // How far along from -> to (0..1) a sphere goes before a wall, stopped 5 cm short of it (a sphere left touching the wall
+        // would start the next cast inside it, which skips it). R1127 ⑦: a wall the sphere touches where it starts does not stop it
+        // (Free), so a line goes the same way and keeps the sphere's distance: a piece right at a wall had its aim point behind that
+        // wall's face - over the shoulder beside it, or in the crates it had just come down from - and the camera, reckoned from
+        // there, counted as inside something wherever it stood. `line`: that line alone, for the way up over the body - what
+        // stands beside it there (a railing, a wall's moulding, the ledge it is falling past) is not in the way.
+        static float LegShare(Vector3 from, Vector3 to, float radius, Transform own, RaycastHit[] hits, bool line = false)
         {
             Vector3 d = to - from;
             float length = d.magnitude;
             if (length < 1e-4f) return 1f;
-            float free = Free(from, d / length, length, radius, own, hits);
+            d /= length;
+            float free = line ? length : Free(from, d, length, radius, own, hits);
+            if (free > 0f)
+            {
+                float rest = radius - LegLine, far = length + rest, met = Free(from, d, far, LegLine, own, hits);
+                if (met < far) free = Mathf.Min(free, Mathf.Max(0f, met - rest));
+            }
             return free < length ? Mathf.Clamp01((free - .05f) / length) : 1f;
         }
 
@@ -569,12 +581,13 @@ namespace ChessFight.Game
             return CameraSolids.Free(from, radius, dir, allowed, own);
         }
 
-        // The point the camera is pulled back from: the body -> head high (focus) -> over the shoulder, each leg stopped
-        // at a wall, so it is never inside one (R1083).
+        // The point the camera is pulled back from: the body -> head high (`focus`, straight over it) -> over the shoulder, each
+        // leg stopped at a wall, so it is never inside one (R1083). For the editor's scans, which place a camera without playing;
+        // in play the aim point trails the body and the legs are eased (EasedPivot).
         public static Vector3 Pivot(Vector3 body, Vector3 focus, Vector3 shoulderOffset, float radius, Transform own, RaycastHit[] hits)
         {
-            Vector3 head = Leg(body, focus, radius, own, hits);
-            return Leg(head, head + shoulderOffset, radius, own, hits);
+            Vector3 head = body + (focus - body) * LegShare(body, focus, radius, own, hits, true);
+            return head + shoulderOffset * LegShare(head, head + shoulderOffset, radius, own, hits);
         }
 
         // R1083: the near plane for an eye at `eye`. At the scene's (0.3 m, 60 degrees, 16:9) its corners are 0.46 m from
@@ -588,17 +601,6 @@ namespace ChessFight.Game
             for (int i = 0; i < n; i++)
                 if (Stops(found[i], own)) return Mathf.Min(baseNear, close);
             return CameraSolids.Touches(eye, corner) ? Mathf.Min(baseNear, close) : baseNear;
-        }
-
-        static Vector3 Leg(Vector3 from, Vector3 to, float radius, Transform own, RaycastHit[] hits)
-        {
-            Vector3 d = to - from;
-            float length = d.magnitude;
-            if (length < 1e-4f) return to;
-            d /= length;
-            // 5 cm short of the wall: a sphere left touching it would start the next cast inside it, which skips it
-            float free = Free(from, d, length, radius, own, hits);
-            return from + d * (free < length ? Mathf.Max(0f, free - .05f) : length);
         }
 
         void Fly(float dt)
