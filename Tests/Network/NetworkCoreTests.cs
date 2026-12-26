@@ -8479,8 +8479,9 @@ public static class NetworkCoreTests
                     Check(SpeechFilter.Laughs(text) == laughs, text + " is " + SpeechFilter.Laughs(text) + " syllables of laughter");
                 var clock = System.Diagnostics.Stopwatch.StartNew();
                 Check(!SpeechFilter.Stray(string.Concat(Enumerable.Repeat("haha", 500)) + "x") && SpeechFilter.Laughs(string.Concat(Enumerable.Repeat("haha", 500))) == 1000 && clock.ElapsedMilliseconds < 500, "a very long laugh is looked through at once");
-                foreach (var (said, shown) in new[] { ("야", "야아아아!"), ("노", "노오오오!"), ("no", "nooooo!"), ("help", "help!"), ("不", "不!!!"), ("아", ""), ("으", ""), ("oh", ""), ("the", ""), ("", "") })
-                    Check(SpeechFilter.Drawn(said) == shown, "drawn out [" + said + "] is [" + SpeechFilter.Drawn(said) + "]"); });
+                foreach (var (said, shown) in new[] { ("야", "야아아아!"), ("와", "와아아아!"), ("오", "오오오오!"), ("예", "예에에에!"), ("노", "노오오오!"), ("왜", "왜애애애!"), ("no", "nooooo!"), ("hey", "heeeey!"),
+                    ("help", "help!"), ("不", "不!!!"), ("滚", "滚!!!"), ("아", ""), ("으", ""), ("oh", ""), ("the", ""), ("", "") })
+                    Check(SpeechFilter.Drawn(said) == shown && SpeechFilter.Cover(shown) == shown, "drawn out [" + said + "] is [" + SpeechFilter.Drawn(said) + "], covered [" + SpeechFilter.Cover(SpeechFilter.Drawn(said)) + "]"); });
             Test("R1193 a laugh and a scream are told from words, breath, clicks and music", () => {
                 const int rate = 48000;
                 var random = new Random(3);
