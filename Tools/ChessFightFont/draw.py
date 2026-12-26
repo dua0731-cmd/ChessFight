@@ -39,8 +39,24 @@ def U(*ps):
     for p in ps:
         if p is None: continue
         if isinstance(p, (list, tuple)): p = U(*p)
-        out = p if out is None else pathops.op(out, p, PathOp.UNION, fix_winding=True)
+        out = p if out is None else _union(out, p)
     return out
+
+
+def _area(p): return abs(sum(abs(c.area) * (1 if c.clockwise else -1) for c in p.contours))
+
+
+def _whole(p, *of):
+    """Nothing of the parts was lost: pathops now and then drops a piece where two edges nearly coincide."""
+    boxes = [q.bounds for q in of]; b = p.bounds
+    return all(abs(b[i] - (min if i < 2 else max)(q[i] for q in boxes)) < 2.5 for i in range(4)) and _area(p) > max(_area(q) for q in of) * .985
+
+
+def _union(a, b):
+    for n in range(9):                                    # a hair's shift is enough to part the edges
+        s = (n * .31, n * -.23); p = pathops.op(a, b.transform(1, 0, 0, 1, *s), PathOp.UNION, fix_winding=True)
+        if _whole(p, a, b): return p
+    raise ArithmeticError('a union that loses a piece')
 
 
 def D(a, *bs):
@@ -85,12 +101,56 @@ def dot(cx, cy, r): return rr(cx - r, cy - r, cx + r, cy + r, r, r, k=.5523)
 PEN = 120                                    # the pen of letters and figures
 
 
+def chance(*key):
+    """The same number from -1 to 1 for the same key, in every build."""
+    import zlib
+    return zlib.crc32(repr(key).encode()) % 2001 / 1000 - 1
+
+
+class _Hand:
+    """Bends every straight run a little, as a hand does: level strokes arch, upright ones lean out or in."""
+    def __init__(self, pen): self.pen, self.at = pen, None
+
+    def moveTo(self, p): self.pen.moveTo(p); self.at = self.start = p
+
+    def lineTo(self, p):
+        (x0, y0), (x1, y1) = self.at, p; n = math.dist(self.at, p)
+        if n < 90: self.pen.lineTo(p)
+        else:
+            level = abs(x1 - x0) > abs(y1 - y0); c = chance(round(n), level)
+            b = min(n * .030, 15) * ((.55 + .45 * c) if level else (c if abs(c) > .4 else .4)) * (1 if not level or x1 > x0 else -1)
+            nx, ny = -(y1 - y0) / n * b, (x1 - x0) / n * b
+            self.pen.curveTo((x0 + (x1 - x0) * .34 + nx, y0 + (y1 - y0) * .34 + ny), (x0 + (x1 - x0) * .70 + nx, y0 + (y1 - y0) * .70 + ny), p)
+        self.at = p
+
+    def curveTo(self, *q): self.pen.curveTo(*q); self.at = q[-1]
+    def qCurveTo(self, *q): self.pen.qCurveTo(*q); self.at = q[-1]
+    def closePath(self): self.pen.closePath()
+    def endPath(self): self.pen.endPath()
+
+
+def lean(p, *key, rise=.030, tip=.026):
+    """A letter set down by hand: its level strokes rise or fall a little, its uprights tip a little."""
+    x0, y0, x1, y1 = p.bounds; a, b = rise * chance(*key), tip * chance(*key, 'x'); cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    return p.transform(1, a, b, 1, -b * cy, -a * cx)
+
+
 def line(d, w=PEN):
     """A pen line along an SVG path (y up), round ends and joins."""
     from fontTools.svgLib.path import parse_path
-    p = Path(); parse_path(d, p.getPen(glyphSet=None))
-    p.stroke(w, LineCap.ROUND_CAP, LineJoin.ROUND_JOIN, 4); p.convertConicsToQuads(); p.simplify(fix_winding=True)
-    return p
+    p = Path(); parse_path(d, _Hand(p.getPen(glyphSet=None)))
+    out = None                                            # stroke by stroke, so each one can be checked
+    for c in p.contours:
+        q = Path(c); q.stroke(w, LineCap.ROUND_CAP, LineJoin.ROUND_JOIN, 4); q.convertConicsToQuads(); box = q.bounds
+        for n in range(9):
+            r = q.transform(1, 0, n * .0007, 1); r.simplify(fix_winding=True)
+            if all(abs(i - j) < 2.5 for i, j in zip(r.bounds, box)): break
+        else: raise ArithmeticError('a stroke that loses a piece: ' + d)
+        keep = Path(); pen = keep.getPen(glyphSet=None)
+        for k in r.contours:
+            if abs(k.area) > 420: k.draw(pen)             # no pinholes inside a tight turn
+        out = keep if out is None else _union(out, keep)
+    return out
 
 
 def bend(pts, r, w=PEN, close=False):

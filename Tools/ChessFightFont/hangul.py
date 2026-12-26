@@ -9,7 +9,7 @@ MIXED = {'ㅘ': ('ㅗ', 'ㅏ'), 'ㅙ': ('ㅗ', 'ㅐ'), 'ㅚ': ('ㅗ', 'ㅣ'), '�
 FLAT = 'ㅗㅛㅜㅠㅡ'
 W, Y0, Y1, SIDE = 772, -30, 786, 42           # the ink's square; ADV = its width with the bearings
 ADV = W + 2 * SIDE
-FULL = 116                                    # the pen where there is room
+FULL = 122                                    # the pen where there is room
 GAP = 44                                      # white between two jamo
 WHITE, LEAST = .92, .62                       # white between two strokes in pens: wanted, and in a crowded syllable
 
@@ -96,11 +96,13 @@ def level(j, x0, y0, x1, y1, w):
     b, e = (y0 + q, y1 - q) if up else (y1 - q, y0 + q)
     p = line(f'M{x0 + q} {b}L{x1 - q} {b}', w)
     d = 0 if j in 'ㅗㅜ' else max((x1 - x0) * .15, w * 1.0)
-    return U(p, *[line(f'M{cx + m} {b}L{cx + m} {e}', w) for m in ({-d, d})])
+    b += w * (.22 if up else -.22)                       # its end stays inside the bar, which arches
+    return U(p, *[line(f'M{cx + m} {b}L{cx + m} {e}', w) for m in sorted({-d, d})])
 
 
 def syllable(l, v, t):
-    y0, y1 = Y0, Y1; H = y1 - y0; out = []; nl, nt = bars(l), bars(t)
+    """Each jamo leans its own way, the same jamo differently from syllable to syllable."""
+    y0, y1 = Y0, Y1; key = l + v + t; H = y1 - y0; out = []; nl, nt = bars(l), bars(t)
     flat = v if v in FLAT else MIXED[v][0] if v in MIXED else None
     tall = None if v in FLAT else MIXED[v][1] if v in MIXED else v
     nv = VBARS[flat] if flat else 0
@@ -112,7 +114,7 @@ def syllable(l, v, t):
         tiers = [need(n, white) for n in (nl, nv, nt)]; unit = (H - gaps) / sum(tiers)
         if unit >= 104 or white <= LEAST: break
         white -= .04
-    w = min(FULL if not t else 110, unit)      # with a final, never far from the crowded ones beside it
+    w = min(FULL if not t else 115, unit)      # with a final, never far from the crowded ones beside it
     many = len(parts(l)) > 1
     if tall in ('ㅐ', 'ㅒ', 'ㅔ', 'ㅖ'): w = min(w, 102 if not flat else 92)
     if many and tall: w = min(w, 96)
@@ -161,7 +163,7 @@ def syllable(l, v, t):
         side = 20 if len(parts(t)) > 1 else {'ㅇ': 160, 'ㅎ': 120, 'ㅅ': 70, 'ㅈ': 70, 'ㅊ': 70, 'ㅍ': 60}.get(t, 95)
         x0, x1 = (side + 22, W - 6) if tall and len(parts(t)) == 1 and t not in 'ㅇㅎㅅㅈㅊ' else (side + 40, W - side + 40) if tall and len(parts(t)) == 1 else (side, W - (side if not tall else 0))
         out.append(cluster(t, x0, y0, x1, y0 + ht, w))
-    return U(*out)
+    return U(*[lean(p, key, i) for i, p in enumerate(out)])
 
 
 def split(ch):
