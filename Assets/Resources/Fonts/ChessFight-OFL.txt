@@ -1,5 +1,5 @@
 This licence covers ChessFight-SC.ttf, ChessFight-TC.ttf and ChessFight-JP.ttf only.
-Their Han characters, kana and wide marks are modified from Noto Sans CJK (SC, TC, JP) Black; the Latin, Cyrillic,
+Their Han characters, kana and wide marks are modified from Noto Sans CJK (SC, TC, JP) Bold; the Latin, Cyrillic,
 figures and marks were drawn for ChessFight. ChessFight-KR.ttf has no outline from another font and is not covered.
 
 Copyright 2026 The ChessFight Team.

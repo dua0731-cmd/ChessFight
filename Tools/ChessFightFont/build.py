@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Builds the ChessFight typeface: python3 build.py --base <folder of Noto CJK Black files> --out <folder>
+"""Builds the ChessFight typeface: python3 build.py --base <folder of Noto CJK Bold files> --out <folder>
 
 KR = every Hangul syllable, Latin, Cyrillic, figures and marks, all drawn in this folder.
-SC TC JP = the same Latin, Cyrillic and marks, with the Han and kana of Noto Sans CJK Black (SIL OFL 1.1) reworked
+SC TC JP = the same Latin, Cyrillic and marks, with the Han and kana of Noto Sans CJK Bold (SIL OFL 1.1) reworked
 by the same finishing pass (finish.py). See README.md.
 """
 import argparse, os, sys, time
@@ -14,7 +14,7 @@ from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
 import latin, cyrillic, hangul, han
 from finish import Style, finish
 
-VERSION = '1.000'
+VERSION = '2.000'
 STYLE = Style()
 FAMILY = 'ChessFight'
 WIDE = ''.join(chr(c) for c in [*range(0x3000, 0x302A), 0x3030, *range(0xFF01, 0xFF5F), *range(0xFFE0, 0xFFE7), 0xA7, 0xB6, 0x2020, 0x2021, 0x203B, 0x2605, 0x2606, 0x2660, 0x2663, 0x2665, 0x2666])
@@ -45,7 +45,7 @@ base = None
 
 def start(file):
     global base
-    latin.build(); cyrillic.build(); latin.widen()
+    latin.build(); cyrillic.build()
     base = han.Base(file) if file else None
 
 
@@ -102,7 +102,7 @@ def compile(region, chars, base_file, out, jobs):
     fb.setupHorizontalMetrics({n: (widths[n], getattr(glyf[n], 'xMin', 0) if glyf[n].numberOfContours else 0) for n in order})
     # the line of Black Han Sans, the face this one takes over from, so no label moves
     fb.setupHorizontalHeader(ascent=790, descent=-210, lineGap=250)
-    fb.setupOS2(sTypoAscender=790, sTypoDescender=-210, sTypoLineGap=250, usWinAscent=980, usWinDescent=260, usWeightClass=900,
+    fb.setupOS2(sTypoAscender=790, sTypoDescender=-210, sTypoLineGap=250, usWinAscent=980, usWinDescent=260, usWeightClass=700,
                 sxHeight=latin.XH, sCapHeight=latin.CAP, achVendID='CHFT', fsType=0)
     full = f'{FAMILY} {region}'
     own = region == 'KR'
@@ -125,7 +125,7 @@ def main():
     a = argparse.ArgumentParser(); a.add_argument('--base', required=True); a.add_argument('--out', default='out')
     a.add_argument('--only', default='KR SC TC JP'); a.add_argument('--strings'); a.add_argument('--jobs', type=int, default=os.cpu_count())
     o = a.parse_args(); os.makedirs(o.out, exist_ok=True)
-    latin.build(); cyrillic.build(); latin.widen()
+    latin.build(); cyrillic.build()
     common = [c for c in sorted(latin.G) if latin.G[c]]
     extra = open(o.strings, encoding='utf-8').read() if o.strings else ''
     for region, chars in sets().items():
@@ -134,7 +134,7 @@ def main():
             own = [chr(c) for c in range(0x3131, 0x3164)] + [chr(c) for c in range(0xAC00, 0xD7A4)]; file = None
         else:
             used = [c for c in extra if '\u4e00' <= c <= '\u9fff'] if region == 'SC' else []
-            own = sorted(set(chars) | set(used) | set(WIDE) | set(KANA)); file = os.path.join(o.base, f'NotoSans{region}_900Black.ttf')
+            own = sorted(set(chars) | set(used) | set(WIDE) | set(KANA)); file = os.path.join(o.base, f'NotoSans{region}_700Bold.ttf')
         compile(region, common + [c for c in own if c not in latin.G], file, o.out, o.jobs)
 
 
