@@ -15,7 +15,7 @@ import kit as K
 import numpy as np
 import quilt
 from grey import Grey
-from hall import BEAM, TOP, bar, closed, pier, use, whole  # noqa: F401
+from hall import BEAM, TOP, bar, closed, pier, trolley, use, whole  # noqa: F401
 from shapes import METRES, about, arc, ball, board, fine, joined, level, near, ogee, put, rod, run, side, spun, total, tube, turned, wall
 
 import soup as S
@@ -346,7 +346,7 @@ for _k, _xs in enumerate(CLOSETS):
 
 def rack():
     """the linen cart, 1.6 m long along x, and the little maid who pushes it"""
-    return use("linen_cart", at=(0, 0.02, 0)) + use("small_maid", at=(-1.25, 0, 0), turn=90.0)
+    return trolley() + use("small_maid", at=(-1.25, 0, 0), turn=90.0)
 
 
 for _k in range(3):

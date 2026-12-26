@@ -12,7 +12,7 @@ import math
 import atlas as A
 import kit as K
 import numpy as np
-from shapes import METRES, arc, arch, band, board, caps, far, fine, flat, gateway, joined, level, moved, near, ogee, put, quads, rod, run, side, spun, total, turned, wall
+from shapes import METRES, arc, arch, ball, band, board, caps, far, fine, flat, gateway, joined, level, moved, near, ogee, put, quads, rod, run, side, spun, total, tube, turned, wall
 
 import soup as S
 
@@ -605,6 +605,31 @@ def chamber_arch():
 # spools, buttons, a pincushion, rolls of cloth between the machines; dress forms, mirrors, towers of boxes and linen carts along the walls
 
 
+def trolley(size=1.0, turn=0.0):
+    """the concept's linen cart, 1.6 m long along x, 1.35 high and .8 deep, its handle at -x: two walnut shelves between four posts in brass sleeves, a bent brass handle,
+    brass wheels, on each shelf two of the generated stacks of linen"""
+    x, z, r = 0.66, 0.31, 0.15
+    out = []
+    lies = np.array([[1.0, 0, 0], [0, 0, -1], [0, 1, 0]])  # a turned shape's axis along z
+    for a in (-x, x):
+        for b in (-z, z):
+            out += turned([(0.055, 0.36), (0.055, 1.0)], "walnut", (a, 0, b), fine(14, 6), False)
+            for y in (0.31, 0.79):
+                out += turned([(0.055, y - 0.02), (0.075, y - 0.01), (0.082, y + 0.01), (0.082, y + 0.13), (0.075, y + 0.15), (0.055, y + 0.16)], "brass", (a, 0, b), fine(16, 6), False)
+            wheel = turned([(0, -0.055), (0.05, -0.055), (0.055, -0.045), (r - 0.02, -0.045), (r, -0.03), (r, 0.03), (r - 0.02, 0.045), (0.055, 0.045), (0.05, 0.055), (0, 0.055)], "brass", n=fine(24, 10), round_=False)
+            out += spun(wheel, lies, (a, r + 0.01, b))
+        if a > 0:
+            for b in (-z, z):
+                out += turned([(0.06, 0.94), (0.075, 0.97), (0.06, 1.01)], "brass", (a, 0, b), fine(14, 6), False) + ball(0.075, (a, 1.06, b), "brass", fine(14, 6))
+    for y in (0.36, 0.84):
+        out += board(-x - 0.02, x + 0.02, y, y + 0.07, -z - 0.07, z + 0.07, "walnut", 0.015, hide="") + board(-x - 0.032, x + 0.032, y + 0.025, y + 0.045, -z - 0.082, z + 0.082, "brass", 0.006, hide="")
+        for s in (-1, 1):
+            out += use("linen", at=(s * 0.33, y + 0.07, 0), size=(0.36, 0.37 if y < 0.5 else 0.40, 0.46))
+    half = [(-x, 0.95, -z), (-x, 1.10, -z), (-x - 0.03, 1.22, -z), (-x - 0.09, 1.31, -z + 0.03), (-x - 0.13, 1.345, -z + 0.12)]
+    out += tube(half + [(-x - 0.13, 1.35, 0.0)] + [(a, y, -b) for a, y, b in half[::-1]], 0.04, "brass")
+    return put(out, (0, 0, 0), size, False, turn)
+
+
 THINGS = {
     0: lambda: use("boxes", size=1.4, at=(-1.2, 0, 0)) + use("hatbox_rose", size=2.2, at=(1.3, 0, 0.3), turn=25.0) + use("hatbox_cream", size=1.7, at=(1.2, 1.49, 0.25), turn=-20.0),
     1: lambda: use("button", size=0.5),
@@ -620,7 +645,7 @@ THINGS = {
     13: lambda: use("mirror", size=4.3, at=(-0.5, 0, 0)) + use("boots", size=1.3, at=(1.7, 0, 0.7), turn=-20.0),
     14: lambda: use("boxes", size=1.9) + use("hat", size=1.5, at=(0.05, 3.3, 0), turn=15.0),
     15: lambda: use("mirror", size=4.4),
-    16: lambda: use("linen_cart", size=1.9, turn=12.0) or use("hatbox_post", size=1.5) + use("hatbox_cream", size=1.9, at=(0.1, 1.53, 0), turn=33.0),
+    16: lambda: trolley(1.9, 12.0),
 }
 
 

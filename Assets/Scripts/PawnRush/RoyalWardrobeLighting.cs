@@ -196,7 +196,6 @@ namespace ChessFight.PawnRush
             ZoneLight.Own(light);
             bool hung = at.y > Chandeliers && way.y < -.99f;
             if (name == RobeLamp) Only(light, RobeLayer);
-            if (hung) Sharp(light);
             lamps.Add(new Lamp { layer = layer, light = light, local = at, chandelier = hung });
         }
 
@@ -207,17 +206,6 @@ namespace ChessFight.PawnRush
 #if CF_URP
             light.GetUniversalAdditionalLightData().renderingLayers = which;
 #endif
-        }
-
-        // A chandelier's cone is very wide: at the common size a piece's shadow would be five points of the shadow map across. URP takes a size of
-        // one's own from Light.shadowResolution when its component's tier is "custom" (- 1), which code can only read: so it is written the way
-        // Unity itself stores it. Should its name ever change, the shadow is as coarse as every other lamp's, nothing worse.
-        static void Sharp(Light light)
-        {
-#if CF_URP
-            JsonUtility.FromJsonOverwrite("{\"m_AdditionalLightsShadowResolutionTier\":-1}", light.GetUniversalAdditionalLightData());
-#endif
-            light.shadowResolution = (LightShadowResolution)2048;
         }
 
         static bool LayersOn
