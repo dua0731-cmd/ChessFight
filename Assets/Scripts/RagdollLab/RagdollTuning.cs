@@ -112,7 +112,7 @@ namespace ChessFight.RagdollLab
         [Tunable(GroupAssist, "붙잡은 쪽이 가만히 서서 버티는 정도 (/초, 작을수록 세게 버틴다)")] [Range(1f, 60f)] public float holdDragFollow = 9f;
         [Tunable(GroupAssist, "붙잡은 쪽이 점프하면 앞으로 치고 나가는 속도 (m/s, 서 있을 때; 빠를수록 적다)")] [Range(0f, 4f)] public float holdLeapPush = 2.6f;
         [Tunable(GroupAssist, "그 점프에 딸려 뜬 상대가 발을 딛지 못하는 시간 (초)")] [Range(0f, 1f)] public float holdHopTime = 0.3f;
-        [Tunable(GroupAssist, "잡힌 쪽이 점프하면 앞으로 치고 나가는 속도 (m/s, 서 있을 때; 빠를수록 적다)")] [Range(0f, 4f)] public float heldLeapPush = 1.3f;
+        [Tunable(GroupAssist, "잡힌 쪽이 점프하면 앞으로 치고 나가는 속도 (m/s, 서 있을 때; 빠를수록 적다)")] [Range(0f, 4f)] public float heldLeapPush = 0.7f;
         [Tunable(GroupAssist, "그 점프에 붙잡은 쪽이 발을 헛디디는 시간 (초)")] [Range(0f, 1f)] public float heldHopTime = 0.3f;
         // The one held stands with its weight over its feet and has so much to hold itself up with. What turns it over is the pull at the hand, the
         // more the higher up on it the hand is, and its own legs running out from under it. Let go of while it is over, it falls as it is.
