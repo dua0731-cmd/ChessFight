@@ -751,9 +751,9 @@ model cue_cup_40 -9.0000 8.6500 68.1000 0 0 1 -
 model cue_cup_40 -6.2000 8.6500 58.2000 0 0 1 -
 model cue_cup_40 -6.0000 8.6500 68.1000 0 0 1 -
 model cue_post 6.2000 7.5500 56.7000 0 0 1 -
-model cue_post_high 6.0000 7.2000 68.7000 0 0 1 -
+model cue_cup_small 5.4500 9.6500 68.7000 0 0 1 -
 model cue_post 8.8000 7.5500 56.7000 0 0 1 -
-model cue_post_high 9.0000 7.2000 68.7000 0 0 1 -
+model cue_cup_small 9.5500 9.6500 68.7000 0 0 1 -
 model cue_cup_50 -10.0000 8.7000 68.1000 0 0 1 -
 model cue_cup_50 -5.0000 8.7000 68.1000 0 0 1 -
 grey * RW hall
@@ -1327,3 +1327,8 @@ grey gate RW gate frame E
 grey gate RW gate frame W
 grey maid RW hall maid
 grey stool RW hall maid stool
+move 0.0000 -0.1700 0.0000 Cue earrings
+move 0.2300 0.0000 0.0000 RW trunk shell/Cue trunk SW
+move -0.5500 0.0000 0.0000 Cue scepter NEW
+move -0.2300 0.0000 0.0000 RW trunk shell/Cue trunk SE
+move 0.5500 0.0000 0.0000 Cue scepter NEE
