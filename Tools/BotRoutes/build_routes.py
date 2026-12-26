@@ -208,11 +208,22 @@ def rolled(c, movers, marks):
     return out
 
 
+# Where a course was built anew: whoever ran there before that day ran over something else (the marks tell where the floor is
+# gone, not that a wall stands there now). course: (the first day of the new place, [x from, to, z from, to; m]). The carriage
+# yard's log pond with the two crane rafts, and its storage row with the wall of five stamping gateways behind it (R1175).
+CHANGED = {"early_1-2": ("2026-12-26", [(-40, 40, 101, 108), (-40, 40, 117.5, 129.6)])}
+
+
 def pieces(v, marks, tube=None):
     """A visit as runs of rows STEP ms apart, cut where the person was held, knocked down, fell or came back."""
     c = v["c"]
     n = len(c["t"])
     k = kinds(c, marks, tube)
+    since, boxes = CHANGED.get(key_of(v["sec"]), ("", ()))
+    if boxes and v.get("day", since) < since:
+        for i in range(n):
+            if any(x0 <= c["x"][i] / 100 <= x1 and z0 <= c["z"][i] / 100 <= z1 for x0, x1, z0, z1 in boxes):
+                k[i] = BAD
     t = c["t"]
     known = [-1] * n                                # how long the spot stays clear, from the looks every fifth row
     for i in range(n):
@@ -403,16 +414,19 @@ def mirrored(key, clips):
 # siege towers half a cycle apart, whose doors on the wall lie further north by the slant of that wall.
 # course: [(the parts' names - their number or letter in the brackets -, all of them in a row, cm east from one to the next,
 #           cm north for a way that touches still floor north of that line, the line)]
-ROWS = {"early_1-4": [(r"KS training knight (\d)$", "123", 600, 0, 0)],
+ROWS = {"early_1-2": [(r"Timber crane ([WE])/Log raft$", "WE", 1900, 0, 0)],
+        "early_1-4": [(r"KS training knight (\d)$", "123", 600, 0, 0)],
         "early_1-5": [(r"RR siege ladder (\d)$", "123456", 400, 0, 0), (r"RR siege tower ([AB])( bridge)?$", "AB", 750, 208, 5000)],
         # (the vault's wall of drawers: five files alike, each drawer with a time of its own to come out)
         "late_3-3": [(r"RV face drawer (\d)-\d$", "01234", 200, 0, 0)],
         # (the wardrobe's two rails: eight robes come round the same way one after the other, and which of them hang there is
         # another matter every match. A way on one recorded robe alone was open once a round, or never)
         "late_3-4": [(r"RW (?:robe|hanger) 1-(\d)$", "12345678", 0, 0, 0), (r"RW (?:robe|hanger) 2-(\d)$", "12345678", 0, 0, 0)]}
-# Floor one can walk about on all over: the mound before those ladders, the walk above them and to the towers, the middle wall's.
+# Floor one can walk about on all over: the mound before those ladders, the walk above them and to the towers, the middle wall's;
+# the carriage yard's two banks of the log pond.
 # course: [(x from, to, z from, to, the hips' height, how far one walks; cm)]
-OPEN = {"early_1-4": [(-900, 1000, 5880, 6500, 27, 900), (-900, 1500, 3700, 4250, 27, 900)],
+OPEN = {"early_1-2": [(-1900, 1900, 9560, 10120, 27, 1200), (-1900, 1900, 10760, 11080, 27, 900)],
+        "early_1-4": [(-900, 1000, 5880, 6500, 27, 900), (-900, 1500, 3700, 4250, 27, 900)],
         "early_1-5": [(-2950, -250, 750, 1420, 176, 900), (-3000, 1400, 1870, 2550, 626, 600), (1300, 3400, 1850, 2620, 626, 900), (900, 3500, 5900, 6800, 1428, 600)],
         "late_3-3": [(-560, 560, 9530, 10060, 426, 600)],
         "late_3-4": [(-1400, 1400, 330, 790, 27, 1500), (-1400, 1400, 830, 1090, 267, 1500), (-1400, 1400, 1130, 1390, 507, 1500), (-1400, 1400, 1430, 1690, 747, 900)]}
@@ -566,6 +580,8 @@ def rowed(key, clips, paths, at, add):
                     chain.append(q)
                     q = q.next
                 for one in chain:
+                    if (east or north) and any(r.kind == MOVER and on(one, r) is None for r in one.rows):
+                        break                       # (on to something that moves and is no part of the row: over there it is not)
                     e = Clip()
                     e.num = [at_other(paths, at, add, name, ids, j, d) for j in one.num]
                     e.rows = []

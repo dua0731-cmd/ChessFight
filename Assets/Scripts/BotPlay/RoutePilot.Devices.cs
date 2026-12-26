@@ -7,11 +7,11 @@ namespace ChessFight.BotPlay
     // cash carriers and paternoster, the stables' hay stair, knights, ridge, tack wall and bridge, the wardrobe's robe rails, the
     // banquet hall's silver dishes, waiters, queens, chocolate fountain and chandeliers, the clock tower's winding drums, the
     // portrait gallery's carried frames, revolving door, watched stair and picture store, the observatory's folding stars, planets, flare and turning stars, the carriage
-    // yard's storage rows, the water garden's boats and lock, the rampart's siege ladders and towers, the wardrobe's shears: a person's piece over one fits a single
+    // yard's storage rows, the ice pond's skating carousel and its floes, the water garden's boats and lock, the rampart's siege ladders and towers, the wardrobe's shears: a person's piece over one fits a single
     // moment of it and a single place in a crowd of twelve. Meanwhile no piece is looked for, and nothing calls it stuck.
     public sealed partial class RoutePilot
     {
-        enum Device { None, Beads, Board, Ladders, Carriers, Cabins, Bridge, Robes, Mounts, Ridge, Straps, Arches, Towers, Trays, Waltz, Rows, Boats, Siege, Face, Crowns, Bales, Dishes, Tiers, Drums, Turnstile, Frames, Keepers, Store, Planets, Handle, Locks, Shelves, Floor, Globe, Gears }
+        enum Device { None, Beads, Board, Ladders, Carriers, Cabins, Bridge, Robes, Mounts, Ridge, Straps, Arches, Towers, Trays, Waltz, Rows, Boats, Siege, Face, Crowns, Bales, Dishes, Carousel, Floes, Tiers, Drums, Turnstile, Frames, Keepers, Store, Planets, Handle, Locks, Shelves, Floor, Globe, Gears }
 
         RagdollPawn me;                               // its own body, to tell from the others
         Device device;
@@ -73,6 +73,8 @@ namespace ChessFight.BotPlay
             LeaveCrowns();
             LeaveBales();
             LeaveDishes();
+            LeaveCarousel();
+            LeaveFloes();
             LeaveTiers();
             LeaveDrums();
             LeaveStile();

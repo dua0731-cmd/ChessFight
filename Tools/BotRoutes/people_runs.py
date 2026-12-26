@@ -1,12 +1,13 @@
 """People's ways through the Pawn Rush courses, out of the play records (R1156).
 
-  python people_runs.py <folder> [<folder> ...] --out people_runs.jsonl.gz
+  python people_runs.py <folder> [<folder> ...] --out people_runs.jsonl.gz [--bots <folder>]
 
 Reads every pr_*_host*.jsonl(.gz) below the folders (Docs/Network/PLAY_RECORDS.md) and writes one line a visit: one
 person in one course, in the course's own frame, with the inputs. No name, no key, no seat code: a match is a number, a
 person in it a number. (start_clock and oc0 stay: the obstacles' places are functions of that clock. In an online match it
 is Steam's server time, so the file tells when the match was: one more reason it never leaves the team.) A seat whose player did not agree to records has no rows in the files, and has
-none here. Every course is laid with yaw 0 one behind the other (PawnRushRound.Build), so its place in a match follows
+none here. With --bots <folder> the seats that were bots go to <folder>/<course key>.jsonl.gz (the form build_routes.py make
+takes with --bots): where people's ways leave a hole, a bot of the same match may have found one. Every course is laid with yaw 0 one behind the other (PawnRushRound.Build), so its place in a match follows
 from the courses before it (sections.json: entry and exit out of the prefabs) - checked against the records' own section
 numbers: the table's `entry z` says how far from the entry plane the records change to the course.
 """
@@ -78,6 +79,7 @@ def main():
     a = argparse.ArgumentParser()
     a.add_argument("folders", nargs="+")
     a.add_argument("--out", required=True)
+    a.add_argument("--bots", help="a folder for the bots' own ways, one file a course")
     a = a.parse_args()
     with open(os.path.join(HERE, "sections.json"), encoding="utf-8") as f:
         sections = {s["name"]: s for s in json.load(f)}
@@ -111,6 +113,7 @@ def main():
                 else:
                     kept.append(w)
     out = gzip.open(a.out, "wt", encoding="utf-8", compresslevel=9)
+    others = {}                                     # course key -> the file of the bots' ways
     table = collections.OrderedDict()
     visits = 0
     for m, (key, (size, f, head)) in enumerate(sorted(best.items(), key=lambda x: str(x[1][2].get("utc")))):
@@ -133,7 +136,8 @@ def main():
                         rows[codes[i]].append((l["t"], l.get("oc"), r))
         for n, code in enumerate(codes):
             info = seats.get(code) or {}
-            if not info.get("human") or str(info.get("input", "")).startswith("script") or info.get("consent") is False:
+            bot = not info.get("human")
+            if bot and not a.bots or not bot and (str(info.get("input", "")).startswith("script") or info.get("consent") is False):
                 continue
             mine = rows.get(code) or []
             top, start = -1, 0
@@ -172,6 +176,14 @@ def main():
                 t0, t1 = part[0][0], part[-1][0]
                 used = sorted(set(c["beat"]) - {None})
                 through = i1 < len(mine)
+                if bot:
+                    key = "_".join(s["id"].lower().split("_")[:2])
+                    if key not in others:
+                        os.makedirs(a.bots, exist_ok=True)
+                        others[key] = gzip.open(os.path.join(a.bots, key + ".jsonl.gz"), "wt", encoding="utf-8", newline="\n")
+                    others[key].write(json.dumps({"v": 1, "bot": True, "sec": s["id"], "seed": head.get("seed"), "slot": sec, "size": head.get("team_size"),
+                                                  "start_clock": head.get("start_clock"), "oc0": part[0][1], "through": through, "c": c}, separators=(",", ":")) + "\n")
+                    continue
                 json.dump({"v": 1, "sec": s["id"], "name": s["name"], "src": "p", "m": m, "who": n, "team": info.get("team", 0),
                            "size": head.get("team_size"), "seed": head.get("seed"), "slot": sec, "start_clock": head.get("start_clock"),
                            "oc0": part[0][1], "day": str(head.get("utc") or "")[:10], "build": str(head.get("build") or "")[:8], "through": through,
@@ -187,6 +199,8 @@ def main():
                 row["z"].append(c["z"][0] / 100 - s["entry"][2])
                 row["x"].append(abs(c["x"][0] / 100 - s["entry"][0]))
     out.close()
+    for f in others.values():
+        f.close()
     print("| course | visits | through | minutes | entry z (median, worst) | |x| at the entry (worst) |")
     print("|---|---|---|---|---|---|")
     for k, r in sorted(table.items()):

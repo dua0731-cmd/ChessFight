@@ -1065,7 +1065,7 @@ R662 커밋을 Revert하면 R661의 2구역(짐더미 줄 셋, 44 m)으로 돌�
 
 - 새 파일: `CraneRaft.cs`(뗏목), `MewsHorse.cs`(말 칸의 말). 다시 쓴 파일: `SlewCrane.cs`, `SlewJib.cs`. 문 다섯은 `CargoSlam.Gateway`.
 - 모델: `RcyEntrance` 246,316 → **287,968** 삼각형, `RcySorting` 328,460 → **385,638**, 새 `RcyCraneRaft`. LOD1은 143,978 · 192,816. 세워 둔 마차 여섯 대는 돌아다니는 마차의 모델을 함께 쓰고 약 156,000 삼각형이 더해진다. **프레임은 재지 않았다.**
-- 시험 봇의 길 자료(`BotRoutes/early_1-2.bytes`)에서 저수지 · 상자 벽을 지나던 조각 29개를 뺐다(426 → 397, `Tools/BotRoutes/cut_routes.py`). 12-25에 짐더미 줄과 하역대를 옮기며 옛 조각을 더 뺐다(지금 367개). 새 길을 달린 자료는 아직 없다.
+- 시험 봇의 길 자료(`BotRoutes/early_1-2.bytes`)에서 저수지 · 상자 벽을 지나던 조각 29개를 뺐다(426 → 397, `Tools/BotRoutes/cut_routes.py`). 12-25에 짐더미 줄과 하역대를 옮기며 옛 조각을 더 뺐다(367개). **12-26 회의에서 사람 넷이 새 길을 달린 기록으로 다시 만들어 825개가 됐다**(작업 브랜치 `claude/project-thread-hkz4sz`, main에는 아직 없음, [BOTS §9-11](../Network/BOTS.md)). main의 367개로는 봇이 저수지와 문 다섯 앞에서 길을 잃고, 그동안 방장 PC의 프레임이 떨어진다.
 - 온라인: 옛 판은 바닥과 장치가 달라 같이 놀 수 없어 프로토콜을 올렸다.
 
 ### 확인
