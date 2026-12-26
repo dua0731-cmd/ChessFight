@@ -1,7 +1,7 @@
 # R1154 (royal wardrobe): borrows the shared Unity copy for a commit of the work branch, lays the models and pictures over it that are not in the repository, runs
 # one Unity job there, and gives the copy back exactly as it was found (its branch, its commit and its changed files, all checked by their hashes). After the rook
 # rampart's rampart_pass.ps1 (R1153).
-#   powershell -NoProfile -ExecutionPolicy Bypass -File wardrobe_pass.ps1 -Run take|put|open|shots|check|clip|bots|build|built|store|jpg|state|back -Pass 1 [-Commit <sha>] [-Only w1,w2] [-Tries tries.txt] [-Layers]
+#   powershell -NoProfile -ExecutionPolicy Bypass -File wardrobe_pass.ps1 -Run take|put|open|shots|check|clip|bots|build|built|film|store|jpg|state|back -Pass 1 [-Commit <sha>] [-Only w1,w2] [-Tries tries.txt] [-Layers]
 # take: write down and keep what the copy holds, then stand it on the commit; once more with another commit later on
 # put: unpack pass<N>_*.zip of this folder; open: let Unity compile and import
 # shots: pictures in Play (RoyalWardrobePlayShots): of the places -Only or of all; -Tries: under other light, as that file of this folder says; -Layers: every kind of
@@ -11,12 +11,14 @@
 #   (CameraShells), every -Cell metres; bots: twelve pawns cross the course (RoyalWardrobeBotTest);
 # build: the game itself (a release build) with this commit, moved to -Builds as <day>-<Name>-<time>, with a shortcut that starts it on DirectX 11 (on DirectX 12 this
 #   Unity can close by itself); built: that game, without its Steam file, photographs bots on their way through the wardrobe (what the Editor draws, a build can still
-#   lose: a shader's variants, a model that cannot be read);
+#   lose: a shader's variants, a model that cannot be read); with -Keep all of these pictures stay in out\pass<N>\film, thirty to a second;
+# film: of those every fifteenth as one file to send (film.zip), or the stretches -Cuts names (s7_31_150,s9_1_90: the seventh moment's 31st to 150th; cuts.zip);
+#   -Cuts none: they are thrown away
 # store: the models, pictures, sounds and light data that lie in the copy go up to GitHub's store for large files (LFS), which the cloud container cannot reach; no commit
 #   and no push of a branch: the commit that names them is made in the container afterwards. out\pass<N>\store.txt: every file with its sum and size
 # jpg: a run's pictures once more as one file to send (shots does it by itself): out\pass<N>\<Name>.zip
 param(
-    [Parameter(Mandatory = $true)][ValidateSet('take', 'put', 'open', 'shots', 'check', 'clip', 'bots', 'build', 'built', 'store', 'jpg', 'state', 'back')][string]$Run,
+    [Parameter(Mandatory = $true)][ValidateSet('take', 'put', 'open', 'shots', 'check', 'clip', 'bots', 'build', 'built', 'film', 'store', 'jpg', 'state', 'back')][string]$Run,
     [string]$Job = '',  # a mode by its name for a queue that was started before it knew that mode: check -Job clip
     [string]$Pass = '1',
     [string]$Commit = '',
@@ -32,6 +34,8 @@ param(
     [string]$Cell = '1',
     [string]$Seed = '5001',
     [string]$At = '2,8,14,20,28,36,44,54,64,76,88,100,115,130,145,165',  # built: the seconds of the race when another bot is looked at
+    [switch]$Keep,
+    [string]$Cuts = '',
     [string]$Builds = 'C:\Users\trews\OneDrive\Desktop\chess5555\Builds',
     [string]$Root = 'C:\Users\trews\OneDrive\Desktop\chess5555\ChessFight',
     [string]$Copy = 'C:\cf-pr5\ChessFight'
@@ -320,9 +324,9 @@ switch ($Run) {
     'built' {
         $game = (Get-Content -LiteralPath (Join-Path $out 'build.txt') -Encoding UTF8 -TotalCount 1).Trim()
         $folder = Join-Path $out 'built'
-        $film = Join-Path $folder 'film'
+        $film = Join-Path $(if ($Keep) { $out } else { $folder }) 'film'
         $player = Join-Path $out 'built_player'  # hard links to the build's files but steam_api64.dll: Steam shall not see a test as somebody playing
-        foreach ($old in $folder, $player) { if (Test-Path -LiteralPath $old) { Remove-Item -LiteralPath $old -Recurse -Force } }
+        foreach ($old in $folder, $film, $player) { if (Test-Path -LiteralPath $old) { Remove-Item -LiteralPath $old -Recurse -Force } }
         New-Item -ItemType Directory -Force -Path $film | Out-Null
         foreach ($f in Get-ChildItem -LiteralPath $game -Recurse -File) {
             if ($f.Name -eq 'steam_api64.dll') { continue }
@@ -346,13 +350,29 @@ switch ($Run) {
         Say ('the build ran the wardrobe: ' + [int]((Get-Date) - $began).TotalSeconds + ' s, exit ' + $(if ($done) { $p.ExitCode } else { 'closed' }) + ', pictures: ' + $pictures.Count)
         Select-String -LiteralPath (Join-Path $folder 'player.log') -Encoding UTF8 -Pattern 'Exception|Shader|error|Missing' | ForEach-Object { $_.Line.Trim() } | Select-Object -Unique | Select-Object -First 25 | ForEach-Object { Say ('  LOG ' + $_) }
         foreach ($f in $pictures) {  # a run leaves thousands: the first and the hundred and twentieth of every moment
-            if ($f.Name -match '_00(001|120)\.jpg$') { Move-Item -LiteralPath $f.FullName -Destination (Join-Path $folder ('film_' + $f.Name)) } else { Remove-Item -LiteralPath $f.FullName -Force }
+            if ($f.Name -match '_00(001|120)\.jpg$') { Copy-Item -LiteralPath $f.FullName -Destination (Join-Path $folder ('film_' + $f.Name)) }
+            if (-not $Keep) { Remove-Item -LiteralPath $f.FullName -Force }
         }
-        foreach ($f in Get-ChildItem -LiteralPath $film -File) { Move-Item -LiteralPath $f.FullName -Destination (Join-Path $folder ('film_' + $f.Name)) }
+        foreach ($f in Get-ChildItem -LiteralPath $film -File | Where-Object { $_.Extension -ne '.jpg' }) { Copy-Item -LiteralPath $f.FullName -Destination (Join-Path $folder ('film_' + $f.Name)) }
         Pack 'built'
         Remove-Item -LiteralPath $player -Recurse -Force  # the links only: the build keeps its files
         Say ('files of the build: ' + @(Get-ChildItem -LiteralPath $game -Recurse -File).Count)
         Write-Output ('exit ' + $(if ($done) { $p.ExitCode } else { 99 }))
+    }
+    'film' {
+        $film = Join-Path $out 'film'
+        if ($Cuts -eq 'none') { if (Test-Path -LiteralPath $film) { Remove-Item -LiteralPath $film -Recurse -Force }; Say 'the film is thrown away'; Write-Output 'exit 0'; return }
+        $pictures = @(Get-ChildItem -LiteralPath $film -Filter '*.jpg' | Sort-Object Name)
+        $some = if ($Cuts) {
+            foreach ($cut in $Cuts -split ',') { $w = $cut.Trim() -split '_'; foreach ($i in [int]$w[1]..[int]$w[2]) { Get-Item -LiteralPath (Join-Path $film ('{0}_{1:00000}.jpg' -f $w[0], $i)) -ErrorAction SilentlyContinue } }
+        } else { for ($i = 0; $i -lt $pictures.Count; $i += 15) { $pictures[$i] } }
+        $to = Join-Path $out $(if ($Cuts) { 'cuts.zip' } else { 'film.zip' })
+        if (Test-Path -LiteralPath $to) { Remove-Item -LiteralPath $to -Force }
+        Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+        $z = [System.IO.Compression.ZipFile]::Open($to, 'Create')
+        try { foreach ($f in @($some)) { $null = [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($z, $f.FullName, $f.Name, 'NoCompression') } } finally { $z.Dispose() }
+        Say ('packed ' + (Split-Path $to -Leaf) + ': ' + @($some).Count + ' of ' + $pictures.Count + ' pictures, ' + [math]::Round((Get-Item -LiteralPath $to).Length / 1MB, 1) + ' MB')
+        Write-Output 'exit 0'
     }
     'store' {
         if (-not (Test-Path -LiteralPath $ticket)) { throw 'The copy has not been taken (-Run take).' }

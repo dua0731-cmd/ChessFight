@@ -56,8 +56,8 @@ namespace ChessFight.PawnRush
         public float streak = 9f, streakLong = .45f, streakWide = .06f; // a closet lamp's streak on a polished floor: how bright, how far it runs toward the camera, how wide it is
         // the robe on the ironing board (RoyalWardrobeRobe.dye): how much more sheen a fold's crest has, how dark its foot is; how much of the room
         // the freshly ironed velvet mirrors, how much paler it is
-        public float robeCrest = 2.2f, robeFoot = .7f, robeSatin = .2f, robePale = 1.2f;
-        public float warmRed = 1.15f, warmGreen = 1.5f, warmBlue = .78f; // red velvet where its pile catches the light: salmon, not a paler red, which looks pink
+        public float robeCrest = 2.4f, robeFoot = .7f, robeSatin = .2f, robePale = 1.2f;
+        public float warmRed = 1.2f, warmGreen = 1.7f, warmBlue = .76f; // red velvet where its pile catches the light: salmon, not a paler red, which looks pink
         public float ambientScale = .9f, ambientNeutral = .5f; // without the reckoned light only
         public float sunScale = 0f, flatSunScale = 1f;        // with the upgrade off the pieces' flat look is lit by the sun alone
 

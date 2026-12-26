@@ -76,7 +76,7 @@
 | | `touch.py feet` · `sides` · `backs` | 발이 묻히거나 뜨는 곳 · 몸이 벽에 묻히는 곳 · 속이 들여다보이는 곳 |
 
 **dy의 PC에서**(`join/pc/`): `wardrobe_queue.ps1`이 `steps.txt`를 되풀이해 읽고 `wardrobe_pass.ps1`을 부른다. 게임이 켜져 있으면 기다리고, 공용 사본 `C:\cf-pr5\ChessFight`를 빌렸다가 `back`으로 그대로 돌려준다.
-`take`(사본을 커밋에 세움) → `put`(모델 묶음 풀기) → `open` → `shots`(사진, `-Pawns` `-Layers` `-Sounds` `-Tries`) · `check`(맵 자체 검사) · `clip`(카메라) · `bots` · `build`(시험용 게임) · `built`(그 게임에서 봇을 찍음) → `back`.
+`take`(사본을 커밋에 세움) → `put`(모델 묶음 풀기) → `open` → `shots`(사진, `-Pawns` `-Layers` `-Sounds` `-Tries`) · `check`(맵 자체 검사) · `clip`(카메라) · `bots` · `build`(시험용 게임) · `built`(그 게임에서 봇을 찍음, `-Keep`이면 사진을 모두 남김) · `film`(그 사진에서 고른 곳을 묶음) · `store`(LFS 파일을 GitHub 저장소로 올림) → `back`.
 
 원화에서 잰 색: 상자 벨벳 (137,35,41), 다림판 예복 (124,34,56) ~ (133,40,60). 따뜻한 촛불 아래에서는 진홍이 주황으로 바뀌어서 타일의 채도를 미리 낮춰 두었다.
 
