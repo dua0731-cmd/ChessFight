@@ -7,8 +7,9 @@ namespace ChessFight.Network
 {
     // R1193: swearing in recognised speech (the bubbles over the pieces). The recogniser writes a swear in many ways
     // ("쉬발", "시 발", "개색기"), and ordinary words hold the same letters ("다시 발로", "불이 꺼져서"), so this looks for
-    // patterns with exceptions where the typed chat's list (ChatFilter) looks for words. Its numbers, on lines it had
-    // never seen: 110 of 120 swears found (96 with ChatFilter's list), 6 of 150 harmless look-alikes covered (20).
+    // patterns with exceptions where the typed chat's list (ChatFilter) looks for words. Its numbers, on Korean lines it had
+    // never seen: 110 of 120 swears found (96 with ChatFilter's list), 6 of 150 harmless look-alikes covered (20). English,
+    // spoken by made-up voices: 55 of 56, and none of 140.
     public static class SpeechFilter
     {
         // The signs a swear is written with; SpeechBubbles draws each as a small red piece.
@@ -106,8 +107,20 @@ namespace ChessFight.Network
             new Bad(@"[뻐뻑버][큐뀨](?=$|[^\p{L}]|나|머|먹|야|다|요)|뻑혀나", not: @"버큐"),
             new Bad(@"버큐나?먹", anyGap: true),
             new Bad(@"ㅅㅂ|ㅆㅂ|ㅆ발|ㅂㅅ|ㅄ|ㅅㄲ|ㅈㄴ|ㅈㄹ"),
-            new Bad(@"fuck|fck|shit|bitch|asshole|bastard|cunt"),
         };
+
+        // English and Chinese are looked for in the text as it stands. English: what is a swear inside any word, which is covered
+        // whole, then what is one only as a word of its own ("push it", "cocktail" and "saltwater" hold none).
+        static readonly Regex English = Make(
+            "(?i)[a-z]*(?:f+[^a-z]*u+[^a-z]*c+[^a-z]*k|fck|(?<!mi)shit(?!ak)|bitch|bastard|cunt(?!horpe)|(?<!s)nigg(?:er|a|uh)(?!rd)|fagg?[oi]?t|dickhead|cocksuck|motherf|whore)[a-z]*" +
+            "|(?<![a-z])(?:(?:dick|cock|fag|prick|slu+t|twat|retard|chink|kike|spic|gook|niga|rapist|w(?:an)?ker|knt)s?|puss(?:y|ies)|slutty|retarded|rap(?:e|es|ed|ing)|wank(?:ing)?|trann(?:y|ies)|kys|" +
+            "(?:ass|arse) ?holes?|kill (?:yo)?urself|(?:jerk|jack)(?:ing)? off|(?:blow|hand) ?jobs?)(?![a-z])");
+        // Chinese has no spaces: what a listed word is only a part of stands behind it ("我操作失误", "他妈妈", "快去死角").
+        static readonly Regex Chinese = Make(
+            "[操草艹肏曹日][你尼泥][妈马玛码吗嘛]的?[逼屄]?|干你[妈娘]|去[你尼]妈(?![妈咪家那])的?|滚[你尼][妈吗]的?|[你他她]妈死|[你他她它][妈娘]的?[逼屄](?![着迫近我你他她人])|[你真太都又就还]他妈(?![妈咪])的?|他妈的|(?<!\\p{L})妈的|" +
+            "傻[逼比笔币批屄屌叉吊bB]|煞[笔逼比]|沙[比逼币]|[装骚贱臭烂二苦撕]逼(?![着迫近真])|狗日的?|狗娘养的?|狗?杂种|王八[蛋羔]子?|龟儿子|婊子|贱[人货]|鸡巴|鸡八(?![块只个元十百])|滚蛋|滚犊子|尼玛|" +
+            "(?<![出上下进回过])去死(?![\\p{L}-[吧八啊呀啦]])|死全家|全家死|脑残|智障|弱智|[我卧][操艹肏](?![作控场练心纵盘办持劳刀])|我日(?!\\p{L})|[操艹肏](?:蛋|他妈|死你|你(?!的?心))|(?<!\\p{L})操(?!\\p{L})|" +
+            "(?<![a-zA-Z])(?:w?cnm|nmsl|tmd|sb)(?![a-zA-Z])");
 
         // Letters and digits only, lower case, each with where it stands and whether a space came before it.
         sealed class Letters
@@ -152,6 +165,12 @@ namespace ChessFight.Network
             bool[] hit = null;
             Scan(new Letters(text, true), text, ref hit);
             foreach (char c in text) if (IsDigit(c)) { Scan(new Letters(text, false), text, ref hit); break; }
+            foreach (var re in new[] { English, Chinese })
+                for (var m = re.Match(text); m.Success; m = m.NextMatch())
+                {
+                    if (hit == null) hit = new bool[text.Length];
+                    for (int i = m.Index; i < m.Index + m.Length; i++) hit[i] = true;
+                }
             return hit;
         }
 

@@ -8457,6 +8457,14 @@ public static class NetworkCoreTests
                 foreach (string good in new[] { "내 신발 어디 갔어", "시발점", "불이 꺼져서 안 보여", "새끼손가락 아파", "같이 가", "classic", "assist", "pass the ball", "" })
                     Check(SpeechFilter.Cover(good) == good, "covered though harmless: " + good + " as " + SpeechFilter.Cover(good));
                 Check(SpeechFilter.Cover(null) == null || SpeechFilter.Cover(null) == "", "nothing"); });
+            Test("R1193 the same in English and Chinese: whole words, and none where one word ends and the next begins", () => {
+                foreach (string bad in new[] { "what the fuck was that", "bullshit", "you motherfucker", "f u c k", "fuck야 진짜", "you dick stop it", "faggot", "nigga please", "retarded", "go kill yourself", "ass hole",
+                    "他妈的谁推我", "你他妈有病吧", "去你妈的", "大傻逼", "妈的智障", "日你妈", "王八蛋别跑", "你去死吧", "我操吓死我了", "操" })
+                    Check(SpeechFilter.Cover(bad) != bad, "stays readable: " + bad);
+                foreach (string good in new[] { "push it", "smash it", "crash it into the wall", "finish it now", "a cocktail in the cockpit", "my therapist", "saltwater", "he is snickering", "go ok", "scunthorpe", "stop pushing it",
+                    "我操作失误了", "我操控不了", "别操心了", "他妈妈来了", "你妈妈好吗", "我一出去死了", "快去死角躲起来", "别逼我", "太逼真了", "你干嘛抓我", "给我几把椅子" })
+                    Check(SpeechFilter.Cover(good) == good, "covered though harmless: " + good + " as " + SpeechFilter.Cover(good));
+                Check(SpeechFilter.Cover("no fucking way").Count(c => SpeechFilter.Pieces.IndexOf(c) >= 0) == 4 && !SpeechFilter.Cover("no fucking way").Contains("ing"), "the whole word: " + SpeechFilter.Cover("no fucking way")); });
             Test("R1193 what the recogniser wrote is tidied: spaces inside words, letters of other languages, scraps it writes for noise", () => {
                 foreach (var (language, written, shown) in new[] {
                     ("ko", "떨어졌 다", "떨어졌다"), ("ko", "세게 밀 었 네", "세게 밀었네"), ("ko", "잠깐 만 밀 지마", "잠깐만 밀지마"), ("ko", "비숍 이 맞 고 있 어", "비숍 이 맞고 있어"),

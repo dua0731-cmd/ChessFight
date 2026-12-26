@@ -311,6 +311,11 @@ public static partial class SessionFlowTests
             var foe=phones.First(p=>p!=phones[5]&&Team(p.Who)!=Team(a.Who));var friend=phones.First(p=>p!=a&&p!=phones[5]&&p.Who.Party==a.Who.Party&&Team(p.Who)==Team(a.Who));
             foreach(var p in phones)p.Words.Clear();foe.Voice.AllOn=friend.Voice.AllOn=false;Talk(.2);
             As(a.Who,()=>a.Voice.Say(4,true,false,"들려?"));Talk(.5);Check(foe.Words.Count==0,"an opponent's words came with the whole match switched off");Check(friend.Words.Count==1,"a friend's words went with it");
+            // Ten seconds of talk without a break loses none of them; a changed game that sends them without end has a dozen read.
+            foe.Voice.AllOn=true;Talk(3);foe.Words.Clear();
+            for(ushort i=0;i<40;i++){As(a.Who,()=>a.Voice.Say((ushort)(10+i),false,false,"말"));Talk(.25);}Check(foe.Words.Count==40,"talk without a break: "+foe.Words.Count+" of 40");
+            Talk(3);foe.Words.Clear();As(a.Who,()=>{for(ushort i=0;i<300;i++)a.Voice.Say((ushort)(100+i),false,false,"말");});Talk(1);Check(foe.Words.Count>=12&&foe.Words.Count<20,"a flood: "+foe.Words.Count+" of 300");
+            Talk(3);foe.Words.Clear();As(a.Who,()=>a.Voice.Say(500,true,false,"그만"));Talk(.5);Check(foe.Words.Count==1,"nothing more came after the flood");
             Done();});
 
         Test("R1193 mock voice: my own voice for the words, whether it goes out or not, and the settings page's try as a piece",()=>{

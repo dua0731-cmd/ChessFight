@@ -298,7 +298,8 @@ namespace ChessFight.PawnRush.Editor
             sun.type = LightType.Directional;
             sun.transform.rotation = Quaternion.Euler(45f, 30f, 0f);
 
-            var words = new[] { "", "야 같이 가", "내 신발 어디 갔어", SpeechFilter.Cover("씨발 진짜 뭐야"), "살려줘", "이번에는 진짜로 내가 먼저 결승선에 들어간다니까" };
+            // The second: a Chinese player's words on a Korean PC (the letters come from another font, and there are no spaces).
+            var words = new[] { "", SpeechFilter.Cover("他妈的谁推我下去的你们等着我马上回来"), "내 신발 어디 갔어", SpeechFilter.Cover("씨발 진짜 뭐야"), "살려줘", "이번에는 진짜로 내가 먼저 결승선에 들어간다니까" };
             VoiceBoard.Running = true;
             VoiceBoard.Self = 1;
             var there = new List<StandIn>();

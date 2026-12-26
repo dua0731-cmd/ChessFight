@@ -51,6 +51,10 @@ namespace ChessFight.Network
         readonly Dictionary<ulong, ushort> sequences = new Dictionary<ulong, ushort>();
         readonly Dictionary<ulong, float> heardAt = new Dictionary<ulong, float>();
         readonly Dictionary<ulong, VoiceChannel> heardOn = new Dictionary<ulong, VoiceChannel>();
+        // R1183: words are looked through for swears one by one. A game sends three or four a second for whoever talks; one
+        // that was changed to send them without end takes nobody's frames.
+        const double WordsAtOnce = 12, WordsASecond = 6;
+        readonly Dictionary<ulong, AskBudget> words = new Dictionary<ulong, AskBudget>();
         readonly HashSet<ulong> party = new HashSet<ulong>();
         readonly List<ulong> recipients = new List<ulong>();
         // R1193: every other person in this match (its spectators too) or in this practice yard.
@@ -314,11 +318,16 @@ namespace ChessFight.Network
                         if (!Enabled || sender == session.Self || BotIdentity.IsBot(sender) || size < TalkWire.HeaderBytes || size > arrived.Length) continue;
                         if (Muted != null && Muted(sender)) continue;
                         Marshal.Copy(message.m_pData, arrived, 0, size);
-                        if (BubbleWire.TryDecode(arrived, size, out ushort number, out bool last, out bool shout, out string words))
+                        if (BubbleWire.TryDecode(arrived, size, out ushort number, out bool last, out bool shout, out string text))
                         {
                             // The words come from whoever can be heard.
                             if (Stage && around.Contains(sender) && (Hears(sender, VoiceChannel.All) || Hears(sender, VoiceChannel.Party) || Hears(sender, VoiceChannel.Team)))
-                                Said?.Invoke(sender, number, last, shout, words);
+                            {
+                                words.TryGetValue(sender, out var asks);
+                                bool taken = asks.Take(now, WordsAtOnce, WordsASecond);
+                                words[sender] = asks;
+                                if (taken) Said?.Invoke(sender, number, last, shout, text);
+                            }
                             continue;
                         }
                         VoiceChannel channel = VoiceChannel.All;
@@ -426,7 +435,7 @@ namespace ChessFight.Network
             nextPrune = now + 10f;
             stale.Clear();
             foreach (var pair in heardAt) if (now - pair.Value > 30f) stale.Add(pair.Key);
-            foreach (ulong id in stale) { heardAt.Remove(id); heardOn.Remove(id); sequences.Remove(id); ears.Remove(id); }
+            foreach (ulong id in stale) { heardAt.Remove(id); heardOn.Remove(id); sequences.Remove(id); ears.Remove(id); words.Remove(id); }
         }
 
         public void Dispose()

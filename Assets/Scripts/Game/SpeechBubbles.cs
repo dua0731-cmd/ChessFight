@@ -301,9 +301,8 @@ namespace ChessFight.Game
                 y += high;
             }
             lines.Clear();
-            foreach (string word in text.Split(' '))
+            foreach (string word in Words(text, most))
             {
-                if (word.Length == 0) continue;
                 int first = b.Parts.Count;
                 float w = 0f;
                 run.Clear();
@@ -361,6 +360,21 @@ namespace ChessFight.Game
         }
 
         readonly List<(int from, int to, float width)> lines = new List<(int, int, float)>();
+
+        // What is between two spaces; longer than a line (Chinese has none), in even parts, no two of which fit on one.
+        IEnumerable<string> Words(string text, float most)
+        {
+            foreach (string word in text.Split(' '))
+            {
+                content.text = word;
+                int parts = Mathf.CeilToInt(lettering.CalcSize(content).x / most);
+                for (int i = 0; i < parts; i++)
+                {
+                    int from = word.Length * i / parts;
+                    yield return word.Substring(from, word.Length * (i + 1) / parts - from);
+                }
+            }
+        }
 
         // ---------- shapes ----------
 
