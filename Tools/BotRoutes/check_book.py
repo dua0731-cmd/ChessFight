@@ -8,7 +8,7 @@ no person, match or time, and this shows that nothing else is in it. --texts pri
 """
 import argparse, re, struct, sys
 
-PATH = re.compile(r"[A-Za-z0-9_ .,()\[\]/#+:&'|-]*")
+PATH = re.compile(r"[A-Za-z0-9_ .,()\[\]/#+:&'|\u2460-\u2473-]*")     # (the menagerie numbers its groups in circles)
 TYPE = re.compile(r"[A-Za-z][A-Za-z0-9_.+]*")
 KINDS = ["ground", "mover", "air", "dive", "up", "climb", "loose"]
 
