@@ -12,7 +12,7 @@ import math
 import atlas as A
 import kit as K
 import numpy as np
-from shapes import METRES, arc, arch, ball, band, board, caps, far, fine, flat, gateway, joined, level, moved, near, ogee, put, quads, rod, run, side, spun, total, tube, turned, wall
+from shapes import METRES, about, arc, arch, ball, band, board, caps, far, fine, flat, gateway, joined, level, moved, near, ogee, put, quads, rod, run, side, spun, total, tube, turned, wall
 
 import soup as S
 
@@ -53,8 +53,8 @@ def lit(piece, at=(0, 0, 0), size=1.0, flip=False, turn=0.0):
     out = [(m + A.LIT, s) for m, s in use(piece)]
     if out:
         for i, (x, y, z, r) in enumerate(K.candles(piece)):
-            for m, s in turned([(0, 0), (0.42 * r, 0.35 * r), (0.6 * r, 1.0 * r), (0.4 * r, 2.0 * r), (0, 3.6 * r)], "flame", (x, y - 0.1 * r, z), fine(8, 4)):
-                up = (s.P[..., 1] - y + 0.1 * r) / (3.6 * r)
+            for m, s in turned([(0, 0), (0.62 * r, 0.45 * r), (0.8 * r, 1.2 * r), (0.5 * r, 2.5 * r), (0, 4.4 * r)], "flame", (x, y - 0.1 * r, z), fine(8, 4)):
+                up = (s.P[..., 1] - y + 0.1 * r) / (4.4 * r)
                 out.append((m, S.Soup(s.P, s.N, np.stack([np.full_like(up, i * 0.618 % 1), up], -1))))
     return put(out, at, size, flip, turn)
 
@@ -561,7 +561,7 @@ LINES = {"hall": (0.0, 10.3), "chamber": (0.0, 9.75, 19.3)}  # where the beams a
 def coffers(deep, room, whole):
     """a bay of the flat ceiling (y 0 the ceiling, z along the hall): beams along the hall, a raised border in every field"""
     lines = sorted({s * x for x in LINES[room] for s in (-1, 1)})
-    out = [("plaster", level(lines[0] - 0.55, lines[-1] + 0.55, -deep / 2, deep / 2, 0.0, "plaster", up=False))]
+    out = [("plaster_deep", level(lines[0] - 0.55, lines[-1] + 0.55, -deep / 2, deep / 2, 0.0, "plaster_deep", up=False))]  # the fields a tone deeper than the beams
     for x in lines:
         out += put(beam_across(deep, 0.34, 1.0), (x, 0, 0), turn=90.0)
     if whole:
@@ -581,11 +581,12 @@ for _room, _deeps in (("hall", (9.314, 3.586)), ("chamber", (9.314, 5.564))):
 
 @model
 def eye():
-    """a round window in the cove"""
-    a = np.radians(45)
+    """a round window in the cove, where it is still steep: its front (z) toward the hall's middle and a little down"""
+    a = np.radians(38)
     c = (0, COVE_Y + COVE_R * np.sin(a), COVE_OUT + COVE_R * (1 - np.cos(a)))
-    r = np.array([[1, 0, 0], [0, np.cos(a), np.sin(a)], [0, -np.sin(a), np.cos(a)]])  # its front (z) toward the hall's middle and down
-    return spun(use("round_window", at=(0, 0, 0.12)), r, c)
+    r = np.array([[1, 0, 0], [0, np.cos(a), -np.sin(a)], [0, np.sin(a), np.cos(a)]])
+    glass = spun(turned([(0.86, 0), (0, 0)], "night", n=fine(28, 12), round_=False), about("x", 90), (0, 0, 0.175))
+    return spun(use("round_window", at=(0, 0, 0.14), size=0.84) + glass, r, c)
 
 
 MODELS["chandelier"] = lambda: lit("chandelier")
@@ -692,7 +693,7 @@ def skin():
     out += [side(-6, -0.6, 0, 0, 7.5, t, 1), side(6, -0.6, 0, 0, 7.5, t, -1), level(-6, 6, -0.6, 0, 7.5, t, up=False)]
     out += [side(-3, -187, -186.4, BALCONY, BALCONY + 8, t, 1), side(3, -187, -186.4, BALCONY, BALCONY + 8, t, -1), level(-3, 3, -187, -186.4, BALCONY + 8, t, up=False)]
     # its inside, dark: a hair's breadth between two wardrobes, a corner behind them shows this and not the sky
-    from_within = [S.Soup(s.P[:, ::-1], -s.N[:, ::-1], s.UV[:, ::-1]) for s in out]
+    from_within = [S.Soup((s.P - 0.02 * s.N)[:, ::-1], -s.N[:, ::-1], s.UV[:, ::-1]) for s in out]  # 2 cm inside: Blender keeps only one of two faces in one place
     return [(t, joined(out)), ("dark", joined(from_within))]
 
 

@@ -17,24 +17,24 @@ import quicklook as Q
 WARM, SMALL = (1.0, 0.775, 0.66), (1.0, 0.77, 0.55)  # Light.color, sRGB: the chandeliers' and all that shines with them; the small lamps'
 #             kind, strength, range, angle, inner angle, colour, casts shadows, lit only when the camera is nearer than that (0: always)
 LAYERS = {
-    "down": ("spot", 52.0, 42.0, 150.0, 95.0, WARM, 0, 0),  # under a chandelier, straight down on the ways
-    "shears": ("spot", 250.0, 42.0, 150.0, 95.0, WARM, 0, 0),  # the same in the shears' hall
-    "high": ("spot", 4.5, 42.0, 150.0, 95.0, WARM, 0, 0),  # the same in the robe chamber, where they hang three abreast: from right above the robe's folds do not show
-    "up": ("spot", 46.0, 22.0, 172.0, 110.0, (1.0, 0.60, 0.40), 0, 0),  # and up, for the cream vault round it; warmer than the vault is to look, for the shade on it is blue
-    "door": ("spot", 300.0, 45.0, 130.0, 70.0, WARM, 1, 0),  # low from over the doorway on the closets and up the lanes
+    "down": ("spot", 43.0, 42.0, 150.0, 95.0, WARM, 0, 0),  # under a chandelier, straight down on the ways
+    "shears": ("spot", 90.0, 42.0, 150.0, 95.0, WARM, 0, 0),  # the same in the shears' hall
+    "high": ("spot", 7.0, 42.0, 150.0, 95.0, WARM, 0, 0),  # the same in the robe chamber, where they hang three abreast: from right above the robe's folds do not show
+    "up": ("spot", 88.0, 22.0, 172.0, 110.0, (1.0, 0.60, 0.40), 0, 0),  # and up, for the cream vault round it; warmer than the vault is to look, for the shade on it is blue
+    "door": ("spot", 350.0, 45.0, 130.0, 70.0, WARM, 1, 0),  # low from over the doorway on the closets and up the lanes
     "front": ("spot", 100.0, 34.0, 74.0, 34.0, WARM, 0, 0),  # on every chest from before it: quilting, pearls and stones stand out
     "across": ("spot", 24.0, 30.0, 80.0, 36.0, WARM, 0, 0),  # and from the other lane's side
     # far beyond the gate and straight through its wall, on the robe, its ermine and the irons alone (a rendering layer of their own) and only while the camera is
     # north of 118: hung inside the room (up to 12-26 11:30 at (-5, 17.5, -172), 1300) it burnt whoever ran below it white. Near the robe a lamp's light is uneven
     # from one end to the other, from there it is even; no shadow, the wall would keep all of it out.
-    "board": ("spot", 42000.0, 300.0, 30.0, 20.0, WARM, 0, 0),
-    "rail1": ("spot", 200.0, 48.0, 90.0, 50.0, WARM, 0, 0),  # the clothes hanging on the two round rails, from the runner's side
-    "rail2": ("spot", 720.0, 48.0, 90.0, 50.0, WARM, 0, 0),
-    "maid": ("spot", 230.0, 40.0, 60.0, 30.0, WARM, 0, 0),  # on each of the four maids, from above the way before her
-    "closet": ("point", 3.4, 5.0, 0.0, 0.0, SMALL, 0, 45),  # behind every closet's signal, on the garments and the ladder
-    "candle": ("point", 3.4, 6.0, 0.0, 0.0, SMALL, 0, 0),  # the wall lights and the gate's
-    "shelf": ("point", 4.8, 4.5, 0.0, 0.0, SMALL, 0, 32),  # the brass picture lamps over the shelves
-    "niche": ("point", 4.0, 5.5, 0.0, 0.0, SMALL, 0, 48),  # over what hangs in the arches of the gallery and beside the chests
+    "board": ("spot", 25000.0, 300.0, 30.0, 20.0, WARM, 0, 0),
+    "rail1": ("spot", 165.0, 48.0, 90.0, 50.0, WARM, 0, 0),  # the clothes hanging on the two round rails, from the runner's side
+    "rail2": ("spot", 380.0, 48.0, 90.0, 50.0, WARM, 0, 0),
+    "maid": ("spot", 260.0, 40.0, 60.0, 30.0, WARM, 0, 0),  # on each of the four maids, from above the way before her
+    "closet": ("point", 4.0, 5.0, 0.0, 0.0, SMALL, 0, 45),  # behind every closet's signal, on the garments and the ladder
+    "candle": ("point", 4.2, 6.0, 0.0, 0.0, SMALL, 0, 0),  # the wall lights and the gate's
+    "shelf": ("point", 5.2, 4.5, 0.0, 0.0, SMALL, 0, 32),  # the brass picture lamps over the shelves
+    "niche": ("point", 4.8, 5.5, 0.0, 0.0, SMALL, 0, 48),  # over what hangs in the arches of the gallery and beside the chests
 }
 HANGS = 6.4  # how far under its hook a chandelier's light is: under the whole of it, or its own arms would shade the room
 CHANDELIERS = ((82.0, "down"), (121.0, "shears"), (999.0, "high"))  # up to where (north) which of them hang

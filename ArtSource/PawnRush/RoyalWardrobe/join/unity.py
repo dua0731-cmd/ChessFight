@@ -39,25 +39,28 @@ ROOM = "RoyalWardrobeLit"
 
 # the repeating pictures: how polished, how strong their relief is, how much velvet (atlas.kinds), what their colour is multiplied with (linear)
 TILES = {
-    "walnut": (0.52, 1.0, 0, (1, 1, 1)),
-    "ink": (0.46, 1.0, 0, (1, 1, 1)),
+    "walnut": (0.58, 1.0, 0, (0.86, 1.14, 1.18)),
+    "walnut_dark": (0.40, 1.0, 0, (0.86, 1.14, 1.18)),
+    "ink": (0.46, 1.0, 0, (0.83, 1.15, 1.08)),
     "crimson": (0.08, 1.0, 0.7, (0.9, 1.1, 1.2)),
-    "claret": (0.08, 1.0, 0.8, (1, 1, 1)),
+    "claret": (0.08, 1.0, 0.8, (0.70, 0.74, 0.87)),
     "quilt": (0.08, 1.0, 0.8, (0.6, 0.75, 0.9)),
-    "marble_cream": (0.85, 0.0, 0, (1, 1, 1)),
-    "plaster": (0.12, 1.0, 0, (1, 1, 1)),
-    "floor": (0.80, 0.0, 0, (1, 1, 1)),
+    "marble_cream": (0.85, 0.0, 0, (1.10, 0.90, 0.80)),
+    "plaster": (0.12, 1.0, 0, (0.78, 0.67, 0.50)),
+    "plaster_deep": (0.12, 1.0, 0, (0.78, 0.67, 0.50)),
+    "floor": (0.86, 0.0, 0, (0.8, 0.8, 0.86)),
 }
 # RoyalWardrobeLit.shader, _SpecColor: from how near a lamp burns at most, how much of the lamps' own highlights shows, how much of the room is mirrored straight on,
 # whether it is a lit glass ball. On the polished floors the lamps would stand as single white spots: they show the room instead.
-POLISHED = {"floor": (0.8, 0.7, 0.10, 0), "marble_cream": (0.8, 0.7, 0.08, 0)}
+POLISHED = {"floor": (0.8, 0.7, 0.17, 0), "marble_cream": (0.8, 0.7, 0.12, 0)}
 BY_ITS_LAMPS = (8.0, 1, 0, 0)  # a chandelier, a wall light: their own lamps hang among their arms
 BALL = (0.8, 0.5, 0, 1)
 STONES = ("wall", "lanes", "chamber", "things")  # the books with jewels, pearls or glass in them: a clear skin over it costs a little
 GLOW = 1.1  # how much brighter than white paper a lamp's light is: the game's bloom does the rest
 # the red and the green of the signal lamps (linear; the grey box's own burn out to white in this dark room), how much light is in them
 SIGNALS = {"lamp_green": ((0.012, 0.62, 0.10), 2.6), "lamp_red": ((0.80, 0.014, 0.010), 3.2)}
-CANDLES = (0.62, 0.42, 0.24)  # linear: the light of a chandelier's own candles on it (hall.lit; RoyalWardrobeLit.shader, _EmissionColor)
+# linear: the light of a lamp's own candles on it (hall.lit; RoyalWardrobeLit.shader, _EmissionColor); of what lies beyond the gate in its cream curtains
+OWN_LIGHT = {"wall": (1.0, 0.62, 0.32), "far": (1.0, 0.62, 0.32), "cloth": (0.42, 0.26, 0.15)}
 AT_REST = (0.50, 0.30, 0.16)  # the same in the glass shade of a closet's lamp while it says nothing
 # models that throw no shadow: the grey box's roof, ceiling and floor things throw none either
 NO_SHADOW = re.compile("floor|skin|roof|ceiling_.*|beam_.*|rib|cove_.*|eye|chamber_arch|chandelier|terraces|lane_board|robe_trim")
@@ -294,13 +297,14 @@ def pictures():
         k = None if g == "far" else png("%s/Textures/%s_Normal.png" % (ART, n), normal, 2048, NORMAL_META)
         m = png("%s/Textures/%s_Metal.png" % (ART, n), metal, 1024 if g == "far" else 2048, COLOUR_META, sRGBTexture=0)
         room_material(n, c, k, m, stones=g in STONES)
-        if g in ("wall", "far"):
-            room_material(asset_name(g + A.LIT), c, k, m, stones=g in STONES, candles=CANDLES, ways=BY_ITS_LAMPS)
+        if g in OWN_LIGHT:
+            room_material(asset_name(g + A.LIT), c, k, m, stones=g in STONES, candles=OWN_LIGHT[g], ways=BY_ITS_LAMPS)
     for t, (smooth, relief, velvet, tint) in TILES.items():
-        base, normal = tiles.load(t)
-        n = asset_name(t)
-        c = png("%s/Textures/%s_Albedo.png" % (ART, n), base[..., :3], 2048, COLOUR_META)
-        k = None if normal is None else png("%s/Textures/%s_Normal.png" % (ART, n), normal, 1024, NORMAL_META)
+        of, tone = tiles.TINTED.get(t, (t, (1, 1, 1)))
+        base, normal = tiles.load(of)
+        n, tint = asset_name(t), np.multiply(tint, tone)
+        c = png("%s/Textures/%s_Albedo.png" % (ART, asset_name(of)), base[..., :3], 2048, COLOUR_META)
+        k = None if normal is None else png("%s/Textures/%s_Normal.png" % (ART, asset_name(of)), normal, 1024, NORMAL_META)
         kind = np.full((4, 4, 4), np.uint8(np.array((0, velvet, 0, smooth)) * 255 + 0.5), np.uint8)
         m = png("%s/Textures/%s_Metal.png" % (ART, n), kind, 4, COLOUR_META, sRGBTexture=0) if velvet else None
         room_material(n, c, k, m, base=tint, smooth=smooth, relief=relief, ways=POLISHED.get(t))

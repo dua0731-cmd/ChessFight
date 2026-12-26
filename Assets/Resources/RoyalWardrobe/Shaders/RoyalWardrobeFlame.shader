@@ -8,15 +8,15 @@ Shader "ChessFight/Royal Wardrobe/Candle Flame"
 {
     Properties
     {
-        _Heart ("Heart", Color) = (1, 0.97, 0.88, 1)
-        _Body ("Body", Color) = (1, 0.80, 0.46, 1)
-        _Rim ("Edge and tip", Color) = (1, 0.50, 0.16, 1)
+        _Heart ("Heart", Color) = (1, 0.93, 0.72, 1)
+        _Body ("Body", Color) = (1, 0.72, 0.32, 1)
+        _Rim ("Edge and tip", Color) = (1, 0.42, 0.10, 1)
         _Foot ("Foot", Color) = (0.25, 0.42, 1, 1)
-        _Strength ("Brightness (HDR)", Float) = 4.5
+        _Strength ("Brightness (HDR)", Float) = 6
         _Sway ("Sway of the tip (m)", Float) = 0.03
         _Glow ("Glow round it", Color) = (1, 0.52, 0.20, 1)
-        _GlowStrength ("Its brightness", Float) = 0.16
-        _GlowWide ("How wide it is (m)", Float) = 0.55
+        _GlowStrength ("Its brightness", Float) = 0.6
+        _GlowWide ("How wide it is (m)", Float) = 0.62
     }
     SubShader
     {

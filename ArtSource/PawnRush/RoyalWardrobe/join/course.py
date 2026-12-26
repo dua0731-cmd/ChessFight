@@ -11,6 +11,7 @@ MODELS holds a maker for every model, as in hall.py. Frame of a model: the grey 
 
 import re
 
+import atlas as A
 import kit as K
 import numpy as np
 import quilt
@@ -225,7 +226,7 @@ HOLE = (1.2, -1.1, -2.1)  # the hole in its ceiling: half its width, from, to
 ROBES = ("mantle", "uniform", "robe", "cloak", "robe_plum", "tabard", "coat", "gown")
 
 
-def hung_here(x, i, s, k=0.375):
+def hung_here(x, i, s, k=0.42):
     """three garments on one side (s) of a closet's rail, each turned a little to whoever looks in"""
     out = []
     for j, dx in enumerate((1.93, 1.55, 1.18)):
@@ -234,19 +235,20 @@ def hung_here(x, i, s, k=0.375):
 
 
 def closet(x, i):
-    """an open closet between two short pillars: its back, sides and ceiling with the hole for the hatch, a brass rail with garments on either side of the ladder"""
-    a, b = x - HALF, x + HALF
-    out = [("walnut", wall(a, b, 0, CLEAR, -DEEP, "walnut"))]
+    """an open closet between two short pillars: its back, sides and ceiling with the hole for the hatch, a brass rail with garments on either side of the ladder.
+    Dark inside, as in the concept art: before it the garments stand out, and the ladder one is to climb"""
+    a, b, t = x - HALF, x + HALF, "walnut_dark"
+    out = [(t, wall(a, b, 0, CLEAR, -DEEP, t))]
     w, z0, z1 = HOLE
-    out.append(("walnut", joined([
-        side(a, -DEEP, 0, 0, CLEAR, "walnut", 1, True), side(b, -DEEP, 0, 0, CLEAR, "walnut", -1, True),
-        level(a, b, z0, 0, CLEAR, "walnut", up=False), level(a, x - w, z1, z0, CLEAR, "walnut", up=False), level(x + w, b, z1, z0, CLEAR, "walnut", up=False),
-        wall(x - w, x + w, CLEAR, STOREY, z1, "walnut"), side(x - w, z1, z0, CLEAR, STOREY, "walnut", 1), side(x + w, z1, z0, CLEAR, STOREY, "walnut", -1),
+    out.append((t, joined([
+        side(a, -DEEP, 0, 0, CLEAR, t, 1, True), side(b, -DEEP, 0, 0, CLEAR, t, -1, True),
+        level(a, b, z0, 0, CLEAR, t, up=False), level(a, x - w, z1, z0, CLEAR, t, up=False), level(x + w, b, z1, z0, CLEAR, t, up=False),
+        wall(x - w, x + w, CLEAR, STOREY, z1, t), side(x - w, z1, z0, CLEAR, STOREY, t, 1), side(x + w, z1, z0, CLEAR, STOREY, t, -1),
     ])))  # fmt: skip
     if near():
         for n in range(3):
             u, v = a + 4.4 * n / 3, a + 4.4 * (n + 1) / 3
-            out += board(u + 0.16, v - 0.16, 0.2, CLEAR - 0.18, -DEEP, -DEEP + 0.04, "walnut", 0.03)
+            out += board(u + 0.16, v - 0.16, 0.2, CLEAR - 0.18, -DEEP, -DEEP + 0.04, t, 0.03)
     out += rod((a, CLEAR - 0.13, -0.55), (b, CLEAR - 0.13, -0.55), 0.035, "brass")
     for s in (-1, 1):
         out += hung_here(x, i * 2 + (s > 0), s)
@@ -400,7 +402,9 @@ def wooden_border(parts):
     out = []
     for m, s in parts:
         x, y, z = (s.P[..., i] for i in range(3))
-        s = s.pick(~((quilt.inward(z, y, long) > 0.12) & (x > 2.3) & (x < 3.75)).all(1))
+        inside = quilt.inward(z, y, long)
+        old = ((x > 2.3) & (x < 3.75)).all(1) & (inside > 0.04).any(1)
+        s = s.pick(~old) + s.pick(old).clip(0.04 - inside[old])
         x, y, z = (s.P[..., i] for i in range(3))
         mouth = 3.05 - 0.17 * (y - 8.4)  # the mouth leans out over the lane
         f = np.cross(s.P[:, 1] - s.P[:, 0], s.P[:, 2] - s.P[:, 0])
@@ -945,9 +949,11 @@ fixed("last_platform", (0, 0, 183.7), ("RW last platform",), last_platform)
 fixed("tongue_3400", (0, 16.8, 178.7), ("RW last platform tongue S",), lambda: tongue(3.4))
 
 def gate():
-    """a pair of tied curtains in its opening (6 x 8 m), as in the concept art: one goes through between them, and less of what lies beyond the room looks in. The crown
-    over the arch stands on a round shelf before the ceiling's cornice, which would hide it"""
-    out = use("gate_frame") + use("curtains", at=(0, 0, -0.5), size=(1.21, 1.157, 1.0)) + [("ink", wall(-3.05, 3.05, 7.45, 8.05, -0.02, "ink"))]  # behind the arch's shoulders
+    """a pair of tied curtains in its opening (6 x 8 m), as in the concept art, and behind them a pair of cream ones with the warm light of what lies beyond in them: one
+    goes through between them, and no sky looks in. The crown over the arch stands on a round shelf before the ceiling's cornice, which would hide it"""
+    out = use("gate_frame") + use("curtains", at=(0, 0, -0.5), size=(1.3, 1.157, 1.0)) + [("ink", wall(-3.05, 3.05, 7.45, 8.05, -0.02, "ink"))]  # behind the arch's shoulders
+    for s in (-1, 1):
+        out += [(m + A.LIT, p) for m, p in use("drape", at=(-0.6 * s, 0, -0.85 - 0.04 * s), size=(1.75, 1.8, 0.7), flip=s > 0)]
     out += turned([(0.0, 7.8), (0.3, 7.8)] + ogee((0.34, 7.84), (1.1, 8.04)) + [(1.16, 8.06), (1.16, 8.16), (0.0, 8.16)], "marble_cream", (0, 0, 0.62), fine(28, 12))
     return out + use("crown", at=(0, 8.15, 1.08), size=(0.42, 0.31, 0.2))
 

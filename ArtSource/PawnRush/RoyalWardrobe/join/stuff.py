@@ -11,6 +11,7 @@ import glb as G
 import numpy as np
 import tone as C
 from PIL import Image
+from scipy.ndimage import gaussian_filter
 from where import FLECKS, GLB
 
 import soup as S
@@ -20,19 +21,19 @@ import soup as S
 STUFF = {
     "gold": ((28, 52, 0.42, 1.01, 0.38, 1.01), (232, 186, 106), 0.95, 0.27, 0.0),
     "thread": ((20, 52, 0.43, 1.01, 0.55, 1.01), (226, 178, 92), 0.95, 0.27, 0.0),  # the cape's gold came out more orange; its hanger is the darker brown
-    "wood": ((8, 27, 0.42, 1.01, 0.12, 0.86), (102, 55, 36), 0.0, 0.32, 0.0),
+    "wood": ((8, 27, 0.42, 1.01, 0.12, 0.86), (95, 59, 40), 0.0, 0.32, 0.0),
     "crimson": ((336, 364, 0.55, 1.01, 0.15, 0.95), (98, 21, 33), 0.0, 0.95, 0.7),
     "claret": ((318, 352, 0.50, 1.01, 0.08, 0.80), (112, 27, 58), 0.0, 0.95, 0.8),
     "ruby": ((338, 362, 0.60, 1.01, 0.25, 1.01), None, 0.0, 0.10, 0.0),
-    "cream": ((8, 60, 0.0, 0.38, 0.55, 1.01), (240, 230, 214), 0.0, 0.75, 0.2),
-    "ivory": ((8, 60, 0.0, 0.38, 0.55, 1.01), (221, 212, 197), 0.0, 0.75, 0.2),  # the bishop's: F0E6D6 on its outside
-    "fur": ((8, 60, 0.0, 0.38, 0.55, 1.01), (241, 231, 216), 0.0, 1.0, 0.5),
-    "ink": ((205, 250, 0.25, 1.01, 0.06, 0.70), (43, 58, 96), 0.0, 0.40, 0.0),
-    "enamel": ((205, 255, 0.25, 1.01, 0.05, 0.75), (40, 48, 82), 0.0, 0.14, 0.0),
+    "cream": ((8, 60, 0.0, 0.38, 0.55, 1.01), (240, 224, 202), 0.0, 0.75, 0.2),
+    "ivory": ((8, 60, 0.0, 0.38, 0.55, 1.01), (226, 204, 170), 0.0, 0.75, 0.2),  # the bishop's
+    "fur": ((8, 60, 0.0, 0.38, 0.55, 1.01), (241, 227, 203), 0.0, 1.0, 0.5),
+    "ink": ((205, 250, 0.25, 1.01, 0.06, 0.70), (39, 63, 100), 0.0, 0.40, 0.0),
+    "enamel": ((205, 255, 0.25, 1.01, 0.05, 0.75), (46, 57, 89), 0.0, 0.14, 0.0),
     "wool": ((205, 250, 0.20, 1.01, 0.06, 0.80), (56, 68, 104), 0.0, 0.9, 0.35),
     "grey": ((0, 360, 0.0, 0.36, 0.15, 0.95), (141, 138, 144), 0.0, 0.9, 0.3),
     "rose": ((330, 364, 0.10, 0.58, 0.45, 1.01), None, 0.0, 0.08, 0.0),
-    "starch": ((0, 360, 0.0, 0.13, 0.55, 1.01), (244, 236, 223), 0.0, 0.8, 0.2),  # the maid's cap and apron
+    "starch": ((0, 360, 0.0, 0.13, 0.55, 1.01), (246, 222, 202), 0.0, 0.8, 0.2),  # the maid's cap and apron
     "dress": ((222, 262, 0.10, 0.60, 0.07, 0.45), (40, 46, 84), 0.0, 0.85, 0.3),
     "enamel_red": ((336, 366, 0.60, 1.01, 0.15, 1.01), (132, 18, 36), 0.0, 0.16, 0.0),  # the orbs of the scepter and the staff
     "lustre": ((0, 62, 0.0, 0.24, 0.62, 1.01), (250, 230, 216), 0.35, 0.2, 0.0),  # pearls
@@ -45,7 +46,7 @@ STUFF = {
     "blush": ((325, 368, 0.14, 0.62, 0.45, 1.01), (201, 126, 138), 0.0, 0.75, 0.3),
     "chestnut": ((6, 30, 0.35, 0.90, 0.10, 0.62), (110, 63, 44), 0.0, 0.85, 0.25),
     "leather": ((336, 366, 0.50, 1.01, 0.12, 0.90), (120, 26, 45), 0.0, 0.5, 0.0),  # the trunk's
-    "marble": ((8, 62, 0.0, 0.34, 0.50, 1.01), (236, 224, 206), 0.0, 0.45, 0.0),  # the gate, the end blocks
+    "marble": ((8, 62, 0.0, 0.34, 0.50, 1.01), (239, 219, 200), 0.0, 0.45, 0.0),  # the gate, the end blocks
     "wax": ((8, 60, 0.0, 0.36, 0.60, 1.01), (244, 232, 210), 0.0, 0.5, 0.0),
     "roll_rose": ((335, 366, 0.20, 0.70, 0.35, 0.95), (185, 106, 116), 0.0, 0.85, 0.2),
     "thread_claret": ((322, 362, 0.40, 1.01, 0.12, 0.90), (134, 34, 56), 0.0, 0.7, 0.2),
@@ -55,7 +56,7 @@ STUFF = {
     "plume": ((8, 62, 0.0, 0.34, 0.50, 1.01), (241, 231, 218), 0.0, 0.8, 0.4),
     "boot": ((345, 385, 0.20, 0.90, 0.05, 0.55), (72, 42, 38), 0.0, 0.4, 0.0),
     "pump": ((325, 362, 0.35, 0.90, 0.45, 1.01), (216, 104, 138), 0.0, 0.4, 0.0),
-    "rose_wood": ((0, 27, 0.35, 1.01, 0.08, 0.80), (76, 41, 30), 0.0, 0.32, 0.0),  # a darker walnut: the maids' stool
+    "rose_wood": ((0, 27, 0.35, 1.01, 0.08, 0.80), (71, 44, 33), 0.0, 0.32, 0.0),  # a darker walnut: the maids' stool
 }
 # ---- piece: its takes, its stuffs in the order they are looked for, how the rest is (metal, roughness, sheen), turn about y
 PIECES = {
@@ -293,6 +294,20 @@ def rolled(base, new, places):
     return new
 
 
+def rosy(base, new, places):
+    """the maid's face and hands, nearer to the concept art's peach than to ivory, and her two cheeks: the generator left those a pale lilac, which the room's blue shade
+    turns grey; the concept art's are a warm coral"""
+    skin = share(C.hsv(base), (0, 70, 0.15, 0.5, 0.45, 1.01))[..., None]
+    new = C.srgb8(C.linear(new) * (1 - skin * np.float32([0.0, 0.10, 0.17])))
+    h, s, _ = C.hsv(base)
+    lo, hi = np.nanmin(places, (0, 1)), np.nanmax(places, (0, 1))
+    u = (places - lo) / (hi - lo)
+    face = (u[..., 1] > 0.58) & (u[..., 1] < 0.72) & (u[..., 2] > 0.5) & (np.abs(u[..., 0] - 0.5) > 0.03)
+    pink = np.clip(1 - np.maximum(np.abs((h - 352 + 180) % 360 - 180) - 22, 0) / 8, 0, 1) * np.clip((s - 0.05) / 0.09, 0, 1) * face
+    pink = gaussian_filter(pink.astype(np.float32), 2.0)[..., None]
+    return C.srgb8(C.linear(new) * (1 - pink) + C.linear(np.array((234, 112, 104))) * pink)
+
+
 def turned(s, deg):
     if not deg:
         return s
@@ -512,6 +527,8 @@ def raw(name):
         new, how = dressed(base, stuffs, rest, metal)
     if name == "drape":
         new = bleached(base, new)
+    if name == "maid":
+        new = rosy(base, new, where(s, *base.shape[:2]))
     if name == "cloth_rolls":
         new = rolled(base, new, where(s, *base.shape[:2]))
     s = turned(MEND.get(f, lambda q: q)(s), turn)

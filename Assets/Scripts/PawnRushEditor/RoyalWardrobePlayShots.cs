@@ -72,10 +72,10 @@ namespace ChessFight.PawnRush.Editor
         {
             new Shot("w1", V(0f, 2.6f, -.2f), V(0f, 5f, 14f), 100f), new Shot("w2", V(0f, 13.2f, 6f), V(0f, 8f, 30f), 78f),
             new Shot("w3", V(10.4f, 20.6f, 80.5f), V(-3.2f, 4.2f, 105f), 74f), new Shot("w4", V(5.5f, 13.5f, 117f), V(1.5f, 10f, 140f), 75f),
-            new Shot("w5", V(11f, 18.6f, 134.6f), V(-3f, 11.6f, 152f), 74f), new Shot("w6", V(0f, 17f, 148f), V(0f, 17.5f, 180f), 75f),
+            new Shot("w5", V(11f, 18.6f, 134.6f), V(-3f, 11.6f, 152f), 74f), new Shot("w6", V(0f, 17f, 148f), V(0f, 17.5f, 180f), 75f, .05f),
             new Shot("robe", V(4f, 18f, 136.5f), V(-1f, 11.2f, 152f), 78f), new Shot("tiara", V(3.4f, 11.6f, 20.5f), V(8f, 8.2f, 25.5f), 60f),
             new Shot("wall", V(8f, 11.5f, 45f), V(-15f, 11f, 45f), 72f), new Shot("vault", V(0f, 9f, 30f), V(0f, 27f, 52f), 72f),
-            new Shot("chamber", V(3f, 13f, 128f), V(-24f, 12f, 150f), 72f), new Shot("lane", V(-7.5f, 11.2f, 24f), V(-5f, 10.5f, 60f), 62f),
+            new Shot("chamber", V(8f, 16f, 142f), V(-20f, 12.5f, 158f), 72f, .05f), new Shot("lane", V(-7.5f, 11.2f, 24f), V(-5f, 10.5f, 60f), 62f),
             // as the game's camera follows a piece: up the first chest; back over the robe, whose lamp shines from the gate
             new Shot("run", V(-7.5f, 10.1f, 18.4f), V(-7.5f, 8.3f, 25f), 78f), new Shot("south", V(.4f, 15.4f, 157f), V(0f, 12.6f, 147f), 78f),
         };
@@ -83,7 +83,7 @@ namespace ChessFight.PawnRush.Editor
         // -rwPawns: in which picture, where (its foot is put on what lies under it), which way it looks (degrees from north), of which side.
         static readonly (string shot, Vector3 at, float yaw, bool black)[] Pawns =
         {
-            ("w1", V(1.3f, 0f, 4.4f), -8f, false), ("w1", V(-4.1f, 0f, 6.8f), -20f, false), ("w1", V(3.7f, 0f, 7f), 25f, true),
+            ("w1", V(1.6f, 0f, 5.8f), -8f, false), ("w1", V(-4.1f, 0f, 6.8f), -20f, false), ("w1", V(3.7f, 0f, 7f), 25f, true),
             ("w2", V(-1.4f, 7.2f, 15.4f), 8f, false), ("w2", V(1.4f, 7.2f, 15.4f), -8f, true), ("w2", V(-6.4f, 7.2f, 20.2f), 0f, false), ("w2", V(6.2f, 7.2f, 20.6f), 0f, true),
             ("w3", V(.9f, 7.2f, 94.2f), 160f, false), ("w3", V(-7.6f, 0f, 93f), 60f, true), ("w3", V(-1.2f, 7.6f, 122f), 170f, false),
             ("w4", V(1.7f, 7.6f, 121.6f), -10f, false), ("w4", V(-1f, 7.6f, 122.8f), 10f, true),
@@ -170,6 +170,7 @@ namespace ChessFight.PawnRush.Editor
                 Stage();
                 section = Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath));
                 section.name = "Late_3-4_RoyalWardrobe";
+                Beyond();
                 var joins = GfxShots.Joins(section, section.name);
                 for (int i = 0; i < 40; i++) yield return null;
                 GameSurfaces.Dress(GameSurfaces.LitOn);
@@ -235,6 +236,17 @@ namespace ChessFight.PawnRush.Editor
                 if (joins != null) Destroy(joins);
                 SessionState.SetInt(CodeKey, made > 0 && (grey || dressing != null && dressing.Models > 0 && dressing.Missing.Length == 0) ? 0 : 1);
                 EditorApplication.isPlaying = false;
+            }
+
+            // Beyond the gate stands the next map; without it the open gate would show the test scene's sky: a plain dim board instead.
+            void Beyond()
+            {
+                var board = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                board.name = "In the next map's place (pictures only)";
+                Destroy(board.GetComponent<Collider>());
+                board.transform.SetPositionAndRotation(section.transform.TransformPoint(V(0f, 20f, 200f)), section.transform.rotation);
+                board.transform.localScale = new Vector3(60f, 40f, 1f);
+                board.GetComponent<Renderer>().sharedMaterial = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { color = new Color(.36f, .24f, .19f) };
             }
 
             void Look(Shot shot)

@@ -29,6 +29,9 @@ TILES = {
     "plaster": ("marble_cream", (233, 220, 198), 0.35, 0.10),
 }
 
+# the same sheet in another tone (linear, what its colour is multiplied with): the closets' dark insides, the fields between the vault's beams
+TINTED = {"walnut_dark": ("walnut", (0.26, 0.27, 0.34)), "plaster_deep": ("plaster", (0.78, 0.72, 0.68))}
+
 
 def _cheapest(cost):
     """for every row the column of the cheapest way down through cost (rows, columns)"""
@@ -100,8 +103,8 @@ def tile(name):
 
 
 def checker(squares=8, seed=5):
-    """the hall's floor: squares of cream and ink-blue marble by turns, each cut from another spot of its sheet, with a fine joint; SIZE * 2 wide. Both a little
-    nearer to each other than the sheets are, as in the concept: a floor for people to be seen on"""
+    """the hall's floor: squares of cream and ink-blue marble by turns, each cut from another spot of its sheet, with a fine joint; SIZE * 2 wide. Both
+    darker than the sheets are, as in the concept: a floor for people to be seen on"""
     size = 2 * SIZE // squares
     r = np.random.default_rng(seed)
     sheets = [load(n)[0] for n in ("marble_cream", "marble_ink")]
@@ -113,7 +116,7 @@ def checker(squares=8, seed=5):
         for x in range(squares):
             m = np.roll(sheets[(x + y) % 2], r.integers(0, SIZE, 2), (0, 1))[:size, :size]
             m = np.rot90(m, r.integers(0, 4))
-            to = (np.array((140, 133, 136)), np.array((54, 60, 88)))[(x + y) % 2]
+            to = (np.array((168, 150, 146)), np.array((37, 57, 91)))[(x + y) % 2]
             c = C.linear(m)
             c = C.linear(to) * (c / np.median(c, (0, 1))) * k * r.uniform(0.94, 1.05)
             out[y * size : (y + 1) * size, x * size : (x + 1) * size] = C.srgb8(c)
@@ -121,6 +124,10 @@ def checker(squares=8, seed=5):
 
 
 def load(name):
+    if name in TINTED:
+        of, tint = TINTED[name]
+        base, normal = load(of)
+        return C.srgb8(C.linear(base) * np.float32(tint)), normal
     z = np.load(os.path.join(OUT, "tiles", name + ".npz"))
     return z["base"], (z["normal"] if "normal" in z.files else None)
 

@@ -54,7 +54,8 @@ class Surfaces:
     """the room as triangles: their middles, their faces' way, their colour"""
 
     def __init__(self, g):
-        P, N, UV, M, names = Q.scene(g, np.zeros(3), far=True)
+        # without the chandeliers: their light comes from all of their candles, and one point under each would paint its arms on the vault as black smears
+        P, N, UV, M, names = Q.scene(g, np.zeros(3), far=True, keep=lambda name, at: name != "chandelier")
         way = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0])
         turned = np.median(np.sign((way * N.mean(1)).sum(1)))
         ok = np.linalg.norm(way, axis=1) > 1e-9

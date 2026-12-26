@@ -45,7 +45,7 @@ namespace ChessFight.PawnRush
         [Header("The place")]
         public float bounce = 1f;                             // the light the room gives back, as it was reckoned
         public float people = 1f;                             // the same for whoever walks through it
-        public float shadeRed = .0235f, shadeGreen = .046f, shadeBlue = .108f; // a cool rest of light in the shade, as the concept art has it
+        public float shadeRed = .057f, shadeGreen = .113f, shadeBlue = .27f; // a cool rest of light in the shade, as the concept art has it
         public float nooks = .85f;                            // how much darker a dark place's reflections are
         public float velvet = 2.2f, jewels = 1.6f;
         public float ambientScale = .9f, ambientNeutral = .5f; // without the reckoned light only
@@ -64,11 +64,11 @@ namespace ChessFight.PawnRush
         public float probePixels = 256f;
 
         [Header("Colour")]
-        public float exposure = .3f, contrast = 25f, saturation = -5f, temperature = 0f, tint = 0f; // as they come out on the screen (Asked)
+        public float exposure = .28f, contrast = 19f, saturation = -3f, temperature = 0f, tint = 0f; // as they come out on the screen (Asked)
         public float bloom = .25f, bloomFrom = 1f, bloomScatter = .65f;
 
         [Header("Haze")]
-        public float hazeFrom = 0f, hazeTo = 600f;            // hazeTo at or under hazeFrom: none; from under 0 the game makes .1 of it
+        public float hazeFrom = 0f, hazeTo = 1500f;           // hazeTo at or under hazeFrom: none; from under 0 the game makes .1 of it
         public float hazeRed = .33f, hazeGreen = .305f, hazeBlue = .408f;
 
         const float BlendMetres = 10f, Chandeliers = 22f;     // a lamp higher than that over the section's floor is a chandelier

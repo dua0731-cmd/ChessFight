@@ -7,8 +7,12 @@
 //                              pictures are not there, it is the scene's own ambient light.
 //   velvet                     its pile catches the light where one looks along it (the metal picture's green)
 //   jewels and glass           a hard clear skin over a stone the light goes into and comes out of on its far side (its blue): the
-//                              tiara's look the user liked on 12-26 ("보석 쉐이더가 엄청 예뻤고")
-//   chandeliers, wall lights   stand in the light of their own candles, which hang too close to them to be lights of the game: _EmissionColor
+//                              tiara's look the user liked on 12-26 ("보석 쉐이더가 엄청 예뻤고"); and its far facets send the room back
+//                              once more, each facet another part of it, so that stones and scent bottles glitter as one walks past
+//   polished wood              has a little more of a mirror than paint and cloth do: shellac
+//   polished floors            show the room's lamps as streaks toward the one who looks, as wax on marble does
+//   chandeliers, wall lights   stand in the light of their own candles, which hang too close to them to be lights of the game: _EmissionColor.
+//                              Wax and cloth take it as they are, brass shows it only where it mirrors what is over it
 //   fine gold                  gets duller where its relief is finer than the screen's points, so that it does not flicker
 //   signal lamps               glass balls with a light in them: a pale heart, a deep rim
 // _SpecColor is the one place in Lit's own numbers that this shader has no use for (the SRP batcher wants them as they are); in it stand
@@ -189,21 +193,38 @@ Shader "ChessFight/Royal Wardrobe/Lit"
                 half open, nook;
                 half3 around = RoomLight(inputData.positionWS, n, open, nook);
                 half fresnel = Pow4(away);
-                half3 mirrored = reflect(-v, n), plain = skin.body.specular;
+                half3 mirrored = reflect(-v, n), plain = skin.body.specular + 0.045h * smoothstep(0.4h, 0.6h, surface.smoothness) * (1.0h - surface.metallic);
                 skin.body.specular = max(plain, _SpecColor.z);
-                half3 c = EnvironmentBRDF(skin.body, around,
-                                          GlossyEnvironmentReflection(mirrored, inputData.positionWS, skin.body.perceptualRoughness, nook, inputData.normalizedScreenSpaceUV), fresnel);
+                half3 shown;
+                if (_SpecColor.z > 0.0h)
+                {
+                    // where the chandeliers are seen from, the floor shows them, however little light comes back to it from the walls
+                    shown = 0.4h * GlossyEnvironmentReflection(mirrored, inputData.positionWS, skin.body.perceptualRoughness, open, inputData.normalizedScreenSpaceUV);
+                    half3 low = normalize(half3(mirrored.x, mirrored.y * 0.55h, mirrored.z)), high = normalize(half3(mirrored.x, mirrored.y * 1.7h, mirrored.z));
+                    shown += 0.3h * (GlossyEnvironmentReflection(low, inputData.positionWS, skin.body.perceptualRoughness, open, inputData.normalizedScreenSpaceUV)
+                                     + GlossyEnvironmentReflection(high, inputData.positionWS, skin.body.perceptualRoughness, open, inputData.normalizedScreenSpaceUV));
+                }
+                else shown = GlossyEnvironmentReflection(mirrored, inputData.positionWS, skin.body.perceptualRoughness, nook, inputData.normalizedScreenSpaceUV);
+                shown *= 1.0h + 0.35h * surface.metallic; // the concept art's brass stands out from the dark wood it is set in
+                half3 c = EnvironmentBRDF(skin.body, around, shown, fresnel);
                 c += around * (skin.velvet + skin.inside * 0.4h);
             #if defined(_CLEARCOAT)
                 if (skin.coatMask > 0.0h)
                 {
                     half3 onSkin = GlossyEnvironmentReflection(mirrored, inputData.positionWS, skin.coat.perceptualRoughness, nook, inputData.normalizedScreenSpaceUV);
+                    half stone = smoothstep(0.45h, 0.7h, kind.y);
+                    if (stone > 0.0h)
+                    {
+                        // into the stone, back from its far side and out again: a facet turned a little shows a place far away from what its neighbour shows
+                        half3 back = normalize(v + 3.0h * (n - v * dot(n, v)));
+                        c += surface.albedo * (stone * 0.55h * (half)_RwTune.w) * GlossyEnvironmentReflection(back, inputData.positionWS, 0.22h, nook, inputData.normalizedScreenSpaceUV);
+                    }
                     c = c * (1.0h - (kDielectricSpec.x + kDielectricSpec.a * fresnel) * skin.coatMask) + EnvironmentBRDFClearCoat(skin.coat, skin.coatMask, onSkin, fresnel);
                 }
             #endif
                 c *= ao.indirectAmbientOcclusion;
-                half heart = facing * facing;
-                c += _EmissionColor.rgb * lerp(surface.albedo, surface.albedo * (0.25h + 1.1h * heart) + 0.05h * heart * heart * heart, _SpecColor.w);
+                half heart = facing * facing, over = saturate(mirrored.y * 0.5h + 0.5h);
+                c += _EmissionColor.rgb * lerp(1.0h, 0.08h + 0.92h * over * over * over, surface.metallic) * lerp(surface.albedo, surface.albedo * (0.25h + 1.1h * heart) + 0.05h * heart * heart * heart, _SpecColor.w);
                 skin.body.specular = plain * _SpecColor.y;
                 // A chandelier is metres wide, not a point: from polished stone or lacquer it comes back as a soft glow, never as one small white spot. Metal keeps its
                 // sparks, and so does a stone's clear skin.

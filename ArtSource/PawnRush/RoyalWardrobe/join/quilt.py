@@ -12,13 +12,14 @@ import tone as C
 from numba import njit
 from PIL import Image
 from scipy.ndimage import gaussian_filter, map_coordinates
-from shapes import ball, fine, near
+from shapes import ball, fine, near, tube
 from where import out
 
 import soup as S
 
 WIDE, TALL, DEEP = 1.5, 1.66, 0.30  # a pillow from button to button along the lid and up it, how deep its seams lie (metres)
 EDGE = 0.67  # how far the velvet ends before the chest's end
+CORD = (0.085, 0.05, 0.20)  # the corded seam all round it: its half thickness, how far inside the velvet's edge it lies, how far behind the pillows' crest
 FOOT, HEAD, CORNER = 8.67, 14.45, 0.9  # the velvet's lower and upper edge, its upper corners' radius, at a chest whose walls' top lies at 8.4
 BUTTON = 0.085
 CORNERS = ((1.60, 11.95), (3.18, 13.55), (3.18, 9.98), (4.80, 11.95))  # the buttons round the measured pillow: left, top, bottom, right (z along the lid, y)
@@ -99,6 +100,20 @@ def inward(z, y, half):
     return np.minimum(CORNER - np.hypot(np.maximum(a, 0), np.maximum(b, 0)) - np.minimum(np.maximum(a, b), 0), y - FOOT)
 
 
+def cord(half, lift):
+    """a round cord of the same velvet laid along the quilting's edge, as upholsterers end it: pillows and border meet under it"""
+    r, e, deep = CORD
+    y = np.linspace(FOOT + e, HEAD - CORNER, fine(24, 10))
+    up = np.stack([half - 0.33 * np.clip((11.0 - y) / 2.3, 0, 1) ** 1.5 - e, y], 1)
+    a = np.radians(np.linspace(0, 90, fine(9, 5)))[1:]
+    bow = np.stack([half - CORNER + (CORNER - e) * np.cos(a), HEAD - CORNER + (CORNER - e) * np.sin(a)], 1)
+    right = np.concatenate([up, bow])
+    n = int(2 * half / fine(0.5, 1.5))
+    over, under = (np.stack([np.linspace(s * q[0], -s * q[0], n + 1)[1:-1], np.full(n - 1, q[1])], 1) for s, q in ((1, right[-1]), (-1, right[0])))
+    z, y = np.concatenate([right, over, right[::-1] * (-1, 1), under]).T
+    return tube(np.stack([2.85 - 0.03 * np.clip(y - 12.0, 0, 3) ** 1.5 + deep, y + lift, z], 1), r, "crimson", closed=True, n=fine(8, 5))
+
+
 def lid(long, lift):
     """the velvet of a whole lid, about the middle of a chest `long` metres long whose lid is at +x; lift: how much higher its walls end than 8.4"""
     half = long / 2 - EDGE
@@ -128,7 +143,7 @@ def lid(long, lift):
     P, m, t = (np.concatenate([o[k] for o in out_]).astype(np.float32) for k in range(3))
     back = (np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]) * m[:, 0]).sum(1) < 0
     P[back], m[back], t[back] = P[back][:, ::-1], m[back][:, ::-1], t[back][:, ::-1]
-    parts = [("quilt", S.Soup(P, m, t))]
+    parts = [("quilt", S.Soup(P, m, t).clip(inward(P[..., 2], P[..., 1] - lift, half) - 0.02))] + cord(half, lift)
     for a in range(-2 * n - 12, 2 * n + 13):
         for b in range(-2 * n - 12, 2 * n + 13):
             bu, bv = (a + b) / 2, (a - b) / 2
