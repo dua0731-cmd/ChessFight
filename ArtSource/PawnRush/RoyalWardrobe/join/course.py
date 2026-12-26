@@ -287,7 +287,7 @@ def storey(k):
 for _k in range(3):
     fixed("storey_%d" % (_k + 1), (0, STOREY * _k, 8 + 3 * _k), ("RW storey %d pier" % (_k + 1), "RW wardrobe %d-\\d back" % (_k + 1), "RW hanging robe"), lambda k=_k: storey(k))
     for _i, _x in enumerate(CLOSETS[_k]):
-        fixed("ladder", (_x, STOREY * _k, 8 + 3 * _k + 2.04), ("Climb ladder %d-%d" % (_k + 1, _i + 1),), lambda: use("ladder"))
+        fixed("ladder", (_x, STOREY * _k, 8 + 3 * _k + 2.04), ("Climb ladder %d-%d" % (_k + 1, _i + 1),), lambda: use("ladder", size=(1, 0.98, 1)))  # its top ends inside the trapdoor
         fixed("signal_lamp", (_x, STOREY * _k + 1.96 + 0.56, 8 + 3 * _k - 0.18), (), lambda: use("signal_lamp"))
         on("RW wardrobe {0}-{1}/Cue wardrobe {0}-{1}".format(_k + 1, _i + 1), "signal_shade", shade)
 fixed("terraces", (0, 0, 8.5), ("RW gallery( .*)?", "RW storey \\d base", "RW doorway"), lambda: skin("RW gallery [12]( .*)?|RW storey [23] base", (0, 0, 8.5), top="walnut") + skin("RW gallery 3( .*)?", (0, 0, 8.5), top="marble_cream"))  # the first storey stands on the hall's own floor
@@ -319,15 +319,18 @@ for _s, _x in (("W", -7.5), ("E", 7.5)):
     fixed("lane_board", (_x, 7.2, 17.75), "RW lane board " + _s, lane_board)
 
 
-def roof_door():
-    """the trapdoor in a gallery, 2.36 x .84 m, hinged on its edge x = 0 (it lies toward -x), its top y 0: its panelled side looks down into the closet"""
+def roof_door(toward):
+    """the trapdoor in a gallery, 2.37 x .97 m in a hole of 2.4 x 1, hinged on its edge x = 0 (it lies toward -x), its top y 0: its panelled side looks down into the closet.
+    The hinge's middle is 6 cm south of the hole's; toward: 1 where that is +z, -1 where the door is turned round"""
     out = use("hatch", at=(-1.2, -0.015, 0), size=0.975)  # a little inside the board over it, so that neither flickers
-    return out + board(-2.38, -0.02, -0.1, 0.0, -0.42, 0.42, "walnut", 0.03, hide="d")
+    a, b = sorted((-0.545 * toward, 0.425 * toward))
+    return out + board(-2.385, -0.015, -0.1, 0.0, a, b, "walnut", 0.03, hide="")
 
 
 for _k, _xs in enumerate(CLOSETS):
     for _s, _x in enumerate(_xs):
-        on("RW roof door %d-%d" % (_k + 1, _s + 1), "roof_door", roof_door, yaw=180.0 if _x < -0.01 else 0.0, hides="RW roof door board")
+        _name, _way = ("roof_door_w", -1) if _x < -0.01 else ("roof_door", 1)
+        on("RW roof door %d-%d" % (_k + 1, _s + 1), _name, lambda w=_way: roof_door(w), yaw=180.0 if _way < 0 else 0.0, hides="RW roof door board")
 
 
 def pile():
@@ -384,13 +387,15 @@ def back_to_front(s):
 
 def opened(s, half, sill, top, z):
     """the end wall of a half chest (its inner side at z and beyond) without what lies within `half` of the lane's middle, from the sill to the walls' top"""
-    if half is None:
-        half = INSIDE - 0.02
+    whole = half is None
+    if whole:
+        half = INSIDE - 0.12  # the inner sides of the walls along the lane stay
     end, rest = s.cut(2, z, 1), s.cut(2, z, -1)
     low, high = end.cut(1, sill, -1) + end.cut(1, top, 1), end.slab(1, sill, top)
     lid = high.cut(0, OUTSIDE - 0.08, 1)  # the lid behind the hinge stays whole
     front = high.cut(0, OUTSIDE - 0.08, -1)
-    return rest + low + lid + front.cut(0, half, 1) + front.cut(0, -half, -1)
+    aisle = front.cut(0, -half, -1)
+    return rest + low + lid + front.cut(0, half, 1) + (aisle.cut(2, z + END - 0.6, -1) if whole else aisle)  # a post ends the wall there
 
 
 VELVET = (7.83, 14.45, 0.9)  # what the border of the generated chest's lid holds: half its length, its top, its corners' radius
@@ -439,13 +444,30 @@ def _between(s, a, b):
     return S.Soup(q.P, q.N, q.UV[..., :2])
 
 
+# where the generated chest's walls stand and where the grey box's do: across the lane (aisle side, lid side), and from the chest's end inward
+ACROSS = ((-9.0, -3.36, -2.90, -2.2, 2.1, 2.79, 3.23, 4.4, 9.0), (-9.14, -3.50, -3.08, -2.2, 2.1, 3.08, 3.48, 4.4, 9.0))
+INWARD = ((0, 0.13, 0.21, 0.48, 0.68, 1.10, 2.2, 99.0), (0, 0.06, 0.12, 0.32, 0.46, 0.50, 2.2, 99.0))
+SKIN = 7.38  # the generated walls' inner sides end here: below it, down to the floor, the lining
+
+
+def walls_out(s, half):
+    """the generated chest's walls moved out to where one is stopped: as it was made they are thicker, and whoever leaned on them stood 20 to 70 cm deep in them. The lid keeps its place"""
+    P = s.P.copy()
+    x, y, e = P[..., 0], P[..., 1], half - P[..., 2]
+    below = np.where(x > 0, np.clip((8.55 - y) / 0.3, 0, 1), 1.0)
+    P[..., 0] = x + (np.interp(x, *ACROSS) - x) * below
+    within = np.clip((3.30 - np.abs(P[..., 0])) / 0.2, 0, 1) * np.clip((y - 7.22) / 0.12, 0, 1)
+    P[..., 2] += (e - np.interp(e, *INWARD)) * within * (e >= 0)
+    return S.Soup(P, s.N, s.UV)
+
+
 def chest_shell(name, lid=True):
     """the generated chest on its pedestal, as long as the grey box's, open where one goes in and out: two halves that mirror each other. East: its lid at +x"""
     z0, z1, rim, south, north = CHESTS[name]
     long, top = z1 - z0, FLOOR + rim
     out = []
     for m, s in wooden_border(use("chest")):
-        s = K.shift(s, (0, 0, long / 2 - CHEST)).cut(2, 0.0, 1)
+        s = walls_out(K.shift(s, (0, 0, long / 2 - CHEST)).cut(2, 0.0, 1), long / 2)
         if rim < 1.2:  # lower walls
             s = K.spread(s, 1, [4.0, FLOOR - 0.6, 8.4, 15.3], [4.0, FLOOR - 0.6, max(top, FLOOR - 0.55), top + 6.9])
         if not lid:  # only its body: boards make the rim
@@ -485,8 +507,16 @@ def chest(name):
     top = FLOOR + rim
     out = pedestal(long) + (put(chest_shell(name, name != "E3"), flip=name[0] == "W"))
     a, b, climbed = -long / 2 + SUNK + 0.08, long / 2 - SUNK - 0.08, name == "W2"
-    # the lining of the walls below the floor, where a hole shows it, and the pit's own floor
-    out.append(("crimson", joined([side(-INSIDE + 0.03, a, b, 4.0, FLOOR + (0.6 if climbed else 0.02), "crimson", 1), side(INSIDE - 0.03, a, b, 4.0, FLOOR + (0.6 if climbed else 0.02), "crimson", -1)])))
+    # the lining of the walls below the floor, where a hole shows it; the pit's own floor
+    out.append(("crimson", joined([side(-INSIDE + 0.012, a, b, 4.0, FLOOR + 0.02, "crimson", 1), side(INSIDE - 0.012, a, b, 4.0, FLOOR + 0.02, "crimson", -1)])))
+    if rim >= 1.2:  # and at the walls' foot, up to where the generated ones begin
+        foot, k = SKIN + 0.03, 0.455  # how far inside the chest's ends their lining stands; a strip of floor from there to where the floor begins
+        c, d = (sign * (long / 2 - (0.02 if end[0] is None else k - 0.01)) for sign, end in ((-1, north), (1, south)))
+        out.append(("crimson", joined([side(-INSIDE + 0.012, c, d, FLOOR - 0.01, foot, "crimson", 1), side(INSIDE - 0.012, c, d, FLOOR - 0.01, foot, "crimson", -1)])))
+        for (half, _), turn in ((south, 180.0), (north, 0.0)):
+            for x0, x1 in ((-INSIDE, -half - 0.1), (half + 0.1, INSIDE)) if half is not None else ():
+                z = k - long / 2
+                out += put([("crimson", joined([wall(x0, x1, FLOOR - 0.05, foot, z, "crimson"), level(x0, x1, z - 0.02, z + 0.07, FLOOR - 0.003, "crimson")]))], turn=turn)
     out.append(("dark", level(-INSIDE, INSIDE, a, b, 4.01, "dark")))
     for m, s in skin("RW chest %s (floor.*|notch)" % name + ("|RW staff tray" if climbed else ""), mid, top="crimson", sides="crimson"):
         x, z = s.P[:, :, 0], s.P[:, :, 2]
@@ -507,7 +537,11 @@ def chest(name):
             s = 1 if name[0] == "E" else -1
             a, b = sorted((s * (INSIDE - 0.10), s * (OUTSIDE + 0.3)))
             c, d = sorted((s * (INSIDE + 0.04), s * (OUTSIDE + 0.34)))
-            for m, q in board(a, b, sill - 0.05, top + 0.50, -END - 0.28, 0.04, "walnut", 0.04, True, "d") + board(c, d, top + 0.48, top + 0.60, -END - 0.32, 0.08, "brass", 0.04):
+            block = board(a, b, sill - 0.05, top + 0.50, -END - 0.28, 0.04, "walnut", 0.04, True, "d") + board(c, d, top + 0.48, top + 0.60, -END - 0.32, 0.08, "brass", 0.04)
+            a, b = sorted((-s * (INSIDE - 0.05), -s * (OUTSIDE + 0.10)))  # and a lower one at the end of the wall across from it
+            c, d = sorted((-s * (INSIDE - 0.09), -s * (OUTSIDE + 0.14)))
+            block += board(a, b, sill - 0.05, top + 0.10, -0.64, 0.02, "walnut", 0.04, True, "d") + board(c, d, top + 0.08, top + 0.18, -0.68, 0.06, "brass", 0.04)
+            for m, q in block:
                 out += put([(m, q)], (0, 0, long / 2 if not turn else -long / 2), turn=0 if not turn else 180)
     if name == "E3":  # no walls round its porch: a walnut rim on the body
         half, sill = south
@@ -853,7 +887,7 @@ def robe_rail(n):
     at = lambda a, d=r: (d * np.cos(a), k[0] + k[1] * d * np.cos(a) + k[2] * d * np.sin(a), d * np.sin(a))  # noqa: E731
     out = tube([at(a) for a in np.linspace(0, 2 * np.pi, fine(97, 33))[:-1]], 0.15, "brass", closed=True, n=fine(14, 6))
     for a in np.linspace(0, 2 * np.pi, 16, endpoint=False) if near() else ():
-        out += tube([at(a + e) for e in (-0.02, 0.0, 0.02)], 0.22, "brass", n=16)
+        out += tube([at(a + e) for e in (-0.02, 0.0, 0.02)], 0.22, "brass", n=16, ends=True)
     top = float(hub[2][1])
     for a in np.arange(4) * np.pi / 2 + np.pi / 4:
         out += rod(at(a, 0.3), at(a), 0.1, "brass")

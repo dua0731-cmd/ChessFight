@@ -407,8 +407,8 @@ def rod(a, b, r, tile, n=None, ends=False):
     return [(tile, joined(out))]
 
 
-def tube(line, r, tile, closed=False, n=None):
-    """a round bar along a line of points"""
+def tube(line, r, tile, closed=False, n=None, ends=False):
+    """a round bar along a line of points; ends: the bar's two ends are shut"""
     n = n or fine(14, 6)
     p = np.asarray(line, float)
     m = len(p)
@@ -445,7 +445,12 @@ def tube(line, r, tile, closed=False, n=None):
         ],
         2,
     ).reshape(-1, 4, 2)
-    return [(tile, quads(grid(P), grid(C), uv / METRES[tile]))]
+    out = [quads(grid(P), grid(C), uv / METRES[tile])]
+    if ends and not closed:
+        for k, way in ((0, -1.0), (-1, 1.0)):
+            q = np.stack([np.broadcast_to(p[k], (n, 3)), P[k][:-1], P[k][1:]], 1)
+            out.append(_soup(q, np.broadcast_to(way * d[k], q.shape), np.zeros((n, 3, 2))))
+    return [(tile, joined(out))]
 
 
 def turned(profile, tile, at=(0, 0, 0), n=None, round_=True, crease=50):
