@@ -180,15 +180,17 @@ namespace ChessFight.RagdollLab
                     // 12-19 (R1083): on a floor marked with its own landing (Gameplay.CourseSurfaceSound, e.g. the
                     // portrait gallery's boards) the '톡' is that floor's knock, and a flop keeps its '털썩' with the knock under it.
                     string board = SurfaceLand(e, out float boardGain);
+                    // R1159 ③: in the practice yard's snow the floor is only just heard, under the snow's own sounds.
+                    float soft = PawnRushStepSfx.Soft != null && PawnRushStepSfx.Soft.Covers(e.at) ? .35f : 1f;
                     if (e.count == 1)
                     {
-                        Play("CourseLandFlop", e.at, Wobble(), Mathf.Lerp(.8f, 1f, Mathf.InverseLerp(.7f, 5f, e.size)), false);
+                        Play("CourseLandFlop", e.at, Wobble(), soft * Mathf.Lerp(.8f, 1f, Mathf.InverseLerp(.7f, 5f, e.size)), false);
                         if (board != null) Play(board, e.at, Wobble(), .7f * boardGain, false);
                     }
                     else if (board != null)
                         Play(board, e.at, Wobble(), Mathf.Lerp(.6f, 1f, Mathf.InverseLerp(2.2f, 6f, e.size)) * boardGain, false);
                     else
-                        Play("CourseLandLight", e.at, Wobble(), Mathf.Lerp(.6f, 1f, Mathf.InverseLerp(2.2f, 6f, e.size)), false);
+                        Play("CourseLandLight", e.at, Wobble(), soft * Mathf.Lerp(.6f, 1f, Mathf.InverseLerp(2.2f, 6f, e.size)), false);
                     break;
                 }
                 case SkillFxKind.PawnStep: Play("PawnDash", e.at, e.count >= 2 ? 3f : 0f); break;
