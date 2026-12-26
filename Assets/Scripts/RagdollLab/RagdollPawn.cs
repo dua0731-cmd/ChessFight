@@ -3086,12 +3086,15 @@ namespace ChessFight.RagdollLab
                 thighR = Quaternion.Euler(legAmp * Mathf.Sin(Time.time * 26f), 0f, 0f);
             }
 
+            bool reached = false;
+            Quaternion reachL = armL, reachR = armR;
             if (State != PawnState.Ragdoll && !Climbing && !Floating && struggleTimer <= 0f)
             {
                 if (input.grab)
                 {
-                    armL = ReachPose(handL, true, air);
-                    armR = ReachPose(handR, false, air);
+                    armL = reachL = ReachPose(handL, true, air);
+                    armR = reachR = ReachPose(handR, false, air);
+                    reached = true;
                     chest *= Quaternion.Euler(p.grabLean * 0.6f, 0f, 0f);
                 }
                 if (shoveTimer > 0f)
@@ -3117,6 +3120,7 @@ namespace ChessFight.RagdollLab
             EmotePose(ref armL, ref armR, ref chest, ref head);
             StatusPose(ref armL, ref armR, ref chest, ref head);
             HangPose(ref armL, ref armR, ref chest, ref thighL, ref thighR, ref footL, ref footR);   // R1131: on the course eagle's legs
+            reachPosed = reached && armL == reachL && armR == reachR;   // R1155: the arms reach (and nothing above has taken them over)
 
             SetPuppet(BodyId.Chest, chest);
             SetPuppet(BodyId.Head, head);
