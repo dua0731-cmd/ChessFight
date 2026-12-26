@@ -148,8 +148,8 @@ def kinds(c, marks, tube=None):
     down = False
     for i in range(n):
         st, fl, sup = c["st"][i] or 0, c["fl"][i] or 0, marks[i][0]
-        if fl & 256 and tube and all(tube[2 * j] < c[a][i] < tube[2 * j + 1] for j, a in enumerate("xyz")):
-            fl &= ~256                              # (carried through one of the course's own tubes)
+        if fl & 256 and any(all(q[2 * j] < c[a][i] < q[2 * j + 1] for j, a in enumerate("xyz")) for q in tube or ()):
+            fl &= ~256                              # (carried through one of the course's own tubes, or in a pouch)
         if fl & (4 | 128 | 256 | 1024):             # (256: flown there by a skill or the test build's F1, no way for a bot)
             k[i] = BAD
         elif st == 1:
@@ -208,11 +208,22 @@ def rolled(c, movers, marks):
     return out
 
 
+# Where a course was built anew: whoever ran there before that day ran over something else (the marks tell where the floor is
+# gone, not that a wall stands there now). course: (the first day of the new place, [x from, to, z from, to; m]). The carriage
+# yard's log pond with the two crane rafts, and its storage row with the wall of five stamping gateways behind it (R1175).
+CHANGED = {"early_1-2": ("2026-12-26", [(-40, 40, 101, 108), (-40, 40, 117.5, 129.6)])}
+
+
 def pieces(v, marks, tube=None):
     """A visit as runs of rows STEP ms apart, cut where the person was held, knocked down, fell or came back."""
     c = v["c"]
     n = len(c["t"])
     k = kinds(c, marks, tube)
+    since, boxes = CHANGED.get(key_of(v["sec"]), ("", ()))
+    if boxes and v.get("day", since) < since:
+        for i in range(n):
+            if any(x0 <= c["x"][i] / 100 <= x1 and z0 <= c["z"][i] / 100 <= z1 for x0, x1, z0, z1 in boxes):
+                k[i] = BAD
     t = c["t"]
     known = [-1] * n                                # how long the spot stays clear, from the looks every fifth row
     for i in range(n):
@@ -403,16 +414,19 @@ def mirrored(key, clips):
 # siege towers half a cycle apart, whose doors on the wall lie further north by the slant of that wall.
 # course: [(the parts' names - their number or letter in the brackets -, all of them in a row, cm east from one to the next,
 #           cm north for a way that touches still floor north of that line, the line)]
-ROWS = {"early_1-4": [(r"KS training knight (\d)$", "123", 600, 0, 0)],
+ROWS = {"early_1-2": [(r"Timber crane ([WE])/Log raft$", "WE", 1900, 0, 0)],
+        "early_1-4": [(r"KS training knight (\d)$", "123", 600, 0, 0)],
         "early_1-5": [(r"RR siege ladder (\d)$", "123456", 400, 0, 0), (r"RR siege tower ([AB])( bridge)?$", "AB", 750, 208, 5000)],
         # (the vault's wall of drawers: five files alike, each drawer with a time of its own to come out)
         "late_3-3": [(r"RV face drawer (\d)-\d$", "01234", 200, 0, 0)],
         # (the wardrobe's two rails: eight robes come round the same way one after the other, and which of them hang there is
         # another matter every match. A way on one recorded robe alone was open once a round, or never)
         "late_3-4": [(r"RW (?:robe|hanger) 1-(\d)$", "12345678", 0, 0, 0), (r"RW (?:robe|hanger) 2-(\d)$", "12345678", 0, 0, 0)]}
-# Floor one can walk about on all over: the mound before those ladders, the walk above them and to the towers, the middle wall's.
+# Floor one can walk about on all over: the mound before those ladders, the walk above them and to the towers, the middle wall's;
+# the carriage yard's two banks of the log pond.
 # course: [(x from, to, z from, to, the hips' height, how far one walks; cm)]
-OPEN = {"early_1-4": [(-900, 1000, 5880, 6500, 27, 900), (-900, 1500, 3700, 4250, 27, 900)],
+OPEN = {"early_1-2": [(-1900, 1900, 9560, 10120, 27, 1200), (-1900, 1900, 10760, 11080, 27, 900)],
+        "early_1-4": [(-900, 1000, 5880, 6500, 27, 900), (-900, 1500, 3700, 4250, 27, 900)],
         "early_1-5": [(-2950, -250, 750, 1420, 176, 900), (-3000, 1400, 1870, 2550, 626, 600), (1300, 3400, 1850, 2620, 626, 900), (900, 3500, 5900, 6800, 1428, 600)],
         "late_3-3": [(-560, 560, 9530, 10060, 426, 600)],
         "late_3-4": [(-1400, 1400, 330, 790, 27, 1500), (-1400, 1400, 830, 1090, 267, 1500), (-1400, 1400, 1130, 1390, 507, 1500), (-1400, 1400, 1430, 1690, 747, 900)]}
@@ -430,6 +444,31 @@ ROOMED = 9                                         # ways up that are put into e
 # mouth; which it is this time the bots find out (RouteCourse.Tubes.cs).
 # course: (the box of the whole ride: x from, to, y from, to, z from, to; the mouths' middles on the floor: x, z; cm)
 TUBES = {"late_3-5": ((-400, 500, 1750, 2500, 3550, 5080), [(-186, 3696), (25, 3720), (234, 3681)])}
+
+# Where a course's own device takes people over a stretch: the menagerie's three kangaroos, in whose pouches they come over the
+# ha-ha; the jewel workshop's three lights and its two prisms' branches. That is a way too, not somebody's skill.
+# course: [(x from, to, y from, to, z from, to; cm)]
+CARRIED = {"early_1-7": [(2600, 4300, 440, 1900, 6800, 8900), (-2600, -500, 880, 1700, 8800, 10300)],
+           "mid_2-8": [(1000, 2900, 0, 900, 3000, 4650), (700, 2900, 450, 1300, 6150, 7750), (-150, 2900, 880, 1750, 9750, 11100),
+                       (2100, 3200, 1380, 2100, 11450, 12800), (300, 2100, 1760, 2400, 12600, 13600)]}
+# Its orangutans' hands go when somebody stands in their squares, not by the clock: the marker knows them at rest, where they are
+# the step's floor, and whoever is lifted stands on something unknown to it. Carried as well.
+# course: (the hands' names, the box they lift people in: x from, to, y from, to, z from, to; cm)
+LIFTS = {"early_1-7": (re.compile(r"RM orangutan \d's hand \d$"), CARRIED["early_1-7"][1])}
+
+
+def lifted(key, c, movers, marks):
+    if key not in LIFTS:
+        return c, marks
+    name, box = LIFTS[key]
+    on = {i for i, m in enumerate(movers) if name.search(m[3])}
+    out, fl = list(marks), list(c["fl"])
+    for i, m in enumerate(marks):
+        if m[0] in on:
+            out[i] = (-1, 0, 0, 0, *m[4:])
+        elif m[0] == -3 and (fl[i] or 0) & 1 and all(box[2 * j] < c[a][i] < box[2 * j + 1] for j, a in enumerate("xyz")):
+            fl[i] = 256
+    return {**c, "fl": fl}, out
 
 
 # Floors of boards laid end to end over an abyss, of which some are always missing, others from second to second (the portrait
@@ -566,6 +605,8 @@ def rowed(key, clips, paths, at, add):
                     chain.append(q)
                     q = q.next
                 for one in chain:
+                    if (east or north) and any(r.kind == MOVER and on(one, r) is None for r in one.rows):
+                        break                       # (on to something that moves and is no part of the row: over there it is not)
                     e = Clip()
                     e.num = [at_other(paths, at, add, name, ids, j, d) for j in one.num]
                     e.rows = []
@@ -759,7 +800,8 @@ def course(key, visits, marks, stand, sections, a):
                 types.append(ty)
                 how.append(ex)
             num.append(at[path])
-        for run in pieces(v, rolled(v["c"], movers, rows), TUBES[key][0] if key in TUBES else None):
+        v["c"], rows = lifted(key, v["c"], movers, rows)
+        for run in pieces(v, rolled(v["c"], movers, rows), [TUBES[key][0]] if key in TUBES else CARRIED.get(key)):
             over_wheels(run, movers)
             cut = cuts_of(run, movers)
             before = None

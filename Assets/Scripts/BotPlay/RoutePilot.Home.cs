@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using ChessFight.RagdollLab;
 using UnityEngine;
+using Clip = ChessFight.BotPlay.RouteBook.Clip;
 using Tread = ChessFight.BotPlay.RouteCourse.Tread;
 
 namespace ChessFight.BotPlay
@@ -35,6 +36,26 @@ namespace ChessFight.BotPlay
 
         bool Special(int i) => i < home.Way.Count && home.Way[i].By != Tread.Walk;
 
+        // At the near bank of a hole in the book (RouteCourse.Holes.cs): only what is on the far side is of use from here, the
+        // pieces behind it lead no further than this place.
+        const float BrinkOff = 15f;                   // m from where it stood there: shoved or fallen back, any piece will do again
+        float beyond = -1f;                           // a piece on the far side has fewer seconds left than that (-1: not at a hole)
+        Vector3 brinkAt;
+        double brinkLook;
+
+        void AtBrink(Clip bank, double T)
+        {
+            world.Line("route_brink")?.S("bot", name).I("piece", bank.Index).F("left", course.ToGo(bank), "0.#").B("stood", bank == stood).V("pos", hips - course.Origin).End();
+            beyond = course.Beyond(bank);
+            brinkAt = hips;
+            stood = null;
+            searching = patient = deadEnd = false;
+            looksRound = 0;
+            idleSince = T - .7;
+            HomeReset();
+            homeNext = -1;
+        }
+
         void HomeReset()
         {
             home = null;
@@ -55,7 +76,7 @@ namespace ChessFight.BotPlay
             if (home == null)
             {
                 if (!ground || T < homeNext) return false;
-                home = course.Homewards(hips, Like, shunned);
+                home = course.Homewards(hips, Like, shunned, beyond >= 0f ? beyond : float.MaxValue);
                 homeFrom = T;
             }
             if (!home.Done)

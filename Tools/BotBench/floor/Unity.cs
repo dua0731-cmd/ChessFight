@@ -1,4 +1,4 @@
-// As much of UnityEngine as the moving floors use (Tools/BotBench/floors.py compiles them without Unity).
+// As much of UnityEngine as the moving floors and the stones use (Tools/BotBench/floors.py and stones.py compile them without Unity).
 using System;
 
 namespace UnityEngine
@@ -7,6 +7,28 @@ namespace UnityEngine
     {
         public float x, y, z;
         public Vector3(float x, float y, float z) { this.x = x; this.y = y; this.z = z; }
+        public static Vector3 forward => new Vector3(0f, 0f, 1f);
+        public static Vector3 back => new Vector3(0f, 0f, -1f);
+        public static Vector3 operator +(Vector3 a, Vector3 b) => new Vector3(a.x + b.x, a.y + b.y, a.z + b.z);
+        public static Vector3 operator -(Vector3 a, Vector3 b) => new Vector3(a.x - b.x, a.y - b.y, a.z - b.z);
+        public static Vector3 operator -(Vector3 a) => new Vector3(-a.x, -a.y, -a.z);
+        public static Vector3 operator *(Vector3 a, float k) => new Vector3(a.x * k, a.y * k, a.z * k);
+        public static Vector3 operator *(float k, Vector3 a) => a * k;
+    }
+
+    public struct Vector2
+    {
+        public float x, y;
+        public Vector2(float x, float y) { this.x = x; this.y = y; }
+        public static Vector2 zero => default;
+        public static Vector2 up => new Vector2(0f, 1f);
+        public static Vector2 down => new Vector2(0f, -1f);
+        public static Vector2 left => new Vector2(-1f, 0f);
+        public static Vector2 right => new Vector2(1f, 0f);
+        public float magnitude => (float)Math.Sqrt(x * x + y * y);
+        public static Vector2 operator +(Vector2 a, Vector2 b) => new Vector2(a.x + b.x, a.y + b.y);
+        public static Vector2 operator -(Vector2 a, Vector2 b) => new Vector2(a.x - b.x, a.y - b.y);
+        public static Vector2 operator *(Vector2 a, float k) => new Vector2(a.x * k, a.y * k);
     }
 
     public struct Vector4
@@ -17,7 +39,7 @@ namespace UnityEngine
 
     public static class Mathf
     {
-        public const float PI = (float)Math.PI;
+        public const float PI = (float)Math.PI, Rad2Deg = 180f / PI, Deg2Rad = PI / 180f;
         public static float Abs(float a) => Math.Abs(a);
         public static float Min(float a, float b) => Math.Min(a, b);
         public static int Min(int a, int b) => Math.Min(a, b);
@@ -34,6 +56,7 @@ namespace UnityEngine
         public static float SmoothStep(float a, float b, float k) { k = Clamp01(k); return a + (b - a) * k * k * (3f - 2f * k); }
         public static float MoveTowards(float a, float b, float d) => Math.Abs(b - a) <= d ? b : a + Math.Sign(b - a) * d;
         public static int FloorToInt(float a) => (int)Math.Floor(a);
+        public static int CeilToInt(float a) => (int)Math.Ceiling(a);
         public static int RoundToInt(float a) => (int)Math.Round(a);
     }
 }
