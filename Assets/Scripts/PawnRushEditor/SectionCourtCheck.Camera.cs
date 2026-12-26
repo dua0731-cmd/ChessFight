@@ -193,8 +193,8 @@ namespace ChessFight.PawnRush.Editor
 
             // A pawn runs `way` to its end with the follow camera behind it, turned as a player turns it: to the way a few
             // metres on, a little late, no quicker than a hand. The camera's step is called here, the frame's physics done, so
-            // that it can be timed and read at once.
-            IEnumerator Ride(Reel reel, int team, List<Vector3> way, List<Color32[]> seen)
+            // that it can be timed and read at once. With a `film` the game goes on by its fixed step (R1192).
+            IEnumerator Ride(Reel reel, int team, List<Vector3> way, List<Color32[]> seen, Film film = null)
             {
                 const float Ahead = 5f, Lag = .22f, TurnMost = 260f, Cut = 1f, Every = .35f;
                 Time.timeScale = 1f;
@@ -211,10 +211,16 @@ namespace ChessFight.PawnRush.Editor
                 var step = (Action)CameraStep.CreateDelegate(typeof(Action), orbit);
                 var clock = new Stopwatch();
                 float length = ProgressPath.Length(way), along = 0f, yaw = orbit.Yaw, still = 0f, jump = 0f, picture = 0f;
+                if (film != null)
+                {
+                    Time.captureDeltaTime = Film.Step;
+                    for (int i = 0; i < 12; i++) { step(); film.Settle(); yield return null; }
+                    ZoneLight.Instant = false;   // (from here on a place's light comes and goes as in the game)
+                }
                 while (reel.Seconds < 30f)
                 {
                     yield return null;
-                    float dt = Time.unscaledDeltaTime;
+                    float dt = film != null ? Film.Step : Time.unscaledDeltaTime;
                     var at = pawn.hips.position;
                     along = Nearest(way, along, at);
                     if (along > length - .4f) break;
@@ -239,6 +245,7 @@ namespace ChessFight.PawnRush.Editor
                     var aim = (Vector3)FocusField.GetValue(orbit);
                     if (reel.Add(dt, Vector3.Distance(eye.transform.position, aim), clock.Elapsed.TotalMilliseconds))
                         reel.where = " at " + L(at).ToString("F1") + " before " + Stopper(aim, pawn.go.transform);
+                    film?.Add();
                     if (seen == null || reel.Seconds < picture) continue;
                     picture = reel.Seconds + Every;
                     Draw(small);
@@ -250,6 +257,7 @@ namespace ChessFight.PawnRush.Editor
                 eye.nearClipPlane = lens;
                 Destroy(pawn.go);
                 Application.targetFrameRate = -1;
+                Time.captureDeltaTime = 0f;
             }
 
             // Metres along a way to where someone is, looked for from where they were and up to 3 m on.

@@ -47,25 +47,31 @@ namespace ChessFight.PawnRush.Editor
                 ("back", new Vector3(0f, 3.1f, 50f), new Vector3(0f, 1.7f, 40f)),
             };
 
-            IEnumerator Passages(PawnRushSectionSet set, string[] asked)
+            // Every course with a passage into it - those a round draws and those a room's manager may pick (the slot's drafts) -
+            // each behind another section with a court and another mini-game.
+            static IEnumerable<(string course, int slot, GameObject section, GameObject game, GameObject next)> Into(PawnRushSectionSet set)
             {
-                var rows = new List<string>();
                 foreach (int slot in new[] { 0, 2 })
                 {
                     var sections = set[slot].prefabs.Concat(set[slot].drafts).Where(p => p != null && p.GetComponent<SectionCourt>() != null).ToArray();
                     var games = set[slot + 1].prefabs.Where(p => p != null).ToArray();
-                    // the courses a round draws, and those a room's manager may pick (the slot's drafts)
                     var courses = set[slot + 2].prefabs.Concat(set[slot + 2].drafts)
                         .Where(p => p != null && SectionPassage.Into(p.GetComponent<PawnRushSection>()) != null).ToArray();
                     for (int i = 0; i < courses.Length; i++)
-                    {
-                        string course = Short(courses[i]);
-                        if (asked.Length > 0 && !asked.Contains(course)) continue;
-                        yield return Safely("P0 into " + course, Passage(course, slot, sections[i % sections.Length], games[i % games.Length], courses[i]));
-                        SectionPassage.Enabled = true;
-                        yield return Clear();
-                        rows.Add(course);
-                    }
+                        yield return (Short(courses[i]), slot, sections[i % sections.Length], games[i % games.Length], courses[i]);
+                }
+            }
+
+            IEnumerator Passages(PawnRushSectionSet set, string[] asked)
+            {
+                var rows = new List<string>();
+                foreach (var way in Into(set))
+                {
+                    if (asked.Length > 0 && !asked.Contains(way.course)) continue;
+                    yield return Safely("P0 into " + way.course, Passage(way.course, way.slot, way.section, way.game, way.next));
+                    SectionPassage.Enabled = true;
+                    yield return Clear();
+                    rows.Add(way.course);
                 }
                 Check("P0 courses", rows.Count > 0, rows.Count + " looked at");
                 var all = new List<Color32[]>();

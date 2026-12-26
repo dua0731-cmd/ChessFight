@@ -143,7 +143,8 @@ namespace ChessFight.Game
                 Weight = target;
                 return weight;
             }
-            float dt = Mathf.Min(Time.unscaledDeltaTime, .1f);
+            // (a film steps the game by a fixed time a picture: OrbitCamera, BotRunFilm. In the game captureDeltaTime is 0.)
+            float dt = Mathf.Min(Time.captureDeltaTime > 0f ? Time.captureDeltaTime : Time.unscaledDeltaTime, .1f);
             float w = Mathf.SmoothDamp(weight, target, ref velocity, EaseSeconds, Mathf.Infinity, dt);
             if (Mathf.Abs(w - target) < .002f && Mathf.Abs(velocity) < .02f)
             {

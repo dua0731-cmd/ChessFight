@@ -55,7 +55,9 @@
 
 `ChessFight → Pawn Rush → Open Section Test` → Play → `]`를 두 번 누르면 첫 미니게임 다음의 코스 입구에 선다. 뒤로 돌아 걸어 들어가면 통로다. **F8**을 누르면 새 판이 뽑혀 다른 코스 조합이 나온다(지금 조합은 오른쪽 위에 적힌다).
 
-한 번에 전부 보기: `./Tools/Run-SectionCourts.ps1 -Passages`(프로젝트 사본의 Unity에서. 일부만: `-Sections 2-1,3-5`, 여기서는 **들어가는** 코스). 열두 통로를 한 판과 같은 방식으로 지어 `Logs/SectionCourts/`에 남긴다: 통로마다 여덟 장면과 전의 복도(`into_<코스>.jpg`), 게임 카메라로 걸어가며 본 화면(`way_into_<코스>.jpg`), 모아 보기(`sheet_passages.jpg`), 오류 · 바닥 · 폰이 지나가는지 · 밝기 · 프레임(`report.txt`의 P1 ~ P5).
+한 번에 전부 보기: `./Tools/Run-SectionCourts.ps1 -Passages`(프로젝트 사본의 Unity에서. 일부만: `-Sections 2-1,3-5`, 여기서는 **들어가는** 코스). 열두 통로를 한 판과 같은 방식으로 지어 `Logs/SectionCourts/`에 남긴다: 통로마다 여덟 장면과 전의 복도(`into_<코스>.jpg`), 게임 카메라로 걸어가며 본 화면(`way_into_<코스>.jpg`), 모아 보기(`sheet_passages.jpg`), 오류 · 바닥 · 폰이 지나가는지 · 밝기 · 프레임 · 벽을 뚫고 보일 글자(`report.txt`의 P1 ~ P6).
+
+영상으로 보기: `./Tools/Run-SectionCourts.ps1 -Film`. 폰이 흰 팀 문을 나와 통로를 지나 다음 코스로 18 m 들어갈 때까지를 게임의 따라가는 카메라로 찍는다(`film_into_<코스>.mp4`, 소리 없음, 판에 나오는 코스들. 다른 코스는 `-Sections`).
 
 ## 5. 코드와 파일
 

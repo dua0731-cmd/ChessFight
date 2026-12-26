@@ -6,6 +6,7 @@
     [switch]$Reveal,
     [switch]$Camera,
     [switch]$Passages,
+    [switch]$Film,
     [string]$UnityEditor = 'C:/Program Files/Unity/Hub/Editor/6000.3.11f1/Editor'
 )
 # R1178: the spaces at the end of the early and mid obstacle sections with the mini-games in them, seen and measured in Unity
@@ -26,6 +27,8 @@
 #   ./Tools/Run-SectionCourts.ps1 -Passages                      the passages behind the mini-games instead (R1192), all twelve;
 #                                                                -Sections 2-1,3-5: into these courses only (into_*.jpg,
 #                                                                way_into_*.jpg, sheet_passages.jpg)
+#   ./Tools/Run-SectionCourts.ps1 -Film                          those same ways filmed behind a running pawn with the game's own
+#                                                                camera (film_into_*.mp4): the courses a round draws, or -Sections
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $Copy = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Copy)
@@ -62,6 +65,7 @@ if ($Cost) { $arguments += '-courtCost' }
 if ($Reveal) { $arguments += '-courtReveal' }
 if ($Camera) { $arguments += '-courtCamera' }
 if ($Passages) { $arguments += '-courtPassages' }
+if ($Film) { $arguments += '-courtFilm' }
 Write-Host "Running $method in Unity (batch mode)..."
 $started = Get-Date
 $unity = Start-Process -FilePath (Join-Path $UnityEditor 'Unity.exe') -ArgumentList $arguments -Wait -PassThru

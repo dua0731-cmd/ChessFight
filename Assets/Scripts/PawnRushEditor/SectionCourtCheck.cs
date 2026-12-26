@@ -37,7 +37,8 @@ namespace ChessFight.PawnRush.Editor
     //   (Tools/Run-SectionCourts.ps1 does it on a copy of the project)
     // With -courtReveal nothing is checked: the mini-games' pictures for the course reveal are taken, in the courts, into
     // Logs/SectionCourts/reveal under the names Resources/Loading/CourseReveal has them by.
-    // With -courtPassages the passages behind the mini-games are looked at instead (R1192, SectionCourtCheck.Passages.cs).
+    // With -courtPassages the passages behind the mini-games are looked at instead (R1192, SectionCourtCheck.Passages.cs), with
+    // -courtFilm they are filmed (SectionCourtCheck.Film.cs).
     // Results: Logs/SectionCourts/report.txt, <section>_<game>_<view>.jpg, sheet_early.jpg and sheet_mid.jpg; for each
     // section's first mini-game all its views on one picture (views_<section>.jpg) and the way in as the game camera sees it
     // (way_<section>.jpg, C4's pictures).
@@ -75,7 +76,7 @@ namespace ChessFight.PawnRush.Editor
             if (EditorApplication.isPlayingOrWillChangePlaymode) return;
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             Directory.CreateDirectory(Folder);
-            foreach (var old in Directory.GetFiles(Folder, "*.jpg")) File.Delete(old);
+            foreach (var old in Directory.GetFiles(Folder, "*.jpg").Concat(Directory.GetFiles(Folder, "*.mp4"))) File.Delete(old);
             if (Directory.Exists(RevealFolder)) Directory.Delete(RevealFolder, true);
             File.WriteAllText(Path.Combine(Folder, "report.txt"), "R1178 section courts (" +
                 DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + "), Play, offline, " + SystemInfo.graphicsDeviceName + "\n");
@@ -252,6 +253,11 @@ namespace ChessFight.PawnRush.Editor
                 if (Array.IndexOf(Environment.GetCommandLineArgs(), "-courtPassages") >= 0)
                 {
                     yield return Passages(set, sections);
+                    yield break;
+                }
+                if (Array.IndexOf(Environment.GetCommandLineArgs(), "-courtFilm") >= 0)
+                {
+                    yield return Films(set, sections);
                     yield break;
                 }
                 int pairs = 0;
