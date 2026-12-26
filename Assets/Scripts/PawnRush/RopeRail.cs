@@ -24,6 +24,7 @@ namespace ChessFight.PawnRush
         const int Rings = 11, Sides = 7, PerChunk = 5;
         const float RopeRadius = .034f, Reach = .3f, Tall = 1f, Hold = .95f;   // a pawn's half width and height; how far a rope goes along with it
         const float NearFor = 16f;                                             // metres to a chunk's middle where the far posts take over
+        const float MostLean = .85f;                                           // radians a post bends at most
 
         // One mesh of posts: where each post's corners lie in it.
         sealed class Skin
@@ -104,7 +105,12 @@ namespace ChessFight.PawnRush
         internal static Material Look(StairHallVault.Kind kind)
         {
             if (looks.TryGetValue(kind, out var m) && m != null) return m;
-            m = new Material(Course01v4Builder.RegaliaLook(kind)) { name = "Hall rope rail " + kind, renderQueue = (int)RenderQueue.Transparent };
+            // The ropes in a brighter velvet than the doors', without any shine and a little lit from within: as thin as they
+            // are, the sky mirrored along their sides turned them into grey plastic pipes wherever the sun does not reach.
+            m = kind == StairHallVault.Kind.Velvet ? Course01v4Builder.Glowing(new Color(.64f, .045f, .085f), 0f, new Color(.085f, .003f, .008f))
+                                                   : new Material(Course01v4Builder.RegaliaLook(kind));
+            m.name = "Hall rope rail " + kind;
+            m.renderQueue = (int)RenderQueue.Transparent;
             return looks[kind] = m;
         }
 
@@ -247,6 +253,8 @@ namespace ChessFight.PawnRush
             StairHallVault.V3 a = N(Lean(span, c.a)), b = N(Lean(span + 1, c.b));
             // held, it is where the pawn is, whatever its posts have already given
             var off = c.swing.X - ((a - N(c.a)) * (1 - c.at) + (b - N(c.b)) * c.at) * c.grip;
+            // close to a post it goes with the post: pulled out there it stood in a spike beside it
+            off *= Mathf.Min(1f, Mathf.Min(c.at, 1f - c.at) * (c.b - c.a).magnitude / .5f);
             int v = rope * Rings * Sides;
             Vector3 before = Vector3.zero, at = V(HallRope.Point(a, b, c.sag, off, c.at, c.grip, 0));
             for (int i = 0; i < Rings; i++)
@@ -437,7 +445,7 @@ namespace ChessFight.PawnRush
                     float far = (w * way + Reach) * Mathf.Sqrt(Mathf.Max(0f, 1f - off * off / (Reach * Reach)));
                     if (far <= 0f || far > Hold) continue;
                     // bent from its foot until it is out of the body's way at half a man's height
-                    float angle = Mathf.Min(Mathf.Atan2(far, .55f), 1.15f);
+                    float angle = Mathf.Min(Mathf.Atan2(far, .55f), MostLean);
                     if (pole.held && pole.lean.X.Length >= angle) continue;
                     pole.lean.X = N(Vector3.MoveTowards(V(pole.lean.X), o * (way * angle), 14f * dt));
                     pole.lean.V = default;

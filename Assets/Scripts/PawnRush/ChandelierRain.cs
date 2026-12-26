@@ -504,6 +504,8 @@ namespace ChessFight.PawnRush
             warn.lead = warning + fall;
             // R534 (승규 11-09 "차징이 다 완료돼서 떨어질 때 빨간색으로 뜨게"): red from the moment it falls to the landing.
             warn.strikeAt = warning;
+            // The landing is flat: the box ends a hand over it, or the rim lies on the ledges of the balustrade beside it too.
+            warn.height = warn.sink + .15f;
             return warn;
         }
 

@@ -15,12 +15,16 @@ namespace ChessFight.PawnRush
         static Material HallMarble()
         {
             if (hallMarble != null) return hallMarble;
-            hallMarble = Resources.Load<Material>(FloorMarble);
-            if (hallMarble == null)
+            var shared = Resources.Load<Material>(FloorMarble);
+            if (shared == null)
             {
                 Debug.LogError("[대계단 홀] 대리석 재질(Resources/" + FloorMarble + ".mat)을 불러오지 못했습니다");
-                hallMarble = PieceFigure.Lit(new Color(.92f, .91f, .88f), .8f);
+                return hallMarble = PieceFigure.Lit(new Color(.92f, .91f, .88f), .8f);
             }
+            // R1191: a copy in which the sun, low through the great windows, no longer burns a white patch as wide as a pawn's
+            // run into the landing and the dais (it took the veins and the crown inlaid there with it).
+            hallMarble = new Material(shared) { name = shared.name + " (hall)" };
+            hallMarble.SetFloat("_Glare", 1.3f);
             return hallMarble;
         }
 

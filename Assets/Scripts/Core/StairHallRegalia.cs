@@ -189,11 +189,12 @@ namespace ChessFight.Network
             return way;
         }
 
-        // Where a floor's far (1) or near (-1) end is drawn, and a centimetre on.
+        // Where a floor's far (1) or near (-1) end is drawn, and a centimetre on; the curving stair's, broad and seen from
+        // far across the hall, nearly three, so that its frieze never flickers with the end behind it.
         static double EndOf(Deck d, int end)
         {
             double phi = end > 0 ? d.To : d.From;
-            return phi + end * .012 / StairHallEasyRules.SpiralRadius(phi) * 180 / Math.PI;
+            return phi + end * (d == Curving ? .027 : .012) / StairHallEasyRules.SpiralRadius(phi) * 180 / Math.PI;
         }
 
         // The corner between a floor's end and its inner (-1) or outer (1) edge, coming along the edge or along the end.
@@ -402,10 +403,11 @@ namespace ChessFight.Network
                 P = (x, y, d) => new V3(x, y, front + d), O = _ => new V3(0, 0, -1), T = _ => new V3(1, 0, 0), Under = _ => top,
             };
             Arcade(stone, gold, dark, arcade, new[] { -9.2, -3.07, 3.07, 9.2 }, 2.3, .8, .45);
-            stone.Quad(new V3(-half, HallFloor, back), new V3(half, HallFloor, back), new V3(half, top, back), new V3(-half, top, back), new V3(0, 0, -1));
+            // walls a brick thick, not faces: the sun behind the hall came through and lay across the doors
+            HallMason.Block(stone, new V3(0, (HallFloor + top) * .5, back + .15), new V3(half + .3, 0, 0), new V3(0, 0, .15), Up * ((top - HallFloor) * .5));
             for (int e = -1; e <= 1; e += 2)
             {
-                stone.Quad(new V3(e * half, HallFloor, front), new V3(e * half, HallFloor, back), new V3(e * half, top, back), new V3(e * half, top, front), new V3(-e, 0, 0));
+                HallMason.Block(stone, new V3(e * (half + .15), (HallFloor + top) * .5, (front + .1 + back) * .5), new V3(.15, 0, 0), new V3(0, 0, (back - front - .1) * .5), Up * ((top - HallFloor) * .5));
                 HallMason.Block(stone, new V3(e * 10.15, 2, 121.6), new V3(.45, 0, 0), new V3(0, 0, .5), Up * 6);   // up to the round wall
             }
             for (int i = -1; i <= 1; i++) Doors(stone, gold, dark, door, new V3(i * 6.14, HallFloor, back), i == 0 ? 1.9 : 1.55, i == 0 ? 6.4 : 5.6);
