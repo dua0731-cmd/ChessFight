@@ -39,7 +39,7 @@ namespace ChessFight.PawnRush.Editor
                 target = texture(Wide, Tall);
                 picture = new Texture2D(Wide, Tall, TextureFormat.RGBA32, false);
                 file = new MediaEncoder(path, new VideoTrackAttributes
-                    { frameRate = new MediaRational(Rate), width = Wide, height = Tall, includeAlpha = false, bitRateMode = VideoBitrateMode.Medium });
+                    { frameRate = new MediaRational(Rate), width = Wide, height = Tall, includeAlpha = false, bitRateMode = UnityEditor.VideoBitrateMode.Medium });
             }
 
             // Drawn and not kept: the shadows, the exposure and the place's light settle.
