@@ -439,7 +439,7 @@ namespace ChessFight.Network
         {
             var s = new Set();
             var black = s.New("Landing inlay", Kind.Black);
-            var gold = s.New("Landing inlay gilding", Kind.Gold);
+            var gold = s.New("Landing inlay gilding", Kind.Brass);
             const double y = L + .007;
             // from the stair's west newel round the landing to the spiral's foot; the way south of the wall stays open
             var way = new[] { new V3(-9.2, y, 51.5), new V3(-13.5, y, 51.5), new V3(-13.5, y, 65.5), new V3(4.5, y, 65.5), new V3(4.5, y, 67.9), new V3(12.2, y, 67.9) };
@@ -472,7 +472,7 @@ namespace ChessFight.Network
         {
             var s = new Set();
             var black = s.New("Dais inlay", Kind.Black);
-            var gold = s.New("Dais inlay gilding", Kind.Gold);
+            var gold = s.New("Dais inlay gilding", Kind.Brass);
             var dark = s.New("Dais inlay crest", Kind.Porphyry);
             var c = new V3(StairHallEasyRules.HubX, DaisTop + .007, StairHallEasyRules.HubZ);
             // the border

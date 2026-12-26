@@ -48,6 +48,22 @@ namespace ChessFight.PawnRush
             return m;
         }
 
+        // The gold let into them (the same borders, the star's bright halves, the crown). The walls' gilding is a metal: lying
+        // flat it went a neon yellow wherever the sun mirrored in it, the colour kept for the arrows that show the way.
+        static Material HallBrass()
+        {
+            var white = HallMarble();
+            if (!white.HasProperty("_Glare")) return PalaceMaterial("Palace_Gold");
+            var m = new Material(white) { name = FloorMarble + " (hall, brass)" };
+            m.SetColor("_BaseColor", new Color(.73f, .48f, .18f));
+            m.SetColor("_ShadeColor", new Color(.62f, .39f, .13f));
+            m.SetFloat("_VeinStrength", 0f);
+            m.SetFloat("_GoldStrength", 0f);
+            m.SetFloat("_FineStrength", 0f);
+            m.SetFloat("_Glare", 1.3f);
+            return m;
+        }
+
         // The model's marble floors are 1 m slabs with 6 mm joints (and rings of curved slabs on the dais) laid on the
         // blockout box lowered by their 3 cm (floor_marble_v12.py). Without the joints: the slab meshes are switched
         // off and each box under them is drawn in the marble and raised the 3 cm back to the walked top (its collider,

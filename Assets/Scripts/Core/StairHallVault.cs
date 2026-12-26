@@ -21,8 +21,8 @@ namespace ChessFight.Network
         {
             Stone, Web, Gold, Silver, Glass, Crystal,
             // R1191 (StairHallRegalia): dark red marble, black marble, velvet, leaves, roses, pale roses, wax, flame, lit crystal,
-            // a lantern's glowing globe, the floors' own marble, the dark under the leaves
-            Porphyry, Black, Velvet, Leaf, Rose, Blush, Wax, Flame, Lustre, Globe, Floor, Hedge,
+            // a lantern's glowing globe, the floors' own marble, the dark under the leaves, the gold let into the floors
+            Porphyry, Black, Velvet, Leaf, Rose, Blush, Wax, Flame, Lustre, Globe, Floor, Hedge, Brass,
         }
 
         public struct V3
