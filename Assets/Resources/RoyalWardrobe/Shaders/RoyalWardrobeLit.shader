@@ -8,6 +8,7 @@
 //   velvet                     its pile catches the light where one looks along it (the metal picture's green)
 //   jewels and glass           a hard clear skin over a stone the light goes into and comes out of on its far side (its blue): the
 //                              tiara's look the user liked on 12-26 ("보석 쉐이더가 엄청 예뻤고")
+//   chandeliers, wall lights   stand in the light of their own candles, which hang too close to them to be lights of the game: _EmissionColor
 //   fine gold                  gets duller where its relief is finer than the screen's points, so that it does not flicker
 // Chandeliers are the lights that hang above _RwHigh: only their light is weighed by how much of them can be seen; a lamp in a
 // closet or over a shelf lights its own nook whatever hangs above. No light is painted on the models themselves.
@@ -22,6 +23,7 @@ Shader "ChessFight/Royal Wardrobe/Lit"
         _Smoothness ("Polish", Range(0, 1)) = 0.5
         [NoScaleOffset] _BumpMap ("Relief", 2D) = "bump" {}
         _BumpScale ("Relief strength", Float) = 1
+        [HDR] _EmissionColor ("Its own candles' light on it, times its colour", Color) = (0, 0, 0, 1)
         _Cutoff ("Alpha cutoff", Range(0, 1)) = 0.5
         [HideInInspector] _MainTex ("Colour (old name)", 2D) = "white" {}
         [HideInInspector] _Color ("Tint (old name)", Color) = (1, 1, 1, 1)
@@ -189,6 +191,7 @@ Shader "ChessFight/Royal Wardrobe/Lit"
                 }
             #endif
                 c *= ao.indirectAmbientOcclusion;
+                c += surface.albedo * _EmissionColor.rgb;
 
                 half4 shadowMask = half4(1, 1, 1, 1);
                 Light sun = GetMainLight(inputData, shadowMask, ao);

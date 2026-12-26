@@ -20,10 +20,10 @@ from where import OUT, SHEETS, out
 SIZE = 1024
 #            its sheet, what its middle becomes (sRGB), how much of its own light and dark stays, how deep its relief
 TILES = {
-    "walnut": ("walnut", (122, 74, 50), 1.15, 0.25),
+    "walnut": ("walnut", (84, 47, 32), 1.15, 0.25),
     "ink": ("ink", (43, 58, 96), 1.6, 0.18),
-    "crimson": ("crimson", (122, 29, 41), 1.0, 0.30),
-    "claret": ("crimson", (124, 31, 54), 1.0, 0.30),
+    "crimson": ("crimson", (98, 21, 33), 1.0, 0.30),
+    "claret": ("crimson", (112, 27, 58), 1.0, 0.30),
     "marble_cream": ("marble_cream", (230, 217, 198), 1.5, 0.0),
     "marble_ink": ("marble_ink", (42, 51, 80), 1.6, 0.0),
     "plaster": ("marble_cream", (233, 220, 198), 0.35, 0.10),
@@ -99,7 +99,7 @@ def tile(name):
     return pic, relief(C.linear(small) @ np.array([0.2126, 0.7152, 0.0722], np.float32), deep) if deep else None
 
 
-def checker(squares=4, seed=5):
+def checker(squares=8, seed=5):
     """the hall's floor: squares of cream and ink-blue marble by turns, each cut from another spot of its sheet, with a fine joint; SIZE * 2 wide. Both a little
     nearer to each other than the sheets are, as in the concept: a floor for people to be seen on"""
     size = 2 * SIZE // squares
@@ -113,7 +113,7 @@ def checker(squares=4, seed=5):
         for x in range(squares):
             m = np.roll(sheets[(x + y) % 2], r.integers(0, SIZE, 2), (0, 1))[:size, :size]
             m = np.rot90(m, r.integers(0, 4))
-            to = (np.array((206, 191, 173)), np.array((52, 61, 94)))[(x + y) % 2]
+            to = (np.array((140, 133, 136)), np.array((54, 60, 88)))[(x + y) % 2]
             c = C.linear(m)
             c = C.linear(to) * (c / np.median(c, (0, 1))) * k * r.uniform(0.94, 1.05)
             out[y * size : (y + 1) * size, x * size : (x + 1) * size] = C.srgb8(c)

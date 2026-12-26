@@ -19,20 +19,27 @@ WARM, SMALL = (1.0, 0.775, 0.66), (1.0, 0.77, 0.55)  # Light.color, sRGB: the ch
 LAYERS = {
     "down": ("spot", 52.0, 42.0, 150.0, 95.0, WARM, 0, 0),  # under a chandelier, straight down on the ways
     "shears": ("spot", 110.0, 42.0, 150.0, 95.0, WARM, 0, 0),  # the same in the shears' hall
-    "high": ("spot", 26.0, 42.0, 150.0, 95.0, WARM, 0, 0),  # the same in the robe chamber, where they hang three abreast: from right above the robe's folds do not show
-    "up": ("spot", 50.0, 22.0, 172.0, 110.0, WARM, 0, 0),  # and up, for the cream vault round it
+    "high": ("spot", 30.0, 42.0, 150.0, 95.0, WARM, 0, 0),  # the same in the robe chamber, where they hang three abreast: from right above the robe's folds do not show
+    "up": ("spot", 40.0, 22.0, 172.0, 110.0, (1.0, 0.66, 0.55), 0, 0),  # and up, for the cream vault round it, rosy as in the concept art
     "door": ("spot", 320.0, 45.0, 130.0, 70.0, WARM, 1, 0),  # low from over the doorway on the closets and up the lanes
     "front": ("spot", 160.0, 34.0, 74.0, 34.0, WARM, 0, 0),  # on every chest from before it: quilting, pearls and stones stand out
     "across": ("spot", 34.0, 30.0, 80.0, 36.0, WARM, 0, 0),  # and from the other lane's side
-    "board": ("spot", 1300.0, 70.0, 100.0, 50.0, WARM, 1, 0),  # low over the ironing board from its far end: it draws the robe's folds
-    "closet": ("point", 2.8, 4.0, 0.0, 0.0, SMALL, 0, 45),  # behind every closet's signal, on the garments and the ladder
+    # far beyond the gate and straight through its wall, on the robe, its ermine and the irons alone (a rendering layer of their own) and only while the camera is
+    # north of 118: hung inside the room (up to 12-26 11:30 at (-5, 17.5, -172), 1300) it burnt whoever ran below it white. Near the robe a lamp's light is uneven
+    # from one end to the other, from there it is even; no shadow, the wall would keep all of it out.
+    "board": ("spot", 26000.0, 300.0, 30.0, 20.0, WARM, 0, 0),
+    "rail1": ("spot", 250.0, 48.0, 90.0, 50.0, WARM, 0, 0),  # the clothes hanging on the two round rails, from the runner's side
+    "rail2": ("spot", 600.0, 48.0, 90.0, 50.0, WARM, 0, 0),
+    "closet": ("point", 2.2, 4.0, 0.0, 0.0, SMALL, 0, 45),  # behind every closet's signal, on the garments and the ladder
     "candle": ("point", 3.0, 6.0, 0.0, 0.0, SMALL, 0, 0),  # the wall lights and the gate's
     "shelf": ("point", 3.0, 4.5, 0.0, 0.0, SMALL, 0, 32),  # the brass picture lamps over the shelves
 }
 HANGS = 6.4  # how far under its hook a chandelier's light is: under the whole of it, or its own arms would shade the room
 CHANDELIERS = ((82.0, "down"), (121.0, "shears"), (999.0, "high"))  # up to where (north) which of them hang
 DOOR = ((0.0, 15.0, -0.8), (0.0, 3.0, -11.0))  # where it shines from, what it looks at
-BOARD = ((-5.0, 17.5, -172.0), (0.0, 12.0, -146.0))
+BOARD = ((-16.0, 36.5, -256.0), (0.0, 13.0, -152.0))
+RAIL1 = ((0.0, 23.0, -112.0), (0.0, 10.0, -133.0))
+RAIL2 = ((0.0, 25.0, -154.0), (0.0, 15.5, -180.0))
 CHESTS = ((25.25, 13.75), (51.75, 11.25), (72.5, 13.5))  # the middle of each pair of chests, how far before it their front lamps hang
 SHELF = (0.0, -0.55, 0.85)  # a picture lamp's light: before the shelf and under its glass, or it would only burn a hole into the wall above
 CANDLE = (0.0, 0.3, 0.27)  # a wall light's: a little over the flames, toward the room
@@ -75,9 +82,11 @@ def table(g):
         rows += [("candle", turn @ (c + CANDLE) + at, down) for c in burning[name]]
         rows += [("shelf", turn @ np.add(p[:3], SHELF) + at, down) for p in H.LAMPS.get(name, [])]
     for k, xs in enumerate(W.CLOSETS):
-        rows += [("closet", np.array([x, W.STOREY * k + 1.70, -(8 + 3 * k) - 0.25]), down) for x in xs]
+        rows += [("closet", np.array([x, W.STOREY * k + 2.00, -(8 + 3 * k) - 0.25]), down) for x in xs]
     spot("door", *DOOR)
     spot("board", *BOARD)
+    spot("rail1", *RAIL1)
+    spot("rail2", *RAIL2)
     for z, before in CHESTS:
         for side in (-1, 1):
             spot("front", (side * 3.5, 19.0, -(z - before)), (side * 10.5, 9.0, -z))

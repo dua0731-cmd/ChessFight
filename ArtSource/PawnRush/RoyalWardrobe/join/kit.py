@@ -800,7 +800,7 @@ def cloth_rolls(s):
     return s
 
 
-@piece(3600, 520, 1024, 256)
+@piece(3600, 1500, 1024, 256)
 def pincushion(s):
     return s
 

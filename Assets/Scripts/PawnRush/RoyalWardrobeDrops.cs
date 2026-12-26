@@ -14,14 +14,17 @@ namespace ChessFight.PawnRush
     // each one is, is worked out from the clock (ObstacleClock, taken once round the bottle's period as a double), not simulated:
     // the same on every PC, and nothing is sent. One particle system a bottle, its particles set each frame (SetParticles), only
     // while drops are in the air. Hangs on the bottle's own object, whose frame has the nozzle's tip at its origin, +z toward the
-    // rail. droplets() in ArtSource/PawnRush/RoyalWardrobe/join/drops.py is this reckoning once more, for the previews.
+    // rail. Between the drops a thin haze flies the same way, too fine to see single drops in it, as in the concept art.
     [RequireComponent(typeof(ParticleSystem))]
     public sealed class RoyalWardrobeDrops : MonoBehaviour
     {
-        const int Count = 1400;
+        const int Count = 2200, Haze = 90;
         // Degrees to either side and up and down that the drops spread, and how far they fly (metres).
         const float Side = 23f, Rise = 32f, Near = 3.4f, Far = 6.4f, Sink = .55f;
         const float LifeMin = .55f, LifeMax = 1f;
+        // The haze: how wide a puff of it is when it leaves and when it is gone (metres), how thick at most.
+        const float HazeFrom = .25f, HazeTo = 1.5f, HazeThick = .085f;
+        static readonly Color HazeColour = new Color(.92f, .55f, .74f);
 
         struct Drop
         {
@@ -39,6 +42,8 @@ namespace ChessFight.PawnRush
         /// <summary>Hangs the drops on a bottle and stops drawing the grey box's lines.</summary>
         public static RoyalWardrobeDrops Hang(WardrobeSpray bottle, Material water)
         {
+            var lines = bottle.transform.Find(RoyalWardrobeBuilder.Names.PerfumeMist);
+            if (lines != null && lines.TryGetComponent<Renderer>(out var threads)) threads.enabled = false;
             var o = new GameObject("RW drops (model)");
             o.transform.SetParent(bottle.transform, false);
             var system = o.AddComponent<ParticleSystem>();
@@ -46,7 +51,7 @@ namespace ChessFight.PawnRush
             var main = system.main;
             main.playOnAwake = false;
             main.loop = false;
-            main.maxParticles = Count;
+            main.maxParticles = Count + Haze;
             main.simulationSpace = ParticleSystemSimulationSpace.Local;
             main.startSpeed = 0f;
             var emission = system.emission;
@@ -58,12 +63,12 @@ namespace ChessFight.PawnRush
             view.sharedMaterial = water;
             view.shadowCastingMode = ShadowCastingMode.Off;
             view.receiveShadows = false;
-            view.maxParticleSize = .2f;
+            view.maxParticleSize = .6f;
             var d = o.AddComponent<RoyalWardrobeDrops>();
             d.rail = bottle.Rail;
             d.side = bottle.Side;
             d.system = system;
-            d.set = new ParticleSystem.Particle[Count];
+            d.set = new ParticleSystem.Particle[Count + Haze];
             system.Pause();
             return d;
         }
@@ -72,17 +77,17 @@ namespace ChessFight.PawnRush
         {
             var r = new System.Random(3);
             float Of(float a, float b) => a + (b - a) * (float)r.NextDouble();
-            drops = new Drop[Count];
-            for (int i = 0; i < Count; i++)
+            drops = new Drop[Haze + Count];     // the haze first: it is drawn behind the drops
+            for (int i = 0; i < drops.Length; i++)
             {
                 float yaw = Side * (Of(-1f, 1f) + Of(-1f, 1f)) / 1.6f, pitch = Rise * (Of(-1f, 1f) + Of(-1f, 1f)) / 1.6f;
                 var way = Quaternion.Euler(-pitch, yaw, 0f) * Vector3.forward;
-                // most are small, a few big
+                // most are fine, a few big
                 double bell = Math.Sqrt(-2.0 * Math.Log(1.0 - r.NextDouble())) * Math.Cos(2.0 * Math.PI * r.NextDouble());
                 drops[i] = new Drop
                 {
                     born = Of(0f, 1f), life = Of(LifeMin, LifeMax), way = way, far = Of(Near, Far) / Mathf.Max(.6f, way.z),
-                    wide = 2f * Mathf.Clamp(.026f * (float)Math.Exp(.5 * bell), .013f, .08f),
+                    wide = i < Haze ? Of(.8f, 1.2f) : 2f * Mathf.Clamp(.015f * (float)Math.Exp(.55 * bell), .008f, .05f),
                 };
             }
         }
@@ -111,8 +116,18 @@ namespace ChessFight.PawnRush
                 var at = d.way * flown;
                 at.y -= Sink * u * u;
                 set[n].position = at;
-                set[n].startSize = d.wide * Mathf.Min(1f, .45f + u / .35f) * Mathf.Sqrt(Mathf.Min(1f, left / .3f));
-                set[n].startColor = Color.white;
+                if (i < Haze)
+                {
+                    set[n].startSize = d.wide * Mathf.Lerp(HazeFrom, HazeTo, Mathf.Sqrt(u));
+                    var c = HazeColour;
+                    c.a = HazeThick * Mathf.Min(1f, u / .12f) * left;      // below a half: the shader draws haze, not a drop
+                    set[n].startColor = c;
+                }
+                else
+                {
+                    set[n].startSize = d.wide * Mathf.Min(1f, .45f + u / .35f) * Mathf.Sqrt(Mathf.Min(1f, left / .3f));
+                    set[n].startColor = Color.white;
+                }
                 set[n].remainingLifetime = 1f;
                 set[n].startLifetime = 1f;
                 n++;

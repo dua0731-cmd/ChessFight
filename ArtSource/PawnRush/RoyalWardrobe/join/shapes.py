@@ -17,7 +17,7 @@ from mathutils.geometry import tessellate_polygon
 import soup as S
 
 # how many metres one tile covers; the plain materials have no picture
-METRES = dict(walnut=3.2, ink=3.2, crimson=1.6, claret=2.4, marble_cream=4.0, marble_ink=4.0, plaster=4.0, floor=12.419, brass=1.0, night=1.0, glow=1.0, flame=1.0, dark=1.0)
+METRES = dict(walnut=3.2, ink=3.2, crimson=1.6, claret=2.4, marble_cream=4.0, marble_ink=4.0, plaster=4.0, floor=13.172, brass=1.0, night=1.0, glow=1.0, flame=1.0, dark=1.0)
 _near = [True]
 
 

@@ -13,8 +13,9 @@ import re
 
 import kit as K
 import numpy as np
+import quilt
 from grey import Grey
-from hall import TOP, use, whole  # noqa: F401
+from hall import BEAM, TOP, bar, closed, pier, use, whole  # noqa: F401
 from shapes import METRES, about, arc, ball, board, fine, joined, level, near, ogee, put, rod, run, side, spun, total, tube, turned, wall
 
 import soup as S
@@ -287,7 +288,7 @@ for _k in range(3):
         fixed("ladder", (_x, STOREY * _k, 8 + 3 * _k + 2.04), ("Climb ladder %d-%d" % (_k + 1, _i + 1),), lambda: use("ladder"))
         fixed("signal_lamp", (_x, STOREY * _k + 1.96 + 0.56, 8 + 3 * _k - 0.18), (), lambda: use("signal_lamp"))
         on("RW wardrobe {0}-{1}/Cue wardrobe {0}-{1}".format(_k + 1, _i + 1), "signal_shade", shade)
-fixed("terraces", (0, 0, 8.5), ("RW gallery( .*)?", "RW storey \\d base", "RW doorway"), lambda: skin("RW gallery [1-9]( .*)?|RW storey [23] base", (0, 0, 8.5), top="marble_cream"))  # the first storey stands on the hall's own floor
+fixed("terraces", (0, 0, 8.5), ("RW gallery( .*)?", "RW storey \\d base", "RW doorway"), lambda: skin("RW gallery [12]( .*)?|RW storey [23] base", (0, 0, 8.5), top="walnut") + skin("RW gallery 3( .*)?", (0, 0, 8.5), top="marble_cream"))  # the first storey stands on the hall's own floor
 
 
 def terraces_back():
@@ -394,10 +395,12 @@ VELVET = (7.83, 14.45, 0.9)  # what the border of the generated chest's lid hold
 
 def wooden_border(parts):
     """the flat border round the velvet of the open lid, crimson as it was generated, in walnut as the concept art has it, mitred at its corners; the gold clasps on it
-    stay"""
+    stay, the velvet inside it goes: its quilting is finer in the concept art (quilt.py)"""
     long, top, r = VELVET
     out = []
     for m, s in parts:
+        x, y, z = (s.P[..., i] for i in range(3))
+        s = s.pick(~((quilt.inward(z, y, long) > 0.12) & (x > 2.3) & (x < 3.75)).all(1))
         x, y, z = (s.P[..., i] for i in range(3))
         mouth = 3.05 - 0.17 * (y - 8.4)  # the mouth leans out over the lane
         f = np.cross(s.P[:, 1] - s.P[:, 0], s.P[:, 2] - s.P[:, 0])
@@ -436,7 +439,7 @@ def chest_shell(name, lid=True):
         for (half, sill), back in ((south, False), (north, True)):
             k = opened(s, half, sill - 0.02, top + 0.35, long / 2 - END)
             out.append((m, back_to_front(k) if back else k))
-    return out
+    return out + (quilt.lid(long, max(top, FLOOR - 0.55) - 8.4) if lid else [])
 
 
 def brink(x0, x1, y, tall=0.34):
@@ -923,17 +926,25 @@ for _i in range(3):
 
 
 def last_platform():
-    """16 x 6.6 m and 16.8 high, a walnut front in four rows; about its middle on the hall's floor"""
-    y = 16.8
-    out = put(slab(16.0, 6.6, "swe"), (0, y, 0)) + put(panelled(16.0, 0.0, y - 0.3, rows=4, n=6, foot=0.9), (0, 0, 3.3))
+    """16 x 6.6 m and 16.8 high, clad as the walls are beside the terraces: ink-blue doors, over them tall fields with a light, turned pillars between them, a walnut beam
+    under the floor's edge; about its middle on the hall's floor"""
+    y, foot = 16.8, BEAM + 0.05
+    out = put(slab(16.0, 6.6, "swe"), (0, y, 0))
+    beam = [(-0.06, foot), (0.05, foot)] + ogee((0.05, foot + 0.05), (0.11, foot + 0.35)) + [(0.11, foot + 0.4), (0.06, foot + 0.45), (0.06, y - 0.72)] + ogee((0.06, y - 0.7), (0.09, y - 0.44)) + [(-0.06, y - 0.4)]
+    out += put(bar(beam, -8.11, 8.11, "walnut"), (0, 0, 3.3))
+    for x in (-3.595, 3.595):
+        out += put(closed(5.7), (x, 0, 3.3))
+    for x in (-7.19, 0.0, 7.19):
+        out += put(pier(-0.03), (x, 0, 3.3))
     for s in (-1, 1):
-        out += put(panelled(6.6, 0.0, y - 0.3, rows=4, n=3, foot=0.9), (s * 8, 0, 0), turn=s * 90.0)
+        out += put(closed(6.6) + bar(beam, -3.3, 3.3, "walnut"), (s * 8, 0, 0), turn=s * 90.0)
     return out
 
 
 fixed("last_platform", (0, 0, 183.7), ("RW last platform",), last_platform)
 fixed("tongue_3400", (0, 16.8, 178.7), ("RW last platform tongue S",), lambda: tongue(3.4))
-on("RW gate", "gate", lambda: use("gate_frame"), hides=("RW gate frame .",))
+# a pair of tied curtains in its opening (6 x 8 m), as in the concept art: one goes through between them, and less of what lies beyond the room looks in
+on("RW gate", "gate", lambda: use("gate_frame") + use("curtains", at=(0, 0, -0.5), size=(1.21, 1.157, 1.0)), hides=("RW gate frame .",))
 
 # ---------------------------------------------------------------- the maids beside the rails
 

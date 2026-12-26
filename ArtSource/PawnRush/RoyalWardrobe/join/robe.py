@@ -52,6 +52,9 @@ TALL_PX = int(round(ROW * 2172 / 2172 * SIZE / 2172))  # a strip's height in the
 BANDS = {"edge": 40, "run": 40 + TALL_PX + 80, "fur": 40 + 2 * (TALL_PX + 80)}  # their first rows
 FUR_PX = 320
 
+# ---- the fur's locks: how long and wide one is, how far apart their roots are (along the roll, round it), how far a tip strays along the roll (parts of its length)
+LONG_LOCK, WIDE_LOCK, APART, LEAN = 0.46, 0.10, (0.062, 0.125), 0.30
+
 
 def outline(step=0.05):
     """the garment's edge from the middle of the near side to the east and once round: points (x, z), arc length, normals pointing inward, its whole length"""
@@ -328,7 +331,50 @@ def fur_edge():
     face = np.cross(Pq[:, 1] - Pq[:, 0], Pq[:, 2] - Pq[:, 0])
     if (face * Nq.mean(1)).sum() < 0:
         q, Pq, Nq = q[:, ::-1], Pq[:, ::-1], Nq[:, ::-1]
-    return [("robe", S.Soup(Pq.astype(np.float32), Nq.astype(np.float32), np.stack([u[q[..., 0]], v[q[..., 1]]], -1).astype(np.float32)))]
+    roll = [("robe", S.Soup(Pq.astype(np.float32), Nq.astype(np.float32), np.stack([u[q[..., 0]], v[q[..., 1]]], -1).astype(np.float32)))]
+
+    def place(at, a, h):
+        at = at % whole
+        c, m = (np.stack([np.interp(at, np.r_[s, whole], np.r_[w[:, i], w[0, i]]) for i in range(2)], 1) for w in (p, n))
+        m /= np.linalg.norm(m, axis=1, keepdims=True)
+        up = np.stack([-m[:, 0] * np.cos(a) / 0.46, np.sin(a) / 0.33, m[:, 1] * np.cos(a) / 0.46], 1)
+        up /= np.linalg.norm(up, axis=1, keepdims=True)
+        q = np.stack([c[:, 0] - m[:, 0] * 0.46 * np.cos(a), BOARD_Y + 0.23 + 0.33 * np.sin(a), -(c[:, 1] - m[:, 1] * 0.46 * np.cos(a))], 1)
+        return q + up * h[:, None], up, np.stack([m[:, 1], 0 * a, m[:, 0]], 1)
+
+    return roll + fine(locks(place, whole, (-40, 200), 0.40, 3), [])
+
+
+def locks(place, length, angles, radius, seed, size=1.0):
+    """fur as the concept art has it: locks on a roll, every one a leaf of five triangles that lies round the roll from the inside over the top to the outside, its root
+    under the locks before it, its tip a little in the air; their picture runs from the dark of the root to the light of the tip. place(at, angle, h): the point h metres
+    over the roll, the roll's normal there and the roll's own way; angles: from, to (degrees)"""
+    r = np.random.default_rng(seed)
+    a0, a1 = np.radians(angles)
+    n, k = int(length / (APART[0] * size)), int((a1 - a0) * radius / (APART[1] * size))
+    i, j = np.meshgrid(np.arange(n), np.arange(k), indexing="ij")
+    at = ((i + 0.5 * (j % 2) + r.uniform(-0.3, 0.3, i.shape)) * length / n).ravel()
+    a = (a0 + (j + r.uniform(-0.35, 0.35, i.shape)) / k * (a1 - a0)).ravel()
+    m = len(a)
+    # neighbours stray the same way: the fur lies in waves
+    w = 2 * np.pi * at / length
+    stray = LEAN * (np.sin(w * round(length / 1.7) + 1.3 * a) + 0.6 * np.sin(w * round(length / 0.63) + 2.1 - 2 * a)) + r.uniform(-0.25, 0.25, m)
+    long, wide = LONG_LOCK * size * r.uniform(0.75, 1.25, m), WIDE_LOCK * size * r.uniform(0.8, 1.3, m)
+    tip = long * (0.07 + 0.2 * r.random(m) ** 3)  # few of them stand up
+    strand = r.random(m)
+    P, N, UV = [], [], []
+    #               across (widths), along (lengths), over the roll, row of the fur's picture
+    for x, y, h, row in ((-0.38, 0, -0.02 * wide, 0.8), (0.38, 0, -0.02 * wide, 0.8), (-0.5, 0.5, 0.1 * wide, 0.5), (0.5, 0.5, 0.1 * wide, 0.5), (0, 0.42, 0.26 * wide, 0.42), (0, 1, tip, 0.1)):
+        q, up, way = place(at + x * wide + y * long * stray, a - y * long / radius, h)
+        up = up + 0.7 * x * way
+        P.append(q)
+        N.append(up / np.linalg.norm(up, axis=1, keepdims=True))
+        UV.append(np.stack([strand + x * wide / 10.5, np.full(m, 1 - (BANDS["fur"] + FUR_PX * row) / SIZE)], 1))
+    leaf = np.array([(0, 2, 4), (0, 4, 1), (1, 4, 3), (2, 5, 4), (4, 5, 3)])
+    P, N, UV = (np.stack(q, 1)[:, leaf].reshape(-1, 3, q[0].shape[1]).astype(np.float32) for q in (P, N, UV))
+    back = (np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]) * N.mean(1)).sum(1) < 0
+    P[back], N[back], UV[back] = P[back][:, ::-1], N[back][:, ::-1], UV[back][:, ::-1]
+    return [("robe", S.Soup(P, N, UV))]
 
 
 def _along(path, n=80):
@@ -379,7 +425,7 @@ def sleeves():
     return out_
 
 
-def fur_ring(at, a, b, thick):
+def fur_ring(centre, a, b, thick):
     """a cuff: the same fur, a roll `thick` metres in radius on the oval that a and b span about a point"""
     n, k = fine(36, 16), fine(12, 6)
     i, j = np.meshgrid(np.arange(n + 1) * 2 * np.pi / n, np.arange(k + 1) * 2 * np.pi / k, indexing="ij")
@@ -388,7 +434,7 @@ def fur_ring(at, a, b, thick):
     e = np.cos(i)[..., None] * a / (a @ a) + np.sin(i)[..., None] * b / (b @ b)  # outward, square to the oval
     e /= np.linalg.norm(e, axis=-1, keepdims=True)
     N = np.cos(j)[..., None] * e + np.sin(j)[..., None] * axis
-    P = at + line + thick * N
+    P = centre + line + thick * N
     round_ = np.pi * (np.linalg.norm(a) + np.linalg.norm(b))
     UV = np.stack([i / (2 * np.pi) * round_ / 10.5, 1 - (BANDS["fur"] + FUR_PX * (0.02 + 0.96 * np.abs(j / np.pi - 1))) / SIZE], -1)
     c = np.stack(np.meshgrid(np.arange(n), np.arange(k), indexing="ij"), -1).reshape(-1, 2)
@@ -397,7 +443,16 @@ def fur_ring(at, a, b, thick):
     s = S.Soup(P[q].astype(np.float32), N[q].astype(np.float32), UV[q].astype(np.float32))
     if (np.cross(s.P[:, 1] - s.P[:, 0], s.P[:, 2] - s.P[:, 0]) * s.N.mean(1)).sum() < 0:
         s = S.Soup(s.P[:, ::-1], s.N[:, ::-1], s.UV[:, ::-1])
-    return [("robe", s)]
+
+    def place(at, turn, h):
+        w = (at / round_ * 2 * np.pi)[:, None]
+        e = np.cos(w) * a / (a @ a) + np.sin(w) * b / (b @ b)
+        e /= np.linalg.norm(e, axis=1, keepdims=True)
+        way = np.cos(w) * b - np.sin(w) * a
+        up = np.cos(turn)[:, None] * e + np.sin(turn)[:, None] * axis
+        return centre + np.cos(w) * a + np.sin(w) * b + (thick + h[:, None]) * up, up, way / np.linalg.norm(way, axis=1, keepdims=True)
+
+    return [("robe", s)] + fine(locks(place, round_, (-150, 170), thick, 5, 0.7), [])
 
 
 def buttons():

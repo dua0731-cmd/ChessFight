@@ -69,9 +69,9 @@ namespace ChessFight.PawnRush.Editor
         // Eye and target in the section's frame (x east, y up, z north), how many degrees wide the picture is and where the devices' clock stands.
         static readonly Shot[] All =
         {
-            new Shot("w1", V(0f, 3f, .4f), V(0f, 4.9f, 14f), 96f), new Shot("w2", V(0f, 13.4f, 9.5f), V(0f, 6.6f, 27f), 82f),
-            new Shot("w3", V(10.4f, 20.6f, 80.5f), V(-3.2f, 4.2f, 105f), 74f), new Shot("w4", V(0f, 11f, 121f), V(0f, 10f, 150f), 72f),
-            new Shot("w5", V(11f, 18.6f, 134.6f), V(-3f, 11.6f, 152f), 74f), new Shot("w6", V(0f, 17f, 161.5f), V(0f, 16.4f, 176f), 82f),
+            new Shot("w1", V(0f, 2.4f, -4.6f), V(0f, 5.2f, 14f), 90f), new Shot("w2", V(0f, 13.2f, 6f), V(0f, 8f, 30f), 78f),
+            new Shot("w3", V(10.4f, 20.6f, 80.5f), V(-3.2f, 4.2f, 105f), 74f), new Shot("w4", V(5.5f, 13.5f, 117f), V(1.5f, 10f, 140f), 75f),
+            new Shot("w5", V(11f, 18.6f, 134.6f), V(-3f, 11.6f, 152f), 74f), new Shot("w6", V(0f, 17f, 148f), V(0f, 17.5f, 180f), 75f),
             new Shot("robe", V(4f, 18f, 136.5f), V(-1f, 11.2f, 152f), 78f), new Shot("tiara", V(3.4f, 11.6f, 20.5f), V(8f, 8.2f, 25.5f), 60f),
             new Shot("wall", V(8f, 11.5f, 45f), V(-15f, 11f, 45f), 72f), new Shot("vault", V(0f, 9f, 30f), V(0f, 27f, 52f), 72f),
             new Shot("chamber", V(3f, 13f, 128f), V(-24f, 12f, 150f), 72f), new Shot("lane", V(-7.5f, 11.2f, 24f), V(-5f, 10.5f, 60f), 62f),

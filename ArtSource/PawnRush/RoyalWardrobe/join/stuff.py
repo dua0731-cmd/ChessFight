@@ -15,13 +15,14 @@ from where import FLECKS, GLB
 
 import soup as S
 
-# ---- the stuffs: hue from, to; strength; brightness; the middle it gets (None: its own); metal, roughness, sheen
+# ---- the stuffs: hue from, to; strength; brightness; the middle it gets (None: its own); metal, roughness, sheen. Walnut, velvet and leather are darker than what
+# one reads off the concept art: there they lie in full light. In the game's light its own middles came out flat and bright (first pictures, 2026-12-26)
 STUFF = {
-    "gold": ((28, 52, 0.42, 1.01, 0.38, 1.01), (217, 167, 72), 0.95, 0.27, 0.0),
-    "thread": ((20, 52, 0.43, 1.01, 0.55, 1.01), (217, 167, 72), 0.95, 0.27, 0.0),  # the cape's gold came out more orange; its hanger is the darker brown
-    "wood": ((8, 27, 0.42, 1.01, 0.12, 0.86), (122, 74, 50), 0.0, 0.36, 0.0),
-    "crimson": ((336, 364, 0.55, 1.01, 0.15, 0.95), (122, 29, 41), 0.0, 0.95, 0.5),
-    "claret": ((318, 352, 0.50, 1.01, 0.08, 0.80), (124, 31, 54), 0.0, 0.95, 0.7),
+    "gold": ((28, 52, 0.42, 1.01, 0.38, 1.01), (232, 186, 106), 0.95, 0.27, 0.0),
+    "thread": ((20, 52, 0.43, 1.01, 0.55, 1.01), (226, 178, 92), 0.95, 0.27, 0.0),  # the cape's gold came out more orange; its hanger is the darker brown
+    "wood": ((8, 27, 0.42, 1.01, 0.12, 0.86), (84, 47, 32), 0.0, 0.32, 0.0),
+    "crimson": ((336, 364, 0.55, 1.01, 0.15, 0.95), (98, 21, 33), 0.0, 0.95, 0.7),
+    "claret": ((318, 352, 0.50, 1.01, 0.08, 0.80), (112, 27, 58), 0.0, 0.95, 0.8),
     "ruby": ((338, 362, 0.60, 1.01, 0.25, 1.01), None, 0.0, 0.10, 0.0),
     "cream": ((8, 60, 0.0, 0.38, 0.55, 1.01), (240, 230, 214), 0.0, 0.75, 0.2),
     "ivory": ((8, 60, 0.0, 0.38, 0.55, 1.01), (221, 212, 197), 0.0, 0.75, 0.2),  # the bishop's: F0E6D6 on its outside
@@ -32,7 +33,7 @@ STUFF = {
     "grey": ((0, 360, 0.0, 0.36, 0.15, 0.95), (141, 138, 144), 0.0, 0.9, 0.3),
     "rose": ((330, 364, 0.10, 0.58, 0.45, 1.01), None, 0.0, 0.08, 0.0),
     "starch": ((0, 360, 0.0, 0.13, 0.55, 1.01), (244, 236, 223), 0.0, 0.8, 0.2),  # the maid's cap and apron
-    "dress": ((222, 262, 0.10, 0.60, 0.07, 0.45), (38, 40, 58), 0.0, 0.85, 0.3),
+    "dress": ((222, 262, 0.10, 0.60, 0.07, 0.45), (40, 46, 84), 0.0, 0.85, 0.3),
     "enamel_red": ((336, 366, 0.60, 1.01, 0.15, 1.01), (132, 18, 36), 0.0, 0.16, 0.0),  # the orbs of the scepter and the staff
     "lustre": ((0, 62, 0.0, 0.24, 0.62, 1.01), (250, 230, 216), 0.35, 0.2, 0.0),  # pearls
     "hatbox_rose": ((322, 352, 0.25, 0.80, 0.30, 0.95), (196, 96, 126), 0.0, 0.5, 0.0),
@@ -40,10 +41,10 @@ STUFF = {
     "board": ((8, 60, 0.0, 0.38, 0.55, 1.01), (238, 224, 204), 0.0, 0.5, 0.0),  # cream pasteboard
     "steel": ((190, 270, 0.0, 0.35, 0.25, 1.01), (186, 191, 204), 1.0, 0.3, 0.0),
     "plum": ((285, 335, 0.25, 1.01, 0.06, 0.70), (63, 23, 49), 0.0, 0.9, 0.4),  # most of its picture is the dark lining: outside this comes to 5B2348
-    "check": ((325, 362, 0.40, 1.01, 0.12, 0.85), (124, 31, 54), 0.0, 0.9, 0.4),  # the herald's claret squares
+    "check": ((325, 362, 0.40, 1.01, 0.12, 0.85), (112, 27, 54), 0.0, 0.9, 0.4),  # the herald's claret squares
     "blush": ((325, 368, 0.14, 0.62, 0.45, 1.01), (201, 126, 138), 0.0, 0.75, 0.3),
     "chestnut": ((6, 30, 0.35, 0.90, 0.10, 0.62), (110, 63, 44), 0.0, 0.85, 0.25),
-    "leather": ((336, 366, 0.50, 1.01, 0.12, 0.90), (142, 31, 51), 0.0, 0.55, 0.0),  # the trunk's
+    "leather": ((336, 366, 0.50, 1.01, 0.12, 0.90), (120, 26, 45), 0.0, 0.5, 0.0),  # the trunk's
     "marble": ((8, 62, 0.0, 0.34, 0.50, 1.01), (236, 224, 206), 0.0, 0.45, 0.0),  # the gate, the end blocks
     "wax": ((8, 60, 0.0, 0.36, 0.60, 1.01), (244, 232, 210), 0.0, 0.5, 0.0),
     "roll_rose": ((335, 366, 0.20, 0.70, 0.35, 0.95), (185, 106, 116), 0.0, 0.85, 0.2),
@@ -54,7 +55,7 @@ STUFF = {
     "plume": ((8, 62, 0.0, 0.34, 0.50, 1.01), (241, 231, 218), 0.0, 0.8, 0.4),
     "boot": ((345, 385, 0.20, 0.90, 0.05, 0.55), (72, 42, 38), 0.0, 0.4, 0.0),
     "pump": ((325, 362, 0.35, 0.90, 0.45, 1.01), (216, 104, 138), 0.0, 0.4, 0.0),
-    "rose_wood": ((0, 27, 0.35, 1.01, 0.08, 0.80), (110, 62, 44), 0.0, 0.36, 0.0),  # a darker walnut: the maids' stool
+    "rose_wood": ((0, 27, 0.35, 1.01, 0.08, 0.80), (76, 41, 30), 0.0, 0.32, 0.0),  # a darker walnut: the maids' stool
 }
 # ---- piece: its takes, its stuffs in the order they are looked for, how the rest is (metal, roughness, sheen), turn about y
 PIECES = {

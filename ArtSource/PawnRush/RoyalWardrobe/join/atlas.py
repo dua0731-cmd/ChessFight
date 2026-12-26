@@ -126,6 +126,15 @@ def pack(name):
 _have = {}
 
 
+LIT = "_lit"  # what stands in its own candles' light (hall.lit): the same pictures, a material of its own
+
+
+def behind(material):
+    """the book of pictures a material shows, or None"""
+    g = material[: -len(LIT)] if material.endswith(LIT) else material
+    return g if g in GROUPS or g in ("far", "robe") else None
+
+
 def book(name):
     """(colour, relief, metal, {piece: its cell})"""
     if name not in _have:

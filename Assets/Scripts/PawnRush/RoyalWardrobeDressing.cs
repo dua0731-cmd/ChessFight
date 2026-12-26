@@ -25,8 +25,9 @@ namespace ChessFight.PawnRush
     // as an object of its name, and the same under LOD/ for its far copy.
     //
     // What moves by itself is not in the table: the king's robe on the ironing board, whose folds rise and flatten under the irons
-    // (RoyalWardrobeRobe), and the scent, single drops of water (RoyalWardrobeDrops): the map's maker's two wishes. The glass shade of
-    // a closet's signal lamp takes the colour of the grey box's own cue ball inside it, and the squeeze bulb of a scent bottle, which
+    // (RoyalWardrobeRobe), and the scent, single drops of water (RoyalWardrobeDrops): the map's maker's two wishes. The cue balls keep
+    // what they say but shine in a red and a green of this room's own (RW_LampGreen, RW_LampRed); the glass shade of a closet's signal
+    // lamp takes the colour of the ball inside it, and the squeeze bulb of a scent bottle, which
     // the concept art has behind the nozzle, is squeezed as the grey one in the maid's other hand is.
     //
     // Materials: an FBX slot "RW | cloth" (Unity imports it as "RW _ cloth") is drawn with Resources/RoyalWardrobe/Materials/
@@ -71,6 +72,9 @@ namespace ChessFight.PawnRush
         }
 
         readonly List<Shade> shades = new List<Shade>();
+        // The balls of the grey box's cues: in this dark room its red and green, made for daylight, both burn out to white.
+        readonly List<Renderer> balls = new List<Renderer>();
+        Material greyGo, greyStop, go, stop;
         readonly List<(Transform grey, Transform ours)> bulbs = new List<(Transform, Transform)>();
         readonly Dictionary<string, Material> materials = new Dictionary<string, Material>();
         readonly Dictionary<string, Look> near = new Dictionary<string, Look>(), far = new Dictionary<string, Look>();
@@ -120,6 +124,10 @@ namespace ChessFight.PawnRush
             }
             if (Models == 0) return;
             Cover(transform, grey);
+            foreach (var cue in GetComponentsInChildren<VaultCue>(true))
+                if (!cue.IsText && cue.TryGetComponent<MeshRenderer>(out var ball)) balls.Add(ball);
+            (greyGo, greyStop, go, stop) = (RoyalVaultLook.CueGreen, RoyalVaultLook.CueRed, Library("RW lamp green"), Library("RW lamp red"));
+            if (go == null || stop == null) { lacking.Add("lamp glass"); balls.Clear(); }
             Material velvet = Library("RW claret"), hem = Library("RW robe"), water = Library("RW drop");
             Robe = velvet != null && hem != null ? RoyalWardrobeRobe.Lay(transform, velvet, hem) : null;
             if (Robe == null) lacking.Add("robe");
@@ -135,6 +143,13 @@ namespace ChessFight.PawnRush
         // squeezed as the grey one is.
         void LateUpdate()
         {
+            foreach (var ball in balls)
+            {
+                if (ball == null || !ball.enabled) continue;
+                var said = ball.sharedMaterial;     // VaultCue paints it only when the cue changes
+                if (said == greyGo) ball.sharedMaterial = go;
+                else if (said == greyStop) ball.sharedMaterial = stop;
+            }
             foreach (var s in shades)
             {
                 if (s.ball == null || s.glass == null) continue;

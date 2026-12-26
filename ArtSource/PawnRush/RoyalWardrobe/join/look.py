@@ -39,7 +39,7 @@ VIEWS = {  # eye, what it looks at, how wide (degrees); x east, y up, z = - nort
 FINISH = dict(  # roughness, specular, metal, how strong the relief is
     walnut=(0.38, 0.45, 0, 1), ink=(0.42, 0.40, 0, 1), crimson=(0.95, 0.1, 0, 1), claret=(0.95, 0.1, 0, 1), marble_cream=(0.2, 0.5, 0, 0), plaster=(0.85, 0.2, 0, 1), floor=(0.16, 0.5, 0, 0)
 )
-PLAIN = dict(brass=((0.70, 0.386, 0.065), 0.26, 1.0, 0), night=((0.012, 0.016, 0.045), 0.12, 0.0, 0), glow=((1.0, 0.62, 0.26), 0.5, 0.0, 6.0), flame=((1.0, 0.70, 0.34), 0.5, 0.0, 9.0), dark=((0.01, 0.01, 0.012), 0.8, 0.0, 0), shade=((0.88, 0.84, 0.76), 0.25, 0.0, 0))
+PLAIN = dict(brass=((0.80, 0.49, 0.145), 0.26, 1.0, 0), night=((0.012, 0.016, 0.045), 0.12, 0.0, 0), glow=((1.0, 0.62, 0.26), 0.5, 0.0, 6.0), flame=((1.0, 0.70, 0.34), 0.5, 0.0, 9.0), dark=((0.01, 0.01, 0.012), 0.8, 0.0, 0), shade=((0.88, 0.84, 0.76), 0.25, 0.0, 0))
 GREY = ((0.50, 0.485, 0.455), (0.155, 0.145, 0.135), (0.10, 0.62, 0.16))
 
 
@@ -80,8 +80,8 @@ class Room:
             b.inputs["Roughness"].default_value, b.inputs["Metallic"].default_value = rough, metal
             if glow:
                 b.inputs["Emission Color"].default_value, b.inputs["Emission Strength"].default_value = (*colour, 1), glow
-        elif name in A.GROUPS or name in ("far", "robe"):
-            base, normal, metal, _ = A.book(name)
+        elif A.behind(name):
+            base, normal, metal, _ = A.book(A.behind(name))
             link(picture("c", base, True), b.inputs["Base Color"])
             both = np.dstack([metal[..., 0], 255 - metal[..., 3], metal[..., 0] * 0])
             k = new("SeparateColor")
@@ -92,7 +92,7 @@ class Room:
             dull.operation, dull.inputs[1].default_value, dull.inputs[2].default_value = "MULTIPLY_ADD", -0.5, 0.55
             link(k.outputs[1], dull.inputs[0])
             link(dull.outputs[0], b.inputs["Specular IOR Level"])
-            normal, deep = None if name == "far" else normal, 1.0
+            normal, deep = None if A.behind(name) == "far" else normal, 1.0
         else:
             rough, spec, metal, deep = FINISH[name]
             base, normal = tiles.load(name)

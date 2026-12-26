@@ -169,7 +169,7 @@ def picture(name):
         elif name.startswith("grey"):
             _pictures[name] = (np.float32(L.GREY[int(name[4:])]), 0, 0)
         else:
-            base = A.book(name)[0] if name in A.GROUPS or name in ("far", "robe") else tiles.load(name)[0]
+            base = A.book(A.behind(name))[0] if A.behind(name) else tiles.load(name)[0]
             _pictures[name] = (mips(base), 0, 0)
     return _pictures[name]
 

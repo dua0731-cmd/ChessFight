@@ -6,7 +6,7 @@
 # put: unpack pass<N>_*.zip of this folder; open: let Unity compile and import
 # shots: pictures in Play (RoyalWardrobePlayShots): of the places -Only or of all; -Tries: under other light, as that file of this folder says; -Layers: every kind of
 #   lamp by itself, in linear light, to be mixed outside; -Grey: the grey box; -Time <n>: how long a picture takes, the middle one of n
-# check: the course's own checks (RoyalWardrobeValidation); jpg: the pictures small enough to send
+# check: the course's own checks (RoyalWardrobeValidation); jpg: a run's pictures once more as one file to send (shots does it by itself): out\pass<N>\<Name>.zip
 param(
     [Parameter(Mandatory = $true)][ValidateSet('take', 'put', 'open', 'shots', 'check', 'jpg', 'state', 'back')][string]$Run,
     [string]$Pass = '1',
@@ -87,6 +87,33 @@ function Take([string]$from, [string]$to) {
         Copy-Item -Path (Join-Path $source '*') -Destination $to -Recurse -Force
     } else { Say ('nothing at ' + $from) }
 }
+# One file to send of what a run made: its pictures as jpg, its layers (exr) and its report.
+function Pack([string]$run) {
+    Add-Type -AssemblyName System.Drawing, System.IO.Compression, System.IO.Compression.FileSystem
+    $from = Join-Path $out $run
+    $to = Join-Path $out ($run + '.zip')
+    if (Test-Path -LiteralPath $to) { Remove-Item -LiteralPath $to -Force }
+    $kind = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object { $_.MimeType -eq 'image/jpeg' }
+    $quality = New-Object System.Drawing.Imaging.EncoderParameters 1
+    $quality.Param[0] = New-Object System.Drawing.Imaging.EncoderParameter ([System.Drawing.Imaging.Encoder]::Quality, [long]95)
+    $z = [System.IO.Compression.ZipFile]::Open($to, 'Create')
+    try {
+        foreach ($f in Get-ChildItem -LiteralPath $from -File) {
+            if ($f.Extension -ne '.png') {
+                $null = [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($z, $f.FullName, $f.Name, 'NoCompression')
+                continue
+            }
+            $image = [System.Drawing.Image]::FromFile($f.FullName)
+            $into = $z.CreateEntry($f.BaseName + '.jpg', 'NoCompression').Open()
+            try {
+                $memory = New-Object System.IO.MemoryStream  # the encoder wants to go back and forth, an entry cannot
+                $image.Save($memory, $kind, $quality)
+                $memory.WriteTo($into)
+            } finally { $into.Dispose(); $image.Dispose() }
+        }
+    } finally { $z.Dispose() }
+    Say ('packed ' + $run + '.zip, ' + [math]::Round((Get-Item -LiteralPath $to).Length / 1MB, 1) + ' MB')
+}
 
 switch ($Run) {
     'state' {
@@ -166,6 +193,7 @@ switch ($Run) {
         if (Test-Path -LiteralPath $folder) { Get-ChildItem -LiteralPath $folder -File | Remove-Item -Force }
         $code = Run-Unity $Name $more
         Take 'Logs\RoyalWardrobeShots' (Join-Path $out $Name)
+        Pack $Name
         $report = Join-Path $out ($Name + '\shots.txt')
         if (Test-Path -LiteralPath $report) { Get-Content -LiteralPath $report -Encoding UTF8 } else { Say 'no shots.txt'; Get-Content -LiteralPath (Join-Path $out ('unity_' + $Name + '.log')) -Tail 40 -Encoding UTF8 }
         Write-Output ('exit ' + $code)
@@ -175,20 +203,7 @@ switch ($Run) {
         Select-String -LiteralPath (Join-Path $out 'unity_check.log') -Encoding UTF8 -Pattern 'FAIL|PASS' | ForEach-Object { $_.Line.Trim() } | Select-Object -Last 60
         Write-Output ('exit ' + $code)
     }
-    'jpg' {
-        $to = Join-Path $out 'jpg'
-        New-Item -ItemType Directory -Force -Path $to | Out-Null
-        Add-Type -AssemblyName System.Drawing
-        $jpg = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object { $_.MimeType -eq 'image/jpeg' }
-        $quality = New-Object System.Drawing.Imaging.EncoderParameters 1
-        $quality.Param[0] = New-Object System.Drawing.Imaging.EncoderParameter ([System.Drawing.Imaging.Encoder]::Quality, [long]92)
-        $n = 0
-        foreach ($p in Get-ChildItem -LiteralPath (Join-Path $out $Name) -Filter '*.png') {
-            $image = [System.Drawing.Image]::FromFile($p.FullName)
-            try { $image.Save((Join-Path $to ($Name + '_' + $p.BaseName + '.jpg')), $jpg, $quality); $n++ } finally { $image.Dispose() }
-        }
-        Say ('pictures as jpg: ' + $n + ' in ' + $to)
-    }
+    'jpg' { Pack $Name }
     'back' {
         Nobody-There
         if (-not (Test-Path -LiteralPath $ticket)) { throw 'There is no ticket: the copy was not taken by this script.' }

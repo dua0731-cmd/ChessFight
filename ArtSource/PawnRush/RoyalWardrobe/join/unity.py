@@ -43,12 +43,16 @@ TILES = {
     "ink": (0.46, 1.0, 0),
     "crimson": (0.08, 1.0, 0.6),
     "claret": (0.08, 1.0, 0.7),
-    "marble_cream": (0.68, 0.0, 0),
+    "quilt": (0.08, 1.0, 0.7),
+    "marble_cream": (0.85, 0.0, 0),
     "plaster": (0.12, 1.0, 0),
-    "floor": (0.74, 0.0, 0),
+    "floor": (0.80, 0.0, 0),
 }
 STONES = ("wall", "lanes", "chamber", "things")  # the books with jewels, pearls or glass in them: a clear skin over it costs a little
-GLOW = 2.4  # how much brighter than white paper a lamp's light is: the game's bloom does the rest
+GLOW = 1.1  # how much brighter than white paper a lamp's light is: the game's bloom does the rest
+# the red and the green of the signal lamps (linear; the grey box's own burn out to white in this dark room), how much brighter than that colour they are
+SIGNALS = {"lamp_green": ((0.02, 0.62, 0.13), 1.5), "lamp_red": ((0.88, 0.03, 0.02), 1.6)}
+CANDLES = (0.62, 0.42, 0.24)  # linear: the light of a chandelier's own candles on it (hall.lit; RoyalWardrobeLit.shader, _EmissionColor)
 # models that throw no shadow: the grey box's roof, ceiling and floor things throw none either
 NO_SHADOW = re.compile("floor|skin|roof|ceiling_.*|beam_.*|rib|cove_.*|eye|chamber_arch|chandelier|terraces|lane_board|robe_trim")
 
@@ -263,12 +267,13 @@ def own_material(name, shader, keywords=(), pictures_=(), numbers=(), colours=()
     folders(code)
 
 
-def room_material(name, colour=None, normal=None, what=None, base=(1, 1, 1), smooth=0.5, metallic=0.0, relief=1.0, stones=False):
+def room_material(name, colour=None, normal=None, what=None, base=(1, 1, 1), smooth=0.5, metallic=0.0, relief=1.0, stones=False, candles=None):
     """a material of the room's own shader: its pictures (their guids); base: what the colour is multiplied with (linear); what: the picture of atlas.kinds, else the
     numbers metallic and smooth do; stones: with a clear skin where that picture's blue asks for one"""
     keys = ["_NORMALMAP"] * bool(normal) + ["_METALLICSPECGLOSSMAP"] * bool(what) + ["_CLEARCOAT"] * bool(stones)
     numbers = {"_Smoothness": 1 if what else smooth, "_Metallic": 1 if what else metallic, "_BumpScale": relief}
-    own_material(name, ROOM, keys, {"_BaseMap": colour, "_BumpMap": normal, "_MetallicGlossMap": what}, numbers, {"_BaseColor": gamma(base)})
+    colours = {"_BaseColor": gamma(base), **({"_EmissionColor": candles} if candles else {})}
+    own_material(name, ROOM, keys, {"_BaseMap": colour, "_BumpMap": normal, "_MetallicGlossMap": what}, numbers, colours)
 
 
 def asset_name(slot):
@@ -283,6 +288,8 @@ def pictures():
         k = None if g == "far" else png("%s/Textures/%s_Normal.png" % (ART, n), normal, 2048, NORMAL_META)
         m = png("%s/Textures/%s_Metal.png" % (ART, n), metal, 1024 if g == "far" else 2048, COLOUR_META, sRGBTexture=0)
         room_material(n, c, k, m, stones=g in STONES)
+        if g in ("wall", "far"):
+            room_material(asset_name(g + A.LIT), c, k, m, stones=g in STONES, candles=CANDLES)
     for t, (smooth, relief, velvet) in TILES.items():
         base, normal = tiles.load(t)
         n = asset_name(t)
@@ -298,6 +305,8 @@ def pictures():
             shines(asset_name(n), colour, GLOW * glow / 6)
         else:
             room_material(asset_name(n), base=colour, smooth=1 - rough, metallic=metallic)
+    for n, (colour, glow) in SIGNALS.items():
+        shines(asset_name(n), colour, glow)
     for n in set(OWN) - set(L.PLAIN):
         own_material(asset_name(n), OWN[n])
 

@@ -12,7 +12,7 @@ import math
 import atlas as A
 import kit as K
 import numpy as np
-from shapes import arc, arch, band, board, caps, far, fine, flat, gateway, joined, level, moved, near, ogee, put, quads, rod, run, side, spun, total, turned, wall
+from shapes import METRES, arc, arch, band, board, caps, far, fine, flat, gateway, joined, level, moved, near, ogee, put, quads, rod, run, side, spun, total, turned, wall
 
 import soup as S
 
@@ -49,7 +49,7 @@ def use(piece, which=None, at=(0, 0, 0), size=1.0, flip=False, turn=0.0):
 
 def lit(piece, at=(0, 0, 0), size=1.0, flip=False, turn=0.0):
     """a piece with candles, a small flame on each of them; a flame's UV says which one it is and how high up it a point lies (RoyalWardrobeFlame.shader)"""
-    out = use(piece)
+    out = [(m + A.LIT, s) for m, s in use(piece)]
     if out:
         for i, (x, y, z, r) in enumerate(K.candles(piece)):
             for m, s in turned([(0, 0), (0.42 * r, 0.35 * r), (0.6 * r, 1.0 * r), (0.4 * r, 2.0 * r), (0, 3.6 * r)], "flame", (x, y - 0.1 * r, z), fine(8, 4)):
@@ -607,20 +607,20 @@ def chamber_arch():
 
 THINGS = {
     0: lambda: use("boxes", size=1.4, at=(-1.2, 0, 0)) + use("hatbox_rose", size=2.2, at=(1.3, 0, 0.3), turn=25.0) + use("hatbox_cream", size=1.7, at=(1.2, 1.49, 0.25), turn=-20.0),
-    1: lambda: use("button", size=2.6),
+    1: lambda: use("button", size=0.5),
     2: lambda: use("linen", size=1.7),
     3: lambda: use("spool", size=1.6),
     5: lambda: use("spool", size=2.4) + use("spool", size=1.9, at=(-0.4, 0, 2.6), turn=70.0),
     6: lambda: lain(use("spool", size=2.0), 1.0),
     7: lambda: use("pincushion", size=3.5),
-    8: lambda: use("button", size=2.2, at=(-1.1, 0, 0)) + use("button", size=1.6, at=(1.5, 0, 0.9), turn=80.0),
-    10: lambda: use("cloth_rolls", size=5.6),
+    8: lambda: use("button", size=0.42, at=(-1.1, 0, 0)) + use("button", size=0.31, at=(1.2, 0, 0.9), turn=80.0),
+    10: lambda: use("cloth_rolls", size=1.1),
     11: lambda: use("hatbox_rose", size=2.0) + use("hatbox_rose", size=1.5, at=(0.1, 1.35, 0), turn=33.0),
     12: lambda: use("mannequin", size=4.6),
     13: lambda: use("mirror", size=4.3, at=(-0.5, 0, 0)) + use("boots", size=1.3, at=(1.7, 0, 0.7), turn=-20.0),
     14: lambda: use("boxes", size=1.9) + use("hat", size=1.5, at=(0.05, 3.3, 0), turn=15.0),
     15: lambda: use("mirror", size=4.4),
-    16: lambda: use("linen_cart", size=1.9, turn=12.0),
+    16: lambda: use("linen_cart", size=1.9, turn=12.0) or use("hatbox_post", size=1.5) + use("hatbox_cream", size=1.9, at=(0.1, 1.53, 0), turn=33.0),
 }
 
 
@@ -636,7 +636,13 @@ for _i in range(17):
 
 # ---------------------------------------------------------------- the floor and the outer skin
 
-MODELS["floor"] = lambda: [("floor", joined([level(-15, 15, -120.45, 0, 0, "floor"), level(-24, 24, -186.4, -120.45, 0, "floor")]))]
+
+@model
+def floor():
+    """its squares laid cornerwise, as in the concept art: a quarter of the pillars' pitch from corner to corner"""
+    s = joined([level(-15, 15, -120.45, 0, 0, "floor"), level(-24, 24, -186.4, -120.45, 0, "floor")])
+    x, z = s.P[..., 0], s.P[..., 2]
+    return [("floor", S.Soup(s.P, s.N, np.stack([x + z, z - x], -1) / (2**0.5 * METRES["floor"])))]
 
 
 @model

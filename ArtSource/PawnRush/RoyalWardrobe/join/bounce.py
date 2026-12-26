@@ -25,9 +25,10 @@ from where import out
 CELL = 1.0
 LOW, COUNT = np.array([-25.0, -1.5, -189.0]), (50, 34, 190)  # the first cell's corner; cells along x, y, z
 KINDS = list(Lamps.LAYERS)
-CHANDELIER = ("down", "shears", "high")
+CHANDELIER = ("down", "shears", "high", "up")  # with those that shine up: without them nothing above the chandeliers sees any, and the shader takes their light off the vault
 WIDE = dict(dict.fromkeys(KINDS, 0.7), door=1.5, board=1.5, closet=0.05, candle=0.05, shelf=0.05)  # how wide a lamp is (radius): its shadows are that soft
 CLEAR = dict(dict.fromkeys(KINDS, 0.5), up=1.0, candle=0.6, closet=0.3, shelf=0.3)  # so near to a lamp nothing shades it: its own body
+THROUGH = {"board": ((-9.0, 7.0, -169.0), (9.0, 16.0, -137.0))}  # lamps that shine through the walls, on what lies in this box alone
 FINEST = 1.2  # a triangle longer than that is cut into four
 MOST = 4.0  # no lamp gives a triangle more than that: right beside a lamp a finger of brass would blind the few cells whose rays happen to meet it
 BOUNCES = 5
@@ -106,6 +107,8 @@ def shone(pool, s, rows, rng):
     for layer, at, way in rows:
         reach = Lamps.LAYERS[layer][2]
         i = np.flatnonzero((np.abs(s.mid - np.float32(at)) < reach).all(1))
+        if layer in THROUGH:
+            i = i[((s.mid[i] > np.float32(THROUGH[layer][0])) & (s.mid[i] < np.float32(THROUGH[layer][1]))).all(1)]
         power, to = Lamps.falls(layer, at, way, s.mid[i])
         power = np.minimum(power, MOST) * np.maximum((to * s.n[i]).sum(1), 0)
         on = power > 2e-3
@@ -116,7 +119,7 @@ def shone(pool, s, rows, rng):
         v = spot - from_
         far = np.linalg.norm(v, axis=1)
         parts = np.array_split(np.arange(len(i)), max(1, len(i) // 60000))
-        free = np.concatenate(pool.map(_free, [(from_[p], (v[p] / far[p, None]).astype(np.float32), np.maximum(far[p] - CLEAR[layer], 0.05)) for p in parts], 1))
+        free = np.concatenate(pool.map(_free, [(from_[p], (v[p] / far[p, None]).astype(np.float32), np.maximum(far[p] - CLEAR[layer], 0.05)) for p in parts], 1)) if layer not in THROUGH else 1.0
         e[KINDS.index(layer), i] += (power * free)[:, None] * Lamps.linear(Lamps.LAYERS[layer][5]).astype(np.float32)
     return e
 
