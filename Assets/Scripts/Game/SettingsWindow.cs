@@ -234,6 +234,18 @@ namespace ChessFight.Game
             };
         }
 
+        // R1193 (user 12-26: "1번이랑 3번 둘 다 보고 싶어 … 이 기능도 설정에서 변경할 수 있게 해야 해").
+        static Item[] PieceVoiceItems() => new Item[]
+        {
+            Switch("vcall", "전체 음성 채팅", true,
+                   "경기 중인 모두와 이야기합니다. 상대편에게는 내 목소리가 기물 목소리로 바뀌어 들리고, 파티와 팀에게는 원래 목소리로 들립니다."),
+            Pick("vcpiece", "기물 목소리", new[] { "감정 옹알이", "체스 톡톡" }, 0,
+                 "다른 플레이어의 기물이 내는 목소리를 선택합니다. 내 화면에서만 바뀝니다."),
+            Switch("vcmates", "우리 편도 기물 목소리로 듣기", false, "켜면 파티와 팀의 목소리도 기물 목소리로 들립니다."),
+            Switch("bubbles", "말풍선", true,
+                   "말한 내용을 기물 머리 위에 말풍선으로 표시합니다. 욕은 체스 기물 그림으로 가려집니다. 끄면 내가 한 말도 글자로 보내지 않습니다."),
+        };
+
         static Item[] TalkItems() => new Item[]
         {
             Pick("vcmode", "입력 방식", new[] { "누르고 말하기", "음성 감지" }, 0,
@@ -253,6 +265,10 @@ namespace ChessFight.Game
                 Label = "마이크 테스트",
                 Desc = "마이크 입력을 확인합니다. \"들어 보기\"를 누르면 내 목소리를 들어 볼 수 있습니다.",
             },
+            Pick("vcecho", "들어 보기 목소리", new[] { "기물 목소리", "원래 목소리" }, 0,
+                 "\"들어 보기\"를 눌렀을 때 내 목소리를 어떤 소리로 들을지 선택합니다."),
+            ShownWhen(Pick("vcechokind", "들어 볼 기물", new[] { "폰", "나이트", "비숍", "룩", "퀸", "킹" }, 0,
+                           "\"들어 보기\"에서 내 목소리를 낼 기물을 선택합니다.", drop: true, indent: true), () => GameSettings.EchoPiece),
         };
 
         const string VoicePage = "음성 채팅";
@@ -384,6 +400,7 @@ namespace ChessFight.Game
                     new Page { Name = VoicePage, Sections = new[]
                     {
                         new Section { Title = "음성 채팅", Note = voiceNote, Items = voiceItems },
+                        new Section { Title = "전체 음성 채팅", Items = PieceVoiceItems() },
                         new Section { Title = "말하는 방식", Items = TalkItems() },
                         // R786: the others' voice volume is on the 볼륨 page only (it was on both, one value).
                         new Section { Title = "볼륨", Items = new Item[]

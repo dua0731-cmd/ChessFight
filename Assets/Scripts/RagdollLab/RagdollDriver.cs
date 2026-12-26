@@ -38,6 +38,7 @@ namespace ChessFight.RagdollLab
             Pawn.DisplayName = string.IsNullOrEmpty(name) ? "나" : name;
             Pawn.IsSelf = true;
             MatchNameplate.Attach(Pawn);
+            SpeakingPiece.Attach(Pawn, 0);
         }
 
         public float Stamina01 => Pawn.Stamina;

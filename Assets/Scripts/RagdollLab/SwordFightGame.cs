@@ -169,6 +169,7 @@ namespace ChessFight.RagdollLab
             pawn.IsSelf = id == LocalId;
             if (!bot) CourtAppearance.Bind(pawn, pawn.IsSelf, id);
             if (Match == null && !Automated) MatchNameplate.Attach(pawn, fighter);
+            if (!bot && !Automated) SpeakingPiece.Attach(pawn, id, fighter);
             if (id == LocalId && CameraRig != null) CameraRig.soloTarget = pawn;
             return fighter;
         }

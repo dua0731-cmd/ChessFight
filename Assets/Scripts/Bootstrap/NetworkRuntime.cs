@@ -61,6 +61,11 @@ namespace ChessFight.Game
         // The voice chat's sound and its match HUD (talkers top left, the P sheet).
         VoicePlayback speakers;
         VoiceHud voiceHud;
+        // R1193: what is said, over the pieces: my own words are read on this PC.
+        SpeechBubbles bubbles;
+        SpeechToText speech;
+        bool speechTried, speechTold;
+        ushort toldNumber;
         readonly List<(ulong id, VoiceChannel channel)> talkers = new List<(ulong id, VoiceChannel channel)>();
         readonly SheetData sheet = new SheetData();
 
@@ -201,6 +206,8 @@ namespace ChessFight.Game
                 var voiceHost = new GameObject("Voice");
                 voiceHost.transform.SetParent(transform, false);
                 speakers = voiceHost.AddComponent<VoicePlayback>();
+                speakers.PieceOf = id => id == Session.Self ? GameSettings.EchoKind : SpeakingPieces.Of(id)?.Kind ?? PieceKind.Pawn;
+                bubbles = voiceHost.AddComponent<SpeechBubbles>();
                 var hudHost = new GameObject("Voice HUD");
                 hudHost.transform.SetParent(transform, false);
                 voiceHud = hudHost.AddComponent<VoiceHud>();
@@ -422,6 +429,14 @@ namespace ChessFight.Game
             Voice = new SteamVoice(Session) { Muted = VoiceBoard.IsMuted };
             Voice.Sink = (id, pcm, bytes, gain) => { if (speakers != null) speakers.Push(id, pcm, bytes, gain); };
             Voice.Missed = (id, bytes) => { if (speakers != null) speakers.Missing(id, bytes); };
+            Voice.PieceSink = (id, pcm, bytes, gain) => { if (speakers != null) speakers.PushPiece(id, pcm, bytes, gain); };
+            Voice.PieceMissed = (id, bytes) => { if (speakers != null) speakers.PieceMissing(id, bytes); };
+            Voice.Mine = (pcm, bytes, gain, talking) =>
+            {
+                if (GameSettings.Bubbles) speech?.Hear(pcm, bytes, Voice.SampleRate, gain, talking, Time.realtimeSinceStartupAsDouble);
+            };
+            // Covered once more here: another player's game is not to be trusted with it.
+            Voice.Said = (id, number, last, shout, text) => { if (bubbles != null) bubbles.Say(id, number, last, shout, SpeechFilter.Cover(text)); };
             SettingsWindow.VoiceLevel = () => Voice != null ? Voice.MicLevel : 0f;
             SettingsWindow.VoiceProblem = () => Voice != null ? Voice.Problem : "";
         }
@@ -448,8 +463,14 @@ namespace ChessFight.Game
                 Voice.Picked = VoiceBoard.Picked;
                 Voice.Testing = SettingsWindow.VoicePageOpen;
                 Voice.Echo = SettingsWindow.VoiceEcho;
+                Voice.AllOn = GameSettings.VoiceAll;
+                Voice.Stage = SpeakingPieces.Any;
+                Voice.MatesAsPieces = GameSettings.MatesAsPieces;
+                Voice.EchoPiece = GameSettings.EchoPiece;
+                if (speakers != null) speakers.PieceVoice = GameSettings.PieceVoice;
                 Voice.Tick();
                 Voice.Talkers(talkers);
+                Words();
             }
             else talkers.Clear();
             VoiceBoard.Running = Voice != null && GameSettings.VoiceOn;
@@ -463,6 +484,42 @@ namespace ChessFight.Game
             VoiceBoard.SetTalking(talkers);
             if (speakers != null) speakers.Volume = GameSettings.Voice;
             if (Session.Match == 0) MatchPieces.Clear();
+        }
+
+        // R1193: my own talk into words, over my piece and to everyone who hears me here. The recogniser's files are beside the
+        // built game (SpeechReader); it is read in when pieces first stand somewhere, two seconds on a thread of its own.
+        void Words()
+        {
+            bool want = GameSettings.VoiceOn && GameSettings.Bubbles;
+            if (bubbles != null) bubbles.On = want;
+            if (want && !speechTried && SpeakingPieces.Any)
+            {
+                speechTried = true;
+                string folder = System.IO.Path.Combine(Application.streamingAssetsPath, "Speech");
+                if (SpeechReader.Present(folder))
+                {
+                    speech = new SpeechToText(folder, Loc.Lang == "ko" ? "ko" : Loc.Lang == "en" ? "en" : Loc.Lang.StartsWith("zh") ? "zh" : "auto");
+                    speech.Start();
+                }
+                else Debug.Log("[ChessFight] 말풍선: 음성 인식 파일이 없어 글자 없이 점 세 개만 보임 (" + folder + ")");
+            }
+            if (speech == null) return;
+            if (!speechTold && (speech.Ready || speech.Problem != ""))
+            {
+                speechTold = true;
+                if (speech.Ready) Debug.Log("[ChessFight] 말풍선: 음성 인식 준비됨");
+                else Debug.LogWarning("[ChessFight] 말풍선: 음성 인식을 켜지 못함 - " + speech.Problem);
+            }
+            speech.Tick(Time.realtimeSinceStartupAsDouble);
+            while (speech.Next(out var saying))
+            {
+                string text = SpeechFilter.Cover(SpeechFilter.Tidy(saying.Text));
+                // Nothing said in it (a cough, a key): nothing to end either.
+                if (!want || (text == "" && toldNumber != saying.Number)) continue;
+                toldNumber = saying.Number;
+                if (bubbles != null) bubbles.Say(Session.Self, saying.Number, saying.Last, saying.Shout, text);
+                Voice.Say(saying.Number, saying.Last, saying.Shout, text);
+            }
         }
 
         // The match sheet's two columns: my team (me, then my party, then the rest) and the other team.
@@ -580,6 +637,8 @@ namespace ChessFight.Game
             // The voice stops recording while Steam is still up.
             Voice?.Dispose();
             Voice = null;
+            speech?.Dispose();
+            speech = null;
             VoiceBoard.Running = false;
             SettingsWindow.VoiceLevel = null;
             SettingsWindow.VoiceProblem = null;

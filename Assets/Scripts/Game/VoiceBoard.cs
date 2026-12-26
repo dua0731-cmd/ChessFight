@@ -83,7 +83,11 @@ namespace ChessFight.Game
         public static readonly Color TeamColor = new Color(125 / 255f, 180 / 255f, 224 / 255f);
         public static readonly Color MutedColor = new Color(200 / 255f, 69 / 255f, 59 / 255f);
 
-        public static Color ColorOf(VoiceChannel channel) => channel == VoiceChannel.Party ? PartyColor : TeamColor;
+        // R1193: everybody else, who is heard through their piece.
+        public static readonly Color AllColor = new Color(236 / 255f, 200 / 255f, 118 / 255f);
+
+        public static Color ColorOf(VoiceChannel channel) =>
+            channel == VoiceChannel.Party ? PartyColor : channel == VoiceChannel.Team ? TeamColor : AllColor;
     }
 
     // Who has been promoted in the running match, and to what (R131, the match sheet's piece icons). The

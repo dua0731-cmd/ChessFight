@@ -868,6 +868,21 @@ Esc 메뉴에서 튜토리얼을 건너뛸 수 있습니다	You can skip the tut
 쓸 수 없는 말	Not allowed	不可使用的词语	Запрещено
 # ===== settings window rows (R749): SettingsWindow item names, descriptions, options and notes; GameSettings key, display, frame, quality and monitor names
 Steam 연결 시 사용 가능	Available when connected to Steam	连接 Steam 后可用	Доступно при подключении к Steam
+전체 음성 채팅	Whole-match voice chat	全场语音聊天	Общий голосовой чат
+경기 중인 모두와 이야기합니다. 상대편에게는 내 목소리가 기물 목소리로 바뀌어 들리고, 파티와 팀에게는 원래 목소리로 들립니다.	Talk with everyone in the match. Opponents hear your piece's voice instead of yours; your party and team hear your real voice.	与比赛中的所有人交谈。对手听到的是棋子的声音，小队和队伍听到的是你的原声。	Разговор со всеми в матче. Соперники слышат голос вашей фигуры, а группа и команда — ваш настоящий голос.
+기물 목소리	Piece voice	棋子的声音	Голос фигур
+감정 옹알이	Babble	咿呀细语	Лепет
+체스 톡톡	Chess taps	棋子轻敲	Стук фигур
+다른 플레이어의 기물이 내는 목소리를 선택합니다. 내 화면에서만 바뀝니다.	Choose how the other players' pieces sound. Only changes for you.	选择其他玩家棋子发出的声音。仅在你这边改变。	Выберите, как звучат фигуры других игроков. Меняется только у вас.
+우리 편도 기물 목소리로 듣기	Hear teammates as pieces too	队友也用棋子的声音	Слышать своих тоже как фигуры
+켜면 파티와 팀의 목소리도 기물 목소리로 들립니다.	Your party and team are also heard with their pieces' voices.	开启后，小队和队伍的声音也会变成棋子的声音。	Группа и команда тоже будут звучать голосами своих фигур.
+말풍선	Speech bubbles	对话气泡	Реплики
+말한 내용을 기물 머리 위에 말풍선으로 표시합니다. 욕은 체스 기물 그림으로 가려집니다. 끄면 내가 한 말도 글자로 보내지 않습니다.	Shows what is said in a bubble over the piece. Swearing is covered with small chess pieces. When off, your own words are not sent as text either.	在棋子头顶以气泡显示所说的话。脏话会用棋子图案遮住。关闭后，你说的话也不会以文字发送。	Показывает сказанное в облачке над фигурой. Ругань закрывается фигурками. Если выключено, ваши слова тоже не отправляются текстом.
+들어 보기 목소리	Listen as	试听的声音	Голос при прослушивании
+원래 목소리	Your own voice	原声	Свой голос
+"들어 보기"를 눌렀을 때 내 목소리를 어떤 소리로 들을지 선택합니다.	Choose how "Listen" plays your voice.	选择"试听"时播放的声音。	Выберите, как звучит ваш голос при прослушивании.
+들어 볼 기물	Piece to listen to	试听的棋子	Фигура для прослушивания
+"들어 보기"에서 내 목소리를 낼 기물을 선택합니다.	Choose the piece that speaks for you in "Listen".	选择在"试听"中替你发声的棋子。	Выберите фигуру, которая говорит за вас при прослушивании.
 파티와 팀에서 Steam 음성 사용	Steam voice for party and team	小队和队伍使用 Steam 语音	Голос Steam для группы и команды
 음성 채팅을 켜거나 끕니다.	Turns voice chat on or off.	开启或关闭语音聊天。	Включает или выключает голосовой чат.
 파티 음성 자동 참여	Join party voice automatically	自动加入小队语音	Автовход в голос группы

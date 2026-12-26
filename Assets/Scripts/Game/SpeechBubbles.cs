@@ -1,0 +1,387 @@
+using System.Collections.Generic;
+using System.Text;
+using ChessFight.Network;
+using UnityEngine;
+
+namespace ChessFight.Game
+{
+    // R1193 (user 12-24: "사람들이 말을 하면 그게 말풍선으로 뜨고", 12-26: "말풍선도 같이 해"): what somebody says, in a bubble over
+    // their piece (SpeakingPieces). The words come from the speaker's own PC with the swears covered (SteamVoice.Said, my
+    // own from SpeechToText); a covered swear is a few small red pieces. Somebody who talks and has no words yet has "…".
+    // Drawn as the name tags are (MatchNameplate): OnGUI, under every panel, none behind a wall.
+    [DisallowMultipleComponent]
+    public sealed class SpeechBubbles : MonoBehaviour
+    {
+        static readonly Color Ink = new Color32(29, 21, 48, 255), Paper = new Color32(255, 253, 246, 255), Hot = new Color32(226, 59, 46, 255);
+        // Full size to Near metres, Small of it from Far on; gone beyond Gone. My own is Mine of it: it stands before my eyes.
+        const float Near = 8f, Far = 24f, Small = .55f, Gone = 45f, Mine = .62f;
+        // Letters in one line, about.
+        const float LineLetters = 11f;
+        const float FadeOut = .25f, Pop = .2f, DotsAfter = .25f;
+
+        public bool On { get; set; } = true;
+
+        sealed class Bubble
+        {
+            public ulong Id;
+            public ushort Number;
+            public string Text = "";
+            public bool Shout, Dots;
+            public float Born, Changed, Ends, Talks;
+            public readonly List<Part> Parts = new List<Part>();
+            public string Laid;
+            public int LaidSize;
+            public float Width, Height;
+            public Font Font;
+        }
+
+        struct Part { public string Text; public int Sign; public float X, Y, W; }
+
+        readonly Dictionary<ulong, Bubble> bubbles = new Dictionary<ulong, Bubble>();
+        readonly List<(Bubble bubble, ISpeakingPiece piece, Vector3 at, float far)> shown = new List<(Bubble, ISpeakingPiece, Vector3, float)>();
+        readonly List<Rect> taken = new List<Rect>();
+        readonly GUIContent content = new GUIContent();
+        readonly StringBuilder run = new StringBuilder();
+        GUIStyle lettering;
+        static Texture2D tail;
+        static readonly Texture2D[] signs = new Texture2D[6], bursts = new Texture2D[4];
+        static readonly float[] BurstShapes = { 1.3f, 2f, 3f, 4.4f };
+
+        void Awake() => useGUILayout = false;
+
+        // Words for the bubble of `id`: a new utterance starts it anew, the same one goes on in it.
+        public void Say(ulong id, ushort number, bool last, bool shout, string text)
+        {
+            float now = Time.unscaledTime;
+            text = BubbleWire.Clean(text);
+            if (!bubbles.TryGetValue(id, out var b)) bubbles[id] = b = new Bubble { Id = id };
+            bool fresh = b.Number != number || b.Text == "" || Over(b, now);
+            if (fresh && text == "") return;
+            if (fresh) { b.Born = now; b.Shout = false; }
+            b.Number = number;
+            if (text != "") b.Text = text;
+            b.Shout |= shout;
+            b.Changed = now;
+            // Time to read it, once it is all there; and if the end never comes.
+            b.Ends = now + (last ? Mathf.Min(4.5f, 1.5f + .07f * b.Text.Length) : 4f);
+        }
+
+        public void Clear() => bubbles.Clear();
+
+        static bool Over(Bubble b, float now) => now > b.Ends + FadeOut;
+
+        void OnGUI()
+        {
+            if (Event.current.type != EventType.Repaint || !On) return;
+            if (!SpeakingPieces.Any) { if (bubbles.Count > 0) bubbles.Clear(); return; }
+            if (SettingsWindow.IsOpen || LoadingScreenView.Showing) return;
+            var camera = Camera.main;
+            if (camera == null) return;
+            float now = Time.unscaledTime;
+            shown.Clear();
+            foreach (var piece in SpeakingPieces.All)
+            {
+                if (!piece.Shown) continue;
+                ulong id = piece.Self ? VoiceBoard.Self : piece.Id;
+                bool talks = VoiceBoard.IsTalking(id, out _);
+                if (!bubbles.TryGetValue(id, out var b))
+                {
+                    if (!talks) continue;
+                    bubbles[id] = b = new Bubble { Id = id };
+                }
+                b.Talks = talks ? b.Talks + Time.unscaledDeltaTime : 0f;
+                if (b.Text != "" && Over(b, now)) b.Text = "";
+                if (b.Text == "")
+                {
+                    if (b.Talks < DotsAfter) { b.Dots = false; continue; }
+                    if (!b.Dots) { b.Dots = true; b.Born = now; }
+                }
+                float far = Vector3.Distance(camera.transform.position, piece.Head);
+                if (far > Gone || !piece.OnScreen(camera, out var at)) continue;
+                shown.Add((b, piece, at, far));
+            }
+            if (shown.Count == 0) return;
+            // The nearest takes its place first and is drawn last.
+            shown.Sort((x, y) => x.far.CompareTo(y.far));
+            int depth = GUI.depth;
+            var matrix = GUI.matrix;
+            var color = GUI.color;
+            GUI.depth = 90;
+            GUI.color = Color.white;
+            float ui = Mathf.Clamp(Screen.height / 900f, .8f, 2.4f);
+            taken.Clear();
+            for (int i = 0; i < shown.Count; i++) taken.Add(Room(shown[i].bubble, shown[i].piece, shown[i].at, shown[i].far, ui));
+            for (int i = shown.Count - 1; i >= 0; i--) Draw(shown[i].bubble, shown[i].piece, shown[i].at, taken[i], ui, now);
+            GUI.matrix = matrix;
+            GUI.color = color;
+            GUI.depth = depth;
+        }
+
+        static float Size(Bubble b, ISpeakingPiece piece, float far) =>
+            (piece.Self ? Mine : Mathf.Lerp(1f, Small, Mathf.InverseLerp(Near, Far, far))) * (b.Shout ? 1.15f : 1f);
+
+        // Where the bubble's box goes (screen pixels, y down): over the head, over whoever is nearer, inside the screen.
+        Rect Room(Bubble b, ISpeakingPiece piece, Vector3 at, float far, float ui)
+        {
+            int size = Mathf.RoundToInt(30 * ui);
+            Lay(b, size);
+            float k = Size(b, piece, far), w = b.Width * k, h = b.Height * k, edge = size * .25f;
+            // Above the name tag, which stands on the same point.
+            float bottom = Screen.height - at.y - (piece.Self && !GameSettings.ShowMyName ? 2f : 27f * Mathf.Clamp(Screen.height / 900f, .8f, 1.6f)) - size * .55f * k;
+            var box = new Rect(Mathf.Clamp(at.x - w / 2, edge, Mathf.Max(edge, Screen.width - w - edge)), bottom - h, w, h);
+            for (int round = 0; round < taken.Count; round++)
+                foreach (var other in taken)
+                    if (box.Overlaps(other)) box.y = other.y - h - edge * .5f;
+            box.y = Mathf.Max(edge, box.y);
+            return box;
+        }
+
+        void Draw(Bubble b, ISpeakingPiece piece, Vector3 at, Rect box, float ui, float now)
+        {
+            int size = Mathf.RoundToInt(30 * ui);
+            float age = now - b.Born, k = box.width / b.Width;
+            float alpha = b.Text == "" ? 1f : 1f - Mathf.Clamp01((now - b.Ends) / FadeOut);
+            if (piece.Self) alpha *= .9f;
+            if (alpha <= 0f) return;
+            float pop = age < Pop ? 1f + .16f * Mathf.Sin(Mathf.PI * age / Pop) - (1f - age / Pop) * .45f : 1f;
+            float shake = b.Shout && !GameSettings.ReduceShake ? Mathf.Sin(now * 34f) * Mathf.Max(0f, 1f - age / 1.1f) * 1.3f : 0f;
+            // Drawn around the box's lower middle, one unit a pixel of the full size.
+            var foot = new Vector2(box.center.x, box.yMax);
+            GUI.matrix = Matrix4x4.TRS(foot, Quaternion.Euler(0, 0, shake), new Vector3(k * pop, k * pop, 1f));
+            float w = b.Width, h = b.Height, line = Mathf.Max(2f, size * .1f);
+            var body = new Rect(-w / 2, -h, w, h);
+            float tx = Mathf.Clamp((at.x - foot.x) / k, -w / 2 + size * .7f, w / 2 - size * .7f), drop = size * .55f, wide = size * .62f;
+            if (w < size * 1.4f) tx = 0f;
+            Color ink = Fade(Ink, alpha), paper = Fade(Paper, alpha);
+            if (b.Shout && b.Text != "")
+            {
+                float out1 = size * .42f;
+                GUI.DrawTexture(new Rect(tx - wide * .6f, -line, wide * 1.2f, drop + line), Tail(), ScaleMode.StretchToFill, true, 0, ink, 0, 0);
+                GUI.DrawTexture(new Rect(body.x - out1, body.y - out1, w + 2 * out1, h + 2 * out1), Burst(w / Mathf.Max(1f, h)), ScaleMode.StretchToFill, true, 0, Fade(Color.white, alpha), 0, 0);
+            }
+            else
+            {
+                float round = Mathf.Min(h * .5f, size * .8f);
+                Box(new Rect(body.x - line, body.y - line + size * .12f, w + 2 * line, h + 2 * line), new Color(0, 0, 0, .22f * alpha), round + line);
+                GUI.DrawTexture(new Rect(tx - wide / 2, -line, wide, drop + line), Tail(), ScaleMode.StretchToFill, true, 0, ink, 0, 0);
+                Box(new Rect(body.x - line, body.y - line, w + 2 * line, h + 2 * line), ink, round + line);
+                Box(body, paper, round);
+                GUI.DrawTexture(new Rect(tx - wide / 2 + line * 1.3f, -line * .6f, wide - line * 2.6f, drop - line * 1.5f), Tail(), ScaleMode.StretchToFill, true, 0, paper, 0, 0);
+            }
+            if (b.Text == "")
+            {
+                float dot = size * .24f;
+                for (int i = 0; i < 3; i++)
+                {
+                    float up = Mathf.Max(0f, Mathf.Sin(now * 7f - i * .9f)) * size * .16f;
+                    Box(new Rect((i - 1) * size * .42f - dot / 2, -h / 2 - dot / 2 - up, dot, dot), ink, dot / 2);
+                }
+                return;
+            }
+            lettering.font = b.Font;
+            lettering.fontStyle = b.Font == RuntimePanels.DisplayFont ? FontStyle.Normal : FontStyle.Bold;
+            lettering.fontSize = size;
+            lettering.normal.textColor = ink;
+            foreach (var part in b.Parts)
+            {
+                float x = -w / 2 + part.X, y = -h + part.Y;
+                if (part.Sign >= 0)
+                    GUI.DrawTexture(new Rect(x, y - size * .08f, part.W, size * 1.05f), Sign(part.Sign), ScaleMode.ScaleToFit, true, 0, Fade(Hot, alpha), 0, 0);
+                else
+                {
+                    content.text = part.Text;
+                    lettering.Draw(new Rect(x, y - size * .1f, part.W + size, size * 1.2f), content, false, false, false, false);
+                }
+            }
+        }
+
+        static Color Fade(Color c, float alpha) { c.a *= alpha; return c; }
+        static void Box(Rect r, Color c, float round) => GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, c, 0, round);
+
+        // Words into lines, the covered swears as signs.
+        void Lay(Bubble b, int size)
+        {
+            string text = b.Text == "" ? "…" : b.Text;
+            if (b.Laid == text + (b.Shout ? "!" : "") && b.LaidSize == size) return;
+            b.Laid = text + (b.Shout ? "!" : "");
+            b.LaidSize = size;
+            b.Parts.Clear();
+            if (lettering == null)
+                lettering = new GUIStyle { alignment = TextAnchor.MiddleLeft, richText = false, wordWrap = false, clipping = TextClipping.Overflow };
+            float padX = size * (b.Shout ? .7f : .55f), padY = size * (b.Shout ? .5f : .34f);
+            if (b.Text == "") { b.Width = size * 1.9f; b.Height = size * 1.15f; return; }
+            run.Clear();
+            foreach (char c in text) if (SpeechFilter.Pieces.IndexOf(c) < 0) run.Append(c);
+            b.Font = RuntimePanels.DisplayFont != null && DisplayGlyphs.Covers(run.ToString()) ? RuntimePanels.DisplayFont : RuntimePanels.KoreanFont;
+            lettering.font = b.Font;
+            lettering.fontStyle = b.Font == RuntimePanels.DisplayFont ? FontStyle.Normal : FontStyle.Bold;
+            lettering.fontSize = size;
+            float most = size * LineLetters, space = size * .3f, x = 0f, y = 0f, widest = 0f, high = size * 1.18f;
+            int from = 0;   // the first part of this line
+            void Close()
+            {
+                widest = Mathf.Max(widest, x);
+                lines.Add((from, b.Parts.Count, x));
+                from = b.Parts.Count;
+                x = 0f;
+                y += high;
+            }
+            lines.Clear();
+            foreach (string word in text.Split(' '))
+            {
+                if (word.Length == 0) continue;
+                int first = b.Parts.Count;
+                float w = 0f;
+                run.Clear();
+                void Flush()
+                {
+                    if (run.Length == 0) return;
+                    content.text = run.ToString();
+                    float wide = lettering.CalcSize(content).x;
+                    b.Parts.Add(new Part { Text = content.text, Sign = -1, X = w, Y = y, W = wide });
+                    w += wide;
+                    run.Clear();
+                }
+                foreach (char c in word)
+                {
+                    int sign = SpeechFilter.Pieces.IndexOf(c);
+                    if (sign < 0) { run.Append(c); continue; }
+                    Flush();
+                    b.Parts.Add(new Part { Sign = sign, X = w, Y = y, W = size * .66f });
+                    w += size * .72f;
+                }
+                Flush();
+                float start = x > 0f ? x + space : 0f;
+                if (x > 0f && start + w > most)
+                {
+                    // It does not fit: the line ends before it.
+                    int count = b.Parts.Count - first;
+                    var moved = b.Parts.GetRange(first, count);
+                    b.Parts.RemoveRange(first, count);
+                    Close();
+                    b.Parts.AddRange(moved);
+                    start = 0f;
+                }
+                for (int i = b.Parts.Count - 1, n = b.Parts.Count - from; n > 0 && i >= first; i--, n--)
+                {
+                    var p = b.Parts[i];
+                    p.X += start;
+                    p.Y = y;
+                    b.Parts[i] = p;
+                }
+                x = start + w;
+            }
+            if (b.Parts.Count > from) Close();
+            foreach (var l in lines)
+                for (int i = l.from; i < l.to; i++)
+                {
+                    var p = b.Parts[i];
+                    p.X += padX + (widest - l.width) / 2;
+                    p.Y += padY;
+                    b.Parts[i] = p;
+                }
+            b.Width = Mathf.Max(size * 1.9f, widest + 2 * padX);
+            if (widest + 2 * padX < b.Width)
+                for (int i = 0; i < b.Parts.Count; i++) { var p = b.Parts[i]; p.X += (b.Width - widest - 2 * padX) / 2; b.Parts[i] = p; }
+            b.Height = lines.Count * high + 2 * padY - size * .1f;
+        }
+
+        readonly List<(int from, int to, float width)> lines = new List<(int, int, float)>();
+
+        // ---------- shapes ----------
+
+        static Texture2D Tail()
+        {
+            if (tail != null) return tail;
+            const int N = 64;
+            tail = Blank(N, N);
+            for (int y = 0; y < N; y++)
+                for (int x = 0; x < N; x++)
+                {
+                    // Wide at the top, bent to its point.
+                    float t = (y + .5f) / N, half = .5f * Mathf.Pow(t, 1.35f);
+                    float d = (half - Mathf.Abs((x + .5f) / N - .5f)) * N;
+                    tail.SetPixel(x, y, new Color(1, 1, 1, Mathf.Clamp01(d + .5f)));
+                }
+            tail.Apply();
+            return tail;
+        }
+
+        // The six pieces a swear is drawn with, in SpeechFilter.Pieces' order.
+        static Texture2D Sign(int i)
+        {
+            if (signs[i] != null) return signs[i];
+            var shape = i == 0 ? ChessOutlines.Pawn : i == 1 ? ChessOutlines.Knight : i == 2 ? ChessOutlines.Rook
+                      : i == 3 ? ChessOutlines.Bishop : i == 4 ? ChessOutlines.Queen : ChessOutlines.King;
+            const int W = 52, H = 80;
+            var t = Blank(W, H);
+            for (int y = 0; y < H; y++)
+                for (int x = 0; x < W; x++)
+                {
+                    int inside = 0;
+                    for (int s = 0; s < 4; s++)
+                    {
+                        // The outlines are 100 wide, 196 high, y down; made broader here, to read small.
+                        var p = new Vector2((x + .25f + .5f * (s & 1)) / W * 100f, 200f - (y + .25f + .5f * (s >> 1)) / H * 200f);
+                        bool hit = Inside(shape, p);
+                        if (i == 0) hit |= (p - new Vector2(ChessOutlines.PawnHead.x, ChessOutlines.PawnHead.y)).magnitude <= ChessOutlines.PawnHead.z;
+                        if (i == 4) foreach (var ball in ChessOutlines.QueenBalls) hit |= (p - new Vector2(ball.x, ball.y)).magnitude <= ball.z;
+                        if (hit) inside++;
+                    }
+                    t.SetPixel(x, y, new Color(1, 1, 1, inside / 4f));
+                }
+            t.Apply();
+            return signs[i] = t;
+        }
+
+        static bool Inside(Vector2[] shape, Vector2 p)
+        {
+            bool inside = false;
+            for (int i = 0, j = shape.Length - 1; i < shape.Length; j = i++)
+                if ((shape[i].y > p.y) != (shape[j].y > p.y) && p.x < (shape[j].x - shape[i].x) * (p.y - shape[i].y) / (shape[j].y - shape[i].y) + shape[i].x)
+                    inside = !inside;
+            return inside;
+        }
+
+        // The jagged box of a shout, for a few shapes of it (made once each; a little stretched in between).
+        static Texture2D Burst(float shape)
+        {
+            int best = 0;
+            for (int i = 1; i < BurstShapes.Length; i++) if (Mathf.Abs(BurstShapes[i] - shape) < Mathf.Abs(BurstShapes[best] - shape)) best = i;
+            if (bursts[best] != null) return bursts[best];
+            const int W = 320;
+            int H = Mathf.RoundToInt(W / BurstShapes[best]);
+            H = Mathf.Max(H, 72);
+            const int Points = 44;
+            var points = new Vector2[Points];
+            for (int i = 0; i < Points; i++)
+            {
+                float a = i * Mathf.PI * 2f / Points, c = Mathf.Cos(a), s = Mathf.Sin(a);
+                float r = Mathf.Pow(Mathf.Pow(Mathf.Abs(c), 3.2f) + Mathf.Pow(Mathf.Abs(s), 3.2f), -1f / 3.2f);
+                float spike = i % 2 != 0 ? 0f : 13f + 7f * Mathf.Repeat(Mathf.Sin((i + 3) * 127.1f) * 43758.5f, 1f);
+                points[i] = new Vector2(W / 2f + c * r * (W / 2f - 24f) + c * spike, H / 2f + s * r * (H / 2f - 24f) + s * spike);
+            }
+            var t = Blank(W, H);
+            for (int y = 0; y < H; y++)
+                for (int x = 0; x < W; x++)
+                {
+                    var p = new Vector2(x + .5f, y + .5f);
+                    float near = float.MaxValue;
+                    for (int i = 0, j = Points - 1; i < Points; j = i++)
+                    {
+                        Vector2 e = points[i] - points[j], q = p - points[j];
+                        near = Mathf.Min(near, (q - e * Mathf.Clamp01(Vector2.Dot(q, e) / e.sqrMagnitude)).sqrMagnitude);
+                    }
+                    float d = Mathf.Sqrt(near) * (Inside(points, p) ? 1f : -1f);
+                    var color = Color.Lerp(Ink, Paper, Mathf.Clamp01(d - 5.5f));
+                    color.a = Mathf.Clamp01(d + .5f);
+                    t.SetPixel(x, y, color);
+                }
+            t.Apply();
+            return bursts[best] = t;
+        }
+
+        static Texture2D Blank(int w, int h) =>
+            new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, hideFlags = HideFlags.HideAndDontSave };
+    }
+}

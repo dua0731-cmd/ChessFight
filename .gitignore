@@ -224,3 +224,7 @@ people_runs*.jsonl*
 /ArtSource/PawnRush/RoyalMenagerieModels/stills/lighten/
 /ArtSource/PawnRush/Royal*/stills/zones/*.svg
 /ArtSource/PawnRush/Royal*/stills/lod/lod_report.txt
+
+# R1193: the speech bubbles' recogniser (240 MB, SpeechReader.cs): copied into a finished build's StreamingAssets/Speech, never committed
+/Assets/StreamingAssets/Speech/
+/Assets/StreamingAssets/Speech.meta
