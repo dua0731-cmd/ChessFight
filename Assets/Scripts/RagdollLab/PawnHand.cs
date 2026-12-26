@@ -81,7 +81,7 @@ namespace ChessFight.RagdollLab
                     joint.breakTorque = limit;
                 }
                 // Tell the victim who has them and by which body, so a thrash can be aimed at the grip.
-                if (onPawn) victim.NotifyHeld(owner, HeldCollider);
+                if (onPawn) victim.NotifyHeld(owner, owner.HeldPart(this));
                 return;
             }
             if (regrabCooldown > 0f) return;

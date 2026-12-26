@@ -2081,7 +2081,8 @@ namespace ChessFight.RagdollLab
 
         /// <summary>
         /// R1006: how long this pawn has had a hand on <paramref name="victim"/>, in seconds; -1 when it has none.
-        /// The youngest grip counts: a second hand that just closed is still part of the same grab.
+        /// The first hand counts: a second one that closes later is part of the same grab. (The youngest did until 12-26: a captor whose other
+        /// hand came in half a second behind the first lost its hold to the hand of the one it held, as if the two had grabbed at once.)
         /// </summary>
         public float GripAgeOn(RagdollPawn victim)
         {
@@ -2091,7 +2092,7 @@ namespace ChessFight.RagdollLab
             {
                 if (hand == null || !hand.IsHolding || hand.HeldCollider == null || !victim.Owns(hand.HeldCollider)) continue;
                 float a = Mathf.Max(0f, Time.fixedTime - hand.AttachedAt);
-                if (age < 0f || a < age) age = a;
+                if (age < 0f || (PoseOverride == null ? a > age : a < age)) age = a;   // (Sword Fight is locked: the youngest there, as ever)
             }
             return age;
         }

@@ -14,6 +14,7 @@ namespace ChessFight.RagdollLab
     ///   by the waist    at a walk it stays on its feet, also when it is let go of
     ///   by the head     taken in a leap it is bent down and goes over, and let go of it falls just so
     ///   over            it gets up again when it steps along with the hand; and what throws the hand off it (a pad, a skill) does not floor it
+    ///   a click         throws the body that is held, also when the captor's other hand lies on a hand of it
     /// And one that poses its own body (Sword Fight, PoseOverride) holds and is held as it was before all this. The grip is set by what is drawn,
     /// so frames are the game's own here too. Run alone: RagdollLab.exe -batchmode -nographics -ragdollAutoTest r.txt -ragdollOnly GrabHold
     /// </summary>
@@ -27,6 +28,7 @@ namespace ChessFight.RagdollLab
             public bool captorSprints, captorLeaps, heldSprints, heldLeaps, fromAbove, kerb, thrown, sword;
             public bool grips, head, runs, over, up, let;         // it had hold; by the head; the held one sprinted in it; went over; was on its feet at the end; is down after it is let go of
             public float speed, tilt, gap, rise;                  // m/s that the held one is dragged; degrees; m from the mitten to the grip, on average; m that it is higher up at the end
+            public float whip, shake;                             // m/s by one click: of the hand that the captor's other one lies on; of the whole body
         }
 
         static readonly (PieceKind captor, PieceKind held)[] HoldPairs =
@@ -38,6 +40,7 @@ namespace ChessFight.RagdollLab
         const float HoldLong = 2.4f, HoldFrom = 1f, HoldOver = 60f, HoldGap = 0.07f;       // s; s; degrees; m from the mitten to the grip in any pair: one that goes over to another place takes a moment
         const float HoldLeapFrom = 1.7f;                                                   // m away from which a captor leaps at the other's head
         const float HoldKerbFrom = 1.2f, HoldKerbHigh = 0.24f;                             // m behind the captor; m
+        const float HoldWhip = 12f;                                                        // m/s: 7 at the most, and 17 to 30 with the whole throw in that hand
         static readonly Vector3 HoldLane = new Vector3(200f, 0f, 200f);
 
         IEnumerator GrabHold()
@@ -114,6 +117,23 @@ namespace ChessFight.RagdollLab
             Report("붙잡기, 넘어진 채 잡혀 있어도 발판이나 스킬이 손을 떨쳐 내면 쓰러지지 않음", thrown.over && !thrown.let && thrown.up,
                 $"넘어짐 {thrown.over}, 떨쳐 낸 뒤 쓰러짐 {thrown.let}, 서 있음 {thrown.up}");
 
+            int onHand = 0;
+            float whips = 0f, throws = 9f;
+            foreach (var (a, b) in HoldPairs)
+            {
+                foreach (bool left in new[] { true, false })
+                {
+                    var click = new HoldPlay();
+                    yield return GrabHoldClick(a, b, left, click);
+                    if (!click.grips) continue;   // (it came down elsewhere)
+                    onHand++;
+                    whips = Mathf.Max(whips, click.whip);
+                    throws = Mathf.Min(throws, click.shake);
+                }
+            }
+            Report("붙잡기, 다른 손이 상대의 손에 얹혀 있어도 버둥대는 힘은 붙잡힌 몸에 실림", onHand >= 2 * n - 2 && whips < HoldWhip,
+                $"상대의 손에 얹힌 짝 {onHand}/{2 * n}, 그 손이 가장 빠를 때 {whips:F1} m/s, 몸이 가장 덜 흔들린 짝 {throws:F2} m/s");
+
             var sword = new HoldPlay { held = 1f, heldSprints = true, sword = true };
             yield return GrabHoldPlay(PieceKind.Knight, PieceKind.Queen, sword);
             Report("붙잡기, 검술 대결은 전과 같음", sword.grips && sword.gap < 0f && !sword.runs && !sword.let,
@@ -121,6 +141,51 @@ namespace ChessFight.RagdollLab
             Destroy(floor);
             Time.captureFramerate = 0;
             Time.timeScale = speed;
+        }
+
+        /// <summary>
+        /// One hand of the captor has the body, the other one came down on a hand of the held one, as it often does when the two meet at an angle
+        /// (with 18 of 100 clicks in the matches of 12-26). A click throws what is held, and that is the body: m/s that the hand on which the other
+        /// one lies flies at, seen from its own chest, and that the body gets.
+        /// </summary>
+        IEnumerator GrabHoldClick(PieceKind a, PieceKind b, bool left, HoldPlay play)
+        {
+            var captor = SpawnRush(HoldLane, Vector3.forward, "hold-captor");
+            var other = SpawnRush(HoldLane + Vector3.forward * 0.95f, Vector3.back, "hold-held");
+            captor.Team = Teams.White;
+            other.Team = Teams.Black;
+            captor.SetPiece(a);
+            other.SetPiece(b);
+            PawnHand has = left ? captor.handL : captor.handR, lies = left ? captor.handR : captor.handL, hand = null;
+            yield return Sim(0.8f);
+            for (int i = 0; i < 400 && captor.GripAgeOn(other) < 0f; i++)
+            {
+                lies.Release(0.3f);   // the other one takes hold first, and carries it
+                yield return Sim(Dt, () => Drive(captor, Vector3.forward * 0.4f, grab: true));
+            }
+            yield return Sim(0.45f, () => Drive(captor, Vector3.zero, grab: true));
+
+            lies.Release();
+            for (int i = 0; i < 60 && !lies.IsHolding; i++)
+            {
+                hand = (other.handL.Center - lies.Center).sqrMagnitude < (other.handR.Center - lies.Center).sqrMagnitude ? other.handL : other.handR;
+                hand.body.position += lies.Center - hand.Center;
+                yield return Sim(Dt, () => Drive(captor, Vector3.zero, grab: true));
+            }
+            yield return Sim(0.3f, () => Drive(captor, Vector3.zero, grab: true));
+            play.grips = hand != null && lies.HeldBody == hand.body && has.Pivots;
+            Rigidbody chest = other.bodies[(int)BodyId.Chest];
+            Vector3 was = ComVelocity(other);
+            bool clicked = false;
+            yield return Sim(0.06f, () =>
+            {
+                Drive(captor, Vector3.zero, grab: true);
+                Drive(other, Vector3.zero, shove: !clicked);
+                clicked = true;
+                if (hand != null) play.whip = Mathf.Max(play.whip, (hand.body.linearVelocity - chest.linearVelocity).magnitude);
+                play.shake = Mathf.Max(play.shake, (ComVelocity(other) - was).magnitude);
+            });
+            yield return Clear();
         }
 
         IEnumerator GrabHoldPlay(PieceKind a, PieceKind b, HoldPlay play)

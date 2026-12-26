@@ -51,6 +51,7 @@ namespace ChessFight.RagdollLab
         /// R1006 (사용자 12-04 "먼저 잡은 사람만"): a grab is one way. Two Pawn Rush pawns of opposite teams, face to face:
         ///   first grab wins      A takes hold of B; 0.6 s later B reaches for A too - B never holds A, A keeps B
         ///   both at once         both reach from the start - they clash (both bounce), and at no step do both hold each other
+        ///   the other hand late  A holds B with one hand and its other one closes later, while B reaches for A: A was first and keeps B
         /// Run alone: RagdollLab.exe -batchmode -nographics -ragdollAutoTest r.txt -ragdollOnly GrabFirst
         /// </summary>
         IEnumerator GrabFirst()
@@ -104,6 +105,39 @@ namespace ChessFight.RagdollLab
                 int clashes = a.GrabClashes;
                 Report("동시에 잡으면 둘 다 튕김", clashes > 0 && b.GrabClashes == clashes && !mutual,
                     $"맞잡기 A {a.GrabClashes} · B {b.GrabClashes} (첫 {firstClash:F2} s), 서로 잡음 {mutual}, 처음 잡음 A→B {firstAB:F2} · B→A {firstBA:F2} s, 손 뻗음 A {reachA:F2} · B {reachB:F2} s");
+                Drive(a, Vector3.zero);
+                Drive(b, Vector3.zero);
+                yield return Clear();
+            }
+            {
+                var a = SpawnRush(new Vector3(-8f, 0f, 3f), Vector3.forward, "first");
+                var b = SpawnRush(new Vector3(-8f, 0f, 3.75f), Vector3.back, "late");
+                a.Team = Teams.White;
+                b.Team = Teams.Black;
+                yield return Sim(0.8f);
+                Drive(a, Vector3.forward * 0.25f, grab: true);
+                yield return Sim(0.6f);
+                bool aHeldB = a.GripAgeOn(b) >= 0f, open = false;
+                Drive(b, Vector3.back * 0.25f, grab: true);
+                int closed = 0, step = 0;
+                float aKept = 0f;
+                yield return Sim(2f, () =>
+                {
+                    if (a.GripAgeOn(b) >= 0f) aKept += Dt;
+                    // One hand lets go and closes again a moment later: the other one has had hold for longer than grabClashWindow by then.
+                    if (step++ % 60 == 0 && a.handL.IsHolding && a.handR.IsHolding)
+                    {
+                        (a.handL.Pivots ? a.handR : a.handL).Release(0.25f);
+                        open = true;
+                    }
+                    else if (open && a.handL.IsHolding && a.handR.IsHolding)
+                    {
+                        closed++;
+                        open = false;
+                    }
+                });
+                Report("한 손이 늦게 닿아도 먼저 잡은 쪽이 놓치지 않음", aHeldB && closed >= 2 && b.GrabClashes == 0 && aKept > 1.9f,
+                    $"A가 먼저 잡음 {aHeldB}, 늦게 닿은 손 {closed}번, 맞잡기 {b.GrabClashes}, A가 쥔 시간 {aKept:F2}/2 s");
                 Drive(a, Vector3.zero);
                 Drive(b, Vector3.zero);
                 yield return Clear();
