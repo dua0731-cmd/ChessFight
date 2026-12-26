@@ -125,7 +125,7 @@ namespace ChessFight.RagdollLab
                 // An unclimbable wall or railing cannot be gripped either, or a hang-and-vault would climb it.
                 if (IsEnvironment(col) && NoClimbSurface.Blocks(col)) continue;
                 Vector3 point = col.ClosestPoint(center);
-                if (rising && IsEnvironment(col) && !IsLedge(col, point)) continue;
+                if (IsEnvironment(col) && (rising && !IsLedge(col, point) || owner.OwnFloor(col, point, center))) continue;
                 float d = Vector3.Distance(point, center) - radius;
                 if (d >= best) continue;
                 best = d;

@@ -15,6 +15,7 @@ namespace ChessFight.RagdollLab
     ///   by the head     taken in a leap it is bent down and goes over, and let go of it falls just so
     ///   over            it gets up again when it steps along with the hand; and what throws the hand off it (a pad, a skill) does not floor it
     ///   a click         throws the body that is held, also when the captor's other hand lies on a hand of it
+    ///   the floor       that it lies on is nothing to hold on to: with the grab key down it is dragged along all the same, and gets up when it is let go of
     /// And one that poses its own body (Sword Fight, PoseOverride) holds and is held as it was before all this. The grip is set by what is drawn,
     /// so frames are the game's own here too. Run alone: RagdollLab.exe -batchmode -nographics -ragdollAutoTest r.txt -ragdollOnly GrabHold
     /// </summary>
@@ -26,8 +27,10 @@ namespace ChessFight.RagdollLab
             public float captor = -1f, held;                      // which way along the lane: 1 on, -1 back, times how fast
             public float heldFrom;                                // s from which on the held one does that
             public bool captorSprints, captorLeaps, heldSprints, heldLeaps, fromAbove, kerb, thrown, sword;
+            public bool clings;                                   // the held one has its own grab key down all the time, also when it is let go of
             public bool grips, head, runs, over, up, let;         // it had hold; by the head; the held one sprinted in it; went over; was on its feet at the end; is down after it is let go of
             public float speed, tilt, gap, rise;                  // m/s that the held one is dragged; degrees; m from the mitten to the grip, on average; m that it is higher up at the end
+            public float clung;                                   // s that the held one held on to something that is nobody
             public float whip, shake;                             // m/s by one click: of the hand that the captor's other one lies on; of the whole body
         }
 
@@ -40,6 +43,7 @@ namespace ChessFight.RagdollLab
         const float HoldLong = 2.4f, HoldFrom = 1f, HoldOver = 60f, HoldGap = 0.07f;       // s; s; degrees; m from the mitten to the grip in any pair: one that goes over to another place takes a moment
         const float HoldLeapFrom = 1.7f;                                                   // m away from which a captor leaps at the other's head
         const float HoldKerbFrom = 1.2f, HoldKerbHigh = 0.24f;                             // m behind the captor; m
+        const float HoldDragged = 0.8f, HoldRises = 1.5f;                                  // m/s of one that lies there, 1.2 to 1.5 at a walk; s after which it is on its feet again
         const float HoldWhip = 12f;                                                        // m/s: 7 at the most, and 17 to 30 with the whole throw in that hand
         static readonly Vector3 HoldLane = new Vector3(200f, 0f, 200f);
 
@@ -111,6 +115,21 @@ namespace ChessFight.RagdollLab
             Report("붙잡기, 점프해서 머리를 잡고 끌면 넘어지고 놓으면 그대로 쓰러짐", heads == n && over == n && let == n,
                 $"머리를 잡은 짝 {heads}/{n}, 넘어진 짝 {over}/{n}, 놓은 뒤 쓰러진 짝 {let}/{n}");
             Report("붙잡기, 넘어진 채 끌려가다가 걸어 나가면 일어섬", rises == n, $"다시 일어선 짝 {rises}/{n}");
+
+            int dragged = 0, stands = 0;
+            float clung = 0f, stuck = 9f;
+            string stuckBy = "-";
+            foreach (var (a, b) in HoldPairs)
+            {
+                var clings = new HoldPlay { fromAbove = true, clings = true };
+                yield return GrabHoldPlay(a, b, clings);
+                if (clings.over && clings.speed > HoldDragged) dragged++;
+                if (clings.let && clings.up) stands++;
+                clung = Mathf.Max(clung, clings.clung);
+                if (clings.speed < stuck) { stuck = clings.speed; stuckBy = ChessPieces.Name(a) + "→" + ChessPieces.Name(b); }
+            }
+            Report("붙잡기, 잡기 키를 누르고 있어도 누운 바닥은 붙잡지 않음 (그대로 끌려가고, 놓으면 일어섬)", dragged == n && stands == n && clung < 0.1f,
+                $"끌려간 짝 {dragged}/{n}, 가장 느린 짝 {stuck:F1} m/s ({stuckBy}), 놓은 뒤 일어선 짝 {stands}/{n}, 바닥을 붙잡은 시간 {clung:F1}초까지");
 
             var thrown = new HoldPlay { fromAbove = true, thrown = true };
             yield return GrabHoldPlay(PieceKind.Rook, PieceKind.King, thrown);
@@ -227,7 +246,8 @@ namespace ChessFight.RagdollLab
                 stood[1] = other.Grounded ? stood[1] + Dt : 0f;
                 bool acts = t >= play.heldFrom;
                 Drive(captor, Vector3.forward * play.captor, jump: play.captorLeaps && stood[0] > 0.05f, grab: true, sprint: play.captorSprints);
-                Drive(other, Vector3.forward * (acts ? play.held : 0f), jump: acts && play.heldLeaps && stood[1] > 0.05f, sprint: acts && play.heldSprints);
+                Drive(other, Vector3.forward * (acts ? play.held : 0f), jump: acts && play.heldLeaps && stood[1] > 0.05f, sprint: acts && play.heldSprints, grab: play.clings);
+                if (other.HoldingEnvironment()) play.clung += Dt;
                 if (t < HoldFrom) from = other.Hips.position.z;
                 t += Dt;
                 play.runs |= other.Sprinting;
@@ -254,9 +274,18 @@ namespace ChessFight.RagdollLab
 
             int falls = other.Knockdowns;
             if (play.thrown) other.Launch(Vector3.up * 5f);   // (RagdollPawn.ReleaseHolders, as the skills that shake a hand off)
-            yield return Sim(0.5f, () => { Drive(captor, Vector3.zero); Drive(other, Vector3.zero); });
+            yield return Sim(0.5f, () => { Drive(captor, Vector3.zero); Drive(other, Vector3.zero, grab: play.clings); });
             play.let = other.Knockdowns > falls && other.HipsTilt > 45f;
-            if (play.thrown) play.up = other.State == PawnState.Active && other.HipsTilt < HoldOver * 0.5f;
+            if (play.clings)
+            {
+                yield return Sim(HoldRises, () =>
+                {
+                    Drive(captor, Vector3.back);   // (it goes: else the one on the floor has it by the leg)
+                    Drive(other, Vector3.zero, grab: true);
+                    if (other.HoldingEnvironment()) play.clung += Dt;
+                });
+            }
+            if (play.thrown || play.clings) play.up = other.State == PawnState.Active && other.HipsTilt < HoldOver * 0.5f;
             if (step != null) Destroy(step);
             yield return Clear();
         }
