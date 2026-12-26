@@ -71,6 +71,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 > - **유리 다리 → 수정 샹들리에로 놓은 다리:** 등불 기둥 넷에 건 금 사슬 둘에 금테를 두른 유리 판 일곱 줄이 매달린다(촛대, 수정 방울). 양쪽이 똑같아 어느 판이 깨지는지는 알 수 없고, 깨지면 금테만 남는다.
 > - **지은 방식:** 모양은 Core `StairHallRegalia*` · `HallMason` · `HallRope`(숫자만), 붙이기는 `Course01v4Builder.GrandStairHallRegalia.cs`와 `RopeRail.cs`. 프리팹은 다시 굽지 않아도 된다(`GrandStairHall.Awake`가 붙임). → [홀 아트 §2](Docs/PawnRush/PAWN_RUSH_GRAND_STAIR_HALL_ART.md), [홀 설계서 맨 위](Docs/PawnRush/PAWN_RUSH_GRAND_STAIR_HALL_DESIGN_v0.3.md)
 > - 점검: Core 377(새 시험 둘) · 모의 세션 279 통과, 실행 코드 컴파일 통과, Unity 없이 그린 그림으로 전후를 AI가 봄. **PC의 Unity에서는 아직 안 돌렸다.** 볼 것은 [VALIDATION R1191](Docs/Network/VALIDATION.md).
+> - **12-26 밤, `main`의 흐르는 길 안내 화살표(R1121)를 `develop`에 합침:** 층계참의 화살표는 이제 `Resources/WayDecals/Mid_2-1_GrandStairHall.txt`의 선을 따라 흐른다. 꽃 난간벽의 서쪽 끝에서 1.7 m 떨어져 돌고, 왕관과 별을 새긴 바닥에도 깔린다(새 바닥 그림은 대리석 위 1 cm 안이라 화살표의 상자에 든다). Unity 없이 그린 그림으로 봄. Core 387 · 모의 세션 279 통과, 실행 코드 컴파일 통과.
 
 > **R1120 · R1121 · R1122 · R1123 · 2026-12-26(밤) · 새 맵 넷을 main에 합침: 1-6 왕실 얼음 연못 · 1-7 왕실 동물원 · 2-7 왕실 연금술실 · 2-8 왕실 세공실 (새 구간 넷 · 문서, 프로토콜 v112 → v113, 초안 구간, 사용자 Unity · Steam 미확인):** 사용자 "채인지스 작업 한 거 전체 커밋 푸쉬 해주고 쓰레기 파일은 걸러 그리고 여태 작업한 4개 맵 main에 병합해줘".
 > - **들어온 것:** `seoungtest`(`c7c195a1d`)에서 만든 네 맵 전부. 얼음 연못 · 동물원 · 세공실은 모델 · 연출 · 물 · 조명까지, 세공실은 소리 일부까지 있고, **연금술실은 아직 회색 상자**다. 모두 `drafts`라 무작위 매치에는 나오지 않고 방 생성의 "코스"에서 고를 때만 나온다. 만든 기록의 원문은 [기록 보관 R1120 ~ R1123](Docs/Archive/HANDOFF_LOG_R1120_R1123.md).
