@@ -1,0 +1,123 @@
+"""The room's lamps: where they hang and how strong they shine, in the numbers of Unity's own lights. The one table for all who need it: the game
+(Assets/Resources/RoyalWardrobe/lamps.txt, written by unity.py, read by RoyalWardrobeLighting.cs), the bounced light (bounce.py) and the pictures (quicklook.py).
+
+Frame: the section's in python: x east, y up, z = - north. A light of strength I falls on a surface facing it at d metres with I / d², fading out at its range, and
+within a spot's cone between its two angles, as URP reckons it (falls()). The first strengths, colours and the chests' own lamps are the light study's (2026-12-26),
+fitted to the concept's six pictures.
+"""
+
+import math
+
+import course as W
+import hall as H
+import numpy as np
+import place as P  # noqa: F401  (hall.LAMPS is filled when the hall is laid out)
+import quicklook as Q
+
+WARM, SMALL = (1.0, 0.775, 0.66), (1.0, 0.77, 0.55)  # Light.color, sRGB: the chandeliers' and all that shines with them; the small lamps'
+#             kind, strength, range, angle, inner angle, colour, casts shadows, lit only when the camera is nearer than that (0: always)
+LAYERS = {
+    "down": ("spot", 52.0, 42.0, 150.0, 95.0, WARM, 0, 0),  # under a chandelier, straight down on the ways
+    "shears": ("spot", 110.0, 42.0, 150.0, 95.0, WARM, 0, 0),  # the same in the shears' hall
+    "high": ("spot", 26.0, 42.0, 150.0, 95.0, WARM, 0, 0),  # the same in the robe chamber, where they hang three abreast: from right above the robe's folds do not show
+    "up": ("spot", 50.0, 22.0, 172.0, 110.0, WARM, 0, 0),  # and up, for the cream vault round it
+    "door": ("spot", 320.0, 45.0, 130.0, 70.0, WARM, 1, 0),  # low from over the doorway on the closets and up the lanes
+    "front": ("spot", 160.0, 34.0, 74.0, 34.0, WARM, 0, 0),  # on every chest from before it: quilting, pearls and stones stand out
+    "across": ("spot", 34.0, 30.0, 80.0, 36.0, WARM, 0, 0),  # and from the other lane's side
+    "board": ("spot", 1300.0, 70.0, 100.0, 50.0, WARM, 1, 0),  # low over the ironing board from its far end: it draws the robe's folds
+    "closet": ("point", 2.8, 4.0, 0.0, 0.0, SMALL, 0, 45),  # behind every closet's signal, on the garments and the ladder
+    "candle": ("point", 3.0, 6.0, 0.0, 0.0, SMALL, 0, 0),  # the wall lights and the gate's
+    "shelf": ("point", 3.0, 4.5, 0.0, 0.0, SMALL, 0, 32),  # the brass picture lamps over the shelves
+}
+HANGS = 6.4  # how far under its hook a chandelier's light is: under the whole of it, or its own arms would shade the room
+CHANDELIERS = ((82.0, "down"), (121.0, "shears"), (999.0, "high"))  # up to where (north) which of them hang
+DOOR = ((0.0, 15.0, -0.8), (0.0, 3.0, -11.0))  # where it shines from, what it looks at
+BOARD = ((-5.0, 17.5, -172.0), (0.0, 12.0, -146.0))
+CHESTS = ((25.25, 13.75), (51.75, 11.25), (72.5, 13.5))  # the middle of each pair of chests, how far before it their front lamps hang
+SHELF = (0.0, -0.55, 0.85)  # a picture lamp's light: before the shelf and under its glass, or it would only burn a hole into the wall above
+CANDLE = (0.0, 0.3, 0.27)  # a wall light's: a little over the flames, toward the room
+CANDLES_NEAR = 1.5
+
+
+def candles(parts):
+    """the middles of a model's groups of flames, what burns within CANDLES_NEAR metres of each other as one: a wall light, a chandelier"""
+    pts = [s.P.reshape(-1, 3) for k, s in parts or [] if k == "flame"]
+    left, groups = np.concatenate(pts) if pts else np.zeros((0, 3)), []
+    while len(left):
+        m = np.zeros(len(left), bool)
+        m[0] = True
+        while True:
+            lo, hi = left[m].min(0) - CANDLES_NEAR, left[m].max(0) + CANDLES_NEAR
+            more = ((left > lo) & (left < hi)).all(1)
+            if more.sum() == m.sum():
+                break
+            m = more
+        groups.append((left[m].min(0) + left[m].max(0)) / 2)
+        left = left[~m]
+    return groups
+
+
+def table(g):
+    """[(layer, place, way it looks)] of every lamp of the room; g: the grey box"""
+    rows, burning, down = [], {}, np.array([0, -1.0, 0])
+
+    def spot(layer, at, to):
+        way = np.subtract(to, at)
+        rows.append((layer, np.array(at, float), way / np.linalg.norm(way)))
+
+    for name, book, turn, at in Q.rows(g):
+        if name == "chandelier":
+            here = at - (0, HANGS, 0)
+            rows += [(next(k for z, k in CHANDELIERS if -at[2] < z), here, down), ("up", here, -down)]
+            continue
+        if name not in burning:
+            burning[name] = candles(Q.copy(book, name, "near"))
+        rows += [("candle", turn @ (c + CANDLE) + at, down) for c in burning[name]]
+        rows += [("shelf", turn @ np.add(p[:3], SHELF) + at, down) for p in H.LAMPS.get(name, [])]
+    for k, xs in enumerate(W.CLOSETS):
+        rows += [("closet", np.array([x, W.STOREY * k + 1.70, -(8 + 3 * k) - 0.25]), down) for x in xs]
+    spot("door", *DOOR)
+    spot("board", *BOARD)
+    for z, before in CHESTS:
+        for side in (-1, 1):
+            spot("front", (side * 3.5, 19.0, -(z - before)), (side * 10.5, 9.0, -z))
+            spot("across", (-side * 2.5, 21.0, -(z + 1.0)), (side * 12.0, 10.0, -(z + 1.0)))
+    return rows
+
+
+def linear(c):
+    c = np.asarray(c, float)
+    return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+
+
+def falls(layer, at, way, points):
+    """how much of a lamp's light reaches these places, whichever way they face (no shadows), and the ways to it: (n,), (n, 3)"""
+    kind, strength, reach, angle, inner = LAYERS[layer][:5]
+    v = np.asarray(at, np.float32) - points
+    d2 = np.maximum((v * v).sum(1), 1e-4)
+    to = v / np.sqrt(d2)[:, None]
+    e = strength / d2 * np.clip(1 - (d2 / (reach * reach)) ** 2, 0, 1) ** 2
+    if kind == "spot":
+        c0, c1 = math.cos(math.radians(angle / 2)), math.cos(math.radians(inner / 2))
+        e = e * np.clip((to @ -np.asarray(way, np.float32) - c0) / (c1 - c0), 0, 1) ** 2
+    return e.astype(np.float32), to.astype(np.float32)
+
+
+def text(g):
+    """lamps.txt; Unity's frame: z north"""
+    n3 = lambda v: "%.3f %.3f %.3f" % (v[0] + 0.0, v[1] + 0.0, -v[2] + 0.0)  # noqa: E731
+    lines = ["# written by ArtSource/PawnRush/RoyalWardrobe/join/unity.py from lamps.py"]
+    lines += ["layer %s %s %g %g %g %g %g %g %g %d %g" % (k, v[0], *v[1:5], *v[5], *v[6:]) for k, v in LAYERS.items()]
+    return "\n".join(lines + ["lamp %s %s %s" % (k, n3(at), n3(way)) for k, at, way in table(g)]) + "\n"
+
+
+if __name__ == "__main__":
+    import collections
+
+    from grey import Grey
+
+    rows = table(Grey())
+    print(dict(collections.Counter(r[0] for r in rows)))
+    for r in rows:
+        if r[0] not in ("shelf", "up", "closet"):
+            print(r[0], np.round(r[1] * (1, 1, -1), 2), np.round(r[2] * (1, 1, -1), 2))

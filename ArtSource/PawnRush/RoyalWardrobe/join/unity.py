@@ -1,11 +1,11 @@
 """Writes the wardrobe for Unity: models (FBX, each with its far copy), pictures, materials, the king's robe and the table of places, with their .meta files.
 
-    python unity.py [models] [pictures] [robe] [table]          all of them without a word; RW_REPO: another folder to write into, laid out like the repository
+    python unity.py [models] [pictures] [robe] [lamps] [glow [apart]] [table]  all of them without a word; RW_REPO: another folder to write into, laid out like the repository
 
 Models: Assets/Resources/RoyalWardrobe/Models/<book>.fbx and LOD/<book>_LOD1.fbx, every model an object of its name (hall.py, course.py); slots are named
 "RW | <material>". Pictures: Assets/Art/RoyalWardrobe/Textures. The robe on the ironing board: robe.bytes (robe.py; RoyalWardrobeRobe.cs reads it). The table:
-Assets/Resources/RoyalWardrobe/dressing.txt (RoyalWardrobeDressing.cs reads it). A file whose content did not change is left alone, so that git and Unity see
-only what is new.
+Assets/Resources/RoyalWardrobe/dressing.txt (RoyalWardrobeDressing.cs reads it). The light: lamps.txt (lamps.py; RoyalWardrobeLighting.cs) and glow.bytes, what
+the room itself gives back (bounce.py; RoyalWardrobeGlow.cs). A file whose content did not change is left alone, so that git and Unity see only what is new.
 """
 
 import hashlib
@@ -18,6 +18,7 @@ import atlas as A
 import bpy
 import course as W
 import hall as H
+import lamps as Lamps
 import look as L
 import numpy as np
 import place as P
@@ -32,19 +33,21 @@ MODEL_META = "ArtSource/Common/ModelImportTemplate.fbx.meta"
 COLOUR_META, NORMAL_META = ("Assets/Art/RoyalClockTower/Textures/CT_Stone_%s.png.meta" % n for n in ("Albedo", "Normal"))
 LIT = "Assets/Resources/RoyalClockTower/Materials/CT_Stone.mat"
 SHADER_META = "Assets/Resources/RoyalKitchenFx/KitchenGlint.shader.meta"
-# materials of our own shaders (Shaders/<name>.shader): the candles' flames and the drops of scent
+# materials of our own shaders (Shaders/<name>.shader): the candles' flames and the drops of scent; everything else that does not shine by itself is ROOM's
 OWN = {"flame": "RoyalWardrobeFlame", "drop": "RoyalWardrobeDrop"}
+ROOM = "RoyalWardrobeLit"
 
-# the repeating pictures: how polished, how strong their relief is
+# the repeating pictures: how polished, how strong their relief is, how much velvet (atlas.kinds)
 TILES = {
-    "walnut": (0.52, 1.0),
-    "ink": (0.46, 1.0),
-    "crimson": (0.08, 1.0),
-    "claret": (0.08, 1.0),
-    "marble_cream": (0.68, 0.0),
-    "plaster": (0.12, 1.0),
-    "floor": (0.74, 0.0),
+    "walnut": (0.52, 1.0, 0),
+    "ink": (0.46, 1.0, 0),
+    "crimson": (0.08, 1.0, 0.6),
+    "claret": (0.08, 1.0, 0.7),
+    "marble_cream": (0.68, 0.0, 0),
+    "plaster": (0.12, 1.0, 0),
+    "floor": (0.74, 0.0, 0),
 }
+STONES = ("wall", "lanes", "chamber", "things")  # the books with jewels, pearls or glass in them: a clear skin over it costs a little
 GLOW = 2.4  # how much brighter than white paper a lamp's light is: the game's bloom does the rest
 # models that throw no shadow: the grey box's roof, ceiling and floor things throw none either
 NO_SHADOW = re.compile("floor|skin|roof|ceiling_.*|beam_.*|rib|cove_.*|eye|chamber_arch|chandelier|terraces|lane_board|robe_trim")
@@ -203,38 +206,29 @@ def png(path, im, width, template, **more):
     return guid(path)
 
 
-def material(name, colour=None, normal=None, metal=None, base=(1, 1, 1), smooth=0.5, metallic=0.0, relief=1.0, glow=0.0):
-    """a material of Unity's Lit shader, after the clock tower's stone: its pictures (their guids); base: what they are multiplied with (linear); metal: the picture
-    that says what is metal (red) and how polished it is (alpha), else the numbers metallic and smooth do; glow: the light it gives by itself"""
+def shines(name, base, glow):
+    """a material that gives light by itself, of Unity's Lit shader, after the clock tower's stone; base: its colour (linear), glow: how much brighter than that"""
     path = "%s/Materials/%s.mat" % (GAME, name)
-    keys = (["_EMISSION"] if glow else []) + (["_METALLICSPECGLOSSMAP"] if metal else []) + (["_NORMALMAP"] if normal else [])
-    pictures_ = {"_BaseMap": colour, "_MainTex": colour, "_BumpMap": normal, "_MetallicGlossMap": metal}
-    numbers = {"_Smoothness": 1 if metal else smooth, "_SmoothnessTextureChannel": 0, "_BumpScale": relief, "_Metallic": 1 if metal else metallic}
-    tint = np.array(base, float)
-    tint = np.where(tint <= 0.0031308, 12.92 * tint, 1.055 * tint ** (1 / 2.4) - 0.055)
-    rows, slot = [], None
+    rows = []
     for line in open(os.path.join(REPO, LIT), encoding="utf-8").read().split("\n"):
         key = line.strip().split(":")[0]
-        if key.startswith("- _") and line.endswith("Map:") or key in ("- _MainTex", "- _DetailMask"):
-            slot = key[2:]
         if key == "m_Name" and line.strip() != "m_Name:":
             line = "  m_Name: " + name
         elif key == "m_ValidKeywords":
-            line = "  m_ValidKeywords:" + ("".join("\n  - " + k for k in keys) or " []")
+            line = "  m_ValidKeywords:\n  - _EMISSION"
         elif key.startswith("- _") and key == line.strip():  # the template's own keywords
             continue
-        elif key == "m_LightmapFlags" and glow:
+        elif key == "m_LightmapFlags":
             line = "  m_LightmapFlags: 2"
         elif key == "m_Texture":
-            g = pictures_.get(slot)
-            line = "        m_Texture: " + ("{fileID: 2800000, guid: %s, type: 3}" % g if g else "{fileID: 0}")
+            line = "        m_Texture: {fileID: 0}"
         elif key == "m_Scale":
             line = "        m_Scale: {x: 1, y: 1}"
-        elif key[2:] in numbers:
-            line = "    %s: %g" % (key, numbers[key[2:]])
+        elif key in ("- _Smoothness", "- _SmoothnessTextureChannel"):
+            line = "    %s: %g" % (key, 0.5 if key == "- _Smoothness" else 0)
         elif key in ("- _BaseColor", "- _Color"):
-            line = "    %s: {r: %.4f, g: %.4f, b: %.4f, a: 1}" % (key, *tint)
-        elif key == "- _EmissionColor" and glow:
+            line = "    %s: {r: %.4f, g: %.4f, b: %.4f, a: 1}" % (key, *gamma(base))
+        elif key == "- _EmissionColor":
             line = "    %s: {r: %.4f, g: %.4f, b: %.4f, a: 1}" % (key, *(np.array(base, float) * glow))
         rows.append(line)
     write(path, "\n".join(rows).encode())
@@ -242,20 +236,39 @@ def material(name, colour=None, normal=None, metal=None, base=(1, 1, 1), smooth=
     folders(path)
 
 
-def own_material(name, shader):
-    """a material of one of our own shaders, with the numbers that stand in the shader"""
+def gamma(c):
+    c = np.array(c, float)
+    return np.where(c <= 0.0031308, 12.92 * c, 1.055 * c ** (1 / 2.4) - 0.055)
+
+
+def own_material(name, shader, keywords=(), pictures_=(), numbers=(), colours=()):
+    """a material of one of our own shaders; what is not given stands in the shader. pictures_: {its name: the picture's guid}"""
     path, code = "%s/Materials/%s.mat" % (GAME, name), "%s/Shaders/%s.shader" % (GAME, shader)
+    several = lambda key, them: ["%s:" % key] + them if them else ["%s: []" % key]  # noqa: E731
     rows = ["%YAML 1.1", "%TAG !u! tag:unity3d.com,2011:", "--- !u!21 &2100000", "Material:", "  serializedVersion: 8", "  m_ObjectHideFlags: 0"]
     rows += ["  %s: {fileID: 0}" % k for k in ("m_CorrespondingSourceObject", "m_PrefabInstance", "m_PrefabAsset")]
     rows += ["  m_Name: " + name, "  m_Shader: {fileID: 4800000, guid: %s, type: 3}" % guid(code), "  m_Parent: {fileID: 0}", "  m_ModifiedSerializedProperties: 0"]
-    rows += ["  m_ValidKeywords: []", "  m_InvalidKeywords: []", "  m_LightmapFlags: 4", "  m_EnableInstancingVariants: 0", "  m_DoubleSidedGI: 0", "  m_CustomRenderQueue: -1"]
+    rows += several("  m_ValidKeywords", ["  - " + k for k in sorted(keywords)])
+    rows += ["  m_InvalidKeywords: []", "  m_LightmapFlags: 4", "  m_EnableInstancingVariants: 0", "  m_DoubleSidedGI: 0", "  m_CustomRenderQueue: -1"]
     rows += ["  stringTagMap: {}", "  disabledShaderPasses: []", "  m_LockedProperties: ", "  m_SavedProperties:", "    serializedVersion: 3"]
-    rows += ["    m_%s: []" % k for k in ("TexEnvs", "Ints", "Floats", "Colors")] + ["  m_BuildTextureStacks: []", "  m_AllowLocking: 1", ""]
+    texture = "    - %s:\n        m_Texture: {fileID: 2800000, guid: %s, type: 3}\n        m_Scale: {x: 1, y: 1}\n        m_Offset: {x: 0, y: 0}"
+    rows += several("    m_TexEnvs", [texture % kv for kv in sorted(dict(pictures_).items()) if kv[1]])
+    rows += ["    m_Ints: []"] + several("    m_Floats", ["    - %s: %g" % kv for kv in sorted(dict(numbers).items())])
+    rows += several("    m_Colors", ["    - %s: {r: %.4f, g: %.4f, b: %.4f, a: 1}" % (k, *v) for k, v in sorted(dict(colours).items())])
+    rows += ["  m_BuildTextureStacks: []", "  m_AllowLocking: 1", ""]
     write(path, "\n".join(rows).encode())
     meta(path, LIT + ".meta")
     meta(code, SHADER_META)
     folders(path)
     folders(code)
+
+
+def room_material(name, colour=None, normal=None, what=None, base=(1, 1, 1), smooth=0.5, metallic=0.0, relief=1.0, stones=False):
+    """a material of the room's own shader: its pictures (their guids); base: what the colour is multiplied with (linear); what: the picture of atlas.kinds, else the
+    numbers metallic and smooth do; stones: with a clear skin where that picture's blue asks for one"""
+    keys = ["_NORMALMAP"] * bool(normal) + ["_METALLICSPECGLOSSMAP"] * bool(what) + ["_CLEARCOAT"] * bool(stones)
+    numbers = {"_Smoothness": 1 if what else smooth, "_Metallic": 1 if what else metallic, "_BumpScale": relief}
+    own_material(name, ROOM, keys, {"_BaseMap": colour, "_BumpMap": normal, "_MetallicGlossMap": what}, numbers, {"_BaseColor": gamma(base)})
 
 
 def asset_name(slot):
@@ -269,18 +282,24 @@ def pictures():
         c = png("%s/Textures/%s_Albedo.png" % (ART, n), base, 4096, COLOUR_META)
         k = None if g == "far" else png("%s/Textures/%s_Normal.png" % (ART, n), normal, 2048, NORMAL_META)
         m = png("%s/Textures/%s_Metal.png" % (ART, n), metal, 1024 if g == "far" else 2048, COLOUR_META, sRGBTexture=0)
-        material(n, c, k, m)
-    for t, (smooth, relief) in TILES.items():
+        room_material(n, c, k, m, stones=g in STONES)
+    for t, (smooth, relief, velvet) in TILES.items():
         base, normal = tiles.load(t)
         n = asset_name(t)
         c = png("%s/Textures/%s_Albedo.png" % (ART, n), base[..., :3], 2048, COLOUR_META)
         k = None if normal is None else png("%s/Textures/%s_Normal.png" % (ART, n), normal, 1024, NORMAL_META)
-        material(n, c, k, smooth=smooth, relief=relief)
+        kind = np.full((4, 4, 4), np.uint8(np.array((0, velvet, 0, smooth)) * 255 + 0.5), np.uint8)
+        m = png("%s/Textures/%s_Metal.png" % (ART, n), kind, 4, COLOUR_META, sRGBTexture=0) if velvet else None
+        room_material(n, c, k, m, smooth=smooth, relief=relief)
     for n, (colour, rough, metallic, glow) in L.PLAIN.items():
-        if n not in OWN:
-            material(asset_name(n), base=colour, smooth=1 - rough, metallic=metallic, glow=GLOW * glow / 6)
-    for n, shader in OWN.items():
-        own_material(asset_name(n), shader)
+        if n in OWN:
+            own_material(asset_name(n), OWN[n])
+        elif glow:
+            shines(asset_name(n), colour, GLOW * glow / 6)
+        else:
+            room_material(asset_name(n), base=colour, smooth=1 - rough, metallic=metallic)
+    for n in set(OWN) - set(L.PLAIN):
+        own_material(asset_name(n), OWN[n])
 
 
 def robe():
@@ -336,6 +355,34 @@ def table(has=None):
     return lines
 
 
+def lamps():
+    path = GAME + "/lamps.txt"
+    write(path, Lamps.text(Grey()).encode())
+    meta(path, "text")
+    folders(path)
+
+
+def glow(apart=False):
+    """what bounce.py found, as RoyalWardrobeGlow.cs reads it (the file's shape stands there), Unity's z: north; apart: the kinds of lamps by themselves, to try them
+    stronger and weaker in the game: three times as big"""
+    z = np.load(out("glow.npz"))
+    light, way, cell = z["glow"][:, ::-1], z["way"][:, ::-1] * (1, 1, -1), float(z["cell"])
+    if not apart:
+        much = light @ np.float32([0.2126, 0.7152, 0.0722])
+        way = ((way * much[..., None]).sum(0) / np.maximum(much.sum(0), 1e-6)[..., None])[None]
+        light = light.sum(0)[None]
+    kinds, nz, ny, nx, _ = light.shape
+    low = z["low"]
+    rows = [b"RWG1", np.int32([nx, ny, nz, kinds]), np.float32([cell, low[0], low[1], -(low[2] + nz * cell)]), (z["open"][::-1].clip(0, 1) * 255 + 0.5).astype(np.uint8)]
+    for k in range(kinds):
+        rows += [light[k].astype(np.float16), np.rint(way[k].clip(-1, 1) * 127).astype(np.int8)]
+    path, data = GAME + "/glow.bytes", b"".join(r if isinstance(r, bytes) else np.ascontiguousarray(r).tobytes() for r in rows)
+    write(path, data)
+    meta(path, "text")
+    folders(path)
+    print("glow.bytes %.1f MB, %d kinds of lamps" % (len(data) / 1e6, kinds))
+
+
 def check(lines):
     """the table read back as the game does it: what it covers is what place.hidden says"""
     g = Grey()
@@ -357,6 +404,10 @@ if __name__ == "__main__":
         count = models()
     if not what or "robe" in what:
         robe()
+    if not what or "lamps" in what:
+        lamps()
+    if not what or "glow" in what:
+        glow("apart" in what)
     if not what or "table" in what:
         lines = table((lambda m: m in count) if count else None)
         check(lines)

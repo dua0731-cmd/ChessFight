@@ -262,7 +262,7 @@ def at(t, parts=None):
 
 
 def pictures():
-    """(colour, relief, metal and polish) of the hem and the fur; the gold lies on the claret velvet itself"""
+    """(colour, relief, what it is: metal, velvet, jewel, polish as in atlas.kinds) of the hem and the fur; the gold lies on the claret velvet itself"""
     from atlas import _fit  # noqa: F401
 
     tile, bump = tiles.load("claret")[:2]
@@ -272,8 +272,8 @@ def pictures():
     base = velvet.astype(np.float32)
     nb = np.asarray(Image.fromarray(bump).resize((px, px), Image.LANCZOS)).astype(np.float32) / 127.5 - 1
     n = np.tile(nb, (SIZE // px + 1, SIZE // px + 1, 1))[:SIZE, :SIZE]
-    how = np.zeros((SIZE, SIZE, 2), np.float32)
-    how[..., 1] = 0.08  # velvet: hardly any polish, the same as the claret's own (unity.TILES)
+    how = np.zeros((SIZE, SIZE, 4), np.float32)
+    how[:] = (0, 0.7, 0, 0.08)  # velvet: hardly any polish, the same as the claret's own (unity.TILES)
     pics = OUT + "/../hem/"
     for name, times in (("edge", 1), ("run", 2)):
         a = np.tile(np.asarray(Image.open(pics + name + ".png").convert("RGBA")), (1, times, 1))
@@ -283,8 +283,7 @@ def pictures():
         r, g = BANDS[name], c[..., 3:] / 255
         base[r : r + TALL_PX] = base[r : r + TALL_PX] * (1 - g) + c[..., :3] * g
         gold = g[..., 0]
-        how[r : r + TALL_PX, :, 0] = 0.55 * gold
-        how[r : r + TALL_PX, :, 1] = 0.12 * (1 - gold) + 0.62 * gold
+        how[r : r + TALL_PX] = np.stack([0.55 * gold, 0.7 * (1 - gold), 0 * gold, 0.12 * (1 - gold) + 0.62 * gold], -1)
         h = gaussian_filter(h, 0.8, mode=("nearest", "wrap")) * 0.030 * PX  # three centimetres thick
         dx, dy = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) / 2, np.gradient(h, axis=0)
         k = np.stack([-dx, dy, np.ones_like(h)], -1)
@@ -296,14 +295,12 @@ def pictures():
     for a, b, src in ((r - pad, r, 0), (r, r + FUR_PX, None), (r + FUR_PX, r + FUR_PX + pad, -1)):
         base[a:b] = fur if src is None else fur[src]
         n[a:b] = fn * (1.5, 1.5, 1) if src is None else fn[src]
-        how[a:b] = (0, 0.05)
+        how[a:b] = (0, 0.5, 0, 0.05)
     n /= np.maximum(np.linalg.norm(n, axis=-1, keepdims=True), 1e-6)
     small = lambda a: a.reshape(SIZE // 2, 2, SIZE // 2, 2, -1).mean((1, 3))  # noqa: E731
     n2 = small(n)
     n2 /= np.maximum(np.linalg.norm(n2, axis=-1, keepdims=True), 1e-6)
-    h2 = small(how)
-    metal = np.concatenate([np.repeat(h2[..., :1], 3, -1), h2[..., 1:]], -1)
-    return (base + 0.5).clip(0, 255).astype(np.uint8), ((n2 + 1) * 127.5 + 0.5).clip(0, 255).astype(np.uint8), (metal * 255 + 0.5).astype(np.uint8)
+    return (base + 0.5).clip(0, 255).astype(np.uint8), ((n2 + 1) * 127.5 + 0.5).clip(0, 255).astype(np.uint8), (small(how) * 255 + 0.5).astype(np.uint8)
 
 
 # ---------------------------------------------------------------- what does not move

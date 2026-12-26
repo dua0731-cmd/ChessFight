@@ -217,14 +217,20 @@ namespace ChessFight.Game
             // entering even a .001-weight zone dims the untouched part of the sky twice.
             // Only correct the scene share, preserving each authored interior at full weight.
             if (RenderSettings.ambientMode != AmbientMode.Skybox) RenderSettings.ambientMode = AmbientMode.Skybox;
-            if (rest > 0f && measuredIntensity != RenderSettings.ambientIntensity)
+            bool bounced = false;
+            foreach (var z in Zones) bounced |= z.weight > Off && z.Bounced.HasValue;
+            if ((rest > 0f || bounced) && measuredIntensity != RenderSettings.ambientIntensity)
             {
                 sceneGain = ZoneLight.WriteAndMeasure(ambient0);
                 measuredIntensity = RenderSettings.ambientIntensity;
             }
             var sh = ambient0 * (rest * sceneGain);
             foreach (var z in Zones)
-                if (z.weight > Off) sh += (z.AmbientScale >= 0f ? Neutral(ambient0, z.AmbientNeutral, z.AmbientTint) * z.AmbientScale : z.AmbientSH()) * (z.weight * share);
+            {
+                if (z.weight <= Off) continue;
+                sh += (z.AmbientScale >= 0f ? Neutral(ambient0, z.AmbientNeutral, z.AmbientTint) * z.AmbientScale : z.AmbientSH()) * (z.weight * share);
+                if (z.Bounced.HasValue) sh += z.Bounced.Value * (z.weight * share * sceneGain);
+            }
             RenderSettings.ambientProbe = sh;
             written = RenderSettings.ambientProbe;
             wrote = true;

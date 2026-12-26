@@ -1,0 +1,288 @@
+// The royal wardrobe's own stuffs in the royal wardrobe's own light (R1154, 2026-12-26). URP 17.3's Lit (its vertex stage, its
+// surface input, its light and reflection functions) with what this room needs over it:
+//   the room's bounced light   from two small 3D pictures (RoyalWardrobeGlow, ArtSource/PawnRush/RoyalWardrobe/join/bounce.py): for
+//                              every metre of the room how much light its walls, floor and vault give back there, from where, and how
+//                              much of the chandeliers can be seen from there. So the pits between the lanes and the closets' insides
+//                              are dark and the vault is bright, without a baked map on any model. Outside Play, and wherever the
+//                              pictures are not there, it is the scene's own ambient light.
+//   velvet                     its pile catches the light where one looks along it (the metal picture's green)
+//   jewels and glass           a hard clear skin over a stone the light goes into and comes out of on its far side (its blue): the
+//                              tiara's look the user liked on 12-26 ("보석 쉐이더가 엄청 예뻤고")
+//   fine gold                  gets duller where its relief is finer than the screen's points, so that it does not flicker
+// Chandeliers are the lights that hang above _RwHigh: only their light is weighed by how much of them can be seen; a lamp in a
+// closet or over a shelf lights its own nook whatever hangs above. No light is painted on the models themselves.
+Shader "ChessFight/Royal Wardrobe/Lit"
+{
+    Properties
+    {
+        [MainTexture] _BaseMap ("Colour", 2D) = "white" {}
+        [MainColor] _BaseColor ("Tint", Color) = (1, 1, 1, 1)
+        [NoScaleOffset] _MetallicGlossMap ("Metal (R), velvet (G), jewel (B), polish (A)", 2D) = "white" {}
+        _Metallic ("Metal", Range(0, 1)) = 0
+        _Smoothness ("Polish", Range(0, 1)) = 0.5
+        [NoScaleOffset] _BumpMap ("Relief", 2D) = "bump" {}
+        _BumpScale ("Relief strength", Float) = 1
+        _Cutoff ("Alpha cutoff", Range(0, 1)) = 0.5
+        [HideInInspector] _MainTex ("Colour (old name)", 2D) = "white" {}
+        [HideInInspector] _Color ("Tint (old name)", Color) = (1, 1, 1, 1)
+    }
+
+    SubShader
+    {
+        Tags { "RenderType" = "Opaque" "Queue" = "Geometry" "RenderPipeline" = "UniversalPipeline" "UniversalMaterialType" = "Lit" "IgnoreProjector" = "True" }
+        LOD 300
+
+        Pass
+        {
+            Name "ForwardLit"
+            Tags { "LightMode" = "UniversalForward" }
+            ZWrite On
+            Cull Back
+
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex LitPassVertex
+            #pragma fragment RoomFragment
+
+            #pragma shader_feature_local _NORMALMAP
+            #pragma shader_feature_local_fragment _METALLICSPECGLOSSMAP
+            #pragma shader_feature_local_fragment _CLEARCOAT
+
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+            #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
+            #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
+            #pragma multi_compile_fragment _ _REFLECTION_PROBE_BLENDING
+            #pragma multi_compile_fragment _ _REFLECTION_PROBE_BOX_PROJECTION
+            #pragma multi_compile_fragment _ _REFLECTION_PROBE_ATLAS
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
+            #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
+            #pragma multi_compile_fragment _ _DBUFFER_MRT1 _DBUFFER_MRT2 _DBUFFER_MRT3
+            #pragma multi_compile_fragment _ _LIGHT_COOKIES
+            #pragma multi_compile _ _LIGHT_LAYERS
+            #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
+            #pragma multi_compile_instancing
+
+            #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/Shaders/LitForwardPass.hlsl"
+
+            // What RoyalWardrobeGlow sets for the whole room: never a material's own, so outside the material's buffer.
+            TEXTURE3D(_RwGlow);         // rgb: the light that comes from all round, on the average; a: how much of the chandeliers is seen
+            TEXTURE3D(_RwWay);          // xyz: from where most of it comes, and how much of it does (0 .5 .. 1)
+            float4x4 _RwToRoom;         // the world -> the room's frame (metres)
+            float4 _RwCorner, _RwSize;  // the pictures' corner in that frame, their size; _RwCorner.w: how far before a surface they are read
+            float4 _RwTune;             // x: the bounced light's strength (0: no pictures), y: how much darker nooks dull a reflection, z: velvet, w: jewels
+            float _RwHigh, _RwMiddle;   // above this height (world) a light is a chandelier; how bright the bounced light is in the hall's middle
+
+            // How a surface answers a light.
+            struct Skin
+            {
+                BRDFData body, coat;
+                half coatMask;
+                half3 velvet, inside;
+            };
+
+            // The room's own light round a place, for a surface facing n (as much as falls on it, as SampleSH gives it).
+            half3 RoomLight(float3 positionWS, half3 n, out half open, out half nook)
+            {
+                open = 1.0h;
+                nook = 1.0h;
+                if (_RwTune.x <= 0.0) return SampleSH(n);
+                float3 m = mul((float3x3)_RwToRoom, (float3)n);
+                float3 at = (mul(_RwToRoom, float4(positionWS, 1.0)).xyz + m * _RwCorner.w - _RwCorner.xyz) / _RwSize.xyz;
+                float4 glow = SAMPLE_TEXTURE3D_LOD(_RwGlow, sampler_LinearClamp, at, 0);
+                float3 way = SAMPLE_TEXTURE3D_LOD(_RwWay, sampler_LinearClamp, at, 0).xyz * 2.0 - 1.0;
+                open = (half)saturate(glow.a);
+                nook = (half)lerp(1.0, saturate(Luminance(glow.rgb) / max(_RwMiddle, 1e-4)), _RwTune.y);
+                // Light from one side falls off round a body faster than the plain first harmonics say (Hazel, Geomerics 2015).
+                float k = clamp(length(way), 1e-3, 0.98);
+                float q = saturate(dot(way, m) / k * 0.5 + 0.5), p = 1.0 + 2.0 * k, a = (1.0 - k) / (1.0 + k);
+                return (half3)(glow.rgb * (_RwTune.x * (a + (1.0 - a) * (p + 1.0) * pow(q, p))));
+            }
+
+            // Polish that a relief finer than the screen's points would only make flicker is taken away.
+            half Calmed(half3 n, half smoothness)
+            {
+                float3 dx = ddx((float3)n), dy = ddy((float3)n);
+                float rough = 1.0 - smoothness, spread = min(0.25 * (dot(dx, dx) + dot(dy, dy)), 0.18);
+                return (half)(1.0 - sqrt(sqrt(saturate(rough * rough * rough * rough + spread))));
+            }
+
+            half3 Answer(Skin s, Light light, half3 n, half3 v, half open)
+            {
+                half3 power = light.color * (light.distanceAttenuation * light.shadowAttenuation * open);
+                light.shadowAttenuation *= open;
+                half3 c = LightingPhysicallyBased(s.body, s.coat, light, n, v, s.coatMask, false);
+                half side = dot(n, light.direction) * 0.5h;
+                c += power * s.velvet * (0.5h + side);
+                half through = 0.5h - side;
+                return c + power * s.inside * (through * through);
+            }
+
+            // How much of a light's lamp is seen from here: asked for the chandeliers only.
+            half Seen(uint lightIndex, half open)
+            {
+            #if USE_CLUSTER_LIGHT_LOOP
+                #if USE_STRUCTURED_BUFFER_FOR_LIGHT_DATA
+                float high = _AdditionalLightsBuffer[lightIndex].position.y;
+                #else
+                float high = _AdditionalLightsPosition[lightIndex].y;
+                #endif
+            #else
+                int own = GetPerObjectLightIndex(lightIndex);
+                #if USE_STRUCTURED_BUFFER_FOR_LIGHT_DATA
+                float high = _AdditionalLightsBuffer[own].position.y;
+                #else
+                float high = _AdditionalLightsPosition[own].y;
+                #endif
+            #endif
+                return high > _RwHigh ? open : 1.0h;
+            }
+
+            half4 RoomFragment(Varyings input) : SV_Target
+            {
+                UNITY_SETUP_INSTANCE_ID(input);
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+
+                SurfaceData surface;
+                InitializeStandardLitSurfaceData(input.uv, surface);
+                half2 kind = 0.0h;      // velvet, jewel
+            #if defined(_METALLICSPECGLOSSMAP)
+                kind = SAMPLE_TEXTURE2D(_MetallicGlossMap, sampler_MetallicGlossMap, input.uv).gb;
+            #endif
+
+                InputData inputData;
+                InitializeInputData(input, surface.normalTS, inputData);
+            #if defined(_DBUFFER)
+                ApplyDecalToSurfaceData(input.positionCS, surface, inputData);
+            #endif
+                half3 n = inputData.normalWS, v = inputData.viewDirectionWS;
+                half facing = saturate(dot(n, v));
+                surface.smoothness = Calmed(n, surface.smoothness);
+
+                Skin skin;
+                half away = 1.0h - facing;
+                skin.velvet = surface.albedo * (kind.x * away * away * away * (half)_RwTune.z);
+                skin.inside = sqrt(surface.albedo) * (kind.y * facing * (half)_RwTune.w);
+                skin.coatMask = 0.0h;
+                skin.coat = (BRDFData)0;
+            #if defined(_CLEARCOAT)
+                surface.clearCoatMask = skin.coatMask = smoothstep(0.05h, 0.25h, kind.y);
+                surface.clearCoatSmoothness = 0.96h;
+            #endif
+                InitializeBRDFData(surface, skin.body);
+                skin.coat = CreateClearCoatBRDFData(surface, skin.body);
+
+                AmbientOcclusionFactor ao = CreateAmbientOcclusionFactor(inputData, surface);
+                half open, nook;
+                half3 around = RoomLight(inputData.positionWS, n, open, nook);
+                half fresnel = Pow4(away);
+                half3 mirrored = reflect(-v, n);
+                half3 c = EnvironmentBRDF(skin.body, around,
+                                          GlossyEnvironmentReflection(mirrored, inputData.positionWS, skin.body.perceptualRoughness, nook, inputData.normalizedScreenSpaceUV), fresnel);
+                c += around * (skin.velvet + skin.inside * 0.4h);
+            #if defined(_CLEARCOAT)
+                if (skin.coatMask > 0.0h)
+                {
+                    half3 onSkin = GlossyEnvironmentReflection(mirrored, inputData.positionWS, skin.coat.perceptualRoughness, nook, inputData.normalizedScreenSpaceUV);
+                    c = c * (1.0h - (kDielectricSpec.x + kDielectricSpec.a * fresnel) * skin.coatMask) + EnvironmentBRDFClearCoat(skin.coat, skin.coatMask, onSkin, fresnel);
+                }
+            #endif
+                c *= ao.indirectAmbientOcclusion;
+
+                half4 shadowMask = half4(1, 1, 1, 1);
+                Light sun = GetMainLight(inputData, shadowMask, ao);
+            #if defined(_LIGHT_LAYERS)
+                uint layers = GetMeshRenderingLayer();
+                if (IsMatchingLightLayer(sun.layerMask, layers))
+            #endif
+                    c += Answer(skin, sun, n, v, 1.0h);
+
+            #if defined(_ADDITIONAL_LIGHTS)
+                uint pixelLightCount = GetAdditionalLightsCount();
+                #if USE_CLUSTER_LIGHT_LOOP
+                [loop] for (uint lightIndex = 0; lightIndex < min(URP_FP_DIRECTIONAL_LIGHTS_COUNT, MAX_VISIBLE_LIGHTS); lightIndex++)
+                {
+                    CLUSTER_LIGHT_LOOP_SUBTRACTIVE_LIGHT_CHECK
+                    Light light = GetAdditionalLight(lightIndex, inputData, shadowMask, ao);
+                    #if defined(_LIGHT_LAYERS)
+                    if (IsMatchingLightLayer(light.layerMask, layers))
+                    #endif
+                        c += Answer(skin, light, n, v, 1.0h);
+                }
+                #endif
+                LIGHT_LOOP_BEGIN(pixelLightCount)
+                    Light light = GetAdditionalLight(lightIndex, inputData, shadowMask, ao);
+                    #if defined(_LIGHT_LAYERS)
+                    if (IsMatchingLightLayer(light.layerMask, layers))
+                    #endif
+                        c += Answer(skin, light, n, v, Seen(lightIndex, open));
+                LIGHT_LOOP_END
+            #elif defined(_ADDITIONAL_LIGHTS_VERTEX)
+                c += inputData.vertexLighting * skin.body.diffuse;
+            #endif
+
+                return half4(MixFog(c, inputData.fogCoord), 1.0h);
+            }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "ShadowCaster"
+            Tags { "LightMode" = "ShadowCaster" }
+            ZWrite On
+            ZTest LEqual
+            ColorMask 0
+            Cull Back
+
+            HLSLPROGRAM
+            #pragma target 2.0
+            #pragma vertex ShadowPassVertex
+            #pragma fragment ShadowPassFragment
+            #pragma multi_compile_instancing
+            #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
+            #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/Shaders/ShadowCasterPass.hlsl"
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthOnly"
+            Tags { "LightMode" = "DepthOnly" }
+            ZWrite On
+            ColorMask R
+            Cull Back
+
+            HLSLPROGRAM
+            #pragma target 2.0
+            #pragma vertex DepthOnlyVertex
+            #pragma fragment DepthOnlyFragment
+            #pragma multi_compile_instancing
+            #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/Shaders/DepthOnlyPass.hlsl"
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthNormals"
+            Tags { "LightMode" = "DepthNormals" }
+            ZWrite On
+            Cull Back
+
+            HLSLPROGRAM
+            #pragma target 2.0
+            #pragma vertex DepthNormalsVertex
+            #pragma fragment DepthNormalsFragment
+            #pragma shader_feature_local _NORMALMAP
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/RenderingLayers.hlsl"
+            #pragma multi_compile_instancing
+            #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/Shaders/LitDepthNormalsPass.hlsl"
+            ENDHLSL
+        }
+    }
+    FallBack "Hidden/Universal Render Pipeline/FallbackError"
+}

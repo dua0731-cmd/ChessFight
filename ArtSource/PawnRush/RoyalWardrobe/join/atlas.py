@@ -1,5 +1,6 @@
 """The pieces' small pictures laid into a few big ones, so that a whole wall is one material: `cloth`, `wall`, `lanes`, `chamber`, `rails`, `things`, and for the far copies `far` (one for all
-of them, without a relief). Every book has three pictures: colour; relief; what is metal (red) and how polished it is (alpha), the way Unity's Lit shader reads it.
+of them, without a relief). Every book has three pictures: colour; relief; what is metal (red) and how polished it is (alpha), the way Unity's Lit shader reads it, and for
+the room's own shader (RoyalWardrobeLit.shader) what is velvet or wool (green) and what a stone, a pearl or glass (blue).
 
     python atlas.py            <work>/game/atlas/<name>.npz (the pictures, where each piece lies) and a .jpg to look at
 
@@ -87,6 +88,14 @@ def covered(soup, size):
     return np.asarray(im.filter(ImageFilter.MaxFilter(7))) > 0
 
 
+def kinds(piece, how):
+    """(metal, roughness, sheen) of a piece's picture -> metal, sheen, jewel, polish. A jewel is known by its polish (stuff.STUFF: ruby and rose glass are the smoothest);
+    enamel and pearls have only a jewel's thin clear skin; gold and mirrors are none. The tiara's third number says where its rubies are, and it wears no velvet"""
+    metal, rough, sheen = (how[..., k].astype(np.float32) / 255 for k in range(3))
+    stone = np.interp(rough, (0, 0.105, 0.125, 0.165, 0.19, 0.21, 0.26, 1), (1, 1, 0.2, 0.2, 0.3, 0.3, 0, 0)) * np.clip((0.75 - metal) / 0.2, 0, 1)
+    return (np.stack([metal, sheen * (piece != "tiara"), stone, 1 - rough], -1) * 255 + 0.5).astype(np.uint8)
+
+
 def pack(name):
     far = name == "far"
     names = [n for g in GROUPS.values() for n in g] if far else list(GROUPS[name])
@@ -105,7 +114,7 @@ def pack(name):
         base[y : y + s, x : x + s] = _fit(spread_out(full, used), s)
         how = _fit(spread_out(how, covered(soup, how.shape[0])), s // 2)
         cell = (slice(y // 2, (y + s) // 2), slice(x // 2, (x + s) // 2))
-        metal[cell] = np.stack([how[..., 0]] * 3 + [255 - how[..., 1]], -1)
+        metal[cell] = kinds(n, how)
         if not far:
             normal[cell] = _fit(p.near_normal, s // 2)
     cells = np.array([(at[n][0] / w, 1 - (at[n][1] + sizes[n]) / h, sizes[n] / w, sizes[n] / h) for n in names])
