@@ -399,6 +399,10 @@ namespace ChessFight.RagdollLab
         readonly Vector3[] palmLocal = new Vector3[2];
         readonly Quaternion[] poseRot = new Quaternion[Count];
         bool holdsPlaced, climbKinematic;
+        const float ClimbTakeUp = 0.25f;   // s from the body's own pose into the one on the wall (ApplyClimbPose)
+        float climbTook = ClimbTakeUp;     // s of it gone by
+        readonly Vector3[] climbFromAt = new Vector3[Count];
+        readonly Quaternion[] climbFromRot = new Quaternion[Count];
         // Set when a climb starts, cleared when grab is let go: while the same press lasts, the hands
         // must not grab the ledge the pawn has just climbed onto and haul it about.
         bool climbGrabLatch;
@@ -2642,6 +2646,7 @@ namespace ChessFight.RagdollLab
             cornerPoint1 = Carry(cornerPoint1);
             cornerN0 = (turn * cornerN0).normalized;
             cornerN1 = (turn * cornerN1).normalized;
+            for (int i = 0; i < Count && climbTook < ClimbTakeUp; i++) climbFromAt[i] = Carry(climbFromAt[i]);
             Vector3 turned = Flat(turn * facing);
             if (turned.sqrMagnitude > 1e-6f) facing = turned.normalized;
             UpdateWallFrame();
@@ -2835,6 +2840,12 @@ namespace ChessFight.RagdollLab
             {
                 foreach (var rb in bodies) rb.isKinematic = true;
                 climbKinematic = true;
+                climbTook = PoseOverride == null ? 0f : ClimbTakeUp;   // (Sword Fight is locked: at once there, as ever)
+                for (int i = 0; i < Count; i++)
+                {
+                    climbFromAt[i] = bodies[i].position;
+                    climbFromRot[i] = bodies[i].rotation;
+                }
             }
             // Upright on the wall (the big head is what touches it first), leaning in over the top on
             // the way over the lip and straightening up again before standing on it.
@@ -2868,6 +2879,18 @@ namespace ChessFight.RagdollLab
                 poseRot[arm] = aim;
                 poseRot[hand] = aim;
                 poseScratch[hand] = palm - aim * palmLocal[slot];
+            }
+            // Out of the run and into this pose in ClimbTakeUp seconds. In one step the head of one that ran up to the wall, leaning forward, came
+            // back by half a metre: whoever was right behind was hit at 60 m/s, and both went down (84 of 108 climbs begun like that, 12-27).
+            if (climbTook < ClimbTakeUp)
+            {
+                climbTook += Time.fixedDeltaTime;
+                float in01 = Smooth(Mathf.Clamp01(climbTook / ClimbTakeUp));
+                for (int i = 0; i < Count; i++)
+                {
+                    poseScratch[i] = Vector3.Lerp(climbFromAt[i], poseScratch[i], in01);
+                    poseRot[i] = Quaternion.Slerp(climbFromRot[i], poseRot[i], in01);
+                }
             }
             for (int i = 0; i < Count; i++)
             {
