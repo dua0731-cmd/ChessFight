@@ -2,76 +2,86 @@ using System;
 
 namespace ChessFight.Network
 {
-    // Which letters the display face (Black Han Sans, Resources/Fonts) has, read from its cmap.
-    // It has the 2,350 common Hangul syllables plus a few more, so a rare syllable a player may
-    // type in a name (떄, 쀍 ...) is not there. Unity then takes that one letter from the next
-    // font in the face's list (맑은 고딕) and the name looks broken: one thin letter among bold
-    // ones (user 11-23, "권등떄이"). A text with such a letter is better drawn all in the body font.
-    // Only letters count: punctuation the face lacks (·, ...) keeps falling back per glyph as before.
-    // Regenerate both tables if the font file changes.
-    public static class DisplayGlyphs
+    // Which letters each display face has (R1193: the game's own typeface, Resources/Fonts/ChessFight-*.ttf, one file
+    // per writing system; the tables in DisplayGlyphs.Table.cs are written from the files by Tools/ChessFightFont).
+    //
+    //   KR  every Hangul syllable, Latin, Cyrillic - Korean, Russian and the European languages
+    //   SC  Simplified Chinese (GB 2312)   TC  Traditional Chinese (Big5 level 1)   JP  Japanese (JIS X 0208, kana)
+    //   All four have the same Latin, Cyrillic, figures and marks.
+    //
+    // A text is drawn in one face or not at all: with one letter borrowed from another font a name looks broken
+    // (user 11-23, "권등떄이"). So a text goes to the first face that has every letter of it - the shown language's own
+    // first, so a Korean name in a Chinese lobby is still in the game's letters - and to the body font when none has.
+    // Only letters count: punctuation a face lacks falls back per glyph.
+    public static partial class DisplayGlyphs
     {
-        // Everything outside the Hangul syllable block, as inclusive [from, to] pairs.
-        static readonly int[] Ranges =
+        public const string Korean = "KR", Simplified = "SC", Traditional = "TC", Japanese = "JP";
+        static readonly string[] Order = { Korean, Simplified, Japanese, Traditional };
+
+        static byte[] simplified, traditional, japanese;
+
+        /// <summary>The face of a language's writing system.</summary>
+        public static string FaceOf(Script script)
         {
-            0x0020, 0x005F, 0x0061, 0x007E, 0x00D7, 0x00D7, 0x00F7, 0x00F7, 0x2018, 0x2019,
-            0x201C, 0x201D, 0x20A9, 0x20A9, 0x3131, 0x3163,
-        };
-
-        // One bit per syllable U+AC00..U+D7A3 (bit k&7 of byte k>>3), base64.
-        const string HangulBits =
-            "kw//PhmwAxMBKBARIACTBXseEbADl4E7EhGgAJOVazBRsAMRBTIwEbACEQErMHm4BhMBMBAAgAETASsQERAAk4crGAAAAJMFe3RR" +
-            "sCOTATtwMAAAAAAAcBGwKxMAKRARgCMBAAAwHbAuAwEwMAAAAxEBIxAAAAATgWsQEQADEwETEBEwAAEBCDBVuCIAAAAwEbAClwf7" +
-            "OhmwA5MBKxAAAACbDTs8GbADkwEzEQEAAhMHKx4RAAEBABAQEbACEwErMDmwIgEAEBAAAAARAQMwGDACkwfrFBEQApMFK3T5uK8T" +
-            "ATsQAQAAAAAAcNmwShMBOxARAAMRAAAwWbEqEQEAEAAAAREBKxAAAACTBSsQAAABAQAiEBGgAhEBITBZsAIBAAAwGbBHkwE7OBGw" +
-            "AwAAAAAAAAATDTs4EbADAQAQAAAAABMBKzARAIABABAQAQAAAAAAMJEYAgAAABAAAAARASMAAAAAkwlrEBEwABEBKzAZsMeTATs0" +
-            "AYACEAAAMB2wgxMBOzAZsAMRAAowGbACEwAgEAAAAREBKxARoAITASsQAAABEQAAMBGQAhMBKzARsGYAAAAwEbAC0wf7OhmwBxMB" +
-            "IAAAAAATBWs4EbADEwG4GAAAABsHKxABAAMBABAQEaACEQEKcHmwohEBKhAAAAAVAQAQEZACEwEpEAAAAJMFu/L5sCKTATsyATAC" +
-            "AAAAMFmwBpMBOzARsCMRAABwmbACEQA4EAAAARMBAxABEACTBysWEAARAQIAMBEAAhEBKTARsAIBAAAwWbAOkwU7OBGwAxMAAQAA" +
-            "AACTATkQAAACAwA7AAAAABMBKwAAAAAAAAAQAAAAAwAgMBGQAgAAAAAAAAAAAAAQAAACEQEDAAAAABMBK7B5sCOTATswEbBCEwEh" +
-            "8NmwQ5MBOzARsAMRASNwWbAiEwEgEBGQAREBKzARsFKTAasWAAABEwEhMBGwAhMBKTAxsBIAAAAwObhamwEzOBEwAwEAIAAAAAAT" +
-            "BTMQERAAEQAgEAEAAJMFIzARAAEBABAQETAAAQAgMBEwAgEAERAAEAARAAAAAAACE4UrEREQABMBqzF/uHMTATswkbCiEQEyMHvw" +
-            "VxMBK3DR8OORATtwebkKEwE7MQGwAxMBKzARsAKTB6swEbADEwErMBGwAhMBq3ARtP4RASswebh30wV7MBGwA1MBIRARIACTB2sw" +
-            "EbACEQEzEAAAABMF6zgQoAIRADAQEbACEwAgMHGwAgEAEBAAAAATAQsQERAAEwUrEAAAAJMFazadsAcTATsQAQACAAAAMBGwAwEA" +
-            "IBAAAAEAAAAwGbAOAwEQEAAAAREBAwACAAITASMQAAADAAAIEAAAAAEAABAAkAIAAAAwGbCGUwF7MBGwA1EBIQAAAAATATswEbAC" +
-            "EQAQEAEAAhMBKzARAAIBAAAQEbACAQAhMBGwAgEAEDABgAARASsQERACEwErAAAAAJMHazEZsBITATsxAQASAAAAMBmwAxMBKxER" +
-            "sAMBAAAwGbACEwEpEAAAAgEBABABAAATASswERACEQEgMBGwAhEBATAVMBIAAAAwEbASkwM7MBGwAwEAIAAAAAATDTswEbACEQAQ" +
-            "EAEAAJMBKxQBAAABAAAQCYACAQAAMFGwAgEAEBAAgAATASMQERACkwULEBEwABMBK3BZsDOTATswAAAAAAAAMBGwAxMBKzARMAMB" +
-            "AQowEbACAwAgAAAAABEAABARoACTBSsQAAACAAAAEBGQABEBKRARsAAAAAAwEbACEyErORmwgxEAKAAAAAAThSszEbCCEwE7EBEg" +
-            "ABMhKzIRoAMTACgwEaACEQEqMBGyAhEBITARAAITASswEZAC0yMrEhEwAhMBKwg=";
-
-        static byte[] hangul;
-
-        public static bool Has(int codePoint)
-        {
-            if (codePoint >= 0xAC00 && codePoint <= 0xD7A3)
+            switch (script)
             {
-                if (hangul == null) hangul = Convert.FromBase64String(HangulBits);
-                int k = codePoint - 0xAC00;
-                return (hangul[k >> 3] & (1 << (k & 7))) != 0;
+                case Script.SimplifiedChinese: return Simplified;
+                case Script.TraditionalChinese: return Traditional;
+                case Script.Japanese: return Japanese;
+                default: return Korean;
             }
-            for (int i = 0; i < Ranges.Length; i += 2)
-                if (codePoint >= Ranges[i] && codePoint <= Ranges[i + 1]) return true;
+        }
+
+        public static bool Has(string face, int codePoint)
+        {
+            if (codePoint >= 0x4E00 && codePoint <= 0x9FFF)
+            {
+                byte[] bits;
+                switch (face)
+                {
+                    case Simplified: bits = simplified ?? (simplified = Convert.FromBase64String(SCHan)); break;
+                    case Traditional: bits = traditional ?? (traditional = Convert.FromBase64String(TCHan)); break;
+                    case Japanese: bits = japanese ?? (japanese = Convert.FromBase64String(JPHan)); break;
+                    default: return false;
+                }
+                int k = codePoint - 0x4E00;
+                return (bits[k >> 3] & (1 << (k & 7))) != 0;
+            }
+            var ranges = face == Simplified ? SCRanges : face == Traditional ? TCRanges : face == Japanese ? JPRanges : KRRanges;
+            int low = 0, high = ranges.Length / 2 - 1;
+            while (low <= high)
+            {
+                int mid = (low + high) / 2;
+                if (codePoint < ranges[mid * 2]) high = mid - 1;
+                else if (codePoint > ranges[mid * 2 + 1]) low = mid + 1;
+                else return true;
+            }
             return false;
         }
 
-        // False when the text has a letter the display face would have to borrow from another font.
-        public static bool Covers(string text)
+        /// <summary>False when the text has a letter this face would have to borrow from another font.</summary>
+        public static bool Covers(string face, string text)
         {
             if (string.IsNullOrEmpty(text)) return true;
             for (int i = 0; i < text.Length; i++)
             {
-                int cp = text[i];
-                if (char.IsHighSurrogate(text[i]) && i + 1 < text.Length && char.IsLowSurrogate(text[i + 1]))
-                {
-                    cp = char.ConvertToUtf32(text[i], text[i + 1]);
-                    i++;
-                    if (!Has(cp)) return false;
-                    continue;
-                }
-                if (char.IsLetter(text[i]) && !Has(cp)) return false;
+                if (char.IsHighSurrogate(text[i]) && i + 1 < text.Length && char.IsLowSurrogate(text[i + 1])) return false;   // none has one
+                if (char.IsLetter(text[i]) && !Has(face, text[i])) return false;
             }
             return true;
         }
+
+        /// <summary>The face that draws all of the text in a language of this script: its own, else another that can; null
+        /// when none has every letter.</summary>
+        public static string FaceFor(string text, Script script)
+        {
+            var own = FaceOf(script);
+            if (Covers(own, text)) return own;
+            foreach (var face in Order) if (face != own && Covers(face, text)) return face;
+            return null;
+        }
+
+        /// <summary>True when some display face draws all of the text in the language shown.</summary>
+        public static bool Covers(string text) => FaceFor(text, Loc.Current.Script) != null;
     }
 }

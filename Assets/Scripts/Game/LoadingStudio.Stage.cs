@@ -343,7 +343,8 @@ namespace ChessFight.Game
             text = text ?? "";
             if (wall == null || text == stageTitle) return;
             stageTitle = text;
-            var font = Resources.Load<Font>("Fonts/BlackHanSans-Regular");
+            var font = RuntimePanels.DisplayFor(text);
+            if (font == null) font = RuntimePanels.BodyFont;
             var shader = Resources.Load<Shader>(StageShaders + "StageText");
             if (font == null || shader == null || text.Trim().Length == 0)
             {

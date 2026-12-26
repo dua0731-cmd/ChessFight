@@ -10134,15 +10134,31 @@ public static class NetworkCoreTests
                 problems.Clear();
                 StringTable.Parse("ko\ten\n{0}/{1}판\t{1} of {0}\n{0}명\t{0} players {1}\n{0}승\tWins\n", problems);
                 Check(problems.Count == 2, "a translation that adds or drops a slot: " + string.Join(" / ", problems)); });
-            // 11-23: a name with a syllable Black Han Sans lacks (권등떄이) is drawn all in the body font.
-            Test("localization: the display face's letters", () => {
-                Check(DisplayGlyphs.Covers("권등때이") && DisplayGlyphs.Covers("라무라밍") && DisplayGlyphs.Covers("sixzerotwo") && DisplayGlyphs.Covers("ㅋㅋ ㅏ"), "common names");
-                Check(!DisplayGlyphs.Covers("권등떄이") && !DisplayGlyphs.Covers("쀍") && !DisplayGlyphs.Covers("Ünal") && !DisplayGlyphs.Covers("王"), "a letter the face lacks");
-                Check(DisplayGlyphs.Covers("BLACK · PAWN") && DisplayGlyphs.Covers("") && DisplayGlyphs.Covers(null), "punctuation still falls back per glyph");
-                Check(!DisplayGlyphs.Covers("a\U0001F600"), "an emoji");
+            // R1193: the game's own typeface, a file per writing system. A text is drawn in one face or in the body font whole.
+            Test("localization: the display faces' letters", () => {
+                Check(DisplayGlyphs.Covers("KR", "권등떄이 쀍 라무라밍") && DisplayGlyphs.Covers("KR", "sixzerotwo ㅋㅋ ㅏ Ünal Łódź Işığı Größe") && DisplayGlyphs.Covers("KR", "Пешка Ёж"), "Korean, the European languages, Russian");
                 int hangul = 0;
-                for (int c = 0xAC00; c <= 0xD7A3; c++) if (DisplayGlyphs.Has(c)) hangul++;
-                Check(hangul == 2581, "the syllables the font file has: " + hangul); });
+                for (int c = 0xAC00; c <= 0xD7A3; c++) if (DisplayGlyphs.Has("KR", c)) hangul++;
+                Check(hangul == 11172, "every Hangul syllable: " + hangul);
+                Check(!DisplayGlyphs.Covers("KR", "王") && DisplayGlyphs.Covers("SC", "国际象棋格斗") && DisplayGlyphs.Covers("TC", "國際象棋格鬥") && DisplayGlyphs.Covers("JP", "王室の庭園 チェス"), "each its own Han");
+                Check(DisplayGlyphs.FaceFor("설정", Script.SimplifiedChinese) == "KR" && DisplayGlyphs.FaceFor("设置", Script.Hangul) == "SC" && DisplayGlyphs.FaceFor("Pawn 12", Script.Japanese) == "JP", "a name of another language takes that language's face");
+                Check(DisplayGlyphs.FaceFor("王 폰", Script.Hangul) == null && DisplayGlyphs.FaceFor("a\U0001F600", Script.Latin) == null, "no one face has it all: the body font");
+                Check(DisplayGlyphs.Covers("BLACK · PAWN") && DisplayGlyphs.Covers("") && DisplayGlyphs.Covers(null), "punctuation still falls back per glyph");
+                foreach (var l in Languages.All) Check(DisplayGlyphs.Covers(DisplayGlyphs.FaceOf(l.Script), l.Native), "the name of " + l.Code + " in its own face");
+                // The shipped table: no translated line may need a letter its language's face lacks.
+                var dir = new System.IO.DirectoryInfo(System.IO.Directory.GetCurrentDirectory());
+                while (dir != null && !System.IO.File.Exists(System.IO.Path.Combine(dir.FullName, "Assets", "Resources", "Localization", "Strings.txt"))) dir = dir.Parent;
+                Check(dir != null, "Strings.txt not found");
+                string[] codes = null;
+                foreach (var row in System.IO.File.ReadAllLines(System.IO.Path.Combine(dir.FullName, "Assets", "Resources", "Localization", "Strings.txt"), System.Text.Encoding.UTF8))
+                {
+                    if (row.Length == 0 || row[0] == '#' || row[0] == '@') continue;
+                    var cells = row.Split('\t');
+                    if (codes == null) { codes = cells; continue; }
+                    for (int c = 0; c < cells.Length && c < codes.Length; c++)
+                        Check(DisplayGlyphs.Covers(DisplayGlyphs.FaceOf(Languages.Find(codes[c]).Script), cells[c]), codes[c] + " has a letter the font lacks (rebuild it, Tools/ChessFightFont): " + cells[c]);
+                }
+            });
             Test("localization: picking and showing a language", () => {
                 Check(Languages.FromSteam("koreana") == "ko" && Languages.FromSteam("schinese") == "zh-Hans" && Languages.FromSteam("latam") == "es-419" &&
                       Languages.FromSteam("brazilian") == "pt-BR" && Languages.FromSteam(" English ") == "en" && Languages.FromSteam("klingon") == null && Languages.FromSteam(null) == null, "Steam names");

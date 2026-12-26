@@ -274,7 +274,7 @@ namespace ChessFight.RagdollLab
         void Styles()
         {
             if (panelTex != null) return;
-            display = Resources.Load<Font>("Fonts/BlackHanSans-Regular");
+            display = RuntimePanels.DisplayFont;
             displayStyle = new GUIStyle(GUI.skin.label) { font = display, alignment = TextAnchor.MiddleCenter, richText = false };
             bodyStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
             sliced = new GUIStyle();

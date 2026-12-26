@@ -25,7 +25,7 @@ namespace ChessFight.PawnRush
     // the right edge, and under the strip where a narrow screen leaves no room beside it.
     //
     // R1010 (user 12-05, the HUD canvas "A안 3차": "A로 해주고 폰러는 네모 박스로", then "유니티에 넣어줘"): the lobby's
-    // smoked glass in square boxes (HudGlass). The strip: the rank in Black Han Sans (gold at 1st), "/ 12"; my team's
+    // smoked glass in square boxes (HudGlass). The strip: the rank in the display face (gold at 1st), "/ 12"; my team's
     // lane on top, sky, the other's under it, rose, each marked with its side's pawn; the section names under the lanes,
     // the mini-games' in gold; the crown and each side's count on the platform. The list: a gold kicker, then a line a
     // racer - rank, a tick of the side's colour, the piece's icon, the name - mine on gold with a "나" tag, a "⋮" over it

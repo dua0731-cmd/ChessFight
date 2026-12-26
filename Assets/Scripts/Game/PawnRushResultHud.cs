@@ -486,7 +486,7 @@ namespace ChessFight.Game
             return label;
         }
 
-        // Black Han Sans: titles, names, numbers on plates.
+        // The display face: titles, names, numbers on plates.
         static Label Display(string text, float size, Color color)
         {
             var label = Text(text, size, color);

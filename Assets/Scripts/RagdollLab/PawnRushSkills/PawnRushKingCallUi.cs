@@ -18,7 +18,7 @@ namespace ChessFight.RagdollLab
     ///   글 지워주고 왕관 표시도 지워주고 실제 체스 아이콘 넣어줘") and the time left, its F button on top, "왕의 부름을 받았습니다"
     ///   under it; once it has answered, the button goes down and the clock says "출발!".
     /// Drawn from the skill moments (KingCall, KingCallGo, KingCallLand, KingCallEnd) and the king's stage, the same on every PC.
-    /// The game's display face (Black Han Sans) stands in for the mockup's Hahmlet; Malgun Gothic for the small lines.
+    /// The game's display face stands in for the mockup's Hahmlet; Malgun Gothic for the small lines.
     /// </summary>
     [DefaultExecutionOrder(320)]
     public class PawnRushKingCallUi : MonoBehaviour
@@ -267,7 +267,7 @@ namespace ChessFight.RagdollLab
         {
             if (styled) return;
             styled = true;
-            display = Resources.Load<Font>("Fonts/BlackHanSans-Regular");
+            display = RuntimePanels.DisplayFont;
             // The OS font's family name exactly (Unity 6 draws IMGUI text through TextCore: a name it cannot load, such as
             // "Malgun Gothic Bold", logged a warning on every label every frame and drew other glyphs in its place).
             label = Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "맑은 고딕", "Segoe UI", "Microsoft YaHei", "Arial" }, 16);
