@@ -236,7 +236,7 @@ def hung_here(x, i, s, k=0.375):
 def closet(x, i):
     """an open closet between two short pillars: its back, sides and ceiling with the hole for the hatch, a brass rail with garments on either side of the ladder"""
     a, b = x - HALF, x + HALF
-    out = [("ink", wall(a, b, 0, CLEAR, -DEEP, "ink"))]
+    out = [("walnut", wall(a, b, 0, CLEAR, -DEEP, "walnut"))]
     w, z0, z1 = HOLE
     out.append(("walnut", joined([
         side(a, -DEEP, 0, 0, CLEAR, "walnut", 1, True), side(b, -DEEP, 0, 0, CLEAR, "walnut", -1, True),
@@ -246,7 +246,7 @@ def closet(x, i):
     if near():
         for n in range(3):
             u, v = a + 4.4 * n / 3, a + 4.4 * (n + 1) / 3
-            out += board(u + 0.16, v - 0.16, 0.2, CLEAR - 0.18, -DEEP, -DEEP + 0.04, "ink", 0.03)
+            out += board(u + 0.16, v - 0.16, 0.2, CLEAR - 0.18, -DEEP, -DEEP + 0.04, "walnut", 0.03)
     out += rod((a, CLEAR - 0.13, -0.55), (b, CLEAR - 0.13, -0.55), 0.035, "brass")
     for s in (-1, 1):
         out += hung_here(x, i * 2 + (s > 0), s)
@@ -943,8 +943,16 @@ def last_platform():
 
 fixed("last_platform", (0, 0, 183.7), ("RW last platform",), last_platform)
 fixed("tongue_3400", (0, 16.8, 178.7), ("RW last platform tongue S",), lambda: tongue(3.4))
-# a pair of tied curtains in its opening (6 x 8 m), as in the concept art: one goes through between them, and less of what lies beyond the room looks in
-on("RW gate", "gate", lambda: use("gate_frame") + use("curtains", at=(0, 0, -0.5), size=(1.21, 1.157, 1.0)), hides=("RW gate frame .",))
+
+def gate():
+    """a pair of tied curtains in its opening (6 x 8 m), as in the concept art: one goes through between them, and less of what lies beyond the room looks in. The crown
+    over the arch stands on a round shelf before the ceiling's cornice, which would hide it"""
+    out = use("gate_frame") + use("curtains", at=(0, 0, -0.5), size=(1.21, 1.157, 1.0)) + [("ink", wall(-3.05, 3.05, 7.45, 8.05, -0.02, "ink"))]  # behind the arch's shoulders
+    out += turned([(0.0, 7.8), (0.3, 7.8)] + ogee((0.34, 7.84), (1.1, 8.04)) + [(1.16, 8.06), (1.16, 8.16), (0.0, 8.16)], "marble_cream", (0, 0, 0.62), fine(28, 12))
+    return out + use("crown", at=(0, 8.15, 1.08), size=(0.42, 0.31, 0.2))
+
+
+on("RW gate", "gate", gate, hides=("RW gate frame .",))
 
 # ---------------------------------------------------------------- the maids beside the rails
 

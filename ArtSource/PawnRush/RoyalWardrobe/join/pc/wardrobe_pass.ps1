@@ -5,7 +5,7 @@
 # take: write down and keep what the copy holds, then stand it on the commit; once more with another commit later on
 # put: unpack pass<N>_*.zip of this folder; open: let Unity compile and import
 # shots: pictures in Play (RoyalWardrobePlayShots): of the places -Only or of all; -Tries: under other light, as that file of this folder says; -Layers: every kind of
-#   lamp by itself, in linear light, to be mixed outside; -Grey: the grey box; -Time <n>: how long a picture takes, the middle one of n
+#   lamp by itself, in linear light, to be mixed outside; -Grey: the grey box; -Pawns: with white and black pawns in them; -Time <n>: how long a picture takes, the middle one of n
 # check: the course's own checks (RoyalWardrobeValidation); jpg: a run's pictures once more as one file to send (shots does it by itself): out\pass<N>\<Name>.zip
 param(
     [Parameter(Mandatory = $true)][ValidateSet('take', 'put', 'open', 'shots', 'check', 'jpg', 'state', 'back')][string]$Run,
@@ -17,6 +17,7 @@ param(
     [string]$Time = '0',
     [switch]$Layers,
     [switch]$Grey,
+    [switch]$Pawns,
     [int]$Minutes = 25,
     [string]$Root = 'C:\Users\trews\OneDrive\Desktop\chess5555\ChessFight',
     [string]$Copy = 'C:\cf-pr5\ChessFight'
@@ -180,6 +181,20 @@ switch ($Run) {
             } finally { $z.Dispose() }
             Say ('put ' + $zip.Name + ' in')
         }
+        # a file too large for one zip comes in pieces
+        foreach ($first in @($names | Where-Object { $_ -like '*.part1' })) {
+            $whole = $first -replace '\.part1$', ''
+            $to = [System.IO.File]::Create((In-Copy $whole))
+            try {
+                for ($i = 1; Test-Path -LiteralPath (In-Copy ($whole + '.part' + $i)); $i++) {
+                    $piece = In-Copy ($whole + '.part' + $i)
+                    $from = [System.IO.File]::OpenRead($piece)
+                    try { $from.CopyTo($to) } finally { $from.Dispose() }
+                    Remove-Item -LiteralPath $piece -Force
+                }
+            } finally { $to.Dispose() }
+            Say ('joined ' + $whole + ', ' + (Get-Item -LiteralPath (In-Copy $whole)).Length + ' bytes, sha256 ' + (Get-FileHash -Algorithm SHA256 -LiteralPath (In-Copy $whole)).Hash.Substring(0, 12).ToLower())
+        }
         Say ('files put in: ' + @($names | Sort-Object -Unique).Count + ', C: ' + (Free) + ' GB free')
     }
     'open' { Write-Output ('exit ' + (Run-Unity 'open' @('-quit'))) }
@@ -189,6 +204,7 @@ switch ($Run) {
         if ($Tries) { $more += @('-rwTries', ('"' + (Join-Path $here $Tries) + '"')) }
         if ($Layers) { $more += '-rwLayers' }
         if ($Grey) { $more += '-rwGrey' }
+        if ($Pawns) { $more += '-rwPawns' }
         $folder = Join-Path $Copy 'Logs\RoyalWardrobeShots'
         if (Test-Path -LiteralPath $folder) { Get-ChildItem -LiteralPath $folder -File | Remove-Item -Force }
         $code = Run-Unity $Name $more

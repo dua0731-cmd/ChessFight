@@ -37,22 +37,28 @@ SHADER_META = "Assets/Resources/RoyalKitchenFx/KitchenGlint.shader.meta"
 OWN = {"flame": "RoyalWardrobeFlame", "drop": "RoyalWardrobeDrop"}
 ROOM = "RoyalWardrobeLit"
 
-# the repeating pictures: how polished, how strong their relief is, how much velvet (atlas.kinds)
+# the repeating pictures: how polished, how strong their relief is, how much velvet (atlas.kinds), what their colour is multiplied with (linear)
 TILES = {
-    "walnut": (0.52, 1.0, 0),
-    "ink": (0.46, 1.0, 0),
-    "crimson": (0.08, 1.0, 0.6),
-    "claret": (0.08, 1.0, 0.7),
-    "quilt": (0.08, 1.0, 0.7),
-    "marble_cream": (0.85, 0.0, 0),
-    "plaster": (0.12, 1.0, 0),
-    "floor": (0.80, 0.0, 0),
+    "walnut": (0.52, 1.0, 0, (1, 1, 1)),
+    "ink": (0.46, 1.0, 0, (1, 1, 1)),
+    "crimson": (0.08, 1.0, 0.7, (0.9, 1.1, 1.2)),
+    "claret": (0.08, 1.0, 0.8, (1, 1, 1)),
+    "quilt": (0.08, 1.0, 0.8, (0.6, 0.75, 0.9)),
+    "marble_cream": (0.85, 0.0, 0, (1, 1, 1)),
+    "plaster": (0.12, 1.0, 0, (1, 1, 1)),
+    "floor": (0.80, 0.0, 0, (1, 1, 1)),
 }
+# RoyalWardrobeLit.shader, _SpecColor: from how near a lamp burns at most, how much of the lamps' own highlights shows, how much of the room is mirrored straight on,
+# whether it is a lit glass ball. On the polished floors the lamps would stand as single white spots: they show the room instead.
+POLISHED = {"floor": (0.8, 0.7, 0.10, 0), "marble_cream": (0.8, 0.7, 0.08, 0)}
+BY_ITS_LAMPS = (8.0, 1, 0, 0)  # a chandelier, a wall light: their own lamps hang among their arms
+BALL = (0.8, 0.5, 0, 1)
 STONES = ("wall", "lanes", "chamber", "things")  # the books with jewels, pearls or glass in them: a clear skin over it costs a little
 GLOW = 1.1  # how much brighter than white paper a lamp's light is: the game's bloom does the rest
-# the red and the green of the signal lamps (linear; the grey box's own burn out to white in this dark room), how much brighter than that colour they are
-SIGNALS = {"lamp_green": ((0.02, 0.62, 0.13), 1.5), "lamp_red": ((0.88, 0.03, 0.02), 1.6)}
+# the red and the green of the signal lamps (linear; the grey box's own burn out to white in this dark room), how much light is in them
+SIGNALS = {"lamp_green": ((0.012, 0.62, 0.10), 2.6), "lamp_red": ((0.80, 0.014, 0.010), 3.2)}
 CANDLES = (0.62, 0.42, 0.24)  # linear: the light of a chandelier's own candles on it (hall.lit; RoyalWardrobeLit.shader, _EmissionColor)
+AT_REST = (0.50, 0.30, 0.16)  # the same in the glass shade of a closet's lamp while it says nothing
 # models that throw no shadow: the grey box's roof, ceiling and floor things throw none either
 NO_SHADOW = re.compile("floor|skin|roof|ceiling_.*|beam_.*|rib|cove_.*|eye|chamber_arch|chandelier|terraces|lane_board|robe_trim")
 
@@ -258,7 +264,7 @@ def own_material(name, shader, keywords=(), pictures_=(), numbers=(), colours=()
     texture = "    - %s:\n        m_Texture: {fileID: 2800000, guid: %s, type: 3}\n        m_Scale: {x: 1, y: 1}\n        m_Offset: {x: 0, y: 0}"
     rows += several("    m_TexEnvs", [texture % kv for kv in sorted(dict(pictures_).items()) if kv[1]])
     rows += ["    m_Ints: []"] + several("    m_Floats", ["    - %s: %g" % kv for kv in sorted(dict(numbers).items())])
-    rows += several("    m_Colors", ["    - %s: {r: %.4f, g: %.4f, b: %.4f, a: 1}" % (k, *v) for k, v in sorted(dict(colours).items())])
+    rows += several("    m_Colors", ["    - %s: {r: %.4f, g: %.4f, b: %.4f, a: %g}" % (k, *v, *[1] * (4 - len(v))) for k, v in sorted(dict(colours).items())])
     rows += ["  m_BuildTextureStacks: []", "  m_AllowLocking: 1", ""]
     write(path, "\n".join(rows).encode())
     meta(path, LIT + ".meta")
@@ -267,12 +273,12 @@ def own_material(name, shader, keywords=(), pictures_=(), numbers=(), colours=()
     folders(code)
 
 
-def room_material(name, colour=None, normal=None, what=None, base=(1, 1, 1), smooth=0.5, metallic=0.0, relief=1.0, stones=False, candles=None):
+def room_material(name, colour=None, normal=None, what=None, base=(1, 1, 1), smooth=0.5, metallic=0.0, relief=1.0, stones=False, candles=None, ways=None):
     """a material of the room's own shader: its pictures (their guids); base: what the colour is multiplied with (linear); what: the picture of atlas.kinds, else the
-    numbers metallic and smooth do; stones: with a clear skin where that picture's blue asks for one"""
+    numbers metallic and smooth do; stones: with a clear skin where that picture's blue asks for one; candles: light of its own on it or in it; ways: POLISHED"""
     keys = ["_NORMALMAP"] * bool(normal) + ["_METALLICSPECGLOSSMAP"] * bool(what) + ["_CLEARCOAT"] * bool(stones)
     numbers = {"_Smoothness": 1 if what else smooth, "_Metallic": 1 if what else metallic, "_BumpScale": relief}
-    colours = {"_BaseColor": gamma(base), **({"_EmissionColor": candles} if candles else {})}
+    colours = {"_BaseColor": gamma(base), **({"_EmissionColor": candles} if candles else {}), **({"_SpecColor": ways} if ways else {})}
     own_material(name, ROOM, keys, {"_BaseMap": colour, "_BumpMap": normal, "_MetallicGlossMap": what}, numbers, colours)
 
 
@@ -289,24 +295,24 @@ def pictures():
         m = png("%s/Textures/%s_Metal.png" % (ART, n), metal, 1024 if g == "far" else 2048, COLOUR_META, sRGBTexture=0)
         room_material(n, c, k, m, stones=g in STONES)
         if g in ("wall", "far"):
-            room_material(asset_name(g + A.LIT), c, k, m, stones=g in STONES, candles=CANDLES)
-    for t, (smooth, relief, velvet) in TILES.items():
+            room_material(asset_name(g + A.LIT), c, k, m, stones=g in STONES, candles=CANDLES, ways=BY_ITS_LAMPS)
+    for t, (smooth, relief, velvet, tint) in TILES.items():
         base, normal = tiles.load(t)
         n = asset_name(t)
         c = png("%s/Textures/%s_Albedo.png" % (ART, n), base[..., :3], 2048, COLOUR_META)
         k = None if normal is None else png("%s/Textures/%s_Normal.png" % (ART, n), normal, 1024, NORMAL_META)
         kind = np.full((4, 4, 4), np.uint8(np.array((0, velvet, 0, smooth)) * 255 + 0.5), np.uint8)
         m = png("%s/Textures/%s_Metal.png" % (ART, n), kind, 4, COLOUR_META, sRGBTexture=0) if velvet else None
-        room_material(n, c, k, m, smooth=smooth, relief=relief)
+        room_material(n, c, k, m, base=tint, smooth=smooth, relief=relief, ways=POLISHED.get(t))
     for n, (colour, rough, metallic, glow) in L.PLAIN.items():
         if n in OWN:
             own_material(asset_name(n), OWN[n])
         elif glow:
             shines(asset_name(n), colour, GLOW * glow / 6)
         else:
-            room_material(asset_name(n), base=colour, smooth=1 - rough, metallic=metallic)
-    for n, (colour, glow) in SIGNALS.items():
-        shines(asset_name(n), colour, glow)
+            room_material(asset_name(n), base=colour, smooth=1 - rough, metallic=metallic, candles=AT_REST if n == "shade" else None)
+    for n, (colour, light) in SIGNALS.items():
+        room_material(asset_name(n), base=colour, smooth=0.92, candles=(light,) * 3, ways=BALL)
     for n in set(OWN) - set(L.PLAIN):
         own_material(asset_name(n), OWN[n])
 
@@ -376,13 +382,18 @@ def glow(apart=False):
     stronger and weaker in the game: three times as big"""
     z = np.load(out("glow.npz"))
     light, way, cell = z["glow"][:, ::-1], z["way"][:, ::-1] * (1, 1, -1), float(z["cell"])
+    low, sees = z["low"], z["open"][::-1]
+    x, y, north = (low[0] + (np.arange(light.shape[3]) + 0.5) * cell, low[1] + (np.arange(light.shape[2]) + 0.5) * cell, -(low[2] + light.shape[1] * cell) + (np.arange(light.shape[1]) + 0.5) * cell)
+    south, end, half, top, seen, kept = Lamps.PIT
+    rim = lambda d: np.clip(d + 0.5, 0, 1)  # noqa: E731  (one cell wide)
+    pit = rim(np.minimum(north - south, end - north))[:, None, None] * rim(top - y)[None, :, None] * rim(half - np.abs(x))[None, None]
+    light, sees = light * (1 - (1 - kept) * pit)[None, ..., None], sees * (1 - (1 - seen) * pit)
     if not apart:
         much = light @ np.float32([0.2126, 0.7152, 0.0722])
         way = ((way * much[..., None]).sum(0) / np.maximum(much.sum(0), 1e-6)[..., None])[None]
         light = light.sum(0)[None]
     kinds, nz, ny, nx, _ = light.shape
-    low = z["low"]
-    rows = [b"RWG1", np.int32([nx, ny, nz, kinds]), np.float32([cell, low[0], low[1], -(low[2] + nz * cell)]), (z["open"][::-1].clip(0, 1) * 255 + 0.5).astype(np.uint8)]
+    rows = [b"RWG1", np.int32([nx, ny, nz, kinds]), np.float32([cell, low[0], low[1], -(low[2] + nz * cell)]), (sees.clip(0, 1) * 255 + 0.5).astype(np.uint8)]
     for k in range(kinds):
         rows += [light[k].astype(np.float16), np.rint(way[k].clip(-1, 1) * 127).astype(np.int8)]
     path, data = GAME + "/glow.bytes", b"".join(r if isinstance(r, bytes) else np.ascontiguousarray(r).tobytes() for r in rows)

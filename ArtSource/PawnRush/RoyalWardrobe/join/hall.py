@@ -30,7 +30,8 @@ FALL = 3.88  # kit.TALL: from a garment's foot up to its rail
 
 MODELS = {}
 LAMPS = {}  # model: where its picture lamps shine from, (x, y, z, how long): the preview and the game put their lights there
-_lamps, lacking = [], set()
+NICHES = {}  # model: where a light without a lamp to be seen burns over what hangs in an arch, (x, y, z)
+_lamps, _niches, lacking = [], [], set()
 
 
 def model(f):
@@ -266,6 +267,7 @@ def in_alcove(i):
     out += use("drape", at=(0, SHELF, -0.55), flip=i % 2 == 0)
     for k, x in enumerate((-0.95, 0.0, 0.95)):
         out += stack(("boxes", "linen", "boxes")[(k + i) % 3], x, 6.05, 1.5, k)
+    _niches.append((0, 14.05, -0.5))
     return out
 
 
@@ -437,6 +439,7 @@ def recess(depth=-1.55):
 def curtained(length, i):
     """claret curtains tied to both sides, behind them hat boxes on each other (0, 1) or a garment on a rail (2, 3)"""
     out = upper_wall(length) + recess() + use("curtains", at=(0, BALCONY + 0.02, -0.5))
+    _niches.append((0, CROWN - 0.7, -0.25))
     out += rod((-HALF - 0.02, CROWN - 1.35, -0.12), (HALF + 0.02, CROWN - 1.35, -0.12), 0.09, "brass") if i > 1 else []
     if i < 2:
         s = (-1) ** i
@@ -664,10 +667,14 @@ for _i in range(17):
 
 @model
 def floor():
-    """its squares laid cornerwise, as in the concept art: a quarter of the pillars' pitch from corner to corner"""
-    s = joined([level(-15, 15, -120.45, 0, 0, "floor"), level(-24, 24, -186.4, -120.45, 0, "floor")])
-    x, z = s.P[..., 0], s.P[..., 2]
-    return [("floor", S.Soup(s.P, s.N, np.stack([x + z, z - x], -1) / (2**0.5 * METRES["floor"])))]
+    """its squares laid cornerwise, as in the concept art: a quarter of the pillars' pitch from corner to corner; larger ones in the wide rooms beyond the landing, under
+    which the two meet"""
+    out = []
+    for size, parts in ((1.0, [(-15, 15, -83.5, 0)]), (1.6, [(-15, 15, -120.45, -83.5), (-24, 24, -186.4, -120.45)])):
+        s = joined([level(*p, 0, "floor") for p in parts])
+        x, z = s.P[..., 0], s.P[..., 2]
+        out.append(S.Soup(s.P, s.N, np.stack([x + z, z - x], -1) / (2**0.5 * size * METRES["floor"])))
+    return [("floor", joined(out))]
 
 
 @model
@@ -684,7 +691,9 @@ def skin():
     # the thickness of the walls in the two openings
     out += [side(-6, -0.6, 0, 0, 7.5, t, 1), side(6, -0.6, 0, 0, 7.5, t, -1), level(-6, 6, -0.6, 0, 7.5, t, up=False)]
     out += [side(-3, -187, -186.4, BALCONY, BALCONY + 8, t, 1), side(3, -187, -186.4, BALCONY, BALCONY + 8, t, -1), level(-3, 3, -187, -186.4, BALCONY + 8, t, up=False)]
-    return [(t, joined(out))]
+    # its inside, dark: a hair's breadth between two wardrobes, a corner behind them shows this and not the sky
+    from_within = [S.Soup(s.P[:, ::-1], -s.N[:, ::-1], s.UV[:, ::-1]) for s in out]
+    return [(t, joined(out)), ("dark", joined(from_within))]
 
 
 @model
@@ -702,8 +711,9 @@ def whole(maker, which):
 
 def made(name, which):
     _lamps.clear()
+    _niches.clear()
     out = whole(MODELS[name], which)
-    LAMPS[name] = list(_lamps)
+    LAMPS[name], NICHES[name] = list(_lamps), list(_niches)
     return out
 
 

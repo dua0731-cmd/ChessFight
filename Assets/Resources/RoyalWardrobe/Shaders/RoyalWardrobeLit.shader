@@ -10,6 +10,10 @@
 //                              tiara's look the user liked on 12-26 ("보석 쉐이더가 엄청 예뻤고")
 //   chandeliers, wall lights   stand in the light of their own candles, which hang too close to them to be lights of the game: _EmissionColor
 //   fine gold                  gets duller where its relief is finer than the screen's points, so that it does not flicker
+//   signal lamps               glass balls with a light in them: a pale heart, a deep rim
+// _SpecColor is the one place in Lit's own numbers that this shader has no use for (the SRP batcher wants them as they are); in it stand
+// four of ours: from how near a lamp burns at most (a chandelier's arms hang a metre from its light), how much of the lamps' own
+// highlights a polished floor shows, how much of the room it mirrors straight on, and whether it is a lit glass ball.
 // Chandeliers are the lights that hang above _RwHigh: only their light is weighed by how much of them can be seen; a lamp in a
 // closet or over a shelf lights its own nook whatever hangs above. No light is painted on the models themselves.
 Shader "ChessFight/Royal Wardrobe/Lit"
@@ -24,6 +28,7 @@ Shader "ChessFight/Royal Wardrobe/Lit"
         [NoScaleOffset] _BumpMap ("Relief", 2D) = "bump" {}
         _BumpScale ("Relief strength", Float) = 1
         [HDR] _EmissionColor ("Its own candles' light on it, times its colour", Color) = (0, 0, 0, 1)
+        _SpecColor ("Nearest lamp (m), lamps' highlights, mirror, glass ball", Vector) = (0.8, 1, 0, 0)
         _Cutoff ("Alpha cutoff", Range(0, 1)) = 0.5
         [HideInInspector] _MainTex ("Colour (old name)", 2D) = "white" {}
         [HideInInspector] _Color ("Tint (old name)", Color) = (1, 1, 1, 1)
@@ -74,13 +79,14 @@ Shader "ChessFight/Royal Wardrobe/Lit"
             float4x4 _RwToRoom;         // the world -> the room's frame (metres)
             float4 _RwCorner, _RwSize;  // the pictures' corner in that frame, their size; _RwCorner.w: how far before a surface they are read
             float4 _RwTune;             // x: the bounced light's strength (0: no pictures), y: how much darker nooks dull a reflection, z: velvet, w: jewels
+            float4 _RwRobeWay, _RwRobeLight; // the lamp for the robe on the ironing board and its irons: the way to it (world); what falls from it (rgb), a: lit
             float _RwHigh, _RwMiddle;   // above this height (world) a light is a chandelier; how bright the bounced light is in the hall's middle
 
             // How a surface answers a light.
             struct Skin
             {
                 BRDFData body, coat;
-                half coatMask;
+                half coatMask, most;
                 half3 velvet, inside;
             };
 
@@ -112,6 +118,7 @@ Shader "ChessFight/Royal Wardrobe/Lit"
 
             half3 Answer(Skin s, Light light, half3 n, half3 v, half open)
             {
+                light.distanceAttenuation = min(light.distanceAttenuation, s.most);
                 half3 power = light.color * (light.distanceAttenuation * light.shadowAttenuation * open);
                 light.shadowAttenuation *= open;
                 half3 c = LightingPhysicallyBased(s.body, s.coat, light, n, v, s.coatMask, false);
@@ -164,8 +171,11 @@ Shader "ChessFight/Royal Wardrobe/Lit"
 
                 Skin skin;
                 half away = 1.0h - facing;
-                skin.velvet = surface.albedo * (kind.x * away * away * away * (half)_RwTune.z);
-                skin.inside = sqrt(surface.albedo) * (kind.y * facing * (half)_RwTune.w);
+                // the ends of a pile's threads are paler than its depth
+                skin.velvet = lerp(surface.albedo, sqrt(surface.albedo), 0.5h) * (kind.x * away * away * away * (half)_RwTune.z);
+                skin.most = rcp(max(_SpecColor.x * _SpecColor.x, 0.01h));
+                // enamel (.2) has only a stone's clear skin: no light from behind comes through it, as it does through stones (1) and pearls (.3)
+                skin.inside = sqrt(surface.albedo) * (kind.y * smoothstep(0.2h, 0.28h, kind.y) * facing * (half)_RwTune.w);
                 skin.coatMask = 0.0h;
                 skin.coat = (BRDFData)0;
             #if defined(_CLEARCOAT)
@@ -179,7 +189,8 @@ Shader "ChessFight/Royal Wardrobe/Lit"
                 half open, nook;
                 half3 around = RoomLight(inputData.positionWS, n, open, nook);
                 half fresnel = Pow4(away);
-                half3 mirrored = reflect(-v, n);
+                half3 mirrored = reflect(-v, n), plain = skin.body.specular;
+                skin.body.specular = max(plain, _SpecColor.z);
                 half3 c = EnvironmentBRDF(skin.body, around,
                                           GlossyEnvironmentReflection(mirrored, inputData.positionWS, skin.body.perceptualRoughness, nook, inputData.normalizedScreenSpaceUV), fresnel);
                 c += around * (skin.velvet + skin.inside * 0.4h);
@@ -191,7 +202,15 @@ Shader "ChessFight/Royal Wardrobe/Lit"
                 }
             #endif
                 c *= ao.indirectAmbientOcclusion;
-                c += surface.albedo * _EmissionColor.rgb;
+                half heart = facing * facing;
+                c += _EmissionColor.rgb * lerp(surface.albedo, surface.albedo * (0.25h + 1.1h * heart) + 0.05h * heart * heart * heart, _SpecColor.w);
+                skin.body.specular = plain * _SpecColor.y;
+                // A chandelier is metres wide, not a point: from polished stone or lacquer it comes back as a soft glow, never as one small white spot. Metal keeps its
+                // sparks, and so does a stone's clear skin.
+                half broad = max(skin.body.roughness, 0.12h * (1.0h - surface.metallic));
+                skin.body.roughness2 = broad * broad;
+                skin.body.roughness2MinusOne = skin.body.roughness2 - 1.0h;
+                skin.body.normalizationTerm = broad * 4.0h + 2.0h;
 
                 half4 shadowMask = half4(1, 1, 1, 1);
                 Light sun = GetMainLight(inputData, shadowMask, ao);
@@ -200,6 +219,19 @@ Shader "ChessFight/Royal Wardrobe/Lit"
                 if (IsMatchingLightLayer(sun.layerMask, layers))
             #endif
                     c += Answer(skin, sun, n, v, 1.0h);
+
+            #if defined(_LIGHT_LAYERS)
+                // The robe's lamp (RoyalWardrobeLighting.RobeLayer): not hung in the scene, or it would burn the pieces that run over the robe white.
+                if ((layers & 8u) != 0u && _RwRobeLight.a > 0.0)
+                {
+                    Light robe = (Light)0;
+                    robe.direction = (half3)_RwRobeWay.xyz;
+                    robe.color = (half3)_RwRobeLight.rgb * ao.directAmbientOcclusion;
+                    robe.distanceAttenuation = 1.0;
+                    robe.shadowAttenuation = 1.0h;
+                    c += Answer(skin, robe, n, v, 1.0h);
+                }
+            #endif
 
             #if defined(_ADDITIONAL_LIGHTS)
                 uint pixelLightCount = GetAdditionalLightsCount();

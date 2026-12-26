@@ -19,10 +19,11 @@ namespace ChessFight.PawnRush.Editor
     // Pictures of the royal wardrobe (R1154) in Play, with its models on and in its own light and grade: RoyalWardrobeBuilder adds
     // RoyalWardrobeDressing and RoyalWardrobeLighting only while playing, so RoyalWardrobeHallShots' Edit-mode pictures show the grey box
     // alone. RookRampartPlayShots' stage (R1153), with the wardrobe's own places: the concept art's (w1 to w6) and the ones the previews
-    // outside Unity are taken from (ArtSource/PawnRush/RoyalWardrobe/join/quicklook.py), so that they can lie side by side. Nobody in it,
-    // nothing judged, nothing in the project changed.
+    // outside Unity are taken from (ArtSource/PawnRush/RoyalWardrobe/join/quicklook.py), so that they can lie side by side. Nobody plays,
+    // nothing is judged, nothing in the project changed.
     //   Unity -batchmode -projectPath <copy> -executeMethod ChessFight.PawnRush.Editor.RoyalWardrobePlayShots.RunBatch
-    //         -logFile <file> [-rwShots w1,w2] [-rwTries <file>] [-rwLayers] [-rwGrey] [-rwNoLod] [-rwTime 40]
+    //         -logFile <file> [-rwShots w1,w2] [-rwTries <file>] [-rwLayers] [-rwGrey] [-rwNoLod] [-rwPawns] [-rwTime 40]
+    // -rwPawns: white and black pawns stand where the concept art has some: how large everything is, how both stand out in this light.
     // -rwShots: only these pictures. -rwGrey: models and light off (names end in _grey). -rwNoLod: every model drawn whole.
     // -rwTime n: every place drawn n more times, each waited out on the GPU, its median in the report.
     // -rwTries: the same places under other light, one after another in one go. The file's lines:
@@ -75,6 +76,23 @@ namespace ChessFight.PawnRush.Editor
             new Shot("robe", V(4f, 18f, 136.5f), V(-1f, 11.2f, 152f), 78f), new Shot("tiara", V(3.4f, 11.6f, 20.5f), V(8f, 8.2f, 25.5f), 60f),
             new Shot("wall", V(8f, 11.5f, 45f), V(-15f, 11f, 45f), 72f), new Shot("vault", V(0f, 9f, 30f), V(0f, 27f, 52f), 72f),
             new Shot("chamber", V(3f, 13f, 128f), V(-24f, 12f, 150f), 72f), new Shot("lane", V(-7.5f, 11.2f, 24f), V(-5f, 10.5f, 60f), 62f),
+            // as the game's camera follows a piece: up the first chest; back over the robe, whose lamp shines from the gate
+            new Shot("run", V(-7.5f, 10.1f, 18.4f), V(-7.5f, 8.3f, 25f), 78f), new Shot("south", V(.4f, 15.4f, 157f), V(0f, 12.6f, 147f), 78f),
+        };
+
+        // -rwPawns: in which picture, where (its foot is put on what lies under it), which way it looks (degrees from north), of which side.
+        static readonly (string shot, Vector3 at, float yaw, bool black)[] Pawns =
+        {
+            ("w1", V(1.3f, 0f, 4.4f), -8f, false), ("w1", V(-4.1f, 0f, 6.8f), -20f, false), ("w1", V(3.7f, 0f, 7f), 25f, true),
+            ("w2", V(-1.4f, 7.2f, 15.4f), 8f, false), ("w2", V(1.4f, 7.2f, 15.4f), -8f, true), ("w2", V(-6.4f, 7.2f, 20.2f), 0f, false), ("w2", V(6.2f, 7.2f, 20.6f), 0f, true),
+            ("w3", V(.9f, 7.2f, 94.2f), 160f, false), ("w3", V(-7.6f, 0f, 93f), 60f, true), ("w3", V(-1.2f, 7.6f, 122f), 170f, false),
+            ("w4", V(1.7f, 7.6f, 121.6f), -10f, false), ("w4", V(-1f, 7.6f, 122.8f), 10f, true),
+            ("w5", V(-3.6f, 12f, 147.5f), 100f, true), ("w5", V(2.2f, 12f, 146.6f), 60f, false), ("w5", V(1.6f, 12f, 152.6f), 200f, true),
+            ("w6", V(-2.6f, 12f, 156.2f), 10f, false), ("w6", V(2.4f, 12f, 157f), -10f, true),
+            ("robe", V(-3.6f, 12f, 147.5f), 100f, true), ("robe", V(2.2f, 12f, 146.6f), 60f, false),
+            ("tiara", V(6.4f, 7.2f, 22.8f), 40f, false), ("lane", V(-7.9f, 7.2f, 29f), 0f, false), ("lane", V(-6.6f, 7.2f, 31f), 0f, true),
+            ("run", V(-7.5f, 7.2f, 24.2f), 0f, false), ("run", V(-6.2f, 7.2f, 25.6f), 0f, true),
+            ("south", V(-1f, 12f, 150.6f), 180f, false), ("south", V(1.4f, 12f, 150f), 180f, true),
         };
 
         static RoyalWardrobePlayShots()
@@ -177,6 +195,7 @@ namespace ChessFight.PawnRush.Editor
                         clock = shot.clock;
                         for (int i = 0; i < 6; i++) yield return new WaitForFixedUpdate();
                         Look(shot);
+                        var here = Args.Contains("-rwPawns") ? StandIns(shot.name) : null;
                         string name = "rw_" + shot.name + (one.name.Length > 0 ? "_" + one.name : "") + (grey ? "_grey" : "");
                         var target = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32);
                         target.Create();
@@ -204,6 +223,7 @@ namespace ChessFight.PawnRush.Editor
                              + (light != null ? ", lamps lit " + light.Lit + ", with shadows " + light.Shadowed + (light.MirrorsDrawn ? "" : ", MIRRORS NOT DRAWN") : "") + cost);
                         target.Release();
                         Destroy(target);
+                        if (here != null) Destroy(here);
                     }
                 }
                 if (Args.Contains("-rwLayers") && light != null) yield return Layers(only);
@@ -223,6 +243,34 @@ namespace ChessFight.PawnRush.Editor
                 var eye = frame.TransformPoint(shot.eye);
                 cam.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(frame.TransformPoint(shot.target) - eye, Vector3.up));
                 cam.fieldOfView = 2f * Mathf.Rad2Deg * Mathf.Atan(Mathf.Tan(shot.wide * .5f * Mathf.Deg2Rad) * Height / Width);
+            }
+
+            // The game's pawn as it was made (no bones, no physics), a metre high, marked as a piece for the light that is the pieces' own.
+            GameObject StandIns(string shot)
+            {
+                var prefab = Resources.Load<GameObject>("PieceModels/PawnRush/Pawn");
+                var skin = prefab != null ? prefab.GetComponentInChildren<SkinnedMeshRenderer>(true) : null;
+                var black = Resources.Load<Material>("PieceModels/Black/Pawn");
+                if (skin == null || skin.sharedMesh == null) return null;
+                var size = skin.sharedMesh.bounds.size;
+                bool lies = size.z > size.y * 1.3f;
+                var root = new GameObject("Stand-in pawns (pictures only)");
+                foreach (var (place, at, yaw, isBlack) in Pawns)
+                {
+                    if (place != shot) continue;
+                    var foot = section.transform.TransformPoint(at);
+                    if (Physics.Raycast(foot + Vector3.up * 1.6f, Vector3.down, out var under, 4f, ~0, QueryTriggerInteraction.Ignore)) foot = under.point;
+                    var go = new GameObject("Pawn");
+                    go.transform.SetParent(root.transform, false);
+                    go.transform.SetPositionAndRotation(foot, section.transform.rotation * Quaternion.Euler(0f, yaw, 0f) * (lies ? Quaternion.Euler(-90f, 0f, 0f) : Quaternion.identity));
+                    go.transform.localScale = Vector3.one / Mathf.Max(.01f, lies ? size.z : size.y);
+                    go.AddComponent<MeshFilter>().sharedMesh = skin.sharedMesh;
+                    var r = go.AddComponent<MeshRenderer>();
+                    r.sharedMaterials = isBlack && black != null ? Enumerable.Repeat(black, skin.sharedMaterials.Length).ToArray() : skin.sharedMaterials;
+                    go.transform.position += Vector3.up * (foot.y - r.bounds.min.y);
+                }
+                PipelineSettings.MarkPiece(root);
+                return root;
             }
 
             void Read(string file)

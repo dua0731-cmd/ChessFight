@@ -20,10 +20,10 @@ from where import OUT, SHEETS, out
 SIZE = 1024
 #            its sheet, what its middle becomes (sRGB), how much of its own light and dark stays, how deep its relief
 TILES = {
-    "walnut": ("walnut", (84, 47, 32), 1.15, 0.25),
+    "walnut": ("walnut", (102, 55, 36), 1.15, 0.25),
     "ink": ("ink", (43, 58, 96), 1.6, 0.18),
     "crimson": ("crimson", (98, 21, 33), 1.0, 0.30),
-    "claret": ("crimson", (112, 27, 58), 1.0, 0.30),
+    "claret": ("crimson", (91, 27, 62), 1.0, 0.30),
     "marble_cream": ("marble_cream", (230, 217, 198), 1.5, 0.0),
     "marble_ink": ("marble_ink", (42, 51, 80), 1.6, 0.0),
     "plaster": ("marble_cream", (233, 220, 198), 0.35, 0.10),

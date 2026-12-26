@@ -26,8 +26,8 @@ CELL = 1.0
 LOW, COUNT = np.array([-25.0, -1.5, -189.0]), (50, 34, 190)  # the first cell's corner; cells along x, y, z
 KINDS = list(Lamps.LAYERS)
 CHANDELIER = ("down", "shears", "high", "up")  # with those that shine up: without them nothing above the chandeliers sees any, and the shader takes their light off the vault
-WIDE = dict(dict.fromkeys(KINDS, 0.7), door=1.5, board=1.5, closet=0.05, candle=0.05, shelf=0.05)  # how wide a lamp is (radius): its shadows are that soft
-CLEAR = dict(dict.fromkeys(KINDS, 0.5), up=1.0, candle=0.6, closet=0.3, shelf=0.3)  # so near to a lamp nothing shades it: its own body
+WIDE = dict(dict.fromkeys(KINDS, 0.7), door=1.5, board=1.5, closet=0.05, candle=0.05, shelf=0.05, niche=0.05)  # how wide a lamp is (radius): its shadows are that soft
+CLEAR = dict(dict.fromkeys(KINDS, 0.5), up=1.0, candle=0.6, closet=0.3, shelf=0.3, niche=0.3)  # so near to a lamp nothing shades it: its own body
 THROUGH = {"board": ((-9.0, 7.0, -169.0), (9.0, 16.0, -137.0))}  # lamps that shine through the walls, on what lies in this box alone
 FINEST = 1.2  # a triangle longer than that is cut into four
 MOST = 4.0  # no lamp gives a triangle more than that: right beside a lamp a finger of brass would blind the few cells whose rays happen to meet it

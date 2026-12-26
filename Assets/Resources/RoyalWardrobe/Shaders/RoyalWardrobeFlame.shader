@@ -3,6 +3,7 @@
 // many candles costs one draw call and no object of its own. UV: x = the flame's own time, y = how high up it (0 foot .. 1 tip).
 // A pale heart, a warm body, an orange edge and tip, a little blue at the foot (the colours of the banquet hall's candles,
 // BanquetShowKit.FlameTexture); its tip sways and stretches a little, every flame in its own time. A picture only: Unity's time.
+// A second pass is its glow in the air: the same shape blown up to a soft ball, added to what is behind it.
 Shader "ChessFight/Royal Wardrobe/Candle Flame"
 {
     Properties
@@ -11,8 +12,11 @@ Shader "ChessFight/Royal Wardrobe/Candle Flame"
         _Body ("Body", Color) = (1, 0.80, 0.46, 1)
         _Rim ("Edge and tip", Color) = (1, 0.50, 0.16, 1)
         _Foot ("Foot", Color) = (0.25, 0.42, 1, 1)
-        _Strength ("Brightness (HDR)", Float) = 2.6
+        _Strength ("Brightness (HDR)", Float) = 4.5
         _Sway ("Sway of the tip (m)", Float) = 0.03
+        _Glow ("Glow round it", Color) = (1, 0.52, 0.20, 1)
+        _GlowStrength ("Its brightness", Float) = 0.16
+        _GlowWide ("How wide it is (m)", Float) = 0.55
     }
     SubShader
     {
@@ -31,9 +35,9 @@ Shader "ChessFight/Royal Wardrobe/Candle Flame"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
-                half4 _Heart, _Body, _Rim, _Foot;
-                half _Strength;
-                float _Sway;
+                half4 _Heart, _Body, _Rim, _Foot, _Glow;
+                half _Strength, _GlowStrength;
+                float _Sway, _GlowWide;
             CBUFFER_END
 
             struct Attributes
@@ -78,6 +82,58 @@ Shader "ChessFight/Royal Wardrobe/Candle Flame"
                 c = lerp(_Foot.rgb * 0.35h, c, smoothstep(0.0h, 0.2h, h));
                 half a = smoothstep(0.0h, 0.3h, facing) * lerp(0.4h, 1.0h, smoothstep(0.0h, 0.2h, h));
                 return half4(c * (_Strength * a), a);
+            }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "Glow"
+            Tags { "LightMode" = "UniversalForwardOnly" }
+            Blend One One
+            ZWrite Off
+            Cull Back
+
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment Frag
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+
+            CBUFFER_START(UnityPerMaterial)
+                half4 _Heart, _Body, _Rim, _Foot, _Glow;
+                half _Strength, _GlowStrength;
+                float _Sway, _GlowWide;
+            CBUFFER_END
+
+            struct Attributes
+            {
+                float4 positionOS : POSITION;
+                float3 normalOS : NORMAL;
+                float2 uv : TEXCOORD0;
+            };
+
+            struct Varyings
+            {
+                float4 positionCS : SV_POSITION;
+                float3 normalWS : TEXCOORD0;
+                float3 viewWS : TEXCOORD1;
+            };
+
+            Varyings Vert(Attributes v)
+            {
+                Varyings o;
+                o.normalWS = normalize(TransformObjectToWorldNormal(v.normalOS));
+                float3 p = TransformObjectToWorld(v.positionOS.xyz) + o.normalWS * _GlowWide;
+                o.positionCS = TransformWorldToHClip(p);
+                o.viewWS = GetWorldSpaceViewDir(p);
+                return o;
+            }
+
+            half4 Frag(Varyings i) : SV_Target
+            {
+                half facing = saturate(dot(normalize(i.normalWS), normalize(i.viewWS)));   // 1 in the ball's middle .. 0 at its edge
+                half thick = facing * facing;
+                return half4(_Glow.rgb * (_GlowStrength * thick * thick), 0.0h);
             }
             ENDHLSL
         }
