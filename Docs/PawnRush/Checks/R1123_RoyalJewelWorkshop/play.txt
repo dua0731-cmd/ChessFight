@@ -1,0 +1,26 @@
+R1123 royal jewel workshop in Play (2026-12-21 14:34), offline, no pawn.
+      put in at clock 1.64 s (sprinter, light 2), 0.96 s (clicker and the one beside it, light 3), 4.18 s (middle of light 2), 6.18 s (dodger, light 2)
+
+== After 15 s in Play (clock 15 s, 19873 frames)
+PASS  P1 every mover woken kinematic (5 sieves, 3 carts): 8 movers, 0 not kinematic
+PASS  P2 sieve 1-1 where the clock puts it: 0 frames off over 19873
+
+== Riding the lights (no teleport)
+PASS  P11 light 1 carries whoever steps in along it to the landing (2.108 s by the numbers from the jewel): carried 96 steps from clock 0.04 s, set down at clock 1.96 s (1.92 s carried) moving (0.0, -0.4, 2.0); set down at (27.5, 5.4, 45.1), the landing (27.5, 4.4, 45.2)
+PASS  P12 Shift in light 2 is faster than riding it (3.267 s at 12 m/s from the jewel): carried 116 steps from clock 1.68 s, set down at clock 4 s (2.32 s carried) moving (0.0, -0.4, 2.0); sprinted 2.34 s in all
+PASS  P13 a click in light 3 shoves the rider beside it out of the light; the clicker rides on to the landing: clicker: carried 170 steps from clock 1 s, set down at clock 4.4 s (3.4 s carried) moving (0.0, -0.4, 2.0); beside it: carried 13 steps from clock 1 s, set down at clock 1.26 s (0.26 s carried) moving (2.0, 0.0, -0.8); shoves 1, bumps 0
+
+== The polishing arms
+PASS  P19 light 2's polishing arm knocks the rider it meets in the middle out of the light (its speed along it gone, aside into the vat): carried 88 steps from clock 4.22 s, set down at clock 5.98 s (1.76 s carried) moving (0.0, 1.0, 3.0); let go 21.371 m along (the arm at 21.849), -0.056 m/s on along it, -3 m/s aside; arm knocks 1
+PASS  P20 A / D past the pad: one who steers to its other side rides on to the landing, where one in the middle was knocked out: carried 155 steps from clock 6.22 s, set down at clock 9.32 s (3.1 s carried) moving (0.0, -0.4, 2.0); passed the arm -1.05 m across, the pad 0.001 m
+
+== The claws and the cart
+PASS  P14 claw 1 catches whoever stands on its pile when it shuts, carries them over pit 2 and lets go there: carried 118 steps from clock 3.16 s, set down at clock 5.52 s (2.36 s carried) moving (0.0, 0.0, 0.0); let go at (-28.5, 5.0, 16.0) (over the pit (-28.5, 5.0, 16.0))
+PASS  P15 claw 2 leaves one 1.6 m from its pile alone: nothing
+PASS  P16 cart 1 pushes whoever is in its way west off the lip on its way back (from 6 s), once a pass: 1 hits: clock 7.12 s push (-4.5, 1.5, 0.0) down 0.7 s
+
+== Prism 1's branches
+PASS  P17 prism 1's right ring carries its rider along the branch to the north shelf and lights its frame's lamp: carried 66 steps from clock 0.06 s, set down at clock 1.38 s (1.32 s carried) moving (-0.6, -1.3, 1.4); set down at (21.7, 18.6, 127.0); lit True
+PASS  P18 a wrong ring carries its rider into its frame, which tips 0.6 s later and pours them out over the gap; the frame stays tipped: carried 50 steps from clock 0.06 s, set down at clock 1.06 s (1 s carried) moving (0.0, -2.0, 0.4); 1 hits: clock 1.68 s push (0.0, -1.0, -3.0) down 1 s; floor gone True
+PASS  P8 errors logged in Play: 0
+ALL PASS

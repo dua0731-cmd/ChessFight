@@ -1,0 +1,12 @@
+R1120 ice pond effects in Play, 2026-12-22 16:00
+PASS  the pond's water is solved: 70899 cells
+      10 s of water: -10.058 m3, highest wave 47.688 cm, mean flow 8.128 cm/s, fastest 158.784 cm/s
+      20 s of water: -13.64 m3, highest wave 54.349 cm, mean flow 10.195 cm/s, fastest 206.682 cm/s
+      30 s of water: -23.752 m3, highest wave 62.144 cm, mean flow 10.18 cm/s, fastest 131.692 cm/s
+      39.999 s of water: -29.111 m3, highest wave 24.706 cm, mean flow 10.5 cm/s, fastest 130.188 cm/s
+      49.999 s of water: -38.949 m3, highest wave 66.88 cm, mean flow 10.193 cm/s, fastest 176.069 cm/s
+      60 s of water: -46.917 m3, highest wave 31.129 cm, mean flow 10.434 cm/s, fastest 82.223 cm/s
+FAIL  the pond keeps its water: -46.917 m3 in 60 s = -10.588 mm of level over 4431.188 m2, reseats 29
+PASS  no errors: none
+took 10.223 s in Play, 60.5 s of the game
+1 FAILED

@@ -1,0 +1,292 @@
+// R1120 12-22 - the ice house's avalanche (RoyalIcePondSlide.cs). The user: "마지막 건초 떨어지는 장애물 빼주고 산사태 느낌이나게
+// 입자로 진행해줘". "Surface" writes where the snow lies this frame; "Slide" moves the grains, the lumps and the powder: they come
+// off the moving body, run with it over the roof, pour over its edge into the pond, 7 m down, and throw the water and a
+// surge of powder up. Before it lets go, crumbs run down from the tear; after it, snow blows in over the crest.
+#pragma kernel Surface
+#pragma kernel Slide
+#pragma kernel Sum
+#pragma kernel Pack
+#pragma kernel Grain
+#include "IP_SlideCommon.hlsl"
+
+RWTexture2D<float4> _Field;
+Texture2D<float4> _FieldNow;
+int2 _FieldSize;
+RWStructuredBuffer<IP_Flake> _Flakes;
+// 12-26: only what is there is drawn. Most of the grains wait for their turn, and every one of them went through the vertex
+// shader four times a frame. "Slide" leaves a bit for each living one, "Sum" and "Pack" list them in their own order (it
+// must not change from frame to frame: they are blended) and write the draw's count.
+RWStructuredBuffer<uint> _Bits;      // 8 words a group of 256
+RWStructuredBuffer<uint> _Starts;    // how many live in a group, then how many before it
+RWStructuredBuffer<uint> _Alive;
+RWBuffer<uint> _Args;
+int _Count;
+uint _Frame;
+float _FrameDt;
+
+[numthreads(8, 8, 1)]
+void Surface(uint3 id : SV_DispatchThreadID)
+{
+    if (any(id.xy >= (uint2)_FieldSize)) return;
+    float2 uv = float2(id.xy) / float2(_FieldSize - 1);
+    SlideSnow o = SlideAt(lerp(SLIDE_S0, SLIDE_S1, uv.x), lerp(SLIDE_R0, SLIDE_R1, uv.y));
+    _Field[id.xy] = float4(o.depth, o.crack, o.speed, o.bare);
+}
+
+uint Hash(uint v)
+{
+    uint s = v * 747796405u + 2891336453u;
+    uint w = ((s >> ((s >> 28u) + 4u)) ^ s) * 277803737u;
+    return (w >> 22u) ^ w;
+}
+float Rand(inout uint s) { s = Hash(s); return (s & 0x00FFFFFFu) / 16777216.0; }
+
+float4 Lying(float s, float r) { return _FieldNow.SampleLevel(snow_linear_clamp_sampler, SlideUV(s, r), 0); }
+
+void Move(inout IP_Flake P, inout uint rng, float dt)
+{
+    P.age += dt;
+    float r = length(P.p.xz), s = SlideS(P.p.xz);
+    float2 o2 = P.p.xz / max(r, 0.1), a2 = float2(-o2.y, o2.x);
+    bool roof = r > SLIDE_IN && r < SLIDE_R1 && s > -0.4 && s < 18.2;
+    float4 f = roof ? Lying(s, r) : 0;
+    float top = roof ? SlideBase(r) + f.x : -50;
+    if (P.kind > 1.5 && P.kind < 2.5)
+    {
+        // powder: it rides the wind of the slide, then hangs and drifts
+        float t = _SlideU.z * 1.1 + P.seed * 40;
+        float3 air = float3(0.35, 0.10, -0.25);
+        air.xz += 0.9 * float2(sin(t + P.p.y * 1.3 + P.p.z * 0.6), cos(t * 0.9 + P.p.x * 0.7));
+        air.y += 0.45 * sin(t * 1.3 + P.p.x * 0.8 + P.p.z * 0.5);
+        P.v += (air - P.v) * saturate((P.rest > 0.5 ? 1.1 : 1.35) * dt);
+        if (!roof && P.rest < 0.5) P.v.y -= 6.5 * dt * saturate(1 - 0.5 * P.age);     // it is dragged down with the fall
+        P.p += P.v * dt;
+        if (roof && P.p.y < top + P.size * 0.35) { P.p.y = top + P.size * 0.35; P.v.y = abs(P.v.y) * 0.25; }
+        if (P.p.y < WATER_Y + P.size * 0.3)
+        {
+            // the surge: out over the water, low
+            P.p.y = WATER_Y + P.size * 0.3;
+            if (P.rest < 0.5)
+            {
+                float a = Rand(rng) * 2 * SNOW_PI;
+                P.v = float3(0, 0.5 + 1.3 * Rand(rng), 0);
+                P.v.xz = -o2 * (2.2 + 2.5 * Rand(rng)) + float2(cos(a), sin(a)) * (1.0 + 2.4 * Rand(rng));
+                P.rest = 1;
+            }
+            P.v.y = max(P.v.y, 0.1);
+        }
+        return;
+    }
+    if (P.rest > 1.5)
+    {
+        // afloat: it bobs, spreads and melts
+        P.v.xz *= exp(-1.1 * dt);
+        P.p.xz += P.v.xz * dt;
+        P.p.y = WATER_Y + 0.03 * sin(_SlideU.z * 4 + P.seed * 50) + P.size * 0.15;
+        return;
+    }
+    P.v.y -= 9.81 * dt;
+    P.v *= exp(-(P.kind > 2.5 ? 0.10 : 0.28) * dt);
+    P.p += P.v * dt;
+    if (roof && P.p.y < top + P.size * 0.5)
+    {
+        P.p.y = top + P.size * 0.5;
+        // on the moving snow it goes with it, tumbling; on lying snow it rolls out (down the drift it runs on)
+        float down = f.z;
+        float hill = r > SLIDE_FOOT ? 1 : 0;
+        float want = down > 0.3 ? down * (0.92 + 0.35 * P.seed) : hill * (1.6 + 1.6 * P.seed);
+        float along = dot(P.v.xz, a2);
+        float inward = -dot(P.v.xz, o2);
+        inward += (want - inward) * saturate((down > 0.3 ? 7 : hill > 0 ? 3 : 2.4) * dt);
+        along *= exp(-3 * dt);
+        P.v.xz = -o2 * inward + a2 * along;
+        float kick = down > 0.3 ? 3.4 : 0.9 * saturate(inward);
+        P.v.y = max(P.v.y, 0) * 0.3 + (Rand(rng) < (down > 0.3 ? 16 : 8) * dt ? kick * Rand(rng) : 0);
+        if (hill > 0) P.v.y -= inward * SLIDE_TAN;
+        if (down < 0.3 && inward < 0.35) P.age += 3 * dt;
+    }
+    if (P.p.y < WATER_Y)
+    {
+        P.p.y = WATER_Y;
+        if (P.rest > 0.5) { P.age = P.life; return; }                                // thrown up once already
+        if (P.kind > 2.5)
+        {
+            if (P.seed > 0.45) { P.rest = 2; P.life = P.age + 1.6 + 2.6 * Rand(rng); P.v = float3(P.v.x * 0.30, 0, P.v.z * 0.30); P.v.xz += (float2(Rand(rng), Rand(rng)) - 0.5) * 2.6; }
+            else P.age = P.life;
+        }
+        else if (Rand(rng) < 0.55)
+        {
+            // thrown back up with the water
+            float a = Rand(rng) * 2 * SNOW_PI, c = Rand(rng);
+            P.v = float3(0, 1.6 + 6.2 * c * c, 0);
+            P.v.xz = -o2 * 1.4 + float2(cos(a), sin(a)) * (0.5 + 2.0 * Rand(rng));
+            P.rest = 1;
+            P.life = P.age + 1.8;
+        }
+        else P.age = P.life;
+    }
+}
+
+void Born(uint i, inout IP_Flake P, inout uint rng, float dt)
+{
+    int k = (i / 32u) & 1u;
+    float u = k == 0 ? _SlideU.x : _SlideU.y;
+    float s0 = k == 0 ? _SlideLane.x : _SlideLane.z, s1 = k == 0 ? _SlideLane.y : _SlideLane.w;
+    uint n = i % 32u;
+    bool puff = n == 0u, mass = n >= 1u && n <= 8u;
+    float a = Rand(rng), b = Rand(rng), c = Rand(rng), d = Rand(rng), e = Rand(rng), g = Rand(rng);
+    float s = lerp(s0 + 0.02, s1 - 0.02, a);
+    float2 o2 = SlideOut(s), a2 = float2(-o2.y, o2.x);
+    P.rest = 0;
+    float warn = SlideWarn(u), tail = SlideTail(u);
+    if (u < 2.45 && tail > SLIDE_IN)
+    {
+        if (Rand(rng) >= (puff ? 3.4 : 2.7) * saturate(u * 3 + 0.12) * dt) return;
+        float toe = SlideToe(u) + SlideLobes(s, k, u);
+        // most from the head, the rest from all along it; once its toe is over the edge, from the edge
+        float q = b < 0.62 ? 0.30 * c * c : c;
+        float r = max(toe + q * (tail - toe), SLIDE_IN - 0.05);
+        float4 f = Lying(s, r);
+        float V = SlideV(u);
+        P.p.xz = o2 * r;
+        P.p.y = SlideBase(r) + f.x * (0.35 + 0.75 * d);
+        P.seed = Rand(rng);
+        P.age = 0;
+        float in_ = V * (0.80 + 0.42 * e) + (puff ? 0.3 : 0.9 * g * g);
+        P.v = float3(0, 0.3 + (puff ? 1.7 : 2.6) * g * g * saturate(V * 0.25), 0);
+        P.v.xz = -o2 * in_ + a2 * (Rand(rng) - 0.5) * (puff ? 2.4 : 2.0);
+        if (r > SLIDE_FOOT) P.v.y -= in_ * SLIDE_TAN * 0.8;
+        if (puff) { P.kind = 2; P.size = (b < 0.62 ? 0.34 : 0.22) + 0.52 * e * e; P.life = 1.5 + 1.7 * d; }
+        else if (mass) { float z = Rand(rng); P.kind = 3; P.size = 0.045 + 0.05 * z + 0.15 * pow(z, 7); P.life = 3.4; }
+        else { float z = Rand(rng); P.kind = 1; P.size = 0.010 + 0.014 * z + 0.05 * pow(z, 9); P.life = 3.0; }
+        return;
+    }
+    if (u > 2.55 && u < 3.95 && !mass)
+    {
+        // where it comes down: the water thrown up white, the powder's surge over it
+        float hard = saturate((u - 2.55) * 5) * saturate((3.95 - u) * 2.2);
+        if (Rand(rng) >= (puff ? 2.6 : 2.4) * hard * dt) return;
+        float r = 36.8 - 5.4 * sqrt(b), t = a * 2 - 1;
+        P.p.xz = o2 * r + a2 * (c - 0.5) * 0.8;
+        P.p.y = WATER_Y + 0.05;
+        P.seed = Rand(rng);
+        P.age = 0;
+        P.rest = 1;
+        float up = puff ? 1.0 + 2.6 * d : 1.5 + 6.5 * d * d;
+        P.v = float3(0, up, 0);
+        P.v.xz = -o2 * ((puff ? 3.2 : 1.5) * (e * 1.5 - 0.35)) + a2 * (t * 1.6 + (g - 0.5) * 2.2);
+        P.kind = puff ? 2 : 1;
+        P.size = puff ? 0.34 + 0.50 * e * e : 0.010 + 0.018 * g + 0.05 * pow(g, 8);
+        P.life = puff ? 1.5 + 1.3 * c : 1.9;
+        return;
+    }
+    if (warn > 0)
+    {
+        // crumbs from the tear and off the sheet's foot, a breath of powder
+        if (Rand(rng) >= (puff ? 0.45 : mass ? 0.10 : 0.55) * warn * dt) return;
+        bool foot = b < 0.45;
+        float r = foot ? SLIDE_FOOT + 0.55 + 0.3 * c : SLIDE_SCAR - 0.1 - 0.5 * c;
+        float4 f = Lying(s, r);
+        P.p.xz = o2 * r;
+        P.p.y = SlideBase(r) + f.x + 0.02;
+        P.v = float3(0, 0.3 + 0.7 * d, 0);
+        P.v.xz = -o2 * (0.8 + 1.4 * e) + a2 * (g - 0.5) * 0.6;
+        P.seed = Rand(rng);
+        P.age = 0;
+        P.kind = puff ? 2 : mass ? 3 : 1;
+        P.size = puff ? 0.10 + 0.16 * e : mass ? 0.03 + 0.04 * e * e : 0.010 + 0.022 * e * e;
+        P.life = puff ? 0.9 + 0.6 * d : 1.5;
+        return;
+    }
+    if (u > 3.95 && u < 6.2 && !mass)
+    {
+        // blown in over the crest: it lies down where the sheet is growing again
+        if (Rand(rng) >= (puff ? 0.10 : 0.34) * dt) return;
+        float r = SLIDE_TOP + 0.4 * c;
+        P.p.xz = o2 * r;
+        P.p.y = SlideBase(r) + 0.55 + 0.9 * d * d;
+        P.v = float3(0, 0.4 * g, 0);
+        P.v.xz = -o2 * (1.2 + 2.6 * e) + a2 * (g - 0.5) * 0.8;
+        P.seed = Rand(rng);
+        P.age = 0;
+        P.kind = puff ? 2 : 1;
+        P.size = puff ? 0.12 + 0.20 * e : 0.007 + 0.010 * e;
+        P.life = puff ? 1.4 : 1.3;
+    }
+}
+
+groupshared uint living[8];
+
+[numthreads(256, 1, 1)]
+void Slide(uint3 id : SV_DispatchThreadID, uint3 at : SV_GroupThreadID, uint3 group : SV_GroupID)
+{
+    uint i = id.x, w = at.x >> 5;
+    if (at.x < 8) living[at.x] = 0;
+    GroupMemoryBarrierWithGroupSync();
+    if (i < (uint)_Count)
+    {
+        uint rng = Hash(i * 9781u + _Frame * 6271u + 177u);
+        float age = _Flakes[i].age, life = _Flakes[i].life;
+        IP_Flake P = (IP_Flake)0;
+        if (age < life)
+        {
+            P = _Flakes[i];
+            Move(P, rng, _FrameDt);
+            _Flakes[i] = P;
+        }
+        else
+        {
+            P.age = 1;                                                                 // (not born: older than its life, 0)
+            Born(i, P, rng, _FrameDt);
+            if (P.age < P.life) _Flakes[i] = P;
+        }
+        if (P.age < P.life) InterlockedOr(living[w], 1u << (at.x & 31u));
+    }
+    GroupMemoryBarrierWithGroupSync();
+    if (at.x < 8) _Bits[group.x * 8 + at.x] = living[at.x];
+    if (at.x == 0)
+    {
+        uint n = 0;
+        for (uint k = 0; k < 8; k++) n += countbits(living[k]);
+        _Starts[group.x] = n;
+    }
+}
+
+[numthreads(1, 1, 1)]
+void Sum(uint3 id : SV_DispatchThreadID)
+{
+    uint groups = ((uint)_Count + 255) / 256, all = 0;
+    for (uint g = 0; g < groups; g++) { uint n = _Starts[g]; _Starts[g] = all; all += n; }
+    _Args[0] = all * 6; _Args[1] = 1; _Args[2] = 0; _Args[3] = 0; _Args[4] = 0;
+}
+
+[numthreads(256, 1, 1)]
+void Pack(uint3 id : SV_DispatchThreadID, uint3 at : SV_GroupThreadID, uint3 group : SV_GroupID)
+{
+    uint w = at.x >> 5, bit = 1u << (at.x & 31u), mine = _Bits[group.x * 8 + w];
+    if ((mine & bit) == 0) return;
+    uint before = countbits(mine & (bit - 1));
+    for (uint k = 0; k < w; k++) before += countbits(_Bits[group.x * 8 + k]);
+    _Alive[_Starts[group.x] + before] = id.x;
+}
+
+// The noise the snow is drawn with, worked out once into a tile (GRAIN_SIDE, its mips after it) in place of up to eight of it
+// a pixel. r: the powder's torn edge (SnowNoise's three octaves over 16 cells), g, b: the lying snow's crumbs, how one octave
+// of them leans over 64 cells.
+RWTexture2D<float4> _GrainOut;
+#define GRAIN_SIDE 512
+float Round(float2 p, float period)
+{
+    float2 i = floor(p), f = frac(p);
+    f = f * f * (3 - 2 * f);
+    #define H(x, y) SnowHash(fmod(i + float2(x, y), period))
+    return lerp(lerp(H(0, 0), H(1, 0), f.x), lerp(H(0, 1), H(1, 1), f.x), f.y);
+}
+[numthreads(8, 8, 1)]
+void Grain(uint3 id : SV_DispatchThreadID)
+{
+    float2 uv = (float2(id.xy) + 0.5) / GRAIN_SIDE, a = uv * 16, b = uv * 64;
+    float torn = Round(a, 16) * 0.5 + Round(a * 2.25 + 5, 36) * 0.3 + Round(a * 5.0625 + 9, 81) * 0.2;
+    float n = Round(b, 64);
+    _GrainOut[id.xy] = float4(torn, Round(b + float2(0.35, 0), 64) - n, Round(b + float2(0, 0.35), 64) - n, n);
+}

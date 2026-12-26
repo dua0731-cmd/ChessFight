@@ -1,0 +1,525 @@
+// R1123 12-22 · the royal jewel workshop's waters (RoyalJewelWorkshopWater.cs). The user: "물 천수방정식과 입자 계산을 쓸 수 있는 지
+// 확인 하고", "너가 할 수 있는 최대 그래픽을 해봐". The royal ice pond's solver (IP_PondSWE.compute, R1120; its scheme, fluxes
+// and slopes are copied here unchanged) for oblong basins: the two grindstone troughs and the polishing vat, one instance each.
+//
+// Step: the shallow water equations with a pressure head P on the surface over a flat bed,
+//     h_t + (hu)_x + (hv)_z = 0
+//     (hu)_t + (hu^2 + g h^2 / 2)_x + (huv)_z = -g h (P)_x - (c_f + k) hu + drag      (and so across)
+// Kurganov & Petrova's well-balanced central-upwind scheme, second order, Heun's two stages. What moves the water: every
+// grindstone (a wall) drags the water along its flanks the way it runs, draws it up where its rim comes out and drives it
+// down where it goes in, in beats; the steps rest their feet in it; somebody wading or falling in; what drips into it.
+// Foam: white water (short-lived) and the grinding's slurry (long-lived, carried, it shows the eddies), both carried by the
+// solved flow. Particles: drops the stones' rims and flanks throw (gravity, air drag by their size), which fall back in -
+// each landing is counted in its cell (_Hits) and presses the water and whitens it there in the next frame - and bubbles
+// that ride the surface.
+#pragma kernel Clear
+#pragma kernel Paint
+#pragma kernel Step
+#pragma kernel Foam
+#pragma kernel Particles
+#pragma kernel Stats
+
+#include "JW_WaterCommon.hlsl"
+
+#define G 9.81
+#define THETA 1.3
+#define UMAX 4.0
+#define MANNING 0.02
+#define OBSTACLES 48
+#define STONES 5
+#define MIST 0.03          // a drop wider than this is a puff of mist: it hangs, and lands as nothing
+#define OUTSIDE(id) ((int)(id).x >= _Nx || (int)(id).y >= _Nz)
+
+int _Nx, _Nz;
+float _Dx, _Depth;
+float _Dt, _Mix, _FrameDt, _Damp;
+uint _Frame;
+float _SimTime;
+float _Refill;             // how fast its level is brought back to the still one (1/s): the troughs are topped up and run over
+float _Still;              // 1: the vat - slurry is its own sheen, never cleared
+int _ObstacleCount;
+float4 _ObA[OBSTACLES];    // middle x, z, half length along, half width across
+float4 _ObB[OBSTACLES];    // along (unit x, z), the head at its middle (m, + pressed down, - drawn up), its drag (0 - 1)
+float4 _ObC[OBSTACLES];    // its velocity (x, z), white water made (1/s), slurry made (1/s)
+float4 _ObD[OBSTACLES];    // its edge's softness (m), -, -, -
+int _StoneCount;
+float4 _Stone[STONES];     // a grindstone's middle (x, z), the way its top runs (unit x, z)
+float4 _StoneSpec;         // its radius, its middle's height over the still level, half its width, its rim's speed
+int _ParticleCount, _DropCount;   // [0, drops) thrown water, the rest bubbles
+float _DropRate;           // a dead drop's births a second
+
+Texture2D<float> _Mask;
+RWTexture2D<float4> _PushOut;
+Texture2D<float4> _Push;   // the head P, the velocity dragged towards (x, z), its weight
+RWTexture2D<float4> _Gen;  // white water (1/s), slurry (1/s), white water at once, -
+Texture2D<float4> _GenIn;
+Texture2D<float4> _Qin;
+RWTexture2D<float4> _Qrw;
+Texture2D<float4> _State;
+Texture2D<float2> _FoamIn;
+RWTexture2D<float2> _FoamOut;
+Texture2D<float2> _FoamTex;
+RWStructuredBuffer<uint> _Hits;
+RWStructuredBuffer<JW_Particle> _Particles;
+RWStructuredBuffer<float4> _StatsOut;
+SamplerState jw_linear_clamp_sampler;
+
+bool Wet(int2 c)
+{
+    return c.x >= 0 && c.y >= 0 && c.x < _Nx && c.y < _Nz && _Mask[c] > 0.5;
+}
+
+float BedC(int2 c)
+{
+    return -_Depth + _Push[c].x;
+}
+
+// a cell's (w = h + bed, hu, hv)
+float3 Load(int2 c)
+{
+    float4 q = _Qin[c];
+    return float3(q.x + BedC(c), q.y, q.z);
+}
+
+float3 Mirror(float3 q, int axis)
+{
+    return axis == 0 ? float3(q.x, -q.y, q.z) : float3(q.x, q.y, -q.z);
+}
+
+// the two cells beyond c along dir, mirrored past a wall
+void Beyond(int2 c, int2 dir, int axis, float3 q0, float b0, out float3 q1, out float b1, out float3 q2, out float b2)
+{
+    int2 n1 = c + dir;
+    if (Wet(n1))
+    {
+        q1 = Load(n1);
+        b1 = BedC(n1);
+        int2 n2 = n1 + dir;
+        if (Wet(n2)) { q2 = Load(n2); b2 = BedC(n2); }
+        else { q2 = Mirror(q1, axis); b2 = b1; }
+    }
+    else
+    {
+        // both mirrored, so the two sides of a wall's face are each other's image and nothing goes through it (the pond's
+        // copy repeats q1 as q2: with a current along a wall that let 0.05 m^3 a second into a trough)
+        q1 = Mirror(q0, axis);
+        b1 = b0;
+        int2 back = c - dir;
+        if (Wet(back)) { q2 = Mirror(Load(back), axis); b2 = BedC(back); }
+        else { q2 = q0; b2 = b0; }
+    }
+}
+
+float3 Slope(float3 a, float3 b, float3 c)
+{
+    float3 d1 = THETA * (b - a), d2 = 0.5 * (c - a), d3 = THETA * (c - b);
+    float3 lo = min(min(d1, d2), d3), hi = max(max(d1, d2), d3);
+    return lo * step(0, lo) + hi * step(hi, 0);
+}
+
+// the middle cell's two face values; its depth kept >= 0 at both (Kurganov & Petrova 2007)
+void Faces(float3 a, float3 b, float3 c, float bm, float bp, out float3 qm, out float3 qp)
+{
+    float3 sl = Slope(a, b, c);
+    qm = b - 0.5 * sl;
+    qp = b + 0.5 * sl;
+    if (qp.x < bp) { qp.x = bp; qm.x = 2 * b.x - bp; }
+    else if (qm.x < bm) { qm.x = bm; qp.x = 2 * b.x - bm; }
+}
+
+float Desing(float h, float m)
+{
+    const float e = 1e-3;
+    float h4 = h * h * h * h;
+    return 1.41421356 * h * m / sqrt(h4 + max(h4, e * e * e * e));
+}
+
+// central-upwind flux through a face across x (axis 0) or z (axis 1); q in (w, hu, hv)
+float3 Flux(float3 qL, float3 qR, float bf, int axis)
+{
+    float hL = max(qL.x - bf, 0), hR = max(qR.x - bf, 0);
+    float uL = Desing(hL, qL.y), vL = Desing(hL, qL.z), uR = Desing(hR, qR.y), vR = Desing(hR, qR.z);
+    float huL = hL * uL, hvL = hL * vL, huR = hR * uR, hvR = hR * vR;
+    float nL = axis == 0 ? uL : vL, nR = axis == 0 ? uR : vR;
+    float cL = sqrt(G * hL), cR = sqrt(G * hR);
+    float ap = max(max(nL + cL, nR + cR), 0), am = min(min(nL - cL, nR - cR), 0);
+    float d = ap - am;
+    if (d < 1e-6) return 0;
+    float pL = 0.5 * G * hL * hL, pR = 0.5 * G * hR * hR;
+    float3 FL = axis == 0 ? float3(huL, huL * uL + pL, huL * vL) : float3(hvL, hvL * uL, hvL * vL + pL);
+    float3 FR = axis == 0 ? float3(huR, huR * uR + pR, huR * vR) : float3(hvR, hvR * uR, hvR * vR + pR);
+    float3 QL = float3(qL.x, huL, hvL), QR = float3(qR.x, huR, hvR);
+    return (ap * FL - am * FR) / d + (ap * am / d) * (QR - QL);
+}
+
+uint Hash(uint v)
+{
+    uint state = v * 747796405u + 2891336453u;
+    uint word = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
+    return (word >> 22u) ^ word;
+}
+
+float Rand(inout uint s)
+{
+    s = Hash(s);
+    return (s & 0x00FFFFFFu) / 16777216.0;
+}
+
+float ValueNoise(float2 p)
+{
+    float2 i = floor(p), f = frac(p);
+    float2 u = f * f * (3 - 2 * f);
+    uint2 k = (uint2)(int2(i) + 4096);
+    float a = Hash(k.x * 73856093u ^ k.y * 19349663u) / 4294967296.0;
+    float b = Hash((k.x + 1) * 73856093u ^ k.y * 19349663u) / 4294967296.0;
+    float c = Hash(k.x * 73856093u ^ (k.y + 1) * 19349663u) / 4294967296.0;
+    float d = Hash((k.x + 1) * 73856093u ^ (k.y + 1) * 19349663u) / 4294967296.0;
+    return lerp(lerp(a, b, u.x), lerp(c, d, u.x), u.y);
+}
+
+// ------------------------------------------------------------------ still water
+
+[numthreads(8, 8, 1)]
+void Clear(uint3 id : SV_DispatchThreadID)
+{
+    if (OUTSIDE(id)) return;
+    int2 c = int2(id.xy);
+    _Qrw[c] = float4(_Depth, 0, 0, 0);
+    float2 x = (c + 0.5) * _Dx;
+    float swirl = saturate(ValueNoise(x / 6.3) * 0.6 + ValueNoise(x / 2.1 + 17) * 0.4);
+    _FoamOut[c] = Wet(c) ? float2(0, _Still > 0.5 ? swirl : swirl * 0.25) : 0;
+    _Hits[c.y * _Nx + c.x] = 0;
+}
+
+// ------------------------------------------------------------------ what presses and stirs it
+
+[numthreads(8, 8, 1)]
+void Paint(uint3 id : SV_DispatchThreadID)
+{
+    if (OUTSIDE(id)) return;
+    int2 c = int2(id.xy);
+    uint cell = c.y * _Nx + c.x;
+    float hits = min((float)_Hits[cell], 12.0);
+    _Hits[cell] = 0;
+    if (!Wet(c)) { _PushOut[c] = 0; _Gen[c] = 0; return; }
+    float2 x = (c + 0.5) * _Dx;
+    float down = 0, up = 0, wsum = 0, foam = 0, slurry = 0;
+    float2 v = 0;
+    for (int i = 0; i < _ObstacleCount; i++)
+    {
+        float4 a = _ObA[i], b = _ObB[i], cc = _ObC[i];
+        float2 d = x - a.xy;
+        float soft = _ObD[i].x, reach = a.z + a.w + soft + 0.3;
+        if (dot(d, d) > reach * reach) continue;
+        float2 along = b.xy, across = float2(-b.y, b.x);
+        float s = dot(d, along), t = dot(d, across);
+        float ws = saturate((a.z - abs(s)) / soft + 0.5) * saturate((a.w - abs(t)) / soft + 0.5);
+        ws = ws * ws * (3 - 2 * ws);
+        if (ws <= 0) continue;
+        foam += cc.z * ws;
+        slurry += cc.w * ws;
+        down = max(down, b.z * ws);
+        up = min(up, b.z * ws);
+        v += cc.xy * ws * b.w;
+        wsum += ws * b.w;
+    }
+    // the drops that fell here since the last frame: a dimple each, and a fleck of white
+    float P = clamp(down + up + min(hits * 0.012, 0.1), -0.3, _Depth * 0.7);
+    _PushOut[c] = float4(P, wsum > 1e-4 ? v / wsum : 0, saturate(wsum));
+    _Gen[c] = float4(foam, slurry, hits * 0.022, 0);
+}
+
+// ------------------------------------------------------------------ the solver (the ice pond's)
+
+// one Heun stage: _Mix 0 -> Q1 = Q + dt L(Q) (_Qin = Q, out to _Qrw); _Mix 0.5 -> Q = (Q0 + Q1 + dt L(Q1)) / 2
+// (_Qin = Q1, _Qrw holds Q0 and gets the result)
+[numthreads(8, 8, 1)]
+void Step(uint3 id : SV_DispatchThreadID)
+{
+    if (OUTSIDE(id)) return;
+    int2 c = int2(id.xy);
+    if (!Wet(c)) { _Qrw[c] = float4(_Depth, 0, 0, 0); return; }   // walls read as still water (the sheet's edges)
+    float dx = _Dx;
+
+    float3 q0 = Load(c);
+    float b0 = BedC(c);
+    float3 xm1, xm2, xp1, xp2, ym1, ym2, yp1, yp2;
+    float bxm1, bxm2, bxp1, bxp2, bym1, bym2, byp1, byp2;
+    Beyond(c, int2(-1, 0), 0, q0, b0, xm1, bxm1, xm2, bxm2);
+    Beyond(c, int2(1, 0), 0, q0, b0, xp1, bxp1, xp2, bxp2);
+    Beyond(c, int2(0, -1), 1, q0, b0, ym1, bym1, ym2, bym2);
+    Beyond(c, int2(0, 1), 1, q0, b0, yp1, byp1, yp2, byp2);
+    float bW = 0.5 * (b0 + bxm1), bE = 0.5 * (b0 + bxp1), bWW = 0.5 * (bxm1 + bxm2), bEE = 0.5 * (bxp1 + bxp2);
+    float bS = 0.5 * (b0 + bym1), bN = 0.5 * (b0 + byp1), bSS = 0.5 * (bym1 + bym2), bNN = 0.5 * (byp1 + byp2);
+
+    float3 m, p, mw, pw, me, pe;
+    Faces(xm2, xm1, q0, bWW, bW, mw, pw);
+    Faces(xm1, q0, xp1, bW, bE, m, p);
+    Faces(q0, xp1, xp2, bE, bEE, me, pe);
+    float3 FW = Flux(pw, m, bW, 0), FE = Flux(p, me, bE, 0);
+    float3 ms, ps, mn, pn;
+    Faces(ym2, ym1, q0, bSS, bS, ms, ps);
+    Faces(ym1, q0, yp1, bS, bN, m, p);
+    Faces(q0, yp1, yp2, bN, bNN, mn, pn);
+    float3 GS = Flux(ps, m, bS, 1), GN = Flux(p, mn, bN, 1);
+
+    // the bed's (and the head's) slope, each axis with the depth at its own faces' mean: a pond at rest under a floe
+    // stays at rest (Kurganov & Petrova's well balance)
+    float hx = max(q0.x - 0.5 * (bE + bW), 0), hz = max(q0.x - 0.5 * (bN + bS), 0);
+    float h = max(q0.x - b0, 0);
+    float3 rhs = -(FE - FW) / dx - (GN - GS) / dx;
+    rhs.y += -G * hx * (bE - bW) / dx;
+    rhs.z += -G * hz * (bN - bS) / dx;
+
+    // what floats drags the water under it along
+    float4 push = _Push[c];
+    rhs.yz += 5.0 * push.w * (h * push.yz - q0.yz);
+
+    float3 q = q0 + _Dt * rhs;
+    float hn = max(q.x - b0, 0);
+    float hu = q.y, hv = q.z;
+    if (hn < 1e-3) { hu = 0; hv = 0; }
+    else
+    {
+        float sp = sqrt(hu * hu + hv * hv) / hn;
+        float cf = G * MANNING * MANNING * sp / pow(hn, 4.0 / 3.0);
+        float k = 1.0 / (1.0 + _Dt * (cf + _Damp));
+        hu *= k; hv *= k;
+        sp *= k;
+        if (sp > UMAX) { hu *= UMAX / sp; hv *= UMAX / sp; }
+    }
+    float4 outq = float4(hn + (_Depth - hn) * _Refill * _Dt, hu, hv, 0);
+    if (_Mix > 0) outq = 0.5 * (outq + _Qrw[c]);
+    _Qrw[c] = outq;
+}
+
+// ------------------------------------------------------------------ white water and slurry
+
+float2 Vel(float4 q)
+{
+    return q.x > 0.05 ? q.yz / q.x : 0;
+}
+
+float SeenAt(int2 c)
+{
+    return _State[c].x - _Depth;   // nothing floats on it: the head is felt (drawn up, pressed down), not hidden
+}
+
+[numthreads(8, 8, 1)]
+void Foam(uint3 id : SV_DispatchThreadID)
+{
+    if (OUTSIDE(id)) return;
+    int2 c = int2(id.xy);
+    if (!Wet(c)) { _FoamOut[c] = 0; return; }
+    float2 size = float2(_Nx, _Nz) * _Dx, x = (c + 0.5) * _Dx;
+    float4 q = _State[c];
+    int2 e = int2(min(c.x + 1, _Nx - 1), c.y), w = int2(max(c.x - 1, 0), c.y);
+    int2 n = int2(c.x, min(c.y + 1, _Nz - 1)), s = int2(c.x, max(c.y - 1, 0));
+    bool we = Wet(e), ww = Wet(w), wn = Wet(n), ws = Wet(s);
+    float here = SeenAt(c);
+    float2 slope = float2((we ? SeenAt(e) : here) - (ww ? SeenAt(w) : here), (wn ? SeenAt(n) : here) - (ws ? SeenAt(s) : here)) / (2 * _Dx);
+    float4 gen = _GenIn[c];
+    float breaking = saturate((length(slope) - 0.22) * 2.5) + gen.x;
+    float2 back = (x - Vel(q) * _FrameDt) / size;
+    float2 f = _FoamIn.SampleLevel(jw_linear_clamp_sampler, back, 0), mine = _FoamIn[c];
+    float2 nb = ((we ? _FoamIn[e] : mine) + (ww ? _FoamIn[w] : mine) + (wn ? _FoamIn[n] : mine) + (ws ? _FoamIn[s] : mine)) * 0.25;
+    f.x = lerp(f.x, nb.x, saturate(0.004 * _FrameDt / (_Dx * _Dx)));
+    f.x = f.x * exp(-_FrameDt / 0.9) + breaking * _FrameDt * 1.6 + gen.z;
+    f.y = lerp(f.y, nb.y, saturate(0.0008 * _FrameDt / (_Dx * _Dx)));
+    if (_Still > 0.5)
+    {
+        // the vat's sheen: eased back towards slow clouds that come and go, so it never mixes away
+        float2 i = x / 5.0 + _SimTime * float2(0.013, 0.009);
+        f.y = lerp(f.y, saturate(ValueNoise(i + 50) * 0.65 + ValueNoise(i * 2.7 + 90) * 0.35), 1 - exp(-_FrameDt / 25.0));
+    }
+    else f.y = f.y * exp(-_FrameDt / 9.0) + gen.y * _FrameDt;
+    _FoamOut[c] = saturate(f);
+}
+
+// ------------------------------------------------------------------ the particles
+
+float4 StateAt(float2 xz) { return _State.SampleLevel(jw_linear_clamp_sampler, xz / (float2(_Nx, _Nz) * _Dx), 0); }
+float2 FoamAt(float2 xz) { return _FoamTex.SampleLevel(jw_linear_clamp_sampler, xz / (float2(_Nx, _Nz) * _Dx), 0); }
+bool WetAt(float2 xz) { return Wet(int2(floor(xz / _Dx))); }
+float SurfaceAt(float2 xz) { return StateAt(xz).x - _Depth; }
+
+float2 SlopeAt(float2 xz)
+{
+    float2 ex = float2(_Dx, 0), ez = float2(0, _Dx);
+    return float2(SurfaceAt(xz + ex) - SurfaceAt(xz - ex), SurfaceAt(xz + ez) - SurfaceAt(xz - ez)) / (2 * _Dx);
+}
+
+// value noise that changes smoothly in time as well: slices a unit of t apart (each its own offset), eased into each other
+float NoiseAt(float2 p, float t)
+{
+    float k = floor(t), f = t - k;
+    f = f * f * (3 - 2 * f);
+    uint s0 = Hash((uint)k * 2u + 11u), s1 = Hash((uint)k * 2u + 13u);
+    float2 o0 = float2(s0 & 511u, (s0 >> 9) & 511u), o1 = float2(s1 & 511u, (s1 >> 9) & 511u);
+    return lerp(ValueNoise(p + o0), ValueNoise(p + o1), f);
+}
+
+// eddies under the grid's size: the curl of that noise (no source or sink - it stirs what floats and never gathers it),
+// `size` across, changing over `period` (s), some `speed` (m/s; the noise's slope is about 0.55 on the whole)
+float2 Eddy(float2 xz, float size, float period, float speed)
+{
+    float2 p = xz / size;
+    float t = _SimTime / period;
+    const float e = 0.1;
+    float nx = NoiseAt(p + float2(e, 0), t) - NoiseAt(p - float2(e, 0), t);
+    float nz = NoiseAt(p + float2(0, e), t) - NoiseAt(p - float2(0, e), t);
+    return float2(nz, -nx) / (2 * e) * (speed / 0.55);
+}
+
+// Water off grindstone k. Its rim comes up out of the water on one side, carries a film over the top and goes in on the other:
+// most of the film lets go soon after it comes out (thrown along the rim, a little outwards), some later; it runs down the
+// flanks; and where the rim goes in, the water is driven out sideways.
+void Throw(inout JW_Particle P, uint k, inout uint rng)
+{
+    float4 st = _Stone[k];
+    float R = _StoneSpec.x, up = _StoneSpec.y, halfW = _StoneSpec.z, V = _StoneSpec.w;
+    float2 way = st.zw, across = float2(-way.y, way.x);
+    float sink = acos(clamp(-up / R, -1.0, 1.0));      // from its top to the water
+    float mode = Rand(rng), r = Rand(rng), a = Rand(rng), b = Rand(rng), g = Rand(rng), side = Rand(rng) < 0.5 ? -1.0 : 1.0;
+    float ang, w, out1 = 0, over = 0;
+    float speed = V * (0.95 + 0.9 * a * a), c0 = Rand(rng);
+    // the film comes off in strands: a few places across it, wandering
+    float strand = floor(r * 9.0);
+    float lane = (strand + 0.5) / 9.0 * 2 - 1 + 0.1 * sin(_SimTime * (0.7 + 0.21 * strand) + strand * 2.3 + k) + (b - 0.5) * 0.07;
+    if (mode < 0.62)       { ang = -sink + (sink * 1.05) * g * g; w = lane; out1 = 0.4 + 1.9 * b * b * b; speed *= 1.3; }
+    else if (mode < 0.80)  { ang = (g * 2 - 1) * sink * 0.96; w = side; over = side * (0.25 + 0.8 * b * b); speed *= 0.8; }
+    else                   { ang = sink * (0.96 + 0.06 * g); w = Rand(rng) < 0.5 ? lane : side; over = w * (0.5 + 1.1 * b); out1 = 1.4 + 2.4 * a * b; speed *= 0.7; }
+    float2 rim = float2(sin(ang), cos(ang)), tang = float2(cos(ang), -sin(ang));     // (along the way, up)
+    float2 at = rim * (R + 0.012), v = tang * speed + rim * out1;
+    P.p = float3(st.x + way.x * at.x + across.x * w * halfW, up + at.y, st.y + way.y * at.x + across.y * w * halfW);
+    P.v = float3(way.x * v.x + across.x * over, v.y, way.y * v.x + across.y * over);
+    if (mode >= 0.80) P.v.y += 0.9 + 1.3 * c0;      // it leaps where the rim strikes the water
+    P.v += (float3(Rand(rng), Rand(rng), Rand(rng)) - 0.5) * 0.28;
+    float c = Rand(rng);
+    P.size = 0.0017 + 0.0058 * c * c * c + (c > 0.985 ? 0.0045 : 0.0);
+    P.age = 0;
+    P.life = 2.5;
+    if (Rand(rng) < 0.05) { P.size = 0.04 + 0.06 * c; P.life = 0.5 + 0.6 * a; P.v *= 0.75; }     // a puff of mist (MIST)
+    P.shade = Rand(rng);
+    P.slope = float2(k, 0);
+}
+
+[numthreads(256, 1, 1)]
+void Particles(uint3 id : SV_DispatchThreadID)
+{
+    uint i = id.x;
+    if (i >= (uint)_ParticleCount) return;
+    JW_Particle P = _Particles[i];
+    uint rng = Hash(i * 9781u + _Frame * 6271u + 17u);
+    bool drop = i < (uint)_DropCount;
+    float dt = _FrameDt;
+    float2 size = float2(_Nx, _Nz) * _Dx;
+    if (P.age < P.life)
+    {
+        P.age += dt;
+        if (drop)
+        {
+            P.v.y -= G * dt;
+            // air drag: a drop's terminal speed goes with the root of its size (2 mm: about 4 m/s; mist hangs)
+            float sp = length(P.v), k = G / (3300.0 * (P.size > MIST ? 0.0002 : P.size));
+            P.v /= 1.0 + k * sp * dt;
+            P.p += P.v * dt;
+            // back onto a stone: it is wiped along
+            float4 st = _Stone[(uint)P.slope.x % STONES];
+            float2 d = P.p.xz - st.xy;
+            float al = dot(d, st.zw), ac = dot(d, float2(-st.w, st.z)), h = P.p.y - _StoneSpec.y;
+            if (P.age > 0.05 && abs(ac) < _StoneSpec.z && al * al + h * h < _StoneSpec.x * _StoneSpec.x) P.age = P.life;
+            if (P.p.y < 0.4)
+            {
+                if (P.p.x <= 0 || P.p.z <= 0 || P.p.x >= size.x || P.p.z >= size.y) { if (P.p.y < -0.1) P.age = P.life; }
+                else if (P.v.y < 0 && P.p.y < SurfaceAt(P.p.xz))
+                {
+                    P.age = P.life;
+                    int2 c = int2(P.p.xz / _Dx);
+                    if (P.size > 0.0025 && P.size < MIST) InterlockedAdd(_Hits[c.y * _Nx + c.x], P.size > 0.006 ? 4u : 1u);
+                }
+            }
+        }
+        else
+        {
+            float2 x = P.p.xz;
+            float4 q = StateAt(x);
+            float2 u = Vel(q), move = u + Eddy(x, 0.3, 1.5, 0.03);
+            float2 surf = 18.0 * (q.x - _Depth) * u;      // carried on by the waves
+            float sl = length(surf);
+            move += sl > 0.3 ? surf * (0.3 / sl) : surf;
+            float2 to = x + move * dt;
+            if (WetAt(to)) P.p.xz = to;
+            else if (WetAt(float2(to.x, x.y))) P.p.x = to.x;
+            else if (WetAt(float2(x.x, to.y))) P.p.z = to.y;
+            P.p.y = SurfaceAt(P.p.xz);
+            P.slope = clamp(SlopeAt(P.p.xz), -1.0, 1.0);
+            P.v = 0;
+        }
+    }
+    else if (drop)
+    {
+        if (_StoneCount > 0 && Rand(rng) < _DropRate * dt)
+        {
+            Throw(P, min((uint)(Rand(rng) * _StoneCount), (uint)_StoneCount - 1), rng);
+            P.p += P.v * dt * Rand(rng);
+        }
+    }
+    else if (((Hash(i * 31u + 7u) + _Frame) & 1u) == 0u)
+    {
+        float2 xz = float2(Rand(rng), Rand(rng)) * size;
+        if (WetAt(xz) && Rand(rng) < saturate(FoamAt(xz).x * 9.0 * dt))
+        {
+            float a = Rand(rng);
+            P.p = float3(xz.x, SurfaceAt(xz), xz.y);
+            P.v = 0;
+            P.slope = 0;
+            P.age = 0;
+            P.life = 0.7 + 2.6 * Rand(rng);
+            P.size = 0.0025 + 0.0085 * a * a * a;
+            P.shade = Rand(rng);
+        }
+    }
+    _Particles[i] = P;
+}
+
+// ------------------------------------------------------------------ numbers for the log and the checks
+
+groupshared float4 gsA[256];
+groupshared float4 gsB[256];
+
+[numthreads(256, 1, 1)]
+void Stats(uint3 id : SV_GroupThreadID)
+{
+    uint t = id.x;
+    // a: volume over the still level (m^3), wet cells, speed sum, white water sum; b: highest wave, fastest flow, drops, bubbles
+    float4 a = 0, b = 0;
+    for (uint k = t; k < (uint)(_Nx * _Nz); k += 256)
+    {
+        int2 c = int2(k % (uint)_Nx, k / (uint)_Nx);
+        if (!Wet(c)) continue;
+        float4 q = _State[c];
+        float sp = length(Vel(q));
+        a += float4((q.x - _Depth) * _Dx * _Dx, 1, sp, _FoamTex[c].x);
+        b.x = max(b.x, abs(SeenAt(c)));
+        b.y = max(b.y, sp);
+    }
+    for (uint m = t; m < (uint)_ParticleCount; m += 256)
+    {
+        JW_Particle P = _Particles[m];
+        if (P.age < P.life) { if (m < (uint)_DropCount) b.z += 1; else b.w += 1; }
+    }
+    gsA[t] = a; gsB[t] = b;
+    GroupMemoryBarrierWithGroupSync();
+    for (uint span = 128; span > 0; span >>= 1)
+    {
+        if (t < span)
+        {
+            gsA[t] += gsA[t + span];
+            float4 o = gsB[t + span];
+            gsB[t] = float4(max(gsB[t].xy, o.xy), gsB[t].zw + o.zw);
+        }
+        GroupMemoryBarrierWithGroupSync();
+    }
+    if (t == 0) { _StatsOut[0] = gsA[0]; _StatsOut[1] = gsB[0]; }
+}
