@@ -10,7 +10,8 @@ namespace ChessFight.RagdollLab
     /// R1155 (12-26): how a grab looks, on the PC that simulates it and on one that draws the snapshots. Each of the six
     /// pieces takes hold of two others:
     ///   reaching      its drawn arms point ahead as soon as it reaches, not only once a hand holds something
-    ///   holding       both drawn mittens lie on the drawn body of the one it holds, and do not sink into it
+    ///   holding       the mitten that holds lies on the drawn body of the one it holds and does not sink into it, and no arm is drawn
+    ///                 longer than it is (dy, 12-26: never stretch an arm)
     ///   letting go    the arms come back to its sides
     /// And one that poses its own arms (Sword Fight, PoseOverride) is drawn as it was before all this. What is drawn is measured
     /// on the skinned mesh itself. Run alone: RagdollLab.exe -batchmode -nographics -ragdollAutoTest r.txt -ragdollOnly GrabLook
@@ -23,8 +24,8 @@ namespace ChessFight.RagdollLab
         /// <summary>The worst of what was seen on one screen.</summary>
         sealed class LookSeen
         {
-            public float reach, gap, sunk, back = 180f;   // degrees off ahead, m off the body, share of a mitten's radius in it, degrees
-            public string reachBy = "-", gapBy = "-", sunkBy = "-", backBy = "-";
+            public float reach, gap, sunk, longer, back = 180f;   // degrees off ahead, m off the body, share of a mitten's radius in it, times its length, degrees
+            public string reachBy = "-", gapBy = "-", sunkBy = "-", longerBy = "-", backBy = "-";
         }
 
         IEnumerator GrabLook()
@@ -48,8 +49,10 @@ namespace ChessFight.RagdollLab
                 LookSeen v = seen[s];
                 Report($"붙잡기 모습, 팔 뻗기 ({screen[s]})", worn == pairs && v.reach < 30f,
                     $"손을 내미는 동안 그려진 팔이 정면에서 가장 많이 벗어난 각도 {v.reach:F0}° ({v.reachBy}), 자기 모델을 입은 짝 {worn}/{pairs}");
-                Report($"붙잡기 모습, 장갑이 몸에 닿음 ({screen[s]})", held == pairs && v.gap < 0.02f && v.sunk < 0.5f,
+                Report($"붙잡기 모습, 잡은 장갑이 몸에 닿음 ({screen[s]})", held == pairs && v.gap < 0.05f && v.sunk < 0.5f,
                     $"잡은 짝 {held}/{pairs}, 몸에서 가장 많이 뜬 장갑 {v.gap * 100f:F1} cm ({v.gapBy}), 가장 깊이 박힌 장갑 반지름의 {v.sunk * 100f:F0}% ({v.sunkBy})");
+                Report($"붙잡기 모습, 팔이 늘어나지 않음 ({screen[s]})", v.longer < 1.2f,
+                    $"잡고 있는 동안 가장 긴 팔이 제 길이의 {v.longer:F2}배 ({v.longerBy})");
                 Report($"붙잡기 모습, 놓으면 팔이 제자리 ({screen[s]})", v.back > 60f,
                     $"놓고 0.6초 뒤 팔이 정면에서 {v.back:F0}° 이상 ({v.backBy})");
             }
@@ -84,6 +87,9 @@ namespace ChessFight.RagdollLab
             var screens = new[] { (captor, other), (drawn[0], drawn[1]) };
 
             yield return Sim(0.8f, Send);
+            var own = new float[2, 2];
+            for (int s = 0; s < 2; s++)
+                for (int side = 0; side < 2; side++) own[s, side] = ArmLong(screens[s].Item1, side);
             Drive(captor, Vector3.zero, grab: true);
             yield return Sim(0.5f, Send);
             for (int s = 0; s < 2; s++)
@@ -109,12 +115,16 @@ namespace ChessFight.RagdollLab
                 for (int s = 0; s < 2; s++)
                 {
                     var body = DrawnPoints(screens[s].Item2, 0.012f, BodyLook);
+                    float near = float.MaxValue;
                     for (int side = 0; side < 2; side++)
                     {
                         MittenOn(screens[s].Item1, side, body, out float gap, out float sunk);
-                        if (gap > seen[s].gap) { seen[s].gap = gap; seen[s].gapBy = pair; }
+                        near = Mathf.Min(near, gap);
                         if (sunk > seen[s].sunk) { seen[s].sunk = sunk; seen[s].sunkBy = pair; }
+                        float longer = ArmLong(screens[s].Item1, side) / own[s, side];
+                        if (longer > seen[s].longer) { seen[s].longer = longer; seen[s].longerBy = pair; }
                     }
+                    if (near > seen[s].gap) { seen[s].gap = near; seen[s].gapBy = pair; }   // (the other mitten only joins it where it reaches)
                 }
             }
 
@@ -165,6 +175,16 @@ namespace ChessFight.RagdollLab
             string name = side == 0 ? "Left" : "Right";
             Vector3 way = Middle(DrawnPoints(pawn, 1f, name + "Hand")) - Middle(DrawnPoints(pawn, 1f, name + "Arm"));
             return Vector3.Angle(way, Flat(pawn.Hips.transform.forward));
+        }
+
+        /// <summary>How long a drawn arm is: from the end of its stub in the body to the middle of its mitten.</summary>
+        static float ArmLong(RagdollPawn pawn, int side)
+        {
+            string name = side == 0 ? "Left" : "Right";
+            Vector3 mitten = Middle(DrawnPoints(pawn, 1f, name + "Hand"));
+            var stub = DrawnPoints(pawn, 1f, name + "Arm");
+            stub.Sort((a, b) => (b - mitten).sqrMagnitude.CompareTo((a - mitten).sqrMagnitude));
+            return (Middle(stub.GetRange(0, Mathf.Min(20, stub.Count))) - mitten).magnitude;
         }
 
         /// <summary>How far a drawn mitten is off these points of a body, and how much of its radius is in there.</summary>

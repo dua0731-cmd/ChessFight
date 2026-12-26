@@ -189,14 +189,7 @@ namespace ChessFight.RagdollLab
 
         void LateUpdate()
         {
-            // A per-screen hit stop (R111, online): the picture holds still while the bodies go on.
-            if (pawn.VisualHeld) return;
-            ReadyGrips();
-            if (aheadIn != Time.frameCount) Pose();   // (else one who holds this pawn has had it posed: RagdollVisualSync.Grip.cs)
-            aheadIn = -1;
-            posedIn = Time.frameCount;
-            DrawGrips();
-            Posed?.Invoke();
+            Draw();   // (unless one who holds this pawn has had it drawn already: RagdollVisualSync.Grip.cs)
         }
 
         void Pose()

@@ -39,29 +39,23 @@ namespace ChessFight.RagdollLab
         }
 
         /// <summary>
-        /// The pawn that the mitten of this side (0 left, 1 right) is drawn on, with its palm's place and the other's: the one that the hand
-        /// holds; while the other hand holds a pawn, an empty one joins it. A puppet has no joints in its hands: the pair is the
-        /// one that the grab HUD finds (NearestHeld).
+        /// The pawn that this one holds, and by which hand (0 left, 1 right): <paramref name="was"/> for as long as that one holds it, else the
+        /// one that does. A puppet has no joints in its hands: the pair is the one that the grab HUD finds (NearestHeld), by the palm that is
+        /// nearest, and it stays with the first. Null in Sword Fight, on a wall, and for one that lies.
         /// </summary>
-        internal RagdollPawn GripOf(int slot, out Vector3 palm, out Vector3 other)
+        internal RagdollPawn GripOf(int was, out int hand)
         {
-            palm = other = default;
-            if (PoseOverride != null || Climbing) return null;
-            RagdollPawn held;
+            hand = 0;
+            if (PoseOverride != null || Climbing || State == PawnState.Ragdoll) return null;
             if (NetworkPuppet)
             {
-                if (!netGrabbing) return null;
-                NearestHeld(this, out _, out held);
+                if (!netGrabbing || !NearestHeld(this, out Vector3 grip, out RagdollPawn near)) return null;
+                hand = was >= 0 ? was : (Palm(0) - grip).sqrMagnitude <= (Palm(1) - grip).sqrMagnitude ? 0 : 1;
+                return near;
             }
-            else
-            {
-                PawnHand own = slot == 0 ? handL : handR;
-                held = PawnIn(own.IsHolding ? own : slot == 0 ? handR : handL);
-            }
-            if (held == null) return null;
-            palm = Palm(slot);
-            other = Palm(1 - slot);
-            return held;
+            RagdollPawn left = PawnIn(handL), right = PawnIn(handR);
+            hand = was == 1 && right != null ? 1 : was == 0 && left != null ? 0 : left != null ? 0 : 1;
+            return hand == 0 ? left : right;
         }
 
         RagdollPawn PawnIn(PawnHand hand) =>
