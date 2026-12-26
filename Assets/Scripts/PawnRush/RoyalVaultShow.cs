@@ -217,6 +217,7 @@ namespace ChessFight.PawnRush
             a.pitch = pitch * Random.Range(.97f, 1.03f);
             a.volume = 1f;
             a.PlayOneShot(clip, VolumeOf(name) * gain);
+            SoundTap.Say(clip, at, VolumeOf(name) * gain);
         }
 
         void RoomTone()

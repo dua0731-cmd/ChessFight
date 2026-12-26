@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using ChessFight.Network;
 using ChessFight.ProtectKing;
 using UnityEngine;
 
@@ -25,6 +26,39 @@ namespace ChessFight.PawnRush
         readonly Dictionary<ImportedObstacleActor, Track> tracks = new Dictionary<ImportedObstacleActor, Track>();
         readonly HashSet<ImportedObstacleActor> seen = new HashSet<ImportedObstacleActor>();
         static readonly Collider[] hits = new Collider[256];   // twelve ragdolls' parts
+
+        // R1194: the host's lean. A puppet's landing is read off its moves, so a client's drum was kicked a little harder or
+        // softer than the host's and rocked apart from it for seconds. The client goes on stepping its own spring and takes off
+        // what it is out by, a share a step (no jump); with no word (the host has gone) it is just its own spring again.
+        const float LeanMost = 16f;              // degrees (GardenDrumRules.MaxTilt), in signed bytes: 0.13 a step, 0.7 cm at the rim
+        const float Pull = 12f, PullSpeed = 40f; // 1/s, 1/s2: how fast the difference goes, and its speed with it
+        double owedX, owedZ;                     // degrees still to take off
+
+        public int NetBytes => 2;
+
+        public void WriteNet(ref NetBlock block)
+        {
+            block.U8(Mathf.RoundToInt(Mathf.Clamp((float)rock.X / LeanMost, -1f, 1f) * 127f) + 128);
+            block.U8(Mathf.RoundToInt(Mathf.Clamp((float)rock.Z / LeanMost, -1f, 1f) * 127f) + 128);
+        }
+
+        public void ReadNet(ref NetBlock block)
+        {
+            owedX = (block.ReadU8() - 128) / 127.0 * LeanMost - rock.X;
+            owedZ = (block.ReadU8() - 128) / 127.0 * LeanMost - rock.Z;
+        }
+
+        void Follow(float dt)
+        {
+            if (calm) { owedX = owedZ = 0; return; }
+            double share = 1.0 - System.Math.Exp(-Pull * dt), x = owedX * share, z = owedZ * share;
+            rock.SpeedX += owedX * PullSpeed * dt;
+            rock.SpeedZ += owedZ * PullSpeed * dt;
+            rock.X += x;
+            rock.Z += z;
+            owedX -= x;
+            owedZ -= z;
+        }
 
         void Gather(float t, float dt)
         {

@@ -194,6 +194,7 @@ namespace ChessFight.PawnRush.Editor
         {
             // The render pipeline's editor package about its own shader on the first capture in batch mode (R516): not the game's.
             if (condition != null && condition.StartsWith("Host type is not matching any asset type") && condition.Contains(".urtshader")) return;
+            if (type == LogType.Exception && stack != null && stack.Contains("UnityEditor.Search.SearchDatabase")) return;   // the Editor's own search index, as it starts
             if (type == LogType.Error || type == LogType.Assert || type == LogType.Exception)
                 errors.Add(condition + "\n" + stack);
         }

@@ -31,10 +31,15 @@ namespace ChessFight.PawnRush
 
         public void SetLane(RoyalWaterGardenRules.BoatLane lane)
         {
+            if (dir != lane.Dir || speed != lane.Speed || offset != lane.Offset) newLane = true;
             dir = lane.Dir;
             speed = lane.Speed;
             offset = lane.Offset;
         }
+
+        // R1194: given another lane (the section is configured after its boats have woken), its first step there is a cut: it was
+        // swept up to 5 m through whoever stood in the way, or put there with a warning (R1118) when it was farther.
+        bool newLane;
 
         public float X => (float)Along(ObstacleClock.Now + phase);
 
@@ -89,6 +94,7 @@ namespace ChessFight.PawnRush
         // R1056: a moored boat no longer wraps (only before the moment it was moored can it have).
         protected override bool JumpsBetween(double from, double to)
         {
+            if (newLane) { newLane = false; return true; }
             if (moored && to >= moor.From) return from < moor.From && RoyalWaterGardenRules.BoatWraps(Lane, boat, from, moor.From);
             return RoyalWaterGardenRules.BoatWraps(Lane, boat, from, to);
         }

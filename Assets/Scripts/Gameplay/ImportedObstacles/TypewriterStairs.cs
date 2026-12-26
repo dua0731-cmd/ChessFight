@@ -164,6 +164,7 @@ namespace ChessFight.ProtectKing
             {
                 if (keys[i] != null) keys[i].SetPressed((pressed & (1u << i)) != 0);
                 if ((flash & (1u << i)) != 0) flashUntil[i] = Mathf.Max(flashUntil[i], until);
+                else flashUntil[i] = Mathf.Min(flashUntil[i], Time.time);   // R1194: the host says it is out (it stayed red 0.2 s longer here)
             }
         }
 

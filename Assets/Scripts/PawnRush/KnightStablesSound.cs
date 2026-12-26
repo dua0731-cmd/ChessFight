@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using ChessFight.Game;
 using ChessFight.Gameplay;
+using ChessFight.Network;
 using ChessFight.ProtectKing;
 using UnityEngine;
 using T = ChessFight.PawnRush.KnightStablesTimes;
@@ -174,7 +175,8 @@ namespace ChessFight.PawnRush
         //    and the idle sounds are the same for both.
         BuckingKnights bucking;
         double[] heardThrew;
-        float[] idleAt;
+        float[] idleAt;      // [knight]: its own breathing after a buck lasts till then
+        long[] idleBeat;     // [knight]: the last beat it was heard or passed over at
         bool[] heardProven;
         static readonly string[] Idles = { "KsBuckIdleBlow", "KsBuckIdleShuffle", "KsBuckIdleShake" };
         const float IdleNear = 22f, IdleMin = 4f, IdleMax = 10f, IdleAfterBuck = 4f;
@@ -330,6 +332,7 @@ namespace ChessFight.PawnRush
             a.pitch = pitch * UnityEngine.Random.Range(.97f, 1.03f);
             a.volume = 1f;
             a.PlayOneShot(clip, VolumeOf(name) * gain);
+            SoundTap.Say(clip, at, VolumeOf(name) * gain);
             busyUntil[pick] = now + clip.length / Mathf.Max(.1f, a.pitch);
             // a voice taken for a new sound no longer follows what it followed
             for (int i = following.Count - 1; i >= 0; i--) if (following[i].voice == a) following.RemoveAt(i);
@@ -372,7 +375,7 @@ namespace ChessFight.PawnRush
             Flume();
             Roof();
             Rooms();
-            StallHorses(Time.time);
+            StallHorses();
             if (!markedLate && Time.timeSinceLevelLoad > 0f && Time.time - startedAt > 1f)
             {
                 markedLate = true;
@@ -386,9 +389,10 @@ namespace ChessFight.PawnRush
             }
         }
 
-        // ③ Each training knight from its own ride's start (the game's time, as TrainingKnight judges it; on a client its
-        //    start as last sent). heardU keeps how far each ride has been played, so a start nudged by the network neither
-        //    plays a moment twice nor, nudged back, skips one; a new ride (the time back near 0) starts it again.
+        // ③ Each training knight from its own ride's start (the game's time, as TrainingKnight judges it; on a client the
+        //    course's clock, as it draws it). heardU keeps how far each ride has been played, so a start nudged by the network neither
+        //    plays a moment twice nor, nudged back, skips one; a new ride (the time back near 0) starts it again. What a leap of
+        //    that clock went over is not heard (after a pause its hooves, rock and snort came all in one frame).
         void Knights(double now)
         {
             double step = double.IsNaN(lastTime) ? 0.0 : now - lastTime;
@@ -402,7 +406,7 @@ namespace ChessFight.PawnRush
                 double from = heardU[i];
                 if (u < from - 1.0) from = u < LongestStep ? -.001 : u;   // a new ride: from its start, or joined late
                 heardU[i] = Math.Max(from, u);
-                if (u <= from || step <= 0.0 || step > LongestStep) continue;
+                if (u <= from || step <= 0.0 || step > LongestStep || u - from > LongestStep) continue;
                 bool stray = k.Spot >= 0;
                 Transform horse = k.transform;
                 if (Passed(from, u, RideOff))
@@ -799,8 +803,8 @@ namespace ChessFight.PawnRush
             }
             stallHorses.Clear();
             GetComponentsInChildren(true, stallHorses);
-            stallIdleAt = new float[stallHorses.Count];
-            for (int k = 0; k < stallIdleAt.Length; k++) stallIdleAt[k] = Time.time + UnityEngine.Random.Range(1f, StallIdleMax);
+            stallBeat = new long[stallHorses.Count];
+            for (int k = 0; k < stallBeat.Length; k++) stallBeat[k] = long.MinValue;
         }
 
         AudioSource Tone(string name, int index)
@@ -838,14 +842,30 @@ namespace ChessFight.PawnRush
         }
 
         // B1 (12-19, the user: "남은 마구간 사운드 작업"; the design's gate scene, "출정 날 아침의 마방, 나팔 소리"): a far horn,
-        // flat, for this PC alone - HornFirst s after the listener first comes into the stables (clear of the race's go),
-        // then every HornMin .. HornMax s while it stays; never behind the loading screen.
+        // flat, for whoever is in the stables then - HornFirst s after the race's go (clear of it), then every HornMin ..
+        // HornMax s; never behind the loading screen. R1194: off the round's own start on the course's clock, so everyone in
+        // the stables hears the same horn at the same moment (each PC threw its own dice).
         const float HornFirst = 4f, HornMin = 40f, HornMax = 60f;
         AudioSource horn;
-        float hornAt = -1f;
+        PawnRushSection section;
+        int hornBlown = -1;                  // the last one heard here, and the start it was counted from: once each, also while
+        double hornFrom = double.NaN;        // the course's clock stands still (no word from the host)
+        // The horn blown within the last 0.25 s: its number (0, 1, ..), or -1.
+        int HornNow()
+        {
+            if (section == null && (section = GetComponentInParent<PawnRushSection>()) == null) return -1;
+            double every = (HornMin + HornMax) * .5, swing = (HornMax - HornMin) * .25, t = ObstacleClock.Now - section.StartClock - HornFirst;
+            if (double.IsNaN(t) || t < 0.0 || t > 1e6) return -1;
+            int n = (int)Math.Floor((t + swing) / every);
+            double at = n * every;
+            if (n > 0) at += ((SeededSchedule.Hash(n, 0x4842) & 1023u) / 1023.0 * 2.0 - 1.0) * swing;
+            return t >= at && t < at + .25 ? n : -1;
+        }
+
         void Horn(bool inside, Vector3 ear)
         {
-            if (!inside || LoadingScreenView.Showing) return;
+            int n = HornNow();
+            if (n < 0 || !inside || LoadingScreenView.Showing) return;
             if (horn == null)
             {
                 var go = new GameObject("Sound: KsHornDistant");
@@ -854,13 +874,14 @@ namespace ChessFight.PawnRush
                 horn.spatialBlend = 0f;
                 horn.volume = 1f;
             }
-            if (hornAt < 0f) { hornAt = Time.time + HornFirst; return; }
-            if (Time.time < hornAt) return;
-            hornAt = Time.time + UnityEngine.Random.Range(HornMin, HornMax);
+            if (n == hornBlown && Math.Abs(section.StartClock - hornFrom) < 1.0) return;
+            hornBlown = n;
+            hornFrom = section.StartClock;
             var clip = Clip("KsHornDistant");
             if (clip == null) return;
             horn.transform.position = ear;
             horn.PlayOneShot(clip, VolumeOf("KsHornDistant"));
+            SoundTap.Say(clip, ear, VolumeOf("KsHornDistant"));
         }
 
         void Set(AudioSource a, string name, float weight, Vector3 ear)
@@ -879,22 +900,37 @@ namespace ChessFight.PawnRush
         // D2: the horses no device drives (standing in the stalls) now and then blow, shift their feet or shake their heads,
         // each on its own beat, near the listener only - the bucking knights' idle takes, one take for one thing.
         readonly List<KnightStablesHorse> stallHorses = new List<KnightStablesHorse>();
-        float[] stallIdleAt = new float[0];
+        long[] stallBeat = new long[0];      // [horse]: the last beat it was heard or passed over at
         const float StallIdleMin = 6f, StallIdleMax = 14f;
-        void StallHorses(float now)
+        void StallHorses()
         {
             Vector3 ear = SectionSoundGate.EarOr(transform.position);
-            for (int k = 0; k < stallHorses.Count && k < stallIdleAt.Length; k++)
+            for (int k = 0; k < stallHorses.Count && k < stallBeat.Length; k++)
             {
-                if (now < stallIdleAt[k]) continue;
-                stallIdleAt[k] = now + UnityEngine.Random.Range(StallIdleMin, StallIdleMax);
+                if (!IdleBeat(100 + k, StallIdleMin, StallIdleMax, out long beat, out int take, out float gain) || beat == stallBeat[k]) continue;
+                stallBeat[k] = beat;
                 var h = stallHorses[k];
                 if (h == null || !h.isActiveAndEnabled || h.Driven) continue;
                 Vector3 at = h.transform.position + Vector3.up * 1.4f;
                 if (Inside(transform.InverseTransformPoint(at), new Vector3(-30f, -4f, 18f), new Vector3(30f, 8f, 112f)) > 0f) continue;   // ③: no horses' sounds
                 if ((at - ear).sqrMagnitude > IdleNear * IdleNear) continue;
-                Play(Idles[UnityEngine.Random.Range(0, Idles.Length)], at, 3f, 14f, UnityEngine.Random.Range(.7f, .9f));
+                Play(Idles[take], at, 3f, 14f, Mathf.Lerp(.7f, .9f, gain));
             }
+        }
+
+        // R1194 (the user, 12-26: every sound the same on the host's PC and a participant's): an idle horse's beats come from the
+        // course's clock, not from each PC's own dice - `least` .. `most` s apart as before, which take and how loud with them.
+        // True through the first 0.1 s of a beat: the caller plays each `beat` once. (It rested the horse 0.2 s: with no word
+        // from the host the course's clock stands still, and one that stood in a beat had the horse blow five times a second.)
+        static bool IdleBeat(int horse, float least, float most, out long beat, out int take, out float gain)
+        {
+            double every = (least + most) * .5, t = ObstacleClock.Now + horse * 1.37, n = Math.Floor(t / every);
+            beat = (long)n;
+            uint h = SeededSchedule.Hash(unchecked((uint)beat), unchecked((uint)horse));
+            take = (int)((h >> 10) % (uint)Idles.Length);
+            gain = ((h >> 20) & 255u) / 255f;
+            double into = t - n * every - (h & 1023u) / 1023.0 * (most - least) * .5;
+            return into >= 0.0 && into < .1;
         }
 
         // A leap from the north pad (south: from its south pad or stray spot): the push off, the wind that goes with it, the
@@ -1014,7 +1050,7 @@ namespace ChessFight.PawnRush
         // ⑥ Each row of bucking knights on this PC's game time, as BuckingKnights poses them: a new throw (on the host as it
         //    throws, on a client as the host's word comes) - the knight's furious buck, its whinny trailing off into its own
         //    breathing, and the pawn flung off its back - once a throw; a calm knight crossed for the first time: its soft
-        //    nicker as it lowers its head. Every knight: an idle sound now and then, each on its own random beat (one set
+        //    nicker as it lowers its head. Every knight: an idle sound now and then, each on its own beat (IdleBeat; one set
         //    for all ten), only near the listener - a knight that has just bucked takes them up again once its buck is over.
         void Bucking(float now)
         {
@@ -1025,12 +1061,13 @@ namespace ChessFight.PawnRush
                 heardThrew = new double[rows];
                 heardProven = new bool[rows];
                 idleAt = new float[rows * 2];
+                idleBeat = new long[rows * 2];
                 for (int r = 0; r < rows; r++)
                 {
                     heardThrew[r] = bucking.ThrewAt(r);
                     heardProven[r] = bucking.Proven(r);
                 }
-                for (int k = 0; k < idleAt.Length; k++) idleAt[k] = now + UnityEngine.Random.Range(1f, IdleMax);
+                for (int k = 0; k < idleAt.Length; k++) { idleAt[k] = float.NegativeInfinity; idleBeat[k] = long.MinValue; }
             }
             Vector3 ear = SectionSoundGate.EarOr(bucking.transform.position);
             for (int r = 0; r < rows; r++)
@@ -1060,10 +1097,10 @@ namespace ChessFight.PawnRush
                 {
                     int k = r * 2 + lane;
                     var fig = bucking.Figure(k);
-                    if (fig == null || now < idleAt[k]) continue;
-                    idleAt[k] = now + UnityEngine.Random.Range(IdleMin, IdleMax);
+                    if (fig == null || !IdleBeat(k, IdleMin, IdleMax, out long beat, out int take, out float gain) || beat == idleBeat[k] || now < idleAt[k]) continue;
+                    idleBeat[k] = beat;
                     if ((fig.position - ear).sqrMagnitude > IdleNear * IdleNear) continue;
-                    Play(Idles[UnityEngine.Random.Range(0, Idles.Length)], Head(fig), 3f, 14f, UnityEngine.Random.Range(.8f, 1f));
+                    Play(Idles[take], Head(fig), 3f, 14f, Mathf.Lerp(.8f, 1f, gain));
                 }
             }
         }

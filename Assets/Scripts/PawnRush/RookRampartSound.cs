@@ -374,6 +374,7 @@ namespace ChessFight.PawnRush
             a.pitch = pitch * Random.Range(.97f, 1.03f);
             a.volume = 1f;
             a.PlayOneShot(take.Clip, take.Volume * gain);
+            SoundTap.Say(take.Clip, at, take.Volume * gain);
             Played?.Invoke(take.Path);
             busyUntil[pick] = now + take.Clip.length / a.pitch;
         }

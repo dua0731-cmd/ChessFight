@@ -34,7 +34,9 @@ namespace ChessFight.PawnRush
             last[driver] = Time.time;
             if (last.Count > 32) last.Clear();
             var body = other.attachedRigidbody;
-            float down = body != null && !body.isKinematic ? -body.linearVelocity.y : 7f;
+            // R1194: a participant's pieces have no velocity of their own: as they are seen to go (IcePondSpeeds, on this object)
+            float down = body != null && !body.isKinematic ? -body.linearVelocity.y : -IcePondSpeeds.Of(driver).y;
+            if (body == null || body.isKinematic) down = down < 1f ? 7f : down;
             var local = transform.InverseTransformPoint(other.bounds.center);
             water.Splash(transform.TransformPoint(new Vector3(local.x, surface, local.z)), Mathf.Clamp(down / 7f, .4f, 1.4f));
         }

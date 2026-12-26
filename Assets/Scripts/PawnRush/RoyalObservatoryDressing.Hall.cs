@@ -1,4 +1,5 @@
 using System;
+using ChessFight.Gameplay;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -218,14 +219,15 @@ namespace ChessFight.PawnRush
 
             void Update()
             {
-                float t = Time.time * 6.2832f / Mathf.Max(.5f, BannerPeriod);
+                // R1194: on the course's clock, the same on every PC (in double: see RoyalObservatoryConstellations)
+                double t = ObstacleClock.Now * 6.2832 / Mathf.Max(.5f, BannerPeriod);
                 foreach (var c in chains)
                     for (int i = 0; i < c.bones.Length; i++)
                     {
                         var bone = c.bones[i];
                         float k = (i + 1f) / c.bones.Length;
-                        float swing = c.sign * BannerSwing * k * (.55f + .45f * Mathf.Sin(t + c.phase - i * .45f));
-                        float side = BannerSide * k * Mathf.Sin(t * .73f + c.phase2 - i * .6f);
+                        float swing = c.sign * BannerSwing * k * (.55f + .45f * (float)Math.Sin(t + c.phase - i * .45f));
+                        float side = BannerSide * k * (float)Math.Sin(t * .73 + c.phase2 - i * .6f);
                         bone.localRotation = c.rest[i];
                         bone.rotation = Quaternion.AngleAxis(swing, c.along) * Quaternion.AngleAxis(side, c.toHall) * bone.rotation;
                     }

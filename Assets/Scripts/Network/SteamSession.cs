@@ -449,7 +449,11 @@ namespace ChessFight.Network
         // v113 (R1120 - R1123, 2026-12-26): four more courses to pick in a room (the ice pond, the menagerie, the alchemy lab and
         //      the jewel workshop); the menagerie's section state is 43 bytes (its elephants, crocodiles, crabs and orangutans as
         //      the host has them), and a pawn may slip on a course's ice.
-        public const string Protocol = "chessfight.dua0731.network.v113";
+        // v114, v115 were taken on develop alone (2026-12-26: its v113 and v114 are pictures of its own, v115 the two joined).
+        // v116 (R1194, 2026-12-27): fifteen courses the same on the host and on every other PC. Section state: the royal garden's drums
+        //      (0 -> 16 bytes), the knight stables (11 -> 16); the same size but read another way: the stables' training knights, the
+        //      banquet hall's loose chandeliers, the portrait gallery's doors and seesaw, the wardrobe's doors. Two new hit sounds (10, 11).
+        public const string Protocol = "chessfight.dua0731.network.v116";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
         public const uint DevAppId = 480;

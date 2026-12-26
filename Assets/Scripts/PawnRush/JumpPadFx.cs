@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using ChessFight.Game;
+using ChessFight.Gameplay;
 using ChessFight.ProtectKing;
 using UnityEngine;
 
@@ -38,6 +39,8 @@ namespace ChessFight.PawnRush
         MaterialPropertyBlock block;
         float flash = -10f;
         readonly Dictionary<ImportedObstacleActor, float> lastSeen = new Dictionary<ImportedObstacleActor, float>();
+        readonly Dictionary<ImportedObstacleActor, (float feet, float at, bool thrown)> drawn = new Dictionary<ImportedObstacleActor, (float, float, bool)>();
+        float throwUp;                                          // m/s, how fast the pad throws upwards
         readonly Collider[] hits = new Collider[64];
 
         void Start()
@@ -45,6 +48,7 @@ namespace ChessFight.PawnRush
             block = new MaterialPropertyBlock();
             var surface = GetComponent<ObstacleSurface>();
             if (surface != null && surface.launchVelocity.sqrMagnitude > .01f) launch = surface.launchVelocity.normalized;
+            throwUp = surface != null ? transform.TransformDirection(surface.launchVelocity).y : 0f;
             pad = GetComponentInChildren<BoxCollider>();
             FindArrow();
             Textures();
@@ -152,13 +156,17 @@ namespace ChessFight.PawnRush
         {
             if (pad == null) return;
             var box = pad.bounds;
-            int n = Physics.OverlapBoxNonAlloc(box.center + Vector3.up * (box.extents.y + .25f),
-                new Vector3(box.extents.x, .35f, box.extents.z), hits, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
+            bool client = !ObstacleClock.Authority;
+            float half = client ? .95f : .35f;                  // from 0.1 m under the deck
+            int n = Physics.OverlapBoxNonAlloc(box.center + Vector3.up * (box.extents.y + half - .1f),
+                new Vector3(box.extents.x, half, box.extents.z), hits, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
             bool fire = false;
             for (int i = 0; i < n; i++)
             {
                 var actor = ImportedObstacleActor.Find(hits[i]);
-                if (actor == null || actor.Position.y < box.max.y - .2f || actor.Position.y > box.max.y + .4f) continue;
+                if (actor == null) continue;
+                bool thrown = client && ThrownOff(actor, t);
+                if (!thrown && (actor.Position.y < box.max.y - .2f || actor.Position.y > box.max.y + .4f)) continue;
                 if (!lastSeen.TryGetValue(actor, out float last) || t - last > Rearm)
                 {
                     fire = true;
@@ -171,6 +179,21 @@ namespace ChessFight.PawnRush
                 Burst(t);
                 PlayLaunch();
             }
+        }
+
+        // R1194: on a client the pawn's place alone is not enough. The host throws a pawn in the physics step it comes within 0.4 m
+        // of the deck, so it is there for that one step, and a drawn pawn (between two snapshots) is never seen there: no burst, no
+        // sound, no landing on the clients. There the throw itself is looked for as well: a pawn over the pad that rises more than
+        // half as fast as the pad throws (9 m/s in the hall; a jump rises at 3.8).
+        bool ThrownOff(ImportedObstacleActor actor, float t)
+        {
+            float feet = actor.Position.y;
+            bool known = drawn.TryGetValue(actor, out var was);
+            if (known && was.at >= t) return was.thrown;        // this frame's, for another part of the same pawn
+            float dt = t - was.at, up = known && dt < .1f ? (feet - was.feet) / dt : 0f;
+            bool thrown = throwUp > 1f && up > throwUp * .6f && up < throwUp * 2f;   // (more is a pawn put somewhere else)
+            drawn[actor] = (feet, t, thrown);
+            return thrown;
         }
 
         void Burst(float t)

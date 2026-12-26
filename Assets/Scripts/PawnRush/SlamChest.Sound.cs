@@ -68,6 +68,8 @@ namespace ChessFight.PawnRush
             var wave = Pick(shocks, trip);
             if (boom != null) land.PlayOneShot(boom, 1f);
             if (wave != null) land.PlayOneShot(wave, 1f);
+            if (boom != null) Gameplay.SoundTap.Say(boom, land.transform.position, 1f);
+            if (wave != null) Gameplay.SoundTap.Say(wave, land.transform.position, 1f);
             return boom != null;
         }
 

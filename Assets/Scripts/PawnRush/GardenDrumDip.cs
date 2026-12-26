@@ -13,12 +13,12 @@ namespace ChessFight.PawnRush
     // carried by it (ImportedMovingSurface) and slip toward its low side. The numbers are Core GardenDrumRules.
     //
     // StateDrivenMover: it leans by who stands on it, not by the clock alone. Every PC steps the same spring from the pieces
-    // it draws (GardenDrumDip.Online.cs), so a client's drum leans with its puppets, a snapshot behind the host's, and a
-    // difference dies away within a rock or two: nothing goes over the wire. Only the authority's drums make anyone slip.
+    // it draws (GardenDrumDip.Online.cs), so a client's drum leans with its puppets, a snapshot behind the host's. R1194: the
+    // host's lean goes with it (2 bytes a drum) and a client's is drawn to it. Only the authority's drums make anyone slip.
     // RoyalWaterGardenBuilder.Platforms adds it.
     [DisallowMultipleComponent]
     [RequireComponent(typeof(ObstacleMotion))]
-    public sealed partial class GardenDrumDip : MonoBehaviour
+    public sealed partial class GardenDrumDip : MonoBehaviour, ISectionNetPart
     {
         const float DownDrag = 6f;                           // m/s2: how a piece that is down is dragged along the slope
 
@@ -81,6 +81,7 @@ namespace ChessFight.PawnRush
             float dt = Time.fixedDeltaTime;
             Gather(Time.fixedTime, dt);
             GardenDrumRules.Step(ref rock, drum, stepClock, load.x, load.y, calm, dt);
+            if (!ObstacleClock.Authority) Follow(dt);
             before = now;
             now = Turn();
         }

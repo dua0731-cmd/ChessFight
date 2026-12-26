@@ -92,7 +92,9 @@ namespace ChessFight.PawnRush
             if (a == null || !a.isActiveAndEnabled) return;
             a.transform.position = at;
             a.pitch = Random.Range(.94f, 1.06f);
-            a.PlayOneShot(set[Random.Range(0, set.Length)], strength);
+            var clip = set[Random.Range(0, set.Length)];
+            a.PlayOneShot(clip, strength);
+            SoundTap.Say(clip, at, strength);
         }
 
         // The yard's whole ground in its frame (the start court to the final gate's runout, wall to wall, with room).

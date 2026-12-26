@@ -223,6 +223,8 @@ namespace ChessFight.PawnRush
             float share = Mathf.Clamp01(Mathf.Abs(velocity.z) / Mathf.Max(.1f, topSpeed));
             // How much it is running, eased so it does not snap between a gallop and standing.
             stir = Mathf.MoveTowards(stir, pace > .2f ? 1f : 0f, dt * 2.5f);
+            // R1194: standing (when it shows nowhere) its stride starts again, so its hooves fall alike on every PC, whenever each came in
+            if (stir <= 0f) phase = 0f;
             float gallop = Smooth((share - .35f) / .35f);
             float side = pace > 1e-3f ? Mathf.Clamp01(across / pace) * (1f - gallop) : 0f;
             // The stride with the ground it covers, so a hoof stays where it came down while the horse goes over it.

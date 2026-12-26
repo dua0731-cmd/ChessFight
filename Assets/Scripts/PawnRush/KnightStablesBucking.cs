@@ -37,6 +37,7 @@ namespace ChessFight.PawnRush
         int[] calm;
         bool[] upset, proven;
         float[] onSince, threwAt, provenAt, threwBefore, shownAt;
+        int[] stamp;                      // when the row last threw, on the course's own clock (online, below)
         int[] ridden;                     // [row * 2 + lane]: characters on that knight's back last step (the host)
         Component rider;                  // the last Riders call's first character counted
         Vector3 riderAt;
@@ -86,6 +87,7 @@ namespace ChessFight.PawnRush
             provenAt = new float[Rows];
             threwBefore = new float[Rows];
             shownAt = new float[Rows];
+            stamp = new int[Rows];
             ridden = new int[Rows * 2];
             Draw(1);
             ClearRows();
@@ -106,6 +108,7 @@ namespace ChessFight.PawnRush
                 upset[row] = proven[row] = false;
                 onSince[row] = -1f;
                 threwAt[row] = threwBefore[row] = shownAt[row] = float.NegativeInfinity;
+                stamp[row] = NoStamp;
                 provenAt[row] = float.NegativeInfinity;
                 ridden[row * 2] = ridden[row * 2 + 1] = 0;
             }
@@ -212,6 +215,7 @@ namespace ChessFight.PawnRush
                 Riders(row, b, true);
                 upset[row] = true;
                 ThrowAt(row, now, now);
+                stamp[row] = (int)(Math.Floor(ObstacleClock.Now * 100.0 + .5) % NoStamp);
                 onSince[row] = -1f;
             }
         }
@@ -226,16 +230,21 @@ namespace ChessFight.PawnRush
 
         // ------------------------------------------------------------------ online
 
-        public int NetBytes => Rows;
+        // R1194: with a row's two marks goes the moment it last threw, on the course's own clock in 10 ms steps (14 bits: every
+        // 163.83 s round again) - one number for one throw, the same in every word. It was tenths of a second since the throw,
+        // dated by when the word came: up to 0.1 s off a kick that lifts the rump 32 degrees in 0.16 s, and a second throw
+        // within 0.3 s of the first (a rider still on it) was taken for the first.
+        const int NoStamp = 16383;
+
+        public int NetBytes => Rows * 2;
 
         public void WriteNet(ref NetBlock block)
         {
             Ready();
             for (int row = 0; row < Rows; row++)
             {
-                float ago = Time.time - threwAt[row];
-                int tenths = float.IsInfinity(ago) || ago > 6.2f ? 63 : Mathf.Clamp(Mathf.FloorToInt(ago * 10f), 0, 62);
-                block.U8((upset[row] ? 1 : 0) | (proven[row] ? 2 : 0) | (tenths << 2));
+                bool lately = upset[row] && Time.time - threwAt[row] < 60f;
+                block.U16((upset[row] ? 1 : 0) | (proven[row] ? 2 : 0) | (lately ? stamp[row] : NoStamp) << 2);
             }
         }
 
@@ -245,15 +254,17 @@ namespace ChessFight.PawnRush
             Ready();
             for (int row = 0; row < Rows; row++)
             {
-                int v = block.ReadU8(), tenths = v >> 2;
+                int v = block.ReadU16(), at = v >> 2;
                 upset[row] = (v & 1) != 0;
                 bool was = proven[row];
                 proven[row] = (v & 2) != 0;
                 if (proven[row] && !was) provenAt[row] = Time.time;
-                if (!upset[row]) { threwAt[row] = threwBefore[row] = shownAt[row] = float.NegativeInfinity; continue; }
-                if (tenths >= 63) continue;
-                float at = Time.time - tenths / 10f;
-                if (float.IsInfinity(threwAt[row]) || Mathf.Abs(threwAt[row] - at) > .3f) ThrowAt(row, at, Time.time);
+                if (!upset[row]) { threwAt[row] = threwBefore[row] = shownAt[row] = float.NegativeInfinity; stamp[row] = NoStamp; continue; }
+                if (at == NoStamp || at == stamp[row]) continue;
+                stamp[row] = at;
+                double ago = (ObstacleClock.Now * 100.0 - at) % NoStamp;
+                if (ago > NoStamp - 100) ago -= NoStamp;   // (just ahead of this PC's clock)
+                ThrowAt(row, Time.time - (float)(ago * .01), Time.time);
             }
         }
 

@@ -271,6 +271,7 @@ namespace ChessFight.PawnRush
             a.pitch = pitch * Random.Range(1f - spread, 1f + spread);
             a.volume = 1f;
             a.PlayOneShot(clip, VolumeOf(name));
+            SoundTap.Say(clip, at, VolumeOf(name));   // editor only: the map online check (R1194)
         }
 
         // R905 (LooseChandeliers): a loose chandelier's chain running out, then (`stopped`) its crystals clashing as the
@@ -423,6 +424,9 @@ namespace ChessFight.PawnRush
             foreach (var s in swings)
             {
                 if (s.rope == null || !s.rope.isActiveAndEnabled) continue;
+                // R1194: a loose one that has just fallen hangs straight at once: that is no turn at the end of a swing. (A client
+                // hears of the fall a moment after the middle of the swing, so there it came back a little and rang once more.)
+                if (s.rope.SwingDegrees == 0f) { s.rate = s.last = 0f; continue; }
                 float angle = s.rope.Angle(now), rate = angle - s.last;
                 bool turned = s.rate != 0f && rate != 0f && Mathf.Sign(rate) != Mathf.Sign(s.rate);
                 bool stood = s.rope.Held && s.rate != 0f && rate == 0f && Mathf.Abs(angle) > 1e-3f;

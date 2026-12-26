@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using ChessFight.Game;
+using ChessFight.Gameplay;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -185,18 +186,21 @@ namespace ChessFight.PawnRush
 
         void LateUpdate()
         {
-            float now = Time.time;
+            // R1194: on the course's clock, so every PC sees the same line drawn at the same moment (in double: a clock of Unix
+            // seconds has no parts of a second left in a float).
+            double clock = ObstacleClock.Now;
+            float Wave(double rate, float phase) => (float)System.Math.Sin(clock * rate + phase);
             foreach (var sky in skies)
             {
                 // the drawing: t from 0 when it starts; the head runs the path in drawSeconds, then the line fades
-                float t = Mathf.Repeat(now + sky.offset, period);
+                float t = Mathf.Repeat((float)(clock % period) + sky.offset, period);
                 bool drawing = t < drawSeconds;
                 float head = sky.length > 0f ? Mathf.Clamp01(t / drawSeconds) * sky.length : 0f;
                 float lit = drawing ? 1f : Mathf.Clamp01(1f - (t - drawSeconds) / fadeSeconds);
                 for (int i = 0; i < sky.ribbonPairs; i++)
                 {
                     float s = sky.along[i];
-                    float a = .06f + .03f * Mathf.Sin(now * 1.3f + s * .12f);                  // the wire's faint resting glow
+                    float a = .06f + .03f * Wave(1.3, s * .12f);                               // the wire's faint resting glow
                     if (s <= head) a += lit * (.25f + .35f * Mathf.Exp(-(head - s) / 9f));     // behind the head: the drawn line
                     if (drawing) { float d = (s - head) / 1.8f; a += Mathf.Exp(-d * d); }      // the running point
                     var c = new Color(1f, 1f, 1f, Mathf.Clamp01(a));
@@ -206,7 +210,7 @@ namespace ChessFight.PawnRush
                 float speed = sky.length / Mathf.Max(.01f, drawSeconds);
                 for (int f = 0; f < sky.starAt.Length; f++)
                 {
-                    float a = .38f + .2f * Mathf.Sin(now * sky.rate[f] + sky.phase[f]) + .08f * Mathf.Sin(now * sky.rate[f] * 2.7f + sky.phase[f] * 1.7f);
+                    float a = .38f + .2f * Wave(sky.rate[f], sky.phase[f]) + .08f * Wave(sky.rate[f] * 2.7, sky.phase[f] * 1.7f);
                     float at = sky.starAt[f];
                     if (at >= 0f && head >= at && t < drawSeconds + fadeSeconds)
                     {

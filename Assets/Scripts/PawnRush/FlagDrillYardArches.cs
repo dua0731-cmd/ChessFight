@@ -295,8 +295,9 @@ namespace ChessFight.PawnRush
                 trapShown[row] = (v & 2) != 0;
                 frontOpen[row] = (v & 4) != 0;
                 if (!trapShown[row]) { closedAt[row] = float.NegativeInfinity; continue; }
+                // R1194: every word says "at least this long ago", so the earliest moment they allow is the host's (the first one alone was up to 0.3 s late)
                 float at = fifths >= 31 ? now - 60f : now - fifths / 5f;
-                if (float.IsInfinity(closedAt[row]) || Mathf.Abs(closedAt[row] - at) > .3f) closedAt[row] = at;
+                if (float.IsInfinity(closedAt[row]) || closedAt[row] > at || at - closedAt[row] > .3f) closedAt[row] = at;
             }
             Gates(now);
         }

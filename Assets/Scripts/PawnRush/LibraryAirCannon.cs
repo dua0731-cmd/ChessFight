@@ -64,6 +64,12 @@ namespace ChessFight.PawnRush
         readonly System.Collections.Generic.HashSet<ImportedObstacleActor> knocked = new System.Collections.Generic.HashSet<ImportedObstacleActor>();
         long knockedRound = long.MinValue;
 
+        /// <summary>For the checks: pawns this PC judged knocked down, the blasts it showed; where the muzzle is and looks.</summary>
+        public int Knocked { get; private set; }
+        public int Blasts { get; private set; }
+        public Vector3 MuzzleAt => fanCentreWorld;
+        public Vector3 MuzzleWay => dirWorld;
+
         // hallRoot: the library hall's model; inside its box the fan is heard everywhere, outside it not at all.
         public void Configure(Transform fanPart, float phaseSeconds, Transform hallRoot)
         {
@@ -178,6 +184,7 @@ namespace ChessFight.PawnRush
                 if (lastClock < ChargeAt && t >= ChargeAt) chargeSound.Shot(chargeNear, chargeFar, .45f, 1f);   // R654: -21 dB (was -16)
                 if (lastClock < FireAt && t >= FireAt)
                 {
+                    Blasts++;
                     fireSound.Shot(fireNear, fireFar, .41f, Random.Range(.95f, 1.04f));   // R654: -19 dB (was -11)
                     if (fx != null) fx.Fire();
                 }
@@ -251,7 +258,10 @@ namespace ChessFight.PawnRush
                 if (actor == null || !actor.CanReceiveObstacle || !pushed.Add(actor)) continue;
                 float along = Mathf.Clamp01(Vector3.Dot(actor.Position - fanCentreWorld, dirWorld) / Reach);
                 if (ObstacleClock.Authority && knocked.Add(actor))
+                {
+                    Knocked++;
                     actor.AddObstacleHit(dirWorld * KnockPush + Vector3.up * KnockUp, Knockdown);
+                }
                 actor.Accelerate(dirWorld * Push + Vector3.up * Lift, Mathf.Lerp(NearSpeed, FarSpeed, along), Time.fixedDeltaTime);
             }
         }

@@ -30,7 +30,27 @@ namespace ChessFight.PawnRush
         bool pushedBack;
         Quaternion delta = Quaternion.identity;
 
+        // 2026-12-26 (R1194, the map online check): the host's word is the angle and how the door turns just then (`pace`),
+        // and a client turns it on at that pace until the next. It went to each angle at once and stood there until the next
+        // word: thirty stops a second, heard as the door settling (PgDoorSettle) the moment it began to turn. No word for
+        // LongestOn s: it stays where that pace had brought it. Nor does it go on past the moment the servant begins or stops
+        // pushing (`good`: how long the word holds): he turns the door back, and the word may be the one before that - with
+        // the next one lost, the client's door went on the wrong way (20 cm at a wing's end).
+        // A door that settles goes on only till the next word is due (SettlesOn): somebody taking hold of it ends that.
+        // And with nothing heard for Silent s of this PC's own time it stands (12-27): the course's clock stands still then, so
+        // by that alone the last word stayed fresh, and a door that stood was heard turning till a new host spoke (4 s).
+        const float LongestOn = .1f, SettlesOn = .034f, Silent = .25f;
+        const int Stands = 0, Settles = 1;   // 2 .. 4 clockwise by one, two, three pushers; 5 .. 7 the other way
+        int pace;
+        double toldAt, good;
+        float heardAt;
+        bool told;
+
         public float Angle => angle;
+        // Degrees a second, as this PC draws it: what is heard turning or stopping.
+        public float Rate => rate;
+        // Whether that is known: over a bad line no word comes for a while, and the door stands without having stopped.
+        public bool Known => ObstacleClock.Authority || ObstacleClock.Now - toldAt < LongestOn && Time.time - heardAt < Silent;
         // R1083 12-19: the angle as this PC draws it (a client eases toward the host's) - PortraitGallerySound hears it turn.
         public float Shown => shown;
         public float Push { get; private set; }
@@ -48,6 +68,8 @@ namespace ChessFight.PawnRush
         public void OnSection(PawnRushSection section)
         {
             angle = shown = rate = 0f;
+            pace = Stands;
+            told = false;
             Apply(0f);
         }
 
@@ -55,22 +77,37 @@ namespace ChessFight.PawnRush
         public void SetAngle(float degrees)
         {
             angle = shown = Mathf.Repeat(degrees, 360f);
+            pace = Stands;
             Apply(0f);
         }
 
         void FixedUpdate()
         {
             float dt = Time.fixedDeltaTime, before = shown;
-            if (ObstacleClock.Authority) Judge(ObstacleClock.Now, dt);
+            if (ObstacleClock.Authority)
+            {
+                if (told) { angle = Mathf.Repeat(shown, 360f); told = false; }   // the host has gone: on from where it is drawn
+                Judge(ObstacleClock.Now, dt);
+                shown = angle;
+                rate = Mathf.DeltaAngle(before, shown) / Mathf.Max(1e-4f, dt);
+            }
             else
             {
-                shown = Mathf.MoveTowardsAngle(shown, angle, 180f * dt);
-                FollowServant(ObstacleClock.Now);
+                double now = ObstacleClock.Now;
+                if ((T.Servant(now) == 2) == (T.Servant(toldAt) == 2)) good = now;
+                float age = Mathf.Clamp((float)(good - toldAt), 0f, pace == Settles ? SettlesOn : LongestOn), goal = On(age);
+                shown = Mathf.MoveTowardsAngle(shown, goal, 180f * dt);
+                // (as it is told, not as it is caught up with: a late word is not a stop)
+                rate = Known ? Mathf.DeltaAngle(goal, On(age + dt)) / Mathf.Max(1e-4f, dt) : 0f;
+                FollowServant(now);
             }
-            if (ObstacleClock.Authority) shown = angle;
-            rate = Mathf.DeltaAngle(before, shown) / Mathf.Max(1e-4f, dt);
             Apply(Mathf.DeltaAngle(before, shown));
         }
+
+        static float Speed(int pace) => pace < 2 ? 0f : pace < 5 ? 90f / T.DoorTurn[pace - 2] : -90f / T.DoorTurn[pace - 5];
+
+        // Where the door told of is `age` s after the word.
+        float On(float age) => pace == Settles ? Mathf.MoveTowardsAngle(angle, Mathf.Round(angle / 90f) * 90f, settle * age) : angle + Speed(pace) * age;
 
         void Judge(double now, float dt)
         {
@@ -105,14 +142,16 @@ namespace ChessFight.PawnRush
             {
                 float rest = Mathf.Round(angle / 90f) * 90f;
                 angle = Mathf.MoveTowardsAngle(angle, rest, settle * dt);
+                pace = Mathf.Abs(Mathf.DeltaAngle(angle, rest)) > .05f ? Settles : Stands;
                 angle = Mathf.Repeat(angle, 360f);
                 return;
             }
-            if (Mathf.Abs(sum) < .01f) speed = 0f;
+            if (Mathf.Abs(sum) < .01f) { speed = 0f; pace = Stands; }
             else
             {
                 int n = Mathf.Clamp(sum > 0f ? cw : ccw, 1, T.DoorTurn.Length);
                 speed = Mathf.Sign(sum) * 90f / T.DoorTurn[n - 1];
+                pace = (sum > 0f ? 1 : 4) + n;
             }
             angle = Mathf.Repeat(angle + speed * dt, 360f);
         }
@@ -146,9 +185,18 @@ namespace ChessFight.PawnRush
 
         public int NetBytes => 2;
 
-        public void WriteNet(ref NetBlock block) => block.Unit16(angle, 360f);
+        // The angle in 13 bits (.04 degrees, 2 mm at a wing's end), the pace in 3 (R1194; all 16 were the angle's).
+        public void WriteNet(ref NetBlock block) => block.U16((Mathf.RoundToInt(Mathf.Repeat(angle, 360f) / 360f * 8192f) & 8191) | pace << 13);
 
-        public void ReadNet(ref NetBlock block) => angle = Mathf.Repeat(block.ReadUnit16(360f), 360f);
+        public void ReadNet(ref NetBlock block)
+        {
+            int v = block.ReadU16();
+            angle = (v & 8191) / 8192f * 360f;
+            pace = v >> 13;
+            toldAt = good = ObstacleClock.Now;
+            heardAt = Time.time;
+            told = true;
+        }
 
         // ------------------------------------------------------------------ pictures
 
@@ -187,6 +235,21 @@ namespace ChessFight.PawnRush
         float angle, rate, shown;
         Quaternion delta = Quaternion.identity;
 
+        // 2026-12-26 (R1194, the map online check): the plank stopping or turning back - the clunk at the trestle, the paint
+        // thrown in the buckets - is judged here, where the plank is weighed, and sent on (one bit that turns over at each).
+        // Every PC took it from its own picture of the angle before, and a client's went to the host's word at once and stood
+        // until the next, thirty times a second: a jolt every .6 s for as long as the plank moved. A client eases after the
+        // word now (Follow s behind: under 3 cm at the plank's end).
+        const float JoltFrom = 1.5f, JoltStill = .3f, JoltEvery = .6f, JoltLook = 1f / 60f, Follow = .03f;
+        const float PaceFrom = 2.3f, PaceStep = (T.SeeRate - PaceFrom) / 3f;   // (the restorer alone tilts it at 2.3)
+        float lookAngle, lookRate, lookFor, joltAt = -9f;
+        bool turnedOver, told;
+
+        // How many times so far (each PC's own count: watch it change), and how fast it went just before (degrees a second,
+        // + its west end going down).
+        public int Jolts { get; private set; }
+        public float JoltRate { get; private set; }
+
         public float Angle => shown;
         public float Load { get; private set; }
 
@@ -200,8 +263,9 @@ namespace ChessFight.PawnRush
 
         public void OnSection(PawnRushSection section)
         {
-            angle = shown = T.SeesawAlone(ObstacleClock.Now);
-            rate = 0f;
+            angle = shown = lookAngle = T.SeesawAlone(ObstacleClock.Now);
+            rate = lookRate = lookFor = 0f;
+            told = false;
             Apply(ObstacleClock.Now, 0f);
         }
 
@@ -211,14 +275,34 @@ namespace ChessFight.PawnRush
             double now = ObstacleClock.Now;
             if (ObstacleClock.Authority)
             {
+                if (told) { angle = lookAngle = shown; lookRate = lookFor = 0f; told = false; }   // the host has gone: on from where it is drawn
                 Load = Weighed();
                 float target = Mathf.Clamp(T.SeeK * (T.RestorerWeight * T.Restorer(now) + Load), -T.SeeMax, T.SeeMax);
                 angle = Mathf.MoveTowards(angle, target, T.SeeRate * dt);
                 shown = angle;
+                LookForJolt(dt);
             }
-            else shown = Mathf.MoveTowards(shown, angle, 2f * T.SeeRate * dt);
+            else shown = Mathf.Lerp(shown, angle, 1f - Mathf.Exp(-dt / Follow));
             rate = (shown - before) / Mathf.Max(1e-4f, dt);
             Apply(now, shown - before);
+        }
+
+        // Sixty times a second, whatever the frame rate: turning faster than JoltFrom, then stopping or turning back.
+        void LookForJolt(float dt)
+        {
+            lookFor += dt;
+            if (lookFor < JoltLook - .001f) return;
+            float r = (angle - lookAngle) / lookFor;
+            if (Mathf.Abs(lookRate) > JoltFrom && (Mathf.Abs(r) < JoltStill || Mathf.Sign(r) != Mathf.Sign(lookRate)) && Time.time - joltAt > JoltEvery)
+            {
+                joltAt = Time.time;
+                JoltRate = lookRate;
+                Jolts++;
+                turnedOver = !turnedOver;
+            }
+            lookRate = r;
+            lookAngle = angle;
+            lookFor = 0f;
         }
 
         // Each character's weight times where it stands along the plank (+ toward the west end).
@@ -265,9 +349,22 @@ namespace ChessFight.PawnRush
 
         public int NetBytes => 2;
 
-        public void WriteNet(ref NetBlock block) => block.Unit16(angle + T.SeeMax, 2f * T.SeeMax);
+        // The angle in 12 bits (.006 degrees, half a millimetre at the plank's end), then the last jolt's bit and how hard it
+        // was: which way and one of four paces (R1194; all 16 were the angle's).
+        public void WriteNet(ref NetBlock block) =>
+            block.U16(Mathf.Clamp(Mathf.RoundToInt((angle + T.SeeMax) / (2f * T.SeeMax) * 4095f), 0, 4095) | (turnedOver ? 1 : 0) << 12 | (JoltRate < 0f ? 1 : 0) << 13
+                      | Mathf.Clamp(Mathf.RoundToInt((Mathf.Abs(JoltRate) - PaceFrom) / PaceStep), 0, 3) << 14);
 
-        public void ReadNet(ref NetBlock block) => angle = block.ReadUnit16(2f * T.SeeMax) - T.SeeMax;
+        public void ReadNet(ref NetBlock block)
+        {
+            int v = block.ReadU16();
+            angle = (v & 4095) / 4095f * 2f * T.SeeMax - T.SeeMax;
+            bool over = (v >> 12 & 1) != 0;
+            if (told && over != turnedOver) Jolts++;     // (the first word a PC hears: only how it stands)
+            turnedOver = over;
+            JoltRate = (PaceFrom + (v >> 14) * PaceStep) * ((v >> 13 & 1) != 0 ? -1f : 1f);
+            told = true;
+        }
 
         public void Preview(double time)
         {
