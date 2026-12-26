@@ -35,7 +35,7 @@ namespace ChessFight.PawnRush
         const float ToneGain = .249f, RoarGain = 1f, FatGain = .467f, AshGain = 1f, PotGain = .395f, SinkGain = .668f,
                     ScrubGain = .5f, RinseGain = .282f, KeeperGain = 1f, RangeGain = .249f, LiftGain = .249f, BanquetGain = .125f;
         static readonly float[] PopGain = { .68f, 1f, 1f, .553f };
-        const float FadeIn = 2f, WasherLoop = 4f, ScrubAt = 3.6f, RinseAt = 2.35f, KeeperLoop = 4.8f, LiftMin = 20f, LiftMax = 40f;
+        const float FadeIn = 2f, WasherLoop = 4f, ScrubAt = 3.6f, RinseAt = 2.35f, KeeperLoop = 4.8f, LiftRound = 30f, LiftSpread = 10f;
         // D12: up to nothing south of BanquetZ0, all of it north of BanquetZ1 (the hearth and the serving gallery)
         const float BanquetZ0 = 85f, BanquetZ1 = 98f;
 
@@ -51,7 +51,8 @@ namespace ChessFight.PawnRush
         AudioSource tone, banquet, scrub, rinse, keeper, lift;
         readonly AudioClip[] pops = new AudioClip[4];
         AudioListener listener;
-        float age, banquetMix, liftAt;
+        float age, banquetMix;
+        long liftRung = long.MinValue;
         long scrubCycle = -1, rinseCycle = -1, keeperCycle = -1;
         int missing;
 
@@ -81,7 +82,6 @@ namespace ChessFight.PawnRush
             rinse = OneShot("RK plate washer's rinse", "RkWasherRinse", new Vector3(-23f, .9f, 15.6f), 3f, 18f);
             keeper = OneShot("RK hearth keeper's sounds", "RkKeeperRake", new Vector3(20f, 1.2f, 97f), 3f, 20f);
             lift = OneShot("RK serving lift's sounds", "RkServingLift", new Vector3(-35.5f, B.ServeY + 1.5f, 109f), 3f, 18f);
-            liftAt = Time.time + UnityEngine.Random.Range(LiftMin * .5f, LiftMax);
 
             for (int i = 0; i < pops.Length; i++) pops[i] = Load("RkHearthPop" + i);
             RoyalKitchenFx.HearthPopped += Popped;
@@ -210,11 +210,27 @@ namespace ChessFight.PawnRush
             Cycle(scrub, ScrubGain, now - ScrubAt, WasherLoop, ref scrubCycle);
             Cycle(rinse, RinseGain, now - RinseAt, WasherLoop, ref rinseCycle);
             Cycle(keeper, KeeperGain, now, KeeperLoop, ref keeperCycle);
-            if (lift != null && Time.time >= liftAt)
+            // R1194 (the map online check): once in every 30 s of the clock all PCs share, somewhere in its first 10 (so 20 - 40 s
+            // apart as before) - each PC rang it by its own dice before, and the bell came at another moment on every one.
+            long round = (long)Math.Floor(now / LiftRound);
+            bool due = now - round * (double)LiftRound >= LiftSpread * Chance(round);
+            if (liftRung == long.MinValue) liftRung = due ? round : round - 1;   // (joined after this round's: wait for the next)
+            else if (lift != null && due && round != liftRung)
             {
-                liftAt = Time.time + UnityEngine.Random.Range(LiftMin, LiftMax);
+                liftRung = round;
                 lift.volume = LiftGain * wake;
                 lift.Play();
+                SoundTap.Say(lift.clip, lift.transform.position, lift.volume);   // editor only (R1194)
+            }
+        }
+
+        static float Chance(long n)
+        {
+            unchecked
+            {
+                uint h = (uint)n * 2654435761u;
+                h ^= h >> 15; h *= 2246822519u; h ^= h >> 13;
+                return (h & 0xFFFF) / 65535f;
             }
         }
 
@@ -229,6 +245,7 @@ namespace ChessFight.PawnRush
             if (first) return;   // joined mid-cycle: wait for the next top
             a.volume = gain;
             a.Play();
+            SoundTap.Say(a.clip, a.transform.position, gain);   // editor only (R1194)
         }
     }
 }

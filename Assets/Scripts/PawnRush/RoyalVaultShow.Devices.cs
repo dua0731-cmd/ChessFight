@@ -35,8 +35,8 @@ namespace ChessFight.PawnRush
         Loop creak;
         float lastRoll, lastPitch;
         Transform door, doorGlow, rampRolls;
+        RollingSpawner rolls;
         MaterialPropertyBlock doorBlock;
-        readonly Dictionary<Transform, float> holeOn = new Dictionary<Transform, float>();
         readonly Dictionary<Transform, int> rollKind = new Dictionary<Transform, int>();
         readonly HashSet<Transform> sunk = new HashSet<Transform>();
         readonly HashSet<AudioSource> swapped = new HashSet<AudioSource>();
@@ -114,6 +114,7 @@ namespace ChessFight.PawnRush
                     if (root != null) tiles.Add(new Tile { root = root, file = file, rank = rank });
                 }
             rampRolls = Find(N.RampRolls);
+            rolls = rampRolls != null ? rampRolls.GetComponent<RollingSpawner>() : null;
             Lanterns();
             return pistons.Count + gems.Count + coins.Count + hammers.Count + drawers.Count + roofDrawers.Count + winds.Count
                    + (scales != null ? 1 : 0) + (door != null ? 1 : 0) + tiles.Count;
@@ -489,7 +490,7 @@ namespace ChessFight.PawnRush
             {
                 float speed = Mathf.Abs(scales.RollSpeed) + Mathf.Abs(scales.PitchSpeed);
                 Ease(creak, speed > .02f, Mathf.Clamp01(speed / .6f), 3f);
-                float roll = scales.Roll, pitch = scales.Pitch;
+                float roll = scales.StopRoll, pitch = scales.StopPitch;   // R1194: the host's, on every PC
                 bool hitStop = (Mathf.Abs(roll) >= .999f && Mathf.Abs(lastRoll) < .999f) || (Mathf.Abs(pitch) >= .999f && Mathf.Abs(lastPitch) < .999f);
                 if (hitStop && live)
                 {
@@ -519,11 +520,32 @@ namespace ChessFight.PawnRush
                     r.SetPropertyBlock(doorBlock);
                 }
             }
+            if (live) RollWarnings(now);
             Rolls();
         }
 
-        // D10 the mint: the holes' warning (a white puff and the dispenser's rumble), the rolls' sound swapped for metal, the
-        // clatter and sparks where each sinks into the grate.
+        // D10 the mint's holes: a puff and the dispenser's rumble as the glow first lights in its 0.8 s warning. R1194: by the clock,
+        // at the same moment on every PC (the blinking glow was looked at every 0.05 s, so one PC saw its first blink and
+        // another only the second, 0.19 s on).
+        void RollWarnings(double now)
+        {
+            var schedule = rolls != null ? rolls.Schedule : null;
+            if (schedule == null) return;
+            for (int i = 0; i < schedule.Count; i++)
+            {
+                double lit = schedule[i].Time - R.RollWarning;
+                if (!R.Blink(lit)) lit = (System.Math.Floor(lit * 8.0) + 1.0) / 8.0;
+                if (lit <= before) continue;
+                if (lit > now) break;
+                var hole = rampRolls.Find(N.RampRollGlow + " " + (schedule[i].Lane + 1));
+                if (hole == null) continue;
+                Play("RvRollWarn", hole.position, 3f, 24f);
+                for (int n = 0; n < 6; n++)
+                    Emit(steam, hole.position + Random.insideUnitSphere * .4f, Vector3.up * Random.Range(.6f, 1.2f), Random.Range(.3f, .5f), .7f, Color.white);
+            }
+        }
+
+        // D10 the mint: the rolls' sound swapped for metal, the clatter and sparks where each sinks into the grate.
         void Rolls()
         {
             if (rampRolls == null || Time.time < rollsLookAt) return;
@@ -532,23 +554,8 @@ namespace ChessFight.PawnRush
             {
                 var child = rampRolls.GetChild(c);
                 if (!rollKind.TryGetValue(child, out int kind))
-                    rollKind[child] = kind = child.name.StartsWith("Cue ramp roll hole") ? 1 : child.name.StartsWith(N.RampRoll) ? (child.name.Contains("coin") ? 2 : 3) : 0;
+                    rollKind[child] = kind = child.name.StartsWith(N.RampRoll) ? (child.name.Contains("coin") ? 2 : 3) : 0;
                 if (kind == 0) continue;
-                if (kind == 1)
-                {
-                    // a hole's glow blinks (on and off every 0.125 s) through its 0.8 s warning: a new warning only after a
-                    // quiet spell
-                    if (!child.gameObject.activeSelf) continue;
-                    holeOn.TryGetValue(child, out float last);
-                    if (Time.time - last > .4f)
-                    {
-                        Play("RvRollWarn", child.position, 3f, 24f);
-                        for (int i = 0; i < 6; i++)
-                            Emit(steam, child.position + Random.insideUnitSphere * .4f, Vector3.up * Random.Range(.6f, 1.2f), Random.Range(.3f, .5f), .7f, Color.white);
-                    }
-                    holeOn[child] = Time.time;
-                    continue;
-                }
                 if (!child.gameObject.activeSelf) { sunk.Remove(child); continue; }
                 bool coin = kind == 2;
                 if (!rollsSwapped.Contains(child))   // the spawner makes a roll's voices the first frame it sounds; once found, done

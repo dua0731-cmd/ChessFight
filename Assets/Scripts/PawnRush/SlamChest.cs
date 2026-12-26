@@ -455,6 +455,7 @@ namespace ChessFight.PawnRush
                 {
                     thud.volume = 1f;   // R654: the effects volume is the gate's (SectionSoundGate)
                     thud.PlayOneShot(thud.clip, 1f);
+                    SoundTap.Say(thud.clip, thud.transform.position, 1f);
                 }
             }
             Chains(trip, into);   // 2026-11-17 (SlamChest.Sound.cs)

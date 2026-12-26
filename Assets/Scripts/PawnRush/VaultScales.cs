@@ -32,6 +32,9 @@ namespace ChessFight.PawnRush
         // A rider's feet are at most this far over the deck and this far under it (m), and a PC that is not the host closes
         // this share of its distance to the host's angles each second (1/s).
         const float RiderOver = .6f, RiderUnder = .3f, RiderBox = 1f, RemoteEase = 12f;
+        // R1194: an angle that touched its stop is told at the stop for this long (s): the touch is over in 0.04 s, the news goes
+        // every 0.033 s and may be lost once, and the clunk is heard from it (StopRoll). A pan is at most 1.5 cm off by it.
+        const float StopTold = .08f;
 
         [SerializeField] VaultScalePan[] pans = new VaultScalePan[Pans];
         [SerializeField] Transform yoke;
@@ -42,6 +45,7 @@ namespace ChessFight.PawnRush
         int[] held;
         Quaternion yokeRest = Quaternion.identity;
         float roll, rollSpeed, pitch, pitchSpeed, remoteRoll, remotePitch;
+        float rollStop, pitchStop, rollStopAt = -9f, pitchStopAt = -9f;
         bool heard;
         double stepKey = double.NaN;
 
@@ -50,6 +54,9 @@ namespace ChessFight.PawnRush
         public float Pitch => pitch;
         public float RollSpeed => rollSpeed;
         public float PitchSpeed => pitchSpeed;
+        // The angles as the PC that judges has them (R1194: this PC's own ease up to a stop and often turn back before it).
+        public float StopRoll => ObstacleClock.Authority || !heard ? roll : remoteRoll;
+        public float StopPitch => ObstacleClock.Authority || !heard ? pitch : remotePitch;
 
         public static int Index(int column, int row) => (row > 0 ? 2 : 0) + (column > 0 ? 1 : 0);
         public VaultScalePan Pan(int column, int row) => pans[Index(column, row)];
@@ -125,6 +132,8 @@ namespace ChessFight.PawnRush
                 int south = riders[SouthWest] + riders[SouthEast], north = riders[NorthWest] + riders[NorthEast];
                 RoyalVaultRules.ScaleStep(ref roll, ref rollSpeed, RoyalVaultRules.ScaleRollTarget(east, west, now), dt);
                 RoyalVaultRules.ScaleStep(ref pitch, ref pitchSpeed, RoyalVaultRules.ScalePitchTarget(north, south, now), dt);
+                if (Mathf.Abs(roll) >= .999f) { rollStop = Mathf.Sign(roll); rollStopAt = Time.time; }
+                if (Mathf.Abs(pitch) >= .999f) { pitchStop = Mathf.Sign(pitch); pitchStopAt = Time.time; }
             }
             else
             {
@@ -183,8 +192,8 @@ namespace ChessFight.PawnRush
 
         public void WriteNet(ref NetBlock block)
         {
-            block.Unit16(roll + 1f, 2f);
-            block.Unit16(pitch + 1f, 2f);
+            block.Unit16((Time.time - rollStopAt < StopTold ? rollStop : roll) + 1f, 2f);
+            block.Unit16((Time.time - pitchStopAt < StopTold ? pitchStop : pitch) + 1f, 2f);
         }
 
         // Not the host: the host's angles; Step eases to them.

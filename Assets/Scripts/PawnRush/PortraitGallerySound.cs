@@ -94,11 +94,11 @@ namespace ChessFight.PawnRush
         const float SlideAt = 0f, LatchAt = T.EyeWarn, ShutAt = T.EyeWarn + T.EyeLit, LanternAt = ShutAt + .15f;
         const float CarriedFar = 2.5f, SetDownNear = 2f;
         // ③ The plank's ends are within EvenGap of the fixed planks' below EvenDeg of tilt; its creak is full at SeeRate
-        //    (the restorer alone tilts it at about 2.3 deg/s) and silent below CreakFrom; the jolt is FxAir's (turning
-        //    faster than JoltFrom, then stopping or turning back, at most every JoltEvery). Her loops fade over LoopEdge;
+        //    (the restorer alone tilts it at about 2.3 deg/s) and silent below CreakFrom; the jolt is the plank's own
+        //    (SeesawPlank.Jolts: the same ones on every PC, R1194). Her loops fade over LoopEdge;
         //    her brush strokes start StrokeAfter into her painting; the box a character must touch to bump her (her body,
         //    a little wider).
-        const float EvenGap = .6f, CreakFrom = .3f, JoltFrom = 1.5f, JoltStill = .3f, JoltEvery = .6f, LoopEdge = .25f, StrokeAfter = .5f;
+        const float EvenGap = .6f, CreakFrom = .3f, LoopEdge = .25f, StrokeAfter = .5f;
         static readonly float EvenDeg = Mathf.Asin(EvenGap / T.SeeHalf) * Mathf.Rad2Deg;
         static readonly Vector3 RestorerCentre = new Vector3(0f, .85f, 0f), RestorerHalf = new Vector3(.45f, .9f, .4f);
         // ④ Seconds into a gate's 12 s (from its GateAt) its keeper's hook catches (.3 s before it rolls out) and slips
@@ -168,7 +168,8 @@ namespace ChessFight.PawnRush
         AudioSource crankGears;
         Transform plankFrame, restorer;
         AudioSource plankCreak, restorerSteps, brushStroke;
-        float lastAngle, lastRate, seeRate, joltAt = -9f, restorerBumpAt = -9f;
+        float lastAngle, seeRate, restorerBumpAt = -9f;
+        int jolts;
         bool restorerTouched;
         Vector3 watchCentre, watchHalf;
         Dictionary<ICharacterDriver, Vector3> lastSeen = new Dictionary<ICharacterDriver, Vector3>(), nowSeen = new Dictionary<ICharacterDriver, Vector3>();
@@ -228,6 +229,7 @@ namespace ChessFight.PawnRush
                     brushStroke = Loop(restorer.gameObject, "PgBrushStroke", 2f, 10f);
                 }
                 lastAngle = seesaw.Angle;
+                jolts = seesaw.Jolts;
             }
             foreach (var device in GetComponentsInChildren<HangingRack>(true))
             {
@@ -309,6 +311,7 @@ namespace ChessFight.PawnRush
             a.pitch = pitch * Random.Range(.97f, 1.03f);
             a.volume = 1f;
             a.PlayOneShot(clip, VolumeOf(name) * gain);
+            SoundTap.Say(clip, at, VolumeOf(name) * gain);   // editor only: the map online check (R1194)
         }
 
         // Whether `mark` (seconds into a cycle) was passed going from cycle time `from` to `to` (a wrap counts).
@@ -384,7 +387,7 @@ namespace ChessFight.PawnRush
 
             float shown = door.Shown, turned = Mathf.DeltaAngle(lastShown, shown);
             lastShown = shown;
-            float rate = dt > 1e-4f ? Mathf.Abs(turned) / dt : 0f;
+            float rate = Mathf.Abs(door.Rate);   // (not the picture's: on a client that goes from word to word)
             doorRate = Mathf.Lerp(doorRate, rate, 1f - Mathf.Exp(-12f * dt));
             float k = Mathf.Clamp01(doorRate / TurnFull);
             if (doorTurn != null)
@@ -407,7 +410,7 @@ namespace ChessFight.PawnRush
 
             if (doorRate > TurnFrom) doorTurning = true;
             float off = Mathf.Abs(Mathf.DeltaAngle(shown, Mathf.Round(shown / 90f) * 90f));
-            if (doorTurning && rate < StopBelow && off < OnQuarter)
+            if (doorTurning && rate < StopBelow && off < OnQuarter && door.Known)
             {
                 doorTurning = false;
                 doorRate = 0f;
@@ -482,16 +485,14 @@ namespace ChessFight.PawnRush
                 Play("PgPlankEven", PlankEnd(1f), 3f, 18f, .8f, even ? .85f : 1.2f);
             }
             // stopping or turning: the clunk at the trestle and the paint thrown in both buckets
-            bool jolt = Mathf.Abs(lastRate) > JoltFrom && (Mathf.Abs(rate) < JoltStill || Mathf.Sign(rate) != Mathf.Sign(lastRate));
-            if (jolt && Time.time - joltAt > JoltEvery)
+            if (seesaw.Jolts != jolts)
             {
-                joltAt = Time.time;
-                float strength = Mathf.Clamp01(.35f + Mathf.Abs(lastRate) / T.SeeRate);
+                jolts = seesaw.Jolts;
+                float strength = Mathf.Clamp01(.35f + Mathf.Abs(seesaw.JoltRate) / T.SeeRate);
                 Play("PgPlankJolt", seesaw.transform.position, 3f, 22f, strength);
                 Play("PgPaintSlosh", PlankEnd(-1f), 2f, 14f, .8f * strength);
                 Play("PgPaintSlosh", PlankEnd(1f), 2f, 14f, .8f * strength, 1.06f);
             }
-            lastRate = rate;
             lastAngle = angle;
 
             // the restorer: painting at an end, then walking the plank to the other (T.Restorer's cycle)
@@ -542,10 +543,16 @@ namespace ChessFight.PawnRush
                     r.roll.pitch = Mathf.Lerp(.9f, 1.08f, k);
                 }
                 if (r.scrape != null) r.scrape.volume = VolumeOf("PgRackFootScrape") * (moving ? Mathf.Lerp(.35f, 1f, k) : 0f);
+                // R1194 (12-27): where the clock itself stands (a client's over a bad line; the host's between two physics steps,
+                // at more frames than steps a second) or leaps the rack has come to no end: it rolls on, or is where it is.
+                if (from == to)
+                {
+                    if (moving) r.moving = false;
+                    continue;
+                }
                 // the end of the rail: out across the passage, or back in the bay
                 if (r.moving && !moving) Play("PgRackStop", Carriage(d), 3f, 22f);
                 r.moving = moving;
-                if (from == to) continue;
                 if (d.Gate >= 0 && d.Gate < T.GateAt.Length)
                 {
                     float a = (float)T.Mod(from - T.GateAt[d.Gate], T.GateCycle), u = (float)T.Mod(to - T.GateAt[d.Gate], T.GateCycle);

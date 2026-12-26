@@ -937,7 +937,7 @@ namespace ChessFight.PawnRush
     //    it leaps from that pad. One of the three - from the round's seed, drawn again each time a stray comes home - is the
     //    stray: it lands on a stray spot in the north yard and shakes its riders off. Who stands where, and so when a knight sets off and where
     //    the stray goes, is judged only by the PC that simulates the characters (ObstacleClock.Authority); each knight's
-    //    ride goes to the others in NetBytes (tenths of a second since it set off, and its spot) for the pictures.
+    //    ride goes to the others in NetBytes (when it set off, and its spot) for the pictures.
     public sealed class TrainingKnight : RampartMover, IStablesPicture, ISectionPart, ISectionNetPart
     {
         [SerializeField] int index;
@@ -956,6 +956,14 @@ namespace ChessFight.PawnRush
         bool strays;
         float lastShake = -1f;
         double rideAt = double.NegativeInfinity, mountedSince = -1.0;   // Play: Time.timeAsDouble; edit mode: the picture's clock
+        // R1194: a ride this PC only hears of (told) goes by the course's clock (leftAt), as everything else the host shows: it
+        // stands when no word comes and jumps when that clock does. By this PC's own time it flew on alone through every pause -
+        // a metre before its riders in 0.15 s - and went back at the next word.
+        double leftAt = double.NegativeInfinity, drawn = double.PositiveInfinity, seen;
+        bool told, held;
+        double heldFor;
+        int cuts;
+        const double Leap = .25, HeldFor = .3;   // s of the course's clock: it has leapt (no device sweeps over so much either: Obstacle); the longest wait
 
         public int Index => index;
         public int Stomps { get; private set; }
@@ -982,7 +990,49 @@ namespace ChessFight.PawnRush
 
         public int WildIndex => T.WildKnight(seed, Draws);
         public bool Wild => strays && WildIndex == index;
-        public double RideAt => rideAt;
+        public double RideAt { get { if (!Application.isPlaying) return rideAt; double u = Ridden(); return told ? Time.timeAsDouble - u : rideAt; } }
+
+        // Seconds into its ride (Play). A PC that becomes the host goes on from where it drew it last, its riders with it,
+        // however far the course's clock has jumped meanwhile; one that gives the part up goes on from there by that clock.
+        // With a new host the others wait for its first word of it (HeldFor s of the clock at most): its ride set off later by as
+        // much as its clock has leapt, and till they were told so they drew it seconds ahead, its riders left behind, and back
+        // again. (Only then: where the line alone was silent, the riders leap with the clock, and so does it.)
+        double Ridden()
+        {
+            if (ObstacleClock.Authority)
+            {
+                if (told) { told = false; rideAt = Time.timeAsDouble - drawn; }
+                return drawn = Time.timeAsDouble - rideAt;
+            }
+            if (!told && double.IsInfinity(rideAt)) return Time.timeAsDouble - rideAt;   // none yet
+            double now = ObstacleClock.Now;
+            bool gaveUp = !told;
+            if (gaveUp) Hear(now - drawn);
+            double step = now - seen;
+            seen = now;
+            if (ObstacleClock.Cut(ref cuts) || gaveUp) { held = true; heldFor = HeldFor; }
+            else if (held && step < Leap && (heldFor -= step) <= 0.0) Release(now);
+            return held ? drawn : drawn = now - leftAt;
+        }
+
+        // The host's ride set off at `left` on the course's clock.
+        void Hear(double left)
+        {
+            leftAt = left;
+            if (!told)
+            {
+                seen = ObstacleClock.Now;
+                ObstacleClock.Cut(ref cuts);
+            }
+            told = true;
+        }
+
+        // Done waiting: where it is by now, not swept there.
+        void Release(double now)
+        {
+            if (held && Math.Abs(now - leftAt - drawn) > .2) put = true;
+            held = false;
+        }
 
         // The section's seed picks the knight that strays this round, and its spots (the same on every PC); a new round
         // starts every knight on its north pad.
@@ -992,7 +1042,8 @@ namespace ChessFight.PawnRush
         {
             seed = s;
             strays = true;
-            rideAt = double.NegativeInfinity;
+            rideAt = leftAt = double.NegativeInfinity;
+            told = held = false;
             mountedSince = -1.0;
             spot = lastSpot = -1;
             Rides = StrayRides = StrayReturns = 0;
@@ -1020,9 +1071,9 @@ namespace ChessFight.PawnRush
             spot = straySpot;
         }
 
-        // Seconds into its ride: in Play by the game's time (the rides are the characters' doing, not the clock's), in edit
-        // mode by the picture's clock.
-        double U(double time) => (Application.isPlaying ? Time.timeAsDouble : time) - rideAt;
+        // Seconds into its ride: in Play by the game's time (the rides are the characters' doing, not the clock's; on a PC that
+        // only hears of them by the course's: Ridden), in edit mode by the picture's clock.
+        double U(double time) => Application.isPlaying ? Ridden() : time - rideAt;
 
         public int Phase(double time) => T.Ride(index, U(time), spot, out _, out _);
 
@@ -1055,7 +1106,7 @@ namespace ChessFight.PawnRush
         {
             base.FixedUpdate();
             double now = Time.timeAsDouble;
-            int p = T.Ride(index, now - rideAt, spot, out _, out float left);
+            int p = T.Ride(index, Ridden(), spot, out _, out float left);
             bool landed = lastPhase >= 0 && p != lastPhase && (p == 0 || p == 3);
             bool home = lastPhase == 5 && p == 0;
             lastPhase = p;
@@ -1169,28 +1220,58 @@ namespace ChessFight.PawnRush
 
         // ------------------------------------------------------------------ online
 
+        // R1194: the moment it set off, on the course's own clock in 10 ms steps (12 bits: every 40.95 s round again, a ride is
+        // 10.6), over its spot + 1 (4 bits). It was tenths of a second since it set off, dated by when the word came and kept up
+        // to 0.3 s off: a leap is 7 m/s, so the knight flew up to a metre behind the riders the host shows on it.
+        const int Waits = 4095;
+
         public int NetBytes => 2;
 
         public void WriteNet(ref NetBlock block)
         {
-            double u = Time.timeAsDouble - rideAt;
-            block.U8(u >= 0.0 && u < T.KnRide ? Mathf.Clamp((int)(u * 10.0), 0, 254) : 255);
-            block.U8(spot + 1);
+            double u = Ridden();
+            bool rides = u >= 0.0 && u < T.KnRide;
+            int at = rides ? (int)(Math.Floor((ObstacleClock.Now - u) * 100.0 + .5) % Waits) : Waits;
+            block.U16((spot + 1) << 12 | at);
         }
 
         // Not the host: the host's ride, for the pictures (and the body's pose: the riders are the host's).
         public void ReadNet(ref NetBlock block)
         {
-            int tenths = block.ReadU8(), s = block.ReadU8() - 1;
-            double now = Time.timeAsDouble;
-            if (tenths == 255)
+            int word = block.ReadU16(), at = word & 4095, s = (word >> 12) - 1;
+            double now = ObstacleClock.Now, u = Ridden();
+            if (at == Waits)
             {
-                double u = now - rideAt;
-                if (u >= 0.0 && u < T.KnRide - .5) rideAt = double.NegativeInfinity;   // the host's ride is over
+                if (u >= 0.0 && u < T.KnRide - .5) { rideAt = leftAt = double.NegativeInfinity; put = true; }   // the host's ride is over
+                held = false;
                 return;
             }
-            double at = now - tenths / 10.0;
-            if (s != spot || Math.Abs(rideAt - at) > .3) { rideAt = at; spot = s; }
+            double ago = (now * 100.0 - at) % Waits;
+            if (ago > Waits - 100) ago -= Waits;   // (just ahead of this PC's clock)
+            double left = now - ago * .01;
+            if (told && s == spot && Math.Abs(leftAt - left) <= .02)
+            {
+                // The same ride, in steps of 10 ms: a little nearer to what is said at every word (15 cm off all the way where the
+                // first word was the one that was out).
+                leftAt += (left - leftAt) * .1;
+                Release(now);
+                return;
+            }
+            // A ride first heard of well after its leap began (someone who joins in the middle of it): it is put where it is by
+            // now, not swept there from its pad.
+            if (ago * .01 > T.KnFlag + .3 && !(Math.Abs(u - ago * .01) <= .3)) put = true;
+            held = false;
+            Hear(left);
+            spot = s;
+        }
+
+        bool put;   // the next step is a cut (the host's word moved it, not its ride)
+
+        protected override bool JumpsBetween(double from, double to)
+        {
+            if (!put) return false;
+            put = false;
+            return true;
         }
 
         // ------------------------------------------------------------------ pictures

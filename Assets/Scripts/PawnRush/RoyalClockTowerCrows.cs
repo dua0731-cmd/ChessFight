@@ -561,6 +561,7 @@ namespace ChessFight.PawnRush
             a.pitch = UnityEngine.Random.Range(.96f, 1.04f);
             a.volume = 1f;
             a.PlayOneShot(clip, volume);
+            SoundTap.Say(clip, at, volume);   // editor only: the map online check (R1194)
         }
 
         // A feather or two off a crow as it goes, drifting down, turning.

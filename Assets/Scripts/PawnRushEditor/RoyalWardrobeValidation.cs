@@ -121,6 +121,8 @@ namespace ChessFight.PawnRush.Editor
         static void OnLog(string condition, string stackTrace, LogType type)
         {
             if (type != LogType.Error && type != LogType.Exception && type != LogType.Assert) return;
+            // The Editor opening its own search index as it starts, nothing of the game in the stack (R1194; as KnightStablesValidation does).
+            if (type == LogType.Exception && stackTrace != null && stackTrace.Contains("UnityEditor.Search.SearchDatabase")) return;
             // The render pipeline's own message in batch mode, not the game's (the vault's checks leave it out too).
             if (condition.Contains("Host type is not matching")) return;
             errors.Add(condition);
@@ -1696,7 +1698,7 @@ namespace ChessFight.PawnRush.Editor
             for (int i = 0; i < bytes.Length; i++)
             {
                 bool judged = i == trueLow || i == falseLow || i == trueNext;
-                if (judged ? R.DoorPhase(bytes[i]) != R.DoorOpen || Mathf.Abs((bytes[i] & R.DoorTenthsCap) - (want & R.DoorTenthsCap)) > 2 : bytes[i] != 0) odd++;
+                if (judged ? R.DoorPhase(bytes[i]) != R.DoorOpen || Math.Abs(R.DoorSince(bytes[i]) - R.DoorSince(want)) > .2 : bytes[i] != 0) odd++;
             }
             Check(block.Written == R.WardrobeTotal && odd == 0, "P10 the wardrobes' state is " + BitConverter.ToString(bytes) + " (" + block.Written + " bytes)");
             if (failures.Count == before)

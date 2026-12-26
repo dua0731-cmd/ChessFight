@@ -91,6 +91,8 @@ namespace ChessFight.PawnRush
         public int Showing { get; private set; }
         // How many have landed since this PC began to watch.
         public int Landed { get; private set; }
+        // How many pawns it has hit (the authority's count).
+        public int Hits { get; private set; }
 
         public void Configure(Line[] lines, float interval, int salt)
         {
@@ -260,6 +262,7 @@ namespace ChessFight.PawnRush
                 // Right under it: along the line, not off it.
                 var outward = distance > .05f ? flat / distance : along.sqrMagnitude > 1e-6f ? along.normalized : transform.forward;
                 bool inner = distance <= innerRadius;
+                Hits++;
                 actor.AddObstacleHit(outward * (inner ? innerPush : outerPush) + Vector3.up * (inner ? innerLift : outerLift),
                                      inner ? innerKnockdown : 0f);
             }

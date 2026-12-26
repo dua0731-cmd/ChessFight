@@ -20,7 +20,7 @@ namespace ChessFight.PawnRush
     // So a lamp over a doorway shows only what its wardrobe does now (green open, red spilling): who watches learns which one
     // is true; who does not, does not. A wardrobe is judged because someone climbs, not on the shared clock (a
     // StateDrivenMover): the authority (offline, or the host) decides, and online the host sends each wardrobe in one byte of
-    // the course state (ISectionNetPart; RoyalWardrobeRules.DoorCode: its phase and the tenths since it began). Roof doors and
+    // the course state (ISectionNetPart; RoyalWardrobeRules.DoorCode: its phase and the time since it began). Roof doors and
     // piles are kinematic bodies every PC moves from the phase and the time into it (LidShare, PileShare). The section's
     // relief (Relieve): every true roof door opens for good, and no false wardrobe spills any more.
     public sealed class WardrobeDoors : MonoBehaviour, ISectionPart, ISectionNetPart
@@ -203,10 +203,36 @@ namespace ChessFight.PawnRush
             if (phase == null) return;
             float now = Time.time;
             bool authority = ObstacleClock.Authority;
+            GoByTheClock();
             for (int i = 0; i < phase.Length; i++)
             {
                 if (authority) Step(i, now);
                 Place(i, false);
+            }
+        }
+
+        // R1194 (12-27): the phases are kept in this PC's own time, but a PC that hears the host draws the pawns by the course's clock,
+        // and that one stands while no word comes, leaps when they come again and runs a little quicker to catch up. The hat boxes went on
+        // alone meanwhile (90 cm in half a second). So by what that clock gains on this PC's time or loses, their beginnings are moved. A
+        // word is read after that (ReadNet): the leap would count twice, once in the word and once here. But a new host's clock leaps
+        // by as long as nobody was host, while his boxes go on from where they are drawn: from the change (Cut) till his first word they
+        // do not leap with it. (A host's own go by its own time, as they did.)
+        const double Leap = .1, Silence = 5;   // s: more than the clock gains otherwise; more than any silence (then it is another clock)
+        double gainWas = double.NaN;
+        bool newHost;
+        int cuts;
+
+        void GoByTheClock()
+        {
+            double gain = ObstacleClock.Now - Time.timeAsDouble, more = gain - gainWas;
+            gainWas = gain;
+            if (ObstacleClock.Cut(ref cuts)) newHost = true;
+            if (ObstacleClock.Authority) { newHost = false; return; }
+            if (!(System.Math.Abs(more) < Silence) || newHost && more > Leap) return;
+            for (int i = 0; i < phase.Length; i++)
+            {
+                phaseAt[i] -= (float)more;
+                seenAt[i] -= (float)more;
             }
         }
 
@@ -280,21 +306,32 @@ namespace ChessFight.PawnRush
                 block.U8(phase != null ? RoyalWardrobeRules.DoorCode(phase[i], Since(i)) : 0);
         }
 
-        // Not the host: the host's wardrobes, each in its phase from about when it began there (a door this PC has moved
-        // within DoorSlack of that keeps its own time, so it does not jitter).
-        const float DoorSlack = .3f;
+        // Not the host: the host's wardrobes, each in its phase from when it began there (a door this PC has moved
+        // within DoorSlack of that keeps its own time, so it does not jitter). R1194: the byte says the least time it has been in its
+        // phase, and news that has it further on than DoorFineSlack moves it on: right to a hundredth while it swings, and at each
+        // coarse step after (it was the middle of that step: a PC that had lost the first words stayed .07 s off, 18 cm of the
+        // boxes' way). Only on: news is never early, so what says it is further on came the quicker, and a late one cannot pull a door back.
+        const float DoorSlack = .3f, DoorFineSlack = .02f;
 
         public void ReadNet(ref NetBlock block)
         {
+            if (phase != null) GoByTheClock();
+            newHost = false;
             for (int i = 0; i < judges.Length; i++)
             {
                 int code = block.ReadU8();
                 if (phase == null) continue;
                 int p = RoyalWardrobeRules.DoorPhase(code);
                 float at = Time.time - (float)RoyalWardrobeRules.DoorSince(code);
+                // R1194: a PC that becomes the host holds an open one HoldOpen from the last it heard of it (it had never seen anyone in it,
+                // and shut the door over whoever was just out of it at once).
+                if (p == RoyalWardrobeRules.DoorOpen) seenAt[i] = Time.time;
                 if (p != phase[i]) Enter(i, p, p == RoyalWardrobeRules.DoorRest ? Time.time : at);
-                else if (p != RoyalWardrobeRules.DoorRest && code < (p << 6 | RoyalWardrobeRules.DoorTenthsCap) && Mathf.Abs(phaseAt[i] - at) > DoorSlack)
-                    phaseAt[i] = at;
+                else if (p != RoyalWardrobeRules.DoorRest && code < (p << 6 | RoyalWardrobeRules.DoorTimeCap))
+                {
+                    float over = DoorSlack + (RoyalWardrobeRules.DoorIsFine(code) ? 0f : (float)RoyalWardrobeRules.DoorCoarseTick);
+                    if (phaseAt[i] - at > DoorFineSlack || at - phaseAt[i] > over) phaseAt[i] = at;
+                }
             }
         }
     }

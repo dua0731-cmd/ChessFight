@@ -85,10 +85,13 @@ namespace ChessFight.Network
         // back in PileReturn: SpillCycle after the spill the wardrobe can be judged again.
         public const double LidSeconds = 0.3, LidOpen = 100, HoldOpen = 1.5, PileDelay = 0.15, PileSeconds = WardrobeIn / SpillPush, PileHold = 2.0,
                             PileReturn = 1.0, SpillCycle = PileDelay + PileSeconds + PileHold + PileReturn;
-        // A wardrobe's state, as the host sends it in one byte: its phase in the two high bits and the tenths of a second
-        // since that phase began in the six low ones (DoorTenthsCap: and longer). A false wardrobe is only ever at rest or
+        // A wardrobe's state, as the host sends it in one byte: its phase in the two high bits and the time since that phase began
+        // in the six low ones. R1194: fine while something swings - DoorFine steps of DoorFineTick, longer than LidSeconds and than
+        // PileDelay - and coarse after (DoorCoarseTick; DoorTimeCap: and longer). In tenths, as it was, every other PC's roof door and
+        // hat boxes stayed up to a tenth behind for the whole swing: 23 degrees and 12 cm. A false wardrobe is only ever at rest or
         // spilled (DoorOpen).
-        public const int DoorRest = 0, DoorOpen = 1, DoorClosing = 2, DoorTenthsCap = 63;
+        public const int DoorRest = 0, DoorOpen = 1, DoorClosing = 2, DoorTimeCap = 63, DoorFine = 32;
+        public const double DoorFineTick = 0.01, DoorCoarseTick = 0.15;
         // A rolling garment rack runs the front strip (RackStrip deep) of each gallery under a storey, from RackPocket short of
         // one end to the other end and back. It strikes along its way at RackHit and lifts RackLift.
         public const double RackCycle = 12.0, RackSpeed = 5.0, RackStrip = 1.0, RackPocket = 3.0, RackLong = 1.6, RackTall = 1.3, RackHit = 4.5,
@@ -175,10 +178,20 @@ namespace ChessFight.Network
             return s < PileReturn ? 1 - s / PileReturn : 0;
         }
 
-        public static int DoorCode(int phase, double since) =>
-            phase <= DoorRest ? 0 : ((phase & 3) << 6) | (int)Math.Min(DoorTenthsCap, Math.Max(0.0, Math.Floor(since * 10)));
+        public static int DoorCode(int phase, double since) => phase <= DoorRest ? 0 : ((phase & 3) << 6) | DoorTime(since);
+        static int DoorTime(double since)
+        {
+            if (since < DoorFine * DoorFineTick) return Math.Min(DoorFine - 1, (int)Math.Max(0.0, Math.Floor(since / DoorFineTick + 1e-6)));
+            return (int)Math.Min(DoorTimeCap, DoorFine + Math.Floor((since - DoorFine * DoorFineTick) / DoorCoarseTick + 1e-6));
+        }
         public static int DoorPhase(int code) => (code >> 6) & 3;
-        public static double DoorSince(int code) => (code & DoorTenthsCap) / 10.0;
+        // Whether its time is one of the fine ones; and that time: the least it can be, fine or coarse (WardrobeDoors.ReadNet).
+        public static bool DoorIsFine(int code) => (code & DoorTimeCap) < DoorFine;
+        public static double DoorSince(int code)
+        {
+            int k = code & DoorTimeCap;
+            return k < DoorFine ? k * DoorFineTick : DoorFine * DoorFineTick + (k - DoorFine) * DoorCoarseTick;
+        }
 
         // Where a gallery's rack is: on the even galleries it leaves the west end a pocket, on the odd ones the east end.
         public static double RackX(int gallery, double t)

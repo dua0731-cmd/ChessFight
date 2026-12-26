@@ -35,8 +35,8 @@ namespace ChessFight.PawnRush
         SeesawPlank seesaw;
         Transform plankFrame;
         readonly List<(Transform t, Vector3 pos, Quaternion rot, Vector3 centre, Color colour)> paints = new List<(Transform, Vector3, Quaternion, Vector3, Color)>();
-        float slosh, sloshV, lastAngle, lastRate;
-        double lastSplash;
+        float slosh, sloshV;
+        int jolts;
 
         // G4: each rack's root and its model pivot's resting pose
         sealed class Rack
@@ -87,8 +87,8 @@ namespace ChessFight.PawnRush
                         var t = r.transform;
                         paints.Add((t, t.localPosition, t.localRotation, t.InverseTransformPoint(r.bounds.center), c));
                     }
-                lastAngle = seesaw.Angle;
-                slosh = -lastAngle;
+                jolts = seesaw.Jolts;
+                slosh = -seesaw.Angle;
             }
 
             foreach (var device in d.GetComponentsInChildren<HangingRack>(true))
@@ -135,7 +135,7 @@ namespace ChessFight.PawnRush
         void Seesaw(float dt)
         {
             if (seesaw == null) return;
-            float angle = seesaw.Angle, rate = (angle - lastAngle) / dt;
+            float angle = seesaw.Angle;
             // the paint wants to stay level: a spring on how far it leans against the plank, lagging and overshooting
             float target = -angle;
             sloshV += ((target - slosh) * 38f - sloshV * 3.2f) * dt;
@@ -150,11 +150,10 @@ namespace ChessFight.PawnRush
                 p.t.RotateAround(p.t.TransformPoint(p.centre), axis, slosh);
             }
             // the plank stopping or turning: a jolt
-            bool jolt = Mathf.Abs(lastRate) > 1.5f &&   // the restorer alone tilts it at about 2.3 deg/s
-                         (Mathf.Abs(rate) < .3f || Mathf.Sign(rate) != Mathf.Sign(lastRate));
-            if (jolt && Time.timeAsDouble - lastSplash > .6)
+            if (seesaw.Jolts != jolts)   // the plank's own word: the same jolts on every PC, as heard (R1194)
             {
-                lastSplash = Time.timeAsDouble;
+                jolts = seesaw.Jolts;
+                float lastRate = seesaw.JoltRate;
                 float strength = Mathf.Clamp01(.35f + Mathf.Abs(lastRate) / T.SeeRate);
                 sloshV += Mathf.Sign(lastRate) * 60f * strength;
                 foreach (var p in paints)
@@ -179,8 +178,6 @@ namespace ChessFight.PawnRush
                     Dust(plankFrame.TransformPoint(new Vector3(0f, -.15f, end * .95f)), 10, .6f, .6f);
                 }
             }
-            lastRate = rate;
-            lastAngle = angle;
         }
 
         // ------------------------------------------------------------------ G4

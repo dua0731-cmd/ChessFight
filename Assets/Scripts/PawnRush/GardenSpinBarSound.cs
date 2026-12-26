@@ -10,10 +10,9 @@ namespace ChessFight.PawnRush
     //  whoosh  an arm sweeping past: when an arm crosses the listener's bearing from the hub (listener close enough
     //          sideways), one deep air whoosh, louder the faster the arm moves there and the nearer it passes
     //  hit     a pawn knocked by the bar: a dull wooden thud where they touched, once a touch
-    // R545 (승규 11-10, main 온라인 점검 "회전 막대 부딪힘 소리를 참가자 PC에서도"): the host (and offline) hears the
-    // physics contact. A client draws every pawn - its own too - as a kinematic puppet posed from the host's snapshots,
-    // and kinematic against kinematic makes no contact (DynamicsManager m_ContactPairsMode 0), so it heard no thud at all.
-    // There this checks the drawn pawns against the bar's colliders every frame (Watch): the same moment, nothing sent.
+    // R1194 (the user, 12-26: every sound the same on the host's PC and a participant's): the thud is the host's. Only where the
+    // pawns are simulated does the bar feel a contact, so that PC sends it on (CourseHitSound) and every PC sounds it as it
+    // draws the hit. R545 had each client look for the touch itself: it thudded for pawns the bar only leaned on.
     // Every sound is a NearFarSound (detailed take up close, muffled take farther off). The motion itself is
     // ObstacleMotion on the shared clock; this only listens to it.
     [RequireComponent(typeof(ObstacleMotion))]
@@ -39,13 +38,8 @@ namespace ChessFight.PawnRush
         readonly Dictionary<ICharacterDriver, float> touchedAt = new Dictionary<ICharacterDriver, float>();
         const float Rearm = .4f;
         static AudioListener listener;
-        // R545: a client's check (Watch). Touch: m between a pawn's collider and the bar that counts as touching (a fixed
-        // step of the bar's turn at its tip, and the gap the host's contact offset leaves). Heard out to the thud's far end.
-        const float Touch = .08f, Heard = 42f;
-        Rigidbody body;
-        readonly List<Collider> parts = new List<Collider>();
-        readonly Collider[] near = new Collider[128];
-        readonly HashSet<ICharacterDriver> touching = new HashSet<ICharacterDriver>();
+        const int HitSmall = 10, HitTall = 11;   // CourseHitSound's kinds (the garden's 10 .. 19)
+        const float HitRoom = 1.5f;              // m past the bar's end a hit of its own may be
 
         // For the builder: the bar's reach (m from the hub), how many arms and whether it is the tall bar.
         public void Configure(float barReach, int armCount, bool isTall)
@@ -58,7 +52,6 @@ namespace ChessFight.PawnRush
         void Start()
         {
             motion = GetComponent<ObstacleMotion>();
-            body = GetComponent<Rigidbody>();
             // R539 (승규 11-10): the tall bar turns with the merry-go-round take (SpinHubTall), the low bars keep SpinHub.
             hub = new NearFarSound(transform, "Spin bar hub sound", Load(tall ? "SpinHubTall" : "SpinHub"), Load(tall ? "SpinHubTallFar" : "SpinHubFar"), true)
                 // R540 (승규 11-10, "회전 막대 소리를 훨씬 크게"): full volume out to 5 m and heard to 24 m (was 2 and 14).
@@ -102,7 +95,6 @@ namespace ChessFight.PawnRush
             // R541 (승규 11-10): 2x the first volume on the big bar, 3.5x on the small ones (the loop files were raised 1.7 / 5.7 dB in R540).
             hub.Mix(tall ? .45f : .27f,   /* R654: the hub loops at -30 dB RMS beside them (were -24 / -21) */ Mathf.Lerp(.85f, 1.1f, Mathf.InverseLerp(40f, 90f, speed)) * (tall ? .9f : 1f));
             Whoosh(speed);
-            if (!ObstacleClock.Authority) Watch(speed);
         }
 
         // An arm crossing the listener's bearing (in the hub's own frame, where the arms stand still and the
@@ -154,7 +146,7 @@ namespace ChessFight.PawnRush
             Touched(driver, c.contactCount > 0 ? c.GetContact(0).point : c.collider.bounds.center, c.relativeVelocity.magnitude);
         }
 
-        // A pawn touching the bar (a contact on the host, a drawn overlap on a client), at speed v m/s against it.
+        // A pawn touching the bar (where it is simulated), at speed v m/s against it.
         void Touched(ICharacterDriver driver, Vector3 at, float v)
         {
             // Still the same hit: another of its colliders, or the same one back after a bounce.
@@ -164,63 +156,20 @@ namespace ChessFight.PawnRush
             if (hitAtTime.TryGetValue(driver, out float last) && Time.time - last < HitCooldown) return;
             if (v < 1f) return;
             hitAtTime[driver] = Time.time;
+            CourseHitSound.Hit(driver as Component, tall ? HitTall : HitSmall, at, Mathf.InverseLerp(1f, 7f, v));
+        }
+
+        void OnEnable() => CourseHitSound.Heard += OnHit;
+        void OnDisable() => CourseHitSound.Heard -= OnHit;
+
+        // On every PC, as it shows the hit: this bar's, if it is by it.
+        void OnHit(int kind, Vector3 at, float strength)
+        {
+            if (kind != (tall ? HitTall : HitSmall) || hit == null || hitNear == null) return;
+            var off = transform.InverseTransformPoint(at);
+            if (new Vector2(off.x, off.z).magnitude > reach + HitRoom || Mathf.Abs(off.y) > 6f) return;
             hitAt.position = at;
-            hit.Shot(hitNear, hitFar, Mathf.Lerp(.45f, .75f, Mathf.InverseLerp(1f, 7f, v)),   /* R654: at most -21 dB */ Random.Range(.93f, 1.05f));
-        }
-
-        // R545: a client's thud. Every pawn collider near the hub is tested against the bar's own colliders (as the
-        // drawing has them now: the graybox's logs, or GardenSpinBarFit's hulls); a pawn touching it this frame is
-        // Touched at the bar's speed there (its turn x the distance from the axis - the puppet has no speed of its own).
-        void Watch(float speed)
-        {
-            if (hitNear == null || listener == null
-                || (listener.transform.position - transform.position).sqrMagnitude > Heard * Heard) return;
-            if (!Parts()) return;
-            int n = Physics.OverlapSphereNonAlloc(transform.position, reach + 1f, near, ~0, QueryTriggerInteraction.Ignore);
-            touching.Clear();
-            for (int i = 0; i < n; i++)
-            {
-                var c = near[i];
-                if (c.attachedRigidbody == body || (c is MeshCollider m && !m.convex)) continue;
-                var driver = c.GetComponentInParent<ICharacterDriver>();
-                if (driver == null || touching.Contains(driver) || !Touches(c, out var at)) continue;
-                touching.Add(driver);
-                var off = Vector3.ProjectOnPlane(at - transform.position, transform.up);
-                Touched(driver, at, speed * Mathf.Deg2Rad * off.magnitude);
-            }
-        }
-
-        bool Touches(Collider pawn, out Vector3 at)
-        {
-            var box = pawn.bounds;
-            box.Expand(Touch * 2f);
-            foreach (var part in parts)
-            {
-                if (!part.bounds.Intersects(box)) continue;
-                var q = part.ClosestPoint(box.center);
-                if ((pawn.ClosestPoint(q) - q).sqrMagnitude < Touch * Touch)
-                {
-                    at = q;
-                    return true;
-                }
-            }
-            at = default;
-            return false;
-        }
-
-        // The bar's colliders, gathered again when GardenSpinBarFit has swapped them (a gathered one gone or off).
-        bool Parts()
-        {
-            bool stale = parts.Count == 0;
-            foreach (var part in parts)
-                if (part == null || !part.enabled || !part.gameObject.activeInHierarchy) { stale = true; break; }
-            if (stale)
-            {
-                parts.Clear();
-                foreach (var c in GetComponentsInChildren<Collider>())
-                    if (c.enabled && !c.isTrigger && !(c is MeshCollider m && !m.convex)) parts.Add(c);
-            }
-            return parts.Count > 0;
+            hit.Shot(hitNear, hitFar, Mathf.Lerp(.45f, .75f, strength),   /* R654: at most -21 dB */ Random.Range(.93f, 1.05f));
         }
     }
 }

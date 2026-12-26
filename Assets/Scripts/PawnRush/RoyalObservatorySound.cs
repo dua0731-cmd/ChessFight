@@ -229,6 +229,7 @@ namespace ChessFight.PawnRush
             a.pitch = pitch * Random.Range(.96f, 1.04f);
             a.volume = 1f;
             a.PlayOneShot(clip, VolumeOf(name) * scale);
+            SoundTap.Say(clip, at, VolumeOf(name) * scale);
         }
 
         // Whether `mark` (seconds into a cycle) was passed going from cycle time `from` to `to` (a wrap counts).
