@@ -220,11 +220,17 @@ namespace ChessFight.Network
             finally { reader?.Dispose(); }
         }
 
-        // The thread frees the library's own memory; the game does not wait for it longer than a moment.
-        public void Dispose()
+        // Nothing more is read; the thread frees the library's own memory.
+        public void Close()
         {
             closing = true;
             wake.Set();
+        }
+
+        // The same, when the game ends: it does not wait for the thread longer than a moment.
+        public void Dispose()
+        {
+            Close();
             worker?.Join(1500);
         }
     }

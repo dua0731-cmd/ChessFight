@@ -65,6 +65,7 @@ namespace ChessFight.Game
         SpeechBubbles bubbles;
         SpeechToText speech;
         bool speechTried, speechTold;
+        string speechLang;
         ushort toldNumber;
         readonly List<(ulong id, VoiceChannel channel)> talkers = new List<(ulong id, VoiceChannel channel)>();
         readonly SheetData sheet = new SheetData();
@@ -506,9 +507,17 @@ namespace ChessFight.Game
             if (bubbles != null) bubbles.On = want;
             // What the first word would make in the middle of a match is made while a screen still covers it, a thing a frame.
             if (GameSettings.VoiceOn && Covered && (speakers == null || !speakers.Warm()) && want && bubbles != null) bubbles.Warm();
+            if (speech != null && speechLang != Loc.Lang)
+            {
+                // Another language was picked: the recogniser is opened anew and listens for that one.
+                speech.Close();
+                speech = null;
+                speechTried = speechTold = false;
+            }
             if (want && !speechTried && SpeakingPieces.Any)
             {
                 speechTried = true;
+                speechLang = Loc.Lang;
                 string folder = System.IO.Path.Combine(Application.streamingAssetsPath, "Speech");
                 if (SpeechReader.Present(folder))
                 {
