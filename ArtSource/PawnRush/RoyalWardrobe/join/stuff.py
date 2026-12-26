@@ -11,7 +11,6 @@ import glb as G
 import numpy as np
 import tone as C
 from PIL import Image
-from scipy.ndimage import gaussian_filter
 from where import FLECKS, GLB
 
 import soup as S
@@ -296,17 +295,45 @@ def rolled(base, new, places):
 
 
 def rosy(base, new, places):
-    """the maid's face and hands, nearer to the concept art's peach than to ivory, and her two cheeks: the generator left those a pale lilac, which the room's blue shade
-    turns grey; the concept art's are a warm coral"""
-    skin = share(C.hsv(base), (0, 70, 0.15, 0.5, 0.45, 1.01))[..., None]
-    new = C.srgb8(C.linear(new) * (1 - skin * np.float32([0.08, 0.36, 0.36])))
-    h, s, _ = C.hsv(base)
+    """the maid's face and hands, nearer to the concept art's peach than to ivory; her two cheeks, which the generator left a pale lilac that the room's blue shade turns grey:
+    the concept art's are a warm coral; and her eyes, tall ovals with a spot of light: the generator's came with a torn upper end. Both are painted by their place on the
+    face, across the picture's seams"""
+    seen = C.hsv(base)
+    new = C.linear(new) * (1 - share(seen, (0, 70, 0.15, 0.5, 0.45, 1.01))[..., None] * np.float32([0.08, 0.36, 0.36]))
+    h, s, v = seen
     lo, hi = np.nanmin(places, (0, 1)), np.nanmax(places, (0, 1))
     u = (places - lo) / (hi - lo)
-    face = (u[..., 1] > 0.58) & (u[..., 1] < 0.72) & (u[..., 2] > 0.5) & (np.abs(u[..., 0] - 0.5) > 0.03)
-    pink = np.clip(1 - np.maximum(np.abs((h - 352 + 180) % 360 - 180) - 22, 0) / 8, 0, 1) * np.clip((s - 0.05) / 0.09, 0, 1) * face
-    pink = gaussian_filter(pink.astype(np.float32), 2.0)[..., None]
-    return C.srgb8(C.linear(new) * (1 - pink) + C.linear(np.array((234, 112, 104))) * pink)
+    x, y, front = u[..., 0] - 0.5, u[..., 1], u[..., 2] > 0.5
+    lilac = front & (y > 0.58) & (y < 0.72) & (np.abs(x) > 0.03) & (np.abs((h - 352 + 180) % 360 - 180) < 24) & (s > 0.1)
+    dark = front & (y > 0.6) & (y < 0.85) & (np.abs(x) < 0.2) & (v < 0.35)
+
+    def oval(spots, share_, grown):
+        """(how far out from the middle of an oval every place lies, 1: at its edge) for the oval these spots fill"""
+        (x0, x1), (y0, y1) = (np.percentile(a[spots], share_) for a in (x, y))
+        mid, half = ((x0 + x1) / 2, (y0 + y1) / 2), ((x1 - x0) / 2 * grown, (y1 - y0) / 2 * grown)
+        return lambda dx=0.0, dy=0.0, wide=1.0, high=1.0: np.nan_to_num(np.hypot((x - mid[0] - dx * half[0]) / (wide * half[0]), (y - mid[1] - dy * half[1]) / (high * half[1])), nan=9.0)
+
+    cheeks = [oval(lilac & (x * side > 0), (3, 97), 1.14) for side in (-1, 1)]
+    eyes = [oval(dark & (x * side > 0.02), (1.5, 98.5), 1.0) for side in (-1, 1)]
+    # the skin's own colour round the eyes, smoothly carried on under them
+    near_by = front & (np.min([e(wide=1.5, high=1.4) for e in eyes], 0) > 1) & (np.min([e(wide=3.0, high=2.0) for e in eyes], 0) < 1) & (np.min([c(wide=1.2, high=1.2) for c in cheeks], 0) > 1)
+    form = lambda k: np.stack([np.ones(k.sum()), x[k], y[k], x[k] ** 2, y[k] ** 2], 1)  # noqa: E731
+    fit = np.linalg.lstsq(form(near_by), new[near_by], rcond=None)[0]
+
+    def paint(e, soft, to):
+        on = np.clip((1 - e) / soft + 0.5, 0, 1) * front
+        k = on > 0
+        new[k] += (to(k) - new[k]) * on[k][:, None]
+
+    plain = lambda *c: lambda k: C.linear(np.array(c))  # noqa: E731
+    for e in eyes:
+        paint(e(wide=1.4, high=1.28), 0.15, lambda k: form(k) @ fit)
+    for c in cheeks:
+        paint(c(), 0.22, plain(234, 112, 104))
+    for e in eyes:
+        paint(e(), 0.07, plain(22, 21, 33))
+        paint(e(0.16, 0.52, 0.3, 0.17), 0.3, plain(255, 250, 244))
+    return C.srgb8(new.clip(0, 1))
 
 
 def turned(s, deg):

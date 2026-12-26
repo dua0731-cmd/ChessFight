@@ -424,12 +424,15 @@ def near():
     """what corners.py measured and what the polished floors mirror, as RoyalWardrobeGlow.cs reads it (the file's shape stands there), Unity's z: north"""
     z = np.load(out("corners.npz"))
     d, low, cell = np.stack([z["near"], z["past"]])[:, ::-1], z["low"], float(z["cell"])
-    light = corners.shown()[::-1].clip(0, 60).astype(np.float16).view(np.uint16).astype(np.uint32)
-    light = light[..., 0] >> 4 | (light[..., 1] >> 4) << 11 | (light[..., 2] >> 5) << 22  # B10G11R11
+    parts = [d[0], d[1]]
+    for level in corners.shown():
+        c = level[..., :3].clip(0, 60).astype(np.float16).view(np.uint16).astype(np.uint32)
+        parts += [c[..., 0] >> 4 | (c[..., 1] >> 4) << 11 | (c[..., 2] >> 5) << 22, (level[..., 3] * 255 + 0.5).astype(np.uint8)]  # B10G11R11, how much of the way
     pack = zlib.compressobj(9, zlib.DEFLATED, -15)
-    head = np.int32([*d.shape[:0:-1], *light.shape[::-1]]).tobytes() + np.float32([cell, low[0], low[1], -(low[2] + d.shape[1] * cell), float(z["far"])]).tobytes()
+    head = np.int32([*d.shape[:0:-1], *corners.BOX, corners.LEAST]).tobytes()
+    head += np.float32([cell, low[0], low[1], -(low[2] + d.shape[1] * cell), float(z["far"]), cell * corners.WIDE]).tobytes()
     path = GAME + "/near.bytes"
-    write(path, b"RWN2" + head + b"".join(pack.compress(np.ascontiguousarray(a).tobytes()) for a in (d[0], d[1], light)) + pack.flush())
+    write(path, b"RWN3" + head + b"".join(pack.compress(np.ascontiguousarray(a).tobytes()) for a in parts) + pack.flush())
     meta(path, "text")
     folders(path)
     print("near.bytes %.1f MB" % (os.path.getsize(os.path.join(REPO, path)) / 1e6))

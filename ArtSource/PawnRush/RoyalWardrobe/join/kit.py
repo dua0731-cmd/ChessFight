@@ -376,17 +376,19 @@ def hung(s, tall=4.0, wide=1.95, deep=1.15, rail=TALL):
     return shift(s, (0, rail + 0.12 - tall, 0)).cut(2, -0.40 * deep, 1)
 
 
-def _garment(name, source, **k):
+def _garment(name, source, folds=False, **k):
     def f(s):
         return hung(s, **{**HUNG, **k})
 
     f.__name__, f.__doc__ = name, "%s, hanging: %s" % (source, k)
     MAKERS[name] = f
     SPEC[name] = dict(near=2500, far=560, px=1024, far_px=512, source=source, args=repr(k), skin=0.025, front=True)  # the closets of the terraces hang full of the far copies
+    if folds:
+        SPEC[name].update(far=640, folds=True)
 
 
 for _n, _s, _k in (
-    ("mantle", "king_robe", dict(wide=2.35, deep=1.25)),
+    ("mantle", "king_robe", dict(wide=2.35, deep=1.25, folds=True)),
     ("robe", "bishop_robe", {}),
     ("uniform", "knight_uniform", {}),
     ("coat", "rook_coat", {}),
@@ -875,6 +877,8 @@ def _key(name):
     h.update(inspect.getsource(MAKERS[name]).encode())
     if source == "bottle":
         h.update(inspect.getsource(scent).encode())
+    if source == "maid":
+        h.update(inspect.getsource(T.rosy).encode())
     h.update(repr(sorted(SPEC[name].items())).encode())
     h.update(repr(T.PIECES.get(source)).encode())
     h.update(repr([T.STUFF[k] for k in T.PIECES[source][1]]).encode())
@@ -897,6 +901,8 @@ def make(name):
     wide = float(size(s).max())
     net = sheet(s, spec["sheet"]) if "sheet" in spec else closed_skin(s, spec["skin"], *((FRONT, 0.09) if spec.get("front") else ())) if "skin" in spec else None
     net = net if isinstance(net, tuple) else (net, net)
+    if spec.get("folds"):  # the depths of its folds are hardly seen, but without them it is torn open there: its far copy keeps them
+        net = net[:1] * 2
     reach = spec.get("reach", 0.012 * wide)
     d = {}
     for which in ("near", "far"):

@@ -122,7 +122,10 @@ Shader "ChessFight/Royal Wardrobe/Candle Flame"
             Varyings Vert(Attributes v)
             {
                 Varyings o;
-                o.normalWS = normalize(TransformObjectToWorldNormal(v.normalOS));
+                // a whole ball, whatever the flame's own sides are like: its foot looks down, its tip up
+                float3 side = TransformObjectToWorldNormal(v.normalOS);
+                float up = sin((v.uv.y - 0.5) * PI), across = sqrt(saturate(1.0 - up * up)) / max(length(side.xz), 1e-3);
+                o.normalWS = float3(side.x * across, up, side.z * across);
                 float3 p = TransformObjectToWorld(v.positionOS.xyz) + o.normalWS * _GlowWide;
                 o.positionCS = TransformWorldToHClip(p);
                 o.viewWS = GetWorldSpaceViewDir(p);

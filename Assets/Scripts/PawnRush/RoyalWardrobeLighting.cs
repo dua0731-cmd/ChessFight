@@ -40,14 +40,15 @@ namespace ChessFight.PawnRush
 
         const string Table = "RoyalWardrobe/lamps";
         static readonly int TuneId = Shader.PropertyToID("_RwTune"), ToRoomId = Shader.PropertyToID("_RwToRoom"), HighId = Shader.PropertyToID("_RwHigh"),
-                            RobeWayId = Shader.PropertyToID("_RwRobeWay"), RobeLightId = Shader.PropertyToID("_RwRobeLight"), ShadeId = Shader.PropertyToID("_RwShade");
+                            RobeWayId = Shader.PropertyToID("_RwRobeWay"), RobeLightId = Shader.PropertyToID("_RwRobeLight"), ShadeId = Shader.PropertyToID("_RwShade"),
+                            AirId = Shader.PropertyToID("_RwAir");
 
         [Header("The place")]
         public float bounce = 1f, bounceColour = 1f;          // the light the room gives back, as it was reckoned; how much of its colour it keeps
         public float people = 1f;                             // the same for whoever walks through it
         public float shadeRed = .044f, shadeGreen = .072f, shadeBlue = .145f; // a cool rest of light in the shade, as the concept art has it
         public float nooks = .85f;                            // how much darker a dark place's reflections are
-        public float corners = 1f, overhead = .55f;           // how dark it is where things stand close to one another, and under what hangs or juts out over them
+        public float corners = .9f, overhead = .5f;           // how dark it is where things stand close to one another, and under what hangs or juts out over them
         public float velvet = 2.2f, jewels = 1.6f;
         public float ambientScale = .9f, ambientNeutral = .5f; // without the reckoned light only
         public float sunScale = 0f, flatSunScale = 1f;        // with the upgrade off the pieces' flat look is lit by the sun alone
@@ -72,7 +73,8 @@ namespace ChessFight.PawnRush
         public float probePixels = 256f;
 
         [Header("Colour")]
-        public float exposure = .5f, contrast = 16f, saturation = -5f, temperature = 0f, tint = 0f; // as they come out on the screen (Asked)
+        public float exposure = .55f, contrast = 14f, saturation = 0f, temperature = 0f, tint = 0f; // as they come out on the screen (Asked)
+        public float airRed = .0068f, airGreen = .0034f, airBlue = .0036f; // what the darkest corner still gives off (contrast cuts off all below .003): the concept art knows no black, only deep plum
         public float bloom = .25f, bloomFrom = 1f, bloomScatter = .65f;
 
         [Header("Haze")]
@@ -145,6 +147,7 @@ namespace ChessFight.PawnRush
         {
             Shader.SetGlobalVector(TuneId, Vector4.zero);
             Shader.SetGlobalVector(RobeLightId, Vector4.zero);
+            Shader.SetGlobalVector(AirId, Vector4.zero);
             foreach (var m in GfxMapLights.Maps) if (m.Key == SectionKey) return;
             GfxMapLights.Maps.Add(new GfxMapLights.Map
             {
@@ -380,6 +383,7 @@ namespace ChessFight.PawnRush
             Shader.SetGlobalFloat(HighId, transform.position.y + Chandeliers);
             Shader.SetGlobalVector(TuneId, new Vector4(reckoned ? bounce : 0f, nooks, velvet, jewels));
             Shader.SetGlobalVector(ShadeId, new Vector4(corners, overhead, 0f, 0f));
+            Shader.SetGlobalVector(AirId, new Vector4(airRed, airGreen, airBlue, 0f));
             if (reckoned)
             {
                 glow.Show();
@@ -526,6 +530,7 @@ namespace ChessFight.PawnRush
             if (grade != null) grade.Weight = 0f;
             Shader.SetGlobalVector(TuneId, Vector4.zero);
             Shader.SetGlobalVector(RobeLightId, Vector4.zero);
+            Shader.SetGlobalVector(AirId, Vector4.zero);
         }
 
         void OnDestroy()

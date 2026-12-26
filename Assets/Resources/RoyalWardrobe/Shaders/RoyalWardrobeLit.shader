@@ -88,9 +88,11 @@ Shader "ChessFight/Royal Wardrobe/Lit"
             float4x4 _RwToRoom;         // the world -> the room's frame (metres)
             float4 _RwCorner, _RwSize;  // the pictures' corner in that frame, their size; _RwCorner.w: how far before a surface they are read, _RwSize.w: _RwContact is there
             TEXTURE3D(_RwNear);         // how far away the nearest standing surface is, 1: _RwNearCorner.w metres or more; green: the same without the polished floors
-            TEXTURE3D(_RwShown);        // the same box: what stands there looks like in the lamps' light
-            float4 _RwNearCorner, _RwNearSize; // that picture's corner in the room's frame and its size; _RwNearCorner.w 0: it is not there
+            TEXTURE3D(_RwShown);        // from the same corner: what stands there looks like in the lamps' light, times a, and a: how much of the way it stops; coarser and coarser
+            float4 _RwNearCorner, _RwNearSize; // their corner in the room's frame, _RwNear's size; _RwNearCorner.w 0: they are not there
+            float4 _RwShownSize;        // _RwShown's size, w: its finest cells to a metre
             float4 _RwShade;            // x: how dark corners are, y: how dark it is under things
+            float4 _RwAir;              // rgb: what the darkest corner still gives off
             float4 _RwTune;             // x: the bounced light's strength (0: no pictures), y: how much darker nooks dull a reflection, z: velvet, w: jewels
             float4 _RwRobeWay, _RwRobeLight; // the lamp for the robe on the ironing board and its irons: the way to it (world), w: how much less they take of the chandeliers; what falls from it (rgb), a: lit
             float _RwHigh;              // above this height (world) a light is a chandelier
@@ -139,30 +141,44 @@ Shader "ChessFight/Royal Wardrobe/Lit"
                 return NearBy(at).r;
             }
 
-            half3 ShownAt(float3 at)
+            // What stands about a place, so many metres wide, in the lamps' light: that light times a, and a: how much of the way through there it stops.
+            half4 ShownAt(float3 at, float wide)
             {
-                return (half3)SAMPLE_TEXTURE3D_LOD(_RwShown, sampler_LinearClamp, at / _RwNearSize.xyz, 0).rgb;
+                return (half4)SAMPLE_TEXTURE3D_LOD(_RwShown, sampler_TrilinearClamp, at / _RwShownSize.xyz, log2(max(wide * _RwShownSize.w, 1.0)));
             }
 
             // What a polished floor's mirror meets on its way through the room, and its light; a: how much of the mirror that fills. No floor is flat like glass: the
-            // further away, the more of what stands there runs together.
+            // further away, the more of what stands there runs together. The first metres go by how near things are, from then on by how much of the way they stop.
             half4 Met(float3 at, float3 way)
             {
-                float t = 0.15;
+                const float Close = 4.0;
+                float t = 0.15, wide;
                 half3 light = 0.0h;
                 half left = 1.0h;
-                [loop] for (int i = 0; i < 32; i++)
+                [loop] for (int i = 0; i < 16 && t < Close && left > 0.03h; i++)
                 {
                     float3 p = at + way * t;
-                    if (left < 0.03h || any(p < 0.0) || any(p > _RwNearSize.xyz)) break;
-                    float d = NearBy(p).g, wide = 0.14 + 0.055 * t;
+                    if (any(p < 0.0) || any(p > _RwNearSize.xyz)) return half4(light, 1.0h - left);
+                    float d = NearBy(p).g;
+                    wide = 0.14 + 0.07 * t;
                     half there = left * (half)saturate((wide - d) / (wide * 0.8));
                     if (there > 0.0h)
                     {
-                        light += there * ShownAt(p + way * (d * 0.5));
+                        half4 c = ShownAt(p + way * (d * 0.5), 1.0);
+                        light += c.rgb * (there / max(c.a, 0.05h));
                         left -= there;
                     }
                     t += max(d * 0.85, wide * 0.55);
+                }
+                [loop] for (t = Close; t < 90.0 && left > 0.03h; t += wide)
+                {
+                    float3 p = at + way * t;
+                    if (any(p < 0.0) || any(p > _RwNearSize.xyz)) break;
+                    wide = 0.14 + 0.07 * t;
+                    half4 c = ShownAt(p, 2.0 * wide);
+                    half there = left * (1.0h - sqrt(saturate(1.0h - c.a)));      // half as far as what is looked at is wide
+                    light += c.rgb * (there / max(c.a, 0.01h));
+                    left -= there;
                 }
                 return half4(light, 1.0h - left);
             }
@@ -263,7 +279,7 @@ Shader "ChessFight/Royal Wardrobe/Lit"
                 skin.most = rcp(max(_SpecColor.x * _SpecColor.x, 0.01h));
                 // enamel (.2) has only a stone's clear skin: no light from behind comes through it, as it does through stones (1) and pearls (.3)
                 skin.inside = sqrt(surface.albedo) * (kind.y * smoothstep(0.2h, 0.28h, kind.y) * facing * (half)_RwTune.w);
-                skin.brightest = lerp(0.35h, 16.0h, surface.metallic);     // polished wood right in a lamp's mirror glows, it does not burn white
+                skin.brightest = lerp(0.14h, 16.0h, surface.metallic);     // polished wood right in a lamp's mirror glows, it does not burn white
                 skin.coatMask = 0.0h;
                 skin.coat = (BRDFData)0;
             #if defined(_CLEARCOAT)
@@ -303,7 +319,11 @@ Shader "ChessFight/Royal Wardrobe/Lit"
                 else
                 {
                     shown = GlossyEnvironmentReflection(mirrored, inputData.positionWS, skin.body.perceptualRoughness, nook, inputData.normalizedScreenSpaceUV);
-                    if (past < 1.0h) shown = lerp(ShownAt(place + m * 0.1 + look * 0.7), shown, past);
+                    if (past < 1.0h)
+                    {
+                        half4 thing = ShownAt(place + m * 0.1 + look * 0.7, 1.0);
+                        shown = lerp(thing.rgb / max(thing.a, 0.05h), shown, past);
+                    }
                 }
                 // the concept art's brass stands out from the dark wood it is set in; on paint, wood and cloth the pale vault, mirrored whole, would lie as a grey veil
                 shown *= _SpecColor.z > 0.0h ? 1.0h : lerp(0.8h, 1.6h, surface.metallic);
@@ -381,7 +401,7 @@ Shader "ChessFight/Royal Wardrobe/Lit"
                 c += inputData.vertexLighting * skin.body.diffuse;
             #endif
 
-                c = c * (measured ? clear * Free(place, m) : clear) + own;
+                c = c * (measured ? clear * Free(place, m) : clear) + own + (half3)_RwAir.rgb;
                 return half4(MixFog(c, inputData.fogCoord), 1.0h);
             }
             ENDHLSL

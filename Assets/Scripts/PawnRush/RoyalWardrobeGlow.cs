@@ -29,7 +29,7 @@ namespace ChessFight.PawnRush
         static readonly int GlowId = Shader.PropertyToID("_RwGlow"), WayId = Shader.PropertyToID("_RwWay"), CornerId = Shader.PropertyToID("_RwCorner"),
                             SizeId = Shader.PropertyToID("_RwSize"), ContactId = Shader.PropertyToID("_RwContact"), NearId = Shader.PropertyToID("_RwNear"),
                             NearCornerId = Shader.PropertyToID("_RwNearCorner"), NearSizeId = Shader.PropertyToID("_RwNearSize"),
-                            ShownId = Shader.PropertyToID("_RwShown");
+                            ShownId = Shader.PropertyToID("_RwShown"), ShownSizeId = Shader.PropertyToID("_RwShownSize");
 
         /// <summary>How far before a surface its light is read (cells): not inside the wall it belongs to.</summary>
         const float Before = .7f;
@@ -50,7 +50,7 @@ namespace ChessFight.PawnRush
         readonly Vector3[] glow, way;     // the kinds together, as Mix weighed them
         readonly Texture2D contact;
         Texture3D glowPicture, wayPicture, nearPicture, shownPicture;
-        Vector4 nearCorner, nearSize;
+        Vector4 nearCorner, nearSize, shownSize;
 
         /// <summary>How little of a nook every cell is (255: none), as the last Mix found it.</summary>
         public byte[] Nooks { get; private set; }
@@ -96,41 +96,64 @@ namespace ChessFight.PawnRush
 
         void ReadNear(byte[] b)
         {
-            if (b.Length < 48 || b[0] != 'R' || b[1] != 'W' || b[2] != 'N' || b[3] != '2') throw new FormatException(Near);
+            const int Head = 56;
+            if (b.Length < Head || b[0] != 'R' || b[1] != 'W' || b[2] != 'N' || b[3] != '3') throw new FormatException(Near);
             int Whole(int k) => BitConverter.ToInt32(b, 4 + 4 * k);
-            float Part(int k) => BitConverter.ToSingle(b, 28 + 4 * k);
+            float Part(int k) => BitConverter.ToSingle(b, 32 + 4 * k);
             int x = Whole(0), y = Whole(1), z = Whole(2), n = x * y * z;
             nearCorner = new Vector4(Part(1), Part(2), Part(3), Part(4));
             nearSize = new Vector4(x * Part(0), y * Part(0), z * Part(0), 0f);
-            byte[] all = new byte[n], past = new byte[n], light = new byte[Whole(3) * Whole(4) * Whole(5) * 4], both = new byte[n * 2];
-            using (var packed = new DeflateStream(new MemoryStream(b, 48, b.Length - 48), CompressionMode.Decompress))
-                foreach (var part in new[] { all, past, light })
+            shownSize = new Vector4(Whole(3) * Part(5), Whole(4) * Part(5), Whole(5) * Part(5), 1f / Part(5));
+            using (var packed = new DeflateStream(new MemoryStream(b, Head, b.Length - Head), CompressionMode.Decompress))
+            {
+                byte[] Next(int length)
                 {
+                    var part = new byte[length];
                     int at = 0;
-                    for (int read; at < part.Length && (read = packed.Read(part, at, part.Length - at)) > 0;) at += read;
-                    if (at != part.Length) throw new FormatException(Near);
+                    for (int read; at < length && (read = packed.Read(part, at, length - at)) > 0;) at += read;
+                    if (at != length) throw new FormatException(Near);
+                    return part;
                 }
-            for (int i = 0; i < n; i++)
-            {
-                both[i * 2] = all[i];
-                both[i * 2 + 1] = past[i];
+
+                byte[] all = Next(n), past = Next(n), both = new byte[n * 2];
+                for (int i = 0; i < n; i++)
+                {
+                    both[i * 2] = all[i];
+                    both[i * 2 + 1] = past[i];
+                }
+                nearPicture = Picture("Royal wardrobe near things", GraphicsFormat.R8G8_UNorm, x, y, z);
+                nearPicture.SetPixelData(both, 0);
+                nearPicture.Apply(false, true);
+
+                int levels = Whole(6);
+                shownPicture = Picture("Royal wardrobe in its light", GraphicsFormat.R16G16B16A16_SFloat, Whole(3), Whole(4), Whole(5), levels);
+                for (int level = 0; level < levels; level++)
+                {
+                    int cells = (Whole(3) >> level) * (Whole(4) >> level) * (Whole(5) >> level);
+                    byte[] light = Next(cells * 4), stops = Next(cells);
+                    // packed as 11, 11 and 10 bits in the file only: Unity makes no 3D picture of that format from a script
+                    var open = new ushort[cells * 4];
+                    for (int i = 0; i < cells; i++)
+                    {
+                        uint c = BitConverter.ToUInt32(light, i * 4);
+                        open[i * 4] = (ushort)((c & 0x7FF) << 4);
+                        open[i * 4 + 1] = (ushort)((c >> 11 & 0x7FF) << 4);
+                        open[i * 4 + 2] = (ushort)(c >> 22 << 5);
+                        open[i * 4 + 3] = Share[stops[i]];
+                    }
+                    shownPicture.SetPixelData(open, level);
+                }
+                shownPicture.Apply(false, true);
             }
-            nearPicture = Picture("Royal wardrobe near things", GraphicsFormat.R8G8_UNorm, x, y, z);
-            nearPicture.SetPixelData(both, 0);
-            nearPicture.Apply(false, true);
-            // packed in the file only: Unity makes no 3D picture of that format from a script
-            var open = new ushort[light.Length];
-            for (int i = 0; i < light.Length; i += 4)
-            {
-                uint c = BitConverter.ToUInt32(light, i);
-                open[i] = (ushort)((c & 0x7FF) << 4);
-                open[i + 1] = (ushort)((c >> 11 & 0x7FF) << 4);
-                open[i + 2] = (ushort)(c >> 22 << 5);
-                open[i + 3] = 0x3C00;
-            }
-            shownPicture = Picture("Royal wardrobe in its light", GraphicsFormat.R16G16B16A16_SFloat, Whole(3), Whole(4), Whole(5));
-            shownPicture.SetPixelData(open, 0);
-            shownPicture.Apply(false, true);
+        }
+
+        static readonly ushort[] Share = Shares();
+
+        static ushort[] Shares()
+        {
+            var s = new ushort[256];
+            for (int i = 0; i < 256; i++) s[i] = Mathf.FloatToHalf(i / 255f);
+            return s;
         }
 
         static float Brightness(Vector3 c) => .2126f * c.x + .7152f * c.y + .0722f * c.z;
@@ -192,8 +215,8 @@ namespace ChessFight.PawnRush
             wayPicture.Apply(false, false);
         }
 
-        static Texture3D Picture(string name, GraphicsFormat format, int x, int y, int z) =>
-            new Texture3D(x, y, z, format, TextureCreationFlags.None) { name = name, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, hideFlags = HideFlags.DontSave };
+        static Texture3D Picture(string name, GraphicsFormat format, int x, int y, int z, int levels = 1) =>
+            new Texture3D(x, y, z, format, levels > 1 ? TextureCreationFlags.MipChain : TextureCreationFlags.None, levels) { name = name, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, hideFlags = HideFlags.DontSave };
 
         /// <summary>Hands the pictures to the room's shader.</summary>
         public void Show()
@@ -208,6 +231,7 @@ namespace ChessFight.PawnRush
             Shader.SetGlobalVector(NearSizeId, nearSize);
             Shader.SetGlobalTexture(NearId, nearPicture);
             Shader.SetGlobalTexture(ShownId, shownPicture);
+            Shader.SetGlobalVector(ShownSizeId, shownSize);
         }
 
         /// <summary>The light at a place of the section's frame: what comes from all round on the average, and the way most of it comes from (its
