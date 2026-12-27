@@ -1,4 +1,4 @@
-# Makes the Hangul title face, Assets/Resources/Fonts/ChessFightTitle-BlackItalic.ttf (R1202), and the letter tables of all
+# Makes the Hangul title face, Assets/Resources/Fonts/ChessFightTitle-BlackItalic.ttf (R1203), and the letter tables of all
 # three title faces in Assets/Scripts/Core/DisplayGlyphs.cs. Run it again when one of the font files changes.
 #
 #   python3 Tools/Generators/title_font.py <PretendardVariable.ttf>     the font and the tables

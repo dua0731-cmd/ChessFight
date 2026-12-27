@@ -186,7 +186,7 @@ namespace ChessFight.Game
             }
         }
 
-        /// <summary>R1160: black leaning words, as the lobby's and the piece pick's titles (R1202: the title face, which leans itself).</summary>
+        /// <summary>R1160: black leaning words, as the lobby's and the piece pick's titles (R1203: the title face, which leans itself).</summary>
         public static void Italic(Rect r, string text, float size, Color colour, TextAnchor anchor = TextAnchor.MiddleCenter, float shadow = 0f)
         {
             if (!Painting || string.IsNullOrEmpty(text)) return;

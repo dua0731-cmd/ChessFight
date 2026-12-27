@@ -1928,7 +1928,7 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
 .lg-btn { height: 36px; padding: 0 12px 0 13px; font-size: 14px; }
 .lg-next { margin-left: 8px; }
 
-/* ---------- the title faces (R1202) ----------
+/* ---------- the title faces (R1203) ----------
    The headings above are drawn in the Hangul title face, which is black and leans by itself: no bold, no italic on it.
    RuntimePanels.MarkFace puts face-latin or face-han on a panel's root in the other languages. A heading added above goes
    into both lists. */

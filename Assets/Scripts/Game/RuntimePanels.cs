@@ -38,7 +38,7 @@ namespace ChessFight.Game
             }
         }
 
-        // R1202 (dy 12-27, "폰트랑 게임 아이콘은 이걸로 확정할게"): the title faces, all black and leaning as drawn, each SIL OFL
+        // R1203 (dy 12-27, "폰트랑 게임 아이콘은 이걸로 확정할게"): the title faces, all black and leaning as drawn, each SIL OFL
         // 1.1 with its licence in Resources/Fonts. Hangul (every syllable), Latin and Cyrillic: ChessFight Title, made from
         // Pretendard Black by Tools/Generators/title_font.py. Languages in Latin or Cyrillic letters: Exo 2 Black Italic,
         // the title screen's since R150. Chinese: Smiley Sans. They lean by themselves, so never ask for FontStyle.Italic

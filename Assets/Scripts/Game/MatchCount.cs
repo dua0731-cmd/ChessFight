@@ -183,7 +183,7 @@ namespace ChessFight.Game
         }
 
         // The title screen's letters for what they have (Latin, Cyrillic, the digits, in every language); Hangul and Chinese in
-        // their own title faces (true then), black and leaning too (R1202); else the body's own, thickened.
+        // their own title faces (true then), black and leaning too (R1203); else the body's own, thickened.
         static bool Face(Label label, string text)
         {
             bool latin = true;
