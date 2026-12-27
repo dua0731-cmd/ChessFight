@@ -15,7 +15,7 @@ using Debug = UnityEngine.Debug;
 
 namespace ChessFight.PawnRush.Editor
 {
-    // R1212: a round's places drawn and lit one at a time (CourseVeil), seen and measured in Unity: Play Mode, offline, whole
+    // R1217: a round's places drawn and lit one at a time (CourseVeil), seen and measured in Unity: Play Mode, offline, whole
     // rounds of six sections, a camera set down where a player's would be. Every picture is taken with the veil and without.
     //   V1  in the middle of each place and high over it: the other places are not drawn, their lamps are off
     //   V2  through each corridor: the next place is there before the camera reaches it; pictures every 4 m of the way
@@ -27,7 +27,7 @@ namespace ChessFight.PawnRush.Editor
     [InitializeOnLoad]
     public static class CourseVeilCheck
     {
-        const string ActiveKey = "ChessFight.R1212.Veil.Play", ExitKey = "ChessFight.R1212.Veil.Exit", BadKey = "ChessFight.R1212.Veil.Bad";
+        const string ActiveKey = "ChessFight.R1217.Veil.Play", ExitKey = "ChessFight.R1217.Veil.Exit", BadKey = "ChessFight.R1217.Veil.Bad";
         const string Folder = "Logs/CourseVeil", ScenePath = "Assets/Scenes/PawnRush_Sections.unity", SetPath = "Assets/Settings/PawnRushSections.asset";
         const int Width = 1280, Height = 720;
 
@@ -66,7 +66,7 @@ namespace ChessFight.PawnRush.Editor
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             Directory.CreateDirectory(Folder);
             foreach (var old in Directory.GetFiles(Folder, "*.jpg")) File.Delete(old);
-            File.WriteAllText(Path.Combine(Folder, "report.txt"), "R1212 course veil, Play, offline, " + SystemInfo.graphicsDeviceName + "\n");
+            File.WriteAllText(Path.Combine(Folder, "report.txt"), "R1217 course veil, Play, offline, " + SystemInfo.graphicsDeviceName + "\n");
             var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
             foreach (var go in scene.GetRootGameObjects())
                 if (go.name == "Pawn Rush Round" || go.name == "Playtest" || go.name == "Main Camera") go.SetActive(false);

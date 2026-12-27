@@ -143,6 +143,18 @@
 | 5 | 장애물 3 (후반 · 윗궁 3-x) | **Final_WarRoom** = 국왕 작전실(R688: 엔딩이 아니라 후반 장애물 구간. R493 SeoungTest 구역 E와 같은 코드, 파일 이름은 그대로) · **Late_3-1_RoyalLibrary**(R706, 왕의 서재 → 거인 체스 — seoungtest R687 그래픽 · R689 온라인, [온라인 설계](GIANT_CHESS_ONLINE.md); 판 씨앗이 둘 중 하나). 초안(`drafts` — 코스 프리팹 시험 · 구간 검사에만, 판에는 안 나옴): **Late_3-2_RoyalObservatory**(R712, 왕실 천문대) · **Late_3-3_RoyalVault**(R725 → R927 v5 → R928 v6 한 길 → R929 금화 다리 · 7줄 서랍장 벽, 출구 (0, 9.6, 207.4), [왕실 금고실](PAWN_RUSH_ROYAL_VAULT.md)) · **Late_3-4_RoyalWardrobe**(R966 설계 v0.2 → R967 ~ R969 회색 상자 세 막, 왕실 옷방, 출구 (0, 13.5, 182), [설계 v0.2](PAWN_RUSH_ROYAL_WARDROBE_DESIGN_v0.2.md)) |
 | 6 | 엔딩 구간 | 국왕 알현실 넷(JY-audience-hall 11-21): **Final_AudienceHall**(A 지금 초안, [초안 v0.1](PAWN_RUSH_AUDIENCE_HALL_DESIGN_v0.1.md)) · **Final_AudienceHall_B_Cathedral** · **Final_AudienceHall_C_Rotunda** · **Final_AudienceHall_D_GiantThrone**([변형안 v0.2](PAWN_RUSH_AUDIENCE_HALL_VARIANTS_v0.2.md)). + **Final_AudienceHall_E_ThroneStair**(JY 아트, R1021). **R1042(사용자 "왕좌는 가장 마지막에 만든 맵 하나로 통일"): 엔딩은 E 하나** — A ~ D는 이 칸의 초안(`drafts`)으로 남고 판에는 안 나옴, 방 규칙 '엔딩 맵'은 방 화면에서 빠짐. 그 전의 임시 바닥 `Final_AudienceHall_Temp`(R688)는 파일만 남음 |
 
+### 3-1. 장소는 하나씩만 보이고 하나씩만 비춘다 (R1217, 2026-12-28)
+
+dy: "각 맵의 위치들이 많이 떨어져 있는데 마법 같은 거에 의해 하나로 바로 이어져 있는 구조 … 1코스에서는 멀리 배경에 체스 왕궁이 보일 수는 있지만 다음 2코스, 3코스 맵들이 보여서는 안 되고 라이팅들도 다음 코스가 이전 코스에 영향을 줘서는 안 돼."
+
+- **장소** = 사이에 통로가 없는 구간들(장애물 구간 + 그 끝 공간의 미니게임). 나누는 셈과 통로에서 빛이 넘어가는 셈은 Core `CourseViewRules`, 장면에 거는 것은 `CourseVeil`(`PawnRushRound.Build`가 붙임).
+- **보이는 때:** 지금 장소와 그 앞 통로는 늘 그린다. 옆 장소는 카메라가 통로 14 m 안이거나, 90 m 안에서 통로 입구를 지나 반대쪽 끝까지 막힘 없이 보일 때만 그린다(3프레임마다 줄 15개). 안 보인 지 1.5초 뒤에 숨긴다.
+- **담 너머:** 옆 장소를 그리는 동안에는 통로 둘레에 하늘 벽(`SectionCourtSky`)을 세워 통로 구멍으로만 보이게 한다. 지금 장소의 모델이 통로 자리까지 나와 있으면 벽을 세우지 않고 로그 `[ChessFight] 코스 가리기`에 적는다.
+- **빛:** 장소마다의 `ZoneLight`는 `ZoneLight.Gate`로 지금 장소만 1이다. 통로 −2 ~ 12 m에서 부드럽게 넘어간다. 카메라가 한 번에 12 m 넘게 옮겨 가면(관전 대상 바꾸기, 되살아나기) 그 자리의 빛으로 바로 바뀐다.
+- **폰:** 숨은 장소의 폰은 `ShadowsOnly`로만 둔다(스킬이 `enabled`와 `forceRenderingOff`를 쓰기 때문).
+- **모두 그리는 때:** 로딩 화면의 미리 그리기와 시작 전 코스 훑기(`ZoneLight.Instant`).
+- 검사: `CourseVeilCheck.RunBatch`(메뉴 Validate → Course veil), 결과 `Logs/CourseVeil`.
+
 판에서 빠진 것(R688): 세 번째 미니게임 **슬롯**(거기서 나오던 G · H · I는 R691에서 슬롯 4 후보로 돌아왔다), 임시 후반 바닥 `Late_3-0_TempFloor`(파일은 남음).
 
 - **목록**: `Assets/Settings/PawnRushSections.asset`(`PawnRushSectionSet`). 새 구간은 프리팹을 해당 슬롯 목록에 끌어 넣기만 하면 된다. 같은 프리팹을 여러 슬롯에 넣어도 된다(예: 미니게임 하나를 세 미니게임 슬롯 모두에).

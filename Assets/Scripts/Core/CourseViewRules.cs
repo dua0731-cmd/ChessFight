@@ -3,7 +3,7 @@ using System;
 namespace ChessFight.Network
 {
     /// <summary>
-    /// R1212: what of a round is seen and lit from where, as plain numbers (CourseVeil puts them to the scene). A round's
+    /// R1217: what of a round is seen and lit from where, as plain numbers (CourseVeil puts them to the scene). A round's
     /// places - an obstacle section with the mini-game in its court - are far apart in the story and joined by corridors.
     /// Along a corridor: 0 its mouth at the place before, Length its mouth at the place after.
     /// </summary>

@@ -8,7 +8,7 @@ using UnityEngine.Rendering;
 namespace ChessFight.PawnRush
 {
     /// <summary>
-    /// R1212 (dy, 2026-12-28: "각 맵의 위치들이 많이 떨어져 있는데 마법 같은 거에 의해 하나로 바로 이어져 있는 구조 ... 1코스에서는 ...
+    /// R1217 (dy, 2026-12-28: "각 맵의 위치들이 많이 떨어져 있는데 마법 같은 거에 의해 하나로 바로 이어져 있는 구조 ... 1코스에서는 ...
     /// 다음 2코스, 3코스 맵들이 보여서는 안 되고 라이팅들도 다음 코스가 이전 코스에 영향을 줘서는 안 돼"): a round's places are laid
     /// end to end, but only the one the camera is in is drawn and lit. The next one (or the one before) comes in only while it
     /// can be seen through the corridor that joins them, so the way still runs on with no door or portal to be seen.
@@ -32,7 +32,7 @@ namespace ChessFight.PawnRush
     [DisallowMultipleComponent]
     public sealed class CourseVeil : MonoBehaviour
     {
-        /// <summary>False: every place is drawn and lit as before R1212.</summary>
+        /// <summary>False: every place is drawn and lit as before R1217.</summary>
         public static bool On = true;
 
         const float Near = 14f;             // metres from a corridor's box within which both its places are always drawn

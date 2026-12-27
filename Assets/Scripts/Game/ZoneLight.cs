@@ -134,10 +134,10 @@ namespace ChessFight.Game
         /// </summary>
         public static bool Instant;
 
-        /// <summary>R1212: how much of its light the place `frame` stands in may give now, 0 to 1 (PawnRush CourseVeil: only the
+        /// <summary>R1217: how much of its light the place `frame` stands in may give now, 0 to 1 (PawnRush CourseVeil: only the
         /// camera's place in a round lights the scene). Null: all of it.</summary>
         public static System.Func<Transform, float> Gate;
-        /// <summary>R1212: up to this frame the camera has just been cut to elsewhere (a respawn, another player watched): the
+        /// <summary>R1217: up to this frame the camera has just been cut to elsewhere (a respawn, another player watched): the
         /// places take their weight at once, so the light of where it was does not trail after it.</summary>
         public static int CutUntil = -1;
 

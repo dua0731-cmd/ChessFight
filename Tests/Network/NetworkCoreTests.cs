@@ -11609,7 +11609,7 @@ public static class NetworkCoreTests
                 var after = Claw.Read(ref or, 2, clock + .7, here);
                 Check(here.Phase == JewelClawPhase.Drop && after.Phase == JewelClawPhase.Drop && Math.Abs(after.Since - here.Since) < .03, "a packet from before it fell");
             });
-            Test("R1212 places of a round: a mini-game in a court belongs to the course before it, the light goes over once along the corridor, a line counts only through the corridor's mouth, a neighbour's lamp stops at it", () => {
+            Test("R1217 places of a round: a mini-game in a court belongs to the course before it, the light goes over once along the corridor, a line counts only through the corridor's mouth, a neighbour's lamp stops at it", () => {
                 // garden, mini-game, hall, mini-game, observatory, throne hall: corridors after the 2nd, 4th and 5th
                 var joined = new[] { false, true, false, true, true };
                 Check(string.Join(",", CourseViewRules.Places(6, i => joined[i])) == "0,0,1,1,2,3", "places");
