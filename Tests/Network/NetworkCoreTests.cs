@@ -6889,6 +6889,20 @@ public static class NetworkCoreTests
                 Func<float,BotUnstick.Move> pin=x=>{ got=BotUnstick.Move.None; for(int i=0;i<400&&got==BotUnstick.Move.None;i++){now+=dt; got=u.Step(dt,now,x,1,0,true,false,false);} return got; };
                 Check(pin(0)==BotUnstick.Move.Back,"first"); now+=dt; u.Step(dt,now,-2f,1,0,true,false,false);
                 Check(pin(0)==BotUnstick.Move.Round,"pinned there again"); Check(pin(20)==BotUnstick.Move.Back,"another place"); });
+            Test("R1199 a bot that falls and falls without getting further comes back a checkpoint on; one that gets on, never", () => {
+                var n=new BotFallNet(); float now=0f; int moved=-1;
+                n.At(100,now); for(int i=1;i<=30&&moved<0;i++){ now+=4f; n.At(101,now); if(n.Back(now,false)) moved=i; }
+                Check(moved>=BotFallNet.Backs&&now>=BotFallNet.Seconds&&now<BotFallNet.Seconds+4.1f,"a fall every 4 s: "+moved+" falls, "+now+" s");
+                n=new BotFallNet(); moved=0; now=0f; n.At(100,now); for(int i=1;i<=8;i++){ now+=1.5f; if(n.Back(now,false)) moved++; }
+                Check(moved==0,"eight falls in 12 s are too soon");
+                n=new BotFallNet(); moved=0; now=0f; for(int i=1;i<=11;i++){ now+=30f; n.At(100+i*(BotFallNet.Further+.1),now); if(n.Back(now,false)) moved++; }
+                Check(moved==0,"it falls but gets on each time");
+                Check(n.Back(now+1f,false)&&n.Here==BotFallNet.MostHere,"but not for ever from one checkpoint");
+                n=new BotFallNet(); now=0f; n.At(100,now); for(int i=1;i<=11;i++){ now+=30f; n.At(100+i*4,now); n.Back(now,false); n.NewCheckpoint(); }
+                Check(!n.Back(now+1f,false),"a new checkpoint each time: never");
+                n=new BotFallNet(); now=0f; n.At(100,now); Check(!n.Back(32f,true)&&!n.Back(64f,true)&&n.Back(96f,true),"put back at its own asking three times at one spot");
+                n.Moved(); Check(n.Since==0&&n.Here==0&&!n.Back(97f,false),"moved on: from the start");
+                n=new BotFallNet(); n.At(double.NaN,1f); for(int i=0;i<6;i++) Check(!n.Back(100f+i,false),"never seen on the course: no clock to go by"); });
             // The numbers of Assets/Settings/RagdollTuning.asset (struggle*), read from the file so a retune is seen here.
             Func<Func<string, float>> tuning = () => {
                 string path = null;

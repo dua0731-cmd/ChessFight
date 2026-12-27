@@ -49,6 +49,9 @@ namespace ChessFight.BotPlay
             public void Leave(ulong id) { if (runner != null) runner.HostLeave(id); }
             public void Respawned(ulong id) { if (runner != null) runner.HostRespawned(id); }
             public bool WantsBack(ulong id) => runner != null && runner.hostById.TryGetValue(id, out var b) && runner.WantsBack(b);
+            public bool Loops(ulong id) => runner != null && runner.hostById.TryGetValue(id, out var b) && b.Loops && b.RespawnTime < 0f;
+            public int MovesOn(ulong id, int checkpoint, bool asked) =>
+                runner != null && runner.hostById.TryGetValue(id, out var b) ? runner.MovesOn(b, checkpoint, asked) : int.MinValue;
             public void SentBack(ulong id)
             {
                 if (runner == null || !runner.hostById.TryGetValue(id, out var b)) return;
