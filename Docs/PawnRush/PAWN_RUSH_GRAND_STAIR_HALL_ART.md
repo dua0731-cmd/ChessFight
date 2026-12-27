@@ -1,5 +1,7 @@
 # 대계단 현관홀(2-1) 아트 — 이어서 작업하는 사람을 위한 안내
 
+> **R1197(12-27)부터 게임에 보이는 홀의 그림은 [PAWN_RUSH_GRAND_STAIR_HALL_LOOK3](PAWN_RUSH_GRAND_STAIR_HALL_LOOK3.md)의 것이다.** 이 문서의 움직이지 않는 그림(벽 · 바닥 · 계단 · 석상 · 천장)은 지우지 않고 꺼 두었다. 움직이는 것(굴림대, 샹들리에, 해머, 기사, 발판, 바람)은 여전히 여기에 적힌 대로다.
+
 > main R309(2026-11-05). 승규 님이 `seoungtest` 브랜치의 시험 씬(구역 H)에서 만든 대계단 현관홀 아트를 "여기서 작업은 끝났어 … 다른 사람이 이어서 작업 할 수 있게 main에다가 넣어"로 main에 옮겼다. 블록아웃(길·충돌·장애물 판정)은 [PAWN_RUSH_SECTIONS](PAWN_RUSH_SECTIONS.md)·[기획 v0.3](PAWN_RUSH_GRAND_STAIR_HALL_DESIGN_v0.3.md)이 그대로 맞고, 이 문서는 그 위에 입힌 **그림(모델 · 재질 · 효과)**만 다룬다.
 >
 > **번호 주의:** 코드 주석의 R308 ~ R413은 `seoungtest`의 번호다(main의 R308 · R309와 다름). 요청 하나하나의 원문 · 결과는 `seoungtest`의 `HANDOFF.md` 머리글과 `Docs/Project/REQUIREMENTS.md`에 있다.
