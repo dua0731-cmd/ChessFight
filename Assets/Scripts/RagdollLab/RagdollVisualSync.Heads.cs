@@ -19,23 +19,25 @@ namespace ChessFight.RagdollLab
         Vector2 asked, askedNow;     // and from one that holds it, who asks for it
         Vector3 askedFrom = Vector3.forward;   // along the floor to that one
         int askedAt = -9;            // the frame of that
+        bool askedSoon;              // it is right in front of that one's own: twice as fast
 
         Quaternion Away(Vector2 by, Vector3 from) =>
             Quaternion.AngleAxis(by.y, Vector3.up) * Quaternion.AngleAxis(-by.x * (pawn.Piece == PieceKind.Rook ? RookBack : 1f), Vector3.Cross(Vector3.up, from));
 
         /// <summary>One that holds this one asks for its head to be turned so far from it, this frame.</summary>
-        void AskAway(Vector2 by, Vector3 from)
+        void AskAway(Vector2 by, Vector3 from, bool soon)
         {
             if (askedAt == Time.frameCount && by.sqrMagnitude <= asked.sqrMagnitude) return;   // (two hold it: the one that needs more)
             asked = by;
             askedFrom = from;
             askedAt = Time.frameCount;
+            askedSoon = soon;
         }
 
         /// <summary>After it is posed: its head as the one that holds it needs it.</summary>
         void DrawAsked()
         {
-            askedNow = Vector2.MoveTowards(askedNow, Time.frameCount - askedAt <= 1 ? asked : Vector2.zero, AwayRate * Time.deltaTime);
+            askedNow = Vector2.MoveTowards(askedNow, Time.frameCount - askedAt <= 1 ? asked : Vector2.zero, (askedSoon ? 2f : 1f) * AwayRate * Time.deltaTime);
             if (askedNow == Vector2.zero) return;
             Quaternion by = Away(askedNow, askedFrom);
             if (wasAt == null) { wasAt = new Vector3[entries.Length]; wasTurned = new Quaternion[entries.Length]; }
@@ -71,7 +73,7 @@ namespace ChessFight.RagdollLab
             Slice();
             body.Neck(out Vector3 other, out _);
             body.TakeHead(other, Quaternion.Inverse(body.Away(body.askedNow, body.askedFrom)));
-            askFor = grips[lead].spot >= 0 && body.spots.head[grips[lead].spot] ? Vector2.zero : body.BestAway(this, other, -toward, askFor);
+            askFor = !rises && grips[lead].spot >= 0 && body.spots.head[grips[lead].spot] ? Vector2.zero : body.BestAway(this, other, -toward, askFor);
         }
 
         Vector2 askFor;   // what this one asks of the one it holds
