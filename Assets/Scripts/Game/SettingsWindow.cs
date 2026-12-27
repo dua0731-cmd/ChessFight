@@ -224,7 +224,7 @@ namespace ChessFight.Game
 
         static Item[] VoiceItems(out string note)
         {
-            note = VoiceLevel == null ? "Steam 연결 시 사용 가능" : "파티와 팀에서 Steam 음성 사용";
+            note = VoiceLevel == null ? "Steam 연결 시 사용 가능" : "파티와 경기에서 Steam 음성 사용";
             return new Item[]
             {
                 Switch("vcon", "음성 채팅", true, "음성 채팅을 켜거나 끕니다."),
@@ -233,6 +233,20 @@ namespace ChessFight.Game
                        "경기가 시작되면 팀 음성 채팅에 자동으로 연결됩니다. 대화 대상은 경기 중 Tab 키로 바꿀 수 있습니다."),
             };
         }
+
+        // R1193 (user 12-26: "1번이랑 3번 둘 다 보고 싶어 … 이 기능도 설정에서 변경할 수 있게 해야 해").
+        static Item[] PieceVoiceItems() => new Item[]
+        {
+            Switch("vcall", "전체 음성 채팅", true,
+                   "경기 중인 모두와 이야기합니다. 상대편에게는 내 목소리가 기물 목소리로 바뀌어 들리고, 파티와 팀에게는 원래 목소리로 들립니다."),
+            Pick("vcpiece", "기물 목소리", new[] { "감정 옹알이", "체스 톡톡" }, 0,
+                 "다른 플레이어의 기물이 내는 목소리를 선택합니다. 내 화면에서만 바뀝니다."),
+            Pick("vcfar", "기물 목소리가 들리는 거리", new[] { "가까이", "보통", "어디서나" }, 1,
+                 "다른 플레이어의 기물 목소리가 얼마나 멀리서도 들릴지 선택합니다. \"가까이\"는 곁에 있는 기물만 들리고, \"보통\"은 멀수록 작게, \"어디서나\"는 모두 같은 크기로 들립니다."),
+            Switch("vcmates", "우리 편도 기물 목소리로 듣기", false, "켜면 파티와 팀의 목소리도 기물 목소리로 들립니다."),
+            Switch("bubbles", "말풍선", true,
+                   "말한 내용을 기물 머리 위에 말풍선으로 표시합니다. 욕은 체스 기물 그림으로 가려집니다. 끄면 내가 한 말도 글자로 보내지 않습니다."),
+        };
 
         static Item[] TalkItems() => new Item[]
         {
@@ -253,6 +267,10 @@ namespace ChessFight.Game
                 Label = "마이크 테스트",
                 Desc = "마이크 입력을 확인합니다. \"들어 보기\"를 누르면 내 목소리를 들어 볼 수 있습니다.",
             },
+            Pick("vcecho", "들어 보기 목소리", new[] { "기물 목소리", "원래 목소리" }, 0,
+                 "\"들어 보기\"를 눌렀을 때 내 목소리를 어떤 소리로 들을지 선택합니다."),
+            ShownWhen(Pick("vcechokind", "들어 볼 기물", new[] { "폰", "나이트", "비숍", "룩", "퀸", "킹" }, 0,
+                           "\"들어 보기\"에서 내 목소리를 낼 기물을 선택합니다.", drop: true, indent: true), () => GameSettings.EchoPiece),
         };
 
         const string VoicePage = "음성 채팅";
@@ -384,10 +402,13 @@ namespace ChessFight.Game
                     new Page { Name = VoicePage, Sections = new[]
                     {
                         new Section { Title = "음성 채팅", Note = voiceNote, Items = voiceItems },
+                        new Section { Title = "전체 음성 채팅", Items = PieceVoiceItems() },
                         new Section { Title = "말하는 방식", Items = TalkItems() },
                         // R786: the others' voice volume is on the 볼륨 page only (it was on both, one value).
                         new Section { Title = "볼륨", Items = new Item[]
                         {
+                            Switch("micauto", "마이크 볼륨 자동 맞춤", true,
+                                   "마이크마다 다른 소리 크기를 비슷하게 맞춰 다른 플레이어에게 전달합니다. 마이크 소리가 작은 사람의 목소리도 끊기지 않고 들립니다."),
                             Number("micgain", "마이크 볼륨", 0f, 2f, .05f, 1f, v => Mathf.RoundToInt(v * 100).ToString(),
                                    "다른 플레이어에게 전달되는 내 목소리 볼륨을 조절합니다."),
                         } },
