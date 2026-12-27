@@ -286,7 +286,8 @@ namespace ChessFight.Game
             if (b.Text == "") { b.Width = size * 1.9f; b.Height = size * 1.15f; return; }
             run.Clear();
             foreach (char c in text) if (SpeechFilter.Pieces.IndexOf(c) < 0) run.Append(c);
-            b.Font = RuntimePanels.DisplayFont != null && DisplayGlyphs.Covers(run.ToString()) ? RuntimePanels.DisplayFont : RuntimePanels.KoreanFont;
+            string letters = run.ToString();
+            b.Font = RuntimePanels.DisplayFont != null && DisplayGlyphs.Covers(letters) ? RuntimePanels.DisplayFont : RuntimePanels.BodyFor(letters);
             lettering.font = b.Font;
             lettering.fontStyle = b.Font == RuntimePanels.DisplayFont ? FontStyle.Normal : FontStyle.Bold;
             lettering.fontSize = size;
@@ -378,13 +379,22 @@ namespace ChessFight.Game
 
         // ---------- shapes ----------
 
-        // Behind a loading screen, one a call: the next of the shapes, drawn a point at a time. False when none is left.
+        // Behind a loading screen, one a call: the next of the shapes, drawn a point at a time, then the fonts (the file of
+        // one is opened at its first letter: 0.2 s for the Chinese one, in the middle of a match). False when none is left.
         public bool Warm()
         {
             if (tail == null) { Tail(); return true; }
             for (int i = 0; i < signs.Length; i++) if (signs[i] == null) { Sign(i); return true; }
-            return false;
+            if (warmed == First.Length) return false;
+            string letter = First[warmed++];
+            var font = RuntimePanels.DisplayFont != null && DisplayGlyphs.Covers(letter) ? RuntimePanels.DisplayFont : RuntimePanels.BodyFor(letter);
+            font.RequestCharactersInTexture(letter, 30, font == RuntimePanels.DisplayFont ? FontStyle.Normal : FontStyle.Bold);
+            return true;
         }
+
+        // One the display font has, one only the body font has, a Russian and a Chinese one.
+        static readonly string[] First = { "가", "뷁", "Я", "谁" };
+        static int warmed;
 
         static Texture2D Tail()
         {
