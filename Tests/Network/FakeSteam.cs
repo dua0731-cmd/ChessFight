@@ -123,6 +123,9 @@ namespace Steamworks
         public static Dictionary<ulong,List<ulong>> SearchResults=new Dictionary<ulong,List<ulong>>();
         public static Dictionary<string,string> Filters=new Dictionary<string,string>();
         public static int RequiredSlots;
+        // R1223: a near value sorts a search's answer and leaves nothing out; friendships (user, friend).
+        public static List<(string key,int value)> Nears=new List<(string,int)>();
+        public static readonly HashSet<(ulong user,ulong friend)> Friends=new HashSet<(ulong,ulong)>();
         // Relay-network ping locations per user and estimated pings between them (host election).
         public static Dictionary<ulong,string> PingLocations=new Dictionary<ulong,string>();
         public static Dictionary<(string,string),int> Pings=new Dictionary<(string,string),int>();
@@ -156,7 +159,7 @@ namespace Steamworks
         public static int Ice(ulong user)=>ice.TryGetValue(user,out int v)?v:-1;
         public static int IceSets; public static bool IceRefused;
         public static bool SetIce(int value) {if(IceRefused)return false;ice[User]=value;IceSets++;return true;}
-        public static void Reset() {DoorCalls=0;Limited.Clear();Failing.Clear();Silent.Clear();JoinCount.Clear();Held.Clear();Listing=null;Stands=null;UnityEngine.Random.Whole=null;UnityEngine.Random.Real=null;ice.Clear();IceSets=0;IceRefused=false;Lobbies.Clear();Presence.Clear();Handlers.Clear();Results.Clear();Pending.Clear();Denied.Clear();PingLocations.Clear();Pings.Clear();OwnerChanges.Clear();LoggedOff.Clear();Unseen.Clear();OpenLists.Clear();Superseded.Clear();FakeVoice.Reset();SupersededSearches=0;OwnerDelay=0;DataDelay=0;CreateFails=0;nextLobby=1000;nextCall=0;UnityEngine.Time.realtimeSinceStartup=0;Wrote=null;}
+        public static void Reset() {Nears.Clear();Friends.Clear();DoorCalls=0;Limited.Clear();Failing.Clear();Silent.Clear();JoinCount.Clear();Held.Clear();Listing=null;Stands=null;UnityEngine.Random.Whole=null;UnityEngine.Random.Real=null;ice.Clear();IceSets=0;IceRefused=false;Lobbies.Clear();Presence.Clear();Handlers.Clear();Results.Clear();Pending.Clear();Denied.Clear();PingLocations.Clear();Pings.Clear();OwnerChanges.Clear();LoggedOff.Clear();Unseen.Clear();OpenLists.Clear();Superseded.Clear();FakeVoice.Reset();SupersededSearches=0;OwnerDelay=0;DataDelay=0;CreateFails=0;nextLobby=1000;nextCall=0;UnityEngine.Time.realtimeSinceStartup=0;Wrote=null;}
         // A game that dies without leaving: Steam drops the user from every lobby
         // and hands an owned lobby to the next member, and nothing of it runs again.
         public static void Crash(ulong user)
@@ -230,6 +233,8 @@ namespace Steamworks
         public static bool RequestUserInformation(CSteamID id, bool nameOnly) => false;
         public static string GetFriendPersonaName(CSteamID id)=>"Player "+id.m_SteamID;
         public static void ActivateGameOverlayInviteDialog(CSteamID id){}
+        // R1223: who is whose friend (user, friend): the public room list marks a room with one in it.
+        public static bool HasFriend(CSteamID id,EFriendFlags flags)=>FakeSteam.Friends.Contains((FakeSteam.User,id.m_SteamID));
         // The session tests never exercise the friend list; these keep it compiling.
         public static int GetFriendCount(EFriendFlags flags)=>0;
         public static CSteamID GetFriendByIndex(int index,EFriendFlags flags)=>new CSteamID(0);
@@ -284,6 +289,9 @@ namespace Steamworks
         public static void SetLobbyMemberData(CSteamID id,string key,string value) {var l=FakeSteam.Get(id);if(l!=null)l.MemberData[(FakeSteam.User,key)]=value;}
         public static bool InviteUserToLobby(CSteamID lobby,CSteamID invitee)
         {ulong from=FakeSteam.User;FakeSteam.Enqueue(invitee.m_SteamID,()=>FakeSteam.Raise(invitee.m_SteamID,new LobbyInvite_t{m_ulSteamIDUser=from,m_ulSteamIDLobby=lobby.m_SteamID}));return true;}
+        // R1223: a room put on the public list and taken off it again; the owner's only.
+        public static bool SetLobbyType(CSteamID id,ELobbyType type) {var l=FakeSteam.Get(id);if(l==null||l.Owner!=FakeSteam.User)return false;l.Type=type;return true;}
+        public static bool SetLobbyMemberLimit(CSteamID id,int limit) {var l=FakeSteam.Get(id);if(l==null||l.Owner!=FakeSteam.User)return false;l.Limit=limit;return true;}
         public static bool SetLobbyJoinable(CSteamID id,bool value) {FakeSteam.DoorCalls++;var l=FakeSteam.Get(id);if(l==null||l.Owner!=FakeSteam.User)return false;l.Joinable=value;return true;}
         // R538: a lobby's data for someone who is not in it. The answer comes as a callback on that user's next
         // dispatch: success while the lobby exists (GetLobbyData then reads it), failure once it is gone.
@@ -321,15 +329,17 @@ namespace Steamworks
         }
         public static void LeaveLobby(CSteamID id) {var l=FakeSteam.Get(id);if(l==null)return;l.Members.Remove(FakeSteam.User);if(l.Owner==FakeSteam.User)l.Owner=l.Members.FirstOrDefault();if(l.Members.Count==0)FakeSteam.Lobbies.Remove(l.Id);}
         public static void AddRequestLobbyListStringFilter(string key,string value,ELobbyComparison comparison)=>FakeSteam.Filters[key]=value;
+        public static void AddRequestLobbyListNearValueFilter(string key,int value)=>FakeSteam.Nears.Add((key,value));
         public static void AddRequestLobbyListFilterSlotsAvailable(int n)=>FakeSteam.RequiredSlots=n;
         public static void AddRequestLobbyListDistanceFilter(ELobbyDistanceFilter f){}
         public static void AddRequestLobbyListResultCountFilter(int n){}
         public static SteamAPICall_t RequestLobbyList()
         {
             FakeSteam.Listing?.Invoke(FakeSteam.User,FakeSteam.Filters);
-            FakeSteam.SearchResults[FakeSteam.User]=FakeSteam.Lobbies.Values.Where(l=>(l.Type==ELobbyType.k_ELobbyTypePublic||l.Type==ELobbyType.k_ELobbyTypeInvisible)&&(l.Stale||l.Joinable&&l.Limit-l.Members.Count>=FakeSteam.RequiredSlots)&&FakeSteam.Filters.All(f=>l.Data.TryGetValue(f.Key,out var v)&&v==f.Value)).Select(l=>l.Id).ToList();
+            FakeSteam.SearchResults[FakeSteam.User]=FakeSteam.Lobbies.Values.Where(l=>(l.Type==ELobbyType.k_ELobbyTypePublic||l.Type==ELobbyType.k_ELobbyTypeInvisible)&&(l.Stale||l.Joinable&&l.Limit-l.Members.Count>=Math.Max(1,FakeSteam.RequiredSlots))&&FakeSteam.Filters.All(f=>l.Data.TryGetValue(f.Key,out var v)&&v==f.Value))
+                .OrderBy(l=>FakeSteam.Nears.Sum(n=>l.Data.TryGetValue(n.key,out var v)&&int.TryParse(v,out int at)?Math.Abs(at-n.value):1000000)).Select(l=>l.Id).ToList();
             // Steam's filters last for one search.
-            FakeSteam.Filters.Clear();FakeSteam.RequiredSlots=0;
+            FakeSteam.Filters.Clear();FakeSteam.Nears.Clear();FakeSteam.RequiredSlots=0;
             var call=FakeSteam.Result(new LobbyMatchList_t{m_nLobbiesMatching=(uint)FakeSteam.SearchResults[FakeSteam.User].Count});
             // R918: one search at a time - this one cancels the user's search still on its way.
             if(FakeSteam.OpenLists.TryGetValue(FakeSteam.User,out int open)){FakeSteam.Superseded.Add(open);FakeSteam.SupersededSearches++;}

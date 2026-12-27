@@ -465,7 +465,10 @@ namespace ChessFight.Network
         // v122 (R1214, 2026-12-28; v120 and v121 are develop's): the manager of a room a player made changes its mode and size
         //      while it waits (room data "mode", "size"; asks "mode", "size"). An older PC keeps the entrance screen of the
         //      mode it came in with, and an older host answers neither ask.
-        public const string Protocol = "chessfight.dua0731.network.v122";
+        // v123 (R1223, 2026-12-28): the public room list. A room a player made can stand on it (room data "listed", "title", "count",
+        //      "boss", "busy", "at", "beat" while it waits; the ask "list"), its door stays open while its match runs, and bots
+        //      give their seats to people who come in: an older host taking such a room over would shut it and turn them away.
+        public const string Protocol = "chessfight.dua0731.network.v123";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
         public const uint DevAppId = 480;
@@ -571,7 +574,8 @@ namespace ChessFight.Network
                 if (Match == 0 || Started) return 0;
                 // R533: the host counts them and tells the room ("seating"), so a manager on another PC sees them too.
                 if (!HoldsBooks) return ParseInt(Data(Match, "seating"));
-                if (reservations.Count >= 2 * reservations.Size) return 0;
+                // (R1223: a public room's bots make room for them.)
+                if (reservations.Count - (RoomListed ? reservations.Bots : 0) >= 2 * reservations.Size) return 0;
                 float now = Time.realtimeSinceStartup;
                 return unseatedSince.Values.Count(since => now - since < JoinGrace);
             }
@@ -816,8 +820,9 @@ namespace ChessFight.Network
             int placed = members.Count(id => reservations.Find(id) != null || spectators.Contains(id));
             if (placed == members.Length) return true;
             if (placed > 0) return false;
+            // R1223: nobody who comes into a public room is put among the spectators; its bots make room.
             int free = 2 * reservations.Size - reservations.Used(0) - reservations.Used(1) + SpectatorSeats - spectators.Count;
-            if (members.Length > free) return false;
+            if (RoomListed ? !reservations.GiveWay(members.Length) : members.Length > free) return false;
             var present = PresentNow();
             foreach (ulong id in members)
             {
@@ -1457,7 +1462,8 @@ namespace ChessFight.Network
         // The way this PC came in says it (CameIn), and nothing from before: a room the party made and has left can be opened
         // to random matching by whoever stayed in it. Not kept when the game closes: coming back after a crash (Rejoin) is
         // over relays, and the match is the same.
-        bool InOwnRoom => privateRoom && Match != 0 && Match == ownRoom;
+        // R1223: nor a room that stands on the public list, or has: strangers come into it (SteamSession.Rooms.cs).
+        bool InOwnRoom => privateRoom && Match != 0 && Match == ownRoom && !OpenedToAll;
         ulong ownRoom;
         // Into `Match`: a leader made it or had its number (`own`), or found it by a search; a member goes by its leader's word
         // (CallParty); back in a match, it is as it was.
@@ -1484,7 +1490,8 @@ namespace ChessFight.Network
         // room a player made takes 12 + SpectatorSeats. Read up to 12 only, the 13th to 16th of such a room were nobody
         // to the host: their seat requests went unheard (OnChat) and their spectators' seats were taken back for being
         // away (KeepSpectators), so they waited 28 s and were turned out.
-        const int MaxRoomMembers = 12 + SpectatorSeats;
+        // R1223: a public room lets a few more in than it has seats (PublicRooms.MemberLimit).
+        const int MaxRoomMembers = PublicRooms.MemberLimit;
         static HashSet<ulong> Members(ulong lobby)
         {
             var ids = new HashSet<ulong>();
@@ -1747,7 +1754,11 @@ namespace ChessFight.Network
                 callbacks.Add(Callback<LobbyInvite_t>.Create(c => ReceiveInvite(c.m_ulSteamIDUser, c.m_ulSteamIDLobby)));
                 // R538: Steam's word on the match this player may come back to (RequestLobbyData): gone, or still there.
                 callbacks.Add(Callback<LobbyDataUpdate_t>.Create(c =>
-                { if (c.m_ulSteamIDLobby == rejoinMatch && c.m_ulSteamIDMember == c.m_ulSteamIDLobby) rejoinGone = c.m_bSuccess == 0; }));
+                {
+                    if (c.m_ulSteamIDMember != c.m_ulSteamIDLobby) return;
+                    if (c.m_ulSteamIDLobby == rejoinMatch) rejoinGone = c.m_bSuccess == 0;
+                    HeardOf(c.m_ulSteamIDLobby, c.m_bSuccess != 0);   // R1223: and on the room of a booking
+                }));
                 // "Join game" on a friend in the Steam friends list, while we are running.
                 callbacks.Add(Callback<GameRichPresenceJoinRequested_t>.Create(c =>
                 { ulong target = ParseConnect(c.m_rgchConnect); if (target != 0 && target != Party) JoinParty(target); }));
@@ -1844,6 +1855,7 @@ namespace ChessFight.Network
             else if (Party != 0) { partyRetryAt = -1; partyRetryWait = PartyRetryFirst; }
             PollParty();
             if (Match != 0) PollMatch(now);
+            StepWay();        // (R1223, SteamSession.Rooms.cs)
             NoteStart(now);   // (R1197: Player.log)
             TrackRejoin(now);
             PublishNick();
@@ -1853,7 +1865,8 @@ namespace ChessFight.Network
             FollowChat();
             UpdatePresence();
             StepRematch(now);   // R1157: the result's 다시 매칭, once this PC (and its party) is out of the match
-            if (Searching && Match == 0 && !pending && now >= nextSearch) SearchOn(now);   // (R1197: Search, or a rest from joining)
+            if (Searching && Match == 0 && !pending && now >= nextSearch)
+            { if (way == Way.Quick) StepQuick(now); else SearchOn(now); }   // (R1197: Search, or a rest from joining)
             // A party seated in a waiting room periodically tries an older room. This
             // converges simultaneous room creation without dismantling occupied rooms.
             // R503 [7]: not a room the party came to by its number: it asked for that one.
@@ -1876,6 +1889,10 @@ namespace ChessFight.Network
             // {2,2 | 3} and {6} for ten minutes: two 6 대 6 matches' worth - because gathering only ever goes one way.
             else if (now > staleAt && !JoinsRest && !pending && MayMoveParty && RoomSettled && people > queuedMembers.Length && people < 2 * RoomSize)
             { staleAt = now + StaleAfter + UnityEngine.Random.Range(0f, StaleSpread); mergeAt = now + 8; Search(true, true); }
+            // R1223: the public rooms: a booking, a room 빠른 입장 opened, the list on the screen.
+            StepBooking(now);
+            StepGather(now);
+            StepBrowse(now);
             // R918: the practice yard's own room (the waiting room), after the match's: its search waits for the match's.
             PollYard(now);
         }
@@ -1909,7 +1926,10 @@ namespace ChessFight.Network
             string room = RoomWord(match); calling = room + " 만들기"; asking = Asked.Make; float asked = calledAt = Counted(makeTimes); if (match) matchingRooms++;
             string why = JoinsRest ? Resting : "찾은 방이 없음";
             var call = CallResult<LobbyCreated_t>.Create(); calls.Add(call);
-            call.Set(SteamMatchmaking.CreateLobby(match && !privateRoom ? ELobbyType.k_ELobbyTypePublic : ELobbyType.k_ELobbyTypePrivate, match ? (privateRoom ? 12 + SpectatorSeats : 12) : 6), (c, failed) =>
+            // R1223: a room for the public list is one that searches find and friends do not see (SteamSession.Rooms.cs).
+            bool listed = match && privateRoom && madeListed;
+            var type = match && !privateRoom ? ELobbyType.k_ELobbyTypePublic : listed ? ELobbyType.k_ELobbyTypeInvisible : ELobbyType.k_ELobbyTypePrivate;
+            call.Set(SteamMatchmaking.CreateLobby(type, !match ? 6 : listed ? PublicRooms.MemberLimit : privateRoom ? 12 + SpectatorSeats : 12), (c, failed) =>
             {
                 calls.Remove(call); call.Dispose();
                 if (!disposed) AnsweredMake(room, failed, c.m_eResult, asked);
@@ -1954,11 +1974,16 @@ namespace ChessFight.Network
                     // back only its own players who left (R538, Starters).
                     // R693: when the room was made, for the start a public room gives itself (QuickStartDue).
                     Set(Match, "born", ((long)ServerNow()).ToString(CultureInfo.InvariantCulture));
-                    Set(Match, "private", privateRoom ? "1" : "0"); Set(Match, "open", "1"); PublishRoster();
+                    Set(Match, "private", privateRoom ? "1" : "0"); Set(Match, "open", "1");
+                    if (privateRoom && madeTitle != "") Set(Match, "title", madeTitle);   // R1223
+                    if (listed) Set(Match, "listed", "1");
+                    PublishRoster();
                     if (MatchFixes.SplitRooms && !privateRoom) Set(Match, "part", RandomPart());   // R1197 (Search)
                     CameIn(privateRoom);
                     CallParty(); mergeAt = Time.realtimeSinceStartup + 6;
-                    Diagnose(privateRoom ? "비공개 방을 만듦" : $"대기실을 만듦({why})");
+                    PublishListing(Time.realtimeSinceStartup);
+                    if (way == Way.Quick) OpenedQuickRoom();
+                    Diagnose(listed ? "공개방을 만듦" : privateRoom ? "비공개 방을 만듦" : $"대기실을 만듦({why})");
                     SessionChanged?.Invoke();
                 }
             });
@@ -2203,6 +2228,7 @@ namespace ChessFight.Network
                 // R1183: random matching asks for rooms that are not private (Search). One that calls itself private once this PC
                 // is in it was changed on purpose: the party would play it by its maker's rules and course (RoomRules, RoomCourse).
                 if (problem == null && !party && IsLeader && Searching && !privateRoom && Data(lobby, "private") == "1") problem = "매칭으로 찾은 방이 방 생성 방으로 바뀌어 있음";
+                if (problem == null && !party) problem = NotForUs(lobby);   // R1223: a room of the public list that has started, or left the list
                 if (problem != null)
                 {
                     Diagnose($"{(party ? "파티" : "방")} {lobby}에 못 들어감: {problem}");
@@ -2225,6 +2251,7 @@ namespace ChessFight.Network
                     // The old party is already left; a fresh solo party keeps the
                     // player usable, and the reason survives its creation.
                     else if (party) { Error = carriedError = problem; CreateParty(); }
+                    else if (TurnedAway(lobby, problem, limited)) { }   // R1223: 빠른 입장 tries the next room, a booking goes on
                     else if (!success && !failed && c.m_EChatRoomEnterResponse == (uint)EChatRoomEnterResponse.k_EChatRoomEnterResponseFull && FollowAgain(lobby)) { }
                     else if (limited && FollowAgain(lobby)) followRetryAt += RestFollow;   // R1197
                     else Fail(problem);
@@ -2260,7 +2287,7 @@ namespace ChessFight.Network
                     admitted = seenRoster = false; Started = false; privateRoom = Data(Match, "private") == "1";
                     if (MatchFixes.MendHoles) Error = "";   // (what a member's last try failed of: it sits with its party again)
                     CameIn(rejoining ? Match == ownRoom : IsLeader && Searching ? joinedByNumber : ParseId(Data(Party, "own")) == Match);
-                    deadline = Time.realtimeSinceStartup + 28; nextRequest = 0;
+                    deadline = Time.realtimeSinceStartup + (way == Way.Quick ? 8 : 28); nextRequest = 0;   // (R1223: 빠른 입장 has other rooms to go to)
                     answerBy = Time.realtimeSinceStartup + AnswerWait;
                     // R1138: a waiting room's record can still name this PC its host: it left the room a moment ago and what it
                     // wrote on its way out was lost, or is on its way. It takes the role as one that is handed it does
@@ -2290,6 +2317,7 @@ namespace ChessFight.Network
         {
             if (!Online || !IsLeader || Busy) return;
             madeRoomSize = privateTest ? roomSize : 0;
+            madeTitle = privateTest ? nextTitle : ""; madeListed = privateTest && nextListed;   // (R1223, MakeRoom)
             if (CanRejoin) { Error = Loc.T(RejoinFirstMessage); return; }
             if (PartyStillPlaying) { Error = Loc.T(PartyPlayingMessage); return; }
             if (!privateTest && BotsBlockPublicMatch)
@@ -2717,6 +2745,7 @@ namespace ChessFight.Network
                             return;
                         }
                         PublishRoster();
+                        PublishListing(now);   // (R1223, SteamSession.Rooms.cs)
                         // R644: the room keeps the reservations and the order of succession current, so whoever
                         // takes a waiting room over from a host that died starts from them.
                         PublishReservations(false);
@@ -2750,7 +2779,7 @@ namespace ChessFight.Network
                     // is weighed afresh once it is heard).
                     foreach (ulong id in livePeerSilence.Keys.Where(id => !present.Contains(id)).ToList()) livePeerSilence.Remove(id);
                     // Only the room's owner can write the seats (HOST.md). R504: the match's end first, if it came first.
-                    if (Owner(Match) == Self) { WriteEnded(); PublishSeats(); KeepManager(present); Beat(now); }
+                    if (Owner(Match) == Self) { WriteEnded(); PublishSeats(); KeepManager(present); Beat(now); PublishListing(now); }
                     // R697: a spectator that left the match is struck from the room's list.
                     if (Owner(Match) == Self)
                     {
@@ -3576,7 +3605,9 @@ namespace ChessFight.Network
             SetChanged("open", "0");
             var watching = SpectatorIds(Match);
             bool watcherAway = WatcherIds(Match).Any(id => !watching.Contains(id));
-            int door = (away0 + away1 > 0 || watcherAway) && !MatchEnded ? 1 : 0;
+            // R1223: a room of the public list keeps it open: Steam leaves a lobby nobody may join out of every search. Who comes
+            // to take a seat now is turned away all the same (SeatLate).
+            int door = (away0 + away1 > 0 || watcherAway) && !MatchEnded || RoomListed ? 1 : 0;
             if (joinable != door) { SteamMatchmaking.SetLobbyJoinable(Id(Match), door == 1); joinable = door; }
         }
         void SetChanged(string key, string value) { if (Data(Match, key) != value) Set(Match, key, value); }
@@ -3653,6 +3684,7 @@ namespace ChessFight.Network
         // by every public host, searched again for ever, or made a public room of its own with the bots in it.
         void RetryAdmission(string message, string alone = null)
         {
+            if (TurnedAway(Match, alone ?? message)) return;   // R1223
             if (IsLeader && Searching && !privateRoom && !joinedByNumber)
             {
                 if (Match != 0) avoidRooms[Match] = Time.realtimeSinceStartup + AvoidRoomFor;
@@ -3846,7 +3878,9 @@ namespace ChessFight.Network
                 }
             }
             // R694: a room a player made takes a party apart rather than turn it away, and past twelve as spectators.
-            return reservations.Reserve(sender, request.party, request.ticket, request.members, now, out _) || (privateRoom && SeatApart(sender, request, now));
+            // R1223: in a public room bots give way to it (SteamSession.Rooms.cs).
+            return (RoomListed ? reservations.ReserveOverBots(sender, request.party, request.ticket, request.members, now, out _)
+                               : reservations.Reserve(sender, request.party, request.ticket, request.members, now, out _)) || (privateRoom && SeatApart(sender, request, now));
         }
         void PublishRoster()
         {
@@ -4066,7 +4100,7 @@ namespace ChessFight.Network
             // The same thing asked again while it is on its way (a second click) only keeps it going; a bot more is
             // one more each time.
             // R694: a seat asked for again replaces the one on its way.
-            if (op == "seat" || op == "move" || op == "rules" || op == "course" || op == "mode" || op == "size" || op == "bottype" || op == "botlevel") asks.RemoveAll(a => a.Op == op && a.Target == target);
+            if (op == "seat" || op == "move" || op == "rules" || op == "course" || op == "mode" || op == "size" || op == "list" || op == "bottype" || op == "botlevel") asks.RemoveAll(a => a.Op == op && a.Target == target);
             bool once = op == "start" || op == "give" || op == "kick" || op == "fill" || op == "clearbots";
             var same = once ? asks.Find(a => a.Op == op && a.Target == target) : null;
             if (same != null) { same.Until = until; return; }
@@ -4080,7 +4114,7 @@ namespace ChessFight.Network
             // R694: a player's own seat is anyone's to ask; the rest is the manager's.
             if (!IsManager) asks.RemoveAll(a => a.Op != "seat");
             if (asks.Count == 0) return;
-            asks.RemoveAll(a => (a.Op == "mode" && MatchMode?.Key == GameModes.RoomModes[a.Team].Key) || (a.Op == "size" && RoomSize == a.Team));
+            asks.RemoveAll(a => (a.Op == "mode" && MatchMode?.Key == GameModes.RoomModes[a.Team].Key) || (a.Op == "size" && RoomSize == a.Team) || (a.Op == "list" && RoomListed == (a.Team == 1)));
             asks.RemoveAll(a => now > a.Until || (a.Op == "start" && !CanStartGame));
             foreach (var ask in asks)
             {
@@ -4113,6 +4147,7 @@ namespace ChessFight.Network
                 case "course": SetCourseNow(request.team); break;
                 case "mode": SetRoomModeNow(request.team); break;
                 case "size": SetRoomSizeNow(request.team); break;
+                case "list": SetListedNow(request.team == 1); break;   // R1223
                 case "bottype": SetBotPickNow((int)Math.Min(request.target, (ulong)int.MaxValue), false, request.team); break;
                 case "botlevel": SetBotPickNow((int)Math.Min(request.target, (ulong)int.MaxValue), true, request.team); break;
                 case "seat": SeatNow(sender, request.team); break;
@@ -4341,6 +4376,7 @@ namespace ChessFight.Network
         // have started in this very moment, and then the player goes into the match with its party (SteamSession.Leave.cs).
         public void Cancel()
         {
+            if (way == Way.Booking) DropBooking();   // R1223: called off on the way into the booked room
             string why = Started ? "경기에서 나감" : Match != 0 ? "대기실에서 나감(취소)" : "매칭 취소";
             if (!AskToLeave(why, null)) Cancel(why);
         }
@@ -4374,6 +4410,7 @@ namespace ChessFight.Network
             // party's route says.
             bool alone = Started;
             generation++; pending = false; Searching = false; joinedByNumber = false; candidates.Clear(); DropJoin();
+            way = Way.None; quickMade = 0; quickRooms.Clear();   // R1223
             if (IsLeader) { Set(Party, "route", "idle"); SteamMatchmaking.SetLobbyJoinable(Id(Party), true); }
             else if (Party != 0)
             {

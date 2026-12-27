@@ -11659,6 +11659,72 @@ public static class NetworkCoreTests
                 r = new TeamReservations(); var mixed = Ids(1, 3).Concat(BotIdentity.Fill(1, 2)).ToArray();
                 Check(r.Reserve(1, 101, "t1", mixed, 0, out _) && r.Resize(3, 4, 1, out out_) && out_.Count == 0 && r.Bots == 0 && r.Used(0) == 3, "a party's bots");
             });
+            // R1223 (dy 2026-12-26/28: "그냥 다른 온라인 게임들처럼 온라인 방들이 있고, 현재 진행 중인 것과 사람 모으고 있는 방들이 있고"): the public room list.
+            Test("R1223: a room's name is one plain line of twenty letters, whoever wrote it, and an emoji is never cut in half", () => {
+                Check(PublicRooms.CleanTitle(null) == "" && PublicRooms.CleanTitle("  \n\t ") == "" && PublicRooms.CleanTitle("  같이  하실 분\n빨리 ") == "같이 하실 분 빨리", "plain: " + PublicRooms.CleanTitle("  같이  하실 분\n빨리 "));
+                Check(PublicRooms.CleanTitle(new string('가', 30)) == new string('가', 20) && PublicRooms.CleanTitle(new string('가', 19) + "\U0001F600" + "나") == new string('가', 19), "the cut");
+                Check(PublicRooms.CleanTitle("시발 방") == ChatFilter.Mask("시발 방") && PublicRooms.CleanTitle("시발 방") != "시발 방" && !PublicRooms.CleanTitle("<b>굵게</b>").Contains("<"), "swear words or formatting"); });
+            Test("R1223: the seats a room tells of are read back as they were written, and nonsense is no room", () => {
+                var room = new PublicRoom();
+                Check(PublicRooms.ReadSeats(PublicRooms.SeatText(3, 1, 0, 5, 4), 5, room) && room.People0 == 3 && room.Bots0 == 1 && room.People1 == 0 && room.Bots1 == 5 && room.Watching == 4, "read back");
+                Check(room.People == 3 && room.Bots == 6 && room.Seats == 10 && room.Free == 7 && room.Fits(7) && !room.Fits(8) && room.FitsTogether(5) && !room.FitsTogether(6), "counted");
+                foreach (var bad in new[] { null, "", "1", "1,2,3,4", "1,2,3,4,5,6", "6,0,0,0,0", "3,3,0,0,0", "0,0,2,4,0", "-1,0,0,0,0", " 1,0,0,0,0", "1.0,0,0,0,0", "0,0,0,0,5", "99999999999,0,0,0,0", "2147483647,2147483647,0,0,0", "a,0,0,0,0" })
+                    Check(!PublicRooms.ReadSeats(bad, 5, room) && room.People0 == 3, "taken for a room: " + bad); });
+            Test("R1223: what a room offers: in while it gathers and has seats, its next match while it runs or is full, nothing when one was put out", () => {
+                Func<int, int, bool, PublicRoom> room = (a, b, playing) => new PublicRoom { Id = 7, Size = 5, People0 = a, People1 = b, Bots1 = 5 - b, Playing = playing };
+                Check(PublicRooms.Door(room(5, 4, false), 1, 0) == RoomDoor.Enter && PublicRooms.Door(room(5, 4, false), 2, 0) == RoomDoor.Book && PublicRooms.Door(room(5, 5, false), 1, 0) == RoomDoor.Book, "gathering");
+                Check(PublicRooms.Door(room(1, 0, true), 1, 0) == RoomDoor.Book && PublicRooms.Door(room(1, 0, true), 1, 7) == RoomDoor.Booked && PublicRooms.Door(room(1, 0, false), 1, 8) == RoomDoor.Enter, "running, booked");
+                var r = room(1, 0, false); r.PutOut = true; Check(PublicRooms.Door(r, 1, 7) == RoomDoor.PutOut, "put out"); r.Gone = true; Check(PublicRooms.Door(r, 1, 7) == RoomDoor.Gone, "gone"); });
+            Test("R1223: the list's order: gathering rooms by people, full ones, running ones by their time; equal ones by the connection, then the older", () => {
+                Func<ulong, int, int, bool, double, int, PublicRoom> room = (id, people, size, playing, seconds, ping) => new PublicRoom { Id = id, Size = size, People0 = Math.Min(size, people), People1 = Math.Max(0, people - size), Playing = playing, Seconds = seconds, Ping = ping };
+                var rows = new List<PublicRoom> { room(1, 8, 5, true, 60, 10), room(2, 3, 5, false, 0, 200), room(3, 6, 3, false, 0, 10), room(4, 7, 5, false, 0, 100), room(5, 2, 5, true, 300, 10), room(6, 3, 5, false, 0, 30), room(7, 3, 5, false, 0, 35), room(8, 3, 5, false, 0, -1) };
+                rows.Reverse(); rows.Sort(PublicRooms.Compare);
+                Check(string.Join(" ", rows.Select(r => r.Id)) == "4 6 7 2 8 3 5 1", "order: " + string.Join(" ", rows.Select(r => r.Id)));
+                foreach (var a in rows) foreach (var b in rows) { Check(Math.Sign(PublicRooms.Compare(a, b)) == -Math.Sign(PublicRooms.Compare(b, a)), "not one order"); foreach (var c in rows) Check(!(PublicRooms.Compare(a, b) < 0 && PublicRooms.Compare(b, c) < 0) || PublicRooms.Compare(a, c) < 0, "a circle"); } });
+            Test("R1223: 빠른 입장 knocks at the fullest room where the whole party sits on one side, never at a running, full or shut one", () => {
+                Func<ulong, int, int, PublicRoom> room = (id, a, b) => new PublicRoom { Id = id, Size = 5, People0 = a, People1 = b };
+                var running = room(9, 4, 4); running.Playing = true; var shut = room(8, 4, 4); shut.PutOut = true; var gone = room(7, 4, 4); gone.Gone = true;
+                var rooms = new[] { room(1, 1, 0), running, room(2, 5, 4), shut, gone, room(3, 4, 4), room(4, 4, 2), room(5, 5, 5) };
+                Check(string.Join(" ", PublicRooms.Quick(rooms, 1).Select(r => r.Id)) == "2 3 4 1", "alone: " + string.Join(" ", PublicRooms.Quick(rooms, 1).Select(r => r.Id)));
+                Check(string.Join(" ", PublicRooms.Quick(rooms, 3).Select(r => r.Id)) == "4 1" && string.Join(" ", PublicRooms.Quick(rooms, 5).Select(r => r.Id)) == "1", "a party");
+                Check(PublicRooms.Quick(new PublicRoom[0], 1).Count == 0, "an empty list"); });
+            Test("R1223: the rows stay in their places while they are read; what is gone is marked, what is new comes last; a new order from the top on asking", () => {
+                Func<ulong, int, string, PublicRoom> room = (id, people, mode) => new PublicRoom { Id = id, Size = 5, People0 = people, Mode = mode };
+                string pawns = GameModes.KingRush.Key, swords = GameModes.SwordFight.Key; var board = new RoomBoard();
+                board.Take(new[] { room(1, 1, pawns), room(2, 3, swords), room(3, 2, pawns), room(3, 5, pawns) }, true);
+                Check(string.Join(" ", board.Rows.Select(r => r.Id)) == "2 3 1" && board.Rows[1].People == 2, "sorted, each once");
+                board.Take(new[] { room(4, 5, pawns), room(1, 4, pawns), room(2, 3, swords) }, false);
+                Check(string.Join(" ", board.Rows.Select(r => r.Id + (r.Gone ? "x" : ""))) == "2 3x 1 4" && board.Rows[2].People == 4, "held: " + string.Join(" ", board.Rows.Select(r => r.Id + (r.Gone ? "x" : ""))));
+                Check(board.Count(null, false) == 3 && board.Count(GameModes.CardKey(pawns), false) == 2 && board.Count(null, true) == 0, "counts");
+                board.Take(new[] { room(3, 2, pawns) }, false); Check(board.Rows.Count == 4 && !board.Rows[1].Gone && board.Rows[0].Gone, "one came back");
+                board.Take(new[] { room(3, 2, pawns), room(1, 4, pawns) }, true); Check(string.Join(" ", board.Rows.Select(r => r.Id)) == "1 3", "a new order");
+                board.Take(Enumerable.Range(1, 19).Select(i => room((ulong)i, 1, i % 2 == 0 ? pawns : swords)), true); int page = 9;
+                Check(board.Page(null, ref page, out int pages).Count == 3 && pages == 3 && page == 2, "the last page"); page = 1;
+                Check(board.Page(GameModes.CardKey(pawns), ref page, out pages).Count == 1 && pages == 2 && page == 1, "a page under a filter"); page = -4; board.Clear();
+                Check(board.Page(null, ref page, out pages).Count == 0 && pages == 1 && page == 0, "an empty board"); });
+            Test("R1223: a bot gives its seat to a person: the side with fewer people first, no more go than must, and nobody is moved for a party that does not fit", () => {
+                TeamReservations.Group g;
+                // The manager alone with nine bots: nine people come, each to the side with fewer of them.
+                var r = new TeamReservations(); Reserve(r, 1, 1); r.ReserveBots(1, BotIdentity.Fill(1, 4), 0, 0, out _); r.ReserveBots(1, BotIdentity.Fill(1, 5, 5), 0, 1, out _);
+                int full = r.Size;
+                for (ulong id = 11; r.People(0) + r.People(1) < 2 * full; id++)
+                {
+                    int before = r.Bots, used = r.Used(0) + r.Used(1);
+                    Check(r.ReserveOverBots(id, 100 + id, "t" + id, new[] { id }, 0, out g) && r.Find(id) == g, "person " + id + " found no seat");
+                    Check(Math.Abs(r.People(0) - r.People(1)) <= 1 && r.Used(0) <= full && r.Used(1) <= full && r.Bots == (used == 2 * full ? before - 1 : before), "person " + id + ": " + r.People(0) + " to " + r.People(1) + ", bots " + before + " to " + r.Bots);
+                }
+                Check(r.Bots == 0 && !r.ReserveOverBots(99, 199, "t99", new[] { 99UL }, 0, out g) && g == null, "one too many");
+                // A party of three where two people and three bots stand on either side: three bots of one side go, no others.
+                r = new TeamReservations(); Reserve(r, 1, 2); Reserve(r, 21, 2);
+                Check(r.People(0) == 2 && r.People(1) == 2, "setup"); int size = r.Size; r.ReserveBots(1, BotIdentity.Fill(1, size - 2), 0, 0, out _); r.ReserveBots(1, BotIdentity.Fill(1, size - 2, size - 1), 0, 1, out _);
+                Check(r.Bots == 2 * (size - 2) && r.ReserveOverBots(31, 131, "t31", Ids(31, 3), 0, out g) && r.Bots == 2 * (size - 2) - 3 && r.Used(g.Team) == size && r.Used(1 - g.Team) == size && r.People(g.Team) == 5, "a party: bots " + r.Bots);
+                // A party no side has room for: refused, and no bot has gone for it. Apart they fit: exactly as many go as it takes.
+                int bots = r.Bots, more = size - 1;
+                Check(!r.ReserveOverBots(41, 141, "t41", Ids(41, more), 0, out g) && r.Bots == bots && r.Count == 2 * size, "bots went for a party that did not fit");
+                int free = 2 * size - r.People(0) - r.People(1); Check(!r.GiveWay(free + 1) && r.Bots == bots, "more than there are"); Check(r.GiveWay(1) && r.Bots == bots - 1 && r.GiveWay(1) && r.Bots == bots - 1, "one seat"); Check(r.GiveWay(free) && r.Bots == 0, "all of them");
+                // The same party asking again keeps its seats; one of it in the room already gets none anew.
+                r = new TeamReservations(); Reserve(r, 1, 1); Check(r.ReserveOverBots(31, 131, "t31", Ids(31, 2), 0, out g) && r.ReserveOverBots(31, 131, "t31", Ids(31, 2), 0, out var again) && again == g && r.Count == 3, "asked twice");
+                Check(!r.ReserveOverBots(32, 132, "t32", new[] { 32UL }, 0, out _) && !r.ReserveOverBots(50, 150, "t50", new[] { 50UL, 1UL }, 0, out _) && r.Count == 3, "a seat twice"); });
             Console.WriteLine($"{passed} core tests passed."); return 0;
         }
         catch(Exception e) {Console.Error.WriteLine(e);return 1;}

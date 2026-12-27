@@ -27,6 +27,7 @@ namespace ChessFight.Network
 
         // (A member goes where its leader is, and cannot tell yet what kind of room that is.)
         string RoomWord(bool match) => !match ? "파티 방" : rejoining ? "하던 경기 방" : joinedByNumber ? "번호로 들어간 방"
+            : way != Way.None ? (way == Way.Quick ? "빠른 입장 방" : way == Way.List ? "목록에서 고른 방" : "예약한 방")   // R1223
             : !IsLeader ? "파티장이 간 방" : privateRoom ? "만든 방" : "매칭 방";
 
         // Without Unity's stack trace, fifteen times as long as the line itself: a test build sends its log to the others.
@@ -158,6 +159,7 @@ namespace ChessFight.Network
         {
             Answered(calling + "에 답이 없음", calledAt);
             ulong room = joining; DropJoin();
+            if (room != 0 && TurnedAway(room, "Steam이 답하지 않음")) return true;   // R1223
             if (!MatchFixes.MendHoles) return false;
             if (Match != 0) return true;   // (a search for a fuller room: the one thing asked from inside a room)
             if (!Searching || privateRoom || joinedByNumber || !IsLeader || ++inVain[(int)asking] >= UnansweredMost) return false;

@@ -1268,6 +1268,7 @@ public static partial class SessionFlowTests
                     Check(c.Chat.In(ChatChannel.Team).Any(e=>e.Text=="옮겼어요")==(c.Roster[c.Self].Team==1-from),c.Self+" (team "+c.Roster[c.Self].Team+") and the line of the player who came to team "+(1-from));});
             VoiceTests();   // R1168: VoiceFlowTests.cs
             MatchFixTests();   // R1197: MatchFixTests.cs
+            RoomListTests();   // R1223: RoomListTests.cs
             Test("Chosen names travel with the party and the match room, Steam names otherwise",()=>{
                 Setup(2);JoinParty(1,0);var a=clients[0];var b=clients[1];
                 Check(b.Name(a.Self)=="Player "+a.Self,"no chosen name yet: the Steam name");

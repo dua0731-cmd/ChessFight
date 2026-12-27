@@ -464,6 +464,7 @@ namespace Steamworks
         public static bool RequestUserInformation(CSteamID id, bool nameOnly) => false;
         public static string GetFriendPersonaName(CSteamID id) => "Player " + id.m_SteamID;
         public static void ActivateGameOverlayInviteDialog(CSteamID id) { }
+        public static bool HasFriend(CSteamID id, EFriendFlags flags) => false;
         public static int GetFriendCount(EFriendFlags flags) => 0;
         public static CSteamID GetFriendByIndex(int index, EFriendFlags flags) => new CSteamID(0);
         public static EPersonaState GetFriendPersonaState(CSteamID id) => EPersonaState.k_EPersonaStateOffline;
@@ -534,6 +535,9 @@ namespace Steamworks
         }
         public static bool InviteUserToLobby(CSteamID lobby, CSteamID invitee)
         { ulong from = FakeSteam.User; FakeSteam.Enqueue(invitee.m_SteamID, () => FakeSteam.Raise(invitee.m_SteamID, new LobbyInvite_t { m_ulSteamIDUser = from, m_ulSteamIDLobby = lobby.m_SteamID }), FakeSteam.ChatDelay); return true; }
+        // (R1223: the public rooms' calls. Nobody in the simulation opens one.)
+        public static bool SetLobbyType(CSteamID id, ELobbyType type) => false;
+        public static bool SetLobbyMemberLimit(CSteamID id, int limit) => false;
         public static bool SetLobbyJoinable(CSteamID id, bool value) { var l = FakeSteam.Get(id); if (l == null || l.Owner != FakeSteam.User) return false; l.Joinable = value; return true; }
         // A room's data for someone who is not in it: the answer comes a moment later (success while the room is there,
         // and GetLobbyData then reads the room as it was when asked).
@@ -595,6 +599,7 @@ namespace Steamworks
         }
         public static void AddRequestLobbyListStringFilter(string key, string value, ELobbyComparison comparison) => FakeSteam.Filters[key] = value;
         public static void AddRequestLobbyListFilterSlotsAvailable(int n) => FakeSteam.RequiredSlots = n;
+        public static void AddRequestLobbyListNearValueFilter(string key, int value) { }
         public static void AddRequestLobbyListDistanceFilter(ELobbyDistanceFilter f) { }
         public static void AddRequestLobbyListResultCountFilter(int n) => FakeSteam.RequestedCount = n;
         public static SteamAPICall_t RequestLobbyList()

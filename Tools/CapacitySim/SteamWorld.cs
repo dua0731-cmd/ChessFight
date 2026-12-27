@@ -710,6 +710,7 @@ namespace Steamworks
         public static bool RequestUserInformation(CSteamID id, bool nameOnly) => false;
         public static string GetFriendPersonaName(CSteamID id) => "Player";
         public static void ActivateGameOverlayInviteDialog(CSteamID id) { }
+        public static bool HasFriend(CSteamID id, EFriendFlags flags) => false;
         public static int GetFriendCount(EFriendFlags flags) => 0;
         public static CSteamID GetFriendByIndex(int index, EFriendFlags flags) => new CSteamID(0);
         public static EPersonaState GetFriendPersonaState(CSteamID id) => EPersonaState.k_EPersonaStateOffline;
@@ -795,6 +796,9 @@ namespace Steamworks
             l.MemberWrites.Enqueue((Steam.User, key, value, at)); Steam.Track(l);
         }
         public static bool InviteUserToLobby(CSteamID lobby, CSteamID invitee) => true;
+        // (R1223: the public rooms' calls. Nobody in the simulation opens one.)
+        public static bool SetLobbyType(CSteamID id, ELobbyType type) => false;
+        public static bool SetLobbyMemberLimit(CSteamID id, int limit) => false;
         public static bool SetLobbyJoinable(CSteamID id, bool value) { var l = Steam.Get(id); if (l == null || l.Owner != Steam.User) return false; l.Joinable = value; if (Steam.DoorLag > 0) { l.DoorLog.Enqueue((Now + Steam.DoorLag, value)); Steam.Track(l); } return true; }
         public static bool RequestLobbyData(CSteamID id)
         {

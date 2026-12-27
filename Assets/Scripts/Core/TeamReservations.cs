@@ -290,6 +290,35 @@ namespace ChessFight.Network
                 }
             return true;
         }
+        public int People(int team) => groups.Where(g => g.Team == team).Sum(g => g.Members.Count(id => !BotIdentity.IsBot(id)));
+        // R1223 (dy 2026-12-28, the public rooms: seats are filled with bots, and a bot gives its seat to a person who comes in):
+        // the seats a party asks for, bots or not in them. It sits on the side with fewer people that has room for all of
+        // it once bots have gone from there; no more of them go than it needs. False, and nobody has gone, when no one
+        // side has (GiveWay is for a party that may sit apart).
+        public bool ReserveOverBots(ulong sender, ulong party, string ticket, ulong[] members, double now, out Group result)
+        {
+            result = null;
+            if (!ValidRequest(sender, party, ticket, members) || CoolingDown(sender, now)) return false;
+            if (groups.Any(g => g.Leader == sender)) return Admit(sender, party, ticket, members, now, out result);
+            if (members.Any(id => Find(id) != null)) return false;
+            int team = People(0) < People(1) || People(0) == People(1) && Used(0) <= Used(1) ? 0 : 1;
+            if (People(team) + members.Length > Size) team = 1 - team;
+            if (People(team) + members.Length > Size) return false;
+            while (Used(team) + members.Length > Size && DropBot(team)) { }
+            return Admit(sender, party, ticket, members, now, out result, team);
+        }
+        // R1223: bots go until `count` people find seats on the two sides together, from the side with fewer people first.
+        // False, and nobody has gone, when people hold too many of them.
+        public bool GiveWay(int count)
+        {
+            if (People(0) + People(1) + count > 2 * Size) return false;
+            while (Count + count > 2 * Size)
+            {
+                int team = People(0) <= People(1) ? 0 : 1;
+                if (!DropBot(team) && !DropBot(1 - team)) return false;
+            }
+            return true;
+        }
         // The last bot of a side goes: a filler before a party's own.
         bool DropBot(int team)
         {
