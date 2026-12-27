@@ -123,6 +123,7 @@ namespace ChessFight.Network
                 new Row(PawnRushSkillIds.GatePig, ByGrade, 1),       // 7번째 행의 돼지: 상급 30 s (as it was)
                 // the queen
                 new Row(PawnRushSkillIds.Insolent, 12f, 1),          // 무엄하다!: 12 s (was 상급 30 s)
+                new Row(PawnRushSkillIds.RingShove, ByGrade, 1),     // 팔방 밀치기: its own number, queenCooldown 8 s (as it was)
                 new Row(PawnRushSkillIds.Procession, 18f, 1),        // 행차: 18 s (was 상급 30 s)
                 new Row(PawnRushSkillIds.QueenSac4, ByGrade, 1),     // 퀸 희생!!: 상급 30 s (as it was)
             }),

@@ -155,6 +155,8 @@ namespace ChessFight.RagdollLab
             S("LiftAside", PawnRushSkillIds.RookLift, PieceKind.Rook, 0, "k", 4.6f, new Vector3(7f, 5f, -3f), new Vector3(0f, 2f, 0f), V(0.5f, 0.6f)),
             S("MowerPlain", PawnRushSkillIds.Mower, PieceKind.Rook, 1, "k m0,1 w2.5 m-", 3.4f, new Vector3(6f, 4f, 0f), new Vector3(0f, 0.8f, 3f), V(0f, 4f)),
             S("ThroneHome", PawnRushSkillIds.ThroneDrop, PieceKind.Queen, 1, "a0,1,-0.2 k", 4.6f, new Vector3(11f, 7f, 2f), new Vector3(0f, 1f, 6f), V(0f, 12f)),
+            // R1195: the queen's E again - two at arm's length, one at the rim, one behind her.
+            S("RingShove", PawnRushSkillIds.RingShove, PieceKind.Queen, 1, "k", 3f, new Vector3(4.2f, 3f, -3.4f), new Vector3(0f, 0.6f, 0.4f), V(0.7f, 1.2f), V(-1.4f, 0.4f), V(1.6f, -1.9f), V(-0.4f, 2.5f)),
             S("CarpetPlain", PawnRushSkillIds.Procession, PieceKind.Queen, 0, "k m0,1 w2 m-", 3f, new Vector3(6f, 4f, -1f), new Vector3(0f, 0.6f, 4f), V(0f, 7f)),
             S("WallBuild", PawnRushSkillIds.WallBuild, PieceKind.Rook, 1, "k w0.7 m1,0 w0.15 m- w0.7 m0,1 w0.15 m- w0.7 m-1,0 w0.15 m-", 4.8f, new Vector3(0f, 16f, -6f), new Vector3(0f, 0f, 4f), V(-2f, 5f)),
             // The skill tree's pictures of the pieces (no skill; the camera is placed by the piece's size).
@@ -181,7 +183,7 @@ namespace ChessFight.RagdollLab
             "ForkBonk", "BackKick4", "ButtSlam", "Neigh", "BurrowHome", "JumpStomp",
             "HolyWater4", "Bell", "Crook", "SafetyPin", "Censer", "RainCloud", "Sermon", "SwordThrow", "KettleBow", "PinBeam",
             "Charge4", "DiveHome", "WallUp", "StoneCap", "SideSlide", "Timber", "GatePig", "Mower", "LiftAside", "Giant", "Strongman", "TWall", "WallBuild",
-            "CrownToss", "Insolent", "Procession", "ThroneHome", "ScholarMate", "PerpetualCheck", "QueenSac4", "QueensGambit",
+            "CrownToss", "Insolent", "RingShove", "Procession", "ThroneHome", "ScholarMate", "PerpetualCheck", "QueenSac4", "QueensGambit",
             // (2026-11-27: the 3판's, final candidates again.)
             "Bolas", "TwoSteps", "HighStomp", "BackKick", "HolySwords", "StoneThrow", "HolyWater", "RollShort", "TowerTrap", "QueenStar", "CheckChain",
         };
