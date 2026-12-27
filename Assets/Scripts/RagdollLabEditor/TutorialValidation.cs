@@ -364,6 +364,10 @@ namespace ChessFight.RagdollLab.Editor
                 botHeldSeen = botFreed = false;
                 botHeldAt = -1f;
                 chaseClosest = float.MaxValue;
+                // A pawn that was placed holds nothing until the grab key has been up once (RagdollPawn.ClearActions,
+                // climbGrabLatch). Pressed in the same frame, the key stayed down for the whole chase and no hand ever
+                // reached: this check then failed or passed by chance (R839, R1155).
+                chaseLetGo = EditorApplication.timeSinceStartup + 0.2;
                 chaseBot = 1;
             });
             Add("hold", 6f, () =>

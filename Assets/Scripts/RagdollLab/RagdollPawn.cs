@@ -791,7 +791,7 @@ namespace ChessFight.RagdollLab
 
             PreSkills();   // Pawn Rush skills only (off unless PawnRushSkills is set)
             bool heldOn = Grabbing || Climbing || OnRope;
-            handsFull = HandsFullNow();
+            handsFull = HandsFullNow() || CarriedOff;
             Jump(p, dt);
             PawnRushStepOver(dt);   // Pawn Rush only (off unless PawnRushPhysics is set)
             Mantle(dt);
