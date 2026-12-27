@@ -108,12 +108,14 @@ namespace ChessFight.Game
 
         // ---------- letters ----------
 
-        GUIStyle Letters(float size, FontStyle face, TextAnchor anchor)
+        // BoldAndItalic asks for a title: the title face, which is black and leans by itself (R1203).
+        GUIStyle Letters(string text, float size, FontStyle face, TextAnchor anchor)
         {
             if (letters == null) letters = new GUIStyle { wordWrap = false, richText = false, clipping = TextClipping.Overflow };
-            letters.font = RuntimePanels.KoreanFont;
+            var title = face == FontStyle.BoldAndItalic ? RuntimePanels.DisplayFaceFor(text) : null;
+            letters.font = title != null ? title : RuntimePanels.KoreanFont;
             letters.fontSize = Mathf.Max(8, Mathf.RoundToInt(size * u));
-            letters.fontStyle = face;
+            letters.fontStyle = title != null ? FontStyle.Normal : face;
             letters.alignment = anchor;
             return letters;
         }
@@ -123,7 +125,7 @@ namespace ChessFight.Game
         float Wide(string text, float size, FontStyle face)
         {
             measured.text = text;
-            return Letters(size, face, TextAnchor.MiddleLeft).CalcSize(measured).x / u;
+            return Letters(text, size, face, TextAnchor.MiddleLeft).CalcSize(measured).x / u;
         }
 
         // One line in a box; words too long for it (another language) are drawn smaller, down to 60%.
@@ -132,7 +134,7 @@ namespace ChessFight.Game
             if (!Painting || string.IsNullOrEmpty(text)) return;
             float wide = Wide(text, size, face) * u;
             if (wide > r.width && r.width > 1f) size *= Mathf.Max(.6f, r.width / wide);
-            var style = Letters(size, face, anchor);
+            var style = Letters(text, size, face, anchor);
             style.normal.textColor = Faded(colour);
             style.Draw(r, text, false, false, false, false);
         }

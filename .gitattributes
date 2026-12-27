@@ -185,3 +185,9 @@ Assets/Resources/RoyalWardrobe/*.bytes lfs
 *.cffield lfs
 *.cfnoise lfs
 *.cfshade lfs
+
+# R1203: the title faces and the app icon are plain git files (6.8 MB together): the cloud session that made them cannot
+# reach the LFS server. Take these three lines out and run "git add --renormalize" on them to move them to LFS.
+Assets/Art/AppIcon/*.png !filter binary
+Assets/Resources/Fonts/ChessFightTitle-BlackItalic.ttf !filter binary
+Assets/Resources/Fonts/SmileySans-Oblique.ttf !filter binary

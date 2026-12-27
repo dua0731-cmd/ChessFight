@@ -10237,31 +10237,40 @@ public static class NetworkCoreTests
                 problems.Clear();
                 StringTable.Parse("ko\ten\n{0}/{1}판\t{1} of {0}\n{0}명\t{0} players {1}\n{0}승\tWins\n", problems);
                 Check(problems.Count == 2, "a translation that adds or drops a slot: " + string.Join(" / ", problems)); });
-            // R1193: the game's own typeface, a file per writing system. A text is drawn in one face or in the body font whole.
-            Test("localization: the display faces' letters", () => {
-                Check(DisplayGlyphs.Covers("KR", "권등떄이 쀍 라무라밍") && DisplayGlyphs.Covers("KR", "sixzerotwo ㅋㅋ ㅏ Ünal Łódź Işığı Größe") && DisplayGlyphs.Covers("KR", "Пешка Ёж"), "Korean, the European languages, Russian");
-                int hangul = 0;
-                for (int c = 0xAC00; c <= 0xD7A3; c++) if (DisplayGlyphs.Has("KR", c)) hangul++;
-                Check(hangul == 11172, "every Hangul syllable: " + hangul);
-                Check(!DisplayGlyphs.Covers("KR", "王") && DisplayGlyphs.Covers("SC", "国际象棋格斗") && DisplayGlyphs.Covers("TC", "國際象棋格鬥") && DisplayGlyphs.Covers("JP", "王室の庭園 チェス"), "each its own Han");
-                Check(DisplayGlyphs.FaceFor("설정", Script.SimplifiedChinese) == "KR" && DisplayGlyphs.FaceFor("设置", Script.Hangul) == "SC" && DisplayGlyphs.FaceFor("Pawn 12", Script.Japanese) == "JP", "a name of another language takes that language's face");
-                Check(DisplayGlyphs.FaceFor("王 폰", Script.Hangul) == null && DisplayGlyphs.FaceFor("a\U0001F600", Script.Latin) == null, "no one face has it all: the body font");
-                Check(DisplayGlyphs.Covers("BLACK · PAWN") && DisplayGlyphs.Covers("") && DisplayGlyphs.Covers(null), "punctuation still falls back per glyph");
-                foreach (var l in Languages.All) Check(DisplayGlyphs.Covers(DisplayGlyphs.FaceOf(l.Script), l.Native), "the name of " + l.Code + " in its own face");
-                // The shipped table: no translated line may need a letter its language's face lacks.
-                var dir = new System.IO.DirectoryInfo(System.IO.Directory.GetCurrentDirectory());
+            // 11-23: a name with a letter the title face lacks (then 권등떄이) is drawn all in one other face. R1203: three title faces.
+            Test("localization: the title faces' letters", () => {
+                Check(DisplayGlyphs.Covers(TitleFace.Hangul, "권등떄이 쀍 ㅋㅋ ㅏ Ünal Ёж") && !DisplayGlyphs.Covers(TitleFace.Hangul, "王"), "the Hangul face");
+                Check(DisplayGlyphs.Covers(TitleFace.Latin, "Pawn Rush Ünal Пешка") && !DisplayGlyphs.Covers(TitleFace.Latin, "폰") && !DisplayGlyphs.Covers(TitleFace.Latin, "王"), "the Latin face");
+                Check(DisplayGlyphs.Covers(TitleFace.Han, "剑斗 王 VS") && !DisplayGlyphs.Covers(TitleFace.Han, "폰"), "the Chinese face");
+                Check(DisplayGlyphs.Covers(TitleFace.Latin, "BLACK · PAWN") && DisplayGlyphs.Covers(TitleFace.Han, "") && DisplayGlyphs.Covers(TitleFace.Hangul, null), "punctuation still falls back per glyph");
+                Check(!DisplayGlyphs.Covers(TitleFace.Hangul, "a\U0001F600"), "an emoji");
+                int hangul = 0, han = 0;
+                for (int c = 0xAC00; c <= 0xD7A3; c++) if (DisplayGlyphs.Has(TitleFace.Hangul, c)) hangul++;
+                for (int c = 0x4E00; c <= 0x9FFF; c++) if (DisplayGlyphs.Has(TitleFace.Han, c)) han++;
+                Check(hangul == 11172 && han == 8057, "the characters the font files have: " + hangul + ", " + han);
+                string Of(Script script, string text) => DisplayGlyphs.Pick(script, text, out var face) ? face.ToString() : "body";
+                Check(Of(Script.Hangul, "폰 러쉬") == "Hangul" && Of(Script.Latin, "Pawn Rush") == "Latin" && Of(Script.Cyrillic, "Забег") == "Latin" &&
+                      Of(Script.SimplifiedChinese, "剑斗") == "Han" && Of(Script.Hangul, "12:34") == "Hangul" && Of(Script.SimplifiedChinese, null) == "Han", "each language's own");
+                Check(Of(Script.Latin, "권등떄이") == "Hangul" && Of(Script.Hangul, "王") == "Han" && Of(Script.SimplifiedChinese, "폰") == "Hangul", "a name in another script: that script's face");
+                Check(Of(Script.Hangul, "폰王") == "body" && Of(Script.Latin, "a\U0001F600") == "body", "no face has them all: the body font whole"); });
+            // Every translated line can stand in a title: its language's face has its letters, or the line goes to the body font whole.
+            Test("localization: the title faces have every letter of the table", () => {
+                var dir = new System.IO.DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory);
                 while (dir != null && !System.IO.File.Exists(System.IO.Path.Combine(dir.FullName, "Assets", "Resources", "Localization", "Strings.txt"))) dir = dir.Parent;
                 Check(dir != null, "Strings.txt not found");
                 string[] codes = null;
-                foreach (var row in System.IO.File.ReadAllLines(System.IO.Path.Combine(dir.FullName, "Assets", "Resources", "Localization", "Strings.txt"), System.Text.Encoding.UTF8))
+                int lines = 0;
+                var lacking = new List<string>();
+                foreach (var line in System.IO.File.ReadAllLines(System.IO.Path.Combine(dir.FullName, "Assets", "Resources", "Localization", "Strings.txt"), System.Text.Encoding.UTF8))
                 {
-                    if (row.Length == 0 || row[0] == '#' || row[0] == '@') continue;
-                    var cells = row.Split('\t');
+                    if (line.Length == 0 || line[0] == '#' || line[0] == '@') continue;
+                    var cells = line.Split('\t');
                     if (codes == null) { codes = cells; continue; }
+                    lines++;
                     for (int c = 0; c < cells.Length && c < codes.Length; c++)
-                        Check(DisplayGlyphs.Covers(DisplayGlyphs.FaceOf(Languages.Find(codes[c]).Script), cells[c]), codes[c] + " has a letter the font lacks (rebuild it, Tools/ChessFightFont): " + cells[c]);
+                        if (!DisplayGlyphs.Pick(Languages.Find(codes[c].Trim()).Script, cells[c], out _)) lacking.Add(codes[c] + ": " + cells[c]);
                 }
-            });
+                Check(lines > 1000 && lacking.Count == 0, lines + " lines; " + lacking.Count + " lacking: " + string.Join(" / ", lacking)); });
             Test("localization: picking and showing a language", () => {
                 Check(Languages.FromSteam("koreana") == "ko" && Languages.FromSteam("schinese") == "zh-Hans" && Languages.FromSteam("latam") == "es-419" &&
                       Languages.FromSteam("brazilian") == "pt-BR" && Languages.FromSteam(" English ") == "en" && Languages.FromSteam("klingon") == null && Languages.FromSteam(null) == null, "Steam names");

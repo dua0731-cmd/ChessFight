@@ -269,7 +269,7 @@ namespace ChessFight.RagdollLab
         void T(float x, float y, float w, float h, string text, GUIStyle style, float size, Color colour, TextAnchor anchor = TextAnchor.MiddleLeft) =>
             Text(S(x, y, w, h), text, style, Fs(size), Fade(colour), anchor);
 
-        // The display face with a dark edge and a drop under it (the stamps' look).
+        // The title face with a dark edge and a drop under it (the stamps' look).
         void Outlined(float x, float y, float w, float h, string text, float size, Color fill, TextAnchor anchor)
         {
             var r = S(x, y, w, h);
@@ -328,7 +328,7 @@ namespace ChessFight.RagdollLab
         }
 
         // A player's name always in the body face, as the line-up draws it (user 11-27: "떄 할 때 폰트가 깨지는 점" and,
-        // shown both, "앞에 거가 맞아"): the display face then carried the 2,350 common syllables only, and Font.HasCharacter
+        // shown both, "앞에 거가 맞아"): the title face of that day, Black Han Sans, carried the 2,350 common syllables only, and Font.HasCharacter
         // said yes to the missing ones on a dynamic font, so a name like "떄이" came out in two faces.
         GUIStyle rName;
 
@@ -363,7 +363,7 @@ namespace ChessFight.RagdollLab
         {
             if (result == null) return;
             ResultStyles();
-            // the title face for the language shown (R1193), the body face without its file
+            // the title face for the language shown, the body face if its file is missing
             var keep = displayStyle.font;
             displayStyle.font = RuntimePanels.DisplayFace != null ? RuntimePanels.DisplayFace : RuntimePanels.BodyFont;
             try { DrawResultScreen(w, h, myTeam); }

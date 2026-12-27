@@ -486,7 +486,7 @@ namespace ChessFight.Game
             return label;
         }
 
-        // The display face: titles, names, numbers on plates.
+        // The title face: titles, names, numbers on plates.
         static Label Display(string text, float size, Color color)
         {
             var label = Text(text, size, color);
