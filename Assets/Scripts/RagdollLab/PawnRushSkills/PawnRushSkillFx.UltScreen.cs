@@ -473,7 +473,7 @@ namespace ChessFight.RagdollLab
         void UltStyles()
         {
             if (ultTitle != null) return;
-            var disp = ChessFight.Game.RuntimePanels.DisplayFont;
+            var disp = ChessFight.Game.RuntimePanels.DisplayFace;
             var body = ChessFight.Game.RuntimePanels.KoreanFont;
             if (body == null) body = font;
             if (disp == null) disp = body;
