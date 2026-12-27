@@ -43,7 +43,7 @@ manifest/lock은 커밋되어 있어 Pull하면 Unity가 복원한다. 복원이
 - Unity의 **File › Build Profiles**로 다른 폴더에 뽑아도 된다. R523부터 빌드 후처리 `SteamAppIdBuildStep`이 `steam_appid.txt`(480)를 exe 옆에 복사한다(R523 전에는 위 메뉴만 복사해서, Build Profiles 빌드는 Steam이 켜져 있어도 연결하지 못했다 — [PITFALLS 72](PITFALLS.md)). 파일이 없는 R523 전 빌드는 exe 옆에 루트의 `steam_appid.txt`를 넣으면 된다.
 - 빌드가 Steam에 연결하지 못하면 Player.log(`%USERPROFILE%\AppData\LocalLow\DefaultCompany\ChessFighter\Player.log`)에서 `[ChessFight] Steam 초기화 실패` 줄(Steam이 준 이유)을 본다.
 - 테스터에게 새 빌드를 줄 때마다 **Player Settings › Version을 올린다.** 로비의 `build` 값이 달라져 옛 빌드가 "게임 버전이 다릅니다" 안내를 받는다.
-- 개발 빌드는 build 값에 `-dev`가 붙어 릴리스 빌드와 만나지 않는다.
+- 개발 빌드는 build 값에 `-dev`가, 팀에 남는 보통 빌드(시험 스위치 둘이 모두 켜진 빌드, R1197)는 `-test`가 붙는다. 꼬리표가 다른 빌드끼리는 만나지 않는다. 심사 · 출시 빌드에는 꼬리표가 없다.
 
 - **빌드 시간(R981):** 셰이더 · 그래픽 설정이 바뀐 뒤의 첫 빌드는 셰이더 변형을 새로 컴파일해서 오래 걸린다(그 뒤로는 `Library/ShaderCache`로 몇 분). 오래 걸리면 `Library/LastBuild.buildreport`의 단계별 시간과 빌드 로그의 `After scriptable stripping` 줄을 본다 — 11.30 빌드가 3시간 넘게 걸린 까닭은 라이트맵 모드 '전부 유지'였다([PITFALLS 128](PITFALLS.md)). 첫 빌드는 취소하지 말고 끝까지 두는 편이 낫다(다음이 빨라짐). 시험용 빌드는 Mono로 충분하다(IL2CPP는 C++ 컴파일만큼 더 걸린다).
 
