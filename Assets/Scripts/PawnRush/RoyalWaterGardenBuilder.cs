@@ -104,8 +104,9 @@ namespace ChessFight.PawnRush
         {
             b.Trigger<WaterZone>("Water (" + name + ")", V(x0, surface - 2.2f, z0), V(x1, surface, z1)).Report = false;
             const float under = .6f, over = .05f;
-            b.Trigger<GardenSplashPool>("Splash (" + name + ")", V(x0, surface - under, z0), V(x1, surface + over, z1))
-                .Configure((under - over) * .5f);
+            var splash = b.Trigger<GardenSplashPool>("Splash (" + name + ")", V(x0, surface - under, z0), V(x1, surface + over, z1));
+            splash.Configure((under - over) * .5f);
+            splash.gameObject.AddComponent<IcePondSpeeds>();   // R1194: a participant's splash as big as the host's
         }
 
         static Vector3 V(float x, float y, float z) => new Vector3(x, y, z);

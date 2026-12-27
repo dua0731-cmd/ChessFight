@@ -302,8 +302,33 @@ namespace ChessFight.PawnRush
             c.Driver.Teleport(point.TransformPoint(new Vector3((k % 4 - 1.5f) * 1.5f, .05f, (k / 4 - 1) * 1.2f)), point.rotation);
         }
 
+        // R1194: the headquarters' doors on another PC. The host says how far open they are 30 times a second, and they slide at one
+        // speed: between two pieces of news they go on the way they were going (they only followed the last one before, up to 22 cm
+        // behind the host's all the way). No news: they stand where it would have them a tenth of a second on. A PC that becomes the
+        // host opens and shuts them itself, from where they are.
+        const float DoorRate = 4f / 9f;     // of the way in a second (WarRoomComplete.prefab: moveSpeed over openDistance)
+        const double DoorAhead = .1;
+        float doorAt;
+        int doorWay;
+        double doorHeard = double.NaN;
+
+        void HearDoor(float opening, double now)
+        {
+            doorWay = double.IsNaN(doorHeard) || Mathf.Approximately(opening, doorAt) ? 0 : opening > doorAt ? 1 : -1;
+            doorAt = opening;
+            doorHeard = now;
+        }
+
+        void SlideDoor()
+        {
+            if (door == null || double.IsNaN(doorHeard)) return;
+            float ahead = (float)System.Math.Max(0.0, System.Math.Min(DoorAhead, ObstacleClock.Now - doorHeard));
+            door.SetRemoteOpening(doorAt + doorWay * DoorRate * ahead);
+        }
+
         void FixedUpdate()
         {
+            if (!ObstacleClock.Authority) SlideDoor();
             if (!ObstacleClock.Authority || crushes.Count == 0) return;
             double now = ObstacleClock.Now;
             gone.Clear();
@@ -342,7 +367,7 @@ namespace ChessFight.PawnRush
         {
             match.SetChessStart(GiantChessReplay.Decode(block.ReadU16(), match.Origin));
             float opening = block.ReadU8() / 255f;
-            if (door != null) door.SetRemoteOpening(opening);
+            HearDoor(opening, ObstacleClock.Now);
             uint pressed = 0, flash = 0;
             for (int k = 0; k < 3; k++) pressed |= (uint)block.ReadU8() << (8 * k);
             for (int k = 0; k < 3; k++) flash |= (uint)block.ReadU8() << (8 * k);

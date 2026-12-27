@@ -208,6 +208,7 @@ namespace ChessFight.PawnRush
             var pool = Trigger<GardenSplashPool>(parent, "Splash (" + name + ")", new Vector3(x0, surfaceY - under, z0), new Vector3(x1, surfaceY + over, z1));
             pool.Configure((under - over) * .5f);
             pool.gameObject.AddComponent<YardWaterSplash>().Configure(water, (under - over) * .5f);
+            pool.gameObject.AddComponent<IcePondSpeeds>();   // R1194: a participant's splash as big as the host's
             water.Own(pool.gameObject);
         }
 

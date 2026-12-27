@@ -63,7 +63,7 @@ namespace ChessFight.PawnRush
                 var clip = Pick(sets, trip);
                 if (clip != null && into < Late)
                     foreach (var s in setters)
-                        if (s != null && s.isActiveAndEnabled) s.PlayOneShot(clip, 1f);
+                        if (s != null && s.isActiveAndEnabled) { s.PlayOneShot(clip, 1f); Gameplay.SoundTap.Say(clip, s.transform.position, 1f); }
             }
             // This trip's stack lifted and carried.
             if (into >= openSeconds && trip != movedTrip)

@@ -1209,6 +1209,9 @@ namespace ChessFight.PawnRush
         Collider[] own = new Collider[0];
         Rigidbody knifeBody;
         long struckStroke = long.MinValue;
+        bool drew;                   // this PC only drew the knife till now (the host judged)
+        float takeUntil = -1f;       // it has just become the judge: till then it looks for a pawn on the blade (TakeOver),
+        long takeStroke;             // but not once the next stroke has begun: whoever that one meets is its own
 
         public int Index => index;
         public int Hits { get; private set; }
@@ -1258,9 +1261,11 @@ namespace ChessFight.PawnRush
             base.FixedUpdate();
             for (int i = apart.Count - 1; i >= 0; i--)
                 if (Time.time >= apart[i].until) { Pass(apart[i].parts, false); apart.RemoveAt(i); }
-            if (!ObstacleClock.Authority) return;
+            if (!ObstacleClock.Authority) { drew = true; return; }
             double now = ObstacleClock.Now + phase;
             int state = T.Knife(index, now, out float x, out float h);
+            if (drew) { drew = false; takeUntil = Time.time + .25f; takeStroke = T.KnifeStroke(index, now); }
+            if (Time.time < takeUntil && T.KnifeStroke(index, now) == takeStroke) TakeOver(now, x, h);
             Carry(state, h);
             if (state != 1 || h > .35f) return;
             long k = T.KnifeStroke(index, now);
@@ -1292,7 +1297,25 @@ namespace ChessFight.PawnRush
             return Mathf.Abs(l.x - (x - T.ChopX0[index])) <= T.ChopPin && Mathf.Abs(l.z) <= T.ChopBlade * .5f;
         }
 
-        bool Wedge(ICharacterDriver driver, double now)
+        // R1194: the host left with a pawn wedged on this knife. The joint that held it was on the host's PC alone, and here the
+        // pawn's body and the blade stand in each other: the blade threw it out at once. So the first steps this PC judges, a pawn
+        // with its hips at the blade's foot while the knife carries (the strokes, the climb after them) is wedged here again,
+        // before the two meet. It is the same ride: nothing is counted, nothing is heard. (The blade comes down 0.2 m a physics
+        // step and catches from the step before: a wedged pawn's hips hang up to half a metre under its edge, 0.26 to 0.45 m in
+        // the online check. One that stands under a blade held up is further down.)
+        void TakeOver(double now, float x, float h)
+        {
+            if (T.Mod(now - T.ChopAt[index], T.ChopCycle) >= T.ChopBusy + .3f * T.ChopPause - .05f) return;
+            Vector3 foot = StartPosition + StartRotation * new Vector3(x - T.ChopX0[index], h, 0f);
+            foreach (var driver in YardKit.CharactersNear(foot, T.ChopBlade * .5f + .5f))
+            {
+                if (driver.FollowTarget == null || PinOf(driver) != null || !OnTheEdge(driver, x)) continue;
+                float up = (Quaternion.Inverse(StartRotation) * (driver.FollowTarget.position - foot)).y;
+                if (up > -.55f && up < .6f) Wedge(driver, now, true);
+            }
+        }
+
+        bool Wedge(ICharacterDriver driver, double now, bool again = false)
         {
             var owner = driver as Component;
             var body = driver.FollowTarget != null ? driver.FollowTarget.GetComponent<Rigidbody>() : null;
@@ -1309,6 +1332,7 @@ namespace ChessFight.PawnRush
             float u = (float)T.Mod(now - T.ChopAt[index], T.ChopCycle);
             float ride = Mathf.Max(0f, T.ChopBusy + .3f * T.ChopPause - u);
             hits.ApplyHit(Vector3.zero, ride + knockdown, 0f, true);
+            if (again) return true;
             Wedged++;
             Struck?.Invoke(owner, body.position, 1);
             return true;

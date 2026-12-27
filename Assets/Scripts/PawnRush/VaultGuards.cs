@@ -44,10 +44,16 @@ namespace ChessFight.PawnRush
 
         readonly R.GuardState[] states = new R.GuardState[R.GuardCount];
         readonly float[] shotEnd = new float[R.GuardCount];
+        // R1194: how far the shot is drawn and heard to go: from the point as the other PCs are told it (in steps of 6 cm), on every PC.
+        // A shot that just touched the rim of a stack here went on over it there, and its sparks were 2.6 m apart. The hits end at shotEnd.
+        readonly float[] drawnEnd = new float[R.GuardCount];
+        readonly byte[] toldBytes = new byte[R.GuardNetBytes];
         readonly double[] shotKey = new double[R.GuardCount];
         readonly int[] shots = new int[R.GuardCount], hits = new int[R.GuardCount];
         readonly HashSet<ImportedObstacleActor>[] struck = new HashSet<ImportedObstacleActor>[R.GuardCount];
         readonly double[] swept = new double[R.GuardCount];
+        // R1194, on a PC that only hears the host: how long the host's gun had been turning already when the news of it came (s).
+        readonly float[] behind = new float[R.GuardCount];
         LineRenderer[] lasers;
         Renderer[] flashes, tracers;
         readonly float[] flashAt = new float[R.GuardCount];
@@ -82,8 +88,8 @@ namespace ChessFight.PawnRush
         // Shots fired and pawns hit since it woke (the authority's counts).
         public int Shots(int g) => shots[g];
         public int Hits(int g) => hits[g];
-        // How far its last shot goes from the muzzle before it meets something still (m).
-        public float ShotEnd(int g) => shotEnd[g];
+        // How far its last shot goes from the muzzle before it meets something still (m), as every PC draws it.
+        public float ShotEnd(int g) => drawnEnd[g];
         // Whether a pawn is out of the guards' sight now (back at a checkpoint lately).
         public bool InGrace(ImportedObstacleActor actor) => actor != null && known.TryGetValue(actor, out var k) && k.Grace > ObstacleClock.Now;
 
@@ -122,17 +128,29 @@ namespace ChessFight.PawnRush
 
         // ------------------------------------------------------------------ the authority's step
 
+        bool followed;   // this PC only drew the guards till now (the host judged)
+
         void FixedUpdate()
         {
             if (!started || frame == null || held) return;
             double now = ObstacleClock.Now;
-            if (!ObstacleClock.Authority) return;
+            if (!ObstacleClock.Authority)
+            {
+                followed = true;
+                return;
+            }
+            // R1194: the first step after the host has gone. The clock leaps with it (by seconds, if the host was lost without a
+            // word), and a shot let off or in the air meanwhile flew all that way in this one step: whoever stood on its line was
+            // knocked down by a shot nobody saw. That stretch strikes nobody; the shot goes on from there.
+            bool taken = followed;
+            followed = false;
             int count = Gather(now);
             for (int g = 0; g < R.GuardCount; g++)
             {
                 var before = states[g].Phase;
                 R.GuardStep(g, ref states[g], now, pawns, count);
                 if (states[g].Phase == R.GuardPhase.Reload && before == R.GuardPhase.Lock) Fired(g);
+                if (taken) swept[g] = now;
                 if (states[g].Phase == R.GuardPhase.Reload) Fly(g, now);
             }
         }
@@ -184,9 +202,23 @@ namespace ChessFight.PawnRush
             shots[g]++;
             struck[g].Clear();
             swept[g] = states[g].Since;
-            shotEnd[g] = End(g);
+            shotEnd[g] = End(g, states[g]);
+            drawnEnd[g] = Drawn(g);
             shotKey[g] = states[g].Since;
             flashAt[g] = Time.time;
+        }
+
+        // Where its picture ends: online where every PC has it end, else where the shot does.
+        float Drawn(int g) => ObstacleClock.Shared ? End(g, Told(g)) : shotEnd[g];
+
+        // Its state as a PC that hears the host has it.
+        R.GuardState Told(int g)
+        {
+            double now = ObstacleClock.Now;
+            var write = new NetBlock(toldBytes, 0, toldBytes.Length);
+            R.GuardWrite(ref write, g, states[g], now);
+            var read = new NetBlock(toldBytes, 0, toldBytes.Length);
+            return R.GuardRead(ref read, g, now);
         }
 
         // The stretch of the shot's line it flew since the last step: whoever it passes within GuardShotRadius is hit, once.
@@ -214,9 +246,9 @@ namespace ChessFight.PawnRush
 
         // How far the shot goes before it meets a solid that is not a pawn, GuardShotReach at most (every PC works it out for
         // its own tracer; the authority's ends the hits too).
-        float End(int g)
+        float End(int g, R.GuardState s)
         {
-            R.GuardShotLine(g, states[g], out double mx, out double my, out double mz, out double dx, out double dy, out double dz);
+            R.GuardShotLine(g, s, out double mx, out double my, out double mz, out double dx, out double dy, out double dz);
             var from = frame.TransformPoint(new Vector3((float)mx, (float)my, (float)mz));
             var way = frame.TransformDirection(new Vector3((float)dx, (float)dy, (float)dz));
             float reach = (float)R.GuardShotReach;
@@ -244,7 +276,8 @@ namespace ChessFight.PawnRush
                 if (s.Phase == R.GuardPhase.Reload && !(System.Math.Abs(s.Since - shotKey[g]) < .05))
                 {
                     shotKey[g] = s.Since;
-                    shotEnd[g] = End(g);
+                    shotEnd[g] = End(g, s);
+                    drawnEnd[g] = Drawn(g);
                     flashAt[g] = Time.time;
                 }
                 Turn(g, s, now);
@@ -271,7 +304,10 @@ namespace ChessFight.PawnRush
             var to = frame.TransformPoint(GunPoint(g, s, now)) - aim.position;
             if (to.sqrMagnitude < 1e-4f) return;
             var want = Quaternion.LookRotation(to.normalized, Vector3.up);
-            aim.rotation = Quaternion.RotateTowards(aim.rotation, want, GuardTurnSpeed * Time.deltaTime);
+            // (twice as fast until it is where the host's is: it was behind it all the way, 25 cm at the muzzle)
+            float late = Mathf.Min(behind[g], Time.deltaTime);
+            behind[g] -= late;
+            aim.rotation = Quaternion.RotateTowards(aim.rotation, want, GuardTurnSpeed * (Time.deltaTime + late));
         }
 
         Vector3 Muzzle(int g) => aims[g].position + aims[g].forward * (float)R.GuardBarrel;
@@ -300,7 +336,7 @@ namespace ChessFight.PawnRush
         {
             var tracer = tracers[g];
             double gone = R.GuardShotGone(s, now);
-            bool on = s.Phase == R.GuardPhase.Reload && now >= s.Since && gone < shotEnd[g];
+            bool on = s.Phase == R.GuardPhase.Reload && now >= s.Since && gone < drawnEnd[g];
             if (tracer.enabled != on) tracer.enabled = on;
             if (!on) return;
             R.GuardShotLine(g, s, out double mx, out double my, out double mz, out double dx, out double dy, out double dz);
@@ -361,6 +397,15 @@ namespace ChessFight.PawnRush
                 var s = R.GuardRead(ref block, g, now);
                 // the same phase as before: keep its start (a packet's half-step rounding would make it jitter)
                 if (heard && s.Phase == states[g].Phase && System.Math.Abs(s.Since - states[g].Since) < 4 * R.GuardNetTick) s.Since = states[g].Since;
+                else if (heard && s.Phase != states[g].Phase) behind[g] = Mathf.Clamp((float)(now - s.Since), 0f, .25f);
+                else if (heard && s.Phase == R.GuardPhase.Reload && System.Math.Abs(s.Since - states[g].Since) < R.GuardReloadSeconds)
+                {
+                    // R1194 (12-27): the same shot - the next is a reload and more away. A word says how long ago it was let off, so one
+                    // that was held up says too late, and the next in time was taken for another shot: seen and heard twice over a
+                    // bad line. The earliest is the one to go by, and what was drawn is not let off again.
+                    if (s.Since > states[g].Since) s.Since = states[g].Since;
+                    else if (System.Math.Abs(shotKey[g] - states[g].Since) < .05) shotKey[g] = s.Since;
+                }
                 states[g] = s;
             }
             heard = true;

@@ -4359,17 +4359,24 @@ public static class NetworkCoreTests
                     if (p < before - 1e-12) going = true;
                     before = p;
                 }
-                // The byte: the phase in the two high bits, the tenths since it began in the six low ones; at rest 0.
+                // The byte: the phase in the two high bits, the time since it began in the six low ones (R1194: hundredths while something
+                // swings, then coarse steps); at rest 0.
+                double fine = W.DoorFine * W.DoorFineTick, cap = fine + (W.DoorTimeCap - W.DoorFine) * W.DoorCoarseTick;
                 foreach (int phase in new[] { W.DoorOpen, W.DoorClosing })
                     for (double s = 0; s < 8; s += 0.037)
                     {
                         int code = W.DoorCode(phase, s);
                         Check(code > 0 && code < 256 && W.DoorPhase(code) == phase, "a wardrobe's phase " + phase + " comes back from its byte");
-                        if (s < W.DoorTenthsCap / 10.0) Check(W.DoorSince(code) <= s + 1e-9 && W.DoorSince(code) > s - 0.1 - 1e-9, "the byte keeps the time since within a tenth (" + s + ")");
-                        else Check(W.DoorSince(code) == W.DoorTenthsCap / 10.0, "a long time since is the cap");
+                        Check(W.DoorIsFine(code) == s < fine, "the byte's time is fine for the first " + fine + " s (" + s + ")");
+                        if (s < fine) Check(W.DoorSince(code) <= s + 1e-6 && W.DoorSince(code) > s - W.DoorFineTick - 1e-6, "the byte keeps the time since within a hundredth while it swings (" + s + ")");
+                        else if (s < cap) Check(W.DoorSince(code) <= s + 1e-6 && W.DoorSince(code) > s - W.DoorCoarseTick - 1e-6, "and within a coarse step after, never past it (" + s + ")");
+                        else Check((code & W.DoorTimeCap) == W.DoorTimeCap, "a long time since is the cap");
                     }
+                for (int k = 0; k <= W.DoorTimeCap; k++)
+                    Check(W.DoorCode(W.DoorOpen, W.DoorSince(k)) == (W.DoorOpen << 6 | k) && (k == 0 || W.DoorSince(k) > W.DoorSince(k - 1)), "every time a byte can say comes back as itself, in order (" + k + ")");
                 Check(W.DoorCode(W.DoorRest, 3) == 0 && W.DoorPhase(0) == W.DoorRest, "a wardrobe at rest is 0");
-                Check(W.DoorTenthsCap / 10.0 > W.SpillCycle && W.DoorTenthsCap / 10.0 > 2 * W.LidSeconds + W.HoldOpen, "the byte's time reaches past every wardrobe's whole run");
+                Check(cap > W.SpillCycle && cap > 2 * W.LidSeconds + W.HoldOpen, "the byte's time reaches past every wardrobe's whole run");
+                Check(fine > W.LidSeconds && fine > W.PileDelay, "and is fine for a roof door's whole swing and until the hat boxes come");
                 // The racks: each runs the front strip of a gallery under a storey, leaving a pocket at one end.
                 double reach = W.TerraceHalf - W.RackPocket;
                 foreach (double clock in VaultClocks)

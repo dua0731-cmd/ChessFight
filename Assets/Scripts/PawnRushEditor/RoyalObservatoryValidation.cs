@@ -110,6 +110,8 @@ namespace ChessFight.PawnRush.Editor
 
         static void OnLog(string condition, string stack, LogType type)
         {
+            // The Editor opening its own search index as it starts, nothing of the game in the stack (R1194; as KnightStablesValidation does).
+            if (type == LogType.Exception && stack != null && stack.Contains("UnityEditor.Search.SearchDatabase")) return;
             if (type == LogType.Error || type == LogType.Exception || type == LogType.Assert)
                 if (errors.Count < 40) errors.Add(type + ": " + condition);
         }

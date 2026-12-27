@@ -135,6 +135,8 @@ namespace ChessFight.PawnRush.Editor
             // The render pipeline's editor package logs this about its own ray-tracing shader the first time a capture asks
             // for a render request in batch mode (R516, MiniGamePrefabValidation): not the game's.
             if (condition != null && condition.StartsWith("Host type is not matching any asset type") && condition.Contains(".urtshader")) return;
+            // The Editor opening its own search index as it starts, nothing of the game in the stack (R1194; as KnightStablesValidation does).
+            if (type == LogType.Exception && stack != null && stack.Contains("UnityEditor.Search.SearchDatabase")) return;
             if (type == LogType.Error || type == LogType.Assert || type == LogType.Exception)
                 errors.Add(condition + "\n" + stack);
         }

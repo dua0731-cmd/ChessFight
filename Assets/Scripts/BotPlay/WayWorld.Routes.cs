@@ -63,13 +63,28 @@ namespace ChessFight.BotPlay
                     Debug.LogError("[BotPlay] prepared ways of section " + (kv.Key + 1) + ": " + e);
                 }
             }
-            if (broken < 0) return;
-            // (left there it would stop every bot in every frame: the planner has the course from here on, its maps made a little a frame)
+            if (broken >= 0)
+            {
+                // (left there it would stop every bot in every frame: the planner has the course from here on)
+                MapsAhead(broken);
+                routes[broken] = null;
+                return;
+            }
+            // (a course with a hole in its pieces, RouteCourse.Holes.cs: the planner may have to get the bots over it)
+            int holed = -1;
+            foreach (var kv in routes)
+                if (kv.Value != null && kv.Value.Holed && !helped.Contains(kv.Key)) { holed = kv.Key; break; }
+            if (holed >= 0) MapsAhead(holed);
+        }
+
+        // Both teams' maps of a course, made a little a frame.
+        void MapsAhead(int section)
+        {
             prebuilding = true;
             for (int team = 0; team < 2; team++)
-                if (!maps.ContainsKey(broken * 2 + team)) HelpMap(broken, team);
+                if (!maps.ContainsKey(section * 2 + team)) HelpMap(section, team);
             prebuilding = false;
-            routes[broken] = null;
+            helped.Add(section);
         }
     }
 }

@@ -131,6 +131,7 @@ namespace ChessFight.PawnRush
                 SectionSoundGate.Gate(voice);
             }
             voice.PlayOneShot(breakClip, 1.4f);   // R654: -24 dB after the hall's 0.55 (was -29, under the music)
+            SoundTap.Say(breakClip, square.transform.position, 1.4f);   // editor only: the map online check (R1194)
         }
 
         void Mend(int i)

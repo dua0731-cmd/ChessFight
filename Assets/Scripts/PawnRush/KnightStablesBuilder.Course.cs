@@ -35,8 +35,9 @@ namespace ChessFight.PawnRush
             b.Trigger<KillVolume>("KS kill volume (ditch water)", V(x0, DitchY - .5f, z0), V(x1, surface - .1f, z1));
             b.Trigger<WaterZone>("KS water (ditch)", V(x0, DitchY, z0), V(x1, surface, z1)).Report = false;
             const float under = .6f, over = .05f;
-            b.Trigger<GardenSplashPool>("KS splash (ditch)", V(x0, surface - under, z0), V(x1, surface + over, z1))
-                .Configure((under - over) * .5f);
+            var splash = b.Trigger<GardenSplashPool>("KS splash (ditch)", V(x0, surface - under, z0), V(x1, surface + over, z1));
+            splash.Configure((under - over) * .5f);
+            splash.gameObject.AddComponent<IcePondSpeeds>();   // R1194: a participant's splash as big as the host's
         }
 
         // ------------------------------------------------------------------ checkpoints
