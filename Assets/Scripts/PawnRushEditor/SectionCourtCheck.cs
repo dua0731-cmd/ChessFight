@@ -30,10 +30,11 @@ namespace ChessFight.PawnRush.Editor
     //   C7  with -courtCost: what C5's time goes on, each view timed with one thing left out at a time
     //   C8  the wall with the sky on it that hides the next section (SectionCourtSky): that it cannot be told from the sky
     //   C9  with -courtCamera, and nothing else then: the follow camera over the seams (SectionCourtCheck.Camera.cs)
+    //   C10 with -courtFalls, and nothing else then: the follow camera while the pawn falls, in every section (SectionCourtCheck.Falls.cs)
     // C1 and the first two pictures for every pair; the rest for each section's first mini-game. Nobody plays it: how it
     // looks and feels is for a person.
     //   Unity -batchmode -projectPath <copy> -executeMethod ChessFight.PawnRush.Editor.SectionCourtCheck.RunBatch -logFile <file>
-    //         [-courtSections 1-1,2-4] [-courtGames C,H] [-courtCost] [-courtCamera]
+    //         [-courtSections 1-1,2-4] [-courtGames C,H] [-courtCost] [-courtCamera] [-courtFalls]
     //   (Tools/Run-SectionCourts.ps1 does it on a copy of the project)
     // With -courtReveal nothing is checked: the mini-games' pictures for the course reveal are taken, in the courts, into
     // Logs/SectionCourts/reveal under the names Resources/Loading/CourseReveal has them by.
@@ -182,7 +183,7 @@ namespace ChessFight.PawnRush.Editor
             GameObject shelf;        // sections without their court, to compare with (never awake)
 
             PawnRushSection Before => round.Sections[0];
-            PawnRushSection Game => round.Sections[1];
+            PawnRushSection Game => round.Sections[Mathf.Min(1, round.Sections.Count - 1)];   // (C10: the section alone)
 
             // The court's frame: the section's exit, the way on +z.
             Vector3 W(float x, float y, float z) { var at = Game.EntryWorld; return at.position + at.rotation * new Vector3(x, y, z); }
@@ -198,6 +199,7 @@ namespace ChessFight.PawnRush.Editor
             void OnDestroy()
             {
                 Application.logMessageReceived -= Heard;
+                KillVolume.Entered -= Took;
                 foreach (var rt in new[] { full, small, thumb, half, tiny }) if (rt != null) rt.Release();
             }
 
@@ -248,6 +250,11 @@ namespace ChessFight.PawnRush.Editor
                 if (Array.IndexOf(Environment.GetCommandLineArgs(), "-courtCamera") >= 0)
                 {
                     yield return Seams(set, sections, games);
+                    yield break;
+                }
+                if (Array.IndexOf(Environment.GetCommandLineArgs(), "-courtFalls") >= 0)
+                {
+                    yield return Falls(set, sections);
                     yield break;
                 }
                 if (Array.IndexOf(Environment.GetCommandLineArgs(), "-courtPassages") >= 0)
