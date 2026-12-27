@@ -18,9 +18,6 @@ namespace ChessFight.PawnRush
     //  - The festival slide west of the tower was still the grey box, a bare blue slab in the sky beside the way out. The
     //    sled hill's own candy-striped chute and gate poles, copied, run from a timber landing on the tower over the yard's
     //    west wall into the snow.
-    //  - The signs read mirrored from behind and showed through what stood before them (the saved course has the font's own
-    //    material again): one-sided and hidden as everywhere else since 12-13 ("네, 고쳐"). Sign 1 crossed the sled ramp's
-    //    two dark-shaded piers, its ink unreadable there: it hangs over their gold balls.
     public sealed partial class RoyalIcePondDressing
     {
         public static bool DetailsOn = true;   // off: as before 12-25 (for comparing)
@@ -35,8 +32,8 @@ namespace ChessFight.PawnRush
         static readonly Action<RoyalIcePondDressing> Details = d =>
         {
             if (!DetailsOn) return;
-            int pole = d.PoleUnderItsKnob(), gold = d.RoundTheGold(), slide = d.LayFestivalSlide(), signs = d.SetSigns();
-            Debug.Log("[왕실 얼음 연못 입히기] 세부: 탑 깃대 " + pole + "개 제자리로 · 매끈하게 고친 금 부품 " + gold + "개 · 축제 미끄럼틀 부품 " + slide + "개 · 한쪽에서만 보이는 글씨 " + signs + "개");
+            int pole = d.PoleUnderItsKnob(), gold = d.RoundTheGold(), slide = d.LayFestivalSlide();
+            Debug.Log("[왕실 얼음 연못 입히기] 세부: 탑 깃대 " + pole + "개 제자리로 · 매끈하게 고친 금 부품 " + gold + "개 · 축제 미끄럼틀 부품 " + slide + "개");
         };
 
         // ------------------------------------------------------------------ the tower's flag pole
@@ -125,19 +122,6 @@ namespace ChessFight.PawnRush
             m.name = src.name;
             m.normals = n;
             return m;
-        }
-
-        // ------------------------------------------------------------------ the signs
-
-        int SetSigns()
-        {
-            foreach (var text in GetComponentsInChildren<TextMesh>(true))
-            {
-                Vector3 at = Frame.InverseTransformPoint(text.transform.position);
-                if (Mathf.Abs(at.x) < .1f && Mathf.Abs(at.z - 3.5f) < .1f && Mathf.Abs(at.y - T.BankY - 3.2f) < .1f)
-                    text.transform.position = Frame.TransformPoint(new Vector3(at.x, T.BankY + 5f, at.z));
-            }
-            return FlagDrillYardText.OneSided(transform);
         }
 
         // ------------------------------------------------------------------ the festival slide

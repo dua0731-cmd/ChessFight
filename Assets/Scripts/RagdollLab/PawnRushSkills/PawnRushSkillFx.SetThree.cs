@@ -840,6 +840,7 @@ namespace ChessFight.RagdollLab
                 CmPoof(at + Vector3.up * 0.1f, CmWater, 7, radius * 0.75f, 0.36f, 0.42f, 0.5f);
             }
             var pool = CmProp(CmPuddleMesh(), CmWater, "Holy puddle", 0.006f);
+            pool.onFloor = true;
             float nextRipple = 0.25f, nextGlint = 0.12f, spin = Random.Range(0f, 360f);
             var f = kit.Run(seconds + 0.4f, (fx, d) =>
             {

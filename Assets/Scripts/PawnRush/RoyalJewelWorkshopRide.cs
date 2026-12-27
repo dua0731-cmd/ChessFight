@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using ChessFight.Gameplay;
 using UnityEngine;
+using B = ChessFight.PawnRush.RoyalJewelWorkshopBuilder;
 using T = ChessFight.PawnRush.RoyalJewelWorkshopTimes;
 
 namespace ChessFight.PawnRush
@@ -58,7 +59,7 @@ namespace ChessFight.PawnRush
     // polishing arm meets (PolishArm, RoyalJewelWorkshopArms.cs). Judged and moved only on the PC that simulates the
     // characters (ObstacleClock.Authority); the camera that follows a body in a light widens and turns along it on every PC
     // (OrbitCamera.Widen and Steer, chained after whoever set them before). This object is the workshop's frame.
-    public sealed class LightRides : MonoBehaviour
+    public sealed class LightRides : MonoBehaviour, ISectionPart
     {
         // A way through the workshop's frame: corners from where riding starts to where one is set down.
         public sealed class Way
@@ -184,9 +185,70 @@ namespace ChessFight.PawnRush
 
         static bool Gone(Rider r) => r.driver == null || (r.driver is UnityEngine.Object o && o == null) || (r.carry is UnityEngine.Object p && p == null);
 
+        // ------------------------------------------------------------------ a light already ridden
+        // R1123 (12-27, the user: "플레이어가 그 빛을 타고 도착하고 다시 또 똑같은 빛을 타러 되돌아 갔을 때 타지니까 이미 탄 빛은 안타게
+        // 해줘"): a light that has set somebody down at its end does not take them again this round; everybody else, and one it let
+        // fall, it does. It counts from the checkpoint beyond it on (B.PastLight): till that is reached a fall comes back on the
+        // near side, and the light is the only way over. After it a fall comes back beyond (Checkpoint: the highest reached), so
+        // whoever walked back gets on again by the vat under the light. Lights: 0 - 2 the jewels', 3 on the prisms' rings.
+        public const int JewelLights = 3;
+        readonly Dictionary<ICharacterDriver, int> rode = new Dictionary<ICharacterDriver, int>(), reached = new Dictionary<ICharacterDriver, int>();
+        bool watched;
+
+        static int Past(int light) => B.PastLight[light < JewelLights ? light : JewelLights + (light - JewelLights) / PrismFrames.PerPrism];
+
+        /// <summary>Whether this light has carried that one to its end this round, so takes them no more.</summary>
+        public bool Used(ICharacterDriver driver, int light) =>
+            rode.TryGetValue(driver, out int lights) && (lights & (1 << light)) != 0 && reached.TryGetValue(driver, out int cp) && cp >= Past(light);
+
+        /// <summary>That light set them down at its end.</summary>
+        public void Arrived(ICharacterDriver driver, int light)
+        {
+            rode.TryGetValue(driver, out int lights);
+            rode[driver] = lights | (1 << light);
+        }
+
+        /// <summary>They start over (the offline playtest's restart, the checks): every light takes them again.</summary>
+        public void Forget(ICharacterDriver driver)
+        {
+            if (driver == null) return;
+            rode.Remove(driver);
+            reached.Remove(driver);
+        }
+
+        public void OnSection(PawnRushSection section)
+        {
+            rode.Clear();
+            reached.Clear();
+        }
+
+        // Every PC sees who reaches which checkpoint, so one that takes the judging over has it.
+        void OnCheckpoint(ICharacterDriver driver, Checkpoint checkpoint)
+        {
+            if (driver == null || !checkpoint.transform.IsChildOf(transform)) return;
+            var cp = checkpoint.GetComponent<CourseCheckpoint>();
+            if (cp == null || (reached.TryGetValue(driver, out int best) && best >= cp.Number)) return;
+            reached[driver] = cp.Number;
+        }
+
+        // The host left and this PC judges from now on: who rode what only the host knew, but whoever is beyond a light came by it.
+        void TakeOver()
+        {
+            var prisms = GetComponent<PrismFrames>();
+            foreach (var one in reached)
+                for (int i = 0; i < B.PastLight.Length; i++)
+                {
+                    if (one.Value < B.PastLight[i] || (i >= JewelLights && prisms == null)) continue;
+                    int p = i - JewelLights;
+                    Arrived(one.Key, p < 0 ? i : JewelLights + p * PrismFrames.PerPrism + prisms.RightOf(p));
+                }
+        }
+
         void FixedUpdate()
         {
-            if (!ObstacleClock.Authority || riders.Count == 0) return;
+            if (!ObstacleClock.Authority) { watched = true; return; }
+            if (watched) { watched = false; TakeOver(); }
+            if (riders.Count == 0) return;
             float dt = Time.fixedDeltaTime;
             double now = ObstacleClock.Now;
             // What each rider asks for.
@@ -226,6 +288,7 @@ namespace ChessFight.PawnRush
                 if (Arm(r, was, now, out float away))
                 {
                     ArmKnocks++;
+                    CourseHitSound.Hit(r.driver as Component, RoyalJewelWorkshopSound.HitArm, Place(r.s, r.side, r.way), 1f);   // every PC hears it
                     Finish(i, false, ArmKnock(dir * r.v, right * (r.steer + r.kick), right * away));
                     continue;
                 }
@@ -331,6 +394,8 @@ namespace ChessFight.PawnRush
             steer = Steer;
             steerBefore = ChessFight.Game.OrbitCamera.Steer;
             ChessFight.Game.OrbitCamera.Steer = steer;
+            Checkpoint.Reached += OnCheckpoint;
+            PlaytestSpawner.Restarted += Forget;
         }
 
         void OnDisable()
@@ -339,6 +404,8 @@ namespace ChessFight.PawnRush
             before = null;
             if (ChessFight.Game.OrbitCamera.Steer == steer) ChessFight.Game.OrbitCamera.Steer = steerBefore;
             steerBefore = null;
+            Checkpoint.Reached -= OnCheckpoint;
+            PlaytestSpawner.Restarted -= Forget;
         }
 
         // Along the light the followed body is carried on: towards SteerAhead on along it (the workshop's frame -> world).

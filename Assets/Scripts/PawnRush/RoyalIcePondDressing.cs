@@ -151,6 +151,7 @@ namespace ChessFight.PawnRush
                 if (lib != null) mats[i] = lib;
             }
             r.sharedMaterials = mats;
+            if (r.name.StartsWith(TowerLadder, StringComparison.Ordinal)) StripeLadder(r);
         }
 
         Material Library(string fbxName)

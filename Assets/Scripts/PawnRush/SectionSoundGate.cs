@@ -147,6 +147,8 @@ namespace ChessFight.PawnRush
                 if (o < best) best = o;
                 if (best <= 0f) return 0f;
             }
+            if (section.HeardIn is Bounds air)
+                best = Mathf.Min(best, Vector3.Max(Vector3.Max(air.min - grow - p, p - air.max - grow), Vector3.zero).magnitude);
             return best;
         }
 

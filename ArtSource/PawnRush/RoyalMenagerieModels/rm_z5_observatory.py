@@ -28,10 +28,12 @@ import rm_kit as k                      # noqa: E402
 import rm_t0_winch as w                 # noqa: E402
 import rm_z1_tigers as z1               # noqa: E402
 import rm_rings as rr                   # noqa: E402
+import rm_ashlar as ra                  # noqa: E402
 
 STEP_B0 = (-4.0, -12.0, -16.5, -21.0)
 STEP_B1 = (-12.0, -16.5, -21.0, -25.5)
 STEP_Y = (8.8, 9.9, 11.0, 12.1)
+NORTH_B1 = -50.0                             # the north tier's end, over the tigers' hill
 OBS = Vector((-24.6, 90.48, rr.L3))          # Blender (Unity (-24.6, 13.2, 90.48))
 OBS_BASE_R, OBS_DECK_R, OBS_TOP = 6.5, 5.0, 22.0
 EXIT = Vector((-24.6, 102.5, rr.L3))
@@ -55,7 +57,7 @@ def chess_top(col, b0, b1, y, cell=1.12, name="RM chess square"):
             a0, a1 = lo + (hi - lo) * j / na, lo + (hi - lo) * (j + 1) / na
             slot = "marble" if (i + j) % 2 == 0 else "walnut"
             parts.append(rr.block(name, col, slot, a0, a1, ra, rb, y - .05, y + .025, seg=2.0, bev=.012))
-    parts.append(rr.block("RM chess edge", col, "gold", lo, hi, rr.TIER_R0 - rr.PROUD - .02, r0, y - .1, y + .04, bev=.02))
+    parts.append(rr.block("RM chess edge", col, "gold", lo, hi, rr.TIER_R0 - rr.PROUD - .055, r0, y - .1, y + .04, bev=.02))
     return parts
 
 
@@ -64,21 +66,26 @@ def steps(col):
     lo_prev = None
     for k_ in range(4):
         b0, b1, y = STEP_B0[k_], STEP_B1[k_], STEP_Y[k_]
-        parts += rr.tier_face(col, b0, b1, 0.0, y, top_slot=None, band=.62, coping=False, ends=(k_ == 0, False))
+        parts += rr.tier_face(col, b0, b1, 0.0, y, top_slot=None, coping=False, face=False)
         parts += chess_top(col, b0, b1, y)
-        # the riser between this step and the next one up: pink panels and a gold nosing (sheet A02's stairs)
+        # the gold nosing over the riser between this step and the next one up (the riser itself: walls(), below)
         if k_ < 3:
             y2 = STEP_Y[k_ + 1]
             b = STEP_B1[k_]
-            parts.append(rr.block("RM step riser", col, "panel", b - .02, b + .02, rr.TIER_R0 - rr.PROUD, rr.TIER_R1 + rr.PROUD, y, y2, seg=1.0, bev=.01))
-            parts.append(rr.block("RM step nosing", col, "gold", b - .06, b + .02, rr.TIER_R0 - rr.PROUD - .02, rr.TIER_R1 + rr.PROUD, y2 - .06, y2 + .04, seg=1.0, bev=.015))
+            parts.append(rr.block("RM step nosing", col, "gold", b - .06, b + .105, rr.TIER_R0 - rr.PROUD - .02, rr.TIER_R1 + rr.PROUD, y2 - .06, y2 + .04, seg=1.0, bev=.015))
     # 12-21 (the user, from the tigers' hill: "밖에서 보면 안쪽까지 보임"): the tier's end at bearing 310 stands 4.4 m
     # over the hill (4.4) - closed now, it was left open as if the hill hid it
-    parts += rr.tier_face(col, -50.0, STEP_B1[3], 0.0, rr.L2, band=.62, ends=(True, True))
-    # the step 3 -> the north tier: the tier's top is 8.8, step 3's 12.1: its end face down to the tier
-    b = STEP_B1[3]
-    parts.append(rr.block("RM step riser", col, "panel", b - .02, b + .02, rr.TIER_R0 - rr.PROUD, rr.TIER_R1 + rr.PROUD, rr.L2, STEP_Y[3], seg=1.0, bev=.01))
+    parts += rr.tier_face(col, NORTH_B1, STEP_B1[3], 0.0, rr.L2, face=False, turns=(True, False))
     return parts
+
+
+def walls():
+    """The steps' and the north tier's faces over the pool, the risers between them and the tier's end over the tigers'
+    hill, in laid stone (12-27, rm_ashlar.py; they were panels with a mint band, one slab at the end)."""
+    spans = [(STEP_B0[i], STEP_B1[i], STEP_Y[i], .06) for i in range(4)] + [(STEP_B1[3], NORTH_B1, rr.L2, .14)]
+    steps_wall = ra.tier_wall(5, spans, rr.TIER_R0 - rr.PROUD, rr.TIER_R1 + rr.PROUD, 0.0, ends=(5.5, 0.0))
+    drum = ra.drum(6, (OBS.x, OBS.y), OBS_BASE_R + rr.PROUD + .03, rr.L2 + .38, rr.L3 - .55, 4, 1.72)
+    return {"steps": steps_wall, "plinth": drum}
 
 
 # ------------------------------------------------------------------ the plinth
@@ -97,31 +104,10 @@ def plinth(col):
     parts = []
     c = Vector((OBS.x, OBS.y, 0))
     R = OBS_BASE_R + rr.PROUD
-    parts.append(_cyl("RM plinth foot", col, "marble", c, 0, R + .12, 0, .4, bev=.03))
-    # pink panels round the drum with a mint band. 12-21 (the user, a picture of the drum: "첫 번째 사진 틈을 좁혀"): the
-    # panels stood 5 cm apart with the hollow drum showing through the gaps (thin bright lines) - now 7 mm apart, their
-    # bevels making the joints, on a stone core
-    n = 28
-    band = rr.L3 * .62
-    gap = .0005                                            # radians off each end: 3.3 mm at the drum's face
-    parts.append(_cyl("RM plinth core", col, "stone", c, 0, R - .04, .38, rr.L3 - .5))
-    for z0, z1_ in ((.4, band - .18), (band + .18, rr.L3 - .55)):
-        for i in range(n):
-            a0, a1 = 2 * math.pi * i / n + gap, 2 * math.pi * (i + 1) / n - gap
-            bm = bmesh.new()
-            ring = []
-            for t in range(4):
-                a = a0 + (a1 - a0) * t / 3
-                ring.append([bm.verts.new(c + Vector((math.sin(a) * rr_, math.cos(a) * rr_, z))) for rr_, z in
-                             ((R - .03, z0), (R + .04, z0), (R + .04, z1_), (R - .03, z1_))])
-            for t in range(3):
-                for j in range(4):
-                    bm.faces.new((ring[t][j], ring[t][(j + 1) % 4], ring[t + 1][(j + 1) % 4], ring[t + 1][j]))
-            bm.faces.new(list(reversed(ring[0])))
-            bm.faces.new(ring[-1])
-            bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-            parts.append(w._obj("RM plinth panel", bm, col, ("panel",), (0, 0, 0), .02))
-    parts.append(_cyl("RM plinth band", col, "mint", c, 0, R + .07, band - .18, band + .18, bev=.02))
+    # 12-27: the drum in four courses of laid stone (walls(), rm_ashlar.py) on a marble foot; what the north tier (8.8) hides
+    # of it is not made any more, and the mint band is gone. The core behind the joints:
+    parts.append(_cyl("RM plinth core", col, "stone", c, 0, R - .04, rr.L2 - .3, rr.L3 - .5))
+    parts.append(_cyl("RM plinth foot", col, "marble", c, R - .06, R + .09, rr.L2 - .1, rr.L2 + .38, bev=.035))
     parts.append(_cyl("RM plinth cornice", col, "marble", c, 0, R + .16, rr.L3 - .55, rr.L3 - .08, bev=.04))
     parts.append(rr.hring("RM plinth gold ring", col, "gold", R + .17, .06, c + Vector((0, 0, rr.L3 - .32)), 96, 10))
     # the floor: marble with a gold compass (a ring and eight points)
@@ -396,6 +382,11 @@ def build():
     bpy.context.view_layer.update()
     for key, c in cols.items():
         k.join([o for o in c.all_objects if o.type == "MESH"], "RM z5 " + key)
+    # after the join: the walls are their own objects, with their far meshes ready made (rm_lighten.py lite takes them)
+    hidden = bpy.data.collections.new("RM z5 far")
+    bpy.context.scene.collection.children.link(hidden)
+    for key, wall in walls().items():
+        wall.objects("RM z5 %s wall" % key, cols[key], hidden)
     for key, c in cols.items():
         print("RM_Z5 tris", key, k.tris(c.all_objects), "objects", len(c.all_objects))
     return cols

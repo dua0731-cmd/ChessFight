@@ -1,3 +1,4 @@
+using ChessFight.Gameplay;
 using ChessFight.PawnRush;
 using UnityEngine;
 using Way = ChessFight.PawnRush.LightRides.Way;
@@ -18,6 +19,7 @@ namespace ChessFight.BotPlay
             const float NearJewel = 3.4f, NearRings = 3.2f;      // m from a mouth that it goes for it from
             const float Out = T.SideOut, Pad = T.ArmHit, SideV = T.SideV, Widest = 1.2f;     // (out of it past Out)
 
+            readonly LightRides rides;
             readonly JewelBeam[] beams = new JewelBeam[Jewels];
             readonly PrismFrames prisms;
             readonly PolishArm[] arms;
@@ -29,6 +31,7 @@ namespace ChessFight.BotPlay
 
             Gems(LightRides rides, JewelBeam[] all, PrismFrames split, Vector3 origin)
             {
+                this.rides = rides;
                 frame = rides.transform;
                 this.origin = origin;
                 prisms = split;
@@ -67,6 +70,9 @@ namespace ChessFight.BotPlay
 
             public Vector3 Mouth(int m) => mouth[m];
             public Vector3 Into(int m) => into[m];
+            // Off the floor in front of a jewel's plate, over the vat (2 m on from the first's middle, 3 m from the others'; the yard's
+            // parapet leaves the plate's own width open).
+            public Vector3 Off(int m) => mouth[m] + Flat(frame.forward).normalized * 3.6f;
 
             // The lights whose mouth is near those feet, on their floor (-1: none).
             public int Group(Vector3 p, float feet)
@@ -79,6 +85,9 @@ namespace ChessFight.BotPlay
                 }
                 return -1;
             }
+
+            // Has it carried that one to its end this round (it takes them no more; 12-27)? A mouth's number is its light's.
+            public bool Used(int m, ICharacterDriver who) => who != null && rides.Used(who, m);
 
             // Does anybody know which ring of a prism leads on (its lamp is lit)?
             public int Known(int group) => prisms.Lit(group - Jewels) ? First(group) + prisms.RightOf(group - Jewels) : -1;

@@ -76,8 +76,6 @@ namespace ChessFight.PawnRush
         static Material Tusk => Arena.Lit("M_MenagerieTusk", Arena.Hex("#F6F0DC"), 0f, .4f);
         static Material Orang => Arena.Lit("M_MenagerieOrang", Arena.Hex("#B4552A"), 0f, .9f);
         static Material OrangSkin => Arena.Lit("M_MenagerieOrangSkin", Arena.Hex("#6E4A36"), 0f, .8f);
-        static Material Camel => Arena.Lit("M_MenagerieCamel", Arena.Hex("#C9A16A"), 0f, .9f);
-        static Material Komodo => Arena.Lit("M_MenagerieKomodo", Arena.Hex("#5F6A4A"), 0f, .9f);
         static Material Gold => YardKit.Gold;
         static Material Iron => YardKit.Iron;
         static Material Wood => YardKit.WoodDark;
@@ -546,13 +544,7 @@ namespace ChessFight.PawnRush
             // Grey box: the komodo's pen 198 .. 214 from the bank's foot (the layout's 196 .. 214 from 36 clipped the way's corner in).
             BarsRing(b, "RM komodo pen bars", KomodoB0, 214f, KomodoR0, 0f, PenBarsH);
             BarsLine(b, "RM komodo pen bars", T.P(KomodoB0, KomodoR0), T.P(KomodoB0, T.TierR1), PenBarsH);
-            var at = b.Group("RM spare pens' animals (pictures)");
-            Vector3 camel = T.P(151f, 45f);
-            Picture(at, "RM camel", camel + V(0f, 2.2f, 0f), V(1.4f, 1.6f, 3.4f), Camel, Quaternion.Euler(0f, 60f, 0f));
-            Picture(at, "RM camel's hump", camel + V(0f, 3.2f, 0f), V(1.1f, .8f, 1.2f), Camel, Quaternion.Euler(0f, 60f, 0f));
-            Picture(at, "RM camel's neck", camel + V(1.5f, 3.3f, .9f), V(.6f, 1.8f, .6f), Camel);
-            Vector3 komodo = T.P(206f, 45f);
-            Picture(at, "RM komodo", komodo + V(0f, .35f, 0f), V(.9f, .7f, 3.4f), Komodo, Quaternion.Euler(0f, 120f, 0f));
+            // (12-27, the user: the grey boxes that stood for a camel and a komodo are gone; the pens are empty)
         }
     }
 }

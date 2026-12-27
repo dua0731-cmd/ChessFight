@@ -11,7 +11,7 @@ namespace ChessFight.PawnRush
     // past the trolley hidden), their jaws (they turn on their hinge at the hub's edge, by the grey jaw's angle), and the
     // catching frames, gold or dark as their grey bars are painted.
     //
-    // Kept grey on purpose: the lights and their ends, the frames' tip lamps, the signs, the way's
+    // Kept grey on purpose: the lights and their ends, the frames' tip lamps, the way's
     // arrows (the user's staging and light stages).
     public sealed partial class RoyalJewelWorkshopDressing
     {
@@ -143,6 +143,32 @@ namespace ChessFight.PawnRush
             foreach (var runway in d.FindAll("JW claw runway")) d.BeamOver(beam, runway.GetComponent<Renderer>(), true);
             foreach (var bridge in d.FindAll("JW claw bridge (beam)")) d.BeamOver(beam, bridge.GetComponent<Renderer>(), false);
         };
+
+        // 12-27: the crane hangs lower than its models were made (RoyalJewelWorkshopTimes.ClawRailY, ClawRailMade): the gantries and
+        // their wall brackets down by that, the legs shorter on their feet. After the far halves are on (they hang under these parts).
+        void LowerCrane()
+        {
+            const float down = RoyalJewelWorkshopTimes.ClawRailMade - RoyalJewelWorkshopTimes.ClawRailY;
+            const float shorter = RoyalJewelWorkshopTimes.ClawRailY / RoyalJewelWorkshopTimes.ClawRailMade;
+            var frame = Frame;
+            foreach (var model in FindAll("JW_Machines (model)"))
+                foreach (var r in model.GetComponentsInChildren<Renderer>(true))
+                {
+                    var t = r.transform;
+                    bool leg = r.name.StartsWith("claw gantry leg ", StringComparison.Ordinal);
+                    if (!leg && !r.name.StartsWith("claw gantry ", StringComparison.Ordinal) && !r.name.StartsWith("claw wall bracket ", StringComparison.Ordinal)) continue;
+                    // (a far half hangs under its part, which has the same name: it goes with it)
+                    if (t.parent != null && t.parent.name == r.name) continue;
+                    if (!leg) { t.position -= frame.up * down; continue; }
+                    // its own axis that stands up, shortened; its foot stays (the part's origin may be anywhere)
+                    Vector3 up = t.InverseTransformDirection(frame.up), scale = t.localScale;
+                    int axis = Mathf.Abs(up.x) > .7f ? 0 : Mathf.Abs(up.y) > .7f ? 1 : 2;
+                    float origin = frame.InverseTransformPoint(t.position).y;
+                    scale[axis] *= shorter;
+                    t.localScale = scale;
+                    t.position -= frame.up * (origin * (1f - shorter));   // the floor (y 0) is the foot
+                }
+        }
 
         // The gantry's beam copied over a grey bar (it lies along the frame's x, or z if `along`), which stops drawing.
         void BeamOver(Renderer beam, Renderer bar, bool along)

@@ -619,6 +619,7 @@ namespace ChessFight.PawnRush
                 // the same 3 m/s: off the wall outwards and down, on the roof along it (pushed into it one stayed lying in the lane)
                 hits.ApplyHit(transform.TransformDirection(new Vector3(feet.x, roof ? 0f : -.6f * r, feet.z).normalized * 3f), .4f, 0f, true);
                 Knocked++;
+                CourseHitSound.Hit(driver as Component, RoyalIcePondSound.HitSnow, transform.TransformPoint(feet + Vector3.up), 1f);   // 12-27: heard on every PC
             }
         }
 
@@ -663,6 +664,7 @@ namespace ChessFight.PawnRush
         public int Pushes { get; private set; }
         public int Waves { get; private set; }         // of them, the wave's own
         public int Slips { get; private set; }
+        readonly Dictionary<ICharacterDriver, float> wavedAt = new Dictionary<ICharacterDriver, float>();   // the wave's sound: once a wave
 
         public void Configure(Renderer[] glazePatches, Transform sprinkler, Transform sander, float glazeRise)
         {
@@ -700,7 +702,17 @@ namespace ChessFight.PawnRush
                 bool wave = T.GlazeWaveAt(now, d);
                 if (feet.y > deck + (wave ? T.WaveTop : .3f)) continue;   // jumped over it
                 var wind = IcePondReach.Wind(driver);
-                if (wind != null && wind.Blow(transform.TransformDirection(-up) * (wave ? T.WavePush : T.GlazePush))) { Pushes++; if (wave) Waves++; }
+                if (wind != null && wind.Blow(transform.TransformDirection(-up) * (wave ? T.WavePush : T.GlazePush)))
+                {
+                    Pushes++;
+                    if (wave)
+                    {
+                        Waves++;
+                        if (!wavedAt.TryGetValue(driver, out float at) || Time.time - at > 2f)
+                            CourseHitSound.Hit(driver as Component, RoyalIcePondSound.HitWave, transform.TransformPoint(feet + Vector3.up * .3f), 1f);   // 12-27: heard on every PC
+                        wavedAt[driver] = Time.time;
+                    }
+                }
                 var slip = IcePondReach.Slips(driver);
                 if (slip != null && slip.FloorSlip(T.GlazeSlip)) Slips++;
             }

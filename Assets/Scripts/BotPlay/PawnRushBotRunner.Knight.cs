@@ -24,6 +24,13 @@ namespace ChessFight.BotPlay
     // the gate passage, and the route has the bot again. A bot in the water is put back on the last tub it stood on and goes
     // on from there. The pieces the stand-in left standing (MgKnightPads takes none once done) are kept clear of: the run's
     // line goes round a piece on its tub, a landing comes down off one. -botNoKnightRoad: the route, as before.
+    //
+    // 12-27, a whole match: six white bots came in over 60 s, one after another. The first two took the king and went on to the
+    // gate strip; those behind took the nearest roads again, whose pieces were gone, and all six stood before the shut gate to the
+    // match's end, three pieces untouched on the roads at the sides. So: a road with a piece nobody is on the way to comes first
+    // (KnightLaneFor); one that waits on a gold tub goes back for such a piece, over the tubs, and comes again (KnightFetch);
+    // the king's tub is hopped onto only for the king; one put back on the entrance floor begins anew; and with nobody left on
+    // the roads the lowest-numbered of those on the strip goes back by the water (KnightPast). (PawnRushBotRunner.KnightFetch.cs)
     public sealed partial class PawnRushBotRunner
     {
         public static readonly bool NoKnightRoad = System.Array.IndexOf(BotPlayConfig.Args, "-botNoKnightRoad") >= 0;
@@ -42,6 +49,9 @@ namespace ChessFight.BotPlay
             public float Flight;                     // a pad jump's seconds back down to its take-off's height
             public readonly Dictionary<int, Vector3> Exits = new Dictionary<int, Vector3>();   // a gold tub's last hop's landing
             public Vector3 King;                     // the king's tub's landing (Frame), for KnightKing
+            public int[] PieceOf;                    // which of the game's pieces stands on it (-1: none)
+            public int[][] Near;                     // the tubs a hop away from it
+            public int[] Hops, Before, Queue;        // the ways over them from one (KnightReach)
             public int IndexOf(string name) => System.Array.IndexOf(Names, name);
         }
 
@@ -52,6 +62,9 @@ namespace ChessFight.BotPlay
             public int Lane, At = -1;                // At: the plan's step it last stood on (-1: the entrance floor)
             public int Phase;                        // 0 to the run-up spot, 1 the run, 2 the hop's flight
             public float PhaseAt, Pause, Waited = -1f, Since;
+            public float SeenAt = -99f, StepAt;      // on the road last (or past it); its last step on
+            public float HoldAt = -1f, Notice;       // waiting on its gold tub since; till it has looked round there
+            public float StripAt = -1f, BackAt = -9f;   // past the roads with nobody left on them since; going back by the water (this frame)
             public bool Dove, Sprint, WasWet;
             public int Hops, Lands, Wet, Dives, Aborts;
             public bool Done;
@@ -73,6 +86,7 @@ namespace ChessFight.BotPlay
                 int n = road.Squares.Length;
                 var mid = new Vector3[n];
                 var piece = new Vector3[n];
+                var pieceOf = new int[n];
                 bool all = true;
                 for (int i = 0; i < n; i++)
                 {
@@ -81,12 +95,14 @@ namespace ChessFight.BotPlay
                     mid[i] = frame.InverseTransformPoint(pad.position);
                     var p = frame.Find("Piece " + road.Squares[i]);
                     piece[i] = p != null ? frame.InverseTransformPoint(p.position) : new Vector3(0f, -99f, 0f);
+                    pieceOf[i] = System.Array.IndexOf(road.PieceSquares, road.Squares[i]);
                 }
                 if (all)
                     w = new KnightWay
                     {
                         Game = game, Frame = frame, Names = road.Squares, Mid = mid, Piece = piece, Lanes = road.Lanes,
                         Half = road.SquareSize * .5f, Flight = 2f * KnightRoute.PadUp / Mathf.Max(.1f, -Physics.gravity.y),
+                        PieceOf = pieceOf, Near = KnightNear(mid), Hops = new int[n], Before = new int[n], Queue = new int[n],
                     };
             }
             knightWays[game] = w;
@@ -116,8 +132,10 @@ namespace ChessFight.BotPlay
             {
                 int t = w.Lanes[l].Length > 0 ? w.IndexOf(w.Lanes[l][0]) : -1;
                 if (t < 0) continue;
-                // (the game still to play: every road a bot first, its pieces stand on them all)
+                // (the game still to play: every road a bot first, its pieces stand on them all - and before those, a road with a
+                // piece nobody is on the way to)
                 float d = Mathf.Abs(at.x - w.Mid[t].x) + count[l] * (w.Game.Completed ? 3f : 50f) + (count[l] >= cap ? 100f : 0f);
+                if (!w.Game.Completed && !KnightWants(b, w, w.Lanes[l])) d += 200f;
                 if (d < bd) { bd = d; best = l; }
             }
             return best >= 0 ? best : KnightLaneOf(w, b.Slot);
@@ -168,15 +186,24 @@ namespace ChessFight.BotPlay
                 }
                 if (best >= 0) { k.Plan.Add(best); last = best; }
             }
+            KnightEnd(k, last);
+            if (fromTub < 0) k.At = -1;
+        }
+
+        // The plan's end: the last hop from its gold tub. It begins on its first tub.
+        void KnightEnd(KnightRun k, int last)
+        {
+            var w = k.Way;
             k.Plan.Add(KnightExit);
             if (!w.Exits.ContainsKey(last))
             {
                 var exit = w.Exits[last] = KnightExitFrom(w, last);
                 log.Line("knight_exit", RaceClock).S("gold", w.Names[last]).V("local", exit).B("passage", exit.z > MgKnightPads.North + .5f).End();
             }
-            k.At = fromTub >= 0 ? 0 : -1;
+            k.At = 0;
             k.Phase = 0;
-            k.Waited = -1f;
+            k.Waited = k.HoldAt = -1f;
+            k.StepAt = RaceClock;
         }
 
         // The last hop's landing from a gold tub: past the gate strip on the gate passage, toward the middle (over the king's
@@ -268,7 +295,9 @@ namespace ChessFight.BotPlay
             {
                 if (o == b || o.Pawn == null || o.Team != b.Team || o.Pawn.Hips == null) continue;
                 var p = o.Pawn.Hips.position;
-                if (KFlat(p - toW).sqrMagnitude < 1.3f * 1.3f && Mathf.Abs(p.y - toW.y) < 2.5f) clear = false;
+                // (one that waits there steps aside: KnightAside)
+                float room = KnightHolds(o, w) ? .75f : 1.3f;
+                if (KFlat(p - toW).sqrMagnitude < room * room && Mathf.Abs(p.y - toW.y) < 2.5f) clear = false;
                 var ok = o.Knight;
                 if (ok == null || ok.Way != w || ok.Done || ok.Phase < 1 || ok.At + 1 < 0 || ok.At + 1 >= ok.Plan.Count) continue;
                 var their = w.Frame.TransformPoint(KnightTarget(ok, ok.At + 1));
@@ -289,7 +318,7 @@ namespace ChessFight.BotPlay
             {
                 if (o == b || o.Team != b.Team || o.Pawn == null || o.Pawn.Hips == null) continue;
                 var ok = o.Knight;
-                if (ok == null || ok.Way != w || ok.Done || ok.Phase == 2) continue;
+                if (ok == null || ok.Way != w || ok.Done || ok.Phase == 2 || KnightHolds(o, w)) continue;
                 if (KnightTubAt(w, w.Frame.InverseTransformPoint(o.Pawn.Hips.position)) != tub) continue;
                 float theirs = KFlat(o.Pawn.Hips.position - spot).sqrMagnitude;
                 if (theirs > 1.2f * 1.2f) continue;
@@ -340,7 +369,7 @@ namespace ChessFight.BotPlay
                     log.Line("knight_out", clock).S("bot", b.Name).I("team", b.Team).F("secs", clock - k.Since, "0.#").I("hops", k.Hops).I("lands", k.Lands)
                        .I("wet", k.Wet).I("dives", k.Dives).I("aborts", k.Aborts).B("far", true).End();
                 }
-                return false;
+                return k != null && k.Way == w && k.Done && KnightPast(b, k, at, clock, ref input);
             }
             if (k == null || k.Way != w)
             {
@@ -353,16 +382,20 @@ namespace ChessFight.BotPlay
                 log.Line("knight_start", clock).S("bot", b.Name).I("team", b.Team).I("lane", k.Lane).S("road", string.Join(" ", w.Lanes[k.Lane]))
                    .I("steps", k.Plan.Count).End();
             }
+            k.SeenAt = clock;
             if (k.Done)
             {
                 // R1199: out over the gate strip once, and back in the water since (pushed, thrown): the game puts it on the last
                 // tub it stood on, and the route only walks off that again - every 2.1 s for 108 s in the user's match of 12-26.
                 // On a tub again: the road from there.
                 int back = at.z < MgKnightPads.North - .6f && pawn.Grounded ? KnightTubAt(w, at) : -1;
-                if (back < 0) return false;
+                // (12-27: or back on the entrance floor - its R, a respawn - with the game still to play: the road from its beginning)
+                bool anew = back < 0 && !game.Completed && pawn.Grounded && at.z >= -.24f && at.z < MgKnightPads.South + .05f && at.y > -.3f && at.y < 1.4f;
+                if (back < 0 && !anew) return KnightPast(b, k, at, clock, ref input);
                 k.Done = false;
+                if (anew) k.Lane = KnightLaneFor(b, w, at);
                 KnightPlan(k, back);
-                world?.Line("knight_again")?.S("bot", b.Name).I("team", b.Team).S("tub", w.Names[back]).End();
+                world?.Line("knight_again")?.S("bot", b.Name).I("team", b.Team).S("tub", back >= 0 ? w.Names[back] : "entrance").I("lane", k.Lane).End();
             }
             // Standing on the gate strip or past it: the route has it again. (Not while still in the last hop's air.)
             if (at.z >= MgKnightPads.North - .1f && at.y > -.3f && pawn.Grounded && !pawn.Launched)
@@ -415,11 +448,21 @@ namespace ChessFight.BotPlay
             if (!pawn.Grounded) return true;   // (a bump, a stumble: still until it stands)
             if (tub >= 0)
             {
-                int step = k.Plan.IndexOf(tub);
+                // (a way back for a piece comes over a tub twice: the one it stood on or the next ahead, before an earlier one)
+                int was = Mathf.Clamp(k.At, 0, k.Plan.Count), step = k.Plan.IndexOf(tub, was);
+                if (step < 0) step = k.Plan.LastIndexOf(tub);
                 if (step < 0) KnightPlan(k, tub);
-                else k.At = step;
+                else
+                {
+                    if (step != k.At) k.StepAt = clock;
+                    k.At = step;
+                }
             }
-            else if (entrance && k.At >= 0) KnightPlan(k, -1);
+            else if (entrance && k.At >= 0)
+            {
+                if (!game.Completed) k.Lane = KnightLaneFor(b, w, at);
+                KnightPlan(k, -1);
+            }
             else if (!entrance && at.y > -.3f && at.y < 1.4f && at.z > MgKnightPads.North - 3.2f)
             {
                 // (on the king's tub, up - a short last hop -, or the gate strip's corner: it touches the gate strip)

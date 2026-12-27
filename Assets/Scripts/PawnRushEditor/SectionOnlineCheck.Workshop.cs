@@ -23,7 +23,9 @@ namespace ChessFight.PawnRush.Editor
             var claw = One("claw", V(T.ClawX, .05f, 16f), Vector3.forward, 11f);
             var clawRun = One("claw, walking", V(T.ClawX, .05f, 20.5f), Vector3.forward, 13f);
             clawRun.command = (r, t) => Go(Mathf.Repeat(t, 3f) < 1.5f ? Vector3.forward : Vector3.back);
-            var sieve = One("sieve, running and jumping", V(s0.x, .1f, s0.y), Vector3.forward, 9f);
+            // (put back from a metre up: 0.3 m from where it stood is 34 m/s in one step on the host and 32 on the client, either side of
+            // the 30 from which SieveGive takes a move for a teleport, and then only one of them shoves the sieve; 12-27)
+            var sieve = One("sieve, running and jumping", V(s0.x, 1.1f, s0.y), Vector3.forward, 9f);
             sieve.command = (r, t) =>
             {
                 float u = Mathf.Repeat(t, 4f);
@@ -46,6 +48,9 @@ namespace ChessFight.PawnRush.Editor
             var ring = One("wrong ring", Vector3.zero, Vector3.forward, 12f);
             var right = One("right ring", Vector3.zero, Vector3.forward, 12f);
             right.loose = ring.loose = .2f;
+            // (put back at the start of its way: as if it started over, or the light it has ridden would leave it; 12-27)
+            foreach (var one in new[] { light1, light2, right })
+                one.does += (r, t) => { if (t - r.at < .1f) foreach (var l in placed.GetComponentsInChildren<LightRides>()) l.Forget(r.driver); };
             var vat = One("vat", V(21.5f, B.SawY + .6f, 53f), Vector3.back, 7f);
             var pit = One("pit", V(-15f, .6f, 8.6f), Vector3.right, 9f);
 
@@ -54,6 +59,10 @@ namespace ChessFight.PawnRush.Editor
                 prefab = "Assets/Prefabs/PawnRushSections/Mid_2-8_RoyalJewelWorkshop.prefab", frameName = B.FrameName, seconds = 40f,
                 runners = new List<Runner> { claw, clawRun, sieve, lands, cart, light1, light2, stones, ring, right, vat, pit },
                 water = on => RoyalJewelWorkshopWater.RunUnseen = on,
+                // 12-27: a drop now and then off a loft or a pad falls where each PC's own dice say
+                soundName = n => n.Contains("JwLoftDrip") || n.Contains("JW loft drip") ? null : n,
+                // a claw's brakes and its chain's creaks, and the stones a foot kicks, are read off what each PC draws itself
+                soundOwn = n => n == "JwClawBrake" || n == "JwClawSway" || n == "JwGemKick",
                 ready = s =>
                 {
                     var prisms = s.GetComponentInChildren<PrismFrames>();

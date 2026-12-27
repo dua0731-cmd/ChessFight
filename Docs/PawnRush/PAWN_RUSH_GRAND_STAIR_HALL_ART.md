@@ -33,7 +33,7 @@
 | 나선 길 | 체스판(시작 1 m는 대리석 + 금 문턱), 금 테 | `.GrandStairHallStair.cs`(`SpiralPaving` · `SpiralFootJoin`), `HallAnchoredMaterials.cs` | `PR_SpiralChecker` |
 | 해머 2 | 은색 받침 · 금 사슬 13고리(흔들리며 휨) · 공 궤적 | `.GrandStairHallHammer.cs`, `HammerChainSway.cs` | `PendulumHammer.fbx` |
 | 떠 있는 발판 · 점프 발판 | 발판 모델, 점프 발판 사각 빛 VFX | `.GrandStairHallModel.cs`(`HangPads`), `JumpPadFx.cs` | `FloatingPad.fbx` · `JumpPadModel.fbx` + png |
-| 바람 길 | 왕실 환풍기(회전) + 바람 VFX, 돌 턱 | `.GrandStairHallWind.cs`, `RoyalFanSpin.cs`, `VentWindFx.cs` | `RoyalFan.fbx` + png, `VFX_WindFlow` · `VFX_WindSwirl` |
+| 바람 길 | 왕실 환풍기(회전) + 금고실의 환풍구 연기(R1207), 돌 턱 | `.GrandStairHallWind.cs`, `RoyalFanSpin.cs`, `VentWindFx.cs` | `RoyalFan.fbx` + png, 연기 그림은 `RoyalVaultShow.Vents.cs`가 만듦 |
 | 떨어지는 기사 | 기사 모델 + 바닥 예고 데칼 | `.GrandStairHallKnights.cs`, `FallingPieceFx.cs` | `FallingKnight.fbx` |
 | 왕실 발코니 | 벽감 · 시계 대문 · 근위 기사 예고(유령 리허설) | `.GrandStairHallBalcony.cs`, `CavalryWarnFx.cs` | `RoyalBalconyV34.fbx` · `RoyalBalconyMovers.fbx` |
 | 입구 · 현관 옆벽 | 손으로 지은 입구(아치는 호두나무), 막힌 창 | `.GrandStairHallEntrance.cs` | `EntranceV46.fbx` · `FoyerSidesV47.fbx` + `_Lights.txt`, `PR_WorldWood` |
@@ -89,6 +89,7 @@
 - 왕실 팬 소리 = 시안 C 묵직한 로터(R552, "C로가자"): `HallFanHum.wav` = `FanRotor_1`(RMS -18 dB), 높이 0.55 → 1.05 · 크기 0.06 → 0.9(속도^1.3), 바람 0.11(불 때만), 돌풍 끔.
 - 왕실 팬 바람 이펙트 시안(R553, "왕실 팬 vfx를 다른 걸로 바꿔줘"): 지금(R351 `VentWindFx` 하늘색 줄기 · 소용돌이 · 먼지) 대신 A 휘어 보이는 공기 · B 왕실 술 장식 리본 · C 날리는 기보 종이. 시안 https://claude.ai/artifact/4WuSz3WGrrB84d5ciKLGvG(`fan_wind_vfx_mockup_r553.html`).
 - 왕실 팬 바람 = 지금 + A 휘어 보이는 공기(R554, "지금 있는 거에서 A를 추가해"): `VentWindFx`가 VFXPoint 앞 +z에 상자 하나(`V1 Haze`)를 만들고 `VentWindHaze.shader`가 원뿔(5.5 m, 반지름 0.9 → 1.5 m) 속 공기만큼 뒤 화면을 노이즈로 밀어 보여 줌. 예고: 입구 0.14까지 세기 0 → 0.45, 바람: 0.15초에 켜지고 앞머리 15 m/s, 끝나면 0.5초에 꺼짐. 굽힘 0.022(4 m 거리 기준), 흰빛 0.05, 그늘 0.03.
+- 왕실 팬 바람 = 금고실의 환풍구 연기(R1207, 12-27, "바람이 잘 안보이는 것 같아"): R351 · R554의 바람은 그리지 않는다. `VentWindFx`가 팬 앞면(반지름 0.8 m)에서 쉴 때 초당 5개, 예고 30개, 바람 130개(10 m/s, 0.95초)의 연기를 뿜는다.
 - 해머 휘두름 3차 후보(R555, "지금 해머 휙 소리인데 후웅~ 같은 소리로"): `sfx_takes/hammer_mockup3/`, O 후웅 섞음 · L 묵직한 쇠공 · M 낮은 울림 · N 지금 소리 낮게, 1.4초 박자 시안 https://claude.ai/artifact/CFp1b6qz97JJkJCLfVpeb7.
 - 해머 휘두름 = 시안 O 후웅 섞음(R556, "O로 해주고 지금 사슬 소리는 바꾸지 마"): H를 12 % 느리게 · 1.8 kHz 저역 통과('후-') 0.7 + `HammerHoongK_1` 저음 몸통(가장 큰 0.1초 + 늘린 바탕 0.5, 200 → 900 Hz, 공 속도에 따라 35 → 100 %) 1, +2.5 dB 부드러운 리미터, -1 dB, 1.5초. 사슬 쿵 그대로.
 - 떠 있는 발판 소리 시안(R557, "여기도 사운드 만들어줘"): `sfx_takes/pads/`, ① 움직이는 발판 A 부유 웅웅 · B 틀 삐걱, ② 착지 A 나무판 쿵 · B 돌판 쿵 + 출렁 · C 체스판 딱, 시안 https://claude.ai/artifact/WQtyGmDtoFdzfwGR8YaR3c. 착지 소리는 모든 PC에서 누가 발판에 내려앉았는지 알아내는 방법이 따로 필요함(지금 게임에 착지 감지 소리 없음).

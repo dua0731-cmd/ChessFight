@@ -119,14 +119,15 @@ namespace ChessFight.PawnRush
         // ------------------------------------------------------------------ ⑤ crabs on the beach, crocodiles on the C bridge
 
         // Four crabs (2.5 m along the file, 1.2 m tall) in one file across the beach, 2 m apart, walk sideways along it at
-        // CrabV: CrabSwing one way, a short stop, back. Grey box: the beach between two rock piles (r 38.5 .. 51); the file
-        // (16 m) is longer than the open beach, so its inner end runs r 33.5 .. 38 always inside the inner pile, which juts
-        // out over the tier's edge, and its outer end opens at most 1.5 m before the outer pile. Each faces whoever comes
+        // CrabV: CrabSwing one way, a short stop, back. The beach is open between two rock dens (r 38 .. 50.5); the file
+        // (16 m) is longer than that, so its inner end runs r 33 .. 37.5, always in the inner den, which goes on over the
+        // tier's edge on a tower of its own, and its outer end opens at most 1.5 m before the outer den. (All of it 0.5 m
+        // further in since 12-27, the user: "게랑 돌이 튀어나오는 것" - the outermost crab's legs went out through the bars.) Each faces whoever comes
         // from the giraffes with its two claws; whoever a claw shuts round is shaken up and down by the neck and set down on
         // the sand before it (12-22 night, the user; thrown into the pond before that - CrabGrip.Hold), and left alone by
         // every crab for PinchAgain after (2 s until 12-25, when they were made harder: 3, so nobody goes from claw to claw).
         public const float CrabB = 23.5f, CrabW = 2.5f, CrabGap = 2f, CrabDepth = 1.2f, CrabH = 1.2f, CrabV = 1f, CrabSwing = 4.5f, CrabStop = .5f;
-        public const float CrabR0 = 33.5f, RockIn = 38.5f, RockOut = 51f, BeachB0 = 20f, BeachB1 = 28f, CrabReach = 1.05f;
+        public const float CrabR0 = 33f, RockIn = 38f, RockOut = 50.5f, BeachB0 = 20f, BeachB1 = 28f, CrabReach = 1.05f;
         public const float CrabCycle = 2f * (CrabSwing / CrabV + CrabStop);
         public const float PinchAgain = 3f;
 

@@ -26,9 +26,10 @@ Shader "ChessFight/Skill Ink"
             #pragma fragment frag
             #pragma target 3.0
             #include "UnityCG.cginc"
+            #include "../../PawnRushSkillFx/SkillFloor.cginc"
 
             float4 _Lit, _Mid, _Shade, _Bands, _FxSun;
-            float _Flash;
+            float _Flash, _FloorLift;
 
             struct appdata
             {
@@ -40,18 +41,22 @@ Shader "ChessFight/Skill Ink"
             {
                 float4 pos : SV_POSITION;
                 float3 normal : TEXCOORD0;
+                float4 floorAt : TEXCOORD1;   // R1211: SkillFloor.cginc
             };
 
             v2f vert (appdata v)
             {
                 v2f o;
                 o.pos = UnityObjectToClipPos(v.vertex);
+                o.floorAt = float4(mul(unity_ObjectToWorld, v.vertex).xyz, o.pos.w);
+                o.pos = SkillFloorRaise(o.pos, o.floorAt.xyz, _FloorLift * SkillFloorHeight());
                 o.normal = UnityObjectToWorldNormal(v.normal);
                 return o;
             }
 
             float4 frag (v2f i) : SV_Target
             {
+                if (_FloorLift > 0) SkillFloorCut(i.floorAt, i.pos.xy, true);
                 float3 N = normalize(i.normal);
                 float3 L = dot(_FxSun.xyz, _FxSun.xyz) > 1e-6 ? normalize(_FxSun.xyz) : normalize(float3(0.35, 0.79, -0.5));
                 float shade = dot(N, L) * 0.5 + 0.5;

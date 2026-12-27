@@ -10,7 +10,7 @@ namespace ChessFight.PawnRush
     {
         static readonly Hang[] PondZone =
         {
-            new Hang { zone = "Z4", model = "RM_Z4_Beach", covers = new[] { "RM beach", "RM beach top", "RM beach's rock pile" } },
+            new Hang { zone = "Z4", model = "RM_Z4_Beach", covers = new[] { "RM beach", "RM beach top", "RM beach's rock pile", "RM crab tower" } },
             new Hang { zone = "Z4", model = "RM_Z4_Pond", covers = new[] { "RM pond's bed", "RM pond's bed top", "RM pond's lip" } },
             new Hang { zone = "Z4", model = "RM_Z4_Bridge", covers = new[] { "RM C bridge's deck", "RM C bridge's post", "RM C bridge's pillar" } },
             new Hang { zone = "Z4", model = "RM_Z4_Rocks", covers = new[] { "RM waterfall pool's rocks" } },

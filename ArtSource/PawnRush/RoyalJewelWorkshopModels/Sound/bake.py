@@ -52,10 +52,51 @@ KINDS = {
     'light_fall':  ('JwLightFall',  False, .05, False, True),
     'rider_bump':  ('JwRiderBump',  False, .15, False, True),
     'rider_shove': ('JwRiderShove', False, .15, False, True),
+    'light_wind':  ('JwLightWind',  True,  None, False, False),   # 12-27: the air rushing past for as long as one rides
+    # sign 3, the stone-saw carts (B4, C24 - C30) and the dusty loft under them (A2)
+    'cart_warn':   ('JwCartWarn',   False, .35, False, True),
+    'cart_roll':   ('JwCartRoll',   True,  None, False, False),
+    'rail_joint':  ('JwRailJoint0', False, .15, False, True),
+    'saw_spin':    ('JwSawSpin',    False, .3,  True,  True),
+    'saw_cut':     ('JwSawCut',     False, .2,  False, True),
+    'saw_down':    ('JwSawDown',    False, .9,  False, True),
+    'cart_stop':   ('JwCartStop',   False, .5,  False, True),
+    'cart_hit':    ('JwCartHit',    False, .35, False, True),
+    'grit_land':   ('JwGritLand0',  False, .25, False, True),
+    # sign 4, the polishing arms over the lights (C31 - C34)
+    'arm_swing':   ('JwArmSwing',   False, .5,  True,  True),
+    'arm_turn':    ('JwArmTurn',    False, .4,  False, True),
+    'arm_hit':     ('JwArmHit',     False, .35, False, True),
+    # (C34, the drops off the pads, are the loft's: its own eight takes were faint or all hiss)
+    # sign 5, the grindstones (C35 - C37, D2), the wet loft and the stones underfoot (A3, A5)
+    'wet_land':    ('JwWetLand0',   False, .25, False, True),
+    'wheel_land':  ('JwWheelLand0', False, .25, False, True),
+    'wheel_turn':  ('JwWheelTurn',  True,  None, False, False),
+    'belt_run':    ('JwBeltRun',    True,  None, False, False),
+    'wheel_carry': ('JwWheelCarry', True,  None, False, False),
+    'trough_splash': ('JwTroughSplash0', False, .7, False, False),
+    # signs 6 and 7, the prisms' frames (B5, C38 - C40) and the crown stand's carpet (A7, A8)
+    'carpet_land': ('JwCarpetLand0', False, .2, False, True),
+    'frame_land':  ('JwFrameLand0', False, .3,  False, True),
+    'frame_latch': ('JwFrameLatch', False, .3,  True,  True),
+    'frame_tip':   ('JwFrameTip',   False, .75, False, True),
+    'light_die':   ('JwLightDie',   False, .4,  False, True),
+    'frame_lamp':  ('JwFrameLamp',  False, .8,  False, True),
+    # the air (E1 - E9)
+    'hall_tone':   ('JwHallTone',   True,  None, False, True),
+    'pit_tone':    ('JwPitTone',    True,  None, False, True),
+    'vat_lap':     ('JwVatLap',     True,  None, False, True),
+    'trough_flow': ('JwTroughFlow', True,  None, False, True),
+    'shaft_hum':   ('JwShaftHum',   True,  None, False, True),
+    'beam_hum':    ('JwBeamHum',    True,  None, False, True),
+    'prism_hum':   ('JwPrismHum',   True,  None, False, True),
+    'loft_drip':   ('JwLoftDrip0',  False, .4,  False, True),
+    'crown_room':  ('JwCrownRoom',  True,  None, False, True),
 }
 DRAFTS = set()
 # kinds kept as several clips <File>0 .. : their best takes by the numbers
-MULTI = {'sieve_jerk': 3, 'sieve_land': 3, 'gem_kick': 4, 'mesh_land': 3, 'marble_land': 3, 'pit_poof': 2, 'claw_sway': 2}
+MULTI = {'sieve_jerk': 3, 'sieve_land': 3, 'gem_kick': 4, 'mesh_land': 3, 'marble_land': 3, 'pit_poof': 2, 'claw_sway': 2,
+         'rail_joint': 3, 'grit_land': 3, 'wet_land': 3, 'wheel_land': 3, 'trough_splash': 3, 'carpet_land': 3, 'frame_land': 3, 'loft_drip': 4}
 # A kind baked from another kind's takes: (that kind, its rank by the numbers - 0 the best).
 SAME = {}
 STEPS = set()
@@ -65,18 +106,27 @@ RISE = {'claw_drop': .36}
 # Every one-shot is peak-normalised to this and every loop's RMS to LoopRms (its peak no higher than OneShotPeak);
 # how loud each is heard is the code's (RoyalJewelWorkshopSound's volumes).
 OneShotPeak, LoopRms = -1.0, -20.0
-WHOLE = {}
-STEADY = set()
+# the saw's cut is as long as the cart stands at it (T.CartSaw), the latch as long as a wrong frame holds (T.TipS)
+WHOLE = {'saw_cut': 2.0, 'frame_latch': .6}
+STEADY = {'saw_cut'}
 # A sound's build-up kept no longer than this (s before its loudest point; faded in).
 LEADMAX = {'sieve_turn': .3, 'sieve_jerk': .1, 'sieve_land': .06, 'sieve_off': .05, 'gem_kick': .02, 'mesh_land': .02, 'marble_land': .02, 'pit_poof': .05,
            'claw_wake': .03, 'claw_lock': .1, 'claw_brake': .05, 'claw_shut': .02, 'claw_grab': .02, 'claw_sway': .05, 'claw_let': .02, 'pit_thud': .05,
-           'light_in': .5, 'mirror_bend': .02, 'light_out': .03, 'light_fall': .02, 'rider_bump': .02, 'rider_shove': .1}
+           'light_in': .5, 'mirror_bend': .02, 'light_out': .03, 'light_fall': .02, 'rider_bump': .02, 'rider_shove': .1,
+           'cart_warn': .03, 'rail_joint': .02, 'saw_spin': .5, 'saw_down': .05, 'cart_stop': .02, 'cart_hit': .02, 'grit_land': .02,
+           'arm_swing': .5, 'arm_turn': .05, 'arm_hit': .02, 'wet_land': .02, 'wheel_land': .02, 'trough_splash': .03,
+           'carpet_land': .02, 'frame_land': .02, 'frame_tip': .05, 'light_die': .03, 'frame_lamp': .03, 'loft_drip': .02}
 HEAVY = {'sieve_shaft'}
 # Sign 2's ride as a quiet hovering ship (user 12-26, after the crystal glass one: "우주선 타는 듯한 느낌의 빛타는 느낌으로",
 # then "시안 1로"): cut and coloured as the draft they heard. (s kept before the loudest point, s kept after it; loops: None)
-SHIP = {'light_in': (.5, .7), 'light_ride': None, 'light_out': (.04, .95), 'light_fall': (.04, .4)}
+SHIP = {'light_in': (.5, .7), 'light_ride': None, 'light_out': (.04, .95), 'light_fall': (.04, .4), 'light_wind': None, 'light_die': (.04, .56)}
+# hits whose take is nearly all below 90 Hz, which a laptop does not play: brightened as the ship's are
+SMALL = {'cart_hit'}
+# kinds whose first four takes came out too faint (noise under them): only the second four count
+SECOND = {'frame_latch', 'arm_turn', 'arm_swing', 'light_die'}
 LoopFade, LoopLongest = .35, 6.0
-NATIVE = {'gem_roll', 'sift_dust', 'sieve_shaft', 'claw_run', 'claw_lift', 'light_ride'}   # loop-mode takes: already seamless, kept whole
+NATIVE = {'gem_roll', 'sift_dust', 'sieve_shaft', 'claw_run', 'claw_lift', 'light_ride', 'light_wind', 'cart_roll', 'wheel_turn', 'belt_run',
+          'wheel_carry', 'hall_tone', 'pit_tone', 'vat_lap', 'trough_flow', 'shaft_hum', 'beam_hum', 'prism_hum', 'crown_room'}   # loop-mode takes: already seamless, kept whole
 
 # How loud each is heard, close to it, at the settings' default effects volume (PAWN_RUSH_AUDIO.md section 0; the
 # list's tables); bake.py prints the AudioSource volume that gives it (`vol`), which the code's table carries.
@@ -85,7 +135,11 @@ HEARD = dict(sieve_turn=-25, sieve_jerk=-23, sieve_land=-21, sieve_off=-27, gem_
              mesh_land=-25, marble_land=-23, pit_poof=-21,
              claw_wake=-22, claw_lock=-20, claw_run=-29, claw_brake=-25, claw_drop=-20, claw_shut=-18, claw_grab=-19, claw_lift=-28,
              claw_sway=-28, claw_let=-22, pit_thud=-23,
-             light_in=-21, light_ride=-28, mirror_bend=-22, light_out=-22, light_fall=-21, rider_bump=-21, rider_shove=-20)
+             light_in=-21, light_ride=-26, mirror_bend=-22, light_out=-22, light_fall=-21, rider_bump=-21, rider_shove=-20,
+             light_wind=-24, cart_warn=-20, cart_roll=-27, rail_joint=-28, saw_spin=-24, saw_cut=-24, saw_down=-28, cart_stop=-22, cart_hit=-18, grit_land=-23,
+             arm_swing=-23, arm_turn=-28, arm_hit=-18, arm_drip=-31, wet_land=-23, wheel_land=-23, wheel_turn=-29, belt_run=-29, wheel_carry=-26, trough_splash=-21,
+             carpet_land=-24, frame_land=-23, frame_latch=-21, frame_tip=-19, light_die=-22, frame_lamp=-22,
+             hall_tone=-35, pit_tone=-35, vat_lap=-36, trough_flow=-35, shaft_hum=-34, beam_hum=-34, prism_hum=-34, loft_drip=-34, crown_room=-37)
 for _k, _n in MULTI.items():
     for _i in range(1, _n):
         KINDS[f'{_k}{_i}'] = (KINDS[_k][0][:-1] + str(_i),) + KINDS[_k][1:]
@@ -141,6 +195,20 @@ def bright(x, loop):
     return np.fft.irfft(X / (1 + (90 / f) ** 4) * 10 ** (11 / 20 / (1 + (420 / f) ** 3)), n)[:len(x)]
 
 
+def airy(x):
+    # the ride's rush of air: its low hum down (the ship's own loop has that), its breath up 18 dB - round its end, so it stays seamless
+    n = len(x)
+    f = np.maximum(np.fft.rfftfreq(n, 1 / SR), 1)
+    return np.fft.irfft(np.fft.rfft(x) / (1 + (350 / f) ** 4) * 10 ** (18 / 20 / (1 + (1500 / f) ** 2)), n)
+
+
+def dry(x):
+    # the water running off the stone down 7 dB and the stone's own grinding left (12-27, the user: "수돗물 사운드가 약간 크고"), round its end
+    n = len(x)
+    f = np.maximum(np.fft.rfftfreq(n, 1 / SR), 1)
+    return np.fft.irfft(np.fft.rfft(x) * 10 ** (-7 / 20 / (1 + (1100 / f) ** 3)), n)
+
+
 def even(x, win=.35):
     # a loop's slow swells taken out, round its end
     n, w = len(x), int(win * SR)
@@ -152,7 +220,11 @@ def even(x, win=.35):
 
 
 def ship(x, kind):
+    if kind == 'arm_swing': return airy(np.concatenate([x, np.zeros(SR // 2)]))[:len(x)]   # its takes are nearly all under 90 Hz
+    if kind == 'wheel_turn': return dry(even(bright(x, True)))   # 12-27, "5번 숫돌 줄 사운드가 안들려": nearly all of it lay under 300 Hz
+    if kind in SMALL: return bright(x, KINDS[kind][1])
     if kind not in SHIP: return x
+    if kind == 'light_wind': return even(airy(x))
     loop = KINDS[kind][1]
     x = bright(x, loop)
     return even(x) if loop else x
@@ -287,13 +359,26 @@ def trim(x, m, kind):
     if kind in LEADMAX and hit - start > int(LEADMAX[kind] * SR):
         # faded in over what is kept before the loudest point, so its attack stays whole (sign 1's sieves, baked before this
         # and left as they are in the game, fade in over .15 s)
-        start, fin_s = hit - int(LEADMAX[kind] * SR), .05 if kind == 'light_in' else LEADMAX[kind] * .7 if kind.startswith(('claw_', 'pit_thud', 'light_', 'mirror_', 'rider_')) else .15
+        start, fin_s = hit - int(LEADMAX[kind] * SR), .05 if kind == 'light_in' else min(.35, LEADMAX[kind] * .7) if not kind.startswith(('sieve_', 'gem_', 'mesh_', 'marble_', 'pit_poof')) else .15
     y = x[start:end].copy()
     fin = min(len(y), int(fin_s * SR))
     y[:fin] *= np.linspace(0, 1, fin)
     fout = min(len(y), int(.05 * SR))
     y[-fout:] *= np.cos(np.linspace(0, np.pi / 2, fout))
     return y * (10 ** (OneShotPeak / 20) / max(np.abs(y).max(), 1e-9))
+
+
+# big hits that are one short crack, all peak: pressed (a soft limiter) until they are heard as loud as the list asks, 14 dB at most
+PRESSED = {'cart_hit', 'arm_hit', 'cart_warn', 'cart_stop', 'frame_tip', 'frame_latch', 'frame_lamp'}
+
+
+def press(y, kind):
+    top, out = np.abs(y).max(), y
+    for more in range(0, 15):
+        g = 10 ** (more / 20) - 1 + 1e-3
+        out = np.tanh(y / top * g) / np.tanh(g) * top
+        if loudness(out, False) + 20 * np.log10(EFFECTS) >= HEARD[kind]: break
+    return out
 
 
 def write_wav(p, y, sr=SR):
@@ -337,7 +422,7 @@ if ONLY: KINDS = {k: v for k, v in KINDS.items() if k.startswith(ONLY)}
 for kind in ({} if STEPS_ONLY else KINDS):
     for n in range(1, 9):
         p = os.path.join(S, 'raw', f'{kind}_{n}.mp3')
-        if not os.path.exists(p): continue
+        if not os.path.exists(p) or n < 5 and kind in SECOND: continue
         x = ship(load_mp3(p), kind)
         m = measure(x, kind)
         m['take'] = n
@@ -356,6 +441,7 @@ for kind, (name, loop, _, _, _) in ({} if STEPS_ONLY else KINDS).items():
     m, x = measured[source]
     # trimmed as this kind (another kind's take: its own length here)
     y = trim(x, measure(x, kind), kind)
+    if kind in PRESSED: y = press(y, kind)
     write_wav(os.path.join(OUT, name + '.wav'), y)
     loud = loudness(y, loop or kind in STEADY)   # a steady one: its RMS, as a loop
     lead = 0.0 if loop else int(np.argmax(env(y))) / SR   # the loudest point after the clip's start
@@ -371,7 +457,8 @@ for kind, (name, loop, _, _, _) in ({} if STEPS_ONLY else KINDS).items():
 # its brass caps': the STEP_COUNT that stand out most kept, each matched to one 50 ms loudness (StepLoud;
 # RoyalJewelWorkshopSound's step gain 0.5 sets them about the dry steps' -26 dB) -> JwMeshStep0 .. / JwMarbleStep0 ..
 STEP_COUNT, STEP_LONGEST, STEP_SHORTEST, StepLoud = 6, .22, .1, -20.0
-STEP_KINDS = {'mesh_walk': 'JwMeshStep', 'marble_walk': 'JwMarbleStep'}
+STEP_KINDS = {'mesh_walk': 'JwMeshStep', 'marble_walk': 'JwMarbleStep', 'grit_walk': 'JwGritStep', 'wet_walk': 'JwWetStep',
+              'wheel_walk': 'JwWheelStep', 'carpet_walk': 'JwCarpetStep', 'frame_walk': 'JwFrameStep'}
 
 
 def short_db(y, span=.05):

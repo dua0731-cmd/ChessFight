@@ -401,12 +401,21 @@ namespace ChessFight.PawnRush
                 }
                 crab.gameObject.AddComponent<BeachCrab>().Configure(k);
             }
-            // Rock piles at the beach's two ends (not held, 2.5 m over the beach): the inner one juts out over the tier's
-            // edge so the file's inner end is always in it; at the outer end the file opens at most 1.5 m.
-            Slices(T.CrabB - 1.5f, T.CrabB + 1.5f, T.CrabR0 - .1f, T.RockIn, 4f, (c, along, across, t, bm) =>
-                YardKit.Box(b.parent, "RM beach's rock pile", c + Vector3.up * (T.L2 + .7f), V(along, 3.8f, across), Rock, YardKit.Solid.NoClimb, t));
-            Slices(T.CrabB - 1.5f, T.CrabB + 1.5f, T.RockOut, T.TierR1 + .05f, 4f, (c, along, across, t, bm) =>
-                YardKit.Box(b.parent, "RM beach's rock pile", c + Vector3.up * (T.L2 + 1.25f), V(along, 2.5f, across), Rock, YardKit.Solid.NoClimb, t));
+            // The crabs' dens at the beach's two ends (not held, 2.5 m over the beach): rocks behind the file and over it, open
+            // to the front (rm_crab_den.py, 12-27, the user: "게랑 돌이 튀어나오는 것"; before, heaps the crabs walked through, the
+            // inner one hanging in the air). Solid to 1 m before the file: a crab always stands in the front of each.
+            void Rocks(float r0, float r1, float x0, float x1) =>
+                YardKit.Box(b.parent, "RM beach's rock pile", T.P(T.CrabB, (r0 + r1) * .5f, T.L2 + 1.25f) + turn * V((x0 + x1) * .5f, 0f, 0f), V(x1 - x0, 2.5f, r1 - r0), Rock, YardKit.Solid.NoClimb, turn);
+            Rocks(T.TierR0, T.RockIn, -2.2f, 1.03f);
+            Rocks(T.RockOut, T.TierR1 + .05f, -2.2f, 1.03f);
+            // The inner end of the file (r 32.3 with its legs) is past the tier's edge: a round tower in the waterfall's pool
+            // carries it. Nobody stands up there: the den's rocks go on over the whole of it.
+            const float mid = -.27f, half = 1.9f, round = 33.9f;
+            float high = T.L2 - NorthPoolFloor;
+            Vector3 On(float r) => T.P(T.CrabB, r, NorthPoolFloor + high * .5f) + turn * V(mid, 0f, 0f);
+            YardKit.Box(b.parent, "RM crab tower", On((round + T.TierR0) * .5f), V(half * 2f, high, T.TierR0 - round), Look.NoClimb, YardKit.Solid.NoClimb, turn);
+            YardKit.Cylinder(b.parent, "RM crab tower", On(round), Vector3.up, half * 2f, high, Look.NoClimb, YardKit.Solid.NoClimb);
+            Rocks(round - half, T.TierR0, mid - half, mid + half);
             // Their footprints in the sand where the file walks (the tell).
             for (int s = 0; s < 8; s++)
                 Picture(at, "RM crab footprints", T.P(T.CrabB + (s % 2 == 0 ? -.4f : .4f), T.RockIn + .5f + s * 1.5f, T.L2 + .012f), V(.25f, .02f, .25f), Rock);
