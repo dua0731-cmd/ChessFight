@@ -75,7 +75,7 @@ namespace ChessFight.Network
         static void Bay(Part stone, Part gold, Part dark, Wall w, double half, double y0, double y1, double sill, double spring, double r, bool crowned)
         {
             const double deep = .24;
-            int n = crowned || y0 > 0 ? 14 : 12;
+            int n = r > .8 ? 20 : crowned || y0 > 0 ? 14 : 12;
             Func<int, double> X = k => -r * Math.Cos(Math.PI * k / n), Y = k => spring + r * Math.Sin(Math.PI * k / n);
             var P = w.P;
             // the wall round the arch's hole
@@ -180,7 +180,7 @@ namespace ChessFight.Network
         // instead of the same parts (GrandStairHallPicture.Receive). What moves, swings, burns or breaks stays the game's: the
         // floating stones' columns, the bridge's chains, crystals, candles and panes.
         // By the piece of the picture each part goes into: the balustrade fine and plain (from afar, as the game's own), what
-        // lies in the floors, what stands round the hub, the bridge.
+        // lies in the floors, what stands round the hub, the landing's side, the bridge.
         public static List<KeyValuePair<string, Part>> Still()
         {
             var all = new List<KeyValuePair<string, Part>>();
@@ -194,6 +194,7 @@ namespace ChessFight.Network
             Add("inlays", DaisInlay());
             Add("round", Spiral());
             Add("round", Drum());
+            Add("terrace", Terrace());
             Add("crystal", Bridge());
             return all;
         }
@@ -203,7 +204,7 @@ namespace ChessFight.Network
         static readonly string[] Pictured =
         {
             "Landing parapet", "Landing flowers", "Landing inlay", "Dais inlay", "Hall arcade", "Hall bridge", "Hall fans", "Hall drum", "Hall cornice",
-            "Pad column collars", "Drum ", "Crystal bridge bases", "Crystal bridge gilding", "Crystal bridge lanterns",
+            "Pad column collars", "Drum ", "Terrace ", "Crystal bridge bases", "Crystal bridge gilding", "Crystal bridge lanterns",
         };
         static readonly string[] Shading =
         {

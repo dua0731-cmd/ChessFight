@@ -14,7 +14,7 @@ using UnityEngine.Rendering;
 
 namespace ChessFight.PawnRush.Editor
 {
-    [ScriptedImporter(5, "cfhall")]
+    [ScriptedImporter(6, "cfhall")]
     public sealed class HallPictureImporter : ScriptedImporter
     {
         [Serializable] class Part { public string mat; public int start, count; }
@@ -94,16 +94,18 @@ namespace ChessFight.PawnRush.Editor
             ctx.SetMainObject(root);
         }
 
-        // What the reception stands in for (R1203): the landing's plain wall and podium, for its balustrade and flower bed, and the bare face
-        // of the dais's drum, for its arches. The same rule as stood_in in ArtSource/PawnRush/GrandStairHall/regalia/cfhall.py, which bakes the
-        // reception's light without them: keep them in step.
+        // What the reception stands in for (R1203): the landing's plain wall and podium, for its balustrade and flower bed; the bare face of the
+        // dais's drum and the landing's bare side to the round hall with the foot of the curving stair, for their arches. The same rule as
+        // stood_in in ArtSource/PawnRush/GrandStairHall/regalia/cfhall.py, which bakes the reception's light without them: keep them in step.
         static bool StoodIn(string mat, Vector3 low, Vector3 high, float nearHub, float farHub)
         {
             bool Inside(float x0, float x1, float y0, float y1, float z0, float z1) => low.x > x0 && high.x < x1 && low.y > y0 && high.y < y1 && low.z > z0 && high.z < z1;
             if (mat == "M3_Stone" || mat == "M3_Gold" || mat == "M3_GoldThin")
                 return Inside(-6.9f, 8.9f, 7.98f, 10.6f, 56.8f, 57.9f)
-                    || Inside(7.9f, 14.15f, 7.98f, 9.8f, 51.1f, 57.9f) && (high.x > 8.62f || high.z > 51.95f);         // the grand stair's newel in the podium's corner stays
-            return mat == "M3_Under" && nearHub > 7.94f && farHub < 8.06f && high.y - low.y > .05f && low.y > -5.1f && high.y < 16f;
+                    || Inside(7.9f, 14.15f, 7.98f, 9.8f, 51.1f, 57.9f) && (high.x > 8.62f || high.z > 51.95f)          // the grand stair's newel in the podium's corner stays
+                    || Inside(-14.2f, 14.2f, 7.4f, 8f, 65.98f, 66.2f) || Inside(3.8f, 12.7f, 7.5f, 7.9f, 65.7f, 68.56f);   // the band under the edge of the landing's north side and of the stair's foot
+            if (mat == "M3_StepMarble") return Inside(3.95f, 4.05f, -5.1f, 8.05f, 63.4f, 68.45f) || Inside(3.95f, 15.6f, -5.1f, 8.05f, 68.35f, 68.43f);
+            return mat == "M3_Under" && (nearHub > 7.94f && farHub < 8.06f && high.y - low.y > .05f && low.y > -5.1f && high.y < 16f || Inside(-14.1f, 14.1f, -5.1f, 8.05f, 65.95f, 66.05f));
         }
 
         // A cell in two: what stays whatever the hall wears, and what gives way to the reception. Either is null where there is none.
@@ -118,7 +120,7 @@ namespace ChessFight.PawnRush.Editor
             foreach (var s in c.subs)
             {
                 int restFrom = rest.Count, ownFrom = own.Count;
-                bool may = s.mat == "M3_Stone" || s.mat == "M3_Gold" || s.mat == "M3_GoldThin" || s.mat == "M3_Under";
+                bool may = s.mat == "M3_Stone" || s.mat == "M3_Gold" || s.mat == "M3_GoldThin" || s.mat == "M3_Under" || s.mat == "M3_StepMarble";
                 for (int i = s.start; i < s.start + s.count; i += 3)
                 {
                     bool gives = false;

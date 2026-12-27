@@ -36,6 +36,13 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 ## 0. 최근 기록 (최근 열 개 안팎)
 
+> **R1203 · 2026-12-27 · 대계단 현관홀: JY 님의 새 홀과 손님맞이 단장을 한 건물로, 유리 다리까지의 난간은 모두 없앰 (코드 · 구운 그림 · 시험 · 문서, 프로토콜 v120 → main을 합친 지금 v121, `develop`에 커밋(12-27), main 아님, 사용자 Unity · Steam 미확인):** 사용자 12-27: "대계단은 오징어 게임 다리는 좋은데, 유리 다리까지 올라가는 길에 난간이 생긴거는 반대야 난간이 없어야 서로 밀고 다이빙하는 상황이 연출 돼."
+> - **난간 없음:** R1191이 세운 금빛 기둥과 벨벳 로프를 코드째 뺐다. 막지 않는 난간도 난간이라 다시 세우지 않는다. 층계참 · 둥글게 오르는 길 · 다이빙 발판 · 둥근 단의 가장자리 옆에 솟는 것이 생기면 Core 시험이 실패한다. 유리 다리는 그대로다.
+> - **바닥 아래가 홀답게:** 돌아 오르는 길에서 내내 보이던 맨 벽 두 곳(왕실 단의 둥근 몸, 층계참의 둥근 홀 쪽 옆면)에 같은 아치 벽감을 새겼다. 벽 속이거나 벽에서 18 cm 안이고 충돌은 없다.
+> - **한 건물로:** R1191의 단장과 JY 님의 새 홀(R1197)은 같은 날 서로 모르고 지어져 돌 색과 빛이 달랐다. 새 홀이 바탕이고, 단장의 움직이지 않는 부분에 새 홀의 재질을 입히고 새 홀의 빛을 구워 `Look3/Hall3_Regalia.cfhall` 하나로 얹는다. 사슬 · 촛불 · 유리 판 · 발판의 기둥은 게임이 그린다. 새 홀에서 바꾼 것은 세 곳(민벽 난간벽과 단상, 둥근 몸, 층계참 옆면)이고 `GrandStairHallPicture.Reception = false`면 JY 님이 만든 그대로 보인다.
+> - **단장의 모양을 고치면 빛을 다시 굽는다**(코어 넷에서 약 10분, 승인된 블렌더 장면은 필요 없음): [`regalia/README`](ArtSource/PawnRush/GrandStairHall/regalia/README.md). 자세한 것은 [LOOK3 §11](Docs/PawnRush/PAWN_RUSH_GRAND_STAIR_HALL_LOOK3.md), 함정은 [PITFALLS 289 · 290](Docs/Environment/PITFALLS.md).
+> - 점검: Core 389 · 모의 세션 433 통과, 실행 코드 컴파일 통과, Unity 없이 구운 빛으로 그린 그림을 AI가 봄. **PC의 Unity에서는 아직 띄워 보지 않았다.** 볼 것은 [VALIDATION R1203](Docs/Network/VALIDATION.md).
+
 > **R1202 · 2026-12-27 · 왕실 옷방: 두 갈래가 상자 사이마다 가운데에서 만남, 회색 모양 (코드 · 시험 · 봇 길 · 문서, 프로토콜 v118 → v119, `develop`, main 아님, 사용자 Unity · Steam 미확인):** 사용자가 R1201의 세 안에서 **나안 "사이마다 만나기"**를 고름(12-27 16:07 결정 카드).
 > - 첫 상자와 둘째 상자 사이에 화장대 쟁반, 둘째와 셋째 사이에 보석 방석. 모자 상자 아홉과 비스듬한 왕홀 둘로 드나들고, 두 발판에서 되살아난다(CP0 ~ CP8). 쟁반의 향수병은 고무공에 다이빙하면 그쪽으로 나가는 사람을 밀어낸다(`WardrobeScent`, 병마다 1바이트). 이어서 갈라진 거리 62.5 → 17 m. 큰 상자 여섯과 장치는 그대로.
 > - 팀원의 12-11 결정 둘(두 길 사이를 건너는 곳 없음, 떨어지면 갈림길)은 이 두 발판에서만 바뀌었다. 되돌리지 않는다.
@@ -180,20 +187,6 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 > - **12-26 밤, 둘째 Unity 자동 점검: 열두 통로 모두 통과**(고친 셋도 없어짐, 오류 0, 프레임은 전의 복도와 같음). 그 그림을 보고 넷을 더 다듬음(그림만): 옷방 감실의 왕관(받침 위로), 주방 문의 흐릿한 문턱과 문머리(다듬은 돌로 덮음), **천문대 문 위의 검은 벽(둥근 융단의 별 문장과 달과 별을 단 밤하늘, 진주 등)**, 대연회장 둥근 융단의 잔. 천문대와 주방의 모델은 그대로이고 통로의 그림이 그 앞에 선다.
 > - **12-27, 셋째 Unity 자동 점검: 열두 통로 모두 통과**(오류 0, 다듬은 것 모두 뜻대로 나옴). 판에 나오는 일곱 곳은 게임의 카메라로 걸어가는 영상도 찍었다(`Tools/Run-SectionCourts.ps1 -Film`). 영상에서 하나가 나와 고침: **옷방 문턱의 바닥이 한 줄에서 확 어두워지던 것.** 옷방은 자기 빛(R1154)으로 그려지므로, 통로의 마지막 3 m는 옷방의 바닥 위에 통로의 바닥을 점점 옅게 겹쳤다(`RoyalWardrobeLit.shader`에는 문 앞에서 시작하는 바닥 반사를 위한 두 줄만 더함, 방 안은 그대로). 옷방만 다시 돌려 통과(셰이더 오류 0, 문턱의 줄 없어짐).
 > - **12-26 밤, main을 한 번 더 합침:** 흐르는 길 안내 화살표(맨 위 기록 R1121)가 `develop`에도 있다. 화살표는 코스 안에서만 흐르고 통로에는 없다(통로는 카펫이 이끈다).
-
-> **R1191 · 2026-12-26 · 대계단 현관홀: 샹들리에 구간부터 유리 다리까지를 '여왕이 손님을 맞는 날'의 홀로 (코드 · 시험 · 문서, 프로토콜 v112 → v113, `develop`에 커밋(12-26), main 아님, 사용자 Unity · Steam 미확인):** 사용자 "대계단 샹들리에 낙하 구간(최근에 손 본 곳)부터 오징어게임 다리까지 장애물 기획은 좋은데, 외관상 어색한 부분이 좀 있어." (벽의 컨셉, 난간, 둥글게 오르는 길, 유리 다리. 넷의 원문은 [REQUIREMENTS](Docs/Project/REQUIREMENTS.md) 맨 위)
-> - **그림만 더했다.** 새로 지은 것에는 충돌이 하나도 없다. 밟는 자리, 떨어지는 자리, 장애물의 때는 전과 같다.
-> - **벽 → 여왕 석상 앞의 꽃 난간벽:** 대계단의 금빛 난간 기둥 위에 장미 화단을 얹고, 석상 앞에는 왕관 문장, 양 끝에는 왕관 등불. 옆의 단상은 샹들리에가 떨어진 장미 꽃밭이 됐다. 바닥 가장자리와 석상 둘레에 검은 돌과 금의 테두리.
-> - **난간은 없다(12-27 사용자가 뒤집음, R1203).** "유리 다리까지 올라가는 길에 난간이 생긴거는 반대야 난간이 없어야 서로 밀고 다이빙하는 상황이 연출 돼." 여기서 세웠던 금빛 기둥과 벨벳 로프는 코드째 뺐다(`develop`, 프로토콜 v120). 유리 다리는 "좋은데"라고 하셔서 그대로다. 가장자리 옆에 솟는 것이 다시 생기면 시험이 막는다.
-> - **둥글게 오르는 길 → 홀이 떠받치는 계단:** 벽을 도는 계단 밑은 아치 회랑, 떠 있던 발판 여덟은 저마다 기둥 위(발판과 같이 오르내림), 다이빙 발판은 부채처럼 벌어진 기둥, 왕실 단으로 오르는 끝은 단에서 뻗은 갈비뼈. 가장자리마다 돌림띠. 다 오른 자리의 둥근 단에는 여왕의 왕관과 별을 새긴 바닥(AI가 고름, `DaisInlay`). 하늘이 보이던 둥근 벽의 틈 둘과 발코니 밑도 막았다.
-> - **유리 다리 → 수정 샹들리에로 놓은 다리:** 등불 기둥 넷에 건 금 사슬 둘에 금테를 두른 유리 판 일곱 줄이 매달린다(촛대, 수정 방울). 양쪽이 똑같아 어느 판이 깨지는지는 알 수 없고, 깨지면 금테만 남는다.
-> - **지은 방식:** 모양은 Core `StairHallRegalia*` · `HallMason`(숫자만), 붙이기는 `Course01v4Builder.GrandStairHallRegalia.cs`. 프리팹은 다시 굽지 않아도 된다(`GrandStairHall.Awake`가 붙임). → [홀 아트 §2](Docs/PawnRush/PAWN_RUSH_GRAND_STAIR_HALL_ART.md), [홀 설계서 맨 위](Docs/PawnRush/PAWN_RUSH_GRAND_STAIR_HALL_DESIGN_v0.3.md)
-> - 점검: Core 377(새 시험 둘) · 모의 세션 279 통과, 실행 코드 컴파일 통과, Unity 없이 그린 그림으로 전후를 AI가 봄. 볼 것은 [VALIDATION R1191](Docs/Network/VALIDATION.md).
-> - **12-26 밤, `main`의 흐르는 길 안내 화살표(R1121)를 `develop`에 합침:** 층계참의 화살표는 이제 `Resources/WayDecals/Mid_2-1_GrandStairHall.txt`의 선을 따라 흐른다. 꽃 난간벽의 서쪽 끝에서 1.7 m 떨어져 돌고, 왕관과 별을 새긴 바닥에도 깔린다(새 바닥 그림은 대리석 위 1 cm 안이라 화살표의 상자에 든다). Unity 없이 그린 그림으로 봄. Core 387 · 모의 세션 279 통과, 실행 코드 컴파일 통과.
-> - **12-26 밤, PC의 Unity 자동 점검과 고친 것(그림만, 프로토콜 v115 그대로):** 홀이 빨간 오류 없이 섰고, 폰은 전처럼 로프를 지나 떨어지고(걸린 시간 차이 0.07초 안), 봇 스물넷이 모두 끝까지 갔고, 독수리는 여덟 번 모두 폰을 데려갔다. 하늘이 보이는 곳도 없다. 드는 시간은 CPU 0.4 ~ 0.9 ms, 홀이 서는 순간 0.12초가 늘었다. 사진 76장에서 나온 흠을 고쳤다: 발코니 밑의 새 문 셋을 옛 돌덩이가 덮고 있던 것(`CourseFinish.Mid`), 그늘에서 잿빛으로 보이던 로프와 검게 죽던 장미 · 붉은 판 · 초, 쉬운 길의 금빛 유리에 비치던 쐐기 모양과 깜빡임, 폰의 머리 높이를 지나던 사슬, 환풍기와 겹치던 기둥, 난간벽 위까지 그려지던 샹들리에 경고 고리, 화단 모서리 등불의 눈부심, 햇빛에 하얗게 타던 대리석, 공중에 떠 있던 옛 난간 두 가닥. 겪은 함정은 [PITFALLS 255 ~ 257](Docs/Environment/PITFALLS.md).
-> - **12-27 새벽, 둘째 자동 점검과 고친 것(그림만, 프로토콜 v115 그대로):** 고친 판의 사진 53장과, 봇 하나가 홀을 끝까지 달리는 영상을 AI가 모두 봤다. 빨간 오류와 깜빡이는 면이 없고, 로프와 장미가 그늘에서도 제 색이다. 한 장면을 그리는 시간은 4.9 ~ 5.2 ms로 외관을 고치기 전보다 0.1 ~ 0.2 ms 늘었다. 나온 흠 셋을 고쳤다: 유리 다리 끝 양옆 벽의 검은 세로줄(`CourseFinish.Mid`), 햇빛과 등불에 하얗게 지워지던 둥근 단의 체스판과 출구 문 위의 체스판 띠(윤나는 검은 칠 대신 검은 대리석 `HallBlackMarble`, 바닥의 눈부심도 더 낮춤), 햇빛에 형광 노랑으로 튀던 바닥의 금 무늬(`HallBrass`). Core 387 · 모의 세션 279 통과. 사람이 달려 본 적은 없다.
-> - **12-27 낮, main을 합친 v117 판의 셋째 자동 점검과 고친 것(그림만, 프로토콜 그대로):** 오류 없이 돌고 검은 세로줄이 없어졌다. 눈부심을 막은 셈이 틀려 햇빛 드는 흰 대리석이 누렇게 바뀐 것을 찾아 다시 지었다: 빛의 세 색을 함께 낮추는 공용 셈 `Assets/Shaders/URP/CFGlare.hlsl`을 홀의 대리석(`PR_VeinedMarble`)과 나선 길의 체스판(`PR_SpiralChecker`)이 쓴다. 바닥의 금은 다시 금속이다. 숫자와 까닭은 [홀 아트 §4](Docs/PawnRush/PAWN_RUSH_GRAND_STAIR_HALL_ART.md), 함정은 [PITFALLS 287](Docs/Environment/PITFALLS.md). Core 387 · 모의 세션 279 통과.
-> - **12-27 오후, 넷째 자동 점검과 고친 것(그림만, 프로토콜 그대로):** 바닥과 체스판의 색이 해가 비치는 자리에서도 제 색이다(사진 23장, 오류 없음). 남은 흠 셋을 고쳤다: 출구 문 위 체스판 띠의 가운데가 등불에 하얗게 지워지던 것과 문기둥의 금이 형광 노랑으로 타던 것(발코니의 금과 흑단을 둥근 단의 재질로, `GateMaterial`), 바닥 별의 금이 그늘에서 누런 종이색이던 것(`CFOwnHue`). Core 387 · 모의 세션 279 통과. 고친 문과 별은 PC의 Unity에서 한 번 더 본다.
 
 > **R1120 · R1121 · R1122 · R1123 · 2026-12-26(밤) · 새 맵 넷을 main에 합침: 1-6 왕실 얼음 연못 · 1-7 왕실 동물원 · 2-7 왕실 연금술실 · 2-8 왕실 세공실 (새 구간 넷 · 문서, 프로토콜 v112 → v113, 초안 구간, 사용자 Unity · Steam 미확인):** 사용자 "채인지스 작업 한 거 전체 커밋 푸쉬 해주고 쓰레기 파일은 걸러 그리고 여태 작업한 4개 맵 main에 병합해줘".
 > - **들어온 것:** `seoungtest`(`c7c195a1d`)에서 만든 네 맵 전부. 얼음 연못 · 동물원 · 세공실은 모델 · 연출 · 물 · 조명까지, 세공실은 소리 일부까지 있고, **연금술실은 아직 회색 상자**다. 모두 `drafts`라 무작위 매치에는 나오지 않고 방 생성의 "코스"에서 고를 때만 나온다. 만든 기록의 원문은 [기록 보관 R1120 ~ R1123](Docs/Archive/HANDOFF_LOG_R1120_R1123.md).
@@ -348,7 +341,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 | 초안 구간(`drafts`) | 룩 성벽길 · 나이트 마구간 · 깃발 연무뜰 · 왕실 얼음 연못(R1120) · 왕실 동물원(R1121) / 왕실 시계탑 · 초상화 회랑 · 왕궁 주방 · 왕실 연금술실(R1122, 회색 상자) · 왕실 세공실(R1123) / 국왕 집무실(R1126 안 A) · 왕실 예배당(R1186) / 엔딩 A ~ D |
 | 폰 러쉬 온라인 | 로비의 폰 러쉬 = `PawnRush_Round`(매치 번호로 판 결정, 골 팀 과반 승리). Course01은 `Assets/Prototype/PawnRush`에 남고 로비에서는 안 엶 |
 | 미니게임 규모(R543) | 크기 · 개수 · 진척이 경기를 시작한 인원(3 ~ 6)에 따라 달라짐(Core `MiniGameScale`, [규칙 §14](Docs/PawnRush/PAWN_RUSH_MINIGAMES_v1.md)) |
-| 대계단 현관홀의 그림(R1197) | 구운 빛을 담은 새 모델 한 벌(`GrandStairHallPicture`, 셰이더 `Assets/Shaders/Look3`). 예전 그림은 꺼져 있을 뿐 그대로 있다. 이 홀의 배치를 바꾸면 그림도 다시 만들어야 한다 → [홀의 지금 그림](Docs/PawnRush/PAWN_RUSH_GRAND_STAIR_HALL_LOOK3.md) |
+| 대계단 현관홀의 그림(R1197) | 구운 빛을 담은 새 모델 한 벌(`GrandStairHallPicture`, 셰이더 `Assets/Shaders/Look3`). 예전 그림은 꺼져 있을 뿐 그대로 있다. `develop`에서는 그 위에 손님맞이 단장(R1191)이 같은 빛으로 얹혀 있고 유리 다리까지의 길에 난간이 없다(R1203). 이 홀의 배치를 바꾸면 그림도 다시 만들어야 한다 → [홀의 지금 그림](Docs/PawnRush/PAWN_RUSH_GRAND_STAIR_HALL_LOOK3.md) |
 | 낙오자 구제 | 쉬운 길 14비트(R1055 ~ R1059) + 독수리 구간 스킵(R1131, [문서](Docs/PawnRush/PAWN_RUSH_COURSE_EAGLE.md)) |
 | 폰 러쉬 스킬 | 체계 R965(기본 칸 2개, 스킬트리 F2는 방 생성 방의 방장만) · 만났을 때의 규칙 R1034 · 팀 재질 R996 · 아이콘 R1158 · JY의 스킬 변경과 대각선 공격 · 무엄하다! 버프(R1155) |
 | 붙잡기 탈출(R1155) | 클릭마다 준 반발력을 쌓아 버티는 힘을 넘으면 풀림. 한 명에게서 3초 안팎, 잡은 사람이 한 명 늘 때마다 +50 % → [랩 "버둥대기"](Docs/RagdollLab/README.md) |
@@ -419,7 +412,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 ## 3. 진행 중인 일과 다음 할 일
 
-다음 새 요청은 **R1204**부터 기록한다(R1203은 대계단 현관홀에서 JY의 새 홀(R1197)과 손님맞이 단장(R1191)을 하나로 맞춘 일(`develop`. 12-27 저녁까지 R1200이었다. main이 먼저 R1200을 12-26 빌드 시험의 고침에 써서 바꿨고, 커밋 메시지에는 옛 번호가 남아 있다), R1202는 옷방의 두 갈래가 만나는 회색 모양, R1201은 옷방 두 갈래의 제안(둘 다 `develop`), R1200은 12-26 빌드 시험의 고침, R1199는 12-26 밤 판의 버그, R1198은 해외 지연 연구가 쓴다. R1191과 R1194는 두 일이 함께 쓴다: main에서는 dy가 만든 넷을 합친 일과 맵 온라인 점검, `develop`에서는 대계단의 외관과 이름 바꾸기 화면. R1192 · R1193은 `develop`이, R1195는 `claude/queen-ring-shove`가, R1196은 수용 인원 연구가, R1197은 두 일이 함께 쓴다: 대계단 현관홀의 새 그림(먼저 main에 올라감)과 매칭 고침 · 기본판만 내기. 함정 번호는 288까지 쓰였으니 289부터다. R1185는 `claude/project-thread-mfinoz`가, R1190은 `claude/project-thread-3dxsij`가 쓴다. R1173, R1175 ~ R1181은 `develop`에서 왔고 main에 있다)(R1170과 R1171은 dy 쪽 브랜치도 쓰고 있어 건너뛴다). 다른 세션이 먼저 가져가는 일이 잦으니 쓰기 직전에 §0 맨 위와 REQUIREMENTS 맨 위를 다시 본다. dy 쪽에서 이어지는 일은 새 번호를 받지 않고 이미 가진 R1151 · R1152 · R1155 · R1156 · R1159에 날짜와 함께 적는다(main과 두 번 겹쳤다). **main 밖에서 이미 쓰는 번호:** R1170 대연회장 새 조명(main의 R1170은 소드 파이트 매칭 영상이다. 이번 빌드에서는 빼고 브랜치 `claude/project-thread-8ltvj4`에 보관, dy 12-24).
+다음 새 요청은 **R1204**부터 기록한다(R1203은 대계단 현관홀에서 JY의 새 홀(R1197)과 손님맞이 단장(R1191)을 하나로 맞춘 일(`develop`. 12-27 저녁까지 R1200이었다. main이 먼저 R1200을 12-26 빌드 시험의 고침에 써서 바꿨고, 커밋 메시지에는 옛 번호가 남아 있다), R1202는 옷방의 두 갈래가 만나는 회색 모양, R1201은 옷방 두 갈래의 제안(둘 다 `develop`), R1200은 12-26 빌드 시험의 고침, R1199는 12-26 밤 판의 버그, R1198은 해외 지연 연구가 쓴다. R1191과 R1194는 두 일이 함께 쓴다: main에서는 dy가 만든 넷을 합친 일과 맵 온라인 점검, `develop`에서는 대계단의 외관과 이름 바꾸기 화면. R1192 · R1193은 `develop`이, R1195는 `claude/queen-ring-shove`가, R1196은 수용 인원 연구가, R1197은 두 일이 함께 쓴다: 대계단 현관홀의 새 그림(먼저 main에 올라감)과 매칭 고침 · 기본판만 내기. 함정 번호는 290까지 쓰였으니 291부터다. R1185는 `claude/project-thread-mfinoz`가, R1190은 `claude/project-thread-3dxsij`가 쓴다. R1173, R1175 ~ R1181은 `develop`에서 왔고 main에 있다)(R1170과 R1171은 dy 쪽 브랜치도 쓰고 있어 건너뛴다). 다른 세션이 먼저 가져가는 일이 잦으니 쓰기 직전에 §0 맨 위와 REQUIREMENTS 맨 위를 다시 본다. dy 쪽에서 이어지는 일은 새 번호를 받지 않고 이미 가진 R1151 · R1152 · R1155 · R1156 · R1159에 날짜와 함께 적는다(main과 두 번 겹쳤다). **main 밖에서 이미 쓰는 번호:** R1170 대연회장 새 조명(main의 R1170은 소드 파이트 매칭 영상이다. 이번 빌드에서는 빼고 브랜치 `claude/project-thread-8ltvj4`에 보관, dy 12-24).
 줄마다의 원문(고칠 숫자의 자리, 되돌리는 법, 지난 결정)은 [기록 보관 §3](Docs/Archive/HANDOFF_LOG_R966_R1144.md)에서 R 번호로 찾는다.
 
 ### 3-1. 먼저 할 일
@@ -446,7 +439,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 - **R1191로 12-26에 먼저 들어온 넷(옷방 · 룩 성벽길 · 연습장의 눈 · 붙잡기 팔):** 승규 님이 볼 것은 이 맵들 밖에도 걸리는 셋이다: 카메라 셈 `CameraSight.Entered`, 공용 빛 파일 다섯, `SectionCourt`의 `trims`. 하나만 빼는 법은 §0 R1191.
 - **main 밖에 남은 dy 쪽 브랜치**(dy가 넣자고 하고 승규 님이 확인한 뒤에 합친다): 대연회장 새 조명 R1170 `claude/project-thread-8ltvj4`(dy 12-24 "좋긴한데 이번엔 뺄게". 그 조명의 공용 파일 다섯은 옷방 R1154와 함께 12-26에 main에 들어왔고, 대연회장의 새 조명 자체는 아직 밖에 있다), 다시 만드는 붙잡기 R1155 `claude/project-thread-b40ojy`(팔 위치 수정만 12-26에 main에 들어왔다). 스킬이 부딪치면 [작업 계획 1-2](Docs/Project/WORKPLAN_UI_BOTS_STEAM.md), 봇은 [BOTS "JY 브랜치와 합칠 때"](Docs/Network/BOTS.md). 봇 코드를 고치면 `PawnRushBotRunner.Update`와 `HostedUpdate`를 함께 고친다. 심사판의 움직임 기록과 로그 공유 방침은 승규 님께 먼저 확인한다.
 - **R1197 대계단의 새 그림:** 승규 님이 뒤집힌 예전 요청 다섯을 보고, 두 분이 [VALIDATION R1197 표](Docs/Network/VALIDATION.md)를 본다. 보통 사양 PC의 프레임을 잰다. 검은 기물이 회색으로 보이는 것은 모든 맵에 걸리는 기물 재질(`CFCharacter`)의 일이라 따로 정한다.
-- **R1177 · R1191 대계단**: 대계단을 달려 보고 왼쪽 우회로의 길이와 난이도를 정한다(천장은 R1197에서 유리 지붕으로 바뀜). 길이는 `StairHallVault.Wall`의 서쪽 끝(-6), 낙하는 `ChandelierSchedule.Landing()`. 이 값을 바꾸면 봇 길(`detour_routes.py`)과 프로토콜, 구운 그림([LOOK3 8절](Docs/PawnRush/PAWN_RUSH_GRAND_STAIR_HALL_LOOK3.md))도 함께. R1191의 외관(꽃 난간벽, 벨벳 로프, 아치 회랑, 수정 다리)은 사용자가 달려 보고 말해 주면 고친다([VALIDATION R1191](Docs/Network/VALIDATION.md)).
+- **R1177 · R1191 · R1203 대계단**: 대계단을 달려 보고 왼쪽 우회로의 길이와 난이도를 정한다(천장은 R1197에서 유리 지붕으로 바뀜). 길이는 `StairHallVault.Wall`의 서쪽 끝(-6), 낙하는 `ChandelierSchedule.Landing()`. 이 값을 바꾸면 봇 길(`detour_routes.py`)과 프로토콜, 구운 그림([LOOK3 8절](Docs/PawnRush/PAWN_RUSH_GRAND_STAIR_HALL_LOOK3.md))도 함께. 외관은 유리 다리가 "좋은데"(12-27), 난간은 뺐고, 나머지(꽃 난간벽, 아치 회랑, 둥근 몸과 층계참 옆면의 아치)는 사용자가 달려 보고 말해 주면 고친다([VALIDATION R1203](Docs/Network/VALIDATION.md)). 새 홀에서 바꾼 세 곳은 JY 님도 봐야 한다.
 - **봇 시험**은 F12(장애물 시각을 온라인 크기로)를 켜고도 한 번 돌린다.
 - **R1197 매칭 고침 (여럿이 해 보기):** 넣었고 아직 아무도 Steam에서 보지 못했다. ① 새 빌드(v117)로 [VALIDATION R1197](Docs/Network/VALIDATION.md)을 보고 `Player.log`를 읽는다. ② PC 두 대로 Steam의 검색을 잰다: 다 찬 방이 몇 초 만에 사라지나, 방 나눠 보기가 통하나([시험 프로그램](Tools/SteamLobbyProbe/README.md)을 두 PC에서 켜 두면 됨. [VALIDATION R1196](Docs/Network/VALIDATION.md) 2 ~ 4번). ③ 사람들이 처음 받는 버전을 뽑을 때 `MatchFixes.Shipped`를 true로. 나머지 할 일은 [연구 문서 0장의 표](Docs/Network/CAPACITY_STUDY.md).
 - **R1198 해외 지연:** 연구만 끝났다. 무엇을 넣을지 사용자가 [연구 문서 8.11의 표](Docs/Network/GLOBAL_LATENCY_STUDY.md)에서 고르면, **심사 제출이 끝난 뒤** 표 (라)의 차례대로 하나씩 스위치를 달아 넣는다. **그 전에는 이 연구의 고침을 넣지 않는다**(R1197의 매칭 고침과는 따로다). 첫걸음은 경기마다 한 줄 기록 + 스위치 + 폰 러쉬 경기 링크의 지연 흉내(개발 빌드)다(8.10 표 (다)의 1번). 넣기 전에 [PITFALLS 282](Docs/Environment/PITFALLS.md)과 연구 문서 8.2의 규칙을 읽는다.
@@ -455,7 +448,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 | 분야 | 정할 것 |
 |---|---|
-| 대계단 현관홀의 새 그림(R1197) | 이 홀 안에서만 해가 높은 것(52°)을 그대로 둘지(JY), 뒤집은 예전 요청 다섯을 그대로 둘지(승규 님) |
+| 대계단 현관홀의 새 그림(R1197) | 이 홀 안에서만 해가 높은 것(52°)을 그대로 둘지(JY), 뒤집은 예전 요청 다섯을 그대로 둘지(승규 님). `develop`에서 단장이 바꾼 세 곳(민벽 난간벽과 단상, 가운데 원통, 층계참 옆면)이 괜찮은지(JY, R1203) |
 | 구간 끝의 공간(R1178) | 초반 다섯 곳이 같은 왕궁 정면으로, 중반 다섯 곳이 같은 윗궁 문으로 끝나는 것이 좋은지(AI가 고름), 열 곳 가운데 분위기를 바꿀 곳 |
 | 붙잡기 탈출(R1155) | 걸리는 시간이 알맞은지(빠르게 하려면 `struggleGripForce`와 `struggleFastest`를 함께 줄인다). 승규 님이 말한 "먼저 잡은 사람이 더 세게 당긴다"를 어디에 넣었는지 |
 | 스킬 버프(R1155) | 대각선 공격 1.5초, 무엄하다! 6초 · 이동 40 %가 알맞은지 |
@@ -664,7 +657,7 @@ Prototype의41개 C# 파일은7개 asmref로 기존 어셈블리에 속한다.
 
 | 맵 | 먼저 읽을 것 | 코드 · 점검 |
 |---|---|---|
-| 1-1 정원 · 2-1 대계단 홀 · 작전 회의실 | [정원](Docs/PawnRush/PAWN_RUSH_GARDEN.md) · **[홀의 지금 그림](Docs/PawnRush/PAWN_RUSH_GRAND_STAIR_HALL_LOOK3.md)**(R1197) · [홀의 예전 그림](Docs/PawnRush/PAWN_RUSH_GRAND_STAIR_HALL_ART.md) · [구간](Docs/PawnRush/PAWN_RUSH_SECTIONS.md) | `RoyalWaterGardenBuilder*` · `GrandStairHall*`(지금 그림은 `GrandStairHallPicture` · `Look3*`) · Core `StairHallVault` · `StairHallRegalia*` · `RopeRail` · `WarRoomSection` · `Course01v4Builder.WarRoomEnding` |
+| 1-1 정원 · 2-1 대계단 홀 · 작전 회의실 | [정원](Docs/PawnRush/PAWN_RUSH_GARDEN.md) · **[홀의 지금 그림](Docs/PawnRush/PAWN_RUSH_GRAND_STAIR_HALL_LOOK3.md)**(R1197) · [홀의 예전 그림](Docs/PawnRush/PAWN_RUSH_GRAND_STAIR_HALL_ART.md) · [구간](Docs/PawnRush/PAWN_RUSH_SECTIONS.md) | `RoyalWaterGardenBuilder*` · `GrandStairHall*`(지금 그림은 `GrandStairHallPicture` · `Look3*`) · Core `StairHallVault` · `StairHallRegalia*`(모양을 바꾸면 `ArtSource/PawnRush/GrandStairHall/regalia`로 빛을 다시 굽는다) · `WarRoomSection` · `Course01v4Builder.WarRoomEnding` |
 | 1-2 왕실 마차뜰 | [마차뜰](Docs/PawnRush/ROYAL_CARRIAGE_YARD.md) | `RoyalCarriageYard*` · Core `SortingYardRules` · `Tools/Run-CarriageYardBots.ps1` |
 | 1-3 깃발 연무뜰 | [설계서](Docs/PawnRush/PAWN_RUSH_FLAG_DRILL_YARD_DESIGN_v0.1.md) · [제안](Docs/PawnRush/PAWN_RUSH_FLAG_DRILL_YARD_PROPOSAL.md) · 구역 기록 `Docs/PawnRush/ConceptArt/FlagDrillYardAssets/Z*/NOTES.md` | `FlagDrillYard*` · `Tools/Run-FlagDrillYard.ps1`(`-Dressed`) |
 | 1-4 나이트 마구간 | [설계서](Docs/PawnRush/PAWN_RUSH_KNIGHT_STABLES_DESIGN_v0.1.md) · [제안](Docs/PawnRush/PAWN_RUSH_KNIGHT_STABLES_PROPOSAL.md) · [연출 기획](Docs/PawnRush/ConceptArt/KnightStablesAssets/FxPlan/README.md) · [소리](Docs/PawnRush/PAWN_RUSH_KNIGHT_STABLES_SFX.md) | `KnightStables*` · `Tools/Run-KnightStables.ps1` |
