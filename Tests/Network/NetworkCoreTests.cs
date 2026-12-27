@@ -10384,15 +10384,40 @@ public static class NetworkCoreTests
                 problems.Clear();
                 StringTable.Parse("ko\ten\n{0}/{1}판\t{1} of {0}\n{0}명\t{0} players {1}\n{0}승\tWins\n", problems);
                 Check(problems.Count == 2, "a translation that adds or drops a slot: " + string.Join(" / ", problems)); });
-            // 11-23: a name with a syllable Black Han Sans lacks (권등떄이) is drawn all in the body font.
-            Test("localization: the display face's letters", () => {
-                Check(DisplayGlyphs.Covers("권등때이") && DisplayGlyphs.Covers("라무라밍") && DisplayGlyphs.Covers("sixzerotwo") && DisplayGlyphs.Covers("ㅋㅋ ㅏ"), "common names");
-                Check(!DisplayGlyphs.Covers("권등떄이") && !DisplayGlyphs.Covers("쀍") && !DisplayGlyphs.Covers("Ünal") && !DisplayGlyphs.Covers("王"), "a letter the face lacks");
-                Check(DisplayGlyphs.Covers("BLACK · PAWN") && DisplayGlyphs.Covers("") && DisplayGlyphs.Covers(null), "punctuation still falls back per glyph");
-                Check(!DisplayGlyphs.Covers("a\U0001F600"), "an emoji");
-                int hangul = 0;
-                for (int c = 0xAC00; c <= 0xD7A3; c++) if (DisplayGlyphs.Has(c)) hangul++;
-                Check(hangul == 2581, "the syllables the font file has: " + hangul); });
+            // 11-23: a name with a letter the title face lacks (then 권등떄이) is drawn all in one other face. R1204: three title faces.
+            Test("localization: the title faces' letters", () => {
+                Check(DisplayGlyphs.Covers(TitleFace.Hangul, "권등떄이 쀍 ㅋㅋ ㅏ Ünal Ёж") && !DisplayGlyphs.Covers(TitleFace.Hangul, "王"), "the Hangul face");
+                Check(DisplayGlyphs.Covers(TitleFace.Latin, "Pawn Rush Ünal Пешка") && !DisplayGlyphs.Covers(TitleFace.Latin, "폰") && !DisplayGlyphs.Covers(TitleFace.Latin, "王"), "the Latin face");
+                Check(DisplayGlyphs.Covers(TitleFace.Han, "剑斗 王 VS") && !DisplayGlyphs.Covers(TitleFace.Han, "폰"), "the Chinese face");
+                Check(DisplayGlyphs.Covers(TitleFace.Latin, "BLACK · PAWN") && DisplayGlyphs.Covers(TitleFace.Han, "") && DisplayGlyphs.Covers(TitleFace.Hangul, null), "punctuation still falls back per glyph");
+                Check(!DisplayGlyphs.Covers(TitleFace.Hangul, "a\U0001F600"), "an emoji");
+                int hangul = 0, han = 0;
+                for (int c = 0xAC00; c <= 0xD7A3; c++) if (DisplayGlyphs.Has(TitleFace.Hangul, c)) hangul++;
+                for (int c = 0x4E00; c <= 0x9FFF; c++) if (DisplayGlyphs.Has(TitleFace.Han, c)) han++;
+                Check(hangul == 11172 && han == 8057, "the characters the font files have: " + hangul + ", " + han);
+                string Of(Script script, string text) => DisplayGlyphs.Pick(script, text, out var face) ? face.ToString() : "body";
+                Check(Of(Script.Hangul, "폰 러쉬") == "Hangul" && Of(Script.Latin, "Pawn Rush") == "Latin" && Of(Script.Cyrillic, "Забег") == "Latin" &&
+                      Of(Script.SimplifiedChinese, "剑斗") == "Han" && Of(Script.Hangul, "12:34") == "Hangul" && Of(Script.SimplifiedChinese, null) == "Han", "each language's own");
+                Check(Of(Script.Latin, "권등떄이") == "Hangul" && Of(Script.Hangul, "王") == "Han" && Of(Script.SimplifiedChinese, "폰") == "Hangul", "a name in another script: that script's face");
+                Check(Of(Script.Hangul, "폰王") == "body" && Of(Script.Latin, "a\U0001F600") == "body", "no face has them all: the body font whole"); });
+            // Every translated line can stand in a title: its language's face has its letters, or the line goes to the body font whole.
+            Test("localization: the title faces have every letter of the table", () => {
+                var dir = new System.IO.DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory);
+                while (dir != null && !System.IO.File.Exists(System.IO.Path.Combine(dir.FullName, "Assets", "Resources", "Localization", "Strings.txt"))) dir = dir.Parent;
+                Check(dir != null, "Strings.txt not found");
+                string[] codes = null;
+                int lines = 0;
+                var lacking = new List<string>();
+                foreach (var line in System.IO.File.ReadAllLines(System.IO.Path.Combine(dir.FullName, "Assets", "Resources", "Localization", "Strings.txt"), System.Text.Encoding.UTF8))
+                {
+                    if (line.Length == 0 || line[0] == '#' || line[0] == '@') continue;
+                    var cells = line.Split('\t');
+                    if (codes == null) { codes = cells; continue; }
+                    lines++;
+                    for (int c = 0; c < cells.Length && c < codes.Length; c++)
+                        if (!DisplayGlyphs.Pick(Languages.Find(codes[c].Trim()).Script, cells[c], out _)) lacking.Add(codes[c] + ": " + cells[c]);
+                }
+                Check(lines > 1000 && lacking.Count == 0, lines + " lines; " + lacking.Count + " lacking: " + string.Join(" / ", lacking)); });
             // R1193: what the bubbles make ready behind a loading screen.
             Test("speech: the letters people say most", () => {
                 foreach (string lang in new[] { "ko", "en", "zh-Hans", "zh-Hant" })
@@ -10401,10 +10426,14 @@ public static class NetworkCoreTests
                     Check(letters.Length > 60 && letters.Distinct().Count() == letters.Length, "a letter twice: " + lang);
                     Check(!letters.Any(char.IsSurrogate), "half a letter: " + lang);
                 }
-                Check(SpokenLetters.Of("ru") == "" && SpokenLetters.Of(null) == "" && SpokenLetters.OfEach.Length == 5, "another language");
-                // Drawn three at a time in one font: with a letter the display font lacks among them, all three go to the other.
-                Check(DisplayGlyphs.Covers(SpokenLetters.Of("ko")) && DisplayGlyphs.Covers(SpokenLetters.Of("en")), "one the display font lacks");
-                Check(DisplayGlyphs.Covers(SpokenLetters.OfEach[0]) && !DisplayGlyphs.Covers(SpokenLetters.OfEach[1]) && DisplayGlyphs.Covers(SpokenLetters.OfEach[2]), "of each font one");
+                Check(SpokenLetters.Of("ru") == "" && SpokenLetters.Of(null) == "", "another language");
+                // Measured three at a time in one font: with a letter the title face lacks among them, all three go to another.
+                Check(DisplayGlyphs.Covers(TitleFace.Hangul, SpokenLetters.Of("ko")) && DisplayGlyphs.Covers(TitleFace.Latin, SpokenLetters.Of("en")) &&
+                      DisplayGlyphs.Covers(TitleFace.Han, SpokenLetters.Of("zh-Hans")), "one its title face lacks");
+                // Whatever the language shown, a letter for every font a bubble may be in.
+                string Fonts(Script script) => string.Join(" ", SpokenLetters.OfEach.Select(l => DisplayGlyphs.Pick(script, l, out var face) ? face.ToString() : "body"));
+                Check(Fonts(Script.Hangul) == "Hangul Hangul Han body" && Fonts(Script.Latin) == "Hangul Latin Han body" &&
+                      Fonts(Script.SimplifiedChinese) == "Hangul Han Han body", "of each font one: " + Fonts(Script.Hangul) + ", " + Fonts(Script.Latin) + ", " + Fonts(Script.SimplifiedChinese));
                 float Known(string lang, string talk) { var there = SpokenLetters.Of(lang); var said = talk.Where(char.IsLetter).ToArray(); return (float)said.Count(c => there.IndexOf(c) >= 0) / said.Length; }
                 Check(Known("ko", "야 밀지 마 내 신발 어디 갔어 살려줘 이번에는 진짜로 내가 먼저 올라간다 ㅋㅋㅋㅋ 으아아아 잡았다 거기 서 누가 나 밀었어 미안 실수") > .95f, "Korean game talk");
                 Check(Known("en", "Hey stop pushing me! WHO did that? I will be back") == 1f && Known("zh-Hans", "谁推我下去的你们等着我马上回来") > .9f, "English and Chinese"); });

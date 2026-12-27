@@ -7,7 +7,7 @@ namespace ChessFight.Network
     // from the common characters. Any letter may be missing: it is then drawn when it is first said.
     public static class SpokenLetters
     {
-        // Nine in ten letters of talk; all of them are in the display font (DisplayGlyphs).
+        // Nine in ten letters of talk. Each list is in its language's own title face, every letter of it (DisplayGlyphs).
         const string Korean =
             "ㅋ어이다아야가해고리지하려로에나기거마그도는자게라봐와안시있수줘너으무서네말진여니데러내워미스았뭐잡저졌간신만구비들래한쪽" +
             "타같발은오었누됐때조부금우올크상히면트더소떨져파달막을등뒤일짜왜개심할프모사작세터했명돼배대잘치천보남위음체바빠빨판정렸" +
@@ -31,8 +31,8 @@ namespace ChessFight.Network
         public static string Of(string lang) =>
             lang == "ko" ? Korean + "!?.," : lang == "en" ? Latin : lang != null && lang.StartsWith("zh") ? Chinese : "";
 
-        // A letter of each other's font: other players' words come in their own language. One the display font has, one only
-        // the Korean body font has, a Latin, a Russian and a Chinese one.
-        public static readonly string[] OfEach = { "가", "떄", "A", "Я", "谁" };
+        // A letter for each font a bubble may be in, as other players' words come in their own language: the three title faces
+        // (Korean, the language shown, Chinese), and the last one none of them has, for the body font.
+        public static readonly string[] OfEach = { "가", "A", "谁", "誰" };
     }
 }

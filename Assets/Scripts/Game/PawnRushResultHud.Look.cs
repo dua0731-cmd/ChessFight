@@ -34,11 +34,11 @@ namespace ChessFight.Game
             return e;
         }
 
-        // Bold and leaning, as the lobby's titles.
+        // The title face, as the lobby's titles.
         static Label Lean(string text, float size, Color color)
         {
             var label = Text(text, size, color);
-            label.style.unityFontStyleAndWeight = FontStyle.BoldAndItalic;
+            RuntimePanels.Display(label);
             return label;
         }
 
@@ -76,7 +76,8 @@ namespace ChessFight.Game
             var words = new Label(text) { pickingMode = PickingMode.Ignore, name = "words" };
             words.AddToClassList("fb-text");
             words.style.fontSize = size;
-            words.style.unityFontStyleAndWeight = lean && look == "fb-gold" ? FontStyle.BoldAndItalic : FontStyle.Bold;
+            if (lean && look == "fb-gold") RuntimePanels.Display(words);
+            else words.style.unityFontStyleAndWeight = FontStyle.Bold;
             button.Add(words);
             if (lean) SlantPlate.On(button);
             button.clicked += onClick;
@@ -486,7 +487,6 @@ namespace ChessFight.Game
             bool waits = view.State == RematchState.Waiting;
             words.text = waits ? Loc.T("파티장을 기다리는 중") : Loc.T("다시 매칭");
             words.style.fontSize = waits ? 16f : 20f;
-            words.style.unityFontStyleAndWeight = view.State == RematchState.Ready ? FontStyle.BoldAndItalic : FontStyle.Bold;
             stopText.text = view.Note ?? "";
             Show(stopText, !string.IsNullOrEmpty(view.Note));
 

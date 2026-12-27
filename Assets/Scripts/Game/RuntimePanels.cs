@@ -17,8 +17,6 @@ namespace ChessFight.Game
         // Marks a display element whose text is already being watched (Display), so a second call adds no second watch.
         const string WatchClass = "disp-watched";
 
-        static Font display;
-        static bool displayTried;
         static readonly Dictionary<Script, Font> bodies = new Dictionary<Script, Font>();
 
         // The built-in LegacyRuntime font carries no Hangul, so take a Korean
@@ -54,70 +52,78 @@ namespace ChessFight.Game
             return chinese ? Body(Script.SimplifiedChinese) : BodyFont;
         }
 
-        // Black Han Sans (SIL OFL 1.1, Resources/Fonts with its licence), the menu
-        // design's title face. It carries the 2,350 common Hangul syllables; null
-        // if the file is missing, and then titles keep the body font.
-        public static Font DisplayFont
+        // R1204 (dy 12-27, "폰트랑 게임 아이콘은 이걸로 확정할게"): the title faces, all black and leaning as drawn, each SIL OFL
+        // 1.1 with its licence in Resources/Fonts. Hangul (every syllable), Latin and Cyrillic: ChessFight Title, made from
+        // Pretendard Black by Tools/Generators/title_font.py. Languages in Latin or Cyrillic letters: Exo 2 Black Italic,
+        // the title screen's since R150. Chinese: Smiley Sans. They lean by themselves, so never ask for FontStyle.Italic
+        // (or Bold) on them. Which letters each has: DisplayGlyphs. Null if a file is missing: titles keep the body font.
+        static readonly string[] TitleFiles = { "Fonts/ChessFightTitle-BlackItalic", "Fonts/Exo2-BlackItalic", "Fonts/SmileySans-Oblique" };
+        static readonly Font[] titles = new Font[TitleFiles.Length];
+        static readonly bool[] titlesTried = new bool[TitleFiles.Length];
+
+        static Font Title(TitleFace face)
         {
-            get
+            int i = (int)face;
+            if (titles[i] == null && !titlesTried[i])
             {
-                if (display == null && !displayTried)
-                {
-                    displayTried = true;
-                    display = Resources.Load<Font>("Fonts/BlackHanSans-Regular");
-                    if (display == null) Debug.LogWarning("[ChessFight] 제목 글꼴(Resources/Fonts/BlackHanSans-Regular)을 찾지 못했습니다.");
-                }
-                return display;
+                titlesTried[i] = true;
+                titles[i] = Resources.Load<Font>(TitleFiles[i]);
+                if (titles[i] == null) Debug.LogWarning("[ChessFight] 제목 글꼴(Resources/" + TitleFiles[i] + ")을 찾지 못했습니다.");
             }
+            return titles[i];
         }
+
+        /// <summary>The Hangul title face, whatever the language shown.</summary>
+        public static Font DisplayFont => Title(TitleFace.Hangul);
+
+        /// <summary>Exo 2 Black Italic, the title screen's CHESS FIGHT and the big figures. No Hangul, no Chinese.</summary>
+        public static Font TitleFont => Title(TitleFace.Latin);
 
         // Gives every element under `root` that has DisplayClass the display font.
         // Call again for elements added later (or use Display on each).
-        // R747: the display font for the language shown, null when Black Han Sans has not its letters (it has Hangul
-        // and plain Latin only): those titles keep the body font until each script has a display face of its own.
-        public static Font DisplayFace
+        // The title face of the language shown, for a style that draws many texts. One text: DisplayFaceFor.
+        public static Font DisplayFace => Title(DisplayGlyphs.FaceOf(Loc.Current.Script));
+
+        /// <summary>The title face that has every letter of the text - the shown language's first, then the others (a Chinese
+        /// name on a Korean screen) - or null when none has, and then it is drawn whole in the body font.</summary>
+        public static Font DisplayFaceFor(string text) =>
+            DisplayGlyphs.Pick(Loc.Current.Script, text, out var face) ? Title(face) : null;
+
+        /// <summary>True for a title face: black already, so a fake bold on it smears.</summary>
+        public static bool IsDisplay(Font font)
         {
-            get
-            {
-                var script = Loc.Current.Script;
-                return script == Script.Hangul || script == Script.Latin ? DisplayFont : null;
-            }
+            if (font == null) return false;
+            foreach (var title in titles) if (title == font) return true;
+            return false;
+        }
+
+        // The style sheets' headings (NetworkHud.uss, "the title faces") follow the language by these classes on the
+        // panel's root; without one they draw in the Hangul face.
+        const string LatinClass = "face-latin", HanClass = "face-han";
+
+        /// <summary>Marks a panel's root with the title face of the language shown.</summary>
+        public static void MarkFace(VisualElement root)
+        {
+            if (root == null) return;
+            var face = DisplayGlyphs.FaceOf(Loc.Current.Script);
+            root.EnableInClassList(LatinClass, face == TitleFace.Latin);
+            root.EnableInClassList(HanClass, face == TitleFace.Han);
         }
 
         public static void ApplyDisplay(VisualElement root)
         {
-            if (root == null || DisplayFace == null) return;
+            if (root == null) return;
             root.Query<VisualElement>(className: DisplayClass).ForEach(Display);
-        }
-
-        // Exo 2 Black Italic (SIL OFL 1.1, Resources/Fonts with its licence), the
-        // title screen's CHESS FIGHT since R150. Latin only; null if missing.
-        static Font title;
-        static bool titleTried;
-
-        public static Font TitleFont
-        {
-            get
-            {
-                if (title == null && !titleTried)
-                {
-                    titleTried = true;
-                    title = Resources.Load<Font>("Fonts/Exo2-BlackItalic");
-                    if (title == null) Debug.LogWarning("[ChessFight] 시작 화면 제목 글꼴(Resources/Fonts/Exo2-BlackItalic)을 찾지 못했습니다.");
-                }
-                return title;
-            }
         }
 
         public static void Display(VisualElement element)
         {
-            if (element == null || DisplayFace == null) return;
+            if (element == null) return;
             bool first = !element.ClassListContains(WatchClass);
             element.AddToClassList(DisplayClass);
             element.AddToClassList(WatchClass);
-            element.style.unityFontStyleAndWeight = FontStyle.Normal;
             FaceFor(element);
-            // 11-23 (user, "권등떄이"): a text set later - a player's name - may have a letter Black Han Sans lacks, which
+            // 11-23 (user, "권등떄이"): a text set later - a player's name - may have a letter the title face lacks, which
             // Unity would borrow alone from 맑은 고딕. The label then takes the body font whole; checked a few times a second
             // because setting Label.text sends no event.
             if (first && element is TextElement text)
@@ -132,13 +138,12 @@ namespace ChessFight.Game
             }
         }
 
-        // The display face, or the body font when the element's text has a letter the face lacks.
+        // The title face with every letter of the element's text, or the body font, thickened, when none has them all.
         static void FaceFor(VisualElement element)
         {
-            var face = DisplayFace;
-            if (face == null) { element.style.unityFont = StyleKeyword.Null; return; }
-            var text = element as TextElement;
-            element.style.unityFont = text == null || DisplayGlyphs.Covers(text.text) ? face : BodyFont;
+            var face = DisplayFaceFor((element as TextElement)?.text);
+            element.style.unityFont = face != null ? face : BodyFont;
+            element.style.unityFontStyleAndWeight = face != null ? FontStyle.Normal : FontStyle.Bold;
         }
 
         // R625: editor captures only (PawnRushEditor/VersusSceneCapture): while set, a panel made here draws into this texture
@@ -182,6 +187,7 @@ namespace ChessFight.Game
             root.StretchToParentSize();
             root.style.unityFont = KoreanFont;
             layout.CloneTree(root);
+            MarkFace(root);
             Translate(root);
             ApplyDisplay(root);
             Follow(root);
@@ -291,6 +297,7 @@ namespace ChessFight.Game
             {
                 Retranslate(root);
                 root.style.unityFont = BodyFont;
+                MarkFace(root);
                 if (root.ClassListContains(ChatFaceClass)) ChatFace(root);
                 root.Query<VisualElement>(className: ChatFaceClass).ForEach(ChatFace);   // R1168: parts of a panel too (VoiceHud's names)
                 root.Query<VisualElement>(className: DisplayClass).ForEach(FaceFor);

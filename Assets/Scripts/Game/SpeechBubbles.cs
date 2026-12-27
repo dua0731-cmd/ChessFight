@@ -272,16 +272,19 @@ namespace ChessFight.Game
         static Color Fade(Color c, float alpha) { c.a *= alpha; return c; }
         static void Box(Rect r, Color c, float round) => GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, c, 0, round);
 
-        // The display font if it has every letter, or else all of it in the body font.
-        static Font FontOf(string letters) =>
-            RuntimePanels.DisplayFont != null && DisplayGlyphs.Covers(letters) ? RuntimePanels.DisplayFont : RuntimePanels.BodyFor(letters);
+        // The title face that has every letter, or else all of it in the body font.
+        static Font FontOf(string letters)
+        {
+            var face = RuntimePanels.DisplayFaceFor(letters);
+            return face != null ? face : RuntimePanels.BodyFor(letters);
+        }
 
         void Style(Font font, int size)
         {
             if (lettering == null)
                 lettering = new GUIStyle { alignment = TextAnchor.MiddleLeft, richText = false, wordWrap = false, clipping = TextClipping.Overflow };
             lettering.font = font;
-            lettering.fontStyle = font == RuntimePanels.DisplayFont ? FontStyle.Normal : FontStyle.Bold;
+            lettering.fontStyle = RuntimePanels.IsDisplay(font) ? FontStyle.Normal : FontStyle.Bold;
             lettering.fontSize = size;
         }
 

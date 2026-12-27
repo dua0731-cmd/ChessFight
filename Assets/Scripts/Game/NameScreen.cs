@@ -367,7 +367,6 @@ namespace ChessFight.Game
                 clip.style.overflow = Overflow.Hidden;
                 var label = new Label(text) { pickingMode = PickingMode.Ignore };
                 RuntimePanels.Display(label);
-                if (RuntimePanels.DisplayFace == null) label.style.unityFontStyleAndWeight = FontStyle.Bold;   // Russian, Chinese: the body font, thin
                 label.style.position = Position.Absolute;
                 label.style.left = 0; label.style.top = -y0; label.style.width = w; label.style.height = h;
                 label.style.fontSize = size;
