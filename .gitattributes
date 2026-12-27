@@ -179,3 +179,9 @@ Assets/Resources/Gfx/Baked/**/*.asset lfs
 
 # R1154 (royal wardrobe): the room's reckoned light and the robe's sheet, up to 47 MB
 Assets/Resources/RoyalWardrobe/*.bytes lfs
+
+# Grand stair hall picture (JY, 2026-12-27): its mesh, the field the floor mirrors, noise and shadow stand-ins, up to 34 MB
+*.cfhall lfs
+*.cffield lfs
+*.cfnoise lfs
+*.cfshade lfs
