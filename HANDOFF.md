@@ -36,6 +36,18 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 ## 0. 최근 기록 (최근 열 개 안팎)
 
+> **R1200 · 2026-12-26(밤) · 12-26 빌드 시험의 로그 분석과 고침: 분홍색 맵 둘, 이름 바꾸기 20초, 복도 카메라, 로그의 버그 셋, 독수리 잡기와 벽 부수기 (셰이더 · 코드 · 배치 파일 · 모델 하나 · 문서, 프로토콜 v113 → v115, 커밋 안 함, 사용자 Unity · Steam 미확인):** 사용자 "이 플레이 로그로 빌드를 했는데 분석해주고 확실하게 고칠 점 있는 건 고쳐 … 일단 main 기준으로 고칠점 부터 찾아줘".
+> - **어떤 빌드였나:** dy의 브랜치 둘에서 나온 빌드(붙잡기 R1155, 기물 목소리 R1193). 둘 다 main `49a8b3976`을 모두 담고 있어 문제는 main의 것이다. 경기 여섯, PC 넷, 예외 0 → [빌드 시험 12-26](Docs/Network/BUILD_TEST_2026-12-26.md).
+> - **분홍색(동물원 · 얼음 연못):** `Assets/Shaders/URP/LitGlint.shader` · `LitSteady.shader`가 URP Lit의 패스 여덟을 `UsePass`로 빌렸다. 빌드가 안 쓰는 패스를 빼면 그것을 빌린 셰이더가 통째로 사라진다. 에디터에서는 안 보인다. 패스의 글을 그대로 적었다. 작은 시험 빌드로 재현하고 고친 것을 봄([PITFALLS 249](Docs/Environment/PITFALLS.md)). **앞으로 `UsePass`로 URP 셰이더를 빌리지 않는다.**
+> - **이름 바꾸기:** `NameScreen.ShowPawn`이 걸어 둔 폰 그림을 스타일에서 다시 읽어 견주어 "준비됨"이 끝내 안 됐다(Unity가 `RenderTexture`는 돌려주지 않음, [PITFALLS 252](Docs/Environment/PITFALLS.md)). 넣은 쪽이 기억하게 함. 시험 사본의 Play에서 21.5 → 1.63초(처음 한 번은 2.71초).
+> - **복도 카메라:** dy가 `develop`에서 만든 R1127 ⑦(`070adc95d` · `26bb75881` · `0910e8ed2`)을 main으로 옮겼다. 미니게임 뒤의 새 통로(R1192)는 옮기지 않아 main은 10 m 복도 그대로다. `develop`이 main에 들어올 때 이 부분은 겹치니 `develop` 쪽을 남기면 된다(다른 것은 `SectionCourtKit` · `court_kit.py`의 통로 부분뿐). **그 밖에 까닭 하나를 새로 찾아 고쳤다:** 코스 끝의 계단을 뛰어 내려올 때 조준점이 방금 내려온 단의 모서리에 걸려 6 m → 0.5 m로 붙던 것(`OrbitCamera.HeadShare`). **`develop`에는 없는 고침이니 합칠 때 남긴다.** 시험 사본에서 고치기 전 네 판, 고친 뒤 열네 판을 잼: 팀 문에서 한 프레임에 당겨지는 거리의 가운데값 5.26 → 0.25 m. 5 m씩 튀던 것은 한 번도 없었고, 좁은 방 안의 넷이 기준을 조금 넘는다(궁전 세탁실 둘, 국왕 집무실 앞 하나, 초상화 회랑 끝의 그림 미로 하나) → [카메라 4-5절](Docs/Player/CAMERA_FOLLOW.md)
+> - **로그에 나온 버그(사용자 "참고로 플레이 로그에 나온 버그 있으면 고쳐줘"):** ① 데리러 오는 독수리가 움직이는 장치 곁에서 "출발 칸 없음"으로 길을 못 찾던 것(동물원 138번, 얼음 연못 58번) → 두 번째 찾기는 움직이는 것도 지나가고, 몸이 단단한 것에 걸친 자리에서는 가장 가까운 빈 칸으로 먼저 빠져나옴. 로그의 실패한 자리를 다시 넣으니 138곳 가운데 3 → 138곳, 58곳 가운데 0 → 58곳(`CourseEaglePlanner.FetchSearch` · `NearestFree`, **dy의 독수리 코드이니 dy가 알아야 함**) ② 연금술실 증류솥 뚜껑의 충돌체가 일부만 만들어지던 것(`DomeHull`, [PITFALLS 253](Docs/Environment/PITFALLS.md)) ③ 다시 내보낸 모델 셋의 겹친 면 표가 옛 모델의 것이던 것 → 그 항목만 다시 뽑음(동물원 9곳 → 0곳, 초상화 회랑 작업대 4곳 → 0곳). 로그의 경고를 하나씩 가린 표는 [빌드 시험 §5-1](Docs/Network/BUILD_TEST_2026-12-26.md).
+> - **봇은 JY가 한다**(사용자 "봇 ai는 jy가 할거야 이 채팅에서는 하지 않는다", "봇 경로를 이 채팅에서 하지 않을 거야"). 로그로 본 것만 적었다: 얼음 연못과 동물원에서 봇 대부분이 첫 구간을 못 넘는다(떨어진 곳과 횟수는 빌드 시험 §5-1).
+> - **독수리 잡기와 벽 부수기(dy의 독수리 코드이니 dy가 알아야 함):** 사용자 "벽을 뚫는게 원래 기획인데 근데 독수리가 길을 못찾고 잡기는 하지만 안잡혔을 때도 있었던거 같아", "근데 뚫을 때 약간 프레임 드랍이 있었던 거 같아 좀더 가볍게 모습은 그대로인데 해줬으면 좋겠어". **벽을 뚫는 것은 기획이다. 부서지는 규칙은 그대로 두었다.** ① 안 잡히던 까닭: 데리러 오는 독수리를 PC마다 따로 날렸고 잡기는 방장의 독수리만 정한다. 화면마다 독수리가 다른 곳에 있었다. 이제 방장이 독수리의 자리를 보내고(CFP8) 모두 그 자리를 그린다(`CourseEagleFlights.AsTold`). 같은 폰 자리에서 방장의 독수리와 0.1초 늦게 듣는 참가자의 독수리를 함께 날려, 참가자 화면에 다리가 닿을 때 잡기를 눌러 봄(네 맵, 58번): 옛 코드는 둘이 0.88초와 1.80초 늦게 잡혔고 두 화면의 독수리가 최대 10.3 m 벌어졌다. 새 코드는 세 번 재서 174번 가운데 173번이 0.34초 안(가운데값 0.14초, 그중 0.1초는 넣어 둔 회선 지연)이고 최대 0.9 m다. 남은 한 번은 0.60초로, 마차뜰에서 걷는 폰의 다리가 잡기 거리 끝에서 들락날락한 자리다(누르고 있으면 잡힌다). 한 PC 안에서 흉내 낸 것이라 실제 두 PC는 사용자가 봐야 안다. ② 멈칫하던 까닭: 구멍마다 메시를 통째로 읽고 자르고 다시 만드는 일을 게임 프레임 안에서 했다. 자르기를 다른 스레드로 옮기고(`CourseEagleCut`, 새 파일) 파편과 소리를 다시 쓴다. 같은 자리를 옛 코드와 새 코드로 부숴 보니 구멍이 난 프레임이 초상화 회랑 21.3 → 9.5 ms, 왕궁 서고 24.5 → 6.5 ms이고, 잘린 메시 44개는 숫자 하나까지 같다. → [독수리 문서 10절](Docs/PawnRush/PAWN_RUSH_COURSE_EAGLE.md)
+> - **프로토콜 v115:** 코스 상태가 CFP8로 바뀌어 올렸다(옛 빌드는 읽지 못함). v114는 `develop`의 번호라 건너뛰었다. 합치면 v116.
+> - **고치지 않고 적어 둔 것:** 경기 로딩 22 ~ 43초(17초는 정해 둔 코스 공개, 나머지는 미리 그리기), 압축 풀기 프로그램에서 바로 띄우면 11.9초 더 걸림 → 빌드 시험 문서 §4.
+> - 점검(AI 자동, 사용자 확인 아님): Windows 전체 컴파일, Core · 모의 세션 279 통과. 독수리의 전체 흐름(초상화 회랑)은 옛 코드와 같은 결과(24 통과, 3 실패. 셋은 전부터 있던 V1 · V2 · B1로 dy의 몫). 볼 것은 [VALIDATION R1200](Docs/Network/VALIDATION.md).
+
 > **R1120 · R1121 · R1122 · R1123 · 2026-12-26(밤) · 새 맵 넷을 main에 합침: 1-6 왕실 얼음 연못 · 1-7 왕실 동물원 · 2-7 왕실 연금술실 · 2-8 왕실 세공실 (새 구간 넷 · 문서, 프로토콜 v112 → v113, 초안 구간, 사용자 Unity · Steam 미확인):** 사용자 "채인지스 작업 한 거 전체 커밋 푸쉬 해주고 쓰레기 파일은 걸러 그리고 여태 작업한 4개 맵 main에 병합해줘".
 > - **들어온 것:** `seoungtest`(`c7c195a1d`)에서 만든 네 맵 전부. 얼음 연못 · 동물원 · 세공실은 모델 · 연출 · 물 · 조명까지, 세공실은 소리 일부까지 있고, **연금술실은 아직 회색 상자**다. 모두 `drafts`라 무작위 매치에는 나오지 않고 방 생성의 "코스"에서 고를 때만 나온다. 만든 기록의 원문은 [기록 보관 R1120 ~ R1123](Docs/Archive/HANDOFF_LOG_R1120_R1123.md).
 > - **모든 PC가 새 빌드(v113)여야 만난다.** 동물원의 구간 상태가 43바이트가 됐다(코끼리 · 악어 · 게 · 오랑우탄이 방장을 따름).
@@ -202,15 +214,6 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 > - 숫자는 `Core/GardenDrumRules.cs` 한 곳, 몸은 `GardenDrumDip` → [정원 §3-1](Docs/PawnRush/PAWN_RUSH_ROYAL_GARDEN.md)
 > - 점검: Core 358 · 모의 세션 255 통과, 컴파일 통과. PC의 Unity 사본에서 게임의 폰으로 자동 점검 통과: 빈 북 최대 8.4°, 폰이 옆에 서면 16°, 한가운데서 15초 버팀, 1 m 옆 4.8초 · 2 m 옆 1.6 ~ 3초에 빠짐, 때를 맞춰 뛰는 자동 주자는 6번 모두 건넘(평균 24초, 점프 54번에 추락 0). **사람이 건너 본 것도, 온라인과 봇도 아직 없다.** 북 밑면이 물 위로 떠 보이는 것은 전부터 있던 일로 그대로다. 볼 것은 [VALIDATION R1173](Docs/Network/VALIDATION.md).
 
-> **R1183 · 2026-12-24 ~ 25 · 핵 · 보안 점검: 받은 빌드, 코드, 깃허브 + 랜덤 매칭은 Steam 중계로만 (코드 · 시험 · 문서, 프로토콜 v94 그대로, 12-25 main에 푸시, 사용자 Unity · Steam 미확인):** 사용자 "지금 빌드 다운로드 중이고 받아지면 그 빌드로 우리 체스 파이트 핵, 보안 문제를 점검해줘 … 순위 조작이나 외부 프로그램을 다운 받아서 할 유저들 핵 대처 … 깃허브에서도 해킹 하는 해커들에 대해서 여러 방면으로 보안을 해줘", 이어서 "중계로 바꿔줘"
-> - **점검:** 12-24 main 빌드 파일(실행하지 않고 분석), 네트워크 · 전적 코드, 공개 깃허브 저장소를 공격자 여덟 역할로 나눠 찾고 다른 검토자가 다시 확인. 발견 · 고친 것 · 못 막는 것 · 출시 전 체크리스트 · 깃허브 설정은 모두 [SECURITY](Docs/Project/SECURITY.md).
-> - **고친 것(큰 것):** 한 판에 순위 패배를 수백 번 쌓기, 불가능한 승패, 게임을 끄고 전적을 지워 패배 없애기(순위 판이 시작되면 "나감"이 든 판수를 Steam에 먼저 올림), 시각을 속여 모두의 게임 멈추기, 파티 번호 노출, 돌아가기로 매칭 묶기, 퍼붓기, 이름 서식과 운영자 사칭, 실행 옵션과 F4, 저장된 전적을 고쳐 순위 올리기(봉인이 안 맞으면 Steam의 숫자로 되돌림), 랜덤 매칭 방의 코스 고정.
-> - **바뀐 점:** 플레이 로그 공유(R1013)는 전처럼 **같은 방 모두에게** 간다(사용자 12-25, 하루 동안 넣었던 Steam 친구 제한은 뺌). Steam 제출 빌드에서는 끈다. 시험용 기능은 `Core/TestSwitch.cs` 한 곳(`InEveryBuild`, 로그만 끄는 `Logs`)에서 끈다.
-> - **중계(사용자 12-25):** 랜덤 매칭 방과 연습장의 모르는 사람은 Valve 중계 서버로만 이어 상대에게 내 IP가 안 보인다. 파티와 방 생성은 전과 같다. 연습장까지 넣은 것은 AI가 고름. 시험하는 모두가 새 빌드라야 각자의 IP가 가려진다. Steam 메시지를 보내거나 받아 주는 새 코드는 `SteamPeer`만 쓴다([SECURITY §3-1](Docs/Project/SECURITY.md)).
-> - **첫 Steam 제출에는 순위를 넣지 않는다(사용자 12-25).** 코드는 아직 그대로라 지금 내면 순위가 켜진 채 나간다. 뺄 곳은 [SECURITY §4-1](Docs/Project/SECURITY.md).
-> - **남은 것:** 순위를 여는 때에는 순위를 대신 올리는 작은 서버가 필요하다(조작을 끝까지 막으려면). 저장소 비공개 전환과 2단계 인증은 저장소 주인이 한다.
-> - 점검: 컴파일 통과, R1174와 합친 원본의 사본에서 Core 364 · 모의 세션 279 통과(이 일의 새 시험 29개). **Unity와 Steam에서는 안 돌려 봄.** 볼 것은 [VALIDATION R1183](Docs/Network/VALIDATION.md).
-
 ## 1. 현재 상태 스냅샷
 
 지금 상태만 적는다. 줄마다의 자세한 옛 설명은 [기록 보관 §2](Docs/Archive/HANDOFF_LOG_R966_R1144.md)에 있다.
@@ -218,7 +221,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 | 항목 | 현재 상태 |
 |---|---|
-| 프로토콜 | **v113**(`SteamSession.Protocol`, R1120 ~ R1123: 새 맵 넷. 그 전의 main은 v112, R1188: `develop`을 합친 main. 그 전의 main은 v94, `develop` 시험 빌드는 v95 ~ v111이라 모두 서로 못 만남), 연습장 방 `yardv` 5(R1159 ③, 12-26에 main에 들어옴. 3이던 빌드와는 같은 연습장에서 만나지 않는다). 번호마다 바뀐 것은 `SteamSession.cs`의 주석과 [SESSION](Docs/Network/SESSION.md) |
+| 프로토콜 | **v115**(`SteamSession.Protocol`, R1200: 코스 상태 CFP8, 데리러 오는 독수리의 자리를 실음, 커밋 전. v114는 `develop`. 그 전의 main은 v113, R1120 ~ R1123: 새 맵 넷, 그 전은 v112, R1188: `develop`을 합친 main. 그 전의 main은 v94, `develop` 시험 빌드는 v95 ~ v111이라 모두 서로 못 만남), 연습장 방 `yardv` 5(R1159 ③, 12-26에 main에 들어옴. 3이던 빌드와는 같은 연습장에서 만나지 않는다). 번호마다 바뀐 것은 `SteamSession.cs`의 주석과 [SESSION](Docs/Network/SESSION.md) |
 | 작업 브랜치 `claude/project-thread-aitxma` | **12-24 저녁에 main에 합침(승규 님이 그대로 두기로 함).** `JY-skills-graphics-ai` 전부 + R1151 · R1152 · R1155 · R1156 · R1159가 main에 들어 있다. 12-28 Steam 심사용 빌드는 합친 뒤의 main에서 만들 수 있다. **그 뒤에 만든 새 독수리 모델(R1151 넷째 안)도 12-25 밤에 main에 넣었다**(dy 허락, 승규 님은 아직 보지 않음) |
 | 작업 브랜치 | **메인 기획자의 작업은 main에 넣기 전까지 모두 `develop` 하나에 올린다**(사용자 12-24, R1179). main에는 사용자가 말할 때만 합친다. dy · JY · 승규 쪽 브랜치는 그대로 |
 | 작업 위치 | main 폴더에서 직접 작업(메인 기획자 PC는 `C:\Users\dua07\GitHub\ChessFighter`). 사용자가 새로 요청하기 전에는 추가 워크트리를 만들지 않는다(T13, R496) |
@@ -301,11 +304,12 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 ## 3. 진행 중인 일과 다음 할 일
 
-다음 새 요청은 **R1192**부터 기록한다(R1185는 `claude/project-thread-mfinoz`가, R1190은 `claude/project-thread-3dxsij`가 쓴다. R1173, R1175 ~ R1181은 `develop`에서 왔고 main에 있다)(R1170과 R1171은 dy 쪽 브랜치도 쓰고 있어 건너뛴다). 다른 세션이 먼저 가져가는 일이 잦으니 쓰기 직전에 §0 맨 위와 REQUIREMENTS 맨 위를 다시 본다. dy 쪽에서 이어지는 일은 새 번호를 받지 않고 이미 가진 R1151 · R1152 · R1155 · R1156 · R1159에 날짜와 함께 적는다(main과 두 번 겹쳤다). **main 밖에서 이미 쓰는 번호:** R1170 대연회장 새 조명(main의 R1170은 소드 파이트 매칭 영상이다. 이번 빌드에서는 빼고 브랜치 `claude/project-thread-8ltvj4`에 보관, dy 12-24).
+다음 새 요청은 **R1196**부터 기록한다(R1192는 `develop`의 새 통로, R1193은 `claude/project-thread-qjzebg`의 기물 목소리, R1194도 그 브랜치가 쓴다. R1185는 `claude/project-thread-mfinoz`가, R1190은 `claude/project-thread-3dxsij`가 쓴다. R1173, R1175 ~ R1181은 `develop`에서 왔고 main에 있다)(R1170과 R1171은 dy 쪽 브랜치도 쓰고 있어 건너뛴다). 다른 세션이 먼저 가져가는 일이 잦으니 쓰기 직전에 §0 맨 위와 REQUIREMENTS 맨 위를 다시 본다. dy 쪽에서 이어지는 일은 새 번호를 받지 않고 이미 가진 R1151 · R1152 · R1155 · R1156 · R1159에 날짜와 함께 적는다(main과 두 번 겹쳤다). **main 밖에서 이미 쓰는 번호:** R1170 대연회장 새 조명(main의 R1170은 소드 파이트 매칭 영상이다. 이번 빌드에서는 빼고 브랜치 `claude/project-thread-8ltvj4`에 보관, dy 12-24).
 줄마다의 원문(고칠 숫자의 자리, 되돌리는 법, 지난 결정)은 [기록 보관 §3](Docs/Archive/HANDOFF_LOG_R966_R1144.md)에서 R 번호로 찾는다.
 
 ### 3-1. 먼저 할 일
 
+- **R1200 빌드 시험 12-26에서 고친 것**: 커밋한 뒤 새 빌드를 뽑아 동물원 · 얼음 연못의 색, 이름 바꾸기, 미니게임 뒤 문과 복도의 카메라를 본다([VALIDATION R1200](Docs/Network/VALIDATION.md)). 다음에 줄일 거리는 옷방 · 국왕 침실 · 세공실의 미리 그리기(한 프레임 2 ~ 6초).
 - **R1155 붙잡기 모습(dy 쪽, `claude/project-thread-b40ojy`)**: 뻗는 팔과 닿는 손을 고쳤다. 첫 시안의 나머지는 dy가 모두 뺐고(12-26 13:20), 다시 만든 붙잡기의 비교 영상을 보냈다. dy가 좋다고 하면 이 브랜치에 넣고, Unity에서 [VALIDATION R1155(12-26) 표](Docs/Network/VALIDATION.md)와 함께 본 뒤, 승규 님이 확인하면 main에 넣는다. **넘어지는 것을 막거나 버둥거리는 동작을 새로 만들지 않는다(dy).**
 - **R1183 보안:** 출시 · 심사 빌드를 뽑기 전에 [SECURITY §4 체크리스트](Docs/Project/SECURITY.md)를 본다(`TestSwitch`, `steam_appid.txt`). 깃허브 설정(§6)은 저장소 주인이 한다. 첫 제출에서 순위를 빼는 일(§4-1)은 사용자가 하라고 하면 한다. 순위 서버(§5)는 순위를 여는 때에 정한다. 이 일은 12-25에 main에 푸시했다. 처음 번호 R1173이 `develop`의 수로 정원 일과 겹쳐 R1183으로 바꿨다. **SECURITY 문서는 아직 git에 없다**(저장소가 공개인데 못 막은 약점이 적혀 있어, 승규 PC에만 두고 사용자에게 물어 봄).
 - **R1159 ② ③ 눈싸움 조준, 눈사람, 파묻어 굴리기, 눈의 느낌:** main에 있다(12-26, R1191). 연습장 방 버전이 5라 전 빌드와 같은 연습장에서 만나지 않는다. 볼 것은 [VALIDATION R1159 ②와 ③](Docs/Network/VALIDATION.md).
@@ -453,7 +457,7 @@ Prototype의41개 C# 파일은7개 asmref로 기존 어셈블리에 속한다.
 | 무엇이든 처음 | 이 파일 → [REQUIREMENTS](Docs/Project/REQUIREMENTS.md) · [DECISIONS](Docs/Project/DECISIONS.md) · [PITFALLS](Docs/Environment/PITFALLS.md) | 현재 main의 관련 파일만 |
 | Safe Mode · 컴파일 · 클릭 오류 | [PITFALLS](Docs/Environment/PITFALLS.md) · [SETUP](Docs/Environment/SETUP.md) | 관련 asmdef · Editor · 입력 경로 |
 | 검사 · 빌드 | [AI_WORKFLOW](Docs/Environment/AI_WORKFLOW.md) · [VALIDATION](Docs/Network/VALIDATION.md) · [SETUP §4 빌드 배포](Docs/Environment/SETUP.md) | `Tools/Test-NetworkCore.ps1` · `Test-NetworkCompile.ps1` · `Tools/Run-*.ps1`(맵 · 화면마다 하나, 사본 Unity에서) · `SteamAppIdBuildStep` |
-| 여러 PC 테스트 · 빌드 시험 로그 | [FOUR_PLAYER_TEST](Docs/Network/FOUR_PLAYER_TEST.md) → 최근 [빌드 시험 12-22](Docs/Network/BUILD_TEST_2026-12-22.md) · [12-09](Docs/Network/BUILD_TEST_2026-12-09.md)(그 앞은 같은 폴더 `BUILD_TEST_*`, Player.log 읽는 법은 [11-15](Docs/Network/BUILD_TEST_2026-11-15.md)) | 코드 없음 |
+| 여러 PC 테스트 · 빌드 시험 로그 | [FOUR_PLAYER_TEST](Docs/Network/FOUR_PLAYER_TEST.md) → 최근 [빌드 시험 12-26](Docs/Network/BUILD_TEST_2026-12-26.md) · [12-22](Docs/Network/BUILD_TEST_2026-12-22.md) · [12-09](Docs/Network/BUILD_TEST_2026-12-09.md)(그 앞은 같은 폴더 `BUILD_TEST_*`, Player.log 읽는 법은 [11-15](Docs/Network/BUILD_TEST_2026-11-15.md)) | 코드 없음 |
 | 다른 브랜치를 main에 병합 | [PITFALLS R507](Docs/Environment/PITFALLS.md) · [SETUP](Docs/Environment/SETUP.md) · [작업 계획](Docs/Project/WORKPLAN_UI_BOTS_STEAM.md) | 부딪친 파일 |
 | 파일 · 메뉴 · Prototype 정리 | [R497 정리 안내](Docs/Architecture/PROJECT_CLEANUP_R497.md) → [STRUCTURE](Docs/Architecture/STRUCTURE.md) | 경로 문자열 · asmref · 메타 · 생성기 |
 | 용량 정리 · 지운 파일 되살리기 | [R961 정리 기록](Docs/Architecture/PROJECT_CLEANUP_R961.md) | `git checkout 3f06ec13 -- <경로>` |

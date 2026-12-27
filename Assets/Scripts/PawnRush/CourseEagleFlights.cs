@@ -74,6 +74,9 @@ namespace ChessFight.PawnRush
         /// <summary>Farther off its way than this, it is on its own way to its pawn already (m).</summary>
         const float OffOwnWay = 4f;
         const int SearchQueries = 600;
+        /// <summary>(R1200, a client) How long an eagle is carried on past the host's last word (s); how hard it is drawn onto
+        /// where the host's is (1/s, m/s²); faster than this between two words is a leap, not a flight (m/s).</summary>
+        const float ToldOn = .15f, ToldGain = 10f, ToldAccel = 70f, ToldFastest = 30f;
         public const int MaxEagles = 12;
         const int MaxRiders = 2;
 
@@ -104,6 +107,10 @@ namespace ChessFight.PawnRush
             // where to hover over its pawn (wantOk: there is such a place; tight: only drawn in), the way searched to it
             public Vector3 want;
             public bool wantOk, tight, hostOver, holding;
+            // R1200 (a client): where the host's is, how it goes, the host's clock then (ms) and when this PC heard it (-1: not yet)
+            public Vector3 toldPos, toldVel;
+            public uint toldMs;
+            public float toldAt = -1f;
             // (12-25) searches in a row that found nothing (the next goes through the drawn models), for where; straight: it
             // flies straight to its pawn (after two such, or FetchPatience near it with no way) until a line or a way is found
             public int failed;
@@ -429,6 +436,16 @@ namespace ChessFight.PawnRush
             // (12-25, a bots' round) its pawn has walked out through the exit without it (a bot never takes it): it goes,
             // and does not follow the pawn into the mini-game. The PC that decides says so; another's goes when told.
             if (authority && PastExit(hips)) { Leave(e); return; }
+            if (!authority && e.toldAt >= 0f) { AsTold(e, hips, dt, time); return; }
+            if (authority && e.toldAt >= 0f)
+            {
+                // this PC has just become the host: on from where it was drawn
+                e.toldAt = -1f;
+                e.aimAt = 0f;
+                e.arrived = false;
+                e.lastHips = hips;
+                e.carrot = way.Nearest(e.pos, out _);
+            }
             if (e.age > dt * 1.5f) e.pawnVel = Vector3.Lerp(e.pawnVel, (hips - e.lastHips) / dt, 1f - Mathf.Exp(-8f * dt));
             e.lastHips = hips;
             // Along the way: a point a little ahead of where it is, toward its pawn's place on the way.
@@ -439,7 +456,7 @@ namespace ChessFight.PawnRush
                 e.sPawn = way.Nearest(hips, out _);
                 // Where to hover over it: looked for once it is near (or on a way searched to it, or over it on the host's PC).
                 bool close = e.wantOk && (e.want - e.pos).sqrMagnitude < 18f * 18f;
-                if (e.arrived || e.holding || close || e.path != null || e.hostOver || Mathf.Abs(e.sPawn - sMe) + offMe < 18f) Aim(e, hips);
+                if (e.arrived || e.holding || close || e.path != null || Mathf.Abs(e.sPawn - sMe) + offMe < 18f) Aim(e, hips);
                 else e.aimOk = e.wantOk = false;
                 // (12-24) No straight line down to it (a balcony under the way, a pawn under an arch, a lower floor): a way
                 // searched to it, a little each physics step, and flown; again once its end is stale.
@@ -531,13 +548,51 @@ namespace ChessFight.PawnRush
             if (authority && e.age > FadeIn * .5f) TakeLegs(e);
         }
 
+        // R1200 (a client; the user: "독수리가 길을 못찾고 잡기는 하지만 안잡혔을 때도 있었던거 같아"): drawn where the host's is. It
+        // flew here on its own searches before: the 12-26 logs have searches that found nothing on the host only, and on one
+        // client only, so one PC's eagle was over the pawn while another's was still behind a wall - and a leg is taken from
+        // the host's. The words come with every state (some 30 a second), as the pawns drawn here reach that moment.
+        void AsTold(Eagle e, Vector3 hips, float dt, float time)
+        {
+            if (time >= e.aimAt)
+            {
+                e.aimAt = time + AimEvery;
+                e.sPawn = ways[e.route].Nearest(hips, out _);   // (which way it looks, over its pawn)
+            }
+            Vector3 there = e.toldPos + e.toldVel * Mathf.Min(time - e.toldAt, ToldOn);
+            Vector3 off = there - e.pos;
+            if (e.hostOver && !e.arrived)
+            {
+                e.arrivedAt = e.arrivedAt < 0f ? e.age : e.arrivedAt;
+                e.bird.Cry();
+            }
+            e.arrived = e.hostOver;
+            e.vel = Vector3.MoveTowards(e.vel, e.toldVel + off * ToldGain, ToldAccel * dt);
+            e.pos += e.vel * dt;
+            if (e.age > FadeIn * .5f) BreakThrough(e);
+        }
+
+        // (A client.) The host's word on where an eagle is: from its pawn's hips, which this PC draws at the same moment.
+        static void Told(Eagle e, PawnRushNetState state, int k, float time)
+        {
+            if (Gone(e.carry)) return;
+            Vector3 at = e.carry.HipsPosition + new Vector3(state.EagleX[k], state.EagleY[k], state.EagleZ[k]) * .01f;
+            float since = e.toldAt >= 0f ? (int)(state.HostTimeMs - e.toldMs) * .001f : 0f;
+            if (e.toldAt >= 0f && since <= 0f) return;   // (the same word again)
+            Vector3 v = since > 0f && since < .5f ? (at - e.toldPos) / since : Vector3.zero;
+            e.toldVel = v.sqrMagnitude > ToldFastest * ToldFastest ? Vector3.zero : Vector3.Lerp(e.toldVel, v, .6f);
+            e.toldPos = at;
+            e.toldMs = state.HostTimeMs;
+            e.toldAt = time;
+        }
+
         // Where to hover for its pawn: right over its head, over the floor under it (12-25, the user: "플레이어가 독수리를
         // 잡을 수 있을 정도로 플레이어 캐릭터 머리 바로 위에 위치해야 해. 좁은 통로에 있으면 벽을 뚫고서라도 오게 해") - with
         // its wings spread where there is room, drawn in where there is only that, a little lower under a low roof, and over
         // the head all the same where there is none (cramped: flown to straight, through what is in the way). Never beside
         // it (PC check 15: a place beside it under eaves was 2 - 9 m off, out of reach of the pawn's hands). The line there
-        // clear for the eagle alone (R1138: not asked when it is there already, PutOver).
-        void Aim(Eagle e, Vector3 hips, bool there = false)
+        // clear for the eagle alone.
+        void Aim(Eagle e, Vector3 hips)
         {
             Vector3 floor = planner.FloorUnder(hips + Vector3.up * .2f);
             if (hips.y - floor.y > 3f) floor = hips - Vector3.up * .5f;   // in the air (a jump, a fall): as if standing
@@ -566,7 +621,7 @@ namespace ChessFight.PawnRush
             }
             e.wantOk = true;
             e.want = over;
-            if (!there && (over - e.pos).sqrMagnitude > 4f)
+            if ((over - e.pos).sqrMagnitude > 4f)
                 ok = e.tight ? planner.ClearLineTight(e.pos, over, AloneDepth, AloneDepth) : planner.ClearLine(e.pos, over, AloneDepth, AloneDepth);
             e.aimOk = ok;
             if (ok) e.aim = over;
@@ -622,7 +677,7 @@ namespace ChessFight.PawnRush
                 on.failedAt = on.search.To;
                 if (on.failed >= 2) on.straight = true;
                 Debug.Log($"[PawnRush] 독수리: {section.DisplayName}에서 폰 위({on.search.To})로 가는 길을 찾지 못함({on.search.Said}) - "
-                          + (on.failed >= 2 ? "곧장 날아감." : "모델 사이로도 찾아봄."));
+                          + (on.failed >= 2 ? "곧장 날아감." : "모델과 움직이는 장치 사이로도 찾아봄."));
             }
             on.search = null;
             on.searchAt = time + SearchAgain;
@@ -1080,6 +1135,10 @@ namespace ChessFight.PawnRush
                 state.EagleId[k] = e.id;
                 state.EagleSeat[k] = seat;
                 state.EagleDoing[k] = e.doing == Doing.Fetching && e.arrived ? OverPawn : (byte)e.doing;
+                Vector3 off = Gone(e.carry) ? Vector3.zero : e.pos - e.carry.HipsPosition;
+                state.EagleX[k] = PawnRushNetState.Cm(off.x);
+                state.EagleY[k] = PawnRushNetState.Cm(off.y);
+                state.EagleZ[k] = PawnRushNetState.Cm(off.z);
             }
         }
 
@@ -1104,11 +1163,7 @@ namespace ChessFight.PawnRush
                     if (carry == null) continue;
                     int route = RouteFor(TeamOf(carry));
                     Vector3 hips = carry.HipsPosition;
-                    if (!InSection(hips, route, out float s))
-                    {
-                        s = ways[route].Nearest(hips, out _);
-                        over = false;
-                    }
+                    if (!InSection(hips, route, out float s)) s = ways[route].Nearest(hips, out _);
                     e = Spawn(carry, seat, route, s, id);
                     if (over || doing != Doing.Fetching) BrokeBefore(e);
                     if (doing != Doing.Fetching)
@@ -1116,7 +1171,14 @@ namespace ChessFight.PawnRush
                         e.pos = e.prev = e.bird.MiddleFor(hips + Vector3.up * HipsUnder, doing == Doing.CarryingLeft);
                         e.bird.MoveLegs(e.bird.Talon(e.pos, true), e.bird.Talon(e.pos, false), true);
                     }
-                    else if (over) PutOver(e, hips);
+                    else
+                    {
+                        // R1200: where the host's is, from the first (R1138 put it over the pawn when the host's was)
+                        Told(e, state, k, time);
+                        e.pos = e.prev = e.toldPos;
+                        if (over) e.vel = Vector3.zero;
+                        e.bird.MoveLegs(e.bird.Talon(e.pos, true), e.bird.Talon(e.pos, false), true);
+                    }
                 }
                 e.seenAt = time;
                 if (doing == Doing.Leaving) { Leave(e); continue; }
@@ -1133,8 +1195,10 @@ namespace ChessFight.PawnRush
                     e.carrot = ways[e.route].Nearest(e.pos, out _);
                 }
                 if (doing != Doing.Fetching) lastEagle[e.carry] = e;
-                e.hostOver = over;   // (12-24) its pawn reaches for the host's eagle: this one comes over it too, at once
+                e.hostOver = over;
                 e.doing = doing;
+                if (doing == Doing.Fetching) Told(e, state, k, time);
+                else e.toldAt = -1f;
             }
         }
 
@@ -1150,28 +1214,6 @@ namespace ChessFight.PawnRush
                 SmashNear(e, true);
             }
             e.pos = at;
-        }
-
-        // R1138 (a client): the host has it over its pawn already when this PC first hears of it - it has just come back into the
-        // match, or was still planning its ways: put there as well (no room over the pawn as it is drawn here: on the way
-        // nearest it, as Fetch waits), instead of ComeFrom back along the way, seconds behind the one that can be taken. No
-        // clear line from the way is asked for: the host's found one from further back, or came in under a roof with its
-        // pawn - here it would have waited over a balcony for as long as the pawn stood under it.
-        void PutOver(Eagle e, Vector3 hips)
-        {
-            var way = ways[e.route];
-            e.pos = way.At(e.sPawn);
-            Aim(e, hips, true);
-            if (e.aimOk || e.cramped)
-            {
-                e.pos = e.aimOk ? e.aim : e.want;   // (cramped: over the head all the same)
-                e.arrived = true;
-            }
-            e.prev = e.pos;
-            e.vel = Vector3.zero;
-            e.carrot = e.sPawn;
-            e.bird.Prime(e.vel, way.Dir(Mathf.Min(e.sPawn + 2f, way.Length)));
-            e.bird.MoveLegs(e.bird.Talon(e.pos, true), e.bird.Talon(e.pos, false), true);
         }
 
         // ------------------------------------------------------------------ for the check (CourseEagleCheck)
@@ -1224,42 +1266,68 @@ namespace ChessFight.PawnRush
 
     // Splinters thrown off what the eagle breaks: small boards in its material, flung out ahead and falling, gone in two
     // seconds. Drawn only (no bodies); the same on every PC by the seed.
+    // R1200: a burst done with is kept for the next one (22 cubes with their colliders were made and thrown away for every
+    // hole); the same boards, drawn the same.
     public sealed class CourseEagleShards : MonoBehaviour
     {
         const int Count = 22;
         const float Life = 1.8f;
+        static readonly Stack<CourseEagleShards> spare = new Stack<CourseEagleShards>();
         readonly Transform[] parts = new Transform[Count];
+        readonly MeshRenderer[] drawn = new MeshRenderer[Count];
         readonly Vector3[] from = new Vector3[Count], vel = new Vector3[Count], spin = new Vector3[Count], size = new Vector3[Count];
         float age;
 
-        public static void Burst(Transform parent, Vector3 at, Material look, uint seed)
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() => spare.Clear();
+
+        /// <summary>One made now, for a burst to come.</summary>
+        public static void MakeReady(Transform parent) => spare.Push(Make(parent));
+
+        static CourseEagleShards Make(Transform parent)
         {
             var go = new GameObject("Eagle smash shards");
+            go.SetActive(false);
             go.transform.SetParent(parent, false);
-            go.transform.position = at;
             var shards = go.AddComponent<CourseEagleShards>();
+            var cube = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
+            for (int i = 0; i < Count; i++)
+            {
+                var p = new GameObject("Cube");
+                p.transform.SetParent(go.transform, false);
+                p.AddComponent<MeshFilter>().sharedMesh = cube;
+                shards.drawn[i] = p.AddComponent<MeshRenderer>();
+                shards.parts[i] = p.transform;
+            }
+            return shards;
+        }
+
+        public static void Burst(Transform parent, Vector3 at, Material look, uint seed)
+        {
+            CourseEagleShards shards = null;
+            while (shards == null && spare.Count > 0) shards = spare.Pop();   // (one gone with its section is passed over)
+            if (shards == null) shards = Make(parent);
+            else if (shards.transform.parent != parent) shards.transform.SetParent(parent, false);
+            shards.transform.position = at;
             var rng = new SeededRandom(seed);
             if (look == null) look = Arena.Lit("M_EagleShard", Arena.Hex("#8A5A32"), 0f, .8f);
             for (int i = 0; i < Count; i++)
             {
-                var p = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                Destroy(p.GetComponent<Collider>());
-                p.transform.SetParent(go.transform, false);
-                p.transform.localScale = new Vector3((float)rng.Range(.12f, .5f), (float)rng.Range(.12f, .7f), (float)rng.Range(.03f, .08f));
-                p.GetComponent<Renderer>().sharedMaterial = look;
-                shards.parts[i] = p.transform;
-                shards.size[i] = p.transform.localScale;
+                shards.size[i] = new Vector3((float)rng.Range(.12f, .5f), (float)rng.Range(.12f, .7f), (float)rng.Range(.03f, .08f));
+                shards.drawn[i].sharedMaterial = look;
                 shards.from[i] = at + new Vector3((float)rng.Range(-1.2, 1.2), (float)rng.Range(-1.5, 1.2), (float)rng.Range(-.4, .4));
                 shards.vel[i] = new Vector3((float)rng.Range(-5, 5), (float)rng.Range(0, 6), (float)rng.Range(-5, 5));
                 shards.spin[i] = new Vector3((float)rng.Range(-720, 720), (float)rng.Range(-720, 720), (float)rng.Range(-720, 720));
             }
+            shards.age = 0f;
             shards.Step(0f);
+            shards.gameObject.SetActive(true);
         }
 
         void Update()
         {
             age += Time.deltaTime;
-            if (age >= Life) { Destroy(gameObject); return; }
+            if (age >= Life) { gameObject.SetActive(false); spare.Push(this); return; }
             Step(age);
         }
 
@@ -1269,8 +1337,7 @@ namespace ChessFight.PawnRush
             for (int i = 0; i < Count; i++)
             {
                 if (parts[i] == null) continue;
-                parts[i].position = from[i] + vel[i] * t + .5f * Physics.gravity * t * t;
-                parts[i].rotation = Quaternion.Euler(spin[i] * t);
+                parts[i].SetPositionAndRotation(from[i] + vel[i] * t + .5f * Physics.gravity * t * t, Quaternion.Euler(spin[i] * t));
                 parts[i].localScale = size[i] * shrink;
             }
         }

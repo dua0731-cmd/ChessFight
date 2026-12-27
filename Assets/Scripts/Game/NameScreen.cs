@@ -54,6 +54,7 @@ namespace ChessFight.Game
         TextField field;
         Label placeholder, counter, bubbleText, startText, ribbonText;
         NameStage stage;
+        RenderTexture shown;   // the pawn's picture as it was last given to pawnBox
         Camera under;   // the title's, not drawn while this lies over it (the lobby sees to its own)
         int underMask;
         bool turning, caretPlaced;
@@ -419,8 +420,12 @@ namespace ChessFight.Game
             if (float.IsNaN(wide) || wide <= 0f || float.IsNaN(high) || high <= 0f || all <= 0f) return false;
             float dots = Mathf.Clamp(Screen.width / all, 1.5f, 3f);
             var picture = stage.Fit(Mathf.RoundToInt(wide * dots), Mathf.RoundToInt(high * dots));
-            if (pawnBox.style.backgroundImage.value.renderTexture != picture)
+            // Kept here, never read back from the style: that gives no picture for a render texture, so the screen was
+            // never ready and the transition waited out its whole twenty seconds (the build test of 12-26, all three
+            // who changed their name).
+            if (shown != picture)
             {
+                shown = picture;
                 pawnBox.style.backgroundImage = new StyleBackground(Background.FromRenderTexture(picture));
                 if (ribbon != null) ribbon.style.bottom = high * stage.HeightAt(NameStage.Head) + 12f;
                 return false;   // drawn from the next frame on

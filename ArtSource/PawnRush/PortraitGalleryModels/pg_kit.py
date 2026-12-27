@@ -430,6 +430,9 @@ def export(collection_name, model, zone, frame_name=None, frame_index=0):
     meshes = [o for o in col.all_objects if o.type == "MESH"]
     check_slots(meshes, model)
     to_local = frame(frame_name, frame_index).inverted() if frame_name else Matrix.Identity(4)
+    # A place given just before has not reached matrix_world yet: the east spare boards (pg_g5_export) went out without
+    # theirs and lay in the middle of the gallery's entrance (found 12-26).
+    bpy.context.view_layer.update()
     saved = {o: o.matrix_world.copy() for o in meshes}
     rel = "%s/%s/%s.fbx" % (OUT_REL, zone, model)
     tri_mods = []   # every face out as triangles (Unity drops concave n-gons; bh_kit 11-19)

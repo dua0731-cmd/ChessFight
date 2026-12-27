@@ -74,6 +74,7 @@ namespace ChessFight.PawnRush
             public bool sway;                               // its cloth (its "_cloth" nodes) sways (the stables' banners, KnightStablesSway)
             public string games = "";                       // only with these mini-games ("CD"), or not with them ("-A")
             public int when;                                // 0 always, 1 only with a mini-game in the court, 2 only without
+            public bool solid;                              // the follow camera stops at it as it is drawn (R1127 ⑦; Stone)
             public float[] axis = new float[0];             // a wheel or a pendulum: turns about `at` round this (SectionCourtWorks)
             public float step, swing;                       // degrees on with every tick of the tower's clock; degrees to either side
         }
@@ -241,7 +242,7 @@ namespace ChessFight.PawnRush
             foreach (var piece in layout.pieces)
             {
                 if (piece == null || !Wanted(piece.when, game) || !ForGame(piece.games, game)) continue;
-                var hung = Hang(root, piece, slots);
+                var hung = Hang(piece.solid ? Stone(root) : root, piece, slots);
                 if (hung == null || piece.axis == null || piece.axis.Length != 3) continue;
                 if (!root.TryGetComponent<SectionCourtWorks>(out var works)) works = root.gameObject.AddComponent<SectionCourtWorks>();
                 works.Add(hung, V(piece.axis), piece.step, piece.swing);
@@ -257,6 +258,20 @@ namespace ChessFight.PawnRush
                     MiniGameFixtures.Pennant(root, "Team pennant " + team, at, layout.pennant.width, layout.pennant.height, MiniGamePalaceArt.TeamColor(team));
                 }
             return root;
+        }
+
+        // R1127 ⑦: the pieces that stand proud of the mini-game's undrawn walls (the palace front, what frames the way in, the
+        // corridor behind the doors) hang under one holder of their own, which makes camera-only shells of them (CameraShells):
+        // the follow camera went into their stone.
+        public const string StoneName = "Stone";
+
+        static Transform Stone(Transform pictures)
+        {
+            var stone = pictures.Find(StoneName);
+            if (stone != null) return stone;
+            stone = Group(pictures, StoneName);
+            stone.gameObject.AddComponent<CameraShells>();
+            return stone;
         }
 
         // The banners and flags: boxes with the flag drill yard's names for its own, which its cloth takes by name.
