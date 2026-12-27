@@ -39,6 +39,7 @@ namespace ChessFight.BotPlay
             internal Vector3 Goal;
             public int Piece = -1;                    // the piece it leads to
             public bool Done;
+            public bool Barren;                       // looked all about (or somebody else just had), and no piece begins anywhere there
             public float Secs => End >= 0 ? Tiles[End].G : -1f;
             public int Looked => Tiles.Count;
             public readonly List<Stride> Way = new List<Stride>();
@@ -137,6 +138,7 @@ namespace ChessFight.BotPlay
 
         // Squares from which somebody found nothing just now: whoever stands on one of them need not look as well.
         const double BarrenFor = 8.0;
+        const int BarrenLeast = 40;                   // squares: with fewer it is shut in, or stands on what is no floor (water, a back)
         readonly HashSet<long> barren = new HashSet<long>();
         double barrenAt = double.NegativeInfinity;
 
@@ -147,7 +149,7 @@ namespace ChessFight.BotPlay
             var feet = hips - Vector3.up * Book.Stand;
             long key = TileKey(feet, out _, out _);
             double now = ObstacleClock.Now;
-            if (under > 9000f && now >= barrenAt && now < barrenAt + BarrenFor && barren.Contains(key)) { w.Done = true; return w; }
+            if (under > 9000f && now >= barrenAt && now < barrenAt + BarrenFor && barren.Contains(key)) { w.Done = w.Barren = true; return w; }
             w.Of[key] = 0;
             w.Tiles.Add(new Trod { P = feet, From = -1 });
             Push(w, 0f, 0);
@@ -223,6 +225,9 @@ namespace ChessFight.BotPlay
             }
         }
 
+        // On floor that stays where it is, not in water and on nobody's back.
+        bool StillFloor(Vector3 feet) => eyes.SolidFloor(feet.x, feet.z, feet.y + .5f, feet.y - .4f, out _, out float flat, out _) && flat > .7f;
+
         bool Level(int k, float y) => trod[k] && Mathf.Abs(trodY[k] - y) <= TileStep;
 
         void Leaps(WayHome w, int i, int ix, int iz, int k, float g)
@@ -262,12 +267,36 @@ namespace ChessFight.BotPlay
             Push(w, g, w.Tiles.Count - 1);
         }
 
+        // -botRouteWhy: why the first square led on to none beside it.
+        public string WhyNone(Vector3 hips)
+        {
+            var feet = hips - Vector3.up * Book.Stand;
+            TileKey(feet, out int ix, out int iz);
+            var o = new System.Text.StringBuilder();
+            for (int k = 0; k < 8; k++)
+            {
+                int jx = ix + StepX[k], jz = iz + StepZ[k];
+                float x = Origin.x + jx * Tile, z = Origin.z + jz * Tile;
+                bool on = eyes.SolidFloor(x, z, feet.y + TileJump + .2f, feet.y - TileDrop, out float y, out float flat, out var by);
+                o.Append(k == 0 ? "" : "; ").Append(by == null ? "nothing" : by.name).Append(' ').Append((y - feet.y).ToString("0.00"));
+                if (!on) o.Append(by == null ? "" : " water");
+                else if (flat <= .7f) o.Append(" steep");
+                else if (eyes.RoomlessAt(new Vector3(x, y, z))) o.Append(" no room");
+                else if (y - feet.y > TileJump) o.Append(" high");
+                else if (GoneAt(jx, jz, y)) o.Append(" gone");
+                else if (Fenced(hips, new Vector3(x, y, z) + Vector3.up * Book.Stand)) o.Append(" fenced");
+                else o.Append(" open");
+            }
+            return o.ToString();
+        }
+
         void Finish(WayHome w)
         {
             w.Done = true;
             w.Heap.Clear();
-            if (w.End < 0 && w.Under > 9000f)
+            if (w.End < 0 && w.Under > 9000f && (w.Tiles.Count >= BarrenLeast || StillFloor(w.Start - Vector3.up * Book.Stand)))
             {
+                w.Barren = true;
                 double now = ObstacleClock.Now;
                 if (now < barrenAt || now > barrenAt + BarrenFor) barren.Clear();
                 foreach (long k in w.Of.Keys) barren.Add(k);

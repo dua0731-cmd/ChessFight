@@ -128,6 +128,7 @@ namespace ChessFight.BotPlay
             searching = false;
             nextThink = 0;
             if (why != "down") HomeReset();
+            if (why == "respawn" || why == "fall" || why == "section") nowaySince = -1;   // (elsewhere now; whatever else it was, it is still there)
         }
 
         // Another course: its pieces have numbers of their own, so nothing kept by the last one's goes along (12-24: a bot
@@ -242,6 +243,7 @@ namespace ChessFight.BotPlay
             // (after a dive or a knock nobody asked here for a while: it is only just up, not in the air since then)
             if (ground || gap > .12) { lastGround = T; Foot(); }
             if (gap > .3) { asideSince = -1; rowSince = T; idleSince = -1; stoodAt = T; }
+            if (gap > 3.0) nowaySince = -1;
             if (gap > 5.0) leastAt = System.Math.Min(T, leastAt + gap);   // (the typewriter or the chess board had it: not stuck here)
             idly = false;
             if (Out(ref input, T)) return input;
@@ -253,7 +255,7 @@ namespace ChessFight.BotPlay
             // gallery's bots went through the same torn canvas 22 times, 12-25)
             if (clip != null && ground && !leaping && !bounding && !hanging && !Engaged && course.GivesWay(clip, going ? row : 0)) { Closed++; Drop("gives"); }
             if (clip != null || stood != null) riding = false;
-            if (home != null && (clip != null || stood != null)) HomeOver(T);
+            if (clip != null || stood != null) { if (home != null) HomeOver(T); nowaySince = -1; }
             if (beyond >= 0f && (clip != null || !Homing && (hips - brinkAt).sqrMagnitude > BrinkOff * BrinkOff)) beyond = -1f;
             if (Swept(ref input, pawn, T, ref dived, ref jumped)) return input;
             if (gate == null && !Engaged) { Think(T); Mark(T); }
