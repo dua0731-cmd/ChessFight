@@ -35,14 +35,17 @@ namespace ChessFight.Network
             {
                 double m = (at[i] + at[i + 1]) * .5, half = (at[i + 1] - at[i]) * .5 * Math.PI / 180 * DrumRadius;
                 bool rib = i <= RibAngles.Length;           // a rib's foot takes its share of the bay above the belt
-                Bay(stone, gold, dark, m, half, DrumLow, BeltLow, -.5, 2.62, Math.Min(.6, half - .24), false);
-                Bay(stone, gold, dark, m, half, BeltTop, DrumHigh, 7.75, 11.9, Math.Min(.62, half - (rib ? .34 : .24)), i % 2 == 0);
+                Bay(stone, gold, dark, DrumAt(m), half, DrumLow, BeltLow, -.5, 2.62, Math.Min(.6, half - .24), false);
+                Bay(stone, gold, dark, DrumAt(m), half, BeltTop, DrumHigh, 7.75, 11.9, Math.Min(.62, half - (rib ? .34 : .24)), i % 2 == 0);
             }
             // the string courses under and over the arches, all the way round
-            foreach (var y in new[] { -.86, 7.4 }) Course(stone, gold, y, new[] { -.03, 0, .04, .015, .055, .06, .055, .1, .11, .15, .11, .21, .06, .25, -.03, .26 }, .125);
-            foreach (var y in new[] { 3.62, 12.98 }) Course(stone, gold, y, new[] { -.03, 0, .05, .02, .05, .07, .09, .11, .12, .17, .12, .23, .04, .27, -.03, .28 }, .2);
+            foreach (var y in new[] { -.86, 7.4 }) Course(stone, gold, y, SillCourse, .125);
+            foreach (var y in new[] { 3.62, 12.98 }) Course(stone, gold, y, HeadCourse, .2);
             return s.Parts;
         }
+
+        static readonly double[] SillCourse = { -.03, 0, .04, .015, .055, .06, .055, .1, .11, .15, .11, .21, .06, .25, -.03, .26 };
+        static readonly double[] HeadCourse = { -.03, 0, .05, .02, .05, .07, .09, .11, .12, .17, .12, .23, .04, .27, -.03, .28 };
 
         // A moulding round the drum at y, with a gilt bead `bead` over its foot.
         static void Course(Part stone, Part gold, double y, double[] line, double bead)
@@ -54,66 +57,75 @@ namespace ChessFight.Network
             HallMason.Ring(gold, hub + Up * bead, HallMason.X, Up, HallMason.Z, DrumRadius + .1, .028, 72, 4);
         }
 
-        // A place on the drum: x metres along it from the bay's middle, d metres out of its face.
-        static V3 OnDrum(double m, double x, double y, double d) => Polar(m + x / DrumRadius * 180 / Math.PI, DrumRadius + d, y);
-        static V3 OutOf(double m, double x) => Out(m + x / DrumRadius * 180 / Math.PI);
-        static V3 AlongIt(double m, double x) => On(m + x / DrumRadius * 180 / Math.PI);
+        // A wall that gets arches let into it: P a place on it, x metres along it from the bay's middle, y up and d out of its
+        // face; O its way out and T its way along there.
+        sealed class Wall
+        {
+            public Func<double, double, double, V3> P;
+            public Func<double, V3> O, T;
+        }
+
+        static Wall DrumAt(double m)
+        {
+            const double turn = 180 / Math.PI / DrumRadius;
+            return new Wall { P = (x, y, d) => Polar(m + x * turn, DrumRadius + d, y), O = x => Out(m + x * turn), T = x => On(m + x * turn) };
+        }
 
         // One bay from y0 to y1: a panel, a blind arch from `sill` to `spring` and `r` over it, a roundel in the frieze.
-        static void Bay(Part stone, Part gold, Part dark, double m, double half, double y0, double y1, double sill, double spring, double r, bool crowned)
+        static void Bay(Part stone, Part gold, Part dark, Wall w, double half, double y0, double y1, double sill, double spring, double r, bool crowned)
         {
             const double deep = .24;
             int n = crowned || y0 > 0 ? 14 : 12;
             Func<int, double> X = k => -r * Math.Cos(Math.PI * k / n), Y = k => spring + r * Math.Sin(Math.PI * k / n);
-            Func<double, double, double, V3> P = (x, y, d) => OnDrum(m, x, y, d);
+            var P = w.P;
             // the wall round the arch's hole
-            Action<double, double, double, double> Wall = (xa, xb, ya, yb) =>
+            Action<double, double, double, double> Face = (xa, xb, ya, yb) =>
             {
                 int k = Math.Max(1, (int)Math.Ceiling((xb - xa) / .5));
                 for (int i = 0; i < k; i++)
                 {
                     double a = xa + (xb - xa) * i / k, b = xa + (xb - xa) * (i + 1) / k;
-                    Curved(stone, P(a, ya, 0), P(b, ya, 0), P(b, yb, 0), P(a, yb, 0), OutOf(m, a), OutOf(m, b));
+                    Curved(stone, P(a, ya, 0), P(b, ya, 0), P(b, yb, 0), P(a, yb, 0), w.O(a), w.O(b));
                 }
             };
-            Wall(-half, -r, y0, y1);
-            Wall(r, half, y0, y1);
-            Wall(-r, r, y0, sill);
+            Face(-half, -r, y0, y1);
+            Face(r, half, y0, y1);
+            Face(-r, r, y0, sill);
             for (int k = 0; k < n; k++)
-                Curved(stone, P(X(k), Y(k), 0), P(X(k + 1), Y(k + 1), 0), P(X(k + 1), y1, 0), P(X(k), y1, 0), OutOf(m, X(k)), OutOf(m, X(k + 1)));
+                Curved(stone, P(X(k), Y(k), 0), P(X(k + 1), Y(k + 1), 0), P(X(k + 1), y1, 0), P(X(k), y1, 0), w.O(X(k)), w.O(X(k + 1)));
             // its field, and the reveal round it
             for (int k = 0; k < n; k++)
-                Curved(dark, P(X(k), sill, -deep), P(X(k + 1), sill, -deep), P(X(k + 1), Y(k + 1), -deep), P(X(k), Y(k), -deep), OutOf(m, X(k)), OutOf(m, X(k + 1)));
-            for (int e = -1; e <= 1; e += 2) stone.Quad(P(e * r, sill, 0), P(e * r, sill, -deep), P(e * r, spring, -deep), P(e * r, spring, 0), AlongIt(m, 0) * -e);
+                Curved(dark, P(X(k), sill, -deep), P(X(k + 1), sill, -deep), P(X(k + 1), Y(k + 1), -deep), P(X(k), Y(k), -deep), w.O(X(k)), w.O(X(k + 1)));
+            for (int e = -1; e <= 1; e += 2) stone.Quad(P(e * r, sill, 0), P(e * r, sill, -deep), P(e * r, spring, -deep), P(e * r, spring, 0), w.T(0) * -e);
             stone.Quad(P(-r, sill, 0), P(r, sill, 0), P(r, sill, -deep), P(-r, sill, -deep), Up);
             var vault = new V3[n + 1, 2];
             for (int k = 0; k <= n; k++) { vault[k, 0] = P(X(k), Y(k), 0); vault[k, 1] = P(X(k), Y(k), -deep); }
             var centre = P(0, spring, 0);
             stone.Sheet(vault, q => centre - q);
             // the moulding round the arch, a gilt bead inside it and a gilt line on the field
-            var ring = new List<Frame> { new Frame(P(-r, sill, 0), OutOf(m, -r), AlongIt(m, -r) * -1) };
-            var line = new List<Frame> { new Frame(P(-r + .1, sill + .1, -deep), OutOf(m, -r), AlongIt(m, -r)) };
+            var ring = new List<Frame> { new Frame(P(-r, sill, 0), w.O(-r), w.T(-r) * -1) };
+            var line = new List<Frame> { new Frame(P(-r + .1, sill + .1, -deep), w.O(-r), w.T(-r)) };
             for (int k = 0; k <= n; k++)
             {
                 double a = Math.PI * k / n;
-                V3 away = AlongIt(m, X(k)) * -Math.Cos(a) + Up * Math.Sin(a);
-                ring.Add(new Frame(P(X(k), Y(k), 0), OutOf(m, X(k)), away));
-                line.Add(new Frame(P(-(r - .1) * Math.Cos(a), spring + (r - .1) * Math.Sin(a), -deep), OutOf(m, X(k)), away * -1));
+                V3 away = w.T(X(k)) * -Math.Cos(a) + Up * Math.Sin(a);
+                ring.Add(new Frame(P(X(k), Y(k), 0), w.O(X(k)), away));
+                line.Add(new Frame(P(-(r - .1) * Math.Cos(a), spring + (r - .1) * Math.Sin(a), -deep), w.O(X(k)), away * -1));
             }
-            ring.Add(new Frame(P(r, sill, 0), OutOf(m, r), AlongIt(m, r)));
-            line.Add(new Frame(P(r - .1, sill + .1, -deep), OutOf(m, r), AlongIt(m, r) * -1));
+            ring.Add(new Frame(P(r, sill, 0), w.O(r), w.T(r)));
+            line.Add(new Frame(P(r - .1, sill + .1, -deep), w.O(r), w.T(r) * -1));
             HallMason.Sweep(stone, ring, new[] { -.02, 0, .045, 0, .055, .035, .055, .1, .03, .135, -.01, .15 });
             HallMason.Sweep(gold, ring, new[] { .045, .008, .075, .012, .075, .042, .05, .048 }, false, 60);
             HallMason.Sweep(gold, line, new[] { 0, 0, .022, .004, .022, .04, 0, .044 }, false, 60);
-            Raised(gold, m, -r + .1, r - .1, sill + .1, sill + .144, -deep, -deep + .022);
-            Keystone(stone, gold, P(0, spring + r, 0), OutOf(m, 0), AlongIt(m, 0), .1, .15, .33);
+            Raised(gold, w, -r + .1, r - .1, sill + .1, sill + .144, -deep, -deep + .022);
+            Keystone(stone, gold, P(0, spring + r, 0), w.O(0), w.T(0), .1, .15, .33);
             // the panel under it
             double low = y0 + (y0 < 0 ? .22 : .3), high = sill - .62, wide = half - .3;
-            Framed(stone, m, -wide, wide, low, high, .07, .05);
-            Framed(gold, m, -wide + .1, wide - .1, low + .1, high - .1, .028, .025);
+            Framed(stone, w, -wide, wide, low, high, .07, .05);
+            Framed(gold, w, -wide + .1, wide - .1, low + .1, high - .1, .028, .025);
             // and the frieze over it
             double mid = (spring + r + .75 + y1) * .5 + .02;
-            V3 o = OutOf(m, 0), u = AlongIt(m, 0);
+            V3 o = w.O(0), u = w.T(0);
             HallMason.Lathe(dark, P(0, mid, .004), u, o, Up, new[] { .17, 0, .15, .02, 0, .03 }, 12, 10);
             HallMason.Lathe(gold, P(0, mid, .004), u, o, Up, HallMason.Arc(.185, 0, .036, .04, 0, 180, 3), 12, 80);
             HallMason.Ball(gold, P(0, mid, .035), .05, 6, 3);
@@ -128,7 +140,7 @@ namespace ChessFight.Network
             }
         }
 
-        // A face of the drum between two places on it, turned with it.
+        // A face of the wall between two places on it, turned with it.
         static void Curved(Part p, V3 a, V3 b, V3 c, V3 d, V3 na, V3 nb)
         {
             int i = p.Point(a, na), j = p.Point(b, nb), k = p.Point(c, nb), l = p.Point(d, na);
@@ -136,37 +148,37 @@ namespace ChessFight.Network
             p.Tri(i, k, l);
         }
 
-        // A slab on the drum's face, x0..x1 along it and y0..y1 up, from d0 out to d1.
-        static void Raised(Part p, double m, double x0, double x1, double y0, double y1, double d0, double d1)
+        // A slab on the wall's face, x0..x1 along it and y0..y1 up, from d0 out to d1.
+        static void Raised(Part p, Wall w, double x0, double x1, double y0, double y1, double d0, double d1)
         {
             int n = Math.Max(1, (int)Math.Ceiling((x1 - x0) / .45));
             for (int i = 0; i < n; i++)
             {
                 double a = x0 + (x1 - x0) * i / n, b = x0 + (x1 - x0) * (i + 1) / n;
-                V3 na = OutOf(m, a), nb = OutOf(m, b);
-                Curved(p, OnDrum(m, a, y0, d1), OnDrum(m, b, y0, d1), OnDrum(m, b, y1, d1), OnDrum(m, a, y1, d1), na, nb);
-                p.Quad(OnDrum(m, a, y0, d0), OnDrum(m, b, y0, d0), OnDrum(m, b, y0, d1), OnDrum(m, a, y0, d1), Down);
-                p.Quad(OnDrum(m, a, y1, d0), OnDrum(m, b, y1, d0), OnDrum(m, b, y1, d1), OnDrum(m, a, y1, d1), Up);
+                V3 na = w.O(a), nb = w.O(b);
+                Curved(p, w.P(a, y0, d1), w.P(b, y0, d1), w.P(b, y1, d1), w.P(a, y1, d1), na, nb);
+                p.Quad(w.P(a, y0, d0), w.P(b, y0, d0), w.P(b, y0, d1), w.P(a, y0, d1), Down);
+                p.Quad(w.P(a, y1, d0), w.P(b, y1, d0), w.P(b, y1, d1), w.P(a, y1, d1), Up);
             }
-            p.Quad(OnDrum(m, x0, y0, d0), OnDrum(m, x0, y1, d0), OnDrum(m, x0, y1, d1), OnDrum(m, x0, y0, d1), AlongIt(m, x0) * -1);
-            p.Quad(OnDrum(m, x1, y0, d0), OnDrum(m, x1, y1, d0), OnDrum(m, x1, y1, d1), OnDrum(m, x1, y0, d1), AlongIt(m, x1));
+            p.Quad(w.P(x0, y0, d0), w.P(x0, y1, d0), w.P(x0, y1, d1), w.P(x0, y0, d1), w.T(x0) * -1);
+            p.Quad(w.P(x1, y0, d0), w.P(x1, y1, d0), w.P(x1, y1, d1), w.P(x1, y0, d1), w.T(x1));
         }
 
-        // A flat frame on it, `w` broad.
-        static void Framed(Part p, double m, double x0, double x1, double y0, double y1, double w, double d)
+        // A flat frame on it, `broad` broad.
+        static void Framed(Part p, Wall w, double x0, double x1, double y0, double y1, double broad, double d)
         {
-            Raised(p, m, x0, x1, y0, y0 + w, 0, d);
-            Raised(p, m, x0, x1, y1 - w, y1, 0, d);
-            Raised(p, m, x0, x0 + w, y0 + w, y1 - w, 0, d);
-            Raised(p, m, x1 - w, x1, y0 + w, y1 - w, 0, d);
+            Raised(p, w, x0, x1, y0, y0 + broad, 0, d);
+            Raised(p, w, x0, x1, y1 - broad, y1, 0, d);
+            Raised(p, w, x0, x0 + broad, y0 + broad, y1 - broad, 0, d);
+            Raised(p, w, x1 - broad, x1, y0 + broad, y1 - broad, 0, d);
         }
 
         // ------------------------------------------------------------------ the still picture
 
         // Everything of the reception that never moves, for the hall's still picture: ArtSource/PawnRush/GrandStairHall/regalia
         // bakes the hall's light into it (Resources/PawnRushGrandStairHall/Look3/Hall3_Regalia.cfhall) and the game shows that
-        // instead of the same parts (GrandStairHallPicture.Receive). What moves, swings, burns or breaks stays the game's: ropes
-        // and their posts, the floating stones' columns, the bridge's chains, crystals, candles and panes.
+        // instead of the same parts (GrandStairHallPicture.Receive). What moves, swings, burns or breaks stays the game's: the
+        // floating stones' columns, the bridge's chains, crystals, candles and panes.
         // By the piece of the picture each part goes into: the balustrade fine and plain (from afar, as the game's own), what
         // lies in the floors, what stands round the hub, the bridge.
         public static List<KeyValuePair<string, Part>> Still()
@@ -191,11 +203,12 @@ namespace ChessFight.Network
         static readonly string[] Pictured =
         {
             "Landing parapet", "Landing flowers", "Landing inlay", "Dais inlay", "Hall arcade", "Hall bridge", "Hall fans", "Hall drum", "Hall cornice",
-            "Pad column collars", "Drum ", "Crystal bridge gilding", "Crystal bridge lanterns",
+            "Pad column collars", "Drum ", "Crystal bridge bases", "Crystal bridge gilding", "Crystal bridge lanterns",
         };
         static readonly string[] Shading =
         {
-            "Landing parapet", "Landing flowers shade", "Hall arcade", "Hall bridge", "Hall fans", "Hall drum ribs", "Hall cornices", "Pad column collars", "Crystal bridge gilding",
+            "Landing parapet", "Landing flowers shade", "Hall arcade", "Hall bridge", "Hall fans", "Hall drum ribs", "Hall cornices", "Pad column collars", "Crystal bridge bases",
+            "Crystal bridge gilding",
         };
         static readonly string[] Older = { "Hall wall ", "Dais doorstep" };
 

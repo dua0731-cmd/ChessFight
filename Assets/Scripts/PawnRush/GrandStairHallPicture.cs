@@ -203,8 +203,8 @@ namespace ChessFight.PawnRush
             if (m == null || !showing || before.ContainsKey(m)) return m;
             if (retouched.TryGetValue(m, out var done) && done != null) return done;
             string n = m.name;
-            // the reception's ropes and columns (R1200): their stone is the hall's own cream, their gold its gold
-            bool stone = n.StartsWith("PR_PalaceStone", System.StringComparison.Ordinal) || n == "Hall rope rail Stone", gilt = n == "Hall rope rail Gold";
+            // the reception's columns and chains (R1200): their stone is the hall's own cream, their gold its gold
+            bool stone = n.StartsWith("PR_PalaceStone", System.StringComparison.Ordinal), gilt = n == Course01v4Builder.ChainLook;
             if (stone || gilt)
             {
                 var own = stone ? LitMaterials.NewLit(new Color(.854f, .826f, .774f), .42f) : new Material(m);
@@ -315,8 +315,7 @@ namespace ChessFight.PawnRush
             Moving(hall.transform, on && view != null);
         }
 
-        // The reception as the game lays it, and as the picture holds it. Of what the picture holds the game keeps the shadows: nothing in the
-        // picture throws one, and these fall on the hall's floors and on whoever runs there.
+        // The reception as the game lays it, and as the picture holds it.
         static void Receive(Transform root, Transform view, bool on)
         {
             var still = view != null ? view.Find(ReceptionName) : null;
@@ -329,14 +328,34 @@ namespace ChessFight.PawnRush
                 if (laid == null) continue;
                 foreach (var r in laid.GetComponentsInChildren<Renderer>(true))
                 {
-                    bool older = StairHallRegalia.OlderHallOnly(r.name), held = StairHallRegalia.InPicture(r.name), shades = held && StairHallRegalia.ShadesPicture(r.name);
+                    bool older = StairHallRegalia.OlderHallOnly(r.name), held = StairHallRegalia.InPicture(r.name);
                     if (!older && !held && at != Course01v4Builder.RegaliaName) continue;     // the fallen chandelier in the flower bed: the game's in any case
-                    r.forceRenderingOff = on && (older || held && !shades || !with);
-                    if (shades) r.shadowCastingMode = with ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.On;
+                    r.forceRenderingOff = on && (older || held || !with);
+                    if (still != null && StairHallRegalia.ShadesPicture(r.name)) Shade(still, r);
                 }
             }
             foreach (var column in root.GetComponentsInChildren<Transform>(true))
                 if (column.name == Course01v4Builder.StoneColumnName) foreach (var r in column.GetComponentsInChildren<Renderer>(true)) r.forceRenderingOff = on && !with;
+        }
+
+        // Nothing in the picture throws a shadow, and the reception's fall on the hall's floors and on whoever runs there: copies of the game's
+        // own pieces that throw theirs and are not seen. Copies, not those pieces themselves set to throw only a shadow: every PC plans the
+        // eagle's ways from them (CourseEagleWalls passes over what only throws a shadow), and they have to look the same to it on every PC,
+        // wherever each one's camera is.
+        static void Shade(Transform still, Renderer piece)
+        {
+            string name = "Shadow of " + piece.name;
+            if (still.Find(name) != null || !piece.TryGetComponent(out MeshFilter shape)) return;     // (the balustrade is there fine and plain: one is enough)
+            var copy = new GameObject(name) { layer = piece.gameObject.layer };
+            copy.transform.SetParent(piece.transform, false);
+            copy.transform.SetParent(still, true);
+            copy.AddComponent<MeshFilter>().sharedMesh = shape.sharedMesh;
+            var thrown = copy.AddComponent<MeshRenderer>();
+            thrown.sharedMaterials = piece.sharedMaterials;
+            thrown.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+            thrown.receiveShadows = false;
+            thrown.lightProbeUsage = LightProbeUsage.Off;
+            thrown.reflectionProbeUsage = ReflectionProbeUsage.Off;
         }
 
         static IEnumerable<Renderer> Replaced(Transform root)
