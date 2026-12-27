@@ -34,3 +34,6 @@
 4	Late_3-5_KingsCabinet	국왕 집무실	draft
 4	Late_3-6_RoyalChapel	왕실 예배당	draft
 5	Final_AudienceHall_E_ThroneStair	국왕 알현실 E · 왕좌 계단
+5	Final_ThroneTrial1_FourWay	국왕 알현실 1안 · 사방 계단 산	draft
+5	Final_ThroneTrial2_OpenStair	국왕 알현실 2안 · 허공 계단	draft
+5	Final_ThroneTrial3_Tilting	국왕 알현실 3안 · 기우는 왕좌	draft

@@ -462,7 +462,9 @@ namespace ChessFight.Network
         // v119 (R1209, 2026-12-27): the carriage yard's start gate opens and its carriages set off on the match's start, not 3 s
         //      after it (nothing on the wire changes; each PC works the gate out by itself): a v118 PC would see it shut while
         //      the host's pawns run through.
-        public const string Protocol = "chessfight.dua0731.network.v119";
+        // R1215 (this work branch only): three trials of the last stair join the ending slot a room may pick; a v119 PC would
+        //      take the pick for hall E. Give it the next number, or drop the trials not chosen, before it goes to main.
+        public const string Protocol = "chessfight.dua0731.network.v119.throne";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
         public const uint DevAppId = 480;
