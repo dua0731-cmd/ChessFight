@@ -184,6 +184,7 @@ namespace ChessFight.RagdollLab
             ("GrabFirst", GrabFirst),   // R1006: the first grab wins, two at once bounce off (LabAutoTest.TeamGrab.cs)
             ("GrabLook", GrabLook),   // R1155: arms that reach at their own length, mittens on the one they hold (LabAutoTest.GrabLook.cs)
             ("GrabHold", GrabHold),   // R1155: the grip where the hand is seen, speeds, falls and letting go (LabAutoTest.GrabHold.cs)
+            ("GrabCarried", GrabCarried),   // R1155: carried by the eagle past walls with the grab key down (LabAutoTest.GrabCarried.cs)
         };
 
         string JointErrors(RagdollPawn pawn)
