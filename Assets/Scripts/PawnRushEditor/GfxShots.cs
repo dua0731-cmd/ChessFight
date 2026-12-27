@@ -299,7 +299,12 @@ namespace ChessFight.PawnRush.Editor
                             // msaa=1, shd=40, casc=2: the pipeline's MSAA and shadows for this look (the game before the
                             // upgrade had MSAA off and 40 m of shadows in 2 cascades; the switch does not touch them).
                             int samples = settings.TryGetValue("msaa", out var ms) && int.TryParse(ms, out var m) ? Mathf.Max(1, m) : runMsaa;
-                            if (pipe != null)
+                            if (Graded(settings))
+                            {
+                                pipe = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+                                samples = pipe != null ? pipe.msaaSampleCount : 1;
+                            }
+                            else if (pipe != null)
                             {
                                 pipe.msaaSampleCount = samples;
                                 pipe.shadowDistance = settings.TryGetValue("shd", out var sd) && float.TryParse(sd, NumberStyles.Float, CultureInfo.InvariantCulture, out var d) ? d : shadows0;
@@ -342,6 +347,8 @@ namespace ChessFight.PawnRush.Editor
                 }
                 // Everything a look changed back as the run found it (the renderer asset above all).
                 Look(new Dictionary<string, string>());
+                Ungraded();
+                pipe = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
                 if (pipe != null)
                 {
                     pipe.msaaSampleCount = msaa0;
@@ -499,6 +506,48 @@ namespace ChessFight.PawnRush.Editor
             }
 
             static readonly Dictionary<string, float> baseline = new Dictionary<string, float>();
+
+            // grade=0: one of the settings window's grades (GameSettings.Presets) as a player picks it, with its own MSAA and
+            // shadows; set.shadow=1: one of its parts set by hand after that (GameSettings.Parts); level=0, filter=0: the
+            // project's quality level and upscaling filter under it. This PC's own choice is noted first and put back at the end.
+            static float[] own;
+            static readonly string[] gradeKeys = GameSettings.Parts.Select(p => p.Id).Concat(new[] { "preset", "renderscale" }).ToArray();
+
+            static bool Graded(Dictionary<string, string> s)
+            {
+                if (!s.TryGetValue("grade", out var text) || !int.TryParse(text, out var grade)) return false;
+                if (own == null) own = gradeKeys.Select(k => PlayerPrefs.HasKey("cf.s2." + k) ? PlayerPrefs.GetFloat("cf.s2." + k) : float.NaN).ToArray();
+                GameSettings.SetPreset(grade);
+                foreach (var pair in s)
+                    if (pair.Key.StartsWith("set.") && float.TryParse(pair.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var value))
+                    {
+                        if (pair.Key == "set.renderscale") GameSettings.SetRenderScale(value);
+                        else GameSettings.SetGraphic(pair.Key.Substring(4), Mathf.RoundToInt(value));
+                    }
+                if (s.TryGetValue("level", out text) && int.TryParse(text, out var level))
+                {
+                    float lod = QualitySettings.lodBias;
+                    int mips = QualitySettings.globalTextureMipmapLimit;
+                    QualitySettings.SetQualityLevel(level, true);
+                    QualitySettings.lodBias = lod;
+                    QualitySettings.globalTextureMipmapLimit = mips;
+                    PipelineSettings.SetShadows(Mathf.Min(GameSettings.Shadows.Step, 4));
+                    PipelineSettings.SetMsaa(1);
+                    PipelineSettings.SetRenderScale(GameSettings.RenderScale);
+                }
+                GameLook.Smoothing = s.TryGetValue("smaa", out text) && int.TryParse(text, out var smooth) ? (AntialiasingQuality)smooth : AntialiasingQuality.High;
+                if (s.TryGetValue("filter", out text) && int.TryParse(text, out var filter) && PipelineSettings.Writable() is UniversalRenderPipelineAsset asset)
+                    asset.upscalingFilter = (UpscalingFilterSelection)filter;
+                return true;
+            }
+
+            static void Ungraded()
+            {
+                if (own == null) return;
+                GameSettings.ResetGraphics();
+                for (int i = 0; i < own.Length; i++) if (!float.IsNaN(own[i])) GameSettings.SetFloat(gradeKeys[i], own[i]);
+                own = null;
+            }
 
             // Sets one look: the grade (GameGrade), the sun, the sky and its light, the surface sets' strength. Keys not
             // given go back to how the run found them.

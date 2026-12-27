@@ -90,7 +90,7 @@ Material:
     - _Drift: 0
     - _Dst: 0
     - _Exposure: 0.78
-    - _F0: 0.04
+    - _F0: 0.16
     - _Far: 0
     - _Haze: 0.0014
     - _Kind: 0
@@ -98,8 +98,8 @@ Material:
     - _Mirror: 0
     - _Mirrored: 1
     - _Over: 0
-    - _Rough: 0.32
-    - _RoughDrift: 0.12
+    - _Rough: 0.07
+    - _RoughDrift: 0.05
     - _Scale: 0.25
     - _Sheen: 0
     - _Src: 1

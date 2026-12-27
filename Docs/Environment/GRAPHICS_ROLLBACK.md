@@ -17,7 +17,7 @@
 | 잔디, 바닥 풀 · 자갈 | **끔** | `GameGrass.On`, `GfxGround.On` | `true` |
 | 서재 색보정 | **끔** | `RoyalLibraryLighting.grading` (승규 님 파일) | `true` |
 | MSAA · 그림자 | 업그레이드 전으로: MSAA 끔, 그림자 40 m, 캐스케이드 2 | `PC_RPAsset.asset`, `QualitySettings.asset`(PC `antiAliasing` 4 → 0) | 설정창에서 고르거나 자산 값 |
-| 주변 그림자(SSAO) | **설정창 새 항목, 기본 끔** | `GameSettings.AmbientOcclusion` | 설정창 |
+| 주변 그림자(SSAO) | **설정창 항목, 기본 끔.** R1221부터 높음 · 울트라에서 켜지고, 세기 1.5 → .4(구석의 검은 테를 없앰) | `GameSettings.Occlusion`, `PC_Renderer.asset` | 설정창 |
 | 색보정 | 더 밝게(−.15 → .3), 채도 18 → 30, 블룸 .45 → .25, 비네트 끔 | `GameGrade` | 숫자 |
 | 홀 색보정 | 비네트 끔, 밝기 +.3, 채도 +6 (밤 천문대는 그대로) | `GameCourses.VignetteScale` · `ExposureLift` · `SaturationLift` | 1, 0, 0 |
 | 말 색 | 밝은 크림(매끈함 · 광택은 그대로) | `GameCharacters.Desaturate` · `Tint` | .5, (.9 .83 .75) |
@@ -32,7 +32,7 @@
 - `PC_RPAsset.asset`의 MSAA · 그림자와 SSAO는 **모든 씬**(소드 파이트 · 로비 · 연습장)에 걸린다. 소드 파이트도 MSAA 없이(SMAA는 그대로), 그림자 40 m, SSAO 없이 나온다.
 - 11-24 뒤에 만든 곳(튜토리얼의 노을 · 왕실 금고 등)은 그림자 120 m · MSAA 4x에서 맞춘 것이라 한번 봐야 한다. 그림자를 60 m로 올리면 약한 PC에서 프레임당 약 1.8 ms가 든다.
 - (R1052, 12-10) 그림자 40 m는 **그림자 거리보다 넓은 지붕 없는 홀**에서 티가 난다: 대연회장(64 × 72 m, 벽 34 m)은 그림자 전용 뚜껑(`GfxMapLights.Lid`)으로 해를 가리는데, 카메라에서 40 m 너머 바닥엔 그림자가 안 그려져 해가 그대로 들었다 — 사용자 "특히 대연회장 같은 경우는 그 맵 안에서도 조명이 확 바뀌니까 어색했어". 그림자 거리는 그대로 두고 그 홀 안에서만 해 세기를 0으로 했다(`GfxMapLights.Maps`의 `GrandBanquetHall` 항목 — 코스 2 기본 실내를 베끼고 `Look.SunInside = 0` → `ZoneLight.SunScale`, [PITFALLS §135](PITFALLS.md)). 같은 짜임의 넓은 홀이 생기면 같은 값을 준다. 함께 코스 2 · 3 구간 조명이 섞이는 거리를 12 → 24 m로(`GameCourses.Blend`, R734의 다른 곳들과 같게).
-- 설정창(`GameSettings` · `SettingsWindow` · `PipelineSettings`): 고르기 전에는 **실제로 쓰는 값**을 보여 준다. 전에는 "높음 · 4x"로 보였지만 실제로는 아무것도 적용되지 않았다. 프리셋 **중간**의 값이 새 기본값과 같게 바뀌었다(그림자 중간 · MSAA 끔 · 디테일 높음). 자세한 것은 [UI.md](../Architecture/UI.md)의 "JY 12-02".
+- 설정창(`GameSettings` · `SettingsWindow` · `PipelineSettings`): 고르기 전에는 **실제로 쓰는 값**을 보여 준다. 전에는 "높음 · 4x"로 보였지만 실제로는 아무것도 적용되지 않았다. 프리셋 **중간**의 값이 새 기본값과 같게 바뀌었다(그림자 중간 · MSAA 끔 · 디테일 높음). 자세한 것은 [UI.md](../Architecture/UI.md)의 "JY 12-02". **R1221(12-28)부터 등급의 값과 고르기 전의 값은 UI.md의 R1221 표가 정한다**(고르기 전 = 중간, 마차뜰의 빛 · 물 · 효과도).
 - 마차뜰 빛 · 물 · 효과의 단계(`SettingsTier`)는 건드리지 않았다(고르기 전에는 높음).
 - 마차뜰 색보정 숫자는 **필드 이름을 바꿔서** 넣었다(`gradeExposure` …). 프리팹에는 값이 안 적혀 있지만, 유니티가 예전에 임포트해 둔 프리팹이 옛 기본값을 들고 있어서 기본값만 바꾸면 적용되지 않았다.
 - `PC_Renderer.asset`의 SSAO는 **켠 채로 둬야 한다**. 자산에서 끄면 빌드가 그 셰이더 변형을 빼 버려 설정창에서 켤 수 없다.

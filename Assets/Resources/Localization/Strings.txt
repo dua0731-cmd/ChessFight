@@ -49,7 +49,6 @@ STEAM 오프라인	STEAM OFFLINE	STEAM 离线	STEAM НЕ В СЕТИ
 보기 편하게	Comfort	舒适观看	Комфорт
 # --- settings window: R792 (render scale, streamer mode, colour-blind mode; Core StreamerMode · ColourAid)
 렌더 해상도	Render resolution	渲染分辨率	Разрешение рендера
-3D 화면을 그리는 해상도의 비율입니다. 낮추면 성능이 향상되지만 화면이 흐려질 수 있습니다.	The resolution scale of the 3D view. Lower values improve performance but may look blurrier.	3D 画面的渲染分辨率比例。调低可提升性能，但画面可能变模糊。	Масштаб разрешения 3D-изображения. Меньшие значения повышают производительность, но картинка может стать размытее.
 방송	Streaming	直播	Трансляция
 스트리머 모드	Streamer mode	主播模式	Режим стримера
 방송 중 개인 정보가 화면에 노출되지 않도록 가립니다.	Hides personal information on screen while you stream.	直播时隐藏画面上的个人信息。	Скрывает личные данные на экране во время трансляции.
@@ -904,16 +903,30 @@ Unity 에디터에서는 안 바뀌고, 빌드한 게임에서만 바뀌어요.	
 중간	Medium	中	Среднее
 높음	High	高	Высокое
 전체 품질	Overall quality	整体画质	Общее качество
-그래픽 설정을 한 번에 조절합니다.	Adjusts all graphics settings at once.	一次性调整所有画质设置。	Задаёт все настройки графики сразу.
 그림자	Shadows	阴影	Тени
-그림자 품질을 설정합니다. 성능에 가장 큰 영향을 줍니다.	Sets shadow quality. Has the biggest impact on performance.	设置阴影质量。对性能影响最大。	Качество теней. Сильнее всего влияет на производительность.
 안티 에일리어싱	Anti-aliasing	抗锯齿	Сглаживание
-물체 가장자리의 계단 현상을 줄입니다.	Smooths jagged edges.	减少物体边缘的锯齿。	Сглаживает зубчатые края объектов.
+아래의 그래픽 설정을 한 번에 바꿉니다. 밝기와 색감은 어느 등급에서나 같습니다.	Changes every graphics setting below at once. Brightness and colors stay the same at every level.	一次性更改下方的所有画面设置。各档位的亮度和色彩保持一致。	Меняет сразу все настройки графики ниже. Яркость и цвета одинаковы на любом уровне.
+울트라	Ultra	极高	Ультра
+3D 화면을 그리는 해상도의 비율입니다. 낮추면 성능이 향상되지만 화면이 흐려지고, 100%보다 높이면 더 크게 그린 뒤 줄여서 선명하고 매끄러워집니다.	The resolution scale of the 3D view. Lower is faster but blurrier; above 100% the view is drawn larger and scaled down, for a sharper, smoother picture.	3D画面的渲染分辨率比例。降低可提升性能但画面变模糊；高于100%时先放大渲染再缩小，画面更清晰平滑。	Масштаб разрешения 3D-картинки. Чем он ниже, тем быстрее, но размытее. Выше 100% картинка рисуется крупнее и уменьшается, становясь чётче и глаже.
+선명하게 키우기	Sharp upscaling	锐利放大	Чёткое увеличение
+렌더 해상도가 100%보다 낮을 때 화면을 FSR로 더 선명하게 키웁니다. 사양이 낮은 PC에서는 조금 무거워집니다.	When the render resolution is below 100%, FSR enlarges the picture more sharply. Slightly heavier on low-end PCs.	渲染分辨率低于100%时，用FSR更清晰地放大画面。配置较低的电脑上会稍微增加负担。	Если разрешение ниже 100%, FSR увеличивает картинку чётче. Чуть тяжелее для слабых ПК.
+햇빛이 만드는 그림자가 얼마나 멀리까지, 얼마나 또렷하게 보일지 설정합니다. 성능에 큰 영향을 줍니다.	Sets how far away and how sharp sunlight shadows are. Large effect on performance.	设置阳光阴影的可见距离和清晰度。对性能影响较大。	Дальность и чёткость теней от солнца. Сильно влияет на производительность.
+물체가 맞닿는 구석과 기물의 발밑에 옅은 그늘을 넣습니다. 성능에 큰 영향을 줍니다.	Adds soft shade in corners where objects meet and under the pieces. Large effect on performance.	在物体相接的角落和棋子脚下添加柔和阴影。对性能影响较大。	Мягкие тени в углах между предметами и под фигурами. Сильно влияет на производительность.
+조명	Lighting	光照	Освещение
+등불과 빛줄기를 얼마나 멀리까지, 얼마나 많이 보일지 설정합니다.	Sets how many lamps and light beams are shown, and how far away.	设置灯光和光束的数量与可见距离。	Сколько ламп и лучей света видно и на каком расстоянии.
+반사	Reflections	反射	Отражения
+광택 있는 바닥과 금속에 비치는 모습을 얼마나 또렷하게 그릴지 설정합니다.	Sets how sharp reflections on polished floors and metal are.	设置光滑地面和金属上倒影的清晰度。	Чёткость отражений на полированных полах и металле.
+물	Water	水面	Вода
+물결의 세밀함을 설정합니다.	Sets the detail of waves.	设置水波的细节。	Детализация волн.
+이펙트	Effects	特效	Эффекты
+먼지와 파편의 양을 설정합니다.	Sets the amount of dust and debris.	设置灰尘和碎片的数量。	Количество пыли и осколков.
+텍스처	Textures	纹理	Текстуры
+물체 표면 그림의 선명도를 설정합니다. 그래픽 메모리가 적으면 낮추세요.	Sets how sharp surfaces look. Lower it if you are short on graphics memory.	设置物体表面贴图的清晰度。显存较少时请调低。	Чёткость поверхностей. Уменьшите, если мало видеопамяти.
+멀리 있는 물체를 얼마나 세밀하게 그릴지 설정합니다.	Sets how detailed distant objects are.	设置远处物体的细节程度。	Детализация далёких предметов.
+물체 가장자리의 계단 현상을 더 줄입니다. 꺼도 가장자리를 가볍게 다듬습니다. 성능에 큰 영향을 줍니다.	Further smooths jagged edges. They are lightly smoothed even when off. Large effect on performance.	进一步减少物体边缘的锯齿。关闭时也会轻度平滑。对性能影响较大。	Ещё сильнее сглаживает края предметов. Лёгкое сглаживание остаётся и без него. Сильно влияет на производительность.
 배경 디테일	Background detail	背景细节	Детализация фона
-멀리 있는 배경의 디테일을 설정합니다.	Sets the detail level of distant scenery.	设置远处背景的细节。	Детализация дальнего фона.
 보통	Normal	普通	Обычное
 주변 그림자	Ambient occlusion	环境光遮蔽	Фоновое затенение
-물체가 맞닿는 구석에 옅은 그늘을 넣습니다. 성능에 영향을 줍니다.	Adds soft shade in corners where objects meet. Affects performance.	在物体相接的角落添加柔和的阴影。会影响性能。	Добавляет мягкие тени в углах и местах соприкосновения объектов. Влияет на производительность.
 빛 번짐	Bloom	泛光	Свечение
 밝은 빛 주변에 빛 번짐 효과를 적용합니다.	Adds a glow around bright lights.	为明亮光源添加泛光效果。	Добавляет свечение вокруг ярких источников света.
 사양이 낮은 PC는 "낮음"을 권장합니다	"Low" is recommended for low-end PCs	配置较低的电脑建议使用“低”	Для слабых ПК рекомендуется «Низкое»
