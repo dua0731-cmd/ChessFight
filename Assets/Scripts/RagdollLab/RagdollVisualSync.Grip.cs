@@ -73,6 +73,9 @@ namespace ChessFight.RagdollLab
         bool shifts;                               // that mitten is on its way to another place on the same one
         bool byHead;                               // it came from above and took that one by the head: there it holds it
         bool offHead;                              // this one's head has come out of that hand: it does not go there again
+        bool rises;                                // that one gets up again, bent toward this one, which stands back from it as long as that takes
+        int riseSpot = -1;                         // the place on it where the hand is drawn meanwhile (-1: not found yet)
+        float riseLift, riseNext;                  // how far off that, and Time.time of the next look for one
         float headNext;                            // Time.time of the next look at how far that head has come down
         float misses;                              // s that a mitten that had settled has been short of its spot
         bool low;                                  // it settled on one that was over
@@ -137,6 +140,15 @@ namespace ChessFight.RagdollLab
                 offHead = false;   // it did not get away
             // The head that this one has goes down, or comes up, right in front of its own: that makes room at once.
             bool crowds = settled && body != null && (byHead || offHead) && body.Bent() > HeadUpAt && (offHead || body.Bent() < HeadIsDown);
+            // Coming up it is bent toward this one, its head ahead of the place on its body where the grip goes: as near as the arm needs for that, the two
+            // heads went through each other for half a second. Until it is upright this one stands back, and the hand has what comes up under it.
+            if (rises != (crowds && offHead))
+            {
+                rises = !rises;
+                riseSpot = -1;
+                riseNext = 0f;
+                if (body != null && grips[lead].spot >= 0) Turn(grips[lead], false, grips[lead].drawn);
+            }
             if (settled)
             {
                 // The grip goes with the chest (RagdollPawn.GrabHold), so the whole drawn body does: about the chest's own up, however the one
@@ -189,9 +201,9 @@ namespace ChessFight.RagdollLab
             float dt = Time.deltaTime;
             stanceNow = new Stance(Mathf.MoveTowards(stanceNow.turn, stance.turn, 150f * dt), Mathf.MoveTowards(stanceNow.lean, stance.lean, (crowds ? 150f : 45f) * dt),
                 Mathf.MoveTowards(stanceNow.step, stance.step, (crowds ? 1f : 0.5f) * dt), Mathf.MoveTowards(stanceNow.look, stance.look, 3f * dt));
-            Nudge(on != null && close >= 1f ? body : null, crowds);
+            Nudge(on != null && close >= 1f && !rises ? body : null, crowds);
             awayNow = Vector2.MoveTowards(awayNow, on != null ? away : Vector2.zero, (crowds ? 2f : 1f) * AwayRate * dt);
-            if (body != null) body.AskAway(askFor, -toward);
+            if (body != null) body.AskAway(askFor, -toward, crowds);
             if (close > 0f) TakeStance(Ease(close));
             DrawMitten(lead, body, -1);
             DrawMitten(1 - lead, body, lead);
@@ -351,6 +363,7 @@ namespace ChessFight.RagdollLab
                 if (lies)
                 {
                     goal = at + normal * (g.mitten.radius - GripPress + g.lift) + along;
+                    if (side == lead && rises && body.RisesUnder(this, shoulder, g, chest.TransformPoint(g.drawn), out Vector3 there)) goal = there;
                     Vector3 way = goal - shoulder;
                     float far = way.magnitude, off = far - longest;
                     if (off > GripLies) missed = misses + Time.deltaTime;
@@ -527,9 +540,10 @@ namespace ChessFight.RagdollLab
         }
 
         // The stances that are tried: every one of the coarse ones when a hand takes hold, then the ones next to the present one.
-        static readonly float[] Turns = { 15f, 25f, 35f, 45f, 55f }, Leans = { -20f, -16f, -12f, -8f, -4f, 0f, 4f, 8f, 12f, 18f, 24f }, Steps = { 0f, 0.03f, 0.06f, 0.09f, 0.12f }, Looks = { 0.7f, 0.35f, 0f, -0.5f, -1f };
+        static readonly float[] Turns = { 15f, 25f, 35f, 45f, 55f }, Leans = { -20f, -16f, -12f, -8f, -4f, 0f, 4f, 8f, 12f, 18f, 24f }, Steps = { -0.12f, -0.09f, -0.06f, -0.03f, 0f, 0.03f, 0.06f, 0.09f, 0.12f }, Looks = { 0.7f, 0.35f, 0f, -0.5f, -1f };
         int turnAt, leanAt, stepAt, lookAt;
         const int LooksAt = 3;                               // so many of them look at the one held: over the other two it looks away from a head in its hand
+        const int StepHere = 4;                              // the ones before it step back: only from one that gets up
         const int LeansUp = 9;                               // so many of them for one that stands: over the other two it bends down to one that lies
         int leans = LeansUp;
         float tilt;                                // degrees that the body leans toward the one it holds, before the stance
@@ -554,7 +568,7 @@ namespace ChessFight.RagdollLab
             {
                 if (settled) return;   // over: as it stood
                 stance = new Stance(0f, 0f, 0f, 0f);
-                turnAt = 0; leanAt = 5; stepAt = 0; lookAt = 0;
+                turnAt = 0; leanAt = 5; stepAt = StepHere; lookAt = 0;
                 away = askFor = Vector2.zero;
                 return;
             }
@@ -572,7 +586,7 @@ namespace ChessFight.RagdollLab
                 best = float.MaxValue;
                 for (int a = 0; a < Turns.Length; a += 2)
                     for (int b = 1; b < leans; b += 2)   // -16, -8, 0, 8 (18)
-                        for (int c = 0; c < Steps.Length; c += 2)
+                        for (int c = StepHere; c < Steps.Length; c += 2)
                             Try(a, b, c, 0, body, shoulder, floor, neck, up, ref best);
             }
             else best = Weigh(StanceOf(turnAt, leanAt, stepAt, lookAt), body, shoulder, floor, neck, up, float.MaxValue) - StanceKeep;
@@ -593,7 +607,7 @@ namespace ChessFight.RagdollLab
 
         void Try(int turn, int lean, int step, int look, RagdollVisualSync body, Vector3 shoulder, Vector3 floor, Vector3 neck, Vector3 up, ref float best)
         {
-            if (turn < 0 || turn >= Turns.Length || lean < 0 || lean >= leans && lean > leanAt || lean >= Leans.Length || step < 0 || step >= Steps.Length || look < 0 || look >= (byHead ? Looks.Length : LooksAt)) return;
+            if (turn < 0 || turn >= Turns.Length || lean < 0 || lean >= leans && lean > leanAt || lean >= Leans.Length || step < 0 || step < StepHere && step < stepAt && !rises || step >= Steps.Length || look < 0 || look >= (byHead ? Looks.Length : LooksAt)) return;
             float cost = Weigh(StanceOf(turn, lean, step, look), body, shoulder, floor, neck, up, best);
             if (cost >= best) return;
             best = cost;
@@ -603,13 +617,14 @@ namespace ChessFight.RagdollLab
         /// <summary>What a stance costs (at least <paramref name="most"/>: as soon as it is known to be that much).</summary>
         float Weigh(Stance s, RagdollVisualSync body, Vector3 shoulder, Vector3 floor, Vector3 neck, Vector3 up, float most)
         {
-            float cost = s.turn / 45f + StanceTilt * Mathf.Abs(tilt + s.lean - TiltBest) + 0.5f * s.step / 0.1f + 0.4f * (Looks[0] - s.look);
+            float cost = s.turn / 45f + StanceTilt * Mathf.Abs(tilt + s.lean - TiltBest) + 0.5f * Mathf.Abs(s.step) / 0.1f + 0.4f * (Looks[0] - s.look);
             if (cost >= most) return cost;
             Mitten mitten = grips[lead].mitten;
             StanceMove(s, floor, out Quaternion turn, out Vector3 to);
             Vector3 from = turn * (shoulder - floor) + to;
-            float far = settled ? Vector3.Distance(from, pawn.bodies[(int)BodyId.Chest].transform.TransformPoint(layAt)) : body.NearestTo(from, mitten.radius, offHead, byHead && !offHead);
-            cost += StanceShort * Mathf.Max(0f, Mathf.Max(far - mitten.reach * ArmMost, settled ? mitten.reach * ArmLeast - far : 0f));
+            bool lays = settled && !rises;
+            float far = lays ? Vector3.Distance(from, pawn.bodies[(int)BodyId.Chest].transform.TransformPoint(layAt)) : body.NearestTo(from, mitten.radius, offHead && !rises, byHead && !offHead);
+            cost += StanceShort * Mathf.Max(0f, Mathf.Max(far - mitten.reach * ArmMost, lays ? mitten.reach * ArmLeast - far : 0f));
             if (cost >= most) return cost;
             Quaternion nod = Away(away, toward) * HeadMove(s, turn, up, 1f);
             Vector3 joint = turn * (neck - floor) + to;
@@ -1040,6 +1055,44 @@ namespace ChessFight.RagdollLab
             }
             return spot >= 0;
         }
+
+        /// <summary>
+        /// This one gets up out of the hand that had its head, and the one that holds it stands back: where that hand is drawn meanwhile (the middle of
+        /// the mitten). On what comes up under it at its arm's length, the head itself first; a place is not left for one that is hardly better.
+        /// </summary>
+        bool RisesUnder(RagdollVisualSync holder, Vector3 shoulder, Grip g, Vector3 now, out Vector3 middle)
+        {
+            middle = default;
+            float radius = g.mitten.radius, reach = g.mitten.reach;
+            if (Time.time >= holder.riseNext || holder.riseSpot < 0)
+            {
+                if (!HasBones()) return false;
+                holder.riseNext = Time.time + StanceSoon;
+                PlaceAll();
+                int best = -1;
+                float least = float.MaxValue;
+                for (int i = 0; i < spots.count; i++)
+                {
+                    Vector3 at = placeAt[i] + placeNormal[i] * (radius - GripPress), way = at - shoulder;
+                    float far = way.magnitude;
+                    if (Vector3.Dot(placeNormal[i], way) > -0.1f * far) continue;
+                    float cost = GripFit * Mathf.Abs(far - reach) + GripOver * Mathf.Max(0f, far - reach * ArmMost) + GripOver * Mathf.Max(0f, reach * ArmLeast - far) + RiseStay * (at - now).magnitude;
+                    if (cost < least) { least = cost; best = i; }
+                }
+                if (best < 0) return false;
+                if (best != holder.riseSpot)
+                {
+                    if (holder.riseSpot >= 0) Turn(g, false, g.drawn);
+                    holder.riseSpot = best;
+                    holder.riseLift = Lift(best, radius);
+                }
+            }
+            if (!SpotAt(holder.riseSpot, out Vector3 place, out Vector3 normal)) return false;
+            middle = place + normal * (radius - GripPress + holder.riseLift);
+            return true;
+        }
+
+        const float RiseStay = 0.5f;       // a m that a place is from where the hand is
 
         const float RoundMost = 45f;       // degrees from its spot that a hand is round the body
         const float RoundKeep = 0.5f;      // it goes to another one only if that is nearer by so much (squares): half-way between two it went back and forth

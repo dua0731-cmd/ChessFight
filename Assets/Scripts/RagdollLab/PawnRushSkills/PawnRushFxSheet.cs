@@ -52,6 +52,9 @@ namespace ChessFight.RagdollLab
         public static bool Bare;
         /// <summary>The caption's second line (e.g. which build of the effects this is).</summary>
         public static string Note = "";
+        /// <summary>R1211: after each filmed frame - the camera as it filmed it, the shot's folder, the frame's number
+        /// (SkillFloorMarks draws the same moment again on a rug).</summary>
+        public static Action<Camera, string, int> Drawn;
         /// <summary>R996 (the teams' looks): the team P1 casts for (Teams.White, Teams.Black; below 0: as the bed set it) and
         /// whose screen the effects are drawn for - "self" (P1's), "enemy" (the first dummy's, its dummies then on the
         /// other team) or "spectator" (nobody's).</summary>
@@ -356,6 +359,7 @@ namespace ChessFight.RagdollLab
             frame.ReadPixels(new Rect(0, 0, FrameW, FrameH), 0, 0);
             frame.Apply();
             File.WriteAllBytes(Path.Combine(frameDir, $"f_{frameNo:D4}.jpg"), frame.EncodeToJPG(90));
+            Drawn?.Invoke(cam, frameDir, frameNo);
             frameNo++;
             if (grab)
             {

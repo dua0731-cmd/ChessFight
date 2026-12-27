@@ -29,7 +29,7 @@ namespace ChessFight.BotPlay
     // mg_rescue when the bots were playing. Logs: mg_start, mg_task, mg_done, mg_giveup, mg_rescue. -botNoMgPlay: as before.
     public sealed partial class PawnRushBotRunner
     {
-        static readonly bool NoMgPlay = Array.IndexOf(Environment.GetCommandLineArgs(), "-botNoMgPlay") >= 0;
+        static readonly bool NoMgPlay = Array.IndexOf(BotPlayConfig.Args, "-botNoMgPlay") >= 0;
 
         // The stand-in's time for a game the bots play (s after the team's first arrival).
         const float MgPlayCap = 150f;
@@ -583,6 +583,8 @@ namespace ChessFight.BotPlay
         // ------------------------------------------------------------------ D, the capstan
 
         const float CapstanPushRadius = 1.9f, CapstanBehind = .55f, CapstanOutside = 3.6f;
+        const float CapstanInside = 2.9f;            // m from the drum: between the bars (they reach 3)
+        const float CapstanStalls = 8f, CapstanJerk = 1.5f;   // s the bars do not move though pushed; so long the other way then
 
         bool MgCapstanStep(Bot b, MgRun r, float clock, Vector3 hips, ref PawnInput input)
         {
@@ -591,19 +593,19 @@ namespace ChessFight.BotPlay
             var center = bars.position;
             var up = bars.transform.up;
             if (up.y < .5f) up = Vector3.up;
-            // The bars stalled 8 s while pushed: turn the way round (once in a while).
+            // The bars stalled while pushed (somebody lies before one, the other team holds against it): a jerk back, and on. The way
+            // round is the game's own: till 12-28 the whole team turned round here for 12 s and more, and pushed it nowhere.
             float progress = g.Game.Progress01;
             if (progress > g.BestProgress + .003f) { g.BestProgress = progress; g.BestAt = clock; }
             bool pushed = false;
             foreach (var o in mgRuns.Values) pushed |= o.G == g && o.ArriveAt >= 0f;
             if (!pushed) g.BestAt = Mathf.Max(g.BestAt, clock - 2f);
-            if (clock - g.BestAt > 8f && clock - g.FlippedAt > 12f)
+            if (clock - g.BestAt > CapstanStalls)
             {
-                g.Way = -g.Way;
                 g.FlippedAt = clock;
                 g.BestAt = clock;
                 log.Line("mg_giveup", clock).S("bot", b.Name).I("team", b.Team).S("game", g.Game.GetType().Name).S("task", "push")
-                   .S("target", "way").S("why", "stalled_turn_round").F("progress01", progress, "0.###").End();
+                   .S("target", "way").S("why", "stalled_jerk").F("progress01", progress, "0.###").End();
             }
             int max = Mathf.Min(MiniGameScale.CapstanSpeedPushers, g.BarCols.Count);
             if (r.Target >= g.BarCols.Count || (r.Target >= 0 && g.BarCols[r.Target] == null)) MgRelease(b, r);
@@ -630,7 +632,10 @@ namespace ChessFight.BotPlay
             if (r.ArriveAt < 0f)
             {
                 float toSpot = MgFlat(spot - hips).magnitude;
-                if (toSpot < .6f) r.ArriveAt = clock;
+                // (Between the bars already, thrown there or come in as they turned: the bar ahead is as good as its own. On its way
+                // to its own, beyond another bar or the drum, it pushed against its team: two against two, and the capstan stood
+                // still for 25 s.)
+                if (toSpot < .6f || rad > .6f && rad < CapstanInside) r.ArriveAt = clock;
                 else
                 {
                     if (clock - r.TaskSince > 30f)
@@ -663,7 +668,7 @@ namespace ChessFight.BotPlay
                 MgInput(ref input, MgGoTo(hips, spot), Vector3.zero, false, false);
                 return true;
             }
-            var tangent = Vector3.Cross(up, radial).normalized * g.Way;
+            var tangent = Vector3.Cross(up, radial).normalized * (clock - g.FlippedAt < CapstanJerk ? -g.Way : g.Way);
             var push = tangent + radial * Mathf.Clamp((CapstanPushRadius - rad) * .8f, -.6f, .6f);
             MgInput(ref input, push.normalized, push, MgSprint(r, b), false);
             return true;

@@ -67,6 +67,10 @@ LIBRARY = {
     # (12-21, zone 2's hay rack, the giraffes' pen, the hay store) not on T1: drawn straw in the colours of sheet A04's hay
     "RM_Hay": dict(swatch=None, kind="hay", tile=.5, metal=0.0, normal=1.0, smooth=.2, svar=.1, sheet="A04",
                    box=(900, 470, 1095, 600)),
+    # (12-27 night, the hay store's bales, rm_hay_store.py) the same straw dried paler, its stalks thicker: RM_Hay's yellow
+    # turned olive over a whole wall in the shade, and its fine stalks ran together from 10 m
+    "RM_Straw": dict(swatch=None, kind="hay", tile=1.0, metal=0.0, normal=1.0, smooth=.16, svar=.08, sheet="A04",
+                     box=(900, 470, 1095, 600), wide=1.9, dry=((.60, .41, .20), (.88, .68, .39), (.98, .87, .62))),
 }
 MOSAIC = {}
 NET = dict(period=100, at=(20, 40), periods=2)
@@ -309,6 +313,8 @@ def _hay(spec, size):
     lum = straw @ LUM
     lo, mid, hi = (np.median(straw[(lum >= np.percentile(lum, a)) & (lum <= np.percentile(lum, b))], 0)
                    for a, b in ((0, 15), (40, 60), (85, 100)))
+    if spec.get("dry"):
+        lo, mid, hi = (np.array(c, np.float32) for c in spec["dry"])
     rng = np.random.default_rng(41)
     col = np.tile((lo * .8)[None, None, :], (size, size, 1)).astype(np.float32)
     zbuf = np.full((size, size), -1.0, np.float32)
@@ -317,7 +323,7 @@ def _hay(spec, size):
     for i in range(n):
         ang = rng.normal(0, .55)
         ln = rng.uniform(.06, .3) * size
-        wd = rng.uniform(1.6, 3.6) * size / 1024
+        wd = rng.uniform(1.6, 3.6) * size / 1024 * spec.get("wide", 1.0)
         x0, y0 = rng.uniform(0, size, 2)
         d = np.array([np.cos(ang), np.sin(ang)])
         nrm = np.array([-d[1], d[0]])

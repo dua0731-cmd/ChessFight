@@ -7123,7 +7123,20 @@ public static class NetworkCoreTests
                 return name => float.Parse(System.Text.RegularExpressions.Regex.Match(asset, @"\b" + name + @": ([0-9.]+)").Groups[1].Value,
                     System.Globalization.CultureInfo.InvariantCulture);
             };
-            Test("R1155 struggle by repulsion: one captor holds 3 to 4 s whatever the pace of the clicks, none gets free at once, a slow tap never does", () => {
+            // The same for the numbers that the asset does not name yet: their defaults in RagdollTuning.cs.
+            Func<string, float> written = name => {
+                string path = null;
+                for (var dir = new System.IO.DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory); dir != null && path == null; dir = dir.Parent)
+                {
+                    var p = System.IO.Path.Combine(dir.FullName, "Assets", "Scripts", "RagdollLab", "RagdollTuning.cs");
+                    if (System.IO.File.Exists(p)) path = p;
+                }
+                Check(path != null, "RagdollTuning.cs not found");
+                var m = System.Text.RegularExpressions.Regex.Match(System.IO.File.ReadAllText(path), @"public float " + name + @" = ([0-9.]+)f;");
+                Check(m.Success, name + " not found");
+                return float.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+            };
+            Test("R1155 struggle by repulsion: one captor holds 2 to 3 s whatever the pace of the clicks, none gets free at once, a slow tap not before the captor is out of breath", () => {
                 var v = tuning();
                 // What RagdollPawn.Struggle does, at its 120 steps a second: seconds until free (-1: not in a minute), clicks, the hardest throw.
                 Func<float, bool, bool, int, float[]> mash = (rate, pull, jump, captors) => {
@@ -7150,16 +7163,75 @@ public static class NetworkCoreTests
                     {
                         var got = mash(rate, (how & 1) != 0, (how & 2) != 0, 1);
                         all += " " + rate + "/s" + (how == 0 ? "" : how == 1 ? " pulling" : " pulling, jumping") + " " + got[0].ToString("0.00") + " s " + got[1] + ";";
-                        Check(got[0] >= 2.8f && got[0] <= 4.3f, "one captor, " + rate + " clicks a second (" + how + "): " + got[0] + " s");
-                        Check(got[2] <= v("struggleThrowMost") + 1e-3f && got[1] >= 13, "no click is worth a leap: " + got[2] + " N s, " + got[1] + " clicks");
+                        Check(got[0] >= 1.8f && got[0] <= 3.1f, "one captor, " + rate + " clicks a second (" + how + "): " + got[0] + " s");
+                        Check(got[2] <= v("struggleThrowMost") + 1e-3f && got[1] >= 10, "no click is worth a leap: " + got[2] + " N s, " + got[1] + " clicks");
                     }
-                Check(mash(4f, true, false, 1)[0] < 4.2f && mash(3f, true, false, 1)[0] < 6f, "an unhurried hand, pulling, still gets out: " + mash(4f, true, false, 1)[0] + ", " + mash(3f, true, false, 1)[0]);
-                Check(mash(1 / .6f, true, true, 1)[0] < 0f, "a slow tap does not, whatever else it does");
+                Check(mash(4f, true, false, 1)[0] < 3.1f && mash(3f, true, false, 1)[0] < 4.5f, "an unhurried hand, pulling, still gets out: " + mash(4f, true, false, 1)[0] + ", " + mash(3f, true, false, 1)[0]);
+                Check(mash(1 / .6f, false, false, 1)[0] < 0f, "a slow tap does not");
+                Check(mash(1 / .6f, true, true, 1)[0] < 0f || mash(1 / .6f, true, true, 1)[0] > 2f * v("climbStaminaMax") / written("holdDrain"), "whatever else it does, not before the captor has long been out of breath: " + mash(1 / .6f, true, true, 1)[0]);
                 float one = mash(6f, true, false, 1)[0], two = mash(6f, true, false, 2)[0], three = mash(6f, true, false, 3)[0], four = mash(6f, true, false, 4)[0];
                 Check(two > one * 1.35f && three > two * 1.25f && four > three * 1.15f && four < 10f, "more captors, longer: " + one + ", " + two + ", " + three + ", " + four);
-                Check(mash(20f, true, true, 2)[0] >= 4.2f && mash(20f, true, true, 9)[0] >= 7f, "and a macro does not beat a crowd either");
+                Check(mash(20f, true, true, 2)[0] >= 2.8f && mash(20f, true, true, 9)[0] >= 4.6f, "and a macro does not beat a crowd either: " + mash(20f, true, true, 2)[0] + ", " + mash(20f, true, true, 9)[0]);
                 Check(StruggleMeter.Coil(1f / 6f, .15f) == 1f && StruggleMeter.Coil(9f, .15f) == 1.25f && StruggleMeter.Coil(.02f, .15f) < .2f, "a body has to coil up again");
                 Check(StruggleMeter.Burst(3.5f, 1f, 5f) == 3.5f && StruggleMeter.Burst(3.5f, 1.5f, 5f) > 4.2f && StruggleMeter.Burst(3.5f, 2.5f, 5f) == 5f, "bursts out harder from a crowd, up to a limit");
+            });
+            Test("R1155 a hold takes the captor's stamina: 6 s of one that does nothing, 2 to 3 s of one that struggles, and no second bar by letting go and taking hold again", () => {
+                var v = tuning();
+                float pool = v("climbStaminaMax"), drain = written("holdDrain"), perThrow = written("holdDrainThrow"), pull = written("holdDrainPull"), leap = written("holdDrainLeap");
+                float wait = v("staminaRecoverDelay"), back = v("climbRecover"), again = v("sprintResume") * pool;
+                Check(Math.Abs(pool / drain - 6f) < .3f, "nothing done against it: " + pool / drain + " s");
+                Check(pool / (drain + pull) > 3.8f && pool / (drain + pull) < 5f, "walking the other way: " + pool / (drain + pull) + " s");
+                float hard = pool / (drain + pull * written("heldSprintPull") + leap / .7f);
+                Check(hard > 2.8f && hard < 3.8f, "sprinting and leaping the other way: " + hard + " s");
+                // One hold after another of the same one by the same captor, at 120 steps a second: rate clicks a second, let go after "least" s for "gap" s (0: never).
+                // All the seconds that it had hold until it was out of breath, the first hold, what was left of the bar then, and whether the struggle did it.
+                Func<float, bool, float, float, float[]> play = (rate, pulls, least, gap) => {
+                    const float dt = 1f / 120f; float breath = pool, all = 0f, first = -1f, left = 0f, own = 0f;
+                    float slant = (float)Math.Sqrt(1 + .15 * .15), boost = pulls ? v("struggleAwayBonus") : 1f, bears = v("struggleGripForce");
+                    for (int hold = 0; hold < 200 && breath > 0f; hold++)
+                    {
+                        float rush = 0f, since = 9f, built = 0f, last = 0f, t = 0f; double next = 0; bool free = false;
+                        while (breath > 0f && !free && !(gap > 0f && t >= least))
+                        {
+                            breath -= (drain + (pulls ? pull : 0f)) * dt; rush = Math.Max(0f, rush - dt); since += dt;
+                            if (since > v("struggleGrace")) built = Math.Max(0f, built - v("struggleDecay") * bears * dt);
+                            if (rate > 0f && t >= next - 1e-6)
+                            {
+                                next += 1 / (double)rate; rush = Math.Min(1f, rush + StruggleMeter.RushPerClick);
+                                float thrown = StruggleMeter.Throw(StruggleMeter.Shake(v("struggleShake"), v("struggleRushBonus"), rush, boost, built / bears) * slant,
+                                    since, v("struggleWindUp"), v("struggleThrowMost"), bears, v("struggleFastest"));
+                                since = 0f; built += thrown; breath -= StruggleMeter.Tires(thrown, perThrow, 1); free = built >= bears * (1f - 1e-4f);
+                            }
+                            float shown = StruggleMeter.WayOut(built / bears, breath / pool);
+                            if (rate >= 3f) Check(shown >= last - 1e-4f && shown <= 1f, "the bar of the one held goes forward only: " + last + " to " + shown);
+                            last = shown; t += dt;
+                        }
+                        Check(!free && breath > 0f || last > .999f, "through one way or the other the bar is full: " + last);
+                        all += t; if (first < 0f) { first = t; left = Math.Max(0f, breath) / pool; own = free ? 1f : 0f; }
+                        // Free by its own struggle nobody has it for a second; let go of, as long as the captor waits.
+                        float pause = free ? v("struggleFreeTime") : gap; breath = breath <= 0f ? 0f : Math.Min(pool, breath + Math.Max(0f, pause - wait) * back);
+                    }
+                    return new[] { all, first, left, own };
+                };
+                string said = "";
+                foreach (float rate in new[] { 5f, 6f, 8f, 12f })
+                    foreach (bool pulls in new[] { false, true })
+                    {
+                        var got = play(rate, pulls, 0f, 0f); said += " " + rate + "/s" + (pulls ? " pulling" : "") + ": " + got[1].ToString("0.0") + " s, " + (got[2] * 100f).ToString("0") + "% left, in all " + got[0].ToString("0.0") + " s;";
+                        Check(got[1] >= 1.8f && got[1] <= 3.1f && got[3] == 1f, "a full bar, " + rate + " clicks a second" + (pulls ? ", pulling" : "") + ": free after " + got[1] + " s");
+                        Check(got[2] > .1f && got[2] < .5f && got[0] < 4.7f, "and the captor has little left for a second time:" + said);
+                    }
+                Check(play(2f, false, 0f, 0f)[1] < 5.6f, "a slow tap helps too: " + play(2f, false, 0f, 0f)[1]);
+                foreach (float least in new[] { .3f, 1f, 2f })
+                {
+                    float calm = play(0f, false, least, .25f)[0], mash = play(6f, false, least, .25f)[0];
+                    Check(calm < pool / drain + .1f, "let go for a quarter of a second after every " + least + " s: no longer than without, " + calm);
+                    Check(mash < 5f, "nor for good with one that struggles: " + mash);
+                }
+                Check(wait + again / back >= 1.9f, "out of breath: nobody held for " + (wait + again / back) + " s");
+                Check(Math.Abs(StruggleMeter.Tires(900f, 2f, 1) - 1.8f) < 1e-5f && Math.Abs(StruggleMeter.Tires(900f, 2f, 3) - .6f) < 1e-5f && StruggleMeter.Tires(900f, 2f, 0) == StruggleMeter.Tires(900f, 2f, 1)
+                      && StruggleMeter.Tires(-5f, 2f, 1) == 0f, "several captors share the jerk");
+                Check(StruggleMeter.WayOut(0f, 1f) == 0f && StruggleMeter.WayOut(1f, 1f) == 1f && StruggleMeter.WayOut(0f, 0f) == 1f && Math.Abs(StruggleMeter.WayOut(.5f, .5f) - .75f) < 1e-6f, "either way out fills the bar");
             });
             Test("R1155 struggle: a steady masher needs about 3 s, more captors make it longer, a slow tap never gets out", () => {
                 var v = tuning();

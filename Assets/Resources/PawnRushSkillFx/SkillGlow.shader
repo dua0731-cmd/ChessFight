@@ -33,13 +33,13 @@ Shader "ChessFight/Skill Glow"
             #pragma fragment frag
             #pragma target 3.0
             #include "UnityCG.cginc"
+            #include "SkillFloor.cginc"
 
             sampler2D _MainTex;
             float4 _MainTex_ST;
             sampler2D _NoiseTex;
             float4 _Color, _NoiseST;
             float _Opacity, _NoiseAmount, _Dissolve, _Rim, _RimPower, _Soft;
-            UNITY_DECLARE_DEPTH_TEXTURE(_CameraDepthTexture);
 
             struct appdata
             {
@@ -57,12 +57,13 @@ Shader "ChessFight/Skill Glow"
                 float3 normal : TEXCOORD1;
                 float3 view : TEXCOORD2;
                 float4 screen : TEXCOORD3;
+                float4 floorAt : TEXCOORD4;   // R1211: SkillFloor.cginc
             };
 
             v2f vert (appdata v)
             {
                 v2f o;
-                o.pos = UnityObjectToClipPos(v.vertex);
+                o.pos = SkillFloorClip(mul(unity_ObjectToWorld, float4(v.vertex.xyz, 1)).xyz, o.floorAt);
                 o.uv = TRANSFORM_TEX(v.uv.xy, _MainTex);
                 o.color = v.color;
                 o.normal = UnityObjectToWorldNormal(v.normal);
@@ -74,6 +75,7 @@ Shader "ChessFight/Skill Glow"
 
             float4 frag (v2f i) : SV_Target
             {
+                bool covered = SkillFloorCut(i.floorAt, i.pos.xy);
                 float4 shape = tex2D(_MainTex, i.uv);
                 float n = tex2D(_NoiseTex, i.uv * _NoiseST.xy + _Time.y * _NoiseST.zw).r;
                 float k = shape.a * i.color.a;
@@ -84,7 +86,7 @@ Shader "ChessFight/Skill Glow"
                 k *= lerp(1, pow(1 - facing, _RimPower) * 2, saturate(_Rim));
                 k *= lerp(1, pow(facing, _RimPower), saturate(-_Rim));
 
-                if (_Soft > 0)
+                if (_Soft > 0 && !covered)
                 {
                     float scene = LinearEyeDepth(SAMPLE_DEPTH_TEXTURE_PROJ(_CameraDepthTexture, UNITY_PROJ_COORD(i.screen)));
                     k *= saturate((scene - i.screen.z) / _Soft);

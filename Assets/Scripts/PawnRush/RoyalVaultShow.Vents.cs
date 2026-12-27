@@ -39,7 +39,7 @@ namespace ChessFight.PawnRush
         const float WarnRate = 13f, WarnSpeed = 3.6f, WarnSize = 2.1f, WarnLife = 1.5f;
         const float BlowRate = 32f, BlowSpeed = 13f, BlowSize = 3.8f, BlowLife = 2.3f;
         const float VentDrag = 1.2f, NozzleSpread = .26f;
-        static readonly Color SmokeTint = new Color(.9f, .9f, .93f, .68f);
+        internal static readonly Color SmokeTint = new Color(.9f, .9f, .93f, .68f);
 
         // The one sign kept besides the cues' own words: the arch's "7" on its lintel (part of the arch, not a hint).
         const string ArchSeven = "7";
@@ -92,31 +92,39 @@ namespace ChessFight.PawnRush
                 }
             }
             if (vents.Count == 0) return 0;
-            if (puffTex == null) puffTex = Puff();
             var root = transform.Find("Vault effects");
-            ventSmoke = MakeSystem(root != null ? root : transform, "Vent smoke", Alpha(puffTex, SmokeTint), 1800, -.04f, false);
-            var size = ventSmoke.sizeOverLifetime;
+            ventSmoke = VentSmoke(root != null ? root : transform, "Vent smoke", Alpha(PuffTexture, SmokeTint), 1800);
+            return vents.Count;
+        }
+
+        internal static Texture2D PuffTexture => puffTex != null ? puffTex : puffTex = Puff();
+
+        // The smoke itself, filled by EmitPuff only (also the grand stair hall's royal fans', R1207, VentWindFx).
+        internal static ParticleSystem VentSmoke(Transform parent, string name, Material material, int max)
+        {
+            var system = MakeSystem(parent, name, material, max, -.04f, false);
+            var size = system.sizeOverLifetime;
             size.enabled = true;
             size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, .22f), new Keyframe(.35f, .7f), new Keyframe(1f, 1f)));
-            var col = ventSmoke.colorOverLifetime;
+            var col = system.colorOverLifetime;
             var g = new Gradient();
             g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(new Color(.86f, .86f, .88f), 1f) },
                       new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(.95f, .08f), new GradientAlphaKey(.6f, .55f), new GradientAlphaKey(0f, 1f) });
             col.color = new ParticleSystem.MinMaxGradient(g);
-            var drag = ventSmoke.limitVelocityOverLifetime;
+            var drag = system.limitVelocityOverLifetime;
             drag.drag = VentDrag;
             drag.multiplyDragByParticleSize = false;      // a big puff must not stop dead: the same slowing for every size
             drag.multiplyDragByParticleVelocity = false;
-            var noise = ventSmoke.noise;
+            var noise = system.noise;
             noise.enabled = true;
             noise.strength = .55f;
             noise.frequency = .35f;
             noise.scrollSpeed = .35f;
             noise.damping = true;
             noise.quality = ParticleSystemNoiseQuality.Medium;
-            var r = ventSmoke.GetComponent<ParticleSystemRenderer>();
+            var r = system.GetComponent<ParticleSystemRenderer>();
             r.sortMode = ParticleSystemSortMode.Distance;
-            return vents.Count;
+            return system;
         }
 
         // Every frame: each nozzle's puffs for the state its jet is in now (the shared clock), owed across frames.
@@ -143,9 +151,13 @@ namespace ChessFight.PawnRush
         {
             var across = Vector3.Cross(v.way, Vector3.up);
             var off = Random.insideUnitCircle * NozzleSpread;
-            var at = v.at + across * off.x + Vector3.up * off.y;
-            var velocity = v.way * speed * Random.Range(.8f, 1.15f) + Random.insideUnitSphere * speed * .07f + Vector3.up * Random.Range(.1f, .4f);
-            ventSmoke.Emit(new ParticleSystem.EmitParams
+            EmitPuff(ventSmoke, v.at + across * off.x + Vector3.up * off.y, v.way, speed, size, life, alpha);
+        }
+
+        internal static void EmitPuff(ParticleSystem system, Vector3 at, Vector3 way, float speed, float size, float life, float alpha)
+        {
+            var velocity = way * speed * Random.Range(.8f, 1.15f) + Random.insideUnitSphere * speed * .07f + Vector3.up * Random.Range(.1f, .4f);
+            system.Emit(new ParticleSystem.EmitParams
             {
                 position = at,
                 velocity = velocity,

@@ -6,8 +6,9 @@ RM_A02 (tier walls).
     blender -b --factory-startup --python rm_z4_pond.py -- [stills] [export]
 
 Models, all in the section's frame (not exported - the user's word):
-  RM_Z4_Beach  - the beach ring (8.8, sand on top, a mint band on its pit wall) and its two rock piles as heaps of
-                 boulders; covers "RM beach", "RM beach top", "RM beach's rock pile" (pictures only; colliders stay).
+  RM_Z4_Beach  - the beach ring (8.8, sand on top, a mint band on its pit wall) the crabs' two rock dens
+                 and the tower under the inner one (rm_crab_den.py); covers "RM beach", "RM beach top", "RM beach's rock
+                 pile", "RM crab tower" (pictures only; colliders stay).
   RM_Z4_Pond   - the pond's bed (its pit wall, a mint-tiled floor under the water), the lip under the water as a cream
                  kerb, reeds and lily pads at its ends; covers "RM pond's bed", "... top", "RM pond's lip". The water and
                  the waterfall stay the graybox's (Unity's water).
@@ -31,6 +32,8 @@ import rm_kit as k                      # noqa: E402
 import rm_t0_winch as w                 # noqa: E402
 import rm_z1_tigers as z1               # noqa: E402
 import rm_rings as rr                   # noqa: E402
+import rm_ashlar as ra                  # noqa: E402
+import rm_crab_den as den               # noqa: E402
 import rm_z3_east as z3                 # noqa: E402  (tuft)
 
 BEACH_B0, BEACH_B1 = 20.0, 28.0
@@ -149,15 +152,15 @@ def rock_heap(col, n, rnd, name="RM rock", ground=None):
 # ------------------------------------------------------------------ the beach
 
 def beach(col):
-    parts = rr.tier_face(col, BEACH_B0, BEACH_B1, 0.0, rr.L2, top_slot="sand", band=.62, ends=(True, True))
+    parts = rr.tier_face(col, BEACH_B0, BEACH_B1, 0.0, rr.L2, top_slot="sand", coping=False, face=False)
+    # (12-27 night: the crabs' two dens and the tower that carries the inner one, rm_crab_den.py)
+    parts += den.coping(col, BEACH_B0, BEACH_B1) + den.tower(col) + den.dens(col)
     rnd = random.Random(5)
-    for n in _nodes("RM beach's rock pile"):
-        parts += rock_heap(col, n, rnd, "RM beach rock", ground=rr.L2)
     # tufts of beach grass along the outer bars
     for i in range(8):
         b = rnd.uniform(BEACH_B0 + .6, BEACH_B1 - .6)
         p = rr.P(b, rr.TIER_R1 - rnd.uniform(.4, 1.2), rr.L2 + .02)
-        if off_bridge(p, .5):
+        if off_bridge(p, .5) and abs((p - den.O).dot(den.SIDE)) > 2.4:       # not in the crabs' den
             parts += z3.tuft(col, p, rnd.uniform(.3, .45), rnd)
     return parts
 
@@ -530,6 +533,11 @@ def build():
     bpy.context.view_layer.update()
     for key, c in cols.items():
         k.join([o for o in c.all_objects if o.type == "MESH"], "RM z4 " + key)
+    # the tall walls: their own objects, the far meshes ready made (rm_ashlar.py, 12-27)
+    hidden = bpy.data.collections.new("RM z4 far")
+    bpy.context.scene.collection.children.link(hidden)
+    ra.tier_wall(4, [(BEACH_B1, BEACH_B0, rr.L2, .14)], rr.TIER_R0 - rr.PROUD, rr.TIER_R1 + rr.PROUD, ends=(2.2, 5.5)).objects("RM z4 beach wall", cols["beach"], hidden)
+    den.tower_wall().objects("RM z4 crab tower wall", cols["beach"], hidden)
     for key, c in cols.items():
         print("RM_Z4 tris", key, k.tris(c.all_objects), "objects", len(c.all_objects))
     return cols

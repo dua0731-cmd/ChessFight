@@ -114,7 +114,11 @@ namespace ChessFight.BotPlay
             Waiting = true;
             if (floeSeat < 0) { StandBy(ref input, Spaced(hips), s.Over); return; }
             s.Places.Take(0, floeSeat, this, T);
-            if (Pan.Front(floeSeat) && s.Before(p) < Pan.Brink + .7f && HopsOn(ref input, s, 0, p, T, s.Before(p) > Pan.Brink - .35f, ref jumped)) return;
+            if (Pan.Front(floeSeat) && s.Before(p) < Pan.Brink + .7f)
+            {
+                s.AtBrink(floeSeat, this, T);
+                if ((floeRuns || !s.Owes(floeSeat, T)) && HopsOn(ref input, s, 0, p, T, s.Before(p) > Pan.Brink - .35f, ref jumped)) return;
+            }
             loose = !Pan.Front(floeSeat);
             StandBy(ref input, course.Origin + AtHeight(s.Place(floeSeat), p.y), s.Over, 2.6f, .35f);
         }

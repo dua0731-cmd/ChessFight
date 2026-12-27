@@ -160,7 +160,7 @@ namespace ChessFight.RagdollLab
         /// <summary>How fast it goes over what the two are on: on a carriage that drives nobody is dragged along by standing there.</summary>
         Vector3 OverFloor() => Flat(ComVelocity()) - (HeldLoose && holder.Grounded ? holder.carryVel : carryVel);
 
-        /// <summary>It runs from the hand that has it, as long as it keeps the stamina that breaking free takes (heldReserve).</summary>
+        /// <summary>It runs from the hand that has it, as long as it keeps some stamina to run away with once it is free (heldReserve).</summary>
         bool HeldMaySprint(RagdollParams p) => HeldLoose && stamina > p.heldReserve;
 
         /// <summary>And leaps.</summary>
@@ -283,6 +283,7 @@ namespace ChessFight.RagdollLab
                               * Mathf.Clamp01(1f - Vector3.Dot(OverFloor(), way) / Mathf.Max(0.1f, TopSpeed * LeapYankEnds)));
                 AddVelocity(push);
             }
+            if (held) TiresCaptors(p, p.holdDrainLeap / Mathf.Max(1, Captors()));
             riseBudget = 0f;   // the other's weight takes its share of the climb: nobody hands it back (GuardJumpRise)
             float rise = RiseOf(up);
             LeapsTo(rise);
@@ -465,6 +466,76 @@ namespace ChessFight.RagdollLab
 
         const float HeldFeetless = 0.2f;   // of its balance, without its feet
         const float HeldGetsUp = 900f;     // N m, while it gets up again
+
+        // ------------------------------------------------------------------ what it takes of the one that holds
+
+        // dy, 12-28 03:40: "붙잡기 자체가 스태미너를 소모하도록 ... 적을 붙잡고 있는 동안 천천히 스태미나가 소모되고 적의 저항이 심하면 심할수록 그 소모도 좀 더
+        // 많이 되는 거지. 0이 되면 적이 풀리되 꼭 그게 0이 되어야만 풀리는 게 아니라 붙잡힌 사람이 좌클릭을 연타해가지고 버둥거리다가 어느 정도 반발력이 생겼을 때
+        // 스태미너가 다 소모되지 않아도 탈출할 수 있도록". 03:43 "이대로 만들어서 게임에 넣어보자" to the rest: out of breath it takes hold of nobody until it is
+        // back at sprintResume, as after a sprint; struggling costs the one held nothing. Letting go and taking hold again and again kept somebody for good
+        // (the team's meeting, 12-26): between two such holds there is no time to get any breath back (staminaRecoverDelay), so that ends with the bar too.
+
+        /// <summary>Holding this one takes stamina. Not in Sword Fight.</summary>
+        bool HoldCosts(RagdollPawn on) => on != null && P.holdDrain > 0f && PoseOverride == null && on.PoseOverride == null;
+
+        /// <summary>Out of breath it has no strength left to hold <paramref name="on"/> with.</summary>
+        internal bool TooTiredFor(RagdollPawn on) => Exhausted && on != this && HoldCosts(on);
+
+        float captorsLeft = 1f;   // held: how much breath is left to the one of its captors that has most of it (0..1)
+
+        float CaptorsLeft()
+        {
+            float left = 0f;
+            foreach (var other in All)
+                if (other != null && other != this && other.HasHandOn(this)) left = Mathf.Max(left, other.HoldCosts(this) ? other.Stamina : 1f);
+            return left;
+        }
+
+        /// <summary>Every step that it has somebody in its hands: its stamina goes down, faster the harder that one pulls the other way with its legs. (Its clicks
+        /// and leaps count as they come: StruggleClick, HoldLeap.) With none left its hands open.</summary>
+        void HoldTires(RagdollParams p, float dt)
+        {
+            RagdollPawn left = PawnIn(handL), right = PawnIn(handR);
+            HoldTires(p, left, dt);
+            if (right != left) HoldTires(p, right, dt);
+            if (!Exhausted) return;
+            if (HoldCosts(left)) left.SlipsFrom(this, p);
+            if (HoldCosts(right) && PawnIn(handR) == right) right.SlipsFrom(this, p);
+        }
+
+        void HoldTires(RagdollParams p, RagdollPawn on, float dt)
+        {
+            if (HoldCosts(on)) UseStamina(p, (p.holdDrain + p.holdDrainPull * on.HoldsOut(p) / Mathf.Max(1, on.Captors())) * dt);
+        }
+
+        /// <summary>How hard its legs pull it away from the hand: 0 for one that does not, 1 for one that walks, more at a sprint.</summary>
+        float HoldsOut(RagdollParams p) =>
+            !HeldLoose || heldOver || State != PawnState.Active || !PullsAway(Flat(bodies[0].position - holder.Hips.position)) ? 0f
+            : Mathf.Clamp01(Flat(input.move).magnitude) * Mathf.Lerp(1f, p.heldSprintPull, sprintBlend) * Mathf.Lerp(HeldSlips, 1f, footing);
+
+        /// <summary>What this one just did took so much of the breath of each that has a hand on it (s of stamina).</summary>
+        void TiresCaptors(RagdollParams p, float seconds)
+        {
+            if (seconds <= 0f) return;
+            foreach (var other in All)
+                if (other != null && other != this && other.HasHandOn(this) && other.HoldCosts(this)) other.UseStamina(p, seconds);
+        }
+
+        /// <summary>The hands of <paramref name="captor"/> have no strength left for this one. In the middle of struggling, and nobody else has it: it tears itself
+        /// out of them, which is getting free by its own doing (BreakFree), the harder the more it had built up. Else it is just not held any longer.</summary>
+        void SlipsFrom(RagdollPawn captor, RagdollParams p)
+        {
+            if (State == PawnState.Active && sinceStruggleTap < JustStruggled && Captors() <= 1)
+            {
+                BreakFree(p, Flat(bodies[0].position - captor.Hips.position), p.struggleByForce >= 0.5f, 1f, Mathf.Lerp(TornOut, 1f, escapeProgress));
+                return;
+            }
+            foreach (var hand in new[] { captor.handL, captor.handR })
+                if (Holds(hand, this)) hand.Release();
+        }
+
+        const float JustStruggled = 0.5f;   // s since its last click
+        const float TornOut = 0.5f;         // of the burst at the least
 
         /// <summary>A hand of <paramref name="captor"/> has let go of this pawn: over as it is, and nobody else has it, it falls just so. Not when it was
         /// thrown off (ReleaseHolders): a king that lay in a hand and took his step out of it was floored by his own skill.</summary>

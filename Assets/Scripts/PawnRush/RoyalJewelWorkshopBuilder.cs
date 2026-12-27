@@ -125,6 +125,8 @@ namespace ChessFight.PawnRush
                 PawnRushSection.SlotKind.Obstacle, RoyalJewelWorkshopSection.Entry, RoyalJewelWorkshopSection.Exit, 0f, Beats());
             if (Application.isPlaying) content.AddComponent<RoyalJewelWorkshopDressing>();   // R1123 (12-22): the Blender models over the grey box
             if (Application.isPlaying) content.AddComponent<RoyalJewelWorkshopSound>();      // R1123 (12-26): the sounds, sign by sign
+            if (Application.isPlaying) content.AddComponent<RoyalJewelWorkshopRideView>();   // R1123 (12-27): a ride on its rider's screen
+            if (Application.isPlaying) content.AddComponent<RoyalJewelWorkshopBinView>();    // R1123 (12-27): the camera over the stone bins
             content.SetActive(true);   // the movers wake here with their pose on the clock
         }
 
@@ -296,7 +298,8 @@ namespace ChessFight.PawnRush
             Block(b, "JW apron rail", ApronX0, Pits[0].y, YardY, RailH, ApronZ1, ApronZ1 + .2f, Wood);
             // The raw-stone heaps (2.5 m, smooth) close the yard's middle and east; the big grindstone stands on the first.
             for (int h = 0; h < Heaps.Length; h++)
-                Block(b, "JW raw-stone heap " + (h + 1), Heaps[h].x, Heaps[h].y, YardY, HeapH, Heaps[h].z, Heaps[h].w, Heap);
+                Block(b, "JW raw-stone heap " + (h + 1), Heaps[h].x, Heaps[h].y, YardY, HeapH, Heaps[h].z, Heaps[h].w, Heap)
+                    .AddComponent<ChessFight.Game.CameraSeeThrough>();   // a tray under glass to the eye: RoyalJewelWorkshopBinView
             YardKit.Cylinder(b.parent, "JW the yard's big grindstone", V((BigStone.x + BigStone.y) * .5f, BigStoneTop - (BigStone.w - BigStone.z) * .5f, (BigStone.z + BigStone.w) * .5f),
                              Vector3.right, BigStone.w - BigStone.z, BigStone.y - BigStone.x, Iron, YardKit.Solid.NoClimb);
             // The parapet along the yard's north edge, open only at the first jewel's plate.
@@ -356,7 +359,6 @@ namespace ChessFight.PawnRush
                 YardKit.Cone(at, "JW crown point", V(Crown.x + Mathf.Sin(a) * .5f, StandY + 2.2f, Crown.z + Mathf.Cos(a) * .5f), .32f, .7f, Brass);
             }
             YardKit.Ball(at, "JW crown jewel", V(Crown.x, StandY + 2.85f, Crown.z), .4f, Gem, YardKit.Solid.None);
-            Look.Sign(b.parent, "왕관 진열대 → 출구", V(ExitX, StandY + 3.6f, HallZ1 - .3f), 1f);
         }
 
         // ------------------------------------------------------------------ the ceiling and its skylight (pictures)

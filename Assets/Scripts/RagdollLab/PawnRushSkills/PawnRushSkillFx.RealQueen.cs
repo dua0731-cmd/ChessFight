@@ -262,10 +262,9 @@ namespace ChessFight.RagdollLab
                 }
             realSquareTex.SetPixels(px);
             realSquareTex.Apply();
-            realSquareMat = new Material(Shader.Find(LitMaterials.ParticlesUnlitName)) { hideFlags = HideFlags.HideAndDontSave, name = "Queen square light" };
-            LitMaterials.MakeTransparent(realSquareMat, false);   // R646 8차: alpha blended so its colour holds on light floors
+            // R646 8차: alpha blended so its colour holds on light floors. R1211: not lost under a map's carpet (Skill Flat).
+            realSquareMat = new Material(SkillMarks.FlatShader) { hideFlags = HideFlags.HideAndDontSave, name = "Queen square light" };
             realSquareMat.SetTexture("_BaseMap", realSquareTex);
-            realSquareMat.SetFloat("_Cull", 0f);
             return realSquareMat;
         }
 

@@ -260,9 +260,10 @@ namespace ChessFight.RagdollLab
         /// <summary>Someone else's hand is holding this pawn right now.</summary>
         public bool BeingHeld => heldTimer > 0f;
 
-        /// <summary>The struggle meter, 0..1: full is free. Each left click while held fills it (more while pulling away or
-        /// jumping); it drains when the clicks stop (Struggle).</summary>
-        public float EscapeProgress => NetworkPuppet ? netEscape : escapeProgress;
+        /// <summary>How near it is to being free of the hand that has it, 0..1: full is free. Its own struggle fills it - each left click while held,
+        /// more while pulling away or jumping, and it drains when the clicks stop (Struggle) - and so does the captor's running out of breath
+        /// (HoldTires, R1155 12-28).</summary>
+        public float EscapeProgress => NetworkPuppet ? netEscape : ChessFight.Network.StruggleMeter.WayOut(escapeProgress, captorsLeft);
 
         /// <summary>Just broke free: no hand can take hold of this pawn for struggleFreeTime.</summary>
         public bool GrabImmune => grabImmune > 0f;
@@ -813,7 +814,8 @@ namespace ChessFight.RagdollLab
                             && hookPhase != HookPhase.Pulling && rope == null && !handsFull;
             handL.Tick(wantGrab, p, dt, Climbing);
             handR.Tick(wantGrab, p, dt, Climbing);
-            HoldWhereDrawn(p, dt);   // R1155 (RagdollPawn.GrabHold.cs)
+            HoldTires(p, dt);        // R1155 (RagdollPawn.GrabHold.cs)
+            HoldWhereDrawn(p, dt);
             HeldStands(p, dt);
             SoundGrab(heldOn);   // R652: once when a hand takes hold, both hands at once included
             if (Grounded) pullUpUsed = false; // one ledge vault per trip off the ground
@@ -1296,7 +1298,11 @@ namespace ChessFight.RagdollLab
             float footFriction = sliding ? HeldLoose && !moving ? p.heldFootFriction : p.footFrictionMoving : p.footFrictionIdle;
             ownFootMaterial.dynamicFriction = footFriction;
             ownFootMaterial.staticFriction = footFriction * 1.15f;
-            if (FaceHoldRate > 0f)
+            if (FaceWithTurningHold(dt))
+            {
+                // R1210: a hand on the capstan's bar, the pawn faces round with it (RagdollPawn.TurningHold.cs).
+            }
+            else if (FaceHoldRate > 0f)
             {
                 // R670: a mode holds the facing (a Sword Fight cut): turned about up only, the short way round.
                 Vector3 want = Flat(FaceHold);
@@ -1916,11 +1922,12 @@ namespace ChessFight.RagdollLab
         ///   by repulsion (R1155, dy 12-24): a click throws the body against the grip, through the part being held, and the
         ///     impulses really put on it add up (struggleBuilt, N s) until they are more than the hands on it can bear. A
         ///     throw is harder in a fast mash, pulling, jumping and near the end, and weaker when the body has had no time
-        ///     to coil up again, so one captor's grip holds about 3 to 4 s whatever the pace of the clicks. A captor who
+        ///     to coil up again, so one captor's grip holds about 2 to 3 s whatever the pace of the clicks (3 to 4 s until 12-28). A captor who
         ///     lets go takes their share of the grip along: what is built up can then be enough at once.
         ///   by count (R1155): 1 / struggleTaps a click - 24 clicks standing still, about 17 with both bonuses - and the
         ///     shake is only the look.
         /// Neither is the joint snapping: that made one click enough, or twenty-four not enough, depending on the shake.
+        /// Beside it the captor runs out of breath, the sooner the more this one does against it (R1155 12-28: HoldTires).
         /// </summary>
         void Struggle(RagdollParams p, float dt)
         {
@@ -1935,12 +1942,14 @@ namespace ChessFight.RagdollLab
                 holder = null;
                 heldCollider = null;
                 escapeProgress = struggleBuilt = 0f;
+                captorsLeft = 1f;
                 return;
             }
             bool byForce = p.struggleByForce >= 0.5f;
             int captors = Captors();
+            if (captors > 0) captorsLeft = CaptorsLeft();
             float grip = ChessFight.Network.StruggleMeter.Grip(captors, p.struggleCrowd, p.struggleCrowdMax);
-            float bears = Mathf.Max(1f, p.struggleGripForce * grip);
+            float bears = Mathf.Max(1f, OneBears(p) * grip);
             if (byForce) escapeProgress = struggleBuilt / bears;
             if (sinceStruggleTap > p.struggleGrace) escapeProgress = Mathf.Max(0f, escapeProgress - p.struggleDecay * dt);
             struggleBuilt = escapeProgress * bears;
@@ -1962,18 +1971,17 @@ namespace ChessFight.RagdollLab
             struggleFlip = -struggleFlip;
             struggleRush = Mathf.Min(1f, struggleRush + ChessFight.Network.StruggleMeter.RushPerClick);
 
-            // Pulling: steering away from the captor, or against the way it is hauling you.
-            Vector3 want = Flat(input.move);
-            Vector3 haul = holder != null ? Flat(holder.Hips.linearVelocity) : Vector3.zero;
-            bool pulling = want.sqrMagnitude > 0.04f
-                           && ((away.sqrMagnitude > 1e-4f && Vector3.Dot(want.normalized, away.normalized) > 0.3f)
-                               || (haul.sqrMagnitude > 0.25f && Vector3.Dot(want.normalized, haul.normalized) < -0.3f)
-                               || HeldHauls(want));
+            bool pulling = PullsAway(away);
             bool jumping = sinceJumpPress < 0.25f;
             float boost = (pulling ? p.struggleAwayBonus : 1f) * (jumping ? p.struggleJumpBonus : 1f);
-            // Out of stamina it still works, at half the rate: being stuck for good is no fun.
-            bool tired = stamina <= 0f;
-            if (!byForce) escapeProgress += ChessFight.Network.StruggleMeter.Gain(p.struggleTaps, boost, grip, tired);
+            // Out of stamina it still works, at half the rate: being stuck for good is no fun. (Not where it costs none: struggleStamina.)
+            bool tired = p.struggleStamina > 0f && stamina <= 0f;
+            if (!byForce)
+            {
+                float gain = ChessFight.Network.StruggleMeter.Gain(p.struggleTaps, boost, grip, tired);
+                escapeProgress += gain;
+                TiresCaptors(p, ChessFight.Network.StruggleMeter.Tires(gain * bears, p.holdDrainThrow, captors));
+            }
 
             // The shake, through the part being held, so the grip takes it rather than the skirt.
             // It gets wilder as the meter fills, so the escape is something both players see coming.
@@ -1984,7 +1992,8 @@ namespace ChessFight.RagdollLab
                 // What the body is thrown with is what counts, no more and no less.
                 float slant = Mathf.Sqrt(1f + rise * rise);
                 float thrown = ChessFight.Network.StruggleMeter.Throw(punch * slant * (tired ? 0.5f : 1f), since, p.struggleWindUp,
-                    p.struggleThrowMost, p.struggleGripForce, p.struggleFastest);
+                    p.struggleThrowMost, OneBears(p), holder == null ? TalonsFastest : p.struggleFastest);
+                TiresCaptors(p, ChessFight.Network.StruggleMeter.Tires(thrown, p.holdDrainThrow, captors));
                 struggleBuilt += thrown;
                 escapeProgress = struggleBuilt / bears;
                 if (escapeProgress >= 1f - 1e-4f) return;   // out: the burst takes this throw's place
@@ -2008,6 +2017,23 @@ namespace ChessFight.RagdollLab
                     other.bodies[(int)BodyId.Chest].AddForce(-side * (0.35f / captors), ForceMode.Impulse);
         }
 
+        /// <summary>Pulling: steering away from the captor, or against the way it is hauling this one.</summary>
+        bool PullsAway(Vector3 away)
+        {
+            Vector3 want = Flat(input.move);
+            Vector3 haul = holder != null ? Flat(holder.Hips.linearVelocity) : Vector3.zero;
+            return want.sqrMagnitude > 0.04f
+                   && ((away.sqrMagnitude > 1e-4f && Vector3.Dot(want.normalized, away.normalized) > 0.3f)
+                       || (haul.sqrMagnitude > 0.25f && Vector3.Dot(want.normalized, haul.normalized) < -0.3f)
+                       || HeldHauls(want));
+        }
+
+        /// <summary>What one captor bears of the clicks' repulsion (N s). The yard's eagle (no holder) has it in its talons, not in a hand: getting out of
+        /// those takes as long as it always did.</summary>
+        float OneBears(RagdollParams p) => holder == null ? TalonsBear : p.struggleGripForce;
+
+        const float TalonsBear = 1700f, TalonsFastest = 3f;   // N s; s (struggleGripForce and struggleFastest until 12-28)
+
         /// <summary>How many different pawns have a hand on this one (R1155). Simulating PC only, as the meter is.</summary>
         int Captors()
         {
@@ -2024,10 +2050,10 @@ namespace ChessFight.RagdollLab
 
         /// <summary>Free: every hand on this pawn lets go, both are pushed apart, and it cannot be grabbed
         /// again for a moment. By repulsion (R1155, 12-24) everyone who had hold is thrown back, and it bursts out faster the more
-        /// it had to build up.</summary>
-        void BreakFree(RagdollParams p, Vector3 away, bool byForce, float grip)
+        /// it had to build up; <paramref name="share"/> of that where the hands gave out before it was all built up (SlipsFrom).</summary>
+        void BreakFree(RagdollParams p, Vector3 away, bool byForce, float grip, float share = 1f)
         {
-            float push = byForce ? ChessFight.Network.StruggleMeter.Burst(p.struggleEscapePush, grip, p.struggleEscapePushMax) : p.struggleEscapePush;
+            float push = (byForce ? ChessFight.Network.StruggleMeter.Burst(p.struggleEscapePush, grip, p.struggleEscapePushMax) : p.struggleEscapePush) * share;
             escapeProgress = struggleBuilt = 0f;
             grabImmune = p.struggleFreeTime;
             Escapes++;
@@ -3867,7 +3893,7 @@ namespace ChessFight.RagdollLab
             pose.exhausted = Exhausted;
             pose.held = BeingHeld;
             pose.stamina = Stamina;
-            pose.escape = escapeProgress;
+            pose.escape = EscapeProgress;
             CaptureHook(pose);
             pose.piece = (byte)piece;
         }

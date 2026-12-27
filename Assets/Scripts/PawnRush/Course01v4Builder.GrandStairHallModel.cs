@@ -130,7 +130,7 @@ namespace ChessFight.PawnRush
                 }
                 foreach (var c in view.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
                 // R403 (승규 11-04 "예고 시 나오는 환풍기 위에 막대 지워"): the kit's orange warning bar over the fan draws
-                // nothing (its object stays, AirVent still switches it); the fan's speed-up and VentWindFx's swirl warn.
+                // nothing (its object stays, AirVent still switches it); the fan's speed-up and VentWindFx's smoke warn.
                 var bar = FindUnder(t, "WarningVisual");
                 if (bar != null)
                     foreach (var r in bar.GetComponentsInChildren<Renderer>(true)) r.enabled = false;

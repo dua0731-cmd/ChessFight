@@ -8,6 +8,7 @@
     [switch]$Falls,
     [switch]$Passages,
     [switch]$Film,
+    [switch]$Signs,
     [string]$UnityEditor = 'C:/Program Files/Unity/Hub/Editor/6000.3.11f1/Editor'
 )
 # R1178: the spaces at the end of the early and mid obstacle sections with the mini-games in them, seen and measured in Unity
@@ -26,6 +27,8 @@
 #   ./Tools/Run-SectionCourts.ps1 -Falls                         no other checks: the same camera while the pawn falls off an edge, in
 #                                                                every obstacle section and the final room (C10; falls_*.jpg);
 #                                                                -Sections 1-3,2-2: in these only
+#   ./Tools/Run-SectionCourts.ps1 -Signs                         no other checks: the name boards' posts stand on the floor (C10; every
+#                                                                court and every game once; pictures *_sign.jpg)
 #   ./Tools/Run-SectionCourts.ps1 -Reveal                        no checks: the course reveal's ten mini-game pictures, taken in
 #                                                                the courts (Logs/SectionCourts/reveal/<prefab>.jpg)
 #   ./Tools/Run-SectionCourts.ps1 -Passages                      the passages behind the mini-games instead (R1192), all twelve;
@@ -71,6 +74,7 @@ if ($Camera) { $arguments += '-courtCamera' }
 if ($Falls) { $arguments += '-courtFalls' }
 if ($Passages) { $arguments += '-courtPassages' }
 if ($Film) { $arguments += '-courtFilm' }
+if ($Signs) { $arguments += '-courtSigns' }
 Write-Host "Running $method in Unity (batch mode)..."
 $started = Get-Date
 $unity = Start-Process -FilePath (Join-Path $UnityEditor 'Unity.exe') -ArgumentList $arguments -Wait -PassThru

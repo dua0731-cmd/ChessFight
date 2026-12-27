@@ -61,7 +61,7 @@ namespace ChessFight.PawnRush
         [Serializable]
         public sealed class GateSettings
         {
-            [Tooltip("Seconds after the map is built that the outer gate starts to open")]
+            [Tooltip("Seconds after the map is built that the outer gate starts to open (the map alone; a round's opens on its start)")]
             public float startDelay = 3f;
             [Tooltip("Seconds the outer gate takes to swing open")]
             public float startDuration = 2.5f;
@@ -198,8 +198,6 @@ namespace ChessFight.PawnRush
         [Header("Look")]
         [Tooltip("Towers, battlements, banners and the palace behind the walls (pictures only)")]
         [SerializeField] bool scenery = true;
-        [Tooltip("Signs over each section (Korean)")]
-        [SerializeField] bool signs = true;
         [Tooltip("The Blender models over the blockout (R678, RoyalCarriageYard.Dressing.cs): the blockout they cover stops "
                  + "drawing and keeps colliding. Off: the blockout as before")]
         [SerializeField] bool models = true;
@@ -259,10 +257,8 @@ namespace ChessFight.PawnRush
             {
                 go.SetActive(true);
             }
-            // The moving obstacles build their parts in their own Awake (just now): their models go on after, and the
-            // castle's labels (the push gate's own among them) take their material then.
+            // The moving obstacles build their parts in their own Awake (just now): their models go on after.
             if (models) DressMovers();
-            CastleLabels();
             // R683: the yard's own light and air, last, over what is built (RoyalCarriageYard.Lighting.cs).
             Lighting();
             Water();   // R684: the worked-out water, over the pictures it replaces (RoyalCarriageYard.Water.cs)
@@ -270,10 +266,12 @@ namespace ChessFight.PawnRush
             Sounds();  // 2026-11-17: the wheels turning, the falling and the flowing water (RoyalCarriageYard.Sound.cs)
         }
 
-        // The round placed this section and gave it its start and seed (R508; again when a match learns its go).
+        // The round placed this section and gave it its start and seed (R508; again when a match learns its go). R1209 (the
+        // user 12-27: the match's own 3, 2, 1 is the countdown): the gate opens on the round's start, the match's "출발!";
+        // it stood shut startDelay longer, with a second 3, 2, 1 over it.
         public void OnSection(PawnRushSection section)
         {
-            if (asSection) StartAt(section.StartClock + gates.startDelay, section.Seed);
+            if (asSection) StartAt(section.StartClock, section.Seed);
         }
 
         // As a section (R508), in the map's frame: the one way for the HUD and the validator (the left walkway, up the
@@ -353,10 +351,5 @@ namespace ChessFight.PawnRush
 
         static T Trigger<T>(Transform parent, string name, Vector3 min, Vector3 max) where T : Component =>
             new CourseBuilder(null, parent).Trigger<T>(name, min, max);
-
-        void Sign(Transform parent, string text, Vector3 at, float size = 1.6f)
-        {
-            if (signs) YardKit.Label(parent, text, at, size, new Color(.16f, .14f, .2f));
-        }
     }
 }

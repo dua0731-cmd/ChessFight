@@ -12,8 +12,9 @@ namespace ChessFight.PawnRush
     // eagle and the pawn under it), another small collider goes whole, and what is drawn there loses the triangles in the
     // hole (splinters, the crash). A floor is never broken: nothing whose top is at the bodies' feet, nothing named as
     // something walked on (PC check 17: eagles coming for pawns on a lower floor broke the floor over them, and a pawn
-    // fell through). An eagle coming for its pawn breaks only what it can be seen to break (what is drawn there can be
-    // cut); one carrying breaks what is in its riders' way all the same. What is drawn is cut only where the collider
+    // fell through), and, whatever it is called, not the floor under a place pawns are put back on (12-27: Holds). An eagle
+    // coming for its pawn breaks only what it can be seen to break (what is drawn there can be cut) and nothing marked as a
+    // floor; one carrying breaks what is in its riders' way all the same. What is drawn is cut only where the collider
     // broken was (not the stair beside a wall), a few each frame (PC check 17: up to 1.6 s in one frame).
     // Each PC breaks what its own eagles meet (the host's are what the pawns meet: it moves them).
     // Only what is the section's own is broken (12-25, a bots' round on develop: an eagle that had followed a bot into the
@@ -41,6 +42,12 @@ namespace ChessFight.PawnRush
         /// how many meshes are cut at a time, how many crashes are made ready before the first hole.</summary>
         const double CutMs = 1.5;
         const int CutAtOnce = 2, MadeReady = 3;
+        /// <summary>A collider marked as a floor (CourseFloor) is one to an eagle that comes for its pawn up to this thick (m);
+        /// thicker, it is a tower or a wall with a walk on top, and broken through as any other.</summary>
+        const float Slab = 1.6f;
+        /// <summary>Round a place pawns are put back on this much floor stays whole (m), its top this far from the place's own
+        /// height at most.</summary>
+        const float BackRoom = .8f, BackHigh = .8f;
         /// <summary>Words in a name of something walked on (never broken).</summary>
         static readonly string[] Walked = { "floor", "deck", "ledge", "landing", "stair", "step", "ground", "bridge", "walk", "platform" };
 
@@ -63,6 +70,7 @@ namespace ChessFight.PawnRush
         readonly Stack<AudioSource> quiet = new Stack<AudioSource>();
         readonly Queue<(AudioSource a, float until)> loud = new Queue<(AudioSource, float)>();
         readonly System.Diagnostics.Stopwatch clock = new System.Diagnostics.Stopwatch();
+        readonly List<Vector3> backs = new List<Vector3>();   // the places pawns are put back on
         MeshRenderer[] toList;   // the section's drawn things still to be gathered, from `next` on
         int next;
         bool listed;
@@ -76,6 +84,13 @@ namespace ChessFight.PawnRush
             section = sectionRoot;
             seed = nextSeed;
             crash = crashSound;
+            if (section != null)
+                foreach (var cp in section.GetComponentsInChildren<Checkpoint>(true))
+                {
+                    backs.Add(cp.RespawnPosition);
+                    if (!cp.TryGetComponent(out CourseCheckpoint spots)) continue;
+                    for (int i = 0; i < spots.SpotCount; i++) backs.Add(spots.SpotWorld(i));
+                }
             StartCoroutine(ListSlowly());
         }
 
@@ -99,9 +114,10 @@ namespace ChessFight.PawnRush
                 if (planner.Kind(c) == 0) continue;   // a trigger, what moves, a character, an eagle
                 if (!Mine(c)) { skip.Add(c.GetInstanceID()); continue; }
                 if (c.bounds.max.y <= feet + FloorSkip) continue;   // its floor
-                if (WalkedOn(c)) { skip.Add(c.GetInstanceID()); continue; }
+                if (WalkedOn(c.name)) { skip.Add(c.GetInstanceID()); continue; }
                 var region = Region(c);
-                if (!mustPass && (!Drawable(c) || KeptIn(c, faces, region, feet))) continue;
+                if (!mustPass && (Marked(c) || !Drawable(c) || KeptIn(c, faces, region, feet))) continue;
+                if (Holds(c, faces)) continue;
                 if (look == null && c.TryGetComponent(out Renderer own)) look = own.sharedMaterial;
                 bool broke = c is BoxCollider box ? Split(box, hole) : Smash(c);
                 if (!broke) { skip.Add(c.GetInstanceID()); continue; }
@@ -117,7 +133,31 @@ namespace ChessFight.PawnRush
             return true;
         }
 
-        static bool WalkedOn(Collider c) => WalkedOn(c.name);
+        // Marked as a floor and as thin as one.
+        static bool Marked(Collider c) => c.TryGetComponent(out CourseFloor _)
+            && (c is BoxCollider box ? Mathf.Abs(box.size.y * box.transform.lossyScale.y) : c.bounds.size.y) <= Slab;
+
+        // The floor under a place pawns are put back on, there (12-27, the bots' test: the banquet hall's candle beams, a checkpoint
+        // each, are no floor by their name - an eagle coming up from the dance floor for a pawn on one broke the board, and
+        // whoever was put back there fell through the hole again and again, twelve times on end): a box may be broken further
+        // off, its other parts stay; anything else goes whole.
+        bool Holds(Collider c, Vector4[] hole)
+        {
+            var b = c.bounds;
+            foreach (var p in backs)
+            {
+                if (p.x < b.min.x - BackRoom || p.x > b.max.x + BackRoom || p.z < b.min.z - BackRoom || p.z > b.max.z + BackRoom || p.y < b.min.y - BackHigh || p.y > b.max.y + BackHigh) continue;
+                if (c.Raycast(new Ray(p + Vector3.up * BackHigh, Vector3.down), out var floor, 2f * BackHigh) && (!(c is BoxCollider) || Reaches(hole, floor.point, BackRoom))) return true;
+            }
+            return false;
+        }
+
+        // Within `by` of the hole.
+        static bool Reaches(Vector4[] hole, Vector3 p, float by)
+        {
+            foreach (var f in hole) if (f.x * p.x + f.y * p.y + f.z * p.z + f.w > by) return false;
+            return true;
+        }
 
         static bool WalkedOn(string name)
         {
@@ -291,6 +331,7 @@ namespace ChessFight.PawnRush
             keep.Add((new Vector3(hMin.x, hMax.y, bMin.z), new Vector3(hMax.x, bMax.y, bMax.z)));
             keep.Add((new Vector3(hMin.x, hMin.y, bMin.z), new Vector3(hMax.x, hMax.y, hMin.z)));
             keep.Add((new Vector3(hMin.x, hMin.y, hMax.z), new Vector3(hMax.x, hMax.y, bMax.z)));
+            bool floor = box.TryGetComponent(out CourseFloor _);   // (its parts are walked on as it was)
             foreach (var (min, max) in keep)
             {
                 Vector3 size = max - min;
@@ -302,6 +343,7 @@ namespace ChessFight.PawnRush
                 part.center = (min + max) * .5f;
                 part.size = size;
                 part.sharedMaterial = box.sharedMaterial;
+                if (floor) go.AddComponent<CourseFloor>();
                 parts.Add(go);
             }
             box.enabled = false;

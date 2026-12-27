@@ -14,6 +14,8 @@ namespace ChessFight.PawnRush
             new Hang { zone = "Z2", model = "RM_Z2_Gates", covers = new[] { "RM paddock gates (pictures)", "RM pit gate (pictures)" } },
             new Hang { zone = "Z2", model = "RM_Z2_HayRack", covers = new[] { "RM hay rack (pictures)" } },
             new Hang { zone = "Z2", model = "RM_Z2_Net", covers = new[] { "RM net's rope", "RM wall elephant's saddle net (held)" } },
+            // 12-28 (the user): five thick ropes where the knotted net was, and a cloth over the red box (.WallSaddle.cs)
+            new Hang { zone = "Z2", model = "RM_Z2_Saddle", covers = new[] { "RM wall elephant's saddle" } },
         };
     }
 }

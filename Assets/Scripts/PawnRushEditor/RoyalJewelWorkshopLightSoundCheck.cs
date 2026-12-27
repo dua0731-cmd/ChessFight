@@ -53,7 +53,7 @@ namespace ChessFight.PawnRush.Editor
             {
                 int landed;
                 double t0 = 0, began = -1, ended = -1;
-                float gain = 0f, pitch = 0f;
+                float gain = 0f, pitch = 0f, faint = 9f, faintWind = 9f, faintAt = 0f;
                 landed = rides.Landed;
                 Put(V(0f, .1f, 3.5f));
                 FollowEye(beams[k], 0f);
@@ -70,6 +70,13 @@ namespace ChessFight.PawnRush.Editor
                     FollowEye(beams[k], Hips);
                     var now = sound.Gliding;
                     if (now.gain > gain) { gain = now.gain; pitch = now.pitch; }
+                    // the user 12-27: "처음만 슝 나고 안나 탈 때 계속 나야 하는데": at the ear, the gate and the distance in it
+                    if (began > 0 && ended < 0 && Time.timeAsDouble - began > .5 && RideCount("JwLightOut") == 0)   // (from the end ring on it hands over to the sound of getting off)
+                    {
+                        var (ride, wind) = sound.GlideAtEar;
+                        if (ride < faint) { faint = ride; faintAt = beams[k].Way.Nearest(Hips, out _); }
+                        faintWind = Mathf.Min(faintWind, wind);
+                    }
                     yield return null;
                 }
                 driver.SetCommand(default);
@@ -77,6 +84,7 @@ namespace ChessFight.PawnRush.Editor
                 Check("light sounds: " + name, rides.Landed == landed + 1 && RideCount("JwLightIn") == 1 && RideCount("JwLightOut") == 1 && RideCount("JwLightFall") == 0
                       && RideCount("JwMirrorBend") == (k > 0 ? 1 : 0) && RideAt("JwLightIn") - began < .15 && Math.Abs(RideAt("JwLightOut") - ended) < .5 && gain > .55f && sound.Gliding.riders == 0,
                       "carried from " + F((float)(began - t0)) + " to " + F((float)(ended - t0)) + " s; " + RideLine(t0) + "; glide up to " + F(gain) + " at pitch " + F(pitch));
+                Check("light sounds: heard all the way, " + name, faint > .5f && faint < 2f && faintWind > .4f, "at the ear never under " + F(faint) + " of its own (" + F(faintAt) + " m along), its air " + F(faintWind));
                 if (sprint) Check("light sounds: a sprint is higher", pitch > 1.1f, "pitch " + F(pitch));
             }
 
@@ -210,7 +218,7 @@ namespace ChessFight.PawnRush.Editor
                 double t0 = Time.timeAsDouble;
                 w = Wait(3f); while (w.MoveNext()) yield return null;
                 Log("      branch " + k + ": " + RideLine(t0) + ", out " + prisms.Tipped(k) + ", the pawn at " + V3(Hips));
-                lines.Add(string.Join(" ", rideHeard.Select(h => h.name.Substring(2))));
+                lines.Add(string.Join(" ", rideHeard.Where(h => h.name != "JwLightDie").Select(h => h.name.Substring(2))));
                 outs.Add((float)(RideAt("JwLightOut") - RideAt("JwLightIn")));
             }
             Check("light sounds: the prisms' branches alike", lines[0] == lines[1] && lines[0] == "LightIn LightOut" && Mathf.Abs(outs[0] - outs[1]) < .06f,

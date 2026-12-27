@@ -108,6 +108,7 @@ namespace ChessFight.PawnRush
             pond.GetComponent<PawnRushSection>().Describe(RoyalIcePondSection.Id, RoyalIcePondSection.DisplayName,
                 PawnRushSection.SlotKind.Obstacle, RoyalIcePondSection.Entry, RoyalIcePondSection.Exit, 0f, Beats());
             if (Application.isPlaying) content.AddComponent<RoyalIcePondDressing>();   // R1120 step 5 (12-21): the Blender models over the grey box
+            if (Application.isPlaying) content.AddComponent<RoyalIcePondSound>();      // R1120 12-27: the pond's sounds, sign by sign
             content.SetActive(true);   // the movers wake here with their pose on the clock
         }
 

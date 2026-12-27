@@ -186,13 +186,16 @@ namespace ChessFight.RagdollLab
             // it at once and go white (the sheen stroke below is its highlight, a cartoon's).
             var pool = CmProp(CmPuddleMesh(), holy.pool, "Holy puddle", 0.006f);
             pool.spec = 0.05f;
+            pool.onFloor = true;
             var middle = CmProp(CmPuddleMesh(), holy.middle, "Holy puddle middle", 0f);
             middle.spec = 0.05f;
+            middle.onFloor = true;
             Kit.Prop edge = null;
             if (holy.edge is Kit.Palette trim)
             {
                 edge = CmProp(CmPuddleMesh(), trim, "Holy puddle edge", 0f);
                 edge.spec = 0.1f;
+                edge.onFloor = true;
             }
             var haloOut = new Kit.Tile(kit, "Holy halo");
             var haloIn = new Kit.Tile(kit, "Holy halo inner");
@@ -473,9 +476,11 @@ namespace ChessFight.RagdollLab
         /// <summary>A team's pawn crest (Skill Tile Board's pawn shape) lying at <paramref name="at"/>, its head along
         /// <paramref name="along"/>, <paramref name="height"/> tall: <paramref name="fill"/> with an
         /// <paramref name="ink"/> edge, polished if <paramref name="metal"/>.</summary>
-        static void LayCrest(Kit.Tile t, Vector3 at, Vector3 along, float height, Color fill, Color ink, float metal)
+        static void LayCrest(Kit.Tile t, Vector3 at, Vector3 along, float height, Color fill, Color ink, float metal, Vector3? up = null)
         {
-            t.Floor(at, along, new Vector2(height * 0.66f, height));
+            // (R1208: with an up of its own it lies on a slope, the carpet's on a stair or a ramp.)
+            if (up.HasValue) t.Laid(at, along, up.Value, new Vector2(height * 0.66f, height));
+            else t.Floor(at, along, new Vector2(height * 0.66f, height));
             t.shape = 6f;
             t.thick = 0f;
             t.shadow = 0f;

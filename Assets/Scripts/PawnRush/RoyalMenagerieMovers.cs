@@ -926,6 +926,9 @@ namespace ChessFight.PawnRush
         public int Index => index;
         public Does Doing => does;
         public Vector3 RingAt => ringAt;
+        public bool RingElsewhere { get; set; }      // (12-27) its warning is drawn by RoyalMenagerieFx: no flat ring
+        // where the ring is drawn at clock t (moved on as it reared: slid there, not jumped)
+        public Vector3 RingNow(double t) => does == Does.Lock ? Vector3.Lerp(ringFrom, ringAt, T.Ease((float)(t - since) / T.CrocFollowT)) : ringAt;
         public bool OnItsLoop => !live || does == Does.Idle && !leaving;
         // read by CrocodileMotion: its clock, when its present stage began (on that clock)
         public double Clock => ObstacleClock.Now + phase;
@@ -2076,10 +2079,9 @@ namespace ChessFight.PawnRush
             bool tracking = does == Does.Track || does == Does.Wait, locked = does == Does.Lock || does == Does.Bite;
             if (ring != null)
             {
-                bool shown = locked || does == Does.Recover && u < .25f;
+                bool shown = !RingElsewhere && (locked || does == Does.Recover && u < .25f);
                 if (ring.gameObject.activeSelf != shown) ring.gameObject.SetActive(shown);
-                // (moved on as it reared: slid there, not jumped)
-                if (shown) ring.localPosition = (does == Does.Lock ? Vector3.Lerp(ringFrom, ringAt, T.Ease(u / T.CrocFollowT)) : ringAt) + Vector3.up * .03f;
+                if (shown) ring.localPosition = RingNow(time) + Vector3.up * .03f;
                 // red once it stands (12-23: T.CrocWarnT before the jaws shut)
                 bool moving = does == Does.Lock && u < T.CrocFollowT;
                 if (ripple != null) ripple.enabled = moving;

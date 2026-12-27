@@ -112,7 +112,10 @@ namespace ChessFight.BotPlay
             {
                 Waiting = true;
                 input.aim = Vector3.forward;
-                if (u > Stair.LevelFrom - Lift - .02f && u < Stair.LevelTill - .95f && T > s.NextUp && Room(H.FlapX(0), H.FlapTop(0), Stair.HalfW + BodyR))
+                // (whoever has waited longer first: both see the same flap free at the same moment, and one let four newcomers by)
+                s.Ready[pad] = T;
+                bool mine = n == 0 || T - s.Ready[1 - pad] > .1;
+                if (mine && u > Stair.LevelFrom - Lift - .02f && u < Stair.LevelTill - .95f && T > s.NextUp && Room(H.FlapX(0), H.FlapTop(0), Stair.HalfW + BodyR))
                 {
                     s.NextUp = T + .3;
                     s.Line.Leave(this);

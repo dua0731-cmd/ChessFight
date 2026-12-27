@@ -13,8 +13,8 @@ namespace ChessFight.RagdollLab
     /// It reads only what a player can see. It never moves a body itself.</item>
     /// <item>Only the host runs the brains. The clients draw the host's snapshots as for any player, so nothing new goes
     /// on the wire (no protocol change). A new host makes its own brains (the old one's go with it).</item>
-    /// <item>A test feature for now (user 12-20: whether match bots ship is not decided): the links call these only
-    /// while the room's test rules are on (NetworkRuntime.TestRules), the same switch that lets bots into a room.</item>
+    /// <item>In every build (R1201, the user 12-27: "봇 스위치는 켜줘야지"): a released game's bots, in a room a player made,
+    /// play too. Whether a public match takes bots is the session's to say (SteamSession.AllowPublicBots: test builds).</item>
     /// </list>
     /// </summary>
     public static class MatchBotBrains

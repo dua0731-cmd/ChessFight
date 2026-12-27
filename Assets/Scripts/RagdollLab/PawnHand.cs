@@ -102,8 +102,9 @@ namespace ChessFight.RagdollLab
                 // A pawn that has just thrashed free cannot be grabbed straight back.
                 // R664: and a Pawn Rush teammate is never taken hold of (nor reached for).
                 // JY-skill-lab: nor does a ghost (the opposite-coloured bishop) take hold of an enemy.
+                // R1155 (12-28): nor does one that is out of breath take hold of anybody.
                 if (RagdollPawn.ColliderOwner.TryGetValue(col, out var other)
-                    && (other.GrabImmune || owner.PawnRushTeammate(other) || owner.SkillCannotGrab(other))) continue;
+                    && (other.GrabImmune || owner.PawnRushTeammate(other) || owner.SkillCannotGrab(other) || owner.TooTiredFor(other))) continue;
                 // R1006: the first grab wins. A pawn never takes hold of the one holding it - its way out is the
                 // struggle. Only a grip still younger than grabClashWindow at the moment this hand touches is a
                 // clash: both grips bounce off (RagdollPawn.GrabClash).

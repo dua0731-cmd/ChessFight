@@ -42,6 +42,7 @@
 - 깜빡임이 멈추는 일 → `RoyalKitchenFx`가 LateUpdate마다 빛 세기를 다시 넣는다.
 - 깊이로 만든 표면 방향을 ddx/ddy로 구하면 점선 띠가 생긴다(PITFALLS §160) → 이웃 네 점으로.
 - 조명 점검: `Tools/Run-ZoneLightCheck.ps1`, 시계탑 `Run-RoyalClockTower.ps1 -LightWalk`.
+- 야외 맵의 큰 구조물 그림자(동물원 새장, 12-27): 그림자 거리 40 m 밖은 비므로 식으로 그린 한 장을 해의 쿠키로 건다(`RoyalMenagerieLighting.cs`). 손으로 쓴 셰이더에는 `_LIGHT_COOKIES`가 있어야 받는다. 갑자기 어두워지면 값보다 쿠키 셰이더 오류를 먼저 본다.
 - 코드: `<맵>Lighting*.cs`.
 
 ## 4. 온라인에서만 깨지는 것 (R1118, 12-18 빌드 시험)

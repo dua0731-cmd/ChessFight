@@ -43,13 +43,15 @@ namespace ChessFight.PawnRush
             Gap("JW the sieve line's gaps", V(Pits[0].x, -1f, T.LineStart[0].y - T.SieveW * .5f), V(Pits[0].y, YardY + 3f, T.LineStart[0].y + T.SieveW * .5f),
                 "흔들리는 체 사이 틈(0.7 ~ 2.5 m)을 박자 맞춰 뛰어 건넘 — 밑은 깊은 구덩이 데드존");
             ProgressRoute(b);
-            Signs(b);
         }
 
         // ------------------------------------------------------------------ checkpoints
 
         // jewel_workshop_layout.py CHECKPOINTS (CP1, CP3, CP5 moved off the plates); each trigger over the floor it stands on
         // (Cover: a second box; the respawn stays on the checkpoint's point).
+        // The checkpoint each light leads to (its landing is on that one's floor): lights 1 - 3, prisms 1 and 2 (LightRides.Used).
+        public static readonly int[] PastLight = { 4, 6, 9, 10, 11 };
+
         static void Checkpoints(CourseBuilder b)
         {
             CourseBuilder.CheckpointBox(b.Checkpoint(0, V(0f, YardY, 1f), 0f, 10f), Vector3.zero, V(12f, 3f, 2f));                     // the entry
@@ -193,35 +195,7 @@ namespace ChessFight.PawnRush
             };
         }
 
-        // ------------------------------------------------------------------ signs and arrows
-
-        // "N. 장소: 할 일" signs over head height, no collider; each turned to whoever comes to it (yaw 0: read coming from
-        // -z, 90: coming from -x, -90: coming from +x, 180: coming from +z).
-        static void Signs(CourseBuilder b)
-        {
-            var at = b.parent;
-            Look.Sign(at, "왕실 세공실 · 새 왕관의 원석을 자르는 날", V(0f, EntryLid + 1.4f, .6f), 1.3f);
-            Look.Sign(at, "1. 흔들 체: 이웃한 체는 서로 반대로 흔들린다 · 틈이 좁아질 때 건너뛸 것 · 떨어지면 줄 처음부터",
-                      V(1.5f, 3.4f, Heaps[0].z - .2f), .75f);
-            Look.Sign(at, "1. 뽑기 집게: 머리 위로 따라오다 멈춰서 떨어진다\n멈추면 그림자 밖으로 — 뽑히면 구덩이에 버려진다",
-                      V(T.ClawX, 3.6f, Pits[1].z - .8f), .6f);
-            Look.Sign(at, "2. 빛 타기: 보석 앞 금빛 고리에 들어서면 빛을 타고 날아간다 · 탄 채로 A · D 옆으로 · Shift 질주 · 클릭 밀치기 · 빛 밖으로 밀리면 떨어진다",
-                      V(Plate1.x - 4f, 3.6f, YardZ1 - .4f), .75f, 90f);
-            Look.Sign(at, "3. 원석 톱 수레: 돌아오는 수레 앞에 서 있으면 난간 밖으로 밀린다 · 수레 뒤를 따라 건널 것",
-                      V(RowX, SawY + 4f, Land1.z + 1.5f), .75f);
-            Look.Sign(at, "4. 빛 2: 거울에서 꺾여 숫돌 다락으로 · 같은 빛을 탄 상대를 밀어낼 수 있다",
-                      V(Plate2.x + 4.5f, SawY + 3.6f, Plate2.z), .75f, -90f);
-            Look.Sign(at, "5. 숫돌 줄: 숫돌 윗면은 거꾸로 돈다 · 초록 띠 숫돌만 앞으로 · 물에 빠지면 그 줄 처음부터",
-                      V(RowX, GrindY + 4.5f, Row1Z0 - .5f), .75f);
-            Look.Sign(at, "5. 빛 3: 가장 긴 빛 — 광내기 다락으로",
-                      V(Plate3.x + 2f, GrindY + 3.8f, GrindZ1 - .3f), .7f, -90f);
-            // The prisms' signs: two short lines just over head height in front of the crystal, under the frames they lead
-            // to as the game camera sees them (one long line higher up ran across the frames, R1123 12-20 shots).
-            Look.Sign(at, "6. 프리즘: 금빛 고리 셋 중 하나에 서면 그 빛을 타고 선반의 틀로\n한 틀만 버틴다 — 틀리면 기울어 떨어진다 · 불 켜진 틀을 따를 것",
-                      V(Prism1.x, PolishY + 2.2f, Prism1.z - 2.4f), .5f);
-            Look.Sign(at, "7. 프리즘 2: 같은 규칙 — 고리에서 왕관 진열대로\n기울어 꺼진 틀은 피할 것",
-                      V(Prism2.x + 2.4f, ShelfY + 2.2f, Prism2.z), .5f, -90f);
-        }
+        // ------------------------------------------------------------------ arrows (no signs: the user, 12-27, "길 표지판 글 지워주고")
 
         // Gold chevrons on the floor along the way (pictures), pointing on.
         static void TheWay(CourseBuilder b)

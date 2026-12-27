@@ -14,6 +14,7 @@ namespace ChessFight.BotPlay
         const float KeyPace = 3f;                     // m/s along the strip that it counts on
         const float KeyWaitOn = .36f;                 // m before a keyboard's front that it waits: the middle of the strip
         const int KeyNotes = 16;
+        const double KeysIdle = 1.0;                  // s without a piece before the organ: it walks up to it by itself
         long keyNote = -1;
         int keyBoard = -1, keySeat = -1;
 
@@ -44,6 +45,12 @@ namespace ChessFight.BotPlay
             return riding ? b : b + 1;
         }
 
+        // The floor before the organ and beside it: from the wax chute's foot to the nave's wall, between its two low walls (they are the
+        // builder's: RoyalChapelBuilder.Nave).
+        static bool Forecourt(double right, double on, float feet) =>
+            feet > RC.NaveY - .5 && feet < RC.KeyLow + .8 && right > -20.5 && right < RC.OrganHalf && on > RC.OrganX - RC.CourtX1
+            && on < (right < -RC.OrganHalf - RC.LedgeWalk ? RC.OrganX - RC.PitX1 : .05);
+
         // True: nothing else steers now.
         bool OnKeys(ref PawnInput input, double T, ref bool jumped)
         {
@@ -53,6 +60,9 @@ namespace ChessFight.BotPlay
             float feet = p.y - course.Book.Stand;
             RC.OrganFrame.From(p.x, p.z, out double right, out double on);
             int board = KeyBoardAt(right, on, feet, out bool riding);
+            // (Come down half a metre short of there, or run beside the case from somebody, one stood for 20 s: the pieces near all begin
+            // on the keys, so it took the place for a quay. One bot in forty, 12-28.)
+            if (board < 0 && (device == Device.Keys || clip == null && idleSince >= 0 && T - idleSince > KeysIdle) && Forecourt(right, on, feet)) board = 0;
             if (board < 0 || board == RC.KeyboardCount && course.BeforeTrumpets(new Vector3(p.x, feet, p.z)))
             {
                 if (device != Device.Keys) return false;
@@ -96,6 +106,12 @@ namespace ChessFight.BotPlay
                 double keeps = Math.Max(middle - .3, Math.Min(middle + .3, right));
                 StandBy(ref input, Organ(keeps, RC.KeyOn(board) + .45, hips.y), KeysAhead, WayMap.RunTop, .12f);
                 input.aim = KeysAhead;
+                return true;
+            }
+            if (board == 0 && right < -RC.OrganHalf - RC.LedgeWalk + .4 && on > -.9)
+            {
+                // beside the case: round its south cheek first
+                GoTo(ref input, Organ(right, -1.6, hips.y), WayMap.SprintTop);
                 return true;
             }
             // on the strip (or the floor) before a keyboard: to the key that is down next that it gets to

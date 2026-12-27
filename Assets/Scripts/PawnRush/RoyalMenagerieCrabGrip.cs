@@ -250,8 +250,10 @@ namespace ChessFight.PawnRush
         // neck is 0.555 .. 0.577 over it) and the crab stood still in the world until StandT after the jaws let go, StepAhead
         // before its file, so it backs away from round their neck. Never nearer than EdgeIn to the beach's inner edge (8.8 m
         // down to the paddock; the file's inner end is out over it): the crab stops up to AlongMost short of its file's place
-        // (its neighbour's legs are 1.1 m off) and turns up to YawMost out. And Girth clear of the rock piles.
-        public const float SetH = .585f, StandT = .25f, StepAhead = .25f, EdgeIn = .45f, AlongMost = 1f, YawMost = 50f, Girth = .35f;
+        // (its neighbour's legs are 1.1 m off, its own turned in by then) and turns up to YawMost out. And Girth clear of the
+        // dens' rocks. (12-27, the file 0.5 m further in: AlongMost 1 -> 1.1 m, YawMost 50 -> 65 deg, or the innermost set some down
+        // over the edge.)
+        public const float SetH = .585f, StandT = .25f, StepAhead = .25f, EdgeIn = .45f, AlongMost = 1.1f, YawMost = 65f, Girth = .35f;
         const float BackT = 2.6f, CutT = 1.5f, StopLag = .22f, RockHalfDeg = 1.5f;
         // How a pawn stands under its neck (m): its sole, its foot's rim; kept SoleOver the sand in the lowest stroke by
         // holding the arm up to LiftMost degrees higher.

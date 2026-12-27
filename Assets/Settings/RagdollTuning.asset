@@ -96,10 +96,10 @@ MonoBehaviour:
     anchorDamperRatio: 0.21
     overspeedClamp: 1.1
     struggleByForce: 1
-    struggleGripForce: 1700
+    struggleGripForce: 1200
     struggleThrowMost: 140
     struggleWindUp: 0.15
-    struggleFastest: 3
+    struggleFastest: 2
     struggleEscapePushMax: 5
     struggleTaps: 24
     struggleCrowd: 0.5
@@ -112,7 +112,7 @@ MonoBehaviour:
     struggleRushBonus: 1.5
     struggleAwayBonus: 1.25
     struggleJumpBonus: 1.15
-    struggleStamina: 0.06
+    struggleStamina: 0
     struggleSwing: 95
     struggleShake: 35
     struggleArmMultiplier: 8

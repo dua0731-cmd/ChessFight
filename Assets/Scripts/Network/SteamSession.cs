@@ -470,6 +470,9 @@ namespace ChessFight.Network
         // v120 (2026-12-27, R1203): the grand stair hall in its own picture (R1197) and the queen's reception made one, with
         //      no railing on the way: what the course eagle's planner reads of the hall changed. No packet changed.
         // v121 (2026-12-27): main's v118 and develop's v120 joined. Nothing else changed, but neither side's builds have both.
+        // v119 on main (R1209, 2026-12-27), not the same: the carriage yard's start gate opens and its carriages set off on the match's start, not 3 s
+        //      after it (nothing on the wire changes; each PC works the gate out by itself): a v118 PC would see it shut while
+        //      the host's pawns run through.
         public const string Protocol = "chessfight.dua0731.network.v121";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).

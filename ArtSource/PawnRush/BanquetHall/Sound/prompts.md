@@ -48,3 +48,14 @@ Effects (1.5 s, loop off) from this prompt and sent the one they liked (their do
 | kind | file | seconds asked | picked | game length (s) | volume in code | prompt |
 |---|---|---|---|---|---|---|
 | timpani | `BhTimpani` | 1.5 | the user's | 1.094 | 0.852 | A single hard stroke on a large orchestral timpani kettledrum with a felt mallet: a deep round resonant boom with a punchy attack and a short springy drumhead rebound, warm and a little playful, about 1.2 seconds of natural decay, close and dry, no reverb tail, single hit only, no drum roll, no other instruments, no voice |
+
+R1205 (12-27, user "초콜릿 오르는 사운드로 전용 사운드로 만들어줘"): the climb of the fountain's bowl and tiers, a loop. Same flow, 4 s,
+`loop: true`, prompt_influence 0.45, 4 takes a prompt = `raw/choco_climb_<n>.mp3`; baked by `bake_choco_climb.py`. By the numbers:
+takes 1 - 8 thin clicks over 3 kHz, 9 - 12 faint and uneven, 13 - 16 with body. Used: 14 with 13 under it (-3 dB). Volume in code 0.558.
+
+| takes | model | prompt |
+|---|---|---|
+| 1 - 4 | v2 | Small hands climbing quickly up a wall of thick melted chocolate: continuous sticky wet squelches as each hand presses in and pulls out, about four per second with no gaps, gooey and viscous, even rhythm, close-mic, dry, seamless loop, no music, no voice |
+| 5 - 8 | v2 | Continuous quick hand-over-hand climbing through thick syrupy chocolate: soft plump gooey slaps and sticky suction pops, about four per second with no gaps, a little chocolate sliding and dripping between them, playful, close-mic, dry, seamless loop, no music, no voice |
+| 9 - 12 | v3 | Deep gooey squelching, hands plunging into thick warm chocolate pudding and pulling out again and again at a quick steady pace, full-bodied low wet squish and sticky suck, constant loudness, continuous, close and dry, no clicks, no music, no voice |
+| 13 - 16 (used) | v2 | Fast walking through deep thick mud, heavy wet sticky squelches one after another without pause, low plump and gooey, steady rhythm, close and dry, loud and full, no music, no voice |

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using ChessFight.Gameplay;
 using ChessFight.Network;
 using UnityEngine;
 
@@ -106,7 +107,10 @@ namespace ChessFight.PawnRush
 
         void Start()
         {
-            if (bars != null) lastYaw = Yaw;
+            if (bars == null) return;
+            lastYaw = Yaw;
+            // R1210: who holds a bar turns with it (added here: the capstans saved in the sections' prefabs have none).
+            if (!bars.TryGetComponent<TurnsHolder>(out _)) bars.gameObject.AddComponent<TurnsHolder>();
         }
 
         // The bars' angle (16 bits of a turn): the host's capstan drawn on every other PC.

@@ -145,7 +145,8 @@ namespace ChessFight.RagdollLab
 
             // (R1034, skill priority §4-5: floored by a skill in this very step, it makes this one step more - its own hit of
             // the same moment lands - and is cut in the next: StruckThisStep4.)
-            if (planPhase != PlanPhase.None && ((State == PawnState.Ragdoll && !StruckThisStep4) || Floating))
+            // R1208: a strongman stays one through a dive and a fall (KeepsThroughFall4).
+            if (planPhase != PlanPhase.None && ((State == PawnState.Ragdoll && !StruckThisStep4 && !KeepsThroughFall4) || Floating))
             {
                 // A new skill floored (or in the water) mid-way: it ends here; one already spent runs its cooldown.
                 Log($"{DisplayName}: {PawnRushSkillBook.Name(activeSkill)} 끊김 ({(Floating ? "물" : "넘어짐")})");

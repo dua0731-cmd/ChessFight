@@ -8,7 +8,7 @@ namespace ChessFight.Network
 {
     // R1193: turns speech into words on this PC, for the bubbles (nothing is sent anywhere). The recogniser is SenseVoiceSmall
     // (FunASR, int8) run by sherpa-onnx 2.0.4 (Apache 2.0). Its four files (Files) lie in StreamingAssets/Speech of a finished
-    // build and are not in the repository (240 MB): without them the game is as it is and the bubbles show "…".
+    // build (Tools/Get-SpeechFiles.ps1 fetches them) and are not in the repository (260 MB): without them the bubbles show "…".
     //
     // Loaded by hand from their full path, because Windows has an older onnxruntime.dll of its own that a plain DllImport may
     // find first. All of it belongs to one thread (SpeechToText's).

@@ -262,5 +262,17 @@
   "mean": "#F0BDA6",
   "sheet": "#F5E1CC",
   "source": "RM_T1 swatch 7 (tile)"
+ },
+ "RM_Straw": {
+  "tile": 1.0,
+  "metallic": 0.0,
+  "smoothness": 0.16269469261169434,
+  "size": 1024,
+  "kind": "hay",
+  "cutout": false,
+  "view": 1.0,
+  "mean": "#DBAE68",
+  "sheet": "#FBBE48",
+  "source": "drawn straw, sheet RM_A04's colours"
  }
 }

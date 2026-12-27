@@ -1,3 +1,4 @@
+using ChessFight.Game;
 using ChessFight.Network;
 using ChessFight.VFX;
 using UnityEngine;
@@ -15,7 +16,8 @@ namespace ChessFight.RagdollLab
     // Fight VFX shaders (SwordChargeLook), with no ring or disc of light on the floor and nothing white - the first try's
     // rings at the feet, its rings running out over the floor and its big white-gold stars are gone:
     //   charging   streaks of light are drawn in from all round into the blade, which lights up from the guard to the
-    //              point as the levels come; from level 1 embers drift up off it, at level 2 sparks crackle off it and
+    //              point as the levels come (the colour on the blade itself since 12-27, SwordChargeLook.BladeFill);
+    //              from level 1 embers drift up off it, at level 2 sparks crackle off it and
     //              streaks of light rise round the fighter;
     //   a level    a glint at the blade's point and a spray of sparks off it (level 2: a rush of rising streaks too);
     //   the cut    the blade sweeps a wide band of light past its point, sparks flung off the point the way it goes, and
@@ -26,8 +28,7 @@ namespace ChessFight.RagdollLab
     //              and a ragged blast of light and dust runs out with light rising round him; the bishop's wave runs along
     //              the floor as a band of light lying on it, bending onto its diagonal, sparks flying off its head;
     //   a hit      a glint where the blow lands and sparks thrown on the way it goes (level 2: dust at the feet hit).
-    // The colours are the pieces', saturated so the bloom keeps them (gold, ember, amber; the bishop's steel blue, not his
-    // silver: nothing white), the other side's red online as R534 draws the F and E skills. The ink kit is only the runner
+    // The colours are those the pieces' own F and E skills are drawn in (since 12-27: PieceLight), the other side's red online as R534 draws the F and E skills. The ink kit is only the runner
     // (its Run steps every part once a frame) and its root holds the parts; it draws nothing of its own here. Classic makes
     // none of it. Filmed with Tools/Run-SwordChargeFilm.ps1; not seen in Unity by the user yet.
     public sealed partial class SwordFightPawn
@@ -158,8 +159,9 @@ namespace ChessFight.RagdollLab
             if (show) ChargeShow();
         }
 
-        /// <summary>The charging blade's colour over its own (LateUpdate, after the sword's colours are set): R1114 a warming
-        /// of the steel toward the piece's light only, never white - the light itself is the blade's VFX line (ChargeShow).</summary>
+        /// <summary>The plain box sword's colour as it charges (LateUpdate, after the sword's colours are set), where a piece has no
+        /// model. A model is not tinted: its blade fills with the colour (ChargeShow, 12-27), and a tint over the whole of it,
+        /// hilt too, would hide how far it has.</summary>
         void ChargeGlow()
         {
             ChargeLight(out var glow, out var core);
@@ -167,26 +169,28 @@ namespace ChessFight.RagdollLab
             Color c = Color.Lerp(Look.Ldr(glow), Look.Ldr(core), glowLevel >= 2 ? pulse : .35f);
             float k = glowLevel >= 2 ? .45f : glowLevel == 1 ? .3f : .15f;
             bladeMaterial.color = Color.Lerp(bladeMaterial.color, c, k);
-            if (modelMaterial != null) modelMaterial.color = Color.Lerp(modelMaterial.color, c, k * .8f);
         }
 
         // ---------------------------------------------------------------- R1114: the colours
 
-        /// <summary>A piece's charge light (the glow, and the hot core inside it), saturated so the bloom keeps the colour
-        /// (a core near white in every channel goes white under the tonemapper): the king's gold, the queen's bright gold,
-        /// the rook's ember, the knight's amber, the pawn's warm steel - and the bishop's steel blue (his silver would read
-        /// as white).</summary>
+        /// <summary>A piece's charge light (the glow, and the hot core inside it) in the piece's own colour of its F and E skills
+        /// (user 12-27: "각 기물 전용 색으로 해서", "스킬 고유색으로 해줘야지"): the table its skills and cards read
+        /// (SwordFightSkillFx.CardColors: the king's antique gold, the queen's brighter gold, the rook's beige, the bishop's
+        /// silver; the pawn, with no skill, the rook's), and for the knight, whose skills left that table's silver, the deep amber of
+        /// his effects (R213, M_Knight_KickStar). The core is short of the table's light colour: that is near white, and a blade is a
+        /// wide thing to light.</summary>
         static void PieceLight(PieceKind piece, out Color glow, out Color core)
         {
-            switch (piece)
+            if (piece == PieceKind.Knight)
             {
-                case PieceKind.King: glow = new Color(1f, .5f, .07f); core = new Color(1f, .72f, .26f); break;
-                case PieceKind.Queen: glow = new Color(1f, .64f, .12f); core = new Color(1f, .8f, .36f); break;
-                case PieceKind.Rook: glow = new Color(1f, .27f, .04f); core = new Color(1f, .52f, .16f); break;
-                case PieceKind.Bishop: glow = new Color(.14f, .4f, 1f); core = new Color(.34f, .64f, 1f); break;
-                case PieceKind.Knight: glow = new Color(1f, .4f, .08f); core = new Color(1f, .62f, .26f); break;
-                default: glow = new Color(.95f, .5f, .14f); core = new Color(1f, .7f, .32f); break;
+                // A material's HDR numbers are linear; a property block's SetColor and a particle's colour take sRGB.
+                glow = new Color(.478f, .243f, .063f).gamma;
+                core = new Color(1f, .62f, .3f).gamma;
+                return;
             }
+            var own = SwordFightSkillFx.CardColors(piece);
+            glow = own.main;
+            core = Color.Lerp(own.main, own.light, .55f);
         }
 
         /// <summary>The light of this fighter's charge as this screen draws it: R534's rule - the other side's red online
@@ -279,11 +283,11 @@ namespace ChessFight.RagdollLab
         }
 
         /// <summary>Cracks run out from <paramref name="at"/> (the floor) to <paramref name="reach"/>: molten in the piece's
-        /// glow for a moment, then cooling fast to dark scorched lines, gone in 1.5 s.</summary>
+        /// glow for a moment, then cooling fast to dark scorched lines that fade slowly away.</summary>
         void Crack(Vector3 at, float reach, Color glow)
         {
             if (!Look.Ready()) return;
-            const float Grow = .1f, Cool = .4f, Life = 1.5f, FadeOut = .5f;
+            const float Grow = .1f, Cool = .4f, Life = 1.35f, FadeOut = .9f;
             var p = Look.MakeCrack(ChargeKit().root, at, reach, glow * 1.7f, glow * .8f);
             Look.DrawCrack(p, reach, 0f, Grow, Cool, Life, FadeOut);
             var fx = ChargeKit().Run(Life, (x, d) => { Look.DrawCrack(p, reach, x.age, Grow, Cool, Life, FadeOut); return true; });
@@ -297,21 +301,31 @@ namespace ChessFight.RagdollLab
         {
             if (!Look.Ready()) return;
             var kit = ChargeKit();
-            var furrow = new Look.Furrow(kit.root, width, .35f, .45f, .5f);
+            var furrow = new Look.Furrow(kit.root, width, .3f, .18f, .6f);
             var line = new Look.FloorBand(kit.root, .22f, width * .3f);
             furrow.Add(from, 0f);
             line.Add(from, 0f);
             Color hot = Color.Lerp(glow, core, .6f), char_ = Char(glow);
+            float ran = 0f, ranAt = 0f;
             var fx = kit.Run(seconds + 1.2f, (x, d) =>
             {
-                if (x.age <= seconds + Kit.F)
+                if (ran < 1f)
                 {
-                    Vector3 at = Vector3.Lerp(from, to, Kit.EaseOut(x.age / seconds));
-                    furrow.Add(at, x.age);
-                    line.Add(at, x.age);
+                    // Every few centimetres, not once a frame: its ends come to points.
+                    float now = Kit.EaseOut(x.age / seconds);
+                    int steps = Mathf.Clamp(Mathf.CeilToInt((now - ran) * Vector3.Distance(from, to) / .1f), 1, 60);
+                    for (int i = 1; i <= steps; i++)
+                    {
+                        Vector3 at = Vector3.Lerp(from, to, Mathf.Lerp(ran, now, i / (float)steps));
+                        float when = Mathf.Lerp(ranAt, x.age, i / (float)steps);
+                        furrow.Add(at, when);
+                        line.Add(at, when);
+                    }
+                    ran = now;
+                    ranAt = x.age;
                 }
                 bool lit = line.Draw(x.age, glow, hot, light);
-                bool burnt = furrow.Draw(x.age, glow, char_, light * 1.6f);
+                bool burnt = furrow.Draw(x.age, glow, char_, light * .5f);
                 return lit || burnt || x.age <= seconds;
             });
             Ends(fx, () =>
@@ -321,15 +335,32 @@ namespace ChessFight.RagdollLab
             });
         }
 
-        /// <summary>The char of a furrow burnt in this colour: near black with a breath of its hue (alpha = how dark).</summary>
-        static Color Char(Color glow) => new Color(.03f + .03f * glow.r, .02f + .03f * glow.g, .02f + .04f * glow.b, .82f);
+        /// <summary>The char of a furrow burnt in this colour: near black with a breath of its hue (alpha = how dark: a
+        /// singe the wood shows through, not black paint).</summary>
+        static Color Char(Color glow) => new Color(.03f + .03f * glow.r, .02f + .03f * glow.g, .02f + .04f * glow.b, .5f);
 
         // ---------------------------------------------------------------- R1114: charging
 
+        /// <summary>The point of the sword as drawn: a model can reach well past the cut's own line (<see cref="BladeTip"/>; the king's
+        /// by half a metre), where the charge's glint and sparks came out of the middle of its blade.</summary>
+        Vector3 DrawnTip
+        {
+            get
+            {
+                var shape = swordModel != null ? swordModel.GetComponentInChildren<MeshFilter>() : null;
+                if (shape == null || shape.sharedMesh == null) return sword.position + sword.forward * .88f;   // BladeTip, as drawn
+                // The knight's blade curves off its straight line (KukriBend, whose side is +X on the imported mesh).
+                float aside = Pawn.Piece == PieceKind.Knight ? -KukriBend[KukriBend.Length - 1] : 0f;
+                return shape.transform.TransformPoint(new Vector3(aside, shape.sharedMesh.bounds.max.y, 0f));
+            }
+        }
+
         /// <summary>The charge shown while it lasts (from its first moment, or the match text's): streaks of light drawn in
-        /// from all round into the blade, the blade lit from the guard toward the point (more of it and brighter with each
-        /// level), embers drifting up off it from level 1, sparks crackling off it and streaks of light rising round the
-        /// fighter at level 2. All of it goes out as the charge does, the particles in the air dying away.</summary>
+        /// from all round into the blade, the blade itself filling with colour from the guard to the point (half at level 1,
+        /// all of it at level 2), embers drifting up off it from level 1, sparks crackling off it and streaks of light rising round the
+        /// fighter at level 2. Let go, the streaks stop and the blade carries its colour through the cut, then cools: its light
+        /// first, the steel coming back under it, the last embers drifting off it (12-28: it went out in one frame as the cut
+        /// began). A charge broken off only goes out quickly. The particles in the air die away.</summary>
         void ChargeShow()
         {
             var kit = ChargeKit();
@@ -360,19 +391,47 @@ namespace ChessFight.RagdollLab
             Look.ConeShape(aura, 0f, .5f, 0f);
             foreach (var ps in new[] { motes, embers, crackle, aura }) Look.Start(ps);
 
-            LineRenderer line = null;
-            var lineBlock = new MaterialPropertyBlock();
-            float fill = 0f;
+            var bladeFill = new Look.BladeFill();
+            float fill = 0f, full = 0f, flash = 0f;
+            int seen = 0;
+            float letGoAt = -1f, carried = 0f, coolFor = .12f;
             var fx = kit.Run(SwordReworkNow.Tune.ChargeHold + 2f, (x, d) =>
             {
-                if (this == null || Pawn == null || glowLevel < 0 || !Alive || show != chargeShows) return false;
+                if (this == null || Pawn == null || !Alive || show != chargeShows) return false;
+                if (glowLevel < 0)
+                {
+                    if (letGoAt < 0f)
+                    {
+                        letGoAt = x.age;
+                        if (ChargeSweeping) { carried = ChargedStyle(Pawn.Piece).Active; coolFor = .45f; flash = .7f; }
+                        Look.Linger(motes);
+                        Look.Linger(crackle);
+                        Look.Linger(aura);
+                        motes = crackle = aura = null;
+                    }
+                    float cooled = (x.age - letGoAt - carried) / coolFor;
+                    if (cooled >= 1f) return false;
+                    float warm = 1f - Mathf.Clamp01(cooled);
+                    bool held = SwordBody != null && WeaponVisible && !SwordAway;
+                    if (held)
+                    {
+                        Vector3 from = BladeRoot, to = DrawnTip - from;
+                        embers.transform.SetPositionAndRotation(from + to * .5f, to.sqrMagnitude > 1e-4f ? Quaternion.LookRotation(to) : Quaternion.identity);
+                    }
+                    Look.Rate(embers, held && carried > 0f ? 26f * warm : 0f);
+                    flash = Mathf.MoveTowards(flash, 0f, d / .28f);
+                    ChargeLight(out var dying, out var last);
+                    bladeFill.Draw(sword, held ? swordModel : null, SwordSkins.BladeStart(Pawn.Piece, modelSkin), fill, 0f, full * warm,
+                        flash * flash, warm * warm, Mathf.SmoothStep(0f, 1f, warm), dying, Color.Lerp(dying, last, warm));
+                    return true;
+                }
                 int level = glowLevel;
                 ChargeLight(out var glow, out var core);
                 float pulse = .5f + .5f * Mathf.Sin(x.age * (level >= 2 ? 26f : 12f));
                 float open = Mathf.Clamp01(x.age / .18f);
                 bool blade = SwordBody != null && WeaponVisible && !SwordAway;
                 Vector3 hand = Pawn.bodies[(int)BodyId.HandR].position;
-                Vector3 guard = blade ? BladeRoot : hand, point = blade ? BladeTip : hand + Vector3.up * .8f;
+                Vector3 guard = blade ? BladeRoot : hand, point = blade ? DrawnTip : hand + Vector3.up * .8f;
                 Vector3 along = point - guard;
                 Quaternion bladeTurn = along.sqrMagnitude > 1e-4f ? Quaternion.LookRotation(along) : Quaternion.identity;
 
@@ -390,33 +449,24 @@ namespace ChessFight.RagdollLab
                 aura.transform.SetPositionAndRotation(FeetOf(Pawn) + Vector3.up * .05f, Quaternion.Euler(-90f, 0f, 0f));
                 Look.Rate(aura, level >= 2 ? 22f : level == 1 ? 5f : 0f);
 
-                // The blade: lit from the guard as far as the level has run.
-                float want = level >= 2 ? 1f : level == 1 ? .72f : .38f;
-                fill = Mathf.MoveTowards(fill, want, d * 2.2f);
-                if (blade && line == null) line = Look.MakeBladeLine(kit.root);
-                if (line != null)
-                {
-                    line.enabled = blade;
-                    if (blade)
-                    {
-                        line.SetPosition(0, guard);
-                        line.SetPosition(1, point);
-                        line.widthMultiplier = level >= 2 ? .2f : level == 1 ? .17f : .14f;
-                        lineBlock.SetColor(Look.ColorId, glow * 1.2f);
-                        lineBlock.SetColor(Look.CoreColorId, core);
-                        lineBlock.SetFloat(Look.FillId, fill);
-                        lineBlock.SetFloat(Look.FrontId, Mathf.Abs(fill - want) > .01f ? 1f : .35f + .25f * pulse);
-                        float flicker = level >= 2 && ((int)(x.age / Kit.F) & 4) != 0 ? .8f : 1f;
-                        lineBlock.SetFloat(Look.IntensityId, (level >= 2 ? 2.4f : level == 1 ? 1.8f : 1.25f) * (.85f + .15f * pulse) * flicker);
-                        lineBlock.SetFloat(Look.FadeId, open);
-                        line.SetPropertyBlock(lineBlock);
-                    }
-                }
+                // The blade takes the colour from the guard up, in step with the charge: half of it at level 1, all of it at
+                // level 2 (the levels are the host's moments: it never runs past the one reached).
+                var tune = SwordReworkNow.Tune;
+                float want = level >= 2 ? 1f
+                    : level == 1 ? Mathf.Lerp(.5f, .97f, Mathf.InverseLerp(tune.Charge1, tune.Charge2, x.age))
+                    : .5f * Mathf.Clamp01(x.age / Mathf.Max(.01f, tune.Charge1));
+                fill = Mathf.MoveTowards(fill, want, d * 5f);
+                // It flares as a level is reached, and once full the waves of light run up it.
+                if (level > seen) { seen = level; flash = 1f; }
+                flash = Mathf.MoveTowards(flash, 0f, d / .28f);
+                full = Mathf.MoveTowards(full, level >= 2 ? 1f : 0f, d * 6f);
+                bladeFill.Draw(sword, blade ? swordModel : null, SwordSkins.BladeStart(Pawn.Piece, modelSkin), fill,
+                    fill < 1f ? 1f : 0f, full, flash * flash, level >= 2 ? 1f + .12f * pulse : 1f, open, glow, core);
                 return true;
             });
             Ends(fx, () =>
             {
-                if (line != null) Destroy(line.gameObject);
+                bladeFill.Destroy();
                 Look.Linger(motes);
                 Look.Linger(embers);
                 Look.Linger(crackle);
@@ -433,7 +483,7 @@ namespace ChessFight.RagdollLab
             {
                 var kit = ChargeKit();
                 ChargeLight(out var glow, out var core);
-                Vector3 tip = SwordBody != null ? BladeTip : hand;
+                Vector3 tip = SwordBody != null ? DrawnTip : hand;
                 GlintAt(tip, level >= 2 ? .75f : .5f, level >= 2 ? 3.4f : 2.8f, level >= 2 ? .3f : .22f, Color.Lerp(glow, core, .5f));
                 var sparks = Sparks(glow, core);
                 if (level >= 2) sparks.speed = new Vector2(3.2f, 6.4f);
@@ -460,7 +510,7 @@ namespace ChessFight.RagdollLab
                 // Its whole pass, and the time a seen fighter's blade takes to show it (snapshots run behind the moment).
                 chargeSweepUntil = Time.time + ChargedStyle(Pawn.Piece).Active + .25f;
                 ChargeLight(out var glow, out var core);
-                if (SwordBody != null) GlintAt(BladeTip, level >= 2 ? .7f : .5f, 3f, .18f, Color.Lerp(glow, core, .5f));
+                if (SwordBody != null) GlintAt(DrawnTip, level >= 2 ? .7f : .5f, 3f, .18f, Color.Lerp(glow, core, .5f));
                 SweepCut(level, Pawn.Piece);
                 switch (Pawn.Piece)
                 {
@@ -476,48 +526,69 @@ namespace ChessFight.RagdollLab
                 SwordFightSkillSfx.Heard(feet, SwordFightSkillSfx.Viewer(Pawn)));
         }
 
+        /// <summary>One charged cut's band of light and the sparks off its point, laid down from the sword as drawn
+        /// (<see cref="ChargedSweepFrame"/>).</summary>
+        sealed class CutSweep
+        {
+            public Look.Sweep band;
+            public ParticleSystem edge;
+            public Color glow, hot;
+            public float light, began, record, perMetre, carry;
+            public Vector3 lastTip;
+            public bool primed, over;
+        }
+        CutSweep cutSweep;
+
         /// <summary>The band of light the charged blade sweeps through its pass (its charged style's active time), wider and
-        /// brighter at level 2, sparks flung off the point on the way it goes. The knight's goes round him: kept short, a
+        /// brighter at level 2, sparks shed off the point on the way it goes. The knight's goes round him: kept short, a
         /// comet chasing his blade, never a ring closed round him.</summary>
         void SweepCut(int level, PieceKind piece)
         {
             var kit = ChargeKit();
             ChargeLight(out var glow, out var core);
             bool spin = piece == PieceKind.Knight;
-            float life = spin ? (level >= 2 ? .1f : .085f) : level >= 2 ? .34f : .28f;
-            float record = ChargedStyle(piece).Active + .1f, light = level >= 2 ? 1.5f : 1.2f;
-            // Most of it along the outer blade, a little past the point: a crisp crescent, not a sheet.
-            var sweep = new Look.Sweep(kit.root, life, level >= 2 ? .58f : .46f, level >= 2 ? .3f : .22f);
-            Color hot = Color.Lerp(glow, core, .6f);
+            float life = spin ? (level >= 2 ? .16f : .13f) : level >= 2 ? .36f : .3f;
             var edgeLook = Sparks(glow, core);
-            edgeLook.speed = new Vector2(.3f, 1.4f);
-            edgeLook.life = new Vector2(.22f, .45f);
-            // Some of the point's speed: the knight's spin flings them on as streaks, short of the far side of the board.
-            edgeLook.inherit = spin ? .45f : .5f;
-            edgeLook.drag = 1.6f;
+            edgeLook.life = new Vector2(.18f, .5f);
+            edgeLook.drag = 2.6f;
             edgeLook.max = 120;
-            var edge = Look.MakeSpray(kit.root, "edge sparks", edgeLook);
-            Look.BallShape(edge, .06f, 1f);
-            if (SwordBody != null) edge.transform.position = BladeTip;
-            Look.Start(edge);
-            Look.RateOverDistance(edge, spin ? (level >= 2 ? 22f : 15f) : level >= 2 ? 16f : 10f);
-            bool edgeOn = true;
-            var fx = kit.Run(record + life + .1f, (x, d) =>
+            var cut = new CutSweep
             {
-                bool blade = this != null && Pawn != null && Alive && SwordBody != null && WeaponVisible && !SwordAway;
-                if (x.age <= record && blade)
-                {
-                    sweep.Add(BladeRoot, BladeTip, x.age);
-                    if (edge != null) edge.transform.position = BladeTip;
-                }
-                else if (edgeOn) { edgeOn = false; Look.Linger(edge); }
-                return sweep.Draw(x.age, glow, hot, light) || x.age <= record;
-            });
+                // Most of it along the outer blade, a little past the point: a crisp crescent, not a sheet.
+                band = new Look.Sweep(kit.root, life, level >= 2 ? .58f : .46f, level >= 2 ? .2f : .15f),
+                edge = Look.MakeSpray(kit.root, "edge sparks", edgeLook),
+                glow = glow, hot = Color.Lerp(glow, core, .6f), light = level >= 2 ? 1.6f : 1.3f,
+                began = Time.time, record = ChargedStyle(piece).Active + .1f,
+                perMetre = spin ? (level >= 2 ? 11f : 7f) : level >= 2 ? 14f : 9f,
+            };
+            Look.Start(cut.edge);
+            cutSweep = cut;
+            var fx = kit.Run(cut.record + life + .2f, (x, d) => !cut.over);
             Ends(fx, () =>
             {
-                sweep.Destroy();
-                if (edgeOn) Look.Linger(edge);
+                cut.over = true;
+                cut.band.Destroy();
+                Look.Linger(cut.edge);
+                if (cutSweep == cut) cutSweep = null;
             });
+        }
+
+        /// <summary>SwordSlashTrail's LateUpdate, once the sword is drawn in the drawn hand (12-28: the band went by the sword's
+        /// physics body before - fifty steps a second, beside the drawn blade, and half way up the king's).</summary>
+        internal void ChargedSweepFrame()
+        {
+            var cut = cutSweep;
+            if (cut == null || cut.over) return;
+            float now = Time.time;
+            if (now - cut.began <= cut.record && Alive && SwordBody != null && WeaponVisible && !SwordAway)
+            {
+                Vector3 grip = sword.position, tip = DrawnTip;
+                cut.band.Add(grip, tip, now);
+                if (cut.primed) Look.Shed(cut.edge, grip, cut.lastTip, tip, cut.perMetre, ref cut.carry);
+                cut.lastTip = tip;
+                cut.primed = true;
+            }
+            if (!cut.band.Draw(now, cut.glow, cut.hot, cut.light) && now - cut.began > cut.record) cut.over = true;
         }
 
         /// <summary>The rook's 파쇄검: where the chop meets the floor it cracks open (chips, embers, a glint); a line of light
@@ -533,7 +604,7 @@ namespace ChessFight.RagdollLab
                 Look.Chips(kit.root, first, level >= 2 ? 22 : 15, level >= 2 ? 6.5f : 5f, 2.4f);
                 Look.Embers(kit.root, first, level >= 2 ? 16 : 10, 5f, glow, core, 2.6f);
                 GlintAt(first + Vector3.up * .25f, level >= 2 ? .8f : .6f, 3f, .2f, Color.Lerp(glow, core, .4f));
-                BurnRun(first, end, .14f, level >= 2 ? .8f : .65f, level >= 2 ? 1.9f : 1.6f, glow, core);
+                BurnRun(first, end, .14f, level >= 2 ? .7f : .58f, level >= 2 ? 1.5f : 1.3f, glow, core);
                 for (int i = 1; i <= 2; i++)
                 {
                     Vector3 p = Ground(Vector3.Lerp(first, end, i / 2f));
@@ -589,7 +660,8 @@ namespace ChessFight.RagdollLab
             var fx = kit.Run(c.duration + .05f, (x, d) =>
             {
                 if (go == null) return false;
-                go.transform.localScale = Vector3.one * Mathf.Lerp(.3f, 1f, Kit.EaseOut(x.age / .26f));
+                // Out to its reach, then still drifting on a touch as it fades: it stopped dead there.
+                go.transform.localScale = Vector3.one * (Mathf.Lerp(.3f, 1f, Kit.EaseOut(x.age / .26f)) + .1f * Mathf.Clamp01((x.age - .12f) / .43f));
                 return true;
             });
             Ends(fx, go);
@@ -666,8 +738,8 @@ namespace ChessFight.RagdollLab
         {
             var kit = ChargeKit();
             ChargeLight(out var glow, out var core);
-            float light = level >= 2 ? 1.9f : 1.6f, width = level >= 2 ? .72f : .6f;
-            var furrow = new Look.Furrow(kit.root, width, .3f, .5f, .5f);
+            float light = level >= 2 ? 1.4f : 1.2f, width = level >= 2 ? .6f : .5f;
+            var furrow = new Look.Furrow(kit.root, width, .3f, .16f, .6f);
             var line = new Look.FloorBand(kit.root, .25f, width * .32f);
             Color hot = Color.Lerp(glow, core, .6f), char_ = Char(glow);
             var headLook = Sparks(glow, core);
@@ -680,18 +752,34 @@ namespace ChessFight.RagdollLab
             head.transform.SetPositionAndRotation(feet + Vector3.up * .12f, Quaternion.Euler(-90f, 0f, 0f));
             Look.ConeShape(head, 35f, .25f);
             Look.Start(head);
-            Look.RateOverDistance(head, level >= 2 ? 12f : 8f);
+            float per = level >= 2 ? 12f : 8f, carry = 0f, run = 0f, ranAt = 0f;
             bool bent = false, done = false;
             Color shine = Color.Lerp(glow, core, .5f);
             var fx = kit.Run(WaveSeconds + 1.2f, (x, d) =>
             {
                 float travel = Mathf.Min(BishopWaveLength, x.age * BishopWaveSpeed);
-                Vector3 at = WavePoint(feet, way, travel, out _) + Vector3.up * feet.y;
+                Vector3 at = WaveMark(feet, way, travel);
                 if (!done)
                 {
-                    furrow.Add(at, x.age);
-                    line.Add(at, x.age);
-                    if (head != null) head.transform.position = at + Vector3.up * .12f;
+                    // Laid down every few centimetres, not once a frame: its bend is a curve.
+                    int steps = Mathf.Max(1, Mathf.CeilToInt((travel - run) / .08f));
+                    for (int i = 1; i <= steps; i++)
+                    {
+                        Vector3 p = WaveMark(feet, way, Mathf.Lerp(run, travel, i / (float)steps));
+                        float when = Mathf.Lerp(ranAt, x.age, i / (float)steps);
+                        furrow.Add(p, when);
+                        line.Add(p, when);
+                    }
+                    if (head != null)
+                    {
+                        head.transform.position = at + Vector3.up * .12f;
+                        carry += (travel - run) * per;
+                        int now = Mathf.FloorToInt(carry);
+                        carry -= now;
+                        if (now > 0) Look.Emit(head, now);
+                    }
+                    run = travel;
+                    ranAt = x.age;
                 }
                 if (!bent && travel >= BishopBend) { bent = true; GlintAt(at + Vector3.up * .25f, .55f, 2.8f, .2f, shine); }
                 if (!done && travel >= BishopWaveLength)
@@ -702,7 +790,7 @@ namespace ChessFight.RagdollLab
                     head = null;
                 }
                 bool lit = line.Draw(x.age, glow, hot, light);
-                bool burnt = furrow.Draw(x.age, glow, char_, light * 1.6f);
+                bool burnt = furrow.Draw(x.age, glow, char_, light * .5f);
                 return lit || burnt || !done;
             });
             Ends(fx, () =>
@@ -711,6 +799,22 @@ namespace ChessFight.RagdollLab
                 line.Destroy();
                 if (head != null) Look.Linger(head);
             });
+        }
+
+        /// <summary>Where the wave's mark lies on the floor: WavePoint with its corner rounded (a few centimetres inside it).</summary>
+        static Vector3 WaveMark(Vector3 feet, Vector3 way, float travel)
+        {
+            const float Round = .4f;
+            float t = (travel - (BishopBend - Round)) / (2f * Round);
+            Vector3 at;
+            if (t <= 0f || t >= 1f) at = WavePoint(feet, way, travel, out _);
+            else
+            {
+                Vector3 a = WavePoint(feet, way, BishopBend - Round, out _), b = WavePoint(feet, way, BishopBend, out _),
+                    c = WavePoint(feet, way, BishopBend + Round, out _);
+                at = Vector3.Lerp(Vector3.Lerp(a, b, t), Vector3.Lerp(b, c, t), t);
+            }
+            return at + Vector3.up * feet.y;
         }
 
         /// <summary>A charged hit: a glint where the blow lands and sparks thrown on the way it goes, bigger at level 2,
