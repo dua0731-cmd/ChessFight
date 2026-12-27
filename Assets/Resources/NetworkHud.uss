@@ -1249,9 +1249,13 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
 .rm-mode { margin-left: 29px; font-size: 22px; -unity-font: resource("Fonts/ChessFightTitle-BlackItalic"); -unity-font-style: normal; }
 .rm-bar { width: 1px; height: 18px; margin: 0 12px; background-color: rgba(255, 247, 234, 0.35); }
 .rm-size { font-size: 16px; -unity-font-style: bold; color: rgb(233, 188, 99); }
-.rm-code-label { color: rgb(214, 196, 170); }
-.rm-code { margin-left: 12px; font-size: 24px; -unity-font-style: bold; letter-spacing: 1px; }
-.rm-copy { min-width: 58px; height: 32px; margin-left: 14px; padding: 0 14px; font-size: 14px; }
+/* R1214: the room's number in a frame of its own, in the middle of the top. */
+.rm-code-middle { position: absolute; left: 0; right: 0; top: 9px; height: 48px; flex-direction: row; justify-content: center; }
+.rm-code-box { height: 48px; padding: 0 7px 0 18px; flex-direction: row; align-items: center; border-width: 1px; border-radius: 6px;
+               border-color: rgb(233, 188, 99); background-color: rgba(24, 15, 10, 0.94); }
+.rm-code-label { font-size: 15px; -unity-font-style: bold; color: rgb(233, 188, 99); }
+.rm-code { margin-left: 14px; font-size: 28px; -unity-font-style: bold; letter-spacing: 1px; }
+.rm-copy { min-width: 64px; height: 34px; margin-left: 16px; padding: 0 14px; font-size: 14px; }
 
 .rm-teams { position: absolute; left: 40px; top: 84px; width: 816px; height: 380px; flex-direction: row; justify-content: space-between; }
 .rm-team { width: 400px; height: 380px; }
@@ -1328,6 +1332,8 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
 .rm-pick:disabled, .rm-chip:disabled { border-color: rgb(92, 69, 48); color: rgb(255, 247, 234); }
 .rm-pick.rm-on, .rm-pick.rm-on:hover:enabled, .rm-pick.rm-on:disabled, .rm-chip.rm-on, .rm-chip.rm-on:hover:enabled, .rm-chip.rm-on:disabled {
     border-color: rgb(233, 188, 99); background-color: rgb(249, 226, 178); color: rgb(54, 31, 17); }
+.rm-chip.rm-cannot:disabled { border-color: rgba(92, 69, 48, 0.5); color: rgba(255, 247, 234, 0.35); }
+.rm-hint { margin-top: 12px; font-size: 13px; white-space: normal; color: rgb(202, 184, 158); }
 .rm-on .rm-pick-text { color: rgb(98, 66, 38); }
 .rm-course { margin-top: 6px; }
 .rm-slot, .rm-bot-which { height: 58px; margin-top: 8px; padding-right: 5px; flex-direction: row; align-items: center; border-width: 1px; border-radius: 4px; overflow: hidden;

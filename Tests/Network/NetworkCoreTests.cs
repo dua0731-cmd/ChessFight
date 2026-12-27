@@ -11609,6 +11609,23 @@ public static class NetworkCoreTests
                 var after = Claw.Read(ref or, 2, clock + .7, here);
                 Check(here.Phase == JewelClawPhase.Drop && after.Phase == JewelClawPhase.Drop && Math.Abs(after.Since - here.Since) < .03, "a packet from before it fell");
             });
+            Test("R1214: a room takes a smaller size: bots leave first, then people move over, then they watch; the manager stays", () => {
+                List<ulong> out_;
+                // [1..5] + a bot v [7..10] + 2 bots, down to five a side: only bots go.
+                var r = new TeamReservations(); Reserve(r, 1, 5); Reserve(r, 7, 4);
+                Check(r.ReserveBots(1, BotIdentity.Fill(1, 1, 6), 0, 0, out _) && r.ReserveBots(1, BotIdentity.Fill(1, 2, 7), 0, 1, out _), "setup");
+                Check(r.Resize(5, 4, 1, out out_) && out_.Count == 0 && r.Size == 5 && r.Used(0) == 5 && r.Used(1) == 5 && r.Bots == 1 && r.Find(5).Team == 0, "a person went before a bot");
+                // to four: the last of the five takes the other side's bot's seat.
+                Check(r.Resize(4, 4, 1, out out_) && out_.Count == 1 && r.Bots == 0 && r.Used(0) == 4 && r.Used(1) == 4 && r.Find(5) == null && out_[0] == 5, "to four: " + r.Used(0) + " " + r.Used(1));
+                // five people and three with bots: one moves over, nobody watches.
+                r = new TeamReservations(); Reserve(r, 1, 5); Reserve(r, 7, 3); r.ReserveBots(1, BotIdentity.Fill(1, 3, 6), 0, 1, out _);
+                Check(r.Resize(4, 0, 5, out out_) && out_.Count == 0 && r.Bots == 0 && r.Find(4).Team == 1 && r.Find(5).Team == 0, "the manager moved, or somebody has no seat");
+                // too many people: nothing changes. Growing changes nobody's seat.
+                Check(!r.Resize(3, 1, 5, out out_) && r.Size == 4 && r.Count == 8 && r.Resize(6, 0, 5, out out_) && r.Count == 8 && r.Size == 6, "refused or grown wrongly");
+                // a party's own bot goes too when a person needs the seat; the party keeps its people.
+                r = new TeamReservations(); var mixed = Ids(1, 3).Concat(BotIdentity.Fill(1, 2)).ToArray();
+                Check(r.Reserve(1, 101, "t1", mixed, 0, out _) && r.Resize(3, 4, 1, out out_) && out_.Count == 0 && r.Bots == 0 && r.Used(0) == 3, "a party's bots");
+            });
             Console.WriteLine($"{passed} core tests passed."); return 0;
         }
         catch(Exception e) {Console.Error.WriteLine(e);return 1;}

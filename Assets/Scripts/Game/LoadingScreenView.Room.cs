@@ -11,7 +11,8 @@ namespace ChessFight.Game
     // then "방 생성은 추천대로 해주고"): a screen of its own in the lobby's look, over the entrance screen - what a room can do
     // is what it was.
     //
-    //   - Top: the mode the room was made with (the card picked in 게임 모드 선택), its size, the room's number and "복사".
+    //   - Top: the room's mode and its size; in the middle the room's number and "복사" (R1214: in a frame of its own, larger;
+    //     dy: "방 번호도 더 잘 보이게". It stood at the far right).
     //   - Left: the two teams side by side, a row a seat. An empty row is a button: a click moves this PC's player there
     //     (SeatRequested: 0 / 1 a side, 2 a spectator's seat) when State.CanSit says it may. On the manager's screen a
     //     row under the pointer shows 옮기기 (MoveRequested; the session picks where to), 방장 양도 and 강퇴 (both ask
@@ -82,16 +83,19 @@ namespace ChessFight.Game
             top.Add(Box("rm-bar"));
             roomSize = Text("", "rm-size");
             top.Add(roomSize);
-            top.Add(Box("grow"));
-            top.Add(Text(Loc.T("방 번호"), "rm-code-label"));
+            var number = Box("rm-code-box");
+            number.Add(Text(Loc.T("방 번호"), "rm-code-label"));
             roomCode = Text("", "rm-code");
-            top.Add(roomCode);
-            roomCopy = Press(Loc.T("복사"), "fb-wood rm-copy", () =>
+            number.Add(roomCode);
+            roomCopy = Press(Loc.T("복사"), "fb-gold rm-copy", () =>
             {
                 copiedAt = Time.unscaledTime;
                 CopyRoomRequested?.Invoke();
             });
-            top.Add(roomCopy);
+            number.Add(roomCopy);
+            var middle = Box("rm-code-middle");
+            middle.Add(number);
+            top.Add(middle);
             roomStage.Add(top);
 
             var teams = Box("rm-teams");
