@@ -131,7 +131,7 @@ namespace ChessFight.PawnRush
 
         // How far a world spot is out of the section's nearest beat (each beat grown by `loose`, `up` on top);
         // 0 or less inside. A section with no beats counts everything within 40 m of its root.
-        static float Outside(PawnRushSection section, Vector3 world, float loose, float up)
+        internal static float Outside(PawnRushSection section, Vector3 world, float loose, float up)
         {
             var p = section.transform.InverseTransformPoint(world);
             var beats = section.Beats;

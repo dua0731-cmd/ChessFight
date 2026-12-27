@@ -263,6 +263,7 @@ namespace ChessFight.PawnRush
             Debug.Log(log.ToString());
             if (fresh) CheckRevealNames(roundSeed, built);
             CheckWireRange();
+            CourseVeil.Begin(this);   // R1217: only the camera's place is drawn and lit
             Built?.Invoke(this);
             // R732: behind a match's loading screen, every section the round built is drawn once before the start.
             RoundPrewarm.Begin(this);

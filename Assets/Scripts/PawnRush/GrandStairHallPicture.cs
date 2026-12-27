@@ -292,7 +292,7 @@ namespace ChessFight.PawnRush
         {
             foreach (var r in root.GetComponentsInChildren<Renderer>(true))
             {
-                if (r.forceRenderingOff) continue;
+                if (CourseVeil.IsOff(r)) continue;                // (one that the veil alone hides comes back in this very look)
                 var slots = r.sharedMaterials;
                 bool changed = false;
                 for (int k = 0; k < slots.Length; k++)
@@ -353,7 +353,7 @@ namespace ChessFight.PawnRush
             var view = hall.transform.Find(ViewName);
             showing = on && view != null;
             if (view != null) view.gameObject.SetActive(on);
-            foreach (var r in Replaced(hall.transform)) r.forceRenderingOff = on && view != null;
+            foreach (var r in Replaced(hall.transform)) CourseVeil.SetOff(r, on && view != null);
             Receive(hall.transform, view, on && view != null);
             if (hall.TryGetComponent(out Follow follow)) follow.Lamps(on && view != null);
             Moving(hall.transform, on && view != null);
@@ -374,12 +374,12 @@ namespace ChessFight.PawnRush
                 {
                     bool older = StairHallRegalia.OlderHallOnly(r.name), held = StairHallRegalia.InPicture(r.name);
                     if (!older && !held && at != Course01v4Builder.RegaliaName) continue;     // the fallen chandelier in the flower bed: the game's in any case
-                    r.forceRenderingOff = on && (older || held || !with);
+                    CourseVeil.SetOff(r, on && (older || held || !with));
                     if (still != null && StairHallRegalia.ShadesPicture(r.name)) Shade(still, r);
                 }
             }
             foreach (var part in root.GetComponentsInChildren<Transform>(true))              // the floating stones' columns, the glass stones' empty frames
-                if (part.name == Course01v4Builder.StoneColumnName || part.name == GuessBridge.EmptyFrame) foreach (var r in part.GetComponentsInChildren<Renderer>(true)) r.forceRenderingOff = on && !with;
+                if (part.name == Course01v4Builder.StoneColumnName || part.name == GuessBridge.EmptyFrame) foreach (var r in part.GetComponentsInChildren<Renderer>(true)) CourseVeil.SetOff(r, on && !with);
         }
 
         // Nothing in the picture throws a shadow, and the reception's fall on the hall's floors and on whoever runs there: copies of the game's

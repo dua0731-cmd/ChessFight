@@ -96,6 +96,8 @@ namespace ChessFight.PawnRush
             MiniGamePalaceArt.Corridor(root, (int)style, Length, from, to, height, endHalf,
                                        before.Kind == PawnRushSection.SlotKind.Obstacle && !FramesItsEnd(before, true),
                                        after.Kind == PawnRushSection.SlotKind.Obstacle && !FramesItsEnd(after, false), kit);
+            MiniGamePalaceArt.CorridorOverdoor(root, after, height, kit);
+            MiniGamePalaceArt.CorridorSeams(root, before, after, (int)style, Length, from, to, kit);
             return root;
         }
 
