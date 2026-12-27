@@ -380,7 +380,7 @@ namespace ChessFight.BotPlay
             }
             finish = round.Finish;
             // (a section pilot decides no winner: the crown's On still counts for first_on, EYES_SPEC.md)
-            if (finish != null) finish.Authority = !config.SectionPilot || ThroneRace;
+            if (finish != null) finish.Authority = !config.SectionPilot || ThroneRace && !ThroneOpen;
             foreach (var s in round.Sections) sectionNames.Add(s != null ? s.DisplayName : "?");
 
             string file = Path.Combine(config.Out, $"pr_{seed}_{DateTime.Now:yyyyMMdd_HHmmss}.jsonl");

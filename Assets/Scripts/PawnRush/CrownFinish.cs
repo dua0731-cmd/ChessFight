@@ -58,6 +58,7 @@ namespace ChessFight.PawnRush
         Vector3 middle;
         float radius = PawnRushFinish.Radius;
         bool found;
+        IFinishGate gate;   // R1215: what keeps the circle shut for a while (the trial's crown); null on every other ending
         float raceStart;
         float decidedAt = -1f;
         bool shown;
@@ -139,6 +140,7 @@ namespace ChessFight.PawnRush
         public void Bind(Transform within)
         {
             found = false;
+            gate = within != null ? within.GetComponentInChildren<IFinishGate>(true) : null;
             if (within != null)
                 foreach (var zone in within.GetComponentsInChildren<FinishZone>(true))
                 {
@@ -231,6 +233,7 @@ namespace ChessFight.PawnRush
             shown = false;
             holdTeam = PawnRushFinish.None;
             holdTime = 0f;
+            gate?.Rearm();
             foreach (var r in runners) { r.FirstOn = -1f; r.On = false; }
             selfOnHeard = false;
         }
@@ -256,6 +259,7 @@ namespace ChessFight.PawnRush
                 else if (r.Team == Teams.Black) { blackPlayers++; if (r.On) blackOn++; }
             }
             if (!Authority || Winner != PawnRushFinish.None) return;
+            if (gate != null && !gate.Open) { holdTeam = PawnRushFinish.None; holdTime = 0f; return; }
             int winner = PawnRushFinish.Winner(whiteOn, whitePlayers, blackOn, blackPlayers);
             // JY-skill-lab (X-판17, the room's rule): the majority must hold the platform HoldSeconds, so one ultimate that
             // brings a team onto it, or throws the other off it, does not end the round at once.
