@@ -17,7 +17,8 @@ namespace ChessFight.PawnRush.Editor
 {
     // R1217: a round's places drawn and lit one at a time (CourseVeil), seen and measured in Unity: Play Mode, offline, whole
     // rounds of six sections, a camera set down where a player's would be. Every picture is taken with the veil and without.
-    //   V1  in the middle of each place and high over it: the other places are not drawn, their lamps are off
+    //   V1  in the middle of each place and high over it: the other places are not drawn, their lamps are off (but
+    //       a neighbour seen through its corridor)
     //   V2  through each corridor: the next place is there before the camera reaches it; pictures every 4 m of the way
     //   V3  what a frame costs with the veil and without
     //   V4  switched off, every renderer and lamp is as it was; no collider was ever touched
@@ -207,7 +208,8 @@ namespace ChessFight.PawnRush.Editor
                             double veiled = Cost();
                             var drawn = Enumerable.Range(0, veil.Places).Where(p => !veil.HiddenNow(p)).ToList();
                             string say = shot + ": " + veil.Say() + "; picture changed " + F(100.0 * Changed(was, with)) + " %, frame " + F(without) + " -> " + F(veiled) + " ms";
-                            if (name == "middle") Check("V1", veil.PlaceNow == place[i] && drawn.Count == 1, say);
+                            // A neighbour may be in view through its corridor (the observatory is one open room); nothing farther off.
+                            if (name == "middle") Check("V1", veil.PlaceNow == place[i] && drawn.All(p => Mathf.Abs(p - place[i]) <= 1), say);
                             else Log("      V1 " + say);
                         }
                 }
