@@ -41,7 +41,7 @@ namespace ChessFight.PawnRush
             if (on == shown) return;
             shown = on;
             foreach (var part in parts)
-                if (part != null) part.forceRenderingOff = !on;
+                CourseVeil.SetOff(part, !on);
         }
     }
 }

@@ -134,6 +134,13 @@ namespace ChessFight.Game
         /// </summary>
         public static bool Instant;
 
+        /// <summary>R1212: how much of its light the place `frame` stands in may give now, 0 to 1 (PawnRush CourseVeil: only the
+        /// camera's place in a round lights the scene). Null: all of it.</summary>
+        public static System.Func<Transform, float> Gate;
+        /// <summary>R1212: up to this frame the camera has just been cut to elsewhere (a respawn, another player watched): the
+        /// places take their weight at once, so the light of where it was does not trail after it.</summary>
+        public static int CutUntil = -1;
+
         /// <summary>
         /// Eases the weight toward `target` (a smooth follow over about EaseSeconds) and returns it. A negative target (no
         /// camera yet) holds it. The first real target is taken at once, so a place the round starts in is lit from the
@@ -143,7 +150,7 @@ namespace ChessFight.Game
         {
             if (target < 0f) return weight;
             target = Mathf.Clamp01(target);
-            if (!eased || Instant)
+            if (!eased || Instant || Time.frameCount <= CutUntil)
             {
                 eased = true;
                 velocity = 0f;
@@ -189,7 +196,8 @@ namespace ChessFight.Game
             if (cam == null || frame == null) return -1f;
             var p = frame.InverseTransformPoint(cam.transform.position);
             float d = Vector3.Distance(area.ClosestPoint(p), p);
-            return 1f - Mathf.SmoothStep(0f, 1f, d / Mathf.Max(.5f, blend));
+            float inside = 1f - Mathf.SmoothStep(0f, 1f, d / Mathf.Max(.5f, blend));
+            return inside > 0f && Gate != null ? inside * Gate(frame) : inside;
         }
 
         /// <summary>

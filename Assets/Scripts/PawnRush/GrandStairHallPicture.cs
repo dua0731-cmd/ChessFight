@@ -256,7 +256,7 @@ namespace ChessFight.PawnRush
             var view = hall.transform.Find(ViewName);
             showing = on && view != null;
             if (view != null) view.gameObject.SetActive(on);
-            foreach (var r in Replaced(hall.transform)) r.forceRenderingOff = on && view != null;
+            foreach (var r in Replaced(hall.transform)) CourseVeil.SetOff(r, on && view != null);
             if (hall.TryGetComponent(out Follow follow)) follow.Lamps(on && view != null);
             Moving(hall.transform, on && view != null);
         }

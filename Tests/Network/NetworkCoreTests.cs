@@ -11609,6 +11609,19 @@ public static class NetworkCoreTests
                 var after = Claw.Read(ref or, 2, clock + .7, here);
                 Check(here.Phase == JewelClawPhase.Drop && after.Phase == JewelClawPhase.Drop && Math.Abs(after.Since - here.Since) < .03, "a packet from before it fell");
             });
+            Test("R1212 places of a round: a mini-game in a court belongs to the course before it, the light goes over once along the corridor, a line counts only through the corridor's mouth, a neighbour's lamp stops at it", () => {
+                // garden, mini-game, hall, mini-game, observatory, throne hall: corridors after the 2nd, 4th and 5th
+                var joined = new[] { false, true, false, true, true };
+                Check(string.Join(",", CourseViewRules.Places(6, i => joined[i])) == "0,0,1,1,2,3", "places");
+                Check(CourseViewRules.Places(0, i => true).Length == 0, "an empty round");
+                Check(CourseViewRules.Share(-5f) == 0f && CourseViewRules.Share(15f) == 1f && Math.Abs(CourseViewRules.Share(5f) - .5f) < 1e-5f, "the two ends and the middle");
+                for (float z = -3f; z < 13f; z += .1f) Check(CourseViewRules.Share(z + .1f) >= CourseViewRules.Share(z), "never back");
+                Check(CourseViewRules.ThroughMouth(0f, 2f, -20f, 0f, 2f, 10f, 0f, 6f, 8f), "straight on");
+                Check(!CourseViewRules.ThroughMouth(0f, 40f, -20f, 0f, 2f, 10f, 0f, 6f, 8f), "from a roof, over the wall");
+                Check(!CourseViewRules.ThroughMouth(40f, 2f, -5f, 0f, 2f, 10f, 0f, 6f, 8f), "from the side");
+                Check(!CourseViewRules.ThroughMouth(0f, 2f, 3f, 0f, 2f, 10f, 0f, 6f, 8f), "past the mouth already");
+                Check(CourseViewRules.Reach(20f, 12f, 0f) == 12f && CourseViewRules.Reach(20f, 12f, 1f) == 20f && CourseViewRules.Reach(8f, 12f, 0f) == 8f && CourseViewRules.Reach(8f, -3f, 0f) > 0f, "a lamp's reach");
+            });
             Console.WriteLine($"{passed} core tests passed."); return 0;
         }
         catch(Exception e) {Console.Error.WriteLine(e);return 1;}
