@@ -120,6 +120,28 @@ namespace ChessFight.BotPlay
             }
 
             public static bool Front(int place) => place >= 0 && place < Lanes;
+
+            // Whose turn it is at the brink. The floes come by the first lane first, and whoever had just come into that took each of
+            // them: the one in the second stood there for 37 s while eight went before it (12-28). So whoever has stood there a good
+            // while less lets a floe go by for one further along - not for ever: that one may have no way on to it.
+            const double Later = 4.0, LetsBy = 10.0;      // s longer it has stood there; s after which one lets nobody before it any more
+            readonly object[] fronts = new object[Lanes];
+            readonly double[] since = new double[Lanes], seen = new double[Lanes];
+
+            public void AtBrink(int lane, object who, double t)
+            {
+                if (!ReferenceEquals(fronts[lane], who) || Math.Abs(t - seen[lane]) > 1.0) { fronts[lane] = who; since[lane] = t; }
+                seen[lane] = t;
+            }
+
+            public bool Owes(int lane, double t)
+            {
+                double mine = t - since[lane];
+                if (mine > LetsBy) return false;
+                for (int k = lane + 1; k < Lanes; k++)
+                    if (fronts[k] != null && Math.Abs(t - seen[k]) < .3 && t - since[k] > mine + Later) return true;
+                return false;
+            }
             public Vector3 Over => -JettyOut;
 
             // ---- the wall and the roof

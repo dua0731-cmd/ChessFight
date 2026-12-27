@@ -13,7 +13,8 @@ namespace ChessFight.BotPlay
         const float FullBreath = RouteBook.FullBreath;
         bool scaling, holdsWall;
         double hungT0;                                // the piece's time by the clock, for a wall that carries it along
-        double scaleSince, wallSeen, lungeAt, hopAt, restSince = -1;
+        const float Crowded = .6f;                    // s at a wall while it is somebody else's turn there: then back into the line
+        double scaleSince, wallSeen, lungeAt, hopAt, turnSeen, restSince = -1;
         int again;                                    // times it slid off by its foot and went up it once more
         int restedAt = -1;                            // (the piece and act it has rested for, and till when that counts)
         double restedTill;
@@ -52,7 +53,7 @@ namespace ChessFight.BotPlay
         {
             scaling = true;
             holdsWall = false;
-            scaleSince = wallSeen = T;
+            scaleSince = wallSeen = turnSeen = T;
             lungeAt = T + .6;
             hopAt = T + .9;
             restSince = -1;
@@ -145,7 +146,7 @@ namespace ChessFight.BotPlay
             Intent = "벽 잡기";
             var q = Flat(wall - hips);
             float along = Vector3.Dot(q, into), aside = (q - into * along).magnitude;
-            Before(leapAct, T, out _, out _, out bool room);
+            if (Before(leapAct, T, out _, out _, out bool room) == 0) turnSeen = T;
             // (come along a wall the hands close on whatever is before them - its side, a neighbour - and hold on to that for good, the
             // body turned away: 3 s at a time at the kitchen's wall, 12-24. Turned to it first)
             bool faces = Vector3.Dot(Flat(pawn.Facing).normalized, into) > .75f, lets = pawn.Grabbing && !faces;
@@ -180,7 +181,9 @@ namespace ChessFight.BotPlay
             }
             if (!room && a.What == RouteBook.Do.Climb)
             {
-                // (somebody has come by meanwhile)
+                // (somebody has come by meanwhile. With the turn theirs by now it is in the room they wait for: out of it, and into the line
+                // again. Two stood side by side before the wardrobe's wall for 28 s, each waiting for the other to be gone, 12-27)
+                if (T - turnSeen > Crowded) { EndScale("crowded"); Drop("crowded"); return true; }
                 scaleSince = T - .2;
                 leapAt = T - .36;
                 leapRow = a.Wall;

@@ -85,6 +85,7 @@ namespace ChessFight.BotPlay
                 var at = r.G.Frame.InverseTransformPoint(hips);
                 if (at.z >= MgKnightPads.North - .2f && at.y > -.3f)
                 {
+                    if (KnightBack(b, clock)) return false;   // (on its way back: PawnRushBotRunner.KnightFetch.cs has its input)
                     input = default;
                     input.aim = MgFlat(r.G.Frame.forward);
                     b.Waiting = true;
@@ -110,14 +111,16 @@ namespace ChessFight.BotPlay
         bool MgKnightHold(Bot b, KnightRun k, MgKnightPads game, Vector3 hips, float clock, ref PawnInput input)
         {
             int next = k.At + 1;
-            if (k.At < 0 || next >= k.Plan.Count || (k.Plan[next] != KnightExit && k.Plan[next] != KnightKing)) return false;
+            if (k.At < 0 || next >= k.Plan.Count || (k.Plan[next] != KnightExit && k.Plan[next] != KnightKing)) { k.HoldAt = -1f; return false; }
             var w = k.Way;
             mgGames.TryGetValue(game, out var g);
-            bool up = game.KingRaise >= KnightRoad.RaisedEnough;
+            // (up for the king only: once he was taken the others too went over his tub to the strip, and nobody was left on the
+            // roads for the pieces still there - a whole match, 12-27)
+            bool up = game.KingRaise >= KnightRoad.RaisedEnough && KnightKingLeft(w);
             if (k.Plan[next] == KnightKing)
             {
                 if (up || k.Phase > 0) return false;
-                k.Plan[next] = KnightExit;   // (sunk again before the hop: back to waiting)
+                k.Plan[next] = KnightExit;   // (sunk again before the hop, or the king taken: back to waiting)
             }
             if (up && g != null && g.KingKnown && MgKingTaker(b, w))
             {
@@ -127,14 +130,13 @@ namespace ChessFight.BotPlay
                 w.King = g.King + (away.sqrMagnitude > 1e-4f ? away.normalized * .5f : Vector3.zero);
                 k.Plan[next] = KnightKing;
                 k.Phase = 0;
-                k.Waited = -1f;
+                k.Waited = k.HoldAt = -1f;
                 log.Line("mg_task", clock).S("bot", b.Name).I("team", b.Team).S("task", "king").S("target", w.Names[k.Plan[k.At]] + ">d8").End();
                 return false;
             }
+            if (KnightFetch(b, k, clock)) return false;
             // Hold on the gold tub, a little off its middle (two may wait on one).
-            var mid = w.Frame.TransformPoint(w.Mid[k.Plan[k.At]]);
-            var side = MgFlat(w.Frame.right) * ((b.Index & 1) == 0 ? .45f : -.45f);
-            var move = MgGoTo(hips, mid + side, 1f, .2f) * .6f;
+            var move = MgGoTo(hips, w.Frame.TransformPoint(KnightAside(b, k)), 1f, .2f) * .6f;
             input = default;
             input.move = move;
             input.aim = move.sqrMagnitude > 1e-4f ? move.normalized : MgFlat(w.Frame.forward);

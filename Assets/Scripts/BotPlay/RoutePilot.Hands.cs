@@ -32,7 +32,9 @@ namespace ChessFight.BotPlay
             course.Wall(clip, clip.Acts[i], t0, T, out hold, out into);
             int n = world.Walls.Ask(this, hold, into, Flat(hips - hold).magnitude, T);
             var me = Me?.Pawn;
-            room = n == 0 && WallTurns.Free(hold, me);
+            // (after 1.5 s one that stands a little way off is near no more: since 12-27 a body takes hold in a quarter of a second instead of
+            // at once and floors nobody there. Whoever's turn it was waited five seconds before that, one after the other)
+            room = n == 0 && world.Walls.Free(this, hold, me, T);
             if (room) roomFrom = -1;
             else if (n == 0 && (roomFrom < 0 || T - roomFrom > RoomWait + 2.0)) roomFrom = T;
             if (n == 0 && !room && T - roomFrom > RoomWait) room = true;
