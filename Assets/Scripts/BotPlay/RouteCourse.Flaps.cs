@@ -21,6 +21,7 @@ namespace ChessFight.BotPlay
 
             public readonly RouteLine Line = new RouteLine(2);   // who waits at its foot; the two places one goes up from
             public double NextUp;
+            public readonly double[] Ready = { -1, -1 };         // when somebody last stood at that place ready to go
 
             // s since flap k's turn began.
             public static float Turn(int k, double T)
