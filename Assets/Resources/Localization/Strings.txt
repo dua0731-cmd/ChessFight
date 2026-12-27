@@ -460,6 +460,7 @@ Steam 연결 중...	Connecting to Steam...	正在连接 Steam...	Подключ�
 1초에 한 번까지 보낼 수 있어요.	You can send one message per second.	每秒最多发送一条消息。	Можно отправлять одно сообщение в секунду.
 메시지를 보내지 못했어요.	Couldn't send the message.	消息发送失败。	Не удалось отправить сообщение.
 방이 가득 찼거나 닫혔습니다.	The room is full or closed.	房间已满或已关闭。	Комната заполнена или закрыта.
+입장을 너무 자주 시도해 Steam이 잠시 막았습니다. 1분 뒤에 다시 시도하세요.	Too many attempts to join: Steam has paused them for a moment. Try again in a minute.	加入次数过多，Steam 已暂时限制加入。请 1 分钟后重试。	Слишком много попыток входа, Steam ненадолго приостановил их. Попробуйте снова через минуту.
 게임 버전이 다릅니다. (내 버전 {0}, 상대 {1}) 같은 빌드로 맞춘 뒤 다시 시도하세요.	Game versions differ (yours {0}, theirs {1}). Get the same build and try again.	游戏版本不同（我的版本 {0}，对方 {1}）。请使用相同版本后重试。	Версии игры не совпадают (у вас {0}, у другого игрока {1}). Установите одинаковую сборку и попробуйте снова.
 알 수 없음	unknown	未知	неизвестно
 Steamworks 플러그인을 불러오지 못했습니다: {0}	Couldn't load the Steamworks plugin: {0}	无法加载 Steamworks 插件：{0}	Не удалось загрузить плагин Steamworks: {0}

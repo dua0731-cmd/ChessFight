@@ -512,6 +512,8 @@ public static class NetworkCoreTests
     }
     public static int Main()
     {
+        // (R1197: what these say of 폰 러쉬 개선판 does not go by this build's switches, TestSwitch.)
+        GameModes.FunOffered = true;
         try
         {
             // R1135: 도전과제 · 꾸미기 (from JY-steam's R1131).
@@ -606,6 +608,14 @@ public static class NetworkCoreTests
                 for (int i = 1; i < 10; i++)
                     Check(book.Add(new MatchRecord { Match = (ulong)(1 + i), Custom = i % 2 == 0, Mode = GameModes.PawnRushVersions[i % GameModes.PawnRushVersions.Length].Key, Result = RecordResult.Win }), "nine more wins");
                 Check(bag.Reconcile(book) && bag.Progress(1) == 5 && bag.Owned(37) && bag.Owned(9) && !bag.Owned(39) && bag.Balance == 13, "the three goals of 폰 러쉬");
+                bool offered = GameModes.FunOffered;
+                try
+                {
+                    GameModes.FunOffered = false;
+                    var released = new CourtInventory();
+                    Check(released.Reconcile(book) && released.Progress(2) == bag.Progress(2) && released.Owned(37) && released.Owned(9), "R1197: 개선판's wins count in a build that does not offer it");
+                }
+                finally { GameModes.FunOffered = offered; }
                 Check(book.Add(new MatchRecord { Match = 11, Mode = sf, Result = RecordResult.Loss, Knockouts = 2 }) && bag.Reconcile(book) && bag.Progress(3) == 2 && !bag.Owned(39), "a loss counts");
                 Check(book.Add(new MatchRecord { Match = 12, Mode = sf, Result = RecordResult.Draw, Custom = true, Knockouts = 1 }) && bag.Reconcile(book) && bag.Owned(39), "a draw in a room counts");
                 Check(bag.Purchase(35) && bag.Purchase(5) && bag.Purchase(8) && bag.Balance == 4, "all three bought");

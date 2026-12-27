@@ -34,8 +34,14 @@ run_tests() {
       Assets/Scripts/Core/*.cs Assets/Prototype/PawnRush/Scripts/Core/*.cs Tests/Network/NetworkCoreTests.cs
   mono "$OUT/NetworkCoreTests.exe"
   mcs -nologo -langversion:experimental -nowarn:414 -r:System.Web.Extensions.dll -out:"$OUT/SessionFlowTests.exe" \
-      Assets/Scripts/Core/*.cs Assets/Prototype/PawnRush/Scripts/Core/*.cs Assets/Scripts/Network/SteamSession.cs Assets/Scripts/Network/SteamSession.Yard.cs Assets/Scripts/Network/SteamSession.Again.cs Assets/Scripts/Network/SteamSession.Leave.cs Assets/Scripts/Network/SteamSession.Rematch.cs Assets/Scripts/Network/SteamVoice.cs Assets/Scripts/Network/SteamRoute.cs Assets/Scripts/Network/ReceiveErrors.cs Tests/Network/FakeVoice.cs Tests/Network/VoiceFlowTests.cs Tests/Network/FakeSteam.cs Tests/Network/SessionFlowTests.cs
-  mono "$OUT/SessionFlowTests.exe"
+      Assets/Scripts/Core/*.cs Assets/Prototype/PawnRush/Scripts/Core/*.cs Assets/Scripts/Network/SteamSession.cs Assets/Scripts/Network/SteamSession.Yard.cs Assets/Scripts/Network/SteamSession.Again.cs Assets/Scripts/Network/SteamSession.Leave.cs Assets/Scripts/Network/SteamSession.Rematch.cs Assets/Scripts/Network/SteamSession.Answers.cs Assets/Scripts/Network/SteamVoice.cs Assets/Scripts/Network/SteamRoute.cs Assets/Scripts/Network/ReceiveErrors.cs Tests/Network/FakeVoice.cs Tests/Network/VoiceFlowTests.cs Tests/Network/FakeSteam.cs Tests/Network/SessionFlowTests.cs Tests/Network/MatchFixTests.cs
+  # R1197: twice at the same time - as they are, and with the matching's fixes switched off (its lines go to a file).
+  # Both are waited for, whichever fails: one left running would write into the next run's file.
+  mono "$OUT/SessionFlowTests.exe" -oldMatching > "$OUT/SessionFlowTests_oldMatching.txt" & local old=$! failed=0
+  mono "$OUT/SessionFlowTests.exe" || failed=1
+  wait "$old" || { tail -n 12 "$OUT/SessionFlowTests_oldMatching.txt"; echo "FAIL: session tests with -oldMatching"; failed=1; }
+  [ "$failed" -eq 0 ] || return 1
+  echo "With -oldMatching: $(grep -c '^PASS ' "$OUT/SessionFlowTests_oldMatching.txt") passed"
 }
 
 fetch_references() {
