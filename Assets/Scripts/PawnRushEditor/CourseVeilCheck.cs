@@ -22,10 +22,13 @@ namespace ChessFight.PawnRush.Editor
     //   V2  through each corridor: the next place is there before the camera reaches it; pictures every 4 m of the way
     //   V3  what a frame costs with the veil and without
     //   V4  switched off, every renderer and lamp is as it was; no collider was ever touched
+    //   V5  (survey) from a grid of places before and after every corridor: nothing of the neighbour shows but through the
+    //       corridor's opening, and how much sky shows round it (in a hall with a roof: none)
     //   Unity -batchmode -projectPath <copy> -executeMethod ChessFight.PawnRush.Editor.CourseVeilCheck.RunBatch -logFile <file>
     //         [-veilRound 0|1]
-    //         [-veilSurvey [first count]]   instead: every middle and late section in turn, only the joins, seen on and back,
-    //                                       low and high; the report says where each sky wall stands
+    //         [-veilSurvey [first count]]   instead: every obstacle section there is in turn, those only a room's host can pick
+    //                                       too, and only the joins, seen on and back, low and high, and V5; the report says
+    //                                       where each sky wall stands
     // Results: Logs/CourseVeil/report.txt and *.jpg. Not a play test with people, not online.
     [InitializeOnLoad]
     public static class CourseVeilCheck
@@ -147,7 +150,7 @@ namespace ChessFight.PawnRush.Editor
                 int only = Array.IndexOf(args, "-veilRound"), survey = Array.IndexOf(args, "-veilSurvey");
                 if (survey >= 0)
                 {
-                    int first = 0, count = 8;
+                    int first = 0, count = 7;
                     if (survey + 2 < args.Length && int.TryParse(args[survey + 1], out int a) && int.TryParse(args[survey + 2], out int b)) { first = a; count = b; }
                     for (int n = first; n < first + count; n++) foreach (var step in Joins(n)) yield return step;
                     yield break;
@@ -159,7 +162,7 @@ namespace ChessFight.PawnRush.Editor
                 }
             }
 
-            // The n-th prefab of every slot, and pictures of its joins only.
+            // The n-th prefab of every slot (an obstacle's drafts after its prefabs), and pictures of its joins only.
             IEnumerable Joins(int n)
             {
                 foreach (var f in Lay(n, i => null, "survey")) yield return f;
@@ -176,6 +179,7 @@ namespace ChessFight.PawnRush.Editor
                         foreach (var f in Seconds(1.2f)) yield return f;
                         Shoot("s" + n + "_way" + (k + 1) + "_" + name);
                     }
+                    foreach (bool ahead in new[] { true, false }) foreach (var f in Scan(n, k, ahead)) yield return f;
                 }
                 foreach (var f in Clear()) yield return f;
             }
@@ -195,7 +199,8 @@ namespace ChessFight.PawnRush.Editor
                 for (int i = 0; i < slots.SlotCount; i++)
                 {
                     string want = wanted(i);
-                    var all = (want == null ? set[i].prefabs : set[i].prefabs.Concat(set[i].drafts ?? new GameObject[0])).Where(p => p != null).ToArray();
+                    bool drafts = want != null || i % 2 == 0;
+                    var all = (drafts ? set[i].prefabs.Concat(set[i].drafts ?? new GameObject[0]) : set[i].prefabs).Where(p => p != null).ToArray();
                     slots[i].prefabs = new[] { want == null ? all[number % all.Length]
                         : all.FirstOrDefault(p => want != "" && p.name.Contains(want)) ?? all[Mathf.Min(number, all.Length - 1)] };
                     slots[i].drafts = new GameObject[0];
@@ -318,6 +323,147 @@ namespace ChessFight.PawnRush.Editor
                 Log("      V4 colliders on: " + colliders + "; frames of 120 with another number (the devices' own clock runs on): " + moved);
                 CourseVeil.On = true;
                 foreach (var f in Clear()) yield return f;
+            }
+
+            // ------------------------------------------------------------------ V5
+
+            const int ScanWidth = 640, ScanHeight = 360;
+            const float MostSeen = .15f;            // percent of the picture: smoothed edges of the opening
+            RenderTexture small;
+            Texture2D smallRead;
+            Material wallPaint;
+
+            // The corridor's opening from a grid of places a camera may be in, on one side of it: the same moment drawn with the
+            // neighbour's pictures and without, the sky walls magenta and the open sky green. Where the two differ off the
+            // opening, the neighbour shows past the walls.
+            IEnumerable Scan(int n, int k, bool ahead)
+            {
+                if (small == null)
+                {
+                    small = new RenderTexture(ScanWidth, ScanHeight, 24, RenderTextureFormat.ARGB32);
+                    small.Create();
+                    smallRead = new Texture2D(ScanWidth, ScanHeight, TextureFormat.RGB24, false);
+                    wallPaint = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { color = Color.magenta };
+                }
+                var c = round.Corridors[k];
+                var place = CourseViewPlaces();
+                int here = place[k] + (ahead ? 0 : 1), other = place[k] + (ahead ? 1 : 0);
+                var neighbour = round.Sections.Where((s, i) => place[i] == other).SelectMany(s => s.GetComponentsInChildren<Renderer>(true)).ToArray();
+                float mouth = ahead ? 0f : SectionCorridor.Length, on = ahead ? -1f : 1f;
+                var anchor = c.TransformPoint(new Vector3(0f, 2.2f, mouth + on));
+                int views = 0, off = 0;
+                double worstSeen = -1, worstSky = -1;
+                string seenAt = "", skyAt = "";
+                Color32[] seenPicture = null, skyPicture = null;
+                foreach (float far in new[] { 2.5f, 7f, 15f, 30f })
+                    foreach (float side in far < 10f ? new[] { -5f, 0f, 5f } : new[] { -18f, -5f, 0f, 5f, 18f })
+                        foreach (float up in far < 20f ? new[] { 1.6f, 4f, 9f } : new[] { 1.6f, 4f, 9f, 18f })
+                        {
+                            var at = c.TransformPoint(new Vector3(side, up, mouth + on * far));
+                            if (Blocked(anchor, at)) { off++; continue; }
+                            foreach (float look in far < 10f ? new[] { 4f, 11f } : new[] { 5f })
+                            {
+                                eye.transform.SetPositionAndRotation(at, Quaternion.LookRotation(c.TransformPoint(new Vector3(0f, look, mouth)) - at));
+                                foreach (var f in Frames(3)) yield return f;
+                                if (veil.PlaceNow != here) { off++; continue; }
+                                views++;
+                                var picture = Small();
+                                var walls = round.GetComponentsInChildren<SectionCourtSky>().Select(w => w.GetComponent<MeshRenderer>()).Where(r => r.enabled).ToArray();
+                                var paints = walls.Select(r => r.sharedMaterial).ToArray();
+                                bool fog = RenderSettings.fog;
+                                RenderSettings.fog = false;
+                                eye.clearFlags = CameraClearFlags.SolidColor;
+                                eye.backgroundColor = Color.green;
+                                foreach (var r in walls) r.sharedMaterial = wallPaint;
+                                var with = Small();
+                                var drawn = neighbour.Where(r => r != null && !r.forceRenderingOff).ToArray();
+                                foreach (var r in drawn) r.forceRenderingOff = true;
+                                var without = Small();
+                                foreach (var r in drawn) r.forceRenderingOff = false;
+                                for (int i = 0; i < walls.Length; i++) walls[i].sharedMaterial = paints[i];
+                                eye.clearFlags = CameraClearFlags.Skybox;
+                                RenderSettings.fog = fog;
+                                var (seen, sky) = Count(k, ahead, c, with, without);
+                                string where = "z " + F(on * far) + ", x " + F(side) + ", y " + F(up) + ", toward y " + F(look);
+                                if (seen > worstSeen) (worstSeen, seenAt, seenPicture) = (seen, where, Beside(picture, with));
+                                if (sky > worstSky) (worstSky, skyAt, skyPicture) = (sky, where, Beside(picture, with));
+                            }
+                        }
+                string name = "V5 s" + n + " way" + (k + 1) + (ahead ? " on" : " back") + " (from " + (ahead ? round.Sections[k] : round.Sections[k + 1]).DisplayName + ")";
+                Check(name, worstSeen <= MostSeen, views + " views, " + off + " left out; the neighbour past the opening at most " + F(worstSeen) + " % (" + seenAt
+                    + "); sky round the opening at most " + F(worstSky) + " % (" + skyAt + ")");
+                string file = "v5_s" + n + "_way" + (k + 1) + (ahead ? "_on" : "_back");
+                if (worstSeen > MostSeen) Save(seenPicture, file + "_seen");
+                if (worstSky > .1) Save(skyPicture, file + "_sky");
+            }
+
+            // Does anything a camera does not look past stand between the two, or at the second?
+            static bool Blocked(Vector3 from, Vector3 to)
+            {
+                bool Stops(Collider c) => (c.attachedRigidbody == null || c.attachedRigidbody.isKinematic) && c.GetComponentInParent<CameraSeeThrough>() == null;
+                foreach (var hit in Physics.RaycastAll(from, to - from, Vector3.Distance(from, to), Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                    if (Stops(hit.collider)) return true;
+                return Physics.OverlapSphere(to, .25f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore).Any(Stops);
+            }
+
+            Color32[] Small()
+            {
+                var request = new RenderPipeline.StandardRequest { destination = small };
+                if (RenderPipeline.SupportsRenderRequest(eye, request)) RenderPipeline.SubmitRenderRequest(eye, request);
+                var before = RenderTexture.active;
+                RenderTexture.active = small;
+                smallRead.ReadPixels(new Rect(0f, 0f, ScanWidth, ScanHeight), 0, 0);
+                RenderTexture.active = before;
+                return smallRead.GetPixels32();
+            }
+
+            // Percent of the picture: the neighbour seen past the corridor's opening, and sky (the walls', or none at all) seen
+            // round it, out to 16 m either side and 20 m up.
+            (double seen, double sky) Count(int way, bool ahead, Transform c, Color32[] with, Color32[] without)
+            {
+                float tall = Mathf.Tan(eye.fieldOfView * .5f * Mathf.Deg2Rad), wide = tall * ScanWidth / ScanHeight;
+                Vector3 at = c.InverseTransformPoint(eye.transform.position), on = c.InverseTransformDirection(eye.transform.forward),
+                        right = c.InverseTransformDirection(eye.transform.right) * wide, up = c.InverseTransformDirection(eye.transform.up) * tall;
+                float mouth = ahead ? 0f : SectionCorridor.Length;
+                int seen = 0, sky = 0;
+                for (int y = 0, i = 0; y < ScanHeight; y++)
+                    for (int x = 0; x < ScanWidth; x++, i++)
+                    {
+                        Color32 a = with[i], b = without[i];
+                        bool differs = Mathf.Abs(a.r - b.r) + Mathf.Abs(a.g - b.g) + Mathf.Abs(a.b - b.b) > 45;
+                        bool wall = a.r > 170 && a.b > 170 && a.g < 90, open = a.g > 170 && a.r < 90 && a.b < 90;
+                        if (!differs && !wall && !open) continue;
+                        var to = on + right * ((x + .5f) / ScanWidth * 2f - 1f) + up * ((y + .5f) / ScanHeight * 2f - 1f);
+                        if (veil.Open(way, ahead, at, to, .15f)) continue;
+                        if (differs) seen++;
+                        if (wall) sky++;
+                        else if (open)
+                        {
+                            float t = (mouth - at.z) / to.z;
+                            if (t > 0f && Mathf.Abs(at.x + to.x * t) < 16f && at.y + to.y * t > -1.2f && at.y + to.y * t < 20f) sky++;
+                        }
+                    }
+                return (100.0 * seen / with.Length, 100.0 * sky / with.Length);
+            }
+
+            static Color32[] Beside(Color32[] a, Color32[] b)
+            {
+                var both = new Color32[2 * a.Length];
+                for (int y = 0; y < ScanHeight; y++)
+                {
+                    Array.Copy(a, y * ScanWidth, both, 2 * y * ScanWidth, ScanWidth);
+                    Array.Copy(b, y * ScanWidth, both, (2 * y + 1) * ScanWidth, ScanWidth);
+                }
+                return both;
+            }
+
+            static void Save(Color32[] picture, string name)
+            {
+                if (picture == null) return;
+                var t = new Texture2D(2 * ScanWidth, ScanHeight, TextureFormat.RGB24, false);
+                t.SetPixels32(picture);
+                File.WriteAllBytes(Path.Combine(Folder, name + ".jpg"), t.EncodeToJPG(85));
+                Destroy(t);
             }
 
             // A picture much changed: what stands straight before the camera, whose it is, and is it drawn.

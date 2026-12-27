@@ -23,16 +23,12 @@ namespace ChessFight.PawnRush
         static Mesh square;
 
         MeshRenderer wall;
+        Mesh shape;                                         // a wall's own, not the square
 
         // min and max: its lower left and upper right corners, in the court's frame. It looks toward -z, at the court.
         public static SectionCourtSky Make(Transform court, Vector3 min, Vector3 max)
         {
-            if (paint == null)
-            {
-                var kept = Resources.Load<Material>(SectionCourtKit.Folder + "Materials/PRC_SkyWall");
-                if (kept == null || !kept.shader.isSupported) return null;
-                paint = new Material(kept) { name = "PRC_SkyWall (the scene's)" };
-            }
+            if (!Ready()) return null;
             if (square == null)
             {
                 square = new Mesh
@@ -46,7 +42,51 @@ namespace ChessFight.PawnRush
             }
             var t = SectionCourtKit.Group(court, "Court sky", min);
             t.localScale = new Vector3(max.x - min.x, max.y - min.y, 1f);
-            t.gameObject.AddComponent<MeshFilter>().sharedMesh = square;
+            return Hang(t, square);
+        }
+
+        // R1217: over a vaulted roof - from the line through xs and lows (left to right) up to high, at z 0 of the court's frame.
+        public static SectionCourtSky Make(Transform court, float[] xs, float[] lows, float high)
+        {
+            if (!Ready()) return null;
+            int n = xs.Length;
+            var vertices = new Vector3[2 * n];
+            var normals = new Vector3[2 * n];
+            var triangles = new int[6 * (n - 1)];
+            for (int i = 0; i < n; i++)
+            {
+                vertices[2 * i] = new Vector3(xs[i], lows[i]);
+                vertices[2 * i + 1] = new Vector3(xs[i], high);
+                normals[2 * i] = normals[2 * i + 1] = Vector3.back;
+                if (i == n - 1) break;
+                int a = 2 * i, k = 6 * i;
+                (triangles[k], triangles[k + 1], triangles[k + 2]) = (a, a + 1, a + 3);
+                (triangles[k + 3], triangles[k + 4], triangles[k + 5]) = (a, a + 3, a + 2);
+            }
+            var mesh = new Mesh { name = "Court sky (over a vault)", vertices = vertices, normals = normals, triangles = triangles };
+            mesh.RecalculateBounds();
+            var sky = Hang(SectionCourtKit.Group(court, "Court sky", Vector3.zero), mesh);
+            sky.shape = mesh;
+            return sky;
+        }
+
+        static bool Ready()
+        {
+            if (paint != null) return true;
+            var kept = Resources.Load<Material>(SectionCourtKit.Folder + "Materials/PRC_SkyWall");
+            if (kept == null || !kept.shader.isSupported) return false;
+            paint = new Material(kept) { name = "PRC_SkyWall (the scene's)" };
+            return true;
+        }
+
+        void OnDestroy()
+        {
+            if (shape != null) Destroy(shape);
+        }
+
+        static SectionCourtSky Hang(Transform t, Mesh mesh)
+        {
+            t.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
             var sky = t.gameObject.AddComponent<SectionCourtSky>();
             sky.wall = t.gameObject.AddComponent<MeshRenderer>();
             sky.wall.sharedMaterial = paint;
