@@ -59,6 +59,9 @@ namespace ChessFight.Game
         // when the chat must stay shut.
         public static Func<bool> Blocker;
 
+        // R1185: whether the lobby shows its chat now (the lobby's own screen, nothing open over it); the lobby's HUD sets it.
+        public static Func<bool> LobbyShows;
+
         // Where the chat is drawn; the runtime sets it every frame.
         public Layout Where { get; set; }
         // R1024: the name of the friend a line on the 친구 channel goes to ("" for none yet), for the input line.
@@ -69,7 +72,8 @@ namespace ChessFight.Game
         VisualElement box, panel, recent, closedHint, lines;
         TextField field;
         VisualElement entry;
-        Label chip, placeholder, hint, scrolled, closedUnread, closedKey;
+        Label chip, placeholder, hint, scrolled, closedUnread, closedKey, headUnread, empty;
+        MenuMarks.IconMark headFold;
         readonly Dictionary<ChatChannel, Button> tabs = new Dictionary<ChatChannel, Button>();
         readonly Dictionary<ChatChannel, Label> unread = new Dictionary<ChatChannel, Label>();
         // The strips on screen, closed and open. R1166: a line keeps the strip it was first drawn as - every new line used to
@@ -99,6 +103,10 @@ namespace ChessFight.Game
         int drawnLength = -1;
 
         bool HoldsKeys => open || submitFrame >= 0 || Time.frameCount - releasedFrame <= 1;
+
+        bool InLobby => Where == Layout.Lobby;
+        // The panel's lines are on the screen.
+        bool Reading => open || InLobby && !folded;
 
         public void Build()
         {
@@ -134,6 +142,8 @@ namespace ChessFight.Game
             // R1166: a friend's name and a mistyped command ("/<size=99>") are shown there too, as written.
             foreach (var label in new[] { placeholder, hint })
                 if (label != null) { label.enableRichText = false; label.parseEscapeSequences = false; }
+
+            BuildLobby(root);
 
             foreach (var c in Channels)
             {
@@ -207,7 +217,7 @@ namespace ChessFight.Game
 
         // R1020 (user 12-05, "채팅 · 1:1 메시지 받음"): a soft ping (MenuSound.Message) when someone else's line arrives while
         // the chat is shown but shut - not for this PC's own lines, notices, a line while it is open (it is in view) or
-        // where the chat is not shown (the lobby has none: a friend's line there is LobbyFriendChat's). Lines already in
+        // where the chat is not shown (in the lobby a friend's line is LobbyFriendChat's). Lines already in
         // the log when it is connected are only noted. At most one ping a PingGap.
         const float PingGap = .6f;
         int heardVersion = -1;
@@ -225,12 +235,12 @@ namespace ChessFight.Game
             {
                 if (e.Time <= heardUpTo) continue;
                 if (e.Time > newest) newest = e.Time;
-                if (!e.Mine && !e.Notice) someone = true;
+                if (!e.Mine && !e.Notice && (Where != Layout.Lobby || e.Channel != ChatChannel.Friend)) someone = true;
             }
             heardUpTo = newest;
             bool primed = heardPrimed;
             heardPrimed = true;
-            if (!primed || !someone || open || Where == Layout.Hidden || Where == Layout.Lobby || !GameSettings.ChatOn
+            if (!primed || !someone || open || Where == Layout.Hidden || !GameSettings.ChatOn
                 || NameScreen.Showing || Time.unscaledTime - pingedAt < PingGap) return;
             pingedAt = Time.unscaledTime;
             MenuSound.Play(MenuSound.Kind.Message);
@@ -256,14 +266,14 @@ namespace ChessFight.Game
                 if (ownedPanel != null) ownedPanel.sortingOrder = Where == Layout.Room ? RoomSortingOrder : SortingOrder;
             }
             // No chat over the name screen (R85): it covers the lobby and its field has the keys.
-            // No chat in the lobby at all since 10-17 (승규); matches keep theirs.
-            if (Where == Layout.Hidden || Where == Layout.Lobby || log == null || !GameSettings.ChatOn || NameScreen.Showing)
+            // The lobby has its chat again since R1185 (the user 12-25: "왼쪽 아래에는 채팅창이 있어야 되는데"; none from 10-17 to then).
+            if (Where == Layout.Hidden || log == null || !GameSettings.ChatOn || NameScreen.Showing || InLobby && LobbyShows?.Invoke() != true)
             {
                 if (open) Close(false);
                 Show(box, false);
                 return;
             }
-            box.EnableInClassList("chat-lobby", Where == Layout.Lobby);
+            box.EnableInClassList("chat-lobby", InLobby);
             box.EnableInClassList("chat-match", Where == Layout.Match || Where == Layout.Room);
             box.EnableInClassList("chat-room", Where == Layout.Room);
             StandInRoom(Where == Layout.Room);
@@ -271,6 +281,7 @@ namespace ChessFight.Game
 
             bool blocked = Blocked();
             if (open && blocked) Close(false);
+            if (InLobby) StepLobby(blocked);
             if (submitFrame >= 0 && Time.frameCount > submitFrame && (Composition() == "" || Time.frameCount > submitFrame + ImeWaitFrames))
             {
                 submitFrame = -1;
@@ -284,14 +295,83 @@ namespace ChessFight.Game
                 else if (LegacyKeys.Down(KeyCode.Tab)) { channel = ChatText.Next(channel, Usable); picked = true; scroll = 0; }
                 // A click elsewhere takes the focus; the chat is still open, so it
                 // takes it back for the next key.
-                else if (!Typing && !MouseHeld()) field.Focus();
+                else if (!InLobby && !Typing && !MouseHeld()) field.Focus();
             }
-            else if (!open && !blocked && Time.frameCount - releasedFrame > 1 && GameSettings.Pressed(GameKey.Chat))
+            else if (!open && !blocked && !InLobby && Time.frameCount - releasedFrame > 1 && GameSettings.Pressed(GameKey.Chat))
             {
                 openedByLetter = EnterDown() ? -1 : Time.frameCount;
                 OpenPanel();
             }
             Refresh();
+        }
+
+        // ---------- the lobby's (R1185) ----------
+        // The panel stands at the bottom left all the time: what the party has said, and the input line under it. A press on that line
+        // begins to type (Enter is 매칭 시작 there), 보내기 or Enter sends and the next line may follow, a press anywhere else or Esc
+        // ends it. A press on its head folds it up to the head alone; the next time the game starts it stands as it was left.
+        const string FoldKey = "ChessFight.LobbyChatFolded";
+        bool folded, talkOn;
+        int openedFrame = -10;
+
+        void BuildLobby(VisualElement root)
+        {
+            folded = PlayerPrefs.GetInt(FoldKey, 0) == 1;
+            headUnread = root.Q<Label>("chat-head-unread");
+            empty = root.Q<Label>("chat-empty");
+            root.Q("chat-head-mark")?.Add(Filling(new MenuMarks.IconMark(MenuMarks.Icon.Chat, 2.2f)));
+            root.Q("chat-head-fold")?.Add(Filling(headFold = new MenuMarks.IconMark(MenuMarks.Icon.Down, 2.6f)));
+            var head = root.Q<Button>("chat-head");
+            if (head != null)
+            {
+                head.focusable = false;
+                head.clicked += () =>
+                {
+                    folded = !folded;
+                    PlayerPrefs.SetInt(FoldKey, folded ? 1 : 0);
+                    if (folded && open) Close(false);
+                    MenuSound.Play(folded ? MenuSound.Kind.Close : MenuSound.Kind.Open);
+                };
+            }
+            var sendButton = root.Q<Button>("chat-send");
+            if (sendButton != null)
+            {
+                sendButton.focusable = false;
+                sendButton.clicked += () =>
+                {
+                    if (!open) OpenPanel();
+                    if (ChatText.Clean(field.value ?? "") != "") Submit();
+                };
+            }
+        }
+
+        static VisualElement Filling(VisualElement e) { e.style.flexGrow = 1f; return e; }
+
+        void StepLobby(bool blocked)
+        {
+            if (open)
+            {
+                if (submitFrame < 0 && Time.frameCount > openedFrame + 3 && !Typing) Close(false);
+                return;
+            }
+            talkOn &= !blocked && !folded;
+            if (blocked) return;
+            // (after a sent line only once the new field stands: RenewField)
+            if (Typing || talkOn && renewWith == null) { talkOn = false; OpenPanel(); openedFrame = Time.frameCount; }
+        }
+
+        void RefreshLobby(int waiting)
+        {
+            box.EnableInClassList("chat-folded", folded);
+            headFold?.Set(folded ? MenuMarks.Icon.Plus : MenuMarks.Icon.Down);
+            if (headUnread != null) Badge(headUnread, folded ? waiting : 0);
+            if (!open && !picked) channel = Usable(ChatChannel.Party) || !Usable(ChatChannel.Friend) ? ChatChannel.Party : ChatChannel.Friend;
+            bool none = panelRows.Count == 0;
+            if (empty != null)
+            {
+                Show(empty, none && !folded);
+                string words = Loc.T(Usable(ChatChannel.Party) ? "파티원과 나눈 이야기가 여기에 보입니다" : "친구를 초대하면 여기서 이야기할 수 있습니다");
+                if (empty.text != words) empty.text = words;
+            }
         }
 
         // The IME preview inserts at the caret; one left past the end of a cleared line threw
@@ -343,6 +423,7 @@ namespace ChessFight.Game
             scroll = 0;
             // A sent line closes the chat everywhere, so the keys go back at once (the field is renewed, empty: R1024).
             Close(true);
+            talkOn = InLobby;   // no keys wait for it there
         }
 
         void Pick(ChatChannel c)
@@ -424,15 +505,15 @@ namespace ChessFight.Game
                     panel.style.backgroundColor = backing > 0f ? new StyleColor(Backing(backing)) : new StyleColor(StyleKeyword.Null);
             }
             if (open && !Usable(channel)) channel = ChatText.Next(channel, Usable);
-            Show(panel, open);
-            Show(recent, !open);
-            Show(closedHint, !open);
+            Show(panel, open || InLobby);
+            Show(recent, !open && !InLobby);
+            Show(closedHint, !open && !InLobby);
 
             int waiting = 0;
             foreach (var c in Channels)
             {
                 // R1024: a friend's lines show on every tab, so the open panel has read them whichever tab is chosen.
-                if (open && (c == channel || c == ChatChannel.Friend)) log.MarkRead(c);
+                if (Reading && (c == channel || c == ChatChannel.Friend)) log.MarkRead(c);
                 int count = Usable(c) && Hears(c) ? log.Unread(c) : 0;
                 waiting += count;
                 if (tabs.TryGetValue(c, out var tab))
@@ -444,17 +525,18 @@ namespace ChessFight.Game
             }
             if (closedUnread != null) Badge(closedUnread, open ? 0 : waiting);
 
-            if (open) RefreshEntry(now);
+            if (open || InLobby) RefreshEntry(now);
             if (scrolled != null) Show(scrolled, open && scroll > 0);
+            if (InLobby) RefreshLobby(waiting);
 
-            if (open && (log.Version != panelVersion || channel != drawnChannel || scroll != drawnScroll || !drawnOpen))
+            if (Reading && (log.Version != panelVersion || channel != drawnChannel || scroll != drawnScroll || !drawnOpen))
             {
                 panelVersion = log.Version; drawnChannel = channel; drawnScroll = scroll;
                 DrawPanel();
             }
-            drawnOpen = open;
+            drawnOpen = Reading;
             if (log.Version != recentVersion) { recentVersion = log.Version; DrawRecent(); }
-            if (!open) Fade(now);
+            if (!open && !InLobby) Fade(now);
         }
 
         // The input line: whose it is, what it says while empty, and the letters used.

@@ -1,0 +1,193 @@
+/* R1185 (the user 2026-12-28, "8번 비스듬한 호두나무"): the look of every menu, over NetworkHud.uss, which keeps the places. NetworkTheme.tss
+   imports this one after it, so a rule here wins over the same one there.
+   A thing with --wn-face is a plate drawn by WalnutPlate.cs (which says what each --wn- property is): the face leans, the side under it
+   is thick, and pressed it goes down on that side at once. Its own box is see-through.
+   The colours, one meaning each: walnut what may be pressed, ivory what is picked, gold the one main action of a screen, ebony what
+   things lie on, red leaving. Sizes are the 1280 x 720 page's. */
+
+/* ---------- the plates ---------- */
+.fb, .ms-pick, .pg-pick, .rm-act, .rm-step, .rm-tab, .rm-pick, .rm-chip, .rm-bot-btn, .s2-key, .s2-ask-btn, .s2-reset, .s2-quit, .ms-room-size, .plate-menu-btn, .invite-plus, .chat-send {
+    border-width: 0; border-radius: 0; opacity: 1; -unity-font-style: bold; text-shadow: 0 0 0 rgba(0, 0, 0, 0);
+    --wn-face: rgb(125, 77, 41); --wn-low: rgb(90, 53, 26); --wn-side: rgb(42, 22, 10); --wn-light: rgba(255, 240, 214, 0.42);
+    --wn-depth: 5; --wn-feel: 2; padding-bottom: 5px; color: rgb(255, 243, 226); }
+.fb:hover:enabled, .ms-pick:hover:enabled, .pg-pick:hover:enabled, .rm-act:hover:enabled, .rm-step:hover:enabled, .rm-pick:hover:enabled, .rm-chip:hover:enabled,
+.rm-bot-btn:hover:enabled, .s2-key:hover:enabled, .s2-ask-btn:hover:enabled, .s2-reset:hover:enabled, .plate-menu-btn:hover:enabled {
+    --wn-face: rgb(152, 97, 54); --wn-low: rgb(112, 68, 35); color: rgb(255, 250, 240); }
+.fb:disabled, .ms-pick:disabled, .pg-pick:disabled, .rm-act:disabled, .rm-step:disabled, .rm-pick:disabled, .rm-chip:disabled, .rm-bot-btn:disabled {
+    opacity: 1; --wn-face: rgb(74, 50, 33); --wn-low: rgb(58, 38, 25); --wn-side: rgb(28, 16, 9); --wn-light: rgba(255, 240, 214, 0.1); color: rgb(158, 136, 110); }
+.fb-sm, .ms-pick, .rm-act, .rm-step, .rm-bot-btn, .s2-key { --wn-depth: 3; padding-bottom: 3px; }
+
+.fb-gold { --wn-face: rgb(255, 217, 94); --wn-low: rgb(255, 174, 36); --wn-side: rgb(138, 82, 6); --wn-light: rgba(255, 255, 255, 0.62); --wn-shade: 0.3; --wn-feel: 3; color: rgb(43, 24, 10); }
+.fb-gold:hover:enabled { --wn-face: rgb(255, 228, 132); --wn-low: rgb(255, 189, 66); color: rgb(43, 24, 10); }
+.fb-gold:disabled { --wn-face: rgb(122, 94, 52); --wn-low: rgb(96, 71, 36); --wn-side: rgb(48, 32, 12); --wn-light: rgba(255, 240, 214, 0.16); color: rgb(222, 202, 164); }
+.fb-red, .rm-act-red, .s2-ask-quit { --wn-face: rgb(176, 62, 44); --wn-low: rgb(132, 38, 26); --wn-side: rgb(62, 14, 9); --wn-light: rgba(255, 226, 214, 0.4); }
+.fb-red:hover:enabled, .rm-act-red:hover:enabled, .s2-ask-quit:hover:enabled { --wn-face: rgb(204, 80, 58); --wn-low: rgb(156, 50, 36); }
+.fb-red:disabled { --wn-face: rgb(88, 46, 36); --wn-low: rgb(68, 34, 27); --wn-side: rgb(32, 14, 10); }
+/* what stands beside the one main action: ebony with an ivory line */
+.fb-dark { --wn-face: rgb(52, 32, 19); --wn-low: rgb(36, 21, 12); --wn-side: rgb(16, 8, 4); --wn-light: rgba(0, 0, 0, 0); --wn-frame: rgb(245, 220, 174); --wn-frame-wide: 1.4; }
+.fb-dark:hover:enabled { --wn-face: rgb(116, 69, 31); --wn-low: rgb(86, 50, 23); --wn-frame: rgb(255, 240, 210); }
+.fb-dark:disabled { --wn-frame: rgb(128, 106, 78); --wn-face: rgb(44, 28, 18); --wn-low: rgb(34, 21, 13); }
+
+/* picked */
+.pg-pick.pg-on, .ms-pick.ms-pick-on, .ms-room-size.ms-room-size-on, .rm-tab.rm-tab-on, .plate-menu-btn-on,
+.pg-pick.pg-on:hover:enabled, .ms-pick.ms-pick-on:hover:enabled, .ms-pick.ms-pick-on:disabled, .ms-room-size.ms-room-size-on:hover:enabled, .rm-tab.rm-tab-on:hover:enabled {
+    --wn-face: rgb(255, 243, 214); --wn-low: rgb(236, 208, 154); --wn-side: rgb(141, 106, 60); --wn-light: rgba(255, 255, 255, 0.9); color: rgb(43, 24, 10); }
+
+/* several picks side by side: leaning tabs of ebony, no box round them */
+.pg-seg, .rm-tabs, .ms-room-sizes { border-width: 0; border-radius: 0; padding: 0; background-color: rgba(0, 0, 0, 0); }
+.pg-pick, .rm-tab, .ms-room-size { --wn-face: rgb(48, 29, 17); --wn-low: rgb(34, 19, 11); --wn-side: rgb(16, 8, 4); --wn-light: rgba(255, 240, 214, 0.16); --wn-depth: 3; padding-bottom: 3px;
+    color: rgb(226, 203, 164); }
+.pg-pick:hover:enabled, .rm-tab:hover:enabled, .ms-room-size:hover:enabled { --wn-face: rgb(116, 69, 31); --wn-low: rgb(90, 53, 25); color: rgb(255, 250, 240); }
+.pg-seg { height: 32px; }
+.pg-pick { height: 32px; margin-right: -1px; padding: 0 17px 3px 17px; font-size: 13px; }
+
+/* a board things lie on: upright, a line of amber along its top */
+.cp, .lt-card, .rk-board, .rd-page, .rm-panel, .s2-ask {
+    border-width: 0; border-top-width: 3px; border-radius: 0; border-color: rgb(255, 192, 58); background-color: rgb(38, 22, 13); }
+.pg-chip { border-width: 0; border-radius: 0; --wn-face: rgb(42, 24, 14); --wn-round: 1; color: rgb(255, 224, 164); }
+
+/* ---------- the top bar ---------- */
+.topbar { height: 48px; padding-left: 18px; padding-right: 18px; }
+.a-logo { width: 46px; height: 32px; margin-right: 14px; }
+.a-tab-box { height: 48px; margin-right: 3px; }
+.a-tab { height: 29px; margin-top: 10px; font-size: 14px; }
+.a-tab-box .a-tab { padding: 0 13px 2px 13px; color: rgb(255, 246, 230); -unity-text-align: middle-center; --wn-feel: 1; --wn-face: rgba(42, 24, 14, 0); --wn-low: rgba(42, 24, 14, 0); --wn-depth: 2; }
+.a-tab-box .a-tab:hover:enabled { color: rgb(255, 255, 255); --wn-face: rgba(116, 69, 31, 0.9); --wn-low: rgba(90, 53, 25, 0.9); }
+.a-tab-box .a-tab-on, .a-tab-box .a-tab-on:hover:enabled { color: rgb(43, 24, 10); text-shadow: 0 0 0 rgba(0, 0, 0, 0);
+    --wn-face: rgb(255, 206, 78); --wn-low: rgb(255, 182, 44); --wn-side: rgb(138, 82, 6); --wn-light: rgba(255, 255, 255, 0.55); --wn-spark: 1; }
+.a-tab-rule { display: none; }
+.a-tab-clock { left: 0; right: 0; bottom: -4px; }
+.a-tab-dot { right: 4px; top: 11px; }
+.topbar .a-top { height: 32px; border-radius: 0; }
+.topbar .a-top, .topbar .a-top:hover:enabled, .topbar .a-top:active:enabled, .topbar .a-top.a-top-on, .topbar .a-top.a-top-on:hover:enabled { background-color: rgba(0, 0, 0, 0); }
+.topbar .a-top { --wn-face: rgba(116, 69, 31, 0); --wn-depth: 1; --wn-feel: 1; }
+.topbar .a-top:hover:enabled, .topbar .a-top.a-top-on { --wn-face: rgba(116, 69, 31, 0.9); }
+.topbar .a-mark { width: 34px; }
+.a-mark .a-icon { width: 19px; height: 19px; }
+.a-top-rule { display: none; }
+.a-face { width: 25px; height: 25px; margin-right: 9px; border-width: 0; border-radius: 0; background-color: rgba(0, 0, 0, 0);
+    --wn-face: rgb(168, 101, 44); --wn-low: rgb(132, 74, 30); --wn-frame: rgb(245, 220, 174); --wn-frame-wide: 1.3; --wn-round: 1; }
+.a-profile .a-btn-text { font-size: 13px; }
+.a-purse { flex-direction: row; align-items: center; margin-right: 12px; }
+.a-purse-crown { width: 17px; height: 13px; margin-right: 6px; }
+.a-purse-count { font-size: 14px; -unity-font-style: bold; color: rgb(255, 255, 255); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85); }
+
+/* ---------- the lobby ---------- */
+/* the names over the pieces: a small ebony plate, its point on the head; the leader's edge gold */
+.plate-face { min-height: 27px; margin-bottom: 7px; padding: 0 15px 0 18px; justify-content: center;
+    --wn-face: rgb(46, 27, 16); --wn-low: rgb(36, 20, 11); --wn-edge: rgb(245, 220, 174); --wn-edge-wide: 4.6; --wn-point: 5; --wn-round: 1; --wn-shade: 0.34; }
+.plate-face.plate-lead { --wn-edge: rgb(255, 192, 58); }
+.plate-name { font-size: 13px; letter-spacing: 0; color: rgb(255, 255, 255); text-shadow: 0 0 0 rgba(0, 0, 0, 0); }
+.names-tight .plate-name { font-size: 12px; }
+.plate-crown { width: 15px; height: 11px; margin-right: 6px; }
+.plate-tag { margin: -2px 0 4px 0; padding: 0; border-width: 0; font-size: 11px; color: rgb(226, 203, 164); letter-spacing: 0; text-shadow: 0 0 0 rgba(0, 0, 0, 0); }
+.plate-voice { width: 14px; height: 14px; margin-right: 6px; }
+.plate-menu { border-width: 0; border-top-width: 3px; border-radius: 0; border-color: rgb(255, 192, 58); background-color: rgb(38, 22, 13); }
+/* a free place: an ivory plate with a plus */
+.invite-plus, .invite-plus:hover:enabled, .invite-plus:active:enabled { scale: 1 1; }
+.invite-plus { width: 46px; height: 50px; padding: 0 0 5px 0; justify-content: center; overflow: visible;
+    --wn-face: rgb(255, 255, 255); --wn-low: rgb(244, 232, 208); --wn-side: rgb(128, 94, 52); --wn-frame: rgb(42, 24, 14); --wn-frame-wide: 2; --wn-light: rgba(0, 0, 0, 0); --wn-shade: 0.34; }
+.invite-plus:hover:enabled { --wn-face: rgb(255, 226, 138); --wn-low: rgb(255, 192, 58); }
+.invite-plus-mark { width: 21px; height: 21px; margin: 0; color: rgb(42, 24, 14); }
+.invite-plus-text { margin-top: 3px; font-size: 13px; -unity-font-style: bold; -unity-text-align: upper-center; color: rgb(255, 255, 255); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9); }
+
+.bottom-right { width: 350px; }
+/* the mode and the start. One leaning block: a side leans SlantPlate.Lean (.176) for each pixel of height, so 15 on the card (84), 9 on a button (52) and
+   1 over the 7 between them. */
+.lb-card { height: 86px; margin-left: 10px; margin-right: -6px; padding: 0; --wn-face: rgb(46, 27, 16); --wn-low: rgb(36, 20, 11); --wn-side: rgb(16, 8, 4); --wn-light: rgba(0, 0, 0, 0); --wn-depth: 4;
+    --wn-edge: rgb(245, 220, 174); --wn-edge-wide: 5.4; --wn-shade: 0.36; --wn-feel: 2; }
+.lb-card:hover:enabled { --wn-face: rgb(92, 54, 26); --wn-low: rgb(70, 40, 19); --wn-edge: rgb(255, 192, 58); }
+.lb-card:disabled { --wn-face: rgb(46, 27, 16); --wn-low: rgb(36, 20, 11); --wn-side: rgb(16, 8, 4); --wn-light: rgba(0, 0, 0, 0); }
+.lb-art { bottom: 4px; }
+.lb-small { left: 30px; top: 13px; }
+.lb-size { font-size: 13px; color: rgb(255, 208, 92); }
+.lb-more { font-size: 13px; }
+.lb-name { left: 26px; top: 36px; font-size: 27px; }
+.lb-row { margin-top: 6px; margin-right: 10px; }
+.lb-btn { height: 54px; }
+.lb-yard { width: 122px; margin-right: 0; font-size: 14px; }
+.lb-play { font-size: 22px; padding-bottom: 7px; --wn-depth: 7; }
+.lb-play.fb-gold { --wn-chequer: 0.6; }
+.lb-start { margin-left: 0; }
+
+.toast { border-left-width: 4px; border-radius: 0; border-color: rgb(245, 220, 174); background-color: rgb(42, 24, 14); font-size: 13px; }
+.toast-error { border-color: rgb(255, 109, 54); background-color: rgb(84, 28, 16); }
+.notice { border-left-width: 4px; border-radius: 0; background-color: rgb(42, 24, 14); }
+.version { left: 18px; }
+/* (what a match has brought to a challenge, for five seconds: over the chat) */
+.ng-card { bottom: 216px; }
+
+/* the lobby's chat: always there at the bottom left, its head folds it */
+.chat-lobby { display: flex; left: 18px; bottom: 26px; width: 292px; }
+.chat-head, .chat-send, .chat-empty { display: none; }
+.chat-lobby .chat-panel { height: 178px; border-width: 0; border-left-width: 3px; border-radius: 0; border-color: rgb(245, 220, 174); background-color: rgba(34, 19, 10, 0.97); }
+.chat-lobby.chat-folded .chat-panel { height: 29px; }
+.chat-lobby .chat-head { display: flex; flex-shrink: 0; flex-direction: row; align-items: center; height: 29px; margin: 0; padding: 0 11px 0 13px; border-width: 0;
+    --wn-face: rgb(143, 85, 38); --wn-low: rgb(100, 58, 27); --wn-lean: 0; --wn-round: 0; --wn-feel: 0; }
+.chat-lobby .chat-head:hover:enabled { --wn-face: rgb(168, 103, 50); --wn-low: rgb(122, 73, 36); }
+.chat-head-mark { width: 15px; height: 15px; margin-right: 8px; color: rgb(255, 243, 226); }
+.chat-head-text { font-size: 13px; -unity-font-style: bold; color: rgb(255, 255, 255); }
+.chat-head-fold { width: 12px; height: 12px; color: rgb(255, 243, 226); }
+.chat-lobby .chat-tabs { display: none; }
+.chat-lobby .chat-empty { position: absolute; left: 14px; right: 12px; bottom: 47px; font-size: 12px; white-space: normal; color: rgb(190, 166, 132); }
+.chat-lobby.chat-folded .chat-lines, .chat-lobby.chat-folded .chat-entry { display: none; }
+.chat-lobby .chat-lines { padding: 6px 10px 6px 11px; }
+.chat-lobby .chat-line { margin-top: 4px; }
+.chat-lobby .chat-name { margin-right: 6px; font-size: 12px; }
+.chat-lobby .chat-name-party { color: rgb(245, 220, 174); }
+.chat-lobby .chat-name-me { color: rgb(255, 192, 58); }
+.chat-lobby .chat-text { font-size: 12px; color: rgb(255, 250, 240); }
+.chat-lobby .chat-notice { font-size: 12px; -unity-font-style: normal; color: rgb(226, 203, 164); }
+.chat-lobby .chat-entry { height: 29px; margin: 0 7px 7px 7px; padding: 0 3px 0 8px; border-width: 0; background-color: rgba(255, 240, 214, 0.1); }
+.chat-lobby .chat-chip { display: none; }
+.chat-lobby .chat-field { height: 25px; }
+.chat-lobby .chat-field .unity-text-field__input, .chat-lobby .chat-placeholder { font-size: 12px; }
+.chat-lobby .chat-placeholder { color: rgb(190, 166, 132); }
+.chat-lobby .chat-hint { margin-right: 6px; color: rgb(190, 166, 132); }
+.chat-lobby .chat-send { display: flex; flex-shrink: 0; height: 23px; margin: 0; padding: 0 10px 0 10px; font-size: 12px; -unity-text-align: middle-center;
+    --wn-face: rgb(255, 255, 255); --wn-low: rgb(246, 236, 216); --wn-lean: 0; --wn-round: 1; --wn-depth: 0; --wn-feel: 1; color: rgb(43, 24, 10); }
+.chat-lobby .chat-send:hover:enabled { --wn-face: rgb(255, 224, 124); --wn-low: rgb(255, 200, 80); color: rgb(43, 24, 10); }
+
+/* ---------- the mode screen ---------- */
+.ms-screen { background-color: rgb(74, 38, 15); }
+.ms-shade { background-color: rgba(0, 0, 0, 0); }
+.ms-soft .ms-shade { display: flex; }
+.ms-centre { top: 124px; width: 978px; height: 419px; margin-left: -489px; }
+.ms-title { left: 3px; right: auto; top: -39px; font-size: 26px; -unity-text-align: middle-left; }
+.ms-card { width: 340px; height: 419px; margin: 0 12px 0 0; border-width: 0; border-radius: 0; background-color: rgb(255, 248, 234);
+    --wn-face: rgb(255, 248, 234); --wn-lean: 0; --wn-round: 1; --wn-shade: 0.5; --wn-feel: 2; --wn-depth: 0; }
+.ms-card:hover:enabled { --wn-face: rgb(255, 252, 244); }
+.ms-card.ms-card-on, .ms-card.ms-card-on:hover:enabled { --wn-rise: 4; }
+.ms-card:disabled { opacity: 0.5; }
+.ms-card.ms-card-on:disabled { opacity: 1; }
+.ms-picture { position: absolute; left: 0; right: 0; top: 0; height: 287px; -unity-background-scale-mode: scale-and-crop; }
+.ms-ring { border-width: 5px; border-radius: 0; border-color: rgb(255, 192, 58); }
+.ms-name { left: 17px; right: auto; top: 297px; height: 32px; font-size: 25px; -unity-text-align: middle-left; color: rgb(42, 24, 14); text-shadow: 0 0 0 rgba(0, 0, 0, 0); }
+.ms-kind { position: absolute; left: auto; right: 16px; top: 303px; height: 21px; padding: 0 12px; justify-content: center; --wn-face: rgb(42, 24, 14); --wn-round: 1; }
+.ms-kind-text { margin: 0; font-size: 12px; letter-spacing: 0; color: rgb(255, 240, 214); }
+.ms-summary { left: 17px; right: 17px; top: 333px; font-size: 13px; -unity-font-style: bold; -unity-text-align: upper-left; color: rgb(90, 65, 44); }
+.ms-sizes { left: 17px; right: auto; bottom: 15px; justify-content: flex-start; }
+.ms-sizes .ms-pick { min-width: 74px; height: 27px; margin: 0 5px 0 0; }
+.ms-tag { left: 14px; top: 14px; height: 24px; padding: 0 12px; border-radius: 0; font-size: 12px; background-color: rgba(0, 0, 0, 0); -unity-text-align: middle-center;
+    --wn-face: rgb(255, 206, 78); --wn-low: rgb(255, 182, 44); --wn-round: 1; color: rgb(43, 24, 10); }
+.ms-versions { right: 14px; top: 13px; }
+.ms-versions .ms-pick { height: 27px; margin: 0; }
+.ms-side { left: 711px; width: 267px; }
+.ms-side-head { height: 20px; margin-bottom: 11px; font-size: 15px; }
+.ms-side-btn { height: 63px; margin-bottom: 9px; padding: 0 12px 5px 19px;
+    --wn-face: rgb(46, 27, 16); --wn-low: rgb(36, 20, 11); --wn-side: rgb(16, 8, 4); --wn-light: rgba(0, 0, 0, 0); --wn-edge: rgb(245, 220, 174); --wn-edge-wide: 4.6; --wn-shade: 0.3; }
+.ms-side-btn:hover:enabled { --wn-face: rgb(116, 69, 31); --wn-low: rgb(90, 53, 25); }
+.ms-side-on, .ms-side-on:hover:enabled { --wn-edge: rgb(255, 192, 58); --wn-face: rgb(116, 69, 31); --wn-low: rgb(90, 53, 25); }
+.ms-side-btn .fb-icon { width: 22px; height: 22px; margin-right: 12px; }
+.ms-side-name { font-size: 15px; color: rgb(255, 255, 255); }
+.ms-side-sub { margin-top: 2px; font-size: 12px; -unity-font-style: normal; color: rgb(226, 203, 164); }
+.ms-room-setup { margin: -3px 0 12px 0; padding: 11px 12px 9px 12px; border-width: 0; border-radius: 0; background-color: rgba(26, 14, 7, 0.96); }
+.ms-room-sizes { height: 31px; }
+.ms-room-size { height: 31px; font-size: 13px; padding-bottom: 3px; }
+.ms-room-team { height: 36px; border-radius: 0; background-color: rgb(255, 243, 214); }
+.ms-room-black { background-color: rgb(18, 9, 4); }
+.ms-back { left: 18px; bottom: 18px; height: 36px; padding: 0 17px 4px 17px; font-size: 14px; }
+.ms-foot { right: 18px; bottom: 18px; height: 52px; }
+.ms-done { min-width: 206px; height: 52px; font-size: 19px; padding-bottom: 7px; --wn-depth: 7; }
+.ms-done.fb-gold { --wn-chequer: 0.6; }
+.ms-note { margin-right: 14px; }

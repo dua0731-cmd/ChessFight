@@ -84,6 +84,7 @@ namespace ChessFight.Game
             if (e == null || states.TryGetValue(e, out _)) return;
             var s = new State { Flat = true };
             states.Add(e, s);
+            WalnutPlate.On(e);   // R1185: one that wears a plate has the plate's own feel
             Listen(e, s);
         }
 
@@ -93,7 +94,7 @@ namespace ChessFight.Game
             e.RegisterCallback<PointerLeaveEvent>(_ => { s.Hover = false; s.Down = false; Retarget(e, s); });
             e.RegisterCallback<PointerDownEvent>(evt =>
             {
-                if (evt.button != 0 || !e.enabledInHierarchy) return;
+                if (evt.button != 0 || !e.enabledInHierarchy || s.Flat && WalnutPlate.Worn(e)) return;
                 s.Down = true;
                 // The press lands at once: the plate is on its side the frame the
                 // button goes down, not a few frames later.
@@ -116,6 +117,7 @@ namespace ChessFight.Game
         public static void Pulse(VisualElement e)
         {
             if (e == null || e.panel == null) return;
+            if (WalnutPlate.Worn(e)) { WalnutPlate.Pulse(e); return; }
             Make(e);
             if (!states.TryGetValue(e, out var s)) return;
             if (!s.Flat) s.Offset = Get(e).Depth - 1;

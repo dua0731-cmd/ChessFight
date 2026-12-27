@@ -101,7 +101,7 @@ namespace ChessFight.Game
         // A left press the fallback router holds for a frame (FallbackClick).
         int pressedAt = -1;
         Vector2 pressedPoint;
-        Func<bool> chatBlocker;
+        Func<bool> chatBlocker, chatShows;
 
         Label profile, version, toast, offlineText;
         VisualElement profileDot;
@@ -299,6 +299,7 @@ namespace ChessFight.Game
             // The chat (ChatBox, on the runtime) stays shut while the room-number
             // box or the mode screen is open.
             ChatBox.Blocker = chatBlocker = () => IsTyping || Visible(codeModal) || ModeSelectOpen || GuideOpen;
+            ChatBox.LobbyShows = chatShows = () => Tab == LobbyTab.Play && !ModeSelectOpen && !Visible(codeModal) && !GuideOpen;
             diagnoseAt = Time.unscaledTime + 1f;
         }
 
@@ -316,6 +317,8 @@ namespace ChessFight.Game
             var top = MenuArt.Ramp(true, dark, (0f, Alpha(shade, .78f)), (.5f, Alpha(shade, .42f)), (1f, Alpha(shade, 0f)));
             Paint(root.Q("scrim-top"), top);
             Paint(root.Q("ms-scrim"), top);   // R1135: the mode screen lies over the first one, under the top bar
+            Color32 warm = new Color32(134, 74, 33, 225), deep = new Color32(47, 24, 11, 240);   // R1185: walnut over the hall out of focus
+            Paint(root.Q(className: "ms-shade"), MenuArt.Ramp(true, (0f, warm), (.45f, Color.Lerp(warm, deep, .5f)), (1f, deep)));
             Paint(root.Q("scrim-bottom"), MenuArt.Ramp(true, dark, (0f, Alpha(floor, 0f)), (.6f, Alpha(floor, .2f)), (1f, Alpha(floor, .46f))));
 
             // On the tab's box, not the label: a label with children stops measuring its text.
@@ -513,7 +516,8 @@ namespace ChessFight.Game
             // rather than betting the whole fallback on the convention.
             var hit = Resolve(panel, new Vector2(screen.x, Screen.height - screen.y)) ?? Resolve(panel, screen);
             if (SecondHalf(screen) || hit == null || !hit.Value.button.enabledInHierarchy) return;
-            if (hit.Value.button.ClassListContains(ChunkyButtons.ClassName)) ChunkyButtons.Pulse(hit.Value.button);
+            if (WalnutPlate.Worn(hit.Value.button)) WalnutPlate.Pulse(hit.Value.button);
+            else if (hit.Value.button.ClassListContains(ChunkyButtons.ClassName)) ChunkyButtons.Pulse(hit.Value.button);
             FallbackSound(hit.Value.button);
             hit.Value.action();
         }
@@ -721,7 +725,7 @@ namespace ChessFight.Game
             name.AddToClassList("plate-name");
             row.Add(name);
             // R1135: the name and what is under it; the pole of a raised one stays out of the measure
-            var face = Element("plate-face", plate);
+            var face = Element(entry.Leader ? "plate-face plate-lead wn" : "plate-face wn", plate);
             face.style.alignItems = Align.Center;
             face.Add(row);
             plateVoices.Add(voice);
@@ -752,16 +756,17 @@ namespace ChessFight.Game
             // 10-17: one pill button "+ 친구 초대" (was a round "+" with a label under it)
             var plus = new Button { text = "", focusable = false };
             plus.AddToClassList("invite-plus");
+            WalnutPlate.On(plus);
             var mark = new MenuMarks.IconMark(MenuMarks.Icon.Plus, 3.4f);   // R1135: the font's own is hardly seen
             mark.AddToClassList("invite-plus-mark");
             plus.Add(mark);
-            Text(Loc.T("친구 초대"), "invite-plus-text", plus);
             plateFaces.Add(plus);
             Action open = OpenFriends;
             plus.clicked += open;
             actions[plus] = open;
             inviteButtons.Add(plus);
             spot.Add(plus);
+            Text(Loc.T("친구 초대"), "invite-plus-text", spot);
             return spot;
         }
 
@@ -1340,6 +1345,7 @@ namespace ChessFight.Game
         void OnDestroy()
         {
             if (ChatBox.Blocker == chatBlocker) ChatBox.Blocker = null;
+            if (ChatBox.LobbyShows == chatShows) ChatBox.LobbyShows = null;
             if (SettingsWindow.LobbyGuideReplay != null && SettingsWindow.LobbyGuideReplay.Target == (object)this) SettingsWindow.LobbyGuideReplay = null;
             ReleaseModeSelect();   // R1009: the blurred lobby's texture
             CloseShow();

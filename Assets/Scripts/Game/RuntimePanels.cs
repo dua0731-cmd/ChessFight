@@ -173,6 +173,7 @@ namespace ChessFight.Game
             root.StretchToParentSize();
             root.style.unityFont = KoreanFont;
             layout.CloneTree(root);
+            WalnutPlate.Attach(root);   // R1185
             MarkFace(root);
             Translate(root);
             ApplyDisplay(root);
@@ -343,8 +344,19 @@ namespace ChessFight.Game
             return list.ToArray();
         }
 
+        // R1185: the body text's own face for the languages in Hangul, Latin and Cyrillic letters - Pretendard SemiBold (SIL OFL 1.1, as
+        // its makers give it: the name may only be kept on an unchanged file), the face ChessFight Title was made from. What it lacks
+        // (Chinese, some marks) Windows' own fonts give, as named in its .meta.
+        const string BodyFile = "Fonts/Pretendard-SemiBold";
+
         static Font ResolveFont(Script script)
         {
+            if (script == Script.Hangul || script == Script.Latin || script == Script.Cyrillic)
+            {
+                var own = Resources.Load<Font>(BodyFile);
+                if (own != null) return own;
+                Debug.LogWarning("[ChessFight] 본문 글꼴(Resources/" + BodyFile + ")을 찾지 못해 윈도우 글꼴을 씁니다.");
+            }
             var candidates = Candidates(script);
             try
             {

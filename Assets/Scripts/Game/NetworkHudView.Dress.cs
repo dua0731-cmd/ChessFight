@@ -76,9 +76,6 @@ namespace ChessFight.Game
             var stage = Element("ds-stage", dressPage, PickingMode.Position);
             Turnable(stage);
             stage.RegisterCallback<PointerDownEvent>(e => { if (e.button == 0 && e.clickCount == 2) OpenNear(); });
-            var purse = Element("row ds-purse", dressPage);
-            Element("a-crown", purse).Add(new MenuMarks.CrownMark(PieceFigure.Hex(0xF0C766), Color.clear, 0f));
-            purseCount = Text("0", "ds-purse-count", purse);   // (NetworkHudView.Front.cs: with every change of the closet)
             dsPanel = PanelOf(dressPage);
             KeepIn(dsPanel.Name, 438f, 34f, 20f);
             var near = Pressable("", "fb fb-wood fb-sm ds-near", dressPage, OpenNear);

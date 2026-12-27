@@ -108,7 +108,7 @@ namespace ChessFight.Game
         // The pages are laid out for the 1280 x 720 panel a 16:9 window gives. A wider window (21:9) gives less height, a bigger
         // 메뉴 크기 less of both: the page is then drawn smaller as a whole, in the middle under the top bar, not cut off (R1135).
         // A taller window (16:10, 4:3) or a smaller 메뉴 크기 gives more: the page stays as it is, in the middle and a little high.
-        const float PageWidth = 1280f, PageHeight = 720f, BarHeight = 64f;
+        const float PageWidth = 1280f, PageHeight = 720f, BarHeight = 48f;
         float pageScale = 1f;
         Vector2 pageAt;
 
@@ -324,6 +324,7 @@ namespace ChessFight.Game
         {
             var e = new VisualElement { pickingMode = picking };
             foreach (var c in classes.Split(' ')) if (c.Length > 0) e.AddToClassList(c);
+            if (e.ClassListContains(WalnutPlate.ClassName)) WalnutPlate.On(e);
             parent?.Add(e);
             return e;
         }
@@ -332,6 +333,7 @@ namespace ChessFight.Game
         {
             var label = new Label(text) { pickingMode = PickingMode.Ignore };
             foreach (var c in classes.Split(' ')) if (c.Length > 0) label.AddToClassList(c);
+            if (label.ClassListContains(WalnutPlate.ClassName)) WalnutPlate.On(label);
             if (display) RuntimePanels.Display(label);
             parent?.Add(label);
             return label;
@@ -398,6 +400,7 @@ namespace ChessFight.Game
         {
             var button = new Button { text = text, focusable = false };
             foreach (var c in classes.Split(' ')) if (c.Length > 0) button.AddToClassList(c);
+            WalnutPlate.On(button);
             button.clicked += action;
             actions[button] = action;
             parent?.Add(button);

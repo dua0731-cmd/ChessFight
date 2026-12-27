@@ -860,6 +860,9 @@ Esc 메뉴에서 튜토리얼을 건너뛸 수 있습니다	You can skip the tut
 # --- Game/ChatBox.cs
 채팅에 연결되지 않았어요.	Chat isn't connected.	未连接到聊天。	Чат не подключён.
 {0}에 말하기	Say to {0}	对{0}说	Кому: {0}
+파티 채팅	Party chat	队伍聊天	Чат группы
+파티원과 나눈 이야기가 여기에 보입니다	Party messages show up here	队伍的聊天会显示在这里	Здесь появятся сообщения группы
+친구를 초대하면 여기서 이야기할 수 있습니다	Invite friends to chat here	邀请好友后可以在这里聊天	Пригласите друзей, чтобы общаться здесь
 # --- Core/PlayerNames.cs (name check reasons, shown in place of the character count)
 쓸 수 없는 글자	Unsupported character	包含不支持的字符	Недопустимый символ
 다 쓰지 않은 글자	Unfinished letter	未完成的字	Незаконченный символ

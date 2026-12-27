@@ -94,10 +94,15 @@
             </ui:VisualElement>
             <ui:VisualElement class="grow" picking-mode="Ignore" />
             <!-- 2026-12-23 (the user's picture): my piece and name, a rule, the friends, the settings - nothing else. The party's card
-                 opens from the friends' one, my crowns are in 꾸미기, the connection card and the FPS are gone. -->
+                 opens from the friends' one, the connection card and the FPS are gone. -->
+            <!-- R1185 (the user's design of 12-28): my crowns again, before my name. -->
+            <ui:VisualElement class="a-purse" picking-mode="Ignore">
+                <ui:VisualElement name="purse-crown" class="a-purse-crown" picking-mode="Ignore" />
+                <ui:Label name="purse" text="0" class="a-purse-count" picking-mode="Ignore" />
+            </ui:VisualElement>
             <!-- My name, with the piece I play most and a dot, green while Steam is there; pressing it changes the name (R85, NameChange). -->
             <ui:Button name="profile-open" class="a-btn a-top a-profile">
-                <ui:VisualElement class="a-face" picking-mode="Ignore">
+                <ui:VisualElement class="a-face wn" picking-mode="Ignore">
                     <ui:VisualElement name="profile-face" class="a-face-icon" picking-mode="Ignore" />
                     <ui:VisualElement name="profile-dot" class="a-face-dot" picking-mode="Ignore" />
                 </ui:VisualElement>

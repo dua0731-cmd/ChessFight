@@ -16,7 +16,7 @@ namespace ChessFight.Game
     //   - the mode card's medallion before the mode's name, beside the mode's film (R1139, R1169, LobbyArt.ModeEmblem, ModeFilm).
     //   - at the bottom left, for a few seconds after a match, the challenge it brought on (R1142, NetworkHudView.GoalShow.cs); a press
     //     opens 도전과제 on it.
-    //   - my crowns beside my name: 꾸미기.
+    //   - my crowns beside my name.
     // The stage answers: a piece pressed waves, cheers or hops (LobbyStage.Greet), and the party hops when the pointer comes
     // onto 매칭 시작 (Excite).
     public sealed partial class NetworkHudView
@@ -42,6 +42,8 @@ namespace ChessFight.Game
 
             // the piece I play most beside my name
             profileFace = root.Q<VisualElement>("profile-face");
+            purseCount = root.Q<Label>("purse");
+            root.Q("purse-crown")?.Add(new MenuMarks.CrownMark(PieceFigure.Hex(0xFFC03A), Color.clear, 0f));
 
             // the challenge a match has just brought on (NetworkHudView.GoalShow.cs)
             goalCard = Bind(root, "next-goal", () => { if (goalShown >= 0) OpenGoal(goalShown); });
