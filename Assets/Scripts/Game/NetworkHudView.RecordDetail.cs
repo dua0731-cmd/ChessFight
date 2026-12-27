@@ -110,11 +110,19 @@ namespace ChessFight.Game
             var journey = Element("rd-journey", hero);
             if (!sword && d != null && d.Promotions.Count > 0)
             {
-                Step(journey, PieceKind.Pawn, Loc.T("폰 출발"));
-                foreach (var p in d.Promotions)
+                // R1185 (user's video 12-25): one promotion says where it was. With more, each piece has its time under its name
+                // and the sections below say where ("승격: 나이트"): four places in a row were wider than the card and lay over
+                // the result's word. The last five at most.
+                bool many = d.Promotions.Count > 1;
+                int from = Math.Max(0, d.Promotions.Count - JourneyMost);
+                journey.EnableInClassList("rd-journey-many", many);
+                Step(journey, from > 0 ? d.Promotions[from - 1].Piece : PieceKind.Pawn,
+                     from > 0 ? Loc.T(ChessPieces.Name(d.Promotions[from - 1].Piece)) : Loc.T("폰 출발"));
+                foreach (var p in d.Promotions.Skip(from))
                 {
-                    Text("→\n" + (string.IsNullOrEmpty(p.Leg) ? "" : Loc.T(p.Leg) + " ") + MatchResult.Clock(p.At), "rd-arrow", journey);
-                    Step(journey, p.Piece, Loc.T(ChessPieces.Name(p.Piece)));
+                    string at = MatchResult.Clock(p.At);
+                    Text(many ? "→" : "→\n" + (string.IsNullOrEmpty(p.Leg) ? "" : Loc.T(p.Leg) + " ") + at, "rd-arrow", journey);
+                    Step(journey, p.Piece, Loc.T(ChessPieces.Name(p.Piece)), many ? at : null);
                 }
             }
             else Step(journey, r.Piece, Loc.T(ChessPieces.Name(r.Piece)));
@@ -158,12 +166,15 @@ namespace ChessFight.Game
             return team;
         }
 
-        void Step(VisualElement parent, PieceKind piece, string caption)
+        const int JourneyMost = 5;   // promotions shown in the hero's row
+
+        void Step(VisualElement parent, PieceKind piece, string caption, string at = null)
         {
             var step = Element("rd-step", parent);
             var icon = Element("rd-step-icon", step);
             SetIcon(icon, piece, 0);
             Text(caption, "rd-step-text", step);
+            if (at != null) Text(at, "rd-step-at", step);
         }
 
         // Three to a line, or two to a line of four.
