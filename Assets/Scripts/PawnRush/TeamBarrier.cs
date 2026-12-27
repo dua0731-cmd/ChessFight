@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using ChessFight.Game;
 using ChessFight.Gameplay;
 using UnityEngine;
 
@@ -22,7 +23,15 @@ namespace ChessFight.PawnRush
         public int Team => team;
         public void SetTeam(int team) => this.team = team;
 
-        void Start() => GetComponentsInChildren(own);
+        void Start()
+        {
+            GetComponentsInChildren(own);
+            // R1127 ⑦ (12-26, "미니게임 구간에서 다음 장애물 코스로 넘어갈 때 카메라가 급격히 줌 인되는 버그"): nobody sees the
+            // barrier, so the follow camera looks past it. Its box fills the gate's whole passage: the camera of a piece that
+            // ran out of its team's gate was pulled from 6.3 m to 0.7 m in one frame, against nothing.
+            foreach (var c in own)
+                if (!c.TryGetComponent<CameraSeeThrough>(out _)) c.gameObject.AddComponent<CameraSeeThrough>();
+        }
 
         // Every step: a pawn can change sides (the playtest's F5) or be spawned at any time.
         void FixedUpdate()

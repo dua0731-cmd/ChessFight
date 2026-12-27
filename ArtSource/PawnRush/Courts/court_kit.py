@@ -1393,7 +1393,15 @@ def sign_posts(half, top, out=2.9):
              "unseen": True, "when": 1} for c in (-12, 12) for s in (-1, 1)]
 
 
+SOLID = ("PF_Gate", "PF_Light", "PF_Slot", "PF_Wall", "PF_Corner", "PF_Gallery", "UG_", "Entry")
+
+
 def save_layout(court, layout):
+    # The follow camera stops at these as they are drawn (R1127 ⑦, SectionCourtKit.Stone): the front, what frames the way in
+    # and the corridor behind the doors. Not cloth, nor the palace far behind.
+    for p in layout["pieces"]:
+        if court.startswith("C") and p["name"].startswith(SOLID) and "banner" not in p["name"].lower():
+            p["solid"] = True
     rel = "%s/%s/%s_Layout.json" % (OUT, court, court)
     folder(os.path.dirname(rel))
     write(rel, json.dumps(layout, ensure_ascii=False, indent=1) + "\n")
