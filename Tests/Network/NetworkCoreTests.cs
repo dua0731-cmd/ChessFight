@@ -168,7 +168,9 @@ public static class NetworkCoreTests
     // (d8194986b34e5938 6aa7acd5e02fe864 before).
     // R1134: the sixth again - its progress no longer lies on a rounding half, which came out as 3b192f31aeaa8e6c with one
     // runtime and as ff0482567a48188d with another.
-    const string Golden = "5692cf432cb34ea9 1bc69825b8c5743e a58dbecbc6b998b2 93eb863d4250712f 8286075e86dc6fe2 ae3f5c09b1460a97 cc6ec05c55530027 "
+    // R1200: the two course states are CFP8's - a new magic and, for each eagle, where it is from its pawn (no eagle in these
+    // two; ae3f5c09b1460a97 cc6ec05c55530027 before).
+    const string Golden = "5692cf432cb34ea9 1bc69825b8c5743e a58dbecbc6b998b2 93eb863d4250712f 8286075e86dc6fe2 3d7f0ebd1f5b9c04 044e9f6a4ab03b72 "
                           + "27e6017943dc857c 0a5aaf2e798a59b6 52d23acd7ef29404";
     // The Royal Carriage Yard's four roaming carriages as RoyalCarriageYard and CarriageFleet build them (R286, R287):
     // RoamingFleet.Yard, the yard the seeds are vetted on; the map checks its own fleet against it.
@@ -5908,17 +5910,19 @@ public static class NetworkCoreTests
                 Check(!PawnRushNetState.Read(thirteen, 11UL, b), "thirteen seats");
                 var cut = new byte[sent.Length - 1]; Array.Copy(sent, cut, cut.Length);
                 Check(!PawnRushNetState.Read(cut, 11UL, b), "a seat byte short"); });
-            Test("Pawn Rush course state (CFP7, R1131): the course eagles - section, number, seat, what it does - round-trip after the seats, too many are refused", () => {
+            Test("Pawn Rush course state (CFP7, R1131; CFP8, R1200): the course eagles - section, number, seat, what it does, where it is from its pawn - round-trip after the seats, too many are refused", () => {
                 var a = new PawnRushNetState { Tick = 4, HostTimeMs = 50, StationCount = 2, PartsLength = 3, SeatCount = 1, EagleCount = 3 };
                 a.SeatRef[0] = SkillWire.Ref(1, 2); a.SeatCheckpoint[0] = 7; a.SeatPiece[0] = (byte)PieceKind.Pawn;
-                for (int k = 0; k < 3; k++) { a.EagleSlot[k] = (byte)(k == 2 ? 1 : 0); a.EagleId[k] = (byte)(10 + k); a.EagleSeat[k] = SkillWire.Ref(k % 2, k); a.EagleDoing[k] = (byte)(k + 1); }
+                for (int k = 0; k < 3; k++) { a.EagleSlot[k] = (byte)(k == 2 ? 1 : 0); a.EagleId[k] = (byte)(10 + k); a.EagleSeat[k] = SkillWire.Ref(k % 2, k); a.EagleDoing[k] = (byte)(k + 1);
+                    a.EagleX[k] = PawnRushNetState.Cm(-3.21f * k); a.EagleY[k] = PawnRushNetState.Cm(2.45f + k); a.EagleZ[k] = PawnRushNetState.Cm(k == 2 ? 5000f : 28.4f); }
                 byte[] sent = (byte[])a.Write(12UL).Clone();
                 Check(sent.Length == a.Bytes && sent.Length == PawnRushNetState.HeaderBytes + 2 + 2 * PawnRushNetState.StationFixedBytes + 3 + PawnRushNetState.SeatBytes + 3 * PawnRushNetState.EagleBytes, "size " + sent.Length);
                 var b = new PawnRushNetState();
                 Check(PawnRushNetState.Read(sent, 12UL, b) && b.EagleCount == 3 && b.SeatCount == 1 && b.SeatCheckpoint[0] == 7, "read");
                 Check(b.EagleSlot[2] == 1 && b.EagleId[1] == 11 && b.EagleSeat[1] == SkillWire.Ref(1, 1) && b.EagleDoing[0] == 1 && b.EagleDoing[2] == 3, "each eagle");
+                Check(b.EagleX[0] == 0 && b.EagleX[1] == -321 && b.EagleX[2] == -642 && b.EagleY[1] == 345 && b.EagleZ[1] == 2840 && b.EagleZ[2] == 32700 && PawnRushNetState.Cm(float.NaN) == 0, "where each is, in cm, 327 m at most");
                 var c = new PawnRushNetState(); c.CopyFrom(b);
-                Check(c.EagleCount == 3 && c.EagleId[2] == 12 && c.EagleDoing[1] == 2, "a copy carries them");
+                Check(c.EagleCount == 3 && c.EagleId[2] == 12 && c.EagleDoing[1] == 2 && c.EagleX[2] == -642 && c.EagleY[2] == 445 && c.EagleZ[0] == 2840, "a copy carries them");
                 a.EagleCount = 0; byte[] none = (byte[])a.Write(12UL).Clone();
                 Check(none.Length == sent.Length - 3 * PawnRushNetState.EagleBytes && PawnRushNetState.Read(none, 12UL, b) && b.EagleCount == 0, "no eagles: no bytes");
                 var many = (byte[])sent.Clone(); many[PawnRushNetState.FinisherCountAt + 4] = (byte)(PawnRushNetState.MaxEagles + 1);
@@ -10058,7 +10062,7 @@ public static class NetworkCoreTests
                 problems.Clear();
                 StringTable.Parse("ko\ten\n{0}/{1}판\t{1} of {0}\n{0}명\t{0} players {1}\n{0}승\tWins\n", problems);
                 Check(problems.Count == 2, "a translation that adds or drops a slot: " + string.Join(" / ", problems)); });
-            // 11-23: a name with a letter the title face lacks (then 권등떄이) is drawn all in one other face. R1203: three title faces.
+            // 11-23: a name with a letter the title face lacks (then 권등떄이) is drawn all in one other face. R1204: three title faces.
             Test("localization: the title faces' letters", () => {
                 Check(DisplayGlyphs.Covers(TitleFace.Hangul, "권등떄이 쀍 ㅋㅋ ㅏ Ünal Ёж") && !DisplayGlyphs.Covers(TitleFace.Hangul, "王"), "the Hangul face");
                 Check(DisplayGlyphs.Covers(TitleFace.Latin, "Pawn Rush Ünal Пешка") && !DisplayGlyphs.Covers(TitleFace.Latin, "폰") && !DisplayGlyphs.Covers(TitleFace.Latin, "王"), "the Latin face");

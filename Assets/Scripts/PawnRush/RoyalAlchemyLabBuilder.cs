@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using ChessFight.Gameplay;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -260,6 +261,41 @@ namespace ChessFight.PawnRush
 
         // ------------------------------------------------------------------ the still: cauldron, front plate, neck, neck ring, helmet
 
+        // R1200: the dome's collider, a ball 1 m across in 160 faces. Unity's own sphere has 768: over PhysX's 256 for a convex
+        // mesh, so it kept only a part of the dome and said so in every PC's log ("Couldn't create a Convex Mesh ... Sphere").
+        static Mesh domeHull;
+
+        static Mesh DomeHull()
+        {
+            if (domeHull != null) return domeHull;
+            const int sides = 20, rings = 8;
+            var points = new List<Vector3> { V(0f, .5f, 0f) };
+            for (int r = 1; r < rings; r++)
+                for (int s = 0; s < sides; s++)
+                {
+                    float down = Mathf.PI * r / rings, round = 2f * Mathf.PI * s / sides, across = .5f * Mathf.Sin(down);
+                    points.Add(V(across * Mathf.Cos(round), .5f * Mathf.Cos(down), across * Mathf.Sin(round)));
+                }
+            int foot = points.Count;
+            points.Add(V(0f, -.5f, 0f));
+            var faces = new List<int>();
+            for (int s = 0; s < sides; s++)
+            {
+                int next = (s + 1) % sides, last = 1 + (rings - 2) * sides;
+                faces.AddRange(new[] { 0, 1 + next, 1 + s });
+                faces.AddRange(new[] { foot, last + s, last + next });
+                for (int r = 0; r < rings - 2; r++)
+                {
+                    int up = 1 + r * sides, low = up + sides;
+                    faces.AddRange(new[] { up + s, up + next, low + s });
+                    faces.AddRange(new[] { up + next, low + next, low + s });
+                }
+            }
+            domeHull = new Mesh { name = "AL dome hull", vertices = points.ToArray(), triangles = faces.ToArray() };
+            domeHull.RecalculateBounds();
+            return domeHull;
+        }
+
         static void TheStill(CourseBuilder b)
         {
             var at = b.Group("AL still");
@@ -269,7 +305,7 @@ namespace ChessFight.PawnRush
             var dome = YardKit.Ball(at, "AL still cauldron dome", V(StillC.x, 1.6f, StillC.y), 1f, Look.NoClimb, YardKit.Solid.None);
             dome.transform.localScale = V(2f * CauldronR, 6f, 2f * CauldronR);
             var round = dome.AddComponent<MeshCollider>();
-            round.sharedMesh = dome.GetComponent<MeshFilter>().sharedMesh;
+            round.sharedMesh = DomeHull();
             round.convex = true;
             dome.AddComponent<NoClimbSurface>();
             // The front plate (4.4 m): the stem lands on it at 270 degrees, the west bridge leaves it at 247.

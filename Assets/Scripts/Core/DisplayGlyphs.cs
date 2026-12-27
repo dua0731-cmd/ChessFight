@@ -9,7 +9,7 @@ namespace ChessFight.Network
     // Which letters each title face has, read from the font files' cmaps by Tools/Generators/title_font.py: run it again when
     // one of them changes. Unity takes a letter a face lacks from the next font in the face's list (맑은 고딕), and the word
     // looks broken: one thin letter among black ones (user 11-23, "권등떄이"). So a text is drawn in the first face that has
-    // every letter of it, or all in the body font when none has (R1203; Black Han Sans, the only one before, had 2,581
+    // every letter of it, or all in the body font when none has (R1204; Black Han Sans, the only one before, had 2,581
     // syllables and no Cyrillic or Chinese).
     // Only letters count: punctuation and symbols a face lacks keep falling back one by one.
     public static class DisplayGlyphs
