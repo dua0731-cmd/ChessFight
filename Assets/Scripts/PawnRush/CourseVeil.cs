@@ -25,7 +25,7 @@ namespace ChessFight.PawnRush
     ///               along the corridor (CourseViewRules.Share)
     ///   pawns       those in a place not drawn are ShadowsOnly (their skills use the other two switches)
     ///   over walls  while a neighbour is in view, walls of the scene's own sky round the corridor (SectionCourtSky) hide all of
-    ///               it but what the corridor's opening shows
+    ///               it but what the corridor's opening shows; of a corridor open to the sky, its gate's
     /// Everything is drawn while the loading screen's tour or the fly-over runs (ZoneLight.Instant).
     /// </remarks>
     [DefaultExecutionOrder(10015)]   // after whatever moves the camera (PawnRushIntroFly 10000) and RookRampartLand
@@ -42,7 +42,10 @@ namespace ChessFight.PawnRush
         const int FirstNodes = 1500, LaterNodes = 60;   // objects gone through a frame as a place goes, and after
         const float PawnsEvery = .25f;
         const float CutMetres = 12f;        // the camera moved this far in a frame: a cut, the light goes with it at once
-        const float Hole = 6.45f, HoleBelow = -1.2f, WallWide = 160f, WallHigh = 110f, WallDeep = -60f;
+        // Half the hole the sky walls leave, inside the corridor's own walls: their faces stand up to |x| 6.25 in the code's
+        // pictures (6.6 outside) and 6.74 in the models (6.86).
+        const float CodeHole = 6.6f, KitHole = 6.75f;
+        const float HoleBelow = -1.2f, WallWide = 160f, WallHigh = 110f, WallDeep = -60f;
 
         // ------------------------------------------------------------------ renderers
 
@@ -187,6 +190,8 @@ namespace ChessFight.PawnRush
         int[] placeOf = new int[0];
         GameObject[,] walls = new GameObject[0, 2];          // [corridor, 0: seen from the place before, 1: from the one after]
         float[][] roofs = new float[0][];                   // each corridor's roof, left to right (Roof)
+        float[] holes = new float[0];                       // half the width of its hole
+        float[,][] tops = new float[0, 2][];                // the hole's top as each wall has it, left to right
         readonly Dictionary<int, int> known = new Dictionary<int, int>();   // an object's place, by its instance
         bool running, prepared;
         int now, looked, laidAt;
@@ -216,6 +221,8 @@ namespace ChessFight.PawnRush
                 if (corridors[i] != null) (ways[i] = new Part()).Roots.Add(corridors[i]);
             walls = new GameObject[corridors.Count, 2];
             roofs = new float[corridors.Count][];
+            holes = new float[corridors.Count];
+            tops = new float[corridors.Count, 2][];
             now = 0;
             prepared = false;
             laidAt = Time.frameCount;
@@ -447,7 +454,8 @@ namespace ChessFight.PawnRush
             for (int i = 0; i < ways.Length; i++)
             {
                 if (ways[i] == null || round.Corridors[i] == null) continue;
-                roofs[i] = Roof(round.Corridors[i]);
+                holes[i] = round.Corridors[i].GetComponentsInChildren<Transform>().Any(t => t.name.StartsWith("Bay ")) ? KitHole : CodeHole;
+                roofs[i] = Roof(round.Corridors[i], holes[i]);
                 // A mini-game's court has a sky wall of its own toward the next place, or a ceiling (SectionCourtKit skies).
                 if (round.Sections[i].GetComponent<SectionCourtDock>() == null)
                     walls[i, 0] = Sky(i, true);
@@ -459,46 +467,61 @@ namespace ChessFight.PawnRush
         // Four sky walls round the corridor, seen from the place before it (ahead) or after it: as near to that place as its own
         // pictures allow. A place with pictures that reach over the corridor's far mouth (the observatory's moon) gets them just
         // before that mouth, and only as big as hides the place behind, so that what stands beside or over it stays in sight.
+        // An open corridor's stand in its gate, where that is at the far mouth: nothing behind rises over it.
         GameObject Sky(int way, bool ahead)
         {
             var c = round.Corridors[way];
-            float last = SectionCorridor.Length - .2f, most = float.MinValue;
+            float hole = holes[way], lintel = 0f, gate = 0f;
+            bool gated = roofs[way] == null && Gate(c, out gate, out lintel);
+            if (!ahead) gate = SectionCorridor.Length - gate;
+            bool through = gated && gate > SectionCorridor.Length * .5f;
+            float last = through ? gate : SectionCorridor.Length - .2f, most = float.MinValue;
             var own = Box(placeOf[way] + (ahead ? 0 : 1), c, r =>
             {
                 float reach = ahead ? r.max.z : SectionCorridor.Length - r.min.z;   // toward the other place, from its own mouth
                 if (reach + .05f <= last) most = Mathf.Max(most, reach);
             });
             bool over = (ahead ? own.max.z : SectionCorridor.Length - own.min.z) + .05f > last;
-            float from = over ? last : Mathf.Max(.5f, most + .05f);
+            float from = over || through ? last : Mathf.Max(.5f, most + .05f);
             float left = -WallWide, right = WallWide, low = WallDeep, high = WallHigh;
             if (over)
             {
                 var other = Box(placeOf[way] + (ahead ? 1 : 0), c, null);
-                left = Mathf.Max(left, Mathf.Min(own.min.x, other.min.x, -Hole) - 4f);
-                right = Mathf.Min(right, Mathf.Max(own.max.x, other.max.x, Hole) + 4f);
+                left = Mathf.Max(left, Mathf.Min(own.min.x, other.min.x, -hole) - 4f);
+                right = Mathf.Min(right, Mathf.Max(own.max.x, other.max.x, hole) + 4f);
                 low = Mathf.Max(low, Mathf.Min(other.min.y, -4f) - 4f);
                 high = Mathf.Min(high, Mathf.Max(other.max.y, 12f) + 3f);
             }
-            var roof = (float[])roofs[way].Clone();
+            var top = new float[RoofLines];
+            for (int i = 0; i < RoofLines; i++)
+                top[i] = through ? lintel
+                    // Before the gate or in it: inside its lintel; farther on, as high as a look up under the lintel goes.
+                    : gated ? Mathf.Min(OpenTop, lintel + 1.3f * Mathf.Max(0f, from - gate - .5f))
+                    : roofs[way] == null ? OpenTop
+                    // At the far mouth a look up passes under the ceiling's end: the header over it hides what is above.
+                    : roofs[way][i] + (over ? .4f : 0f);
+            tops[way, ahead ? 0 : 1] = top;
             var holder = new GameObject(ahead ? "Sky before the next place" : "Sky before the last place").transform;
             holder.SetParent(c, false);
             holder.localPosition = new Vector3(0f, 0f, ahead ? from : SectionCorridor.Length - from);
             holder.localRotation = ahead ? Quaternion.identity : Quaternion.Euler(0f, 180f, 0f);     // each looks toward its -z
+            var roof = (float[])top.Clone();
             if (!ahead)
             {
                 (left, right) = (-right, -left);
                 System.Array.Reverse(roof);
             }
             var across = new float[RoofLines];
-            for (int i = 0; i < RoofLines; i++) across[i] = RoofLine(i);
-            SectionCourtSky.Make(holder, new Vector3(left, low, 0f), new Vector3(-Hole, high, 0f));
-            SectionCourtSky.Make(holder, new Vector3(Hole, low, 0f), new Vector3(right, high, 0f));
+            for (int i = 0; i < RoofLines; i++) across[i] = RoofLine(hole, i);
+            SectionCourtSky.Make(holder, new Vector3(left, low, 0f), new Vector3(-hole, high, 0f));
+            SectionCourtSky.Make(holder, new Vector3(hole, low, 0f), new Vector3(right, high, 0f));
             SectionCourtSky.Make(holder, across, roof, high);
-            SectionCourtSky.Make(holder, new Vector3(-Hole, low, 0f), new Vector3(Hole, HoleBelow, 0f));
+            SectionCourtSky.Make(holder, new Vector3(-hole, low, 0f), new Vector3(hole, HoleBelow, 0f));
             holder.gameObject.SetActive(false);
             laid.Append("\n  통로 ").Append(way + 1).Append(ahead ? " 앞쪽" : " 뒤쪽").Append(": 입구에서 ").Append(from.ToString("0.0")).Append(" m, 구멍 위 ")
                 .Append(roof[RoofLines / 2].ToString("0.0")).Append(" (양 끝 ").Append(roof[0].ToString("0.0")).Append("), 좌우 ").Append(left.ToString("0")).Append(" ~ ").Append(right.ToString("0"))
                 .Append(", 높이 ").Append(low.ToString("0")).Append(" ~ ").Append(high.ToString("0"));
+            if (gated) laid.Append(through ? " (건너편 문틀 안)" : " (문틀이 이쪽)");
             if (over) laid.Append(" (자기 그림이 벽 너머까지: ").Append(string.Join(", ", beyond.Take(8))).Append(')');
             return holder.gameObject;
 
@@ -530,18 +553,23 @@ namespace ChessFight.PawnRush
         /// <summary>Where the sky walls stand, for the checks.</summary>
         public string Walls => laid.ToString();
 
+        /// <summary>For the checks: has the corridor a roof?</summary>
+        public bool Roofed(int way) => roofs[way] != null;
+
         /// <summary>For the checks: does a line of sight from `at` along `to`, in the corridor's frame, go through the opening its
         /// sky wall leaves (its mouth, where the court has a sky of its own), looking on (ahead) or back?</summary>
         public bool Open(int way, bool ahead, Vector3 at, Vector3 to, float slack)
         {
             var wall = walls[way, ahead ? 0 : 1];
-            float t = ((wall != null ? wall.transform.localPosition.z : ahead ? 0f : SectionCorridor.Length) - at.z) / to.z;
-            if (!(t > 0f) || roofs[way] == null) return false;
+            var top = tops[way, ahead ? 0 : 1] ?? roofs[way];
+            float t = ((wall != null ? wall.transform.localPosition.z : ahead ? 0f : SectionCorridor.Length) - at.z) / to.z, hole = holes[way];
+            if (!(t > 0f)) return false;
             float x = at.x + to.x * t, y = at.y + to.y * t;
-            if (Mathf.Abs(x) > Hole + slack || y < HoleBelow - slack) return false;
-            float line = Mathf.Clamp01((x + Hole) / (2f * Hole)) * (RoofLines - 1);
+            if (Mathf.Abs(x) > hole + slack || y < HoleBelow - slack) return false;
+            if (top == null) return y <= OpenTop + slack;
+            float line = Mathf.Clamp01((x + hole) / (2f * hole)) * (RoofLines - 1);
             int i = Mathf.Min((int)line, RoofLines - 2);
-            return y <= Mathf.Lerp(roofs[way][i], roofs[way][i + 1], line - i) + slack;
+            return y <= Mathf.Lerp(top[i], top[i + 1], line - i) + slack;
         }
 
         // A world box in a frame turned about the vertical.
@@ -553,15 +581,32 @@ namespace ChessFight.PawnRush
                 Mathf.Abs(x.x) + Mathf.Abs(y.x) + Mathf.Abs(z.x), Mathf.Abs(x.y) + Mathf.Abs(y.y) + Mathf.Abs(z.y), Mathf.Abs(x.z) + Mathf.Abs(y.z) + Mathf.Abs(z.z)));
         }
 
+        // The gate frame of a corridor open to the sky, at its obstacle's end (MiniGamePalaceArt.CorridorPortal): where along the
+        // way the middle of its lintel is, and how high.
+        static bool Gate(Transform corridor, out float along, out float high)
+        {
+            along = high = 0f;
+            foreach (var r in corridor.GetComponentsInChildren<Renderer>())
+            {
+                if (r.name != "Portal lintel") continue;
+                var b = In(corridor, r.bounds);
+                (along, high) = (b.center.z, b.center.y);
+                return true;
+            }
+            return false;
+        }
+
         const int RoofLines = 33;           // lines across the hole on which a corridor's roof is measured
-        static float RoofLine(int i) => Mathf.Lerp(-Hole, Hole, i / (RoofLines - 1f));
+        const float OpenTop = 8.6f;         // an open corridor's hole, with no gate to go by
+        static float RoofLine(float hole, int i) => Mathf.Lerp(-hole, hole, i / (RoofLines - 1f));
         static readonly List<Vector3> points = new List<Vector3>();
         static readonly List<int> corners = new List<int>();
 
         // The outline of a corridor's roof, left to right, so that nothing shows between it and the sky wall: how high its
-        // ceiling stands on each line (a vault falls to its sides); an open one: over its gate.
-        static float[] Roof(Transform corridor)
+        // ceiling stands on each line (a vault falls to its sides). Null: open to the sky.
+        static float[] Roof(Transform corridor, float hole)
         {
+            bool any = false;
             var top = new float[RoofLines];
             for (int i = 0; i < RoofLines; i++) top[i] = float.MinValue;
             foreach (var r in corridor.GetComponentsInChildren<Renderer>())
@@ -570,11 +615,12 @@ namespace ChessFight.PawnRush
                 for (var t = r.transform; t != null && t != corridor && !ceiling; t = t.parent)
                     ceiling = t.name.StartsWith("CeilingBay") || t.name.StartsWith("Ceiling slab") || t.name.Contains("_CeilingBay") || t.name.StartsWith("Ceiling bay");
                 if (!ceiling) continue;
+                any = true;
                 var mesh = r.TryGetComponent(out MeshFilter filter) ? filter.sharedMesh : null;
                 if (mesh == null || !mesh.isReadable)
                 {
                     var b = In(corridor, r.bounds);
-                    for (int i = 0; i < RoofLines; i++) if (RoofLine(i) >= b.min.x && RoofLine(i) <= b.max.x) top[i] = Mathf.Max(top[i], b.max.y);
+                    for (int i = 0; i < RoofLines; i++) if (RoofLine(hole, i) >= b.min.x && RoofLine(hole, i) <= b.max.x) top[i] = Mathf.Max(top[i], b.max.y);
                     continue;
                 }
                 var to = corridor.worldToLocalMatrix * r.transform.localToWorldMatrix;
@@ -586,17 +632,18 @@ namespace ChessFight.PawnRush
                     for (int i = 0; i + 2 < corners.Count; i += 3)
                     {
                         Vector3 a = points[corners[i]], b = points[corners[i + 1]], c = points[corners[i + 2]];
-                        Raise(top, a, b);
-                        Raise(top, b, c);
-                        Raise(top, c, a);
+                        Raise(top, hole, a, b);
+                        Raise(top, hole, b, c);
+                        Raise(top, hole, c, a);
                     }
                 }
             }
+            if (!any) return null;
             // Where there is none, past its edges: as high as on the nearest line that has one.
             var roof = new float[RoofLines];
             for (int i = 0; i < RoofLines; i++)
             {
-                roof[i] = 8.6f;
+                roof[i] = OpenTop;
                 for (int off = 0; off < RoofLines; off++)
                 {
                     float y = Mathf.Max(i >= off ? top[i - off] : float.MinValue, i + off < RoofLines ? top[i + off] : float.MinValue);
@@ -609,12 +656,12 @@ namespace ChessFight.PawnRush
         }
 
         // An edge of the roof: raises the lines it crosses to it.
-        static void Raise(float[] top, Vector3 a, Vector3 b)
+        static void Raise(float[] top, float hole, Vector3 a, Vector3 b)
         {
             if (a.x > b.x) (a, b) = (b, a);
-            float step = 2f * Hole / (RoofLines - 1f);
-            for (int i = Mathf.Max(0, Mathf.CeilToInt((a.x + Hole) / step)); i < RoofLines && RoofLine(i) <= b.x; i++)
-                top[i] = Mathf.Max(top[i], b.x - a.x < .0001f ? Mathf.Max(a.y, b.y) : Mathf.Lerp(a.y, b.y, (RoofLine(i) - a.x) / (b.x - a.x)));
+            float step = 2f * hole / (RoofLines - 1f);
+            for (int i = Mathf.Max(0, Mathf.CeilToInt((a.x + hole) / step)); i < RoofLines && RoofLine(hole, i) <= b.x; i++)
+                top[i] = Mathf.Max(top[i], b.x - a.x < .0001f ? Mathf.Max(a.y, b.y) : Mathf.Lerp(a.y, b.y, (RoofLine(hole, i) - a.x) / (b.x - a.x)));
         }
 
         void Wall(int way, int side, bool on)
