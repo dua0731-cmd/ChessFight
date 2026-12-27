@@ -461,6 +461,8 @@ namespace ChessFight.Network
         //      Steam's answer is nearly full (ManyRooms) the next search asks for one part: a room of a build without it would not
         //      be found. And a build without the test switch offers no 폰 러쉬 개선판 (GameModes.FunOffered). No packet changed.
         // v118 (2026-12-27): the two above joined on develop. No packet changed, but neither side's older builds have both.
+        // v119 (R1202, 2026-12-27): the royal wardrobe's two lanes meet between the chests: other hat boxes and scepters, two more
+        //      checkpoints, and its section state is 2 bytes longer (the tray's scent bottles).
         // v120 (2026-12-27, R1200): the grand stair hall in its own picture (R1197) and the queen's reception made one, with
         //      no railing on the way: what the course eagle's planner reads of the hall changed. No packet changed.
         public const string Protocol = "chessfight.dua0731.network.v120";

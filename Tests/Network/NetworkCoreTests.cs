@@ -4376,7 +4376,7 @@ public static class NetworkCoreTests
                 // The board's patterns change by the hash of their number, not by a period; within one, its time and stroke repeat.
                 VaultRepeats("BoardPatternTime", t => R.BoardPatternTime(t), board, false);
                 VaultRepeats("BoardStroke", t => R.BoardStroke(R.BoardPatternTime(t)), board, false); });
-            Test("Royal wardrobe layout (R1057, the user's plan of 12-11): one straight hall - the doorway, the wardrobes, the fork, two lanes of three jewelry chests, the landing, the shears and the cutting table, two robe rails with the ironing board between them (R1062), the last platform and the gate; the lanes are a drop wider than any leap apart, and nothing that was taken out is left", () => {
+            Test("Royal wardrobe layout (R1057, the user's plan of 12-11): one straight hall - the doorway, the wardrobes, the fork, two lanes of three jewelry chests that meet between two of them (R1202), the landing, the shears and the cutting table, two robe rails with the ironing board between them (R1062), the last platform and the gate; the lanes are a drop wider than any leap apart, and nothing that was taken out is left", () => {
                 Check(W.DoorwayZ1 == W.TerraceZ0 && W.GalleryZ1(W.Storeys - 1) == W.TopZ0 && W.TopZ1 == W.TopZ0 + W.TerraceDeep && W.ForkZ1 > W.TopZ1, "the doorway, the terraces and the fork follow one another");
                 Check(W.TopY == W.GalleryY(W.Storeys) && W.ChestY == W.TopY && W.RestY(0) == W.ChestY && W.ShearY == W.ChestY, "the fork, the chests, the landing, the shears and the cutting table are level");
                 for (int lane = 0; lane < W.Lanes; lane++)
@@ -4389,7 +4389,7 @@ public static class NetworkCoreTests
                     }
                     Check(Math.Abs(W.LaneMid(lane)) + W.ChestHalf < W.HallHalf - 0.5, "lane " + lane + " lies inside the hall");
                 }
-                // No way across between the lanes (the user, 12-11): the drop is wider than the longest leap.
+                // Where they do not meet nobody gets across: the drop is wider than the longest leap.
                 Check(W.LaneGap > W.LongestLeap + 1, "the drop between the lanes is " + W.LaneGap + " m, the longest leap " + W.LongestLeap);
                 // A fall from any floor ends in the volume under it before it is as long as the fall that sends a pawn back anyway.
                 Check(W.ChestY + W.PawnHips - W.CatchY1 < W.FallRespawn && W.CatchY0 < W.Ground && W.CatchY1 > W.Ground + W.PawnTall, "whoever falls off a chest is caught " + (W.ChestY - W.CatchY1) + " m down");
@@ -4411,10 +4411,10 @@ public static class NetworkCoreTests
                 Check(W.ExitX == W.GateX && Math.Abs(W.ExitY - W.RestY(W.RailCount)) < 1e-9 && W.ExitZ == W.HallZ1 && W.EntryX == 0 && W.StartX == W.EntryX && W.GateWide / 2 < W.RestHalf && W.ExitY + W.GateTall < W.ShellTop,
                       "the exit in the gate on the last platform, the entry on the middle line");
                 Check(W.RestY(W.RailCount) + W.HemOver + W.RobeTall + W.RailRise < W.ShellTop - 1, "the highest rail hangs under the roof");
-                Check(W.BeatLabel.Length == 17 && new[] { W.BeatX0.Length, W.BeatX1.Length, W.BeatY0.Length, W.BeatY1.Length, W.BeatZ0.Length, W.BeatZ1.Length }.All(l => l == 17), "seventeen beats");
+                Check(W.BeatLabel.Length == 19 && new[] { W.BeatX0.Length, W.BeatX1.Length, W.BeatY0.Length, W.BeatY1.Length, W.BeatZ0.Length, W.BeatZ1.Length }.All(l => l == 19), "nineteen beats");
                 // (R1060: the shears are back - two pairs between the landing and the cutting table. R1062: so is the ironing,
                 // as the board between the two rails.)
-                foreach (string gone in new[] { "진주", "미끄럼", "합류", "걸쇠", "서쪽", "비단", "방석", "오르골", "거울", "왕의 문", "우물", "발판" })
+                foreach (string gone in new[] { "진주", "미끄럼", "합류", "걸쇠", "서쪽", "비단", "오르골", "거울", "왕의 문", "우물", "발판" })
                     Check(!W.BeatLabel.Any(l => l.Contains(gone)), "no beat is called '" + gone + "' any more");
             });
             Test("Royal wardrobe wardrobes (R1055): four, three and two a storey across the terraces, two, one and one of them true - the round's seed chooses which, for the whole round; whoever is wholly up a ladder is judged; a true roof door swings open and shut again, a false wardrobe's hat boxes come down and go back, so every wardrobe is as it was afterwards; a wardrobe's state is one byte", () => {
@@ -4599,13 +4599,17 @@ public static class NetworkCoreTests
                     Check(dives > tries * 0.05 && dives < tries * 0.75, "at speed " + pace + " a jump-dive passes at " + dives + " of " + tries + " moments");
                 }
             });
-            Test("Royal wardrobe scepters and crown (R1057, both lanes' since R1101): each scepter spans the drop between its lane's second and third chests a step over their floors, rolls back and forth slower than a run and blinks before it turns back; the crown is as wide as its chest, hangs up long enough to run under, over a jumping pawn's head, and down it keeps whoever is inside", () => {
+            Test("Royal wardrobe scepters and crown (R1057, both lanes' since R1101): each scepter spans the drop from the porch of its lane's second chest to the cushion a step over their floors, rolls back and forth slower than a run and blinks before it turns back; the crown is as wide as its chest, hangs up long enough to run under, over a jumping pawn's head, and down it keeps whoever is inside", () => {
                 for (int lane = 0; lane < W.Lanes; lane++)
                 {
-                    double drop = W.ChestZ0[lane][2] - W.ChestZ1[lane][1];
-                    Check(drop > W.LongestLeap + 1 && W.ScepterZ0(lane) < W.ChestZ1[lane][1] - 0.5 && W.ScepterZ1(lane) > W.ChestZ0[lane][2] + 0.5, "lane " + lane + "'s scepter lies over a drop of " + drop + " m that nobody leaps, from chest to chest");
-                    Check(W.ScepterFloorZ1(lane) <= W.ScepterZ0(lane) && W.ScepterZ0(lane) - W.ScepterFloorZ1(lane) < 0.3 && W.OrbFloorZ0(lane) >= W.OrbZ(lane) + W.OrbRadius - 1e-9 && W.OrbZ(lane) - W.OrbRadius < W.ScepterZ1(lane) &&
-                          W.OrbFloorZ0(lane) < (lane == W.LaneWest ? W.CrownZ - W.CrownOuter - 0.3 : W.TrunkZ0 - 1), "the floors meet lane " + lane + "'s scepter's two ends, room after its orb");
+                    double end = W.ScepterLong(lane), inner = W.LaneMid(lane) - W.LaneSide(lane) * W.PorchIn;
+                    Check(W.ScepterOver(lane) > W.LongestLeap - 0.5 && W.ScepterOver(lane) < end, "lane " + lane + "'s scepter lies over a drop of " + W.ScepterOver(lane) + " m that a leap hardly gets over");
+                    Check(W.LaneSide(lane) * (W.ScepterX0(lane) - inner) > 0 && W.ScepterZ0(lane) > W.ChestZ1[lane][1] && W.ScepterZ0(lane) < W.ChestZ1[lane][1] + W.PorchDeep, "it starts on the porch");
+                    double x = W.ScepterX(lane, end), z = W.ScepterZ(lane, end), deep = W.CushionRadius - Math.Sqrt(x * x + (z - W.CushionZ) * (z - W.CushionZ));
+                    Check(Math.Abs(deep - W.ScepterSunk) < 1e-6 && Math.Abs(W.ScepterAlong(lane, x, z) - end) < 1e-9 && Math.Abs(W.ScepterAcross(lane, x, z)) < 1e-9, "it ends in the cushion, " + deep + " m from its rim, aimed at its middle");
+                    Check(Math.Abs(W.ScepterAcross(lane, W.ScepterX(lane, 2, 0.4), W.ScepterZ(lane, 2, 0.4)) - 0.4) < 1e-9, "across its line is to the right");
+                    // The shaft clears the chests' ends: its near end lies wholly over the porch, no nearer the chest than the rail's thickness.
+                    Check(W.ScepterZ(lane, 0, 0) - W.ScepterRadius > W.ChestZ1[lane][1], "its near end stands clear of the chest's end wall");
                 }
                 Check(Math.Abs(W.ScepterY + W.ScepterRadius - W.ChestY - W.ScepterLip) < 1e-9 && W.ScepterLip <= W.StepLip, "their tops are a step over the chests' floors");
                 Check(W.ScepterFastest > 1.0 && W.ScepterFastest < W.RunSpeed - 0.7, "a scepter's top goes sideways at up to " + W.ScepterFastest + " m/s");
@@ -4648,17 +4652,24 @@ public static class NetworkCoreTests
                 }
                 VaultRepeats("CrownHeight", W.CrownHeight, W.CrownCycle, false, 1e-5);
             });
-            Test("Royal wardrobe hat boxes and staff chest (R1101, the user's plan of 12-15): four hat boxes fill the drop before each lane's second chest, each a run's jump from the last; the west's second chest has no floor between its tray and its ledge, no leap gets across, its walls are climbed past the queen's staff within a climber's breath, and along either wall there is a moment to go that no head crosses - and one to wait for", () => {
+            Test("Royal wardrobe hat boxes and staff chest (R1101, the user's plan of 12-15; the hat boxes R1202): hat boxes lead from each lane's first chest to the tray, from the tray to its second chest and from the cushion to its third, each a run's jump from the last and none a leap past another; the west's second chest has no floor between its tray and its ledge, no leap gets across, its walls are climbed past the queen's staff within a climber's breath, and along either wall there is a moment to go that no head crosses - and one to wait for", () => {
+                void Hop(double gap, string what) => Check(gap > 0.8 && gap < 1.55, what + ": " + gap + " m");
                 for (int lane = 0; lane < W.Lanes; lane++)
                 {
-                    double first = W.PadZ(lane, 0) - W.PadRadius - W.ChestZ1[lane][0], last = W.ChestZ0[lane][1] - W.PadZ(lane, W.PadCount - 1) - W.PadRadius;
-                    Check(Math.Abs(first - W.PadGap) < 1e-9 && Math.Abs(last - W.PadGap) < 1e-9, "lane " + lane + "'s hat boxes fill its drop: " + first + " m before the first, " + last + " after the last");
-                    for (int k = 1; k < W.PadCount; k++)
-                        Check(Math.Abs(W.PadZ(lane, k) - W.PadZ(lane, k - 1) - 2 * W.PadRadius - W.PadGap) < 1e-9, "hat box " + k + " is PadGap past the last");
+                    int[] into = W.PadIn[lane], on = W.PadOn[lane], off = W.PadOff[lane];
+                    Hop(W.PadToChest(into[0], lane, 0, true), "lane " + lane + " from its first chest");
+                    Hop(W.PadToVanity(into[into.Length - 1]), "lane " + lane + " onto the tray");
+                    Hop(W.PadToVanity(on[0]), "lane " + lane + " off the tray");
+                    Hop(W.PadToChest(on[on.Length - 1], lane, 1, false), "lane " + lane + " into its second chest");
+                    Hop(W.PadToCushion(off[0]), "lane " + lane + " off the cushion");
+                    Hop(W.PadToChest(off[off.Length - 1], lane, 2, false), "lane " + lane + " into its third chest");
+                    foreach (var way in new[] { into, on, off })
+                        for (int k = 1; k < way.Length; k++) Hop(W.PadToPad(way[k - 1], way[k]), "hat boxes " + way[k - 1] + " and " + way[k]);
                 }
-                Check(W.PadCount >= 3 && W.PadCount <= 4 && 2 * W.PadRadius >= 1.4 && W.PadRadius < W.ChestIn, "three or four hat boxes, wide enough to land on");
+                Check(W.PadIn.Concat(W.PadOn).Concat(W.PadOff).SelectMany(k => k).OrderBy(k => k).SequenceEqual(Enumerable.Range(0, W.PadCount)), "every hat box lies on one way");
+                Check(W.PadX.Length == W.PadCount && W.PadZ.Length == W.PadCount && 2 * W.PadRadius >= 1.4 && W.PadRadius < W.ChestIn, "the hat boxes are wide enough to land on");
                 double run = RoyalVaultRules.JumpReach(0, W.RunSpeed);
-                Check(W.PadGap < run - 0.15 && W.PadGap > 1.2, "a run's jump (" + run + " m) gets over the " + W.PadGap + " m between them, a step does not");
+                Check(run > 1.55 + 0.15, "a run's jump (" + run + " m) gets over any of them");
                 Check(W.PitLong > W.TrayLeap + 0.5 && W.TrayDeep >= 1.5, "the pit (" + W.PitLong + " m) is longer than the longest leap up onto the ledge (" + W.TrayLeap + " m)");
                 Check(W.PitCatch > W.TraySink + 1 && W.ChestZ1[W.LaneWest][1] - W.PitZ1 >= 1, "whoever falls into the pit is caught under the tray; the ledge is a floor");
                 Check(W.StaffReach < W.ChestIn - 0.1 && W.StaffReach > W.ChestIn - W.ClimbHug - W.BodyHalf + 0.2 && W.StaffY + W.StaffHigh <= W.ChestY + W.ChestRim &&
@@ -4688,6 +4699,33 @@ public static class NetworkCoreTests
                     Console.WriteLine("    staff: along the " + (side < 0 ? "west" : "east") + " wall " + clear + " of " + tries + " moments to go are clear");
                 }
             });
+            Test("Royal wardrobe scent bottles on the tray (R1202): a bottle swells, puffs over the hat boxes that lead off the tray on its side and gets its breath back; whoever lies on its bulb, who comes onto the tray and the other side are left alone; its state fits one byte", () => {
+                for (int i = 0; i < W.BottleCount; i++)
+                {
+                    int lane = i == 0 ? W.LaneWest : W.LaneEast;
+                    double hips = W.ChestY + W.PawnHips;
+                    foreach (int k in W.PadOn[lane])
+                    {
+                        Check(W.InScent(i, W.PadX[k], hips, W.PadZ[k]), "bottle " + i + " reaches hat box " + k);
+                        Check(!W.InScent(1 - i, W.PadX[k], hips, W.PadZ[k]), "the other bottle does not");
+                    }
+                    foreach (int[] way in new[] { W.PadIn[0], W.PadIn[1], W.PadOff[0], W.PadOff[1] })
+                        foreach (int k in way) Check(!W.InScent(i, W.PadX[k], hips, W.PadZ[k]), "hat box " + k + " lies out of the puff");
+                    Check(!W.InScent(i, W.BulbX(i), hips, W.BulbZ(i)) && !W.InScent(i, W.CheckpointX[W.CheckpointTray], hips, W.CheckpointZ[W.CheckpointTray]), "nobody behind it is touched, nor who comes back onto the tray");
+                    double bx = W.BottleX[i], bz = W.BottleZ - W.VanityZ, ux = W.BulbX(i), uz = W.BulbZ(i) - W.VanityZ;
+                    Check(Math.Sqrt(bx * bx + bz * bz) + W.BottleRadius < W.VanityRadius && Math.Sqrt(ux * ux + uz * uz) - W.BulbRadius > W.JarRadius + 2 * W.BodyHalf, "it stands on the tray, room to run between its bulb and the jar");
+                }
+                Check(W.ScentReady(-1) && W.ScentReady(W.ScentCycle) && !W.ScentReady(0) && !W.ScentPuffs(W.ScentSwell - 0.01) && W.ScentPuffs(W.ScentSwell) && !W.ScentPuffs(W.ScentSwell + W.ScentPuff), "ready, swelling, puffing, resting");
+                Check(W.ScentSwell >= 0.5 && W.ScentAgain < W.ScentPuff, "it shows for half a second what is coming");
+                Check(W.ScentCode(-1) == 0 && W.ScentSince(0) < 0 && W.ScentCode(W.ScentCycle - 0.001) < 255, "its whole cycle fits the byte");
+                for (double since = 0; since < W.ScentCycle; since += 0.013)
+                {
+                    int code = W.ScentCode(since);
+                    Check(code > 0 && Math.Abs(W.ScentSince(code) - since) <= W.ScentTick + 1e-6, "one byte tells " + since + " s as " + W.ScentSince(code));
+                    Check(W.BulbFull(since) >= 0 && W.BulbFull(since) <= 1 && W.ScentOut(since) >= 0 && W.ScentOut(since) <= 1 && W.ScentSwollen(since) >= 0 && W.ScentSwollen(since) <= 1, "its pictures stay whole at " + since);
+                }
+                Check(W.BulbFull(-1) == 1 && W.BulbFull(1) == 0 && W.BulbFull(W.ScentCycle - 0.05) > 0.9 && W.ScentOut(W.ScentSwell - 0.01) == 0, "a full bulb is a ready one");
+            });
             Test("Royal wardrobe tiara and earring chests (R1057): a tiara is low enough to jump at its ends and too high in the middle, never leaves the chest and always leaves an open side; the earrings creep round close in, leaving a lane either side, then swing out to the low rim and nothing but the pole's foot is safe", () => {
                 Check(W.TiaraZ.Length == W.TiaraCount && W.TiaraPeriod.Length == W.TiaraCount && W.TiaraPhase.Length == W.TiaraCount, "four tiaras");
                 Check(W.TiaraLow < W.JumpRise - 0.25 && W.TiaraLow > W.StepLip && W.TiaraMid > W.JumpRise + 0.2 && W.TiaraHigh > W.PawnTall + W.JumpRise, "a tiara's ends are a jump, its shoulders and middle too high");
@@ -4705,7 +4743,7 @@ public static class NetworkCoreTests
                             Check(west > 0 && east > 0 && Math.Max(west, east) > 2 * W.BodyHalf + 0.3, "tiara " + i + " leaves one side open (" + west + ", " + east + ")");
                         }
                 }
-                Check(W.ChestZ0[1][1] + 1 < W.EarringZ - W.EarringFar - W.EarringBall && W.EarringZ + W.EarringFar + W.EarringBall < W.ScepterFloorZ1(W.LaneEast) - 0.5, "the earring tree stands in its chest, room before it and before the notch of the scepter");
+                Check(W.ChestZ0[1][1] + 1 < W.EarringZ - W.EarringFar - W.EarringBall && W.EarringZ + W.EarringFar + W.EarringBall < W.ChestZ1[1][1] - 1.4, "the earring tree stands in its chest, room before it and before the way out onto the porch");
                 Check(W.ChestIn - W.EarringNear - W.EarringBall > 2 * W.BodyHalf + 0.3, "creeping, the drops leave a lane of " + (W.ChestIn - W.EarringNear - W.EarringBall) + " m either side");
                 Check(W.EarringFar + W.EarringBall > W.ChestIn && W.EarringFar + W.EarringBall < W.ChestHalf, "rushing, they reach over the low rim's inner edge and no farther");
                 Check(W.EarringFar - W.EarringBall - W.PoleRadius > 2 * W.BodyHalf + 0.5 && W.RimLow < W.JumpRise && W.RimLow > 0.2, "by the pole nothing reaches while they rush; the rim is low");
@@ -4968,11 +5006,11 @@ public static class NetworkCoreTests
                     for (double z = 0; z <= W.HallZ1; z += 0.25) Check(W.BeatAt(W.LaneMid(lane), z < W.TerraceZ0 ? 0.5 : z < W.TopZ0 ? 5 : W.TopY + 0.5 + Math.Max(0, z - W.TableZ1) * 0.15, z) >= 0, "a beat at z " + z);
                 Check(W.BeatAt(0, W.ShearY + 0.5, (W.LandZ1 + W.TableZ0) / 2) == W.BeatShears && W.BeatAt(3, W.ShearY + 0.5, W.ShearZ[1]) == W.BeatShears && W.BeatAt(0, W.ShearY + 0.5, (W.TableZ0 + W.TableZ1) / 2) == W.BeatTable, "the shears and the cutting table are their own beats");
                 int cps = W.CheckpointX.Length;
-                Check(cps == 7 && new[] { W.CheckpointY.Length, W.CheckpointZ.Length, W.CheckpointYaw.Length, W.CheckpointWidth.Length, W.CheckpointFloorX0.Length, W.CheckpointFloorX1.Length, W.CheckpointFloorZ0.Length,
-                                         W.CheckpointFloorZ1.Length }.All(l => l == cps), "CP0..CP6");
+                Check(cps == 9 && new[] { W.CheckpointY.Length, W.CheckpointZ.Length, W.CheckpointYaw.Length, W.CheckpointWidth.Length, W.CheckpointFloorX0.Length, W.CheckpointFloorX1.Length, W.CheckpointFloorZ0.Length,
+                                         W.CheckpointFloorZ1.Length }.All(l => l == cps), "CP0..CP8");
                 Check(W.BeatBoard == W.BeatRail0 + 1 && W.BeatGate == W.BeatRail0 + 2 * W.RailCount - 1 && W.BeatAt(0, W.BoardY + 0.5, (W.BoardZ0 + W.BoardZ1) / 2) == W.BeatBoard && W.BeatAt(W.MaidX, 2, W.RailZ(1)) == W.BeatRail0 + 2,
                       "the ironing board is its own beat, and the robe chamber is in its rails' beats from wall to wall");
-                int[] beatOf = { W.BeatDoorway, W.BeatFork, W.BeatLanding, W.BeatTable, W.BeatBoard, W.BeatBoard, W.BeatGate };
+                int[] beatOf = { W.BeatDoorway, W.BeatFork, W.BeatTray, W.BeatCushion, W.BeatLanding, W.BeatTable, W.BeatBoard, W.BeatBoard, W.BeatGate };
                 for (int n = 0; n < cps; n++)
                 {
                     double hx = W.CheckpointWidth[n] / 2, hz = W.BodyHalf;
@@ -4981,8 +5019,19 @@ public static class NetworkCoreTests
                     Check(W.BeatAt(W.CheckpointX[n], W.CheckpointY[n] + 0.9, W.CheckpointZ[n]) == beatOf[n], "CP" + n + " stands in " + W.BeatLabel[beatOf[n]]);
                     Check(n == 0 || (W.CheckpointZ[n] > W.CheckpointZ[n - 1] && W.CheckpointY[n] >= W.CheckpointY[n - 1]), "CP" + n + " lies on from CP" + (n - 1));
                 }
-                // A chest has no checkpoint of its own: whoever falls off one comes back to the fork.
-                for (int n = 0; n < cps; n++) Check(W.CheckpointFloorZ1[n] <= W.TopZ1 + 1e-9 || W.CheckpointFloorZ0[n] >= W.LandZ0 - 1e-9, "no checkpoint on the chests");
+                // A chest has no checkpoint of its own: whoever falls off one comes back to the fork, or to where the lanes met last (R1202).
+                for (int n = 0; n < cps; n++)
+                    Check(n == W.CheckpointTray || n == W.CheckpointCushion || W.CheckpointFloorZ1[n] <= W.TopZ1 + 1e-9 || W.CheckpointFloorZ0[n] >= W.LandZ0 - 1e-9, "no checkpoint on the chests");
+                foreach (int n in new[] { W.CheckpointTray, W.CheckpointCushion })
+                {
+                    double mz = n == W.CheckpointTray ? W.VanityZ : W.CushionZ, r = n == W.CheckpointTray ? W.VanityRadius : W.CushionRadius;
+                    foreach (int s in new[] { -1, 1 })
+                    {
+                        double x = s * W.CheckpointWidth[n] / 2, z = W.CheckpointZ[n] - mz;
+                        Check(Math.Sqrt(x * x + z * z) < r - 0.3 && W.CheckpointX[n] == 0, "CP" + n + "'s spots stand on its round floor");
+                    }
+                    Check(W.CheckpointFloorX1[n] < W.LaneX - W.ChestHalf + 1 && W.CheckpointFloorX0[n] > -W.LaneX + W.ChestHalf - 1, "nobody on a chest is on CP" + n + "'s floor");
+                }
                 Check(W.CheckpointFloorZ1[W.CheckpointFork] == W.TopZ1 && W.CheckpointFloorZ0[W.CheckpointLanding] == W.LandZ0, "the fork's checkpoint before the chests, the landing's after them");
                 // Nor have the shears: whoever falls off them comes back to the landing.
                 Check(W.CheckpointFloorZ1[W.CheckpointLanding] == W.LandZ1 && W.CheckpointFloorZ0[W.CheckpointTable] == W.TableZ0, "the landing's checkpoint before the shears, the table's after them");
