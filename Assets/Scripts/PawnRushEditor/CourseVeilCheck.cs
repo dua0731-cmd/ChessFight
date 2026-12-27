@@ -27,12 +27,13 @@ namespace ChessFight.PawnRush.Editor
     //       corridor's opening. Told beside it: how much sky shows right round the opening and in it (between two halls
     //       with roofs: none but their windows'), and how far the neighbour's shadow reaches. Drawn without shadows, for
     //       they are no part of what is seen of it; from places nobody can be in (over a passage's roof) told only.
-    //   V6  (survey) from inside each corridor with a roof, toward both its ends: the sky in the joints
+    //   V6  (survey) from inside each corridor with a roof, toward both its ends: the sky in the joints. Told only: windows,
+    //       glass roofs and the open ways some sections end in (the war room's landing, a hall's rear passage) show it too
     //   Unity -batchmode -projectPath <copy> -executeMethod ChessFight.PawnRush.Editor.CourseVeilCheck.RunBatch -logFile <file>
     //         [-veilRound 0|1]
-    //         [-veilSurvey [first count]]   instead: every obstacle section there is in turn, those only a room's host can pick
-    //                                       too, and only the joins, seen on and back, low and high, and V5; the report says
-    //                                       where each sky wall stands
+    //         [-veilSurvey [0,1,..]]   instead: every obstacle section there is in turn, those only a room's host can pick
+    //                                  too (or only the rounds named, of 0 to 6), and only the joins, seen on and back, low
+    //                                  and high, V5 and V6; the report says where each sky wall stands
     // Results: Logs/CourseVeil/report.txt and *.jpg. Not a play test with people, not online.
     [InitializeOnLoad]
     public static class CourseVeilCheck
@@ -154,9 +155,9 @@ namespace ChessFight.PawnRush.Editor
                 int only = Array.IndexOf(args, "-veilRound"), survey = Array.IndexOf(args, "-veilSurvey");
                 if (survey >= 0)
                 {
-                    int first = 0, count = 7;
-                    if (survey + 2 < args.Length && int.TryParse(args[survey + 1], out int a) && int.TryParse(args[survey + 2], out int b)) { first = a; count = b; }
-                    for (int n = first; n < first + count; n++) foreach (var step in Joins(n)) yield return step;
+                    var wanted = Enumerable.Range(0, 7).ToArray();
+                    if (survey + 1 < args.Length && args[survey + 1].Split(',').All(a => int.TryParse(a, out _))) wanted = args[survey + 1].Split(',').Select(int.Parse).ToArray();
+                    foreach (int n in wanted) foreach (var step in Joins(n)) yield return step;
                     yield break;
                 }
                 for (int r = 0; r < Rounds.Length; r++)
@@ -515,7 +516,9 @@ namespace ChessFight.PawnRush.Editor
                         bool differs = Differs(with[i], without[i]), sky = Wall(with[i]) || Open(with[i]);
                         if (!differs && !sky) continue;
                         var to = on + right * ((x + .5f) / ScanWidth * 2f - 1f) + up * ((y + .5f) / ScanHeight * 2f - 1f);
-                        bool open = veil.Open(way, ahead, at, to, .15f);
+                        // In a polished floor the opening is seen upside down.
+                        bool open = veil.Open(way, ahead, at, to, .15f)
+                            || to.y < 0f && veil.Open(way, ahead, new Vector3(at.x, -at.y, at.z), new Vector3(to.x, -to.y, to.z), .15f);
                         if (differs && !open) seen++;
                         if (!sky) continue;
                         if (open) inside++;
