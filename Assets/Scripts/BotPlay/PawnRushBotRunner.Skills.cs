@@ -47,14 +47,15 @@ namespace ChessFight.BotPlay
                 FollowSkill(b, clock, ref turn, ref input);
                 return;
             }
-            if (clock < turn.ReadyAt || clock < turn.CheckAt || b.Waiting || !p.Grounded || p.Grabbing ||
+            if (clock < turn.ReadyAt || clock < turn.CheckAt || b.Waiting && !b.Brawls || !p.Grounded || p.Grabbing ||
                 p.Diving || p.OuterFlying || p.Riding || p.Hook != HookPhase.None || input.jump || input.shove ||
                 input.shoveHeld || input.grab || input.interact || input.skill || input.ability || input.ability2 ||
                 input.ability3 || input.supportHeld || input.emote != 0 || b.ChoosingSince >= 0f ||
-                padRuns.ContainsKey(b) || mgRuns.ContainsKey(b)) return;
+                padRuns.ContainsKey(b) || mgRuns.ContainsKey(b) && !b.Brawls) return;
 
             float eagerness = b.Smart != null ? Mathf.Clamp01(b.Smart.P.SkillPress) : .5f;
-            var pilot = b.Smart?.WayPilotOf;
+            // (in a team's room and on the throne nothing holds it to a line: the way before that room has no say there)
+            var pilot = b.Brawls ? null : b.Smart?.WayPilotOf;
             // (on prepared ways, 12-24: at somebody whenever nothing holds it to its line - a queue at an edge is where a push is worth
             // most, and they kept both skills for open floor with a second and a half of it ahead: half the casts of the planner's)
             var ways = NoSkillWill ? null : pilot?.Prepared;

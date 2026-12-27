@@ -129,7 +129,8 @@ namespace ChessFight.BotPlay
         bool WaySocial(RagdollPawn pawn, out PawnInput input)
         {
             input = default;
-            if (WayNoSocial || wayPilot == null || pawn == null || pawn.Hips == null) return false;
+            if (WayNoSocial || wayPilot == null || pawn == null || pawn.Hips == null || Roomy) return false;
+            if (roomAct) RoomLeft();
             if (wsBudget < 0f) wsBudget = P.Budget;
             world.WatchFloors(T);
             float gap = wsLastT < 0 ? 0f : (float)(T - wsLastT);
