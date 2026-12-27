@@ -12,6 +12,7 @@
 | [SKILLS_ONLINE.md](SKILLS_ONLINE.md) | 기물 스킬을 온라인으로: **R111 구현**(패킷·칸 지도, 화면에 그리는 법, F12 지연 시뮬레이터, PC 한 대 로컬 시험, AI 확인 결과, PC 두 대 시험 순서) + **R112 스킬 네트워크 시험 브랜치 `skill-network-test`와 늘 보이는 수치 화면**(§14) + R96 조건·지연 계산·합격 기준·시험 환경·결정 D-S1~D-S9 |
 | [HOST_AUTHORITY.md](HOST_AUTHORITY.md) | **R117** 방장 판정 방식 점검: 좋은 점·우려·다른 방식 비교, 지연·올림 계산, 다듬을 것 P1~P9, **3인 시험 순서와 수치 읽는 법·보고 양식** |
 | [HOST.md](HOST.md) | 방장 선정(PC 성능·핑)과 이전 |
+| [GLOBAL_LATENCY_STUDY.md](GLOBAL_LATENCY_STUDY.md) | (R1198) 해외 이용자끼리 붙여도 되나: 지역 짝마다의 왕복과 등급, 지연이 어디서 오는지, 고칠 방법의 비교, 권하는 설계와 차례, 한 판에 넣을 왕복 상한, 사용자가 정할 것(8.11). 연구만 끝남 |
 | [VALIDATION.md](VALIDATION.md) | 실제 확인 기록과 Unity 확인 목록 |
 | [BUILD_TEST_2026-11-15.md](BUILD_TEST_2026-11-15.md) | (R677) 11-15 빌드 시험 Player.log 정리: 진행 순서, 문제(사실 / 추정), 다음에 확인할 것. (R678) 같은 판의 두 번째 PC 로그(§10), 두 로그를 맞춰 본 원인. (R683) 다섯 PC로 나눈 확실 · 확인 필요와 고친 것(§11) |
 | [FOUR_PLAYER_TEST.md](FOUR_PLAYER_TEST.md) | (R539) 여러 PC 테스트 체크리스트: 물리 담당 PC와 참가자 PC의 화면이 어긋나는 것을 잡는 방법 네 가지와 항목, 결과 읽는 법 |

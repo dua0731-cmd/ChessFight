@@ -64,6 +64,12 @@ namespace ChessFight.BotPlay
             public float FirstOn = -1f;
             public Vector3 Spread;
             public readonly Unstick Unstick = new Unstick();   // R1156 (PawnRushBotRunner.Unstick.cs)
+            public readonly ChessFight.Network.BotFallNet FallNet = new ChessFight.Network.BotFallNet();   // R1199 (.FallNet.cs)
+            public int FallNetAt = int.MinValue, Moved;   // the checkpoint its count is of; how often it was moved on
+            public Vector3 FallNetSeen;                   // where it was a frame ago, for a device's own way back
+            public float FallNetSeenAt = -1f;
+            public int FallNetRespawns;
+            public bool Loops;                            // round and round a device's own way back: the host is to put it back
             public float BackAt = -1f;   // since when it wants to go back the way it came, and the way it ran then (.Hand.cs)
             public Vector3 BackFrom;
             public KnightRun Knight;   // 왕궁 세탁장's knight road after the team's game (PawnRushBotRunner.Knight.cs)
@@ -1222,6 +1228,7 @@ namespace ChessFight.BotPlay
             if (cause != null && b.RespawnTime < 0f) NoteFall(b, cause);
             if (cause == null && (b.RespawnTime < 0f || Time.time < b.RespawnTime)) return;
             b.RespawnTime = -1f;
+            BenchMovesOn(b);   // (R1199: as the link asks, .HostBench.cs)
             b.Driver.Teleport(b.RespawnAt, b.RespawnRotation);
             // R1034, as SteamPawnRushLink.CheckRespawn: every hindrance gone and 2 s clear of the skills.
             b.Pawn.RespawnGuard();
@@ -1283,6 +1290,8 @@ namespace ChessFight.BotPlay
             float step = b.NetAt >= 0f ? Mathf.Clamp(now - b.NetAt, 0f, .5f) : 0f;
             b.NetAt = now;
             double progress = b.Section * 100000.0 + (b.InCorridor ? 99999.0 : Math.Min(b.Along, 99998f));
+            b.FallNet.At(progress, now);   // (R1199: its own clock - no wait stops it)
+            DeviceReturns(b, now);
             if (progress > b.Best + 1.0)
             {
                 b.Best = progress;

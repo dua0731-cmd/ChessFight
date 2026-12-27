@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using ChessFight.PawnRush;
 using ChessFight.RagdollLab;
 using UnityEngine;
 
@@ -59,6 +60,7 @@ namespace ChessFight.BotPlay
             public Bot Host;     // the hosted runner's: what drives it (null: nothing does)
             public ulong Id;
             public BenchBook Book;
+            public bool Asked;   // on its way back at its own asking (WantsBack)
         }
 
         readonly List<BenchSeat> benchSeats = new List<BenchSeat>();
@@ -162,13 +164,40 @@ namespace ChessFight.BotPlay
                 bool back = b.Respawns != r0;
                 if (back) benchRace?.Respawned(s.Id);
                 // (R1156: a pinned bot's R, as SteamPawnRushLink.StepUnstuck takes it, on its last checkpoint)
-                else if (b.RespawnTime < 0f && benchRace != null && benchRace.WantsBack(s.Id))
+                else if (b.RespawnTime < 0f && benchRace != null && (benchRace.WantsBack(s.Id) || benchRace is HostRace loops && loops.Loops(s.Id)))
                 {
                     b.RespawnTime = Time.time + ChessFight.Network.StuckWatch.BackDelay;
+                    s.Asked = true;
                     benchRace.SentBack(s.Id);
                     s.Book.Back();
                 }
                 BenchNote(s, clock, back);
+            }
+        }
+
+        // R1199: a bot about to be put back, as SteamPawnRushLink.BotMovesOn: on the checkpoint after its own where the brains say so.
+        void BenchMovesOn(Bot b)
+        {
+            if (benchRace == null) return;
+            foreach (var s in benchSeats)
+            {
+                if (s.Bot != b) continue;
+                bool asked = s.Asked;
+                s.Asked = false;
+                int next = b.IsSeat || !(benchRace is HostRace race) ? int.MinValue : race.MovesOn(s.Id, b.Checkpoint, asked);
+                if (next <= b.Checkpoint) return;
+                foreach (var c in FindObjectsByType<ChessFight.Gameplay.Checkpoint>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+                {
+                    if (c == null || c.Order != next) continue;
+                    var spots = c.GetComponent<CourseCheckpoint>();
+                    if (spots != null && !spots.Shared && spots.Team != b.Team) continue;
+                    b.Checkpoint = next;
+                    b.RespawnAt = spots != null && spots.SpotCount > 0 ? spots.SpotWorld(b.Slot % spots.SpotCount) : c.RespawnPosition;
+                    b.RespawnRotation = c.transform.rotation;
+                    benchLog?.Line("moved_on", RaceClock).S("bot", b.Name).I("checkpoint", next).V("to", b.RespawnAt).End();
+                    return;
+                }
+                return;
             }
         }
 

@@ -26,6 +26,8 @@ $sessionSources += Join-Path $projectRoot 'Assets/Scripts/Network/SteamSession.A
 $sessionSources += Join-Path $projectRoot 'Assets/Scripts/Network/SteamSession.Leave.cs'
 # R1157: the result's rematch button.
 $sessionSources += Join-Path $projectRoot 'Assets/Scripts/Network/SteamSession.Rematch.cs'
+# R1197: Steam's answers in Player.log and what the matching makes of them (Core MatchFixes).
+$sessionSources += Join-Path $projectRoot 'Assets/Scripts/Network/SteamSession.Answers.cs'
 # R1168: the voice chat over a simulated microphone and network.
 $sessionSources += Join-Path $projectRoot 'Assets/Scripts/Network/SteamVoice.cs'
 $sessionSources += Join-Path $projectRoot 'Assets/Scripts/Network/SteamRoute.cs'
@@ -34,7 +36,17 @@ $sessionSources += Join-Path $projectRoot 'Tests/Network/FakeVoice.cs'
 $sessionSources += Join-Path $projectRoot 'Tests/Network/VoiceFlowTests.cs'
 $sessionSources += Join-Path $projectRoot 'Tests/Network/FakeSteam.cs'
 $sessionSources += Join-Path $projectRoot 'Tests/Network/SessionFlowTests.cs'
+$sessionSources += Join-Path $projectRoot 'Tests/Network/MatchFixTests.cs'
 & $mono $compiler '-nologo' '-langversion:latest' '-r:System.Web.Extensions.dll' "-out:$sessionOutput" @sessionSources
 if ($LASTEXITCODE -ne 0) { throw 'Session test compilation failed.' }
+# R1197: twice at the same time - as they are, and with the matching's fixes switched off, as a player who starts the game with
+# -oldMatching has it (its lines go to a file).
+$oldLog = Join-Path $outputDirectory 'SessionFlowTests_oldMatching.txt'
+$oldMatching = Start-Process -FilePath $mono -ArgumentList "`"$sessionOutput`" -oldMatching" -RedirectStandardOutput $oldLog -NoNewWindow -PassThru
+$null = $oldMatching.Handle   # (without it Windows PowerShell never learns the exit code)
 & $mono $sessionOutput
-if ($LASTEXITCODE -ne 0) { throw 'Session tests failed.' }
+$sessionFailed = $LASTEXITCODE -ne 0
+$oldMatching.WaitForExit()
+if ($sessionFailed) { throw 'Session tests failed.' }
+if ($oldMatching.ExitCode -ne 0) { Get-Content -LiteralPath $oldLog -Tail 12; throw "Session tests failed with -oldMatching: $oldLog" }
+Write-Output ('With -oldMatching: {0} passed' -f @(Select-String -LiteralPath $oldLog -Pattern '^PASS ').Count)

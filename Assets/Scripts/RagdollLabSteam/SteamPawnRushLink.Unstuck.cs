@@ -60,6 +60,15 @@ namespace ChessFight.RagdollLab.Net
                     // R1149: a bot presses it itself after 20 s of it; R1156: sooner where its brain has tried all it can.
                     if (r.Bot && StuckWatch.Ready(Time.time, r.UnstuckUsed) && (r.Stuck.Pushed >= BotStuckAfter
                         || !barred && r.Stuck.StuckWithin(StuckWatch.Slack) && BotWantsBack(r.Id)) && TryUnstuck(r)) BotSentBack(r.Id);
+                    // R1199: not pinned, but round and round a device's own way back (its brain counts): put back all the same.
+                    if (r.Bot && !barred && StuckWatch.Ready(Time.time, r.UnstuckUsed) && BotLoops(r.Id))
+                    {
+                        BackSpot(r, out r.UnstuckAt, out r.UnstuckRotation, out _);
+                        r.UnstuckTime = Time.time + StuckWatch.BackDelay;
+                        r.UnstuckUsed = Time.time;
+                        r.Stuck.Reset();
+                        BotSentBack(r.Id);
+                    }
                     if (r.UnstuckTime >= 0f && Time.time >= r.UnstuckTime) PutBack(r);
                 }
             OwnUnstuck(dt, local, live);
@@ -168,6 +177,7 @@ namespace ChessFight.RagdollLab.Net
             r.UnstuckTime = -1f;
             // A fall's respawn waiting (or one just done) wins: that is a way back too.
             if (r.RespawnTime >= 0f || r.Pawn == null || r.Driver == null) return;
+            if (BotMovesOn(r, true)) { r.UnstuckAt = r.RespawnAt; r.UnstuckRotation = r.RespawnRotation; }   // R1199
             r.Driver.Teleport(FreeSpot.Near(r.UnstuckAt, r.Driver), r.UnstuckRotation);   // marks the next snapshot as a jump cut
             r.Pawn.RespawnGuard();   // R1034: a way back is a respawn too (the guard, the blink)
             var drop = r.Pawn.GetComponentInChildren<FallDistanceRespawn>();

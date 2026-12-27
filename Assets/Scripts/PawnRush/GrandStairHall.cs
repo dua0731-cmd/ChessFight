@@ -51,6 +51,7 @@ namespace ChessFight.PawnRush
                 Course01v4Builder.DressGrandStairHall(this);
                 Course01v4Builder.GrandStairHallLanding(this);
                 Course01v4Builder.GrandStairHallCeiling(this);
+                GrandStairHallPicture.Dress(this);          // JY 2026-12-27: over all of it, the approved picture
             }
             // R558: the floating stones dip and knock when a piece lands (FloatingPadFx) - here too, because a scene
             // saved already dressed skips DressGrandStairHall.

@@ -164,7 +164,9 @@ namespace ChessFight.PawnRush
             }
             checking += stage.Elapsed.TotalMilliseconds;
             stage.Restart();
-            // The collision of each mesh once, on worker threads.
+            // The collision of each mesh once, on two worker threads. (R1199: it was all of them - a big map's bake, 0.1 s, held
+            // every worker at the first relief, and the frame's own jobs behind it: "[끊김] ... 첫 낙오자 구제" on the slower
+            // PCs of 12-26, none where the bake took 0.06 s. The eagles' ways wait for it as before, a little longer.)
             var unique = new List<Mesh>();
             var seen = new HashSet<Mesh>();
             foreach (var (_, mesh, _) in keep) if (seen.Add(mesh)) unique.Add(mesh);
@@ -173,7 +175,10 @@ namespace ChessFight.PawnRush
             {
                 var ids = new NativeArray<int>(unique.Count, Allocator.Persistent);
                 for (int i = 0; i < unique.Count; i++) ids[i] = unique[i].GetInstanceID();
-                var job = new BakeJob { ids = ids }.Schedule(unique.Count, 1);
+                int half = (unique.Count + 1) / 2;
+                var job = JobHandle.CombineDependencies(new BakeJob { ids = ids, from = 0 }.Schedule(half, default),
+                                                        new BakeJob { ids = ids, from = 1 }.Schedule(unique.Count - half, default));
+                JobHandle.ScheduleBatchedJobs();
                 pending = job; pendingIds = ids; baking = true;
                 try
                 {
@@ -554,10 +559,12 @@ namespace ChessFight.PawnRush
             return true;
         }
 
-        struct BakeJob : IJobParallelFor
+        // Every other mesh, one after another on one thread (IJobFor.Schedule).
+        struct BakeJob : IJobFor
         {
             [ReadOnly] public NativeArray<int> ids;
-            public void Execute(int i) => Physics.BakeMesh(ids[i], false);
+            public int from;
+            public void Execute(int i) => Physics.BakeMesh(ids[from + i * 2], false);
         }
     }
 }

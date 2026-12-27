@@ -1,0 +1,18 @@
+# fixes=0: the matching without the fixes of R1197, as the study measured it (so few players hardly meet them).
+# few players on one line of matching: two lines (Pawn Rush and Sword Fight), then three (a third of the Pawn Rush players in the variant's own line)
+two.50.s1 ccu=50 steam=measured order=random warm=700 measure=21600 tail=300 patience=150 patiencemin=0 maxwall=250 seed=1 fixes=0
+two.100.s1 ccu=100 steam=measured order=random warm=700 measure=13800 tail=300 patience=150 patiencemin=0 maxwall=250 seed=1 fixes=0
+two.200.s1 ccu=200 steam=measured order=random warm=700 measure=6900 tail=300 patience=150 patiencemin=0 maxwall=250 seed=1 fixes=0
+two.300.s1 ccu=300 steam=measured order=random warm=700 measure=4600 tail=300 patience=150 patiencemin=0 maxwall=250 seed=1 fixes=0
+two.500.s1 ccu=500 steam=measured order=random warm=700 measure=2760 tail=300 patience=150 patiencemin=0 maxwall=250 seed=1 fixes=0
+two.700.s1 ccu=700 steam=measured order=random warm=700 measure=1970 tail=300 patience=150 patiencemin=0 maxwall=250 seed=1 fixes=0
+two.1000.s1 ccu=1000 steam=measured order=random warm=700 measure=1380 tail=300 patience=150 patiencemin=0 maxwall=250 seed=1 fixes=0
+two.2000.s1 ccu=2000 steam=measured order=random warm=700 measure=690 tail=300 patience=150 patiencemin=0 maxwall=250 seed=1 fixes=0
+three.50.s1 ccu=50 steam=measured order=random warm=700 measure=21600 tail=300 patience=150 patiencemin=0 maxwall=250 seed=1 fun=0.33 fixes=0
+three.100.s1 ccu=100 steam=measured order=random warm=700 measure=13800 tail=300 patience=150 patiencemin=0 maxwall=250 seed=1 fun=0.33 fixes=0
+three.200.s1 ccu=200 steam=measured order=random warm=700 measure=6900 tail=300 patience=150 patiencemin=0 maxwall=250 seed=1 fun=0.33 fixes=0
+three.300.s1 ccu=300 steam=measured order=random warm=700 measure=4600 tail=300 patience=150 patiencemin=0 maxwall=250 seed=1 fun=0.33 fixes=0
+three.500.s1 ccu=500 steam=measured order=random warm=700 measure=2760 tail=300 patience=150 patiencemin=0 maxwall=250 seed=1 fun=0.33 fixes=0
+three.700.s1 ccu=700 steam=measured order=random warm=700 measure=1970 tail=300 patience=150 patiencemin=0 maxwall=250 seed=1 fun=0.33 fixes=0
+three.1000.s1 ccu=1000 steam=measured order=random warm=700 measure=1380 tail=300 patience=150 patiencemin=0 maxwall=250 seed=1 fun=0.33 fixes=0
+three.2000.s1 ccu=2000 steam=measured order=random warm=700 measure=690 tail=300 patience=150 patiencemin=0 maxwall=250 seed=1 fun=0.33 fixes=0
