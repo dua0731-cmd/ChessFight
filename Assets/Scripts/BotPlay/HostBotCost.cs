@@ -45,6 +45,55 @@ namespace ChessFight.BotPlay
         long botTicks, botMax;
         double frameMsSum, frameMsMax;
         public int Skips;            // bot thinks put off to a later frame this frame (the host's slicing)
+        // R1216: a frame whose bots alone took SpikeMs or more is told in a line of its own, however short the frame: the one longest
+        // piece of work in it (a part, one bot's), what was going on inside (Inside) and the collections that fell in it.
+        const double SpikeMs = 20.0;
+        const int MaxSpikeLines = 80;
+        int spikeLines, longPart, gcAtBots;
+        long longLap;
+        double allocSum;
+        int allocFrames;
+        static string insideWhat = "";
+        static long insideTicks;
+        static int insideFrame = -1;
+
+        /// <summary>The longest of the named pieces inside the bots' steps this frame, for the spike line.</summary>
+        public static void Inside(string what, long since)
+        {
+            long d = Stopwatch.GetTimestamp() - since;
+            int f = Time.frameCount;
+            if (insideFrame != f) { insideFrame = f; insideTicks = 0; insideWhat = ""; }
+            if (d <= insideTicks + insideTicks / 2) return;   // (one that only holds the piece already named does not take its place)
+            insideTicks = d;
+            insideWhat = what;
+        }
+
+        /// <summary>The bots' loop of a frame begins and ends (its collections and what it left on the heap).</summary>
+        public void Begin()
+        {
+            Open();
+            gcAtBots = GC.CollectionCount(0);
+            heapAt = GC.GetTotalMemory(false);
+        }
+        long heapAt;
+
+        public void End()
+        {
+            int gcs = GC.CollectionCount(0) - gcAtBots;
+            long grown = GC.GetTotalMemory(false) - heapAt;
+            if (gcs == 0 && grown >= 0) { allocSum += grown; allocFrames++; }
+            double ms = frameTicks * MsPerTick;
+            if (ms < SpikeMs || spikeLines >= MaxSpikeLines) return;
+            spikeLines++;
+            var inv = CultureInfo.InvariantCulture;
+            string note = SlowNote?.Invoke(frame);
+            Debug.Log("[BotPlay] host bot spike (R1216) " + label + ": " + ms.ToString("0.0", inv) + " ms, longest " + names[longPart] + " "
+                      + (longLap * MsPerTick).ToString("0.0", inv) + " ms, inside " + (insideFrame == frame && insideTicks > 0
+                          ? insideWhat + " " + (insideTicks * MsPerTick).ToString("0.0", inv) + " ms" : "-")
+                      + ", gc in it " + gcs + ", heap " + (GC.GetTotalMemory(false) / 1048576.0).ToString("0", inv) + " MB, at "
+                      + Time.time.ToString("0.0", inv) + " s" + (string.IsNullOrEmpty(note) ? "" : " | " + note));
+        }
+
         public Func<int, string> SlowNote;   // a word on a slow frame (its Time.frameCount), from the brains: the way's spike
 
         static readonly double MsPerTick = 1000.0 / Stopwatch.Frequency;
@@ -73,6 +122,7 @@ namespace ChessFight.BotPlay
             window[part] += d;
             framePart[part] += d;
             frameTicks += d;
+            if (d > longLap) { longLap = d; longPart = part; }
             return now;
         }
 
@@ -107,6 +157,7 @@ namespace ChessFight.BotPlay
             if (frame >= 0) Close();
             frame = f;
             frameTicks = 0;
+            longLap = 0;
             frameSteps = 0;
             Array.Clear(framePart, 0, framePart.Length);
             Skips = 0;
@@ -210,6 +261,9 @@ namespace ChessFight.BotPlay
                   .Append(i == extraNames.Length - 1 ? ")" : "");
             if (skipsSum > 0) sb.Append(" | thinks put off a frame avg ").Append(((double)skipsSum / n).ToString("0.0", inv));
             sb.Append(" | gc ").Append(GC.CollectionCount(0) - gc0);
+            sb.Append(" | bots' heap a frame ").Append((allocFrames > 0 ? allocSum / allocFrames / 1024.0 : 0.0).ToString("0.0", inv)).Append(" KB");
+            allocSum = 0;
+            allocFrames = 0;
             Debug.Log(sb.ToString());
             Array.Clear(window, 0, window.Length);
             Array.Clear(extra, 0, extra.Length);
