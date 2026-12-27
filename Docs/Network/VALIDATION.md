@@ -1,5 +1,15 @@
 # Network 구현 검증 기록
 
+## R1194 · 이름 바꾸기 화면에 들어갈 때의 긴 로딩 (2026-12-27, 프로토콜 그대로, main에 커밋(12-27), 사용자 Unity · Steam 미확인)
+
+AI 검사(클라우드): Core 385 · 모의 세션 279 통과. 고친 것을 Unity에서는 안 돌렸다. 고치기 전의 값은 12-26 시험 빌드의 플레이 로그에서 확인: PC 세 대에서 네 번 모두 `ready after`가 20.00 ~ 20.06초, 그동안 프레임은 정상.
+
+| # | 볼 것 | 어디서 | 결과 |
+|---|---|---|---|
+| 1 | 누르고 약 2초 안에 이름 화면이 열림. Player.log의 `[ChessFight] Transition "이름 바꾸기"` 줄에서 `ready after`가 1초보다 훨씬 짧음 | 시작 화면의 "이름 바꾸기", 로비의 내 이름 | 미확인 |
+| 2 | 열릴 때 폰이 보이고, `opened without waiting for the pawn's picture` 경고가 없음 | 〃 | 미확인 |
+| 3 | 처음 이름을 정하는 화면도 금방 열림 | 저장된 이름이 없는 첫 실행 | 미확인 |
+
 ## R1194 · 코스 맵 열다섯, 방장 PC와 참가자 PC를 같게 (2026-12-27, 프로토콜 v116, main에 푸시, 사용자 두 PC · Steam 미확인)
 
 AI 자동 점검(한 PC 안에서 방장과 참가자를 흉내 낸 것. 두 PC도 Steam도 아님): `Tools/Run-SectionOnline.ps1`. 맵마다의 숫자와 돌린 때, 떨어진 줄은 [초반](MapOnlineCheck/EARLY.md) · [중반](MapOnlineCheck/MID.md) · [후반](MapOnlineCheck/LATE.md)에 그대로 적었다.
