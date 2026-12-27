@@ -392,7 +392,9 @@ namespace ChessFight.BotPlay
             if (Turns) TurnMark(0, input);
             // (a bot on prepared ways that is throwing itself at somebody, or holds him, is let be: these took the body from it half
             // way through, and it went on from where it had been before they did, back over the coins it had just run across, 12-24)
-            if (b.Smart == null || !b.Smart.Acting)
+            // (nor from one that somebody holds: its clicks are SmartBot's. The game of the royal bedchamber wrote its own walk over them, and a bot hung
+            // in a hand there for 7 s without a click, 12-26)
+            if (b.Smart == null || !b.Smart.Acting && !b.Pawn.BeingHeld)
             {
                 bool led = StablesStep(b, clock, ref input) || RampartTowerStep(b, clock, ref input) || RampartCraneStep(b, clock, ref input) || RouteClimbStep(b, clock, ref input);
                 led |= KnightStep(b, clock, ref input);
