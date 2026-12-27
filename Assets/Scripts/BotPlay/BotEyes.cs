@@ -215,7 +215,9 @@ namespace ChessFight.BotPlay
             return -1;
         }
 
-        static bool Pawnish(Transform t) => t.GetComponentInParent<RagdollPawn>(true) != null;
+        // A pawn's - or a course eagle's: its legs hang over whoever it comes for and are nothing to keep out of the way of. Taken for
+        // something that moves, they "met" every way on of a bot it had let down, which stood under it for 15 s (12-28).
+        static bool Pawnish(Transform t) => t.GetComponentInParent<RagdollPawn>(true) != null || t.GetComponentInParent<CourseEagleBird>(true) != null;
 
         // A rigidbody that is no exact mover's: watched from now on, a mover once it moves.
         void Watch(Rigidbody rb)
