@@ -220,6 +220,7 @@ namespace ChessFight.PawnRush
                     bool late = docked < Strikes[struck] - .2f;   // skipped a frame by more than a strike's slack: stay quiet
                     struck++;
                     if (!late) bell.PlayOneShot(bell.clip, 1f);
+                    if (!late) SoundTap.Say(bell.clip, bell.transform.position, 1f);
                 }
             }
             SlewSound(HeadingAt(now));   // 2026-11-17: the post and ropes groaning as it slews (SlewCrane.Sound.cs)

@@ -92,6 +92,7 @@ namespace ChessFight.PawnRush
                     if (!down) a.transform.localPosition = new Vector3(PlateX(k), high, 0f);
                     else a.transform.localPosition = new Vector3(PlateX(k), .3f, 0f);
                     a.PlayOneShot(clip, down ? 1f : .5f);
+                    Gameplay.SoundTap.Say(clip, a.transform.position, down ? 1f : .5f);
                 }
             }
         }

@@ -136,6 +136,7 @@ namespace ChessFight.PawnRush
         float[] simmerLevel = new float[0];
         Transform saucier;
         LooseRoasts roasts;
+        int roastsPut;                      // LooseRoasts.PutAsTheyStand as last seen
         int[] roastTurns = new int[0];      // each roast's turns as last heard ([gap * 2 + lane])
         bool[] roastCrossed = new bool[0];
         Transform kitchen;   // the kitchen's frame (floor 0), where the leek bowls are
@@ -416,6 +417,7 @@ namespace ChessFight.PawnRush
         {
             var clip = Clip(name);
             if (clip == null) return null;
+            SoundTap.Say(clip, at, VolumeOf(name) * gain);   // editor only: the map online check (R1194), near or far
             if ((SectionSoundGate.EarOr(at) - at).sqrMagnitude > far * far) return null;
             float now = Time.time;
             int pick = -1;
@@ -720,6 +722,7 @@ namespace ChessFight.PawnRush
                         {
                             a.pitch = UnityEngine.Random.Range(.97f, 1.03f);
                             a.PlayOneShot(clip, VolumeOf("RkBoardCarry"));
+                            SoundTap.Say(clip, at, VolumeOf("RkBoardCarry"));   // editor only: the map online check (R1194)
                         }
                     }
                 }
@@ -763,6 +766,7 @@ namespace ChessFight.PawnRush
         {
             if (roasts == null) return;
             Transform frame = roasts.transform;
+            if (roasts.PutAsTheyStand != roastsPut) { roastsPut = roasts.PutAsTheyStand; sound = false; }   // (a late PC's first word)
             for (int g = 0; g < roasts.Gaps; g++)
                 for (int l = 0; l < 2; l++)
                 {

@@ -519,6 +519,8 @@ namespace ChessFight.PawnRush
 
         // ------------------------------------------------------------------ the bursts from the clocks
 
+        double[] rode;   // [knight]: how far into its ride it was drawn last frame (a client's)
+
         // Every burst in (c0, c1] (the obstacle clock), (k0, k1] (the training knights'), (b0, b1] (the bucking knights').
         void Collect(double c0, double c1, double k0, double k1, double b0, double b1, List<Burst> into)
         {
@@ -544,10 +546,20 @@ namespace ChessFight.PawnRush
                 var kn = knights[k];
                 if (double.IsInfinity(kn.RideAt) || double.IsNaN(kn.RideAt)) continue;
                 Vector2 n = T.PadNorth[k], s = kn.Spot >= 0 ? T.Stray[kn.Spot] : T.PadSouth[k];
-                At(k0, k1, kn.RideAt + T.KnFlag, Kind.KnightOff, k, new Vector3(n.x, 0f, n.y), into);
-                At(k0, k1, kn.RideAt + T.KnFlag + T.KnLeap, Kind.KnightLand, k, new Vector3(s.x, 0f, s.y), into);
-                At(k0, k1, kn.RideAt + T.KnFlag + T.KnLeap + T.KnStandS + T.KnFlag, Kind.KnightOff, k, new Vector3(s.x, 0f, s.y), into);
-                At(k0, k1, kn.RideAt + T.KnRide, Kind.KnightLand, k, new Vector3(n.x, 0f, n.y), into);
+                double left = kn.RideAt, since = k0;
+                // R1194: a PC that only hears of the ride draws it by the course's clock, a little slower or faster than its own
+                // now and then: from where the ride was last frame, so that no puff comes twice or is left out.
+                if (Application.isPlaying && !ObstacleClock.Authority)
+                {
+                    if (rode == null || rode.Length != knights.Length) rode = new double[knights.Length];
+                    double u = k1 - left;
+                    if (u >= rode[k] && u - rode[k] < .5) since = left + rode[k];
+                    rode[k] = u;
+                }
+                At(since, k1, left + T.KnFlag, Kind.KnightOff, k, new Vector3(n.x, 0f, n.y), into);
+                At(since, k1, left + T.KnFlag + T.KnLeap, Kind.KnightLand, k, new Vector3(s.x, 0f, s.y), into);
+                At(since, k1, left + T.KnFlag + T.KnLeap + T.KnStandS + T.KnFlag, Kind.KnightOff, k, new Vector3(s.x, 0f, s.y), into);
+                At(since, k1, left + T.KnRide, Kind.KnightLand, k, new Vector3(n.x, 0f, n.y), into);
             }
             // ④ embers while the vent glows, sparks through the gust; the chimney tops' smoke, puffing with the bellows
             for (int i = 0; i < lanes.Length; i++)

@@ -63,22 +63,29 @@ namespace ChessFight.PawnRush
         public static event Action<Vector3, float> Landed;
 
         float[] h, v, acc, rest, tx, tz;                 // sag (down), its speed; the tension of the edge to +x / +z
+        // R1194: the net as it is drawn: h, but never up through a body that is in it. A body thrown up faster than 2.4 m/s goes
+        // out of touch for every other physics step, and the freed ropes shot up to 0.8 m through it and were caught again in
+        // the next: one PC always drew the one, another always the other. A picture only: what holds a body is h, as before.
+        float[] shown;
         bool asleep;
         readonly Collider[] near = new Collider[256];
         readonly HashSet<Rigidbody> seen = new HashSet<Rigidbody>();
         readonly Dictionary<ImportedObstacleActor, float> lastTouch = new Dictionary<ImportedObstacleActor, float>();
-        // a puppet's (kinematic: online, someone the host simulates) height last step, for how fast it comes down
-        readonly Dictionary<Rigidbody, Vector2> lastHeight = new Dictionary<Rigidbody, Vector2>();
+        // a puppet's (kinematic: online, someone the host simulates) height, when it was measured and how fast it came down since
+        // (R1194: over PuppetSpan, not over one physics step - a puppet moves once a drawn frame, so a step told twice its speed
+        // or none, more when a snapshot was lost: the net dipped deeper and the landing sounded harder than on the host)
+        readonly Dictionary<Rigidbody, Vector3> lastHeight = new Dictionary<Rigidbody, Vector3>();
+        const float PuppetSpan = .033f;
         Chunk[] chunks;
         Material rope;
 
         public int Contacts { get; private set; }        // bodies in the net this step (the validation reads it)
-        public float DeepestNow { get; private set; }    // the deepest sag now (m)
+        public float DeepestNow { get; private set; }    // the deepest sag now, as drawn (m)
 
         void Awake()
         {
             int n = (NX + 1) * (NZ + 1);
-            h = new float[n]; v = new float[n]; acc = new float[n]; rest = new float[n];
+            h = new float[n]; v = new float[n]; acc = new float[n]; rest = new float[n]; shown = new float[n];
             tx = new float[n]; tz = new float[n];
             for (int j = 0; j <= NZ; j++)
                 for (int i = 0; i <= NX; i++)
@@ -131,13 +138,13 @@ namespace ChessFight.PawnRush
             return (f[k] * (1f - wx) + f[k + 1] * wx) * (1f - wz) + (f[k + r] * (1f - wx) + f[k + r + 1] * wx) * wz;
         }
 
-        // How far under its top at rest (Top) the net is, under a point (world); 0 off the net.
+        // How far under its top at rest (Top) the net is drawn, under a point (world); 0 off the net.
         public float DepthUnder(Vector3 world)
         {
             Vector3 local = transform.InverseTransformPoint(world);
             if (h == null || local.x <= X0 || local.x >= X1 || local.z <= Z0 || local.z >= Z1) return 0f;
             Place(local.x, local.z, out int k, out float wx, out float wz);
-            return Top - (Rest(local.x, local.z) - Sample(h, k, wx, wz));
+            return Top - (Rest(local.x, local.z) - Sample(shown, k, wx, wz));
         }
 
         // A body in the net this step: where its bottom is (the content's frame), how wide, how fast it goes down.
@@ -145,10 +152,10 @@ namespace ChessFight.PawnRush
         {
             public Rigidbody body;
             public ImportedObstacleActor actor;
-            public float x, z, bottom, radius, down, push;
+            public float x, z, bottom, radius, down, push, speed;   // down: the speed the net goes along with; speed: how fast it lands
         }
 
-        readonly List<Contact> contacts = new List<Contact>();
+        readonly List<Contact> contacts = new List<Contact>(), over = new List<Contact>();   // over: every body over the net or in it
 
         void FixedUpdate()
         {
@@ -200,17 +207,39 @@ namespace ChessFight.PawnRush
                 }
             }
             Hold();
+            Show();
             float most = 0f, fastest = 0f, deepest = 0f;
             for (int k = 0; k < h.Length; k++)
             {
-                most = Mathf.Max(most, Mathf.Abs(h[k])); fastest = Mathf.Max(fastest, Mathf.Abs(v[k])); deepest = Mathf.Max(deepest, h[k]);
+                most = Mathf.Max(most, Mathf.Abs(h[k])); fastest = Mathf.Max(fastest, Mathf.Abs(v[k])); deepest = Mathf.Max(deepest, shown[k]);
             }
             DeepestNow = deepest;
             if (Contacts == 0 && most < .001f && fastest < .002f)
             {
                 Array.Clear(h, 0, h.Length);
                 Array.Clear(v, 0, v.Length);
+                Array.Clear(shown, 0, shown.Length);
                 asleep = true;
+            }
+        }
+
+        // The net to draw: where the ropes are, held down under every body.
+        void Show()
+        {
+            Array.Copy(h, shown, h.Length);
+            foreach (var ct in over)
+            {
+                int i0 = Mathf.Max(1, Mathf.FloorToInt((ct.x - ct.radius - X0) / Cell)), i1 = Mathf.Min(NX - 1, Mathf.CeilToInt((ct.x + ct.radius - X0) / Cell));
+                int j0 = Mathf.Max(1, Mathf.FloorToInt((ct.z - ct.radius - Z0) / Cell)), j1 = Mathf.Min(NZ - 1, Mathf.CeilToInt((ct.z + ct.radius - Z0) / Cell));
+                float reach = ct.radius + Cell * .5f;
+                for (int j = j0; j <= j1; j++)
+                    for (int i = i0; i <= i1; i++)
+                    {
+                        float nx = X0 + i * Cell - ct.x, nz = Z0 + j * Cell - ct.z;
+                        if (nx * nx + nz * nz > reach * reach) continue;
+                        int k = Id(i, j);
+                        shown[k] = Mathf.Max(shown[k], rest[k] - ct.bottom);
+                    }
             }
         }
 
@@ -229,6 +258,7 @@ namespace ChessFight.PawnRush
         void Gather()
         {
             contacts.Clear();
+            over.Clear();
             Contacts = 0;
             seen.Clear();
             Vector3 centre = transform.TransformPoint(new Vector3(0f, Top - .45f, (Z0 + Z1) * .5f));
@@ -247,9 +277,10 @@ namespace ChessFight.PawnRush
                 else
                 {
                     float y = Vector3.Dot(rb.position, up), t = Time.fixedTime;
-                    vy = lastHeight.TryGetValue(rb, out var was) && t - was.y > 0f && t - was.y < .1f ? (y - was.x) / (t - was.y) : 0f;
                     if (lastHeight.Count > 256) lastHeight.Clear();
-                    lastHeight[rb] = new Vector2(y, t);
+                    if (!lastHeight.TryGetValue(rb, out var was) || t - was.y > .1f) lastHeight[rb] = was = new Vector3(y, t, 0f);
+                    else if (t - was.y > PuppetSpan) lastHeight[rb] = was = new Vector3(y, t, (y - was.x) / (t - was.y));
+                    vy = was.z;
                 }
                 Bounds b = c.bounds;
                 Vector3 local = transform.InverseTransformPoint(b.center);
@@ -257,12 +288,16 @@ namespace ChessFight.PawnRush
                 float bottom = local.y - b.extents.y;
                 Place(local.x, local.z, out int k, out float wx, out float wz);
                 float surface = Rest(local.x, local.z) - Sample(h, k, wx, wz);
-                if (bottom > surface + .02f) continue;
-                contacts.Add(new Contact
+                var ct = new Contact
                 {
                     body = rb, actor = actor, x = local.x, z = local.z, bottom = bottom,
-                    radius = Mathf.Clamp(Mathf.Max(b.extents.x, b.extents.z) * .8f, .12f, .45f), down = Mathf.Max(0f, -vy),
-                });
+                    radius = Mathf.Clamp(Mathf.Max(b.extents.x, b.extents.z) * .8f, .12f, .45f),
+                    down = rb.isKinematic ? 0f : Mathf.Max(0f, -vy),   // (a puppet is where the host has it: the net does not run ahead of it)
+                    speed = Mathf.Max(0f, -vy),
+                };
+                over.Add(ct);
+                if (bottom > surface + .02f) continue;
+                contacts.Add(ct);
                 Contacts++;
             }
         }
@@ -287,8 +322,8 @@ namespace ChessFight.PawnRush
                     rb.AddForce(-(vel - up * vy) * (rb.mass * Grip), ForceMode.Force);
                 }
                 lastTouch.TryGetValue(ct.actor, out float last);
-                if (ct.down > LandSpeed && now - last > LandAgain)
-                    Landed?.Invoke(transform.TransformPoint(new Vector3(ct.x, ct.bottom, ct.z)), ct.down);
+                if (ct.speed > LandSpeed && now - last > LandAgain)
+                    Landed?.Invoke(transform.TransformPoint(new Vector3(ct.x, ct.bottom, ct.z)), ct.speed);
                 lastTouch[ct.actor] = now;
             }
             if (lastTouch.Count > 64) lastTouch.Clear();
@@ -481,7 +516,7 @@ namespace ChessFight.PawnRush
                 for (int i = 0; i <= NX; i++)
                 {
                     int k = Id(i, j);
-                    most = Mathf.Max(most, Mathf.Abs(h[k]) + Mathf.Abs(v[k]) * .05f);
+                    most = Mathf.Max(most, Mathf.Abs(shown[k]) + Mathf.Abs(v[k]) * .05f);
                 }
             return most;
         }
@@ -490,7 +525,7 @@ namespace ChessFight.PawnRush
         {
             for (int s = 0; s < ch.sampleK.Count; s++)
             {
-                float y = ch.sampleRest[s] - Sample(h, ch.sampleK[s], ch.sampleWx[s], ch.sampleWz[s]);
+                float y = ch.sampleRest[s] - Sample(shown, ch.sampleK[s], ch.sampleWx[s], ch.sampleWz[s]);
                 ch.centres[s] = new Vector3(ch.sampleX[s], y, ch.sampleZ[s]);
             }
             int vi = 0;

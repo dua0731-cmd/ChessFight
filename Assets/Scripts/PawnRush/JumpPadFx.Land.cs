@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using ChessFight.Game;
+using ChessFight.Gameplay;
 using ChessFight.ProtectKing;
 using UnityEngine;
 
@@ -125,6 +126,7 @@ namespace ChessFight.PawnRush
             if (launchClip == null || launchVoice == null) return;
             launchVoice.pitch = Random.Range(.96f, 1.04f);
             launchVoice.PlayOneShot(launchClip);
+            SoundTap.Say(launchClip, launchVoice.transform.position, 1f);   // editor only: the map online check (R1194)
         }
 
         void Launched(ImportedObstacleActor actor, float t)
@@ -198,6 +200,7 @@ namespace ChessFight.PawnRush
             {
                 landVoice.pitch = Random.Range(.95f, 1.05f);
                 landVoice.PlayOneShot(landClip);
+                SoundTap.Say(landClip, landVoice.transform.position, 1f);
             }
             var e = new ParticleSystem.EmitParams();
             var origin = floor + Vector3.up * .06f;

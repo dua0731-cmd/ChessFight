@@ -167,6 +167,7 @@ namespace ChessFight.PawnRush
                     float gain = Mathf.Lerp(.6f, 1f, Mathf.InverseLerp(StepMinSpeed, 4f, h.y)) * RollVolume * (onRunner ? RunnerBoost : 1f);
                     item.rollHit.pitch = Mathf.Lerp(.95f, 1.03f, Hash01(item.serial, item.nextHit, 7));
                     item.rollHit.PlayOneShot(stepClip, gain);
+                    SoundTap.Say(stepClip, item.rollHit.transform.position, gain);   // editor only (R1194)
                 }
                 item.nextHit++;
             }

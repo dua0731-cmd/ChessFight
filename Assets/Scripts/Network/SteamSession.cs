@@ -453,7 +453,11 @@ namespace ChessFight.Network
         //      pictures only, but the course eagle's planner reads them); R1192 the passages after the mini-games lead into the next
         //      course (SectionPassage: pictures but for two wall ends beside the door frame before the king's cabinet, 3-5).
         // v115 (2026-12-26): the two above joined on develop. No packet changed, but neither side's older builds have both.
-        public const string Protocol = "chessfight.dua0731.network.v115";
+        // v116 on main (R1194, 2026-12-27): fifteen courses the same on the host and on every other PC. Section state: the royal garden's
+        //      drums (0 -> 16 bytes), the knight stables (11 -> 16); the same size but read another way: the stables' training knights, the
+        //      banquet hall's loose chandeliers, the portrait gallery's doors and seesaw, the wardrobe's doors. Two new hit sounds (10, 11).
+        // v117 (2026-12-27): v115 and v116 joined on develop. No packet changed, but neither side's older builds have both.
+        public const string Protocol = "chessfight.dua0731.network.v117";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
         public const uint DevAppId = 480;

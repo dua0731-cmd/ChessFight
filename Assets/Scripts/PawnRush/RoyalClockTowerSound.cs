@@ -429,6 +429,7 @@ namespace ChessFight.PawnRush
             a.pitch = exact ? pitch : pitch * Random.Range(.97f, 1.03f);   // a note keeps its pitch
             a.volume = 1f;
             a.PlayOneShot(clip, VolumeOf(name) * gain);
+            SoundTap.Say(clip, at, VolumeOf(name) * gain);   // editor only: the map online check (R1194)
             busyUntil[pick] = now + clip.length / Mathf.Max(.1f, a.pitch);
             return a;
         }

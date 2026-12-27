@@ -27,6 +27,7 @@ namespace ChessFight.BotPlay
         readonly string name, skill;
         readonly System.Random rng;
         readonly int seed;
+        readonly float mean;                          // 0..1: how much it likes to knock others about
         readonly float liking;                        // s a piece may seem longer or shorter to it than it is
 
         RouteCourse course;
@@ -103,6 +104,7 @@ namespace ChessFight.BotPlay
             this.name = name;
             this.seed = seed;
             skill = p.Skill;
+            mean = p.Aggression;
             rng = new System.Random(unchecked(seed * 5479 + 31));
             liking = .5f + .8f * (float)rng.NextDouble();
             HopsOf(p);
@@ -126,6 +128,7 @@ namespace ChessFight.BotPlay
             searching = false;
             nextThink = 0;
             if (why != "down") HomeReset();
+            if (why == "respawn" || why == "fall" || why == "section") nowaySince = -1;   // (elsewhere now; whatever else it was, it is still there)
         }
 
         // Another course: its pieces have numbers of their own, so nothing kept by the last one's goes along (12-24: a bot
@@ -240,6 +243,7 @@ namespace ChessFight.BotPlay
             // (after a dive or a knock nobody asked here for a while: it is only just up, not in the air since then)
             if (ground || gap > .12) { lastGround = T; Foot(); }
             if (gap > .3) { asideSince = -1; rowSince = T; idleSince = -1; stoodAt = T; }
+            if (gap > 3.0) nowaySince = -1;
             if (gap > 5.0) leastAt = System.Math.Min(T, leastAt + gap);   // (the typewriter or the chess board had it: not stuck here)
             idly = false;
             if (Out(ref input, T)) return input;
@@ -251,7 +255,8 @@ namespace ChessFight.BotPlay
             // gallery's bots went through the same torn canvas 22 times, 12-25)
             if (clip != null && ground && !leaping && !bounding && !hanging && !Engaged && course.GivesWay(clip, going ? row : 0)) { Closed++; Drop("gives"); }
             if (clip != null || stood != null) riding = false;
-            if (home != null && (clip != null || stood != null)) HomeOver(T);
+            if (clip != null || stood != null) { if (home != null) HomeOver(T); nowaySince = -1; }
+            if (beyond >= 0f && (clip != null || !Homing && (hips - brinkAt).sqrMagnitude > BrinkOff * BrinkOff)) beyond = -1f;
             if (Swept(ref input, pawn, T, ref dived, ref jumped)) return input;
             if (gate == null && !Engaged) { Think(T); Mark(T); }
             if (Door(ref input, pawn, T)) return input;
@@ -261,7 +266,10 @@ namespace ChessFight.BotPlay
                 || OnRows(ref input, T, gap, ref dived, ref jumped) || OnBoats(ref input, T, ref jumped) || OnLocks(ref input, T, gap, ref dived, ref jumped)
                 || OnShelves(ref input, T, gap, ref dived, ref jumped) || OnFloor(ref input, pawn, T, gap, ref dived, ref jumped) || OnGlobe(ref input, T, gap, ref dived, ref jumped) || OnGears(ref input, T)
                 || OnSiege(ref input, pawn, T, ref jumped) || OnFace(ref input, pawn, T, ref jumped) || OnCrowns(ref input, pawn, T, ref jumped)
-                || OnBales(ref input, pawn, T, ref jumped) || OnDishes(ref input, T, ref dived, ref jumped) || OnTiers(ref input, pawn, T, ref jumped)
+                || OnBales(ref input, pawn, T, ref jumped) || OnDishes(ref input, T, ref dived, ref jumped) || OnCarousel(ref input, pawn, T, ref jumped) || OnFloes(ref input, pawn, T, ref jumped)
+                || OnPouches(ref input, pawn, T, ref jumped) || OnPalms(ref input, pawn, T) || OnLights(ref input, pawn, T)
+                || OnSteam(ref input, pawn, T, ref dived, ref jumped) || OnStones(ref input, T, dt, ref jumped) || OnKeys(ref input, T, ref jumped) || OnWaves(ref input, T)
+                || OnDoors(ref input, T) || OnVotives(ref input, T) || OnTiers(ref input, pawn, T, ref jumped)
                 || OnDrums(ref input, pawn, T, ref jumped) || OnTurnstile(ref input, pawn, T) || OnFrames(ref input, pawn, T, ref dived, ref jumped)
                 || OnKeepers(ref input, pawn, T, ref jumped) || OnStore(ref input, pawn, T, ref jumped)
                 || OnHandle(ref input, T, gap, ref dived, ref jumped) || OnPlanets(ref input, T, ref jumped)) return input;
@@ -336,6 +344,7 @@ namespace ChessFight.BotPlay
             why = null;
             under = float.MaxValue;
             if (clip != null && (leaping || bounding || hanging || turning) || gate != null || Engaged || Lost && LostWhy == "goal") return false;
+            if (clip == null && Lost && LostWhy == "hole") { why = "hole"; under = beyond; return true; }
             if (clip == null && Lost && LostWhy == "no_piece" && idleSince >= 0 && T - idleSince > (late ? LostLate : 1.7)) { why = "no_piece"; return true; }
             // (one that got going nowhere since it was helped has no least to be measured by: it was never helped again, 12-24.
             // On a part that moves nobody's map leads anywhere: a good while longer there)
@@ -447,6 +456,13 @@ namespace ChessFight.BotPlay
         {
             if (idleSince < 0) idleSince = T;
             Intent = "길 고르기";
+            if (stood != null && course.HoleAfter(stood)) AtBrink(stood, T);
+            else if (stood == null && beyond < 0f && course.Holed && ground && !searching && T >= brinkLook)
+            {
+                brinkLook = T + .3;
+                var bank = course.BankAt(hips, T);
+                if (bank != null) AtBrink(bank, T);
+            }
             if (stood == null && HopReady(T, out float v) && HopOpen(ref input, v, T, ref dived, ref jumped)) return;
             if (stood != null)
             {
@@ -484,7 +500,7 @@ namespace ChessFight.BotPlay
             if (Homeward(ref input, T, ref dived, ref jumped)) { Lost = false; return; }
             if (!Lost) world.Line("route_lost")?.S("bot", name).V("pos", hips - course.Origin).I("near", spots.Count).End();
             Lost = true;
-            LostWhy = "no_piece";
+            LostWhy = beyond >= 0f ? "hole" : "no_piece";
             LostSeconds += dt;
         }
 
@@ -1963,7 +1979,7 @@ namespace ChessFight.BotPlay
             {
                 var c = course.Book.Clips[s.Clip];
                 float d = Flat(course.Place(c, s.Row, T) - hips).magnitude, left = (c.R.Length - 1 - s.Row) * Step + course.ToGo(c);
-                if (left < 9000f) order.Add((d / 2.6f + left + Like(c), new Cand { C = c, From = s.Row, Link = d / 2.6f + .1f }));
+                if (left < 9000f && (beyond < 0f || left < beyond)) order.Add((d / 2.6f + left + Like(c), new Cand { C = c, From = s.Row, Link = d / 2.6f + .1f }));
             }
             if (order.Count == 0) return false;
             order.Sort((a, b) => a.f.CompareTo(b.f));

@@ -1,3 +1,4 @@
+using ChessFight.Gameplay;
 using ChessFight.ProtectKing;
 using UnityEngine;
 
@@ -133,6 +134,7 @@ namespace ChessFight.PawnRush
             voice.pitch = pitch;
             voice.time = from;
             voice.Play();
+            SoundTap.Say(clip, voice.transform.position, voice.volume);   // editor only: the map online check (R1194)
         }
 
         // Its own child so the hall's ring and gate cover only the hammer's sounds.

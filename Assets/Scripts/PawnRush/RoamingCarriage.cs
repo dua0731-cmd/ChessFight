@@ -463,6 +463,7 @@ namespace ChessFight.PawnRush
             {
                 crack.volume = 1f;
                 crack.PlayOneShot(crack.clip, .8f);
+                SoundTap.Say(crack.clip, crack.transform.position, .8f);
             }
             Calls(pose);   // 2026-11-17: a snort or a neigh as its aim starts (RoamingCarriage.Sound.cs)
             shown = pose.Stage;
