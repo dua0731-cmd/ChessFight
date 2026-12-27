@@ -61,7 +61,8 @@ namespace ChessFight.Game
         void BuildPick(VisualElement box)
         {
             pickGroup = RBox(box, 0f, 0f, StageWide, StageTall);
-            pickTitle = HallHead(pickGroup, 40f, 24f, Loc.T("소드 파이트"), Loc.T("기물 선택"), 36f, out pickSize);
+            pickTitle = WoodTitle(pickGroup, Loc.T("기물 선택"));
+            ModeTag(pickGroup, true, out pickSize);
 
             pickClock = Bold(RLabel(pickGroup, "", 46f, HallWhite, false));
             RPlace(pickClock, StageWide / 2f - 100f, 18f, 200f, 52f);
@@ -197,7 +198,8 @@ namespace ChessFight.Game
         void BuildTeam(VisualElement box)
         {
             teamGroup = RBox(box, 0f, 0f, StageWide, StageTall);
-            teamTitle = HallHead(teamGroup, 40f, 24f, Loc.T("소드 파이트"), Loc.T("우리 팀이 선택한 기물"), 36f, out teamSize);
+            teamTitle = WoodTitle(teamGroup, Loc.T("우리 팀이 선택한 기물"));
+            ModeTag(teamGroup, true, out teamSize);
             for (int i = 0; i < LoadingStudio.PerTeam; i++)
             {
                 var card = new PickCard { Root = RBox(teamGroup, 0f, 0f, PickClosed.x, PickClosed.y) };

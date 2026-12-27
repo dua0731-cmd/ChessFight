@@ -620,3 +620,21 @@
 .s2-ask-text { color: rgb(240, 222, 192); }
 .s2-ask-warn { border-width: 0; border-left-width: 4px; border-radius: 0; border-color: rgb(255, 109, 54); background-color: rgb(84, 28, 16); color: rgb(255, 232, 222); }
 .s2-ask-btn { height: 44px; padding: 0 20px 5px 20px; border-radius: 0; color: rgb(255, 243, 226); }
+
+/* ---------- the loading screens (LoadingScreenView.HallLook.cs, .Reveal.cs) ---------- */
+.ld-title { position: absolute; left: 50px; top: 35px; height: 64px; padding: 0 34px 7px 34px; flex-direction: row; align-items: center; --wn-face: rgb(255, 249, 232); --wn-low: rgb(240, 216, 168); --wn-side: rgb(122, 88, 48); --wn-light: rgba(255, 255, 255, 0.95);
+    --wn-depth: 7; --wn-shade: 0.5; }
+.ld-title-word { margin: 0; padding: 0; font-size: 36px; color: rgb(30, 17, 8); white-space: nowrap; -unity-text-align: middle-center; }
+.ld-tag { position: absolute; right: 50px; top: 41px; height: 50px; padding: 0 28px 0 20px; flex-direction: row; align-items: center; --wn-face: rgb(56, 35, 21); --wn-low: rgb(26, 15, 8); --wn-frame: rgb(196, 158, 104); --wn-frame-wide: 1.4; --wn-shade: 0.4; }
+.ld-tag-medal { width: 34px; height: 34px; margin-right: 9px; background-size: contain; }
+.ld-tag-mode { margin: 0; padding: 0; font-size: 21px; color: rgb(255, 250, 240); white-space: nowrap; }
+.ld-tag-size { margin: 1px 0 0 12px; padding: 0; font-size: 14px; color: rgb(255, 206, 78); white-space: nowrap; }
+.ld-step { justify-content: center; padding: 0 12px 0 20px; --wn-face: rgb(44, 27, 16); --wn-low: rgb(28, 16, 9); --wn-round: 1; }
+.ld-step-slot { margin: 0; padding: 0; font-size: 12px; color: rgb(190, 164, 126); }
+.ld-step-name { margin: -1px 0 0 -2px; padding: 0; height: 24px; font-size: 16px; color: rgb(255, 250, 240); -unity-text-align: middle-left; }
+.ld-step-two { height: 28px; }
+.ld-step-on { --wn-face: rgb(125, 77, 41); --wn-low: rgb(88, 51, 25); --wn-light: rgba(255, 240, 214, 0.42); }
+.ld-step-on > .ld-step-slot { color: rgb(255, 216, 128); }
+.ld-step-on.ld-step-game { --wn-face: rgb(255, 243, 214); --wn-low: rgb(238, 210, 156); --wn-light: rgba(255, 255, 255, 0.9); }
+.ld-step-game > .ld-step-slot { color: rgb(128, 78, 24); }
+.ld-step-game > .ld-step-name { color: rgb(43, 24, 10); }

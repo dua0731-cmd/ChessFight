@@ -26,8 +26,9 @@ namespace ChessFight.Game
         // down it is about as wide as a six-a-side panel's face (82 px), so each panel shows its whole player and none of
         // the next.
         public const float PawnPixels = 160f;
-        // The camera's eye and aim heights, in pawn heights.
-        const float EyeHeight = .7f, AimHeight = .5f;
+        // The camera's eye and aim heights, in pawn heights (R1185: from above, as the floor of Backdrops/DuelWarm is seen: make_duel_stages.py
+        // draws it by these numbers).
+        const float EyeHeight = 2.2f, AimHeight = .5f;
         static readonly Color Clear = new Color(.12f, .08f, .055f, 0f);
         // The rim behind each pawn, stronger behind black's (their dark slate would sink into the dark otherwise).
         static readonly Color RimWhite = new Color(1f, .92f, .78f), RimBlack = new Color(1f, .74f, .5f);
