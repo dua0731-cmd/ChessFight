@@ -30,20 +30,21 @@ namespace ChessFight.PawnRush
 
         // The dark stone let into those floors (the landing's borders, the dais's board and star), of the same kind: as plain
         // polished black it mirrored the sun as brightly as the white beside it, and the pattern went out in the glare.
-        static Material HallBlackMarble()
+        // Without its veins it is the gate's ebony: across squares as small as those one vein left three of them grey.
+        static Material HallBlackMarble(bool veins = true)
         {
             var black = new Color(.055f, .05f, .06f);
             var white = HallMarble();
             if (!white.HasProperty("_Glare")) return PieceFigure.Lit(black, .8f);
-            var m = new Material(white) { name = FloorMarble + " (hall, black)" };
+            var m = new Material(white) { name = FloorMarble + (veins ? " (hall, black)" : " (hall, ebony)") };
             m.SetColor("_BaseColor", black);
             m.SetColor("_ShadeColor", new Color(.075f, .068f, .08f));
             m.SetColor("_VeinColor", new Color(.30f, .28f, .27f));
             m.SetColor("_GoldColor", new Color(.24f, .17f, .09f));
             m.SetColor("_FineColor", new Color(.17f, .16f, .16f));
-            m.SetFloat("_VeinStrength", .4f);
-            m.SetFloat("_GoldStrength", .3f);
-            m.SetFloat("_FineStrength", .3f);
+            m.SetFloat("_VeinStrength", veins ? .4f : 0f);
+            m.SetFloat("_GoldStrength", veins ? .3f : 0f);
+            m.SetFloat("_FineStrength", veins ? .3f : 0f);
             m.SetFloat("_Glare", 1.6f);
             m.SetFloat("_Sheen", .05f);   // black shines as dimly under a vein as beside it
             return m;

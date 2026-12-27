@@ -100,8 +100,9 @@ Shader "ChessFight/Pawn Rush Veined Marble"
                 c = lerp(c, _FineColor.rgb, fine * _FineStrength);
                 c = lerp(c, _VeinColor.rgb, bold * _VeinStrength);
                 half4 lit = CFShade(i, c, _Metallic, _Glossiness * (0.92 + 0.08 * cloud), 1);
-                // R1191: where the sun mirrors in a wide floor its veins still show (at _Glare 100 the light is as it comes).
-                lit.rgb = CFGlare(lit.rgb, c, _Glare, _Sheen);
+                // R1191: where the sun mirrors in a wide floor its veins still show (at _Glare 100 the light is as it comes),
+                // and gilding stays the colour of gold.
+                lit.rgb = CFGlare(CFOwnHue(lit.rgb, c, 0.6 * _Metallic), c, _Glare, _Sheen);
                 return lit;
             }
             ENDHLSL

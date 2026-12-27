@@ -12,6 +12,15 @@
 #ifndef CF_GLARE_INCLUDED
 #define CF_GLARE_INCLUDED
 
+// The same light, no brighter and no dimmer, leant towards the stone's own colour by `lean` (0 to 1). Gilding let into a
+// floor needs it: seen at a slant it mirrors the pale walls, and lay there like brown paper beside the hall's other gold.
+half3 CFOwnHue(half3 light, half3 own, half lean)
+{
+    half most = max(light.r, max(light.g, light.b));
+    half stone = max(own.r, max(own.g, own.b));
+    return lerp(light, own * (most / max(stone, 0.001)), lean);
+}
+
 half3 CFGlare(half3 light, half3 own, half glare, half sheen)
 {
     half most = max(light.r, max(light.g, light.b));
@@ -19,7 +28,7 @@ half3 CFGlare(half3 light, half3 own, half glare, half sheen)
     half bright = most / max(stone * glare + sheen, 0.001);
     half level = min(bright, 0.7) + 0.3 * (1 - exp(-max(bright - 0.7, 0) / 0.3));
     half kept = level / max(bright, 0.001);
-    return lerp(light, own * (most / max(stone, 0.001)), 0.5 * (1 - kept)) * kept;
+    return CFOwnHue(light, own, 0.5 * (1 - kept)) * kept;
 }
 
 #endif

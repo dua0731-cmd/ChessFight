@@ -184,15 +184,15 @@ Shader "ChessFight/Pawn Rush Spiral Checker"
                     }
                     // JY-gfx: the polished checker wears only a faint surface.
                     half4 lit = CFShadeSet(top, albedo, metal, gloss, 1, CF_SET_PAINT, 0.4);
-                    // R1191: the board stays whole where the sun mirrors in it.
-                    lit.rgb = CFGlare(lit.rgb, albedo, glare, sheen);
+                    // R1191: the board stays whole where the sun mirrors in it, its gold the colour of gold.
+                    lit.rgb = CFGlare(CFOwnHue(lit.rgb, albedo, 0.6 * metal), albedo, glare, sheen);
                     return lit;
                 }
                 if (n.y > _EdgeCos)
                 {
                     half3 gold = _GoldColor.rgb * (0.94 + 0.12 * cloud);
                     half4 lit = CFShade(i, gold, _GoldMetallic, _GoldSmoothness, 1);
-                    lit.rgb = CFGlare(lit.rgb, gold, _Glare, _Sheen);
+                    lit.rgb = CFGlare(CFOwnHue(lit.rgb, gold, 0.6 * _GoldMetallic), gold, _Glare, _Sheen);
                     return lit;
                 }
                 half3 stone = lerp(_BaseColor.rgb, _ShadeColor.rgb, saturate((cloud - 0.35) * 1.6) * _Variation);

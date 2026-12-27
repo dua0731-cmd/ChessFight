@@ -61,7 +61,6 @@ namespace ChessFight.PawnRush
             var content = hall != null ? hall.transform.Find(GrandStairHall.ContentName) : null;
             if (content == null || content.Find(RegaliaName) != null) return;
             OldHandRail(hall, content);
-            GateFrieze(content);
             var root = new GameObject(RegaliaName).transform;
             root.SetParent(content, false);
             int triangles = 0;
@@ -83,6 +82,7 @@ namespace ChessFight.PawnRush
         // mesh with the hall's other railings, which a build cannot read, so its wood leaves them out (PR_WorldWood).
         static void OldHandRail(GrandStairHall hall, Transform content)
         {
+            int found = 0;
             foreach (var r in hall.GetComponentsInChildren<MeshRenderer>(true))
             {
                 if (r.name != "HallV15_Balustrades") continue;
@@ -95,24 +95,11 @@ namespace ChessFight.PawnRush
                     slots[i] = new Material(slots[i]) { name = slots[i].name + " (without the landing's)" };
                     slots[i].SetVector("_GoneAt", (a + b) * .5f);
                     slots[i].SetVector("_GoneHalf", new Vector3(Mathf.Abs(b.x - a.x), Mathf.Abs(b.y - a.y), Mathf.Abs(b.z - a.z)) * .5f);
+                    found++;
                 }
                 r.sharedMaterials = slots;
             }
-        }
-
-        // The chessboard over the clock gate, in the dais's black marble: the lamp on the gate burnt a white hole into the
-        // polished ebony, straight ahead of whoever crosses the bridge.
-        static void GateFrieze(Transform content)
-        {
-            var ebony = BalconyMaterial("Balcony_Ebony");
-            foreach (var r in content.GetComponentsInChildren<MeshRenderer>(true))
-            {
-                if (r.name != "Gate_facade") continue;
-                var slots = r.sharedMaterials;
-                for (int i = 0; i < slots.Length; i++)
-                    if (slots[i] == ebony) slots[i] = RegaliaMaterial(StairHallVault.Kind.Black);
-                r.sharedMaterials = slots;
-            }
+            if (found == 0) Debug.LogError("[대계단 홀] 층계참의 옛 난간(HallV15_Balustrades의 나무)을 찾지 못했습니다");
         }
 
         // The same thing drawn fine up to `nearFor` metres from its middle and plain beyond.
