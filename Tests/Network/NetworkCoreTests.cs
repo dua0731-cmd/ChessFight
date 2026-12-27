@@ -168,7 +168,9 @@ public static class NetworkCoreTests
     // (d8194986b34e5938 6aa7acd5e02fe864 before).
     // R1134: the sixth again - its progress no longer lies on a rounding half, which came out as 3b192f31aeaa8e6c with one
     // runtime and as ff0482567a48188d with another.
-    const string Golden = "5692cf432cb34ea9 1bc69825b8c5743e a58dbecbc6b998b2 93eb863d4250712f 8286075e86dc6fe2 ae3f5c09b1460a97 cc6ec05c55530027 "
+    // R1200: the two course states are CFP8's - a new magic and, for each eagle, where it is from its pawn (no eagle in these
+    // two; ae3f5c09b1460a97 cc6ec05c55530027 before).
+    const string Golden = "5692cf432cb34ea9 1bc69825b8c5743e a58dbecbc6b998b2 93eb863d4250712f 8286075e86dc6fe2 3d7f0ebd1f5b9c04 044e9f6a4ab03b72 "
                           + "27e6017943dc857c 0a5aaf2e798a59b6 52d23acd7ef29404";
     // The Royal Carriage Yard's four roaming carriages as RoyalCarriageYard and CarriageFleet build them (R286, R287):
     // RoamingFleet.Yard, the yard the seeds are vetted on; the map checks its own fleet against it.
@@ -1029,8 +1031,9 @@ public static class NetworkCoreTests
             Test("Grand stair hall regalia (R1191): sound shapes, nothing in anyone's way, the same on every PC", () => {
                 var all = new List<StairHallVault.Part>();
                 foreach (var list in new[] { StairHallRegalia.Spiral(), StairHallRegalia.Bridge(), StairHallRegalia.Landing(true), StairHallRegalia.Landing(false),
-                                             StairHallRegalia.Inlay(), StairHallRegalia.DaisInlay(), StairHallRegalia.StoneColumnParts(), StairHallRegalia.Drum(), StairHallVault.Rubble() }) all.AddRange(list);
+                                             StairHallRegalia.Inlay(), StairHallRegalia.DaisInlay(), StairHallRegalia.StoneColumnParts(), StairHallRegalia.Drum(), StairHallRegalia.Terrace(), StairHallVault.Rubble() }) all.AddRange(list);
                 all.Add(StairHallRegalia.Pane());
+                all.Add(StairHallRegalia.EmptyFrame());
                 foreach (var part in all)
                 {
                     Check(part.Points.Count == part.Normals.Count && part.Triangles.Count > 0 && part.Triangles.Count % 3 == 0, part.Name + " lists");
@@ -1058,7 +1061,7 @@ public static class NetworkCoreTests
                     double dx = v.X - StairHallEasyRules.HubX, dz = v.Z - StairHallEasyRules.HubZ, r = Math.Sqrt(dx * dx + dz * dz), at = Math.Atan2(dz, dx) * 180 / Math.PI;
                     if (r < 7.95 && v.Y > 16.02 && v.Y < 18) return "dais";
                     if (Math.Abs(v.X) < 2.38 && v.Z > 100.2 && v.Z < 121 && v.Y > 16.05 && v.Y < 18) return "bridge";
-                    if (Math.Abs(v.X) < 7.4 && v.Z > 121.02 && v.Z < 128 && v.Y > 16.02 && v.Y < 18) return "balcony";
+                    if (Math.Abs(v.X) < 7.4 && v.Z > 121.04 && v.Z < 128 && v.Y > 16.02 && v.Y < 18) return "balcony";   // (3.5 cm of the lamp standards' caps lie over its edge)
                     foreach (var d in decks)
                         for (double phi = at; phi <= d.B; phi += 360)
                             if (phi >= d.A && r > d.Inner(phi) + .06 && r < d.Outer(phi) - .06 && v.Y > d.Top(phi) + .02 && v.Y < d.Top(phi) + 2) return d.Name;
@@ -1067,27 +1070,45 @@ public static class NetworkCoreTests
                         && !(v.X > p[0] - .14 && v.Z > p[2] - .14 && v.Z < p[3] + .14) && !(v.X > w[0] - .14 && v.X < w[1] && v.Z > w[2] - .14 && v.Z < w[3] + .14)) return "landing";
                     return null;
                 };
-                foreach (var list in new[] { StairHallRegalia.Spiral(), StairHallRegalia.Bridge(), StairHallRegalia.Landing(true), StairHallRegalia.Landing(false), StairHallRegalia.Inlay(), StairHallRegalia.DaisInlay(), StairHallRegalia.Drum(), StairHallVault.Rubble() })
+                foreach (var list in new[] { StairHallRegalia.Spiral(), StairHallRegalia.Bridge(), StairHallRegalia.Landing(true), StairHallRegalia.Landing(false), StairHallRegalia.Inlay(), StairHallRegalia.DaisInlay(), StairHallRegalia.Drum(), StairHallRegalia.Terrace(), StairHallVault.Rubble() })
                     foreach (var part in list)
                         foreach (var v in part.Points)
                         {
                             string where = Blocks(v);
                             Check(where == null, part.Name + " stands on the " + where + " at " + v.X.ToString("0.00") + ", " + v.Y.ToString("0.00") + ", " + v.Z.ToString("0.00"));
                         }
-                // The rails stand beside the floors, their ropes too, a hand over them; every way through stays open.
-                foreach (var rail in StairHallRegalia.Rails())
-                    for (int i = 0; i < rail.Posts.Count; i++)
-                    {
-                        var foot = rail.Posts[i].Foot;
-                        Check(Blocks(foot + new StairHallVault.V3(0, .5, 0)) == null, rail.Name + " post " + i);
-                        if (i + 1 == rail.Posts.Count) continue;
-                        var next = rail.Posts[i + 1].Foot;
-                        Check((next - foot).Length < 3.2, rail.Name + " span " + i + ": " + (next - foot).Length);
-                        for (double t = .1; t < 1; t += .1) Check(Blocks(foot + (next - foot) * t + new StairHallVault.V3(0, .5, 0)) == null, rail.Name + " rope " + i);
-                    }
+                // Nor beside any of those floors: no railing on the way up to the bridge, not even one without a collider (the user, 12-27:
+                // "난간이 없어야 서로 밀고 다이빙하는 상황이 연출 돼"). The bridge's own four lamp standards stand at an edge, nothing else.
+                Func<StairHallVault.V3, string> Rails = v =>
+                {
+                    double dx = v.X - StairHallEasyRules.HubX, dz = v.Z - StairHallEasyRules.HubZ, r = Math.Sqrt(dx * dx + dz * dz), at = Math.Atan2(dz, dx) * 180 / Math.PI;
+                    if (r > 7.9 && r < 8.6 && v.Y > 16.03 && v.Y < 18) return "dais";
+                    // the chandelier landing's open edges, west and north (its stairs are at the other two, and the flower bed in the corner)
+                    if (v.Y > 8.03 && v.Y < 10 && v.Z > 51 && v.Z < 66.6 && v.X > -14.6 && v.X < 14 && (v.X < -13.5 || v.Z > 65.5)) return "landing";
+                    foreach (var d in decks)
+                        for (double phi = at; phi <= d.B; phi += 360)
+                        {
+                            double top = phi > 700 ? StairHallRegalia.DaisTop : d.Top(phi);   // (its last metres run in beside the dais's own edge)
+                            if (phi >= d.A && v.Y > top + .03 && v.Y < top + 2 && (r < d.Inner(phi) + .1 && r > d.Inner(phi) - .6 || !d.ToWall && r > d.Outer(phi) - .1 && r < d.Outer(phi) + .6)) return d.Name;
+                        }
+                    return null;
+                };
+                foreach (var list in new[] { StairHallRegalia.Spiral(), StairHallRegalia.Landing(true), StairHallRegalia.Landing(false), StairHallRegalia.Inlay(), StairHallRegalia.DaisInlay(), StairHallRegalia.Drum(), StairHallRegalia.Terrace() })
+                    foreach (var part in list)
+                        foreach (var v in part.Points)
+                        {
+                            string where = Rails(v);
+                            Check(where == null, part.Name + " stands beside the " + where + " at " + v.X.ToString("0.00") + ", " + v.Y.ToString("0.00") + ", " + v.Z.ToString("0.00"));
+                        }
                 // The pane is the square's own box: nothing past it, flat on top.
                 foreach (var v in StairHallRegalia.Pane().Points)
                     Check(Math.Abs(v.X) <= .9 + 1e-9 && Math.Abs(v.Z) <= .9 + 1e-9 && Math.Abs(v.Y) <= .15 + 1e-9, "pane inside its square");
+                // What its frame shows round a gap: at the pane's edge and under its top, the gap as wide as it is.
+                foreach (var v in StairHallRegalia.EmptyFrame().Points)
+                {
+                    double edge = Math.Max(Math.Abs(v.X), Math.Abs(v.Z));
+                    Check(edge > .9 - .04 && edge < .9 + .01 && v.Y < .14 && v.Y > -.2, "empty frame at its pane's edge");
+                }
                 // Both sides of the bridge alike: nothing tells which square holds.
                 foreach (var part in StairHallRegalia.Bridge())
                 {
@@ -1105,8 +1126,8 @@ public static class NetworkCoreTests
                 Check(Sum(StairHallRegalia.Landing(true)) == Sum(StairHallRegalia.Landing(true)), "the same flowers every time");
                 Func<List<StairHallVault.Part>, int> Count = list => { int n = 0; foreach (var part in list) n += part.Triangles.Count / 3; return n; };
                 int spiral = Count(StairHallRegalia.Spiral()), bridge = Count(StairHallRegalia.Bridge()), near = Count(StairHallRegalia.Landing(true)), far = Count(StairHallRegalia.Landing(false));
-                Check(spiral < 95000 && bridge < 80000 && near < 80000 && far < 15000, "triangles: spiral " + spiral + ", bridge " + bridge + ", landing " + near + " / " + far); });
-            Test("Grand stair hall regalia in the still picture (R1200): every part is the picture's, the game's or the older hall's", () => {
+                Check(spiral < 95000 && bridge < 80000 && near < 81000 && far < 15000, "triangles: spiral " + spiral + ", bridge " + bridge + ", landing " + near + " / " + far); });
+            Test("Grand stair hall regalia in the still picture (R1203): every part is the picture's, the game's or the older hall's", () => {
                 var laid = new List<StairHallVault.Part>();
                 foreach (var list in new[] { StairHallRegalia.Spiral(), StairHallRegalia.Bridge(), StairHallRegalia.Landing(true), StairHallRegalia.Landing(false), StairHallRegalia.Inlay(), StairHallRegalia.DaisInlay() }) laid.AddRange(list);
                 var pictured = new HashSet<string>();
@@ -1129,33 +1150,6 @@ public static class NetworkCoreTests
                         double r = Math.Sqrt((v.X - StairHallEasyRules.HubX) * (v.X - StairHallEasyRules.HubX) + (v.Z - StairHallEasyRules.HubZ) * (v.Z - StairHallEasyRules.HubZ));
                         Check(r > 7.6 && r < 8.25 && v.Y > -5 && v.Y < 14.5, part.Name + " at r " + r + ", y " + v.Y);
                     } });
-            Test("Grand stair hall ropes (R1191): pulled they follow, let go they swing back and settle, however long the frame", () => {
-                var rest = new StairHallVault.V3(1, 2, 3);
-                foreach (double dt in new[] { 1 / 240.0, 1 / 60.0, 1 / 20.0, .5, 5 })
-                {
-                    var spring = new HallRope.Spring { X = rest + new StairHallVault.V3(.9, 0, -.3), V = new StairHallVault.V3(2, 0, 0) };
-                    double far = 0;
-                    for (double t = 0; t < 8; t += dt)
-                    {
-                        spring.Step(rest, 1.1, .7, dt);
-                        far = Math.Max(far, (spring.X - rest).Length);
-                    }
-                    Check(far < 1.3, "never flies off: " + far + " at " + dt);
-                    Check(spring.Still(rest, .01, .05), "still after eight seconds at " + dt);
-                }
-                // exact: one long step is many short ones
-                var a = new HallRope.Spring { X = rest + new StairHallVault.V3(.4, 0, 0) }; var b = a;
-                a.Step(rest, 1.1, .7, .4);
-                for (int i = 0; i < 40; i++) b.Step(rest, 1.1, .7, .01);
-                Check((a.X - b.X).Length < 1e-9 && (a.V - b.V).Length < 1e-9, "one step or forty");
-                var p0 = new StairHallVault.V3(0, 1, 0); var p1 = new StairHallVault.V3(2, 1, 0); var pull = new StairHallVault.V3(0, 0, .8);
-                foreach (double grip in new[] { 0, .5, 1 })
-                {
-                    Check((HallRope.Point(p0, p1, .17, pull, .3, grip, 0) - p0).Length < 1e-9 && (HallRope.Point(p0, p1, .17, pull, .3, grip, 1) - p1).Length < 1e-9, "tied at both ends");
-                    Check(Math.Abs(HallRope.Point(p0, p1, .17, pull, .3, grip, .3).Z - .8) < 1e-9, "where it is held it follows");
-                }
-                Check(Math.Abs(HallRope.Point(p0, p1, .17, pull, .5, 1, .25).Z - .4) < 1e-9 && HallRope.Point(p0, p1, .17, pull, .5, 0, .25).Z > .55, "held it is straight, let go it is round");
-                Check(Math.Abs(HallRope.Point(p0, p1, .17, new StairHallVault.V3(), .5, 0, .5).Y - .83) < 1e-9, "left alone it hangs"); });
             Test("Grand stair hall wings: one for 3 and 4 a side (either, by the seed), both from 5", () => {
                 Check(!GrandStairHallRules.BothWings(3) && !GrandStairHallRules.BothWings(4), "one wing");
                 Check(GrandStairHallRules.BothWings(5) && GrandStairHallRules.BothWings(6), "two wings");
@@ -6087,17 +6081,19 @@ public static class NetworkCoreTests
                 Check(!PawnRushNetState.Read(thirteen, 11UL, b), "thirteen seats");
                 var cut = new byte[sent.Length - 1]; Array.Copy(sent, cut, cut.Length);
                 Check(!PawnRushNetState.Read(cut, 11UL, b), "a seat byte short"); });
-            Test("Pawn Rush course state (CFP7, R1131): the course eagles - section, number, seat, what it does - round-trip after the seats, too many are refused", () => {
+            Test("Pawn Rush course state (CFP7, R1131; CFP8, R1200): the course eagles - section, number, seat, what it does, where it is from its pawn - round-trip after the seats, too many are refused", () => {
                 var a = new PawnRushNetState { Tick = 4, HostTimeMs = 50, StationCount = 2, PartsLength = 3, SeatCount = 1, EagleCount = 3 };
                 a.SeatRef[0] = SkillWire.Ref(1, 2); a.SeatCheckpoint[0] = 7; a.SeatPiece[0] = (byte)PieceKind.Pawn;
-                for (int k = 0; k < 3; k++) { a.EagleSlot[k] = (byte)(k == 2 ? 1 : 0); a.EagleId[k] = (byte)(10 + k); a.EagleSeat[k] = SkillWire.Ref(k % 2, k); a.EagleDoing[k] = (byte)(k + 1); }
+                for (int k = 0; k < 3; k++) { a.EagleSlot[k] = (byte)(k == 2 ? 1 : 0); a.EagleId[k] = (byte)(10 + k); a.EagleSeat[k] = SkillWire.Ref(k % 2, k); a.EagleDoing[k] = (byte)(k + 1);
+                    a.EagleX[k] = PawnRushNetState.Cm(-3.21f * k); a.EagleY[k] = PawnRushNetState.Cm(2.45f + k); a.EagleZ[k] = PawnRushNetState.Cm(k == 2 ? 5000f : 28.4f); }
                 byte[] sent = (byte[])a.Write(12UL).Clone();
                 Check(sent.Length == a.Bytes && sent.Length == PawnRushNetState.HeaderBytes + 2 + 2 * PawnRushNetState.StationFixedBytes + 3 + PawnRushNetState.SeatBytes + 3 * PawnRushNetState.EagleBytes, "size " + sent.Length);
                 var b = new PawnRushNetState();
                 Check(PawnRushNetState.Read(sent, 12UL, b) && b.EagleCount == 3 && b.SeatCount == 1 && b.SeatCheckpoint[0] == 7, "read");
                 Check(b.EagleSlot[2] == 1 && b.EagleId[1] == 11 && b.EagleSeat[1] == SkillWire.Ref(1, 1) && b.EagleDoing[0] == 1 && b.EagleDoing[2] == 3, "each eagle");
+                Check(b.EagleX[0] == 0 && b.EagleX[1] == -321 && b.EagleX[2] == -642 && b.EagleY[1] == 345 && b.EagleZ[1] == 2840 && b.EagleZ[2] == 32700 && PawnRushNetState.Cm(float.NaN) == 0, "where each is, in cm, 327 m at most");
                 var c = new PawnRushNetState(); c.CopyFrom(b);
-                Check(c.EagleCount == 3 && c.EagleId[2] == 12 && c.EagleDoing[1] == 2, "a copy carries them");
+                Check(c.EagleCount == 3 && c.EagleId[2] == 12 && c.EagleDoing[1] == 2 && c.EagleX[2] == -642 && c.EagleY[2] == 445 && c.EagleZ[0] == 2840, "a copy carries them");
                 a.EagleCount = 0; byte[] none = (byte[])a.Write(12UL).Clone();
                 Check(none.Length == sent.Length - 3 * PawnRushNetState.EagleBytes && PawnRushNetState.Read(none, 12UL, b) && b.EagleCount == 0, "no eagles: no bytes");
                 var many = (byte[])sent.Clone(); many[PawnRushNetState.FinisherCountAt + 4] = (byte)(PawnRushNetState.MaxEagles + 1);

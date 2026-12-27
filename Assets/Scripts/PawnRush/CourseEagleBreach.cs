@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Threading.Tasks;
 using ChessFight.Game;
 using ChessFight.Gameplay;
 using UnityEngine;
@@ -21,6 +20,9 @@ namespace ChessFight.PawnRush
     // mini-game broke the team barrier at its exit; a barrier lets its own team through only by the colliders it held from
     // its start, so the parts left were a wall to both teams, and pawns were shut in): nothing outside the section, nothing
     // of a mini-game, of its court, of a team gate or barrier.
+    // R1200 (12-26, the user: "뚫을 때 약간 프레임 드랍이 있었던 거 같아 좀더 가볍게 모습은 그대로인데"): the same holes, cheaper -
+    // the drawn meshes are cut on another thread (CourseEagleCut), the splinters and the crash are taken from ones made before,
+    // the section's drawn things gone through once a hole.
     public sealed class CourseEagleBreach : MonoBehaviour
     {
         /// <summary>The hole round a body that goes through (m, more than its own room on each side).</summary>
@@ -35,8 +37,10 @@ namespace ChessFight.PawnRush
         const int MaxHoles = 160;
         /// <summary>A drawn mesh with more triangles than this is not cut (a hitch); hidden only if it is small.</summary>
         const int MaxTriangles = 60000;
-        /// <summary>Time a frame may give to cutting what is drawn (ms).</summary>
-        const double CutMs = 3;
+        /// <summary>Time a frame may give to reading what is to be cut and handing over what is (ms; one of each at least),
+        /// how many meshes are cut at a time, how many crashes are made ready before the first hole.</summary>
+        const double CutMs = 1.5;
+        const int CutAtOnce = 2, MadeReady = 3;
         /// <summary>Words in a name of something walked on (never broken).</summary>
         static readonly string[] Walked = { "floor", "deck", "ledge", "landing", "stair", "step", "ground", "bridge", "walk", "platform" };
 
@@ -45,7 +49,6 @@ namespace ChessFight.PawnRush
         System.Func<uint> seed;
         AudioClip crash;
         readonly Collider[] hits = new Collider[48];
-        readonly List<Mesh> made = new List<Mesh>();
         readonly List<GameObject> parts = new List<GameObject>();
         readonly List<MeshRenderer> drawn = new List<MeshRenderer>();
         readonly List<MeshRenderer> kept = new List<MeshRenderer>();   // drawn things walked on: never cut
@@ -54,8 +57,14 @@ namespace ChessFight.PawnRush
         readonly HashSet<int> skip = new HashSet<int>();
         readonly Dictionary<int, bool> seen = new Dictionary<int, bool>();   // collider: what is drawn on it can be cut
         readonly Dictionary<int, bool> mine = new Dictionary<int, bool>();   // collider: the section's own, may be broken
-        readonly Queue<(MeshRenderer r, Vector4[] planes)> cuts = new Queue<(MeshRenderer, Vector4[])>();
+        readonly List<(MeshRenderer r, Bounds at)> near = new List<(MeshRenderer, Bounds)>();   // what is drawn in the hole being made
+        readonly Dictionary<MeshRenderer, CourseEagleCut> cuts = new Dictionary<MeshRenderer, CourseEagleCut>();
+        readonly List<CourseEagleCut> cutting = new List<CourseEagleCut>();   // those with something to do, or read
+        readonly Stack<AudioSource> quiet = new Stack<AudioSource>();
+        readonly Queue<(AudioSource a, float until)> loud = new Queue<(AudioSource, float)>();
         readonly System.Diagnostics.Stopwatch clock = new System.Diagnostics.Stopwatch();
+        MeshRenderer[] toList;   // the section's drawn things still to be gathered, from `next` on
+        int next;
         bool listed;
         public int Holes { get; private set; }
         public int Whole { get; private set; }
@@ -96,6 +105,7 @@ namespace ChessFight.PawnRush
                 if (look == null && c.TryGetComponent(out Renderer own)) look = own.sharedMaterial;
                 bool broke = c is BoxCollider box ? Split(box, hole) : Smash(c);
                 if (!broke) { skip.Add(c.GetInstanceID()); continue; }
+                if (!any) Near(faces);
                 Draw(faces, region, ref look);
                 any = true;
                 Holes++;
@@ -315,14 +325,22 @@ namespace ChessFight.PawnRush
         IEnumerator<object> ListSlowly()
         {
             if (section == null) { listed = true; yield break; }
-            var all = section.GetComponentsInChildren<MeshRenderer>(false);
+            toList = section.GetComponentsInChildren<MeshRenderer>(false);
             var spent = System.Diagnostics.Stopwatch.StartNew();
-            for (int i = 0; i < all.Length; i++)
+            while (!listed && next < toList.Length)
             {
-                Take(all[i]);
-                if (!listed && spent.Elapsed.TotalMilliseconds > 2) { yield return null; spent.Restart(); }
+                Take(toList[next++]);
+                if (spent.Elapsed.TotalMilliseconds > 2) { yield return null; spent.Restart(); }
             }
             listed = true;
+            toList = null;
+            // the first splinters and crashes, one a frame
+            for (int i = 0; i < MadeReady; i++)
+            {
+                yield return null;
+                CourseEagleShards.MakeReady(transform);
+                if (crash != null) quiet.Push(Voice());
+            }
         }
 
         void Take(MeshRenderer r)
@@ -337,13 +355,12 @@ namespace ChessFight.PawnRush
 
         void List()
         {
-            // (a breach before the slow gathering is through: the rest at once)
-            StopAllCoroutines();
-            drawn.Clear();
-            kept.Clear();
-            keptNear.Clear();
+            // (a breach before the slow gathering is through: the rest at once. R1200: only the rest - it began again from the
+            // first, and the splinters and crashes made after it were never made)
             listed = true;
-            if (section != null) foreach (var r in section.GetComponentsInChildren<MeshRenderer>(false)) Take(r);
+            if (section == null) return;
+            if (toList == null) toList = section.GetComponentsInChildren<MeshRenderer>(false);
+            while (next < toList.Length) Take(toList[next++]);
         }
 
         // Whether what is drawn on a collider can all be cut (or hidden): an eagle coming for its pawn breaks only that.
@@ -378,25 +395,43 @@ namespace ChessFight.PawnRush
             return indices / 3 <= MaxTriangles;
         }
 
-        // What is drawn in the hole and where the collider was (both): queued to lose its triangles there (Update), or, in
-        // a mesh that cannot be cut, hidden if it is small and all there.
-        void Draw(Vector4[] hole, Vector4[] region, ref Material look)
+        // What is drawn in the hole (R1200: gone through once a hole, not once a collider broken in it).
+        void Near(Vector4[] hole)
         {
             if (!listed) List();
-            var planes = new Vector4[hole.Length + region.Length];
-            hole.CopyTo(planes, 0);
-            region.CopyTo(planes, hole.Length);
+            near.Clear();
             foreach (var r in drawn)
             {
-                if (r == null || !r.enabled || !Touches(r.bounds, planes)) continue;
+                if (r == null || !r.enabled) continue;
+                var at = r.bounds;
+                if (Touches(at, hole)) near.Add((r, at));
+            }
+        }
+
+        // What is drawn in the hole and where the collider was (both): given to be cut there (Update), or, in a mesh that
+        // cannot be cut, hidden if it is small and all there.
+        void Draw(Vector4[] hole, Vector4[] region, ref Material look)
+        {
+            Vector4[] planes = null;
+            foreach (var (r, at) in near)
+            {
+                if (r == null || !r.enabled || !Touches(at, region)) continue;
                 if (look == null) look = r.sharedMaterial;
                 if (!Cuttable(r))
                 {
-                    Vector3 size = r.bounds.size;
-                    if (Mathf.Max(size.x, Mathf.Max(size.y, size.z)) <= WholeMax && Inside(r.bounds, hole)) { r.enabled = false; CameraSolids.Drop(r.transform); }
+                    Vector3 size = at.size;
+                    if (Mathf.Max(size.x, Mathf.Max(size.y, size.z)) <= WholeMax && Inside(at, hole)) { r.enabled = false; CameraSolids.Drop(r.transform); }
                     continue;
                 }
-                cuts.Enqueue((r, planes));
+                if (planes == null)
+                {
+                    planes = new Vector4[hole.Length + region.Length];
+                    hole.CopyTo(planes, 0);
+                    region.CopyTo(planes, hole.Length);
+                }
+                if (!cuts.TryGetValue(r, out var cut)) cuts[r] = cut = new CourseEagleCut(r);
+                cut.Add(planes);
+                if (!cutting.Contains(cut)) cutting.Add(cut);
             }
         }
 
@@ -425,246 +460,84 @@ namespace ChessFight.PawnRush
             return true;
         }
 
-        // R1199: a big mesh is cut on a worker thread (up to 60000 triangles took one frame of the main one: the stops of
-        // 0.11 - 0.16 s in the banquet hall on 12-26, each with an eagle breaking through a moment before); it loses its
-        // triangles a frame or a few later. One at a time, in the order they were broken.
-        Task<Cutter> working;
-        MeshRenderer workingOn;
-        Mesh workingMesh;
-        /// <summary>A mesh with this many points at most is cut at once.</summary>
-        const int AtOnce = 2500;
-
+        // R1200: what was cut meanwhile onto its renderers, and the next to another thread. A small mesh is back by the same
+        // frame's LateUpdate; a large one a few frames later, behind the splinters.
         void Update()
         {
-            if (working != null)
+            while (loud.Count > 0 && Time.time >= loud.Peek().until)
             {
-                if (!working.IsCompleted) return;
-                var done = working;
-                working = null;
-                if (done.IsFaulted) Debug.LogException(done.Exception);
-                else if (workingOn != null && workingOn.TryGetComponent(out MeshFilter at) && at.sharedMesh == workingMesh) Swap(at, workingMesh, done.Result);
-                return;
+                var a = loud.Dequeue().a;
+                if (a == null) continue;
+                a.gameObject.SetActive(false);
+                quiet.Push(a);
             }
-            if (cuts.Count == 0) return;
+            if (cutting.Count == 0) return;
             clock.Restart();
-            while (cuts.Count > 0 && clock.Elapsed.TotalMilliseconds < CutMs)
+            HandOver();
+            int running = 0;
+            foreach (var cut in cutting) if (cut.Running) running++;
+            foreach (var cut in cutting)
             {
-                var (r, planes) = cuts.Dequeue();
-                if (r == null) continue;
-                var mf = r.GetComponent<MeshFilter>();
-                var mesh = mf != null ? mf.sharedMesh : null;
-                if (mesh == null || !mesh.isReadable) continue;
-                var cutter = new Cutter(mesh, r.transform.localToWorldMatrix, planes);
-                if (cutter.Points <= AtOnce) { cutter.Work(); Swap(mf, mesh, cutter); continue; }
-                workingOn = r;
-                workingMesh = mesh;
-                working = Task.Run(() => { cutter.Work(); return cutter; });
-                return;
+                if (running >= CutAtOnce) break;
+                if (!cut.Waiting) continue;
+                cut.Start();
+                if (cut.Running) running++;
+                if (clock.Elapsed.TotalMilliseconds >= CutMs) break;
             }
         }
 
-        void Swap(MeshFilter mf, Mesh mesh, Cutter cutter)
+        void LateUpdate()
         {
-            var cut = cutter.Made();
-            if (cut == null) return;
-            bool ours = made.Contains(mesh);
-            made.Add(cut);
-            mf.sharedMesh = cut;
-            if (ours) { made.Remove(mesh); Destroy(mesh); }   // (cut before: its first cut goes)
-            Cut++;
+            if (cutting.Count == 0) return;
+            clock.Restart();
+            HandOver();
+            float now = Time.time;
+            for (int i = cutting.Count - 1; i >= 0; i--) if (cutting[i].Idle(now)) cutting.RemoveAt(i);
         }
 
-        struct V { public Vector3 p, n; public Vector4 t; public Vector2 uv, uv2; public Color c; }
-
-        static V Lerp(V a, V b, float k) => new V
+        void HandOver()
         {
-            p = Vector3.Lerp(a.p, b.p, k), n = Vector3.Lerp(a.n, b.n, k), t = Vector4.Lerp(a.t, b.t, k),
-            uv = Vector2.Lerp(a.uv, b.uv, k), uv2 = Vector2.Lerp(a.uv2, b.uv2, k), c = Color.Lerp(a.c, b.c, k),
-        };
-
-        // A mesh with what lies inside all the planes taken out of each triangle (the planes into the mesh's own frame: its
-        // points are not moved); no new one if nothing was. (PC check 18: the library's typewriter, 6 holes in one frame,
-        // 962 ms) each point's planes it is outside of found once; a triangle outside one plane wholly keeps its points.
-        // R1199: in three parts - the mesh read (here, the main thread), the cutting (Work: arrays only, any thread), the new
-        // mesh (Made, the main thread).
-        sealed class Cutter
-        {
-            readonly string name;
-            readonly Vector4[] local;
-            readonly Vector3[] pos, nor;
-            readonly Vector4[] tan;
-            readonly Vector2[] uv, uv2;
-            readonly Color[] col;
-            readonly int[][] tris;
-            readonly bool hasN, hasT, hasUv, hasUv2, hasC;
-            bool changed;
-            Vector3[] outP, outN;
-            Vector4[] outT;
-            Vector2[] outUv, outUv2;
-            Color[] outC;
-            int[][] outTris;
-
-            public int Points => pos.Length;
-
-            public Cutter(Mesh mesh, Matrix4x4 toWorld, Vector4[] world)
+            foreach (var cut in cutting)
             {
-                // n . (M x) + w = (M^T n) . x + w   (M affine: its linear part's transpose, its move folded into w)
-                name = mesh.name.Replace(" (eagle breach)", "") + " (eagle breach)";
-                int planes = Mathf.Min(world.Length, 31);
-                local = new Vector4[planes];
-                Vector3 move = toWorld.GetColumn(3);
-                var lin = toWorld.transpose;
-                for (int i = 0; i < planes; i++)
-                {
-                    var n = new Vector3(world[i].x, world[i].y, world[i].z);
-                    Vector3 a = lin.MultiplyVector(n);
-                    // a hair's width counted outside: an edge cut before is not cut again
-                    local[i] = new Vector4(a.x, a.y, a.z, Vector3.Dot(n, move) + world[i].w + 1e-4f);
-                }
-                pos = mesh.vertices;
-                nor = mesh.normals;
-                tan = mesh.tangents;
-                uv = mesh.uv;
-                uv2 = mesh.uv2;
-                col = mesh.colors;
-                hasN = nor.Length == pos.Length; hasT = tan.Length == pos.Length; hasUv = uv.Length == pos.Length;
-                hasUv2 = uv2.Length == pos.Length; hasC = col.Length == pos.Length;
-                tris = new int[mesh.subMeshCount][];
-                for (int sm = 0; sm < tris.Length; sm++) tris[sm] = mesh.GetTriangles(sm);
+                if (!cut.Ready) continue;
+                Cut += cut.HandOver(Time.time);
+                if (clock.Elapsed.TotalMilliseconds >= CutMs) break;
             }
-
-            float Out(Vector3 x, int k) => local[k].x * x.x + local[k].y * x.y + local[k].z * x.z + local[k].w;   // >= 0: outside
-
-            V Vert(int i) => new V
-            {
-                p = pos[i], n = hasN ? nor[i] : Vector3.zero, t = hasT ? tan[i] : Vector4.zero,
-                uv = hasUv ? uv[i] : Vector2.zero, uv2 = hasUv2 ? uv2[i] : Vector2.zero, c = hasC ? col[i] : Color.white,
-            };
-
-            public void Work()
-            {
-                int planes = local.Length;
-                var codes = new int[pos.Length];
-                for (int i = 0; i < pos.Length; i++)
-                {
-                    int code = 0;
-                    for (int k = 0; k < planes; k++) if (Out(pos[i], k) >= 0f) code |= 1 << k;
-                    codes[i] = code;
-                }
-                foreach (var part in tris)
-                    for (int k = 0; k < part.Length && !changed; k += 3)
-                        changed = (codes[part[k]] & codes[part[k + 1]] & codes[part[k + 2]]) == 0;
-                if (!changed) return;
-                var outV = new List<V>(pos.Length);
-                var kept = new int[pos.Length];   // a point's place in the new mesh + 1 (0: not yet)
-                outTris = new int[tris.Length][];
-                var poly = new List<V>(12);
-                var inside = new List<V>(12);
-                var outside = new List<V>(12);
-                int Keep(int i)
-                {
-                    if (kept[i] == 0) { outV.Add(Vert(i)); kept[i] = outV.Count; }
-                    return kept[i] - 1;
-                }
-                for (int sm = 0; sm < tris.Length; sm++)
-                {
-                    var from = tris[sm];
-                    var into = new List<int>(from.Length);
-                    for (int k = 0; k < from.Length; k += 3)
-                    {
-                        int ia = from[k], ib = from[k + 1], ic = from[k + 2];
-                        if ((codes[ia] & codes[ib] & codes[ic]) != 0) { into.Add(Keep(ia)); into.Add(Keep(ib)); into.Add(Keep(ic)); continue; }
-                        poly.Clear();
-                        poly.Add(Vert(ia)); poly.Add(Vert(ib)); poly.Add(Vert(ic));
-                        // each plane in turn: what is outside it kept, what is inside goes on to the next; inside all is the hole
-                        for (int fc = 0; fc < planes && poly.Count >= 3; fc++)
-                        {
-                            inside.Clear();
-                            outside.Clear();
-                            for (int i = 0; i < poly.Count; i++)
-                            {
-                                V p = poly[i], q = poly[(i + 1) % poly.Count];
-                                float dp = Out(p.p, fc), dq = Out(q.p, fc);
-                                if (dp >= 0f) outside.Add(p); else inside.Add(p);
-                                if ((dp >= 0f) != (dq >= 0f))
-                                {
-                                    V x = Lerp(p, q, dp / (dp - dq));
-                                    outside.Add(x);
-                                    inside.Add(x);
-                                }
-                            }
-                            for (int i = 1; i + 1 < outside.Count; i++) Emit(outV, into, outside[0], outside[i], outside[i + 1]);
-                            poly.Clear();
-                            poly.AddRange(inside);
-                        }
-                    }
-                    outTris[sm] = into.ToArray();
-                }
-                int count = outV.Count;
-                outP = new Vector3[count];
-                if (hasN) outN = new Vector3[count];
-                if (hasT) outT = new Vector4[count];
-                if (hasUv) outUv = new Vector2[count];
-                if (hasUv2) outUv2 = new Vector2[count];
-                if (hasC) outC = new Color[count];
-                for (int i = 0; i < count; i++)
-                {
-                    var v = outV[i];
-                    outP[i] = v.p;
-                    if (hasN) outN[i] = v.n.normalized;
-                    if (hasT) outT[i] = v.t;
-                    if (hasUv) outUv[i] = v.uv;
-                    if (hasUv2) outUv2[i] = v.uv2;
-                    if (hasC) outC[i] = v.c;
-                }
-            }
-
-            public Mesh Made()
-            {
-                if (!changed) return null;
-                var m = new Mesh { name = name };
-                if (outP.Length > 65000) m.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
-                m.vertices = outP;
-                if (hasN) m.normals = outN;
-                if (hasT) m.tangents = outT;
-                if (hasUv) m.uv = outUv;
-                if (hasUv2) m.uv2 = outUv2;
-                if (hasC) m.colors = outC;
-                m.subMeshCount = outTris.Length;
-                for (int sm = 0; sm < outTris.Length; sm++) m.SetTriangles(outTris[sm], sm);
-                m.RecalculateBounds();
-                return m;
-            }
-        }
-
-        static void Emit(List<V> verts, List<int> into, V a, V b, V c)
-        {
-            into.Add(verts.Count); verts.Add(a);
-            into.Add(verts.Count); verts.Add(b);
-            into.Add(verts.Count); verts.Add(c);
         }
 
         void Sound(Vector3 at)
         {
             if (crash == null) return;
+            AudioSource a = null;
+            while (a == null && quiet.Count > 0) a = quiet.Pop();
+            if (a == null) a = Voice();
+            a.transform.position = at;
+            a.gameObject.SetActive(true);
+            a.PlayOneShot(crash, 1f);
+            loud.Enqueue((a, Time.time + crash.length + .2f));
+        }
+
+        AudioSource Voice()
+        {
             var go = new GameObject("Eagle breach sound");
+            go.SetActive(false);
             go.transform.SetParent(transform, false);
-            go.transform.position = at;
             var a = go.AddComponent<AudioSource>();
+            a.playOnAwake = false;
             a.spatialBlend = 1f;
             a.rolloffMode = AudioRolloffMode.Linear;
             a.minDistance = 6f;
             a.maxDistance = 55f;
             a.dopplerLevel = 0f;
             SectionSoundGate.Gate(a);
-            a.PlayOneShot(crash, 1f);
-            Destroy(go, crash.length + .2f);
+            return a;
         }
 
         void OnDestroy()
         {
-            foreach (var m in made) if (m != null) Destroy(m);
-            made.Clear();
+            foreach (var cut in cuts.Values) cut.Destroy();
+            cuts.Clear();
+            cutting.Clear();
             foreach (var go in parts) if (go != null) Destroy(go);
             parts.Clear();
         }

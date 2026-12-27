@@ -1,4 +1,4 @@
-"""Lights the reception's still parts (R1191, R1200) as JY's grand stair hall is lit, and writes them as a hall picture (.cfhall).
+"""Lights the reception's still parts (R1191, R1203) as JY's grand stair hall is lit, and writes them as a hall picture (.cfhall).
 
 JY's approved scene is not in the repository, but the finished hall is, and every surface of it knows the light that falls on it. Here
 those surfaces give that light off, the glass shows the sky, and the sun stands where it stood; Cycles then gathers at every corner of
@@ -37,8 +37,8 @@ MATERIAL = {'Stone': 'M3_Stone', 'Gold': 'M3_Gold', 'Porphyry': 'M3_Porphyry', '
 # first number (m); one shorter than the second is not cut any more; the third is how far the light may be off (share of what one sees).
 CUTS = {'M3_Stone': (1.7, .24, .08), 'M3_Porphyry': (1.7, .24, .08), 'M3_Gold': (2.4, .40, .25), 'M3_InlayNavy': (.6, .12, .10), 'M3_InlayBrass': (.6, .12, .15)}
 NO_CUTS = (99., 99., 9.)                                # flowers and lamps are small as they are
-GROWN = ('M3_Leaf', 'M3_Hedge', 'M3_Rose', 'M3_Blush')
 NEAR, FAR = 'landing near', 'landing far'               # one balustrade, fine and plain: never both at once
+CLOSE = .55                                             # the fine one is passed at arm's length: there edges this much shorter are cut too
 ROUND, HUB = 'round', (0, 92)                           # what goes round the hub of the climb, and where that is (x, z)
 t0 = time.time()
 
@@ -84,6 +84,19 @@ def face(T):
     n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])
     size = np.linalg.norm(n, axis=1)
     return n / (size[:, None] + 1e-20), size / 2
+
+
+def unit(N):
+    return N / (np.linalg.norm(N, axis=1, keepdims=True) + 1e-20)
+
+
+def spots(n):
+    """Places all over a triangle, as shares of its corners: the middles of the n * n small ones it splits into."""
+    a = np.array([(i + k / 3, j + k / 3) for k in (1, 2) for i in range(n) for j in range(n - i - k + 1)]) / n
+    return np.stack([1 - a.sum(1), a[:, 0], a[:, 1]], 1)
+
+
+RIM = np.array([[.94, .03, .03], [.03, .94, .03], [.03, .03, .94], [.49, .49, .02], [.02, .49, .49], [.49, .02, .49]])     # hard by a triangle's corners and edges
 
 
 def same(*columns):
@@ -485,7 +498,7 @@ class Skin:
             return
         way = toward - self.V[points, :3]
         far = np.linalg.norm(way, axis=1, keepdims=True)
-        N = self.V[points, 3:6] / (np.linalg.norm(self.V[points, 3:6], axis=1, keepdims=True) + 1e-20)
+        N = unit(self.V[points, 3:6])
         Q = self.V[points, :3] + way * np.minimum(.14, .03 / np.maximum(far, 1e-9)) + N * np.clip(size * .02, .0004, .003)[:, None]
         light, inner = self.gatherer.all(Q, N, self.samples)
         grow = len(self.V) - len(self.light)
@@ -498,6 +511,10 @@ class Skin:
         many = np.maximum(np.bincount(corners, minlength=n), 1)
         toward = np.stack([np.bincount(corners, middles[:, k], n) / many for k in range(3)], 1)
         return toward[points], (np.bincount(corners, size, n) / many)[points]
+
+    def shortest(self):
+        """Per triangle the length below which an edge is not cut any more."""
+        return self.limits[self.material, 1] * np.where(self.group == NEAR, CLOSE, 1)
 
     def shape(self):
         T = self.V[self.I, :3]
@@ -514,13 +531,13 @@ class Skin:
         self.look_at(points, *self.around(points, self.I.ravel(), np.repeat(middles, 3, 0), np.repeat(size, 3)))
         for turn in range(9):
             ends, long = self.pair(self.I, np.roll(self.I, -1, 1)), self.length()
-            can = long > self.limits[self.material, 1][:, None]
+            can = long > self.shortest()[:, None]
             ask = can & ~np.isin(ends, self.settled)
             if not ask.any():
                 break
             middles, size = self.shape()
             # broad triangles are asked in their middle too: a panel's corners may all lie under its frame
-            broad = np.nonzero(~self.seen & can.any(1) & (size > self.limits[self.material, 1] * .7))[0]
+            broad = np.nonzero(~self.seen & can.any(1) & (size > self.shortest() * .7))[0]
             centre = np.arange(len(broad)) + len(self.V)
             self.V = np.concatenate([self.V, self.V[self.I[broad]].mean(1)])
             owner = np.nonzero(ask)[0]
@@ -581,52 +598,86 @@ class Skin:
         return off
 
     def shed(self):
-        """Lets go of triangles nobody can see: all of them inside something, corners and middle. Where only the corners are, the middle
-        tells them their light. Leaves and petals are open sheets that see each other's backs, so of those only the wholly shut in go."""
+        """Lets go of triangles nobody can see: wholly shut in, from hard by the corners and edges to every spot between. A few spots are not
+        enough, what peeps out from under a roundel would be a hole in the wall; nor is half shut in: a globe in its cup, petals and leaves
+        that see each other's backs."""
         dark = np.nonzero(self.inner[self.I].all(1))[0]
-        normal, area = face(self.V[self.I[dark], :3])
-        spots = np.array([[1, 1, 1], [4, 1, 1], [1, 4, 1], [1, 1, 4]]) / np.array([[3], [6], [6], [6]])
-        Q = np.einsum('sk,nkx->snx', spots, self.V[self.I[dark], :3]) + normal * .0015
-        shut = np.where(np.isin(np.array(self.names)[self.material[dark]], GROWN), .95, .5)
-        few = area < .003                                                           # small ones are asked in the middle only
-        share = np.ones((4, len(dark)))
-        share[0] = self.gatherer.hidden(Q[0], normal)
-        share[1:, ~few] = self.gatherer.hidden(Q[1:, ~few].reshape(-1, 3), np.tile(normal[~few], (3, 1))).reshape(3, -1)
-        gone = (share > shut).all(0)
-        lit = np.nonzero(share.min(0) < .5)[0]
-        if len(lit):
-            light, _ = self.gatherer.all(Q[share[:, lit].argmin(0), lit], normal[lit], self.samples)
-            corners, n = self.I[dark[lit]].ravel(), len(self.V)
-            many = np.maximum(np.bincount(corners, minlength=n), 1)
-            told = np.unique(corners)
-            self.light[told] = np.stack([np.bincount(corners, np.repeat(light[:, k], 3), n) / many for k in range(5)], 1)[told]
-            self.inner[told] = False
+        normal, _ = face(self.V[self.I[dark], :3])
+        fine = np.clip(np.ceil(self.length()[dark].max(1) / .035), 1, 16).astype(int)
+        owner, share = [], []
+        for n in np.unique(fine):
+            q, at = np.nonzero(fine == n)[0], np.concatenate([spots(n), RIM])
+            owner.append(np.repeat(q, len(at))), share.append(np.tile(at, (len(q), 1)))
+        owner, share = np.concatenate(owner), np.concatenate(share)
+        Q = np.einsum('nk,nkx->nx', share, self.V[self.I[dark[owner]], :3]) + normal[owner] * .0015
+        seen = np.concatenate([self.gatherer.hidden(Q[i], normal[owner[i]]) <= .95 for i in np.array_split(np.arange(len(Q)), len(Q) // 500000 + 1)])
+        gone = np.bincount(owner, seen, len(dark)) == 0
         keep = np.ones(len(self.I), bool)
         keep[dark[gone]] = False
-        say(int(gone.sum()), 'of', len(self.I), 'triangles are inside something and go,', len(lit), 'show only their middle')
+        say(int(gone.sum()), 'of', len(self.I), 'triangles are inside something and go, asked on', len(Q), 'spots')
         self.I, self.material, self.group = self.I[keep], self.material[keep], self.group[keep]
 
-    def finish(self):
-        """Points inside something take what the points next to them have, and points at one place that face the same way share."""
-        n = len(self.V)
-        edge = np.concatenate([self.I[:, [0, 1]], self.I[:, [1, 2]], self.I[:, [2, 0]]])
-        edge = np.concatenate([edge, edge[:, ::-1]])
-        light, unknown = np.nan_to_num(self.light), self.inner.copy()
-        say('points inside something', int(unknown.sum()), 'of', len(np.unique(self.I)))
-        for _ in range(40):
-            use = unknown[edge[:, 0]] & ~unknown[edge[:, 1]]
-            if not use.any():
+    def fit(self):
+        """The points' normals, and the light at them that comes nearest, all over the triangles, to what falls there: asked in the middle of
+        each, of broad ones on four spots. What a point sees itself has a smaller say: in a corner or beside a pier that is dark, and the
+        dark would reach as far as its triangles do. Points at one place that face the same way are one."""
+        T = self.V[self.I]
+        normal, area = face(T[..., :3])
+        broad = np.nonzero(area > .02)[0]
+        owner = np.concatenate([np.arange(len(T)), np.tile(broad, 3)])
+        share = np.concatenate([np.tile(spots(1), (len(T), 1)), np.repeat(spots(2)[:3], len(broad), 0)])
+        Q = np.einsum('nk,nkx->nx', share, T[owner, :, :3]) + normal[owner] * np.clip(np.sqrt(area[owner]) * .02, .0004, .003)[:, None]
+        asked = [self.gatherer.all(Q[i], unit(np.einsum('nk,nkx->nx', share[i], T[owner[i], :, 3:6])), self.samples // 2)
+                 for i in np.array_split(np.arange(len(Q)), len(Q) // 400000 + 1)]
+        there, shut = np.concatenate([x for x, _ in asked]), np.concatenate([x for _, x in asked]) > .5
+        narrow = np.bincount(owner, ~shut, len(T)) == 0                             # a crevice: the little it sees has a small say, or it were black
+        weight = area[owner] / np.where(np.isin(owner, broad), 4, 1) * np.where(shut, .05 * narrow[owner], 1)
+
+        N, used = unit(self.V[:, 3:6]), np.unique(self.I)
+        joint = np.zeros(len(self.V), int)
+        joint[used] = same(self.V[used, :3] * 5000, N[used] * 24)
+        n, at = joint[used].max() + 1, joint[self.I]
+        add = lambda index, x: np.stack([np.bincount(index, x[:, k], n) for k in range(x.shape[1])], 1)
+        own = ~self.inner[used]
+        many = np.bincount(joint[used], own, n)
+        seen = add(joint[used], np.nan_to_num(self.light[used]) * own[:, None]) / np.maximum(many, 1)[:, None]
+        say_own = .25 * np.bincount(at.ravel(), np.repeat(area / 3, 3), n) * (many > 0)
+        even = .03 * area                                                           # and neighbours are alike where nothing else is known
+
+        def left(x):
+            here = (x[at[owner]] * share[..., None]).sum(1) * weight[:, None]
+            out = x * say_own[:, None]
+            for k in range(3):
+                a, b = at[:, k], at[:, (k + 1) % 3]
+                step = (x[a] - x[b]) * even[:, None]
+                out += add(at[owner, k], here * share[:, [k]]) + add(a, step) - add(b, step)
+            return out
+
+        right, scale = seen * say_own[:, None], say_own + 1e-12
+        for k in range(3):
+            right += add(at[owner, k], there * (weight * share[:, k])[:, None])
+            scale += np.bincount(at[owner, k], weight * share[:, k] ** 2, n) + 2 * np.bincount(at[:, k], even, n)
+        x = seen                                                                    # conjugate gradients, the light's five numbers side by side
+        off = right - left(x)
+        way = off / scale[:, None]
+        size = (off * way).sum(0)
+        for turn in range(400):
+            pushed = left(way)
+            far = size / np.maximum((way * pushed).sum(0), 1e-30)
+            x, off = x + way * far, off - pushed * far
+            if np.abs(way * far).max() < .002:                                      # nobody's light changes any more, not the smallest one's
                 break
-            many = np.bincount(edge[use, 0], minlength=n)
-            mean = np.stack([np.bincount(edge[use, 0], light[edge[use, 1], k], n) for k in range(5)], 1)
-            new = many > 0
-            light[new], unknown[new] = mean[new] / many[new, None], False
-        N = self.V[:, 3:6] / (np.linalg.norm(self.V[:, 3:6], axis=1, keepdims=True) + 1e-20)
-        used = np.unique(self.I)
-        joint = same(self.V[used, :3] * 5000, N[used] * 24)
-        many = np.bincount(joint)
-        light[used] = np.stack([np.bincount(joint, light[used, k]) / many for k in range(5)], 1)[joint]
-        return N, light
+            now = (off * off / scale[:, None]).sum(0)
+            way = off / scale[:, None] + way * (now / np.maximum(size, 1e-30))
+            size = now
+        # no darker and no brighter than what was seen round it
+        low, high = np.where((many > 0)[:, None], seen, np.inf), np.where((many > 0)[:, None], seen, -np.inf)
+        for k in range(3):
+            np.minimum.at(low, at[owner[~shut], k], there[~shut])
+            np.maximum.at(high, at[owner[~shut], k], there[~shut])
+        x = np.where(high >= low, np.clip(x, low, high), np.maximum(x, 0))
+        say('light fitted to', len(Q), 'spots,', int(shut.sum()), 'of them inside something, in', turn, 'turns')
+        return N, x[joint]
 
 
 def by_sector(chunk, count=6):
@@ -637,7 +688,7 @@ def by_sector(chunk, count=6):
             for k in range(count) if (sector == k).any()]
 
 
-def bake(look, hall, parts, out, samples):
+def bake(look, hall, parts, out, samples, only):
     scene, sun = fresh()
     things = lay_hall(hall, look, False)
     laid = [lay(p['name'], p['P'], p['N'], p['I'], [look.catching(p['material'])], np.zeros(len(p['I']), int))[0] for p in parts]
@@ -646,11 +697,14 @@ def bake(look, hall, parts, out, samples):
     for away in (FAR, NEAR):
         for p, thing in zip(parts, laid):
             thing.hide_render = p['group'] == away
-        skin = Skin([p for p in parts if (p['group'] == FAR) == (away == NEAR)], gatherer, samples)
+        mine = [p for p in parts if (p['group'] == FAR) == (away == NEAR) and (not only or p['group'] in only)]
+        if not mine:
+            continue
+        skin = Skin(mine, gatherer, samples)
         say(len(skin.I), 'triangles without the', away)
         skin.grow()
         skin.shed()
-        N, light = skin.finish()
+        N, light = skin.fit()
         for name in sorted(set(skin.group)):
             q = skin.group == name
             # one corner for each point and material
@@ -670,6 +724,7 @@ if __name__ == '__main__':
     a.add_argument('--sky', required=True)
     a.add_argument('--out', default='Hall3_Regalia.cfhall')
     a.add_argument('--samples', type=int, default=160)
+    a.add_argument('--only', nargs='+', metavar='GROUP', help='these groups alone, to look at a change; the game needs all of them')
     a.add_argument('--check', type=int, metavar='TRIANGLES')
     a = a.parse_args()
     folder = Look(os.path.abspath(a.look), os.path.abspath(a.sky))
@@ -677,4 +732,4 @@ if __name__ == '__main__':
     if a.check:
         check(folder, picture, a.check, a.samples)
     else:
-        bake(folder, picture, read_still(a.still), a.out, a.samples)
+        bake(folder, picture, read_still(a.still), a.out, a.samples, a.only)

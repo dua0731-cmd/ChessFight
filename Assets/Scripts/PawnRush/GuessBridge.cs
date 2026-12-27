@@ -220,10 +220,15 @@ namespace ChessFight.PawnRush
             return false;
         }
 
+        /// <summary>What a square's frame shows while its glass is gone: a child of the square by this name (R1203), if it has one.</summary>
+        public const string EmptyFrame = "Empty frame fx";
+
         void Show(GameObject square, bool whole)
         {
             square.GetComponent<Collider>().enabled = whole;
             square.GetComponent<Renderer>().enabled = whole;
+            var frame = square.transform.Find(EmptyFrame);
+            if (frame != null) frame.gameObject.SetActive(!whole);
         }
 
         // The broken glass: four pieces of the square drop and tumble for a second (pictures, nothing to hit).

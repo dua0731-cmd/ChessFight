@@ -18,7 +18,10 @@ namespace ChessFight.Game
     //     along with the piece on the level - and the view tilts down after the piece once it nears the picture's lower edge.
     //   - Settling: it has landed. The aim point comes down to it again, but not so far that the eye would sink into the
     //     floor under it: the camera comes forward over the edge first, as the view asks or as the piece walks on, then down.
-    //     To a piece that has landed under something - the aim point is over it - the view goes over (OrbitCamera.FlightTime).
+    //     Its boom leans, so the eye would still sink on the way forward: it goes on level (Lift).
+    //   - Apart: it has landed, and something is between the aim point and it. The camera waits where it is: often that thing is gone
+    //     in a moment, else the piece is under it and the view goes over to it (OrbitCamera.FlightTime) - at once, and not after a
+    //     zoom to where nothing can be seen of it.
     //   - A piece about to be put back (PutBackSoon: a kill volume has it) is not followed into the pit at all.
     // Everything is read from the followed point and the place's own floors, so a guest's own piece, which is only posed from
     // the network, is treated as the host's is.
@@ -48,14 +51,19 @@ namespace ChessFight.Game
         // for it every EdgeStep m of its boom.
         const float WaitMost = .6f, WayLeast = 1.2f, OnWay = .33f, EdgeStep = .15f, EdgeLeast = .3f;
 
-        float stood, left, speed, rest, apart, waited, holdAt, putBackAt = float.NegativeInfinity;
+        // On its way forward the eye is lifted off the floor it is over no faster than this (m/s), and let down past the edge this softly (s).
+        const float LiftRise = 3f, LiftTime = .15f;
+
+        float stood, left, speed, rest, apart, waited, holdAt, lift, liftVelocity, putBackAt = float.NegativeInfinity;
         Vector3 last;
 
-        // Falling: nothing brings the camera in for the view alone. Held: the aim point keeps its height. Settling: landed.
+        // Falling: nothing brings the camera in for the view alone. Held: the aim point keeps its height. Settling: landed. Apart: landed,
+        // but something is between the aim point and it.
         public bool Falling { get; private set; }
         public bool Held { get; private set; }
         public bool Settling { get; private set; }
         public bool Active => Falling || Settling;
+        public bool Apart => Settling && apart > 0f;
         // The piece is far on already: the camera does not wait where it is any more.
         public bool Behind { get; private set; }
         // The lowest the aim point may be this frame (-infinity: as low as the piece asks).
@@ -84,6 +92,7 @@ namespace ChessFight.Game
                 stood = body.y;
                 last = body;
                 speed = left = rest = apart = waited = 0f;
+                Lower();
                 putBackAt = float.NegativeInfinity;
                 Falling = Held = Settling = false;
                 return;
@@ -112,7 +121,7 @@ namespace ChessFight.Game
                      && !OrbitCamera.Below(body, CameraSight.FeetBelow + Mathf.Max(StepDown - fallen, 0f), own, hits, out _))))
             {
                 Falling = true;
-                Settling = false;
+                Settling = Held = false;
             }
             Behind = new Vector2(point.x - body.x, point.z - body.z).sqrMagnitude > BehindMost * BehindMost;
             if (!Settling) apart = waited = 0f;
@@ -121,7 +130,7 @@ namespace ChessFight.Game
                 if (!Held && (OverFloor(body, eye, own, hits, out float deck) || lost))
                 {
                     Held = true;
-                    holdAt = Mathf.Max(aim + rising * time * .5f, deck + EyeOver + aim - eye.y);   // where it comes to rest from its speed
+                    holdAt = Mathf.Max(RestsAt(aim, rising, time), deck + EyeOver + aim - eye.y);
                 }
                 if (Held) Lowest = holdAt;
             }
@@ -135,19 +144,46 @@ namespace ChessFight.Game
                 Settling = Mathf.Max(aim, point.y) - belongs > Settled;
                 Vector3 up = point - body;
                 float far = up.magnitude;
-                apart = far > .1f && OrbitCamera.Free(body, up / far, far, Line, own, hits) < far - .01f ? apart + dt : 0f;
+                if (far > .1f && OrbitCamera.Free(body, up / far, far, Line, own, hits) < far - .01f)
+                {
+                    if (!Apart) holdAt = RestsAt(aim, rising, time);
+                    apart += dt;
+                    Lowest = Mathf.Max(Lowest, holdAt);
+                }
+                else apart = 0f;
             }
         }
 
+        // The height at which the aim point comes to rest from the speed it has.
+        static float RestsAt(float aim, float rising, float time) => aim + rising * time * .5f;
+
         // How far out the camera may stand once it has waited long enough over the floor the piece has left: as far as the edge of that
-        // floor (`most` until then).
-        public float Out(Vector3 body, Vector3 pivot, Vector3 back, float most, Transform own, RaycastHit[] hits)
+        // floor (`most` until then). `was`: where the eye stood in the last frame.
+        public float Out(Vector3 body, Vector3 pivot, Vector3 back, float most, Vector3 was, Transform own, RaycastHit[] hits)
         {
             if (!Settling || waited < WaitMost) return most;
             for (float d = most; d >= EdgeLeast; d -= EdgeStep)
-                if (!OverFloor(body, pivot + back * d, own, hits, out _)) return d;
+                if (!OverFloor(body, Level(pivot + back * d, was), own, hits, out _)) return d;
             return most;
         }
+
+        // How far the camera is lifted when its boom has the eye at `eye` this frame, so that it does not sink into the floor the piece has
+        // left on its way forward: it goes on as high as it stood (`was`) until it is past that floor's edge, then comes down eased.
+        public float Lift(Vector3 body, Vector3 eye, Vector3 was, Transform own, RaycastHit[] hits, float dt)
+        {
+            float needed = 0f;
+            if (Settling && OverFloor(body, Level(eye, was), own, hits, out float floor))
+                needed = Mathf.Clamp(floor + EyeOver - eye.y, 0f, Mathf.Max(0f, was.y - eye.y + LiftRise * dt));
+            if (needed >= lift) { lift = needed; liftVelocity = 0f; }
+            else lift = Mathf.SmoothDamp(lift, needed, ref liftVelocity, LiftTime, Mathf.Infinity, dt);
+            return lift;
+        }
+
+        // The camera has been put where it belongs: nothing is left of the lift.
+        public void Lower() => lift = liftVelocity = 0f;
+
+        // `eye`, but no lower than the eye stood.
+        static Vector3 Level(Vector3 eye, Vector3 was) => new Vector3(eye.x, Mathf.Max(eye.y, was.y), eye.z);
 
         // The camera has stopped where it is: something is in its eye's way.
         public void Stop(float aim)

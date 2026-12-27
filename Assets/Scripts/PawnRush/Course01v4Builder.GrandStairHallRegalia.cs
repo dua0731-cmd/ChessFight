@@ -1,6 +1,7 @@
 using ChessFight.Game;
 using ChessFight.Network;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace ChessFight.PawnRush
 {
@@ -53,8 +54,16 @@ namespace ChessFight.PawnRush
             return m;
         }
 
-        // The same looks for what is drawn elsewhere (RopeRail).
-        public static Material RegaliaLook(StairHallVault.Kind kind) => CeilingMaterial(kind);
+        // The crystal bridge's chains: gold, in the transparent queue though they are solid. The hidden pawn's silhouette
+        // (CameraSilhouette, queue 2990) would paint a blue dash on every link that crosses the pawn.
+        internal const string ChainLook = "Crystal bridge chain gold";
+        static Material chainGold;
+
+        static Material ChainMaterial()
+        {
+            if (chainGold == null) chainGold = new Material(CeilingMaterial(StairHallVault.Kind.Gold)) { name = ChainLook, renderQueue = (int)RenderQueue.Transparent };
+            return chainGold;
+        }
 
         public static void GrandStairHallRegalia(GrandStairHall hall)
         {
@@ -70,16 +79,15 @@ namespace ChessFight.PawnRush
             foreach (var part in StairHallRegalia.Bridge())
             {
                 triangles += Lay(root, part, false, true).triangles.Length / 3;
-                if (part.Name == StairHallRegalia.BridgeChains) root.GetChild(root.childCount - 1).GetComponent<Renderer>().sharedMaterial = RopeRail.Look(part.Kind);
+                if (part.Name == StairHallRegalia.BridgeChains) root.GetChild(root.childCount - 1).GetComponent<Renderer>().sharedMaterial = ChainMaterial();
             }
             Panes(content);
-            foreach (var rail in StairHallRegalia.Rails()) triangles += RopeRail.Lay(root, rail);
             Debug.Log("[대계단 홀] 손님맞이 단장: 조각 " + root.childCount + "개, 삼각형 " + triangles + "개");
         }
 
         // The landing's old wooden railing is out of the hall's model (R823) but for two slivers of its hand rail, 18 m long:
-        // they hung in the air along the landing's north edge, through the ropes that stand there now. They are part of one
-        // mesh with the hall's other railings, which a build cannot read, so its wood leaves them out (PR_WorldWood).
+        // they hung in the air along the landing's north edge. They are part of one mesh with the hall's other railings, which
+        // a build cannot read, so its wood leaves them out (PR_WorldWood).
         static void OldHandRail(GrandStairHall hall, Transform content)
         {
             int found = 0;
@@ -158,7 +166,8 @@ namespace ChessFight.PawnRush
             return triangles * 8;
         }
 
-        // The glass stones cut like crystal: the same box, the same glass, another mesh (GuessBridge shows and hides it).
+        // The glass stones cut like crystal: the same box, the same glass, another mesh (GuessBridge shows and hides it), and
+        // what their frames show once the glass is gone.
         static void Panes(Transform content)
         {
             var bridge = content.GetComponentInChildren<GuessBridge>(true);
@@ -186,6 +195,13 @@ namespace ChessFight.PawnRush
                     cut.RecalculateBounds();
                 }
                 filter.sharedMesh = cut;
+                if (square.transform.Find(GuessBridge.EmptyFrame) != null) continue;
+                var frame = new GameObject(GuessBridge.EmptyFrame).transform;
+                frame.SetParent(square.transform, false);
+                frame.localScale = new Vector3(1f / size.x, 1f / size.y, 1f / size.z);
+                Lay(frame, StairHallRegalia.EmptyFrame(), false, false);
+                frame.GetComponentInChildren<Renderer>().sharedMaterial = ChainMaterial();
+                frame.gameObject.SetActive(false);
             }
         }
     }

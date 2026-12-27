@@ -24,8 +24,8 @@ namespace ChessFight.Network
         public static double RowMiddle(int row) => RowFrom + PaneSize * .5 + row * RowStep;
 
         // The chains' ends (the masts' tops) and how low they hang (their middle 2.5 m over the glass: seen from the side they
-        // pass over a pawn's head, not through it); the masts stand where the rails on the dais and the balcony end.
-        public const double MastAngle = 66, BalconyFront = 121, BalconyMast = 3.4, ChainTop = 20.9, ChainSag = 2.4, MastHalf = .2, MastOut = .21;
+        // pass over a pawn's head, not through it); the masts stand just outside the dais's edge and the balcony's front.
+        public const double MastAngle = 66, DaisEdge = 8, BalconyFront = 121, BalconyMast = 3.4, ChainTop = 20.9, ChainSag = 2.4, MastHalf = .2, MastOut = .21;
         const double Rim = .09;   // a frame's width round its pane
 
         static V3 DaisMast(int side) => Polar(side > 0 ? MastAngle : 180 - MastAngle, DaisEdge + MastOut, DaisTop);
@@ -53,6 +53,7 @@ namespace ChessFight.Network
         public static List<Part> Bridge()
         {
             var s = new Set();
+            var stone = s.New("Crystal bridge bases", Kind.Stone);
             var gold = s.New("Crystal bridge gilding", Kind.Gold);
             var fine = s.New(BridgeChains, Kind.Gold);
             var crystal = s.New("Crystal bridge drops fx", Kind.Lustre);
@@ -63,8 +64,8 @@ namespace ChessFight.Network
             for (int side = -1; side <= 1; side += 2)
             {
                 Chain(fine, side);
-                Mast(gold, globe, crystal, DaisMast(side), Polar(side > 0 ? MastAngle : 180 - MastAngle, 1, 0) - Polar(0, 0, 0));
-                Mast(gold, globe, crystal, BalconyMastFoot(side), new V3(0, 0, -1));
+                Mast(stone, gold, globe, crystal, DaisMast(side), Polar(side > 0 ? MastAngle : 180 - MastAngle, 1, 0) - Polar(0, 0, 0));
+                Mast(stone, gold, globe, crystal, BalconyMastFoot(side), new V3(0, 0, -1));
                 // beads from joint to joint under the chain
                 V3 from = ChainAt(side, 0);
                 for (int row = 0; row <= BridgeRows; row++)
@@ -92,14 +93,9 @@ namespace ChessFight.Network
             V3 e = new V3(1, 0, 0), n = new V3(0, 0, 1);
             for (int side = -1; side <= 1; side += 2)
             {
-                // the frame: a moulding round the pane, its top a hair under the pane's
+                // the frame: a moulding round the pane, its top a hair under the pane's (its inner sides: EmptyFrame)
                 var c = new V3(side * middle, y, z);
-                var way = new List<Frame>();
-                HallMason.Corner(way, c + e * half - n * half, n * -1, e);
-                HallMason.Corner(way, c + e * half + n * half, e, n);
-                HallMason.Corner(way, c - e * half + n * half, n, e * -1);
-                HallMason.Corner(way, c - e * half - n * half, e * -1, n * -1);
-                HallMason.Sweep(gold, way, new[]
+                HallMason.Sweep(gold, Rectangle(c.X - half, c.X + half, z - half, z + half, y), new[]
                 {
                     -.012, -.345, .03, -.36, .062, -.345, .07, -.31, .05, -.275, .035, -.265, .035, -.125, .05, -.115, .078, -.09, Rim, -.06, Rim, -.04, .07, -.02, .035, -.014, .004, -.018,
                 }, true);
@@ -236,10 +232,16 @@ namespace ChessFight.Network
             }
         }
 
-        // A lamp standard on its newel: a turned gilt shaft, the hook its chain hangs from, a crown lantern.
-        static void Mast(Part gold, Part globe, Part crystal, V3 foot, V3 o)
+        // A lamp standard: a stone newel on a bracket under the cornice, gold frames on its faces as the grand stair's have, on it
+        // a turned gilt shaft, the hook its chain hangs from, a crown lantern.
+        static void Mast(Part stone, Part gold, Part globe, Part crystal, V3 foot, V3 o)
         {
+            const double h = MastHalf;
             V3 t = V3.Cross(Up, o);
+            HallMason.Pier(stone, foot, t, Up, o, h, h, new[]
+                { -.13, -.66, -.1, -.6, -.08, -.5, -.02, -.38, .013, -.3, .013, -.12, .03, -.1, .03, .1, .01, .12, -.01, .135, -.01, .96, .01, .975, .045, 1.0, .045, 1.05, .02, 1.07 });
+            foreach (var n in new[] { t, o, t * -1, o * -1 }) Border(gold, new Frame(foot + n * (h - .012), V3.Cross(Up, n), Up), n, .06 - h, h - .06, .22, .87, .022, .012);
+            HallMason.Pier(gold, foot, t, Up, o, h, h, new[] { -.02, .945, .02, .95, .02, .975, -.02, .98 }, 38, false);
             double y = 1.07, top = ChainTop - DaisTop;
             HallMason.Lathe(gold, foot, t, Up, o, new[]
             {
@@ -263,6 +265,17 @@ namespace ChessFight.Network
         }
 
         // ------------------------------------------------------------------ the panes
+
+        // The inner sides of a pane's frame and the ledge it lies on, metres from the pane's middle. Tray leaves them out, the
+        // pane standing before them; but round a gap a frame without them has no far sides at all. The game shows them while
+        // the pane is gone (GuessBridge.Show).
+        public static Part EmptyFrame()
+        {
+            var p = new Part { Name = "Crystal empty frame fx", Kind = Kind.Gold };
+            const double h = PaneSize * .5;
+            HallMason.Sweep(p, Rectangle(-h, h, -h, h, PaneThick * .5), new[] { .004, -.018, .002, -.3, -.034, -.306, -.034, -.34, -.012, -.345 }, true);
+            return p;
+        }
 
         // One square of crystal, metres from its middle: flat to stand on and cut like a stone to the light - its facets
         // lean by their normals only - with a slanted edge inside the collider's box.

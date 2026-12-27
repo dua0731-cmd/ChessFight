@@ -91,8 +91,9 @@ def write(path, chunks):
 
 
 def stood_in(material, T):
-    """Which triangles (n, 3, 3) of a material of JY's hall the reception stands in for: the landing's plain wall and podium, and
-    the bare face of the dais's drum. The same rule as HallPictureImporter.StoodIn: keep them in step."""
+    """Which triangles (n, 3, 3) of a material of JY's hall the reception stands in for: the landing's plain wall and podium, the
+    bare face of the dais's drum, and the landing's bare side to the round hall with the foot of the curving stair. The same rule as
+    HallPictureImporter.StoodIn: keep them in step."""
     low, high = T.min(1), T.max(1)
 
     def inside(x0, x1, y0, y1, z0, z1):
@@ -102,8 +103,13 @@ def stood_in(material, T):
         wall = inside(-6.9, 8.9, 7.98, 10.6, 56.8, 57.9)
         # the grand stair's newel stands in the podium's corner, and stays
         podium = inside(7.9, 14.15, 7.98, 9.8, 51.1, 57.9) & ((high[:, 0] > 8.62) | (high[:, 2] > 51.95))
-        return wall | podium
+        # the band under the edge of the landing's north side and of the stair's foot
+        band = inside(-14.2, 14.2, 7.4, 8, 65.98, 66.2) | inside(3.8, 12.7, 7.5, 7.9, 65.7, 68.56)
+        return wall | podium | band
     if material == 'M3_Under':
         from_hub = np.hypot(T[..., 0], T[..., 2] - 92)
-        return (np.abs(from_hub - 8) < .06).all(1) & (high[:, 1] - low[:, 1] > .05) & (low[:, 1] > -5.1) & (high[:, 1] < 16)
+        drum = (np.abs(from_hub - 8) < .06).all(1) & (high[:, 1] - low[:, 1] > .05) & (low[:, 1] > -5.1) & (high[:, 1] < 16)
+        return drum | inside(-14.1, 14.1, -5.1, 8.05, 65.95, 66.05)
+    if material == 'M3_StepMarble':
+        return inside(3.95, 4.05, -5.1, 8.05, 63.4, 68.45) | inside(3.95, 15.6, -5.1, 8.05, 68.35, 68.43)
     return np.zeros(len(T), bool)
