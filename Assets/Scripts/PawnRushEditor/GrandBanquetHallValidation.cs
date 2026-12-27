@@ -1687,6 +1687,25 @@ namespace ChessFight.PawnRush.Editor
                 rippleRuns += " " + r.name.Substring(3) + " " + F(run.x) + ".." + F(run.y) + " of " + F(r.Height) + " m";
             }
             Check("P11 the chocolate's ripples run down the whole of each tier, rim to foot", tiers == 3 && tiersOk == 3, tiersOk + " of " + tiers + ";" + rippleRuns);
+            // 12-27: a climber's hips .45 m out from the bowl and from each tier, on its four sides, as PawnRushClimbSfx asks: the
+            // chocolate's own loop is there and is the one picked, not the shared taps on stone.
+            const string chocoClimb = "BanquetHallSfx/BhChocoClimb";
+            var chocoFrame = content.GetComponentInParent<PawnRushSection>().transform;
+            int climbs = 0;
+            string chocoWrong = Resources.Load<AudioClip>(chocoClimb) != null ? "" : " no clip;";
+            for (int k = -1; k < B.TierR.Length; k++)
+            {
+                float foot = k < 0 ? B.BuffetY : k == 0 ? B.BowlTop : B.TierTop[k - 1], top = k < 0 ? B.BowlTop : B.TierTop[k];
+                float out_ = (k < 0 ? B.BowlR : B.TierR[k]) + .45f;
+                for (int side = 0; side < 4; side++)
+                {
+                    var dir = Quaternion.Euler(0f, 90f * side, 0f) * Vector3.forward * out_;
+                    var held = CourseSurfaceSound.Held(chocoFrame.TransformPoint(new Vector3(B.Fountain.x + dir.x, (foot + top) * .5f, B.Fountain.y + dir.z)), 1f);
+                    if (held != null && held.climb == chocoClimb && held.climbGain > 0f) climbs++;
+                    else chocoWrong += " " + (k < 0 ? "bowl" : "tier " + (k + 1)) + " side " + side + ";";
+                }
+            }
+            Check("P30 climbing the fountain's bowl and tiers sounds of chocolate", climbs == 16 && chocoWrong.Length == 0, climbs + " of 16 spots;" + chocoWrong);
             // 11-25: the dressed table's show. The plates' colliders rock (a few degrees, never off their place, never
             // under the table) and every candle is out while the cloth is in the magician's hands and burns while it lies.
             var show = content.GetComponent<BanquetTableShow>();

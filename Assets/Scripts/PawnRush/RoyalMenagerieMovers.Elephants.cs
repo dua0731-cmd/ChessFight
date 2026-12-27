@@ -64,6 +64,7 @@ namespace ChessFight.PawnRush
         public int Index => index;
         public Does Doing => does;
         public Vector3 RingAt => ringAt;
+        public bool RingElsewhere { get; set; }               // (12-27) its warning is drawn by RoyalMenagerieFx: no flat ring
         public Vector3 At => at + slip.At(Clock);             // its middle in the frame (where the clock-time pose puts it)
         public float Yaw => Wrapped(yaw + slipYaw.At(Clock).x);
         public float Speed => speed;                          // m/s now
@@ -654,7 +655,7 @@ namespace ChessFight.PawnRush
             bool tracking = does == Does.Track, locked = does == Does.Lock;
             if (ring != null)
             {
-                bool shown = tracking || locked || (does == Does.Hold || does == Does.Empty) && u < .25f;
+                bool shown = !RingElsewhere && (tracking || locked || (does == Does.Hold || does == Does.Empty) && u < .25f);
                 if (ring.gameObject.activeSelf != shown) ring.gameObject.SetActive(shown);
                 if (shown) ring.localPosition = ringAt + Vector3.up * .03f;
                 if (dust != null) dust.enabled = tracking;

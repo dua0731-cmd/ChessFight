@@ -1290,7 +1290,11 @@ namespace ChessFight.RagdollLab
             float footFriction = sliding ? p.footFrictionMoving : p.footFrictionIdle;
             ownFootMaterial.dynamicFriction = footFriction;
             ownFootMaterial.staticFriction = footFriction * 1.15f;
-            if (FaceHoldRate > 0f)
+            if (FaceWithTurningHold(dt))
+            {
+                // R1210: a hand on the capstan's bar, the pawn faces round with it (RagdollPawn.TurningHold.cs).
+            }
+            else if (FaceHoldRate > 0f)
             {
                 // R670: a mode holds the facing (a Sword Fight cut): turned about up only, the short way round.
                 Vector3 want = Flat(FaceHold);

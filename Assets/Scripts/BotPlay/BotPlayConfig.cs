@@ -127,7 +127,8 @@ namespace ChessFight.BotPlay
         // The command line - and, when it does not turn the runner on (no -botMatch) and botplay_args.txt lies beside the
         // exe, that file's words after it: a build handed to a teammate starts its bot match from a double-click on the exe
         // too (JY 12-18 16:31 opened the exe itself and found the game's own offline course, no bots). Read once, first by
-        // Boot (the main thread); every -bot switch is read from here.
+        // Boot (the main thread); every -bot switch is read from here. R1201: test builds only (TestSwitch, as R1183's other launch
+        // options) - a released game's bots play as they were measured, whatever its host starts it with or lays beside the exe.
         public static string[] Args => args ?? (args = WithHostDefaults(ReadArgs()));
         static string[] args;
 
@@ -172,6 +173,7 @@ namespace ChessFight.BotPlay
 
         static string[] ReadArgs()
         {
+            if (!ChessFight.Network.TestSwitch.Allowed(Debug.isDebugBuild)) return Array.Empty<string>();
             var line = Environment.GetCommandLineArgs();
             if (Array.IndexOf(line, "-botMatch") >= 0) return line;
             try

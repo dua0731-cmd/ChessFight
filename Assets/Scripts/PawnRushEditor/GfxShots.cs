@@ -441,6 +441,20 @@ namespace ChessFight.PawnRush.Editor
                     Add("side", new Vector3(-9.3f, 1.7f, 26f), new Vector3(-8f, 2.5f, 48f), 70f);
                     Add("back", new Vector3(1.5f, 7.6f, 43f), new Vector3(-.5f, 1f, 8f), 60f);
                 }
+                // -gfxAt "name:ex|ey|ez|tx|ty|tz|fov;...": views of one's own, from e to t in the section's frame (-gfxFrame: in that
+                // of the object so named under it).
+                var asked = Arg("-gfxAt");
+                if (!string.IsNullOrEmpty(asked))
+                {
+                    var from = section.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == Arg("-gfxFrame"));
+                    if (from == null) from = section.transform;
+                    foreach (var part in asked.Split(';').Select(t => t.Trim()).Where(t => t.Contains(':')))
+                    {
+                        var n = part.Substring(part.IndexOf(':') + 1).Split('|').Select(v => float.Parse(v, NumberStyles.Float, CultureInfo.InvariantCulture)).ToArray();
+                        if (n.Length < 6) continue;
+                        list.Add(new Spot { name = $"{Short(name)}_{part.Substring(0, part.IndexOf(':'))}", eye = from.TransformPoint(new Vector3(n[0], n[1], n[2])), target = from.TransformPoint(new Vector3(n[3], n[4], n[5])), fov = n.Length > 6 ? n[6] : 60f });
+                    }
+                }
                 // Straight down over the hall from just under its lid, the way on upward, orthographic: where the sun's
                 // pools and the lamps' light fall. Inside the place, so its light is on; what is above is not drawn.
                 // Only when asked (-gfxSpots ...,top).
@@ -586,6 +600,26 @@ namespace ChessFight.PawnRush.Editor
                 GameGfx.Set(F("gfx", 1f) > .5f);
                 // char=0: the pieces flat and in Look A while the rest stays upgraded (after the switch, which sets them too).
                 if (F("gfx", 1f) > .5f) GameCharacters.Show(F("char", 1f) > .5f);
+                JewelKeys(s);
+            }
+
+            // jwfloor=0: the jewel workshop's floor as it was before 2026-12-27; 1: the new one without followed reflections; 2: as in
+            // the game. JWF._Rough=.1 or JWF._Vein=.4|.4|.5: one number or colour of its material (it stays for the looks after).
+            static void JewelKeys(Dictionary<string, string> s)
+            {
+                int how = s.TryGetValue("jwfloor", out var asked) && int.TryParse(asked, out var h) ? h : 2;
+                JewelFloor.Follows = how > 1;
+                foreach (var floor in FindObjectsByType<JewelFloor>(FindObjectsSortMode.None))
+                {
+                    floor.Show(how > 0);
+                    foreach (var kv in s)
+                    {
+                        if (!kv.Key.StartsWith("JWF._") || !floor.Look.HasProperty(kv.Key.Substring(4))) continue;
+                        var v = kv.Value.Split('|').Select(t => float.Parse(t, NumberStyles.Float, CultureInfo.InvariantCulture)).ToArray();
+                        if (v.Length == 1) floor.Look.SetFloat(kv.Key.Substring(4), v[0]);
+                        else floor.Look.SetColor(kv.Key.Substring(4), new Color(v[0], v[1], v[2]).gamma);
+                    }
+                }
             }
 
             static Dictionary<string, object> hallBase;

@@ -4,7 +4,7 @@
 
     blender -b --factory-startup --python rm_z2_elephants.py -- [stills] [export]
 
-Reads the graybox as built (rm_blockout.json). Five models, all in the section's frame:
+Reads the graybox as built (rm_blockout.json). Four models, all in the section's frame:
   RM_Z2_Board   - the 8 x 8 board: cream marble and walnut slabs over "RM board square", a honey-wood frame with a gold
                   inlay over "RM board's frame" (the whole "RM chess board (pictures)" group).
   RM_Z2_Fence   - the paddock fence: zone 1's pit rail (cream rails, balusters, a striped post every second bar) along every
@@ -14,8 +14,7 @@ Reads the graybox as built (rm_blockout.json). Five models, all in the section's
                   (pictures)" and "RM pit gate (pictures)".
   RM_Z2_HayRack - the honey-wood manger on the tier's wall where the wall elephant eats, X lattice, two brackets into the
                   wall, a heap of hay; covers "RM hay rack (pictures)".
-  RM_Z2_Net     - the rope net down the wall elephant's flank: a wooden bar under the saddle's edge, a knotted rope grid to
-                  the ground; covers "RM net's rope" and the held span's picture (its collider stays).
+RM_Z2_Net, the way up the wall elephant's flank, is rm_z2_saddle.py's from 12-28, with the saddle.
 The elephants themselves come from the user's Tripo later. Colliders and timing stay the builder's.
 """
 import math, os, random, sys
@@ -484,52 +483,13 @@ def hay_rack(col):
 
 # ------------------------------------------------------------------ the rope net
 
-def net(col):
-    ropes = sorted((k.blender_matrix(n).to_translation() for n in _nodes("RM net's rope")), key=lambda p: p.y)
-    x = ropes[0].x
-    ys = [p.y for p in ropes]
-    top = 4.42
-    rows = [.22 + .45 * i for i in range(9)]           # 0.22 .. 3.82
-    parts = []
-    rnd = random.Random(3)
-    jit = lambda: Vector((0, 0, rnd.uniform(-.012, .012)))   # up and down only: a sideways nudge twists the uprights' tubes  # noqa: E731
-    knots = {(i, j): Vector((x, y, z)) + jit() for i, y in enumerate(ys) for j, z in enumerate(rows)}
-    # the bar under the saddle's edge, the ropes looped round it
-    parts.append(w._rod("RM net bar", col, "wood", Vector((x + .04, ys[0] - .3, top + .06)), Vector((x + .04, ys[-1] + .3, top + .06)), .065, 16))
-    for y in (ys[0] - .3, ys[-1] + .3):
-        parts.append(w._ball("RM net bar end", col, "wood", Vector((x + .04, y, top + .06)), .08, 12))
-    for i, y in enumerate(ys):
-        pts = [Vector((x, y, .02))] + [knots[(i, j)] for j in range(len(rows))] + [Vector((x, y, top - .06))]
-        parts.append(z1._tube("RM net rope", col, "rope", pts, .046, 8))
-        loop = [Vector((x + .04, y, top + .06)) + Vector((math.cos(2 * math.pi * t / 16), 0, math.sin(2 * math.pi * t / 16))) * .115
-                for t in range(17)]
-        parts.append(z1._tube("RM net loop", col, "rope", loop, .04, 8))
-    for j, z in enumerate(rows):
-        pts = []
-        for i in range(len(ys) - 1):
-            a, b = knots[(i, j)], knots[(i + 1, j)]
-            for s in range(4):
-                t = s / 4
-                pts.append(a.lerp(b, t) - Vector((0, 0, .045 * math.sin(math.pi * t))))
-        pts.append(knots[(len(ys) - 1, j)])
-        parts.append(z1._tube("RM net rope", col, "rope", pts, .044, 8))
-    for (i, j), p in knots.items():
-        # a binding: a flattened knob and a wrap round the upright
-        kb = w._ball("RM net knot", col, "rope", p, .075, 12)
-        kb.scale = (.85, 1.15, 1.15)
-        parts.append(kb)
-        for tilt in (1, -1):        # two turns crossing over the knob, like the sheet's square knots
-            ring = [p + Vector((.035 * math.sin(2 * math.pi * t / 16) + .0,
-                                math.cos(2 * math.pi * t / 16) * .085,
-                                tilt * math.cos(2 * math.pi * t / 16) * .06 + math.sin(2 * math.pi * t / 16) * .055))
-                    for t in range(17)]
-            parts.append(z1._tube("RM net wrap", col, "rope", ring, .028, 6))
-    return parts
+
+# (The rope net that was here is five thick ropes from 12-28, with the saddle over the elephant: rm_z2_saddle.py.)
 
 
 # ------------------------------------------------------------------ build, stills, export
 
-KEYS = ("board", "fence", "gates", "hay", "net")
+KEYS = ("board", "fence", "gates", "hay")
 
 
 def build():
@@ -542,7 +502,6 @@ def build():
     z1.pit_rail(cols["fence"], "RM paddock fence")
     gates(cols["gates"])
     hay_rack(cols["hay"])
-    net(cols["net"])
     bpy.context.view_layer.update()
     for key, c in cols.items():
         k.join([o for o in c.all_objects if o.type == "MESH"], "RM z2 " + key)
@@ -567,9 +526,8 @@ def stills(cols):
         ("gate", a01, (665, 500, 1010, 765)),
         ("gate_crest", a01, (665, 500, 1010, 640)),
         ("hayrack", a04, (900, 475, 1095, 622)),
-        ("net", a04, (1095, 395, 1345, 620)),
     )
-    keymap = {"board": "board", "fence": "fence", "gate": "gates", "gate_crest": "gates", "hayrack": "hay", "net": "net"}
+    keymap = {"board": "board", "fence": "fence", "gate": "gates", "gate_crest": "gates", "hayrack": "hay"}
     for name, sheet, box in jobs:
         sc, cam = k.still_setup(900, 760, lens=50)
         k.neutral_light(sc)
@@ -613,7 +571,7 @@ def stills(cols):
     print("STILLS", out)
 
 
-MODELS = (("board", "RM_Z2_Board"), ("fence", "RM_Z2_Fence"), ("gates", "RM_Z2_Gates"), ("hay", "RM_Z2_HayRack"), ("net", "RM_Z2_Net"))
+MODELS = (("board", "RM_Z2_Board"), ("fence", "RM_Z2_Fence"), ("gates", "RM_Z2_Gates"), ("hay", "RM_Z2_HayRack"))
 
 
 def export(cols):

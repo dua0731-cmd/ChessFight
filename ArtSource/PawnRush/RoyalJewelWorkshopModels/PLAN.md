@@ -184,6 +184,10 @@ T1 1번 칸(길쭉한 석회암)은 쓰지 않는다.
 - 프리즘 여섯 갈래의 마지막 빛은 틀 뒤 유리 0.08 m 앞까지 그리고, 마지막 2 m(`_EndFade`)에서 심이 먼저 가늘어지고 둘레 빛이 넓게 풀린다. 끝점 `_EndAt`은 `RoyalJewelWorkshopLight`가 매 프레임 넣는다. 타는 길(`rise` → 틀)은 그대로다. 사진 `stills/lightend/`(git 제외).
 - 소리는 아직 없다. 필요한 곳 목록: `Docs/PawnRush/PAWN_RUSH_ROYAL_JEWEL_WORKSHOP_SFX.md`.
 
+## 바닥 재질 (12-27 밤)
+
+사용자 "세공실 바닥을 지금 main에 들어 있는 대계단 현관홀을 참고 해서 업그레이드 시켜줘". 모델은 그대로고, 재질 칸 `floor`를 Unity에서 `JewelFloor.shader`로 그린다(`RoyalJewelWorkshopFloor.cs`). `JW_Floor`는 셰이더를 못 쓰는 때에만 보인다. 바닥 모델의 크기를 바꾸면 그 파일의 `Floors` 표도 고친다. 점검(AI 자동, 사용자 확인 아님): 전체 컴파일, Core · 모의 세션 433개, 세공실 맵 검사(편집) 242개와 Play 검사 14개 통과(Play 오류 0), 전 · 후 사진을 같은 자리에서 견줌. 달리며 볼 때의 떨림은 사진으로 알 수 없어 확인하지 못함.
+
 ## 온라인 점검 (2026-12-26 저녁) — 두 PC 확인 전
 
 모델은 그대로다. 흔들 체 · 톱 수레 · 집게 · 프리즘이 참가자 화면에서도 방장과 같은 자리에 있다. 참가자 화면의 물보라, 빛을 타는 중의 방장 교대, 방장이 나갈 때 폰이 튀던 공용 폰 코드를 고쳤다(HANDOFF R1123 · 12-26 저녁). 다시 볼 때: `Tools/Run-SectionOnline.ps1 -Section workshop`(약 5분).

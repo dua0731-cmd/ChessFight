@@ -1971,12 +1971,12 @@ namespace ChessFight.PawnRush.Editor
             // zones 2 - 6 (12-21, the user "Unity에 걸기"): .Z2Elephants ... .Z6Cage
             "RM board square", "RM board's frame", "RM paddock fence bar", "RM paddock fence rail", "RM paddock gate post",
             "RM paddock gate arch", "RM pit gate post", "RM pit gate arch", "RM hay rack", "RM hay", "RM net's rope",
-            "RM wall elephant's saddle net (held)",
+            "RM wall elephant's saddle net (held)", "RM wall elephant's saddle",
             "RM east tier", "RM east tier top", "RM north-east tier", "RM north-east tier top", "RM giraffe pen's floor",
             "RM giraffe pen's floor top", "RM hay store", "RM hay store top", "RM camel pen bars bar", "RM camel pen bars rail",
             "RM komodo pen bars bar", "RM komodo pen bars rail", "RM komodo pen's north bars bar", "RM komodo pen's north bars rail",
             "RM giraffe's rack", "RM giraffe's stand", "RM giraffe's stand post", "RM giraffe's step", "RM ha-ha's sign post",
-            "RM beach", "RM beach top", "RM beach's rock pile", "RM pond's bed", "RM pond's bed top", "RM pond's lip",
+            "RM beach", "RM beach top", "RM beach's rock pile", "RM crab tower", "RM pond's bed", "RM pond's bed top", "RM pond's lip",
             "RM C bridge's deck", "RM C bridge's post", "RM C bridge's pillar", "RM waterfall pool's rocks",
             "RM orangutans' plate", "RM orangutans' plate top", "RM orangutans' step 1", "RM orangutans' step 1 top",
             "RM orangutans' step 2", "RM orangutans' step 2 top", "RM orangutans' step 3", "RM orangutans' step 3 top",
@@ -1988,9 +1988,9 @@ namespace ChessFight.PawnRush.Editor
             "RM flower bed", "RM carpet", "RM red carpet",
         };
 
-        // zones 2 - 6: five, four, six (the waterfall pool's basin since 12-21, the rocks behind the fall since 12-22), four
+        // zones 2 - 6: six (the wall elephant's saddle since 12-28), four, six (the waterfall pool's basin since 12-21, the rocks behind the fall since 12-22), four
         // and four models (rm_export.py), each once in the section's frame; and the orangutans' eight squares (12-22)
-        const int ZoneModels = 5 + 4 + 6 + 4 + 4 + 8;
+        const int ZoneModels = 6 + 4 + 6 + 4 + 4 + 8;
 
         static void Dressing()
         {
@@ -2009,8 +2009,10 @@ namespace ChessFight.PawnRush.Editor
             Check("P25 the models' 16 m cells of 1,500+ triangles switch to their halves far away (LOD groups, about half the triangles)",
                   dressing != null && dressing.Lods.Count >= 80 && dressing.LodFar > 0 && dressing.LodFar < dressing.LodNear * .6,
                   dressing == null ? "no RoyalMenagerieDressing" : dressing.Lods.Count + " cells, " + dressing.LodNear.ToString("N0") + " -> " + dressing.LodFar.ToString("N0") + " triangles");
-            // the meat ropes (12-21, .Z1Rope.cs): one a line, and where a lump is out its rope reaches up to the lashing
-            int ropes = 0, tied = 0, out_ = 0;
+            // the meat ropes (12-21, .Z1Rope.cs): one a line, and where a lump is out its rope reaches up to the lashing; 12-27:
+            // off the top of its drum, up to its post's coil, nowhere sunk into the ground more than it lies in its groove
+            int ropes = 0, tied = 0, out_ = 0, hung = 0;
+            float sunk = 0f;
             string loose = "";
             foreach (var rope in placed.GetComponentsInChildren<RoyalMenagerieDressing.MeatLineRope>(true))
             {
@@ -2020,14 +2022,19 @@ namespace ChessFight.PawnRush.Editor
                 // (on the ground or in a tiger's teeth: there is one lump, 12-25)
                 if (lump == null || !lump.gameObject.activeInHierarchy || stand == null) continue;
                 out_++;
-                var mesh = rope.GetComponent<MeshFilter>().sharedMesh;
                 Vector3 tie = rope.transform.InverseTransformPoint(stand.TransformPoint(new Vector3(.41f, -.07f, 0f)));
-                float best = float.MaxValue;
-                foreach (var v in mesh.vertices) best = Mathf.Min(best, (v - tie).magnitude);
+                float best = rope.Near(tie);
+                int line = int.Parse(rope.name.Substring(13, 1));
+                Vector3 drum = T.LineGround(line, T.WinchR - .45f, 1.3f), post = T.LineGround(line, T.RailR + .45f, .47f);
+                if (rope.DrumEnd.y > drum.y + .2f && Mathf.Abs((rope.DrumEnd - drum).magnitude - .404f) < .05f && (rope.PostEnd - post).magnitude < .25f) hung++;
+                else loose += ", line " + line + ": the drum's end " + F((rope.DrumEnd - drum).magnitude) + " m from the axle, the post's " + F((rope.PostEnd - post).magnitude) + " m from it";
+                sunk = Mathf.Max(sunk, rope.Under());
                 if (best < .1f) tied++; else loose += "; line " + rope.name.Substring(13, 1) + "'s lump " + F(best) + " m off";
             }
             Check("P26 every meat line has its rope, and each rope out with a lump runs up to the lump's lashing",
                   ropes == lines && tied == out_, ropes + " ropes, " + tied + " of " + out_ + " lumps out tied" + loose);
+            Check("P26b each of them comes off the top of its winch's drum, ends at the coil on its post and does not go under the ground",
+                  hung == out_ && out_ > 0 && sunk < .02f, hung + " of " + out_ + " hung so, " + F(sunk) + " m under at most" + loose);
             // the rigged animals (12-21, the user "동물도 유니티에 넣어"; .Animals.cs): one on every grey animal and the wall
             // elephant, drawn, every grey animal picture off; their sizes as drawn (width x height x length, metres)
             int wantAnimals = T.LineB.Length + T.Elephants + 1 + T.RooR.Length + T.NeckR.Length + 4 + T.Crocs + T.Orangs;
@@ -2051,6 +2058,25 @@ namespace ChessFight.PawnRush.Editor
             Check("P27 a rigged animal on every grey animal (" + wantAnimals + ", with the wall elephant), drawn, and the grey animals' pictures off",
                   dressing != null && dressing.Animals.Count == wantAnimals && drawnAnimals == wantAnimals && greyAnimals == 0 && dressing.AnimalGrey.Count > 0,
                   dressing == null ? "no RoyalMenagerieDressing" : dressing.Animals.Count + " animals, " + drawnAnimals + " drawn, " + dressing.AnimalGrey.Count + " grey pictures off, " + greyAnimals + " still drawing; " + string.Join(", ", sizes.Values));
+            // the wall elephant's saddle (12-28, .WallSaddle.cs): its top still on the walked box, its hem on the elephant's back
+            // bone, drawn where the box is
+            var cloth = dressing != null ? dressing.WallSaddle : null;
+            float top = float.NaN;
+            int still = 0, going = 0;
+            if (cloth != null)
+            {
+                var baked = new Mesh();
+                cloth.BakeMesh(baked, true);
+                top = float.MinValue;
+                foreach (var v in baked.vertices) top = Mathf.Max(top, placed.transform.InverseTransformPoint(cloth.transform.TransformPoint(v)).y);
+                foreach (var w in cloth.sharedMesh.boneWeights) { if (w.weight1 <= 0f) still++; if (w.weight1 >= 1f) going++; }
+                Object.DestroyImmediate(baked);
+            }
+            Check("P27b the wall elephant's saddle: a cloth whose top lies still on the walked box (4.40 m) and whose hem goes with the elephant's back, its ears held before it",
+                  cloth != null && cloth.bones.Length == 2 && cloth.bones[1] != null && still > 0 && going > 0 && top > T.L1 - .01f && top < T.L1 + .04f
+                  && dressing.WallEars != null && dressing.WallEars.Points > 50 && dressing.WallEars.Through < .02f,
+                  cloth == null ? "not bound" : "top " + F(top) + " m, " + still + " points still, " + going + " with " + (cloth.bones[1] != null ? cloth.bones[1].name : "nothing")
+                  + "; the ears (" + dressing.WallEars.Points + " points) held forward by up to " + F(dressing.WallEars.Turned) + " degrees, " + F(dressing.WallEars.Through) + " m past the cloth's edge at most");
             // their light LOD (12-21, the user "동물 LOD는 약간만 걸어"; rm_animal_lod.py): a LODGroup on each, the 60 % mesh on
             // the same bones (its box within 5 % of the full one's), never culled
             int lods = 0, bound = 0;

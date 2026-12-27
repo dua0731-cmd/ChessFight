@@ -49,6 +49,8 @@ namespace ChessFight.PawnRush.Editor
 
             if (Has("-jwLightSounds")) { var only = LightSounds(sound); while (only.MoveNext()) yield return null; yield break; }
 
+            if (Has("-jwSignSounds")) { var only = SignSounds(sound); while (only.MoveNext()) yield return null; yield break; }
+
             var heard = new List<(string name, float since, float gain)>();
             Action<string, Vector3, float> hear = (n, at, g) => heard.Add((n, JewelSieveGems.SinceTurn(ObstacleClock.Now), g));
             sound.Heard += hear;
@@ -91,6 +93,7 @@ namespace ChessFight.PawnRush.Editor
             Put(V(0f, .1f, 3.5f));
             var claws = ClawSounds(sound); while (claws.MoveNext()) yield return null;
             var lights = LightSounds(sound); while (lights.MoveNext()) yield return null;
+            var signs = SignSounds(sound); while (signs.MoveNext()) yield return null;
         }
 
         // Sign 1's claws: one that catches (its host's bytes kept), one that misses, and those bytes played to it as a client.

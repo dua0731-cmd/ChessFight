@@ -370,7 +370,7 @@ namespace ChessFight.PawnRush
         // LookRate 1/s: a head of some hundred kilos), its trunk raised over the first five bones and curled at its end (deg a
         // bone; RaiseRate 1/s, less while they are far to its side), its ears out (EarFlare deg). Its head keeps its side
         // while they are behind it (past LookBehind: the bearing flipping +-180 swung it 50 deg in a frame, Play 12-22)
-        const float GrazeIn = .9f, GrazeOut = 1.1f, AlertPitch = 7f, AlertLook = 42f, LookRate = 4.2f, LookBehind = 150f, AlertTrunk = 8.5f, AlertCurl = 7f, AlertRate = 3.4f, RaiseRate = 2.4f, EarFlare = 17f;
+        const float GrazeIn = .9f, GrazeOut = 1.1f, AlertPitch = 7f, AlertLook = 42f, LookRate = 4.2f, LookBehind = 150f, AlertTrunk = 8.5f, AlertCurl = 7f, AlertRate = 3.4f, RaiseRate = 2.4f, EarFlare = 17f, WallLook = .3f;
         // about to reach (12-25: the head dropped 18 deg and the trunk swung under it and out again in the 0.2 s after the ring
         // turned red, its tip at 15 - 19 m/s): from ReadyOver m further off than ReadyAt it leans over them, its head down
         // ReadyPitch deg, its trunk held out ReadyHigh over the ring, so the reach has only the last of the way to go
@@ -921,7 +921,8 @@ namespace ChessFight.PawnRush
             Vector3 Off(ElephantLag lag) => square * (frame.rotation * lag.off);
             bool after = elephant != null && elephant.Alert;
             float idle = 1f - .55f * moveW, still = Mathf.Max(1f - T.Ease(alertW), .85f * waitW) * free;
-            float wantLook = own.look * idle * (1f - .7f * grazing), wantNod = own.nod * idle * (1f - grazing), wantRaise = 0f, wantReady = 0f;
+            // (the one by the wall looks round less: its ears are wide, and its saddle begins right behind them, 12-28)
+            float wantLook = own.look * (Wall ? WallLook : 1f) * idle * (1f - .7f * grazing), wantNod = own.nod * idle * (1f - grazing), wantRaise = 0f, wantReady = 0f;
             if (after)
             {
                 float off = Mathf.DeltaAngle(elephant.Yaw, elephant.Aim);

@@ -25,6 +25,8 @@ namespace ChessFight.Gameplay
         /// <summary>R1034: a character put back after a fall, a kill zone, the water or a zone it may not enter (not a
         /// restart or a playtest tool's move) - the Pawn Rush skills' respawn guard listens (RagdollDriver).</summary>
         public static event System.Action<ICharacterDriver> Respawned;
+        /// <summary>It starts over, every checkpoint forgotten (R, a new start): what a section remembers of it goes too (R1123).</summary>
+        public static event System.Action<ICharacterDriver> Restarted;
 
         // R1149: a way back that is inside a wall or a slope goes to a free place by it (PawnRush.FreeSpot, set by it).
         public static System.Func<Vector3, ICharacterDriver, Vector3> FitSpot;
@@ -256,6 +258,7 @@ namespace ChessFight.Gameplay
             result = "";
             runStart = Time.time;
             MoveTo(position, rotation);
+            if (driver != null) Restarted?.Invoke(driver);
         }
 
         void Respawn()
@@ -288,6 +291,7 @@ namespace ChessFight.Gameplay
             // A fresh round: every bell silent, every checkpoint forgotten.
             PioneerCourse.Current?.ResetRound();
             MoveTo(startPosition, startRotation);
+            if (driver != null) Restarted?.Invoke(driver);
         }
 
         void OnCheckpoint(ICharacterDriver who, Checkpoint checkpoint)

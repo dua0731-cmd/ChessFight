@@ -164,9 +164,11 @@ namespace ChessFight.PawnRush.Editor
 
         static Vector3 Hips => frame.InverseTransformPoint(driver.FollowTarget.position);
 
+        // (put somewhere as if it started over: every light takes it again)
         static void Put(Vector3 feet, float yaw = 0f)
         {
             driver.SetCommand(default);
+            placed.GetComponentInChildren<LightRides>()?.Forget(driver);
             driver.Teleport(frame.TransformPoint(feet), frame.rotation * Quaternion.Euler(0f, yaw, 0f));
         }
 
@@ -202,6 +204,9 @@ namespace ChessFight.PawnRush.Editor
             Put(V(-29.5f, .1f, 7f));
             if (!Has("-jwNoClaws")) { var s = Claws(); while (s.MoveNext()) yield return null; }
             if (!Has("-jwNoRest")) { var s = Rest(); while (s.MoveNext()) yield return null; }
+            if (Has("-jwRideOnce")) { var s = RideOnce(); while (s.MoveNext()) yield return null; }
+            if (Has("-jwRideView")) { var s = RideView(); while (s.MoveNext()) yield return null; }
+            if (Has("-jwCauseView")) { var s = CauseView(); while (s.MoveNext()) yield return null; }
             if (!Has("-jwNoLook")) { var s = Looks(); while (s.MoveNext()) yield return null; }
             if (Has("-jwGems")) { var s = Gems(); while (s.MoveNext()) yield return null; }
             if (Has("-jwPlaces")) { var s = Places(); while (s.MoveNext()) yield return null; }
@@ -293,7 +298,7 @@ namespace ChessFight.PawnRush.Editor
                         detail += "; hips " + Hips.ToString("F2") + ", phase " + claw.State.Phase + ", colliders in its stretch " + all.Length + ", of the pawn " + all.Count(x => x.GetComponentInParent<ICharacterDriver>() != null)
                                   + ", authority " + ObstacleClock.Authority + ", " + string.Join(" ", all.GroupBy(x => x.name).OrderByDescending(g => g.Count()).Take(5).Select(g => g.Key + "x" + g.Count()));
                     }
-                    Check("claw: " + c.name + at, judged && got == c.caught && shadowOff < .12f && (!got || highest > 4f && west < -27.5f && low < -2f), detail);
+                    Check("claw: " + c.name + at, judged && got == c.caught && shadowOff < .12f && (!got || highest > (float)R.HighY - T.ClawHang - .5f && west < -27.5f && low < -2f), detail);
                 }
             }
             ObstacleClock.UseOnlineSize(false);

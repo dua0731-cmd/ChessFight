@@ -58,6 +58,11 @@ namespace ChessFight.RagdollLab
         public bool JyGiantNow => PlanSkill == PawnRushSkillIds.Giant && planPhase == PlanPhase.Active;
         /// <summary>A strongman now (heavy and slow).</summary>
         public bool JyStrongNow => PlanSkill == PawnRushSkillIds.Strongman && planPhase == PlanPhase.Active;
+        /// <summary>R1208 (the user, 12-27): a strongman stays one through a fall. First its own dive ("룩 힘세지기를 한 후 좌클릭을
+        /// 누르거나 점프를하면 풀리는 문제가 있어": the left click with empty hands is the plain dive, limp as a fall is, and cut it
+        /// short in RunSlots), then any ("힘세기지 적에도 다이빙이나 이런걸로 맞았을 때 풀리지 않게 해줘"): it goes down as ever and
+        /// lets go of the one it holds (JyHoldStep), its time runs on, and it gets up as strong. The water still ends it.</summary>
+        bool KeepsThroughFall4 => PlanSkill == PawnRushSkillIds.Strongman;
         /// <summary>The enemy a strongman holds over its head (its PlanTarget while the hold note is up), or null. For the screens
         /// (the rules go by jyHeld). R1138: nobody while 멈춤 has the rook - its hands carry no one then, the one it held fell at
         /// once, and the note goes only at the thaw (JyHoldStep): that one was drawn lying and kicking as it walked away.</summary>
@@ -181,7 +186,7 @@ namespace ChessFight.RagdollLab
                     break;
                 case PlanPhase.Windup:
                     planTime += dt;
-                    HoldStill(0.05f);
+                    if (State == PawnState.Active) HoldStill(0.05f);   // (R1208: not one a blow has just sent flying)
                     if (planTime < s.jyStrongPrep) break;
                     planPhase = PlanPhase.Active;
                     planTime = 0f;
@@ -194,13 +199,14 @@ namespace ChessFight.RagdollLab
                     if (jyHeld != null) JyHoldStep(s, dt);
                     // (R1034 §4-6: flat or bound, its hands lift nobody. R1138: nor lifted itself ("들린 적은 버둥거리기만 한다"): two
                     // strongmen running at each other lifted one another in the same step, each then drawn up over the other's head.)
-                    else if (jyGrabKey && !HoldBreaks4 && CarriedBy4 == null)
+                    else if (jyGrabKey && !HoldBreaks4 && CarriedBy4 == null && State == PawnState.Active)   // (R1208: not lying down)
                     {
                         var o = JyLiftable(s);
                         if (o != null)
                         {
                             jyHeld = o;
                             jyHeldFor = 0f;
+                            if (jyUnignore == o) jyUnignore = null;   // (R1208: held again, it passes through until let go)
                             o.LiftedFree4();   // R1034 (skill priority §4-3): a rope round it lets go, a tie or a bind comes off
                             IgnorePiece(o, true);   // (held over its head: the two pass through each other)
                             planTarget = o;
@@ -284,8 +290,9 @@ namespace ChessFight.RagdollLab
             var o = jyHeld;
             // (R1034, skill priority §4-3: frozen in the hands, it stays where it is frozen - 멈춤 is over 들림; B6: a respawn's
             // guard lets go of it at once, as the water does. §4-6: the rook flat or bound lets go; the rook frozen held it
-            // no longer meanwhile - its flight lapsed and it fell - so at the thaw it is not snatched back.)
-            if (o == null || o.SkillUntargetable || o.Floating || o.Frozen4 || HoldBreaks4 || (jyHeldFor > 0f && !o.flight))
+            // no longer meanwhile - its flight lapsed and it fell - so at the thaw it is not snatched back. R1208: the rook
+            // floored lets go too, from the step after the blow: a throw of the same moment still goes, StruckThisStep4.)
+            if (o == null || (State == PawnState.Ragdoll && !StruckThisStep4) || o.SkillUntargetable || o.Floating || o.Frozen4 || HoldBreaks4 || (jyHeldFor > 0f && !o.flight))
             {
                 JyDropHeld(false);
                 return;
@@ -312,7 +319,7 @@ namespace ChessFight.RagdollLab
                 jyThrownFor = 0f;
                 jyThrownHit.Clear();
                 jyHeld = null;
-                jyUnignore = o;   // (touching again once it is clear of the head)
+                JyPassLeft(o);   // (touching again once it is clear of the head)
                 planNote = (byte)(planNote & ~JyHoldNote);
                 return;
             }
@@ -326,14 +333,26 @@ namespace ChessFight.RagdollLab
             planNote = (byte)(planNote & ~JyHoldNote);
             if (o == null) return;
             o.EndFlight(Vector3.down * 1f);
-            jyUnignore = o;
+            JyPassLeft(o);
             if (slipped) Fx(SkillFxKind.JyStrong, o, o.Chest, FlatDir(facing), 4);
+        }
+
+        /// <summary>One just out of the hands: the two pass through each other until it is clear (JyThrownStep). R1208: one let
+        /// go before it, still near, touches again now - only the last one was kept, and the other passed for good.</summary>
+        void JyPassLeft(RagdollPawn o)
+        {
+            if (jyUnignore != null && jyUnignore != o) IgnorePiece(jyUnignore, false);
+            jyUnignore = o;
+            jyUnignoreFor = 0f;
         }
 
         /// <summary>A thrown enemy for a second: whoever it flies into goes down too.</summary>
         void JyThrownStep(float dt)
         {
-            if (jyUnignore != null && (jyUnignore.bodies[0].position - bodies[0].position).magnitude > 1.6f)
+            // (R1208: the 3 s run while it is strong too - it falls and lets go, and stays strong beside the one it dropped.)
+            // (After them the two need only not lie in each other: touching again inside one another throws both.)
+            if (jyUnignore != null) jyUnignoreFor += dt;
+            if (jyUnignore != null && (jyUnignore.bodies[0].position - bodies[0].position).magnitude > (jyUnignoreFor >= 3f ? 0.9f : 1.6f))
             {
                 IgnorePiece(jyUnignore, false);
                 jyUnignore = null;
@@ -684,16 +703,11 @@ namespace ChessFight.RagdollLab
             // (2026-11-27: no bump off a standing wall any more - an enemy may climb over it; it bounces only as it rises.)
             // R1034 (skill priority B5): one let go when the strongman was cut short, or still on the rook when it ended,
             // touches the rook again once clear of it - or after 3 s, not passing through it for good.
-            if (jyUnignore == null || PlanSkill == PawnRushSkillIds.Strongman)
-            {
-                jyUnignoreFor = 0f;
-                return;
-            }
+            if (jyUnignore == null || PlanSkill == PawnRushSkillIds.Strongman) return;   // (strong: JyThrownStep sees to it)
             jyUnignoreFor += dt;
             if (jyUnignoreFor < 3f && (jyUnignore.bodies[0].position - bodies[0].position).magnitude <= 1.6f) return;
             IgnorePiece(jyUnignore, false);
             jyUnignore = null;
-            jyUnignoreFor = 0f;
         }
 
         /// <summary>R1034 (skill priority B4, B5, B7; EndPlanSkill, first): a skill of the user's rook or pawn cut short -

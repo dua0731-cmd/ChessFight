@@ -1,5 +1,5 @@
 ﻿# R753: pictures of the course's translated 3D words (SignTextCapture.RunPlayBatch) on the project copy, so the open
-# Editor is left alone: the royal carriage yard and a mini-game room, each sign from in front, in one language.
+# Editor is left alone: the flag drill yard and a mini-game room, each sign from in front, in one language.
 #   ./Tools/Run-SignTextCapture.ps1 -Language zh-Hans      (en, ko, any column of the string table)
 # Results: <copy>/Logs/SignText/<language> (report.txt, pictures).
 param([string]$Language = 'zh-Hans')

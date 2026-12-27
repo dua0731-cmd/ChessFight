@@ -36,6 +36,138 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 ## 0. 최근 기록 (최근 열 개 안팎)
 
+> **R1121 · 2026-12-28(새벽) · 1-7 왕실 동물원 벽 코끼리: 그물을 굵은 로프 5가닥으로, 빨간 상자를 안장 천으로 (그림만, main에 넣음(12-28), 사용자 Unity 확인 전):** 사용자(사진과 함께) "이 부분 굵은 로프 줄로 5가닥으로 해서 로프 줄로 바꿔주고 블록아웃으로 된 부분 코끼리랑 자연스럽게 이어지도록 해줘".
+> - **로프:** 격자 그물을 없애고 지름 16 cm의 꼬인 로프 다섯 가닥을 안장 앞 나무 막대에 매듭으로 걸었다. 가로줄은 없다. 잡는 면과 오르는 법은 그대로다.
+> - **안장:** 회색 상자 그대로이던 빨간 네모를 코끼리 몸에 맞춰 흘러내리는 누빈 벨벳 천으로 덮었다(`rm_z2_saddle.py`, 새 재질 `RM_Saddle`). 밟는 윗면은 가만히 있고, 옆구리 자락만 코끼리와 함께 움직인다(`RoyalMenagerieDressing.WallSaddle.cs`).
+> - **귀:** 귀를 뒤로 젖히면 안장 모서리가 귀를 뚫고 나왔다. 귀가 천 앞에서 멈추게 하고, 이 코끼리만 고개를 덜 돌리게 했다(`WallLook` .3). 이 때문에 `RM_A_Elephant.fbx`의 Read/Write를 켰다. 끄면 귀가 다시 뚫린다(Play 검사 P27b는 에디터에서만 돈다).
+> - 카펫 띠의 앞 끝이 안장 밖에 50 cm 떠 있던 것도 안장 위에서 시작하게 했다.
+> - 판정 · 콜라이더 · 온라인 바이트 · 프로토콜은 그대로다.
+> - 점검(AI 자동, 이 PC, 공용 사본, 사용자 확인 아님, 두 PC 아님): 동물원 편집 검사 132개, Play 66개 모두 통과. 겹쳐 깜빡이는 면 0곳. 90초 동안 귀가 천을 뚫은 순간 0. 볼 것은 [VALIDATION R1121](Docs/Network/VALIDATION.md).
+
+> **R1121 · 2026-12-28(새벽) · 1-7 왕실 동물원: 게와 돌이 벽 밖으로 나오던 것 · 새 건초 창고 · 남은 회색 상자 (모델 · 게 자리 0.5 m, main에 넣음(12-28), 사용자 Unity 확인 전):** 사용자(사진 셋과 함께) "게랑 돌이 튀어나오는 것. 2번 째 사진 부분 모델링 다시 해서 우리 게임의 분위기에 맞게 해주고 그래픽도 업그레이드 시킬 것 3. 3번 째 사진 블록 아웃 된 부분 지울 것".
+> - **게와 돌:** 모래톱보다 게 줄이 길어서 안쪽 끝이 벽 밖 허공에 떠 있었다. 그 자리에 모래톱을 떠받치는 둥근 망루를 짓고, 돌무더기는 뒤 바위와 지붕 바위로 된 굴로 바꿨다(`rm_crab_den.py`). 앞이 트여서 게가 돌에 박히지 않는다. 게 줄 전체를 0.5 m 안으로 옮겼고, 간격과 시간은 그대로다(`RoyalMenagerieTimes` `CrabR0` · `RockIn` · `RockOut`).
+> - **건초 창고:** 노란 덩어리를 대리석 아치 회랑으로 새로 지었다(`rm_hay_store.py`). 아치 안에 건초 더미가 쌓여 있고, 옥상은 체스판 바닥과 난간 · 화분이다. 전용 재질 `RM_Straw`.
+> - **지운 것:** 모델 없이 상자로 남아 있던 낙타와, 같은 상태이던 코모도. 두 우리의 창살은 그대로다.
+> - **온라인:** 게 자리가 바뀌어 모든 PC가 같은 새 빌드여야 한다. 바이트는 그대로이고, 아직 배포 전인 v119에 함께 실린다.
+> - 점검(AI 자동, 이 PC, 사용자 확인 아님): 동물원 편집 검사 132개, Play 65개, 온라인 시계 64개, 게 모래 효과 5개 모두 통과. 잡힌 폰을 내려놓는 768가지가 모두 모래 위. 게 넷을 100번 살펴 바위에 박힌 곳 0, 망루 난간과 새장 살 밖으로 나간 곳 0. 겹쳐 깜빡이는 면 0곳. 새 창고가 화면에 있을 때 드는 시간은 이 PC 에디터에서 약 3 ms(1600 x 900). 볼 것은 [VALIDATION R1121](Docs/Network/VALIDATION.md).
+
+> **R1114 ③ · 2026-12-28(새벽) · 소드 파이트 모아 베기: 놓은 뒤의 이펙트가 자연스럽게 사라지게 (그림만, 🔒 규칙 · 판정 · 온라인 바이트 그대로, main에 넣음(12-28), 사용자 Unity 확인 전):** 사용자 "모아서 베기 끝 vfx 자연스럽게 해줘".
+> - 어색하던 곳: 칼이 쓸고 간 빛 띠의 양 끝이 직선으로 잘리고 마디가 각져 보임, 킹의 띠가 칼 중간에 걸림(그려진 칼이 아니라 물리 몸을 따라감), 불꽃이 바늘 다발처럼 나란히 날아감, 놓는 순간 칼날의 색이 한 번에 꺼짐, 비숍의 바닥 빛이 하얀 테두리를 두른 검은 ㄱ자로 1초쯤 남음.
+> - 이제 띠는 그려진 칼끝을 따라 매끈한 곡선으로 그리고, 양 끝이 뾰족하게 모이며, 오래된 쪽부터 결이 풀려 사라진다(`SwordChargeLook.Sweep`, 셰이더 `VFX_TrailAdd`의 새 값 `_Wisp`. 0이면 전과 같음). 칼이 느려지거나 되돌아가면 띠도 거기서 끝난다.
+> - 불꽃은 칼이 지나간 길을 따라 하나씩 흩어진다(`SwordChargeLook.Shed`). 칼날의 색은 베는 동안 남아 있다가 0.45초에 걸쳐 식는다. 맞아서 끊긴 모으기만 0.12초에 꺼진다.
+> - 바닥 자국은 그어진 순서대로 식고(`Furrow`), 균열의 빛은 가늘고 약하게, 돌 조각과 불씨는 작게 했다. 퀸의 초승달은 사라지면서 조금 더 흘러간다.
+> - 띠는 `SwordFightPawn.ChargedSweepFrame`이 `SwordSlashTrail`의 LateUpdate 첫 줄에서 그린다. 칼이 그 프레임 자리에 놓인 뒤라야 띠가 칼에 붙는다. 볼 것은 [VALIDATION R1114 ③](Docs/Network/VALIDATION.md).
+
+> **R1114 ② · 2026-12-27(밤) · 소드 파이트 모아 베기: 칼 옆의 빛 막대를 없애고 칼날 자체에 색이 차오르게 (그림만, 🔒 규칙 · 판정 · 온라인 바이트 그대로, main에 넣음(12-28), 사용자 Unity 미확인):** 사용자 "소드파이트 모아서 베기를 할 때 칼이 색이 차야하는데 칼 주변에 막대같이 vfx가 생겨나 이 부분 수정해줘".
+> - 원인: 손잡이에서 칼끝 쪽으로 곧은 빛 띠(폭 14 ~ 20 cm)를 칼 위에 따로 그렸다. 칼날보다 넓고, 킹 칼은 1.34 m인데 띠는 0.88 m에서 끊겼다.
+> - 이제 칼 모델의 메시를 새 셰이더 `VFX_BladeFill`로 한 번 더 그린다(`SwordChargeLook.BladeFill`). 색은 가드 위에서 시작해 1단에 절반, 2단에 칼끝까지 찬다. 스킨 칼도 자기 모양대로 차고, 칼날이 시작하는 높이는 `SwordSkins.BladeStart`에 칼마다 재어 두었다.
+> - 단계가 오를 때의 반짝임과 불꽃도 그려진 칼의 진짜 칼끝(`DrawnTip`)에서 난다. 전에는 킹 칼의 중간에서 났다.
+> - **색과 질감을 다시(같은 날 밤):** 사용자(첫 판을 보고) "뭔가 색이 마음에 안드는데 각 기물 전용 색으로 해서 좀 더 멋있게 차오르게 해봐 지금 텍스쳐는 그냥 색만 입혀보이는 느낌이라", "스킬 고유색으로 해줘야지". 색은 F · E 스킬과 카드가 읽는 고유색 표(`SwordFightSkillFx.CardColors`)에서 바로 가져온다: 킹 깊은 금, 퀸 밝은 금, 룩 베이지, 비숍 은. 나이트만 스킬 이펙트의 진한 호박색(R213). 놓을 때의 베기 이펙트도 같은 색이다(`PieceLight`). 에메랄드 · 보라 · 하늘의 옛 디자인 A 색이 아니다.
+> - 셰이더는 단색을 덮는 대신 칼을 어두운 금속으로 바꾸고 그 속에 빛을 흘린다: 칼 자신의 그림 · 새김(`_BaseMap` · `_BumpMap`)이 달아오르고, 빛줄기가 칼끝으로 흐르고, 차오르는 끝은 불꽃처럼 일렁이고, 다 차면 빛 물결이 칼끝으로 달린다. 비숍 칼의 시작 높이는 가드 장식 위로 올렸다. 볼 것은 [VALIDATION R1114 ②](Docs/Network/VALIDATION.md).
+
+> **R1121 · 2026-12-27(밤) · 1-7 왕실 동물원: 맵 전용 조명 (빛과 색만, 판정 · 시간 · 온라인 바이트 · 프로토콜 그대로, main에 넣음(12-28), 사용자 Unity 확인 전):** 사용자 "동물원 전용 조명 세팅해줘".
+> - 컨셉(놀이하는 먹이 주는 날)의 맑은 한낮에 맞췄다. 해의 방향과 세기는 다른 맵과 같고, 파랗던 그늘은 연한 장밋빛 보라로, 까맣던 나무 칸의 그늘은 결이 보이게, 색은 조금 차분하게 했다.
+> - **새장 그림자:** 40 m 안에서만 진한 줄로 보이던 살 그림자를, 맵 전체에 부드럽게 깔리는 그림자로 바꿨다(`RM_CageSun.shader`를 해의 쿠키로). 그동안 새장 모델은 그림자를 따로 드리우지 않는다.
+> - 코드와 숫자는 `RoyalMenagerieLighting.cs` 맨 위. 밝기는 `exposure`(.2) · `sky`(2.4), 색은 `saturation`(-18), 새장 그림자는 `cage`(.8). 끄려면 `Enabled`.
+> - AI 자동 점검(이 PC, 공용 사본, 사용자 확인 아님): 조명 검사 모두 통과. 같은 자리 열 곳의 전 · 후 사진에서 화면 밝기 1.03 ~ 1.10배, 하얗게 탄 곳 0 %. 카메라가 우리 밖으로 나가면 해와 하늘빛이 원래대로 돌아가고 들어오면 다시 걸림. 동물원의 원래 검사도 편집 131개 · Play 64개 모두 통과. 이 PC(1600 × 900)에서 한 프레임에 0.8 ~ 0.9 ms 더 든다(다른 작업과 함께 잰 값). 볼 것은 [VALIDATION R1121 조명](Docs/Network/VALIDATION.md), 만든 법은 [`PLAN.md` 마지막 절](ArtSource/PawnRush/RoyalMenagerieModels/PLAN.md). 이 맵의 남은 제작은 소리.
+
+> **R1211 · 2026-12-27(밤) · 스킬의 바닥 표시가 카펫 · 덧댄 바닥에 가려 안 보이던 것을 고침 (그림만, 판정 · 온라인 바이트 · 프로토콜 그대로, main에 넣음(12-28), 사용자 Unity 확인 전):** 사용자(빨간 카펫 위에 선 폰의 사진과 함께): "스킬을 쓸 때 카펫이나 뭔가 구조물이 있으면 안보이는 현상이 있어 모든 스킬과 모든 맵을 조사해서 스킬이 바닥 구조물에 들어가지 않게 해줘".
+> - **원인:** 스킬 표시는 폰이 밟는 충돌체 바닥에서 1.5 ~ 10 cm 위에 그린다. 그런데 맵의 카펫 · 체스판 · 덧댄 포장 · 모래 · 볏짚은 충돌체 없는 그림으로 그보다 높이(보통 2 ~ 8 cm, 옷방의 왕의 망토는 20 cm까지) 덮여 있어 표시가 그 밑에 깔렸다. 38개 맵 모두에 그런 바닥이 있고, 그중 34개 맵에는 표시가 절반도 안 보이는 자리가 있었다. 동물원의 체스판에서는 거의 다 사라져 있었다.
+> - **고침:** 맵마다 높이를 적지 않고 표시의 셰이더에서 고쳤다(`Resources/PawnRushSkillFx/SkillFloor.cginc`). 바닥에 눕는 표시는 눈 쪽으로 20 cm 앞당겨 견주고, 그 앞을 가린 것이 표시와 나란히 누운 면(카펫)일 때만 그린다. 폰의 신발 · 치마, 상자, 벽은 전처럼 표시를 가린다. 자리와 크기, 판정은 그대로다. 앞으로 만들 맵의 카펫에도 따로 손댈 것 없이 듣는다. 소드 파이트도 이 셰이더를 함께 쓰지만 그 판에는 카펫이 없어 보이는 것은 그대로다(규칙도 그대로).
+> - 성수 웅덩이 · 편자 · 구덩이처럼 속이 찬 납작한 물건은 `SkillInkKit.Prop.onFloor = true`일 때만 이렇게 그린다. 새 바닥 표시를 만드는 법은 [EFFECTS R1211](Docs/Skills/EFFECTS.md).
+> - 점검(AI 자동, 사용자 확인 아님): `Tools/Run-SkillFloors.ps1`(새 도구). ① 스킬트리의 스킬 56개를 맨바닥과 5 cm 카펫 위에서 고치기 전과 후로 찍어 견줌: 카펫에 묻히던 표시가 모두 돌아왔고(흙더미 · 탑처럼 솟은 물건의 밑동만 카펫 두께만큼 잠김), 맨바닥 그림은 많아야 화면의 0.04 %만 다름. ② 38개 맵에서 덮인 자리마다 표시를 놓아 봄: 맵 평균으로 전에는 49 % 보이던 것이 이제 98 % 보임. 남은 곳은 폰이 설 수 없는 얼음 연못의 바깥 눈 비탈, 둥근 통의 옆면(마차뜰 승강기 바퀴 45 %, 시계탑 감는 통 76 %), 결이 거친 볏짚(75 %)과 기와(78 ~ 88 %). ③ 소드 파이트의 스킬 장면 28개도 전후로 찍어 견줌: 많아야 47픽셀(화면의 0.01 %)만 다름. ④ 전체 컴파일과 Core · 모의 세션 시험 433개 통과. 빌드에서는 아직 보지 않았다. 볼 것은 [VALIDATION R1211](Docs/Network/VALIDATION.md).
+
+> **R1210 · 2026-12-27(밤) · 정문 쇠살문 누각: 막대를 잡고 돌 때 몸이 비틀리던 것을 고침 (코드, 온라인 바이트 · 프로토콜 그대로, main에 넣음(12-28), 사용자 Unity 확인 전):** 사용자(막대 옆에서 몸이 꺾인 폰의 사진과 함께): "정문 쇠사슬 누각에서 막대를 돌리면 몸이 엄청 비틀어져 이걸 고쳐줘".
+> - **원인:** 손은 막대에 고정돼 함께 도는데, 무언가를 잡은 동안에는 몸이 보는 방향이 바뀌지 않아서(`RagdollPawn.Locomotion`) 막대가 돈 만큼 몸이 꼬였다. 잡지 않고 몸으로 밀 때는 원래 멀쩡했다.
+> - **고침:** 손으로 돌리는 장치에 표시(`Gameplay/Course/TurnsHolder.cs`)를 달고, 그것을 잡은 폰은 장치와 같은 각도로 함께 돈다(`RagdollPawn.TurningHold.cs`). 표시는 `MgCapstan.Start`가 캡스턴 막대에만 단다(프리팹은 그대로). 막대가 도는 속도와 규칙은 바꾸지 않았다. 손으로 돌리는 다른 장치(초상화 회랑의 회전문, 얼음 연못의 회전 틀)는 건드리지 않았고 재 보지도 않았다.
+> - 온라인: 방장이 자세를 계산해 보내므로 방장의 빌드에 이 고침이 있으면 모두에게 고쳐 보인다.
+> - 점검(AI 자동, 사용자 확인 아님): Unity 사본 Play에서 양 팀 막대를 9초씩 고치기 전과 후로 돌려 잼. 몸이 막대보다 뒤처진 각도의 최대가 180도에서 16도(백) · 11도(흑)로, 상체 꺾임의 최대가 37 · 40도에서 10 · 9도로 줄고, 막대를 잡고 가만히 서 있으면 막대가 저절로 돌지 않음. 전체 컴파일과 Core · 모의 세션 시험 433개 통과. 볼 것은 [VALIDATION R1210](Docs/Network/VALIDATION.md).
+
+> **R1209 · 2026-12-27(밤) · 1-2 왕실 마차뜰: 공중에 뜬 안내 글을 모두 뺌, 시작 성문은 경기의 "출발!"에 열림 (글 · 성문과 마차의 시작 시각, 프로토콜 v119, main에 넣음(12-28), 사용자 Unity · Steam 확인 전):** 사용자(수로 위에 뜬 "2. 거대 물레방아 …" 글의 사진과 함께): "마차뜰 글 안내 다 지워줘", 이어서 "시작 문의 카운트 다운 숫자도 지우고 우리가 매칭 돌리면 자동으로3 2 1 출발 하잖아 그걸로 하면 되니까 지우고 분류 입고도 지워".
+> - 뺀 것: 번호 안내(1 ~ 4), 크레인 · 승강대 · 매달린 짐 · 물레방아 안내, 최종 성문 위의 "우클릭을 누른 채로 밀기", 입구의 "왕실 마차뜰" 이름, 단독 맵의 "결승". 쉬운 길이 열릴 때 글을 바꾸던 코드(`YardRelief.Retell`)와 번역표의 열한 줄도 뺐다.
+> - 시작 문의 카운트다운 숫자와 컨베이어 문 나무판의 "입고 · 분류"도 뺐다(나무판은 빈 채로 남음). 남긴 것은 바닥 길 안내뿐이다. 작전 회의실의 큰 문도 `PushGate`를 함께 쓰므로 그쪽 글은 그대로다(`Configure`의 `sign`). 장애물 시험장(`CarriageYardObstacleBench`)의 이름표도 그대로다.
+> - **성문 시각:** 전에는 경기의 3, 2, 1이 끝난 뒤에도 성문이 3초 더 닫혀 있었고 문 위의 숫자가 그 3초를 셌다. 이제 구간에서는 `section.StartClock`("출발!")에 성문이 열리기 시작하고(다 열리기까지 2.5초) 마차도 그때 출발한다. 마차뜰이 전보다 3초 일찍 시작한다. 되돌리려면 `RoyalCarriageYard.OnSection`에 `gates.startDelay`를 더한다. 보내는 패킷은 그대로지만 PC마다 문을 스스로 계산하므로 옛 빌드와 섞이지 않게 프로토콜을 v119로 올렸다. **새 빌드끼리만 함께 놀 수 있다.**
+> - 점검(AI 자동, 사용자 확인 아님): 전체 컴파일과 Core · 모의 세션 시험 통과. Unity에서 찍어 보지는 않았다. 볼 것은 [VALIDATION R1209](Docs/Network/VALIDATION.md).
+
+> **R1208 · 2026-12-27 · 폰 러쉬 스킬 둘: 퀸 행차의 카펫이 계단과 경사를 따라 깔림, 룩 힘세지기가 다이빙해도 맞아 넘어져도 안 풀림 (코드 · 문서, 온라인 바이트 · 프로토콜 그대로, main에 넣음(12-28), 사용자 Unity 미확인):** 사용자 "퀸 카펫 스킬은 계단에서 밑에서 계단을 향할 때 위에서 계단을 향할 때 쭉 일짜로 가 이걸 계단 경사 방향 그대로 갔으면 좋겠고 마찬가지로 바닥이 경사로면 그 바닥 경사 결 대로 이어지게 했으면 좋겠어. 그리고 룩 힘세지기를 한 후 좌클릭을 누르거나 점프를하면 풀리는 문제가 있어 수정해줘", 이어서 "점프로는 안풀리고 점프 다이빙 다이빙 할 때야 즉 좌클릭이지". 같은 날 밤 "힘세기지 적에도 다이빙이나 이런걸로 맞았을 때 풀리지 않게 해줘".
+> - **행차:** 바닥 높이를 재는 길 `CarpetPath4`(새 파일)를 하나 만들고 판정 · 그림 · 두루마리 · 경고 화살표가 모두 그것을 쓴다. 계단은 단 모서리를 잇는 경사로 펴지고 경사로는 그 결대로 붙는다. 비스듬히 쏴도 폭을 아홉 줄로 나눠 줄마다 바닥을 따라간다. 높이 0.5 m를 넘는 턱은 전처럼 벽이고(전에는 계단도 벽으로 보고 멈췄다), 1.5 m 넘게 꺼지는 곳은 전처럼 수평으로 건너간다. 평지에서는 전과 같다.
+> - 그래서 **계단 위아래의 적도 카펫에 닿는다**(전에는 카펫이 공중에 뜨거나 단에 막혀 닿지 않았다). 말리는 높이를 카펫이 놓인 높이에서 잰다. 개선판의 되감기도 계단을 따라 오르내린다.
+> - **힘세지기:** 빈손 좌클릭은 다이빙인데, 다이빙도 몸이 풀리는 상태라 '맞아서 넘어짐'으로 셌다(BUGS_FOUND_R1134의 D4). 이제 제 다이빙으로도, 적의 다이빙이나 스킬에 맞아 넘어져도(다이빙 중이나 으랏차 준비 중에 맞은 것도) 안 풀린다(`KeepsThroughFall4`). 넘어지는 것 자체는 그대로고, 그동안에도 15초는 간다. 들고 있던 적은 넘어질 때 놓친다. 물, 부활, 방장이 스킬을 통째로 끊는 궁극기는 전처럼 푼다. 적을 들고 있을 때의 좌클릭은 전처럼 던지기다.
+> - 온라인: 보내는 것이 바뀌지 않았고 판정은 방장이 한다. 카펫의 높이는 PC마다 같은 맵에서 잰다. 옛 v118 빌드가 섞이면 그 화면의 카펫만 수평으로 보인다.
+> - 점검(AI 자동, 사용자 확인 아님): 전체 컴파일, Core · 모의 세션 433개 통과. Unity 사본에서 직접 돌려 봄: 힘세지기는 고치기 전 좌클릭 0.02초 뒤에 풀리던 것이 고친 뒤 땅 · 점프 중 · 세 번 연달아 다이빙해도 15초를 채우고, 다이빙 뒤 들기도 된다. 힘세지기 중 맞아 넘어짐도 Unity 사본에서 봄(밤): 그냥 맞음, 다이빙 중 맞음, 연달아 세 번, 으랏차 준비 중, 적의 진짜 다이빙에 네 번 맞고도 15초를 채우고, 일어나서 들기가 된다. 든 채 넘어지면 바로 놓고, 물에 빠지면 풀린다. 놓은 적과 서로 통과하는 것은 1.6 m 떨어지거나, 3초 뒤 몸이 겹치지 않으면 끝난다. 카펫은 시험용 계단과 경사로 열두 자리(오르막 · 내리막 · 30도 · 60도로 비스듬히 · 난간 옆 · 구덩이 · 벽)를 기본판과 개선판으로 재고 그림도 봄: 20 m를 끝까지 따라가고, 벽 앞에서 멈추고, 계단 위아래의 적이 말린다. 실제 맵과 두 PC에서는 보지 않았다. 볼 것은 [VALIDATION R1208](Docs/Network/VALIDATION.md).
+
+> **R1123 · 2026-12-27(밤) · 2-8 왕실 세공실 바닥: 대계단 현관홀처럼 광낸 대리석 판석으로 (그림만, 판정 · 온라인 바이트 · 프로토콜 그대로, main에 넣음(12-28), 사용자 확인 전):** 사용자 "세공실 바닥을 지금 main에 들어 있는 대계단 현관홀을 참고 해서 업그레이드 시켜줘".
+> - **바뀐 것:** 한 장이 반복되던 회색 줄무늬 타일이 판석마다 결이 다른 밝은 대리석이 됨. 가는 이음매, 네 판석이 만나는 자리의 작은 보석 돌, 바닥 가장자리의 사파이어색 띠와 놋쇠 줄, 시작 단과 체 건너편의 보석 별. 서 있는 것(기둥, 프리즘, 수레)이 바닥에 비친다. 빛줄기는 비치지 않는다(반투명이라 화면에서 따라갈 수 없음).
+> - **코드:** `RoyalJewelWorkshopFloor.cs`, 셰이더 `Resources/RoyalJewelWorkshopFx/Floor/`. 모델 · 콜라이더는 그대로고 재질 칸 `floor`만 바꿔 그린다. 판석 · 띠 · 별의 자리는 그 파일의 표에 있다. **빌더에서 바닥 크기를 바꾸면 이 표도 함께 고친다.** 대리석 그림은 대계단의 `Hall3_Marble` · `Hall3_Waves`를 같이 쓰므로, 그 파일을 지우거나 이름을 바꾸면 전 바닥으로 돌아간다. `JewelFloor.Enabled`를 끄면 전 바닥이다. 낮음 설정에서는 따라가는 반사를 빼고 방 사진만 비친다.
+> - 비용(이 노트북 Iris Xe, 1600 × 900, 한 실행 안에서 전 바닥과 번갈아 잼): 한 프레임이 시작 단 약 2.0 ms, 마당 모퉁이 약 1.7 ms, 프리즘 다락 약 2.3 ms 늘어남. 따라가는 반사를 끄면 0.4 ~ 1.5 ms.
+> - 점검(AI 자동, 사용자 확인 아님): 전체 컴파일, Core · 모의 세션 433개, 세공실 맵 검사(편집) 242개와 Play 검사 14개 통과(Play 오류 0), 전 · 후 사진을 같은 자리에서 견줌. 달리며 볼 때의 떨림은 사진으로 알 수 없어 확인하지 못함. 볼 것은 [VALIDATION R1123](Docs/Network/VALIDATION.md) 14 ~ 17번.
+
+> **R1207 · 2026-12-27 · 2-1 대계단 현관홀: 환풍기 바람을 왕실 금고실의 환풍구 연기로 교체 (그림만, 판정 · 온라인 바이트 · 프로토콜 그대로, main에 넣음(12-28), 사용자 확인 전):** 사용자 "대계단 현관홀 환풍구 vfx가 바람이 잘 안보이는 것 같아 전에 만들어 놓은 게 있는 데 그걸로 교체 해줘".
+> - "전에 만들어 놓은 것"은 금고실 연기(R990)로 읽었다. 옛 바람(줄기 · 소용돌이 · 먼지 R351, 휘어 보이는 공기 R554)은 더 그리지 않는다. 쉴 때 옅은 김, 예고 때 뭉게뭉게, 불 때 길을 가로질러 짙게 뿜는다. 숫자는 `VentWindFx.cs` 맨 위.
+> - 연기를 만드는 코드는 금고실과 함께 쓴다(`RoyalVaultShow.VentSmoke` · `EmitPuff`). 이것을 고치면 두 맵이 함께 바뀐다. `VentWindHaze.shader`와 옛 바람 셰이더는 파일만 남아 있다.
+> - 점검(AI 자동, 사용자 확인 아님): Unity 사본 Play에서 옛 것과 새 것을 같은 자리에서 찍어 비교함, Core · 모의 세션 433개 통과. 볼 것은 [VALIDATION R1207](Docs/Network/VALIDATION.md).
+
+> **R1121 · 2026-12-27(밤) · 1-7 왕실 동물원: 돌을 쌓은 높은 벽, 두껍고 처지는 고기 줄 (그림만, 판정 · 시간 · 온라인 바이트 그대로, main에 넣음(12-28), 사용자 Unity 확인 전):** 사용자 "카펫 위에서 폰 두걸음 쓰면 카펫 위에서 깔려야 되는데 이점 수정해줘" · "고기 달린 줄이 좀 더 자연스럽게 되게 해줬으면 좋겠어 좀 더 두껍고 고기 줄 같은 느낌으로" · "벽 쪽에 중간에 푸른색으로 색칠 해진 부분 지워주고 사진 벽을 좀 더 업그레이드 시켜줘"
+> - **카펫:** 스킬의 바닥 칸은 콜라이더 위 1.5 cm에 놓이는데 카펫 그림의 윗면이 4.35 cm라 밑에 묻혔다. 모든 맵을 함께 고치는 **R1211이 이 카펫도 맡는다**(이 일에서 따로 만든 고침은 겹치지 않게 넣지 않았다).
+> - **벽:** 오랑우탄 단 · 전망대 받침 · 북동 단 · 동쪽 단 · 기린 우리 밑 · 모래톱 단의 민트 띠를 없애고, 매끈한 판이던 벽을 어긋나게 쌓은 큰 대리석으로 다시 지었다(`rm_ashlar.py`, 줄눈 재질 `RM_Joint`). 색과 무늬는 그대로. 가는 줄눈이 멀리서 흰 토막 줄로 부서져, 16 m쯤부터는 줄눈을 옅은 띠로 그린 평평한 벽(`RM_JointSoft`)으로 바뀐다. 돌 틈의 윗면이 하늘을 비춰 푸른 줄로 보이던 것도 없앴다.
+> - **고기 줄:** 7 cm 관이던 줄을 통에 감긴 줄과 같은 13 cm, 진짜로 꼬인 세 가닥으로 바꿨다(`RM_MeatRope.shader`). 통 위에서 앞으로 넘어와 처지고, 당기면 팽팽해져 땅에서 떨어지고, 놓으면 늘어져 살짝 구불거린다(`RoyalMenagerieDressing.Z1Rope.cs`). 고기와 기둥에 묶인 줄도 굵게 했다. 줄에는 판정이 없다. 호랑이의 시간과 길은 그대로.
+> - 점검(AI 자동, 사용자 확인 아님): 동물원 편집 검사 131개, Play 65개(고기 줄 검사 P26b 추가) 모두 통과. 온라인 시계 Play는 첫 판에서 한 줄(P22, 악어가 다리 위의 폰을 무는 것)이 실패하고 다시 돌리니 모두 통과했다. 온라인 시계는 시작 시각이 판마다 달라 악어가 있던 자리도 달라진다. 겹쳐 깜빡이는 면은 10곳 0.03 m²(모두 아래를 보는 면). 벽을 12 · 16 · 24 · 40 · 60 m에서 찍어 보았다.
+> - 볼 것은 [VALIDATION R1121](Docs/Network/VALIDATION.md), 만든 법은 [`PLAN.md` 마지막 절](ArtSource/PawnRush/RoyalMenagerieModels/PLAN.md).
+
+> **R1121 · 2026-12-27(저녁) · 1-7 왕실 동물원: 코끼리 · 악어의 예고를 실사로, 게 모래톱을 모래알로, 동물마다 순간 효과 (그림만, 판정 · 시간 · 온라인 바이트 · 프로토콜 v118 그대로, main에 넣음(12-28), 사용자 Unity 확인 전):** 사용자 "효과 예고 표시부터 해줘" · "게는 걷는 바닥을 입자로 바꿔서 생동감을 표현해줘"
+> - **예고:** 바닥의 납작한 갈색 · 빨간 원판을 없앴다. 코끼리는 발밑의 **코 그림자**가 짙어지며 먼지와 지푸라기가 가운데로 빨려 들고, 악어는 발밑 **널판이 젖어** 틈으로 물이 솟는다. 가장자리는 전과 같은 판정 반지름(`T.GrabR` · `T.CrocGripR`)이다. 사용자 "참고로 길 표지판 글은 안넣을 거야" · "일곱 개 다 빼줘"에 따라 **구간의 표지판 글 아홉 개를 모두 뺐다**(`Look.Sign`). 길은 바닥의 금빛 안내와 카펫으로, 예고는 그림만으로 알린다.
+> - **게 모래톱:** 모래 6 cm를 덮어 게 발 서른두 개와 폰의 발이 자국을 남기고 모래알을 튀긴다(`RoyalMenagerieSand*.cs`). 바닥 콜라이더와 게가 집는 판정은 그대로.
+> - **나머지:** 캥거루가 뛰고 내릴 때와 코끼리 발 · 오랑우탄 손의 먼지, 기린이 뜯는 잎. 밝은 바닥이라 사진에서는 아주 옅게 보인다. 양은 `RoyalMenagerieFx.Amount`(.8) 하나로 낮춘다.
+> - 점검(AI 자동, 사용자 확인 아님): 효과 검사(`Tools/Run-RoyalMenagerieFx.ps1`)는 보통 시계와 온라인 크기 시계에서 모두 통과. 동물원의 원래 검사는 편집 131개 · Play 64개 모두 통과, 온라인 시계 Play는 첫 판에서 한 줄(캥거루 주머니 P14d, 40번 재야 하는데 39번)이 실패하고 같은 코드로 다시 돌린 판은 64개 모두 통과. 모래톱은 이 PC(1600 × 900)에서 한 프레임에 1.5 ~ 4 ms 더 든다(다른 작업과 함께 잰 값).
+> - 볼 것은 [VALIDATION R1121](Docs/Network/VALIDATION.md), 만든 법은 [`PLAN.md` 마지막 절](ArtSource/PawnRush/RoyalMenagerieModels/PLAN.md). 이 맵의 남은 제작은 소리(맵 조명은 같은 날 밤에 들어옴).
+
+> **R1178 ⑦ · 2026-12-27 · 구간 끝의 미니게임 표지판: 떠 있던 기둥을 바닥에 붙임 (그림의 높이만, 판정 · 온라인 바이트 · 프로토콜 그대로, main에 넣음(12-28), 사용자 Unity 확인 전):** 사용자 "미니게임 표지판이 이런식으로 바닥에 떠 있어 바닥과 높이를 맞쳐줘".
+> - 까닭: 미니게임은 바닥보다 0.4 m 높은 팀 단에 놓이는데 간판 높이 3.9 m를 그 단에서 쟀다. 기둥 모델은 아래 바닥에서 3.9 m로 지어져 있어 열 곳 모두 발이 0.4 m 떴다. 이제 `SectionCourtDock.Sign`이 높이를 바닥에서 잰다(`SignHeight`). 간판도 함께 0.4 m 낮아졌다.
+> - 점검(AI 자동, 사용자 확인 아님): 전체 컴파일, 세션 시험 433개 통과. Unity 사본에서 공간 열 곳과 미니게임 열 가지를 한 번씩 지어 발과 바닥의 차이 0 m(`Tools/Run-SectionCourts.ps1 -Signs`, 새로 만듦, 2분쯤). 볼 것은 [VALIDATION R1178 ⑦](Docs/Network/VALIDATION.md).
+
+> **R1206 · 2026-12-27 · 소드 파이트 "장외!" 사선 띠가 경기를 덜 가리게 (화면 그림만, 규칙 · 판정 · 온라인 바이트 그대로, main에 넣음(12-28), 사용자 Unity 미확인):** 사용자 "모양은 그대로 두고 색을 좀 조정해서 퀄리티 있게 해줘 방해가 좀 안되게", "근데 저 UI 상자가 별로 였어".
+> - 띠가 길이 전체에 거의 까맣게(불투명도 90 %) 깔려 뒤의 싸움을 가렸다. 이제 호박빛 갈색 유리이고 글자 뒤만 64 %, 양옆은 20 %다. 자리 · 크기 · 기울기 · 나오는 시간은 그대로다.
+> - "백팀 +1" 둘레의 상자를 없앴다. 글자와 킹 아이콘은 남는다(뺐다가 사용자 말로 되돌림). 글자는 11 → 13.
+> - 같은 띠를 쓰는 다른 큰 글자(빼앗음! · 반격! · 승리 등)도 함께 바뀐다. 코드 `SwordFightMatch.Glass.cs`의 `BandStamp`. 볼 것은 [VALIDATION R1206](Docs/Network/VALIDATION.md).
+
+> **R1205 · 2026-12-27 · 2-4 대연회장: 초콜릿 분수를 오르는 소리를 전용으로 (소리만, 판정 · 온라인 바이트 · 프로토콜 그대로, main에 넣음(12-28), 사용자가 들어 보기 전):** 사용자 "대연회장 초콜릿 분수 오를 때 사운드가 일반 공용 사운드야 초콜릿 오르는 사운드로 전용 사운드로 만들어줘".
+> - 분수의 그릇과 세 단을 오르면 돌벽 톡톡 소리 대신 끈적한 찔꺽 소리 `BhChocoClimb`이 난다. 다른 맵의 사다리 · 건초처럼 `CourseSurfaceSound.climb`을 쓰고, 붙이는 곳은 `GrandBanquetHallSound`다. 분수 밖의 벽은 그대로다.
+> - ElevenLabs 테이크 열여섯 개 가운데 둘(14 + 13)을 겹쳤다. AI가 숫자로만 골랐다. 바꾸려면 `ArtSource/PawnRush/BanquetHall/Sound/bake_choco_climb.py`의 `MIX`에 번호를 적고 다시 굽는다(테이크 mp3는 이 PC의 `Sound/raw/`에만 있음).
+> - 점검(AI 자동, 귀로 들은 것 아님): 전체 컴파일, Core · 모의 세션 433개 통과. Unity 사본 Play에서 그릇과 세 단의 네 면, 열여섯 자리 모두 새 소리가 골라짐(대연회장 점검에 더한 P30). 같은 점검의 실패 셋(P26 · P28 · P29, 쉬운 길)은 12-25에도 같던 것이다. 들어 볼 것은 [VALIDATION R1205](Docs/Network/VALIDATION.md).
+
+> **R1120 · 2026-12-27 · 1-6 왕실 얼음 연못 소리: 목록 93가지 모두, 1번 썰매 언덕 ~ 7번 탑과 공간음 (소리만, 판정 · 온라인 바이트 그대로, main에 넣음(12-28), 사용자가 들어 보기 전):** 사용자 "왕실 얼금 연못 사운드 필요한 곳 전체 찾아줘 바닥부터 아주 세밀한 곳까지" · "작업 방법은 세공실 처럼 1번 2번 이런식으로 작업 한다 시작해" · "2번 얼음 톱 진행해" · "나머지 사운드도 전체 넣어줘".
+> - 소리가 필요한 곳 93가지를 [소리 목록](Docs/PawnRush/PAWN_RUSH_ROYAL_ICE_POND_SFX.md)에 적었고, **모두 만들어 넣었다. 다음은 사용자가 듣고 고를 차례**(테이크를 바꾸려면 `Sound/picks.json`에 번호를 적고 `bake.py`를 돌린 뒤 `vol`을 `RoyalIcePondSound.cs`에 옮긴다).
+> - **1번에 들어간 것:** 연못 전체에서 들리는 범위(`HeardIn`), 바닥 소리(눈 낀 돌 · 나무 · 눈 깔린 활강로 · 두꺼운 얼음, 맵 전체의 같은 바닥에 함께), 활강로를 내려갈 때 눈 가르는 소리 · 끝에서 눈 뿌리는 소리 · 뒤따라 흘러내리는 눈. 코드 `RoyalIcePondSound*.cs`, 파일 `Resources/RoyalIcePondSfx/`, 프롬프트와 고른 번호 `ArtSource/PawnRush/RoyalIcePondModels/Sound/prompts.md`.
+> - **2번 ~ 7번과 공간음:** 장치의 때는 모두 `RoyalIcePondTimes`의 시계를 읽는다. 방장만 아는 네 순간(톱 수레 · 처마 눈 · 물결 · 눈사태에 맞음)은 `CourseHitSound` 130 ~ 133번으로 보낸다. 손잡이에 매달린 것은 보내지 않고 PC마다 폰의 움직임을 보고 안다.
+> - **그 맵 밖의 코드에 더한 것 셋(쓰지 않는 맵은 그대로):** `GardenSplashPool.Splashed`(물에 빠진 순간을 PC마다 알림), `CourseSurfaceSound.now`(때에 따라 바뀌는 바닥. 다리가 얼음 ↔ 모래로 바뀜), `CourseSurfaceSound.flopGain`(몸이 엎어져 닿을 때 재질 착지음의 크기. 얼음 연못은 0이라 다이빙하면 공용 '털썩'만 남, 사용자 12-27).
+> - 점검(AI 자동, 귀로 들은 것 아님): Unity 사본에서 `Tools/Run-RoyalIcePondEffects.ps1 -Sounds` 모두 통과. 테이크는 숫자로만 골랐다. 들어 볼 것은 [VALIDATION R1120](Docs/Network/VALIDATION.md).
+> - **그림도 둘 바꿈(판정 그대로):** 길 안내 글 아홉 개를 모두 뺐고(사용자 "길 안내 글 다 지워"), 뒤판과 같은 나무색이라 안 보이던 탑 격자를 분홍 · 크림 줄무늬로 바꿨다(사용자 "계단 재질을 구별되게 해줘", `RoyalIcePondDressing.Ladder.cs`). 사본 사진으로 AI가 봄, 사용자 확인 전.
+> - 얼음판의 '미끌미끌' 소리는 넣지 않는다(사용자 12-20).
+
+> **R1123 · 2026-12-27(밤) · 2-8 왕실 세공실: 집게 길에서 카메라가 당겨지던 것 고침 · 집게를 내림 · 길 표지판 글 없앰 (온라인 바이트 그대로, main에 넣음(12-28), 사용자 확인 전):** 사용자(사진 셋) "길 표지판 글 지워주고 첫번 째 사진 구간에 카메라가 당겨지는 점 집게 구조물을 약간만 더 내려줘 지금 플레이어가 집게 구조물을 잘 못볼 거 같아".
+> - **카메라:** 집게 길은 폭 2 m인데 옆의 원석 칸이 카메라에는 2.5 m 높이의 꽉 찬 벽이라, 시점을 왼쪽으로 조금만 돌려도 폰 1 m 앞까지 당겨졌다. 이제 칸 위로 지나간다(`CameraSeeThrough`). 카메라가 대리석 · 모래 · 보석 무더기 속에 들어가지 않게 하는 것은 `RoyalJewelWorkshopBinView.cs`다. **폰이 부딪히는 벽은 그대로다.** 칸 모양(`jw_bins.py`의 `BAYS`)을 바꾸면 그 파일의 표도 함께 고친다.
+> - **집게:** 받침 · 레일 · 다리 1 m(`ClawRailY` 8.5 → 7.5), 매달린 집게 1.5 m(`JewelClawRules.HighY` 6 → 4.5), 겨눌 때 1.2 m(`AimY` 4.6 → 3.4). 박자와 잡는 범위는 그대로. 모델은 옛 높이로 만들어져 있어 `Dressing.LowerCrane`이 내린다.
+> - **표지판 글:** 세공실의 열한 개를 모두 없앴다. 바닥의 금 화살표는 남아 있다. 소리 목록의 번호는 구간 순서로 그대로 쓴다.
+> - 점검(AI 자동, 사용자 확인 아님, 두 PC 아님): 전체 컴파일 · Core 시험 433개 · 집게 10가지 · 집게 길 카메라 전후 재기 · 맵 검사 242개와 Play 14개 · 온라인 검사(한 PC에서 방장과 참가자 흉내) 50개 모두 통과. 온라인 검사에서 흔들 체의 착지 · 내림 소리는 이번에 나지 않아 견주지 못했다. 같은 날 밤의 새 바닥과 함께 든 main 폴더로도 집게 · 카메라 검사와 맵 Play 검사 모두 통과. 볼 것은 [VALIDATION R1123](Docs/Network/VALIDATION.md) 18 ~ 20번.
+
+> **R1123 · 2026-12-27(저녁) · 2-8 왕실 세공실: 이미 탄 빛은 다시 안 탐 · 빛 타는 화면 · 물소리 줄임 (온라인으로 더 보내는 것 없음, 프로토콜 그대로, main에 넣음(12-28), 사용자 확인 전):** 사용자 "수돗물 사운드가 약간 크고 빛을 탈 때 플레이어 화면에도 빛을 타는 것 같은 화면이 나오게 해줘" · "이미 탄 빛은 안타게 해줘".
+> - **이미 탄 빛:** 끝까지 데려다준 빛은 그 사람을 그 판에서 다시 태우지 않는다(`LightRides.Used`, 방장이 판정). 도중에 떨어졌거나 그 앞 체크포인트를 찍기 전이면 다시 탄다. 되돌아간 사람은 빛 앞 물로 뛰어들면 가장 앞선 체크포인트에서 다시 시작한다. **2-8의 체크포인트 번호를 바꾸면 `RoyalJewelWorkshopBuilder.PastLight`도 함께 고친다.**
+> - **화면:** `RoyalJewelWorkshopRideView.cs`와 `Resources/RoyalJewelWorkshopFx/JewelRide.shader`. 내 카메라가 따라가는 폰이 탈 때만 나온다. 물소리는 숫돌이 물을 끌어올리는 소리와 물통 물살을 줄였다.
+> - 자세한 규칙과 점검은 [설계서 맨 아래 절](Docs/PawnRush/PAWN_RUSH_ROYAL_JEWEL_WORKSHOP_DESIGN_v0.1.md), 볼 것은 [VALIDATION R1123](Docs/Network/VALIDATION.md) 10 ~ 13번.
+
+> **R1123 · 2026-12-27 · 2-8 왕실 세공실 소리: 빛 타는 소리가 끊기던 것을 고치고, 3 ~ 7번 표지와 공간음을 모두 넣음 (소리만, 판정 · 온라인 바이트 · 프로토콜 v117 그대로, main에 넣음(12-28), 사용자가 들어 보기 전):** 사용자 "세공실 사운드 부터 하자 빛 타는 사운드가 처음만 슝 나고 안나 탈 때 계속 나야 하는데 자연스럽게 나머지 번호 작업하자" · "5번 숫돌 줄 사운드가 안들려".
+> - **끊기던 까닭 둘:** ① 소리는 구간 상자(`Beats`) 안에서만 들리는데 빛이 지나는 다락 사이 허공에는 상자가 없어, 빛 3 뒤쪽에서는 세공실 소리가 통째로 꺼졌다. ② 반복음이 처음의 '슝'보다 10 dB쯤 작았다. 이제 홀 전체를 들리는 곳으로 따로 두고(`PawnRushSection.HeardIn`, 봇 · 진행 판정이 쓰는 상자는 그대로), 반복음을 키우고 바람 소리를 겹쳤다. **다른 맵도 빛이나 다리처럼 상자 밖 허공을 지나는 곳에서 소리가 사라지면 `HeardIn`을 쓴다.**
+> - **새로 들어간 것:** 톱 수레 · 광내기 팔 · 숫돌 줄 · 프리즘 틀, 바닥 재질 다섯(돌가루 · 젖은 돌 · 숫돌 · 카펫 · 틀), 물에 빠지는 소리 둘, 공간음 아홉. 코드는 `RoyalJewelWorkshopSound.*.cs`와 `RoyalJewelWorkshopAmbience.cs`. 맞는 소리와 빠지는 소리의 번호는 `CourseHitSound` 100 ~ 105. **참가자 PC에서는 `KillVolume.Entered`로 빠지는 소리를 내지 말 것**: 몸이 물에 닿기 전에 옮겨져 하나도 안 났다. 방장이 `CourseHitSound.Hit`로 보낸다(다른 맵의 빠지는 소리는 안 봄).
+> - **소리 거리:** 카메라가 6 ~ 7 m 뒤에 있다. 늘 들려야 하는 반복음은 9 m까지 줄지 않게 하고, 검사는 켜졌는지가 아니라 귀에 닿는 크기를 잰다(숫돌 줄이 이것으로 안 들렸을 자리였다).
+> - 테이크는 AI가 숫자로만 골랐다. 바꾸려면 `Sound/picks.json`에 번호를 적고 다시 굽는다 → [소리 목록](Docs/PawnRush/PAWN_RUSH_ROYAL_JEWEL_WORKSHOP_SFX.md).
+> - 점검(AI 자동, 사용자 확인 아님): 전체 컴파일 통과, 세공실 소리 검사(Unity 사본 Play) · 세공실 맵 검사 242개 · 온라인 검사(한 PC에서 방장과 참가자 흉내) 52개 모두 통과. 빛 타기와 숫돌 줄은 카메라 자리에서 귀에 닿는 크기를 잰다(빛 65 % 이상, 숫돌 85 % 이상). 온라인 검사 뒤에는 숫돌 줄의 소리 크기 · 들리는 거리만 바꿨다. 들어 볼 것은 [VALIDATION R1123](Docs/Network/VALIDATION.md).
+
+> **R1201 · 2026-12-27 · 봇 두뇌는 모든 빌드에서 켜짐: 심사 빌드의 방 생성에서도 봇이 움직인다 (코드 · 문서, 프로토콜 v117 그대로, main에 넣음(12-28), 사용자 Unity · Steam 미확인):** 사용자 "봇 스위치는 켜줘야지".
+> - **전에는:** 시험 스위치(`TestSwitch.InEveryBuild`)를 끈 빌드에서 방 생성 방에 봇을 넣을 수는 있는데 봇이 서 있기만 했다. 심사하는 사람은 혼자 해 볼 수 있어 문제였다.
+> - **이제:** 폰 러쉬(`SteamPawnRushLink.Bots`)와 소드 파이트(`SteamMatchLabLink.NetBotBrains`)의 봇은 방에 있으면 늘 두뇌가 붙는다. **랜덤 매칭에 봇을 넣는 것은 전처럼 시험 빌드에서만**(`AllowPublicBots`). 출시 때 빈자리를 봇으로 채울지는 아직 안 정했다.
+> - **함께 닫은 것:** 봇 시험용 실행 옵션(`-bot...`, `botplay_args.txt`)은 시험 스위치를 끈 보통 빌드에서 듣지 않는다(`BotPlayConfig.ReadArgs`). 그런 빌드로 봇 측정을 하려면 Development Build로 뽑는다.
+> - 점검(AI 자동, 사용자 확인 아님): 지금 모양과 스위치 둘을 끈 모양 모두 컴파일 통과, 규칙 시험 386개와 세션 시험 433개 통과. **스위치를 끈 빌드에서 봇이 실제로 움직이는 것은 아무도 보지 않았다** → [VALIDATION R1201](Docs/Network/VALIDATION.md).
+
 > **R1152 이어서 · 2026-12-27 저녁 · 봇: 12-26 회의 기록으로 고침 — 팀 방과 왕좌에서 싸우고, 발판에 모이고, 독수리를 탐 (코드 · 문서, 프로토콜 v118 그대로, main에 넣음(12-27 밤, dy의 답), 승규 님 확인 전, 사용자 Unity · Steam 미확인):** 사용자(dy, 12-27 15:41, 플레이 기록을 보내며): "일단 로그파일 보낼게. 어제 테스트한것만 보고 봇 고치는데 써줘". 12-26 저녁 회의의 다섯 판과 그날 자정 전후 dy가 혼자 한 세 판만 보았다.
 > - **찾은 것:** 봇은 코스에서는 사람만큼 하는데 팀 미니게임 방과 왕좌에서는 상대를 본체만체했다(1분에 넘어뜨리기 0.25번, 사람 1.7번). 닫힌 문을 13 ~ 47초 밀고 있었고, 뒤처져도 독수리를 한 번도 타지 않았고, 옷방 갈림길에서 넷이 100초 넘게 서 있었다.
 > - **지금:** 방과 왕좌에서 덮치고 붙잡고 피하고 스킬을 쓴다. 가끔 한 명이 상대 편으로 건너가 훼방을 놓고 돌아온다. "모여서 발판"에서는 금색 발판 둘레에서 기다린다. 뒤처지면 독수리를 탄다. 승격 발판에 제대로 가고, 사람이 가까이 있으면 사람 몫으로 남긴다.
@@ -331,7 +463,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 | 항목 | 현재 상태 |
 |---|---|
-| 프로토콜 | **v118**(`SteamSession.Protocol`, R1200: 코스 상태 CFP8, 데리러 오는 독수리의 자리를 실음, 12-27 main. 그 전의 main은 v117, R1197: 매칭 고침과 방 나눠 보기. 그 전의 main은 v116, R1194: 열다섯 맵의 상태. 그 전의 main은 v113, R1120 ~ R1123: 새 맵 넷. `develop`은 v115. 그 전의 main은 v112, R1188: `develop`을 합친 main. 그 전의 main은 v94, `develop` 시험 빌드는 v95 ~ v111이라 모두 서로 못 만남), 연습장 방 `yardv` 5(R1159 ③, 12-26에 main에 들어옴. 3이던 빌드와는 같은 연습장에서 만나지 않는다). 번호마다 바뀐 것은 `SteamSession.cs`의 주석과 [SESSION](Docs/Network/SESSION.md) |
+| 프로토콜 | **v119**(`SteamSession.Protocol`, R1209: 마차뜰 성문이 "출발!"에 열림, 12-28 main. 그 전의 main은 v118, R1200: 코스 상태 CFP8, 데리러 오는 독수리의 자리를 실음, 12-27 main. 그 전의 main은 v117, R1197: 매칭 고침과 방 나눠 보기. 그 전의 main은 v116, R1194: 열다섯 맵의 상태. 그 전의 main은 v113, R1120 ~ R1123: 새 맵 넷. `develop`은 v115. 그 전의 main은 v112, R1188: `develop`을 합친 main. 그 전의 main은 v94, `develop` 시험 빌드는 v95 ~ v111이라 모두 서로 못 만남), 연습장 방 `yardv` 5(R1159 ③, 12-26에 main에 들어옴. 3이던 빌드와는 같은 연습장에서 만나지 않는다). 번호마다 바뀐 것은 `SteamSession.cs`의 주석과 [SESSION](Docs/Network/SESSION.md) |
 | 작업 브랜치 `claude/project-thread-aitxma` | **12-24 저녁에 main에 합침(승규 님이 그대로 두기로 함).** `JY-skills-graphics-ai` 전부 + R1151 · R1152 · R1155 · R1156 · R1159가 main에 들어 있다. 12-28 Steam 심사용 빌드는 합친 뒤의 main에서 만들 수 있다. **그 뒤에 만든 새 독수리 모델(R1151 넷째 안)도 12-25 밤에 main에 넣었다**(dy 허락, 승규 님은 아직 보지 않음) |
 | 작업 브랜치 | **메인 기획자의 작업은 main에 넣기 전까지 모두 `develop` 하나에 올린다**(사용자 12-24, R1179). main에는 사용자가 말할 때만 합친다. dy · JY · 승규 쪽 브랜치는 그대로 |
 | 작업 위치 | main 폴더에서 직접 작업(메인 기획자 PC는 `C:\Users\dua07\GitHub\ChessFighter`). 사용자가 새로 요청하기 전에는 추가 워크트리를 만들지 않는다(T13, R496) |
@@ -415,7 +547,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 ## 3. 진행 중인 일과 다음 할 일
 
-다음 새 요청은 **R1205**부터 기록한다(R1204는 제목 글꼴과 앱 아이콘, R1201 ~ R1203은 `develop`이 쓴다. R1200은 12-26 빌드 시험의 고침이다. R1198은 해외 지연 연구가 쓴다. R1192 · R1193은 `develop`이, R1194는 맵 온라인 점검이, R1195는 `claude/queen-ring-shove`가, R1196은 수용 인원 연구가, R1197은 두 일이 함께 쓴다: 대계단 현관홀의 새 그림(먼저 main에 올라감)과 매칭 고침 · 기본판만 내기. R1185는 `claude/project-thread-mfinoz`가, R1190은 `claude/project-thread-3dxsij`가 쓴다. R1173, R1175 ~ R1181은 `develop`에서 왔고 main에 있다)(R1170과 R1171은 dy 쪽 브랜치도 쓰고 있어 건너뛴다). 다른 세션이 먼저 가져가는 일이 잦으니 쓰기 직전에 §0 맨 위와 REQUIREMENTS 맨 위를 다시 본다. dy 쪽에서 이어지는 일은 새 번호를 받지 않고 이미 가진 R1151 · R1152 · R1155 · R1156 · R1159에 날짜와 함께 적는다(main과 두 번 겹쳤다). **main 밖에서 이미 쓰는 번호:** R1170 대연회장 새 조명(main의 R1170은 소드 파이트 매칭 영상이다. 이번 빌드에서는 빼고 브랜치 `claude/project-thread-8ltvj4`에 보관, dy 12-24).
+다음 새 요청은 **R1212**부터 기록한다(R1211은 스킬 표시가 카펫에 가리던 것을 고치는 일이, R1210은 쇠살문 누각 막대의 자세가, R1209는 마차뜰의 안내 글을 뺀 일이, R1208은 행차의 카펫과 힘세지기가, R1207은 대계단 환풍기 연기가, R1206은 소드 파이트 "장외!" 띠가, R1205는 초콜릿 분수 소리가 쓴다. R1202 · R1203은 다른 브랜치의 커밋에 이미 나온다. R1201은 봇 두뇌를 모든 빌드에서 켜는 일이 쓴다. R1200은 12-26 빌드 시험의 고침이다. R1198은 해외 지연 연구가 쓴다. R1192 · R1193은 `develop`이, R1194는 맵 온라인 점검이, R1195는 `claude/queen-ring-shove`가, R1196은 수용 인원 연구가, R1197은 두 일이 함께 쓴다: 대계단 현관홀의 새 그림(먼저 main에 올라감)과 매칭 고침 · 기본판만 내기. R1185는 `claude/project-thread-mfinoz`가, R1190은 `claude/project-thread-3dxsij`가 쓴다. R1173, R1175 ~ R1181은 `develop`에서 왔고 main에 있다)(R1170과 R1171은 dy 쪽 브랜치도 쓰고 있어 건너뛴다). 다른 세션이 먼저 가져가는 일이 잦으니 쓰기 직전에 §0 맨 위와 REQUIREMENTS 맨 위를 다시 본다. dy 쪽에서 이어지는 일은 새 번호를 받지 않고 이미 가진 R1151 · R1152 · R1155 · R1156 · R1159에 날짜와 함께 적는다(main과 두 번 겹쳤다). **main 밖에서 이미 쓰는 번호:** R1170 대연회장 새 조명(main의 R1170은 소드 파이트 매칭 영상이다. 이번 빌드에서는 빼고 브랜치 `claude/project-thread-8ltvj4`에 보관, dy 12-24). (R1204는 제목 글꼴과 앱 아이콘이고, R1201 ~ R1203은 `develop`도 쓴다.)
 줄마다의 원문(고칠 숫자의 자리, 되돌리는 법, 지난 결정)은 [기록 보관 §3](Docs/Archive/HANDOFF_LOG_R966_R1144.md)에서 R 번호로 찾는다.
 
 ### 3-1. 먼저 할 일
@@ -476,10 +608,10 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 | 1-4 나이트 마구간(R1072) | 정할 것: 훈련 나이트 '태워 나름' 표시(권함: 바닥 보라 고리), 출구 통과 연출, 마부 장대 미리 미끄러짐, A01 빨간 안장 깔개, Z1 A15 성가퀴 · A07 · A10 색, 바닥 재질 두 갈래, 건초 구멍 등불 세기. 연출은 [합친 기획 §8](Docs/PawnRush/ConceptArt/KnightStablesAssets/FxPlan/README.md) 순서. **주의:** `ks_unity_export.py`는 다시 돌리지 말 것(A12 자리 버그), 날뛰는 말 A01은 Blender를 거치면 귀가 어긋남, 다시 내보낼 땐 `z2_lite.py` → `ks_lod.py` 순서, 다시 구우면 링 모래가 착지 판 밑으로 밀림(PITFALLS 163) |
 | 1-3 깃발 연무뜰(R1080) | 정할 것: 팔이 떨어진 새 사람 모델(A 자세), 깃대 색. 사운드는 사용자가 말할 때. 알려진 흠은 구역 NOTES |
 | 1-5 룩 성벽길(R1153) | 그래픽을 입힘([PLAN §7](ArtSource/PawnRush/RookRampartModels/PLAN.md)), 아직 초안 구간. dy가 세 번 봄(12-25): "방향은 괜찮지만" 다듬어야 함 → "전체적으로 괜찮아졌긴 하거든" → 성벽 위 바닥과 체스판을 말대로 고친 게임 화면 사진을 보고 "일단 이걸로 괜찮은 것 같아" → 12-26에 빌드에서 한 판을 끝까지 뜀(그 느낌에 대한 말은 아직). 남은 것: 사람(사용자 Tripo, 없어도 됨), 맵 조명(최종 그래픽 때), 장치 소리의 최종 파일([소리](Docs/PawnRush/PAWN_RUSH_ROOK_RAMPART_SFX.md), 지금은 임시 소리와 빌린 소리), 여러 명이 온라인으로 뛰어 보기. 깃발 · 사다리에서 정말 떨어지는지 사람 확인 |
-| 1-6 왕실 얼음 연못(R1120) | 사용자가 보고 말한 곳을 다듬는다([VALIDATION R1120](Docs/Network/VALIDATION.md)). 소리 없음. 끝의 미니게임 공간 없음(봇 길은 12-27에 들어옴). [`PLAN.md`](ArtSource/PawnRush/RoyalIcePondModels/PLAN.md) |
-| 1-7 왕실 동물원(R1121) | 사용자가 보고 말한 곳을 다듬는다([VALIDATION R1121](Docs/Network/VALIDATION.md)). 난이도는 게 `SideMost`, 악어 `CrocFollowT` · `CrocNextT`, 코끼리 `HomeIn`, 호랑이 `TigWiggleOf`부터. 출구에서 우리 살 몇이 복도 첫머리에 들어온다(`RoyalMenagerieBuilder` `BarsRing`). 소리 없음. 끝의 미니게임 공간 없음(봇 길은 12-27에 들어옴). [`PLAN.md`](ArtSource/PawnRush/RoyalMenagerieModels/PLAN.md) |
+| 1-6 왕실 얼음 연못(R1120) | 사용자가 보고 말한 곳을 다듬는다([VALIDATION R1120](Docs/Network/VALIDATION.md)). 소리는 93가지를 모두 넣음(12-27, 들어 보기 전): 사용자가 듣고 말한 것부터 고친다([소리 목록](Docs/PawnRush/PAWN_RUSH_ROYAL_ICE_POND_SFX.md)). 끝의 미니게임 공간 없음(봇 길은 12-27에 들어옴). [`PLAN.md`](ArtSource/PawnRush/RoyalIcePondModels/PLAN.md) |
+| 1-7 왕실 동물원(R1121) | 사용자가 보고 말한 곳을 다듬는다([VALIDATION R1121](Docs/Network/VALIDATION.md)). 난이도는 게 `SideMost`, 악어 `CrocFollowT` · `CrocNextT`, 코끼리 `HomeIn`, 호랑이 `TigWiggleOf`부터. 출구에서 우리 살 몇이 복도 첫머리에 들어온다(`RoyalMenagerieBuilder` `BarsRing`). 효과와 예고는 12-27에 들어왔고(양 `RoyalMenagerieFx.Amount`), 맵 조명도 12-27에 들어왔다(`RoyalMenagerieLighting.cs`). 높은 벽은 쌓은 돌(`rm_ashlar.py`), 고기 줄은 `RoyalMenagerieDressing.Z1Rope.cs`, 게 망루와 굴은 `rm_crab_den.py`, 건초 창고는 `rm_hay_store.py`. 벽 코끼리의 로프와 안장은 `rm_z2_saddle.py`. 남은 제작은 소리. 끝의 미니게임 공간 없음(봇 길은 12-27에 들어옴). [`PLAN.md`](ArtSource/PawnRush/RoyalMenagerieModels/PLAN.md) |
 | 2-7 왕실 연금술실(R1122) | 회색 상자. **레벨 디자인을 더 손본다**(사용자 12-26 "아직 레벨디자인 손좀 봐야 하니까", 그때까지 점검에서도 뺀다) → 정해지면 제작([설계서](Docs/PawnRush/PAWN_RUSH_ROYAL_ALCHEMY_LAB_DESIGN_v0.1.md)) |
-| 2-8 왕실 세공실(R1123) | 소리를 안내 표지 차례로 넣는 중: 흔들 체 · 뽑기 집게 · 빛 타기까지 넣음, 다음은 3번 원석 톱 수레([소리 목록](Docs/PawnRush/PAWN_RUSH_ROYAL_JEWEL_WORKSHOP_SFX.md)). 끝의 미니게임 공간 없음(봇 길은 12-27에 들어옴). [`PLAN.md`](ArtSource/PawnRush/RoyalJewelWorkshopModels/PLAN.md) |
+| 2-8 왕실 세공실(R1123) | 소리는 목록 전부 넣음(12-27, main에는 12-28). 사용자가 듣고 고를 차례([소리 목록](Docs/PawnRush/PAWN_RUSH_ROYAL_JEWEL_WORKSHOP_SFX.md)). 같은 날 저녁: 이미 탄 빛은 다시 안 탐 · 빛 타는 화면, 밤: 집게 길 카메라 · 집게 높이 · 표지판 글 없앰(모두 확인 전). 밤: 바닥을 대계단 현관홀처럼 광낸 대리석으로(확인 전). 끝의 미니게임 공간 없음(봇 길은 12-27에 들어옴). [`PLAN.md`](ArtSource/PawnRush/RoyalJewelWorkshopModels/PLAN.md) |
 | 2-2 왕실 시계탑(R1098) | 정할 것: 문자판 로마 숫자와 색, 작은 종, 다리 밑 물 · 정원, 진자 렌즈 투명도, 까마귀. 남은 제작은 [`PLAN.md` 7절](ArtSource/PawnRush/RoyalClockTowerModels/PLAN.md). 까마귀가 정해지면 꼭대기 공간음을 다시 고름. 못 푼 것: 1판 W1이 다음 구간 체크포인트로 103.7 m 앞에서 되살아남 |
 | 2-6 초상화 회랑(R1083) | 소리까지 끝. [`PLAN.md`](ArtSource/PawnRush/PortraitGalleryModels/PLAN.md) |
 | 2-5 왕궁 주방(R1097) | 정할 것: 칼 든 요리사의 팔, 그릇장 동쪽 선반, 큰 구리 솥 무늬, 귀로 고를 신호음 A5 ~ A8([소리 문서](Docs/PawnRush/PAWN_RUSH_ROYAL_KITCHEN_SFX.md)). 남은 제작은 [`PLAN.md` 7절](ArtSource/PawnRush/RoyalKitchenModels/PLAN.md) |
@@ -492,7 +624,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 ### 3-4. 출시 전
 
 - **`MatchFixes.Shipped` = true(R1197).** 여럿이 Steam에서 매칭을 해 본 뒤, 사람들이 처음 받는 버전에서 켠다. 켜고 나면 `Tools/Test-NetworkCore.ps1`을 돌린다. 심사용 빌드에는 켜지 않아도 된다. 출시한 뒤에 바꾸려면 새 버전을 내야 한다.
-- `TestSwitch`의 `InEveryBuild`와 `Logs` = false(폰 러쉬 개선판이 숨고 버전의 `-test`도 없어진다, R1197), 첫 제출에서 순위 빼기(사용자 12-25)([SECURITY §4](Docs/Project/SECURITY.md), 봇이 낀 공개 방 · 1명부터 시작 · 로그 공유가 함께 꺼짐), 움직임 기록을 끄거나 익명 키 비밀값을 뺌(R1116).
+- `TestSwitch`의 `InEveryBuild`와 `Logs` = false(폰 러쉬 개선판이 숨고 버전의 `-test`도 없어진다, R1197), 첫 제출에서 순위 빼기(사용자 12-25)([SECURITY §4](Docs/Project/SECURITY.md), 봇이 낀 공개 방 · 1명부터 시작 · 로그 공유 · 봇 실행 옵션이 함께 꺼짐. 방 생성의 봇은 꺼지지 않고 움직인다, R1201), 움직임 기록을 끄거나 익명 키 비밀값을 뺌(R1116).
 - 번역: 영어 · 중국어로 직접 플레이 점검, 중국어 원어민 검수, Steamworks 지원 언어와 상점 언어 표. 러시아어는 캡처 · 원어민 검수가 남음 → [UI "출시까지의 번역 일정"](Docs/Architecture/UI.md)
 - 효과음 상업 사용 점검(R845의 83개 밖의 소리).
 
@@ -500,9 +632,9 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 [VALIDATION](Docs/Network/VALIDATION.md)에서 번호로 찾는다. 뒤에 다시 바뀐 화면은 새 번호의 표를 먼저 본다.
 
-- 온라인 · 매칭: R1198(해외 사람과 한 판 · 장비 지연 재기) · **R1197(매칭 고침, 기본판만)** · R1196(실제 Steam에서 재 볼 것) · R1125 · R1124 · R1118 · R1054 · R1052 · R1051 · R1048 · R1047 · R1037 · R1035 · R1013 · R1011 · R962 · R918
-- 폰 러쉬: R1059 · R1058 · R1057 · R1056 · R1045 · R1043 · R1040 · R1034 · R1027 · R1026 · R1025 · R1020 · R1010 · R1003 · R996 · R967 · R966 · R965 · R960 · R958
-- 소드 파이트: R1108 · R1049 · R1038 · R1036 · R1015 · R1008 · R995
+- 온라인 · 매칭: **R1201(스위치를 끈 빌드에서 방 생성의 봇이 움직이는지)** · R1198(해외 사람과 한 판 · 장비 지연 재기) · **R1197(매칭 고침, 기본판만)** · R1196(실제 Steam에서 재 볼 것) · R1125 · R1124 · R1118 · R1054 · R1052 · R1051 · R1048 · R1047 · R1037 · R1035 · R1013 · R1011 · R962 · R918
+- 폰 러쉬: **R1208(행차 카펫의 계단 · 경사, 힘세지기와 다이빙 · 넘어짐)** · R1059 · R1058 · R1057 · R1056 · R1045 · R1043 · R1040 · R1034 · R1027 · R1026 · R1025 · R1020 · R1010 · R1003 · R996 · R967 · R966 · R965 · R960 · R958
+- 소드 파이트: R1114 ③ · R1114 ② · R1206 · R1108 · R1049 · R1038 · R1036 · R1015 · R1008 · R995
 - 로비 · 그 밖: **R1204(제목 글꼴 · 앱 아이콘)** · R1104 · R1100 · R1022 · R1009 · R999 · R964 · R961 · R870 · R845
 
 ## 4. 절대 규칙 — 어기면 과거에 실제로 사고가 났던 것들
@@ -661,8 +793,8 @@ Prototype의41개 C# 파일은7개 asmref로 기존 어셈블리에 속한다.
 | 1-3 깃발 연무뜰 | [설계서](Docs/PawnRush/PAWN_RUSH_FLAG_DRILL_YARD_DESIGN_v0.1.md) · [제안](Docs/PawnRush/PAWN_RUSH_FLAG_DRILL_YARD_PROPOSAL.md) · 구역 기록 `Docs/PawnRush/ConceptArt/FlagDrillYardAssets/Z*/NOTES.md` | `FlagDrillYard*` · `Tools/Run-FlagDrillYard.ps1`(`-Dressed`) |
 | 1-4 나이트 마구간 | [설계서](Docs/PawnRush/PAWN_RUSH_KNIGHT_STABLES_DESIGN_v0.1.md) · [제안](Docs/PawnRush/PAWN_RUSH_KNIGHT_STABLES_PROPOSAL.md) · [연출 기획](Docs/PawnRush/ConceptArt/KnightStablesAssets/FxPlan/README.md) · [소리](Docs/PawnRush/PAWN_RUSH_KNIGHT_STABLES_SFX.md) | `KnightStables*` · `Tools/Run-KnightStables.ps1` |
 | 1-5 룩 성벽길 | [설계](Docs/PawnRush/PAWN_RUSH_ROOK_RAMPART_DESIGN_v0.1.md) · [2D 설명](Docs/PawnRush/PAWN_RUSH_ROOK_RAMPART_2D_v0.1.html) · [제작 `PLAN.md`](ArtSource/PawnRush/RookRampartModels/PLAN.md)(정해진 것 · 그만둔 것 · 잇는 규칙) · [소리](Docs/PawnRush/PAWN_RUSH_ROOK_RAMPART_SFX.md) | `RookRampart*`(그래픽은 `RookRampartDressing` · `Land` · `Chains` · `WayDecals` · `Flags` · `Fx` · `Light`, 소리는 `RookRampartSound`) · `Tools/Run-RookRampart.ps1` · 사진 `RookRampartPlayShots`. 모델 `Assets/Resources/RookRampart/`는 손으로 고치지 않고 `RookRampartModels/join/export.py`로 다시 뽑는다 |
-| 1-6 왕실 얼음 연못 | [설계서](Docs/PawnRush/PAWN_RUSH_ROYAL_ICE_POND_DESIGN_v0.1.md) · [제안](Docs/PawnRush/PAWN_RUSH_ROYAL_ICE_POND_PROPOSAL.md) · [제작 `PLAN.md`](ArtSource/PawnRush/RoyalIcePondModels/PLAN.md) | `RoyalIcePond*` · `RagdollPawn.FloorSlip` · `Tools/Run-RoyalIcePond.ps1` · `Tools/Run-RoyalIcePondEffects.ps1` |
-| 1-7 왕실 동물원 | [설계서](Docs/PawnRush/PAWN_RUSH_ROYAL_MENAGERIE_DESIGN_v0.1.md) · [제작 `PLAN.md`](ArtSource/PawnRush/RoyalMenagerieModels/PLAN.md) · [동물](ArtSource/PawnRush/RoyalMenagerieModels/ANIMALS_HANDOFF.md) → 맡은 동물의 `animals/<동물>/NOTES.md` 마지막 절 | 장치 `RoyalMenagerieMovers*` · `RoyalMenagerieHands`(오랑우탄) · `RoyalMenagerieTimes*`, 온라인 `RoyalMenagerieNet*`, 그림 `RoyalMenagerieDressing.<동물>` · `Tools/Run-RoyalMenagerie.ps1` · `Tools/Run-SectionOnline.ps1` |
+| 1-6 왕실 얼음 연못 | [설계서](Docs/PawnRush/PAWN_RUSH_ROYAL_ICE_POND_DESIGN_v0.1.md) · [제안](Docs/PawnRush/PAWN_RUSH_ROYAL_ICE_POND_PROPOSAL.md) · [제작 `PLAN.md`](ArtSource/PawnRush/RoyalIcePondModels/PLAN.md) · [소리](Docs/PawnRush/PAWN_RUSH_ROYAL_ICE_POND_SFX.md) | `RoyalIcePond*` · `RagdollPawn.FloorSlip` · `Tools/Run-RoyalIcePond.ps1` · `Tools/Run-RoyalIcePondEffects.ps1` |
+| 1-7 왕실 동물원 | [설계서](Docs/PawnRush/PAWN_RUSH_ROYAL_MENAGERIE_DESIGN_v0.1.md) · [제작 `PLAN.md`](ArtSource/PawnRush/RoyalMenagerieModels/PLAN.md) · [동물](ArtSource/PawnRush/RoyalMenagerieModels/ANIMALS_HANDOFF.md) → 맡은 동물의 `animals/<동물>/NOTES.md` 마지막 절 | 장치 `RoyalMenagerieMovers*` · `RoyalMenagerieHands`(오랑우탄) · `RoyalMenagerieTimes*`, 온라인 `RoyalMenagerieNet*`, 그림 `RoyalMenagerieDressing.<동물>`, 효과 · 예고 `RoyalMenagerieFx*` · 모래톱 `RoyalMenagerieSand*` · `Tools/Run-RoyalMenagerie.ps1` · `Tools/Run-RoyalMenagerieFx.ps1` · `Tools/Run-SectionOnline.ps1` |
 | 2-7 왕실 연금술실 | [설계서](Docs/PawnRush/PAWN_RUSH_ROYAL_ALCHEMY_LAB_DESIGN_v0.1.md) · [제안](Docs/PawnRush/PAWN_RUSH_ROYAL_ALCHEMY_LAB_PROPOSAL.md) | `RoyalAlchemyLab*` · `Tools/Run-RoyalAlchemyLab.ps1` |
 | 2-8 왕실 세공실 | [설계서](Docs/PawnRush/PAWN_RUSH_ROYAL_JEWEL_WORKSHOP_DESIGN_v0.1.md) · [제안](Docs/PawnRush/PAWN_RUSH_ROYAL_JEWEL_WORKSHOP_PROPOSAL.md) · [제작 `PLAN.md`](ArtSource/PawnRush/RoyalJewelWorkshopModels/PLAN.md) · [소리](Docs/PawnRush/PAWN_RUSH_ROYAL_JEWEL_WORKSHOP_SFX.md) | `RoyalJewelWorkshop*` · Core `JewelClawRules` · `Tools/Run-RoyalJewelWorkshop.ps1` · `Tools/Run-RoyalJewelWorkshopFx.ps1` · `Tools/Run-SectionOnline.ps1` |
 | 2-2 왕실 시계탑 | [설계서 v0.2](Docs/PawnRush/PAWN_RUSH_ROYAL_CLOCK_TOWER_DESIGN_v0.2.md) · [제작 `PLAN.md`](ArtSource/PawnRush/RoyalClockTowerModels/PLAN.md) | `RoyalClockTower*` · `Tools/Run-RoyalClockTower.ps1`(`-Play` · `-Shots`) |

@@ -562,6 +562,14 @@ def lite(zone):
             t = tris([o])
             if t < MIN_PART:
                 continue
+            ready = bpy.data.objects.get(o.name + " far")
+            if ready is not None:                         # its far mesh came with it (rm_ashlar.py's walls, 12-27)
+                for c in list(ready.users_collection):
+                    c.objects.unlink(ready)
+                col.objects.link(ready)
+                ready.name = o.name + "_LOD1"
+                lod0 += t
+                continue
             key = (o.data.name, tuple((m.type, m.name) for m in o.modifiers))
             c = o.copy()                                  # same parent, transform and slots; data shared for now
             col.objects.link(c)

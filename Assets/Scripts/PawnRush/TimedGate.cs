@@ -24,8 +24,6 @@ namespace ChessFight.PawnRush
         [SerializeField] float openDelay = 3f;
         [Tooltip("Seconds the swing takes")]
         [SerializeField] float openDuration = 2.5f;
-        [Tooltip("Shows the seconds left over the gate (optional)")]
-        [SerializeField] TextMesh countdown;
 
         double openAt = double.NaN, evaluated = double.NaN, previous = double.NaN;   // the starts of the last two poses
         bool built;
@@ -33,14 +31,13 @@ namespace ChessFight.PawnRush
         // Seconds until the gate starts to open (0 once it has).
         public float SecondsToOpen => double.IsNaN(openAt) ? 0f : Mathf.Max(0f, (float)(openAt - (ObstacleClock.Now + phase)));
 
-        public void Configure(float width, float height, bool extendsLeft, float openDelay, float openDuration, TextMesh countdown = null)
+        public void Configure(float width, float height, bool extendsLeft, float openDelay, float openDuration)
         {
             this.width = width;
             this.height = height;
             this.extendsLeft = extendsLeft;
             this.openDelay = openDelay;
             this.openDuration = openDuration;
-            this.countdown = countdown;
         }
 
         // The shared start of a match (a clock time): the gate starts to open then.
@@ -84,10 +81,6 @@ namespace ChessFight.PawnRush
         void Update()
         {
             GateSound();   // 2026-11-17: the bolt and the hinges as it opens (TimedGate.Sound.cs)
-            if (countdown == null) return;
-            float left = SecondsToOpen;
-            string text = left > 0f ? Mathf.CeilToInt(left).ToString() : "";
-            if (countdown.text != text) countdown.text = text;
         }
 
         void OnDrawGizmos()

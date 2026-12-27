@@ -28,6 +28,7 @@ namespace ChessFight.PawnRush
     //   guests (west row)  spoons on glasses as the cloth lands back under the ware (the trick's cycle end)
     //   double basses      a low string boom when any pawn bumps one (each PC from what it sees: nothing sent)
     //   chocolate          sticky footsteps on the fountain's bowl and tiers (ChocolateFloor, PawnRushStepSfx)
+    //                      12-27: and a sticky climb up them (BhChocoClimb: CourseSurfaceSound, PawnRushClimbSfx)
     // R1027: the curtain stands open for good (no taps, no rail, no thud: its clock stands still), and the timpani -
     //   kettledrums        a boom as the timpanist strikes each (its LaunchPad fires on the clock); R1040 (user 12-09
     //                      "이 소리로 넣어주고") the user's own take, BhTimpani (bake_timpani.py): the small north drum
@@ -56,11 +57,13 @@ namespace ChessFight.PawnRush
             { "BhChocolateLoop", .395f }, { "BhChandelierSwing", .61f },
             { "BhGreatChandelier", .317f }, { "BhGuestsToast", .416f }, { "BhBassBump", .271f },
             { "BhTimpani", .852f },   // R1040: bake_timpani.py, heard at -20 dB
+            { "BhChocoClimb", .558f },   // 12-27: bake_choco_climb.py, heard at -27 dB (CourseSurfaceSound.climbGain)
         };
 
         // A clock step longer than this (the first frame, a hitch, joining late) plays nothing.
         const float LongestStep = .5f;
         const int Voices = 14, GownLoops = 3;
+        const string ClimbClip = "BhChocoClimb";
         // Pitches in F major over the take as baked (design section 4): the bell a little lower at the dais, the stage's
         // lamps a major third over the dais's.
         const float BellAtDais = .84f, StageLamp = 1.26f;
@@ -187,9 +190,18 @@ namespace ChessFight.PawnRush
             AddLoop(great.transform, "BhGreatChandelier", 3f, 18f, 1f, started++);
 
             // the fountain's chocolate underfoot (its bowl and tiers): sticky steps (PawnRushStepSfx)
+            // 12-27: and in the hands - climbed, it squelches instead of the shared taps on stone (PawnRushClimbSfx)
+            bool ownClimb = Clip(ClimbClip) != null;
             foreach (var c in GetComponentsInChildren<Collider>(true))
-                if ((c.name == "BH fountain bowl" || c.name.StartsWith("BH chocolate tier")) && c.GetComponent<ChocolateFloor>() == null)
-                    c.gameObject.AddComponent<ChocolateFloor>();
+            {
+                if (c.name != "BH fountain bowl" && !c.name.StartsWith("BH chocolate tier", System.StringComparison.Ordinal)) continue;
+                if (c.GetComponent<ChocolateFloor>() == null) c.gameObject.AddComponent<ChocolateFloor>();
+                if (!ownClimb) continue;
+                var s = c.GetComponent<CourseSurfaceSound>();
+                if (s == null) s = c.gameObject.AddComponent<CourseSurfaceSound>();
+                s.climb = Folder + ClimbClip;
+                s.climbGain = VolumeOf(ClimbClip);
+            }
 
             // The room tone, 2D, on a spot inside the hall so the gate counts it as this section's.
             var room = new GameObject("Hall room tone");

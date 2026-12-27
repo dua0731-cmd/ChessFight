@@ -46,7 +46,7 @@ namespace ChessFight.RagdollLab
             var by = e.by;
             if (by == null || by.bodies == null) return;
             float prep = Mathf.Max(0.1f, e.size), width = e.normal.y > 0f ? e.normal.y : 3f;
-            Vector3 dir = FlatDir(e.dir), side = Vector3.Cross(Vector3.up, dir);
+            Vector3 dir = FlatDir(e.dir);
             var drum = CmProp(S4cCylinderMesh(), CarpetOf(by), "Carpet roll (prep)", 0.014f);
             UltClip(UltClipId.Tap, 0.7f * lvl, 1.15f);       // the clap
             UltClip(UltClipId.Promote, 0.35f * lvl, 0.9f);   // the fanfare's first note
@@ -56,8 +56,13 @@ namespace ChessFight.RagdollLab
                 if (by == null) return false;
                 float grow = Mathf.Max(0.02f, Kit.EaseOutBack(Mathf.Clamp01(fx.age / 0.15f)));
                 // Across her way 1.1 m ahead of her feet, as the unrolling carpet's drum lies (PawnRushSkillFx.SetFourC.cs).
-                Vector3 at = by.FeetPoint + dir * 1.1f + side * (width * 0.5f * grow) + Vector3.up * (r * grow);
-                CmPlace(drum, at, Quaternion.LookRotation(dir, Vector3.up) * Quaternion.Euler(0f, 0f, 90f), new Vector3(r, width, r) * grow);
+                // R1208: on the floor there, up a stair or down one, as the carpet will go.
+                var path = CarpetPath4.Lay(by.FeetPoint, dir, 1.6f, width);
+                Vector3 way = dir, up = Vector3.up;
+                if (!path.Level) path.Rest(1.1f, 2f * r, out way, out up);
+                Vector3 across = Vector3.Cross(up, way);
+                Vector3 at = path.Point(1.1f) + across * (width * 0.5f * grow) + up * (r * grow);
+                CmPlace(drum, at, Quaternion.LookRotation(way, up) * Quaternion.Euler(0f, 0f, 90f), new Vector3(r, width, r) * grow);
                 return true;
             });
             f.props.Add(drum);

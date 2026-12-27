@@ -127,12 +127,6 @@ namespace ChessFight.PawnRush
                 LampPost(s, new Vector3(side * 8.5f, 0f, PoolZ0 - .9f));
                 LampPost(s, new Vector3(side * 21.5f, 0f, PoolZ0 - .9f));
             }
-            Sign(s, "3. 왕실 하역 창고: 컨베이어는 짐 사이로, 짐더미 줄은 초록 빈칸으로", new Vector3(0f, 3.9f, ArenaStart + 1.8f), 1.05f);
-            Sign(s, "연못은 크레인 뗏목으로, 승강대는 초록 불에, 궤짝은 올라갈 때 통과", new Vector3(0f, 3.25f, ArenaStart + 1.8f), 1.05f);
-            Sign(s, "목재 크레인: 뗏목이 내려오면 건너기, 타고 옮겨 가도 됨", new Vector3(0f, 3.2f, 119.6f), 1.05f);
-            // On the loft's edge between the two hoists' posts (|x| < 3.3): two short lines, so no post hides a letter.
-            Sign(s, "도르래 승강대: 초록 불에 타기", new Vector3(0f, 4.25f, LoftZ0 - .05f), 1f);
-            Sign(s, "매달린 짐 아래 서지 말 것", new Vector3(0f, 3.7f, LoftZ0 - .05f), 1f);
         }
 
         // The log pond (R1175): water from one timber store to the other (the floor is cut there, CarriageArena), stone banks
@@ -278,8 +272,8 @@ namespace ChessFight.PawnRush
         }
 
         // The conveyor's hatch in a stall (pictures in the stall's solid block): a dark doorway in an iron frame with a gold
-        // lintel and a blue valance over the loads, a board over it - 입고 on the west stall the loads come out of, 분류 on
-        // the east one they go into - and crates waiting either side of it in the rest of the bay.
+        // lintel and a blue valance over the loads, a bare board over it (the loads come out of the west stall and
+        // go into the east one), and crates waiting either side of it in the rest of the bay.
         static void Hatch(Transform s, float side, float front, float back, float z0, float z1)
         {
             float x0 = Mathf.Min(front, back), x1 = Mathf.Max(front, back);
@@ -290,7 +284,6 @@ namespace ChessFight.PawnRush
             YardKit.Box(s, "Hatch lintel", new Vector3(front - side * .07f, HatchTop + .12f, ConveyorZ), new Vector3(.26f, .26f, b - a + .56f), YardKit.Gold, Solid.None);
             YardKit.Box(s, "Hatch valance", new Vector3(front - side * .03f, HatchTop - .12f, ConveyorZ), new Vector3(.04f, .22f, b - a), YardKit.Banner, Solid.None);
             YardKit.Box(s, "Hatch board", new Vector3(front - side * .2f, HatchTop + .62f, ConveyorZ), new Vector3(.06f, .7f, 1.6f), YardKit.WoodDark, Solid.None);
-            YardKit.Label(s, side < 0f ? "입고" : "분류", new Vector3(front - side * .24f, HatchTop + .62f, ConveyorZ), .9f, new Color(.98f, .86f, .5f), side * 90f);
             // Crates either side of the hatch, in what is left of the bay.
             float x = front + side * 1.25f;
             foreach (var (from, to) in new[] { (z0 + .2f, a - .35f), (b + .35f, z1 - .2f) })

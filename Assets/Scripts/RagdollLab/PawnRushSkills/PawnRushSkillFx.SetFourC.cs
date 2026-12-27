@@ -829,7 +829,12 @@ namespace ChessFight.RagdollLab
             var by = e.by;
             float speed = Mathf.Max(1f, e.size), length = e.normal.x > 0f ? e.normal.x : 20f, width = e.normal.y > 0f ? e.normal.y : 3f;
             float seconds2 = e.normal.z > 0f ? e.normal.z : 5f, unroll = length / speed;
-            Vector3 from = Ground(e.at) + Vector3.up * 0.03f, dir = FlatDir(e.dir), side = Vector3.Cross(Vector3.up, dir);
+            Vector3 dir = FlatDir(e.dir);
+            // R1208: it lies along the floor (CarpetPath4, the rules' own): a stair as one slope over its steps' edges, a ramp
+            // as it is; on a level floor one level piece, as it was. A little higher over the floor where it slopes.
+            var path = CarpetPath4.Lay(e.at, dir, length, width);
+            float lay = path.Level ? 0.03f : 0.05f;
+            Vector3 On(float along, float across, float up) => path.Point(along, across) + Vector3.up * (lay + up);
             // R996 (§3-4, 사용자 12-03 "퀸 행차도 백팀과 흑팀에 빨간색을 섞어줘 그렇지만 완전한 빨강은 아니고"): her team's
             // carpet - rose ivory silk, a silver trim with a rose line inside, a navy pawn crest (white); wine-dark ebony
             // velvet, a gold trim with a dark gold line inside, a gold crest (black) - a soft sheen down its middle (the
@@ -864,51 +869,56 @@ namespace ChessFight.RagdollLab
             var band = dressed ? new Kit.Tile(kit, "Carpet roll warning") : null;
             float nextGlint = 0.1f;
             int glintSide = 0;
-            var pts = new List<Vector3>(2);
-            var ptsL = new List<Vector3>(2);
-            var ptsR = new List<Vector3>(2);
+            var ptsL = new List<Vector3>(8);
+            var ptsR = new List<Vector3>(8);
+            // A ribbon this wide lying on the cloth, its middle this far to the right of the carpet's, as far as it is rolled.
+            void Ribbon(Kit.Strip strip, float across, float wide, float up, float rolled, float fade)
+            {
+                ptsL.Clear();
+                ptsR.Clear();
+                float half = wide * 0.5f, end = Mathf.Max(0.05f, rolled);
+                for (int i = 0; i < path.Rows && path.RowAt(i) < end - 1e-3f; i++)
+                {
+                    ptsL.Add(On(path.RowAt(i), across - half, up));
+                    ptsR.Add(On(path.RowAt(i), across + half, up));
+                }
+                ptsL.Add(On(end, across - half, up));
+                ptsR.Add(On(end, across + half, up));
+                strip.Between(ptsL, ptsR);
+                strip.fade = fade;
+                strip.Apply();
+            }
             UltClip(UltClipId.March, 0.7f * lvl, 1f);
             UltClip(UltClipId.Promote, 0.5f * lvl, 0.9f);
             var f2 = kit.Run(unroll + seconds2 + 0.5f, (fx, d) =>
             {
                 float rolled = Mathf.Min(length, speed * fx.age), fade = 1f - Mathf.Clamp01((fx.age - unroll - seconds2) / 0.5f);
                 if (fade <= 0f) return false;
-                Vector3 end = from + dir * Mathf.Max(0.05f, rolled);
-                pts.Clear();
-                pts.Add(from);
-                pts.Add(end);
-                cloth.Build(pts, i => width, kit.Eye, true);
-                cloth.fade = fade;
-                cloth.Apply();
-                ptsL.Clear();
-                ptsL.Add(from - side * (width * 0.5f));
-                ptsL.Add(end - side * (width * 0.5f));
-                edgeL.Build(ptsL, i => 0.14f, kit.Eye, true);
-                edgeL.fade = fade;
-                edgeL.Apply();
-                ptsR.Clear();
-                ptsR.Add(from + side * (width * 0.5f));
-                ptsR.Add(end + side * (width * 0.5f));
-                edgeR.Build(ptsR, i => 0.14f, kit.Eye, true);
-                edgeR.fade = fade;
-                edgeR.Apply();
+                if (path.Level) Ribbon(cloth, 0f, width, 0f, rolled, fade);
+                else
+                {
+                    // On a stair or a ramp a cloth of several breadths, each following the floor under it.
+                    ptsL.Clear();
+                    float front0 = Mathf.Max(0.05f, rolled);
+                    for (int i = 0; i <= path.Rows; i++)
+                    {
+                        bool end = i == path.Rows || path.RowAt(i) >= front0 - 1e-3f;
+                        for (int c = 0; c < path.Columns; c++) ptsL.Add(On(end ? front0 : path.RowAt(i), path.ColumnAt(c), 0f));
+                        if (end) break;
+                    }
+                    cloth.Grid(ptsL, path.Columns);
+                    cloth.fade = fade;
+                    cloth.Apply();
+                }
+                Ribbon(edgeL, -width * 0.5f, 0.14f, 0f, rolled, fade);
+                Ribbon(edgeR, width * 0.5f, 0.14f, 0f, rolled, fade);
                 if (dressed)
                 {
                     // The border lines, a little above the cloth, 0.32 m in from its edges.
                     float inset = width * 0.5f - 0.32f;
-                    Vector3 lift = Vector3.up * 0.004f;
-                    ptsL.Clear();
-                    ptsL.Add(from - side * inset + lift);
-                    ptsL.Add(end - side * inset + lift);
-                    lineL.Build(ptsL, i => 0.06f, kit.Eye, true);
-                    lineL.fade = fade;
-                    lineL.Apply();
-                    ptsR.Clear();
-                    ptsR.Add(from + side * inset + lift);
-                    ptsR.Add(end + side * inset + lift);
-                    lineR.Build(ptsR, i => 0.06f, kit.Eye, true);
-                    lineR.fade = fade;
-                    lineR.Apply();
+                    float over = path.Level ? 0.004f : 0.015f;
+                    Ribbon(lineL, -inset, 0.06f, over, rolled, fade);
+                    Ribbon(lineR, inset, 0.06f, over, rolled, fade);
                     for (int i = 0; i < crestN; i++)
                     {
                         float along = 2f + 4f * i;
@@ -923,7 +933,13 @@ namespace ChessFight.RagdollLab
                         }
                         float grow = Kit.EaseOutBack(Mathf.Clamp01((fx.age - crestAt[i]) / 0.18f));
                         crests[i].fade = fade;
-                        LayCrest(crests[i], from + dir * along + Vector3.up * 0.012f, dir, Mathf.Max(0.02f, 1.1f * grow), crestFill, crestInk, black ? 1f : 0f);
+                        float tall = Mathf.Max(0.02f, 1.1f * grow);
+                        if (path.Level) LayCrest(crests[i], On(along, 0f, 0.012f), dir, tall, crestFill, crestInk, black ? 1f : 0f);
+                        else
+                        {
+                            Vector3 lies = path.Rest(along, 1.1f, out var crestWay, out var crestUp);
+                            LayCrest(crests[i], lies + Vector3.up * lay + crestUp * 0.012f, crestWay, tall, crestFill, crestInk, black ? 1f : 0f, crestUp);
+                        }
                     }
                     // Its trims twinkle: at the roll's front as it runs, now and then along them after.
                     if (fx.age >= nextGlint && fade > 0.6f)
@@ -932,12 +948,18 @@ namespace ChessFight.RagdollLab
                         nextGlint = fx.age + (running ? 0.16f : Random.Range(0.35f, 0.7f));
                         glintSide = 1 - glintSide;
                         float at = running ? rolled : Random.Range(0.5f, length - 0.5f);
-                        kit.Glint(from + dir * at + side * (width * 0.5f) * (glintSide == 0 ? -1f : 1f) + Vector3.up * 0.12f, running ? 0.3f : 0.36f, trimPal);
+                        kit.Glint(On(at, width * 0.5f * (glintSide == 0 ? -1f : 1f), 0.12f), running ? 0.3f : 0.36f, trimPal);
                     }
                     // Aimed at me: the red-striped band in front of the roll where it will roll me up.
                     if (rolled < length - 0.05f)
                     {
-                        band.Floor(from + Vector3.down * 0.014f + dir * (rolled + 0.6f), dir, new Vector2(width + 0.4f, 1.2f));
+                        var bandSize = new Vector2(width + 0.4f, 1.2f);
+                        if (path.Level) band.Floor(On(rolled + 0.6f, 0f, -0.014f), dir, bandSize);
+                        else
+                        {
+                            Vector3 lies = path.Rest(rolled + 0.6f, 1.2f, out var bandWay, out var bandUp);
+                            band.Laid(lies + Vector3.up * (lay - 0.014f), bandWay, bandUp, bandSize);
+                        }
                         band.shape = 0f;
                         ThreatBand(band, by, 1f, fade);
                     }
@@ -948,7 +970,10 @@ namespace ChessFight.RagdollLab
                 if (left > 0.01f)
                 {
                     float r = Mathf.Lerp(0.12f, 0.45f, left);
-                    CmPlace(drum, end + side * (width * 0.5f) + Vector3.up * r, Quaternion.LookRotation(dir, Vector3.up) * Quaternion.Euler(0f, 0f, 90f) * Quaternion.Euler(0f, fx.age * 400f, 0f),
+                    float front = Mathf.Max(0.05f, rolled);
+                    Vector3 drumWay = dir, drumUp = Vector3.up;
+                    if (!path.Level) path.Rest(front, 2f * r, out drumWay, out drumUp);
+                    CmPlace(drum, On(front, width * 0.5f, 0f) + drumUp * r, Quaternion.LookRotation(drumWay, drumUp) * Quaternion.Euler(0f, 0f, 90f) * Quaternion.Euler(0f, fx.age * 400f, 0f),
                         new Vector3(r, width, r));
                 }
                 else drum.Show(false);

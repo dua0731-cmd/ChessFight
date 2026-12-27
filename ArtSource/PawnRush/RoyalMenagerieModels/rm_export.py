@@ -39,7 +39,7 @@ KEEP_MAX = .8
 ZONES = {
     "z1": ("rm_z1_tigers_lite.blend", (("lines", "RM_Z1_Lines"), ("rail", "RM_Z1_PitRail"), ("meat", "RM_Z1_Meat"))),
     "z2": ("rm_z2_elephants_lite.blend", (("board", "RM_Z2_Board"), ("fence", "RM_Z2_Fence"), ("gates", "RM_Z2_Gates"),
-                                          ("hay", "RM_Z2_HayRack"), ("net", "RM_Z2_Net"))),
+                                          ("hay", "RM_Z2_HayRack"))),       # (the net and the saddle: rm_z2_saddle.py)
     "z3": ("rm_z3_east_lite.blend", (("tiers", "RM_Z3_Tiers"), ("haha", "RM_Z3_Haha"), ("pens", "RM_Z3_Pens"),
                                      ("props", "RM_Z3_Props"))),
     "z4": ("rm_z4_pond_lite.blend", (("beach", "RM_Z4_Beach"), ("pond", "RM_Z4_Pond"), ("bridge", "RM_Z4_Bridge"),
@@ -199,6 +199,8 @@ def zone(z, only=()):
             far = split(half, base) if half is not None else {}
             for cell, f in list(far.items()):
                 n = near.get(cell)
+                if n is not None and base.endswith(" wall"):
+                    continue                              # laid stone: its far mesh is for the joints, not for the weight (12-27)
                 if n is None or _tris(n) < MIN_PART or _tris(f) > KEEP_MAX * _tris(n):
                     bpy.data.objects.remove(f)
                     far.pop(cell)
