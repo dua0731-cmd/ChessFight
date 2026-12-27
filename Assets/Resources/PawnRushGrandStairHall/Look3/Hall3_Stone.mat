@@ -86,40 +86,42 @@ Material:
     - _Checker: 0
     - _Coat: 0
     - _Curve: 1
-    - _DirtAmount: 0.5
-    - _Drift: 1
+    - _DirtAmount: 0.4
+    - _Drift: 0
     - _Dst: 0
     - _Exposure: 0.78
     - _F0: 0.04
     - _Far: 0
     - _Haze: 0.0014
     - _Kind: 0
-    - _Marbling: 0.55
+    - _Marbling: 1
     - _Mirror: 0
     - _Mirrored: 1
     - _Over: 0
-    - _Rough: 0.52
-    - _RoughDrift: 0.4
-    - _Scale: 0.42
+    - _Rough: 0.32
+    - _RoughDrift: 0.12
+    - _Scale: 0.36
     - _Sheen: 0
     - _Src: 1
     - _Stands: 0
     - _Thin: 0
     - _Tread: 0
-    - _WornAmount: 0.22
+    - _Vary: 0
+    - _WornAmount: 0
     m_Colors:
-    - _Base: {r: 0.85430574, g: 0.8255257, b: 0.773573, a: 1}
-    - _Cool: {r: 0.79773766, g: 0.7947696, b: 0.8123661, a: 1}
-    - _Dirt: {r: 0.6799757, g: 0.6221378, b: 0.5563933, a: 1}
+    - _Base: {r: 0.925, g: 0.919, b: 0.91, a: 1}
+    - _Cool: {r: 0.87, g: 0.87, b: 0.885, a: 1}
+    - _Dirt: {r: 0.8, g: 0.765, b: 0.73, a: 1}
     - _Foot: {r: 0, g: 0, b: 0, a: 0}
     - _HazeColor: {r: 0.93, g: 0.96, b: 1, a: 1}
     - _Line: {r: 0, g: 0, b: 0, a: 0}
     - _LineNot: {r: 0, g: 0, b: 0, a: 0}
     - _SheenColor: {r: 1, g: 0.21999997, b: 0.23999995, a: 1}
+    - _Side: {r: 0.611, g: 0.58399993, b: 0.552, a: 1}
     - _Sun: {r: 3.342, g: 3.108, b: 2.807, a: 1}
     - _SunWay: {r: 0.441, g: 0.792, b: 0.421, a: 0}
-    - _Vein: {r: 0.6342527, g: 0.6180314, b: 0.6499564, a: 1}
-    - _Warm: {r: 0.8094681, g: 0.7353569, b: 0.6342527, a: 1}
+    - _Vein: {r: 0.66, g: 0.655, b: 0.7, a: 1}
+    - _Warm: {r: 0.9, g: 0.875, b: 0.84, a: 1}
     - _Worn: {r: 0.95468706, g: 0.94764096, b: 0.93574095, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

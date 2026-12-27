@@ -43,6 +43,8 @@ namespace ChessFight.PawnRush
                 case StairHallVault.Kind.Floor: m = HallMarble(); break;
                 default: m = PalaceMaterial("Palace_Stone"); break;
             }
+            // the hall picture knows its candles and its crystal by these names (GrandStairHallPicture.Retouched)
+            if (kind == StairHallVault.Kind.Wax || kind == StairHallVault.Kind.Flame || kind == StairHallVault.Kind.Lustre) m.name = "Hall regalia " + kind;
             return regalia[kind] = m;
         }
 
