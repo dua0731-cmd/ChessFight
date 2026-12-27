@@ -22,7 +22,7 @@ namespace ChessFight.PawnRush
                 return hallMarble = PieceFigure.Lit(new Color(.92f, .91f, .88f), .8f);
             }
             // R1191: a copy in which the sun, low through the great windows, no longer burns a white patch as wide as a pawn's
-            // run into the landing and the dais (it took the veins and the crown inlaid there with it).
+            // run into the landing and the dais (it took the veins and the crown inlaid there with it). CFGlare.hlsl.
             hallMarble = new Material(shared) { name = shared.name + " (hall)" };
             hallMarble.SetFloat("_Glare", 1.1f);
             return hallMarble;
@@ -44,23 +44,27 @@ namespace ChessFight.PawnRush
             m.SetFloat("_VeinStrength", .4f);
             m.SetFloat("_GoldStrength", .3f);
             m.SetFloat("_FineStrength", .3f);
-            m.SetFloat("_Glare", 40f);   // times next to nothing: a dim grey sheen
+            m.SetFloat("_Glare", 1.6f);
+            m.SetFloat("_Sheen", .05f);   // black shines as dimly under a vein as beside it
             return m;
         }
 
-        // The gold let into them (the same borders, the star's bright halves, the crown). The walls' gilding is a metal: lying
-        // flat it went a neon yellow wherever the sun mirrored in it, the colour kept for the arrows that show the way.
+        // The gold let into them (the same borders, the star's bright halves, the crown): a metal as the walls' gilding is, but
+        // that one, lying flat, went a neon yellow wherever the sun mirrored in it, the colour kept for the arrows that show
+        // the way. As a stone of gold's colour it was a flat orange.
         static Material HallBrass()
         {
             var white = HallMarble();
             if (!white.HasProperty("_Glare")) return PalaceMaterial("Palace_Gold");
             var m = new Material(white) { name = FloorMarble + " (hall, brass)" };
-            m.SetColor("_BaseColor", new Color(.73f, .48f, .18f));
-            m.SetColor("_ShadeColor", new Color(.62f, .39f, .13f));
+            m.SetColor("_BaseColor", new Color(.84f, .65f, .34f));
+            m.SetColor("_ShadeColor", new Color(.80f, .61f, .31f));
             m.SetFloat("_VeinStrength", 0f);
             m.SetFloat("_GoldStrength", 0f);
             m.SetFloat("_FineStrength", 0f);
-            m.SetFloat("_Glare", 1.3f);
+            m.SetFloat("_Metallic", .85f);
+            m.SetFloat("_Glossiness", .74f);
+            m.SetFloat("_Glare", 1.05f);
             return m;
         }
 
