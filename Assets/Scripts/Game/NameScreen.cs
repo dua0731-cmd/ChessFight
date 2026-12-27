@@ -54,7 +54,6 @@ namespace ChessFight.Game
         TextField field;
         Label placeholder, counter, bubbleText, startText, ribbonText;
         NameStage stage;
-        RenderTexture shown;   // the pawn's picture as it was last given to pawnBox
         Camera under;   // the title's, not drawn while this lies over it (the lobby sees to its own)
         int underMask;
         bool turning, caretPlaced;
@@ -64,6 +63,10 @@ namespace ChessFight.Game
         bool renaming, confirming, leaving, fromSuggestion;
         float confirmAt = -1, diceTurn, diceShown, bubbleShownAt = -10;
         int submitFrame = -1, builtFrame;
+        RenderTexture pawnShown;   // what the pawn's box was given (ShowPawn)
+        // The pawn is only a picture on this screen: never wait longer for it than this (seconds).
+        const float PawnWait = 1f;
+        float builtAt;
         VisualElement pressedOn;
 
         public void Build(string prefill, bool renaming = false)
@@ -141,6 +144,7 @@ namespace ChessFight.Game
                 stage.Hop();
             });
             builtFrame = Time.frameCount;
+            builtAt = Time.unscaledTime;
             CoverTitle();
             Refresh();
         }
@@ -149,8 +153,15 @@ namespace ChessFight.Game
         {
             if (root == null) return;
             // Laid out and drawn once: the transition may open over it.
-            if (!Ready && Time.frameCount > builtFrame + 2 && ShowPawn()) Ready = true;
-            else if (Ready) ShowPawn();
+            if (Time.frameCount > builtFrame + 2)
+            {
+                bool shown = ShowPawn();
+                if (!Ready && (shown || Time.unscaledTime - builtAt > PawnWait))
+                {
+                    Ready = true;
+                    if (!shown) Debug.LogWarning("[ChessFight] Name screen: opened without waiting for the pawn's picture");
+                }
+            }
             AnimateDice();
 
             if (confirmAt >= 0)
@@ -420,12 +431,12 @@ namespace ChessFight.Game
             if (float.IsNaN(wide) || wide <= 0f || float.IsNaN(high) || high <= 0f || all <= 0f) return false;
             float dots = Mathf.Clamp(Screen.width / all, 1.5f, 3f);
             var picture = stage.Fit(Mathf.RoundToInt(wide * dots), Mathf.RoundToInt(high * dots));
-            // Kept here, never read back from the style: that gives no picture for a render texture, so the screen was
-            // never ready and the transition waited out its whole twenty seconds (the build test of 12-26, all three
-            // who changed their name).
-            if (shown != picture)
+            // R1194: remembered here, not read back from the style. Read back, a RenderTexture is not there (the getter gives a
+            // Texture2D, a Sprite or a VectorImage only), so this never came out true, and the transition stayed shut until
+            // it gave up (since R1135). The 12-26 test build's logs: 20.0 s, every time, on three PCs.
+            if (pawnShown != picture)
             {
-                shown = picture;
+                pawnShown = picture;
                 pawnBox.style.backgroundImage = new StyleBackground(Background.FromRenderTexture(picture));
                 if (ribbon != null) ribbon.style.bottom = high * stage.HeightAt(NameStage.Head) + 12f;
                 return false;   // drawn from the next frame on

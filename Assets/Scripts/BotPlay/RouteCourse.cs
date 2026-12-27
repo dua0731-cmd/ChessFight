@@ -159,6 +159,13 @@ namespace ChessFight.BotPlay
             Lights = Crowns.Find(round.Sections[section]);
             Hay = Bales.Find(round.Sections[section]);
             Domes = Dishes.Find(round.Sections[section]);
+            Skate = Carousel.Find(round.Sections[section], Origin);
+            Pans = Floes.Find(round.Sections[section], Origin);
+            Roos = Pouches.Find(round.Sections[section], Origin);
+            Table = Palms.Find(round.Sections[section], Origin);
+            Stills = Steam.Find(round.Sections[section]);
+            Beams = Gems.Find(round.Sections[section], Origin);
+            FindPassages(round.Sections[section]);
             Storm = SiegeLadders.Find(round.Sections[section], Origin, book.Stand);
             FindTack(round.Sections[section]);
             FindFloors(round.Sections[section]);
@@ -419,6 +426,7 @@ namespace ChessFight.BotPlay
             {
                 if (m.Section != Section || m.Dead || !m.HasSwept || m.Shapes.Length == 0 || !m.Swept.Intersects(box)) continue;
                 if (a.Turns != null && a.Turns.Exists(x => m.Body != null && m.Body.transform == x.Wheel.Body)) continue;   // (held, not run into)
+                if (Skate != null && m.Obs == Skate.Frame) continue;               // (hung from, not run into: over everybody's head on foot)
                 // (floor side by side: when one of them strikes, and how far, is known exactly, WayBlink. As a mover as fast as its
                 // lift it met whoever ran up to its edge, at every moment)
                 if (m.Obs is BeamBoard) continue;
@@ -563,7 +571,7 @@ namespace ChessFight.BotPlay
                 bool low = kind == On.Dive || kind == On.Up;
                 var on = kind == On.Mover ? parts[c.R[r].Part] : c.HeldBy != null && c.HeldBy[r] > 0 ? parts[c.HeldBy[r] - 1] : null;
                 var m = a.Near.Count > 0 ? eyes.Meets(a.Near, feet, t, BotEyes.RouteRadius, low ? BotEyes.DiveHeight : BotEyes.BodyHeight, on) : null;
-                if (m != null && !Harmless(c, r, m)) { Spend(looks); if (Explain) Why = "meets " + m.Name + " " + r; return false; }
+                if (m != null && !Harmless(c, r, m, t0)) { Spend(looks); if (Explain) Why = "meets " + m.Name + " " + r; return false; }
                 if (a.Threats.Count > 0 && Threat(a, c, r, feet, t)) { Spend(looks); if (Explain) Why = "threat " + threatOf + " " + r; return false; }
             }
             Spend(looks);
@@ -591,13 +599,18 @@ namespace ChessFight.BotPlay
         }
 
         // The part that touched the person at that moment too, and did nothing: what is stepped over, leant on, landed on.
-        bool Harmless(Clip c, int r, BotEyes.Mover m)
+        const float ComesDown = .25f;                  // m that a part lands on them rather than they on it
+
+        bool Harmless(Clip c, int r, BotEyes.Mover m, double t0)
         {
-            // (landed on: thrown at it, a body lies along the way and meets its edge up to .4 s before it is down)
+            // (landed on: thrown at it, a body lies along the way and meets its edge up to .4 s before it is down. Not one that is
+            // still on its own way down there: fourteen times in two matches bots jumped in under the carriage yard's log raft as its
+            // crane set it down, 12-26)
             if (c.HopAt[r] >= 0)
             {
                 int b = c.Hops[c.HopAt[r]].B;
-                if (b - r <= 8 && c.R[b].Kind == On.Mover && parts[c.R[b].Part] == m) return true;
+                if (b - r <= 8 && c.R[b].Kind == On.Mover && parts[c.R[b].Part] == m)
+                    return eyes.PoseAt(m, t0 + r * RouteBook.Step, out _).position.y - eyes.PoseAt(m, t0 + b * RouteBook.Step, out _).position.y < ComesDown;
             }
             for (int j = Mathf.Max(0, r - 3); j <= r + 3 && j < c.R.Length; j++)
             {
@@ -616,27 +629,32 @@ namespace ChessFight.BotPlay
             public bool Air { get; set; }              // (off the floor at all)
             public bool Hands { get; set; }            // (on a wall)
             public bool Mild { get; set; }             // (what only shoves is nothing)
+            public int Marks;                          // the volumes looked at since somebody set it to 0
             const float Body = .3f;
             public void Disc(Vector3 centre, float radius, float up, float down, bool low, float inner = 0f)
             {
+                Marks++;
                 if (Hit || (low && High) || Feet.y < centre.y - down || Feet.y > centre.y + up) return;
                 float x = Feet.x - centre.x, z = Feet.z - centre.z, d = Mathf.Sqrt(x * x + z * z);
                 Hit = d < radius + Body && (inner <= 0f || d > inner - Body);
             }
             public void Box(Vector3 centre, Quaternion rotation, Vector3 half, bool low)
             {
+                Marks++;
                 if (Hit || (low && High)) return;
                 var l = Quaternion.Inverse(rotation) * (Feet + Vector3.up * .5f - centre);
                 Hit = Mathf.Abs(l.x) < half.x + Body && Mathf.Abs(l.y) < half.y + .45f && Mathf.Abs(l.z) < half.z + Body;
             }
             public void Ball(Vector3 centre, float radius, bool low)
             {
+                Marks++;
                 if (Hit || (low && High)) return;
                 float y = Mathf.Clamp(centre.y, Feet.y + .2f, Feet.y + .9f);
                 Hit = (new Vector3(Feet.x, y, Feet.z) - centre).magnitude < radius + Body;
             }
             public void Where(Bounds area, Func<Vector3, bool> hit, bool low)
             {
+                Marks++;
                 if (Hit || (low && High) || !area.Contains(Feet)) return;
                 Hit = hit(Feet);
             }
@@ -913,6 +931,7 @@ namespace ChessFight.BotPlay
             // the hole still count: whatever is shut is reckoned as if it could be gone at Hole seconds more, but nobody takes
             // it - there the live ways get the bot over, and it joins the pieces again behind.
             Reckon(Hole);
+            if (!Enters()) Span();                     // (no pieces at all somewhere: RouteCourse.Holes.cs)
             for (int i = 0; i < all.Length; i++) if (Shut(all[i])) toGo[i] = None;
             if (!holed) { holed = true; world.Line("route_hole")?.I("sec", Section).S("shut", Explain ? ShutOnes() : "").End(); }
         }

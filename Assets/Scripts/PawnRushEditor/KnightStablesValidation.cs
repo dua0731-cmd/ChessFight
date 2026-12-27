@@ -322,8 +322,10 @@ namespace ChessFight.PawnRush.Editor
 
             Log("");
             Log("== Moves (the clock's functions at their marked times)");
-            Check("M1 neck 1: snorting at 0.2 s, out at 1.0 s, in at 3.5 s", T.Neck(0, .2) < 0f && Mathf.Abs(T.Neck(0, 1.0) - 1f) < .01f && T.Neck(0, 3.5) == 0f,
-                  F(T.Neck(0, .2)) + " / " + F(T.Neck(0, 1.0)) + " / " + F(T.Neck(0, 3.5)));
+            // (the moments from its own times: they were those of the 4 s cycle, and it is 7 s since 12-17)
+            double neckOut = T.Snort + T.NeckOut + T.NeckHold * .5, neckIn = T.Snort + T.NeckOut + T.NeckHold + T.NeckBack + .5;
+            Check("M1 neck 1: snorting at 0.2 s, out at " + F((float)neckOut) + " s, in at " + F((float)neckIn) + " s", T.Neck(0, .2) < 0f && Mathf.Abs(T.Neck(0, neckOut) - 1f) < .01f && T.Neck(0, neckIn) == 0f,
+                  F(T.Neck(0, .2)) + " / " + F(T.Neck(0, neckOut)) + " / " + F(T.Neck(0, neckIn)));
             Check("M2 the lower pile: none taken at 5 s, three at 10 s, the third held up at 10.9 s",
                   T.HayMissing(0, 5.0) == 0 && T.HayMissing(0, 10.0) == 3 && T.HayColumn(0, 2, 10.9, out _) == 2,
                   T.HayMissing(0, 5.0) + " / " + T.HayMissing(0, 10.0) + " / state " + T.HayColumn(0, 2, 10.9, out _));
@@ -874,6 +876,7 @@ namespace ChessFight.PawnRush.Editor
         static void OnLog(string condition, string stack, LogType type)
         {
             if (condition != null && condition.StartsWith("Host type is not matching any asset type") && condition.Contains(".urtshader")) return;
+            if (type == LogType.Exception && stack != null && stack.Contains("UnityEditor.Search.SearchDatabase")) return;   // the Editor's own search index, as it starts
             if (type == LogType.Error || type == LogType.Assert || type == LogType.Exception) errors.Add(condition + "\n" + stack);
         }
 
@@ -1015,7 +1018,7 @@ namespace ChessFight.PawnRush.Editor
             Log("");
             Log("== The stand-ins");
             Check("P10 neck 1 knocks down whoever is in front of it, once a stretch",
-                  Once(neck, T.NeckCycle, T.NeckAt[0], 3, h => h.down > 0f && h.push.z < 0f), Hits(neck));
+                  Once(neck, T.NeckCycle, T.NeckAt[0], (int)(Watch / T.NeckCycle) + 1, h => h.down > 0f && h.push.z < 0f), Hits(neck));   // (was 3, from when the cycle was 4 s; it is 7 s since 12-17)
             Check("P11 the aisle's far side is clear of neck 1", farSide.Hits.Count == 0, Hits(farSide));
             Check("P12 a bale thrown back knocks down whoever is on its spot (about 11.5 s)",
                   hayspot.Hits.Count == 1 && hayspot.Hits[0].down > 0f && hayspot.Hits[0].at > 11.2 && hayspot.Hits[0].at < 12.0, Hits(hayspot));

@@ -1,0 +1,12 @@
+using UnityEngine;
+namespace ChessFight.PawnRush.Editor
+{
+    /// <summary>Bench only: puts the hall's new picture on and off in the running scene.</summary>
+    public static class BenchHall
+    {
+        static GrandStairHall Hall => Object.FindFirstObjectByType<GrandStairHall>();
+        public static void On() { GrandStairHallPicture.On = true; GrandStairHallPicture.Dress(Hall); GrandStairHallPicture.Show(Hall, true); }
+        public static void Off() { GrandStairHallPicture.On = false; GrandStairHallPicture.Show(Hall, false); }
+        public static void Again() { var t = Hall.transform.Find(GrandStairHallPicture.ViewName); if (t != null) Object.DestroyImmediate(t.gameObject); On(); }
+    }
+}

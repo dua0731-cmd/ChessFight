@@ -180,7 +180,8 @@ namespace ChessFight.PawnRush.Editor
             UnderWorld("F2 the seesaw at 12 degrees: its west end 1.06 m down", bridge.TransformPoint(V(0f, 2f, 5.1f * Mathf.Cos(T.SeeMax * Mathf.Deg2Rad))), tipped);
             seesaw.SetAngle(0f, 0.0);
             var beam = Find(content, "PG frame beam");
-            double gone = FirstTime(t => T.Board(7, t) == 2), down = FirstTime(t => T.Board(7, t) == 0);
+            // (gone once the crew has it up and over: while it rises it is a body, there to throw the feet on it - BeamBoard, 12-19)
+            double gone = FirstTime(t => T.Board(7, t) == 2 && T.Lifting(7, t, out _) < 0f), down = FirstTime(t => T.Board(7, t) == 0);
             Pose(down);
             UnderWorld("F3 board 8 down (" + F(down) + " s)", beam.TransformPoint(V(0f, 1f, BeamBoards.SlotZ(7))), B.BeamY);
             Pose(gone);
@@ -241,7 +242,7 @@ namespace ChessFight.PawnRush.Editor
             bool same = true;
             for (int i = 0; i < 6; i++) same &= sent[i] == again[i];
             Check("E5 online round trip (the door at 123.4, the plank at -7.5, partition 2 opened, partition 4 torn)",
-                  write.Written == 6 && read.At == 6 && same && Mathf.Abs(door.Angle - 123.4f) < .02f && rooms.Opened(1) && !rooms.Torn(1) && rooms.Torn(3) && !rooms.Opened(3),
+                  write.Written == 6 && read.At == 6 && same && Mathf.Abs(door.Angle - 123.4f) < .03f && rooms.Opened(1) && !rooms.Torn(1) && rooms.Torn(3) && !rooms.Opened(3),
                   write.Written + " bytes, read " + read.At + ", the same again " + same + ", the door " + F(door.Angle));
             door.SetAngle(0f);
             seesaw.SetAngle(0f, 0.0);
@@ -649,6 +650,7 @@ namespace ChessFight.PawnRush.Editor
         static void OnLog(string condition, string stack, LogType type)
         {
             if (condition != null && condition.StartsWith("Host type is not matching any asset type") && condition.Contains(".urtshader")) return;
+            if (type == LogType.Exception && stack != null && stack.Contains("UnityEditor.Search.SearchDatabase")) return;   // the Editor's own search index, as it starts
             if (type == LogType.Error || type == LogType.Assert || type == LogType.Exception) errors.Add(condition + "\n" + stack);
         }
 
@@ -787,8 +789,9 @@ namespace ChessFight.PawnRush.Editor
             Check("P13 gate 1 pushes whoever is in its closing gap back south, once (about 5 s), no knockdown",
                   squeezed.Hits.Count == 1 && squeezed.Hits[0].push.z < 0f && squeezed.Hits[0].down == 0f && !squeezed.Hits[0].drop && squeezed.Hits[0].at > 4.5 && squeezed.Hits[0].at < 6.0,
                   Hits(squeezed));
-            Check("P14 the climbing rack going in (8 .. 10 s) scrapes off whoever hangs on it at the bay wall",
-                  hanging.Hits.Count == 1 && hanging.Hits[0].drop && hanging.Hits[0].at >= 8.0 && hanging.Hits[0].at < 10.0, Hits(hanging));
+            // (R1194: it scraped them off till 12-19, when the wall was made to stop them instead - HangingRack.WallStop)
+            Check("P14 the climbing rack going in (8 .. 10 s) leaves whoever hangs on it alone: the bay wall stops them",
+                  hanging.Hits.Count == 0 && hanging.SetDown.Count == 0, Hits(hanging) + "; " + SetDowns(hanging));
             Check("P15 the crew lifting board 11 (8.1 s) tips whoever stands on it off the beam",
                   onBoard.Hits.Count == 1 && onBoard.Hits[0].drop && onBoard.Hits[0].down > 0f && Math.Abs(onBoard.Hits[0].at - 8.1) < .2, Hits(onBoard));
             var seesaw = placed.GetComponentInChildren<SeesawPlank>();

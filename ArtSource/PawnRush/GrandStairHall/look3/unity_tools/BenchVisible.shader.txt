@@ -1,0 +1,21 @@
+Shader "Hidden/Look3/Triangle numbers"
+{
+    SubShader
+    {
+        Pass
+        {
+            Cull Off ZWrite On ZTest LEqual
+            HLSLPROGRAM
+            #pragma target 5.0
+            #pragma vertex V
+            #pragma fragment F
+            StructuredBuffer<float3> _P;
+            StructuredBuffer<uint> _Sheet;
+            float4x4 _VP;
+            struct O { float4 p : SV_Position; nointerpolation uint t : TEXCOORD0; };
+            O V(uint id : SV_VertexID) { O o; o.p = mul(_VP, float4(_P[id], 1)); o.t = id / 3 + 1; return o; }
+            uint F(O i, bool front : SV_IsFrontFace) : SV_Target { return i.t | (front ? 0u : 0x80000000u) | (front || _Sheet[i.t - 1] ? 0u : 0x40000000u); }
+            ENDHLSL
+        }
+    }
+}

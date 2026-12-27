@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 #if CF_URP
@@ -19,24 +20,18 @@ namespace ChessFight.PawnRush
     //    arrows' rows lead in and out of it).
     //  - Projected straight down (a riser or a wall lets the chevron go: the material's angle fade), so a chevron lies on
     //    the straw, the sand or the planks, steps over a bale and paints the 3D straws over the aisle floor too.
-    //  - Sparse and still (the user, 12-13: "길 안내 데칼이 너무 잦아" - at 2 m they lay in rows): one chevron every Spacing,
-    //    the first always Lead in from the run's start, so every turn, fork, stair foot and ramp top (each a run's start)
-    //    has one and a run shorter than Spacing still keeps one. They no longer slide: a soft brightness wave runs over
-    //    them in the way's direction (WaveSpeed m/s, one crest every WaveLength m), so the way still reads as flowing.
+    //  - Flowing the way on, 5 m apart, as on every map (WayDecalFlow; the user 12-22: "기준을 동물원 길 안내 데칼처럼 흐르는
+    //    데칼로 맞추고 간격 5m로 모든 맵 맞춰"). From 12-13 ("길 안내 데칼이 너무 잦아", at 2 m) they stood still, 5 m apart.
     // Each culled past DrawDistance; pictures only (Time), nothing of the course changes.
     public sealed class KnightStablesWayDecals : MonoBehaviour
     {
-        public static float Spacing = 5f;   // m between chevrons (static, not const: the 3 m / 5 m comparison pictures)
-        const float Lead = 1f, Tail = .5f, WaveSpeed = 3f, WaveLength = 10f, Low = .4f;
-        const float Size = 1.05f, DrawDistance = 28f, Depth = 1.2f;
+        const float Size = 1.05f, DrawDistance = 28f;
         public static bool Enabled = true;   // off: the builder's bar arrows stay (a switch for before / after pictures)
         // a deeper gold than the gallery's (1, .62, .12) and a little bigger: the stables' pale sand, flagstones and straw
         // took the gallery's chevron too faintly (12-13 pictures)
         static readonly Color Gold = new Color(1f, .5f, .04f);
 
-        sealed class Run { public Vector3 from, dir; public float length; public readonly List<Component> marks = new List<Component>(); public readonly List<float> at = new List<float>(); }
-
-        readonly List<Run> runs = new List<Run>();
+        WayDecalFlow flow;
 
         // Called by KnightStablesDressing.DressNow (Edit mode too: the validation's pictures), once the models are laid.
         public static void Make(Transform content)
@@ -57,6 +52,7 @@ namespace ChessFight.PawnRush
             }
             var material = new Material(source) { name = "KS way chevron" };
             material.SetTexture("Base_Map", Golden(chevron));
+            flow = new WayDecalFlow(transform, material, "KS way chevron (decal)", Size, DrawDistance);
 
             // the builder's arrows: two bars each, in order; a straight row of them along one direction is one run
             Transform way = null;
@@ -85,90 +81,39 @@ namespace ChessFight.PawnRush
                 if (same) continue;
                 var first = arrows[start];
                 var last = arrows[i - 1];
-                AddRun(first.at - first.dir * 1.5f, last.at + last.dir * 2f, material, Depth);
+                AddRun(first.at - first.dir * 1.5f, last.at + last.dir * 2f);
                 start = i;
             }
 
             // the bare stretches, in the section's frame (TheWay's group sits in it), on the floor one walks
             var frame = way != null && way.parent != null ? way.parent : transform;
-            void Bare(float x0, float y0, float z0, float x1, float y1, float z1) =>
-                AddRun(frame.TransformPoint(new Vector3(x0, y0 + .03f, z0)), frame.TransformPoint(new Vector3(x1, y1 + .03f, z1)), material, Depth);
+            void Bare(float step, params Vector3[] points) =>
+                flow.Add(Array.ConvertAll(points, p => transform.InverseTransformPoint(frame.TransformPoint(p + Vector3.up * .03f))), step);
+            Vector3 P(float x, float y, float z) => new Vector3(x, y, z);
             const float X = -35f, H = KnightStablesTimes.BaleH, D = KnightStablesTimes.BaleD;
             float landing = KnightStablesBuilder.LandingY, loft = KnightStablesBuilder.LoftY;
             // ① the hay bale stair: up to the first pile, its steps (a line through the treads' middles), the landing,
             //    the second pile, the loft's landing, the walkway over the hatches to the hay door's turn
-            Bare(X, 0f, 12.5f, X, 0f, KnightStablesBuilder.Pile1Z);
-            Bare(X, H, KnightStablesBuilder.Pile1Z + D * .5f, X, landing, KnightStablesBuilder.LandingZ0 - D * .5f);
-            Bare(X, landing, KnightStablesBuilder.LandingZ0, X, landing, KnightStablesBuilder.Pile2Z);
-            Bare(X, landing + H, KnightStablesBuilder.Pile2Z + D * .5f, X, loft, KnightStablesBuilder.LoftZ0 - D * .5f);
-            Bare(X, loft, KnightStablesBuilder.LoftZ0, X, loft, KnightStablesBuilder.StackZ0);
-            Bare(X, loft, 34.5f, X, loft, 64.5f);
+            Bare(H, P(X, 0f, 12.5f), P(X, 0f, KnightStablesBuilder.Pile1Z - D * .5f), P(X, landing, KnightStablesBuilder.LandingZ0 - D * .5f),
+                 P(X, landing, KnightStablesBuilder.Pile2Z - D * .5f),
+                 P(X, loft, KnightStablesBuilder.LoftZ0 - D * .5f),
+                 P(X, loft, KnightStablesBuilder.StackZ0));
+            Bare(0f, P(X, loft, 34.5f), P(X, loft, 64.5f));
             // ①→② the ramp down from the loft's hay door to the yard
-            Bare(KnightStablesBuilder.RampTopX, loft, KnightStablesBuilder.LoftZ1, KnightStablesBuilder.RampFootX, 0f, KnightStablesBuilder.LoftZ1);
+            Bare(0f, P(KnightStablesBuilder.RampTopX, loft, KnightStablesBuilder.LoftZ1), P(KnightStablesBuilder.RampFootX, 0f, KnightStablesBuilder.LoftZ1));
             // ② the forge stair up to the roof landing, then the ridge catwalk past the chimney to the tack wall
             float sx = (KnightStablesBuilder.StairX0 + KnightStablesBuilder.StairX1) * .5f, roof = KnightStablesBuilder.RoofY;
-            Bare(sx, 0f, KnightStablesBuilder.StairZ0 - .5f, sx, 0f, KnightStablesBuilder.StairZ0);
-            Bare(sx, 0f, KnightStablesBuilder.StairZ0, sx, roof, KnightStablesBuilder.StairZ1);
-            Bare(35f, roof, 50.5f, 35f, roof, KnightStablesBuilder.CatZ1 - .5f);
-            Tick(Time.time);
-            int n = 0;
-            foreach (var r in runs) n += r.marks.Count;
-            Debug.Log("[나이트 마구간 길 안내] 데칼 갈매기표 " + runs.Count + "구간 · " + n + "개 (노란 막대 화살표 " + arrows.Count + "개 · 조각 " + hidden + "개 가림)");
+            Bare(WayDecalBox.StairStep, P(sx, 0f, KnightStablesBuilder.StairZ0 - .5f), P(sx, 0f, KnightStablesBuilder.StairZ0), P(sx, roof, KnightStablesBuilder.StairZ1));
+            Bare(0f, P(35f, roof, 50.5f), P(35f, roof, KnightStablesBuilder.CatZ1 - .5f));
+            flow.Tick(Time.time);
+            Debug.Log("[나이트 마구간 길 안내] 데칼 갈매기표 " + flow.Lines + "구간 · " + flow.Marks + "개 (노란 막대 화살표 " + arrows.Count + "개 · 조각 " + hidden + "개 가림)");
 #endif
         }
 
-        void AddRun(Vector3 from, Vector3 to, Material material, float depth)
-        {
-#if CF_URP
-            Vector3 d = to - from;
-            float length = d.magnitude;
-            if (length < .8f) return;
-            var run = new Run { from = from, dir = d / length, length = length };
-            // the first Lead in (half the run if it is short), then every Spacing while Tail is left before the end
-            float first = Mathf.Min(Lead, length * .5f);
-            int count = 1 + Mathf.Max(0, Mathf.FloorToInt((length - Tail - first) / Spacing));
-            for (int i = 0; i < count; i++)
-            {
-                run.at.Add(first + i * Spacing);
-                var go = new GameObject("KS way chevron (decal)");
-                go.transform.SetParent(transform, true);
-                var p = go.AddComponent<DecalProjector>();
-                p.material = material;
-                p.pivot = Vector3.zero;
-                p.size = new Vector3(Size, Size, depth);
-                p.drawDistance = DrawDistance;
-                p.fadeScale = .85f;
-                p.startAngleFade = 45f;
-                p.endAngleFade = 70f;
-                run.marks.Add(p);
-            }
-            runs.Add(run);
-#endif
-        }
+        // A straight run between two points of the world.
+        void AddRun(Vector3 from, Vector3 to) => flow.Add(new[] { transform.InverseTransformPoint(from), transform.InverseTransformPoint(to) });
 
-        void Update() => Tick(Time.time);
-
-        void Tick(float time)
-        {
-#if CF_URP
-            foreach (var run in runs)
-            {
-                int n = run.marks.Count;
-                // projected straight down, the chevron's point (+y) along the way; up a stair each tread takes its part
-                Vector3 flat = Vector3.ProjectOnPlane(run.dir, Vector3.up);
-                var turn = Quaternion.LookRotation(Vector3.down, flat.sqrMagnitude > 1e-6f ? flat.normalized : Vector3.forward);
-                for (int i = 0; i < n; i++)
-                {
-                    float s = run.at[i];
-                    var p = (DecalProjector)run.marks[i];
-                    p.transform.SetPositionAndRotation(run.from + run.dir * s, turn);
-                    // the wave: a crest passes each chevron in the way's direction; never below Low, so none goes out
-                    float wave = .5f + .5f * Mathf.Cos(2f * Mathf.PI * (time * WaveSpeed - s) / WaveLength);
-                    p.fadeFactor = Low + (1f - Low) * wave * wave;
-                }
-            }
-#endif
-        }
+        void Update() => flow?.Tick(Time.time);
 
         // The chevron (not readable on the CPU) copied through the GPU and painted gold: its shape is its alpha times its
         // brightness, so the decal's emission is gold where the chevron is and nothing elsewhere (PortraitGalleryWayDecals').

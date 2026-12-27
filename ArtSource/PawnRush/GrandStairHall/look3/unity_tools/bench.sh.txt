@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# bench.sh start            open the game copy in Play and keep it there (returns when it is ready)
+# bench.sh do "order;order" send orders and wait until they are done
+# bench.sh quit
+# CARD=-force-d3d12 bench.sh start ...   on Direct3D 12 (for real rays)
+P=${LOOK3_PROJECT:?the game folder}; D=${LOOK3_BENCH:?the bench folder}; U="/c/Program Files/Unity/Hub/Editor/6000.3.11f1/Editor/Unity.exe"
+state() { cat $D/state.txt 2>/dev/null; }
+case "$1" in
+  start) rm -f $D/order.txt $D/done.txt ; rm -rf $P/Temp/__Backupscenes; echo starting > $D/state.txt
+     "$U" ${WINDOW--batchmode} $CARD -projectPath "$P" -executeMethod ChessFight.PawnRush.Editor.LookBench.Run -benchDir "$D" -benchSection "${2:-Late_3-2_RoyalObservatory}" -logFile "$D/unity.log"
+     echo "unity ended $?"; echo ended > $D/state.txt; grep -E "error CS|Aborting|Exception" $D/unity.log | sort -u | head -12 ;;
+  do) rm -f $D/done.txt; printf '%s' "$2" | sed "s,;,\n,g;s,@,;,g" > $D/order.tmp; mv $D/order.tmp $D/order.txt
+     for i in $(seq 1 ${3:-600}); do [ -f $D/done.txt ] && break; s=$(state); [ "$s" = ended ] && { echo "bench ended"; exit 1; }; sleep .2; done; sleep .1; cat $D/done.txt 2>/dev/null || echo "no answer ($(state))" ;;
+  reload) rm -f $D/done.txt; echo reloading > $D/state.txt; echo reload > $D/order.txt; sleep 2; for i in $(seq 1 ${2:-500}); do s=$(state); case "$s" in ready) echo ready; exit 0;; "compile failed") grep -E "error CS" $D/unity.log | sort -u | tail -12; exit 2;; ended) echo ended; exit 1;; esac; sleep .4; done; echo "state $(state)" ;;
+  wait) for i in $(seq 1 ${2:-700}); do s=$(state); case "$s" in ready) echo ready; exit 0;; "compile failed") grep -E "error CS" $D/unity.log | sort -u | head -12; exit 2;; ended) grep -E "error CS|Aborting" $D/unity.log | sort -u | head; exit 1;; esac; sleep .4; done; echo "state $(state)"; tail -3 $D/unity.log ;;
+  quit) echo quit > $D/order.txt ;;
+esac
+case "$1" in
+  bake) rm -f $D/done.txt $D/bake_notes.txt; echo reloading > $D/state.txt; echo "bake $2" > $D/order.txt; sleep 3
+     for i in $(seq 1 ${3:-260}); do s=$(state); case "$s" in ready) break;; "compile failed"|ended) echo "$s"; break;; esac; sleep .4; done; echo "state $(state)"; cat $D/bake_notes.txt 2>/dev/null ;;
+esac

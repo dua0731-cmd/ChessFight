@@ -243,7 +243,7 @@ Shader "ChessFight/Lit Glint"
         // before. A player build strips the passes this project never draws (GBuffer, Meta, Universal2D, XR) from URP Lit, and
         // a shader that borrows a stripped pass is dropped whole: everything made of it was the pink of FallbackError - the
         // menagerie and the ice pond in the build test of 12-26. The editor shows nothing of that. Never UsePass URP's
-        // shaders (PITFALLS 249).
+        // shaders (PITFALLS 285).
         Pass
         {
             Name "ShadowCaster"

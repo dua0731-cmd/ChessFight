@@ -123,7 +123,6 @@ namespace ChessFight.PawnRush
             foreach (var r in blocks.GetComponentsInChildren<Renderer>(true)) r.enabled = false;
             foreach (var part in StairHallVault.Parapet()) Lay(blocks, part, false, true);
             Wreck(blocks);
-            GrandStairHallWayDecals.Lay(blocks);
         }
 
         static void Wreck(Transform parent)

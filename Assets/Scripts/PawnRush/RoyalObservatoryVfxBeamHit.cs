@@ -53,6 +53,9 @@ namespace ChessFight.PawnRush
             public float age = 99f;
         }
 
+        // How many strikes this PC has shown (for the checks).
+        public int Shown { get; private set; }
+
         FocusBeam beam;
         Material burstMaterial, flashMaterial;
         Mesh sparkMesh, quad;
@@ -248,6 +251,7 @@ namespace ChessFight.PawnRush
             // R742: the crackle on the thrown pawn (every PC) and, for its own player, the hit
             if (sound == null) sound = RoyalObservatorySound.For(this);
             if (sound != null) sound.BeamStruck(body, mine);
+            Shown++;
         }
 
         RoyalObservatorySound sound;

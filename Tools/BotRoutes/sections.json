@@ -80,6 +80,38 @@
 "exitYaw": 0.0
 },
 {
+"id": "Early_1-6_RoyalIcePond",
+"name": "왕실 얼음 연못",
+"kind": 0,
+"entry": [
+0.0,
+0.0,
+0.0
+],
+"exit": [
+0.0,
+4.4,
+132.0
+],
+"exitYaw": 0.0
+},
+{
+"id": "Early_1-7_RoyalMenagerie",
+"name": "왕실 동물원",
+"kind": 0,
+"entry": [
+0.0,
+0.0,
+0.0
+],
+"exit": [
+-24.6,
+13.2,
+102.5
+],
+"exitYaw": 0.0
+},
+{
 "id": "Early_A_Paint",
 "name": "정문 의장 광장",
 "kind": 1,
@@ -336,6 +368,22 @@
 "exitYaw": 0.0
 },
 {
+"id": "Late_3-6_RoyalChapel",
+"name": "왕실 예배당",
+"kind": 0,
+"entry": [
+0.0,
+0.0,
+0.0
+],
+"exit": [
+-12.0,
+10.8,
+141.7
+],
+"exitYaw": 0.0
+},
+{
 "id": "Late_G_KingEscort",
 "name": "왕의 행차 회랑",
 "kind": 1,
@@ -460,6 +508,38 @@
 0.0,
 18.5,
 160.0
+],
+"exitYaw": 0.0
+},
+{
+"id": "Mid_2-7_RoyalAlchemyLab",
+"name": "왕실 연금술실",
+"kind": 0,
+"entry": [
+0.0,
+0.0,
+0.0
+],
+"exit": [
+0.0,
+17.6,
+80.0
+],
+"exitYaw": 0.0
+},
+{
+"id": "Mid_2-8_RoyalJewelWorkshop",
+"name": "왕실 세공실",
+"kind": 0,
+"entry": [
+0.0,
+0.0,
+0.0
+],
+"exit": [
+-4.0,
+20.0,
+137.0
 ],
 "exitYaw": 0.0
 },

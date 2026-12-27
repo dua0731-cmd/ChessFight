@@ -1,0 +1,183 @@
+// Writes one section of the game, as the game itself builds and dresses it, to plain files that Blender can read:
+//   <out>/<section>.json  meshes, materials, objects (world matrices), lights, the route
+//   <out>/<section>.bin   the numbers of the meshes, one after another (little endian)
+// batch: Unity -batchmode -projectPath copy -executeMethod LookExport.Run -lookOut folder -lookSections a,b,c
+// Only reads the game. This file is a tool of the look mock-ups and is never committed.
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+using Unity.Collections;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+[InitializeOnLoad]
+public static class LookExport
+{
+    const string Active = "LookExport.Active", OutKey = "LookExport.Out", ListKey = "LookExport.List", Code = "LookExport.Code", Began = "LookExport.Began";
+
+    static LookExport()
+    {
+        EditorApplication.playModeStateChanged += change =>
+        {
+            if (!SessionState.GetBool(Active, false)) return;
+            if (change == PlayModeStateChange.EnteredPlayMode) new GameObject("Look export").AddComponent<LookExportRunner>().Begin(SessionState.GetString(OutKey, "."), SessionState.GetString(ListKey, "").Split(','), ok => SessionState.SetInt(Code, ok ? 0 : 1));
+            if (change == PlayModeStateChange.EnteredEditMode) { SessionState.EraseBool(Active); if (Application.isBatchMode) EditorApplication.Exit(SessionState.GetInt(Code, 1)); }
+        };
+        EditorApplication.update += () =>
+        {
+            if (!SessionState.GetBool(Active, false) || EditorApplication.timeSinceStartup - SessionState.GetFloat(Began, 0f) < 900f) return;
+            SessionState.EraseBool(Active);
+            Debug.LogError("[LookExport] gave up after 900 s");
+            if (Application.isBatchMode) EditorApplication.Exit(3);
+        };
+    }
+
+    static string Arg(string name) { var a = System.Environment.GetCommandLineArgs(); int i = System.Array.IndexOf(a, name); return i >= 0 && i + 1 < a.Length ? a[i + 1] : null; }
+
+    public static void Run()
+    {
+        var scene = EditorSceneManager.OpenScene("Assets/Scenes/PawnRush_Sections.unity", OpenSceneMode.Single);
+        foreach (var go in scene.GetRootGameObjects()) if (go.name == "Pawn Rush Round" || go.name == "Playtest" || go.name == "Main Camera") go.SetActive(false);
+        EditorSceneManager.playModeStartScene = null;
+        SessionState.SetString(OutKey, Arg("-lookOut")); SessionState.SetString(ListKey, Arg("-lookSections"));
+        SessionState.SetBool(Active, true); SessionState.SetInt(Code, 1); SessionState.SetFloat(Began, (float)EditorApplication.timeSinceStartup);
+        EditorApplication.delayCall += () => EditorApplication.isPlaying = true;
+    }
+}
+
+public sealed class LookExportRunner : MonoBehaviour
+{
+    static readonly CultureInfo C = CultureInfo.InvariantCulture;
+    string folder; string[] names; System.Action<bool> done;
+
+    public void Begin(string folder, string[] names, System.Action<bool> done) { this.folder = folder; this.names = names; this.done = done; }
+
+    IEnumerator Start()
+    {
+        Directory.CreateDirectory(folder);
+        var cam = new GameObject("Look export camera").AddComponent<Camera>(); cam.tag = "MainCamera"; cam.farClipPlane = 3000f;
+        bool ok = true;
+        foreach (var name in names.Select(n => n.Trim()).Where(n => n.Length > 0))
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/PawnRushSections/" + name + ".prefab");
+            if (prefab == null) { Debug.LogError("[LookExport] no prefab " + name); ok = false; continue; }
+            Time.timeScale = 1f;
+            var section = Instantiate(prefab); section.name = name;
+            for (int i = 0; i < 40; i++) yield return null;
+            Time.timeScale = 0f;
+            try { Write(section, name); } catch (System.Exception e) { Debug.LogException(e); ok = false; }
+            Destroy(section);
+            yield return null; yield return null;
+        }
+        Time.timeScale = 1f;
+        done(ok);
+        EditorApplication.isPlaying = false;
+    }
+
+    static string F(float v) => float.IsNaN(v) || float.IsInfinity(v) ? "0" : v.ToString("R", C);
+    static string V(Vector3 v) => "[" + F(v.x) + "," + F(v.y) + "," + F(v.z) + "]";
+    static string Col(Color c) => "[" + F(c.r) + "," + F(c.g) + "," + F(c.b) + "," + F(c.a) + "]";
+    static string S(string s) => "\"" + (s ?? "").Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\n", " ").Replace("\r", " ").Replace("\t", " ") + "\"";
+    static string PathOf(Transform t, Transform root) { var p = t.name; while (t.parent != null && t != root) { t = t.parent; p = t.name + "/" + p; } return p; }
+
+    public static void WriteNow(GameObject section, string name, string to)
+    {
+        var go = new GameObject("Look export (now)"); go.SetActive(false);
+        var r = go.AddComponent<LookExportRunner>(); r.folder = to; Directory.CreateDirectory(to);
+        try { r.Write(section, name); } finally { DestroyImmediate(go); }
+    }
+
+    void Write(GameObject section, string name)
+    {
+        var objects = new List<string>(); var meshes = new List<string>(); var mats = new List<string>(); var lights = new List<string>();
+        var meshId = new Dictionary<Mesh, int>(); var matId = new Dictionary<Material, int>(); var skipped = new Dictionary<string, int>();
+        void Skip(string why) { skipped.TryGetValue(why, out var n); skipped[why] = n + 1; }
+        var lower = new HashSet<Renderer>();
+        foreach (var g in section.GetComponentsInChildren<LODGroup>(true))
+        {
+            var l = g.GetLODs(); if (l.Length == 0) continue;
+            var top = new HashSet<Renderer>(l[0].renderers.Where(r => r != null));
+            for (int i = 1; i < l.Length; i++) foreach (var r in l[i].renderers) if (r != null && !top.Contains(r)) lower.Add(r);
+        }
+        long verts = 0, tris = 0;
+        using (var bin = new BinaryWriter(new BufferedStream(File.Create(Path.Combine(folder, name + ".bin")), 1 << 20)))
+        {
+            foreach (var r in section.GetComponentsInChildren<Renderer>(true))
+            {
+                if (!r.gameObject.activeInHierarchy || !r.enabled) { Skip("off"); continue; }
+                if (lower.Contains(r)) { Skip("lower lod"); continue; }
+                Mesh mesh = null; bool own = false; int first = 0; var matrix = r.transform.localToWorldMatrix;
+                if (r is MeshRenderer mr) { var f = r.GetComponent<MeshFilter>(); mesh = f != null ? f.sharedMesh : null; if (r.isPartOfStaticBatch) { first = mr.subMeshStartIndex; matrix = Matrix4x4.identity; Skip("(static batch, kept)"); } }
+                else if (r is SkinnedMeshRenderer sk && sk.sharedMesh != null) { mesh = new Mesh { name = sk.sharedMesh.name + " (baked)" }; sk.BakeMesh(mesh, true); own = true; }
+                else { Skip(r.GetType().Name); continue; }
+                if (mesh == null || mesh.vertexCount == 0) { Skip("no mesh"); continue; }
+                if (!meshId.TryGetValue(mesh, out var id)) { id = meshes.Count; if (!own) meshId[mesh] = id; meshes.Add(WriteMesh(bin, mesh, ref verts, ref tris)); }
+                var ids = new List<string>();
+                foreach (var m in r.sharedMaterials)
+                {
+                    if (m == null) { ids.Add("-1"); continue; }
+                    if (!matId.TryGetValue(m, out var k)) { k = mats.Count; matId[m] = k; mats.Add(MaterialOf(m)); }
+                    ids.Add(k.ToString(C));
+                }
+                var sb = new StringBuilder();
+                for (int i = 0; i < 16; i++) sb.Append(i > 0 ? "," : "").Append(F(matrix[i / 4, i % 4]));
+                objects.Add("{\"n\":" + S(r.name) + ",\"p\":" + S(PathOf(r.transform, section.transform)) + ",\"mesh\":" + id + ",\"first\":" + first + ",\"off\":" + (r.forceRenderingOff ? 1 : 0) + ",\"mats\":[" + string.Join(",", ids) + "],\"m\":[" + sb + "]}");
+                if (own) DestroyImmediate(mesh);
+            }
+        }
+        foreach (var l in section.GetComponentsInChildren<Light>(true))
+            lights.Add("{\"n\":" + S(PathOf(l.transform, section.transform)) + ",\"on\":" + (l.isActiveAndEnabled ? 1 : 0) + ",\"type\":" + S(l.type.ToString()) + ",\"at\":" + V(l.transform.position) + ",\"dir\":" + V(l.transform.forward) + ",\"c\":" + Col(l.color) + ",\"i\":" + F(l.intensity) + ",\"r\":" + F(l.range) + ",\"spot\":" + F(l.spotAngle) + "}");
+        var json = "{\"section\":" + S(name) + ",\"route\":[" + string.Join(",", Route(section).Select(V)) + "],\n\"meshes\":[\n" + string.Join(",\n", meshes) + "],\n\"mats\":[\n" + string.Join(",\n", mats) + "],\n\"objects\":[\n" + string.Join(",\n", objects) + "],\n\"lights\":[\n" + string.Join(",\n", lights) + "]}";
+        File.WriteAllText(Path.Combine(folder, name + ".json"), json, new UTF8Encoding(false));
+        Debug.Log("[LookExport] " + name + ": " + objects.Count + " objects, " + meshes.Count + " meshes, " + mats.Count + " materials, " + lights.Count + " lights, " + verts + " vertices, " + tris + " triangles; left out " + string.Join(", ", skipped.Select(k => k.Key + " " + k.Value)));
+    }
+
+    static List<Vector3> Route(GameObject section)
+    {
+        foreach (var b in section.GetComponentsInChildren<MonoBehaviour>(true))
+        {
+            if (b == null || b.GetType().Name != "ProgressPath") continue;
+            var w = b.GetType().GetMethod("World", new[] { typeof(int) });
+            if (w != null && w.Invoke(b, new object[] { 0 }) is IEnumerable<Vector3> list) return list.ToList();
+        }
+        return new List<Vector3>();
+    }
+
+    static string WriteMesh(BinaryWriter bin, Mesh mesh, ref long verts, ref long tris)
+    {
+        using (var all = MeshUtility.AcquireReadOnlyMeshData(mesh))
+        {
+            var d = all[0]; int n = d.vertexCount; long at = bin.BaseStream.Position; verts += n;
+            bool nor = d.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.Normal), uv = d.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord0), uv2 = d.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord1), col = d.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.Color);
+            using (var a = new NativeArray<Vector3>(n, Allocator.Temp)) { d.GetVertices(a); Put(bin, a); }
+            if (nor) using (var a = new NativeArray<Vector3>(n, Allocator.Temp)) { d.GetNormals(a); Put(bin, a); }
+            if (uv) using (var a = new NativeArray<Vector2>(n, Allocator.Temp)) { d.GetUVs(0, a); Put(bin, a); }
+            if (uv2) using (var a = new NativeArray<Vector2>(n, Allocator.Temp)) { d.GetUVs(1, a); Put(bin, a); }
+            if (col) using (var a = new NativeArray<Color32>(n, Allocator.Temp)) { d.GetColors(a); Put(bin, a); }
+            var subs = new List<string>();
+            for (int s = 0; s < d.subMeshCount; s++)
+            {
+                var sub = d.GetSubMesh(s); long where = bin.BaseStream.Position;
+                using (var a = new NativeArray<int>(sub.indexCount, Allocator.Temp)) { d.GetIndices(a, s); Put(bin, a); }
+                tris += sub.topology == MeshTopology.Triangles ? sub.indexCount / 3 : 0;
+                subs.Add("{\"at\":" + where + ",\"count\":" + sub.indexCount + ",\"kind\":" + S(sub.topology.ToString()) + "}");
+            }
+            return "{\"n\":" + S(mesh.name) + ",\"at\":" + at + ",\"v\":" + n + ",\"nor\":" + (nor ? 1 : 0) + ",\"uv\":" + (uv ? 1 : 0) + ",\"uv2\":" + (uv2 ? 1 : 0) + ",\"col\":" + (col ? 1 : 0) + ",\"subs\":[" + string.Join(",", subs) + "]}";
+        }
+    }
+
+    static void Put<T>(BinaryWriter bin, NativeArray<T> a) where T : struct { bin.Write(a.Reinterpret<byte>(Unity.Collections.LowLevel.Unsafe.UnsafeUtility.SizeOf<T>()).ToArray()); }
+
+    static string MaterialOf(Material m)
+    {
+        string Tex(string p) { if (!m.HasProperty(p)) return ""; var t = m.GetTexture(p); return t == null ? "" : (AssetDatabase.GetAssetPath(t) is string a && a.Length > 0 ? a : "(made) " + t.name); }
+        Color Co(string p, Color d) => m.HasProperty(p) ? m.GetColor(p) : d;
+        float Fl(string p, float d) => m.HasProperty(p) ? m.GetFloat(p) : d;
+        var st = m.HasProperty("_BaseMap") ? m.GetTextureScale("_BaseMap") : Vector2.one; var of = m.HasProperty("_BaseMap") ? m.GetTextureOffset("_BaseMap") : Vector2.zero;
+        return "{\"n\":" + S(m.name.Replace(" (Instance)", "")) + ",\"shader\":" + S(m.shader != null ? m.shader.name : "") + ",\"c\":" + Col(Co("_BaseColor", Co("_Color", Color.white))) + ",\"metal\":" + F(Fl("_Metallic", 0f)) + ",\"smooth\":" + F(Fl("_Smoothness", .5f)) + ",\"tex\":" + S(Tex("_BaseMap").Length > 0 ? Tex("_BaseMap") : Tex("_MainTex")) + ",\"st\":[" + F(st.x) + "," + F(st.y) + "," + F(of.x) + "," + F(of.y) + "],\"nrm\":" + S(Tex("_BumpMap")) + ",\"emi\":" + (m.IsKeywordEnabled("_EMISSION") ? Col(Co("_EmissionColor", Color.black)) : "[0,0,0,1]") + ",\"emitex\":" + S(Tex("_EmissionMap")) + ",\"queue\":" + m.renderQueue + "}";
+    }
+}

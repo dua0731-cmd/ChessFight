@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using ChessFight.Gameplay;
 using ChessFight.ProtectKing;
 using UnityEngine;
 
@@ -114,6 +115,7 @@ namespace ChessFight.PawnRush
             if (landClip == null || voice == null) return;
             voice.pitch = Random.Range(.94f, 1.05f);
             voice.PlayOneShot(landClip);
+            SoundTap.Say(landClip, voice.transform.position, 1f);   // editor only: the map online check (R1194)
         }
     }
 }

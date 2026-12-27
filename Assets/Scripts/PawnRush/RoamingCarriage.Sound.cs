@@ -92,6 +92,7 @@ namespace ChessFight.PawnRush
             // Fore hooves land on the head's side of the pair, the hinds a little softer.
             float volume = Mathf.Lerp(.55f, 1f, gallop) * Mathf.Clamp01(stir) * (leg < 2 ? 1f : .85f);
             hooves.PlayOneShot(set[k], volume);
+            SoundTap.Say(set[k], hooves.transform.position, volume);
         }
 
         void Calls(RoamingFleet.Pose pose)
@@ -102,6 +103,7 @@ namespace ChessFight.PawnRush
             // The same call on every PC: picked by when the aim started.
             int k = (int)(System.Math.Abs(System.Math.Floor(pose.StageStart * 3.7)) + index) % calls.Length;
             call.PlayOneShot(calls[k], 1f);
+            SoundTap.Say(calls[k], call.transform.position, 1f);
         }
     }
 }

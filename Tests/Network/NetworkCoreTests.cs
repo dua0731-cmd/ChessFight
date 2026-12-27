@@ -514,6 +514,8 @@ public static class NetworkCoreTests
     }
     public static int Main()
     {
+        // (R1197: what these say of 폰 러쉬 개선판 does not go by this build's switches, TestSwitch.)
+        GameModes.FunOffered = true;
         try
         {
             // R1135: 도전과제 · 꾸미기 (from JY-steam's R1131).
@@ -608,6 +610,14 @@ public static class NetworkCoreTests
                 for (int i = 1; i < 10; i++)
                     Check(book.Add(new MatchRecord { Match = (ulong)(1 + i), Custom = i % 2 == 0, Mode = GameModes.PawnRushVersions[i % GameModes.PawnRushVersions.Length].Key, Result = RecordResult.Win }), "nine more wins");
                 Check(bag.Reconcile(book) && bag.Progress(1) == 5 && bag.Owned(37) && bag.Owned(9) && !bag.Owned(39) && bag.Balance == 13, "the three goals of 폰 러쉬");
+                bool offered = GameModes.FunOffered;
+                try
+                {
+                    GameModes.FunOffered = false;
+                    var released = new CourtInventory();
+                    Check(released.Reconcile(book) && released.Progress(2) == bag.Progress(2) && released.Owned(37) && released.Owned(9), "R1197: 개선판's wins count in a build that does not offer it");
+                }
+                finally { GameModes.FunOffered = offered; }
                 Check(book.Add(new MatchRecord { Match = 11, Mode = sf, Result = RecordResult.Loss, Knockouts = 2 }) && bag.Reconcile(book) && bag.Progress(3) == 2 && !bag.Owned(39), "a loss counts");
                 Check(book.Add(new MatchRecord { Match = 12, Mode = sf, Result = RecordResult.Draw, Custom = true, Knockouts = 1 }) && bag.Reconcile(book) && bag.Owned(39), "a draw in a room counts");
                 Check(bag.Purchase(35) && bag.Purchase(5) && bag.Purchase(8) && bag.Balance == 4, "all three bought");
@@ -4361,17 +4371,24 @@ public static class NetworkCoreTests
                     if (p < before - 1e-12) going = true;
                     before = p;
                 }
-                // The byte: the phase in the two high bits, the tenths since it began in the six low ones; at rest 0.
+                // The byte: the phase in the two high bits, the time since it began in the six low ones (R1194: hundredths while something
+                // swings, then coarse steps); at rest 0.
+                double fine = W.DoorFine * W.DoorFineTick, cap = fine + (W.DoorTimeCap - W.DoorFine) * W.DoorCoarseTick;
                 foreach (int phase in new[] { W.DoorOpen, W.DoorClosing })
                     for (double s = 0; s < 8; s += 0.037)
                     {
                         int code = W.DoorCode(phase, s);
                         Check(code > 0 && code < 256 && W.DoorPhase(code) == phase, "a wardrobe's phase " + phase + " comes back from its byte");
-                        if (s < W.DoorTenthsCap / 10.0) Check(W.DoorSince(code) <= s + 1e-9 && W.DoorSince(code) > s - 0.1 - 1e-9, "the byte keeps the time since within a tenth (" + s + ")");
-                        else Check(W.DoorSince(code) == W.DoorTenthsCap / 10.0, "a long time since is the cap");
+                        Check(W.DoorIsFine(code) == s < fine, "the byte's time is fine for the first " + fine + " s (" + s + ")");
+                        if (s < fine) Check(W.DoorSince(code) <= s + 1e-6 && W.DoorSince(code) > s - W.DoorFineTick - 1e-6, "the byte keeps the time since within a hundredth while it swings (" + s + ")");
+                        else if (s < cap) Check(W.DoorSince(code) <= s + 1e-6 && W.DoorSince(code) > s - W.DoorCoarseTick - 1e-6, "and within a coarse step after, never past it (" + s + ")");
+                        else Check((code & W.DoorTimeCap) == W.DoorTimeCap, "a long time since is the cap");
                     }
+                for (int k = 0; k <= W.DoorTimeCap; k++)
+                    Check(W.DoorCode(W.DoorOpen, W.DoorSince(k)) == (W.DoorOpen << 6 | k) && (k == 0 || W.DoorSince(k) > W.DoorSince(k - 1)), "every time a byte can say comes back as itself, in order (" + k + ")");
                 Check(W.DoorCode(W.DoorRest, 3) == 0 && W.DoorPhase(0) == W.DoorRest, "a wardrobe at rest is 0");
-                Check(W.DoorTenthsCap / 10.0 > W.SpillCycle && W.DoorTenthsCap / 10.0 > 2 * W.LidSeconds + W.HoldOpen, "the byte's time reaches past every wardrobe's whole run");
+                Check(cap > W.SpillCycle && cap > 2 * W.LidSeconds + W.HoldOpen, "the byte's time reaches past every wardrobe's whole run");
+                Check(fine > W.LidSeconds && fine > W.PileDelay, "and is fine for a roof door's whole swing and until the hat boxes come");
                 // The racks: each runs the front strip of a gallery under a storey, leaving a pocket at one end.
                 double reach = W.TerraceHalf - W.RackPocket;
                 foreach (double clock in VaultClocks)
@@ -6876,6 +6893,20 @@ public static class NetworkCoreTests
                 Func<float,BotUnstick.Move> pin=x=>{ got=BotUnstick.Move.None; for(int i=0;i<400&&got==BotUnstick.Move.None;i++){now+=dt; got=u.Step(dt,now,x,1,0,true,false,false);} return got; };
                 Check(pin(0)==BotUnstick.Move.Back,"first"); now+=dt; u.Step(dt,now,-2f,1,0,true,false,false);
                 Check(pin(0)==BotUnstick.Move.Round,"pinned there again"); Check(pin(20)==BotUnstick.Move.Back,"another place"); });
+            Test("R1199 a bot that falls and falls without getting further comes back a checkpoint on; one that gets on, never", () => {
+                var n=new BotFallNet(); float now=0f; int moved=-1;
+                n.At(100,now); for(int i=1;i<=30&&moved<0;i++){ now+=4f; n.At(101,now); if(n.Back(now,false)) moved=i; }
+                Check(moved>=BotFallNet.Backs&&now>=BotFallNet.Seconds&&now<BotFallNet.Seconds+4.1f,"a fall every 4 s: "+moved+" falls, "+now+" s");
+                n=new BotFallNet(); moved=0; now=0f; n.At(100,now); for(int i=1;i<=8;i++){ now+=1.5f; if(n.Back(now,false)) moved++; }
+                Check(moved==0,"eight falls in 12 s are too soon");
+                n=new BotFallNet(); moved=0; now=0f; for(int i=1;i<=11;i++){ now+=30f; n.At(100+i*(BotFallNet.Further+.1),now); if(n.Back(now,false)) moved++; }
+                Check(moved==0,"it falls but gets on each time");
+                Check(n.Back(now+1f,false)&&n.Here==BotFallNet.MostHere,"but not for ever from one checkpoint");
+                n=new BotFallNet(); now=0f; n.At(100,now); for(int i=1;i<=11;i++){ now+=30f; n.At(100+i*4,now); n.Back(now,false); n.NewCheckpoint(); }
+                Check(!n.Back(now+1f,false),"a new checkpoint each time: never");
+                n=new BotFallNet(); now=0f; n.At(100,now); Check(!n.Back(32f,true)&&!n.Back(64f,true)&&n.Back(96f,true),"put back at its own asking three times at one spot");
+                n.Moved(); Check(n.Since==0&&n.Here==0&&!n.Back(97f,false),"moved on: from the start");
+                n=new BotFallNet(); n.At(double.NaN,1f); for(int i=0;i<6;i++) Check(!n.Back(100f+i,false),"never seen on the course: no clock to go by"); });
             // The numbers of Assets/Settings/RagdollTuning.asset (struggle*), read from the file so a retune is seen here.
             Func<Func<string, float>> tuning = () => {
                 string path = null;

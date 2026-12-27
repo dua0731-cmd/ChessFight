@@ -1,5 +1,7 @@
 # 대계단 현관홀(2-1) 아트 — 이어서 작업하는 사람을 위한 안내
 
+> **R1197(12-27)부터 게임에 보이는 홀의 그림은 [PAWN_RUSH_GRAND_STAIR_HALL_LOOK3](PAWN_RUSH_GRAND_STAIR_HALL_LOOK3.md)의 것이다.** 이 문서의 움직이지 않는 그림(벽 · 바닥 · 계단 · 석상 · 천장)은 지우지 않고 꺼 두었다. 움직이는 것(굴림대, 샹들리에, 해머, 기사, 발판, 바람)은 여전히 여기에 적힌 대로다.
+
 > main R309(2026-11-05). 승규 님이 `seoungtest` 브랜치의 시험 씬(구역 H)에서 만든 대계단 현관홀 아트를 "여기서 작업은 끝났어 … 다른 사람이 이어서 작업 할 수 있게 main에다가 넣어"로 main에 옮겼다. 블록아웃(길·충돌·장애물 판정)은 [PAWN_RUSH_SECTIONS](PAWN_RUSH_SECTIONS.md)·[기획 v0.3](PAWN_RUSH_GRAND_STAIR_HALL_DESIGN_v0.3.md)이 그대로 맞고, 이 문서는 그 위에 입힌 **그림(모델 · 재질 · 효과)**만 다룬다.
 >
 > **번호 주의:** 코드 주석의 R308 ~ R413은 `seoungtest`의 번호다(main의 R308 · R309와 다름). 요청 하나하나의 원문 · 결과는 `seoungtest`의 `HANDOFF.md` 머리글과 `Docs/Project/REQUIREMENTS.md`에 있다.
@@ -37,7 +39,7 @@
 | 입구 · 현관 옆벽 | 손으로 지은 입구(아치는 호두나무), 막힌 창 | `.GrandStairHallEntrance.cs` | `EntranceV46.fbx` · `FoyerSidesV47.fbx` + `_Lights.txt`, `PR_WorldWood` |
 | 천장(R1177) | 현관 · 앞 홀 · 대계단 위의 둥근 천장(갈비뼈, 금테 격자, 장미 장식, 유리 천창), 돔 뒤의 막, 발코니 · 출구 복도. 그림자 없음, 단단한 면은 충돌 있음 | Core `StairHallVault.cs`(모양), `.GrandStairHallCeiling.cs`(재질과 붙이기) | 없음(코드가 메시를 만듦) |
 | 시계 문 뒤의 높은 천장(R1177 ②) | 발코니의 둥근 천장(꼭대기 35.4 m)이 복도 앞 세 칸(z 141.8)까지 이어지고 문 위가 열려 있음. **독수리가 폰을 매달고 넘는 자리라 막거나 낮추지 않는다**(문 장식 꼭대기 28.3 m). 양쪽 벽의 금테와 장미 장식은 아치 바깥에만, 벽에서 0.35 m 안쪽으로 | `StairHallVault.HighNorth` · `BehindGate` | 없음 |
-| 층계참의 단상 · 벽(R1177) | 크림 돌 난간 벽 + 금테, 단상 위에 떨어진 대형 샹들리에(1.15배), 바닥의 금빛 갈매기 | `.GrandStairHallCeiling.cs`(`GrandStairHallLanding`), `GrandStairHallWayDecals.cs` | `FallingChandelier.fbx`를 다시 씀 |
+| 층계참의 단상 · 벽(R1177) | 크림 돌 난간 벽 + 금테, 단상 위에 떨어진 대형 샹들리에(1.15배), 바닥의 금빛 갈매기 | `.GrandStairHallCeiling.cs`(`GrandStairHallLanding`); 갈매기는 12-26부터 `WayDecalRoute`(R1121, `Resources/WayDecals/Mid_2-1_GrandStairHall.txt`) | `FallingChandelier.fbx`를 다시 씀 |
 | 돔 | 크림 돌 뼈대 + 깎인 모서리 금선, 금 천창 | `.GrandStairHallDome.cs`, `HallAnchoredMaterials.cs` | `PR_PalaceTrim` |
 | 난간 | 호두나무(월드 좌표 결) | `.GrandStairHallEntrance.cs`(`WoodenGateAndRails`) | `PR_WorldWood` |
 

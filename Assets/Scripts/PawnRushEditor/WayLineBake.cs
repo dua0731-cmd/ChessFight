@@ -32,7 +32,7 @@ namespace ChessFight.PawnRush.Editor
 
         public static readonly string[] Maps =
         {
-            "Early_1-1_RoyalWaterGarden", "Early_1-2_RoyalCarriageYard", "Early_1-5_RookRampart", "Mid_2-1_GrandStairHall",
+            "Early_1-1_RoyalWaterGarden", "Early_1-2_RoyalCarriageYard", "Mid_2-1_GrandStairHall",
             "Mid_2-4_GrandBanquetHall", "Mid_2-7_RoyalAlchemyLab", "Mid_2-8_RoyalJewelWorkshop", "Late_3-1_RoyalLibrary",
             "Late_3-2_RoyalObservatory", "Late_3-3_RoyalVault", "Late_3-4_RoyalWardrobe", "Late_3-5_KingsCabinet",
             "Final_WarRoom", "Final_AudienceHall_E_ThroneStair",
@@ -53,9 +53,10 @@ namespace ChessFight.PawnRush.Editor
             ("Late_3-1_RoyalLibrary", -20f, -1f, -58f, 20f, 3f, -30.3f),           // the typewriter's keys
             ("Late_3-1_RoyalLibrary", -20f, -1f, -28.2f, 20f, 1f, -25.8f),         // a desk's round edge, a hand high
             ("Late_3-3_RoyalVault", -8f, 9f, 179.2f, 8f, 11f, 191.6f),             // the chess trap board
-            ("Late_3-5_KingsCabinet", 6.2f, -1f, 33.4f, 9.8f, 2f, 36.8f),          // the flip boards
-            ("Late_3-5_KingsCabinet", -19.8f, -1f, 42.2f, -16.2f, 2f, 45.8f),
-            ("Late_3-5_KingsCabinet", 18.2f, -1f, 54.2f, 21.8f, 2f, 57.8f),
+            ("Late_3-4_RoyalWardrobe", -2f, 11f, 154.2f, 2f, 13f, 157.2f),         // a high fold of the robe on the ironing board
+            ("Late_3-5_KingsCabinet", -2f, -1f, 15.2f, 2f, 2f, 20.8f),             // the second bank of shelves: its aisle moves
+            ("Late_3-5_KingsCabinet", -2f, -1f, 23f, 2f, 2.6f, 37f),               // the intake belt
+            ("Late_3-5_KingsCabinet", -3.5f, 17f, 34.4f, 3.4f, 19f, 38f),          // before the three tubes, one of them right
         };
 
         static bool Told(Vector3 p)
@@ -330,6 +331,7 @@ namespace ChessFight.PawnRush.Editor
                 {
                     var s = spots[k];
                     if (k > i && s.broken) break;
+                    if (k > i && Vector3.Dot(s.dir, spots[k - 1].dir) < -.8f) break;   // the route turns back on itself: a new line
                     if (float.IsNaN(s.floor))
                     {
                         // a few spots only (a seam, a rail) between floors of about one height

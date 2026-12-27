@@ -1,0 +1,33 @@
+# fixes=0: the matching without the fixes of R1197, as the study measured it. The fixes have their own list, after.txt (fixes=1).
+# one region, four speeds of Steam, the worse side of what is not known (slotlag: how late a full room leaves the search; order=oldest: everybody sees the same fifty rooms).
+# The first four lines are the quick check after a change of the matching code. The better side: slotlag=0 order=random.
+mixed.5000.s1 ccu=5000 steam=mixed order=random slotlag=1 warm=100 measure=140 tail=20 maxwall=2400 seed=1 fixes=0
+mixed.10000.s1 ccu=10000 steam=mixed order=oldest slotlag=1 warm=100 measure=140 tail=20 maxwall=2400 seed=1 fixes=0
+mixed.20000.s1 ccu=20000 steam=mixed order=oldest slotlag=1 warm=100 measure=140 tail=20 maxwall=2400 seed=1 fixes=0
+mixed.30000.s1 ccu=30000 steam=mixed order=oldest slotlag=1 warm=100 measure=140 tail=20 maxwall=2400 seed=1 fixes=0
+mixed.50000.s1 ccu=50000 steam=mixed order=oldest slotlag=1 warm=100 measure=140 tail=20 maxwall=2400 seed=1 fixes=0
+mixed.70000.s1 ccu=70000 steam=mixed order=oldest slotlag=1 warm=100 measure=140 tail=20 maxwall=2400 seed=1 fixes=0
+mixed.100000.s1 ccu=100000 steam=mixed order=oldest slotlag=1 warm=100 measure=140 tail=20 maxwall=2400 seed=1 fixes=0
+mixed.150000.s1 ccu=150000 steam=mixed order=oldest slotlag=1 warm=100 measure=140 tail=20 maxwall=2400 seed=1 fixes=0
+measured.5000.s1 ccu=5000 steam=measured order=random slotlag=0.5 warm=100 measure=140 tail=20 maxwall=2400 seed=1 fixes=0
+measured.10000.s1 ccu=10000 steam=measured order=oldest slotlag=0.5 warm=100 measure=140 tail=20 maxwall=2400 seed=1 fixes=0
+measured.20000.s1 ccu=20000 steam=measured order=oldest slotlag=0.5 warm=100 measure=140 tail=20 maxwall=2400 seed=1 fixes=0
+measured.30000.s1 ccu=30000 steam=measured order=oldest slotlag=0.5 warm=100 measure=140 tail=20 maxwall=2400 seed=1 fixes=0
+measured.50000.s1 ccu=50000 steam=measured order=oldest slotlag=0.5 warm=100 measure=140 tail=20 maxwall=2400 seed=1 fixes=0
+measured.70000.s1 ccu=70000 steam=measured order=oldest slotlag=0.5 warm=100 measure=140 tail=20 maxwall=2400 seed=1 fixes=0
+measured.100000.s1 ccu=100000 steam=measured order=oldest slotlag=0.5 warm=100 measure=140 tail=20 maxwall=2400 seed=1 fixes=0
+measured.150000.s1 ccu=150000 steam=measured order=oldest slotlag=0.5 warm=100 measure=140 tail=20 maxwall=2400 seed=1 fixes=0
+measured.200000.s1 ccu=200000 steam=measured order=oldest slotlag=0.5 warm=100 measure=140 tail=20 maxwall=2400 seed=1 fixes=0
+old.5000.s1 ccu=5000 steam=old order=random slotlag=1.5 warm=100 measure=140 tail=20 maxwall=2400 seed=1 fixes=0
+old.10000.s1 ccu=10000 steam=old order=oldest slotlag=1.5 warm=100 measure=140 tail=20 maxwall=2400 seed=1 fixes=0
+old.20000.s1 ccu=20000 steam=old order=oldest slotlag=1.5 warm=100 measure=140 tail=20 maxwall=2400 seed=1 fixes=0
+old.30000.s1 ccu=30000 steam=old order=oldest slotlag=1.5 warm=100 measure=140 tail=20 maxwall=2400 seed=1 fixes=0
+old.50000.s1 ccu=50000 steam=old order=oldest slotlag=1.5 warm=100 measure=140 tail=20 maxwall=2400 seed=1 fixes=0
+old.70000.s1 ccu=70000 steam=old order=oldest slotlag=1.5 warm=100 measure=140 tail=20 maxwall=2400 seed=1 fixes=0
+old.100000.s1 ccu=100000 steam=old order=oldest slotlag=1.5 warm=100 measure=140 tail=20 maxwall=2400 seed=1 fixes=0
+old.150000.s1 ccu=150000 steam=old order=oldest slotlag=1.5 warm=100 measure=140 tail=20 maxwall=2400 seed=1 fixes=0
+crowded.5000.s1 ccu=5000 steam=crowded order=random slotlag=3 warm=100 measure=140 tail=20 maxwall=2400 seed=1 fixes=0
+crowded.10000.s1 ccu=10000 steam=crowded order=oldest slotlag=3 warm=100 measure=140 tail=20 maxwall=2400 seed=1 fixes=0
+crowded.20000.s1 ccu=20000 steam=crowded order=oldest slotlag=3 warm=100 measure=140 tail=20 maxwall=2400 seed=1 fixes=0
+crowded.30000.s1 ccu=30000 steam=crowded order=oldest slotlag=3 warm=100 measure=140 tail=20 maxwall=2400 seed=1 fixes=0
+crowded.50000.s1 ccu=50000 steam=crowded order=oldest slotlag=3 warm=100 measure=140 tail=20 maxwall=2400 seed=1 fixes=0

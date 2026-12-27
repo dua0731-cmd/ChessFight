@@ -17,7 +17,7 @@
 | 파일 | 내용 |
 |---|---|
 | `Assets/Resources/RoyalIcePond/Fx/IP_SlideCover.shader` | `FaceOf()`: 외적이 0이면 보는 방향을 쓴다(두 패스). **두 맵 흰 덩어리의 수정은 이것이다.** |
-| `Assets/Shaders/URP/LitGlint.shader`(새 파일) | URP Lit + 한 픽셀 밝기 상한 6(색조 유지). 상한 아래는 URP Lit과 같은 계산. **12-26: 나머지 여덟 패스를 `UsePass`로 빌리던 것이 빌드에서 통째로 빠져 분홍색이 되어, 패스의 글을 그대로 적었다([PITFALLS 249](../../../Environment/PITFALLS.md))** |
+| `Assets/Shaders/URP/LitGlint.shader`(새 파일) | URP Lit + 한 픽셀 밝기 상한 6(색조 유지). 상한 아래는 URP Lit과 같은 계산. **12-26: 나머지 여덟 패스를 `UsePass`로 빌리던 것이 빌드에서 통째로 빠져 분홍색이 되어, 패스의 글을 그대로 적었다([PITFALLS 285](../../../Environment/PITFALLS.md))** |
 | `RM_Gold` · `RM_Gilt` · `RM_Iron` · `IP_Ice` · `IP_Gold` `.mat` | 위 셰이더로 바꿈. 햇빛 하이라이트가 최대 약 1,500배라 노랗게 크게 번지던 것(흰 덩어리와는 다른 문제) |
 | `ArtSource/PawnRush/RoyalMenagerieModels/rm_unity_materials.py` | `GLINT` 목록: 동물원 재질을 다시 만들어도 유지 |
 | `Assets/Scripts/PawnRushEditor/PawnRushGlareCheck.cs`, `Tools/Run-PawnRushGlare.ps1`(새 파일) | 블룸 앞 HDR 화면에서 NaN · 최대 밝기와 그린 렌더러를 찾는 검사 |
