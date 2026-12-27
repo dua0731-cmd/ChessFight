@@ -456,7 +456,10 @@ namespace ChessFight.Network
         // v117 (R1197, 2026-12-27): a room random matching made says which of four parts of the rooms it is in ("part"), and once
         //      Steam's answer is nearly full (ManyRooms) the next search asks for one part: a room of a build without it would not
         //      be found. And a build without the test switch offers no 폰 러쉬 개선판 (GameModes.FunOffered). No packet changed.
-        public const string Protocol = "chessfight.dua0731.network.v117";
+        // v118 (R1200, 2026-12-27): the course state is CFP8 - where each eagle coming for its pawn is, so that every PC draws the
+        //      host's, whose legs are the ones taken; an older build would drop every such state. And the host's finds its way
+        //      past what moves, and out of something's room, where it found none.
+        public const string Protocol = "chessfight.dua0731.network.v118";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
         public const uint DevAppId = 480;
