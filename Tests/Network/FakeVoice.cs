@@ -34,6 +34,8 @@ namespace Steamworks
         public bool DropsSilence;   // "There may be no data at all during long periods of silence"
         // "the system will keep recording for a little bit after this function is called"
         public double Tail = .2;
+        // Opened anew it gives nothing of the first moment (R1193).
+        public double Opens;
         public bool On;
         public int Starts, Stops;
         double from = -1, until;
@@ -41,7 +43,7 @@ namespace Steamworks
         readonly List<int> ready = new List<int>();
 
         static double Now => UnityEngine.Time.realtimeSinceStartup;
-        public void Start() { Starts++; if (!On) { Fill(); if (from < 0) { next = (int)Math.Ceiling(Now / Frame - 1e-6); from = Now; } } On = true; until = double.MaxValue; }
+        public void Start() { Starts++; if (!On) { Fill(); if (from < 0) { next = (int)Math.Ceiling((Now + Opens) / Frame - 1e-6); from = Now; } } On = true; until = double.MaxValue; }
         public void Stop() { Stops++; if (On) until = Now + Tail; On = false; }
         void Fill()
         {

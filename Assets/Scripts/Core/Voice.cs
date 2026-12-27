@@ -23,7 +23,17 @@ namespace ChessFight.Network
         public const int MaxPayload = 8 * 1024;
         // The SteamNetworkingMessages channel: 31 capsule motion, 32 lab, 33 sword fight, 34 Pawn Rush.
         public const int SteamChannel = 40;
-        public const int MaxGain = 200;
+        // In percent. R1193: a quiet microphone needs thirty times as much and more (MicLevel).
+        public const int MaxGain = 6400;
+
+        // In its one byte: percent up to 200 as ever, past that steps of half a decibel (a build from before reads them as 200).
+        static byte GainByte(int percent)
+        {
+            percent = Math.Max(0, Math.Min(MaxGain, percent));
+            return (byte)(percent <= 200 ? percent : 200 + Math.Round(11 * Math.Log(percent / 200.0, 2)));
+        }
+
+        static int GainOf(byte b) => b <= 200 ? b : (int)Math.Round(200 * Math.Pow(2, (b - 200) / 11.0));
 
         public static byte[] Encode(VoiceChannel channel, int gainPercent, ushort sequence, byte[] payload, int length)
         {
@@ -38,7 +48,7 @@ namespace ChessFight.Network
             length = Math.Max(0, Math.Min(length, Math.Min(Math.Min(MaxPayload, b.Length - HeaderBytes), payload?.Length ?? 0)));
             unchecked { b[0] = (byte)Magic; b[1] = (byte)(Magic >> 8); b[2] = (byte)(Magic >> 16); b[3] = (byte)(Magic >> 24); }
             b[4] = (byte)channel;
-            b[5] = (byte)Math.Max(0, Math.Min(MaxGain, gainPercent));
+            b[5] = GainByte(gainPercent);
             b[6] = (byte)sequence; b[7] = (byte)(sequence >> 8);
             if (length > 0) Array.Copy(payload, 0, b, HeaderBytes, length);
             return HeaderBytes + length;
@@ -55,7 +65,7 @@ namespace ChessFight.Network
             uint magic = b[0] | (uint)b[1] << 8 | (uint)b[2] << 16 | (uint)b[3] << 24;
             if (magic != Magic || b[4] > (byte)VoiceChannel.Team) return false;
             channel = (VoiceChannel)b[4];
-            gainPercent = Math.Min(MaxGain, (int)b[5]);
+            gainPercent = GainOf(b[5]);
             sequence = (ushort)(b[6] | b[7] << 8);
             payloadLength = length - HeaderBytes;
             return true;
@@ -222,6 +232,101 @@ namespace ChessFight.Network
         }
     }
 
+    // R1193 (the team's evening with it, 12-26: quiet microphones, talk and words that came only now and then): microphones lie
+    // 40 dB apart, and what comes out of a quiet one loses most of its syllables on the way into a piece's voice, its words
+    // break off, and friends hardly hear it. This learns how loud somebody's voice usually comes out of theirs, and says what
+    // brings it to the loudness everybody has.
+    public sealed class MicLevel
+    {
+        // In dB, the loudness of a talk's strong vowels; how far a voice is brought up or down at most.
+        public const double Target = -17.5, Most = 30, Least = -12;
+        // The hiss between the words is not brought up above this: it would open the voice-activated gate (VoiceGate).
+        const double Hush = -47;
+        // Talk is weighed in pieces of so many voiced readings (10 ms), each by its louder ones: the soft ends of words, and
+        // what hums between them, say little of how loud somebody is. The last few pieces count, and of these the one a little
+        // below the middle: two seconds of screaming leave it where it is, another microphone is known after some ten seconds
+        // of talk. Of somebody quite new a tenth of a second is enough to go by.
+        const int Piece = 60, Strong = 80, Pieces = 9, Few = 10;
+        // The hiss is the quietest of the last three times so many readings without a voice.
+        const int Still = 50;
+        // How fast the gain moves, in dB a reading.
+        const double Slowly = .2;
+
+        readonly double[] piece = new double[Piece], strong = new double[Pieces], sorted = new double[Pieces];
+        readonly double[] lows = { -90, -90, -90 };
+        PieceEar ear;
+        int rate, count, kept, next, many, still, block;
+        double power, low, up;
+
+        // How loud this voice usually is, in dB; what to bring it up or down by, as a factor.
+        public double Usual { get; private set; } = Target;
+        public bool Known => kept > 0;
+        public float Gain { get; private set; } = 1f;
+
+        // What was learned of this microphone the last time.
+        public void Recall(double usual)
+        {
+            if (double.IsNaN(usual) || usual < -90 || usual > 0) return;
+            for (kept = 0; kept < Pieces / 2; kept++) strong[kept] = usual;
+            next = kept;
+            Usual = usual;
+            up = Wanted();
+            Gain = Factor(up);
+        }
+
+        // A piece of the microphone's sound (16-bit). `learn`: it is this person who talks.
+        public void Hear(byte[] pcm16, int bytes, int sampleRate, bool learn)
+        {
+            int n = pcm16 == null ? 0 : Math.Min(bytes, pcm16.Length) / 2;
+            if (n <= 0 || sampleRate <= 0) return;
+            if (ear == null || sampleRate != rate) { ear = new PieceEar(sampleRate, .0003); rate = sampleRate; }
+            for (int i = 0; i < n; i++)
+            {
+                double x = (short)(pcm16[2 * i] | pcm16[2 * i + 1] << 8) / 32768.0;
+                power += x * x;
+                many++;
+                if (!ear.Feed(x)) continue;
+                if (!ear.Voiced) Quiet(Decibels(Math.Sqrt(power / many)));
+                else if (learn) Weigh(Decibels(ear.Level));
+                power = many = 0;
+                double to = Wanted() - up;
+                up += Known ? Math.Max(-Slowly, Math.Min(Slowly, to)) : to;
+            }
+            Gain = Factor(up);
+        }
+
+        void Weigh(double level)
+        {
+            int at = count++;
+            for (; at > 0 && piece[at - 1] > level; at--) piece[at] = piece[at - 1];
+            piece[at] = level;
+            if (!Known && count >= Few) Usual = piece[count * Strong / 100];
+            if (count < Piece) return;
+            strong[next] = piece[Piece * Strong / 100];
+            next = (next + 1) % Pieces;
+            kept = Math.Min(kept + 1, Pieces);
+            count = 0;
+            Array.Copy(strong, sorted, kept);
+            Array.Sort(sorted, 0, kept);
+            Usual = sorted[(kept - 1) * 2 / 5];
+        }
+
+        void Quiet(double level)
+        {
+            low = still == 0 ? level : Math.Min(low, level);
+            if (++still < Still) return;
+            still = 0;
+            // The first time it is all there is to go by.
+            if (lows[0] == -90 && lows[1] == -90 && lows[2] == -90) lows[0] = lows[1] = lows[2] = low;
+            lows[block] = low;
+            block = (block + 1) % lows.Length;
+        }
+
+        double Wanted() => Math.Min(Math.Max(Least, Math.Min(Most, Target - Usual)), Math.Max(0, Hush - Math.Min(lows[0], Math.Min(lows[1], lows[2]))));
+        static double Decibels(double level) => 20 * Math.Log10(level + 1e-5);
+        static float Factor(double db) => (float)Math.Pow(10, db / 20);
+    }
+
     // R1168: the last moment of sound before the voice was loud enough (voice activated): a word that starts softly (ㅅ, ㅎ)
     // is sent from its start. Steam's compressed pieces as they came, each in a buffer that is used again.
     public sealed class VoiceLead
@@ -342,6 +447,9 @@ namespace ChessFight.Network
         const double Hurry = .04, BigHurry = .08, Big = .1;
         // Less than this left at the lowest is too close to running dry: played that much slower until it is made up.
         const double Close = .012;
+        // R1193: past this a sample is bent towards full instead of cut off there. Voices are brought to one loudness now
+        // (MicLevel), and a scream into a quiet microphone goes far over it.
+        const float Knee = .7f;
 
         readonly object gate = new object();
         readonly float[] ring;
@@ -352,6 +460,7 @@ namespace ChessFight.Network
         double piece;   // how long the pieces usually are, in samples
         float level;    // the fade, 0..1
         int rise;       // samples still to come that fade in (after a lost piece)
+        float louder = -1f;   // the gain of the piece before; the next one's comes in over `fade`: no click
 
         public int SampleRate { get; }
         public double LastWrite { get; private set; } = double.NegativeInfinity;
@@ -384,10 +493,12 @@ namespace ChessFight.Network
                 // Longer than all there is room for: its end.
                 int from = Math.Max(0, n - cap);
                 if (count + n - from > cap) Cut(count + n - from - cap);
+                float was = louder < 0 ? gain : louder;
+                louder = gain;
                 for (int i = from; i < n; i++)
                 {
-                    float s = (short)(pcm16[2 * i] | pcm16[2 * i + 1] << 8) / 32768f * gain;
-                    s = s > 1f ? 1f : s < -1f ? -1f : s;
+                    float g = i - from < fade ? was + (gain - was) * (i - from + 1) / fade : gain;
+                    float s = Bent((short)(pcm16[2 * i] | pcm16[2 * i + 1] << 8) / 32768f * g);
                     if (rise > 0) s *= 1f - (float)rise-- / fade;
                     Append(s);
                 }
@@ -407,6 +518,14 @@ namespace ChessFight.Network
                 for (int i = 0; i < n; i++) Append(i < turn ? ring[(end - 2 - i + ring.Length) % ring.Length] * (1f - (i + 1f) / turn) : 0f);
                 rise = fade;
             }
+        }
+
+        static float Bent(float s)
+        {
+            float over = Math.Abs(s) - Knee;
+            if (over <= 0) return s;
+            over = Knee + (1 - Knee) * (float)Math.Tanh(over / (1 - Knee));
+            return s < 0 ? -over : over;
         }
 
         void Append(float s)

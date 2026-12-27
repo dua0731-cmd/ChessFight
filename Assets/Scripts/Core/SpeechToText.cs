@@ -54,6 +54,7 @@ namespace ChessFight.Network
         Utterance now;
         readonly float[] lead = new float[48000];
         int leadCount, leadAt, rate = 48000;
+        double leadTime;
         ushort number;
         double heardAt = double.NegativeInfinity, loudAt = double.NegativeInfinity;
         // Loudness: how loud this person's utterances usually get, this one so far, and the last piece of it.
@@ -99,6 +100,7 @@ namespace ChessFight.Network
                     leadAt = (leadAt + 1) % lead.Length;
                 }
                 leadCount = Math.Min(leadCount + n, Math.Min(lead.Length, (int)(Before * rate)));
+                leadTime = time;
                 return;
             }
             heardAt = time;
@@ -110,6 +112,8 @@ namespace ChessFight.Network
                     waiting.Add(now);
                     top = 0;
                     loudAt = time;
+                    // From before a change to push to talk: long past.
+                    if (time - leadTime > Before) leadCount = 0;
                     for (int i = 0; i < leadCount; i++) Add(now, lead[(leadAt - leadCount + i + lead.Length) % lead.Length]);
                     leadCount = 0;
                 }

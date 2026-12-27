@@ -30,6 +30,20 @@ public static class NetworkCoreTests
         }
         return pcm;
     }
+    // The same sound so many dB louder or quieter.
+    static byte[] Brought(byte[] pcm, double up)
+    {
+        var b = new byte[pcm.Length]; double by = Math.Pow(10, up / 20);
+        for (int i = 0; i < pcm.Length / 2; i++) { int v = (int)Math.Round(Math.Max(-32768, Math.Min(32767, (short)(pcm[2 * i] | pcm[2 * i + 1] << 8) * by))); b[2 * i] = (byte)v; b[2 * i + 1] = (byte)(v >> 8); }
+        return b;
+    }
+    // One long tone, so loud (root mean square, dB).
+    static byte[] Tone(double seconds, double hz, double db)
+    {
+        var b = new byte[(int)(seconds * PieceVoices.Rate) * 2]; double top = Math.Pow(10, db / 20) * Math.Sqrt(2) * 32767;
+        for (int i = 0; i < b.Length / 2; i++) { int v = (int)Math.Max(-32768, Math.Min(32767, Math.Sin(2 * Math.PI * hz * i / PieceVoices.Rate) * top)); b[2 * i] = (byte)v; b[2 * i + 1] = (byte)(v >> 8); }
+        return b;
+    }
     // R745: a player a match started with (Starters), for the ranked-match rule.
     static Starters.Seat StartSeat(ulong id, int team, int slot) => new Starters.Seat { Id = id, Team = team, Slot = slot };
     // R745: a record book's text as an older build wrote it - its totals lines cut to `totals` fields, its records to `records`.
@@ -8360,7 +8374,15 @@ public static class NetworkCoreTests
                 VoiceChannel ch; int gain, at, len; ushort seq;
                 Check(VoiceWire.TryDecode(b, b.Length, out ch, out gain, out seq, out at, out len), "decode");
                 Check(ch == VoiceChannel.Team && gain == 150 && seq == 65535 && at == VoiceWire.HeaderBytes && len == 5 && b[at + 4] == 5, "fields");
-                Check(VoiceWire.Encode(VoiceChannel.Party, 999, 1, voice, 5)[5] == VoiceWire.MaxGain, "gain capped");
+                // R1193: percent up to 200 as before, half a decibel at a step past it, and no more than a voice needs.
+                for (int percent = 0; percent <= VoiceWire.MaxGain; percent += percent < 210 ? 1 : 37)
+                {
+                    var g = VoiceWire.Encode(VoiceChannel.Party, percent, 1, voice, 5);
+                    Check(VoiceWire.TryDecode(g, g.Length, out ch, out gain, out seq, out at, out len) && (percent <= 200 ? gain == percent && g[5] == percent : Math.Abs(gain / (double)percent - 1) < .035), percent + " % came as " + gain);
+                }
+                var most = VoiceWire.Encode(VoiceChannel.Party, 99999, 1, voice, 5);
+                Check(VoiceWire.TryDecode(most, most.Length, out ch, out gain, out seq, out at, out len) && gain == VoiceWire.MaxGain, "gain capped: " + gain);
+                Check(VoiceWire.TryDecode(b, b.Length, out ch, out gain, out seq, out at, out len) && gain == 150, "as before");
                 var bad = (byte[])b.Clone(); bad[0] ^= 1; Check(!VoiceWire.TryDecode(bad, bad.Length, out ch, out gain, out seq, out at, out len), "magic");
                 bad = (byte[])b.Clone(); bad[4] = 3; Check(!VoiceWire.TryDecode(bad, bad.Length, out ch, out gain, out seq, out at, out len), "channel");
                 Check(!VoiceWire.TryDecode(b, VoiceWire.HeaderBytes, out ch, out gain, out seq, out at, out len), "no voice");
@@ -8437,6 +8459,44 @@ public static class NetworkCoreTests
                 var soft = new TalkReading[400]; new TalkEar().Hear(pcm, pcm.Length, .5, soft);
                 double loudest = said.Max(r => r.Level), halved = soft.Take(200).Max(r => r.Level);
                 Check(Math.Abs(20 * Math.Log10(loudest / halved) - 6) < 1, "half as loud: " + loudest + " " + halved); });
+            Test("R1193 the microphone's loudness: quiet and loud ones come out alike from the first words, a scream changes nothing, another microphone is followed", () => {
+                // How loud the made-up voice's strong vowels are as the ear hears them, in dB.
+                var pcm = Spoken(2.4, 170); var said = new TalkReading[300]; int heard = new TalkEar().Hear(pcm, pcm.Length, 1, said);
+                var loud = said.Take(heard).Where(r => r.Voiced).Select(r => 20 * Math.Log10(r.Level)).OrderBy(v => v).ToArray(); double middle = loud[loud.Length * 4 / 5];
+                foreach (double at in new[] { -9.0, -21, -32, -44, -50 })
+                {
+                    var talk = Brought(pcm, at - middle); var mic = new MicLevel(); double up = Math.Min(MicLevel.Most, MicLevel.Target - at);
+                    mic.Hear(talk.Take(24000).ToArray(), 24000, PieceVoices.Rate, true);   // half a second
+                    Check(Math.Abs(20 * Math.Log10(mic.Gain) - up) < 2.5, at + " dB, half a second: brought up by " + 20 * Math.Log10(mic.Gain));
+                    for (int i = 0; i < 4; i++) mic.Hear(talk, talk.Length, PieceVoices.Rate, true);
+                    Check(mic.Known && Math.Abs(mic.Usual - at) < 1.5 && Math.Abs(20 * Math.Log10(mic.Gain) - up) < 1.5, at + " dB: taken for " + mic.Usual + ", brought up by " + 20 * Math.Log10(mic.Gain));
+                    if (at < -30 || at > -20) continue;
+                    // A scream of a second and a half, 15 dB over the talk, and the talk goes on.
+                    var scream = Tone(1.5, 420, at + 15); mic.Hear(scream, scream.Length, PieceVoices.Rate, true);
+                    Check(Math.Abs(mic.Usual - at) < 2.5, "a scream made it " + mic.Usual);
+                    // Somebody else's talk, a key, music: not learned from.
+                    var other = Brought(pcm, -45 - middle); for (int i = 0; i < 9; i++) mic.Hear(other, other.Length, PieceVoices.Rate, false);
+                    Check(Math.Abs(mic.Usual - at) < 2.5, "learned from what was not said: " + mic.Usual);
+                    // Another microphone, 20 dB quieter: known after ten seconds of talk.
+                    var quiet = Brought(pcm, at - 20 - middle); for (int i = 0; i < 5; i++) mic.Hear(quiet, quiet.Length, PieceVoices.Rate, true);
+                    Check(Math.Abs(mic.Usual - (at - 20)) < 2, "another microphone: " + mic.Usual);
+                }
+                // As far as it goes and no farther; never the hiss with it; nothing out of nothing.
+                var far = new MicLevel(); var faint = Brought(pcm, -62 - middle); for (int i = 0; i < 4; i++) far.Hear(faint, faint.Length, PieceVoices.Rate, true);
+                Check(20 * Math.Log10(far.Gain) <= MicLevel.Most + .01 && 20 * Math.Log10(far.Gain) > MicLevel.Most - 3, "a faint one is brought up by " + 20 * Math.Log10(far.Gain));
+                var dice = new Random(3); var hissing = Brought(pcm, -40 - middle); var hiss = new byte[hissing.Length];
+                for (int i = 0; i < hiss.Length / 2; i++)
+                {
+                    int v = (int)((dice.NextDouble() * 2 - 1) * .003 * 32767), w = v + (short)(hissing[2 * i] | hissing[2 * i + 1] << 8);   // -55 dB
+                    hiss[2 * i] = (byte)v; hiss[2 * i + 1] = (byte)(v >> 8); hissing[2 * i] = (byte)w; hissing[2 * i + 1] = (byte)(w >> 8);
+                }
+                var noisy = new MicLevel(); for (int i = 0; i < 4; i++) noisy.Hear(hissing, hissing.Length, PieceVoices.Rate, true);
+                Check(20 * Math.Log10(noisy.Gain) > 6 && 20 * Math.Log10(noisy.Gain) < 11 && noisy.Usual < -36, "a hissing microphone is brought up by " + 20 * Math.Log10(noisy.Gain) + " for a voice of " + noisy.Usual);
+                var still = new MicLevel(); for (int i = 0; i < 4; i++) still.Hear(hiss, hiss.Length, PieceVoices.Rate, true); still.Hear(new byte[48000], 48000, PieceVoices.Rate, true); still.Hear(null, 5, 24000, true); still.Hear(hiss, 1, 24000, true);
+                Check(!still.Known && still.Gain == 1f, "learned from a hiss");
+                // Remembered from the last game: there from the first moment.
+                var again = new MicLevel(); again.Recall(double.NaN); again.Recall(3); again.Recall(-200); Check(!again.Known && again.Gain == 1f, "a number that is none was taken");
+                again.Recall(-40); Check(again.Known && Math.Abs(20 * Math.Log10(again.Gain) - 22.5) < .1, "remembered: " + 20 * Math.Log10(again.Gain)); });
             Test("R1193 speech bubble packet: round trip, one tidy line, and anything else is refused", () => {
                 var b = new byte[BubbleWire.MaxBytes];
                 foreach (bool last in new[] { false, true }) foreach (bool shout in new[] { false, true })
@@ -8662,7 +8722,15 @@ public static class NetworkCoreTests
                 s.Write(pcm, pcm.Length, 1f, 2); s.Clear(); Check(s.Buffered == 0 && !s.Playing, "clear");
                 var loud = new VoiceStream(8000, .2);
                 loud.Write(pcm, pcm.Length, 4f, 0); loud.Read(lots, 600, 1, 1, .5f);
-                Check(Math.Abs(lots[599] - .5f) < 1e-4, "gain clipped to 1, then volume: " + lots[599]); });
+                Check(Math.Abs(lots[599] - .5f) < 1e-4, "gain clipped to 1, then volume: " + lots[599]);
+                // R1193: what goes over full is bent, not cut off; what lies well under it is as it was; another gain comes in without a click.
+                var bent = new VoiceStream(8000, .2); var wave = new byte[1600];
+                for (int i = 0; i < 800; i++) { short v = (short)(Math.Sin(i * .1) * 16384); wave[2 * i] = (byte)v; wave[2 * i + 1] = (byte)(v >> 8); }
+                bent.Write(wave, wave.Length, 3f, 0); bent.Read(lots, 1400, 1, 1, 1f); int flat = 0;
+                for (int i = 700; i < 1200; i++) { Check(Math.Abs(lots[i]) < 1f, "over full"); if (Math.Abs(lots[i]) > .5f && lots[i] == lots[i - 1]) flat++; }
+                Check(flat == 0, "a loud voice is cut off flat: " + flat); Check(lots.Skip(700).Take(500).Max() > .97f, "a loud voice is loud: " + lots.Skip(700).Take(500).Max());
+                var step = new VoiceStream(8000, .2); step.Write(pcm, pcm.Length, .2f, 0); step.Write(pcm, pcm.Length, 1f, 0); step.Read(lots, 1000, 1, 1, 1f);
+                for (int i = 1; i < 1000; i++) Check(Math.Abs(lots[i] - lots[i - 1]) < .05f, "a click where the gain changed: " + lots[i - 1] + " " + lots[i]); });
             Test("Voice stream: a word shorter than the margin is heard at once and whole, not in front of the next one (R1168)", () => {
                 foreach (int ms in new[] { 20, 40, 60, 200 })
                 {

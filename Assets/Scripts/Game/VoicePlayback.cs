@@ -70,12 +70,15 @@ namespace ChessFight.Game
 
         // ---------- the pieces' voices (R1193) ----------
 
-        // Which voice the pieces have (설정 → 기물 목소리), and which piece somebody is now.
+        // Which voice the pieces have (설정 → 기물 목소리), how far they are heard (기물 목소리가 들리는 거리), and which piece
+        // somebody is now.
         public PieceVoiceKind PieceVoice { get; set; }
+        public int Reach { get; set; } = 1;
         public System.Func<ulong, PieceKind> PieceOf { get; set; }
 
-        // Full to Near metres from the camera, down to Softest from Far on.
-        const float Near = 7f, Far = 40f, Softest = .3f, Side = .55f;
+        // Full to so many metres from the camera, down to this share from so many on: near ones only, everybody, all alike.
+        static readonly (float near, float far, float softest)[] Reaches = { (5f, 25f, 0f), (7f, 40f, .3f), (7f, 40f, 1f) };
+        const float Side = .55f;
 
         // `count` readings of somebody's talk (SteamVoice.PieceSink).
         public void PushPiece(ulong id, TalkReading[] talk, int count)
@@ -141,7 +144,8 @@ namespace ChessFight.Game
             if (camera != null)
             {
                 Vector3 to = piece.Head - camera.transform.position;
-                gain = Mathf.Lerp(1f, Softest, Mathf.InverseLerp(Near, Far, to.magnitude));
+                var (near, far, softest) = Reaches[Mathf.Clamp(Reach, 0, Reaches.Length - 1)];
+                gain = Mathf.Lerp(1f, softest, Mathf.InverseLerp(near, far, to.magnitude));
                 side = Vector3.Dot(to.normalized, camera.transform.right) * Side;
             }
             speaker.Output.Left = Volume * gain * Mathf.Min(1f, 1f - side);

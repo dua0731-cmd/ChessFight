@@ -24,8 +24,11 @@ namespace ChessFight.Network
     {
         // How long after the last piece of sound someone still shows as talking, in seconds.
         public const float TalkingFor = .3f;
-        // Push to talk: Steam keeps recording a moment after the key is let go; that tail still goes out.
-        const float ReleaseTail = .4f;
+        // Push to talk: the key is let go before the last syllable is over; that tail still goes out.
+        const float ReleaseTail = .25f;
+        // R1193: and the microphone stays open this long after the last word; what comes from it meanwhile is thrown away unheard.
+        // Opened anew at every press it gives its first sound a moment later, and what was said in that moment is lost.
+        const float KeepOpen = 90f;
         // Someone silent this long starts a fresh sequence (they may have restarted the game).
         const float SequenceReset = 2f;
         const int MostLost = 10;
@@ -64,7 +67,7 @@ namespace ChessFight.Network
         readonly List<ulong> stale = new List<ulong>();
         bool recording, held, disposed;
         ushort sequence;
-        float sentAt = -10f, releasedAt = -10f, level, nextPrune;
+        float sentAt = -10f, releasedAt = -1000f, level, nextPrune;
         VoiceChannel sentOn = VoiceChannel.Team;
 
         // ---------- what the runtime sets every frame ----------
@@ -74,6 +77,7 @@ namespace ChessFight.Network
         public bool TalkHeld;                                 // the talk key is down
         public float Threshold = .3f;                         // 켜지는 크기 (VoiceLevel scale)
         public int GainPercent = 100;                         // 마이크 크기
+        public bool AutoLevel = true;                         // 마이크 볼륨 자동 맞춤 (R1193)
         public VoiceChannel? Picked;                          // the match sheet's pick; null: the default
         public bool Testing;                                  // the settings page is open: record and meter
         public bool Echo;                                     // ... and play my own voice back
@@ -105,6 +109,10 @@ namespace ChessFight.Network
         public bool AllUsable { get; private set; }
         bool AllSpeak => AllUsable && (session.Match == 0 || session.YardScene || session.Roster.ContainsKey(session.Self));
         public float MicLevel => level;
+        // R1193: how loud I usually come out of my microphone, and what brings me to everybody's loudness.
+        public readonly MicLevel Mic = new MicLevel();
+        // What my sound is multiplied by, by whoever hears it: Steam has no gain of its own.
+        float Gain => GainPercent / 100f * (AutoLevel ? Mic.Gain : 1f);
         public bool Recording => recording;
         public bool Sending => Time.realtimeSinceStartup - sentAt < TalkingFor;
         // Why the microphone gives nothing, for the settings page; "" when all is well.
@@ -183,7 +191,7 @@ namespace ChessFight.Network
 
         void Capture(float now)
         {
-            bool want = Enabled && (Testing || ((Target != null || AllSpeak) && (!PushToTalk || TalkHeld)));
+            bool want = Enabled && (Testing || ((Target != null || AllSpeak) && (!PushToTalk || TalkHeld || now - releasedAt < KeepOpen)));
             if (want && !recording)
             {
                 SteamUser.StartVoiceRecording();
@@ -219,13 +227,18 @@ namespace ChessFight.Network
         // played back to me on the settings page if asked.
         void Spoken(byte[] voice, int length, float now)
         {
-            float gain = GainPercent / 100f;
+            // Push to talk: while the key is down and a moment after it. On the settings page the microphone runs for the
+            // meter without the key, and that sound stays here; otherwise what comes with the key up goes unheard.
+            bool talking = PushToTalk && (TalkHeld || now - releasedAt < ReleaseTail);
+            if (PushToTalk && !talking && !Testing) { level = 0f; return; }
             int bytes = Decode(voice, length, SampleRate, ref pcm);
-            float piece = VoiceLevel.FromRms(VoiceLevel.Rms(pcm, bytes) * gain);
+            double rms = VoiceLevel.Rms(pcm, bytes);
+            if (!PushToTalk) talking = gate.Update(now, VoiceLevel.FromRms(rms * Gain), Threshold);
+            // How loud I am is learned while I talk and on the settings page; before it is known at all, from whoever is heard (a
+            // quiet voice opens no gate). Not from the loudspeakers, which give my own voice back there.
+            if (AutoLevel && !(Testing && Echo && Mic.Known)) Mic.Hear(pcm, bytes, SampleRate, talking || Testing || !Mic.Known);
+            float gain = Gain, piece = VoiceLevel.FromRms(rms * gain);
             level = piece > level ? piece : Mathf.Lerp(level, piece, .35f);
-            // Push to talk: while the key is down and for Steam's tail after it. On the settings page the
-            // microphone runs for the meter without the key, and that sound stays here.
-            bool talking = PushToTalk ? TalkHeld || now - releasedAt < ReleaseTail : gate.Update(now, piece, Threshold);
             bool open = Target != null || AllSpeak;
             if (!open || PushToTalk) lead.Clear();
             if (talking && open)
@@ -237,7 +250,7 @@ namespace ChessFight.Network
             }
             else if (open && !PushToTalk && length <= VoiceWire.MaxPayload)
                 lead.Keep(voice, length, bytes / 2.0 / Mathf.Clamp(SampleRate, 11025, 48000), now);
-            if (open && bytes > 0) Mine?.Invoke(pcm, bytes, gain, talking);
+            if (open && bytes > 0 && (talking || !PushToTalk)) Mine?.Invoke(pcm, bytes, gain, talking);
             if (!Testing || !Echo || bytes <= 0) return;
             if (!EchoPiece) Sink?.Invoke(session.Self, pcm, bytes, gain);
             else if ((bytes = Listen(echo, voice, length, gain)) > 0) PieceSink?.Invoke(session.Self, readings, bytes);
@@ -254,7 +267,7 @@ namespace ChessFight.Network
             sequence++;
             if (recipients.Count > 0)
             {
-                int bytes = VoiceWire.Encode(outgoing, sentOn, GainPercent, sequence, voice, length);
+                int bytes = VoiceWire.Encode(outgoing, sentOn, (int)Math.Round(Gain * 100f), sequence, voice, length);
                 foreach (ulong id in recipients)
                     SteamPeer.Send(session, id, outgoingPin.AddrOfPinnedObject(), bytes, SteamSend.Unreliable, VoiceWire.SteamChannel);
             }
@@ -263,7 +276,7 @@ namespace ChessFight.Network
             foreach (ulong id in around)
             {
                 if (recipients.Contains(id)) continue;
-                if (size == 0) size = TalkWire.Encode(outgoing, sequence, readings, Listen(mine, voice, length, GainPercent / 100f));
+                if (size == 0) size = TalkWire.Encode(outgoing, sequence, readings, Listen(mine, voice, length, Gain));
                 SteamPeer.Send(session, id, outgoingPin.AddrOfPinnedObject(), size, SteamSend.Unreliable, VoiceWire.SteamChannel);
             }
         }

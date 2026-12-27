@@ -249,7 +249,7 @@ namespace ChessFight.Network
     {
         static readonly double[] Bands = { 260, 480, 850, 1450, 2300, 3300 };
         readonly int dec, hop, win, minLag, maxLag;
-        readonly double r, smooth;
+        readonly double r, smooth, softest;
         readonly float[] buf, ns;
         readonly double[] lp = new double[3], hist = new double[3], move = new double[3];
         readonly double[] bg = new double[6], bk = new double[6], bh = new double[6], ba = new double[6], bb = new double[6], be = new double[6];
@@ -264,9 +264,13 @@ namespace ChessFight.Network
         public bool Onset { get; private set; }
         // How much there is of each of the six bands.
         public readonly double[] Power = new double[6];
+        // The quietest it lately was: the room and the microphone's own hiss between the words.
+        public double Floor => floor;
 
-        public PieceEar(double sr)
+        // `quietest`: what is softer than this is nothing, however still the room is.
+        public PieceEar(double sr, double quietest = .006)
         {
+            softest = quietest;
             dec = Math.Max(1, (int)VoiceMath.Round(sr / 12000));
             r = sr / dec;
             hop = (int)VoiceMath.Round(r * .01);
@@ -323,7 +327,7 @@ namespace ChessFight.Network
             }
             double rms = Math.Sqrt(e / win);
             floor = rms < floor ? floor * .9 + rms * .1 : floor * 1.0015 + 1e-7;
-            double gate = Math.Max(.006, floor * 3.2);
+            double gate = Math.Max(softest, floor * 3.2);
             // Pitch: how alike the sound is to itself a few samples earlier.
             double best = 0, lag = 0, max = 0;
             if (rms > gate * .7)

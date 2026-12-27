@@ -874,6 +874,10 @@ Steam 연결 시 사용 가능	Available when connected to Steam	连接 Steam �
 감정 옹알이	Babble	咿呀细语	Лепет
 체스 톡톡	Chess taps	棋子轻敲	Стук фигур
 다른 플레이어의 기물이 내는 목소리를 선택합니다. 내 화면에서만 바뀝니다.	Choose how the other players' pieces sound. Only changes for you.	选择其他玩家棋子发出的声音。仅在你这边改变。	Выберите, как звучат фигуры других игроков. Меняется только у вас.
+기물 목소리가 들리는 거리	How far pieces are heard	听见棋子声音的距离	Слышимость фигур
+가까이	Near	近处	Рядом
+어디서나	Everywhere	全场	Везде
+다른 플레이어의 기물 목소리가 얼마나 멀리서도 들릴지 선택합니다. "가까이"는 곁에 있는 기물만 들리고, "보통"은 멀수록 작게, "어디서나"는 모두 같은 크기로 들립니다.	Choose from how far you hear the other players' pieces. "Near": only those next to you. "Normal": the farther away, the quieter. "Everywhere": all equally loud.	选择能从多远听到其他玩家棋子的声音。"近处"只听到身边的棋子，"普通"越远越小声，"全场"所有人音量相同。	Выберите, с какого расстояния слышны фигуры других игроков. «Рядом»: только ближние. «Обычное»: чем дальше, тем тише. «Везде»: все одинаково громко.
 우리 편도 기물 목소리로 듣기	Hear teammates as pieces too	队友也用棋子的声音	Слышать своих тоже как фигуры
 켜면 파티와 팀의 목소리도 기물 목소리로 들립니다.	Your party and team are also heard with their pieces' voices.	开启后，小队和队伍的声音也会变成棋子的声音。	Группа и команда тоже будут звучать голосами своих фигур.
 말풍선	Speech bubbles	对话气泡	Реплики
@@ -955,6 +959,8 @@ FPS 표시	Show FPS	显示帧率	Показывать FPS
 게임 창이 비활성 상태일 때 소리를 끕니다.	Mutes the game when its window isn't in focus.	游戏窗口未激活时静音。	Отключает звук, когда окно игры неактивно.
 매칭 완료 알림음	Match found alert	匹配成功提示音	Сигнал о найденном матче
 매칭이 완료되면 게임 창이 비활성 상태여도 알림음을 재생합니다.	Plays an alert when a match is found, even if the game window isn't in focus.	匹配成功时，即使游戏窗口未激活也会播放提示音。	Воспроизводит сигнал, когда матч найден, даже если окно игры неактивно.
+마이크 볼륨 자동 맞춤	Automatic mic level	自动调整麦克风音量	Автоуровень микрофона
+마이크마다 다른 소리 크기를 비슷하게 맞춰 다른 플레이어에게 전달합니다. 마이크 소리가 작은 사람의 목소리도 끊기지 않고 들립니다.	Brings every microphone to a similar loudness for the other players, so that a quiet one is heard without breaking up.	让不同麦克风的音量在其他玩家那里保持相近，声音小的麦克风也不会断断续续。	Выравнивает громкость разных микрофонов для других игроков: тихий микрофон тоже слышно без обрывов.
 마이크 볼륨	Mic volume	麦克风音量	Громкость микрофона
 다른 플레이어에게 전달되는 내 목소리 볼륨을 조절합니다.	Adjusts how loud your voice is for other players.	调整其他玩家听到的你的语音音量。	Громкость вашего голоса для других игроков.
 마우스 감도	Mouse sensitivity	鼠标灵敏度	Чувствительность мыши

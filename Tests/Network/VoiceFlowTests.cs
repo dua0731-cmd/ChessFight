@@ -24,6 +24,8 @@ public static partial class SessionFlowTests
         // R1193: the readings (10 ms each) that would be spoken as somebody's piece, and the words that came for the bubbles.
         public readonly List<(ulong who, TalkReading talk, double at)> Pieces = new List<(ulong, TalkReading, double)>();
         public int PiecesLost;
+        // The gain the last sound of each came with.
+        public readonly Dictionary<ulong, float> Gains = new Dictionary<ulong, float>();
         public readonly List<(ulong who, ushort number, bool last, bool shout, string text)> Words = new List<(ulong, ushort, bool, bool, string)>();
         public List<TalkReading> AsPiece(SteamSession who, double since = 0) => Pieces.Where(h => h.who == who.Self && h.at >= since).Select(h => h.talk).ToList();
         public List<int> From(SteamSession who, double since = 0) => Heard.Where(h => h.who == who.Self && h.at >= since).Select(h => h.frame).ToList();
@@ -47,6 +49,7 @@ public static partial class SessionFlowTests
             foreach (var (who, frame) in FakeVoice.Decoded) { Check(id == who, "the sound of " + who + " came as " + id); phone.Heard.Add((id, frame, Clock)); }
             if (!phone.Streams.TryGetValue(id, out var stream)) { phone.Streams[id] = stream = new VoiceStream(48000); phone.Sound[id] = new List<int>(); }
             stream.Write(pcm, bytes, gain, Clock);
+            phone.Gains[id] = gain;
         };
         phone.Voice.Missed = (id, bytes) => { if (phone.Streams.TryGetValue(id, out var stream)) stream.Missing(bytes); };
         phone.Voice.PieceSink = (id, talk, count) => { for (int i = 0; i < count; i++) phone.Pieces.Add((id, talk[i], Clock)); };
@@ -106,8 +109,8 @@ public static partial class SessionFlowTests
                     if(!should){Check(got.Count==0,ear.Who.Self+" heard "+mouth.Who.Self+" ("+(pick==null?"party":"team")+", another "+(pick==null?"party":"side")+")");continue;}
                     var gone=Enumerable.Range(first,last-first).Except(got).ToList();
                     Check(gone.Count==0,ear.Who.Self+" missed "+gone.Count+" frames of "+mouth.Who.Self+": "+Few(gone));
-                    // The key let go: only the little Steam still records comes.
-                    Check(got.Max()<=last+FakeMic.Frame*0+13,"still sent long after the key: "+(got.Max()-last)+" frames");
+                    // The key let go: only the end of the last syllable comes.
+                    Check(got.Max()<=last+13,"still sent long after the key: "+(got.Max()-last)+" frames");
                 }
                 InOrder(phones);
             }
@@ -172,7 +175,8 @@ public static partial class SessionFlowTests
             c.Voice.ListenParty=false;Heard(c,a,false,"party voice off");c.Voice.ListenParty=true;Heard(c,a,true,"party voice on again");
             c.Voice.Enabled=false;Heard(c,a,false,"voice chat off");Key(true,c);Talk(1);Check(!c.Mic.On&&!a.From(c.Who).Any(),"voice chat off and the microphone runs");
             c.Voice.Enabled=true;Heard(c,a,true,"voice chat on again");Heard(a,c,true,"and is heard");
-            Key(false,a,b,c);Talk(1);Check(phones.All(p=>!p.Mic.On),"a microphone still runs");InOrder(phones);Done();});
+            Key(false,a,b,c);Talk(1);int sent=0;FakeVoice.Sent=(from,to,data)=>{if(FakeVoice.SentChannel==VoiceWire.SteamChannel)sent++;};Talk(1);Check(sent==0,"the keys are up and "+sent+" pieces went out");
+            FakeVoice.Sent=null;Talk(95,10);Check(phones.All(p=>!p.Mic.On),"a microphone still runs");InOrder(phones);Done();});
 
         Test("R1168 mock voice: voice activated - the quiet start of a word is heard too, and a voice about as loud as the threshold does not break up",()=>{
             Room(new[]{900,800,700,600});Phones();var a=phones[0];var mate=phones.First(p=>p!=a&&Team(p.Who)==Team(a.Who));
@@ -290,7 +294,45 @@ public static partial class SessionFlowTests
             foe.Mutes.Clear();
             // Friends as pieces too, for one who wants it so.
             t=Clock;friend.Voice.MatesAsPieces=true;Talk(1);Check(friend.AsPiece(a.Who,t+.1).Count(r=>r.Level>0)>80&&friend.From(a.Who,t+.1).Count==0,"a friend's piece is not heard");
-            Key(false,a,foe);Talk(1);Check(phones.All(p=>!p.Mic.On),"a microphone still runs");Done();});
+            Key(false,a,foe);Talk(95,10);Check(phones.All(p=>!p.Mic.On),"a microphone still runs");Done();});
+
+        Test("R1193 mock voice: the microphone stays open a while after a talk - the next one is there from its first moment, nothing of what lies between goes anywhere, and it is shut in the end",()=>{
+            Crowd();As(clients[0],clients[0].StartGame);Step(5);Phones();foreach(var p in phones){p.Voice.Stage=true;p.Mic.Opens=.24;}Talk(.5);
+            var a=phones[0];var friend=phones.First(p=>p!=a&&p.Who.Party==a.Who.Party&&Team(p.Who)==Team(a.Who));
+            int sent=0,handed=0;FakeVoice.Sent=(from,to,data)=>{if(from==a.Who.Self&&FakeVoice.SentChannel==VoiceWire.SteamChannel)sent++;};a.Voice.Mine=(pcm,bytes,gain,talking)=>handed+=bytes;
+            int Lost(){int first=FrameNow+1;Key(true,a);Talk(1);int last=FrameNow-1;Key(false,a);Talk(.5);return Enumerable.Range(first,last-first).Except(friend.From(a.Who)).Count();}
+            int lost=Lost();Check(lost>=11&&lost<=13,"setup: a microphone opened anew loses its first moment: "+lost+" frames");
+            Check(sent>0&&handed>0,"setup: it is sent and read");sent=handed=0;
+            Talk(20);Check(a.Mic.On&&sent==0&&handed==0&&!a.Voice.Sending,"with the key up "+sent+" pieces went out, "+handed+" bytes were read");
+            for(int i=0;i<3;i++){lost=Lost();Check(lost==0,"the start of a talk is missing: "+lost+" frames");Talk(3);}
+            Check(a.Mic.Starts==1,"the microphone was opened "+a.Mic.Starts+" times");
+            Talk(95,10);Check(!a.Mic.On,"a minute and a half after the last word the microphone still runs");
+            Lost();Check(a.Mic.On,"setup: open again");a.Voice.Enabled=false;Talk(.1);Check(!a.Mic.On,"voice chat off and the microphone runs");a.Voice.Enabled=true;Talk(1);
+            // Nobody left to talk to: shut at once too.
+            Lost();Check(a.Mic.On,"setup: open");a.Voice.Stage=false;a.Voice.ListenParty=a.Voice.ListenTeam=false;Talk(.1);Check(!a.Mic.On,"nobody to talk to and the microphone runs");
+            FakeVoice.Sent=null;Done();});
+
+        Test("R1193 mock voice: a quiet microphone and a loud one are heard alike, by friends and as a piece; it opens the voice-activated gate too; the switch leaves both as they are",()=>{
+            foreach(double loud in new[]{.004,.01,.13,.5})
+            {
+                Crowd();As(clients[0],clients[0].StartGame);Step(5);Phones();foreach(var p in phones)p.Voice.Stage=true;
+                var a=phones[0];var foe=phones.First(p=>Team(p.Who)!=Team(a.Who));var friend=phones.First(p=>p!=a&&p.Who.Party==a.Who.Party&&Team(p.Who)==Team(a.Who));
+                a.Mic.Loud=f=>f%25<18?loud:0;Key(true,a);Talk(.5);foe.Pieces.Clear();Talk(3);
+                // Of its real voice, what a friend's PC multiplies it with; of the readings, how loud they are.
+                double here=20*Math.Log10(loud*friend.Gains[a.Who.Self]),there=20*Math.Log10(foe.AsPiece(a.Who).Where(r=>r.Voiced).Select(r=>r.Level).OrderBy(v=>v).ElementAt(20));
+                double want=Math.Max(20*Math.Log10(loud)+MicLevel.Least,Math.Min(20*Math.Log10(loud)+MicLevel.Most,MicLevel.Target));
+                Console.WriteLine("  a voice of "+(20*Math.Log10(loud)).ToString("0")+" dB: a friend hears "+here.ToString("0.0")+" dB, the piece gets "+there.ToString("0.0")+" dB, "+foe.AsPiece(a.Who).Count(r=>r.Level>0)+" readings with sound");
+                Check(Math.Abs(here-want)<2.5&&Math.Abs(there-want)<3.5,"a voice of "+20*Math.Log10(loud)+" dB: "+here+" and "+there+" instead of "+want);
+                Check(foe.AsPiece(a.Who).Count(r=>r.Level>0)>190,"the piece breaks up: "+foe.AsPiece(a.Who).Count(r=>r.Level>0)+" readings of 3 s");
+                a.Voice.AutoLevel=false;Talk(1);Check(Math.Abs(friend.Gains[a.Who.Self]-1)<1e-6,"the switch is off and the gain is "+friend.Gains[a.Who.Self]);
+                a.Voice.GainPercent=200;Talk(1);Check(Math.Abs(friend.Gains[a.Who.Self]-2)<1e-6,"the player's own volume: "+friend.Gains[a.Who.Self]);
+                Key(false,a);Talk(.5);InOrder(phones);
+                // Another player with the same microphone, voice activated, never heard before.
+                var b=phones.First(p=>p!=a&&p!=friend&&p!=foe&&Team(p.Who)!=Team(foe.Who));b.Mic.Loud=a.Mic.Loud;b.Voice.PushToTalk=false;b.Voice.Threshold=.35f;Talk(2);foe.Pieces.Clear();Talk(3);
+                Check(foe.AsPiece(b.Who).Count(r=>r.Level>0)>190,"voice activated, "+20*Math.Log10(loud)+" dB: "+foe.AsPiece(b.Who).Count(r=>r.Level>0)+" readings of 3 s");
+                Done();foreach(var c in clients.ToArray())As(c,c.Dispose);
+            }
+            Crowd();Phones();Done();});
 
         Test("R1193 mock voice: words for the bubbles reach everybody who hears me, in order, and nobody when the voice is off",()=>{
             Crowd();As(clients[0],clients[0].StartGame);Step(5);Phones();foreach(var p in phones)p.Voice.Stage=true;Talk(1);

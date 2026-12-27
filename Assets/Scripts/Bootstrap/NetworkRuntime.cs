@@ -428,6 +428,7 @@ namespace ChessFight.Game
         {
             if (Voice != null || !Session.Online) return;
             Voice = new SteamVoice(Session) { Muted = VoiceBoard.IsMuted };
+            if (GameSettings.MicUsual < 0f) Voice.Mic.Recall(GameSettings.MicUsual);
             Voice.Sink = (id, pcm, bytes, gain) => { if (id != Session.Self) tally.Real(id, bytes, Voice.SampleRate); if (speakers != null) speakers.Push(id, pcm, bytes, gain); };
             Voice.Missed = (id, bytes) => { if (speakers != null) speakers.Missing(id, bytes); };
             Voice.PieceSink = (id, talk, count) => { if (id != Session.Self) tally.Piece(id, count); if (speakers != null) speakers.PushPiece(id, talk, count); };
@@ -464,6 +465,7 @@ namespace ChessFight.Game
                 if (speakers != null) Voice.SampleRate = speakers.DecodeRate;
                 Voice.Threshold = GameSettings.VoiceThreshold;
                 Voice.GainPercent = Mathf.RoundToInt(GameSettings.MicGain * 100f);
+                Voice.AutoLevel = GameSettings.MicAuto;
                 // The sheet's pick lasts for one match; the next one starts from the rule again.
                 if (Session.Match != voiceMatch) { voiceMatch = Session.Match; VoiceBoard.Picked = null; }
                 Voice.Picked = VoiceBoard.Picked;
@@ -473,13 +475,17 @@ namespace ChessFight.Game
                 Voice.Stage = SpeakingPieces.Any;
                 Voice.MatesAsPieces = GameSettings.MatesAsPieces;
                 Voice.EchoPiece = GameSettings.EchoPiece;
-                if (speakers != null) speakers.PieceVoice = GameSettings.PieceVoice;
+                if (speakers != null) { speakers.PieceVoice = GameSettings.PieceVoice; speakers.Reach = GameSettings.PieceReach; }
                 Voice.Tick();
                 Voice.Talkers(talkers);
                 Words();
                 long drawn = bubbles != null ? bubbles.Spent() : 0;
                 if (!Covered) tally.Frame(System.Diagnostics.Stopwatch.GetTimestamp() - from + drawn);
-                if (tally.Ended(SpeakingPieces.Any, out string told)) Debug.Log(told);
+                if (tally.Ended(SpeakingPieces.Any, out string told))
+                {
+                    Debug.Log(told + (Voice.Mic.Known ? $", 내 마이크 평소 {Voice.Mic.Usual:0} dB(맞춤 {(Voice.AutoLevel ? 20 * Mathf.Log10(Voice.Mic.Gain) : 0f):+0;-0;0} dB)" : ""));
+                    KeepMic();
+                }
             }
             else talkers.Clear();
             VoiceBoard.Running = Voice != null && GameSettings.VoiceOn;
@@ -588,6 +594,12 @@ namespace ChessFight.Game
             }
 
             static double Ms(long ticks) => ticks * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+        }
+
+        // How loud this player comes out of their microphone, for the next game's first word.
+        void KeepMic()
+        {
+            if (Voice != null && Voice.Mic.Known && Mathf.Abs((float)Voice.Mic.Usual - GameSettings.MicUsual) > .5f) GameSettings.MicUsual = (float)Voice.Mic.Usual;
         }
 
         // The match sheet's two columns: my team (me, then my party, then the rest) and the other team.
@@ -703,6 +715,7 @@ namespace ChessFight.Game
             PlaytestSpawner.NetworkDriven = false;
             Controls?.Disable();
             // The voice stops recording while Steam is still up.
+            KeepMic();
             Voice?.Dispose();
             Voice = null;
             speech?.Dispose();
