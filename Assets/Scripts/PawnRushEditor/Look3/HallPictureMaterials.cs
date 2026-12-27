@@ -61,7 +61,7 @@ namespace ChessFight.PawnRush.Editor
             Cloth(anew, "Carpet", "Hall3_Carpet.png", new Color(1.10f, .60f, .75f), new Color(.06f, .002f, .004f), .6f, .92f, .16f, new Color(1f, .22f, .24f));
             Cloth(anew, "Velvet", null, new Color(.35f, .013f, .028f), new Color(.06f, .002f, .004f), .15f, .85f, .22f, new Color(1f, .5f, .46f));
             Cloth(anew, "Banner", "Hall3_Banner.png", Color.white, new Color(.06f, .002f, .004f), .4f, .85f, .22f, new Color(1f, .46f, .42f));
-            // the reception's (R1200): its panels of red porphyry, polished, and the queen's flowers - soft as cloth, leaves a little shinier
+            // the reception's (R1203): its panels of red porphyry, polished, and the queen's flowers - soft as cloth, leaves a little shinier
             Stone(anew, "Porphyry", new Color(.24f, .022f, .035f), new Color(.33f, .055f, .07f), new Color(.42f, .17f, .15f), 1.6f, .6f, .26f, .24f, .045f, new Color(.07f, .01f, .013f), .4f, new Color(.50f, .21f, .19f), .18f, .6f);
             Cloth(anew, "Rose", null, new Color(.46f, .010f, .022f), new Color(.15f, .002f, .006f), .55f, .60f, .18f, new Color(1f, .42f, .42f), .03f);
             Cloth(anew, "Blush", null, new Color(.80f, .56f, .50f), new Color(.52f, .27f, .23f), .55f, .60f, .16f, new Color(1f, .86f, .80f), .03f);

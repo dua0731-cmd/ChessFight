@@ -1,4 +1,4 @@
-# 대계단 현관홀 — 손님맞이 단장을 JY 님의 홀 그림에 맞추는 스크립트 (R1200)
+# 대계단 현관홀 — 손님맞이 단장을 JY 님의 홀 그림에 맞추는 스크립트 (R1203)
 
 기록: [PAWN_RUSH_GRAND_STAIR_HALL_LOOK3.md](../../../../Docs/PawnRush/PAWN_RUSH_GRAND_STAIR_HALL_LOOK3.md) · [홀 아트 §2](../../../../Docs/PawnRush/PAWN_RUSH_GRAND_STAIR_HALL_ART.md)
 

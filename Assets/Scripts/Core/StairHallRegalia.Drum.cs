@@ -8,7 +8,7 @@ namespace ChessFight.Network
     using Kind = StairHallVault.Kind;
     using Frame = HallMason.Frame;
 
-    // The drum the royal dais stands on, for the hall's still picture (R1200). In JY's hall (R1197) it is a bare round wall
+    // The drum the royal dais stands on, for the hall's still picture (R1203). In JY's hall (R1197) it is a bare round wall
     // eighteen metres high in the middle of everything the round climb looks at ("둥글게 올라가는 구간도 좋은데, 바닥만 덩그러니
     // 있어서 외관상 이상해", the user, 12-26): here it gets two storeys of blind arches let into it, dark red marble in gilt
     // frames with the queen's crown, panels under them and a frieze over them, the ribs' belt between the storeys.

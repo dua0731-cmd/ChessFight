@@ -1,6 +1,6 @@
 // JY's look (2026-12-27): reads a hall picture (.cfhall), one merged still model with its light at the corners, written by
 // ArtSource/PawnRush/GrandStairHall/look3/e_pack.py. The repository keeps the small file; Unity keeps the meshes it makes from it.
-// The reception's still parts (R1200) come the same way (regalia/bake.py). What they stand in for in the hall itself is set apart here
+// The reception's still parts (R1203) come the same way (regalia/bake.py). What they stand in for in the hall itself is set apart here
 // (StoodIn), so that the game can show the hall with them or as it came (GrandStairHallPicture.Reception).
 using System;
 using System.Collections.Generic;
@@ -94,7 +94,7 @@ namespace ChessFight.PawnRush.Editor
             ctx.SetMainObject(root);
         }
 
-        // What the reception stands in for (R1200): the landing's plain wall and podium, for its balustrade and flower bed, and the bare face
+        // What the reception stands in for (R1203): the landing's plain wall and podium, for its balustrade and flower bed, and the bare face
         // of the dais's drum, for its arches. The same rule as stood_in in ArtSource/PawnRush/GrandStairHall/regalia/cfhall.py, which bakes the
         // reception's light without them: keep them in step.
         static bool StoodIn(string mat, Vector3 low, Vector3 high, float nearHub, float farHub)

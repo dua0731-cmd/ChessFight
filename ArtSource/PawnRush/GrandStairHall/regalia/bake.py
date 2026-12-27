@@ -1,4 +1,4 @@
-"""Lights the reception's still parts (R1191, R1200) as JY's grand stair hall is lit, and writes them as a hall picture (.cfhall).
+"""Lights the reception's still parts (R1191, R1203) as JY's grand stair hall is lit, and writes them as a hall picture (.cfhall).
 
 JY's approved scene is not in the repository, but the finished hall is, and every surface of it knows the light that falls on it. Here
 those surfaces give that light off, the glass shows the sky, and the sun stands where it stood; Cycles then gathers at every corner of

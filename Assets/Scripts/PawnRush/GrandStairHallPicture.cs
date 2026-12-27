@@ -22,11 +22,11 @@ namespace ChessFight.PawnRush
         public const string ViewName = "Hall picture (JY look 3)";
 
         // The reception (R1191: the balustrade before the queen's statue, the arcade and ribs of the round climb, the crystal bridge) as part
-        // of the picture: the same stone and gold under the same baked light (R1200, ArtSource/PawnRush/GrandStairHall/regalia). It stands in
+        // of the picture: the same stone and gold under the same baked light (R1203, ArtSource/PawnRush/GrandStairHall/regalia). It stands in
         // for the landing's plain wall and podium and for the bare face of the dais's drum, which HallPictureImporter keeps apart by this name.
         /// <summary>Off: the picture as it came, without anything of the reception.</summary>
         public static bool Reception = true;
-        public const string ReceptionPath = "PawnRushGrandStairHall/Look3/Hall3_Regalia", ReceptionName = "Reception (R1200)";
+        public const string ReceptionPath = "PawnRushGrandStairHall/Look3/Hall3_Regalia", ReceptionName = "Reception (R1203)";
         public const string HallName = "Hall3", PlainName = "Without the reception";
         const float NearFor = 22f;                                                          // how far off the balustrade is drawn fine (m)
 
@@ -203,7 +203,7 @@ namespace ChessFight.PawnRush
             if (m == null || !showing || before.ContainsKey(m)) return m;
             if (retouched.TryGetValue(m, out var done) && done != null) return done;
             string n = m.name;
-            // the reception's columns and chains (R1200): their stone is the hall's own cream, their gold its gold
+            // the reception's columns and chains (R1203): their stone is the hall's own cream, their gold its gold
             bool stone = n.StartsWith("PR_PalaceStone", System.StringComparison.Ordinal), gilt = n == Course01v4Builder.ChainLook;
             if (stone || gilt)
             {
