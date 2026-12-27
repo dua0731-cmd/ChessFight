@@ -10237,7 +10237,7 @@ public static class NetworkCoreTests
                 problems.Clear();
                 StringTable.Parse("ko\ten\n{0}/{1}판\t{1} of {0}\n{0}명\t{0} players {1}\n{0}승\tWins\n", problems);
                 Check(problems.Count == 2, "a translation that adds or drops a slot: " + string.Join(" / ", problems)); });
-            // 11-23: a name with a letter the title face lacks (then 권등떄이) is drawn all in one other face. R1203: three title faces.
+            // 11-23: a name with a letter the title face lacks (then 권등떄이) is drawn all in one other face. R1204: three title faces.
             Test("localization: the title faces' letters", () => {
                 Check(DisplayGlyphs.Covers(TitleFace.Hangul, "권등떄이 쀍 ㅋㅋ ㅏ Ünal Ёж") && !DisplayGlyphs.Covers(TitleFace.Hangul, "王"), "the Hangul face");
                 Check(DisplayGlyphs.Covers(TitleFace.Latin, "Pawn Rush Ünal Пешка") && !DisplayGlyphs.Covers(TitleFace.Latin, "폰") && !DisplayGlyphs.Covers(TitleFace.Latin, "王"), "the Latin face");

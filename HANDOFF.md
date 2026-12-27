@@ -36,13 +36,13 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 ## 0. 최근 기록 (최근 열 개 안팎)
 
-> **R1203 · 2026-12-27 · 제목 글꼴과 앱 아이콘을 dy가 고른 것으로 바꿈 (글꼴 · 코드 · 시험 · 문서, 프로토콜 v119 그대로, 작업 브랜치 `claude/font-title-slant-develop`에만 있음, main에 안 넣음, 승규 님 확인 전, 사용자 Unity · Steam 미확인):** 사용자(dy) "그리고 폰트랑 게임 아이콘은 이걸로 확정할게. 마우스 커서는 아직 그대로 두고. 지금 게임에서 저것만 바꿔줄래?" · "아이콘은 일단 아까 고른 빨간 배경으로 그대로 갈게."
+> **R1204 · 2026-12-27 · 제목 글꼴과 앱 아이콘을 dy가 고른 것으로 바꿈 (글꼴 · 코드 · 시험 · 문서, 프로토콜 v119 그대로, 작업 브랜치 `claude/font-title-slant-develop`에만 있음, main에 안 넣음, 승규 님 확인 전, 사용자 Unity · Steam 미확인):** 사용자(dy) "그리고 폰트랑 게임 아이콘은 이걸로 확정할게. 마우스 커서는 아직 그대로 두고. 지금 게임에서 저것만 바꿔줄래?" · "아이콘은 일단 아까 고른 빨간 배경으로 그대로 갈게."
 > - **R1193의 둥근 글꼴 대신이다:** 사용자(dy, 12-27) "그 메인 기획자님이 글꼴 만들다가 영 별로라서 나한테 넘기신 거야. 이걸로 넣는 게 맞아." → 제목 자리는 이 글꼴 하나로 정해졌다. 둥근 글꼴 파일 넷과 라이선스 글은 지우지 않고 `ArtSource/Fonts/ChessFightRound`로 옮겼다(게임 빌드에 안 들어감). 만드는 도구 `Tools/ChessFightFont`와 [TYPEFACE](Docs/Project/TYPEFACE.md)도 남아 있다. 코드의 `RuntimePanels.DisplayFor`와 `DisplayGlyphs.Table.cs`는 없앴다: 새 이름은 `DisplayFaceFor`.
 > - 이 브랜치는 `develop`(2b0fdc007) 바로 위에 있어 `develop`에 겹침 없이 들어간다. main만의 판은 `claude/font-title-slant`이다. 둘 다 넣지 말고 하나만 쓴다.
 > - **제목 글꼴:** 비스듬한 세 글꼴로. 한국어 = ChessFight Title(Pretendard Black을 눕혀 새 이름으로 만든 것), 영어 · 러시아어 = Exo 2 Black Italic(시작 화면의 그 글꼴), 중국어 = 得意黑(Smiley Sans). 로비 · 모드 선택 · 방 · 상점 · 전적 · 순위의 제목은 맑은 고딕을 굵게 눕혀 쓰던 것이라 함께 바꿈. **본문(작은 글)과 채팅은 그대로 맑은 고딕.** 배치와 색은 안 바꿈. → [UI "언어 · 번역"의 제목 글꼴 줄](Docs/Architecture/UI.md)
 > - **제목을 새로 만들 때:** 코드에서는 `RuntimePanels.Display(label)`, IMGUI는 `HudGlass.Display(text)`, 스타일 시트에서는 `NetworkHud.uss` 맨 끝의 두 목록에 그 클래스를 더한다. 이 글꼴들은 스스로 굵고 기울어 있으니 굵게 · 기울임을 또 걸지 않는다.
 > - **아이콘:** `Assets/Art/AppIcon`의 여덟 크기(1024 ~ 16. 48 이하는 얼굴을 키워 따로 그림)를 Windows 빌드에 걸었다. 전에는 아이콘이 없어 Unity 기본 그림이었다. 커서는 안 건드림. 글꼴 둘과 아이콘은 LFS가 아니라 일반 git 파일이다(클라우드가 LFS 서버에 못 올림, `.gitattributes` 맨 끝에 까닭과 옮기는 법).
-> - 점검(AI 자동, 사용자 확인 아님): Core 391 · 모의 세션 433(고침을 끈 채로도 433) 통과(develop 위에서 다시 돌림). 번역표 모든 언어의 글자가 새 글꼴에 있음. Game · Gameplay · VFX · Bootstrap · RagdollLab · PawnRush 컴파일 통과. 글자 폭은 한국어가 전과 비슷하거나 조금 좁고, 영어 · 러시아어 가운데 몇 줄은 10 % 안팎 넓다(셈으로만 봄). **Unity에서는 안 돌림.** 볼 것은 [VALIDATION R1203](Docs/Network/VALIDATION.md).
+> - 점검(AI 자동, 사용자 확인 아님): Core 391 · 모의 세션 433(고침을 끈 채로도 433) 통과(develop 위에서 다시 돌림). 번역표 모든 언어의 글자가 새 글꼴에 있음. Game · Gameplay · VFX · Bootstrap · RagdollLab · PawnRush 컴파일 통과. 글자 폭은 한국어가 전과 비슷하거나 조금 좁고, 영어 · 러시아어 가운데 몇 줄은 10 % 안팎 넓다(셈으로만 봄). **Unity에서는 안 돌림.** 볼 것은 [VALIDATION R1204](Docs/Network/VALIDATION.md).
 > - main과 develop의 `Tools/run-tests-linux.sh`는 이 작업 전부터 끝까지 돌지 않는다: 경계 검사(`RoyalLibraryFlyCam`)와 `ObstacleClock` 검사가 먼저 떨어지고, 시험 파일이 `mcs`가 못 읽는 새 C#을 쓴다. 이번에는 저장소 밖의 사본에서 Roslyn으로 돌렸고, 고치지 않았다.
 
 > **R1202 · 2026-12-27 · 왕실 옷방: 두 갈래가 상자 사이마다 가운데에서 만남, 회색 모양 (코드 · 시험 · 봇 길 · 문서, 프로토콜 v118 → v119, `develop`, main 아님, 사용자 Unity · Steam 미확인):** 사용자가 R1201의 세 안에서 **나안 "사이마다 만나기"**를 고름(12-27 16:07 결정 카드).
@@ -138,7 +138,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 > - **빼려면:** 합친 커밋 하나를 되돌린다(`git revert -m 1 <합친 커밋>`). 한 맵만 전으로 돌리려면 `RouteBook.InUse`에서 그 이름을 지운다(그 맵의 봇만 전의 길 셈으로 간다).
 > - 점검(AI 자동, 사용자 확인 아님): 저장소 시험 664개 모두 통과(main을 합친 판). 넣은 길 파일 그대로 새 맵마다 한 판씩 다시 돌려 봇 열둘이 모두 통과했다(가운데 봇 1-6 140초 · 1-7 131초 · 2-7 103초 · 2-8 116초 · 3-6 141초). 게임 없이 장치만 건너 보는 시험 `Tools/BotBench/stones.py` · `floors.py`를 새로 넣었다. 볼 것은 [VALIDATION R1152](Docs/Network/VALIDATION.md)(맨 위의 표).
 
-> **R1193 · 2026-12-26 · 체스파이트 전용 글꼴 (R1203의 글꼴로 바뀜, 파일은 `ArtSource/Fonts/ChessFightRound` · 글꼴 · 코드 · 도구 · 문서, 프로토콜 그대로, `develop`에 커밋(12-26, ② 12-27), main 아님, 사용자 Unity · Steam 미확인):** 사용자 "체스파이트 전용 폰트를 만들어줘. 체스파이트의 컨셉과 그래픽에 맞는 디자인을 먼저 기획한 후, 현재 구현되어있는 언어들 (한국어, 영어, 중국어, 일본어, 러시아어 등)의 폰트를 전부 만들어줘."
+> **R1193 · 2026-12-26 · 체스파이트 전용 글꼴 (R1204의 글꼴로 바뀜, 파일은 `ArtSource/Fonts/ChessFightRound` · 글꼴 · 코드 · 도구 · 문서, 프로토콜 그대로, `develop`에 커밋(12-26, ② 12-27), main 아님, 사용자 Unity · Steam 미확인):** 사용자 "체스파이트 전용 폰트를 만들어줘. 체스파이트의 컨셉과 그래픽에 맞는 디자인을 먼저 기획한 후, 현재 구현되어있는 언어들 (한국어, 영어, 중국어, 일본어, 러시아어 등)의 폰트를 전부 만들어줘."
 > - **디자인(② 12-27에 다시):** 첫 안은 사용자가 "가독성이 너무 떨어지잖아"라며 물렸다. 지금은 끝이 둥근 펜으로 또박또박 쓴 귀여운 글씨이고, ㅊ · ㅎ의 꼭지와 점이 폰의 머리다. 굵고 각진 안으로 되돌리지 않는다. 두 번째 모양은 사용자가 아직 확인하지 않았다. → **[TYPEFACE](Docs/Project/TYPEFACE.md)**
 > - **파일 넷으로 열세 언어:** KR(한글 11,172자 · 라틴 · 키릴), SC, TC, JP. KR은 모두 새로 그렸고, 한자와 가나는 Noto Sans CJK Bold(OFL)을 고친 것이라 SC · TC · JP는 OFL을 따른다.
 > - **코드:** 화면의 `Resources.Load("Fonts/BlackHanSans-Regular")`는 `RuntimePanels.DisplayFont` / `DisplayFor(글)`로 바뀌었다. 새 화면도 그것을 쓴다. 본문 글꼴, Exo 2 로고, 소드 파이트 규칙은 그대로. Black Han Sans 파일은 사용자가 정할 때까지 남겨 둔다.
@@ -416,7 +416,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 ## 3. 진행 중인 일과 다음 할 일
 
-다음 새 요청은 **R1204**부터 기록한다(R1203은 제목 글꼴과 앱 아이콘, R1202는 옷방의 두 갈래가 만나는 회색 모양, R1201은 옷방 두 갈래의 제안, R1200은 대계단 현관홀에서 JY의 새 홀(R1197)과 손님맞이 단장(R1191)을 하나로 맞춘 일(`develop`), R1199는 12-26 밤 판의 버그, R1198은 해외 지연 연구가 쓴다. R1191과 R1194는 두 일이 함께 쓴다: main에서는 dy가 만든 넷을 합친 일과 맵 온라인 점검, `develop`에서는 대계단의 외관과 이름 바꾸기 화면. R1192 · R1193은 `develop`이, R1195는 `claude/queen-ring-shove`가, R1196은 수용 인원 연구가, R1197은 두 일이 함께 쓴다: 대계단 현관홀의 새 그림(먼저 main에 올라감)과 매칭 고침 · 기본판만 내기. 함정 번호는 285까지 쓰였으니 286부터다. R1185는 `claude/project-thread-mfinoz`가, R1190은 `claude/project-thread-3dxsij`가 쓴다. R1173, R1175 ~ R1181은 `develop`에서 왔고 main에 있다)(R1170과 R1171은 dy 쪽 브랜치도 쓰고 있어 건너뛴다). 다른 세션이 먼저 가져가는 일이 잦으니 쓰기 직전에 §0 맨 위와 REQUIREMENTS 맨 위를 다시 본다. dy 쪽에서 이어지는 일은 새 번호를 받지 않고 이미 가진 R1151 · R1152 · R1155 · R1156 · R1159에 날짜와 함께 적는다(main과 두 번 겹쳤다). **main 밖에서 이미 쓰는 번호:** R1170 대연회장 새 조명(main의 R1170은 소드 파이트 매칭 영상이다. 이번 빌드에서는 빼고 브랜치 `claude/project-thread-8ltvj4`에 보관, dy 12-24).
+다음 새 요청은 **R1205**부터 기록한다(R1204는 제목 글꼴과 앱 아이콘, R1202는 옷방의 두 갈래가 만나는 회색 모양, R1201은 옷방 두 갈래의 제안, R1200은 대계단 현관홀에서 JY의 새 홀(R1197)과 손님맞이 단장(R1191)을 하나로 맞춘 일(`develop`), R1199는 12-26 밤 판의 버그, R1198은 해외 지연 연구가 쓴다. R1191과 R1194는 두 일이 함께 쓴다: main에서는 dy가 만든 넷을 합친 일과 맵 온라인 점검, `develop`에서는 대계단의 외관과 이름 바꾸기 화면. R1192 · R1193은 `develop`이, R1195는 `claude/queen-ring-shove`가, R1196은 수용 인원 연구가, R1197은 두 일이 함께 쓴다: 대계단 현관홀의 새 그림(먼저 main에 올라감)과 매칭 고침 · 기본판만 내기. 함정 번호는 285까지 쓰였으니 286부터다. R1185는 `claude/project-thread-mfinoz`가, R1190은 `claude/project-thread-3dxsij`가 쓴다. R1173, R1175 ~ R1181은 `develop`에서 왔고 main에 있다)(R1170과 R1171은 dy 쪽 브랜치도 쓰고 있어 건너뛴다). 다른 세션이 먼저 가져가는 일이 잦으니 쓰기 직전에 §0 맨 위와 REQUIREMENTS 맨 위를 다시 본다. dy 쪽에서 이어지는 일은 새 번호를 받지 않고 이미 가진 R1151 · R1152 · R1155 · R1156 · R1159에 날짜와 함께 적는다(main과 두 번 겹쳤다). **main 밖에서 이미 쓰는 번호:** R1170 대연회장 새 조명(main의 R1170은 소드 파이트 매칭 영상이다. 이번 빌드에서는 빼고 브랜치 `claude/project-thread-8ltvj4`에 보관, dy 12-24).
 줄마다의 원문(고칠 숫자의 자리, 되돌리는 법, 지난 결정)은 [기록 보관 §3](Docs/Archive/HANDOFF_LOG_R966_R1144.md)에서 R 번호로 찾는다.
 
 ### 3-1. 먼저 할 일
@@ -505,7 +505,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 - 온라인 · 매칭: R1198(해외 사람과 한 판 · 장비 지연 재기) · **R1197(매칭 고침, 기본판만)** · R1196(실제 Steam에서 재 볼 것) · R1125 · R1124 · R1118 · R1054 · R1052 · R1051 · R1048 · R1047 · R1037 · R1035 · R1013 · R1011 · R962 · R918
 - 폰 러쉬: R1059 · R1058 · R1057 · R1056 · R1045 · R1043 · R1040 · R1034 · R1027 · R1026 · R1025 · R1020 · R1010 · R1003 · R996 · R967 · R966 · R965 · R960 · R958
 - 소드 파이트: R1108 · R1049 · R1038 · R1036 · R1015 · R1008 · R995
-- 로비 · 그 밖: **R1203(제목 글꼴 · 앱 아이콘, 작업 브랜치)** · R1104 · R1100 · R1022 · R1009 · R999 · R964 · R961 · R870 · R845
+- 로비 · 그 밖: **R1204(제목 글꼴 · 앱 아이콘, 작업 브랜치)** · R1104 · R1100 · R1022 · R1009 · R999 · R964 · R961 · R870 · R845
 
 ## 4. 절대 규칙 — 어기면 과거에 실제로 사고가 났던 것들
 
@@ -607,7 +607,7 @@ Prototype의41개 C# 파일은7개 asmref로 기존 어셈블리에 속한다.
 | 작업 | 먼저 읽을 것 | 그다음 코드 |
 |---|---|---|
 | 로비 · HUD · 씬 흐름 | [UI](Docs/Architecture/UI.md) · [SCENES](Docs/Architecture/SCENES.md) | Game · Bootstrap · `SceneNames`. 오른쪽 위 IMGUI는 `PerfLine.Drop`만큼 내린다(R1100). 로고 영상은 `ArtSource/Lobby/LogoIntro/`(R1104) |
-| 화면 문구 · 번역 · 글꼴 | [UI "언어 · 번역"과 "화면 문구 원칙"(R921 · R1145)](Docs/Architecture/UI.md) (제목 글꼴 R1203 줄) → [DECISIONS U24](Docs/Project/DECISIONS.md) | Core `Loc` · `Resources/Localization/Strings.txt` · `Tools/Localization/Find-Untranslated.ps1` |
+| 화면 문구 · 번역 · 글꼴 | [UI "언어 · 번역"과 "화면 문구 원칙"(R921 · R1145)](Docs/Architecture/UI.md) (제목 글꼴 R1204 줄) → [DECISIONS U24](Docs/Project/DECISIONS.md) | Core `Loc` · `Resources/Localization/Strings.txt` · `Tools/Localization/Find-Untranslated.ps1` |
 | 기물 도감 · 전적 · 판 상세 | [UI §3-1](Docs/Architecture/UI.md) → [DECISIONS U20](Docs/Project/DECISIONS.md) | `NetworkHudView.Tabs` · `RecordDetail` · Core `MatchRecords` · `MatchDetail` · `Tools/Run-LobbyTabsCapture.ps1` |
 | 순위 · Steam 순위표 | [UI §3-3](Docs/Architecture/UI.md) → [DECISIONS U22 · U23](Docs/Project/DECISIONS.md) | 화면 `NetworkHudView.Ranking` · Core `Ranking` · Game `Rankings` · Bootstrap `SteamLeaderboards` |
 | 채팅 · 친구 1:1 대화 | [UI §9 · §9-1](Docs/Architecture/UI.md#9-채팅-r61-2026-09-30) → [SESSION §9](Docs/Network/SESSION.md) | `ChatBox` · `FriendChatWindow` · `RuntimePanels.ChatFace` · Core `FriendChat` · `ChatCommands` · `ChatFilter` · `SteamFriendChat` · `ChatRouter` · `Tools/Run-ChatTypingCheck.ps1`(R1166) |

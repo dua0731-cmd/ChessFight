@@ -108,7 +108,7 @@ namespace ChessFight.Game
 
         // ---------- letters ----------
 
-        // BoldAndItalic asks for a title: the title face, which is black and leans by itself (R1203).
+        // BoldAndItalic asks for a title: the title face, which is black and leans by itself (R1204).
         GUIStyle Letters(string text, float size, FontStyle face, TextAnchor anchor)
         {
             if (letters == null) letters = new GUIStyle { wordWrap = false, richText = false, clipping = TextClipping.Overflow };

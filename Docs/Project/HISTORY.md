@@ -1,5 +1,5 @@
 # 변경 이력
-- 2026-12-27 R1203 · 제목 글꼴을 비스듬한 세 글꼴(한국어 ChessFight Title · 영어와 러시아어 Exo 2 · 중국어 Smiley Sans)로, Windows 빌드의 아이콘을 볼 찌그러진 폰으로 바꿈(dy가 고름). Black Han Sans를 뺌. 본문 글꼴 · 배치 · 커서 그대로, 프로토콜 v119 그대로. 작업 브랜치 `claude/font-title-slant-develop`, 사용자 Unity · Steam 미확인.
+- 2026-12-27 R1204 · 제목 글꼴을 비스듬한 세 글꼴(한국어 ChessFight Title · 영어와 러시아어 Exo 2 · 중국어 Smiley Sans)로, Windows 빌드의 아이콘을 볼 찌그러진 폰으로 바꿈(dy가 고름). Black Han Sans를 뺌. 본문 글꼴 · 배치 · 커서 그대로, 프로토콜 v119 그대로. 작업 브랜치 `claude/font-title-slant-develop`, 사용자 Unity · Steam 미확인.
 - 2026-12-27 R1202 · 왕실 옷방의 두 갈래가 상자 사이마다 가운데 쟁반 · 방석에서 만나게 회색 모양으로 지음(설계서 §38, 프로토콜 v119). 사용자가 나안을 고름, `develop`, 사용자 Unity 미확인.
 - 2026-12-27 R1201 · 왕실 옷방의 두 갈래(62.5 m)를 푸는 세 안 제안(문서 · 그림뿐, 설계서 §37). 나안을 고름(R1202), `develop`.
 - 2026-12-27 R1127 ⑦ 이어서 · 떨어질 때 카메라가 폰에게 확 붙던 것을 고침(`CameraFall`): 떨어지는 동안에는 있던 자리에서 화면만 돌려 내려다보고, 땅에 닿으면 모서리를 넘어 부드럽게 따라 내려가고, 되살아날 폰은 구덩이로 따라가지 않음(`OrbitCamera.PutBackSoon`). 재는 도구 `Run-SectionCourts.ps1 -Falls`(C10)를 더함. 앞서 고친 코스 끝의 계단은 PC의 Unity 자동 점검에서 스물네 번 모두 당겨지지 않음. 프로토콜 그대로, `develop`에 커밋, 사용자 Unity · Steam 미확인 — [카메라 4-5절](../Player/CAMERA_FOLLOW.md)
