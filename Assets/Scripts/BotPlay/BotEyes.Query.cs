@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using ChessFight.Gameplay;
+using ChessFight.PawnRush;
 using ChessFight.RagdollLab;
 using UnityEngine;
 
@@ -158,7 +159,7 @@ namespace ChessFight.BotPlay
         byte KindOf(Collider c, int id)
         {
             if (colliderKind.TryGetValue(id, out byte k)) return k;
-            if (c.GetComponentInParent<RagdollPawn>() != null) k = 1;
+            if (c.GetComponentInParent<RagdollPawn>() != null || c.GetComponentInParent<CourseEagleBird>() != null) k = 1;
             else if (c.isTrigger) k = (byte)(c.GetComponent<WaterZone>() != null || c.GetComponent<KillVolume>() != null ? 2 : 3);
             else k = 0;
             colliderKind[id] = k;
