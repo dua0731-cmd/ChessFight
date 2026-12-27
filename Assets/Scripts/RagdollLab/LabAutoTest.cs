@@ -1798,7 +1798,9 @@ namespace ChessFight.RagdollLab
         IEnumerator DiveTackle()
         {
             var a = Spawn(new Vector3(-12f, 0f, -2f), Vector3.right, "diver");
-            var b = Spawn(new Vector3(-7f, 0f, -2f), Vector3.left, "target");
+            // 1.5 m ahead when the dive starts. The settings' dive (boost 1.55, at most 5.3 m/s) floors one that is up to
+            // about 2.1 m away; with the target 5 m from the start, as before, the diver always came down short of it (R1155).
+            var b = Spawn(new Vector3(-9.6f, 0f, -2f), Vector3.left, "target");
             yield return Sim(1f);
             Vector3 a0 = a.Hips.position;
             Drive(a, Vector3.right);
