@@ -43,7 +43,7 @@ namespace ChessFight.PawnRush
         const int FirstNodes = 1500, LaterNodes = 60;   // objects gone through a frame as a place goes, and after
         const float PawnsEvery = .25f;
         const float CutMetres = 12f;        // the camera moved this far in a frame: a cut, the light goes with it at once
-        const float Hole = 7.2f, HoleBelow = -1.2f, WallWide = 160f, WallHigh = 110f, WallDeep = -60f;
+        const float Hole = 6.45f, HoleBelow = -1.2f, WallWide = 160f, WallHigh = 110f, WallDeep = -60f;
 
         // ------------------------------------------------------------------ renderers
 
@@ -444,54 +444,107 @@ namespace ChessFight.PawnRush
         void Prepare()
         {
             prepared = true;
-            var none = new System.Text.StringBuilder();
+            laid.Clear();
             for (int i = 0; i < ways.Length; i++)
             {
                 if (ways[i] == null || round.Corridors[i] == null) continue;
                 // A mini-game's court has a sky wall of its own toward the next place, or a ceiling (SectionCourtKit skies).
                 if (round.Sections[i].GetComponent<SectionCourtDock>() == null)
-                {
                     walls[i, 0] = Sky(i, true);
-                    if (walls[i, 0] == null) none.Append(' ').Append(round.Sections[i].DisplayName).Append("에서 앞쪽,");
-                }
                 walls[i, 1] = Sky(i, false);
-                if (walls[i, 1] == null) none.Append(' ').Append(round.Sections[i + 1].DisplayName).Append("에서 뒤쪽,");
             }
-            if (none.Length > 0) Debug.Log("[ChessFight] 코스 가리기: 통로 둘레의 하늘 벽을 세우지 못한 곳:" + none.ToString().TrimEnd(','));
+            Debug.Log("[ChessFight] 코스 가리기: 통로 둘레의 하늘 벽" + laid);
         }
 
         // Four sky walls round the corridor, seen from the place before it (ahead) or after it: as near to that place as its own
-        // pictures allow. None where they reach over the corridor's far mouth - a wall there would cut through them.
+        // pictures allow. A place with pictures that reach over the corridor's far mouth (the observatory's moon) gets them just
+        // before that mouth, and only as big as hides the place behind, so that what stands beside or over it stays in sight.
         GameObject Sky(int way, bool ahead)
         {
             var c = round.Corridors[way];
-            Vector3 mouth = c.position, along = c.forward;
-            float most = float.MinValue;        // how far the viewer's own pictures reach toward the other place, from its own mouth
-            foreach (var root in places[placeOf[way] + (ahead ? 0 : 1)].Roots)
+            float last = SectionCorridor.Length - .2f, most = float.MinValue;
+            var own = Box(placeOf[way] + (ahead ? 0 : 1), c, r =>
             {
-                if (root == null) continue;
-                foreach (var r in root.GetComponentsInChildren<Renderer>())
-                {
-                    if (!r.enabled || r.forceRenderingOff || r is ParticleSystemRenderer) continue;
-                    var b = r.bounds;
-                    float middle = Vector3.Dot(b.center - mouth, along);
-                    float half = Mathf.Abs(along.x) * b.extents.x + Mathf.Abs(along.y) * b.extents.y + Mathf.Abs(along.z) * b.extents.z;
-                    most = Mathf.Max(most, ahead ? middle + half : SectionCorridor.Length - (middle - half));
-                }
+                float reach = ahead ? r.max.z : SectionCorridor.Length - r.min.z;   // toward the other place, from its own mouth
+                if (reach + .05f <= last) most = Mathf.Max(most, reach);
+            });
+            bool over = (ahead ? own.max.z : SectionCorridor.Length - own.min.z) + .05f > last;
+            float from = over ? last : Mathf.Max(.5f, most + .05f);
+            float left = -WallWide, right = WallWide, low = WallDeep, high = WallHigh;
+            if (over)
+            {
+                var other = Box(placeOf[way] + (ahead ? 1 : 0), c, null);
+                left = Mathf.Max(left, Mathf.Min(own.min.x, other.min.x, -Hole) - 4f);
+                right = Mathf.Min(right, Mathf.Max(own.max.x, other.max.x, Hole) + 4f);
+                low = Mathf.Max(low, Mathf.Min(other.min.y, -4f) - 4f);
+                high = Mathf.Min(high, Mathf.Max(other.max.y, 12f) + 3f);
             }
-            float from = Mathf.Max(.5f, most + .05f);
-            if (from > SectionCorridor.Length - .2f) return null;
+            float top = Roof(c);
             var holder = new GameObject(ahead ? "Sky before the next place" : "Sky before the last place").transform;
             holder.SetParent(c, false);
             holder.localPosition = new Vector3(0f, 0f, ahead ? from : SectionCorridor.Length - from);
             holder.localRotation = ahead ? Quaternion.identity : Quaternion.Euler(0f, 180f, 0f);     // each looks toward its -z
-            float top = 8.6f;
-            SectionCourtSky.Make(holder, new Vector3(-WallWide, WallDeep, 0f), new Vector3(-Hole, WallHigh, 0f));
-            SectionCourtSky.Make(holder, new Vector3(Hole, WallDeep, 0f), new Vector3(WallWide, WallHigh, 0f));
-            SectionCourtSky.Make(holder, new Vector3(-Hole, top, 0f), new Vector3(Hole, WallHigh, 0f));
-            SectionCourtSky.Make(holder, new Vector3(-Hole, WallDeep, 0f), new Vector3(Hole, HoleBelow, 0f));
+            if (!ahead) (left, right) = (-right, -left);
+            SectionCourtSky.Make(holder, new Vector3(left, low, 0f), new Vector3(-Hole, high, 0f));
+            SectionCourtSky.Make(holder, new Vector3(Hole, low, 0f), new Vector3(right, high, 0f));
+            SectionCourtSky.Make(holder, new Vector3(-Hole, top, 0f), new Vector3(Hole, high, 0f));
+            SectionCourtSky.Make(holder, new Vector3(-Hole, low, 0f), new Vector3(Hole, HoleBelow, 0f));
             holder.gameObject.SetActive(false);
+            laid.Append("\n  통로 ").Append(way + 1).Append(ahead ? " 앞쪽" : " 뒤쪽").Append(": 입구에서 ").Append(from.ToString("0.0")).Append(" m, 구멍 위 ")
+                .Append(top.ToString("0.0")).Append(", 좌우 ").Append(left.ToString("0")).Append(" ~ ").Append(right.ToString("0"))
+                .Append(", 높이 ").Append(low.ToString("0")).Append(" ~ ").Append(high.ToString("0"));
+            if (over) laid.Append(" (자기 그림이 벽 너머까지: ").Append(string.Join(", ", beyond.Take(8))).Append(')');
             return holder.gameObject;
+
+            // The box of a place's pictures in the corridor's frame.
+            Bounds Box(int place, Transform frame, System.Action<Bounds> each)
+            {
+                if (each != null) beyond.Clear();
+                var all = new Bounds();
+                bool any = false;
+                foreach (var root in places[place].Roots)
+                {
+                    if (root == null) continue;
+                    foreach (var r in root.GetComponentsInChildren<Renderer>())
+                    {
+                        if (!r.enabled || r is ParticleSystemRenderer || r.forceRenderingOff && !veiled.Contains(r)) continue;
+                        var b = In(frame, r.bounds);
+                        if (any) all.Encapsulate(b); else { all = b; any = true; }
+                        each?.Invoke(b);
+                        if (each != null && (ahead ? b.max.z : SectionCorridor.Length - b.min.z) + .05f > last) beyond.Add(r.name);
+                    }
+                }
+                return all;
+            }
+        }
+
+        readonly List<string> beyond = new List<string>();
+        readonly System.Text.StringBuilder laid = new System.Text.StringBuilder();
+
+        /// <summary>Where the sky walls stand, for the checks.</summary>
+        public string Walls => laid.ToString();
+
+        // A world box in a frame turned about the vertical.
+        static Bounds In(Transform frame, Bounds b)
+        {
+            Vector3 x = frame.InverseTransformDirection(Vector3.right) * b.extents.x, y = frame.InverseTransformDirection(Vector3.up) * b.extents.y,
+                    z = frame.InverseTransformDirection(Vector3.forward) * b.extents.z;
+            return new Bounds(frame.InverseTransformPoint(b.center), 2f * new Vector3(
+                Mathf.Abs(x.x) + Mathf.Abs(y.x) + Mathf.Abs(z.x), Mathf.Abs(x.y) + Mathf.Abs(y.y) + Mathf.Abs(z.y), Mathf.Abs(x.z) + Mathf.Abs(y.z) + Mathf.Abs(z.z)));
+        }
+
+        // The top of a corridor's ceiling, so that nothing shows between it and the sky wall; an open one: over its gate.
+        static float Roof(Transform corridor)
+        {
+            float top = 0f;
+            foreach (var r in corridor.GetComponentsInChildren<Renderer>())
+            {
+                bool ceiling = false;
+                for (var t = r.transform; t != null && t != corridor && !ceiling; t = t.parent)
+                    ceiling = t.name.StartsWith("CeilingBay") || t.name.StartsWith("Ceiling slab") || t.name.Contains("_CeilingBay") || t.name.StartsWith("Ceiling bay");
+                if (ceiling) top = Mathf.Max(top, In(corridor, r.bounds).max.y);
+            }
+            return top > 0f ? top - .03f : 8.6f;
         }
 
         void Wall(int way, int side, bool on)

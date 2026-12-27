@@ -24,6 +24,8 @@ namespace ChessFight.PawnRush.Editor
     //   V4  switched off, every renderer and lamp is as it was; no collider was ever touched
     //   Unity -batchmode -projectPath <copy> -executeMethod ChessFight.PawnRush.Editor.CourseVeilCheck.RunBatch -logFile <file>
     //         [-veilRound 0|1]
+    //         [-veilSurvey [first count]]   instead: every middle and late section in turn, only the joins, seen on and back,
+    //                                       low and high; the report says where each sky wall stands
     // Results: Logs/CourseVeil/report.txt and *.jpg. Not a play test with people, not online.
     [InitializeOnLoad]
     public static class CourseVeilCheck
@@ -98,6 +100,7 @@ namespace ChessFight.PawnRush.Editor
             Texture2D read, dot;
             PawnRushRound round;
             CourseVeil veil;
+            PawnRushSectionSet slots;
 
             IEnumerator Start()
             {
@@ -141,7 +144,14 @@ namespace ChessFight.PawnRush.Editor
                 read = new Texture2D(Width, Height, TextureFormat.RGB24, false);
                 dot = new Texture2D(1, 1, TextureFormat.RGB24, false);
                 var args = Environment.GetCommandLineArgs();
-                int only = Array.IndexOf(args, "-veilRound");
+                int only = Array.IndexOf(args, "-veilRound"), survey = Array.IndexOf(args, "-veilSurvey");
+                if (survey >= 0)
+                {
+                    int first = 0, count = 8;
+                    if (survey + 2 < args.Length && int.TryParse(args[survey + 1], out int a) && int.TryParse(args[survey + 2], out int b)) { first = a; count = b; }
+                    for (int n = first; n < first + count; n++) foreach (var step in Joins(n)) yield return step;
+                    yield break;
+                }
                 for (int r = 0; r < Rounds.Length; r++)
                 {
                     if (only >= 0 && args[only + 1] != r.ToString()) continue;
@@ -149,15 +159,45 @@ namespace ChessFight.PawnRush.Editor
                 }
             }
 
-            IEnumerable Round(int number)
+            // The n-th prefab of every slot, and pictures of its joins only.
+            IEnumerable Joins(int n)
+            {
+                foreach (var f in Lay(n, i => null, "survey")) yield return f;
+                CourseVeil.On = true;
+                foreach (var f in Seconds(1f)) yield return f;
+                Log("walls:" + veil.Walls);
+                for (int k = 0; k < round.Corridors.Count; k++)
+                {
+                    var c = round.Corridors[k];
+                    if (c == null) continue;
+                    foreach (var (z, y, back, name) in new[] { (-9f, 2.6f, false, "on"), (-20f, 9f, false, "on_high"), (22f, 2.6f, true, "back"), (32f, 9f, true, "back_high") })
+                    {
+                        eye.transform.SetPositionAndRotation(c.TransformPoint(new Vector3(0f, y, z)), c.rotation * Quaternion.Euler(0f, back ? 180f : 0f, 0f));
+                        foreach (var f in Seconds(1.2f)) yield return f;
+                        Shoot("s" + n + "_way" + (k + 1) + "_" + name);
+                    }
+                }
+                foreach (var f in Clear()) yield return f;
+            }
+
+            IEnumerable Clear()
+            {
+                Destroy(round.gameObject);
+                Destroy(slots);
+                foreach (var f in Frames(3)) yield return f;
+                yield return Resources.UnloadUnusedAssets();
+            }
+
+            IEnumerable Lay(int number, Func<int, string> wanted, string title)
             {
                 var set = AssetDatabase.LoadAssetAtPath<PawnRushSectionSet>(SetPath);
-                var slots = ScriptableObject.CreateInstance<PawnRushSectionSet>();
+                slots = ScriptableObject.CreateInstance<PawnRushSectionSet>();
                 for (int i = 0; i < slots.SlotCount; i++)
                 {
-                    var all = set[i].prefabs.Concat(set[i].drafts ?? new GameObject[0]).Where(p => p != null).ToArray();
-                    string want = Rounds[number][i];
-                    slots[i].prefabs = new[] { all.FirstOrDefault(p => want != "" && p.name.Contains(want)) ?? all[Mathf.Min(number, all.Length - 1)] };
+                    string want = wanted(i);
+                    var all = (want == null ? set[i].prefabs : set[i].prefabs.Concat(set[i].drafts ?? new GameObject[0])).Where(p => p != null).ToArray();
+                    slots[i].prefabs = new[] { want == null ? all[number % all.Length]
+                        : all.FirstOrDefault(p => want != "" && p.name.Contains(want)) ?? all[Mathf.Min(number, all.Length - 1)] };
                     slots[i].drafts = new GameObject[0];
                 }
                 var go = new GameObject("Veil round");
@@ -175,7 +215,13 @@ namespace ChessFight.PawnRush.Editor
                 GameSurfaces.Dress(GameSurfaces.LitOn);
                 foreach (var f in Frames(20)) yield return f;
                 veil = go.GetComponent<CourseVeil>();
-                Log("round " + number + ": " + string.Join(", ", round.Sections.Select(s => s.DisplayName)) + "; " + veil.Places + " places");
+                Log(title + " " + number + ": " + string.Join(", ", round.Sections.Select(s => s.DisplayName)) + "; " + veil.Places + " places");
+
+            }
+
+            IEnumerable Round(int number)
+            {
+                foreach (var f in Lay(number, i => Rounds[number][i], "round")) yield return f;
 
                 // V1, V3: in the middle of each obstacle section and high over its end, looking back and on.
                 var place = CourseViewPlaces();
@@ -187,6 +233,8 @@ namespace ChessFight.PawnRush.Editor
                     var middle = s.Beats[s.Beats.Length / 2];
                     var low = s.transform.TransformPoint(new Vector3((middle.min.x + middle.max.x) * .5f, middle.min.y + 3f, (middle.min.z + middle.max.z) * .5f));
                     var high = s.transform.TransformPoint(new Vector3((last.min.x + last.max.x) * .5f, last.max.y + 6f, (last.min.z + last.max.z) * .5f));
+                    // The ending's middle beat is inside its stairs: the carpet before them.
+                    if (i == round.Sections.Count - 1) low = s.transform.TransformPoint(s.transform.InverseTransformPoint(s.EntryWorld.position) + new Vector3(0f, 3f, 18f));
                     foreach (var (at, name) in new[] { (low, "middle"), (high, "high") })
                         foreach (bool back in new[] { true, false })
                         {
@@ -209,10 +257,13 @@ namespace ChessFight.PawnRush.Editor
                             var drawn = Enumerable.Range(0, veil.Places).Where(p => !veil.HiddenNow(p)).ToList();
                             string say = shot + ": " + veil.Say() + "; picture changed " + F(100.0 * Changed(was, with)) + " %, frame " + F(without) + " -> " + F(veiled) + " ms";
                             // A neighbour may be in view through its corridor (the observatory is one open room); nothing farther off.
+                            if (Changed(was, with) > .3) Before(shot);
                             if (name == "middle") Check("V1", veil.PlaceNow == place[i] && drawn.All(p => Mathf.Abs(p - place[i]) <= 1), say);
                             else Log("      V1 " + say);
                         }
                 }
+
+                Log("walls:" + veil.Walls);
 
                 // V2: through each corridor at a pawn's run.
                 for (int k = 0; k < round.Corridors.Count; k++)
@@ -266,10 +317,21 @@ namespace ChessFight.PawnRush.Editor
                 Check("V4", left == 0, left + " renderers still held");
                 Log("      V4 colliders on: " + colliders + "; frames of 120 with another number (the devices' own clock runs on): " + moved);
                 CourseVeil.On = true;
-                Destroy(go);
-                Destroy(slots);
-                foreach (var f in Frames(3)) yield return f;
-                yield return Resources.UnloadUnusedAssets();
+                foreach (var f in Clear()) yield return f;
+            }
+
+            // A picture much changed: what stands straight before the camera, whose it is, and is it drawn.
+            void Before(string shot)
+            {
+                var ray = new Ray(eye.transform.position, eye.transform.forward);
+                var met = new List<(float at, string say)>();
+                foreach (var r in round.GetComponentsInChildren<Renderer>())
+                {
+                    if (!r.enabled || !r.bounds.IntersectRay(ray, out float at) || at > 60f) continue;
+                    var s = r.GetComponentInParent<PawnRushSection>();
+                    met.Add((at, F(at) + " m " + r.name + " (" + (s != null ? s.DisplayName : "corridor") + (r.forceRenderingOff ? ", off)" : ", drawn)")));
+                }
+                Log("      before " + shot + ": " + string.Join("; ", met.OrderBy(m => m.at).Take(14).Select(m => m.say)));
             }
 
             int[] CourseViewPlaces() => ChessFight.Network.CourseViewRules.Places(round.Sections.Count, i => round.Corridors[i] != null);
