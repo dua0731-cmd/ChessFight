@@ -49,6 +49,7 @@ namespace ChessFight.Game
         readonly Button[] sizePicks = new Button[MatchFormat.Largest + 1];
         // Per flow rule (PawnRushRules' order), its choices' buttons.
         readonly List<Button[]> ruleButtons = new List<Button[]>();
+        readonly Button[] finishPicks = new Button[PawnRushRules.FinishChoices.Length];
         readonly List<CourseRow> courseRows = new List<CourseRow>();
 
         // What a rule's choice does, by PawnRushRules.Choices' order; and the order its choices stand in.
@@ -133,6 +134,7 @@ namespace ChessFight.Game
         void BuildRules()
         {
             rulesPage = Box("rm-page");
+            rulesPage.AddToClassList("rm-rules");
             int shown = 0;
             for (int s = 0; s < PawnRushRules.PanelSettings; s++) if (PawnRushRules.ChoiceNames(s).Length > 1) shown++;
             // (12-05 fun test: PanelSettings adds the promotion rows while the fun test is on; four rules only fit as rows
@@ -165,6 +167,19 @@ namespace ChessFight.Game
                 }
                 rulesPage.Add(list);
             }
+            // R1214: when a race with bots ends (PawnRushRules.Finish), a row of names under the others.
+            rulesPage.Add(Text(Loc.T(PawnRushRules.FinishName), "rm-label"));
+            var ends = Box("rm-picks-row");
+            for (int k = 0; k < finishPicks.Length; k++)
+            {
+                int c = k;
+                finishPicks[k] = Press(Loc.T(PawnRushRules.FinishChoices[k]), "rm-chip " + MenuSound.SoundClass(MenuSound.Kind.Toggle), () =>
+                {
+                    if (State.CanSetRules) RulesRequested?.Invoke(PawnRushRules.Decode(State.Rules).With(PawnRushRules.FinishSetting, c).Encode());
+                });
+                ends.Add(finishPicks[k]);
+            }
+            rulesPage.Add(ends);
             settingsBox.Add(rulesPage);
         }
 
@@ -255,6 +270,7 @@ namespace ChessFight.Game
             for (int setting = 0; setting < ruleButtons.Count; setting++)
                 for (int choice = 0; choice < ruleButtons[setting].Length; choice++)
                     Picked(ruleButtons[setting][choice], rules.Of(setting) == choice, State.CanSetRules && PawnRushRules.Ready(setting, choice));
+            for (int choice = 0; choice < finishPicks.Length; choice++) Picked(finishPicks[choice], rules.Finish == choice, State.CanSetRules);
         }
 
         // A choice: lit when it is the room's, and pressable for the manager.

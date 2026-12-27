@@ -1334,6 +1334,8 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
     border-color: rgb(233, 188, 99); background-color: rgb(249, 226, 178); color: rgb(54, 31, 17); }
 .rm-chip.rm-cannot:disabled { border-color: rgba(92, 69, 48, 0.5); color: rgba(255, 247, 234, 0.35); }
 .rm-hint { margin-top: 12px; font-size: 13px; white-space: normal; color: rgb(202, 184, 158); }
+.rm-rules .rm-label { margin-top: 10px; }
+.rm-rules .rm-pick { height: 44px; margin-top: 5px; }
 .rm-on .rm-pick-text { color: rgb(98, 66, 38); }
 .rm-course { margin-top: 6px; }
 .rm-slot, .rm-bot-which { height: 58px; margin-top: 8px; padding-right: 5px; flex-direction: row; align-items: center; border-width: 1px; border-radius: 4px; overflow: hidden;

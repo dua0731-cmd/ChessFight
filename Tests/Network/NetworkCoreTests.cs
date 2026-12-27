@@ -11609,6 +11609,39 @@ public static class NetworkCoreTests
                 var after = Claw.Read(ref or, 2, clock + .7, here);
                 Check(here.Phase == JewelClawPhase.Drop && after.Phase == JewelClawPhase.Drop && Math.Abs(after.Since - here.Since) < .03, "a packet from before it fell");
             });
+            // R1214 (dy 2026-12-28: "경기 끝나는 조건만 당장 설정해 넣어"): with bots in the room its manager picks whether they count.
+            Test("R1214: when a race with bots ends - bots count toward the majority as people do, or it waits for the people; the board agrees", () => {
+                // Its own bit, beside every other rule; a room that says nothing counts the bots.
+                var all=PawnRushRules.Decode(0); var people=PawnRushRules.Decode(32768);
+                Check(all.Finish==PawnRushRules.FinishAll&&people.Finish==PawnRushRules.FinishPeople&&PawnRushRules.Decode(32767).Finish==PawnRushRules.FinishAll&&people.Encode()==32768,"the finish's bit");
+                for (int relief=0; relief<3; relief++) for (int after=0; after<3; after++) for (int promos=0; promos<3; promos++) for (int dupes=0; dupes<2; dupes++) {
+                    var r=new PawnRushRules{Relief=relief,After=after,Skills=2,Hold=1,Promos=promos,Dupes=dupes,Finish=PawnRushRules.FinishPeople}; var back=PawnRushRules.Decode(r.Encode());
+                    Check(back.Finish==1&&back.Relief==relief&&back.After==after&&back.Skills==2&&back.Hold==1&&back.Promos==promos&&back.Dupes==dupes,"rules changed on the way: "+relief+after+promos+dupes);
+                    var turned=r.With(PawnRushRules.FinishSetting,PawnRushRules.FinishAll);
+                    Check(turned.Finish==0&&turned.Encode()==r.Encode()-32768&&r.With(0,1).Finish==1&&r.With(1,2).Finish==1&&r.With(3,1).Finish==1&&r.With(4,1).Finish==1,"a pick changed another rule"); }
+                Check(people.Of(PawnRushRules.FinishSetting)==1&&all.Of(PawnRushRules.FinishSetting)==0&&PawnRushRules.FinishChoices.Length==2
+                      &&PawnRushRules.FinishSetting>=PawnRushRules.Settings.Length+PawnRushPromoFun.Settings.Length,"the panel's row is one of the others'");
+                // Who wins, as CrownFinish counts it. A pawn: a person or a bot, on the platform or not.
+                Func<PawnRushRules,string,string,int> wins=(rules,white,black)=>{
+                    var on=new int[2]; var players=new int[2]; var sides=new[]{white,black};
+                    for (int t=0; t<2; t++) foreach (char c in sides[t]) if (rules.CountsToFinish(char.ToUpperInvariant(c)=='P')) { players[t]++; if (char.IsUpper(c)) on[t]++; }
+                    return PawnRushFinish.Winner(on[0],players[0],on[1],players[1]); };   // (P, B: there; p, b: not yet)
+                Check(wins(all,"pBBBb","bbbbb")==0&&wins(all,"pBBbb","bbbbb")==PawnRushFinish.None&&wins(all,"PBBbb","bbbbb")==0&&wins(all,"pbbbb","BBBbb")==1,"counting the bots: three of five, whoever they are, a team of bots too");
+                Check(wins(all,"Pbbbb","bbbbb")==PawnRushFinish.None,"counting the bots: one person alone is no majority of five");
+                Check(wins(people,"pBBBB","BBBBB")==PawnRushFinish.None&&wins(people,"PBBBB","BBBBB")==0&&wins(people,"Pbbbb","BBBBB")==0&&wins(people,"PpBBB","pBBBB")==PawnRushFinish.None&&wins(people,"PPbbb","pBBBB")==0,"waiting for the people: the bots there end nothing");
+                foreach (var room in new[]{("PPPpp","PPppp"),("PPppp","PPPPp"),("ppppp","ppppp"),("PPp","PPP"),("P","p")})
+                    Check(wins(all,room.Item1,room.Item2)==wins(people,room.Item1,room.Item2),"without bots the two differ: "+room);
+                // The board: three bots there before the only person, whose arrival ended it.
+                var board=new MatchResult{WinningTeam=0,Needed=1};
+                for (int i=0; i<3; i++) board.Players.Add(new ResultPlayer{Name="봇"+i,Team=0,FinishSeconds=100+i,Counted=false});
+                board.Players.Add(new ResultPlayer{Name="나",Team=0,FinishSeconds=130,Self=true});
+                board.Players.Add(new ResultPlayer{Name="상대 봇",Team=1,FinishSeconds=90,Counted=false});
+                var lines=board.FinishOrder(); var mine=lines.Single(l=>l.Player.Self);
+                Check(mine.Clinched&&mine.CountsToWin&&mine.Place==5&&mine.TeamPlace==4&&lines.Count(l=>l.Clinched||l.CountsToWin)==1&&board.GoalCount(0)==1&&board.GoalCount(1)==0,"a bot that did not count decided the race");
+                Check(RecordBuild.PawnRush(board).CountsToWin&&RecordBuild.PawnRush(board).Detail.Clincher=="나","the record of it");
+                foreach (var p in board.Players) p.Counted=true;
+                board.Needed=3; lines=board.FinishOrder();
+                Check(lines.Single(l=>l.Clinched).Player.Name=="봇2"&&!lines.Single(l=>l.Player.Self).CountsToWin&&board.GoalCount(0)==3&&board.GoalCount(1)==1,"counting the bots: the third there decided it"); });
             Test("R1214: a room takes a smaller size: bots leave first, then people move over, then they watch; the manager stays", () => {
                 List<ulong> out_;
                 // [1..5] + a bot v [7..10] + 2 bots, down to five a side: only bots go.
