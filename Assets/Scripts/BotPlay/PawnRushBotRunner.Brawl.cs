@@ -41,7 +41,9 @@ namespace ChessFight.BotPlay
             public bool Down, ByTheBand;              // (the way over by the room's entry: what is between the stations did not let it by)
             public Vector3 StuckFrom, Stand, Look, Gaze;
             public bool Rides, Thrones;               // under the eagle; been on the throne
-            public float EagleSince = -1f, EagleRest, RodeAt, RodeFrom;
+            public float EagleSince = -1f, EagleRest, RodeAt;
+            public int EagleIn = -1, EagleDrops;      // the section it rode in, and how often it was let fall there
+            public Vector3 RodeFrom;
             public Vector3 WalkFrom;                  // at a game's work: since when it has not come on from here
             public float WalkAt = -1f, RoundTill = -1f, IdleAt = -1f;
             public float DoneAt = -1f, LeaveAt = -1f, LeaveNear, LeaveTill = -1f, LeaveRest;   // the game seen done; the way to the gate since
@@ -608,7 +610,7 @@ namespace ChessFight.BotPlay
             var pawn = b.Pawn;
             if (flights.IsCarrying(me))
             {
-                if (!t.Rides) { t.Rides = true; t.RodeAt = clock; t.RodeFrom = b.Along; world?.Line("eagle_ride")?.S("bot", b.Name).I("team", b.Team).I("idx", b.Section).F("along", b.Along, "0.#").F("of", b.RouteLength, "0.#").End(); }
+                if (!t.Rides) { t.Rides = true; t.RodeAt = clock; t.RodeFrom = pawn.Hips.position; world?.Line("eagle_ride")?.S("bot", b.Name).I("team", b.Team).I("idx", b.Section).F("along", b.Along, "0.#").F("of", b.RouteLength, "0.#").End(); }
                 input = default;
                 input.grab = true;
                 b.Waiting = true;
@@ -619,8 +621,11 @@ namespace ChessFight.BotPlay
             {
                 t.Rides = false;
                 b.Smart.Replan("eagle");
-                // (caught on something and let fall where it was, as in the kitchen: a while on foot before the next)
-                if (clock - t.RodeAt < 7f && b.Along - t.RodeFrom < 6f) t.EagleRest = clock + 9f;
+                // (caught on something and let fall about where it was, as in the kitchen: a while on foot before the next. Longer from the
+                // second time on: under the clock tower's dial, which no eagle breaks, one was let go sixteen times on end, 12-28)
+                if (t.EagleIn != b.Section) { t.EagleIn = b.Section; t.EagleDrops = 0; }
+                if (++t.EagleDrops > 1) t.EagleRest = clock + 30f;
+                else if (clock - t.RodeAt < 7f && (pawn.Hips.position - t.RodeFrom).sqrMagnitude < 12f * 12f) t.EagleRest = clock + 9f;
             }
             if (clock < t.EagleRest || pawn.State != PawnState.Active || b.RouteLength - b.Along < EagleLate || !flights.HasEagle(me)) { t.EagleSince = -1f; return false; }
             var at = flights.EagleAt(me, out _, out _) - pawn.Hips.position;
