@@ -13,6 +13,8 @@ namespace ChessFight.RagdollLab
     ///   holding       the mitten that holds lies on the drawn body of the one it holds and does not sink into it, and no arm is drawn
     ///                 longer than it is (dy, 12-26: never stretch an arm)
     ///   letting go    the arms come back to its sides
+    /// The queen holds the knight by its muzzle: running off it pulls that out of her hand, which then lies on its body instead, on both screens.
+    /// To one that lies on the floor the captor bends down, until the hand is on it.
     /// And one that poses its own arms (Sword Fight, PoseOverride) is drawn as it was before all this. What is drawn is measured
     /// on the skinned mesh itself. Run alone: RagdollLab.exe -batchmode -nographics -ragdollAutoTest r.txt -ragdollOnly GrabLook
     /// </summary>
@@ -56,12 +58,24 @@ namespace ChessFight.RagdollLab
                 Report($"붙잡기 모습, 놓으면 팔이 제자리 ({screen[s]})", v.back > 60f,
                     $"놓고 0.6초 뒤 팔이 정면에서 {v.back:F0}° 이상 ({v.backBy})");
             }
+            seen = new[] { new LookSeen(), new LookSeen() };
+            held = 0;
+            yield return GrabLookPair(PieceKind.Queen, PieceKind.Knight, seen, (h, w) => held += h ? 1 : 0, runs: true);
+            Report("붙잡기 모습, 머리를 잡힌 채 달아나면 몸을 고쳐 잡음", held == 1 && Mathf.Max(seen[0].gap, seen[1].gap) < 0.05f && Mathf.Max(seen[0].longer, seen[1].longer) < 1.2f,
+                $"퀸→나이트, 달아나는 동안 몸에서 뜬 장갑 {seen[0].gap * 100f:F1} cm ({screen[0]}) / {seen[1].gap * 100f:F1} cm ({screen[1]}), 팔 {seen[0].longer:F2} / {seen[1].longer:F2}배");
+            seen = new[] { new LookSeen(), new LookSeen() };
+            held = 0;
+            foreach (var (a, b) in new[] { (PieceKind.King, PieceKind.Queen), (PieceKind.Queen, PieceKind.Pawn) })   // the two that reached the least
+                yield return GrabLookPair(a, b, seen, (h, w) => held += h ? 1 : 0, lies: true);
+            Report("붙잡기 모습, 바닥에 누운 상대는 몸을 숙여 잡음", held == 2 && Mathf.Max(seen[0].gap, seen[1].gap) < 0.05f && Mathf.Max(seen[0].longer, seen[1].longer) < 1.2f,
+                $"잡은 짝 {held}/2, 몸에서 가장 많이 뜬 장갑 {seen[0].gap * 100f:F1} cm ({seen[0].gapBy}, {screen[0]}) / {seen[1].gap * 100f:F1} cm ({seen[1].gapBy}, {screen[1]}), 팔 {seen[0].longer:F2} / {seen[1].longer:F2}배");
             yield return GrabLookSwordFight();
             Time.captureFramerate = 0;
             Time.timeScale = speed;
         }
 
-        IEnumerator GrabLookPair(PieceKind a, PieceKind b, LookSeen[] seen, System.Action<bool, bool> done)
+        /// <summary>One takes hold of another, stands with it and pulls it along; that one <paramref name="runs"/> off with it, or it <paramref name="lies"/> there.</summary>
+        IEnumerator GrabLookPair(PieceKind a, PieceKind b, LookSeen[] seen, System.Action<bool, bool> done, bool runs = false, bool lies = false)
         {
             var at = new Vector3(-8f, 0f, 3f);
             var far = new Vector3(20f, 0f, 0f);
@@ -99,18 +113,30 @@ namespace ChessFight.RagdollLab
                     if (off > seen[s].reach) { seen[s].reach = off; seen[s].reachBy = pair; }
                 }
 
+            if (lies)
+            {
+                Drive(captor, Vector3.zero);
+                other.Knockdown("grab-look", 4f);
+                yield return Sim(0.8f, Send);
+            }
             float holding = 0f;
             Drive(captor, Vector3.forward * 0.35f, grab: true);
-            yield return Sim(2f, () =>
+            yield return Sim(lies ? 1.2f : 2f, () =>
             {
                 if (captor.GripAgeOn(other) >= 0f) holding += Dt;
                 if (holding > 0f) Drive(captor, Vector3.zero, grab: true);
+                else if (lies) Drive(captor, Flat(other.bodies[(int)BodyId.Chest].position - captor.Hips.position).normalized * 0.5f, grab: true);
                 Send();
             });
             bool held = holding > 0.5f;
+            if (runs)
+            {
+                Drive(other, Vector3.forward, sprint: true);
+                yield return Sim(0.9f, Send);
+            }
             for (int k = 0; held && k < 4; k++)
             {
-                Drive(captor, k < 2 ? Vector3.zero : Vector3.back * 0.6f, grab: true);   // stands, then pulls it along
+                Drive(captor, runs || k < 2 ? Vector3.zero : Vector3.back * 0.6f, grab: true);   // stands, then pulls it along
                 yield return Sim(0.2f, Send);
                 for (int s = 0; s < 2; s++)
                 {
