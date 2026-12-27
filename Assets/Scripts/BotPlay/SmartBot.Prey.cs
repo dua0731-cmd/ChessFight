@@ -378,7 +378,7 @@ namespace ChessFight.BotPlay
         // Somebody near stands by a drop, and it is on the inner side of him: grabbed, walked out and thrown.
         bool WsEdge(RagdollPawn pawn)
         {
-            if (NoPounce || Ways == null || pawn.Stamina < .15f || wsBudget < 2f) return false;
+            if (NoPounce || Ways == null || Winded(pawn) || pawn.Stamina < .15f || wsBudget < 2f) return false;
             var me = pawn.Hips.position;
             foreach (var x in world.Bots)
             {
