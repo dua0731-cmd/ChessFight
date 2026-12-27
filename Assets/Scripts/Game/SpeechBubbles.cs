@@ -22,6 +22,8 @@ namespace ChessFight.Game
         const float Keeps = 1.5f;
 
         public bool On { get; set; } = true;
+        // A loading screen or the like stands before the scene: the letters are made ready behind it (Letters).
+        public bool Covered { get; set; }
 
         sealed class Bubble
         {
@@ -83,6 +85,7 @@ namespace ChessFight.Game
         void OnGUI()
         {
             if (Event.current.type != EventType.Repaint || !On) return;
+            if (Covered) Letters(4f);
             long from = System.Diagnostics.Stopwatch.GetTimestamp();
             DrawAll();
             spent += System.Diagnostics.Stopwatch.GetTimestamp() - from;
@@ -216,9 +219,7 @@ namespace ChessFight.Game
                 }
                 return;
             }
-            lettering.font = b.Font;
-            lettering.fontStyle = b.Font == RuntimePanels.DisplayFont ? FontStyle.Normal : FontStyle.Bold;
-            lettering.fontSize = size;
+            Style(b.Font, size);
             lettering.normal.textColor = ink;
             foreach (var part in b.Parts)
             {
@@ -271,6 +272,19 @@ namespace ChessFight.Game
         static Color Fade(Color c, float alpha) { c.a *= alpha; return c; }
         static void Box(Rect r, Color c, float round) => GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, c, 0, round);
 
+        // The display font if it has every letter, or else all of it in the body font.
+        static Font FontOf(string letters) =>
+            RuntimePanels.DisplayFont != null && DisplayGlyphs.Covers(letters) ? RuntimePanels.DisplayFont : RuntimePanels.BodyFor(letters);
+
+        void Style(Font font, int size)
+        {
+            if (lettering == null)
+                lettering = new GUIStyle { alignment = TextAnchor.MiddleLeft, richText = false, wordWrap = false, clipping = TextClipping.Overflow };
+            lettering.font = font;
+            lettering.fontStyle = font == RuntimePanels.DisplayFont ? FontStyle.Normal : FontStyle.Bold;
+            lettering.fontSize = size;
+        }
+
         // Words into lines, the covered swears as signs.
         void Lay(Bubble b, int size)
         {
@@ -280,17 +294,13 @@ namespace ChessFight.Game
             b.LaidShout = b.Shout;
             b.LaidSize = size;
             b.Parts.Clear();
-            if (lettering == null)
-                lettering = new GUIStyle { alignment = TextAnchor.MiddleLeft, richText = false, wordWrap = false, clipping = TextClipping.Overflow };
             float padX = size * (b.Shout ? .7f : .55f), padY = size * (b.Shout ? .5f : .34f);
             if (b.Text == "") { b.Width = size * 1.9f; b.Height = size * 1.15f; return; }
             run.Clear();
             foreach (char c in text) if (SpeechFilter.Pieces.IndexOf(c) < 0) run.Append(c);
             string letters = run.ToString();
-            b.Font = RuntimePanels.DisplayFont != null && DisplayGlyphs.Covers(letters) ? RuntimePanels.DisplayFont : RuntimePanels.BodyFor(letters);
-            lettering.font = b.Font;
-            lettering.fontStyle = b.Font == RuntimePanels.DisplayFont ? FontStyle.Normal : FontStyle.Bold;
-            lettering.fontSize = size;
+            b.Font = FontOf(letters);
+            Style(b.Font, size);
             float most = size * LineLetters, space = size * .3f, x = 0f, y = 0f, widest = 0f, high = size * 1.18f;
             int from = 0;   // the first part of this line
             void Close()
@@ -379,22 +389,53 @@ namespace ChessFight.Game
 
         // ---------- shapes ----------
 
-        // Behind a loading screen, one a call: the next of the shapes, drawn a point at a time, then the fonts (the file of
-        // one is opened at its first letter: 0.2 s for the Chinese one, in the middle of a match). False when none is left.
+        // Behind a loading screen, one a call: the next of the shapes, drawn a point at a time. False when none is left.
         public bool Warm()
         {
             if (tail == null) { Tail(); return true; }
             for (int i = 0; i < signs.Length; i++) if (signs[i] == null) { Sign(i); return true; }
-            if (warmed == First.Length) return false;
-            string letter = First[warmed++];
-            var font = RuntimePanels.DisplayFont != null && DisplayGlyphs.Covers(letter) ? RuntimePanels.DisplayFont : RuntimePanels.BodyFor(letter);
-            font.RequestCharactersInTexture(letter, 30, font == RuntimePanels.DisplayFont ? FontStyle.Normal : FontStyle.Bold);
-            return true;
+            return false;
         }
 
-        // One the display font has, one only the body font has, a Russian and a Chinese one.
-        static readonly string[] First = { "가", "뷁", "Я", "谁" };
-        static int warmed;
+        // Inside OnGUI, behind a loading screen: measures the letters people say most (SpokenLetters) in the font a bubble
+        // writes them in, until this frame has given `most` milliseconds to it. What it measured, "" when none is left. Unity 6
+        // makes a letter when it is first measured or drawn, once for every size and weight, and opens a font's file at its
+        // first letter (PITFALLS 71): on the user's PC a new sentence stopped the match for 4 to 20 ms, the first Chinese one
+        // for 0.24 to 0.4 s (12-27).
+        public string Letters(float most)
+        {
+            if (readyFor != Loc.Lang) { readyFor = Loc.Lang; ready = 0; }
+            string own = SpokenLetters.Of(readyFor);
+            int all = own.Length + SpokenLetters.OfEach.Length;
+            if (ready >= all) return "";
+            run.Clear();
+            long from = System.Diagnostics.Stopwatch.GetTimestamp();
+            float took;
+            do
+            {
+                string next = ready < own.Length ? own.Substring(ready, Mathf.Min(3, own.Length - ready)) : SpokenLetters.OfEach[ready - own.Length];
+                ready += ready < own.Length ? next.Length : 1;
+                Style(FontOf(next), 30);
+                content.text = next;
+                lettering.CalcSize(content);
+                run.Append(next);
+                took = (System.Diagnostics.Stopwatch.GetTimestamp() - from) * 1000f / System.Diagnostics.Stopwatch.Frequency;
+            }
+            while (took < most && ready < all);
+            readyTook += took;
+            readyLongest = Mathf.Max(readyLongest, took);
+            if (ready >= all)
+            {
+                Debug.Log($"[ChessFight] 말풍선: 글자 {all}개 준비({readyFor}), 모두 {readyTook:0} ms, 가장 긴 장면 {readyLongest:0.0} ms");
+                readyTook = readyLongest = 0f;
+            }
+            return run.ToString();
+        }
+
+        // Unity keeps the letters for as long as the game runs, whichever bubbles asked for them.
+        static string readyFor;
+        static int ready;
+        static float readyTook, readyLongest;
 
         static Texture2D Tail()
         {

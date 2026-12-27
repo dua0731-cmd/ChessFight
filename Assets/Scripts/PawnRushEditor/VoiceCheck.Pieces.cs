@@ -314,6 +314,20 @@ namespace ChessFight.PawnRush.Editor
             var bubbles = new GameObject("Bubbles").AddComponent<SpeechBubbles>();
             var paint = (Action)Delegate.CreateDelegate(typeof(Action), bubbles, typeof(SpeechBubbles).GetMethod("OnGUI", Any));
             for (var ready = Ready("the bubbles' shapes", bubbles.Warm); ready.MoveNext();) yield return null;
+            // The letters, as behind a loading screen, but one lot a frame: what each of them costs. The first lot opens the
+            // display font, the last ones the other fonts.
+            Paint(() => { }, screen);
+            var lots = new List<(double took, string letters)>();
+            for (string lot = "-"; lot != "";)
+            {
+                double begin = watch.Elapsed.TotalMilliseconds;
+                Paint(() => lot = bubbles.Letters(0f), screen);
+                if (lot != "") lots.Add((watch.Elapsed.TotalMilliseconds - begin, lot));
+                yield return null;
+            }
+            if (lots.Count > 0)
+                lines.Add($"the letters made ready beforehand: {lots.Count} lots, {lots.Sum(l => l.took):0} ms in all, the first {lots[0].took:0.0}, the middle one " +
+                          $"{Median(lots.Select(l => l.took).ToList()):0.0}, the dearest {string.Join(", ", lots.OrderByDescending(l => l.took).Take(6).Select(l => l.letters + " " + l.took.ToString("0.0")))}");
 
             void Draw(string name)
             {
@@ -326,7 +340,7 @@ namespace ChessFight.PawnRush.Editor
             Talkers(0);
             VoiceBoard.SetTalking(talking);
             for (int i = 0; i < 40; i++) { Draw(""); yield return null; }
-            // Each one's letters are made in the frame it first stands in.
+            // Letters that were not made ready are made in the frame they first stand in: most of the Chinese sentence's.
             var letters = new List<double>();
             for (int i = 1; i < 6; i++)
             {

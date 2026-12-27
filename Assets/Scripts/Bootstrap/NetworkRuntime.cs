@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text;
 using ChessFight.Gameplay;
 using ChessFight.Network;
 using Steamworks;
@@ -519,7 +520,7 @@ namespace ChessFight.Game
         void Words()
         {
             bool want = GameSettings.VoiceOn && GameSettings.Bubbles;
-            if (bubbles != null) bubbles.On = want;
+            if (bubbles != null) { bubbles.On = want; bubbles.Covered = Covered; }
             // What the first word would make in the middle of a match is made while a screen still covers it, a thing a frame.
             if (GameSettings.VoiceOn && Covered && (speakers == null || !speakers.Warm()) && want && bubbles != null) bubbles.Warm();
             if (speech != null && speechLang != Loc.Lang)
@@ -553,7 +554,7 @@ namespace ChessFight.Game
             {
                 string text = saying.Text != "" ? SpeechFilter.Cover(saying.Text) : saying.Cry == Cry.Laugh ? Loc.T("ㅋㅋㅋㅋ") : saying.Cry == Cry.Scream ? Loc.T("으아아아!") : "";
                 bool shout = saying.Shout || saying.Cry == Cry.Scream;
-                if (saying.Last) tally.Mine(text != "" || toldNumber == saying.Number);
+                if (saying.Last) tally.Mine(text != "" || toldNumber == saying.Number, saying);
                 // Nothing said in it (a cough, a key): nothing to end either.
                 if (!want || (text == "" && toldNumber != saying.Number)) continue;
                 toldNumber = saying.Number;
@@ -569,12 +570,21 @@ namespace ChessFight.Game
         sealed class VoiceTally
         {
             readonly HashSet<ulong> bubbled = new HashSet<ulong>(), pieced = new HashSet<ulong>(), real = new HashSet<ulong>();
-            int said, read, bubbles, frames;
+            readonly StringBuilder unread = new StringBuilder();
+            int said, read, silent, bubbles, frames;
             double pieceSeconds, lostSeconds, realSeconds;
             long ticks, longest;
             bool on;
 
-            public void Mine(bool words) { said++; if (words) read++; }
+            // One of my utterances is over. Without words: somebody not understood where a tenth of a second or more had a tone,
+            // else the talk key held down in silence, or a noise.
+            public void Mine(bool words, SpeechToText.Saying saying)
+            {
+                if (!words && saying.Tone < .1f) { silent++; return; }
+                said++;
+                if (words) read++;
+                else if (said - read <= 8) unread.Append(unread.Length > 0 ? ", " : "").Append($"{saying.Seconds:0.0}초(소리 {saying.Tone:0.0}초)");
+            }
             public void Bubble(ulong id) { bubbles++; bubbled.Add(id); }
             public void Piece(ulong id, int readings) { pieceSeconds += readings * .01; pieced.Add(id); }
             public void Lost(int readings) => lostSeconds += readings * .01;
@@ -588,12 +598,13 @@ namespace ChessFight.Game
                 told = "";
                 if (on == stage) return false;
                 on = stage;
-                bool any = said + bubbles + pieced.Count + real.Count > 0;
+                bool any = said + silent + bubbles + pieced.Count + real.Count > 0;
                 if (!stage && any)
-                    told = $"[ChessFight] 음성 정리: 내 말 {said}번(글자로 {read}번), 받은 말풍선 {bubbles}번({bubbled.Count}명), " +
+                    told = $"[ChessFight] 음성 정리: 내 말 {said}번(글자로 {read}번{(unread.Length > 0 ? "; 못 읽은 것 " + unread : "")}), 말소리 없이 지나감 {silent}번, 받은 말풍선 {bubbles}번({bubbled.Count}명), " +
                            $"기물 목소리 {pieceSeconds:0.0}초({pieced.Count}명, 빠진 소리 {lostSeconds:0.0}초), 원래 목소리 {realSeconds:0.0}초({real.Count}명), " +
                            $"한 프레임에 든 시간 평균 {Ms(ticks) / Math.Max(1, frames):0.00} ms, 가장 길 때 {Ms(longest):0.0} ms";
-                said = read = bubbles = frames = 0;
+                said = read = silent = bubbles = frames = 0;
+                unread.Clear();
                 ticks = longest = 0;
                 pieceSeconds = lostSeconds = realSeconds = 0;
                 bubbled.Clear();

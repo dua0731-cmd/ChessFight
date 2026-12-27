@@ -16,6 +16,9 @@ namespace ChessFight.Network
             public Cry Cry;          // there was no word in it: what to show where Text is empty
             public bool Last;        // nothing more comes for it
             public bool Shout;
+            // Of one that is over and gave nothing to show: how long it was, and how much of it had a tone, in seconds. With a
+            // tone it is somebody who was not understood; without one the talk key was held down in silence, or it was a noise.
+            public float Seconds, Tone;
         }
 
         // Before the voice opened (voice activated): this much of it still belongs to the first word.
@@ -202,9 +205,15 @@ namespace ChessFight.Network
                         text = TalkCry.Shown(wrote, heard, language, sound, count, u.Rate, u.Shout, last, ref u.Cry);
                         took = clock.Elapsed.TotalSeconds;
                     }
+                    var saying = new Saying { Number = u.Number, Text = text, Cry = u.Cry, Last = last, Shout = u.Shout };
+                    if (last && text == "" && u.Cry == Cry.None)
+                    {
+                        saying.Seconds = (float)count / u.Rate;
+                        saying.Tone = TalkCry.Tone(sound, count, u.Rate);
+                    }
                     lock (gate)
                     {
-                        said.Enqueue(new Saying { Number = u.Number, Text = text, Cry = u.Cry, Last = last, Shout = u.Shout });
+                        said.Enqueue(saying);
                         if (last) rooms.Push(u.Sound);
                     }
                 }
@@ -325,6 +334,15 @@ namespace ChessFight.Network
             bool may = laughs > 0 || SpeechFilter.Scrap(scrap);
             if (may && row >= (laughs > 0 ? Peaks - 1 : Peaks) && (last || screamed || count > Sure * rate)) return Cry.Laugh;
             return screamed ? Cry.Scream : Cry.None;
+        }
+
+        // How many seconds of it have a tone, as a voice has.
+        public static float Tone(float[] sound, int count, int rate)
+        {
+            var ear = new PieceEar(rate);
+            int voiced = 0;
+            for (int i = 0; i < count; i++) if (ear.Feed(sound[i]) && ear.Voiced) voiced++;
+            return voiced * .01f;
         }
 
         // The longest row of peaks that hold a tone and follow each other as those of a laugh do.

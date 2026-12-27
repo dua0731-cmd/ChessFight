@@ -10393,6 +10393,21 @@ public static class NetworkCoreTests
                 int hangul = 0;
                 for (int c = 0xAC00; c <= 0xD7A3; c++) if (DisplayGlyphs.Has(c)) hangul++;
                 Check(hangul == 2581, "the syllables the font file has: " + hangul); });
+            // R1193: what the bubbles make ready behind a loading screen.
+            Test("speech: the letters people say most", () => {
+                foreach (string lang in new[] { "ko", "en", "zh-Hans", "zh-Hant" })
+                {
+                    string letters = SpokenLetters.Of(lang);
+                    Check(letters.Length > 60 && letters.Distinct().Count() == letters.Length, "a letter twice: " + lang);
+                    Check(!letters.Any(char.IsSurrogate), "half a letter: " + lang);
+                }
+                Check(SpokenLetters.Of("ru") == "" && SpokenLetters.Of(null) == "" && SpokenLetters.OfEach.Length == 5, "another language");
+                // Drawn three at a time in one font: with a letter the display font lacks among them, all three go to the other.
+                Check(DisplayGlyphs.Covers(SpokenLetters.Of("ko")) && DisplayGlyphs.Covers(SpokenLetters.Of("en")), "one the display font lacks");
+                Check(DisplayGlyphs.Covers(SpokenLetters.OfEach[0]) && !DisplayGlyphs.Covers(SpokenLetters.OfEach[1]) && DisplayGlyphs.Covers(SpokenLetters.OfEach[2]), "of each font one");
+                float Known(string lang, string talk) { var there = SpokenLetters.Of(lang); var said = talk.Where(char.IsLetter).ToArray(); return (float)said.Count(c => there.IndexOf(c) >= 0) / said.Length; }
+                Check(Known("ko", "야 밀지 마 내 신발 어디 갔어 살려줘 이번에는 진짜로 내가 먼저 올라간다 ㅋㅋㅋㅋ 으아아아 잡았다 거기 서 누가 나 밀었어 미안 실수") > .95f, "Korean game talk");
+                Check(Known("en", "Hey stop pushing me! WHO did that? I will be back") == 1f && Known("zh-Hans", "谁推我下去的你们等着我马上回来") > .9f, "English and Chinese"); });
             Test("localization: picking and showing a language", () => {
                 Check(Languages.FromSteam("koreana") == "ko" && Languages.FromSteam("schinese") == "zh-Hans" && Languages.FromSteam("latam") == "es-419" &&
                       Languages.FromSteam("brazilian") == "pt-BR" && Languages.FromSteam(" English ") == "en" && Languages.FromSteam("klingon") == null && Languages.FromSteam(null) == null, "Steam names");
