@@ -145,8 +145,14 @@ namespace ChessFight.BotPlay
         Vector3 goFor, goWay;
         float goLip, goHand = 1f;
         double goShut = -1;
+        const float PushLong = .45f, PushFar = .22f;  // s of walking without coming that far on: against something
+        double pushAt, pushSeen = -9, shunTill;
+        int pushes;
+        Vector3 pushFrom, shun;
 
         // Straight there, round what is in the way by the hand it has been going round by, up a step with a jump. False: no way on.
+        // What the look ahead does not see (the rim of a ramp, a thin kerb: one pushed at it for 17 s) it feels: a jump over it
+        // first, then not that way for a while.
         public bool RoomGo(RagdollPawn pawn, Vector3 to, bool sprint, ref PawnInput input)
         {
             roomFrame = Time.frameCount;
@@ -165,6 +171,7 @@ namespace ChessFight.BotPlay
                 foreach (float turn in GoTurns)
                 {
                     var w = Quaternion.AngleAxis(turn * goHand, Vector3.up) * d;
+                    if (T < shunTill && Vector3.Angle(w, shun) < 40f) continue;
                     if (!RoomWalk(me, w, Mathf.Clamp(far, .3f, 1.5f), out float lip))
                     {
                         if (turn == 0f && RouteCourse.Explain) world.Line("room_turn")?.S("bot", Name).S("why", walkWhy).S("what", roomSolid).V("pos", me).V("way", d).End();
@@ -188,8 +195,16 @@ namespace ChessFight.BotPlay
             input.move = goWay * Mathf.Clamp(far * 1.4f, .35f, 1f);
             input.aim = goWay;
             input.sprint = sprint && far > 1.6f && pawn.Stamina > .15f;
-            // (up a step: from as far before it as its run carries it over)
-            if (goLip > 0f && pawn.Grounded && goLip < Mathf.Clamp(Vector3.Dot(Flat(pawn.Hips.linearVelocity), goWay) * .3f, .5f, 1f)) input.jump = true;
+            // (up a step: from as far before it as its run carries it over; .78: its foot may begin right before the body)
+            if (goLip > 0f && pawn.Grounded && goLip < Mathf.Clamp(Vector3.Dot(Flat(pawn.Hips.linearVelocity), goWay) * .3f, .78f, 1f)) input.jump = true;
+            if (T - pushSeen > .3 || Flat(me - pushFrom).magnitude > PushFar || pawn.State != PawnState.Active) { pushFrom = me; pushAt = T; pushes = 0; }
+            else if (T - pushAt > PushLong && pawn.Grounded)
+            {
+                pushAt = T;
+                if (++pushes % 2 == 1) input.jump = true;
+                else { shun = goWay; shunTill = T + 1.6; goNext = T; }
+            }
+            pushSeen = T;
             return true;
         }
 

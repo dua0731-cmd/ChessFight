@@ -179,7 +179,8 @@ namespace ChessFight.BotPlay
         // After the game (s2 sweep, 12-19): a bot where the game left it is not on the section's route - a painter on the
         // other station's half of the board walked the route's end straight into the wall between the two gates, a
         // capstan pusher stood inside the bars' circle. It goes out to its own gate first: out of the bars' circle
-        // (radially, between two bars), then to a point before the gate on its line, then through.
+        // (radially, between two bars), round it (12-27: one that came from the entry side walked at it and was led out of it
+        // again for 15 s), then to a point before the gate on its line, then through.
         readonly HashSet<Bot> mgLeaving = new HashSet<Bot>();
 
         bool MgLeave(Bot b, MgGameRun g, MissionStation station, float clock, ref PawnInput input)
@@ -196,12 +197,20 @@ namespace ChessFight.BotPlay
             var gp = st.InverseTransformPoint(gate.transform.position);
             if (!here || p.z > gp.z + .8f) { mgLeaving.Remove(b); return false; }
             Vector3 to;
-            if (g.Kind == MgKind.Capstan && g.Bars != null && MgFlat(hips - g.Bars.position).magnitude < 3.6f)
+            bool bars = g.Kind == MgKind.Capstan && g.Bars != null;
+            var ring = bars ? st.InverseTransformPoint(g.Bars.position) : Vector3.zero;
+            if (bars && MgFlat(hips - g.Bars.position).magnitude < 3.6f)
             {
                 var c = g.Bars.position;
                 var d = MgFlat(hips - c);
                 var dir = d.sqrMagnitude > .01f ? d.normalized : MgFlat(gate.transform.position - c).normalized;
                 to = c + dir * 4.4f;
+            }
+            else if (bars && p.z < ring.z + 1.5f && p.z > ring.z - 6f && (Mathf.Abs(p.x - ring.x) < 4.2f || mgLeaving.Contains(b)))
+            {
+                // (before it still: to its side first, then on past it)
+                float side = p.x < ring.x ? -1f : 1f;
+                to = st.TransformPoint(new Vector3(ring.x + side * 4.7f, p.y, Mathf.Abs(p.x - ring.x) < 4.2f ? p.z : ring.z + 2.5f));
             }
             else if (Mathf.Abs(p.x - gp.x) > 1.1f && p.z > gp.z - 2.6f)
                 to = st.TransformPoint(new Vector3(gp.x, p.y, gp.z - 2.6f));

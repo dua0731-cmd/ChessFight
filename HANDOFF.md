@@ -36,6 +36,17 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 ## 0. 최근 기록 (최근 열 개 안팎)
 
+> **R1152 이어서 · 2026-12-27 저녁 · 봇: 12-26 회의 기록으로 고침 — 팀 방과 왕좌에서 싸우고, 발판에 모이고, 독수리를 탐 (코드 · 문서, 프로토콜 v118 그대로, 작업 브랜치 `claude/project-thread-hkz4sz`, main에는 dy의 답을 받고 넣음, 승규 님 확인 전, 사용자 Unity · Steam 미확인):** 사용자(dy, 12-27 15:41, 플레이 기록을 보내며): "일단 로그파일 보낼게. 어제 테스트한것만 보고 봇 고치는데 써줘". 12-26 저녁 회의의 다섯 판과 그날 자정 전후 dy가 혼자 한 세 판만 보았다.
+> - **찾은 것:** 봇은 코스에서는 사람만큼 하는데 팀 미니게임 방과 왕좌에서는 상대를 본체만체했다(1분에 넘어뜨리기 0.25번, 사람 1.7번). 닫힌 문을 13 ~ 47초 밀고 있었고, 뒤처져도 독수리를 한 번도 타지 않았고, 옷방 갈림길에서 넷이 100초 넘게 서 있었다.
+> - **지금:** 방과 왕좌에서 덮치고 붙잡고 피하고 스킬을 쓴다. 가끔 한 명이 상대 편으로 건너가 훼방을 놓고 돌아온다. "모여서 발판"에서는 금색 발판 둘레에서 기다린다. 뒤처지면 독수리를 탄다. 승격 발판에 제대로 가고, 사람이 가까이 있으면 사람 몫으로 남긴다.
+> - **방을 깨는 시간은 4초쯤 늘었다:** 봇만 4 대 4로 방 열 곳을 같은 씨앗으로 견줘 첫 봇이 문을 나선 때가 평균 37.1초, 모두 끄면 33.0초(회의 때 사람과 봇이 섞인 팀은 가운데값 71초).
+> - **찾은 옛 잘못:** 방에서 목표로 똑바로만 걸어 턱이나 종탑에 대고 끝없이 밀던 것([PITFALLS §293](Docs/Environment/PITFALLS.md)), 열린 천장 문을 벽으로 보던 것([§292](Docs/Environment/PITFALLS.md)), 방을 깬 뒤 물레 손잡이나 상대 편 문에 막혀 못 나가던 것, 가운데 통로로 밀려난 봇이 문 사이의 벽을 밀던 것, 세탁장 경사로 끝에서 멈추던 것.
+> - **봇이 아닌 게임의 버그 하나도 고쳤다(커밋이 따로다, `6d9ddd9f`, 파일 하나 `CourseEagleCut.cs`):** 독수리 여러 마리가 한꺼번에 벽을 부수면 그림의 조각이 끝없이 불어나 게임이 메모리를 8 GB 넘게 먹고 꺼졌다(R1200에도 있음. 왕궁 주방 시험 세 번에 두 번). 고친 뒤에는 1.5 GB에서 더 늘지 않는다([PITFALLS §294](Docs/Environment/PITFALLS.md)). 봇 없이 이것만 가져갈 수 있다.
+> - **새 붙잡기는 아직 안 가르쳤다.** 그 작업이 main에 들어온 뒤에 한다.
+> - **빼려면:** 봇만 끄려면 빌드 인자 `-botNoBrawl`(싸움 · 발판 · 독수리 · 건너가기 · 나가는 길을 모두 끔). 코드째 빼려면 main에 합친 커밋을 `git revert -m 1`로 되돌리고, 독수리 고침은 `git cherry-pick 6d9ddd9f`로 다시 얹는다. → [BOTS §9-13](Docs/Network/BOTS.md)
+> - 점검(AI 자동, 사용자 확인 아님): 저장소 시험 819개(규칙 386 · 모의 세션 433)가 모두 통과했다. 시험 게임에서 맵 스물두 개를 봇 264명이 모두 통과했고, 한 판 전체는 네 번 돌려 모두 왕좌까지 갔다. 볼 것은 [VALIDATION R1152](Docs/Network/VALIDATION.md)(맨 위의 표).
+> - **원본 기록은 올리지 않았다**(팀원의 이름이 들어 있다).
+
 > **R1200 · 2026-12-26(밤) ~ 27 · 12-26 빌드 시험의 로그 분석과 고침: 분홍색 맵 둘, 이름 바꾸기 20초, 복도 카메라, 로그의 버그 셋, 독수리 잡기와 벽 부수기 (셰이더 · 코드 · 배치 파일 · 모델 하나 · 문서, 프로토콜 v117 → v118, 12-27 main에 넣음, 사용자 Unity · Steam 미확인):** 사용자 "이 플레이 로그로 빌드를 했는데 분석해주고 확실하게 고칠 점 있는 건 고쳐 … 일단 main 기준으로 고칠점 부터 찾아줘".
 > - **어떤 빌드였나:** dy의 브랜치 둘에서 나온 빌드(붙잡기 R1155, 기물 목소리 R1193). 둘 다 main `49a8b3976`을 모두 담고 있어 문제는 main의 것이다. 경기 여섯, PC 넷, 예외 0 → [빌드 시험 12-26](Docs/Network/BUILD_TEST_2026-12-26.md).
 > - **분홍색(동물원 · 얼음 연못):** `Assets/Shaders/URP/LitGlint.shader` · `LitSteady.shader`가 URP Lit의 패스 여덟을 `UsePass`로 빌렸다. 빌드가 안 쓰는 패스를 빼면 그것을 빌린 셰이더가 통째로 사라진다. 에디터에서는 안 보인다. 패스의 글을 그대로 적었다. 작은 시험 빌드로 재현하고 고친 것을 봄([PITFALLS 285](Docs/Environment/PITFALLS.md)). **앞으로 `UsePass`로 URP 셰이더를 빌리지 않는다.**
@@ -401,7 +412,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 - **R1178 구간 끝의 미니게임 공간(`develop`)**: 사용자가 코스 시험(F9)에서 열 곳을 보고 분위기를 바꿀 곳을 말해 주면 고친다([VALIDATION R1178 표](Docs/Network/VALIDATION.md)). 고친 뒤에는 `Tools/Run-SectionCourts.ps1`로 사진 · 밝기 · 프레임을 다시 본다. 밝기는 `SectionCourtLight.Look` · `Plan`, 모델은 `ArtSource/PawnRush/Courts`의 스크립트에서 고친다. 코스 공개 화면의 그림은 `-Reveal`로 다시 찍는다(12-25에 바꿈). 남은 것: 온라인 두 PC, 독수리가 구간 끝에서 떠나는 모습, 봇이 세탁장(J)을 끝내지 못하는 것(`PawnRushBotRunner.Knight.cs`의 `KnightSpotTaken` · `KnightLaneFor`)과 연회장의 첫 팀파니에서 떨어지기를 되풀이하는 것.
 - **12-28 심사용 빌드:** 그 전에 dy와 친구가 같은 빌드로 Steam에서 [VALIDATION R1159 표](Docs/Network/VALIDATION.md)의 10 ~ 13번을 해 본다. 문제가 나왔는데 고칠 시간이 없으면 `PracticeYardLayout.Winter`를 `false`로(눈이 없는 연습장, 겨울이 지나도 그렇게). 눈사람은 R1159 ②로 만들어 두었다. **제출할 빌드를 뽑기 전에 하나 더 정한다(12-26):** 지금 쓰는 Unity 6000.3.11f1의 빌드는 DirectX 12에서 경기 도중 꺼질 수 있다. Unity를 6000.3.15f1 이상으로 올리거나 Direct3D11을 먼저 쓰게 한다([PITFALLS 235](Docs/Environment/PITFALLS.md)).
 - **R1151 독수리(새 모델, 12-25 밤 main에 넣음):** dy는 영상으로만 봤고 게임에서 해 본 사람이 아직 없다. 연습장에서 타 보고, 앉아 있는 독수리 앞에서 도발 감정표현을 해 본다. 볼 것은 [VALIDATION R1151](Docs/Network/VALIDATION.md).
-- **R1152 · R1156 봇:** 방 생성 방 + 봇 열하나로 [VALIDATION R1152 표](Docs/Network/VALIDATION.md)를 본다. 빠르기는 사람의 가운데보다 빠르고 가장 빠른 사람보다는 느리다([BOTS §9-9](Docs/Network/BOTS.md)). 이어서 할 것은 [BOTS §9-7 "덜 된 것"](Docs/Network/BOTS.md). 새 맵 다섯은 12-27에 들어왔다([BOTS §9-11](Docs/Network/BOTS.md)).
+- **R1152 · R1156 봇:** 방 생성 방 + 봇 열하나로 [VALIDATION R1152 표](Docs/Network/VALIDATION.md)를 본다. 빠르기는 사람의 가운데보다 빠르고 가장 빠른 사람보다는 느리다([BOTS §9-9](Docs/Network/BOTS.md)). 이어서 할 것은 [BOTS §9-7 "덜 된 것"](Docs/Network/BOTS.md). 새 맵 다섯은 12-27에 들어왔다([BOTS §9-11](Docs/Network/BOTS.md)). 팀 방과 왕좌에서 싸우고 발판에 모이고 독수리를 타는 것은 작업 브랜치에 있다([BOTS §9-13](Docs/Network/BOTS.md)).
 - **R1171 기물 모델:** 12-25에 dy의 허락으로 main에 들어갔고 승규 님은 아직 보지 않았다. 볼 것은 [VALIDATION R1171 표](Docs/Network/VALIDATION.md). 기물 모델이나 `PieceModelBaker`를 바꾸면 ChessFight > Development > Ragdoll Lab > **Bake Character Skins**를 다시 누른다. 비숍과 룩의 눈은 dy가 마지막으로 정하면 [도구 안내](Tools/CharacterSkins/README.md)대로 숫자를 옮기고 `instead.py`를 지운다. 그다음에 기물이 찍힌 그림(스킬 클립, 초상화)을 다시 찍는다(`Tools/Film-SkillFx.ps1`, `Tools/Make-SkillGifSheets.ps1`): 지금 것은 예전 모습 그대로다.
 - **UI/UX → AI 봇 → Steam 심사**([작업 계획](Docs/Project/WORKPLAN_UI_BOTS_STEAM.md)): 사용자의 촬영 가이드가 오면 모드 그림을 찍어 넣는다(그 전에는 찍지 않음). 심사 빌드에서 플레이 기록 · 로그 공유를 빼는 것(K24)은 Steam 차례에.
 - **새 빌드(v94)로 볼 것**, 표는 모두 [VALIDATION](Docs/Network/VALIDATION.md): R1157(가장 먼저 파티로 다시 매칭) · R1158 · R1160 · R1161 · R1163 · R1164 · R1165 · R1166 · R1168 · R1172 · R1149와 R1150(봇 여섯인 판에서 물리 담당 PC의 `[프레임]` 줄) · R1137 · R1138 · R1135.

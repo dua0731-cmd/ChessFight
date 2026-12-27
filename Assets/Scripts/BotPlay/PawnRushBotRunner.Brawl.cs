@@ -18,6 +18,7 @@ namespace ChessFight.BotPlay
     //   Raid     now and then one of a team, by its nature, goes over and has at those at work there for some seconds; more of
     //            them once their own game is done and they wait for the rest of the team at the gate.
     //   Idle     no piece of the game's work left for it: by those at work, behind them, looking about, not like a post.
+    //   Leave    the game done: round what they worked at and on to the gate.
     //   Gather   that wait: on the gold plate before the gate (GatherPad), its middle left open for the people it counts, not
     //            against the shut gate (13 to 47 s of pushing at it).
     //   Eagle    a bot left behind in a section that has its relief (CourseEagles) takes hold of the leg over its head, as people do.
@@ -43,6 +44,8 @@ namespace ChessFight.BotPlay
             public float EagleSince = -1f, EagleRest, RodeAt, RodeFrom;
             public Vector3 WalkFrom;                  // at a game's work: since when it has not come on from here
             public float WalkAt = -1f, RoundTill = -1f, IdleAt = -1f;
+            public float DoneAt = -1f, LeaveAt = -1f, LeaveNear, LeaveTill = -1f, LeaveRest;   // the game seen done; the way to the gate since
+            public int DoneIdx = -1;
         }
 
         RoomTurn RoomOf(Bot b) => b.Room ?? (b.Room = new RoomTurn { R = new System.Random(seed * 613 + b.Index * 2081 + 7) });
@@ -62,6 +65,7 @@ namespace ChessFight.BotPlay
             if (room && led && kind != MgKind.Knight) WorkWalk(b, clock, kind, ref input);
             if (NearStep(b, clock, ref input)) return true;
             if (room && IdleStep(b, clock, led, kind, ref input)) return true;
+            if (!led && LeaveStep(b, clock, room, ref input)) return true;
             // (the way to its work, or through the room and out of it: by a jump-dive now and then - not from square to square of
             // the paint board, where a team then took twice as long)
             if (room && kind != MgKind.Knight && (kind != MgKind.Paint || !led))
@@ -140,12 +144,12 @@ namespace ChessFight.BotPlay
         {
             input = default;
             var pawn = b.Pawn;
-            if (!pawn.Grounded || pawn.State != PawnState.Active) return;
+            if (pawn.State != PawnState.Active) return;
             bool there = MgFlat(t.Stand - pawn.Hips.position).magnitude < .35f;
-            if (!there && !b.Smart.RoomGo(pawn, t.Stand, false, ref input)) t.SpotNext = Mathf.Min(t.SpotNext, clock + .3f);
+            if (!there && !b.Smart.RoomGo(pawn, t.Stand, false, ref input) && pawn.Grounded) t.SpotNext = Mathf.Min(t.SpotNext, clock + .3f);
             if (!there) { input.move *= .8f; return; }
             input.move = Vector3.zero;
-            RoomLook(b, t, clock, look, true, ref input);
+            if (pawn.Grounded) RoomLook(b, t, clock, look, true, ref input);
         }
 
         void RoomLook(Bot b, RoomTurn t, float clock, Vector3 look, bool hops, ref PawnInput input)
@@ -211,6 +215,70 @@ namespace ChessFight.BotPlay
             return true;
         }
 
+        // ------------------------------------------------------------------ done, and on to the gate
+
+        // The room itself (MiniGameSectionBuilder, in its own frame): x across, white's side below 0, a station from 2 to 22 on either
+        // hand and the aisle between; z along: the entry band to 4, the stations to 24, there a wall through which a passage 4 m
+        // wide leads on each side, 10 to 14, its gate at 27, to the corridor behind it at 30.
+        const float RoomGateX = 12f, RoomWall = 23.7f, RoomEndZ = 27.2f, RoomBehind = 30.4f;
+
+        // The next point of the way out by the gate on the side `hand` (-1 white's): to the passage's mouth, and through it.
+        static Vector3 RoomOut(PawnRushSection section, Vector3 p, float hand)
+        {
+            float x = RoomGateX * hand, off = Mathf.Clamp(p.x - x, -1.2f, 1.2f);
+            if (p.z > RoomWall && Mathf.Abs(p.x - x) < 2.4f) return section.transform.TransformPoint(new Vector3(x + off * .6f, 0f, RoomBehind + 1.5f));
+            return section.transform.TransformPoint(Mathf.Abs(p.x - x) > 1.7f ? new Vector3(x + off, .4f, 22.9f) : new Vector3(x + off, 0f, 26.5f));
+        }
+
+        // What they worked at stands between them and the gate (the capstan with its bars out, the king's sled), and the bots' own search
+        // sees neither that nor the wall: to an open gate it took them 10 to 18 s, before a shut one two of four pushed against the
+        // bars for 45 s, their team one short on the plate all the while, and three of a match against the wall between the gates for 18 s
+        // (tests of 12-27). One that comes no nearer goes round, as in WorkWalk; one in the aisle or on the other side is led from the start.
+        const float LeaveStuck = 1.1f, LeaveNearer = .8f, LeaveRound = 3.5f, LeaveBreak = 4f;
+
+        bool LeaveStep(Bot b, float clock, bool room, ref PawnInput input)
+        {
+            var t = RoomOf(b);
+            if (t.DoneAt >= 0f && b.Section != t.DoneIdx)
+            {
+                if (b.Section > t.DoneIdx) world?.Line("room_out")?.S("bot", b.Name).I("team", b.Team).I("idx", t.DoneIdx).F("secs", clock - t.DoneAt, "0.#").End();
+                t.DoneAt = -1f;
+            }
+            var section = round.Sections[b.Section];
+            var own = room ? TeamStation(section, b.Team) : null;
+            if (own == null || own.Game == null || !own.Game.Completed || own.Gate == null) return false;
+            var pawn = b.Pawn;
+            var hips = pawn.Hips.position;
+            var p = section.transform.InverseTransformPoint(hips);
+            if (t.DoneAt < 0f)
+            {
+                t.DoneAt = clock;
+                t.DoneIdx = b.Section;
+                t.LeaveAt = t.LeaveTill = -1f;
+                world?.Line("room_done")?.S("bot", b.Name).I("team", b.Team).I("idx", b.Section).F("x", p.x, "0.#").F("z", p.z, "0.#").End();
+            }
+            // (over the laundry's tubs the way is KnightStep's)
+            if (own.Game is MgKnightPads || p.z < .5f || p.z > RoomBehind || p.y > 4.4f || pawn.State != PawnState.Active || pawn.Climbing || pawn.Grabbing) { t.LeaveAt = t.LeaveTill = -1f; return false; }
+            float hand = section.transform.InverseTransformPoint(own.transform.position).x < 0f ? -1f : 1f;
+            bool led = p.x * hand < 2.3f && p.z > 4.3f;
+            var gate = RoomOut(section, p, hand);
+            float far = MgFlat(section.transform.TransformPoint(new Vector3(RoomGateX * hand, 0f, RoomEndZ)) - hips).magnitude;
+            if (t.LeaveAt < 0f || far < t.LeaveNear - LeaveNearer || far > t.LeaveNear + 3f) { t.LeaveNear = far; t.LeaveAt = clock; }
+            if (clock - t.LeaveAt > (clock < t.LeaveTill ? LeaveRound : LeaveStuck) && clock >= t.LeaveRest)
+            {
+                // (round it has gone for as long as that already, and no nearer: its own way again for a while)
+                if (clock < t.LeaveTill) { t.LeaveTill = -1f; t.LeaveRest = clock + LeaveBreak; }
+                else t.LeaveTill = clock + LeaveRound + .5f;
+                t.LeaveNear = far;
+                t.LeaveAt = clock;
+            }
+            if (clock >= t.LeaveTill && !(led && clock >= t.LeaveRest)) return false;
+            var before = input;
+            if (!b.Smart.RoomGo(pawn, gate, true, ref input)) { input = before; t.LeaveTill = -1f; t.LeaveRest = clock + 1f; return false; }
+            b.Waiting = true;
+            return true;
+        }
+
         // ------------------------------------------------------------------ over to the other side
 
         const float RaidMid = 1.5f;                   // m past the room's middle where the other side begins
@@ -235,14 +303,24 @@ namespace ChessFight.BotPlay
             var p = section.transform.InverseTransformPoint(hips);
             float hand = section.transform.InverseTransformPoint(own.transform.position).x < 0f ? 1f : -1f;   // (which way the other side is)
             float over = p.x * hand;
-            if (p.z < .5f || p.z > 23.6f) { t.Raids = t.Home = false; return false; }
+            if (p.z < .5f || p.z > RoomEndZ) { t.Raids = t.Home = false; return false; }
             bool down = pawn.State != PawnState.Active;
             if (down && !t.Down && t.Raids && !b.Smart.OwnDive) t.Falls++;
             t.Down = down;
             bool wait = own.Game.Completed && !own.Gate.IsOpen;
             if (!t.Raids && !t.Home)
             {
-                if (over > RaidMid && !own.Gate.IsOpen) t.Home = true;   // (thrown over there: it has its own to go back to)
+                // (thrown over there or into the aisle, or gone after somebody up to their gate: it has its own to go back to, the
+                // other lets nobody of its team through even when it is open - TeamBarrier. Two pushed at the wrong one for 26 s, four
+                // at the wall between the two for 18, one of them while its team was still at work)
+                if (p.z > 4.3f && over > -1.9f)   // (on the entry band the race's own way is right)
+                {
+                    t.Home = true;
+                    t.ByTheBand = false;
+                    t.StuckAt = clock;
+                    t.StuckFrom = hips;
+                    t.CrossZ = RaidCross(section, p.z);
+                }
                 else
                 {
                     if (clock < t.RaidNext) return false;
@@ -272,7 +350,7 @@ namespace ChessFight.BotPlay
                 t.CrossZ = RaidCross(section, p.z);
                 world?.Line("raid_end")?.S("bot", b.Name).I("team", b.Team).F("secs", clock - t.RaidSince, "0.#").I("falls", t.Falls).F("over", over, "0.#").End();
             }
-            if (t.Home && (over < -2.6f && InStation(own, hips) || own.Gate.IsOpen && over < -1f)) { t.Home = false; return false; }
+            if (t.Home && over < -2.6f && (InStation(own, hips) || p.z > RoomWall)) { t.Home = false; return false; }
             if (!t.Raids && !t.Home) return false;
             b.Waiting = true;
             b.Brawls = true;
@@ -283,12 +361,13 @@ namespace ChessFight.BotPlay
                 var ring = new SmartBot.Ring { Middle = other.transform.TransformPoint(new Vector3(0f, .4f, 9f)), Radius = 14f, Reach = t.Home ? 3f : 8.5f, Keen = t.Home ? 1f : 3f, Chases = t.Raids && over > RaidOver };
                 if (b.Smart.RoomFight(pawn, ring, ref input)) { t.StuckAt = clock; return true; }
             }
-            if (!pawn.Grounded) return true;
-            if (clock - t.StuckAt > RaidStuck)
+            // (up the edge of the other platform with a jump: in the air it holds on. Left to the way of the race there it was turned
+            // back in mid-leap, and five raids of eighteen never got over)
+            if (pawn.Grounded && clock - t.StuckAt > RaidStuck)
             {
                 t.ByTheBand = !t.ByTheBand;
                 t.StuckAt = clock;
-                t.CrossZ = RaidCross(section, Mathf.Clamp(p.z + (t.R.NextDouble() < .5 ? -3f : 3f), 4.5f, 21.5f));
+                t.CrossZ = RaidCross(section, Mathf.Clamp(p.z + (t.R.NextDouble() < .5 ? -3f : 3f), 4.5f, 22.5f));
             }
             Vector3 to;
             if (t.Raids)
@@ -298,7 +377,7 @@ namespace ChessFight.BotPlay
             }
             else to = over > -RaidOver ? RaidWay(section, p, -hand, t.ByTheBand, t.CrossZ) : own.transform.TransformPoint(new Vector3(0f, .4f, Mathf.Clamp(p.z - 4f, 2f, 10f)));
             // (nobody within reach where he stands - over a gap, up on something: about there, till somebody is)
-            if (!b.Smart.RoomGo(pawn, to, true, ref input)) t.StuckAt = Mathf.Min(t.StuckAt, clock - RaidStuck + .5f);
+            if (!b.Smart.RoomGo(pawn, to, true, ref input)) { if (pawn.Grounded) t.StuckAt = Mathf.Min(t.StuckAt, clock - RaidStuck + .5f); }
             else b.Smart.RoomDash(pawn, to, ref input);
             return true;
         }
@@ -309,7 +388,8 @@ namespace ChessFight.BotPlay
         {
             float x = p.x * hand;
             Vector3 q;
-            if (!band) q = x < -4.4f || x < -2.2f && Mathf.Abs(p.z - cross) > .7f ? new Vector3(-3.4f * hand, .4f, cross) : new Vector3(4f * hand, .4f, cross);
+            if (p.z > RoomWall) q = new Vector3(p.x + (RoomGateX * Mathf.Sign(p.x) - p.x) * .5f, .4f, 22.4f);   // (first out of the gate's passage)
+            else if (!band) q = x < -4.4f || x < -2.2f && Mathf.Abs(p.z - cross) > .7f ? new Vector3(-3.4f * hand, .4f, cross) : new Vector3(4f * hand, .4f, cross);
             else if (p.z > 4.2f && x < 0f) q = new Vector3(-12f * hand, 0f, Mathf.Abs(x + 12f) > 1.6f && p.z > 5.4f ? 5.6f : 2.2f);
             else q = x < 10.6f ? new Vector3(12f * hand, 0f, 2.2f) : new Vector3(12f * hand, .4f, 6.5f);
             return section.transform.TransformPoint(q);
@@ -326,10 +406,10 @@ namespace ChessFight.BotPlay
             if (!raidLanes.TryGetValue(section, out var lanes))
             {
                 lanes = raidLanes[section] = new List<float>();
-                for (float at = 4.5f; at <= 21.6f; at += .5f) if (LaneFree(section.transform, at)) lanes.Add(at);
+                for (float at = 4.5f; at <= 23.1f; at += .5f) if (LaneFree(section.transform, at)) lanes.Add(at);
                 world?.Line("raid_lanes")?.S("room", section.Id).S("z", string.Join(" ", lanes.ConvertAll(q => q.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)))).End();
             }
-            float best = Mathf.Clamp(z, 6f, 21.5f), least = float.MaxValue;
+            float best = Mathf.Clamp(z, 6f, 22.5f), least = float.MaxValue;
             foreach (float at in lanes) if (Mathf.Abs(at - z) < least) { least = Mathf.Abs(at - z); best = at; }
             return best;
         }
@@ -360,13 +440,15 @@ namespace ChessFight.BotPlay
             at = hips;
             many = 0;
             float best = float.MaxValue;
-            // (over the knights' tubs nobody is within a raider's reach)
-            bool pads = TeamStation(section, b.Team) is var st && st != null && st.Game is MgKnightPads;
+            // (over the knights' tubs nobody is within a raider's reach, and from beyond their moat the way home is 25 s: only by
+            // their bridge and round)
+            var st = TeamStation(section, b.Team);
+            float deep = st == null ? 26.6f : st.Game is MgKnightPads ? 6.3f : st.Game is MgDrawbridge ? 14.6f : 26.6f;
             foreach (var o in bots)
             {
                 if (o.Team == b.Team || o.Section != b.Section || o.RespawnTime >= 0f || o.Pawn == null || o.Pawn.Hips == null) continue;
                 var q = section.transform.InverseTransformPoint(o.Pawn.Hips.position);
-                if (q.x * hand < RaidMid || q.z < 3.5f || q.z > (pads ? 6.3f : 23f)) continue;
+                if (q.x * hand < RaidMid || q.z < 3.5f || q.z > deep) continue;   // (those that wait on their plate too)
                 many++;
                 float d = MgFlat(o.Pawn.Hips.position - hips).magnitude;
                 if (d >= best) continue;
