@@ -1029,7 +1029,7 @@ public static class NetworkCoreTests
             Test("Grand stair hall regalia (R1191): sound shapes, nothing in anyone's way, the same on every PC", () => {
                 var all = new List<StairHallVault.Part>();
                 foreach (var list in new[] { StairHallRegalia.Spiral(), StairHallRegalia.Bridge(), StairHallRegalia.Landing(true), StairHallRegalia.Landing(false),
-                                             StairHallRegalia.Inlay(), StairHallRegalia.DaisInlay(), StairHallRegalia.StoneColumnParts(), StairHallVault.Rubble() }) all.AddRange(list);
+                                             StairHallRegalia.Inlay(), StairHallRegalia.DaisInlay(), StairHallRegalia.StoneColumnParts(), StairHallRegalia.Drum(), StairHallVault.Rubble() }) all.AddRange(list);
                 all.Add(StairHallRegalia.Pane());
                 foreach (var part in all)
                 {
@@ -1067,7 +1067,7 @@ public static class NetworkCoreTests
                         && !(v.X > p[0] - .14 && v.Z > p[2] - .14 && v.Z < p[3] + .14) && !(v.X > w[0] - .14 && v.X < w[1] && v.Z > w[2] - .14 && v.Z < w[3] + .14)) return "landing";
                     return null;
                 };
-                foreach (var list in new[] { StairHallRegalia.Spiral(), StairHallRegalia.Bridge(), StairHallRegalia.Landing(true), StairHallRegalia.Landing(false), StairHallRegalia.Inlay(), StairHallRegalia.DaisInlay(), StairHallVault.Rubble() })
+                foreach (var list in new[] { StairHallRegalia.Spiral(), StairHallRegalia.Bridge(), StairHallRegalia.Landing(true), StairHallRegalia.Landing(false), StairHallRegalia.Inlay(), StairHallRegalia.DaisInlay(), StairHallRegalia.Drum(), StairHallVault.Rubble() })
                     foreach (var part in list)
                         foreach (var v in part.Points)
                         {
@@ -1106,6 +1106,29 @@ public static class NetworkCoreTests
                 Func<List<StairHallVault.Part>, int> Count = list => { int n = 0; foreach (var part in list) n += part.Triangles.Count / 3; return n; };
                 int spiral = Count(StairHallRegalia.Spiral()), bridge = Count(StairHallRegalia.Bridge()), near = Count(StairHallRegalia.Landing(true)), far = Count(StairHallRegalia.Landing(false));
                 Check(spiral < 95000 && bridge < 80000 && near < 80000 && far < 15000, "triangles: spiral " + spiral + ", bridge " + bridge + ", landing " + near + " / " + far); });
+            Test("Grand stair hall regalia in the still picture (R1200): every part is the picture's, the game's or the older hall's", () => {
+                var laid = new List<StairHallVault.Part>();
+                foreach (var list in new[] { StairHallRegalia.Spiral(), StairHallRegalia.Bridge(), StairHallRegalia.Landing(true), StairHallRegalia.Landing(false), StairHallRegalia.Inlay(), StairHallRegalia.DaisInlay() }) laid.AddRange(list);
+                var pictured = new HashSet<string>();
+                foreach (var p in StairHallRegalia.Still())
+                {
+                    pictured.Add(p.Value.Name);
+                    Check(p.Value.Kind != StairHallVault.Kind.Lustre && p.Value.Kind != StairHallVault.Kind.Wax && p.Value.Kind != StairHallVault.Kind.Flame, p.Value.Name + " swings or burns: the game's");
+                }
+                foreach (var part in laid)
+                {
+                    bool moves = part.Name.EndsWith(" fx") || part.Name == StairHallRegalia.BridgeChains, held = StairHallRegalia.InPicture(part.Name), older = StairHallRegalia.OlderHallOnly(part.Name);
+                    Check((moves ? 1 : 0) + (held ? 1 : 0) + (older ? 1 : 0) == 1, part.Name + " belongs to one of them");
+                    Check(held == pictured.Contains(part.Name), part.Name + " is in the picture as the game thinks");
+                    Check(!StairHallRegalia.ShadesPicture(part.Name) || held, part.Name + " shades");
+                }
+                // The drum's arches lie in its wall: nothing stands before it ("원형 기둥에 기둥으로 된 것들 지워", R823).
+                foreach (var part in StairHallRegalia.Drum())
+                    foreach (var v in part.Points)
+                    {
+                        double r = Math.Sqrt((v.X - StairHallEasyRules.HubX) * (v.X - StairHallEasyRules.HubX) + (v.Z - StairHallEasyRules.HubZ) * (v.Z - StairHallEasyRules.HubZ));
+                        Check(r > 7.6 && r < 8.25 && v.Y > -5 && v.Y < 14.5, part.Name + " at r " + r + ", y " + v.Y);
+                    } });
             Test("Grand stair hall ropes (R1191): pulled they follow, let go they swing back and settle, however long the frame", () => {
                 var rest = new StairHallVault.V3(1, 2, 3);
                 foreach (double dt in new[] { 1 / 240.0, 1 / 60.0, 1 / 20.0, .5, 5 })
