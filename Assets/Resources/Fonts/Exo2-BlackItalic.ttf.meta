@@ -10,6 +10,8 @@ TrueTypeFontImporter:
   includeFontData: 1
   fontNames:
   - Exo 2
+  - Malgun Gothic
+  - Microsoft YaHei
   fallbackFontReferences: []
   customCharacters: 
   fontRenderingMode: 0
