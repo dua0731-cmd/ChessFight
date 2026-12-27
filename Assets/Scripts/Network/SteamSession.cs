@@ -461,7 +461,9 @@ namespace ChessFight.Network
         //      Steam's answer is nearly full (ManyRooms) the next search asks for one part: a room of a build without it would not
         //      be found. And a build without the test switch offers no 폰 러쉬 개선판 (GameModes.FunOffered). No packet changed.
         // v118 (2026-12-27): the two above joined on develop. No packet changed, but neither side's older builds have both.
-        public const string Protocol = "chessfight.dua0731.network.v118";
+        // v119 (R1202, 2026-12-27): the royal wardrobe's two lanes meet between the chests: other hat boxes and scepters, two more
+        //      checkpoints, and its section state is 2 bytes longer (the tray's scent bottles).
+        public const string Protocol = "chessfight.dua0731.network.v119";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
         public const uint DevAppId = 480;
