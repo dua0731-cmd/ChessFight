@@ -1,3 +1,4 @@
+using ChessFight.Gameplay;
 using UnityEngine;
 
 namespace ChessFight.PawnRush
@@ -130,6 +131,7 @@ namespace ChessFight.PawnRush
             a.volume = weight;
             a.pitch = pitch;
             a.PlayOneShot(clip, volume);
+            SoundTap.Say(clip, a.transform.position, volume * weight);   // editor only: the map online check (R1194) compares two PCs by it
         }
 
         // R495: a war room's sounds only in and just around it (1 for every other sound).

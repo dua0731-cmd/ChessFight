@@ -28,8 +28,8 @@ namespace ChessFight.PawnRush.Editor
             CodeKey = "RoyalLibrarySectionValidation.Code";
         static string Folder => Path.Combine(Directory.GetCurrentDirectory(), "Logs", "RoyalLibrarySection");
         static readonly List<string> errors = new List<string>();
-        static int failures, step, redraws;
-        static double began, stepAt, requested, idleAt;
+        static int failures, step, redraws, builtFrame;
+        static double began, stepAt, requested, idleAt, playedAt;
         static PawnRushSection section;
         static RoyalLibraryMatch match;
         static MonoBehaviour chess;
@@ -85,7 +85,7 @@ namespace ChessFight.PawnRush.Editor
         {
             if (change == PlayModeStateChange.EnteredPlayMode && SessionState.GetBool(ActiveKey, false))
             {
-                errors.Clear(); failures = 0; step = 0; redraws = 0; section = null; match = null; chess = null;
+                errors.Clear(); failures = 0; step = 0; redraws = 0; builtFrame = Time.frameCount; section = null; match = null; chess = null;
                 began = stepAt = EditorApplication.timeSinceStartup;
                 Application.logMessageReceived += OnLog;
                 EditorApplication.update -= Tick;
@@ -97,6 +97,8 @@ namespace ChessFight.PawnRush.Editor
         static void OnLog(string condition, string stack, LogType type)
         {
             if (type != LogType.Error && type != LogType.Exception && type != LogType.Assert) return;
+            // The Editor opening its own search index as it starts, nothing of the game in the stack (R1194; as KnightStablesValidation does).
+            if (type == LogType.Exception && stack != null && stack.Contains("UnityEditor.Search.SearchDatabase")) return;
             if (errors.Count < 40) errors.Add(type + ": " + condition + (type == LogType.Exception ? "\n" + stack : ""));
         }
 
@@ -122,6 +124,8 @@ namespace ChessFight.PawnRush.Editor
                 case 0:   // the round is built
                     var round = PawnRushRound.Current;
                     if (round == null || !round.HasBuilt || inStep < 3) return;
+                    // (building a round can take the three seconds by itself: the library's light is ready two frames after its Start)
+                    if (Time.frameCount - builtFrame < 10) return;
                     var ids = new List<string>();
                     foreach (var s in round.Sections) { ids.Add(s != null ? s.Id : "-"); if (s != null && s.Id == RoyalLibrarySection.Id) section = s; }
                     if (section == null && redraws < 12)
@@ -131,7 +135,7 @@ namespace ChessFight.PawnRush.Editor
                         redraws++;
                         Log("redraw " + redraws + ": " + string.Join(", ", ids));
                         round.Build(round.Seed + 7919);
-                        stepAt = now;
+                        stepAt = now; builtFrame = Time.frameCount;
                         return;
                     }
                     Check(section != null, "the round has the Royal Library section (" + string.Join(", ", ids) + ")");
@@ -182,10 +186,10 @@ namespace ChessFight.PawnRush.Editor
                     if (!match.ChessStarted && inStep < 5) return;
                     Check(match.ChessStarted, "the chess starts when a pawn reaches the room");
                     plyAtStart = Field<int>(chess, "ply");
-                    step = 3; stepAt = now;
+                    step = 3; stepAt = now; playedAt = Time.timeAsDouble;
                     return;
-                case 3:   // ten real seconds: about five moves at replay speed 5
-                    if (inStep < 10) return;
+                case 3:   // ten seconds of the game too (a slow PC's are fewer than the real ones): about five moves at replay speed 5
+                    if (inStep < 10 || Time.timeAsDouble - playedAt < 10) return;
                     int ply = Field<int>(chess, "ply"), phase = Field<int>(chess, "phase");
                     Check(ply >= plyAtStart + 3, $"the moves go on: ply {plyAtStart} -> {ply}, phase {phase}");
                     var block2 = new NetBlock(new byte[96], 0, 96);

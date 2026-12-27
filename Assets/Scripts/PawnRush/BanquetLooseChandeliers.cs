@@ -18,13 +18,13 @@ namespace ChessFight.PawnRush
     //    to the last checkpoint, the candle beam it set out from. The chandelier stays down, dark and still, for the rest
     //    of the round: whoever comes after sees which of the two not to take. And the one hung fast, once it has carried
     //    someone through the middle of its swing, is proven: in the dressed hall its candles stay lit
-    //    (ChandelierRideLights.Proven; each PC marks it from what it sees). The one in front pays for the way; those
-    //    behind close up.
+    //    (ChandelierRideLights.Proven). The one in front pays for the way; those behind close up.
     //
     //    A chandelier falls because someone rides it, not on the shared clock: the authority (offline, or the host)
-    //    decides, and online the host sends each rank's state in the course state (ISectionNetPart: a byte a rank, 0 up,
-    //    else how long ago it fell in tenths of a second). The section's relief (SectionRelief): every chandelier holds,
-    //    the fallen ones are wound back up, and all of them show it (ChandelierRideLights.Safe).
+    //    decides, and online the host sends each rank's state in the course state (ISectionNetPart: a byte a rank - whether
+    //    the one hung fast is proven, and 0 up, else how long ago the loose one fell: SaysAgo). The section's relief
+    //    (SectionRelief): every chandelier holds, the fallen ones are wound back up, and all of them show it
+    //    (ChandelierRideLights.Safe).
     //
     //    R1059 (the relief's easy way, the user's pick of R1055; R960 let the swings die down for the lamplighters' walk,
     //    gone): the chandeliers keep swinging but stop BanquetEasyRules.ChandelierHold (2.5 s) at each end of every swing
@@ -71,7 +71,7 @@ namespace ChessFight.PawnRush
         public bool Relieved => relieved;
         public bool WestLoose(int rank) => westLoose != null && rank < westLoose.Length && westLoose[rank];
         public bool Fallen(int rank) => fellAt != null && rank < fellAt.Length && !float.IsNegativeInfinity(fellAt[rank]);
-        // The one hung fast has carried someone through the middle of its swing this round (as this PC saw it).
+        // The one hung fast has carried someone through the middle of its swing this round (as the host saw it).
         public bool Proven(int rank) => proven != null && rank < proven.Length && proven[rank];
         public RopeLine Loose(int rank) => WestLoose(rank) ? west[rank] : east[rank];
         public RopeLine Fast(int rank) => WestLoose(rank) ? east[rank] : west[rank];
@@ -205,13 +205,24 @@ namespace ChessFight.PawnRush
 
         public int NetBytes => Ranks;
 
+        // A rank's byte (R1194): its top bit, the one hung fast is proven; the rest 0 while the loose one is up, else how long
+        // ago it fell - 1..100 in steps of 5 ms (it falls at 11 m/s at the end: a tenth of a second, as before, was a metre),
+        // 101..127 from half a second on in steps of half a second.
+        const int ProvenBit = 128, AgoFine = 100, AgoMost = 127;
+        const float AgoStep = .005f, AgoCoarse = .5f;
+
+        static int AgoSaid(float ago)
+        {
+            int fine = 1 + Mathf.RoundToInt(ago / AgoStep);
+            return fine <= AgoFine ? Mathf.Max(1, fine) : Mathf.Min(AgoMost, AgoFine + 1 + Mathf.Max(0, Mathf.FloorToInt((ago - AgoFine * AgoStep) / AgoCoarse)));
+        }
+
+        static float SaysAgo(int said) => said <= AgoFine ? (said - 1) * AgoStep : AgoFine * AgoStep + (said - AgoFine - 1) * AgoCoarse;
+
         public void WriteNet(ref NetBlock block)
         {
             for (int k = 0; k < Ranks; k++)
-            {
-                float ago = Fallen(k) ? Time.time - fellAt[k] : -1f;
-                block.U8(ago < 0f ? 0 : Mathf.Clamp(1 + Mathf.FloorToInt(ago * 10f), 1, 254));
-            }
+                block.U8((Fallen(k) ? AgoSaid(Time.time - fellAt[k]) : 0) | (proven != null && proven[k] ? ProvenBit : 0));
         }
 
         // Not the host: the host's chandeliers. One fallen there falls here (counted from when it did there); one up there
@@ -220,18 +231,25 @@ namespace ChessFight.PawnRush
         {
             for (int k = 0; k < Ranks; k++)
             {
-                int v = block.ReadU8();
+                int said = block.ReadU8(), v = said & ~ProvenBit;
                 if (home == null) continue;
-                if (v == 0)
+                if (v == 0 && Fallen(k)) HangAgain(k);
+                bool holds = (said & ProvenBit) != 0;
+                if (proven[k] != holds)
                 {
-                    if (Fallen(k)) HangAgain(k);
-                    continue;
+                    proven[k] = holds;
+                    ShowLights();
                 }
+                if (v == 0) continue;
                 // A relieved stretch's chandeliers stay up here (the host's come up in its next state).
                 if (relieved) continue;
-                float ago = (v - 1) / 10f, at = Time.time - ago;
+                float ago = SaysAgo(v), at = Time.time - ago;
                 if (!Fallen(k)) Fall(k, at, receivedState && ago <= .4f);
-                else if (Mathf.Abs(fellAt[k] - at) > .5f) fellAt[k] = at;
+                // (words that were held up come all at once: the first, that it falls just now, is not the one to keep. Only ever
+                // sooner: what is said is how long ago it fell at the least, and the chandelier does not go back up)
+                else if (fellAt[k] - at > .02f) fellAt[k] = at;
+                // (a coarse step may be half a second behind, and the last one stands for all that is longer ago)
+                else if (Mathf.Abs(fellAt[k] - at) > AgoCoarse + .25f && v < AgoMost) fellAt[k] = at;
             }
             receivedState = true;
         }
@@ -287,10 +305,10 @@ namespace ChessFight.PawnRush
             bool authority = ObstacleClock.Authority;
             for (int k = 0; k < Ranks; k++)
             {
-                // Every PC, from what it sees (nothing is sent): the one hung fast, ridden through the middle of its swing,
-                // is proven - its candles stay lit for those who come after.
+                // The one hung fast, ridden through the middle of its swing, is proven - its candles stay lit for those who
+                // come after. The authority's to say (R1194: each PC used to mark it from what it drew).
                 var fast = Fast(k);
-                if (fast != null && !proven[k])
+                if (authority && fast != null && !proven[k])
                 {
                     float held = fast.Angle(clock);
                     bool mid = !float.IsNaN(lastFast[k]) && (held > 0f) != (lastFast[k] > 0f);

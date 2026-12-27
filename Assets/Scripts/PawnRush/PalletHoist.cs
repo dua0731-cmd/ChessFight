@@ -229,6 +229,7 @@ namespace ChessFight.PawnRush
             {
                 clackedSwap = swap;
                 if (clack != null) clack.PlayOneShot(clack.clip, 1f);
+                if (clack != null) SoundTap.Say(clack.clip, clack.transform.position, 1f);
             }
             HoistSounds(now, swap, first.Move, half);   // 2026-11-17: the ropes running and the pallets landing (PalletHoist.Sound.cs)
         }

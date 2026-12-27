@@ -67,6 +67,7 @@ namespace ChessFight.PawnRush
         Transform spout;
         LooseRoasts roasts;
         int[] roastTurns;
+        int roastsPut;
         readonly List<(float along, float at)> flares = new List<(float, float)>();
 
         // previous frame's device states (for the moments: a stroke landing, a board tipping, plates coming down)
@@ -1022,6 +1023,7 @@ namespace ChessFight.PawnRush
                 roastTurns = new int[gaps * 2];
                 for (int g = 0; g < gaps; g++) for (int l = 0; l < 2; l++) roastTurns[g * 2 + l] = roasts.Turns(g, l);
             }
+            if (roasts.PutAsTheyStand != roastsPut) { roastsPut = roasts.PutAsTheyStand; warm = true; }   // (a late PC's first word)
             Emit(ref fatDebt, 6f * dt, () =>
             {
                 int g = Random.Range(0, gaps);

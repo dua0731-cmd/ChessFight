@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using ChessFight.Gameplay;
 using UnityEngine;
 using UnityEngine.Rendering;
 using B = ChessFight.PawnRush.KnightStablesBuilder;
@@ -54,6 +55,7 @@ namespace ChessFight.PawnRush
             var go = new GameObject("KS stall hay heaps (straw)");
             go.transform.SetParent(content, false);
             var h = go.AddComponent<KnightStablesHayHeap>();
+            go.AddComponent<IcePondSpeeds>();   // R1194: how fast a participant's pieces go (nothing on the host or offline)
             h.Set(content, roots);
             return h;
         }
@@ -223,6 +225,28 @@ namespace ChessFight.PawnRush
 
         // ------------------------------------------------------------------ the landings (Play)
 
+        // R1194: how a puppet's limb is seen to go, over the last 0.03 s and more it was over a heap; the whole piece's way until
+        // then. (On the host a limb coming down after the rest throws straw by its own speed.)
+        sealed class Limb { public Vector3 from, velocity; public float at, seen; }
+        readonly Dictionary<Rigidbody, Limb> limbs = new Dictionary<Rigidbody, Limb>();
+
+        Vector3 Seen(Rigidbody part, ICharacterDriver puppet, float now)
+        {
+            if (limbs.Count > 200) limbs.Clear();
+            var p = part.position;
+            if (!limbs.TryGetValue(part, out var k)) limbs[part] = k = new Limb { seen = -1f };
+            if (now - k.seen > .1f) { k.from = p; k.at = now; k.velocity = IcePondSpeeds.Of(puppet); }
+            else if (now - k.at >= .03f)
+            {
+                k.velocity = (p - k.from) / (now - k.at);
+                if (k.velocity.sqrMagnitude > 1600f) k.velocity = Vector3.zero;   // put somewhere else, not falling
+                k.from = p;
+                k.at = now;
+            }
+            k.seen = now;
+            return k.velocity;
+        }
+
         void Update()
         {
             if (!Application.isPlaying || heaps.Count == 0) return;
@@ -241,6 +265,8 @@ namespace ChessFight.PawnRush
                     Vector3 velocity;
                     if (c.attachedRigidbody != null && !c.attachedRigidbody.isKinematic) velocity = c.attachedRigidbody.linearVelocity;
                     else if (c is CharacterController cc) velocity = cc.velocity;
+                    // R1194: a participant's pieces are put where the host has them (no velocity of their own): as they are seen to go
+                    else if (!ObstacleClock.Authority && c.attachedRigidbody != null && c.GetComponentInParent<ICharacterDriver>() is ICharacterDriver puppet) velocity = Seen(c.attachedRigidbody, puppet, now);
                     else continue;
                     if (velocity.y > -Fast) continue;
                     var b = c.bounds;

@@ -1,3 +1,4 @@
+using ChessFight.Gameplay;
 using ChessFight.Network;
 using UnityEngine;
 
@@ -57,6 +58,7 @@ namespace ChessFight.PawnRush
                     view.warnVoice.clip = warnClip;
                     view.warnVoice.time = age;
                     view.warnVoice.Play();
+                    SoundTap.Say(warnClip, view.warnVoice.transform.position, WarnVolume);   // editor only: the map online check (R1194)
                 }
             }
 
@@ -70,6 +72,7 @@ namespace ChessFight.PawnRush
                     view.breakVoice.pitch = Mathf.Lerp(.93f, 1.05f, Mathf.Repeat(d.Serial * .618034f, 1f));
                     view.breakVoice.time = since;
                     view.breakVoice.Play();
+                    SoundTap.Say(breakClip, view.breakVoice.transform.position, BreakVolume);
                 }
             }
         }

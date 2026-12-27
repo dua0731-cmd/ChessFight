@@ -1,10 +1,11 @@
 ﻿param(
     [string]$Copy = 'C:\유니티\ChessFight_TestCopy',
     [string]$UnityEditor = 'C:/Program Files/Unity/Hub/Editor/6000.3.11f1/Editor',
-    [ValidateSet('workshop', 'menagerie')][string]$Section = 'workshop',
+    [string]$Section = 'workshop',
     [string]$Only = '',
     [int]$Seconds = 0,
     [switch]$NoTakeover,
+    [switch]$Far,
     [string]$Leave = '',
     [switch]$Trace,
     [int]$WaitMinutes = 60,
@@ -12,12 +13,19 @@
 )
 # 12-26 (R1121, R1123): a whole Pawn Rush section played as the host with real pawns at its devices, then drawn from its own
 # snapshots as a client that has just loaded it, and compared (SectionOnlineCheck.RunBatch); last the host leaves half way.
-# -Section workshop (2-8) / menagerie (1-7). -Only <part of a pawn's name>: that pawn alone. -Seconds: how long the host plays.
-# -NoTakeover: without the host leaving; -Leave '14.3 23': when it leaves (s). -Trace: the pawns' parts right after. -Out <folder>: the report copied there. Results: <copy>/Logs/SectionOnline.
+# -Section workshop (2-8) / menagerie (1-7) / any `static Plan <Section>()` of SectionOnlineCheck.<section>.cs; several: 'stables,yard'
+# (one Unity for all of them). What is heard on each side is compared as well (SectionOnlineCheck.Sounds.cs). -Only <part of a pawn's name>: that pawn alone. -Seconds: how long the host plays.
+# -Far (12-27): over a far line instead of a good one - 30 snapshots a second, late, lost, and nothing for half a second every 8 s;
+# the host leaves without a word (SectionOnlineCheck.Far.cs). -NoTakeover: without the host leaving; -Leave '14.3 23': when it leaves (s). -Trace: the pawns' parts right after. -Out <folder>: the report copied there. Results: <copy>/Logs/SectionOnline.
 # One process on one PC: not Steam, not two PCs, not a play test with people.
 #   ./Tools/Run-SectionOnline.ps1 -Section menagerie -Out C:/somewhere
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
+# 12-26 (R1194): a worktree may hold its models and sounds as Git LFS pointers (132 bytes of text): the check then plays a map
+# without them, and hears nothing. Fill them in first (git lfs checkout).
+$pointers = @(Get-ChildItem -LiteralPath (Join-Path $root 'Assets') -Recurse -File | Where-Object { $_.Length -lt 200 -and $_.Extension -match '^\.(fbx|glb|png|jpg|tga|exr|wav|ogg|mp3)$' } |
+    Where-Object { [System.IO.File]::ReadAllText($_.FullName).StartsWith('version https://git-lfs') })
+if ($pointers.Count -gt 0) { throw "$($pointers.Count) files under Assets are Git LFS pointers, not the files themselves ($($pointers[0].Name), ...): run 'git lfs checkout' here first." }
 # 12-22 (several sessions, one copy): one run at a time from bringing the copy up to date to copying the results out - Unity's
 # own lock only covers Unity itself. -Out <folder>: this run's reports, pictures and log copied there before the next run may
 # overwrite them. Other programs' runs wait here (up to -WaitMinutes).
@@ -58,12 +66,13 @@ foreach ($f in 'ilpp.pid', 'EditorInstance.json', 'ArtifactDB-lock', 'SourceAsse
 $logs = Join-Path $Copy 'Logs'
 New-Item -ItemType Directory -Path $logs -Force | Out-Null
 $unityLog = Join-Path $logs 'section_online_unity.log'
-$arguments = @('-batchmode', '-projectPath', "`"$Copy`"", '-executeMethod', 'ChessFight.PawnRush.Editor.SectionOnlineCheck.RunBatch', '-logFile', "`"$unityLog`"", '-onlineSection', $Section)
+$arguments = @('-batchmode', '-projectPath', "`"$Copy`"", '-executeMethod', 'ChessFight.PawnRush.Editor.SectionOnlineCheck.RunBatch', '-logFile', "`"$unityLog`"", '-onlineSection', "`"$Section`"")
 if ($Only) { $arguments += @('-onlineOnly', "`"$Only`"") }
 if ($Seconds -gt 0) { $arguments += @('-onlineSeconds', "$Seconds") }
 if ($Leave) { $arguments += @('-onlineLeave', "`"$Leave`"") }
 if ($Trace) { $arguments += '-onlineTrace' }
 if ($NoTakeover) { $arguments += '-onlineNoTakeover' }
+if ($Far) { $arguments += '-onlineFar' }
 $started = Get-Date
 # (not -Wait: that waits for every program Unity started as well)
 $unity = Start-Process -FilePath (Join-Path $UnityEditor 'Unity.exe') -ArgumentList $arguments -PassThru

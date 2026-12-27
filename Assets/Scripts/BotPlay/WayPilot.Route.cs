@@ -21,7 +21,7 @@ namespace ChessFight.BotPlay
         static readonly bool NoHelp = System.Array.IndexOf(BotPlayConfig.Args, "-botRouteNoHelp") >= 0;
         static readonly bool LateHelp = System.Array.IndexOf(BotPlayConfig.Args, "-botRouteHelp") < 0;
         const double HelpMost = 90.0, HelpShort = 30.0;   // s at the most (the short one: on a map with no way through)
-        bool helpShort;
+        bool helpShort, helpHole;                     // (Hole: over a place that no piece goes through, RouteCourse.Holes.cs)
         bool helping;
         int helpSection = -1;
         double helpSince, helpLook, helpAgain = -1;
@@ -110,11 +110,11 @@ namespace ChessFight.BotPlay
             bool aboard = helpNear.Count == 0;
             if (aboard) course.Aboard(at, T, 1.6f, helpNear);   // (on a part that moves the planner knows no way on)
             // (one that fell far back is not led all the way to where it once was: 93 s of the banquet hall, 12-24)
-            float under = T - helpSince > HelpLong ? Mathf.Max(helpUnder, helpFrom - 3f) : helpUnder;
+            float under = T - helpSince > HelpLong && !helpHole ? Mathf.Max(helpUnder, helpFrom - 3f) : helpUnder;
             foreach (var s in helpNear.Values)
             {
                 var c = course.Book.Clips[s.Clip];
-                if (course.ToGo(c) > 9000f || c.ToGo + (c.R.Length - 1 - s.Row) * RouteBook.Step >= under) continue;
+                if (course.ToGo(c) > 9000f || (helpHole ? course.ToGo(c) : c.ToGo) + (c.R.Length - 1 - s.Row) * RouteBook.Step >= under) continue;
                 if (aboard || course.Walk(at, course.Place(c, s.Row, T))) return true;
             }
             return false;
@@ -163,6 +163,7 @@ namespace ChessFight.BotPlay
                     helpSection = section;
                     helpSince = helpLook = T;
                     helpAway = why == "stuck" && helpUnder > 9000f;
+                    helpHole = why == "hole";
                     helpShort = m.NoWay;
                     helpAt = hips;
                     Helps++;

@@ -6,8 +6,9 @@ namespace ChessFight.PawnRush
 {
     // The planets hanging under the bowl's orbit platforms (R2, ro_r2_orbits_model.py: "Orbit ring <n> planet <name>",
     // each its own mesh in the ring's frame) turn on their own axes as they ride round (the user 11-19, a Unity Play
-    // screenshot: "아래 행성들도 자연스럽게 돌아가게 해"). A picture only - the planets carry no collider - so it reads
-    // Time.deltaTime. Each gets a pivot at its middle, leaning by its own axial tilt, turning at its own pace.
+    // screenshot: "아래 행성들도 자연스럽게 돌아가게 해"). A picture only - the planets carry no collider - but on the
+    // course's clock (R1194), so every PC sees the same. Each gets a pivot at its middle, leaning by its own axial tilt,
+    // turning at its own pace.
     public sealed partial class RoyalObservatoryDressing
     {
         // name -> (axial tilt in degrees, degrees a second; negative turns the other way, as Venus does)

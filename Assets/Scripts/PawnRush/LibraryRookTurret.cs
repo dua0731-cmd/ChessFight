@@ -64,7 +64,8 @@ namespace ChessFight.PawnRush
         [SerializeField] Transform frame;
         [SerializeField] Vector3 windowFacing = Vector3.back, restAim;
         int volleySeed = 1;
-        float heldYaw;
+        float restYaw, lastYaw;
+        int lastYawBefore = int.MinValue;       // the round lastYaw was read back from
         const float VolleyYawLimit = 15f, VolleyRange = 58f;
         public const float VolleyMinHeight = .80f, VolleyMaxHeight = 1.1f;
 
@@ -180,6 +181,12 @@ namespace ChessFight.PawnRush
 
         public bool Volley => volley;
         public int TurretIndex => turretIndex;
+        /// <summary>For the checks: pawns this PC judged hit, the bursts it drew on pawns, the bursts where a shot landed.</summary>
+        public int Hits { get; private set; }
+        public int Bursts { get; private set; }
+        public int Landings { get; private set; }
+        /// <summary>For the checks: a point a metre in front of the piece, the way it looks now.</summary>
+        public Vector3 Looks => ready ? piece.position + piece.rotation * Quaternion.Inverse(pieceRestRot) * fwd : transform.position;
         public Vector3 GapPoint => ready ? gapRest : gap != null ? gap.position : transform.position;
 
         // The round's seed draws the battery's order (PawnRushSection, when the section is configured).
@@ -188,6 +195,7 @@ namespace ChessFight.PawnRush
             if (section == null || volleySeed == section.Seed) return;
             volleySeed = section.Seed;
             shots.Clear();
+            lastYawBefore = int.MinValue;
         }
 
         /// <summary>R616 (the checks): whether this turret fires the volley a time on the shared clock is in, and
@@ -260,7 +268,7 @@ namespace ChessFight.PawnRush
                 if (frame != null) restAim = frame.TransformPoint(restAim);      // from here on in the world
                 var toRest = restAim - gapRest;
                 toRest.y = 0f;
-                heldYaw = toRest.sqrMagnitude > .01f ? Vector3.SignedAngle(fwd, toRest.normalized, Vector3.up) : 0f;
+                restYaw = toRest.sqrMagnitude > .01f ? Vector3.SignedAngle(fwd, toRest.normalized, Vector3.up) : 0f;
             }
             Look();
             Sounds();
@@ -280,6 +288,7 @@ namespace ChessFight.PawnRush
             if (deck != null && shuttle != null && shuttle.Carriage != null)
                 deckFromCarriage = deck.transform.TransformPoint(deck.center) - shuttle.Carriage.position;
             shots.Clear();
+            lastYawBefore = int.MinValue;
             return ready = true;
         }
 
@@ -290,6 +299,19 @@ namespace ChessFight.PawnRush
 
         // R616: in a battery a round is a volley, and only one turret's
         bool Mine(int k) => !volley || TurretVolleys.Turret(volleySeed, k, turretCount) == turretIndex;
+
+        // Which way this turret of a battery looks until its volley of round k: along the last one it fired, read back from the
+        // battery's own order. Not kept from frame to frame (R1194): a PC that had just come in showed at rest the turrets the
+        // host showed turned to their last shot, until each had fired once more.
+        float LastYaw(int k)
+        {
+            if (lastYawBefore == k) return lastYaw;
+            lastYawBefore = k;
+            lastYaw = restYaw;
+            for (int j = k - 1; j > k - 96; j--)
+                if (Mine(j)) { lastYaw = ShotOf(j).yaw; break; }
+            return lastYaw;
+        }
 
         Shot ShotOf(int k)
         {
@@ -551,6 +573,7 @@ namespace ChessFight.PawnRush
                     {
                         var actor = ImportedObstacleActor.Find(overlaps[i]);
                         if (actor == null || !actor.CanReceiveObstacle || !struck.Add(actor)) continue;
+                        Hits++;
                         actor.AddObstacleHit(push * InnerPush + Vector3.up * InnerUp, InnerKnockdown);
                     }
                     if (!s.expiresInAir && s.impact > lastFixed && s.impact <= now) Blast(s);
@@ -572,6 +595,7 @@ namespace ChessFight.PawnRush
                 float distance = flat.magnitude;
                 if (distance > OuterRadius) continue;
                 struck.Add(actor);
+                Hits++;
                 var outward = distance > .05f ? flat / distance : Vector3.ProjectOnPlane(s.dir, Vector3.up).normalized;
                 bool inner = distance <= InnerRadius;
                 actor.AddObstacleHit(outward * (inner ? InnerPush : OuterPush) + Vector3.up * (inner ? InnerUp : OuterUp),
@@ -613,12 +637,8 @@ namespace ChessFight.PawnRush
             if (volley)
             {
                 // from where it last looked to this volley's line, and it stays there until its next
-                if (charge >= 0f) yaw = Mathf.LerpAngle(heldYaw, s.yaw, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(charge / .6f)));
-                else
-                {
-                    if (mine) heldYaw = s.yaw;
-                    yaw = heldYaw;
-                }
+                if (charge >= 0f) yaw = Mathf.LerpAngle(LastYaw(k), s.yaw, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(charge / .6f)));
+                else yaw = mine ? s.yaw : LastYaw(k);
             }
             else
             {
@@ -776,6 +796,7 @@ namespace ChessFight.PawnRush
             {
                 var actor = ImportedObstacleActor.Find(overlaps[i]);
                 if (actor == null || !actor.isActiveAndEnabled || !seen.Add(actor)) continue;
+                Bursts++;
                 var at = actor.Position + Vector3.up * .45f;
                 Pop(at, -s.dir, heavy ? 1.2f : .7f, false);
                 Spray(at, s.dir, -s.dir, heavy ? 36 : 18, heavy ? 1f : .7f);
@@ -834,6 +855,7 @@ namespace ChessFight.PawnRush
 
         void Land(in Shot s)
         {
+            Landings++;
             // R455 ("터지는 임팩트를 더 시원하게"): a bigger flash and light, twice the sparks thrown harder, more embers,
             // a puff of dust for the side rooks too
             Pop(s.to + s.normal * .05f, s.normal, heavy ? 3.6f : 1.9f, true);

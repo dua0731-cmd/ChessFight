@@ -34,9 +34,13 @@ namespace ChessFight.PawnRush
         int[] loose, turns;
         bool[] swung, crossed;
         float[] onSince, swungAt;
+        bool told;                   // the host's word has come (online, not the host)
 
         public int Gaps => T.RoastGapX0.Length;
         public int Swings { get; private set; }
+        // R1194: how often they were put as they stand by a first word from the host (once, on a PC that came late): turns and
+        // crossings that are new with it happened before, so the sounds and the fire let them pass.
+        public int PutAsTheyStand { get; private set; }
         // Characters thrown off a turning roast (R1097 12-17).
         public int Thrown { get; private set; }
         public int Turns(int gap, int lane) { Ready(); return turns[gap * 2 + lane]; }
@@ -187,9 +191,14 @@ namespace ChessFight.PawnRush
 
         // Not the host: the host's roasts, for the pictures (a new round there clears them here). A roast seen swung again (its
         // first swing, or its count's oddness changed) swings now.
+        // R1194: the first word a PC hears (one that comes late) only says how they stand - what swung before it came is not
+        // swung, nor heard, again.
         public void ReadNet(ref NetBlock block)
         {
             Ready();
+            bool first = !told;
+            told = true;
+            if (first) PutAsTheyStand++;
             int b0 = block.ReadU8();
             int b1 = block.ReadU8();
             int b2 = block.ReadU8();
@@ -199,6 +208,7 @@ namespace ChessFight.PawnRush
             {
                 bool s = (bits & (1 << k)) != 0, odd = (bits & (1 << (20 + k))) != 0;
                 if (!s) { turns[k] = 0; swungAt[k] = float.NegativeInfinity; }
+                else if (first) { turns[k] = odd ? 1 : 2; swungAt[k] = float.NegativeInfinity; }
                 else if (turns[k] == 0 || ((turns[k] & 1) != 0) != odd) { turns[k]++; swungAt[k] = Time.time; }
                 swung[k] = s;
                 crossed[k] = (bits & (1 << (10 + k))) != 0;

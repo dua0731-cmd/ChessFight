@@ -32,6 +32,7 @@ namespace ChessFight.BotPlay
             internal readonly List<(float g, int i)> Heap = new List<(float, int)>();
             internal Func<RouteBook.Clip, float> Like;
             internal List<(Vector3 at, float cost)> Shun;   // where it could not get up or over before
+            internal float Under;                     // only pieces with fewer seconds left than that (those beyond a hole)
             internal Vector3 Start;
             internal float Best = float.MaxValue, First = -1f;
             internal int End = -1;
@@ -59,8 +60,22 @@ namespace ChessFight.BotPlay
         static long TileKey(int ix, int iz, float y) => ((long)(ix & 0xFFFFF) << 40) | ((long)(iz & 0xFFFFF) << 20) | (long)(Mathf.RoundToInt(y / Tile) & 0xFFFFF);
 
         // (with floor that has gone meanwhile left out)
-        bool TreadAt(int ix, int iz, float from, out float y) =>
-            Trodden(ix, iz, from, out y) && !Gone(new Vector3(Origin.x + ix * Tile, y, Origin.z + iz * Tile), ObstacleClock.Now);
+        bool TreadAt(int ix, int iz, float from, out float y) => Trodden(ix, iz, from, out y) && !GoneAt(ix, iz, y);
+
+        // (kept a moment, for all of them: ten bots looking for their way at one place asked for the same squares over and over, and
+        // where ten carriages may be on their way each time cost ten times what the frame's room reckons, 12-26)
+        const double GoneFor = 2.0;
+        readonly Dictionary<long, (bool gone, double at)> goneOf = new Dictionary<long, (bool, double)>();
+
+        bool GoneAt(int ix, int iz, float y)
+        {
+            double now = ObstacleClock.Now;
+            long key = TileKey(ix, iz, y - Origin.y);
+            if (goneOf.TryGetValue(key, out var was) && now >= was.at && now < was.at + GoneFor) return was.gone;
+            bool gone = Gone(new Vector3(Origin.x + ix * Tile, y, Origin.z + iz * Tile), now);
+            goneOf[key] = (gone, now);
+            return gone;
+        }
 
         bool Trodden(int ix, int iz, float from, out float y)
         {
@@ -92,9 +107,11 @@ namespace ChessFight.BotPlay
             if (Vanished(feet)) return true;
             var list = AreaAt(feet + Vector3.up * Book.Stand).Threats;
             if (list.Count == 0) return false;
-            Spend(1);
-            foreach (double s in goneAt) if (!Threat(list, false, feet, t + s)) return false;
-            return true;
+            spot.Marks = 0;
+            bool gone = true;
+            foreach (double s in goneAt) if (!Threat(list, false, feet, t + s)) { gone = false; break; }
+            Spend(1 + spot.Marks / 2);                 // (a volume takes about half as long as a look)
+            return gone;
         }
 
         // Is there such a place between two that lie in a straight line over still floor?
@@ -118,11 +135,19 @@ namespace ChessFight.BotPlay
             return true;
         }
 
-        public WayHome Homewards(Vector3 hips, Func<RouteBook.Clip, float> like, List<(Vector3 at, float cost)> shun)
+        // Squares from which somebody found nothing just now: whoever stands on one of them need not look as well.
+        const double BarrenFor = 8.0;
+        readonly HashSet<long> barren = new HashSet<long>();
+        double barrenAt = double.NegativeInfinity;
+
+        // (under: only to a piece with fewer seconds left than that)
+        public WayHome Homewards(Vector3 hips, Func<RouteBook.Clip, float> like, List<(Vector3 at, float cost)> shun, float under = float.MaxValue)
         {
-            var w = new WayHome { Start = hips, Like = like, Shun = shun };
+            var w = new WayHome { Start = hips, Like = like, Shun = shun, Under = under };
             var feet = hips - Vector3.up * Book.Stand;
             long key = TileKey(feet, out _, out _);
+            double now = ObstacleClock.Now;
+            if (under > 9000f && now >= barrenAt && now < barrenAt + BarrenFor && barren.Contains(key)) { w.Done = true; return w; }
             w.Of[key] = 0;
             w.Tiles.Add(new Trod { P = feet, From = -1 });
             Push(w, 0f, 0);
@@ -158,7 +183,7 @@ namespace ChessFight.BotPlay
                     {
                         var c = Book.Clips[s.Clip];
                         float rest = (c.R.Length - 1 - s.Row) * RouteBook.Step + ToGo(c);
-                        if (rest > 9000f || Out(c)) continue;
+                        if (rest > 9000f || rest >= w.Under || Out(c)) continue;
                         float all = g + rest + w.Like(c);
                         if (all >= w.Best) continue;
                         w.Best = all;
@@ -241,6 +266,13 @@ namespace ChessFight.BotPlay
         {
             w.Done = true;
             w.Heap.Clear();
+            if (w.End < 0 && w.Under > 9000f)
+            {
+                double now = ObstacleClock.Now;
+                if (now < barrenAt || now > barrenAt + BarrenFor) barren.Clear();
+                foreach (long k in w.Of.Keys) barren.Add(k);
+                barrenAt = now;
+            }
             w.Of.Clear();
             if (w.End < 0) return;
             var up = Vector3.up * Book.Stand;
