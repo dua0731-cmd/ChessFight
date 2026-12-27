@@ -594,6 +594,7 @@ namespace ChessFight.BotPlay
         // ------------------------------------------------------------------ the eagle
 
         const float EagleLate = 14f;                  // m to the section's end from where on it is no longer worth the wait
+        const float EagleOver = 2.6f;                 // m over a pawn's hips: down to where it hovers (2.45 over the floor)
         readonly Dictionary<PawnRushSection, CourseEagleFlights> eagleFlights = new Dictionary<PawnRushSection, CourseEagleFlights>();
 
         bool EagleStep(Bot b, float clock, ref PawnInput input)
@@ -629,9 +630,12 @@ namespace ChessFight.BotPlay
             }
             if (clock < t.EagleRest || pawn.State != PawnState.Active || b.RouteLength - b.Along < EagleLate || !flights.HasEagle(me)) { t.EagleSince = -1f; return false; }
             var at = flights.EagleAt(me, out _, out _) - pawn.Hips.position;
-            bool there = flights.Arrived(me);
+            float up = at.y;
             at.y = 0f;
             float far = at.magnitude;
+            // (two side by side: their eagles keep each other half a metre off, neither is ever "over" its pawn, and the legs are
+            // in reach all the same, 12-28)
+            bool there = flights.Arrived(me) || far < .8f && up < EagleOver;
             if (!there && far > 9f) { t.EagleSince = -1f; return false; }
             // (in the middle of a leap, or where something comes over: first out of that)
             var ways = b.Smart.WayPilotOf?.Prepared;
