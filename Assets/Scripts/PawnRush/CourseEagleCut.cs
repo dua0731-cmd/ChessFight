@@ -11,11 +11,14 @@ namespace ChessFight.PawnRush
     // each time the whole mesh read out of Unity, gone through and made again. Now the mesh is read once, its holes are
     // cut out of that copy on another thread, those that have come meanwhile together, and the frame only hands over what
     // is ready. The cut itself is the same one, in the same order, to the last digit: what is seen is what was seen.
+    // R1152 (12-27, the bots' test matches): but for a triangle that has nothing in the hole, or no more than a hair (Clip).
     sealed class CourseEagleCut
     {
         /// <summary>How long a mesh's copy is kept for its next hole (s), and how many buffers are kept for the next mesh.</summary>
         const float KeepFor = 3f;
         const int KeepBuffers = 3;
+        /// <summary>What a hole takes of a triangle it does not take whole is this wide at least (m), or stays.</summary>
+        const float Hair = .03f;
         const MeshUpdateFlags Quiet = MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontValidateIndices;
 
         static readonly Stack<Work> spare = new Stack<Work>();
@@ -58,7 +61,7 @@ namespace ChessFight.PawnRush
                 read = mesh;
             }
             work.holes.Clear();
-            var to = renderer.transform.localToWorldMatrix;
+            var to = work.toWorld = renderer.transform.localToWorldMatrix;
             foreach (var planes in waiting) work.holes.Add(Local(to, planes));
             waiting.Clear();
             task = Task.Run(work.Cut);
@@ -171,12 +174,13 @@ namespace ChessFight.PawnRush
             bool hasN, hasT, hasUv, hasUv2, hasC, fresh;
 
             public readonly List<Vector4[]> holes = new List<Vector4[]>();
+            public Matrix4x4 toWorld;
             /// <summary>How many of the holes took something.</summary>
             public int took;
 
             Shape shape = new Shape(), next = new Shape();
             int[] codes = Array.Empty<int>(), kept = Array.Empty<int>();
-            readonly List<V> poly = new List<V>(12), inside = new List<V>(12), outside = new List<V>(12);
+            readonly List<V> poly = new List<V>(12), inside = new List<V>(12), outside = new List<V>(12), pieces = new List<V>(96);
             // to be handed over
             float[] points = Array.Empty<float>();
             ushort[] small = Array.Empty<ushort>();
@@ -265,7 +269,10 @@ namespace ChessFight.PawnRush
 
             // From `s` into `o`: what lies inside all the planes taken out of each triangle; false if nothing was. (PC check
             // 18: the library's typewriter, 6 holes in one frame, 962 ms) each point's planes it is outside of found once; a
-            // triangle outside one plane wholly keeps its points.
+            // triangle outside one plane wholly keeps its points. (R1152) So does one that only goes past the hole's corner, or
+            // has no more than a hair in it: cut up along the planes all the same, its pieces were cut up by the next hole's
+            // again, a step further on - 32 triangles were 3.7 million after 21 holes, and eight eagles out of one spot (160
+            // holes in 3 s) took 8 GB.
             bool Clip(Shape s, Shape o, Vector4[] local)
             {
                 int planes = local.Length, n = s.count;
@@ -287,6 +294,7 @@ namespace ChessFight.PawnRush
                 }
                 if (!changed) return false;
 
+                changed = false;
                 Array.Clear(kept, 0, n);   // a point's place in the new mesh + 1 (0: not yet)
                 o.count = 0;
                 o.Subs(s.lengths.Count);
@@ -303,6 +311,7 @@ namespace ChessFight.PawnRush
                             continue;
                         }
                         poly.Clear();
+                        pieces.Clear();
                         poly.Add(Vert(s, ia)); poly.Add(Vert(s, ib)); poly.Add(Vert(s, ic));
                         // each plane in turn: what is outside it kept, what is inside goes on to the next; inside all is the hole
                         for (int fc = 0; fc < planes && poly.Count >= 3; fc++)
@@ -323,15 +332,52 @@ namespace ChessFight.PawnRush
                             }
                             for (int i = 1; i + 1 < outside.Count; i++)
                             {
-                                New(o, sm, outside[0]); New(o, sm, outside[i]); New(o, sm, outside[i + 1]);
+                                pieces.Add(outside[0]); pieces.Add(outside[i]); pieces.Add(outside[i + 1]);
                             }
                             poly.Clear();
                             poly.AddRange(inside);
                         }
+                        bool stays = poly.Count < 3;   // (nothing of it in the hole)
+                        if (!stays && pieces.Count > 0)
+                        {
+                            float gone = Size(poly, out float wide);
+                            if (wide < Hair)
+                            {
+                                // whole or not at all, by where the more of it is
+                                pieces.Clear();
+                                poly.Clear();
+                                poly.Add(Vert(s, ia)); poly.Add(Vert(s, ib)); poly.Add(Vert(s, ic));
+                                stays = gone < .5f * Size(poly, out _);
+                            }
+                        }
+                        if (stays)
+                        {
+                            Keep(s, o, sm, ia); Keep(s, o, sm, ib); Keep(s, o, sm, ic);
+                            continue;
+                        }
+                        changed = true;
+                        foreach (var v in pieces) New(o, sm, v);
                     }
                 }
+                if (!changed) return false;
                 if (hasN) for (int i = 0; i < o.count; i++) o.n[i] = o.n[i].normalized;
                 return true;
+            }
+
+            // Its size in the world (m2) and how wide it is there (m: twice the size over its longest side or diagonal).
+            float Size(List<V> of, out float wide)
+            {
+                Vector3 sum = Vector3.zero;
+                float far = 0f;
+                for (int i = 1; i < of.Count; i++)
+                {
+                    Vector3 a = toWorld.MultiplyVector(of[i].p - of[0].p);
+                    if (i + 1 < of.Count) sum += Vector3.Cross(a, toWorld.MultiplyVector(of[i + 1].p - of[0].p));
+                    for (int k = 0; k < i; k++) far = Mathf.Max(far, toWorld.MultiplyVector(of[i].p - of[k].p).sqrMagnitude);
+                }
+                float twice = sum.magnitude;
+                wide = far > 0f ? twice / Mathf.Sqrt(far) : 0f;
+                return twice * .5f;
             }
 
             static float Out(in Vector4 k, in Vector3 x) => k.x * x.x + k.y * x.y + k.z * x.z + k.w;   // >= 0: outside

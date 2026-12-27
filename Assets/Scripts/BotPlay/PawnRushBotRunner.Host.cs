@@ -402,7 +402,7 @@ namespace ChessFight.BotPlay
                 led |= VaultBridgeStep(b, clock, ref input);
                 led |= VaultClimbStep(b, clock, ref input);
                 led |= VaultScalesStep(b, clock, ref input);
-                led |= PadStep(b, clock, ref input) || MiniGameStep(b, clock, ref input);   // (a promotion pad first: .Pads.cs)
+                led |= RoomSteps(b, clock, ref input);   // (the throne, a promotion pad, the team's game and the others in its room: .Brawl.cs)
                 if (led) b.Smart?.Led();
             }
             t = cost.Lap(CRooms, t);
