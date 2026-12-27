@@ -1183,7 +1183,7 @@ namespace ChessFight.RagdollLab
         void BadgeStyles()
         {
             if (badgeStyle != null) return;
-            var disp = ChessFight.Game.RuntimePanels.DisplayFont;
+            var disp = ChessFight.Game.RuntimePanels.DisplayFace;
             if (disp == null) disp = ChessFight.Game.RuntimePanels.KoreanFont;
             if (disp == null) disp = font;
             badgeStyle = new GUIStyle { font = disp, fontSize = 40, alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };

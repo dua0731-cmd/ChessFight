@@ -109,7 +109,7 @@ namespace ChessFight.Game
 
                 Title = Words(this, FoundTitle, Ink);
                 Title.style.position = Position.Absolute;
-                Title.style.unityFontStyleAndWeight = FontStyle.BoldAndItalic;
+                RuntimePanels.Display(Title);
                 Title.style.unityTextAlign = TextAnchor.UpperLeft;
                 Lay();
             }

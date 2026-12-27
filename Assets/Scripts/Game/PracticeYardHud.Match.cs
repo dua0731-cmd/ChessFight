@@ -42,6 +42,7 @@ namespace ChessFight.Game
             all.StretchToParentSize();
             all.pickingMode = PickingMode.Ignore;
             all.style.unityFont = RuntimePanels.BodyFont;
+            RuntimePanels.MarkFace(all);
 
             matchShade = new VisualElement { pickingMode = PickingMode.Ignore };
             LobbyArt.Fill(matchShade);
