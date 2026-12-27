@@ -29,7 +29,7 @@ namespace ChessFight.BotPlay
             foreach (var m in eyes.Movers)
             {
                 if (m.Section != Section || m.Dead || !m.HasSwept || m.Shapes.Length == 0 || !m.Swept.Intersects(box)) continue;
-                if (m.Obs is ChessFight.PawnRush.BeamBoard || m.Type == "PushGate" || roundTops.Contains(m) || Rolls(m)) continue;   // (as in Ready)
+                if (m.Obs is ChessFight.PawnRush.BeamBoard || LetsBy(m) || roundTops.Contains(m) || Rolls(m)) continue;   // (as in Ready)
                 a.Near.Add(m);
             }
             foreach (var d in dangers) if (d.RouteBox.Intersects(box)) a.Threats.Add(d);

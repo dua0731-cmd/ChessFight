@@ -344,8 +344,10 @@ namespace ChessFight.BotPlay
             }
             if (k == null || k.Way != w)
             {
-                // (a new one only up on the game's own floor: from the entry band the way up is the station's ramp)
-                if (at.z < .3f || at.y < -.4f || at.y > 1.6f) return false;
+                // (a new one only up on the game's own floor: from the entry band the way up is the station's ramp. From the
+                // ramp's very end on, where MgRamp leaves it: one that came to a stand between the two waited there for the rest
+                // of its team's game - 18 s in the match of 12-26, 190 s in a test)
+                if (at.z < -.24f || at.y < -.4f || at.y > 1.6f) return false;
                 k = b.Knight = new KnightRun { Way = w, Lane = KnightLaneFor(b, w, at), Since = clock };
                 KnightPlan(k, -1);
                 log.Line("knight_start", clock).S("bot", b.Name).I("team", b.Team).I("lane", k.Lane).S("road", string.Join(" ", w.Lanes[k.Lane]))

@@ -430,7 +430,7 @@ namespace ChessFight.BotPlay
                 // (floor side by side: when one of them strikes, and how far, is known exactly, WayBlink. As a mover as fast as its
                 // lift it met whoever ran up to its edge, at every moment)
                 if (m.Obs is BeamBoard) continue;
-                if (m.Type == "PushGate") continue;                              // (pushed open: RoutePilot.Gates.cs)
+                if (LetsBy(m)) continue;                                           // (pushed open: RoutePilot.Gates.cs; or opens by itself)
                 if (roundTops.Contains(m)) continue;                               // (it is where it was for the record, however it turns)
                 if (Rolls(m)) continue;
                 // (near one of its looks, not only its box; a piece on a part: the box will do)

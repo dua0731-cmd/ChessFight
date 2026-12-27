@@ -80,7 +80,7 @@ namespace ChessFight.BotPlay
         Moving Sees(SmartBot x)
         {
             var m = new Moving { P = x.Pawn.Hips.position, V = x.Pawn.Hips.linearVelocity, Air = !x.Pawn.Grounded, Floor = -999f, Lead = x.Pawn.Grounded ? P.G(Gene.Lead) : 1f };
-            if (m.Air && Ways.Course.Under(m.P + Flat(m.V) * .3f, out var on)) m.Floor = on.y;
+            if (m.Air && FloorAt(m.P + Flat(m.V) * .3f, out var on)) m.Floor = on.y;
             return m;
         }
 
@@ -95,7 +95,7 @@ namespace ChessFight.BotPlay
             var v = pawn.Hips.linearVelocity;
             float stands = me.y, arms = ArmsOut * P.G(Gene.Arms), least = HitFast * P.G(Gene.HitFast);
             bool air = !pawn.Grounded;
-            if (air) { if (!Ways.Course.Under(me, out var on)) return false; stands = on.y; }
+            if (air) { if (!FloorAt(me, out var on)) return false; stands = on.y; }
             for (float t = lag + .06f; t < lag + 1f; t += .04f)
             {
                 var q = him.At(t) - me;
@@ -158,8 +158,9 @@ namespace ChessFight.BotPlay
             if (wants.TryGetValue(x, out var w) && T < w.Till) return w;
             float like = Malice * Mathf.Clamp(MindSocial, .4f, 1.5f), go = (.04f + .34f * like) * P.G(Gene.Go);
             if (wsRevOn == x || wsFeudOn == x || MindVictim == x && T < MindVictimUntil) go += .5f;
+            if (Roomy) go *= ring.Keen;
             go += .25f * Mathf.Min(1.5f, WsGrudge(x)) * Mathf.Clamp01(P.Revenge + .3f);
-            if (x.Pawn.HoldingPawn(out _)) go += .35f;
+            if (x.Pawn != null && x.Pawn.HoldingPawn(out _)) go += .35f;
             if (WsSpent(x) || Enough(x)) go = 0f;
             else if (world.Floors(x, T, 20.0) == 2) go *= .4f;
             w = new Wish { Go = rng.NextDouble() < go, Bold = rng.NextDouble() < (.2f + .75f * like) * P.G(Gene.Bold) };
@@ -292,8 +293,8 @@ namespace ChessFight.BotPlay
                 }
                 if (chance < sure) return false;
             }
-            if (ChessForbids(pawn, way)) return false;
-            if (!Ways.Course.Lane(pawn.Hips.position, way, whole + .3f, T, 5.3f, .35f, .35f) || !Alone(pawn.Hips.position, way, when * 6f, x)) { PounceLane++; return false; }
+            if (!Roomy && ChessForbids(pawn, way)) return false;
+            if (!(Roomy ? RoomLane(pawn.Hips.position, way, Mathf.Min(whole, when * 5f + .8f)) : Ways.Course.Lane(pawn.Hips.position, way, whole + .3f, T, 5.3f, .35f, .35f)) || !Alone(pawn.Hips.position, way, when * 6f, x)) { PounceLane++; return false; }
             return true;
         }
 
@@ -511,9 +512,9 @@ namespace ChessFight.BotPlay
 
         bool Evade(RagdollPawn pawn, ref PawnInput input)
         {
-            if (NoPounce || Ways == null) return false;
+            if (NoPounce || !Grounds) return false;
             if (T < evadeTill) { Intent = "다이빙 피하기"; input.move = input.aim = evadeWay; input.sprint = true; return true; }
-            if (evadeTill > 0) { evadeTill = -1; wayPilot.Rejoin(T, "evade"); }
+            if (evadeTill > 0) { evadeTill = -1; wayPilot?.Rejoin(T, "evade"); }
             var me = pawn.Hips.position;
             var v = Flat(pawn.Hips.linearVelocity);
             if (evadeAt < 0)
@@ -542,9 +543,9 @@ namespace ChessFight.BotPlay
             evadeAt = -1;
             var x = evadeFrom;
             if (x == null || x.Pawn == null || x.Pawn.Hips == null) return false;
-            if (!x.Pawn.Diving || !pawn.Grounded || Ways.Tied(T) != 0)
+            if (!x.Pawn.Diving || !pawn.Grounded || TiedNow != 0)
             {
-                world.Line("way_noevade")?.S("bot", Name).S("on", x.Name).S("why", !x.Pawn.Diving ? "over" : !pawn.Grounded ? "air" : "tied" + Ways.Tied(T)).F("d", WsDist(x), "0.##").End();
+                world.Line("way_noevade")?.S("bot", Name).S("on", x.Name).S("why", !x.Pawn.Diving ? "over" : !pawn.Grounded ? "air" : "tied" + TiedNow).F("d", WsDist(x), "0.##").End();
                 return false;
             }
             Evades++;
@@ -555,8 +556,8 @@ namespace ChessFight.BotPlay
             var come = Flat(x.Pawn.Hips.linearVelocity).normalized;
             var side = Vector3.Cross(Vector3.up, come);
             if (Vector3.Dot(me - x.Pawn.Hips.position, side) < 0f) side = -side;
-            Ways.Track(pawn, T);
-            if (!Ways.ShortClear(me, side, 1.3f, T, .5)) { world.Line("way_noevade")?.S("bot", Name).S("on", x.Name).S("why", "no_room").End(); return false; }
+            if (!Roomy) Ways.Track(pawn, T);
+            if (Roomy ? !RoomLane(me, side, 1.3f) : !Ways.ShortClear(me, side, 1.3f, T, .5)) { world.Line("way_noevade")?.S("bot", Name).S("on", x.Name).S("why", "no_room").End(); return false; }
             world.Line("way_evade")?.S("bot", Name).S("on", x.Name).S("how", "side").F("up", x.Pawn.Hips.position.y - me.y, "0.##").F("d", WsDist(x), "0.##").End();
             evadeWay = side;
             evadeTill = T + .3;
@@ -570,7 +571,7 @@ namespace ChessFight.BotPlay
         // (for the bench: what it is about - PawnRushBotRunner.Turns.cs)
         public string About => wsAct != WsAct.None ? wsAct + " " + wsWhy : T < evadeTill ? "Evade" : wsToyOn != null ? "Toy" : Intent;
 
-        public bool Acting => Ways != null && Pawn != null && (wsAct == WsAct.Pounce || wsAct == WsAct.Hold || wsAct == WsAct.Lurk || wsAct == WsAct.Chase && wsOver || T < evadeTill || T < backTill || T - divedAt < .3);
+        public bool Acting => !Roomy && Ways != null && Pawn != null && (wsAct == WsAct.Pounce || wsAct == WsAct.Hold || wsAct == WsAct.Lurk || wsAct == WsAct.Chase && wsOver || T < evadeTill || T < backTill || T - divedAt < .3);
 
         // Somebody else has its body for this frame (the vault's coins and scales, a promotion pad): on from wherever that leaves it.
         public void Led() => Ways?.Led(T);
@@ -604,21 +605,24 @@ namespace ChessFight.BotPlay
             if (tauntTill > 0)
             {
                 bool near = Others(pawn, 2.2f);
-                if (T < tauntTill && !near && pawn.Grounded && Ways != null)
+                if (T < tauntTill && !near && pawn.Grounded && Grounds)
                 {
                     Intent = "놀리기(감정표현)";
                     if (!tauntSent && pawn.HorizontalSpeed < .35f) { input.emote = 2; tauntSent = true; tauntTill = T + 1.5; Taunts++; world.TauntsLeft--; world.Line("way_taunt")?.S("bot", Name).End(); }
                     return true;
                 }
                 tauntTill = -1;
-                wayPilot.Rejoin(T, "taunt");
+                wayPilot?.Rejoin(T, "taunt");
                 return false;
             }
-            if (NoPounce || Ways == null || LandedAt < 0 || LandedAt == tauntFor || T - LandedAt < .15 || !pawn.Grounded) return false;
+            if (NoPounce || !Grounds || LandedAt < 0 || LandedAt == tauntFor || T - LandedAt < .15 || !pawn.Grounded) return false;
             tauntFor = LandedAt;
-            if (T - LandedAt > 2.0 || tauntsLeft <= 0 || world.TauntsLeft <= 0 || Ways.Tied(T) != 0 || rng.NextDouble() > .05 + .4 * Malice || Others(pawn, 3f)) return false;
-            Ways.Track(pawn, T);
-            if (!Ways.AtEase(T, true)) return false;
+            if (T - LandedAt > 2.0 || tauntsLeft <= 0 || world.TauntsLeft <= 0 || TiedNow != 0 || rng.NextDouble() > .05 + .4 * Malice || Others(pawn, 3f)) return false;
+            if (!Roomy)
+            {
+                Ways.Track(pawn, T);
+                if (!Ways.AtEase(T, true)) return false;
+            }
             tauntsLeft--;
             tauntSent = false;
             tauntTill = T + 1.2;
@@ -633,7 +637,7 @@ namespace ChessFight.BotPlay
             return false;
         }
 
-        bool EdgeRoom(RagdollPawn pawn) => Ways.Course.BrinkAt(pawn.Hips.position + Flat(pawn.Hips.linearVelocity) * .7f).At > 1f;
+        bool EdgeRoom(RagdollPawn pawn) => Roomy || Ways.Course.BrinkAt(pawn.Hips.position + Flat(pawn.Hips.linearVelocity) * .7f).At > 1f;
 
         void PreySummary(BotPlayLog line)
         {

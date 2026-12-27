@@ -77,6 +77,8 @@ namespace ChessFight.BotPlay
             public VaultBridgeRun Bridge;   // 왕실 금고실's bridge of turning coins and dial hammers (PawnRushBotRunner.VaultBridge.cs)
             public VaultClimbRun Climb;   // 왕실 금고실's climb face (PawnRushBotRunner.VaultClimb.cs)
             public VaultScaleRun Scale;   // 왕실 금고실's great scales (PawnRushBotRunner.VaultScales.cs)
+            public RoomTurn Room;                 // a team's room, the throne, the eagle (PawnRushBotRunner.Brawl.cs)
+            public bool Brawls;                   // it is among the others there: its skills are for them, busy or not (.Skills.cs)
             public MissionStation DepartedFrom;   // -botDepart: the station it last left (PawnRushBotRunner.Depart.cs)
             public bool PartialRoute;             // -botWayPartial: at or over its section's way's break, by the route's rules
             // The last place the bot stood on the course (every PlaceEvery s while not ragdolled): a fall into a kill
@@ -706,7 +708,7 @@ namespace ChessFight.BotPlay
                 if (free) VaultBridgeStep(b, clock, ref input);   // (the vault's bridge: the hammers' clear windows, calm coins)
                 if (free) VaultClimbStep(b, clock, ref input);   // (the vault's climb face: Grab, on the file's green)
                 if (free) VaultScalesStep(b, clock, ref input);   // (the vault's great scales: a jump and a dive a hop)
-                if (free && !PadStep(b, clock, ref input)) MiniGameStep(b, clock, ref input);   // (a promotion pad first, -botPads: .Pads.cs; then the team's mini-game)
+                if (free) RoomSteps(b, clock, ref input);   // (the throne, a promotion pad, the team's mini-game and the others in its room: .Brawl.cs)
                 if (RlBody != null && !b.IsSeat) input = RlBody.Body(b.Index, b.Pawn, input, clock, dt);
                 if (!b.IsSeat) MindStep(b, clock, dt, ref input);   // (bots as people, -botMind: .Mind.cs)
                 if (!b.IsSeat) HumanTouch(b, clock, dt, ref input);   // (the look of a person: .Human.cs)
