@@ -18,6 +18,9 @@ namespace ChessFight.Network
         public bool Self, Host;
         // R1109 (Sword Fight on this scene): the falls this player caused and took.
         public int Knockouts, Falls;
+        // R1214: counts toward a team's goal. A bot does not in a room whose race waits for the people (PawnRushRules.Finish):
+        // it is on the board at its place, and neither won the race nor scored.
+        public bool Counted = true;
 
         public bool Finished => FinishSeconds >= 0;
     }
@@ -68,7 +71,7 @@ namespace ChessFight.Network
         // More than half the team: 2 of 2, 2 of 3, 3 of 4, 3 of 5, 4 of 6 (as the loading screen says).
         public static int MajorityOf(int teamSize) => Math.Max(1, teamSize) / 2 + 1;
 
-        public int FinishedCount(int team) => Players.Count(p => p.Team == team && p.Finished);
+        public int FinishedCount(int team) => Players.Count(p => p.Team == team && p.Finished && p.Counted);
 
         // Toward the team goal: never more than Needed.
         public int GoalCount(int team) => Sword ? Score[team == 1 ? 1 : 0] : Math.Min(Needed, FinishedCount(team));
@@ -79,14 +82,15 @@ namespace ChessFight.Network
             var order = Players.Where(p => p.Finished)
                                .OrderBy(p => p.FinishSeconds).ThenBy(p => p.Team).ThenBy(p => p.Name, StringComparer.Ordinal)
                                .ToList();
-            var teamPlace = new int[2];
+            int[] teamPlace = new int[2], counted = new int[2];
             var lines = new List<FinishLine>(order.Count);
             for (int i = 0; i < order.Count; i++)
             {
                 var player = order[i];
-                int place = ++teamPlace[player.Team == 1 ? 1 : 0];
-                bool counts = player.Team == WinningTeam && place <= Needed;
-                lines.Add(new FinishLine(player, i + 1, place, counts, counts && place == Needed));
+                int side = player.Team == 1 ? 1 : 0, place = ++teamPlace[side];
+                if (player.Counted) counted[side]++;
+                bool counts = player.Counted && player.Team == WinningTeam && counted[side] <= Needed;
+                lines.Add(new FinishLine(player, i + 1, place, counts, counts && counted[side] == Needed));
             }
             return lines;
         }

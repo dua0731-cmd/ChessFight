@@ -261,7 +261,7 @@ namespace ChessFight.Game
             names.Add(whose);
             on.Add(names);
 
-            var fin = order.Where(o => o.Player.Team == team).Take(need).ToList();
+            var fin = order.Where(o => o.Player.Team == team && o.Player.Counted).Take(need).ToList();
             // R1109: Sword Fight's slots also hold the side's players who caused no fall, after the ones who did.
             if (sword)
                 foreach (var p in result.NotFinished(team))

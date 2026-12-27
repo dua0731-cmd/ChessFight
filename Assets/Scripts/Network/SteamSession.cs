@@ -473,7 +473,12 @@ namespace ChessFight.Network
         // v119 on main (R1209, 2026-12-27), not the same: the carriage yard's start gate opens and its carriages set off on the match's start, not 3 s
         //      after it (nothing on the wire changes; each PC works the gate out by itself): a v118 PC would see it shut while
         //      the host's pawns run through.
-        public const string Protocol = "chessfight.dua0731.network.v121";
+        // v122 (R1214, 2026-12-28; v120 and v121 are develop's): the manager of a room a player made changes its mode and size
+        //      while it waits (room data "mode", "size"; asks "mode", "size"). An older PC keeps the entrance screen of the
+        //      mode it came in with, and an older host answers neither ask.
+        // v123 (2026-12-28, the build branch claude/project-thread-kg8dds only): main's v119, develop's v121 and the room's v122
+        //      joined, with the course veil (R1217), the emote wheel (R1220) and the bots' hitches (R1216). Nothing else changed.
+        public const string Protocol = "chessfight.dua0731.network.v123";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
         public const uint DevAppId = 480;
@@ -536,7 +541,8 @@ namespace ChessFight.Network
         public bool CanClearRoomBots => ManagesRoom && TestBots(0) + TestBots(1) > 0;
         // The manager's "게임 시작". On the host the room's own books decide (HostCanStart); a manager elsewhere reads
         // the same from what the room shows everyone (SeesRoomReady).
-        public bool CanStartGame => IsManager && (IsHost ? HostCanStart : SeesRoomReady);
+        // R1214: not while the room is still to take the mode or the size this manager just picked (SendAsk drops an ask done).
+        public bool CanStartGame => IsManager && !asks.Exists(a => a.Op == "mode" || a.Op == "size") && (IsHost ? HostCanStart : SeesRoomReady);
         // R644: the waiting room's owner is a PC that has gone silent and Steam has not taken it out of the room yet:
         // the next PC already hosts, but nothing can be written to the room (no start, no new seats) until Steam does.
         // The entrance screen says so; a start asked meanwhile still happens if the room comes in time (R503 [4]).
@@ -684,6 +690,72 @@ namespace ChessFight.Network
         {
             if (!RunsRoom || !privateRoom || Started) return;
             SetChanged("rules", PawnRushRules.Decode(packed).Encode().ToString(CultureInfo.InvariantCulture));
+        }
+        // R1214 (dy 2026-12-27 and 12-28: the mode, and the players a side, changed in the room that is there instead of making
+        // another and handing its number round again): the room's "mode" and "size", the manager's to change before the start
+        // (asks "mode" with GameModes.RoomModes' place, "size"). Every PC reads both live from the room. Everybody stays in
+        // it: a smaller size sends bots away first, then people to the other side or a spectator's seat
+        // (TeamReservations.Resize). A mode keeps the size; the course and rules are kept for when 폰 러쉬 is back.
+        public bool CanSetRoomMode => CanSetRules && ManagesRoom;
+        public void SetRoomMode(string key)
+        {
+            int at = Array.FindIndex(GameModes.RoomModes, m => m.Key == key);
+            if (!CanSetRoomMode || at < 0 || GameModes.Find(key) == null || MatchMode?.Key == key) return;
+            if (IsHost) SetRoomModeNow(at); else Ask("mode", 0, at);
+        }
+        void SetRoomModeNow(int at)
+        {
+            if (!RunsRoom || !privateRoom || Started || at < 0 || at >= GameModes.RoomModes.Length) return;
+            string key = GameModes.RoomModes[at].Key, before = MatchMode?.Key;
+            if (GameModes.Find(key) == null || key == before) return;
+            // A bot's type is a number that means another type in the other game; its level means the same.
+            if (GameModes.Sword(key) != GameModes.Sword(before)) SetChanged("botpicks", BotSeatPicks.With(RoomBotPicks, BotSeatPicks.AllSeats, false, BotSeatPicks.Random));
+            Set(Match, "mode", key);
+            SetChanged("funTest", GameModes.PawnRushFunMode(key) ? "1" : "0");
+            Diagnose($"방 모드 바뀜: {before} → {key}");
+        }
+        public bool CanSetRoomSize(int size)
+        {
+            if (!CanSetRules || !ManagesRoom || !MatchFormat.Allowed(size, false) || size == RoomSize) return false;
+            if (size > RoomSize) return true;
+            // Nobody is moved while someone is still on the way to a seat: their party's request names the seats it was given.
+            if (SeatingJoiners > 0 || !SeatsSettled) return false;
+            return Roster.Keys.Count(id => !BotIdentity.IsBot(id)) <= 2 * size + SeatsFree(SpectatorSeat);
+        }
+        bool SeatsSettled => HoldsBooks ? reservations.Groups.All(g => g.Committed) : Roster.Count == TeamCount(0) + TeamCount(1);
+        public void SetRoomSize(int size)
+        {
+            if (!CanSetRoomSize(size)) return;
+            if (IsHost) SetRoomSizeNow(size); else Ask("size", 0, size);
+        }
+        void SetRoomSizeNow(int size)
+        {
+            if (!RunsRoom || !privateRoom || Started || !MatchFormat.Allowed(size, false) || size == reservations.Size) return;
+            if (size < reservations.Size && (SeatingJoiners > 0 || !SeatsSettled)) return;
+            int before = reservations.Size;
+            if (!reservations.Resize(size, SpectatorSeats - spectators.Count, Manager, out var watching)) return;
+            spectators.AddRange(watching);
+            Set(Match, "size", MatchFormat.Format(size));
+            PublishRoster();
+            PublishSpectators();
+            PublishReservations(false);
+            Diagnose($"방 인원 바뀜: {before} 대 {before} → {size} 대 {size}, 관전석으로 {watching.Count}명");
+        }
+        // What the room was when this PC last looked, so that a change says so for a few seconds on everyone's screen.
+        ulong shownRoom;
+        string shownMode = "";
+        int shownSize;
+        void NoteRoomChange()
+        {
+            if (!privateRoom || Started || Match == 0 || Data(Match, "mode") == "") return;
+            string mode = MatchMode.Key;
+            int size = RoomSize;
+            if (shownRoom == Match && (mode != shownMode || size != shownSize))
+            {
+                Note = mode != shownMode ? Loc.F("게임 모드 변경: {0}", Loc.T(MatchMode.Name)) : Loc.F("인원 변경: {0} 대 {0}", size);
+                noteUntil = Time.realtimeSinceStartup + 6;
+            }
+            shownRoom = Match; shownMode = mode; shownSize = size;
         }
         public int SeatOf(ulong id) => Roster.TryGetValue(id, out var p) ? (p.Team == 0 ? 0 : 1) : IsSpectator(id) ? SpectatorSeat : -1;
         public int SeatsFree(int seat) => seat == SpectatorSeat ? SpectatorSeats - Spectators.Count
@@ -2602,6 +2674,7 @@ namespace ChessFight.Network
             listedAt = now;
             var present = PresentNow();
             FollowManager(present);
+            NoteRoomChange();
             PublishFitness(now);
             if (live && !FollowHost(present, now)) return;
             // R1048: back on the room's screen before the room is open again - it waits there, and the room's host opens it.
@@ -4006,7 +4079,7 @@ namespace ChessFight.Network
             // The same thing asked again while it is on its way (a second click) only keeps it going; a bot more is
             // one more each time.
             // R694: a seat asked for again replaces the one on its way.
-            if (op == "seat" || op == "move" || op == "rules" || op == "course" || op == "bottype" || op == "botlevel") asks.RemoveAll(a => a.Op == op && a.Target == target);
+            if (op == "seat" || op == "move" || op == "rules" || op == "course" || op == "mode" || op == "size" || op == "bottype" || op == "botlevel") asks.RemoveAll(a => a.Op == op && a.Target == target);
             bool once = op == "start" || op == "give" || op == "kick" || op == "fill" || op == "clearbots";
             var same = once ? asks.Find(a => a.Op == op && a.Target == target) : null;
             if (same != null) { same.Until = until; return; }
@@ -4020,6 +4093,7 @@ namespace ChessFight.Network
             // R694: a player's own seat is anyone's to ask; the rest is the manager's.
             if (!IsManager) asks.RemoveAll(a => a.Op != "seat");
             if (asks.Count == 0) return;
+            asks.RemoveAll(a => (a.Op == "mode" && MatchMode?.Key == GameModes.RoomModes[a.Team].Key) || (a.Op == "size" && RoomSize == a.Team));
             asks.RemoveAll(a => now > a.Until || (a.Op == "start" && !CanStartGame));
             foreach (var ask in asks)
             {
@@ -4050,6 +4124,8 @@ namespace ChessFight.Network
                 case "kick": KickNow(request.target); break;
                 case "rules": SetRulesNow(request.team); break;
                 case "course": SetCourseNow(request.team); break;
+                case "mode": SetRoomModeNow(request.team); break;
+                case "size": SetRoomSizeNow(request.team); break;
                 case "bottype": SetBotPickNow((int)Math.Min(request.target, (ulong)int.MaxValue), false, request.team); break;
                 case "botlevel": SetBotPickNow((int)Math.Min(request.target, (ulong)int.MaxValue), true, request.team); break;
                 case "seat": SeatNow(sender, request.team); break;

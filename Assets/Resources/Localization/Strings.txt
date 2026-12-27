@@ -601,6 +601,11 @@ F는 기물 스킬(F로 조준, 한 번 더 F로 발동, 클릭은 취소), E는
 한꺼번에 바꾸기	Change all at once	一次全部更改	Сменить всех сразу
 봇이 없습니다	No bots in the room	房间里没有机器人	В комнате нет ботов
 방 번호	Room code	房间号	Код комнаты
+모드와 인원	Mode & size	模式与人数	Режим и состав
+팀 인원	Players per team	每队人数	Игроков в команде
+인원을 줄이면 봇이 먼저 빠집니다. 남는 사람은 상대 팀 빈자리나 관전석으로 옮겨집니다.	With a smaller size, bots leave first. Extra players move to a free seat on the other team or to the spectators.	减少人数时先移除机器人，多出的玩家会移到对方空位或观战席。	При уменьшении сначала уходят боты. Лишние игроки переходят на свободное место соперника или к зрителям.
+게임 모드 변경: {0}	Game mode changed: {0}	游戏模式已更改：{0}	Режим изменён: {0}
+인원 변경: {0} 대 {0}	Size changed: {0} vs {0}	人数已更改：{0} 对 {0}	Состав изменён: {0} на {0}
 방 설정	Room settings	房间设置	Настройки комнаты
 낙오자 구제	Catch-up help	落后者援助	Помощь отстающим
 미니게임을 깬 뒤	After a mini-game	完成小游戏后	После мини-игры
@@ -609,6 +614,9 @@ F는 기물 스킬(F로 조준, 한 번 더 F로 발동, 클릭은 취소), E는
 바로 통과	Straight through	直接通过	Сразу дальше
 모여서 발판	Gather on pad	集合踏板	Сбор на плите
 상대 문 20초 뒤	Rival gate +20s	对方门 20 秒后	Ворота соперника +20 с
+경기 끝나는 조건	The race ends when	比赛结束条件	Гонку завершает большинство
+봇 포함 과반 도착	Most arrive, bots too	含机器人过半到达	Считая ботов
+사람 과반 도착	Most people arrive	真人过半到达	Только люди
 왕관 발판	Crown pad	王冠踏板	Коронная плита
 엔딩 맵	Ending map	结局地图	Карта концовки
 무작위	Random	随机	Случайно
