@@ -434,6 +434,7 @@ namespace ChessFight.RagdollLab
             pawn.Team = spawner.Team >= 0 ? spawner.Team : Teams.White;
             pawn.IsSelf = false;
             MatchNameplate.Attach(pawn);
+            SpeakingPiece.Attach(pawn, id);
             driver.Teleport(at, facing);
             if (!Authority) pawn.SetNetworkPuppet(true);
             var r = new Runner { Id = id, Pawn = pawn, Driver = driver, Seat = course.AddSeat(id, pawn, at, facing) };

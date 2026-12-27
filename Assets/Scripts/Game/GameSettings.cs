@@ -59,6 +59,14 @@ namespace ChessFight.Game
             Saved();
         }
 
+        // What the game learned by itself: nothing on the screen changes with it, so nobody is told (Unity writes it when the
+        // game ends).
+        static void Keep(string id, float v)
+        {
+            cache[id] = v;
+            PlayerPrefs.SetFloat(Prefix + id, v);
+        }
+
         public static void SetInt(string id, int v) => SetFloat(id, v);
         public static void SetBool(string id, bool v) => SetFloat(id, v ? 1 : 0);
 
@@ -125,6 +133,21 @@ namespace ChessFight.Game
         public static bool PushToTalk => Int("vcmode", 0) == 0;
         public static float VoiceThreshold => Mathf.Clamp01(Float("vcthresh", .35f));
         public static float MicGain => Mathf.Clamp(Float("micgain", 1f), 0f, 2f);
+        // R1193: a quiet or a loud microphone is brought to the loudness everybody has (MicLevel); how loud this player usually
+        // comes out of it, in dB, as it was learned the last time (0: not yet).
+        public static bool MicAuto => Bool("micauto", true);
+        public static float MicUsual { get => Float("micusual", 0f); set => Keep("micusual", value); }
+        // R1193: talking with the whole match - the others hear my piece, not me -, which voice the pieces have on this PC,
+        // whether my own side comes out of their pieces too, the speech bubbles, and what "들어 보기" plays my voice as.
+        public static bool VoiceAll => Bool("vcall", true);
+        public static PieceVoiceKind PieceVoice => Int("vcpiece", 0) == 1 ? PieceVoiceKind.Taps : PieceVoiceKind.Feel;
+        public static bool MatesAsPieces => Bool("vcmates", false);
+        // How far the pieces are heard: 0 the near ones only, 1 softer from far off, 2 all alike (VoicePlayback).
+        public static int PieceReach => Mathf.Clamp(Int("vcfar", 1), 0, 2);
+        public static bool Bubbles => Bool("bubbles", true);
+        public static bool EchoPiece => Int("vcecho", 0) == 0;
+        public static PieceKind EchoKind => EchoKinds[Mathf.Clamp(Int("vcechokind", 0), 0, EchoKinds.Length - 1)];
+        static readonly PieceKind[] EchoKinds = { PieceKind.Pawn, PieceKind.Knight, PieceKind.Bishop, PieceKind.Rook, PieceKind.Queen, PieceKind.King };
 
         // The match sheet holds the mouse (R131): the mouse buttons do nothing in the match meanwhile.
         public static bool PointerTaken { get; set; }
