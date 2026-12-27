@@ -29,7 +29,7 @@ namespace ChessFight.PawnRush.Editor
         static readonly MethodInfo CameraStep = typeof(OrbitCamera).GetMethod("LateUpdate", BindingFlags.Instance | BindingFlags.NonPublic);
         // What the trace of a pull tells of the camera (Frame, Met), by its fields' names.
         static readonly FieldInfo HeadField = Of("headShare"), TrailField = Of("trailShare"), SideField = Of("shoulderShare"), OverField = Of("shoulder"),
-            ShownField = Of("shown"), HeldField = Of("held"), AllowedField = Of("lastAllowed"), HiddenField = Of("hideTime");
+            ShownField = Of("shown"), HeldField = Of("held"), AllowedField = Of("lastAllowed"), HiddenField = Of("hideTime"), FallField = Of("fall");
         static readonly FieldInfo ShellScene = typeof(CameraSolids).GetField("physics", BindingFlags.Static | BindingFlags.NonPublic);
         // Pulled in this much from one frame to the next (m), a ride tells how it came to it: the frames before and after, and
         // what stood between.
@@ -356,7 +356,15 @@ namespace ChessFight.PawnRush.Editor
                 string N(FieldInfo field) => F((float)field.GetValue(orbit));
                 return F(time) + " s: pawn " + L(pawn.hips.position).ToString("F2") + " " + Of("State") + (Of("Grounded") is true ? " on the floor" : " in the air") + ", followed at " +
                     L(Steady(pawn)).ToString("F2") + ", aim " + L(aim).ToString("F2") + " (up to it " + N(HeadField) + ", back " + N(TrailField) + ", aside " + N(SideField) + "); may stand " + N(AllowedField) +
-                    ", held " + N(HeldField) + ", stands " + N(ShownField) + ", hidden " + N(HiddenField) + " s; " + F(off) + " m off";
+                    ", held " + N(HeldField) + ", stands " + N(ShownField) + ", hidden " + N(HiddenField) + " s; " + F(off) + " m off" +
+                    (FallField.GetValue(orbit) is CameraFall fall && fall.Active ? (fall.Falling ? ", falling" : ", landed") + (fall.Held ? ", kept up" : "") + ", " + Seen(pawn) : "");
+            }
+
+            // How far the view looks down, and how far under its middle the pawn is (degrees; the picture ends at 30).
+            string Seen(Pawn pawn)
+            {
+                var p = eye.transform.InverseTransformPoint(Steady(pawn));
+                return "looks " + F(Mathf.DeltaAngle(0f, eye.transform.eulerAngles.x)) + " deg down, the pawn " + F(Mathf.Atan2(-p.y, p.z) * Mathf.Rad2Deg) + " under that";
             }
 
             static Vector3 Steady(Pawn pawn) => OrbitCamera.SteadyPoint?.Invoke(pawn.driver.FollowTarget) ?? pawn.driver.FollowTarget.position;
@@ -366,7 +374,8 @@ namespace ChessFight.PawnRush.Editor
             string Met(OrbitCamera orbit, Pawn pawn, Vector3 aim, float stood)
             {
                 var own = pawn.go.transform;
-                Vector3 body = Steady(pawn), right = eye.transform.right, back = -eye.transform.forward, way = aim - body, up = new Vector3(0f, way.y, 0f), pivot = orbit.PulledFrom;
+                Vector3 body = Steady(pawn), right = eye.transform.right, way = aim - body, up = new Vector3(0f, way.y, 0f), pivot = orbit.PulledFrom, back = eye.transform.position - pivot;
+                back = back.magnitude > .05f ? back.normalized : -eye.transform.forward;   // (the view may be turned down on its own: CameraFall)
                 float over = (float)OverField.GetValue(orbit);
                 var from = pivot + back * stood;
                 string Or(string what) => what.Length > 0 ? what : "nothing";

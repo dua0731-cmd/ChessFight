@@ -57,13 +57,15 @@ namespace ChessFight.Game
             public Transform own;
             public RaycastHit[] hits;
             public Collider[] found;
+            public bool falling;
         }
 
         // Whether a wall will be between: `distance` - how far from the aim point the camera may stand then - and `within`
         // - in how many seconds. Of several looks, the one that asks for the most haste. `drift`: how the aim point moves;
-        // `standing`: how far the camera stands.
+        // `standing`: how far the camera stands. `falling`: the piece falls (CameraFall) - only what the eye itself would be in counts
+        // then, not whether the piece is shown, and only while the view turns: going along with the piece the camera just stops there.
         public bool Coming(Vector3 pivot, Vector3 body, Vector3 drift, float yaw, float pitch, float standing, float reach, float radius,
-                           Transform own, RaycastHit[] hits, Collider[] found, bool cut, float dt, out float distance, out float within)
+                           Transform own, RaycastHit[] hits, Collider[] found, bool cut, bool falling, float dt, out float distance, out float within)
         {
             distance = within = 0f;
             float turned = cut || dt < 1e-4f ? 0f : Mathf.Clamp(Mathf.DeltaAngle(lastYaw, yaw) / dt, -TurnMost, TurnMost);
@@ -72,7 +74,7 @@ namespace ChessFight.Game
             phase = (phase + 1) % Sets;
             if (cut) System.Array.Clear(sights, 0, sights.Length);
             if (!Enabled || !CameraSight.Enabled || cut) return false;
-            drift.y = 0f;
+            drift = falling && Mathf.Abs(turn) < TurnLeast ? Vector3.zero : new Vector3(drift.x, 0f, drift.z);
             float speed = drift.magnitude;
             sights[phase].wall = false;
             if (speed >= SpeedLeast || Mathf.Abs(turn) >= TurnLeast)
@@ -80,7 +82,7 @@ namespace ChessFight.Game
                 var v = new View
                 {
                     pivot = pivot, body = body, along = speed > .1f ? drift / speed : Vector3.zero, speed = Mathf.Min(speed, SpeedMost),
-                    yaw = yaw, pitch = pitch, turn = turn, reach = reach, radius = radius, own = own, hits = hits, found = found,
+                    yaw = yaw, pitch = pitch, turn = turn, reach = reach, radius = radius, own = own, hits = hits, found = found, falling = falling,
                 };
                 if (speed > .1f) v.room = OrbitCamera.Free(pivot, v.along, v.speed * (Gap * Looks + Lasting), radius, own, hits);
                 float most = 0f;
@@ -89,7 +91,7 @@ namespace ChessFight.Game
                     float t = Gap * (i + (phase + 1f) / Sets);
                     var then = At(v, t);
                     // (what hides the piece for a moment only is waited out; what the eye itself would be in is not)
-                    if (Clear(v, then, standing) && (Shown(v, then, standing) || Seen(v, At(v, t + Lasting), standing))) continue;
+                    if (Clear(v, then, standing) && (falling || Shown(v, then, standing) || Seen(v, At(v, t + Lasting), standing))) continue;
                     float d = Allowed(v, then, standing), h = (standing - d) / t;
                     if (h <= most) continue;
                     most = h;
@@ -147,6 +149,7 @@ namespace ChessFight.Game
         {
             Vector3 back = then.look * Vector3.back;
             float safe = OrbitCamera.Free(then.pivot, back, v.reach, v.radius, v.own, v.hits);
+            if (v.falling) return CameraSight.Stay(then.pivot, back, safe, standing, standing, v.radius, v.own, v.found);
             return CameraSight.Farthest(then.pivot, back, safe, v.reach, v.radius, then.body, then.look * Vector3.right, standing, v.own, v.found);
         }
     }

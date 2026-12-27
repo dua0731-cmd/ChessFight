@@ -5,6 +5,7 @@
     [switch]$Cost,
     [switch]$Reveal,
     [switch]$Camera,
+    [switch]$Falls,
     [switch]$Passages,
     [switch]$Film,
     [string]$UnityEditor = 'C:/Program Files/Unity/Hub/Editor/6000.3.11f1/Editor'
@@ -22,6 +23,9 @@
 #   ./Tools/Run-SectionCourts.ps1 -Sections 2-1 -Games B -Cost   and what the frame's time goes on, thing by thing
 #   ./Tools/Run-SectionCourts.ps1 -Camera                        no other checks: the follow camera behind a pawn over every seam (C9;
 #                                                                pictures camera_*.jpg)
+#   ./Tools/Run-SectionCourts.ps1 -Falls                         no other checks: the same camera while the pawn falls off an edge, in
+#                                                                every obstacle section and the final room (C10; falls_*.jpg);
+#                                                                -Sections 1-3,2-2: in these only
 #   ./Tools/Run-SectionCourts.ps1 -Reveal                        no checks: the course reveal's ten mini-game pictures, taken in
 #                                                                the courts (Logs/SectionCourts/reveal/<prefab>.jpg)
 #   ./Tools/Run-SectionCourts.ps1 -Passages                      the passages behind the mini-games instead (R1192), all twelve;
@@ -64,6 +68,7 @@ if ($Games) { $arguments += @('-courtGames', $Games) }
 if ($Cost) { $arguments += '-courtCost' }
 if ($Reveal) { $arguments += '-courtReveal' }
 if ($Camera) { $arguments += '-courtCamera' }
+if ($Falls) { $arguments += '-courtFalls' }
 if ($Passages) { $arguments += '-courtPassages' }
 if ($Film) { $arguments += '-courtFilm' }
 Write-Host "Running $method in Unity (batch mode)..."
