@@ -113,7 +113,7 @@ namespace ChessFight.PawnRush
             switch (id)
             {
                 case "C21_StairHall":
-                    look = GfxMapLights.For("2-1_GrandStairHall", 2).Look.Copy("Hall over the great stair");
+                    look = GfxMapLights.StairHallDay().Copy("Hall over the great stair");
                     look.Indoor = 1f;         // the stair hall's own .36 has three quarters of the sun beside it
                     look.Bounce = .6f;
                     look.ShaftIntensity = 0f;

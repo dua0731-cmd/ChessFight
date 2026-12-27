@@ -1137,14 +1137,32 @@ namespace ChessFight.RagdollLab.Net
             }
             bool fell = r.Pawn.Hips.position.y < FallLimit || broken || flung;
             if (!fell && (r.RespawnTime < 0f || Time.time < r.RespawnTime)) return;
-            if (flung || broken) Debug.Log($"[PawnRush] 튕겨 나가 되살림: {r.Pawn.DisplayName} " + (broken ? "좌표 깨짐" : $"{v.magnitude:0} m/s"));
+            if (flung || broken) Debug.Log($"[PawnRush] 튕겨 나가 되살림: {r.Pawn.DisplayName} " + (broken ? "좌표 깨짐" : $"{v.magnitude:0} m/s") + FlungNote(r));
             r.RespawnTime = -1f;
+            BotMovesOn(r, false);   // R1199: a bot that falls and falls comes back a checkpoint further on
             r.Driver.Teleport(FreeSpot.Near(r.RespawnAt, r.Driver), r.RespawnRotation);   // marks the next snapshot as a jump cut
             r.Pawn.RespawnGuard();   // R1034: every hindrance gone and 2 s clear of the skills, blinking on the enemies' screens
             var drop = r.Pawn.GetComponentInChildren<FallDistanceRespawn>();
             if (drop != null) drop.Forget();
             if ((r.Id == session.Self || (Spectating && r.Id == watchId)) && orbit != null) orbit.Cut();
             BotRespawned(r.Id);   // R1124: the bots' brains hear of it (SteamPawnRushLink.Bots.cs)
+        }
+
+        // R1199: what a flung pawn was doing and who was by it, for its log line: 12-26 had one at 52 m/s at the ice pond's exit
+        // beside another player, and the line said nothing its cause could be told from.
+        string FlungNote(Runner r)
+        {
+            string Doing(RagdollPawn p) => $"{p.Piece} {p.State}" + (p.Climbing ? " climbing" : "") + (p.BeingHeld ? " held" : "") + (p.Grabbing ? " holding" : "")
+                + (p.Diving ? " diving" : "") + (p.Riding ? " riding" : "") + (p.OnRope ? " rope" : "") + (p.Hips.isKinematic ? " kinematic" : "") + (p.Grounded ? " ground" : "");
+            Vector3 at = r.Pawn.Hips.position, v = r.Pawn.Hips.linearVelocity;
+            var note = new System.Text.StringBuilder($" | at {at.x:0.0},{at.y:0.0},{at.z:0.0} v {v.x:0},{v.y:0},{v.z:0} {Doing(r.Pawn)}");
+            foreach (var o in runners.Values)
+            {
+                if (o == r || o.Pawn == null || o.Pawn.Hips == null) continue;
+                float far = Vector3.Distance(o.Pawn.Hips.position, at);
+                if (far < 4f) note.Append($" | {Teams.Name(o.Team)}{o.Slot + 1} {far:0.0} m {o.Pawn.Hips.linearVelocity.magnitude:0} m/s {Doing(o.Pawn)}");
+            }
+            return note.ToString();
         }
 
         // ------------------------------------------------------------------ a spectator (R697)

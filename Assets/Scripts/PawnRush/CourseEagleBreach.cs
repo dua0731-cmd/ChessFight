@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using ChessFight.Game;
 using ChessFight.Gameplay;
 using UnityEngine;
@@ -424,8 +425,26 @@ namespace ChessFight.PawnRush
             return true;
         }
 
+        // R1199: a big mesh is cut on a worker thread (up to 60000 triangles took one frame of the main one: the stops of
+        // 0.11 - 0.16 s in the banquet hall on 12-26, each with an eagle breaking through a moment before); it loses its
+        // triangles a frame or a few later. One at a time, in the order they were broken.
+        Task<Cutter> working;
+        MeshRenderer workingOn;
+        Mesh workingMesh;
+        /// <summary>A mesh with this many points at most is cut at once.</summary>
+        const int AtOnce = 2500;
+
         void Update()
         {
+            if (working != null)
+            {
+                if (!working.IsCompleted) return;
+                var done = working;
+                working = null;
+                if (done.IsFaulted) Debug.LogException(done.Exception);
+                else if (workingOn != null && workingOn.TryGetComponent(out MeshFilter at) && at.sharedMesh == workingMesh) Swap(at, workingMesh, done.Result);
+                return;
+            }
             if (cuts.Count == 0) return;
             clock.Restart();
             while (cuts.Count > 0 && clock.Elapsed.TotalMilliseconds < CutMs)
@@ -435,14 +454,24 @@ namespace ChessFight.PawnRush
                 var mf = r.GetComponent<MeshFilter>();
                 var mesh = mf != null ? mf.sharedMesh : null;
                 if (mesh == null || !mesh.isReadable) continue;
-                var cut = Clip(mesh, r.transform.localToWorldMatrix, planes);
-                if (cut == null) continue;
-                bool ours = made.Contains(mesh);
-                made.Add(cut);
-                mf.sharedMesh = cut;
-                if (ours) { made.Remove(mesh); Destroy(mesh); }   // (cut before: its first cut goes)
-                Cut++;
+                var cutter = new Cutter(mesh, r.transform.localToWorldMatrix, planes);
+                if (cutter.Points <= AtOnce) { cutter.Work(); Swap(mf, mesh, cutter); continue; }
+                workingOn = r;
+                workingMesh = mesh;
+                working = Task.Run(() => { cutter.Work(); return cutter; });
+                return;
             }
+        }
+
+        void Swap(MeshFilter mf, Mesh mesh, Cutter cutter)
+        {
+            var cut = cutter.Made();
+            if (cut == null) return;
+            bool ours = made.Contains(mesh);
+            made.Add(cut);
+            mf.sharedMesh = cut;
+            if (ours) { made.Remove(mesh); Destroy(mesh); }   // (cut before: its first cut goes)
+            Cut++;
         }
 
         struct V { public Vector3 p, n; public Vector4 t; public Vector2 uv, uv2; public Color c; }
@@ -453,107 +482,159 @@ namespace ChessFight.PawnRush
             uv = Vector2.Lerp(a.uv, b.uv, k), uv2 = Vector2.Lerp(a.uv2, b.uv2, k), c = Color.Lerp(a.c, b.c, k),
         };
 
-        // The mesh with what lies inside all the planes taken out of each triangle (the planes into the mesh's own frame:
-        // its points are not moved); null if nothing was. (PC check 18: the library's typewriter, 6 holes in one frame,
+        // A mesh with what lies inside all the planes taken out of each triangle (the planes into the mesh's own frame: its
+        // points are not moved); no new one if nothing was. (PC check 18: the library's typewriter, 6 holes in one frame,
         // 962 ms) each point's planes it is outside of found once; a triangle outside one plane wholly keeps its points.
-        static Mesh Clip(Mesh mesh, Matrix4x4 toWorld, Vector4[] world)
+        // R1199: in three parts - the mesh read (here, the main thread), the cutting (Work: arrays only, any thread), the new
+        // mesh (Made, the main thread).
+        sealed class Cutter
         {
-            // n . (M x) + w = (M^T n) . x + w   (M affine: its linear part's transpose, its move folded into w)
-            int planes = Mathf.Min(world.Length, 31);
-            var local = new Vector4[planes];
-            Vector3 move = toWorld.GetColumn(3);
-            var lin = toWorld.transpose;
-            for (int i = 0; i < planes; i++)
+            readonly string name;
+            readonly Vector4[] local;
+            readonly Vector3[] pos, nor;
+            readonly Vector4[] tan;
+            readonly Vector2[] uv, uv2;
+            readonly Color[] col;
+            readonly int[][] tris;
+            readonly bool hasN, hasT, hasUv, hasUv2, hasC;
+            bool changed;
+            Vector3[] outP, outN;
+            Vector4[] outT;
+            Vector2[] outUv, outUv2;
+            Color[] outC;
+            int[][] outTris;
+
+            public int Points => pos.Length;
+
+            public Cutter(Mesh mesh, Matrix4x4 toWorld, Vector4[] world)
             {
-                var n = new Vector3(world[i].x, world[i].y, world[i].z);
-                Vector3 a = lin.MultiplyVector(n);
-                // a hair's width counted outside: an edge cut before is not cut again
-                local[i] = new Vector4(a.x, a.y, a.z, Vector3.Dot(n, move) + world[i].w + 1e-4f);
+                // n . (M x) + w = (M^T n) . x + w   (M affine: its linear part's transpose, its move folded into w)
+                name = mesh.name.Replace(" (eagle breach)", "") + " (eagle breach)";
+                int planes = Mathf.Min(world.Length, 31);
+                local = new Vector4[planes];
+                Vector3 move = toWorld.GetColumn(3);
+                var lin = toWorld.transpose;
+                for (int i = 0; i < planes; i++)
+                {
+                    var n = new Vector3(world[i].x, world[i].y, world[i].z);
+                    Vector3 a = lin.MultiplyVector(n);
+                    // a hair's width counted outside: an edge cut before is not cut again
+                    local[i] = new Vector4(a.x, a.y, a.z, Vector3.Dot(n, move) + world[i].w + 1e-4f);
+                }
+                pos = mesh.vertices;
+                nor = mesh.normals;
+                tan = mesh.tangents;
+                uv = mesh.uv;
+                uv2 = mesh.uv2;
+                col = mesh.colors;
+                hasN = nor.Length == pos.Length; hasT = tan.Length == pos.Length; hasUv = uv.Length == pos.Length;
+                hasUv2 = uv2.Length == pos.Length; hasC = col.Length == pos.Length;
+                tris = new int[mesh.subMeshCount][];
+                for (int sm = 0; sm < tris.Length; sm++) tris[sm] = mesh.GetTriangles(sm);
             }
+
             float Out(Vector3 x, int k) => local[k].x * x.x + local[k].y * x.y + local[k].z * x.z + local[k].w;   // >= 0: outside
-            var pos = mesh.vertices;
-            var codes = new int[pos.Length];
-            for (int i = 0; i < pos.Length; i++)
-            {
-                int code = 0;
-                for (int k = 0; k < planes; k++) if (Out(pos[i], k) >= 0f) code |= 1 << k;
-                codes[i] = code;
-            }
-            var nor = mesh.normals;
-            var tan = mesh.tangents;
-            var uv = mesh.uv;
-            var uv2 = mesh.uv2;
-            var col = mesh.colors;
-            bool hasN = nor.Length == pos.Length, hasT = tan.Length == pos.Length, hasUv = uv.Length == pos.Length,
-                 hasUv2 = uv2.Length == pos.Length, hasC = col.Length == pos.Length;
+
             V Vert(int i) => new V
             {
                 p = pos[i], n = hasN ? nor[i] : Vector3.zero, t = hasT ? tan[i] : Vector4.zero,
                 uv = hasUv ? uv[i] : Vector2.zero, uv2 = hasUv2 ? uv2[i] : Vector2.zero, c = hasC ? col[i] : Color.white,
             };
 
-            var outV = new List<V>(pos.Length);
-            var kept = new int[pos.Length];   // a point's place in the new mesh + 1 (0: not yet)
-            var subs = new List<List<int>>();
-            bool changed = false;
-            var poly = new List<V>(12);
-            var inside = new List<V>(12);
-            var outside = new List<V>(12);
-            int Keep(int i)
+            public void Work()
             {
-                if (kept[i] == 0) { outV.Add(Vert(i)); kept[i] = outV.Count; }
-                return kept[i] - 1;
-            }
-            for (int sm = 0; sm < mesh.subMeshCount; sm++)
-            {
-                var tris = mesh.GetTriangles(sm);
-                var into = new List<int>(tris.Length);
-                subs.Add(into);
-                for (int k = 0; k < tris.Length; k += 3)
+                int planes = local.Length;
+                var codes = new int[pos.Length];
+                for (int i = 0; i < pos.Length; i++)
                 {
-                    int ia = tris[k], ib = tris[k + 1], ic = tris[k + 2];
-                    if ((codes[ia] & codes[ib] & codes[ic]) != 0) { into.Add(Keep(ia)); into.Add(Keep(ib)); into.Add(Keep(ic)); continue; }
-                    changed = true;
-                    poly.Clear();
-                    poly.Add(Vert(ia)); poly.Add(Vert(ib)); poly.Add(Vert(ic));
-                    // each plane in turn: what is outside it kept, what is inside goes on to the next; inside all is the hole
-                    for (int fc = 0; fc < planes && poly.Count >= 3; fc++)
+                    int code = 0;
+                    for (int k = 0; k < planes; k++) if (Out(pos[i], k) >= 0f) code |= 1 << k;
+                    codes[i] = code;
+                }
+                foreach (var part in tris)
+                    for (int k = 0; k < part.Length && !changed; k += 3)
+                        changed = (codes[part[k]] & codes[part[k + 1]] & codes[part[k + 2]]) == 0;
+                if (!changed) return;
+                var outV = new List<V>(pos.Length);
+                var kept = new int[pos.Length];   // a point's place in the new mesh + 1 (0: not yet)
+                outTris = new int[tris.Length][];
+                var poly = new List<V>(12);
+                var inside = new List<V>(12);
+                var outside = new List<V>(12);
+                int Keep(int i)
+                {
+                    if (kept[i] == 0) { outV.Add(Vert(i)); kept[i] = outV.Count; }
+                    return kept[i] - 1;
+                }
+                for (int sm = 0; sm < tris.Length; sm++)
+                {
+                    var from = tris[sm];
+                    var into = new List<int>(from.Length);
+                    for (int k = 0; k < from.Length; k += 3)
                     {
-                        inside.Clear();
-                        outside.Clear();
-                        for (int i = 0; i < poly.Count; i++)
-                        {
-                            V p = poly[i], q = poly[(i + 1) % poly.Count];
-                            float dp = Out(p.p, fc), dq = Out(q.p, fc);
-                            if (dp >= 0f) outside.Add(p); else inside.Add(p);
-                            if ((dp >= 0f) != (dq >= 0f))
-                            {
-                                V x = Lerp(p, q, dp / (dp - dq));
-                                outside.Add(x);
-                                inside.Add(x);
-                            }
-                        }
-                        for (int i = 1; i + 1 < outside.Count; i++) Emit(outV, into, outside[0], outside[i], outside[i + 1]);
+                        int ia = from[k], ib = from[k + 1], ic = from[k + 2];
+                        if ((codes[ia] & codes[ib] & codes[ic]) != 0) { into.Add(Keep(ia)); into.Add(Keep(ib)); into.Add(Keep(ic)); continue; }
                         poly.Clear();
-                        poly.AddRange(inside);
+                        poly.Add(Vert(ia)); poly.Add(Vert(ib)); poly.Add(Vert(ic));
+                        // each plane in turn: what is outside it kept, what is inside goes on to the next; inside all is the hole
+                        for (int fc = 0; fc < planes && poly.Count >= 3; fc++)
+                        {
+                            inside.Clear();
+                            outside.Clear();
+                            for (int i = 0; i < poly.Count; i++)
+                            {
+                                V p = poly[i], q = poly[(i + 1) % poly.Count];
+                                float dp = Out(p.p, fc), dq = Out(q.p, fc);
+                                if (dp >= 0f) outside.Add(p); else inside.Add(p);
+                                if ((dp >= 0f) != (dq >= 0f))
+                                {
+                                    V x = Lerp(p, q, dp / (dp - dq));
+                                    outside.Add(x);
+                                    inside.Add(x);
+                                }
+                            }
+                            for (int i = 1; i + 1 < outside.Count; i++) Emit(outV, into, outside[0], outside[i], outside[i + 1]);
+                            poly.Clear();
+                            poly.AddRange(inside);
+                        }
                     }
+                    outTris[sm] = into.ToArray();
+                }
+                int count = outV.Count;
+                outP = new Vector3[count];
+                if (hasN) outN = new Vector3[count];
+                if (hasT) outT = new Vector4[count];
+                if (hasUv) outUv = new Vector2[count];
+                if (hasUv2) outUv2 = new Vector2[count];
+                if (hasC) outC = new Color[count];
+                for (int i = 0; i < count; i++)
+                {
+                    var v = outV[i];
+                    outP[i] = v.p;
+                    if (hasN) outN[i] = v.n.normalized;
+                    if (hasT) outT[i] = v.t;
+                    if (hasUv) outUv[i] = v.uv;
+                    if (hasUv2) outUv2[i] = v.uv2;
+                    if (hasC) outC[i] = v.c;
                 }
             }
-            if (!changed) return null;
-            var m = new Mesh { name = mesh.name.Replace(" (eagle breach)", "") + " (eagle breach)" };
-            if (outV.Count > 65000) m.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
-            var p3 = new Vector3[outV.Count];
-            for (int i = 0; i < outV.Count; i++) p3[i] = outV[i].p;
-            m.vertices = p3;
-            if (hasN) { var a = new Vector3[outV.Count]; for (int i = 0; i < a.Length; i++) a[i] = outV[i].n.normalized; m.normals = a; }
-            if (hasT) { var a = new Vector4[outV.Count]; for (int i = 0; i < a.Length; i++) a[i] = outV[i].t; m.tangents = a; }
-            if (hasUv) { var a = new Vector2[outV.Count]; for (int i = 0; i < a.Length; i++) a[i] = outV[i].uv; m.uv = a; }
-            if (hasUv2) { var a = new Vector2[outV.Count]; for (int i = 0; i < a.Length; i++) a[i] = outV[i].uv2; m.uv2 = a; }
-            if (hasC) { var a = new Color[outV.Count]; for (int i = 0; i < a.Length; i++) a[i] = outV[i].c; m.colors = a; }
-            m.subMeshCount = subs.Count;
-            for (int sm = 0; sm < subs.Count; sm++) m.SetTriangles(subs[sm], sm);
-            m.RecalculateBounds();
-            return m;
+
+            public Mesh Made()
+            {
+                if (!changed) return null;
+                var m = new Mesh { name = name };
+                if (outP.Length > 65000) m.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+                m.vertices = outP;
+                if (hasN) m.normals = outN;
+                if (hasT) m.tangents = outT;
+                if (hasUv) m.uv = outUv;
+                if (hasUv2) m.uv2 = outUv2;
+                if (hasC) m.colors = outC;
+                m.subMeshCount = outTris.Length;
+                for (int sm = 0; sm < outTris.Length; sm++) m.SetTriangles(outTris[sm], sm);
+                m.RecalculateBounds();
+                return m;
+            }
         }
 
         static void Emit(List<V> verts, List<int> into, V a, V b, V c)

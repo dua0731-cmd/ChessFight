@@ -21,7 +21,12 @@ namespace ChessFight.PawnRush
             Place id;
             if (n.Contains("1-1_RoyalWaterGarden")) id = Place.Garden;
             else if (n.Contains("1-2_RoyalCarriageYard")) id = Place.Yard;
-            else if (n.Contains("2-1_GrandStairHall")) id = Place.Stairs;
+            else if (n.Contains("2-1_GrandStairHall"))
+            {
+                // The picture is whole, nothing to fill in; the editor keeps it for the look switch (GameGfx).
+                if (GrandStairHallPicture.On && !Application.isEditor) return;
+                id = Place.Stairs;
+            }
             else if (n.Contains("2-4_GrandBanquetHall")) id = Place.Banquet;
             else if (n.Contains("Final_WarRoom")) id = Place.War;
             else return; // The enclosed observatory needs only its existing light plan.

@@ -168,9 +168,13 @@ namespace ChessFight.PawnRush
             // so mostly ready by now); the moving things swept from the relief's moment, whenever this PC gets to it.
             walls = CourseEagleWalls.For(section, atOnce);
             while (walls != null && !walls.Ready && !atOnce) yield return null;
+            // R1199: not in the frame of the relief itself (its switched-off obstacles, notice and sound), nor in that of the
+            // first ways looked for: 51 ms at once in the banquet hall, a stop on top of the frame's own work.
+            if (!atOnce) yield return null;
             planner = new CourseEaglePlanner(section, atOnce ? 0 : 4000, at, walls);
             breach = gameObject.AddComponent<CourseEagleBreach>();
             breach.Set(planner, section.transform, () => SeededSchedule.Hash(section.Seed, 7919 + breach.Holes), crash);
+            if (!atOnce) yield return null;
             var all = planner.PlanAll(routes);
             while (all.MoveNext()) yield return all.Current;
             foreach (var route in routes)

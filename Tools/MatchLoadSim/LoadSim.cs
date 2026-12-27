@@ -137,6 +137,12 @@ public static class LoadSim
                 case "lag": FakeSteam.SearchLag = f(); break;
                 case "search": FakeSteam.SearchDelayMin = f() / 3; FakeSteam.SearchDelayMax = f(); break;
                 case "limit": FakeSteam.EnforceDataLimit = v != "0"; break;
+                // R1197: random matching's fixes (Core MatchFixes), all of them or one bundle: fixes=0 is the game started with -oldMatching.
+                case "fixes": MatchFixes.On = v != "0"; break;
+                case "holes": MatchFixes.Holes = v != "0"; break;
+                case "fullrooms": MatchFixes.FullRooms = v != "0"; break;
+                case "parts": MatchFixes.Parts = v != "0"; break;
+                case "rest": MatchFixes.Rest = v != "0"; break;
                 case "out": c.Out = v; break;
                 default: throw new ArgumentException("unknown key " + k);
             }
@@ -491,7 +497,7 @@ public static class LoadSim
         }
         else key = Norm(line.Length > 60 ? line.Substring(0, 60) : line);
         diag[key] = diag.TryGetValue(key, out int n) ? n + 1 : 1;
-        if (key == "세션: 대기실을 만듦(찾은 방이 없음)" && players.TryGetValue(FakeSteam.User, out var p)) p.P.Created++;
+        if (key.StartsWith("세션: 대기실을 만듦(", StringComparison.Ordinal) && players.TryGetValue(FakeSteam.User, out var p)) p.P.Created++;
         if (FakeSteam.Tracing)
         {
             if (!said.TryGetValue(FakeSteam.User, out var lines)) said[FakeSteam.User] = lines = new Queue<string>();

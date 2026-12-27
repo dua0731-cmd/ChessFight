@@ -1,0 +1,488 @@
+#if CF_URP
+// A bench for the look: Play stays on with one section built, and orders come in through a text file, so a light, a
+// material or a picture is changed and seen in seconds instead of a whole start of the Editor. A tool of the look work;
+// never committed.
+//   Unity -batchmode -projectPath copy -executeMethod ChessFight.PawnRush.Editor.LookBench.Run -benchDir folder -benchSection name
+// The bench reads <folder>/order.txt (one order a line), carries it out, deletes it and writes <folder>/done.txt.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Text;
+using ChessFight.Game;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace ChessFight.PawnRush.Editor
+{
+    [InitializeOnLoad]
+    public static class LookBench
+    {
+        const string Active = "LookBench.Active", DirKey = "LookBench.Dir", SectionKey = "LookBench.Section", Again = "LookBench.Again", BakeKey = "LookBench.Bake";
+        static double idle;
+        internal static string Dir => SessionState.GetString(DirKey, "Logs/Bench");
+        internal static string Section => SessionState.GetString(SectionKey, "Late_3-2_RoyalObservatory");
+
+        static LookBench()
+        {
+            EditorApplication.playModeStateChanged += change =>
+            {
+                if (!SessionState.GetBool(Active, false)) return;
+                if (change == PlayModeStateChange.EnteredPlayMode) new GameObject("Look bench").AddComponent<LookBenchRunner>();
+                if (change == PlayModeStateChange.EnteredEditMode)
+                {
+                    if (!SessionState.GetBool(Again, false)) { SessionState.EraseBool(Active); EditorApplication.Exit(0); return; }
+                    SessionState.EraseBool(Again);
+                    idle = EditorApplication.timeSinceStartup;
+                    AssetDatabase.Refresh();
+                }
+            };
+            idle = EditorApplication.timeSinceStartup;
+            EditorApplication.update += Tick;
+        }
+
+        static void Tick()
+        {
+            if (!SessionState.GetBool(Active, false) || EditorApplication.isPlayingOrWillChangePlaymode) return;
+            double now = EditorApplication.timeSinceStartup;
+            if (EditorApplication.isCompiling || EditorApplication.isUpdating) { idle = now; return; }
+            string order = Path.Combine(Dir, "order.txt");
+            if (EditorUtility.scriptCompilationFailed)
+            {
+                File.WriteAllText(Path.Combine(Dir, "state.txt"), "compile failed");
+                if (!File.Exists(order) || now - idle < 1) return;
+                var lines = File.ReadAllText(order); File.Delete(order); idle = now;
+                if (lines.Contains("quit")) { SessionState.EraseBool(Active); EditorApplication.Exit(2); return; }
+                AssetDatabase.Refresh();
+                return;
+            }
+            if (now - idle < 2) return;
+            idle = now + 1000;
+            if (SessionState.GetBool(BakeKey, false)) { SessionState.EraseBool(BakeKey); Bake(); }
+            Open();
+            EditorApplication.isPlaying = true;
+        }
+
+        // The section frozen by the runner just before, baked with the project's own tool, all in this Editor.
+        static void Bake()
+        {
+            var notes = new StringBuilder(); string folder = Path.Combine(Dir, "bake"); Directory.CreateDirectory(folder);
+            File.WriteAllText(Path.Combine(Dir, "state.txt"), "baking");
+            try
+            {
+                var one = typeof(GfxBake).GetMethod("One", BindingFlags.Static | BindingFlags.NonPublic);
+                bool ok = (bool)one.Invoke(null, new object[] { Section, folder, true, notes });
+                notes.AppendLine(ok ? "OK" : "FAILED");
+            }
+            catch (Exception e) { notes.AppendLine("FAILED " + (e.InnerException ?? e)); }
+            File.WriteAllText(Path.Combine(Dir, "bake_notes.txt"), notes.ToString());
+        }
+
+        internal static void RestartBaking() { SessionState.SetBool(BakeKey, true); Restart(); }
+
+        static string Arg(string name, string none) { var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, name); return i >= 0 && i + 1 < a.Length ? a[i + 1] : none; }
+
+        static void Open()
+        {
+            var scene = EditorSceneManager.OpenScene("Assets/Scenes/PawnRush_Sections.unity", OpenSceneMode.Single);
+            foreach (var go in scene.GetRootGameObjects()) if (go.name == "Pawn Rush Round" || go.name == "Playtest" || go.name == "Main Camera") go.SetActive(false);
+            EditorSceneManager.playModeStartScene = null;
+        }
+
+        public static void Run()
+        {
+            SessionState.SetString(DirKey, Arg("-benchDir", "Logs/Bench"));
+            SessionState.SetString(SectionKey, Arg("-benchSection", "Late_3-2_RoyalObservatory"));
+            SessionState.SetBool(Active, true);
+            Directory.CreateDirectory(Dir);
+            File.WriteAllText(Path.Combine(Dir, "state.txt"), "starting");
+            idle = EditorApplication.timeSinceStartup;
+        }
+
+        internal static void Restart() { SessionState.SetBool(Again, true); EditorApplication.isPlaying = false; }
+    }
+
+    public sealed class LookBenchRunner : MonoBehaviour
+    {
+        static readonly CultureInfo C = CultureInfo.InvariantCulture;
+        const BindingFlags All = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.FlattenHierarchy;
+        readonly StringBuilder log = new StringBuilder();
+        Camera cam; GameObject section, joins; RenderTexture rt; int width = 1920, height = 1080;
+
+        static float F(string s) => float.Parse(s, C);
+
+        IEnumerator Start()
+        {
+            Application.runInBackground = true;
+            ShaderUtil.allowAsyncCompilation = false;
+            Application.targetFrameRate = 60;
+            QualitySettings.vSyncCount = 0;
+            if (!RenderSettings.fog)
+            {
+                RenderSettings.fogMode = FogMode.Linear;
+                RenderSettings.fogStartDistance = PawnRushRound.FarFogStart;
+                RenderSettings.fogEndDistance = PawnRushRound.FarFogEnd;
+                RenderSettings.fog = true;
+            }
+            cam = new GameObject("Look bench camera").AddComponent<Camera>();
+            cam.tag = "MainCamera";
+            cam.gameObject.AddComponent<AudioListener>();            // or the log fills with "no audio listeners"
+            GameShafts.CaptureCamera = cam;
+            cam.nearClipPlane = .1f; cam.farClipPlane = 3000f; cam.fieldOfView = 60f; cam.allowHDR = true;
+            var data = cam.GetUniversalAdditionalCameraData();
+            data.renderPostProcessing = true; data.renderShadows = true;
+            data.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing; data.antialiasingQuality = AntialiasingQuality.High;
+            ZoneLight.Instant = true;
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/PawnRushSections/" + LookBench.Section + ".prefab");
+            section = Instantiate(prefab);
+            section.name = LookBench.Section;
+            joins = GfxShots.Joins(section, section.name);
+            cam.transform.position = section.transform.TransformPoint(new Vector3(0f, 6f, 40f));
+            yield return new WaitForSecondsRealtime(4f);
+            GameSurfaces.Dress(GameSurfaces.LitOn);
+            GfxSections.Find();
+            yield return new WaitForSecondsRealtime(3f);
+            Time.timeScale = 0f;
+            State("ready");
+            while (true)
+            {
+                string order = Path.Combine(LookBench.Dir, "order.txt");
+                if (File.Exists(order))
+                {
+                    string[] lines = null;
+                    try { lines = File.ReadAllLines(order); File.Delete(order); } catch (IOException) { }
+                    if (lines != null)
+                    {
+                        log.Clear();
+                        State("working");
+                        foreach (var raw in lines)
+                        {
+                            var line = raw.Trim();
+                            if (line.Length == 0 || line[0] == '#') continue;
+                            var a = line.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                            float t0 = Time.realtimeSinceStartup;
+                            if (a[0] == "quit") { State("quit"); EditorApplication.isPlaying = false; yield break; }
+                            if (a[0] == "bake")
+                            {
+                                for (int i = 1; i + 1 < a.Length; i += 2) SessionState.SetString("GfxBake-bake" + a[i], a[i + 1]);
+                                try { Freeze(); } catch (Exception e) { log.AppendLine("FAIL freeze " + e); continue; }
+                                State("reloading"); LookBench.RestartBaking(); yield break;
+                            }
+                            if (a[0] == "reload") { State("reloading"); LookBench.Restart(); yield break; }
+                            if (a[0] == "time") { Time.timeScale = 1f; yield return new WaitForSecondsRealtime(F(a[1])); Time.timeScale = 0f; continue; }
+                            if (a[0] == "wait") { for (int i = 0; i < int.Parse(a[1]); i++) yield return null; continue; }
+                            if (a[0] == "shot")
+                            {
+                                GameProbes.Now(cam);
+                                int n = a.Length > 2 ? int.Parse(a[2]) : 6;
+                                for (int i = 0; i < n; i++) { Draw(); yield return null; }
+                                try { Capture(a[1]); } catch (Exception e) { log.AppendLine("FAIL shot " + e.Message); }
+                                log.AppendLine("shot " + a[1] + " " + (Time.realtimeSinceStartup - t0).ToString("0.00", C) + " s");
+                                continue;
+                            }
+                            if (a[0] == "perf")
+                            {
+                                yield return BenchPerf.Run(a[1], a.Length > 2 ? int.Parse(a[2]) : 40, Draw, Flush, log);
+                                continue;
+                            }
+                            try { Do(a, line); }
+                            catch (Exception e) { log.AppendLine("FAIL " + line + " : " + (e.InnerException ?? e).Message); }
+                        }
+                        File.WriteAllText(Path.Combine(LookBench.Dir, "done.txt"), log.Length > 0 ? log.ToString() : "ok\n");
+                        State("ready");
+                    }
+                }
+                yield return null;
+            }
+        }
+
+        // As GfxShots -gfxFreeze: the section as built and dressed now, saved for a bake in edit mode.
+        void Freeze()
+        {
+            const string Root = "Assets/GfxBakeTest", Dir = Root + "/Frozen";
+            if (!AssetDatabase.IsValidFolder(Root)) AssetDatabase.CreateFolder("Assets", "GfxBakeTest");
+            if (!AssetDatabase.IsValidFolder(Dir)) AssetDatabase.CreateFolder(Root, "Frozen");
+            string key = GfxBaked.Key(section.name), store = Dir + "/" + key + "_made.asset", prefabPath = Dir + "/" + key + "_frozen.prefab";
+            GfxBaked.Set(section.transform, false);
+            AssetDatabase.DeleteAsset(store); AssetDatabase.DeleteAsset(prefabPath);
+            var holder = new GameObject(key + " (frozen)");
+            foreach (var go in new[] { section, joins }) if (go != null) go.transform.SetParent(holder.transform, true);
+            UnityEngine.Object main = null; var done = new HashSet<UnityEngine.Object>();
+            void Keep(UnityEngine.Object o)
+            {
+                if (o == null || o is RenderTexture || !done.Add(o) || AssetDatabase.Contains(o)) return;
+                if (o is Texture2D t && !t.isReadable || o is Cubemap) return;
+                o.hideFlags = HideFlags.None;
+                if (main == null) { AssetDatabase.CreateAsset(o, store); main = o; } else AssetDatabase.AddObjectToAsset(o, main);
+            }
+            foreach (var filter in holder.GetComponentsInChildren<MeshFilter>(true)) Keep(filter.sharedMesh);
+            foreach (var r in holder.GetComponentsInChildren<Renderer>(true))
+                foreach (var m in r.sharedMaterials) { if (m == null) continue; foreach (var id in m.GetTexturePropertyNameIDs()) Keep(m.GetTexture(id)); Keep(m); }
+            AssetDatabase.SaveAssets();
+            PrefabUtility.SaveAsPrefabAsset(holder, prefabPath, out bool saved);
+            log.AppendLine("frozen " + saved + ", " + done.Count + " made things");
+        }
+
+        static void State(string s) => File.WriteAllText(Path.Combine(LookBench.Dir, "state.txt"), s);
+
+        Vector3 P(string x, string y, string z) => section.transform.TransformPoint(new Vector3(F(x), F(y), F(z)));
+
+        void Do(string[] a, string line)
+        {
+            switch (a[0])
+            {
+                case "size": width = int.Parse(a[1]); height = int.Parse(a[2]); rt = null; break;
+                // cam px py pz pitch yaw fov | look px py pz tx ty tz fov     (the section's frame, metres, degrees)
+                case "cam":
+                    cam.transform.SetPositionAndRotation(P(a[1], a[2], a[3]), section.transform.rotation * Quaternion.Euler(F(a[4]), F(a[5]), 0f));
+                    cam.fieldOfView = F(a[6]); break;
+                case "look":
+                    cam.transform.position = P(a[1], a[2], a[3]);
+                    cam.transform.LookAt(P(a[4], a[5], a[6]), Vector3.up); cam.fieldOfView = F(a[7]); break;
+                case "pawn": Pawn(a[1], a[2] == "black", P(a[3], a[4], a[5]), F(a[6])); break;
+                case "set": Set(a[1], string.Join(" ", a.Skip(2))); break;
+                case "call": Call(a[1]); break;
+                case "mat": Mat(a[1], a[2], string.Join(" ", a.Skip(3))); break;
+                case "at":
+                    foreach (var r in UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+                    {
+                        var b = r.bounds; b.Expand(.1f);
+                        if (!r.enabled || r.forceRenderingOff || !b.Contains(P(a[1], a[2], a[3]))) continue;
+                        string path = r.name; for (var t = r.transform.parent; t != null; t = t.parent) path = t.name + "/" + path;
+                        log.AppendLine("at: " + path + " | " + string.Join(", ", r.sharedMaterials.Select(m => m == null ? "-" : m.name + " (" + m.shader.name + ")")) + " | " + r.bounds.center.ToString("F2") + " " + r.bounds.size.ToString("F2"));
+                    }
+                    break;
+                case "global": Shader.SetGlobalFloat(a[1], F(a[2])); break;
+                case "sky": One(RenderSettings.skybox, a[1], string.Join(" ", a.Skip(2))); break;
+                case "shader":
+                {
+                    var sh = Shader.Find(line.Substring(7).Trim()); if (sh == null) throw new Exception("no such shader");
+                    log.AppendLine(sh.name + " supported " + sh.isSupported + " errors " + ShaderUtil.ShaderHasError(sh));
+                    foreach (var m in ShaderUtil.GetShaderMessages(sh)) log.AppendLine("  " + m.severity + " " + Path.GetFileName(m.file) + ":" + m.line + " " + m.message);
+                    break;
+                }
+                case "obj": foreach (var t in Named(a[1])) t.gameObject.SetActive(a[2] == "on"); break;
+                case "draw": foreach (var t in Named(a[1])) foreach (var r in t.GetComponentsInChildren<Renderer>(true)) r.enabled = a[2] == "on"; break;
+                case "light":
+                    foreach (var l in FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                        if (Match(l.name, a[1])) SetOn(l, a[2], string.Join(" ", a.Skip(3)));
+                    break;
+                case "import": AssetDatabase.ImportAsset(a[1], ImportAssetOptions.ForceUpdate | ImportAssetOptions.ForceSynchronousImport); break;
+                case "refresh": AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport); break;
+                case "dump": Dump(a.Length > 1 ? a[1] : "lights"); break;
+                case "get": Get(a[1]); break;
+                case "visible": log.AppendLine("visible: " + BenchVisible.Run(a[1], a[2], a[3], a.Length > 4 ? int.Parse(a[4]) : 512)); break;
+                case "export":
+                {
+                    var type = AppDomain.CurrentDomain.GetAssemblies().Select(x => x.GetType("LookExportRunner")).First(x => x != null);
+                    var now = type.GetMethod("WriteNow", All);
+                    now.Invoke(null, new object[] { section, section.name, a[1] });
+                    if (joins != null) now.Invoke(null, new object[] { joins, section.name + "_joins", a[1] });
+                    break;
+                }
+                default: log.AppendLine("unknown " + line); break;
+            }
+        }
+
+        static bool Match(string name, string want)
+        {
+            want = want.Replace('~', ' ');
+            return want.EndsWith("*") ? name.StartsWith(want.Substring(0, want.Length - 1), StringComparison.Ordinal) : name == want;
+        }
+
+        static IEnumerable<Transform> Named(string want) =>
+            FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(t => Match(t.name, want));
+
+        static Type TypeOf(string name)
+        {
+            foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                if (!asm.GetName().Name.StartsWith("ChessFight") && !asm.GetName().Name.StartsWith("Unity")) continue;
+                foreach (var t in asm.GetTypes()) if (t.Name == name || t.FullName == name) return t;
+            }
+            throw new Exception("no type " + name);
+        }
+
+        // set Type.field value : a static, or that field on every component of the type in the scene
+        void Set(string path, string value)
+        {
+            int dot = path.LastIndexOf('.');
+            var type = TypeOf(path.Substring(0, dot)); string field = path.Substring(dot + 1);
+            var f = type.GetField(field, All); var p = f == null ? type.GetProperty(field, All) : null;
+            if (f == null && p == null) throw new Exception("no field " + path);
+            bool still = f != null ? f.IsStatic : p.GetSetMethod(true).IsStatic;
+            if (still) { SetOn(null, field, value, type); log.AppendLine("set static " + path); return; }
+            int n = 0;
+            foreach (var o in FindObjectsByType(type, FindObjectsInactive.Include, FindObjectsSortMode.None)) { SetOn(o, field, value); n++; }
+            log.AppendLine("set " + path + " on " + n);
+        }
+
+        static void SetOn(object o, string field, string value, Type type = null)
+        {
+            type = type ?? o.GetType();
+            var f = type.GetField(field, All); var p = f == null ? type.GetProperty(field, All) : null;
+            var v = Parse(f != null ? f.FieldType : p.PropertyType, value);
+            if (f != null) f.SetValue(o, v); else p.SetValue(o, v);
+        }
+
+        static object Parse(Type t, string s)
+        {
+            float[] n() => s.Split(new[] { ' ', ',', '|' }, StringSplitOptions.RemoveEmptyEntries).Select(F).ToArray();
+            if (t == typeof(float)) return F(s);
+            if (t == typeof(int)) return int.Parse(s, C);
+            if (t == typeof(bool)) return s == "true" || s == "1" || s == "on";
+            if (t == typeof(string)) return s;
+            if (t == typeof(Color)) { var v = n(); return new Color(v[0], v[1], v[2], v.Length > 3 ? v[3] : 1f); }
+            if (t == typeof(Vector2)) { var v = n(); return new Vector2(v[0], v[1]); }
+            if (t == typeof(Vector3)) { var v = n(); return new Vector3(v[0], v[1], v[2]); }
+            if (t == typeof(Vector4)) { var v = n(); return new Vector4(v[0], v[1], v[2], v.Length > 3 ? v[3] : 0f); }
+            if (t.IsEnum) return Enum.Parse(t, s, true);
+            throw new Exception("cannot read a " + t.Name);
+        }
+
+        void Get(string path)
+        {
+            int dot = path.LastIndexOf('.');
+            var type = TypeOf(path.Substring(0, dot)); string field = path.Substring(dot + 1);
+            var f = type.GetField(field, All); var p = f == null ? type.GetProperty(field, All) : null;
+            bool still = f != null ? f.IsStatic : p.GetGetMethod(true).IsStatic;
+            if (still) { log.AppendLine(path + " = " + (f != null ? f.GetValue(null) : p.GetValue(null))); return; }
+            foreach (var o in FindObjectsByType(type, FindObjectsInactive.Include, FindObjectsSortMode.None)) log.AppendLine(o.name + " " + path + " = " + (f != null ? f.GetValue(o) : p.GetValue(o)));
+        }
+
+        void Call(string path)
+        {
+            int dot = path.LastIndexOf('.');
+            var type = TypeOf(path.Substring(0, dot)); var m = type.GetMethod(path.Substring(dot + 1), All, null, Type.EmptyTypes, null);
+            if (m == null) throw new Exception("no method " + path);
+            if (m.IsStatic) m.Invoke(null, null);
+            else foreach (var o in FindObjectsByType(type, FindObjectsInactive.Include, FindObjectsSortMode.None)) m.Invoke(o, null);
+        }
+
+        static string Clean(Material m) => m == null ? "-" : m.name.Replace(" (Instance)", "");
+
+        void One(Material m, string prop, string value)
+        {
+            if (prop == "shader") { m.shader = Shader.Find(value); return; }
+            if (prop[0] == '+') { m.EnableKeyword(prop.Substring(1)); return; }
+            if (prop[0] == '-') { m.DisableKeyword(prop.Substring(1)); return; }
+            int i = m.shader.FindPropertyIndex(prop);
+            if (i < 0) { log.AppendLine("no " + prop + " in " + m.shader.name); return; }
+            switch (m.shader.GetPropertyType(i))
+            {
+                case ShaderPropertyType.Color: m.SetColor(prop, (Color)Parse(typeof(Color), value)); break;
+                case ShaderPropertyType.Vector: m.SetVector(prop, (Vector4)Parse(typeof(Vector4), value)); break;
+                case ShaderPropertyType.Texture: m.SetTexture(prop, value == "none" ? null : AssetDatabase.LoadAssetAtPath<Texture>(value)); break;
+                default: m.SetFloat(prop, F(value)); break;
+            }
+        }
+
+        void Mat(string name, string prop, string value)
+        {
+            var seen = new HashSet<Material>();
+            foreach (var r in FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                foreach (var m in r.sharedMaterials)
+                {
+                    if (m == null || !Match(Clean(m), name) || !seen.Add(m)) continue;
+                    One(m, prop, value);
+                }
+            log.AppendLine("mat " + name + "." + prop + " on " + seen.Count);
+        }
+
+        void Dump(string what)
+        {
+            var sb = new StringBuilder();
+            string Path_(Transform t) { var s = t.name; int k = 0; for (var p = t.parent; p != null && k < 3; p = p.parent, k++) s = p.name + "/" + s; return s; }
+            string V(Vector3 v) => v.ToString("0.00", C);
+            if (what == "lights")
+                foreach (var l in FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None).OrderBy(l => l.name))
+                    sb.AppendLine($"{l.name} | {l.type} | on {l.isActiveAndEnabled} | I {l.intensity.ToString("0.###", C)} | R {l.range.ToString("0.#", C)} | ang {l.spotAngle.ToString("0", C)} | {l.color} | sh {l.shadows} | bake {l.bakingOutput.isBaked} {l.bakingOutput.lightmapBakeType} | {V(section.transform.InverseTransformPoint(l.transform.position))} | f {V(section.transform.InverseTransformDirection(l.transform.forward))} | {Path_(l.transform)}");
+            else if (what == "render")
+                sb.AppendLine($"ambient {RenderSettings.ambientMode} sky {RenderSettings.ambientSkyColor} eq {RenderSettings.ambientEquatorColor} gr {RenderSettings.ambientGroundColor} I {RenderSettings.ambientIntensity}\nfog {RenderSettings.fog} {RenderSettings.fogMode} {RenderSettings.fogColor} {RenderSettings.fogStartDistance}..{RenderSettings.fogEndDistance}\nskybox {(RenderSettings.skybox != null ? RenderSettings.skybox.name : "-")} refl {RenderSettings.defaultReflectionMode} {RenderSettings.reflectionIntensity}\nquality {QualitySettings.names[QualitySettings.GetQualityLevel()]} pipe {GraphicsSettings.currentRenderPipeline?.name} rtprobes {QualitySettings.realtimeReflectionProbes} lightmaps {LightmapSettings.lightmaps.Length} colour {QualitySettings.activeColorSpace}\nprobes " + string.Join("; ", FindObjectsByType<ReflectionProbe>(FindObjectsInactive.Include, FindObjectsSortMode.None).Select(p => $"{p.name} on {p.isActiveAndEnabled} {p.mode} imp {p.importance} tex {(p.texture != null ? p.texture.name + " " + p.texture.width : "none")} at {V(section.transform.InverseTransformPoint(p.transform.position))} size {V(p.size)}")));
+            else if (what == "volumes")
+                foreach (var v in FindObjectsByType<Volume>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                {
+                    sb.AppendLine($"{v.name} on {v.isActiveAndEnabled} global {v.isGlobal} w {v.weight} prio {v.priority}");
+                    if (v.isActiveAndEnabled && v.weight > 0f && v.sharedProfile != null) foreach (var c in (v.HasInstantiatedProfile() ? v.profile : v.sharedProfile).components) if (c.active) sb.AppendLine("   " + c.GetType().Name + ": " + string.Join(", ", c.GetType().GetFields().Where(f => typeof(VolumeParameter).IsAssignableFrom(f.FieldType)).Select(f => (f.Name, (VolumeParameter)f.GetValue(c))).Where(x => x.Item2.overrideState).Select(x => x.Name + "=" + x.Item2)));
+                }
+            else if (what == "materials")
+                foreach (var g in section.GetComponentsInChildren<Renderer>(false).Where(r => r.enabled).SelectMany(r => r.sharedMaterials.Select(m => (r, m))).GroupBy(x => x.m).OrderBy(g => Clean(g.Key)))
+                    sb.AppendLine($"{Clean(g.Key)} | {(g.Key != null ? g.Key.shader.name + " | q " + g.Key.renderQueue + " | " + string.Join(" ", g.Key.shaderKeywords) : "")} | {g.Count()} | {string.Join(", ", g.Select(x => x.r.name).Distinct().Take(5))}");
+            else if (what == "moving")                          // what the game itself still draws in the hall, by material
+                foreach (var g in section.GetComponentsInChildren<Renderer>(false).Where(r => r.enabled && !r.forceRenderingOff && !Path_(r.transform).Contains("Hall picture")).SelectMany(r => r.sharedMaterials.Select(m => (r, m))).GroupBy(x => x.m).OrderBy(g => Clean(g.Key)))
+                {
+                    var m = g.Key; string nums = "";
+                    if (m != null) foreach (var p in new[] { "_Metallic", "_Smoothness", "_BumpScale", "_Exposure", "_Sheen" }) if (m.HasProperty(p)) nums += " " + p + " " + m.GetFloat(p).ToString("0.##");
+                    if (m != null) foreach (var p in new[] { "_BaseColor", "_Color", "_EmissionColor" }) if (m.HasProperty(p)) nums += " " + p + " " + m.GetColor(p).ToString("0.###");
+                    if (m != null) foreach (var p in new[] { "_BaseMap", "_MainTex", "_BumpMap", "_MetallicGlossMap" }) if (m.HasProperty(p) && m.GetTexture(p) != null) nums += " " + p + "=" + m.GetTexture(p).name;
+                    sb.AppendLine($"{Clean(m)} | {(m != null ? m.shader.name + " q" + m.renderQueue : "")} |{nums} | {g.Count()} | {string.Join(", ", g.Select(x => Path_(x.r.transform)).Distinct().Take(5))}");
+                }
+            else if (what == "tree")
+                foreach (var r in section.GetComponentsInChildren<Renderer>(false).Where(r => r.enabled))
+                    sb.AppendLine($"{Path_(r.transform)} | {string.Join(",", r.sharedMaterials.Select(Clean))} | sh {r.shadowCastingMode} | lm {r.lightmapIndex} | {V(section.transform.InverseTransformPoint(r.bounds.center))} {V(r.bounds.size)}");
+            File.WriteAllText(Path.Combine(LookBench.Dir, "dump_" + what + ".txt"), sb.ToString());
+            log.AppendLine("dump " + what);
+        }
+
+        // The game's Pawn Rush pawn standing on `foot` (pictures only).
+        void Pawn(string name, bool black, Vector3 foot, float yaw)
+        {
+            foreach (var old in Named("Bench " + name).ToArray()) DestroyImmediate(old.gameObject);
+            var prefab = Resources.Load<GameObject>("PieceModels/PawnRush/Pawn");
+            var skin = prefab.GetComponentInChildren<SkinnedMeshRenderer>(true);
+            var mesh = skin.sharedMesh; var size = mesh.bounds.size;
+            var upright = size.z > size.y * 1.3f ? Quaternion.Euler(-90f, 0f, 0f) : Quaternion.identity;
+            var go = new GameObject("Bench " + name);
+            go.transform.SetPositionAndRotation(foot, section.transform.rotation * Quaternion.Euler(0f, yaw, 0f) * upright);
+            go.transform.localScale = Vector3.one / Mathf.Max(.01f, upright == Quaternion.identity ? size.y : size.z);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var r = go.AddComponent<MeshRenderer>();
+            var dark = Resources.Load<Material>("PieceModels/Black/Pawn");
+            r.sharedMaterials = black && dark != null ? Enumerable.Repeat(dark, skin.sharedMaterials.Length).ToArray() : skin.sharedMaterials;
+            go.transform.position += Vector3.up * (foot.y - r.bounds.min.y);
+            Look3Contact.Others.Add(r);
+            GameCharacters.Wake();
+        }
+
+        RenderTextureFormat format = RenderTextureFormat.ARGBHalf;
+        void Draw()
+        {
+            if (rt == null || rt.width != width || rt.height != height)
+            {
+                var pipe = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+                // the camera's own buffers take the target's format: an 8 bit target cuts every light above 1 before the grade,
+                // which the game's screen does not
+                rt = new RenderTexture(width, height, 24, format) { antiAliasing = pipe != null ? pipe.msaaSampleCount : 1 };
+                rt.Create();
+            }
+            var request = new RenderPipeline.StandardRequest { destination = rt };
+            if (RenderPipeline.SupportsRenderRequest(cam, request)) RenderPipeline.SubmitRenderRequest(cam, request);
+        }
+
+        Texture2D one;
+        void Flush()
+        {
+            if (one == null) one = new Texture2D(1, 1, TextureFormat.RGBAHalf, false);
+            var old = RenderTexture.active; RenderTexture.active = rt; one.ReadPixels(new Rect(0, 0, 1, 1), 0, 0); one.Apply(); RenderTexture.active = old;
+        }
+
+        void Capture(string name)
+        {
+            Draw();
+            var t = new Texture2D(width, height, TextureFormat.RGB24, false);
+            var active = RenderTexture.active;
+            var plain = RenderTexture.GetTemporary(width, height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            Graphics.Blit(rt, plain);
+            RenderTexture.active = plain; t.ReadPixels(new Rect(0, 0, width, height), 0, 0); t.Apply(); RenderTexture.active = active; RenderTexture.ReleaseTemporary(plain);
+            File.WriteAllBytes(Path.Combine(LookBench.Dir, name + ".png"), t.EncodeToPNG());
+            Destroy(t);
+        }
+    }
+}
+#endif

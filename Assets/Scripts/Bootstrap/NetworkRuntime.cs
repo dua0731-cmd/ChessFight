@@ -88,10 +88,13 @@ namespace ChessFight.Game
             if (Instance == null && (scene.name == SceneNames.Intro || scene.name == SceneNames.Lobby)) Ensure();
         }
 
-        // Player Settings > Version, plus "-dev" for the Editor and development builds.
+        // Player Settings > Version, plus "-dev" for the Editor and development builds and (R1197) "-test" for a plain build that
+        // stays with the team (TestSwitch.TeamBuild): it knows a mode that a shipped build does not, and its rooms take bots and
+        // start with fewer. The three never meet, neither in a search nor in a party.
         // Raise the version for every build handed to testers, so stale copies
         // are told to update instead of desyncing.
-        public static string BuildTag => Application.version + (Debug.isDebugBuild ? "-dev" : "");
+        public static string BuildTag => Application.version + (Debug.isDebugBuild ? "-dev" : TeamBuild ? "-test" : "");
+        public static bool TeamBuild => TestSwitch.TeamBuild(Debug.isDebugBuild);
         // R540 (user 11-10: "지금 빌드 파일에서는 AI봇 추가나 1대1일 경우에 게임을 시작하지 못해서 테스트가 불가능해. 나중에 제거하면
         // 되니까 우선 1대1이상인 경우에도 게임이 가능하도록"): TEMPORARY. The team tests with plain (release) builds, where a
         // public room started only from three a side and took no bots - four people could not start a match. While
@@ -119,6 +122,12 @@ namespace ChessFight.Game
 
             Controls = MoveInputSources.Create();
             Controls.Enable();
+            // R1197, before the session: what only the team's builds have. 폰 러쉬 개선판 on the mode card (the user 12-27: "기본판으로
+            // 출시를 할 거고"), and random matching's fixes until they have been seen over Steam - a test build started with
+            // -oldMatching plays without them, to compare.
+            GameModes.FunOffered = TeamBuild;
+            MatchFixes.On = TeamBuild ? Array.IndexOf(Environment.GetCommandLineArgs(), MatchFixes.OffArgument) < 0 : MatchFixes.Shipped;
+            Debug.Log($"[ChessFight] 매칭 고침(R1197): {(MatchFixes.On ? "켜짐" : "꺼짐")}");
             // Development and release builds never meet: the build tag differs,
             // and only development builds may take bots into public matches - or, while TestRulesInEveryBuild
             // is on (R540), every build.

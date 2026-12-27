@@ -33,6 +33,13 @@ namespace ChessFight.RagdollLab
             bool WantsBack(ulong id);
             /// <summary>R1156: the host took it; Respawned follows when the bot has been moved.</summary>
             void SentBack(ulong id);
+            /// <summary>R1199: this bot goes round and round: a device puts it back itself (a mini-game's water) and it gets no
+            /// further. The host puts it back on a checkpoint (MovesOn: the next one), though it is not pinned.</summary>
+            bool Loops(ulong id);
+            /// <summary>R1199: the host is about to put this bot back on `checkpoint` (int.MinValue: its start; `asked`: the bot
+            /// asked for it, WantsBack). The order of a later checkpoint it is to go to instead - it keeps falling and gets no
+            /// further (Core BotFallNet) - or int.MinValue.</summary>
+            int MovesOn(ulong id, int checkpoint, bool asked);
         }
 
         /// <summary>Made by the bot code on the host while a match's start is awaited (R1149; a new host's in the race at once). <c>seed</c>: the match's (each
