@@ -663,7 +663,7 @@ namespace ChessFight.PawnRush
             foreach (var r in view.GetComponentsInChildren<Renderer>(true))
             {
                 var slots = r.sharedMaterials;
-                for (int i = 0; i < slots.Length; i++) slots[i] = Course01v4Builder.RollMaterial(slots[i] != null ? slots[i].name : "") ?? slots[i];
+                for (int i = 0; i < slots.Length; i++) slots[i] = GrandStairHallPicture.Retouched(Course01v4Builder.RollMaterial(slots[i] != null ? slots[i].name : "") ?? slots[i]);
                 r.sharedMaterials = slots;
             }
             return true;

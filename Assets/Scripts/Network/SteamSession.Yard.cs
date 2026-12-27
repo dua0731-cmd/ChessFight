@@ -161,7 +161,7 @@ namespace ChessFight.Network
             if (offer != YardOffer.Browse && offer != YardOffer.JoinParty) return false;
             yardWanted = true;
             yardVisit = !YardMatching;   // R1009: gone in without a matching - it stays once one ends
-            yardBye = yardRelocate = false; yardLeaveAt = -1; yardFailed = 0;
+            yardBye = yardRelocate = false; yardLeaveAt = -1; yardFailed = 0; yardMissed = 0; yardMakeWait = 0;
             if (offer == YardOffer.Browse)
             {
                 AdoptCall();
@@ -212,13 +212,20 @@ namespace ChessFight.Network
         }
 
         // Every poll, after the match's own (Tick).
+        float yardGoneSince = -1;
         void PollYard(float now)
         {
             if (yardPending && now > yardDeadline)
             {
                 yardGeneration++; yardPending = false; yardNextSearch = now + YardRoom.SearchEvery;
+                Answered("연습장 방 " + yardAsking + "에 답이 없음", yardAskedAt);   // R1197
                 YardDiagnose("Steam 응답이 없어 연습장 방을 다시 찾음");
             }
+            // R1197 (gap Q, the yard): Steam has this PC out of the yard's room - it has not been on the room's list for
+            // PartyGoneFor. The others do not see it any more; it leaves here too, and goes in again (yardTarget is still that room).
+            if (!MatchFixes.MendHoles || Yard == 0 || yardPending || yardLeaveAt >= 0 || Members(Yard).Contains(Self)) yardGoneSince = -1;
+            else if (yardGoneSince < 0) yardGoneSince = now;
+            else if (now - yardGoneSince > PartyGoneFor) { yardGoneSince = -1; LeaveYardRoom("Steam의 명단에 이 PC가 없음"); }
             bool matching = SteadyMatching(now);
             if (yardWanted && !matching)
             {
@@ -241,7 +248,8 @@ namespace ChessFight.Network
                 else if (Yard != 0) { yardBye = false; yardLeaveAt = -1; }
                 else if (!yardPending)
                 {
-                    if (yardTarget != 0) JoinYardRoom(yardTarget);
+                    // (R1197: a member that may not join for a while waits for the end of that, JoinsRest.)
+                    if (yardTarget != 0) { if (IsLeader || !JoinsRest) JoinYardRoom(yardTarget); }
                     else if (IsLeader) { if (!Listing && now >= yardNextSearch) SearchYard(false); }
                     else if (now >= yardRetryAt && PartyYard != 0) yardTarget = PartyYard;
                 }
@@ -378,7 +386,8 @@ namespace ChessFight.Network
         void SearchYard(bool merge)
         {
             float now = Time.realtimeSinceStartup;
-            int op = ++yardGeneration; yardPending = true; yardDeadline = now + 20; listingUntil = now + 21;
+            if (JoinsRest) { if (!merge) CreateYardRoom(Resting); return; }   // R1197 (gap V): a room of its own, nobody else's
+            int op = ++yardGeneration; yardPending = true; yardDeadline = now + 20; listingUntil = now + 21; yardAsking = "검색"; yardAskedAt = now;
             int size = Math.Max(1, PartyMembers.Length);
             SteamMatchmaking.AddRequestLobbyListStringFilter("kind", "yard", ELobbyComparison.k_ELobbyComparisonEqual);
             SteamMatchmaking.AddRequestLobbyListStringFilter("protocol", Protocol, ELobbyComparison.k_ELobbyComparisonEqual);
@@ -392,10 +401,11 @@ namespace ChessFight.Network
             {
                 listingUntil = -1;
                 calls.Remove(call); call.Dispose();
-                if (disposed || op != yardGeneration) return;
+                if (disposed || op != yardGeneration) { if (!disposed) Answered("연습장 방 검색, 기다리지 않게 된 뒤에 온 답", now); return; }
                 yardPending = false;
                 float at = Time.realtimeSinceStartup;
-                if (failed) { yardNextSearch = at + YardRoom.SearchEvery; return; }
+                if (failed) { AnsweredSearch("연습장 방", "답을 받지 못함", now); yardNextSearch = at + YardRoom.SearchEvery; return; }
+                AnsweredList("연습장 방", c.m_nLobbiesMatching, l => YardRoom.Capacity, Yard, now);
                 var found = new List<(ulong id, int free, int groups)>();
                 for (int i = 0; i < c.m_nLobbiesMatching; i++)
                 {
@@ -424,6 +434,9 @@ namespace ChessFight.Network
                     }
                     return;
                 }
+                // R1197 (gap V): by chance among those as busy: everybody knocked at the oldest one, and it was full. But before one has
+                // turned this PC away only where many are listed: going to the oldest is what brings a few players together in one.
+                if (MatchFixes.RestAfterLimit && (yardMissed > 0 || found.Count > ManyYards)) found = found.OrderBy(r => r.free).ThenBy(r => UnityEngine.Random.Range(0f, 1f)).ToList();
                 foreach (var r in found) yardCandidates.Enqueue(r.id);
                 if (!yardWanted || Yard != 0) { yardCandidates.Clear(); return; }
                 if (yardCandidates.Count > 0) JoinYardRoom(yardCandidates.Dequeue());
@@ -431,26 +444,30 @@ namespace ChessFight.Network
             });
         }
 
-        void CreateYardRoom()
+        // (R1197: the call on its way, and since when, for the log.)
+        string yardAsking = ""; float yardAskedAt;
+        void CreateYardRoom(string why = "찾은 방이 없음")
         {
             int op = ++yardGeneration; yardPending = true; yardDeadline = Time.realtimeSinceStartup + 20;
+            yardAsking = "만들기"; float asked = yardAskedAt = Counted(makeTimes);
             var call = CallResult<LobbyCreated_t>.Create(); calls.Add(call);
             call.Set(SteamMatchmaking.CreateLobby(ELobbyType.k_ELobbyTypeInvisible, YardRoom.Capacity), (c, failed) =>
             {
                 calls.Remove(call); call.Dispose();
                 bool ok = !failed && c.m_eResult == EResult.k_EResultOK;
+                if (!disposed) AnsweredMake("연습장 방", failed, c.m_eResult, asked);
                 if (disposed || op != yardGeneration) { if (ok) SteamMatchmaking.LeaveLobby(Id(c.m_ulSteamIDLobby)); return; }
                 yardPending = false;
                 if (!ok)
                 {
-                    yardNextSearch = Time.realtimeSinceStartup + YardRoom.SearchEvery;
+                    yardNextSearch = Time.realtimeSinceStartup + (MatchFixes.RestAfterLimit ? Later(ref yardMakeWait, 8f) + 2f : YardRoom.SearchEvery);
                     YardDiagnose("연습장 방을 만들지 못함: " + c.m_eResult);
                     return;
                 }
                 ulong room = c.m_ulSteamIDLobby;
                 Set(room, "kind", "yard"); Set(room, "protocol", Protocol); Set(room, "build", Build); Set(room, "yardv", YardRoom.Version);
                 Set(room, "born", ((long)ServerNow()).ToString(CultureInfo.InvariantCulture));
-                Entered(room, "연습장 방을 만듦(찾은 방이 없음)");
+                Entered(room, $"연습장 방을 만듦({why})");
                 KeepYardRoom();
             });
         }
@@ -458,26 +475,34 @@ namespace ChessFight.Network
         void JoinYardRoom(ulong room)
         {
             int op = ++yardGeneration; yardPending = true; yardDeadline = Time.realtimeSinceStartup + 20;
+            yardAsking = "입장"; float asked = yardAskedAt = Counted(joinTimes);
             var call = CallResult<LobbyEnter_t>.Create(); calls.Add(call);
             call.Set(SteamMatchmaking.JoinLobby(Id(room)), (c, failed) =>
             {
                 calls.Remove(call); call.Dispose();
                 bool success = !failed && c.m_EChatRoomEnterResponse == (uint)EChatRoomEnterResponse.k_EChatRoomEnterResponseSuccess;
+                if (!disposed) AnsweredJoin("연습장 방", failed, c.m_EChatRoomEnterResponse, asked);
                 if (disposed || op != yardGeneration) { if (success && room != Yard) SteamMatchmaking.LeaveLobby(Id(room)); return; }
-                yardPending = false;
-                string problem = !success ? "방이 가득 찼거나 닫힘" : YardIncompatible(room) ?? (YardFits(room) ? null : "파티가 들어갈 자리가 없음");
+                yardPending = false; yardLimited = TooMany(failed, c.m_EChatRoomEnterResponse);
+                string problem = yardLimited ? "Steam이 입장을 너무 잦다고 함" : !success ? "방이 가득 찼거나 닫힘" : YardIncompatible(room) ?? (YardFits(room) ? null : "파티가 들어갈 자리가 없음");
                 if (problem != null)
                 {
                     if (success) SteamMatchmaking.LeaveLobby(Id(room));
                     Missed(room, problem);
                     return;
                 }
+                rests = 0;   // (a join that worked, StartRest)
                 Entered(room, "연습장 방에 들어감");
             });
         }
 
+        // R1197 (gap V): Steam's answer to the last join was "too many joins"; the rooms in a row this leader could not get into;
+        // how long it waited after a room Steam would not make.
+        bool yardLimited; int yardMissed; float yardMakeWait;
+        public const int YardMissedMost = 3, ManyYards = 8;
         void Entered(ulong room, string why)
         {
+            yardMissed = 0; yardMakeWait = 0;
             Yard = yardTarget = room;
             yardLead = 0; yardSince = 0; yardBye = yardRelocate = false; yardLeaveAt = -1; yardFailed = 0;
             yardDeaf.Clear(); yardPublished.Clear(); yardPublishedIn = room; yardCandidates.Clear();
@@ -497,10 +522,20 @@ namespace ChessFight.Network
             YardDiagnose($"연습장 방 {room}에 못 들어감: {why}");
             if (IsLeader)
             {
+                // R1197: Steam wants fewer joins of this PC, or the list is out of date: a room of its own.
+                if (MatchFixes.RestAfterLimit && (yardLimited || ++yardMissed >= YardMissedMost))
+                {
+                    if (yardLimited) StartRest(); else yardMissed = 0;
+                    yardCandidates.Clear(); yardTarget = 0; CreateYardRoom(yardLimited ? Resting : "찾은 방에 잇달아 못 들어감");
+                    return;
+                }
                 if (yardCandidates.Count > 0) { JoinYardRoom(yardCandidates.Dequeue()); return; }
                 yardTarget = 0; yardNextSearch = now;
                 return;
             }
+            // R1197: "too many joins" is no fault of that room: the party need not look for another (its leader made one after the
+            // other). This PC comes after it once its rest is over.
+            if (MatchFixes.RestAfterLimit && yardLimited) { StartRest(); yardTarget = 0; yardRetryAt = joinsRestUntil; return; }
             yardFailed = room; yardTarget = 0; yardRetryAt = now + YardRoom.RetryEvery;
             PublishYardParty();
         }

@@ -1,0 +1,126 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Hall3_Gold
+  m_Shader: {fileID: 4800000, guid: 7bc7566ec281f504cbe071b121f701bb, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - _KIND_METAL
+  m_InvalidKeywords:
+  - _FIELD
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _LightPicture:
+        m_Texture: {fileID: 2800000, guid: 4f18669ec465e214aa26ee8d164bd642, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Noise:
+        m_Texture: {fileID: 5410345102054088449, guid: 3d088056aa1386049b9866b06ffc295e, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Panorama:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Pattern:
+        m_Texture: {fileID: 2800000, guid: d85199aee67f3e54da415b3d664165d4, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Room0:
+        m_Texture: {fileID: 8900000, guid: 3330ac98ce514514aa2d9bbfcc229d3d, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Room1:
+        m_Texture: {fileID: 8900000, guid: f59839b111823df41bf5b2bf2bf0e6ae, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Room2:
+        m_Texture: {fileID: 8900000, guid: 26b4b3d18b3100c498f13eca2c67fd70, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Room3:
+        m_Texture: {fileID: 8900000, guid: 465df7f424fd9374fb7065cd9f8d95cb, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Room4:
+        m_Texture: {fileID: 8900000, guid: bc696c3d7e55803419b96c07a08451b6, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Room5:
+        m_Texture: {fileID: 8900000, guid: e4008b1e550b698459eeafd1006bc4ff, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Room6:
+        m_Texture: {fileID: 8900000, guid: 571d9bd2948764843bcec050ce86c74b, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Room7:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SunPicture:
+        m_Texture: {fileID: 2800000, guid: c029acd721ada5142b749e948c6ae73f, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Waves:
+        m_Texture: {fileID: 2800000, guid: 1b35fc31c89b7d644a0e7a10e89728b9, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _Calm: 0.1
+    - _Checker: 0
+    - _Coat: 0
+    - _Curve: 1
+    - _DirtAmount: 0.12
+    - _Drift: 1
+    - _Dst: 0
+    - _Exposure: 0.78
+    - _F0: 0.04
+    - _Far: 0
+    - _Haze: 0.0014
+    - _Kind: 2
+    - _Marbling: 1
+    - _Mirror: 0
+    - _Mirrored: 1
+    - _Over: 0
+    - _Rough: 0.22
+    - _RoughDrift: 0.42
+    - _Scale: 1
+    - _Sheen: 0
+    - _Src: 1
+    - _Stands: 1
+    - _Thin: 0
+    - _Tread: 0
+    - _WornAmount: 0.45
+    m_Colors:
+    - _Base: {r: 0.9776915, g: 0.8350781, b: 0.57032305, a: 1}
+    - _Cool: {r: 0.95468706, g: 0.79773766, b: 0.5321355, a: 1}
+    - _Dirt: {r: 0.44920385, g: 0.31330413, b: 0.18281263, a: 1}
+    - _Foot: {r: 0, g: 0, b: 0, a: 0}
+    - _HazeColor: {r: 0.93, g: 0.96, b: 1, a: 1}
+    - _Line: {r: 0, g: 0, b: 0, a: 0}
+    - _LineNot: {r: 0, g: 0, b: 0, a: 0}
+    - _SheenColor: {r: 1, g: 0.21999997, b: 0.23999995, a: 1}
+    - _Sun: {r: 3.342, g: 3.108, b: 2.807, a: 1}
+    - _SunWay: {r: 0.441, g: 0.792, b: 0.421, a: 0}
+    - _Vein: {r: 0.35999998, g: 0.33999997, b: 0.37999994, a: 1}
+    - _Warm: {r: 0.8094681, g: 0.7353569, b: 0.6342527, a: 1}
+    - _Worn: {r: 1, g: 0.9063317, b: 0.71524084, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

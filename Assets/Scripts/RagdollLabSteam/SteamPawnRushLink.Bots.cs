@@ -89,10 +89,33 @@ namespace ChessFight.RagdollLab.Net
             catch (Exception e) { Debug.LogException(e); return false; }
         }
 
+        // R1199: a bot that a device puts back again and again (BotFallNet).
+        bool BotLoops(ulong id)
+        {
+            try { return botBrains != null && botBrains.Loops(id); }
+            catch (Exception e) { Debug.LogException(e); return false; }
+        }
+
         void BotSentBack(ulong id)
         {
             try { botBrains?.SentBack(id); }
             catch (Exception e) { Debug.LogException(e); }
+        }
+
+        // R1199: a bot is about to be put back on its checkpoint. Where its brain has counted too many of them without getting
+        // further (Core BotFallNet; not past a game its team has not done), the checkpoint after it is its own from now on, as
+        // if it had reached it - the clients hear of it like any other (PawnRushNetState.SeatCheckpoint). Never a person.
+        bool BotMovesOn(Runner r, bool asked)
+        {
+            if (!r.Bot || !BotDriven(r.Id)) return false;
+            int next = int.MinValue;
+            try { next = botBrains.MovesOn(r.Id, r.Checkpoint, asked); }
+            catch (Exception e) { Debug.LogException(e); }
+            if (next <= r.Checkpoint) return false;
+            TakeCheckpoint(r, next);
+            if (r.Checkpoint != next) return false;
+            Debug.Log($"[PawnRush] 봇 {session.Name(r.Id)}: 같은 곳에서 계속 되살아나 체크포인트 {next}(으)로 보냄");
+            return true;
         }
 
         void DropBotBrains()

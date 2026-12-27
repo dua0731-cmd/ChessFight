@@ -813,8 +813,6 @@ namespace ChessFight.PawnRush.Editor
             {
                 var walls = court.GetComponentsInChildren<SectionCourtSky>(true).Select(s => s.GetComponent<Renderer>()).Where(r => r != null).ToList();
                 if (walls.Count == 0) yield break;
-                var beyond = round.Sections.Skip(2).Cast<Component>().Concat(round.Corridors.Where(c => c != null)).SelectMany(c => c.GetComponentsInChildren<Renderer>(true))
-                    .Where(r => !r.forceRenderingOff).ToList();
                 var black = new MaterialPropertyBlock();
                 black.SetColor("_Tint", Color.black);
                 float most = 0f;
@@ -823,6 +821,10 @@ namespace ChessFight.PawnRush.Editor
                 {
                     Stand(view);
                     GameProbes.Now(eye);
+                    // asked for at each view: which pictures a section shows can hang on where the camera is (GrandStairHallPicture)
+                    yield return null;
+                    var beyond = round.Sections.Skip(2).Cast<Component>().Concat(round.Corridors.Where(c => c != null)).SelectMany(c => c.GetComponentsInChildren<Renderer>(true))
+                        .Where(r => !r.forceRenderingOff).ToList();
                     foreach (var r in beyond) r.forceRenderingOff = true;
                     for (int i = 0; i < 6; i++) { Draw(full); yield return null; }
                     var with = Taken();

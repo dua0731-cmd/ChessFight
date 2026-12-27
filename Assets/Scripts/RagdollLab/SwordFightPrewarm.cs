@@ -328,6 +328,13 @@ namespace ChessFight.RagdollLab
                 SwordFightPawn.PrewarmChargeLook(draws.Add);   // R1114: the charge's VFX shaders
             }
             catch (Exception e) { Fail("충전 키트", e); }
+            // R1199: what the match itself makes later on: the ultimates' box and its item, the board's warned squares.
+            var match = GetComponent<SwordFightMatch>();
+            if (match != null)
+            {
+                try { match.PrewarmLater(draws.Add); }
+                catch (Exception e) { Fail("상자 · 판 경고", e); }
+            }
             if (rush != null)
             {
                 try

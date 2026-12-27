@@ -54,6 +54,10 @@ namespace ChessFight.Game
         // then, so a place scales the settled sky's light, not a half-made one.
         SphericalHarmonicsL2 written;
         bool wrote;
+        // R1197: the place whose light follows the camera (ZoneLight.Follows) as it was laid last, and whether it turned the sun.
+        ZoneLight follower;
+        SphericalHarmonicsL2? followed;
+        bool swung;
 
         void LateUpdate()
         {
@@ -91,10 +95,23 @@ namespace ChessFight.Game
         {
             bool same = lastWeights.Count == Zones.Count;
             for (int i = 0; same && i < Zones.Count; i++) same = Mathf.Abs(lastWeights[i] - Zones[i].weight) < 1e-4f;
+            if (Followed()) same = false;
             if (same && !Application.isEditor) return true;
             lastWeights.Clear();
             foreach (var z in Zones) lastWeights.Add(z.weight);
             return false;
+        }
+
+        // Whether the place that follows the camera has come, gone or got another light since it was laid.
+        bool Followed()
+        {
+            ZoneLight now = null;
+            foreach (var z in Zones) if (z.Follows && z.weight > Off) { now = z; break; }
+            var light = now?.Bounced;
+            bool changed = now != follower || light.HasValue != followed.HasValue || light.HasValue && !Same(light.Value, followed.Value);
+            follower = now;
+            followed = light;
+            return changed;
         }
 
         static bool Owned(Light l) => ZoneLight.owned.Contains(l);
@@ -117,6 +134,9 @@ namespace ChessFight.Game
             captured = true;
             scene = SceneManager.GetActiveScene();
             lastWeights.Clear();
+            follower = null;
+            followed = null;
+            swung = false;
             ZoneLight.owned.RemoveWhere(l => l == null);
             sunSetting0 = RenderSettings.sun;
             sun = FindSun();
@@ -209,6 +229,8 @@ namespace ChessFight.Game
                         sun.transform.rotation = new Quaternion(way.x, way.y, way.z, way.w);
                     }
                 }
+                else if (swung) sun.transform.rotation = sunRotation0;   // R1197: the place that turned it left at once
+                swung = follower != null && follower.TurnSun && !follower.KeepSun;
                 if (soft && sun.shadows == LightShadows.None) sun.shadows = LightShadows.Soft;
                 if (RenderSettings.sun != sun) RenderSettings.sun = sun;
             }

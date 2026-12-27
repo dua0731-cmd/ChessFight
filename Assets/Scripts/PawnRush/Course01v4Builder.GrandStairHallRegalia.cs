@@ -6,7 +6,7 @@ namespace ChessFight.PawnRush
 {
     public static partial class Course01v4Builder
     {
-        const string RegaliaName = "Hall regalia (R1191)";
+        internal const string RegaliaName = "Hall regalia (R1191)";
         static readonly System.Collections.Generic.Dictionary<StairHallVault.Kind, Material> regalia =
             new System.Collections.Generic.Dictionary<StairHallVault.Kind, Material>();
 

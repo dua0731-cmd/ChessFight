@@ -36,6 +36,56 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 ## 0. 최근 기록 (최근 열 개 안팎)
 
+> **R1176 ② · 2026-12-27 · 대연회장: 초코분수의 단이 더 미끄러움 (코드 · 문서, 프로토콜 v118 그대로, `develop`, main 아님, 사용자 Unity · Steam 미확인):** 사용자 12-27: "대연회장은 초코케잌 부분만 더 미끄러지게 수정하면 될 것 같아." 나머지 다섯 가지(입구 · 식탁보 · 왈츠 · 샹들리에 · 빵파레)는 더 고칠 것이 없다는 말로 읽었다.
+> - 단 위의 흐름 0.6 → 1.5 m/s, 발밑도 얼음처럼 미끄럽다(`IFloorSlipReceiver`, 발이 허둥댄다). 0.6일 때는 선 폰의 발 마찰이 버텨 0.2 m/s로만 기었다. 단의 벽(흐름 0.3)과 맨 위 단은 그대로.
+> - 가장자리에서는 0.9 m/s로 늦춘다. 더 빠르면 아래 단을 넘어 6 m를 떨어져 넘어진다. 코드 `ChocolateFlow`(`BanquetDevices.cs`), 숫자 `GrandBanquetHallBuilder.TopFlow`. 볼 것은 [VALIDATION R1176](Docs/Network/VALIDATION.md) 7행.
+
+> **R1199 · 2026-12-27 · 12-26 밤 판의 버그: 거듭 떨어지는 봇의 안전장치, 세탁장 되풀이, 독수리와 소드 파이트 상자의 끊김 (코드 · 시험 · 문서, 프로토콜 v117 그대로, main에 넣음, 사용자 Unity · Steam 미확인):** 사용자 "이번에 플레이한 기록 반영해서 AI한테 적용시켜 놓고 그 발견한 버그들 다 수정하고 나한테 수정한 리스트 보여줘." → "main에 올려줘".
+> - **봇:** 어느 코스든 거듭 떨어지는 봇은 다음 체크포인트에서 되살아난다(`Core/BotFallNet`, 사람은 안 옮김). 방장 로그에 그 줄이 자주 나오는 코스는 봇 길이 낡은 것이다 → [BOTS §9-12](Docs/Network/BOTS.md). 세탁장에서 길이 끝난 봇이 빨래통으로 되돌아오면 길을 다시 켠다([PITFALLS §283](Docs/Environment/PITFALLS.md)).
+> - **끊김:** 독수리 벽 굽기를 일꾼 둘로 묶고, 부순 모델 자르기를 배경으로 옮기고(주 스레드 35 ~ 109 → 10 ms 이하), 독수리 모델 · 소리와 소드 파이트 궁극기 상자를 로딩 때 미리 한 번 그린다. 소드 파이트의 규칙과 모습은 그대로다.
+> - **튕겨 나감(52 m/s 한 번)은 원인을 못 찾았다.** 물리 담당 PC의 `튕겨 나가 되살림` 줄에 그 폰과 4 m 안 사람들의 상태를 적게 했다. 또 나오면 그 줄부터 본다.
+> - **얼음 연못 · 동물원의 봇 길은 R1152의 것이다.** 이 일에서 따로 만들던 것은 겹쳐서 뺐다.
+> - 점검(AI 자동, 사용자 확인 아님): 합친 코드로 컴파일 · Core · 모의 세션 통과, 봇 측정은 [VALIDATION R1199](Docs/Network/VALIDATION.md). 로딩 화면의 미리 그리기 둘은 측정에서 볼 수 없어 실제 판에서 확인해야 한다.
+
+> **R1198 · 2026-12-27 · 해외 이용자끼리 붙여도 할 만한가: 지연 연구 (연구만 끝남. 문서뿐, 게임 코드 · 통신 번호 그대로, main에 커밋 · 푸시(12-27), 사용자 Unity · Steam 미확인):** 사용자 "ChessFight를 해외 유저끼리 붙여도 할 만하게 만드는 게 이번 일이다 … RTT를 없앨 수는 없으니 목표는 현실적으로 잡는다. 가까운 지역끼리는 렉을 못 느껴야 한다. 먼 지역끼리는 조작이 답답하거나 판정이 억울하거나 화면이 튀고 끊기는 일이 없어야 한다. 그래도 안 되는 조합은 매칭에서 걸러내거나 미리 알려준다 … 1단계는 연구까지 … 2단계는 내가 고른 것만 구현"
+> - **답:** 모의와 계산으로는 할 만하지만 거리에 한계가 있다. 가까운 판이 답답한 까닭의 큰 몫은 거리가 아니라 게임이 끊김을 막으려고 일부러 옛 그림을 보여 주는 시간이다. 5 대 5에서 누른 뒤 내 몸이 보이기까지 = 왕복 + **103 ms**(그 가운데 79가 재생 지연), 여기에 키보드 · 모니터가 약 50 [모의 · 가정]. 거리는 주로 "늦음"을, 집 와이파이는 주로 "끊김"을 만든다.
+> - **견준 방법 가운데 가장 나은 것: 짧게 이어 그리기.** 새 그림이 제때 안 온 순간에만 최대 80 ms를 이어 그리고, 늘 얹어 두던 지연을 덜어 낸다. 5 대 5, 왕복 150에서 253 → 212(2단계) → 197 ms(3단계. 이 이득은 방장 PC의 긴 프레임에 따라 10 ~ 57 ms로 갈림), 50 ms 넘는 멈칫 분당 0.16 → 0.11 · 0.12 [모의]. 방장 · 판정 · 통신 형식은 안 바뀐다. 둘째는 **그래픽이 느린 PC를 방장 차례의 뒤로 보내고(모든 판), 회선 시험에 떨어진 방장을 출발 전에 한 번 바꾸기**(회선 시험은 폰 러쉬에서 사람만이면 일곱 명부터. 5 대 5에서 방장 회선 때문에 모두가 나쁜 판이 한국 5.6 → 0.9 %, 유럽 16.5 → 4.1 %).
+> - **매칭에 넘기는 값(방장, 곧 물리를 맡은 PC와 가장 먼 사람 사이의 순수 왕복):** 지금 **폰 러쉬 130 · 소드 파이트 120 ms**, 이어 그리기 2단계 뒤 165 · 130, 3단계 뒤 175 · 140. 지금도 한국–일본 · 동남아는 두 모드 모두 되고 인도는 폰 러쉬만 경계다. 한국–유럽 · 남미는 한 사람의 PC가 방장인 지금 구조로는 안 된다. R1196이 기다리던 "먼 지역까지 찾을 때의 지연 상한"이 이 값이다.
+> - **안 하기로 권한 것:** 자기 캐릭터 예측(장애물 · 상대와 어긋나 피했는데 맞는 일이 늚), 재생 지연만 줄이기(멈칫 2 ~ 4배), 되감기 상한 올리기, 지역 전용 서버(동시 1천 명에 한 달 약 2,800달러와 물리를 서버로 옮기는 일), 스냅샷 정밀도 낮추기. 까닭은 연구 문서 7.9.
+> - **모르는 것:** 해외 사람과 실제로 붙어 본 기록 0판, 이어 그린 화면을 본 사람 0명, 문턱은 남의 게임에서 잰 값, 중국 본토에서 로그인과 경기가 되는지. 알아내는 방법은 연구 문서 9.3, 사용자가 해 볼 것은 [VALIDATION R1198](Docs/Network/VALIDATION.md).
+> - **사용자가 정한 것(12-27, "아니면 지역마다 거는 방식은?"에 대한 답을 듣고 "추천대로 하고"):** 매칭을 지역으로 딱 잘라 막지 않는다. ① **첫 출시는 지금의 Steam 검색 거리(Default)를 그대로 쓴다**(새 코드 없음. 그 전에 해외에 있는 사람과 서로 방이 보이는지 확인). ② 대기가 길면 20초 뒤 옆 지역까지 넓히기와 왕복 상한(폰 러쉬 130 · 소드 파이트 120 ms)을 **한 묶음으로** 넣는다(심사 제출 뒤, 여유가 되면 첫 출시에). ③ 친구 초대와 방 번호는 막지 않고 먼 상대라고 알리기만 한다. 지역 고르는 메뉴는 처음에는 없다. 함께 한 말: 한국은 등급 심사 때문에 "아마" 나중에, 해외에 먼저 출시(확정 아님). 그러면 이 연구와 R1196은 한국 중심이 아니라 세계 · 유럽 · 북미의 값으로 읽는다.
+> - **다음에 할 일:** 사용자가 [연구 문서 8.11의 표](Docs/Network/GLOBAL_LATENCY_STUDY.md)에서 고른 것만, **심사 제출이 끝난 뒤** 하나씩 스위치를 달아 넣는다. **고르기 전에는 이 연구의 고침을 넣지 않는다**(R1197의 매칭 고침과는 따로다). 모의기는 저장소 밖(연구한 PC의 임시 폴더)에 있어 지워질 수 있다. `Tools/NetSim/`에 남길지 사용자가 정한다.
+> - 문서 [해외 지연 연구](Docs/Network/GLOBAL_LATENCY_STUDY.md). 점검: 게임의 `Core` 클래스를 그대로 넣은 모의기가 저장소에 남은 18 / 63 / 39 ms와 실제 Steam 경기 여섯 판을 되살림(서로 다른 판 약 4만 6천을 돌림), 결론마다 다른 에이전트가 반박(그대로 6 · 고침 54 · 뺌 1). 게임 코드를 고치지 않아 저장소 시험은 돌리지 않음. 문서와 코드가 어긋난 40곳을 찾아(스킬 예고를 잘못 적은 글은 따로) 연구 문서 부록 A에 적음(그 문서들은 고치지 않음).
+
+> **R1197 · 2026-12-27 · 폰 러쉬는 기본판 하나만 출시, Steam의 답을 기록에 남기기, 매칭 고침 넷(스위치로 켜고 끔) (코드 · 번역표 · 시험 · 모의 도구 · 문서, 프로토콜 v116 → v117, main에 커밋 · 푸시(12-27), 사용자 Unity · Steam 미확인):** 사용자 "그래서 추천이 뭐야 폰러쉬는 모드 1개만 출시를 할거야 기본판 아니면 개선판 1개를 선정해서 출시 할 예정" · "기본판으로 출시를 할 거고 그냥 추천대로 진행해"(R1196의 추천)
+> - **기본판 하나만:** 시험 스위치(`InEveryBuild` · `Logs`)를 **하나라도** 끈 빌드에는 폰 러쉬 개선판(`pawnrush_fun`)이 나오지 않음(`TestSwitch.TeamBuild` → `GameModes.FunOffered`). 모드 카드의 판 고르기와 메롱 설정 둘이 함께 사라지고, 시험 빌드에서 골라 둔 개선판은 기본판으로 읽힘. **지금 뽑는 팀 시험 빌드에서는 전처럼 고를 수 있음.** 매칭 줄이 셋에서 둘이 되어, 열에 아홉이 1분 안에 잡히는 데 필요한 사람이 한 지역 680 → 410명.
+> - **Steam의 답을 기록에:** 모든 빌드의 `Player.log`에 검색 · 입장 · 방 만들기의 답과 걸린 시간, 검색에 나온 방의 사람 수, 입장이 막힌 때의 횟수, 매칭 한 번이 걸린 시간이 남음. 이름 · Steam ID · 방 번호는 안 남음. 읽는 법은 [SESSION §23-3](Docs/Network/SESSION.md).
+> - **매칭 고침:** 구멍 막기(Q · T · U · Y · Z · AC와 새로 찾은 AF · AG · AH) · 꽉 찬 방 거르기(AA) · 방 나눠 보기 · "너무 자주 들어온다"는 답에 쉬기(S · V, 15초부터). 모의로는 한 지역 약 5만 명까지이던 것이 약 15만 명까지. 스위치는 `Core/MatchFixes.cs`: **팀 시험 빌드에서는 켜져 있고(`-oldMatching`으로 시작하면 꺼짐), 시험 스위치를 하나라도 끈 빌드에서는 꺼져 있음.** 끄면 매칭은 전과 똑같이 돎.
+> - **시험 빌드와 출시 빌드는 서로 안 만남:** 팀 시험 빌드의 버전에 `-test`가 붙음(로비 아래 글이 `v0.1.0-test`). 그래서 시험하는 사람은 모두 이번 빌드를 받아야 함.
+> - **넣으면서 새로 찾아 막은 구멍(모두 예전부터 있던 것):** ① Steam이 답은 안 주고 이 PC를 방에 넣어 둔 때, 포기하거나 취소하면 없는 사람으로 그 방 명단에 남아 그 사람을 넣고 경기가 시작될 수 있었음(`DropJoin`). ② 경기가 시작되는 순간 막 들어온 PC가 물리 담당이면 모두 경기에서 튕김(AF). ③ 물리 담당이 Steam에서 잠깐 끊기면 로비에서 "파티장을 기다리는 중"에 멈춤(AG). ④ 기다리는 방의 문이 잠긴 채 남아 아무도 못 들어옴(AH). ⑤ 매칭을 안 하던 사람이 끊겼다 돌아오면 "매칭이 취소되었습니다"가 뜸.
+> - **반박 검토로 고친 것:** 처음 넣은 고침이 새로 만들 뻔한 문제 다섯을 막음. ① 딱 한 판 인원일 때 한 명이 한 번만 막히거나 답 하나가 사라져도 시작까지 2 ~ 3분이 걸리던 것(지금은 21초 · 38초) ② 몇 명뿐인데 연습장이 여러 방으로 갈라지던 것 ③ 잠깐 끊겼을 뿐인데 파티를 버리던 것 ④ 꺼진 PC가 아직 서 있는, 한 자리 빈 방을 꽉 찬 방으로 보고 건너뛰던 것 ⑤ 파티가 함께 2분쯤 막히면 매칭이 끝나 버리던 것.
+> - 점검(AI 자동, 사용자 확인 아님): 규칙 시험 385개와 세션 시험 433개가 고침을 켠 채로도 끈 채로도 통과. 게임 전체와 출시 빌드 모양 컴파일 통과. 고침을 184가지로 하나씩 일부러 되돌려 152가지에서 시험이 떨어지는 것을 봄(나머지는 다른 조건이 함께 막음). 무작위 고장 600판에서 경기에서 튕김 25 → 1번, 매칭이 저절로 끝남 764 → 144번. 수용 인원 모의 열한 판은 연구의 값과 같음. **실제 Steam과 Unity에서는 아무도 보지 못함.**
+> - **넣지 않은 것:** 늦게 온 파티원만 빠진 채 시작하는 드문 구멍(AB)은 기록만 남김. 새 버전 안내와 대기 시간 통계는 우리 App ID가 있어야 하고, 먼 지역까지 찾기는 해외 지연 연구(R1198)에서 사용자가 고른 뒤, 봇으로 채우기는 봇 정책과 함께.
+> - **다음에 할 일:** ① 여럿이 Steam에서 해 보기([VALIDATION R1197](Docs/Network/VALIDATION.md)). ② PC 두 대와 Steam 계정 둘로 재기(시험 프로그램 `Tools/SteamLobbyProbe`는 만들어 둠. 가짜 Steam 시험 108개 통과, 진짜 Steam으로는 아직 아무도 안 돌림, 확인하려고 exe를 켜지 말 것, [VALIDATION R1196](Docs/Network/VALIDATION.md) 2 ~ 4번). ③ **사람들이 처음 받는 버전을 뽑을 때 `MatchFixes.Shipped`를 true로.** 어떻게 고쳤나는 [SESSION §23](Docs/Network/SESSION.md).
+
+> **R1196 · 2026-12-26 ~ 27 · Steam만으로 몇 명까지 되나: 수용 인원 모의와 늘리는 방법 (모의 도구 · 문서, main에 커밋 · 푸시(12-27), 실제 Steam에서 확인한 것 아님):** 사용자 "전에 했었던 모의세션이 있는 데 그 방식이랑 지금 오퍼스 5.6 최대 울트라 코드로 하는 모의세션에 차이가 있는 지 시험 해보고 싶어 목표는 우리 게임이 스팀 출시를 했을 때 서버가 몇명 까지 인원을 수용 할 수 있을 지야 … 몇 명까지 넘으면 서버가 불안정한 지 또 그걸 인원을 늘릴 수있는 방법까지 해서 한 번 최대치로 작업해봐"
+> - **답(고침을 넣기 전 코드):** 한 지역(서로의 방이 검색에 보이는 묶음)에서 **약 5만 명**이 매칭과 경기를 되풀이해도 열에 아홉이 1분 안에 경기를 잡음. 게임 전체 동시 접속으로는 한국 중심 약 12만 명, 세계에 고르면 약 25만 명. **Steam이 한 사람의 방 두드리기(게임이 저절로 하는 입장 시도)를 1분에 20번쯤은 받아 줄 때**의 값이고, 10번뿐이면 약 2만 명. Steam 서버의 한도가 아니라 우리 게임이 방을 찾는 방식의 한도이고, 경기 안의 끊김은 전체 인원과 상관없음.
+> - **불안정해지는 때:** **먼저 만날 벽은 아래쪽**: 한 지역에서 매칭을 도는 사람이 약 410명(한국 중심이면 전체 약 960명)보다 적으면 열에 하나 넘게 1분을 넘김. 위쪽은 한 지역 6만 명 안팎에서 1분을 넘기 시작하고 약 6만 5천 ~ 9만 5천 명이 한계(멈추지는 않고 대기만 길어짐). 1분에 2만 명이 한꺼번에 누르면 열에 아홉이 105초.
+> - **늘리는 방법:** 매칭 고침 넷을 함께 넣으면 한 지역 **약 15만 명**(R1197에서 넣음). 그 가운데 방 나눠 보기가 실제 Steam에서 통하지 않으면 약 8만 명. 더 큰 묶음(예비 묶음)은 만들지 않기를 권함. 사람이 적을 때는 먼 지역까지 찾기 · 봇.
+> - **이전 모의(R1011 · R1035 · R1037 · R1132)와의 차이:** 이전 방식은 사람이 적을 때는 짧게(300명 아래에서 절반쯤), 많을 때는 길게 봄. 가장 도움이 된 것은 에이전트끼리의 반박(숨은 가정을 찾아 처음 셈한 약 10만 명을 약 5만 명으로 고침). 같은 물음을 두 방식에 나란히 시켜 보지는 않아 방식의 몫이 얼마인지는 말할 수 없음.
+> - 문서 [수용 인원 연구](Docs/Network/CAPACITY_STUDY.md), 도구 [`Tools/CapacitySim`](Tools/CapacitySim/README.md)(게임의 `SteamSession`을 그대로 읽어 돌림, Unity · Steam 없이). 실제 Steam에서 재 볼 것은 [VALIDATION R1196](Docs/Network/VALIDATION.md).
+
+> **R1197 · 2026-12-27 · 대계단 현관홀(2-1)의 그림을 JY가 고른 시안으로 바꿈: 유리 지붕과 돔, 구운 빛, 체스 기물 석상, 별 무늬 바닥 (모델 · 셰이더 · 코드 · 문서, 프로토콜 v116 그대로, 12-27 JY의 말로 main에 넣음, 승규 님 확인 전, 사용자 Unity · Steam 미확인):** 사용자(JY, 그래픽 담당) "일단 우리 게임의 맵을 이걸로 바꿔서 메인에 넣어줘". 앞선 말(12-27): "12월 24일 날 만든 천장 말고 너가 이 작업하면서 만들었던 천장이랑 맵 디자인 같은 것들도 지금이 기준이니까 그거 그대로 유니티에 넣어서 맞춰".
+> - **바뀐 것:** 홀의 움직이지 않는 그림 전부. 블렌더에서 고른 장면을 모델 한 벌로 옮기고 그 장면의 빛을 구워 넣었다. 지붕과 돔은 유리이고 게임의 아침 하늘이 보인다.
+> - **그대로인 것:** 길, 충돌, 장애물과 그 시각, 봇 길, 독수리 길, 소리, 네트워크. 폰, 굴러오는 양탄자와 석상, 샹들리에, 해머, 기사, 발판은 예전처럼 게임이 그리고 빛과 반사만 새 홀의 것을 받는다.
+> - **지은 방식:** 예전 그림은 지우지 않고 끈다. `GrandStairHall.Awake` 끝에서 `GrandStairHallPicture`가 새 그림을 얹는다. 카메라가 홀 가까이 있을 때만 바뀐다. → [홀의 지금 그림](Docs/PawnRush/PAWN_RUSH_GRAND_STAIR_HALL_LOOK3.md)
+> - **이 홀을 고치는 분께:** 충돌이나 배치(`GrandStairHallBuilder*`, `StairHallVault`)를 바꿔도 새 그림은 따라오지 않는다. 그림도 다시 만들어야 한다([같은 문서 8절](Docs/PawnRush/PAWN_RUSH_GRAND_STAIR_HALL_LOOK3.md)). 움직이는 장치는 예전처럼 고치면 된다.
+> - **예전 요청을 뒤집은 곳(승규 님이 볼 것):** 천장(R1177) → 유리 지붕, 바닥 이음매와 별을 뺀 것(R358 · R365) → 시안대로 있음, 금 난간(R350) → 호두나무, 깃발 없음(R337) → 넷, 낮춘 광택(R366) → 광낸 바닥. 가장 새 말(12-27 JY)을 따랐다. 해는 이 홀 안에서만 높다(52°, 다른 곳은 37°).
+> - **빼려면:** 합친 커밋 하나를 되돌린다(`git revert -m 1 <합친 커밋>`). 그림만 끄려면 `GrandStairHallPicture.On`을 실행 전에 `false`로 한다(예전 홀이 빛까지 그대로 돌아온다).
+> - **다른 맵:** 손대지 않았다. 사용자(JY) "다른 맵은 건들지마, 그냥 확인만 해". 공용 코드는 대계단만 켜는 값으로 더했다(`GameCourses.Look.Whole` · `RoomLight`, `ZoneLight.Follows`).
+> - **빠르기와 메모리(AI가 잼, RTX 4080 한 대):** 시험 빌드에서 예전 홀과 비슷하다(8K에서 세 자리는 3 ~ 4 % 가볍고 시계 문 앞은 1 ms 무겁다. 1080p에서는 차이가 없다). 메모리는 165 MB 더 쓴다. 보통 사양 PC에서는 재지 않았다.
+> - 점검(AI 자동, 사용자 확인 아님): Core 385 · 모의 세션 279, 컴파일, 구간 끝 공간(2-1 · 1-1), 독수리, 길 표시 통과. 코스 시험의 스물한 코스를 모두 열어 봄. 온라인 점검은 84줄 통과, 두 줄 실패(바닥 화살표의 흐름, 점검이 빨리 돌 때의 예고 소리. 새 그림을 꺼도 똑같이 실패함). 시험 빌드에서 홀이 에디터와 같고(승인된 그림의 1.01 ~ 1.02배 밝기, 빠진 재질 없음), 다른 스무 코스는 예전 그림일 때와 같다. 볼 것은 [VALIDATION R1197](Docs/Network/VALIDATION.md).
+
 > **R1194 · 2026-12-27 · 이름 바꾸기 화면에 들어갈 때 오래 멈추던 것 (코드 · 문서, 프로토콜 그대로, main에 커밋(12-27, 사용자가 카드로 고름), 사용자 Unity · Steam 미확인):** 사용자(12-26 21시 main 빌드, R1180이 든 판) "원래는 금방 됐었는데, 며칠전 확인할땐 2초정도가 아니라 거의 10초 걸리더라고. 그래서 고치고 어제 확인해봤는대도 그대로였다는 얘기야".
 > - **까닭(12-26 시험 빌드의 플레이 로그에서 확인: PC 세 대에서 네 번 모두 `ready after`가 20.00 ~ 20.06초, 그동안 프레임은 정상):** R1135(12-23)부터 이름 화면은 폰 그림이 걸렸는지를 스타일에서 되읽어 확인했다. 스타일은 `RenderTexture`를 돌려주지 않아 늘 "아직"이 되고, 체스판은 포기 시간(20초)까지 닫혀 있었다. R1180은 이 기다림을 못 봤다.
 > - **고침:** 건 그림을 `NameScreen.pawnShown`에 기억해 견준다. 무슨 일이 있어도 폰 그림은 1초까지만 기다린다(그때는 로그에 경고). 첫 이름 화면도 같다. 전환의 모양은 그대로. → [PITFALLS §263](Docs/Environment/PITFALLS.md)
@@ -94,7 +144,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 > - **(12-26 밤) `main`이 합쳐진 뒤 다시 잼:** R1153의 카메라 수정과 함께 열두 조합은 값이 같거나 조금 낫고, 새 맵 넷의 경계에도 걸리는 곳이 없다. 새 맵 뒤에는 미니게임의 전의 방이 나오는데 도개교 방만 앞이 트인 채 앞벽 판정이 남아 있어 마저 지나쳐 보게 했다(`MiniGameSectionBuilder.LookPastEntry`).
 > - **(12-27) 코스 끝의 계단에서 튀던 것:** 그 Unity 점검에서 1-1 · 1-2 · 2-1 끝의 계단을 내려서 미니게임으로 들어갈 때 어떤 때만 한 프레임에 4.6 m 당겨지는 것이 새로 나왔다. 폰을 뒤따르는 조준점까지 공으로 비스듬히 쓸다가 방금 떠난 모서리에 스쳐, 조준점이 폰 높이로 떨어지고 계단이 폰을 가린 것이다([PITFALLS 262](Docs/Environment/PITFALLS.md)). 셋을 바꿨다(`OrbitCamera.EasedPivot` · `LegShare`, `CameraSight.Lost`): 조준점까지는 위로 먼저 그다음 뒤로, 폰이 안 보이는 것만으로는 한 번에 자르지 않음, 벽에 붙은 폰의 조준점이 벽 속으로 안 들어감. 유니티 밖에서 180번 내려서 45 → 0번, 구덩이로 떨어질 때 120번에서 120 → 15번, 시점이 툭 떨어지는 것은 열네 판에서 93 → 38번. Core 387 · 모의 세션 279 통과.
 > - **(12-27 낮) PC의 Unity에서 다시 잼(자동, `038ecf2fd`):** 그 계단은 스물네 번 모두 당겨진 것이 없었고(가장 가까이 6.02 m) 팀 문에서 다음 코스까지도 매끄러웠다. 남은 실패 여섯 가운데 넷이 다음 코스의 첫 방에서 떨어지는 자리였다.
-> - **(12-27 낮) 떨어질 때의 카메라를 새로 정함(`CameraFall`):** 폰이 떨어지면 방금 떠난 바닥이 폰을 가려 카메라가 폰에게 붙었다. 이제 떨어지는 동안에는 따라가지 않고 **그 자리에서 화면만 돌려 내려다본다.** 땅에 닿으면 모서리를 넘어 부드럽게 따라 내려가고, 구덩이에 빠져 되살아날 폰은 따라가지 않는다(`KillVolume` → `OrbitCamera.PutBackSoon`). 조준과 달리는 쪽은 그대로다. 유니티 밖에서 모든 코스의 가장자리 656곳에서 떨어뜨려 한 프레임에 1 m 넘게 당겨진 것 183 → 12번, 폰이 화면 밖에 있던 시간 332 → 17초. Core 387 · 모의 세션 279 통과. **이 판은 Unity에서 아직 안 돌렸다**(`Tools/Run-SectionCourts.ps1 -Falls`, C10). → [카메라 기획 4-5절 "떨어질 때"](Docs/Player/CAMERA_FOLLOW.md)
+> - **(12-27 낮) 떨어질 때의 카메라를 새로 정함(`CameraFall`):** 폰이 떨어지면 방금 떠난 바닥이 폰을 가려 카메라가 폰에게 붙었다. 이제 떨어지는 동안에는 따라가지 않고 **그 자리에서 화면만 돌려 내려다본다.** 땅에 닿으면 모서리를 넘어 부드럽게 따라 내려가고, 구덩이에 빠져 되살아날 폰은 따라가지 않는다(`KillVolume` → `OrbitCamera.PutBackSoon`). 조준과 달리는 쪽은 그대로다. 유니티 밖에서 모든 코스의 가장자리 656곳에서 떨어뜨려 한 프레임에 1 m 넘게 당겨진 것 183 → 12번, 폰이 화면 밖에 있던 시간 332 → 17초. `develop`(v118)에 합친 뒤 Core 389 · 모의 세션 433 통과. **이 판은 Unity에서 아직 안 돌렸다**(`Tools/Run-SectionCourts.ps1 -Falls`, C10). → [카메라 기획 4-5절 "떨어질 때"](Docs/Player/CAMERA_FOLLOW.md)
 
 > **R1192 · 2026-12-26 · 미니게임 뒤 통로: 앞 코스로 시작해 다음 코스로 끝나는 길 (모델 · 코드 · 문서, 프로토콜 v113 → v114, `develop`에 커밋(12-26), main 아님, 사용자 Unity · Steam 미확인):** 사용자 "복도 바닥에 카펫길이라던가, 벽의 재질이나 색같은 것들도 자연스럽게 다음 코스로 이어져야 해. 모든 맵을 통일하라는 얘기는 아니고, 미니게임 통과 후 나오는 통로가 초반, 중반 사이, 중반, 후반 사이를 잇는 자연스러운 구간이 되어야 한다는거야." (같은 글의 대계단 외관은 R1191, 카메라가 당겨지는 버그는 따로 맡은 작업)
 > - **한 걸음에 하나씩만 바뀐다:** 전에는 바닥 · 벽 · 천장 · 색이 선 하나에서 한꺼번에 바뀌었고, 초반 다음은 어느 코스든 같은 복도였다. 이제 첫째 칸은 앞 코스의 돌과 왕의 문장, 둘째 칸은 두 바닥재의 체스판과 감실 속 다음 코스의 물건, 셋째 칸은 다음 코스의 첫 방과 같은 벽 · 천장 · 바닥이다.
@@ -121,7 +171,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 > - **12-26 밤, `main`의 흐르는 길 안내 화살표(R1121)를 `develop`에 합침:** 층계참의 화살표는 이제 `Resources/WayDecals/Mid_2-1_GrandStairHall.txt`의 선을 따라 흐른다. 꽃 난간벽의 서쪽 끝에서 1.7 m 떨어져 돌고, 왕관과 별을 새긴 바닥에도 깔린다(새 바닥 그림은 대리석 위 1 cm 안이라 화살표의 상자에 든다). Unity 없이 그린 그림으로 봄. Core 387 · 모의 세션 279 통과, 실행 코드 컴파일 통과.
 > - **12-26 밤, PC의 Unity 자동 점검과 고친 것(그림만, 프로토콜 v115 그대로):** 홀이 빨간 오류 없이 섰고, 폰은 전처럼 로프를 지나 떨어지고(걸린 시간 차이 0.07초 안), 봇 스물넷이 모두 끝까지 갔고, 독수리는 여덟 번 모두 폰을 데려갔다. 하늘이 보이는 곳도 없다. 드는 시간은 CPU 0.4 ~ 0.9 ms, 홀이 서는 순간 0.12초가 늘었다. 사진 76장에서 나온 흠을 고쳤다: 발코니 밑의 새 문 셋을 옛 돌덩이가 덮고 있던 것(`CourseFinish.Mid`), 그늘에서 잿빛으로 보이던 로프와 검게 죽던 장미 · 붉은 판 · 초, 쉬운 길의 금빛 유리에 비치던 쐐기 모양과 깜빡임, 폰의 머리 높이를 지나던 사슬, 환풍기와 겹치던 기둥, 난간벽 위까지 그려지던 샹들리에 경고 고리, 화단 모서리 등불의 눈부심, 햇빛에 하얗게 타던 대리석, 공중에 떠 있던 옛 난간 두 가닥. 겪은 함정은 [PITFALLS 255 ~ 257](Docs/Environment/PITFALLS.md).
 > - **12-27 새벽, 둘째 자동 점검과 고친 것(그림만, 프로토콜 v115 그대로):** 고친 판의 사진 53장과, 봇 하나가 홀을 끝까지 달리는 영상을 AI가 모두 봤다. 빨간 오류와 깜빡이는 면이 없고, 로프와 장미가 그늘에서도 제 색이다. 한 장면을 그리는 시간은 4.9 ~ 5.2 ms로 외관을 고치기 전보다 0.1 ~ 0.2 ms 늘었다. 나온 흠 셋을 고쳤다: 유리 다리 끝 양옆 벽의 검은 세로줄(`CourseFinish.Mid`), 햇빛과 등불에 하얗게 지워지던 둥근 단의 체스판과 출구 문 위의 체스판 띠(윤나는 검은 칠 대신 검은 대리석 `HallBlackMarble`, 바닥의 눈부심도 더 낮춤), 햇빛에 형광 노랑으로 튀던 바닥의 금 무늬(`HallBrass`). Core 387 · 모의 세션 279 통과. 사람이 달려 본 적은 없다.
-> - **12-27 낮, main을 합친 v117 판의 셋째 자동 점검과 고친 것(그림만, 프로토콜 그대로):** 오류 없이 돌고 검은 세로줄이 없어졌다. 눈부심을 막은 셈이 틀려 햇빛 드는 흰 대리석이 누렇게 바뀐 것을 찾아 다시 지었다: 빛의 세 색을 함께 낮추는 공용 셈 `Assets/Shaders/URP/CFGlare.hlsl`을 홀의 대리석(`PR_VeinedMarble`)과 나선 길의 체스판(`PR_SpiralChecker`)이 쓴다. 바닥의 금은 다시 금속이다. 숫자와 까닭은 [홀 아트 §4](Docs/PawnRush/PAWN_RUSH_GRAND_STAIR_HALL_ART.md), 함정은 [PITFALLS 273](Docs/Environment/PITFALLS.md). Core 387 · 모의 세션 279 통과.
+> - **12-27 낮, main을 합친 v117 판의 셋째 자동 점검과 고친 것(그림만, 프로토콜 그대로):** 오류 없이 돌고 검은 세로줄이 없어졌다. 눈부심을 막은 셈이 틀려 햇빛 드는 흰 대리석이 누렇게 바뀐 것을 찾아 다시 지었다: 빛의 세 색을 함께 낮추는 공용 셈 `Assets/Shaders/URP/CFGlare.hlsl`을 홀의 대리석(`PR_VeinedMarble`)과 나선 길의 체스판(`PR_SpiralChecker`)이 쓴다. 바닥의 금은 다시 금속이다. 숫자와 까닭은 [홀 아트 §4](Docs/PawnRush/PAWN_RUSH_GRAND_STAIR_HALL_ART.md), 함정은 [PITFALLS 285](Docs/Environment/PITFALLS.md). Core 387 · 모의 세션 279 통과.
 > - **12-27 오후, 넷째 자동 점검과 고친 것(그림만, 프로토콜 그대로):** 바닥과 체스판의 색이 해가 비치는 자리에서도 제 색이다(사진 23장, 오류 없음). 남은 흠 셋을 고쳤다: 출구 문 위 체스판 띠의 가운데가 등불에 하얗게 지워지던 것과 문기둥의 금이 형광 노랑으로 타던 것(발코니의 금과 흑단을 둥근 단의 재질로, `GateMaterial`), 바닥 별의 금이 그늘에서 누런 종이색이던 것(`CFOwnHue`). Core 387 · 모의 세션 279 통과. 고친 문과 별은 PC의 Unity에서 한 번 더 본다.
 
 > **R1120 · R1121 · R1122 · R1123 · 2026-12-26(밤) · 새 맵 넷을 main에 합침: 1-6 왕실 얼음 연못 · 1-7 왕실 동물원 · 2-7 왕실 연금술실 · 2-8 왕실 세공실 (새 구간 넷 · 문서, 프로토콜 v112 → v113, 초안 구간, 사용자 Unity · Steam 미확인):** 사용자 "채인지스 작업 한 거 전체 커밋 푸쉬 해주고 쓰레기 파일은 걸러 그리고 여태 작업한 4개 맵 main에 병합해줘".
@@ -264,19 +314,20 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 | 항목 | 현재 상태 |
 |---|---|
-| 프로토콜 | main **v116**(`SteamSession.Protocol`, R1194: 열다섯 맵의 상태), `develop` **v117**(main의 v116에 `develop`의 R1191 대계단 외관과 R1192 미니게임 뒤 통로를 합친 판. `develop`의 시험 빌드는 그 전에 v113 ~ v115였다). 그 전의 main은 v113(R1120 ~ R1123: 새 맵 넷), v112(R1188: `develop`을 합친 main), v94이고 모두 서로 못 만남. 연습장 방 `yardv` 5(R1159 ③, 12-26에 main에 들어옴. 3이던 빌드와는 같은 연습장에서 만나지 않는다). 번호마다 바뀐 것은 `SteamSession.cs`의 주석과 [SESSION](Docs/Network/SESSION.md) |
+| 프로토콜 | main **v117**(`SteamSession.Protocol`, R1197: 매칭 고침과 방 나눠 보기. 그 전은 v116, R1194: 열다섯 맵의 상태), `develop` **v118**(main의 v117에 `develop`의 R1191 · R1200 대계단 외관과 R1192 미니게임 뒤 통로를 합친 판. `develop`의 시험 빌드는 그 전에 v113 ~ v115, v117이었고, 그 v117은 main의 v117과 번호만 같다). 그 전의 main은 v113(R1120 ~ R1123: 새 맵 넷), v112(R1188: `develop`을 합친 main), v94이고 모두 서로 못 만남. 연습장 방 `yardv` 5(R1159 ③, 12-26에 main에 들어옴. 3이던 빌드와는 같은 연습장에서 만나지 않는다). 번호마다 바뀐 것은 `SteamSession.cs`의 주석과 [SESSION](Docs/Network/SESSION.md) |
 | 작업 브랜치 `claude/project-thread-aitxma` | **12-24 저녁에 main에 합침(승규 님이 그대로 두기로 함).** `JY-skills-graphics-ai` 전부 + R1151 · R1152 · R1155 · R1156 · R1159가 main에 들어 있다. 12-28 Steam 심사용 빌드는 합친 뒤의 main에서 만들 수 있다. **그 뒤에 만든 새 독수리 모델(R1151 넷째 안)도 12-25 밤에 main에 넣었다**(dy 허락, 승규 님은 아직 보지 않음) |
 | 작업 브랜치 | **메인 기획자의 작업은 main에 넣기 전까지 모두 `develop` 하나에 올린다**(사용자 12-24, R1179). main에는 사용자가 말할 때만 합친다. dy · JY · 승규 쪽 브랜치는 그대로 |
 | 작업 위치 | main 폴더에서 직접 작업(메인 기획자 PC는 `C:\Users\dua07\GitHub\ChessFighter`). 사용자가 새로 요청하기 전에는 추가 워크트리를 만들지 않는다(T13, R496) |
 | Unity | 6000.3.11f1, Windows, URP 17.3, 레거시 Input Manager(Old) |
 | 렌더 설정(R719) | URP `PC_RPAsset`(Forward+ · SRP Batcher), `Mobile_RPAsset`('낮음' · Forward). **GPU Resident Drawer · GPU 가림 컬링은 끔**(승규 결정 11-19, [GPU_RESIDENT_DRAWER](Docs/Environment/GPU_RESIDENT_DRAWER.md)) |
-| 개발 중인 모드 | 폰 러쉬 · 소드 파이트. 폰 러쉬 개선판은 따로 된 모드 `pawnrush_fun`(R1018, 순위 안 셈). Queen of the Hill은 R497에 폐기 |
-| 랜덤 매칭 인원 | 폰 러쉬는 5 대 5만(R1147, `MatchFormat.PawnRushSix` = false), 소드 파이트는 4 대 4만(R1011). 방 생성은 3 ~ 6명 |
+| 개발 중인 모드 | 폰 러쉬 · 소드 파이트. **폰 러쉬는 기본판 하나만 출시한다(사용자 12-27, R1197).** 개선판은 따로 된 모드 `pawnrush_fun`(R1018, 순위 안 셈)으로 팀 시험 빌드(`TestSwitch.TeamBuild`)에만 남고, 시험 스위치를 하나라도 끈 빌드에는 나오지 않는다(`GameModes.FunOffered`). Queen of the Hill은 R497에 폐기 |
+| 랜덤 매칭 인원 | 폰 러쉬는 5 대 5만(R1147, `MatchFormat.PawnRushSix` = false), 소드 파이트는 4 대 4만(R1011). 방 생성은 3 ~ 6명. 매칭 고침(R1197)은 `Core/MatchFixes.cs`: 팀 시험 빌드에서 켜짐(`-oldMatching`으로 끔), 시험 스위치를 하나라도 끈 빌드에서는 `Shipped` = **false**라 꺼짐 |
 | 폰 러쉬 한 판(R688) | 여섯 구간: 장애물 1 → 미니게임 1 → 장애물 2 → 미니게임 2 → 장애물 3 → 엔딩. 목록은 `Assets/Settings/PawnRushSections.asset`(`prefabs` = 경기에 나옴, `drafts` = 코스 시험과 방 생성의 "코스"에서만). 두 미니게임이 앞 장애물 구간 끝의 공간에서 열리고 그 사이에 복도가 없다(R1178, [문서](Docs/PawnRush/SECTION_COURTS.md)) |
 | 경기에 나오는 구간 | 장애물 1: 수로 정원 · 왕실 마차뜰 / 장애물 2: 대계단 현관홀 · 대연회장 / 장애물 3: 국왕 작전실 · 왕의 서재 · 왕실 천문대 · 왕실 금고실 · 왕실 옷방 / 미니게임 1: C · D · A / 미니게임 2: B · E · F · J · G · H · I / 엔딩: E 왕좌 계단 |
 | 초안 구간(`drafts`) | 룩 성벽길 · 나이트 마구간 · 깃발 연무뜰 · 왕실 얼음 연못(R1120) · 왕실 동물원(R1121) / 왕실 시계탑 · 초상화 회랑 · 왕궁 주방 · 왕실 연금술실(R1122, 회색 상자) · 왕실 세공실(R1123) / 국왕 집무실(R1126 안 A) · 왕실 예배당(R1186) / 엔딩 A ~ D |
 | 폰 러쉬 온라인 | 로비의 폰 러쉬 = `PawnRush_Round`(매치 번호로 판 결정, 골 팀 과반 승리). Course01은 `Assets/Prototype/PawnRush`에 남고 로비에서는 안 엶 |
 | 미니게임 규모(R543) | 크기 · 개수 · 진척이 경기를 시작한 인원(3 ~ 6)에 따라 달라짐(Core `MiniGameScale`, [규칙 §14](Docs/PawnRush/PAWN_RUSH_MINIGAMES_v1.md)) |
+| 대계단 현관홀의 그림(R1197) | 구운 빛을 담은 새 모델 한 벌(`GrandStairHallPicture`, 셰이더 `Assets/Shaders/Look3`). 예전 그림은 꺼져 있을 뿐 그대로 있다. 이 홀의 배치를 바꾸면 그림도 다시 만들어야 한다 → [홀의 지금 그림](Docs/PawnRush/PAWN_RUSH_GRAND_STAIR_HALL_LOOK3.md) |
 | 낙오자 구제 | 쉬운 길 14비트(R1055 ~ R1059) + 독수리 구간 스킵(R1131, [문서](Docs/PawnRush/PAWN_RUSH_COURSE_EAGLE.md)) |
 | 폰 러쉬 스킬 | 체계 R965(기본 칸 2개, 스킬트리 F2는 방 생성 방의 방장만) · 만났을 때의 규칙 R1034 · 팀 재질 R996 · 아이콘 R1158 · JY의 스킬 변경과 대각선 공격 · 무엄하다! 버프(R1155) |
 | 붙잡기 탈출(R1155) | 클릭마다 준 반발력을 쌓아 버티는 힘을 넘으면 풀림. 한 명에게서 3초 안팎, 잡은 사람이 한 명 늘 때마다 +50 % → [랩 "버둥대기"](Docs/RagdollLab/README.md) |
@@ -285,11 +336,11 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 | 🔒 소드 파이트 | 확정판 하나(`SwordVariant.Final`, R1025). **§4 규칙 16 — 사용자 본인 말 없이는 바꾸지 않음** |
 | 네트워크 | 폰 러쉬 6 대 6(R1134)과 소드 파이트 4 대 4(R1054)는 스냅샷 초당 60장 + 안정장치. 경기 중에도 물리 담당이 넘어감(R536 · R1052). 방장이 아닌 사람의 스킬 판정은 누른 사람이 본 그림으로도 고름(R1137). 랜덤 매칭과 연습장의 모르는 사람은 Steam 중계로만(R1183) |
 | 매칭 연습장(R1159) | 다른 기물 · 흑백 · 눈싸움(조준과 눈사람은 ②, 파묻어 굴리기와 발자국은 ③, 12-26에 main에 들어옴) → [연습장 설계 §6-D](Docs/Player/PRACTICE_YARD_DESIGN_v0.2.md) |
-| 봇 | 시험 규칙인 방에서 물리 담당 PC가 규칙 기반 두뇌를 돌림(R1124, 비용 고침 R1149 → [BOTS](Docs/Network/BOTS.md)). 스물두 코스 모두 사람의 기록에서 만든 준비된 길로 가고, 움직이는 장치는 장치의 시계를 보고 건너고, 달리기와 점프 다이빙으로 빨리 가며, 서로 덮치고 던지고 스킬을 노려 씀(R1152). 막히면 스스로 빠져나옴(R1156) |
+| 봇 | 시험 규칙인 방에서 물리 담당 PC가 규칙 기반 두뇌를 돌림(R1124, 비용 고침 R1149 → [BOTS](Docs/Network/BOTS.md)). 스물두 코스 모두 사람의 기록에서 만든 준비된 길로 가고, 움직이는 장치는 장치의 시계를 보고 건너고, 달리기와 점프 다이빙으로 빨리 가며, 서로 덮치고 던지고 스킬을 노려 씀(R1152). 막히면 스스로 빠져나오고(R1156), 한 곳에서 거듭 떨어지면 다음 체크포인트에서 되살아남(R1199) |
 | 로비 · 메뉴 | R1135 ~ R1148 · R1157 · R1160 · R1161 · R1164(꾸미기 → 상점) · R1169(모드 카드) · R1172(연습장 메뉴의 메달): 로비 · 모드 선택 · 방 · 매칭 · 결과 · 경기 메뉴 · 연습장 · 튜토리얼이 한 벌 → [UI](Docs/Architecture/UI.md). 칼 스킨 15종은 모양만, 값과 보상은 임시 |
 | 전적 · 순위 | 화면은 R1161([UI §3-3 · §3-6](Docs/Architecture/UI.md)). Steam 순위표는 폰 러쉬 · 소드 파이트 둘, 순위 판만 셈(랜덤 매칭 · 봇 없음 · 각 팀 사람 2명 이상 · 20판부터, R745). **첫 Steam 제출에는 순위를 넣지 않음**(사용자 12-25, 코드는 아직: [SECURITY §4-1](Docs/Project/SECURITY.md)). 방 생성 판은 따로 셈(R1052) |
 | 언어(R747) | 한국어 원문이 키. 영어 · 간체 중국어 켜짐, 러시아어는 `@ready 0` |
-| 시험 규칙(임시) | `Core/TestSwitch.cs`의 `InEveryBuild` = **true**(R1183부터 이 한 곳): 모든 빌드가 1 대 1부터 시작 · 공개 방 봇 · 로그 공유(R1013). 로그와 기록만 끄는 값은 `Logs`. **Steam 제출 빌드에서는 둘 다 false** |
+| 시험 규칙(임시) | `Core/TestSwitch.cs`의 `InEveryBuild` = **true**(R1183부터 이 한 곳): 모든 빌드가 1 대 1부터 시작 · 공개 방 봇 · 로그 공유(R1013). 로그와 기록만 끄는 값은 `Logs`. **Steam 제출 빌드에서는 둘 다 false.** 둘 가운데 하나라도 false면(R1197, `TestSwitch.TeamBuild`) 폰 러쉬 개선판이 숨고, 매칭 고침은 `MatchFixes.Shipped`를 따르고, 버전의 꼬리표 `-test`가 없어진다(꼬리표가 다른 빌드끼리는 안 만남) |
 | 시험 기록 | 플레이 로그 공유 [PLAY_LOGS](Docs/Network/PLAY_LOGS.md) · 움직임 기록(R1116 · R1125) [PLAY_RECORDS](Docs/Network/PLAY_RECORDS.md) |
 | 빌드 · Steam App ID(R523) | exe 옆에 `steam_appid.txt`(480)가 저절로 생김(`SteamAppIdBuildStep`) |
 | Unity 메뉴 | ChessFight 아래 Pawn Rush / Sword Fight / Prototype / Development |
@@ -347,14 +398,15 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 ## 3. 진행 중인 일과 다음 할 일
 
-다음 새 요청은 **R1197**부터 기록한다(R1191과 R1194는 두 일이 함께 쓴다: main에서는 dy가 만든 넷을 합친 일과 맵 온라인 점검, `develop`에서는 대계단의 외관과 이름 바꾸기 화면. R1192 · R1193은 `develop`이, R1195는 `claude/queen-ring-shove`가, R1196은 수용 인원 연구가 쓴다. 함정 번호는 273까지 쓰였으니 274부터다. R1185는 `claude/project-thread-mfinoz`가, R1190은 `claude/project-thread-3dxsij`가 쓴다. R1173, R1175 ~ R1181은 `develop`에서 왔고 main에 있다)(R1170과 R1171은 dy 쪽 브랜치도 쓰고 있어 건너뛴다). 다른 세션이 먼저 가져가는 일이 잦으니 쓰기 직전에 §0 맨 위와 REQUIREMENTS 맨 위를 다시 본다. dy 쪽에서 이어지는 일은 새 번호를 받지 않고 이미 가진 R1151 · R1152 · R1155 · R1156 · R1159에 날짜와 함께 적는다(main과 두 번 겹쳤다). **main 밖에서 이미 쓰는 번호:** R1170 대연회장 새 조명(main의 R1170은 소드 파이트 매칭 영상이다. 이번 빌드에서는 빼고 브랜치 `claude/project-thread-8ltvj4`에 보관, dy 12-24).
+다음 새 요청은 **R1201**부터 기록한다(R1200은 대계단 현관홀에서 JY의 새 홀(R1197)과 손님맞이 단장(R1191)을 하나로 맞춘 일(`develop`), R1199는 12-26 밤 판의 버그, R1198은 해외 지연 연구가 쓴다. R1191과 R1194는 두 일이 함께 쓴다: main에서는 dy가 만든 넷을 합친 일과 맵 온라인 점검, `develop`에서는 대계단의 외관과 이름 바꾸기 화면. R1192 · R1193은 `develop`이, R1195는 `claude/queen-ring-shove`가, R1196은 수용 인원 연구가, R1197은 두 일이 함께 쓴다: 대계단 현관홀의 새 그림(먼저 main에 올라감)과 매칭 고침 · 기본판만 내기. 함정 번호는 285까지 쓰였으니 286부터다. R1185는 `claude/project-thread-mfinoz`가, R1190은 `claude/project-thread-3dxsij`가 쓴다. R1173, R1175 ~ R1181은 `develop`에서 왔고 main에 있다)(R1170과 R1171은 dy 쪽 브랜치도 쓰고 있어 건너뛴다). 다른 세션이 먼저 가져가는 일이 잦으니 쓰기 직전에 §0 맨 위와 REQUIREMENTS 맨 위를 다시 본다. dy 쪽에서 이어지는 일은 새 번호를 받지 않고 이미 가진 R1151 · R1152 · R1155 · R1156 · R1159에 날짜와 함께 적는다(main과 두 번 겹쳤다). **main 밖에서 이미 쓰는 번호:** R1170 대연회장 새 조명(main의 R1170은 소드 파이트 매칭 영상이다. 이번 빌드에서는 빼고 브랜치 `claude/project-thread-8ltvj4`에 보관, dy 12-24).
 줄마다의 원문(고칠 숫자의 자리, 되돌리는 법, 지난 결정)은 [기록 보관 §3](Docs/Archive/HANDOFF_LOG_R966_R1144.md)에서 R 번호로 찾는다.
 
 ### 3-1. 먼저 할 일
 
+- **3-4 옷방 다림판 끝: 예복 그림에 충돌이 없다(12-27 사용자 말로 찾음, 아직 안 고침, 고치는 방법은 사용자가 고른다).** R1154의 `robe_trim` 모델(깃 · 두 소매 · 털 테두리 · 금단추)이 다림판 끝(맵 z 156 ~ 164)에서 판 위로 0.6 ~ 1.37 m 솟아 있는데 걷는 바닥은 회색 상자의 판(y 12) 그대로여서 폰이 그림 속을 걷는다. 소매와 천 모서리는 판의 옆 끝(9 m, 코에서는 4.5 m까지 좁아짐)보다 2.3 m까지 더 나와, 그 위를 밟으면 떨어진다. 고치는 길 둘: 그림을 판에 납작하게 붙이고 판 안으로 줄이거나(길 · 봇 그대로), 그림 모양대로 충돌을 넣는다(길이 바뀌어 봇 길 · 체크포인트 5를 다시 봐야 함).
 - **R1194 맵 온라인 점검:** 열다섯 맵을 두 PC로 본다([VALIDATION R1194 표](Docs/Network/VALIDATION.md)). 맵을 고치면 `Tools/Run-SectionOnline.ps1 -Section <맵>`을 다시 돌린다. 예배당 · 국왕 집무실 · 연금술실은 이 점검을 하지 않았다.
 - **R1155 붙잡기 모습(dy 쪽, `claude/project-thread-b40ojy`)**: 뻗는 팔과 닿는 손을 고쳤다. 첫 시안의 나머지는 dy가 모두 뺐고(12-26 13:20), 다시 만든 붙잡기의 비교 영상을 보냈다. dy가 좋다고 하면 이 브랜치에 넣고, Unity에서 [VALIDATION R1155(12-26) 표](Docs/Network/VALIDATION.md)와 함께 본 뒤, 승규 님이 확인하면 main에 넣는다. **넘어지는 것을 막거나 버둥거리는 동작을 새로 만들지 않는다(dy).**
-- **R1183 보안:** 출시 · 심사 빌드를 뽑기 전에 [SECURITY §4 체크리스트](Docs/Project/SECURITY.md)를 본다(`TestSwitch`, `steam_appid.txt`). 깃허브 설정(§6)은 저장소 주인이 한다. 첫 제출에서 순위를 빼는 일(§4-1)은 사용자가 하라고 하면 한다. 순위 서버(§5)는 순위를 여는 때에 정한다. 이 일은 12-25에 main에 푸시했다. 처음 번호 R1173이 `develop`의 수로 정원 일과 겹쳐 R1183으로 바꿨다. **SECURITY 문서는 아직 git에 없다**(저장소가 공개인데 못 막은 약점이 적혀 있어, 승규 PC에만 두고 사용자에게 물어 봄).
+- **R1183 보안:** 출시 · 심사 빌드를 뽑기 전에 [SECURITY §4 체크리스트](Docs/Project/SECURITY.md)를 본다(`TestSwitch`, `steam_appid.txt`). 깃허브 설정(§6)은 저장소 주인이 한다. 첫 제출에서 순위를 빼는 일(§4-1)은 사용자가 하라고 하면 한다. 순위 서버(§5)는 순위를 여는 때에 정한다. 이 일은 12-25에 main에 푸시했다. 처음 번호 R1173이 `develop`의 수로 정원 일과 겹쳐 R1183으로 바꿨다. **SECURITY 문서는 아직 git에 없다**(저장소가 공개인데 못 막은 약점이 적혀 있어, 승규 PC에만 둔다. 사용자 12-25 "이 PC에만 두기". 저장소가 비공개로 바뀐 뒤에 올린다).
 - **R1159 ② ③ 눈싸움 조준, 눈사람, 파묻어 굴리기, 눈의 느낌:** main에 있다(12-26, R1191). 연습장 방 버전이 5라 전 빌드와 같은 연습장에서 만나지 않는다. 볼 것은 [VALIDATION R1159 ②와 ③](Docs/Network/VALIDATION.md).
 - **R1178 구간 끝의 미니게임 공간(`develop`)**: 사용자가 코스 시험(F9)에서 열 곳을 보고 분위기를 바꿀 곳을 말해 주면 고친다([VALIDATION R1178 표](Docs/Network/VALIDATION.md)). 고친 뒤에는 `Tools/Run-SectionCourts.ps1`로 사진 · 밝기 · 프레임을 다시 본다. 밝기는 `SectionCourtLight.Look` · `Plan`, 모델은 `ArtSource/PawnRush/Courts`의 스크립트에서 고친다. 코스 공개 화면의 그림은 `-Reveal`로 다시 찍는다(12-25에 바꿈). 남은 것: 온라인 두 PC, 독수리가 구간 끝에서 떠나는 모습, 봇이 세탁장(J)을 끝내지 못하는 것(`PawnRushBotRunner.Knight.cs`의 `KnightSpotTaken` · `KnightLaneFor`)과 연회장의 첫 팀파니에서 떨어지기를 되풀이하는 것.
 - **R1192 미니게임 뒤 통로(`develop`)**: 사용자가 `Open Section Test`(`]` 두 번, F8로 다른 조합)에서 보고 바꿀 곳을 말해 주면 그 통로의 `p**_*.py`만 고쳐 다시 만든다. 집무실(3-5)은 코스가 아직 회색 상자라 정해 둔 색에 맞췄으니, 코스에 모델이 들어갈 때 통로도 맞춘다(옷방은 12-26에 맞춤). 새 맵 넷(1-6 · 1-7 · 2-7 · 2-8)은 미니게임 공간과 통로가 아직 없다. 통로에는 카메라가 걸리는 곳이 없다(R1127 ⑦에서 열두 통로를 걸어 봄, Unity 밖).
@@ -371,13 +423,17 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 - **R1126 국왕 집무실(안 A)**: 메인 기획자가 여섯 군데 고친 판을 다시 달려 본다(특히 기송관). 이 안으로 가면 플레이타임(어림 110 ~ 140초, 목표 150 ~ 180초)을 맞추고, `KingsCabinetValidation` · 봇 `SmartBot.Cabinet` · `CabinetLightLeakCheck` · 쉬운 길 · 모델링 메모를 새 구조에 맞추고, 구조 A · B의 안 쓰는 코드를 걷어 낸다.
 - **R1191로 12-26에 먼저 들어온 넷(옷방 · 룩 성벽길 · 연습장의 눈 · 붙잡기 팔):** 승규 님이 볼 것은 이 맵들 밖에도 걸리는 셋이다: 카메라 셈 `CameraSight.Entered`, 공용 빛 파일 다섯, `SectionCourt`의 `trims`. 하나만 빼는 법은 §0 R1191.
 - **main 밖에 남은 dy 쪽 브랜치**(dy가 넣자고 하고 승규 님이 확인한 뒤에 합친다): 대연회장 새 조명 R1170 `claude/project-thread-8ltvj4`(dy 12-24 "좋긴한데 이번엔 뺄게". 그 조명의 공용 파일 다섯은 옷방 R1154와 함께 12-26에 main에 들어왔고, 대연회장의 새 조명 자체는 아직 밖에 있다), 다시 만드는 붙잡기 R1155 `claude/project-thread-b40ojy`(팔 위치 수정만 12-26에 main에 들어왔다). 스킬이 부딪치면 [작업 계획 1-2](Docs/Project/WORKPLAN_UI_BOTS_STEAM.md), 봇은 [BOTS "JY 브랜치와 합칠 때"](Docs/Network/BOTS.md). 봇 코드를 고치면 `PawnRushBotRunner.Update`와 `HostedUpdate`를 함께 고친다. 심사판의 움직임 기록과 로그 공유 방침은 승규 님께 먼저 확인한다.
-- **R1177 · R1191 대계단**: 대계단을 달려 보고 왼쪽 우회로의 길이와 난이도, 천장의 밝기를 정한다. 길이는 `StairHallVault.Wall`의 서쪽 끝(-6), 낙하는 `ChandelierSchedule.Landing()`. 이 값을 바꾸면 봇 길(`detour_routes.py`)과 프로토콜도 함께. R1191의 외관(꽃 난간벽, 벨벳 로프, 아치 회랑, 수정 다리)은 PC의 Unity에서 AI가 사진과 영상으로 보고 흠을 고쳤다. 사용자가 달려 보고 말해 주면 고친다([VALIDATION R1191](Docs/Network/VALIDATION.md)).
+- **R1197 대계단의 새 그림:** 승규 님이 뒤집힌 예전 요청 다섯을 보고, 두 분이 [VALIDATION R1197 표](Docs/Network/VALIDATION.md)를 본다. 보통 사양 PC의 프레임을 잰다. 검은 기물이 회색으로 보이는 것은 모든 맵에 걸리는 기물 재질(`CFCharacter`)의 일이라 따로 정한다.
+- **R1177 · R1191 대계단**: 대계단을 달려 보고 왼쪽 우회로의 길이와 난이도를 정한다(천장은 R1197에서 유리 지붕으로 바뀜). 길이는 `StairHallVault.Wall`의 서쪽 끝(-6), 낙하는 `ChandelierSchedule.Landing()`. 이 값을 바꾸면 봇 길(`detour_routes.py`)과 프로토콜, 구운 그림([LOOK3 8절](Docs/PawnRush/PAWN_RUSH_GRAND_STAIR_HALL_LOOK3.md))도 함께. R1191의 외관(꽃 난간벽, 벨벳 로프, 아치 회랑, 수정 다리)은 사용자가 달려 보고 말해 주면 고친다([VALIDATION R1191](Docs/Network/VALIDATION.md)).
 - **봇 시험**은 F12(장애물 시각을 온라인 크기로)를 켜고도 한 번 돌린다.
+- **R1197 매칭 고침 (여럿이 해 보기):** 넣었고 아직 아무도 Steam에서 보지 못했다. ① 새 빌드(v117)로 [VALIDATION R1197](Docs/Network/VALIDATION.md)을 보고 `Player.log`를 읽는다. ② PC 두 대로 Steam의 검색을 잰다: 다 찬 방이 몇 초 만에 사라지나, 방 나눠 보기가 통하나([시험 프로그램](Tools/SteamLobbyProbe/README.md)을 두 PC에서 켜 두면 됨. [VALIDATION R1196](Docs/Network/VALIDATION.md) 2 ~ 4번). ③ 사람들이 처음 받는 버전을 뽑을 때 `MatchFixes.Shipped`를 true로. 나머지 할 일은 [연구 문서 0장의 표](Docs/Network/CAPACITY_STUDY.md).
+- **R1198 해외 지연:** 연구만 끝났다. 무엇을 넣을지 사용자가 [연구 문서 8.11의 표](Docs/Network/GLOBAL_LATENCY_STUDY.md)에서 고르면, **심사 제출이 끝난 뒤** 표 (라)의 차례대로 하나씩 스위치를 달아 넣는다. **그 전에는 이 연구의 고침을 넣지 않는다**(R1197의 매칭 고침과는 따로다). 첫걸음은 경기마다 한 줄 기록 + 스위치 + 폰 러쉬 경기 링크의 지연 흉내(개발 빌드)다(8.10 표 (다)의 1번). 넣기 전에 [PITFALLS 282](Docs/Environment/PITFALLS.md)과 연구 문서 8.2의 규칙을 읽는다.
 
 ### 3-2. 사용자의 답을 기다리는 것
 
 | 분야 | 정할 것 |
 |---|---|
+| 대계단 현관홀의 새 그림(R1197) | 이 홀 안에서만 해가 높은 것(52°)을 그대로 둘지(JY), 뒤집은 예전 요청 다섯을 그대로 둘지(승규 님) |
 | 구간 끝의 공간(R1178) | 초반 다섯 곳이 같은 왕궁 정면으로, 중반 다섯 곳이 같은 윗궁 문으로 끝나는 것이 좋은지(AI가 고름), 열 곳 가운데 분위기를 바꿀 곳 |
 | 붙잡기 탈출(R1155) | 걸리는 시간이 알맞은지(빠르게 하려면 `struggleGripForce`와 `struggleFastest`를 함께 줄인다). 승규 님이 말한 "먼저 잡은 사람이 더 세게 당긴다"를 어디에 넣었는지 |
 | 스킬 버프(R1155) | 대각선 공격 1.5초, 무엄하다! 6초 · 이동 40 %가 알맞은지 |
@@ -385,7 +441,8 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 | 상점 | 왕관 값 · 보상 · 판매 방식([수익 모델](Docs/Project/MONETIZATION.md)), 최소 · 권장 사양([제안](Docs/Project/SYSTEM_REQUIREMENTS.md), 사용자가 최적화로 더 낮출 예정) |
 | 버그 목록 | '낮음'과 D1 · D3 ~ D6([목록](Docs/Project/BUGS_FOUND_R1134.md)), 이어 하는 방에서 소드 파이트 기물 뽑기가 매번 같은 것 |
 | 채팅(R1166) | 1초에 한 줄 제한에 걸리면 지금은 빨간 글씨가 뜨고 글이 칸에 남아 Enter를 다시 눌러야 한다(R61). 1초가 지나면 저절로 보내 줄지 |
-| 매칭 | 사람이 적을 때 덜 찬 채 시작 · 봇 채우기 · 인원 구성(H, [SESSION §15-3](Docs/Network/SESSION.md)), 오래 기다린 사람의 검색 지역 넓히기, 방장 고르기에 핑 · 업로드 반영, 남은 빈틈 B(나가는 방 주인의 마지막 기록이 사라짐) |
+| 매칭 | 사람이 적을 때 덜 찬 채 시작 · 봇 채우기 · 인원 구성(H, [SESSION §15-3](Docs/Network/SESSION.md)), 오래 기다린 사람의 검색 지역 넓히기, 방장 고르기에 핑 · 업로드 반영, 남은 빈틈 B(나가는 방 주인의 마지막 기록이 사라짐), 남은 빈틈 W · X · AB([SESSION §22](Docs/Network/SESSION.md). 나머지는 R1197에서 고침), **우리 App ID가 생기면 첫 버전에 새 버전 안내와 대기 시간 통계**([수용 인원 연구 0장의 표](Docs/Network/CAPACITY_STUDY.md)) |
+| 해외 지연(R1198) | 먼저 정할 일곱 가운데 왕복 상한과 매칭 범위는 12-27에 정함(§0 R1198). 남은 것: 짧게 이어 그리기를 어디까지 넣을지, 랜덤 매칭에서 먼 상대를 알리는 법, 그래픽이 느린 PC를 방장 차례의 뒤로 보내고 회선 시험에 떨어진 방장을 출발 전에 바꾸기("PC 성능 1등이 방장" R159 · R294 · R536의 예외), 경기마다 한 줄 기록, 모의기를 저장소에 남길지, 해외에 있는 사람 구하기. 나중에 정해도 되는 여덟과 추천은 [연구 문서 8.11](Docs/Network/GLOBAL_LATENCY_STUDY.md) |
 | 봇 | 왕관 과반에 봇을 셀지(지금 사람만), 봇 낀 판의 순위(지금 제외), 출시 때 매치 봇, 봇에게도 독수리가 오는 것 |
 | 폰 러쉬 스킬 | R1034에서 남긴 것: "막힘" · "안 통함" 알림, 눈에 띈 것 둘([우선순위 §10](Docs/Skills/PAWN_RUSH_SKILL_PRIORITY_v0.1.md)) |
 | 소드 파이트 | 궁극기 화면 구분의 세 가지([기획서 §9](Docs/Skills/SWORD_FIGHT_ULT_SCREENS_v0.1.md)). 베기 그림 · 베기 소리는 보류(머리말) |
@@ -418,7 +475,8 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 ### 3-4. 출시 전
 
-- `TestSwitch`의 `InEveryBuild`와 `Logs` = false, 첫 제출에서 순위 빼기(사용자 12-25)([SECURITY §4](Docs/Project/SECURITY.md), 봇이 낀 공개 방 · 1명부터 시작 · 로그 공유가 함께 꺼짐), 움직임 기록을 끄거나 익명 키 비밀값을 뺌(R1116).
+- **`MatchFixes.Shipped` = true(R1197).** 여럿이 Steam에서 매칭을 해 본 뒤, 사람들이 처음 받는 버전에서 켠다. 켜고 나면 `Tools/Test-NetworkCore.ps1`을 돌린다. 심사용 빌드에는 켜지 않아도 된다. 출시한 뒤에 바꾸려면 새 버전을 내야 한다.
+- `TestSwitch`의 `InEveryBuild`와 `Logs` = false(폰 러쉬 개선판이 숨고 버전의 `-test`도 없어진다, R1197), 첫 제출에서 순위 빼기(사용자 12-25)([SECURITY §4](Docs/Project/SECURITY.md), 봇이 낀 공개 방 · 1명부터 시작 · 로그 공유가 함께 꺼짐), 움직임 기록을 끄거나 익명 키 비밀값을 뺌(R1116).
 - 번역: 영어 · 중국어로 직접 플레이 점검, 중국어 원어민 검수, Steamworks 지원 언어와 상점 언어 표. 러시아어는 캡처 · 원어민 검수가 남음 → [UI "출시까지의 번역 일정"](Docs/Architecture/UI.md)
 - 효과음 상업 사용 점검(R845의 83개 밖의 소리).
 
@@ -426,7 +484,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 [VALIDATION](Docs/Network/VALIDATION.md)에서 번호로 찾는다. 뒤에 다시 바뀐 화면은 새 번호의 표를 먼저 본다.
 
-- 온라인 · 매칭: R1125 · R1124 · R1118 · R1054 · R1052 · R1051 · R1048 · R1047 · R1037 · R1035 · R1013 · R1011 · R962 · R918
+- 온라인 · 매칭: R1198(해외 사람과 한 판 · 장비 지연 재기) · **R1197(매칭 고침, 기본판만)** · R1196(실제 Steam에서 재 볼 것) · R1125 · R1124 · R1118 · R1054 · R1052 · R1051 · R1048 · R1047 · R1037 · R1035 · R1013 · R1011 · R962 · R918
 - 폰 러쉬: R1059 · R1058 · R1057 · R1056 · R1045 · R1043 · R1040 · R1034 · R1027 · R1026 · R1025 · R1020 · R1010 · R1003 · R996 · R967 · R966 · R965 · R960 · R958
 - 소드 파이트: R1108 · R1049 · R1038 · R1036 · R1015 · R1008 · R995
 - 로비 · 그 밖: R1104 · R1100 · R1022 · R1009 · R999 · R964 · R961 · R870 · R845
@@ -459,7 +517,7 @@ Docs/
 ├─ Project/                          REQUIREMENTS · DECISIONS · HISTORY · TYPEFACE(R1193 체스파이트 글꼴) · MONETIZATION(R901 스킨 · 감정표현 수익 모델) · EMOTES(R902 · R903 감정표현 새 기획) · EMOTE_SCRIPTS(R906 동작 대본, 폰) · SYSTEM_REQUIREMENTS(R1052 최소 · 권장 사양 제안) · BUGS_FOUND_R1134(12-22 찾았지만 아직 안 고친 버그와 정할 것 D1 ~ D6)
 ├─ Architecture/                     STRUCTURE · SCENES · UI · PROJECT_CLEANUP_R497 · PROJECT_CLEANUP_R961(용량)
 ├─ Environment/                      SETUP · AI_WORKFLOW · PITFALLS · GPU_RESIDENT_DRAWER(R719 GRD 시험) · GRAPHICS_ROLLBACK(JY 12-02) · GRAPHICS_LOOK(최종 그래픽의 기준 화면, dy 12-25)
-├─ Network/                          SESSION · MOTION · HOST · HOST_AUTHORITY · VALIDATION
+├─ Network/                          SESSION · MOTION · HOST · HOST_AUTHORITY · VALIDATION · CAPACITY_STUDY(R1196 몇 명까지 되나) · GLOBAL_LATENCY_STUDY(R1198 해외끼리 붙여도 되나)
 ├─ Player/                           MOVEMENT_INPUT · RAGDOLL · CAMERA_FOLLOW(R1127 폰 러쉬 따라가는 카메라 기획)
 ├─ RagdollLab/                       공용 물리 시험·어댑터 설명
 ├─ Skills/                           폰 러시·소드 파이트 스킬
@@ -516,8 +574,8 @@ Prototype의41개 C# 파일은7개 asmref로 기존 어셈블리에 속한다.
 
 | 작업 | 먼저 읽을 것 | 그다음 코드 |
 |---|---|---|
-| 매칭 · 파티 · 음성 | [SESSION](Docs/Network/SESSION.md)(§8 돌아오기 · §10 방장 · §11 탈주 · §12 대기실 이어받기 · §14 ~ §16 매칭 빈틈과 모의 · §17 같은 방으로 · §20 겹친 취소 · §21 다시 매칭) · [게임 모드](Docs/GameModes/README.md) | `SteamSession*` · `GameModes` · `TeamReservations` · `LeavePenalty` · 모의기 `Tools/MatchLoadSim/` |
-| 이동 동기화 · 방장 · 지연 | [MOTION](Docs/Network/MOTION.md) · [HOST](Docs/Network/HOST.md) · [HOST_AUTHORITY](Docs/Network/HOST_AUTHORITY.md)(§6 초당 60장, §14 6 대 6) | `SteamMotion` · `RagdollLabSteam` · `HostElection` · Core `SnapshotRate` · `LineTrial` · `SteamSend` |
+| 매칭 · 파티 · 음성 | [SESSION](Docs/Network/SESSION.md)(§8 돌아오기 · §10 방장 · §11 탈주 · §12 대기실 이어받기 · §14 ~ §16 매칭 빈틈과 모의 · §17 같은 방으로 · §20 겹친 취소 · §21 다시 매칭 · §22 수용 인원 모의에서 나온 빈틈 · **§23 매칭 고침(R1197), 켜고 끄기, 새 기록 줄 읽는 법**) · **[수용 인원 연구](Docs/Network/CAPACITY_STUDY.md)(몇 명까지 되나 · 늘리는 방법)** · [게임 모드](Docs/GameModes/README.md) | `SteamSession*`(매칭 고침은 `SteamSession.Answers` · Core `MatchFixes`) · `GameModes` · `TeamReservations` · `LeavePenalty` · 모의기 `Tools/MatchLoadSim/`(시험) · `Tools/CapacitySim/`(인원) · 실제 Steam의 검색을 PC 두 대로 재는 `Tools/SteamLobbyProbe/` |
+| 이동 동기화 · 방장 · 지연 | [MOTION](Docs/Network/MOTION.md) · [HOST](Docs/Network/HOST.md) · [HOST_AUTHORITY](Docs/Network/HOST_AUTHORITY.md)(§6 초당 60장, §14 6 대 6) · **[해외 지연 연구](Docs/Network/GLOBAL_LATENCY_STUDY.md)(지연이 어디서 오나 · 고칠 차례와 설계 8장 · 버린 안 7.9 · 문서와 코드가 어긋난 곳 부록 A)** | `SteamMotion` · `RagdollLabSteam` · `HostElection` · Core `SnapshotRate` · `LineTrial` · `SteamSend` |
 | 온라인에서만 깨지는 장치 · 판이 어두움 · 카메라 울렁임 | [PITFALLS 11 · 157 ~ 162](Docs/Environment/PITFALLS.md) · [DECISIONS R1118](Docs/Project/DECISIONS.md) | `ObstacleClock`(온라인 = 유닉스 초) · `Obstacle.Leapt` · `GfxMapLights` · `CameraShells` · `FallDistanceRespawn` |
 | 스킬의 온라인 판정 | [SKILLS_ONLINE](Docs/Network/SKILLS_ONLINE.md)(§18 · §20 · §21 되감기) | `RagdollPawn.SkillLag` · Core `SkillLag` · `SkillTrail` |
 | 멀티 판 봇 두뇌 | [BOTS §7 · §8](Docs/Network/BOTS.md) → JY의 `docs/bot-status.md`(`bot-cloud`) | `MatchBotBrains` · `SteamPawnRushLink.Bots` · `LabNetLink.Sword` · `BotPlay/` |
@@ -584,7 +642,7 @@ Prototype의41개 C# 파일은7개 asmref로 기존 어셈블리에 속한다.
 
 | 맵 | 먼저 읽을 것 | 코드 · 점검 |
 |---|---|---|
-| 1-1 정원 · 2-1 대계단 홀 · 작전 회의실 | [정원](Docs/PawnRush/PAWN_RUSH_GARDEN.md) · [홀 아트](Docs/PawnRush/PAWN_RUSH_GRAND_STAIR_HALL_ART.md) · [구간](Docs/PawnRush/PAWN_RUSH_SECTIONS.md) | `RoyalWaterGardenBuilder*` · `GrandStairHall*` · Core `StairHallVault` · `StairHallRegalia*` · `RopeRail` · `WarRoomSection` · `Course01v4Builder.WarRoomEnding` |
+| 1-1 정원 · 2-1 대계단 홀 · 작전 회의실 | [정원](Docs/PawnRush/PAWN_RUSH_GARDEN.md) · **[홀의 지금 그림](Docs/PawnRush/PAWN_RUSH_GRAND_STAIR_HALL_LOOK3.md)**(R1197) · [홀의 예전 그림](Docs/PawnRush/PAWN_RUSH_GRAND_STAIR_HALL_ART.md) · [구간](Docs/PawnRush/PAWN_RUSH_SECTIONS.md) | `RoyalWaterGardenBuilder*` · `GrandStairHall*`(지금 그림은 `GrandStairHallPicture` · `Look3*`) · Core `StairHallVault` · `StairHallRegalia*` · `RopeRail` · `WarRoomSection` · `Course01v4Builder.WarRoomEnding` |
 | 1-2 왕실 마차뜰 | [마차뜰](Docs/PawnRush/ROYAL_CARRIAGE_YARD.md) | `RoyalCarriageYard*` · Core `SortingYardRules` · `Tools/Run-CarriageYardBots.ps1` |
 | 1-3 깃발 연무뜰 | [설계서](Docs/PawnRush/PAWN_RUSH_FLAG_DRILL_YARD_DESIGN_v0.1.md) · [제안](Docs/PawnRush/PAWN_RUSH_FLAG_DRILL_YARD_PROPOSAL.md) · 구역 기록 `Docs/PawnRush/ConceptArt/FlagDrillYardAssets/Z*/NOTES.md` | `FlagDrillYard*` · `Tools/Run-FlagDrillYard.ps1`(`-Dressed`) |
 | 1-4 나이트 마구간 | [설계서](Docs/PawnRush/PAWN_RUSH_KNIGHT_STABLES_DESIGN_v0.1.md) · [제안](Docs/PawnRush/PAWN_RUSH_KNIGHT_STABLES_PROPOSAL.md) · [연출 기획](Docs/PawnRush/ConceptArt/KnightStablesAssets/FxPlan/README.md) · [소리](Docs/PawnRush/PAWN_RUSH_KNIGHT_STABLES_SFX.md) | `KnightStables*` · `Tools/Run-KnightStables.ps1` |

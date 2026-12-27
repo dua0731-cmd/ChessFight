@@ -512,6 +512,8 @@ public static class NetworkCoreTests
     }
     public static int Main()
     {
+        // (R1197: what these say of 폰 러쉬 개선판 does not go by this build's switches, TestSwitch.)
+        GameModes.FunOffered = true;
         try
         {
             // R1135: 도전과제 · 꾸미기 (from JY-steam's R1131).
@@ -606,6 +608,14 @@ public static class NetworkCoreTests
                 for (int i = 1; i < 10; i++)
                     Check(book.Add(new MatchRecord { Match = (ulong)(1 + i), Custom = i % 2 == 0, Mode = GameModes.PawnRushVersions[i % GameModes.PawnRushVersions.Length].Key, Result = RecordResult.Win }), "nine more wins");
                 Check(bag.Reconcile(book) && bag.Progress(1) == 5 && bag.Owned(37) && bag.Owned(9) && !bag.Owned(39) && bag.Balance == 13, "the three goals of 폰 러쉬");
+                bool offered = GameModes.FunOffered;
+                try
+                {
+                    GameModes.FunOffered = false;
+                    var released = new CourtInventory();
+                    Check(released.Reconcile(book) && released.Progress(2) == bag.Progress(2) && released.Owned(37) && released.Owned(9), "R1197: 개선판's wins count in a build that does not offer it");
+                }
+                finally { GameModes.FunOffered = offered; }
                 Check(book.Add(new MatchRecord { Match = 11, Mode = sf, Result = RecordResult.Loss, Knockouts = 2 }) && bag.Reconcile(book) && bag.Progress(3) == 2 && !bag.Owned(39), "a loss counts");
                 Check(book.Add(new MatchRecord { Match = 12, Mode = sf, Result = RecordResult.Draw, Custom = true, Knockouts = 1 }) && bag.Reconcile(book) && bag.Owned(39), "a draw in a room counts");
                 Check(bag.Purchase(35) && bag.Purchase(5) && bag.Purchase(8) && bag.Balance == 4, "all three bought");
@@ -1019,7 +1029,7 @@ public static class NetworkCoreTests
             Test("Grand stair hall regalia (R1191): sound shapes, nothing in anyone's way, the same on every PC", () => {
                 var all = new List<StairHallVault.Part>();
                 foreach (var list in new[] { StairHallRegalia.Spiral(), StairHallRegalia.Bridge(), StairHallRegalia.Landing(true), StairHallRegalia.Landing(false),
-                                             StairHallRegalia.Inlay(), StairHallRegalia.DaisInlay(), StairHallRegalia.StoneColumnParts(), StairHallVault.Rubble() }) all.AddRange(list);
+                                             StairHallRegalia.Inlay(), StairHallRegalia.DaisInlay(), StairHallRegalia.StoneColumnParts(), StairHallRegalia.Drum(), StairHallVault.Rubble() }) all.AddRange(list);
                 all.Add(StairHallRegalia.Pane());
                 foreach (var part in all)
                 {
@@ -1057,7 +1067,7 @@ public static class NetworkCoreTests
                         && !(v.X > p[0] - .14 && v.Z > p[2] - .14 && v.Z < p[3] + .14) && !(v.X > w[0] - .14 && v.X < w[1] && v.Z > w[2] - .14 && v.Z < w[3] + .14)) return "landing";
                     return null;
                 };
-                foreach (var list in new[] { StairHallRegalia.Spiral(), StairHallRegalia.Bridge(), StairHallRegalia.Landing(true), StairHallRegalia.Landing(false), StairHallRegalia.Inlay(), StairHallRegalia.DaisInlay(), StairHallVault.Rubble() })
+                foreach (var list in new[] { StairHallRegalia.Spiral(), StairHallRegalia.Bridge(), StairHallRegalia.Landing(true), StairHallRegalia.Landing(false), StairHallRegalia.Inlay(), StairHallRegalia.DaisInlay(), StairHallRegalia.Drum(), StairHallVault.Rubble() })
                     foreach (var part in list)
                         foreach (var v in part.Points)
                         {
@@ -1096,6 +1106,29 @@ public static class NetworkCoreTests
                 Func<List<StairHallVault.Part>, int> Count = list => { int n = 0; foreach (var part in list) n += part.Triangles.Count / 3; return n; };
                 int spiral = Count(StairHallRegalia.Spiral()), bridge = Count(StairHallRegalia.Bridge()), near = Count(StairHallRegalia.Landing(true)), far = Count(StairHallRegalia.Landing(false));
                 Check(spiral < 95000 && bridge < 80000 && near < 80000 && far < 15000, "triangles: spiral " + spiral + ", bridge " + bridge + ", landing " + near + " / " + far); });
+            Test("Grand stair hall regalia in the still picture (R1200): every part is the picture's, the game's or the older hall's", () => {
+                var laid = new List<StairHallVault.Part>();
+                foreach (var list in new[] { StairHallRegalia.Spiral(), StairHallRegalia.Bridge(), StairHallRegalia.Landing(true), StairHallRegalia.Landing(false), StairHallRegalia.Inlay(), StairHallRegalia.DaisInlay() }) laid.AddRange(list);
+                var pictured = new HashSet<string>();
+                foreach (var p in StairHallRegalia.Still())
+                {
+                    pictured.Add(p.Value.Name);
+                    Check(p.Value.Kind != StairHallVault.Kind.Lustre && p.Value.Kind != StairHallVault.Kind.Wax && p.Value.Kind != StairHallVault.Kind.Flame, p.Value.Name + " swings or burns: the game's");
+                }
+                foreach (var part in laid)
+                {
+                    bool moves = part.Name.EndsWith(" fx") || part.Name == StairHallRegalia.BridgeChains, held = StairHallRegalia.InPicture(part.Name), older = StairHallRegalia.OlderHallOnly(part.Name);
+                    Check((moves ? 1 : 0) + (held ? 1 : 0) + (older ? 1 : 0) == 1, part.Name + " belongs to one of them");
+                    Check(held == pictured.Contains(part.Name), part.Name + " is in the picture as the game thinks");
+                    Check(!StairHallRegalia.ShadesPicture(part.Name) || held, part.Name + " shades");
+                }
+                // The drum's arches lie in its wall: nothing stands before it ("원형 기둥에 기둥으로 된 것들 지워", R823).
+                foreach (var part in StairHallRegalia.Drum())
+                    foreach (var v in part.Points)
+                    {
+                        double r = Math.Sqrt((v.X - StairHallEasyRules.HubX) * (v.X - StairHallEasyRules.HubX) + (v.Z - StairHallEasyRules.HubZ) * (v.Z - StairHallEasyRules.HubZ));
+                        Check(r > 7.6 && r < 8.25 && v.Y > -5 && v.Y < 14.5, part.Name + " at r " + r + ", y " + v.Y);
+                    } });
             Test("Grand stair hall ropes (R1191): pulled they follow, let go they swing back and settle, however long the frame", () => {
                 var rest = new StairHallVault.V3(1, 2, 3);
                 foreach (double dt in new[] { 1 / 240.0, 1 / 60.0, 1 / 20.0, .5, 5 })
@@ -6986,6 +7019,20 @@ public static class NetworkCoreTests
                 Func<float,BotUnstick.Move> pin=x=>{ got=BotUnstick.Move.None; for(int i=0;i<400&&got==BotUnstick.Move.None;i++){now+=dt; got=u.Step(dt,now,x,1,0,true,false,false);} return got; };
                 Check(pin(0)==BotUnstick.Move.Back,"first"); now+=dt; u.Step(dt,now,-2f,1,0,true,false,false);
                 Check(pin(0)==BotUnstick.Move.Round,"pinned there again"); Check(pin(20)==BotUnstick.Move.Back,"another place"); });
+            Test("R1199 a bot that falls and falls without getting further comes back a checkpoint on; one that gets on, never", () => {
+                var n=new BotFallNet(); float now=0f; int moved=-1;
+                n.At(100,now); for(int i=1;i<=30&&moved<0;i++){ now+=4f; n.At(101,now); if(n.Back(now,false)) moved=i; }
+                Check(moved>=BotFallNet.Backs&&now>=BotFallNet.Seconds&&now<BotFallNet.Seconds+4.1f,"a fall every 4 s: "+moved+" falls, "+now+" s");
+                n=new BotFallNet(); moved=0; now=0f; n.At(100,now); for(int i=1;i<=8;i++){ now+=1.5f; if(n.Back(now,false)) moved++; }
+                Check(moved==0,"eight falls in 12 s are too soon");
+                n=new BotFallNet(); moved=0; now=0f; for(int i=1;i<=11;i++){ now+=30f; n.At(100+i*(BotFallNet.Further+.1),now); if(n.Back(now,false)) moved++; }
+                Check(moved==0,"it falls but gets on each time");
+                Check(n.Back(now+1f,false)&&n.Here==BotFallNet.MostHere,"but not for ever from one checkpoint");
+                n=new BotFallNet(); now=0f; n.At(100,now); for(int i=1;i<=11;i++){ now+=30f; n.At(100+i*4,now); n.Back(now,false); n.NewCheckpoint(); }
+                Check(!n.Back(now+1f,false),"a new checkpoint each time: never");
+                n=new BotFallNet(); now=0f; n.At(100,now); Check(!n.Back(32f,true)&&!n.Back(64f,true)&&n.Back(96f,true),"put back at its own asking three times at one spot");
+                n.Moved(); Check(n.Since==0&&n.Here==0&&!n.Back(97f,false),"moved on: from the start");
+                n=new BotFallNet(); n.At(double.NaN,1f); for(int i=0;i<6;i++) Check(!n.Back(100f+i,false),"never seen on the course: no clock to go by"); });
             // The numbers of Assets/Settings/RagdollTuning.asset (struggle*), read from the file so a retune is seen here.
             Func<Func<string, float>> tuning = () => {
                 string path = null;

@@ -61,6 +61,11 @@ namespace ChessFight.Network
             "스킬 쿨타임과 충전, 패시브, 승격 횟수, 놀리기를 새로 바꿔 시험하는 폰 러쉬", "PR", "PawnRush_Round");
         // 폰 러쉬's versions: 기본, 개선판.
         public static readonly GameModeInfo[] PawnRushVersions = { KingRush, PawnRushFun };
+        // R1197 (2026-12-27, the user: "폰러쉬는 모드 1개만 출시를 할거야", then "기본판으로 출시를 할 거고"): 개선판 is only in the
+        // team's test builds (TestSwitch.TeamBuild). A released build does not know its key (Find): the card has no versions
+        // to pick, a pick kept from a test build reads as 폰 러쉬, and nobody waits in a queue that hardly anyone is in - as when
+        // Sword Fight's versions went (R1025). Records of its matches stay 폰 러쉬's (PawnRush, CardKey). Set once, at the start.
+        public static bool FunOffered = TestSwitch.TeamBuild(false);
 
         // (JY-skill-test-mode's third mode, 폰 러쉬-스킬 테스트 "rushskilltest", never came into main: R965 merged its skill
         // system into 폰 러쉬 itself - the team's 1st confirmed skills, the skill tree for a room's manager.)
@@ -82,7 +87,8 @@ namespace ChessFight.Network
 
         // R1017: a card's versions (폰 러쉬's; R1025: Sword Fight has none any more), null for a card without; a key's place
         // among its card's versions (-1 for none); and a version's short words on the card's buttons.
-        public static GameModeInfo[] Versions(string key) => PawnRush(key) ? PawnRushVersions : null;
+        // R1197: none where 개선판 is not offered.
+        public static GameModeInfo[] Versions(string key) => FunOffered && PawnRush(key) ? PawnRushVersions : null;
 
         public static int VersionOf(string key) => PawnRushVersion(key);
 
@@ -106,7 +112,7 @@ namespace ChessFight.Network
         {
             foreach (var mode in All) if (string.Equals(mode.Key, key, StringComparison.Ordinal)) return mode;
             int version = PawnRushVersion(key);
-            return version >= 0 ? PawnRushVersions[version] : null;
+            return version >= 0 && FunOffered ? PawnRushVersions[version] : null;
         }
 
         // Lobby data can be empty for a moment after a lobby is created; the party

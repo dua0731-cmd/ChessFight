@@ -1,0 +1,25 @@
+# The fixes of CAPACITY_STUDY 8-1 (all of "before release": SeeFull, Shards, Backoff, Yard and the holes) are in the game itself since R1197 (Core MatchFixes):
+# run without -Improved. fixes=1 switches them on, as a build with the test switch or with MatchFixes.Shipped has them; fixes=0 is the matching before.
+# After each remark: half / nine in ten of the players had a match within ... seconds, the game before the fixes -> what the study saw with them ("-": not within the run).
+# One run each: a number a few seconds off is chance, one back at the left side means that a fix does not work. About seven minutes with three at once.
+# 20-21/51 -> 16/38
+after.mixed50 ccu=50000 steam=mixed order=oldest slotlag=1 warm=100 measure=140 tail=20 maxwall=2400 seed=1 fixes=1
+# 32/95 -> 17/38 (without Shards 17/38: this one only shows SeeFull)
+after.mixed100 ccu=100000 steam=mixed order=oldest slotlag=1 warm=100 measure=140 tail=20 maxwall=2400 seed=1 fixes=1
+# 35/112 -> 16/33 (without Shards about 75: if it stays there, every PC asks for the same part, SteamSession.RandomPart)
+after.old100 ccu=100000 steam=old order=oldest slotlag=1.5 warm=100 measure=140 tail=20 maxwall=2400 seed=1 fixes=1
+# 51/- -> 17/40
+after.mixed150 ccu=150000 steam=mixed order=oldest slotlag=1 warm=100 measure=140 tail=20 maxwall=2400 seed=1 fixes=1
+# a very slow Steam: 44/108 -> 31/67
+after.crowded20 ccu=20000 steam=crowded order=oldest slotlag=3 warm=100 measure=160 tail=20 maxwall=2400 seed=1 fixes=1
+# Steam takes only ten joins a minute from one player (answer 15): 18/- -> 18/42
+after.limit50 ccu=50000 steam=mixed order=oldest slotlag=1 joinlimit=10/60/600 warm=100 measure=180 tail=20 maxwall=2400 seed=1 fixes=1
+# 20,000 players press within a minute: 38/105 -> 17/37
+after.surge ccu=5000 steam=mixed order=oldest slotlag=1 surge=20000:60:60 warm=60 measure=60 tail=300 maxwall=2400 seed=1 fixes=1
+# a day of friends: 26/64 -> 24/62 (hardly better, and never worse)
+after.friends20 ccu=20000 steam=mixed order=oldest slotlag=1 mix=20,25,20,20,15 warm=100 measure=160 tail=20 maxwall=2400 seed=1 fixes=1
+# everybody in one mode: Pawn Rush 25/67 -> 16/37, Sword Fight 26/76 already at 30,000 -> 16/38 at 50,000
+after.rush50 ccu=50000 steam=mixed order=oldest slotlag=1 pr=1 warm=100 measure=140 tail=20 maxwall=2400 seed=1 fixes=1
+after.sword50 ccu=50000 steam=mixed order=oldest slotlag=1 pr=0 warm=100 measure=140 tail=20 maxwall=2400 seed=1 fixes=1
+# Steam's answer gives a wrong head count for every room: SeeFull must switch itself off, as before the fixes (18/40)
+after.wrongcount20 ccu=20000 steam=mixed order=oldest slotlag=1 headcount=12 warm=100 measure=140 tail=20 maxwall=2400 seed=1 fixes=1

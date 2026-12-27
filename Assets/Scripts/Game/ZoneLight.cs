@@ -67,6 +67,13 @@ namespace ChessFight.Game
         /// wide soft light from any side that costs nothing to draw. 1 in it is 1 on a surface facing it, whatever the scene's
         /// ambient intensity.</summary>
         public SphericalHarmonicsL2? Bounced;
+        /// <summary>
+        /// R1197, the grand stair hall alone (GameCourses.Look.RoomLight): its Bounced follows the camera from room to room and it
+        /// holds the sun its own way. The mixer lays such a place again when its light has changed, not only when a weight has, and
+        /// gives the sun its way back however the place leaves (its section taken away, a jump of the camera). Every other place is
+        /// mixed exactly as before.
+        /// </summary>
+        public bool Follows;
         /// <summary>A linear haze (off: the scene's fog stays).</summary>
         public bool Fog;
         public Color FogColor = Color.gray;

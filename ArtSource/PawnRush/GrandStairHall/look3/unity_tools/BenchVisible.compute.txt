@@ -1,0 +1,21 @@
+#pragma kernel Count
+#pragma kernel Mark
+Texture2DArray<uint> _Id;
+RWStructuredBuffer<uint> _Seen;
+RWStructuredBuffer<uint> _N;
+uint _Size;
+[numthreads(8, 8, 6)]
+void Count(uint3 d : SV_DispatchThreadID)
+{
+    uint v = _Id[d]; uint back = (v & 0x40000000u) ? 1 : 0;          // the back of something solid
+    InterlockedAdd(_N[back], v ? 1 : 0);
+}
+[numthreads(8, 8, 6)]
+void Mark(uint3 d : SV_DispatchThreadID)
+{
+    uint v = _Id[d]; if (v == 0) return;
+    // a place inside a solid sees the backs of things: nothing it sees counts
+    if (_N[1] * 30 > _N[0] + _N[1]) return;
+    uint bit = (v & 0x80000000u) ? 2 : 1;
+    InterlockedAdd(_Seen[((v & 0x3fffffffu) - 1) * 2 + bit - 1], 1);          // how many pixels of its front, of its back
+}
