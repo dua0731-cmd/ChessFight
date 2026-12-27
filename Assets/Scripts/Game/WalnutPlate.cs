@@ -479,6 +479,48 @@ namespace ChessFight.Game
             for (int i = 1; i < n - 1; i++) Three(first, first + i, first + i + 1);
         }
 
+        /// <summary>Four corners, each in its own colour, whichever way round they run (a ribbon's piece, a spark).</summary>
+        public void Quad(Vector2 a, Vector2 b, Vector2 c, Vector2 d, Color ca, Color cb, Color cc, Color cd)
+        {
+            int first = corners.Count;
+            if (first + 4 > 65000) return;
+            corners.Add(new Vertex { position = new Vector3(a.x, a.y, Vertex.nearZ), tint = ca });
+            corners.Add(new Vertex { position = new Vector3(b.x, b.y, Vertex.nearZ), tint = cb });
+            corners.Add(new Vertex { position = new Vector3(c.x, c.y, Vertex.nearZ), tint = cc });
+            corners.Add(new Vertex { position = new Vector3(d.x, d.y, Vertex.nearZ), tint = cd });
+            Turned(a, b, c, first, first + 1, first + 2);
+            Turned(a, c, d, first, first + 2, first + 3);
+        }
+
+        // (only what runs clockwise on the screen is drawn)
+        void Turned(Vector2 a, Vector2 b, Vector2 c, int i, int j, int k)
+        {
+            if ((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) >= 0f) Three(i, j, k); else Three(i, k, j);
+        }
+
+        /// <summary>A soft round spot, its colour in the middle and nothing at the rim.</summary>
+        public void Blot(Vector2 at, float rx, float ry, Color colour, int points = 16)
+        {
+            int first = corners.Count;
+            if (first + points * 2 + 1 > 65000) return;
+            Color half = colour, clear = colour;
+            half.a *= .45f;
+            clear.a = 0f;
+            corners.Add(new Vertex { position = new Vector3(at.x, at.y, Vertex.nearZ), tint = colour });
+            for (int ring = 1; ring <= 2; ring++)
+                for (int i = 0; i < points; i++)
+                {
+                    float a = Mathf.PI * 2f * i / points, r = ring * .5f;
+                    corners.Add(new Vertex { position = new Vector3(at.x + Mathf.Cos(a) * rx * r, at.y + Mathf.Sin(a) * ry * r, Vertex.nearZ), tint = ring == 1 ? half : clear });
+                }
+            for (int i = 0; i < points; i++)
+            {
+                int j = (i + 1) % points;
+                Three(first, first + 1 + i, first + 1 + j);
+                Four(first + 1 + i, first + 1 + points + i, first + 1 + points + j, first + 1 + j);
+            }
+        }
+
         public void Send(MeshGenerationContext context)
         {
             if (order.Count == 0) return;

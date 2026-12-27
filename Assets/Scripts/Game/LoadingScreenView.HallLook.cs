@@ -98,6 +98,33 @@ namespace ChessFight.Game
             return two;
         }
 
+        // A label's words in `size`, or as much smaller as they need to be `room` wide: measured over the first frames after they or the room
+        // change (the first still know the face it had before its style came in), then left alone.
+        sealed class Fitted
+        {
+            public string Text;
+            public float Size, Room;
+            public int Frames;
+        }
+
+        static void SayFit(Label label, string text, float size, float room, float smallest)
+        {
+            if (!(label.userData is Fitted now)) label.userData = now = new Fitted();
+            text = text ?? "";
+            if (now.Text != text || Mathf.Abs(now.Size - size) > .05f || Mathf.Abs(now.Room - room) > .5f)
+            {
+                if (now.Text != text) label.text = text;
+                now.Text = text;
+                now.Size = size;
+                now.Room = room;
+                now.Frames = 0;
+            }
+            if (now.Frames >= FitFrames) return;
+            if (label.panel == null || !(label.resolvedStyle.fontSize > 1f)) { label.style.fontSize = size; return; }
+            now.Frames++;
+            Fit(label, text, size, room, smallest);
+        }
+
         // A leaning panel's ivory frame: a line along its edge and a hair line inside it, both parallel to its sides.
         sealed class RFrame : VisualElement
         {

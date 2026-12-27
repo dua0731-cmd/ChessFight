@@ -21,7 +21,7 @@ namespace ChessFight.PawnRush.Editor
     //
     // Batch (Tools/Run-EntranceScreensCapture.ps1; no -quit, with a graphics device):
     //   -executeMethod ChessFight.PawnRush.Editor.EntranceScreensCapture.RunPlayBatch
-    //   [-captureLanguage ko,en@1280x536] [-captureOnly room,pick]
+    //   [-captureLanguage ko,en@1280x536] [-captureOnly room,pick]   (groups: room, reveal, sword, found, pick)
     // Pictures: Logs/EntranceScreens/<language>/<name>.png, and Logs/EntranceScreens/entrance.txt.
     [InitializeOnLoad]
     public static class EntranceScreensCapture
@@ -48,7 +48,7 @@ namespace ChessFight.PawnRush.Editor
 
         // Each picture: what is done before it and how many frames it is held. "room" and "reveal" are Pawn Rush's screen,
         // "sword" Sword Fight's.
-        static readonly (string name, int frames, Action show)[] Shots =
+        static readonly (string name, int frames, Action show)[] Shots = new (string name, int frames, Action show)[]
         {
             ("room_1_rules", Settle, () => { Open(GameModes.KingRush, 5); Room(true); }),
             ("room_2_course", 40, () => { state.Course = PawnRushCoursePicks.With(0, 1, 2); Press("코스"); }),
@@ -74,7 +74,7 @@ namespace ChessFight.PawnRush.Editor
             ("sword_3_pick", 40, () => At(6.5f)),
             ("sword_4_marked", 60, () => { state.Picks[1] = PieceKind.Rook; At(12f); Ask("MarkPiece", PieceKind.Knight); }),
             ("sword_5_middle", 60, () => { At(13f); Ask("MarkPiece", PieceKind.Queen); }),
-            ("sword_6_sent", 10, () => { At(16f); asked.Clear(); Press("확정"); Asked("확정", "pick Queen"); }),
+            ("sword_6_sent", 10, () => { At(16f); asked.Clear(); Press(Loc.F("{0} 확정", Loc.T(ChessPieces.Name(PieceKind.Queen)))); Asked("확정", "pick Queen"); }),
             ("sword_7_mine", 10, () => { state.Picks[state.Me] = PieceKind.Queen; At(17f); }),
             ("sword_8_team", 10, () => { for (int i = 0; i < state.Picks.Count; i++) if (state.Picks[i] == PieceKind.Pawn) state.Picks[i] = SwordMatchRules.Pickable[i % 4 == 2 ? 3 : 0]; state.SwordAllPicked = true; At(18f); }),
             // (its way in runs from the moment this PC opened it)
@@ -110,7 +110,49 @@ namespace ChessFight.PawnRush.Editor
             ("found_6_back_pawn", Settle, () => { Open(GameModes.KingRush, 5); Fill(5, 5, false); Back(); }),
             ("found_6_back_sword", Settle, () => { Open(GameModes.SwordFight, 4); Fill(4, 4, false); Back(); }),
             ("found_6_back_six", Settle, () => { Open(GameModes.KingRush, 6); Fill(6, 6, true); state.Me = 8; Back(); }),
-        };
+        }.Concat(Picking()).ToArray();
+
+        // R1185: the pick in motion - each piece's entrance at a few of its frames (30 a second), the choice settled, our team's panels as
+        // they fall and the clash; the screen's time runs on between two pictures as in a match.
+        static IEnumerable<(string, int, Action)> Picking()
+        {
+            yield return ("pick_0_open", Settle, () => { Open(GameModes.SwordFight, 3); Fill(3, 3, false); state.SwordPick = true; Run(4.9f, 5.3f); });
+            var entrances = new[]
+            {
+                (PieceKind.Rook, new[] { 5, 10, 19, 31, 54 }), (PieceKind.King, new[] { 8, 22, 40 }), (PieceKind.Queen, new[] { 10, 19, 31 }),
+                (PieceKind.Bishop, new[] { 6, 14, 23, 54 }), (PieceKind.Knight, new[] { 8, 15, 25, 54 })
+            };
+            for (int i = 0; i < entrances.Length; i++)
+            {
+                var (piece, frames) = entrances[i];
+                float from = 7f + 2.2f * i;
+                for (int k = 0; k < frames.Length; k++)
+                {
+                    float until = from + frames[k] / 30f;
+                    bool first = k == 0;
+                    yield return ($"pick_{i + 1}_{piece}_{frames[k]:00}", 3, () => { if (first) { At(from - .05f); Ask("MarkPiece", piece); } Run(first ? from : state.Reveal, until); });
+                }
+            }
+            yield return ("pick_6_sent_05", 3, () => { Ask("ConfirmPiece", PieceKind.Knight); Run(17.9f, 18.05f); });
+            yield return ("pick_6_sent_30", 3, () => { state.Picks[state.Me] = PieceKind.Knight; state.Picks[1] = PieceKind.King; Run(state.Reveal, 19f); });
+            yield return ("pick_7_team_04", 3, () =>
+            {
+                for (int i = 0; i < state.Picks.Count; i++) if (state.Picks[i] == PieceKind.Pawn) state.Picks[i] = SwordMatchRules.Pickable[i % 5];
+                state.SwordAllPicked = true;
+                Run(19.05f, 19.35f);
+            });
+            yield return ("pick_7_team_30", 3, () => Run(state.Reveal, 20.4f));
+            foreach (float at in new[] { .3f, .5f, .8f, 1f, 1.3f, 1.45f, 3f }) yield return ($"pick_8_clash_{at:0.00}", 3, () => Run(state.Reveal, 22.05f + at));
+        }
+
+        // The screen's time from here to there at sixty frames a second; the picture is taken once it is there.
+        static void Run(float from, float to)
+        {
+            At(from);
+            flowTo = to;
+        }
+
+        static float flowTo = -1f;
 
         static EntranceScreensCapture()
         {
@@ -460,7 +502,8 @@ namespace ChessFight.PawnRush.Editor
                     Finish(errors.Count == 0 ? 0 : 1);
                     return;
                 }
-                if (!shown) { shown = true; held = 0; shownAt = EditorApplication.timeSinceStartup; run[index].show(); return; }
+                if (!shown) { shown = true; held = 0; flowTo = -1f; shownAt = EditorApplication.timeSinceStartup; run[index].show(); return; }
+                if (state != null && state.Reveal < flowTo) { state.Reveal = Mathf.Min(flowTo, state.Reveal + 1f / 60f); held = 0; return; }
                 // (frames alone are over before a button's colour has turned)
                 if (++held < run[index].frames || EditorApplication.timeSinceStartup - shownAt < Turning) return;
                 Save(run[index].name);

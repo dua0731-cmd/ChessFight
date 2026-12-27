@@ -167,6 +167,28 @@ namespace ChessFight.Game
             }
         }
 
+        // R1185: whether it is the match's own model (with bones to turn and a hand to hold a sword).
+        public bool Modelled => model;
+
+        // R1185: a stance given limb by limb (SwordFigure): how tall it is pressed, each arm turned about its shoulder and each leg
+        // about its hip (degrees, + back) from where the model holds them. Where the figure stands is the caller's (Root).
+        public void Limbs(float tall, Quaternion leftArm, Quaternion rightArm, float leftLeg, float rightLeg)
+        {
+            float wide = 1f / Mathf.Sqrt(Mathf.Max(.2f, tall));
+            rig.localPosition = Vector3.zero;
+            rig.localRotation = Quaternion.identity;
+            rig.localScale = new Vector3(wide, tall, wide);
+            if (!model) return;
+            var r = rig.rotation;
+            for (int i = 0; i < 2; i++)
+            {
+                var turn = i == 0 ? leftArm : rightArm;
+                arms[i].rotation = r * turn * armRest[i];
+                arms[i].position = rig.TransformPoint(shoulder[i] + turn * (armAt[i] - shoulder[i]));
+                legs[i].rotation = r * Quaternion.AngleAxis(i == 0 ? leftLeg : rightLeg, Vector3.right) * legRest[i];
+            }
+        }
+
         // R543: a pawn as it looks in a Pawn Rush match: the pawn's mesh weighted again for Pawn Rush
         // (Resources/PieceModels/PawnRush/Pawn, as RagdollPawn.ShowPawnRushPawnMesh). Its material stays the figure's:
         // since JY 11-12 the match (SteamPawnRushLink) dresses the teams in the white pawn and the black set's pawn, as

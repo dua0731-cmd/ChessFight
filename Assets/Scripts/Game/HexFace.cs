@@ -18,7 +18,9 @@ namespace ChessFight.Game
 
         readonly PlateInk ink = new PlateInk();
         readonly List<Vector2> way = new List<Vector2>();
+        static readonly Rect Whole = new Rect(0f, 0f, 1f, 1f);
         Texture picture;
+        Rect part = Whole;
         bool pale;
 
         public HexFace()
@@ -28,11 +30,15 @@ namespace ChessFight.Game
         }
 
         /// <summary>The face shown (null: an empty ring), on a pale ground for a white piece and a dark one for a black.</summary>
-        public void Set(Texture face, bool paleGround)
+        public void Set(Texture face, bool paleGround) => Set(face, paleGround, Whole);
+
+        /// <summary>Only a part of the picture (shares of it, from its top left), as large as the whole one would be.</summary>
+        public void Set(Texture face, bool paleGround, Rect shown)
         {
-            if (picture == face && pale == paleGround) return;
+            if (picture == face && pale == paleGround && part == shown) return;
             picture = face;
             pale = paleGround;
+            part = shown;
             MarkDirtyRepaint();
         }
 
@@ -53,7 +59,8 @@ namespace ChessFight.Game
             // the same hexagon a ring's width in, the picture on it (its own rim is clear, so past its sides nothing shows)
             float inX = 1f - ring * 2.2f / w, inY = 1f - ring * 2f / h, size = h * Tall;
             for (int i = 0; i < way.Count; i++) way[i] = new Vector2(w * .5f + (way[i].x - w * .5f) * inX, h * .5f + (way[i].y - h * .5f) * inY);
-            LeanPicture.Cut(context, way, picture, new Rect((w - size) * .5f, (h - size) * .5f + h * Down, size, size), Color.white);
+            float x = (w - size) * .5f, y = (h - size) * .5f + (part == Whole ? h * Down : 0f), wide = size / part.width, tall = size / part.height;
+            LeanPicture.Cut(context, way, picture, new Rect(x - part.x * wide, y - part.y * tall, wide, tall), Color.white);
         }
     }
 }

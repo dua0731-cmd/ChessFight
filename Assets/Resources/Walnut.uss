@@ -638,3 +638,31 @@
 .ld-step-on.ld-step-game { --wn-face: rgb(255, 243, 214); --wn-low: rgb(238, 210, 156); --wn-light: rgba(255, 255, 255, 0.9); }
 .ld-step-game > .ld-step-slot { color: rgb(128, 78, 24); }
 .ld-step-game > .ld-step-name { color: rgb(43, 24, 10); }
+
+/* choosing a Sword Fight piece (LoadingScreenView.PickCards.cs) */
+.pk-mate { --wn-face: rgb(77, 47, 26); --wn-low: rgb(44, 25, 13); --wn-side: rgb(21, 10, 4); --wn-light: rgba(255, 240, 214, 0.3); --wn-depth: 4; --wn-shade: 0.45; }
+.pk-mate-me { --wn-face: rgb(255, 228, 138); --wn-low: rgb(244, 180, 60); --wn-side: rgb(138, 82, 6); --wn-light: rgba(255, 255, 255, 0.95); }
+.pk-mate-name { position: absolute; left: 65px; top: 6px; height: 21px; margin: 0; padding: 0; font-size: 15px; -unity-font-style: bold; -unity-text-align: middle-left; white-space: nowrap; color: rgb(255, 243, 226); }
+.pk-mate-state { position: absolute; left: 65px; top: 26px; height: 17px; margin: 0; padding: 0; font-size: 11px; -unity-text-align: middle-left; white-space: nowrap; color: rgb(226, 203, 164); }
+.pk-mate-done > .pk-mate-state { -unity-font-style: bold; color: rgb(255, 217, 94); }
+.pk-mate-me > .pk-mate-name { color: rgb(42, 26, 0); }
+.pk-mate-me > .pk-mate-state { color: rgb(107, 74, 16); }
+.pk-num, .pk-key { position: absolute; margin: 0; padding: 0 0 2px 0; font-size: 11px; -unity-font-style: bold; -unity-text-align: middle-center; color: rgb(43, 24, 10); --wn-face: rgb(255, 249, 232); --wn-low: rgb(240, 216, 168); --wn-side: rgb(141, 106, 60);
+    --wn-depth: 2; --wn-round: 1; }
+.pk-num-on { --wn-face: rgb(255, 214, 98); --wn-low: rgb(255, 182, 44); --wn-side: rgb(138, 82, 6); }
+.pk-key { left: 4px; top: -7px; width: 24px; height: 20px; font-size: 12px; }
+.pk-go { position: absolute; right: 42px; bottom: 22px; height: 58px; padding: 0 44px 8px 38px; font-size: 21px; --wn-depth: 8; }
+
+/* the two sides over the duel (LoadingScreenView.Clash.cs) */
+.ld-side { position: absolute; left: 50px; top: 30px; flex-direction: row; align-items: center; }
+.ld-side-them { left: auto; right: 50px; flex-direction: row-reverse; }
+.ld-side-name { height: 50px; padding: 0 28px 5px 26px; justify-content: center; --wn-face: rgb(255, 249, 232); --wn-low: rgb(240, 216, 168); --wn-side: rgb(122, 88, 48); --wn-light: rgba(255, 255, 255, 0.95); --wn-depth: 5; --wn-shade: 0.5; }
+.ld-side-night { padding: 0 28px 0 26px; --wn-face: rgb(56, 35, 21); --wn-low: rgb(26, 15, 8); --wn-side: rgb(10, 6, 3); --wn-light: rgba(0, 0, 0, 0); --wn-frame: rgb(196, 158, 104); --wn-frame-wide: 1.4; --wn-depth: 0; }
+.ld-side-word { margin: 0; padding: 0; font-size: 27px; white-space: nowrap; color: rgb(30, 17, 8); }
+.ld-side-word-night { color: rgb(255, 243, 226); }
+.ld-side-list { margin: 0 12px; flex-direction: row; flex-wrap: wrap; width: 360px; }
+.ld-side-them > .ld-side-list { justify-content: flex-end; }
+.ld-who { flex-direction: row; align-items: center; height: 29px; max-width: 120px; padding-right: 10px; }
+.ld-who-face { width: 29px; height: 26px; flex-shrink: 0; margin-right: 5px; }
+.ld-who-name { flex-shrink: 1; margin: 0; padding: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; -unity-font-style: bold; color: rgb(255, 243, 226); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75); }
+.ld-who-me { color: rgb(255, 217, 94); }

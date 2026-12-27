@@ -116,6 +116,8 @@ namespace ChessFight.Game
             if (kind == Kind.Versus) Metals(w, h, low, pixel);
             else ink.Fill(way, 0f, Behind, Behind, 0f, h, pixel);
             ink.Send(context);
+            // (the pictures a hair inside the panel's own line: a mesh's edge has saw teeth)
+            Slab(way, w, h, Mathf.Max(rim, pixel), low, Mathf.Max(rim, pixel * .8f));
             if (stage != null && bright > 0f)
             {
                 var at = stageAt;

@@ -42,7 +42,7 @@ namespace ChessFight.RagdollLab.Editor
                 EditorApplication.delayCall += CompleteExit;
         }
 
-        // R977: the other job, the loading clash's 3D piece pictures (SwordClashFigures) saved as they come out
+        // R977: the other job, the loading clash's 3D piece pictures (SwordStills) saved as they come out
         const string FiguresKey = "ChessFight.R975.SwordArenaShot.Figures";
 
         [MenuItem("ChessFight/Sword Fight/Arena Stills For Loading (R975)", false, 41)]
@@ -165,30 +165,29 @@ namespace ChessFight.RagdollLab.Editor
             Object.DestroyImmediate(rt);
         }
 
-        // Every pickable piece in both skins on both sides, as the loading clash would show it: Logs/SwordArenaShot/
-        // figure_<kind>_<team>_<side>.png (transparent).
+        // Every pickable piece in both colours with its own sword, as the loading screens show it: Logs/SwordArenaShot/
+        // figure_<kind>_<team>.png (transparent).
         static void TakeFigures()
         {
             string folder = Path.Combine(Directory.GetCurrentDirectory(), "Logs", "SwordArenaShot");
             Directory.CreateDirectory(folder);
-            var figures = new ChessFight.Game.SwordClashFigures();
+            var figures = new ChessFight.Game.SwordStills(new ChessFight.Game.SwordModels());
             foreach (var kind in ChessFight.Network.SwordMatchRules.Pickable)
                 for (int team = 0; team < 2; team++)
-                    for (int side = 0; side < 2; side++)
-                    {
-                        var picture = figures.Get(kind, team, side == 0) as RenderTexture;
-                        if (picture == null) { Debug.LogError($"[SwordArenaShot] FAIL: no picture for {kind} team {team}"); continue; }
-                        var was = RenderTexture.active;
-                        RenderTexture.active = picture;
-                        var still = new Texture2D(picture.width, picture.height, TextureFormat.RGBA32, false);
-                        still.ReadPixels(new Rect(0, 0, picture.width, picture.height), 0, 0);
-                        still.Apply();
-                        RenderTexture.active = was;
-                        string name = $"figure_{kind}_{team}_{(side == 0 ? "ours" : "theirs")}.png";
-                        File.WriteAllBytes(Path.Combine(folder, name), still.EncodeToPNG());
-                        Object.DestroyImmediate(still);
-                        Debug.Log("[SwordArenaShot] " + name);
-                    }
+                {
+                    var picture = figures.Now(kind, team, -1)?.Picture;
+                    if (picture == null) { Debug.LogError($"[SwordArenaShot] FAIL: no picture for {kind} team {team}"); continue; }
+                    var was = RenderTexture.active;
+                    RenderTexture.active = picture;
+                    var still = new Texture2D(picture.width, picture.height, TextureFormat.RGBA32, false);
+                    still.ReadPixels(new Rect(0, 0, picture.width, picture.height), 0, 0);
+                    still.Apply();
+                    RenderTexture.active = was;
+                    string name = $"figure_{kind}_{team}.png";
+                    File.WriteAllBytes(Path.Combine(folder, name), still.EncodeToPNG());
+                    Object.DestroyImmediate(still);
+                    Debug.Log("[SwordArenaShot] " + name);
+                }
             figures.Dispose();
         }
 

@@ -32,7 +32,7 @@ namespace ChessFight.Game
         static float MatchTall(PieceKind kind) =>
             1.53f * (kind == PieceKind.King ? 1.2f : kind == PieceKind.Queen ? 1.16f : kind == PieceKind.Bishop ? 1.12f : kind == PieceKind.Knight ? 1.08f : kind == PieceKind.Rook ? 1.04f : 1f);
         // How tall the menu's figures are at a scale of 1, feet to top (measured on their meshes 2026-12-23).
-        static float MenuTall(PieceKind kind) =>
+        internal static float MenuTall(PieceKind kind) =>
             kind == PieceKind.King ? 3.09f : kind == PieceKind.Queen ? 2.81f : kind == PieceKind.Bishop ? 2.53f : kind == PieceKind.Knight ? 2.26f : kind == PieceKind.Rook ? 1.98f : 1.75f;
         const float SwordTop = 2.52f;   // a raised sword's point no higher than this: its piece a little smaller if need be
 
