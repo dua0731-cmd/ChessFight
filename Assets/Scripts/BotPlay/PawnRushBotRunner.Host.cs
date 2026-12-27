@@ -287,6 +287,7 @@ namespace ChessFight.BotPlay
                 if (made >= 25.0) SectionPlaytest.Mark($"봇 두뇌 만들기 {made:0}ms", once: false);
                 return;
             }
+            cost.Begin();
             float clock = RaceClock;
             long t = HostBotCost.Now;
             world.Clock = clock;
@@ -329,6 +330,7 @@ namespace ChessFight.BotPlay
                 world.Way.Builds();
             }
             cost.Lap(CBuilds, t);
+            cost.End();
             CostFrame(nBots - nSeats, nSeats);
             // (R1149: for the "[끊김]" lines of the player's log - how much of a long frame was the bots', and what of the maps took
             // long in it)

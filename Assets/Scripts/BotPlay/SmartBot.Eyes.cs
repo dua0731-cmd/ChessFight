@@ -63,7 +63,7 @@ namespace ChessFight.BotPlay
                 return route.Step(pawn, routeTarget, routeWait, clock, dt);
             }
             if (StartWait(clock)) { Intent = "출발 신호에 반응하기"; return default; }
-            PawnInput input;
+            PawnInput input = default;
             bool dived, jumped;
             if (world.Way != null && RouteHelp(pawn, routeTarget, out input)) return input;   // (SmartBot.RouteHelp.cs)
             if (world.Way != null)
@@ -72,9 +72,13 @@ namespace ChessFight.BotPlay
                 long wsT0 = System.Diagnostics.Stopwatch.GetTimestamp();
                 bool social = WaySocial(pawn, out input);
                 SocialTicks += System.Diagnostics.Stopwatch.GetTimestamp() - wsT0;
+                HostBotCost.Inside("social", wsT0);
                 if (social) { wayPilot.Track(pawn, T); return input; }
             }
-            if (world.Way != null && WayStep(pawn, dt, out input)) return input;
+            long inWay = HostBotCost.Now;
+            bool led = world.Way != null && WayStep(pawn, dt, out input);
+            HostBotCost.Inside("way", inWay);
+            if (led) return input;
             try { input = eyesPilot.Step(pawn, eyesRoute, eyesAlong, routeTarget, eyesSection, T, clock, dt, out dived, out jumped); }
             catch (System.Exception e)
             {
