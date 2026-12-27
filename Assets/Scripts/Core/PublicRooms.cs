@@ -103,11 +103,14 @@ namespace ChessFight.Network
         public double Seconds;
         // Round trip to the PC that runs it in milliseconds, -1 while nobody knows.
         public int Ping = -1;
-        // A friend of this player is in it; its manager has put this player (or one of the party) out of it.
-        public bool Friend, PutOut;
+        // A friend of this player who is in it ("" for none).
+        public string FriendName = "";
+        // Its manager has put this player (or one of the party) out of it.
+        public bool PutOut;
         // It was on the list a moment ago and is not any more (RoomBoard).
         public bool Gone;
 
+        public bool Friend => FriendName != "";
         public int People => People0 + People1;
         public int Bots => Bots0 + Bots1;
         public int Seats => 2 * Size;

@@ -99,7 +99,7 @@ namespace ChessFight.Game
             }
         }
 
-        public enum Icon { People, Info, Hash, Lock, Copy, Exit, Arrow, Check, Rook, RookPlus, Key, Back, Next, Gear, Plus, Trophy, Swap, Expand, Prev, Minus }
+        public enum Icon { People, Info, Hash, Lock, Copy, Exit, Arrow, Check, Rook, RookPlus, Key, Back, Next, Gear, Plus, Trophy, Swap, Expand, Prev, Minus, List, Refresh, Robot }
 
         // The lobby's line icons (design A, R83), drawn in a 24-unit box with round
         // ends, in the element's own text colour unless a tint is given. Only
@@ -275,6 +275,20 @@ namespace ChessFight.Game
                     case Icon.Swap:
                         Line(4f, 8.5f, 19.5f, 8.5f); p.MoveTo(P(15.5f, 4.5f)); p.LineTo(P(19.5f, 8.5f)); p.LineTo(P(15.5f, 12.5f));
                         Line(4.5f, 16f, 20f, 16f); p.MoveTo(P(8.5f, 12f)); p.LineTo(P(4.5f, 16f)); p.LineTo(P(8.5f, 20f));
+                        break;
+                    // R1223: the room list, its 새로고침, and a bot in one of its seats.
+                    case Icon.List:
+                        for (int i = 0; i < 3; i++) { Line(9f, 6f + i * 6f, 20.5f, 6f + i * 6f); Line(4f, 6f + i * 6f, 4.6f, 6f + i * 6f); }
+                        break;
+                    case Icon.Refresh:
+                        p.MoveTo(P(12f + 8f * Mathf.Cos(30f * Mathf.Deg2Rad), 16f));
+                        Arc(12f, 12f, 8f, 30f, 326f);
+                        p.MoveTo(P(19.6f, 3.4f)); p.LineTo(P(19.6f, 8.4f)); p.LineTo(P(14.6f, 8.4f));
+                        break;
+                    case Icon.Robot:
+                        Box(4f, 9f, 16f, 11f, 2.5f);
+                        Line(12f, 9f, 12f, 5.4f); Line(11.7f, 4f, 12.3f, 4f);
+                        Line(9f, 13.6f, 9f, 15.4f); Line(15f, 13.6f, 15f, 15.4f);
                         break;
                     case Icon.Expand:
                         for (int i = 0; i < 4; i++)

@@ -190,7 +190,8 @@ namespace ChessFight.Network
             if (!PublicRooms.ReadSeats(Data(l, "count"), room.Size, room)) return null;
             double begun = room.Playing ? MatchStart.ParseTime(Data(l, "begun")) : 0;
             if (begun > 0) room.Seconds = Math.Max(0, ServerNow() - begun);
-            room.Friend = RosterIds(Data(l, "roster")).Any(id => id != Self && SteamFriends.HasFriend(Id(id), EFriendFlags.k_EFriendFlagImmediate));
+            ulong friend = RosterIds(Data(l, "roster")).FirstOrDefault(id => id != Self && SteamFriends.HasFriend(Id(id), EFriendFlags.k_EFriendFlagImmediate));
+            if (friend != 0) room.FriendName = Name(friend);
             return room;
         }
         // A time the room's PC wrote no longer than that ago (nor one from the future: BeatFresh).
