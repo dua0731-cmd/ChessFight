@@ -16,17 +16,19 @@ namespace ChessFight.PawnRush.Editor
     //   down; of those a handful, spread over the section. Each one twice: as the game is, and with the camera as it was before
     //   (CameraFall.Enabled off: it goes down after the piece at once).
     //   Told: how deep the pawn fell, the most the camera was pulled in and the most its eye went from one frame to the next, how near
-    //   it came to its aim point (it stands 6 m off) and how long the pawn was out of the picture. Pictures: falls_<section>.jpg, two
-    //   rows a fall (as the game is, as before), one every 0.3 s from the edge on.
+    //   it came to its aim point (it stands 6 m off) and how long the pawn was out of the picture. Where the view goes over to a pawn that
+    //   has landed under something in one frame - a cut, meant so - that frame is told as such and is no zoom. Pictures:
+    //   falls_<section>.jpg, two rows a fall (as the game is, as before), one every 0.3 s from the edge on.
     // The game goes by a fixed step here, so that no frame is a hitch of the PC's. A fall into a kill volume is looked at until the pawn
     // would be put back; any other for 2 s after it has landed, the pawn standing there and running on by turns.
-    // Reckoned outside Unity, 656 falls: pulled in over a metre in one frame 183 before, 12 now. How it feels is for a person.
+    // Reckoned outside Unity, 656 falls: pulled in over a metre in one frame 179 before, 8 now. How it feels is for a person.
     public static partial class SectionCourtCheck
     {
         static readonly MethodInfo PutBack = typeof(OrbitCamera).GetMethod("OnPutBack", BindingFlags.Instance | BindingFlags.NonPublic);
         // The most of the falls that may still be pulled in over Told in one frame: walls and shelves right beside the camera. The frames of
         // a fall are told where that happens first, or a leap of the eye over LeapTold (m), or the pawn is out of the picture for LostTold (s).
-        const float FallsLeft = .08f, LeapTold = 2f, LostTold = .5f;
+        // The view has gone over to the pawn where its aim point goes further than OverStep in a frame (m; a fall is under half of that).
+        const float FallsLeft = .08f, LeapTold = 2f, LostTold = .5f, OverStep = 1f;
 
         // A place on the way, where the camera looks and which way the pawn goes over the edge.
         struct Edge
@@ -38,13 +40,13 @@ namespace ChessFight.PawnRush.Editor
         // What one fall showed of the camera.
         sealed class Drop
         {
-            public bool fell;
+            public bool fell, over;
             public float depth, near = float.MaxValue, inFrame, leap, lost, seconds;
             public string end = "";
             public readonly List<string> told = new List<string>();
 
             public override string ToString() => fell ? F(depth) + " m" + end + ": pulled in " + F(inFrame) + " m in a frame, the eye went " + F(leap) + " m, nearest " + F(near) +
-                " m, out of the picture " + F(lost) + " s of " + F(seconds) + " s" : "no fall" + end;
+                " m, out of the picture " + F(lost) + " s of " + F(seconds) + " s" + (over ? ", went over to it in one frame" : "") : "no fall" + end;
         }
 
         sealed partial class Runner
@@ -78,7 +80,7 @@ namespace ChessFight.PawnRush.Editor
                 int pulled = now.Count(d => d.inFrame > Told), was = before.Count(d => d.inFrame > Told);
                 Check("C10 all", now.Count > 0 && pulled <= Mathf.Max(1, Mathf.CeilToInt(now.Count * FallsLeft)), now.Count + " falls; pulled in over " + F(Told) + " m in a frame: " + pulled +
                     " (before " + was + " of " + before.Count + "); the eye went over 2 m in a frame: " + now.Count(d => d.leap > 2f) + " (" + before.Count(d => d.leap > 2f) +
-                    "); came nearer than 2 m: " + now.Count(d => d.near < 2f) + " (" + before.Count(d => d.near < 2f) + "); the pawn out of the picture " +
+                    "); came nearer than 2 m: " + now.Count(d => d.near < 2f) + " (" + before.Count(d => d.near < 2f) + "); went over to a pawn under something in one frame: " + now.Count(d => d.over) + "; the pawn out of the picture " +
                     F(now.Sum(d => d.lost)) + " s of " + F(now.Sum(d => d.seconds)) + " s (" + F(before.Sum(d => d.lost)) + " of " + F(before.Sum(d => d.seconds)) + ")");
             }
 
@@ -183,7 +185,7 @@ namespace ChessFight.PawnRush.Editor
                 var lately = new Queue<string>();
                 taken = null;
                 float stood = pawn.hips.position.y, time = 0f, rest = 0f, landed = -1f, took = -1f, boom = 6f, picture = 0f;
-                Vector3 was = Vector3.zero;
+                Vector3 was = Vector3.zero, aimed = Vector3.zero;
                 int pictures = 0, after = 0;
                 while (time < Longest)
                 {
@@ -216,9 +218,11 @@ namespace ChessFight.PawnRush.Editor
                         if (p.z <= 0f || Mathf.Abs(p.y) > p.z * half || Mathf.Abs(p.x) > p.z * wide) drop.lost += Step;
                         drop.depth = Mathf.Max(drop.depth, fallen);
                         drop.near = Mathf.Min(drop.near, off);
-                        drop.inFrame = Mathf.Max(drop.inFrame, boom - off);
+                        bool over = Vector3.Distance(orbit.PulledFrom, aimed) > OverStep;
+                        drop.over |= over;
+                        if (!over) drop.inFrame = Mathf.Max(drop.inFrame, boom - off);
                         drop.leap = Mathf.Max(drop.leap, Vector3.Distance(at, was));
-                        string why = boom - off > Told ? "pulled in" : Vector3.Distance(at, was) > LeapTold ? "a leap of the eye" : drop.lost > LostTold ? "long out of the picture" : null;
+                        string why = over ? "went over to it" : boom - off > Told ? "pulled in" : Vector3.Distance(at, was) > LeapTold ? "a leap of the eye" : drop.lost > LostTold ? "long out of the picture" : null;
                         if (CameraFall.Enabled && drop.told.Count == 0 && why != null)
                         {
                             drop.told.AddRange(lately);
@@ -236,6 +240,7 @@ namespace ChessFight.PawnRush.Editor
                     }
                     boom = off;
                     was = at;
+                    aimed = orbit.PulledFrom;
                     if (took >= 0f && time - took > Mathf.Min(takenFor, After)) { drop.end = ", taken"; break; }
                     if (landed >= 0f && took < 0f && time - landed > After) { drop.end = on ? ", landed and ran on" : ", landed and stood"; break; }
                     if (!drop.fell && time > 4f) { drop.end = "; still at " + L(pawn.hips.position).ToString("F1"); break; }

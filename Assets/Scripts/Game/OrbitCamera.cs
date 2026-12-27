@@ -307,8 +307,8 @@ namespace ChessFight.Game
             float shoulderWas = shoulderShare;
             Vector3 pivot = EasedPivot(body, focus, rot * Vector3.right * Mathf.Lerp(shoulder, AimShoulder, aimK), cut, dt);
             // R1127 ⑦: the camera does not go along with a falling piece where its eye would be in something: it stops where it was and
-            // lets the piece fall on (not one that flies on).
-            if (fall.Falling && !fall.Behind && !Stands(pivot, pivot + back * shown) && Stands(pivotWas, pivotWas + back * shown))
+            // lets the piece fall on (not one that flies on). Nor down to one that has landed under something (CameraFall.Apart).
+            if ((fall.Falling || fall.Apart) && !fall.Behind && !Stands(pivot, pivot + back * shown) && Stands(pivotWas, pivotWas + back * shown))
             {
                 pivot = pivotWas;
                 shoulderShare = shoulderWas;
@@ -337,10 +337,11 @@ namespace ChessFight.Game
             // floor is not. So obstacles never bring the camera in, and a wall over the piece's middle does, from the
             // start; and a wall off the boom (or seen through a part the sweep passes) brings it in too.
             Vector3 right = rot * Vector3.right;
-            // R1127 ⑦: not while it falls - what the piece has just left hides it then, and the camera would go after it.
-            float allowed = !fall.Falling ? CameraSight.Farthest(pivot, back, safe, reach, collisionRadius, body, right, cut ? -1f : held, targetRoot, nearFound)
+            // R1127 ⑦: not while it falls - what the piece has just left hides it then, and the camera would go after it - nor while
+            // something is between the aim point and a piece that has landed.
+            float allowed = !fall.Falling && !fall.Apart ? CameraSight.Farthest(pivot, back, safe, reach, collisionRadius, body, right, cut ? -1f : held, targetRoot, nearFound)
                 : held <= safe ? safe : Waiting(pivot, back, safe, reach);
-            allowed = fall.Out(body, pivot, back, allowed, targetRoot, hits);
+            allowed = fall.Out(body, pivot, back, allowed, eyeWas, targetRoot, hits);
             float swept = allowed;
             // The lens does not come to rest in a thin thing it looked past: resting in one for LensRest, the camera
             // stands just in front of it (that thing is its wall then), until the place it would rest at has been clear
@@ -381,7 +382,7 @@ namespace ChessFight.Game
             // left asks for. `held` goes in with the camera then, so if the wall does not come after all (the player turned
             // back), it goes out again from where it is.
             bool coming = foresight.Coming(pivot, body, focusVelocity, yaw, viewPitch, held, reach, collisionRadius, targetRoot, hits, nearFound,
-                                           cut, fall.Falling, dt, out float soon, out float within) && soon < held;
+                                           cut, fall.Falling || fall.Apart, dt, out float soon, out float within) && soon < held;
             float to = coming ? soon : held, before = shown;
             // The camera comes in to it quickly but eased, no longer cut to it whenever the wall was within 2 m of the aim
             // point (R1118): a cut from 6 m to 1.5 m in one frame was the jolt. R1127 ⑦: softly from the start too (InTime;
@@ -398,14 +399,18 @@ namespace ChessFight.Game
             // R1127 ⑦: and not for the view's sake any more - a wall right at the aim point (HardWithin) or a piece of which
             // nothing is shown, the eye still in the clear. The piece is seen as its silhouette meanwhile (⑥), and those cuts were
             // what was left of the zoom: a fall past a floor's edge took the view from 6 m to 1.2 m in a frame or two.
+            // (`over`: on its way forward to a piece that has landed the eye goes on level over the floor that piece has left.)
+            Vector3 over = Vector3.up * fall.Lift(body, pivot + back * standBack, eyeWas, targetRoot, hits, dt);
             if ((allowed < HardWithin || (held < standBack && swept < standBack))
-                && Lost(pivot, pivot + back * standBack, body, right))
+                && Lost(pivot, pivot + back * standBack + over, body, right))
             {
+                over = Vector3.zero;
+                fall.Lower();
                 shown = standBack = Mathf.Min(standBack, allowed);
                 shownVelocity = Mathf.Clamp((shown - before) / Mathf.Max(dt, 1e-4f), -10f, 0f);
                 if (allowed < held) { held = allowed; heldVelocity = 0f; holdLeft = HoldOut; }
             }
-            Vector3 at = pivot + back * standBack;
+            Vector3 at = pivot + back * standBack + over;
             if (FloorAt != null)
             {
                 float floor = FloorAt(at);
