@@ -38,7 +38,8 @@
 | 미니게임10종·여는 법·저장/Play 구조 | [PAWN_RUSH_MINIGAME_SECTIONS](PAWN_RUSH_MINIGAME_SECTIONS.md) |
 | 정원 규칙·동선 | [PAWN_RUSH_ROYAL_GARDEN](PAWN_RUSH_ROYAL_GARDEN.md) |
 | 정원 아트·현재 제작 흐름 | [PAWN_RUSH_GARDEN](PAWN_RUSH_GARDEN.md) · [아트 원본](../../ArtSource/PawnRush/README.md) |
-| 현관홀 아트 | [PAWN_RUSH_GRAND_STAIR_HALL_ART](PAWN_RUSH_GRAND_STAIR_HALL_ART.md) |
+| 현관홀의 지금 그림(R1197: 유리 지붕, 구운 빛, 석상, 별 무늬 바닥) | **[PAWN_RUSH_GRAND_STAIR_HALL_LOOK3](PAWN_RUSH_GRAND_STAIR_HALL_LOOK3.md)** |
+| 현관홀의 예전 그림(꺼 둠) · 움직이는 것 | [PAWN_RUSH_GRAND_STAIR_HALL_ART](PAWN_RUSH_GRAND_STAIR_HALL_ART.md) |
 | 작전 회의실 아트·코드 | [Library 아트 원본](../../ArtSource/PawnRush/Library/README.md) |
 | 미니게임 규칙 | [PAWN_RUSH_MINIGAMES_v1](PAWN_RUSH_MINIGAMES_v1.md) |
 | 왕실 마차뜰(팀원 맵 프리팹)·장애물·재미 검증 | [ROYAL_CARRIAGE_YARD](ROYAL_CARRIAGE_YARD.md) |

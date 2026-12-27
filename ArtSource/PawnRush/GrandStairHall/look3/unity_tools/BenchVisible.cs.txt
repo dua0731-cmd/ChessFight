@@ -1,0 +1,52 @@
+// Which triangles can be seen at all: draws triangle numbers from many places and marks what shows. A tool; never committed.
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace ChessFight.PawnRush.Editor
+{
+    public static class BenchVisible
+    {
+        const string Dir = "Assets/Look3Export/Editor/Bench/";
+
+        // tris: 9 floats a triangle; places: 3 floats each; seen (out): a byte a triangle, 1 its front was seen, 2 its back
+        public static string Run(string tris, string places, string seen, int size)
+        {
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            byte[] raw = File.ReadAllBytes(tris), at = File.ReadAllBytes(places);
+            int verts = raw.Length / 12, count = verts / 3, views = at.Length / 12;
+            var p = new GraphicsBuffer(GraphicsBuffer.Target.Structured, verts, 12); p.SetData(raw);
+            var marks = new GraphicsBuffer(GraphicsBuffer.Target.Structured, count * 2, 4); marks.SetData(new uint[count * 2]);
+            var n = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 2, 4);
+            var spots = new Vector3[views]; System.Runtime.InteropServices.MemoryMarshal.Cast<byte, Vector3>(at).CopyTo(spots);
+            var mat = new Material(AssetDatabase.LoadAssetAtPath<Shader>(Dir + "BenchVisible.shader")); mat.SetBuffer("_P", p);
+            string open = Path.Combine(Path.GetDirectoryName(tris), "sheet.bin"); var thin = new uint[count]; if (File.Exists(open)) { var f0 = File.ReadAllBytes(open); for (int i = 0; i < count; i++) thin[i] = f0[i]; }   // walls one sheet thick: their back is no sign of being inside something
+            var sheet = new GraphicsBuffer(GraphicsBuffer.Target.Structured, count, 4); sheet.SetData(thin); mat.SetBuffer("_Sheet", sheet);
+            var cs = AssetDatabase.LoadAssetAtPath<ComputeShader>(Dir + "BenchVisible.compute"); int c0 = cs.FindKernel("Count"), c1 = cs.FindKernel("Mark");
+            var id = new RenderTexture(size, size, 0, UnityEngine.Experimental.Rendering.GraphicsFormat.R32_UInt) { dimension = TextureDimension.Tex2DArray, volumeDepth = 6 }; id.Create();
+            var z = new RenderTexture(size, size, 32, RenderTextureFormat.Depth); z.Create();
+            var proj = GL.GetGPUProjectionMatrix(Matrix4x4.Perspective(90f, 1f, .05f, 400f), true);
+            Vector3[] f = { Vector3.right, Vector3.left, Vector3.up, Vector3.down, Vector3.forward, Vector3.back }, u = { Vector3.up, Vector3.up, Vector3.forward, Vector3.forward, Vector3.up, Vector3.up };
+            for (int v = 0; v < views; v++)
+            {
+                var cmd = new CommandBuffer(); cmd.SetBufferData(n, new uint[2]);
+                for (int s = 0; s < 6; s++)
+                {
+                    cmd.SetRenderTarget(id, z, 0, CubemapFace.Unknown, s); cmd.ClearRenderTarget(true, true, Color.clear);
+                    var view = Matrix4x4.TRS(spots[v], Quaternion.LookRotation(f[s], u[s]), new Vector3(1, 1, -1)).inverse;
+                    cmd.SetGlobalMatrix("_VP", proj * view); cmd.DrawProcedural(Matrix4x4.identity, mat, 0, MeshTopology.Triangles, verts);
+                }
+                foreach (int k in new[] { c0, c1 }) { cmd.SetComputeTextureParam(cs, k, "_Id", id); cmd.SetComputeBufferParam(cs, k, "_N", n); cmd.SetComputeBufferParam(cs, k, "_Seen", marks); cmd.DispatchCompute(cs, k, size / 8, size / 8, 1); }
+                Graphics.ExecuteCommandBuffer(cmd); cmd.Release();
+                if (v % 64 == 63) { var wait = new uint[2]; n.GetData(wait); }
+            }
+            var px = new uint[count * 2]; marks.GetData(px); var all = new uint[count]; for (int i = 0; i < count; i++) all[i] = (px[i * 2] > 0 ? 1u : 0u) | (px[i * 2 + 1] > 0 ? 2u : 0u);
+            File.WriteAllBytes(seen + ".px", System.Runtime.InteropServices.MemoryMarshal.AsBytes<uint>(px).ToArray()); var o = new byte[count]; int a = 0, b = 0, both = 0;
+            for (int i = 0; i < count; i++) { o[i] = (byte)all[i]; if (all[i] == 1) a++; else if (all[i] == 2) b++; else if (all[i] == 3) both++; }
+            File.WriteAllBytes(seen, o);
+            p.Dispose(); sheet.Dispose(); marks.Dispose(); n.Dispose(); Object.DestroyImmediate(id); Object.DestroyImmediate(z); Object.DestroyImmediate(mat);
+            return $"{count:N0} triangles, {views} places, front only {a:N0}, back only {b:N0}, both {both:N0}, never {count - a - b - both:N0}, {watch.Elapsed.TotalSeconds:0.0} s";
+        }
+    }
+}

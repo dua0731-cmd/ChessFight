@@ -1,0 +1,75 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Hall3_PaneDome
+  m_Shader: {fileID: 4800000, guid: b52a6de631c392c4a86753258f595cea, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _Panorama:
+        m_Texture: {fileID: 2800000, guid: ffb664cf7d894c644b9d9faa406ce644, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Room0:
+        m_Texture: {fileID: 8900000, guid: 3330ac98ce514514aa2d9bbfcc229d3d, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Room1:
+        m_Texture: {fileID: 8900000, guid: f59839b111823df41bf5b2bf2bf0e6ae, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Room2:
+        m_Texture: {fileID: 8900000, guid: 26b4b3d18b3100c498f13eca2c67fd70, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Room3:
+        m_Texture: {fileID: 8900000, guid: 465df7f424fd9374fb7065cd9f8d95cb, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Room4:
+        m_Texture: {fileID: 8900000, guid: bc696c3d7e55803419b96c07a08451b6, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Room5:
+        m_Texture: {fileID: 8900000, guid: e4008b1e550b698459eeafd1006bc4ff, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Room6:
+        m_Texture: {fileID: 8900000, guid: 571d9bd2948764843bcec050ce86c74b, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Room7:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _Bright: 3.2
+    - _Colour: 0.74
+    - _Curve: 1
+    - _Exposure: 0.78
+    - _Haze: 0.0014
+    - _Mirrors: 1
+    - _Solid: 0
+    m_Colors:
+    - _HazeColor: {r: 0.93, g: 0.96, b: 1, a: 1}
+    - _Tint: {r: 0.955, g: 0.98499995, b: 1, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
