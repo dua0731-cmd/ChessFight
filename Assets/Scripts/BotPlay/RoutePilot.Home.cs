@@ -101,7 +101,9 @@ namespace ChessFight.BotPlay
             if (fresh)
             {
                 Intent = "돌아갈 길 찾기";
+                long t0 = HostBotCost.Now;
                 course.Seek(home);
+                HostBotCost.Inside("home_seek", t0);
                 if (!home.Done) return T - homeFrom < HomeStill;
                 world.Line("route_home")?.S("bot", name).F("secs", home.Secs, "0.#").I("strides", home.Way.Count).I("piece", home.Piece).I("looked", home.Looked).F("took", (float)(T - homeFrom), "0.##").V("pos", hips - course.Origin).End();
             }
