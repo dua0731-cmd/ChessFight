@@ -299,6 +299,7 @@ namespace ChessFight.BotPlay
             if (wsAct == WsAct.Pounce) return PounceStep(pawn, ref input);
             if (wsAct == WsAct.Hold) return RoomHold(pawn, ref input);
             if (!(wsAct == WsAct.Chase && wsGrab) && pawn.HoldingPawn(out var grip) && RoomCaught(pawn, grip, ref input)) return true;
+            if (wsAct == WsAct.Chase && gripLeapt >= 0) return RoomChase(pawn, ref input);   // (in the air, at his head: .Grip.cs)
             if (Evade(pawn, ref input)) { input.jump = input.shove = input.grab = false; return true; }
             if (!pawn.Grounded || pawn.Diving) return false;
             if (RoomPounce(pawn, ref input)) return true;
@@ -315,12 +316,14 @@ namespace ChessFight.BotPlay
             wsWhy = WsGrudge(x) > .3f ? "revenge" : "room";
             wsSince = T;
             wsUntil = T + 3.0 + 3.0 * rng.NextDouble();
-            wsGrab = rng.NextDouble() < P.GrabLove * .6f;
+            wsGrab = rng.NextDouble() < P.GrabLove * (.8f + .6f * HeadSkill);
             wsOver = false;
+            gripHead = wsGrab && rng.NextDouble() < HeadSkill;
+            gripLeapt = -1;
             wsHeldUp = -1;
             closeAt = T;
             RoomChases++;
-            world.Line("room_chase")?.S("bot", Name).S("on", x.Name).S("why", wsWhy).B("grab", wsGrab).F("d", WsDist(x), "0.#").End();
+            world.Line("room_chase")?.S("bot", Name).S("on", x.Name).S("why", wsWhy).B("grab", wsGrab).F("d", WsDist(x), "0.#").F("sta", pawn.Stamina, "0.##").End();
             return RoomChase(pawn, ref input);
         }
 
@@ -390,13 +393,15 @@ namespace ChessFight.BotPlay
             var me = pawn.Hips.position;
             var rel = Flat(x.Pawn.Hips.position - me);
             float d = rel.magnitude;
+            if (TooTired(pawn, d)) wsGrab = false;
+            if (wsGrab && HeadLeap(pawn, x, ref input)) return true;
             var lead = x.Pawn.Hips.position + Flat(x.Pawn.Hips.linearVelocity) * Mathf.Clamp(d / 6f, .05f, .4f);
-            if (!RoomGo(pawn, lead, d > 1.6f, ref input)) { RoomEnd("no_way"); return false; }
+            if (!RoomGo(pawn, lead, wsGrab ? HandsRun(pawn, x, rel.normalized, d) : d > 1.6f, ref input)) { RoomEnd("no_way"); return false; }
             Intent = wsWhy == "revenge" ? "복수하러 가기" : "상대에게 달려들기";
             if (wsGrab && d < 1.15f) { input.grab = true; input.jump = false; input.move = rel.normalized; input.aim = rel.normalized; }
             // (up against him already, with no run-up for a dive: hands on him then)
             if (d > .9f) closeAt = T;
-            else if (T - closeAt > .35) wsGrab = true;
+            else if (T - closeAt > .35) wsGrab = !Winded(pawn);
             return true;
         }
 
@@ -431,9 +436,7 @@ namespace ChessFight.BotPlay
             wsSince = T;
             outAt = flingAt = -1;
             outIs = false;
-            wsThrow = true;
-            wsHoldUntil = T + 1.0 + 1.6 * rng.NextDouble();
-            wsPull = Flat(pawn.Hips.position - x.Pawn.Hips.position).normalized;
+            GripBegins(pawn, x);
             RoomHolds++;
             world.Line("way_social_grab")?.S("bot", Name).S("on", x.Name).End();
         }
@@ -444,14 +447,8 @@ namespace ChessFight.BotPlay
             var x = wsTarget;
             input = default;
             if (x == null || x.Pawn == null || x.Pawn.Hips == null) { RoomEnd("gone"); return false; }
-            if (flingAt >= 0 || T >= wsHoldUntil) return WsFling(pawn, x, ref input);
-            if (!pawn.HoldingPawn(out _)) { RoomEnd("let_go"); return false; }
-            input.grab = true;
-            input.move = wsPull;
-            input.aim = Flat(x.Pawn.Hips.position - pawn.Hips.position).normalized;
-            input.sprint = pawn.Stamina > .3f;
-            Intent = "붙잡고 끌기";
-            return true;
+            if (flingAt < 0 && !pawn.HoldingPawn(out _)) { RoomEnd("let_go"); return false; }
+            return GripHaul(pawn, x, ref input);
         }
 
         void RoomEnd(string why)
