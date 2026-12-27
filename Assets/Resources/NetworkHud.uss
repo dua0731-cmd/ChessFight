@@ -107,7 +107,7 @@
 .topbar > * { flex-shrink: 0; }   /* R1135: my name alone gives way (.a-profile), or a long one pushed the gear off the screen */
 .a-logo { width: 76px; height: 53px; margin-right: 30px; flex-shrink: 0; background-image: resource("Menu/LobbyLogo");
           -unity-background-scale-mode: scale-to-fit; }
-.a-tab { height: 64px; margin-right: 30px; font-size: 16px; -unity-font-style: bold-and-italic; color: rgb(214, 198, 172);
+.a-tab { height: 64px; margin-right: 30px; font-size: 16px; -unity-font: resource("Fonts/ChessFightTitle-BlackItalic"); -unity-font-style: normal; color: rgb(214, 198, 172);
          -unity-text-align: middle-left; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95); white-space: nowrap; }
 .a-tab-on { color: rgb(255, 250, 240); }
 .a-tab-box { height: 64px; margin-right: 26px; flex-shrink: 0; } /* R750: never narrower than its word (English "History" broke in two at 1280 x 720) */
@@ -172,7 +172,7 @@
 .match-panel { display: none; width: 440px; padding: 12px 18px 16px 18px; }
 .match-kicker { font-size: 13px; -unity-font-style: bold; color: rgb(255, 220, 152); white-space: nowrap; }
 .match-head { align-items: center; margin-top: 1px; }
-.match-title { font-size: 25px; -unity-font-style: bold-and-italic; color: rgb(255, 247, 234); white-space: normal; flex-shrink: 1; }
+.match-title { font-size: 25px; -unity-font: resource("Fonts/ChessFightTitle-BlackItalic"); -unity-font-style: normal; color: rgb(255, 247, 234); white-space: normal; flex-shrink: 1; }
 .match-timer { flex-shrink: 0; margin-left: 14px; font-size: 19px; -unity-font-style: bold; color: rgb(255, 220, 152); }
 .match-slots { margin-top: 12px; align-items: center; }
 .slot-group { flex-grow: 1; flex-shrink: 1; }
@@ -199,7 +199,7 @@
 .a-tool { height: 36px; padding: 0 14px; margin-right: 8px; }
 .party-bar { width: 644px; height: 104px; padding: 0 14px 0 20px; align-items: center; }
 .party-count { flex-shrink: 0; justify-content: center; }
-.party-number { font-size: 34px; -unity-font-style: bold-and-italic; color: rgb(243, 235, 221); margin-top: 2px; }
+.party-number { font-size: 34px; -unity-font: resource("Fonts/ChessFightTitle-BlackItalic"); -unity-font-style: normal; color: rgb(243, 235, 221); margin-top: 2px; }
 .party-sep { width: 1px; height: 52px; margin: 0 15px; background-color: rgba(201, 154, 69, 0.4); }
 .party-section { justify-content: center; flex-shrink: 0; }
 .party-code { font-size: 16px; -unity-font-style: bold; letter-spacing: 0.5px; color: rgb(243, 235, 221); white-space: nowrap; }
@@ -284,7 +284,7 @@
 .lb-line { width: 1px; height: 13px; margin: 1px 10px 0 10px; background-color: rgba(255, 239, 215, 0.4); }
 .lb-more { font-size: 14px; color: rgb(255, 247, 230); text-shadow: 0 1px 2px rgba(28, 12, 5, 0.69); }
 .lb-card:hover:enabled .lb-more { color: rgb(255, 219, 139); }
-.lb-name { position: absolute; left: 20px; top: 39px; height: 34px; font-size: 26px; color: rgb(255, 247, 234); -unity-font-style: bold-and-italic; -unity-text-align: middle-left;
+.lb-name { position: absolute; left: 20px; top: 39px; height: 34px; font-size: 26px; color: rgb(255, 247, 234); -unity-font: resource("Fonts/ChessFightTitle-BlackItalic"); -unity-font-style: normal; -unity-text-align: middle-left;
            text-shadow: 0 2px 2px rgba(28, 12, 5, 0.69); }
 .lb-next { position: absolute; right: 16px; top: 33px; width: 17px; height: 17px; }
 .lb-row { margin-top: 9px; margin-right: 12px; }
@@ -293,7 +293,7 @@
 .lb-yard .fb-text { white-space: normal; flex-shrink: 1; }
 .lb-yard .fb-icon { width: 18px; height: 18px; margin-right: 7px; }
 .fb-icon { flex-shrink: 0; }
-.lb-play { flex-grow: 1; flex-basis: 0; font-size: 22px; -unity-font-style: bold-and-italic; }
+.lb-play { flex-grow: 1; flex-basis: 0; font-size: 22px; -unity-font: resource("Fonts/ChessFightTitle-BlackItalic"); -unity-font-style: normal; }
 .lb-start { margin-left: 2px; }
 .lb-long { font-size: 16px; }   /* words too long for the button at its own size (English, Russian): set by the view */
 .lb-yard.lb-long { font-size: 12px; }
@@ -315,7 +315,7 @@
 .gb-row { flex-direction: row; align-items: center; height: 20px; }
 .gb-cap { font-size: 14px; -unity-font-style: bold; color: rgb(255, 214, 140); white-space: nowrap; margin-right: 9px; }
 .gb-goal { font-size: 14px; -unity-font-style: bold; color: rgb(244, 230, 206); white-space: nowrap; }
-.gb-name { height: 40px; font-size: 30px; -unity-font-style: bold-and-italic; -unity-text-align: middle-center; color: rgb(255, 250, 240); white-space: nowrap; }
+.gb-name { height: 40px; font-size: 30px; -unity-font: resource("Fonts/ChessFightTitle-BlackItalic"); -unity-font-style: normal; -unity-text-align: middle-center; color: rgb(255, 250, 240); white-space: nowrap; }
 .gb-kind { font-size: 14px; -unity-font-style: bold; color: rgb(232, 217, 192); white-space: nowrap; }
 .gb-bar { width: 1px; height: 12px; margin: 0 12px; background-color: rgba(255, 220, 152, 0.35); }
 .gb-look { font-size: 14px; -unity-font-style: bold; color: rgb(255, 214, 140); white-space: nowrap;
@@ -401,10 +401,10 @@
 .cp { border-width: 1px; border-radius: 8px; border-color: rgb(112, 88, 60); background-color: rgb(31, 23, 17); }
 .side-card { display: none; position: absolute; right: 24px; top: 78px; width: 382px; padding: 14px 17px 17px 17px; }
 .panel-head { align-items: center; height: 32px; margin-bottom: 13px; }
-.panel-title { font-size: 23px; -unity-font-style: bold-and-italic; color: rgb(255, 247, 234); white-space: nowrap; }
+.panel-title { font-size: 23px; -unity-font: resource("Fonts/ChessFightTitle-BlackItalic"); -unity-font-style: normal; color: rgb(255, 247, 234); white-space: nowrap; }
 /* the friends' card and the party's are one: the other's name beside its own */
 .panel-title-first { margin-right: 20px; }
-.panel-tab { height: 32px; margin: 0; padding: 0; border-width: 0; background-color: rgba(0, 0, 0, 0); font-size: 23px; -unity-font-style: bold-and-italic; white-space: nowrap;
+.panel-tab { height: 32px; margin: 0; padding: 0; border-width: 0; background-color: rgba(0, 0, 0, 0); font-size: 23px; -unity-font: resource("Fonts/ChessFightTitle-BlackItalic"); -unity-font-style: normal; white-space: nowrap;
              color: rgb(150, 131, 106); transition-property: color; transition-duration: 0.12s; }
 .panel-tab:hover:enabled { color: rgb(232, 214, 184); }
 .panel-tab:disabled { opacity: 0.5; }
@@ -691,7 +691,7 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
 .load-title-box { height: 62px; margin-top: 4px; }
 .load-title { font-size: 52px; color: rgb(233, 168, 66); -unity-text-align: upper-center; white-space: nowrap;
               text-shadow: 0 4px 0 rgba(0, 0, 0, 0.55); }
-.load-title-hi { position: absolute; left: 0; top: 0; right: 0; height: 25px; overflow: hidden; }
+.load-title-hi { position: absolute; left: 0; top: 0; right: 0; height: 32px; overflow: hidden; }
 .load-title-cream { color: rgb(255, 244, 218); text-shadow: 0 0 0 rgba(0, 0, 0, 0); }
 .load-rule { font-size: 15px; color: rgb(227, 210, 186); text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8); }
 .load-note { font-size: 12px; color: rgb(185, 165, 140); margin-top: 3px; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8); }
@@ -1033,10 +1033,10 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
    walnut with a thin edge, gold only for what is on, flat key plates. */
 .s2-top { background-color: rgba(24, 17, 12, 0.96); border-color: rgba(255, 239, 215, 0.14); }
 .s2-top-line { display: none; }
-.s2-brand { font-size: 26px; -unity-font-style: bold-and-italic; color: rgb(255, 247, 234); }
+.s2-brand { font-size: 26px; -unity-font: resource("Fonts/ChessFightTitle-BlackItalic"); -unity-font-style: normal; color: rgb(255, 247, 234); }
 .s2-tab { border-bottom-width: 2px; }
 .s2-tab-on { border-color: rgb(233, 188, 99); }
-.s2-tab-text { font-size: 16px; -unity-font-style: bold-and-italic; color: rgb(214, 198, 172); }
+.s2-tab-text { font-size: 16px; -unity-font: resource("Fonts/ChessFightTitle-BlackItalic"); -unity-font-style: normal; color: rgb(214, 198, 172); }
 .s2-tab:hover .s2-tab-text, .s2-tab-on .s2-tab-text, .s2-tab-on:hover .s2-tab-text { color: rgb(255, 250, 240); }
 .s2-chip { border-radius: 6px; border-color: rgb(92, 69, 48); background-color: rgba(43, 30, 21, 0.96); }
 .s2-avatar { border-radius: 4px; background-color: rgb(233, 188, 99); }
@@ -1162,7 +1162,7 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
 .ms-centre { position: absolute; left: 50%; top: 167px; width: 916px; height: 374px; margin-left: -458px;
              transition-property: opacity, translate; transition-duration: 0.2s; transition-timing-function: ease-out; }
 .ms-centre.lt-enter { opacity: 0; translate: 0 14px; transition-duration: 0s; }
-.ms-title { position: absolute; left: 0; right: 0; top: -60px; font-size: 28px; -unity-font-style: bold-and-italic; color: rgb(255, 247, 234);
+.ms-title { position: absolute; left: 0; right: 0; top: -60px; font-size: 28px; -unity-font: resource("Fonts/ChessFightTitle-BlackItalic"); -unity-font-style: normal; color: rgb(255, 247, 234);
             -unity-text-align: middle-center; text-shadow: 0 2px 4px rgba(45, 24, 10, 0.67); }
 .ms-card { width: 311px; height: 374px; margin: 0 21px 0 0; padding: 0; flex-shrink: 0; border-width: 1px; border-radius: 4px; overflow: hidden;
            border-color: rgb(112, 95, 82); background-color: rgba(44, 25, 14, 0.95);
@@ -1246,7 +1246,7 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
 .rm-stage { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; transform-origin: 0 0; color: rgb(255, 247, 234); font-size: 14px; white-space: nowrap; }
 .rm-top { position: absolute; left: 0; right: 0; top: 0; height: 64px; padding: 0 40px 0 31px; flex-direction: row; align-items: center; }
 .rm-logo { width: 70px; height: 49px; flex-shrink: 0; -unity-background-scale-mode: scale-to-fit; }
-.rm-mode { margin-left: 29px; font-size: 22px; -unity-font-style: bold-and-italic; }
+.rm-mode { margin-left: 29px; font-size: 22px; -unity-font: resource("Fonts/ChessFightTitle-BlackItalic"); -unity-font-style: normal; }
 .rm-bar { width: 1px; height: 18px; margin: 0 12px; background-color: rgba(255, 247, 234, 0.35); }
 .rm-size { font-size: 16px; -unity-font-style: bold; color: rgb(233, 188, 99); }
 .rm-code-label { color: rgb(214, 196, 170); }
@@ -1258,7 +1258,7 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
 .rm-team-head { height: 46px; flex-shrink: 0; padding: 0 10px 0 16px; flex-direction: row; align-items: center; border-width: 1px; border-radius: 4px;
                 border-color: rgb(236, 223, 198); background-color: rgb(236, 223, 198); color: rgb(44, 27, 14); }
 .rm-team-black .rm-team-head { border-color: rgb(112, 95, 82); background-color: rgb(18, 12, 9); color: rgb(255, 247, 234); }
-.rm-team-name { font-size: 21px; -unity-font-style: bold-and-italic; }
+.rm-team-name { font-size: 21px; -unity-font: resource("Fonts/ChessFightTitle-BlackItalic"); -unity-font-style: normal; }
 .rm-team-count { margin-left: 12px; font-size: 15px; -unity-font-style: bold; }
 .rm-bots { flex-direction: row; align-items: center; flex-shrink: 0; }
 .rm-bots-label { margin-right: 10px; font-size: 14px; -unity-font-style: bold; }
@@ -1311,7 +1311,7 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
 .rm-panel { position: absolute; left: 880px; top: 84px; width: 360px; height: 544px; padding: 14px 18px; border-width: 1px; border-radius: 6px;
             border-color: rgb(92, 69, 48); background-color: rgba(43, 30, 21, 0.98); }
 .rm-panel-head { flex-direction: row; align-items: center; }
-.rm-panel-title { font-size: 20px; -unity-font-style: bold-and-italic; }
+.rm-panel-title { font-size: 20px; -unity-font: resource("Fonts/ChessFightTitle-BlackItalic"); -unity-font-style: normal; }
 .rm-panel-note { font-size: 13px; color: rgb(214, 196, 170); }
 .rm-tabs { height: 40px; flex-shrink: 0; margin-top: 11px; padding: 3px; flex-direction: row; border-width: 1px; border-radius: 8px; border-color: rgb(92, 69, 48); background-color: rgb(24, 15, 10); }
 .rm-tab { flex-grow: 1; flex-basis: auto; padding: 0 6px; border-width: 0; border-radius: 5px; font-size: 15px; background-color: rgba(0, 0, 0, 0); }
@@ -1395,7 +1395,7 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
 /* ---------- R1135: what the lobby's pages share ----------
    Walnut cards with a thin edge; the picked one cream with a gold edge; gold itself only on a page's one button; ivory words
    over the hall, which is out of focus behind a page (LobbyStage.Backdrop.cs). Sizes are the 1280 x 720 page's. */
-.pg-title { margin: 0; padding: 0; font-size: 34px; -unity-font-style: bold-and-italic; -unity-text-align: middle-left; color: rgb(255, 247, 234);
+.pg-title { margin: 0; padding: 0; font-size: 34px; -unity-font: resource("Fonts/ChessFightTitle-BlackItalic"); -unity-font-style: normal; -unity-text-align: middle-left; color: rgb(255, 247, 234);
             white-space: nowrap; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.85); }
 .pg-cap { font-size: 13px; -unity-font-style: bold; color: rgb(240, 220, 186); white-space: nowrap; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85); }
 .pg-chip { flex-shrink: 0; height: 24px; margin-left: 12px; padding: 0 10px 1px 10px; border-width: 1px; border-radius: 5px; border-color: rgba(233, 188, 99, 0.5);
@@ -1509,7 +1509,7 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
 .ds-compare { top: 468px; }   /* beside the skin's name: a raised blade comes up to the top */
 .ds-compare .fb-icon, .ds-near .fb-icon, .nr-held .fb-icon { width: 16px; height: 16px; margin-right: 7px; }
 .ds-main-row { position: absolute; left: 56px; top: 562px; width: 420px; height: 54px; }
-.ds-main { flex-grow: 1; flex-basis: 0; height: 54px; font-size: 22px; -unity-font-style: bold-and-italic; }
+.ds-main { flex-grow: 1; flex-basis: 0; height: 54px; font-size: 22px; -unity-font: resource("Fonts/ChessFightTitle-BlackItalic"); -unity-font-style: normal; }
 .ds-main .fb-icon { width: 24px; height: 24px; margin-right: 10px; }
 /* taking something off is not the page's wish: the wood, not the gold */
 .ds-main.ds-main-quiet { background-color: rgba(64, 41, 24, 0.96); border-color: rgb(154, 123, 84); color: rgb(255, 247, 234); }
@@ -1635,7 +1635,7 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
 
 .rc-list { position: absolute; left: 448px; top: 96px; width: 806px; height: 592px; }
 .rc-list-head { height: 50px; flex-direction: row; align-items: center; justify-content: space-between; }
-.rc-title { font-size: 28px; -unity-font-style: bold-and-italic; color: rgb(255, 247, 234); white-space: nowrap; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.9); }
+.rc-title { font-size: 28px; -unity-font: resource("Fonts/ChessFightTitle-BlackItalic"); -unity-font-style: normal; color: rgb(255, 247, 234); white-space: nowrap; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.9); }
 .rc-title-long { font-size: 21px; }
 .rc-rows { height: 390px; margin-top: 12px; }
 .rc-row { height: 70px; margin: 0 0 8px 0; justify-content: flex-start; border-radius: 4px; border-color: rgb(84, 62, 44); background-color: rgba(43, 30, 21, 0.96); overflow: hidden; }
@@ -1645,7 +1645,7 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
 .rc-won .rc-side { background-color: rgb(132, 204, 124); }
 .rc-lost .rc-side { background-color: rgb(232, 128, 108); }
 .rc-drew .rc-side { background-color: rgb(226, 184, 101); }
-.rc-result { width: 104px; margin: 0 10px 0 22px; flex-shrink: 0; font-size: 23px; -unity-font-style: bold-and-italic; -unity-text-align: middle-left; white-space: nowrap;
+.rc-result { width: 104px; margin: 0 10px 0 22px; flex-shrink: 0; font-size: 23px; -unity-font: resource("Fonts/ChessFightTitle-BlackItalic"); -unity-font-style: normal; -unity-text-align: middle-left; white-space: nowrap;
              color: rgb(196, 184, 168); }
 .rc-result-long { font-size: 16px; }
 .rc-won .rc-result { color: rgb(150, 220, 140); }
@@ -1720,7 +1720,7 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
 .rd-hero { flex-direction: row; align-items: center; justify-content: space-between; flex-shrink: 0; padding: 13px 26px 12px 26px; }
 .rd-hero-text { flex-shrink: 1; }
 .rd-big { align-items: center; height: 42px; }
-.rd-result, .rd-headline { font-size: 32px; -unity-font-style: bold-and-italic; color: rgb(255, 247, 234); white-space: nowrap; }
+.rd-result, .rd-headline { font-size: 32px; -unity-font: resource("Fonts/ChessFightTitle-BlackItalic"); -unity-font-style: normal; color: rgb(255, 247, 234); white-space: nowrap; }
 .rd-result { margin-right: 18px; color: rgb(196, 184, 168); }
 .rd-result.rc-won { color: rgb(150, 220, 140); }
 .rd-result.rc-lost { color: rgb(242, 146, 126); }
@@ -1832,7 +1832,7 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
 
 .rk-board { position: absolute; left: 448px; top: 92px; width: 806px; height: 600px; }
 .rk-head { height: 56px; padding: 0 18px; flex-direction: row; align-items: center; border-bottom-width: 1px; border-color: rgba(255, 239, 215, 0.12); }
-.rk-title { font-size: 25px; -unity-font-style: bold-and-italic; color: rgb(255, 247, 234); margin: 0 9px 0 0; padding: 0; white-space: nowrap; }
+.rk-title { font-size: 25px; -unity-font: resource("Fonts/ChessFightTitle-BlackItalic"); -unity-font-style: normal; color: rgb(255, 247, 234); margin: 0 9px 0 0; padding: 0; white-space: nowrap; }
 .rk-info { width: 32px; min-width: 32px; height: 32px; margin: 2px 14px 0 0; padding: 0; justify-content: center; align-items: center; flex-shrink: 0; border-radius: 16px; }
 .rk-info-mark { width: 20px; height: 20px; flex-shrink: 0; color: rgb(255, 220, 152); }
 .rk-info.pg-on, .rk-info.pg-on:hover:enabled { border-color: rgb(249, 226, 178); background-color: rgb(249, 226, 178); }
@@ -1922,8 +1922,21 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
 .lg-ring { position: absolute; border-width: 2px; border-radius: 8px; border-color: rgb(255, 214, 128); }
 .lg-card { position: absolute; padding: 14px 18px 17px 18px; }
 .lg-kicker { font-size: 12px; -unity-font-style: bold; color: rgb(255, 220, 152); }
-.lg-title { margin-top: 1px; font-size: 23px; -unity-font-style: bold-and-italic; color: rgb(255, 247, 234); white-space: normal; }
+.lg-title { margin-top: 1px; font-size: 23px; -unity-font: resource("Fonts/ChessFightTitle-BlackItalic"); -unity-font-style: normal; color: rgb(255, 247, 234); white-space: normal; }
 .lg-body { margin-top: 8px; font-size: 14px; color: rgb(232, 217, 192); white-space: normal; }
 .lg-buttons { margin-top: 16px; align-items: center; }
 .lg-btn { height: 36px; padding: 0 12px 0 13px; font-size: 14px; }
 .lg-next { margin-left: 8px; }
+
+/* ---------- the title faces (R1204) ----------
+   The headings above are drawn in the Hangul title face, which is black and leans by itself: no bold, no italic on it.
+   RuntimePanels.MarkFace puts face-latin or face-han on a panel's root in the other languages. A heading added above goes
+   into both lists. */
+.face-latin .a-tab, .face-latin .match-title, .face-latin .party-number, .face-latin .lb-name, .face-latin .lb-play, .face-latin .gb-name,
+.face-latin .panel-title, .face-latin .panel-tab, .face-latin .s2-brand, .face-latin .s2-tab-text, .face-latin .ms-title, .face-latin .rm-mode,
+.face-latin .rm-team-name, .face-latin .rm-panel-title, .face-latin .pg-title, .face-latin .ds-main, .face-latin .rc-title, .face-latin .rc-result,
+.face-latin .rd-result, .face-latin .rd-headline, .face-latin .rk-title, .face-latin .lg-title { -unity-font: resource("Fonts/Exo2-BlackItalic"); }
+.face-han .a-tab, .face-han .match-title, .face-han .party-number, .face-han .lb-name, .face-han .lb-play, .face-han .gb-name,
+.face-han .panel-title, .face-han .panel-tab, .face-han .s2-brand, .face-han .s2-tab-text, .face-han .ms-title, .face-han .rm-mode,
+.face-han .rm-team-name, .face-han .rm-panel-title, .face-han .pg-title, .face-han .ds-main, .face-han .rc-title, .face-han .rc-result,
+.face-han .rd-result, .face-han .rd-headline, .face-han .rk-title, .face-han .lg-title { -unity-font: resource("Fonts/SmileySans-Oblique"); }

@@ -18,7 +18,7 @@ namespace ChessFight.Game
         public const float GoSeconds = .9f;
         const float StageWide = 1280f, StageTall = 720f, NumberSize = 200f, GoSize = 168f, GoMost = 1000f;
         // between the score at the top and this player's own piece, whose head is a little above the middle of the picture
-        const float NumberTop = 46f, BarTop = 283f, HangulDown = 26f;
+        const float NumberTop = 46f, BarTop = 283f, WordDown = 10f;
         const float BarWide = 240f, BarTall = 10f, BarLean = 4f, Land = .18f, Fade = .22f;
         // over the match's own HUD (0), under every menu and window
         const float SortingOrder = 4f;
@@ -172,8 +172,8 @@ namespace ChessFight.Game
                 fits = 0;
                 word.text = goText;
                 word.style.fontSize = GoSize;
-                // (Hangul's face stands higher on its line than the numbers')
-                word.style.top = NumberTop + (Face(word, goText) ? HangulDown : 0f);
+                // (the other title faces stand a little higher on their line than the numbers')
+                word.style.top = NumberTop + (Face(word, goText) ? WordDown : 0f);
             }
             float now = word.resolvedStyle.fontSize;
             if (word.panel == null || !(now > 1f)) return;
@@ -182,15 +182,15 @@ namespace ChessFight.Game
             word.style.fontSize = wide <= GoMost ? GoSize : Mathf.Floor(GoSize * GoMost / wide);
         }
 
-        // The title screen's letters, black and leaning as drawn, for what they have (Latin, Cyrillic, the digits); Hangul in the
-        // heaviest face there is, leaned as they are (true then); else the body's own, thickened.
+        // The title screen's letters for what they have (Latin, Cyrillic, the digits, in every language); Hangul and Chinese in
+        // their own title faces (true then), black and leaning too (R1204); else the body's own, thickened.
         static bool Face(Label label, string text)
         {
             bool latin = true;
             foreach (char c in text) latin &= c < 0x250 || c >= 0x400 && c < 0x460;
-            var face = latin ? RuntimePanels.TitleFont : RuntimePanels.DisplayFont != null && DisplayGlyphs.Covers(text) ? RuntimePanels.DisplayFont : null;
+            var face = latin ? RuntimePanels.TitleFont : RuntimePanels.DisplayFaceFor(text);
             label.style.unityFont = face != null ? face : RuntimePanels.BodyFont;
-            label.style.unityFontStyleAndWeight = face == null ? FontStyle.BoldAndItalic : latin ? FontStyle.Normal : FontStyle.Italic;
+            label.style.unityFontStyleAndWeight = face == null ? FontStyle.BoldAndItalic : FontStyle.Normal;
             return face != null && !latin;
         }
 
