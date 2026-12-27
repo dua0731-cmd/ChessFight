@@ -1,4 +1,5 @@
 # 변경 이력
+- 2026-12-28 빌드 · dy가 직접 해 볼 `12.28-latest-all-0718`(`claude/project-thread-kg8dds`의 `5e1785682`, 프로토콜 v123): main(목소리, 새 붙잡기) + `develop` + R1219 · R1221 · R1214 · R1220 · R1217 · R1216 + R1195 · R1185. main과 `develop`에는 아무것도 안 넣음. 켜 보지 않음(dy의 말).
 - 2026-12-27 빌드 · 팀원들의 최신 작업까지 담은 `12.27-team-all-2357`(dy의 말, `claude/project-thread-kg8dds`의 `9c1952b65`, 프로토콜 v121): main + `develop` + 새 붙잡기 + 목소리와 말풍선 + 퀸 팔방 밀치기(R1195) + 전적 상세 고침(R1185). main과 `develop`에는 안 넣음, 사용자 Unity · Steam 미확인.
 - 2026-12-27 R1193 이어서 · 12-27 밤의 main(새 제목 글꼴 R1204, 붙잡기 버그 넷, 방에서 싸우는 봇 R1152)과 새 붙잡기의 끝을 합침(`claude/project-thread-qjzebg`, main에 없음, 사용자 Unity · Steam 미확인): 말풍선 글자를 dy가 고른 제목 글꼴로(`RuntimePanels.DisplayFaceFor`), 로딩 화면 뒤에서 미리 재 두는 글자를 새 글꼴 셋에 맞춤.
 - 2026-12-27 R1193 이어서 · 말풍선이 처음 뜰 때 0.2 ~ 0.4초 멈칫하던 것을 고침(`claude/project-thread-qjzebg`, main에 없음, 사용자 Unity · Steam 미확인): 자주 말하는 글자 360자와 글꼴마다 한 글자를 로딩 화면 뒤에서 미리 재 둠(`SpokenLetters`). 앞서 넣은 `Font.RequestCharactersInTexture`는 듣지 않아 뺌. 경기 뒤 로그의 "음성 정리"가 못 읽은 말과 조용히 누르고 있던 키를 따로 셈. 그날 저녁 빌드의 독수리 벽 메모리 고침(R1152 `b56f62987`)을 합침.
