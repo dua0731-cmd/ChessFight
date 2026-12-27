@@ -8,7 +8,8 @@ namespace ChessFight.Game
     // R1135: behind the pages (기물 도감, 도전과제, 전적, 꾸미기) the hall goes out of focus: one small still of it without the party,
     // blurred, on a sheet before the camera (Resources/Lobby/PageHall.shader), and the hall itself is not drawn while a page is up
     // - only what stands on the stand. In JY's screens the pages lie over a soft warm hall too. The still is taken again when
-    // the window's shape or the quality changes.
+    // the window's shape or the quality changes. R1185: the blurred hall gives way to the leaning walnut planks of every menu
+    // (Resources/Backdrops), bright ones under the shop (the user 2026-12-28: "화면 자체도 다른 것들보다 밝은 느낌이면 좋겠고").
     public sealed partial class LobbyStage
     {
         const int SoftWide = 640, SoftSteps = 4;
@@ -17,7 +18,7 @@ namespace ChessFight.Game
         RenderTexture softSharp, softBlurred;
         Material softSheet, softBlur;
         GameObject softQuad;
-        float softness, softAspect, softNear;
+        float softness, softAspect, softNear, softShop;
         bool softWanted, softUp;
         int hallMask, softQuality;
         CameraClearFlags hallClear;
@@ -25,6 +26,9 @@ namespace ChessFight.Game
 
         /// <summary>The hall is a blurred still: a page is up.</summary>
         public bool HallSoft => softUp;
+
+        /// <summary>The page is the shop: on the bright planks.</summary>
+        public bool Shop { get; set; }
 
         // The name screen lies over all of the lobby (or a skill of 기물 도감 is seen by its own camera): nothing of the hall is drawn meanwhile. Whatever else changes what the
         // camera draws takes this off first (Uncover); the next frame puts it back.
@@ -66,6 +70,7 @@ namespace ChessFight.Game
             softQuad.SetActive(true);
             softness = GameSettings.ReduceShake ? 1f : 0f;
             softSheet.SetFloat("_Focus", softness);
+            softSheet.SetFloat("_Shop", softShop = Shop ? 1f : 0f);
         }
 
         void TickSoft(float dt)
@@ -85,6 +90,8 @@ namespace ChessFight.Game
             softSheet.SetFloat("_Focus", Smooth(softness));
             softNear = GameSettings.ReduceShake ? (lookNear && GoodUp ? 1f : 0f) : Mathf.MoveTowards(softNear, lookNear && GoodUp ? 1f : 0f, dt / SlideTime);
             softSheet.SetFloat("_Near", Smooth(softNear));
+            if (softWanted) softShop = GameSettings.ReduceShake ? (Shop ? 1f : 0f) : Mathf.MoveTowards(softShop, Shop ? 1f : 0f, dt / SoftIn);   // going out it stays what it is
+            softSheet.SetFloat("_Shop", Smooth(softShop));
             if (softWanted || softness > 0f) return;
             EndSoft();
         }
@@ -108,6 +115,13 @@ namespace ChessFight.Game
                 Shader sheet = Resources.Load<Shader>("Lobby/PageHall"), blur = Resources.Load<Shader>("Menu/SoftBlur");
                 if (sheet == null || blur == null) return false;
                 softSheet = new Material(sheet) { name = "Page hall" };
+                Texture2D wood = Resources.Load<Texture2D>("Backdrops/Walnut"), bright = Resources.Load<Texture2D>("Backdrops/WalnutBright");
+                if (wood != null)
+                {
+                    softSheet.SetTexture("_Wood", wood);
+                    softSheet.SetTexture("_WoodBright", bright != null ? bright : wood);
+                    softSheet.SetFloat("_Planks", 1f);
+                }
                 softBlur = new Material(blur) { name = "Page hall blur" };
                 softQuad = LastSceneArt.Part(view.transform, "Page Hall", LastSceneArt.Panel(1f, 1f), softSheet, new Vector3(0f, 0f, 40f), null, null, false);
                 softQuad.layer = MirrorLayer;

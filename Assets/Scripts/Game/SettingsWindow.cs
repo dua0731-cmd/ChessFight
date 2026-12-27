@@ -656,6 +656,7 @@ namespace ChessFight.Game
                 // 10-30 design A: the chosen tab is underlined in gold (USS), no longer on a glass plate (10-27)
                 tab.clicked += () => { if (tabIndex != index) { tabIndex = index; pageIndex = 0; ShowTab(); } };
                 ChunkyButtons.Springy(tab);
+                WalnutPlate.On(tab);
                 tabsBox?.Add(tab);
             }
 
@@ -706,6 +707,7 @@ namespace ChessFight.Game
                 sub.EnableInClassList("s2-sub-on", i == pageIndex);
                 sub.clicked += () => { if (pageIndex != index) { pageIndex = index; ShowTab(); } };
                 ChunkyButtons.Springy(sub);
+                WalnutPlate.On(sub);
                 subsBox.Add(sub);
             }
             ShowPage();
@@ -737,6 +739,7 @@ namespace ChessFight.Game
             }
             RuntimePanels.ApplyDisplay(content);
             ChunkyButtons.Attach(content);
+            WalnutPlate.Attach(content);
             scroll = 0;
             ScrollTo(0);
             Refresh();
@@ -873,7 +876,7 @@ namespace ChessFight.Game
             var text = Add(val, "s2-toggle-text", "");
             var button = new Button { focusable = false };
             button.AddToClassList("s2-switch");
-            Add(button, "s2-switch-knob");
+            Add(button, "s2-switch-knob").AddToClassList(WalnutPlate.ClassName);
             val.Add(button);
             button.clicked += () => { c.Set(c.Get() == 1 ? 0 : 1); Changed(); };
             ChunkyButtons.Springy(button);

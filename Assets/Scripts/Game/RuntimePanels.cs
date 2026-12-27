@@ -174,6 +174,12 @@ namespace ChessFight.Game
             root.style.unityFont = KoreanFont;
             layout.CloneTree(root);
             WalnutPlate.Attach(root);   // R1185
+            root.Query<Button>(className: "panel-x").ForEach(x =>
+            {
+                // drawn: the body font has no ✕
+                x.text = "";
+                x.Add(new MenuMarks.IconMark(MenuMarks.Icon.Cross, 2.4f) { name = "panel-x-mark" });
+            });
             MarkFace(root);
             Translate(root);
             ApplyDisplay(root);

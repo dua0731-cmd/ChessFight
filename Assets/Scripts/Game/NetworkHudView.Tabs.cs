@@ -32,6 +32,7 @@ namespace ChessFight.Game
         {
             var stage = LobbyStage.Current;
             if (stage == null) return;
+            stage.Shop = Tab == LobbyTab.Dress;
             switch (Tab)
             {
                 case LobbyTab.Codex: stage.Showcase(true, CodexKind, codexTeam, CodexStand, true, codexMode == 1, CourtInventory.SwordOf(CourtCloset.Look, CodexKind)); break;

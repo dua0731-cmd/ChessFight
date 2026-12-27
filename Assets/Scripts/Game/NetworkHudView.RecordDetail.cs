@@ -186,7 +186,7 @@ namespace ChessFight.Game
             {
                 bool first = i % per == 0;
                 if (first) line = Element("row rd-stat-line", parent);
-                var cell = Element(first ? "rd-stat" : "rd-stat rd-stat-next", line);
+                var cell = Element((i / per + i % per) % 2 == 0 ? "rd-stat" : "rd-stat rd-stat-next", line);   // a chessboard's squares
                 Text(cells[i].value, "rd-stat-value", cell);
                 Text(cells[i].label, "rd-stat-label", cell);
             }

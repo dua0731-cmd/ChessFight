@@ -99,7 +99,7 @@ namespace ChessFight.Game
             }
         }
 
-        public enum Icon { People, Info, Hash, Lock, Copy, Exit, Arrow, Check, Rook, RookPlus, Key, Back, Next, Gear, Plus, Trophy, Swap, Expand, Prev, Minus, Chat, Down }
+        public enum Icon { People, Info, Hash, Lock, Copy, Exit, Arrow, Check, Rook, RookPlus, Key, Back, Next, Gear, Plus, Trophy, Swap, Expand, Prev, Minus, Chat, Down, Cross }
 
         // The lobby's line icons (design A, R83), drawn in a 24-unit box with round
         // ends, in the element's own text colour unless a tint is given. Only
@@ -261,6 +261,9 @@ namespace ChessFight.Game
                         Box(3.5f, 4f, 17f, 13f, 1.5f);
                         p.MoveTo(P(7f, 17f)); p.LineTo(P(7f, 21f)); p.LineTo(P(11.5f, 17f));
                         Line(7.5f, 8.5f, 16.5f, 8.5f); Line(7.5f, 12.5f, 13.5f, 12.5f);
+                        break;
+                    case Icon.Cross:
+                        Line(5.5f, 5.5f, 18.5f, 18.5f); Line(18.5f, 5.5f, 5.5f, 18.5f);
                         break;
                     case Icon.Minus:
                         Line(4.5f, 12f, 19.5f, 12f);

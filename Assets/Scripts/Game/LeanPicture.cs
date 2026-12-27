@@ -12,7 +12,7 @@ namespace ChessFight.Game
         readonly List<Vector2> way = new List<Vector2>();
         Texture picture;
         Color line = new Color32(14, 6, 1, 255);
-        float wide = 1.2f;
+        float wide = 1.2f, zoom = 1f;
 
         public LeanPicture()
         {
@@ -24,6 +24,13 @@ namespace ChessFight.Game
         {
             get => picture;
             set { if (picture != value) { picture = value; MarkDirtyRepaint(); } }
+        }
+
+        /// <summary>How much larger than its box the picture stands (one with a frame of its own: the frame falls outside).</summary>
+        public float Zoom
+        {
+            get => zoom;
+            set { if (zoom != value) { zoom = value; MarkDirtyRepaint(); } }
         }
 
         /// <summary>The line round it.</summary>
@@ -45,7 +52,7 @@ namespace ChessFight.Game
             way.Add(new Vector2(w - lean, h));
             way.Add(new Vector2(0f, h));
             // covering the box: the longer way of the picture runs over it
-            float scale = Mathf.Max(w / picture.width, h / picture.height), pw = picture.width * scale, ph = picture.height * scale;
+            float scale = Mathf.Max(w / picture.width, h / picture.height) * zoom, pw = picture.width * scale, ph = picture.height * scale;
             Cut(context, way, picture, new Rect((w - pw) * .5f, (h - ph) * .5f, pw, ph), Color.white);
             ink.Begin(1f / Mathf.Max(.5f, scaledPixelsPerPoint));
             ink.Ring(way, 0f, wide, line, 1f / Mathf.Max(.5f, scaledPixelsPerPoint));

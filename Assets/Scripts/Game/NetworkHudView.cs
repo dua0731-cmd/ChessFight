@@ -925,6 +925,7 @@ namespace ChessFight.Game
             if (bottomRight == null) return;
             rejoin = new Button { name = "rejoin", text = "", focusable = false };
             rejoin.AddToClassList("rejoin-btn");
+            WalnutPlate.On(rejoin);
             var title = new Label(Loc.T("진행 중인 경기로 돌아가기")) { pickingMode = PickingMode.Ignore };
             title.AddToClassList("rejoin-title");
             rejoinSub = new Label { pickingMode = PickingMode.Ignore };
