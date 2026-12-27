@@ -187,6 +187,7 @@ namespace ChessFight.Game
                 screen.CourseRequested += packed => runtime.Session.SetCourse(packed);
                 // R1124 follow-up: the manager picked a bot's (or every bot's) play type or level.
                 screen.BotPickRequested += (seat, level, value) => runtime.Session.SetBotPick(seat, level, value);
+                screen.FillRequested += () => runtime.Session.FillRoomWithBots();
                 screen.TeamBotRequested += (team, more) => { if (more > 0) runtime.Session.AddTestBot(team); else runtime.Session.RemoveTestBot(team); };
                 // R624: a Sword Fight piece card confirmed on this screen
                 screen.SwordPickRequested += piece => runtime.Session.PickSword(piece);
@@ -352,6 +353,7 @@ namespace ChessFight.Game
             state.CanStart = session.CanStartGame;
             for (int seat = 0; seat < 3; seat++) state.CanSit[seat] = session.CanTakeSeat(seat);
             state.ShowTeamBots = session.CanEditTestBots;
+            state.CanFillRoom = session.CanEditTestBots && white + black < 2 * session.RoomSize;   // R1212
             for (int team = 0; team < 2; team++)
             {
                 state.CanAddTeamBot[team] = session.CanAddTestBot(team);
@@ -364,7 +366,7 @@ namespace ChessFight.Game
                 : session.AwayCount > 0 ? Loc.F("결과를 보는 {0}명이 돌아오면 시작할 수 있어요", session.AwayCount)
                 // R697: Pawn Rush's spectators go into the match and watch; another mode's room waits for the seats to empty.
                 : watching > 0 && !session.SpectatingAllowed ? Loc.T("이 모드는 관전석이 비어야 시작할 수 있어요")
-                : white + black < 2 ? Loc.T("2명 이상이면 시작할 수 있어요 (봇 포함)")
+                : white + black < 2 ? (session.CanEditTestBots ? Loc.T("봇으로 채우면 혼자서도 시작할 수 있어요") : Loc.T("2명 이상이면 시작할 수 있어요 (봇 포함)"))
                 : state.CanStart ? Loc.T("지금 시작할 수 있어요")
                 : session.IsManager ? Loc.T("모두 입장하면 시작할 수 있어요")
                 : Loc.T("방장이 시작하기를 기다리는 중");

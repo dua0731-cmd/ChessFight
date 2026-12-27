@@ -309,6 +309,18 @@ public static partial class SessionFlowTests
                 As(c,c.Cancel);As(c,()=>c.SetPartyBots(0));As(c,()=>c.FindMatch());Step(20);
                 Check(c.IsHost&&!c.PrivateRoom&&!c.CanUseRoomBots,"public host should not offer room bots");
                 As(c,c.FillRoomWithBots);Check(c.RoomBots==0&&c.Roster.Count==1,"public room took filler bots");});
+            Test("R1212: alone in a release build, a search called off becomes a room full of bots that starts",()=>{
+                foreach(string mode in new[]{GameModes.KingRush.Key,GameModes.SwordFight.Key})
+                {
+                    Setup(1,i=>new SteamSession("r",false));var c=clients[0];
+                    As(c,()=>c.SetMode(mode));As(c,()=>c.FindMatch());Step(20);int size=c.QueueSize;
+                    Check(c.Busy&&!c.PrivateRoom&&!c.CanStartGame,"a lone search should wait");
+                    As(c,c.CancelMatching);Step();Check(!c.Busy,"the cancel left the party busy");
+                    As(c,()=>c.FindMatch(true,size));Step(10);Check(c.PrivateRoom&&c.CanEditTestBots,"no room of its own");
+                    As(c,c.FillRoomWithBots);Step();
+                    Check(c.TeamCount(0)==size&&c.TeamCount(1)==size&&c.CanStartGame,mode+": not full or cannot start");
+                    As(c,c.StartGame);Step();Check(c.Started,mode+": did not start");
+                }});
             Test("Development builds may still take bots into public matches",()=>{
                 Setup(1,i=>new SteamSession("d",true));var c=clients[0];
                 As(c,()=>c.SetPartyBots(2));As(c,()=>c.FindMatch());Step(20);Check(c.Match!=0&&c.Roster.Count==3,"dev bots refused");});

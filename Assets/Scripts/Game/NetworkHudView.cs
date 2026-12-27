@@ -52,6 +52,8 @@ namespace ChessFight.Game
         public string BrowseYardLabel;
 
         // The matchmaking panel at the top: our side on the left, 6 slots each.
+        // R1212: random matching has found nobody for a while (LobbyBootstrap.Bots): the way into a room full of bots is up.
+        public bool OfferBots;
         public bool ShowMatch, ShowRoomTools, CanFillRoom, CanClearRoomBots;
         // R1148: the match has started and the party walks out of the lobby: the cream card (NetworkHudView.Found.cs) says it.
         public bool Found;
@@ -280,6 +282,7 @@ namespace ChessFight.Game
             BuildFront();        // R1135: the lobby's front (NetworkHudView.Front.cs)
             BuildModeSelect();   // R1135 (NetworkHudView.ModeSelect.cs)
             BuildPlayNote();
+            BuildBotOffer();
             BuildRejoin();
             BuildInviteCard();
             BuildVoiceMenu();
@@ -910,6 +913,20 @@ namespace ChessFight.Game
             playNote.AddToClassList("play-note");
             playNote.style.display = DisplayStyle.None;
             bottomRight.Add(playNote);
+        }
+
+        // R1212: under 매칭 취소 once the search has found nobody for a while. Somebody alone at the game (Steam's reviewer, a
+        // first player on a quiet evening) has no other sign that a match can be played with bots.
+        public event Action PlayWithBots;
+        Button botOffer;
+        void BuildBotOffer()
+        {
+            if (bottomRight == null) return;
+            botOffer = Pressable("", "fb fb-dark bot-offer", bottomRight, () => PlayWithBots?.Invoke());
+            botOffer.name = "bot-offer";
+            Text(Loc.T("봇과 바로 하기"), "bot-offer-name", botOffer);
+            Text(Loc.T("매칭을 멈추고 봇으로 채운 방을 만듭니다"), "bot-offer-text", botOffer);
+            Show(botOffer, false);
         }
 
         // R538 (user 11-10: "나간 사람만 돌아올 수 있어야"): over the mode card while the match this player left is

@@ -85,6 +85,7 @@ namespace ChessFight.Game
             hud.Rejoin += () => { session.Rejoin(); refreshAt = 0; };
             // R1009: the mode screen's 방 생성 card - a room of that many a side (it was always six before).
             hud.CreateRoom += size => { session.FindMatch(true, size); refreshAt = 0; };
+            hud.PlayWithBots += PlayWithBots;   // R1212 (LobbyBootstrap.Bots)
             hud.StartGame += () => session.StartGame();
             hud.Cancel += () => { session.CancelMatching(); refreshAt = 0; };   // R1148, R1150: pressed once the match has started it is not a leave
             // R870: "미니게임 둘러보기" on the matching card - the practice yard while the matching goes on (LobbyBootstrap.Yard).
@@ -161,6 +162,7 @@ namespace ChessFight.Game
             // A party leader may start a search while this member changes the name.
             if (NameChange.Showing && Matching) NameChange.Abort();
             PollFriends(now);
+            StepBotRoom(now);   // R1212 (LobbyBootstrap.Bots)
             FollowYard();   // R918: the party's leader called the party into the yard (LobbyBootstrap.Yard)
             // R533: a development build can wipe this player's desertions (to test the matchmaking stop itself).
             if (NetworkRuntime.TestRules && session.Online && LegacyKeys.Down(KeyCode.F9) && !ChatBox.KeysHeld)
@@ -378,6 +380,7 @@ namespace ChessFight.Game
                 // R1148: not once the match has started (the party is walking out of the lobby): Cancel would leave that match.
                 CanCancel = session.Busy && !waiting && !session.Started && !session.Leaving,
                 Found = busy && !waiting && session.Started,
+                OfferBots = quick && session.IsLeader && !session.Started && !session.Leaving && !session.JoiningLive && now - busySince >= OfferBotsAfter,   // R1212
                 ShowStart = inRoom && session.PrivateRoom && session.IsManager,
                 // Mirrors StartGame's real rules, so the button is never a no-op.
                 CanStart = session.CanStartGame,

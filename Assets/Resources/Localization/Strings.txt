@@ -676,6 +676,10 @@ E 왕좌 계단	E Throne stair	E 王座阶梯	E Тронная лестница
 파티장이 방을 찾는 중	The party leader is finding a room	队长正在寻找房间	Лидер группы ищет комнату
 이 모드는 관전석이 비어야 시작할 수 있어요	This mode can only start with the spectator seats empty	此模式需要观战席为空才能开始	Этот режим запускается только без зрителей
 2명 이상이면 시작할 수 있어요 (봇 포함)	Can start with 2 or more (bots count)	2 人及以上即可开始（含机器人）	Можно начать от 2 игроков (боты считаются)
+봇으로 채우면 혼자서도 시작할 수 있어요	Fill with bots to start on your own	用机器人填满即可独自开始	Заполните ботами, чтобы начать одному
+봇으로 채우기	Fill with bots	用机器人填满	Заполнить ботами
+봇과 바로 하기	Play with bots now	立即与机器人对战	Играть с ботами
+매칭을 멈추고 봇으로 채운 방을 만듭니다	Stops matchmaking and makes a room full of bots	停止匹配并开设机器人房间	Остановит поиск и создаст комнату с ботами
 지금 시작할 수 있어요	Ready to start	现在可以开始	Можно начинать
 모두 입장하면 시작할 수 있어요	Can start once everyone's in	所有人进入后即可开始	Можно начать, когда все войдут
 # --- R1048: a room a player made opens again after its match (SteamSession.Again.cs, MatchLoader.FillRoom)
@@ -1054,7 +1058,7 @@ Steam 필요	Needs Steam	需要 Steam	Нужен Steam
 {0}, 곧 결과 화면이 나와요	{0}, results coming up	{0}，即将进入结果画面	{0}, скоро итоги
 체크포인트로 돌아갑니다	Back to the checkpoint	返回检查点	Возврат к контрольной точке
 상대 진영입니다. 체크포인트에서 다시 출발!	Enemy ground. Starting again from the checkpoint!	这里是对方阵地。从检查点重新出发！	Чужая территория. Старт с контрольной точки!
-체크포인트에서 다시 출발!	Starting again from the checkpoint!	从检查点重新出发！	Старт с контрольной точки!
+다시 출발!	Back in the race!	重新出发！	Снова в гонке!
 물에 빠졌습니다!	Fell in the water!	掉进水里了！	Упали в воду!
 상대 진영입니다!	Enemy ground!	这里是对方阵地！	Чужая территория!
 떨어졌습니다!	You fell!	掉下去了！	Вы упали!
@@ -1640,10 +1644,10 @@ Tab으로 '친구' 채널을 고르면 최근 대화한 친구에게 이어서 �
 받은 방 번호를 입력하세요	Enter the room number	输入收到的房间号	Введите номер комнаты
 매칭은 그대로 이어집니다	Matchmaking keeps going	匹配会继续进行	Поиск продолжится
 지금 고른 모드와 인원입니다. 누르면 모드를 바꾸거나, 방을 만들거나, 방 번호로 들어갈 수 있습니다. 파티원일 때는 파티장이 고릅니다.	The mode and team size picked now. Click it to change the mode, make a room, or join one by its number. In a party, the leader picks.	这是当前选择的模式和人数。点击可更换模式、创建房间或用房间号加入。在小队中时由队长选择。	Выбранный сейчас режим и размер команды. Нажмите, чтобы сменить режим, создать комнату или войти по номеру. В группе выбирает лидер.
-위 카드의 모드로 바로 상대를 찾습니다. 파티가 있으면 모두 함께 들어갑니다.	Looks for opponents at once in the mode on the card above. Your whole party goes in together.	立即按上方卡片的模式寻找对手。有小队时会一起进入。	Сразу ищет соперников в режиме с карточки выше. Группа входит вместе.
+위 카드의 모드로 바로 상대를 찾습니다. 파티가 있으면 모두 함께 들어갑니다. 혼자 해 보려면 모드 변경의 방 생성에서 봇과 할 수 있습니다.	Looks for opponents at once in the mode on the card above. Your whole party goes in together. To play alone with bots, press Change Mode, then Create Room.	立即按上方卡片的模式寻找对手。有小队时会一起进入。想独自与机器人对战，可在更换模式中开设房间。	Сразу ищет соперников в режиме с карточки выше. Группа входит вместе. Чтобы сыграть одному с ботами, смените режим и создайте комнату.
 파티와 함께 연습장에 들어가 자유롭게 연습합니다. 매칭 중에는 모드 카드를 눌러 들어갈 수 있습니다.	Go into the Practice Yard with your party and practice freely. While matchmaking, click the mode card to go in.	和小队一起进入练习场自由练习。匹配中可点击模式卡片进入。	Идите с группой на тренировочный двор и свободно тренируйтесь. Во время поиска туда можно попасть через карточку режима.
 하고 싶은 모드의 카드를 누릅니다. 폰 러쉬는 카드에서 인원과 버전도 고릅니다.	Click the card of the mode you want. For Pawn Rush, pick the team size and version on the card too.	点击想玩的模式卡片。“兵卒冲锋”还可以在卡片上选择人数和版本。	Нажмите карточку нужного режима. Для «Пешечного рывка» на ней выбираются и размер команды, и версия.
-친구끼리 편을 나눠 하는 방입니다. 모드와 인원을 고르고 방 만들기를 누른 뒤, 방 번호를 친구에게 알려 주세요.	A room for friends to split into two sides. Pick a mode and size, press Create Room, then give your friends the room number.	好友之间分队对战的房间。选择模式和人数后点击“开设房间”，再把房间号告诉好友。	Комната для друзей, где можно разбиться на две команды. Выберите режим и размер, нажмите «Создать комнату» и сообщите друзьям её номер.
+친구나 봇과 하는 방입니다. 모드와 인원을 고르고 방 만들기를 누른 뒤, 방 번호를 친구에게 알려 주거나 빈자리를 봇으로 채우세요.	A room for friends or bots. Pick a mode and size, press Create Room, then give your friends the room number or fill the empty seats with bots.	与好友或机器人对战的房间。选择模式和人数后点击“开设房间”，再把房间号告诉好友，或用机器人填满空位。	Комната для друзей или ботов. Выберите режим и размер, нажмите «Создать комнату», сообщите друзьям её номер или заполните места ботами.
 고른 모드로 정하고 로비로 돌아갑니다. 로비에서 매칭 시작을 누르면 상대를 찾습니다.	Keeps your pick and goes back to the lobby. Press Start Matchmaking there to look for opponents.	确定所选模式并返回大厅。在大厅点击“开始匹配”即可寻找对手。	Сохраняет выбор и возвращает в лобби. Чтобы искать соперников, нажмите там «Начать поиск матча».
 바꾸지 않고 로비로 돌아갑니다. Esc 키로도 됩니다.	Goes back to the lobby without changing anything. The Esc key works too.	不作更改，返回大厅。也可以按 Esc 键。	Возвращает в лобби без изменений. Можно и клавишей Esc.
 매칭은 그대로 계속됩니다. 연습장을 누르면 파티와 함께 들어가 놀며 기다릴 수 있고, 상대를 찾으면 자동으로 경기로 이동합니다.	Matchmaking keeps going. Click Practice Yard to go in with your party and play while you wait. When a match is found you're taken to it automatically.	匹配会继续进行。点击练习场即可与小队一起进去边玩边等，找到对手后会自动进入对局。	Поиск продолжается. Нажмите «Тренировочный двор», чтобы войти с группой и скоротать ожидание: когда матч найдётся, вас перенесёт туда автоматически.

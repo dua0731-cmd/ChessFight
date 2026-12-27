@@ -17,7 +17,8 @@ namespace ChessFight.Game
     //     row under the pointer shows 옮기기 (MoveRequested; the session picks where to), 방장 양도 and 강퇴 (both ask
     //     twice), and each team's head puts bots in and out (TeamBotRequested). The spectators' seats are a row below.
     //   - Right: the room's settings, always in view (.RoomSettings.cs, .RoomBots.cs).
-    //   - Bottom: 방 나가기, the chat (ChatBox, a panel over this one: RoomChatLeft..), what the start waits for, 게임 시작.
+    //   - Bottom: 방 나가기, the chat (ChatBox, a panel over this one: RoomChatLeft..), what the start waits for, 봇으로 채우기
+    //     (R1212, the manager's while a seat is empty), 게임 시작.
     //
     // It is laid out on a 1280 x 720 stage scaled to fit (FitStage) by the "rm-" rules of NetworkHud.uss. Once the room
     // starts it fades and the entrance screen under it carries on.
@@ -27,6 +28,7 @@ namespace ChessFight.Game
         public event Action<ulong> MoveRequested;
         public event Action CopyRoomRequested;
         public event Action<int, int> TeamBotRequested;
+        public event Action FillRequested;   // R1212: bots into every empty seat
 
         // As many as the room has (SteamSession.SpectatorSeats; the Game assembly does not see the session).
         const int SpectatorCards = 4;
@@ -52,7 +54,7 @@ namespace ChessFight.Game
 
         VisualElement roomLayer, roomStage, roomLogo;
         Label roomMode, roomSize, roomCode, roomNote, specCount;
-        Button roomCopy, roomLeave, roomStart;
+        Button roomCopy, roomLeave, roomStart, roomFill;
         readonly Label[] teamCounts = new Label[2], botCounts = new Label[2];
         readonly VisualElement[] botBoxes = new VisualElement[2];
         readonly Button[] botMore = new Button[2], botLess = new Button[2];
@@ -122,6 +124,8 @@ namespace ChessFight.Game
             roomStage.Add(roomLeave);
             roomNote = Text("", "rm-note");
             roomStage.Add(roomNote);
+            roomFill = Press(Loc.T("봇으로 채우기"), "fb-wood rm-fill", () => { if (State.CanFillRoom) FillRequested?.Invoke(); });
+            roomStage.Add(roomFill);
             roomStart = Press(Loc.T("게임 시작"), "fb-gold rm-start", () => { if (State.CanStart) StartRequested?.Invoke(); });
             roomStage.Add(roomStart);
 
@@ -308,7 +312,10 @@ namespace ChessFight.Game
             Shown(roomLeave, State.CanCancel);
             Shown(roomStart, State.ShowStart);
             roomStart.SetEnabled(State.CanStart);
-            roomNote.style.right = State.ShowStart ? 234f : 40f;
+            // R1212: beside 게임 시작 while a seat is empty; the note gives it the room
+            Shown(roomFill, State.CanFillRoom);
+            roomNote.style.right = State.CanFillRoom ? 398f : State.ShowStart ? 234f : 40f;
+            roomNote.style.width = State.CanFillRoom ? 256f : 420f;
             // what the session just said (a new manager, a player put out), or what the start waits for
             bool told = !string.IsNullOrEmpty(State.Step);
             Say(roomNote, told ? State.Step : State.RoomNote);

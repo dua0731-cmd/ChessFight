@@ -296,6 +296,33 @@ namespace ChessFight.Game
         /// <summary>The crown platform's mark (the canvas's 20 x 17 crown).</summary>
         public static Texture2D Crown(float height) => Bake("crown", height, 20f, 17f, CrownPixel);
 
+        const int CountdownSteps = 40;
+
+        /// <summary>R1212: the time left as a gold ring that runs out clockwise from the top, on a dark disc (60 x 60).
+        /// Drawn in 40 steps, so a countdown bakes at most that many.</summary>
+        public static Texture2D Countdown(float left, float height)
+        {
+            int step = Mathf.Clamp(Mathf.CeilToInt(left * CountdownSteps), 0, CountdownSteps);
+            float gone = 1f - step / (float)CountdownSteps;
+            return Bake("countdown" + step + "_", height, 60f, 60f, (u, v, aa) =>
+            {
+                float x = u - 30f, y = 30f - v, d = Mathf.Sqrt(x * x + y * y);
+                float turn = Mathf.Repeat(Mathf.Atan2(x, y) / (2f * Mathf.PI), 1f);
+                var c = d < 23.5f ? Dark : step > 0 && turn >= gone ? Gold : Hex(0x4B3D2A);
+                c.a = Mathf.Clamp01((28.5f - d) / aa + .5f);
+                return c;
+            });
+        }
+
+        /// <summary>R1212: a gold tick (30 x 30).</summary>
+        public static Texture2D Check(float height) => Bake("check", height, 30f, 30f, (u, v, aa) =>
+        {
+            float d = Mathf.Min(SegSdf(u, v, 6f, 16f, 12f, 22f), SegSdf(u, v, 12f, 22f, 24f, 9f));
+            var c = Gold;
+            c.a = Mathf.Clamp01((2f - d) / aa + .5f);
+            return c;
+        });
+
         delegate Color Pixel(float u, float v, float aa);
 
         static Texture2D Bake(string name, float height, float viewW, float viewH, Pixel pixel)

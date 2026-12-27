@@ -207,6 +207,7 @@ namespace ChessFight.Game
             string why = WhyNotStart(model);
             if (playNote != null && noteFor != why) playNote.text = EvenWrap(noteFor = why, 46);
             Show(playNote, why != "");
+            Show(botOffer, model.OfferBots && !model.Found && !told);
             if (rejoin != null)
             {
                 // Also while this player waits in the lobby for party members still in that match (Busy).
