@@ -29,6 +29,24 @@ namespace ChessFight.BotPlay
         readonly List<(Vector3 at, float cost)> shunned = new List<(Vector3, float)>();
         public int Homes, HomeStuck;
 
+        // It has looked at all the floor it can get to and nowhere on it does a piece begin: behind the drill yard's wall, on the
+        // ground outside the kitchen's, in the menagerie's back court (12-27). Nobody walks back from there; what a person does is
+        // hold R (PawnRushBotRunner.Unstick.cs).
+        const float NoWayOff = 25f;                   // m from where it looked: put back meanwhile
+        double nowaySince = -1;
+        Vector3 nowayAt;
+
+        /// <summary>Seconds since it found that no way leads back from where it is (0: one does, or it has not looked yet).</summary>
+        public float NoWayFor => nowaySince < 0 || now < nowaySince || (hips - nowayAt).sqrMagnitude > NoWayOff * NoWayOff ? 0f : (float)(now - nowaySince);
+
+        // (not at the brink of a hole in the book: there it only looks for what lies beyond)
+        void NoWay(bool sure, double T)
+        {
+            if (!sure || beyond >= 0f) { nowaySince = -1; return; }
+            if (NoWayFor <= 0f) nowaySince = T;
+            nowayAt = hips;
+        }
+
         bool Homing => home != null && home.Done && home.Way.Count > 0;
 
         // (a jump, a drop or a gap comes next: no time for a skill)
@@ -79,13 +97,27 @@ namespace ChessFight.BotPlay
                 home = course.Homewards(hips, Like, shunned, beyond >= 0f ? beyond : float.MaxValue);
                 homeFrom = T;
             }
-            if (!home.Done)
+            bool fresh = !home.Done;
+            if (fresh)
             {
                 Intent = "돌아갈 길 찾기";
                 course.Seek(home);
                 if (!home.Done) return T - homeFrom < HomeStill;
                 world.Line("route_home")?.S("bot", name).F("secs", home.Secs, "0.#").I("strides", home.Way.Count).I("piece", home.Piece).I("looked", home.Looked).F("took", (float)(T - homeFrom), "0.##").V("pos", hips - course.Origin).End();
-                if (home.Way.Count == 0) { HomeReset(); homeNext = T + HomeLater; return false; }
+            }
+            if (home.Way.Count == 0)
+            {
+                // (or somebody had looked about there in vain just before: till 12-27 one stood that out, up to eight seconds at a time,
+                // on its way back by a way of no steps)
+                if (RouteCourse.Explain && home.Looked > 0 && home.Looked < 9) world.Line("route_home_why")?.S("bot", name).S("why", course.WhyNone(hips)).V("pos", hips - course.Origin).End();
+                NoWay(home.Barren, T);
+                HomeReset();
+                homeNext = T + HomeLater;
+                return false;
+            }
+            if (fresh)
+            {
+                nowaySince = -1;
                 Homes++;
                 stride = homeBlind = 0;
                 homeRun = false;

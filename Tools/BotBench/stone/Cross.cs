@@ -128,7 +128,7 @@ static class Cross
             if (t >= looks)
             {
                 looks = t + frame - .001;
-                int to = s.Choose(on, p, v, t, runs ? aim : -1, null, 0f, out float run, out way, out _);
+                int to = s.Choose(on, p, v, t, runs ? aim : -1, null, 0f, out float run, out way, out _, out _);
                 runs = to >= 0 && run > frame * .7f;
                 if (to >= 0) aim = to;
                 if (to >= 0 && !runs)
