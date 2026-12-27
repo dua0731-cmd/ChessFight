@@ -61,7 +61,7 @@ namespace ChessFight.Game
 
             void Update()
             {
-                if (Input.GetKeyDown(KeyCode.BackQuote)) Set(!Upgrade);
+                if (EmoteKeys.CtrlHeld && Input.GetKeyDown(KeyCode.BackQuote)) Set(!Upgrade);
             }
 
             void OnGUI()
@@ -69,7 +69,7 @@ namespace ChessFight.Game
                 if (Upgrade) return;
                 if (style == null)
                     style = new GUIStyle(GUI.skin.label) { fontSize = 18, fontStyle = FontStyle.Bold, normal = { textColor = Color.yellow } };
-                GUI.Label(new Rect(12f, 8f, 600f, 30f), "JY-gfx OFF  ( ` : on )", style);
+                GUI.Label(new Rect(12f, 8f, 600f, 30f), "JY-gfx OFF  ( Ctrl+` : on )", style);
             }
         }
     }

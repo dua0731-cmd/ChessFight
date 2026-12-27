@@ -180,6 +180,7 @@ namespace ChessFight.Game
         public static bool Worn(int item) => Active.Wearing(item);
         public static int WornIn(int kind) => Active.Equipped(kind);
         public static int NativeKey(PieceKind piece, int key) => Active.NativeKey(piece, key);
+        public static int[] Wheel(PieceKind piece) => Active.Wheel(piece);
         public static int BoundTo(int item) => Active.BoundTo(item);
         public static int Slot(int item, int key) => CourtInventory.Show(CourtInventory.Page(item), NativeKey(CourtInventory.Performer(item), key));
         public static bool Assign(int item, int key)

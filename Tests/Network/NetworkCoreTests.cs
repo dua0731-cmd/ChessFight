@@ -9599,6 +9599,24 @@ public static class NetworkCoreTests
                 for (int kind = 0; kind < ChessPieces.Count; kind++)
                     Check(EmoteSlots.HasEmotes((PieceKind)kind) == ((PieceKind)kind != PieceKind.King), "only the king has none: " + (PieceKind)kind);
                 Check(!EmoteSlots.HasEmotes((PieceKind)9), "unknown piece"); });
+            Test("R1220 emote wheel: the places go round from the top clockwise, the middle is none", () => {
+                Check(EmoteSlots.PlaceAt(0f, 1f, 5, .3f) == 0 && EmoteSlots.PlaceAt(1f, .3f, 5, .3f) == 1 && EmoteSlots.PlaceAt(.6f, -.8f, 5, .3f) == 2
+                      && EmoteSlots.PlaceAt(-.6f, -.8f, 5, .3f) == 3 && EmoteSlots.PlaceAt(-1f, .3f, 5, .3f) == 4 && EmoteSlots.PlaceAt(-.1f, 1f, 5, .3f) == 0, "five places");
+                Check(EmoteSlots.PlaceAt(.1f, .1f, 5, .3f) == -1 && EmoteSlots.PlaceAt(1f, 0f, 0, .3f) == -1, "the middle, no places");
+                for (int i = 0; i < 360; i++)
+                {
+                    int at = EmoteSlots.PlaceAt((float)Math.Sin(i * Math.PI / 180), (float)Math.Cos(i * Math.PI / 180), 5, .3f);
+                    Check(at >= 0 && at < 5, "always a place at " + i);
+                } });
+            Test("R1220 emote wheel: the places are the Ctrl keys, an owned emote on no key takes an empty one", () => {
+                var bag = new CourtInventory();
+                Check(string.Join("", bag.Wheel(PieceKind.Pawn)) == "10000" && string.Join("", bag.Wheel(PieceKind.King)) == "00000", "the free one; the king has none");
+                bag = bag.TestCopy();
+                Check(string.Join("", bag.Wheel(PieceKind.Rook)) == "12345", "all owned, one on a key: the rest in the empty places");
+                bag.Assign(CourtInventory.Show(1, 4), 1);
+                Check(bag.Wheel(PieceKind.Rook)[0] == 4, "the key's own first");
+                var seen = new HashSet<int>(bag.Wheel(PieceKind.Rook));
+                Check(seen.Count == 5 && !seen.Contains(0), "each once"); });
             Test("R967 emote keys: a skill moment's count carries the piece and the emote in a byte, and nothing else reads as one", () => {
                 for (int kind = 0; kind < ChessPieces.Count; kind++)
                     for (int e = 0; e < EmoteSlots.PerPiece; e++)
