@@ -21,6 +21,8 @@ namespace ChessFight.PawnRush
         public System.Func<ICharacterDriver, Vector3> PuppetSpeed;
         public int Splashes { get; private set; }
         public Vector3 LastVelocity { get; private set; }
+        // R1120 12-27: each splash as it is made (who, where on the surface, how fast), on every PC: a map's own sounds with it.
+        public event System.Action<ICharacterDriver, Vector3, Vector3> Splashed;
 
         readonly Dictionary<ICharacterDriver, int> inside = new Dictionary<ICharacterDriver, int>();
         readonly Dictionary<ICharacterDriver, float> splashedAt = new Dictionary<ICharacterDriver, float>();
@@ -69,6 +71,7 @@ namespace ChessFight.PawnRush
             Splashes++;
             LastVelocity = velocity;
             GardenSplashFx.Play(at, velocity);
+            Splashed?.Invoke(driver, at, velocity);
         }
 
         void OnTriggerExit(Collider other)

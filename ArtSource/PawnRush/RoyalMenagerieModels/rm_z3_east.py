@@ -6,7 +6,7 @@ the ha-ha), RM_A06 (the lattice trough), RM_A01 (white bars with gold balls), RM
 
 Models, all in the section's frame (not exported to Unity yet - the user's word):
   RM_Z3_Tiers  - the east tier (4.4), the north-east tier (8.8, a mint band), the giraffes' pen floor (3.2, straw on top)
-                 and the hay store on the east tier (stacked bales, straw on top): rings rebuilt smooth (rm_rings), covering
+                 and the hay store on the east tier (rm_hay_store.py): rings rebuilt smooth (rm_rings), covering
                  "RM east tier", "RM north-east tier", "RM giraffe pen's floor", "RM hay store" and their "top"s.
   RM_Z3_Haha   - the ha-ha's floor between the two tiers: sand with tufts of grass along the walls (no graybox piece: it
                  lies on the cage floor; its kill volume stays).
@@ -27,10 +27,11 @@ import rm_kit as k                      # noqa: E402
 import rm_t0_winch as w                 # noqa: E402
 import rm_z1_tigers as z1               # noqa: E402
 import rm_rings as rr                   # noqa: E402
+import rm_ashlar as ra                  # noqa: E402
+import rm_hay_store as hay              # noqa: E402
 
 HAHA_B0, HAHA_B1 = 52.0, 62.0
 PEN_B0, PEN_B1, PEN_FLOOR = 28.0, 41.0, 3.2
-HAY_B0, HAY_B1 = 96.0, 142.0
 # the giraffes (RoyalMenagerieTimes.Giraffes.cs, .GiraffeRig.cs; metres): the rings they stand on, their hooves' middle from
 # the north-east tier's edge, the nose of the lowered head from the hooves, the gap it leaves, the step, the stand, the rack
 NECK_R = (40.0, 44.5)
@@ -45,37 +46,13 @@ def _nodes(name):
 
 # ------------------------------------------------------------------ tiers
 
-def bales(col, b0, b1, y0, y1, r=rr.TIER_R0):
-    """The hay store's pit face: bales stacked in running bond, two twine bands round each (sheet A04's straw)."""
-    parts = []
-    rows = 3
-    h = (y1 - y0) / rows
-    arc = math.radians(b1 - b0) * r
-    n = max(1, int(round(arc / 1.5)))
-    step = (b1 - b0) / n
-    for row in range(rows):
-        z0, z1_ = y0 + row * h + .01, y0 + (row + 1) * h - .01
-        shift = .5 * step if row % 2 else 0
-        edges = [b0] + [b0 + shift + step * i for i in range(1, n + (1 if row % 2 else 0)) if b0 < b0 + shift + step * i < b1] + [b1]
-        for a0, a1 in zip(edges, edges[1:]):
-            parts.append(rr.block("RM hay bale", col, "hay", a0 + .02, a1 - .02, r - rr.PROUD - .1, r + .55, z0, z1_, seg=1.0, bev=.13))
-            for f in (.27, .73):
-                bb = a0 + (a1 - a0) * f
-                band = [rr.P(bb, r - rr.PROUD - .115, z0 + .02), rr.P(bb, r - rr.PROUD - .115, z1_ - .02)]
-                parts.append(z1._tube("RM hay bale twine", col, "rope", band, .016, 5))
-    parts.append(rr.block("RM hay store top", col, "hay", b0, b1, r - rr.PROUD - .05, rr.TIER_R1 + rr.PROUD, y1 - .1, y1 + .03, seg=2.0, bev=.05))
-    parts.append(rr.block("RM hay store back", col, "hay", b0, b1, rr.TIER_R1, rr.TIER_R1 + rr.PROUD, y0, y1, seg=3.0, bev=.01))
-    for b, d in ((b0, -.08), (b1, .08)):
-        parts.append(rr.block("RM hay store end", col, "hay", b, b + d, r - rr.PROUD - .1, rr.TIER_R1 + rr.PROUD, y0, y1, seg=1.0, bev=.03))
-    return parts
-
-
 def tiers(col):
     parts = []
-    parts += rr.tier_face(col, HAHA_B1, 142.0, 0.0, rr.L1, ends=(True, False))           # the east tier (the camel pen's bars at 142)
-    parts += rr.tier_face(col, PEN_B1, HAHA_B0, 0.0, rr.L2, band=.62, ends=(True, True))  # the north-east tier
-    parts += rr.tier_face(col, PEN_B0, PEN_B1, 0.0, PEN_FLOOR, top_slot="hay", ends=(False, False))
-    parts += bales(col, HAY_B0, HAY_B1, rr.L1, rr.L1 + 2.8)
+    # (the walls of these three: build(), laid stone)
+    parts += rr.tier_face(col, HAHA_B1, 142.0, 0.0, rr.L1, face=False, turns=(True, False))  # the east tier (the camel pen's bars at 142)
+    parts += rr.tier_face(col, PEN_B1, HAHA_B0, 0.0, rr.L2, face=False, turns=(True, True))  # the north-east tier
+    parts += rr.tier_face(col, PEN_B0, PEN_B1, 0.0, PEN_FLOOR, top_slot="hay", face=False)
+    parts += hay.store(col)      # (12-27 night: an arcade full of hay under a chess terrace; a plain block of bales before)
     return parts
 
 
@@ -455,6 +432,11 @@ def build():
     bpy.context.view_layer.update()
     for key, c in cols.items():
         k.join([o for o in c.all_objects if o.type == "MESH"], "RM z3 " + key)
+    # the tall walls: their own objects, the far meshes ready made (rm_ashlar.py, 12-27)
+    hidden = bpy.data.collections.new("RM z3 far")
+    bpy.context.scene.collection.children.link(hidden)
+    ra.tier_wall(3, [(HAHA_B0, PEN_B1, rr.L2, .14), (PEN_B1, PEN_B0, PEN_FLOOR, .14)], rr.TIER_R0 - rr.PROUD, rr.TIER_R1 + rr.PROUD, ends=(0.0, None)).objects("RM z3 tiers wall", cols["tiers"], hidden)
+    ra.tier_wall(6, [(142.0, HAHA_B1, rr.L1, .14)], rr.TIER_R0 - rr.PROUD, rr.TIER_R1 + rr.PROUD, ends=(None, 0.0)).objects("RM z3 east wall", cols["tiers"], hidden)
     for key, c in cols.items():
         print("RM_Z3 tris", key, k.tris(c.all_objects), "objects", len(c.all_objects))
     return cols

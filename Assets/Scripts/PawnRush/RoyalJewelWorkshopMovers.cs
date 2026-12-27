@@ -354,6 +354,7 @@ namespace ChessFight.PawnRush
             {
                 if (!actor.CanReceiveObstacle || !pushed.Add(actor)) continue;
                 actor.AddObstacleHit(parent.TransformDirection(new Vector3(-T.CartPush, 1.5f, 0f)), T.CartKnock);
+                CourseHitSound.Hit(actor.gameObject.transform, RoyalJewelWorkshopSound.HitCart, actor.Position, 1f);   // every PC hears it
                 Pushed++;
             }
         }
@@ -535,7 +536,7 @@ namespace ChessFight.PawnRush
             foreach (var driver in list)
             {
                 if (held.TryGetValue(driver, out double until) && now < until) continue;
-                if (Rides != null && Rides.IsRiding(driver)) continue;
+                if (Rides != null && (Rides.IsRiding(driver) || Rides.Used(driver, index))) continue;
                 held[driver] = now + T.Hold;
                 if (on) Carry(driver);
                 else Scatter(driver);
@@ -558,7 +559,7 @@ namespace ChessFight.PawnRush
         void Done(ICharacterDriver driver, bool landed)
         {
             held[driver] = ObstacleClock.Now + T.Hold;
-            if (landed) Carried++;
+            if (landed) { Carried++; Rides.Arrived(driver, index); }
             else FellOut++;
             Rode?.Invoke(driver, landed);
         }

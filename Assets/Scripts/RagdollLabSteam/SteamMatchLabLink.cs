@@ -29,8 +29,8 @@ namespace ChessFight.RagdollLab.Net
         readonly Dictionary<ulong, LabSeat> roster = new Dictionary<ulong, LabSeat>();
 
         protected override bool RealMatch => true;
-        // R1124: the bots' brains while the room's test rules let bots in (whether match bots ship is not decided, user 12-20).
-        protected override bool NetBotBrains => NetworkRuntime.TestRules;
+        // R1124: the bots' brains. R1201: in every build, as in Pawn Rush (SteamPawnRushLink.Bots.cs).
+        protected override bool NetBotBrains => true;
         protected override bool NetOnline => session != null && session.Online;
         protected override bool NetActive => session != null && session.Started && session.Match != 0 && session.Roster.Count > 0;
         protected override bool NetIsHost => session.IsHost;

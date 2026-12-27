@@ -228,8 +228,8 @@ def frame(col):
         parts.append(_board("RM winch bearing post", col, "wood", (0, sy * FRAME_Y, top_z), (0, sy * FRAME_Y, -.1), .2, .16, Y))
         parts.append(_box("RM winch bearing", col, "wood", (.28, .16, .2), (0, sy * FRAME_Y, -.02), bev=.03))
         parts.append(_box("RM winch bearing cap", col, "gold", (.3, .18, .045), (0, sy * FRAME_Y, .1), bev=.012))
-    # the rope's drop: off the drum's underside to the groove's start (the graybox rope runs on from there)
-    parts.append(_rod("RM winch rope run", col, "rope", (.04, 0, -ROPE_COIL_R - .02), (.2, 0, GROUND + .05), ROPE_T * .8, 10))
+    # (12-27: the rope's drop, a straight rod down from the drum's underside, is gone: Unity's rope comes off the drum's top
+    # over the front top rail and hangs down to its groove - RoyalMenagerieDressing.Z1Rope.cs)
     return parts
 
 

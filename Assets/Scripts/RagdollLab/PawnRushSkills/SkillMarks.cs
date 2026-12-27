@@ -26,14 +26,22 @@ namespace ChessFight.RagdollLab
 
         public static Color TeamColor(int team) => team == 0 ? Cyan : Orange;
 
+        /// <summary>R1211: a plain see-through picture on the floor that a map's carpet does not hide (Skill Flat); Unity's sprite
+        /// shader if it is missing.</summary>
+        public static Shader FlatShader
+        {
+            get
+            {
+                var shader = Shader.Find("ChessFight/Skill Flat");
+                if (shader == null) shader = Resources.Load<Shader>("PawnRushSkillFx/SkillFlat");
+                if (shader == null) shader = Shader.Find("Sprites/Default");
+                return shader != null ? shader : LitMaterials.Unlit;
+            }
+        }
+
         static Material LineMaterial()
         {
-            if (lineMaterial == null)
-            {
-                var shader = Shader.Find("Sprites/Default");
-                if (shader == null) shader = LitMaterials.Unlit;
-                lineMaterial = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
-            }
+            if (lineMaterial == null) lineMaterial = new Material(FlatShader) { hideFlags = HideFlags.HideAndDontSave };
             return lineMaterial;
         }
 

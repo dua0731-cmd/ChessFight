@@ -111,6 +111,7 @@ namespace ChessFight.RagdollLab
         void LateUpdate()
         {
             if (fighter == null || fighter.Pawn == null || fighter.SwordTransform == null) return;
+            fighter.ChargedSweepFrame();   // R1114: the charged cut's band follows the sword as drawn this frame, like this one
             float now = Time.time;
             for (int i = samples.Count - 1; i >= 0; i--)
                 if (now - samples[i].time > Life) samples.RemoveAt(i);

@@ -1,4 +1,5 @@
 using System;
+using ChessFight.Gameplay;
 using ChessFight.RagdollLab;
 using UnityEngine;
 using Light = ChessFight.BotPlay.RouteCourse.Gems;
@@ -20,6 +21,7 @@ namespace ChessFight.BotPlay
         double lightAsk, lightShove, lightSeen = -1;
         float lightAim;
         bool lightRides;
+        ICharacterDriver lightWho;
 
         void LeaveLights(double off = 0.0)
         {
@@ -84,7 +86,15 @@ namespace ChessFight.BotPlay
             if (Light.Ring(lightRing)) s.Tries.Take(lightRing, 0, this, T);
             Vector3 to = s.Mouth(lightRing) - p, into = s.Into(lightRing);
             to.y = 0f;
-            if (Light.Ring(lightRing))
+            // (it has ridden this one and was put back over the gap: the light takes it no more. Off the plate's front: the fall brings
+            // it back beyond; R1123, 12-27)
+            bool spent = s.Used(lightRing, lightWho ??= pawn.GetComponentInParent<ICharacterDriver>());
+            if (spent && !Light.Ring(lightRing))
+            {
+                to = s.Off(lightRing) - p;
+                to.y = 0f;
+            }
+            else if (Light.Ring(lightRing))
             {
                 // (through the ring, not against its gold)
                 float before = Vector3.Dot(to, into);
@@ -95,7 +105,7 @@ namespace ChessFight.BotPlay
             }
             // (the arms will be all over it: a moment yet. Whoever came back from a fall to walk straight in met the same arm at the same
             // moment of its swing, fifty times running; 12-26)
-            if (skill != "novice" && to.magnitude < 1.5f && T - deviceFrom < LightWait && !Light.Ring(lightRing))
+            if (!spent && skill != "novice" && to.magnitude < 1.5f && T - deviceFrom < LightWait && !Light.Ring(lightRing))
             {
                 double then = T + to.magnitude / 3f + .15;
                 if (Mathf.Max(s.Room(lightRing, LightIn, 0f, 3f, true, then, 0f, out _), s.Room(lightRing, LightIn, 0f, 3f, false, then, 0f, out _)) < LightRoom)

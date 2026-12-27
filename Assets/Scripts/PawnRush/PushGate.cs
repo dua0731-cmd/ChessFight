@@ -43,6 +43,7 @@ namespace ChessFight.PawnRush
         // R616: the leaves' own look (Dress), and the sign's size
         Transform leftDress, rightDress;
         float labelSize = 1.1f;
+        bool sign = true;   // "hold and push" over the gate (R1209: not in the carriage yard)
 
         public float Progress => progress;
         public bool IsOpen => progress >= 1f;
@@ -59,13 +60,14 @@ namespace ChessFight.PawnRush
         public void WriteNet(ref ChessFight.Network.NetBlock block) => block.Unit16(progress, 1f);
         public void ReadNet(ref ChessFight.Network.NetBlock block) => SetProgress(block.ReadUnit16(1f));
 
-        public void Configure(float openingWidth, float height, float pushSeconds, float crowdBonus, float frontDepth = .5f)
+        public void Configure(float openingWidth, float height, float pushSeconds, float crowdBonus, float frontDepth = .5f, bool sign = true)
         {
             this.openingWidth = openingWidth;
             this.height = height;
             this.pushSeconds = pushSeconds;
             this.crowdBonus = crowdBonus;
             this.frontDepth = frontDepth;
+            this.sign = sign;
         }
 
         // R616 (the war room's exit keeps its own carved door): the leaves in another look. Before the gate wakes: each
@@ -108,7 +110,7 @@ namespace ChessFight.PawnRush
             pivot.localScale = new Vector3(.0001f, 1f, 1f);
             fill = pivot;
             // Read from the platform (looking +z), like every sign on the course.
-            YardKit.Label(transform, "우클릭을 누른 채로 밀기", new Vector3(0f, height + 1.7f, -front), labelSize, new Color(1f, .9f, .6f));
+            if (sign) YardKit.Label(transform, "우클릭을 누른 채로 밀기", new Vector3(0f, height + 1.7f, -front), labelSize, new Color(1f, .9f, .6f));
         }
 
         // A leaf hinged at the outer edge of the opening (side -1 left, +1 right), running to the middle.

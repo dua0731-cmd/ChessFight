@@ -130,6 +130,7 @@ namespace ChessFight.PawnRush
                 Vector3 face = head != null ? frame.InverseTransformDirection(head.bounds.center - bb.center) : Vector3.forward;
                 var wallPose = Animal(frame, "Elephant", frame.InverseTransformPoint(feet), face, "RM_A_Elephant (wall)");
                 if (wallPose != null && wallPose.Model != null) wallPose.gameObject.AddComponent<ElephantMotion>().Configure(null, wallPose.Model, ElephantClips);
+                BindWallSaddle(frame, wallPose);      // the cloth on its back goes with it (.WallSaddle.cs)
                 Debug.Log("[왕실 동물원 입히기] 벽 코끼리: 회색 몸 " + bb.center.ToString("F1") + " → 모델 " + (wallPose != null ? wallPose.transform.position.ToString("F1") : "없음"));
             }
             foreach (var r in wallGrey) Hide(r);

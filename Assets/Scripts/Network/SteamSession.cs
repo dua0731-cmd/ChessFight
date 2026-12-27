@@ -459,7 +459,10 @@ namespace ChessFight.Network
         // v118 (R1200, 2026-12-27): the course state is CFP8 - where each eagle coming for its pawn is, so that every PC draws the
         //      host's, whose legs are the ones taken; an older build would drop every such state. And the host's finds its way
         //      past what moves, and out of something's room, where it found none.
-        public const string Protocol = "chessfight.dua0731.network.v118";
+        // v119 (R1209, 2026-12-27): the carriage yard's start gate opens and its carriages set off on the match's start, not 3 s
+        //      after it (nothing on the wire changes; each PC works the gate out by itself): a v118 PC would see it shut while
+        //      the host's pawns run through.
+        public const string Protocol = "chessfight.dua0731.network.v119";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
         public const uint DevAppId = 480;

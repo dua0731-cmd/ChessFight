@@ -127,12 +127,13 @@ namespace ChessFight.RagdollLab
                 Vector3 a = i + 1 < count ? f.carpet[i + 1] : p, b = i > 0 ? f.carpet[i - 1] : p;
                 Vector3 along = Flat(b - a);
                 along = along.sqrMagnitude > 1e-6f ? along.normalized : Vector3.forward;
-                Vector3 side = new Vector3(along.z, 0f, -along.x), up = p + Vector3.up * 0.035f;
+                // R1211: 6 cm up, its outer edges down on the floor (it was a sheet 3.5 cm up, under a map's own carpet).
+                Vector3 side = new Vector3(along.z, 0f, -along.x), up = p + Vector3.up * 0.06f, hem = p + Vector3.up * 0.012f;
                 // Five across: the left edge, the cloth's left, its right, the right edge's inside and out.
-                v.Add(up - side * (half + 0.18f));
+                v.Add(hem - side * (half + 0.18f));
                 v.Add(up - side * half);
                 v.Add(up + side * half);
-                v.Add(up + side * (half + 0.18f));
+                v.Add(hem + side * (half + 0.18f));
                 for (int k = 0; k < 4; k++) n.Add(Vector3.up);
                 float w = run / 2.2f;
                 uv.Add(new Vector2(0f, w)); uv.Add(new Vector2(0.1f, w)); uv.Add(new Vector2(0.9f, w)); uv.Add(new Vector2(1f, w));

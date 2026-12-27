@@ -178,14 +178,14 @@ namespace ChessFight.RagdollLab
                 case SkillFxKind.CourseLand:
                 {
                     // 12-19 (R1083): on a floor marked with its own landing (Gameplay.CourseSurfaceSound, e.g. the
-                    // portrait gallery's boards) the '톡' is that floor's knock, and a flop keeps its '털썩' with the knock under it.
+                    // portrait gallery's boards) the '톡' is that floor's knock, and a flop keeps its '털썩' with the knock under it (flopGain).
                     string board = SurfaceLand(e, out float boardGain);
                     // R1159 ③: in the practice yard's snow the floor is only just heard, under the snow's own sounds.
                     float soft = PawnRushStepSfx.Soft != null && PawnRushStepSfx.Soft.Covers(e.at) ? .35f : 1f;
                     if (e.count == 1)
                     {
                         Play("CourseLandFlop", e.at, Wobble(), soft * Mathf.Lerp(.8f, 1f, Mathf.InverseLerp(.7f, 5f, e.size)), false);
-                        if (board != null) Play(board, e.at, Wobble(), .7f * boardGain, false);
+                        if (board != null) Play(board, e.at, Wobble(), boardGain, false);
                     }
                     else if (board != null)
                         Play(board, e.at, Wobble(), Mathf.Lerp(.6f, 1f, Mathf.InverseLerp(2.2f, 6f, e.size)) * boardGain, false);
@@ -434,11 +434,13 @@ namespace ChessFight.RagdollLab
             gain = 1f;
             var floor = ChessFight.Gameplay.CourseSurfaceSound.Under(e.at, 1.2f, e.by != null ? (Func<Collider, bool>)e.by.Owns : null);
             if (floor == null || string.IsNullOrEmpty(floor.land)) return null;
+            bool flop = e.count == 1;
+            if (flop && floor.flopGain <= 0f) return null;   // R1120 12-27: that floor leaves a flop to the shared '털썩'
             string path = floor.land + UnityEngine.Random.Range(0, Mathf.Max(1, floor.landTakes));
             string name = System.IO.Path.GetFileName(path);
             if (!sounds.ContainsKey(name)) Add(Resources.Load<AudioClip>(path));
             if (!sounds.ContainsKey(name)) return null;
-            gain = floor.landGain;
+            gain = flop ? floor.landGain * floor.flopGain : floor.landGain;
             return name;
         }
 

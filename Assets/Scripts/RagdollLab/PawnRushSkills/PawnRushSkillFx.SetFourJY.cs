@@ -282,7 +282,7 @@ namespace ChessFight.RagdollLab
             // its metal; the old red for a piece of no team.
             var xPaint = TeamPaint(by, CmRed);
             var a = CmProp(kit.RoundBox(new Vector3(0.18f, 0.06f, 1.3f), 0.04f), xPaint, "Capture x", 0.016f);
-            var b = CmProp(kit.RoundBox(new Vector3(0.18f, 0.06f, 1.3f), 0.04f), xPaint, "Capture x", 0.016f);
+            var b = CmProp(kit.RoundBox(new Vector3(0.18f, 0.06f, 1.3f), 0.04f), xPaint, "Capture x", 0.016f);   // (R1211: 9 cm high, over any carpet as it is)
             if (Dress(by) != null) kit.Glint(cell + Vector3.up * 0.3f, 0.42f, TeamMetal(by, BGold), 0.08f);
             var f = kit.Run(0.6f, (fx, d) =>
             {
@@ -773,6 +773,7 @@ namespace ChessFight.RagdollLab
                     Vector3 c = Ground(e.at + Vector3.up * 0.3f) + Vector3.up * 0.03f;
                     // R996: in the knight's team metal (silver, gold), twinkling as it lands.
                     var shoe = CmProp(SkillMeshes.Horseshoe(), TeamMetal(by, CmShoe), "Landing shoe", 0.012f);
+                    shoe.onFloor = true;
                     var f = kit.Run(1.2f, (fx, d) =>
                     {
                         float s = Kit.Pop(fx.age, 1.15f, 0.2f) * (1f - Mathf.Clamp01((fx.age - 0.9f) / 0.3f));
@@ -826,6 +827,7 @@ namespace ChessFight.RagdollLab
             bool dressed = Dress(by) != null;
             var shoe = CmProp(SkillMeshes.Horseshoe(), TeamMetal(by, CmShoeGold), "Stomp floor mark", 0.02f);
             var holes = CmProp(SkillMeshes.HorseshoeHoles(), CmIron, "Stomp floor mark holes", 0.004f);
+            shoe.onFloor = holes.onFloor = true;
             var ring = new Kit.Tile(kit, "Stomp floor ring");
             float nextGlint = 0.3f;
             var f = kit.Run(lasts, (fx, dt) =>

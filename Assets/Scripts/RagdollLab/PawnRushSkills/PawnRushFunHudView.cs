@@ -34,6 +34,7 @@ namespace ChessFight.RagdollLab
             public RagdollPawn by;
             public Vector3 from, dir;
             public float speed, length, wide, age;
+            public CarpetPath4 path;   // R1208
         }
 
         PawnRushSkillFx fx;
@@ -91,6 +92,7 @@ namespace ChessFight.RagdollLab
                         {
                             by = e.by, from = e.at, dir = Flat(e.dir).normalized, speed = Mathf.Max(1f, e.size),
                             length = e.normal.x > 0.1f ? e.normal.x : 20f, wide = e.normal.y > 0.1f ? e.normal.y : 3f,
+                            path = CarpetPath4.Lay(e.at, e.dir, e.normal.x > 0.1f ? e.normal.x : 20f, e.normal.y > 0.1f ? e.normal.y : 3f),
                         });
                     break;
             }
@@ -139,7 +141,9 @@ namespace ChessFight.RagdollLab
                 if (!r.by.FunEnemyOf(me)) continue;
                 Vector3 d = me.Hips.position - r.from;
                 float on = Vector3.Dot(Flat(d), r.dir);
-                if (on < front - 0.6f || on > r.length + 0.5f || Mathf.Abs(d.y) > 1.6f) continue;
+                if (on < front - 0.6f || on > r.length + 0.5f) continue;
+                // (R1208: from the carpet's height there, up or down a stair with it, not from where it set off.)
+                if (Mathf.Abs(me.Hips.position.y - r.path.HeightUnder(me.Hips.position, out _, out _)) > 1.6f) continue;
                 if ((Flat(d) - r.dir * on).magnitude > r.wide * 0.5f + 0.45f + Mathf.Max(0f, PawnRushFunHud.IncomingMargin)) continue;
                 Warn(r.by, PawnRushSkillIds.Procession, on - front, now);
             }

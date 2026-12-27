@@ -76,6 +76,7 @@ Shader "ChessFight/Skill Tile Board"
             #pragma fragment frag
             #pragma target 3.0
             #include "UnityCG.cginc"
+            #include "SkillFloor.cginc"
 
             float4 _Fill, _Core, _InkColor, _Rim, _Stripe, _Size, _Quad, _Base, _Bevel, _Chevron;
             float _CoreWidth, _Ink, _RimWidth, _StripePhase, _StripeWidth, _Round, _Shape, _Inner, _Gap, _Arc, _Flash, _Fade;
@@ -97,12 +98,13 @@ Shader "ChessFight/Skill Tile Board"
                 float2 p : TEXCOORD0;     // metres from the middle, on the bottom of the slab
                 float3 cam : TEXCOORD1;   // the eye in the same metres (z out of the tile)
                 float3 sun : TEXCOORD2;   // toward the sun, in the same frame (R139)
+                float4 floorAt : TEXCOORD3;   // R1211: SkillFloor.cginc
             };
 
             v2f vert (appdata v)
             {
                 v2f o;
-                o.pos = UnityObjectToClipPos(v.vertex);
+                o.pos = SkillFloorClip(mul(unity_ObjectToWorld, float4(v.vertex.xyz, 1)).xyz, o.floorAt);
                 o.p = (v.uv - 0.5) * _Quad.xy;
                 // The tile is scaled to its quad's size in x and y (1 in z): object space times that is metres.
                 float3 oc = mul(unity_WorldToObject, float4(_WorldSpaceCameraPos, 1)).xyz;
@@ -496,6 +498,7 @@ Shader "ChessFight/Skill Tile Board"
 
             float4 frag (v2f i) : SV_Target
             {
+                SkillFloorCut(i.floorAt, i.pos.xy);
                 float2 p = i.p;
                 float3 c = i.cam;
                 c.z = abs(c.z);   // seen from its back (a ring facing away): stand it toward the eye all the same

@@ -49,6 +49,7 @@ Shader "ChessFight/Skill Tile"
             #pragma fragment frag
             #pragma target 3.0
             #include "UnityCG.cginc"
+            #include "../../PawnRushSkillFx/SkillFloor.cginc"
 
             float4 _Fill, _Core, _InkColor, _Rim, _Stripe, _Size;
             float _CoreWidth, _Ink, _RimWidth, _StripePhase, _StripeWidth, _Round, _Shape, _Inner, _Gap, _Arc, _Flash, _Fade;
@@ -65,12 +66,13 @@ Shader "ChessFight/Skill Tile"
             {
                 float4 pos : SV_POSITION;
                 float2 p : TEXCOORD0;
+                float4 floorAt : TEXCOORD1;   // R1211: SkillFloor.cginc
             };
 
             v2f vert (appdata v)
             {
                 v2f o;
-                o.pos = UnityObjectToClipPos(v.vertex);
+                o.pos = SkillFloorClip(mul(unity_ObjectToWorld, float4(v.vertex.xyz, 1)).xyz, o.floorAt);
                 o.p = (v.uv - 0.5) * _Size.xy;   // metres from the middle
                 return o;
             }
@@ -136,6 +138,7 @@ Shader "ChessFight/Skill Tile"
 
             float4 frag (v2f i) : SV_Target
             {
+                SkillFloorCut(i.floorAt, i.pos.xy);
                 float2 p = i.p;
                 float2 h = _Size.xy * 0.5;
                 bool ring = _Shape > 0.5 && _Shape < 1.5;

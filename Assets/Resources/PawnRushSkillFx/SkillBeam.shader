@@ -21,7 +21,9 @@ Shader "ChessFight/Skill Beam"
             CGPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            #pragma target 3.0
             #include "UnityCG.cginc"
+            #include "SkillFloor.cginc"
 
             float4 _Color;
             float _Fade;
@@ -30,18 +32,20 @@ Shader "ChessFight/Skill Beam"
             {
                 float4 pos : SV_POSITION;
                 float2 uv : TEXCOORD0;
+                float4 floorAt : TEXCOORD1;   // R1211: SkillFloor.cginc
             };
 
             v2f vert (appdata_base v)
             {
                 v2f o;
-                o.pos = UnityObjectToClipPos(v.vertex);
+                o.pos = SkillFloorClip(mul(unity_ObjectToWorld, float4(v.vertex.xyz, 1)).xyz, o.floorAt);
                 o.uv = v.texcoord.xy;
                 return o;
             }
 
             float4 frag (v2f i) : SV_Target
             {
+                SkillFloorCut(i.floorAt, i.pos.xy);
                 float x = i.uv.x * 2 - 1;
                 float across = exp(-x * x * 7);
                 float core = exp(-x * x * 60);

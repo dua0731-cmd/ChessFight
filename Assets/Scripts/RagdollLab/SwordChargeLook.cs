@@ -13,7 +13,8 @@ namespace ChessFight.RagdollLab
     /// <item>sprays of glowing particles (Soft Glow Additive on Unity's own particle systems): the motes drawn into the
     /// blade, embers, sparks, wind streaks, the rising aura;</item>
     /// <item>a star glint (Glint Additive, turned to the camera by its shader);</item>
-    /// <item>the blade's light (Blade Charge Additive on a line along the drawn blade);</item>
+    /// <item>the colour that fills the blade (Blade Fill on the sword's own mesh, <see cref="BladeFill"/>; until 12-27 a straight
+    /// strip of light along it, which the user saw as a bar beside the sword);</item>
     /// <item>the band of light a charged blade sweeps (Trail Additive on a mesh made here, <see cref="Sweep"/>);</item>
     /// <item>the light running along the floor, lying flat on it (Trail Additive on a mesh made here, <see cref="FloorBand"/>),
     /// and the furrow it burns into the floor (Scorch Premultiplied: dark char ringed by embers, so its colour holds on a
@@ -27,7 +28,7 @@ namespace ChessFight.RagdollLab
     internal static class SwordChargeLook
     {
         const string GlowShader = "ChessFight/VFX/Soft Glow Additive", GlintShader = "ChessFight/VFX/Glint Additive",
-            BladeShader = "ChessFight/VFX/Blade Charge Additive", TrailShader = "ChessFight/VFX/Trail Additive",
+            BladeShader = "ChessFight/VFX/Blade Fill", TrailShader = "ChessFight/VFX/Trail Additive",
             CrescentShader = "ChessFight/VFX/Crescent Additive", CrackShader = "ChessFight/VFX/Crack Decal",
             BurstShader = "ChessFight/VFX/Burst Particles", ScorchShader = "ChessFight/VFX/Scorch Premultiplied";
 
@@ -37,8 +38,9 @@ namespace ChessFight.RagdollLab
         internal static readonly int ColorId = Shader.PropertyToID("_Color"), CoreColorId = Shader.PropertyToID("_CoreColor"),
             EdgeColorId = Shader.PropertyToID("_EdgeColor"), HotColorId = Shader.PropertyToID("_HotColor"),
             GlowColorId = Shader.PropertyToID("_GlowColor"), IntensityId = Shader.PropertyToID("_Intensity"),
-            FadeId = Shader.PropertyToID("_Fade"), TurnId = Shader.PropertyToID("_Turn"), FillId = Shader.PropertyToID("_Fill"),
-            FrontId = Shader.PropertyToID("_Front"), FaceId = Shader.PropertyToID("_Face"), CoreBoostId = Shader.PropertyToID("_CoreBoost"),
+            FadeId = Shader.PropertyToID("_Fade"), ChargeId = Shader.PropertyToID("_Charge"),
+            FlashId = Shader.PropertyToID("_Flash"), BaseMapId = Shader.PropertyToID("_BaseMap"), BumpMapId = Shader.PropertyToID("_BumpMap"), TurnId = Shader.PropertyToID("_Turn"), FillId = Shader.PropertyToID("_Fill"),
+            FrontId = Shader.PropertyToID("_Front"), FromId = Shader.PropertyToID("_From"), ToId = Shader.PropertyToID("_To"), FaceId = Shader.PropertyToID("_Face"), CoreBoostId = Shader.PropertyToID("_CoreBoost"),
             FalloffId = Shader.PropertyToID("_Falloff"), HeadSoftId = Shader.PropertyToID("_HeadSoft"),
             CoreWidthId = Shader.PropertyToID("_CoreWidth"), GlowFalloffId = Shader.PropertyToID("_GlowFalloff"),
             StreaksId = Shader.PropertyToID("_Streaks"), StreakSharpId = Shader.PropertyToID("_StreakSharp"),
@@ -49,7 +51,8 @@ namespace ChessFight.RagdollLab
             EdgeBoostId = Shader.PropertyToID("_EdgeBoost"), DissolveId = Shader.PropertyToID("_Dissolve"),
             RaggedId = Shader.PropertyToID("_Ragged"), ScrollSpeedId = Shader.PropertyToID("_ScrollSpeed"),
             NoiseScaleId = Shader.PropertyToID("_NoiseScale"), UFadeId = Shader.PropertyToID("_UFade"),
-            VFadeId = Shader.PropertyToID("_VFade"), EdgeSoftnessId = Shader.PropertyToID("_EdgeSoftness");
+            VFadeId = Shader.PropertyToID("_VFade"), EdgeSoftnessId = Shader.PropertyToID("_EdgeSoftness"),
+            WispId = Shader.PropertyToID("_Wisp"), GlowWidthId = Shader.PropertyToID("_GlowWidth");
 
         /// <summary>The materials and meshes; false when a shader is missing (then nothing is drawn).</summary>
         internal static bool Ready()
@@ -84,9 +87,11 @@ namespace ChessFight.RagdollLab
                 m.SetFloat(HeadSoftId, .06f);
                 m.SetFloat(CoreWidthId, .16f);
                 m.SetFloat(GlowFalloffId, .9f);
-                m.SetFloat(StreaksId, 11f);
-                m.SetFloat(StreakSharpId, 5f);
-                m.SetFloat(StreakMixId, .72f);
+                // Few and soft: many sharp ones read as the grooves of a record round the fighter (12-28).
+                m.SetFloat(StreaksId, 7f);
+                m.SetFloat(StreakSharpId, 2.2f);
+                m.SetFloat(StreakMixId, .5f);
+                m.SetFloat(WispId, .85f);
                 m.SetFloat(StreakSpreadId, .6f);
             }
             else if (shader == CrackShader)
@@ -94,7 +99,11 @@ namespace ChessFight.RagdollLab
                 // A small dent: the cracks are the picture, not a ring round them.
                 m.SetFloat(DentId, .22f);
                 m.SetFloat(DentDarkId, .3f);
-                m.SetFloat(LightId, 2.2f);
+                m.SetFloat(LightId, 1.25f);
+                // Fine lines: at the shader's own width they filled a ring of light in the first moment, and lay on the
+                // board as thick worms after it (12-28).
+                m.SetFloat(WidthId, .045f);
+                m.SetFloat(GlowWidthId, 1.7f);
             }
             else if (shader == CrescentShader) m.SetFloat(EdgeBoostId, 1.3f);
             else if (shader == ScorchShader)
@@ -102,8 +111,8 @@ namespace ChessFight.RagdollLab
                 // Its own ends are faded by the furrow's vertex alpha (u runs in metres, not 0..1 over the furrow).
                 m.SetFloat(UFadeId, 0f);
                 m.SetFloat(VFadeId, .35f);
-                m.SetFloat(CoreWidthId, .32f);
-                m.SetFloat(RaggedId, .4f);
+                m.SetFloat(CoreWidthId, .24f);
+                m.SetFloat(RaggedId, .6f);
                 m.SetFloat(EdgeSoftnessId, .18f);
                 m.SetVector(ScrollSpeedId, new Vector4(.9f, 0f, 0f, 0f));
                 m.SetVector(NoiseScaleId, new Vector4(Furrow.Cells, 2f, 0f, 0f));
@@ -174,21 +183,67 @@ namespace ChessFight.RagdollLab
             return new Part { go = go, view = r };
         }
 
-        /// <summary>The light along the drawn blade (Blade Charge Additive): a line from the guard to the point, turned
-        /// to the camera.</summary>
-        internal static LineRenderer MakeBladeLine(Transform parent)
+        /// <summary>The colour filling a charging blade: the sword's own mesh drawn once more with the Blade Fill shader, so it
+        /// lies on the blade whatever its outline. Beside the model under the sword, not under the model: a skill's copy of
+        /// the model (SwordFightPawn.BuildSwordCopy) must not take it along.</summary>
+        internal sealed class BladeFill
         {
-            var go = new GameObject("Charge blade", typeof(LineRenderer));
-            go.transform.SetParent(parent, false);
-            var line = go.GetComponent<LineRenderer>();
-            line.sharedMaterial = Blade;
-            line.useWorldSpace = true;
-            line.positionCount = 2;
-            line.textureMode = LineTextureMode.Stretch;
-            line.alignment = LineAlignment.View;
-            line.numCapVertices = 0;
-            Quiet(line);
-            return line;
+            readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
+            MeshRenderer source, view;
+
+            /// <summary>Drawn this frame on <paramref name="model"/> (null: none to draw on), filled
+            /// <paramref name="fill"/> of the way from <paramref name="start"/> (metres up the mesh) to its point;
+            /// <paramref name="full"/> 0..1 = fully charged, <paramref name="flash"/> 1 as a level is reached, dying away.</summary>
+            internal void Draw(Transform sword, Transform model, float start, float fill, float front, float full, float flash,
+                float light, float fade, Color glow, Color core)
+            {
+                if (model == null || !model.gameObject.activeInHierarchy) { Hide(); return; }
+                if (source == null || view == null || !source.transform.IsChildOf(model))
+                {
+                    // The first frame, or the sword changed (another piece, a skin come in).
+                    Destroy();
+                    source = model.GetComponentInChildren<MeshRenderer>();
+                    var shape = source != null ? source.GetComponent<MeshFilter>() : null;
+                    if (shape == null || shape.sharedMesh == null) { source = null; return; }
+                    var part = MakePart(sword, "blade fill", shape.sharedMesh, Blade);
+                    part.go.layer = source.gameObject.layer;
+                    view = (MeshRenderer)part.view;
+                    block.Clear();
+                    block.SetFloat(ToId, shape.sharedMesh.bounds.max.y);
+                    // The sword's own picture and relief: its engraving is what lights up.
+                    var steel = source.sharedMaterial;
+                    Texture picture = steel != null && steel.HasTexture(BaseMapId) ? steel.GetTexture(BaseMapId) : null;
+                    Texture relief = steel != null && steel.HasTexture(BumpMapId) ? steel.GetTexture(BumpMapId) : null;
+                    if (picture != null) block.SetTexture(BaseMapId, picture);
+                    if (relief != null) block.SetTexture(BumpMapId, relief);
+                }
+                var from = source.transform;
+                view.transform.SetPositionAndRotation(from.position, from.rotation);
+                Vector3 size = from.lossyScale, under = sword.lossyScale;
+                view.transform.localScale = new Vector3(size.x / under.x, size.y / under.y, size.z / under.z);
+                view.enabled = source.enabled;
+                view.forceRenderingOff = source.forceRenderingOff;
+                if (!view.gameObject.activeSelf) view.gameObject.SetActive(true);
+                block.SetFloat(FromId, start);
+                block.SetFloat(FillId, fill);
+                block.SetFloat(FrontId, front);
+                block.SetFloat(ChargeId, full);
+                block.SetFloat(FlashId, flash);
+                block.SetFloat(IntensityId, light);
+                block.SetFloat(FadeId, fade);
+                block.SetColor(ColorId, glow);
+                block.SetColor(CoreColorId, core);
+                view.SetPropertyBlock(block);
+            }
+
+            void Hide() { if (view != null) view.gameObject.SetActive(false); }
+
+            internal void Destroy()
+            {
+                if (view != null) Object.Destroy(view.gameObject);
+                view = null;
+                source = null;
+            }
         }
 
         // ---------------------------------------------------------------- particle sprays
@@ -198,9 +253,7 @@ namespace ChessFight.RagdollLab
         internal struct Spray
         {
             public Vector2 life, speed, size;
-            /// <summary>Share of the spray's own speed each particle takes with it (world sprays only): sparks shed from a
-            /// moving blade's point fly on the way the point went.</summary>
-            public float gravity, drag, stretch, light, noise, inherit;
+            public float gravity, drag, stretch, light, noise;
             public bool local;
             public Color a, b;
             public int max;
@@ -249,13 +302,6 @@ namespace ChessFight.RagdollLab
                 limit.multiplyDragByParticleSize = false;
                 limit.multiplyDragByParticleVelocity = false;
                 limit.enabled = true;
-            }
-            if (s.inherit > 0f && !s.local)
-            {
-                var inherit = ps.inheritVelocity;
-                inherit.mode = ParticleSystemInheritVelocityMode.Initial;
-                inherit.curve = new ParticleSystem.MinMaxCurve(s.inherit);
-                inherit.enabled = true;
             }
             if (s.noise > 0f)
             {
@@ -343,11 +389,32 @@ namespace ChessFight.RagdollLab
             emission.rateOverTime = perSecond * VfxCue.Density;
         }
 
-        internal static void RateOverDistance(ParticleSystem ps, float perMetre)
+        /// <summary>Sparks shed by a blade's point as it goes round <paramref name="grip"/> from <paramref name="was"/> to
+        /// <paramref name="now"/> (a frame's worth): each from its own place on the arc, on the way the point was going there
+        /// but at its own speed and a little its own way. Given one by one: a rate over distance with the point's speed
+        /// inherited threw a frame's sparks off as one bundle of parallel needles, right across the board (12-28).
+        /// <paramref name="carry"/> keeps the part of a spark left over for the next frame.</summary>
+        internal static void Shed(ParticleSystem ps, Vector3 grip, Vector3 was, Vector3 now, float perMetre, ref float carry)
         {
             if (ps == null) return;
-            var emission = ps.emission;
-            emission.rateOverDistance = perMetre * VfxCue.Density;
+            Vector3 a = was - grip, b = now - grip;
+            carry = Mathf.Min(carry + Vector3.Distance(was, now) * perMetre * VfxCue.Density, 24f);
+            for (; carry >= 1f; carry -= 1f)
+            {
+                float t = Random.value;
+                Vector3 arm = Vector3.Slerp(a, b, t), on = Vector3.Slerp(a, b, t + .05f) - Vector3.Slerp(a, b, t - .05f);
+                if (on.sqrMagnitude < 1e-8f) on = b - a;
+                float r = Random.value;
+                var one = new ParticleSystem.EmitParams
+                {
+                    position = grip + arm * Random.Range(.82f, 1.03f),
+                    // Most of them slow, a few quick.
+                    velocity = on.normalized * Mathf.Lerp(.6f, 5.5f, r * r) + arm.normalized * Random.Range(-.2f, 1.3f)
+                               + Random.insideUnitSphere * 1.1f,
+                    startSize = Mathf.Lerp(.014f, .042f, Random.value * Random.value),
+                };
+                ps.Emit(one, 1);
+            }
         }
 
         /// <summary>No more from it; it goes once its last particles have died (or with the kit's root before that).</summary>
@@ -428,8 +495,8 @@ namespace ChessFight.RagdollLab
             b.alphaStart = 1f;
             b.alphaEnd = 0f;
             b.fadeIn = .02f;
-            b.sizeStart = .075f;
-            b.sizeEnd = .06f;
+            b.sizeStart = .055f;
+            b.sizeEnd = .03f;
             b.stretch = 0f;
             b.soft = .15f;
             b.hard = .85f;
@@ -484,9 +551,10 @@ namespace ChessFight.RagdollLab
             b.alphaStart = 1f;
             b.alphaEnd = 0f;
             b.fadeIn = .02f;
-            b.sizeStart = .07f;
-            b.sizeEnd = .025f;
-            b.stretch = .035f;
+            // Small and drawn out by their speed: at 7 cm they were grains of rice (12-28).
+            b.sizeStart = .036f;
+            b.sizeEnd = .01f;
+            b.stretch = .05f;
             b.soft = .7f;
             b.hard = 0f;
             b.additive = 1f;
@@ -495,25 +563,69 @@ namespace ChessFight.RagdollLab
 
         // ---------------------------------------------------------------- the band a charged blade sweeps
 
+        /// <summary>Quads across a band that comes to a point: with one, its texture zigzags where it narrows (each triangle
+        /// stretches it its own way).</summary>
+        const int Across = 8;
+
+        /// <summary>A band's next row, from <paramref name="from"/> (v 0) to <paramref name="to"/> (v 1).</summary>
+        static void Row(List<Vector3> verts, List<Vector3> uvs, List<Color> colors, Vector3 from, Vector3 to, float u, float along, float alpha)
+        {
+            // The shader multiplies by the vertex colour (a mesh without colours is not white on every graphics API).
+            var c = new Color(1f, 1f, 1f, alpha);
+            for (int j = 0; j <= Across; j++)
+            {
+                float v = j / (float)Across;
+                verts.Add(Vector3.Lerp(from, to, v));
+                uvs.Add(new Vector3(u, v, along));
+                colors.Add(c);
+            }
+        }
+
+        static void Rows(List<int> tris, int verts)
+        {
+            const int Wide = Across + 1;
+            for (int row = 0; row + 2 * Wide <= verts; row += Wide)
+                for (int j = 0; j < Across; j++)
+                {
+                    int i = row + j;
+                    tris.Add(i); tris.Add(i + Wide); tris.Add(i + 1);
+                    tris.Add(i + 1); tris.Add(i + Wide); tris.Add(i + Wide + 1);
+                }
+        }
+
+        /// <summary>0 at a band's end, 1 from <paramref name="over"/> metres in: a point, rounding off into the full width.</summary>
+        static float Taper(float metres, float over)
+        {
+            float t = Mathf.Clamp01(metres / over);
+            return t * (2f - t);
+        }
+
         /// <summary>
         /// The band of light a charged blade sweeps (Trail Additive): from <see cref="inner"/> metres in from the blade's
-        /// point to <see cref="outer"/> past it, so its hot middle runs where the point ran and the light reaches on past
-        /// the steel. Made from the blade as it is drawn on this screen, a sample a frame and three more between two
-        /// (turned about the grip, so a fast cut is a curve, not chords); each stretch dies away over <see cref="life"/>
-        /// seconds, its streaks of light running along it (the shader's).
+        /// point to <see cref="outer"/> past it. Made from the blade as it is drawn on this screen, a sample a frame and a
+        /// smooth curve between them (a step every few degrees, so a slow screen's cut is an arc too, not chords).
+        /// 12-28 (user: "모아서 베기 끝 vfx 자연스럽게 해줘"): a stroke, not a sheet cut out with scissors - it comes to a point
+        /// where the cut began and, as the blade slows, where it ended; each stretch draws in to the line the point ran as it
+        /// ages over <see cref="life"/> seconds, and is torn into wisps (the shader's _Wisp). A blade that hardly moves lays
+        /// nothing down.
         /// </summary>
         internal sealed class Sweep
         {
             struct Sample
             {
                 public Vector3 grip, way;
-                public float length, time;
+                public float length, time, along;
             }
 
-            const int Between = 3;
+            /// <summary>Degrees a step of the curve; metres of the point's way over which the stroke opens out where it began;
+            /// and closes at its head, while the blade runs and once it has stopped.</summary>
+            const float StepDegrees = 4f, OpenIn = 1f, CloseIn = .4f, CloseStopped = 1.2f;
+            /// <summary>Metres the point must move to lay down more; the point's speed (m/s) under which the head closes, and how
+            /// fast it does (metres a second).</summary>
+            const float Least = .02f, Quick = 12f, Closing = 16f;
             readonly List<Sample> samples = new List<Sample>();
             readonly List<Vector3> verts = new List<Vector3>();
-            readonly List<Vector2> uvs = new List<Vector2>();
+            readonly List<Vector3> uvs = new List<Vector3>();
             readonly List<Color> colors = new List<Color>();
             readonly List<int> tris = new List<int>();
             readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
@@ -521,6 +633,8 @@ namespace ChessFight.RagdollLab
             readonly Mesh mesh;
             readonly MeshRenderer view;
             public float life, inner, outer;
+            float close = CloseIn, drawnAt = -1f, peak;
+            bool ended;
 
             public Sweep(Transform parent, float life, float inner, float outer)
             {
@@ -544,47 +658,75 @@ namespace ChessFight.RagdollLab
             {
                 Vector3 along = point - guard;
                 float length = along.magnitude;
-                if (length < .05f) return;
-                samples.Add(new Sample { grip = guard, way = along / length, length = length, time = time });
+                if (length < .05f || ended) return;
+                float ran = 0f;
+                if (samples.Count > 0)
+                {
+                    var last = samples[samples.Count - 1];
+                    Vector3 went = point - (last.grip + last.way * last.length);
+                    float step = went.magnitude;
+                    if (step < Least) return;
+                    // The cut is over once the blade has slowed well under its best, or turns back: what it does after that
+                    // (the follow-through, the way home) hung a curl on the stroke's end.
+                    // Over a few hundredths of a second: a seen fighter's sword can stand for a frame between two snapshots.
+                    int from = samples.Count - 1;
+                    while (from > 0 && time - samples[from].time < .04f) from--;
+                    float speed = (last.along + step - samples[from].along) / Mathf.Max(time - samples[from].time, .02f);
+                    peak = Mathf.Max(peak, speed);
+                    if (peak > 7f && speed < .3f * peak) { ended = true; return; }
+                    if (samples.Count > 1)
+                    {
+                        var before = samples[samples.Count - 2];
+                        Vector3 was = last.grip + last.way * last.length - (before.grip + before.way * before.length);
+                        if (peak > 7f && Vector3.Dot(was, went) < 0f) { ended = true; return; }
+                    }
+                    ran = last.along + step;
+                }
+                samples.Add(new Sample { grip = guard, way = along / length, length = length, time = time, along = ran });
             }
 
             /// <summary>Drawn as it is at <paramref name="now"/>; false once all of it has died away.</summary>
             public bool Draw(float now, Color glow, Color core, float light)
             {
-                while (samples.Count > 0 && now - samples[0].time > life) samples.RemoveAt(0);
-                if (samples.Count < 2)
+                while (samples.Count > 1 && now - samples[1].time > life) samples.RemoveAt(0);
+                int n = samples.Count;
+                if (n < 2 || now - samples[n - 1].time > life)
                 {
                     view.enabled = false;
-                    return samples.Count > 0;
+                    return n > 0 && now - samples[n - 1].time <= life;
                 }
                 verts.Clear(); uvs.Clear(); colors.Clear(); tris.Clear();
-                for (int i = 0; i < samples.Count; i++)
+                float end = samples[n - 1].along;
+                // The head draws to a point as the blade slows (its speed over the last few hundredths of a second).
+                int back = n - 1;
+                while (back > 0 && samples[n - 1].time - samples[back].time < .04f) back--;
+                float pace = (end - samples[back].along) / Mathf.Max(now - samples[back].time, 1e-3f);
+                float want = ended ? CloseStopped : Mathf.Lerp(CloseStopped, CloseIn, pace / Quick);
+                close = Mathf.MoveTowards(close, want, (drawnAt < 0f ? 0f : now - drawnAt) * Closing);
+                drawnAt = now;
+                for (int i = 0; i < n; i++)
                 {
                     var a = samples[i];
-                    var b = i < samples.Count - 1 ? samples[i + 1] : a;
-                    int steps = i == samples.Count - 1 ? 1 : Between;
+                    var b = i < n - 1 ? samples[i + 1] : a;
+                    int steps = i == n - 1 ? 1 : Mathf.Clamp(Mathf.CeilToInt(Vector3.Angle(a.way, b.way) / StepDegrees), 1, 24);
+                    // The blade's turning at the two ends, from their neighbours: the curve runs on through every sample.
+                    Vector3 leave = Turning(i), arrive = Turning(Mathf.Min(i + 1, n - 1));
+                    float span = b.time - a.time;
                     for (int k = 0; k < steps; k++)
                     {
-                        float t = k / (float)steps;
-                        Vector3 grip = Vector3.Lerp(a.grip, b.grip, t), way = Vector3.Slerp(a.way, b.way, t);
-                        float length = Mathf.Lerp(a.length, b.length, t), age = now - Mathf.Lerp(a.time, b.time, t);
-                        Vector3 point = grip + way * length;
-                        float u = 1f - Mathf.Clamp01(age / life);
-                        verts.Add(point - way * inner);
-                        verts.Add(point + way * outer);
-                        uvs.Add(new Vector2(u, 0f));
-                        uvs.Add(new Vector2(u, 1f));
-                        // The shader multiplies by the vertex colour: white, given (a mesh without colours is not
-                        // white on every graphics API).
-                        colors.Add(Color.white);
-                        colors.Add(Color.white);
+                        float t = k / (float)steps, t2 = t * t, t3 = t2 * t;
+                        Vector3 way = (2f * t3 - 3f * t2 + 1f) * a.way + (t3 - 2f * t2 + t) * span * leave
+                                      + (3f * t2 - 2f * t3) * b.way + (t3 - t2) * span * arrive;
+                        way = way.sqrMagnitude > 1e-4f ? way.normalized : a.way;
+                        Vector3 point = Vector3.Lerp(a.grip, b.grip, t) + way * Mathf.Lerp(a.length, b.length, t);
+                        float ran = Mathf.Lerp(a.along, b.along, t);
+                        float aged = Mathf.Clamp01((now - Mathf.Lerp(a.time, b.time, t)) / life);
+                        float wide = Taper(ran, OpenIn) * Taper(end - ran, close);
+                        Row(verts, uvs, colors, point - way * (inner * wide * (1f - .8f * aged)),
+                            point + way * (outer * wide * (1f - .35f * aged)), 1f - aged, ran, Mathf.Lerp(.25f, 1f, wide));
                     }
                 }
-                for (int i = 0; i + 3 < verts.Count; i += 2)
-                {
-                    tris.Add(i); tris.Add(i + 2); tris.Add(i + 1);
-                    tris.Add(i + 1); tris.Add(i + 2); tris.Add(i + 3);
-                }
+                Rows(tris, verts.Count);
                 mesh.Clear();
                 mesh.SetVertices(verts);
                 mesh.SetUVs(0, uvs);
@@ -598,6 +740,14 @@ namespace ChessFight.RagdollLab
                 view.SetPropertyBlock(block);
                 view.enabled = true;
                 return true;
+            }
+
+            /// <summary>How fast the blade's direction was turning at sample <paramref name="i"/> (a second).</summary>
+            Vector3 Turning(int i)
+            {
+                var a = samples[Mathf.Max(i - 1, 0)];
+                var b = samples[Mathf.Min(i + 1, samples.Count - 1)];
+                return (b.way - a.way) / Mathf.Max(b.time - a.time, 1e-4f);
             }
 
             public void Destroy()
@@ -631,9 +781,10 @@ namespace ChessFight.RagdollLab
         internal static void DrawCrack(Part p, float reach, float age, float grow, float cool, float life, float fadeOut)
         {
             float run = Mathf.Clamp01(age / grow);
-            p.block.SetFloat(ReachId, reach * (1f - (1f - run) * (1f - run)));
+            // From well out at once: from nothing, the first moment was a small ring of light with no crack in it (12-28).
+            p.block.SetFloat(ReachId, reach * Mathf.Lerp(.45f, 1f, 1f - (1f - run) * (1f - run)));
             p.block.SetFloat(HeatId, Mathf.Exp(-3f * age / cool));
-            p.block.SetFloat(FadeId, 1f - Mathf.Clamp01((age - (life - fadeOut)) / fadeOut));
+            p.block.SetFloat(FadeId, 1f - Mathf.SmoothStep(0f, 1f, (age - (life - fadeOut)) / fadeOut));
             p.Apply();
         }
 
@@ -658,7 +809,7 @@ namespace ChessFight.RagdollLab
             const float Lift = .035f;
             readonly List<Sample> samples = new List<Sample>();
             readonly List<Vector3> verts = new List<Vector3>();
-            readonly List<Vector2> uvs = new List<Vector2>();
+            readonly List<Vector3> uvs = new List<Vector3>();
             readonly List<Color> colors = new List<Color>();
             readonly List<int> tris = new List<int>();
             readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
@@ -702,6 +853,8 @@ namespace ChessFight.RagdollLab
                 }
                 verts.Clear(); uvs.Clear(); colors.Clear(); tris.Clear();
                 int n = samples.Count;
+                float length = 0f, along = 0f;
+                for (int i = 1; i < n; i++) length += Vector3.Distance(samples[i].at, samples[i - 1].at);
                 for (int i = 0; i < n; i++)
                 {
                     Vector3 way = samples[Mathf.Min(i + 1, n - 1)].at - samples[Mathf.Max(i - 1, 0)].at;
@@ -709,20 +862,14 @@ namespace ChessFight.RagdollLab
                     if (way.sqrMagnitude < 1e-6f) way = Vector3.forward;
                     Vector3 side = Vector3.Cross(Vector3.up, way.normalized);
                     float u = 1f - Mathf.Clamp01((now - samples[i].time) / life);
-                    float half = .5f * width * Mathf.Lerp(.45f, 1f, u);
+                    if (i > 0) along += Vector3.Distance(samples[i].at, samples[i - 1].at);
+                    // A point at both ends, a streak: it was a bar of light.
+                    float wide = Taper(along, .9f) * Taper(length - along, .5f);
+                    float half = .5f * width * Mathf.Lerp(.3f, 1f, u) * wide;
                     Vector3 p = samples[i].at + Vector3.up * Lift;
-                    verts.Add(p - side * half);
-                    verts.Add(p + side * half);
-                    uvs.Add(new Vector2(u, 0f));
-                    uvs.Add(new Vector2(u, 1f));
-                    colors.Add(Color.white);
-                    colors.Add(Color.white);
+                    Row(verts, uvs, colors, p - side * half, p + side * half, u, 0f, Mathf.Lerp(.2f, 1f, wide));
                 }
-                for (int i = 0; i + 3 < verts.Count; i += 2)
-                {
-                    tris.Add(i); tris.Add(i + 2); tris.Add(i + 1);
-                    tris.Add(i + 1); tris.Add(i + 2); tris.Add(i + 3);
-                }
+                Rows(tris, verts.Count);
                 mesh.Clear();
                 mesh.SetVertices(verts);
                 mesh.SetUVs(0, uvs);
@@ -735,6 +882,7 @@ namespace ChessFight.RagdollLab
                 block.SetFloat(FadeId, 1f);
                 // A smooth line with a hot core: the sweep's fine streaks broke into dashes seen along the floor.
                 block.SetFloat(StreakMixId, .2f);
+                block.SetFloat(WispId, 0f);
                 block.SetFloat(CoreWidthId, .34f);
                 view.SetPropertyBlock(block);
                 view.enabled = true;
@@ -751,7 +899,7 @@ namespace ChessFight.RagdollLab
         /// <summary>
         /// The furrow a running blow burns into the floor (Scorch Premultiplied on a flat mesh made here): dark char down
         /// the middle, embers in the piece's colour round it, hot where the head has just gone and cooling behind it, then
-        /// eaten away. Its darkening is what keeps the colour on a light floor (an additive light alone goes pale there).
+        /// eaten away from where it began (12-28: each stretch by its own age, thinning as it goes). Its darkening is what keeps the colour on a light floor (an additive light alone goes pale there).
         /// u runs along it in metres (over <see cref="Metres"/>), so its noise stays put as it grows.
         /// </summary>
         internal sealed class Furrow
@@ -779,8 +927,8 @@ namespace ChessFight.RagdollLab
 
             /// <param name="width">Across it, metres.</param>
             /// <param name="cool">Seconds a stretch's embers take to cool to a glow.</param>
-            /// <param name="hold">Seconds it stays whole after its head stops.</param>
-            /// <param name="fade">Seconds it then takes to be eaten away.</param>
+            /// <param name="hold">Seconds a stretch stays whole after it was burnt.</param>
+            /// <param name="fade">Seconds it then takes to thin out and be eaten away.</param>
             public Furrow(Transform parent, float width, float cool, float hold, float fade)
             {
                 this.width = width;
@@ -841,10 +989,13 @@ namespace ChessFight.RagdollLab
                     float along = samples[i].along, toHead = length - along;
                     // Narrow at both ends (a split, not a strip): full width once clear of them.
                     float ends = Mathf.Clamp01(along / EndIn) * Mathf.Clamp01(toHead / HeadIn);
-                    float half = .5f * width * Mathf.Lerp(.3f, 1f, Mathf.Sqrt(ends));
-                    // Embers hot where the head has just been, cooling to a glow behind it.
-                    float heat = Mathf.Lerp(.3f, 1f, 1f - Mathf.Clamp01((now - samples[i].time) / Mathf.Max(.01f, cool)));
-                    float show = Mathf.Lerp(.35f, 1f, ends);
+                    float age = now - samples[i].time, left = 1f - Mathf.SmoothStep(0f, 1f, (age - hold) / Mathf.Max(.01f, fade));
+                    float half = .5f * width * Mathf.Lerp(.08f, 1f, Mathf.Sqrt(ends)) * Mathf.Lerp(.45f, 1f, left);
+                    // Embers hot where the head has just been, gone cold behind it: kept glowing, they were a pale outline
+                    // drawn round the char.
+                    float heat = 1f - Mathf.Clamp01(age / Mathf.Max(.01f, cool));
+                    heat = Mathf.Lerp(.04f, 1f, heat * heat);
+                    float show = Mathf.Lerp(.15f, 1f, ends) * left;
                     Vector3 p = samples[i].at + Vector3.up * Lift;
                     verts.Add(p - side * half);
                     verts.Add(p + side * half);
@@ -870,7 +1021,7 @@ namespace ChessFight.RagdollLab
                 block.SetColor(CoreColorId, char_);
                 block.SetFloat(IntensityId, light);
                 block.SetFloat(FadeId, 1f);
-                block.SetFloat(DissolveId, gone);
+                block.SetFloat(DissolveId, gone * .6f);
                 view.SetPropertyBlock(block);
                 view.enabled = true;
                 return true;

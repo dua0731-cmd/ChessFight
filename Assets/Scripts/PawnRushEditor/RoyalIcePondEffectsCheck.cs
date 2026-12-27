@@ -193,6 +193,7 @@ namespace ChessFight.PawnRush.Editor
             if (slide) { var s = Slide(); while (s.MoveNext()) yield return null; }
             if (!Has("-ipOnly") || Has("-ipChute")) { var s = ChuteSnow(); while (s.MoveNext()) yield return null; }
             if (works) { var s = Works(); while (s.MoveNext()) yield return null; }
+            if (Has("-ipSounds")) { var s = Sounds(); while (s.MoveNext()) yield return null; }
         }
 
         // The chute's shallow snow (12-26): shallow, ploughed by whoever slides, back after a while; no collider of its own.

@@ -54,14 +54,18 @@ SLOTS = {
     # colour-only (no library tile; rm_unity_materials.py writes a plain URP Lit)
     "RM | meat": ("RM_Meat", _lin("#C9404A"), 0.0, .55),       # the meat lumps' flesh (12-21, sheet A03; rm_textures RM_Meat)
     "RM | hay": ("RM_Hay", _lin("#E8C050"), 0.0, .8),
+    "RM | straw": ("RM_Straw", _lin("#DDB36C"), 0.0, .85),     # the hay store's bales (12-27, rm_textures RM_Straw)
     "RM | inset": ("RM_Inset", _lin("#F0BDB5"), 0.0, .3),       # the gate pillars' pink marble insets (12-21, sheet A01)
     "RM | leaf": ("RM_Leaf", _lin("#6FBF2C"), 0.0, .35),        # glossy plain leaf green: reeds, lily pads (12-21, sheet A05)
     "RM | rock": ("RM_Rock", _lin("#EDC59E"), 0.0, .75),        # peach sandstone boulders (12-21, sheet A07)
     "RM | gilt": ("RM_Gilt", _lin("#F3BB37"), 1.0, .18),        # smooth gold for domes and caps (12-21, sheets A06 · A01)
     "RM | carpet": ("RM_Carpet", _lin("#C23A48"), 0.0, .85),    # the red carpets (12-21; a plain colour until a velvet tile is baked)
+    "RM | saddle": ("RM_Saddle", _lin("#A8303C"), 0.0, .72),    # the wall elephant's saddle cloth: velvet a shade deeper than the carpet over it (12-28)
     "RM | leaf young": ("RM_LeafYoung", _lin("#A6D63A"), 0.0, .35),   # the bushes' yellow-green new leaves (12-21, sheet A07)
     "RM | foliage": ("RM_Foliage", _lin("#1E3F0E"), 0.0, .9),  # the shaded green inside a bush, under its leaves (12-21)
     "RM | soil": ("RM_Soil", _lin("#6B4A30"), 0.0, .95),       # moist dark earth in the planters and troughs (12-21, the user: "꽃 밑에 흙이 텍스쳐만 이어붙이는 느낌"): plain, the lumps and clods are shape
+    "RM | joint": ("RM_Joint", _lin("#C7A698"), 0.0, .95),     # the matt joints between the laid stones (12-27, rm_ashlar.py)
+    "RM | joint soft": ("RM_JointSoft", _lin("#D6B9AC"), 0.0, .3),   # the same seen from afar: joint and chamfers in one (12-27)
     "RM | panel": ("RM_Panel", _lin("#F4D2C4"), 0.0, .3),      # pink marble wall panels (12-21, sheet A02's tier wall; RM_Marble tinted)          # straw (12-21, sheet A04's hay rack; rm_textures RM_Hay)
 }
 # faces in these slots keep the UVs a part script gave them (the candy posts' spiral: around = 0.6 m a turn; the meat's

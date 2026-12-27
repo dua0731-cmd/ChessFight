@@ -125,12 +125,13 @@ def lines(col):
             m = k.blender_matrix(n)
             foot = m.to_translation() - Vector((0, 0, .6))
             parts += candy_post(col, foot, 1.25, name="RM line post")
-            # the rope coiled three times round the post, half way up (sheet A03)
+            # the rope coiled three times round the post, half way up (sheet A03); as thick as the rope that comes up to it
+            # (12-27: .045 before)
             for i in range(3):
-                parts.append(w._twisted_coil("RM line post rope", col, .16, 0, .045, twists=8, seg=36, sides=5))
+                parts.append(w._twisted_coil("RM line post rope", col, .17, 0, .06, twists=5, seg=40, sides=6))
                 ob = parts[-1]
                 ob.rotation_euler = (math.radians(90), 0, 0)    # the coil turns round Blender z
-                ob.location = foot + Vector((0, 0, .5 + i * .085))
+                ob.location = foot + Vector((0, 0, .47 + i * .115))
     return parts
 
 
@@ -384,14 +385,19 @@ def _laid_rope(name, col, pts, r, lay=.1, sides=6, closed=False, strands=3):
 def _on_ham_frame(x, th, around, up):
     """A point near the ham's side: at x, `around` m round the side from angle `th` (degrees from the top toward -y),
     `up` m off the rope ring's centre line (the ring sits a rope's half thickness off the skin) - flattened like the ham."""
-    rr = _meat_r(x) + .022
+    rr = _meat_r(x) + RING_UP
     t = math.radians(th) + around / rr
     q = Vector((x, -(rr + up) * math.sin(t), (rr + up) * math.cos(t)))
     q.z *= MEAT_SQ
     return q
 
 
-def _overhand(rx, th, s=.03, sz=.042, seg=140):
+# 12-27, the user: "고기 달린 줄이 ... 좀 더 두껍고 고기 줄 같은 느낌으로": the ropes on the meat half as thick again (.024, the
+# lashing .02, the ends .022 before), to go with the 13 cm rope they hang on.
+RING_R, RING_UP = .035, .032
+
+
+def _overhand(rx, th, s=.041, sz=.060, seg=140):
     """An overhand knot tied in the ring rope on the ham's shoulder: the open trefoil (sin t + 2 sin 2t, cos t - 2 cos 2t,
     -sin 3t) laid round the ham (its first axis round the side, its second along the ham), its three crossings lifted
     over and under each other, its two ends running down into the ring on either side."""
@@ -405,8 +411,8 @@ def _overhand(rx, th, s=.03, sz=.042, seg=140):
         pts.append(_on_ham_frame(rx + s * cy * .85, th, s * cx, sz * cz + .012))
     # the ends: down into the ring, along it
     a0, a1 = s * (math.sin(d) + 2 * math.sin(2 * d)), -s * (math.sin(d) + 2 * math.sin(2 * d))
-    head = [_on_ham_frame(rx, th, a0 + .03 * (4 - i), 0) for i in range(4)]
-    tail = [_on_ham_frame(rx, th, a1 - .03 * (i + 1), 0) for i in range(4)]
+    head = [_on_ham_frame(rx, th, a0 + .035 * (4 - i), 0) for i in range(4)]
+    tail = [_on_ham_frame(rx, th, a1 - .035 * (i + 1), 0) for i in range(4)]
     return head + pts + tail
 
 
@@ -450,30 +456,30 @@ def meat(col):
         parts.append(w._ball("RM meat bone knuckle", col, "marble", (.64, dy, .085), .1, 16))
     # the rope: one turn hugging the ham, a knot on top, a loop standing up, two ends hanging down the near side
     rx = .0                                                    # the ring just past the ham's middle (sheet A03)
-    rr = _meat_r(rx) + .022
-    ob = w._twisted_coil("RM meat rope", col, rr, 0, .024, twists=20, seg=150, sides=6)
+    rr = _meat_r(rx) + RING_UP
+    ob = w._twisted_coil("RM meat rope", col, rr, 0, RING_R, twists=14, seg=150, sides=6)
     ob.rotation_euler = (0, 0, math.radians(90))
     ob.location = (rx, 0, 0)
     ob.scale = (1, 1, MEAT_SQ)
     parts.append(ob)
-    # the tow rope's lashing (12-21): three tight turns round the bone's shaft where the line from the winch is tied
+    # the tow rope's lashing (12-21): two tight turns (three thinner ones before 12-27) round the bone's shaft where the line from the winch is tied
     # (Unity's rope comes up to the turns' underside: RoyalMenagerieDressing.Z1Rope.cs TieWinch)
-    for x in (.37, .41, .45):
-        ob = w._twisted_coil("RM meat lashing", col, .102, 0, .02, twists=10, seg=48, sides=5)
+    for x in (.388, .444):
+        ob = w._twisted_coil("RM meat lashing", col, .106, 0, .028, twists=7, seg=48, sides=6)
         ob.rotation_euler = (0, 0, math.radians(90))          # round the bone (x)
         ob.location = (x, 0, .03 + .05 * (x - .25) / .35)
         parts.append(ob)
     th_k = 58                                                   # the knot on the near shoulder
-    parts.append(_laid_rope("RM meat knot", col, _overhand(rx, th_k), .024, lay=.09))
+    parts.append(_laid_rope("RM meat knot", col, _overhand(rx, th_k), RING_R * .96, lay=.14))
     # the two loose ends out of the knot, hanging down the near side, frayed tufts
     for dx, th1, a0 in ((-.1, 128, -.012), (.06, 114, .012)):
         pts = []
         for i in range(25):
             t = i / 24
-            pts.append(_on_ham_frame(rx + .03 + dx * t, th_k + (th1 - th_k) * t, a0 * (1 - t), .018 * (1 - t) ** 2 + .002))
-        parts.append(_laid_rope("RM meat rope end", col, pts, .022, lay=.09))
+            pts.append(_on_ham_frame(rx + .03 + dx * t, th_k + (th1 - th_k) * t, a0 * (1 - t), .026 * (1 - t) ** 2 + .003))
+        parts.append(_laid_rope("RM meat rope end", col, pts, .031, lay=.13))
         tip = pts[-1] + (pts[-1] - pts[-2]).normalized() * .02
-        parts.append(w._ball("RM meat rope tuft", col, "rope", tip, .03, 10))
+        parts.append(w._ball("RM meat rope tuft", col, "rope", tip, .042, 10))
     return parts
 
 

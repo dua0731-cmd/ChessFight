@@ -1,0 +1,55 @@
+// R1121 12-27 - what walks over the crabs' beach (RoyalMenagerieSand.Tracks.cs). The user: "게는 걷는 바닥을 입자로 바꿔서 생동감을
+// 표현해줘". A map over the beach (2.5 cm cells): under 0 how deep the sand is pressed there (m), over 0 the ridge pushed out
+// round it. Tread stamps one foot, Mend lets the walls slump and fills it slowly. Each PC keeps its own, from the feet it draws:
+// nothing is sent. (After the ice pond's IP_SnowTracks.compute.)
+#pragma kernel Clear
+#pragma kernel Mend
+#pragma kernel Tread
+#define RM_SAND_COMPUTE
+#include "RM_SandCommon.hlsl"
+RWTexture2D<float> _Tracks;
+float4 _Mending;                 // filled a second (m), the ridges gone a second (m), dt, how much of a wall slumps this time
+float4 _Foot;                    // where (x, z), the way it points (x, z)
+float4 _Shape;                   // half its length, half its width, how deep (m), the ridge (m)
+int4 _At;                        // the first cell this dispatch writes
+
+float2 Place(int2 id) { return (id + 0.5) / SAND_CELLS * (2 * SAND_HALF) - SAND_HALF; }
+float At(int2 p) { return _Tracks[clamp(p, 0, SAND_CELLS - 1)]; }
+
+[numthreads(8, 8, 1)]
+void Clear(uint3 id : SV_DispatchThreadID) { _Tracks[id.xy] = 0; }
+
+[numthreads(8, 8, 1)]
+void Mend(uint3 id : SV_DispatchThreadID)
+{
+    int2 p = (int2)id.xy;
+    float v = _Tracks[p], round_ = (At(p + int2(1, 0)) + At(p - int2(1, 0)) + At(p + int2(0, 1)) + At(p - int2(0, 1))) * 0.25;
+    if (v == 0 && round_ == 0) return;
+    // steeper than sand stands (some 34 degrees): it runs down
+    float over = round_ - v, stands = 0.67 * 0.025 * 0.5;
+    v += sign(over) * max(abs(over) - stands, 0) * _Mending.w;
+    v = v < 0 ? min(v + _Mending.x * _Mending.z, 0) : max(v - _Mending.y * _Mending.z, 0);
+    _Tracks[p] = v;
+}
+
+[numthreads(8, 8, 1)]
+void Tread(uint3 id : SV_DispatchThreadID)
+{
+    int2 at = (int2)id.xy + _At.xy;
+    if (any(at < 0) || any(at >= SAND_CELLS)) return;
+    float2 xz = Place(at), d = xz - _Foot.xy;
+    float2 q = float2(dot(d, _Foot.zw), dot(d, float2(-_Foot.w, _Foot.z)));
+    float e = length(q / _Shape.xy) + (SandNoise(xz * 41) - 0.5) * 0.22;
+    float v = _Tracks[at];
+    // a bowl, its bottom flat
+    float press = _Shape.z * (1 - smoothstep(0.55, 1.05, e));
+    if (press > 0.0006) v = min(v < 0 ? v : 0, -press);
+    else
+    {
+        // pushed out more behind and beside than ahead; into an old print it runs
+        float out_ = (e - 1.05) * _Shape.y;
+        float ridge = _Shape.w * saturate(out_ / 0.018) * saturate(1 - (out_ - 0.018) / 0.055) * (0.45 + 0.9 * SandNoise(xz * 27)) * (1 - 0.35 * saturate(q.x / _Shape.x));
+        v = v < -0.004 ? v + ridge * 0.6 : max(v, ridge);
+    }
+    _Tracks[at] = v;
+}
