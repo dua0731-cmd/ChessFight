@@ -399,7 +399,7 @@ namespace ChessFight.BotPlay
             int key = section * 2 + team;
             if (!backs.TryGetValue(key, out var back))
             {
-                // (R1215: a team's game room is always walked by the route's rules and has no way back map - MakeBack gives none. But
+                // (R1216: a team's game room is always walked by the route's rules and has no way back map - MakeBack gives none. But
                 // NoWay was asked first, and made the room's whole way map at once to answer: 115 - 160 ms in one frame when a
                 // team's first bot fell there, bench 12-28, then ticked for 5 s, and nobody ever read it)
                 if (round.Sections[section] == null || round.Sections[section].GetComponent<MiniGameSection>() != null)

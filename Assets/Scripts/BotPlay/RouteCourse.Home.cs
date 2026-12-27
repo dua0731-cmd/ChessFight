@@ -160,7 +160,7 @@ namespace ChessFight.BotPlay
         readonly bool[] trod = new bool[8];
         readonly float[] trodY = new float[8];
 
-        // Squares gone through in one frame, by all bots' searches. (R1215: over ground somebody had searched before every square is
+        // Squares gone through in one frame, by all bots' searches. (R1216: over ground somebody had searched before every square is
         // known and none cost the frame's room anything, so a search went through all its thousands at once: 22 - 37 ms in one frame.)
         const int FrameSquares = 1200;
         static int squaresFrame = -1, squares;

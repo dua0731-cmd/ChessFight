@@ -5,7 +5,7 @@ using System.Reflection;
 
 namespace ChessFight.BotPlay
 {
-    // R1215: the bots' code made ready to run behind the loading screen. In a Mono player a method is compiled when it is first
+    // R1216: the bots' code made ready to run behind the loading screen. In a Mono player a method is compiled when it is first
     // called: at the go twelve bots called most of theirs within two frames (40 and 58 ms, bench 12-28), and later each new
     // situation cost its own hitch. It only compiles; nothing the bots do changes. (Main thread only: compiling may set up a
     // class's statics.)

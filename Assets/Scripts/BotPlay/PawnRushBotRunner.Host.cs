@@ -365,7 +365,7 @@ namespace ChessFight.BotPlay
             if (!BotWarmUp.Done && LoadingScreenView.Showing)
             {
                 BotWarmUp.Work(WarmUpMs);
-                if (BotWarmUp.Done) Debug.Log($"[BotPlay] bots' code made ready (R1215): {BotWarmUp.Methods} methods, {BotWarmUp.Ms:0} ms behind the loading screen");
+                if (BotWarmUp.Done) Debug.Log($"[BotPlay] bots' code made ready (R1216): {BotWarmUp.Methods} methods, {BotWarmUp.Ms:0} ms behind the loading screen");
             }
             if (!eyesMade)
             {

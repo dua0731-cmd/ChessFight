@@ -45,7 +45,7 @@ namespace ChessFight.BotPlay
         long botTicks, botMax;
         double frameMsSum, frameMsMax;
         public int Skips;            // bot thinks put off to a later frame this frame (the host's slicing)
-        // R1215: a frame whose bots alone took SpikeMs or more is told in a line of its own, however short the frame: the one longest
+        // R1216: a frame whose bots alone took SpikeMs or more is told in a line of its own, however short the frame: the one longest
         // piece of work in it (a part, one bot's), what was going on inside (Inside) and the collections that fell in it.
         const double SpikeMs = 20.0;
         const int MaxSpikeLines = 80;
@@ -87,7 +87,7 @@ namespace ChessFight.BotPlay
             spikeLines++;
             var inv = CultureInfo.InvariantCulture;
             string note = SlowNote?.Invoke(frame);
-            Debug.Log("[BotPlay] host bot spike (R1215) " + label + ": " + ms.ToString("0.0", inv) + " ms, longest " + names[longPart] + " "
+            Debug.Log("[BotPlay] host bot spike (R1216) " + label + ": " + ms.ToString("0.0", inv) + " ms, longest " + names[longPart] + " "
                       + (longLap * MsPerTick).ToString("0.0", inv) + " ms, inside " + (insideFrame == frame && insideTicks > 0
                           ? insideWhat + " " + (insideTicks * MsPerTick).ToString("0.0", inv) + " ms" : "-")
                       + ", gc in it " + gcs + ", heap " + (GC.GetTotalMemory(false) / 1048576.0).ToString("0", inv) + " MB, at "
