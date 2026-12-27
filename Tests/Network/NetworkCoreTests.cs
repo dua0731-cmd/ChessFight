@@ -1031,8 +1031,9 @@ public static class NetworkCoreTests
             Test("Grand stair hall regalia (R1191): sound shapes, nothing in anyone's way, the same on every PC", () => {
                 var all = new List<StairHallVault.Part>();
                 foreach (var list in new[] { StairHallRegalia.Spiral(), StairHallRegalia.Bridge(), StairHallRegalia.Landing(true), StairHallRegalia.Landing(false),
-                                             StairHallRegalia.Inlay(), StairHallRegalia.DaisInlay(), StairHallRegalia.StoneColumnParts(), StairHallRegalia.Drum(), StairHallVault.Rubble() }) all.AddRange(list);
+                                             StairHallRegalia.Inlay(), StairHallRegalia.DaisInlay(), StairHallRegalia.StoneColumnParts(), StairHallRegalia.Drum(), StairHallRegalia.Terrace(), StairHallVault.Rubble() }) all.AddRange(list);
                 all.Add(StairHallRegalia.Pane());
+                all.Add(StairHallRegalia.EmptyFrame());
                 foreach (var part in all)
                 {
                     Check(part.Points.Count == part.Normals.Count && part.Triangles.Count > 0 && part.Triangles.Count % 3 == 0, part.Name + " lists");
@@ -1069,7 +1070,7 @@ public static class NetworkCoreTests
                         && !(v.X > p[0] - .14 && v.Z > p[2] - .14 && v.Z < p[3] + .14) && !(v.X > w[0] - .14 && v.X < w[1] && v.Z > w[2] - .14 && v.Z < w[3] + .14)) return "landing";
                     return null;
                 };
-                foreach (var list in new[] { StairHallRegalia.Spiral(), StairHallRegalia.Bridge(), StairHallRegalia.Landing(true), StairHallRegalia.Landing(false), StairHallRegalia.Inlay(), StairHallRegalia.DaisInlay(), StairHallRegalia.Drum(), StairHallVault.Rubble() })
+                foreach (var list in new[] { StairHallRegalia.Spiral(), StairHallRegalia.Bridge(), StairHallRegalia.Landing(true), StairHallRegalia.Landing(false), StairHallRegalia.Inlay(), StairHallRegalia.DaisInlay(), StairHallRegalia.Drum(), StairHallRegalia.Terrace(), StairHallVault.Rubble() })
                     foreach (var part in list)
                         foreach (var v in part.Points)
                         {
@@ -1082,6 +1083,8 @@ public static class NetworkCoreTests
                 {
                     double dx = v.X - StairHallEasyRules.HubX, dz = v.Z - StairHallEasyRules.HubZ, r = Math.Sqrt(dx * dx + dz * dz), at = Math.Atan2(dz, dx) * 180 / Math.PI;
                     if (r > 7.9 && r < 8.6 && v.Y > 16.03 && v.Y < 18) return "dais";
+                    // the chandelier landing's open edges, west and north (its stairs are at the other two, and the flower bed in the corner)
+                    if (v.Y > 8.03 && v.Y < 10 && v.Z > 51 && v.Z < 66.6 && v.X > -14.6 && v.X < 14 && (v.X < -13.5 || v.Z > 65.5)) return "landing";
                     foreach (var d in decks)
                         for (double phi = at; phi <= d.B; phi += 360)
                         {
@@ -1090,7 +1093,7 @@ public static class NetworkCoreTests
                         }
                     return null;
                 };
-                foreach (var list in new[] { StairHallRegalia.Spiral(), StairHallRegalia.Inlay(), StairHallRegalia.DaisInlay(), StairHallRegalia.Drum() })
+                foreach (var list in new[] { StairHallRegalia.Spiral(), StairHallRegalia.Landing(true), StairHallRegalia.Landing(false), StairHallRegalia.Inlay(), StairHallRegalia.DaisInlay(), StairHallRegalia.Drum(), StairHallRegalia.Terrace() })
                     foreach (var part in list)
                         foreach (var v in part.Points)
                         {
@@ -1100,6 +1103,12 @@ public static class NetworkCoreTests
                 // The pane is the square's own box: nothing past it, flat on top.
                 foreach (var v in StairHallRegalia.Pane().Points)
                     Check(Math.Abs(v.X) <= .9 + 1e-9 && Math.Abs(v.Z) <= .9 + 1e-9 && Math.Abs(v.Y) <= .15 + 1e-9, "pane inside its square");
+                // What its frame shows round a gap: at the pane's edge and under its top, the gap as wide as it is.
+                foreach (var v in StairHallRegalia.EmptyFrame().Points)
+                {
+                    double edge = Math.Max(Math.Abs(v.X), Math.Abs(v.Z));
+                    Check(edge > .9 - .04 && edge < .9 + .01 && v.Y < .14 && v.Y > -.2, "empty frame at its pane's edge");
+                }
                 // Both sides of the bridge alike: nothing tells which square holds.
                 foreach (var part in StairHallRegalia.Bridge())
                 {
@@ -1117,7 +1126,7 @@ public static class NetworkCoreTests
                 Check(Sum(StairHallRegalia.Landing(true)) == Sum(StairHallRegalia.Landing(true)), "the same flowers every time");
                 Func<List<StairHallVault.Part>, int> Count = list => { int n = 0; foreach (var part in list) n += part.Triangles.Count / 3; return n; };
                 int spiral = Count(StairHallRegalia.Spiral()), bridge = Count(StairHallRegalia.Bridge()), near = Count(StairHallRegalia.Landing(true)), far = Count(StairHallRegalia.Landing(false));
-                Check(spiral < 95000 && bridge < 80000 && near < 80000 && far < 15000, "triangles: spiral " + spiral + ", bridge " + bridge + ", landing " + near + " / " + far); });
+                Check(spiral < 95000 && bridge < 80000 && near < 81000 && far < 15000, "triangles: spiral " + spiral + ", bridge " + bridge + ", landing " + near + " / " + far); });
             Test("Grand stair hall regalia in the still picture (R1203): every part is the picture's, the game's or the older hall's", () => {
                 var laid = new List<StairHallVault.Part>();
                 foreach (var list in new[] { StairHallRegalia.Spiral(), StairHallRegalia.Bridge(), StairHallRegalia.Landing(true), StairHallRegalia.Landing(false), StairHallRegalia.Inlay(), StairHallRegalia.DaisInlay() }) laid.AddRange(list);

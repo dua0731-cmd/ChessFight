@@ -22,6 +22,7 @@ namespace ChessFight.Network
         // the stair, where its cornice and its arches have ended.
         public const double LandingWest = -14, LandingNorth = 66, FootWest = 4, FootNorth = 68.39, FootEast = 15.5;
         const double Corner = -14.29, CornerIn = -13.45, FootIn = 4.8, StairFrom = 11.815, TerraceLow = -2.78, Proud = .06;
+        const double UnderBelt = BeltLow + .045, AtticLow = BeltY + .165, AtticHigh = 6.775;      // up to the belt, and from its top to the cornice's foot: a hair inside them
 
         public static List<Part> Terrace()
         {
@@ -36,16 +37,17 @@ namespace ChessFight.Network
             Row(stone, gold, dark, new V3(FootIn, 0, FootNorth), new V3(StairFrom, 0, FootNorth), north, 3, .82);
             var under = Flat(new V3((StairFrom + FootEast) * .5, 0, FootNorth), north);
             double half = (FootEast - StairFrom) * .5;
-            Curved(stone, under.P(-half, TerraceLow, 0), under.P(half, TerraceLow, 0), under.P(half, 7.985, 0), under.P(-half, 7.985, 0), north, north);
+            foreach (var (from, to) in new[] { (TerraceLow, LowSill + CourseFoot), (LowSill + SillTop, LowHead + CourseFoot), (LowHead + HeadTop, UnderBelt), (AtticLow, 7.985) })
+                Face(stone, under, -half, half, from, to);
             // the two corners: where JY's brick side ends, and the one the stair's foot turns
             Angle(stone, gold, Corner, CornerIn, 65.6, LandingNorth + Proud);
             Angle(stone, gold, FootWest - Proud, FootIn, FootNorth - (FootIn - FootWest), FootNorth + Proud);
             HallMason.Block(stone, new V3((Corner + CornerIn) * .5, 7.335, 65.775), HallMason.X * ((CornerIn - Corner) * .5), Up * .545, HallMason.Z * .175);
             // what runs along all of it: a plinth, the drum's courses, its belt not as deep
             Moulding(stone, gold, -4, new[] { .1, 0, .1, .42, .06, .5, .06, .92, .1, .98, .1, 1.06, .05, 1.14, .02, 1.22, -.03, 1.25 }, .06, .96, .02);
-            Moulding(stone, gold, -.86, SillCourse, .1, .125, .028);
-            Moulding(stone, gold, 3.62, HeadCourse, .1, .2, .028);
-            Moulding(stone, gold, BeltLow, new[] { -.03, 0, .06, .1, .06, .2, .13, .3, .13, .52, .18, .56, .18, .66, .1, .74, -.03, .78 }, .07, .15, .035);
+            Moulding(stone, gold, LowSill, SillCourse, .1, .125, .028);
+            Moulding(stone, gold, LowHead, HeadCourse, .1, .2, .028);
+            Moulding(stone, gold, BeltLow, new[] { -.03, 0, .06, .1, .06, .2, .13, .3, .13, .52, .18, .56, .18, .66, .1, .74, -.03, .78 }, .055, .15, .035);
             // the stair's cornice, from the far corner to where the stair has its own: JY's stair begins a hand further in than the
             // walked one and runs into it within three degrees
             var way = new List<Frame> { new Frame(new V3(Corner, 8, LandingNorth), north, Up) };
@@ -58,25 +60,27 @@ namespace ChessFight.Network
             HallMason.Sweep(gold, way, CorniceBead, false, 70);
             HallMason.Block(stone, new V3(-14.133, 7.65, 66.065), HallMason.X * .163, Up * .235, HallMason.Z * .115);   // over the end of JY's band
             // the floor's own edge over it
-            Lip(stone, new V3(Corner, 0, LandingNorth), new V3(FootWest, 0, LandingNorth), north);
-            Lip(stone, new V3(FootWest, 0, LandingNorth), new V3(FootWest, 0, FootNorth), west);
-            Lip(stone, new V3(FootWest, 0, FootNorth), new V3(StairFrom, 0, FootNorth), north);
-            foreach (int e in new[] { -1, 1 }) Lip(stone, new V3(e * 14, 0, 51), new V3(e * 14, 0, LandingNorth), HallMason.X * e);
+            Lip(stone, new V3(LandingWest - LipOut, 0, LandingNorth), new V3(FootWest, 0, LandingNorth), north);
+            Lip(stone, new V3(FootWest, 0, LandingNorth), new V3(FootWest, 0, FootNorth + LipOut), west);
+            Lip(stone, new V3(FootWest - LipOut, 0, FootNorth), new V3(StairFrom, 0, FootNorth), north);
+            foreach (int e in new[] { -1, 1 }) Lip(stone, new V3(e * -LandingWest, 0, 51), new V3(e * -LandingWest, 0, LandingNorth + LipOut), HallMason.X * e);
             return s.Parts;
         }
 
-        // A finger's edge under the floor, y 7.86 to 7.99, along a side of it.
+        // A finger's edge under the floor along a side of it, from the cornice up to a hair below the floor.
+        const double LipOut = .02;
+
         static void Lip(Part stone, V3 from, V3 to, V3 o)
         {
             double half = (to - from).Length * .5;
-            Raised(stone, Flat((from + to) * .5, o), -half, half, 7.86, 7.99, 0, .02);
+            Raised(stone, Flat((from + to) * .5, o), -half, half, 7.86, 7.998, -Rooted, LipOut);
         }
 
         // A flat wall, x metres along it from `at`.
         static Wall Flat(V3 at, V3 o)
         {
             V3 t = V3.Cross(o, Up);
-            return new Wall { P = (x, y, d) => at + t * x + o * d + Up * y, O = x => o, T = x => t };
+            return new Wall { P = (x, y, d) => at + t * x + o * d + Up * y, O = x => o, T = x => t, Piece = double.PositiveInfinity };
         }
 
         // `n` bays between two places of a wall: an arch of radius r in each, the attic over it, a pilaster between it and the next.
@@ -87,10 +91,12 @@ namespace ChessFight.Network
             for (int i = 0; i < n; i++)
             {
                 var w = Flat(from + step * (i + .5), o);
-                double half = wide * .5;
-                Bay(stone, gold, dark, w, half, TerraceLow, BeltLow, -.5, 3.22 - r, r, i % 2 == 1);
+                double half = wide * .5, beside = n > 1 ? r + .18 : half;             // a pilaster begins there
+                Bay(stone, gold, dark, w, half, TerraceLow, LowSill, -.5, 3.22 - r, r, LowHead, UnderBelt, i % 2 == 1, n > 1 ? beside : 0);
                 // the attic
-                Curved(stone, w.P(-half, BeltTop, 0), w.P(half, BeltTop, 0), w.P(half, 6.85, 0), w.P(-half, 6.85, 0), o, o);
+                Setting(stone, w, -beside, beside, AtticLow, AtticHigh, -r, r, BeltTop + .19, 6.62);
+                Face(stone, w, .07 - r, r - .07, BeltTop + .26, 6.55);
+                if (n > 1) { Face(stone, w, -half, -beside, AtticLow, AtticHigh); Face(stone, w, beside, half, AtticLow, AtticHigh); }
                 Framed(stone, w, -r, r, BeltTop + .19, 6.62, .07, .05);
                 Framed(gold, w, -r + .1, r - .1, BeltTop + .29, 6.52, .028, .025);
                 Roundel(gold, dark, w.P(0, (BeltTop + .19 + 6.62) * .5, 0), o, w.T(0), Up, .2);
@@ -107,8 +113,8 @@ namespace ChessFight.Network
         // Between two arches: a flat pilaster with a gilt line round its face, on the attic too.
         static void Pilaster(Part stone, Part gold, Wall w, double k)
         {
-            Raised(stone, w, -k, k, -.62, 3.64, 0, .05);
-            Raised(stone, w, -k, k, BeltTop - .02, 6.8, 0, .05);
+            Raised(stone, w, -k, k, -.62, 3.64, -Rooted, .05);
+            Raised(stone, w, -k, k, BeltTop - .02, 6.8, -Rooted, .05);
             Lines(gold, w, k - .09, .05);
         }
 
@@ -138,7 +144,7 @@ namespace ChessFight.Network
             HallMason.Corner(way, new V3(FootWest, y, FootNorth), west, north);
             way.Add(new Frame(new V3(FootEast, y, FootNorth), north, Up));
             HallMason.Sweep(stone, way, line, false, 38, true);
-            HallMason.Sweep(gold, way, HallMason.Arc(d, v, bead, bead, -90, 90, 4), false, 80);
+            HallMason.Sweep(gold, way, HallMason.Arc(d, v, bead, bead, -180, 180, 5), false, 80);
         }
     }
 }

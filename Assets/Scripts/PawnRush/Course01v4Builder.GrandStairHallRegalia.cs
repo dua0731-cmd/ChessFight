@@ -166,7 +166,8 @@ namespace ChessFight.PawnRush
             return triangles * 8;
         }
 
-        // The glass stones cut like crystal: the same box, the same glass, another mesh (GuessBridge shows and hides it).
+        // The glass stones cut like crystal: the same box, the same glass, another mesh (GuessBridge shows and hides it), and
+        // what their frames show once the glass is gone.
         static void Panes(Transform content)
         {
             var bridge = content.GetComponentInChildren<GuessBridge>(true);
@@ -194,6 +195,13 @@ namespace ChessFight.PawnRush
                     cut.RecalculateBounds();
                 }
                 filter.sharedMesh = cut;
+                if (square.transform.Find(GuessBridge.EmptyFrame) != null) continue;
+                var frame = new GameObject(GuessBridge.EmptyFrame).transform;
+                frame.SetParent(square.transform, false);
+                frame.localScale = new Vector3(1f / size.x, 1f / size.y, 1f / size.z);
+                Lay(frame, StairHallRegalia.EmptyFrame(), false, false);
+                frame.GetComponentInChildren<Renderer>().sharedMaterial = ChainMaterial();
+                frame.gameObject.SetActive(false);
             }
         }
     }

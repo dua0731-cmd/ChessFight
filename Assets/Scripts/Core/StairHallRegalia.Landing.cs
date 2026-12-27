@@ -85,10 +85,17 @@ namespace ChessFight.Network
         static void TheWall(Part stone, Part gold, Part dark, Part globe, double[] w, double z, bool near)
         {
             V3 e = new V3(1, 0, 0), n = new V3(0, 0, 1);
-            var round = Rectangle(w[0], w[1] + .2, w[2], w[3], L);
-            HallMason.Sweep(stone, round, Plinth, true);
-            HallMason.Sweep(stone, round, Trough, true);
-            HallMason.Sweep(gold, round, TroughBead, true, 60);
+            // the mouldings run from pier to pier and end inside them, or the west pier, the wall's end, would wear their bands across its panel
+            foreach (var bay in new[] { new[] { -PierX, -PierInner }, new[] { -PierInner, PierInner }, new[] { PierInner, PierX }, new[] { PierX, w[1] + .5 } })
+                for (int side = 0; side < 2; side++)
+                {
+                    V3 o = side == 0 ? n * -1 : n;
+                    var run = new List<Frame>();
+                    foreach (double x in new[] { bay[0] + .3, bay[1] - .3 }) run.Add(new Frame(new V3(x, L, w[2 + side]), o, Up));
+                    HallMason.Sweep(stone, run, Plinth);
+                    HallMason.Sweep(stone, run, Trough);
+                    HallMason.Sweep(gold, run, TroughBead, false, 60);
+                }
             double mid = (w[0] + w[1] + .2) * .5, half = (w[1] + .2 - w[0]) * .5;
             HallMason.Slab4(stone, new V3(mid, L + .5, z), e * (half - .09), n * .26, Up);
             HallMason.Slab4(stone, new V3(mid, L + 1.2, z), e * (half - .09), n * .26, Down);
@@ -107,15 +114,14 @@ namespace ChessFight.Network
             {
                 var foot = new V3(x, L, z);
                 bool outer = Math.Abs(x) > 3;
-                HallMason.Pier(stone, foot, e, Up, n, PierHalf, PierHalf, new[]
-                {
-                    .05, 0, .05, .24, .03, .3, .0, .36, -.02, .44, -.03, 1.5, -.01, 1.54, .02, 1.6, .06, 1.66, .06, 1.78, .03, 1.82, -.02, 1.86,
-                });
+                HallMason.Pier(stone, foot, e, Up, n, PierHalf, PierHalf, new[] { .05, 0, .05, .24, .03, .3, .0, .36, -.015, .43, -.02, .47, -.02, .5 }, 38, false);
+                HallMason.Pier(stone, foot, e, Up, n, PierHalf, PierHalf, new[] { -.02, 1.46, .0, 1.49, .045, 1.55, .06, 1.6, .06, 1.78, .03, 1.82, -.02, 1.86 });
                 HallMason.Pier(gold, foot, e, Up, n, PierHalf, PierHalf, new[] { -.03, 1.44, -.005, 1.45, -.005, 1.49, -.03, 1.5 }, 38, false);
                 for (int side = 0; side < 4; side++)
                 {
                     V3 o = side == 0 ? n * -1 : side == 1 ? n : side == 2 ? e * -1 : e, u = V3.Cross(Up, o);
                     var f = new Frame(foot + o * (PierHalf - .03), u, Up);
+                    Setting(stone, Flat(foot + o * (PierHalf - .02), o), .02 - PierHalf, PierHalf - .02, .5, 1.46, -.24, .24, .54, 1.34);
                     HallMason.Slab4(dark, foot + o * (PierHalf - .014) + Up * .94, u * .2, Up * .36, o);
                     Border(gold, f, o, -.24, .24, .54, 1.34, .045, .03);
                     if (near) Roundel(gold, dark, foot + o * (PierHalf - .012) + Up * .94, o, u, Up, .1);
@@ -141,7 +147,7 @@ namespace ChessFight.Network
             }
             // the crest, the same from both sides
             double c = PierInner - PierHalf;
-            HallMason.Block(stone, new V3(0, L + .85, z), e * c, Up * .36, n * .27);
+            HallMason.Slab4(stone, new V3(0, L + Bed - .012, z), e * c, n * .3, Up);   // it stands on a coping, not in the trough
             var gable = new List<double> { -c + .02, 0, c - .02, 0, c - .02, .1 };
             for (int i = 0; i <= 5; i++) { double a = Math.PI * .5 * i / 5; gable.Add(c - .02 - .42 * Math.Sin(a)); gable.Add(.52 - .42 * Math.Cos(a)); }
             for (int i = 1; i <= 7; i++) { double a = Math.PI * i / 14; gable.Add((c - .44) * Math.Cos(a)); gable.Add(.52 + .5 * Math.Sin(a)); }
@@ -169,10 +175,11 @@ namespace ChessFight.Network
                     {
                         double t = .47 + i * .125;
                         V3 at = f[k * t, .16 + .05 * Math.Sin(i * .8)] + o * .245, d = (u * k + Up * (.55 - .09 * i)).Unit;
-                        Leaf(gold, at, o, V3.Cross(d, o), d, .2, .05, .05);
+                        Leaf(gold, at, o, V3.Cross(d, o), d, .2, .05, .05, near);
                     }
                 // below it the red marble in a gilt frame, a roundel either side
-                HallMason.Slab4(dark, new V3(0, L + .85, z) + o * .276, u * (c - .16), Up * .24, o);
+                Setting(stone, Flat(new V3(0, L, z) + o * .27, o), -c - .06, c + .06, .49, 1.21, -c + .1, c - .1, .56, 1.14);
+                HallMason.Slab4(dark, new V3(0, L + .85, z) + o * .276, u * (c - .13), Up * .26, o);
                 Border(gold, new Frame(new V3(0, L, z) + o * .27, u, Up), o, -c + .1, c - .1, .56, 1.14, .05, .035);
                 for (int k = -1; k <= 1; k++) Roundel(gold, dark, new V3(0, L + .85, z) + o * .28 + u * (k * .82), o, u, Up, k == 0 ? .2 : .13);
             }
@@ -219,8 +226,8 @@ namespace ChessFight.Network
             return points.ToArray();
         }
 
-        // A leaf like the capitals', growing along `d` from a face that looks to `o`.
-        static void Leaf(Part p, V3 at, V3 o, V3 t, V3 d, double high, double wide, double curl)
+        // A leaf like the capitals', growing along `d` from a face that looks to `o`; near by it has a back, for who walks past it.
+        static void Leaf(Part p, V3 at, V3 o, V3 t, V3 d, double high, double wide, double curl, bool back)
         {
             const int n = 4;
             var g = new V3[n + 1, 3];
@@ -232,6 +239,7 @@ namespace ChessFight.Network
                 g[i, 0] = c - t * w; g[i, 1] = c + o * .014; g[i, 2] = c + t * w;
             }
             p.Sheet(g, _ => o);
+            if (back) p.Sheet(g, _ => o * -1);
         }
 
         // The podium: the wall's plinth and trough round it, red marble panels between.
@@ -242,8 +250,6 @@ namespace ChessFight.Network
             HallMason.Sweep(stone, round, Plinth, true);
             HallMason.Sweep(stone, round, Trough, true);
             HallMason.Sweep(gold, round, TroughBead, true, 60);
-            var body = Rectangle(r[0] + .09, r[1] - .09, r[2] + .09, r[3] - .09, L);
-            HallMason.Sweep(stone, body, new[] { 0.0, .49, 0, 1.22 }, true);
             double cx = (r[0] + r[1]) * .5, cz = (r[2] + r[3]) * .5, hx = (r[1] - r[0]) * .5, hz = (r[3] - r[2]) * .5;
             HallMason.Slab4(stone, new V3(cx, L + Bed - .15, cz), e * (hx - .07), n * (hz - .07), Up);   // a centimetre under the stair's newel it meets
             for (int side = 0; side < 4; side++)
@@ -252,9 +258,11 @@ namespace ChessFight.Network
                 double half = side % 2 == 0 ? hx : hz, deep = side % 2 == 0 ? hz : hx;
                 V3 face = new V3(cx, L, cz) + o * (deep - .09);
                 const int m = 3;
+                double step = (2 * half - .6) / m;
                 for (int i = 0; i < m; i++)
                 {
-                    double a = -half + .3 + (2 * half - .6) * i / m + .16, b = -half + .3 + (2 * half - .6) * (i + 1) / m - .16, mid = (a + b) * .5;
+                    double from = .3 - half + step * i, a = from + .16, b = from + step - .16, mid = (a + b) * .5;
+                    Setting(stone, Flat(face, o), i == 0 ? .09 - half : from, i == m - 1 ? half - .09 : from + step, .49, 1.22, a, b, .57, 1.13);
                     HallMason.Slab4(dark, face + u * mid + Up * .85 + o * .006, u * ((b - a) * .5), Up * .25, o);
                     Border(gold, new Frame(face, u, Up), o, a, b, .57, 1.13, .05, .035);
                     if (near) Roundel(gold, dark, face + u * mid + Up * .85 + o * .01, o, u, Up, .16);

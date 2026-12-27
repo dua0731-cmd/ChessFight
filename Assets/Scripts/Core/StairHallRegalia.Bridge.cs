@@ -93,14 +93,9 @@ namespace ChessFight.Network
             V3 e = new V3(1, 0, 0), n = new V3(0, 0, 1);
             for (int side = -1; side <= 1; side += 2)
             {
-                // the frame: a moulding round the pane, its top a hair under the pane's
+                // the frame: a moulding round the pane, its top a hair under the pane's (its inner sides: EmptyFrame)
                 var c = new V3(side * middle, y, z);
-                var way = new List<Frame>();
-                HallMason.Corner(way, c + e * half - n * half, n * -1, e);
-                HallMason.Corner(way, c + e * half + n * half, e, n);
-                HallMason.Corner(way, c - e * half + n * half, n, e * -1);
-                HallMason.Corner(way, c - e * half - n * half, e * -1, n * -1);
-                HallMason.Sweep(gold, way, new[]
+                HallMason.Sweep(gold, Rectangle(c.X - half, c.X + half, z - half, z + half, y), new[]
                 {
                     -.012, -.345, .03, -.36, .062, -.345, .07, -.31, .05, -.275, .035, -.265, .035, -.125, .05, -.115, .078, -.09, Rim, -.06, Rim, -.04, .07, -.02, .035, -.014, .004, -.018,
                 }, true);
@@ -270,6 +265,17 @@ namespace ChessFight.Network
         }
 
         // ------------------------------------------------------------------ the panes
+
+        // The inner sides of a pane's frame and the ledge it lies on, metres from the pane's middle. Tray leaves them out, the
+        // pane standing before them; but round a gap a frame without them has no far sides at all. The game shows them while
+        // the pane is gone (GuessBridge.Show).
+        public static Part EmptyFrame()
+        {
+            var p = new Part { Name = "Crystal empty frame fx", Kind = Kind.Gold };
+            const double h = PaneSize * .5;
+            HallMason.Sweep(p, Rectangle(-h, h, -h, h, PaneThick * .5), new[] { .004, -.018, .002, -.3, -.034, -.306, -.034, -.34, -.012, -.345 }, true);
+            return p;
+        }
 
         // One square of crystal, metres from its middle: flat to stand on and cut like a stone to the light - its facets
         // lean by their normals only - with a slanted edge inside the collider's box.

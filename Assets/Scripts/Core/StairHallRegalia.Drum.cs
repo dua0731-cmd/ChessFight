@@ -18,8 +18,11 @@ namespace ChessFight.Network
     // whole behind it.
     public static partial class StairHallRegalia
     {
-        // The drum's face: between JY's foot moulding and his cornice, let 3 cm into both.
+        // The drum's face: between JY's foot moulding and the cornice, let 3 cm into both.
         const double DrumLow = -2.78, DrumHigh = 14.43, BeltLow = BeltY - .6, BeltTop = BeltY + .15;
+
+        // Where the string courses run, under and over the arches.
+        const double LowSill = -.86, LowHead = 3.62, HighSill = 7.4, HighHead = 12.98;
 
         public static List<Part> Drum()
         {
@@ -35,17 +38,18 @@ namespace ChessFight.Network
             {
                 double m = (at[i] + at[i + 1]) * .5, half = (at[i + 1] - at[i]) * .5 * Math.PI / 180 * DrumRadius;
                 bool rib = i <= RibAngles.Length;           // a rib's foot takes its share of the bay above the belt
-                Bay(stone, gold, dark, DrumAt(m), half, DrumLow, BeltLow, -.5, 2.62, Math.Min(.6, half - .24), false);
-                Bay(stone, gold, dark, DrumAt(m), half, BeltTop, DrumHigh, 7.75, 11.9, Math.Min(.62, half - (rib ? .34 : .24)), i % 2 == 0);
+                Bay(stone, gold, dark, DrumAt(m), half, DrumLow, LowSill, -.5, 2.62, Math.Min(.6, half - .24), LowHead, BeltLow + .012, false);
+                Bay(stone, gold, dark, DrumAt(m), half, BeltTop, HighSill, 7.75, 11.9, Math.Min(.62, half - (rib ? .34 : .24)), HighHead, DrumHigh, i % 2 == 0);
             }
-            // the string courses under and over the arches, all the way round
-            foreach (var y in new[] { -.86, 7.4 }) Course(stone, gold, y, SillCourse, .125);
-            foreach (var y in new[] { 3.62, 12.98 }) Course(stone, gold, y, HeadCourse, .2);
+            foreach (var y in new[] { LowSill, HighSill }) Course(stone, gold, y, SillCourse, .125);
+            foreach (var y in new[] { LowHead, HighHead }) Course(stone, gold, y, HeadCourse, .2);
             return s.Parts;
         }
 
+        // Their outlines, and where on the wall they begin and end, a hair inside them.
         static readonly double[] SillCourse = { -.03, 0, .04, .015, .055, .06, .055, .1, .11, .15, .11, .21, .06, .25, -.03, .26 };
         static readonly double[] HeadCourse = { -.03, 0, .05, .02, .05, .07, .09, .11, .12, .17, .12, .23, .04, .27, -.03, .28 };
+        const double CourseFoot = .012, SillTop = .25, HeadTop = .27;
 
         // A moulding round the drum at y, with a gilt bead `bead` over its foot.
         static void Course(Part stone, Part gold, double y, double[] line, double bead)
@@ -58,11 +62,13 @@ namespace ChessFight.Network
         }
 
         // A wall that gets arches let into it: P a place on it, x metres along it from the bay's middle, y up and d out of its
-        // face; O its way out and T its way along there.
+        // face; O its way out and T its way along there. A round one is laid in flat pieces that meet every `Piece` metres from the
+        // bay's middle, the same on all it is made of, or one would look in between two of them.
         sealed class Wall
         {
             public Func<double, double, double, V3> P;
             public Func<double, V3> O, T;
+            public double Piece = .25;
         }
 
         static Wall DrumAt(double m)
@@ -71,33 +77,39 @@ namespace ChessFight.Network
             return new Wall { P = (x, y, d) => Polar(m + x * turn, DrumRadius + d, y), O = x => Out(m + x * turn), T = x => On(m + x * turn) };
         }
 
-        // One bay from y0 to y1: a panel, a blind arch from `sill` to `spring` and `r` over it, a roundel in the frieze.
-        static void Bay(Part stone, Part gold, Part dark, Wall w, double half, double y0, double y1, double sill, double spring, double r, bool crowned)
+        // One bay from y0 to y1: a panel up to the course at `low`, a blind arch from `sill` to `spring` and `r` over it, the course at
+        // `high` and a roundel in the frieze. `beside` is where a pilaster stands next to the arch, 0 if none does.
+        //
+        // The wall is laid in pieces between what stands on it. The hall's light is baked into corners (regalia/bake.py): with corners
+        // along every moulding their shade lies evenly on the wall; where long thin pieces ran on under them it was a comb.
+        static void Bay(Part stone, Part gold, Part dark, Wall w, double half, double y0, double low, double sill, double spring, double r, double high, double y1, bool crowned, double beside = 0)
         {
             const double deep = .24;
             int n = r > .8 ? 20 : crowned || y0 > 0 ? 14 : 12;
             Func<int, double> X = k => -r * Math.Cos(Math.PI * k / n), Y = k => spring + r * Math.Sin(Math.PI * k / n);
             var P = w.P;
-            // the wall round the arch's hole
-            Action<double, double, double, double> Face = (xa, xb, ya, yb) =>
-            {
-                int k = Math.Max(1, (int)Math.Ceiling((xb - xa) / .5));
-                for (int i = 0; i < k; i++)
+            double foot = y0 + (y0 < 0 ? .22 : .3), top = sill - .62, wide = half - .3;       // the panel's frame
+            Setting(stone, w, -half, half, y0, low + CourseFoot, -wide, wide, foot, top);
+            Face(stone, w, .07 - wide, wide - .07, foot + .07, top - .07);
+            double from = low + SillTop, to = high + CourseFoot, round = r + .14;             // the arch's moulding ends a hair further out
+            Face(stone, w, -round, round, from, sill);
+            foreach (var (a, b) in beside > 0 ? new[] { (round, beside), (beside, half) } : new[] { (round, half) })
+                foreach (var (c, d) in new[] { (from, sill), (sill, spring), (spring, to) })
                 {
-                    double a = xa + (xb - xa) * i / k, b = xa + (xb - xa) * (i + 1) / k;
-                    Curved(stone, P(a, ya, 0), P(b, ya, 0), P(b, yb, 0), P(a, yb, 0), w.O(a), w.O(b));
+                    Face(stone, w, -b, -a, c, d);
+                    Face(stone, w, a, b, c, d);
                 }
-            };
-            Face(-half, -r, y0, y1);
-            Face(r, half, y0, y1);
-            Face(-r, r, y0, sill);
             for (int k = 0; k < n; k++)
-                Curved(stone, P(X(k), Y(k), 0), P(X(k + 1), Y(k + 1), 0), P(X(k + 1), y1, 0), P(X(k), y1, 0), w.O(X(k)), w.O(X(k + 1)));
+            {
+                double s = round / r, a = X(k) * s, b = X(k + 1) * s;
+                Curved(stone, P(a, spring + (Y(k) - spring) * s, 0), P(b, spring + (Y(k + 1) - spring) * s, 0), P(b, to, 0), P(a, to, 0), w.O(a), w.O(b));
+            }
+            Face(stone, w, -half, half, high + HeadTop, y1);
             // its field, and the reveal round it
             for (int k = 0; k < n; k++)
                 Curved(dark, P(X(k), sill, -deep), P(X(k + 1), sill, -deep), P(X(k + 1), Y(k + 1), -deep), P(X(k), Y(k), -deep), w.O(X(k)), w.O(X(k + 1)));
             for (int e = -1; e <= 1; e += 2) stone.Quad(P(e * r, sill, 0), P(e * r, sill, -deep), P(e * r, spring, -deep), P(e * r, spring, 0), w.T(0) * -e);
-            stone.Quad(P(-r, sill, 0), P(r, sill, 0), P(r, sill, -deep), P(-r, sill, -deep), Up);
+            Raised(stone, w, -r - .165, r + .165, sill - .06, sill, -deep - .02, .085);        // a sill, which the arch's moulding stands on
             var vault = new V3[n + 1, 2];
             for (int k = 0; k <= n; k++) { vault[k, 0] = P(X(k), Y(k), 0); vault[k, 1] = P(X(k), Y(k), -deep); }
             var centre = P(0, spring, 0);
@@ -114,15 +126,14 @@ namespace ChessFight.Network
             }
             ring.Add(new Frame(P(r, sill, 0), w.O(r), w.T(r)));
             line.Add(new Frame(P(r - .1, sill + .1, -deep), w.O(r), w.T(r) * -1));
-            HallMason.Sweep(stone, ring, new[] { -.02, 0, .045, 0, .055, .035, .055, .1, .03, .135, -.01, .15 });
-            HallMason.Sweep(gold, ring, new[] { .045, .008, .075, .012, .075, .042, .05, .048 }, false, 60);
+            HallMason.Sweep(stone, ring, new[] { -.02, 0, .045, 0, .055, .035, .055, .1, .03, .135, -.01, .15 }, false, 38, true);
+            HallMason.Sweep(gold, ring, new[] { .045, .008, .075, .012, .075, .042, .05, .048 }, false, 60, true);
             HallMason.Sweep(gold, line, new[] { 0, 0, .022, .004, .022, .04, 0, .044 }, false, 60);
-            Raised(gold, w, -r + .1, r - .1, sill + .1, sill + .144, -deep, -deep + .022);
+            Raised(gold, w, -r + .1, r - .1, sill + .1, sill + .144, -deep - Rooted, -deep + .022);
             Keystone(stone, gold, P(0, spring + r, 0), w.O(0), w.T(0), .1, .15, .33);
             // the panel under it
-            double low = y0 + (y0 < 0 ? .22 : .3), high = sill - .62, wide = half - .3;
-            Framed(stone, w, -wide, wide, low, high, .07, .05);
-            Framed(gold, w, -wide + .1, wide - .1, low + .1, high - .1, .028, .025);
+            Framed(stone, w, -wide, wide, foot, top, .07, .05);
+            Framed(gold, w, -wide + .1, wide - .1, foot + .1, top - .1, .028, .025);
             // and the frieze over it
             double mid = (spring + r + .75 + y1) * .5 + .02;
             V3 o = w.O(0), u = w.T(0);
@@ -148,6 +159,27 @@ namespace ChessFight.Network
             p.Tri(i, k, l);
         }
 
+        // A piece of the wall's face, a hair over the next one's edge all round.
+        static void Face(Part p, Wall w, double x0, double x1, double y0, double y1)
+        {
+            const double over = .002;
+            x0 -= over; x1 += over; y0 -= over; y1 += over;
+            for (double a = x0, b; a < x1; a = b)
+            {
+                b = (Math.Floor(a / w.Piece + 1e-6) + 1) * w.Piece;
+                if (b > x1 - .01) b = x1;
+                Curved(p, w.P(a, y0, 0), w.P(b, y0, 0), w.P(b, y1, 0), w.P(a, y1, 0), w.O(a), w.O(b));
+            }
+        }
+
+        // The same without a..b by c..d, where something stands on it or in it.
+        static void Setting(Part p, Wall w, double x0, double x1, double y0, double y1, double a, double b, double c, double d)
+        {
+            double[] x = { x0, a, b, x1 }, y = { y0, c, d, y1 };
+            for (int i = 0; i < 9; i++)
+                if (i != 4) Face(p, w, x[i % 3], x[i % 3 + 1], y[i / 3], y[i / 3 + 1]);
+        }
+
         // A slab on the wall's face, x0..x1 along it and y0..y1 up, from d0 out to d1.
         static void Raised(Part p, Wall w, double x0, double x1, double y0, double y1, double d0, double d1)
         {
@@ -164,13 +196,15 @@ namespace ChessFight.Network
             p.Quad(w.P(x1, y0, d0), w.P(x1, y1, d0), w.P(x1, y1, d1), w.P(x1, y0, d1), w.T(x1));
         }
 
-        // A flat frame on it, `broad` broad.
+        // A flat frame on it, `broad` broad, its sides a little way into the wall.
+        const double Rooted = .02;
+
         static void Framed(Part p, Wall w, double x0, double x1, double y0, double y1, double broad, double d)
         {
-            Raised(p, w, x0, x1, y0, y0 + broad, 0, d);
-            Raised(p, w, x0, x1, y1 - broad, y1, 0, d);
-            Raised(p, w, x0, x0 + broad, y0 + broad, y1 - broad, 0, d);
-            Raised(p, w, x1 - broad, x1, y0 + broad, y1 - broad, 0, d);
+            Raised(p, w, x0, x1, y0, y0 + broad, -Rooted, d);
+            Raised(p, w, x0, x1, y1 - broad, y1, -Rooted, d);
+            Raised(p, w, x0, x0 + broad, y0 + broad, y1 - broad, -Rooted, d);
+            Raised(p, w, x1 - broad, x1, y0 + broad, y1 - broad, -Rooted, d);
         }
 
         // ------------------------------------------------------------------ the still picture

@@ -89,17 +89,19 @@ namespace ChessFight.Network
 
         // A moulded cornice along every open edge of the way, 12 cm under it (the hall's floor mouldings' measure) and up to
         // 17 cm out: a gilt bead, on the two stairs a frieze with roundels like the royal balcony's. Over a gap it stands out
-        // half as far: the gap must look as wide as it is.
+        // half as far: the gap must look as wide as it is. Its top and its foot run on under the floor: JY's floors (R1197) are laid
+        // of straight pieces, whose edges lie up to 16 cm further in than the walked one, and there one looked into it from above.
         //
         // No railing on it, nor on the landing, the dais and the balcony's front, not even one without a collider (R1191 had
         // velvet ropes there; the user, 12-27: "유리 다리까지 올라가는 길에 난간이 생긴거는 반대야 난간이 없어야 서로 밀고 다이빙하는
         // 상황이 연출 돼"). What makes the floors part of the hall is under their edges.
         public const double EndOut = .5;
+        const double InUnder = .22;
 
         static readonly double[] Slim =
-            { -.05, -.63, .015, -.63, .035, -.6, .035, -.55, .055, -.52, .06, -.47, .09, -.4, .135, -.34, .15, -.31, .15, -.25, .17, -.23, .17, -.17, .13, -.14, -.05, -.12 };
+            { -InUnder, -.52, -InUnder, -.63, .015, -.63, .035, -.6, .035, -.55, .055, -.52, .06, -.47, .09, -.4, .135, -.34, .15, -.31, .15, -.25, .17, -.23, .17, -.17, .13, -.14, -InUnder, -.11 };
         static readonly double[] Deep =
-            { -.05, -1.23, .03, -1.23, .07, -1.19, .07, -1.1, .045, -1.06, .02, -1.05, .02, -.56, .04, -.54, .055, -.5, .06, -.46, .09, -.4, .135, -.34, .15, -.31, .15, -.25, .17, -.23, .17, -.17, .13, -.14, -.05, -.12 };
+            { -InUnder, -1.12, -InUnder, -1.23, .03, -1.23, .07, -1.19, .07, -1.1, .045, -1.06, .02, -1.05, .02, -.56, .04, -.54, .055, -.5, .06, -.46, .09, -.4, .135, -.34, .15, -.31, .15, -.25, .17, -.23, .17, -.17, .13, -.14, -InUnder, -.11 };
 
         static readonly double[] CorniceBead = { .15, -.315, .168, -.3, .175, -.28, .168, -.26, .15, -.245 };
 
@@ -278,8 +280,8 @@ namespace ChessFight.Network
                 V3 d = t * (way * deep * .5), n0 = t * way;
                 for (int i = 0; i < n; i++)
                     stone.Quad(Polar(phi, R(i), H(i)) + d, Polar(phi, R(i + 1), H(i + 1)) + d, Polar(phi, R(i + 1), top) + d, Polar(phi, R(i), top) + d, n0);
-                stone.Quad(Polar(phi, r0 - .3, foot) + d, Polar(phi, r0, foot) + d, Polar(phi, r0, top) + d, Polar(phi, r0 - .3, top) + d, n0);
-                stone.Quad(Polar(phi, r1 + .3, foot) + d, Polar(phi, r1, foot) + d, Polar(phi, r1, top) + d, Polar(phi, r1 + .3, top) + d, n0);
+                foreach (var (inner, outer) in new[] { (r0, r0 - .3), (r1, r1 + .3) })
+                    stone.Quad(Polar(phi, outer, foot) + d, Polar(phi, inner, foot) + d, Polar(phi, inner, top) + d, Polar(phi, outer, top) + d, n0);
                 if (!gilded) continue;
                 var ring = new List<Frame>();
                 for (int i = 0; i <= n; i++)
@@ -289,6 +291,13 @@ namespace ChessFight.Network
                     ring.Add(new Frame(Polar(phi, R(i), H(i)) + d, n0, away));
                 }
                 HallMason.Sweep(gold, ring, new[] { 0.0, 0, .05, 0, .05, .09, 0, .09 });
+            }
+            // its two shoulders over the columns: from below and from the end
+            foreach (var (inner, outer) in new[] { (r0, r0 - .3), (r1, r1 + .3) })
+            {
+                V3 h = t * (deep * .5), a = Polar(phi, inner, foot), b = Polar(phi, outer, foot), c = Polar(phi, outer, top);
+                stone.Quad(a - h, a + h, b + h, b - h, Down);
+                stone.Quad(b - h, b + h, c + h, c - h, b - a);
             }
             var under = new V3[n + 1, 2];
             for (int i = 0; i <= n; i++) { under[i, 0] = Polar(phi, R(i), H(i)) - t * (deep * .5); under[i, 1] = Polar(phi, R(i), H(i)) + t * (deep * .5); }
@@ -497,6 +506,7 @@ namespace ChessFight.Network
                 Leaf(gold, neck + Up * (r * .06) + o * (r * .9), o, t, high, wide, r * .42);
             }
             HallMason.Pier(stone, neck + Up * (cap * .83), x, Up, z, r * 1.12, r * 1.12, new[] { 0.0, 0, .06, cap * .05, .06, cap * .1, .1, cap * .12, .1, cap * .17 });
+            HallMason.Slab4(stone, neck + Up * (cap * .83), x * (r * 1.12), z * (r * 1.12), Down);   // its corners stand out over the round bell
         }
 
         // ------------------------------------------------------------------ the floating stones' columns
@@ -619,7 +629,7 @@ namespace ChessFight.Network
                     if (V3.Dot(n, new V3(c.X - axis.X, -2.2, c.Z - axis.Z)) < 0) n = n * -1;
                     way.Add(new Frame(c, n, V3.Cross(e.Unit, n)));
                 }
-                HallMason.Sweep(i % 2 == 0 ? gold : stone, way, new[] { -.02, -.05, .05, -.035, .05, .035, -.02, .05 });
+                HallMason.Sweep(i % 2 == 0 ? gold : stone, way, new[] { -.02, -.05, .05, -.035, .05, .035, -.02, .05 }, false, 38, true);
             }
             foreach (double g in new[] { 38.0, 66 })
             {
@@ -725,7 +735,7 @@ namespace ChessFight.Network
                 stone.Quad(a - t * .1, a + t * .1, b + t * .1, b - t * .1, o * -1);
             }
             // a console under the foot, and a gilt pendant
-            HallMason.Pier(stone, foot + o * .12 - Up * 1.35, t, Up, o, .1, .02, new[] { -.04, 0, .06, .14, .08, .3, .16, .52, .18, .62, .18, .74 });
+            HallMason.Pier(stone, foot + o * .12 - Up * 1.35, t, Up, o, .1, .02, new[] { -.02, 0, .06, .14, .08, .3, .16, .52, .18, .62, .18, .74 });
             HallMason.Ball(gold, foot + o * .16 - Up * 1.4, .09, 8, 5);
         }
 
@@ -743,6 +753,9 @@ namespace ChessFight.Network
             Action<double, double, double, double, V3> Rim = (a, c, b, e, m) =>
                 gold.Quad(f[a, c], f[b, e], f[b, e] + n * d, f[a, c] + n * d, m);
             Rim(x0, y0, x1, y0, Down); Rim(x0, y1, x1, y1, Up); Rim(x0, y0, x0, y1, f.U * -1); Rim(x1, y0, x1, y1, f.U);
+            x0 += w; x1 -= w; y0 += w; y1 -= w;
+            if (x1 - x0 < .01 || y1 - y0 < .01) return;   // two bars side by side
+            Rim(x0, y0, x1, y0, Up); Rim(x0, y1, x1, y1, Down); Rim(x0, y0, x0, y1, f.U); Rim(x1, y0, x1, y1, f.U * -1);
         }
 
         // The grand stair's crown lantern: a gilt cup, a glowing globe in a cage of gilt bands, a crown.

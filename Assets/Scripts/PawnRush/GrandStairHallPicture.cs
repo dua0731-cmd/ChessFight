@@ -334,8 +334,8 @@ namespace ChessFight.PawnRush
                     if (still != null && StairHallRegalia.ShadesPicture(r.name)) Shade(still, r);
                 }
             }
-            foreach (var column in root.GetComponentsInChildren<Transform>(true))
-                if (column.name == Course01v4Builder.StoneColumnName) foreach (var r in column.GetComponentsInChildren<Renderer>(true)) r.forceRenderingOff = on && !with;
+            foreach (var part in root.GetComponentsInChildren<Transform>(true))              // the floating stones' columns, the glass stones' empty frames
+                if (part.name == Course01v4Builder.StoneColumnName || part.name == GuessBridge.EmptyFrame) foreach (var r in part.GetComponentsInChildren<Renderer>(true)) r.forceRenderingOff = on && !with;
         }
 
         // Nothing in the picture throws a shadow, and the reception's fall on the hall's floors and on whoever runs there: copies of the game's
