@@ -39,6 +39,12 @@ namespace ChessFight.PawnRush
                  + "descent eases in and lands at 1.5 times its mean speed")]
         [SerializeField] bool lowered;
         [SerializeField] int seed = 626;
+        [Tooltip("R1175: hangs from another CargoSlam's gantry on the same line: no posts, beams or rail of its own")]
+        [SerializeField] bool sharesGantry;
+        [Tooltip("R1175: it comes down in a gateway it fills: whoever is under it is thrown back out the way they came, not into the walls")]
+        [SerializeField] bool inGateway;
+        [Tooltip("Seconds its trip runs ahead of the clock")]
+        [SerializeField] float ahead;
         [Header("Timing (s)")]
         [SerializeField] float carrySeconds = 1.8f;
         [SerializeField] float holdSeconds = 1.6f;
@@ -85,6 +91,8 @@ namespace ChessFight.PawnRush
         public float ShockKnockdown => shockKnockdown;
         public float GroundTolerance => groundTolerance;
         public bool Lowered => lowered;
+        public bool SharesGantry => sharesGantry;
+        public bool InGateway => inGateway;
         public float CrushPush => crushPush;
         public Transform Course => course;
         public SlamChest Chest => chest;
@@ -124,10 +132,29 @@ namespace ChessFight.PawnRush
         // R661: the chest is lowered on its chains and set down with a thud instead of dropped (before it is switched on).
         public void LowerOnChains() => lowered = true;
 
+        // R1175 (before Configure): one of a row of chests stamping in gateways, each `ahead` s of the clock; all but one hang
+        // from that one's gantry.
+        public void Gateway(double ahead, bool sharesGantry)
+        {
+            inGateway = true;
+            this.ahead = (float)ahead;
+            this.sharesGantry = sharesGantry;
+        }
+
         void Build()
         {
             if (built) return;
             built = true;
+            if (!sharesGantry) Gantry();
+            var go = new GameObject("Giant chest");
+            go.transform.SetParent(transform, false);
+            chest = go.AddComponent<SlamChest>();
+            chest.SetPhase(ahead);
+            chest.Configure(this);
+        }
+
+        void Gantry()
+        {
             float top = beamHeight + .9f;
             foreach (float side in new[] { -1f, 1f })
             {
@@ -152,11 +179,6 @@ namespace ChessFight.PawnRush
                 YardKit.Box(transform, "Beam band", new Vector3(0f, beamHeight + .4f, z + Mathf.Sign(z) * .36f), new Vector3(halfSpan * 2f + 1.2f, .12f, .02f), YardKit.Gold, Solid.None);
             }
             YardKit.Box(transform, "Rail", new Vector3(0f, beamHeight - .05f, 0f), new Vector3(halfSpan * 2f - 1f, .1f, 1.9f), YardKit.Iron, Solid.None);
-
-            var go = new GameObject("Giant chest");
-            go.transform.SetParent(transform, false);
-            chest = go.AddComponent<SlamChest>();
-            chest.Configure(this);
         }
 
         // Where trip `trip` brings the chest down: its place's index, the same on every PC.

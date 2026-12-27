@@ -104,6 +104,15 @@ namespace ChessFight.PawnRush
             impact.cooldown = .5f;
             impact.course = slam.Course;
             impact.forwardShare = .6f;
+            if (slam.InGateway)
+            {
+                // R1175: out the way they came (south), never into the gateway's walls.
+                var back = new GameObject("Giant chest lane (south)").transform;
+                back.SetParent(transform, false);
+                back.localRotation = Quaternion.LookRotation(Vector3.back, Vector3.up);
+                impact.lane = back;
+                impact.alongShare = 1f;
+            }
 
             // Pictures beside the chest (they must not move with it): the trolley, four chains, the circle, the wave.
             var c = slam.transform;
@@ -446,6 +455,7 @@ namespace ChessFight.PawnRush
                 {
                     thud.volume = 1f;   // R654: the effects volume is the gate's (SectionSoundGate)
                     thud.PlayOneShot(thud.clip, 1f);
+                    SoundTap.Say(thud.clip, thud.transform.position, 1f);
                 }
             }
             Chains(trip, into);   // 2026-11-17 (SlamChest.Sound.cs)

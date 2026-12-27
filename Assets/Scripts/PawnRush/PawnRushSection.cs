@@ -87,6 +87,10 @@ namespace ChessFight.PawnRush
         // the section starts).
         public double StartClock => startClock;
         public SectionBeat[] Beats => beats;
+        // R1123 12-27: a box of its own for the section's sounds (this section's frame), beside its beats: the jewel workshop's
+        // beats are its floors, and the lights cross the air between them - a rider's camera out there heard nothing of the
+        // workshop (SectionSoundGate). Null: the beats alone, as ever. Set by the section's own sounds as they start.
+        public Bounds? HeardIn { get; set; }
 
         public Pose EntryLocal => new Pose(entry, Quaternion.identity);
         public Pose ExitLocal => new Pose(exit, Quaternion.Euler(0f, exitYaw, 0f));
@@ -128,6 +132,8 @@ namespace ChessFight.PawnRush
             Apply();
             // R529: the section's sounds are heard only inside it (SectionSoundGate).
             SectionSoundGate.GateAll(transform);
+            // 2026-12-22: the way's chevrons, on the maps with baked lines for them.
+            WayDecalRoute.Lay(this);
         }
 
         void OnEnable() => SectionSoundGate.Register(this);

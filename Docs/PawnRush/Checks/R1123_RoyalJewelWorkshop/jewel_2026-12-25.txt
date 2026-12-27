@@ -1,0 +1,391 @@
+R1123 royal jewel workshop checks (2026-12-25 20:30). Edit mode, not a play test: no pawn runs it.
+
+== The section checks (SectionValidator)
+      구간 왕실 세공실 (Mid_2-8_RoyalJewelWorkshop)
+      장애물 덮음 검사 0곳
+      백팀 길 304.3 m, 가장 넓은 틈 0.00 m
+      뜻한 틈 6곳(점프대·다이빙 등, 1.5 m 검사에서 뺌)
+      체크포인트 12개, 부활 자리 72곳
+      오를 수 없는 면 170개
+      입구 (0.0, 0.0, 0.0) → 출구 (-4.0, 20.0, 137.0)
+PASS  E1 section checks: 0 errors
+PASS  E1 entry and exit: (0, 0, 0) -> (-4, 20, 137)
+
+== What is there
+PASS  E2 swinging sieves: 5 (expected 5)
+PASS  E2 raw-stone claws (the west row): 3 (expected 3)
+PASS  E2 the jewels' lights: 3 (expected 3)
+PASS  E2 the light rides: 1 (expected 1)
+PASS  E2 stone-saw carts: 3 (expected 3)
+PASS  E2 grindstones: 10 (expected 10)
+PASS  E2 the prisms' frames: 1 (expected 1)
+PASS  E2 polishing arms (one over light 2, two over light 3): 3 (expected 3)
+PASS  E2 movers on the clock (sieves, carts): 8 (expected 8)
+PASS  E2 checkpoints: 12 (expected 12)
+PASS  E2 progress path: 1 (expected 1)
+PASS  E2 gaps meant (3 lights, 2 prism branches ridden; the sieve line jumped): 6 (expected 6)
+PASS  E2 floors that end a run (the vats, the two troughs, the two dust pits' dead zones, deep): 6 (expected 6)
+
+== Floors (a ray straight down)
+PASS  E3 the entry: JW yard (the entry's pocket and the east) at y 0
+PASS  E3 the entry's pocket: JW yard (the entry's pocket and the east) at y 0
+PASS  E3 the apron by the entry: JW entry apron at y 0
+PASS  E3 sieve 1-1: JW sieve bed at y 0
+PASS  E3 pit 1 beside the sieves: deep ground under a dead zone: JW dust pit 1 (ground) at y -6.7; JW dust pit 1 (dead zone) y -12.4 .. -4.5, delay 0 s
+PASS  E3 pit 1 under sieve 1-1: deep ground under a dead zone: JW dust pit 1 (ground) at y -8.14; JW dust pit 1 (dead zone) y -12.4 .. -4.5, delay 0 s
+PASS  E3 pit 1 by the corner: deep ground under a dead zone: JW dust pit 1 (ground) at y -7.3; JW dust pit 1 (dead zone) y -12.4 .. -4.5, delay 0 s
+PASS  E3 the claws' causeway: JW yard (the heaps and the north way) at y 0
+PASS  E3 pit 2 west of the causeway: deep ground under a dead zone: JW dust pit 2 (ground) at y -7.2; JW dust pit 2 (dead zone) y -12.4 .. -4.5, delay 0 s
+PASS  E3 pit 2 where its ramp was: deep ground under a dead zone: JW dust pit 2 (ground) at y -6.97; JW dust pit 2 (dead zone) y -12.4 .. -4.5, delay 0 s
+PASS  E3 where claw 1 lets go: pit 2: deep ground under a dead zone: JW dust pit 2 (ground) at y -7.76; JW dust pit 2 (dead zone) y -12.4 .. -4.5, delay 0 s
+PASS  E3 where claw 2 lets go: pit 2: deep ground under a dead zone: JW dust pit 2 (ground) at y -7.58; JW dust pit 2 (dead zone) y -12.4 .. -4.5, delay 0 s
+PASS  E3 where claw 3 lets go: pit 2: deep ground under a dead zone: JW dust pit 2 (ground) at y -8.36; JW dust pit 2 (dead zone) y -12.4 .. -4.5, delay 0 s
+PASS  E3 the south-west corner between the lines: JW yard (the south-west corner) at y 0
+PASS  E3 line 2's far lip: JW yard (line 2's far lip) at y 0
+PASS  E3 the vat beyond the yard's parapet: JW vat floor at y -3
+PASS  E3 the cutting loft at light 1's landing: JW cutting loft (strip) at y 4.4
+PASS  E3 the cutting loft's wing at the second jewel: JW cutting loft (wing) at y 4.4
+PASS  E3 the grinding apron at light 2's landing: JW grinding loft (south apron) at y 8.8
+PASS  E3 grindstone 2's top: JW grindstone (stone) at y 9
+PASS  E3 the step between stones 1 and 2: JW grindstone step (row 1) at y 8.95
+PASS  E3 trough 1 (in the water): JW grinding trough 1 (floor) at y 7.3
+PASS  E3 trough 2 (in the water): JW grinding trough 2 (floor) at y 7.3
+PASS  E3 trough 1, west of its stones: taken as one goes under: the water's face 8.4, its bed 7.3; JW trough 1's dead zone y 7 .. 8.1, delay 0 s
+PASS  E3 trough 1, east of its stones: taken as one goes under: the water's face 8.4, its bed 7.3; JW trough 1's dead zone y 7 .. 8.1, delay 0 s
+PASS  E3 trough 2, south of its stones: taken as one goes under: the water's face 8.4, its bed 7.3; JW trough 2's dead zone y 7 .. 8.1, delay 0 s
+PASS  E3 trough 2, north of its stones: taken as one goes under: the water's face 8.4, its bed 7.3; JW trough 2's dead zone y 7 .. 8.1, delay 0 s
+PASS  E3 the vat by the yard: taken as one goes under: the water's face -1.5, its bed -3; JW polishing vats' dead zone y -3.5 .. -1.8, delay 0 s
+PASS  E3 the vat under the lofts: taken as one goes under: the water's face -1.5, its bed -3; JW polishing vats' dead zone y -3.5 .. -1.8, delay 0 s
+PASS  E3 the vat by the north wall: taken as one goes under: the water's face -1.5, its bed -3; JW polishing vats' dead zone y -3.5 .. -1.8, delay 0 s
+PASS  E3 the grinding corner: JW grinding loft (corner) at y 8.8
+PASS  E3 the third jewel's floor: JW grinding loft (wing's west end) at y 8.8
+PASS  E3 the polishing loft at light 3's landing: JW polishing loft (strip) at y 13.2
+PASS  E3 the polishing wing (its stub under prism 1's west ring): JW polishing loft (wing) at y 13.2
+PASS  E3 between prism 1's crystal and its rings: JW polishing loft (strip) at y 13.2
+PASS  E3 nothing west of the wing's stub (the vat): JW vat floor at y -3
+PASS  E3 the north shelf: JW north shelf at y 17.6
+PASS  E3 prism 2's rings stand on the shelf: JW north shelf at y 17.6
+PASS  E3 nothing between the shelf's frames: JW vat floor at y -3
+PASS  E3 the crown stand: JW crown stand at y 20
+PASS  E3 the exit's landing: JW crown stand (exit landing) at y 20
+
+== Faces (held or not, by the climb's own rule)
+PASS  E4 pit 1's north wall: JW yard (the heaps and the north way) at (-12, -1, 10), normal y 0 - not held
+PASS  E4 pit 1's south wall: JW south wall (west of the entry) at (-15, -1, 0), normal y 0 - not held
+PASS  E4 a sieve's side: JW sieve bed at (-5.65, -0.15, 7.5), normal y 0 - not held
+PASS  E4 the raw-stone heap north of the entry: JW raw-stone heap 1 at (2, 1, 10), normal y 0 - not held
+PASS  E4 the heap east of the entry: JW raw-stone heap 2 at (6, 1, 5), normal y 0 - not held
+PASS  E4 heap 1 beside the claws' causeway: JW raw-stone heap 1 at (-23, 1, 20), normal y 0 - not held
+PASS  E4 pit 2's east wall (the causeway's side): JW yard (the heaps and the north way) at (-25, -1, 20), normal y 0 - not held
+PASS  E4 the yard's parapet: JW yard parapet at (5, 0.8, 33.75), normal y 0 - not held
+PASS  E4 the cutting loft's lip: JW cutting loft (strip) at (23, 4.1, 50), normal y 0 - not held
+PASS  E4 a cart's post: JW cart post at (27.99, 5.4, 47.65), normal y 0 - not held
+PASS  E4 a grindstone's side: JW grindstone (stone) at (26.9, 8.3, 83.7), normal y 0 - not held
+PASS  E4 trough 1's west wall: JW trough 1 west wall (railed) at (23.25, 8, 90), normal y 0 - not held
+PASS  E4 trough 2's north railing (its lower bar): JW trough 2 north rail bar at (12, 9.26, 100.75), normal y 0 - not held
+PASS  E4 trough 1's south wall (its ladder gone, 12-25): JW trough 1 south wall at (24.8, 7.8, 78.25), normal y 0 - not held
+PASS  E4 trough 2's east wall (its ladder gone, 12-25): JW trough 2 east wall at (22.75, 7.8, 99.8), normal y 0 - not held
+PASS  E4 prism 1's crystal stand: JW prism stand at (26.5, 13.6, 111.9), normal y 0 - not held
+PASS  E4 prism 2's crystal stand: JW prism stand at (23.6, 18, 131), normal y 0 - not held
+PASS  E4 a catching frame's wall: JW catching frame wall at (22.5, 18.3, 125), normal y 0 - not held
+PASS  E4 the crown stand's column: JW crown stand's column at (0, 10, 125), normal y 0 - not held
+PASS  E4 the north shelf's lip: JW north shelf at (24.5, 17.3, 125), normal y 0 - not held
+
+== Falls: is there anywhere one cannot come back from
+PASS  E11 nowhere in the hall holds one who fell there: 40180 spots looked at (36 colliders of the carts left out), 28294 of them in a dead zone, 0 columns with nothing under them
+PASS  E11 every checkpoint is met on the path, in order: 0 after 0.1 m · 1 after 30.21 m · 2 after 31.57 m · 3 after 26.09 m · 4 after 9.5 m · 5 after 14.9 m · 6 after 18.9 m · 7 after 21 m · 8 after 24 m · 9 after 2.4 m · 10 after 11.31 m · 11 after 8.99 m
+PASS  E11 no more than 32 m is walked between two checkpoints: 31.57 m the most, 210.63 m walked in all
+
+== The clocks
+PASS  E5 line 1's gaps open and close between 0.7 and 2.5 m (lip, gaps, lip): 0.7-1.6 · 0.7-2.5 · 0.7-2.5 · 0.7-2.5 · 0.7-2.5 · 0.7-1.6 m
+PASS  E5 claw 1 minds its own stretch, reaches the causeway's whole width, lets go west of it: jaws over z 13.2 - 18.8, x -25.7 - -22.9; let go at x -28.5
+PASS  E5 claw 2 minds its own stretch, reaches the causeway's whole width, lets go west of it: jaws over z 18.7 - 24.3, x -25.7 - -22.9; let go at x -28.5
+PASS  E5 claw 3 minds its own stretch, reaches the causeway's whole width, lets go west of it: jaws over z 24.2 - 29.8, x -25.7 - -22.9; let go at x -28.5
+      from the moment it stops over somebody to its jaws: 1.05 s, 1.1 m to get clear
+PASS  E5 a cart loads at the strip's west lip and stops at the saw: west face 23 at the lip 23, east face 32 at the wall
+PASS  E5 two grindstones (3 and 8) run with the pawn, the rest against: with: 3, 8
+
+== The lights
+PASS  E6 light 1's mouth (the stretch over its plate) is over the plate: 0.3 m from the plate's middle
+PASS  E6 light 1 puts one on a floor: JW cutting loft (strip) at y 4.4
+PASS  E6 light 1 stays put: on and ending in its frame all round (no device, the user 12-20): 40 s looked at
+PASS  E6 light 1's ridden way is clear (hips and feet): nothing in the way
+      E6 light 1 ridden: 22.28 m, 2.11 s at 12 m/s, 1.68 s sprinting all the way
+PASS  E6 light 1: pushed out of it half way (right), one falls into the vat: JW vat floor at y -3
+PASS  E6 light 1: pushed out of it half way (left), one falls into the vat: JW vat floor at y -3
+PASS  E6 light 1: pushed out 25 % along (right), one falls short of the level it leads to: JW raw-stone heap 3 at (17.5, 2.36, 32.53)
+PASS  E6 light 1: pushed out 25 % along (left), one falls short of the level it leads to: JW vat floor at (11.78, -3, 39.68)
+PASS  E6 light 1: pushed out 50 % along (right), one falls short of the level it leads to: JW raw-stone heap 3 at (23.29, 1.43, 34)
+PASS  E6 light 1: pushed out 50 % along (left), one falls short of the level it leads to: JW vat floor at (15.69, -3, 43.5)
+PASS  E6 light 1: pushed out 75 % along (right), one falls short of the level it leads to: JW vat floor at (29.37, -3, 35.11)
+PASS  E6 light 1: pushed out 75 % along (left), one falls short of the level it leads to: JW vat floor at (19.63, -3, 47.29)
+PASS  E6 light 2's mouth (the stretch over its plate) is over the plate: 0.3 m from the plate's middle
+PASS  E6 light 2 puts one on a floor: JW grinding loft (south apron) at y 8.8
+PASS  E6 light 2 stays put: on and ending in its frame all round (no device, the user 12-20): 40 s looked at
+PASS  E6 light 2's ridden way is clear (hips and feet): nothing in the way
+      E6 light 2 ridden: 36.18 m, 3.27 s at 12 m/s, 2.46 s sprinting all the way
+PASS  E6 light 2: pushed out of it half way (right), one falls into the vat: JW vat floor at y -3
+PASS  E6 light 2: pushed out of it half way (left), one falls into the vat: JW vat floor at y -3
+PASS  E6 light 2: pushed out 25 % along (right), one falls short of the level it leads to: JW vat floor at (18.36, -3, 71.87)
+PASS  E6 light 2: pushed out 25 % along (left), one falls short of the level it leads to: JW vat floor at (0.33, -3, 67.36)
+PASS  E6 light 2: pushed out 50 % along (right), one falls short of the level it leads to: JW vat floor at (11.07, -3, 65.08)
+PASS  E6 light 2: pushed out 50 % along (left), one falls short of the level it leads to: JW vat floor at (11.07, -3, 84.92)
+PASS  E6 light 2: pushed out 75 % along (right), one falls short of the level it leads to: JW vat floor at (20.1, -3, 65.23)
+PASS  E6 light 2: pushed out 75 % along (left), one falls short of the level it leads to: JW vat floor at (20.1, -3, 84.77)
+PASS  E6 light 3's mouth (the stretch over its plate) is over the plate: 0.3 m from the plate's middle
+PASS  E6 light 3 puts one on a floor: JW polishing loft (strip) at y 13.2
+PASS  E6 light 3 stays put: on and ending in its frame all round (no device, the user 12-20): 40 s looked at
+PASS  E6 light 3's ridden way is clear (hips and feet): nothing in the way
+      E6 light 3 ridden: 39.43 m, 3.54 s at 12 m/s, 2.64 s sprinting all the way
+PASS  E6 light 3: pushed out of it half way (right), one falls into the vat: JW vat floor at y -3
+PASS  E6 light 3: pushed out of it half way (left), one falls into the vat: JW vat floor at y -3
+PASS  E6 light 3: pushed out 25 % along (right), one falls short of the level it leads to: JW vat floor at (13.77, -3, 100.91)
+PASS  E6 light 3: pushed out 25 % along (left), one falls short of the level it leads to: JW vat floor at (-5.93, -3, 109.12)
+PASS  E6 light 3: pushed out 50 % along (right), one falls short of the level it leads to: JW vat floor at (7.33, -3, 98.19)
+PASS  E6 light 3: pushed out 50 % along (left), one falls short of the level it leads to: JW vat floor at (12.58, -3, 119.9)
+PASS  E6 light 3: pushed out 75 % along (right), one falls short of the level it leads to: JW grinding trough 2 (floor) at (17.71, 7.3, 99.23)
+PASS  E6 light 3: pushed out 75 % along (left), one falls short of the level it leads to: JW vat floor at (22.12, -3, 117.45)
+
+== The polishing arms
+PASS  E9 arm 1 (light 2)'s pad hangs in the light's middle as it swings through: (0, 0, 0)
+PASS  E9 arm 1 (light 2)'s pad swings 1.75 m to the light's right (past its edge, 1.4 m): 1.75 m across, 0.48 m up
+PASS  E9 arm 1 (light 2) knocks out the rider its pad meets, not one 1.2 m aside, not one in the middle while it is at its end, not one before it: as meant
+PASS  E9 arm 1 (light 2) is pictures only (nothing solid): 0 colliders
+      arm 1 (light 2): 21.85 m along its light (35 % of the second leg), 13.86 m over the vat; the middle is clear 69.5 % of a swing
+PASS  E9 arm 1 (light 2) knocks one right into the vat (thrown: where it lands): JW vat floor at (14.83, -3, 69.61)
+PASS  E9 arm 1 (light 2) knocks one left into the vat (thrown: where it lands): JW vat floor at (14.83, -3, 80.39)
+PASS  E9 arm 2 (light 3)'s pad hangs in the light's middle as it swings through: (0, 0, 0)
+PASS  E9 arm 2 (light 3)'s pad swings 1.75 m to the light's right (past its edge, 1.4 m): 1.75 m across, 0.48 m up
+PASS  E9 arm 2 (light 3) knocks out the rider its pad meets, not one 1.2 m aside, not one in the middle while it is at its end, not one before it: as meant
+PASS  E9 arm 2 (light 3) is pictures only (nothing solid): 0 colliders
+      arm 2 (light 3): 23.39 m along its light (35 % of the second leg), 18.33 m over the vat; the middle is clear 69.5 % of a swing
+PASS  E9 arm 2 (light 3) knocks one right into the vat (thrown: where it lands): JW vat floor at (12.08, -3, 102.21)
+PASS  E9 arm 2 (light 3) knocks one left into the vat (thrown: where it lands): JW vat floor at (14.97, -3, 114.15)
+PASS  E9 arm 3 (light 3)'s pad hangs in the light's middle as it swings through: (0, 0, 0)
+PASS  E9 arm 3 (light 3)'s pad swings 1.75 m to the light's right (past its edge, 1.4 m): 1.75 m across, 0.48 m up
+PASS  E9 arm 3 (light 3) knocks out the rider its pad meets, not one 1.2 m aside, not one in the middle while it is at its end, not one before it: as meant
+PASS  E9 arm 3 (light 3) is pictures only (nothing solid): 0 colliders
+      arm 3 (light 3): 30.04 m along its light (65 % of the second leg), 17.97 m over the vat; the middle is clear 69.5 % of a swing
+PASS  E9 arm 3 (light 3) knocks one right into the vat (thrown: where it lands): JW vat floor at (18.54, -3, 100.7)
+PASS  E9 arm 3 (light 3) knocks one left into the vat (thrown: where it lands): JW vat floor at (21.41, -3, 112.54)
+
+== The prisms
+PASS  E7 the right frame of each prism comes from the seed, each of the three in 40 seeds: 3 and 3 of 3
+PASS  E7 prism 1 branch 1's frame floor: JW catching frame floor at y 17.6
+PASS  E7 prism 1 branch 1 put right: a floor: JW north shelf at y 17.6
+PASS  E7 prism 1 branch 1's frame tips one into the vat: JW vat floor at y -3
+PASS  E7 prism 1 branch 1's ring is open (nothing solid in it): 0 colliders
+PASS  E7 prism 1 branch 1 (the right frame's way)'s ridden way is clear (hips and feet): nothing in the way
+      E7 prism 1 branch 1 (the right frame's way) ridden: 13.07 m, 1.34 s at 12 m/s, 1.17 s sprinting all the way
+PASS  E7 prism 1 branch 1 (a wrong frame's way)'s ridden way is clear (hips and feet): nothing in the way
+      E7 prism 1 branch 1 (a wrong frame's way) ridden: 9.55 m, 1.05 s at 12 m/s, 1.13 s sprinting all the way
+PASS  E7 prism 1 branch 1: checkpoint 10's trigger keeps 1 m off the frame's side of its wall: 1.2 m
+PASS  E7 prism 1 branch 1: the right landing is in checkpoint 10's trigger, 0.5 m from its edge: (22.5, 18.6, 127) in (20.5, 17.6, 126.2) .. (32, 20.6, 137)
+PASS  E7 prism 1 branch 2's frame floor: JW catching frame floor at y 17.6
+PASS  E7 prism 1 branch 2 put right: a floor: JW north shelf at y 17.6
+PASS  E7 prism 1 branch 2's frame tips one into the vat: JW vat floor at y -3
+PASS  E7 prism 1 branch 2's ring is open (nothing solid in it): 0 colliders
+PASS  E7 prism 1 branch 2 (the right frame's way)'s ridden way is clear (hips and feet): nothing in the way
+      E7 prism 1 branch 2 (the right frame's way) ridden: 13.07 m, 1.34 s at 12 m/s, 1.17 s sprinting all the way
+PASS  E7 prism 1 branch 2 (a wrong frame's way)'s ridden way is clear (hips and feet): nothing in the way
+      E7 prism 1 branch 2 (a wrong frame's way) ridden: 9.55 m, 1.05 s at 12 m/s, 1.13 s sprinting all the way
+PASS  E7 prism 1 branch 2: checkpoint 10's trigger keeps 1 m off the frame's side of its wall: 1.2 m
+PASS  E7 prism 1 branch 2: the right landing is in checkpoint 10's trigger, 0.5 m from its edge: (26.5, 18.6, 127) in (20.5, 17.6, 126.2) .. (32, 20.6, 137)
+PASS  E7 prism 1 branch 3's frame floor: JW catching frame floor at y 17.6
+PASS  E7 prism 1 branch 3 put right: a floor: JW north shelf at y 17.6
+PASS  E7 prism 1 branch 3's frame tips one into the vat: JW vat floor at y -3
+PASS  E7 prism 1 branch 3's ring is open (nothing solid in it): 0 colliders
+PASS  E7 prism 1 branch 3 (the right frame's way)'s ridden way is clear (hips and feet): nothing in the way
+      E7 prism 1 branch 3 (the right frame's way) ridden: 13.07 m, 1.34 s at 12 m/s, 1.17 s sprinting all the way
+PASS  E7 prism 1 branch 3 (a wrong frame's way)'s ridden way is clear (hips and feet): nothing in the way
+      E7 prism 1 branch 3 (a wrong frame's way) ridden: 9.55 m, 1.05 s at 12 m/s, 1.13 s sprinting all the way
+PASS  E7 prism 1 branch 3: checkpoint 10's trigger keeps 1 m off the frame's side of its wall: 1.2 m
+PASS  E7 prism 1 branch 3: the right landing is in checkpoint 10's trigger, 0.5 m from its edge: (30.5, 18.6, 127) in (20.5, 17.6, 126.2) .. (32, 20.6, 137)
+PASS  E7 prism 2 branch 1's frame floor: JW catching frame floor at y 20
+PASS  E7 prism 2 branch 1 put right: a floor: JW crown stand at y 20
+PASS  E7 prism 2 branch 1's frame tips one into the vat: JW vat floor at y -3
+PASS  E7 prism 2 branch 1's ring is open (nothing solid in it): 0 colliders
+PASS  E7 prism 2 branch 1 (the right frame's way)'s ridden way is clear (hips and feet): nothing in the way
+      E7 prism 2 branch 1 (the right frame's way) ridden: 14.19 m, 1.43 s at 12 m/s, 1.23 s sprinting all the way
+PASS  E7 prism 2 branch 1 (a wrong frame's way)'s ridden way is clear (hips and feet): nothing in the way
+      E7 prism 2 branch 1 (a wrong frame's way) ridden: 10.67 m, 1.14 s at 12 m/s, 1.04 s sprinting all the way
+PASS  E7 prism 2 branch 1: checkpoint 11's trigger keeps 1 m off the frame's side of its wall: 1.2 m
+PASS  E7 prism 2 branch 1: the right landing is in checkpoint 11's trigger, 0.5 m from its edge: (6, 21, 127) in (-8, 20, 123) .. (6.8, 23, 137)
+PASS  E7 prism 2 branch 2's frame floor: JW catching frame floor at y 20
+PASS  E7 prism 2 branch 2 put right: a floor: JW crown stand at y 20
+PASS  E7 prism 2 branch 2's frame tips one into the vat: JW vat floor at y -3
+PASS  E7 prism 2 branch 2's ring is open (nothing solid in it): 0 colliders
+PASS  E7 prism 2 branch 2 (the right frame's way)'s ridden way is clear (hips and feet): nothing in the way
+      E7 prism 2 branch 2 (the right frame's way) ridden: 14.19 m, 1.43 s at 12 m/s, 1.23 s sprinting all the way
+PASS  E7 prism 2 branch 2 (a wrong frame's way)'s ridden way is clear (hips and feet): nothing in the way
+      E7 prism 2 branch 2 (a wrong frame's way) ridden: 10.67 m, 1.14 s at 12 m/s, 1.04 s sprinting all the way
+PASS  E7 prism 2 branch 2: checkpoint 11's trigger keeps 1 m off the frame's side of its wall: 1.2 m
+PASS  E7 prism 2 branch 2: the right landing is in checkpoint 11's trigger, 0.5 m from its edge: (6, 21, 131) in (-8, 20, 123) .. (6.8, 23, 137)
+PASS  E7 prism 2 branch 3's frame floor: JW catching frame floor at y 20
+PASS  E7 prism 2 branch 3 put right: a floor: JW crown stand at y 20
+PASS  E7 prism 2 branch 3's frame tips one into the vat: JW vat floor at y -3
+PASS  E7 prism 2 branch 3's ring is open (nothing solid in it): 0 colliders
+PASS  E7 prism 2 branch 3 (the right frame's way)'s ridden way is clear (hips and feet): nothing in the way
+      E7 prism 2 branch 3 (the right frame's way) ridden: 14.19 m, 1.43 s at 12 m/s, 1.23 s sprinting all the way
+PASS  E7 prism 2 branch 3 (a wrong frame's way)'s ridden way is clear (hips and feet): nothing in the way
+      E7 prism 2 branch 3 (a wrong frame's way) ridden: 10.67 m, 1.14 s at 12 m/s, 1.04 s sprinting all the way
+PASS  E7 prism 2 branch 3: checkpoint 11's trigger keeps 1 m off the frame's side of its wall: 1.2 m
+PASS  E7 prism 2 branch 3: the right landing is in checkpoint 11's trigger, 0.5 m from its edge: (6, 21, 135) in (-8, 20, 123) .. (6.8, 23, 137)
+
+== Respawn spots and the mouths
+PASS  E7 checkpoint 0: the offline respawn point is the middle of its spots: (0, 0, 1) / (0, 0, 1)
+PASS  E7 checkpoint 0's respawn spots keep 2 m off every light's mouth and prism ring: 30.84 m, light 1's mouth from spot 6 (4.5, 0, 1)
+PASS  E7 checkpoint 1: the offline respawn point is the middle of its spots: (-29.5, 0, 7) / (-29.5, 0, 7)
+PASS  E7 checkpoint 1's respawn spots keep 2 m off every light's mouth and prism ring: 46.84 m, light 1's mouth from spot 6 (-28, 0, 7)
+PASS  E7 checkpoint 2: the offline respawn point is the middle of its spots: (-20.5, 0, 31.8) / (-20.5, 0, 31.8)
+PASS  E7 checkpoint 2's respawn spots keep 2 m off every light's mouth and prism ring: 32.2 m, light 1's mouth from spot 7 (-20.5, 0, 31.8)
+PASS  E7 checkpoint 3: the offline respawn point is the middle of its spots: (8.5, 0, 31.8) / (8.5, 0, 31.8)
+PASS  E7 checkpoint 3's respawn spots keep 2 m off every light's mouth and prism ring: 3.2 m, light 1's mouth from spot 7 (8.5, 0, 31.8)
+PASS  E7 checkpoint 4: the offline respawn point is the middle of its spots: (27.5, 4.4, 45) / (27.5, 4.4, 45)
+PASS  E7 checkpoint 4's respawn spots keep 2 m off every light's mouth and prism ring: 21.52 m, light 2's mouth from spot 1 (25, 4.4, 45)
+PASS  E7 checkpoint 5: the offline respawn point is the middle of its spots: (14.1, 4.4, 63) / (14.1, 4.4, 63)
+PASS  E7 checkpoint 5's respawn spots keep 2 m off every light's mouth and prism ring: 2.18 m, light 2's mouth from spot 2 (14.1, 4.4, 61.8)
+PASS  E7 checkpoint 6: the offline respawn point is the middle of its spots: (27.5, 8.8, 76.6) / (27.5, 8.8, 76.6)
+PASS  E7 checkpoint 6's respawn spots keep 2 m off every light's mouth and prism ring: 31.14 m, light 3's mouth from spot 1 (25, 8.8, 76.6)
+PASS  E7 checkpoint 7: the offline respawn point is the middle of its spots: (27.5, 8.8, 99.2) / (27.5, 8.8, 99.2)
+PASS  E7 checkpoint 7's respawn spots keep 2 m off every light's mouth and prism ring: 25.2 m, light 3's mouth from spot 4 (27.5, 8.8, 99.4)
+PASS  E7 checkpoint 8: the offline respawn point is the middle of its spots: (-2.2, 8.8, 98.85) / (-2.2, 8.8, 98.85)
+PASS  E7 checkpoint 8's respawn spots keep 2 m off every light's mouth and prism ring: 2.14 m, light 3's mouth from spot 6 (-2.2, 8.8, 97.1)
+PASS  E7 checkpoint 9: the offline respawn point is the middle of its spots: (27.5, 13.2, 108.5) / (27.5, 13.2, 108.5)
+PASS  E7 checkpoint 9's respawn spots keep 2 m off every light's mouth and prism ring: 7.35 m, prism 1 ring 2 from spot 2 (26, 13.2, 108.5)
+PASS  E7 checkpoint 10: the offline respawn point is the middle of its spots: (27, 17.6, 129) / (27, 17.6, 129)
+PASS  E7 checkpoint 10's respawn spots keep 2 m off every light's mouth and prism ring: 7.85 m, prism 2 ring 1 from spot 2 (27, 17.6, 127.5)
+PASS  E7 checkpoint 11: the offline respawn point is the middle of its spots: (3, 20, 132) / (3, 20, 132)
+PASS  E7 checkpoint 11's respawn spots keep 2 m off every light's mouth and prism ring: 14.85 m, prism 2 ring 2 from spot 1 (3, 20, 130.5)
+
+== The benches and cases along the walls
+PASS  E10 stool 1 is stood on, not walked through: JW wall prop: stool 1 at y 5.02
+PASS  E10 stool 1 keeps 0.9 m off every respawn spot and landing, and out of the mouths and the carts' lanes; not held: 1.27 m, checkpoint 4's spot 6
+PASS  E10 bench 1 is stood on, not walked through: JW wall prop: bench 1 at y 5.4
+PASS  E10 bench 1 keeps 0.9 m off every respawn spot and landing, and out of the mouths and the carts' lanes; not held: 1.1 m, checkpoint 4's spot 6
+PASS  E10 tumbling barrel 1 is stood on, not walked through: JW wall prop: tumbling barrel 1 at y 6.05
+PASS  E10 tumbling barrel 1 keeps 0.9 m off every respawn spot and landing, and out of the mouths and the carts' lanes; not held: 16.6 m, checkpoint 5's spot 5
+PASS  E10 tumbling barrel 2 is stood on, not walked through: JW wall prop: tumbling barrel 2 at y 10.45
+PASS  E10 tumbling barrel 2 keeps 0.9 m off every respawn spot and landing, and out of the mouths and the carts' lanes; not held: 1.1 m, checkpoint 6's spot 6
+PASS  E10 raw stone 1 is stood on, not walked through: JW wall prop: raw stone 1 at y 14.3
+PASS  E10 raw stone 1 keeps 0.9 m off every respawn spot and landing, and out of the mouths and the carts' lanes; not held: 3 m, checkpoint 9's spot 6
+PASS  E10 stool 2 is stood on, not walked through: JW wall prop: stool 2 at y 13.82
+PASS  E10 stool 2 keeps 0.9 m off every respawn spot and landing, and out of the mouths and the carts' lanes; not held: 1.5 m, checkpoint 9's spot 6
+PASS  E10 bench 2 is stood on, not walked through: JW wall prop: bench 2 at y 14.2
+PASS  E10 bench 2 keeps 0.9 m off every respawn spot and landing, and out of the mouths and the carts' lanes; not held: 1.1 m, checkpoint 9's spot 6
+PASS  E10 jointed mirror is stood on, not walked through: JW wall prop: jointed mirror at y 15.05
+PASS  E10 jointed mirror keeps 0.9 m off every respawn spot and landing, and out of the mouths and the carts' lanes; not held: 2.82 m, checkpoint 9's spot 6
+PASS  E10 bench 3 is stood on, not walked through: JW wall prop: bench 3 at y 14.2
+PASS  E10 bench 3 keeps 0.9 m off every respawn spot and landing, and out of the mouths and the carts' lanes; not held: 4.63 m, checkpoint 9's spot 6
+PASS  E10 raw stone 2 is stood on, not walked through: JW wall prop: raw stone 2 at y 19
+PASS  E10 raw stone 2 keeps 0.9 m off every respawn spot and landing, and out of the mouths and the carts' lanes; not held: 2.78 m, prism frame 3's landing
+PASS  E10 display case 1 is stood on, not walked through: JW wall prop: display case 1 at y 19.35
+PASS  E10 display case 1 keeps 0.9 m off every respawn spot and landing, and out of the mouths and the carts' lanes; not held: 4.05 m, checkpoint 10's spot 6
+PASS  E10 raw stone 3 is stood on, not walked through: JW wall prop: raw stone 3 at y 19
+PASS  E10 raw stone 3 keeps 0.9 m off every respawn spot and landing, and out of the mouths and the carts' lanes; not held: 5.56 m, checkpoint 10's spot 6
+PASS  E10 display case 2 is stood on, not walked through: JW wall prop: display case 2 at y 21.75
+PASS  E10 display case 2 keeps 0.9 m off every respawn spot and landing, and out of the mouths and the carts' lanes; not held: 1.72 m, prism frame 6's landing
+
+== The grindstones' tops
+PASS  E8 each grindstone's top carries a pawn along or against the way at 1.2 m/s, its side nothing: 1: -1.2 · 2: -1.2 · 3: 1.2 · 4: -1.2 · 5: -1.2 · 6: -1.2 · 7: -1.2 · 8: 1.2 · 9: -1.2 · 10: -1.2
+
+== The path through the game camera (12-18 method: 6 m back, 15 degrees down, 60 degrees; every 2 m; the next 40 m; clock 1, 3, 5, 7 s)
+MEASURE  (a) facing along the leg:
+MEASURE  V1 on screen and not hidden, of the next 40 m: 52 % (goal 70 % or more)
+MEASURE  V2 seen without a break: 16.23 m on average
+MEASURE  V3 spots seeing less than 10 m ahead without a break: 29 % (goal 15 % or less)
+MEASURE  V3b spots seeing less than 10 m of the next 40 m at all: 16 %
+MEASURE  V4 the crown on screen and not hidden: 32 %
+MEASURE  102 spots x 4 clock times over 304.33 m of path (the last 10 m left out)
+MEASURE  what hides the path: off screen (beside) 35 % · JW raw-stone heap 1 18 % · off screen (behind) 12 % · JW cutting loft (strip) 6 % · JW raw stone (solid) 4 % · JW cart post 4 %
+MEASURE    1 흔들 체: 50 % seen, 19.55 m unbroken, 24 % short, crown 15 % (21 spots) - hidden by off screen (beside) 55 % · JW raw-stone heap 1 40 % · JW apron rail 2 %
+MEASURE    1 뽑기 집게: 26 % seen, 10.32 m unbroken, 50 % short, crown 100 % (10 spots) - hidden by JW raw-stone heap 1 62 % · off screen (beside) 38 %
+MEASURE    2 빛 1: 79 % seen, 27.44 m unbroken, 0 % short, crown 0 % (18 spots) - hidden by JW cutting loft (strip) 72 % · off screen (beside) 16 % · JW yard parapet 5 %
+MEASURE    3 원석 톱 수레: 36 % seen, 8.57 m unbroken, 75 % short, crown 33 % (12 spots) - hidden by off screen (beside) 35 % · JW raw stone (solid) 25 % · JW cart post 24 %
+MEASURE    4 빛 2: 36 % seen, 14 m unbroken, 20 % short, crown 0 % (5 spots) - hidden by off screen (behind) 75 % · off screen (beside) 16 % · off screen (above) 9 %
+MEASURE    5 숫돌 줄: 56 % seen, 14.88 m unbroken, 29 % short, crown 29 % (24 spots) - hidden by off screen (beside) 38 % · off screen (behind) 33 % · JW belt 8 %
+MEASURE    6 프리즘 1: 41 % seen, 6.04 m unbroken, 50 % short, crown 50 % (6 spots) - hidden by JW catching frame floor 35 % · JW north shelf 22 % · off screen (beside) 15 %
+MEASURE    7 프리즘 2: 62 % seen, 14.04 m unbroken, 0 % short, crown 100 % (5 spots) - hidden by JW catching frame wall 71 % · JW catching frame floor 14 % · JW frame post 9 %
+MEASURE    7 왕관 진열대: 100 % seen, 11.66 m unbroken, 0 % short, crown 0 % (1 spots) - hidden by nothing
+MEASURE    shortest unbroken views: (27.5, 8.8, 76.6) clock 5 s: 0 m · (28.96, 13.2, 110.12) clock 5 s: 0 m · (28.23, 13.2, 108.26) clock 5 s: 0 m · (27.5, 13.2, 106.4) clock 5 s: 0 m · (27.5, 8.8, 76.6) clock 1 s: 0 m · (27.5, 13.2, 106.4) clock 1 s: 0 m · (28.23, 13.2, 108.26) clock 1 s: 0 m · (28.96, 13.2, 110.12) clock 1 s: 0 m
+PASS  V0 the path view (a) facing along the leg was measured: 102 spots
+MEASURE  (b) facing the path 6 m ahead:
+MEASURE  V1 on screen and not hidden, of the next 40 m: 59 % (goal 70 % or more)
+MEASURE  V2 seen without a break: 17.8 m on average
+MEASURE  V3 spots seeing less than 10 m ahead without a break: 20 % (goal 15 % or less)
+MEASURE  V3b spots seeing less than 10 m of the next 40 m at all: 7 %
+MEASURE  V4 the crown on screen and not hidden: 30 %
+MEASURE  102 spots x 4 clock times over 304.33 m of path (the last 10 m left out)
+MEASURE  what hides the path: JW raw-stone heap 1 25 % · off screen (beside) 21 % · JW cutting loft (strip) 8 % · off screen (behind) 8 % · JW raw stone (solid) 5 % · JW cart post 5 %
+MEASURE    1 흔들 체: 61 % seen, 22.35 m unbroken, 5 % short, crown 24 % (21 spots) - hidden by JW raw-stone heap 1 66 % · off screen (beside) 24 % · JW south wall (west of the entry) 6 %
+MEASURE    1 뽑기 집게: 36 % seen, 14.21 m unbroken, 40 % short, crown 90 % (10 spots) - hidden by JW raw-stone heap 1 71 % · off screen (beside) 29 %
+MEASURE    2 빛 1: 79 % seen, 26.5 m unbroken, 6 % short, crown 0 % (18 spots) - hidden by JW cutting loft (strip) 87 % · JW yard parapet 5 % · JW loft post 5 %
+MEASURE    3 원석 톱 수레: 45 % seen, 11.49 m unbroken, 63 % short, crown 25 % (12 spots) - hidden by JW raw stone (solid) 29 % · JW cart post 28 % · off screen (beside) 25 %
+MEASURE    4 빛 2: 43 % seen, 13.2 m unbroken, 20 % short, crown 0 % (5 spots) - hidden by off screen (behind) 38 % · off screen (above) 22 % · off screen (beside) 21 %
+MEASURE    5 숫돌 줄: 62 % seen, 15.46 m unbroken, 21 % short, crown 29 % (24 spots) - hidden by off screen (beside) 29 % · off screen (behind) 25 % · JW belt 14 %
+MEASURE    6 프리즘 1: 57 % seen, 11.73 m unbroken, 17 % short, crown 33 % (6 spots) - hidden by JW catching frame floor 57 % · JW north shelf 22 % · JW crown stand 14 %
+MEASURE    7 프리즘 2: 63 % seen, 14.04 m unbroken, 0 % short, crown 100 % (5 spots) - hidden by JW catching frame wall 67 % · JW catching frame floor 15 % · JW frame post 13 %
+MEASURE    7 왕관 진열대: 100 % seen, 11.66 m unbroken, 0 % short, crown 0 % (1 spots) - hidden by nothing
+MEASURE    shortest unbroken views: (27.5, 13.2, 106.4) clock 5 s: 0 m · (27.5, 4.4, 59.2) clock 3 s: 0 m · (27.5, 13.2, 106.4) clock 1 s: 0 m · (27.5, 8.8, 94.75) clock 5 s: 0 m · (27.5, 8.8, 76.6) clock 5 s: 0 m · (11.75, 0, 32) clock 1 s: 0 m · (27.5, 4.4, 47.2) clock 1 s: 0 m · (11.75, 0, 32) clock 7 s: 0 m
+PASS  V0 the path view (b) facing the path 6 m ahead was measured: 102 spots
+MEASURE  (c) as (b), raw-stone heap 1 gone (what-if):
+MEASURE  V1 on screen and not hidden, of the next 40 m: 68 % (goal 70 % or more)
+MEASURE  V2 seen without a break: 21.2 m on average
+MEASURE  V3 spots seeing less than 10 m ahead without a break: 16 % (goal 15 % or less)
+MEASURE  V3b spots seeing less than 10 m of the next 40 m at all: 3 %
+MEASURE  V4 the crown on screen and not hidden: 30 %
+MEASURE  102 spots x 4 clock times over 304.33 m of path (the last 10 m left out)
+MEASURE  what hides the path: off screen (beside) 27 % · JW cutting loft (strip) 10 % · off screen (behind) 10 % · JW raw stone (solid) 6 % · JW cart post 6 % · off screen (above) 6 %
+MEASURE    1 흔들 체: 84 % seen, 31.72 m unbroken, 5 % short, crown 24 % (21 spots) - hidden by off screen (beside) 58 % · JW the yard's big grindstone 18 % · JW south wall (west of the entry) 15 %
+MEASURE    1 뽑기 집게: 73 % seen, 29.22 m unbroken, 0 % short, crown 90 % (10 spots) - hidden by off screen (beside) 69 % · JW the yard's big grindstone 31 %
+MEASURE    2 빛 1: 79 % seen, 26.5 m unbroken, 6 % short, crown 0 % (18 spots) - hidden by JW cutting loft (strip) 87 % · JW yard parapet 5 % · JW loft post 5 %
+MEASURE    3 원석 톱 수레: 45 % seen, 11.49 m unbroken, 63 % short, crown 25 % (12 spots) - hidden by JW raw stone (solid) 29 % · JW cart post 28 % · off screen (beside) 25 %
+MEASURE    4 빛 2: 43 % seen, 13.2 m unbroken, 20 % short, crown 0 % (5 spots) - hidden by off screen (behind) 38 % · off screen (above) 22 % · off screen (beside) 21 %
+MEASURE    5 숫돌 줄: 62 % seen, 15.46 m unbroken, 21 % short, crown 29 % (24 spots) - hidden by off screen (beside) 29 % · off screen (behind) 25 % · JW belt 14 %
+MEASURE    6 프리즘 1: 57 % seen, 11.73 m unbroken, 17 % short, crown 33 % (6 spots) - hidden by JW catching frame floor 57 % · JW north shelf 22 % · JW crown stand 14 %
+MEASURE    7 프리즘 2: 63 % seen, 14.04 m unbroken, 0 % short, crown 100 % (5 spots) - hidden by JW catching frame wall 67 % · JW catching frame floor 15 % · JW frame post 13 %
+MEASURE    7 왕관 진열대: 100 % seen, 11.66 m unbroken, 0 % short, crown 0 % (1 spots) - hidden by nothing
+MEASURE    shortest unbroken views: (27.5, 4.4, 59.2) clock 7 s: 0 m · (11.75, 0, 32) clock 3 s: 0 m · (27.5, 13.2, 106.4) clock 1 s: 0 m · (27.5, 13.2, 106.4) clock 3 s: 0 m · (11.75, 0, 32) clock 7 s: 0 m · (27.5, 8.8, 94.75) clock 3 s: 0 m · (27.5, 4.4, 47.2) clock 1 s: 0 m · (27.5, 8.8, 94.75) clock 5 s: 0 m
+PASS  V0 the path view (c) as (b), raw-stone heap 1 gone (what-if) was measured: 102 spots
+
+== Pictures (each at a clock time: where the shared clock puts every device)
+      picture jw_01_overview.png (clock 1 s)
+      picture jw_01b_overview_from_the_southwest.png (clock 4.6 s)
+      picture jw_01c_overview_from_the_northwest.png (clock 13 s)
+      picture jw_02_sieves_from_the_entry.png (clock 1.5 s)
+      picture jw_03_claws_and_the_north_way.png (clock 1 s)
+      picture jw_03b_claw_1_watching.png (clock 1 s)
+      picture jw_04_light_1_on.png (clock 4.6 s)
+      picture jw_05_carts.png (clock 6.8 s)
+      picture jw_06_light_2_on.png (clock 7.4 s)
+      picture jw_07_grindstones.png (clock 1 s)
+      picture jw_08_light_3_on.png (clock 13 s)
+      picture jw_09_prism_1_from_light_3s_landing.png (clock 1 s)
+      picture jw_09b_prism_1_from_above.png (clock 1 s)
+      picture jw_10_prism_2_from_the_shelf.png (clock 1 s)
+      picture jw_10b_prism_2_and_the_crown.png (clock 1 s)
+      picture jw_11_pawn_eye_at_the_entry.png (clock 1.5 s)
+      picture jw_12_riding_light_1.png (clock 1 s)
+      picture jw_15_light_1_ends_in_its_hoop.png (clock 1 s)
+      picture jw_12_riding_light_2.png (clock 1 s)
+      picture jw_15_light_2_ends_in_its_hoop.png (clock 1 s)
+      picture jw_12_riding_light_3.png (clock 1 s)
+      picture jw_15_light_3_ends_in_its_hoop.png (clock 1 s)
+      picture jw_16_pit_1_under_the_sieves.png (clock 1.5 s)
+      picture jw_16b_pit_2_beside_the_causeway.png (clock 1.5 s)
+      picture jw_13_arm_1_from_the_light.png (clock 1.6 s)
+      picture jw_14_arm_1_from_the_side.png (clock 1.6 s)
+      picture jw_13_arm_2_from_the_light.png (clock 1.6 s)
+      picture jw_14_arm_2_from_the_side.png (clock 1.6 s)
+      picture jw_13_arm_3_from_the_light.png (clock 3.6 s)
+      picture jw_14_arm_3_from_the_side.png (clock 3.6 s)
+      picture jw_cam_01_sieves.png (clock 1 s)
+      picture jw_cam_02_claws.png (clock 1 s)
+      picture jw_cam_03_pedestal.png (clock 1 s)
+      picture jw_cam_04_carts.png (clock 1 s)
+      picture jw_cam_05_mirror.png (clock 1 s)
+      picture jw_cam_06_grindstones.png (clock 1 s)
+      picture jw_cam_07_prism_1.png (clock 1 s)
+      picture jw_cam_08_prism_2.png (clock 1 s)
+      picture jw_cam_09_crown_stand.png (clock 1 s)
+ALL PASS

@@ -29,7 +29,7 @@ print('coarse',best.x,best.fun)
 p=best.x
 for q in (5,2.5):
     r=op.minimize(cost,p,args=(q,),method='Nelder-Mead',options=dict(initial_simplex=p+np.array([[0,0,0,0],[.01,0,0,0],[0,.01,0,0],[0,0,8,0],[0,0,0,8]]),maxiter=400)); p=r.x; print(q,p,r.fun)
-np.save('reg.npy',p)
+np.save('/tmp/new/reg.npy',p)
 T=[((1928,797),-2.2),((1919,924),0.5),((1829,1062),8.5),((1645,1196),16),((1356,1262),23.5),((1066,1275),30),((812,1275),35.5),((580,1267),40),((380,1257),44)]
 k,th,tx,ty=p; R=np.array([[np.cos(th),-np.sin(th)],[np.sin(th),np.cos(th)]])
 for t,a in T:

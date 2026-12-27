@@ -26,7 +26,8 @@ namespace ChessFight.PawnRush
     // knight stables), at least one a run. One decal every Spacing m, each culled past DrawDistance; pictures only, from Time.
     public sealed class RoyalKitchenWayDecals : MonoBehaviour
     {
-        const float Spacing = 5f, Speed = .9f, Size = .8f, Ends = .6f, DrawDistance = 28f;   // m, m/s, m, m, m
+        const float Size = .8f, DrawDistance = 28f;   // m
+        const float TableTop = .05f;   // m: the worktable's modelled top stands this much over the builder's TableY
         const float Before = 1.2f, After = 1.2f;   // a run reaches this far before its first arrow and past its last
         public static bool Enabled = true;   // off: the brass strips as before (a switch for before / after pictures)
 #if CF_URP
@@ -36,9 +37,7 @@ namespace ChessFight.PawnRush
 #endif
         static readonly Color Gold = new Color(1f, .62f, .12f);
 
-        sealed class Run { public Vector3 from, dir; public float length; public readonly List<Component> marks = new List<Component>(); }
-
-        readonly List<Run> runs = new List<Run>();
+        WayDecalFlow flow;
 
         void Start()
         {
@@ -54,6 +53,7 @@ namespace ChessFight.PawnRush
             }
             var material = new Material(source) { name = "RK way chevron" };
             material.SetTexture("Base_Map", Golden(chevron));
+            flow = new WayDecalFlow(transform, material, "RK way chevron (decal)", Size, DrawDistance);
 
             // the builder's arrows: two bars each, in order; a straight row of them along one direction is one run
             var bars = dressing.FindAll("RK arrow");
@@ -75,67 +75,22 @@ namespace ChessFight.PawnRush
                 if (same) continue;
                 var first = arrows[start];
                 var last = arrows[i - 1];
-                AddRun(first.at - first.dir * Before, last.at + last.dir * After, material);
+                AddRun(bars[0].parent, first.at - first.dir * Before, last.at + last.dir * After);
                 start = i;
             }
-            Tick(Time.time);
-            int n = 0;
-            foreach (var r in runs) n += r.marks.Count;
-            Debug.Log("[왕궁 주방 길 안내] 데칼 갈매기표 " + runs.Count + "구간 · " + n + "개 (놋쇠 화살표 " + arrows.Count + "개 가림)");
+            flow.Tick(Time.time);
+            Debug.Log("[왕궁 주방 길 안내] 데칼 갈매기표 " + flow.Lines + "구간 · " + flow.Marks + "개 (놋쇠 화살표 " + arrows.Count + "개 가림)");
 #endif
         }
 
-        void AddRun(Vector3 from, Vector3 to, Material material)
+        // A straight run between two points of the world; `way` is the arrows' group, in the builder's frame.
+        void AddRun(Transform way, Vector3 from, Vector3 to)
         {
-#if CF_URP
-            Vector3 d = to - from;
-            float length = d.magnitude;
-            if (length < .8f) return;
-            var run = new Run { from = from, dir = d / length, length = length };
-            int count = Mathf.Max(1, Mathf.RoundToInt(length / Spacing));
-            for (int i = 0; i < count; i++)
-            {
-                var go = new GameObject("RK way chevron (decal)");
-                go.transform.SetParent(transform, true);
-                var p = go.AddComponent<DecalProjector>();
-                p.material = material;
-                p.pivot = Vector3.zero;
-                p.size = new Vector3(Size, Size, 1.2f);
-                p.drawDistance = DrawDistance;
-                p.fadeScale = .85f;
-                // straight down; a face turned from it (a step's riser) lets the chevron go (the graph's angle fade)
-                p.startAngleFade = 45f;
-                p.endAngleFade = 70f;
-                run.marks.Add(p);
-            }
-            runs.Add(run);
-#endif
+            Vector3 lift = Mathf.Abs(way.InverseTransformPoint(from).y - RoyalKitchenBuilder.TableY) < .3f ? Vector3.up * TableTop : Vector3.zero;
+            flow.Add(new[] { transform.InverseTransformPoint(from + lift), transform.InverseTransformPoint(to + lift) });
         }
 
-        void Update() => Tick(Time.time);
-
-        void Tick(float time)
-        {
-#if CF_URP
-            foreach (var run in runs)
-            {
-                int n = run.marks.Count;
-                float gap = run.length / n;
-                // projected straight down, the chevron's point (+y) along the way
-                Vector3 flat = Vector3.ProjectOnPlane(run.dir, Vector3.up);
-                var turn = Quaternion.LookRotation(Vector3.down, flat.sqrMagnitude > 1e-6f ? flat.normalized : Vector3.forward);
-                for (int i = 0; i < n; i++)
-                {
-                    float s = Mathf.Repeat(i * gap + time * Speed, run.length);
-                    var p = (DecalProjector)run.marks[i];
-                    p.transform.SetPositionAndRotation(run.from + run.dir * s, turn);
-                    // in at the run's start, out at its end, pulsing a little
-                    float edge = Mathf.Clamp01(Mathf.Min(s, run.length - s) / Ends);
-                    p.fadeFactor = edge * (.78f + .22f * Mathf.Sin(time * 3.2f + i * 1.7f));
-                }
-            }
-#endif
-        }
+        void Update() => flow?.Tick(Time.time);
 
         // The chevron (not readable on the CPU) copied through the GPU and painted gold: its shape is its alpha times its
         // brightness, so the decal's emission (its colour) is gold where the chevron is and nothing elsewhere.

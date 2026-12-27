@@ -51,8 +51,7 @@ namespace ChessFight.PawnRush
                 }
         };
 
-        // R845: the dais's show (BanquetDaisShow.cs): the head tables' candelabra burn, the balcony showers confetti on
-        // whoever reaches it (seen on each PC, nothing sent). Pictures only.
+        // R845: the dais's show (BanquetDaisShow.cs): the head tables' candelabra burn. Pictures only.
         static readonly System.Action<GrandBanquetHallDressing> DaisShow = d =>
             d.gameObject.AddComponent<BanquetDaisShow>().Configure(d);
     }

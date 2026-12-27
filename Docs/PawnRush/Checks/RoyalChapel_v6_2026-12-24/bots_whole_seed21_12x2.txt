@@ -1,0 +1,76 @@
+Royal Chapel bot test (R1131): ragdoll pawns cross the chapel from the entry to the gate in Play Mode (2026-12-24 20:40).
+Bot proxies: not people, not online, not verification.
+2 run(s), 12 bots, seed 21, from CP0, each run at most 200 s
+checkpoints CP0 CP1 CP2 CP3 CP4 CP5 CP6 CP7 CP8 CP9
+Run 1 started (clock 2.6, seed 21: shutters 3+, score 0, votives 2, tunes 3/6/1)
+Run 1: 11 of 12 through, 5S 116.3 2S 130.2 8S 130.4 3C 137.4 12C 144.5 11S 151.7 7R 153.6 10R 160.7 6C 165.6 9C 179.7 1R 188.8
+  the font took 8 lives, its jet came up 1 time(s) and threw 4, 3 candle(s) left lit
+Run 2 started (clock 203.8, seed 22: shutters 1+, score 3, votives 7, tunes 2/5/0)
+Run 2: 11 of 12 through, 4R 104.0 11S 109.0 5S 109.5 2S 109.7 8S 116.0 6C 123.1 3C 137.2 12C 158.3 10R 174.5 1R 181.5 7R 195.5
+  the font took 10 lives, its jet came up 2 time(s) and threw 5, 0 candle(s) left lit
+
+RESULTS: 2 run(s) x 12 bots, seed 22, from CP0
+  all        through 22/24, median 141.0 s (104.0-195.5), falls 2.5, hits 1.2, downs 0.1, stuck 0, flung 0
+  Run        through 7/8, median 174.5 s (104.0-195.5), falls 5.1, hits 3.3, downs 0.4, stuck 0, flung 0
+  Sprint     through 8/8, median 116.1 s (109.0-151.7), falls 1.1, hits 0.0, downs 0.0, stuck 0, flung 0
+  Careful    through 7/8, median 144.5 s (123.1-179.7), falls 1.3, hits 0.3, downs 0.0, stuck 0, flung 0
+Checkpoints reached (seconds after the start: first / median / last of a run, the runs' means; how many got there):
+  CP1: 15.5 / 27.3 / 70.1 (15 of 24)
+  CP2: 16.0 / 37.6 / 91.7 (24 of 24)
+  CP3: 20.8 / 44.2 / 99.5 (24 of 24)
+  CP4: 30.1 / 51.8 / 107.0 (24 of 24)
+  CP5: 52.9 / 73.1 / 129.0 (24 of 24)
+  CP6: 61.2 / 82.2 / 146.4 (24 of 24)
+  CP7: 73.9 / 94.5 / 161.3 (24 of 24)
+  CP8: 82.6 / 108.9 / 175.6 (24 of 24)
+  CP9: 104.4 / 136.2 / 196.0 (24 of 24)
+Font and stair, all: 24 of 24 up on the balcony, median 37.6 s (12.5-98.0), falls 0.8 (without one 12), dishes 6.4
+Font and stair, Run: 8 of 8 up on the balcony, median 41.5 s (12.5-77.6), falls 1.0 (without one 4), dishes 7.1
+Font and stair, Sprint: 8 of 8 up on the balcony, median 31.2 s (12.5-44.3), falls 0.5 (without one 4), dishes 5.8
+Font and stair, Careful: 8 of 8 up on the balcony, median 49.7 s (19.6-98.0), falls 0.8 (without one 4), dishes 6.3
+Font and stair, set out along the outer ring: 8 of 8 up on the balcony, median 39.8 s (12.5-73.1), falls 0.5 (without one 5), dishes 6.5
+Font and stair, set out along the inner ring: 8 of 8 up on the balcony, median 43.9 s (26.7-85.4), falls 1.1 (without one 3), dishes 7.6
+Font and stair, set out for the basin: 8 of 8 up on the balcony, median 19.6 s (12.5-98.0), falls 0.6 (without one 4), dishes 5.0
+Font and stair, up the jet: 9 of 9 up on the balcony, median 19.6 s (12.5-26.7), falls 0.3 (without one 6), dishes 4.4
+Font and stair, by the landing: 15 of 15 up on the balcony, median 44.3 s (35.2-98.0), falls 1.0 (without one 6), dishes 7.5
+Stair, all: 15 up, median 21.3 s (15.5-34.3, nine of ten in 27.6), washed down 0.20 times (never 12)
+Stair, Run: 6 up, median 23.3 s (18.1-34.3, nine of ten in 27.6), washed down 0.50 times (never 3)
+Stair, Sprint: 4 up, median 17.3 s (15.5-18.4, nine of ten in 18.4), washed down 0.00 times (never 4)
+Stair, Careful: 5 up, median 21.4 s (21.3-22.1, nine of ten in 22.1), washed down 0.00 times (never 5)
+Stair, washed down in all: 3 (washed.csv)
+Beats (those who were there: median seconds in it, falls in all):
+  세례반 소용돌이: 24 there, median 22.9 s (12.5-72.1), falls 18
+  촛농 물결 층계: 15 there, median 21.9 s (15.9-34.7), falls 0
+  고해실 회전 드럼: 24 there, median 7.7 s (5.1-9.8), falls 0
+  봉헌초 핀볼: 24 there, median 7.3 s (5.3-14.4), falls 5
+  오르간 1막 · 건반 세 단: 24 there, median 23.0 s (18.2-31.8), falls 0
+  오르간 2막 · 나팔관: 24 there, median 7.1 s (6.1-20.0), falls 7
+  서쪽 회랑: 24 there, median 8.0 s (2.6-13.1), falls 0
+  장미창 빛다리: 24 there, median 14.4 s (12.0-24.6), falls 1
+  동쪽 회랑: 24 there, median 9.8 s (4.4-31.8), falls 12
+  향로 요람: 24 there, median 11.3 s (9.9-22.9), falls 17
+  왕관 제단: 24 there, median 5.5 s (4.8-7.7), falls 0
+Waits (mean seconds of those who waited there): censers (edge) 5.7 (24), censers (last) 2.3 (24), censers (riding in) 3.0 (24), censers (row) 2.8 (2), dish (inner) 5.4 (23), dish (outer) 5.5 (23), drum (cushion) 0.3 (23), drum (riding) 1.9 (24), font (boarding) 4.9 (18), jet 7.2 (10), keys 1 (before) 0.3 (21), keys 1 (riding) 1.6 (24), keys 2 (before) 0.6 (22), keys 2 (riding) 1.6 (24), keys 3 (before) 0.6 (21), keys 3 (riding) 1.2 (24), light (on it) 4.8 (23), light (start) 0.1 (3), stair (foot) 1.1 (9), stair (shell) 7.6 (15), trumpets (ledge) 0.4 (10), trumpets (on one) 1.3 (15)
+Devices, the last run's: the font threw 5 up its jet; drums turned 4/3/4 (ejected 12); the waves took 3; the votive glasses threw 136, the trumpets 25, the cradle 16 and missed 54
+Falls: 60
+  12 x 동쪽 회랑 | kill volume | by itself | Run
+  12 x 향로 요람 | kill volume | after a hit by the cradle | Run
+  8 x 세례반 소용돌이 | kill volume | by itself | Run
+  6 x 세례반 소용돌이 | kill volume | by itself | Careful
+  5 x 오르간 2막 · 나팔관 | kill volume | after a hit by trumpets | Run
+  4 x 세례반 소용돌이 | kill volume | by itself | Sprint
+  3 x 봉헌초 핀볼 | a socket | by itself | Run
+  3 x 향로 요람 | kill volume | after a hit by the cradle | Careful
+  2 x 봉헌초 핀볼 | a socket | by itself | Sprint
+  1 x 오르간 2막 · 나팔관 | kill volume | after a hit by trumpets | Careful
+  1 x 오르간 2막 · 나팔관 | kill volume | by itself | Sprint
+  1 x 장미창 빛다리 | kill volume | by itself | Run
+  1 x 향로 요람 | kill volume | by itself | Sprint
+  1 x 향로 요람 | kill volume | after a hit by the cradle | Sprint
+Hits: trumpets 25, wax wave (down) 3
+Thrown faster than 16.0 m/s: 0
+Anomalies: 2
+  run 1 bot 4 Run at 200.0 s: never finished at (-11.7 11.1 127.6), step Pass 0, 왕관 제단
+  run 2 bot 9 Careful at 200.0 s: never finished at (-11.6 11.1 133.1), step Pass 0, 왕관 제단
+Bot test result: DONE (bot proxies)
+(403.8 s of the game in 94.4 s)

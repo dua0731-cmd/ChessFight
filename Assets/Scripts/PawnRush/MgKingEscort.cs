@@ -570,6 +570,7 @@ namespace ChessFight.PawnRush
             if (section != null)
             {
                 MiniGameModels.Apply(section);
+                SectionCourtDock.Again(section);   // R1178
                 MiniGameSectionBuilder.RefreshText(section);
             }
         }

@@ -1,7 +1,7 @@
 """The generated wing taken apart: the long feathers as whole boards of their own, the arm with its coverts as one closed piece.
 Everything on the wing's page (points; x to the tip, y to the feathers' ends, z to the viewer of the front)."""
 import sys
-sys.path[:0] = ['/tmp/w3', '/home/user/ChessFight/ArtSource/Tutorial/EagleR1151/Carved']
+import where
 import work, numpy as np, triangle as TR, contourpy
 from scipy import ndimage as nd
 import boards as B, feathers as FE, page as PG, quick as K

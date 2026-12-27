@@ -2,7 +2,7 @@
 In: /tmp/b/set.npz (bodyset.py). Out: /tmp/b/high.npz, fine meshes (points, triangles, a colour place at every corner):
  torso (with the legs and the tail, its neck cut along the collar's line and closed inward), head (its skirt closed inward),
  and the simple ones made here: ball, collar, medal. The game's model: x left, y back, z up, the origin the body's middle."""
-import sys, time; sys.path[:0]=['/tmp/w3']
+import sys, time; import where
 import numpy as np, unbend as U, bodyset as BS
 from bodyset import st, azim, cz
 from scipy.sparse import coo_matrix, diags, identity

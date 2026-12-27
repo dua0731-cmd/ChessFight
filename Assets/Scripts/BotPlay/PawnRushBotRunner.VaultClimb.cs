@@ -16,27 +16,30 @@ namespace ChessFight.BotPlay
     // Grab: a bot stood at the face's foot until its rescue (vp6/vp7 12-19: W2 40 s there, then the no_progress rescue; the
     // route-walked vp2/vp3 had 23 - 24 no_progress rescues a run). A person reads the file's lamp over the face (ClimbFileCue:
     // green while a climb started now stays clear of every punch) and goes on green. Here as the game's own vault test bot does
-    // it (Assets/Scripts/PawnRushEditor/RoyalVaultBotTest.cs, ClimbFace, the careful rule): ten feet, two a file (VaultFoot);
-    // a free one whose file clears soonest after the walk there (ClimbClearIn); there, the stamina for the climb and 1.5 s of
-    // the bar more, then the lamp's green with a clear path from a latch 0.2 s on (ClimbPathClear, 0.3 s either side of every
-    // punch) through the bot's own reaction (0.2 - 0.5 s, still clear after it): Grab and the move into the face, the same on
-    // the wall till it stands on the roof. A latch not taken in 1.2 s is tried again from the foot; a foot is free for the next
-    // once its climber is over the face's middle. -botNoVaultClimb: the route's rules as before.
+    // it (Assets/Scripts/PawnRushEditor/RoyalVaultBotTest.cs, ClimbFace, the careful rule): a foot a file (VaultFoot); the file it
+    // gets going from soonest, the walk there, those before it and the drawers counted in; there, the stamina for the climb and
+    // 1.5 s of the bar more, then the lamp's green with a clear path from a latch 0.2 s on (ClimbPathClear, 0.3 s either side of
+    // every punch) through the bot's own reaction (0.2 - 0.5 s, still clear after it): Grab and the move into the face, the same
+    // on the wall till it stands on the roof. A latch not taken in 1.2 s is tried again from the foot; the foot is the next one's
+    // once its climber is VaultClimbedOff up. -botNoVaultClimb: the route's rules as before.
+    // (12-24: there were two feet a file, 0.8 m apart, and in the step a body takes hold of a wall whoever is within 1.35 m of it
+    // goes down with it: 43 times in one match, two neighbours gone green together, and 48 s for twelve bots at the foot. One a
+    // file now, 2 m apart, the others in line behind, and nobody takes hold with somebody - a person too - that near: WallTurns.)
     public sealed partial class PawnRushBotRunner
     {
         static readonly bool NoVaultClimb = Array.IndexOf(BotPlayConfig.Args, "-botNoVaultClimb") >= 0;
 
         public sealed class VaultClimbRun
         {
-            public int Foot = -1, Tries, Misses, Offs;
+            public int File = -1, Tries, Misses, Offs;
             public bool Going, Wall;
-            public float Since, GoingAt = -99f, GoAt = -1f, LatchedAt = -99f, Peak, Ready = -1f;
+            public float Since, GoingAt = -99f, GoAt = -1f, LatchedAt = -99f, Peak, Ready = -1f, LookAt = -99f, Crowded = -1f;
         }
 
         sealed class VaultFace
         {
             public RoyalVaultSection Vault;
-            public readonly Bot[] Slots = new Bot[R.ClimbFiles * 2];
+            public readonly List<Bot>[] Lines = NewLines();   // who climbs each file next, in their order
             public readonly Bot[] ScalePlaces = new Bot[ScaleSlots * 6];   // the scales' places (PawnRushBotRunner.VaultScales.cs)
             public VaultScales Scales;
             public VaultGuards Guards;   // the coin field's (PawnRushBotRunner.VaultCoins.cs)
@@ -48,8 +51,16 @@ namespace ChessFight.BotPlay
         readonly Dictionary<int, VaultFace> vaultFaces = new Dictionary<int, VaultFace>();   // by section index (null: no vault)
         readonly Dictionary<int, object> vaultFaceSections = new Dictionary<int, object>();   // the section each was looked up for
 
-        const float VaultFootBack = .7f, VaultFootPair = .8f, VaultFootInset = .5f, VaultLatchTimeout = 1.2f;
+        const float VaultFootBack = .7f, VaultLatchTimeout = 1.2f, VaultLineBack = 1.7f, VaultLinePitch = .95f, VaultClimbedOff = 1.8f,
+                    VaultEach = 2.2f, VaultCrowdMost = 4f;
         const double VaultLatchLag = .2, VaultMargin = .3, VaultStaminaSpare = 1.5;
+
+        static List<Bot>[] NewLines()
+        {
+            var lines = new List<Bot>[R.ClimbFiles];
+            for (int i = 0; i < lines.Length; i++) lines[i] = new List<Bot>();
+            return lines;
+        }
 
         VaultFace VaultFaceIn(int si)
         {
@@ -63,24 +74,23 @@ namespace ChessFight.BotPlay
             return f;
         }
 
-        // Foot `slot` (the vault's frame): file slot / 2, the west foot of its pair for an even slot, the pair VaultFootPair apart
-        // about the file's middle (an outer file's moved in till its outer foot stands VaultFootInset inside the face's side),
-        // the hips VaultFootBack off the face's front (the pawn's chest rays reach 0.53 m: a step in and it takes hold).
-        static Vector3 VaultFoot(int slot)
+        // Where the k-th in line at a file stands (the vault's frame): the first at its foot, the hips VaultFootBack off the face's
+        // front (the pawn's chest rays reach 0.53 m: a step in and it takes hold), the others behind it, out of the way of his hands.
+        static Vector3 VaultFoot(int file, int k)
         {
-            float half = VaultFootPair * .5f, lo = (float)R.FaceX0 + VaultFootInset + half, hi = (float)R.FaceX1 - VaultFootInset - half;
-            float middle = Mathf.Clamp((float)R.ClimbFileX(slot / 2), lo, hi);
-            return new Vector3(middle + (slot % 2 == 0 ? -half : half), (float)R.Gallery, (float)R.ClimbFaceFrontZ - VaultFootBack);
+            float z = (float)R.ClimbFaceFrontZ - VaultFootBack;
+            if (k > 0) z -= VaultLineBack + (k - 1) * VaultLinePitch;
+            return new Vector3((float)R.ClimbFileX(file) + (k == 0 ? 0f : (k & 1) == 0 ? -.35f : .35f), (float)R.Gallery, Mathf.Max(z, (float)R.LandingZ0 + .6f));
         }
 
         void VaultRelease(Bot b)
         {
             var c = b.Climb;
             if (c == null) return;
-            if (c.Foot >= 0)
+            if (c.File >= 0)
                 foreach (var f in vaultFaces.Values)
-                    if (f != null && f.Slots[c.Foot] == b) f.Slots[c.Foot] = null;
-            c.Foot = -1;
+                    if (f != null) f.Lines[c.File].Remove(b);
+            c.File = -1;
         }
 
         void VaultEnd(Bot b)
@@ -89,18 +99,21 @@ namespace ChessFight.BotPlay
             b.Climb = null;
         }
 
-        // The free foot it gets going from soonest: the walk there, then its file's first clear latch.
-        int VaultSlot(Bot b, VaultFace face, Vector3 feet, double now)
+        // The file it gets going from soonest: the walk there or those before it, then its first clear latch.
+        int VaultFile(Bot b, VaultFace face, Vector3 feet, double now)
         {
             int best = -1;
             double soonest = double.MaxValue;
-            for (int s = 0; s < face.Slots.Length; s++)
+            for (int s = 0; s < face.Lines.Length; s++)
             {
-                var o = face.Slots[s];
-                if (o != null && o != b && o.Climb != null && o.Climb.Foot == s) continue;
-                var f = VaultFoot(s);
-                double walk = new Vector2(f.x - feet.x, f.z - feet.z).magnitude / R.RunSpeed;
-                double at = walk + R.ClimbClearIn(s / 2, now + walk + VaultLatchLag, R.ClimbUpSpeed, VaultMargin);
+                var line = face.Lines[s];
+                line.RemoveAll(o => o == null || o.Climb == null || o.Climb.File != s);
+                int before = line.IndexOf(b);
+                bool mine = before >= 0;
+                if (!mine) before = line.Count;
+                var f = VaultFoot(s, 0);
+                double walk = Math.Max(new Vector2(f.x - feet.x, f.z - feet.z).magnitude / R.RunSpeed, before * VaultEach);
+                double at = walk + R.ClimbClearIn(s, now + walk + VaultLatchLag, R.ClimbUpSpeed, VaultMargin) + (mine ? 0 : .6);
                 if (at < soonest) { soonest = at; best = s; }
             }
             return best;
@@ -159,8 +172,8 @@ namespace ChessFight.BotPlay
                 }
                 c.Peak = Mathf.Max(c.Peak, feet.y);
                 c.Going = false;
-                // (past the face's middle its foot is free for the next climber)
-                if (pawn.ToppingOut || feet.y > (R.FaceFoot + R.FaceTop) / 2 + .5) VaultRelease(b);
+                // (well up it, its foot is free for the next climber)
+                if (pawn.ToppingOut || feet.y > R.FaceFoot + pawn.standHeight + VaultClimbedOff) VaultRelease(b);
                 input = default;
                 input.move = fwd;
                 input.aim = fwd;
@@ -175,42 +188,53 @@ namespace ChessFight.BotPlay
                 c = b.Climb = new VaultClimbRun { Since = clock };
                 log.Line("vault_climb_start", clock).S("bot", b.Name).V("at", feet).F("stamina", pawn.Stamina, "0.##").End();
             }
-            if (c.Foot < 0)
+            if (!c.Going && (c.File < 0 || clock - c.LookAt > .5f || c.LookAt > clock))
             {
-                int slot = VaultSlot(b, face, feet, ObstacleClock.Now);
-                if (slot < 0)
+                c.LookAt = clock;
+                int file = VaultFile(b, face, feet, ObstacleClock.Now);
+                if (file != c.File)
                 {
-                    // (all ten taken: it stands where it is)
-                    input = default;
-                    input.aim = fwd;
-                    return true;
+                    VaultRelease(b);
+                    c.File = file;
+                    face.Lines[file].Add(b);
+                    c.GoAt = c.Crowded = -1f;
                 }
-                c.Foot = slot;
-                face.Slots[slot] = b;
-                c.Going = false;
-                c.GoAt = -1f;
             }
-            var foot = VaultFoot(c.Foot);
-            int f0 = c.Foot / 2;
+            int k = face.Lines[c.File].IndexOf(b);
+            if (k < 0) { face.Lines[c.File].Add(b); k = face.Lines[c.File].Count - 1; }
+            var foot = VaultFoot(c.File, k);
+            int f0 = c.File;
             if (!c.Going)
             {
                 var to = frame.TransformPoint(foot) - feetW;
                 to.y = 0f;
-                if (new Vector2(foot.x - feet.x, foot.z - feet.z).magnitude > .35f)
+                float off = new Vector2(foot.x - feet.x, foot.z - feet.z).magnitude;
+                if (off > (k == 0 ? .25f : .35f))
                 {
                     input = default;
-                    input.move = to.normalized;
-                    input.aim = input.move;
+                    input.move = to.normalized * Mathf.Clamp(off / .5f, .35f, 1f);
+                    input.aim = off > .6f ? to.normalized : fwd;
                     c.GoAt = -1f;
-                    return true;
+                    if (k > 0 || off > .5f) return true;
                 }
+                else
+                {
+                    input = default;
+                    input.aim = fwd;
+                }
+                if (k > 0) return true;
                 if (c.Ready < 0f) c.Ready = clock;
-                input = default;
-                input.aim = fwd;
                 double now = ObstacleClock.Now;
                 float need = (float)((R.ClimbStaminaShare(R.FaceTop - R.FaceFoot, 1.0) * R.StaminaSeconds + VaultStaminaSpare) / R.StaminaSeconds);
                 bool clear = R.ClimbPathClear(f0, now + VaultLatchLag, R.ClimbUpSpeed, VaultMargin);
-                if (pawn.Stamina < need || !clear || (c.GoAt < 0f && R.ClimbFileCue(f0, now) != R.Cue.Go))
+                // (whoever is that near would go down with it, and it with them)
+                var hold = frame.TransformPoint(new Vector3(foot.x, 0f, (float)R.ClimbFaceFrontZ - .3f));
+                hold.y = feetW.y;
+                bool room = world.Walls.Ask(b, hold, fwd, off, GardenModel.Now) == 0 && WallTurns.Free(hold, pawn);
+                if (room) c.Crowded = -1f;
+                else if (c.Crowded < 0f) c.Crowded = clock;
+                else if (clock - c.Crowded > VaultCrowdMost) room = true;
+                if (pawn.Stamina < need || !clear || !room || (c.GoAt < 0f && R.ClimbFileCue(f0, now) != R.Cue.Go))
                 {
                     c.GoAt = -1f;
                     return true;
@@ -218,11 +242,12 @@ namespace ChessFight.BotPlay
                 if (c.GoAt < 0f)
                 {
                     uint h = (uint)(b.Index * 7919 + c.Tries * 104729 + c.Misses * 613 + seed * 31);
-                    c.GoAt = clock + .2f + .3f * ((h * 2654435761u >> 16) & 1023) / 1023f;
+                    c.GoAt = clock + .1f + .25f * ((h * 2654435761u >> 16) & 1023) / 1023f;
                 }
                 if (clock < c.GoAt) return true;
                 c.Going = true;
                 c.GoingAt = clock;
+                c.Crowded = -1f;
             }
             if (clock - c.GoingAt > VaultLatchTimeout)
             {

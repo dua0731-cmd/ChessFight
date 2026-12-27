@@ -21,13 +21,14 @@ namespace ChessFight.PawnRush
     //   stage curtain      the conductor's three taps a second before it opens; the rail and velvet while it moves
     //   chocolate fountain its heavy pour (loop)
     //   chandeliers (10)   a crystal tinkle at each end of each rope's swing (where the next one is caught)
-    //   the hall           room tone (2D); a short fanfare for this player only, the first time it stands on the balcony
+    //   the hall           room tone (2D). (The balcony's fanfare is gone: R1176, the user's word.)
     // R845 이어서 (user 11-26 "나머지 사운드 작업 시작"), the design's third tier:
     //   stage curtain      a soft deep thud as its halves meet again (the cycle's end)
     //   great chandelier   the quiet shimmer of its crystals (loop) - the resting place heard as one
     //   guests (west row)  spoons on glasses as the cloth lands back under the ware (the trick's cycle end)
     //   double basses      a low string boom when any pawn bumps one (each PC from what it sees: nothing sent)
     //   chocolate          sticky footsteps on the fountain's bowl and tiers (ChocolateFloor, PawnRushStepSfx)
+    //                      12-27: and a sticky climb up them (BhChocoClimb: CourseSurfaceSound, PawnRushClimbSfx)
     // R1027: the curtain stands open for good (no taps, no rail, no thud: its clock stands still), and the timpani -
     //   kettledrums        a boom as the timpanist strikes each (its LaunchPad fires on the clock); R1040 (user 12-09
     //                      "이 소리로 넣어주고") the user's own take, BhTimpani (bake_timpani.py): the small north drum
@@ -53,14 +54,16 @@ namespace ChessFight.PawnRush
             { "BhLampChime", .856f },
             { "BhHallAmbience", .249f }, { "BhKitchenDoor", .526f }, { "BhTrayClink", 1f }, { "BhClothThrown", .657f },
             { "BhClothLay", .535f }, { "BhClocheOpen", .718f }, { "BhHoistLoop", 1f }, { "BhGownLoop", .556f },
-            { "BhChocolateLoop", .395f }, { "BhChandelierSwing", .61f }, { "BhArrival", .388f },
+            { "BhChocolateLoop", .395f }, { "BhChandelierSwing", .61f },
             { "BhGreatChandelier", .317f }, { "BhGuestsToast", .416f }, { "BhBassBump", .271f },
             { "BhTimpani", .852f },   // R1040: bake_timpani.py, heard at -20 dB
+            { "BhChocoClimb", .558f },   // 12-27: bake_choco_climb.py, heard at -27 dB (CourseSurfaceSound.climbGain)
         };
 
         // A clock step longer than this (the first frame, a hitch, joining late) plays nothing.
         const float LongestStep = .5f;
         const int Voices = 14, GownLoops = 3;
+        const string ClimbClip = "BhChocoClimb";
         // Pitches in F major over the take as baked (design section 4): the bell a little lower at the dais, the stage's
         // lamps a major third over the dais's.
         const float BellAtDais = .84f, StageLamp = 1.26f;
@@ -96,7 +99,7 @@ namespace ChessFight.PawnRush
         Transform frame;
         AudioListener ear;
         double before = double.NaN;
-        bool ready, arrived;
+        bool ready;
 
         void Start()
         {
@@ -187,9 +190,18 @@ namespace ChessFight.PawnRush
             AddLoop(great.transform, "BhGreatChandelier", 3f, 18f, 1f, started++);
 
             // the fountain's chocolate underfoot (its bowl and tiers): sticky steps (PawnRushStepSfx)
+            // 12-27: and in the hands - climbed, it squelches instead of the shared taps on stone (PawnRushClimbSfx)
+            bool ownClimb = Clip(ClimbClip) != null;
             foreach (var c in GetComponentsInChildren<Collider>(true))
-                if ((c.name == "BH fountain bowl" || c.name.StartsWith("BH chocolate tier")) && c.GetComponent<ChocolateFloor>() == null)
-                    c.gameObject.AddComponent<ChocolateFloor>();
+            {
+                if (c.name != "BH fountain bowl" && !c.name.StartsWith("BH chocolate tier", System.StringComparison.Ordinal)) continue;
+                if (c.GetComponent<ChocolateFloor>() == null) c.gameObject.AddComponent<ChocolateFloor>();
+                if (!ownClimb) continue;
+                var s = c.GetComponent<CourseSurfaceSound>();
+                if (s == null) s = c.gameObject.AddComponent<CourseSurfaceSound>();
+                s.climb = Folder + ClimbClip;
+                s.climbGain = VolumeOf(ClimbClip);
+            }
 
             // The room tone, 2D, on a spot inside the hall so the gate counts it as this section's.
             var room = new GameObject("Hall room tone");
@@ -271,6 +283,7 @@ namespace ChessFight.PawnRush
             a.pitch = pitch * Random.Range(1f - spread, 1f + spread);
             a.volume = 1f;
             a.PlayOneShot(clip, VolumeOf(name));
+            SoundTap.Say(clip, at, VolumeOf(name));   // editor only: the map online check (R1194)
         }
 
         // R905 (LooseChandeliers): a loose chandelier's chain running out, then (`stopped`) its crystals clashing as the
@@ -321,7 +334,6 @@ namespace ChessFight.PawnRush
             Lifts(before, now, live, (float)step);
             if (double.IsNaN(before) || step > 0) before = now;   // a clock that stands still keeps its last time
             Gowns();
-            Arrival();
             Timpani();
         }
 
@@ -424,6 +436,9 @@ namespace ChessFight.PawnRush
             foreach (var s in swings)
             {
                 if (s.rope == null || !s.rope.isActiveAndEnabled) continue;
+                // R1194: a loose one that has just fallen hangs straight at once: that is no turn at the end of a swing. (A client
+                // hears of the fall a moment after the middle of the swing, so there it came back a little and rang once more.)
+                if (s.rope.SwingDegrees == 0f) { s.rate = s.last = 0f; continue; }
                 float angle = s.rope.Angle(now), rate = angle - s.last;
                 bool turned = s.rate != 0f && rate != 0f && Mathf.Sign(rate) != Mathf.Sign(s.rate);
                 bool stood = s.rope.Held && s.rate != 0f && rate == 0f && Mathf.Abs(angle) > 1e-3f;
@@ -443,22 +458,6 @@ namespace ChessFight.PawnRush
             couples.Sort((x, y) => (x.transform.position - e).sqrMagnitude.CompareTo((y.transform.position - e).sqrMagnitude));
             for (int i = 0; i < gowns.Count; i++)
                 gowns[i].a.transform.position = couples[Mathf.Min(i, couples.Count - 1)].transform.position + Vector3.up * 1.5f;
-        }
-
-        // This player's pawn on the king's balcony for the first time (again after it has been back down in the hall):
-        // a short fanfare, for this PC alone (design section 6, item 3).
-        void Arrival()
-        {
-            var pawn = MiniGameBase.LocalDriver?.FollowTarget;
-            if (pawn == null) return;
-            var p = frame.InverseTransformPoint(pawn.position);
-            bool on = Mathf.Abs(p.x) < B.BalconyX && p.z > B.BalconyZ0 && p.z < B.HallZ1 && p.y > B.BalconyY - .5f && p.y < B.BalconyY + 3f;
-            if (on && !arrived)
-            {
-                arrived = true;
-                Play("BhArrival", pawn.position, 1f, 2f, 1f, true);
-            }
-            else if (arrived && p.y < B.DaisY - 1f) arrived = false;
         }
     }
 }

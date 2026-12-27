@@ -1,0 +1,22 @@
+안 A — 바퀴살
+  walked 176 m + 3 hops (59 m of pipe) -> counted 212 m (hop = 12 m); top 17.6 m; highest climb in one go 0.0 m
+  easy way 236 m, steepest 12.7 deg
+  hop 1: 20.0 m (flat 19.5, rise +4.4, plank 12.7 deg) OK; walking in at 88 deg the out circle IS in the picture (-0 deg side, +5 deg up); hop heads 88, the way on 93 (+5 deg from the walk in); the next 12 m IS in the picture (+11 deg side)
+  hop 2: 20.0 m (flat 19.5, rise +4.4, plank 12.7 deg) OK; walking in at 278 deg the out circle IS in the picture (-0 deg side, +5 deg up); hop heads 278, the way on 282 (+4 deg from the walk in); the next 12 m IS in the picture (+36 deg side)
+  hop 3: 19.5 m (flat 19.5, rise +0.0, plank 0.0 deg) OK; walking in at 13 deg the out circle IS in the picture (-0 deg side, -5 deg up); hop heads 13, the way on 0 (-13 deg from the walk in); the next 12 m IS in the picture (-7 deg side)
+  no straight stretch walked with the back to the exit (heading within 60 deg of south)
+안 B — 둘레 섬 (컨셉 그대로)
+  walked 163 m + 3 hops (59 m of pipe) -> counted 199 m (hop = 12 m); top 17.6 m; highest climb in one go 0.0 m
+  easy way 223 m, steepest 12.7 deg
+  hop 1: 20.0 m (flat 19.5, rise +4.4, plank 12.7 deg) OK; walking in at 354 deg the out circle IS in the picture (+18 deg side, +5 deg up); hop heads 18, the way on 42 (+48 deg from the walk in); the next 12 m IS in the picture (+38 deg side)
+  hop 2: 20.0 m (flat 19.5, rise +4.4, plank 12.7 deg) OK; walking in at 82 deg the out circle IS in the picture (+19 deg side, +5 deg up); hop heads 106, the way on 130 (+48 deg from the walk in); the next 12 m IS in the picture (+38 deg side)
+  hop 3: 19.5 m (flat 19.5, rise +0.0, plank 0.0 deg) OK; walking in at 11 deg the out circle IS in the picture (-0 deg side, -5 deg up); hop heads 11, the way on 0 (-11 deg from the walk in); the next 12 m IS in the picture (-5 deg side)
+  walks straight with the back to the exit: 16 m heading 130 from (16.75, 13.2, 63.06)
+  walks straight with the back to the exit: 8 m heading 162 from (26.42, 13.2, 50.68)
+안 C — 북쪽 벽의 증류기
+  walked 173 m + 3 hops (60 m of pipe) -> counted 209 m (hop = 12 m); top 17.6 m; highest climb in one go 0.0 m
+  easy way 233 m, steepest 12.7 deg
+  hop 1: 20.0 m (flat 19.5, rise +4.4, plank 12.7 deg) OK; walking in at 76 deg the out circle IS in the picture (-0 deg side, +5 deg up); hop heads 76, the way on 76 (-0 deg from the walk in); the next 12 m IS in the picture (+0 deg side)
+  hop 2: 20.0 m (flat 19.5, rise +4.4, plank 12.7 deg) OK; walking in at 269 deg the out circle IS in the picture (+0 deg side, +5 deg up); hop heads 269, the way on 269 (+0 deg from the walk in); the next 12 m IS in the picture (+0 deg side)
+  hop 3: 20.0 m (flat 19.5, rise +4.4, plank 12.7 deg) OK; walking in at 55 deg the out circle IS in the picture (+0 deg side, +5 deg up); hop heads 55, the way on 59 (+4 deg from the walk in); the next 12 m IS in the picture (-11 deg side)
+  no straight stretch walked with the back to the exit (heading within 60 deg of south)

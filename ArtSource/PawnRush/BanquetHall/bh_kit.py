@@ -247,6 +247,10 @@ def lathe(profile, segments=48, close_top=False, close_bottom=False, mat=0, angl
                 f = bm.faces.new(ring if j == span else list(reversed(ring)))
                 f.material_index = mat[min(j, span - 1)] if isinstance(mat, (list, tuple)) else mat
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
+    # A profile that comes back down on itself (a plate, a tray) gave a closed solid seen from the inside: its near side was
+    # not drawn and the cloth showed through (R1176). A closed solid has its faces outward whichever way its profile runs.
+    if bm.faces and all(len(e.link_faces) == 2 for e in bm.edges) and bm.calc_volume(signed=True) < 0:
+        bmesh.ops.reverse_faces(bm, faces=bm.faces)
     bm.normal_update()
     return bm
 

@@ -67,6 +67,9 @@ namespace ChessFight.PawnRush
             finally { Random.state = random; }
             owner.Built(MiniGameScale.Clamp(section.TeamSize));
             MiniGameModels.Apply(owner);
+            // R1178: in the court of the obstacle section before it, the room gives way to that section's own
+            var dock = owner.GetComponent<SectionCourtDock>();
+            if (dock != null) dock.Apply(owner);
             RefreshText(owner);
             // R757: games rebuilt after the round swept its words (online: when the match's shared start arrives,
             // PawnRushRound.SetStartClock) get new signs and plaques in Korean - sweep them again.

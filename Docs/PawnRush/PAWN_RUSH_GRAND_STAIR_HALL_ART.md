@@ -1,5 +1,7 @@
 # 대계단 현관홀(2-1) 아트 — 이어서 작업하는 사람을 위한 안내
 
+> **R1197(12-27)부터 게임에 보이는 홀의 그림은 [PAWN_RUSH_GRAND_STAIR_HALL_LOOK3](PAWN_RUSH_GRAND_STAIR_HALL_LOOK3.md)의 것이다.** 이 문서의 움직이지 않는 그림(벽 · 바닥 · 계단 · 석상 · 천장)은 지우지 않고 꺼 두었다. 움직이는 것(굴림대, 샹들리에, 해머, 기사, 발판, 바람)은 여전히 여기에 적힌 대로다.
+
 > main R309(2026-11-05). 승규 님이 `seoungtest` 브랜치의 시험 씬(구역 H)에서 만든 대계단 현관홀 아트를 "여기서 작업은 끝났어 … 다른 사람이 이어서 작업 할 수 있게 main에다가 넣어"로 main에 옮겼다. 블록아웃(길·충돌·장애물 판정)은 [PAWN_RUSH_SECTIONS](PAWN_RUSH_SECTIONS.md)·[기획 v0.3](PAWN_RUSH_GRAND_STAIR_HALL_DESIGN_v0.3.md)이 그대로 맞고, 이 문서는 그 위에 입힌 **그림(모델 · 재질 · 효과)**만 다룬다.
 >
 > **번호 주의:** 코드 주석의 R308 ~ R413은 `seoungtest`의 번호다(main의 R308 · R309와 다름). 요청 하나하나의 원문 · 결과는 `seoungtest`의 `HANDOFF.md` 머리글과 `Docs/Project/REQUIREMENTS.md`에 있다.
@@ -31,10 +33,13 @@
 | 나선 길 | 체스판(시작 1 m는 대리석 + 금 문턱), 금 테 | `.GrandStairHallStair.cs`(`SpiralPaving` · `SpiralFootJoin`), `HallAnchoredMaterials.cs` | `PR_SpiralChecker` |
 | 해머 2 | 은색 받침 · 금 사슬 13고리(흔들리며 휨) · 공 궤적 | `.GrandStairHallHammer.cs`, `HammerChainSway.cs` | `PendulumHammer.fbx` |
 | 떠 있는 발판 · 점프 발판 | 발판 모델, 점프 발판 사각 빛 VFX | `.GrandStairHallModel.cs`(`HangPads`), `JumpPadFx.cs` | `FloatingPad.fbx` · `JumpPadModel.fbx` + png |
-| 바람 길 | 왕실 환풍기(회전) + 바람 VFX, 돌 턱 | `.GrandStairHallWind.cs`, `RoyalFanSpin.cs`, `VentWindFx.cs` | `RoyalFan.fbx` + png, `VFX_WindFlow` · `VFX_WindSwirl` |
+| 바람 길 | 왕실 환풍기(회전) + 금고실의 환풍구 연기(R1207), 돌 턱 | `.GrandStairHallWind.cs`, `RoyalFanSpin.cs`, `VentWindFx.cs` | `RoyalFan.fbx` + png, 연기 그림은 `RoyalVaultShow.Vents.cs`가 만듦 |
 | 떨어지는 기사 | 기사 모델 + 바닥 예고 데칼 | `.GrandStairHallKnights.cs`, `FallingPieceFx.cs` | `FallingKnight.fbx` |
 | 왕실 발코니 | 벽감 · 시계 대문 · 근위 기사 예고(유령 리허설) | `.GrandStairHallBalcony.cs`, `CavalryWarnFx.cs` | `RoyalBalconyV34.fbx` · `RoyalBalconyMovers.fbx` |
 | 입구 · 현관 옆벽 | 손으로 지은 입구(아치는 호두나무), 막힌 창 | `.GrandStairHallEntrance.cs` | `EntranceV46.fbx` · `FoyerSidesV47.fbx` + `_Lights.txt`, `PR_WorldWood` |
+| 천장(R1177) | 현관 · 앞 홀 · 대계단 위의 둥근 천장(갈비뼈, 금테 격자, 장미 장식, 유리 천창), 돔 뒤의 막, 발코니 · 출구 복도. 그림자 없음, 단단한 면은 충돌 있음 | Core `StairHallVault.cs`(모양), `.GrandStairHallCeiling.cs`(재질과 붙이기) | 없음(코드가 메시를 만듦) |
+| 시계 문 뒤의 높은 천장(R1177 ②) | 발코니의 둥근 천장(꼭대기 35.4 m)이 복도 앞 세 칸(z 141.8)까지 이어지고 문 위가 열려 있음. **독수리가 폰을 매달고 넘는 자리라 막거나 낮추지 않는다**(문 장식 꼭대기 28.3 m). 양쪽 벽의 금테와 장미 장식은 아치 바깥에만, 벽에서 0.35 m 안쪽으로 | `StairHallVault.HighNorth` · `BehindGate` | 없음 |
+| 층계참의 단상 · 벽(R1177) | 크림 돌 난간 벽 + 금테, 단상 위에 떨어진 대형 샹들리에(1.15배), 바닥의 금빛 갈매기 | `.GrandStairHallCeiling.cs`(`GrandStairHallLanding`); 갈매기는 12-26부터 `WayDecalRoute`(R1121, `Resources/WayDecals/Mid_2-1_GrandStairHall.txt`) | `FallingChandelier.fbx`를 다시 씀 |
 | 돔 | 크림 돌 뼈대 + 깎인 모서리 금선, 금 천창 | `.GrandStairHallDome.cs`, `HallAnchoredMaterials.cs` | `PR_PalaceTrim` |
 | 난간 | 호두나무(월드 좌표 결) | `.GrandStairHallEntrance.cs`(`WoodenGateAndRails`) | `PR_WorldWood` |
 
@@ -84,6 +89,7 @@
 - 왕실 팬 소리 = 시안 C 묵직한 로터(R552, "C로가자"): `HallFanHum.wav` = `FanRotor_1`(RMS -18 dB), 높이 0.55 → 1.05 · 크기 0.06 → 0.9(속도^1.3), 바람 0.11(불 때만), 돌풍 끔.
 - 왕실 팬 바람 이펙트 시안(R553, "왕실 팬 vfx를 다른 걸로 바꿔줘"): 지금(R351 `VentWindFx` 하늘색 줄기 · 소용돌이 · 먼지) 대신 A 휘어 보이는 공기 · B 왕실 술 장식 리본 · C 날리는 기보 종이. 시안 https://claude.ai/artifact/4WuSz3WGrrB84d5ciKLGvG(`fan_wind_vfx_mockup_r553.html`).
 - 왕실 팬 바람 = 지금 + A 휘어 보이는 공기(R554, "지금 있는 거에서 A를 추가해"): `VentWindFx`가 VFXPoint 앞 +z에 상자 하나(`V1 Haze`)를 만들고 `VentWindHaze.shader`가 원뿔(5.5 m, 반지름 0.9 → 1.5 m) 속 공기만큼 뒤 화면을 노이즈로 밀어 보여 줌. 예고: 입구 0.14까지 세기 0 → 0.45, 바람: 0.15초에 켜지고 앞머리 15 m/s, 끝나면 0.5초에 꺼짐. 굽힘 0.022(4 m 거리 기준), 흰빛 0.05, 그늘 0.03.
+- 왕실 팬 바람 = 금고실의 환풍구 연기(R1207, 12-27, "바람이 잘 안보이는 것 같아"): R351 · R554의 바람은 그리지 않는다. `VentWindFx`가 팬 앞면(반지름 0.8 m)에서 쉴 때 초당 5개, 예고 30개, 바람 130개(10 m/s, 0.95초)의 연기를 뿜는다.
 - 해머 휘두름 3차 후보(R555, "지금 해머 휙 소리인데 후웅~ 같은 소리로"): `sfx_takes/hammer_mockup3/`, O 후웅 섞음 · L 묵직한 쇠공 · M 낮은 울림 · N 지금 소리 낮게, 1.4초 박자 시안 https://claude.ai/artifact/CFp1b6qz97JJkJCLfVpeb7.
 - 해머 휘두름 = 시안 O 후웅 섞음(R556, "O로 해주고 지금 사슬 소리는 바꾸지 마"): H를 12 % 느리게 · 1.8 kHz 저역 통과('후-') 0.7 + `HammerHoongK_1` 저음 몸통(가장 큰 0.1초 + 늘린 바탕 0.5, 200 → 900 Hz, 공 속도에 따라 35 → 100 %) 1, +2.5 dB 부드러운 리미터, -1 dB, 1.5초. 사슬 쿵 그대로.
 - 떠 있는 발판 소리 시안(R557, "여기도 사운드 만들어줘"): `sfx_takes/pads/`, ① 움직이는 발판 A 부유 웅웅 · B 틀 삐걱, ② 착지 A 나무판 쿵 · B 돌판 쿵 + 출렁 · C 체스판 딱, 시안 https://claude.ai/artifact/WQtyGmDtoFdzfwGR8YaR3c. 착지 소리는 모든 PC에서 누가 발판에 내려앉았는지 알아내는 방법이 따로 필요함(지금 게임에 착지 감지 소리 없음).

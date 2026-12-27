@@ -1,6 +1,6 @@
 """The new wing's joints on the old rig (carved_gen with other numbers): for pose.py."""
 import sys
-sys.path.insert(0, '/tmp/w3'); sys.path.insert(0, '/home/user/ChessFight/ArtSource/Tutorial/EagleR1151/Carved')
+import where
 import work, numpy as np
 import carved_gen as G
 import wing as W, boards as B, feathers as FE, page as PG

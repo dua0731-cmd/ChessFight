@@ -11,7 +11,8 @@ namespace ChessFight.Game
     /// the editor, a hitch every 26 m), the oldest reused. Marble, gold, glass
     /// and wet-looking floors then show the hall or the court they are in, not a blue sky indoors. The PC quality level
     /// has realtime probes off, so while the upgrade is on in the round's scenes they are turned on (and back off when
-    /// it is off or Play ends). GameLook's one scene-wide probe stays under these (importance 1 against 2).
+    /// it is off or Play ends). GameLook's one scene-wide probe stays under these (importance 1 against 2), and a place that
+    /// keeps a picture of itself lies over them (Own): none is laid while the camera is in one, or looks into one from its door.
     /// </summary>
     public static class GameProbes
     {
@@ -24,13 +25,17 @@ namespace ChessFight.Game
         public static Vector3 Box = new Vector3(64f, 36f, 64f);
         public static int Resolution = 128;
 
-        static readonly List<ReflectionProbe> probes = new List<ReflectionProbe>();
+        /// <summary>The importance of a place's own probe once it can be seen (over these).</summary>
+        public const int OwnImportance = 3;
+
+        static readonly List<ReflectionProbe> probes = new List<ReflectionProbe>(), own = new List<ReflectionProbe>();
         static bool switched, realtime0;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Boot()
         {
             probes.Clear();
+            own.Clear();
             switched = false;
             var go = new GameObject("Gfx probes (JY-gfx)") { hideFlags = HideFlags.HideInHierarchy | HideFlags.NotEditable };
             Object.DontDestroyOnLoad(go);
@@ -48,6 +53,28 @@ namespace ChessFight.Game
         }
 
         static bool Wanted => On && GameGfx.Upgrade && GameGfx.InScope();
+
+        /// <summary>Whether probes are drawn here and now, the quality level's realtime probes turned on for them.</summary>
+        public static bool Ready()
+        {
+            if (!Wanted) return false;
+            Use();
+            return true;
+        }
+
+        /// <summary>A place's own probe over all of it: while it can be seen (OwnImportance), no travelling one is laid in its box.</summary>
+        public static void Own(ReflectionProbe probe)
+        {
+            own.RemoveAll(p => p == null);
+            if (probe != null && !own.Contains(probe)) own.Add(probe);
+        }
+
+        static bool Covered(Vector3 at)
+        {
+            foreach (var p in own)
+                if (p != null && p.isActiveAndEnabled && p.importance >= OwnImportance && p.bounds.Contains(at)) return true;
+            return false;
+        }
 
         /// <summary>A probe where the camera is now, rendered at once (the picture tool, before a picture).</summary>
         public static void Now(Camera camera)
@@ -138,7 +165,7 @@ namespace ChessFight.Game
                     p.enabled = true;
                     nearest = Mathf.Min(nearest, (p.transform.position - eye).sqrMagnitude);
                 }
-                if (nearest > Spacing * Spacing) Lay(eye).RenderProbe();
+                if (nearest > Spacing * Spacing && !Covered(eye) && !Covered(camera.transform.position)) Lay(eye).RenderProbe();
             }
         }
     }

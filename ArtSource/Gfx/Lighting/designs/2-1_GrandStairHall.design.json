@@ -85,22 +85,22 @@
   },
   {
    "layer": "accent",
-   "note": "WAY OUT: the exit portal at the end of the sunlit runout, so its shaded face reads as the door against the closed corridor. Aimed at the frame's upper half so the sunlit floor in front gains only about 0.4-0.9. Range kept short, so only about 0.1 reaches the corridor mouth. Sizing: E +1.5 at 14.6 m, cos 0.93, W 0.81 → I 425.",
+   "note": "WAY OUT: the exit portal and the stretch before it, from inside the gallery's low bays. (R1177: it stood at z 138, and the new wall over the gallery's arch, 3.8 m in front of it, burnt white; now it stands behind that wall and the upper edge of its cone is level, so it touches neither wall nor barrel.) Sizing: 11 m to the portal, E +1.5 -> I 220.",
    "type": "Spot",
    "at": [
     0,
-    25,
-    138
+    24.6,
+    142.7
    ],
    "aim": [
     0,
-    -0.251,
-    0.968
+    -0.515,
+    0.857
    ],
-   "intensity": 425,
+   "intensity": 220,
    "range": 26,
-   "angle": 70,
-   "inner": 46,
+   "angle": 60,
+   "inner": 40,
    "color": [
     1,
     0.98,
@@ -417,10 +417,60 @@
     0.93
    ],
    "shadows": false
+  },
+  {
+   "layer": "uplight",
+   "note": "R1177: the nave's new ceiling, south half (ribs and coffers), from over the lower stair, above the statues. No sun reaches it: without this it read as brown. Sizing: E +0.45 at 25 m -> I 300.",
+   "type": "Spot",
+   "at": [
+    0,
+    21,
+    29
+   ],
+   "aim": [
+    0,
+    1,
+    0
+   ],
+   "intensity": 300,
+   "range": 50,
+   "angle": 150,
+   "inner": 95,
+   "color": [
+    1,
+    0.98,
+    0.95
+   ],
+   "shadows": false
+  },
+  {
+   "layer": "uplight",
+   "note": "R1177: the nave's new ceiling, north half, from over the upper stair, short of the chandeliers' landing.",
+   "type": "Spot",
+   "at": [
+    0,
+    23,
+    58
+   ],
+   "aim": [
+    0,
+    1,
+    0
+   ],
+   "intensity": 300,
+   "range": 50,
+   "angle": 150,
+   "inner": 95,
+   "color": [
+    1,
+    0.98,
+    0.95
+   ],
+   "shadows": false
   }
  ],
  "expected": "SPOT 1 (lower main stair, camera about z 14, looking up the axis):\n- Red carpet and white treads in morning sun, with soft-shaded risers so every step reads.\n- On the left, the west wall and the Queen and Bishop statues in sun. On the right, the east wall washed to the same cream, with the King and Knight lifted to match, so there is no dark right side.\n- The newel lanterns show as small warm glints.\n- At the stair top, the queen statue is the brightest thing on the axis, with the lattice's sun pattern on the landing around her.\n- Beyond: the chandelier sparkling, the gate small but bright between its two lanterns, and at the top of the frame the north half of the lattice in cream-gold against blue sky. No dark far end.\n\nSPOT 2 (end of the curving ramp, about (25,10,95), looking NNW over the floating pads):\n- The checker ramp and the glowing pads at an even mid level (about 1, not deep shade).\n- On the right, the carved NE drum wall washed bright up to the corbels, its tall lancets showing sky.\n- On the left, the dais tower's corner and the chandelier.\n- Below, the red pit dappled by lattice shadows.\n- At the upper left, the gate and balcony as the brightest framed plane, about 2x the walls.\n\nSPOT 3 (upper climb: windy way → last stair → dais → glass steps; I had no picture, so this is assumed):\n- Lattice-dappled sun on the paths and the dais, with a soft pool under the chandelier.\n- The E drum wall and the hammer lit from above.\n- Then the glass steps lead straight at the gate. Its facade is evenly lit from high behind the player, with the pediment brightest, crisp shadows of pawns and of guard knights landing on the balcony, and the knight's orange fire reading against it.\n- Through the doors, the sunlit runout with the lit exit portal at its end.",
- "light_count": 16,
+ "light_count": 18,
  "self_check": "INSIDE THE HALL AND 0.3 m CLEAR: A script tested all 16 positions against the 600+ enabled part boxes in the full anatomy dump. Every light is inside the section box and inside the walls (nave |x| < 34, drum r < 32). The only 'inside' hits were on curved or merged boxes, not real surfaces. Real clearances:\n- Drum washers: about 12 m from the wall, 1.6-2.2 m outside the knights' union box.\n- Hero: about 14 m under the dome and 2.5 m above the knights' box.\n- Dome uplights: 1.2 m outside the knights' box, about 20 m under the ribs.\n- Porch washer: 4.3 m from the nearest candle.\n- East washers: 5.0 m from the King, 2.6 m from the Knight, 0.5 m above the merged Balustrades box (there is no balustrade there).\n- E drum washer: 6.3 m above the hammer beam.\n- Chandelier light: 1.0 m under the chandelier.\n\nEACH-NAME: 'HallV15_Chandelier_6' is the only enabled part with that start (_1 to _5 are disabled). With anchor bottom and offset -1 it sits at (-0.25, 22.6, 92.35).\n\nAIMS: Each spot aims at a named target point. A sampler checked every cone against its target and against the route below it:\n- Highest plan light on a pawn's head anywhere on the route: 3.3, under the hero at the balcony edge; at most 1.9 elsewhere.\n- Jump-pad arc: at most 0.1 from the NW washer.\n- The chandelier and the gate sit 66-72 degrees off the dome uplights' axes.\n\nINTENSITIES: Sized with I = E d²/(cos W) (values are in each note) and cross-checked in the sampler:\n- Gate facade +2.1 (≈ 2.5 with bake), pediment +2.6, balcony floor +1.3-1.8.\n- Queen +1.6, portal +1.5, King/Knight +1.1.\n- Drum wall: 0.5-1.37 over phi -40..130 at y 14-26.\n- East wall: 0.6-1.1 over z 19-54, y 10-26.\n- North dome: 1.1-1.2.\n- Ranges are at least 1.5x the main surface served.\n\nFIXED DURING THE CHECK:\n1. The first drum washers (45 degrees down from r 22) left the upper wall between them at 0.2 and made 2.3 hot spots. I replaced them with near-horizontal washers at r 20, chosen by a search for evenness.\n2. The NW washer sat on the jump-pad arc (12.7 E on a jumping pawn), so I moved it from phi -40 to -28.\n3. The first hero position (0,33,112) made the pediment 1.5x the facade and put a 2.3-3.0 pool on the last glass steps. I moved it to (0,29,106), aimed it higher and lowered it to 1200.\n4. I dropped a curving-ramp downlight (5-7 E on the hammer beam) and a dais-tower wash (8-14 E on pawns on the windy way).\n5. East washers re-placed at x 18 and lowered to I 300, so the wall matches the sunlit west wall instead of out-shining it.\n6. Portal spot aimed higher and kept to R 26, so it no longer adds 1.6 to the sunlit floor and does not light the corridor.\n7. Queen spot given shadows.\n8. Drum washers lowered from 200 to 170, so walls stay below the hero (about 1.5-2.2:1).\n\nBUDGET: FAILS as long as the chandelier's 20 bulb lights stay. The plan has 16 lights and the team has 59, for 75 in the hall. With the 20 'Bulb light's put out, the total is 55 (under 60).\n- Rig: LampIntensity, UplightIntensity, GoalIntensity, StageIntensity and HeartIntensity are all 0, so no automatic lights are added.\n- Shadows: 2 spots (hero, queen), no shadowed points.\n- Overlap: at most 5-9 plan lights in range of any route point. FixtureReach 0.5 also cuts the porch's 6-10 overlapping candle and lantern lights. The chandelier core still sees about 22 lights from the team's bulbs (see open questions).\n\nJY'S RULES:\n- Morning: the shared sun only, no sun per hall.\n- Washes, uplights and accents are neutral (1, .97-.98, .93-.95). Warm light only at the team's flames and bulbs and the chandelier light (1, .95, .88).\n- Warm halos are cut to about 3 m, and the old warm column uplights are off. Haze and grade are neutral; BounceTint is near-neutral.\n- The corridors stay closed.\n- Placement follows the architecture: the gate axis, the drum's corbel ring and 45-degree lines, the statue pairs, the matching lantern pair at the gate.\n\nACCEPTED: the hammer beam's top gets about 3.7 from the E washer (a metallic face, seen edge-on from the route).",
  "open_questions": "1. BUDGET. The team's lights alone are 59: 20 chandelier 'Bulb light's, 34 candles and lanterns, 2 gate lanterns, the jump pad and the knight fire. My 16 bring the hall to 75. The fix: put out the 20 bulb lights and keep the emissive bulbs and crystals, 'Hub chandelier glow' and the plan's chandelier light. That gives 55 and also fixes the roughly 22-light overlap at the chandelier. It needs Rig.OwnLightsOff = 'Bulb light' to work outside OwnLook maps, or one code line; it is not among the fields I may set. Which do you want?\n\n2. RED BOUNCE. The red 'Hall carpet' pit floor (76 x 113 m, sunlit in its west half) will bleed red into the 3-bounce bake: pinkish lower walls, rib undersides and statue bases. Check the first bake. If it is pink, JY decides: a deeper, desaturated carpet or marble for the pit floor, or a lower bake albedo for that material.\n\n3. DOME SHAPE. I assumed a sphere through the rim (r 30, y 25) and the crown (y 46). The hero and uplight positions are 14-20 m under it on that assumption, and still at least 6 m under it if the dome is conical. Verify in the editor.\n\n4. KNIGHTS. The guard knights drop onto the balcony (z 122-128) and near (10,16,87). The chandelier light sits inside their union box, but under the chandelier where no knight can stand. If a drop path passes there, remove that line.\n\n5. DAIS TOWER. Its south face, the block behind the queen statue, stays at the bake only (about 0.6-0.7). Every wash position from the south put 8-14 E on pawns on the windy way. If it reads dark, lifting its material (PR_DaisTowerTrim) is the safe fix.\n\n6. FLOOR GLOSS. FloorGloss is left at 0. Polishing the marble would add morning sheen to the climb, but it may also gloss the red carpets and put sun glare on the treads, because the camera faces the sun. Test about 0.6 before using it.\n\n7. LOOK SEMANTICS. I treated Contrast and Saturation as the hall's own values, like the other entries, and Exposure as an offset on the global -0.15. I set Indoor 1.0 because the hall is roofless and the baked floor sees nearly the full sky. Compare a pawn against the floor in the first build; BloomThreshold 1.4 assumes URP's gamma-space threshold.\n\n8. SPOT 3. There was no picture for route spot 3; I assumed the upper climb toward the gate.\n\n9. HAMMER. If the hammer beam glints too much from the E drum washer, lower that washer from 190 to about 150."
 }

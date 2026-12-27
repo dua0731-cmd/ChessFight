@@ -1,0 +1,6 @@
+rm_z2_elephants.blend RM z2 gates: 85872 -> 81126 {"ratio": 0.95}
+rm_z2_elephants.blend RM z2 fence: 80256 -> 73016 {"ratio": 0.95, "small": [0.15, 0.04]}
+rm_z2_elephants.blend RM z2 hay: 62368 -> 62172 {"small": [0.15, 0.04]}
+rm_z2_elephants.blend RM z2 net: 35584 -> 32980 {"ratio": 0.95, "small": [0.15, 0.04]}
+rm_z2_elephants.blend RM z2 board: 7776 -> 7386 {"ratio": 0.95, "small": [0.15, 0.04]}
+rm_z2_elephants.blend: whole 271856 -> 256680; far level 5 objects, 256680 -> 128338 (LOD1 x0.50) -> rm_z2_elephants_lite.blend

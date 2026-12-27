@@ -214,6 +214,27 @@ namespace ChessFight.RagdollLab
             go.AddComponent<CameraSeeThrough>();
         }
 
+        /// <summary>The drawn figure that stands where a snowball ended (null: none), for the snow to stay on it (YardSnow).</summary>
+        public SkinnedMeshRenderer FigureAt(Vector3 at)
+        {
+            foreach (var stand in stands)
+            {
+                Vector3 off = at - stand.pad - Vector3.forward * L.PieceBehind;
+                if (off.y < BaseHeight || off.x * off.x + off.z * off.z > 0.36f) continue;
+                SkinnedMeshRenderer nearest = null;
+                float best = float.MaxValue;
+                foreach (var figure in stand.figures)
+                {
+                    Vector3 to = at - figure.model.Position;
+                    float far = to.x * to.x + to.z * to.z;
+                    if (far >= best) continue;
+                    foreach (var r in figure.skins) if (r is SkinnedMeshRenderer skin) { nearest = skin; best = far; break; }
+                }
+                return nearest;
+            }
+            return null;
+        }
+
         Figure Build(PieceKind kind, int team, Vector3 at, float scale)
         {
             var figure = new Figure { model = LastSceneFigure.Build(kind, team, transform), black = Resources.Load<Material>("PieceModels/Black/" + kind) };

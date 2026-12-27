@@ -29,9 +29,12 @@ namespace ChessFight.Network
     // for each eagle its section's place in the round, its number, the seat it is for (carrying: its first rider's) and
     // what it does (fetching, carrying on the left or the right leg, leaving). The other PCs fly their own eagles by it
     // (CourseEagles). With every state; none: 0 bytes.
+    // CFP8 (R1200, 12-26, the user: "독수리가 ... 잡기는 하지만 안잡혔을 때도 있었던거 같아"): and where it is, from the hips of the
+    // pawn it is for (cm). Each PC flew its own to the pawn: one that found its way when the host's did not hung over the
+    // pawn on that screen, where the host - which decides - had no leg to take.
     public sealed class PawnRushNetState
     {
-        public const uint Magic = 0x43465037;   // "CFP7"
+        public const uint Magic = 0x43465038;   // "CFP8"
         public const int MaxStations = 6;
         public const int MaxFinishers = 12;
         public const int BlockBytes = 32;
@@ -39,7 +42,8 @@ namespace ChessFight.Network
         public const int MaxSeats = 12;
         public const int SeatBytes = 1 + 2 + 1;   // the seat (SkillWire.Ref), its checkpoint (Checkpoint.Order), its piece
         public const int MaxEagles = 12;
-        public const int EagleBytes = 1 + 1 + 1 + 1;   // the section's place in the round, the eagle's number, the seat, what it does
+        // the section's place in the round, the eagle's number, the seat, what it does; where it is from its pawn's hips (cm)
+        public const int EagleBytes = 1 + 1 + 1 + 1 + 2 + 2 + 2;
         // A seat that has reached no checkpoint yet (it comes back on the start square).
         public const short NoCheckpoint = short.MinValue;
         // magic, match, tick, host time, the two games, the pads (3), the winner, the clock, then the counts: finishers,
@@ -90,12 +94,13 @@ namespace ChessFight.Network
         public readonly byte[] SeatRef = new byte[MaxSeats];
         public readonly short[] SeatCheckpoint = new short[MaxSeats];
         public readonly byte[] SeatPiece = new byte[MaxSeats];
-        // R1131: the course eagles (CFP7).
+        // R1131: the course eagles (CFP7; where each is from its pawn's hips, in cm: CFP8).
         public int EagleCount;
         public readonly byte[] EagleSlot = new byte[MaxEagles];
         public readonly byte[] EagleId = new byte[MaxEagles];
         public readonly byte[] EagleSeat = new byte[MaxEagles];
         public readonly byte[] EagleDoing = new byte[MaxEagles];
+        public readonly short[] EagleX = new short[MaxEagles], EagleY = new short[MaxEagles], EagleZ = new short[MaxEagles];
 
         int Stations => Math.Max(0, Math.Min(StationCount, MaxStations));
         int Seats => Math.Max(0, Math.Min(SeatCount, MaxSeats));
@@ -104,6 +109,10 @@ namespace ChessFight.Network
         // A checkpoint's order as the state carries it.
         public static short CheckpointOf(int order) =>
             order <= short.MinValue ? NoCheckpoint : (short)Math.Min(short.MaxValue, order);
+
+        // Metres as the state carries them (cm, 327 m at most).
+        public static short Cm(float metres) =>
+            float.IsNaN(metres) ? (short)0 : (short)Math.Round(Math.Max(-327f, Math.Min(327f, metres)) * 100f);
 
         public int Bytes
         {
@@ -170,6 +179,9 @@ namespace ChessFight.Network
                 b[i++] = EagleId[k];
                 b[i++] = EagleSeat[k];
                 b[i++] = EagleDoing[k];
+                PutU16(b, ref i, (ushort)EagleX[k]);
+                PutU16(b, ref i, (ushort)EagleY[k]);
+                PutU16(b, ref i, (ushort)EagleZ[k]);
             }
             return b;
         }
@@ -248,6 +260,9 @@ namespace ChessFight.Network
                 into.EagleId[k] = b[i++];
                 into.EagleSeat[k] = b[i++];
                 into.EagleDoing[k] = b[i++];
+                into.EagleX[k] = (short)U16(b, ref i);
+                into.EagleY[k] = (short)U16(b, ref i);
+                into.EagleZ[k] = (short)U16(b, ref i);
             }
             return true;
         }
@@ -277,6 +292,9 @@ namespace ChessFight.Network
             Array.Copy(o.EagleId, EagleId, MaxEagles);
             Array.Copy(o.EagleSeat, EagleSeat, MaxEagles);
             Array.Copy(o.EagleDoing, EagleDoing, MaxEagles);
+            Array.Copy(o.EagleX, EagleX, MaxEagles);
+            Array.Copy(o.EagleY, EagleY, MaxEagles);
+            Array.Copy(o.EagleZ, EagleZ, MaxEagles);
         }
 
         static void PutU16(byte[] b, ref int i, ushort v) { b[i++] = (byte)v; b[i++] = (byte)(v >> 8); }

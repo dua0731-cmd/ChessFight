@@ -81,7 +81,7 @@ namespace ChessFight.BotPlay
                     var ride = Fit(c, r, from, to, ObstacleClock.Now, ref least);
                     if (ride != null) best = ride;
                 }
-                if (best == null) { if (!FindTurn(c, h) && (held > 12 || ropes.Count > 0 && to - from > 24)) a.Out = true; continue; }
+                if (best == null) { if (!FindTurn(c, h) && !(Skate != null && Skate.Carried(c, h)) && (held > 12 || ropes.Count > 0 && to - from > 24)) a.Out = true; continue; }
                 // (off it by a jump: gone on that very look, though the button stays down a little longer and the body beside the rope)
                 for (int j = Mathf.Min(best.Off + 3, h.B - 1); j > best.On + 6; j--)
                 {

@@ -294,7 +294,7 @@ namespace ChessFight.RagdollLab
         }
 
         /// <summary>A point given in the preview's coordinates, in the world.</summary>
-        Vector3 At(Vector3 blend) => root.TransformPoint(blendOrigin + (blendX * blend.x + blendY * blend.y + blendZ * blend.z) * unit);
+        public Vector3 At(Vector3 blend) => root.TransformPoint(blendOrigin + (blendX * blend.x + blendY * blend.y + blendZ * blend.z) * unit);
         Vector3 At(float x, float y, float z) => At(new Vector3(x, y, z));
         Vector3 Direction(Vector3 blend) => root.TransformDirection(blendX * blend.x + blendY * blend.y + blendZ * blend.z).normalized;
         Vector3 Ground => At(0f, 0f, 0f);
@@ -525,9 +525,10 @@ namespace ChessFight.RagdollLab
             Vector3 forward = Fwd, right = Side;
             Vector3 inward = right * -side;
             Vector3 move = (right * p.look.x + Vector3.up * p.look.y) * W + inward * (p.cross * 0.012f * W);
-            // the head is round: a moved or widened eye stands a little proud
+            // the head is round: a moved or widened eye stands a little proud, and one that looks far up more, or its lower end
+            // goes under the skin (R1171)
             float proud = Mathf.Max(0f, p.size - 1f) * 0.012f + Mathf.Abs(p.look.x) * 0.45f + Mathf.Abs(p.look.y) * 0.25f
-                          + p.cross * 0.008f;
+                          + Mathf.Max(0f, p.look.y - 0.004f) * 0.65f + p.cross * 0.008f;
 
             float height = p.size * Mathf.Max(0.09f, open);
             float width = p.size * (open < 0.35f ? 1.2f : 1f);       // a shut eye reads as a wider line

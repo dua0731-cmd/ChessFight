@@ -46,13 +46,13 @@ namespace ChessFight.Gameplay
             if (driver != null) Reached?.Invoke(driver, this);
         }
 
+        // Every trigger it has, not only the first: a checkpoint widened with a second box looked as narrow as before (12-25).
         void OnDrawGizmos()
         {
-            var box = GetComponent<BoxCollider>();
-            if (box == null) return;
             Gizmos.color = new Color(.45f, .9f, .55f, .35f);
             Gizmos.matrix = transform.localToWorldMatrix;
-            Gizmos.DrawCube(box.center, box.size);
+            foreach (var box in GetComponents<BoxCollider>())
+                if (box.isTrigger) Gizmos.DrawCube(box.center, box.size);
         }
     }
 }

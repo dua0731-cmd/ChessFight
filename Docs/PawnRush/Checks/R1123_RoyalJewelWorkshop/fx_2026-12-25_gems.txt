@@ -1,0 +1,33 @@
+R1123 jewel workshop effects in Play, 2026-12-25 18:37
+PASS  effects made: RoyalJewelWorkshopFx runs
+PASS  the crane's beams: 5 of 5 (2 runways, 3 bridges)
+PASS  no stone piles left: 0 drawn
+PASS  stones: taken apart: 5 sieves, 290 stones
+PASS  stones: the stiff ones are not drawn: 0 drawn
+PASS  stones: a bot's eyes pass over them: 0 found
+PASS  chains: taken apart: 5 sieves, 690 pieces
+PASS  the hall's own probes: drawn: 4 drawings
+      probe JW hall probe 2 at (-4.0, 9.0, 70.0), size (66.00, 48.00, 50.00), importance 3
+      probe Gfx probe (JY-gfx) at (0.0, 6.0, -16.0), size (64.00, 36.00, 64.00), importance 2
+      probe JW hall probe 3 at (-6.0, 9.0, 114.0), size (66.00, 48.00, 51.00), importance 3
+      probe JW hall probe 1 at (1.0, 8.0, 22.0), size (66.00, 48.00, 52.00), importance 3
+PASS  stones: move over the net: 290 of 290 by more than 8 cm in two swings; on average 63.127 cm to and fro, 1.917 m of way; fastest 3.925 m/s, highest 0.666 m
+PASS  stones: stay on it: 0 off, 0 put back
+PASS  stones: cost: 0.894 ms a step (40 a second), nine of ten under 1.097, quickest 0.657
+PASS  chains: the stiff ones are not drawn: 0 drawn
+PASS  chains: their middles sway, their ends hold: 7.207 cm in the middle, 0.178 at the ends, 5 loose near the camera
+PASS  stones: move over the net (online clock): 290 of 290 by more than 8 cm in two swings; on average 68.391 cm to and fro, 1.878 m of way; fastest 3.48 m/s, highest 0.578 m
+PASS  stones: stay on it (online clock): 0 off, 0 put back
+PASS  stones: cost (online clock): 0.685 ms a step (40 a second), nine of ten under 0.802, quickest 0.567
+PASS  chains: the stiff ones are not drawn (online clock): 0 drawn
+PASS  chains: their middles sway, their ends hold (online clock): 7.207 cm in the middle, 0.177 at the ends, 5 loose near the camera
+PASS  jewels: the look runs: 6 materials (5 raw crystals, the dust)
+      drawing the bins from the rim at 1920x1080: 12.943 ms, with URP's Lit 12.215 (Intel(R) Iris(R) Xe Graphics)
+      drawing the sieves at 1920x1080: 11.153 ms, with URP's Lit 10.691 (Intel(R) Iris(R) Xe Graphics)
+PASS  stones: jump when a pawn lands: 2 landings, a stone up 87.016 cm
+PASS  stones: rest when nobody is near: 0 steps in a second, far off
+      most particles at once 202
+PASS  particles: 202 at once
+PASS  no errors: none
+took 46.721 s in Play, 59.667 s of the game
+ALL PASS

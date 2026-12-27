@@ -345,7 +345,7 @@ namespace ChessFight.PawnRush
         {
             if (!built || zone == null) return;
             Look();
-            float w = zone.Ease(ZoneLight.Inside(frame, Area, BlendMetres));
+            float w = zone.Ease(SectionCourtLight.Inside(frame, Area, BlendMetres));
             grade.Weight = w;
             // The deck drifts with the flags' wind whatever the weight (so it is where it should be when the yard comes in).
             var wind = FlagDrillYardWind.Direction;

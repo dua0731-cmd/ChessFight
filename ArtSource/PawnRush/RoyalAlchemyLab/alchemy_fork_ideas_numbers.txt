@@ -1,0 +1,11 @@
+R1122 ⑦ new catch-up candidates (alchemy_fork_ideas.py, 2026-12-20) - rough, by hand; nobody has run them
+
+A pressure fork: one wrong costs 10.0 s (short throw 1.2 + fall 1.6 + store 1.5 + walk 2.0, then the next 5 s pulse)
+  follow a 10 s lead: out 0.83 s ahead, caught 92 %, a lucky leader (no wrong) 8.3 %, mean wrongs 2.50; leader's own loss 25.0 s
+  ordinary runner once known: 11.8 s (two waits for the pulse, two throws, 3 s of walking)
+B loose pipes: one wrong costs 8.2 s (out 9.1 m at 2.5 m/s + fall 1.6 + store 1.5 + walk 1.5)
+  follow a 10 s lead: out 1.13 s ahead, caught 75 %, a lucky leader 8.3 %, mean wrongs 2.50; leader's own loss 20.6 s
+  ordinary runner once known: 11.4 s (14 + 7 m of pipe, 3 s of walking)
+C the ladle (no hidden answer): a ride every 12 s - a 10 s lead comes out 0 or 12 s, 10 s on average (it only cuts the gap)
+  ordinary runner: 14.0 s (half a period's wait, the ride, 3 s of walking)
+Grey box now (forked circles, teleports): one wrong 8 s -> 1.17 s ahead, caught 75 %

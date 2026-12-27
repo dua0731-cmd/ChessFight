@@ -1,4 +1,4 @@
-import sys; sys.path[:0]=['/tmp/w3']
+import sys; import where
 import numpy as np, kin as KN, check2 as CH, itertools, time
 from multiprocessing import Pool
 W=KN.load(); NM=['glide']+[f'beat{x:.3f}' for x in np.arange(0,1,.125)]+['fold0.3','fold0.6','fold1']

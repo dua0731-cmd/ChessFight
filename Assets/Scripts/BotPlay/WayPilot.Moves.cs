@@ -10,6 +10,29 @@ namespace ChessFight.BotPlay
         public int Climbs, ClimbsDone, LeapClimbs, Rests;
         bool leapRunning;
         const float LeapRunUp = .8f;
+        const double TurnWait = 12.0;                 // s it waits for its turn at a wall
+        double turnFrom = -1, turnAt = -1;
+
+        // Nobody near as the hands take hold (WallTurns)? Else it stands off a little while, back from the wall when it is
+        // somebody else's turn. True: it waits.
+        bool WallTaken(ref PawnInput input, RagdollPawn pawn, Vector3 foot, Vector3 into, double T)
+        {
+            var hold = foot + pawn.Hips.position - feet;
+            hold.x = foot.x;
+            hold.z = foot.z;
+            int before = world.Walls.Ask(this, hold, into, Flat(foot - feet).magnitude, T);
+            if (before == 0 && WallTurns.Free(hold, pawn)) { turnFrom = -1; return false; }
+            if (turnFrom < 0 || T - turnAt > 1.0) turnFrom = T;
+            turnAt = T;
+            if (T - turnFrom > TurnWait) return false;
+            var off = foot - into * (before == 0 ? .3f : WallTurns.Room + .2f + (before - 1) / 2 * .95f);
+            if (before > 0 && map.NodeNear(off, .3f, .4f) < 0) off = feet;
+            GoTo(ref input, off, 2f, false);
+            if (Flat(off - feet).magnitude < .15f) input.move = Vector3.zero;
+            input.sprint = false;
+            WaitSeconds += Time.deltaTime;
+            return true;
+        }
 
         // Up a wall: to its foot, the button held, pressed against it; then straight up, with a jump up the wall where the
         // stamina lasts; over the lip the game goes by itself. False: there is no change under way any more.
@@ -90,8 +113,13 @@ namespace ChessFight.BotPlay
                 if (l.At - T > .9 && T >= nextPlan && WayWorld.PlanRoom()) Rethink(T);
                 return leap != null;
             }
-            if (T - l.Since > (l.Timed ? l.At - l.Since : 0.0) + 3.5) { Missed("no_hold"); Cancel("no_hold"); return false; }
             var q = Flat(foot - feet);
+            if (!l.Timed && q.magnitude < 1.3f && WallTaken(ref input, pawn, foot, into, T))
+            {
+                l.Since = climbSince = T;
+                return true;
+            }
+            if (T - l.Since > (l.Timed ? l.At - l.Since : 0.0) + 3.5) { Missed("no_hold"); Cancel("no_hold"); return false; }
             float along = Vector3.Dot(q, into), aside = (q - into * along).magnitude;
             if (aside > .25f || along > .3f)
             {
@@ -137,6 +165,9 @@ namespace ChessFight.BotPlay
                 var qs = Flat(start - feet);
                 if (qs.magnitude > .2f) { GoTo(ref input, start, WayMap.RunTop, false); input.aim = into; return true; }
                 if (Vector3.Angle(Flat(pawn.Facing), into) > 20f) { input.move = into * .15f; input.aim = into; return true; }
+                var wall = l.LandingAt(T);
+                wall.y = edge.y;
+                if (WallTaken(ref input, pawn, wall - into * .5f, into, T)) { l.Since = T; input = new PawnInput { aim = into }; return true; }
                 leapRunning = true;
             }
             // (off the line it runs along: back to the start of it)

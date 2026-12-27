@@ -18,10 +18,10 @@ namespace ChessFight.Game
         // over the hall's picture, so what stands in front reads
         static readonly Color HallShade = new Color(12 / 255f, 7 / 255f, 5 / 255f, .42f);
 
-        // A headline in the lobby's lettering (its style sheet's bold-and-italic).
+        // A headline in the lobby's lettering: the title face.
         static Label Headline(Label label)
         {
-            label.style.unityFontStyleAndWeight = FontStyle.BoldAndItalic;
+            RuntimePanels.Display(label);
             return label;
         }
 

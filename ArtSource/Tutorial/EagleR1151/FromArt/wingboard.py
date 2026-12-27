@@ -1,5 +1,5 @@
 """Stills of the new wing for dy: open, half folded, folded; and close to where the feathers meet."""
-import sys; sys.path[:0]=['/tmp/w3']
+import sys; import where
 import numpy as np, kin as KN, cmp as C, see_kin as SK, wingfilm as WF, time
 from PIL import Image, ImageDraw, ImageFont
 from multiprocessing import Pool

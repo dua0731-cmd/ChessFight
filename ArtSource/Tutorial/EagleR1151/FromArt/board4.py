@@ -1,5 +1,5 @@
 """One board: the new bird standing and flying, and its ten faces."""
-import sys; sys.path[:0]=['/tmp/w3']
+import sys; import where
 import numpy as np, scene2 as S, pose2 as P
 from PIL import Image, ImageDraw, ImageFont
 from multiprocessing import Pool

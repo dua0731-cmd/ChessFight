@@ -68,6 +68,9 @@ namespace ChessFight.PawnRush
         protected override void Awake()
         {
             GetComponentsInChildren(true, sees);
+            // R1194: the round's seed comes after this and before the first step, and that step is a cut too (a robe that hangs on
+            // no hanger this round went 75 m at a stroke in it, with a warning in every PC's log).
+            if (seed != null) { lastSeed = seed(); seedKnown = true; }
             base.Awake();
             Size(ObstacleClock.Now + phase);
         }

@@ -182,6 +182,9 @@ namespace ChessFight.RagdollLab
             ("PawnRushMove", PawnRushMove),   // R513: the Pawn Rush jump's and dive's repeatability (LabAutoTest.PawnRushMove.cs)
             ("TeamGrab", TeamGrab),   // R664: no grip on a Pawn Rush teammate (LabAutoTest.TeamGrab.cs)
             ("GrabFirst", GrabFirst),   // R1006: the first grab wins, two at once bounce off (LabAutoTest.TeamGrab.cs)
+            ("GrabLook", GrabLook),   // R1155: arms that reach at their own length, mittens on the one they hold (LabAutoTest.GrabLook.cs)
+            ("GrabCarried", GrabCarried),   // R1155: carried by the eagle past walls with the grab key down (LabAutoTest.GrabCarried.cs)
+            ("OwnFloor", OwnFloor),   // R1155: floored with the grab key down, it does not hold on to the floor (LabAutoTest.OwnFloor.cs)
         };
 
         string JointErrors(RagdollPawn pawn)

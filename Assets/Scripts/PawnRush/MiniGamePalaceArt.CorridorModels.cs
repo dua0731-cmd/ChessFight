@@ -115,6 +115,10 @@ namespace ChessFight.PawnRush
             if (before.Id == RoyalWaterGarden.Id) return "CR01_Garden";
             if (before.Id == RoyalCarriageYard.SectionId) return "CR02_CarriageYard";
             if (after.Id == GrandStairHall.Id) return "CR03_HallPorch";
+            // R1178: an early mini-game in the court of the section before it ends at the palace's front, so its way out is
+            // the palace's own porch whatever hall comes next.
+            var played = before.GetComponent<MiniGameSection>();
+            if (played != null && Early(played.GameIndex) && before.GetComponent<SectionCourtDock>() != null) return "CR03_HallPorch";
             if (after.GetComponent<WarRoomSection>() != null) return "CR06_WarRoom";
             if (after.Id == RoyalLibrarySection.Id) return "CR07_Library";
             if (after.Id == RoyalObservatorySection.Id) return "CR08_Observatory";   // its own entry tunnel follows (승규 11-22)

@@ -275,7 +275,7 @@ namespace ChessFight.PawnRush
             mesh.anchor = TextAnchor.MiddleCenter;
             mesh.alignment = TextAlignment.Center;
             mesh.color = color;
-            if (font != null) go.GetComponent<MeshRenderer>().sharedMaterial = font.material;
+            if (font != null) go.GetComponent<MeshRenderer>().sharedMaterial = FlagDrillYardText.For(font) ?? font.material;
             return mesh;
         }
 

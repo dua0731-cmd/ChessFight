@@ -19,7 +19,8 @@ namespace ChessFight.RagdollLab
     ///   the talons open over it (the shadow red): after a moment to react it throws itself flat (a dive - a pawn lying
     ///   low cannot be taken), now and then (3 in 10); then it is out of breath and can be had;
     ///   taken, it struggles like a player (clicks with jumps) after a moment's surprise, and gets free if held long;
-    ///   hit by a snowball, it goes for some snow and throws back (R1159, PracticeYardBots.Snow.cs).
+    ///   hit by a snowball, it goes for some snow and throws back (R1159, PracticeYardBots.Snow.cs);
+    ///   with nothing else to do, one of them now and then builds a snowman (R1159 ②, PracticeYardBots.Snowman.cs).
     /// </summary>
     public sealed partial class PracticeYardBots : MonoBehaviour
     {
@@ -189,6 +190,7 @@ namespace ChessFight.RagdollLab
             // R895: on a PC that does not simulate the yard the bots are drawn from what the simulating PC sends (YardNet).
             if (course != null && course.Remote) return;
             float now = Time.time;
+            WatchBuilder(now);
             for (int i = 0; i < bots.Length; i++)
             {
                 var bot = bots[i];
@@ -323,6 +325,7 @@ namespace ChessFight.RagdollLab
             else bot.fleeSince = bot.duckAt = -1f;
 
             if (!decided) decided = ThrowBack(bot, pawn, hips, now, ref command, ref move);   // R1159
+            if (!decided) decided = Build(bot, pawn, hips, now, ref command, ref move);       // R1159 ②
             if (!decided) move = Wander(bot, pawn, hips, eagle != null && d < WatchRange ? toEagle : Vector3.zero, now);
             // R900: on the chess board or the keyboard (an eagle dropped it there, a dive carried it in): out first.
             var outward = pinned ? Vector3.zero : WayOut(hips);

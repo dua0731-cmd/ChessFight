@@ -67,6 +67,24 @@ namespace ChessFight.PawnRush
         static Material Ivory => Arena.Lit("M_BanquetIvory", Arena.Hex("#EFE6D2"), 0f, .55f);
         static Material Walnut => Arena.Lit("M_BanquetWalnut", Arena.Hex("#5B3A24"), 0f, .7f);
 
+        // R1176 (the user 12-24: "왈츠에서 기존에 내리는 곳보다 한 바퀴 더 돌면 2번째 북치는 곳에 점프 다이빙으로 올라갈 수 있어. 의도된거라면
+        // 좋은데, 생각보다 어렵지 않아서 난이도를 올리던, 막던 해야 해"): it was not meant - a queen's next stop is beside the big
+        // drum, its head 1 m over her shoulders and 1 m away. The organ stands between: a row of gilt pipes along the stage's
+        // edge from the small drum's middle to 2 m past the stage's south end (a dive from a queen further south comes in
+        // slantwise), 3 m and more over her shoulders. Not climbed. The throws pass west of it (small drum to big, big drum
+        // to the buffet), the drawn skirts 0.1 m east. The small drum's own way on, along the rostrum, is as it was.
+        public const float OrganX = StageX1 + .06f, OrganZ0 = 27f, OrganZ1 = 35.2f, OrganTop = 13.6f;
+
+        static void OrganCase(CourseBuilder b)
+        {
+            float mid = (OrganZ0 + OrganZ1) * .5f;
+            Wall(b, "BH organ case", OrganX - .08f, OrganX + .08f, StageY, OrganTop, OrganZ0, OrganZ1).GetComponent<MeshRenderer>().enabled = false;
+            Shape(b, "BH organ case look", V(OrganX, StageY + .02f, mid), -90f, BanquetHallShapes.OrganCase(OrganZ1 - OrganZ0, OrganTop - StageY));
+            // its south end stands over the orchestra pit on a post of its own
+            Wall(b, "BH organ post", OrganX - .16f, OrganX + .16f, 0f, StageY + .02f, OrganZ0, OrganZ0 + .32f).GetComponent<MeshRenderer>().enabled = false;
+            Shape(b, "BH organ post look", V(OrganX, 0f, OrganZ0 + .22f), 0f, BanquetHallShapes.Post(StageY + .02f));
+        }
+
         static void Timpani(CourseBuilder b)
         {
             var root = Root(b, "BH timpani", Vector3.zero);

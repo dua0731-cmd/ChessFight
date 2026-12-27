@@ -554,7 +554,13 @@ RagdollLab.exe -batchmode -ragdollShots shots
 RagdollLab.exe -batchmode -nographics -ragdollDiag -ragdollLoad -ragdollAutoTest load.txt
 ```
 
-`-ragdollOnly`(2026-09-27, 같은 뜻으로 `-ragdollAutoTestOnly`도 된다)는 이름을 준 점검 묶음만, 전체와 같은 순서로 돌린다: `JointSign, Stand, Run, Sprint, GaitShape, Turn, NoAutoHop, JumpCheck, JumpNoStack, GetUp, Fall, Slope, DiveSlope, Contact, GrabDrag, StruggleEscape, Climb, ClimbBugs, ClimbSurfaces, DiveTackle, Bar, Beam, WallClimb, QueenHill, Crowd, NetLoopback`.
+`-ragdollOnly`(2026-09-27, 같은 뜻으로 `-ragdollAutoTestOnly`도 된다)는 이름을 준 점검 묶음만, 전체와 같은 순서로 돌린다: `JointSign, Stand, Run, Sprint, GaitShape, Turn, NoAutoHop, JumpCheck, JumpNoStack, GetUp, Fall, Slope, DiveSlope, Contact, GrabDrag, StruggleEscape, Climb, ClimbBugs, ClimbSurfaces, DiveTackle, Bar, Beam, WallClimb, QueenHill, Crowd, NetLoopback`. 그 뒤에 더해진 것(`GrabFirst`, `TeamGrab`, `GrabLook` …)은 `LabAutoTest.Suite()`에 모두 있다.
+
+**2026-12-26 (R1155) 붙잡기 모습 점검 `GrabLook` 추가**(`LabAutoTest.GrabLook.cs`, 약 20초). 여섯 기물이 저마다 다른 기물 둘을 잡는다(12짝). 계산하는 PC와 스냅샷으로 그리는 PC의 두 화면에서, 뼈가 아니라 그려진 메시의 겉면으로 잰다: 손을 내미는 동안 팔이 정면에서 30도 안, 잡고 서 있을 때와 끌 때 잡은 장갑과 몸 사이가 5 cm 안이고 장갑 반지름의 절반보다 깊이 박히지 않음, **팔이 제 길이의 1.2배보다 길게 그려지지 않음**, 놓고 0.6초 뒤 팔이 제자리. 소드 파이트처럼 `PoseOverride`를 쓰는 폰은 전과 같아야 통과한다. 그려진 것을 재는 점검이라 1배속, `Time.captureFramerate = 60`으로 돈다([PITFALLS 236](../Environment/PITFALLS.md)).
+
+**2026-12-27 (R1155) 실려 갈 때의 손 점검 `GrabCarried` 추가**(`LabAutoTest.GrabCarried.cs`, 게임 시간으로 약 1분 20초). 여섯 기물이 잡기 키를 누른 채 코스 독수리와 같은 방법(`CourseEagleFlights.Ride`의 숫자, 8.5 m/s)으로 0.45 m 옆의 벽과 띄엄띄엄 선 기둥을 지나 14 m를 실려 간다(12번). 벽을 타지도 붙잡지도 않고, 튕기거나 쓰러지거나 놓치지 않고 끝까지 가야 하고, 내려놓은 자리의 벽은 0.6초 안에 붙잡아야 통과한다(손이 다시 되는지). 고치기 전에는 12번 모두 지나가는 벽을 탔다(16 m/s까지, 매달릴 자리에서 1.1 m까지 벗어남).
+
+**2026-12-27 (R1155) 누운 바닥 점검 `OwnFloor` 추가**(`LabAutoTest.OwnFloor.cs`, 게임 시간으로 약 30초). 여섯 기물을 쓰러뜨리고 잡기 키를 내내 누르고 있는다. 2.2초 안에 일어서고, 그 뒤 1.6초 동안 2 m 넘게 걸어가고, 벽이나 바닥을 붙잡은 시간이 0.1초를 넘지 않아야 통과한다. 그 규칙이 없던 코드에서는 여섯 가운데 넷이 바닥을 붙잡은 채 그 자리에 있었다(3.8초 가운데 3.2초). `ClimbMoves`에는 0.75 m 뒤에 누가 서 있는 채로 벽을 타기 시작하는 경우를 더했다(고치기 전에는 여섯 짝 가운데 셋이 쓰러졌다).
 
 점검 항목: 관절 목표 방향, 서 있기, 달리기, 멈추기, **달리기·전력질주 두 속도, 달리기가 공중에 떠다니지 않음, 전력질주 다리가 관절 한계에 박히지 않음, 반대 방향 전환 시 좌우로 흔들리지 않음, 스테미나 고갈 → 지침 → 회복**, 방향 전환, **방향키만으로 저절로 점프되지 않음**, 점프, **점프가 겹쳐지지 않음**, 넉다운→기상, 낙하, 경사 3종 구르기, **경사 30°·45° 슬라이딩이 달리기보다 빠름**, 접촉 강성, 잡고 끌기, 버둥대기, 등반, **등반 시작 시 벽 속으로 안 들어감, 옆 이동 시 팔이 안 늘어나고 벽 끝에서 멈춤, 손 놓으면 그대로 떨어짐, 2 m 벽·역경사·곡면 꼭대기에 올라섬, 모서리 돌기, 턱에 올라선 뒤 안 떨어짐**, **좌클릭 다이빙 태클, 다이빙은 머리부터·팔을 앞으로·일어날 때까지 흐물·짧게·일어나며 안 끌려감, 제자리 다이빙 후 스스로 일어남**, 회전 봉, 외줄, 벽 오르기, 밀착 안정성, 입력 패킷 왕복, 래그돌 자세 원격 복원, **스테미나·질주 상태 원격 전달**, NaN, 등반 중 손이 늘 어깨보다 벽 쪽(2026-09-27). (굵은 글씨는 2026-09-25 추가. 처음 실제로 돌린 것은 2026-09-26, 빌드한 플레이어에서다.)
 

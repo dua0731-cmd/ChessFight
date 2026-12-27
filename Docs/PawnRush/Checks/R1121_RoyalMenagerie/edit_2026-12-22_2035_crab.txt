@@ -1,0 +1,192 @@
+R1121 royal menagerie checks (2026-12-22 20:35). Edit mode, not a play test: no pawn runs it.
+
+== The section checks (SectionValidator)
+      구간 왕실 동물원 (Early_1-7_RoyalMenagerie)
+      장애물 덮음 검사 0곳
+      백팀 길 236.9 m, 가장 넓은 틈 0.35 m
+      뜻한 틈 2곳(점프대·다이빙 등, 1.5 m 검사에서 뺌)
+      체크포인트 7개, 부활 자리 42곳
+      오를 수 없는 면 346개
+      입구 (0.0, 0.0, 0.0) → 출구 (-24.6, 13.2, 102.5)
+PASS  E1 section checks: 0 errors
+PASS  E1 entry and exit: (0, 0, 0) -> (-24.6, 13.2, 102.5)
+
+== What is there
+PASS  E2 tigers: 6 (expected 6)
+PASS  E2 hunting elephants: 4 (expected 4)
+PASS  E2 kangaroos: 3 (expected 3)
+PASS  E2 giraffes' necks: 2 (expected 2)
+PASS  E2 crabs: 4 (expected 4)
+PASS  E2 crocodiles beside the bridge: 4 (expected 4)
+PASS  E2 orangutans: 4 (expected 4)
+PASS  E2 the orangutans' trunks: 4 (expected 4)
+PASS  E2 orangutans' hands: 8 (expected 8)
+PASS  E2 the hands' draw: 1 (expected 1)
+PASS  E2 checkpoints: 7 (expected 7)
+PASS  E2 progress path: 1 (expected 1)
+PASS  E2 crossings in the air (the kangaroos' hop, the necks): 2 (expected 2)
+PASS  E2 what ends a run (deep, ha-ha, giraffe pen, the pond, the waterfall pool): RM kill volume (deep) 1.5 s | RM ha-ha floor (1.5 s) 1.5 s | RM giraffe pen floor (1.5 s) 1.5 s | RM pond kill volume (5 s) 5 s | RM waterfall pool kill volume (5 s) 5 s
+      the way: 46 points, 236.88 m
+
+== The animals' clock
+PASS  E3 the tigers' turn (straight lines 10 .. 12 s, the two bent ones at most 17 s): 11.38 s (bent lines 12.95 and 14.35 s, running down 27.25 and 32.99 m); run down 2.42 s, up 2.91 s; bank 13.5 m across, its middle at 22.74 degrees, rounded 3 m at foot and crest, hummocks up to 0.2 m
+PASS  E3 a tiger's nose stops at the rail: middle 28.5 m when it stops, its nose 0.9 m from the rail
+PASS  E3 the tigers' runs (12-22): down about 9 m/s and up over 7, slowing to a walk as they bite: down at most 9.56 m/s, up the lane 9.01, up the bank 8 (along the slope); into the catch 4.44, at the bite 1.58 m/s; tiger 1 down 2.42 s, up 2.91 s, 11.38 s a turn
+PASS  E3 each run strays its own way off its line, never near another tiger: 296 runs over 5 minutes, off their lines at most 0.18 .. 0.89 m (in the lane 0.83), 11 within 2 cm of the one before's; two tigers' middles at least 3.74 m apart; the wiggle 0.9 .. 1.5 s
+PASS  E3 the gallop runs with the ground (the paws do not slide) and never spins: its stride off the ground covered at most 1.64 % (tiger 5 Up at 34.1 m); turning at most 166.89 deg/s (tiger 5 Down at 116.88 s)
+PASS  E3 the meat lump never runs through its tiger (drawn: from its rump to 0.6 m short of its mouth): deepest -0.4 m (tiger 0 Wiggle at 0 s; below 0: clear by that much); the top 49.3 m, the lump 1.85 m ahead of its middle at the rail, 1.5 m on the top
+PASS  E3 no animal leaps (most in 0.02 s): 0.32 m, kangaroo 2 at 108.26 s; turns at most 1.58 degrees (crocodile 2 at 74.28 s)
+PASS  E3 the elephants: four homes where each may stand (leash, fences, gates), ApartR apart: 4 elephants, the nearest two homes 12.64 m apart (ApartR 7.6, leash 4.6)
+PASS  E3 the way across the board is in an elephant's sight everywhere past the gates' first 3 m: 0 m of it out of every sight (SightR 9); the farthest from a home 8.52 m; within 3 m of a gate 4.38 m out of sight
+PASS  E3 a caught pawn is set down on the board, clear of the fences, the other elephants and the one that caught it: 0 bad of 142528; at least 3.6 m from another elephant's home (ClearOf 3.4), 1.2 m from a fence, 2.8 m from the elephant's own middle
+PASS  E3 a pouch open at every moment: 0 s with none open in 17.4 s
+      a giraffe's neck down 76.27 % of the time (two necks, 4.2 s of 11 each); necks 4.06 and 5.14 m
+PASS  E3 a crab's catch always ends on the sand before it (768 worked out): clear of the beach's edges and the rock piles, the grip point 0.585 m over it and still: set down 1.433 .. 1.789 m before the file, 36.461 .. 53.303 m from the cage's middle (the beach 36 .. 53.8), 0 off it; the height off by at most 0 m, the claw then at most 0.042 m/s; from the shut to that 2.773 .. 3.165 s
+PASS  E3 every catch shakes them up and down 3 to 5 times and sets them down, its claw never leaping, their feet kept off the sand: 192 followed every 2 ms: 0 with another count; 3, 4 and 5 strokes: 237, 344, 187; each way down 0.325 .. 0.741 m; the claw at most 6.769 m/s (crab 3 L far, 5 strokes, at 1.64 s of its cycle, 1.166 s on); their soles at the lowest -0.044 m over the sand (crab 2 L far, 4 strokes, at 4.78 s of its cycle, 1.419 s into the shake); the crab turned at most 50 deg, off its file's place by at most 1.597 m (0.603 m left between two shells), its own steps at most 1.698 m/s (crab 0 L far, 3 strokes, at 1.06 s of its cycle, in the next catch 4.488 s on), walking at most 2.365 m/s
+PASS  E3 the crab file: its inner end always in the inner rock pile, its outer end opens at most 1.5 m: inner end 33.5 .. 38 m (pile to 38.5), outer end 49.5 .. 54 m (pile from 51, opening 1.5 m)
+PASS  E3 the bridge: a gentle arc with open water on both sides, its ends on the shores: 19.83 m long, bowed 1.2 m in (arc radius 40.75 m); water at least 5.32 m on its left (in) and 7.94 m on its right (out); its ends at bearings 20.6 and -4.6
+PASS  E3 the crocodiles swim in the water beside the bridge, never on it, never near each other: at least 4.81 m apart, 1 m off the deck's edge, 0 times out of the water; loops 12.65 m at 1 m/s
+PASS  E3 a crocodile drags whoever it bites into the pond's water on its own side: 0 landings off the water; at least 4 m from the deck's middle line
+PASS  E3 the chess table's risers over a jump: steps 1.1 m, the observatory 1.1 m, jump 0.87 m
+
+== Floors, faces and holds
+PASS  E4 floor under the way's point 0 (1 호랑이 길): RM cage floor at y 0
+PASS  E4 floor under the way's point 1 (1 호랑이 길): RM cage floor at y 0
+PASS  E4 floor under the way's point 2 (1 호랑이 길): RM cage floor at y 0
+PASS  E4 floor under the way's point 3 (1 호랑이 길): RM cage floor at y 0
+PASS  E4 floor under the way's point 4 (1 호랑이 길): RM cage floor at y 0
+PASS  E4 floor under the way's point 5 (1 호랑이 길): RM cage floor at y 0
+PASS  E4 floor under the way's point 10 (1 호랑이 길): RM cage floor at y 0
+PASS  E4 floor under the way's point 11 (1 호랑이 길): RM cage floor at y 0
+PASS  E4 floor under the way's point 12 (2 체스판 코끼리 · 그물): RM cage floor at y 0
+PASS  E4 floor under the way's point 13 (2 체스판 코끼리 · 그물): RM cage floor at y 0
+PASS  E4 floor under the way's point 14 (2 체스판 코끼리 · 그물): RM cage floor at y 0
+PASS  E4 floor under the way's point 15 (2 체스판 코끼리 · 그물): RM cage floor at y 0
+PASS  E4 floor under the way's point 16 (2 체스판 코끼리 · 그물): RM cage floor at y 0
+PASS  E4 floor under the way's point 17 (2 체스판 코끼리 · 그물): RM cage floor at y 0
+PASS  E4 floor under the way's point 18 (2 체스판 코끼리 · 그물): RM cage floor at y 0
+PASS  E4 floor under the way's point 21 (2 체스판 코끼리 · 그물): RM wall elephant's saddle at y 4.4
+PASS  E4 floor under the way's point 22 (3 캥거루 주머니): RM east tier at y 4.4
+PASS  E4 floor under the way's point 23 (3 캥거루 주머니): RM east tier at y 4.4
+PASS  E4 floor under the way's point 24 (3 캥거루 주머니): RM east tier at y 4.4
+PASS  E4 floor under the way's point 27 (4 기린): RM north-east tier at y 8.8
+PASS  E4 floor under the way's point 31 (5 게 · 악어 다리): RM C bridge's deck at y 8.8
+PASS  E4 floor under the way's point 34 (5 게 · 악어 다리): RM C bridge's deck at y 8.8
+PASS  E4 floor under the way's point 37 (5 게 · 악어 다리): RM C bridge's deck at y 8.8
+PASS  E4 floor under the way's point 38 (5 게 · 악어 다리): RM orangutans' plate at y 8.8
+PASS  E4 floor under the way's point 39 (6 어느 손?): RM orangutans' plate at y 8.8
+PASS  E4 floor under the way's point 40 (6 어느 손?): RM orangutans' step 1 at y 9.9
+PASS  E4 floor under the way's point 41 (6 어느 손?): RM orangutans' step 2 at y 11
+PASS  E4 floor under the way's point 42 (6 어느 손?): RM orangutans' step 3 at y 12.1
+PASS  E4 floor under the way's point 43 (7 전망대): RM observatory's base at y 13.2
+PASS  E4 floor under the way's point 44 (7 전망대): RM observatory's base at y 13.2
+PASS  E4 floor under the way's point 45 (7 전망대): RM observatory bridge at y 13.2
+      (way points not checked: on the net or by an animal at the pose's time: 6, 7, 8, 9, 19, 20, 25, 26, 28, 29, 30, 32, 33, 35, 36)
+PASS  E4 floor under the exit's last step: RM observatory bridge at y 13.2
+PASS  E4 floor where orangutan 1's right hand sets down: RM orangutans' step 1 at y 9.9
+PASS  E4 floor where orangutan 1's wrong hand sets down: RM orangutans' plate at y 8.8
+PASS  E4 the floor of orangutan 1's square 0: RM orangutans' plate at y 8.8
+PASS  E4 the floor of orangutan 1's square 1: RM orangutans' plate at y 8.8
+PASS  E4 floor where orangutan 2's right hand sets down: RM orangutans' step 2 at y 11
+PASS  E4 floor where orangutan 2's wrong hand sets down: RM orangutans' plate at y 8.8
+PASS  E4 the floor of orangutan 2's square 0: RM orangutans' step 1 at y 9.9
+PASS  E4 the floor of orangutan 2's square 1: RM orangutans' step 1 at y 9.9
+PASS  E4 floor where orangutan 3's right hand sets down: RM orangutans' step 3 at y 12.1
+PASS  E4 floor where orangutan 3's wrong hand sets down: RM orangutans' step 1 at y 9.9
+PASS  E4 the floor of orangutan 3's square 0: RM orangutans' step 2 at y 11
+PASS  E4 the floor of orangutan 3's square 1: RM orangutans' step 2 at y 11
+PASS  E4 floor where orangutan 4's right hand sets down: RM observatory's base at y 13.2
+PASS  E4 floor where orangutan 4's wrong hand sets down: RM orangutans' step 2 at y 11
+PASS  E4 the floor of orangutan 4's square 0: RM orangutans' step 3 at y 12.1
+PASS  E4 the floor of orangutan 4's square 1: RM orangutans' step 3 at y 12.1
+PASS  E4 nothing in the way of what the orangutans' hands carry: 2204 places looked at
+PASS  E4 floor where kangaroo 1 tips its rider: RM north-east tier at y 8.8
+PASS  E4 floor where kangaroo 2 tips its rider: RM north-east tier at y 8.8
+PASS  E4 floor where kangaroo 3 tips its rider: RM north-east tier at y 8.8
+PASS  E4 the wall elephant's saddle (4.4): RM wall elephant's saddle at y 4.4
+PASS  E4 giraffe 1's back, half way to its withers: RM giraffe's back at y 9.17
+PASS  E4 giraffe 2's back, half way to its withers: RM giraffe's back at y 9.17
+PASS  E4 giraffe 1's neck, down, half way to its end: RM giraffe's neck at y 9.65
+PASS  E4 the giraffes' pen floor (3.2) between the two: RM giraffe pen's floor at y 3.2
+PASS  E4 the tigers' hill mesh: no broken normal or tangent (the white glare): 0 broken of 10073
+PASS  E4 the bridge's deck a quarter along: RM C bridge's deck at y 8.8
+PASS  E4 the waterfall pool's floor under its water (a step under the pit's): RM waterfall pool's floor at y -1.8
+PASS  E4 the waterfall pool's coping beyond the board's frame: RM waterfall pool's coping at y 0.06
+PASS  E4 the board's frame by the pool (the pit's floor): RM cage floor at y 0
+PASS  E4 the ha-ha's floor by its mouth: RM cage floor at y 0
+PASS  E5 the saddle net is held: RM wall elephant's saddle net (held) (held)
+PASS  E5 the wall elephant's flank beside the net is not: RM wall elephant's body (not held)
+PASS  E5 the net tops out on the saddle (4.4): lands on RM wall elephant's saddle at y 4.4 (face RM wall elephant's saddle net (held))
+PASS  E5 the east tier's wall is not held: RM east tier (not held)
+PASS  E5 the north-east tier's wall over the ha-ha is not held: RM north-east tier (not held)
+PASS  E5 the tigers' bank is not held: RM tigers' hill (not held)
+PASS  E5 a chess table step's riser is not held: RM orangutans' step 1 (not held)
+PASS  E5 the observatory's base is not held: RM observatory's base (not held)
+PASS  E5 the pond's lip (under the water) is not held: RM pond's lip (not held)
+PASS  E5 the giraffes' pen wall is not held: RM giraffe pen's floor (not held)
+PASS  E6 the pit's rail stops whoever leaves the lane inward: RM pit rail (see-through) at (-22.17, 0.6, 41.2)
+PASS  E6 the pit's gate is open: nothing within 6 m
+PASS  E6 the komodo's pen is barred from the forecourt: RM komodo pen bars (see-through) at (-13.79, 1, 23.03)
+PASS  E6 the ha-ha's mouth is barred from the pit: RM pit rail (see-through) at (29.98, 0.6, 73.47)
+PASS  E6 the giraffes' pen wall stops a walker in the pit: RM giraffe pen's floor at (20.65, 0.6, 83.5)
+PASS  E6 the paddock's north fence stops a walker on the board: RM paddock fence (see-through) at (5.6, 0.6, 70.7)
+PASS  E6 the paddock's south fence stops a walker on the board: RM paddock fence (see-through) at (5.6, 0.6, 37.3)
+PASS  E6 the paddock's west gate is open: nothing within 5 m
+PASS  E6 the paddock's east gate is open: nothing within 5 m
+PASS  E6 the paddock's west fence beside its gate stops a walker: RM paddock fence (see-through) at (-16.9, 0.6, 49)
+
+== The way from the game camera
+the way 236.88 m, a camera every 2 m: 118 places
+PASS  E7 the way in sight: on average at least 70 % of the next 40 m: 87.03 %
+PASS  E7 places with less than 10 m in sight: at most 15 %: 1.69 % (2 of 118)
+      1 호랑이 길: 90.21 % on average, 0 of 36 places under 10 m
+      2 체스판 코끼리 · 그물: 86.41 % on average, 2 of 32 places under 10 m
+      3 캥거루 주머니: 76.73 % on average, 0 of 13 places under 10 m
+      4 기린: 86.94 % on average, 0 of 9 places under 10 m
+      5 게 · 악어 다리: 89.81 % on average, 0 of 15 places under 10 m
+      6 어느 손?: 75.72 % on average, 0 of 7 places under 10 m
+      7 전망대: 100 % on average, 0 of 6 places under 10 m
+      least seen: 15 % at 124 m (2 체스판 코끼리 · 그물, (31.2, 0.24, 58.62))
+      least seen: 42.5 % at 134 m (2 체스판 코끼리 · 그물, (36.99, 4.4, 59.17))
+      least seen: 42.5 % at 56 m (1 호랑이 길, (-28.3, 0, 44.98))
+      least seen: 45 % at 132 m (2 체스판 코끼리 · 그물, (35.02, 4.4, 58.84))
+      least seen: 47.5 % at 58 m (1 호랑이 길, (-28.83, 0, 46.91))
+      least seen: 50 % at 130 m (2 체스판 코끼리 · 그물, (33.04, 4.4, 58.62))
+PASS  E7 landmark at 1 입구: 전망대 금빛 지붕: on screen
+PASS  E7 landmark at 1 호랑이 길 시작: 구덩이 문: on screen
+PASS  E7 landmark at 2 구덩이 문: 안장 그물: on screen
+PASS  E7 landmark at 3 동쪽 단: 캥거루: on screen
+PASS  E7 landmark at 4 북동 단: 기린 여물통: on screen
+PASS  E7 landmark at 5 모래톱: 악어 다리 들머리: on screen
+PASS  E7 landmark at 6 오랑우탄 판: 전망대(기둥과 난간): on screen
+PASS  E7 landmark at 7 전망대: 출구 다리 문: on screen
+      the observatory's golden roof from the orangutans' plate: over the top of the screen (the observatory's pillars are the landmark there)
+
+== Pictures (each at a clock time: where the shared clock puts every animal)
+      picture rm_00_overview.png (clock 1 s)
+      picture rm_01_from_the_south.png (clock 1 s)
+      picture rm_g1_game_camera_entry.png (clock 1 s)
+      picture rm_g2_game_camera_lane.png (clock 1 s)
+      picture rm_g3_game_camera_pit_gate.png (clock 1 s)
+      picture rm_g4_game_camera_east_tier.png (clock 1 s)
+      picture rm_g5_game_camera_northeast_tier.png (clock 1 s)
+      picture rm_g6_game_camera_beach.png (clock 1 s)
+      picture rm_g7_game_camera_plate.png (clock 1 s)
+      picture rm_g8_game_camera_observatory.png (clock 1 s)
+      picture rm_10b_tigers_bent_lines.png (clock 2.98 s)
+      picture rm_10_tigers_lane.png (clock 2.98 s)
+      picture rm_11_board_elephants.png (clock 1 s)
+      picture rm_21_elephant_close.png (clock 1 s)
+      picture rm_12_wall_elephant_net.png (clock 1 s)
+      picture rm_13_kangaroos_haha.png (clock 2.99 s)
+      picture rm_18_kangaroo_close.png (clock 2.43 s)
+      picture rm_14_giraffes.png (clock 1 s)
+      picture rm_14b_giraffes_side.png (clock 1 s)
+      picture rm_15_crabs_and_crocodiles.png (clock 1 s)
+      picture rm_22_crocodile_close.png (clock 1 s)
+      picture rm_22b_bridge_from_beach.png (clock 1 s)
+      picture rm_20_crab_close.png (clock 2 s)
+      picture rm_16_orangutans_hands.png (clock 50 s)
+      picture rm_19_orangutan_close.png (clock 50 s)
+      picture rm_17_observatory_exit.png (clock 50 s)
+ALL PASS

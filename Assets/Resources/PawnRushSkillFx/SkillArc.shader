@@ -38,6 +38,7 @@ Shader "ChessFight/Skill Arc"
             #pragma fragment frag
             #pragma target 3.0
             #include "UnityCG.cginc"
+            #include "SkillFloor.cginc"
 
             float4 _Core, _Edge;
             float _Glow, _GlowCover, _CoreWidth, _Body, _Cover, _Fade;
@@ -54,12 +55,13 @@ Shader "ChessFight/Skill Arc"
                 float4 pos : SV_POSITION;
                 float4 color : COLOR;
                 float2 uv : TEXCOORD0;
+                float4 floorAt : TEXCOORD1;   // R1211: SkillFloor.cginc
             };
 
             v2f vert (appdata v)
             {
                 v2f o;
-                o.pos = UnityObjectToClipPos(v.vertex);
+                o.pos = SkillFloorClip(mul(unity_ObjectToWorld, float4(v.vertex.xyz, 1)).xyz, o.floorAt);
                 o.color = v.color;
                 o.uv = v.uv;
                 return o;
@@ -67,6 +69,7 @@ Shader "ChessFight/Skill Arc"
 
             float4 frag (v2f i) : SV_Target
             {
+                SkillFloorCut(i.floorAt, i.pos.xy);
                 // 0 on the bolt's line, 1 at the ribbon's edge.
                 float d = abs(i.uv.y * 2 - 1);
                 // How hot it burns this frame (the flicker) and how much of what is behind it hides.

@@ -1,0 +1,33 @@
+R1123 royal jewel workshop - after the user's first run (2026-12-20): proposal numbers (jewel_workshop_rework.py)
+Hand reckoning: numbers.md speeds and the built C# places; device seconds are guesses. Nothing is built yet.
+
+Riding a light: 12 m/s, eased 0.4 s at each end
+  빛 1 (첫 보석 → 깎는 다락)                        18.8 m   2.0 s
+  빛 2 (둘째 보석 → 거울 1 → 연마 다락)                33.1 m   3.2 s
+  빛 3 (셋째 보석 → 거울 2 → 광내는 다락)               36.4 m   3.4 s
+  프리즘 1 (→ 북쪽 선반)                           22.5 m   2.3 s
+  프리즘 2 (→ 왕관 진열대)                          21.2 m   2.2 s
+
+West row of the yard (19.1 m): now 14.7 s
+  가  10.3 s  (걷기 7.6 + 그림자 기다림 1.0 + 잡혀 가는 값 1.1 + 읽기 0.5)
+  나  11.6 s  (갈고리 기다림 0.8 + 매달려 9.6 + 놓친 값 0.8 + 읽기 0.5)
+  다   9.9 s  (걷기 7.6 + 디딤 1.0 + 잠긴 값 0.8 + 읽기 0.5)
+
+Light devices (seconds at light 2 / light 3; light 1 plain 3.0 s, was 4.3)
+  ㄱ  light 2  8.3 s (was 3.8)   light 3  8.5 s (was 6.0)
+  ㄴ  light 2  7.5 s (was 3.8)   light 3  8.0 s (was 6.0)
+  ㄷ  light 2  5.5 s (was 3.8)   light 3  5.8 s (was 6.0)
+  ㅁ  light 2  6.2 s (was 3.8)   light 3  6.4 s (was 6.0)
+  prism rides +3.4 s (two rides of 2.3 and 2.2 s instead of 0.5 s each)
+
+Ordinary player alone: now 152.2 s
+  가 + ㄱ + ㄴ  156.3 s  (recommended)
+  나 + ㄱ + ㄴ  157.6 s
+  다 + ㄱ + ㄴ  156.0 s
+  가 + ㄷ + ㄴ  153.6 s
+  가 + ㄱ + ㅁ  154.8 s
+  가 + ㅁ + ㅁ  152.7 s
+
+Leader 10 s ahead: design v0.1 (prisms only) leaves 2.0 s, caught in 67 %.
+  With the capstan (one pusher 2.5 s, latch 10 s): 7.5 s ahead at the prisms, 1.1 s at the exit, caught in 67 %.
+  The timed light windows that bunched the crowd are gone; the twelve-player flow model is to be run again in the design.

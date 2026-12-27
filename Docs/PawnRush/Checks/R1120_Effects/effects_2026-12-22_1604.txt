@@ -1,0 +1,43 @@
+R1120 ice pond effects in Play, 2026-12-22 16:04
+PASS  the pond's water is solved: 70899 cells
+      10 s of water: 0 m3, highest wave 48.988 cm, mean flow 8.195 cm/s, fastest 160.948 cm/s
+      20 s of water: 0 m3, highest wave 56.735 cm, mean flow 10.308 cm/s, fastest 213.408 cm/s
+      30 s of water: 0 m3, highest wave 62.323 cm, mean flow 10.301 cm/s, fastest 130.883 cm/s
+      39.999 s of water: 0 m3, highest wave 24.076 cm, mean flow 10.627 cm/s, fastest 146.213 cm/s
+      49.999 s of water: 0.001 m3, highest wave 66.939 cm, mean flow 10.313 cm/s, fastest 175.008 cm/s
+      60 s of water: 0 m3, highest wave 32.375 cm, mean flow 10.557 cm/s, fastest 83.663 cm/s
+PASS  the pond keeps its water: 0 m3 in 60 s = 0 mm of level over 4431.188 m2, reseats 29
+PASS  saws made: the ground ice is there
+PASS  saw 1 slot: 0 of the cart's 30889 triangles in the blade's way; cut 303
+PASS  saw 2 slot: 0 of the cart's 30889 triangles in the blade's way; cut 303
+      chips in the air 9820, lying 7817, floating 5113
+      offline: landed after 0.567 s (free fall 0.553)
+PASS  floe dip offline: clock 69.9, landings 1, deepest 8.204 cm (its collider 8.204), settles about 3.231 cm, feet off its top at most 0.356 cm, 2 s after leaving 0.048 cm, before 0; cm a frame: 0.416 4.943 7.645 8.154 7.078 5.408 4.001 3.3 3.315 3.778 4.348 4.768 4.932
+      online: landed after 0.55 s (free fall 0.553)
+PASS  floe dip online: clock 1797923164.7, landings 1, deepest 8.21 cm (its collider 8.21), settles about 3.231 cm, feet off its top at most 0.624 cm, 2 s after leaving 0.046 cm, before 0; cm a frame: 0.831 5.252 7.768 8.112 6.948 5.272 3.913 3.276 3.341 3.826 4.391 4.792 4.934
+      client: landed after 0.533 s (free fall 0.553)
+PASS  floe dip client: clock 1797923170.5, landings 1, deepest 8.204 cm (its collider 8.204), settles about 3.231 cm, feet off its top at most 0.177 cm, 2 s after leaving 0.044 cm, before 0; cm a frame: 0.416 4.943 7.645 8.154 7.078 5.408 4.001 3.3 3.315 3.778 4.348 4.768 4.932
+PASS  floe dip the same on every clock: 8.204 cm / 8.21 cm / 8.204 cm
+PASS  snow made: 200,000 grains
+PASS  snow falls where it knocks: falling 103067, lying 16556, ploughed 48056, powder 13370; past the eave at climbing height 12493, of them in the knocking sector 10591
+PASS  snow's cost: 0.062 ms of the graphics card a frame (compute)
+PASS  avalanche made: 180,000 grains
+PASS  the straw mats are gone: nothing named after them
+PASS  the roof is whole: 0 holes of 455 places
+PASS  carried off offline: clock 99.083: caught 1 at u 1.017 s, off the roof at 2 s, lowest -1.901 m; the one in the clear middle moved 0 m
+PASS  carried off online: clock 1797923195.083: caught 1 at u 1.017 s, off the roof at 2 s, lowest -1.892 m; the one in the clear middle moved 0 m
+PASS  the drawn snow is the snow that carries: moving cells 10595, in the carrying band 9882, deepest 1.435 m, drawn r 47.385 - 53.251, band 47.491 - 53.45; grains 71757, lumps 19386, powder 4118
+      drawing it, 1600 x 900 from the pond: 2.299 ms of the graphics card
+PASS  avalanche's cost: 0.074 ms of the graphics card a frame (compute)
+PASS  smaller works made: 3 flags, glaze True
+PASS  the grey patches are gone: no 'IP glaze' drawn
+      grains alive 4142; drawing them and the glaze 0.367 ms
+PASS  the wave washes a pawn down, sand holds it, offline: clock 129.317: below the crown 2.513 - 2.513 m on the sand, 3.178 m after the wave, 6.87 m after 3 s
+PASS  a jump clears the wave, offline: feet 0.009 m over the deck standing, 1.1 m at the top; over the wave's height from 0.367 to 0.883 s; shoves 0
+PASS  the wave washes a pawn down, sand holds it, online: clock 1797923235.317: below the crown 2.513 - 2.513 m on the sand, 3.147 m after the wave, 6.87 m after 3 s
+PASS  a jump clears the wave, online: feet 0.009 m over the deck standing, 1.1 m at the top; over the wave's height from 0.367 to 0.883 s; shoves 0
+PASS  sliding shaves the ice: 802 grains, fastest 7.179 m/s, last at (-1.66, 0.00, 31.30)
+PASS  a landing bursts: 1 landings
+PASS  no errors: none
+took 24.282 s in Play, 138.217 s of the game
+ALL PASS

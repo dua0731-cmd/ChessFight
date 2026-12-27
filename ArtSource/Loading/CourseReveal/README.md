@@ -22,3 +22,11 @@ flat test-scene sky of the outdoor games for a soft sky and crops to 16:9 into `
 `reveal_pictures.py` uses such a file instead of the concept art when it exists. All ten games are real shots now;
 the seven indoor ones are copied as shot (no sky to clean).
 Run `clean_sky.py` with `--with pillow --with numpy --with scipy`.
+
+R1178 (2026-12-25): the mini-games now stand in the spaces at the ends of the obstacle sections before them
+(`Docs/PawnRush/SECTION_COURTS.md`), so the ten pictures in `Assets/Resources/Loading/CourseReveal` are taken there and no
+longer in the mini-games' own rooms. `Tools/Run-SectionCourts.ps1 -Reveal` takes them by itself in Unity
+(`SectionCourtCheck.Reveal`: from the space's near right corner, signs, words, effects, chess pieces and the promotion pad
+left out as before) into `Logs/SectionCourts/reveal`, 1440 x 810, quality 90, under the names used here; they are copied over
+as they are. The sky is the game's own, so `clean_sky.py` and `reveal_pictures.py` are not needed for them. Take them again
+when a space, a mini-game's set or the sections a match draws (`SectionCourtCheck.Reveals`) change.

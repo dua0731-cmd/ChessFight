@@ -3,26 +3,29 @@ using System;
 namespace ChessFight.Network
 {
     // The Royal Carriage Yard's sorting yard, R662 (the user: "2구역의 세로길이를 현재의 1.5배 정도 늘려주고 조금 더 재구성",
-    // "좌우로 한칸씩 이동하며 플레이어를 방해하는 장애물과 말고도 다른 매커니즘의 장애물이 한두개 정도는 더"): the two new
+    // "좌우로 한칸씩 이동하며 플레이어를 방해하는 장애물과 말고도 다른 매커니즘의 장애물이 한두개 정도는 더"): the
     // machines' motion, worked out from numbers alone so every PC moves them alike from the shared obstacle clock and the
     // Core tests check them without Unity.
-    //   cranes   two treadwheel jib cranes slew low timber beams round their drums: rest, slew half a turn through the
-    //            north, rest, slew back. Both jibs always point the same way (parallel), so their sweeps overlap in the
-    //            middle of the yard and the beams never meet.
+    //   cranes   R1175 (the user: "목재 크레인은 사실상 의미가 없는 장애물 ... 좀 더 의미있는 장애물로"; they swept low beams over
+    //            an open floor): two treadwheel cranes carry the only way over a log pond - a log raft each, set down as a
+    //            bridge at one dock, hoisted, slewed over the heads to its other dock and set down again.
+    //   berth    R1175 ("너무 느리고 단순해서 피하기도 너무 쉬워"): five gateways in a wall of crates, a chest stamping in each.
     //   hoists   counterweighted loft hoists in pairs: a pallet sits down (boarded), rises to the loft deck, sits up
     //            there, comes down; its partner does the same half a period later, so one of each pair is always at an
     //            end and one is down whenever the other is up.
     // Map numbers are in the sorting yard's own frame (z north, the arena starting at z 106).
     public static class SortingYardRules
     {
-        // ------------------------------------------------------------------ slewing cranes
+        // ------------------------------------------------------------------ the raft cranes
 
-        public struct Slew
+        // One crane's work (R1175): a log raft set down over the log pond as a bridge at one dock, hoisted over everyone's
+        // heads, slewed to its other dock, set down there, and back.
+        public struct RaftCrane
         {
-            public double HeadingA, HeadingB;   // Unity yaw, degrees: 0 points along +x, -90 along +z (north)
-            public double Rest, Seconds, Ramp;  // s
-            public double Phase;                // s added to the clock
-            public bool TurnOn;                 // each slew goes on round the same way instead of back
+            public double HeadingA, HeadingB;       // Unity yaw of the two docks, degrees: 0 points along +x, -90 along +z (north)
+            public double Dock, Raise, Swing, Ramp; // s: lying there, hoisted (and lowered), slewed, the slew's ease at each end
+            public double Height;                   // m the raft is hoisted
+            public double Phase;                    // s added to the clock
         }
 
         // How far through a slew (0..1) `t` seconds into it: `ramp` seconds to full turning speed, a steady turn, `ramp`
@@ -39,39 +42,58 @@ namespace ChessFight.Network
             return 1.0 - .5 * v / r * left * left;
         }
 
-        // The jib's heading at `time` (the slew's phase added), and whether the load is moving then.
-        public static double Heading(in Slew s, double time, out bool moving)
+        // From one setting down to the next at the other dock.
+        public static double Half(in RaftCrane c) => Math.Max(.1, c.Dock + 2.0 * c.Raise + c.Swing);
+
+        // Which leg `time` is in (even: from dock A) and the seconds into it.
+        static double Leg(in RaftCrane c, double time, out bool fromB)
         {
-            double t = time + s.Phase, swing = s.HeadingB - s.HeadingA;
-            double half = Math.Max(.1, s.Rest + s.Seconds);
-            if (s.TurnOn)
-            {
-                double k = Math.Floor(t / half), into = t - k * half;
-                int turns = Math.Max(1, (int)Math.Round(360.0 / Math.Max(1.0, Math.Abs(swing))));
-                long step = (((long)k % turns) + turns) % turns;
-                moving = into >= s.Rest;
-                return s.HeadingA + swing * (step + (moving ? Profile(into - s.Rest, s.Seconds, s.Ramp) : 0.0));
-            }
-            double period = 2.0 * half;
-            double u = t - Math.Floor(t / period) * period;
-            if (u < s.Rest) { moving = false; return s.HeadingA; }
-            u -= s.Rest;
-            if (u < s.Seconds) { moving = true; return s.HeadingA + swing * Profile(u, s.Seconds, s.Ramp); }
-            u -= s.Seconds;
-            if (u < s.Rest) { moving = false; return s.HeadingB; }
-            u -= s.Rest;
-            moving = true;
-            return s.HeadingB - swing * Profile(u, s.Seconds, s.Ramp);
+            double half = Half(c), t = time + c.Phase, k = Math.Floor(t / half);
+            fromB = k - 2.0 * Math.Floor(k * .5) > .5;
+            return t - k * half;
         }
 
-        public static double Heading(in Slew s, double time) => Heading(s, time, out _);
-
-        // Seconds until the load next lifts off a rest (0 while it moves).
-        public static double UntilLift(in Slew s, double time)
+        public static double RaftHeading(in RaftCrane c, double time)
         {
-            double half = Math.Max(.1, s.Rest + s.Seconds), t = time + s.Phase;
-            double into = t - Math.Floor(t / half) * half;
-            return into < s.Rest ? s.Rest - into : 0.0;
+            double u = Leg(c, time, out bool fromB) - c.Dock - c.Raise;
+            double from = fromB ? c.HeadingB : c.HeadingA, to = fromB ? c.HeadingA : c.HeadingB;
+            return from + (to - from) * Profile(u, c.Swing, c.Ramp);
+        }
+
+        // How far the raft is hoisted over where it lies as the bridge (m).
+        public static double RaftLift(in RaftCrane c, double time)
+        {
+            double u = Leg(c, time, out _) - c.Dock;
+            if (u <= 0.0) return 0.0;
+            if (u < c.Raise) return c.Height * Smooth(u / c.Raise);
+            u -= c.Raise + c.Swing;
+            return u <= 0.0 ? c.Height : c.Height * (1.0 - Smooth(u / Math.Max(1e-3, c.Raise)));
+        }
+
+        // Seconds the raft still lies as a bridge (0: it is in the air).
+        public static double DockedFor(in RaftCrane c, double time) => Math.Max(0.0, c.Dock - Leg(c, time, out _));
+
+        // Seconds until the raft is next set down (0 while it lies).
+        public static double DocksIn(in RaftCrane c, double time)
+        {
+            double u = Leg(c, time, out _);
+            return u < c.Dock ? 0.0 : Half(c) - u;
+        }
+
+        // The dock the raft lies at, or is on its way to from the moment it lifts: true for B.
+        public static bool AtB(in RaftCrane c, double time)
+        {
+            double u = Leg(c, time, out bool fromB);
+            return u < c.Dock ? fromB : !fromB;
+        }
+
+        // The easy way: the moment, from `clock` on, at which the raft lies at dock A (now, if it does): it stays there from
+        // then on, on every PC, whenever each gave the relief.
+        public static double SettlesAt(in RaftCrane c, double clock)
+        {
+            double u = Leg(c, clock, out bool fromB);
+            if (!fromB && u < c.Dock) return clock;
+            return clock + (fromB ? 1.0 : 2.0) * Half(c) - u + 1e-6;
         }
 
         // The direction a heading points (x, z).
@@ -82,15 +104,39 @@ namespace ChessFight.Network
             z = -Math.Sin(a);
         }
 
-        // The sorting yard's crane field (R662): two cranes on drums at (+-CraneX, CraneZ), timber beams from CraneInner to
-        // CraneOuter, both jibs parallel - rest pointing west, slew through the north to rest pointing east, and back.
-        public const double CraneX = 9.5, CraneZ = 123.0, CraneDrum = 1.2, CraneInner = 2.0, CraneOuter = 10.0, CraneHalfWidth = .21;
-        public const double CraneRest = 1.4, CraneSlew = 6.0, CraneRamp = 1.0;
+        // The sorting yard's log pond (R1175, wall to wall between the timber stores) and its two cranes, mirrored, on drums on
+        // its south bank at (+-CraneX, CraneZ): each lays its raft (CraneInner to CraneOuter from the mast, 2 CraneHalfWidth
+        // wide, its top RaftTop over the floor: stepped onto) CraneAngle degrees either side of straight across (dock A the one
+        // nearer the yard's middle), the east one
+        // a quarter of the round behind, so one of them comes down soon after the other lifts.
+        public const double CraneX = 9.5, CraneZ = 123.0, CraneDrum = 1.2, CraneInner = 2.0, CraneOuter = 10.4, CraneHalfWidth = .7;
+        public const double PondZ0 = 125.6, PondZ1 = 131.3, RaftTop = .2, CraneAngle = 28.0, CraneHeight = 2.2;
+        public const double CraneDock = 2.4, CraneRaise = .7, CraneSwing = 2.4, CraneRamp = 1.0;
         // The timber stores along both walls beside the field, from x +-StoreFront to the stalls, StoreZ0..StoreZ1.
         public const double StoreFront = 20.11, StoreZ0 = 121.8, StoreZ1 = 137.4;
 
-        public static Slew YardCrane(double rest = CraneRest, double seconds = CraneSlew, double ramp = CraneRamp) =>
-            new Slew { HeadingA = -180.0, HeadingB = 0.0, Rest = rest, Seconds = seconds, Ramp = ramp };
+        public static RaftCrane YardCrane(bool east, double dock = CraneDock, double raise = CraneRaise, double swing = CraneSwing)
+        {
+            var c = new RaftCrane
+            {
+                HeadingA = -90.0 + (east ? -CraneAngle : CraneAngle), HeadingB = -90.0 + (east ? CraneAngle : -CraneAngle),
+                Dock = dock, Raise = raise, Swing = swing, Ramp = Math.Min(CraneRamp, swing * .5), Height = CraneHeight,
+            };
+            if (east) c.Phase = Half(c) * .5;
+            return c;
+        }
+
+        // ------------------------------------------------------------------ the heavy berth
+
+        // R1175: five gateways in a wall of crates across the yard, a chest stamping in each: held over it, dropped, lying in it
+        // as a plug, hoisted. Each gateway's beat runs BerthShare of a round behind the one to its west, so its neighbours are
+        // never down together and the open one moves.
+        public const double BerthZ = 152.2, BerthPitch = 9.0, BerthOpening = 3.6, BerthHang = 3.0, BerthRadius = 2.5, BerthShare = .4;
+        public const int Berths = 5;
+        public const double BerthCarry = .2, BerthHold = 1.0, BerthFall = .4, BerthSit = .7, BerthHoist = 1.1;
+
+        public static double BerthX(int i) => (i - (Berths - 1) * .5) * BerthPitch;
+        public static double BerthPhase(int i, double period) => -period * (i * BerthShare - Math.Floor(i * BerthShare));
 
         // ------------------------------------------------------------------ loft hoists
 

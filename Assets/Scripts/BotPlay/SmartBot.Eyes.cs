@@ -140,6 +140,12 @@ namespace ChessFight.BotPlay
             }
             if (wayPilot.Lost) return false;
             Intent = wayPilot.Intent;
+            if (evadeJump)
+            {
+                // (over one that comes sliding at its feet: SmartBot.Prey.cs)
+                evadeJump = false;
+                if (!dived && pawn.Grounded) { input.jump = jumped = true; Intent = "다이빙 뛰어넘기"; }
+            }
             if (jumped) Jumps++;
             if (dived)
             {

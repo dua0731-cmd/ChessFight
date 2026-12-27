@@ -75,12 +75,10 @@ namespace ChessFight.PawnRush
             YardKit.Picture(s, "Gate lintel trim", new Vector3(-3.2f, 5.5f, -.08f), new Vector3(3.2f, 5.7f, .02f), YardKit.Gold);
             foreach (float x in new[] { -4.8f, 4.8f })
                 Tower(s, new Vector3(x, 0f, 1f), 3f, 10f);
-            var count = YardKit.Label(s, "", new Vector3(0f, 6.3f, -.3f), 3f, new Color(1f, .86f, .4f));
             startWest = Place<TimedGate>(s, "Start gate W", new Vector3(-3f, 0f, 1f));
-            startWest.Configure(3f, 5.4f, false, gates.startDelay, gates.startDuration, count);
+            startWest.Configure(3f, 5.4f, false, gates.startDelay, gates.startDuration);
             startEast = Place<TimedGate>(s, "Start gate E", new Vector3(3f, 0f, 1f));
             startEast.Configure(3f, 5.4f, true, gates.startDelay, gates.startDuration);
-            Sign(s, "왕실 마차뜰", new Vector3(0f, 8.2f, -.3f), 2.2f);
 
             // The yard, right behind the gate: carriages drawn by horses charge about it at random between the storage
             // sheds along both walls (R659).
@@ -89,8 +87,6 @@ namespace ChessFight.PawnRush
             YardKit.Wall(s, "Yard wall E", YardHalf, YardHalf + 1f, 0f, 5f, YardZ0, YardZ1, YardKit.WallStone);
             Granaries(s);
             RoamingCarriages(s);
-            // In front of the closed gate, where the start court looks.
-            Sign(s, "1. 짐마차 마당: 돌진하는 마차와 말 피하기", new Vector3(0f, 4.3f, -.7f), 1.1f);
         }
 
         // The horse-drawn carriages share the whole yard between the sheds (CarriageFleet): each keeps charging to a
@@ -173,7 +169,6 @@ namespace ChessFight.PawnRush
             // sliding on its front does.
             foreach (float side in new[] { -1f, 1f })
                 Reach(far, new Vector3(side < 0f ? -outer : inner, .3f, WheelZ + gap + 1f), new Vector3(side < 0f ? -inner : outer, 3f, WalkZ1));
-            Sign(s, "2. 거대 물레방아: 바퀴살 사이 구멍으로 점프 + 다이빙", new Vector3(0f, 2.6f, CanalZ0 + 5.5f), 1.2f);
         }
 
         // More of a checkpoint's trigger, min..max in its parent's frame: passing there counts as passing the
@@ -262,7 +257,16 @@ namespace ChessFight.PawnRush
         {
             var s = Group("3 Loading and sorting yard", later);
             // The floor: the whole width up to the mill basin (R659: the basin runs wall to wall, no dead ends beside it).
-            YardKit.Floor(s, "Arena", -SortHalf, SortHalf, ArenaStart, PoolZ0, 0f);
+            // R1175: cut for the log pond between the timber stores.
+            YardKit.Floor(s, "Arena", -SortHalf, SortHalf, ArenaStart, PondZ0, 0f);
+            YardKit.Floor(s, "Arena N", -SortHalf, SortHalf, PondZ1, PoolZ0, 0f);
+            YardKit.Floor(s, "Arena W", -SortHalf, -StoreFront, PondZ0, PondZ1, 0f);
+            YardKit.Floor(s, "Arena E", StoreFront, SortHalf, PondZ0, PondZ1, 0f);
+            // The banks under the floors' slabs, down to the pond's bed.
+            YardKit.Wall(s, "Pond bank S", -StoreFront, StoreFront, PondBed, -1f, PondZ0 - 1f, PondZ0, YardKit.WallStone);
+            YardKit.Wall(s, "Pond bank N", -StoreFront, StoreFront, PondBed, -1f, PondZ1, PondZ1 + 1f, YardKit.WallStone);
+            YardKit.Wall(s, "Pond bank W", -StoreFront - 1f, -StoreFront, PondBed, -1f, PondZ0, PondZ1, YardKit.WallStone);
+            YardKit.Wall(s, "Pond bank E", StoreFront, StoreFront + 1f, PondBed, -1f, PondZ0, PondZ1, YardKit.WallStone);
             YardKit.Wall(s, "Arena wall SW", -27f, -22f, 0f, 6f, ArenaStart - 1f, ArenaStart, YardKit.WallStone);
             YardKit.Wall(s, "Arena wall SE", 22f, 27f, 0f, 6f, ArenaStart - 1f, ArenaStart, YardKit.WallStone);
             YardKit.Wall(s, "Side wall W", -27f, -26f, 0f, Top + 3f, ArenaStart - 1f, GateZ + 3f, YardKit.WallStone);
@@ -311,8 +315,6 @@ namespace ChessFight.PawnRush
             // The whole yard's width, so nobody reaches the basin without it: on the apron 0.6 m past the heavy chest's
             // circle (R661), its respawn spots in front of the wheel.
             Checkpoint(s, 3, new Vector3(0f, 0f, ApronZ), SortHalf * 2f);
-            // The handles pass just out of a standing pawn's reach: it jumps for one.
-            Sign(s, "물레방아에 점프해서 매달리기 (우클릭을 누른 채로)", new Vector3(0f, 2.8f, PoolZ0 - 1.65f), 1.1f);
         }
 
         // One side of the basin beside the wheel (R659, in place of the side wheels the user took out: "다른 장식을 생각해봐"),
@@ -433,10 +435,9 @@ namespace ChessFight.PawnRush
             YardKit.Picture(s, "Gate arch trim", new Vector3(-4.3f, Top + h, z - 1.08f), new Vector3(4.3f, Top + h + .3f, z - 1f), YardKit.Gold);
             foreach (float x in new[] { -6.6f, 6.6f })
                 Tower(s, new Vector3(x, Top, z), 3.6f, 14f);
-            Place<PushGate>(s, "Final gate", new Vector3(0f, Top, z)).Configure(8f, h, gates.finalPushSeconds, gates.finalCrowdBonus, 1f);
+            Place<PushGate>(s, "Final gate", new Vector3(0f, Top, z)).Configure(8f, h, gates.finalPushSeconds, gates.finalCrowdBonus, 1f, false);
             if (asSection)
             {
-                Sign(s, "4. 최종 성문: 우클릭을 누른 채로 밀기", new Vector3(0f, Top + 2.6f, z - 11f), 1.3f);
                 SectionEnd(s, z + 1f);
                 return;
             }
@@ -456,8 +457,6 @@ namespace ChessFight.PawnRush
                 float a = i * Mathf.PI * 2f / 5f;
                 YardKit.Ball(s, "Crown point", new Vector3(Mathf.Sin(a) * .6f, Top + 2.55f, z + 19.2f + Mathf.Cos(a) * .6f), .26f, YardKit.Gold, Solid.None);
             }
-            Sign(s, "4. 최종 성문: 우클릭을 누른 채로 밀기", new Vector3(0f, Top + 2.6f, z - 11f), 1.3f);
-            Sign(s, "결승", new Vector3(0f, Top + 4.5f, z + 13f), 2.2f);
         }
 
         // As a section (R508): behind the final gate's wall (`from`, own frame) the boundary every early section ends with

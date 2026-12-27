@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using ChessFight.Game;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -216,7 +217,11 @@ namespace ChessFight.RagdollLab
             var props = new Dictionary<Color, Material>();
             foreach (var r in model.GetComponentsInChildren<Renderer>(true))
             {
-                if (r is SkinnedMeshRenderer skin) skin.updateWhenOffscreen = true;
+                if (r is SkinnedMeshRenderer skin)
+                {
+                    skin.updateWhenOffscreen = true;
+                    PieceMane.Follow(skin);   // R1171: the film moves the head, the mane sways after it
+                }
                 if (data.Visible.ContainsKey(r.name)) parts.Add(new Part { name = r.name, renderer = r });
                 if (Id == KnightEmoteId.Dance && r.name.StartsWith("Pennant", StringComparison.Ordinal))
                     cloths.Add(new Cloth { t = r.transform, phase = cloths.Count * 1.9f });

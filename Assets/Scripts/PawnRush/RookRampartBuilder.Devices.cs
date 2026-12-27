@@ -223,7 +223,7 @@ namespace ChessFight.PawnRush
             }
             YardKit.Cylinder(rook, "RR rook crane body", V(0f, -.4f - (RookBody - .4f) * .5f, 0f), Vector3.up, 5f, RookBody - .4f, Look.NoClimb, YardKit.Solid.NoClimb);
             var trolley = YardKit.Box(b.parent, "RR rook crane trolley", V(RookCraneX, BeamY - .7f, RcLowZ), V(5f, .7f, 2.2f), Iron, YardKit.Solid.None).transform;
-            var chainTops = new[] { V(-2.6f, 1.2f, 0f), V(2.6f, 1.2f, 0f) };
+            var chainTops = new[] { V(-(CrownR - .4f), 1.15f, 0f), V(CrownR - .4f, 1.15f, 0f) };   // the tops of the two merlons east and west
             var chains = new Transform[chainTops.Length];
             for (int k = 0; k < chains.Length; k++)
                 chains[k] = YardKit.Cylinder(b.parent, "RR rook crane chain", V(RookCraneX + chainTops[k].x, 20f, RcLowZ), Vector3.up, .14f, 2f, Iron, YardKit.Solid.None).transform;

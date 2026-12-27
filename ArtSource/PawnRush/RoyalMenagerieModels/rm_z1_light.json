@@ -1,0 +1,17 @@
+{
+ "rm_z1_tigers.blend": {
+  "RM z1 lines": {
+   "planar": 0
+  },
+  "RM z1 meat": {
+   "ratio": 0.9
+  },
+  "RM z1 rail": {
+   "ratio": 0.95,
+   "small": [
+    0.15,
+    0.04
+   ]
+  }
+ }
+}

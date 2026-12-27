@@ -45,6 +45,13 @@ namespace ChessFight.Game
     // what shows the piece behind an obstacle is its silhouette (CameraSilhouette) instead of ⑤'s round window. The rule
     // above stays; the window's search for the obstacles' drawn models to take out (and the sections' model lists it read)
     // is gone - the silhouette is drawn wherever anything hides the piece, so nothing needs finding.
+    //
+    // R1153 (12-25, the rook rampart's scan along the way twelve bots took): a map whose shells are only what stands out of
+    // its grey boxes (CameraShells.OnlyOut) has open shells - a parapet's outer side without its inner one, which lies on its
+    // box. Counting faces entered and left called every spot beyond such a parapet "inside" (the way out meets that side from
+    // behind, the way back from in front), and the camera came in from 6 m to 2 m all along the keep's bridge. For those
+    // shells the question is asked of the nearest face instead (InPart), and none of them is a floor or a wall (Line): what
+    // hides the piece is for the grey boxes under them to say.
     public static class CameraSight
     {
         // Off: the camera stands in front of the first wall, as before R1127 ③ (a switch for comparing in the scans).
@@ -59,6 +66,12 @@ namespace ChessFight.Game
         // for the view alone.
         const float Step = .3f, FloorReach = 40f, Skin = .03f, Closest = .3f;
         const int Spots = 10, Faces = 10;
+        // R1153: how far past the eye a face of an open shell may still have the eye behind it (a model stands out of its grey
+        // box by less than this).
+        const float PartDeep = .8f;
+        // R1153: an open shell has no faces within CameraShells.OnlyOut (0.1 m) of the grey boxes: a line that passes a grey box closer
+        // than this may have come in there, behind faces that are not in the shell.
+        const float PartGap = .13f;
         // R1127 ⑤: what is a wall (both longer sides at least this, m); the piece's floor line, FloorUp over its feet,
         // which are FeetBelow under its steady point (OrbitCamera.SteadyPoint, the hips' height).
         public const float WallSide = 3f, FloorUp = .15f, FeetBelow = .26f;
@@ -130,6 +143,17 @@ namespace ChessFight.Game
         public static bool Clear(Vector3 pivot, Vector3 eye, float radius, Transform own, Collider[] found) =>
             Enabled && !OrbitCamera.Touching(eye, radius, own, found) && Under(eye, own) && Inside(pivot, eye, own) == 0;
 
+        // What is wrong with an eye at `eye`, judged as Farthest's spots are; empty: nothing (for the editor's scans and films).
+        public static string Fault(Vector3 pivot, Vector3 eye, float radius, Vector3 body, Vector3 right, Transform own, Collider[] found)
+        {
+            if (OrbitCamera.Touching(eye, radius, own, found)) return "touching";
+            int seen = ShownCount(eye, body, right, own);
+            if (seen < SeenEnough) return "shows " + seen;
+            if (!Under(eye, own)) return "nothing under it";
+            int inside = Inside(pivot, eye, own);
+            return inside != 0 ? "inside " + inside : "";
+        }
+
         // Whether an eye at `eye` must not be eased away from: within `near` of something, inside something, or none of
         // the piece shown (in plain view or as its silhouette behind obstacles).
         public static bool Lost(Vector3 pivot, Vector3 eye, float near, Vector3 body, Vector3 right, Transform own, Collider[] found) =>
@@ -198,7 +222,9 @@ namespace ChessFight.Game
             {
                 // a model's camera shell: that model (a shell whose model is gone is a wall, as before)
                 var model = CameraSolids.SourceOf(shellMet[i].collider);
-                var cover = model == null ? Cover.Blocked : Hit(model, null, shellMet[i].point, false, p);
+                var cover = model == null ? Cover.Blocked
+                    : CameraSolids.IsPart(shellMet[i].collider) && CameraSilhouette.Works ? Cover.Behind
+                    : Hit(model, null, shellMet[i].point, false, p);
                 if (cover > worst) worst = cover;
             }
             return worst;
@@ -276,7 +302,33 @@ namespace ChessFight.Game
         // nothing (a line does not meet what it starts inside, nor a face from behind - each count is of faces entered).
         // A model open on the far side (one face, no back) counts as inside: the camera does not stand behind it.
         public static int Inside(Vector3 pivot, Vector3 eye, Transform own) =>
-            Entered(pivot, eye, own, false) - Entered(eye, pivot, own, false) + 1000 * (Entered(pivot, eye, own, true) - Entered(eye, pivot, own, true));
+            Entered(pivot, eye, own, false) - Entered(eye, pivot, own, false) + 1000 * (Entered(pivot, eye, own, true) - Entered(eye, pivot, own, true))
+            + (InPart(pivot, eye, own) ? 1000000 : 0);
+
+        // R1153: whether the eye is in the part of a model that stands out of its grey box: the nearest face of an open shell,
+        // towards the piece or a little further out, faces away from the eye with nothing of the place in between.
+        static bool InPart(Vector3 pivot, Vector3 eye, Transform own)
+        {
+            if (!CameraSolids.AnyParts) return false;
+            Vector3 d = eye - pivot;
+            float length = d.magnitude;
+            if (length < 1e-3f) return false;
+            d /= length;
+            return BehindPart(eye, -d, length, own) || BehindPart(eye, d, PartDeep, own);
+        }
+
+        // Looked from `eye` along `dir` (unit) as far as the first face that is turned to it, then back from there: a face met
+        // on the way back is turned away from the eye. The place's own colliders end the look where a ball of PartGap touches them: a
+        // line past a siege ladder's side met the model's far face without having met the near one (within a hand of the ladder's
+        // collider, so not in the shell), and the camera, six metres off in the open, counted as being in the ladder.
+        static bool BehindPart(Vector3 eye, Vector3 dir, float reach, Transform own)
+        {
+            int n = Physics.SphereCastNonAlloc(eye, PartGap, dir, lineMet, reach, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+                if (lineMet[i].distance > 0f && lineMet[i].distance < reach && OrbitCamera.Stops(lineMet[i].collider, own)) reach = lineMet[i].distance;
+            if (CameraSolids.Meets(eye, dir, reach, out var facing)) reach = facing.distance;
+            return CameraSolids.Meets(eye + dir * reach, -dir, reach, out var away) && CameraSolids.IsPart(away.collider);
+        }
 
         static int Entered(Vector3 from, Vector3 to, Transform own, bool shells)
         {
@@ -285,21 +337,33 @@ namespace ChessFight.Game
             if (length < 1e-3f) return 0;
             d /= length;
             int count = 0;
-            float s = 0f;
-            for (int i = 0; i < Faces && s < length; i++)
+            if (shells)
             {
-                RaycastHit hit;
-                if (shells)
+                float s = 0f;
+                for (int i = 0; i < Faces && s < length; i++)
                 {
-                    if (!CameraSolids.Meets(from + d * s, d, length - s, out hit)) break;
+                    if (!CameraSolids.Meets(from + d * s, d, length - s, out var hit)) break;
+                    if (!CameraSolids.IsPart(hit.collider)) count++;
+                    s += hit.distance + Skin;
+                }
+                return count;
+            }
+            // The place's own colliders each on its own (R1153). Followed from face to face with a Skin's step in between, as the
+            // shells are, a line that enters one body within that step of another - the merlon on its sill, over the sill's edge -
+            // missed the second one, on one of the two ways only: the eye in the open counted as inside, and the view leapt in.
+            int n = Physics.RaycastNonAlloc(from, d, lineMet, length, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+            {
+                var body = lineMet[i].collider;
+                if (!OrbitCamera.Stops(body, own)) continue;
+                count++;
+                if (!(body is MeshCollider mesh) || mesh.convex) continue;   // a box, a capsule, a hull: a line enters it once
+                float s = lineMet[i].distance + Skin;
+                for (int k = 1; k < Faces && s < length && body.Raycast(new Ray(from + d * s, d), out var again, length - s); k++)
+                {
                     count++;
+                    s += again.distance + Skin;
                 }
-                else
-                {
-                    if (!Physics.Raycast(from + d * s, d, out hit, length - s, ~0, QueryTriggerInteraction.Ignore)) break;
-                    if (OrbitCamera.Stops(hit.collider, own)) count++;
-                }
-                s += hit.distance + Skin;
             }
             return count;
         }

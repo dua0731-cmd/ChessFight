@@ -1,4 +1,4 @@
-import sys; sys.path[:0]=['/tmp/w3']
+import sys; import where
 import numpy as np, kin as KN, cmp as C, time
 from PIL import Image
 V=dict(top=((1.7,-.05,6.2),(1.7,.0,0),58),under=((1.7,-.05,-6.2),(1.7,0,0),58),back=((3.0,4.6,2.6),(1.4,.0,.1),58),side=((6.2,.5,.6),(.4,.6,-.1),70),bside=((4.2,3.6,1.9),(.5,.5,-.1),66),close=((2.6,2.0,1.6),(1.5,.0,.05),58))

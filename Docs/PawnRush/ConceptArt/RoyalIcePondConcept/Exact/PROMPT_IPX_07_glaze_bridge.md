@@ -1,0 +1,12 @@
+You are generating concept art for a 3D game art team. Use your image generation tool; do NOT write code. Generate exactly ONE image, 1536x1024 landscape, saved in the current working directory as `IPX_07_glaze_bridge.png`. Read no other file and change nothing else. Call the tool at most twice. After saving, reply with the path and one line.
+
+THIS SHOT - THE ARCHED BRIDGE: the long arched stone bridge without railings climbing from the pavilion to the east bank; a sprinkler water cart and a sand cart on a rail beside its crown; a glassy wet patch of glaze on the deck below the crown.
+
+References (attached images):
+1. ref1_chosen_D_pastel.png - THE CHOSEN LOOK for this whole level (the user picked it): pastel winter sweet fair - mint and powder-blue ice, cream and blush-pink stone, lilac shadows, vanilla wood with soft candy stripes on a few wooden parts, small gold accents, snow on every top. Match its palette, materials and mood exactly.
+2. ref2_palace_style.png - the palace's art style: stylized PBR, chunky shapes with soft rounded bevels, big round-edged stone blocks, warm wood, clean readable forms.
+3. ref3_IPX_07_glaze_bridge.png - THE EXACT GAME SHOT TO PAINT OVER. Keep the camera, the framing and every shape exactly where it is (walls, floors, ice, water, machines, their sizes and positions); only dress them: give the flat grey and coloured boxes real materials, bevels, trim and snow. Colour meanings in the grey box: orange = a surface players grab and climb (keep it a climbable wooden lattice or handle, warm honey wood), slate blue-grey = a wall players cannot climb (smooth dressed stone), lilac = a machine that moves, pale cyan = slippery ice, dark blue water = open water. Yellow chevrons on the floor are the route guide: drop them.
+
+The place: the ROYAL ICE POND of a chess kingdom's palace on its winter festival day - a big round sunken pond in cream stone bank walls, most ice sawn away into open water, a horseshoe band of ice left, an island pavilion, an arched bridge, an ice house, a toboggan slide tower. NO people, NO chess pieces, NO statues; the machines are the only things that move.
+
+Strictly NOT allowed: text, letters, numbers, labels, signs, arrows, floor markings, banners, flags, bunting, UI, people, chess pieces, candles, flames, glowing glass, loose hanging cloth. Readable shapes, game concept art, not a photo. Same camera as ref3.

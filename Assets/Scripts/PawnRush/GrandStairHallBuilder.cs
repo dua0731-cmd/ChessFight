@@ -241,7 +241,7 @@ namespace ChessFight.PawnRush
             var beats = new System.Collections.Generic.List<string>();
             System.Action<Vector3, string> add = (p, beat) => { points.Add(p); beats.Add(beat); };
             foreach (var p in new[] { V(0, 0, -12), V(0, 0, -6), V(0, 0, 13.5f), V(0, 4, 29.5f), V(0, 4, 35.5f), V(0, 8, 51.5f) }) add(p, "1");
-            foreach (var p in new[] { V(0, 8, 54), V(8, 8, 64), V(11.5f, 8, 67.5f) }) add(p, "2");
+            foreach (var p in LandingWay) add(p, "2");   // R1177: round the landing's wall
             for (float phi = 300f; phi <= 372f; phi += 12f) add(OnSpiral(phi, Mathf.Lerp(8f, 10f, (phi - 297f) / 75f)), "3");
             for (int i = 0; i < 8; i++) add(OnSpiral(372f + (i + .5f) * 8.5f, 10f + 1.5f * (i + .5f) / 8f), "3");
             add(OnSpiral(445f, 11.5f), "3");

@@ -1,5 +1,5 @@
 """A plain bright studio for the raw models: neutral light, soft shade from the depth picture, white behind."""
-import sys; sys.path.insert(0,'/tmp/w3')
+import sys; import where
 import look as LK, numpy as np, quick as K
 from PIL import Image, ImageDraw, ImageFont
 from scipy import ndimage as nd

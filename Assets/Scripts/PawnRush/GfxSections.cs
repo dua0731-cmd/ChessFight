@@ -64,7 +64,9 @@ namespace ChessFight.PawnRush
                 // its light plan and its bake, never a look over its own).
                 // R1118: one section's failure (the 12-18 build test's out-of-memory in the kitchen's lid) no longer stops
                 // the sections after it, nor the looks' wake-up below.
-                if ((course == 2 || course == 3) && (!own || GfxMapLights.Has(section.name)))
+                // R1178: a mini-game in the court of the section before it has that court's light (SectionCourtLight).
+                bool docked = section.GetComponent<SectionCourtDock>() != null;
+                if (!docked && (course == 2 || course == 3) && (!own || GfxMapLights.Has(section.name)))
                 {
                     try { GfxMapLights.Dress(section, course); }
                     catch (System.Exception e) { Debug.LogException(e); }

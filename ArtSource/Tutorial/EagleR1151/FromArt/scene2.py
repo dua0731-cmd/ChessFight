@@ -1,5 +1,5 @@
 """Poses of the whole new bird as pictures. scene2.py out pose:view ..."""
-import sys; sys.path[:0]=['/tmp/w3','/home/user/ChessFight/ArtSource/Tutorial/EagleR1151/Carved']
+import sys; import where
 import numpy as np, quick2 as D, pose2 as P, pose as Q, kin as KN
 from shapes import turn, lerp, smooth
 from PIL import Image

@@ -1,0 +1,23 @@
+R1131 royal chapel, Edit checks (2026-12-24 05:27): the prefab's stored values; the chapel built by RoyalChapelBuilder in a scratch scene at (0, 0, 20000) without waking, E1-E6 and the section checks (SectionValidator).
+Not a play test and not online.
+PASS E1 the prefab is root-only with the Rules' entry (0.00, 0.00, 0.00) and exit (-12.00, 10.80, 136.00); the set drafts the chapel in slot 4
+PASS E2 3 drums, the font with 15 dishes, the rose window, the votive candles on the running wax, 24 organ keys, the trumpets, 7 censers; 9 checkpoints, 7 kill volumes, the progress path, 6 meant gaps; 23 state bytes; 49 bodies all kinematic; 1671 pictures, 460 solids
+PASS E3 all 460 solids are unclimbable
+  note: 구간 왕실 예배당 (Late_3-6_RoyalChapel)
+  note: 장애물 덮음 검사 0곳
+  note: 백팀 길 292.6 m, 가장 넓은 틈 0.05 m
+  note: 뜻한 틈 6곳(점프대·다이빙 등, 1.5 m 검사에서 뺌)
+  note: 체크포인트 9개, 부활 자리 54곳
+  note: 오를 수 없는 면 460개
+  note: 입구 (0.0, 0.0, 20000.0) → 출구 (-12.0, 10.8, 20136.0)
+PASS E5 SectionValidator: no error
+PASS E7 1576 pictures in the chapel's own light-blind materials, 80 cues; nothing grey, nothing casts a shadow; 357238 vertices
+PASS E7 the 8 signs: nothing within 1.2 m before what they say
+PASS E6 the font: 15 dish tops, the pool open between the balcony, the rings and the basin and deadly from -1.30 m down, the rim 1.20 m up all round, the landing, the stair; the angel's jet clear from 8 sides to the north balcony, against the angel too
+PASS E6 the drums' openings lead to their grid walls and their shells close the rest, their housings beside them from the floor to the top, the screen; the porch and the chute's foot, its wax running 3.00 m/s down it
+PASS E6 the votive stand (pattern 2): 2655 points of whole wax, 377 on glasses 1.25 m tall, 98 down in 2 open sockets with the kill volume at their feet; walls both sides
+PASS E6 the organ: every one of 24 keys' tops and fronts, the still strips between the keyboards, the cheeks beside them, the ledge and the walk behind them, the court before them; 6 trumpets with nothing between them but the pit and its kill volume, the grille past the last
+PASS E6 the bridge of light: 82 panes solid and flush with the galleries, 26 holes open, its ends on both galleries, the kill volume under all of it and over the chute's pawns
+PASS E6 the crossing: all 7 censers' plates, clear of the building over their whole swing, bowl, foot and chain, the depth under them, the gallery's edge and the apron
+
+Royal chapel Edit result: PASS

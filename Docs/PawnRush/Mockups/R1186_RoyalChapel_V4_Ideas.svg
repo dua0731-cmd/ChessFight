@@ -1,0 +1,194 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1640 1250" width="1640" height="1250" font-family="Malgun Gothic, Noto Sans KR, sans-serif">
+<defs><marker id="go" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="3.4" markerHeight="3.4" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#4f9d6b"/></marker><marker id="stop" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="3.4" markerHeight="3.4" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#d2554a"/></marker><marker id="way" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#5b82b5"/></marker></defs>
+<rect x="0.0" y="0.0" width="1640.0" height="1250.0" rx="0" fill="#f3f0ea" stroke="none" stroke-width="1.5" />
+<text x="40.0" y="50.0" font-size="30" fill="#2f2c29" text-anchor="start" font-weight="700">왕실 예배당 — 오르간 벽과 마지막 코스 아이디어</text>
+<text x="40.0" y="82.0" font-size="17" fill="#6d6761" text-anchor="start">고르기 위한 스케치입니다. 파란 점선은 폰이 가는 길, 초록은 솟는 것, 빨강은 위험입니다. 아직 아무것도 짓지 않았습니다.</text>
+<rect x="40.0" y="104.0" width="770.0" height="530.0" rx="14" fill="#ffffff" stroke="#e0a32a" stroke-width="3.5" />
+<text x="60.0" y="138.0" font-size="22" fill="#2f2c29" text-anchor="start" font-weight="700">오르간 1막  오르내리는 파이프 타기</text>
+<rect x="718.0" y="117.0" width="72.0" height="28.0" rx="14" fill="#e0a32a" stroke="none" stroke-width="1.5" />
+<text x="754.0" y="137.0" font-size="16" fill="#ffffff" text-anchor="middle" font-weight="700">권장</text>
+<rect x="98.0" y="346.0" width="84.0" height="150.0" rx="8" fill="#c9c4bb" stroke="#2f2c29" stroke-width="1.5" />
+<path d="M116 462 Q140.0 438 164 462 Z" fill="#a59f95" stroke="#2f2c29" stroke-width="1.5"/>
+<path d="M140.0 360 L140.0 390" fill="none" stroke="#d2554a" stroke-width="5" marker-end="url(#stop)"/>
+<rect x="192.0" y="246.0" width="84.0" height="250.0" rx="8" fill="#e9dcb8" stroke="#2f2c29" stroke-width="1.5" />
+<path d="M210 462 Q234.0 438 258 462 Z" fill="#a59f95" stroke="#2f2c29" stroke-width="1.5"/>
+<path d="M234.0 304 L234.0 270" fill="none" stroke="#4f9d6b" stroke-width="5" marker-end="url(#go)"/>
+<rect x="286.0" y="401.0" width="84.0" height="95.0" rx="8" fill="#c9c4bb" stroke="#2f2c29" stroke-width="1.5" />
+<path d="M304 462 Q328.0 438 352 462 Z" fill="#a59f95" stroke="#2f2c29" stroke-width="1.5"/>
+<path d="M328.0 415 L328.0 445" fill="none" stroke="#d2554a" stroke-width="5" marker-end="url(#stop)"/>
+<rect x="380.0" y="291.0" width="84.0" height="205.0" rx="8" fill="#e9dcb8" stroke="#2f2c29" stroke-width="1.5" />
+<path d="M398 462 Q422.0 438 446 462 Z" fill="#a59f95" stroke="#2f2c29" stroke-width="1.5"/>
+<path d="M422.0 349 L422.0 315" fill="none" stroke="#4f9d6b" stroke-width="5" marker-end="url(#go)"/>
+<rect x="474.0" y="376.0" width="84.0" height="120.0" rx="8" fill="#c9c4bb" stroke="#2f2c29" stroke-width="1.5" />
+<path d="M492 462 Q516.0 438 540 462 Z" fill="#a59f95" stroke="#2f2c29" stroke-width="1.5"/>
+<path d="M516.0 390 L516.0 420" fill="none" stroke="#d2554a" stroke-width="5" marker-end="url(#stop)"/>
+<rect x="568.0" y="261.0" width="84.0" height="235.0" rx="8" fill="#e9dcb8" stroke="#2f2c29" stroke-width="1.5" />
+<path d="M586 462 Q610.0 438 634 462 Z" fill="#a59f95" stroke="#2f2c29" stroke-width="1.5"/>
+<path d="M610.0 319 L610.0 285" fill="none" stroke="#4f9d6b" stroke-width="5" marker-end="url(#go)"/>
+<rect x="662.0" y="336.0" width="84.0" height="160.0" rx="8" fill="#c9c4bb" stroke="#2f2c29" stroke-width="1.5" />
+<path d="M680 462 Q704.0 438 728 462 Z" fill="#a59f95" stroke="#2f2c29" stroke-width="1.5"/>
+<path d="M704.0 350 L704.0 380" fill="none" stroke="#d2554a" stroke-width="5" marker-end="url(#stop)"/>
+<line x1="80.0" y1="496.0" x2="770.0" y2="496.0" stroke="#2f2c29" stroke-width="3"/>
+<line x1="80.0" y1="196.0" x2="770.0" y2="196.0" stroke="#2f2c29" stroke-width="3" stroke-dasharray="10 7"/>
+<text x="766.0" y="188.0" font-size="16" fill="#6d6761" text-anchor="end">2막으로</text>
+<g transform="translate(124.0 346.0) rotate(0) scale(0.95)"><path d="M-10 0 Q-9 -16 -4 -22 L4 -22 Q9 -16 10 0 Z" fill="#e9c3a0" stroke="#2f2c29" stroke-width="1.6"/><circle cx="0" cy="-29" r="8" fill="#e9c3a0" stroke="#2f2c29" stroke-width="1.6"/></g>
+<g transform="translate(234.0 246.0) rotate(0) scale(0.95)"><path d="M-10 0 Q-9 -16 -4 -22 L4 -22 Q9 -16 10 0 Z" fill="#e9c3a0" stroke="#2f2c29" stroke-width="1.6"/><circle cx="0" cy="-29" r="8" fill="#e9c3a0" stroke="#2f2c29" stroke-width="1.6"/></g>
+<g transform="translate(434.0 291.0) rotate(0) scale(0.95)"><path d="M-10 0 Q-9 -16 -4 -22 L4 -22 Q9 -16 10 0 Z" fill="#c9d6ea" stroke="#2f2c29" stroke-width="1.6"/><circle cx="0" cy="-29" r="8" fill="#c9d6ea" stroke="#2f2c29" stroke-width="1.6"/></g>
+<g transform="translate(408.0 291.0) rotate(0) scale(0.95)"><path d="M-10 0 Q-9 -16 -4 -22 L4 -22 Q9 -16 10 0 Z" fill="#e9c3a0" stroke="#2f2c29" stroke-width="1.6"/><circle cx="0" cy="-29" r="8" fill="#e9c3a0" stroke="#2f2c29" stroke-width="1.6"/></g>
+<g transform="translate(704.0 336.0) rotate(0) scale(0.95)"><path d="M-10 0 Q-9 -16 -4 -22 L4 -22 Q9 -16 10 0 Z" fill="#c9d6ea" stroke="#2f2c29" stroke-width="1.6"/><circle cx="0" cy="-29" r="8" fill="#c9d6ea" stroke="#2f2c29" stroke-width="1.6"/></g>
+<path d="M250.0 228 Q328.0 196 398.0 248" fill="none" stroke="#5b82b5" stroke-width="3" stroke-dasharray="8 6" marker-end="url(#way)"/>
+<path d="M450.0 270 Q516.0 190 596.0 246" fill="none" stroke="#5b82b5" stroke-width="3" stroke-dasharray="8 6" marker-end="url(#way)"/>
+<text x="68.0" y="542.0" font-size="16.5" fill="#2f2c29" text-anchor="start">곡에 맞춰 파이프가 솟고 가라앉는다. 솟는 것을 타고 꼭대기에서 옆으로.</text>
+<text x="68.0" y="567.0" font-size="16.5" fill="#2f2c29" text-anchor="start">벽이 한숨에 못 오르는 높이라, 타지 않으면 못 넘는다.</text>
+<text x="68.0" y="592.0" font-size="16.5" fill="#6d6761" text-anchor="start">· 늦으면 파이프째 가라앉아 제자리</text>
+<rect x="830.0" y="104.0" width="770.0" height="530.0" rx="14" fill="#ffffff" stroke="#e0a32a" stroke-width="3.5" />
+<text x="850.0" y="138.0" font-size="22" fill="#2f2c29" text-anchor="start" font-weight="700">오르간 2막  가로 나팔관 건너기</text>
+<rect x="1508.0" y="117.0" width="72.0" height="28.0" rx="14" fill="#e0a32a" stroke="none" stroke-width="1.5" />
+<text x="1544.0" y="137.0" font-size="16" fill="#ffffff" text-anchor="middle" font-weight="700">권장</text>
+<rect x="858.0" y="166.0" width="714.0" height="342.0" rx="6" fill="#e4e0d8" stroke="none" stroke-width="1.5" />
+<rect x="870.0" y="178.0" width="33.0" height="318.0" rx="5" fill="#d9d4ca" stroke="none" stroke-width="1.5" />
+<rect x="911.0" y="178.0" width="33.0" height="318.0" rx="5" fill="#d9d4ca" stroke="none" stroke-width="1.5" />
+<rect x="952.0" y="178.0" width="33.0" height="318.0" rx="5" fill="#d9d4ca" stroke="none" stroke-width="1.5" />
+<rect x="993.0" y="178.0" width="33.0" height="318.0" rx="5" fill="#d9d4ca" stroke="none" stroke-width="1.5" />
+<rect x="1034.0" y="178.0" width="33.0" height="318.0" rx="5" fill="#d9d4ca" stroke="none" stroke-width="1.5" />
+<rect x="1075.0" y="178.0" width="33.0" height="318.0" rx="5" fill="#d9d4ca" stroke="none" stroke-width="1.5" />
+<rect x="1116.0" y="178.0" width="33.0" height="318.0" rx="5" fill="#d9d4ca" stroke="none" stroke-width="1.5" />
+<rect x="1157.0" y="178.0" width="33.0" height="318.0" rx="5" fill="#d9d4ca" stroke="none" stroke-width="1.5" />
+<rect x="1198.0" y="178.0" width="33.0" height="318.0" rx="5" fill="#d9d4ca" stroke="none" stroke-width="1.5" />
+<rect x="1239.0" y="178.0" width="33.0" height="318.0" rx="5" fill="#d9d4ca" stroke="none" stroke-width="1.5" />
+<rect x="1280.0" y="178.0" width="33.0" height="318.0" rx="5" fill="#d9d4ca" stroke="none" stroke-width="1.5" />
+<rect x="1321.0" y="178.0" width="33.0" height="318.0" rx="5" fill="#d9d4ca" stroke="none" stroke-width="1.5" />
+<rect x="1362.0" y="178.0" width="33.0" height="318.0" rx="5" fill="#d9d4ca" stroke="none" stroke-width="1.5" />
+<rect x="1403.0" y="178.0" width="33.0" height="318.0" rx="5" fill="#d9d4ca" stroke="none" stroke-width="1.5" />
+<rect x="1444.0" y="178.0" width="33.0" height="318.0" rx="5" fill="#d9d4ca" stroke="none" stroke-width="1.5" />
+<rect x="1485.0" y="178.0" width="33.0" height="318.0" rx="5" fill="#d9d4ca" stroke="none" stroke-width="1.5" />
+<rect x="1526.0" y="178.0" width="33.0" height="318.0" rx="5" fill="#d9d4ca" stroke="none" stroke-width="1.5" />
+<text x="876.0" y="200.0" font-size="15" fill="#6d6761" text-anchor="start">오르간 벽 (정면)</text>
+<ellipse cx="1000" cy="452" rx="38" ry="26" fill="#c9c4bb" stroke="#2f2c29" stroke-width="2"/>
+<ellipse cx="1000" cy="455" rx="22" ry="13" fill="#2f2c29" opacity=".55"/>
+<ellipse cx="1092" cy="422" rx="38" ry="26" fill="#c9c4bb" stroke="#2f2c29" stroke-width="2"/>
+<ellipse cx="1092" cy="425" rx="22" ry="13" fill="#2f2c29" opacity=".55"/>
+<ellipse cx="1184" cy="392" rx="38" ry="26" fill="#c9c4bb" stroke="#2f2c29" stroke-width="2"/>
+<ellipse cx="1184" cy="395" rx="22" ry="13" fill="#2f2c29" opacity=".55"/>
+<path d="M1242 338 L1216 232 L1336 232 L1310 338 Z" fill="#f3c9c4" stroke="none" stroke-width="0"/>
+<g transform="translate(1282.0 264.0) rotate(38) scale(0.95)"><path d="M-10 0 Q-9 -16 -4 -22 L4 -22 Q9 -16 10 0 Z" fill="#e9c3a0" stroke="#2f2c29" stroke-width="1.6"/><circle cx="0" cy="-29" r="8" fill="#e9c3a0" stroke="#2f2c29" stroke-width="1.6"/></g>
+<ellipse cx="1276" cy="362" rx="38" ry="26" fill="#e6a29b" stroke="#2f2c29" stroke-width="2"/>
+<ellipse cx="1276" cy="365" rx="22" ry="13" fill="#2f2c29" opacity=".55"/>
+<ellipse cx="1368" cy="332" rx="38" ry="26" fill="#f2d694" stroke="#2f2c29" stroke-width="2"/>
+<ellipse cx="1368" cy="335" rx="22" ry="13" fill="#2f2c29" opacity=".55"/>
+<ellipse cx="1460" cy="302" rx="38" ry="26" fill="#c9c4bb" stroke="#2f2c29" stroke-width="2"/>
+<ellipse cx="1460" cy="305" rx="22" ry="13" fill="#2f2c29" opacity=".55"/>
+<g transform="translate(1092.0 398.0) rotate(0) scale(0.95)"><path d="M-10 0 Q-9 -16 -4 -22 L4 -22 Q9 -16 10 0 Z" fill="#e9c3a0" stroke="#2f2c29" stroke-width="1.6"/><circle cx="0" cy="-29" r="8" fill="#e9c3a0" stroke="#2f2c29" stroke-width="1.6"/></g>
+<g transform="translate(1176.0 368.0) rotate(0) scale(0.95)"><path d="M-10 0 Q-9 -16 -4 -22 L4 -22 Q9 -16 10 0 Z" fill="#e9c3a0" stroke="#2f2c29" stroke-width="1.6"/><circle cx="0" cy="-29" r="8" fill="#e9c3a0" stroke="#2f2c29" stroke-width="1.6"/></g>
+<g transform="translate(1198.0 368.0) rotate(0) scale(0.95)"><path d="M-10 0 Q-9 -16 -4 -22 L4 -22 Q9 -16 10 0 Z" fill="#c9d6ea" stroke="#2f2c29" stroke-width="1.6"/><circle cx="0" cy="-29" r="8" fill="#c9d6ea" stroke="#2f2c29" stroke-width="1.6"/></g>
+<path d="M1044 490 L1494 344" fill="none" stroke="#5b82b5" stroke-width="3" stroke-dasharray="8 6" marker-end="url(#way)"/>
+<text x="1276.0" y="222.0" font-size="19" fill="#d2554a" text-anchor="middle" font-weight="700">빵—</text>
+<text x="1368.0" y="290.0" font-size="15" fill="#8a5f10" text-anchor="middle" font-weight="700">떨리면 곧 분다</text>
+<text x="858.0" y="542.0" font-size="16.5" fill="#2f2c29" text-anchor="start">벽에서 수평으로 뻗은 나팔관 위를 뛰어 건넌다. 발밑은 신랑 바닥까지 허공.</text>
+<text x="858.0" y="567.0" font-size="16.5" fill="#2f2c29" text-anchor="start">차례가 온 나팔은 떨다가 불어, 위에 선 폰을 날린다.</text>
+<text x="858.0" y="592.0" font-size="16.5" fill="#6d6761" text-anchor="start">· 스페인 성당 오르간에 진짜로 있는 '가로 나팔'</text>
+<rect x="40.0" y="656.0" width="507.0" height="570.0" rx="14" fill="#ffffff" stroke="#e0a32a" stroke-width="3.5" />
+<text x="60.0" y="690.0" font-size="22" fill="#2f2c29" text-anchor="start" font-weight="700">가  향로 공중그네</text>
+<rect x="455.0" y="669.0" width="72.0" height="28.0" rx="14" fill="#e0a32a" stroke="none" stroke-width="1.5" />
+<text x="491.0" y="689.0" font-size="16" fill="#ffffff" text-anchor="middle" font-weight="700">권장</text>
+<rect x="54.0" y="1040.0" width="54.7" height="34.0" rx="0" fill="#c9c4bb" stroke="#2f2c29" stroke-width="1.5" />
+<rect x="478.3" y="1013.8" width="54.7" height="60.2" rx="0" fill="#c9c4bb" stroke="#2f2c29" stroke-width="1.5" />
+<text x="60.0" y="996.0" font-size="14" fill="#6d6761" text-anchor="start">종탑 입구</text>
+<text x="529.0" y="968.0" font-size="14" fill="#6d6761" text-anchor="end">제단</text>
+<g opacity=".28">
+<line x1="172.7" y1="730.0" x2="132.6" y2="969.1" stroke="#2f2c29" stroke-width="2"/>
+<path d="M115.89199999999998 1031.0645087179487 L132.57999999999998 969.0645087179487 L149.26799999999997 1031.0645087179487" fill="none" stroke="#2f2c29" stroke-width="1.6"/>
+<path d="M115.89199999999998 1031.0645087179487 L149.26799999999997 1031.0645087179487 Q145.9304 1065.0645087179487 132.57999999999998 1067.0645087179487 Q119.22959999999998 1065.0645087179487 115.89199999999998 1031.0645087179487 Z" fill="#e0a32a" stroke="#2f2c29" stroke-width="2"/>
+</g>
+<g>
+<line x1="172.7" y1="730.0" x2="212.8" y2="969.1" stroke="#2f2c29" stroke-width="2"/>
+<path d="M196.15333333333336 1031.0645087179487 L212.84133333333335 969.0645087179487 L229.52933333333334 1031.0645087179487" fill="none" stroke="#2f2c29" stroke-width="1.6"/>
+<path d="M196.15333333333336 1031.0645087179487 L229.52933333333334 1031.0645087179487 Q226.19173333333336 1065.0645087179487 212.84133333333335 1067.0645087179487 Q199.49093333333334 1065.0645087179487 196.15333333333336 1031.0645087179487 Z" fill="#e0a32a" stroke="#2f2c29" stroke-width="2"/>
+</g>
+<line x1="146.7" y1="730.0" x2="198.7" y2="730.0" stroke="#2f2c29" stroke-width="5"/>
+<g opacity=".28">
+<line x1="293.5" y1="730.0" x2="333.6" y2="960.9" stroke="#2f2c29" stroke-width="2"/>
+<path d="M316.9426666666667 1022.8879999999999 L333.6306666666667 960.8879999999999 L350.3186666666667 1022.8879999999999" fill="none" stroke="#2f2c29" stroke-width="1.6"/>
+<path d="M316.9426666666667 1022.8879999999999 L350.3186666666667 1022.8879999999999 Q346.98106666666666 1056.888 333.6306666666667 1058.888 Q320.2802666666667 1056.888 316.9426666666667 1022.8879999999999 Z" fill="#e0a32a" stroke="#2f2c29" stroke-width="2"/>
+</g>
+<g>
+<line x1="293.5" y1="730.0" x2="253.4" y2="960.9" stroke="#2f2c29" stroke-width="2"/>
+<path d="M236.68133333333333 1022.8879999999999 L253.36933333333332 960.8879999999999 L270.0573333333333 1022.8879999999999" fill="none" stroke="#2f2c29" stroke-width="1.6"/>
+<path d="M236.68133333333333 1022.8879999999999 L270.0573333333333 1022.8879999999999 Q266.7197333333333 1056.888 253.36933333333332 1058.888 Q240.0189333333333 1056.888 236.68133333333333 1022.8879999999999 Z" fill="#e0a32a" stroke="#2f2c29" stroke-width="2"/>
+</g>
+<line x1="267.5" y1="730.0" x2="319.5" y2="730.0" stroke="#2f2c29" stroke-width="5"/>
+<g opacity=".28">
+<line x1="414.3" y1="730.0" x2="374.2" y2="952.7" stroke="#2f2c29" stroke-width="2"/>
+<path d="M357.4706666666667 1014.7114912820513 L374.1586666666667 952.7114912820513 L390.8466666666667 1014.7114912820513" fill="none" stroke="#2f2c29" stroke-width="1.6"/>
+<path d="M357.4706666666667 1014.7114912820513 L390.8466666666667 1014.7114912820513 Q387.5090666666667 1048.7114912820512 374.1586666666667 1050.7114912820512 Q360.8082666666667 1048.7114912820512 357.4706666666667 1014.7114912820513 Z" fill="#e0a32a" stroke="#2f2c29" stroke-width="2"/>
+</g>
+<g>
+<line x1="414.3" y1="730.0" x2="454.4" y2="952.7" stroke="#2f2c29" stroke-width="2"/>
+<path d="M437.7320000000001 1014.7114912820513 L454.4200000000001 952.7114912820513 L471.10800000000006 1014.7114912820513" fill="none" stroke="#2f2c29" stroke-width="1.6"/>
+<path d="M437.7320000000001 1014.7114912820513 L471.10800000000006 1014.7114912820513 Q467.77040000000005 1048.7114912820512 454.4200000000001 1050.7114912820512 Q441.0696000000001 1048.7114912820512 437.7320000000001 1014.7114912820513 Z" fill="#e0a32a" stroke="#2f2c29" stroke-width="2"/>
+</g>
+<line x1="388.3" y1="730.0" x2="440.3" y2="730.0" stroke="#2f2c29" stroke-width="5"/>
+<g transform="translate(200.8 1028.3) rotate(0) scale(0.85)"><path d="M-10 0 Q-9 -16 -4 -22 L4 -22 Q9 -16 10 0 Z" fill="#e9c3a0" stroke="#2f2c29" stroke-width="1.6"/><circle cx="0" cy="-29" r="8" fill="#e9c3a0" stroke="#2f2c29" stroke-width="1.6"/></g>
+<g transform="translate(224.8 1028.3) rotate(0) scale(0.85)"><path d="M-10 0 Q-9 -16 -4 -22 L4 -22 Q9 -16 10 0 Z" fill="#c9d6ea" stroke="#2f2c29" stroke-width="1.6"/><circle cx="0" cy="-29" r="8" fill="#c9d6ea" stroke="#2f2c29" stroke-width="1.6"/></g>
+<path d="M232.84133333333335 994.3479712820513 Q241.10533333333336 950.3479712820513 251.36933333333334 1014.3479712820513" fill="none" stroke="#5b82b5" stroke-width="3" marker-end="url(#way)"/>
+<g transform="translate(74.0 1040.0) rotate(0) scale(0.85)"><path d="M-10 0 Q-9 -16 -4 -22 L4 -22 Q9 -16 10 0 Z" fill="#e9c3a0" stroke="#2f2c29" stroke-width="1.6"/><circle cx="0" cy="-29" r="8" fill="#e9c3a0" stroke="#2f2c29" stroke-width="1.6"/></g>
+<g transform="translate(102.0 1040.0) rotate(0) scale(0.85)"><path d="M-10 0 Q-9 -16 -4 -22 L4 -22 Q9 -16 10 0 Z" fill="#c9d6ea" stroke="#2f2c29" stroke-width="1.6"/><circle cx="0" cy="-29" r="8" fill="#c9d6ea" stroke="#2f2c29" stroke-width="1.6"/></g>
+<text x="64.0" y="1122.0" font-size="16.5" fill="#2f2c29" text-anchor="start">거대한 향로 셋이 허공에서 엇갈려 흔들린다.</text>
+<text x="64.0" y="1147.0" font-size="16.5" fill="#2f2c29" text-anchor="start">두 향로가 만나는 1.2초에 뛰어 갈아탄다.</text>
+<text x="64.0" y="1172.0" font-size="16.5" fill="#2f2c29" text-anchor="start">접시는 네댓 명 자리 — 밀리면 떨어진다.</text>
+<text x="64.0" y="1197.0" font-size="16.5" fill="#6d6761" text-anchor="start">· 산티아고 대성당의 큰 향로가 본보기</text>
+<rect x="566.0" y="656.0" width="507.0" height="570.0" rx="14" fill="#ffffff" stroke="#d8d2c8" stroke-width="1.5" />
+<text x="586.0" y="690.0" font-size="22" fill="#2f2c29" text-anchor="start" font-weight="700">나  종 줄 그네</text>
+<rect x="580.0" y="1048.0" width="72.0" height="34.0" rx="0" fill="#c9c4bb" stroke="#2f2c29" stroke-width="1.5" />
+<rect x="987.0" y="1008.0" width="72.0" height="74.0" rx="0" fill="#c9c4bb" stroke="#2f2c29" stroke-width="1.5" />
+<path d="M676 782 Q680 740 706 736 Q732 740 736 782 Z" fill="#e0a32a" stroke="#2f2c29" stroke-width="2"/>
+<g opacity="0.25">
+<line x1="706.0" y1="782.0" x2="665.0" y2="1000.4" stroke="#8a5a2b" stroke-width="5"/>
+</g>
+<g opacity="1">
+<line x1="706.0" y1="782.0" x2="747.0" y2="1000.4" stroke="#8a5a2b" stroke-width="5"/>
+</g>
+<g transform="translate(749.0 1026.4) rotate(-12) scale(0.85)"><path d="M-10 0 Q-9 -16 -4 -22 L4 -22 Q9 -16 10 0 Z" fill="#e9c3a0" stroke="#2f2c29" stroke-width="1.6"/><circle cx="0" cy="-29" r="8" fill="#e9c3a0" stroke="#2f2c29" stroke-width="1.6"/></g>
+<g transform="translate(743.0 1058.4) rotate(-14) scale(0.8)"><path d="M-10 0 Q-9 -16 -4 -22 L4 -22 Q9 -16 10 0 Z" fill="#c9d6ea" stroke="#2f2c29" stroke-width="1.6"/><circle cx="0" cy="-29" r="8" fill="#c9d6ea" stroke="#2f2c29" stroke-width="1.6"/></g>
+<path d="M794 782 Q798 740 824 736 Q850 740 854 782 Z" fill="#e0a32a" stroke="#2f2c29" stroke-width="2"/>
+<g opacity="0.25">
+<line x1="824.0" y1="782.0" x2="860.9" y2="1001.1" stroke="#8a5a2b" stroke-width="5"/>
+</g>
+<g opacity="1">
+<line x1="824.0" y1="782.0" x2="787.1" y2="1001.1" stroke="#8a5a2b" stroke-width="5"/>
+</g>
+<path d="M760.9809699293955 984.4146297108811 Q767.0312180899505 938.4146297108811 777.0814662505055 975.0944483804525" fill="none" stroke="#5b82b5" stroke-width="3" marker-end="url(#way)"/>
+<path d="M912 782 Q916 740 942 736 Q968 740 972 782 Z" fill="#e0a32a" stroke="#2f2c29" stroke-width="2"/>
+<g opacity="0.25">
+<line x1="942.0" y1="782.0" x2="901.0" y2="1000.4" stroke="#8a5a2b" stroke-width="5"/>
+</g>
+<g opacity="1">
+<line x1="942.0" y1="782.0" x2="983.0" y2="1000.4" stroke="#8a5a2b" stroke-width="5"/>
+</g>
+<g transform="translate(612.0 1048.0) rotate(0) scale(0.85)"><path d="M-10 0 Q-9 -16 -4 -22 L4 -22 Q9 -16 10 0 Z" fill="#e9c3a0" stroke="#2f2c29" stroke-width="1.6"/><circle cx="0" cy="-29" r="8" fill="#e9c3a0" stroke="#2f2c29" stroke-width="1.6"/></g>
+<text x="590.0" y="1122.0" font-size="16.5" fill="#2f2c29" text-anchor="start">진짜·가짜를 없애고, 모든 줄이 늘 흔들린다.</text>
+<text x="590.0" y="1147.0" font-size="16.5" fill="#2f2c29" text-anchor="start">매달려 흔들리다 놓아 다음 줄을 잡는다.</text>
+<text x="590.0" y="1172.0" font-size="16.5" fill="#2f2c29" text-anchor="start">앞사람 다리를 잡고 같이 매달릴 수 있다.</text>
+<text x="590.0" y="1197.0" font-size="16.5" fill="#6d6761" text-anchor="start">· 지금 종과 줄을 살려 공사가 가장 작다</text>
+<rect x="1093.0" y="656.0" width="507.0" height="570.0" rx="14" fill="#ffffff" stroke="#d8d2c8" stroke-width="1.5" />
+<text x="1113.0" y="690.0" font-size="22" fill="#2f2c29" text-anchor="start" font-weight="700">다  양초 숲과 촛불 끄개</text>
+<rect x="1125.0" y="1012.0" width="60.0" height="70.0" rx="7" fill="#efe6d2" stroke="#2f2c29" stroke-width="1.5" />
+<rect x="1217.0" y="962.0" width="60.0" height="120.0" rx="7" fill="#efe6d2" stroke="#2f2c29" stroke-width="1.5" />
+<path d="M1265 962 q8 -14 0 -26 q-8 12 0 26" fill="#e0a32a" stroke="#e0a32a" stroke-width="2"/>
+<rect x="1309.0" y="990.0" width="60.0" height="92.0" rx="7" fill="#efe6d2" stroke="#2f2c29" stroke-width="1.5" />
+<rect x="1401.0" y="914.0" width="60.0" height="168.0" rx="7" fill="#efe6d2" stroke="#2f2c29" stroke-width="1.5" />
+<rect x="1493.0" y="868.0" width="60.0" height="214.0" rx="7" fill="#efe6d2" stroke="#2f2c29" stroke-width="1.5" />
+<path d="M1541 868 q8 -14 0 -26 q-8 12 0 26" fill="#e0a32a" stroke="#e0a32a" stroke-width="2"/>
+<path d="M1339 782 L1339 872" fill="none" stroke="#2f2c29" stroke-width="4"/>
+<path d="M1303 936 L1339 868 L1375 936 Z" fill="#a59f95" stroke="#2f2c29" stroke-width="2"/>
+<path d="M1389 872 L1389 924" fill="none" stroke="#d2554a" stroke-width="5" marker-end="url(#stop)"/>
+<g transform="translate(1339.0 990.0) rotate(0) scale(0.85)"><path d="M-10 0 Q-9 -16 -4 -22 L4 -22 Q9 -16 10 0 Z" fill="#e9c3a0" stroke="#2f2c29" stroke-width="1.6"/><circle cx="0" cy="-29" r="8" fill="#e9c3a0" stroke="#2f2c29" stroke-width="1.6"/></g>
+<g transform="translate(1423.0 914.0) rotate(0) scale(0.85)"><path d="M-10 0 Q-9 -16 -4 -22 L4 -22 Q9 -16 10 0 Z" fill="#c9d6ea" stroke="#2f2c29" stroke-width="1.6"/><circle cx="0" cy="-29" r="8" fill="#c9d6ea" stroke="#2f2c29" stroke-width="1.6"/></g>
+<g transform="translate(1443.0 914.0) rotate(0) scale(0.85)"><path d="M-10 0 Q-9 -16 -4 -22 L4 -22 Q9 -16 10 0 Z" fill="#e9c3a0" stroke="#2f2c29" stroke-width="1.6"/><circle cx="0" cy="-29" r="8" fill="#e9c3a0" stroke="#2f2c29" stroke-width="1.6"/></g>
+<path d="M1397 942 l0 34" fill="none" stroke="#d2554a" stroke-width="4" marker-end="url(#stop)"/>
+<g transform="translate(1155.0 1012.0) rotate(0) scale(0.85)"><path d="M-10 0 Q-9 -16 -4 -22 L4 -22 Q9 -16 10 0 Z" fill="#e9c3a0" stroke="#2f2c29" stroke-width="1.6"/><circle cx="0" cy="-29" r="8" fill="#e9c3a0" stroke="#2f2c29" stroke-width="1.6"/></g>
+<text x="1117.0" y="1122.0" font-size="16.5" fill="#2f2c29" text-anchor="start">사람이 서면 양초가 녹아 가라앉는다.</text>
+<text x="1117.0" y="1147.0" font-size="16.5" fill="#2f2c29" text-anchor="start">그림자가 지면 끄개가 덮쳐 눌러 떨어뜨린다.</text>
+<text x="1117.0" y="1172.0" font-size="16.5" fill="#2f2c29" text-anchor="start">여럿이 설수록 빨리 녹아 서로 밀어낸다.</text>
+<text x="1117.0" y="1197.0" font-size="16.5" fill="#6d6761" text-anchor="start">· 세례반의 접시 뛰기와 손맛이 겹친다</text>
+</svg>

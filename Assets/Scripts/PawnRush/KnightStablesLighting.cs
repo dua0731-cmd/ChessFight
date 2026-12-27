@@ -217,7 +217,7 @@ namespace ChessFight.PawnRush
         {
             if (!built || zone == null) return;
             Look();
-            float w = zone.Ease(ZoneLight.Inside(frame, Area, BlendMetres));
+            float w = zone.Ease(SectionCourtLight.Inside(frame, Area, BlendMetres));
             if (grade != null) grade.Weight = w;
             Drive(w, ObstacleClock.Now, Time.time, Mathf.Min(Time.unscaledDeltaTime, .1f));
         }

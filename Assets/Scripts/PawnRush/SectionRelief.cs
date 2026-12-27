@@ -108,7 +108,7 @@ namespace ChessFight.PawnRush
             // any more - they carry, YardRelief.)
             off += Off<CargoConveyor>(section);
             off += Off<StackRow>(section);
-            off += Off<SlewCrane>(section);
+            // (R1175: not the timber cranes any more - their rafts are the way over the log pond, and lie still, YardRelief.)
             // (R1058: not the grand stair hall's - it throws onto the gold pads, HallRelief.)
             bool hall = section.Id == ReliefWay.Hall;
             foreach (var context in section.GetComponentsInChildren<ObstacleContext>(true))

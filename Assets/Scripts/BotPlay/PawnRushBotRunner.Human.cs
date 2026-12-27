@@ -110,6 +110,7 @@ namespace ChessFight.BotPlay
                     Vector3 side = Vector3.Cross(Vector3.up, rel / d) * (t.R.NextDouble() < .5 ? 1f : -1f);
                     Vector3 go = (move.sqrMagnitude > .01f ? move.normalized * .6f : Vector3.zero) + side;
                     t.FleeMove = go.normalized;
+                    if (wp.Prepared != null && !wp.ShortClear(me, t.FleeMove, 1.8f, b.Smart.Now, .5)) break;   // (no floor that way)
                     t.FleeLeft = .45f + .2f * (float)t.R.NextDouble();
                     t.Flees++;
                     input.move = t.FleeMove;
@@ -178,7 +179,8 @@ namespace ChessFight.BotPlay
             t.ActLeft = 0f;
 
             // walking: no ruler lines
-            if (!NoWobble && open && move.magnitude > .5f)
+            // (on prepared ways the line is a person's own already)
+            if (!NoWobble && open && move.magnitude > .5f && wp.Prepared == null)
             {
                 float w = t.Amp * (Mathf.Sin(clock * .7f + t.Phase1) * .65f + Mathf.Sin(clock * 1.9f + t.Phase2) * .35f);
                 var turned = Quaternion.AngleAxis(w, Vector3.up) * move;

@@ -190,5 +190,5 @@ def reduce(P,F,target,w=None,lines=None,fixed=None,even=2e-3,flip=.25,maxlen=9.,
 if __name__=='__main__':
     import time
     # a ball with a line round it
-    import sys; sys.path[:0]=['/tmp/w3']; import rest
+    import sys; import where; import rest
     v,f=rest.ball(1.,120,80); u,i=np.unique(v.round(9),axis=0,return_inverse=True); f=i.ravel()[f]; f=f[(f[:,0]!=f[:,1])&(f[:,1]!=f[:,2])&(f[:,0]!=f[:,2])]; e=np.concatenate([f[:,[0,1]],f[:,[1,2]],f[:,[2,0]]]); on=np.abs(u[e][:,:,1]).max(1)<1e-6; t=time.time(); p,g,old,le=reduce(u,f,1500,lines=e[on]); print(len(u),len(f),'->',len(p),len(g),'line',len(le),np.abs(p[le.ravel()][:,1]).max(),'radius',np.linalg.norm(p,axis=1).min().round(4),np.linalg.norm(p,axis=1).max().round(4),round(time.time()-t,1))

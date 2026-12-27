@@ -1,0 +1,5 @@
+rm_z5_observatory.blend RM z5 pavilion: 46980 -> 46980 {"planar": 0}
+rm_z5_observatory.blend RM z5 steps: 37752 -> 37206 {"small": [0.15, 0.04]}
+rm_z5_observatory.blend RM z5 plinth: 16096 -> 15260 {"ratio": 0.95, "small": [0.15, 0.04]}
+rm_z5_observatory.blend RM z5 bridge: 10516 -> 9204 {"ratio": 0.9, "small": [0.15, 0.04]}
+rm_z5_observatory.blend: whole 111344 -> 108650; far level 4 objects, 108650 -> 54323 (LOD1 x0.50) -> rm_z5_observatory_lite.blend

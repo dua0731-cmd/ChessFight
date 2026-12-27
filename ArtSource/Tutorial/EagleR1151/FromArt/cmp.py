@@ -1,5 +1,5 @@
 """The new bird as it stands in the art, beside the present one in the same stance, in one plain bright studio."""
-import sys, time; sys.path[:0]=['/tmp/w3','/home/user/ChessFight/ArtSource/Tutorial/EagleR1151/Carved','/home/user/ChessFight/ArtSource/Tutorial/EagleR1151']
+import sys, time; import where
 import numpy as np, quick as K, tone as TN
 from PIL import Image, ImageDraw, ImageFont
 from scipy import ndimage as nd
@@ -7,8 +7,8 @@ FONT='/tmp/fonts/bhs.ttf'; lin,srgb=TN.lin,TN.srgb
 PX=1.645/676                                    # metres a pixel of the bird's page
 def page_to_bird(q):
     """The wing's (spread) page -> metres on the standing bird: x its left, y back, z up from the ground."""
-    k,th,tx,ty=np.load('/tmp/w3/reg.npy'); c,s=np.cos(th)*k,np.sin(th)*k; X,Y=c*q[:,0]-s*q[:,1]+tx,s*q[:,0]+c*q[:,1]+ty
-    k2,t2,ux,uy=np.load('/tmp/w3/reg2.npy'); c,s=np.cos(t2)/k2,np.sin(t2)/k2; dx,dy=X-ux,Y-uy; bx,by=c*dx+s*dy,-s*dx+c*dy
+    k,th,tx,ty=np.load('/tmp/new/reg.npy'); c,s=np.cos(th)*k,np.sin(th)*k; X,Y=c*q[:,0]-s*q[:,1]+tx,s*q[:,0]+c*q[:,1]+ty
+    k2,t2,ux,uy=np.load('/tmp/new/reg2.npy'); c,s=np.cos(t2)/k2,np.sin(t2)/k2; dx,dy=X-ux,Y-uy; bx,by=c*dx+s*dy,-s*dx+c*dy
     return np.stack([(bx-1023.5)*PX,-q[:,2]*PX*k/k2,(1361-by)*PX],1)
 def corners(v,f,u,n,tex): return v[f].reshape(-1,3),u.reshape(-1,2),n.reshape(-1,3),tex
 def new_bird(depth=-.16,body=True,wings=True):

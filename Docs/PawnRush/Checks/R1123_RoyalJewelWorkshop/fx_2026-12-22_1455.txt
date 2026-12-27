@@ -1,0 +1,23 @@
+R1123 jewel workshop effects in Play, 2026-12-22 14:55
+PASS  effects made: RoyalJewelWorkshopFx runs
+PASS  the crane's beams: 5 of 5 (2 runways, 3 bridges)
+PASS  no stone piles left: 0 drawn
+PASS  three claws: 3, 12 bytes
+PASS  claw: standing: picked, locked 1.2 s after it stood there at (-24.00, 0.00, 16.00) (pawn -0.001 m/s), at the grab (-24.00, 0.25, 16.00), 0.003 m from its middle, hub off its spot 0; lifted to 4.868, west to -28.518, down to -2.031
+PASS  claw: running on: picked, locked 1.633 s after it stood there at (-24.01, 0.00, 16.75) (pawn 2.46 m/s), at the grab (-24.00, 0.26, 16.99), 0.239 m from its middle, hub off its spot 0; lifted to 4.868, west to -28.518, down to -2.031
+PASS  claw: stopping: missed, locked 1.617 s after it stood there at (-24.00, 0.00, 16.72) (pawn 2.434 m/s), at the grab (-24.00, 0.25, 15.48), 1.245 m from its middle, hub off its spot 0
+PASS  claw: turning back: missed, locked 1.6 s after it stood there at (-24.00, 0.00, 16.73) (pawn 2.65 m/s), at the grab (-23.98, 0.24, 14.11), 2.615 m from its middle, hub off its spot 0
+PASS  claw: standing, then off: missed, locked 1.183 s after it stood there at (-24.00, 0.00, 16.00) (pawn -0.001 m/s), at the grab (-24.00, 0.24, 17.57), 1.569 m from its middle, hub off its spot 0
+PASS  claw: standing (online clock): picked, locked 1.217 s after it stood there at (-24.00, 0.00, 16.01) (pawn -0.001 m/s), at the grab (-24.00, 0.25, 16.00), 0.005 m from its middle, hub off its spot 0; lifted to 4.868, west to -28.518, down to -2.031
+PASS  claw: running on (online clock): picked, locked 1.583 s after it stood there at (-24.01, 0.00, 16.70) (pawn 2.625 m/s), at the grab (-24.00, 0.23, 16.93), 0.225 m from its middle, hub off its spot 0; lifted to 4.868, west to -28.518, down to -2.126
+PASS  claw: stopping (online clock): missed, locked 1.6 s after it stood there at (-24.00, 0.00, 16.74) (pawn 2.622 m/s), at the grab (-24.00, 0.26, 15.49), 1.243 m from its middle, hub off its spot 0
+PASS  claw: turning back (online clock): missed, locked 1.617 s after it stood there at (-24.00, 0.00, 16.74) (pawn 2.339 m/s), at the grab (-23.97, 0.26, 14.12), 2.622 m from its middle, hub off its spot 0
+PASS  claw: standing, then off (online clock): missed, locked 1.117 s after it stood there at (-24.00, 0.00, 16.01) (pawn -0.001 m/s), at the grab (-24.00, 0.27, 17.58), 1.572 m from its middle, hub off its spot 0
+PASS  claw: a client 0.1 s late: its hub off the host's at most 0.141 m from the fall to the pit, 0.286 m while it follows, 342 frames, 65 packets of 4 bytes
+PASS  prism: the wrong frame tips: after 0.883 s in it
+PASS  prism: the right one lights: lit
+      most particles at once 316
+PASS  particles: 316 at once
+PASS  no errors: none
+took 30.549 s in Play, 101.283 s of the game
+ALL PASS

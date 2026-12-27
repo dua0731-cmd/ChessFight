@@ -13,9 +13,8 @@ namespace ChessFight.PawnRush
     //                          burst of dust when a charge starts (speed through ChargeFrom in under ChargeWithin seconds)
     //   stacks and pallets     set down: a skirt of dust shoved out low along the floor, then rising and spreading; grit
     //                          and wood chips skipping off the floor
-    //   hoist pallets          starting off: the ratchet's sparks from the rope corners, bouncing on the floor and cooling
+    //   hoist pallets, rafts   starting off: the ratchet's sparks from the rope corners, bouncing on the floor and cooling
     //                          from white through orange to red, and chips knocked off the boards
-    //   slewing cranes' loads  a streak of dust off the floor under a load sweeping low over it
     //   the outer gate         dust along the floor under each leaf's free edge while it swings
     //   the final push gate    dust scraped up along its foot while it is pushed open; gold glints that twinkle when it is
     //                          fully open
@@ -39,7 +38,7 @@ namespace ChessFight.PawnRush
     // of the particles and no collisions, 1 two thirds, 2 all.
     public sealed class YardFx : MonoBehaviour
     {
-        enum Kind { Carriage, Stack, Pallet, Load, Gate, Chest }
+        enum Kind { Carriage, Stack, Pallet, Gate, Chest }
 
         sealed class Watch
         {
@@ -107,7 +106,7 @@ namespace ChessFight.PawnRush
             foreach (var o in root.GetComponentsInChildren<RoamingCarriage>(true)) Add(o.transform, Kind.Carriage);
             foreach (var o in root.GetComponentsInChildren<StackCrate>(true)) Add(o.transform, Kind.Stack);
             foreach (var o in root.GetComponentsInChildren<HoistPallet>(true)) Add(o.transform, Kind.Pallet);
-            foreach (var o in root.GetComponentsInChildren<SlewJib>(true)) Add(o.transform, Kind.Load);
+            foreach (var o in root.GetComponentsInChildren<CraneRaft>(true)) Add(o.transform, Kind.Pallet);
             foreach (var o in root.GetComponentsInChildren<TimedGate>(true)) Add(o.transform, Kind.Gate);
             var gantries = root.GetComponentsInChildren<CargoSlam>(true);
             foreach (var o in root.GetComponentsInChildren<SlamChest>(true))
@@ -120,7 +119,7 @@ namespace ChessFight.PawnRush
             foreach (var g in root.GetComponentsInChildren<PushGate>(true)) pushes.Add(new PushWatch { gate = g, progress = g.Progress, open = g.IsOpen });
             UpdateTier();
             Debug.Log("[마차뜰 효과] 품질 단계 " + tier + ": 마차 · 말 " + Count(Kind.Carriage) + ", 상자 더미 " + Count(Kind.Stack)
-                      + ", 승강대 발판 " + Count(Kind.Pallet) + ", 크레인 짐 " + Count(Kind.Load) + ", 성문 문짝 " + Count(Kind.Gate)
+                      + ", 승강대 발판과 뗏목 " + Count(Kind.Pallet) + ", 성문 문짝 " + Count(Kind.Gate)
                       + ", 미는 성문 " + pushes.Count + ", 거대 궤짝 " + Count(Kind.Chest));
         }
 
@@ -210,9 +209,8 @@ namespace ChessFight.PawnRush
                     if (near && w.speed < ChargeFrom && flat >= ChargeFrom && w.slow < ChargeWithin) Charge(w, v);
                     if (near) Trail(w, dt, flat, 1.2f, 6f, v);
                     break;
-                case Kind.Load:
                 case Kind.Gate:
-                    if (near) TrailPoints(w, dt, w.kind == Kind.Load ? 2.5f : .35f, w.kind == Kind.Load ? 8f : 22f);
+                    if (near) TrailPoints(w, dt, .35f, 22f);
                     break;
                 case Kind.Chest:
                     if (vy < -1f) w.descending = true;

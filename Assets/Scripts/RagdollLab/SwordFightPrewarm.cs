@@ -56,7 +56,7 @@ namespace ChessFight.RagdollLab
         static readonly PieceKind[] Pieces = { PieceKind.King, PieceKind.Queen, PieceKind.Rook, PieceKind.Bishop, PieceKind.Knight, PieceKind.Pawn };
 
         // The HUD's big stamps (SwordFightMatch.Hud.cs, ReworkHud.cs, Box.cs) as their keys go to Loc: the titles in Black
-        // Han Sans (78 px on the 720 canvas), the lines (15) and chips (11) in the skin's label font, bold (BandStamp).
+        // Han Sans (78 px on the 720 canvas), the lines (15) and chips (13) in the skin's label font, bold (BandStamp).
         static readonly string[] StampTitles =
         {
             "장외!", "빼앗음!", "반격!", "귀환!", "역전!", "탈출!", "성벽 붕괴!", "각성!", "막판 {0}초",
@@ -328,6 +328,13 @@ namespace ChessFight.RagdollLab
                 SwordFightPawn.PrewarmChargeLook(draws.Add);   // R1114: the charge's VFX shaders
             }
             catch (Exception e) { Fail("충전 키트", e); }
+            // R1199: what the match itself makes later on: the ultimates' box and its item, the board's warned squares.
+            var match = GetComponent<SwordFightMatch>();
+            if (match != null)
+            {
+                try { match.PrewarmLater(draws.Add); }
+                catch (Exception e) { Fail("상자 · 판 경고", e); }
+            }
             if (rush != null)
             {
                 try
@@ -449,7 +456,7 @@ namespace ChessFight.RagdollLab
             foreach (var kind in Pieces) lines.Append(Loc.T(ChessPieces.Name(kind)));
             string title = Distinct(titles), line = Distinct(lines);
             int asked = 0;
-            var display = Resources.Load<Font>("Fonts/BlackHanSans-Regular");
+            var display = ChessFight.Game.RuntimePanels.DisplayFace;
             if (display != null)
             {
                 display.RequestCharactersInTexture(title, Mathf.Max(1, Mathf.RoundToInt(78f * s)), FontStyle.Normal);
@@ -459,7 +466,7 @@ namespace ChessFight.RagdollLab
             if (body != null)
             {
                 body.RequestCharactersInTexture(line, Mathf.Max(1, Mathf.RoundToInt(15f * s)), FontStyle.Bold);
-                body.RequestCharactersInTexture(line, Mathf.Max(1, Mathf.RoundToInt(11f * s)), FontStyle.Bold);
+                body.RequestCharactersInTexture(line, Mathf.Max(1, Mathf.RoundToInt(13f * s)), FontStyle.Bold);
                 asked += line.Length;
             }
             return asked;

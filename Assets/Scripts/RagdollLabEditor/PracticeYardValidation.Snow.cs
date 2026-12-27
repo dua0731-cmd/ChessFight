@@ -6,22 +6,28 @@ using ChessFight.Gameplay;
 using ChessFight.Network;
 using UnityEngine;
 using L = ChessFight.RagdollLab.PracticeYardLayout;
+using Object = UnityEngine.Object;
 
 namespace ChessFight.RagdollLab.Editor
 {
     /// <summary>
     /// The practice yard's automatic check, the other pieces and the two sides to try (YardPieces) and the snowball fight
     /// (YardSnow; R1159). Offline: each pad turns the pawn into its piece and the last one changes its side, looks and all, and
-    /// each piece's own skill starts in the yard; in the snow a ball is packed, aimed with the camera, thrown and thrown again
-    /// with a stone in it, and the bot it hits throws back. Online (the made-up second player of PracticeYardValidation.Net.cs):
-    /// what it asks to be and its throw happen here and are told to it; and with the other PC simulating, this one shows a throw
-    /// from the packets alone. No key is pressed: the snow key is YardSnow.KeyForTest, a click the pawn's own command.
-    /// With -yardOnlySnow (Run-PracticeYard.ps1 -OnlySnow) only the offline ones run.
+    /// each piece's own skill starts in the yard; in the snow a ball is packed by one click of the right button, aimed with the
+    /// left one held (the camera, the way drawn) and thrown when it is let go of, called off, thrown again with a stone in it, and
+    /// the bot it hits throws back; the snow it leaves lies on the body it hit; and it plays a key of the big keyboard, and startles
+    /// an eagle. Online (the made-up second player of
+    /// PracticeYardValidation.Net.cs): what it asks to be and its throw happen here and are told to it; and with the other PC
+    /// simulating, this one shows a throw from the packets alone. No button is pressed: the right one is YardSnow.KeyForTest, the
+    /// left one the pawn's own command.
+    /// With -yardOnlySnow (Run-PracticeYard.ps1 -OnlySnow) only the offline ones run; with -yardOnlyOnline the steps in the snow and
+    /// everything online.
     /// It proves the rules, not that a throw feels good or how it looks: that is the pictures' and the user's own play.
     /// </summary>
     public static partial class PracticeYardValidation
     {
         static bool OnlySnow => Array.IndexOf(Environment.GetCommandLineArgs(), "-yardOnlySnow") >= 0;
+        static bool OnlyOnline => Array.IndexOf(Environment.GetCommandLineArgs(), "-yardOnlyOnline") >= 0;
 
         // A piece put on this PC's pawn as its player's wish: YardPieces puts a pawn back to what its seat says it is.
         static void Wear(PieceKind piece)
@@ -30,10 +36,111 @@ namespace ChessFight.RagdollLab.Editor
             Pawn.SetPiece(piece);
         }
 
-        // The left click, as the spawner hands it on.
-        static void Click() => Spawner.Driver.SetCommand(new CharacterCommand { Shove = true, Aim = Pawn.Facing });
+        // The left button held through this frame's physics steps, as the spawner hands it on: it is up again when this is not asked
+        // for any more.
+        static void Hold() => Spawner.Driver.SetCommand(new CharacterCommand { ShoveHeld = true, Aim = Pawn.Facing });
+
+        // One click of the right button.
+        static void Pack(string name)
+        {
+            Add("snow: " + name, 0.1f, () => { YardSnow.KeyForTest = true; settled = 0; });
+            Add("snow: " + name + ", the button up", 0.15f, () => YardSnow.KeyForTest = false);
+        }
+
+        // The left button held and the view turned to a point, until both have been there for a while; then it is let go of.
+        static void Aim(string name, Func<Vector3> at, float held, Action act) =>
+            Add(name, 0f, act, () =>
+            {
+                Hold();
+                LookAt(at());
+                settled = Pawn.Snow.Hands.Phase == SnowPhase.Aiming && Pawn.Snow.Hands.Since > held && (Yard.Local.AimPoint - at()).magnitude < 0.45f ? settled + 1 : 0;
+                return settled > 6;
+            }, 6f);
+
+        static int settled;
+
+        // Whether a press of the right button would be the snow's (else it is the grab), standing and looking as it does now.
+        static bool RightIsTheSnows()
+        {
+            bool snows = Yard.Snow.TakesRight(true);
+            Yard.Snow.TakesRight(false);
+            return snows;
+        }
 
         static Vector3 MiddleOf(RagdollPawn pawn) => pawn.Hips.position + Vector3.up * 0.25f;
+
+        static Vector3 HeadOf(RagdollPawn pawn) => pawn.bodies[(int)BodyId.Head].position;
+
+        // The newest snow on a body and that body's skin, both as they are drawn now: how far any of the snow is from the skin at
+        // most, how far it stands out of it at most (m), and the share of it that lies deeper in it than its own rim should. By the
+        // skin's faces, not by its points: a rook's tower has none between its hem and its battlements.
+        static bool LiesOn(SkinnedMeshRenderer body, out float away, out float thick, out float within, out int points)
+        {
+            away = thick = within = 0f;
+            points = 0;
+            var snow = new List<Vector3>();
+            if (body == null || !Yard.Snow.MarkPoints(body, snow) || snow.Count == 0) return false;
+            var baked = new Mesh();
+            body.BakeMesh(baked, true);
+            var place = body.transform.localToWorldMatrix;
+            var at = baked.vertices;
+            var faces = baked.triangles;
+            Object.DestroyImmediate(baked);
+            Vector3 middle = Vector3.zero;
+            foreach (var p in snow) middle += p / snow.Count;
+            for (int i = 0; i < at.Length; i++) at[i] = place.MultiplyPoint3x4(at[i]);
+            var near = new List<Vector3>();   // three to a face
+            for (int f = 0; f < faces.Length; f += 3)
+            {
+                Vector3 a = at[faces[f]], b = at[faces[f + 1]], c = at[faces[f + 2]];
+                if ((OnFace(middle, a, b, c) - middle).sqrMagnitude > 0.09f || Vector3.Cross(b - a, c - a).sqrMagnitude < 1e-16f) continue;
+                near.Add(a); near.Add(b); near.Add(c);
+            }
+            if (near.Count == 0) return false;
+            int deep = 0;
+            foreach (var p in snow)
+            {
+                // The nearest face; of several that share the nearest point, the one that says most clearly on which side it is.
+                float least = float.MaxValue, high = 0f;
+                for (int f = 0; f < near.Count; f += 3)
+                {
+                    Vector3 off = p - OnFace(p, near[f], near[f + 1], near[f + 2]);
+                    float d = off.magnitude;
+                    if (d > least + 1e-5f) continue;
+                    float side = Vector3.Dot(off, Vector3.Cross(near[f + 1] - near[f], near[f + 2] - near[f]).normalized);
+                    if (d < least - 1e-5f || Mathf.Abs(side) > Mathf.Abs(high)) high = side;
+                    least = Mathf.Min(least, d);
+                }
+                away = Mathf.Max(away, least);
+                thick = Mathf.Max(thick, high > 0f ? least : 0f);
+                if (high < 0f && least > 0.015f) deep++;
+            }
+            points = snow.Count;
+            within = deep / (float)snow.Count;
+            return true;
+        }
+
+        // The point of a triangle that is nearest to p.
+        static Vector3 OnFace(Vector3 p, Vector3 a, Vector3 b, Vector3 c)
+        {
+            Vector3 ab = b - a, ac = c - a, ap = p - a;
+            float d1 = Vector3.Dot(ab, ap), d2 = Vector3.Dot(ac, ap);
+            if (d1 <= 0f && d2 <= 0f) return a;
+            Vector3 bp = p - b;
+            float d3 = Vector3.Dot(ab, bp), d4 = Vector3.Dot(ac, bp);
+            if (d3 >= 0f && d4 <= d3) return b;
+            float vc = d1 * d4 - d3 * d2;
+            if (vc <= 0f && d1 >= 0f && d3 <= 0f) return a + ab * (d1 / (d1 - d3));
+            Vector3 cp = p - c;
+            float d5 = Vector3.Dot(ab, cp), d6 = Vector3.Dot(ac, cp);
+            if (d6 >= 0f && d5 <= d6) return c;
+            float vb = d5 * d2 - d1 * d6;
+            if (vb <= 0f && d2 >= 0f && d6 <= 0f) return a + ac * (d2 / (d2 - d6));
+            float va = d3 * d6 - d5 * d4;
+            if (va <= 0f && d4 - d3 >= 0f && d5 - d6 >= 0f) return b + (c - b) * ((d4 - d3) / (d4 - d3 + d5 - d6));
+            float all = 1f / (va + vb + vc);
+            return a + ab * (vb * all) + ac * (vc * all);
+        }
 
         // The game's camera turned until that point stands under the middle of the screen (it goes round the pawn as it turns, so
         // this is asked again every tick).
@@ -202,12 +309,12 @@ namespace ChessFight.RagdollLab.Editor
         static void AddSnowSteps()
         {
             // In the east drift, the bot six metres west of it.
-            Vector3 stand = new Vector3(8.6f, 0f, 7.6f), foe = new Vector3(2.6f, 0f, 7.4f);
-            int thrown = 0, hits = 0, stones = 0, landed = 0, settled = 0, back = 0;
-            Vector3 pawnWas = Vector3.zero, botWas = Vector3.zero;
+            Vector3 stand = new Vector3(8.6f, 0f, 7.6f), foe = new Vector3(2.6f, 0f, 7.4f), close = new Vector3(7.75f, 0f, 7.6f);
+            int thrown = 0, hits = 0, stones = 0, landed = 0, back = 0, notes = 0;
+            float eyeWas = 0f, fovWas = 0f;
+            Vector3 pawnWas = Vector3.zero, botWas = Vector3.zero, drawnEnd = Vector3.zero;
             RagdollPawn Bot() => Yard.Bots[0];
-            void Aim(string name, Func<Vector3> at, Action act) =>
-                Add(name, 0.15f, act, () => { LookAt(at()); settled = (Yard.Local.AimPoint - at()).magnitude < 0.45f ? settled + 1 : 0; return settled > 6; }, 5f);
+            float EyeOff() => (Yard.Orbit.transform.position - MiddleOf(Pawn)).magnitude;
 
             Add("snow: on the ground", 0.4f, () =>
             {
@@ -227,34 +334,63 @@ namespace ChessFight.RagdollLab.Editor
                 Picture("94_snow_west", new Vector3(-22f, 4.5f, 0f), new Vector3(-22.4f, 0f, 8.6f), 60f);
                 Picture("94_snow_close", new Vector3(11.5f, 0.9f, 4.2f), new Vector3(6f, 0.1f, 8f), 55f);
             });
-            Add("snow: the player's own view", 0.8f, () => { PlayerPicture("95_snow_player_view"); YardSnow.KeyForTest = true; });
+            Add("snow: the player's own view", 0.8f, () =>
+            {
+                PlayerPicture("95_snow_player_view");
+                eyeWas = EyeOff();
+                fovWas = Camera.main.fieldOfView;
+                Check("SN16 in the snow with nobody at hand the right button is the snow's", RightIsTheSnows(), "the bot " + M(Flat(Bot().Hips.position - Pawn.Hips.position).magnitude) + " m off");
+                Yard.Bots.PinForTest(0, close, 90f, 60f);
+            });
+            // The right button is the grab's as well: whose a press is.
+            Add("snow: somebody within reach", 0.5f, () =>
+            {
+                Check("SN16b with somebody right in front it is the grab's, as everywhere", !RightIsTheSnows(), "the bot " + M(Flat(Bot().Hips.position - Pawn.Hips.position).magnitude) + " m in front");
+                Look(180f, 62f);
+            });
+            Add("snow: the snow at its feet looked at", 0.3f, () =>
+            {
+                Check("SN16c but looking down at the snow it is the snow's, whoever stands there", RightIsTheSnows(), "from " + V(Yard.Orbit.transform.position) + " along " + V(Yard.Orbit.transform.forward));
+                Yard.Bots.PinForTest(0, foe, 90f, 120f);
+                Look(270f, 14f);
+            });
+            Pack("one click");
             Add("snow: packing", 0f, () =>
             {
-                Check("SN2 the snow key held in the snow: the pawn packs", Pawn.Snow.Hands.Phase == SnowPhase.Packing && YardSnow.OnSnow(Pawn), Pawn.Snow.Hands.Phase + ", " + M(Pawn.Snow.Hands.Since) + " s");
+                Check("SN2 one click of the right button in the snow, and the pawn packs", Pawn.Snow.Hands.Phase == SnowPhase.Packing && YardSnow.OnSnow(Pawn), Pawn.Snow.Hands.Phase + ", " + M(Pawn.Snow.Hands.Since) + " s");
                 Vector3 at = Pawn.Hips.position;
                 Picture("96_snow_packing", at + new Vector3(-1.5f, 0.45f, -1.7f), at + Vector3.up * 0.15f, 42f);
             }, () => Pawn.Snow.Hands.Phase == SnowPhase.Packing && Pawn.Snow.Hands.Since > 0.1f, 2f);
             Add("snow: packed", 0.7f, () =>
             {
-                Check("SN3 half a second later it has a ball, and the same press puts no stone in it", Pawn.Snow.Hands.Phase == SnowPhase.Ball && !Pawn.Snow.Hands.Stone, Pawn.Snow.Hands.Phase.ToString());
+                Check("SN3 half a second later it has a ball, the button long up, and nothing in it", Pawn.Snow.Hands.Phase == SnowPhase.Ball && !Pawn.Snow.Hands.Stone, Pawn.Snow.Hands.Phase.ToString());
                 Vector3 at = Pawn.Hips.position;
                 Picture("96_snow_ball", at + new Vector3(-1.5f, 0.45f, -1.7f), at + Vector3.up * 0.15f, 42f);
-                YardSnow.KeyForTest = false;
+                PlayerPicture("96_snow_ball_player_view");
+                Check("SN17 with the ball only carried the camera stays where it was", Mathf.Abs(EyeOff() - eyeWas) < 0.5f && Mathf.Abs(Camera.main.fieldOfView - fovWas) < 1f,
+                      M(eyeWas) + " m -> " + M(EyeOff()) + " m from the pawn");
                 settled = 0;
+                thrown = Yard.Snow.Thrown;
             }, () => Pawn.Snow.Hands.Phase == SnowPhase.Ball, 3f);
-            Aim("snow: aimed at the bot", () => MiddleOf(Bot()), () =>
+            Aim("snow: aimed at the bot", () => MiddleOf(Bot()), 0.9f, () =>
             {
                 Check("SN4 the point aimed at is what the middle of the screen is on", (Yard.Local.AimPoint - MiddleOf(Bot())).magnitude < 0.45f, "off " + M((Yard.Local.AimPoint - MiddleOf(Bot())).magnitude) + " m");
+                Check("SN17b with the left button held the camera has come in over the shoulder, and the ball waits in the hand", EyeOff() < Mathf.Min(eyeWas - 0.8f, 3.4f) && Camera.main.fieldOfView < fovWas - 5f
+                      && Pawn.Snow.Hands.HasBall && Yard.Snow.Thrown == thrown, M(eyeWas) + " m -> " + M(EyeOff()) + " m from the pawn, view " + M(fovWas) + " -> " + M(Camera.main.fieldOfView) + " degrees");
+                drawnEnd = Yard.Snow.AimEnds;
+                Check("SN18 the way it will go is drawn, and ends on the one aimed at", Yard.Snow.AimsAtPawn && (drawnEnd - MiddleOf(Bot())).magnitude < 0.5f, "ends at " + V(drawnEnd) + ", the bot at " + V(MiddleOf(Bot())));
                 PlayerPicture("97_snow_aiming");
-                thrown = Yard.Snow.Thrown; hits = Yard.Snow.HitsShown; stones = Yard.Snow.StonesShown;
+                Vector3 at = Pawn.Hips.position;
+                Picture("97_snow_aiming_side", at + new Vector3(-0.6f, 0.55f, -2.3f), at + Vector3.up * 0.25f, 44f);
+                hits = Yard.Snow.HitsShown; stones = Yard.Snow.StonesShown;
                 pawnWas = Pawn.Hips.position;
                 botWas = Bot().Hips.position;
-                Click();
             });
             Add("snow: hit", 0f, () =>
             {
-                Check("SN5 the click throws it, and it hits the one aimed at, who sways", Yard.Snow.Thrown == thrown + 1 && Yard.Snow.HitsShown == hits + 1 && Yard.Snow.LastHit == Bot() && Bot().Staggered
+                Check("SN5 let go of, it flies, and hits the one aimed at, who sways", Yard.Snow.Thrown == thrown + 1 && Yard.Snow.HitsShown == hits + 1 && Yard.Snow.LastHit == Bot() && Bot().Staggered
                       && Yard.Snow.StonesShown == stones, (Yard.Snow.Thrown - thrown) + " thrown, " + (Yard.Snow.HitsShown - hits) + " hit, swaying " + Bot().Staggered);
+                Check("SN18b it went the way that was drawn", (Yard.Snow.LastEnd - drawnEnd).magnitude < 0.2f, "drawn to " + V(drawnEnd) + ", ended at " + V(Yard.Snow.LastEnd));
                 Check("SN6 the click was the throw, no dive", !Pawn.Diving && Pawn.State == PawnState.Active && Flat(Pawn.Hips.position - pawnWas).magnitude < 0.4f, "moved " + M(Flat(Pawn.Hips.position - pawnWas).magnitude) + " m");
                 Vector3 at = Bot().Hips.position;
                 Picture("98_snow_hit", at + new Vector3(1.9f, 0.6f, -1.6f), at + Vector3.up * 0.25f, 44f);
@@ -265,13 +401,33 @@ namespace ChessFight.RagdollLab.Editor
                 Check("SN7 a plain snowball shoves, it does not knock down", Bot().State == PawnState.Active && went > 0.03f && went < 1.5f, "went " + M(went) + " m, " + Bot().State);
                 Vector3 at = Bot().Hips.position;
                 Picture("98_snow_on_it", at + new Vector3(1.9f, 0.6f, -1.6f), at + Vector3.up * 0.25f, 44f);
-                YardSnow.KeyForTest = true;
             });
-            Add("snow: a second ball", 0f, () => { YardSnow.KeyForTest = false; }, () => Pawn.Snow.Hands.Phase == SnowPhase.Ball, 3f);
-            Add("snow: the key again", 0.2f, () => { YardSnow.KeyForTest = true; });
+            // The same onto its head: the snow left there is the head's own shape (user 12-25, of the flat ones: "뚫고 가더라고").
+            Pack("a second ball");
+            Aim("snow: aimed at its head", () => HeadOf(Bot()), 0.3f, () => hits = Yard.Snow.HitsShown);
+            Add("snow: on its head", 0f, () => { }, () => Yard.Snow.HitsShown > hits, 3f);
+            Add("snow: what stays there", 0.35f, () =>
+            {
+                bool there = LiesOn(Bot().skin, out float away, out float thick, out float within, out int points);
+                Check("SN19 the snow on a head lies on it: every bit of it at the skin, none of the head through it", there && away < 0.06f && thick > 0.012f && within < 0.02f,
+                      there ? points + " points, the farthest " + M(away * 100f) + " cm from the skin, " + M(thick * 100f) + " cm thick, " + M(within * 100f) + " % in it" : "no snow on it");
+                Vector3 at = HeadOf(Bot());
+                Picture("98_snow_on_the_head", at + new Vector3(1.05f, 0.25f, -0.7f), at, 40f);
+                Picture("98_snow_on_the_head_side", at + new Vector3(0.25f, 0.45f, -1.1f), at, 40f);
+            });
+            // Aimed, and thought better of.
+            Pack("a third ball");
+            Aim("snow: aimed, then called off", () => MiddleOf(Bot()), 0.3f, () => { thrown = Yard.Snow.Thrown; YardSnow.KeyForTest = true; });
+            Add("snow: called off", 0.15f, () => YardSnow.KeyForTest = false, () => Pawn.Snow.Hands.Phase == SnowPhase.Ball, 2f);
+            Add("snow: still in the hand", 1.6f, () =>
+            {
+                Check("SN20 the right button calls a throw off: the ball stays in the hand", Pawn.Snow.Hands.Phase == SnowPhase.Ball && Yard.Snow.Thrown == thrown && EyeOff() > eyeWas - 0.6f,
+                      Pawn.Snow.Hands.Phase + ", " + (Yard.Snow.Thrown - thrown) + " thrown, the camera " + M(EyeOff()) + " m off");
+            });
+            Add("snow: the right button held on the ball", 0.2f, () => { YardSnow.KeyForTest = true; });
             Add("snow: hiding a stone", 0f, () =>
             {
-                Check("SN8 the key held once more works on the ball", Pawn.Snow.Hands.Phase == SnowPhase.Hiding && !Pawn.Snow.Hands.Stone, Pawn.Snow.Hands.Phase.ToString());
+                Check("SN8 the right button held with a ball in the hand works on the ball", Pawn.Snow.Hands.Phase == SnowPhase.Hiding && !Pawn.Snow.Hands.Stone, Pawn.Snow.Hands.Phase.ToString());
                 Vector3 at = Pawn.Hips.position;
                 Picture("99_snow_hiding", at + new Vector3(-1.5f, 0.45f, -1.7f), at + Vector3.up * 0.15f, 42f);
             }, () => Pawn.Snow.Hands.Phase == SnowPhase.Hiding && Pawn.Snow.Hands.Since > 0.2f, 2f);
@@ -281,11 +437,7 @@ namespace ChessFight.RagdollLab.Editor
                 YardSnow.KeyForTest = false;
                 settled = 0;
             }, () => Pawn.Snow.Hands.Phase == SnowPhase.Ball, 3f);
-            Aim("snow: aimed again", () => MiddleOf(Bot()), () =>
-            {
-                hits = Yard.Snow.HitsShown; stones = Yard.Snow.StonesShown;
-                Click();
-            });
+            Aim("snow: aimed again", () => MiddleOf(Bot()), 0.3f, () => { hits = Yard.Snow.HitsShown; stones = Yard.Snow.StonesShown; });
             Add("snow: the stone hits", 0f, () =>
             {
                 Check("SN10 the stone knocks it down, and only now is it seen", Yard.Snow.LastHit == Bot() && Bot().State != PawnState.Active && Yard.Snow.StonesShown == stones + 1,
@@ -305,16 +457,14 @@ namespace ChessFight.RagdollLab.Editor
                 Check("SN11 whoever a bot is hit by it throws back at: a ball of its own packing", Yard.Bots.ThrownBack > back, "balls thrown back " + (Yard.Bots.ThrownBack - back) + ", bot " + V(Bot().Hips.position));
                 PlayerPicture("99_snow_thrown_back");
             }, () => { LookAt(MiddleOf(Bot())); return Yard.Bots.ThrownBack > back; }, 25f);
-            Add("snow: hands needed", 1.5f, () =>
+            Add("snow: hands needed", 0f, () =>
             {
+                Yard.Bots.PinForTest(0, new Vector3(9f, 0.3f, 2f), 200f, 60f);
                 Put(stand, 270f);
-                YardSnow.KeyForTest = true;
             });
-            Add("snow: knocked down with a ball in the hands", 0f, () =>
-            {
-                YardSnow.KeyForTest = false;
-                Pawn.TakeHit(Vector3.right * 3f + Vector3.up * 0.6f, 0.6f, 0f, true);
-            }, () => Pawn.Snow.Hands.Phase == SnowPhase.Ball, 4f);
+            Add("snow: in place again", 1.5f, () => { });
+            Pack("a ball for that");
+            Add("snow: knocked down with a ball in the hands", 0f, () => Pawn.TakeHit(Vector3.right * 3f + Vector3.up * 0.6f, 0.6f, 0f, true), () => Pawn.Snow.Hands.Phase == SnowPhase.Ball, 4f);
             Add("snow: fallen apart", 0.25f, () =>
             {
                 Check("SN12 knocked down, the ball in its hands falls apart", Pawn.Snow.Hands.Phase == SnowPhase.Empty, Pawn.Snow.Hands.Phase + ", " + Pawn.State);
@@ -323,28 +473,65 @@ namespace ChessFight.RagdollLab.Editor
             Add("snow: off the snow", 1.5f, () => { YardSnow.KeyForTest = true; });
             Add("snow: none packed there", 0.9f, () =>
             {
-                Check("SN13 where no snow lies the key packs nothing", Pawn.Snow.Hands.Phase == SnowPhase.Empty && !YardSnow.OnSnow(Pawn), Pawn.Snow.Hands.Phase.ToString());
+                Check("SN13 where no snow lies the right button packs nothing, and is the grab's", Pawn.Snow.Hands.Phase == SnowPhase.Empty && !YardSnow.OnSnow(Pawn) && !RightIsTheSnows(), Pawn.Snow.Hands.Phase.ToString());
                 YardSnow.KeyForTest = false;
                 // As a queen: larger, her own arms and mittens.
                 Wear(PieceKind.Queen);
                 Put(stand, 270f);
                 Yard.Bots.PinForTest(0, foe, 90f, 60f);
             });
-            Add("snow: a queen packs", 1f, () => { YardSnow.KeyForTest = true; });
+            Add("snow: a queen", 0.9f, () => { });
+            Pack("a queen packs");
             Add("snow: a queen's ball", 0.3f, () =>
             {
                 Vector3 at = Pawn.Hips.position;
                 Picture("99_snow_queen", at + new Vector3(-1.7f, 0.6f, -1.9f), at + Vector3.up * 0.3f, 44f);
                 Check("SN14 another piece packs a ball too", Pawn.Snow.Hands.Phase == SnowPhase.Ball, Pawn.Snow.Hands.Phase.ToString());
-                YardSnow.KeyForTest = false;
                 settled = 0;
             }, () => Pawn.Snow.Hands.Phase == SnowPhase.Ball, 3f);
-            // At the wall of the row's rook: a ball that ends on the map leaves its mark there.
-            Aim("snow: at a figure", () => Yard.Pieces.PadAt(3) + new Vector3(0f, 0.6f, L.PieceBehind), () => { landed = Yard.Snow.Landed; hits = Yard.Snow.HitsShown; Click(); });
-            Add("snow: on a figure", 0f, () =>
+            // At the row's rook: a ball that ends on a figure leaves its snow on the figure's own shape.
+            Aim("snow: at a figure", () => Yard.Pieces.PadAt(3) + new Vector3(0f, 0.6f, L.PieceBehind), 0.3f, () => { landed = Yard.Snow.Landed; hits = Yard.Snow.HitsShown; });
+            Add("snow: on a figure", 0f, () => { }, () => Yard.Snow.Landed > landed, 4f);
+            Add("snow: what stays on it", 0.35f, () =>
             {
-                Check("SN15 the figures of the row stop a ball, which leaves its snow there", Yard.Snow.Landed == landed + 1 && Yard.Snow.HitsShown == hits, "landed " + (Yard.Snow.Landed - landed) + ", hits " + (Yard.Snow.HitsShown - hits));
-            }, () => Yard.Snow.Landed > landed, 4f);
+                bool there = LiesOn(Yard.Pieces.FigureAt(Yard.Snow.LastEnd), out float away, out float thick, out float within, out int points);
+                Check("SN15 the figures of the row stop a ball, which leaves its snow on them, on their own shape", Yard.Snow.Landed == landed + 1 && Yard.Snow.HitsShown == hits && there && away < 0.07f && thick > 0.012f && within < 0.03f,
+                      "landed " + (Yard.Snow.Landed - landed) + ", hits " + (Yard.Snow.HitsShown - hits) + (there ? "; " + points + " points, the farthest " + M(away * 100f) + " cm from the skin, " + M(thick * 100f) + " cm thick, " + M(within * 100f) + " % in it" : "; no snow on it"));
+                Vector3 at = Yard.Snow.LastEnd;
+                Vector3 back = Flat(Pawn.Hips.position - at).normalized;   // from where it was thrown, a little to the side
+                Picture("99_snow_on_a_figure", at + back * 1.3f + Vector3.Cross(Vector3.up, back) * 0.6f + Vector3.up * 0.3f, at, 40f);
+            });
+            // There is more to hit than pawns: the big keyboard, and the eagles.
+            Add("snow: a ball at a key", 0f, () =>
+            {
+                Vector3 key = Yard.Piano.KeyCentre(12);
+                notes = Yard.Piano.NotesPlayed;
+                landed = Yard.Snow.Landed;
+                Yard.Snow.ThrowForTest(Pawn, key + new Vector3(-3.5f, 1.2f, 0f), key);
+            });
+            Add("snow: the key hit", 0f, () =>
+            {
+                Check("SN21 a ball that comes down on the big keyboard plays the key it hits", Yard.Snow.Landed == landed + 1 && Yard.Piano.NotesPlayed == notes + 1 && Yard.Piano.LastKey == 12,
+                      (Yard.Snow.Landed - landed) + " landed at " + V(Yard.Snow.LastEnd) + ", " + (Yard.Piano.NotesPlayed - notes) + " notes, the last key " + Yard.Piano.LastKey);
+                Vector3 at = Yard.Piano.KeyCentre(12);
+                Picture("99_snow_on_a_key", at + new Vector3(-2.6f, 1.5f, -1.2f), at, 46f);
+            }, () => Yard.Snow.Landed > landed, 3f);
+            Add("snow: a ball at an eagle", 0f, () =>
+            {
+                var e = Eagle(0);
+                hits = e.SnowHits;
+                Vector3 front = Quaternion.Euler(0f, e.Perch.yaw, 0f) * Vector3.forward, body = e.Body.bounds.center;
+                Yard.Snow.ThrowForTest(Pawn, body + front * 4f + Vector3.up * 0.4f, body);
+            });
+            Add("snow: the eagle hit", 0.25f, () => { }, () => Eagle(0).SnowHits > hits, 3f);
+            Add("snow: the eagle's face", 0f, () =>
+            {
+                var e = Eagle(0);
+                Check("SN22 an eagle hit by one starts and cries out, and stays where it is", e.SnowHits == hits + 1 && e.Feeling == EagleMood.Surprised && e.Crying && e.Now == YardEagle.Mode.Perched,
+                      (e.SnowHits - hits) + " hit, " + e.Feeling + ", crying " + e.Crying + ", " + e.Now);
+                Vector3 front = Quaternion.Euler(0f, e.Perch.yaw, 0f) * Vector3.forward, body = e.Body.bounds.center;
+                Picture("99_snow_eagle_startled", body + front * 3f + Vector3.up * 0.7f + Vector3.Cross(Vector3.up, front) * 0.9f, body + Vector3.up * 0.35f, 44f);
+            });
             Add("snow: over", 0.6f, () =>
             {
                 Wear(PieceKind.Pawn);
@@ -361,17 +548,17 @@ namespace ChessFight.RagdollLab.Editor
             {
                 var sent = new YardInput { move = new Vector2(1f, 0f), snow = true, black = true, piece = PieceKind.Queen, aimPoint = new Vector3(-12.34f, 1.5f, 28.07f), ride = 2 };
                 bool ok = YardWire.ReadInput((byte[])YardWire.Input(42, 9, 1234, sent).Clone(), 42, out _, out _, out var got);
-                Check("SNN1 the snow key, the piece, the side and the point aimed at travel with a player's keys", ok && got.snow && got.black && got.piece == PieceKind.Queen
+                Check("SNN1 the right button in the snow, the piece, the side and the point aimed at travel with a player's keys", ok && got.snow && got.black && got.piece == PieceKind.Queen
                       && (got.aimPoint - sent.aimPoint).magnitude < 0.02f && got.ride == 2 && !got.chess, ok ? got.piece + ", aim " + V(got.aimPoint) : "not read");
                 var people = new List<PersonNet>
                 {
-                    new PersonNet { id = 11, black = true, snow = SnowPhase.Ball, stone = true }, new PersonNet { id = 12, snow = SnowPhase.Ball, stone = true }, new PersonNet { id = 13, snow = SnowPhase.Throwing },
+                    new PersonNet { id = 11, black = true, snow = SnowPhase.Ball, stone = true }, new PersonNet { id = 12, snow = SnowPhase.Ball, stone = true }, new PersonNet { id = 13, snow = SnowPhase.Rolling }, new PersonNet { id = 14, rolled = true },
                 };
                 var back = new List<PersonNet>();
                 byte[] told = (byte[])YardWire.People(42, 777, people, 12).Clone();
                 bool read = YardWire.ReadPeople(told, 42, out uint at, back);
-                Check("SNN2 everybody's side and hands come out as they went in, a stone told only to whose it is", read && at == 777 && back.Count == 3 && back[0].id == 11 && back[0].black
-                      && back[0].snow == SnowPhase.Ball && !back[0].stone && back[1].stone && !back[1].black && back[2].snow == SnowPhase.Throwing && !YardWire.ReadPeople(told, 43, out _, back), read ? told.Length + " bytes for three" : "not read");
+                Check("SNN2 everybody's side and hands come out as they went in, a stone told only to whose it is", read && at == 777 && back.Count == 4 && back[0].id == 11 && back[0].black && back[3].rolled && !back[2].rolled
+                      && back[0].snow == SnowPhase.Ball && !back[0].stone && back[1].stone && !back[1].black && back[2].snow == SnowPhase.Rolling && !YardWire.ReadPeople(told, 43, out _, back), read ? told.Length + " bytes for four" : "not read");
                 var ball = new SnowNote { kind = SnowNote.Throw, ball = 65000, stamp = 99, who = 12, stone = true, at = new Vector3(1.25f, 0.75f, -3f), way = new Vector3(-11.5f, 4.25f, 9.75f) };
                 var end = new SnowNote { kind = SnowNote.End, ball = 65000, stamp = 140, who = 13, stone = true, body = (byte)BodyId.Head, at = new Vector3(-4f, 0.9f, 2f), way = Vector3.left };
                 bool one = YardWire.ReadSnow((byte[])YardWire.Snow(42, ball).Clone(), 42, out var ball2), two = YardWire.ReadSnow((byte[])YardWire.Snow(42, end).Clone(), 42, out var end2);
@@ -387,6 +574,7 @@ namespace ChessFight.RagdollLab.Editor
             Vector3 mine = new Vector3(3.2f, 0f, 7.6f), its = new Vector3(8.4f, 0f, 7.6f);
             int hits = 0, from = 0;
             float since = 0f;
+            bool held = false;
             Add("the online yard: the second player wants to be a black queen", 0f, () =>
             {
                 Check("SNN4 what the second player asks to be, this PC puts on its pawn; its own stays as it is", OtherPawn.Piece == PieceKind.Queen && OtherPawn.Team == Teams.Black
@@ -401,7 +589,7 @@ namespace ChessFight.RagdollLab.Editor
             Add("the online yard: the second player's snowball", 0f, () =>
             {
                 int people = 0, balls = 0, ends = 0;
-                bool blackTold = false, ballTold = false, onMe = false;
+                bool blackTold = false, ballTold = false, aimTold = false, onMe = false;
                 var into = new List<PersonNet>();
                 for (int n = from; n < fake.Sent.Count; n++)
                 {
@@ -410,7 +598,7 @@ namespace ChessFight.RagdollLab.Editor
                     if (YardWire.ReadPeople(p.bytes, fake.Match, out _, into))
                     {
                         people++;
-                        foreach (var who in into) if (who.id == Other) { blackTold |= who.black; ballTold |= who.snow == SnowPhase.Ball; }
+                        foreach (var who in into) if (who.id == Other) { blackTold |= who.black; ballTold |= who.snow == SnowPhase.Ball; aimTold |= who.snow == SnowPhase.Aiming; }
                     }
                     else if (YardWire.ReadSnow(p.bytes, fake.Match, out var note))
                     {
@@ -418,18 +606,19 @@ namespace ChessFight.RagdollLab.Editor
                         if (note.kind == SnowNote.End) { ends++; onMe |= note.who == Me; }
                     }
                 }
-                Check("SNN5 its snow key and its click throw a ball here, which hits this PC's pawn", Yard.Snow.HitsShown > hits && Yard.Snow.LastHit == Pawn, "hits " + (Yard.Snow.HitsShown - hits) + ", hands " + OtherPawn.Snow.Hands.Phase);
-                Check("SNN6 it is told its side, its hands, the ball thrown and whom it hit", people > 10 && blackTold && ballTold && balls == 1 && ends == 1 && onMe,
+                Check("SNN5 its two buttons pack, aim and throw a ball here, which hits this PC's pawn", Yard.Snow.HitsShown > hits && Yard.Snow.LastHit == Pawn, "hits " + (Yard.Snow.HitsShown - hits) + ", hands " + OtherPawn.Snow.Hands.Phase);
+                Check("SNN6 it is told its side, its hands, the ball thrown and whom it hit", people > 10 && blackTold && ballTold && aimTold && balls == 1 && ends == 1 && onMe,
                       people + " words of everybody, " + balls + " thrown, " + ends + " ended, on this PC's pawn " + onMe);
             }, () =>
             {
-                // Half a second to come to stand, the key until there is a ball, then the click at this PC's pawn.
+                // Half a second to come to stand, a click of the right button, then the left one held and let go of at this PC's pawn.
                 float t = Time.time - since;
-                var phase = OtherPawn.Snow.Hands.Phase;
-                bool ready = phase == SnowPhase.Ball && t > 1.6f;
-                Feed(Vector2.zero, 270f, piece: PieceKind.Queen, black: true, snow: t > 0.5f && t < 1.6f, shovePress: ready, aimPoint: MiddleOf(Pawn));
+                bool hold = t > 1.6f && t < 2.2f;
+                Feed(Vector2.zero, 270f, piece: PieceKind.Queen, black: true, snow: t > 0.5f && t < 0.7f, shovePress: hold && !held, hold: hold, aimPoint: MiddleOf(Pawn));
+                held = hold;
                 return Yard.Snow.HitsShown > hits;
             }, 8f);
+            AddNetSnowmanSteps();
             Add("the online yard: the second player is a white pawn again", 0f, () =>
             {
                 Check("SNN7 and back again", OtherPawn.Piece == PieceKind.Pawn && OtherPawn.Team == Teams.White, OtherPawn.Piece + ", team " + OtherPawn.Team);
@@ -449,8 +638,8 @@ namespace ChessFight.RagdollLab.Editor
         static void SnowForTape(float t)
         {
             if (t < 0.1f) { Yard.Local.Black = true; Put(new Vector3(8.4f, 0f, 7.6f), 180f); Look(180f, 25f); }   // at the snow just ahead
-            YardSnow.KeyForTest = t > 0.9f && t < 1.9f;
-            if (t > 2.1f && Pawn.Snow.Hands.Phase == SnowPhase.Ball) Click();
+            YardSnow.KeyForTest = t > 0.9f && t < 1.1f;
+            if (t > 2.1f && t < 2.7f) Hold();
         }
 
         static void BeginSnowReplay()
@@ -471,8 +660,8 @@ namespace ChessFight.RagdollLab.Editor
 
         static void CheckSnowReplay()
         {
-            Check("SNN8 with another PC simulating, a throw is shown from the packets alone: the packing, the ball, the throw and where it ends",
-                  tapeHands.Contains(SnowPhase.Packing) && tapeHands.Contains(SnowPhase.Ball) && tapeHands.Contains(SnowPhase.Throwing) && Yard.Snow.Thrown == tapeThrown + 1 && Yard.Snow.Landed == tapeLanded + 1
+            Check("SNN8 with another PC simulating, a throw is shown from the packets alone: the packing, the ball, the aim, the throw and where it ends",
+                  tapeHands.Contains(SnowPhase.Packing) && tapeHands.Contains(SnowPhase.Ball) && tapeHands.Contains(SnowPhase.Aiming) && tapeHands.Contains(SnowPhase.Throwing) && Yard.Snow.Thrown == tapeThrown + 1 && Yard.Snow.Landed == tapeLanded + 1
                   && Yard.Snow.InFlight == 0, string.Join(", ", tapeHands) + "; " + (Yard.Snow.Thrown - tapeThrown) + " thrown, " + (Yard.Snow.Landed - tapeLanded) + " landed");
             Check("SNN9 and so is a side", tapeBlack && Pawn.Team == Teams.Black, "team " + Pawn.Team);
             Yard.Local.Black = false;

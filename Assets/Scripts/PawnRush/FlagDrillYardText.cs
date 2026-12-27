@@ -43,7 +43,9 @@ namespace ChessFight.PawnRush
             return n;
         }
 
-        static Material For(Font font)
+        // The one-sided, depth-tested material of a font, or null (keep the font's own): other maps' words use it too
+        // (YardKit.Label, and the mini-games' in a section's court: PalaceTextBinding).
+        public static Material For(Font font)
         {
             if (font == null) return null;
             if (made.TryGetValue(font, out var m) && m != null) return m;

@@ -316,13 +316,15 @@ namespace ChessFight.BotPlay
             }
             // sizing up: a newcomer (twice a section) or a safe player (once) stops on open floor a moment before the way's
             // next hard part, looking at it
-            if (open && !MindNoWatch && m.WatchLeft > 0 && move.magnitude > .5f && !wp.Ahead(out _) && m.WatchFor <= 0f && m.R.NextDouble() < dt * 2.0)
+            // (on prepared ways the pieces set the pace and the stops - they have their times: only its eyes are the mind's, 12-24)
+            bool ways = wp.Prepared != null;
+            if (open && !ways && !MindNoWatch && m.WatchLeft > 0 && move.magnitude > .5f && !wp.Ahead(out _) && m.WatchFor <= 0f && m.R.NextDouble() < dt * 2.0)
             {
                 m.WatchLeft--;
                 m.WatchFor = 1f + 1.5f * (float)m.R.NextDouble();
                 MindSet(b, m, "watch", "next_part", m.WatchFor + .2f, clock);
             }
-            if (m.WatchFor > 0f)
+            if (m.WatchFor > 0f && !ways)
             {
                 m.WatchFor -= dt;
                 if (open)
@@ -362,7 +364,7 @@ namespace ChessFight.BotPlay
             // edge a metre off, no deck in its plan. r21-mr29 / r22-mr31 / mr32: with the body the clearing went from 34 - 36
             // rescues to 50 - 55 whatever the gaze; elsewhere it walks as the plan says)
             // (R1149: offline as it was measured, on the race's clock - cheap there)
-            if (!MindNoPace && (MindPaceAnywhere || (MindRaceClock || !ObstacleClock.Shared ? wp.Calm(clock) : wp.Calm(smart.Now, MindQuiet))))
+            if (!MindNoPace && !ways && (MindPaceAnywhere || (MindRaceClock || !ObstacleClock.Shared ? wp.Calm(clock) : wp.Calm(smart.Now, MindQuiet))))
             {
                 // the pace goes to the plan too (WayPilot.MindPace); the sprint stays the pilot's (its spells and the plan's
                 // speed go together), except that a bot in a hurry may hold it

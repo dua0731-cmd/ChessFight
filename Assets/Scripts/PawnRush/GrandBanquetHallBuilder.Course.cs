@@ -32,7 +32,7 @@ namespace ChessFight.PawnRush
             // (number, point, yaw = the way on, spots' width, box across x along in the checkpoint's own frame)
             void Cp(int n, Vector3 at, float yaw, float width, float across, float along) =>
                 CourseBuilder.CheckpointBox(b.Checkpoint(n, at, yaw, width), Vector3.zero, V(across, 3f, along));
-            Cp(0, V(0f, 0f, 2.8f), 90f, 5f, 5.6f, 12f);                                     // the passage, the doorway's half
+            Cp(0, V(DoorX, EntryY, LandingEnd * .5f), 0f, 8f, 2f * DoorHalf - .8f, LandingEnd);  // R1176: the landing inside the doorway
             Cp(1, V(RunnerX, TableY, 20.5f), 0f, 10f, TableX1 - TableX0, 7f);               // the table where the trays pass
             Cp(2, V(9.5f, DaisY, 58.9f), 270f, 3f, 5f, 34f);                                // the dais's gallery, its whole length
             // R1027: the stage's front, the whole of it. R1045: the rostrum, the whole of it (a queen sets pawns down onto its
@@ -76,7 +76,10 @@ namespace ChessFight.PawnRush
 
         static void KillVolumes(CourseBuilder b)
         {
-            b.Trigger<KillVolume>("BH kill volume (dance floor, south)", V(HallX0, -2f, ScreenZ + .2f), V(12.8f, .5f, TableZ0));
+            b.Trigger<KillVolume>("BH kill volume (dance floor, south)", V(HallX0, -2f, 0f), V(StepOffX0, .5f, TableZ0));
+            // R1176: over that drop beside the stair's foot, the step-off and the servery (their rails stand 0.4 m and more east of
+            // it): the couples' corner is 1.9 m from there, and a queen's gown is climbed. It ends under her shoulders.
+            b.Trigger<KillVolume>("BH kill volume (the servery's west side)", V(12.1f, .5f, 4.5f), V(12.7f, 9f, TableZ0));
             b.Trigger<KillVolume>("BH kill volume (dance floor, north and the pit)", V(HallX0, -2f, TableZ0), V(TableX0, .5f, DaisZ));
             b.Trigger<KillVolume>("BH kill volume (the pantry)", V(26f, -2f, PantryZ0 + .3f), V(HallX1, 1.2f, DaisZ));
             // R817: a fall from the second line of ropes over the dais would land on its gallery (7.4 m: no fall by the 8 m
@@ -100,7 +103,7 @@ namespace ChessFight.PawnRush
 
         // ------------------------------------------------------------------ the progress path
 
-        // One route for both teams, each point with the beat of the leg that starts there: the passage, the counter, the
+        // One route for both teams, each point with the beat of the leg that starts there: the landing and the stair (R1176), the counter, the
         // second waiter's tray and stack (off before the pantry door), the runner, the west cloche lift up to the dais, the
         // dais to the boarding place, couple 0's queen from the dais to the stage's north end (its pose on the clock), the
         // stage's front to its south end, the two kettledrums' throws (R1027), the fountain's north side against the flow
@@ -116,11 +119,11 @@ namespace ChessFight.PawnRush
                 legs.Add(beat);
             }
 
-            P(BeatEntry, 0f, 0f, 0f);
-            P(BeatEntry, 0f, 0f, 3f);
-            P(BeatEntry, 15f, 0f, 3f);
-            P(BeatEntry, 15f, 0f, 8f);
-            P(BeatEntry, CounterX0, TrayY, 8f);
+            P(BeatEntry, DoorX, EntryY, 0f);
+            P(BeatEntry, DoorX, EntryY, LandingEnd);
+            P(BeatEntry, DoorX, TrayY, StairEnd);
+            P(BeatEntry, DoorX, TrayY, StairEnd + 1.7f);
+            P(BeatEntry, CounterX0, TrayY, StairEnd + 1.2f);
             P(BeatWaiters, CounterX1 - .3f, TrayY, 8f);
             P(BeatWaiters, TrayX - .4f, TrayY, 9.6f);
             P(BeatWaiters, TrayX - .4f, StackTop, 9.6f);
@@ -233,6 +236,7 @@ namespace ChessFight.PawnRush
         public static SectionBeat[] Beats() => new[]
         {
             new SectionBeat(BeatWaiters, V(25.9f, 1.5f, 0f), V(32.5f, 9f, PantryZ0)),
+            new SectionBeat(BeatEntry, V(StepOffX0 - 2.4f, -2f, -1f), V(25.9f, 11f, StepOffZ1)),   // R1176: the landing, the stair, the counter
             new SectionBeat(BeatTimpani, V(HallX0 - .5f, 3f, BuffetZ1), V(StageX1 + .5f, 22f, StageZ1 + 2f)),
             new SectionBeat(BeatFountain, V(HallX0 - .5f, 6f, BuffetZ0 - 1f), V(BuffetX1 + .5f, 19.5f, BuffetZ1)),
             new SectionBeat(BeatBalcony, V(-BalconyX - 1f, BalconyY - .5f, BalconyZ0 - .5f), V(BalconyX + 1f, BalconyY + 4f, HallZ1 + .5f)),
@@ -249,8 +253,8 @@ namespace ChessFight.PawnRush
         static void Signs(CourseBuilder b)
         {
             var at = b.parent;
-            Look.Sign(at, "대연회장", V(4f, 5.2f, 5.4f), 2.2f);
-            Look.Sign(at, "→ 빨간 카펫을 따라 배식실로", V(4f, 3.6f, 5.5f), 1f);
+            Look.Sign(at, "대연회장", V(DoorX, EntryY + 5.2f, 3f), 1.6f);
+            Look.Sign(at, "계단을 내려가 오른쪽 배식 카운터로", V(DoorX, EntryY + 3.9f, 3f), .9f);
             Look.Sign(at, "배식실: 카운터 끝에서 지나가는 쟁반에 올라탄다", V(24f, 5.2f, 3.9f), .9f);
             Look.Sign(at, "1. 웨이터 행렬: 쟁반 위 접시 탑에 올라 · 식료품실 문 전에 서쪽 긴 식탁으로 뛰어내린다", V(26.2f, 7.6f, 15f), .8f, 90f);
             Look.Sign(at, "2. 식탁보 빼기: 식탁보가 빨개지면 초록 접시 위로 · 천 위에 있으면 배식실로 날아간다", V(20f, 8.6f, 19f), .9f);

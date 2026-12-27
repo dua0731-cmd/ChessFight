@@ -41,6 +41,7 @@
 
 - **모서리 잡기 '톡탁' (2026-11-25, R841에 경기에 연결):** `CourseLedgeGrab` 0.07초 — 위 소리들과 같은 결(목소리 없는 짧은 나무 장난감 소리). 사용자가 고른 테이크 21(`ArtSource/PawnRush/Sfx/takes_ledge/`, 프롬프트는 `bake_ledge.py` 맨 위)의 가장 큰 '톡'을 `bake_moves.py`와 같은 규칙으로 자름(Prepare 뒤 −19.5 dB). 손이 벽 윗모서리를 처음 잡을 때(`PawnHand.HoldingLedge`) `RagdollPawn.SoundGrab`이 잡기 '햡'에 더해 `SkillFxKind.CourseGrab` **count 2**를 올리고 모든 PC가 `CourseLedgeGrab`으로 낸다(`Level` 0.48). 사용자 Unity · 온라인 확인 전.
 - **반응 소리 (2026-11-25, 경기에 연결, 사람 목소리 없음):** 튜토리얼에서 만들고 사용자 "이건 실제 인게임에서도 플레이어들끼리 작동이 되야해 단 플레이 연타 같은 건 자기 화면에만 나타나게"로 경기에 넣음. ① **잡힌 폰 '뿍'** `CourseGrabbed` 0.07초(테이크 82, 코르크 '뿍'): 손이 다른 폰을 처음 잡은 순간 몸을 시뮬레이션하는 PC(오프라인은 그 PC, 온라인은 방장)의 `RagdollPawn.SoundGrab`이 잡기 '햡'에 더해 `SkillFxKind.CourseGrab` **count 1**을 잡힌 폰 위치로 하나 더 올리고, 다른 효과처럼 모든 PC로 가서 `PawnRushSkillSfx`가 `CourseGrabbed`로 낸다(크기 `Level` 0.51 — Prepare 뒤 −13 dB → 잡기와 같은 −19 dB). 새 효과 종류를 만들지 않아 프로토콜 번호는 그대로이고, 이 변경 전 빌드는 두 번째 잡기 소리로 낸다. 경기 기록의 잡기 횟수(`SteamPawnRushLink`)는 count 1을 세지 않는다. ② **연타 '탁' + 화면 흔들림 — 자기 화면만** `CourseMash0` ~ `5` 각 0.07초(테이크 77의 '탁'을 하나씩 잘라 번갈아, 같은 것 두 번 연속 없음, `Level` 0.6 → 약 −25 dB 발소리 크기): 이 PC의 폰이 잡혀 있는 동안 버둥대기 키(`GameKey.Shove`, 좌클릭)를 누를 때마다 `PawnRushCourseSkills.Mash`가 바로 내고(방장 응답을 기다리지 않음) 시야를 짧게 흔든다(`PawnRushSkillFx.ShakeView` 0.06 m · 0.6°, 0.14초, 설정의 카메라 흔들림을 따름). 아무것도 보내지 않아 다른 사람은 듣지도 보지도 못한다. 넘어짐 소리(테이크 74)는 "넘어짐 소리는 빼주고"로 뺌(파일 없음, 테이크만 남김). 테이크 · 프롬프트는 `takes_reaction/` · `bake_reactions.py` 맨 위. **사용자 Unity · 온라인 확인 전.**
+- **바닥 재질과 겹치는 착지:** 재질 표시(`CourseSurfaceSound.land`)가 있는 바닥에서는 '톡' 대신 그 재질의 착지음이 나고, '털썩'에는 재질음이 `flopGain`(기본 0.7)만큼 밑에 깔린다. 1-6 얼음 연못은 0이라 '털썩'만 난다(사용자 2026-12-27 "다이빙 할 때 바닥과 나는 사운드는 공용 사운드로 해줘", R1120).
 - **안 나는 때:** 벽 · 턱 · 밧줄 · 갈고리 · 물에 있을 때, 계단을 내려갈 때(기준 미만), 2.5초 넘게 떨어진 뒤(부활), 같은 폰의 앞 착지에서 0.2초(털썩은 0.4초) 이내일 때.
 - **재생:** `PawnRushSkillSfx`가 낸다(코스 스킬 `PawnRushCourseSkills`와 같이 붙음). 매번 음높이를 ±0.35반음 흔들고, 같은 프레임에 같은 소리가 여럿이어도 폰마다 따로 낸다. 코스 구간의 거리 규칙(`CourseSoundPlace`)을 따른다.
 - **온라인:** 소리가 나는 순간은 몸을 시뮬레이션하는 PC(오프라인은 그 PC, 온라인은 방장)에서 `RagdollLab/RagdollPawn.CourseSounds.cs`가 `SkillFxKind.CourseDive · CourseGrab · CourseJump · CourseLand`로 올린다. 방장의 효과 이벤트 흐름(스킬과 같은 것)이 이를 참가자에게 보내고, 참가자는 화면의 폰과 같은 시각에 재생한다.
@@ -494,6 +495,8 @@ ElevenLabs 프롬프트:
 
 ## 13. 대연회장 소리 설계 (R843, 11-26)
 
+왕실 세공실(2-8, R1123)은 안내 표지 순서로 만드는 중이다. 1번 흔들 체 · 뽑기 집게와 2번 빛 타기는 들어갔고(12-26, `RoyalJewelWorkshopSound.cs` · `.Claws.cs` · `.Light.cs`, 사용자가 들어 보기 전) 나머지는 목록만 있다: [세공실 소리가 필요한 곳](PAWN_RUSH_ROYAL_JEWEL_WORKSHOP_SFX.md).
+
 설계만 있다(소리 파일 · 코드 없음): [대연회장 소리 설계](PAWN_RUSH_BANQUET_HALL_SFX.md) — 신호음 6 · 장치 소리 12 · 다듬기 5, 천문대(위 12절)와 같은 방식으로 만든다.
 
 ## 19. 소드 파이트 경기 음악 · 입장 음악 고르기 (R863, 11-27)
@@ -554,7 +557,7 @@ ElevenLabs Music 프롬프트(경기 음악 셋 중 고르기 · 입장 하나).
 - **굽기:** 원본은 `ArtSource/ResultMusic/raw/` · `ArtSource/PawnRush/Sfx/raw/RookWall_2026-12-05.wav` · `ArtSource/PawnRush/Sfx/raw/MiniGame/<이름>.wav` · `ArtSource/Lobby/UiSound/raw_R1014/`. 스크립트는 `ArtSource/ResultMusic/bake.py`, `ArtSource/PawnRush/Sfx/bake_rook_wall.py`, `ArtSource/PawnRush/Sfx/bake_minigame.py <이름…>`(이름을 주면 그것만 — 다른 미니게임 소리를 다시 굽지 않게), `ArtSource/Lobby/UiSound/bake_notify.py`. 하나만 바꾸려면 raw 파일을 같은 이름으로 바꾸고 그 스크립트를 다시 돌린다.
 - **온라인:** 출발 · 체크포인트 · 왕관 · 승리는 보내지 않고 각 PC가 제 화면의 상태로 낸다. 벽타기만 몸을 계산하는 PC가 시작 · 끝을 효과 순간 `SkillFxKind.CourseClimb`(맨 끝)로 알린다 — 프로토콜 그대로([DECISIONS R1020](../Project/DECISIONS.md)). 모든 PC에 같은 2D 소리는 구간 소리 문(`SectionSoundGate`)에 막히지 않게 듣는 사람 자리(`SectionSoundGate.EarOr`)에서 낸다.
 - **되돌리기:** `sfx_pad_launch`는 11-22에 사용자가 "물방울 소리가 더 나아"라 해 뺐던 자리다 — 이 파일과 .meta를 지우면 정원 `PadSplash`로 돌아간다. 다른 새 소리는 파일을 지우면 그 소리만 없어진다.
-- **남은 것:** 룩 성벽길 · 왕실 시계탑 장치 소리는 두 구간이 회색 상자를 벗어난 뒤에 만든다(크레딧 아끼기).
+- **남은 것:** 룩 성벽길 · 왕실 시계탑 장치 소리는 두 구간이 회색 상자를 벗어난 뒤에 만든다(크레딧 아끼기). → 룩 성벽길은 23절.
 
 프롬프트(모두 ElevenLabs. 결과 음악 둘은 **Music**, 나머지는 **Sound Effects**):
 
@@ -588,3 +591,27 @@ ElevenLabs Music 프롬프트(경기 음악 셋 중 고르기 · 입장 하나).
 | 5 | 하프 | `Harp glissando sweeping quickly upward into one soft celesta chord, gentle magical reward chime, smooth onset, airy ring-out, no voice` |
 
 **바꾸는 법:** 다른 테이크를 WAV로 바꿔 `ArtSource/Lobby/UiSound/raw_R1142/MenuGoal.wav`에 덮어쓰고 `python ArtSource/Lobby/UiSound/bake_notify.py`. 앞뒤 빈 곳을 자르고 크기를 다른 메뉴 소리에 맞춘다(−15 dB).
+
+## 22. 왕실 예배당의 새 코스들 — 코드로 만든 임시 소리 (R1186 v5 · v6 12-24, v8 · v9 12-25)
+
+봉헌초 핀볼 · 오르간 건반의 규칙이 소리를 말하는데("소리 나는 건반은 내려온다") 소리가 없으면 다시 움직이는 상자로만 보여, 파일 없이 코드가 만드는 합성음을 넣었다(`RoyalChapelSound.cs`). **아무도 들어 보지 않았다** — 크기는 §0의 기준으로 셈한 것이다. 녹음(또는 ElevenLabs) 소리가 생기면 바꾼다.
+
+| 소리 | 언제 | 크기 |
+|---|---|---|
+| 오르간 파이프(반복, 단마다 한 목소리) | 건반이 내려와 있는 동안, 그 건반의 음. 다장조 도 ~ 높은 도, 한 단 위는 한 옥타브 위 | RMS −25 / −26.5 / −28 dB |
+| 나팔 | 2막의 나팔이 위의 폰을 날리는 순간(여섯이 팡파르의 여섯 음) | −23 dB |
+| 유리 울림 | 누가 초에 닿아 튕기는 순간 | −22 dB |
+| 물동이의 돌 소리 (v8) | 다 찬 물동이가 기울기 시작할 때 한 번. 서쪽 것은 조금 낮다 | −24 dB |
+| 쏟아지는 물 (v8, 반복, 층계마다 한 목소리) | 물결이 층계를 내려오는 동안 그 앞머리를 따라감 — 조개 속에 숨은 사람은 물결이 잘 안 보인다 | −24 dB |
+| 문의 물레방아 (v8) | 세 문 가운데 하나가 도는 1.6초 동안: 물소리와 톱니 소리. 문마다 높이가 조금 다르다 | −23 dB |
+| 물벽의 물소리 (v9, 반복, 물벽마다 한 목소리) | 늘. 가까이 가면 들린다 | −31 dB |
+| 소용돌이의 낮은 종 (v9) | 세 고리가 거꾸로 돌기 1.6초 전에 한 번(물 무늬가 떨리기 시작할 때) | −24 dB |
+| 향로의 작은 종 (v8) | 이웃한 두 향로가 나란해지는 순간. 한 짝 건너 4도 높다(하나, 둘, 하나, 둘) | −26 dB |
+
+v8에서 없앤 것: 끓는 촛농 · 흐르는 촛농(촛농 물결과 함께), 향로 요람의 사슬 소리와 '딱!'.
+
+모두 `SectionSoundGate`를 지나 효과음 음량을 따르고, 시계와 판의 씨앗에서 나와 온라인으로 보내는 것이 없다. 끄려면 `RoyalChapelBuilder.Build`에서 `RoyalChapelSound`를 붙이는 줄을 뺀다. 예배당의 다른 구간(빛다리 · 제단)과 세례반의 접시 · 천사 분수에는 아직 소리가 없다.
+
+## 23. 룩 성벽길 장치 소리 (R1153, 2026-12-25)
+
+장치 여섯의 예고와 움직임, 발밑과 잡는 면, 바탕 소리를 합쳐 36가지가 나는 코드(`RookRampartSound.cs`)가 main에 있다(12-26에 합침, 승규 님 확인 전. 12-25에 게임이 내는 소리를 영상으로 담아 때와 크기를 쟀고, 사람이 들은 답은 아직 없음). 제 파일이 없는 동안은 다른 맵의 소리를 빌려 쓴다. dy의 말대로 최종은 팀원이 유료 도구로 만들고, 그 전까지는 무료 로컬 AI로 뽑은 임시 소리를 넣는다. **이름이 같은 파일을 `Assets/Resources/RookRampartSfx/`에 넣기만 하면 바뀐다**: 크기와 부딪히는 순간은 게임이 파일을 불러올 때 재서 맞춘다. 이름 · 때 · 크기 · 주문 글: [룩 성벽길 소리](PAWN_RUSH_ROOK_RAMPART_SFX.md).

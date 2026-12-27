@@ -37,9 +37,9 @@ namespace ChessFight.RagdollLab
     {
         // Leg shapes of its own (thigh, shank, foot - EagleRig's are the opening's): hanging under a hover, straight
         // behind it leaving the perch.
-        static readonly Vector3 Hanging = new Vector3(22f, -50f, 4f), Trailing = new Vector3(-14f, -8f, -34f);
+        static readonly Vector3 Hanging = new Vector3(-22f, -12f, -4f), Trailing = new Vector3(-40f, -10f, -36f);
         // The talons' (R877): thrown down and forward with the toes open to take a pawn; closed round one, a little drawn up.
-        static readonly Vector3 Snatching = new Vector3(26f, -18f, -34f), Clutching = new Vector3(20f, -30f, 34f);
+        static readonly Vector3 Snatching = new Vector3(-14f, 26f, -34f), Clutching = new Vector3(-22f, 2f, 16f);
 
         // What the motions are driven by, smoothed here.
         float effort;                 // 0 cruising .. 1 working hard (set by Fly: speeding up)
@@ -159,21 +159,22 @@ namespace ChessFight.RagdollLab
             }
             lookYaw = Mathf.MoveTowards(lookYaw, lookWantYaw, 420f * dt);
             lookPitch = Mathf.MoveTowards(lookPitch, lookWantPitch, 200f * dt);
-            // R1105: the carved eagle's neck lies inside its hood, so a look down bends the head on the collar itself;
-            // 0.6 of the look (0.35 + 0.25) keeps the lowest one (35 degrees, a pawn at its feet) within 45 degrees of
-            // the body's line - at the whole look the beak dug into the collar (the user saw the head bent too far).
-            b.neckPitch = 24f + lookPitch * 0.35f - 10f * rouse + 10f * doze;
+            // (level on the leaning body. Only 0.6 of a look down (0.35 + 0.25) bends the head on the collar: at the whole look,
+            // 35 degrees for a pawn at its feet, the beak dug into it - the user saw the head bent too far, R1105)
+            // (and none of it while it shows somebody a face: its head comes up for that, R1151)
+            float seen = rig.HeadUp, bent = lookPitch > 0f ? lookPitch * (1f - seen) : lookPitch;
+            b.neckPitch = EagleRig.StandNeck + bent * 0.35f - 10f * rouse + 10f * doze;
             b.curl = 22f - 6f * rouse + 8f * give;
             b.neckYaw = lookYaw * 0.8f;
             b.headYaw = lookYaw * 0.2f + 4f * rouse * shiver;
-            b.headPitch = lookPitch * 0.25f;
-            b.headRoll = ((watching ? 10f * Mathf.Sin(t * 0.7f) : 5f * Mathf.Sin(t * 0.9f)) + 6f * rouse * shiver) * (1f - doze);
+            b.headPitch = bent * 0.25f;
+            b.headRoll = ((watching ? 10f * Mathf.Sin(t * 0.7f) * (1f - seen) : 5f * Mathf.Sin(t * 0.9f)) + 6f * rouse * shiver) * (1f - doze);
             // (the eyes there before the head; dozing, the lids go all the way down and half up again)
             b.eyeYaw = Mathf.Clamp((lookWantYaw - lookYaw) * 0.5f, -24f, 24f);
             b.lid = 9f * doze * (1f + Mathf.Sin(t * 0.8f));
             b.tailPitch = 4f + 4f * give - 6f * rouse;
 
-            float pitch = -30f + 1.2f * breath + 9f * give - 4f * rouse - 10f * (1f - arm);
+            float pitch = EagleRig.StandPitch + 1.2f * breath + 9f * give - 4f * rouse - 10f * (1f - arm);
             float roll = 2.2f * shift + 2f * rouse * shiver;
             float lift = 0.01f * breath - 0.17f * give + 0.02f * rouse;
             if (Now == Mode.Boarding) rig.StopGesture();
@@ -204,10 +205,10 @@ namespace ChessFight.RagdollLab
                 b.handRaiseL = b.handRaiseR = Mathf.Lerp(b.handRaiseL, 12f, crouch);
                 EagleRig.Legs(ref b, EagleRig.Standing, EagleRig.Squatting, crouch);
                 b.stand = 1f;
-                pitch = Mathf.Lerp(-30f, -14f, crouch);
+                pitch = Mathf.Lerp(EagleRig.StandPitch, -14f, crouch);
                 drop = 0.2f * crouch;
                 b.spread = 5f * crouch;
-                b.neckPitch = Mathf.Lerp(24f, 4f, crouch);
+                b.neckPitch = Mathf.Lerp(EagleRig.StandNeck, 4f, crouch);
                 b.curl = Mathf.Lerp(22f, 4f, crouch);
                 b.tailPitch = Mathf.Lerp(4f, 26f, crouch);
             }
@@ -543,7 +544,10 @@ namespace ChessFight.RagdollLab
         public EagleGesture Answering => rig != null ? rig.Gesture : EagleGesture.None;
         /// <summary>The check's and the film's: a face for a while, and where its head is.</summary>
         public void FeelForTest(EagleMood mood, float seconds) => rig?.Show(mood, seconds);
+        /// <summary>The same for the displeased face that comes slowly.</summary>
+        public void GlareForTest(float seconds) => rig?.Glare(seconds);
         public Vector3 HeadNow => rig != null && rig.Whole ? rig.Head : pos;
         public bool HasFace => rig != null && rig.HasFace;
+        public bool HasPads => rig != null && rig.HasPads;
     }
 }

@@ -89,6 +89,9 @@ namespace ChessFight.BotPlay
             runner.enabled = false;
             var visits = Read(from);
             Debug.Log($"[BotPlay] route annotator: {visits.Count} visits, the pawn stands {stand:0.###} m high");
+            // (the other courses' schedules run on from this match's start: at a Steam match's clock that is a billion rolls to
+            // draw for the stair hall, and all of the machine's memory)
+            foreach (var s in round.Sections) if (s != null && !visits.Exists(v => v.Section == s.Id)) s.gameObject.SetActive(false);
             using (var o = new StreamWriter(to, false, new UTF8Encoding(false)))
             {
                 o.WriteLine("H " + stand.ToString("0.####", CultureInfo.InvariantCulture));
@@ -159,7 +162,25 @@ namespace ChessFight.BotPlay
             }
             int index = 0;
             for (int i = 0; i < round.Sections.Count; i++) if (round.Sections[i] == section) index = i;
+            // (floors that come and go are all there while it looks, and whoever stands on one stands nowhere for long: the
+            // gallery's louvers and the board walk were "something unknown" wherever they lay another way just then, 12-24)
+            var blinks = new HashSet<Collider>(WayBlink.Floors());
+            foreach (var c in blinks) c.enabled = true;
+            Physics.SyncTransforms();
+            // (the gallery's seesaw stood as whoever was on it made it stand: their height on it says how; the stables' knights went
+            // when somebody got on)
+            void Tell(double shift)
+            {
+                var stood = new List<KeyValuePair<double, Vector3>>();
+                for (int i = 0; i < v.N; i++)
+                    if ((v.Fl[i] & 1) != 0 && (v.Fl[i] & 2) == 0 && v.St[i] == 0)
+                        stood.Add(new KeyValuePair<double, Vector3>(v.Start + shift + v.T[i] / 1000.0, root.TransformPoint(new Vector3(v.X[i], v.Y[i], v.Z[i]) * .01f) - Vector3.up * stand));
+                eyes.TellPlanks(index, stood);
+                eyes.TellKnights(index, stood);
+            }
+            Tell(0.0);
             double off = Offset(eyes, near, v, root, stand, index, out string how);
+            if (off != 0.0) Tell(off);
             for (int i = 0; i < v.N; i++)
             {
                 var hips = root.TransformPoint(new Vector3(v.X[i], v.Y[i], v.Z[i]) * .01f);
@@ -185,7 +206,8 @@ namespace ChessFight.BotPlay
                 else rows.Append(" 0 0 0");
                 rows.Append(' ').Append(hit != null ? Id(hit) : -1);
                 // (how long one could stand here: every fifth, on still ground only)
-                rows.Append(' ').Append(i % 5 == 0 && sup == -1 ? Mathf.RoundToInt(eyes.ClearFor(near, feet, t, 30f, .35f) * 10f) : -1).Append('\n');
+                bool goes = blinks.Count > 0 && sup == -1 && eyes.SolidFloor(feet.x, feet.z, feet.y + .3f, feet.y - .3f, out _, out _, out var by) && blinks.Contains(by);
+                rows.Append(' ').Append(goes ? 0 : i % 5 == 0 && sup == -1 ? Mathf.RoundToInt(eyes.ClearFor(near, feet, t, 30f, .35f) * 10f) : -1).Append('\n');
             }
             o.Write("V " + v.Index.ToString(inv) + " " + v.N.ToString(inv) + " " + ids.Count.ToString(inv) + " " + how + "\n");
             var names = new BotEyes.Mover[ids.Count];

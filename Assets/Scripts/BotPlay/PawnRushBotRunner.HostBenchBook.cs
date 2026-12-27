@@ -47,6 +47,10 @@ namespace ChessFight.BotPlay
             public float BestAlong = -1f, BestAt = -1f, Crown = -1f, Longest;
             public BenchStill Still;
             public PawnState State = PawnState.Active;
+            // s it was about this and that on the piloted course ("*": standing), so that a slow course shows where the time goes
+            public readonly Dictionary<string, float> Doing = new Dictionary<string, float>();
+            public readonly Dictionary<string, float> Sprinting = new Dictionary<string, float>();
+            public float DoingAt = -1f;
         }
 
         // One frame of one seat.
@@ -56,6 +60,13 @@ namespace ChessFight.BotPlay
             var pawn = s.Bot.Pawn;
             Vector3 at = pawn.Hips.position;
             var visit = k.Visit;
+            if (k.DoingAt >= 0f && clock > k.DoingAt && visit != null && visit.Out < 0f && (pilotIdx < 0 || visit.Section == pilotIdx))
+            {
+                string what = pawn.State != PawnState.Active ? pawn.Diving ? "(dive)" : "(down)" : (s.Host != null && s.Host.Smart != null ? s.Host.Smart.About : "") + (pawn.HorizontalSpeed < .4f ? "*" : "");
+                k.Doing[what] = (k.Doing.TryGetValue(what, out float was) ? was : 0f) + clock - k.DoingAt;
+                if (pawn.Sprinting) k.Sprinting[what] = (k.Sprinting.TryGetValue(what, out was) ? was : 0f) + clock - k.DoingAt;
+            }
+            k.DoingAt = clock;
             if (respawned) { k.Respawns++; if (visit != null) visit.Respawns++; }
             // (the falls are the offline runner's count: the kill volumes, the water and the drops tell it, Schedule -> NoteFall)
             if (s.Bot.Falls != k.Falls)
@@ -188,7 +199,13 @@ namespace ChessFight.BotPlay
                     o.Append(i > 0 ? "," : "").Append("{\"s\":").Append(st.Section).Append(",\"beat\":").Append(Str(st.Beat)).Append(",\"from\":").Append(Num(st.From))
                      .Append(",\"for\":").Append(Num(st.Seconds)).Append(",\"at\":[").Append(Num(st.At.x)).Append(',').Append(Num(st.At.y)).Append(',').Append(Num(st.At.z)).Append("]}");
                 }
-                o.Append(']');
+                o.Append("],\"doing\":{");
+                bool any = false;
+                foreach (var d in k.Doing) { o.Append(any ? "," : "").Append(Str(d.Key)).Append(':').Append(Num(d.Value)); any = true; }
+                o.Append("},\"sprint\":{");
+                any = false;
+                foreach (var d in k.Sprinting) { o.Append(any ? "," : "").Append(Str(d.Key)).Append(':').Append(Num(d.Value)); any = true; }
+                o.Append('}');
                 BenchMore(s.Host, o);
                 o.Append('}');
             }

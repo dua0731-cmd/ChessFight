@@ -168,6 +168,17 @@ namespace ChessFight.RagdollLab
             chips = sparks = null;
         }
 
+        /// <summary>R1199: the warned squares' marks to the warm-up behind the loading screen (SwordFightPrewarm): their
+        /// pictures are made with the arena (WarmMarks), but nothing had drawn them before the board's first warning.</summary>
+        internal void PrewarmMarks(System.Action<Material, Mesh> draw)
+        {
+            if (root == null) return;
+            WarmMarks();
+            draw(Paint("Warn frame", frameTex, 3090), frameMesh);
+            draw(Light("Warn curtain", curtainTex, 3095), curtainMesh);
+            draw(Paint("Warn cracks", crackTex[0, 0], 3085), crackMesh);
+        }
+
         Mark NewMark(Square s)
         {
             WarmMarks();

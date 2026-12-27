@@ -1,5 +1,5 @@
 """The generated wing laid on its page: from the front and from the back its height, its colour and how its surface lies, at every point (2048 x 2048)."""
-import sys; sys.path.insert(0,'/tmp/w3')
+import sys; import where
 import numpy as np, look as LK, quick as K
 from PIL import Image
 from scipy import ndimage as nd, optimize as op

@@ -64,7 +64,7 @@ namespace ChessFight.Game
             moving = true;
             FromLobby = true;
             SceneTransition.Run(Loc.T("연습장"), from,
-                () => load = SceneManager.LoadSceneAsync(SceneNames.PracticeYard),
+                () => load = SceneTransition.Load(SceneNames.PracticeYard),
                 () =>
                 {
                     if (load == null || !load.isDone) return false;
@@ -89,7 +89,7 @@ namespace ChessFight.Game
                 {
                     GiveBack();
                     FromLobby = false;
-                    load = SceneManager.LoadSceneAsync(SceneNames.Lobby);
+                    load = SceneTransition.Load(SceneNames.Lobby);
                 },
                 () =>
                 {

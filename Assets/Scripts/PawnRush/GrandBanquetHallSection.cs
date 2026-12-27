@@ -20,8 +20,8 @@ namespace ChessFight.PawnRush
     {
         public const string Id = "Mid_2-4_GrandBanquetHall", DisplayName = "대연회장", ContentName = "Content";
 
-        // Entry: the middle of the south doorway, on the floor. Exit: the north end of the king's balcony.
-        public static readonly Vector3 Entry = Vector3.zero,
+        // Entry: the middle of the south doorway, on the landing over the servery (R1176; it was the middle of the south wall, 0). Exit: the north end of the king's balcony.
+        public static readonly Vector3 Entry = new Vector3(GrandBanquetHallBuilder.DoorX, GrandBanquetHallBuilder.EntryY, 0f),
             Exit = new Vector3(0f, GrandBanquetHallBuilder.BalconyY, GrandBanquetHallBuilder.HallZ1);
 
         [Tooltip("Build the banquet hall from code when it wakes (the prefab holds only its root).")]

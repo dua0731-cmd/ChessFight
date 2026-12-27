@@ -1,0 +1,32 @@
+왕실 예배당 분수 안뜰 — 셈 (2026-12-25, 손으로 만든 모형, 사람이 달려 본 것이 아님)
+
+1  방: 고리 셋 4.3 / 8.7 / 13.1 m, 접시 5 + 10 + 15. 방 너비 33 -> 41.8 m, 물 지름 23 -> 31.8 m
+   북쪽 벽(정문)은 z 43.3, 그 벽의 반 너비 8.66 m(문 셋의 반 너비 8.55 m). 뒤의 모든 자리가 북쪽으로 5.7 m, 출구 z 136 -> 141.7
+   층계는 북에서 24도 ~ 81도, 좌우 같음. 길이 19.1 m(지금과 같음)
+
+2  층계 (물결의 박자 · 조개 다섯은 지금과 같음)
+   흩어져서 (90초에 걸쳐) 한 층계에 12명: 중앙값 20.4초 · 열에 아홉 28.5초 안
+   흩어져서 (90초에 걸쳐) 한 층계에 6명: 중앙값 20.5초 · 열에 아홉 27.9초 안
+   뭉쳐서 (10초 안에) 한 층계에 12명: 중앙값 24.1초 · 열에 아홉 37.4초 안
+   뭉쳐서 (10초 안에) 한 층계에 6명: 중앙값 21.2초 · 열에 아홉 30.6초 안
+
+3  세 문: 2.8초마다 하나씩 돎, 왼 - 가운데 - 오른 - 가운데, 한 번에 3명, 도는 데 1.6초 (층계 머리에서 문 밖까지)
+   흩어져서: 지금(셋 다 언제나) 5.5초 (열에 아홉 6.8) -> 하나씩 8.4초 (10.8)
+   뭉쳐서: 지금(셋 다 언제나) 5.5초 (열에 아홉 7.1) -> 하나씩 9.7초 (11.9)
+
+4  향로 일곱: 간격 3.5 m, 좌우 2.0 -> 2.6 m, 한 번 오감 6초(사슬 8.9 m 진자의 제 주기), 만남은 1.5초마다 하나씩 앞으로, 놓치면 3초 뒤
+   처음 하는 사람: 중앙값 28.1초 · 열에 아홉 66.2초 안 · 떨어짐 0.8번 · 뛸 수 있는 동안 1.13 -> 0.90초
+   보통: 중앙값 17.8초 · 열에 아홉 22.7초 안 · 떨어짐 0.0번 · 뛸 수 있는 동안 1.59 -> 1.22초
+   잘하는 사람: 중앙값 12.7초 · 열에 아홉 14.1초 안 · 떨어짐 0.0번 · 뛸 수 있는 동안 2.33 -> 1.63초
+   흔들림 끝에서 사슬이 기우는 각도 13 ~ 17도
+   견줌 — 이웃끼리 딱 반대로(반 박자) 흔들리면: 처음 하는 사람 60.8초 · 떨어짐 3.9번 / 보통 21.1초 · 떨어짐 0.1번 / 잘하는 사람 20.4초 · 떨어짐 0.0번
+   견줌 — v4 공중그네: 달려 뛸 수 있는 동안 1.11초, 뛸 곳 넷, 서 있어도 잃는 것 없음
+
+5  세례반 고리 셋 (chapel_fountain_font.cs, 게임의 접시 규칙 위에서 셈: 가장 빨리 발치에 닿는 때, 씨앗 열둘 x 출발 때 여섯, 초)
+   as it stands: east 10.0 (5.8 - 13.6, nine of ten 12.0) hops 4.5 | west - hops 0.0 | sooner of the two 10.0 (5.8 - 13.6, nine of ten 12.0) | east first 72 of 72
+   three rings, the outermost under 0 of every 7 s: east 11.5 (9.2 - 13.2, nine of ten 12.6) hops 2.6 | west 13.4 (8.7 - 23.0, nine of ten 16.9) hops 5.6 | sooner of the two 11.0 (8.7 - 13.0, nine of ten 12.5) | east first 56 of 72
+   three rings, the outermost under 2 of every 7 s: east 14.2 (9.2 - 26.3, nine of ten 17.6) hops 6.1 | west 14.3 (8.7 - 26.6, nine of ten 19.1) hops 5.5 | sooner of the two 13.3 (8.7 - 23.7, nine of ten 16.5) | east first 37 of 72
+   three rings, the outermost under 2 of every 6 s: east 14.7 (9.2 - 25.6, nine of ten 20.4) hops 6.1 | west 15.7 (10.5 - 27.4, nine of ten 22.0) hops 5.4 | sooner of the two 13.8 (9.2 - 25.2, nine of ten 18.2) | east first 40 of 72
+   three rings, the outermost under 2.6 of every 6 s: east 16.1 (9.6 - 44.0, nine of ten 23.4) hops 6.0 | west 16.7 (10.5 - 37.6, nine of ten 24.3) hops 5.2 | sooner of the two 14.3 (9.6 - 32.4, nine of ten 19.9) | east first 39 of 72
+   three rings, the outermost under 2 of every 5 s: east 15.4 (9.7 - 31.0, nine of ten 20.4) hops 6.1 | west 16.1 (9.7 - 32.5, nine of ten 22.6) hops 5.1 | sooner of the two 14.4 (9.7 - 31.0, nine of ten 17.5) | east first 47 of 72
+   new ring: gap between neighbours 2.45 m, once round in 54.9 s; edge to edge with the middle ring 1.40 m

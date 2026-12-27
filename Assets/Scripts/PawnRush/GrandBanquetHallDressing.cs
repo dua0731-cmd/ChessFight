@@ -87,6 +87,7 @@ namespace ChessFight.PawnRush
             }
             Debug.Log("[대연회장 입히기] 모델 " + models + "개 · 덮은 회색 상자 " + covered + "개"
                       + (missing > 0 ? " · 아직 없는 FBX " + missing + "개" : ""));
+            MoveEntrance();   // R1176, before anything reads where the models are
             foreach (var after in AfterDressActions())
             {
                 try { after(this); }

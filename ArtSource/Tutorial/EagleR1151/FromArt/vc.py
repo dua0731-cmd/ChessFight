@@ -1,5 +1,5 @@
 """A quick studio for meshes with a colour at every point: back sides show in blue, so that holes and inside-out pieces cannot hide."""
-import sys; sys.path[:0]=['/tmp/w3','/home/user/ChessFight/ArtSource/Tutorial/EagleR1151/Carved']
+import sys; import where
 import numpy as np, quick as K, tone as TN
 from PIL import Image
 from scipy import ndimage as nd

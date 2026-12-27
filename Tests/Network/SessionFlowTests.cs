@@ -226,6 +226,9 @@ public static partial class SessionFlowTests
 
     public static int Main()
     {
+        // R1197: "-oldMatching" plays the whole suite without random matching's fixes, as a build without the test switch does.
+        // Neither this nor 폰 러쉬 개선판 goes by this build's own switches (TestSwitch): the build to ship runs the same tests.
+        MatchFixes.On=!Environment.GetCommandLineArgs().Contains(MatchFixes.OffArgument);GameModes.FunOffered=true;
         try
         {
             Test("Private two-player party joins together and retains party after cancel",()=>{
@@ -1264,6 +1267,7 @@ public static partial class SessionFlowTests
                 foreach(var c in clients)
                     Check(c.Chat.In(ChatChannel.Team).Any(e=>e.Text=="옮겼어요")==(c.Roster[c.Self].Team==1-from),c.Self+" (team "+c.Roster[c.Self].Team+") and the line of the player who came to team "+(1-from));});
             VoiceTests();   // R1168: VoiceFlowTests.cs
+            MatchFixTests();   // R1197: MatchFixTests.cs
             Test("Chosen names travel with the party and the match room, Steam names otherwise",()=>{
                 Setup(2);JoinParty(1,0);var a=clients[0];var b=clients[1];
                 Check(b.Name(a.Self)=="Player "+a.Self,"no chosen name yet: the Steam name");

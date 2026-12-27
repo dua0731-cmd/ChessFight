@@ -2,6 +2,8 @@
 
 사용자 "대연회장 사운드 필요한 부분 설계 해". 대연회장에는 이 설계 전에 소리가 하나뿐이었다(seoungtest의 벽난로 타는 소리, 아래 1절).
 
+> **R1205 · 2026-12-27 · 초콜릿 분수 오르는 소리:** 사용자 "대연회장 초콜릿 분수 오를 때 사운드가 일반 공용 사운드야 초콜릿 오르는 사운드로 전용 사운드로 만들어줘". 그릇 `BH fountain bowl`과 세 단 `BH chocolate tier 1 ~ 3`에 `CourseSurfaceSound.climb`을 붙여, 오르는 동안 공용 돌벽 소리(`sfx_climb_loop`) 대신 `BhChocoClimb`(4초 반복, 가까이서 −27 dB, `climbGain` 0.558)을 낸다. 손이 움직이는 빠르기만큼 커지는 것과 모든 PC에서 들리는 것은 공용 `PawnRushClimbSfx` 그대로다. 테이크 14(고르게 이어지는 찔꺽임)와 13(묵직함, −3 dB)을 겹쳐 `bake_choco_climb.py`로 구웠다. 파일이 없으면 공용 소리가 난다. 사용자가 들어 보기 전.
+
 > **R1045 · 2026-12-09 · 막 · 콘트라베이스 소리 뺌:** 막과 콘트라베이스가 무대에서 빠져(사용자 "커튼은 이제 의미 없으니 없애주고" — [설계서 맨 위 절](PAWN_RUSH_BANQUET_HALL_DESIGN_v0.4.md)) 지휘봉(6) · 레일(15) · 만남(19) · 콘트라베이스 '붕'(22)을 `GrandBanquetHallSound`에서 지웠다. 파일 `BhCurtainCue` · `BhCurtainDraw` · `BhCurtainMeet`은 폴더에 남고 울리지 않는다. `BhBassBump`는 팀파니 소리 파일이 없는 체크아웃의 대역으로만 남는다. 아래 표의 막 · 콘트라베이스 줄은 기록으로 둔다. 팀파니는 무대 위로 올라갔고 소리는 그대로다.
 
 > **R1040 · 2026-12-09 · 팀파니는 사용자가 만든 소리:** 사용자가 ElevenLabs Sound Effects로 만든 테이크(프롬프트는 `ArtSource/PawnRush/BanquetHall/Sound/prompts.md` 맨 아래 — 1.5초, 반복 없음)를 `bake_timpani.py`로 `BhTimpani`(모노 48 kHz, 1.09초, 꼭대기 −1 dB)로 구웠다. 크기는 가까이서 −20 dB(보통 한 번 −21과 큰 타격 −18 사이 — 5비트의 신호지만 1.6초마다 난다) = 코드 볼륨 0.852. 두 북(`Drum`)이 칠 때 3D 5 ~ 45 m로 낸다: 테이크의 기본음 128 Hz(C3보다 36센트 낮음)를 작은 북은 C3(×1.021), 큰 북은 4도 아래 G2(×0.765)로 — 경기 음악 F장조의 두 음. 무작위 음높이는 ±1 %(다른 소리의 ±3 %는 반음의 절반이라 조율된 북에는 큼). 소리 파일(12-09 main에 올림 — [HANDOFF R1040](../../HANDOFF.md))이 없는 체크아웃은 R1027의 임시 소리를 내고 경고 한 줄을 남긴다. AI는 파형 숫자로만 다듬었고 아무도 들어 보지 않았다.
@@ -63,7 +65,7 @@
 | 15 | `BhCurtainDraw` 반복 | ⑤ 막 | 6 ~ 11초(열림) · 13 ~ 15초(닫힘, 음높이 1.25) — 레일 고리 + 무거운 벨벳 | 남 · 북쪽 맨 앞 자락을 따라감 · 4 ~ 30 m | RMS −27 |
 | 16 | `BhChocolateLoop` 반복 | ⑥ 초콜릿 분수 | 늘 — 걸쭉하게 흘러내리는 소리 | 분수 가운데 · 4 ~ 30 m | RMS −30 |
 | 17 | `BhChandelierSwing` 0.7초 | ⑦ 샹들리에 열 줄 · 5초 | 줄마다 흔들림의 양 끝(2.5초마다) — 수정 '짤랑' + 사슬 삐걱. 긴 줄(8 m)은 낮은 음 | 줄 끝 · 3 ~ 16 m | −26 |
-| 18 | `BhArrival` 1.2초 | ⑧ 왕의 발코니 | 내 폰이 발코니에 처음 설 때 — 짧은 왕실 나팔 | 2D · 내 PC만 | −21 |
+| ~~18~~ | ~~`BhArrival`~~ | ⑧ 왕의 발코니 | **R1176에 뺌**(사용자 12-24 "마지막에 통과하면 나오는 빵파레는 없애줘") | — | — |
 
 - 17은 신호 구실도 한다: 이웃 줄은 반 박자 어긋나 **흔들림의 끝에서 만나므로**, '짤랑'이 곧 옮겨 잡을 때다.
 - 9 · 14는 올라탄 사람에게 주로 들린다. 올라탄 쟁반 · 여왕이 소리 없이 미끄러지면 장난감 같지 않고 허전하다.
@@ -149,7 +151,6 @@
 | `BhCurtainDraw` | loop 2.5 s | heavy velvet stage curtain drawn along a brass rail: metal rings sliding and thick fabric dragging |
 | `BhChocolateLoop` | loop 6 s | thick melted chocolate pouring down a fountain in slow heavy sheets, glossy viscous glugging |
 | `BhChandelierSwing` | 0.7 s | a swinging crystal chandelier reaching the end of its swing: scattered crystal drops tinkling with a soft brass chain creak |
-| `BhArrival` | 1.2 s | very short royal trumpet fanfare flourish in F major, two bright trumpets, a clear ending |
 | `BhCurtainMeet` | 0.4 s | two heavy velvet curtains swinging closed and meeting, soft deep fabric thud |
 | `BhGreatChandelier` | loop 6 s | very quiet shimmer of many crystal drops trembling on a huge chandelier, delicate and sparse |
 | `BhGuestsToast` | 1.0 s | a dozen diners tapping spoons on crystal glasses in approval, bright scattered ringing |

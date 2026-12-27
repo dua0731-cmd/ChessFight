@@ -1,5 +1,5 @@
 """The light meshes of the head and the torso. head3.npz, high2.npz -> low1.npz"""
-import sys,time; sys.path[:0]=['/tmp/w3']
+import sys,time; import where
 import numpy as np, qem, body1
 from bodyset import st
 from face_lines import eye, OPEN

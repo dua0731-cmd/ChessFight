@@ -1,7 +1,7 @@
 """The new wing's bones: the arm's three, straight one behind the other along the wing, and the eight moving lines of long feathers.
 What a pose asks for (the numbers of EagleBody.Bird) -> every bone's place, turn and stretch. Left wing, the game's model: x out along
 the wing, y back, z up; metres. The right one is its mirror image. EagleBody.Wing does the same."""
-import sys; sys.path[:0]=['/tmp/w3','/home/user/ChessFight/ArtSource/Tutorial/EagleR1151/Carved','/home/user/ChessFight/ArtSource/Tutorial/EagleR1151']
+import sys; import where
 import work, numpy as np, gen3, wing as W0
 import pose as Q
 sw=Q.swing; F,U,L=Q.FWD,Q.UP,Q.LEFT

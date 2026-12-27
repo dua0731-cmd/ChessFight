@@ -1,5 +1,5 @@
 """The new light bird with its sheet, drawn as the game draws it (quick2.py)."""
-import sys,time; sys.path[:0]=['/tmp/w3','/home/user/ChessFight/ArtSource/Tutorial/EagleR1151/Carved']
+import sys,time; import where
 import numpy as np, quick2 as Q, kin as KN, sheet2 as S
 from PIL import Image
 def body(): return list(np.load('/tmp/b/low3.npy',allow_pickle=True))

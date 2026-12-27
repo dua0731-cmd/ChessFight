@@ -15,7 +15,8 @@ namespace ChessFight.Game
     //           tune, the clone loop's recording - a small gold label, a line of words, a thin line of progress;
     //           over it a short notice (a pill: "[F] 키를 눌러 독수리에 올라타세요", "체크메이트!") for a few seconds;
     //           over that a question with its answers as buttons when one is asked (R892: the chess board's
-    //           "체스를 시작하시겠습니까?"), and the hold bar (getting off the eagle).
+    //           "체스를 시작하시겠습니까?"), and the hold bar (getting off the eagle);
+    //   middle  a line under the middle of the screen: what the mouse buttons do in the snow, the first few times (R1159 ②).
     // Each fades and slides a little as it comes and goes. Built from code, plain VisualElements only (HANDOFF rule
     // 6), on an object of its own. The yard (RagdollLab PracticeYardCourse and its games) says what it shows; in a
     // matching, PracticeYardBootstrap fills the card and takes its two buttons.
@@ -40,15 +41,15 @@ namespace ChessFight.Game
 
         UIDocument document;
         PanelSettings owned;
-        VisualElement root, bottom, holdBox, holdFill, statusCard, statusTrack, statusFill, toast, askCard, askRow;
+        VisualElement root, bottom, holdBox, holdFill, statusCard, statusTrack, statusFill, toast, askCard, askRow, keysCard;
         Label askTitle;
         Action<int> askChosen;
         bool askOn;
         float askShown;
         int askCount;
-        Label toastText, holdLabel, statusKicker, statusWords;
-        bool taking, built, statusOn, toastOn;
-        float noticeUntil = -1f, statusShown, toastShown;
+        Label toastText, holdLabel, statusKicker, statusWords, keysText;
+        bool taking, built, statusOn, toastOn, keysOn;
+        float noticeUntil = -1f, statusShown, toastShown, keysShown;
 
         /// <summary>The yard's screen, made once (the yard's course calls it as it wakes), under `owner` so it goes with
         /// the yard's scene. `owner` must carry no UI document of its own.</summary>
@@ -78,6 +79,17 @@ namespace ChessFight.Game
             root.style.unityFont = RuntimePanels.BodyFont;
 
             BuildMatch(theme);   // top middle (PracticeYardHud.Match.cs)
+
+            // Under the middle of the screen, clear of the player's own piece: what the mouse buttons do (Keys).
+            var middle = Layer(root);
+            middle.style.top = new Length(63f, LengthUnit.Percent); middle.style.left = 0; middle.style.right = 0;
+            middle.style.alignItems = Align.Center;
+            keysCard = Sheet(middle, 15);
+            keysCard.pickingMode = PickingMode.Ignore;
+            keysCard.style.paddingLeft = 18; keysCard.style.paddingRight = 18;
+            keysCard.style.paddingTop = 6; keysCard.style.paddingBottom = 6;
+            keysText = Text(keysCard, "", 17, Ink, true);
+            keysCard.style.display = DisplayStyle.None;
 
             // Bottom middle, from the top down: the hold bar, the notice, the status card.
             // R1174: over the stamina bar (Update keeps them there at every window size).
@@ -254,6 +266,15 @@ namespace ChessFight.Game
             chosen?.Invoke(which);
         }
 
+        /// <summary>What the mouse buttons do just now, a small line under the middle of the screen (null or "" takes it away).
+        /// Only for as long as it is new to the player: nothing stands on this screen for good (R891).</summary>
+        public void Keys(string words)
+        {
+            if (!built) return;
+            keysOn = !string.IsNullOrEmpty(words);
+            if (keysOn && keysText.text != words) keysText.text = words;
+        }
+
         /// <summary>The hold bar over the notice: share 0..1 with its label; below 0 hides it.</summary>
         public void Hold(float share, string label)
         {
@@ -283,6 +304,7 @@ namespace ChessFight.Game
                     if (Input.GetKeyDown(KeyCode.Alpha1 + i) || Input.GetKeyDown(KeyCode.Keypad1 + i)) { Answer(i); break; }
             }
             toastShown = Ease(toast, toastShown, toastOn, dt);
+            keysShown = Ease(keysCard, keysShown, keysOn && !GameMenu.IsOpen && !SettingsWindow.IsOpen, dt);
             StandClear();
         }
 

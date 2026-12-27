@@ -1,5 +1,5 @@
 """The generated wing's own lines on its page: the sheet (arm, coverts, leading feather) and the long feathers under it."""
-import sys; sys.path.insert(0,'/tmp/w3')
+import sys; import where
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage as nd

@@ -1,5 +1,5 @@
 """First look at the generated body: what colour each point has, where the pieces meet."""
-import sys; sys.path[:0]=['/tmp/w3','/home/user/ChessFight/ArtSource/Tutorial/EagleR1151/Carved']; import work
+import sys; import where; import work
 import numpy as np, tone as TN
 from PIL import Image
 z=np.load('/tmp/new/body_v.npz'); v=z['v']*1.645/.98120*1.36; f=z['f']; uv=z['uv']; n=z['n']

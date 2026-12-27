@@ -19,7 +19,7 @@ namespace ChessFight.RagdollLab
     /// gold, a piece that is out dim with the seconds until it is back;</item>
     /// <item>the fall log at the top right: a leaning row per fall (who, the skill's icon or a sword, who fell), mine
     /// edged in gold with a "나" chip, five at most, each fading after FeedLife;</item>
-    /// <item>the big stamp on a diagonal glass band between gold hairlines, with the "백팀 +1" chip on a fall - only the
+    /// <item>the big stamp on a diagonal glass band between gold hairlines, with the king and "백팀 +1" over it on a fall - only the
     /// falls this player made or took and the skills' named moments (the other falls are the log's);</item>
     /// <item>at the bottom right the F and E skills as their icons with no plate (user: "사다리꼴로 하지 말고 없애주고"),
     /// a gold ring when ready, the key as a small cap on the corner, a bar and the name under each; 28 px to their right,
@@ -39,7 +39,8 @@ namespace ChessFight.RagdollLab
             HudDark = SwordFightShapes.Hex("#15110e"), HudLate = SwordFightShapes.Hex("#ff8a7a"),
             HudOurs = SwordFightShapes.Hex("#8ec5f0"), HudTheirs = SwordFightShapes.Hex("#ef8d8d"),
             HudOursTint = new Color(12 / 255f, 24 / 255f, 36 / 255f, .94f), HudTheirsTint = new Color(36 / 255f, 12 / 255f, 12 / 255f, .94f),
-            HudRowFill = new Color(20 / 255f, 13 / 255f, 8 / 255f, .92f), HudStampDrop = SwordFightShapes.Hex("#3a2a12");
+            HudRowFill = new Color(20 / 255f, 13 / 255f, 8 / 255f, .92f), HudStampDrop = SwordFightShapes.Hex("#3a2610"),
+            HudStampTitle = SwordFightShapes.Hex("#f6d99a"), HudStampLine = new Color(224 / 255f, 184 / 255f, 112 / 255f, .62f);   // R1206: the big stamp's gold
 
         /// <summary>The canvas is 1280 x 720; everything scales with the screen's height.</summary>
         static float HudScale(float h) => Mathf.Clamp(h / 720f, 0.7f, 2.4f);
@@ -644,8 +645,8 @@ namespace ChessFight.RagdollLab
 
         // ---------------------------------------------------------------- the big stamp
 
-        /// <summary>The stamp on a diagonal glass band between two gold hairlines (the canvas's "장외!"): an optional chip
-        /// over the title ("백팀 +1" with the king), the title in Black Han Sans, a line under it. It pops in from 1.8x and
+        /// <summary>The stamp on a diagonal glass band between two gold hairlines (the canvas's "장외!"): an optional small line
+        /// over the title ("백팀 +1" with the king, no box round it since R1206), the title in the title face, a line under it. It pops in from 1.8x and
         /// fades at the end as before.</summary>
         void BandStamp(float w, float h, string title, string sub, float u, string chip, int chipTeam)
         {
@@ -662,8 +663,15 @@ namespace ChessFight.RagdollLab
             // The band and its hairlines tilt; they do not pop (only the words do).
             GUIUtility.RotateAroundPivot(-7f, pivot);
             var band = new Rect(pivot.x - 750f * s, pivot.y - 70f * s, 1500f * s, 140f * s);
-            Image(band, Baked("band", () => Strip(256, false, new Color(14 / 255f, 12 / 255f, 10 / 255f, .9f), t => t < .24f ? t / .24f : t > .76f ? (1f - t) / .24f : 1f)));
-            var hair = Baked("hairline", () => Strip(256, false, HudGold, t => t < .3f ? t / .3f : t > .7f ? (1f - t) / .3f : 1f));
+            // R1206 (user 12-27: "모양은 그대로 두고 색을 좀 조정해서 퀄리티 있게 해줘 방해가 좀 안되게"): the band was near-black
+            // (.9) over its whole length and hid the fight behind it. Now warm amber-brown glass: darkest (.64) only behind
+            // the words, .2 to the sides, soft ends. The place, the size, the tilt and the times are the same.
+            Image(band, Baked("band", () => Strip(256, false, new Color(52 / 255f, 28 / 255f, 10 / 255f, 1f), t =>
+            {
+                float off = (t - .5f) / .115f;
+                return Mathf.SmoothStep(0f, 1f, Mathf.Min(t, 1f - t) / .3f) * (.2f + .44f * Mathf.Exp(-.5f * off * off));
+            })));
+            var hair = Baked("hairline", () => Strip(256, false, HudStampLine, t => Mathf.SmoothStep(0f, 1f, Mathf.Min(t, 1f - t) / .4f)));
             Image(new Rect(band.x, band.y, band.width, Mathf.Max(1f, s)), hair);
             Image(new Rect(band.x, band.yMax - Mathf.Max(1f, s), band.width, Mathf.Max(1f, s)), hair);
             GUIUtility.ScaleAroundPivot(Vector2.one * sc, pivot);
@@ -673,20 +681,24 @@ namespace ChessFight.RagdollLab
             float y = pivot.y - total / 2f;
             if (chipH > 0f)
             {
-                float tw = Measure(bodyStyle, chip, 11f * s), cwid = 10f * s + 14f * s + 5f * s + tw + 10f * s;
-                var cr = new Rect(Mathf.Round(pivot.x - cwid / 2f), Mathf.Round(y), Mathf.Round(cwid), Px(20, s));
-                int cr6 = Mathf.CeilToInt(6f * s) + 1;
-                Sliced(cr, Baked("stamp-chip", () => Rounded(cr6 * 2 + 4, (int)cr.height, 6f * s, new Color(14 / 255f, 12 / 255f, 10 / 255f, .5f), new Color(217 / 255f, 174 / 255f, 98 / 255f, .7f), Mathf.Max(1f, s))), cr6);
-                Icon(new Rect(cr.x + 10f * s, cr.center.y - 7f * s, 14f * s, 14f * s), ChessIcon(PieceKind.King, chipTeam < 0 ? 0 : chipTeam));
-                Words(new Rect(cr.x + 29f * s, cr.y, tw + 2f, cr.height), chip, bodyStyle, Mathf.RoundToInt(11f * s), HudKick, TextAnchor.MiddleLeft);
+                // R1206 (user 12-27: "근데 저 UI 상자가 별로 였어"): no box, just the king and the words with a dark drop.
+                float tw = Measure(bodyStyle, chip, 13f * s), icon = 16f * s, cx = Mathf.Round(pivot.x - (icon + 5f * s + tw) / 2f);
+                Icon(new Rect(cx, y + (chipH - icon) / 2f, icon, icon), ChessIcon(PieceKind.King, chipTeam < 0 ? 0 : chipTeam));
+                Lit(new Rect(cx + icon + 5f * s, y, tw + 2f, chipH), chip, bodyStyle, 13f * s, HudStampTitle, TextAnchor.MiddleLeft);
                 y += chipH + gap;
             }
             var tr = new Rect(pivot.x - w, y, w * 2f, titleH);
             displayStyle.fontSize = Mathf.RoundToInt(78f * s);
             displayStyle.alignment = TextAnchor.MiddleCenter;
-            GUI.color = new Color(HudStampDrop.r, HudStampDrop.g, HudStampDrop.b, op);
+            // R1206: a fine dark edge, so the words read on the pale squares through the clearer glass
+            float edge = 1.5f * s;
+            GUI.color = new Color(HudStampDrop.r, HudStampDrop.g, HudStampDrop.b, .4f * op);
+            GUI.Label(new Rect(tr.x - edge, tr.y, tr.width, tr.height), title, displayStyle);
+            GUI.Label(new Rect(tr.x + edge, tr.y, tr.width, tr.height), title, displayStyle);
+            GUI.Label(new Rect(tr.x, tr.y - edge, tr.width, tr.height), title, displayStyle);
+            GUI.color = new Color(HudStampDrop.r, HudStampDrop.g, HudStampDrop.b, .9f * op);
             GUI.Label(new Rect(tr.x, tr.y + 3f * s, tr.width, tr.height), title, displayStyle);
-            GUI.color = new Color(HudGoldText.r, HudGoldText.g, HudGoldText.b, op);
+            GUI.color = new Color(HudStampTitle.r, HudStampTitle.g, HudStampTitle.b, op);
             GUI.Label(tr, title, displayStyle);
             GUI.color = new Color(1f, 1f, 1f, op);
             if (subH > 0f) Lit(new Rect(pivot.x - w, y + titleH + gap, w * 2f, subH), sub, bodyStyle, 15f * s, HudIvory, TextAnchor.MiddleCenter);

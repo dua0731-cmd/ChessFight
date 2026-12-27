@@ -38,7 +38,7 @@
 - **JY 절차적 방식(`Docs/절차적맵/`)은 쓰지 않는다** — 규칙이 둘레 아트를 채우는 생성기, AI 3D(로컬 키트)로 조형을 만드는 길은 이 회랑에 없다.
 - **사람은 새로 만든다:** 대연회장의 기물 사람(`bh_figures.py`, Tripo 인형 `royal_characters.glb` · `chess_pieces.glb`, `BH_FiguresRoyal/Staff`)을 **다시 쓰지 않는다**(사용자 12-11). 회랑의 일꾼 · 회랑지기 · 복원가 · 하인 · 창고지기는 이 회랑의 사람 시트(PG_A13)에서 새로.
 - **작업 브랜치:** seoungtest. 회색 상자는 R1068(+ 그 뒤 사용자 수정이 있으면 그것) 그대로.
-- **Unity:** 열면 코스 프리팹 시험 장면(`Assets/Scenes/PawnRush_Courses.unity`)이 뜨고, Play하면 초상화 회랑(`Mid_2-6_PortraitGallery`)이 바로 나온다 — `Assets/Scripts/PawnRushEditor/SeoungTestGalleryOnly.cs`. 끄기: ChessFight > Pawn Rush > Portrait Gallery Only (seoungtest). 다른 코스는 숫자 키(회랑은 9). 금고실용 `SeoungTestVaultOnly.cs`는 이걸로 바꾸며 지웠다. **이 파일은 main에 옮길 때 지운다.**
+- **Unity:** ChessFight > Pawn Rush > Open Course Prefab Test로 시험 장면(`Assets/Scenes/PawnRush_Courses.unity`)을 열고 Play한 뒤 숫자 키로 초상화 회랑(`Mid_2-6_PortraitGallery`)을 고른다. 회랑을 저절로 띄우던 `SeoungTestGalleryOnly.cs`는 R1189에 지웠다.
 - **기준은 코드:** `Assets/Scripts/PawnRush/PortraitGalleryBuilder.cs` · `.Devices.cs` · `.Course.cs`(Play 때 회색 상자를 짓는다 — 프리팹은 빈 뿌리), 움직임 `PortraitGalleryMovers.cs`(`PortraitGalleryTimes` · `CarriedFrame` · `EyeHoles` · `HangingRack` · `BeamBoards` · `Louvers`), 사람이 바꾸는 것 `PortraitGalleryState.cs`(`RevolvingDoor` · `SeesawPlank` · `PortraitRooms`). 설계 이유 [설계서 v0.1](../../../Docs/PawnRush/PAWN_RUSH_PORTRAIT_GALLERY_DESIGN_v0.1.md)(맨 아래 '회색 상자 (R1068)' 절이 본문보다 맞다). 문서와 다르면 코드를 따른다.
 
 ## 0. 들어 있는 것 (작업 환경)

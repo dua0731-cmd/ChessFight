@@ -121,6 +121,8 @@ namespace ChessFight.PawnRush.Editor
         static void OnLog(string condition, string stackTrace, LogType type)
         {
             if (type != LogType.Error && type != LogType.Exception && type != LogType.Assert) return;
+            // The Editor opening its own search index as it starts, nothing of the game in the stack (R1194; as KnightStablesValidation does).
+            if (type == LogType.Exception && stackTrace != null && stackTrace.Contains("UnityEditor.Search.SearchDatabase")) return;
             // The render pipeline's own message in batch mode, not the game's (the vault's checks leave it out too).
             if (condition.Contains("Host type is not matching")) return;
             errors.Add(condition);
@@ -218,7 +220,7 @@ namespace ChessFight.PawnRush.Editor
         }
 
         // Both prefabs are root-only with the two components, their stored entry and exit are the Rules', and the set lists the
-        // section prefab among the late obstacle slot's drafts (never among a slot's prefabs: a round does not draw it yet).
+        // section prefab once, in the late obstacle slot: among the prefabs a round draws (since R1112) or, kept back, its drafts.
         static void E1Prefabs()
         {
             foreach (string path in new[] { SectionPrefab, MapPrefab })
@@ -241,13 +243,13 @@ namespace ChessFight.PawnRush.Editor
             {
                 var slot = set[s];
                 if (slot == null) continue;
-                if (slot.prefabs != null && slot.prefabs.Contains(section)) drawn++;
+                if (slot.prefabs != null && slot.prefabs.Contains(section)) drawn += s == Slot ? 1 : 100;
                 if (slot.drafts != null && slot.drafts.Contains(section)) drafted += s == Slot ? 1 : 100;
             }
-            Check(drafted == 1 && drawn == 0, "E1 the set lists the wardrobe " + (drafted % 100) + " time(s) in slot " + Slot + "'s drafts, " + (drafted / 100) + " in another slot's, " + drawn + " among the prefabs a round draws");
+            Check(drafted + drawn == 1, "E1 the set lists the wardrobe " + (drawn % 100) + " time(s) among slot " + Slot + "'s prefabs and " + (drafted % 100) + " among its drafts, " + ((drawn + drafted) / 100) + " in another slot");
             if (failures.Count == 0)
                 Pass("E1 both prefabs are root-only with the Rules' entry " + Fmt(RoyalWardrobeSection.Entry) + " and exit " + Fmt(RoyalWardrobeSection.Exit) +
-                     "; the set drafts the wardrobe in slot " + Slot);
+                     "; the set lists the wardrobe in slot " + Slot + (drawn == 1 ? ", drawn in rounds" : ", among the drafts"));
         }
 
         static int Count<T>(string prefix = null) where T : Component =>
@@ -708,13 +710,22 @@ namespace ChessFight.PawnRush.Editor
             return name.StartsWith("Label ", StringComparison.Ordinal);
         }
 
-        // The course: every renderer outside the hall's dressing but what stands on the walls by design.
+        // The course: every renderer outside the hall's dressing but what stands on the walls by design, and but the models
+        // of Play (RoyalWardrobeDressing, RoyalWardrobeRobe): each lies over its own grey part, the hall's as the course's,
+        // and ArtSource/PawnRush/RoyalWardrobe/join holds them to it.
         static List<MeshRenderer> CourseBeside(Transform hall)
         {
             var course = new List<MeshRenderer>();
             foreach (var renderer in content.GetComponentsInChildren<MeshRenderer>(true))
-                if (!renderer.transform.IsChildOf(hall) && !OnTheWalls(renderer.name)) course.Add(renderer);
+                if (!renderer.transform.IsChildOf(hall) && !OnTheWalls(renderer.name) && !OfModel(renderer.transform)) course.Add(renderer);
             return course;
+        }
+
+        static bool OfModel(Transform part)
+        {
+            for (; part != null && part != content; part = part.parent)
+                if (part.name.EndsWith(" (model)", StringComparison.Ordinal)) return true;
+            return false;
         }
 
         const float WallCell = .25f, WallReach = 6f, WallRoomWanted = .03f;
@@ -1687,7 +1698,7 @@ namespace ChessFight.PawnRush.Editor
             for (int i = 0; i < bytes.Length; i++)
             {
                 bool judged = i == trueLow || i == falseLow || i == trueNext;
-                if (judged ? R.DoorPhase(bytes[i]) != R.DoorOpen || Mathf.Abs((bytes[i] & R.DoorTenthsCap) - (want & R.DoorTenthsCap)) > 2 : bytes[i] != 0) odd++;
+                if (judged ? R.DoorPhase(bytes[i]) != R.DoorOpen || Math.Abs(R.DoorSince(bytes[i]) - R.DoorSince(want)) > .2 : bytes[i] != 0) odd++;
             }
             Check(block.Written == R.WardrobeTotal && odd == 0, "P10 the wardrobes' state is " + BitConverter.ToString(bytes) + " (" + block.Written + " bytes)");
             if (failures.Count == before)

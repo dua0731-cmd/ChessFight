@@ -146,11 +146,13 @@ namespace ChessFight.PawnRush
                     MiniGameParts.Part(pad, PrimitiveType.Cylinder, new Vector3(0f, .08f, 0f), new Vector3(1.2f, .02f, 1.2f), padMat);
                     MiniGameMarks.Ring(pad, "Pad ring", new Vector3(0f, .1f, 0f), .8f, .1f);   // R688 ("7번 노란색 원형 그래픽 좋게"): brass inlay
                     pads[at] = pad;
-                    var number = Arena.Text(b.parent, "Road number", c + new Vector3(0f, .04f, -h + .3f), .35f, Arena.Gold);
+                    // On a gold tub the words lie over its rings (y .14 below), which would hide them.
+                    int press = road.PressOf(at);
+                    float over = press < 0 ? .04f : .19f;
+                    var number = Arena.Text(b.parent, "Road number", c + new Vector3(0f, over, -h + .3f), .35f, Arena.Gold);
                     number.text = (step + 1).ToString();
                     number.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
                     // A gold tub: a wide gold ring round its rim that swells while it is pressed (Update), and its word.
-                    int press = road.PressOf(at);
                     if (press < 0) continue;
                     var ring = new GameObject("Press ring " + name).transform;
                     ring.SetParent(b.parent, false);
@@ -158,7 +160,7 @@ namespace ChessFight.PawnRush
                     // R688 ("7번 노란색 원형 그래픽 좋게"): a brass inlay whose light spill brightens while pressed
                     pressGlow[press] = MiniGameMarks.Ring(ring, "Press loop", Vector3.zero, h * .93f, .2f).GetComponent<MarkGlow>();
                     MiniGameMarks.Ring(ring, "Press loop inner", Vector3.zero, h * .78f, .07f, 48, 0f, null, .018f, false);
-                    var word = Arena.Text(b.parent, "Press word", c + new Vector3(0f, .05f, h - .35f), .32f, Arena.Gold);
+                    var word = Arena.Text(b.parent, "Press word", c + new Vector3(0f, over, h - .35f), .32f, Arena.Gold);
                     word.text = Loc.T("함께 밟기");
                     word.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
                     pressRings[press] = ring;

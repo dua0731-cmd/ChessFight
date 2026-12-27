@@ -1,0 +1,14 @@
+chapel_walls_model.cs, 2026-12-25 (R1186 v9): the font as built. Where one could be, no jostling; nobody played it.
+whirl: most it is off its pace 0.0001, a dish's rate 0.004; 38374 looks at a dish on its ring, 2931 never turn again, turning 33626; nearest two dishes 0.58 m edge to edge
+leaps of 2.5 m
+   soonest 9.6 (9/10 10.4), the worst 11.4 (seed 4), none within 80 s: 0 | right 10.1 (9/10 12.0) | left 10.1 (9/10 11.8) | right first 54 %, within 3 s of each other 85 % | leaps 6.2, by the middle ring 100 %, by the inner 93 %
+   missing one leap in eight: 15.1 (9/10 34.4), falls 1.2, ends on the right 50 % | ways: omimoR 49 omimoL 39 omiimoL 30 omiimoR 19 omioL 8 omioR 8
+leaps of 3.4 m
+   soonest 11.6 (9/10 13.3), the worst 13.8 (seed 4), none within 80 s: 0 | right 12.2 (9/10 15.0) | left 12.2 (9/10 14.0) | right first 53 %, within 3 s of each other 78 % | leaps 5.7, by the middle ring 99 %, by the inner 91 %
+   missing one leap in eight: 15.7 (9/10 36.7), falls 1.1, ends on the right 51 % | ways: omimoL 33 omimoR 33 omioR 19 omioL 18 ommoR 8 ommoL 5
+leaps of 1.5 m
+   soonest 13.1 (9/10 16.1), the worst 18.2 (seed 9), none within 80 s: 0 | right 14.2 (9/10 17.8) | left 14.2 (9/10 18.7) | right first 59 %, within 3 s of each other 60 % | leaps 6.7, by the middle ring 100 %, by the inner 92 %
+   missing one leap in eight: 20.1 (9/10 47.8), falls 1.3, ends on the right 53 % | ways: omimoR 17 omimoL 14 omicimoR 14 omiimoR 12 omiimoL 10 omicimoL 8
+leaps of 2.5 m, the walls left out
+   soonest 5.6 (9/10 5.8), the worst 7.1 (seed 3), none within 80 s: 0 | right 7.0 (9/10 8.5) | left 6.8 (9/10 8.4) | right first 50 %, within 3 s of each other 83 % | leaps 3.7, by the middle ring 1 %, by the inner 0 %
+   missing one leap in eight: 5.6 (9/10 16.4), falls 0.6, ends on the right 51 % | ways: oooR 32 oooL 31 ooL 17 ooR 14 ooooR 1 ommoL 1

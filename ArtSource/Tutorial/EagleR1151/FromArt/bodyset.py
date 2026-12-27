@@ -1,6 +1,6 @@
 """The generated body's pieces told apart, its collar and medal taken off and the skin under them made good.
 Frame A (unbend.py): 1.36 times the art, x the bird's left, y back, z up. Writes /tmp/b/set.npz."""
-import sys, time; sys.path[:0]=['/tmp/w3']
+import sys, time; import where
 import numpy as np, unbend as U
 from scipy.sparse import coo_matrix, diags, identity
 from scipy.sparse.linalg import splu

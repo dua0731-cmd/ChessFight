@@ -23,6 +23,12 @@ namespace ChessFight.RagdollLab
         /// <summary>A flight started with <see cref="Fly"/> is carrying the pawn.</summary>
         public bool OuterFlying => flight;
 
+        /// <summary>R1155 (12-27): the hands stay out of a flight, grab key down or not: the flight is the only thing that moves the pawn. Whoever
+        /// hung from the course's eagle kept the key down, started up every wall it was carried past and was dragged off it again, once at
+        /// 52 m/s (the team's match of 12-26, LabAutoTest.GrabCarried). Not the development builds' flight cheat, which the player steers, and
+        /// not Sword Fight, whose rules are locked (PoseOverride): both as ever.</summary>
+        bool CarriedOff => flight && !cheatFlying && PoseOverride == null;
+
         /// <summary>Carry the hips to <paramref name="hips"/> this step (the point moving at <paramref name="velocity"/>),
         /// the body turned <paramref name="turn"/> degrees about the flat <paramref name="axis"/> (default: the pawn's own
         /// right; 0 = upright). Call it every step while the flight lasts; <paramref name="gain"/> is how hard (1/s) the

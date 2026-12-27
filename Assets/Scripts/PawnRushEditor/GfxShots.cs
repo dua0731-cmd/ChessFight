@@ -294,6 +294,8 @@ namespace ChessFight.PawnRush.Editor
                         foreach (var (tuneName, settings) in tunes)
                         {
                             Look(settings);
+                            // rook=0, fill=1, gloss=.13, bump=0, paint=0, yard=1: one thing of a map's own look taken away or given to it (GfxTrials).
+                            GfxTrials.Set(section, settings);
                             // msaa=1, shd=40, casc=2: the pipeline's MSAA and shadows for this look (the game before the
                             // upgrade had MSAA off and 40 m of shadows in 2 cascades; the switch does not touch them).
                             int samples = settings.TryGetValue("msaa", out var ms) && int.TryParse(ms, out var m) ? Mathf.Max(1, m) : runMsaa;
@@ -333,6 +335,7 @@ namespace ChessFight.PawnRush.Editor
                     if (pawns != null) Destroy(pawns);
                     if (lineup != null) Destroy(lineup);
                     if (joins != null) Destroy(joins);
+                    GfxTrials.Done();
                     Destroy(section);
                     yield return null;
                     yield return null;
@@ -437,6 +440,20 @@ namespace ChessFight.PawnRush.Editor
                     Add("nave", new Vector3(-2.2f, 2.4f, 12f), new Vector3(1.5f, 4.5f, 40f), 60f);
                     Add("side", new Vector3(-9.3f, 1.7f, 26f), new Vector3(-8f, 2.5f, 48f), 70f);
                     Add("back", new Vector3(1.5f, 7.6f, 43f), new Vector3(-.5f, 1f, 8f), 60f);
+                }
+                // -gfxAt "name:ex|ey|ez|tx|ty|tz|fov;...": views of one's own, from e to t in the section's frame (-gfxFrame: in that
+                // of the object so named under it).
+                var asked = Arg("-gfxAt");
+                if (!string.IsNullOrEmpty(asked))
+                {
+                    var from = section.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == Arg("-gfxFrame"));
+                    if (from == null) from = section.transform;
+                    foreach (var part in asked.Split(';').Select(t => t.Trim()).Where(t => t.Contains(':')))
+                    {
+                        var n = part.Substring(part.IndexOf(':') + 1).Split('|').Select(v => float.Parse(v, NumberStyles.Float, CultureInfo.InvariantCulture)).ToArray();
+                        if (n.Length < 6) continue;
+                        list.Add(new Spot { name = $"{Short(name)}_{part.Substring(0, part.IndexOf(':'))}", eye = from.TransformPoint(new Vector3(n[0], n[1], n[2])), target = from.TransformPoint(new Vector3(n[3], n[4], n[5])), fov = n.Length > 6 ? n[6] : 60f });
+                    }
                 }
                 // Straight down over the hall from just under its lid, the way on upward, orthographic: where the sun's
                 // pools and the lamps' light fall. Inside the place, so its light is on; what is above is not drawn.
@@ -583,6 +600,26 @@ namespace ChessFight.PawnRush.Editor
                 GameGfx.Set(F("gfx", 1f) > .5f);
                 // char=0: the pieces flat and in Look A while the rest stays upgraded (after the switch, which sets them too).
                 if (F("gfx", 1f) > .5f) GameCharacters.Show(F("char", 1f) > .5f);
+                JewelKeys(s);
+            }
+
+            // jwfloor=0: the jewel workshop's floor as it was before 2026-12-27; 1: the new one without followed reflections; 2: as in
+            // the game. JWF._Rough=.1 or JWF._Vein=.4|.4|.5: one number or colour of its material (it stays for the looks after).
+            static void JewelKeys(Dictionary<string, string> s)
+            {
+                int how = s.TryGetValue("jwfloor", out var asked) && int.TryParse(asked, out var h) ? h : 2;
+                JewelFloor.Follows = how > 1;
+                foreach (var floor in FindObjectsByType<JewelFloor>(FindObjectsSortMode.None))
+                {
+                    floor.Show(how > 0);
+                    foreach (var kv in s)
+                    {
+                        if (!kv.Key.StartsWith("JWF._") || !floor.Look.HasProperty(kv.Key.Substring(4))) continue;
+                        var v = kv.Value.Split('|').Select(t => float.Parse(t, NumberStyles.Float, CultureInfo.InvariantCulture)).ToArray();
+                        if (v.Length == 1) floor.Look.SetFloat(kv.Key.Substring(4), v[0]);
+                        else floor.Look.SetColor(kv.Key.Substring(4), new Color(v[0], v[1], v[2]).gamma);
+                    }
+                }
             }
 
             static Dictionary<string, object> hallBase;
@@ -1189,11 +1226,22 @@ namespace ChessFight.PawnRush.Editor
             // What one frame of this look costs at this spot: the camera drawn `frames` times, each waited out (CPU and
             // GPU one after the other, so more than a game frame that overlaps them; the differences between looks are
             // what to read). cpu: until the draw was handed to the GPU.
+            // As fast as it goes, after a second of drawing flat out: held to 60 frames a second the card dozes between
+            // two of them and turns its clock down, the more the lighter the look (JY PC 12-24: 435 to 2,865 MHz within
+            // one run, and the same look at the same spot 11.0 ms and then 4.0).
             IEnumerator Clock(RenderTexture rt, string section, string spot, string look, int samples, int frames)
             {
                 var total = new List<double>(frames);
                 var cpu = new List<double>(frames);
-                Sync(rt);
+                int rate0 = Application.targetFrameRate;
+                Application.targetFrameRate = -1;
+                var warm = System.Diagnostics.Stopwatch.StartNew();
+                while (warm.ElapsedMilliseconds < 1000)
+                {
+                    for (int i = 0; i < 4; i++) Draw(rt);
+                    Sync(rt);
+                    yield return null;
+                }
                 for (int i = 0; i < frames; i++)
                 {
                     var watch = System.Diagnostics.Stopwatch.StartNew();
@@ -1203,6 +1251,7 @@ namespace ChessFight.PawnRush.Editor
                     total.Add(watch.Elapsed.TotalMilliseconds);
                     yield return null;
                 }
+                Application.targetFrameRate = rate0;
                 total.Sort();
                 cpu.Sort();
                 var pipe = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;

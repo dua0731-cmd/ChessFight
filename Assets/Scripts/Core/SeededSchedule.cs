@@ -249,6 +249,25 @@ namespace ChessFight.Network
             // How long a drop keeps others away from its warning start: warning 1 (R680: was 1.2) + fall 0.4 + 0.6 "just fallen".
             public double Busy = 2.0;
             public int Tries = 40;
+            // R1177: more places nothing falls on (x0, x1, z0, z1): the landing's podium and wall.
+            public double[][] Off = new double[0][];
+        }
+
+        // R1177: the landing with its podium and wall (StairHallVault.Podium, Wall): nothing falls within 1.5 m of them, and
+        // the gaps are a third longer, so as much falls on each square metre of what is left as before.
+        public static Rules Landing()
+        {
+            const double off = 1.5;
+            double[] p = StairHallVault.Podium, w = StairHallVault.Wall;
+            return new Rules
+            {
+                MinGap = .65, MaxGap = 1.3, ZMin = 53,
+                Off = new[]
+                {
+                    new[] { p[0] - off, p[1], p[2] - off, p[3] + off },
+                    new[] { w[0] - off, w[1], w[2] - off, w[3] + off },
+                },
+            };
         }
 
         readonly Rules rules;
@@ -292,10 +311,17 @@ namespace ChessFight.Network
             {
                 double x = rng.Range(rules.XMin, rules.XMax), z = rng.Range(rules.ZMin, rules.ZMax);
                 if (x > rules.KeepOutX0 && x < rules.KeepOutX1 && z > rules.KeepOutZ0 && z < rules.KeepOutZ1) continue;
+                if (OnOff(x, z)) continue;
                 if (Crowded(t, x, z)) continue;
                 events.Add(new Drop { Time = t, X = x, Z = z, Serial = serial++ });
                 return;
             }
+        }
+
+        bool OnOff(double x, double z)
+        {
+            foreach (var r in rules.Off) if (x > r[0] && x < r[1] && z > r[2] && z < r[3]) return true;
+            return false;
         }
 
         bool Crowded(double t, double x, double z)

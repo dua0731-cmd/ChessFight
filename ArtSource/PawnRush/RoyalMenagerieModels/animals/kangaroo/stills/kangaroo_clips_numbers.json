@@ -1,0 +1,164 @@
+{
+ "AN_Kangaroo_Cycle_0": {
+  "fps": 30,
+  "frames": 174,
+  "seconds": 5.8,
+  "contacts_s": {
+   "to1": 2.5,
+   "td1": 3.6,
+   "to2": 4.633,
+   "td2": 5.733
+  },
+  "stance_frames": 108,
+  "air_frames": 66,
+  "sole_gap_in_stance_max_m": 0.04,
+  "lowest_under_ground_m": -0.002,
+  "lowest_under_ground_at": {
+   "f": 138,
+   "u": 4.6,
+   "ground": true,
+   "lowest": -0.002,
+   "lowest_bone": "toe_r",
+   "sole_l": 0.033,
+   "sole_r": -0.002,
+   "p99": 1.84,
+   "max": 6.16,
+   "max_at": [
+    [
+     -0.59,
+     0.1,
+     1.9
+    ],
+    "pouch_r"
+   ]
+  },
+  "stretch_p99_max": 2.42,
+  "stretch_worst": {
+   "f": 72,
+   "u": 2.4,
+   "ground": true,
+   "lowest": 0.005,
+   "lowest_bone": "toe_r",
+   "sole_l": 0.035,
+   "sole_r": 0.005,
+   "p99": 2.42,
+   "max": 10.77,
+   "max_at": [
+    [
+     -0.59,
+     0.1,
+     1.9
+    ],
+    "pouch_r"
+   ]
+  },
+  "hop_apex_over_home_m": 5.69,
+  "hop_chord_m": 11.58,
+  "air_time_grey_s": 1.1,
+  "ballistic_time_real_gravity_s": 1.59,
+  "grey_gravity_in_air_mps2": 14.7
+ },
+ "AN_Kangaroo_Cycle_1": {
+  "fps": 30,
+  "frames": 174,
+  "seconds": 5.8,
+  "contacts_s": {
+   "to1": 2.5,
+   "td1": 3.633,
+   "to2": 4.6,
+   "td2": 5.767
+  },
+  "stance_frames": 105,
+  "air_frames": 69,
+  "sole_gap_in_stance_max_m": 0.04,
+  "lowest_under_ground_m": 0.0,
+  "lowest_under_ground_at": {
+   "f": 137,
+   "u": 4.567,
+   "ground": true,
+   "lowest": 0.0,
+   "lowest_bone": "toe_r",
+   "sole_l": 0.032,
+   "sole_r": 0.0
+  },
+  "stretch_p99_max": 2.42,
+  "stretch_worst": {
+   "f": 72,
+   "u": 2.4,
+   "ground": true,
+   "lowest": 0.005,
+   "lowest_bone": "toe_r",
+   "sole_l": 0.035,
+   "sole_r": 0.005,
+   "p99": 2.42,
+   "max": 10.77,
+   "max_at": [
+    [
+     -0.59,
+     0.1,
+     1.9
+    ],
+    "pouch_r"
+   ]
+  },
+  "hop_apex_over_home_m": 5.69,
+  "hop_chord_m": 12.62,
+  "air_time_grey_s": 1.13,
+  "ballistic_time_real_gravity_s": 1.59,
+  "grey_gravity_in_air_mps2": 14.7
+ },
+ "AN_Kangaroo_Cycle_2": {
+  "fps": 30,
+  "frames": 174,
+  "seconds": 5.8,
+  "contacts_s": {
+   "to1": 2.5,
+   "td1": 3.633,
+   "to2": 4.6,
+   "td2": 5.767
+  },
+  "stance_frames": 105,
+  "air_frames": 69,
+  "sole_gap_in_stance_max_m": 0.04,
+  "lowest_under_ground_m": 0.0,
+  "lowest_under_ground_at": {
+   "f": 137,
+   "u": 4.567,
+   "ground": true,
+   "lowest": 0.0,
+   "lowest_bone": "toe_r",
+   "sole_l": 0.032,
+   "sole_r": 0.0
+  },
+  "stretch_p99_max": 2.42,
+  "stretch_worst": {
+   "f": 72,
+   "u": 2.4,
+   "ground": true,
+   "lowest": 0.005,
+   "lowest_bone": "toe_r",
+   "sole_l": 0.035,
+   "sole_r": 0.005,
+   "p99": 2.42,
+   "max": 10.77,
+   "max_at": [
+    [
+     -0.59,
+     0.1,
+     1.9
+    ],
+    "pouch_r"
+   ]
+  },
+  "hop_apex_over_home_m": 5.69,
+  "hop_chord_m": 13.67,
+  "air_time_grey_s": 1.13,
+  "ballistic_time_real_gravity_s": 1.59,
+  "grey_gravity_in_air_mps2": 14.7
+ },
+ "readback_m": {
+  "AN_Kangaroo_Cycle_0": 0.0,
+  "AN_Kangaroo_Cycle_1": 0.0,
+  "AN_Kangaroo_Cycle_2": 0.0
+ }
+}

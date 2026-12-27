@@ -8,7 +8,7 @@ namespace ChessFight.PawnRush
     // B6 the lamplighters' loft and the chandeliers (bh-hall session, seoungtest R838; ArtSource/PawnRush/BanquetHall/
     // bh_b6_loft_model.py and bh_b6_chandelier_model.py, the shapes after the R836 sheets BH_A02 and BH_A09, put together
     // by bh_b6_assembly.py, written by bh_hall_export.py): the loft's walnut face, its marble balustrade and gilt ladder;
-    // the gilt rods from the ceiling down to each rope's pivot; the great chandelier (its dish's top the builder's floor,
+    // the great chandelier (its dish's top the builder's floor,
     // GreatY); and on each of the ten ropes a hanging chandelier, riding the rope's "BH chandelier look" (ChandelierLook
     // turns it with the rope) - bh_chandelier_65 or _80 for the rope's length (RopeL), its gold hoop where the rope ends.
     // Colliders, floors and the ropes' swing stay the builder's.
@@ -18,7 +18,6 @@ namespace ChessFight.PawnRush
         {
             new Hang { zone = "Chandeliers", model = "bh_loft",
                        covers = new[] { "BH loft", "BH loft end", "BH loft face", "BH loft rail", "BH loft ladder" } },
-            new Hang { zone = "Chandeliers", model = "bh_chandelier_rods", covers = new[] { "BH chandelier rod", "BH chandelier swivel" } },
             new Hang { zone = "Chandeliers", model = "bh_great_chandelier",
                        covers = new[] { "BH great chandelier body", "BH great chandelier carpet", "BH great chandelier column",
                                         "BH great chandelier floor" } },

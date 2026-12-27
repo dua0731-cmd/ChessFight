@@ -5,7 +5,7 @@
 # Builds, all grey clay over the code's blockout (whose colliders stay):
 #   "RCY Entrance"  MAP frame: the start court's paving and walls, the yard's paving and side walls, both storage
 #                   sheds (posts, braces, tiled awnings, valances, the royal canopy, lanterns round the code's lamps) and
-#                   every load in them, the start court's crates. The gate wall, lintel and gate towers are the castle
+#                   the royal mews in them (R1175: coach houses, stalls, wheelwright, smithy, hay), the wheel tracks, the start court's crates. The gate wall, lintel and gate towers are the castle
 #                   kit's outer gatehouse (castle_model.py) since R678.
 # The coach, the horses, the hitch and the gate leaves are movers_model.py's.
 #
@@ -240,6 +240,7 @@ def court_and_yard(col):
     parts.append(box(col, "Yard base", (lo.x, lo.y, lo.z), (hi.x, hi.y, hi.z - .06), STONE))
     # R682: a kerb band of long slabs along each shed front frames the carriages' field (rcy_kit.kerbed_floor).
     parts += kerbed_floor(col, "Yard paving", -19.0, 19.0, lo.y, hi.y, hi.z, 19.0, size=2.0, seed=6821)
+    parts += carriage_ways(col)
     for name, face in (("Yard wall W", "+x"), ("Yard wall E", "-x")):
         lo, hi = col_box("1 Entrance/" + name)
         parts.append(ashlar(col, name, Vector((lo.x, lo.y, lo.z)), Vector((hi.x, hi.y, hi.z - .2)), face))
@@ -250,6 +251,61 @@ def court_and_yard(col):
         parts += crate(col, (9.8, cy, 0), (1.4, 1.4, 1.4))
         if i % 2 == 0:
             parts += crate(col, (9.9, cy, 1.4), (1.1, 1.1, 1.1), dark=True)
+    return parts
+
+
+# R1175 (the user 12-24: "마차뜰의 마차들이 너무 뜬금없이 돌아다니는 느낌이 나 ... 주변 환경이 마차가 돌아다니는 환경이었으면
+# 좋겠어"): the yard is the royal mews. What a bay along the walls holds (MEWS, the code's MewsBays: keep the two alike),
+# and the wheel tracks the carriages have worn into the paving: a turning ring in the middle, a way in from the gate, a way
+# out to the canal, and a spur to every coach's bay.
+MEWS = {-1: "CHWCYSCHYW", 1: "YCHSCWHCYS"}   # C coach, H horse, W wheelwright, Y hay, S smithy; south to north
+RING_Y, RING_R, GAUGE = 25.1, 11.0, 1.5
+
+
+def track(col, pts, rng, width=.34):
+    """A line of long worn slabs along `pts` (Blender x, y), 2.4 cm proud of the paving (over rcy_kit's fighting gap)."""
+    parts = []
+    for a, b in zip(pts, pts[1:]):
+        a, b = Vector((a[0], a[1], 0)), Vector((b[0], b[1], 0))
+        d = b - a
+        length = d.length
+        n = max(1, round(length / 1.1))
+        side = Vector((-d.y, d.x, 0)) / length * (width / 2)
+        for k in range(n):
+            p, q = a + d * ((k + .015) / n), a + d * ((k + .985) / n)
+            j = rng.uniform(-.02, .02)
+            bm = bmesh.new()
+            low = [bm.verts.new(v + Vector((0, 0, -.03))) for v in (p - side * (1 + j), q - side, q + side * (1 - j), p + side)]
+            top = [bm.verts.new(v.co * 1.0 + Vector((0, 0, .054))) for v in low]
+            bm.faces.new(top)
+            for i in range(4):
+                bm.faces.new((low[i], low[(i + 1) % 4], top[(i + 1) % 4], top[i]))
+            bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+            parts.append(mesh_object("Wheel track", bm, col, (SHADE,)))
+    return parts
+
+
+def carriage_ways(col):
+    rng = random.Random(1173)
+    parts = []
+    g = GAUGE / 2
+    for r in (RING_R - g, RING_R + g):
+        n = 56
+        parts += track(col, [(r * math.cos(2 * math.pi * k / n), RING_Y + r * math.sin(2 * math.pi * k / n)) for k in range(n + 1)], rng)
+    for x in (-g, g):
+        parts += track(col, [(x, 3.2), (x, RING_Y - RING_R - g - .25)], rng)
+        parts += track(col, [(x, RING_Y + RING_R + g + .25), (x, 47.2)], rng)
+    for side, bays in MEWS.items():
+        for i, kind in enumerate(bays):
+            if kind != "C":
+                continue
+            y = SHED_Z0 + (i + .5) * SHED_BAY
+            for dy in (-g, g):
+                off = y + dy - RING_Y
+                # To the ring, or straight in to the middle way past its ends.
+                reach = RING_R + g + .25
+                x1 = math.sqrt(reach * reach - off * off) if abs(off) < reach else g + .25
+                parts += track(col, [(side * 18.05, y + dy), (side * x1, y + dy)], rng)
     return parts
 
 
@@ -418,6 +474,167 @@ def load(col, side, front, z, bay, kind, seed):
     return parts
 
 
+def cart_wheel(col, centre, r, lean=0.0, turn=0.0):
+    """A spare carriage wheel, standing across x at `centre` (its hub), leaning `lean` degrees back along x."""
+    parts = [arc_ring(col, "Spare wheel", 0, 0, r - .09, r, -.05, .05, WALNUT, seg=32, bevel=.012),
+             arc_ring(col, "Spare tyre", 0, 0, r - .004, r + .018, -.055, .055, IRON, seg=32, bevel=0),
+             cylinder(col, "Spare hub", (0, 0, 0), (0, 0, 1), .1, .24, OAK, segments=14, bevel=.012)]
+    for k in range(10):
+        a = 2 * math.pi * k / 10
+        parts.append(beam(col, "Spare spoke", (.08 * math.cos(a), .08 * math.sin(a), 0), ((r - .06) * math.cos(a), (r - .06) * math.sin(a), 0),
+                          w=.055, h=.05, mat=OAK, segments=1))
+    ob = join(col, "Spare wheel", parts)
+    ob.rotation_euler = (0, math.radians(90 + lean), math.radians(turn))
+    ob.location = Vector(centre)
+    return [ob]
+
+
+def coach_house(col, side, back, y):
+    """The doorway a coach backs out of, on the yard's wall: a cream stone arch round a dark opening, its two oak doors
+    folded back either side. Pictures in the shed's solid block; the parked coach is the code's."""
+    parts = []
+    w, spring, x = 1.55, 1.9, back - side * .02
+    outline = [(y - w, 0), (y + w, 0)] + [(y + w * math.cos(math.pi * k / 12), spring + 1.15 * math.sin(math.pi * k / 12)) for k in range(13)]
+    a, b = sorted((x, back - side * .06))
+    parts.append(prism(col, "Coach house dark", outline, a, b, "RCY | hoof", axis="x"))
+    for k in range(13):
+        t0, t1 = math.pi * k / 13 + .012, math.pi * (k + 1) / 13 - .012
+        ring = [(y + (w + d) * math.cos(t), spring + (1.15 + d) * math.sin(t)) for t, d in ((t0, .02), (t1, .02), (t1, .34), (t0, .34))]
+        a, b = sorted((back, back - side * (.2 if k == 6 else .15)))
+        parts.append(prism(col, "Coach house voussoir", ring, a, b, STONE, bevel=.015, axis="x"))
+    for e in (-1, 1):
+        z = 0.0
+        while z < spring - .05:
+            h = min(.48, spring - z)
+            d = .34 if int(z / .48) % 2 == 0 else .26
+            lo, hi = sorted((y + e * (w + .02), y + e * (w + d)))
+            a, b = sorted((back, back - side * .15))
+            parts.append(box(col, "Coach house jamb", (a, lo, z + .01), (b, hi, z + h - .01), STONE, bevel=.02))
+            z += .48
+        # The door leaf folded back against the bay's side.
+        yy = y + e * (w + .42)
+        a, b = sorted((back - side * .16, back - side * 1.5))
+        parts.append(box(col, "Coach house door", (a, yy - .04, .06), (b, yy + .04, 2.5), OAK, bevel=.012))
+        for zz in (.5, 2.0):
+            parts.append(box(col, "Door strap", (a + .06, yy - .07, zz), (b - .06, yy + .07, zz + .09), IRON, bevel=.006))
+    return parts
+
+
+def straw_floor(col, x0, x1, y0, y1, seed):
+    r = random.Random(seed)
+    parts = [box(col, "Straw bed", (x0, y0, .03), (x1, y1, .075), STRAW, bevel=.02)]
+    for _ in range(7):
+        x, y = r.uniform(x0 + .3, x1 - .3), r.uniform(y0 + .3, y1 - .3)
+        parts.append(lumpy(col, "Straw", (x, y, .03), (r.uniform(.25, .45), r.uniform(.25, .5), .09), STRAW, r.randint(0, 999)))
+    return parts
+
+
+def half_wall(col, x0, x1, y, high):
+    """Upright oak boards between two bays under a walnut rail."""
+    parts = []
+    n = max(1, round((x1 - x0) / .26))
+    w = (x1 - x0) / n
+    for k in range(n):
+        parts.append(box(col, "Stall board", (x0 + k * w + .008, y - .03, .03), (x0 + (k + 1) * w - .008, y + .03, high - .05), OAK, bevel=.008, segments=1))
+    parts.append(box(col, "Stall rail", (x0, y - .07, high - .06), (x1, y + .07, high + .05), WALNUT, bevel=.02))
+    return parts
+
+
+def mews_bay(col, side, front, back, y, bay, kind, seed):
+    """One bay of the royal mews (the code's MewsBay): x across the shed from `front` to `back`, y along it."""
+    parts = []
+    X = lambda d: front + side * d      # d metres in from the shed's front
+    half = bay * .5
+
+    def b(name, d0, y0, z0, d1, y1, z1, mat, bevel=.015):
+        lo, hi = sorted((X(d0), X(d1)))
+        parts.append(box(col, name, (lo, y + y0, z0), (hi, y + y1, z1), mat, bevel=bevel, segments=1))
+
+    if kind == "C":
+        parts.extend(coach_house(col, side, back, y))
+        # Oak chocks before the front wheels, where the coach stands (the code's, .9 of its size).
+        for e in (-1, 1):
+            b("Wheel chock", .34, e * .97 - .14, .03, .5, e * .97 + .14, .19, WALNUT, .03)
+    elif kind == "H":
+        lo, hi = sorted((X(.3), X(2.95)))
+        parts.extend(straw_floor(col, lo, hi, y - half + .15, y + half - .15, seed))
+        # The half door the horse looks over: two leaves of boards in a frame, a brass-ended bolt.
+        for k in range(12):
+            w = (bay - .7) / 12
+            b("Half door board", .1, -half + .35 + k * w + .006, .1, .16, -half + .35 + (k + 1) * w - .006, 1.0, OAK, .006)
+        for z in (.18, .9):
+            b("Half door rail", .06, -half + .3, z, .2, half - .3, z + .11, WALNUT, .02)
+        b("Half door post", .04, -.06, .05, .22, .06, 1.06, WALNUT, .02)
+        b("Half door bolt", .02, -.22, .93, .06, .22, .97, IRON, .006)
+        # A hay rack on the wall, a bucket on a hook by the door.
+        for k in range(9):
+            yy = -1.0 + k * .25
+            p, q = Vector((X(2.62), y + yy, 1.95)), Vector((X(2.93), y + yy, 1.35))
+            parts.append(beam(col, "Hay rack", p, q, w=.035, h=.035, mat=IRON, segments=1))
+        b("Hay rack rail", 2.58, -1.1, 1.92, 2.66, 1.1, 1.99, WALNUT)
+        parts.append(lumpy(col, "Rack hay", (X(2.8), y, 1.5), (.2, 1.0, .3), STRAW, seed))
+        parts.append(lathe(col, "Bucket", [(0, .0), (.13, 0), (.17, .3), (.15, .3), (.12, .05), (0, .05)], (X(.42), y + half - .5, .03), seg=14, mat=OAK, smooth=True, sharp=True))
+        parts.append(arc_ring(col, "Bucket hoop", X(.42), y + half - .5, .15, .172, .2, .24, IRON, seg=14, bevel=0))
+    elif kind == "W":
+        # The wheelwright: wheels leaning on the wall and on a rack at the front, one on the bench being spoked.
+        for k, (d, dy, r) in enumerate(((2.72, -1.45, .62), (2.66, -.15, .62), (2.74, 1.2, .5))):
+            parts.extend(cart_wheel(col, (X(d), y + dy, r + .07), r, lean=side * 9))
+        for dy in (-1.35, -1.15, -.95):
+            parts.extend(cart_wheel(col, (X(.62), y + dy, .62), .55, turn=90))
+        for dy in (-1.62, -.68):
+            b("Wheel rack", .3, dy - .05, .03, 1.05, dy + .05, .16, WALNUT, .02)
+        b("Bench top", .55, .1, .78, 1.45, 1.85, .87, OAK, .02)
+        for d in (.65, 1.35):
+            for dy in (.25, 1.7):
+                b("Bench leg", d - .06, dy - .06, .03, d + .06, dy + .06, .78, WALNUT, .015)
+        parts.append(arc_ring(col, "Wheel on the bench", X(1.0), y + 1.0, .36, .45, .88, .97, WALNUT, seg=28, bevel=.012))
+        parts.append(cylinder(col, "Hub on the bench", (X(1.0), y + 1.0, .95), (0, 0, 1), .09, .2, OAK, segments=12, bevel=.012))
+        for k in range(6):
+            a = 2 * math.pi * k / 10
+            parts.append(beam(col, "New spoke", (X(1.0) + .07 * math.cos(a), y + 1.0 + .07 * math.sin(a), .93),
+                              (X(1.0) + .38 * math.cos(a), y + 1.0 + .38 * math.sin(a), .93), w=.05, h=.04, mat=TIMBER, segments=1))
+        for k in range(5):
+            b("Felloe blank", 1.75 + k * .09, .5 - k * .05, .03 + k * .1, 2.35 - k * .04, 1.9, .12 + k * .1, TIMBER, .015)
+    elif kind == "S":
+        # The farrier's forge: a stone hearth with a hood up the wall, the anvil on its stump, shoes on a rail, a tub.
+        b("Hearth", 1.75, -1.7, .03, 2.95, .1, .8, STONE, .04)
+        b("Hearth edge", 1.7, -1.75, .8, 2.98, .15, .9, SHADE, .02)
+        lo, hi = X(1.95), X(2.9)
+        parts.append(lumpy(col, "Forge coal", (X(2.35), y - .8, .84), (.38, .55, .14), "RCY | hoof", seed))
+        parts.append(prism(col, "Forge hood", [(X(1.72), 1.75), (X(2.98), 1.75), (X(2.98), 3.35), (X(2.45), 3.35), (X(1.72), 1.95)], y - 1.7, y + .1, SHADE, bevel=.02))
+        parts.append(cylinder(col, "Anvil stump", (X(1.0), y + .55, .3), (0, 0, 1), .27, .54, TIMBER, segments=14, bevel=.02))
+        b("Anvil foot", .86, .4, .57, 1.14, .7, .65, IRON, .015)
+        b("Anvil waist", .92, .46, .65, 1.08, .64, .77, IRON, .02)
+        b("Anvil", .88, .27, .77, 1.12, .83, .91, IRON, .02)
+        parts.append(lathe(col, "Anvil horn", [(0, 0), (.1, 0), (.075, .14), (.035, .26), (0, .3)], (X(1.0), y + .83, .85), axis="y", seg=10, mat=IRON, smooth=True))
+        b("Shoe rail", 2.9, .55, 1.5, 2.97, 1.9, 1.62, WALNUT)
+        for k in range(5):
+            cy, cz, pts = y + .7 + k * .27, 1.42, []
+            for t in range(9):
+                a = math.radians(-60 + 300 * t / 8)
+                pts.append((cy + .085 * math.sin(a), cz + .1 * math.cos(a)))
+            for p, q in zip(pts, pts[1:]):
+                parts.append(beam(col, "Horseshoe", (X(2.86), p[0], p[1]), (X(2.86), q[0], q[1]), w=.03, h=.022, mat=IRON, segments=1))
+        parts.append(lathe(col, "Quench tub", [(0, 0), (.3, 0), (.34, .5), (.3, .5), (.29, .42), (0, .42)], (X(.75), y + 1.6, .03), seg=16, mat=OAK, smooth=True, sharp=True))
+        for z in (.12, .38):
+            parts.append(arc_ring(col, "Tub hoop", X(.75), y + 1.6, .3, .345, z, z + .05, IRON, seg=16, bevel=0))
+        b("Shoe box", .5, -1.5, .03, 1.1, -.7, .38, WALNUT, .02)
+    else:
+        # Hay stacked at the back, a stone trough at the front, a sack or two of oats.
+        for i, (dy, z) in enumerate(((-1.35, .03), (0, .03), (1.35, .03), (-.7, .83), (.7, .83), (0, 1.63))):
+            lo, hi = sorted((X(1.55), X(2.9)))
+            if z > 1.6 and seed % 2:
+                continue
+            parts.extend(hay_bale(col, (lo, y + dy - .64, z), (hi, y + dy + .64, z + .78), seed * 7 + i))
+        b("Trough", .35, -1.75, .03, .95, .35, .55, STONE, .04)
+        b("Trough water", .43, -1.67, .5, .87, .27, .575, "RCY | hoof", 0)
+        for z0, z1, d0, d1 in ((.55, .62, .35, .43), (.55, .62, .87, .95)):
+            b("Trough lip", d0, -1.75, z0, d1, .35, z1, STONE, .02)
+        for k, dy in enumerate((.95, 1.6)):
+            parts.extend(sack(col, (X(.75), y + dy, .42), (.8, .75, .6), seed * 3 + k))
+    return parts
+
+
 def shed(col, side):
     """One side's storage shed (the code's Granaries)."""
     parts = []
@@ -486,7 +703,10 @@ def shed(col, side):
     parts += valance(col, front - side * .47, mid - bay * .55, mid + bay * .55, 3.6, .5, width=.75)
     # R686 (승규 11-17 "왕관 지워"): no crown on the canopy.
     for i in range(bays):
-        parts += load(col, side, front, SHED_Z0 + (i + .5) * bay, bay, (i * 7 + (0 if side < 0 else 3)) % 5, i + (0 if side < 0 else 20))
+        parts += mews_bay(col, side, front, back, SHED_Z0 + (i + .5) * bay, bay, MEWS[side][i], i + (0 if side < 0 else 20))
+        if i > 0:
+            lo, hi = sorted((front + side * .32, back - side * .02))
+            parts += half_wall(col, lo, hi, SHED_Z0 + i * bay, 1.5)
     return parts
 
 

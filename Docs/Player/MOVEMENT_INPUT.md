@@ -27,7 +27,7 @@ IMoveInputSource.Read() → MoveIntent { Move(Vector2), Jump(누른 순간), Sho
 | Grab(잡기) | 마우스 오른쪽 누르고 있기 | LB |
 | Emote(감정표현, R967 · R1135) | Ctrl+1 ~ Ctrl+5(숫자 줄 · 숫자판), **상점에서 그 기물의 칸에 놓은 것이 나온다**(빈칸이면 아무것도 안 나옴) — `EmoteKeys` → `MoveIntent.Emote` → `CharacterCommand.Emote` → `PawnInput.emote`. 채팅 · 메뉴 · 마우스를 쓰는 창이 떠 있으면 안 읽음. Ctrl을 누른 동안 숫자 키를 쓰는 다른 것은 반응하지 않는다. Unity 에디터 Play 중에는 `PlayModeEmoteKeys`가 창 메뉴의 Ctrl+숫자보다 먼저 받아 넘김 ([EMOTES §5.1](../Project/EMOTES.md)) | 없음 |
 | 스프레이 · 연습장 탈것(R1135) | G(장착한 스프레이를 발밑에), B(연습장에서 고른 탈것 타기 · 내리기). 설정 → 조작에서 바꾼다(`GameKey.Spray` · `YardRide`) | 없음 |
-| 눈 뭉치기(R1159) | Q 누르고 있기: 연습장의 눈 위에서 눈덩이를 뭉치고, 뭉친 뒤 한 번 더 누르고 있으면 돌을 숨긴다. 던지기는 밀치기 키(`GameKey.Snow`, 설정 → 조작에서 바꾼다. 연습장에서만 읽음 → `YardSeat.Snow`) | 없음 |
+| 눈(R1159 ②) | 잡기 키(우클릭)를 연습장의 눈 위에서: 한 번 누르면 눈덩이를 뭉치고, 떼지 않으면 큰 덩어리를 만들어 굴리고, 뭉친 뒤 다시 누르고 있으면 돌을 숨긴다. 던지기는 밀치기 키를 누르고 있다가(조준) 떼기. 누르는 순간에 잡기인지 눈인지 정한다(`YardSnow.TakesRight` → `YardSeat.Snow`). 12-24의 Q 키(`GameKey.Snow`)는 없앰 | 없음 |
 | 기타 | Esc(경기 나가기), R(체크포인트로), Backspace(처음부터), F8(지연 시뮬, 개발), 아무 키(인트로) | — |
 
 기타 키는 `LegacyKeys.Down/AnyDown`으로 읽는다(레거시가 꺼져 있어도 예외를 삼킨다).

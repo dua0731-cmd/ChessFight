@@ -1,0 +1,674 @@
+{
+ "AN_Orangutan_Idle": {
+  "lowest_under_floor_m": 0.02,
+  "lowest_at": {
+   "f": 0,
+   "u": 0.0,
+   "lowest": 0.02,
+   "lowest_bone": "calf_l",
+   "lifts": {
+    "l": 0.027,
+    "r": 0.42
+   },
+   "off_l": 0.022,
+   "off_r": 0.003,
+   "p99": 1.0,
+   "max": 1.0,
+   "max_at": [
+    [
+     -4.5,
+     -0.91,
+     0.16
+    ],
+    "index_02_r"
+   ]
+  },
+  "stretch_p99_max": 1.0,
+  "stretch_worst": {
+   "f": 0,
+   "u": 0.0,
+   "lowest": 0.02,
+   "lowest_bone": "calf_l",
+   "lifts": {
+    "l": 0.027,
+    "r": 0.42
+   },
+   "off_l": 0.022,
+   "off_r": 0.003,
+   "p99": 1.0,
+   "max": 1.0,
+   "max_at": [
+    [
+     -4.5,
+     -0.91,
+     0.16
+    ],
+    "index_02_r"
+   ]
+  },
+  "palm_off_target_max_m_l": 0.023,
+  "palm_off_target_max_m_r": 0.003,
+  "trunk": [
+   42.0,
+   -5.0,
+   -5.0
+  ],
+  "arms_short_m": 0.0
+ },
+ "AN_Orangutan_Trip_R_Up": {
+  "lowest_under_floor_m": 0.02,
+  "lowest_at": {
+   "f": 0,
+   "u": 0.0,
+   "lowest": 0.02,
+   "lowest_bone": "calf_l",
+   "lifts": {
+    "r": 0.42,
+    "l": 0.027
+   },
+   "off_r": 0.003,
+   "off_l": 0.022,
+   "p99": 1.0,
+   "max": 1.0,
+   "max_at": [
+    [
+     -4.5,
+     -0.91,
+     0.16
+    ],
+    "index_02_r"
+   ]
+  },
+  "stretch_p99_max": 1.0,
+  "stretch_worst": {
+   "f": 0,
+   "u": 0.0,
+   "lowest": 0.02,
+   "lowest_bone": "calf_l",
+   "lifts": {
+    "r": 0.42,
+    "l": 0.027
+   },
+   "off_r": 0.003,
+   "off_l": 0.022,
+   "p99": 1.0,
+   "max": 1.0,
+   "max_at": [
+    [
+     -4.5,
+     -0.91,
+     0.16
+    ],
+    "index_02_r"
+   ]
+  },
+  "palm_off_target_max_m_l": 0.022,
+  "palm_off_target_max_m_r": 0.009,
+  "trunk_bend_deg": [
+   18.0,
+   42.0
+  ],
+  "trunk_turn_deg": [
+   -19.7,
+   -2.7
+  ],
+  "trunk_lean_deg": [
+   -5.0,
+   10.0
+  ],
+  "arms_short_m": 0.0
+ },
+ "AN_Orangutan_Trip_L_Up": {
+  "lowest_under_floor_m": 0.014,
+  "lowest_at": {
+   "f": 18,
+   "u": 0.6,
+   "lowest": 0.014,
+   "lowest_bone": "hand_l",
+   "lifts": {
+    "l": 0.0,
+    "r": 0.427
+   },
+   "off_l": 0.02,
+   "off_r": 0.003,
+   "p99": 1.0,
+   "max": 1.0,
+   "max_at": [
+    [
+     -4.5,
+     -0.91,
+     0.16
+    ],
+    "index_02_r"
+   ]
+  },
+  "stretch_p99_max": 1.0,
+  "stretch_worst": {
+   "f": 0,
+   "u": 0.0,
+   "lowest": 0.02,
+   "lowest_bone": "calf_l",
+   "lifts": {
+    "l": 0.027,
+    "r": 0.42
+   },
+   "off_l": 0.022,
+   "off_r": 0.003,
+   "p99": 1.0,
+   "max": 1.0,
+   "max_at": [
+    [
+     -4.5,
+     -0.91,
+     0.16
+    ],
+    "index_02_r"
+   ]
+  },
+  "palm_off_target_max_m_l": 0.355,
+  "palm_off_target_max_m_r": 0.011,
+  "trunk_bend_deg": [
+   15.0,
+   45.0
+  ],
+  "trunk_turn_deg": [
+   -15.0,
+   15.0
+  ],
+  "trunk_lean_deg": [
+   -30.0,
+   -1.0
+  ],
+  "arms_short_m": 0.495
+ },
+ "AN_Orangutan_Trip_R_Down": {
+  "lowest_under_floor_m": 0.02,
+  "lowest_at": {
+   "f": 0,
+   "u": 0.0,
+   "lowest": 0.02,
+   "lowest_bone": "calf_l",
+   "lifts": {
+    "r": 0.42,
+    "l": 0.027
+   },
+   "off_r": 0.003,
+   "off_l": 0.022,
+   "p99": 1.0,
+   "max": 1.0,
+   "max_at": [
+    [
+     -4.5,
+     -0.91,
+     0.16
+    ],
+    "index_02_r"
+   ]
+  },
+  "stretch_p99_max": 1.0,
+  "stretch_worst": {
+   "f": 0,
+   "u": 0.0,
+   "lowest": 0.02,
+   "lowest_bone": "calf_l",
+   "lifts": {
+    "r": 0.42,
+    "l": 0.027
+   },
+   "off_r": 0.003,
+   "off_l": 0.022,
+   "p99": 1.0,
+   "max": 1.0,
+   "max_at": [
+    [
+     -4.5,
+     -0.91,
+     0.16
+    ],
+    "index_02_r"
+   ]
+  },
+  "palm_off_target_max_m_l": 0.022,
+  "palm_off_target_max_m_r": 1.59,
+  "trunk_bend_deg": [
+   21.2,
+   45.0
+  ],
+  "trunk_turn_deg": [
+   -15.0,
+   15.0
+  ],
+  "trunk_lean_deg": [
+   -5.0,
+   30.0
+  ],
+  "arms_short_m": 1.635
+ },
+ "AN_Orangutan_Trip_L_Down": {
+  "lowest_under_floor_m": 0.007,
+  "lowest_at": {
+   "f": 18,
+   "u": 0.6,
+   "lowest": 0.007,
+   "lowest_bone": "hand_l",
+   "lifts": {
+    "l": 0.0,
+    "r": 0.427
+   },
+   "off_l": 0.02,
+   "off_r": 0.003,
+   "p99": 1.0,
+   "max": 1.0,
+   "max_at": [
+    [
+     -4.5,
+     -0.91,
+     0.16
+    ],
+    "index_02_r"
+   ]
+  },
+  "stretch_p99_max": 1.0,
+  "stretch_worst": {
+   "f": 0,
+   "u": 0.0,
+   "lowest": 0.02,
+   "lowest_bone": "calf_l",
+   "lifts": {
+    "l": 0.027,
+    "r": 0.42
+   },
+   "off_l": 0.022,
+   "off_r": 0.003,
+   "p99": 1.0,
+   "max": 1.0,
+   "max_at": [
+    [
+     -4.5,
+     -0.91,
+     0.16
+    ],
+    "index_02_r"
+   ]
+  },
+  "palm_off_target_max_m_l": 0.025,
+  "palm_off_target_max_m_r": 0.01,
+  "trunk_bend_deg": [
+   21.0,
+   45.0
+  ],
+  "trunk_turn_deg": [
+   -5.0,
+   15.0
+  ],
+  "trunk_lean_deg": [
+   -5.7,
+   25.0
+  ],
+  "arms_short_m": 0.595
+ },
+ "AN_Orangutan_Scratch_R": {
+  "lowest_under_floor_m": 0.02,
+  "lowest_at": {
+   "f": 0,
+   "u": 0.0,
+   "lowest": 0.02,
+   "lowest_bone": "calf_l",
+   "lifts": {
+    "l": 0.027,
+    "r": 0.047
+   },
+   "off_l": 0.011,
+   "p99": 1.0,
+   "max": 1.0,
+   "max_at": [
+    [
+     -4.5,
+     -0.91,
+     0.16
+    ],
+    "index_02_r"
+   ]
+  },
+  "stretch_p99_max": 1.0,
+  "stretch_worst": {
+   "f": 0,
+   "u": 0.0,
+   "lowest": 0.02,
+   "lowest_bone": "calf_l",
+   "lifts": {
+    "l": 0.027,
+    "r": 0.047
+   },
+   "off_l": 0.011,
+   "p99": 1.0,
+   "max": 1.0,
+   "max_at": [
+    [
+     -4.5,
+     -0.91,
+     0.16
+    ],
+    "index_02_r"
+   ]
+  },
+  "palm_off_target_max_m_l": 0.011,
+  "scratch_palm_miss_max_m": 0.109
+ },
+ "AN_Orangutan_Trip_L_Up_ScratchR": {
+  "lowest_under_floor_m": 0.014,
+  "lowest_at": {
+   "f": 18,
+   "u": 0.6,
+   "lowest": 0.014,
+   "lowest_bone": "hand_l",
+   "lifts": {
+    "l": 0.0,
+    "r": 0.09
+   },
+   "off_l": 0.02,
+   "p99": 1.0,
+   "max": 1.0,
+   "max_at": [
+    [
+     -4.5,
+     -0.91,
+     0.16
+    ],
+    "index_02_r"
+   ]
+  },
+  "stretch_p99_max": 1.0,
+  "stretch_worst": {
+   "f": 0,
+   "u": 0.0,
+   "lowest": 0.02,
+   "lowest_bone": "calf_l",
+   "lifts": {
+    "l": 0.027,
+    "r": 0.081
+   },
+   "off_l": 0.022,
+   "p99": 1.0,
+   "max": 1.0,
+   "max_at": [
+    [
+     -4.5,
+     -0.91,
+     0.16
+    ],
+    "index_02_r"
+   ]
+  },
+  "palm_off_target_max_m_l": 0.355,
+  "scratch_palm_miss_max_m": 0.186
+ },
+ "AN_Orangutan_Scratch_L": {
+  "lowest_under_floor_m": 0.02,
+  "lowest_at": {
+   "f": 0,
+   "u": 0.0,
+   "lowest": 0.02,
+   "lowest_bone": "calf_l",
+   "lifts": {
+    "r": 0.423,
+    "l": 0.279
+   },
+   "off_r": 0.003,
+   "p99": 1.0,
+   "max": 1.0,
+   "max_at": [
+    [
+     -4.5,
+     -0.91,
+     0.16
+    ],
+    "index_02_r"
+   ]
+  },
+  "stretch_p99_max": 1.0,
+  "stretch_worst": {
+   "f": 0,
+   "u": 0.0,
+   "lowest": 0.02,
+   "lowest_bone": "calf_l",
+   "lifts": {
+    "r": 0.423,
+    "l": 0.279
+   },
+   "off_r": 0.003,
+   "p99": 1.0,
+   "max": 1.0,
+   "max_at": [
+    [
+     -4.5,
+     -0.91,
+     0.16
+    ],
+    "index_02_r"
+   ]
+  },
+  "palm_off_target_max_m_r": 0.003,
+  "scratch_palm_miss_max_m": 0.331
+ },
+ "AN_Orangutan_Trip_R_Up_ScratchL": {
+  "lowest_under_floor_m": 0.02,
+  "lowest_at": {
+   "f": 0,
+   "u": 0.0,
+   "lowest": 0.02,
+   "lowest_bone": "calf_l",
+   "lifts": {
+    "r": 0.42,
+    "l": 0.293
+   },
+   "off_r": 0.003,
+   "p99": 1.0,
+   "max": 1.0,
+   "max_at": [
+    [
+     -4.5,
+     -0.91,
+     0.16
+    ],
+    "index_02_r"
+   ]
+  },
+  "stretch_p99_max": 1.0,
+  "stretch_worst": {
+   "f": 0,
+   "u": 0.0,
+   "lowest": 0.02,
+   "lowest_bone": "calf_l",
+   "lifts": {
+    "r": 0.42,
+    "l": 0.293
+   },
+   "off_r": 0.003,
+   "p99": 1.0,
+   "max": 1.0,
+   "max_at": [
+    [
+     -4.5,
+     -0.91,
+     0.16
+    ],
+    "index_02_r"
+   ]
+  },
+  "palm_off_target_max_m_r": 0.009,
+  "scratch_palm_miss_max_m": 0.305
+ },
+ "device_vs_clip": {
+  "frame": "right (+ = its right, toward the step up), ahead (toward the cage's middle), up; from its middle (OrangR 50.6) on its step",
+  "clip": {
+   "palm_hand0_R": [
+    1.45,
+    2.5,
+    0.0
+   ],
+   "palm_hand1_L": [
+    -1.45,
+    2.5,
+    0.0
+   ],
+   "drop_up_R": [
+    3.2,
+    1.8,
+    1.1
+   ],
+   "drop_down_R": [
+    -2.65,
+    2.1,
+    -1.1
+   ],
+   "drop_up_L": [
+    2.75,
+    2.1,
+    1.1
+   ],
+   "drop_down_L": [
+    -3.1,
+    1.8,
+    -1.1
+   ]
+  },
+  "device": [
+   {
+    "orangutan": 0,
+    "palm_hand0_R": [
+     1.24,
+     11.12,
+     0.0
+    ],
+    "palm_hand1_L": [
+     1.43,
+     5.12,
+     0.0
+    ],
+    "drop_up": [
+     4.57,
+     8.85,
+     1.1
+    ],
+    "drop_down": [
+     -2.2,
+     8.66,
+     0.0
+    ],
+    "clip_minus_device_m": {
+     "palm_hand0_R": 8.62,
+     "palm_hand1_L": 3.89,
+     "drop_up_R": 7.18,
+     "drop_down_R": 6.67,
+     "drop_up_L": 6.99,
+     "drop_down_L": 7.01
+    }
+   },
+   {
+    "orangutan": 1,
+    "palm_hand0_R": [
+     0.0,
+     11.1,
+     0.0
+    ],
+    "palm_hand1_L": [
+     0.0,
+     5.1,
+     0.0
+    ],
+    "drop_up": [
+     3.3,
+     8.73,
+     1.1
+    ],
+    "drop_down": [
+     -3.26,
+     8.73,
+     -1.1
+    ],
+    "clip_minus_device_m": {
+     "palm_hand0_R": 8.72,
+     "palm_hand1_L": 2.98,
+     "drop_up_R": 6.93,
+     "drop_down_R": 6.66,
+     "drop_up_L": 6.65,
+     "drop_down_L": 6.93
+    }
+   },
+   {
+    "orangutan": 2,
+    "palm_hand0_R": [
+     0.0,
+     11.1,
+     0.0
+    ],
+    "palm_hand1_L": [
+     -0.0,
+     5.1,
+     0.0
+    ],
+    "drop_up": [
+     3.3,
+     8.73,
+     1.1
+    ],
+    "drop_down": [
+     -3.3,
+     8.73,
+     -1.1
+    ],
+    "clip_minus_device_m": {
+     "palm_hand0_R": 8.72,
+     "palm_hand1_L": 2.98,
+     "drop_up_R": 6.93,
+     "drop_down_R": 6.66,
+     "drop_up_L": 6.65,
+     "drop_down_L": 6.93
+    }
+   },
+   {
+    "orangutan": 3,
+    "palm_hand0_R": [
+     -0.0,
+     11.1,
+     0.0
+    ],
+    "palm_hand1_L": [
+     -0.0,
+     5.1,
+     0.0
+    ],
+    "drop_up": [
+     4.21,
+     8.81,
+     1.1
+    ],
+    "drop_down": [
+     -3.3,
+     8.73,
+     -1.1
+    ],
+    "clip_minus_device_m": {
+     "palm_hand0_R": 8.72,
+     "palm_hand1_L": 2.98,
+     "drop_up_R": 7.08,
+     "drop_down_R": 6.66,
+     "drop_up_L": 6.87,
+     "drop_down_L": 6.93
+    }
+   }
+  ]
+ },
+ "readback_m": {
+  "AN_Orangutan_Idle": 0.0,
+  "AN_Orangutan_Trip_R_Up": 1e-05,
+  "AN_Orangutan_Trip_L_Up": 0.0,
+  "AN_Orangutan_Trip_R_Down": 0.0,
+  "AN_Orangutan_Trip_L_Down": 0.0,
+  "AN_Orangutan_Scratch_R": 0.0,
+  "AN_Orangutan_Trip_L_Up_ScratchR": 0.0,
+  "AN_Orangutan_Scratch_L": 0.0,
+  "AN_Orangutan_Trip_R_Up_ScratchL": 1e-05
+ }
+}

@@ -1,0 +1,117 @@
+R1121 1 tigers: the lane before and after the user's look (12-22; flow model, guessed pawns, nobody ran it)
+
+before: a turn 11.77 s (bent lines 14.01, 16.00), stops with its middle at 27.70 m, lying reaches 26.90 m (rail 25.5, carpet 29.75, bank foot 34)
+now   : a turn 11.38 s (bent lines 12.95, 14.35), stops with its middle at 28.50 m, lying reaches 30.60 m (rail 25.5, carpet 29.75, bank foot 34)
+the way: lane 29.1 m, on to the west gate 13.6 m; pawns run 2.5, sprint 3.6 m/s, bowled over 2.8 s
+
+no tigers, 6 pawns: the lane in 11.65 s
+
+1 pawn (in over 0 s, 200 rounds)                              before             now
+  runs                                                            200                              200
+  unfinished                                                        0                                0
+  time s                                                        15.43                            15.55
+  9 in 10 within s                                              21.72                            20.48
+  first in: time s                                              15.43                            15.55
+  last in: time s                                               15.43                            15.55
+  hit %                                                         64.50                            45.50
+  hit twice %                                                   34.50                            21.00
+  hits a run                                                     1.62                             0.76
+  first in: hit %                                               64.50                            45.50
+  last in: hit %                                                64.50                            45.50
+  lost s (all)                                                   4.00                             2.10
+  lost s (those hit)                                             6.20                             4.61
+  stood waiting s                                                0.38                             0.59
+  first in: lost + waited s                                      4.38                             2.69
+  last in: lost + waited s                                       4.38                             2.69
+  spread in s                                                    0.00                             0.00
+  spread out s                                                   0.00                             0.00
+  rounds the spread shrank %                                     0.00                             0.00
+  first in is first out %                                      100.00                           100.00
+  hits by stage %                      down 10 catch 16 turn 51 up 22    down 18 catch 1 turn 22 up 59
+
+6 pawns (in over 4 s, 200 rounds)                              before             now
+  runs                                                           1200                             1200
+  unfinished                                                        0                                0
+  time s                                                        16.84                            16.73
+  9 in 10 within s                                              23.20                            21.64
+  first in: time s                                              16.80                            16.36
+  last in: time s                                               17.09                            16.65
+  hit %                                                         75.17                            52.42
+  hit twice %                                                   44.58                            24.08
+  hits a run                                                     2.15                             0.88
+  first in: hit %                                               75.50                            49.50
+  last in: hit %                                                75.00                            53.00
+  lost s (all)                                                   5.33                             2.43
+  lost s (those hit)                                             7.09                             4.64
+  stood waiting s                                                0.54                             0.80
+  first in: lost + waited s                                      6.07                             3.25
+  last in: lost + waited s                                       5.99                             3.02
+  spread in s                                                    2.77                             2.77
+  spread out s                                                   9.63                             8.32
+  rounds the spread shrank %                                     3.00                             2.50
+  first in is first out %                                       35.00                            41.00
+  hits by stage %                      down 12 catch 16 turn 55 up 17    down 12 catch 1 turn 18 up 69
+  budget row 1, before: 43 m, move 17.0, wait and going round -0.1, lost 5.3, read 0.5: 22.7 s
+  budget row 1, now: 43 m, move 17.0, wait and going round 2.6, lost 2.4, read 0.5: 22.6 s
+
+12 pawns (in over 6 s, 60 rounds)                              before             now
+  runs                                                            720                              720
+  unfinished                                                        0                                0
+  time s                                                        17.38                            17.64
+  9 in 10 within s                                              22.88                            23.36
+  first in: time s                                              16.00                            16.30
+  last in: time s                                               17.11                            17.92
+  hit %                                                         77.92                            57.22
+  hit twice %                                                   52.50                            27.08
+  hits a run                                                     2.29                             1.02
+  first in: hit %                                               70.00                            45.00
+  last in: hit %                                                81.67                            63.33
+  lost s (all)                                                   5.62                             2.81
+  lost s (those hit)                                             7.21                             4.92
+  stood waiting s                                                0.58                             0.80
+  first in: lost + waited s                                      4.60                             3.00
+  last in: lost + waited s                                       5.82                             3.81
+  spread in s                                                    5.15                             5.15
+  spread out s                                                  12.85                            13.03
+  rounds the spread shrank %                                     0.00                             3.33
+  first in is first out %                                       36.67                            50.00
+  hits by stage %                      down 11 catch 16 turn 54 up 19    down 14 catch 2 turn 20 up 64
+  budget row 1, before: 43 m, move 17.0, wait and going round 0.1, lost 5.6, read 0.5: 23.3 s
+  budget row 1, now: 43 m, move 17.0, wait and going round 3.2, lost 2.8, read 0.5: 23.5 s
+
+the way the tigers leave, before (600 s of the clock; solid boxes, rail to bank foot 8.5 m)
+  narrowest way past one slowing to bite m       4.20
+  past one eating m                              6.80
+  past one turning round / getting up m          4.19
+  as one runs down through m                     2.19
+  as one runs up through m                       2.16
+  a tiger is at the rail, s a turn               2.29
+  a line under 2.0 m, % of the time              0.00
+  under 2.5 m %                                  1.58
+  under 3.5 m %                                  6.28
+  longest a line stays under 3.0 m s             0.28
+  longest under 3.5 m s                          0.44
+  two neighbours at the rail at once, %          4.92
+  longest so s                                   2.32
+  nearest two such neighbours come m             0.01
+  nearer than 0.5 m, % of the time               3.94
+  how many are there at once (0 .. 6), %         [19.9, 55.2, 21.6, 3.3, 0.1, 0.0, 0.0]
+
+the way the tigers leave, now (600 s of the clock; solid boxes, rail to bank foot 8.5 m)
+  narrowest way past one slowing to bite m       2.49
+  past one eating m                              3.39
+  past one turning round / getting up m          3.29
+  as one runs down through m                     2.13
+  as one runs up through m                       2.10
+  a tiger is at the rail, s a turn               3.03
+  a line under 2.0 m, % of the time              0.00
+  under 2.5 m %                                  2.08
+  under 3.5 m %                                  29.27
+  longest a line stays under 3.0 m s             0.36
+  longest under 3.5 m s                          3.08
+  two neighbours at the rail at once, %          8.93
+  longest so s                                   2.84
+  nearest two such neighbours come m             0.19
+  nearer than 0.5 m, % of the time               0.04
+  how many are there at once (0 .. 6), %         [7.3, 44.9, 37.2, 9.7, 0.8, 0.0, 0.0]
+

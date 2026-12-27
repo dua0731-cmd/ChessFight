@@ -468,6 +468,9 @@ namespace ChessFight.PawnRush
     {
         const string ShaderPath = "PawnRushMiniGames/Fx/PR_MirrorGlass";
         static Shader shader;
+        /// <summary>The mirror's picture in pixels, for a picture tool whose screen is not the size it draws at (R1178);
+        /// zero: half the screen.</summary>
+        public static Vector2Int Size;
 
         Renderer surface;
         Material glass;
@@ -476,7 +479,7 @@ namespace ChessFight.PawnRush
         Vector3 localNormal = Vector3.back;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() { shader = null; }
+        static void ResetStatics() { shader = null; Size = Vector2Int.zero; }
 
         void Start()
         {
@@ -509,7 +512,7 @@ namespace ChessFight.PawnRush
             bool on = surface.isVisible && (view.transform.position - centre).sqrMagnitude < 60f * 60f;
             mirror.enabled = on;
             if (!on) return;
-            int w = Mathf.Max(64, Screen.width / 2), h = Mathf.Max(64, Screen.height / 2);
+            int w = Size.x > 0 ? Size.x : Mathf.Max(64, Screen.width / 2), h = Size.y > 0 ? Size.y : Mathf.Max(64, Screen.height / 2);
             if (picture == null || picture.width != w || picture.height != h)
             {
                 if (picture != null) { mirror.targetTexture = null; picture.Release(); Destroy(picture); }

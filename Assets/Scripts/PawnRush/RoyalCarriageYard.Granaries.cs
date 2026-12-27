@@ -4,17 +4,28 @@ using Solid = ChessFight.PawnRush.YardKit.Solid;
 namespace ChessFight.PawnRush
 {
     // The yard's storage sheds (R659, the user's zone 1: "양쪽 성벽쪽에는 짐을 임시적으로 놓아두는 곳간 같은 것들이 있는 게
-    // 컨셉"): along both side walls, ShedDepth deep, blue awnings on wooden posts over goods put down for a while - crate
+    // 컨셉"): along both side walls, ShedDepth deep, blue awnings on wooden posts over goods put down for a while (until R1175) - crate
     // stacks, sacks, barrels, hay, loads under royal cloth - stacked right up to the awning's front. Behind the front
     // it is one solid block nobody climbs (2.4 m: over a jump's reach and the pawn's F step), so there is no pocket to
     // hide in: the strip in front of the sheds is the same margin the roaming bodies keep off any wall (0.8 m past their
     // reach), never a place to be pinned. The yard between the sheds is ShedFront either side of its middle.
+    //
+    // R1175 (the user 12-24: "마차뜰의 마차들이 너무 뜬금없이 돌아다니는 느낌이 나. 마차들이 돌아다니는건 좋은데, 주변 환경이 마차가
+    // 돌아다니는 환경이었으면 좋겠어"): the sheds are the royal mews now, not a store: coaches parked nose out in front of their
+    // coach-house doors, horses looking over half doors, a wheelwright's and a farrier's bay, hay and troughs (MewsBays), and
+    // the paving worn by wheels: a turning ring, a way in from the gate and out to the canal, a spur to each coach
+    // (entrance_model.py). The carriages that charge about are the ones that live here. Only pictures changed: the solid
+    // block, the fleet and its numbers are as they were.
     public sealed partial class RoyalCarriageYard
     {
         public const float ShedDepth = 3f;
         // Between the gate wall and the canal's parapet, clear of the corners where the walls meet.
         const float ShedZ0 = 2.6f, ShedZ1 = 47.6f, ShedBay = 4.5f, GoodsTop = 2.4f;
         public static float ShedFront => YardHalf - ShedDepth;
+
+        // What each bay holds from the gate to the canal, west and east (entrance_model.py MEWS: keep the two alike): C a coach,
+        // H a horse, W the wheelwright, Y hay and a trough, S the smithy.
+        static readonly string[] MewsBays = { "CHWCYSCHYW", "YCHSCWHCYS" };
 
         static Material Straw => Arena.Lit("M_YardStraw", Arena.Hex("#D9B65E"), 0f, .9f);
         static Material Sack => Arena.Lit("M_YardSack", Arena.Hex("#CDB48A"), 0f, .95f);
@@ -45,7 +56,10 @@ namespace ChessFight.PawnRush
                     if (i % 2 == 1) YardKit.Box(s, "Shed lamp", new Vector3(front - side * .1f, 3.05f, z), new Vector3(.26f, .34f, .26f), YardKit.Lamp, Solid.None);
                 }
                 for (int i = 0; i < bays; i++)
-                    Load(s, side, front, ShedZ0 + (i + .5f) * bay, bay, (i * 7 + (side < 0f ? 0 : 3)) % 5);
+                {
+                    var row = MewsBays[side < 0f ? 0 : 1];
+                    MewsBay(s, side, front, ShedZ0 + (i + .5f) * bay, bay, row[i % row.Length], i);
+                }
                 // The middle bay of each side under a royal awning with a crown, as in the reference picture.
                 float mid = (ShedZ0 + ShedZ1) * .5f;
                 YardKit.Picture(s, "Royal awning", new Vector3(Mathf.Min(front - side * .45f, front + side * 1.2f), 3.55f, mid - bay * .55f),
@@ -70,6 +84,51 @@ namespace ChessFight.PawnRush
             YardKit.Box(s, "Awning trim", new Vector3(eave, low - .05f, (z0 + z1) * .5f), new Vector3(.08f, .1f, z1 - z0), YardKit.Gold, Solid.None);
             for (float z = z0 + .45f; z < z1 - .3f; z += .9f)
                 YardKit.Box(s, "Valance", new Vector3(eave, low - .22f, z), new Vector3(.05f, .34f, .7f), YardKit.Banner, Solid.None);
+        }
+
+        // One bay of the royal mews (pictures in the solid block; the still parts are modelled in RcyEntrance, the coach and the
+        // horse get the roaming ones' models, Dress and DressMovers).
+        void MewsBay(Transform s, float side, float front, float z, float bay, char kind, int seed)
+        {
+            float x = front + side * 1.5f, w = bay - .5f;
+            switch (kind)
+            {
+                case 'C':
+                    // Nose to the yard, its tail through the coach house's doorway in the wall (0.9 of a roaming one's size).
+                    var stand = new GameObject("Mews coach").transform;
+                    stand.SetParent(s, false);
+                    stand.localPosition = new Vector3(front + side * 2.05f, .03f, z);
+                    stand.localRotation = Quaternion.Euler(0f, -side * 90f, 0f);
+                    stand.localScale = Vector3.one * .9f;
+                    YardKit.Carriage(stand, seed % 2 == 0 ? YardKit.CarriageBlue : YardKit.Banner);
+                    YardKit.Box(s, "Coach house dark", new Vector3(front + side * 2.97f, 1.4f, z), new Vector3(.04f, 2.8f, 3.1f), YardKit.Glass, Solid.None);
+                    break;
+                case 'H':
+                    YardKit.Box(s, "Straw bed", new Vector3(x, .05f, z), new Vector3(2.7f, .05f, w), Straw, Solid.None);
+                    YardKit.Box(s, "Half door", new Vector3(front + side * .13f, .55f, z), new Vector3(.1f, .95f, w), YardKit.WoodDark, Solid.None);
+                    var stall = new GameObject("Mews stall").transform;
+                    stall.SetParent(s, false);
+                    stall.localPosition = new Vector3(front + side * 1.45f, .05f, z);
+                    stall.localRotation = Quaternion.Euler(0f, -side * 90f, 0f);
+                    stall.gameObject.AddComponent<MewsHorse>().Configure((YardHorse.Coat)(seed % 3), seed + (side < 0f ? 0 : 10));
+                    break;
+                case 'W':
+                    foreach (float dz in new[] { -1.45f, -.15f, 1.2f })
+                        YardKit.Cylinder(s, "Spare wheel", new Vector3(front + side * 2.7f, .69f, z + dz), Vector3.right, 1.24f, .1f, YardKit.WoodDark, Solid.None);
+                    YardKit.Box(s, "Wheel bench", new Vector3(front + side, .8f, z + 1f), new Vector3(.9f, .1f, 1.75f), YardKit.WoodLight, Solid.None);
+                    break;
+                case 'S':
+                    YardKit.Box(s, "Hearth", new Vector3(front + side * 2.35f, .42f, z - .8f), new Vector3(1.2f, .8f, 1.8f), YardKit.WallStone, Solid.None);
+                    YardKit.Box(s, "Forge hood", new Vector3(front + side * 2.4f, 2.5f, z - .8f), new Vector3(1.2f, 1.6f, 1.8f), YardKit.WallStone, Solid.None);
+                    YardKit.Box(s, "Anvil", new Vector3(front + side, .84f, z + .55f), new Vector3(.24f, .14f, .56f), YardKit.Iron, Solid.None);
+                    break;
+                default:
+                    for (int i = 0; i < 3; i++)
+                        YardKit.Box(s, "Hay bale", new Vector3(front + side * 2.2f, .45f + (i == 2 ? .9f : 0f), z + (i == 2 ? 0f : (i - .5f) * w * .48f)),
+                                    new Vector3(1.35f, .9f, w * .44f), Straw, Solid.None);
+                    YardKit.Box(s, "Trough", new Vector3(front + side * .65f, .3f, z - .7f), new Vector3(.6f, .6f, 2.1f), YardKit.WallStone, Solid.None);
+                    break;
+            }
         }
 
         // One bay's load (pictures in the solid block): `kind` 0 crates, 1 sacks, 2 barrels, 3 a load under royal cloth, 4 hay.

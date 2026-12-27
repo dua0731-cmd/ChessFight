@@ -1,5 +1,5 @@
 """Charts for the light bird's skins on the left half of the sheet, the face finer than the rest. low2.npy -> low3.npy (every part with uv at its corners)."""
-import sys,time; sys.path[:0]=['/tmp/w3']
+import sys,time; import where
 import numpy as np, xatlas, sheet2 as S, unbend as U
 from bodyset import st
 from scipy.sparse import coo_matrix

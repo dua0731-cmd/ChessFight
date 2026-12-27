@@ -1,5 +1,5 @@
 """The body's half of the sheet from the fine meshes: colour, normals (as Unity reads them, tangents by MikkTSpace), metal and smoothness. low3.npy, head3.npz, high2.npz -> /tmp/b/sheet/*.png"""
-import sys,time,os; sys.path[:0]=['/tmp/w3','/home/user/ChessFight/ArtSource/Tutorial/EagleR1151/Carved']
+import sys,time,os; import where
 import numpy as np, numba as nb, sheet2 as S, tone as TN, embreex.rtcore_scene as rtcs
 from embreex.mesh_construction import TriangleMesh
 from PIL import Image

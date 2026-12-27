@@ -59,7 +59,7 @@
 - **편집 모드**: 빌더로 지은 뒤 `SectionValidator.Run`(오류 0 — 아래 표), 있는 것의 개수, 잡혀야 하는 면과 잡히면 안 되는 면마다 광선 하나, 오르막마다 '넘어 올라서는 자리'가 맞는 바닥인지, 시계 함수가 설계의 시각에 설계의 자리인지, 길이 지나는 곳에 바닥이 있는지(벽이 만나는 틈).
 - **Play 13 ~ 14초**: 움직이는 것이 전부 kinematic이고 시계가 놓는 자리에 있는지, 오류 0.
 - **대역**: 폰 없이도 "떨어뜨린다 · 실어 간다"를 볼 수 있다 — 몸(콜라이더)이 있고 `ILaunchable` / `ICharacterDriver`와 `IHitReceiver`를 가진 작은 물체를 장치에 붙여, 떨어져야 할 때 '놓기'를 받는지, 받으면 안 되는 자리에서는 안 받는지 센다(`RookRampartPlayCheck.ShakeProbe`, `GrandBanquetHallValidation.RideProbe`).
-- **사진**: 전체(위 · 비스듬히), 비트마다 한 장(장치가 일하는 시각에), 폰의 눈높이에서 한 장(크기감), 길이 보이는지 한 장.
+- **사진**: 전체(위 · 비스듬히), 비트마다 한 장(장치가 일하는 시각에), 폰의 눈높이에서 한 장(크기감), 길이 보이는지 한 장. 그리고 **구간이 시작하는 자리마다 게임 카메라 사진**(`ChessFight > Development > Graphics > Pictures of the sections (Play)`, `GfxShots.cs` — 폰 뒤 6 m, 15° 내려다보기, 시야 60°)으로 앞으로 갈 40 m 중 보이는 길(평균 70 % 이상)과 앞이 10 m도 안 보이는 자리(15 % 이하)를 잰다(12-18 분석의 방법, `Docs/PawnRush/PAWN_RUSH_PATH_VISIBILITY_2026-12-18.md`).
 
 `SectionValidator.Run`이 보는 것:
 

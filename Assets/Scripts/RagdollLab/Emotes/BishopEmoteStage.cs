@@ -311,47 +311,57 @@ namespace ChessFight.RagdollLab
             return $"bishop drawing hidden {hidden}, emote objects left {objects}";
         }
 
-        /// <summary>The ball hands of the imported clip against the preview's, over the whole clip.</summary>
+        /// <summary>
+        /// The ball hands of the imported clip against the preview's, over the whole clip. The mittens were changed after the films were
+        /// made (R1171: smaller, a little higher, the palms where they were), so that their middles lie elsewhere on the hand than the
+        /// preview's: how far is measured on the first sample, where the bishop stands, and the preview's place on the hand is what is followed.
+        /// </summary>
         void CheckHands(BishopEmoteId id, StringBuilder report)
         {
             var player = new BishopEmotePlayer(id, white, Vector3.zero, Vector3.forward, BishopEmoteShow.DrawnHeight(pawns[0]));
-            if (!player.Valid)
+            var samples = player.Data?.HandSamples;
+            if (!player.Valid || samples.Count == 0)
             {
-                report.AppendLine($"ERROR {id}: the player is not valid");
+                report.AppendLine($"ERROR {id}: the player is not valid, or no hands were written down");
                 CaptureErrors++;
                 player.Dispose();
                 return;
             }
             var skin = player.Root.GetComponentsInChildren<SkinnedMeshRenderer>(true).First(r => r.name == "Bishop");
-            var mesh = skin.sharedMesh;
-            var vertices = mesh.vertices;
-            var weights = mesh.boneWeights;
-            var bind = mesh.bindposes;
+            var vertices = skin.sharedMesh.vertices;
+            var weights = skin.sharedMesh.boneWeights;
+            var bind = skin.sharedMesh.bindposes;
             var bones = skin.bones;
-            float worst = 0f;
+            float worst = 0f, moved = 0f;
             int worstFrame = 0;
-            foreach (var sample in player.Data.HandSamples)
+            for (int s = 0; s < 2; s++)
             {
-                player.Pose(sample.frame);
-                for (int s = 0; s < 2; s++)
+                int bone = System.Array.FindIndex(bones, b => b.name == (s == 0 ? "mixamorig:LeftHand" : "mixamorig:RightHand"));
+                Vector3 sum = Vector3.zero;
+                int n = 0;
+                for (int v = 0; v < vertices.Length; v++)
+                    if (weights[v].boneIndex0 == bone && weights[v].weight0 > 0.5f)
+                    {
+                        sum += vertices[v];
+                        n++;
+                    }
+                Matrix4x4 Hand() => bones[bone].localToWorldMatrix * bind[bone];
+                Vector3 Preview(BishopEmoteData.Hands sample) => s == 0 ? sample.left : sample.right;
+
+                player.Pose(samples[0].frame);
+                Vector3 followed = Hand().inverse.MultiplyPoint3x4(player.At(Preview(samples[0])));
+                Vector3 mitten = player.ToBlend(Hand().MultiplyPoint3x4(sum / Mathf.Max(1, n)));
+                moved = Mathf.Max(moved, Vector3.Distance(mitten, Preview(samples[0])));
+                foreach (var sample in samples)
                 {
-                    int bone = System.Array.FindIndex(bones, b => b.name == (s == 0 ? "mixamorig:LeftHand" : "mixamorig:RightHand"));
-                    Matrix4x4 m = bones[bone].localToWorldMatrix * bind[bone];
-                    Vector3 sum = Vector3.zero;
-                    int n = 0;
-                    for (int v = 0; v < vertices.Length; v++)
-                        if (weights[v].boneIndex0 == bone && weights[v].weight0 > 0.5f)
-                        {
-                            sum += m.MultiplyPoint3x4(vertices[v]);
-                            n++;
-                        }
-                    float off = Vector3.Distance(player.ToBlend(sum / Mathf.Max(1, n)), s == 0 ? sample.left : sample.right);
+                    player.Pose(sample.frame);
+                    float off = Vector3.Distance(player.ToBlend(Hand().MultiplyPoint3x4(followed)), Preview(sample));
                     if (off > worst) { worst = off; worstFrame = sample.frame; }
                 }
             }
-            bool ok = player.Data.HandSamples.Count > 0 && worst < 0.015f;
+            bool ok = worst < 0.015f && moved < 0.035f;
             if (!ok) CaptureErrors++;
-            report.AppendLine($"{(ok ? "PASS" : "FAIL")} {id} hands against the preview: worst {worst:F4} (preview units, bishop 1.45 tall) at frame {worstFrame}, {player.Data.HandSamples.Count} frames");
+            report.AppendLine($"{(ok ? "PASS" : "FAIL")} {id} hands against the preview: worst {worst:F4} (preview units, bishop 1.45 tall) at frame {worstFrame}, {samples.Count} frames; the mittens' middles {moved:F4} from the preview's");
             player.Dispose();
         }
 

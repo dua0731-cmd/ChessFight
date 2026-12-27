@@ -1,4 +1,4 @@
-import sys; sys.path[:0]=['/tmp/w3']
+import sys; import where
 import numpy as np, kin as KN, cmp as C, see_kin as SK
 from PIL import Image
 SK.V.update(ztop=((2.2,-.4,2.2),(2.2,-.33,.1),60),zund=((2.2,-.4,-2.2),(2.2,-.33,.1),60),ztop2=((2.1,.9,1.6),(1.9,-.25,.1),50))

@@ -12,7 +12,8 @@ namespace ChessFight.RagdollLab
     /// The practice yard's big keyboard (R890, user 11-28: "발로 치는 큰 건반 … 플레이어들이 재미를 느끼고 나중에 이게
     /// 유튜브 숏츠나 틱톡 이런 걸로 … 구현해", "특히 소리 부분에 있어서 신경 써"): a piano's keys lying on the yard's
     /// floor, two octaves (C3 - C5: 15 white keys, 10 black), played with the whole body.
-    ///   A pawn that steps onto a key, lands on it or slides over it sounds it - louder the harder it comes down. The
+    ///   A pawn that steps onto a key, lands on it or slides over it sounds it - louder the harder it comes down; so does a
+    /// snowball that hits one, and a big one rolled over them (R1159 ②). The
     ///   key lights up in its note's colour, sinks a little, and throws up a few sparks. Any pawn plays: the player,
     ///   the practice bots that wander on, a bot dropped from an eagle. (The player's clones play from their recording,
     ///   not from where they stand: YardClones.)
@@ -258,6 +259,18 @@ namespace ChessFight.RagdollLab
             hard = Mathf.Clamp01(hard);
             Voice(notes[key], Mathf.Lerp(0.32f, 1f, hard) * Master, Mathf.Lerp(-0.55f, 0.55f, key / (PianoSynth.Keys - 1f)),
                   Mathf.Lerp(2600f, 21000f, hard * hard), delay, PianoSynth.NoteSeconds);
+        }
+
+        /// <summary>R1159 ②: something that is no pawn came down on the keys (a snowball), or rolls onto the next one (a big ball): the
+        /// key sounds. Every screen works that out by itself, like the pawns' steps. `mine`: this PC's player threw it, and it
+        /// counts for the tune it follows. False: there is no key there.</summary>
+        public bool Struck(Vector3 at, float hard, bool mine = false)
+        {
+            int key = at.y < 0.35f && at.y > -0.3f ? KeyAt(at) : -1;
+            if (key < 0) return false;
+            Sound(key, hard, 0.0, Hue(key));
+            if (mine) Followed(key);
+            return true;
         }
 
         /// <summary>The metronome's tick, in `delay` seconds.</summary>

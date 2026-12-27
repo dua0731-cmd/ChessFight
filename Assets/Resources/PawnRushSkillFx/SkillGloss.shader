@@ -44,10 +44,11 @@ Shader "ChessFight/Skill Gloss"
             #pragma fragment frag
             #pragma target 3.0
             #include "UnityCG.cginc"
+            #include "SkillFloor.cginc"
             #include "SkillNoise.cginc"
 
             float4 _Lit, _Mid, _Shade, _Spec, _InkColor, _HotColor, _Rim, _Seed, _Color, _SideColor, _FxSun;
-            float _Metal, _Gloss, _Ink, _Flash, _Heat, _RimPower, _Dissolve, _TwoTone;
+            float _FloorLift, _Metal, _Gloss, _Ink, _Flash, _Heat, _RimPower, _Dissolve, _TwoTone;
 
             struct appdata
             {
@@ -62,12 +63,15 @@ Shader "ChessFight/Skill Gloss"
                 float3 world : TEXCOORD1;
                 float3 q : TEXCOORD2;
                 float4 screen : TEXCOORD3;
+                float4 floorAt : TEXCOORD4;   // R1211: SkillFloor.cginc
             };
 
             v2f vert (appdata v)
             {
                 v2f o;
                 o.pos = UnityObjectToClipPos(v.vertex);
+                o.floorAt = float4(mul(unity_ObjectToWorld, v.vertex).xyz, o.pos.w);
+                o.pos = SkillFloorRaise(o.pos, o.floorAt.xyz, _FloorLift * SkillFloorHeight());
                 o.normal = UnityObjectToWorldNormal(v.normal);
                 o.world = mul(unity_ObjectToWorld, v.vertex).xyz;
                 o.q = v.vertex.xyz * 2.2 + _Seed.xyz;
@@ -84,6 +88,7 @@ Shader "ChessFight/Skill Gloss"
 
             float4 frag (v2f i) : SV_Target
             {
+                if (_FloorLift > 0) SkillFloorCut(i.floorAt, i.pos.xy, true);
                 if (_Color.a < 0.999)
                 {
                     float2 px = i.screen.xy / max(i.screen.w, 1e-5) * _ScreenParams.xy;

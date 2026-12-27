@@ -425,14 +425,14 @@ namespace ChessFight.Game
                             Bind(GameKey.Unstuck, "끼었을 때 되돌아가기",
                                  "폰 러쉬에서 지형에 끼었을 때 길게 눌러 지나온 체크포인트로 돌아갑니다. (30초마다 사용 가능)"),
                             // 12-05, the tease loop (PawnRushTease): 메롱, a short picture over the head, at any time.
-                            Bind(GameKey.Tease, "메롱",
-                                 "폰 러쉬에서 달리거나 넘어진 채로도 머리 위에 짧은 놀림을 띄웁니다. 기분은 상황에 맞게 정해집니다."),
+                            // R1197: only 개선판 has it (PawnRushFunTest), and only a test build has 개선판.
+                            ShownWhen(Bind(GameKey.Tease, "메롱",
+                                 "폰 러쉬에서 달리거나 넘어진 채로도 머리 위에 짧은 놀림을 띄웁니다. 기분은 상황에 맞게 정해집니다."), () => GameModes.FunOffered),
                         } },
                         new Section { Title = "기타", Items = new Item[]
                         {
                             Bind(GameKey.Spray, "스프레이", "발밑에 장착한 스프레이를 남깁니다."),
                             Bind(GameKey.YardRide, "탈것 타고 내리기", "연습장에서 목마나 대포 카트를 타고 내립니다. 오리 튜브는 물에 닿으면 자동으로 펼쳐집니다."),
-                            Bind(GameKey.Snow, "눈 뭉치기", "연습장의 눈 위에서 길게 눌러 눈을 뭉칩니다. 뭉친 뒤 한 번 더 길게 누르면 눈 속에 돌을 숨깁니다."),   // R1159
                             Bind(GameKey.Chat, "채팅 열기", "채팅 입력창을 엽니다."),
                             Bind(GameKey.Sheet, "경기 명단 (기보지)", "경기 중 누르고 있으면 경기 명단이 열립니다. 팀 음성 채팅과 음소거를 관리할 수 있습니다."),
                             Bind(GameKey.Talk, "누르고 말하기", "누르고 있는 동안 음성이 전송됩니다."),
@@ -476,8 +476,9 @@ namespace ChessFight.Game
                                  "상대 머리 위에 이름표를 표시합니다.", drop: true),
                             Switch("myname", "내 이름표", false, "내 머리 위에 이름표를 표시합니다."),
                             // 12-05, the tease loop (GameSettings.TeaseFrom): this PC's screen and sound only.
-                            Pick("teasefrom", "다른 사람의 놀림", new[] { "모두", "우리 팀만", "끔" }, 0,
-                                 "다른 플레이어의 메롱 그림과 소리를 내 화면에 보여 줄지 고릅니다.", drop: true),
+                            // R1197: with 개선판 only.
+                            ShownWhen(Pick("teasefrom", "다른 사람의 놀림", new[] { "모두", "우리 팀만", "끔" }, 0,
+                                 "다른 플레이어의 메롱 그림과 소리를 내 화면에 보여 줄지 고릅니다.", drop: true), () => GameModes.FunOffered),
                         } },
                         new Section { Title = "일반", Items = new Item[]
                         {

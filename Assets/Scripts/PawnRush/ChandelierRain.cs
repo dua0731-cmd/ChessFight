@@ -28,6 +28,8 @@ namespace ChessFight.PawnRush
         [Tooltip("Left out: the king statue's base.")]
         [SerializeField] Vector2 keepOutMin = new Vector2(-2f, 61f);
         [SerializeField] Vector2 keepOutMax = new Vector2(2f, 65f);
+        [Tooltip("R1177: more places left out (x0, x1, z0, z1): the landing's podium and wall.")]
+        [SerializeField] Vector4[] off = new Vector4[0];
         [SerializeField] float floorY = 8f;
 
         [Header("When")]
@@ -112,6 +114,18 @@ namespace ChessFight.PawnRush
             maxGap = gapMax;
         }
 
+        // R1177: where and how often from a set of rules (ChandelierSchedule.Landing: the landing with its podium and wall).
+        public void Configure(ChandelierSchedule.Rules r)
+        {
+            areaMin = new Vector2((float)r.XMin, (float)r.ZMin);
+            areaMax = new Vector2((float)r.XMax, (float)r.ZMax);
+            keepOutMin = new Vector2((float)r.KeepOutX0, (float)r.KeepOutZ0);
+            keepOutMax = new Vector2((float)r.KeepOutX1, (float)r.KeepOutZ1);
+            minGap = (float)r.MinGap;
+            maxGap = (float)r.MaxGap;
+            off = Array.ConvertAll(r.Off, o => new Vector4((float)o[0], (float)o[1], (float)o[2], (float)o[3]));
+        }
+
         public void OnSection(PawnRushSection section)
         {
             var rules = new ChandelierSchedule.Rules
@@ -120,6 +134,7 @@ namespace ChessFight.PawnRush
                 XMin = areaMin.x, XMax = areaMax.x, ZMin = areaMin.y, ZMax = areaMax.y,
                 KeepOutX0 = keepOutMin.x, KeepOutX1 = keepOutMax.x, KeepOutZ0 = keepOutMin.y, KeepOutZ1 = keepOutMax.y,
                 MinDistance = minDistance, Busy = Busy,
+                Off = Array.ConvertAll(off ?? new Vector4[0], o => new double[] { o.x, o.y, o.z, o.w }),
             };
             schedule = new ChandelierSchedule(SeededSchedule.Hash(section.Seed, salt), section.StartClock, rules);
             lastClock = double.NaN;
@@ -497,7 +512,7 @@ namespace ChessFight.PawnRush
         // frame, deep ruby drops with a faint glow, ivory candles, a dim flame - no point lights (they fall often).
         static Material fcSilver, fcRuby, fcWax, fcFlame;
 
-        static Material FallingMaterial(string name)
+        internal static Material FallingMaterial(string name)
         {
             if (!name.StartsWith("FC_")) return null;
             if (fcSilver == null)

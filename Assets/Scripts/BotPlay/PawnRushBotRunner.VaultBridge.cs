@@ -186,7 +186,8 @@ namespace ChessFight.BotPlay
                 return false;
             }
             var face = VaultFaceIn(b.Section);
-            if (face == null) { if (b.Bridge != null) VaultBridgeEnd(b, null); return false; }
+            // (on prepared ways a bot crosses it by those: 18 s from the last coin stacks to the landing, 35 by this, 12-24)
+            if (face == null || world?.Way?.RoutesOf(b.Section) != null) { if (b.Bridge != null) VaultBridgeEnd(b, face); return false; }
             var pawn = b.Pawn;
             var frame = face.Vault.transform;
             var p = frame.InverseTransformPoint(pawn.Hips.position);

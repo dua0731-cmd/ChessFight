@@ -153,7 +153,8 @@ namespace ChessFight.PawnRush
                     if (s.Phase == R.GuardPhase.Lock) Play("RvGuardLock", muzzle, 3f, 26f);
                     if (s.Phase == R.GuardPhase.Reload) reloadDone[g] = false;
                 }
-                if (s.Phase == R.GuardPhase.Reload && s.Since != lastSince[g]) reloadDone[g] = false;
+                // (another shot; the same one is only dated better by a later word)
+                if (s.Phase == R.GuardPhase.Reload && System.Math.Abs(s.Since - lastSince[g]) >= R.GuardReloadSeconds) reloadDone[g] = false;
                 if (live && s.Phase == R.GuardPhase.Reload && !reloadDone[g] && now - s.Since >= .35)
                 {
                     reloadDone[g] = true;

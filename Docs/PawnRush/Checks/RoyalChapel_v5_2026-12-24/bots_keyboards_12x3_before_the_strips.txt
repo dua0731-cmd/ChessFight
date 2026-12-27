@@ -1,0 +1,110 @@
+Royal Chapel bot test (R1131): ragdoll pawns cross the chapel from the entry to the gate in Play Mode (2026-12-24 04:14).
+Bot proxies: not people, not online, not verification.
+3 run(s), 12 bots, seed 7, from CP3, each run at most 45 s
+checkpoints CP0 CP1 CP2 CP3 CP4 CP5 CP6 CP7 CP8
+Run 1 started (clock 2.0, seed 7: shutters 3+, score 3, votives 0, tunes 5/0/3)
+Run 1: 0 of 12 through, 
+  the font took 0 lives, its jet came up 0 time(s) and threw 0, 0 candle(s) left lit
+Run 2 started (clock 50.6, seed 8: shutters 0-, score 0, votives 7, tunes 4/7/2)
+Run 2: 0 of 12 through, 
+  the font took 0 lives, its jet came up 0 time(s) and threw 0, 0 candle(s) left lit
+Run 3 started (clock 97.7, seed 9: shutters 2-, score 0, votives 4, tunes 7/2/5)
+Run 3: 0 of 12 through, 
+  the font took 0 lives, its jet came up 0 time(s) and threw 0, 0 candle(s) left lit
+
+RESULTS: 3 run(s) x 12 bots, seed 9, from CP3
+  all        through 0/36, falls 0.2, hits 0.4, downs 0.0, stuck 0, flung 36
+  Run        through 0/12, falls 0.5, hits 1.2, downs 0.0, stuck 0, flung 12
+  Sprint     through 0/12, falls 0.0, hits 0.2, downs 0.0, stuck 0, flung 12
+  Careful    through 0/12, falls 0.0, hits 0.0, downs 0.0, stuck 0, flung 12
+Checkpoints reached (seconds after the start: first / median / last of a run, the runs' means; how many got there):
+  CP4: 16.3 / 33.2 / 42.4 (29 of 36)
+  CP5: 25.1 / 35.9 / 41.5 (15 of 36)
+  CP6: 38.5 / 38.7 / 38.9 (4 of 36)
+Beats (those who were there: median seconds in it, falls in all):
+  오르간 1막 · 건반 세 단: 36 there, median 39.1 s (13.8-45.0), falls 0
+  오르간 2막 · 나팔관: 28 there, median 6.2 s (1.1-12.2), falls 4
+  서쪽 회랑: 15 there, median 6.2 s (2.8-14.6), falls 0
+  장미창 빛다리: 10 there, median 7.6 s (0.3-15.3), falls 2
+Waits (mean seconds of those who waited there): keys 1 (before) 0.5 (32), keys 1 (riding) 3.3 (36), keys 2 (before) 0.8 (30), keys 2 (riding) 2.8 (36), keys 3 (before) 0.6 (32), keys 3 (riding) 1.1 (33), light (on it) 3.2 (14), trumpets (ledge) 0.5 (9), trumpets (on one) 1.0 (15)
+Devices, the last run's: the font threw 0 up its jet; drums turned 0/0/0 (ejected 0); the votive glasses threw 0, the trumpets 16, the cradle 0 and missed 0
+Falls: 6
+  4 x 오르간 2막 · 나팔관 | kill volume | after a hit by trumpets | Run
+  2 x 장미창 빛다리 | kill volume | by itself | Run
+Hits: trumpets 16
+Thrown faster than 16.0 m/s: 3 (flings.txt)
+Anomalies: 72
+  run 1 bot 1 Run at 0.0 s: thrown before the start: 6.1 m/s, 2.0 s to go at (-16.5 -2.6 73.1), step Pass 0, (none)
+  run 1 bot 2 Sprint at 0.0 s: thrown before the start: 6.0 m/s, 2.0 s to go at (-15.6 -2.6 73.5), step Pass 0, (none)
+  run 1 bot 3 Careful at 0.0 s: thrown before the start: 6.0 m/s, 2.0 s to go at (-14.7 -2.6 73.8), step Pass 0, (none)
+  run 1 bot 4 Run at 0.0 s: thrown before the start: 5.9 m/s, 2.0 s to go at (-13.7 -2.6 74.2), step Pass 0, (none)
+  run 1 bot 5 Sprint at 0.0 s: thrown before the start: 5.9 m/s, 2.0 s to go at (-12.8 -2.6 74.5), step Pass 0, (none)
+  run 1 bot 6 Careful at 0.0 s: thrown before the start: 5.0 m/s, 2.0 s to go at (-11.8 -2.6 74.9), step Pass 0, (none)
+  run 1 bot 7 Run at 0.0 s: thrown before the start: 5.8 m/s, 2.0 s to go at (-16.5 -2.6 73.1), step Pass 0, (none)
+  run 1 bot 8 Sprint at 0.0 s: thrown before the start: 5.7 m/s, 2.0 s to go at (-15.6 -2.6 73.5), step Pass 0, (none)
+  run 1 bot 9 Careful at 0.0 s: thrown before the start: 5.7 m/s, 2.0 s to go at (-14.7 -2.6 73.8), step Pass 0, (none)
+  run 1 bot 10 Run at 0.0 s: thrown before the start: 5.6 m/s, 2.0 s to go at (-13.7 -2.6 74.2), step Pass 0, (none)
+  run 1 bot 11 Sprint at 0.0 s: thrown before the start: 5.6 m/s, 2.0 s to go at (-12.8 -2.6 74.5), step Pass 0, (none)
+  run 1 bot 12 Careful at 0.0 s: thrown before the start: 5.1 m/s, 2.0 s to go at (-11.9 -2.6 74.8), step Pass 0, (none)
+  run 1 bot 1 Run at 45.0 s: never finished at (-5.4 7.7 76.9), step Light 0, 장미창 빛다리
+  run 1 bot 2 Sprint at 45.0 s: never finished at (-24.2 6.2 70.3), step Trumpets 0, 오르간 2막 · 나팔관, hit by trumpets
+  run 1 bot 3 Careful at 45.0 s: never finished at (-27.6 5.3 81.7), step Trumpets 0, 오르간 1막 · 건반 세 단
+  run 1 bot 4 Run at 45.0 s: never finished at (-26.6 7.7 59.7), step Light 0, 서쪽 회랑
+  run 1 bot 5 Sprint at 45.0 s: never finished at (-25.4 7.7 58.8), step Light 0, 서쪽 회랑
+  run 1 bot 6 Careful at 45.0 s: never finished at (-4.8 7.6 76.9), step Light 0, 장미창 빛다리
+  run 1 bot 7 Run at 45.0 s: never finished at (-27.1 7.7 58.9), step Light 0, 서쪽 회랑
+  run 1 bot 8 Sprint at 45.0 s: never finished at (-6.7 7.6 75.7), step Light 0, 장미창 빛다리
+  run 1 bot 9 Careful at 45.0 s: never finished at (-25.0 6.0 76.5), step Trumpets 0, 오르간 2막 · 나팔관
+  run 1 bot 10 Run at 45.0 s: never finished at (-24.7 6.3 77.6), step Trumpets 0, 오르간 2막 · 나팔관
+  run 1 bot 11 Sprint at 45.0 s: never finished at (-26.1 7.3 66.4), step Trumpets 0, 오르간 2막 · 나팔관
+  run 1 bot 12 Careful at 45.0 s: never finished at (-25.8 6.3 77.6), step Trumpets 0, 오르간 2막 · 나팔관
+  run 2 bot 1 Run at 47.0 s: thrown before the start: 5.7 m/s, 3.5 s to go at (-16.6 -2.6 73.1), step Pass 0, (none)
+  run 2 bot 2 Sprint at 47.0 s: thrown before the start: 5.7 m/s, 3.5 s to go at (-15.6 -2.6 73.5), step Pass 0, (none)
+  run 2 bot 3 Careful at 47.0 s: thrown before the start: 5.7 m/s, 3.5 s to go at (-14.7 -2.6 73.8), step Pass 0, (none)
+  run 2 bot 5 Sprint at 47.0 s: thrown before the start: 5.5 m/s, 3.5 s to go at (-12.8 -2.6 74.5), step Pass 0, (none)
+  run 2 bot 6 Careful at 47.0 s: thrown before the start: 5.5 m/s, 3.5 s to go at (-11.8 -2.6 74.9), step Pass 0, (none)
+  run 2 bot 7 Run at 47.0 s: thrown before the start: 5.6 m/s, 3.5 s to go at (-16.5 -2.6 73.1), step Pass 0, (none)
+  run 2 bot 8 Sprint at 47.0 s: thrown before the start: 5.9 m/s, 3.5 s to go at (-15.6 -2.6 73.5), step Pass 0, (none)
+  run 2 bot 9 Careful at 47.0 s: thrown before the start: 5.6 m/s, 3.5 s to go at (-14.7 -2.6 73.8), step Pass 0, (none)
+  run 2 bot 11 Sprint at 47.0 s: thrown before the start: 5.6 m/s, 3.5 s to go at (-12.8 -2.7 74.5), step Pass 0, (none)
+  run 2 bot 12 Careful at 47.0 s: thrown before the start: 5.3 m/s, 3.5 s to go at (-11.8 -2.6 74.9), step Pass 0, (none)
+  run 2 bot 4 Run at 47.1 s: thrown before the start: 6.0 m/s, 3.5 s to go at (-13.7 -2.5 74.2), step Pass 0, (none)
+  run 2 bot 10 Run at 47.1 s: thrown before the start: 6.3 m/s, 3.5 s to go at (-13.7 -2.5 74.2), step Pass 0, (none)
+  run 2 bot 1 Run at 45.0 s: never finished at (-24.7 6.0 75.4), step Trumpets 0, 오르간 2막 · 나팔관, hit by trumpets
+  run 2 bot 2 Sprint at 45.0 s: never finished at (-25.8 6.1 76.7), step Trumpets 0, 오르간 2막 · 나팔관
+  run 2 bot 3 Careful at 45.0 s: never finished at (-26.7 7.7 59.5), step Light 0, 서쪽 회랑
+  run 2 bot 4 Run at 45.0 s: never finished at (-26.8 7.7 58.2), step Light 0, 서쪽 회랑
+  run 2 bot 5 Sprint at 45.0 s: never finished at (-22.8 2.7 85.8), step Keys 0, 오르간 1막 · 건반 세 단
+  run 2 bot 6 Careful at 45.0 s: never finished at (-27.2 5.3 84.5), step Trumpets 0, 오르간 1막 · 건반 세 단
+  run 2 bot 7 Run at 45.0 s: never finished at (-26.0 5.3 84.4), step Keys 0, 오르간 1막 · 건반 세 단
+  run 2 bot 8 Sprint at 45.0 s: never finished at (-25.8 8.1 65.5), step Trumpets 0, 오르간 2막 · 나팔관
+  run 2 bot 9 Careful at 45.0 s: never finished at (-16.1 7.6 58.5), step Light 0, 장미창 빛다리
+  run 2 bot 10 Run at 45.0 s: never finished at (-26.6 5.3 84.3), step Keys 0, 오르간 1막 · 건반 세 단
+  run 2 bot 11 Sprint at 45.0 s: never finished at (-19.4 7.7 55.3), step Light 0, 장미창 빛다리
+  run 2 bot 12 Careful at 45.0 s: never finished at (-26.6 5.3 85.0), step Keys 0, 오르간 1막 · 건반 세 단
+  run 3 bot 1 Run at 95.6 s: thrown before the start: 5.8 m/s, 2.1 s to go at (-16.5 -2.6 73.1), step Pass 0, (none)
+  run 3 bot 2 Sprint at 95.6 s: thrown before the start: 5.6 m/s, 2.1 s to go at (-15.6 -2.6 73.5), step Pass 0, (none)
+  run 3 bot 3 Careful at 95.6 s: thrown before the start: 5.5 m/s, 2.1 s to go at (-14.7 -2.6 73.8), step Pass 0, (none)
+  run 3 bot 4 Run at 95.6 s: thrown before the start: 5.9 m/s, 2.1 s to go at (-13.7 -2.6 74.2), step Pass 0, (none)
+  run 3 bot 6 Careful at 95.6 s: thrown before the start: 6.0 m/s, 2.1 s to go at (-11.9 -2.6 74.9), step Pass 0, (none)
+  run 3 bot 7 Run at 95.6 s: thrown before the start: 5.7 m/s, 2.1 s to go at (-16.5 -2.6 73.1), step Pass 0, (none)
+  run 3 bot 8 Sprint at 95.6 s: thrown before the start: 5.8 m/s, 2.1 s to go at (-15.6 -2.6 73.5), step Pass 0, (none)
+  run 3 bot 9 Careful at 95.6 s: thrown before the start: 5.5 m/s, 2.1 s to go at (-14.7 -2.6 73.8), step Pass 0, (none)
+  run 3 bot 10 Run at 95.6 s: thrown before the start: 6.0 m/s, 2.1 s to go at (-13.7 -2.6 74.2), step Pass 0, (none)
+  run 3 bot 12 Careful at 95.6 s: thrown before the start: 6.2 m/s, 2.1 s to go at (-11.8 -2.6 74.9), step Pass 0, (none)
+  run 3 bot 11 Sprint at 95.7 s: thrown before the start: 5.6 m/s, 2.0 s to go at (-12.7 -2.3 74.3), step Pass 0, (none)
+  run 3 bot 5 Sprint at 95.8 s: thrown before the start: 5.4 m/s, 1.9 s to go at (-12.9 -2.6 74.9), step Pass 0, (none)
+  run 3 bot 1 Run at 45.0 s: never finished at (-27.6 7.7 58.8), step Light 0, 서쪽 회랑
+  run 3 bot 2 Sprint at 45.0 s: never finished at (-24.1 7.7 52.9), step Light 0, 장미창 빛다리
+  run 3 bot 3 Careful at 45.0 s: never finished at (-27.2 5.3 83.9), step Trumpets 0, 오르간 1막 · 건반 세 단
+  run 3 bot 4 Run at 45.0 s: never finished at (-19.1 7.6 58.1), step Light 0, 장미창 빛다리
+  run 3 bot 5 Sprint at 45.0 s: never finished at (-24.7 7.1 72.5), step Trumpets 0, 오르간 2막 · 나팔관
+  run 3 bot 6 Careful at 45.0 s: never finished at (-26.1 7.1 72.5), step Trumpets 0, 오르간 2막 · 나팔관
+  run 3 bot 7 Run at 45.0 s: never finished at (-27.2 7.7 59.1), step Light 0, 서쪽 회랑
+  run 3 bot 8 Sprint at 45.0 s: never finished at (-25.4 7.1 72.6), step Trumpets 0, 오르간 2막 · 나팔관
+  run 3 bot 9 Careful at 45.0 s: never finished at (-2.3 7.6 73.4), step Light 0, 장미창 빛다리
+  run 3 bot 10 Run at 45.0 s: never finished at (-25.3 7.5 68.3), step Trumpets 0, 오르간 2막 · 나팔관
+  run 3 bot 11 Sprint at 45.0 s: never finished at (-22.3 0.4 88.2), step Keys 0, 오르간 1막 · 건반 세 단
+  run 3 bot 12 Careful at 45.0 s: never finished at (-25.9 7.5 68.4), step Trumpets 0, 오르간 2막 · 나팔관
+Bot test result: DONE (bot proxies)
+(142.8 s of the game in 48.6 s)

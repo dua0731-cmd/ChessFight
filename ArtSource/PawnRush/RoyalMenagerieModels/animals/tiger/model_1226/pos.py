@@ -1,0 +1,1 @@
+import bpy,sys,numpy as np; S=sys.argv[sys.argv.index('--')+1]; bpy.ops.wm.open_mainfile(filepath=S+'/work/tiger_uv.blend'); me=bpy.data.objects['Tiger'].data; np.save(S+'/work/uvmap_pos.npy',np.array([v.co for v in me.vertices]))

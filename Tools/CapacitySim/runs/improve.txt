@@ -1,0 +1,37 @@
+# the ways to hold more, one by one and together (needs -Improved): "see" is the one small change to begin with, "first" the set Docs/Network/CAPACITY_STUDY.md 8-1 recommends for the first version on Steam ("first-part": without looking at the rooms in four parts), "all" the larger set kept in reserve ("roomy" is only half of it: never without Exact=1). With 20,000 players there are too few rooms for "part" to do anything: see many.txt. One seed says little: compare the mean of several.
+game.s1 ccu=20000 steam=crowded order=random slotlag=3 warm=100 measure=160 tail=20 maxwall=500 seed=1
+see.s1 ccu=20000 steam=crowded order=random slotlag=3 warm=100 measure=160 tail=20 maxwall=500 seed=1 SeeFull=2 SeeBack=1 SeeOurs=1
+seat.s1 ccu=20000 steam=crowded order=random slotlag=3 warm=100 measure=160 tail=20 maxwall=500 seed=1 SeatLimit=2
+two.s1 ccu=20000 steam=crowded order=random slotlag=3 warm=100 measure=160 tail=20 maxwall=500 seed=1 SeeFull=2 SeeBack=1 SeeOurs=1 SeatLimit=2
+part.s1 ccu=20000 steam=crowded order=random slotlag=3 warm=100 measure=160 tail=20 maxwall=500 seed=1 Shards=4
+make2.s1 ccu=20000 steam=crowded order=random slotlag=3 warm=100 measure=160 tail=20 maxwall=500 seed=1 MakeAfter=2 ListGuard=1 GuardAt=30
+roomy.s1 ccu=20000 steam=crowded order=random slotlag=3 warm=100 measure=160 tail=20 maxwall=500 seed=1 Roomy=4
+fit.s1 ccu=20000 steam=crowded order=random slotlag=3 warm=100 measure=160 tail=20 maxwall=500 seed=1 FitFilter=1 StayAtStart=1 CloseOrphan=1
+soon.s1 ccu=20000 steam=crowded order=random slotlag=3 warm=100 measure=160 tail=20 maxwall=500 seed=1 SoonAgain=1
+stay.s1 ccu=20000 steam=crowded order=random slotlag=3 warm=100 measure=160 tail=20 maxwall=500 seed=1 StayAtStart=1
+orphan.s1 ccu=20000 steam=crowded order=random slotlag=3 warm=100 measure=160 tail=20 maxwall=500 seed=1 CloseOrphan=1
+calm.s1 ccu=20000 steam=crowded order=random slotlag=3 warm=100 measure=160 tail=20 maxwall=500 seed=1 CalmHost=1
+whole.s1 ccu=20000 steam=crowded order=random slotlag=3 warm=100 measure=160 tail=20 maxwall=500 seed=1 PartyWhole=2
+first.s1 ccu=20000 steam=crowded order=random slotlag=3 warm=100 measure=160 tail=20 maxwall=500 seed=1 SoonAgain=1 StayAtStart=1 CloseOrphan=1 PartyBack=1 AnswerWait=13 Backoff=1 CreateRetry=1 Patient=1 Yard=1 SeeFull=2 SeeBack=1 SeeOurs=1 Shards=4
+first-part.s1 ccu=20000 steam=crowded order=random slotlag=3 warm=100 measure=160 tail=20 maxwall=500 seed=1 SoonAgain=1 StayAtStart=1 CloseOrphan=1 PartyBack=1 AnswerWait=13 Backoff=1 CreateRetry=1 Patient=1 Yard=1 SeeFull=2 SeeBack=1 SeeOurs=1
+all.s1 ccu=20000 steam=crowded order=random slotlag=3 warm=100 measure=160 tail=20 maxwall=500 seed=1 MakeAfter=2 Roomy=4 Exact=1 SoonAgain=1 StayAtStart=1 CloseOrphan=1 PartyBack=1 AnswerWait=13 Backoff=1 CreateRetry=1 Patient=1 Yard=1 ListGuard=1 FitFilter=1 GuardAt=30 SeeFull=2 SeeBack=1 SeeOurs=1
+all+seat.s1 ccu=20000 steam=crowded order=random slotlag=3 warm=100 measure=160 tail=20 maxwall=500 seed=1 MakeAfter=2 Roomy=4 Exact=1 SoonAgain=1 StayAtStart=1 CloseOrphan=1 PartyBack=1 AnswerWait=13 Backoff=1 CreateRetry=1 Patient=1 Yard=1 ListGuard=1 FitFilter=1 GuardAt=30 SeeFull=2 SeeBack=1 SeeOurs=1 SeatLimit=2
+all+calm.s1 ccu=20000 steam=crowded order=random slotlag=3 warm=100 measure=160 tail=20 maxwall=500 seed=1 MakeAfter=2 Roomy=4 Exact=1 SoonAgain=1 StayAtStart=1 CloseOrphan=1 PartyBack=1 AnswerWait=13 Backoff=1 CreateRetry=1 Patient=1 Yard=1 ListGuard=1 FitFilter=1 GuardAt=30 SeeFull=2 SeeBack=1 SeeOurs=1 CalmHost=1
+game.s2 ccu=20000 steam=crowded order=random slotlag=3 warm=100 measure=160 tail=20 maxwall=500 seed=2
+see.s2 ccu=20000 steam=crowded order=random slotlag=3 warm=100 measure=160 tail=20 maxwall=500 seed=2 SeeFull=2 SeeBack=1 SeeOurs=1
+seat.s2 ccu=20000 steam=crowded order=random slotlag=3 warm=100 measure=160 tail=20 maxwall=500 seed=2 SeatLimit=2
+two.s2 ccu=20000 steam=crowded order=random slotlag=3 warm=100 measure=160 tail=20 maxwall=500 seed=2 SeeFull=2 SeeBack=1 SeeOurs=1 SeatLimit=2
+part.s2 ccu=20000 steam=crowded order=random slotlag=3 warm=100 measure=160 tail=20 maxwall=500 seed=2 Shards=4
+make2.s2 ccu=20000 steam=crowded order=random slotlag=3 warm=100 measure=160 tail=20 maxwall=500 seed=2 MakeAfter=2 ListGuard=1 GuardAt=30
+roomy.s2 ccu=20000 steam=crowded order=random slotlag=3 warm=100 measure=160 tail=20 maxwall=500 seed=2 Roomy=4
+fit.s2 ccu=20000 steam=crowded order=random slotlag=3 warm=100 measure=160 tail=20 maxwall=500 seed=2 FitFilter=1 StayAtStart=1 CloseOrphan=1
+soon.s2 ccu=20000 steam=crowded order=random slotlag=3 warm=100 measure=160 tail=20 maxwall=500 seed=2 SoonAgain=1
+stay.s2 ccu=20000 steam=crowded order=random slotlag=3 warm=100 measure=160 tail=20 maxwall=500 seed=2 StayAtStart=1
+orphan.s2 ccu=20000 steam=crowded order=random slotlag=3 warm=100 measure=160 tail=20 maxwall=500 seed=2 CloseOrphan=1
+calm.s2 ccu=20000 steam=crowded order=random slotlag=3 warm=100 measure=160 tail=20 maxwall=500 seed=2 CalmHost=1
+whole.s2 ccu=20000 steam=crowded order=random slotlag=3 warm=100 measure=160 tail=20 maxwall=500 seed=2 PartyWhole=2
+first.s2 ccu=20000 steam=crowded order=random slotlag=3 warm=100 measure=160 tail=20 maxwall=500 seed=2 SoonAgain=1 StayAtStart=1 CloseOrphan=1 PartyBack=1 AnswerWait=13 Backoff=1 CreateRetry=1 Patient=1 Yard=1 SeeFull=2 SeeBack=1 SeeOurs=1 Shards=4
+first-part.s2 ccu=20000 steam=crowded order=random slotlag=3 warm=100 measure=160 tail=20 maxwall=500 seed=2 SoonAgain=1 StayAtStart=1 CloseOrphan=1 PartyBack=1 AnswerWait=13 Backoff=1 CreateRetry=1 Patient=1 Yard=1 SeeFull=2 SeeBack=1 SeeOurs=1
+all.s2 ccu=20000 steam=crowded order=random slotlag=3 warm=100 measure=160 tail=20 maxwall=500 seed=2 MakeAfter=2 Roomy=4 Exact=1 SoonAgain=1 StayAtStart=1 CloseOrphan=1 PartyBack=1 AnswerWait=13 Backoff=1 CreateRetry=1 Patient=1 Yard=1 ListGuard=1 FitFilter=1 GuardAt=30 SeeFull=2 SeeBack=1 SeeOurs=1
+all+seat.s2 ccu=20000 steam=crowded order=random slotlag=3 warm=100 measure=160 tail=20 maxwall=500 seed=2 MakeAfter=2 Roomy=4 Exact=1 SoonAgain=1 StayAtStart=1 CloseOrphan=1 PartyBack=1 AnswerWait=13 Backoff=1 CreateRetry=1 Patient=1 Yard=1 ListGuard=1 FitFilter=1 GuardAt=30 SeeFull=2 SeeBack=1 SeeOurs=1 SeatLimit=2
+all+calm.s2 ccu=20000 steam=crowded order=random slotlag=3 warm=100 measure=160 tail=20 maxwall=500 seed=2 MakeAfter=2 Roomy=4 Exact=1 SoonAgain=1 StayAtStart=1 CloseOrphan=1 PartyBack=1 AnswerWait=13 Backoff=1 CreateRetry=1 Patient=1 Yard=1 ListGuard=1 FitFilter=1 GuardAt=30 SeeFull=2 SeeBack=1 SeeOurs=1 CalmHost=1

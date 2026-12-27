@@ -49,6 +49,9 @@ namespace ChessFight.BotPlay
             public void Leave(ulong id) { if (runner != null) runner.HostLeave(id); }
             public void Respawned(ulong id) { if (runner != null) runner.HostRespawned(id); }
             public bool WantsBack(ulong id) => runner != null && runner.hostById.TryGetValue(id, out var b) && runner.WantsBack(b);
+            public bool Loops(ulong id) => runner != null && runner.hostById.TryGetValue(id, out var b) && b.Loops && b.RespawnTime < 0f;
+            public int MovesOn(ulong id, int checkpoint, bool asked) =>
+                runner != null && runner.hostById.TryGetValue(id, out var b) ? runner.MovesOn(b, checkpoint, asked) : int.MinValue;
             public void SentBack(ulong id)
             {
                 if (runner == null || !runner.hostById.TryGetValue(id, out var b)) return;
@@ -264,6 +267,7 @@ namespace ChessFight.BotPlay
             {
                 racing = true;
                 raceAt = now;
+                RouteCourse.Started();
                 if (config.Eyes && config.Smart && !eyesMade)
                 {
                     long e0 = HostBotCost.Now;
@@ -385,23 +389,38 @@ namespace ChessFight.BotPlay
             t = cost.Lap(CNav, t);
             var input = b.Smart != null ? b.Smart.Step(b.Pawn, target, wait, clock, dt) : b.Brain.Step(b.Pawn, target, wait, clock, dt);
             t = cost.Lap(CThink, t);
-            if (!StablesStep(b, clock, ref input) && !RampartTowerStep(b, clock, ref input) && !RampartCraneStep(b, clock, ref input)) RouteClimbStep(b, clock, ref input);
-            KnightStep(b, clock, ref input);
-            VaultCoinsStep(b, clock, ref input);
-            VaultBridgeStep(b, clock, ref input);
-            VaultClimbStep(b, clock, ref input);
-            VaultScalesStep(b, clock, ref input);
-            if (!PadStep(b, clock, ref input)) MiniGameStep(b, clock, ref input);   // (a promotion pad first: .Pads.cs)
+            if (Turns) TurnMark(0, input);
+            // (a bot on prepared ways that is throwing itself at somebody, or holds him, is let be: these took the body from it half
+            // way through, and it went on from where it had been before they did, back over the coins it had just run across, 12-24)
+            // (nor from one that somebody holds: its clicks are SmartBot's. The game of the royal bedchamber wrote its own walk over them, and a bot hung
+            // in a hand there for 7 s without a click, 12-26)
+            if (b.Smart == null || !b.Smart.Acting && !b.Pawn.BeingHeld)
+            {
+                bool led = StablesStep(b, clock, ref input) || RampartTowerStep(b, clock, ref input) || RampartCraneStep(b, clock, ref input) || RouteClimbStep(b, clock, ref input);
+                led |= KnightStep(b, clock, ref input);
+                led |= VaultCoinsStep(b, clock, ref input);
+                led |= VaultBridgeStep(b, clock, ref input);
+                led |= VaultClimbStep(b, clock, ref input);
+                led |= VaultScalesStep(b, clock, ref input);
+                led |= RoomSteps(b, clock, ref input);   // (the throne, a promotion pad, the team's game and the others in its room: .Brawl.cs)
+                if (led) b.Smart?.Led();
+            }
             t = cost.Lap(CRooms, t);
+            if (Turns) TurnMark(1, input);
             MindStep(b, clock, dt, ref input);
             t = cost.Lap(CMind, t);
+            if (Turns) TurnMark(2, input);
             HumanTouch(b, clock, dt, ref input);
+            if (Turns) TurnMark(3, input);
             SkillStep(b, clock, ref input);
+            if (Turns) TurnMark(4, input);
             UnstickStep(b, now, dt, ref input);   // (R1156: .Unstick.cs)
             HopOffTheCloth(b, ref input);         // (R1156: .Cloth.cs)
+            TurnRound(b, clock, ref input);       // (.Hand.cs)
             HumanStill(b, dt, input);
             t = cost.Lap(CHuman, t);
             b.Pawn.SetInput(input);
+            if (Turns) { TurnMark(5, input); TurnSeen(b, clock); }
             WatchState(b, clock);
             Promote(b, now, clock);
             // (R1149: the progress clocks only - who gets on may scuffle again, SmartBot.WsBrawled, and a climb waits for a bot that

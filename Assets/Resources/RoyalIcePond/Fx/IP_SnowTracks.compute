@@ -1,0 +1,53 @@
+// R1120 12-26 - footprints in the pavilion's snow (RoyalIcePondSnow.Tracks.cs). The user: "눈 바닥을 입자로 해서 걸을 때도 발자국
+// 남게 해서 생동감 살려줘". A map over the roof (2.5 cm cells): under 0 how far the snow is pressed there (-1: to a thin crust),
+// over 0 the rim of what was pushed out (m). Tread stamps one foot (or belly), Mend lets it all come back slowly and at once
+// where the plough goes. Each PC keeps its own, from the characters it draws: nothing is sent.
+#pragma kernel Clear
+#pragma kernel Mend
+#pragma kernel Tread
+#include "IP_SnowCommon.hlsl"
+#define SIDE 512
+RWTexture2D<float> _Tracks;
+float4 _Mending;                 // pressed back a second, rim gone a second (m), dt
+float4 _Foot;                    // where (x, z), the way it points (x, z)
+float4 _Shape;                   // half its length, half its width, how far it presses (0 - 1), the rim (m)
+int4 _At;                        // the first cell of the 40 x 40 this dispatch writes
+
+float2 Place(uint2 id) { return (id + 0.5) / SIDE * (2 * ROOF_HALF) - ROOF_HALF; }
+
+[numthreads(8, 8, 1)]
+void Clear(uint3 id : SV_DispatchThreadID) { _Tracks[id.xy] = 0; }
+
+[numthreads(8, 8, 1)]
+void Mend(uint3 id : SV_DispatchThreadID)
+{
+    float v = _Tracks[id.xy];
+    if (v == 0) return;
+    float2 xz = Place(id.xy);
+    float r = length(xz);
+    v = v < 0 ? min(v + _Mending.x * _Mending.z, 0) : max(v - _Mending.y * _Mending.z, 0);
+    if (r > LANE_IN - 0.03 && r < LANE_OUT + 0.05 && BehindPlough(atan2(xz.y, xz.x)) * r < 0.35) v = 0;
+    _Tracks[id.xy] = v;
+}
+
+[numthreads(8, 8, 1)]
+void Tread(uint3 id : SV_DispatchThreadID)
+{
+    int2 at = (int2)id.xy + _At.xy;
+    if (any(at < 0) || any(at >= SIDE)) return;
+    float2 d = Place((uint2)at) - _Foot.xy;
+    float2 q = float2(dot(d, _Foot.zw), dot(d, float2(-_Foot.w, _Foot.z)));
+    // a sole: rounder at the toes, a little uneven at its edge
+    float wide = _Shape.y * (1 + 0.12 * saturate(q.x / _Shape.x));
+    float e = length(float2(q.x / _Shape.x, q.y / wide)) + (SnowNoise((d + _Foot.xy) * 37) - 0.5) * 0.16;
+    float v = _Tracks[at];
+    float press = _Shape.z * (1 - smoothstep(0.70, 1.0, e));
+    if (press > 0) v = min(v < 0 ? v : 0, -press);
+    else if (v >= 0)
+    {
+        float out_ = (e - 1) * _Shape.y;                                    // m past the edge
+        float rim = _Shape.w * saturate(out_ / 0.02) * saturate(1 - (out_ - 0.02) / 0.06) * (0.5 + SnowNoise((d + _Foot.xy) * 23));
+        v = max(v, rim);
+    }
+    _Tracks[at] = v;
+}

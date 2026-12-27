@@ -12,6 +12,7 @@
 - 모든 `Tools/Run-*.ps1`은 `C:\유니티\ChessFight_TestCopy`(공용 사본)에서 돈다. 잠금 하나 — 여러 세션은 잠금을 기다린다. 남이 켠 Unity · Play를 끄거나 강제 컴파일하지 않는다.
 - Unity MCP를 쓸 때는 먼저 isPlaying을 본다(사용자의 Play를 멈춘 일이 있다).
 - Play 했는지는 `Temp/__Backupscenes`가 아니라 Editor.log 표시로 판단한다.
+- 같은 맵을 여러 세션(물 · 동물 리깅)이 번갈아 돌리면, 한 세션의 Play가 사본을 맞출 때 다른 세션이 쓰다 만 C# 파일까지 옮겨져 그 Play가 컴파일 오류로 직전 스크립트를 돌린다(동물원 12-22, Tigers.cs). 새 C# 파일은 다 쓴 뒤 한 번에 제자리에 두고, 결과의 실패 줄이 내 검사인지(검사 번호 · `play.txt` 첫 줄의 시각) 먼저 본다.
 
 ## 3. `Run-*.ps1` 스위치 (12-18)
 | 맵 | 스위치 |
@@ -22,6 +23,8 @@
 | 왕궁 주방 | `Run-RoyalKitchen.ps1 -Play / -Shots [-Pick k1] [-Grey] / -NoLod / -ZFight / -ZFix` |
 | 왕실 시계탑 | `Run-RoyalClockTower.ps1 -Play / -Shots [-Pick z1,ct_04] [-Grey] [-NoLod] / -LightWalk / -ZFight / -ZFix` |
 | 국왕 집무실 | `Run-KingsCabinet.ps1 [-Play]` |
+| 왕실 얼음 연못 | `Run-RoyalIcePond.ps1 -Play / -Shots [-Pick ip_e02] [-Grey] [-NoLod] [-ZFight] [-ZFix]` (12-21) |
+| 왕실 세공실 | `Run-RoyalJewelWorkshop.ps1 -Play / -Shots [-Pick jw_start] [-Grey] [-NoLod] [-Fps] [-ZFight] [-ZFix]` (12-22, `-Fps`는 진행 길을 날며 1080p 프레임 시간. `-ZFight`는 겹친 면 목록에 더해 화면마다 실제로 떨리는 점을 세고 `flicker_*.png`로 남긴다) |
 
 새 맵은 시계탑 스크립트를 본떠 `Run-<맵>.ps1`을 만든다. 스위치가 바뀌면 이 표를 고친다.
 

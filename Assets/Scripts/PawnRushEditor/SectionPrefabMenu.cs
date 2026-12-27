@@ -202,6 +202,9 @@ namespace ChessFight.PawnRush.Editor
                     // R967: and the royal wardrobe (the late obstacle slot's second draft).
                     var wardrobe = go.GetComponent<RoyalWardrobeSection>();
                     if (wardrobe != null && !wardrobe.HasContent) RoyalWardrobeBuilder.Build(wardrobe);
+                    // R1186: and the royal chapel (the late obstacle slot's draft after the King's cabinet).
+                    var chapel = go.GetComponent<RoyalChapelSection>();
+                    if (chapel != null && !chapel.HasContent) RoyalChapelBuilder.Build(chapel);
                     var section = go.GetComponent<PawnRushSection>();
                     if (section == null)
                     {

@@ -31,6 +31,14 @@ namespace ChessFight.BotPlay
                 bench.StartCoroutine(marks.Run());
                 return;
             }
+            // -botNoDraw: no window, so nobody looks: no camera draws, and the banquet hall's shows move what a player's PC would
+            // (in a batch run they moved all of it, seen or not: half of a run's time in every match with the hall in it). The
+            // frames' lengths in bench.json are then not to be compared with a run's without it; the bots' work is.
+            if (Array.IndexOf(BotPlayConfig.Args, "-botNoDraw") >= 0)
+            {
+                UnityEngine.Rendering.OnDemandRendering.renderFrameInterval = 1 << 20;
+                ChessFight.PawnRush.BanquetShowKit.SeeEverythingSet = false;
+            }
             // -botOnlineSize: the obstacles' clock at a Steam match's size (today's Unix seconds, as Steam's server time) - the
             // bots' clock with it (GardenModel.Now). With -botOnlineClock it runs on real time from there.
             if (Array.IndexOf(BotPlayConfig.Args, "-botOnlineSize") >= 0)

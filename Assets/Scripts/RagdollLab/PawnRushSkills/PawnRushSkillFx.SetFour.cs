@@ -882,6 +882,7 @@ namespace ChessFight.RagdollLab
                 CmPoof(e.at + Vector3.up * 0.1f, CmDirt, 8, size * 0.8f, 0.32f, 0.45f, 0.5f);
                 UltClip(UltClipId.Crack, 0.5f * lvl, 0.6f);
                 var hole = CmProp(CmPuddleMesh(), CmHole, "Pit hole", 0.012f);
+                hole.onFloor = true;
                 var clods = new Kit.Prop[6];
                 for (int i = 0; i < clods.Length; i++) clods[i] = CmProp(CmRockMesh(), CmDirt, "Pit clod", 0.012f);
                 float spin = Random.Range(0f, 360f), born = Clock;

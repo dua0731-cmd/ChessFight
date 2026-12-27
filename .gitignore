@@ -220,3 +220,7 @@ ArtSource/PawnRush/PortraitGalleryModels/stills/**/*.png
 
 # people's ways out of the play records (Tools/BotRoutes): the repository is public
 people_runs*.jsonl*
+# R1120 - R1123 (2026-12-26): what the four new maps' Blender and lightening scripts write again by themselves
+/ArtSource/PawnRush/RoyalMenagerieModels/stills/lighten/
+/ArtSource/PawnRush/Royal*/stills/zones/*.svg
+/ArtSource/PawnRush/Royal*/stills/lod/lod_report.txt

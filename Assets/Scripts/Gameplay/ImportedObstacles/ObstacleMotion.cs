@@ -13,13 +13,24 @@ namespace ChessFight.ProtectKing
         public bool shove=true,useLocalTranslationAxes;
         Rigidbody body; ImportedMovingSurface surface;
         Vector3 origin; Quaternion rotation;
+        // R1173: a lean on top of the motion, given for a clock time, that is not the clock's alone (a garden drum under the
+        // pieces on it, GardenDrumDip). Kept out of Evaluate: that stays a pure function of the clock, which the bots read
+        // ahead (BotEyes).
+        [NonSerialized] public Func<double,Quaternion> tilt;
+        public Quaternion Tilt=>tilt!=null?tilt(ObstacleClock.Now):Quaternion.identity;
+        Pose Posed(double time)
+        {
+            var pose=Evaluate(time);
+            if(tilt!=null)pose.rotation=tilt(time)*pose.rotation;
+            return pose;
+        }
         void Awake()
         {
             body=GetComponent<Rigidbody>(); body.isKinematic=true; body.useGravity=false;
             body.interpolation=RigidbodyInterpolation.Interpolate;
             body.collisionDetectionMode=CollisionDetectionMode.ContinuousSpeculative;
             origin=transform.position; rotation=transform.rotation;
-            ImportedMovingSurface.Bind(body,Evaluate,()=>isActiveAndEnabled);
+            ImportedMovingSurface.Bind(body,Posed,()=>isActiveAndEnabled);
             surface=GetComponent<ImportedMovingSurface>();
             var first=Evaluate(ObstacleClock.Now);body.position=first.position;body.rotation=first.rotation;
         }
@@ -43,7 +54,7 @@ namespace ChessFight.ProtectKing
         int clockJumps;
         void FixedUpdate()
         {
-            var pose=Evaluate(ObstacleClock.Now);
+            var pose=Posed(ObstacleClock.Now);
             if(ObstacleClock.Cut(ref clockJumps)){body.position=pose.position;body.rotation=pose.rotation;return;}   // R1149: not swept there
             body.MovePosition(pose.position);body.MoveRotation(pose.rotation);
         }

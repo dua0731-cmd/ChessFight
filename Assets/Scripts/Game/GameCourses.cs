@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
-#if CF_URP
 using UnityEngine.Rendering;
+#if CF_URP
 using UnityEngine.Rendering.Universal;
 #endif
 using UnityEngine.SceneManagement;
@@ -61,6 +61,22 @@ namespace ChessFight.Game
             /// what the lid already did within the shadow distance - faded in and out with the look.
             /// </summary>
             public float SunInside = 1f;
+            /// <summary>Light the room's own walls and floor give back, over the sky's share (Indoor): from which side (in the
+            /// section's frame, toward where it comes from), in what colour, how strong on a surface facing it (times
+            /// SideScale). It goes into the ambient light, so it costs nothing to draw, however big the hall.</summary>
+            public (Vector3 from, Color color, float strength)[] Sides;
+            public float SideScale = 1f;
+            /// <summary>JY (2026-12-27): the numbers here are the place's whole grade, none of the game's under them (its white
+            /// balance and split tones out too): for a place whose own surfaces already carry the picture's film curve.</summary>
+            public bool Whole;
+            /// <summary>With Whole: the light the room gives a resident where the camera is (the section's frame), as
+            /// harmonics, instead of a share of the sky's.</summary>
+            public System.Func<Vector3, SphericalHarmonicsL2> RoomLight;
+            /// <summary>With Whole: the way the sun shines in there (the section's frame), as its baked light has it, its colour
+            /// and strength on whoever moves (zero: the scene's own way).</summary>
+            public Vector3 SunWay;
+            public Color SunColour = Color.white;
+            public float SunStrength = 1f;
             /// <summary>Optional local transition width. Zero uses the shared Blend.</summary>
             public float BlendMetres;
 
@@ -106,6 +122,13 @@ namespace ChessFight.Game
         /// <summary>The look the camera is most inside now, and how far (0 to 1).</summary>
         public static string Current { get; private set; } = "";
         public static float Weight { get; private set; }
+
+        /// <summary>How far in the camera is, 0 to 1, in the place that has this frame (0: there is none).</summary>
+        public static float WeightOf(Transform frame)
+        {
+            foreach (var p in places) if (p.frame == frame) return p.zone != null ? p.zone.Weight : 0f;
+            return 0f;
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Boot()
@@ -156,6 +179,31 @@ namespace ChessFight.Game
                 only.intensity.Override(look.ShaftIntensity);
                 only.density.Override(look.ShaftDensity);
                 only.tint.Override(look.ShaftTint);
+                return profile;
+            }
+            if (look.Whole)
+            {
+                var whole = profile.Add<ColorAdjustments>(false);
+                whole.postExposure.Override(look.Exposure);
+                whole.contrast.Override(look.Contrast);
+                whole.saturation.Override(look.Saturation);
+                whole.colorFilter.Override(Color.white);
+                whole.hueShift.Override(0f);
+                var plain = profile.Add<WhiteBalance>(false);
+                plain.temperature.Override(look.Temperature);
+                plain.tint.Override(look.Tint);
+                var even = profile.Add<SplitToning>(false);
+                even.shadows.Override(Color.grey);
+                even.highlights.Override(Color.grey);
+                var glow = profile.Add<Bloom>(false);
+                glow.intensity.Override(look.BloomIntensity);
+                glow.threshold.Override(look.BloomThreshold);
+                if (look.BloomScatter >= 0f) glow.scatter.Override(look.BloomScatter);
+                profile.Add<Vignette>(false).intensity.Override(Mathf.Min(look.Vignette, GameGrade.CourseVignetteLimit));
+                var beams = profile.Add<GfxLightShafts>(false);
+                beams.intensity.Override(look.ShaftIntensity);
+                beams.density.Override(look.ShaftDensity);
+                beams.tint.Override(look.ShaftTint);
                 return profile;
             }
             var adjust = profile.Add<ColorAdjustments>(false);
@@ -241,9 +289,21 @@ namespace ChessFight.Game
                 z.KeepSun = true;
                 z.TurnSun = false;
                 z.SunScale = Mathf.Clamp01(look.SunInside);
+                if (look.Whole && look.SunWay != Vector3.zero)
+                {
+                    z.KeepSun = false;
+                    z.TurnSun = true;
+                    z.SunRotation = p.frame.rotation * Quaternion.LookRotation(look.SunWay);
+                    z.SunColor = look.SunColour;
+                    z.SunIntensity = look.SunStrength;
+                    z.ShadowStrength = 1f;
+                }
                 z.AmbientScale = Mathf.Max(0f, look.Indoor);
                 z.AmbientNeutral = look.Bounce;
                 z.AmbientTint = look.BounceTint;
+                z.Follows = look.RoomLight != null;
+                var eye = look.RoomLight != null ? ZoneLight.View() : null;
+                z.Bounced = eye != null ? look.RoomLight(p.frame.InverseTransformPoint(eye.transform.position)) : Bounced(p.frame, look);
                 z.Fog = false;
                 float w = z.Ease(target);
 #if CF_URP
@@ -253,6 +313,15 @@ namespace ChessFight.Game
             }
             Weight = best;
             Current = top != null ? top.Name : "";
+        }
+
+        static SphericalHarmonicsL2? Bounced(Transform frame, Look look)
+        {
+            if (look.Sides == null || look.SideScale <= 0f) return null;
+            var sh = new SphericalHarmonicsL2();
+            foreach (var (from, color, strength) in look.Sides)
+                sh.AddDirectionalLight(frame.TransformDirection(from).normalized, color, strength * look.SideScale);
+            return sh;
         }
 
         sealed class Watch : MonoBehaviour

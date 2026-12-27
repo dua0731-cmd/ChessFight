@@ -728,6 +728,26 @@ namespace ChessFight.PawnRush
             return c;
         }
 
+        // R1176 (the user 12-24: "식탁보가 상과 겹쳐져있어서 그런지 접시 바닥을 뚫는 것처럼 보여. 식탁보는 상 위, 접시 아래에
+        // 위치하도록 보여야 해"): a plate's well is only 4 cm over the table, and the billow and the ripples of the moving
+        // cloth lifted the runner through it. The plate's weight holds the cloth down: nothing of it rises under a plate
+        // (HoldR of its middle), and it rises again over the next HoldFade. 0 held flat, 1 free.
+        const float HoldR = GrandBanquetHallBuilder.PlateR + .06f, HoldFade = .55f;
+
+        static float Free(float x, float z)
+        {
+            const float middle = (GrandBanquetHallBuilder.TableX0 + GrandBanquetHallBuilder.TableX1) * .5f, reach = HoldR + HoldFade;
+            float dx = x - (GrandBanquetHallBuilder.RunnerX - middle);
+            if (dx > reach || dx < -reach) return 1f;
+            foreach (float at in GrandBanquetHallBuilder.PlateZ)
+            {
+                float dz = z - (at - GrandBanquetHallBuilder.TableZ0);
+                if (dz > reach || dz < -reach) continue;
+                return BanquetShowKit.Smooth(Mathf.Clamp01((Mathf.Sqrt(dx * dx + dz * dz) - HoldR) / HoldFade));   // (the plates are 6 m apart)
+            }
+            return 1f;
+        }
+
         float RollShare(float u) => Mathf.Clamp01((u - run.RollAt) / Mathf.Max(.01f, run.PullAt - run.RollAt));
 
         // (11-26) How hard the magician tugs (0 .. 1, in jerks with the drum), how much of the laid cloth's folds are
@@ -939,6 +959,15 @@ namespace ChessFight.PawnRush
                         {
                             float drop = Mathf.Clamp01(-y / 4.2f);
                             px += (x > 0f ? 1f : -1f) * wave * Flutter * drop * (.5f + .5f * Mathf.Sin(1.9f * z - flap));
+                        }
+                    }
+                    if (py > y && y > -.06f)
+                    {
+                        float free = Free(px, pz);
+                        if (free < 1f)
+                        {
+                            py = y + (py - y) * free;
+                            n = Vector3.Lerp(restNormal[i], n, free);
                         }
                     }
                     if (past > 0f)

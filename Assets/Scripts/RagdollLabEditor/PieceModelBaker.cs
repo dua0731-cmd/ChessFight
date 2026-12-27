@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Text;
+using ChessFight.Game;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -15,7 +16,9 @@ namespace ChessFight.RagdollLab.Editor
     /// which holds it with the material and six marks for RagdollVisualSync, in the pawn's rest space:
     /// where each arm stub leaves the body (LeftShoulder, RightShoulder), where its mitten begins
     /// (LeftWrist, RightWrist) and the middle of each foot (LeftFoot, RightFoot).
-    /// Menu: ChessFight/Ragdoll Lab/Bake Piece Models.
+    /// The knight's mane hangs on five bones of its own (R1171, Tools/CharacterSkins): in its mesh their bind poses come after
+    /// the pawn's, and PieceMane makes the bones for them.
+    /// Menu: ChessFight/Development/Ragdoll Lab/Bake Piece Models, or Bake Character Skins for everything at once.
     /// </summary>
     public static class PieceModelBaker
     {
@@ -24,6 +27,22 @@ namespace ChessFight.RagdollLab.Editor
         const string PiecesDir = Root + "/Art/Pieces";
         const string ModelsDir = Root + "/Resources/PieceModels";
         static readonly string[] Pieces = { "King", "Queen", "Rook", "Bishop", "Knight" };
+
+        /// <summary>
+        /// Every body that a match and the menus draw, baked again from its file (R1171): run it after
+        /// Tools/CharacterSkins/make.py has changed the files. The pawn outside of Pawn Rush is baked by RagdollLabBuilder with
+        /// its whole prefab: here its skin only loses its legs.
+        /// </summary>
+        [MenuItem("ChessFight/Development/Ragdoll Lab/Bake Character Skins")]
+        public static void BakeSkins()
+        {
+            var skin = AssetDatabase.LoadAssetAtPath<GameObject>(PawnPrefab).GetComponent<RagdollPawn>().skin;
+            Debug.Log($"[PawnSkin] {PawnLegs.TakeOff(skin.sharedMesh, skin.bones)} triangles of the legs gone, {skin.sharedMesh.vertexCount} vertices");
+            EditorUtility.SetDirty(skin.sharedMesh);
+            BakeAll();
+            BakePawnRush();
+            MenuPieceBaker.BakeAll();
+        }
 
         [MenuItem("ChessFight/Development/Ragdoll Lab/Bake Piece Models")]
         public static void BakeAll()
@@ -119,9 +138,20 @@ namespace ChessFight.RagdollLab.Editor
                     if (normals.Length > 0) normals[i] = toPawn.MultiplyVector(normals[i]).normalized;
                 }
                 int hipsIndex = index["mixamorig:Hips"];
+                var poses = new List<Matrix4x4>(pawnSkin.sharedMesh.bindposes);
+                int own = poses.Count;
+                Matrix4x4 head = poses[index["mixamorig:Head"]];
+                for (int k = 0; k < PieceMane.Tufts; k++)
+                {
+                    Transform tuft = System.Array.Find(skin.bones, b => b != null && PieceMane.TuftOf(b.name) == k);
+                    if (tuft != null) poses.Add(PieceMane.Pose(head, pawnSkin.transform.InverseTransformPoint(tuft.position)));
+                }
                 var remap = new int[skin.bones.Length];
                 for (int i = 0; i < remap.Length; i++)
-                    remap[i] = skin.bones[i] != null && index.TryGetValue(skin.bones[i].name, out int j) ? j : hipsIndex;
+                {
+                    string bone = skin.bones[i] != null ? skin.bones[i].name : "";
+                    remap[i] = index.TryGetValue(bone, out int j) ? j : PieceMane.TuftOf(bone) >= 0 ? own + PieceMane.TuftOf(bone) : hipsIndex;
+                }
                 BoneWeight[] weights = source.boneWeights;
                 for (int i = 0; i < weights.Length; i++)
                 {
@@ -145,12 +175,13 @@ namespace ChessFight.RagdollLab.Editor
                 mesh.subMeshCount = 1;
                 mesh.SetTriangles(source.triangles, 0);
                 mesh.boneWeights = weights;
-                mesh.bindposes = pawnSkin.sharedMesh.bindposes;
+                mesh.bindposes = poses.ToArray();
                 mesh.RecalculateBounds();
                 mesh.RecalculateTangents();
                 if (created) AssetDatabase.CreateAsset(mesh, meshPath);
                 else EditorUtility.SetDirty(mesh);
 
+                var before = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
                 var holder = new GameObject(piece);
                 try
                 {
@@ -159,7 +190,8 @@ namespace ChessFight.RagdollLab.Editor
                     look.sharedMaterial = material;
                     foreach (string side in marks ? new[] { "Left", "Right" } : new string[0])
                     {
-                        if (!Mark(holder.transform, side, vertices, weights, index, pawnSkin.transform, pawn))
+                        if (!Mark(holder.transform, before != null ? before.transform.Find(side + "Shoulder") : null, side, vertices, weights,
+                                index, pawnSkin.transform, pawn))
                             return piece + " has no " + side.ToLowerInvariant() + " arm and mitten";
                         if (!MarkFoot(holder.transform, side, vertices, weights, index, pawnSkin.transform, pawn))
                             return piece + " has no " + side.ToLowerInvariant() + " foot";
@@ -179,8 +211,10 @@ namespace ChessFight.RagdollLab.Editor
         }
 
         // Where this side's stub leaves the body (a little in from its inner end, as the pawn's own arm pivot
-        // is) and where its mitten begins, both on the stub's middle line.
-        static bool Mark(Transform holder, string side, Vector3[] vertices, BoneWeight[] weights,
+        // is) and where its mitten begins, both on the stub's middle line. The game turns the arm about the first,
+        // and Sword Fight's swords, whose rules are locked (R1025), hang on it: a piece that was baked before keeps
+        // it, wherever the arms are drawn now (R1171: the bishop's begin higher). Without its prefab it is measured anew.
+        static bool Mark(Transform holder, Transform kept, string side, Vector3[] vertices, BoneWeight[] weights,
             Dictionary<string, int> index, Transform skin, Transform pawn)
         {
             int arm = index["mixamorig:" + side + "Arm"], hand = index["mixamorig:" + side + "Hand"];
@@ -205,7 +239,7 @@ namespace ChessFight.RagdollLab.Editor
             float sign = Mathf.Sign(sideX);
             var shoulder = new GameObject(side + "Shoulder").transform;
             shoulder.SetParent(holder, false);
-            shoulder.localPosition = new Vector3(sign * (armIn + 0.012f), stub.center.y, stub.center.z);
+            shoulder.localPosition = kept != null ? kept.localPosition : new Vector3(sign * (armIn + 0.012f), stub.center.y, stub.center.z);
             var wrist = new GameObject(side + "Wrist").transform;
             wrist.SetParent(holder, false);
             wrist.localPosition = new Vector3(sign * handIn, stub.center.y, stub.center.z);
@@ -238,10 +272,10 @@ namespace ChessFight.RagdollLab.Editor
         static float LowestPoint(SkinnedMeshRenderer pawnSkin, Mesh mesh, Transform pawn)
         {
             Mesh own = pawnSkin.sharedMesh;
-            pawnSkin.sharedMesh = mesh;
+            PieceMane.Fit(pawnSkin, mesh);
             var baked = new Mesh();
             pawnSkin.BakeMesh(baked, true);
-            pawnSkin.sharedMesh = own;
+            PieceMane.Fit(pawnSkin, own);
             float lowest = float.MaxValue;
             foreach (Vector3 v in baked.vertices)
                 lowest = Mathf.Min(lowest, pawn.InverseTransformPoint(pawnSkin.transform.TransformPoint(v)).y);

@@ -25,9 +25,12 @@ namespace UnityEngine
         public static float MoveTowards(float a,float b,float by) => Math.Abs(b-a)<=by?b:a+Math.Sign(b-a)*by;
         public static int Clamp(int v,int min,int max) => v<min?min:v>max?max:v;
     }
-    public static class Debug { public static readonly List<string> Lines = new List<string>(); public static void Log(object message) => Lines.Add(message?.ToString() ?? ""); public static void LogWarning(object message) => Log(message); public static void LogException(Exception e) => Log(e); }
+    public static class Debug { public static readonly List<string> Lines = new List<string>(); public static void Log(object message) => Lines.Add(message?.ToString() ?? ""); public static void LogWarning(object message) => Log(message); public static void LogException(Exception e) => Log(e); public static void LogFormat(LogType type, LogOption option, object context, string format, params object[] args) => Log(string.Format(format, args)); }
+    public enum LogType { Error, Assert, Warning, Log, Exception }
+    public enum LogOption { None, NoStacktrace }
     public static class Application { public static string dataPath = ""; }
-    public static class Random { public static float Range(float a,float b) => (a+b)/2; }
+    // Whole numbers (R1197, a room's "part"): the lowest unless a test deals them (Whole).
+    public static class Random { public static Func<float,float,float> Real; public static float Range(float a,float b) => Real!=null?Real(a,b):(a+b)/2; public static Func<int,int,int> Whole; public static int Range(int a,int b) => Whole!=null?Whole(a,b):a; }
     public static class JsonUtility
     {
         public static string ToJson(object o) => new JavaScriptSerializer().Serialize(o);
@@ -38,13 +41,13 @@ namespace Steamworks
 {
     public struct CSteamID { public ulong m_SteamID; public CSteamID(ulong id) {m_SteamID=id;} }
     public struct SteamAPICall_t { public int Value; }
-    public enum EResult { k_EResultOK, k_EResultFail }
+    public enum EResult { k_EResultOK, k_EResultFail, k_EResultAccessDenied=15 }
     public enum ESteamAPIInitResult { k_ESteamAPIInitResult_OK, k_ESteamAPIInitResult_FailedGeneric, k_ESteamAPIInitResult_NoSteamClient, k_ESteamAPIInitResult_VersionMismatch }
     // R918: invisible - "returned by search, but not visible to other friends" (the practice yard's room).
     public enum ELobbyType { k_ELobbyTypePublic, k_ELobbyTypePrivate, k_ELobbyTypeInvisible }
     public enum ELobbyComparison { k_ELobbyComparisonEqual }
     public enum ELobbyDistanceFilter { k_ELobbyDistanceFilterDefault }
-    public enum EChatRoomEnterResponse { k_EChatRoomEnterResponseSuccess=1, k_EChatRoomEnterResponseDoesntExist=2, k_EChatRoomEnterResponseNotAllowed=3, k_EChatRoomEnterResponseFull=4 }
+    public enum EChatRoomEnterResponse { k_EChatRoomEnterResponseSuccess=1, k_EChatRoomEnterResponseDoesntExist=2, k_EChatRoomEnterResponseNotAllowed=3, k_EChatRoomEnterResponseFull=4, k_EChatRoomEnterResponseRatelimitExceeded=15 }
     public enum EChatEntryType { k_EChatEntryTypeChatMsg }
     public enum EFriendFlags { k_EFriendFlagImmediate = 4 }
     public enum EPersonaState { k_EPersonaStateOffline, k_EPersonaStateOnline, k_EPersonaStateBusy, k_EPersonaStateAway }
@@ -73,7 +76,12 @@ namespace Steamworks
         public void Set(SteamAPICall_t call, Action<T,bool> callback)
         {
             var value=(T)FakeSteam.Results[call.Value];FakeSteam.Results.Remove(call.Value);ulong user=FakeSteam.User;int id=call.Value;
-            FakeSteam.Enqueue(user,()=>{if(FakeSteam.Superseded.Remove(id))return;if(FakeSteam.OpenLists.TryGetValue(user,out int open)&&open==id)FakeSteam.OpenLists.Remove(user);callback(value,false);});
+            // R1197: a Steam that does not answer this user (Silent): the answer is kept until the test lets it come (Late). A search
+            // that went unanswered is no search on its way any more.
+            if(FakeSteam.Silent.Contains(user))
+            {if(FakeSteam.OpenLists.TryGetValue(user,out int lost)&&lost==id)FakeSteam.OpenLists.Remove(user);FakeSteam.Held.Add((user,()=>callback(value,false)));return;}
+            bool fails=FakeSteam.Failing.Contains(user);
+            FakeSteam.Enqueue(user,()=>{if(FakeSteam.Superseded.Remove(id))return;if(FakeSteam.OpenLists.TryGetValue(user,out int open)&&open==id)FakeSteam.OpenLists.Remove(user);callback(fails?default(T):value,fails);});
         }
         public void Dispose() { }
     }
@@ -82,6 +90,8 @@ namespace Steamworks
         public sealed class Lobby
         {
             public ulong Id,Owner; public int Limit; public bool Joinable=true; public ELobbyType Type;
+            // R1197: still on the list as it was a moment ago, though nobody gets in any more (a list that is behind).
+            public bool Stale;
             public List<ulong> Members=new List<ulong>(); public Dictionary<string,string> Data=new Dictionary<string,string>();
             public Dictionary<(ulong,string),string> MemberData=new Dictionary<(ulong,string),string>();
             public List<(ulong,byte[])> Chat=new List<(ulong,byte[])>();
@@ -94,6 +104,17 @@ namespace Steamworks
         public static Dictionary<int,object> Results=new Dictionary<int,object>();
         public static Dictionary<ulong,Queue<Action>> Pending=new Dictionary<ulong,Queue<Action>>();
         public static HashSet<ulong> Denied=new HashSet<ulong>();
+        // R1197: users whose joins Steam turns away as too many (answer 15), and how often each user asked to join a room; users
+        // whose every call comes back as failed (bIOFailure: nothing done, nothing said); users it does not answer, and the answers it kept (Late sends a user's); what a search asks for, as it is asked; and what the
+        // list says of the people in a room the user is not in (null: as many as there are).
+        public static readonly HashSet<ulong> Limited=new HashSet<ulong>(),Failing=new HashSet<ulong>(),Silent=new HashSet<ulong>();
+        public static readonly Dictionary<ulong,int> JoinCount=new Dictionary<ulong,int>();
+        public static readonly List<(ulong user,Action answer)> Held=new List<(ulong,Action)>();
+        public static void Late(ulong user) {foreach(var h in Held.Where(h=>h.user==user).ToList()){Held.Remove(h);Enqueue(user,h.answer);}}
+        public static Action<ulong,Dictionary<string,string>> Listing;
+        public static Func<Lobby,int> Stands;
+        // R1197: how often the game set a room's door (SetLobbyJoinable), whoever asked and whatever came of it.
+        public static int DoorCalls;
         public static Dictionary<(ulong,string),string> Presence=new Dictionary<(ulong,string),string>();
         public static void Raise<T>(ulong user,T value) {if(Handlers.TryGetValue((user,typeof(T)),out var h))h(value);}
         // R1052: every room-data value as it reaches the servers (the room, the key, the value): a test watches the room's
@@ -135,7 +156,7 @@ namespace Steamworks
         public static int Ice(ulong user)=>ice.TryGetValue(user,out int v)?v:-1;
         public static int IceSets; public static bool IceRefused;
         public static bool SetIce(int value) {if(IceRefused)return false;ice[User]=value;IceSets++;return true;}
-        public static void Reset() {ice.Clear();IceSets=0;IceRefused=false;Lobbies.Clear();Presence.Clear();Handlers.Clear();Results.Clear();Pending.Clear();Denied.Clear();PingLocations.Clear();Pings.Clear();OwnerChanges.Clear();LoggedOff.Clear();Unseen.Clear();OpenLists.Clear();Superseded.Clear();FakeVoice.Reset();SupersededSearches=0;OwnerDelay=0;DataDelay=0;CreateFails=0;nextLobby=1000;nextCall=0;UnityEngine.Time.realtimeSinceStartup=0;Wrote=null;}
+        public static void Reset() {DoorCalls=0;Limited.Clear();Failing.Clear();Silent.Clear();JoinCount.Clear();Held.Clear();Listing=null;Stands=null;UnityEngine.Random.Whole=null;UnityEngine.Random.Real=null;ice.Clear();IceSets=0;IceRefused=false;Lobbies.Clear();Presence.Clear();Handlers.Clear();Results.Clear();Pending.Clear();Denied.Clear();PingLocations.Clear();Pings.Clear();OwnerChanges.Clear();LoggedOff.Clear();Unseen.Clear();OpenLists.Clear();Superseded.Clear();FakeVoice.Reset();SupersededSearches=0;OwnerDelay=0;DataDelay=0;CreateFails=0;nextLobby=1000;nextCall=0;UnityEngine.Time.realtimeSinceStartup=0;Wrote=null;}
         // A game that dies without leaving: Steam drops the user from every lobby
         // and hands an owned lobby to the next member, and nothing of it runs again.
         public static void Crash(ulong user)
@@ -158,7 +179,7 @@ namespace Steamworks
             return l;
         }
         public static SteamAPICall_t Create(ELobbyType type,int limit)
-        {if(CreateFails>0){CreateFails--;return Result(new LobbyCreated_t{m_ulSteamIDLobby=0,m_eResult=EResult.k_EResultFail});}
+        {if(CreateFails>0||Failing.Contains(User)){if(CreateFails>0)CreateFails--;return Result(new LobbyCreated_t{m_ulSteamIDLobby=0,m_eResult=EResult.k_EResultFail});}
          ulong id=++nextLobby;var l=new Lobby{Id=id,Owner=User,Limit=limit,Type=type};l.Members.Add(User);Lobbies[id]=l;return Result(new LobbyCreated_t{m_ulSteamIDLobby=id,m_eResult=EResult.k_EResultOK});}
     }
     public static class Packsize { public static bool Test()=>true; }
@@ -257,13 +278,13 @@ namespace Steamworks
             if((l.Data.ContainsKey(key)||l.Writes.Exists(w=>w.by==FakeSteam.User&&w.key==key))&&GetLobbyData(id,key)==value)return true;
             l.Writes.Add((FakeSteam.User,key,value,UnityEngine.Time.realtimeSinceStartup+FakeSteam.DataDelay));return true;
         }
-        public static int GetNumLobbyMembers(CSteamID id) {var lobby=FakeSteam.Get(id);return lobby==null?0:FakeSteam.Listed(lobby).Count;}
+        public static int GetNumLobbyMembers(CSteamID id) {var lobby=FakeSteam.Get(id);return lobby==null?0:FakeSteam.Stands!=null&&!lobby.Members.Contains(FakeSteam.User)?FakeSteam.Stands(lobby):FakeSteam.Listed(lobby).Count;}
         public static CSteamID GetLobbyMemberByIndex(CSteamID id,int i)=>new CSteamID(FakeSteam.Listed(FakeSteam.Get(id))[i]);
         public static string GetLobbyMemberData(CSteamID id,CSteamID user,string key) {var lobby=FakeSteam.Get(id);return lobby!=null&&!FakeSteam.Unseen.Contains((FakeSteam.User,user.m_SteamID))&&lobby.MemberData.TryGetValue((user.m_SteamID,key),out var value)?value:"";}
-        public static void SetLobbyMemberData(CSteamID id,string key,string value)=>FakeSteam.Get(id).MemberData[(FakeSteam.User,key)]=value;
+        public static void SetLobbyMemberData(CSteamID id,string key,string value) {var l=FakeSteam.Get(id);if(l!=null)l.MemberData[(FakeSteam.User,key)]=value;}
         public static bool InviteUserToLobby(CSteamID lobby,CSteamID invitee)
         {ulong from=FakeSteam.User;FakeSteam.Enqueue(invitee.m_SteamID,()=>FakeSteam.Raise(invitee.m_SteamID,new LobbyInvite_t{m_ulSteamIDUser=from,m_ulSteamIDLobby=lobby.m_SteamID}));return true;}
-        public static bool SetLobbyJoinable(CSteamID id,bool value) {var l=FakeSteam.Get(id);if(l.Owner!=FakeSteam.User)return false;l.Joinable=value;return true;}
+        public static bool SetLobbyJoinable(CSteamID id,bool value) {FakeSteam.DoorCalls++;var l=FakeSteam.Get(id);if(l==null||l.Owner!=FakeSteam.User)return false;l.Joinable=value;return true;}
         // R538: a lobby's data for someone who is not in it. The answer comes as a callback on that user's next
         // dispatch: success while the lobby exists (GetLobbyData then reads it), failure once it is gone.
         public static bool RequestLobbyData(CSteamID id)
@@ -289,8 +310,10 @@ namespace Steamworks
             // answer real Steam gives a room shut with SetLobbyJoinable is not checked; the game treats every one but
             // Full alike.
             var l=FakeSteam.Get(id);
-            var answer=l==null?EChatRoomEnterResponse.k_EChatRoomEnterResponseDoesntExist
-                :FakeSteam.Denied.Contains(FakeSteam.User)||!l.Joinable?EChatRoomEnterResponse.k_EChatRoomEnterResponseNotAllowed
+            FakeSteam.JoinCount[FakeSteam.User]=(FakeSteam.JoinCount.TryGetValue(FakeSteam.User,out int joins)?joins:0)+1;
+            var answer=FakeSteam.Limited.Contains(FakeSteam.User)?EChatRoomEnterResponse.k_EChatRoomEnterResponseRatelimitExceeded
+                :l==null?EChatRoomEnterResponse.k_EChatRoomEnterResponseDoesntExist
+                :FakeSteam.Denied.Contains(FakeSteam.User)||FakeSteam.Failing.Contains(FakeSteam.User)||!l.Joinable?EChatRoomEnterResponse.k_EChatRoomEnterResponseNotAllowed
                 :l.Members.Count>=l.Limit?EChatRoomEnterResponse.k_EChatRoomEnterResponseFull
                 :EChatRoomEnterResponse.k_EChatRoomEnterResponseSuccess;
             if(answer==EChatRoomEnterResponse.k_EChatRoomEnterResponseSuccess&&!l.Members.Contains(FakeSteam.User))l.Members.Add(FakeSteam.User);
@@ -303,7 +326,8 @@ namespace Steamworks
         public static void AddRequestLobbyListResultCountFilter(int n){}
         public static SteamAPICall_t RequestLobbyList()
         {
-            FakeSteam.SearchResults[FakeSteam.User]=FakeSteam.Lobbies.Values.Where(l=>(l.Type==ELobbyType.k_ELobbyTypePublic||l.Type==ELobbyType.k_ELobbyTypeInvisible)&&l.Joinable&&l.Limit-l.Members.Count>=FakeSteam.RequiredSlots&&FakeSteam.Filters.All(f=>l.Data.TryGetValue(f.Key,out var v)&&v==f.Value)).Select(l=>l.Id).ToList();
+            FakeSteam.Listing?.Invoke(FakeSteam.User,FakeSteam.Filters);
+            FakeSteam.SearchResults[FakeSteam.User]=FakeSteam.Lobbies.Values.Where(l=>(l.Type==ELobbyType.k_ELobbyTypePublic||l.Type==ELobbyType.k_ELobbyTypeInvisible)&&(l.Stale||l.Joinable&&l.Limit-l.Members.Count>=FakeSteam.RequiredSlots)&&FakeSteam.Filters.All(f=>l.Data.TryGetValue(f.Key,out var v)&&v==f.Value)).Select(l=>l.Id).ToList();
             // Steam's filters last for one search.
             FakeSteam.Filters.Clear();FakeSteam.RequiredSlots=0;
             var call=FakeSteam.Result(new LobbyMatchList_t{m_nLobbiesMatching=(uint)FakeSteam.SearchResults[FakeSteam.User].Count});

@@ -55,6 +55,9 @@ namespace ChessFight.BotPlay
                 Intent = "하인 통로 사다리 오르기";
                 input.grab = true;
                 input.move = pawn.ToppingOut ? into * .3f : into;
+                // (the last half metre is the floor's own edge, which is no hold: hand over hand everybody slides off there, people
+                // too - 12-24, six of twelve bots went up and down it till the end. A jump up the wall gets over it)
+                if (!pawn.ToppingOut && f.y > PB.SkyY - 1.4f) input.jump = true;
                 return true;
             }
             var go = foot - feet;

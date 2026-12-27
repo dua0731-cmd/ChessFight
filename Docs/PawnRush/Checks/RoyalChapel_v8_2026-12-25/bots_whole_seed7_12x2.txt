@@ -1,0 +1,79 @@
+Royal Chapel bot test (R1131): ragdoll pawns cross the chapel from the entry to the gate in Play Mode (2026-12-25 05:15).
+Bot proxies: not people, not online, not verification.
+2 run(s), 12 bots, seed 7, from CP0, each run at most 230 s
+checkpoints CP0 CP1 CP2 CP3 CP4 CP5 CP6 CP7 CP8 CP9 CP10
+Run 1 started (clock 2.0, seed 7: shutters 3+, score 3, votives 0, tunes 5/0/3)
+Run 1: 12 of 12 through, 11S 132.8 8S 133.1 9C 137.8 2S 149.6 6C 155.9 10R 168.4 5S 185.2 1R 203.3 7R 221.4 12C 221.8 3C 221.9 4R 227.4
+  the font took 18 lives, its jet came up 3 time(s) and threw 0, 3 candle(s) left lit
+Run 2 started (clock 233.0, seed 8: shutters 0-, score 0, votives 7, tunes 4/7/2)
+Run 2: 11 of 12 through, 2S 92.9 11S 107.4 8S 125.7 3C 141.5 5S 154.3 6C 171.7 9C 189.5 12C 201.6 7R 204.1 1R 207.1 10R 226.3
+  the font took 11 lives, its jet came up 2 time(s) and threw 3, 1 candle(s) left lit
+
+RESULTS: 2 run(s) x 12 bots, seed 8, from CP0
+  all        through 23/24, median 171.7 s (92.9-227.4), falls 3.0, hits 1.5, downs 0.3, stuck 0, flung 0
+  Run        through 7/8, median 207.1 s (168.4-227.4), falls 6.3, hits 4.5, downs 0.9, stuck 0, flung 0
+  Sprint     through 8/8, median 133.0 s (92.9-185.2), falls 1.3, hits 0.0, downs 0.0, stuck 0, flung 0
+  Careful    through 8/8, median 180.6 s (137.8-221.9), falls 1.4, hits 0.0, downs 0.0, stuck 0, flung 0
+Checkpoints reached (seconds after the start: first / median / last of a run, the runs' means; how many got there):
+  CP1: 30.4 / 55.5 / 82.9 (11 of 24)
+  CP2: 23.0 / 34.7 / 51.5 (10 of 24)
+  CP3: 29.2 / 65.7 / 106.7 (24 of 24)
+  CP4: 35.7 / 76.1 / 116.4 (24 of 24)
+  CP5: 43.5 / 87.9 / 124.2 (24 of 24)
+  CP6: 61.8 / 108.1 / 143.6 (24 of 24)
+  CP7: 69.9 / 118.4 / 156.4 (24 of 24)
+  CP8: 80.3 / 130.1 / 176.6 (24 of 24)
+  CP9: 90.2 / 142.5 / 186.7 (24 of 24)
+  CP10: 107.3 / 168.6 / 220.1 (23 of 24)
+Font and stair, all: 24 of 24 up on the terrace, median 63.3 s (11.3-129.0), falls 1.2 (without one 4), dishes 6.6
+Font and stair, Run: 8 of 8 up on the terrace, median 66.6 s (26.3-87.5), falls 1.4 (without one 0), dishes 6.5
+Font and stair, Sprint: 8 of 8 up on the terrace, median 47.9 s (11.3-96.2), falls 1.1 (without one 2), dishes 5.5
+Font and stair, Careful: 8 of 8 up on the terrace, median 75.2 s (47.0-129.0), falls 1.1 (without one 2), dishes 7.8
+Font and stair, set out for the east landing: 8 of 8 up on the terrace, median 66.3 s (47.0-74.6), falls 1.4 (without one 1), dishes 6.8
+Font and stair, set out for the west landing: 8 of 8 up on the terrace, median 53.0 s (37.1-85.5), falls 1.0 (without one 2), dishes 5.8
+Font and stair, set out for the basin: 8 of 8 up on the terrace, median 86.0 s (11.3-129.0), falls 1.3 (without one 1), dishes 7.3
+Font and stair, up the jet: 3 of 3 up on the terrace, median 26.3 s (11.3-26.3), falls 0.7 (without one 1), dishes 3.3
+Font and stair, by the east stair: 11 of 11 up on the terrace, median 74.6 s (47.0-129.0), falls 1.4 (without one 1), dishes 8.2
+Font and stair, by the west stair: 10 of 10 up on the terrace, median 59.9 s (37.1-85.5), falls 1.2 (without one 2), dishes 5.8
+Stair, all: 21 up, median 23.6 s (14.5-37.1, nine of ten in 26.5), washed down 0.33 times (never 14)
+Stair, Run: 7 up, median 25.6 s (24.9-37.1, nine of ten in 28.6), washed down 1.00 times (never 0)
+Stair, Sprint: 6 up, median 16.2 s (14.5-17.8, nine of ten in 17.0), washed down 0.00 times (never 6)
+Stair, Careful: 8 up, median 23.3 s (21.6-26.2, nine of ten in 24.7), washed down 0.00 times (never 8)
+Stair, the east one: 11 up, median 23.1 s (16.2-26.2, nine of ten in 25.5), washed down 0.27 times (never 8)
+Stair, the west one: 10 up, median 24.2 s (14.5-37.1, nine of ten in 28.6), washed down 0.40 times (never 6)
+Stair, washed down in all: 7 (washed.csv)
+Doors: 24 went through, 24 rides; more than one 0
+Beats (those who were there: median seconds in it, falls in all):
+  세례반 소용돌이: 24 there, median 37.2 s (11.3-101.2), falls 29
+  물 층계: 21 there, median 22.8 s (13.8-36.1), falls 0
+  예배당의 세 문: 24 there, median 9.9 s (6.4-16.9), falls 0
+  봉헌초 핀볼: 24 there, median 7.3 s (4.9-18.6), falls 9
+  오르간 1막 · 건반 세 단: 24 there, median 21.4 s (15.8-26.1), falls 0
+  오르간 2막 · 나팔관: 24 there, median 6.8 s (6.1-13.4), falls 4
+  서쪽 회랑: 24 there, median 6.4 s (3.5-15.1), falls 0
+  장미창 빛다리: 24 there, median 17.9 s (12.5-28.6), falls 3
+  동쪽 회랑: 24 there, median 6.2 s (3.8-24.4), falls 5
+  흔들리는 향로: 24 there, median 15.3 s (9.8-76.6), falls 14
+  왕관 제단: 24 there, median 7.3 s (4.3-10.6), falls 7
+Waits (mean seconds of those who waited there): basin (leaving) 1.3 (1), censers (ledge) 2.9 (3), censers (on one) 6.4 (23), dish (inner) 2.0 (22), dish (outer) 6.8 (24), dish (wide) 3.8 (22), door (before it) 1.2 (3), door (in it) 3.9 (24), door (riding) 1.6 (24), font (boarding) 9.2 (23), jet 21.9 (7), keys 1 (before) 0.4 (20), keys 1 (riding) 1.5 (24), keys 2 (before) 0.5 (21), keys 2 (riding) 1.6 (24), keys 3 (before) 0.3 (23), keys 3 (riding) 1.3 (24), light (on it) 5.1 (24), stair (foot) 1.7 (19), stair (shell) 7.6 (21), trumpets (ledge) 0.4 (7), trumpets (on one) 0.8 (13)
+Devices, the last run's: the font threw 3 up its jet; the waves took 3 in the east and 4 in the west; the votive glasses threw 168, the trumpets 29
+Leaps over the censers: 290, ended there 249, fell 19, altar 22; fell going for 0:7 1:3 2:3 3:4 5:2
+Falls: 71
+  12 x 흔들리는 향로 | kill volume | by itself | Run
+  11 x 세례반 소용돌이 | kill volume | by itself | Run
+  9 x 세례반 소용돌이 | kill volume | by itself | Sprint
+  9 x 세례반 소용돌이 | kill volume | by itself | Careful
+  9 x 봉헌초 핀볼 | a socket | by itself | Run
+  6 x 왕관 제단 | kill volume | by itself | Run
+  5 x 동쪽 회랑 | kill volume | by itself | Run
+  4 x 오르간 2막 · 나팔관 | kill volume | after a hit by trumpets | Run
+  3 x 장미창 빛다리 | kill volume | by itself | Run
+  1 x 흔들리는 향로 | kill volume | by itself | Sprint
+  1 x 흔들리는 향로 | kill volume | by itself | Careful
+  1 x 왕관 제단 | kill volume | by itself | Careful
+Hits: trumpets 29, water wave W (down) 4, water wave E (down) 3
+Thrown faster than 16.0 m/s: 0
+Anomalies: 1
+  run 2 bot 4 Run at 230.0 s: never finished at (-9.5 8.7 118.1), step Censers 0, 흔들리는 향로
+Bot test result: DONE (bot proxies)
+(463.0 s of the game in 103.0 s)

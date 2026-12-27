@@ -11,7 +11,7 @@ namespace ChessFight.RagdollLab
     /// the pawn the same way, through IHitReceiver.
     /// </summary>
     [RequireComponent(typeof(RagdollPawn))]
-    public sealed class RagdollDriver : MonoBehaviour, ICharacterDriver, IHitReceiver, ITeamMember, ITeamAssignable, IStaminaReadout, IGripReadout, ILaunchable, IStatusReceiver, ISlipReceiver, IPromotable, IMiniGamePawn, IWindReceiver, ICheatFlight, ICarriable, IHangPose
+    public sealed class RagdollDriver : MonoBehaviour, ICharacterDriver, IHitReceiver, ITeamMember, ITeamAssignable, IStaminaReadout, IGripReadout, ILaunchable, IStatusReceiver, ISlipReceiver, IFloorSlipReceiver, IPromotable, IMiniGamePawn, IWindReceiver, ICheatFlight, ICarriable, IHangPose
     {
         RagdollPawn pawn;
 
@@ -95,6 +95,9 @@ namespace ChessFight.RagdollLab
             if (now == Cc4.Slippery && Pawn.CcLeft > .3f) return true;
             return Pawn.GiveCc(Cc4.Slippery, seconds, null);
         }
+
+        // R1120: a slippery floor without the 미끌미끌 state's look and sound (the royal ice pond's ice).
+        public bool FloorSlip(float seconds, float grip = 1f) => Pawn.FloorSlip(seconds, grip);
 
         // Pawn Rush mini-games v1.0 (R126).
         public bool Down => Pawn.State != PawnState.Active && !Pawn.Diving;

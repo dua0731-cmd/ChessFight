@@ -1,0 +1,5 @@
+rm_z6_cage.blend RM z6 cage: 99900 -> 99900 {"planar": 0}
+rm_z6_cage.blend RM z6 gate: 31652 -> 29906 {"ratio": 0.95}
+rm_z6_cage.blend RM z6 floor: 167455 -> 167455 {"planar": 0}
+rm_z6_cage.blend RM z6 carpets: 2904 -> 2612 {"ratio": 0.9, "small": [0.15, 0.04]}
+rm_z6_cage.blend: whole 301911 -> 299873; far level 4 objects, 299873 -> 149934 (LOD1 x0.50) -> rm_z6_cage_lite.blend

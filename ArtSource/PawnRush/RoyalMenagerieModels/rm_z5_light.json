@@ -1,0 +1,27 @@
+{
+ "rm_z5_observatory.blend": {
+  "RM z5 pavilion": {
+   "planar": 0
+  },
+  "RM z5 steps": {
+   "small": [
+    0.15,
+    0.04
+   ]
+  },
+  "RM z5 plinth": {
+   "ratio": 0.95,
+   "small": [
+    0.15,
+    0.04
+   ]
+  },
+  "RM z5 bridge": {
+   "ratio": 0.9,
+   "small": [
+    0.15,
+    0.04
+   ]
+  }
+ }
+}

@@ -21,9 +21,10 @@
 #   "RCY Slam chest"       the giant chest (SlamChest's pivot in its middle): planked body, lid, iron bands with studs,
 #                          corner irons, lock and hasp, end handles, the cushion and the crown
 #   "RCY Slam trolley"     the chest's trolley, full size (held as the row's): the frame, wheels, the chain drum
-#   "RCY Slew crane"       a timber crane's standing part: the stone drum, its band, the mast, the rest boards and chocks
+#   "RCY Slew crane"       a timber crane's standing part: the stone drum, its band, the mast
 #   "RCY Slew jib"         what turns (SlewJib): the house and its roof, the treadwheel, the jib and its head, the
-#                          counterweight, the brace, the slings and the timber load (the jib's gold trim, the lamp stay)
+#                          counterweight, the brace, the yokes its ropes hang from (the lamp and the ropes stay)
+#   "RCY Crane raft"       R1175: the log raft it lays over the pond as a bridge (CraneRaft)
 #   "RCY Hoist frame"      a loft hoist's standing part: the framed partition between the shafts, the lucam post, arm and
 #                          roof, the pulleys (the arm's gold trim, the lamps, ropes and the well's boards stay the code's)
 #   "RCY Hoist pallet P" / "N"   a pallet (HoistPallet's pivot on the plate's top) with its two sacks at local +x / -x
@@ -367,12 +368,6 @@ def slew_crane(col):
     parts = crane_tower(col)
     parts.append(arc_ring(col, "Turntable", 0, 0, .3, 1.15, 2.4, 2.43, WALNUT, seg=32, bevel=.005))
     # R686: the mast is the jib's now (slew_jib: a square post turns with it, as the concept's).
-    # The rest boards each side (the load lies on them between slews) and their chocks.
-    for s in (-1, 1):
-        for k in range(4):
-            parts.append(ubox(col, "Rest board", (s * 6, .01, -.345 + k * .23), (8.4, .02, .22), OAK, bevel=.004))
-        for x in (2.6, 4.6, 6.6, 8.6):
-            parts.append(ubox(col, "Rest chock", (s * x, .06, 0), (.25, .1, .72), WALNUT, bevel=.02))
     return parts
 
 
@@ -529,26 +524,43 @@ def slew_jib(col):
     # Two diagonal oak braces from the collar to the jib, one each side of the mast (the concept's), bolted plates.
     parts += timber_brace(col, "Jib brace", (.62, 5.05), (3.15, 7.32))
     parts += timber_brace(col, "Back brace", (-.62, 5.05), (-1.7, 7.32))
-    # The slings, their blocks under the jib and the hooks over the load.
-    load_top = .13 + .47
-    for x in (3.6, 8.4):
-        parts.append(rope(col, "Sling", U(x, load_top + .25, 0), U(x, 7.35, 0), r=.03))
-        parts.append(ubox(col, "Sling block", (x, 7.28, 0), (.18, .16, .14), IRON, bevel=.02))
-        parts.append(ubox(col, "Sling hook", (x, load_top + .17, 0), (.1, .16, .06), IRON, bevel=.01))
-        parts.append(ubox(col, "Sling wrap", (x, .37, 0), (.07, .5, .46), ROPE, bevel=.02))
-    # The timber: two beams under one, iron bands round the pair, a strap over the ridge beam, darker ends. The ridge
-    # beam runs the load's full length: the code's roof collider does (the blockout's shorter one left 15 cm of air).
-    lx, ly = 6.0, .13
-    for sz, mat in ((-1, TIMBER), (1, OAK)):   # R686 (textures): raw sawn timber, an oak beam beside it; the ends stay dark
-        parts.append(ubox(col, "Timber", (lx, ly + .085, sz * .105), (7.98, .16, .2), mat, bevel=.015))
-    parts.append(ubox(col, "Timber", (lx, ly + .295, 0), (7.98, .25, .21), TIMBER, bevel=.015))
-    for x in (2.5, 4.0, 5.5, 7.0, 8.5):
-        parts.append(ubox(col, "Timber band", (x, ly + .085, 0), (.1, .26, .5), IRON, bevel=.006))
-        parts.append(ubox(col, "Timber strap", (x, ly + .32, 0), (.1, .32, .27), IRON, bevel=.006))
-    for e in (-1, 1):
+    # R1175: the blocks the raft's four ropes run up to (the ropes are the code's: it stretches them), the load is
+    # crane_raft's.
+    for x in (3.68, 8.38):
+        parts.append(ubox(col, "Sling yoke", (x, 7.28, 0), (.2, .16, 1.5), OAK, bevel=.02))
         for sz in (-1, 1):
-            parts.append(ubox(col, "Timber end", (lx + e * 3.995, ly + .085, sz * .105), (.012, .14, .18), WALNUT))
-        parts.append(ubox(col, "Timber end", (lx + e * 3.995, ly + .295, 0), (.012, .23, .19), WALNUT))
+            parts.append(ubox(col, "Sling block", (x, 7.26, sz * .64), (.2, .24, .14), IRON, bevel=.02))
+    return parts
+
+
+def crane_raft(col):
+    """R1175: the log raft a crane lays over the pond (CraneRaft, along its +x from 2.0 to 10.4, 1.4 wide, its top at 0.2,
+    its underside 2 cm off the floor): seven peeled logs flattened on top, three iron-strapped battens let in flush, rope
+    lashings between, four iron eyes where the crane's ropes hold it."""
+    import random
+    rng = random.Random(1173)
+    parts = []
+    x0, x1, top, n, wide = 2.0, 10.4, .2, 7, 1.4
+    pitch = wide / n
+    r = pitch / 2 - .003
+    for k in range(n):
+        z = -wide / 2 + (k + .5) * pitch
+        a, b = x0 + rng.uniform(0, .07), x1 - rng.uniform(0, .07)
+        # A log's section: round below, its crown sawn flat at the raft's top.
+        pts = [(z + r * math.cos(t), top - .09 + .088 * math.sin(t)) for t in (math.pi * j / 6 for j in range(-6, 1))]
+        pts += [(z + r, top - .03), (z + r * .72, top), (z - r * .72, top), (z - r, top - .03)]
+        parts.append(prism(col, "Raft log", pts, a, b, TIMBER if k % 3 else OAK, axis="x"))
+        for e, x in ((-1, a), (1, b)):
+            parts.append(cylinder(col, "Log heart", U(x + e * .002, top - .09, z), (1, 0, 0), r * .55, .012, WALNUT, segments=10))
+    for x in (2.75, 4.95, 7.45, 9.65):
+        parts.append(ubox(col, "Raft batten", (x, .055, 0), (.2, .07, wide - .02), WALNUT, bevel=.012))
+        parts.append(ubox(col, "Raft strap", (x, top + .004, 0), (.12, .012, wide - .01), IRON, bevel=.003))
+        for k in range(n):
+            parts.append(bolt(col, U(x, top + .01, -wide / 2 + (k + .5) * pitch), U(0, 1, 0), r=.02))
+    for x in (3.68, 8.38):
+        parts.append(ubox(col, "Raft lashing", (x, top - .055, 0), (.16, .13, wide + .03), ROPE, bevel=.02))
+        for sz in (-1, 1):
+            parts.append(ubox(col, "Raft eye", (x, top + .03, sz * .64), (.12, .07, .05), IRON, bevel=.01))
     return parts
 
 
@@ -705,6 +717,7 @@ SORTING_MACHINES = [
     ("RCY Slam trolley", "RcySlamTrolley", slam_trolley),
     ("RCY Slew crane", "RcySlewCrane", slew_crane),
     ("RCY Slew jib", "RcySlewJib", slew_jib),
+    ("RCY Crane raft", "RcyCraneRaft", crane_raft),
     ("RCY Hoist frame", "RcyHoistFrame", hoist_frame),
     ("RCY Hoist pallet P", "RcyHoistPalletP", lambda c: hoist_pallet(c, 1)),
     ("RCY Hoist pallet N", "RcyHoistPalletN", lambda c: hoist_pallet(c, -1)),

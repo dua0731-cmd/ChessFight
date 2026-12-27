@@ -40,16 +40,23 @@ namespace ChessFight.BotPlay
             if (padRuns.TryGetValue(b, out var run))
             {
                 var pad = run.Pad;
-                if (pad == null || pad.Used || clock - run.Since > PadMost || b.Pawn.State != PawnState.Active)
+                if (pad == null || pad.Used || clock - run.Since > PadMost)
                 {
-                    PadDrop(b, pad == null ? "gone" : pad.Used ? "used" : clock - run.Since > PadMost ? "time" : "down");
+                    PadDrop(b, pad == null ? "gone" : pad.Used ? "used" : "time");
                     return false;
                 }
+                if (b.Pawn.State != PawnState.Active) return false;   // (floored on the way: up, and on to it)
                 Vector3 to = pad.transform.position - hips;
                 to.y = 0f;
                 input = default;
                 input.aim = to.sqrMagnitude > .01f ? to.normalized : (Vector3)b.Pawn.Facing;
-                if (to.magnitude > .35f) { input.move = to.normalized * Mathf.Min(1f, to.magnitude); }
+                if (to.magnitude > .35f)
+                {
+                    // (12-27: up on to the dais and round what stands on it; straight at the pad it stood against the dais' edge
+                    // till its time was up, and of the ten pads bots had to themselves in the matches of 12-26 they took four)
+                    if (b.Smart != null && !NoBrawl && !SmartBot.NoRoomFight) b.Smart.RoomGo(b.Pawn, pad.transform.position, true, ref input);
+                    else input.move = to.normalized * Mathf.Min(1f, to.magnitude);
+                }
                 b.Waiting = true;   // (the net's clock stands while it holds the pad)
                 return true;
             }
@@ -61,7 +68,7 @@ namespace ChessFight.BotPlay
             Vector3 rel = p.transform.position - hips;
             if (Mathf.Abs(rel.y) > 2f) return false;
             rel.y = 0f;
-            if (rel.magnitude > PadFar) return false;
+            if (rel.magnitude > PadFar || b.Pawn.State != PawnState.Active || PadForPerson(b)) return false;
             // the type decides whether it bothers (once a section)
             padSkipSection[b] = b.Section;
             if (minds.TryGetValue(b, out var m) && (m.Type.Id == "safe" || m.Type.Id == "newcomer") && m.R.NextDouble() < .5) return false;
@@ -69,6 +76,19 @@ namespace ChessFight.BotPlay
             padRuns[b] = new PadRun { Pad = p, Since = clock };
             padSkipSection.Remove(b);
             log?.Line("pad_go", clock).S("bot", b.Name).I("team", b.Team).I("idx", b.Section).F("d", rel.magnitude, "0.#").End();
+            world?.Line("pad_go")?.S("bot", b.Name).I("team", b.Team).I("idx", b.Section).F("d", rel.magnitude, "0.#").End();
+            return false;
+        }
+
+        // A person of its team, still a pawn, is in the room or about to come into it: the pad is his to take.
+        const float PadComing = 30f;                  // m before the section's end from where on he is about to come
+        bool PadForPerson(Bot b)
+        {
+            foreach (var o in bots)
+            {
+                if (!o.IsSeat || o.Team != b.Team || o.Pawn == null || !(o.Driver is IPromotable p) || !PawnRushPromotion.CanPromote(p.Piece)) continue;
+                if (o.Section == b.Section || o.Section == b.Section - 1 && o.RouteLength - o.Along < PadComing) return true;
+            }
             return false;
         }
 
@@ -81,7 +101,9 @@ namespace ChessFight.BotPlay
                 padClaims.Remove(run.Pad);
                 if (why == "time") padTried.Add(run.Pad);
             }
-            if (why != null) log?.Line("pad_off", RaceClock).S("bot", b.Name).S("why", why).End();
+            if (why == null) return;
+            log?.Line("pad_off", RaceClock).S("bot", b.Name).S("why", why).End();
+            world?.Line("pad_off")?.S("bot", b.Name).S("why", why).End();
         }
     }
 }

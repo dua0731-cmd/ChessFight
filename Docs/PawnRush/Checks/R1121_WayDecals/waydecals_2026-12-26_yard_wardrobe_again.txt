@@ -1,0 +1,4 @@
+Way chevrons on the floor only, 2026-12-26 23:26, in Play, offline
+PASS  Early_1-3_FlagDrillYard: 169 chevrons measured (169 with a floor to compare); floor kept 0.974 on average, least 0.889, under 0.8: 0 (and 0 cut by things standing there); body painted: 151 -> 0 chevrons, most 0.222 -> 0.013; slopes and stairs gone over: 113 places, cut at 0
+PASS  Late_3-4_RoyalWardrobe: 29 chevrons measured (29 with a floor to compare); floor kept 0.991 on average, least 0.848, under 0.8: 0 (and 0 cut by things standing there); body painted: 27 -> 0 chevrons, most 0.162 -> 0.006; slopes and stairs gone over: 59 places, cut at 0
+ALL PASS, 33.404 s

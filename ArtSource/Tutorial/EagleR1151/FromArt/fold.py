@@ -1,10 +1,10 @@
 """The torso's shading where the legs and the tail turn on it: the rest pose has its folds squeezed or stretched, so normals taken there are off in the
 poses that are seen. The light torso's normals: a quarter from the rest, three quarters from the art's own stance, turned back. low3.npy -> low3.npy ('nn', 'turn')"""
-import sys; sys.path[:0]=['/tmp/w3','/home/user/ChessFight/ArtSource/Tutorial/EagleR1151/Carved']
+import sys; import where
 import numpy as np, low2, rig2 as G, pose2 as P, scene2 as SC
 unit=lambda x:x/np.maximum(np.linalg.norm(x,axis=-1,keepdims=True),1e-12)
 def main(rest=.25):
-    parts=np.load('/tmp/b/low3.npy',allow_pickle=True); p=next(q for q in parts if q['name']=='Torso'); v,f=p['v'],p['f']; w=G.torso(p); b,body,at=SC.stand(); b['tailSpread']=30/7.; b['tailCup']=0; b['tailPitch']=0; fr=P.solve(b,body,at)
+    parts=np.load('/tmp/b/low3.npy',allow_pickle=True); p=next(q for q in parts if q['name']=='Torso'); v,f=p['v'],p['f']; w=G.torso(p); b,body,at=SC.stand(); b['tailSpread']=42/9.; b['tailCup']=0; b['tailPitch']=0; fr=P.solve(b,body,at)
     M=np.zeros((len(v),3,3)); T=np.zeros((len(v),3))
     for n,x in w.items(): J,A,Q=fr[n]; M+=x[:,None,None]*A; T+=x[:,None]*(Q-A@J)
     o=np.einsum('pij,pj->pi',M,v)+T

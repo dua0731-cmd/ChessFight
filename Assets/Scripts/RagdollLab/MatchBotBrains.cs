@@ -13,8 +13,8 @@ namespace ChessFight.RagdollLab
     /// It reads only what a player can see. It never moves a body itself.</item>
     /// <item>Only the host runs the brains. The clients draw the host's snapshots as for any player, so nothing new goes
     /// on the wire (no protocol change). A new host makes its own brains (the old one's go with it).</item>
-    /// <item>A test feature for now (user 12-20: whether match bots ship is not decided): the links call these only
-    /// while the room's test rules are on (NetworkRuntime.TestRules), the same switch that lets bots into a room.</item>
+    /// <item>In every build (R1201, the user 12-27: "봇 스위치는 켜줘야지"): a released game's bots, in a room a player made,
+    /// play too. Whether a public match takes bots is the session's to say (SteamSession.AllowPublicBots: test builds).</item>
     /// </list>
     /// </summary>
     public static class MatchBotBrains
@@ -33,6 +33,13 @@ namespace ChessFight.RagdollLab
             bool WantsBack(ulong id);
             /// <summary>R1156: the host took it; Respawned follows when the bot has been moved.</summary>
             void SentBack(ulong id);
+            /// <summary>R1199: this bot goes round and round: a device puts it back itself (a mini-game's water) and it gets no
+            /// further. The host puts it back on a checkpoint (MovesOn: the next one), though it is not pinned.</summary>
+            bool Loops(ulong id);
+            /// <summary>R1199: the host is about to put this bot back on `checkpoint` (int.MinValue: its start; `asked`: the bot
+            /// asked for it, WantsBack). The order of a later checkpoint it is to go to instead - it keeps falling and gets no
+            /// further (Core BotFallNet) - or int.MinValue.</summary>
+            int MovesOn(ulong id, int checkpoint, bool asked);
         }
 
         /// <summary>Made by the bot code on the host while a match's start is awaited (R1149; a new host's in the race at once). <c>seed</c>: the match's (each

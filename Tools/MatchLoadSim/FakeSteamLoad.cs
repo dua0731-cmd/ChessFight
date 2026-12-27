@@ -38,7 +38,10 @@ namespace UnityEngine
         public static Action<string> Sink;
         public static void Log(object message) { var sink = Sink; if (sink != null) sink(message?.ToString() ?? ""); }
         public static void LogWarning(object message) => Log(message);
+        public static void LogFormat(LogType type, LogOption option, object context, string format, params object[] args) => Log(string.Format(format, args));
     }
+    public enum LogType { Error, Assert, Warning, Log, Exception }
+    public enum LogOption { None, NoStacktrace }
     public static class Application { public static string dataPath = ""; }
     // Real jitter (the session tests' double answers the middle of the range): retries that all fire on the same tick
     // would bunch the crowd up as no real one does.
@@ -72,12 +75,12 @@ namespace Steamworks
 {
     public struct CSteamID { public ulong m_SteamID; public CSteamID(ulong id) { m_SteamID = id; } }
     public struct SteamAPICall_t { public int Value; }
-    public enum EResult { k_EResultOK, k_EResultFail }
+    public enum EResult { k_EResultOK, k_EResultFail, k_EResultAccessDenied = 15 }
     public enum ESteamAPIInitResult { k_ESteamAPIInitResult_OK, k_ESteamAPIInitResult_FailedGeneric, k_ESteamAPIInitResult_NoSteamClient, k_ESteamAPIInitResult_VersionMismatch }
     public enum ELobbyType { k_ELobbyTypePublic, k_ELobbyTypePrivate, k_ELobbyTypeInvisible }
     public enum ELobbyComparison { k_ELobbyComparisonEqual }
     public enum ELobbyDistanceFilter { k_ELobbyDistanceFilterDefault }
-    public enum EChatRoomEnterResponse { k_EChatRoomEnterResponseSuccess = 1, k_EChatRoomEnterResponseDoesntExist = 2, k_EChatRoomEnterResponseNotAllowed = 3, k_EChatRoomEnterResponseFull = 4 }
+    public enum EChatRoomEnterResponse { k_EChatRoomEnterResponseSuccess = 1, k_EChatRoomEnterResponseDoesntExist = 2, k_EChatRoomEnterResponseNotAllowed = 3, k_EChatRoomEnterResponseFull = 4, k_EChatRoomEnterResponseRatelimitExceeded = 15 }
     public enum EChatEntryType { k_EChatEntryTypeChatMsg }
     public enum EFriendFlags { k_EFriendFlagImmediate = 4 }
     public enum EPersonaState { k_EPersonaStateOffline, k_EPersonaStateOnline, k_EPersonaStateBusy, k_EPersonaStateAway }

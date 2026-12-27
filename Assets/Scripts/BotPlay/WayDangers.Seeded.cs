@@ -8,31 +8,57 @@ using UnityEngine;
 namespace ChessFight.BotPlay
 {
     // The seeded dangers: each event is known only from its warning on (Fresh), never before.
-    // A known event is kept in a ring (KnownRing); Fresh adds those whose warning has come on since the last call, and
-    // MarkFresh marks just that last batch.
+    // A known event is kept in a ring; Fresh adds those whose warning has come on since the last call, MarkFresh marks just
+    // that last batch (the live planner lays it on its map, where it stays), and MarkKnown every one that is not over yet.
     public abstract partial class SeededDanger<TEvent> : KindDanger where TEvent : struct
     {
         protected readonly TEvent[] ring = new TEvent[128];
+        readonly double[] ends = new double[128];
         protected long known, batchFrom;          // events known in all; the last batch starts at batchFrom
         protected double batchUntil;
+        long first;                               // the first one that may still be on
+        double knownUntil = double.NegativeInfinity;
 
         protected SeededDanger(Behaviour of) : base(of) { }
 
         public override double FreshUntil => batchUntil;
+        public override double KnownUntil => knownUntil;
 
         // Starts a batch, adds to it, and says how many it holds.
-        protected void Begin() { batchFrom = known; batchUntil = 0.0; }
+        protected void Begin(double now)
+        {
+            batchFrom = known;
+            batchUntil = 0.0;
+            first = Math.Max(first, known - ring.Length);
+            while (first < known && ends[first % ring.Length] < now - .5) first++;
+        }
+
         protected void Keep(in TEvent e, double until)
         {
             ring[known % ring.Length] = e;
+            ends[known % ring.Length] = until;
             known++;
             batchUntil = Math.Max(batchUntil, until);
+            knownUntil = Math.Max(knownUntil, until);
         }
         protected int Batch => (int)Math.Min(known - batchFrom, ring.Length);
+
+        // Another plan (a new start or seed): nothing of the old one is true any more.
+        protected void Forget()
+        {
+            first = known;
+            knownUntil = double.NegativeInfinity;
+        }
 
         public override void MarkFresh(IWayMarks into, double t, double half)
         {
             for (long i = Math.Max(batchFrom, known - ring.Length); i < known; i++) MarkOne(into, ring[i % ring.Length], t, half);
+        }
+
+        public override void MarkKnown(IWayMarks into, double t, double half)
+        {
+            for (long i = Math.Max(first, known - ring.Length); i < known; i++)
+                if (ends[i % ring.Length] >= t - half) MarkOne(into, ring[i % ring.Length], t, half);
         }
 
         // One event's marks at [t - half, t + half] (nothing when it is not on then).
@@ -47,7 +73,7 @@ namespace ChessFight.BotPlay
         public struct Drop { public double Impact; public Vector3 At; }
 
         readonly ChandelierRain rain;
-        readonly float warning, fall, floorY, outer, tolerance, step;
+        readonly float warning, fall, floorY, outer, inner, tolerance, step;
         ChandelierSchedule seen;
         long lastSerial = -1;
 
@@ -58,6 +84,7 @@ namespace ChessFight.BotPlay
             fall = WayDangers.Read<float>(r, "fall");
             floorY = WayDangers.Read<float>(r, "floorY");
             outer = WayDangers.Read<float>(r, "outerRadius");
+            inner = WayDangers.Read<float>(r, "innerRadius");
             tolerance = WayDangers.Read<float>(r, "heightTolerance");
             step = Time.fixedDeltaTime;
             var min = WayDangers.Read<Vector2>(r, "areaMin");
@@ -68,10 +95,10 @@ namespace ChessFight.BotPlay
 
         public override int Fresh(double now)
         {
-            Begin();
+            Begin(now);
             var s = rain.Schedule;
             if (Off || s == null) return 0;
-            if (s != seen) { seen = s; lastSerial = -1; }
+            if (s != seen) { seen = s; lastSerial = -1; Forget(); }
             for (int i = 0; i < s.Count; i++)
             {
                 var d = s[i];
@@ -88,7 +115,7 @@ namespace ChessFight.BotPlay
         protected override void MarkOne(IWayMarks into, in Drop d, double t, double half)
         {
             if (d.Impact + step < t - half || d.Impact > t + half) return;
-            into.Disc(d.At, outer, tolerance, tolerance, tolerance < WayDangers.JumpFeet);
+            into.Disc(d.At, into is IRouteMarks m && m.Mild ? inner : outer, tolerance, tolerance, tolerance < WayDangers.JumpFeet);
         }
     }
 
@@ -141,10 +168,10 @@ namespace ChessFight.BotPlay
 
         public override int Fresh(double now)
         {
-            Begin();
+            Begin(now);
             var s = spawner.Schedule;
             if (Off || s == null) return 0;
-            if (s != seen) { seen = s; lastSerial = -1; }
+            if (s != seen) { seen = s; lastSerial = -1; Forget(); }
             for (int i = 0; i < s.Count; i++)
             {
                 var e = s[i];
@@ -192,7 +219,7 @@ namespace ChessFight.BotPlay
         public struct Hit { public double Time; public Vector3 At; }
 
         readonly MeteorShower shower;
-        readonly float outer, tolerance, step;
+        readonly float outer, inner, tolerance, step;
         uint seed;
         double start = double.NaN;
         long next;
@@ -202,6 +229,7 @@ namespace ChessFight.BotPlay
         {
             shower = m;
             outer = m.OuterRadius;
+            inner = m.InnerRadius;
             tolerance = WayDangers.Read<float>(m, "heightTolerance");
             step = Time.fixedDeltaTime;
             var box = new Bounds(m.transform.position, Vector3.zero);
@@ -214,6 +242,27 @@ namespace ChessFight.BotPlay
             }
             box.Expand(2f * (outer + tolerance));
             Box = box;
+        }
+
+        public string Name => shower.name;
+
+        // The middles of the lines they come down on, from there.
+        public Vector3[] Places(Vector3 origin)
+        {
+            var mid = new Vector3[shower.LineCount];
+            for (int i = 0; i < mid.Length; i++) mid[i] = shower.transform.TransformPoint((shower.LineAt(i).from + shower.LineAt(i).to) * .5f) - origin;
+            return mid;
+        }
+
+        // Those whose ring has been showing for `seen` s and that are still to land.
+        public void ToCome(double now, float seen, System.Collections.Generic.List<Hit> into)
+        {
+            into.Clear();
+            for (long i = Math.Max(0L, known - ring.Length); i < known; i++)
+            {
+                var h = ring[i % ring.Length];
+                if (h.Time > now - .06 && now - (h.Time - shower.Warning) >= seen) into.Add(h);
+            }
         }
 
         // MeteorShower.At and LineOf, the same numbers.
@@ -265,7 +314,7 @@ namespace ChessFight.BotPlay
 
         public override int Fresh(double now)
         {
-            Begin();
+            Begin(now);
             if (Off || shower.LineCount == 0 || double.IsNaN(shower.StartClock)) return 0;
             uint s = WayDangers.Read<uint>(shower, "seed");
             if (s != seed || shower.StartClock != start)
@@ -274,6 +323,7 @@ namespace ChessFight.BotPlay
                 seed = s;
                 start = shower.StartClock;
                 next = Math.Max(0L, (long)Math.Floor((now - start) / shower.Interval) - 2);
+                Forget();
             }
             for (int guard = 0; guard < 64; guard++)
             {
@@ -289,7 +339,7 @@ namespace ChessFight.BotPlay
         protected override void MarkOne(IWayMarks into, in Hit h, double t, double half)
         {
             if (h.Time + step < t - half || h.Time > t + half) return;
-            into.Disc(h.At, outer, tolerance, tolerance, tolerance < WayDangers.JumpFeet);
+            into.Disc(h.At, into is IRouteMarks m && m.Mild ? inner : outer, tolerance, tolerance, tolerance < WayDangers.JumpFeet);
         }
     }
 
@@ -375,6 +425,7 @@ namespace ChessFight.BotPlay
             game = now;
             copy = null;
             lastStart = double.NegativeInfinity;
+            Forget();
             if (game == null || own) return;
             if (fleet != null)
             {
@@ -392,7 +443,7 @@ namespace ChessFight.BotPlay
 
         public override int Fresh(double now)
         {
-            Begin();
+            Begin(now);
             if (Off) return 0;
             Refresh();
             var plan = Read;

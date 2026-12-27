@@ -1,0 +1,713 @@
+{
+ "crab": {
+  "file": "tripo_convert_190951c5-a9c6-4377-b24b-eefff382874f.fbx",
+  "objects": 94,
+  "meshes": 93,
+  "armatures": 0,
+  "bones": 0,
+  "tris": 99526,
+  "verts": 55005,
+  "size_xyz": [
+   1.0,
+   0.69,
+   0.356
+  ],
+  "min": [
+   -0.5,
+   -0.345,
+   0.0
+  ],
+  "max": [
+   0.5,
+   0.345,
+   0.356
+  ],
+  "nonmanifold_edges": 10404,
+  "islands": 93,
+  "materials": [],
+  "images": [],
+  "parts": [
+   {
+    "name": "tripo_part_0",
+    "tris": 11061,
+    "islands": 1,
+    "uv": 0,
+    "mats": []
+   },
+   {
+    "name": "tripo_part_1",
+    "tris": 6189,
+    "islands": 1,
+    "uv": 0,
+    "mats": []
+   },
+   {
+    "name": "tripo_part_10",
+    "tris": 1627,
+    "islands": 1,
+    "uv": 0,
+    "mats": []
+   },
+   {
+    "name": "tripo_part_11",
+    "tris": 1569,
+    "islands": 1,
+    "uv": 0,
+    "mats": []
+   },
+   {
+    "name": "tripo_part_12",
+    "tris": 1540,
+    "islands": 1,
+    "uv": 0,
+    "mats": []
+   },
+   {
+    "name": "tripo_part_13",
+    "tris": 1481,
+    "islands": 1,
+    "uv": 0,
+    "mats": []
+   },
+   {
+    "name": "tripo_part_14",
+    "tris": 1395,
+    "islands": 1,
+    "uv": 0,
+    "mats": []
+   },
+   {
+    "name": "tripo_part_15",
+    "tris": 1288,
+    "islands": 1,
+    "uv": 0,
+    "mats": []
+   },
+   {
+    "name": "tripo_part_16",
+    "tris": 1398,
+    "islands": 1,
+    "uv": 0,
+    "mats": []
+   },
+   {
+    "name": "tripo_part_17",
+    "tris": 1311,
+    "islands": 1,
+    "uv": 0,
+    "mats": []
+   },
+   {
+    "name": "tripo_part_18",
+    "tris": 1249,
+    "islands": 1,
+    "uv": 0,
+    "mats": []
+   },
+   {
+    "name": "tripo_part_19",
+    "tris": 1323,
+    "islands": 1,
+    "uv": 0,
+    "mats": []
+   },
+   {
+    "name": "tripo_part_2",
+    "tris": 3516,
+    "islands": 1,
+    "uv": 0,
+    "mats": []
+   },
+   {
+    "name": "tripo_part_20",
+    "tris": 1381,
+    "islands": 1,
+    "uv": 0,
+    "mats": []
+   },
+   {
+    "name": "tripo_part_21",
+    "tris": 1084,
+    "islands": 1,
+    "uv": 0,
+    "mats": []
+   },
+   {
+    "name": "tripo_part_22",
+    "tris": 972,
+    "islands": 1,
+    "uv": 0,
+    "mats": []
+   },
+   {
+    "name": "tripo_part_23",
+    "tris": 780,
+    "islands": 1,
+    "uv": 0,
+    "mats": []
+   },
+   {
+    "name": "tripo_part_24",
+    "tris": 967,
+    "islands": 1,
+    "uv": 0,
+    "mats": []
+   },
+   {
+    "name": "tripo_part_25",
+    "tris": 1243,
+    "islands": 1,
+    "uv": 0,
+    "mats": []
+   },
+   {
+    "name": "tripo_part_26",
+    "tris": 777,
+    "islands": 1,
+    "uv": 0,
+    "mats": []
+   },
+   {
+    "name": "tripo_part_27",
+    "tris": 786,
+    "islands": 1,
+    "uv": 0,
+    "mats": []
+   },
+   {
+    "name": "tripo_part_28",
+    "tris": 995,
+    "islands": 1,
+    "uv": 0,
+    "mats": []
+   },
+   {
+    "name": "tripo_part_29",
+    "tris": 871,
+    "islands": 1,
+    "uv": 0,
+    "mats": []
+   },
+   {
+    "name": "tripo_part_3",
+    "tris": 3346,
+    "islands": 1,
+    "uv": 0,
+    "mats": []
+   },
+   {
+    "name": "tripo_part_30",
+    "tris": 969,
+    "islands": 1,
+    "uv": 0,
+    "mats": []
+   },
+   {
+    "name": "tripo_part_31",
+    "tris": 683,
+    "islands": 1,
+    "uv": 0,
+    "mats": []
+   },
+   {
+    "name": "tripo_part_32",
+    "tris": 676,
+    "islands": 1,
+    "uv": 0,
+    "mats": []
+   },
+   {
+    "name": "tripo_part_33",
+    "tris": 710,
+    "islands": 1,
+    "uv": 0,
+    "mats": []
+   },
+   {
+    "name": "tripo_part_34",
+    "tris": 1008,
+    "islands": 1,
+    "uv": 0,
+    "mats": []
+   },
+   {
+    "name": "tripo_part_35",
+    "tris": 643,
+    "islands": 1,
+    "uv": 0,
+    "mats": []
+   },
+   {
+    "name": "tripo_part_36",
+    "tris": 746,
+    "islands": 1,
+    "uv": 0,
+    "mats": []
+   },
+   {
+    "name": "tripo_part_37",
+    "tris": 3005,
+    "islands": 1,
+    "uv": 0,
+    "mats": []
+   },
+   {
+    "name": "tripo_part_38",
+    "tris": 1602,
+    "islands": 1,
+    "uv": 0,
+    "mats": []
+   },
+   {
+    "name": "tripo_part_39",
+    "tris": 1438,
+    "islands": 1,
+    "uv": 0,
+    "mats": []
+   },
+   {
+    "name": "tripo_part_4",
+    "tris": 1658,
+    "islands": 1,
+    "uv": 0,
+    "mats": []
+   },
+   {
+    "name": "tripo_part_40",
+    "tris": 1354,
+    "islands": 1,
+    "uv": 0,
+    "mats": []
+   },
+   {
+    "name": "tripo_part_41",
+    "tris": 1289,
+    "islands": 1,
+    "uv": 0,
+    "mats": []
+   },
+   {
+    "name": "tripo_part_42",
+    "tris": 1076,
+    "islands": 1,
+    "uv": 0,
+    "mats": []
+   },
+   {
+    "name": "tripo_part_43",
+    "tris": 1036,
+    "islands": 1,
+    "uv": 0,
+    "mats": []
+   },
+   {
+    "name": "tripo_part_44",
+    "tris": 998,
+    "islands": 1,
+    "uv": 0,
+    "mats": []
+   }
+  ],
+  "anim": [],
+  "rot": [
+   [
+    0.0,
+    -0.0,
+    0.0
+   ],
+   [
+    0.0,
+    -0.0,
+    0.0
+   ],
+   [
+    0.0,
+    -0.0,
+    0.0
+   ]
+  ],
+  "scale": [
+   [
+    1.0,
+    1.0,
+    1.0
+   ],
+   [
+    1.0,
+    1.0,
+    1.0
+   ],
+   [
+    1.0,
+    1.0,
+    1.0
+   ]
+  ]
+ },
+ "crocodile": {
+  "file": "tripo_convert_02ab8915-7385-403a-aa9d-62d4ff4fa787.fbx",
+  "objects": 1,
+  "meshes": 1,
+  "armatures": 0,
+  "bones": 0,
+  "tris": 99910,
+  "verts": 49957,
+  "size_xyz": [
+   0.268,
+   1.0,
+   0.184
+  ],
+  "min": [
+   -0.134,
+   -0.5,
+   -0.0
+  ],
+  "max": [
+   0.134,
+   0.5,
+   0.184
+  ],
+  "nonmanifold_edges": 0,
+  "islands": 1,
+  "materials": [
+   "tripo_mat_02ab8915"
+  ],
+  "images": [
+   "crocodile_3d_model_basecolor 4096x4096",
+   "crocodile_3d_model_metallic 4096x4096",
+   "crocodile_3d_model_normal 4096x4096",
+   "crocodile_3d_model_roughness 4096x4096"
+  ],
+  "parts": [
+   {
+    "name": "tripo_node_02ab8915",
+    "tris": 99910,
+    "islands": 1,
+    "uv": 1,
+    "mats": [
+     "tripo_mat_02ab8915"
+    ]
+   }
+  ],
+  "anim": [],
+  "rot": [
+   [
+    -0.0,
+    0.0,
+    0.0
+   ]
+  ],
+  "scale": [
+   [
+    1.0,
+    1.0,
+    1.0
+   ]
+  ]
+ },
+ "elephant": {
+  "file": "tripo_convert_29b83b51-1a4b-4443-9a6a-df0e99d44d6e.fbx",
+  "objects": 1,
+  "meshes": 1,
+  "armatures": 0,
+  "bones": 0,
+  "tris": 99958,
+  "verts": 49981,
+  "size_xyz": [
+   0.552,
+   1.0,
+   0.525
+  ],
+  "min": [
+   -0.276,
+   -0.5,
+   0.0
+  ],
+  "max": [
+   0.276,
+   0.5,
+   0.525
+  ],
+  "nonmanifold_edges": 0,
+  "islands": 1,
+  "materials": [
+   "tripo_mat_29b83b51"
+  ],
+  "images": [
+   "elephant_3d_model_basecolor 4096x4096",
+   "elephant_3d_model_metallic 4096x4096",
+   "elephant_3d_model_normal 4096x4096",
+   "elephant_3d_model_roughness 4096x4096"
+  ],
+  "parts": [
+   {
+    "name": "tripo_node_29b83b51",
+    "tris": 99958,
+    "islands": 1,
+    "uv": 1,
+    "mats": [
+     "tripo_mat_29b83b51"
+    ]
+   }
+  ],
+  "anim": [],
+  "rot": [
+   [
+    -0.0,
+    0.0,
+    0.0
+   ]
+  ],
+  "scale": [
+   [
+    1.0,
+    1.0,
+    1.0
+   ]
+  ]
+ },
+ "giraffe": {
+  "file": "tripo_convert_fc9e2582-9667-4f44-83e3-b71fe9a6e9eb.fbx",
+  "objects": 1,
+  "meshes": 1,
+  "armatures": 0,
+  "bones": 0,
+  "tris": 97648,
+  "verts": 48826,
+  "size_xyz": [
+   0.984,
+   0.318,
+   1.0
+  ],
+  "min": [
+   -0.492,
+   -0.159,
+   -0.0
+  ],
+  "max": [
+   0.492,
+   0.159,
+   1.0
+  ],
+  "nonmanifold_edges": 0,
+  "islands": 1,
+  "materials": [
+   "tripo_mat_fc9e2582"
+  ],
+  "images": [
+   "giraffe_3d_model_basecolor 4096x4096",
+   "giraffe_3d_model_metallic 4096x4096",
+   "giraffe_3d_model_normal 4096x4096",
+   "giraffe_3d_model_roughness 4096x4096"
+  ],
+  "parts": [
+   {
+    "name": "tripo_node_fc9e2582",
+    "tris": 97648,
+    "islands": 1,
+    "uv": 1,
+    "mats": [
+     "tripo_mat_fc9e2582"
+    ]
+   }
+  ],
+  "anim": [],
+  "rot": [
+   [
+    -0.0,
+    0.0,
+    0.0
+   ]
+  ],
+  "scale": [
+   [
+    1.0,
+    1.0,
+    1.0
+   ]
+  ]
+ },
+ "kangaroo": {
+  "file": "tripo_convert_0343a14f-1066-4af5-b75d-56ed85f6f87f.fbx",
+  "objects": 1,
+  "meshes": 1,
+  "armatures": 0,
+  "bones": 0,
+  "tris": 95652,
+  "verts": 47828,
+  "size_xyz": [
+   0.456,
+   1.0,
+   0.852
+  ],
+  "min": [
+   -0.228,
+   -0.5,
+   -0.0
+  ],
+  "max": [
+   0.228,
+   0.5,
+   0.852
+  ],
+  "nonmanifold_edges": 0,
+  "islands": 1,
+  "materials": [
+   "tripo_mat_0343a14f"
+  ],
+  "images": [
+   "kangaroo_3d_model_basecolor 4096x4096",
+   "kangaroo_3d_model_metallic 4096x4096",
+   "kangaroo_3d_model_normal 4096x4096",
+   "kangaroo_3d_model_roughness 4096x4096"
+  ],
+  "parts": [
+   {
+    "name": "tripo_node_0343a14f",
+    "tris": 95652,
+    "islands": 1,
+    "uv": 1,
+    "mats": [
+     "tripo_mat_0343a14f"
+    ]
+   }
+  ],
+  "anim": [],
+  "rot": [
+   [
+    -0.0,
+    0.0,
+    0.0
+   ]
+  ],
+  "scale": [
+   [
+    1.0,
+    1.0,
+    1.0
+   ]
+  ]
+ },
+ "orangutan": {
+  "file": "tripo_convert_cd9e9f7a-2fdf-4075-861e-e1f1cfa6cd19.fbx",
+  "objects": 1,
+  "meshes": 1,
+  "armatures": 0,
+  "bones": 0,
+  "tris": 99858,
+  "verts": 49931,
+  "size_xyz": [
+   1.0,
+   0.339,
+   0.717
+  ],
+  "min": [
+   -0.5,
+   -0.169,
+   -0.0
+  ],
+  "max": [
+   0.5,
+   0.169,
+   0.717
+  ],
+  "nonmanifold_edges": 0,
+  "islands": 1,
+  "materials": [
+   "tripo_mat_cd9e9f7a"
+  ],
+  "images": [
+   "orangutan_3d_model_basecolor 4096x4096",
+   "orangutan_3d_model_metallic 4096x4096",
+   "orangutan_3d_model_normal 4096x4096",
+   "orangutan_3d_model_roughness 4096x4096"
+  ],
+  "parts": [
+   {
+    "name": "tripo_node_cd9e9f7a",
+    "tris": 99858,
+    "islands": 1,
+    "uv": 1,
+    "mats": [
+     "tripo_mat_cd9e9f7a"
+    ]
+   }
+  ],
+  "anim": [],
+  "rot": [
+   [
+    -0.0,
+    0.0,
+    0.0
+   ]
+  ],
+  "scale": [
+   [
+    1.0,
+    1.0,
+    1.0
+   ]
+  ]
+ },
+ "tiger": {
+  "file": "tripo_convert_6eeb50f1-496b-4c14-bfac-6606571be104.fbx",
+  "objects": 1,
+  "meshes": 1,
+  "armatures": 0,
+  "bones": 0,
+  "tris": 98368,
+  "verts": 49186,
+  "size_xyz": [
+   0.455,
+   1.0,
+   0.438
+  ],
+  "min": [
+   -0.227,
+   -0.5,
+   -0.0
+  ],
+  "max": [
+   0.227,
+   0.5,
+   0.438
+  ],
+  "nonmanifold_edges": 0,
+  "islands": 1,
+  "materials": [
+   "tripo_mat_6eeb50f1"
+  ],
+  "images": [
+   "tiger_3d_model_basecolor 4096x4096",
+   "tiger_3d_model_metallic 4096x4096",
+   "tiger_3d_model_normal 4096x4096",
+   "tiger_3d_model_roughness 4096x4096"
+  ],
+  "parts": [
+   {
+    "name": "tripo_node_6eeb50f1",
+    "tris": 98368,
+    "islands": 1,
+    "uv": 1,
+    "mats": [
+     "tripo_mat_6eeb50f1"
+    ]
+   }
+  ],
+  "anim": [],
+  "rot": [
+   [
+    -0.0,
+    0.0,
+    0.0
+   ]
+  ],
+  "scale": [
+   [
+    1.0,
+    1.0,
+    1.0
+   ]
+  ]
+ }
+}

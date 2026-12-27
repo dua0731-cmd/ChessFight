@@ -177,16 +177,28 @@ namespace ChessFight.PawnRush
                     WashScale = 1.46f, UplightScale = .98f, DaylightScale = 1.31f
                 },
             },
+            // R1186 (12-23, the user: "맵이 조명의 영향을 받지 않고 모든 구간이 어둡지 않게 잘 보이도록 해"): the royal chapel's own
+            // materials read no light (ChapelLook), so nothing here may darken the picture either: no lid, no shafts, no
+            // darkened edges, a low contrast; the pawns, who are lit, get the whole of the sky's light, evened out.
+            new Map
+            {
+                Key = "3-6_RoyalChapel",
+                Concept = "a feast-day morning that comes from the chapel's own walls and windows, no lamp",
+                Look = new GameCourses.Look
+                {
+                    Name = "Royal chapel", Indoor = 1.15f, Bounce = .8f, Exposure = -.2f, Contrast = 6f, Saturation = 6f, BloomIntensity = .35f, BloomThreshold = 1.15f, Vignette = 0f,
+                    ShaftIntensity = 0f, ShaftDensity = 0f,
+                },
+                Rig = new Rig { Lid = false, ClearGlass = false, LampIntensity = 0f, UplightIntensity = 0f, GoalIntensity = 0f },
+            },
             // ---- course 2: the castle's entrance, light but grand
             new Map
             {
                 Key = "2-1_GrandStairHall",
-                Concept = "The grand entrance of light: a roofless stair court that climbs into the gold-lattice rotunda under the one morning sun. The key is the sun through the open nave and the dome's lattice, which casts real lattice patterns on the upper flight, the central landing and the dais. The race camera faces into the sun, so everything it sees face-on is in shade: the east wall, the drum walls and the gate. Hidden neutral daylight washes lift those surfaces until the walls read as bright as the floor, and two uplights make the north lattice glow cream-gold against the sky. Warmth stays in the team's candles, lanterns and chandelier, with their reach halved so the cream walls stay cream. The queen statue crowns the first flight. The gate between its two lanterns crowns the climb and is lit from high behind the player, and beyond it the sunlit runout ends at a lit exit portal.",
-                Look = new GameCourses.Look
-                {
-                    Name = "Grand stair hall", Indoor = .36f, SunInside = .74f, Bounce = .5f, BounceTint = new Color(1f, .95f, .92f), Exposure = 0f, Contrast = 22f, Saturation = 15f, BloomIntensity = .5f, BloomThreshold = 1.4f, Vignette = .12f, ShaftIntensity = 1.3f, ShaftDensity = .025f,
-                },
-                Rig = new Rig { AccentScale = .18f, WashScale = .36f, UplightScale = .52f, UplightColor = new Color(1f, .9f, .78f), Lid = false, FixtureBoost = 1.2f, FixtureReach = .5f, LampIntensity = 0f, UplightIntensity = 0f, UplightMax = 16, GoalIntensity = 0f, ClearGlass = true, StageIntensity = 0f, HeartIntensity = 0f, FloorGloss = 0f },
+                Concept = "The grand entrance of light: a vaulted stair hall that climbs into the gold-lattice rotunda under the one morning sun. The key is the sun through the skylights of the nave (R1177: its ceiling casts no shadow) and the dome's lattice, which casts real lattice patterns on the upper flight, the central landing and the dais. The race camera faces into the sun, so everything it sees face-on is in shade: the east wall, the drum walls and the gate. Hidden neutral daylight washes lift those surfaces until the walls read as bright as the floor, and two uplights make the north lattice glow cream-gold against the sky. Warmth stays in the team's candles, lanterns and chandelier, with their reach halved so the cream walls stay cream. The queen statue crowns the first flight. The gate between its two lanterns crowns the climb and is lit from high behind the player, and beyond it the sunlit runout ends at a lit exit portal.",
+                Look = GrandStairHallPicture.On ? GrandStairHallPicture.Look() : StairHallDay(),
+                // JY (2026-12-27): the picture's lamps and washes are in its baked light; the plan lights only light the old look.
+                Rig = GrandStairHallPicture.On ? new Rig { Lid = false, LampIntensity = 0f, UplightIntensity = 0f, GoalIntensity = 0f, StageIntensity = 0f, HeartIntensity = 0f, PlanScale = 0f } : new Rig { AccentScale = .18f, WashScale = .36f, UplightScale = .52f, UplightColor = new Color(1f, .9f, .78f), Lid = false, FixtureBoost = 1.2f, FixtureReach = .5f, LampIntensity = 0f, UplightIntensity = 0f, UplightMax = 16, GoalIntensity = 0f, ClearGlass = true, StageIntensity = 0f, HeartIntensity = 0f, FloorGloss = 0f },
             },
             new Map
             {
@@ -401,7 +413,7 @@ namespace ChessFight.PawnRush
                 pearl, 448, 34, 79, 47);
             Spot("wash", "Balcony arch", new Vector3(0, 18.2f, 61), new Vector3(0, 4, 10),
                 honey, 171, 20, 85, 40);
-            Spot("wash", "Entry arch", new Vector3(0, 14, 10), new Vector3(0, -5, -10),
+            Spot("wash", "Entry arch", new Vector3(17, 18.8f, 10), new Vector3(0, -5, -10),
                 honey, 220, 22, 78, 41);
             Spot("bounce", "Table end", new Vector3(19.6f, 16, 47), new Vector3(.5f, -12, -6),
                 silk, 198, 21, 76, 42, true);
@@ -445,6 +457,13 @@ namespace ChessFight.PawnRush
             return result;
         }
 
+        /// <summary>The stair hall's light without JY's picture. The hall over the great stair (SectionCourtLight) always goes by
+        /// it: the picture's own numbers only fit the picture.</summary>
+        internal static GameCourses.Look StairHallDay() => new GameCourses.Look
+        {
+            Name = "Grand stair hall", Indoor = .36f, SunInside = .74f, Bounce = .5f, BounceTint = new Color(1f, .95f, .92f), Exposure = 0f, Contrast = 22f, Saturation = 15f, BloomIntensity = .5f, BloomThreshold = 1.4f, Vignette = .12f, ShaftIntensity = 1.3f, ShaftDensity = .025f,
+        };
+
         static GameCourses.Look BanquetLight()
         {
             var look = Course2Default.Look.Copy("Grand banquet hall");
@@ -482,6 +501,7 @@ namespace ChessFight.PawnRush
             // shadow lid, sconce directions and reflection probe in every assembled round.
             Bounds box;
             if (section.TryGetComponent<GrandBanquetHallSection>(out _)) box = GfxMapRig.Ballroom;
+            else if (GrandStairHallPicture.On && section.TryGetComponent<GrandStairHall>(out _)) box = GrandStairHallPicture.Lit;
             else if (!Box(frame, out box)) return;
             // A section that lights itself keeps its own light; only the look's shafts go over it (and its grade, OwnGrade).
             GameCourses.Add(frame, box, map.Look, !map.OwnLook, !map.OwnLook || map.OwnGrade);
@@ -722,7 +742,7 @@ namespace ChessFight.PawnRush
             // The map's light plan, line by line.
             Plan(box);
 #if CF_URP
-            if (section.TryGetComponent<GrandBanquetHallSection>(out _)) PrepareHallShadows(renderers);
+            if (section != null && section.TryGetComponent<GrandBanquetHallSection>(out _)) PrepareHallShadows(renderers);
 #endif
             LateUpdate();
         }

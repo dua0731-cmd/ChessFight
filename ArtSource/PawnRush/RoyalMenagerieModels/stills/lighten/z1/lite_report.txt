@@ -1,0 +1,4 @@
+rm_z1_tigers.blend RM z1 lines: 25944 -> 25944 {"planar": 0}
+rm_z1_tigers.blend RM z1 meat: 21864 -> 18789 {"ratio": 0.9}
+rm_z1_tigers.blend RM z1 rail: 56048 -> 51452 {"ratio": 0.95, "small": [0.15, 0.04]}
+rm_z1_tigers.blend: whole 103856 -> 96185; far level 3 objects, 96185 -> 48091 (LOD1 x0.50) -> rm_z1_tigers_lite.blend

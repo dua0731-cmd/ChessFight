@@ -177,7 +177,7 @@ namespace ChessFight.Game
             var from = Fraction(press);
             if (PlayerProfile.HasName) { GoToLobby(from); return; }
             SceneTransition.Run(Loc.T("이름 설정"), from, ShowNameScreen, () => nameScreen != null && nameScreen.Ready,
-                                () => nameScreen != null ? nameScreen.PawnAt : new Vector2(.5f, .5f));
+                                () => nameScreen != null ? nameScreen.PawnAt : new Vector2(.5f, .5f), null, true);
         }
 
         void ShowNameScreen()
@@ -223,7 +223,7 @@ namespace ChessFight.Game
             if (TutorialFirst())
             {
                 SceneTransition.Run(Loc.T("튜토리얼"), from,
-                    () => load = SceneManager.LoadSceneAsync(SceneNames.Tutorial),
+                    () => load = SceneTransition.Load(SceneNames.Tutorial),
                     () =>
                     {
                         if (load == null || !load.isDone) return false;
@@ -235,7 +235,7 @@ namespace ChessFight.Game
                 return;
             }
             SceneTransition.Run(Loc.T("로비"), from,
-                () => load = SceneManager.LoadSceneAsync(SceneNames.Lobby),
+                () => load = SceneTransition.Load(SceneNames.Lobby),
                 () =>
                 {
                     if (load == null || !load.isDone || UnityEngine.Object.FindAnyObjectByType<LobbyStage>() == null) return false;

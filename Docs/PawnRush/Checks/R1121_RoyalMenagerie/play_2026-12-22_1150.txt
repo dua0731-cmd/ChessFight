@@ -1,0 +1,481 @@
+R1121 royal menagerie in Play (2026-12-22 11:48), offline, no pawn.
+      a real pawn (Assets/Prefabs/RagdollPawn.prefab) stands 1.2 m before the crab file, 4.5 m out from the stand-in
+      a real pawn to run at crab 3 (jump): its lane r 49.6, off at clock 0.75 s for the jaws to close about 1.9 s (crab 3's middle then at r 50.15)
+      a real pawn to run at crab 3 (dodge): its lane r 48.2, off at clock 7.85 s for the jaws to close about 9 s (crab 3's middle then at r 48.75)
+      a real pawn to run at crab 3 (run): its lane r 48.9, off at clock 10.05 s for the jaws to close about 11.2 s (crab 3's middle then at r 49.45)
+      the rest plans moved on 3 beats (the north-west elephant Graze first)
+      picture rm_play_ele_1_rest_look.png (in Play)
+      elephant 1 rest_look: Idle (Look), 0 m/s, turning -25 deg/s, head up 0, grazing 0, 0 m from its home; AN_Elephant_Idle at 10.14 s
+      picture rm_play_ele_3_turn.png (in Play)
+      elephant 3 turn: 0 m/s, turning 30.6 deg/s, 0 m from its home; AN_Elephant_Idle at 5.96 s
+      picture rm_play_tiger_01_top_3_bite.png (in Play)
+      tiger 3 CatchTop at 0.257 s (top_3_bite): AN_Tiger_CatchTop at 0.26 s [CatchTop]
+      picture rm_play_tiger_02_turn_2_round.png (in Play)
+      tiger 4 TurnRail at 0.467 s (turn_2_round): AN_Tiger_TurnRail at 0.47 s [TurnRail]
+      picture rm_play_tiger_03_turn_2_round_above.png (in Play)
+      tiger 4 TurnRail at 0.467 s (turn_2_round_above): AN_Tiger_TurnRail at 0.47 s [TurnRail]
+      picture rm_play_tiger_04_wiggle.png (in Play)
+      tiger 0 Wiggle at 0.513 s (wiggle): AN_Tiger_Wiggle at 0.40 s [Wiggle]
+      picture rm_play_ele_2_follow_walk.png (in Play)
+      elephant 2 follow_walk: 0.918 m/s, turning 0 deg/s, 0.251 m from its home; AN_Elephant_Walk at 0.25 m walked
+      picture rm_play_tiger_05_turn_3_round.png (in Play)
+      tiger 4 TurnRail at 0.667 s (turn_3_round): AN_Tiger_TurnRail at 0.67 s [TurnRail]
+      picture rm_play_gir_bite.png (in Play)
+      giraffe 0 at 0.613 s of its cycle (bite): the sprig hidden
+      picture rm_play_tiger_06_top_lay.png (in Play)
+      tiger 3 EatTop at 0.137 s (top_lay): AN_Tiger_EatTop at 0.14 s [EatTop]
+      picture rm_play_tiger_07_rail_eat.png (in Play)
+      tiger 2 EatRail at 0.604 s (rail_eat): AN_Tiger_EatRail at 0.57 s [EatRail]
+      the real pawn standing: its hips 0.232 m over the beach, its feet (LaunchFrom) -0.024 m, its top 0.977 m; its girth (m out from its body's line) at heights over its feet: 0.06 0.264 (Pawn), 0.1 0.26, 0.14 0.291, 0.18 0.23, 0.22 0.274, 0.26 0.226, 0.3 0.315, 0.34 0.343, 0.38 0.344, 0.42 0.339, 0.46 0.303, 0.5 0.237, 0.54 0.137, 0.58 0.161, 0.62 0.164, 0.66 0.188, 0.7 0.212, 0.74 0.226, 0.78 0.23, 0.82 0.237, 0.86 0.232, 0.9 0.217, 0.94 0.19, 0.98 0.153
+      picture rm_play_tiger_08_turn_4_off.png (in Play)
+      tiger 4 TurnRail at 0.905 s (turn_4_off): AN_Tiger_Run at 0.00 + AN_Tiger_TurnRail at 0.90 s (0.99) [TurnRail]
+      picture rm_play_ele_2_track_alert.png (in Play)
+      elephant 2 track_alert: Track, 1.2 m/s, turning 0 deg/s, head up 0.991, grazing 0, 0.582 m from its home; AN_Elephant_Walk at 0.58 m walked
+      picture rm_play_ele_3_track_alert.png (in Play)
+      elephant 3 track_alert: Track, 0 m/s, turning 50 deg/s, head up 0.991, grazing 0, 0 m from its home; AN_Elephant_Turn at 28.00 deg turned
+      picture rm_play_tiger_09_up_1_pulled.png (in Play)
+      tiger 4 Up at 0.043 s (up_1_pulled): AN_Tiger_Run at 0.03 [Up]
+      picture rm_play_tiger_10_top_eat.png (in Play)
+      tiger 3 EatTop at 0.513 s (top_eat): AN_Tiger_EatTop at 0.51 s [EatTop]
+      crab 3 strikes at the pawn running at the file (jump) (clock 1.02 s): AN_Crab_Strike_R_Near, turned 23.142 deg, stepping 0.147 m; the camera at its first place (frames held to 1/60 s from clock 0 s)
+      the real pawn: crab 2 shut at clock 1.113 s: 0 m from its middle (its hips' line), 0.579 m over its feet (LaunchFrom), 0.555 m over the beach (its feet 0.024 m under it); the grip point 0.014 m from its body's line there, its girth there 0.164 m (the shut fingers' round 0.155 m), leaning 0.056 deg
+      picture rm_play_tiger_11_top_above.png (in Play)
+      tiger 3 EatTop at 0.626 s (top_above): AN_Tiger_EatTop at 0.63 s [EatTop]
+      picture rm_play_crab_jump_1_wind.png (in Play)
+      rm_play_crab_jump_1_wind: 0.176 s after the strike began, crab 3 Strike AN_Crab_Strike_R_Near 0.176 s in, turned 16.838 deg, stepped 0.118 m; grip point (1.40, 0.71, -0.20), the pawn running at the file (jump): feet (2.29, -0.04, 0.17) (its frame), held no, throws 0; its neck 0.512 m over the beach, 0.135 m ahead of its feet's line; the grip point 0.674 m from it across, 0.534 m along
+      picture rm_play_ele_1_rest_graze.png (in Play)
+      elephant 1 rest_graze: Idle (Graze), 0 m/s, turning 0 deg/s, head up 0, grazing 0.959, 0 m from its home; AN_Elephant_Graze at 0.75 s
+      picture rm_play_crab_jump_2_lunge.png (in Play)
+      rm_play_crab_jump_2_lunge: 0.341 s after the strike began, crab 3 Strike AN_Crab_Strike_R_Near 0.341 s in, turned 22.403 deg, stepped 0.15 m; grip point (1.47, 0.56, -0.09), the pawn running at the file (jump): feet (1.81, 0.46, 0.01) (its frame), held no, throws 0; its neck 1.031 m over the beach, 0.087 m ahead of its feet's line; the grip point 0.397 m from it across, -0.367 m along
+      picture rm_play_tiger_12_up_2_lane.png (in Play)
+      tiger 4 Up at 0.506 s (up_2_lane): AN_Tiger_Run at 0.73 [Up]
+      the running pawn jump: crab 3 AN_Crab_Miss_R_Near shut at clock 1.453 s (seen 0.027 s on, put back by their speed): missed; the grip point 0.223 m from its neck across its body, -0.528 m along it, 0.577 m over the beach (the arm raised 9 deg); its neck 1.145 m over the beach, 0.072 m ahead of its feet's line (0.074 m off it), its body leaning 15.17 deg; its hips 0.83 m over the beach (standing 0.232), its feet (LaunchFrom) 0.574 m (standing -0.024); the old rule (its feet's line): 0.15 m off, 0.003 m up - missed; it jumped 0.283 s before; its run 2.541 m/s
+      picture rm_play_crab_jump_3_shut.png (in Play)
+      picture rm_play_crab_jump_3t_shut_top.png (in Play)
+      rm_play_crab_jump_3_shut: 0.451 s after the strike began, crab 3 Miss AN_Crab_Miss_R_Near 0.018 s in, turned 22.403 deg, stepped 0.15 m; grip point (1.47, 0.58, -0.10), the pawn running at the file (jump): feet (1.55, 0.60, -0.10) (its frame), held no, throws 0; its neck 1.172 m over the beach, 0.073 m ahead of its feet's line; the grip point 0.165 m from it across, -0.568 m along
+      picture rm_play_gir_floor_side_0.png (in Play)
+      picture rm_play_gir_mouth_0.png (in Play)
+      giraffe 0 held down (AN_Giraffe_Cycle_0 at 1.60 s): skin over the judged floor up to 0.037 m, under it up to 0.053 m (83 rays, every 0.1 m from the rump to the neck's end; the skin 22620 points, 13116 high triangles); its mouth's tip 9.543 m up, 0 m outside the trough
+      picture rm_play_tiger_13_top_turn.png (in Play)
+      tiger 3 EatTop at 1.164 s (top_turn): AN_Tiger_EatTop at 1.16 s [EatTop]
+      picture rm_play_ele_2_before_lock.png (in Play)
+      elephant 2 before_lock: Track, 1.2 m/s, turning 0 deg/s, head up 1, grazing 0, 1.581 m from its home; AN_Elephant_Walk at 1.58 m walked
+      picture rm_play_crab_jump_4_lift.png (in Play)
+      rm_play_crab_jump_4_lift: 0.7 s after the strike began, crab 3 Miss AN_Crab_Miss_R_Near 0.267 s in, turned 22.403 deg, stepped 0.15 m; grip point (1.47, 0.59, -0.09), the pawn running at the file (jump): feet (0.89, 0.53, -0.35) (its frame), held no, throws 0; its neck 1.101 m over the beach, 0.073 m ahead of its feet's line; the grip point 0.567 m from it across, -0.661 m along
+      picture rm_play_tiger_14_top_drop.png (in Play)
+      tiger 3 EatTop at 1.352 s (top_drop): AN_Tiger_EatTop at 1.35 s [EatTop]
+      picture rm_play_tiger_15_top_1_slowing.png (in Play)
+      tiger 1 Up at 2.816 s (top_1_slowing): AN_Tiger_Run_M at 0.77 [Up]
+      picture rm_play_crab_jump_5_held.png (in Play)
+      rm_play_crab_jump_5_held: 0.898 s after the strike began, crab 3 Miss AN_Crab_Miss_R_Near 0.465 s in, turned 21.859 deg, stepped 0.146 m; grip point (1.46, 0.55, -0.07), the pawn running at the file (jump): feet (0.87, 0.20, -0.53) (its frame), held no, throws 0; its neck 0.783 m over the beach, -0.014 m ahead of its feet's line; the grip point 0.755 m from it across, -0.218 m along
+      picture rm_play_ele_2_to_Lock_from_Track.png (in Play)
+      elephant 2 to_Lock_from_Track: Lock, 1.166 m/s, turning 0 deg/s, head up 1, grazing 0, 2.025 m from its home; AN_Elephant_Walk at 2.03 m walked
+      picture rm_play_croc_hunt_Track_to_Lock_0s.png (in Play)
+      crocodile 3 (the change of stage, Lock): rm_play_croc_hunt_Track_to_Lock_0s.png, its root -0.302 m over the water, swimming 0 m/s, turning 0 deg/s
+      picture rm_play_crab_jump_6_let_go.png (in Play)
+      rm_play_crab_jump_6_let_go: 1.051 s after the strike began, crab 3 Miss AN_Crab_Miss_R_Near 0.618 s in, turned 17.257 deg, stepped 0.116 m; grip point (1.37, 0.53, -0.02), the pawn running at the file (jump): feet (0.84, -0.09, -0.67) (its frame), held no, throws 0; its neck 0.482 m over the beach, 0.035 m ahead of its feet's line; the grip point 0.881 m from it across, -0.031 m along
+      picture rm_play_tiger_16_top_2_reaching.png (in Play)
+      tiger 1 CatchTop at 0.118 s (top_2_reaching): AN_Tiger_CatchTop at 0.12 s [CatchTop]
+      picture rm_play_tiger_17_turn_1_up.png (in Play)
+      tiger 2 TurnRail at 0.256 s (turn_1_up): AN_Tiger_TurnRail at 0.26 s [TurnRail]
+      picture rm_play_crab_jump_7_thrown.png (in Play)
+      rm_play_crab_jump_7_thrown: 1.251 s after the strike began, crab 3 Miss AN_Crab_Miss_R_Near 0.817 s in, turned 8.002 deg, stepped 0.054 m; grip point (1.17, 0.41, 0.04), the pawn running at the file (jump): feet (0.83, -0.06, -0.85) (its frame), held no, throws 0; its neck 0.521 m over the beach, 0.032 m ahead of its feet's line; the grip point 0.987 m from it across, -0.175 m along
+      picture rm_play_croc_hunt_Track_to_Lock_02s.png (in Play)
+      crocodile 3 (0.2 s after the change, Lock): rm_play_croc_hunt_Track_to_Lock_02s.png, its root 0.111 m over the water, swimming 3.393 m/s, turning 0.139 deg/s
+      picture rm_play_tiger_18_catch_1_slowing.png (in Play)
+      tiger 5 Down at 3.663 s (catch_1_slowing): AN_Tiger_Run at 0.36 [Down]
+      picture rm_play_tiger_19_catch_1_slowing_above.png (in Play)
+      tiger 5 Down at 3.663 s (catch_1_slowing_above): AN_Tiger_Run at 0.36 [Down]
+      picture rm_play_croc_hunt_path_rear.png (in Play)
+      crocodile 3 (0.966 s into the test's hunt, Lock): rm_play_croc_hunt_path_rear.png, its root 0.495 m over the water, swimming 2.311 m/s, turning -0.085 deg/s
+      picture rm_play_ele_2_before_close.png (in Play)
+      elephant 2 before_close: Lock, 0.52 m/s, turning 0 deg/s, head up 1, grazing 0, 2.342 m from its home; AN_Elephant_Grab at 0.39 s
+      picture rm_play_tiger_20_catch_2_reaching.png (in Play)
+      tiger 5 Catch at 0.102 s (catch_2_reaching): AN_Tiger_Catch at 0.10 s [Catch]
+      picture rm_play_tiger_21_catch_2_reaching_above.png (in Play)
+      tiger 5 Catch at 0.102 s (catch_2_reaching_above): AN_Tiger_Catch at 0.10 s [Catch]
+      elephant 2 closed on R1121 walker west of the south-west elephant: its neck 0 m from the drawn coil's middle across its axis, 0 m along it; the device's gap 0 m across, 0 m up; the coil's middle at most 0 m/s in its reaches
+      picture rm_play_ele_2_to_Hold_from_Lock.png (in Play)
+      elephant 2 to_Hold_from_Lock: Hold, 0.384 m/s, turning 0 deg/s, head up 0.983, grazing 0, 2.384 m from its home; AN_Elephant_Grab at 0.48 s
+      picture rm_play_croc_hunt_Lock_to_Bite_0s.png (in Play)
+      crocodile 3 (the change of stage, Bite): rm_play_croc_hunt_Lock_to_Bite_0s.png, its root 0.621 m over the water, swimming 0.265 m/s, turning 0.008 deg/s
+      picture rm_play_tiger_22_catch_3_bite.png (in Play)
+      tiger 5 Catch at 0.247 s (catch_3_bite): AN_Tiger_Catch at 0.25 s [Catch]
+      picture rm_play_tiger_23_catch_3_bite_above.png (in Play)
+      tiger 5 Catch at 0.247 s (catch_3_bite_above): AN_Tiger_Catch at 0.25 s [Catch]
+      picture rm_play_croc_hunt_path_bite.png (in Play)
+      crocodile 3 (1.204 s into the test's hunt, Bite): rm_play_croc_hunt_path_bite.png, its root 0.742 m over the water, swimming 3.166 m/s, turning -0.809 deg/s
+      picture rm_play_crab_jump_8_after.png (in Play)
+      rm_play_crab_jump_8_after: 1.7 s after the strike began, crab 3 Walk walk 0.167 s in, turned 0 deg, stepped 0 m; grip point (0.00, 0.00, 0.00), the pawn running at the file (jump): feet (0.77, -0.05, -1.30) (its frame), held no, throws 0; its neck 0.517 m over the beach, 0.059 m ahead of its feet's line
+      picture rm_play_croc_miss_Bite_to_Recover_0s.png (in Play)
+      crocodile 3 (the change of stage, Recover): rm_play_croc_miss_Bite_to_Recover_0s.png, its root 0.824 m over the water, swimming 0.321 m/s, turning 0.774 deg/s
+      picture rm_play_croc_hunt_Lock_to_Bite_02s.png (in Play)
+      crocodile 3 (0.2 s after the change, Recover): rm_play_croc_hunt_Lock_to_Bite_02s.png, its root 0.824 m over the water, swimming 0.321 m/s, turning 0.774 deg/s
+      picture rm_play_croc_miss_path_bite.png (in Play)
+      crocodile 3 (1.28 s into the test's hunt, Recover): rm_play_croc_miss_path_bite.png, its root 0.824 m over the water, swimming 0.321 m/s, turning 0.774 deg/s
+      picture rm_play_tiger_24_catch_4_down.png (in Play)
+      tiger 5 Catch at 0.383 s (catch_4_down): AN_Tiger_Catch at 0.38 s [Catch]
+      picture rm_play_tiger_25_catch_4_down_above.png (in Play)
+      tiger 5 Catch at 0.383 s (catch_4_down_above): AN_Tiger_Catch at 0.38 s [Catch]
+      picture rm_play_ele_2_catch_coil.png (in Play)
+      elephant 2 0.8 s into its reach (catch, coil): the ring 4.576 m out, wound up to 122.054 deg, stretched x1.017; the caught one's hips 1.101 m up, facing 164.5 deg; AN_Elephant_Grab at 0.80 s
+      picture rm_play_croc_miss_Bite_to_Recover_02s.png (in Play)
+      crocodile 3 (0.2 s after the change, Recover): rm_play_croc_miss_Bite_to_Recover_02s.png, its root 0.759 m over the water, swimming -1.337 m/s, turning 0.464 deg/s
+      picture rm_play_croc_miss_path_after.png (in Play)
+      crocodile 3 (1.728 s into the test's hunt, Recover): rm_play_croc_miss_path_after.png, its root 0.574 m over the water, swimming -3.604 m/s, turning 0 deg/s
+      the real pawn: into the pond's water 1.86 s after the throw at (12.3, 7.8, 91.0) (aimed (11.8, 8.0, 90.3), 0.845 m off level); put back before the file
+      picture rm_play_ele_2_catch_held_stare.png (in Play)
+      elephant 2 1.699 s into its reach (catch, held_stare): the ring 4.576 m out, wound up to 260 deg, stretched x1.017; the caught one's hips 2.3 m up, facing -117.212 deg; AN_Elephant_Grab at 1.70 s
+      picture rm_play_croc_miss_path_later.png (in Play)
+      crocodile 3 (2.609 s into the test's hunt, Recover): rm_play_croc_miss_path_later.png, its root -0.333 m over the water, swimming 0.173 m/s, turning 182.06 deg/s
+      picture rm_play_ele_2_catch_unwind.png (in Play)
+      elephant 2 2.261 s into its reach (catch, unwind): the ring 4.576 m out, wound up to 260 deg, stretched x1.076; the caught one's hips 0.8 m up, facing -43.354 deg; AN_Elephant_Grab at 2.26 s
+      picture rm_play_ele_2_catch_spun_down.png (in Play)
+      elephant 2 2.576 s into its reach (catch, spun_down): the ring 4.576 m out, wound up to 260 deg, stretched x1.108; the caught one's hips 0.8 m up, facing -37.338 deg; AN_Elephant_Grab at 2.58 s
+      picture rm_play_gir_pull.png (in Play)
+      giraffe 0 at 4.616 s of its cycle (pull): the sprig shown
+      picture rm_play_ele_3_before_lock.png (in Play)
+      elephant 3 before_lock: Track, 1.2 m/s, turning 5.056 deg/s, head up 1, grazing 0, 2.331 m from its home; AN_Elephant_Walk at 2.38 m walked
+      picture rm_play_croc_miss_Recover_to_Return_0s.png (in Play)
+      crocodile 3 (the change of stage, Return): rm_play_croc_miss_Recover_to_Return_0s.png, its root -0.38 m over the water, swimming 0.874 m/s, turning 34.121 deg/s
+      the caught stand-in set down at (-11.2, 0.0, 46.7), 4.56 m from the nearest elephant's middle
+      picture rm_play_croc_hunt_Idle_to_Track_0s.png (in Play)
+      crocodile 1 (the change of stage, Track): rm_play_croc_hunt_Idle_to_Track_0s.png, its root -0.38 m over the water, swimming 0.942 m/s, turning -88.539 deg/s
+      picture rm_play_croc_miss_Recover_to_Return_02s.png (in Play)
+      crocodile 3 (0.2 s after the change, Return): rm_play_croc_miss_Recover_to_Return_02s.png, its root -0.38 m over the water, swimming 0.889 m/s, turning 25.514 deg/s
+      picture rm_play_ele_3_to_Lock_from_Track.png (in Play)
+      elephant 3 to_Lock_from_Track: Lock, 0.724 m/s, turning 13.102 deg/s, head up 1, grazing 0, 2.921 m from its home; AN_Elephant_Grab at 0.26 s
+      picture rm_play_croc_hunt_Idle_to_Track_02s.png (in Play)
+      crocodile 1 (0.2 s after the change, Track): rm_play_croc_hunt_Idle_to_Track_02s.png, its root -0.38 m over the water, swimming 0.941 m/s, turning -89.5 deg/s
+      picture rm_play_ele_2_to_Back_from_Hold.png (in Play)
+      elephant 2 to_Back_from_Hold: Back, 0 m/s, turning 0 deg/s, head up 0, grazing 0, 2.424 m from its home; AN_Elephant_Grab at 3.90 s
+      picture rm_play_ele_3_to_Empty_from_Lock.png (in Play)
+      elephant 3 to_Empty_from_Lock: Empty, 0.18 m/s, turning 0.207 deg/s, head up 0.917, grazing 0, 3.066 m from its home; AN_Elephant_Miss at 0.60 s
+      the real pawn: crab 2 shut at clock 6.133 s: 0 m from its middle (its hips' line), 0.579 m over its feet (LaunchFrom) (seen 0.136 s after it: its shape there not measured)
+      crabs: the next chorus 90.853 s on (AN_Crab_Look, AN_Crab_Look, AN_Crab_Look, AN_Crab_Look)
+      picture rm_play_gir_chew.png (in Play)
+      giraffe 0 at 6.345 s of its cycle (chew): the sprig shown
+      picture rm_play_gir_chew_course.png (in Play)
+      giraffe 0 at 6.515 s of its cycle (chew_course): the sprig shown
+      picture rm_play_ele_3_miss_empty_coil.png (in Play)
+      picture rm_play_ele_3_miss_empty_coil_across.png (in Play)
+      elephant 3 the empty loop round its middle: 01 0.707 m 0 deg, 02 0.417 m 15.232 deg, 03 0.39 m 59.394 deg, 04 0.432 m 99.255 deg, 05 0.395 m 135.983 deg, 06 0.37 m 173.082 deg, 07 0.344 m -150.039 deg, 08 0.318 m -113.001 deg, 09 0.291 m -75.613 deg, 10 0.265 m -37.571 deg, tip 0.238 m 1.551 deg
+      elephant 3 1.355 s into its reach (miss, empty_coil): the ring 4.568 m out, wound up to 362 deg, stretched x1.044; AN_Elephant_Miss at 1.35 s
+      picture rm_play_crab_chorus.png (in Play)
+      chorus: crab 0 AN_Crab_Look, crab 1 AN_Crab_Look, crab 2 AN_Crab_Look, crab 3 AN_Crab_Look
+      crabs: the next spar 49.564 s on (crabs 2 and 3: AN_Crab_Spar_L, AN_Crab_Spar_R)
+      picture rm_play_gir_floor_side_1.png (in Play)
+      picture rm_play_gir_mouth_1.png (in Play)
+      giraffe 1 held down (AN_Giraffe_Cycle_1 at 1.62 s): skin over the judged floor up to 0.033 m, under it up to 0.032 m (94 rays, every 0.1 m from the rump to the neck's end; the skin 22620 points, 13119 high triangles); its mouth's tip 9.51 m up, 0 m outside the trough
+      picture rm_play_ele_3_miss_empty_tilt.png (in Play)
+      picture rm_play_ele_3_miss_empty_tilt_across.png (in Play)
+      elephant 3 the empty loop round its middle: 01 0.707 m 0 deg, 02 0.417 m 15.232 deg, 03 0.39 m 59.394 deg, 04 0.432 m 99.255 deg, 05 0.395 m 135.982 deg, 06 0.37 m 173.081 deg, 07 0.344 m -150.041 deg, 08 0.318 m -113.003 deg, 09 0.291 m -75.615 deg, 10 0.265 m -37.574 deg, tip 0.238 m 1.55 deg
+      elephant 3 1.85 s into its reach (miss, empty_tilt): the ring 4.568 m out, wound up to 362 deg, stretched x1.044; AN_Elephant_Miss at 1.85 s
+      picture rm_play_crab_spar.png (in Play)
+      spar: crab 0 walk, crab 1 walk, crab 2 AN_Crab_Spar_L, crab 3 AN_Crab_Spar_R
+      picture rm_play_ele_3_before_back.png (in Play)
+      elephant 3 before_back: Empty, 0 m/s, turning 0 deg/s, head up 0, grazing 0, 3.074 m from its home; AN_Elephant_Miss at 2.65 s
+      picture rm_play_ele_3_to_Back_from_Empty.png (in Play)
+      elephant 3 to_Back_from_Empty: Back, 0 m/s, turning 0 deg/s, head up 0, grazing 0, 3.074 m from its home; AN_Elephant_Miss at 2.79 s
+      picture rm_play_ele_3_to_Track_from_Back.png (in Play)
+      elephant 3 to_Track_from_Back: Track, 0.034 m/s, turning 1.8 deg/s, head up 0.033, grazing 0, 3.075 m from its home; AN_Elephant_Miss at 2.81 s
+      crab 3 strikes at the pawn running at the file (dodge) (clock 8.16 s): AN_Crab_Strike_R_Far, turned 18.1 deg, stepping 0.024 m; the camera at its first place (frames held to 1/60 s from clock 8.01 s)
+      picture rm_play_crab_dodge_1_wind.png (in Play)
+      rm_play_crab_dodge_1_wind: 0.178 s after the strike began, crab 3 Strike AN_Crab_Strike_R_Far 0.178 s in, turned 12.753 deg, stepped 0.043 m; grip point (1.18, 0.74, -0.90), the pawn running at the file (dodge): feet (2.18, -0.04, -1.23) (its frame), held no, throws 0; its neck 0.512 m over the beach, 0.114 m ahead of its feet's line; the grip point 0.785 m from it across, 0.555 m along
+      picture rm_play_crab_dodge_2_lunge.png (in Play)
+      rm_play_crab_dodge_2_lunge: 0.33 s after the strike began, crab 3 Strike AN_Crab_Strike_R_Far 0.33 s in, turned 22.742 deg, stepped 0.149 m; grip point (1.57, 0.53, -0.86), the pawn running at the file (dodge): feet (1.85, -0.04, -1.09) (its frame), held no, throws 0; its neck 0.529 m over the beach, 0.049 m ahead of its feet's line; the grip point 0.263 m from it across, 0.087 m along
+      the running pawn dodge: crab 3 AN_Crab_Miss_R_Far shut at clock 8.593 s (seen 0.027 s on, put back by their speed): missed; the grip point 0.294 m from its neck across its body, -0.041 m along it, 0.534 m over the beach (the arm raised -3.015 deg); its neck 0.522 m over the beach, 0.014 m ahead of its feet's line (0.107 m off it), its body leaning 26.38 deg; its hips 0.215 m over the beach (standing 0.232), its feet (LaunchFrom) -0.041 m (standing -0.024); the old rule (its feet's line): 0.313 m off, 0.575 m up - missed; its run 2.37 m/s
+      picture rm_play_crab_dodge_3_shut.png (in Play)
+      picture rm_play_crab_dodge_3t_shut_top.png (in Play)
+      rm_play_crab_dodge_3_shut: 0.469 s after the strike began, crab 3 Miss AN_Crab_Miss_R_Far 0.035 s in, turned 22.742 deg, stepped 0.149 m; grip point (1.57, 0.53, -0.85), the pawn running at the file (dodge): feet (1.98, -0.05, -0.85) (its frame), held no, throws 0; its neck 0.496 m over the beach, -0.062 m ahead of its feet's line; the grip point 0.48 m from it across, -0.121 m along
+      the real pawn: into the pond's water 1.792 s after the throw at (12.6, 7.8, 91.0) (aimed (11.8, 8.0, 90.3), 1.022 m off level); put back before the file
+      picture rm_play_croc_hunt_Return_to_Track_0s.png (in Play)
+      crocodile 3 (the change of stage, Track): rm_play_croc_hunt_Return_to_Track_0s.png, its root -0.38 m over the water, swimming 0.997 m/s, turning 55.689 deg/s
+      picture rm_play_crab_dodge_4_lift.png (in Play)
+      rm_play_crab_dodge_4_lift: 0.709 s after the strike began, crab 3 Miss AN_Crab_Miss_R_Far 0.275 s in, turned 22.742 deg, stepped 0.149 m; grip point (1.59, 0.50, -0.81), the pawn running at the file (dodge): feet (2.65, -0.04, -0.62) (its frame), held no, throws 0; its neck 0.499 m over the beach, -0.155 m ahead of its feet's line; the grip point 1.024 m from it across, -0.69 m along
+      picture rm_play_croc_catch_Bite_to_Recover_0s.png (in Play)
+      crocodile 1 (the change of stage, Recover): rm_play_croc_catch_Bite_to_Recover_0s.png, its root 0.827 m over the water, swimming 0.362 m/s, turning -6.461 deg/s
+      picture rm_play_croc_catch_path_bite.png (in Play)
+      crocodile 1 (1.289 s into the test's hunt, Recover): rm_play_croc_catch_path_bite.png, its root 0.827 m over the water, swimming 0.362 m/s, turning -6.461 deg/s
+      picture rm_play_crab_dodge_5_held.png (in Play)
+      rm_play_crab_dodge_5_held: 0.889 s after the strike began, crab 3 Miss AN_Crab_Miss_R_Far 0.455 s in, turned 22.337 deg, stepped 0.147 m; grip point (1.60, 0.52, -0.79), the pawn running at the file (dodge): feet (3.13, -0.04, -0.49) (its frame), held no, throws 0; its neck 0.52 m over the beach, -0.115 m ahead of its feet's line; the grip point 1.532 m from it across, -0.682 m along
+      picture rm_play_croc_hunt_Return_to_Track_02s.png (in Play)
+      crocodile 3 (0.2 s after the change, Track): rm_play_croc_hunt_Return_to_Track_02s.png, its root -0.38 m over the water, swimming 1.479 m/s, turning 3.683 deg/s
+      picture rm_play_gir_stub.png (in Play)
+      giraffe 0 at 9.209 s of its cycle (stub): the sprig shown
+      picture rm_play_crab_dodge_6_let_go.png (in Play)
+      rm_play_crab_dodge_6_let_go: 1.049 s after the strike began, crab 3 Miss AN_Crab_Miss_R_Far 0.615 s in, turned 17.607 deg, stepped 0.116 m; grip point (1.54, 0.42, -0.60), the pawn running at the file (dodge): feet (3.53, -0.04, -0.35) (its frame), held no, throws 0; its neck 0.528 m over the beach, -0.086 m ahead of its feet's line; the grip point 1.938 m from it across, -0.793 m along
+      picture rm_play_croc_catch_Bite_to_Recover_02s.png (in Play)
+      crocodile 1 (0.2 s after the change, Recover): rm_play_croc_catch_Bite_to_Recover_02s.png, its root 0.939 m over the water, swimming -1.045 m/s, turning -152.965 deg/s
+      picture rm_play_crab_dodge_7_thrown.png (in Play)
+      rm_play_crab_dodge_7_thrown: 1.269 s after the strike began, crab 3 Miss AN_Crab_Miss_R_Far 0.835 s in, turned 7.292 deg, stepped 0.048 m; grip point (1.19, 0.28, -0.16), the pawn running at the file (dodge): feet (3.62, -0.03, -0.13) (its frame), held no, throws 0; its neck 0.549 m over the beach, 0.015 m ahead of its feet's line; the grip point 2.417 m from it across, -0.231 m along
+      picture rm_play_croc_catch_path_after.png (in Play)
+      crocodile 1 (1.709 s into the test's hunt, Recover): rm_play_croc_catch_path_after.png, its root 1.145 m over the water, swimming -2.893 m/s, turning -179.541 deg/s
+      picture rm_play_crab_dodge_8_after.png (in Play)
+      rm_play_crab_dodge_8_after: 1.709 s after the strike began, crab 3 Walk walk 0.175 s in, turned 0 deg, stepped 0 m; grip point (0.00, 0.00, 0.00), the pawn running at the file (dodge): feet (3.60, -0.03, -0.03) (its frame), held no, throws 0; its neck 0.551 m over the beach, 0.015 m ahead of its feet's line
+      picture rm_play_ele_2_to_Track_from_Back.png (in Play)
+      elephant 2 to_Track_from_Back: Track, 0.03 m/s, turning 11.091 deg/s, head up 0.033, grazing 0, 2.415 m from its home; AN_Elephant_Turn at 137.54 deg turned
+      crab 3 strikes at the pawn running at the file (run) (clock 10.34 s): AN_Crab_Strike_R_Near, turned 20.16 deg, stepping 0.137 m; the camera at its first place (frames held to 1/60 s from clock 8.01 s)
+      picture rm_play_croc_catch_path_later.png (in Play)
+      crocodile 1 (2.609 s into the test's hunt, Recover): rm_play_croc_catch_path_later.png, its root -0.421 m over the water, swimming 0.265 m/s, turning 0.338 deg/s
+      picture rm_play_ele_3_before_close.png (in Play)
+      elephant 3 before_close: Lock, 0.01 m/s, turning 7.149 deg/s, head up 1, grazing 0, 4.464 m from its home; AN_Elephant_Grab at 0.39 s
+      picture rm_play_crab_run_1_wind.png (in Play)
+      rm_play_crab_run_1_wind: 0.189 s after the strike began, crab 3 Strike AN_Crab_Strike_R_Near 0.189 s in, turned 15.279 deg, stepped 0.127 m; grip point (1.40, 0.72, -0.26), the pawn running at the file (run): feet (2.23, -0.04, 0.14) (its frame), held no, throws 0; its neck 0.509 m over the beach, 0.129 m ahead of its feet's line; the grip point 0.645 m from it across, 0.509 m along
+      elephant 3 closed on R1121 walker north-east of the north-east elephant: its neck 0 m from the drawn coil's middle across its axis, 0 m along it; the device's gap 0 m across, 0 m up; the coil's middle at most 3.2 m/s in its reaches
+      picture rm_play_ele_3_to_Hold_from_Lock.png (in Play)
+      elephant 3 to_Hold_from_Lock: Hold, 0 m/s, turning 14.349 deg/s, head up 0.983, grazing 0, 4.464 m from its home; AN_Elephant_Grab at 0.47 s
+      picture rm_play_crab_run_2_lunge.png (in Play)
+      rm_play_crab_run_2_lunge: 0.349 s after the strike began, crab 3 Strike AN_Crab_Strike_R_Near 0.349 s in, turned 18.832 deg, stepped 0.15 m; grip point (1.46, 0.51, -0.14), the pawn running at the file (run): feet (1.81, -0.04, -0.02) (its frame), held no, throws 0; its neck 0.517 m over the beach, 0.117 m ahead of its feet's line; the grip point 0.241 m from it across, 0.093 m along
+      crab 1 strikes at the stand-in before its file (clock 10.68 s): AN_Crab_Strike_L_Far, turned -6.284 deg, stepping 0.001 m; the camera at its first place (frames held to 1/60 s from clock 8.01 s)
+      crab 2 strikes at the real pawn before its file (clock 10.7 s): AN_Crab_Strike_L_Far, turned -7.603 deg, stepping 0.003 m; the camera at its first place (frames held to 1/60 s from clock 8.01 s)
+      the running pawn run: crab 3 AN_Crab_Lift_R_Near shut at clock 10.773 s (seen 0.027 s on, put back by their speed): caught; the grip point 0.036 m from its neck across its body, 0.018 m along it, 0.521 m over the beach (the arm raised 4.833 deg); its neck 0.516 m over the beach, 0.105 m ahead of its feet's line (0.106 m off it), its body leaning 23.415 deg; its hips 0.211 m over the beach (standing 0.232), its feet (LaunchFrom) -0.045 m (standing -0.024); the old rule (its feet's line): 0.162 m off, 0.565 m up - missed (differs); its run 2.461 m/s
+      picture rm_play_crab_run_3_shut.png (in Play)
+      picture rm_play_crab_run_3t_shut_top.png (in Play)
+      rm_play_crab_run_3_shut: 0.469 s after the strike began, crab 3 Lift AN_Crab_Lift_R_Near 0.035 s in, turned 18.832 deg, stepped 0.15 m; grip point (1.46, 0.53, -0.12), the pawn running at the file (run): feet (1.50, -0.04, -0.14) (its frame), held yes, throws 0; its neck 0.522 m over the beach, 0.113 m ahead of its feet's line; the grip point 0.071 m from it across, -0.017 m along
+      picture rm_play_crab_grip_1_wind.png (in Play)
+      rm_play_crab_grip_1_wind: 0.189 s after the strike began, crab 1 Strike AN_Crab_Strike_L_Far 0.189 s in, turned -5.337 deg, stepped 0 m; grip point (1.00, 0.83, 1.04), the stand-in before its file: feet (1.20, 0.00, 1.40) (its frame), held no, throws 2
+      picture rm_play_crab_real_1_wind.png (in Play)
+      rm_play_crab_real_1_wind: 0.189 s after the strike began, crab 2 Strike AN_Crab_Strike_L_Far 0.189 s in, turned -6.462 deg, stepped 0.003 m; grip point (1.07, 0.81, 0.97), the real pawn before its file: feet (1.19, -0.03, 1.38) (its frame), held no, throws 2; its hips (1.19, 0.23, 1.38), leaning 0.122 deg
+      picture rm_play_ele_3_catch_coil.png (in Play)
+      elephant 3 0.809 s into its reach (catch, coil): the ring 4.863 m out, wound up to 123.882 deg, stretched x1.077; the caught one's hips 1.101 m up, facing 2.733 deg; AN_Elephant_Grab at 0.81 s
+      picture rm_play_crab_grip_2_lunge.png (in Play)
+      rm_play_crab_grip_2_lunge: 0.349 s after the strike began, crab 1 Strike AN_Crab_Strike_L_Far 0.349 s in, turned -6.284 deg, stepped 0.001 m; grip point (1.19, 0.59, 1.15), the stand-in before its file: feet (1.20, 0.00, 1.24) (its frame), held no, throws 2
+      picture rm_play_crab_run_4_lift.png (in Play)
+      rm_play_crab_run_4_lift: 0.709 s after the strike began, crab 3 Lift AN_Crab_Lift_R_Near 0.275 s in, turned 18.832 deg, stepped 0.15 m; grip point (1.42, 0.88, -0.05), the pawn running at the file (run): feet (1.41, 0.34, -0.02) (its frame), held yes, throws 0; its neck 0.922 m over the beach, -0.019 m ahead of its feet's line; the grip point 0.019 m from it across, -0.041 m along
+      picture rm_play_crab_real_2_lunge.png (in Play)
+      rm_play_crab_real_2_lunge: 0.349 s after the strike began, crab 2 Strike AN_Crab_Strike_L_Far 0.349 s in, turned -7.609 deg, stepped 0.003 m; grip point (1.22, 0.56, 1.10), the real pawn before its file: feet (1.19, -0.03, 1.22) (its frame), held no, throws 2; its hips (1.19, 0.23, 1.22), leaning 0.124 deg
+      the real pawn: crab 2 shut at clock 11.133 s: 0 m from its middle (its hips' line), 0.579 m over its feet (LaunchFrom), 0.553 m over the beach (its feet 0.026 m under it); the grip point 0.005 m from its body's line there, its girth there 0.158 m (the shut fingers' round 0.155 m), leaning 0.125 deg
+      picture rm_play_crab_grip_3_shut.png (in Play)
+      picture rm_play_crab_grip_3t_shut_top.png (in Play)
+      rm_play_crab_grip_3_shut: 0.469 s after the strike began, crab 1 Lift AN_Crab_Lift_L_Far 0.035 s in, turned -6.284 deg, stepped 0.001 m; grip point (1.21, 0.58, 1.12), the stand-in before its file: feet (1.21, 0.00, 1.14) (its frame), held yes, throws 2
+      picture rm_play_crab_real_3_shut.png (in Play)
+      picture rm_play_crab_real_3t_shut_top.png (in Play)
+      rm_play_crab_real_3_shut: 0.469 s after the strike began, crab 2 Lift AN_Crab_Lift_L_Far 0.035 s in, turned -7.609 deg, stepped 0.003 m; grip point (1.21, 0.56, 1.11), the real pawn before its file: feet (1.19, -0.03, 1.10) (its frame), held yes, throws 2; its hips (1.19, 0.23, 1.10), leaning 0.125 deg, 0.031 m from where the claw hangs them
+      picture rm_play_crab_run_5_held.png (in Play)
+      rm_play_crab_run_5_held: 0.888 s after the strike began, crab 3 Lift AN_Crab_Lift_R_Near 0.454 s in, turned 18.832 deg, stepped 0.15 m; grip point (1.42, 0.87, -0.07), the pawn running at the file (run): feet (1.42, 0.30, -0.04) (its frame), held yes, throws 0; its neck 0.882 m over the beach, -0.026 m ahead of its feet's line; the grip point 0.027 m from it across, -0.018 m along
+      picture rm_play_crab_run_6_let_go.png (in Play)
+      rm_play_crab_run_6_let_go: 1.048 s after the strike began, crab 3 Toss AN_Crab_Toss_R_Right 0.148 s in, turned 22.619 deg, stepped 0.077 m; grip point (1.02, 1.10, -0.62), the pawn running at the file (run): feet (1.12, 0.66, -0.67) (its frame), held no, throws 1; its neck 1.245 m over the beach, -0.006 m ahead of its feet's line; the grip point 0.132 m from it across, -0.156 m along
+      picture rm_play_crab_grip_4_lift.png (in Play)
+      rm_play_crab_grip_4_lift: 0.708 s after the strike began, crab 1 Lift AN_Crab_Lift_L_Far 0.274 s in, turned -6.284 deg, stepped 0.001 m; grip point (1.25, 0.89, 0.29), the stand-in before its file: feet (1.25, 0.32, 0.31) (its frame), held yes, throws 2
+      picture rm_play_crab_real_4_lift.png (in Play)
+      rm_play_crab_real_4_lift: 0.708 s after the strike began, crab 2 Lift AN_Crab_Lift_L_Far 0.274 s in, turned -7.609 deg, stepped 0.003 m; grip point (1.24, 0.88, 0.33), the real pawn before its file: feet (1.24, 0.33, 0.31) (its frame), held yes, throws 2; its hips (1.24, 0.58, 0.31), leaning 0.368 deg, 0.048 m from where the claw hangs them
+      picture rm_play_crab_grip_5_held.png (in Play)
+      rm_play_crab_grip_5_held: 0.888 s after the strike began, crab 1 Lift AN_Crab_Lift_L_Far 0.454 s in, turned -6.284 deg, stepped 0.001 m; grip point (1.24, 0.89, 0.28), the stand-in before its file: feet (1.24, 0.30, 0.31) (its frame), held yes, throws 2
+      picture rm_play_croc_catch_Recover_to_Return_0s.png (in Play)
+      crocodile 1 (the change of stage, Return): rm_play_croc_catch_Recover_to_Return_0s.png, its root -0.346 m over the water, swimming 1.165 m/s, turning 8.768 deg/s
+      picture rm_play_crab_real_5_held.png (in Play)
+      rm_play_crab_real_5_held: 0.888 s after the strike began, crab 2 Lift AN_Crab_Lift_L_Far 0.454 s in, turned -7.609 deg, stepped 0.003 m; grip point (1.24, 0.87, 0.28), the real pawn before its file: feet (1.24, 0.29, 0.30) (its frame), held yes, throws 2; its hips (1.24, 0.55, 0.30), leaning 0.159 deg, 0.004 m from where the claw hangs them
+      picture rm_play_crab_run_7_thrown.png (in Play)
+      rm_play_crab_run_7_thrown: 1.268 s after the strike began, crab 3 Toss AN_Crab_Toss_R_Right 0.368 s in, turned 26.589 deg, stepped 0 m; grip point (0.67, 1.27, -0.88), the pawn running at the file (run): feet (0.42, 1.50, -2.50) (its frame), held no, throws 1; its neck 2.066 m over the beach, 0.067 m ahead of its feet's line; the grip point 1.439 m from it across, -1.276 m along
+      picture rm_play_crab_grip_6_let_go.png (in Play)
+      rm_play_crab_grip_6_let_go: 1.046 s after the strike began, crab 1 Toss AN_Crab_Toss_L_Right 0.146 s in, turned -9.243 deg, stepped 0 m; grip point (0.67, 1.20, 0.09), the stand-in before its file: feet (0.74, 0.74, 0.03) (its frame), held no, throws 3
+      picture rm_play_crab_real_6_let_go.png (in Play)
+      rm_play_crab_real_6_let_go: 1.046 s after the strike began, crab 2 Toss AN_Crab_Toss_L_Right 0.146 s in, turned 4.201 deg, stepped 0.002 m; grip point (0.64, 1.21, 0.24), the real pawn before its file: feet (0.81, 0.68, 0.04) (its frame), held no, throws 3; its hips (0.81, 0.94, 0.04), leaning 2.141 deg
+      picture rm_play_croc_catch_Recover_to_Return_02s.png (in Play)
+      crocodile 1 (0.2 s after the change, Return): rm_play_croc_catch_Recover_to_Return_02s.png, its root -0.38 m over the water, swimming 0.516 m/s, turning 49.298 deg/s
+      picture rm_play_ele_3_catch_held_stare.png (in Play)
+      elephant 3 1.686 s into its reach (catch, held_stare): the ring 4.863 m out, wound up to 260 deg, stretched x1.077; the caught one's hips 2.3 m up, facing 81.021 deg; AN_Elephant_Grab at 1.69 s
+      picture rm_play_crab_grip_7_thrown.png (in Play)
+      rm_play_crab_grip_7_thrown: 1.266 s after the strike began, crab 1 Toss AN_Crab_Toss_L_Right 0.366 s in, turned -12.426 deg, stepped 0 m; grip point (0.10, 1.43, 0.03), the stand-in before its file: feet (-0.02, 1.63, -0.70) (its frame), held no, throws 3
+      picture rm_play_crab_real_7_thrown.png (in Play)
+      rm_play_crab_real_7_thrown: 1.266 s after the strike began, crab 2 Toss AN_Crab_Toss_L_Right 0.366 s in, turned 16.908 deg, stepped 0 m; grip point (0.08, 1.43, 0.07), the real pawn before its file: feet (0.11, 1.53, -1.36) (its frame), held no, throws 3; its hips (0.11, 1.79, -1.36), leaning 12.111 deg
+      picture rm_play_crab_run_8_after.png (in Play)
+      rm_play_crab_run_8_after: 1.706 s after the strike began, crab 3 Toss AN_Crab_Toss_R_Right 0.806 s in, turned 26.589 deg, stepped 0 m; grip point (0.73, 1.11, -0.68), the pawn running at the file (run): feet (-0.88, 1.74, -5.91) (its frame), held no, throws 1; its neck 2.308 m over the beach, 0.076 m ahead of its feet's line; the grip point 5.388 m from it across, -1.695 m along
+      picture rm_play_ele_3_catch_unwind.png (in Play)
+      elephant 3 2.085 s into its reach (catch, unwind): the ring 4.863 m out, wound up to 260 deg, stretched x1.098; the caught one's hips 1.454 m up, facing 7.614 deg; AN_Elephant_Grab at 2.08 s
+      picture rm_play_crab_grip_8_after.png (in Play)
+      rm_play_crab_grip_8_after: 1.705 s after the strike began, crab 1 Toss AN_Crab_Toss_L_Right 0.805 s in, turned -12.426 deg, stepped 0 m; grip point (0.26, 1.21, -0.02), the stand-in before its file: feet (-1.55, 1.99, -2.16) (its frame), held no, throws 3
+      picture rm_play_crab_real_8_after.png (in Play)
+      rm_play_crab_real_8_after: 1.705 s after the strike began, crab 2 Toss AN_Crab_Toss_L_Right 0.805 s in, turned 16.908 deg, stepped 0 m; grip point (0.24, 1.21, 0.12), the real pawn before its file: feet (-1.27, 1.80, -4.12) (its frame), held no, throws 3; its hips (-1.27, 2.06, -4.12), leaning 2.951 deg
+      picture rm_play_ele_3_catch_spun_down.png (in Play)
+      elephant 3 2.563 s into its reach (catch, spun_down): the ring 4.863 m out, wound up to 260 deg, stretched x1.126; the caught one's hips 0.8 m up, facing 160.895 deg; AN_Elephant_Grab at 2.56 s
+      picture rm_play_ele_3_to_Back_from_Hold.png (in Play)
+      elephant 3 to_Back_from_Hold: Back, 0 m/s, turning 0 deg/s, head up 0, grazing 0, 4.464 m from its home; AN_Elephant_Grab at 3.89 s
+      elephant 2 closed on R1121 walker west of the south-west elephant: its neck 0 m from the drawn coil's middle across its axis, 0 m along it; the device's gap 0 m across, 0 m up; the coil's middle at most 0 m/s in its reaches
+      picture rm_play_crab_run_9_landed.png (in Play)
+      the real pawn: not in the pond 3 s after the throw at (13.0, 9.0, 91.0) (aimed (11.8, 8.0, 90.3), 1.328 m off level); put back before the file
+
+== After 15.016 s in Play (clock 15.016 s, 587 frames)
+PASS  P40 every animal model keeps moving on scene time: none of its bones all still over 2 s, no bone faster than 40 m/s (a jump): 56 models, longest all still 0.018 s (RM_A_Kangaroo/Kangaroo), fastest bone 36.175 m/s (RM_A_Kangaroo/Kangaroo)
+PASS  P1 every animal woken kinematic (6 tigers, 4 elephants, 3 kangaroos, 2 necks, 4 crabs, 4 crocodiles, 8 hands): 31 movers, 0 not kinematic
+PASS  P2 tiger 1 where the clock puts it: 0.001 m off
+PASS  P2 the north-west elephant (nobody in its sight) at rest by its home: 0 m off, 0 hunts, Idle (Look)
+PASS  P2 giraffe 1's neck where the clock puts it: raised 0 degrees (clock 0)
+PASS  P2 a crocodile nobody came near where the clock puts it (never hunted): crocodile 2: 0 m off, hunted 0 times
+
+== The stand-ins
+PASS  P10 tiger 1 bowls over whoever is on its line in the lane, once a run: down toward the rail, up toward the bank: 3 hits: clock 3.2 s push (4.1, 2.0, 4.4) down 1.6 s let go, clock 5.92 s push (-2.4, 2.0, -3.2) down 1.6 s let go, clock 14.3 s push (3.1, 2.0, 5.1) down 1.6 s let go
+PASS  P11 between two lines by the bank no tiger reaches: 0 hits
+PASS  P12 the south-west elephant walks after whoever stands in its sight (no faster than WalkV); every elephant turns by its steps, keeps its leash and its distance from the others: the south-west one followed 2 times, walked up to 1.2 m/s (WalkV 1.2), 2.64 m from its home; any elephant at most 4.464 m from its home (leash 4.6), turned at most 50 deg/s (TurnStand 50), two at least 12.644 m apart (ApartR 7.6)
+PASS  P12 the south-west elephant catches its stand-in: wound and lifted LiftH, held, unwound down spinning with the coil, set down on the board clear of the elephants, staggered: 2 catches (2 grabs, 2 carried, 1 set down, 1 staggered); the first carried 132 steps, lifted 1.5 m (LiftH 1.5) at its top 1.06 s in, spun 997.546 deg in all (the coil's 998.266), let go 2.64 s in (CarryT 2.63), staggered 1 s; set down at (-11.2, 0.0, 46.7), 4.56 m from the nearest elephant's middle; time lost in all 3.64 s; 0 throws
+PASS  P12 caught again only once it is spared no more (CarryT + DizzyT + SpareT after the grab): the second catch 11.7 s after the first (7.63)
+PASS  P12 the north-east elephant's red ring: its stand-in sprints out of it (3.6 m/s, 0.05 s after it stops) and the trunk winds round the air: sprinted out at clock 5.4; the north-east elephant reached 2 times, caught 1, missed 1; its stand-in carried from clock 10.6
+PASS  P13 a corner of the board out of every elephant's sight: never caught: 0 throws
+PASS  P13 just out of the paddock's east gate: never caught: 0 throws
+PASS  P14 kangaroo 1 throws one rider at each hop, over the ha-ha toward the north-east tier: 3 hops; 1 throws: clock 14.02 s (-4.4, 11.0, 6.1) / 2 throws: clock 2.42 s (-4.1, 11.0, 6.3), clock 8.22 s (-4.1, 11.0, 6.3); carried 3
+PASS  P15 a full pouch bounces the second one off (dropped, pushed back toward the east tier), at most once a second: 9 hits, 9 bounces
+PASS  P16 a crab grips the stand-in before its file only with a claw: shut round its middle (caught within 0.1 m of the grip point; standing, every shut within 0.05 m), hung from the claw as it lifts, let go in the swing and thrown into the pond, once in 2 s at most: 84 steps hung, 3 let go, 3 throws: clock 1.7 s (-4.1, 5.4, -0.8), clock 6.7 s (-4.3, 5.4, -1.0), clock 11.7 s (-4.1, 5.4, -0.8); shut on it: crab 1 clock 1.122 s 0 m off, 0.58 m up, crab 1 clock 6.27 s 0 m off, 0.58 m up, crab 1 clock 11.129 s 0 m off, 0.58 m up; it hung at most 0.017 m from where the claw hangs it (read at the physics' last step); all crabs: 9 strikes, 7 caught, 2 missed, 196 steps carried, 7 thrown; crab 1 last shut 0 m from the middle, 0.58 m over the feet; crab 2 last shut 0 m from the middle, 0.579 m over the feet; crab 3 last shut 0.036 m from the middle, 0.563 m over the feet
+PASS  P16c the same with a real pawn (RagdollPawn, 4.5 m out, crab 2): every shut within 0.05 m of its middle, its hips on the claw while it hangs (held up at most 0.06 m from where the claw hangs them from 0.2 s after the shut, in the swing before the claw lets go at most 0.15 m), not dug into the crab (at most 0.05 m) nor bent over (at most 30 deg), every throw into the pond's water (below 100 Hz one short of it by at most 1.5 m written down, not failed); where the jaws shut (seen as they shut) its skin at most 0.175 m out from its middle (the shut fingers' round 0.155 m): 3 shut: crab 2 clock 1.122 s 0 m off, 0.579 m up, crab 2 clock 6.27 s 0 m off, 0.579 m up, crab 2 clock 11.149 s 0 m off, 0.579 m up; 3 throws, 2 into the pond, 1 short of it (50 Hz), 0 not; hung 69 frames, its hips held up at most 0.048 m from where the claw hangs them (Lift 0.287 s in, the claw at 0.52 m/s), in the swing 0.114 m (Toss 0.12 s in, the claw at 8.521 m/s), 0.045 m while brought on; its skin where the jaws shut at most 0.164 m out; leaning at most 0.824 deg, dug in at most 0 m; standing: its hips 0.232 m over the beach, its feet (LaunchFrom) -0.024 m, its top 0.977 m; its girth (m out from its body's line) at heights over its feet: 0.06 0.264 (Pawn), 0.1 0.26, 0.14 0.291, 0.18 0.23, 0.22 0.274, 0.26 0.226, 0.3 0.315, 0.34 0.343, 0.38 0.344, 0.42 0.339, 0.46 0.303, 0.5 0.237, 0.54 0.137, 0.58 0.161, 0.62 0.164, 0.66 0.188, 0.7 0.212, 0.74 0.226, 0.78 0.23, 0.82 0.237, 0.86 0.232, 0.9 0.217, 0.94 0.19, 0.98 0.153; crab 2 shut at clock 1.113 s: 0 m from its middle (its hips' line), 0.579 m over its feet (LaunchFrom), 0.555 m over the beach (its feet 0.024 m under it); the grip point 0.014 m from its body's line there, its girth there 0.164 m (the shut fingers' round 0.155 m), leaning 0.056 deg; into the pond's water 1.86 s after the throw at (12.3, 7.8, 91.0) (aimed (11.8, 8.0, 90.3), 0.845 m off level); crab 2 shut at clock 6.133 s: 0 m from its middle (its hips' line), 0.579 m over its feet (LaunchFrom) (seen 0.136 s after it: its shape there not measured); into the pond's water 1.792 s after the throw at (12.6, 7.8, 91.0) (aimed (11.8, 8.0, 90.3), 1.022 m off level); crab 2 shut at clock 11.133 s: 0 m from its middle (its hips' line), 0.579 m over its feet (LaunchFrom), 0.553 m over the beach (its feet 0.026 m under it); the grip point 0.005 m from its body's line there, its girth there 0.158 m (the shut fingers' round 0.155 m), leaning 0.125 deg; not in the pond 3 s after the throw at (13.0, 9.0, 91.0) (aimed (11.8, 8.0, 90.3), 1.328 m off level)
+PASS  P16d real pawns running at the file (crab 3's right claw's lane, a run): judged at their neck (their chest and head bodies): the one running on caught and thrown, the one turning back 0.2 s into the strike missed (physics 50 Hz): 66 frames running (2.591 m/s on average): its neck ahead of its feet's line 0.115 m on average, at most 0.144 m (off it at most 0.144 m), 0.544 .. 0.574 m over its feet (0.556 on average), 0.508 .. 0.533 m over the beach (0.518 on average), its body leaning at most 29.754 deg; standing: its neck 0.579 m over its feet, 0.555 m over the beach, 0.022 m off its feet's line, its body leaning 3.892 deg; jump: crab 3 AN_Crab_Miss_R_Near shut at clock 1.453 s (seen 0.027 s on, put back by their speed): missed; the grip point 0.223 m from its neck across its body, -0.528 m along it, 0.577 m over the beach (the arm raised 9 deg); its neck 1.145 m over the beach, 0.072 m ahead of its feet's line (0.074 m off it), its body leaning 15.17 deg; its hips 0.83 m over the beach (standing 0.232), its feet (LaunchFrom) 0.574 m (standing -0.024); the old rule (its feet's line): 0.15 m off, 0.003 m up - missed; it jumped 0.283 s before; its run 2.541 m/s; dodge: crab 3 AN_Crab_Miss_R_Far shut at clock 8.593 s (seen 0.027 s on, put back by their speed): missed; the grip point 0.294 m from its neck across its body, -0.041 m along it, 0.534 m over the beach (the arm raised -3.015 deg); its neck 0.522 m over the beach, 0.014 m ahead of its feet's line (0.107 m off it), its body leaning 26.38 deg; its hips 0.215 m over the beach (standing 0.232), its feet (LaunchFrom) -0.041 m (standing -0.024); the old rule (its feet's line): 0.313 m off, 0.575 m up - missed; its run 2.37 m/s; run: crab 3 AN_Crab_Lift_R_Near shut at clock 10.773 s (seen 0.027 s on, put back by their speed): caught; the grip point 0.036 m from its neck across its body, 0.018 m along it, 0.521 m over the beach (the arm raised 4.833 deg); its neck 0.516 m over the beach, 0.105 m ahead of its feet's line (0.106 m off it), its body leaning 23.415 deg; its hips 0.211 m over the beach (standing 0.232), its feet (LaunchFrom) -0.045 m (standing -0.024); the old rule (its feet's line): 0.162 m off, 0.565 m up - missed (differs); its run 2.461 m/s; run: not in the pond 3 s after the throw (aimed (-3.7, -0.8, -10.9) in its lane's frame; its hips 0 s (1.2, 0.8, 0.2), 0.26 s (0.4, 1.8, -1.7), 0.519 s (-0.4, 2.1, -3.5), 0.778 s (-1.2, 1.8, -5.2), 1.037 s (-1.9, 0.8, -6.8), 1.296 s (-2.5, 0.1, -8.2), 1.555 s (-2.6, 0.2, -8.6), 1.813 s (-2.7, 0.2, -8.7), 2.077 s (-2.7, 0.2, -8.7), 2.334 s (-2.7, 0.2, -8.7), 2.602 s (-2.7, 0.2, -8.7), 2.854 s (-2.7, 0.2, -8.7))
+PASS  P16b the claws' bones are where the grip table has them (dactyl and propodus heads, every grip clip drawn without a blend; the arm's raise at its shoulder counted), within 5 cm: 1236 samples, the most 0.025 m (crab 3 AN_Crab_Toss_R_Right 0.148 s, claw_dactyl_r), the arm raised at most 9 deg; the models onto the table's frame: crab 0 set -5.477 deg, 0 m, crab 1 set -5.477 deg, 0 m, crab 2 set -5.477 deg, 0 m, crab 3 set -5.477 deg, 0 m
+PASS  P17 nobody is gripped where no claw shuts: 0.85 m behind the file's line (inside the old pinch box) and beside the file: behind: 0 throws; beside: 0 throws
+PASS  P22 a crocodile beside the bridge comes up onto the planks, bites whoever is on the deck by it and drags them into the water: 1 throws: clock 9.04 s (-0.2, 3.1, -4.4); crocodile 1 hunted 1 times, bit 1; crocodile 3 (across) 3 / 0
+PASS  P22 whoever steps out of the crocodile's red ring before the bite is not bitten (the bite shuts on nothing): stepped out 2 times, thrown 0 times; the crocodiles missed 2 times, gave up 0 tracks
+PASS  P23 on the beach just off the bridge's end (between it and the crab file): nothing: 0 throws
+PASS  P18 orangutan 1's right hand carries its rider a step up ((-10.34, 9.90, 94.71)): 3 trips, came within 0 m
+PASS  P19 the wrong hand carries its rider a step down ((-3.66, 8.80, 95.84)): 1 trips, came within 0 m
+PASS  P20 once orangutan 1 has set someone down it holds out only its right hand (the wrong one at its head): shown True, wrong hand withdrawn True
+PASS  P21 a hand nobody is in stays on its step: 0 trips
+PASS  P24 the winch, zone 1's lines and posts, the pit rail, the meat lumps and zones 2 - 6 hang (43 models) and every grey piece they cover stops drawing: 43 models, 1993 grey pieces off, 0 still drawing
+PASS  P25 the models' 16 m cells of 1,500+ triangles switch to their halves far away (LOD groups, about half the triangles): 105 cells, 1,123,972 -> 555,112 triangles
+PASS  P26 every meat line has its rope, and each rope out with a lump runs up to the lump's lashing: 6 ropes, 6 of 6 lumps out tied
+PASS  P27 a rigged animal on every grey animal (28, with the wall elephant), drawn, and the grey animals' pictures off: 28 animals, 28 drawn, 616 grey pictures off, 0 still drawing; RM_A_Crab 3.8 x 1.2 x 3.5, RM_A_Crocodile 3.1 x 1.2 x 3.7, RM_A_Elephant 9.4 x 6.3 x 9.8, RM_A_Giraffe 11.5 x 8.8 x 11.9, RM_A_Kangaroo 6.4 x 3.7 x 6.4, RM_A_Orangutan 7.4 x 5.3 x 7.7, RM_A_Tiger 4.2 x 2.8 x 4.4
+PASS  P29 gold chevron decals flow along every walked line of the way, the builder's arrows off: 5 of 5 lines, 39 chevrons, 18 arrow strips off
+PASS  P30 the tigers' hill: slate fills off, its lawn, stone walls, grass tufts, a dust kick per tiger: 120 fill pictures off, lawn on, walls on, blades instead of tufts, kicks for 6 of 6 tigers
+PASS  P28 every rigged animal has its light LOD (60 % on the same bones, never culled): 28 LOD groups, 28 halves where the full ones are; triangles 418,516 -> 251,083 far off
+PASS  P33 every crab walks, gestures and grips from its clips (33), a walking leg turning: 4 crabs, 4 posed, 33 clips, the least leg turn 74.768 deg; playing walk, AN_Crab_Display_Both_Up, walk, walk
+PASS  P34 every kangaroo hops from its clip (3) on its own clock, its bones turning: 3 kangaroos, 3 posed, 3 clips; hops thrown under 14.7 m/s2, 1.3 s in the air, 5.695 m over home; AN_Kangaroo_Cycle_0 at 3.416 s (most turned foot_l 113.486 deg); AN_Kangaroo_Cycle_1 at 1.483 s (most turned foot_r 98.799 deg); AN_Kangaroo_Cycle_2 at 5.35 s (most turned foot_r 104.646 deg)
+PASS  P35 every orangutan sits and works its hands from its clips (9) on its grey hands' clocks, its bones turning: 4 orangutans, 4 posed, 9 clips; now AN_Orangutan_Trip_L_Up_ScratchR (most turned upperarm_r 154.06 deg); AN_Orangutan_Idle (most turned thigh_l 135.83 deg); AN_Orangutan_Idle (most turned thigh_l 135.83 deg); AN_Orangutan_Idle (most turned thigh_l 135.83 deg); played AN_Orangutan_Idle, AN_Orangutan_Trip_L_Up, AN_Orangutan_Trip_L_Up_ScratchR, AN_Orangutan_Trip_R_Down
+PASS  P36 every tiger moves by its clips (10: the gallop 4, the wiggle, the catch, eating at the rail, the turn round, the catch on the top, eating there) on its own clock, its bones turning, no bone jumping, nothing under the ground: 6 tigers, 6 posed, 10 / 10 clips, turned by its spine up to 11.302 deg, LOD1 off the full mesh at most 0.003 m, the clips' ground off the box's bottom at most 0 m; out of the runs 6 / 6 clips played, the lowest point over the ground: Catch -0.006 m (0.93 m ahead, 0.36 m left, at AN_Tiger_Catch at 0.12 s [Catch]); CatchTop -0.012 m (0.90 m ahead, 0.35 m left, at AN_Tiger_CatchTop at 0.11 s [CatchTop]); EatRail -0.012 m (1.14 m ahead, 0.26 m left, at AN_Tiger_EatRail at 0.20 s [EatRail]); EatTop -0.018 m (1.02 m ahead, 0.21 m left, at AN_Tiger_EatTop at 1.19 s [EatTop]); TurnRail -0.022 m (1.01 m ahead, -0.35 m left, at AN_Tiger_TurnRail at 0.17 s [TurnRail]); Wiggle -0.002 m (1.35 m ahead, -0.33 m left, at AN_Tiger_Wiggle at 0.80 s [Wiggle]); the eaten meat shown 1271 frames, caught 9 times, the fastest bone 23.845 m/s (tiger 1 finger_r, EatTop at 1.18 s (AN_Tiger_EatTop at 1.18 s [EatTop])), the body 9.537 m/s (Down at 1.53 s), the meat seen moving at most 31.682 m/s (EatTop at 1.30 s, 0.634 m in 20.0 ms, the same meat) and turning at most 1448.245 deg/s (Wiggle at 0.044 s, 29.0 deg in 20.0 ms, the same meat), laid on the top 0.221 m clear of the winch's stand (its RM winch leg.003, tiger 4 at 0.24 s); now AN_Tiger_Catch at 0.21 s [Catch] (most turned thigh_l 163.715 deg); AN_Tiger_EatTop at 1.25 s [EatTop] (most turned thigh_l 163.228 deg); AN_Tiger_Run_M at 0.25 [Up] (most turned thigh_l 146.369 deg); AN_Tiger_RunDown at 0.20 (downhill 0.99) [Down] (most turned thigh_l 163.629 deg); AN_Tiger_Run at 0.99 [Up] (most turned thigh_l 132.729 deg); AN_Tiger_Run_M at 0.39 (downhill 0.39) [Down] (most turned thigh_l 160.196 deg); played AN_Tiger_Catch, AN_Tiger_CatchTop, AN_Tiger_EatRail, AN_Tiger_EatTop, AN_Tiger_Run, AN_Tiger_RunDown, AN_Tiger_RunDown_M, AN_Tiger_Run_M, AN_Tiger_TurnRail, AN_Tiger_Wiggle
+      crocodile 1: hunted 1, bit 1, missed 0, gave up 0; measured 573 frames: bones up to 10.522 m/s and 1350.079 deg/s, its root 7.131 m/s, 90.795 m/s2, turning 182.07 deg/s, its shoulders sideways 0.052 m/s
+      crocodile 2: hunted 0, bit 0, missed 0, gave up 0; measured 573 frames: bones up to 1.813 m/s and 568.49 deg/s, its root 1.098 m/s, 2.069 m/s2, turning 77.657 deg/s, its shoulders sideways 0 m/s
+      crocodile 3: hunted 3, bit 0, missed 2, gave up 0; measured 573 frames: bones up to 8.475 m/s and 1340.114 deg/s, its root 4.646 m/s, 71.665 m/s2, turning 184.61 deg/s, its shoulders sideways 0.032 m/s
+      crocodile 4: hunted 0, bit 0, missed 0, gave up 0; measured 573 frames: bones up to 2.133 m/s and 428.144 deg/s, its root 1 m/s, 2.515 m/s2, turning 77.816 deg/s, its shoulders sideways 0 m/s
+PASS  P37 every crocodile swims its loop (and hunts) from its clips (11: the deep bite's four with them) on its own clock, its bones turning, nothing jumping frame to frame: 4 crocodiles, 4 posed, 11 clips, 4 hunts, 391 frames on the test's path (its root up to 1.437 m over the water), bent into a C up to 55.323 deg, turned by its spine up to 3.343 deg, LOD1 off the full mesh at most 0.001 m; measured 2292 frames: the root at most 7.131 m/s (crocodile 1, Recover 2.03 s in at 9.79), 90.795 m/s2 (crocodile 1, Recover 1.33 s in at 9.09), turning 184.61 deg/s (crocodile 3, Recover 2.64 s in at 13.46), its shoulders sideways 0.052 m/s (crocodile 1, Track at 6.33); bones at most 10.522 m/s (crocodile 1, tail_08, Recover 2.59 s in at 10.35), 1350.079 deg/s (crocodile 1, upperarm_r, Bite 1.13 s in at 8.89); now AN_Crocodile_Swim (most turned upperarm_l 179.015 deg); AN_Crocodile_Swim_In (most turned upperarm_l 122.013 deg); AN_Crocodile_Swim (most turned hand_l 178.219 deg); AN_Crocodile_Swim_Out (most turned foot_r 134.085 deg); played AN_Crocodile_Hunt_L, AN_Crocodile_Hunt_L_Miss, AN_Crocodile_Hunt_R, AN_Crocodile_Swim, AN_Crocodile_Swim_In, AN_Crocodile_Swim_Out
+PASS  P37b a crocodile's ring is where its jaws shut: the ring's middle on the grip point at the bite (someone 0.65 - 1.95 m in: the shallow bite's line 1 m in or the deep one's 1.6, never between), the ring 0.7 m across (the bite's reach), the model's head where the test has it as the jaws shut: the ring's middle at most 0.006 m off the grip point, 0 bites between the clips, the grip point 0.355 - 0.381 m over the deck; 4 red discs, at most 0 m off 0.7 m across; 3 bites posed: the head's base at most 0.021 m off the test's (crocodile 1, deep 0.00, R, clock 9.03, its up 1.9 deg off the snout's line), its line at most 1.892 deg off
+      elephant feet: the fastest slide foot_l 0.91 m/s over 0.020 s: idle 0.40 walk 0.00 curve 0.00 turn 0.60 at 0.00 m/s -3.40 deg/s (device 0.00, 0.00) left 1.00 graze 0.08 alert 0.00 look 0.00; mean walk 0 (0 s), curve 0 (0 s), spot 0.057 (1.962 s), blends 0.074 (0.616 s); the fastest in the blends foot_l 0.91 m/s over 0.020 s: idle 0.40 walk 0.00 curve 0.00 turn 0.60 at 0.00 m/s -3.40 deg/s (device 0.00, 0.00) left 1.00 graze 0.08 alert 0.00 look 0.00; its lock held stepped, set down (the frame before: stepping (1.00)); the clip's foot -0.012 m over its ground, the drawn one 0.000
+      elephant feet: the fastest slide hand_l 1.95 m/s over 0.020 s: idle 0.00 walk 0.00 curve 0.00 turn 1.00 at 0.00 m/s -50.00 deg/s (device 0.00, -50.00) left 1.00 graze 0.00 alert 1.00 look -25.00; mean walk 0.06 (3.058 s), curve 0.115 (0.56 s), spot 0.092 (10.871 s), blends 0.2 (0.796 s); the fastest in the blends foot_r 1.25 m/s over 0.020 s: idle 0.00 walk 0.00 curve 0.36 turn 0.64 at 0.13 m/s -9.73 deg/s (device 0.24, -5.47) left 1.00 graze 0.00 alert 1.00 look -25.00; its lock held (weight 0.50, 0.06 m off the clip's foot) (the frame before: held (weight 0.25, 0.00 m off the clip's foot) set down); the clip's foot -0.008 m over its ground, the drawn one 0.000
+      elephant feet: the fastest slide foot_l 4.74 m/s over 0.019 s: idle 0.00 walk 0.00 curve 0.84 turn 0.16 at 0.38 m/s 10.38 deg/s (device 0.53, 12.94) left 0.00 graze 0.00 alert 1.00 look 25.00; mean walk 0 (0 s), curve 0.108 (3.34 s), spot 0.131 (3.715 s), blends 0.049 (0.12 s); the fastest in the blends hand_r 0.14 m/s over 0.020 s: idle 0.20 walk 0.16 curve 0.00 turn 0.64 at 0.00 m/s 40.00 deg/s (device 0.00, 50.00) left 0.00 graze 0.00 alert 0.55 look 19.20; its lock held (weight 1.00, 0.04 m off the clip's foot) (the frame before: held (weight 1.00, 0.06 m off the clip's foot)); the clip's foot -0.027 m over its ground, the drawn one 0.000
+      elephant feet: the fastest slide hand_l 1.06 m/s over 0.020 s: idle 0.40 walk 0.00 curve 0.00 turn 0.60 at 0.00 m/s 3.40 deg/s (device 0.00, 0.00) left 0.00 graze 0.08 alert 0.00 look 0.00; mean walk 0 (0 s), curve 0 (0 s), spot 0.017 (0.1 s), blends 0.172 (0.32 s); the fastest in the blends hand_l 1.06 m/s over 0.020 s: idle 0.40 walk 0.00 curve 0.00 turn 0.60 at 0.00 m/s 3.40 deg/s (device 0.00, 0.00) left 0.00 graze 0.08 alert 0.00 look 0.00; its lock held stepped, set down (the frame before: stepping (1.00)); the clip's foot -0.020 m over its ground, the drawn one 0.000
+      elephant bones: the fastest trunk_tip 17.2 m/s over 0.018 s, Lock 0.13 s into its reach (action 0.56), AN_Elephant_Grab at 0.13 s [idle 0.00 walk 0.00 curve 0.01 turn 0.44 at 0.01 m/s -30.52 deg/s (device 0.00, -39.49) left 1.00 graze 0.00 alert 1.00 look -22.29]; the fastest turning trunk_10 1190 deg/s over 0.020 s, Hold 2.18 s into its reach (action 1.00), AN_Elephant_Grab at 2.18 s [idle 0.00 walk 0.00 curve 0.00 turn 0.00 at 0.00 m/s 0.00 deg/s (device 0.00, 0.00) left 0.00 graze 0.00 alert 0.00 look 0.00]; the body at its most body 0.24 m/s, 5.4 deg/s, 2.1 m/s2 over 0.015 s, Track 2.94 s into its reach (action 0.55), AN_Elephant_Miss at 2.94 s [idle 0.32 walk 0.02 curve 0.09 turn 0.01 at 0.12 m/s 3.05 deg/s (device 0.24, 5.37) left 0.00 graze 0.00 alert 0.14 look 8.55]
+      elephant bones: the sharpest change of speed 201.187 m/s2: trunk_tip 2.3 -> 5.4 -> 9.4 m/s over 0.020 s, Lock 0.06 s into its reach (action 0.15), AN_Elephant_Turn at 23.20 deg turned [idle 0.00 walk 0.00 curve 0.07 turn 0.78 at 0.02 m/s -24.93 deg/s (device 0.00, -34.09) left 1.00 graze 0.00 alert 1.00 look -24.55] (the frame before [idle 0.00 walk 0.00 curve 0.13 turn 0.80 at 0.02 m/s -23.27 deg/s (device 0.00, -32.29) left 1.00 graze 0.00 alert 1.00 look -25.00])
+      elephant trunk: short of the coil by up to 0.025 m (Lock: the coil's middle 1.53 m from its root flat, 2.45 under it; 4.02 ahead of its middle, -1.67 to its side)
+PASS  P38 every elephant stands, grazes, walks, turns and catches from its clips (8: idle, graze, walk, turn, walking turn left / right, grab, miss) on its own clock (the wall one stands): at rest it grazes and strolls, after someone its head comes up; frame by frame on its clock no bone faster than 20 m/s, changing speed by more than 400 m/s2 between two frames or turning faster than 1440 deg/s, its body under 1.4 m/s, 60 deg/s and 6 m/s2 of speed change; its feet by the metres walked and the degrees turned, a planted foot's sole hardly sliding (under 0.3 m/s on average) walking straight, walking round its curve, turning on the spot and in the blends between them, and in all; its trunk wound round the one caught (90 to 260 deg) or round the air when it catches no one: 5 elephants, 5 posed, 8 clips, 4 reaches, the trunk fitted 325 frames, wound up to 260 deg round someone and 362 round the air (more than once round for 0.923 s), stretched up to x1.13, short of the coil by up to 0.025 m; the walk weighed up to 1, the turn 1, the walking turn 1; a planted sole slid 0.06 m/s on average walking straight (over 3.058 s), 0.109 walking round its curve (over 3.899 s), 0.096 turning on the spot (over 16.648 s), 0.143 in the blends (over 1.852 s), 0.097 in all (over 25.458 s, fastest 4.738); grazed 11.099 s of 13.689 s of grazing beats at rest (weighed up to 1), strolled 0.002 m in 0 s of strolling beats at rest, the head up after someone up to 1; the fastest bone 17.161 m/s, its speed changing by up to 201.187 m/s2, turning 1189.853 deg/s; the body up to 1.2 m/s, 50.002 deg/s, 2.149 m/s2; the ears of two elephants at least 8.779 m apart; the trunk before a reach at most 2.358 m along its bones (its own 2.358); the least bone turn 23.031 deg, LOD1 off the full mesh at most 0.004 m; AN_Elephant_Grab at 1.28 s (2 reaches, most turned trunk_tip 55.026 deg); AN_Elephant_Turn at 220.01 deg turned (2 reaches, most turned trunk_02 116.392 deg); wall AN_Elephant_Idle at 0.53 s (0 reaches, most turned ear_01_r 23.031 deg)
+PASS  P38b every elephant's catch closes its coil round the caught one's neck (as this PC draws them): the first frame it holds them their neck within 0.08 m (+0.03) of the drawn coil's middle across its axis and 0.15 m (+0.03) along it, judged within 0.08; the coil's middle after them no faster than 3.2 m/s: 3 catches; their necks at most 0 m across (elephant 3 on R1121 walker north-east of the north-east elephant) and 0 m along the drawn coil's middle, 0 m judged; the coil's middle at most 3.2 m/s
+PASS  P39 both giraffes eat and chew from their clips (2) where their grey necks are in the cycle, the necks along the grey ones, a sprig of leaves in the mouth while they chew: 2 giraffes, 2 posed, 2 clips, the sprig shown up to 5.389 s of a cycle, the jaw turned up to 15.121 deg chewing, LOD1 off the full mesh at most 0.003 m; AN_Giraffe_Cycle_0 at 4.02 s (most turned head 123.822 deg; its neck off the grey one down 2.141, up 5.938 deg); AN_Giraffe_Cycle_1 at 9.52 s (most turned head 122.262 deg; its neck off the grey one down 2.362, up 6.555 deg)
+PASS  P39a the giraffes' judged back and lowered neck lie on their skin (BakeMesh): the skin's top within 0.06 m of the walked floor all along: giraffe 0: skin over the floor up to 0.037 m, under it 0.053 m (83 rays); giraffe 1: 0.033 / 0.032 m (94 rays)
+PASS  P39b the lowered giraffes' mouths in their troughs' greens (inside the trough, 9.3 - 9.8 m up): giraffe 0: the mouth's tip 9.543 m up, 0 m outside; giraffe 1: 9.51 m, 0 m outside
+      picture rm_play_winch_close.png (in Play)
+      picture rm_play_winch_side.png (in Play)
+      picture rm_play_winches_hill.png (in Play)
+      picture rm_play_z1_post.png (in Play)
+      picture rm_play_z1_rail.png (in Play)
+      picture rm_play_z1_meat.png (in Play)
+      picture rm_play_z1_rope.png (in Play)
+      picture rm_play_z6_crown_under.png (in Play)
+      picture rm_play_z6_bed.png (in Play)
+      picture rm_play_z3_trough.png (in Play)
+      picture rm_play_z5_telescope.png (in Play)
+      picture rm_play_z2_board.png (in Play)
+      picture rm_play_z2_hayrack.png (in Play)
+      picture rm_play_z2_gate.png (in Play)
+      picture rm_play_z3_east.png (in Play)
+      picture rm_play_z3_giraffes.png (in Play)
+      picture rm_play_z4_bridge.png (in Play)
+      picture rm_play_z4_rocks.png (in Play)
+      picture rm_play_z5_steps.png (in Play)
+      picture rm_play_z5_pavilion.png (in Play)
+      picture rm_play_z6_gate.png (in Play)
+      picture rm_play_z6_cage.png (in Play)
+      picture rm_play_overview.png (in Play)
+      picture rm_play_hill_south.png (in Play)
+      picture rm_play_hill_north.png (in Play)
+      picture rm_play_hill_lawn.png (in Play)
+      picture rm_play_hill_wide.png (in Play)
+      picture rm_play_blades_lane.png (in Play)
+      picture rm_play_blades_lane_allnear.png (in Play)
+      picture rm_play_blades_lane_off.png (in Play)
+      blades lane: cells near 57 / middle 235 / far 222, 106,866 triangles
+      picture rm_play_blades_close.png (in Play)
+      picture rm_play_blades_close_off.png (in Play)
+      blades close: cells near 69 / middle 193 / far 124, 106,102 triangles
+      picture rm_play_blades_down.png (in Play)
+      picture rm_play_blades_down_off.png (in Play)
+      blades down: cells near 75 / middle 211 / far 144, 115,842 triangles
+      picture rm_play_blades_side.png (in Play)
+      picture rm_play_blades_side_off.png (in Play)
+      blades side: cells near 68 / middle 204 / far 332, 113,336 triangles
+      picture rm_play_blades_game.png (in Play)
+      picture rm_play_blades_game_allnear.png (in Play)
+      picture rm_play_blades_game_off.png (in Play)
+      blades game: cells near 7 / middle 131 / far 496, 47,698 triangles
+      picture rm_play_blades_top.png (in Play)
+      picture rm_play_blades_top_allnear.png (in Play)
+      picture rm_play_blades_top_off.png (in Play)
+      blades top: cells near 68 / middle 181 / far 347, 108,926 triangles
+      picture rm_play_blades_overview.png (in Play)
+      picture rm_play_blades_overview_off.png (in Play)
+      blades overview: cells near 0 / middle 0 / far 577, 16,156 triangles
+      picture rm_play_blades_foot.png (in Play)
+      picture rm_play_blades_foot_off.png (in Play)
+      blades foot: cells near 35 / middle 0 / far 0, 31,500 triangles
+      picture rm_play_blades_foot2.png (in Play)
+      picture rm_play_blades_foot2_off.png (in Play)
+      blades foot2: cells near 41 / middle 102 / far 28, 59,104 triangles
+      picture rm_play_blades_end.png (in Play)
+      picture rm_play_blades_end_off.png (in Play)
+      blades end: cells near 56 / middle 190 / far 160, 94,780 triangles
+      blades: a frame with / without, ms (1600 x 900, the copy's GPU): lane 15.19 / 11.11, game 18.42 / 19.03, top 20.36 / 17.57, overview 17.40 / 16.95
+PASS  P31 grass blades over the whole tigers' hill: its cells, the mask, the shader compiled, drawn from the lane: 1525 cells, mask made, shader ChessFight/RoyalMenagerie/HillBlades ok, 514 cells drawn from the lane, 15 pushers now
+      picture rm_play_water_fall.png (in Play)
+      picture rm_play_water_fall_off.png (in Play)
+      picture rm_play_water_plunge.png (in Play)
+      picture rm_play_water_side.png (in Play)
+      picture rm_play_water_brink.png (in Play)
+      picture rm_play_water_reflect.png (in Play)
+      picture rm_play_water_pond.png (in Play)
+      picture rm_play_water_wide.png (in Play)
+      picture rm_play_water_wide_off.png (in Play)
+      picture rm_play_water_top.png (in Play)
+      picture rm_play_water_near.png (in Play)
+      picture rm_play_water_west.png (in Play)
+      picture rm_play_water_east.png (in Play)
+      picture rm_play_water_splash.png (in Play)
+      picture rm_play_water_splash_rings.png (in Play)
+      water along the fall's middle (r: churn / foam / wave cm): r28.9 0.13/0.99/-4.5 r29.4 0.23/1.60/4.9 r29.9 0.37/1.60/5.5 r30.4 0.59/1.60/-1.8 r30.9 0.81/1.60/0.0 r31.4 1.02/1.60/3.6 r31.9 1.17/1.60/6.5 r32.4 1.21/1.60/-2.2 r32.9 0.91/1.60/-0.9 r33.4 0.32/1.60/-5.2 r33.9 0.09/0.38/-0.6 r34.4 0.00/0.00/0.0 r34.9 0.00/0.00/0.0 r35.4 0.00/0.00/0.0 r35.9 0.00/0.00/0.0
+      water: a frame with / without it, ms (1600 x 900, the copy's GPU): fall 26.28 / 14.91, (fall by part: surfaces 3.5, fall 2.0, cloud 1.6, dots 3.4, mist 0.8, shimmer 0.1, march 2.1), wide 36.36 / 33.65, (wide by part: surfaces 25.1, fall -0.1, cloud 1.5, dots 2.8, mist 0.4, shimmer 0.5, march 0.8); the solver alone 4.23 ms a frame (34만 5천 particles)
+PASS  P32 the water: the pool, the pond and the waterfall solved on the GPU, 345,000 particles alive, the pond's waves under 3 cm rms, the shaders compiled, the grey pictures off: particles alive: spray 203054 / 210000, drops 66783 / 70000, foam flecks 63966 / 64000, mist 994 / 1000 (highest spray 7.101 m); the pool's waves rms 1.319 cm, highest 12.088 cm, the pond's rms 1.042 cm, the pool's foam 0.219; kernel 113 taps, fit 3.645 % (pond 2.885 %), long waves as over 0.243 m, g G dt^2 0.144; 13 grey water pictures off
+      picture rm_play_way_0.png (in Play)
+      picture rm_play_way_1.png (in Play)
+      picture rm_play_way_2.png (in Play)
+      picture rm_play_way_3.png (in Play)
+      picture rm_play_way_4.png (in Play)
+      picture rm_play_a_tiger.png (in Play)
+      picture rm_play_a_tiger_far.png (in Play)
+      picture rm_play_a_tiger_lod1.png (in Play)
+      picture rm_play_a_elephant.png (in Play)
+      picture rm_play_a_elephant_far.png (in Play)
+      picture rm_play_a_elephant_lod1.png (in Play)
+      picture rm_play_a_kangaroo.png (in Play)
+      picture rm_play_a_kangaroo_far.png (in Play)
+      picture rm_play_a_kangaroo_lod1.png (in Play)
+      picture rm_play_a_crab.png (in Play)
+      picture rm_play_a_crab_far.png (in Play)
+      picture rm_play_a_crab_lod1.png (in Play)
+      picture rm_play_a_crocodile.png (in Play)
+      picture rm_play_a_crocodile_far.png (in Play)
+      picture rm_play_a_crocodile_lod1.png (in Play)
+      picture rm_play_a_orangutan.png (in Play)
+      picture rm_play_a_orangutan_far.png (in Play)
+      picture rm_play_a_orangutan_lod1.png (in Play)
+      picture rm_play_a_giraffe.png (in Play)
+      picture rm_play_a_giraffe_far.png (in Play)
+      picture rm_play_a_giraffe_lod1.png (in Play)
+      picture rm_play_a_elephant_wall.png (in Play)
+      picture rm_play_a_elephant_wall_far.png (in Play)
+      picture rm_play_a_elephant_wall_lod1.png (in Play)
+      picture rm_play_a_tiger_k0.png (in Play)
+      rm_play_a_tiger_k0: AN_Tiger_Catch at 0.21 s [Catch]
+      picture rm_play_a_tiger_k1.png (in Play)
+      rm_play_a_tiger_k1: AN_Tiger_EatTop at 1.25 s [EatTop]
+      picture rm_play_a_tiger_k2.png (in Play)
+      rm_play_a_tiger_k2: AN_Tiger_Run_M at 0.25 [Up]
+      picture rm_play_a_tiger_k3.png (in Play)
+      rm_play_a_tiger_k3: AN_Tiger_RunDown at 0.20 (downhill 0.99) [Down]
+      picture rm_play_a_tiger_k4.png (in Play)
+      rm_play_a_tiger_k4: AN_Tiger_Run at 0.99 [Up]
+      picture rm_play_a_tiger_k5.png (in Play)
+      rm_play_a_tiger_k5: AN_Tiger_Run_M at 0.39 (downhill 0.39) [Down]
+PASS  P8 errors (and leap warnings) logged in Play: 0
+ALL PASS

@@ -1,0 +1,1014 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1640" height="1740" viewBox="0 0 1640 1740" font-family="Malgun Gothic, Noto Sans KR, sans-serif"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3a2a1c"/></marker></defs><rect width="100%" height="100%" fill="#faf5ea"/><text x="30.0" y="36.0" font-size="24.0" fill="#3a2a1c" font-weight="bold" text-anchor="start">1-6 왕실 얼음 연못 (구조 B) — 장치 아이디어 열셋</text>
+<text x="30.0" y="58.0" font-size="11.5" fill="#6a5f52" font-weight="normal" text-anchor="start">제안 스케치 · 설계를 그린 것이지 게임 화면이 아니다 · 숫자는 손계산 · 사람이 달려 본 적 없음 · 장면은 대강의 실제 크기(폰 키 1.75 m) · 흰 폰 = 백 팀, 검은 폰 = 흑 팀 · 사람 · 기물 없이 기계가 한다 · 주황 = 잡는 면, 보라 = 실어 가는 것, 빨강 = 신호</text>
+<circle cx="99.8" cy="174.6" r="71.0" fill="#d9d2c3" stroke="#6b4a2a" stroke-width="1.2" opacity="1.00"/>
+<circle cx="99.8" cy="174.6" r="56.8" fill="#a9d3e6" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<circle cx="99.8" cy="174.6" r="45.4" fill="#eaf4f8" stroke="#9fc3d3" stroke-width="0.8" opacity="1.00"/>
+<circle cx="99.8" cy="174.6" r="15.6" fill="#a9d3e6" stroke="none" stroke-width="0.0" opacity="1.00"/>
+<circle cx="99.8" cy="174.6" r="7.1" fill="#b5654a" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<rect x="74.3" y="231.4" width="51.1" height="31.2" rx="0.0" fill="#d9d2c3" stroke="#6b4a2a" stroke-width="1.0" opacity="1.00"/>
+<rect x="65.8" y="80.8" width="68.2" height="35.5" rx="0.0" fill="#d9d2c3" stroke="#6b4a2a" stroke-width="1.0" opacity="1.00"/>
+<rect x="91.3" y="96.5" width="17.0" height="17.0" rx="0.0" fill="#b98a5a" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="152.4" cy="132.0" r="9.2" fill="#7a6a52" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<path d="M99.8,262.6 L99.8,251.2 L99.8,241.3 L99.8,237.0 L91.3,208.6 L78.5,200.1 L68.6,188.8 L65.8,174.6 L71.4,158.9 L87.1,153.3 L94.2,161.8 L97.0,166.8 L97.0,167.7 L102.7,171.0 L129.7,164.6 L156.6,157.5 L162.3,146.2 L153.8,132.0 L142.4,122.0 L122.6,114.9 L106.9,114.2 L106.9,112.8 L99.8,105.0 L99.8,80.8" fill="none" stroke="#c0392b" stroke-width="2.2" opacity="1.00"/>
+<circle cx="99.8" cy="237.0" r="7.5" fill="#ffffff" stroke="#c0392b" stroke-width="1.5" opacity="1.00"/>
+<text x="99.8" y="240.5" font-size="9.0" fill="#c0392b" font-weight="bold" text-anchor="middle">①</text>
+<circle cx="78.5" cy="200.1" r="7.5" fill="#ffffff" stroke="#c0392b" stroke-width="1.5" opacity="1.00"/>
+<text x="78.5" y="203.6" font-size="9.0" fill="#c0392b" font-weight="bold" text-anchor="middle">②</text>
+<circle cx="65.8" cy="174.6" r="7.5" fill="#ffffff" stroke="#c0392b" stroke-width="1.5" opacity="1.00"/>
+<text x="65.8" y="178.1" font-size="9.0" fill="#c0392b" font-weight="bold" text-anchor="middle">③</text>
+<circle cx="94.2" cy="161.8" r="7.5" fill="#ffffff" stroke="#c0392b" stroke-width="1.5" opacity="1.00"/>
+<text x="94.2" y="165.3" font-size="9.0" fill="#c0392b" font-weight="bold" text-anchor="middle">④</text>
+<circle cx="129.7" cy="164.6" r="7.5" fill="#ffffff" stroke="#c0392b" stroke-width="1.5" opacity="1.00"/>
+<text x="129.7" y="168.1" font-size="9.0" fill="#c0392b" font-weight="bold" text-anchor="middle">⑤</text>
+<circle cx="153.8" cy="132.0" r="7.5" fill="#ffffff" stroke="#c0392b" stroke-width="1.5" opacity="1.00"/>
+<text x="153.8" y="135.5" font-size="9.0" fill="#c0392b" font-weight="bold" text-anchor="middle">⑥</text>
+<circle cx="106.9" cy="114.2" r="7.5" fill="#ffffff" stroke="#c0392b" stroke-width="1.5" opacity="1.00"/>
+<text x="106.9" y="117.7" font-size="9.0" fill="#c0392b" font-weight="bold" text-anchor="middle">⑦</text>
+<text x="99.8" y="276.6" font-size="10.0" fill="#3a2a1c" font-weight="normal" text-anchor="middle">입구</text>
+<text x="99.8" y="74.0" font-size="10.0" fill="#3a2a1c" font-weight="normal" text-anchor="middle">출구</text>
+<line x1="28.8" y1="292.6" x2="43.0" y2="292.6" stroke="#3a2a1c" stroke-width="2.0"/>
+<text x="45.9" y="296.6" font-size="9.0" fill="#3a2a1c" font-weight="normal" text-anchor="start">10 m · 구조 B (고르신 안)</text>
+<text x="250.0" y="92.0" font-size="15.0" fill="#3a2a1c" font-weight="bold" text-anchor="start">비트 자리마다 들어갈 수 있는 아이디어 — 겨울 축제 전날, 얼음꾼 기계들이 연못을 잘라 쟁이며 축제를 차린다</text>
+<rect x="250.0" y="102.0" width="1360.0" height="22.0" rx="0.0" fill="#f3ecdc" stroke="none" stroke-width="0.0" opacity="1.00"/>
+<text x="258.0" y="118.0" font-size="12.5" fill="#3a2a1c" font-weight="bold" text-anchor="start">① 썰매 언덕 (입구 마당 6.6 m → 얼음 0)</text>
+<text x="550.0" y="118.0" font-size="12.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">가 썰매 사슬과 출발대 · 나 배로 미끄럼판</text>
+<rect x="250.0" y="125.0" width="1360.0" height="22.0" rx="0.0" fill="#faf5ea" stroke="none" stroke-width="0.0" opacity="1.00"/>
+<text x="258.0" y="141.0" font-size="12.5" fill="#3a2a1c" font-weight="bold" text-anchor="start">② 톱 레일 얼음판</text>
+<text x="550.0" y="141.0" font-size="12.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">다 얼음 톱 — 갈라지는 띠 · 라 떠나가는 얼음 칸</text>
+<rect x="250.0" y="148.0" width="1360.0" height="22.0" rx="0.0" fill="#f3ecdc" stroke="none" stroke-width="0.0" opacity="1.00"/>
+<text x="258.0" y="164.0" font-size="12.5" fill="#3a2a1c" font-weight="bold" text-anchor="start">③ 스케이트 마당</text>
+<text x="550.0" y="164.0" font-size="12.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">마 스케이트 회전 틀</text>
+<rect x="250.0" y="171.0" width="1360.0" height="22.0" rx="0.0" fill="#faf5ea" stroke="none" stroke-width="0.0" opacity="1.00"/>
+<text x="258.0" y="187.0" font-size="12.5" fill="#3a2a1c" font-weight="bold" text-anchor="start">④ 정자 물길 · 처마 (0 → 3 m)</text>
+<text x="550.0" y="187.0" font-size="12.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">바 떠도는 얼음 조각 + 사 처마의 눈 쓸기</text>
+<rect x="250.0" y="194.0" width="1360.0" height="22.0" rx="0.0" fill="#f3ecdc" stroke="none" stroke-width="0.0" opacity="1.00"/>
+<text x="258.0" y="210.0" font-size="12.5" fill="#3a2a1c" font-weight="bold" text-anchor="start">⑤ 아치 돌다리 (3 → 5.2 → 4.4 m)</text>
+<text x="550.0" y="210.0" font-size="12.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">아 얼음물 뿌리개 — 빙판 다리 · 자 크레인이 나르는 덩어리 · 차 송풍 풍차의 눈바람 · 카 홈을 타고 내려오는 덩어리</text>
+<rect x="250.0" y="217.0" width="1360.0" height="22.0" rx="0.0" fill="#faf5ea" stroke="none" stroke-width="0.0" opacity="1.00"/>
+<text x="258.0" y="233.0" font-size="12.5" fill="#3a2a1c" font-weight="bold" text-anchor="start">⑥ 얼음 창고 둔덕 (6.6 m)</text>
+<text x="550.0" y="233.0" font-size="12.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">따라붙는 구간 후보 A 빙고 반입 구멍의 짚 거적 · B 속 녹은 덩어리 계단 (다음 그림)</text>
+<rect x="250.0" y="240.0" width="1360.0" height="22.0" rx="0.0" fill="#f3ecdc" stroke="none" stroke-width="0.0" opacity="1.00"/>
+<text x="258.0" y="256.0" font-size="12.5" fill="#3a2a1c" font-weight="bold" text-anchor="start">⑦ 활강대 탑 (4.4 → 8.8 m)</text>
+<text x="550.0" y="256.0" font-size="12.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">파 격자와 지나가는 썰매 · 타 사슬 걸이 매달리기 · 따라붙는 구간 후보 C 썰매 걸이 고르기</text>
+<text x="250.0" y="276.0" font-size="14.0" fill="#8a3a12" font-weight="bold" text-anchor="start">권하는 짝: ① 가 · ② 다 · ③ 마 · ④ 바 + 사 · ⑤ 아 · ⑥ 따라붙는 구간 A · ⑦ 파</text>
+<text x="250.0" y="293.0" font-size="12.0" fill="#3a2a1c" font-weight="normal" text-anchor="start">동작: 타기 → 점프(갈라진 띠) → 잡기 · 놓기 → 점프 · 균형 → 벽타기 → 박자 달리기(빙판 오르막) → 고르기 → 벽타기 · 박자. 얼음 위(② ~ ④)는 미끌미끌 — 국왕 집무실 잉크의 코드</text>
+<rect x="30.0" y="312.0" width="386.0" height="338.0" rx="8.0" fill="#fffaf0" stroke="#c9a23f" stroke-width="2.0" opacity="1.00"/>
+<text x="42.0" y="334.0" font-size="15.0" fill="#3a2a1c" font-weight="bold" text-anchor="start">가  썰매 사슬과 출발대  (권함)</text>
+<text x="404.0" y="334.0" font-size="11.0" fill="#c0392b" font-weight="bold" text-anchor="end">① 썰매 언덕</text>
+<g transform="translate(38.0 344.0) scale(1.000)">
+<rect x="0.0" y="0.0" width="180.0" height="110.0" rx="4.0" fill="#ffffff" stroke="#d6cdbd" stroke-width="0.8" opacity="1.00"/>
+<text x="4.0" y="11.0" font-size="8.5" fill="#6a5f52" font-weight="normal" text-anchor="start">출발대: 2초마다 한 대, 넷까지</text>
+<rect x="2.0" y="100.0" width="176.0" height="8.0" rx="0.0" fill="#eaf4f8" stroke="#9fc3d3" stroke-width="0.8" opacity="1.00"/>
+<polygon points="2.0,100.0 2.0,44.0 70.0,44.0 70.0,100.0" fill="#fbfcfd" stroke="#b9c7cf" stroke-width="1.0" opacity="1.00"/>
+<path d="M70.0,46.0 L178.0,100.0" fill="none" stroke="#b98a5a" stroke-width="5.0" opacity="1.00"/>
+<line x1="6.0" y1="100.0" x2="44.0" y2="48.0" stroke="#8e6bbf" stroke-width="1.8" stroke-dasharray="4 3"/>
+<g transform="rotate(-54.0 26.0 72.0)">
+<rect x="13.0" y="66.0" width="26.0" height="6.0" rx="0.0" fill="#8e6bbf" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<path d="M13.0,72.0 q-4,0 -4,-5" fill="none" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+</g>
+<rect x="43.0" y="38.0" width="26.0" height="6.0" rx="0.0" fill="#c0392b" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<path d="M43.0,44.0 q-4,0 -4,-5" fill="none" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<polygon points="45.5,38.0 50.5,38.0 49.3,33.4 46.7,33.4" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="48.0" cy="31.7" r="2.0" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<polygon points="51.5,38.0 56.5,38.0 55.3,33.4 52.7,33.4" fill="#262626" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="54.0" cy="31.7" r="2.0" fill="#262626" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<polygon points="57.5,38.0 62.5,38.0 61.3,33.4 58.7,33.4" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="60.0" cy="31.7" r="2.0" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<polygon points="31.3,44.0 40.7,44.0 38.4,35.3 33.6,35.3" fill="#262626" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="36.0" cy="32.1" r="3.8" fill="#262626" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="66.0" cy="30.0" r="3.2" fill="#e0b84a" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<line x1="66.0" y1="33.0" x2="66.0" y2="38.0" stroke="#3a2a1c" stroke-width="0.8"/>
+<text x="96.0" y="40.0" font-size="8.5" fill="#8a3a12" font-weight="bold" text-anchor="start">종 · 덜컹 = 출발</text>
+<text x="20.0" y="95.0" font-size="8.5" fill="#8e6bbf" font-weight="bold" text-anchor="start">사슬 ↑ 빈 썰매</text>
+</g>
+<g transform="translate(228.0 344.0) scale(1.000)">
+<rect x="0.0" y="0.0" width="180.0" height="110.0" rx="4.0" fill="#ffffff" stroke="#d6cdbd" stroke-width="0.8" opacity="1.00"/>
+<text x="4.0" y="11.0" font-size="8.5" fill="#6a5f52" font-weight="normal" text-anchor="start">썰매는 실려 가고, 밀려나면 배로</text>
+<rect x="2.0" y="100.0" width="176.0" height="8.0" rx="0.0" fill="#eaf4f8" stroke="#9fc3d3" stroke-width="0.8" opacity="1.00"/>
+<polygon points="2.0,100.0 2.0,44.0 70.0,44.0 70.0,100.0" fill="#fbfcfd" stroke="#b9c7cf" stroke-width="1.0" opacity="1.00"/>
+<path d="M70.0,46.0 L178.0,100.0" fill="none" stroke="#b98a5a" stroke-width="5.0" opacity="1.00"/>
+<line x1="6.0" y1="100.0" x2="44.0" y2="48.0" stroke="#8e6bbf" stroke-width="1.8" stroke-dasharray="4 3"/>
+<g transform="rotate(26.5 130.0 76.0)">
+<rect x="117.0" y="70.0" width="26.0" height="6.0" rx="0.0" fill="#c0392b" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<path d="M117.0,76.0 q-4,0 -4,-5" fill="none" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<polygon points="119.5,70.0 124.5,70.0 123.3,65.4 120.7,65.4" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="122.0" cy="63.7" r="2.0" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<polygon points="125.5,70.0 130.5,70.0 129.3,65.4 126.7,65.4" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="128.0" cy="63.7" r="2.0" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<polygon points="131.5,70.0 136.5,70.0 135.3,65.4 132.7,65.4" fill="#262626" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="134.0" cy="63.7" r="2.0" fill="#262626" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+</g>
+<g transform="rotate(26.5 94.0 58.0)">
+<polygon points="86.1,55.6 97.2,54.0 97.2,62.0 86.1,60.4" fill="#262626" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="101.1" cy="58.0" r="3.6" fill="#262626" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+</g>
+<line x1="142.0" y1="84.0" x2="160.0" y2="93.0" stroke="#3a2a1c" stroke-width="1.0" marker-end="url(#ar)"/>
+<text x="6.0" y="24.0" font-size="8.5" fill="#6a5f52" font-weight="bold" text-anchor="start">밀려난 흑: 배로 약 2초 늦게</text>
+</g>
+<text x="42.0" y="472.0" font-size="10.5" fill="#2f6f4e" font-weight="bold" text-anchor="start">무엇이</text>
+<text x="104.0" y="472.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">끌어올림 사슬이 빈 4인 썰매를 언덕(6.6 m) 위</text>
+<text x="104.0" y="486.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">출발대로 줄줄이 올린다. 2초마다 걸쇠가 풀려 한</text>
+<text x="104.0" y="500.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">대씩 미끄럼판으로 내려간다</text>
+<text x="42.0" y="517.0" font-size="10.5" fill="#2f6f4e" font-weight="bold" text-anchor="start">폰은</text>
+<text x="104.0" y="517.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">출발대의 썰매에 뛰어들어 얼음까지 실려 간다(타기).</text>
+<text x="104.0" y="531.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">자리가 없으면 배로 미끄러져 내려간다(약 2초 늦다)</text>
+<text x="42.0" y="548.0" font-size="10.5" fill="#2f6f4e" font-weight="bold" text-anchor="start">바닥 예고</text>
+<text x="104.0" y="548.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">걸쇠가 풀리기 전 출발대 종이 울리고 썰매가 덜컹</text>
+<text x="104.0" y="562.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">움찔한다</text>
+<text x="42.0" y="579.0" font-size="10.5" fill="#8a3a12" font-weight="bold" text-anchor="start">걸리는 점</text>
+<text x="104.0" y="579.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">출발 직후 열두 명이 넷 자리에 몰린다 — 이것이 첫</text>
+<text x="104.0" y="593.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">그림이다. 흐름 모델에서 열두 명 중 약 30 %가</text>
+<text x="104.0" y="607.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">배로 내려간다</text>
+<rect x="428.0" y="312.0" width="386.0" height="338.0" rx="8.0" fill="#ffffff" stroke="#9a8f80" stroke-width="1.0" opacity="1.00"/>
+<text x="440.0" y="334.0" font-size="15.0" fill="#3a2a1c" font-weight="bold" text-anchor="start">나  배로 미끄럼판</text>
+<text x="802.0" y="334.0" font-size="11.0" fill="#c0392b" font-weight="bold" text-anchor="end">① 썰매 언덕</text>
+<g transform="translate(436.0 344.0) scale(1.000)">
+<rect x="0.0" y="0.0" width="180.0" height="110.0" rx="4.0" fill="#ffffff" stroke="#d6cdbd" stroke-width="0.8" opacity="1.00"/>
+<text x="4.0" y="11.0" font-size="8.5" fill="#6a5f52" font-weight="normal" text-anchor="start">썰매 없이 다이빙</text>
+<rect x="2.0" y="100.0" width="176.0" height="8.0" rx="0.0" fill="#eaf4f8" stroke="#9fc3d3" stroke-width="0.8" opacity="1.00"/>
+<polygon points="2.0,100.0 2.0,44.0 70.0,44.0 70.0,100.0" fill="#fbfcfd" stroke="#b9c7cf" stroke-width="1.0" opacity="1.00"/>
+<path d="M70.0,46.0 L178.0,100.0" fill="none" stroke="#b98a5a" stroke-width="5.0" opacity="1.00"/>
+<line x1="6.0" y1="100.0" x2="44.0" y2="48.0" stroke="#8e6bbf" stroke-width="1.8" stroke-dasharray="4 3"/>
+<g transform="rotate(26.5 100.0 60.0)">
+<polygon points="92.1,57.6 103.2,56.0 103.2,64.0 92.1,62.4" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="107.1" cy="60.0" r="3.6" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+</g>
+<ellipse cx="140.0" cy="80.0" rx="10.0" ry="5.0" fill="#fbfcfd" stroke="#b9c7cf" stroke-width="1.0" opacity="1.00"/>
+</g>
+<g transform="translate(626.0 344.0) scale(1.000)">
+<rect x="0.0" y="0.0" width="180.0" height="110.0" rx="4.0" fill="#ffffff" stroke="#d6cdbd" stroke-width="0.8" opacity="1.00"/>
+<text x="4.0" y="11.0" font-size="8.5" fill="#6a5f52" font-weight="normal" text-anchor="start">풍차가 날린 눈 더미에 걸림</text>
+<rect x="2.0" y="100.0" width="176.0" height="8.0" rx="0.0" fill="#eaf4f8" stroke="#9fc3d3" stroke-width="0.8" opacity="1.00"/>
+<polygon points="2.0,100.0 2.0,44.0 70.0,44.0 70.0,100.0" fill="#fbfcfd" stroke="#b9c7cf" stroke-width="1.0" opacity="1.00"/>
+<path d="M70.0,46.0 L178.0,100.0" fill="none" stroke="#b98a5a" stroke-width="5.0" opacity="1.00"/>
+<line x1="6.0" y1="100.0" x2="44.0" y2="48.0" stroke="#8e6bbf" stroke-width="1.8" stroke-dasharray="4 3"/>
+<ellipse cx="132.0" cy="76.0" rx="13.0" ry="7.0" fill="#fbfcfd" stroke="#b9c7cf" stroke-width="1.0" opacity="1.00"/>
+<polygon points="120.9,74.0 131.9,69.3 133.5,73.2 122.5,76.4" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="135.9" cy="70.0" r="3.6" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="150.0" cy="30.0" r="11.0" fill="none" stroke="#5d5a57" stroke-width="1.4" opacity="1.00"/>
+<line x1="150.0" y1="30.0" x2="160.3" y2="33.8" stroke="#5d5a57" stroke-width="1.4"/>
+<line x1="150.0" y1="30.0" x2="146.2" y2="40.3" stroke="#5d5a57" stroke-width="1.4"/>
+<line x1="150.0" y1="30.0" x2="139.7" y2="26.2" stroke="#5d5a57" stroke-width="1.4"/>
+<line x1="150.0" y1="30.0" x2="153.8" y2="19.7" stroke="#5d5a57" stroke-width="1.4"/>
+<circle cx="140.0" cy="46.0" r="1.6" fill="#b9c7cf" stroke="none" stroke-width="1.2" opacity="1.00"/>
+<circle cx="136.0" cy="52.0" r="1.6" fill="#b9c7cf" stroke="none" stroke-width="1.2" opacity="1.00"/>
+<circle cx="132.0" cy="58.0" r="1.6" fill="#b9c7cf" stroke="none" stroke-width="1.2" opacity="1.00"/>
+<circle cx="128.0" cy="64.0" r="1.6" fill="#b9c7cf" stroke="none" stroke-width="1.2" opacity="1.00"/>
+</g>
+<text x="440.0" y="472.0" font-size="10.5" fill="#2f6f4e" font-weight="bold" text-anchor="start">무엇이</text>
+<text x="502.0" y="472.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">송풍 풍차가 축제용 눈을 미끄럼판에 날려 눈 더미를</text>
+<text x="502.0" y="486.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">쌓았다 허문다</text>
+<text x="440.0" y="503.0" font-size="10.5" fill="#2f6f4e" font-weight="bold" text-anchor="start">폰은</text>
+<text x="502.0" y="503.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">다이빙해 배로 미끄러지며 눈 더미를 피해 방향을</text>
+<text x="502.0" y="517.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">튼다(다이빙)</text>
+<text x="440.0" y="534.0" font-size="10.5" fill="#2f6f4e" font-weight="bold" text-anchor="start">바닥 예고</text>
+<text x="502.0" y="534.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">날개가 빨라지면 판 위에 눈가루 띠가 먼저 깔린다</text>
+<text x="440.0" y="551.0" font-size="10.5" fill="#8a3a12" font-weight="bold" text-anchor="start">걸리는 점</text>
+<text x="502.0" y="551.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">따로는 출발이 심심하다 — 가에서 '썰매를 놓쳤을</text>
+<text x="502.0" y="565.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">때'로 같이 쓴다</text>
+<rect x="826.0" y="312.0" width="386.0" height="338.0" rx="8.0" fill="#fffaf0" stroke="#c9a23f" stroke-width="2.0" opacity="1.00"/>
+<text x="838.0" y="334.0" font-size="15.0" fill="#3a2a1c" font-weight="bold" text-anchor="start">다  얼음 톱 — 갈라지는 띠  (권함)</text>
+<text x="1200.0" y="334.0" font-size="11.0" fill="#c0392b" font-weight="bold" text-anchor="end">② 톱 레일</text>
+<g transform="translate(834.0 344.0) scale(1.000)">
+<rect x="0.0" y="0.0" width="180.0" height="110.0" rx="4.0" fill="#ffffff" stroke="#d6cdbd" stroke-width="0.8" opacity="1.00"/>
+<text x="4.0" y="11.0" font-size="8.5" fill="#6a5f52" font-weight="normal" text-anchor="start">위에서: 톱 뒤로 띠(2 m)가 갈라진다</text>
+<rect x="2.0" y="16.0" width="176.0" height="92.0" rx="0.0" fill="#eaf4f8" stroke="#9fc3d3" stroke-width="1.0" opacity="1.00"/>
+<polygon points="40.0,108.0 58.0,108.0 96.0,52.0 78.0,52.0" fill="#a9d3e6" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<line x1="49.0" y1="108.0" x2="111.0" y2="16.0" stroke="#5d5a57" stroke-width="2.4"/>
+<line x1="96.0" y1="38.0" x2="104.0" y2="26.0" stroke="#c0392b" stroke-width="1.2" stroke-dasharray="3 2"/>
+<rect x="82.0" y="40.0" width="12.0" height="12.0" rx="0.0" fill="#5d5a57" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="88.0" cy="46.0" r="7.0" fill="none" stroke="#c0392b" stroke-width="1.4" opacity="1.00"/>
+<line x1="96.0" y1="40.0" x2="104.0" y2="28.0" stroke="#3a2a1c" stroke-width="1.0" marker-end="url(#ar)"/>
+<circle cx="30.0" cy="80.0" r="3.6" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="24.0" cy="92.0" r="3.6" fill="#262626" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<path d="M34.0,78.0 q20,-14 46,-4" fill="none" stroke="#2f8a4e" stroke-width="1.2" opacity="1.00" stroke-dasharray="3 2" marker-end="url(#ar)"/>
+<text x="112.0" y="104.0" font-size="8.5" fill="#8a3a12" font-weight="bold" text-anchor="start">흰 금 = 톱이 온다</text>
+</g>
+<g transform="translate(1024.0 344.0) scale(1.000)">
+<rect x="0.0" y="0.0" width="180.0" height="110.0" rx="4.0" fill="#ffffff" stroke="#d6cdbd" stroke-width="0.8" opacity="1.00"/>
+<text x="4.0" y="11.0" font-size="8.5" fill="#6a5f52" font-weight="normal" text-anchor="start">옆에서: 열린 띠를 전력으로 뛰어넘는다</text>
+<rect x="2.0" y="86.0" width="176.0" height="22.0" rx="0.0" fill="#a9d3e6" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M6.0,91.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M20.0,91.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M34.0,91.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M48.0,91.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M62.0,91.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M76.0,91.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M90.0,91.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M104.0,91.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M118.0,91.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M132.0,91.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M146.0,91.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M160.0,91.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<rect x="2.0" y="80.0" width="70.0" height="10.0" rx="0.0" fill="#eaf4f8" stroke="#9fc3d3" stroke-width="1.0" opacity="1.00"/>
+<rect x="92.0" y="80.0" width="86.0" height="10.0" rx="0.0" fill="#eaf4f8" stroke="#9fc3d3" stroke-width="1.0" opacity="1.00"/>
+<g transform="rotate(-24.0 82.0 88.0)">
+<rect x="72.0" y="84.0" width="20.0" height="6.0" rx="0.0" fill="#cfe9f5" stroke="#9fc3d3" stroke-width="1.0" opacity="1.00"/>
+</g>
+<g transform="rotate(-6.0 82.0 62.0)">
+<polygon points="74.1,59.6 85.2,58.0 85.2,66.0 74.1,64.4" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="89.1" cy="62.0" r="3.6" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+</g>
+<path d="M62.0,76.0 q14,-16 34,2" fill="none" stroke="#2f8a4e" stroke-width="1.2" opacity="1.00" stroke-dasharray="3 2" marker-end="url(#ar)"/>
+<line x1="84.0" y1="96.0" x2="78.0" y2="90.0" stroke="#5c8fb0" stroke-width="1.2"/>
+<line x1="84.0" y1="96.0" x2="84.0" y2="87.0" stroke="#5c8fb0" stroke-width="1.2"/>
+<line x1="84.0" y1="96.0" x2="90.0" y2="90.0" stroke="#5c8fb0" stroke-width="1.2"/>
+<ellipse cx="84.0" cy="97.0" rx="8.0" ry="2.2" fill="none" stroke="#5c8fb0" stroke-width="1.0" opacity="1.00"/>
+<text x="4.0" y="30.0" font-size="8.5" fill="#2f6f8e" font-weight="bold" text-anchor="start">띠 2 m · 전력 점프 2.5 m</text>
+<text x="112.0" y="104.0" font-size="8.5" fill="#c0392b" font-weight="bold" text-anchor="start">짧으면 물 8초</text>
+</g>
+<text x="838.0" y="472.0" font-size="10.5" fill="#2f6f4e" font-weight="bold" text-anchor="start">무엇이</text>
+<text x="900.0" y="472.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">얼음판을 비스듬히 가로지른 레일 둘 위를 둥근 톱</text>
+<text x="900.0" y="486.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">수레가 오간다. 톱이 지나간 자리를 따라 폭 2 m</text>
+<text x="900.0" y="500.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">띠가 갈라져 기울고, 4초 뒤 떠올라 다시 붙는다</text>
+<text x="838.0" y="517.0" font-size="10.5" fill="#2f6f4e" font-weight="bold" text-anchor="start">폰은</text>
+<text x="900.0" y="517.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">톱이 지나간 뒤 열린 띠(2 m)를 전력으로</text>
+<text x="900.0" y="531.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">뛰어넘거나 띠가 붙기를 기다린다(점프). 얼음 위라</text>
+<text x="900.0" y="545.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">미리 늦춰야 선다</text>
+<text x="838.0" y="562.0" font-size="10.5" fill="#2f6f4e" font-weight="bold" text-anchor="start">바닥 예고</text>
+<text x="900.0" y="562.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">톱 앞으로 흰 금이 레일을 따라 번지고 얼음 가루가</text>
+<text x="900.0" y="576.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">튄다</text>
+<text x="838.0" y="593.0" font-size="10.5" fill="#8a3a12" font-weight="bold" text-anchor="start">걸리는 점</text>
+<text x="900.0" y="593.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">얼굴은 톱이 아니라 '발밑이 갈라진다'. 수레에</text>
+<text x="900.0" y="607.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">닿으면 밀려난다. 얼음 위 미끌미끌은 국왕 집무실</text>
+<text x="900.0" y="621.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">잉크의 코드(ISlipReceiver)</text>
+<rect x="1224.0" y="312.0" width="386.0" height="338.0" rx="8.0" fill="#ffffff" stroke="#9a8f80" stroke-width="1.0" opacity="1.00"/>
+<text x="1236.0" y="334.0" font-size="15.0" fill="#3a2a1c" font-weight="bold" text-anchor="start">라  떠나가는 얼음 칸</text>
+<text x="1598.0" y="334.0" font-size="11.0" fill="#c0392b" font-weight="bold" text-anchor="end">② 톱 레일</text>
+<g transform="translate(1232.0 344.0) scale(1.000)">
+<rect x="0.0" y="0.0" width="180.0" height="110.0" rx="4.0" fill="#ffffff" stroke="#d6cdbd" stroke-width="0.8" opacity="1.00"/>
+<text x="4.0" y="11.0" font-size="8.5" fill="#6a5f52" font-weight="normal" text-anchor="start">갈고리가 칸을 끌어간다</text>
+<rect x="2.0" y="86.0" width="176.0" height="22.0" rx="0.0" fill="#a9d3e6" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M6.0,91.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M20.0,91.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M34.0,91.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M48.0,91.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M62.0,91.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M76.0,91.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M90.0,91.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M104.0,91.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M118.0,91.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M132.0,91.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M146.0,91.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M160.0,91.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<rect x="10.0" y="80.0" width="30.0" height="8.0" rx="0.0" fill="#eaf4f8" stroke="#7fb0c6" stroke-width="1.0" opacity="1.00"/>
+<line x1="12.0" y1="82.0" x2="37.0" y2="82.0" stroke="#ffffff" stroke-width="1.0"/>
+<rect x="46.0" y="80.0" width="30.0" height="8.0" rx="0.0" fill="#eaf4f8" stroke="#7fb0c6" stroke-width="1.0" opacity="1.00"/>
+<line x1="48.0" y1="82.0" x2="73.0" y2="82.0" stroke="#ffffff" stroke-width="1.0"/>
+<rect x="82.0" y="80.0" width="30.0" height="8.0" rx="0.0" fill="#eaf4f8" stroke="#7fb0c6" stroke-width="1.0" opacity="1.00"/>
+<line x1="84.0" y1="82.0" x2="109.0" y2="82.0" stroke="#ffffff" stroke-width="1.0"/>
+<rect x="118.0" y="80.0" width="30.0" height="8.0" rx="0.0" fill="#eaf4f8" stroke="#7fb0c6" stroke-width="1.0" opacity="1.00"/>
+<line x1="120.0" y1="82.0" x2="145.0" y2="82.0" stroke="#ffffff" stroke-width="1.0"/>
+<line x1="150.0" y1="76.0" x2="178.0" y2="60.0" stroke="#8e6bbf" stroke-width="2.0" stroke-dasharray="4 3"/>
+<line x1="148.0" y1="82.0" x2="150.0" y2="76.0" stroke="#5d5a57" stroke-width="1.6"/>
+<polygon points="55.3,80.0 64.7,80.0 62.4,71.3 57.6,71.3" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="60.0" cy="68.2" r="3.8" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<path d="M62.0,66.0 q14,-22 30,0" fill="none" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00" marker-end="url(#ar)"/>
+</g>
+<g transform="translate(1422.0 344.0) scale(1.000)">
+<rect x="0.0" y="0.0" width="180.0" height="110.0" rx="4.0" fill="#ffffff" stroke="#d6cdbd" stroke-width="0.8" opacity="1.00"/>
+<text x="4.0" y="11.0" font-size="8.5" fill="#6a5f52" font-weight="normal" text-anchor="start">칸이 떠나면 물로</text>
+<rect x="2.0" y="86.0" width="176.0" height="22.0" rx="0.0" fill="#a9d3e6" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M6.0,91.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M20.0,91.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M34.0,91.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M48.0,91.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M62.0,91.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M76.0,91.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M90.0,91.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M104.0,91.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M118.0,91.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M132.0,91.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M146.0,91.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M160.0,91.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<rect x="10.0" y="80.0" width="30.0" height="8.0" rx="0.0" fill="#eaf4f8" stroke="#7fb0c6" stroke-width="1.0" opacity="1.00"/>
+<line x1="12.0" y1="82.0" x2="37.0" y2="82.0" stroke="#ffffff" stroke-width="1.0"/>
+<rect x="120.0" y="80.0" width="30.0" height="8.0" rx="0.0" fill="#eaf4f8" stroke="#7fb0c6" stroke-width="1.0" opacity="1.00"/>
+<line x1="122.0" y1="82.0" x2="147.0" y2="82.0" stroke="#ffffff" stroke-width="1.0"/>
+<line x1="80.0" y1="88.0" x2="74.0" y2="82.0" stroke="#5c8fb0" stroke-width="1.2"/>
+<line x1="80.0" y1="88.0" x2="80.0" y2="79.0" stroke="#5c8fb0" stroke-width="1.2"/>
+<line x1="80.0" y1="88.0" x2="86.0" y2="82.0" stroke="#5c8fb0" stroke-width="1.2"/>
+<ellipse cx="80.0" cy="89.0" rx="8.0" ry="2.2" fill="none" stroke="#5c8fb0" stroke-width="1.0" opacity="1.00"/>
+<text x="66.0" y="76.0" font-size="8.5" fill="#c0392b" font-weight="bold" text-anchor="start">물 5초</text>
+</g>
+<text x="1236.0" y="472.0" font-size="10.5" fill="#2f6f4e" font-weight="bold" text-anchor="start">무엇이</text>
+<text x="1298.0" y="472.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">권양기 사슬의 갈고리가 톱이 잘라 둔 칸을 하나씩</text>
+<text x="1298.0" y="486.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">물길로 끌어간다</text>
+<text x="1236.0" y="503.0" font-size="10.5" fill="#2f6f4e" font-weight="bold" text-anchor="start">폰은</text>
+<text x="1298.0" y="503.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">떠나는 칸에서 남은 칸으로 뛰어 건넌다(점프)</text>
+<text x="1236.0" y="520.0" font-size="10.5" fill="#2f6f4e" font-weight="bold" text-anchor="start">바닥 예고</text>
+<text x="1298.0" y="520.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">갈고리가 걸린 칸 둘레로 물이 스며 검게 젖는다</text>
+<text x="1236.0" y="537.0" font-size="10.5" fill="#8a3a12" font-weight="bold" text-anchor="start">걸리는 점</text>
+<text x="1298.0" y="537.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">④의 얼음 조각과 같은 '떠 있는 바닥 건너기' —</text>
+<text x="1298.0" y="551.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">둘 가운데 하나만</text>
+<rect x="30.0" y="662.0" width="386.0" height="338.0" rx="8.0" fill="#fffaf0" stroke="#c9a23f" stroke-width="2.0" opacity="1.00"/>
+<text x="42.0" y="684.0" font-size="15.0" fill="#3a2a1c" font-weight="bold" text-anchor="start">마  스케이트 회전 틀  (권함)</text>
+<text x="404.0" y="684.0" font-size="11.0" fill="#c0392b" font-weight="bold" text-anchor="end">③ 스케이트 마당</text>
+<g transform="translate(38.0 694.0) scale(1.000)">
+<rect x="0.0" y="0.0" width="180.0" height="110.0" rx="4.0" fill="#ffffff" stroke="#d6cdbd" stroke-width="0.8" opacity="1.00"/>
+<text x="4.0" y="11.0" font-size="8.5" fill="#6a5f52" font-weight="normal" text-anchor="start">위에서: 매달려 돈다 (한 바퀴 8초)</text>
+<rect x="2.0" y="16.0" width="176.0" height="92.0" rx="0.0" fill="#eaf4f8" stroke="#9fc3d3" stroke-width="1.0" opacity="1.00"/>
+<rect x="128.0" y="16.0" width="22.0" height="92.0" rx="0.0" fill="#a9d3e6" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<circle cx="66.0" cy="62.0" r="6.0" fill="#e0b84a" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<line x1="66.0" y1="62.0" x2="100.8" y2="71.3" stroke="#5d5a57" stroke-width="1.6"/>
+<circle cx="100.8" cy="71.3" r="3.0" fill="#e07a2e" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<line x1="66.0" y1="62.0" x2="75.3" y2="96.8" stroke="#5d5a57" stroke-width="1.6"/>
+<circle cx="75.3" cy="96.8" r="3.0" fill="#e07a2e" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<line x1="66.0" y1="62.0" x2="40.5" y2="87.5" stroke="#5d5a57" stroke-width="1.6"/>
+<circle cx="40.5" cy="87.5" r="3.0" fill="#e07a2e" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<line x1="66.0" y1="62.0" x2="31.2" y2="52.7" stroke="#5d5a57" stroke-width="1.6"/>
+<circle cx="31.2" cy="52.7" r="3.0" fill="#e07a2e" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<line x1="66.0" y1="62.0" x2="56.7" y2="27.2" stroke="#5d5a57" stroke-width="1.6"/>
+<circle cx="56.7" cy="27.2" r="3.0" fill="#e07a2e" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<line x1="66.0" y1="62.0" x2="91.5" y2="36.5" stroke="#5d5a57" stroke-width="1.6"/>
+<circle cx="91.5" cy="36.5" r="3.0" fill="#e07a2e" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<circle cx="106.6" cy="72.9" r="3.6" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="55.1" cy="21.4" r="3.6" fill="#262626" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<path d="M110.0,76.0 A44,44 0 0 0 96.0,28.0" fill="none" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00" marker-end="url(#ar)"/>
+<polygon points="112.0,24.0 122.0,30.0 112.0,36.0" fill="#e0b84a" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<text x="4.0" y="104.0" font-size="8.5" fill="#2f6f8e" font-weight="bold" text-anchor="start">물길 6.5 m →</text>
+</g>
+<g transform="translate(228.0 694.0) scale(1.000)">
+<rect x="0.0" y="0.0" width="180.0" height="110.0" rx="4.0" fill="#ffffff" stroke="#d6cdbd" stroke-width="0.8" opacity="1.00"/>
+<text x="4.0" y="11.0" font-size="8.5" fill="#6a5f52" font-weight="normal" text-anchor="start">놓으면 물길 건너로 날아간다</text>
+<rect x="2.0" y="16.0" width="176.0" height="92.0" rx="0.0" fill="#eaf4f8" stroke="#9fc3d3" stroke-width="1.0" opacity="1.00"/>
+<rect x="100.0" y="16.0" width="22.0" height="92.0" rx="0.0" fill="#a9d3e6" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<circle cx="40.0" cy="62.0" r="30.0" fill="none" stroke="#5d5a57" stroke-width="1.0" opacity="1.00" stroke-dasharray="3 3"/>
+<path d="M66.0,46.0 Q110.0,26.0 150.0,40.0" fill="none" stroke="#2f8a4e" stroke-width="1.4" opacity="1.00" stroke-dasharray="4 3" marker-end="url(#ar)"/>
+<circle cx="154.0" cy="42.0" r="3.6" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<path d="M68.0,72.0 Q90.0,84.0 108.0,90.0" fill="none" stroke="#c0392b" stroke-width="1.2" opacity="1.00" stroke-dasharray="3 2" marker-end="url(#ar)"/>
+<line x1="110.0" y1="94.0" x2="104.0" y2="88.0" stroke="#5c8fb0" stroke-width="1.2"/>
+<line x1="110.0" y1="94.0" x2="110.0" y2="85.0" stroke="#5c8fb0" stroke-width="1.2"/>
+<line x1="110.0" y1="94.0" x2="116.0" y2="88.0" stroke="#5c8fb0" stroke-width="1.2"/>
+<ellipse cx="110.0" cy="95.0" rx="8.0" ry="2.2" fill="none" stroke="#5c8fb0" stroke-width="1.0" opacity="1.00"/>
+<text x="126.0" y="104.0" font-size="8.5" fill="#c0392b" font-weight="bold" text-anchor="start">늦으면 물</text>
+</g>
+<text x="42.0" y="822.0" font-size="10.5" fill="#2f6f4e" font-weight="bold" text-anchor="start">무엇이</text>
+<text x="104.0" y="822.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">송풍 풍차의 축이 손잡이 여섯 달린 회전 틀(지름</text>
+<text x="104.0" y="836.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">12 m)을 늘 돌린다(한 바퀴 8초). 틀 바깥은</text>
+<text x="104.0" y="850.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">잘라 낸 물길(6.5 m)이다</text>
+<text x="42.0" y="867.0" font-size="10.5" fill="#2f6f4e" font-weight="bold" text-anchor="start">폰은</text>
+<text x="104.0" y="867.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">손잡이에 매달려 돌다가 놓아 물길 건너 얼음으로</text>
+<text x="104.0" y="881.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">날아간다(잡기 · 놓기)</text>
+<text x="42.0" y="898.0" font-size="10.5" fill="#2f6f4e" font-weight="bold" text-anchor="start">바닥 예고</text>
+<text x="104.0" y="898.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">놓을 자리를 알리는 금빛 화살표가 틀 밖 얼음에</text>
+<text x="104.0" y="912.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">칠해져 있다</text>
+<text x="42.0" y="929.0" font-size="10.5" fill="#8a3a12" font-weight="bold" text-anchor="start">걸리는 점</text>
+<text x="104.0" y="929.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">놓을 때 틀의 빠르기를 이어받아야 날아간다 — 회색</text>
+<text x="104.0" y="943.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">상자에서 먼저 본다(안 되면 팔을 물길 너머까지 늘여</text>
+<text x="104.0" y="957.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">그 위에서 놓기). 대연회장 왈츠와 '잡고 돌기'가</text>
+<text x="104.0" y="971.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">닮았고, 놓아서 날아가는 것이 다르다</text>
+<rect x="428.0" y="662.0" width="386.0" height="338.0" rx="8.0" fill="#fffaf0" stroke="#c9a23f" stroke-width="2.0" opacity="1.00"/>
+<text x="440.0" y="684.0" font-size="15.0" fill="#3a2a1c" font-weight="bold" text-anchor="start">바  떠도는 얼음 조각  (권함)</text>
+<text x="802.0" y="684.0" font-size="11.0" fill="#c0392b" font-weight="bold" text-anchor="end">④ 정자 물길</text>
+<g transform="translate(436.0 694.0) scale(1.000)">
+<rect x="0.0" y="0.0" width="180.0" height="110.0" rx="4.0" fill="#ffffff" stroke="#d6cdbd" stroke-width="0.8" opacity="1.00"/>
+<text x="4.0" y="11.0" font-size="8.5" fill="#6a5f52" font-weight="normal" text-anchor="start">조각이 정자를 돈다 — 뛰어 건넌다</text>
+<rect x="2.0" y="86.0" width="130.0" height="22.0" rx="0.0" fill="#a9d3e6" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M6.0,91.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M20.0,91.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M34.0,91.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M48.0,91.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M62.0,91.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M76.0,91.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M90.0,91.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M104.0,91.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M118.0,91.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<rect x="2.0" y="84.0" width="26.0" height="24.0" rx="0.0" fill="#eaf4f8" stroke="#9fc3d3" stroke-width="1.0" opacity="1.00"/>
+<rect x="132.0" y="54.0" width="46.0" height="54.0" rx="0.0" fill="#b5654a" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<polygon points="124.0,56.0 155.0,34.0 180.0,40.0 180.0,56.0" fill="#fbfcfd" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<line x1="124.0" y1="56.0" x2="134.0" y2="56.0" stroke="#e07a2e" stroke-width="3.0"/>
+<rect x="46.0" y="82.0" width="22.0" height="6.0" rx="0.0" fill="#eaf4f8" stroke="#7fb0c6" stroke-width="1.0" opacity="1.00"/>
+<line x1="48.0" y1="84.0" x2="65.0" y2="84.0" stroke="#ffffff" stroke-width="1.0"/>
+<rect x="90.0" y="82.0" width="22.0" height="6.0" rx="0.0" fill="#eaf4f8" stroke="#7fb0c6" stroke-width="1.0" opacity="1.00"/>
+<line x1="92.0" y1="84.0" x2="109.0" y2="84.0" stroke="#ffffff" stroke-width="1.0"/>
+<line x1="60.0" y1="100.0" x2="90.0" y2="100.0" stroke="#2f6f8e" stroke-width="1.0" marker-end="url(#ar)"/>
+<polygon points="17.3,84.0 26.7,84.0 24.4,75.3 19.6,75.3" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="22.0" cy="72.2" r="3.8" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<path d="M24.0,70.0 q14,-20 32,-4" fill="none" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00" marker-end="url(#ar)"/>
+<text x="4.0" y="30.0" font-size="8.5" fill="#2f6f8e" font-weight="bold" text-anchor="start">물길 6 m · 조각 2 × 2 m</text>
+</g>
+<g transform="translate(626.0 694.0) scale(1.000)">
+<rect x="0.0" y="0.0" width="180.0" height="110.0" rx="4.0" fill="#ffffff" stroke="#d6cdbd" stroke-width="0.8" opacity="1.00"/>
+<text x="4.0" y="11.0" font-size="8.5" fill="#6a5f52" font-weight="normal" text-anchor="start">둘이 서면 기운다</text>
+<rect x="2.0" y="86.0" width="130.0" height="22.0" rx="0.0" fill="#a9d3e6" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M6.0,91.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M20.0,91.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M34.0,91.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M48.0,91.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M62.0,91.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M76.0,91.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M90.0,91.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M104.0,91.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M118.0,91.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<rect x="2.0" y="84.0" width="26.0" height="24.0" rx="0.0" fill="#eaf4f8" stroke="#9fc3d3" stroke-width="1.0" opacity="1.00"/>
+<rect x="132.0" y="54.0" width="46.0" height="54.0" rx="0.0" fill="#b5654a" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<polygon points="124.0,56.0 155.0,34.0 180.0,40.0 180.0,56.0" fill="#fbfcfd" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<line x1="124.0" y1="56.0" x2="134.0" y2="56.0" stroke="#e07a2e" stroke-width="3.0"/>
+<g transform="rotate(-16.0 70.0 86.0)">
+<rect x="58.0" y="82.0" width="24.0" height="6.0" rx="0.0" fill="#eaf4f8" stroke="#7fb0c6" stroke-width="1.0" opacity="1.00"/>
+<line x1="60.0" y1="84.0" x2="79.0" y2="84.0" stroke="#ffffff" stroke-width="1.0"/>
+</g>
+<polygon points="61.3,82.0 70.7,82.0 68.4,73.3 63.6,73.3" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="66.0" cy="70.2" r="3.8" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<g transform="rotate(30.0 84.0 88.0)">
+<polygon points="76.1,85.6 87.2,84.0 87.2,92.0 76.1,90.4" fill="#262626" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="91.1" cy="88.0" r="3.6" fill="#262626" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+</g>
+<line x1="90.0" y1="92.0" x2="84.0" y2="86.0" stroke="#5c8fb0" stroke-width="1.2"/>
+<line x1="90.0" y1="92.0" x2="90.0" y2="83.0" stroke="#5c8fb0" stroke-width="1.2"/>
+<line x1="90.0" y1="92.0" x2="96.0" y2="86.0" stroke="#5c8fb0" stroke-width="1.2"/>
+<ellipse cx="90.0" cy="93.0" rx="8.0" ry="2.2" fill="none" stroke="#5c8fb0" stroke-width="1.0" opacity="1.00"/>
+<text x="4.0" y="30.0" font-size="8.5" fill="#2f6f8e" font-weight="bold" text-anchor="start">가장자리로 물이 먼저 찰랑</text>
+</g>
+<text x="440.0" y="822.0" font-size="10.5" fill="#2f6f4e" font-weight="bold" text-anchor="start">무엇이</text>
+<text x="502.0" y="822.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">송풍 풍차가 정자 둘레 물길(6 m)의 물을 밀어,</text>
+<text x="502.0" y="836.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">톱이 잘라 낸 조각(2 × 2 m)들이 천천히 정자를</text>
+<text x="502.0" y="850.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">돈다</text>
+<text x="440.0" y="867.0" font-size="10.5" fill="#2f6f4e" font-weight="bold" text-anchor="start">폰은</text>
+<text x="502.0" y="867.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">다가오는 조각으로 뛰어 건너고, 둘이 서면 기우는</text>
+<text x="502.0" y="881.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">조각 위에서 버틴다(점프 · 균형)</text>
+<text x="440.0" y="898.0" font-size="10.5" fill="#2f6f4e" font-weight="bold" text-anchor="start">바닥 예고</text>
+<text x="502.0" y="898.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">조각이 기울기 전 가장자리로 물이 찰랑 넘친다</text>
+<text x="440.0" y="915.0" font-size="10.5" fill="#8a3a12" font-weight="bold" text-anchor="start">걸리는 점</text>
+<text x="502.0" y="915.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">수로 정원의 출렁 발판과 갈래가 같다 — 여기는</text>
+<text x="502.0" y="929.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">조각이 흘러가고 미끄럽다</text>
+<rect x="826.0" y="662.0" width="386.0" height="338.0" rx="8.0" fill="#fffaf0" stroke="#c9a23f" stroke-width="2.0" opacity="1.00"/>
+<text x="838.0" y="684.0" font-size="15.0" fill="#3a2a1c" font-weight="bold" text-anchor="start">사  처마의 눈 쓸기  (권함)</text>
+<text x="1200.0" y="684.0" font-size="11.0" fill="#c0392b" font-weight="bold" text-anchor="end">④ 정자 처마</text>
+<g transform="translate(834.0 694.0) scale(1.000)">
+<rect x="0.0" y="0.0" width="180.0" height="110.0" rx="4.0" fill="#ffffff" stroke="#d6cdbd" stroke-width="0.8" opacity="1.00"/>
+<text x="4.0" y="11.0" font-size="8.5" fill="#6a5f52" font-weight="normal" text-anchor="start">눈이 쏟아진 직후 처마(3 m)를</text>
+<rect x="2.0" y="90.0" width="80.0" height="18.0" rx="0.0" fill="#a9d3e6" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M6.0,95.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M20.0,95.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M34.0,95.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M48.0,95.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M62.0,95.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<rect x="82.0" y="66.0" width="96.0" height="42.0" rx="0.0" fill="#b5654a" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<polygon points="72.0,66.0 130.0,30.0 180.0,40.0 180.0,66.0" fill="#fbfcfd" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<line x1="72.0" y1="66.0" x2="84.0" y2="66.0" stroke="#e07a2e" stroke-width="3.5"/>
+<rect x="140.0" y="26.0" width="16.0" height="8.0" rx="0.0" fill="#5d5a57" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<line x1="140.0" y1="30.0" x2="118.0" y2="38.0" stroke="#3a2a1c" stroke-width="1.0" marker-end="url(#ar)"/>
+<circle cx="70.0" cy="58.0" r="1.4" fill="#b9c7cf" stroke="none" stroke-width="1.2" opacity="1.00"/>
+<circle cx="74.0" cy="54.0" r="1.4" fill="#b9c7cf" stroke="none" stroke-width="1.2" opacity="1.00"/>
+<circle cx="78.0" cy="50.0" r="1.4" fill="#b9c7cf" stroke="none" stroke-width="1.2" opacity="1.00"/>
+<circle cx="70.0" cy="46.0" r="1.4" fill="#b9c7cf" stroke="none" stroke-width="1.2" opacity="1.00"/>
+<circle cx="74.0" cy="42.0" r="1.4" fill="#b9c7cf" stroke="none" stroke-width="1.2" opacity="1.00"/>
+<circle cx="78.0" cy="38.0" r="1.4" fill="#b9c7cf" stroke="none" stroke-width="1.2" opacity="1.00"/>
+<line x1="78.0" y1="66.0" x2="78.0" y2="69.2" stroke="#3a2a1c" stroke-width="1.4"/>
+<circle cx="78.0" cy="72.3" r="3.6" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<polygon points="75.6,75.5 80.4,75.5 82.7,84.2 73.3,84.2" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<text x="4.0" y="30.0" font-size="8.5" fill="#8a3a12" font-weight="bold" text-anchor="start">눈가루 = 쓸개가 온다</text>
+</g>
+<g transform="translate(1024.0 694.0) scale(1.000)">
+<rect x="0.0" y="0.0" width="180.0" height="110.0" rx="4.0" fill="#ffffff" stroke="#d6cdbd" stroke-width="0.8" opacity="1.00"/>
+<text x="4.0" y="11.0" font-size="8.5" fill="#6a5f52" font-weight="normal" text-anchor="start">맞으면 물길로</text>
+<rect x="2.0" y="90.0" width="80.0" height="18.0" rx="0.0" fill="#a9d3e6" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M6.0,95.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M20.0,95.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M34.0,95.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M48.0,95.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M62.0,95.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<rect x="82.0" y="66.0" width="96.0" height="42.0" rx="0.0" fill="#b5654a" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<polygon points="72.0,66.0 130.0,30.0 180.0,40.0 180.0,66.0" fill="#fbfcfd" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<line x1="72.0" y1="66.0" x2="84.0" y2="66.0" stroke="#e07a2e" stroke-width="3.5"/>
+<ellipse cx="76.0" cy="70.0" rx="9.0" ry="6.0" fill="#fbfcfd" stroke="#b9c7cf" stroke-width="1.0" opacity="1.00"/>
+<g transform="rotate(60.0 64.0 86.0)">
+<polygon points="56.1,83.6 67.2,82.0 67.2,90.0 56.1,88.4" fill="#262626" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="71.1" cy="86.0" r="3.6" fill="#262626" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+</g>
+<line x1="60.0" y1="92.0" x2="54.0" y2="86.0" stroke="#5c8fb0" stroke-width="1.2"/>
+<line x1="60.0" y1="92.0" x2="60.0" y2="83.0" stroke="#5c8fb0" stroke-width="1.2"/>
+<line x1="60.0" y1="92.0" x2="66.0" y2="86.0" stroke="#5c8fb0" stroke-width="1.2"/>
+<ellipse cx="60.0" cy="93.0" rx="8.0" ry="2.2" fill="none" stroke="#5c8fb0" stroke-width="1.0" opacity="1.00"/>
+<text x="4.0" y="30.0" font-size="8.5" fill="#c0392b" font-weight="bold" text-anchor="start">물 5초 + 2초</text>
+</g>
+<text x="838.0" y="822.0" font-size="10.5" fill="#2f6f4e" font-weight="bold" text-anchor="start">무엇이</text>
+<text x="900.0" y="822.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">정자 지붕 마루의 레일을 눈 쓸개 수레가 오가며 처마</text>
+<text x="900.0" y="836.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">끝으로 눈을 밀어 떨어뜨린다</text>
+<text x="838.0" y="853.0" font-size="10.5" fill="#2f6f4e" font-weight="bold" text-anchor="start">폰은</text>
+<text x="900.0" y="853.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">눈이 쏟아진 직후 처마(3 m)를 잡고</text>
+<text x="900.0" y="867.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">오른다(벽타기)</text>
+<text x="838.0" y="884.0" font-size="10.5" fill="#2f6f4e" font-weight="bold" text-anchor="start">바닥 예고</text>
+<text x="900.0" y="884.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">쓸개가 다가오면 처마 끝에서 눈가루가 먼저 흩날린다</text>
+<text x="838.0" y="901.0" font-size="10.5" fill="#8a3a12" font-weight="bold" text-anchor="start">걸리는 점</text>
+<text x="900.0" y="901.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">맞으면 물길로 떨어진다(5초 + 2초). 벽타기가</text>
+<text x="900.0" y="915.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">'눈 치우는 지붕 오르기'가 된다</text>
+<rect x="1224.0" y="662.0" width="386.0" height="338.0" rx="8.0" fill="#fffaf0" stroke="#c9a23f" stroke-width="2.0" opacity="1.00"/>
+<text x="1236.0" y="684.0" font-size="15.0" fill="#3a2a1c" font-weight="bold" text-anchor="start">아  얼음물 뿌리개 — 빙판 다리  (권함)</text>
+<text x="1598.0" y="684.0" font-size="11.0" fill="#c0392b" font-weight="bold" text-anchor="end">⑤ 아치 돌다리</text>
+<g transform="translate(1232.0 694.0) scale(1.000)">
+<rect x="0.0" y="0.0" width="180.0" height="110.0" rx="4.0" fill="#ffffff" stroke="#d6cdbd" stroke-width="0.8" opacity="1.00"/>
+<text x="4.0" y="11.0" font-size="8.5" fill="#6a5f52" font-weight="normal" text-anchor="start">모래 틈에 오른다</text>
+<rect x="2.0" y="92.0" width="176.0" height="16.0" rx="0.0" fill="#a9d3e6" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M6.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M20.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M34.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M48.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M62.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M76.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M90.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M104.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M118.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M132.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M146.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M160.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M2.0,80.0 L10.0,76.3 L18.0,73.0 L26.0,70.0 L34.0,67.3 L42.0,64.9 L50.0,62.9 L58.0,61.2 L66.0,59.8 L74.0,58.7 L82.0,57.9 L90.0,57.5 L98.0,57.4 L106.0,57.6 L114.0,58.1 L122.0,59.0 L130.0,60.2 L138.0,61.7 L146.0,63.5 L154.0,65.6 L162.0,68.1 L170.0,70.9 L178.0,74.0 L178.0,81.0 L170.0,77.9 L162.0,75.1 L154.0,72.6 L146.0,70.5 L138.0,68.7 L130.0,67.2 L122.0,66.0 L114.0,65.1 L106.0,64.6 L98.0,64.4 L90.0,64.5 L82.0,64.9 L74.0,65.7 L66.0,66.8 L58.0,68.2 L50.0,69.9 L42.0,71.9 L34.0,74.3 L26.0,77.0 L18.0,80.0 L10.0,83.3 L2.0,87.0 Z" fill="#d9d2c3" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<path d="M18.0,108.0 Q90.0,36.0 162.0,108.0" fill="none" stroke="#8f8574" stroke-width="1.0" opacity="1.00"/>
+<rect x="2.0" y="87.0" width="14.0" height="21.0" rx="0.0" fill="#d9d2c3" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<rect x="164.0" y="81.0" width="14.0" height="27.0" rx="0.0" fill="#d9d2c3" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<line x1="96.0" y1="56.9" x2="102.0" y2="57.0" stroke="#cfe9f5" stroke-width="3.0"/>
+<line x1="104.0" y1="57.0" x2="110.0" y2="57.3" stroke="#cfe9f5" stroke-width="3.0"/>
+<line x1="112.0" y1="57.5" x2="118.0" y2="58.0" stroke="#cfe9f5" stroke-width="3.0"/>
+<line x1="120.0" y1="58.2" x2="126.0" y2="59.0" stroke="#cfe9f5" stroke-width="3.0"/>
+<line x1="128.0" y1="59.3" x2="134.0" y2="60.4" stroke="#cfe9f5" stroke-width="3.0"/>
+<line x1="136.0" y1="60.8" x2="142.0" y2="62.0" stroke="#cfe9f5" stroke-width="3.0"/>
+<line x1="144.0" y1="62.5" x2="150.0" y2="64.0" stroke="#cfe9f5" stroke-width="3.0"/>
+<line x1="152.0" y1="64.6" x2="158.0" y2="66.3" stroke="#cfe9f5" stroke-width="3.0"/>
+<line x1="160.0" y1="67.0" x2="166.0" y2="69.0" stroke="#cfe9f5" stroke-width="3.0"/>
+<line x1="168.0" y1="69.7" x2="174.0" y2="71.9" stroke="#cfe9f5" stroke-width="3.0"/>
+<line x1="60.0" y1="22.0" x2="176.0" y2="22.0" stroke="#5d5a57" stroke-width="2.0"/>
+<rect x="104.0" y="22.0" width="14.0" height="8.0" rx="0.0" fill="#5d5a57" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<line x1="106.0" y1="31.0" x2="104.0" y2="40.0" stroke="#6fa6c2" stroke-width="0.9" stroke-dasharray="2 2"/>
+<line x1="108.5" y1="31.0" x2="107.0" y2="40.0" stroke="#6fa6c2" stroke-width="0.9" stroke-dasharray="2 2"/>
+<line x1="111.0" y1="31.0" x2="110.0" y2="40.0" stroke="#6fa6c2" stroke-width="0.9" stroke-dasharray="2 2"/>
+<line x1="113.5" y1="31.0" x2="113.0" y2="40.0" stroke="#6fa6c2" stroke-width="0.9" stroke-dasharray="2 2"/>
+<line x1="116.0" y1="31.0" x2="116.0" y2="40.0" stroke="#6fa6c2" stroke-width="0.9" stroke-dasharray="2 2"/>
+<rect x="70.0" y="22.0" width="12.0" height="8.0" rx="0.0" fill="#d8c3a0" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="72.0" cy="34.0" r="1.0" fill="#d8c3a0" stroke="none" stroke-width="1.2" opacity="1.00"/>
+<circle cx="75.0" cy="37.0" r="1.0" fill="#d8c3a0" stroke="none" stroke-width="1.2" opacity="1.00"/>
+<circle cx="78.0" cy="40.0" r="1.0" fill="#d8c3a0" stroke="none" stroke-width="1.2" opacity="1.00"/>
+<circle cx="81.0" cy="43.0" r="1.0" fill="#d8c3a0" stroke="none" stroke-width="1.2" opacity="1.00"/>
+<polygon points="45.3,62.9 54.7,62.9 52.4,54.2 47.6,54.2" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="50.0" cy="51.0" r="3.8" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<polygon points="31.3,66.7 40.7,66.7 38.4,58.0 33.6,58.0" fill="#262626" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="36.0" cy="54.8" r="3.8" fill="#262626" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<path d="M54.0,44.0 q14,-12 32,-14" fill="none" stroke="#2f8a4e" stroke-width="1.2" opacity="1.00" stroke-dasharray="3 2" marker-end="url(#ar)"/>
+<text x="120.0" y="52.0" font-size="8.5" fill="#2f6f8e" font-weight="bold" text-anchor="start">빙판</text>
+<text x="66.0" y="19.0" font-size="8.0" fill="#6a5f52" font-weight="bold" text-anchor="start">모래</text>
+<text x="104.0" y="19.0" font-size="8.0" fill="#6a5f52" font-weight="bold" text-anchor="start">뿌리개</text>
+</g>
+<g transform="translate(1422.0 694.0) scale(1.000)">
+<rect x="0.0" y="0.0" width="180.0" height="110.0" rx="4.0" fill="#ffffff" stroke="#d6cdbd" stroke-width="0.8" opacity="1.00"/>
+<text x="4.0" y="11.0" font-size="8.5" fill="#6a5f52" font-weight="normal" text-anchor="start">빙판에 걸리면 되밀린다</text>
+<rect x="2.0" y="92.0" width="176.0" height="16.0" rx="0.0" fill="#a9d3e6" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M6.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M20.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M34.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M48.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M62.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M76.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M90.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M104.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M118.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M132.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M146.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M160.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M2.0,80.0 L10.0,76.3 L18.0,73.0 L26.0,70.0 L34.0,67.3 L42.0,64.9 L50.0,62.9 L58.0,61.2 L66.0,59.8 L74.0,58.7 L82.0,57.9 L90.0,57.5 L98.0,57.4 L106.0,57.6 L114.0,58.1 L122.0,59.0 L130.0,60.2 L138.0,61.7 L146.0,63.5 L154.0,65.6 L162.0,68.1 L170.0,70.9 L178.0,74.0 L178.0,81.0 L170.0,77.9 L162.0,75.1 L154.0,72.6 L146.0,70.5 L138.0,68.7 L130.0,67.2 L122.0,66.0 L114.0,65.1 L106.0,64.6 L98.0,64.4 L90.0,64.5 L82.0,64.9 L74.0,65.7 L66.0,66.8 L58.0,68.2 L50.0,69.9 L42.0,71.9 L34.0,74.3 L26.0,77.0 L18.0,80.0 L10.0,83.3 L2.0,87.0 Z" fill="#d9d2c3" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<path d="M18.0,108.0 Q90.0,36.0 162.0,108.0" fill="none" stroke="#8f8574" stroke-width="1.0" opacity="1.00"/>
+<rect x="2.0" y="87.0" width="14.0" height="21.0" rx="0.0" fill="#d9d2c3" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<rect x="164.0" y="81.0" width="14.0" height="27.0" rx="0.0" fill="#d9d2c3" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<line x1="40.0" y1="65.0" x2="46.0" y2="63.4" stroke="#cfe9f5" stroke-width="3.0"/>
+<line x1="48.0" y1="62.9" x2="54.0" y2="61.5" stroke="#cfe9f5" stroke-width="3.0"/>
+<line x1="56.0" y1="61.1" x2="62.0" y2="59.9" stroke="#cfe9f5" stroke-width="3.0"/>
+<line x1="64.0" y1="59.6" x2="70.0" y2="58.7" stroke="#cfe9f5" stroke-width="3.0"/>
+<line x1="72.0" y1="58.4" x2="78.0" y2="57.8" stroke="#cfe9f5" stroke-width="3.0"/>
+<line x1="80.0" y1="57.6" x2="86.0" y2="57.2" stroke="#cfe9f5" stroke-width="3.0"/>
+<line x1="88.0" y1="57.1" x2="94.0" y2="56.9" stroke="#cfe9f5" stroke-width="3.0"/>
+<line x1="96.0" y1="56.9" x2="102.0" y2="57.0" stroke="#cfe9f5" stroke-width="3.0"/>
+<line x1="104.0" y1="57.0" x2="110.0" y2="57.3" stroke="#cfe9f5" stroke-width="3.0"/>
+<line x1="112.0" y1="57.5" x2="118.0" y2="58.0" stroke="#cfe9f5" stroke-width="3.0"/>
+<line x1="120.0" y1="58.2" x2="126.0" y2="59.0" stroke="#cfe9f5" stroke-width="3.0"/>
+<line x1="128.0" y1="59.3" x2="134.0" y2="60.4" stroke="#cfe9f5" stroke-width="3.0"/>
+<line x1="136.0" y1="60.8" x2="142.0" y2="62.0" stroke="#cfe9f5" stroke-width="3.0"/>
+<line x1="144.0" y1="62.5" x2="150.0" y2="64.0" stroke="#cfe9f5" stroke-width="3.0"/>
+<line x1="152.0" y1="64.6" x2="158.0" y2="66.3" stroke="#cfe9f5" stroke-width="3.0"/>
+<line x1="160.0" y1="67.0" x2="166.0" y2="69.0" stroke="#cfe9f5" stroke-width="3.0"/>
+<line x1="168.0" y1="69.7" x2="174.0" y2="71.9" stroke="#cfe9f5" stroke-width="3.0"/>
+<g transform="rotate(-18.0 60.0 56.8)">
+<polygon points="52.1,54.4 63.2,52.8 63.2,60.7 52.1,59.2" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="67.1" cy="56.8" r="3.6" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+</g>
+<line x1="52.0" y1="52.4" x2="26.0" y2="60.0" stroke="#c0392b" stroke-width="1.2" stroke-dasharray="3 2" marker-end="url(#ar)"/>
+<g transform="rotate(70.0 110.0 82.0)">
+<polygon points="102.1,79.6 113.2,78.0 113.2,86.0 102.1,84.4" fill="#262626" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="117.1" cy="82.0" r="3.6" fill="#262626" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+</g>
+<line x1="112.0" y1="94.0" x2="106.0" y2="88.0" stroke="#5c8fb0" stroke-width="1.2"/>
+<line x1="112.0" y1="94.0" x2="112.0" y2="85.0" stroke="#5c8fb0" stroke-width="1.2"/>
+<line x1="112.0" y1="94.0" x2="118.0" y2="88.0" stroke="#5c8fb0" stroke-width="1.2"/>
+<ellipse cx="112.0" cy="95.0" rx="8.0" ry="2.2" fill="none" stroke="#5c8fb0" stroke-width="1.0" opacity="1.00"/>
+<text x="4.0" y="30.0" font-size="8.5" fill="#c0392b" font-weight="bold" text-anchor="start">정자 지붕까지 약 4초</text>
+<text x="66.0" y="104.0" font-size="8.5" fill="#c0392b" font-weight="bold" text-anchor="start">밀려 물로</text>
+</g>
+<text x="1236.0" y="822.0" font-size="10.5" fill="#2f6f4e" font-weight="bold" text-anchor="start">무엇이</text>
+<text x="1298.0" y="822.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">다리 위 쇠 레일의 뿌리개 수레가 축제 미끄럼판을</text>
+<text x="1298.0" y="836.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">만들려고 다리 위쪽 절반에 물을 뿌려 얼린다.</text>
+<text x="1298.0" y="850.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">뒤따르는 모래 수레가 모래를 뿌리면 다시 밟힌다(한</text>
+<text x="1298.0" y="864.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">번 8초)</text>
+<text x="1236.0" y="881.0" font-size="10.5" fill="#2f6f4e" font-weight="bold" text-anchor="start">폰은</text>
+<text x="1298.0" y="881.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">모래가 깔린 틈에 오르막을 뛰어오른다(박자 ·</text>
+<text x="1298.0" y="895.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">달리기). 빙판에 걸리면 정자 지붕까지 미끄러져</text>
+<text x="1298.0" y="909.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">되밀린다</text>
+<text x="1236.0" y="926.0" font-size="10.5" fill="#2f6f4e" font-weight="bold" text-anchor="start">바닥 예고</text>
+<text x="1298.0" y="926.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">뿌리개 앞으로 물안개 줄이 다리를 타고 먼저 내려온다</text>
+<text x="1236.0" y="943.0" font-size="10.5" fill="#8a3a12" font-weight="bold" text-anchor="start">걸리는 점</text>
+<text x="1298.0" y="943.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">빙판 비탈에서 미끄러져 내려가는 힘은 새</text>
+<text x="1298.0" y="957.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">코드(미끌미끌에 비탈 밀기를 더함). 난간 없는 폭</text>
+<text x="1298.0" y="971.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">4 m라 밀면 물로</text>
+<rect x="30.0" y="1012.0" width="386.0" height="338.0" rx="8.0" fill="#ffffff" stroke="#9a8f80" stroke-width="1.0" opacity="1.00"/>
+<text x="42.0" y="1034.0" font-size="15.0" fill="#3a2a1c" font-weight="bold" text-anchor="start">자  크레인이 나르는 덩어리</text>
+<text x="404.0" y="1034.0" font-size="11.0" fill="#c0392b" font-weight="bold" text-anchor="end">⑤ 아치 돌다리</text>
+<g transform="translate(38.0 1044.0) scale(1.000)">
+<rect x="0.0" y="0.0" width="180.0" height="110.0" rx="4.0" fill="#ffffff" stroke="#d6cdbd" stroke-width="0.8" opacity="1.00"/>
+<text x="4.0" y="11.0" font-size="8.5" fill="#6a5f52" font-weight="normal" text-anchor="start">그림자가 먼저 진다</text>
+<rect x="2.0" y="92.0" width="176.0" height="16.0" rx="0.0" fill="#a9d3e6" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M6.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M20.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M34.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M48.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M62.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M76.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M90.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M104.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M118.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M132.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M146.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M160.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M2.0,80.0 L10.0,76.3 L18.0,73.0 L26.0,70.0 L34.0,67.3 L42.0,64.9 L50.0,62.9 L58.0,61.2 L66.0,59.8 L74.0,58.7 L82.0,57.9 L90.0,57.5 L98.0,57.4 L106.0,57.6 L114.0,58.1 L122.0,59.0 L130.0,60.2 L138.0,61.7 L146.0,63.5 L154.0,65.6 L162.0,68.1 L170.0,70.9 L178.0,74.0 L178.0,81.0 L170.0,77.9 L162.0,75.1 L154.0,72.6 L146.0,70.5 L138.0,68.7 L130.0,67.2 L122.0,66.0 L114.0,65.1 L106.0,64.6 L98.0,64.4 L90.0,64.5 L82.0,64.9 L74.0,65.7 L66.0,66.8 L58.0,68.2 L50.0,69.9 L42.0,71.9 L34.0,74.3 L26.0,77.0 L18.0,80.0 L10.0,83.3 L2.0,87.0 Z" fill="#d9d2c3" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<path d="M18.0,108.0 Q90.0,36.0 162.0,108.0" fill="none" stroke="#8f8574" stroke-width="1.0" opacity="1.00"/>
+<rect x="2.0" y="87.0" width="14.0" height="21.0" rx="0.0" fill="#d9d2c3" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<rect x="164.0" y="81.0" width="14.0" height="27.0" rx="0.0" fill="#d9d2c3" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<line x1="150.0" y1="14.0" x2="100.0" y2="18.0" stroke="#5d5a57" stroke-width="3.0"/>
+<line x1="100.0" y1="18.0" x2="100.0" y2="22.0" stroke="#3a2a1c" stroke-width="1.0"/>
+<rect x="92.0" y="22.0" width="16.0" height="10.0" rx="0.0" fill="#dff0f6" stroke="#7fb0c6" stroke-width="1.0" opacity="1.00"/>
+<line x1="94.0" y1="24.0" x2="105.0" y2="24.0" stroke="#ffffff" stroke-width="1.0"/>
+<ellipse cx="100.0" cy="56.4" rx="11.0" ry="2.5" fill="#4a3a2c" stroke="none" stroke-width="0.0" opacity="0.45"/>
+<polygon points="51.3,61.6 60.7,61.6 58.4,52.9 53.6,52.9" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="56.0" cy="49.7" r="3.8" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+</g>
+<g transform="translate(228.0 1044.0) scale(1.000)">
+<rect x="0.0" y="0.0" width="180.0" height="110.0" rx="4.0" fill="#ffffff" stroke="#d6cdbd" stroke-width="0.8" opacity="1.00"/>
+<text x="4.0" y="11.0" font-size="8.5" fill="#6a5f52" font-weight="normal" text-anchor="start">엎드려 밑으로</text>
+<rect x="2.0" y="92.0" width="176.0" height="16.0" rx="0.0" fill="#a9d3e6" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M6.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M20.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M34.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M48.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M62.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M76.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M90.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M104.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M118.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M132.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M146.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M160.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M2.0,80.0 L10.0,76.3 L18.0,73.0 L26.0,70.0 L34.0,67.3 L42.0,64.9 L50.0,62.9 L58.0,61.2 L66.0,59.8 L74.0,58.7 L82.0,57.9 L90.0,57.5 L98.0,57.4 L106.0,57.6 L114.0,58.1 L122.0,59.0 L130.0,60.2 L138.0,61.7 L146.0,63.5 L154.0,65.6 L162.0,68.1 L170.0,70.9 L178.0,74.0 L178.0,81.0 L170.0,77.9 L162.0,75.1 L154.0,72.6 L146.0,70.5 L138.0,68.7 L130.0,67.2 L122.0,66.0 L114.0,65.1 L106.0,64.6 L98.0,64.4 L90.0,64.5 L82.0,64.9 L74.0,65.7 L66.0,66.8 L58.0,68.2 L50.0,69.9 L42.0,71.9 L34.0,74.3 L26.0,77.0 L18.0,80.0 L10.0,83.3 L2.0,87.0 Z" fill="#d9d2c3" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<path d="M18.0,108.0 Q90.0,36.0 162.0,108.0" fill="none" stroke="#8f8574" stroke-width="1.0" opacity="1.00"/>
+<rect x="2.0" y="87.0" width="14.0" height="21.0" rx="0.0" fill="#d9d2c3" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<rect x="164.0" y="81.0" width="14.0" height="27.0" rx="0.0" fill="#d9d2c3" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<line x1="150.0" y1="14.0" x2="100.0" y2="18.0" stroke="#5d5a57" stroke-width="3.0"/>
+<line x1="100.0" y1="18.0" x2="100.0" y2="22.0" stroke="#3a2a1c" stroke-width="1.0"/>
+<rect x="92.0" y="22.0" width="16.0" height="10.0" rx="0.0" fill="#dff0f6" stroke="#7fb0c6" stroke-width="1.0" opacity="1.00"/>
+<line x1="94.0" y1="24.0" x2="105.0" y2="24.0" stroke="#ffffff" stroke-width="1.0"/>
+<g transform="rotate(-2.0 100.0 53.4)">
+<polygon points="92.1,51.0 103.2,49.5 103.2,57.4 92.1,55.8" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="107.1" cy="53.4" r="3.6" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+</g>
+</g>
+<text x="42.0" y="1172.0" font-size="10.5" fill="#2f6f4e" font-weight="bold" text-anchor="start">무엇이</text>
+<text x="104.0" y="1172.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">집게 크레인이 다 떠 간 물에서 덩어리를 집어 다리</text>
+<text x="104.0" y="1186.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">위로 휘돌려 창고로 옮긴다</text>
+<text x="42.0" y="1203.0" font-size="10.5" fill="#2f6f4e" font-weight="bold" text-anchor="start">폰은</text>
+<text x="104.0" y="1203.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">그림자를 보고 엎드려 밑으로 지나거나 기다린다(다이빙</text>
+<text x="104.0" y="1217.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">· 피하기)</text>
+<text x="42.0" y="1234.0" font-size="10.5" fill="#2f6f4e" font-weight="bold" text-anchor="start">바닥 예고</text>
+<text x="104.0" y="1234.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">덩어리 그림자가 다리 바닥에 먼저 진다</text>
+<text x="42.0" y="1251.0" font-size="10.5" fill="#8a3a12" font-weight="bold" text-anchor="start">걸리는 점</text>
+<text x="104.0" y="1251.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">마차뜰의 목재 크레인(휩쓰는 것)과 같은 갈래</text>
+<rect x="428.0" y="1012.0" width="386.0" height="338.0" rx="8.0" fill="#ffffff" stroke="#9a8f80" stroke-width="1.0" opacity="1.00"/>
+<text x="440.0" y="1034.0" font-size="15.0" fill="#3a2a1c" font-weight="bold" text-anchor="start">차  송풍 풍차의 눈바람</text>
+<text x="802.0" y="1034.0" font-size="11.0" fill="#c0392b" font-weight="bold" text-anchor="end">⑤ 아치 돌다리</text>
+<g transform="translate(436.0 1044.0) scale(1.000)">
+<rect x="0.0" y="0.0" width="180.0" height="110.0" rx="4.0" fill="#ffffff" stroke="#d6cdbd" stroke-width="0.8" opacity="1.00"/>
+<text x="4.0" y="11.0" font-size="8.5" fill="#6a5f52" font-weight="normal" text-anchor="start">눈가루 띠 = 돌풍이 온다</text>
+<rect x="2.0" y="92.0" width="176.0" height="16.0" rx="0.0" fill="#a9d3e6" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M6.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M20.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M34.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M48.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M62.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M76.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M90.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M104.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M118.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M132.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M146.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M160.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M2.0,80.0 L10.0,76.3 L18.0,73.0 L26.0,70.0 L34.0,67.3 L42.0,64.9 L50.0,62.9 L58.0,61.2 L66.0,59.8 L74.0,58.7 L82.0,57.9 L90.0,57.5 L98.0,57.4 L106.0,57.6 L114.0,58.1 L122.0,59.0 L130.0,60.2 L138.0,61.7 L146.0,63.5 L154.0,65.6 L162.0,68.1 L170.0,70.9 L178.0,74.0 L178.0,81.0 L170.0,77.9 L162.0,75.1 L154.0,72.6 L146.0,70.5 L138.0,68.7 L130.0,67.2 L122.0,66.0 L114.0,65.1 L106.0,64.6 L98.0,64.4 L90.0,64.5 L82.0,64.9 L74.0,65.7 L66.0,66.8 L58.0,68.2 L50.0,69.9 L42.0,71.9 L34.0,74.3 L26.0,77.0 L18.0,80.0 L10.0,83.3 L2.0,87.0 Z" fill="#d9d2c3" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<path d="M18.0,108.0 Q90.0,36.0 162.0,108.0" fill="none" stroke="#8f8574" stroke-width="1.0" opacity="1.00"/>
+<rect x="2.0" y="87.0" width="14.0" height="21.0" rx="0.0" fill="#d9d2c3" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<rect x="164.0" y="81.0" width="14.0" height="27.0" rx="0.0" fill="#d9d2c3" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<rect x="84.0" y="35.8" width="6.0" height="22.0" rx="0.0" fill="#c0392b" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<polygon points="91.3,57.4 100.7,57.4 98.4,48.7 93.6,48.7" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="96.0" cy="45.5" r="3.8" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="26.0" cy="26.0" r="11.0" fill="none" stroke="#5d5a57" stroke-width="1.4" opacity="1.00"/>
+<line x1="40.0" y1="28.0" x2="50.0" y2="28.0" stroke="#9fb0ba" stroke-width="1.4" stroke-dasharray="3 2"/>
+<line x1="60.0" y1="28.0" x2="70.0" y2="28.0" stroke="#9fb0ba" stroke-width="1.4" stroke-dasharray="3 2"/>
+<line x1="80.0" y1="28.0" x2="90.0" y2="28.0" stroke="#9fb0ba" stroke-width="1.4" stroke-dasharray="3 2"/>
+<line x1="100.0" y1="28.0" x2="110.0" y2="28.0" stroke="#9fb0ba" stroke-width="1.4" stroke-dasharray="3 2"/>
+<line x1="120.0" y1="28.0" x2="130.0" y2="28.0" stroke="#9fb0ba" stroke-width="1.4" stroke-dasharray="3 2"/>
+<line x1="140.0" y1="28.0" x2="150.0" y2="28.0" stroke="#9fb0ba" stroke-width="1.4" stroke-dasharray="3 2"/>
+</g>
+<g transform="translate(626.0 1044.0) scale(1.000)">
+<rect x="0.0" y="0.0" width="180.0" height="110.0" rx="4.0" fill="#ffffff" stroke="#d6cdbd" stroke-width="0.8" opacity="1.00"/>
+<text x="4.0" y="11.0" font-size="8.5" fill="#6a5f52" font-weight="normal" text-anchor="start">깃발 판 밖이면 밀려 물로</text>
+<rect x="2.0" y="92.0" width="176.0" height="16.0" rx="0.0" fill="#a9d3e6" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M6.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M20.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M34.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M48.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M62.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M76.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M90.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M104.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M118.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M132.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M146.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M160.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M2.0,80.0 L10.0,76.3 L18.0,73.0 L26.0,70.0 L34.0,67.3 L42.0,64.9 L50.0,62.9 L58.0,61.2 L66.0,59.8 L74.0,58.7 L82.0,57.9 L90.0,57.5 L98.0,57.4 L106.0,57.6 L114.0,58.1 L122.0,59.0 L130.0,60.2 L138.0,61.7 L146.0,63.5 L154.0,65.6 L162.0,68.1 L170.0,70.9 L178.0,74.0 L178.0,81.0 L170.0,77.9 L162.0,75.1 L154.0,72.6 L146.0,70.5 L138.0,68.7 L130.0,67.2 L122.0,66.0 L114.0,65.1 L106.0,64.6 L98.0,64.4 L90.0,64.5 L82.0,64.9 L74.0,65.7 L66.0,66.8 L58.0,68.2 L50.0,69.9 L42.0,71.9 L34.0,74.3 L26.0,77.0 L18.0,80.0 L10.0,83.3 L2.0,87.0 Z" fill="#d9d2c3" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<path d="M18.0,108.0 Q90.0,36.0 162.0,108.0" fill="none" stroke="#8f8574" stroke-width="1.0" opacity="1.00"/>
+<rect x="2.0" y="87.0" width="14.0" height="21.0" rx="0.0" fill="#d9d2c3" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<rect x="164.0" y="81.0" width="14.0" height="27.0" rx="0.0" fill="#d9d2c3" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<line x1="20.0" y1="30.0" x2="38.0" y2="30.0" stroke="#9fb0ba" stroke-width="2.0"/>
+<line x1="46.0" y1="30.0" x2="64.0" y2="30.0" stroke="#9fb0ba" stroke-width="2.0"/>
+<line x1="72.0" y1="30.0" x2="90.0" y2="30.0" stroke="#9fb0ba" stroke-width="2.0"/>
+<line x1="98.0" y1="30.0" x2="116.0" y2="30.0" stroke="#9fb0ba" stroke-width="2.0"/>
+<line x1="124.0" y1="30.0" x2="142.0" y2="30.0" stroke="#9fb0ba" stroke-width="2.0"/>
+<line x1="150.0" y1="30.0" x2="168.0" y2="30.0" stroke="#9fb0ba" stroke-width="2.0"/>
+<g transform="rotate(50.0 150.0 84.0)">
+<polygon points="142.1,81.6 153.2,80.0 153.2,88.0 142.1,86.4" fill="#262626" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="157.1" cy="84.0" r="3.6" fill="#262626" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+</g>
+<line x1="156.0" y1="94.0" x2="150.0" y2="88.0" stroke="#5c8fb0" stroke-width="1.2"/>
+<line x1="156.0" y1="94.0" x2="156.0" y2="85.0" stroke="#5c8fb0" stroke-width="1.2"/>
+<line x1="156.0" y1="94.0" x2="162.0" y2="88.0" stroke="#5c8fb0" stroke-width="1.2"/>
+<ellipse cx="156.0" cy="95.0" rx="8.0" ry="2.2" fill="none" stroke="#5c8fb0" stroke-width="1.0" opacity="1.00"/>
+</g>
+<text x="440.0" y="1172.0" font-size="10.5" fill="#2f6f4e" font-weight="bold" text-anchor="start">무엇이</text>
+<text x="502.0" y="1172.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">다리 옆 송풍 풍차가 몇 초마다 다리를 가로질러</text>
+<text x="502.0" y="1186.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">눈바람을 분다</text>
+<text x="440.0" y="1203.0" font-size="10.5" fill="#2f6f4e" font-weight="bold" text-anchor="start">폰은</text>
+<text x="502.0" y="1203.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">축제 깃발 판 뒤에 숨어 돌풍을 넘기고 달린다(숨기</text>
+<text x="502.0" y="1217.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">· 박자)</text>
+<text x="440.0" y="1234.0" font-size="10.5" fill="#2f6f4e" font-weight="bold" text-anchor="start">바닥 예고</text>
+<text x="502.0" y="1234.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">돌풍 전 눈가루 띠가 다리를 가로질러 흐른다</text>
+<text x="440.0" y="1251.0" font-size="10.5" fill="#8a3a12" font-weight="bold" text-anchor="start">걸리는 점</text>
+<text x="502.0" y="1251.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">대계단 · 금고실의 바람과 같은 갈래</text>
+<rect x="826.0" y="1012.0" width="386.0" height="338.0" rx="8.0" fill="#ffffff" stroke="#9a8f80" stroke-width="1.0" opacity="1.00"/>
+<text x="838.0" y="1034.0" font-size="15.0" fill="#3a2a1c" font-weight="bold" text-anchor="start">카  홈을 타고 내려오는 덩어리</text>
+<text x="1200.0" y="1034.0" font-size="11.0" fill="#c0392b" font-weight="bold" text-anchor="end">⑤ 아치 돌다리</text>
+<g transform="translate(834.0 1044.0) scale(1.000)">
+<rect x="0.0" y="0.0" width="180.0" height="110.0" rx="4.0" fill="#ffffff" stroke="#d6cdbd" stroke-width="0.8" opacity="1.00"/>
+<text x="4.0" y="11.0" font-size="8.5" fill="#6a5f52" font-weight="normal" text-anchor="start">덩어리가 홈을 타고 내려온다</text>
+<rect x="2.0" y="92.0" width="176.0" height="16.0" rx="0.0" fill="#a9d3e6" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M6.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M20.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M34.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M48.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M62.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M76.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M90.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M104.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M118.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M132.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M146.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M160.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M2.0,80.0 L10.0,76.3 L18.0,73.0 L26.0,70.0 L34.0,67.3 L42.0,64.9 L50.0,62.9 L58.0,61.2 L66.0,59.8 L74.0,58.7 L82.0,57.9 L90.0,57.5 L98.0,57.4 L106.0,57.6 L114.0,58.1 L122.0,59.0 L130.0,60.2 L138.0,61.7 L146.0,63.5 L154.0,65.6 L162.0,68.1 L170.0,70.9 L178.0,74.0 L178.0,81.0 L170.0,77.9 L162.0,75.1 L154.0,72.6 L146.0,70.5 L138.0,68.7 L130.0,67.2 L122.0,66.0 L114.0,65.1 L106.0,64.6 L98.0,64.4 L90.0,64.5 L82.0,64.9 L74.0,65.7 L66.0,66.8 L58.0,68.2 L50.0,69.9 L42.0,71.9 L34.0,74.3 L26.0,77.0 L18.0,80.0 L10.0,83.3 L2.0,87.0 Z" fill="#d9d2c3" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<path d="M18.0,108.0 Q90.0,36.0 162.0,108.0" fill="none" stroke="#8f8574" stroke-width="1.0" opacity="1.00"/>
+<rect x="2.0" y="87.0" width="14.0" height="21.0" rx="0.0" fill="#d9d2c3" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<rect x="164.0" y="81.0" width="14.0" height="27.0" rx="0.0" fill="#d9d2c3" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<line x1="150.0" y1="12.0" x2="112.0" y2="16.0" stroke="#5d5a57" stroke-width="3.0"/>
+<line x1="112.0" y1="16.0" x2="112.0" y2="22.0" stroke="#3a2a1c" stroke-width="1.0"/>
+<rect x="104.0" y="22.0" width="14.0" height="10.0" rx="0.0" fill="#dff0f6" stroke="#7fb0c6" stroke-width="1.0" opacity="1.00"/>
+<line x1="106.0" y1="24.0" x2="115.0" y2="24.0" stroke="#ffffff" stroke-width="1.0"/>
+<g transform="rotate(18.0 66.0 54.3)">
+<rect x="60.0" y="49.8" width="12.0" height="9.0" rx="0.0" fill="#dff0f6" stroke="#7fb0c6" stroke-width="1.0" opacity="1.00"/>
+<line x1="62.0" y1="51.8" x2="69.0" y2="51.8" stroke="#ffffff" stroke-width="1.0"/>
+</g>
+<polygon points="25.3,68.6 34.7,68.6 32.4,59.9 27.6,59.9" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="30.0" cy="56.8" r="3.8" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<path d="M32.0,49.9 q12,-26 28,-12" fill="none" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00" marker-end="url(#ar)"/>
+<text x="120.0" y="44.0" font-size="8.5" fill="#8a3a12" font-weight="bold" text-anchor="start">크레인 종</text>
+</g>
+<g transform="translate(1024.0 1044.0) scale(1.000)">
+<rect x="0.0" y="0.0" width="180.0" height="110.0" rx="4.0" fill="#ffffff" stroke="#d6cdbd" stroke-width="0.8" opacity="1.00"/>
+<text x="4.0" y="11.0" font-size="8.5" fill="#6a5f52" font-weight="normal" text-anchor="start">맞으면 다리 밖 물로</text>
+<rect x="2.0" y="92.0" width="176.0" height="16.0" rx="0.0" fill="#a9d3e6" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M6.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M20.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M34.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M48.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M62.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M76.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M90.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M104.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M118.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M132.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M146.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M160.0,97.0 q3,-2 6,0 t6,0" fill="none" stroke="#6fa6c2" stroke-width="0.8" opacity="1.00"/>
+<path d="M2.0,80.0 L10.0,76.3 L18.0,73.0 L26.0,70.0 L34.0,67.3 L42.0,64.9 L50.0,62.9 L58.0,61.2 L66.0,59.8 L74.0,58.7 L82.0,57.9 L90.0,57.5 L98.0,57.4 L106.0,57.6 L114.0,58.1 L122.0,59.0 L130.0,60.2 L138.0,61.7 L146.0,63.5 L154.0,65.6 L162.0,68.1 L170.0,70.9 L178.0,74.0 L178.0,81.0 L170.0,77.9 L162.0,75.1 L154.0,72.6 L146.0,70.5 L138.0,68.7 L130.0,67.2 L122.0,66.0 L114.0,65.1 L106.0,64.6 L98.0,64.4 L90.0,64.5 L82.0,64.9 L74.0,65.7 L66.0,66.8 L58.0,68.2 L50.0,69.9 L42.0,71.9 L34.0,74.3 L26.0,77.0 L18.0,80.0 L10.0,83.3 L2.0,87.0 Z" fill="#d9d2c3" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<path d="M18.0,108.0 Q90.0,36.0 162.0,108.0" fill="none" stroke="#8f8574" stroke-width="1.0" opacity="1.00"/>
+<rect x="2.0" y="87.0" width="14.0" height="21.0" rx="0.0" fill="#d9d2c3" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<rect x="164.0" y="81.0" width="14.0" height="27.0" rx="0.0" fill="#d9d2c3" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<g transform="rotate(18.0 62.0 54.9)">
+<rect x="56.0" y="50.4" width="12.0" height="9.0" rx="0.0" fill="#dff0f6" stroke="#7fb0c6" stroke-width="1.0" opacity="1.00"/>
+<line x1="58.0" y1="52.4" x2="65.0" y2="52.4" stroke="#ffffff" stroke-width="1.0"/>
+</g>
+<g transform="rotate(60.0 34.0 92.0)">
+<polygon points="26.1,89.6 37.2,88.0 37.2,96.0 26.1,94.4" fill="#262626" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="41.1" cy="92.0" r="3.6" fill="#262626" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+</g>
+<line x1="30.0" y1="98.0" x2="24.0" y2="92.0" stroke="#5c8fb0" stroke-width="1.2"/>
+<line x1="30.0" y1="98.0" x2="30.0" y2="89.0" stroke="#5c8fb0" stroke-width="1.2"/>
+<line x1="30.0" y1="98.0" x2="36.0" y2="92.0" stroke="#5c8fb0" stroke-width="1.2"/>
+<ellipse cx="30.0" cy="99.0" rx="8.0" ry="2.2" fill="none" stroke="#5c8fb0" stroke-width="1.0" opacity="1.00"/>
+<text x="90.0" y="104.0" font-size="8.5" fill="#c0392b" font-weight="bold" text-anchor="start">물 5초 + 1초</text>
+</g>
+<text x="838.0" y="1172.0" font-size="10.5" fill="#2f6f4e" font-weight="bold" text-anchor="start">무엇이</text>
+<text x="900.0" y="1172.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">크레인이 다리 꼭대기에 덩어리를 내려놓으면 가운데</text>
+<text x="900.0" y="1186.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">얼음 홈을 타고 정자 쪽으로 미끄러져 내려온다</text>
+<text x="838.0" y="1203.0" font-size="10.5" fill="#2f6f4e" font-weight="bold" text-anchor="start">폰은</text>
+<text x="900.0" y="1203.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">거슬러 오르며 뛰어넘거나 홈 옆으로 비킨다(점프 ·</text>
+<text x="900.0" y="1217.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">피하기)</text>
+<text x="838.0" y="1234.0" font-size="10.5" fill="#2f6f4e" font-weight="bold" text-anchor="start">바닥 예고</text>
+<text x="900.0" y="1234.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">크레인 종이 울리고 홈에 녹은 물이 먼저 흘러내린다</text>
+<text x="838.0" y="1251.0" font-size="10.5" fill="#8a3a12" font-weight="bold" text-anchor="start">걸리는 점</text>
+<text x="900.0" y="1251.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">대계단의 굴러오는 석상(그 구간의 얼굴)과 같은</text>
+<text x="900.0" y="1265.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">갈래. 컨셉의 '홈통 거슬러 오르기' 씨앗</text>
+<rect x="1224.0" y="1012.0" width="386.0" height="338.0" rx="8.0" fill="#ffffff" stroke="#9a8f80" stroke-width="1.0" opacity="1.00"/>
+<text x="1236.0" y="1034.0" font-size="15.0" fill="#3a2a1c" font-weight="bold" text-anchor="start">타  사슬 걸이 매달리기</text>
+<text x="1598.0" y="1034.0" font-size="11.0" fill="#c0392b" font-weight="bold" text-anchor="end">⑦ 활강대 탑</text>
+<g transform="translate(1232.0 1044.0) scale(1.000)">
+<rect x="0.0" y="0.0" width="180.0" height="110.0" rx="4.0" fill="#ffffff" stroke="#d6cdbd" stroke-width="0.8" opacity="1.00"/>
+<text x="4.0" y="11.0" font-size="8.5" fill="#6a5f52" font-weight="normal" text-anchor="start">걸이를 잡고 실려 오른다</text>
+<rect x="2.0" y="86.0" width="176.0" height="22.0" rx="0.0" fill="#d9d2c3" stroke="#8f8574" stroke-width="1.0" opacity="1.00"/>
+<rect x="2.0" y="84.0" width="176.0" height="2.5" rx="0.0" fill="#fbfcfd" stroke="#c9d3d8" stroke-width="0.6" opacity="1.00"/>
+<rect x="84.0" y="30.0" width="50.0" height="56.0" rx="0.0" fill="none" stroke="#e07a2e" stroke-width="1.4" opacity="1.00"/>
+<line x1="84.0" y1="41.0" x2="134.0" y2="41.0" stroke="#e07a2e" stroke-width="1.0"/>
+<line x1="84.0" y1="52.0" x2="134.0" y2="52.0" stroke="#e07a2e" stroke-width="1.0"/>
+<line x1="84.0" y1="63.0" x2="134.0" y2="63.0" stroke="#e07a2e" stroke-width="1.0"/>
+<line x1="84.0" y1="74.0" x2="134.0" y2="74.0" stroke="#e07a2e" stroke-width="1.0"/>
+<line x1="96.5" y1="30.0" x2="96.5" y2="86.0" stroke="#e07a2e" stroke-width="1.0"/>
+<line x1="109.0" y1="30.0" x2="109.0" y2="86.0" stroke="#e07a2e" stroke-width="1.0"/>
+<line x1="121.5" y1="30.0" x2="121.5" y2="86.0" stroke="#e07a2e" stroke-width="1.0"/>
+<rect x="78.0" y="24.0" width="70.0" height="6.0" rx="0.0" fill="#b98a5a" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<line x1="144.0" y1="86.0" x2="144.0" y2="20.0" stroke="#8e6bbf" stroke-width="2.0" stroke-dasharray="4 3"/>
+<rect x="138.0" y="50.0" width="12.0" height="6.0" rx="0.0" fill="#8e6bbf" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<line x1="144.0" y1="56.0" x2="144.0" y2="59.2" stroke="#3a2a1c" stroke-width="1.4"/>
+<circle cx="144.0" cy="62.3" r="3.6" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<polygon points="141.6,65.5 146.4,65.5 148.7,74.2 139.3,74.2" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<line x1="162.0" y1="80.0" x2="162.0" y2="40.0" stroke="#3a2a1c" stroke-width="1.0" marker-end="url(#ar)"/>
+</g>
+<g transform="translate(1422.0 1044.0) scale(1.000)">
+<rect x="0.0" y="0.0" width="180.0" height="110.0" rx="4.0" fill="#ffffff" stroke="#d6cdbd" stroke-width="0.8" opacity="1.00"/>
+<text x="4.0" y="11.0" font-size="8.5" fill="#6a5f52" font-weight="normal" text-anchor="start">갑판(8.8 m)에서 내린다</text>
+<rect x="2.0" y="86.0" width="176.0" height="22.0" rx="0.0" fill="#d9d2c3" stroke="#8f8574" stroke-width="1.0" opacity="1.00"/>
+<rect x="2.0" y="84.0" width="176.0" height="2.5" rx="0.0" fill="#fbfcfd" stroke="#c9d3d8" stroke-width="0.6" opacity="1.00"/>
+<rect x="84.0" y="30.0" width="50.0" height="56.0" rx="0.0" fill="none" stroke="#e07a2e" stroke-width="1.4" opacity="1.00"/>
+<line x1="84.0" y1="41.0" x2="134.0" y2="41.0" stroke="#e07a2e" stroke-width="1.0"/>
+<line x1="84.0" y1="52.0" x2="134.0" y2="52.0" stroke="#e07a2e" stroke-width="1.0"/>
+<line x1="84.0" y1="63.0" x2="134.0" y2="63.0" stroke="#e07a2e" stroke-width="1.0"/>
+<line x1="84.0" y1="74.0" x2="134.0" y2="74.0" stroke="#e07a2e" stroke-width="1.0"/>
+<line x1="96.5" y1="30.0" x2="96.5" y2="86.0" stroke="#e07a2e" stroke-width="1.0"/>
+<line x1="109.0" y1="30.0" x2="109.0" y2="86.0" stroke="#e07a2e" stroke-width="1.0"/>
+<line x1="121.5" y1="30.0" x2="121.5" y2="86.0" stroke="#e07a2e" stroke-width="1.0"/>
+<rect x="78.0" y="24.0" width="70.0" height="6.0" rx="0.0" fill="#b98a5a" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<line x1="144.0" y1="86.0" x2="144.0" y2="20.0" stroke="#8e6bbf" stroke-width="2.0" stroke-dasharray="4 3"/>
+<polygon points="115.3,24.0 124.7,24.0 122.4,15.3 117.6,15.3" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="120.0" cy="12.1" r="3.8" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<rect x="138.0" y="18.0" width="12.0" height="6.0" rx="0.0" fill="#8e6bbf" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+</g>
+<text x="1236.0" y="1172.0" font-size="10.5" fill="#2f6f4e" font-weight="bold" text-anchor="start">무엇이</text>
+<text x="1298.0" y="1172.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">썰매 끌어올림 사슬이 탑 옆을 돌며 빈 썰매 걸이를</text>
+<text x="1298.0" y="1186.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">갑판으로 올린다</text>
+<text x="1236.0" y="1203.0" font-size="10.5" fill="#2f6f4e" font-weight="bold" text-anchor="start">폰은</text>
+<text x="1298.0" y="1203.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">걸이를 잡고 매달려 4.4 m를 실려</text>
+<text x="1298.0" y="1217.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">오른다(매달리기)</text>
+<text x="1236.0" y="1234.0" font-size="10.5" fill="#2f6f4e" font-weight="bold" text-anchor="start">바닥 예고</text>
+<text x="1298.0" y="1234.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">걸이가 내려오기 전 사슬이 철컥 하고 멈칫한다</text>
+<text x="1236.0" y="1251.0" font-size="10.5" fill="#8a3a12" font-weight="bold" text-anchor="start">걸리는 점</text>
+<text x="1298.0" y="1251.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">③ 회전 틀과 '잡고 실려 가기'가 겹친다</text>
+<rect x="30.0" y="1362.0" width="386.0" height="338.0" rx="8.0" fill="#fffaf0" stroke="#c9a23f" stroke-width="2.0" opacity="1.00"/>
+<text x="42.0" y="1384.0" font-size="15.0" fill="#3a2a1c" font-weight="bold" text-anchor="start">파  격자와 지나가는 썰매  (권함)</text>
+<text x="404.0" y="1384.0" font-size="11.0" fill="#c0392b" font-weight="bold" text-anchor="end">⑦ 활강대 탑</text>
+<g transform="translate(38.0 1394.0) scale(1.000)">
+<rect x="0.0" y="0.0" width="180.0" height="110.0" rx="4.0" fill="#ffffff" stroke="#d6cdbd" stroke-width="0.8" opacity="1.00"/>
+<text x="4.0" y="11.0" font-size="8.5" fill="#6a5f52" font-weight="normal" text-anchor="start">썰매가 지나간 틈에 격자를</text>
+<rect x="2.0" y="86.0" width="176.0" height="22.0" rx="0.0" fill="#d9d2c3" stroke="#8f8574" stroke-width="1.0" opacity="1.00"/>
+<rect x="2.0" y="84.0" width="176.0" height="2.5" rx="0.0" fill="#fbfcfd" stroke="#c9d3d8" stroke-width="0.6" opacity="1.00"/>
+<rect x="84.0" y="30.0" width="50.0" height="56.0" rx="0.0" fill="none" stroke="#e07a2e" stroke-width="1.4" opacity="1.00"/>
+<line x1="84.0" y1="41.0" x2="134.0" y2="41.0" stroke="#e07a2e" stroke-width="1.0"/>
+<line x1="84.0" y1="52.0" x2="134.0" y2="52.0" stroke="#e07a2e" stroke-width="1.0"/>
+<line x1="84.0" y1="63.0" x2="134.0" y2="63.0" stroke="#e07a2e" stroke-width="1.0"/>
+<line x1="84.0" y1="74.0" x2="134.0" y2="74.0" stroke="#e07a2e" stroke-width="1.0"/>
+<line x1="96.5" y1="30.0" x2="96.5" y2="86.0" stroke="#e07a2e" stroke-width="1.0"/>
+<line x1="109.0" y1="30.0" x2="109.0" y2="86.0" stroke="#e07a2e" stroke-width="1.0"/>
+<line x1="121.5" y1="30.0" x2="121.5" y2="86.0" stroke="#e07a2e" stroke-width="1.0"/>
+<rect x="78.0" y="24.0" width="70.0" height="6.0" rx="0.0" fill="#b98a5a" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<line x1="103.0" y1="86.0" x2="103.0" y2="20.0" stroke="#8e6bbf" stroke-width="2.0" stroke-dasharray="4 3"/>
+<rect x="92.0" y="30.0" width="22.0" height="56.0" rx="0.0" fill="#8e6bbf" stroke="none" stroke-width="0.0" opacity="0.15"/>
+<line x1="122.0" y1="46.0" x2="122.0" y2="49.2" stroke="#3a2a1c" stroke-width="1.4"/>
+<circle cx="122.0" cy="52.3" r="3.6" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<polygon points="119.6,55.5 124.4,55.5 126.7,64.2 117.3,64.2" fill="#ffffff" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<rect x="92.0" y="14.0" width="22.0" height="7.0" rx="0.0" fill="#8e6bbf" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<line x1="103.0" y1="40.0" x2="103.0" y2="26.0" stroke="#8e6bbf" stroke-width="1.0" marker-end="url(#ar)"/>
+<text x="4.0" y="60.0" font-size="8.5" fill="#6a5f52" font-weight="bold" text-anchor="start">6초마다 한 대</text>
+</g>
+<g transform="translate(228.0 1394.0) scale(1.000)">
+<rect x="0.0" y="0.0" width="180.0" height="110.0" rx="4.0" fill="#ffffff" stroke="#d6cdbd" stroke-width="0.8" opacity="1.00"/>
+<text x="4.0" y="11.0" font-size="8.5" fill="#6a5f52" font-weight="normal" text-anchor="start">쓸리면 둑으로</text>
+<rect x="2.0" y="86.0" width="176.0" height="22.0" rx="0.0" fill="#d9d2c3" stroke="#8f8574" stroke-width="1.0" opacity="1.00"/>
+<rect x="2.0" y="84.0" width="176.0" height="2.5" rx="0.0" fill="#fbfcfd" stroke="#c9d3d8" stroke-width="0.6" opacity="1.00"/>
+<rect x="84.0" y="30.0" width="50.0" height="56.0" rx="0.0" fill="none" stroke="#e07a2e" stroke-width="1.4" opacity="1.00"/>
+<line x1="84.0" y1="41.0" x2="134.0" y2="41.0" stroke="#e07a2e" stroke-width="1.0"/>
+<line x1="84.0" y1="52.0" x2="134.0" y2="52.0" stroke="#e07a2e" stroke-width="1.0"/>
+<line x1="84.0" y1="63.0" x2="134.0" y2="63.0" stroke="#e07a2e" stroke-width="1.0"/>
+<line x1="84.0" y1="74.0" x2="134.0" y2="74.0" stroke="#e07a2e" stroke-width="1.0"/>
+<line x1="96.5" y1="30.0" x2="96.5" y2="86.0" stroke="#e07a2e" stroke-width="1.0"/>
+<line x1="109.0" y1="30.0" x2="109.0" y2="86.0" stroke="#e07a2e" stroke-width="1.0"/>
+<line x1="121.5" y1="30.0" x2="121.5" y2="86.0" stroke="#e07a2e" stroke-width="1.0"/>
+<rect x="78.0" y="24.0" width="70.0" height="6.0" rx="0.0" fill="#b98a5a" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<line x1="103.0" y1="86.0" x2="103.0" y2="20.0" stroke="#8e6bbf" stroke-width="2.0" stroke-dasharray="4 3"/>
+<rect x="96.0" y="50.0" width="22.0" height="7.0" rx="0.0" fill="#8e6bbf" stroke="#3a2a1c" stroke-width="0.8" opacity="1.00"/>
+<polygon points="56.9,84.0 68.0,79.3 69.5,83.2 58.5,86.4" fill="#262626" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<circle cx="71.9" cy="80.0" r="3.6" fill="#262626" stroke="#3a2a1c" stroke-width="1.0" opacity="1.00"/>
+<path d="M98.0,54.0 q-14,10 -26,30" fill="none" stroke="#c0392b" stroke-width="1.0" opacity="1.00" stroke-dasharray="3 2" marker-end="url(#ar)"/>
+<text x="4.0" y="104.0" font-size="8.5" fill="#c0392b" font-weight="bold" text-anchor="start">약 5초</text>
+</g>
+<text x="42.0" y="1522.0" font-size="10.5" fill="#2f6f4e" font-weight="bold" text-anchor="start">무엇이</text>
+<text x="104.0" y="1522.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">같은 사슬이 탑 격자 바로 옆으로 빈 썰매를 6초마다</text>
+<text x="104.0" y="1536.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">끌어올린다</text>
+<text x="42.0" y="1553.0" font-size="10.5" fill="#2f6f4e" font-weight="bold" text-anchor="start">폰은</text>
+<text x="104.0" y="1553.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">썰매가 지나간 틈에 격자(4.4 m, 약 4초)를</text>
+<text x="104.0" y="1567.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">오른다(벽타기 · 박자). 쓸리면 둑으로 떨어진다</text>
+<text x="42.0" y="1584.0" font-size="10.5" fill="#2f6f4e" font-weight="bold" text-anchor="start">바닥 예고</text>
+<text x="104.0" y="1584.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">썰매가 올 줄의 격자에 사슬 그림자가 먼저 내려온다</text>
+<text x="42.0" y="1601.0" font-size="10.5" fill="#8a3a12" font-weight="bold" text-anchor="start">걸리는 점</text>
+<text x="104.0" y="1601.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">④ 처마와 같은 '박자 맞춰 오르기'(사이에 세</text>
+<text x="104.0" y="1615.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">비트). 따라붙는 구간 바로 뒤라 무리가 조금 다시</text>
+<text x="104.0" y="1629.0" font-size="10.5" fill="#3a2a1c" font-weight="normal" text-anchor="start">벌어진다</text>
+<rect x="428.0" y="1362.0" width="1182.0" height="338.0" rx="8.0" fill="#ffffff" stroke="#9a8f80" stroke-width="1.0" opacity="1.00"/>
+<text x="444.0" y="1390.0" font-size="15.0" fill="#3a2a1c" font-weight="bold" text-anchor="start">권하는 짝으로 달려 보면 (손계산 · 장치 몫은 짐작 · 얼음 띠를 30 m 늘린 경우)</text>
+<rect x="1291.5" y="1412.0" width="169.5" height="54.0" rx="0.0" fill="#e6f1df" stroke="none" stroke-width="0.0" opacity="1.00"/>
+<text x="1376.2" y="1409.0" font-size="10.0" fill="#2f8a4e" font-weight="bold" text-anchor="middle">목표 150 ~ 180초</text>
+<rect x="444.0" y="1424.0" width="41.4" height="30.0" rx="0.0" fill="#f4ecd8" stroke="#3a2a1c" stroke-width="0.6" opacity="1.00"/>
+<text x="464.7" y="1443.0" font-size="9.5" fill="#3a2a1c" font-weight="bold" text-anchor="middle">입구</text>
+<text x="464.7" y="1467.0" font-size="9.0" fill="#6a5f52" font-weight="normal" text-anchor="middle">7초</text>
+<rect x="485.4" y="1424.0" width="24.4" height="30.0" rx="0.0" fill="#ebe0c6" stroke="#3a2a1c" stroke-width="0.6" opacity="1.00"/>
+<rect x="509.9" y="1424.0" width="20.6" height="30.0" rx="0.0" fill="#8e6bbf" stroke="#3a2a1c" stroke-width="0.6" opacity="0.55"/>
+<rect x="530.5" y="1424.0" width="14.1" height="30.0" rx="0.0" fill="#e07a2e" stroke="#3a2a1c" stroke-width="0.6" opacity="0.75"/>
+<rect x="544.6" y="1424.0" width="3.4" height="30.0" rx="0.0" fill="#c0392b" stroke="#3a2a1c" stroke-width="0.6" opacity="0.35"/>
+<text x="516.7" y="1443.0" font-size="9.5" fill="#3a2a1c" font-weight="bold" text-anchor="middle">①</text>
+<text x="516.7" y="1467.0" font-size="9.0" fill="#6a5f52" font-weight="normal" text-anchor="middle">11초</text>
+<rect x="548.0" y="1424.0" width="81.0" height="30.0" rx="0.0" fill="#f4ecd8" stroke="#3a2a1c" stroke-width="0.6" opacity="1.00"/>
+<rect x="629.0" y="1424.0" width="33.9" height="30.0" rx="0.0" fill="#e07a2e" stroke="#3a2a1c" stroke-width="0.6" opacity="0.75"/>
+<rect x="662.9" y="1424.0" width="13.6" height="30.0" rx="0.0" fill="#c0392b" stroke="#3a2a1c" stroke-width="0.6" opacity="0.35"/>
+<text x="612.2" y="1443.0" font-size="9.5" fill="#3a2a1c" font-weight="bold" text-anchor="middle">② 톱</text>
+<text x="612.2" y="1467.0" font-size="9.0" fill="#6a5f52" font-weight="normal" text-anchor="middle">23초</text>
+<rect x="676.5" y="1424.0" width="104.5" height="30.0" rx="0.0" fill="#ebe0c6" stroke="#3a2a1c" stroke-width="0.6" opacity="1.00"/>
+<rect x="780.9" y="1424.0" width="33.9" height="30.0" rx="0.0" fill="#e07a2e" stroke="#3a2a1c" stroke-width="0.6" opacity="0.75"/>
+<rect x="814.8" y="1424.0" width="13.6" height="30.0" rx="0.0" fill="#c0392b" stroke="#3a2a1c" stroke-width="0.6" opacity="0.35"/>
+<text x="752.4" y="1443.0" font-size="9.5" fill="#3a2a1c" font-weight="bold" text-anchor="middle">③ 회전 틀</text>
+<text x="752.4" y="1467.0" font-size="9.0" fill="#6a5f52" font-weight="normal" text-anchor="middle">27초</text>
+<rect x="828.4" y="1424.0" width="63.9" height="30.0" rx="0.0" fill="#f4ecd8" stroke="#3a2a1c" stroke-width="0.6" opacity="1.00"/>
+<rect x="892.3" y="1424.0" width="16.7" height="30.0" rx="0.0" fill="#8e6bbf" stroke="#3a2a1c" stroke-width="0.6" opacity="0.55"/>
+<rect x="909.0" y="1424.0" width="62.2" height="30.0" rx="0.0" fill="#e07a2e" stroke="#3a2a1c" stroke-width="0.6" opacity="0.75"/>
+<rect x="971.1" y="1424.0" width="28.5" height="30.0" rx="0.0" fill="#c0392b" stroke="#3a2a1c" stroke-width="0.6" opacity="0.35"/>
+<text x="914.0" y="1443.0" font-size="9.5" fill="#3a2a1c" font-weight="bold" text-anchor="middle">④ 조각 · 처마 · 다리</text>
+<text x="914.0" y="1467.0" font-size="9.0" fill="#6a5f52" font-weight="normal" text-anchor="middle">30초</text>
+<rect x="999.7" y="1424.0" width="91.5" height="30.0" rx="0.0" fill="#ebe0c6" stroke="#3a2a1c" stroke-width="0.6" opacity="1.00"/>
+<text x="1045.4" y="1443.0" font-size="9.5" fill="#3a2a1c" font-weight="bold" text-anchor="middle">⑤ 둑</text>
+<text x="1045.4" y="1467.0" font-size="9.0" fill="#6a5f52" font-weight="normal" text-anchor="middle">16초</text>
+<rect x="1091.1" y="1424.0" width="83.0" height="30.0" rx="0.0" fill="#f4ecd8" stroke="#3a2a1c" stroke-width="0.6" opacity="1.00"/>
+<rect x="1174.2" y="1424.0" width="17.0" height="30.0" rx="0.0" fill="#e07a2e" stroke="#3a2a1c" stroke-width="0.6" opacity="0.75"/>
+<text x="1141.1" y="1443.0" font-size="9.5" fill="#3a2a1c" font-weight="bold" text-anchor="middle">⑥ 구멍</text>
+<text x="1141.1" y="1467.0" font-size="9.0" fill="#6a5f52" font-weight="normal" text-anchor="middle">18초</text>
+<rect x="1191.1" y="1424.0" width="55.2" height="30.0" rx="0.0" fill="#ebe0c6" stroke="#3a2a1c" stroke-width="0.6" opacity="1.00"/>
+<rect x="1246.3" y="1424.0" width="23.3" height="30.0" rx="0.0" fill="#8e6bbf" stroke="#3a2a1c" stroke-width="0.6" opacity="0.55"/>
+<rect x="1269.6" y="1424.0" width="17.0" height="30.0" rx="0.0" fill="#e07a2e" stroke="#3a2a1c" stroke-width="0.6" opacity="0.75"/>
+<rect x="1286.5" y="1424.0" width="5.7" height="30.0" rx="0.0" fill="#c0392b" stroke="#3a2a1c" stroke-width="0.6" opacity="0.35"/>
+<text x="1241.6" y="1443.0" font-size="9.5" fill="#3a2a1c" font-weight="bold" text-anchor="middle">⑦ 탑</text>
+<text x="1241.6" y="1467.0" font-size="9.0" fill="#6a5f52" font-weight="normal" text-anchor="middle">18초</text>
+<line x1="1292.2" y1="1418.0" x2="1292.2" y2="1488.0" stroke="#3a2a1c" stroke-width="1.6" stroke-dasharray="2 2"/>
+<text x="1288.2" y="1500.0" font-size="11.0" fill="#3a2a1c" font-weight="bold" text-anchor="end">보통 한 명 150초</text>
+<line x1="1394.0" y1="1418.0" x2="1394.0" y2="1488.0" stroke="#2f6f4e" stroke-width="1.6" stroke-dasharray="2 2"/>
+<text x="1398.0" y="1500.0" font-size="11.0" fill="#2f6f4e" font-weight="bold" text-anchor="start">열두 명 ×1.12 → 168초</text>
+<text x="444.0" y="1524.0" font-size="10.5" fill="#6a5f52" font-weight="normal" text-anchor="start">칸: 달리기(베이지) · 실려 가기와 손으로 오르기(보라) · 장치 몫(주황) · 실패할 확률 × 그 값(분홍). 구조 그대로면 138초라 목표에 조금 모자라 얼음 띠(② 톱 마당 · ③ 스케이트 마당)를 15 m씩 늘린다(골라 주실 것 2). 선두 혼자 ⑥에서 평균</text>
+<text x="444.0" y="1539.5" font-size="10.5" fill="#6a5f52" font-weight="normal" text-anchor="start">더 잃는 20초는 넣지 않았다.</text>
+<text x="444.0" y="1576.0" font-size="13.0" fill="#3a2a1c" font-weight="bold" text-anchor="start">흐름 모델 (300판씩 · 0 ~ 3초 안에 같이 출발 · 장치 몫과 실패는 사람마다 ×0.6 ~ 1.4)</text>
+<text x="444.0" y="1598.0" font-size="11.0" fill="#3a2a1c" font-weight="normal" text-anchor="start">열두 명: ⑥에 1등으로 닿은 사람이 1등으로 나가는 판 51 % (정답을 숨기지 않으면 89 %). 1등과 3등의 차 ⑥ 7.6초 → 나갈 때 8.0초 (숨기지 않으면 9.2초).</text>
+<text x="444.0" y="1618.0" font-size="11.0" fill="#3a2a1c" font-weight="normal" text-anchor="start">여섯 명: 같은 판 47 % (86 %). 1등과 3등의 차 11.0초 → 8.9초 (11.7초). 꼴찌까지의 폭은 28초 → 25초 — 뒤처진 사람은 쉬운 길의 몫.</text>
+<text x="444.0" y="1638.0" font-size="11.0" fill="#3a2a1c" font-weight="normal" text-anchor="start">① 썰매: 기다림 평균 2.5초(가장 길 때 4.3초), 열두 명 중 29 %가 자리를 못 얻어 배로 내려간다. 가운데 사람 140초(얼음 띠를 늘리기 전).</text>
+<text x="30.0" y="1724.0" font-size="11.0" fill="#6a5f52" font-weight="normal" text-anchor="start">자료: ArtSource/PawnRush/RoyalIcePond/royal_ice_pond_ideas.py (길 · 높이는 royal_ice_pond_options.json의 안 B). 장치의 박자 · 크기는 설계서에서 정한다.</text></svg>

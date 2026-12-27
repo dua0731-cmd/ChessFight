@@ -64,11 +64,21 @@ namespace ChessFight.BotPlay
             public float FirstOn = -1f;
             public Vector3 Spread;
             public readonly Unstick Unstick = new Unstick();   // R1156 (PawnRushBotRunner.Unstick.cs)
+            public readonly ChessFight.Network.BotFallNet FallNet = new ChessFight.Network.BotFallNet();   // R1199 (.FallNet.cs)
+            public int FallNetAt = int.MinValue, Moved;   // the checkpoint its count is of; how often it was moved on
+            public Vector3 FallNetSeen;                   // where it was a frame ago, for a device's own way back
+            public float FallNetSeenAt = -1f;
+            public int FallNetRespawns;
+            public bool Loops;                            // round and round a device's own way back: the host is to put it back
+            public float BackAt = -1f;   // since when it wants to go back the way it came, and the way it ran then (.Hand.cs)
+            public Vector3 BackFrom;
             public KnightRun Knight;   // 왕궁 세탁장's knight road after the team's game (PawnRushBotRunner.Knight.cs)
             public VaultCoinRun Coins;   // 왕실 금고실's coin field of stacks, pistons, gems and guards (PawnRushBotRunner.VaultCoins.cs)
             public VaultBridgeRun Bridge;   // 왕실 금고실's bridge of turning coins and dial hammers (PawnRushBotRunner.VaultBridge.cs)
             public VaultClimbRun Climb;   // 왕실 금고실's climb face (PawnRushBotRunner.VaultClimb.cs)
             public VaultScaleRun Scale;   // 왕실 금고실's great scales (PawnRushBotRunner.VaultScales.cs)
+            public RoomTurn Room;                 // a team's room, the throne, the eagle (PawnRushBotRunner.Brawl.cs)
+            public bool Brawls;                   // it is among the others there: its skills are for them, busy or not (.Skills.cs)
             public MissionStation DepartedFrom;   // -botDepart: the station it last left (PawnRushBotRunner.Depart.cs)
             public bool PartialRoute;             // -botWayPartial: at or over its section's way's break, by the route's rules
             // The last place the bot stood on the course (every PlaceEvery s while not ragdolled): a fall into a kill
@@ -459,6 +469,9 @@ namespace ChessFight.BotPlay
             if (config.Realtime) MatchNameplate.Attach(pawn);
             var driver = pawn.GetComponent<RagdollDriver>();
             if (driver == null) driver = pawn.gameObject.AddComponent<RagdollDriver>();
+            // (R1098, as SteamPawnRushLink.Spawn: the 8 m drop rule - without it the bench's bots fell from the clock tower's drums on
+            // to the causeways under them and walked all the way back up, 12-25)
+            if (pawn.GetComponentInChildren<FallDistanceRespawn>() == null) pawn.gameObject.AddComponent<FallDistanceRespawn>();
             driver.Teleport(at, rotation);
             var bot = new Bot
             {
@@ -688,13 +701,14 @@ namespace ChessFight.BotPlay
                 if (b.Smart != null && world.Eyes != null) b.Smart.EyesRoute(b.EyesRoute, b.EyesAlong, b.EyesSection, b.EyesRoute == b.EyesOwn);
                 var input = b.IsSeat ? SeatInput(b, target, clock, dt)
                           : b.Smart != null ? b.Smart.Step(b.Pawn, target, wait, clock, dt) : b.Brain.Step(b.Pawn, target, wait, clock, dt);
-                if (!b.IsSeat && !StablesStep(b, clock, ref input) && !RampartTowerStep(b, clock, ref input) && !RampartCraneStep(b, clock, ref input)) RouteClimbStep(b, clock, ref input);   // (route-walked: .Stables.cs, .Rampart.cs, .RouteClimb.cs)
-                if (!b.IsSeat) KnightStep(b, clock, ref input);   // (the laundry's knight road after the team's game)
-                if (!b.IsSeat) VaultCoinsStep(b, clock, ref input);   // (the vault's coin field: timed hops, the guards' shots dodged)
-                if (!b.IsSeat) VaultBridgeStep(b, clock, ref input);   // (the vault's bridge: the hammers' clear windows, calm coins)
-                if (!b.IsSeat) VaultClimbStep(b, clock, ref input);   // (the vault's climb face: Grab, on the file's green)
-                if (!b.IsSeat) VaultScalesStep(b, clock, ref input);   // (the vault's great scales: a jump and a dive a hop)
-                if (!b.IsSeat && !PadStep(b, clock, ref input)) MiniGameStep(b, clock, ref input);   // (a promotion pad first, -botPads: .Pads.cs; then the team's mini-game)
+                bool free = !b.IsSeat && (b.Smart == null || !b.Pawn.BeingHeld);   // (one that is held struggles, and nothing else has its body: .Host.cs)
+                if (free && !StablesStep(b, clock, ref input) && !RampartTowerStep(b, clock, ref input) && !RampartCraneStep(b, clock, ref input)) RouteClimbStep(b, clock, ref input);   // (route-walked: .Stables.cs, .Rampart.cs, .RouteClimb.cs)
+                if (free) KnightStep(b, clock, ref input);   // (the laundry's knight road after the team's game)
+                if (free) VaultCoinsStep(b, clock, ref input);   // (the vault's coin field: timed hops, the guards' shots dodged)
+                if (free) VaultBridgeStep(b, clock, ref input);   // (the vault's bridge: the hammers' clear windows, calm coins)
+                if (free) VaultClimbStep(b, clock, ref input);   // (the vault's climb face: Grab, on the file's green)
+                if (free) VaultScalesStep(b, clock, ref input);   // (the vault's great scales: a jump and a dive a hop)
+                if (free) RoomSteps(b, clock, ref input);   // (the throne, a promotion pad, the team's mini-game and the others in its room: .Brawl.cs)
                 if (RlBody != null && !b.IsSeat) input = RlBody.Body(b.Index, b.Pawn, input, clock, dt);
                 if (!b.IsSeat) MindStep(b, clock, dt, ref input);   // (bots as people, -botMind: .Mind.cs)
                 if (!b.IsSeat) HumanTouch(b, clock, dt, ref input);   // (the look of a person: .Human.cs)
@@ -1216,6 +1230,7 @@ namespace ChessFight.BotPlay
             if (cause != null && b.RespawnTime < 0f) NoteFall(b, cause);
             if (cause == null && (b.RespawnTime < 0f || Time.time < b.RespawnTime)) return;
             b.RespawnTime = -1f;
+            BenchMovesOn(b);   // (R1199: as the link asks, .HostBench.cs)
             b.Driver.Teleport(b.RespawnAt, b.RespawnRotation);
             // R1034, as SteamPawnRushLink.CheckRespawn: every hindrance gone and 2 s clear of the skills.
             b.Pawn.RespawnGuard();
@@ -1277,6 +1292,8 @@ namespace ChessFight.BotPlay
             float step = b.NetAt >= 0f ? Mathf.Clamp(now - b.NetAt, 0f, .5f) : 0f;
             b.NetAt = now;
             double progress = b.Section * 100000.0 + (b.InCorridor ? 99999.0 : Math.Min(b.Along, 99998f));
+            b.FallNet.At(progress, now);   // (R1199: its own clock - no wait stops it)
+            DeviceReturns(b, now);
             if (progress > b.Best + 1.0)
             {
                 b.Best = progress;

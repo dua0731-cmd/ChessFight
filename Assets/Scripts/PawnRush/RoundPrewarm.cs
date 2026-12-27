@@ -53,6 +53,8 @@ namespace ChessFight.PawnRush
         Pose before;
         float fovBefore;
         readonly HashSet<long> drawnPairs = new HashSet<long>();
+        CourseEagleBird eagle;                    // R1199: a course eagle before the camera for the tour's first spots
+        readonly List<AudioClip> eagleSounds = new List<AudioClip>();   // held with this component: nothing unloads them
         readonly Dictionary<string, float> longest = new Dictionary<string, float>();
         readonly List<string> order = new List<string>();
         int switchedOff, soundsRead, soundsLeft;
@@ -91,6 +93,9 @@ namespace ChessFight.PawnRush
             // The sections' Start first: their lights hang their rigs a frame or two in (RoyalLibraryLighting).
             yield return null;
             yield return null;
+            // Their map lights too (GfxSections looks for new sections only every two seconds): a hall passed before its lights are
+            // up is not drawn as it will look, and keeps no picture of itself for its marble and gold (GfxMapRig).
+            GfxSections.Find();
             var cam = Camera.main;
             var views = Views();
             if (cam == null || views.Count == 0)
@@ -103,6 +108,7 @@ namespace ChessFight.PawnRush
             // R734: the sections' lights ease over about two seconds in play; on the tour each spot is one frame, so they
             // jump to the spot's light (each place drawn whole) and, back at the start, to the light there.
             ZoneLight.Instant = true;
+            ShowEagle();
             drawnPairs.Clear();
             longest.Clear();
             order.Clear();
@@ -117,6 +123,11 @@ namespace ChessFight.PawnRush
                 cam.transform.SetPositionAndRotation(view.Position, view.Rotation);
                 cam.fieldOfView = WideFov;
                 if (view.First) DrawSwitchedOff(view.Section, cam);
+                if (eagle != null)
+                {
+                    eagle.transform.SetPositionAndRotation(view.Position + view.Rotation * new Vector3(0f, -.5f, 7f), view.Rotation);
+                    if (shown >= EagleViews) DropEagle();
+                }
                 LoadWarmup.Hold(this, .95f * (i + 1) / views.Count);
                 last = view.Section.DisplayName;
                 if (!longest.ContainsKey(last))
@@ -241,6 +252,35 @@ namespace ChessFight.PawnRush
             }
         }
 
+        // R1199: the course eagle's model, materials and sounds are first wanted in the middle of the match, when the first
+        // pawn left behind is fetched - "[끊김] ... 첫 낙오자 구제" on every PC of 12-26. One of it stands before the camera
+        // for the tour's first spots, nothing to run into; its sounds are read with the round's (SoundsToRead).
+        const int EagleViews = 4;
+
+        void ShowEagle()
+        {
+            if (!CourseEagles.On || eagle != null) return;
+            try
+            {
+                eagle = CourseEagleBird.Make(transform, "Course eagle (warm-up)");
+                foreach (var c in eagle.GetComponentsInChildren<Collider>(true)) c.enabled = false;
+                eagle.Show(true);
+                eagleSounds.Clear();
+                foreach (var name in new[] { "EagleWing", "EagleCry", "EagleCrash" })
+                {
+                    var clip = Resources.Load<AudioClip>("TutorialSfx/" + name);
+                    if (clip != null) eagleSounds.Add(clip);
+                }
+            }
+            catch (System.Exception e) { Debug.LogException(e); }
+        }
+
+        void DropEagle()
+        {
+            if (eagle != null) Destroy(eagle.gameObject);
+            eagle = null;
+        }
+
         // The round's camera for the tour: its follow camera stopped, its place and view noted, the section sounds held
         // to where it is.
         void Take(Camera cam)
@@ -258,6 +298,7 @@ namespace ChessFight.PawnRush
         void GiveBack()
         {
             ZoneLight.Instant = false;
+            DropEagle();
             if (taken != null)
             {
                 taken.transform.SetPositionAndRotation(before.position, before.rotation);

@@ -241,7 +241,9 @@ namespace ChessFight.PawnRush
             if (station.PalaceStyle)
             {
                 MiniGamePalaceArt.Dress(station, PawnRushMissions.CheckBlock);
-                MiniGameSectionBuilder.RefreshText(station.GetComponentInParent<MiniGameSection>(true));
+                var section = station.GetComponentInParent<MiniGameSection>(true);
+                if (station.Game == this) SectionCourtDock.Again(section);   // R1178
+                MiniGameSectionBuilder.RefreshText(section);
             }
         }
 

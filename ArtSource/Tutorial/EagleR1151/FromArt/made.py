@@ -1,6 +1,6 @@
 """The new wing put together: the parts of real.py closed to the art's wing, on one picture sheet, with the soft shade a part gets from the one over it."""
 import sys, os, time
-sys.path[:0] = ['/tmp/w3', '/home/user/ChessFight/ArtSource/Tutorial/EagleR1151/Carved']
+import where
 import work, numpy as np, quick as K, real as R, boards as B, wing as W, gen3, page as PG, tone as TN
 from PIL import Image
 from scipy import ndimage as nd

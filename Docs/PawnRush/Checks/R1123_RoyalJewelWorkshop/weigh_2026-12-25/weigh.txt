@@ -1,0 +1,32 @@
+R1123 jewel workshop effects in Play, 2026-12-25 19:01
+PASS  effects made: RoyalJewelWorkshopFx runs
+PASS  the crane's beams: 5 of 5 (2 runways, 3 bridges)
+PASS  no stone piles left: 0 drawn
+
+== The sieves give under the game's pawn
+PASS  nobody on it: the clock's swing alone: 0 m off the clock
+PASS  stood on the middle: sinks, tips to that side, carries it: sunk 4.405 cm, along 0.042 and across -0.004 degrees; the pawn 0.015 m from where it was put after 3.2 s
+PASS  stood on its west side: sinks, tips to that side, carries it: sunk 4.415 cm, along 2.362 and across -0.024 degrees; the pawn 0.045 m from where it was put after 3.2 s
+PASS  stood on its east side: sinks, tips to that side, carries it: sunk 4.425 cm, along -2.362 and across -0.05 degrees; the pawn 0.043 m from where it was put after 3.2 s
+PASS  stood on its south side: sinks, tips to that side, carries it: sunk 4.467 cm, along -0.156 and across -2.259 degrees; the pawn 0.047 m from where it was put after 3.2 s
+PASS  stood on its north side: sinks, tips to that side, carries it: sunk 4.492 cm, along 0.124 and across 2.263 degrees; the pawn 0.044 m from where it was put after 3.2 s
+PASS  landed on from 1 m: knocked down, bobs, calms: 10.978 cm down at most, back up to 0.759, then 4.837; 4.676 degrees at most, 7 turns
+PASS  a run's start shoves it back, its stop drags it along: running to 2.865 m/s: -11.045 cm back; stopping: 24.136 cm forward
+PASS  drawn from a host's word it gives alike and does not shiver: sunk 4.454 cm, 0.002 mm of shiver a frame
+
+== The saw cart pushes what it touches
+      the pawn is 1.014 m tall; the stone hangs 0.7 m over the floor
+PASS  a pawn between the posts, as tall as it stands (the stone hangs lower) is pushed: 1 pushes, moved 3.649 m west
+PASS  a pawn in a post's way is pushed: 1 pushes, moved 4.331 m west
+PASS  a pawn 0.5 m beside the posts is left alone: 0 pushes, moved 0 m west
+
+== The grindstones' belts
+PASS  ten belts, two of them crossed: 10 belts
+PASS  an open belt is one loop and runs with both pulleys: 12.561 m round, -0.225 m/s, 0 mm of slip in 0.1 s; stretched 1 at most
+PASS  a crossed belt is one loop and runs with both pulleys: 12.643 m round, 0.225 m/s, 0 mm of slip in 0.1 s; stretched 1 at most
+PASS  they are laid anew while seen: 75 times in 0.5 s
+      most particles at once 191
+PASS  particles: 191 at once
+PASS  no errors: none
+took 41.497 s in Play, 59.617 s of the game
+ALL PASS

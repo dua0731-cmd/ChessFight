@@ -18,7 +18,7 @@ namespace ChessFight.PawnRush
     {
         const string Folder = "PawnRushGardenSfx/";
 
-        sealed class Float { public Transform at; public NearFarSound sound; public float lastY, speed, top, pitch; }
+        sealed class Float { public Transform at; public NearFarSound sound; public float lastY, speed, top, pitch; public GardenDrumDip dip; }
         sealed class Pad { public TiltingPad pad; public NearFarSound sound; public bool tipped; public float pitch; }
 
         readonly List<Float> floats = new List<Float>();
@@ -38,19 +38,15 @@ namespace ChessFight.PawnRush
                 string name = motion.name;
                 bool drum = name.StartsWith("Bobbing platform P"), post = name.StartsWith("Shortcut post K") && !name.Contains("spin");
                 if (!drum && !post) continue;
-                // R543: the drums also answer a piece landing on them (GardenDrumDip; R635: they tip about its feet).
+                // R543: the drums also answer a piece landing on them (GardenDrumDip; R1173: they rock for real).
                 // R767: and sound it - a hollow wooden 통 with a slosh, as loud as the piece fell (DrumLand).
-                if (drum)
-                {
-                    var dip = motion.GetComponent<GardenDrumDip>();
-                    if (dip == null) dip = motion.gameObject.AddComponent<GardenDrumDip>();
-                    Listen(dip, motion.transform);
-                }
+                var dip = drum ? motion.GetComponent<GardenDrumDip>() : null;
+                if (dip != null) Listen(dip, motion.transform);
                 // top speed of a sine bob: 2 pi (amplitude) / period
                 float top = 2f * Mathf.PI * Mathf.Max(.05f, motion.distance) / Mathf.Max(.5f, motion.period);
                 floats.Add(new Float
                 {
-                    at = motion.transform, lastY = motion.transform.position.y, top = top,
+                    at = motion.transform, dip = dip, lastY = motion.transform.position.y, top = top,
                     pitch = (drum ? .92f : 1.08f) + .08f * ((n++ * .618034f) % 1f),
                     sound = new NearFarSound(motion.transform, "Float slosh sound", loop, loopFar, true)
                         { NearFull = 2f, NearEnd = 12f, FarStart = 5f, FarEnd = 24f, FarGain = .5f },
@@ -106,6 +102,8 @@ namespace ChessFight.PawnRush
                 f.speed = Mathf.Lerp(f.speed, v, 1f - Mathf.Exp(-8f * dt));
                 float k = Mathf.Clamp01(Mathf.Abs(f.speed) / f.top);
                 float gain = (.12f + .5f * k * (f.speed < 0f ? 1.2f : .85f)) * (f.top > .6f ? 1.1f : 1f);
+                // R1173: a drum rocking hard throws the water about, louder than its bob alone
+                if (f.dip != null) gain += .45f * Mathf.Clamp01(f.dip.RockSpeed / 30f);
                 f.sound.Mix(gain, f.pitch * (.96f + .06f * k));
             }
             foreach (var p in pads)

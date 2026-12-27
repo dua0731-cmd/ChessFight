@@ -102,7 +102,6 @@ namespace ChessFight.Game
             card.Root.Add(new CrestArt(card.Root, mode.Key));
             bool sized = MatchFormat.Fixed(mode.Key) == 0;
             var name = Text(Loc.T(mode.Name), "ms-name", card.Root, true);
-            if (!DisplayGlyphs.Covers(name.text)) name.style.unityFontStyleAndWeight = FontStyle.Bold;   // Russian: the body font, as heavy
             KeepIn(name, 270f, 27f, 16f);
             var kind = Element("row ms-kind", card.Root);
             Element("ms-kind-line", kind);

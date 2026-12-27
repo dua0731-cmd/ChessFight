@@ -35,6 +35,7 @@ Shader "ChessFight/Skill Swoosh"
             #pragma fragment frag
             #pragma target 3.0
             #include "UnityCG.cginc"
+            #include "SkillFloor.cginc"
             #include "SkillNoise.cginc"
 
             float4 _Lit, _Mid, _Shade, _InkColor;
@@ -50,18 +51,20 @@ Shader "ChessFight/Skill Swoosh"
             {
                 float4 pos : SV_POSITION;
                 float2 uv : TEXCOORD0;
+                float4 floorAt : TEXCOORD1;   // R1211: SkillFloor.cginc
             };
 
             v2f vert (appdata v)
             {
                 v2f o;
-                o.pos = UnityObjectToClipPos(v.vertex);
+                o.pos = SkillFloorClip(mul(unity_ObjectToWorld, float4(v.vertex.xyz, 1)).xyz, o.floorAt);
                 o.uv = v.uv;
                 return o;
             }
 
             float4 frag (v2f i) : SV_Target
             {
+                SkillFloorCut(i.floorAt, i.pos.xy);
                 float span = max(_Head - _Tail, 1e-3);
                 float s = (i.uv.x - _Tail) / span;                     // 0..1 over the part that shows
                 // A crescent: pointed at both ends, fullest a little towards the head.

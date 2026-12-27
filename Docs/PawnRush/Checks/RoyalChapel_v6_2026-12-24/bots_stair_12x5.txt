@@ -1,0 +1,42 @@
+Royal Chapel bot test (R1131): ragdoll pawns cross the chapel from the entry to the gate in Play Mode (2026-12-24 20:35).
+Bot proxies: not people, not online, not verification.
+5 run(s), 12 bots, seed 7, from CP1 until CP2, each run at most 90 s
+checkpoints CP0 CP1 CP2 CP3 CP4 CP5 CP6 CP7 CP8 CP9
+Run 1 started (clock 2.0, seed 7: shutters 3+, score 3, votives 0, tunes 5/0/3)
+Run 1: 12 of 12 through, 10R 19.3 5S 20.0 7R 23.9 2S 24.0 1R 27.8 11S 28.2 8S 28.7 9C 36.1 4R 36.3 6C 40.0 3C 40.4 12C 44.4
+  the font took 0 lives, its jet came up 0 time(s) and threw 0, 0 candle(s) left lit
+Run 2 started (clock 49.9, seed 8: shutters 0-, score 0, votives 7, tunes 4/7/2)
+Run 2: 12 of 12 through, 4R 19.5 8S 20.1 5S 24.4 7R 28.2 2S 28.7 1R 32.3 11S 32.8 10R 36.5 3C 40.1 9C 40.5 6C 44.3 12C 44.6
+  the font took 0 lives, its jet came up 0 time(s) and threw 0, 0 candle(s) left lit
+Run 3 started (clock 96.7, seed 9: shutters 2-, score 0, votives 4, tunes 7/2/5)
+Run 3: 12 of 12 through, 2S 19.9 10R 23.2 4R 23.8 8S 24.0 1R 27.5 11S 28.0 5S 28.3 3C 35.8 7R 36.2 6C 39.6 9C 39.9 12C 44.0
+  the font took 0 lives, its jet came up 0 time(s) and threw 0, 0 candle(s) left lit
+Run 4 started (clock 144.5, seed 10: shutters 0-, score 0, votives 0, tunes 3/6/1)
+Run 4: 12 of 12 through, 5S 20.1 10R 24.0 11S 24.5 8S 24.7 4R 36.9 1R 40.8 6C 44.8 7R 45.3 2S 45.6 12C 48.9 9C 52.9 3C 53.5
+  the font took 0 lives, its jet came up 0 time(s) and threw 0, 0 candle(s) left lit
+Run 5 started (clock 200.3, seed 11: shutters 1+, score 3, votives 3, tunes 5/0/3)
+Run 5: 12 of 12 through, 3C 20.4 2S 21.1 8S 21.4 1R 28.9 10R 29.3 11S 29.7 5S 30.0 9C 37.3 7R 37.7 6C 41.5 4R 42.0 12C 45.7
+  the font took 0 lives, its jet came up 0 time(s) and threw 0, 0 candle(s) left lit
+
+RESULTS: 5 run(s) x 12 bots, seed 11, from CP1
+  all        through 60/60, median 31.1 s (19.3-53.5), falls 0.0, hits 0.6, downs 0.6, stuck 0, flung 0
+  Run        through 20/20, median 29.1 s (19.3-45.3), falls 0.0, hits 1.8, downs 1.8, stuck 0, flung 0
+  Sprint     through 20/20, median 24.6 s (19.9-45.6), falls 0.0, hits 0.1, downs 0.1, stuck 0, flung 0
+  Careful    through 20/20, median 41.0 s (20.4-53.5), falls 0.0, hits 0.0, downs 0.0, stuck 0, flung 0
+Checkpoints reached (seconds after the start: first / median / last of a run, the runs' means; how many got there):
+  CP2: 19.8 / 32.4 / 46.4 (60 of 60)
+Stair, all: 60 up, median 31.1 s (19.3-53.5, nine of ten in 44.8), washed down 0.62 times (never 41)
+Stair, Run: 20 up, median 29.1 s (19.3-45.3, nine of ten in 40.8), washed down 1.80 times (never 2)
+Stair, Sprint: 20 up, median 24.6 s (19.9-45.6, nine of ten in 30.0), washed down 0.05 times (never 19)
+Stair, Careful: 20 up, median 41.0 s (20.4-53.5, nine of ten in 48.9), washed down 0.00 times (never 20)
+Stair, washed down in all: 37 (washed.csv)
+Beats (those who were there: median seconds in it, falls in all):
+  촛농 물결 층계: 60 there, median 31.1 s (19.3-53.5), falls 0
+Waits (mean seconds of those who waited there): stair (foot) 9.2 (48), stair (shell) 9.9 (60)
+Devices, the last run's: the font threw 0 up its jet; drums turned 0/0/0 (ejected 0); the waves took 37; the votive glasses threw 0, the trumpets 0, the cradle 0 and missed 0
+Falls: 0
+Hits: wax wave (down) 37
+Thrown faster than 16.0 m/s: 0
+Anomalies: 0
+Bot test result: DONE (bot proxies)
+(246.0 s of the game in 59.8 s)
