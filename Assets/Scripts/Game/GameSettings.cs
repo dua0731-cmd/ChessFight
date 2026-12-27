@@ -27,7 +27,7 @@ namespace ChessFight.Game
     //
     // The display settings are applied at start only once the player has changed
     // them, so a PC that never opens the window keeps the project's defaults.
-    public static class GameSettings
+    public static partial class GameSettings   // its graphics part: GameSettings.Graphics.cs
     {
         const string Prefix = "cf.s2.";
 
@@ -168,8 +168,6 @@ namespace ChessFight.Game
         // 12-05, the tease loop (PawnRushTease.Shows): whose teases this PC's screen draws and plays - 0 everyone's, 1 my
         // team's only, 2 none but my own.
         public static int TeaseFrom => Mathf.Clamp(Int("teasefrom", 0), 0, 2);
-        // The URP profile's bloom (GameLook).
-        public static bool Bloom => Bool("bloom", true);
         // The match chat's backing, 0..1 (0: clear, as it was drawn before R674).
         public static float ChatBacking => Mathf.Clamp01(Float("chatalpha", 0f) / 100f);
         // Lines from others the chat shows: 0 every channel, 1 party and team, 2 party only.
@@ -590,129 +588,6 @@ namespace ChessFight.Game
         {
             SetInt("fps", fps);
             Application.targetFrameRate = fps > 0 ? fps : -1;
-        }
-
-        // ---------- graphics quality ----------
-        // The quality level ("Mobile", "PC"), shadows, MSAA and LOD bias (PipelineSettings: the URP asset's), and on their
-        // own the render scale (R792) and the ambient occlusion (JY 2026-12-02). Water and effects have no switch.
-
-        public static readonly string[] Presets = { "낮음", "중간", "높음", "사용자 지정" };
-        // shadow, aa, detail. JY 2026-12-02 (the graphics rollback): 중간 is the project's own quality - what a PC that never
-        // opens the window draws with (shadows about 40 m, no MSAA).
-        static readonly int[][] PresetValues = { new[] { 0, 0, 0 }, new[] { 2, 0, 2 }, new[] { 3, 2, 2 } };
-
-        // For the places that take their own tier from the settings (the carriage yard's light, water and effects): the
-        // preset the player picked, and 높음 - all of it - until one is. The window shows the ...Shown ones.
-        public static int Preset => Int("preset", 2);
-        public static int Shadow => Int("shadow", 3);
-
-        // Whether the player picked it. (Has also says yes once a fallback was read.)
-        static bool Picked(string id) => PlayerPrefs.HasKey(Prefix + id);
-
-        // What is on screen: what the player picked, else the project's own (PipelineSettings.Remember). Until 2026-12-02 the
-        // window showed 높음 · 4x from the start, though nothing is applied before the player picks something.
-        public static int ShadowShown => Picked("shadow") ? Mathf.Clamp(Int("shadow", 2), 0, 3) : PipelineSettings.OwnShadows;
-        public static int AntialiasShown => Picked("aa") ? Mathf.Clamp(Int("aa", 0), 0, 3) : PipelineSettings.OwnMsaa;
-        public static int DetailShown => Picked("detail") ? Mathf.Clamp(Int("detail", 2), 0, 2) : PipelineSettings.OwnDetail;
-
-        public static int PresetShown
-        {
-            get
-            {
-                if (Picked("preset")) return Mathf.Clamp(Int("preset", 3), 0, 3);
-                for (int i = 0; i < PresetValues.Length; i++)
-                {
-                    var v = PresetValues[i];
-                    if (v[0] == ShadowShown && v[1] == AntialiasShown && v[2] == DetailShown) return i;
-                }
-                return 3;
-            }
-        }
-
-        public static void SetPreset(int preset)
-        {
-            preset = Mathf.Clamp(preset, 0, 3);
-            if (preset < 3)
-            {
-                var v = PresetValues[preset];
-                cache["shadow"] = v[0]; PlayerPrefs.SetFloat(Prefix + "shadow", v[0]);
-                cache["aa"] = v[1]; PlayerPrefs.SetFloat(Prefix + "aa", v[1]);
-                cache["detail"] = v[2]; PlayerPrefs.SetFloat(Prefix + "detail", v[2]);
-            }
-            SetInt("preset", preset);
-            ApplyGraphics();
-        }
-
-        // One of the parts: the preset becomes "사용자 지정".
-        public static void SetGraphic(string id, int value)
-        {
-            cache["preset"] = 3; PlayerPrefs.SetFloat(Prefix + "preset", 3);
-            SetInt(id, value);
-            ApplyGraphics();
-        }
-
-        // The page's "기본값 복원": nothing picked, the project's own quality.
-        public static void ResetGraphics()
-        {
-            foreach (var id in new[] { "preset", "shadow", "aa", "detail" })
-            {
-                cache.Remove(id);
-                PlayerPrefs.DeleteKey(Prefix + id);
-            }
-            int levels = QualitySettings.names.Length;
-            if (levels > 0) QualitySettings.SetQualityLevel(levels - 1, true);
-            PipelineSettings.RestoreOwn();
-            ApplyGraphics();
-            Saved();
-        }
-
-        // JY 2026-12-02, settings → 그래픽 품질 → 주변 그림자: the ambient occlusion, off until it is picked (the heaviest single
-        // effect on a weak chip). Not part of the presets.
-        public static bool AmbientOcclusion => Bool("ssao", false);
-
-        public static void SetAmbientOcclusion(bool on)
-        {
-            SetBool("ssao", on);
-            PipelineSettings.SetAmbientOcclusion(AmbientOcclusion);
-        }
-
-        public static void ResetAmbientOcclusion()
-        {
-            Forget("ssao");
-            PipelineSettings.SetAmbientOcclusion(AmbientOcclusion);
-        }
-
-        // R792, settings → 그래픽 품질 → 렌더 해상도: the share of the screen's pixels the 3D picture is drawn at (50..100 %),
-        // upscaled with FSR; the menus and HUD stay sharp. Not part of the presets: never changed, each quality level
-        // keeps its asset's own (PC 100 %, Mobile - the "낮음" preset - 80 %).
-        public const float MinRenderScale = .5f;
-        public static float RenderScale => Has("renderscale") ? Mathf.Clamp(Float("renderscale", 1f), MinRenderScale, 1f) : PipelineSettings.RenderScale;
-
-        public static void SetRenderScale(float scale)
-        {
-            SetFloat("renderscale", Mathf.Clamp(scale, MinRenderScale, 1f));
-            PipelineSettings.SetRenderScale(RenderScale);
-        }
-
-        public static void ResetRenderScale()
-        {
-            Forget("renderscale");
-            PipelineSettings.RestoreRenderScale();
-        }
-
-        static void ApplyGraphics()
-        {
-            int levels = QualitySettings.names.Length;
-            if (Picked("preset") && levels > 0) QualitySettings.SetQualityLevel(PresetShown == 0 ? 0 : levels - 1, true);
-            // Shadows and multisampling are the URP asset's (PipelineSettings), not QualitySettings'.
-            if (Picked("shadow")) PipelineSettings.SetShadows(ShadowShown);
-            if (Picked("aa")) PipelineSettings.SetMsaa(new[] { 1, 2, 4, 8 }[AntialiasShown]);
-            if (Picked("detail")) QualitySettings.lodBias = new[] { .6f, 1f, 1.6f }[DetailShown];
-            PipelineSettings.SetAmbientOcclusion(AmbientOcclusion);
-            // R792: a quality level carries its own asset, and with it its render scale; keep the player's.
-            if (Has("renderscale")) PipelineSettings.SetRenderScale(RenderScale);
-            // A quality level carries its own vsync; keep the player's.
-            if (Has("vsync")) QualitySettings.vSyncCount = Bool("vsync", true) ? 1 : 0;
         }
 
         // The 디스플레이 page's "기본값 복원": borderless at the monitor's size, vsync

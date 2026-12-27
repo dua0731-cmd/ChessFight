@@ -51,6 +51,12 @@ namespace ChessFight.Game
         /// the shadow distance, and past it the hall's floor stood in full sun.
         /// </summary>
         public float SunScale = 1f;
+        /// <summary>
+        /// R1221: how much of the sun this place's roofs and walls keep out, 0 .. 1. With the player's shadows off (낮음) nothing
+        /// does: a room's floor and walls stood in full sun, twice as bright as in every other grade. The mixer takes that much
+        /// of the sun away then, for this place's share. 1 a room, .5 a yard with sheds, 0 open ground.
+        /// </summary>
+        public float Roof;
         /// <summary>The ambient light as a sky / horizon / ground gradient.</summary>
         public Color Sky = Color.gray, Equator = Color.gray, Ground = Color.gray;
         /// <summary>
@@ -74,6 +80,8 @@ namespace ChessFight.Game
         /// mixed exactly as before.
         /// </summary>
         public bool Follows;
+        /// <summary>R1221: a place's light changed though its weight did not (another grade picked): the mixer lays all of it again once.</summary>
+        public static bool Relay;
         /// <summary>A linear haze (off: the scene's fog stays).</summary>
         public bool Fog;
         public Color FogColor = Color.gray;

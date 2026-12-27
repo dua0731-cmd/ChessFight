@@ -166,7 +166,7 @@ namespace ChessFight.Game
         sealed class Page { public string Name; public Section[] Sections; }
         sealed class Tab { public string Name; public Page[] Pages; }
 
-        static readonly string[] OffOn = { "끔", "켬" };
+        static readonly string[] OffOn = GameSettings.OffOn;
 
         // A value saved under an id (GameSettings), which the game reads.
         static Choice Pick(string id, string label, string[] options, int fallback, string desc, bool drop = false,
@@ -248,6 +248,13 @@ namespace ChessFight.Game
                    "말한 내용을 기물 머리 위에 말풍선으로 표시합니다. 욕은 체스 기물 그림으로 가려집니다. 끄면 내가 한 말도 글자로 보내지 않습니다."),
         };
 
+        // R1221: one line of the graphics page, a part of the picture with its steps.
+        static Item Graphic(GameSettings.GraphicsPart part, string label, string desc) => new Choice
+        {
+            Label = label, Indent = true, Options = () => part.Steps, Desc = desc,
+            Get = () => part.Step, Set = v => GameSettings.SetGraphic(part.Id, v),   // "기본값 복원": 전체 품질 resets them all
+        };
+
         static Item[] TalkItems() => new Item[]
         {
             Pick("vcmode", "입력 방식", new[] { "누르고 말하기", "음성 감지" }, 0,
@@ -322,48 +329,32 @@ namespace ChessFight.Game
                 Number("bright", "밝기", .5f, 1.5f, .05f, 1f, v => v.ToString("0.00"), "화면 밝기를 조절합니다."),
             };
 
-            string[] levels4 = { "끔", "낮음", "중간", "높음" };
+            // R1221: 전체 품질 sets every line under it at once (GameSettings.Parts); a line set on its own makes it 사용자 지정.
             var quality = new Item[]
             {
                 new Choice
                 {
                     Label = "전체 품질", Drop = true, Options = () => GameSettings.Presets,
-                    Desc = "그래픽 설정을 한 번에 조절합니다.",
+                    Desc = "아래의 그래픽 설정을 한 번에 바꿉니다. 밝기와 색감은 어느 등급에서나 같습니다.",
                     Get = () => GameSettings.PresetShown, Set = GameSettings.SetPreset, Reset = GameSettings.ResetGraphics,
                 },
-                new Choice
-                {
-                    Label = "그림자", Indent = true, Options = () => levels4, Desc = "그림자 품질을 설정합니다. 성능에 가장 큰 영향을 줍니다.",
-                    Get = () => GameSettings.ShadowShown, Set = v => GameSettings.SetGraphic("shadow", v), Reset = GameSettings.ResetGraphics,
-                },
-                new Choice
-                {
-                    Label = "안티 에일리어싱", Indent = true, Options = () => new[] { "끔", "2x", "4x", "8x" },
-                    Desc = "물체 가장자리의 계단 현상을 줄입니다.",
-                    Get = () => GameSettings.AntialiasShown, Set = v => GameSettings.SetGraphic("aa", v), Reset = GameSettings.ResetGraphics,
-                },
-                new Choice
-                {
-                    Label = "배경 디테일", Indent = true, Options = () => new[] { "낮음", "중간", "높음" },
-                    Desc = "멀리 있는 배경의 디테일을 설정합니다.",
-                    Get = () => GameSettings.DetailShown, Set = v => GameSettings.SetGraphic("detail", v), Reset = GameSettings.ResetGraphics,
-                },
-                // JY 2026-12-02: on its own, not part of the presets (GameSettings.AmbientOcclusion).
-                new Choice
-                {
-                    Label = "주변 그림자", Indent = true, Options = () => OffOn,
-                    Desc = "물체가 맞닿는 구석에 옅은 그늘을 넣습니다. 성능에 영향을 줍니다.",
-                    Get = () => GameSettings.AmbientOcclusion ? 1 : 0, Set = v => GameSettings.SetAmbientOcclusion(v == 1),
-                    Reset = GameSettings.ResetAmbientOcclusion,
-                },
-                Switch("bloom", "빛 번짐", true, "밝은 빛 주변에 빛 번짐 효과를 적용합니다.", indent: true),
-                // R792: on its own, not part of the presets (GameSettings.RenderScale).
                 new Slide
                 {
-                    Label = "렌더 해상도", Min = GameSettings.MinRenderScale, Max = 1f, Step = .05f, Show = v => Mathf.RoundToInt(v * 100) + "%",
-                    Desc = "3D 화면을 그리는 해상도의 비율입니다. 낮추면 성능이 향상되지만 화면이 흐려질 수 있습니다.",
-                    Get = () => GameSettings.RenderScale, Set = GameSettings.SetRenderScale, Reset = GameSettings.ResetRenderScale,
+                    Label = "렌더 해상도", Min = GameSettings.MinRenderScale, Max = GameSettings.MaxRenderScale, Step = .05f, Show = v => Mathf.RoundToInt(v * 100) + "%",
+                    Desc = "3D 화면을 그리는 해상도의 비율입니다. 낮추면 성능이 향상되지만 화면이 흐려지고, 100%보다 높이면 더 크게 그린 뒤 줄여서 선명하고 매끄러워집니다.",
+                    Get = () => GameSettings.RenderScale, Set = GameSettings.SetRenderScale,
                 },
+                Graphic(GameSettings.Upscale, "선명하게 키우기", "렌더 해상도가 100%보다 낮을 때 화면을 FSR로 더 선명하게 키웁니다. 사양이 낮은 PC에서는 조금 무거워집니다."),
+                Graphic(GameSettings.Shadows, "그림자", "햇빛이 만드는 그림자가 얼마나 멀리까지, 얼마나 또렷하게 보일지 설정합니다. 성능에 큰 영향을 줍니다."),
+                Graphic(GameSettings.Occlusion, "주변 그림자", "물체가 맞닿는 구석과 기물의 발밑에 옅은 그늘을 넣습니다. 성능에 큰 영향을 줍니다."),
+                Graphic(GameSettings.Lights, "조명", "등불과 빛줄기를 얼마나 멀리까지, 얼마나 많이 보일지 설정합니다."),
+                Graphic(GameSettings.Reflections, "반사", "광택 있는 바닥과 금속에 비치는 모습을 얼마나 또렷하게 그릴지 설정합니다."),
+                Graphic(GameSettings.Waters, "물", "물결의 세밀함을 설정합니다."),
+                Graphic(GameSettings.Fx, "이펙트", "먼지와 파편의 양을 설정합니다."),
+                Graphic(GameSettings.Glow, "빛 번짐", "밝은 빛 주변에 빛 번짐 효과를 적용합니다."),
+                Graphic(GameSettings.Textures, "텍스처", "물체 표면 그림의 선명도를 설정합니다. 그래픽 메모리가 적으면 낮추세요."),
+                Graphic(GameSettings.Detail, "배경 디테일", "멀리 있는 물체를 얼마나 세밀하게 그릴지 설정합니다."),
+                Graphic(GameSettings.Antialias, "안티 에일리어싱", "물체 가장자리의 계단 현상을 더 줄입니다. 꺼도 가장자리를 가볍게 다듬습니다. 성능에 큰 영향을 줍니다."),
             };
 
             var schema = new List<Tab>

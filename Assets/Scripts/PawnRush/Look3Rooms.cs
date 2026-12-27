@@ -15,7 +15,7 @@ namespace ChessFight.PawnRush
         public Vector3[] At = new Vector3[0], Low = new Vector3[0], High = new Vector3[0];
         public float[] Floor = new float[0];                                   // where things stand in each room (the box may go lower)
 
-        static readonly int BoxesId = Shader.PropertyToID("Look3RoomBoxes");
+        static readonly int BoxesId = Shader.PropertyToID("Look3RoomBoxes"), HallId = Shader.PropertyToID("_Look3ToHall");
         static readonly List<Look3Rooms> shown = new List<Look3Rooms>();       // the hall shown last is the one that counts
         GraphicsBuffer boxes;
 
@@ -29,8 +29,12 @@ namespace ChessFight.PawnRush
             boxes = null;
         }
 
+        // Where the hall lies in the world, for what moves in it and takes its light from the picture (Look3Moving.shader).
+        void LateUpdate() { if (shown.Count > 0 && shown[shown.Count - 1] == this) Shader.SetGlobalMatrix(HallId, transform.worldToLocalMatrix); }
+
         public void Tell()
         {
+            Shader.SetGlobalMatrix(HallId, transform.worldToLocalMatrix);
             int n = Mathf.Min(Most, At.Length, Mathf.Min(Low.Length, High.Length));
             if (n == 0 || SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) return;
             var row = new Vector4[Most * 3 + 1];

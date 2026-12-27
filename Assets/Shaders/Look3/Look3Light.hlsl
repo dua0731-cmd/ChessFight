@@ -15,6 +15,17 @@ float4 _RoomAt[LOOK3_ROOMS], _RoomLow[LOOK3_ROOMS], _RoomHigh[LOOK3_ROOMS];
 float4 _RoomCount;
 CBUFFER_END
 
+// How the baked light is lit now, without baking it anew (JY, 2026-12-28; GrandStairHallLight.cs). The sun lies apart from all the rest in the light
+// pictures, so each may have another strength and colour. All are differences: nothing told is the light as it was baked.
+float4 _Look3SunMore;    // rgb: the sun times 1 + this; w: how much of the colour that red cloth and warm stone throw into the shade is taken out
+float4 _Look3ShadeMore;  // rgb: the sky, the lamps and every bounce times 1 + this; w: how far it is evened out (0 as baked, 1 the same everywhere)
+float4 _Look3RoomMore;   // rgb: what the reflections show of the room times 1 + this
+float4 _Look3Air;        // rgb: added to the haze's colour; w: to its thickness per metre
+float4 _Look3Calm;       // the last corridor, with a window at every step, has sun enough: from there along the hall (m), 1 / over how many metres, how much of what the sun is more goes
+
+// What the sun is multiplied by, z metres along the hall.
+half3 Look3SunTimes(float z) { return 1 + _Look3SunMore.rgb * (1 - _Look3Calm.z * smoothstep(0, 1, (z - _Look3Calm.x) * _Look3Calm.y)); }
+
 TEXTURE2D(_LightPicture); SAMPLER(sampler_LightPicture);
 TEXTURE2D(_SunPicture);   SAMPLER(sampler_SunPicture);
 TEXTURECUBE(_Room0); TEXTURECUBE(_Room1); TEXTURECUBE(_Room2); TEXTURECUBE(_Room3); TEXTURECUBE(_Room4); TEXTURECUBE(_Room5); TEXTURECUBE(_Room6); TEXTURECUBE(_Room7);
@@ -34,6 +45,13 @@ half4 Look3Picture(TEXTURE2D_PARAM(tex, smp), float2 uv)
     return SAMPLE_TEXTURE2D_LOD(tex, smp, uv, max(lod, 0));
 }
 
+// The shade as the hall is lit now (see _Look3ShadeMore).
+half3 Look3Relit(half3 around)
+{
+    around = lerp(around, dot(around, half3(0.2126, 0.7152, 0.0722)), _Look3SunMore.w);
+    return around * ((1 + _Look3ShadeMore.rgb) * pow(max(dot(around, 0.3333), 0.03), -_Look3ShadeMore.w));
+}
+
 Look3Baked Look3Bake(float2 place, half4 corner, half cornerOpen, half inPicture)
 {
     Look3Baked b;
@@ -51,6 +69,7 @@ Look3Baked Look3Bake(float2 place, half4 corner, half cornerOpen, half inPicture
         b.sun = corner.a;
         b.open = cornerOpen;
     }
+    b.around = Look3Relit(b.around);
     return b;
 }
 
@@ -148,7 +167,13 @@ half3 Look3Room(float3 p, float3 r, half rough)
     half3 c = 0;
     UNITY_BRANCH if (w < 0.995) c += (1 - w) * Look3RoomPicture(a, Look3BoxWay(p, r, _RoomAt[a], _RoomLow[a], _RoomHigh[a]), lod);
     UNITY_BRANCH if (w > 0.005) c += w * Look3RoomPicture(b, Look3BoxWay(p, r, _RoomAt[b], _RoomLow[b], _RoomHigh[b]), lod);
-    return c;
+    return c * (1 + _Look3RoomMore.rgb);
+}
+
+half3 Look3Hazed(half3 c, float far, half haze, half3 colour)
+{
+    half clear = exp(-(haze + _Look3Air.w) * far);
+    return c * clear + (colour + _Look3Air.rgb) * (1 - clear);
 }
 
 // What stands near by in the hall, in half metre cubes of the light that leaves it (look3/field.py), softer the farther it is and the
@@ -173,7 +198,7 @@ half4 Look3Standing(TEXTURE3D_PARAM(field, smp), float3 p, float3 r, half rough,
         t += hop;
     }
     how = sum + left * 45;
-    return half4(c, left);
+    return half4(c * (1 + _Look3RoomMore.rgb), left);
 }
 
 // The joint between two polished slabs, reckoned instead of drawn, so that it stays a clean line however far away it is.
@@ -273,9 +298,10 @@ half3 Look3Mix(half3 a, half3 b, half w, half exposure)
     return (y + (low < 0.04 ? sqrt(max(low, 0) / 6.25) - low : 0.04)) / exposure;
 }
 
-// ---- the grade of the place the camera is in (Look3Ends.cs): 2^exposure, contrast, saturation; w 1 when it does anything. The hall's own is
-// none, so in the hall this costs nothing; seen from the room before or behind it, that room's grade is taken back and the hall stays as it is.
-float4 _Look3Grade;
+// ---- the grade of the place the camera is in (Look3Ends.cs): 2^exposure, contrast, saturation; w 1 when it does anything. Seen from the room
+// before or behind it, that room's grade is taken back and the hall gets its own (_Look3Hall, w 1 when the two are not the same), so that it
+// stays as it is; in the hall they are the same and this costs nothing.
+float4 _Look3Grade, _Look3Hall;
 
 float3 Look3Graded(float3 c, float3 g)                  // as URP does it: exposure, contrast (in log, round its middle grey), saturation
 {
@@ -317,7 +343,7 @@ float3 Look3Unscreen(float3 x, float exposure)
 {
     const float a = 0.2, b = 0.29, c = 0.24, d = 0.272, e = 0.02, f = 0.3, white = 5.3;
     const float w = 1.0 / (((white * (a * white + c * b) + d * e) / (white * (a * white + b) + d * f)) - e / f);
-    if (_Look3Grade.w > 0.5) x = Look3Graded(x, _Look3Grade.xyz);
+    if (_Look3Hall.w > 0.5) x = Look3Ungraded(Look3Graded(x, _Look3Grade.xyz), _Look3Hall.xyz);
     x = max(x, 0) * w;
     float3 y = saturate((((x * (a * x + c * b) + d * e) / (x * (a * x + b) + d * f)) - e / f) * w);
     float peak = max(y.r, max(y.g, y.b));
@@ -329,7 +355,7 @@ float3 Look3Unscreen(float3 x, float exposure)
 half3 Look3Screen(half3 c, half exposure, half curve)
 {
     float3 light = Look3Unfilm(Look3Film(max(c, 0) * exposure));
-    UNITY_BRANCH if (_Look3Grade.w > 0.5) light = Look3Ungraded(light, _Look3Grade.xyz);
+    UNITY_BRANCH if (_Look3Hall.w > 0.5) light = Look3Ungraded(Look3Graded(light, _Look3Hall.xyz), _Look3Grade.xyz);
     return lerp(c * exposure, light, curve);
 }
 #endif

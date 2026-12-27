@@ -13,6 +13,7 @@ Shader "ChessFight/Look3 Surface"
         _Warm ("Warm patches", Color) = (0.62, 0.5, 0.36, 1)
         _Dirt ("In the corners", Color) = (0.42, 0.345, 0.27, 1)
         _Worn ("On worn edges", Color) = (0.9, 0.885, 0.86, 1)
+        _Side ("Sides of a slab, fronts of the steps (floor)", Color) = (0.611, 0.584, 0.552, 1)
         [NoScaleOffset] _Pattern ("Pattern (marble: cloud, vein, warm, blot; wood and cloth: colour, gloss)", 2D) = "white" {}
         [NoScaleOffset] _Waves ("Waves of the polish (floor)", 2D) = "grey" {}
         [NoScaleOffset] _Noise ("Solid noise (stone, metal)", 3D) = "" {}
@@ -30,6 +31,7 @@ Shader "ChessFight/Look3 Surface"
         _Coat ("Varnish", Range(0, 1)) = 0
         _Sheen ("Cloth sheen", Range(0, 1)) = 0
         _SheenColor ("Sheen colour", Color) = (1, 0.22, 0.24, 1)
+        _Vary ("Petals and leaves: how unlike each other (cloth)", Range(0, 1)) = 0
         [Toggle] _Checker ("Chessboard way", Float) = 0
         [Header(Light)]
         [NoScaleOffset] _LightPicture ("Baked light", 2D) = "black" {}
@@ -67,9 +69,9 @@ Shader "ChessFight/Look3 Surface"
         HLSLINCLUDE
         #include "Look3Light.hlsl"
         CBUFFER_START(UnityPerMaterial)
-        half4 _Base, _Cool, _Vein, _Warm, _Dirt, _Worn, _SheenColor, _Sun, _HazeColor;
+        half4 _Base, _Cool, _Vein, _Warm, _Dirt, _Worn, _Side, _SheenColor, _Sun, _HazeColor;
         float4 _SunWay, _Foot, _Line, _LineNot;
-        half _Scale, _Marbling, _DirtAmount, _WornAmount, _Drift, _Rough, _RoughDrift, _F0, _Coat, _Sheen, _Checker, _Exposure, _Curve, _Haze, _Mirror, _Mirrored, _Calm, _Tread, _Far;
+        half _Scale, _Marbling, _DirtAmount, _WornAmount, _Drift, _Rough, _RoughDrift, _F0, _Coat, _Sheen, _Checker, _Exposure, _Curve, _Haze, _Mirror, _Mirrored, _Calm, _Tread, _Far, _Vary;
         CBUFFER_END
 
         // Gilt strips and grating are drawn twice: as they are where they are thicker than a pixel (with the still things, so that the floor
@@ -184,7 +186,7 @@ Shader "ChessFight/Look3 Surface"
                 float3 toEye = eye - p;
                 float far = length(toEye);
                 half3 v = toEye / far;
-                half3 sunWay = normalize(_SunWay.xyz);
+                half3 sunWay = normalize(_SunWay.xyz), sunLight = _Sun.rgb * Look3SunTimes(p.z);
                 Look3Baked baked = Look3Bake(i.uv.zw, i.light, i.color.r, i.color.a);
 
                 half3 albedo, f0 = _F0;
@@ -227,9 +229,9 @@ Shader "ChessFight/Look3 Surface"
                 else albedo = Marble(m, base, _Marbling) * lerp(half3(0.90, 0.895, 0.90), half3(1.02, 1.01, 1.0), Look3Hash(k + 3.1));
                 rough = lerp(Look3FloorRough(m, k, _Rough, _RoughDrift, side), 0.24, strip);
                 metal = strip;
-                albedo = lerp(albedo, half3(0.33, 0.30, 0.265), side * 0.75 * (1 - _Checker));
+                albedo = lerp(albedo, _Side.rgb, side * 0.75 * (1 - _Checker));
                 // a step seen edge on is less than a pixel deep: it fades into the riser instead of breaking into dashes
-                if (_Tread > 0 && i.color.b <= 0.002) { whole = lerp(1, saturate(_Tread / max(length(fwidth(p.xz)), 1e-4)), saturate(n.y)); albedo = lerp(half3(0.36, 0.33, 0.30), albedo, whole); baked.around *= lerp(0.6, 1, whole); baked.sun *= whole; }
+                if (_Tread > 0 && i.color.b <= 0.002) { whole = lerp(1, saturate(_Tread / max(length(fwidth(p.xz)), 1e-4)), saturate(n.y)); albedo = lerp(_Side.rgb * 1.1, albedo, whole); baked.around *= lerp(0.6, 1, whole); baked.sun *= whole; }
                 if (_Tread > 0 && i.color.b > 0.002) rough = lerp(rough, 0.75, saturate(tall / 0.03));
                 // a gold line let into every step along its edge: reckoned, for it is less than a pixel seen from below
                 UNITY_BRANCH if (_Line.w > 0 && p.y < _Line.w && n.y > 0.5)
@@ -258,8 +260,16 @@ Shader "ChessFight/Look3 Surface"
 #elif defined(_KIND_CLOTH)
                 half4 m = SAMPLE_TEXTURE2D(_Pattern, sampler_Pattern, i.uv.xy);
                 albedo = m.rgb * _Base.rgb;
-                albedo = lerp(albedo, _Dirt.rgb, dirt * _DirtAmount);
                 rough = _Rough;
+                UNITY_BRANCH if (_Vary > 0)
+                {
+                    // flowers: no two alike, their petals paler to the rim, and (the corners' dirt) deep in the heart
+                    half4 k = Look3Noise(p * _Scale) * 1.7 + 0.5;
+                    albedo = lerp(albedo, _Cool.rgb, Look3Ramp(k.r, 0.40, 0.85) * _Vary) * lerp(1, lerp(0.62, 1.34, saturate(k.g)), _Vary);
+                    albedo = lerp(albedo, _Worn.rgb, worn * _WornAmount);
+                    rough = saturate(rough + (k.b - 0.5) * _RoughDrift);
+                }
+                albedo = lerp(albedo, _Dirt.rgb, dirt * _DirtAmount);
 #else
                 half slow;
                 half4 m = Look3Marble(p, _Scale, slow);
@@ -290,11 +300,11 @@ Shader "ChessFight/Look3 Surface"
                 contact = min(contact, lerp(1, GetScreenSpaceAmbientOcclusion(GetNormalizedScreenSpaceUV(i.positionCS)).indirectAmbientOcclusion, 0.6));
 #endif
                 baked.around *= contact;
-                half3 lit = baked.around + _Sun.rgb * sun;
+                half3 lit = baked.around + sunLight * sun;
 #if defined(_KIND_CLOTH)
                 // pile throws the sun back to where it came from, and less of it to the other side (Oren-Nayar, as in the picture's recipe)
                 half back = dot(sunWay, v) - nl * nv;
-                lit -= _Sun.rgb * sun * (0.28 - 0.38 * (back > 0 ? back / max(max(nl, nv), 0.05) : back));
+                lit -= sunLight * sun * (0.28 - 0.38 * (back > 0 ? back / max(max(nl, nv), 0.05) : back));
 #endif
                 half3 glow = 0, shine = 0;
 #if defined(_CLUSTER_LIGHT_LOOP) || defined(_ADDITIONAL_LIGHTS)
@@ -325,22 +335,21 @@ Shader "ChessFight/Look3 Surface"
                 room = room * hide + (1 - hide) * lit * lerp(0.35, 0.5, metal);
                 diffuse *= lerp(half3(1, 1, 1), half3(0.30, 0.29, 0.27), joint.x);
                 env *= whole;
-                half3 c = diffuse + room * env * (1 - _Mirror) + (_Sun.rgb * nl * seen) * Look3Shine(n, v, sunWay, rough) * spec0 * (1 - joint.y) * whole + shine * spec0;
+                half3 c = diffuse + room * env * (1 - _Mirror) + (sunLight * nl * seen) * Look3Shine(n, v, sunWay, rough) * spec0 * (1 - joint.y) * whole + shine * spec0;
 #if defined(_KIND_WOOD)
                 half fc = (0.04 + 0.96 * pow(1 - nv, 5)) * coat;
-                c = c * lerp(1, half3(1, 0.93, 0.84), coat) * (1 - fc) + Room(p, r, coatRough) * hide * fc + (_Sun.rgb * nl * seen) * Look3Shine(n, v, sunWay, coatRough) * 0.04 * coat;
+                c = c * lerp(1, half3(1, 0.93, 0.84), coat) * (1 - fc) + Room(p, r, coatRough) * hide * fc + (sunLight * nl * seen) * Look3Shine(n, v, sunWay, coatRough) * 0.04 * coat;
 #elif defined(_KIND_CLOTH)
                 half rim = pow(1 - nv, 3);
                 c += _SheenColor.rgb * _Sheen * (0.10 + rim) * lit * 0.35;
 #endif
-                half clear = exp(-_Haze * far);
-                c = c * clear + _HazeColor.rgb * (1 - clear);
+                c = Look3Hazed(c, far, _Haze, _HazeColor.rgb);
 #if defined(_THIN)
                 half solid = i.pane.w < 0 ? 1 : 0;
                 half3 pn = normalize(i.pane.xyz);
                 half3 behind = Look3Sky(TransformObjectToWorldDir(-v), LOOK3_SKY, LOOK3_SKY_COLOUR) * half3(0.955, 0.985, 1);
                 behind = lerp(behind, Look3Room(p, reflect(-v, dot(pn, v) < 0 ? -pn : pn), 0.12), Look3PaneMirror(abs(dot(pn, v)), solid));
-                behind = behind * clear + _HazeColor.rgb * (1 - clear);
+                behind = Look3Hazed(behind, far, _Haze, _HazeColor.rgb);
                 c = Look3Mix(behind, c, abs(i.pane.w), _Exposure);
 #endif
 #if defined(_OVER)

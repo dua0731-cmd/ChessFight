@@ -23,3 +23,4 @@
    - `after_bake.sh` → `light.py`(잡티 지우기) · `shade.py`(그림자 대역) · `field.py`(반사가 따라가는 0.5 m 칸 지도) · `e_pack.py`(게임 파일 `.cfhall`. `extra.py`와 `fine.py`를 쓴다).
 4. 따로 한 번: `d_tex.py`(대리석 · 나무 · 천), `d_noise.py`(결), `cubes.py`(방 사진 일곱), `roomlight.py`(움직이는 것이 받을 방의 빛).
 5. `to_game.sh` — 바뀐 파일을 `Assets/Resources/PawnRushGrandStairHall/Look3/`에 넣고 다시 가져온다.
+6. `around.py` — 움직이는 것이 받을 공기의 빛(R1219). `Hall3_Field.cffield`가 바뀌었을 때마다: `python around.py <Look3 폴더> Assets/Resources/Gfx/Sky/sky.exr <Look3 폴더>/Hall3_Around.cffield` (numpy만 쓴다. 약 20초, `exr.py`가 하늘 그림을 읽는다).

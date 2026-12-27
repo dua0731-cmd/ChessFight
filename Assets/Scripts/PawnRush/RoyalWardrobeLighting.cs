@@ -376,6 +376,7 @@ namespace ChessFight.PawnRush
             zone.SunScale = on ? sunScale : flatSunScale;
             zone.SoftShadows = false;
             zone.AmbientScale = reckoned ? 0f : ambientScale;
+            zone.Roof = 1f;   // R1221
             zone.AmbientNeutral = ambientNeutral;
             zone.AmbientTint = new Color(1f, .96f, .91f);
             zone.Fog = on && hazeTo > hazeFrom;
