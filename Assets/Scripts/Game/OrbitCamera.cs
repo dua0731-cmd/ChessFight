@@ -259,7 +259,7 @@ namespace ChessFight.Game
                 focusVelocity = Vector3.zero;
                 heightVelocity = 0f;
                 shown = held = distance;
-                heldVelocity = 0f;
+                heldVelocity = shownVelocity = 0f;
                 holdLeft = 0f;
                 lensTime = 0f;
                 lensIn = false;
@@ -341,9 +341,18 @@ namespace ChessFight.Game
                 if (holdLeft > 0f) holdLeft -= dt;
                 else held = Mathf.SmoothDamp(held, calm, ref heldVelocity, OutTime, OutSpeed, dt);
             }
-            // The camera comes in to it quickly but eased (InRate), no longer cut to it whenever the wall was within 2 m
-            // of the aim point (R1118): a cut from 6 m to 1.5 m in one frame was the jolt.
-            shown = held < shown ? Mathf.Lerp(shown, held, 1f - Mathf.Exp(-InRate * dt)) : held;
+            // R1127 ⑦: a wall that is about to come between is come in for beforehand (CameraForesight), at the pace the time
+            // left asks for. `held` goes in with the camera then, so if the wall does not come after all (the player turned
+            // back), it goes out again from where it is.
+            bool coming = foresight.Coming(pivot, body, focusVelocity, yaw, viewPitch, held, reach, collisionRadius, targetRoot, hits, nearFound, cut, dt,
+                                           out float soon, out float within) && soon < held;
+            float to = coming ? soon : held, before = shown;
+            // The camera comes in to it quickly but eased, no longer cut to it whenever the wall was within 2 m of the aim
+            // point (R1118): a cut from 6 m to 1.5 m in one frame was the jolt. R1127 ⑦: softly from the start too (InTime;
+            // it was a share of the way each frame, most of it in the first).
+            if (to < shown) shown = Mathf.SmoothDamp(shown, to, ref shownVelocity, coming ? Mathf.Clamp(within * .5f, InLeast, InMost) : InTime, Mathf.Infinity, dt);
+            else if (!coming) { shown = held; shownVelocity = 0f; }
+            if (coming) { held = Mathf.Min(held, Mathf.Max(shown, soon)); heldVelocity = 0f; holdLeft = Mathf.Max(holdLeft, HoldSoon); }
             float standBack = Mathf.Max(Mathf.Min(0.3f, allowed), shown);
             // R1127 ②③: it stands at the wall at once only where easing would show - the wall is right at the aim point
             // (R1083's niche), or, once it is to come in (`held` under where it stands), the eye where it stands is lost:
@@ -354,6 +363,7 @@ namespace ChessFight.Game
                                          && CameraSight.Lost(pivot, pivot + back * standBack, EyeClear, body, right, targetRoot, nearFound)))
             {
                 shown = standBack = Mathf.Min(standBack, allowed);
+                shownVelocity = Mathf.Clamp((shown - before) / Mathf.Max(dt, 1e-4f), -10f, 0f);
                 if (allowed < held) { held = allowed; heldVelocity = 0f; holdLeft = HoldOut; }
             }
             Vector3 at = pivot + back * standBack;
@@ -381,16 +391,22 @@ namespace ChessFight.Game
 
         float baseNear = -1f;
         readonly Collider[] nearFound = new Collider[8];
+        // R1127 ⑦: what the camera sees coming.
+        readonly CameraForesight foresight = new CameraForesight();
         // R1127 ⑥: the piece's silhouette (made with the first frame that has a camera to draw it in).
         CameraSilhouette silhouette;
 
         // R1118: within this of the aim point a wall holds the camera in front of it at once (R1083's niche); further back
         // the camera eases in to it. R1127: 2 m -> 0.8 m (the eye check below covers the rest).
         const float HardWithin = .8f;
-        // R1127: the held distance - how long the way must be clear before the camera goes back out (s), how softly it
-        // then goes (SmoothDamp time, s; at most OutSpeed m/s), and how fast it comes in to a wall further back (1/s).
-        // R1127 ②: 16 -> 10/s - what is eased in to no longer blocks the view (Hidden), so there is no hurry.
-        const float HoldOut = .45f, OutTime = .45f, OutSpeed = 7f, InRate = 10f;
+        // R1127: the held distance - how long the way must be clear before the camera goes back out (s), and how softly it
+        // then goes (SmoothDamp time, s; at most OutSpeed m/s).
+        const float HoldOut = .45f, OutTime = .45f, OutSpeed = 7f;
+        // R1127 ⑦: how softly it comes in (SmoothDamp time, s): to a wall that is there (InTime, about as long as the 10/s of
+        // ② took, without its first jump), and to one that is coming (half the time left, no less than InLeast and no more
+        // than InMost); how long it stays in for one that no longer comes (HoldSoon).
+        const float InTime = .13f, InLeast = .09f, InMost = .28f, HoldSoon = .2f;
+        float shownVelocity;
         // R1127: the eye stands at the wall at once when a wall is within this of it (the near plane comes in to 0.1 m:
         // its corners are 0.15 m off).
         const float EyeClear = .15f;
@@ -422,7 +438,7 @@ namespace ChessFight.Game
         Vector3 EasedPivot(Vector3 body, Vector3 focus, Vector3 shoulderOffset, bool cut, float dt)
         {
             float ease = cut ? 1f : 1f - Mathf.Exp(-LegEase * dt);
-            float a = LegShare(body, focus, collisionRadius, targetRoot, hits);
+            float a = HeadShare(body, focus, collisionRadius, targetRoot, hits, nearFound);
             headShare = EaseLeg(headShare, a, ref headHold, ease, cut, dt);
             Vector3 head = body + (focus - body) * headShare;
             float b = LegShare(head, head + shoulderOffset, collisionRadius, targetRoot, hits);
@@ -452,6 +468,16 @@ namespace ChessFight.Game
             for (int i = 0; i < n; i++)
                 if (Stops(found[i], own)) return true;
             return CameraSolids.Touches(at, radius);
+        }
+
+        // R1127 ⑦: how far under `from` the floor is (up to `reach`), if there is one.
+        internal static bool Below(Vector3 from, float reach, Transform own, RaycastHit[] hits, out float drop)
+        {
+            drop = float.PositiveInfinity;
+            int n = Physics.RaycastNonAlloc(from, Vector3.down, hits, reach, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+                if (hits[i].distance < drop && Stops(hits[i].collider, own)) drop = hits[i].distance;
+            return drop < reach;
         }
 
         // R1127 ②: whether the lens, resting `allowed` along the boom, would be in a thin thing the sweep looked past
@@ -511,6 +537,22 @@ namespace ChessFight.Game
             if (length < 1e-4f) return 1f;
             float free = Free(from, d / length, length, radius, own, hits);
             return free < length ? Mathf.Clamp01((free - .05f) / length) : 1f;
+        }
+
+        // R1200 (12-26, the user: "복도에서 심하게 카메라가 당겨지는 점"): the first leg's share, body -> aim point. The aim point
+        // comes a little behind a running piece and, down a stair, above it: the straight leg then leans back over the step
+        // just left and grazed its edge, so the aim point dropped to the piece's feet and the camera, with the step right
+        // behind it, cut from 6 m to 0.5 m - now and then, as the frames fell (the four steps every early section ends
+        // with). Where the straight leg is cut, the way round counts too: straight up, then level. The aim point is clear
+        // itself (`found`), so it is still never in a wall (R1083); under a lintel both ways are cut, as before.
+        public static float HeadShare(Vector3 body, Vector3 focus, float radius, Transform own, RaycastHit[] hits, Collider[] found)
+        {
+            float share = LegShare(body, focus, radius, own, hits), rise = focus.y - body.y;
+            if (share >= 1f || rise <= .05f || Free(body, Vector3.up, rise, radius, own, hits) < rise) return share;
+            var over = new Vector3(focus.x - body.x, 0f, focus.z - body.z);
+            float level = over.magnitude;
+            if (level > 1e-3f && Free(focus - over, over / level, level, radius, own, hits) < level) return share;
+            return Touching(focus, radius, own, found) ? share : 1f;
         }
 
         // How far a sphere of `radius` goes from `from` along `dir` (unit) before a wall, up to `reach`. A collider the

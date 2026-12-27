@@ -700,6 +700,16 @@ namespace ChessFight.PawnRush
 
         struct Node { public float g; public int parent; public bool shut; }
 
+        /// <summary>A way for an eagle alone is a long way round over this many times the straight line and this much more (m).</summary>
+        const float LongWay = 2f, LongWayOver = 12f;
+
+        float WayLength(Dictionary<int, Node> nodes, int cell)
+        {
+            float length = 0f;
+            for (int up = nodes[cell].parent; up >= 0; cell = up, up = nodes[cell].parent) length += Vector3.Distance(Centre(cell), Centre(up));
+            return length;
+        }
+
         // The try the last leg was found in (-1: none; Leg's passes).
         int lastPass = -1;
         const int ForcedPass = 3;
@@ -731,13 +741,23 @@ namespace ChessFight.PawnRush
             // A try is left out when the one before it turned no cell down for what it would leave out (PC check 13: the
             // library's 49 s went mostly to tries that could not find more).
             bool moverMatters = true, wallMatters = true, ran3 = false, ran4 = false;
-            for (int pass = 0; pass < 6 && pass <= lastTry && !found; pass++)
+            // R1200: an eagle alone, looking a second time, takes no way round far longer than the line to its pawn while one
+            // past what moves may be short (the menagerie: 60 m round for 9 m, 7 s of flying); found nothing else, that one.
+            bool again = alone && lastTry > 1;
+            int roundabout = -1;
+            float tooLong = Vector3.Distance(from, to) * LongWay + LongWayOver;
+            for (int n = 0; n <= 6 && !found; n++)
+            {
+            int pass = n < 6 ? n : roundabout;
+            if (pass < 0 || pass > lastTry) continue;
+            if (n < 6)
             {
             if ((pass == 1 || pass == 2 || pass == 4 || pass == 5) && movers.Count == 0) continue;
             if ((pass == 3 || pass == 5) && walls == null) continue;
             if ((pass == 1 || pass == 2 || pass == 4) && !moverMatters) continue;
             if (pass == 3 && !wallMatters) continue;
             if (pass == 5 && (!ran3 || !ran4 || !moverMatters || !wallMatters)) continue;
+            }
             ran3 |= pass == 3; ran4 |= pass == 4;
             moversOn = pass < 4;
             moverMargin = pass == 0 ? MoverMargin : 0f;
@@ -748,6 +768,9 @@ namespace ChessFight.PawnRush
             nodes.Clear();
             open = new Heap();
             start = NearestFree(from); goal = NearestFree(to);
+            // R1200: an eagle alone that is itself in something's room (it came breaking its way, or stooped among bars) has a
+            // clear line to no cell at all: it leaves by the nearest free one (56 of the menagerie's 138 places).
+            if (start < 0 && again && Within(from)) start = NearestFree(from, true);
             popped = 0;
             if (start >= 0 && goal >= 0)
             {
@@ -793,6 +816,11 @@ namespace ChessFight.PawnRush
                     if (FrameSpent()) { yield return null; slice.Restart(); }
                 }
                 popped = pops;
+            }
+            if (found && again && n < 6 && WayLength(nodes, goal) > tooLong)
+            {
+                found = false;
+                if (roundabout < 0) roundabout = pass;
             }
             if (found) lastPass = pass;
             else
@@ -1078,7 +1106,7 @@ namespace ChessFight.PawnRush
         /// <summary>(12-24, the user: "나한테 올 때 길찾기 ai를 넣어서 버그 없이 잘 오도록") A way for an eagle flying alone to
         /// a place over its pawn, searched a little at a time (Step) while it flies: the room of an eagle alone, its last
         /// metres to a pawn in a tight place drawn in, what moves kept clear of (with its margin, then without), never through
-        /// a drawn model. Way: the points (from where it was asked to `To`), null while searching or if there is none.</summary>
+        /// a drawn model (throughModels: FetchSearch). Way: the points (from where it was asked to `To`), null while searching or if there is none.</summary>
         public sealed class Search
         {
             internal IEnumerator work;
@@ -1099,11 +1127,15 @@ namespace ChessFight.PawnRush
 
         /// <summary>throughModels: (12-25, after a search found nothing) the tries go on to one through the drawn models
         /// (at WallThrough a cell: round them where it can) - an eagle that comes through a carved eave is better than one
-        /// that never comes.</summary>
+        /// that never comes. R1200 (the build test's logs, 12-26): and on to the two past what moves. An eagle that follows its
+        /// pawn into a pit, or hovers over the ice pond's ring, is inside the box a device sweeps (40 s of a saw's rail, a
+        /// crocodile's swim): with that box solid no cell near it was free, so the search had no place to begin ("출발 칸 없음",
+        /// some 130 times a PC in the menagerie's match, 57 in the ice pond's) and it hung there, then came straight, breaking its way. It flies
+        /// alone here: what moves can knock nobody off it.</summary>
         public Search FetchSearch(Vector3 from, Vector3 to, bool throughModels = false)
         {
             var s = new Search { From = from, To = to };
-            s.work = Leg(from, to, s.leg, s.scratch, -1f, -1f, true, throughModels ? 3 : 1);
+            s.work = Leg(from, to, s.leg, s.scratch, -1f, -1f, true, throughModels ? 5 : 1);
             return s;
         }
 
@@ -1291,9 +1323,23 @@ namespace ChessFight.PawnRush
             return Index(i, j, k);
         }
 
+        /// <summary>What a cell behind something solid counts farther (m) for an eagle leaving something's room.</summary>
+        const float LeaveThrough = 8f;
+
+        // An eagle alone at p, its wings drawn in, is in something's room itself.
+        bool Within(Vector3 p)
+        {
+            girthNow = TightGirth;
+            byte room = RoomAt(p, AloneDepth);
+            girthNow = Girth;
+            return room != 0;
+        }
+
         // The free cell nearest a point (within three cells), -1 for none.
         // (12-25) For an eagle alone in a try through the drawn models, a cell among them too, on a line through them.
-        int NearestFree(Vector3 world)
+        // leaving: from inside something's room - no line to a cell is asked to be clear, one with nothing solid between comes
+        // first.
+        int NearestFree(Vector3 world, bool leaving = false)
         {
             int c = CellOf(world);
             if (c < 0) return -1;
@@ -1301,7 +1347,7 @@ namespace ChessFight.PawnRush
             Split(c, out int ci, out int cj, out int ck);
             int best = -1;
             float bestD = float.MaxValue;
-            for (int r = 0; r <= 3 && best < 0; r++)
+            for (int r = 0; r <= 3 && (best < 0 || leaving); r++)
                 for (int dk = -r; dk <= r; dk++)
                     for (int dj = -r; dj <= r; dj++)
                         for (int di = -r; di <= r; di++)
@@ -1314,6 +1360,12 @@ namespace ChessFight.PawnRush
                             if (room != 0 && !(loose && room != 1)) continue;
                             float d = Vector3.Distance(Centre(n), world);
                             if (d >= bestD) continue;
+                            if (leaving)
+                            {
+                                if (d > .01f && HitsWorld(world, (Centre(n) - world) / d, d)) d += LeaveThrough;
+                                if (d < bestD) { bestD = d; best = n; }
+                                continue;
+                            }
                             if (aloneRoom) girthNow = TightGirth;   // (a fetch's end: over a pawn in a tight place)
                             // (PC check 15: an eagle alone was asked for a carrying eagle's room at the cell, 2.8 m under it -
                             // by a pawn on a balcony, under eaves no cell near had it, and the search ended "도착 칸 없음"
