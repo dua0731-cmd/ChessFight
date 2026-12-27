@@ -351,7 +351,17 @@ namespace ChessFight.BotPlay
                 log.Line("knight_start", clock).S("bot", b.Name).I("team", b.Team).I("lane", k.Lane).S("road", string.Join(" ", w.Lanes[k.Lane]))
                    .I("steps", k.Plan.Count).End();
             }
-            if (k.Done) return false;
+            if (k.Done)
+            {
+                // R1199: out over the gate strip once, and back in the water since (pushed, thrown): the game puts it on the last
+                // tub it stood on, and the route only walks off that again - every 2.1 s for 108 s in the user's match of 12-26.
+                // On a tub again: the road from there.
+                int back = at.z < MgKnightPads.North - .6f && pawn.Grounded ? KnightTubAt(w, at) : -1;
+                if (back < 0) return false;
+                k.Done = false;
+                KnightPlan(k, back);
+                world?.Line("knight_again")?.S("bot", b.Name).I("team", b.Team).S("tub", w.Names[back]).End();
+            }
             // Standing on the gate strip or past it: the route has it again. (Not while still in the last hop's air.)
             if (at.z >= MgKnightPads.North - .1f && at.y > -.3f && pawn.Grounded && !pawn.Launched)
             {

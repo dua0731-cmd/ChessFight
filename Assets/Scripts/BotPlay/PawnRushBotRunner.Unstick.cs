@@ -243,7 +243,7 @@ namespace ChessFight.BotPlay
             if (host == null) return;
             var u = host.Unstick;
             o.Append(",\"unstick\":[").Append(u.Did[1]).Append(',').Append(u.Did[2]).Append(',').Append(u.Did[3]).Append(',').Append(u.Did[4])
-             .Append(',').Append(u.LostWays).Append(']');
+             .Append(',').Append(u.LostWays).Append("],\"moved\":").Append(host.Moved);
         }
     }
 }

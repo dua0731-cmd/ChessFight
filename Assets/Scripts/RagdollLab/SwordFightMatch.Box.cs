@@ -187,6 +187,26 @@ namespace ChessFight.RagdollLab
             holderMat = Made(SwordFightShapes.Glow("#ffcf3a", 0.95f));
         }
 
+        /// <summary>R1199: the board's warnings', the box's, the item's and the holder's looks to the warm-up behind the loading screen
+        /// (SwordFightPrewarm): the first box - the fifth fall of the match - stopped all four PCs of 12-26 for 0.17 - 0.25 s
+        /// in the same moment, its materials never drawn before.</summary>
+        internal void PrewarmLater(System.Action<Material, Mesh> draw)
+        {
+            if (arena != null) arena.PrewarmMarks(draw);
+            BoxMaterials();   // (whether this match has boxes: the room's rules may come later than this)
+            Mesh Of(PrimitiveType type)
+            {
+                var go = GameObject.CreatePrimitive(type);
+                var mesh = go.GetComponent<MeshFilter>().sharedMesh;
+                go.SetActive(false);
+                Destroy(go);
+                return mesh;
+            }
+            Mesh cube = Of(PrimitiveType.Cube), cylinder = Of(PrimitiveType.Cylinder);
+            foreach (var m in new[] { boxWoodMat, boxTrimMat, itemMat, holderMat }) draw(m, cube);
+            draw(beamMat, cylinder);
+        }
+
         BoxLook NewBoxLook()
         {
             BoxMaterials();
