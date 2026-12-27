@@ -77,6 +77,8 @@ namespace ChessFight.BotPlay
             public VaultBridgeRun Bridge;   // 왕실 금고실's bridge of turning coins and dial hammers (PawnRushBotRunner.VaultBridge.cs)
             public VaultClimbRun Climb;   // 왕실 금고실's climb face (PawnRushBotRunner.VaultClimb.cs)
             public VaultScaleRun Scale;   // 왕실 금고실's great scales (PawnRushBotRunner.VaultScales.cs)
+            public RoomTurn Room;                 // a team's room, the throne, the eagle (PawnRushBotRunner.Brawl.cs)
+            public bool Brawls;                   // it is among the others there: its skills are for them, busy or not (.Skills.cs)
             public MissionStation DepartedFrom;   // -botDepart: the station it last left (PawnRushBotRunner.Depart.cs)
             public bool PartialRoute;             // -botWayPartial: at or over its section's way's break, by the route's rules
             // The last place the bot stood on the course (every PlaceEvery s while not ragdolled): a fall into a kill
@@ -699,13 +701,14 @@ namespace ChessFight.BotPlay
                 if (b.Smart != null && world.Eyes != null) b.Smart.EyesRoute(b.EyesRoute, b.EyesAlong, b.EyesSection, b.EyesRoute == b.EyesOwn);
                 var input = b.IsSeat ? SeatInput(b, target, clock, dt)
                           : b.Smart != null ? b.Smart.Step(b.Pawn, target, wait, clock, dt) : b.Brain.Step(b.Pawn, target, wait, clock, dt);
-                if (!b.IsSeat && !StablesStep(b, clock, ref input) && !RampartTowerStep(b, clock, ref input) && !RampartCraneStep(b, clock, ref input)) RouteClimbStep(b, clock, ref input);   // (route-walked: .Stables.cs, .Rampart.cs, .RouteClimb.cs)
-                if (!b.IsSeat) KnightStep(b, clock, ref input);   // (the laundry's knight road after the team's game)
-                if (!b.IsSeat) VaultCoinsStep(b, clock, ref input);   // (the vault's coin field: timed hops, the guards' shots dodged)
-                if (!b.IsSeat) VaultBridgeStep(b, clock, ref input);   // (the vault's bridge: the hammers' clear windows, calm coins)
-                if (!b.IsSeat) VaultClimbStep(b, clock, ref input);   // (the vault's climb face: Grab, on the file's green)
-                if (!b.IsSeat) VaultScalesStep(b, clock, ref input);   // (the vault's great scales: a jump and a dive a hop)
-                if (!b.IsSeat && !PadStep(b, clock, ref input)) MiniGameStep(b, clock, ref input);   // (a promotion pad first, -botPads: .Pads.cs; then the team's mini-game)
+                bool free = !b.IsSeat && (b.Smart == null || !b.Pawn.BeingHeld);   // (one that is held struggles, and nothing else has its body: .Host.cs)
+                if (free && !StablesStep(b, clock, ref input) && !RampartTowerStep(b, clock, ref input) && !RampartCraneStep(b, clock, ref input)) RouteClimbStep(b, clock, ref input);   // (route-walked: .Stables.cs, .Rampart.cs, .RouteClimb.cs)
+                if (free) KnightStep(b, clock, ref input);   // (the laundry's knight road after the team's game)
+                if (free) VaultCoinsStep(b, clock, ref input);   // (the vault's coin field: timed hops, the guards' shots dodged)
+                if (free) VaultBridgeStep(b, clock, ref input);   // (the vault's bridge: the hammers' clear windows, calm coins)
+                if (free) VaultClimbStep(b, clock, ref input);   // (the vault's climb face: Grab, on the file's green)
+                if (free) VaultScalesStep(b, clock, ref input);   // (the vault's great scales: a jump and a dive a hop)
+                if (free) RoomSteps(b, clock, ref input);   // (the throne, a promotion pad, the team's mini-game and the others in its room: .Brawl.cs)
                 if (RlBody != null && !b.IsSeat) input = RlBody.Body(b.Index, b.Pawn, input, clock, dt);
                 if (!b.IsSeat) MindStep(b, clock, dt, ref input);   // (bots as people, -botMind: .Mind.cs)
                 if (!b.IsSeat) HumanTouch(b, clock, dt, ref input);   // (the look of a person: .Human.cs)

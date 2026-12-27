@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using ChessFight.PawnRush;
 using UnityEngine;
 using R = ChessFight.Network.RoyalWardrobeRules;
@@ -14,11 +15,21 @@ namespace ChessFight.BotPlay
     {
         const float RoomUp = 1f;                       // m over its floor from which a look in it is a climb, not a step inside
 
+        // What swings open for whoever comes, and shut behind him: never in a piece's way. (A body is a mover only once it has been
+        // seen to move. The first one up a true wardrobe was mostly a bot, whose pieces knew nothing of its roof door yet; when a
+        // person had been up it before any bot was near, the door that had shut again over the ladder stood in every piece through
+        // there, for good: four bots stood 100 s in the open wardrobe till that person climbed it once more, 12-26)
+        readonly HashSet<Rigidbody> givesWay = new HashSet<Rigidbody>();
+
+        bool LetsBy(BotEyes.Mover m) => m.Type == "PushGate" || m.Body != null && givesWay.Contains(m.Body);
+
         void FindClosets(PawnRushSection section)
         {
             foreach (var doors in section.GetComponentsInChildren<WardrobeDoors>(true))
             {
                 var rooms = WayDangers.Read<BoxCollider[]>(doors, "rooms");
+                var lids = WayDangers.Read<Rigidbody[]>(doors, "lids");
+                if (lids != null) foreach (var lid in lids) if (lid != null) givesWay.Add(lid);
                 for (int i = 0; rooms != null && i < rooms.Length; i++)
                 {
                     if (rooms[i] == null) continue;

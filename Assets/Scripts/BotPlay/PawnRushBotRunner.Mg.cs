@@ -375,9 +375,15 @@ namespace ChessFight.BotPlay
             return v;
         }
 
+        // Where the last step led to (RoomSteps: a jump-dive on the way there).
+        static Vector3 mgGoal;
+        static int mgGoalFrame = -1;
+
         // Toward a point: full speed when far, slower inside `slowWithin`, nothing within `stop`.
         static Vector3 MgGoTo(Vector3 hips, Vector3 to, float slowWithin = 1.2f, float stop = .15f)
         {
+            mgGoal = to;
+            mgGoalFrame = Time.frameCount;
             var d = MgFlat(to - hips);
             float m = d.magnitude;
             if (m < stop) return Vector3.zero;

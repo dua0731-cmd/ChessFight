@@ -88,6 +88,17 @@ namespace ChessFight.BotPlay
                     input = default;
                     input.aim = MgFlat(r.G.Frame.forward);
                     b.Waiting = true;
+                    // (as people wait there: a step, a look back at the others, a hop)
+                    if (b.Smart != null && !NoBrawl && !SmartBot.NoRoomFight)
+                    {
+                        var t = RoomOf(b);
+                        if (clock >= t.SpotNext)
+                        {
+                            t.SpotNext = clock + 3f + 5f * (float)t.R.NextDouble();
+                            t.Stand = r.G.Frame.TransformPoint(new Vector3(Mathf.Lerp(-1.3f, 1.3f, (float)t.R.NextDouble()), at.y, Mathf.Clamp(at.z, MgKnightPads.North + .15f, MgKnightPads.North + .9f)));
+                        }
+                        RoomStand(b, t, clock, -r.G.Frame.forward, ref input);
+                    }
                     return true;
                 }
             }
