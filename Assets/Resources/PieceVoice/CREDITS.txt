@@ -1,0 +1,10 @@
+R1193, voices of the pieces and speech bubbles
+
+talk_*.bytes: made-up syllables for each piece, generated with Supertonic 3 (Supertone Inc.; code MIT, model OpenRAIL-M)
+and cut, tuned and looped by our own scripts. Format: Assets/Scripts/Core/PieceVoice.cs, SyllableBank.
+The knocks of the other voice are computed in PieceVoice.cs; no recording is in them.
+
+Not in the repository, beside a finished build in ChessFight_Data/StreamingAssets/Speech:
+SenseVoiceSmall (FunAudioLLM / FunASR, "FunASR Model License": credit and the model's name are kept), int8 for sherpa-onnx
+sherpa-onnx 2.0.4 (k2-fsa, Apache License 2.0)
+ONNX Runtime (Microsoft, MIT License)
