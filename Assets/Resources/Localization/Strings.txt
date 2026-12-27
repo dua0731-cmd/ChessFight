@@ -860,6 +860,9 @@ Esc 메뉴에서 튜토리얼을 건너뛸 수 있습니다	You can skip the tut
 # --- Game/ChatBox.cs
 채팅에 연결되지 않았어요.	Chat isn't connected.	未连接到聊天。	Чат не подключён.
 {0}에 말하기	Say to {0}	对{0}说	Кому: {0}
+방 채팅	Room chat	房间聊天	Чат комнаты
+방에 들어온 모두와 이야기할 수 있습니다	Everyone in the room can read this	可以和房间里的所有人聊天	Здесь можно говорить со всеми в комнате
+이번 판 코스	This match's course	本场赛道	Трасса этого матча
 파티 채팅	Party chat	队伍聊天	Чат группы
 파티원과 나눈 이야기가 여기에 보입니다	Party messages show up here	队伍的聊天会显示在这里	Здесь появятся сообщения группы
 친구를 초대하면 여기서 이야기할 수 있습니다	Invite friends to chat here	邀请好友后可以在这里聊天	Пригласите друзей, чтобы общаться здесь

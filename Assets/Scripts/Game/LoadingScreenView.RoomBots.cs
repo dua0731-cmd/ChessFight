@@ -27,7 +27,7 @@ namespace ChessFight.Game
         {
             botsPage = Box("rm-page");
             botsPage.Add(Text(Loc.T("바꿀 봇"), "rm-label"));
-            var which = Box("rm-bot-which");
+            var which = Box("rm-bot-which wn");
             var words = Box("rm-slot-words");
             botName = Text("", "rm-bot-name");
             words.Add(botName);

@@ -57,6 +57,8 @@ namespace ChessFight.PawnRush.Editor
             ("room_5_course_guest", 40, () => { state.Course = PawnRushCoursePicks.With(PawnRushCoursePicks.With(0, 1, 1), 3, 4); Press("코스"); }),
             ("room_6_presses", 40, Presses),
             ("room_7_six", 40, () => { Open(GameModes.KingRush, 6); Fill(6, 6, true); Room(true, false); }),
+            // R1185: with its chat, which is a panel of its own over the room's
+            ("room_8_chat", Settle, () => { Open(GameModes.KingRush, 5); Fill(4, 5, false); Room(true); Talk(); }),
             ("reveal_05.30", Settle, () => { Open(GameModes.KingRush, 5); Fill(5, 5, false); At(5.3f); }),
             ("reveal_05.60", 4, () => At(5.6f)),
             ("reveal_05.95", 4, () => At(5.95f)),
@@ -197,6 +199,7 @@ namespace ChessFight.PawnRush.Editor
         internal static void Open(GameModeInfo of, int size)
         {
             if (view != null) Object.DestroyImmediate(view.gameObject);
+            if (talk != null) Object.DestroyImmediate(talk.gameObject);
             mode = of;
             RuntimePanels.CaptureTarget = target;
             try
@@ -305,6 +308,25 @@ namespace ChessFight.PawnRush.Editor
             state.SpecCanMove.Add(manager);
             state.SpecCanKick.Add(manager);
         }
+
+        // The room's chat with a few lines (ChatBox, drawn into the same picture over the room). Gone with the next picture's screen.
+        static void Talk()
+        {
+            RuntimePanels.CaptureTarget = target;
+            try { talk = new GameObject("Room chat").AddComponent<ChatBox>(); talk.Build(); }
+            finally { RuntimePanels.CaptureTarget = null; }
+            foreach (var document in talk.GetComponentsInChildren<UIDocument>()) document.panelSettings.clearColor = false;
+            var log = new ChatLog();
+            double now = Time.realtimeSinceStartupAsDouble;
+            log.Add(ChatChannel.All, 0, "", Loc.F("{0} 님이 방에 들어왔어요", "캐슬링"), true, false, now - 60);
+            log.Add(ChatChannel.All, 12, "폰마스터", "저 흑팀 가도 돼요?", false, false, now - 40);
+            log.Add(ChatChannel.All, 11, "나이트메어", "네 옮겨 드릴게요", false, true, now - 30);
+            log.Add(ChatChannel.All, 14, "흑기사", "코스 정원으로 가요", false, false, now - 10);
+            talk.Connect(log, c => c == ChatChannel.All || c == ChatChannel.Team || c == ChatChannel.Party, (_, __) => "");
+            talk.Where = ChatBox.Layout.Room;
+        }
+
+        static ChatBox talk;
 
         internal static void At(float reveal)
         {

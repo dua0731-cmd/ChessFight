@@ -192,5 +192,6 @@ Assets/Art/AppIcon/*.png !filter binary
 Assets/Resources/Fonts/ChessFightTitle-BlackItalic.ttf !filter binary
 Assets/Resources/Fonts/SmileySans-Oblique.ttf !filter binary
 Assets/Resources/Fonts/Pretendard-SemiBold.ttf !filter binary
-# R1185: the two pictures of the mode screen (0.2 MB), for the same reason.
+# R1185: the two pictures of the mode screen and the menus' two walnut backdrops (0.6 MB), for the same reason.
 Assets/Resources/ModeCards/*.jpg !filter binary
+Assets/Resources/Backdrops/*.jpg !filter binary

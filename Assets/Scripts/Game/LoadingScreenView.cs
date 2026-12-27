@@ -283,6 +283,8 @@ namespace ChessFight.Game
             SetText(root.Q<Label>("load-title"), content.Title);
             SetText(root.Q<Label>("load-title-hi"), content.Title);
             Say(roomMode, content.Title);
+            var medal = Resources.Load<Texture2D>("Menu/ModeIcon_" + (content.SwordPick ? "SwordFight" : "PawnRush"));
+            if (roomLogo != null && medal != null) roomLogo.style.backgroundImage = new StyleBackground(medal);
             studio.SetTitle(content.Title);
             tips = content.Tips ?? Array.Empty<LoadingTip>();
             tipIndex = -1;

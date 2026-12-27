@@ -117,40 +117,51 @@
 /* (what a match has brought to a challenge, for five seconds: over the chat) */
 .ng-card { bottom: 216px; }
 
-/* the lobby's chat: always there at the bottom left, its head folds it */
+/* the chat that stands there all the time, at the bottom left of the lobby (its head folds it) and of a room (its head holds the channels) */
 .chat-lobby { display: flex; left: 18px; bottom: 26px; width: 292px; }
 .chat-head, .chat-send, .chat-empty { display: none; }
-.chat-lobby .chat-panel { height: 178px; border-width: 0; border-left-width: 3px; border-radius: 0; border-color: rgb(245, 220, 174); background-color: rgba(34, 19, 10, 0.97); }
+.chat-dock .chat-panel { height: 178px; border-width: 0; border-left-width: 3px; border-radius: 0; border-color: rgb(245, 220, 174); background-color: rgba(34, 19, 10, 0.97); }
 .chat-lobby.chat-folded .chat-panel { height: 29px; }
-.chat-lobby .chat-head { display: flex; flex-shrink: 0; flex-direction: row; align-items: center; height: 29px; margin: 0; padding: 0 11px 0 13px; border-width: 0;
+.chat-dock .chat-head { display: flex; flex-shrink: 0; flex-direction: row; align-items: center; height: 29px; margin: 0; padding: 0 11px 0 13px; border-width: 0;
     --wn-face: rgb(143, 85, 38); --wn-low: rgb(100, 58, 27); --wn-lean: 0; --wn-round: 0; --wn-feel: 0; }
 .chat-lobby .chat-head:hover:enabled { --wn-face: rgb(168, 103, 50); --wn-low: rgb(122, 73, 36); }
 .chat-head-mark { width: 15px; height: 15px; margin-right: 8px; color: rgb(255, 243, 226); }
 .chat-head-text { font-size: 13px; -unity-font-style: bold; color: rgb(255, 255, 255); }
 .chat-head-fold { width: 12px; height: 12px; color: rgb(255, 243, 226); }
 .chat-lobby .chat-tabs { display: none; }
-.chat-lobby .chat-empty { position: absolute; left: 14px; right: 12px; bottom: 47px; font-size: 12px; white-space: normal; color: rgb(190, 166, 132); }
+.chat-dock .chat-empty { position: absolute; left: 14px; right: 12px; bottom: 47px; font-size: 12px; white-space: normal; color: rgb(190, 166, 132); }
 .chat-lobby.chat-folded .chat-lines, .chat-lobby.chat-folded .chat-entry { display: none; }
-.chat-lobby .chat-lines { padding: 6px 10px 6px 11px; }
-.chat-lobby .chat-line { margin-top: 4px; }
-.chat-lobby .chat-name { margin-right: 6px; font-size: 12px; }
-.chat-lobby .chat-name-party { color: rgb(245, 220, 174); }
-.chat-lobby .chat-name-me { color: rgb(255, 192, 58); }
-.chat-lobby .chat-text { font-size: 12px; color: rgb(255, 250, 240); }
-.chat-lobby .chat-notice { font-size: 12px; -unity-font-style: normal; color: rgb(226, 203, 164); }
-.chat-lobby .chat-entry { height: 29px; margin: 0 7px 7px 7px; padding: 0 3px 0 8px; border-width: 0; background-color: rgba(255, 240, 214, 0.1); }
-.chat-lobby .chat-chip { display: none; }
-.chat-lobby .chat-field { height: 25px; }
-.chat-lobby .chat-field .unity-text-field__input, .chat-lobby .chat-placeholder { font-size: 12px; }
-.chat-lobby .chat-placeholder { color: rgb(190, 166, 132); }
-.chat-lobby .chat-hint { margin-right: 6px; color: rgb(190, 166, 132); }
-.chat-lobby .chat-send { display: flex; flex-shrink: 0; height: 23px; margin: 0; padding: 0 10px 0 10px; font-size: 12px; -unity-text-align: middle-center;
-    --wn-face: rgb(255, 255, 255); --wn-low: rgb(246, 236, 216); --wn-lean: 0; --wn-round: 1; --wn-depth: 0; --wn-feel: 1; color: rgb(43, 24, 10); }
-.chat-lobby .chat-send:hover:enabled { --wn-face: rgb(255, 224, 124); --wn-low: rgb(255, 200, 80); color: rgb(43, 24, 10); }
+.chat-dock .chat-lines { padding: 6px 10px 6px 11px; }
+.chat-dock .chat-line { margin-top: 4px; }
+.chat-dock .chat-name { margin-right: 6px; font-size: 12px; }
+.chat-dock .chat-name-party, .chat-dock .chat-name-all { color: rgb(245, 220, 174); }
+.chat-dock .chat-name-me { color: rgb(255, 192, 58); }
+.chat-dock .chat-text { font-size: 12px; color: rgb(255, 250, 240); }
+.chat-dock .chat-notice { font-size: 12px; -unity-font-style: normal; color: rgb(226, 203, 164); }
+.chat-dock.chat-size-0 .chat-name, .chat-dock.chat-size-0 .chat-text, .chat-dock.chat-size-0 .chat-notice { font-size: 11px; }
+.chat-dock.chat-size-2 .chat-name, .chat-dock.chat-size-2 .chat-text, .chat-dock.chat-size-2 .chat-notice { font-size: 15px; }
+.chat-dock .chat-entry { height: 29px; margin: 0 7px 7px 7px; padding: 0 3px 0 8px; border-width: 0; background-color: rgba(255, 240, 214, 0.1); }
+.chat-dock .chat-chip { display: none; }
+.chat-dock .chat-field { height: 25px; }
+.chat-dock .chat-field .unity-text-field__input, .chat-dock .chat-placeholder { font-size: 12px; }
+.chat-dock .chat-placeholder { color: rgb(190, 166, 132); }
+.chat-dock .chat-hint { margin-right: 6px; color: rgb(190, 166, 132); }
+.chat-dock .chat-send { display: flex; flex-shrink: 0; height: 23px; margin: 0; padding: 0 10px 0 10px; font-size: 12px; -unity-text-align: middle-center;
+    --wn-face: rgb(255, 255, 255); --wn-low: rgb(246, 236, 216); --wn-light: rgba(0, 0, 0, 0); --wn-lean: 0; --wn-round: 1; --wn-depth: 0; --wn-shade: 0; --wn-feel: 1; color: rgb(43, 24, 10); }
+.chat-dock .chat-send:hover:enabled { --wn-face: rgb(255, 224, 124); --wn-low: rgb(255, 200, 80); color: rgb(43, 24, 10); }
+.chat-room { width: 362px; }
+.chat-room .chat-panel { height: 184px; }
+.chat-room .chat-tabs { position: absolute; right: 6px; top: 0; height: 29px; padding: 0; border-width: 0; background-color: rgba(0, 0, 0, 0); }
+.chat-room .chat-tabs .grow, .chat-room .chat-close, .chat-room .chat-scrolled, .chat-room .chat-dot { display: none; }
+.chat-room .chat-tab { min-height: 29px; margin: 0; padding: 0 8px; border-width: 0; }
+.chat-room .chat-tab-text { font-size: 12px; color: rgb(226, 203, 164); }
+.chat-room .chat-tab:hover .chat-tab-text { color: rgb(255, 255, 255); }
+.chat-room .chat-tab-on .chat-tab-text { color: rgb(255, 208, 92); }
+.chat-room .chat-line { background-color: rgba(0, 0, 0, 0); }
 
 /* ---------- the mode screen ---------- */
 .ms-screen { background-color: rgb(74, 38, 15); }
-.ms-shade { background-color: rgba(0, 0, 0, 0); }
+.ms-shade { background-color: rgba(0, 0, 0, 0); -unity-background-scale-mode: scale-and-crop; opacity: 0.94; }
 .ms-soft .ms-shade { display: flex; }
 .ms-centre { top: 124px; width: 978px; height: 419px; margin-left: -489px; }
 .ms-title { left: 3px; right: auto; top: -39px; font-size: 26px; -unity-text-align: middle-left; }
@@ -191,3 +202,116 @@
 .ms-done { min-width: 206px; height: 52px; font-size: 19px; padding-bottom: 7px; --wn-depth: 7; }
 .ms-done.fb-gold { --wn-chequer: 0.6; }
 .ms-note { margin-right: 14px; }
+
+/* ---------- a room (LoadingScreenView.Room.cs) ----------
+   One background. Ivory rows against ebony ones; this PC's own row is gold and a little wider; a free seat is an outline. */
+.rm-top { height: 84px; padding: 0 40px 0 38px; }
+.rm-logo { width: 58px; height: 58px; }
+.rm-mode { margin-left: 10px; font-size: 42px; color: rgb(255, 217, 94); text-shadow: 0 3px 0 rgba(84, 46, 6, 1); }
+.rm-size { height: 28px; margin: 4px 0 0 14px; padding: 0 14px; -unity-text-align: middle-center; font-size: 17px; color: rgb(255, 217, 138);
+    --wn-face: rgb(42, 24, 14); --wn-frame: rgba(255, 217, 138, 0.55); --wn-frame-wide: 1; }
+.rm-sign { flex-direction: row; align-items: center; height: 46px; margin-top: 4px; padding: 0 12px 0 22px;
+    --wn-face: rgb(52, 31, 18); --wn-low: rgb(32, 18, 10); --wn-side: rgb(16, 8, 4); --wn-frame: rgb(245, 220, 174); --wn-frame-wide: 1.4; --wn-shade: 0.34; }
+.rm-code-label { font-size: 13px; color: rgb(226, 203, 164); }
+.rm-code { margin-left: 12px; font-size: 21px; letter-spacing: 0; color: rgb(255, 224, 150); }
+.rm-copy { min-width: 62px; height: 30px; margin-left: 16px; padding: 0 14px 4px 14px; font-size: 13px;
+    --wn-face: rgb(255, 243, 214); --wn-low: rgb(236, 208, 154); --wn-side: rgb(141, 106, 60); --wn-light: rgba(255, 255, 255, 0.9); --wn-depth: 4; color: rgb(43, 24, 10); }
+.rm-copy:hover:enabled { --wn-face: rgb(255, 252, 240); --wn-low: rgb(250, 226, 176); color: rgb(43, 24, 10); }
+
+.rm-teams { top: 96px; width: 783px; height: 338px; }
+.rm-team { width: 362px; height: 338px; }
+.rm-team-head, .rm-team-black .rm-team-head { border-width: 0; background-color: rgba(0, 0, 0, 0); }
+.rm-team-head { height: 44px; margin-bottom: 5px; padding: 0 14px 4px 18px; color: rgb(43, 26, 12);
+    --wn-face: rgb(255, 247, 230); --wn-low: rgb(233, 214, 174); --wn-side: rgb(255, 192, 58); --wn-depth: 4; --wn-shade: 0.3; }
+.rm-team-black .rm-team-head { color: rgb(245, 234, 214); --wn-face: rgb(46, 43, 55); --wn-low: rgb(16, 15, 20); --wn-side: rgb(184, 138, 62); }
+.rm-team-name { font-size: 26px; }
+.rm-team-count { margin-left: 11px; font-size: 13px; opacity: 0.8; }
+.rm-bots-label { margin-right: 8px; font-size: 13px; opacity: 0.8; }
+.rm-bots-count { width: 26px; font-size: 15px; }
+.rm-bot-btn { width: 29px; height: 27px; padding: 0 0 4px 0; color: rgb(43, 24, 10);
+    --wn-face: rgb(255, 255, 255); --wn-low: rgb(244, 226, 188); --wn-side: rgb(158, 124, 76); --wn-light: rgba(255, 255, 255, 0.9); --wn-depth: 4; }
+.rm-bot-btn:hover:enabled { --wn-face: rgb(255, 232, 160); --wn-low: rgb(255, 208, 104); color: rgb(43, 24, 10); }
+.rm-bot-btn:disabled { --wn-face: rgb(222, 206, 176); --wn-low: rgb(208, 190, 156); --wn-side: rgb(176, 156, 122); color: rgba(43, 24, 10, 0.4); }
+.rm-team-black .rm-bot-btn { color: rgb(255, 243, 226); --wn-face: rgb(140, 87, 47); --wn-low: rgb(100, 60, 30); --wn-side: rgb(48, 26, 12); --wn-light: rgba(255, 240, 214, 0.42); }
+.rm-team-black .rm-bot-btn:hover:enabled { color: rgb(255, 250, 240); --wn-face: rgb(166, 106, 60); --wn-low: rgb(124, 76, 40); }
+.rm-team-black .rm-bot-btn:disabled { color: rgba(255, 243, 226, 0.35); --wn-face: rgb(58, 47, 43); --wn-low: rgb(46, 37, 34); --wn-side: rgb(14, 11, 12); --wn-light: rgba(255, 240, 214, 0.1); }
+.rm-bot-mark { width: 12px; height: 12px; }
+.rm-vs { position: absolute; left: 352px; top: 158px; width: 80px; -unity-text-align: middle-center; font-size: 40px; color: rgb(251, 242, 220);
+    -unity-font: resource("Fonts/ChessFightTitle-BlackItalic"); -unity-font-style: normal; text-shadow: 0 4px 0 rgba(150, 102, 34, 1); }
+
+.rm-row { max-height: 50px; margin: 7px 0 0 0; padding: 0 16px 5px 12px; border-width: 0; border-radius: 0; background-color: rgba(0, 0, 0, 0); transition-property: color;
+    --wn-depth: 5; --wn-feel: 0; --wn-shade: 0.3; }
+.rm-row-white { color: rgb(43, 26, 12); --wn-face: rgb(251, 243, 226); --wn-low: rgb(230, 212, 176); --wn-side: rgb(169, 141, 94); --wn-light: rgba(255, 255, 255, 0.9); }
+.rm-row-black { color: rgb(243, 233, 214); --wn-face: rgb(54, 52, 64); --wn-low: rgb(25, 24, 32); --wn-side: rgb(7, 7, 10); --wn-light: rgba(236, 226, 206, 0.5); }
+.rm-row-watch { color: rgb(255, 243, 226); --wn-face: rgb(125, 77, 41); --wn-low: rgb(90, 53, 26); --wn-side: rgb(42, 22, 10); --wn-light: rgba(255, 240, 214, 0.42); }
+.rm-row.rm-row-me { margin-left: -7px; margin-right: -7px; color: rgb(42, 26, 0);
+    --wn-face: rgb(255, 228, 138); --wn-low: rgb(244, 180, 60); --wn-side: rgb(154, 95, 12); --wn-light: rgba(255, 255, 255, 0.95); }
+.rm-row.rm-row-empty { justify-content: center; border-width: 0; background-color: rgba(0, 0, 0, 0); color: rgba(255, 246, 226, 0.78);
+    --wn-face: rgba(255, 240, 214, 0.08); --wn-low: rgba(255, 240, 214, 0.08); --wn-side: rgba(0, 0, 0, 0); --wn-light: rgba(0, 0, 0, 0); --wn-shade: 0; --wn-frame: rgba(255, 240, 214, 0.42); --wn-frame-wide: 1.3; }
+.rm-row.rm-row-sit { --wn-feel: 1; }
+.rm-row.rm-row-sit:hover { background-color: rgba(0, 0, 0, 0); color: rgb(255, 255, 255); --wn-face: rgba(255, 214, 130, 0.3); --wn-low: rgba(255, 192, 58, 0.3); --wn-frame: rgb(255, 208, 92); }
+.rm-row-sit:active { background-color: rgba(0, 0, 0, 0); }
+.rm-row-empty .grow { display: none; }
+.rm-row-face { width: 38px; height: 34px; flex-shrink: 0; margin: 0 11px 0 0; }
+.rm-row-name { font-size: 15.5px; }
+.rm-row-empty .rm-row-name { font-size: 13.5px; }
+.rm-row-tag { height: 19px; margin-left: 11px; padding: 0 10px; border-radius: 0; background-color: rgba(0, 0, 0, 0); font-size: 11.5px; -unity-text-align: middle-center; color: rgb(255, 233, 176);
+    --wn-face: rgb(122, 74, 0); --wn-round: 1; }
+.rm-row-me .rm-row-tag { background-color: rgba(0, 0, 0, 0); }
+.rm-row-note { font-size: 12px; opacity: 0.78; }
+.rm-row-white .rm-row-note, .rm-row-me .rm-row-note { color: rgb(86, 56, 24); }
+.rm-act { height: 27px; margin-left: 8px; padding: 0 11px 4px 11px; font-size: 12.5px; --wn-depth: 4; }
+.rm-act.rm-armed, .rm-act.rm-armed:hover:enabled { background-color: rgba(0, 0, 0, 0); color: rgb(43, 24, 10); --wn-face: rgb(255, 217, 94); --wn-low: rgb(255, 174, 36); --wn-side: rgb(138, 82, 6); }
+.rm-act-red.rm-armed, .rm-act-red.rm-armed:hover:enabled { background-color: rgba(0, 0, 0, 0); color: rgb(255, 250, 240); --wn-face: rgb(226, 78, 54); --wn-low: rgb(176, 44, 28); --wn-side: rgb(84, 16, 8); }
+
+.rm-spec { top: 445px; width: 783px; height: 38px; flex-direction: row; align-items: center; }
+.rm-spec-title { margin-right: 12px; font-size: 14px; color: rgb(255, 243, 226); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7); }
+.rm-row.rm-spec-seat { flex-grow: 0; flex-basis: auto; width: 166px; height: 36px; max-height: 36px; margin: 0 9px 0 0; padding: 0 12px 4px 10px; --wn-depth: 4; }
+.rm-spec-seat .rm-row-face { width: 28px; height: 25px; margin-right: 8px; }
+.rm-spec-seat .rm-row-name { font-size: 13.5px; }
+.rm-spec-seat.rm-row-empty .rm-row-name { font-size: 13px; }
+.rm-spec-seat .rm-act { height: 24px; margin-left: 4px; padding: 0 7px 3px 7px; font-size: 11.5px; --wn-depth: 3; }
+.rm-spec-add { width: 38px; height: 36px; padding: 0 0 4px 0; --wn-depth: 4;
+    --wn-face: rgb(255, 255, 255); --wn-low: rgb(244, 226, 188); --wn-side: rgb(141, 106, 60); --wn-light: rgba(255, 255, 255, 0.9); color: rgb(43, 24, 10); }
+.rm-spec-add:hover:enabled { --wn-face: rgb(255, 232, 160); --wn-low: rgb(255, 208, 104); color: rgb(43, 24, 10); }
+.rm-spec-add-mark { width: 15px; height: 15px; }
+
+.rm-plan { position: absolute; left: 461px; top: 505px; width: 362px; }
+.rm-plan-title { font-size: 14px; -unity-font-style: bold; color: rgb(255, 243, 226); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7); }
+.rm-plan-list { flex-direction: row; flex-wrap: wrap; margin: 2px -4px 0 -4px; }
+.rm-plan-slot { width: 115px; height: 44px; margin: 6px 4px 0 4px; padding: 0 10px 3px 14px; flex-direction: column; align-items: flex-start; justify-content: center; --wn-feel: 1;
+    --wn-face: rgb(62, 37, 21); --wn-low: rgb(42, 24, 13); --wn-side: rgb(18, 9, 4); --wn-light: rgba(255, 240, 214, 0.2); --wn-depth: 3; }
+.rm-plan-kind { font-size: 11px; color: rgb(255, 208, 92); }
+.rm-plan-name { max-width: 100%; margin-top: 0; font-size: 12.5px; -unity-font-style: bold; overflow: hidden; text-overflow: ellipsis; }
+
+.rm-panel { left: 864px; top: 96px; width: 376px; height: 516px; padding: 14px 18px 0 18px; }
+.rm-panel-title { font-size: 23px; }
+.rm-panel-note { font-size: 12px; color: rgb(205, 183, 155); }
+.rm-tabs { height: 33px; margin-top: 10px; }
+.rm-tab { height: 33px; margin-right: 1px; padding: 0 6px 3px 6px; font-size: 13px; }
+.rm-label { margin-top: 13px; font-size: 13.5px; color: rgb(255, 224, 164); }
+.rm-pick { height: 46px; margin-top: 6px; padding: 0 16px 4px 19px; --wn-depth: 4; --wn-feel: 1; }
+.rm-pick-name { font-size: 14px; }
+.rm-pick-text { margin-top: 0; font-size: 12px; color: rgb(217, 195, 160); }
+.rm-chip { height: 38px; padding: 0 4px 4px 4px; font-size: 13.5px; --wn-depth: 4; --wn-feel: 1; }
+/* (a guest sees what the manager picked, as plain as the manager does) */
+.rm-pick:disabled, .rm-chip:disabled { color: rgb(226, 206, 178); --wn-face: rgb(88, 56, 33); --wn-low: rgb(66, 40, 23); --wn-side: rgb(28, 15, 7); --wn-light: rgba(255, 240, 214, 0.18); }
+.rm-pick.rm-on, .rm-pick.rm-on:hover:enabled, .rm-pick.rm-on:disabled, .rm-chip.rm-on, .rm-chip.rm-on:hover:enabled, .rm-chip.rm-on:disabled {
+    background-color: rgba(0, 0, 0, 0); color: rgb(43, 24, 10); --wn-face: rgb(255, 228, 138); --wn-low: rgb(244, 180, 60); --wn-side: rgb(138, 82, 6); --wn-light: rgba(255, 255, 255, 0.95); }
+.rm-on .rm-pick-text { color: rgb(107, 74, 28); }
+.rm-slot, .rm-bot-which { height: 56px; margin-top: 7px; padding: 0 12px 3px 0; border-width: 0; border-radius: 0; background-color: rgba(0, 0, 0, 0); overflow: visible;
+    --wn-face: rgb(62, 37, 21); --wn-low: rgb(42, 24, 13); --wn-side: rgb(18, 9, 4); --wn-light: rgba(255, 240, 214, 0.16); --wn-depth: 3; }
+.rm-slot-on, .rm-bot-which { --wn-frame: rgb(255, 192, 58); --wn-frame-wide: 1.3; }
+.rm-slot-picture { width: 92px; height: 53px; }
+.rm-slot-words { padding-left: 17px; }
+.rm-slot-pictured .rm-slot-words { padding-left: 8px; }
+.rm-slot-kind, .rm-bot-now { font-size: 12px; color: rgb(255, 208, 92); }
+.rm-slot-draft { height: 16px; padding: 0 8px; border-radius: 0; background-color: rgba(0, 0, 0, 0); font-size: 11px; -unity-text-align: middle-center; --wn-face: rgb(150, 50, 36); --wn-round: 1; }
+.rm-slot-on .rm-slot-name, .rm-bot-name { color: rgb(255, 243, 226); }
+.rm-step { width: 31px; height: 33px; margin-right: 5px; padding: 0 0 4px 0; --wn-depth: 4; }
+.rm-step-mark { width: 13px; height: 13px; }
+
+.rm-leave { left: 461px; top: 648px; min-width: 100px; height: 42px; padding: 0 22px 5px 22px; font-size: 14.5px; }
+.rm-note { top: 637px; height: 48px; font-size: 14px; color: rgb(255, 231, 184); }
+.rm-note-told { color: rgb(255, 208, 92); }
+.rm-start { top: 630px; width: 206px; height: 62px; padding: 0 46px 9px 10px; font-size: 23px; --wn-depth: 9; --wn-chequer: 0.6; }

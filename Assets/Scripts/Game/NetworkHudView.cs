@@ -317,8 +317,7 @@ namespace ChessFight.Game
             var top = MenuArt.Ramp(true, dark, (0f, Alpha(shade, .78f)), (.5f, Alpha(shade, .42f)), (1f, Alpha(shade, 0f)));
             Paint(root.Q("scrim-top"), top);
             Paint(root.Q("ms-scrim"), top);   // R1135: the mode screen lies over the first one, under the top bar
-            Color32 warm = new Color32(134, 74, 33, 225), deep = new Color32(47, 24, 11, 240);   // R1185: walnut over the hall out of focus
-            Paint(root.Q(className: "ms-shade"), MenuArt.Ramp(true, (0f, warm), (.45f, Color.Lerp(warm, deep, .5f)), (1f, deep)));
+            Paint(root.Q(className: "ms-shade"), Resources.Load<Texture2D>("Backdrops/Walnut"));   // R1185: the planks over the hall out of focus
             Paint(root.Q("scrim-bottom"), MenuArt.Ramp(true, dark, (0f, Alpha(floor, 0f)), (.6f, Alpha(floor, .2f)), (1f, Alpha(floor, .46f))));
 
             // On the tab's box, not the label: a label with children stops measuring its text.
