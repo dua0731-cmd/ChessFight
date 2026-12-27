@@ -9,7 +9,7 @@ param([string]$Build = '', [switch]$Pause)
 $ErrorActionPreference = 'Stop'
 $speech = Join-Path (Split-Path $PSScriptRoot -Parent) 'Assets\StreamingAssets\Speech'
 $model = 'sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17'
-$single = "https://huggingface.co/csukuangfj/$model/resolve/main"
+$single = 'https://huggingface.co/csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17/resolve/main'
 $archive = "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/$model.tar.bz2"
 $library = 'https://api.nuget.org/v3-flatcontainer/org.k2fsa.sherpa.onnx.runtime.win-x64/2.0.4/org.k2fsa.sherpa.onnx.runtime.win-x64.2.0.4.nupkg'
 $tested = [ordered]@{
@@ -21,7 +21,12 @@ $tested = [ordered]@{
 
 function Test-Good([string]$folder, [string]$name) {
     $file = Join-Path $folder $name
-    return (Test-Path -LiteralPath $file) -and (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -eq $tested[$name]
+    if (!(Test-Path -LiteralPath $file)) { return $false }
+    # Not Get-FileHash: Windows PowerShell cannot find it when PowerShell 7 has started it.
+    $stream = [IO.File]::OpenRead($file)
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try { return ([BitConverter]::ToString($sha.ComputeHash($stream)) -replace '-') -eq $tested[$name] }
+    finally { $stream.Dispose(); $sha.Dispose() }
 }
 
 function Get-Page([string]$from, [string]$to) {
@@ -41,7 +46,7 @@ try {
             $words = @('model.int8.onnx', 'tokens.txt' | Where-Object { $missing -contains $_ })
             foreach ($name in $words) { $null = Get-Page "$single/$name" (Join-Path $temp $name) }
             if (@($words | Where-Object { !(Test-Good $temp $_) }).Count -gt 0) {
-                # The same two in one archive, for when the page above cannot be reached. Windows 11's own tar opens it, Windows 10's does not.
+                # The same two in one archive, for when the page above cannot be reached. Windows 11's own tar opens it, Windows 10's may not.
                 $packed = Join-Path $temp 'model.tar.bz2'
                 if (Get-Page $archive $packed) {
                     & { $ErrorActionPreference = 'Continue'
@@ -52,7 +57,7 @@ try {
             if ($libraries.Count -gt 0) {
                 $packed = Join-Path $temp 'library.zip'
                 if (Get-Page $library $packed) {
-                    Add-Type -AssemblyName System.IO.Compression.FileSystem
+                    [void][Reflection.Assembly]::LoadWithPartialName('System.IO.Compression.FileSystem')
                     $zip = [IO.Compression.ZipFile]::OpenRead($packed)
                     try {
                         foreach ($name in $libraries) {
