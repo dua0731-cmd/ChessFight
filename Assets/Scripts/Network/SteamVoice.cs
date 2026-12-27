@@ -24,8 +24,9 @@ namespace ChessFight.Network
     {
         // How long after the last piece of sound someone still shows as talking, in seconds.
         public const float TalkingFor = .3f;
-        // Push to talk: the key is let go before the last syllable is over; that tail still goes out.
-        const float ReleaseTail = .25f;
+        // Push to talk: the key is let go before the last syllable is over, and its sound comes out of Steam a moment later
+        // still; what comes in that long after it goes out too.
+        const float ReleaseTail = .4f;
         // R1193: and the microphone stays open this long after the last word; what comes from it meanwhile is thrown away unheard.
         // Opened anew at every press it gives its first sound a moment later, and what was said in that moment is lost.
         const float KeepOpen = 90f;

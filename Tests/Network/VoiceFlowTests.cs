@@ -110,7 +110,7 @@ public static partial class SessionFlowTests
                     var gone=Enumerable.Range(first,last-first).Except(got).ToList();
                     Check(gone.Count==0,ear.Who.Self+" missed "+gone.Count+" frames of "+mouth.Who.Self+": "+Few(gone));
                     // The key let go: only the end of the last syllable comes.
-                    Check(got.Max()<=last+13,"still sent long after the key: "+(got.Max()-last)+" frames");
+                    Check(got.Max()<=last+21,"still sent long after the key: "+(got.Max()-last)+" frames");
                 }
                 InOrder(phones);
             }
@@ -267,7 +267,7 @@ public static partial class SessionFlowTests
                         if(mate){if(!bad){var gone=Enumerable.Range(first,last-first).Except(real).ToList();Check(gone.Count==0,who+": missed "+gone.Count+" frames: "+Few(gone));}continue;}
                         var all=sent[(mouth.Who.Self,ear.Who.Self)];put+=all.Count;came+=piece.Count;
                         // Every 20 ms are two readings.
-                        Check(all.Count>=2*(last-first)-2&&all.Count<=2*(last-first+20),who+": "+all.Count+" readings of "+(last-first)+" frames");
+                        Check(all.Count>=2*(last-first)-2&&all.Count<=2*(last-first+24),who+": "+all.Count+" readings of "+(last-first)+" frames");
                         Check(all.Count(r=>r.Voiced&&Math.Abs(r.Pitch-200)<6&&Math.Abs(r.Level-.1)<.03)>all.Count*.9,who+": the readings are not what was said");
                         if(!bad){Check(piece.SequenceEqual(all),who+": "+piece.Count+" of "+all.Count+" readings came, or in another order");continue;}
                         Check(piece.Count>all.Count*.4&&piece.Count<=all.Count,who+": "+piece.Count+" of "+all.Count+" readings came");
