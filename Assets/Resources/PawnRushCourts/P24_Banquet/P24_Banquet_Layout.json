@@ -1,0 +1,534 @@
+{
+ "id": "P24_Banquet",
+ "place": "대연회장으로 가는 통로",
+ "indoor": true,
+ "materials": [
+  {
+   "slot": "BH | walnut",
+   "file": "BanquetHall/Materials/BH_Walnut"
+  },
+  {
+   "slot": "BH | gold",
+   "file": "BanquetHall/Materials/BH_Gold"
+  },
+  {
+   "slot": "BH | stone",
+   "file": "BanquetHall/Materials/BH_Stone"
+  },
+  {
+   "slot": "BH | marble",
+   "file": "BanquetHall/Materials/BH_Marble"
+  },
+  {
+   "slot": "BH | crystal",
+   "file": "BanquetHall/Materials/BH_Crystal"
+  },
+  {
+   "slot": "BH | wax",
+   "file": "BanquetHall/Materials/BH_Wax"
+  },
+  {
+   "slot": "BH | piece_black",
+   "file": "BanquetHall/Materials/BH_Ebony"
+  },
+  {
+   "slot": "BH | emerald",
+   "file": "BanquetHall/Materials/BH_Emerald"
+  },
+  {
+   "slot": "BH | china",
+   "file": "BanquetHall/Materials/BH_China"
+  }
+ ],
+ "pieces": [
+  {
+   "name": "Carpet",
+   "model": "PawnRushCourts/P24_Banquet/P24_Banquet",
+   "part": "Carpet",
+   "lod": 0.25,
+   "cull": 0.01,
+   "still": true
+  },
+  {
+   "name": "Colours",
+   "model": "PawnRushCourts/P24_Banquet/P24_Banquet",
+   "part": "Colours",
+   "lod": 0.25,
+   "cull": 0.01,
+   "still": true
+  },
+  {
+   "name": "NicheW",
+   "model": "PawnRushCourts/P24_Banquet/P24_Banquet",
+   "part": "NicheW",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "WallW",
+   "model": "PawnRushCourts/P24_Banquet/P24_Banquet",
+   "part": "WallW",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Light_W",
+   "model": "PawnRushCourts/P24_Banquet/P24_Banquet",
+   "part": "Light_W",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "NicheE",
+   "model": "PawnRushCourts/P24_Banquet/P24_Banquet",
+   "part": "NicheE",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "WallE",
+   "model": "PawnRushCourts/P24_Banquet/P24_Banquet",
+   "part": "WallE",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Light_E",
+   "model": "PawnRushCourts/P24_Banquet/P24_Banquet",
+   "part": "Light_E",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Head",
+   "model": "PawnRushCourts/P24_Banquet/P24_Banquet",
+   "part": "Head",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Ceiling",
+   "model": "PawnRushCourts/P24_Banquet/P24_Banquet",
+   "part": "Ceiling",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Under",
+   "model": "PawnRushCourts/P24_Banquet/P24_Banquet",
+   "part": "Under",
+   "lod": 0.25,
+   "cull": 0.01,
+   "still": true
+  },
+  {
+   "name": "Light_chandelier",
+   "model": "PawnRushCourts/P24_Banquet/P24_Banquet",
+   "part": "Light_chandelier",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Candelabrum E",
+   "model": "BanquetHall/Models/B2/bh_table_ware",
+   "part": "BH0 candelabra E_LOD",
+   "at": [
+    6.15,
+    1.12,
+    40.9
+   ],
+   "yaw": 0.0,
+   "scale": [
+    0.53,
+    0.53,
+    0.53
+   ],
+   "pivot": [
+    24.75,
+    4.42,
+    19.6
+   ],
+   "lod": 0.2,
+   "cull": 0.02
+  },
+  {
+   "name": "Candelabrum W",
+   "model": "BanquetHall/Models/B2/bh_table_ware",
+   "part": "BH0 candelabra E_LOD",
+   "at": [
+    -6.15,
+    1.12,
+    40.9
+   ],
+   "yaw": 180.0,
+   "scale": [
+    0.53,
+    0.53,
+    0.53
+   ],
+   "pivot": [
+    24.75,
+    4.42,
+    19.6
+   ],
+   "lod": 0.2,
+   "cull": 0.02
+  }
+ ],
+ "bodies": [],
+ "lamps": [
+  {
+   "at": [
+    -5.519,
+    4.007,
+    43.64
+   ],
+   "range": 8.0,
+   "light": 0.9,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    -5.519,
+    4.007,
+    44.33
+   ],
+   "range": 8.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    -5.6,
+    3.3,
+    40.9
+   ],
+   "range": 5.0,
+   "light": 0.7,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.84,
+    0.62
+   ]
+  },
+  {
+   "at": [
+    5.519,
+    4.007,
+    43.64
+   ],
+   "range": 8.0,
+   "light": 0.9,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    5.519,
+    4.007,
+    44.33
+   ],
+   "range": 8.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    5.6,
+    3.3,
+    40.9
+   ],
+   "range": 5.0,
+   "light": 0.7,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.84,
+    0.62
+   ]
+  },
+  {
+   "at": [
+    0.0,
+    5.78,
+    43.95
+   ],
+   "range": 12.0,
+   "light": 1.6,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.84,
+    0.62
+   ]
+  },
+  {
+   "at": [
+    0.95,
+    6.011,
+    43.95
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.2
+  },
+  {
+   "at": [
+    0.769,
+    6.011,
+    44.508
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.2
+  },
+  {
+   "at": [
+    0.294,
+    6.011,
+    44.854
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.2
+  },
+  {
+   "at": [
+    -0.294,
+    6.011,
+    44.854
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.2
+  },
+  {
+   "at": [
+    -0.769,
+    6.011,
+    44.508
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.2
+  },
+  {
+   "at": [
+    -0.95,
+    6.011,
+    43.95
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.2
+  },
+  {
+   "at": [
+    -0.769,
+    6.011,
+    43.392
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.2
+  },
+  {
+   "at": [
+    -0.294,
+    6.011,
+    43.046
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.2
+  },
+  {
+   "at": [
+    0.294,
+    6.011,
+    43.046
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.2
+  },
+  {
+   "at": [
+    0.769,
+    6.011,
+    43.392
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.2
+  },
+  {
+   "at": [
+    0.522,
+    6.427,
+    43.95
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.2
+  },
+  {
+   "at": [
+    0.161,
+    6.427,
+    44.447
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.2
+  },
+  {
+   "at": [
+    -0.423,
+    6.427,
+    44.257
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.2
+  },
+  {
+   "at": [
+    -0.423,
+    6.427,
+    43.643
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.2
+  },
+  {
+   "at": [
+    0.161,
+    6.427,
+    43.453
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.2
+  },
+  {
+   "at": [
+    6.15,
+    2.982,
+    40.9
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.15
+  },
+  {
+   "at": [
+    6.15,
+    2.768,
+    40.63
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.15
+  },
+  {
+   "at": [
+    6.15,
+    2.768,
+    41.17
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.15
+  },
+  {
+   "at": [
+    6.15,
+    2.577,
+    40.439
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.15
+  },
+  {
+   "at": [
+    6.15,
+    2.577,
+    41.361
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.15
+  },
+  {
+   "at": [
+    -6.15,
+    2.982,
+    40.9
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.15
+  },
+  {
+   "at": [
+    -6.15,
+    2.768,
+    41.17
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.15
+  },
+  {
+   "at": [
+    -6.15,
+    2.768,
+    40.63
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.15
+  },
+  {
+   "at": [
+    -6.15,
+    2.577,
+    41.361
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.15
+  },
+  {
+   "at": [
+    -6.15,
+    2.577,
+    40.439
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.15
+  }
+ ],
+ "banners": [],
+ "floor": {
+  "pattern": "grid",
+  "slab": [
+   2.4,
+   2.4
+  ],
+  "joint": 0.012,
+  "bevel": 0.008,
+  "sink": 0.01,
+  "stones": [
+   "BanquetHall/Materials/BH_FloorLight"
+  ],
+  "border": "BanquetHall/Materials/BH_FloorDark",
+  "borderWidth": 0.5,
+  "grout": "BanquetHall/Materials/BH_FloorDark",
+  "uv": 1.0
+ }
+}

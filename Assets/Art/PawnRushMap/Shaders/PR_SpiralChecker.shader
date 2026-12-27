@@ -53,6 +53,9 @@ Shader "ChessFight/Pawn Rush Spiral Checker"
         _MGoldStrength ("Threshold marble gold strength", Range(0, 1)) = 0.45
         _MFineStrength ("Threshold marble fine vein strength", Range(0, 1)) = 0.35
         _MGlossiness ("Threshold marble smoothness", Range(0, 1)) = 0.86
+        _MGlare ("Threshold marble, brightest it shines (CFGlare)", Range(1, 100)) = 100
+        _Glare ("Brightest the top and its gold shine (times their own brightness, CFGlare)", Range(1, 100)) = 100
+        _Sheen ("and over that, whatever the colour", Range(0, 1)) = 0
     }
     SubShader
     {
@@ -68,6 +71,7 @@ Shader "ChessFight/Pawn Rush Spiral Checker"
         float4 _FootPoint, _FootAlong;
         half4 _MBase, _MShade, _MVein, _MGold, _MFine;
         half _MCloudScale, _MVeinScale, _MFineScale, _MWarp, _MVeinWidth, _MFineWidth, _MVeinStrength, _MGoldStrength, _MFineStrength, _MGlossiness;
+        half _MGlare, _Glare, _Sheen;
         CBUFFER_END
         ENDHLSL
 
@@ -90,6 +94,7 @@ Shader "ChessFight/Pawn Rush Spiral Checker"
             // JY-gfx: the sets read with derivatives taken before the branches below (CFSurfaceGradients).
             #define CF_SURFACE_GRAD
             #include "Assets/Shaders/URP/CFLit.hlsl"
+            #include "Assets/Shaders/URP/CFGlare.hlsl"
 
             float hash3(float3 p) { p = frac(p * 0.3183099 + 0.1); p *= 17.0; return frac(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 
@@ -161,7 +166,7 @@ Shader "ChessFight/Pawn Rush Spiral Checker"
                 {
                     // The walked top (level, or the ramps' few degrees), lit flat.
                     half3 albedo = lerp(_Color.rgb, _Color2.rgb, saturate(0.5 - 0.5 * tri.x * tri.y));
-                    half metal = 0, gloss = _Smoothness;
+                    half metal = 0, gloss = _Smoothness, glare = _Glare, sheen = _Sheen;
                     CFLitVaryings top = i;
                     top.normalWS = float3(0, 1, 0);
                     if (nearFoot && footS < _FootAlong.w + footFw)
@@ -171,15 +176,25 @@ Shader "ChessFight/Pawn Rush Spiral Checker"
                         float goldK = saturate(0.5 + footS / footFw) * saturate(0.5 + (_FootAlong.w - footS) / footFw);
                         albedo = lerp(albedo, FootMarble(p), marbleK);
                         gloss = lerp(gloss, _MGlossiness, marbleK);
+                        glare = lerp(glare, _MGlare, marbleK);
+                        sheen *= 1 - marbleK;
                         albedo = lerp(albedo, _GoldColor.rgb * (0.94 + 0.12 * cloud), goldK);
                         metal = goldK * _GoldMetallic;
                         gloss = lerp(gloss, _GoldSmoothness, goldK);
                     }
                     // JY-gfx: the polished checker wears only a faint surface.
-                    return CFShadeSet(top, albedo, metal, gloss, 1, CF_SET_PAINT, 0.4);
+                    half4 lit = CFShadeSet(top, albedo, metal, gloss, 1, CF_SET_PAINT, 0.4);
+                    // R1191: the board stays whole where the sun mirrors in it, its gold the colour of gold.
+                    lit.rgb = CFGlare(CFOwnHue(lit.rgb, albedo, 0.6 * metal), albedo, glare, sheen);
+                    return lit;
                 }
                 if (n.y > _EdgeCos)
-                    return CFShade(i, _GoldColor.rgb * (0.94 + 0.12 * cloud), _GoldMetallic, _GoldSmoothness, 1);
+                {
+                    half3 gold = _GoldColor.rgb * (0.94 + 0.12 * cloud);
+                    half4 lit = CFShade(i, gold, _GoldMetallic, _GoldSmoothness, 1);
+                    lit.rgb = CFGlare(CFOwnHue(lit.rgb, gold, 0.6 * _GoldMetallic), gold, _Glare, _Sheen);
+                    return lit;
+                }
                 half3 stone = lerp(_BaseColor.rgb, _ShadeColor.rgb, saturate((cloud - 0.35) * 1.6) * _Variation);
                 stone = lerp(stone, _VeinColor.rgb, vein * 0.45 * _Variation);
                 stone *= 1 + grain * 0.06 * _Variation;

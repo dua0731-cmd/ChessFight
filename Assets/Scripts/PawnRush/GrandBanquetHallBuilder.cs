@@ -98,10 +98,11 @@ namespace ChessFight.PawnRush
         // R1176 (the user 12-24: "초코분수도 사실상 의미가 없어. 어차피 벽을 탈 땐 스테미나가 안차서 벽을 잡고 가만히 있을 이유가
         // 없는데 … 중간 단에 멈춰있을 때도 흘러내리게 해줘. 미끄러지는거지 캐릭터가 넘어지게 하는건 아니야"): the chocolate also
         // runs outward over the middle tiers' tops and over their rims. Whoever stands there idle is carried off (from
-        // where a climb ends, .63 m inside the rim, in about a second) and comes down on its feet on the tier under it
+        // where a climb ends, .63 m inside the rim) and comes down on its feet on the tier under it
         // (2.8 m; a pawn falls over from 4.1 m). Walking in against it (2.5 m/s) holds the place while the stamina comes
         // back. The top one stays still: the leap to the loft's ladder is taken from it.
-        public static readonly float[] TopFlow = { .6f, .6f, 0f };
+        // 12-27 (the user: "초코케잌 부분만 더 미끄러지게"): .6 -> 1.5 m/s, and slippery underfoot (ChocolateFlow).
+        public static readonly float[] TopFlow = { 1.5f, 1.5f, 0f };
         public static readonly float[] TierR = { 3.3f, 2.3f, 1.3f };
         public static readonly float[] TierTop = { 10.733f, 13.567f, 16.4f };
         public const int Ripples = 4;   // on each tier, 0.71 m apart

@@ -99,7 +99,7 @@ namespace ChessFight.PawnRush
         static readonly (string part, string sound)[] Strikes =
         {
             ("RW iron ", "RwIronHit"), ("RW garment rack ", "RwRackHit"), ("RW ring ", "RwRingHit"), ("RW staff", "RwStaffHit"),
-            ("RW tiara ", "RwTiaraPush"), ("RW earring ", "RwEarringHit"), ("RW perfume ", "RwPuffHit"),
+            ("RW tiara ", "RwTiaraPush"), ("RW earring ", "RwEarringHit"), ("RW perfume ", "RwPuffHit"), ("RW scent", "RwPuffHit"),
         };
 
         // Shared with the other maps, one take for one thing: a landing on boards, a wooden ladder climbed, brass under the feet (the volumes
@@ -188,6 +188,8 @@ namespace ChessFight.PawnRush
         int nextVoice;
         WardrobeRound round;
         WardrobeDoors doors;
+        WardrobeScent scent;
+        readonly double[] scentSince = new double[R.BottleCount];   // each of the tray's bottles as it was at the last frame
         int[] doorPhase;          // each closet as it was at the last frame: what it does, and for how long
         float[] doorSince;
         SectionBeat[] beats;
@@ -218,6 +220,9 @@ namespace ChessFight.PawnRush
                 doorPhase[i] = doors.Phase(i);
                 doorSince[i] = doors.Since(i);
             }
+
+            scent = GetComponentInChildren<WardrobeScent>(true);
+            for (int i = 0; i < scentSince.Length; i++) scentSince[i] = scent != null ? scent.Since(i) : -1;
 
             racks = Many(R.Storeys, "RwRackRoll", 3f, 22f, .25f);
             rings = Many(R.RingCount, "RwRingTurn", 2f, 13f, .3f);
@@ -446,6 +451,7 @@ namespace ChessFight.PawnRush
                 Perfume();
             }
             Closets();
+            Scent();
             Hums(now);
             Air();
             // A clock that stands still keeps its last time; one set back (the prefab tests' online clock turned off again, a film's next
@@ -454,6 +460,19 @@ namespace ChessFight.PawnRush
         }
 
         // ------------------------------------------------------------------ the devices
+
+        // The tray's scent bottles, by how long ago each one's bulb was pressed.
+        void Scent()
+        {
+            if (scent == null) return;
+            for (int i = 0; i < scentSince.Length; i++)
+            {
+                double last = scentSince[i], since = scentSince[i] = scent.Since(i);
+                if (since < 0) continue;
+                if (last < 0 || since < last - .5) { last = -1; Now("RwBulbDraw", W(R.BulbX(i), R.ChestY + R.BulbUp, R.BulbZ(i)), 5f, 32f); }
+                if (last < R.ScentSwell && since >= R.ScentSwell) Now("RwPuffShort", W(R.BottleX[i], R.ChestY + R.NozzleUp, R.BottleZ), 5f, 34f);
+            }
+        }
 
         // The roof doors and the hat boxes, by what each closet does and how long it has done so.
         void Closets()
@@ -573,7 +592,11 @@ namespace ChessFight.PawnRush
 
         // Where the moving parts are.
         Vector3 Ring(int i) => W(R.RingX(i), R.ChestY + R.RingRise, R.RingZ[i]);
-        Vector3 Shaft(int lane) => W(R.LaneMid(lane), R.ScepterY, Mathf.Clamp(Ear.z, (float)R.ScepterZ0(lane), (float)R.ScepterZ1(lane)));   // the spot nearest the listener
+        Vector3 Shaft(int lane)   // the spot nearest the listener
+        {
+            double along = Math.Max(0, Math.Min(R.ScepterLong(lane), R.ScepterAlong(lane, Ear.x, Ear.z)));
+            return W(R.ScepterX(lane, along), R.ScepterY, R.ScepterZ(lane, along));
+        }
         Vector3 Tiara(int i, double t) => W(R.LaneMid(R.LaneEast) + R.TiaraX(i, t), R.ChestY + .4, R.TiaraZ[i]);
         Vector3 Earrings => W(R.LaneMid(R.LaneEast), R.ChestY + 1.5, R.EarringZ);
         Vector3 Iron(int i, double t) => W(R.IronXAt(i, t), R.BoardY + .5, R.IronZAt(i, t));

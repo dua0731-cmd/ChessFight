@@ -117,7 +117,7 @@ namespace ChessFight.Game
                 // (the cheap and the likely failures first: in something, the piece hidden; then the floor, then inside)
                 if (OrbitCamera.Touching(eye, radius, own, found)) continue;
                 int need = Need(d, standing, step);
-                if (Count(eye, body, right, p, need, false) >= need && Under(eye, own) && Inside(pivot, eye, own) == 0)
+                if (Count(eye, body, right, p, need, false) >= need && Under(eye, own) && !Within(pivot, eye, own))
                     return d;
             }
             // R1127 ⑤: the sweep's own answer, if the piece is shown from there; else the furthest spot nearer in that shows
@@ -139,9 +139,21 @@ namespace ChessFight.Game
 
         static int Need(float d, float standing, float step) => d <= standing + step * .5f ? SeenStay : SeenEnough;
 
+        // R1127 ⑦: the same for the eye alone, whatever of the piece is shown (it falls away under the floor's edge): where the camera
+        // stands, else the nearest spot in the clear further out (up to `most`), else the furthest one nearer in, else the sweep's answer.
+        public static float Stay(Vector3 pivot, Vector3 back, float safe, float standing, float most, float radius, Transform own, Collider[] found)
+        {
+            const float step = Step * .5f;
+            for (float d = standing; Enabled && d <= most; d += step)
+                if (Clear(pivot, pivot + back * d, radius, own, found)) return d;
+            for (float d = standing - step; Enabled && d > safe; d -= step)
+                if (Clear(pivot, pivot + back * d, radius, own, found)) return d;
+            return safe;
+        }
+
         // Whether an eye at `eye` (on the boom from `pivot`) is in the clear: as Farthest's spots, the piece aside.
         public static bool Clear(Vector3 pivot, Vector3 eye, float radius, Transform own, Collider[] found) =>
-            Enabled && !OrbitCamera.Touching(eye, radius, own, found) && Under(eye, own) && Inside(pivot, eye, own) == 0;
+            Enabled && !OrbitCamera.Touching(eye, radius, own, found) && Under(eye, own) && !Within(pivot, eye, own);
 
         // What is wrong with an eye at `eye`, judged as Farthest's spots are; empty: nothing (for the editor's scans and films).
         public static string Fault(Vector3 pivot, Vector3 eye, float radius, Vector3 body, Vector3 right, Transform own, Collider[] found)
@@ -154,10 +166,21 @@ namespace ChessFight.Game
             return inside != 0 ? "inside " + inside : "";
         }
 
-        // Whether an eye at `eye` must not be eased away from: within `near` of something, inside something, or none of
-        // the piece shown (in plain view or as its silhouette behind obstacles).
-        public static bool Lost(Vector3 pivot, Vector3 eye, float near, Vector3 body, Vector3 right, Transform own, Collider[] found) =>
-            OrbitCamera.Touching(eye, near, own, found) || Inside(pivot, eye, own) != 0 || !Shown(eye, body, right, 1, own);
+        // Whether nothing of the place is met on the straight way from one eye to another, going or coming (a face is met from its
+        // front only): an eye that was in nothing is in nothing then either.
+        public static bool Open(Vector3 from, Vector3 to, Transform own) => !Met(from, to, own) && !Met(to, from, own);
+
+        static bool Met(Vector3 from, Vector3 to, Transform own)
+        {
+            Vector3 d = to - from;
+            float length = d.magnitude;
+            if (length < 1e-3f) return false;
+            d /= length;
+            int n = Physics.RaycastNonAlloc(from, d, lineMet, length, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+                if (OrbitCamera.Stops(lineMet[i].collider, own)) return true;
+            return CameraSolids.Meets(from, d, length, out _);
+        }
 
         // Whether at least `need` of the six points on the piece are shown from `eye`: in plain view, or behind obstacles
         // only (its silhouette shows there).
@@ -304,6 +327,12 @@ namespace ChessFight.Game
         public static int Inside(Vector3 pivot, Vector3 eye, Transform own) =>
             Entered(pivot, eye, own, false) - Entered(eye, pivot, own, false) + 1000 * (Entered(pivot, eye, own, true) - Entered(eye, pivot, own, true))
             + (InPart(pivot, eye, own) ? 1000000 : 0);
+
+        // R1127 ⑦: whether the eye itself is in something. (Inside's count is under zero where the aim point is: a board the piece
+        // swings past, a model that stands out over the way. The eye, in the open six metres off, is not lost for that.)
+        public static bool Within(Vector3 pivot, Vector3 eye, Transform own) =>
+            Entered(pivot, eye, own, false) > Entered(eye, pivot, own, false) || Entered(pivot, eye, own, true) > Entered(eye, pivot, own, true)
+            || InPart(pivot, eye, own);
 
         // R1153: whether the eye is in the part of a model that stands out of its grey box: the nearest face of an open shell,
         // towards the piece or a little further out, faces away from the eye with nothing of the place in between.

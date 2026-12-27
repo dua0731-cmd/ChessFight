@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using ChessFight.Game;
+using ChessFight.Network;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -20,6 +21,15 @@ namespace ChessFight.PawnRush
         public const string ModelPath = "PawnRushGrandStairHall/Look3/Hall3", ShadePath = "PawnRushGrandStairHall/Look3/Hall3_Shade", NeighbourPath = "PawnRushGrandStairHall/Look3/Hall3_Neighbour";
         public const string ViewName = "Hall picture (JY look 3)";
 
+        // The reception (R1191: the balustrade before the queen's statue, the arcade and ribs of the round climb, the crystal bridge) as part
+        // of the picture: the same stone and gold under the same baked light (R1203, ArtSource/PawnRush/GrandStairHall/regalia). It stands in
+        // for the landing's plain wall and podium and for the bare face of the dais's drum, which HallPictureImporter keeps apart by this name.
+        /// <summary>Off: the picture as it came, without anything of the reception.</summary>
+        public static bool Reception = true;
+        public const string ReceptionPath = "PawnRushGrandStairHall/Look3/Hall3_Regalia", ReceptionName = "Reception (R1203)";
+        public const string HallName = "Hall3", PlainName = "Without the reception";
+        const float NearFor = 22f;                                                          // how far off the balustrade is drawn fine (m)
+
         // the middle of each room its reflections were taken in, and the room's box (look3/rooms.json)
         static readonly Vector3[] RoomAt = { new Vector3(0, 2.2f, 4), new Vector3(0, 6.4f, 26), new Vector3(0, 10.4f, 50), new Vector3(0, 10.8f, 71), new Vector3(0, 17.6f, 92), new Vector3(0, 17.6f, 121), new Vector3(0, 17.4f, 143) };
         static readonly Vector3[] RoomLow = { new Vector3(-34, -4, -14), new Vector3(-34, -4, -14), new Vector3(-34, -4, -14), new Vector3(-32, -4, 20), new Vector3(-32, 4, 40), new Vector3(-20, 7, 62), new Vector3(-6.6f, 15, 129) };
@@ -30,7 +40,7 @@ namespace ChessFight.PawnRush
         static readonly string[] Branches = { "Grand stair hall v15", "Course architecture", "Content/Hall ceiling (R1177)", "Content/Carpet border", "Content/B2_CentralLanding/Queen statue v52 model" };
         static readonly string[] Pieces =
         {
-            "Hall floor (respawn)", "Landing parapet", "Spiral foot", "Wind vent ledge ", "Wind vent console ", "Gold fillet", "Ceiling mount",
+            "Hall floor (respawn)", "Spiral foot", "Wind vent ledge ", "Wind vent console ", "Gold fillet", "Ceiling mount",
             "Hammer_Hanger", "Hammer_Beam", "Hammer_Col", "Hammer beam", "Hammer column",
             "Rolling hole",                                                                 // now a grating in a gilt frame, like the drain's; the glow before a roll is the game's
         };
@@ -106,6 +116,14 @@ namespace ChessFight.PawnRush
             if (model == null) { Debug.LogError("[대계단 홀] 새 그림 모델(Resources/" + ModelPath + ")을 불러오지 못했습니다. 예전 모습으로 둡니다."); return null; }
             var view = Object.Instantiate(model, hall.transform, false);
             view.name = ViewName;
+            var reception = Resources.Load<GameObject>(ReceptionPath);
+            if (reception == null) Debug.LogError("[대계단 홀] 손님맞이 단장 그림(Resources/" + ReceptionPath + ")을 불러오지 못했습니다. 단장 없이 그립니다.");
+            else
+            {
+                var still = Object.Instantiate(reception, view.transform, false);
+                still.name = ReceptionName;
+                Levels(still.transform);
+            }
             var rooms = view.AddComponent<Look3Rooms>();
             rooms.At = RoomAt; rooms.Low = RoomLow; rooms.High = RoomHigh; rooms.Floor = RoomFloor;
             rooms.Tell();
@@ -160,6 +178,22 @@ namespace ChessFight.PawnRush
             }
         }
 
+        // The balustrade fine near by and plain from afar, as the game's own (Course01v4Builder.TwoLevels): its flowers would glitter.
+        static void Levels(Transform still)
+        {
+            Transform near = still.Find("landing near"), far = still.Find("landing far");
+            if (near == null || far == null) { Debug.LogError("[대계단 홀] 단장 그림에 층계참 난간벽(landing near, landing far)이 없습니다."); return; }
+            var drawn = near.GetComponent<Renderer>();
+            var size = drawn.bounds.size;
+            var group = still.gameObject.AddComponent<LODGroup>();
+            group.SetLODs(new[]
+            {
+                new LOD(Mathf.Clamp(Mathf.Max(size.x, Mathf.Max(size.y, size.z)) * .866f / NearFor, .01f, .95f), new[] { drawn }),
+                new LOD(0f, new[] { far.GetComponent<Renderer>() }),
+            });
+            group.RecalculateBounds();
+        }
+
         // The approved gold (the hall's own, linear .93 .655 .285), its red carpet and its candle chandelier on what the game moves.
         static readonly Dictionary<Material, Material> retouched = new Dictionary<Material, Material>(), before = new Dictionary<Material, Material>();
 
@@ -169,9 +203,21 @@ namespace ChessFight.PawnRush
             if (m == null || !showing || before.ContainsKey(m)) return m;
             if (retouched.TryGetValue(m, out var done) && done != null) return done;
             string n = m.name;
+            // the reception's columns and chains (R1203): their stone is the hall's own cream, their gold its gold
+            bool stone = n.StartsWith("PR_PalaceStone", System.StringComparison.Ordinal), gilt = n == Course01v4Builder.ChainLook;
+            if (stone || gilt)
+            {
+                var own = stone ? LitMaterials.NewLit(new Color(.854f, .826f, .774f), .42f) : new Material(m);
+                own.name = n + " (hall picture)";
+                own.renderQueue = m.renderQueue;
+                if (gilt) Gild(own);
+                retouched[m] = own;
+                before[own] = m;
+                return own;
+            }
             var copy = n.StartsWith("Figure LDBA347", System.StringComparison.Ordinal) || n.StartsWith("Figure LF5EDDB", System.StringComparison.Ordinal) || n.StartsWith("Hub chandelier", System.StringComparison.Ordinal) || n.StartsWith("Rolling carpet", System.StringComparison.Ordinal) ? new Material(m) { name = n + " (hall picture)" } : null;
             if (copy == null) return m;
-            if (n.StartsWith("Figure LDBA347", System.StringComparison.Ordinal)) { copy.SetColor("_BaseColor", new Color(.968f, .829f, .571f)); copy.SetFloat("_Metallic", 1f); copy.SetFloat("_Smoothness", .74f); }
+            if (n.StartsWith("Figure LDBA347", System.StringComparison.Ordinal)) Gild(copy);
             // the great chandelier in its own candles' light (the lamp that stood for it is in the baked picture now)
             if (n.StartsWith("Figure LDBA347_0.72_0.9", System.StringComparison.Ordinal)) Glow(copy, new Color(.50f, .20f, .04f));
             else if (n.StartsWith("Figure LF5EDDB", System.StringComparison.Ordinal)) Glow(copy, new Color(.42f, .25f, .10f));
@@ -182,6 +228,13 @@ namespace ChessFight.PawnRush
             retouched[m] = copy;
             before[copy] = m;
             return copy;
+        }
+
+        static void Gild(Material m)
+        {
+            m.SetColor("_BaseColor", new Color(.968f, .829f, .571f));
+            m.SetFloat("_Metallic", 1f);
+            m.SetFloat("_Smoothness", .74f);
         }
 
         static void Glow(Material m, Color light)
@@ -257,8 +310,52 @@ namespace ChessFight.PawnRush
             showing = on && view != null;
             if (view != null) view.gameObject.SetActive(on);
             foreach (var r in Replaced(hall.transform)) r.forceRenderingOff = on && view != null;
+            Receive(hall.transform, view, on && view != null);
             if (hall.TryGetComponent(out Follow follow)) follow.Lamps(on && view != null);
             Moving(hall.transform, on && view != null);
+        }
+
+        // The reception as the game lays it, and as the picture holds it.
+        static void Receive(Transform root, Transform view, bool on)
+        {
+            var still = view != null ? view.Find(ReceptionName) : null;
+            bool with = on && Reception && still != null;
+            if (still != null) still.gameObject.SetActive(with);
+            if (view != null) foreach (Transform piece in view) if (piece.name.StartsWith(PlainName, System.StringComparison.Ordinal)) piece.gameObject.SetActive(!with);
+            foreach (string at in new[] { Course01v4Builder.RegaliaName, GrandStairHallBuilder.DetourName })
+            {
+                var laid = root.Find(GrandStairHall.ContentName + "/" + at);
+                if (laid == null) continue;
+                foreach (var r in laid.GetComponentsInChildren<Renderer>(true))
+                {
+                    bool older = StairHallRegalia.OlderHallOnly(r.name), held = StairHallRegalia.InPicture(r.name);
+                    if (!older && !held && at != Course01v4Builder.RegaliaName) continue;     // the fallen chandelier in the flower bed: the game's in any case
+                    r.forceRenderingOff = on && (older || held || !with);
+                    if (still != null && StairHallRegalia.ShadesPicture(r.name)) Shade(still, r);
+                }
+            }
+            foreach (var part in root.GetComponentsInChildren<Transform>(true))              // the floating stones' columns, the glass stones' empty frames
+                if (part.name == Course01v4Builder.StoneColumnName || part.name == GuessBridge.EmptyFrame) foreach (var r in part.GetComponentsInChildren<Renderer>(true)) r.forceRenderingOff = on && !with;
+        }
+
+        // Nothing in the picture throws a shadow, and the reception's fall on the hall's floors and on whoever runs there: copies of the game's
+        // own pieces that throw theirs and are not seen. Copies, not those pieces themselves set to throw only a shadow: every PC plans the
+        // eagle's ways from them (CourseEagleWalls passes over what only throws a shadow), and they have to look the same to it on every PC,
+        // wherever each one's camera is.
+        static void Shade(Transform still, Renderer piece)
+        {
+            string name = "Shadow of " + piece.name;
+            if (still.Find(name) != null || !piece.TryGetComponent(out MeshFilter shape)) return;     // (the balustrade is there fine and plain: one is enough)
+            var copy = new GameObject(name) { layer = piece.gameObject.layer };
+            copy.transform.SetParent(piece.transform, false);
+            copy.transform.SetParent(still, true);
+            copy.AddComponent<MeshFilter>().sharedMesh = shape.sharedMesh;
+            var thrown = copy.AddComponent<MeshRenderer>();
+            thrown.sharedMaterials = piece.sharedMaterials;
+            thrown.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+            thrown.receiveShadows = false;
+            thrown.lightProbeUsage = LightProbeUsage.Off;
+            thrown.reflectionProbeUsage = ReflectionProbeUsage.Off;
         }
 
         static IEnumerable<Renderer> Replaced(Transform root)

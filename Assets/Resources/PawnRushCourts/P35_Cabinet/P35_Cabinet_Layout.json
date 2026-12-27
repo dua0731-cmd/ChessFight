@@ -1,0 +1,240 @@
+{
+ "id": "P35_Cabinet",
+ "place": "국왕 집무실로 가는 통로",
+ "indoor": true,
+ "materials": [],
+ "pieces": [
+  {
+   "name": "Carpet",
+   "model": "PawnRushCourts/P35_Cabinet/P35_Cabinet",
+   "part": "Carpet",
+   "lod": 0.25,
+   "cull": 0.01,
+   "still": true
+  },
+  {
+   "name": "Colours",
+   "model": "PawnRushCourts/P35_Cabinet/P35_Cabinet",
+   "part": "Colours",
+   "lod": 0.25,
+   "cull": 0.01,
+   "still": true
+  },
+  {
+   "name": "NicheW",
+   "model": "PawnRushCourts/P35_Cabinet/P35_Cabinet",
+   "part": "NicheW",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "WallW",
+   "model": "PawnRushCourts/P35_Cabinet/P35_Cabinet",
+   "part": "WallW",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Light_W",
+   "model": "PawnRushCourts/P35_Cabinet/P35_Cabinet",
+   "part": "Light_W",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "NicheE",
+   "model": "PawnRushCourts/P35_Cabinet/P35_Cabinet",
+   "part": "NicheE",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "WallE",
+   "model": "PawnRushCourts/P35_Cabinet/P35_Cabinet",
+   "part": "WallE",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Light_E",
+   "model": "PawnRushCourts/P35_Cabinet/P35_Cabinet",
+   "part": "Light_E",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Head",
+   "model": "PawnRushCourts/P35_Cabinet/P35_Cabinet",
+   "part": "Head",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Ceiling",
+   "model": "PawnRushCourts/P35_Cabinet/P35_Cabinet",
+   "part": "Ceiling",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Door",
+   "model": "PawnRushCourts/P35_Cabinet/P35_Cabinet",
+   "part": "Door",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Light_N",
+   "model": "PawnRushCourts/P35_Cabinet/P35_Cabinet",
+   "part": "Light_N",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Under",
+   "model": "PawnRushCourts/P35_Cabinet/P35_Cabinet",
+   "part": "Under",
+   "lod": 0.25,
+   "cull": 0.01,
+   "still": true
+  }
+ ],
+ "bodies": [
+  {
+   "name": "Cabinet passage end W",
+   "min": [
+    -6.6,
+    0.0,
+    45.7
+   ],
+   "max": [
+    -3.52,
+    9.0,
+    46.2
+   ]
+  },
+  {
+   "name": "Cabinet passage end E",
+   "min": [
+    3.52,
+    0.0,
+    45.7
+   ],
+   "max": [
+    6.6,
+    9.0,
+    46.2
+   ]
+  }
+ ],
+ "lamps": [
+  {
+   "at": [
+    -4.9,
+    5.9,
+    44.225
+   ],
+   "range": 7.0,
+   "light": 1.2,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.88,
+    0.68
+   ]
+  },
+  {
+   "at": [
+    -5.2,
+    3.9,
+    40.9
+   ],
+   "range": 5.0,
+   "light": 1.0,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.88,
+    0.7
+   ]
+  },
+  {
+   "at": [
+    -5.18,
+    3.908,
+    45.128
+   ],
+   "range": 8.0,
+   "light": 1.2,
+   "flame": 0.23,
+   "color": [
+    1.0,
+    0.84,
+    0.6
+   ]
+  },
+  {
+   "at": [
+    4.9,
+    5.9,
+    44.225
+   ],
+   "range": 7.0,
+   "light": 1.2,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.88,
+    0.68
+   ]
+  },
+  {
+   "at": [
+    5.2,
+    3.9,
+    40.9
+   ],
+   "range": 5.0,
+   "light": 1.0,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.88,
+    0.7
+   ]
+  },
+  {
+   "at": [
+    5.18,
+    3.908,
+    45.128
+   ],
+   "range": 8.0,
+   "light": 1.2,
+   "flame": 0.23,
+   "color": [
+    1.0,
+    0.84,
+    0.6
+   ]
+  }
+ ],
+ "banners": [],
+ "floor": {
+  "pattern": "grid",
+  "slab": [
+   1.5,
+   1.5
+  ],
+  "joint": 0.012,
+  "bevel": 0.008,
+  "sink": 0.012,
+  "stones": [
+   "PawnRushCourts/Materials/PRC_CabinetFloor"
+  ],
+  "border": "PawnRushCorridors/Materials/PR_Cor_NavyPaint",
+  "borderWidth": 0.4,
+  "grout": "PawnRushCorridors/Materials/PR_Cor_NavyPaint",
+  "uv": 1.0
+ }
+}

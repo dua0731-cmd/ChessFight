@@ -53,6 +53,8 @@ namespace ChessFight.PawnRush.Editor
             ("Late_3-1_RoyalLibrary", -20f, -1f, -58f, 20f, 3f, -30.3f),           // the typewriter's keys
             ("Late_3-1_RoyalLibrary", -20f, -1f, -28.2f, 20f, 1f, -25.8f),         // a desk's round edge, a hand high
             ("Late_3-3_RoyalVault", -8f, 9f, 179.2f, 8f, 11f, 191.6f),             // the chess trap board
+            ("Late_3-4_RoyalWardrobe", -5f, 6f, 36.5f, 5f, 8.5f, 46f),             // the tray and the cushion: the way on leads to either side
+            ("Late_3-4_RoyalWardrobe", -3f, 6f, 59.5f, 3f, 8.5f, 65.5f),
             ("Late_3-4_RoyalWardrobe", -2f, 11f, 154.2f, 2f, 13f, 157.2f),         // a high fold of the robe on the ironing board
             ("Late_3-5_KingsCabinet", -2f, -1f, 15.2f, 2f, 2f, 20.8f),             // the second bank of shelves: its aisle moves
             ("Late_3-5_KingsCabinet", -2f, -1f, 23f, 2f, 2.6f, 37f),               // the intake belt

@@ -106,7 +106,7 @@ namespace ChessFight.PawnRush
             if (last.Count > 64) Forget(now);
         }
 
-        static float Weight(ICharacterDriver driver)
+        public static float Weight(ICharacterDriver driver)
         {
             var piece = driver is Component owner ? owner.GetComponentInParent<IPromotable>() : null;
             return ChessPieces.Stats(piece != null ? piece.Piece : PieceKind.Pawn).Weight;

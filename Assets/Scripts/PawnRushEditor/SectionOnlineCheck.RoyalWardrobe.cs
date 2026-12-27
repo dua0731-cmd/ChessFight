@@ -75,7 +75,7 @@ namespace ChessFight.PawnRush.Editor
                 return Up(R.ArmX(0, side, .65, 5.2, open), R.ShearY, R.ArmZ(0, .65, 5.2, open));
             }
             var rides = At("on a blade and a scepter", 8f, t => (int)(t / 8f) % 2 == 0
-                ? Blade() : Up(R.LaneMid(R.LaneWest), R.ScepterY + R.ScepterRadius, (R.ScepterZ0(R.LaneWest) + R.ScepterZ1(R.LaneWest)) / 2));
+                ? Blade() : Up(R.ScepterX(R.LaneWest, R.ScepterLong(R.LaneWest) / 2), R.ScepterY + R.ScepterRadius, R.ScepterZ(R.LaneWest, R.ScepterLong(R.LaneWest) / 2)));
             var crowned = At("under the crown and by the earrings", 7f, t => (int)(t / 7f) % 2 == 0
                 ? Up(R.LaneMid(R.LaneWest) + R.CrownOuter - R.CrownBand / 2, R.ChestY, R.CrownZ) : Up(R.LaneMid(R.LaneEast) + R.EarringFar, R.ChestY, R.EarringZ));
 

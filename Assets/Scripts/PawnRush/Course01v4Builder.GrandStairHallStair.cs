@@ -118,6 +118,9 @@ namespace ChessFight.PawnRush
             HallAnchors(hallModel).Add(paving, "_FootPoint", at, false, 7f);
             HallAnchors(hallModel).Add(paving, "_FootAlong", along, true, .12f);
             CopyMarble(HallMarble(), paving);
+            // R1191: the dark squares no longer go out where the sun mirrors in the way (CFGlare.hlsl).
+            paving.SetFloat("_Glare", 1.35f);
+            paving.SetFloat("_Sheen", .05f);
             int paved = 0;
             foreach (var r in hallModel.GetComponentsInChildren<Renderer>(true))
             {
@@ -137,7 +140,7 @@ namespace ChessFight.PawnRush
         {
             "_CloudScale", "_MCloudScale", "_VeinScale", "_MVeinScale", "_FineScale", "_MFineScale", "_Warp", "_MWarp",
             "_VeinWidth", "_MVeinWidth", "_FineWidth", "_MFineWidth", "_VeinStrength", "_MVeinStrength",
-            "_GoldStrength", "_MGoldStrength", "_FineStrength", "_MFineStrength", "_Glossiness", "_MGlossiness",
+            "_GoldStrength", "_MGoldStrength", "_FineStrength", "_MFineStrength", "_Glossiness", "_MGlossiness", "_Glare", "_MGlare",
         };
 
         static void CopyMarble(Material marble, Material to)

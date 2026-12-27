@@ -15,7 +15,7 @@ import court_materials as M
 FOLDER = "Assets/Art/PawnRushCourts/Textures"
 
 # name: (the material it is a copy of, its albedo, its normal map, the drawn courses: (top, bottom) and their joints in
-# pixels, how far to stay off a joint)
+# pixels - or the blocks themselves, (from, to) -, how far to stay off a joint)
 TABLE = {
     "PRC_TowerStone": ("Assets/Resources/RoyalClockTower/Materials/CT_Stone.mat",
                        "Assets/Art/RoyalClockTower/Textures/CT_Stone_Albedo.png", "Assets/Art/RoyalClockTower/Textures/CT_Stone_Normal.png",
@@ -27,6 +27,9 @@ TABLE = {
     # the flag drill yard's wall stones: an atlas of eight painted faces, no joints but their edges
     "PRC_DrillStone": (None, "Assets/Resources/FlagDrillYard/FDY_Stone_Albedo.png", None,
                        [((0, 512), (0, 512, 1024, 1536)), ((512, 1024), (0, 512, 1024, 1536))], 26, 1024),
+    # the royal wardrobe's blue marble (R1192): the blue tiles of its chequered floor's picture, eight by eight
+    "PRC_WardrobeSlate": (None, "Assets/Art/RoyalWardrobe/Textures/RW_Floor_Albedo.png", None,
+                          [((r * 256, r * 256 + 256), [(c * 256, c * 256 + 256) for c in range(8) if (r + c) % 2]) for r in range(8)], 14, 512),
 }
 
 
@@ -39,7 +42,7 @@ def grow(layers, courses, margin, seed=1178, size=None, tone=.13):
     cells = []
     for (y0, y1), xs in courses:
         for i, x0 in enumerate(xs):
-            x1 = xs[(i + 1) % len(xs)] + (W if i + 1 == len(xs) else 0)
+            x0, x1 = x0 if isinstance(x0, tuple) else (x0, xs[(i + 1) % len(xs)] + (W if i + 1 == len(xs) else 0))
             cells.append((x0 + margin, x1 - margin, y0 + margin, y1 - margin))
     # every block to the same mean: the blocks' own colours come from their vertices' tint in the model
     flat = np.concatenate([src[y0:y1][:, np.arange(x0, x1) % W].reshape(-1, src.shape[2]) for x0, x1, y0, y1 in cells])

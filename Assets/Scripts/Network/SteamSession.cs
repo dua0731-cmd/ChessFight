@@ -446,20 +446,31 @@ namespace ChessFight.Network
         //      No packet changed.
         // v112 (R1188, 2026-12-26): all of the above and main's own work since v94 (the bots, the Royal Chapel among the courses,
         //      schedules that start again after a leap of the clock), joined on main. No packet changed, but neither side's older builds have both.
-        // v113 (R1120 - R1123, 2026-12-26): four more courses to pick in a room (the ice pond, the menagerie, the alchemy lab and
-        //      the jewel workshop); the menagerie's section state is 43 bytes (its elephants, crocodiles, crabs and orangutans as
-        //      the host has them), and a pawn may slip on a course's ice.
-        // v114, v115 were taken on develop alone (2026-12-26: its v113 and v114 are pictures of its own, v115 the two joined).
-        // v116 (R1194, 2026-12-27): fifteen courses the same on the host and on every other PC. Section state: the royal garden's drums
-        //      (0 -> 16 bytes), the knight stables (11 -> 16); the same size but read another way: the stables' training knights, the
+        // v113 on main (R1120 - R1123, 2026-12-26): four more courses to pick in a room (the ice pond, the menagerie, the alchemy lab
+        //      and the jewel workshop); the menagerie's section state is 43 bytes (its elephants, crocodiles, crabs and orangutans
+        //      as the host has them), and a pawn may slip on a course's ice.
+        // v113, v114 on develop alone (2026-12-26): R1191 the grand stair hall dressed for the queen's reception (StairHallRegalia:
+        //      pictures only, but the course eagle's planner reads them); R1192 the passages after the mini-games lead into the next
+        //      course (SectionPassage: pictures but for two wall ends beside the door frame before the king's cabinet, 3-5).
+        // v115 (2026-12-26): the two above joined on develop. No packet changed, but neither side's older builds have both.
+        // v116 on main (R1194, 2026-12-27): fifteen courses the same on the host and on every other PC. Section state: the royal garden's
+        //      drums (0 -> 16 bytes), the knight stables (11 -> 16); the same size but read another way: the stables' training knights, the
         //      banquet hall's loose chandeliers, the portrait gallery's doors and seesaw, the wardrobe's doors. Two new hit sounds (10, 11).
-        // v117 (R1197, 2026-12-27): a room random matching made says which of four parts of the rooms it is in ("part"), and once
+        // v117 on develop alone (2026-12-27): v115 and v116 joined on develop. No packet changed, but neither side's older builds have both.
+        // v117 on main (R1197, 2026-12-27): a room random matching made says which of four parts of the rooms it is in ("part"), and once
         //      Steam's answer is nearly full (ManyRooms) the next search asks for one part: a room of a build without it would not
         //      be found. And a build without the test switch offers no 폰 러쉬 개선판 (GameModes.FunOffered). No packet changed.
         // v118 (R1200, 2026-12-27): the course state is CFP8 - where each eagle coming for its pawn is, so that every PC draws the
         //      host's, whose legs are the ones taken; an older build would drop every such state. And the host's finds its way
         //      past what moves, and out of something's room, where it found none.
-        public const string Protocol = "chessfight.dua0731.network.v118";
+        // v118 on develop (2026-12-27), not the same: v115 and v117 joined there. No packet changed, but neither side's older
+        //      builds have both.
+        // v119 (R1202, 2026-12-27): the royal wardrobe's two lanes meet between the chests: other hat boxes and scepters, two more
+        //      checkpoints, and its section state is 2 bytes longer (the tray's scent bottles).
+        // v120 (2026-12-27, R1203): the grand stair hall in its own picture (R1197) and the queen's reception made one, with
+        //      no railing on the way: what the course eagle's planner reads of the hall changed. No packet changed.
+        // v121 (2026-12-27): main's v118 and develop's v120 joined. Nothing else changed, but neither side's builds have both.
+        public const string Protocol = "chessfight.dua0731.network.v121";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
         public const uint DevAppId = 480;

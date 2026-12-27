@@ -18,10 +18,6 @@ namespace ChessFight.PawnRush
     public sealed class SectionCourtDock : MonoBehaviour
     {
         const string FrameName = "Court sign frame", CountName = "Court count board";
-        // R1127 ⑦ (the user, 12-26: "프리팹과 프리팹 사이의 경계에서 발생하는 것 같아"): the bodies of the room's front wall. Its
-        // picture is not drawn in a court, so the camera of a piece that came in from the section was pulled in before nothing.
-        // They stand on, the camera looks past them; it stops at what the court has there instead (the pieces that are `solid`).
-        const string EntryWall = "Palace entry";
         const float SignBack = .8f;                             // (station z .2, its own room's place, to -.6)
         const float DoorZ = 27f;                            // the teams' doors' front face (MiniGameSectionBuilder.Station)
 
@@ -30,6 +26,7 @@ namespace ChessFight.PawnRush
 
         Transform court, floor;
         int floorOf = -1;
+        bool goesOn;                                        // a course follows, through a passage of this court's (R1192)
 
         public string CourtId => courtId;
         // The obstacle section whose court this is.
@@ -69,6 +66,7 @@ namespace ChessFight.PawnRush
             {
                 court = SectionCourtKit.Group(transform, SectionCourt.HolderName + " " + game);
                 SectionCourtKit.Pictures(court, layout, game);
+                if (goesOn) MakeRoom();
                 SectionCourtKit.Bodies(court, layout, game);
                 SectionCourtKit.Lamps(court, layout);
                 SectionCourtKit.Shade(court, layout, game);
@@ -78,12 +76,8 @@ namespace ChessFight.PawnRush
                 SectionCourtLight.Dress(court, courtId);
             }
             var floors = new List<BoxCollider>();
-            foreach (Transform child in Children(content))
-            {
-                Room(child, floors);
-                if (child.name.StartsWith(EntryWall, System.StringComparison.Ordinal) && !child.TryGetComponent<CameraSeeThrough>(out _))
-                    child.gameObject.AddComponent<CameraSeeThrough>();
-            }
+            foreach (Transform child in Children(content)) Room(child, floors);
+            MiniGameSectionBuilder.LookPastEntry(content);      // the camera stops at what the court has there instead (its `solid` pieces)
             foreach (var station in owner.Stations)
                 if (station != null) Station(station, layout, floors);
             if (game == 'B')
@@ -94,6 +88,26 @@ namespace ChessFight.PawnRush
                 floorOf = owner.GameIndex;
                 if (floor != null) Destroy(floor.gameObject);
                 floor = SectionCourtFloor.Lay(court, layout.floor, Patches(floors), Runner(owner.GameIndex), owner.GameIndex == PawnRushMissions.Drawbridge);
+            }
+        }
+
+        // SectionPassage stands behind the way out: what the court shows only without one (the arms over against the teams'
+        // doors) makes room for the next course's.
+        public void GoOn()
+        {
+            goesOn = true;
+            if (court != null) MakeRoom();
+        }
+
+        void MakeRoom()
+        {
+            var layout = Layout;
+            var pictures = court.Find(SectionCourtKit.PicturesName);
+            if (layout == null || pictures == null) return;
+            foreach (var piece in layout.pieces)
+            {
+                var hung = piece != null && piece.passage == 2 ? pictures.Find(piece.name) : null;
+                if (hung != null) hung.gameObject.SetActive(false);
             }
         }
 

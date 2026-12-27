@@ -11,7 +11,7 @@ namespace ChessFight.Network
     //   "the jostling lane" (tiaras, earrings, the big trunk) -> the landing -> ③ the tailor's shears, two pairs end to end
     //   (R1060, the user's plan of 12-13) -> the cutting table -> ④ the robe rails three times over, each a storey up, a
     //   rest platform after each -> the gate.
-    //   Whoever falls off a chest comes back to the fork; off the shears, to the landing; off a robe, to the floor before it.
+    //   Whoever falls off a chest comes back to the fork, the tray or the cushion (R1202), whichever they reached last; off the shears, to the landing; off a robe, to the floor before it.
     // Gone since R1057: the pearl necklace way, the tailor's shears, the pendulums, the clasp platform and its slide, the
     // ironing floor and the merge floor (their rules, builders and checks are in the commits up to R1055, 4f5e802a).
     // The layout the builder places by, the timing of every machine and the queries the cues, validators and bots ask,

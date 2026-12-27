@@ -30,13 +30,16 @@ namespace ChessFight.PawnRush.Editor
     //   C7  with -courtCost: what C5's time goes on, each view timed with one thing left out at a time
     //   C8  the wall with the sky on it that hides the next section (SectionCourtSky): that it cannot be told from the sky
     //   C9  with -courtCamera, and nothing else then: the follow camera over the seams (SectionCourtCheck.Camera.cs)
+    //   C10 with -courtFalls, and nothing else then: the follow camera while the pawn falls, in every section (SectionCourtCheck.Falls.cs)
     // C1 and the first two pictures for every pair; the rest for each section's first mini-game. Nobody plays it: how it
     // looks and feels is for a person.
     //   Unity -batchmode -projectPath <copy> -executeMethod ChessFight.PawnRush.Editor.SectionCourtCheck.RunBatch -logFile <file>
-    //         [-courtSections 1-1,2-4] [-courtGames C,H] [-courtCost] [-courtCamera]
+    //         [-courtSections 1-1,2-4] [-courtGames C,H] [-courtCost] [-courtCamera] [-courtFalls]
     //   (Tools/Run-SectionCourts.ps1 does it on a copy of the project)
     // With -courtReveal nothing is checked: the mini-games' pictures for the course reveal are taken, in the courts, into
     // Logs/SectionCourts/reveal under the names Resources/Loading/CourseReveal has them by.
+    // With -courtPassages the passages behind the mini-games are looked at instead (R1192, SectionCourtCheck.Passages.cs), with
+    // -courtFilm they are filmed (SectionCourtCheck.Film.cs).
     // Results: Logs/SectionCourts/report.txt, <section>_<game>_<view>.jpg, sheet_early.jpg and sheet_mid.jpg; for each
     // section's first mini-game all its views on one picture (views_<section>.jpg) and the way in as the game camera sees it
     // (way_<section>.jpg, C4's pictures).
@@ -74,7 +77,7 @@ namespace ChessFight.PawnRush.Editor
             if (EditorApplication.isPlayingOrWillChangePlaymode) return;
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             Directory.CreateDirectory(Folder);
-            foreach (var old in Directory.GetFiles(Folder, "*.jpg")) File.Delete(old);
+            foreach (var old in Directory.GetFiles(Folder, "*.jpg").Concat(Directory.GetFiles(Folder, "*.mp4"))) File.Delete(old);
             if (Directory.Exists(RevealFolder)) Directory.Delete(RevealFolder, true);
             File.WriteAllText(Path.Combine(Folder, "report.txt"), "R1178 section courts (" +
                 DateTime.Now.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) + "), Play, offline, " + SystemInfo.graphicsDeviceName + "\n");
@@ -180,7 +183,7 @@ namespace ChessFight.PawnRush.Editor
             GameObject shelf;        // sections without their court, to compare with (never awake)
 
             PawnRushSection Before => round.Sections[0];
-            PawnRushSection Game => round.Sections[1];
+            PawnRushSection Game => round.Sections[Mathf.Min(1, round.Sections.Count - 1)];   // (C10: the section alone)
 
             // The court's frame: the section's exit, the way on +z.
             Vector3 W(float x, float y, float z) { var at = Game.EntryWorld; return at.position + at.rotation * new Vector3(x, y, z); }
@@ -196,6 +199,7 @@ namespace ChessFight.PawnRush.Editor
             void OnDestroy()
             {
                 Application.logMessageReceived -= Heard;
+                KillVolume.Entered -= Took;
                 foreach (var rt in new[] { full, small, thumb, half, tiny }) if (rt != null) rt.Release();
             }
 
@@ -246,6 +250,21 @@ namespace ChessFight.PawnRush.Editor
                 if (Array.IndexOf(Environment.GetCommandLineArgs(), "-courtCamera") >= 0)
                 {
                     yield return Seams(set, sections, games);
+                    yield break;
+                }
+                if (Array.IndexOf(Environment.GetCommandLineArgs(), "-courtFalls") >= 0)
+                {
+                    yield return Falls(set, sections);
+                    yield break;
+                }
+                if (Array.IndexOf(Environment.GetCommandLineArgs(), "-courtPassages") >= 0)
+                {
+                    yield return Passages(set, sections);
+                    yield break;
+                }
+                if (Array.IndexOf(Environment.GetCommandLineArgs(), "-courtFilm") >= 0)
+                {
+                    yield return Films(set, sections);
                     yield break;
                 }
                 int pairs = 0;
@@ -702,6 +721,7 @@ namespace ChessFight.PawnRush.Editor
                 if (!trip.there && trip.end.Length == 0) trip.end = ", stopped at " + L(pawn.hips.position).ToString("F1") + " on the way to " + L(way[to]).ToString("F1");
                 if (jumps > 0) trip.end += ", held up " + jumps + " times (jumped)";
                 Destroy(pawn.go);
+                yield return null;   // (gone at the frame's end: the next look at the floor found the pawn's head)
             }
 
             static Pawn Put(Vector3 at, Vector3 way, int team)
@@ -916,9 +936,9 @@ namespace ChessFight.PawnRush.Editor
                 eye.fieldOfView = 60f;
             }
 
-            IEnumerator Clock(List<double> into)
+            IEnumerator Clock(List<double> into, (string name, Vector3 eye, Vector3 target)[] views = null)
             {
-                foreach (var view in Views)
+                foreach (var view in views ?? Views)
                 {
                     Stand(view);
                     for (int i = 0; i < 8; i++) { Draw(full); yield return null; }
