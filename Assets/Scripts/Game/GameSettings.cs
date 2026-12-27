@@ -12,7 +12,7 @@ namespace ChessFight.Game
     // Unstuck (R, R786) is held to go back when the match says the pawn is stuck (SteamPawnRushLink.Unstuck, StuckWatch);
     // a new name, so a key once swapped onto the old Respawn does not come back with it.
     // Tease (12-05, the tease loop's 메롱, C; PawnRushTease.KeyPressed): a short picture over the head in a Pawn Rush round.
-    public enum GameKey { Forward, Back, Left, Right, Jump, Sprint, Shove, Grab, Skill, Use, Unstuck, Chat, Sheet, Talk, Tease, Spray, YardRide }
+    public enum GameKey { Forward, Back, Left, Right, Jump, Sprint, Shove, Grab, Skill, Use, Unstuck, Chat, Sheet, Talk, Tease, Spray, YardRide, EmoteWheel }
 
     // What the settings window (R64, laid out again in R77) changes, kept on this
     // PC in PlayerPrefs and read by whoever it concerns: the movement code asks
@@ -129,6 +129,11 @@ namespace ChessFight.Game
         // The match sheet holds the mouse (R131): the mouse buttons do nothing in the match meanwhile.
         public static bool PointerTaken { get; set; }
 
+        /// <summary>R1220: the emote wheel is up - the mouse points on it instead of turning the camera (EmoteWheel).</summary>
+        public static bool WheelUp { get; set; }
+        /// <summary>R1220: the left button went down on the wheel and is still down: not a dive.</summary>
+        public static bool WheelClick { get; set; }
+
         public static bool ChatOn => Bool("chat", true);
         public static bool ChatFilter => Bool("filter", true);
         // 0 small, 1 normal, 2 large.
@@ -203,6 +208,7 @@ namespace ChessFight.Game
             { GameKey.Tease, new[] { KeyCode.C, KeyCode.None } },
             { GameKey.Spray, new[] { KeyCode.G, KeyCode.None } },
             { GameKey.YardRide, new[] { KeyCode.B, KeyCode.None } },
+            { GameKey.EmoteWheel, new[] { KeyCode.BackQuote, KeyCode.None } },   // R1220 (dy: "물결표로도")
         };
         static readonly Dictionary<GameKey, KeyCode[]> keys = new Dictionary<GameKey, KeyCode[]>();
 
@@ -276,6 +282,7 @@ namespace ChessFight.Game
         {
             if (code == KeyCode.None) return false;
             if (PointerTaken && code >= KeyCode.Mouse0 && code <= KeyCode.Mouse6) return false;
+            if (WheelClick && code == KeyCode.Mouse0) return false;
 #if UNITY_EDITOR
             // R1166: a key a check presses (LegacyKeys.Pretend; ChatTypingCheck).
             if (down && code == LegacyKeys.Pretend && Time.frameCount == LegacyKeys.PretendFrame) return true;
@@ -311,8 +318,10 @@ namespace ChessFight.Game
 
         // The mouse this frame with the sensitivity applied; LookY is positive
         // for "look up" (inverted when the player asked for it).
-        public static float LookX => Axis("Mouse X") * MouseScale;
-        public static float LookY => Axis("Mouse Y") * MouseScale * (InvertY ? -1f : 1f);
+        public static float LookX => WheelUp ? 0f : Axis("Mouse X") * MouseScale;
+        public static float LookY => WheelUp ? 0f : Axis("Mouse Y") * MouseScale * (InvertY ? -1f : 1f);
+        /// <summary>The mouse this frame as a pointer: x right, y up, whatever the camera's inversion.</summary>
+        public static Vector2 PointerMove => new Vector2(Axis("Mouse X"), Axis("Mouse Y")) * MouseScale;
 
         static float Axis(string name)
         {
@@ -342,7 +351,7 @@ namespace ChessFight.Game
                 case KeyCode.DownArrow: return "↓";
                 case KeyCode.LeftArrow: return "←";
                 case KeyCode.RightArrow: return "→";
-                case KeyCode.BackQuote: return "`";
+                case KeyCode.BackQuote: return "~";
             }
             if (key >= KeyCode.Alpha0 && key <= KeyCode.Alpha9) return ((int)(key - KeyCode.Alpha0)).ToString();
             if (key >= KeyCode.Keypad0 && key <= KeyCode.Keypad9) return Loc.F("숫자판 {0}", (int)(key - KeyCode.Keypad0));

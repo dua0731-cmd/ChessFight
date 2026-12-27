@@ -431,6 +431,7 @@ namespace ChessFight.Game
                         } },
                         new Section { Title = "기타", Items = new Item[]
                         {
+                            Bind(GameKey.EmoteWheel, "감정표현 휠", "누르고 있으면 감정표현 휠이 열립니다. 마우스로 고르고 키를 놓으면 실행되고, 좌클릭하면 연속으로 쓸 수 있습니다. Ctrl+1~5로는 상점에서 지정한 감정표현을 바로 씁니다."),
                             Bind(GameKey.Spray, "스프레이", "발밑에 장착한 스프레이를 남깁니다."),
                             Bind(GameKey.YardRide, "탈것 타고 내리기", "연습장에서 목마나 대포 카트를 타고 내립니다. 오리 튜브는 물에 닿으면 자동으로 펼쳐집니다."),
                             Bind(GameKey.Chat, "채팅 열기", "채팅 입력창을 엽니다."),

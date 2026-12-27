@@ -37,6 +37,9 @@ namespace ChessFight.Game
             element.style.backgroundImage = picture != null ? new StyleBackground(picture) : new StyleBackground(StyleKeyword.None);
         }
 
+        /// <summary>An item's picture for the match's own drawing (the emote wheel, R1220).</summary>
+        public static Texture2D Of(int item) => Load(FileOf(item));
+
         static Texture2D Load(string file)
         {
             if (kept.TryGetValue(file, out var picture) && picture != null) return picture;

@@ -36,6 +36,12 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 ## 0. 최근 기록 (최근 열 개 안팎)
 
+> **R1220 · 2026-12-28 · 감정표현 휠: 물결표(~)를 누르고 있으면 뜸, Ctrl+숫자는 그대로 (코드, 온라인 바이트 · 프로토콜 그대로, 작업 브랜치 `claude/project-thread-614iyk`, main 아님, 승규 님 확인 전, 사용자 Unity · Steam 미확인):** 사용자(dy) "감정 표현은 연타하면서 약 올리는 것도 중요한 요소라서 아예 파일 메뉴로 완전히 바꾸지는 말고 물결표로도 파일 메뉴가 뜨게 하고 자기가 상점 등에서 미리 설정한 대로 컨트롤 1, 2, 3, 4로도 감정 표현 쓸 수 있게 하자" ("파일 메뉴" = 파이 메뉴, 원형 메뉴).
+> - 키(`GameKey.EmoteWheel`, 기본 `~`, 설정에서 바꿈)를 누르고 있으면 다섯 칸이 뜨고 마우스로 가리킨다. 놓으면 한 번 실행, 누른 채 좌클릭하면 연타(그때 놓으면 더 실행하지 않음). 가운데에서 놓으면 취소. 그동안 카메라와 다이빙만 멈추고 이동 · 점프 · 잡기는 된다.
+> - 칸의 순서는 상점에서 정한 Ctrl+1 ~ 5와 같다. Ctrl+숫자와 상점의 칸 지정은 전부터 있던 것이라 바꾸지 않았다.
+> - 코드: `Game/EmoteWheel.cs`(새 파일), Core `EmoteSlots.PlaceAt` · `CourtInventory.Wheel`, `EmoteKeys.Pressed`가 휠에서 고른 것도 돌려준다. 에디터 전용 그래픽 켜고 끄기(`GameGfx`)가 같은 키라 `Ctrl+~`로 옮겼다.
+> - 점검(AI 자동, 사용자 확인 아님): Core 389 + 모의 세션 433개 통과, 실행 코드 컴파일 통과(Unity 없이). 화면은 Unity에서 보지 않았다. 볼 것은 [VALIDATION R1220](Docs/Network/VALIDATION.md).
+
 > **R1152 이어서 · 2026-12-28 · 세탁장에서 팀이 못 나오던 것, 옷방 벽 앞의 봇 둘, 독수리가 되살아나는 자리의 바닥을 부수던 것, 독수리에게서 떨어진 봇 (코드 · 문서, 프로토콜 v119 그대로, 12-28 03:09 dy의 카드 답 "메인에 넣기"로 main에 넣음, 승규 님 확인 전, 사용자 Unity · Steam 미확인):** 아래의 봇을 main에 넣은 뒤 합친 코드로 맵 스물두 개와 방 열 곳을 다시 돌리고, 시험 빌드의 한 판 전체를 보다가 찾은 것들이다.
 > - **세탁장(J):** 봇이 하나씩 늦게 들어오면 옆길의 말 셋이 남고 팀 모두가 닫힌 문 앞에 서서 판이 끝났다(main에 오래 있던 것, R1178의 "안 고침"). 이제 남은 말이 있는 길부터 고르고, 금색 통에서 기다리던 봇이 되돌아가 남은 말을 잡는다. 같은 네 판이 고치기 전 둘은 끝까지 못 나옴 · 둘은 75초, 고친 뒤 모두 29 ~ 37초(`PawnRushBotRunner.KnightFetch.cs`).
 > - **옷방의 벽 앞:** 봇 둘이 나란히 서서 서로 먼저 오르기를 28초 기다렸다. 이제 남의 차례면 0.6초 뒤 물러나 줄로 돌아간다. 가장 오래 선 것이 4 ~ 5초.
@@ -757,7 +763,7 @@ Prototype의41개 C# 파일은7개 asmref로 기존 어셈블리에 속한다.
 | 메뉴 소리 · 게임 나가기 | [UI §3-2 · §12-1](Docs/Architecture/UI.md) → [DECISIONS U21](Docs/Project/DECISIONS.md) | `MenuSound` · `NetworkHudView.Sound` · `ArtSource/Lobby/UiSound` |
 | 경기 BGM · 동작 효과음 | [경기 오디오](Docs/PawnRush/PAWN_RUSH_AUDIO.md) | `PawnRushRoundMusic` · `SectionSoundGate` · `PawnRushStepSfx` · `SwordFightMusic` · `ArtSource/PawnRush/{Music,Sfx}` |
 | 수익 모델 · 스킨 | [MONETIZATION](Docs/Project/MONETIZATION.md) | — |
-| 감정표현(Ctrl+1 ~ 5) | [EMOTES](Docs/Project/EMOTES.md)(§5.1 키 · §6 온라인) → 대본 [폰](Docs/Project/EMOTE_SCRIPTS.md) · [룩](Docs/Project/EMOTE_SCRIPTS_ROOK.md) · [퀸](Docs/Project/EMOTE_SCRIPTS_QUEEN.md) · [나이트](Docs/Project/EMOTE_SCRIPTS_KNIGHT.md) · [비숍](Docs/Project/EMOTE_SCRIPTS_BISHOP.md)(킹은 아직 없음) | Core `EmoteSlots` · `EmoteKeys` · `RagdollLab/Emotes/*` · `Tools/Run-*Emotes.ps1` · `ArtSource/Emotes` |
+| 감정표현(Ctrl+1 ~ 5, 휠 `~`) | [EMOTES](Docs/Project/EMOTES.md)(§5.1 키 · §6 온라인) → 대본 [폰](Docs/Project/EMOTE_SCRIPTS.md) · [룩](Docs/Project/EMOTE_SCRIPTS_ROOK.md) · [퀸](Docs/Project/EMOTE_SCRIPTS_QUEEN.md) · [나이트](Docs/Project/EMOTE_SCRIPTS_KNIGHT.md) · [비숍](Docs/Project/EMOTE_SCRIPTS_BISHOP.md)(킹은 아직 없음) | Core `EmoteSlots` · `EmoteKeys` · `EmoteWheel` · `RagdollLab/Emotes/*` · `Tools/Run-*Emotes.ps1` · `ArtSource/Emotes` |
 | 출시 최소 · 권장 사양 | [SYSTEM_REQUIREMENTS](Docs/Project/SYSTEM_REQUIREMENTS.md) | Player.log의 "이 PC 성능 점수" 줄 |
 
 ### 6-4. 캐릭터 · 스킬 · 소드 파이트
