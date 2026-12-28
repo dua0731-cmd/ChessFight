@@ -21,7 +21,7 @@ namespace ChessFight.PawnRush.Editor
     //   falls_<section>.jpg, two rows a fall (as the game is, as before), one every 0.3 s from the edge on.
     // The game goes by a fixed step here, so that no frame is a hitch of the PC's. A fall into a kill volume is looked at until the pawn
     // would be put back; any other for 2 s after it has landed, the pawn standing there and running on by turns.
-    // Reckoned outside Unity, 656 falls: pulled in over a metre in one frame 179 before, 8 now. How it feels is for a person.
+    // Reckoned outside Unity, 641 falls: pulled in over a metre in one frame 173 before, 6 now. How it feels is for a person.
     public static partial class SectionCourtCheck
     {
         static readonly MethodInfo PutBack = typeof(OrbitCamera).GetMethod("OnPutBack", BindingFlags.Instance | BindingFlags.NonPublic);
