@@ -615,6 +615,7 @@ namespace ChessFight.Game
             card.Actions.AddToClassList("load-card-actions");
             card.Give = new Button { text = Loc.T("양도"), focusable = false };
             card.Give.AddToClassList("a-btn"); card.Give.AddToClassList("a-sm"); card.Give.AddToClassList("load-card-btn");
+            WalnutPlate.On(card.Give);
             // The first click arms the button, the second within ArmSeconds does it; arming one lets the other go.
             card.Give.clicked += () =>
             {
@@ -625,6 +626,7 @@ namespace ChessFight.Game
             };
             card.Kick = new Button { text = Loc.T("강퇴"), focusable = false };
             card.Kick.AddToClassList("a-btn"); card.Kick.AddToClassList("a-sm"); card.Kick.AddToClassList("a-danger"); card.Kick.AddToClassList("load-card-btn");
+            WalnutPlate.On(card.Kick);
             card.Kick.clicked += () =>
             {
                 if (card.Key == 0) return;

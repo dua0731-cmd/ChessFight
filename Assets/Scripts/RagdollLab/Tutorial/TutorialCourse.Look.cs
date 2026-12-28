@@ -11,10 +11,12 @@ namespace ChessFight.RagdollLab
     // A key in a line is drawn as a key, the mouse's buttons as a mouse with the button lit and its name; the word after it
     // takes the ending the key's name asks for ("좌클릭으로", "W로"), and the count at the top is a phrase (R1145: no slashes).
     //
+    // R1185: the match HUD's leaning boards (HudGlass.Wood.cs); the lessons at the top as a row of leaning squares, light and dark as a
+    // board's until they are done.
+    //
     // On 1280 x 720, scaled by the screen's height (HudGlass.Scale).
     public sealed partial class TutorialCourse
     {
-        static readonly Color CardCream = new Color32(249, 226, 178, 255), CardInk = new Color32(54, 31, 17, 255);
         const char KeyOpen = '\u0001', KeyClose = '\u0002';
 
         GUIStyle small;
@@ -139,8 +141,8 @@ namespace ChessFight.RagdollLab
 
         void Panel(Rect r)
         {
-            HudGlass.Shadow(r, ui);
-            HudGlass.Box(r, ui);
+            HudGlass.Dusk(r, 9f * ui, 4f * ui, .45f);
+            HudGlass.Board(r, ui, HudGlass.Cream);
         }
 
         // How far this lesson's own action is done, 0..1; -1 where there is nothing to count (just get there).
@@ -171,17 +173,18 @@ namespace ChessFight.RagdollLab
             var head = new Rect(box.x + 14f * s, box.y + 7f * s, box.width - 28f * s, 20f * s);
             HudGlass.Text(head, Loc.T("튜토리얼"), HudGlass.Body, 14f * s, HudGlass.Ivory, TextAnchor.MiddleLeft, true);
             HudGlass.Text(head, Loc.F("{0}개 중 {1}개 완료", n, done), HudGlass.Body, 13f * s, HudGlass.GoldText, TextAnchor.MiddleRight, true);
-            float gap = 4f * s, sw = (head.width - gap * (n - 1)) / n, y = box.yMax - 13f * s, sh = 5f * s, radius = 2f * s;
+            float gap = 3f * s, sw = (head.width - gap * (n - 1)) / n, y = box.yMax - 14f * s, sh = 7f * s;
             for (int i = 0; i < n; i++)
             {
                 var seg = new Rect(head.x + i * (sw + gap), y, sw, sh);
-                if (i < done) { HudGlass.Round(seg, HudGlass.Gold, radius); continue; }
-                HudGlass.Round(seg, HudGlass.Alpha(HudGlass.Ivory, .2f), radius);
-                if (i != current) continue;
+                HudGlass.Slant(seg, HudGlass.Lean, i < done ? HudGlass.Amber : HudGlass.Alpha(HudGlass.Cream, i % 2 == 0 ? .3f : .14f));
+                if (i != current || i < done) continue;
                 float p = Mathf.Max(0f, Progress(lessons[i]));
-                if (p > 0f) HudGlass.Round(new Rect(seg.x, seg.y, Mathf.Max(sh, seg.width * p), sh), HudGlass.Gold, radius);
-                float blink = .35f + .65f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 3f)), f = Mathf.Max(1f, s);
-                HudGlass.Round(new Rect(seg.x - f, seg.y - f, seg.width + 2f * f, seg.height + 2f * f), HudGlass.Alpha(HudGlass.Gold, blink), radius + f, f);
+                if (p > 0f) HudGlass.Slant(new Rect(seg.x, seg.y, Mathf.Max(2f, seg.width * p), sh), HudGlass.Lean, HudGlass.Amber);
+                float blink = .35f + .65f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 3f)), f = Mathf.Max(1.5f, 1.4f * s);
+                var lit = HudGlass.Alpha(HudGlass.Amber, blink);
+                HudGlass.Slant(new Rect(seg.x - f, seg.y - 2f * f, seg.width + 2f * f, f), 0f, lit);
+                HudGlass.Slant(new Rect(seg.x - f, seg.yMax + f, seg.width + 2f * f, f), 0f, lit);
             }
         }
 
@@ -232,8 +235,8 @@ namespace ChessFight.RagdollLab
             var card = new Rect((Screen.width - wide) * .5f, HudRows.Up("lesson", HudRows.Lesson, 72f * s, tall, wide) + slide * 16f * s, wide, tall);
             Panel(card);
             var mark = new Rect(card.x + 12f * s, card.y + (body - chip) * .5f, chip, chip);
-            HudGlass.Round(mark, CardCream, 4f * s);
-            HudGlass.Text(mark, lesson.label, HudGlass.Display(lesson.label), (lesson.label.Length < 3 ? 24f : 21f) * s, CardInk, TextAnchor.MiddleCenter, true);
+            HudGlass.Plate(mark, HudGlass.Wood.Ivory, s, 3f * s);
+            HudGlass.Text(new Rect(mark.x, mark.y, mark.width, mark.height - 3f * s), lesson.label, HudGlass.Display(lesson.label), (lesson.label.Length < 3 ? 24f : 21f) * s, HudGlass.Ink, TextAnchor.MiddleCenter, true);
             float x = card.x + textX, y = card.y + 7f * s;
             HudGlass.Text(new Rect(x, y, textW, 20f * s), Loc.T(lesson.title), HudGlass.Body, 14f * s, HudGlass.Kick, TextAnchor.MiddleLeft, true);
             y = card.y + 29f * s;
@@ -241,8 +244,8 @@ namespace ChessFight.RagdollLab
             if (prog >= 0f)
             {
                 var bar = new Rect(x, y + rows * rowH + 4f * s, textW, 5f * s);
-                HudGlass.Round(bar, HudGlass.Alpha(HudGlass.Ivory, .2f), 2f * s);
-                if (prog > 0f) HudGlass.Round(new Rect(bar.x, bar.y, Mathf.Max(bar.height, bar.width * prog), bar.height), HudGlass.Gold, 2f * s);
+                HudGlass.Slant(bar, HudGlass.Lean, HudGlass.Alpha(HudGlass.Cream, .2f));
+                if (prog > 0f) HudGlass.Slant(new Rect(bar.x, bar.y, Mathf.Max(bar.height, bar.width * prog), bar.height), HudGlass.Lean, HudGlass.Amber);
             }
             if (stuck)
             {
@@ -250,8 +253,8 @@ namespace ChessFight.RagdollLab
                 HudGlass.Round(new Rect(card.x + 12f * s, card.y + body - 2f * s, wide - 24f * s, Mathf.Max(1f, s)), HudGlass.Alpha(HudGlass.Ivory, .18f), 0f);
                 float hy = card.y + body + 5f * s;
                 var tagBox = new Rect(card.x + 12f * s, hy, tagW, 22f * s);
-                HudGlass.Round(tagBox, HudGlass.Gold, 3f * s);
-                HudGlass.Text(tagBox, tag, HudGlass.Body, 12.5f * s, HudGlass.Dark, TextAnchor.MiddleCenter, true);
+                HudGlass.Plate(tagBox, HudGlass.Wood.Gold, s);
+                HudGlass.Text(tagBox, tag, HudGlass.Body, 12.5f * s, HudGlass.Ink, TextAnchor.MiddleCenter, true);
                 Layout(help, 14.5f * s, 21f * s, helpW);
                 DrawLine(card.x + helpX, hy - .5f * s, helpH, 14.5f * s, 21f * s, HudGlass.Alpha(HudGlass.Ivory, .88f));
             }

@@ -683,3 +683,45 @@
 .bk-ready > .bk-state { -unity-font-style: bold; color: rgb(255, 217, 94); }
 .bk-mine > .bk-name, .bk-mine > .bk-state { color: rgb(42, 26, 0); }
 .bk-mine > .bk-piece { color: rgb(107, 74, 16); }
+
+/* ---------- the match: the performance line, the chat, the practice yard's cards ---------- */
+.perf-line { right: 14px; height: 22px; padding: 0 13px 0 15px; border-width: 0; border-radius: 0; background-color: rgba(0, 0, 0, 0); --wn-face: rgb(52, 32, 19);
+    --wn-low: rgb(36, 21, 12); --wn-light: rgba(0, 0, 0, 0); --wn-edge: rgb(245, 220, 174); --wn-edge-wide: 3; --wn-shade: 0.34; --wn-feel: 0; }
+.perf-key { color: rgb(226, 203, 164); }
+.perf-val { font-size: 12.5px; }
+.perf-unit { color: rgb(200, 176, 138); }
+.perf-sep { background-color: rgba(245, 220, 174, 0.3); }
+
+/* the last lines on strips of their channel's colour, more of them upward while it is open (the user's picks of 10-13 and 10-31: party green, team blue, no
+   panel); here only the woods and the letters. A room's chat is the lobby's panel (.chat-dock). */
+.chat-match { left: 20px; bottom: 22px; width: 420px; }
+.chat-match .chat-line, .chat-match .chat-recent-line { margin-top: 3px; padding: 4px 11px 5px 9px; background-color: rgba(38, 22, 13, 0.98); }
+.chat-match .chat-line-me { background-color: rgba(84, 52, 24, 0.98); }
+.chat-match .chat-line-all { border-color: rgb(245, 220, 174); }
+.chat-match .chat-dot-all { background-color: rgb(245, 220, 174); }
+.chat-match .chat-line-notice { border-color: rgb(255, 192, 58); background-color: rgba(38, 22, 13, 0.94); }
+.chat-match .chat-name { margin-right: 8px; font-size: 13.6px; }
+.chat-match .chat-text { font-size: 13.6px; }
+.chat-match .chat-name-all { color: rgb(245, 220, 174); }
+.chat-match .chat-text-all { color: rgb(255, 250, 240); }
+.chat-match .chat-notice { font-size: 12.4px; -unity-font-style: normal; color: rgb(255, 206, 78); }
+.chat-match .chat-entry { height: 36px; margin: 8px 0 0 0; padding: 0 9px 0 7px; border-radius: 0; background-color: rgb(28, 15, 8); }
+.chat-match .chat-tabs { align-self: flex-start; height: 25px; margin-top: 5px; padding: 0 0 0 9px; background-color: rgba(38, 22, 13, 0.98); }
+.chat-match .chat-chip { border-radius: 0; font-size: 12px; }
+.chat-match .chat-placeholder, .chat-match .chat-hint { color: rgb(178, 152, 116); }
+.chat-match .chat-hint { font-size: 11px; }
+.chat-match .chat-tab-text { font-size: 12px; -unity-font-style: bold; color: rgb(200, 176, 138); }
+.chat-match .chat-tab-on .chat-tab-text { color: rgb(255, 250, 240); }
+.chat-match .chat-dot { border-radius: 0; }
+.chat-match .chat-key { padding: 1px 6px 2px 6px; border-width: 0; border-bottom-width: 2px; border-radius: 3px; border-color: rgb(141, 106, 60); background-color: rgb(255, 243, 214); color: rgb(43, 24, 10); }
+.chat-match .chat-closed-text { font-size: 12.6px; -unity-font-style: bold; color: rgb(255, 243, 226); }
+.chat-match .chat-unread { border-radius: 0; color: rgb(43, 24, 10); background-color: rgb(255, 192, 58); }
+
+/* the yard's own screen is drawn for 1920 x 1080: one and a half times the menus' numbers */
+.yh-card { --wn-face: rgb(52, 32, 19); --wn-low: rgb(36, 21, 12); --wn-light: rgba(0, 0, 0, 0); --wn-edge: rgb(245, 220, 174); --wn-edge-wide: 6; --wn-shade: 0.42; --wn-feel: 0; }
+.yh-tall { --wn-lean: 0; --wn-edge-wide: 0; --wn-top: rgb(255, 192, 58); --wn-top-wide: 4; }
+.yh-answer { height: 54px; margin: 0; padding: 0 34px 6px 34px; border-width: 0; background-color: rgba(0, 0, 0, 0); font-size: 20px; -unity-font-style: bold; -unity-text-align: middle-center; color: rgb(255, 250, 240);
+    --wn-face: rgb(125, 77, 41); --wn-low: rgb(90, 53, 26); --wn-side: rgb(42, 22, 10); --wn-depth: 6; --wn-shade: 0.3; --wn-feel: 2; }
+.yh-answer:hover:enabled { --wn-face: rgb(150, 94, 52); --wn-low: rgb(108, 65, 34); }
+.yh-main { color: rgb(43, 24, 10); --wn-face: rgb(255, 217, 94); --wn-low: rgb(255, 174, 36); --wn-side: rgb(138, 82, 6); }
+.yh-main:hover:enabled { --wn-face: rgb(255, 230, 138); --wn-low: rgb(255, 190, 70); }

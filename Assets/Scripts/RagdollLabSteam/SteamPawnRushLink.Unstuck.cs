@@ -37,7 +37,6 @@ namespace ChessFight.RagdollLab.Net
         Vector3 unstuckFrom;
         byte unstuckSent;
         bool ownStuckNow;
-        GUIStyle unstuckText;
 
         void StepUnstuck(PawnInput local)
         {
@@ -234,7 +233,6 @@ namespace ChessFight.RagdollLab.Net
         {
             if (session == null || !session.Started || session.Match == 0 || Spectating || ended || !Started()
                 || LoadingScreenView.Showing || SettingsWindow.IsOpen) return;
-            float unit = Screen.height / 1080f;
             float now = Time.time;
             // The screen dims while it waits, and clears again once it is back.
             float dim = 0f;
@@ -260,41 +258,14 @@ namespace ChessFight.RagdollLab.Net
                 }
                 else line = Loc.F("{0}초 뒤에 다시 되돌아갈 수 있어요", StuckWatch.SecondsLeft(now, ownUnstuckUsed));
             }
-            if (head == null) { GUI.color = was; return; }
-            if (unstuckText == null)
-                unstuckText = new GUIStyle(GUI.skin.label) { font = RuntimePanels.KoreanFont, alignment = TextAnchor.MiddleCenter, richText = false, wordWrap = false };
-            float w = 560f * unit, h = (line != null ? 86f : 50f) * unit;
-            if (line != null)
-            {
-                // R1174: as wide as its words in the language shown, under a skill's prompt or whatever else is up there
-                unstuckText.fontSize = Mathf.Max(10, Mathf.RoundToInt(17f * unit));
-                unstuckText.fontStyle = FontStyle.Normal;
-                w = Mathf.Min(Screen.width - 16f, Mathf.Max(w, unstuckText.CalcSize(new GUIContent(line)).x + 40f * unit));
-            }
-            float top = Screen.height * .64f;
-            if (Event.current.type == EventType.Repaint) top = HudRows.Down("stuck", HudRows.Stuck, top, h);
-            var box = new Rect(Screen.width * .5f - w * .5f, top, w, h);
-            GUI.color = new Color(0f, 0f, 0f, .6f);
-            GUI.DrawTexture(box, Texture2D.whiteTexture);
-            unstuckText.fontSize = Mathf.Max(12, Mathf.RoundToInt(24f * unit));
-            unstuckText.fontStyle = FontStyle.Bold;
-            GUI.color = new Color(1f, .96f, .86f, 1f);
-            GUI.Label(new Rect(box.x, box.y + 6f * unit, w, 38f * unit), head, unstuckText);
-            if (line != null)
-            {
-                unstuckText.fontSize = Mathf.Max(10, Mathf.RoundToInt(17f * unit));
-                unstuckText.fontStyle = FontStyle.Normal;
-                GUI.Label(new Rect(box.x, box.y + 40f * unit, w, 28f * unit), line, unstuckText);
-            }
-            if (fill >= 0f)
-            {
-                var rail = new Rect(box.x + 40f * unit, box.yMax - 12f * unit, w - 80f * unit, 5f * unit);
-                GUI.color = new Color(1f, 1f, 1f, .18f);
-                GUI.DrawTexture(rail, Texture2D.whiteTexture);
-                GUI.color = new Color(1f, .79f, .24f, 1f);
-                GUI.DrawTexture(new Rect(rail.x, rail.y, rail.width * fill, rail.height), Texture2D.whiteTexture);
-            }
             GUI.color = was;
+            if (head == null || Event.current.type != EventType.Repaint) return;
+            // R1185: the notice of the match HUD, the hold an amber line along its foot
+            float s = HudGlass.Scale, room = HudRows.TopRoom;
+            var said = new HudGlass.Said { Mark = HudGlass.Mark.Alert, Title = head, Line = line, Time = Mathf.Max(0f, fill) };
+            var size = HudGlass.NoticeSize(said, s, room);
+            float top = HudRows.Down("stuck", HudRows.Stuck, Screen.height * .64f, size.y);
+            HudGlass.Notice(said, new Rect((Screen.width - size.x) * .5f, top, size.x, size.y), s, room);
         }
     }
 }

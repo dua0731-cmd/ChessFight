@@ -847,6 +847,7 @@ namespace ChessFight.Game
             voiceMenu.Add(voiceMenuName);
             voiceMenuButton = new Button { focusable = false };
             voiceMenuButton.AddToClassList("plate-menu-btn");
+            WalnutPlate.On(voiceMenuButton);
             voiceMenuIcon = new ChessGlyphs.SpeakerMark(PieceFigure.Hex(0xEFE4CC), 2.4f);
             voiceMenuIcon.AddToClassList("plate-menu-icon");
             voiceMenuButton.Add(voiceMenuIcon);

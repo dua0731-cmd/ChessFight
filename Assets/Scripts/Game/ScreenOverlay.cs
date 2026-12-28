@@ -85,6 +85,7 @@ namespace ChessFight.Game
         {
             line = new VisualElement { pickingMode = PickingMode.Ignore };
             line.AddToClassList("perf-line");
+            WalnutPlate.On(line);
             line.style.display = DisplayStyle.None;
             for (int i = 0; i < Items; i++)
             {

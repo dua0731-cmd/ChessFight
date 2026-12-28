@@ -55,6 +55,9 @@ namespace ChessFight.Game
         public static float Foot(float foot, float wide) =>
             Now(barFrame) && (Screen.width + wide) * .5f > barLeft - Gap ? Mathf.Max(foot, barTall) : foot;
 
+        /// <summary>The same, over whatever stands in the bottom column now.</summary>
+        public static float Over(float foot, float wide) => Mathf.Max(Foot(foot, wide), up.Reach(Time.frameCount) + Gap);
+
         /// <summary>The live ranking's list is up on the right, from <paramref name="left"/> px on: the top notices keep off it.</summary>
         public static void ListAt(float left)
         {

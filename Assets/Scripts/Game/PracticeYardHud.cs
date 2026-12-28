@@ -8,7 +8,7 @@ namespace ChessFight.Game
     // The practice yard's screen (Docs/Player/PRACTICE_YARD_DESIGN_v0.2.md, R870; laid out again in R891 - user 11-28:
     // "오른쪽에서 연습장에서 할 것이랑 밑에 조작키 가이드 지워주고 UI배치를 모던하게 다시 해"). Nothing stands on the
     // screen all the time any more: no list of things to do, no row of keys. What is there comes when it has something
-    // to say and goes again, all of it down the middle of the screen, on dark glass with a hairline edge:
+    // to say and goes again, all of it down the middle of the screen, on the match HUD's ebony boards (R1185; .yh-* in Walnut.uss):
     //   top     the matching card (only in a matching; R1007: the lobby's own matching card) - the turning gold ring,
     //           "상대를 찾는 중" over the time, the mode in a pill; no buttons (R909);
     //   bottom  the status card - one thing at a time: the flying lesson's step, the chess game's turn, the keyboard's
@@ -24,11 +24,7 @@ namespace ChessFight.Game
     // While the mouse is over the matching card the clicks are the card's, not the camera's (GameSettings.PointerTaken).
     public sealed partial class PracticeYardHud : MonoBehaviour
     {
-        static readonly Color Ink = new Color(.98f, .97f, .94f);
-        static readonly Color Gold = new Color(1f, .80f, .30f);
-        static readonly Color Glass = new Color(.055f, .055f, .075f, .80f);
-        static readonly Color Edge = new Color(1f, 1f, 1f, .11f);
-        static readonly Color Track = new Color(1f, 1f, 1f, .14f);
+        static readonly Color Ink = HudGlass.Ivory, Gold = HudGlass.Amber, Track = HudGlass.Alpha(HudGlass.Cream, .2f);
 
         public static PracticeYardHud Current { get; private set; }
 
@@ -84,7 +80,7 @@ namespace ChessFight.Game
             var middle = Layer(root);
             middle.style.top = new Length(63f, LengthUnit.Percent); middle.style.left = 0; middle.style.right = 0;
             middle.style.alignItems = Align.Center;
-            keysCard = Sheet(middle, 15);
+            keysCard = Sheet(middle, false);
             keysCard.pickingMode = PickingMode.Ignore;
             keysCard.style.paddingLeft = 18; keysCard.style.paddingRight = 18;
             keysCard.style.paddingTop = 6; keysCard.style.paddingBottom = 6;
@@ -97,7 +93,7 @@ namespace ChessFight.Game
             bottom.style.bottom = 44; bottom.style.left = 0; bottom.style.right = 0;
             bottom.style.alignItems = Align.Center;
 
-            holdBox = Sheet(bottom, 16);
+            holdBox = Sheet(bottom, true);
             holdBox.pickingMode = PickingMode.Ignore;
             holdBox.style.alignItems = Align.Center;
             holdBox.style.paddingLeft = 20; holdBox.style.paddingRight = 20;
@@ -107,16 +103,14 @@ namespace ChessFight.Game
             var bar = new VisualElement { pickingMode = PickingMode.Ignore };
             bar.style.width = 200; bar.style.height = 4; bar.style.marginTop = 7;
             bar.style.backgroundColor = Track;
-            Round(bar, 2);
             holdBox.Add(bar);
             holdFill = new VisualElement { pickingMode = PickingMode.Ignore };
             holdFill.style.height = 4;
             holdFill.style.backgroundColor = Gold;
-            Round(holdFill, 2);
             bar.Add(holdFill);
             holdBox.style.display = DisplayStyle.None;
 
-            toast = Sheet(bottom, 22);
+            toast = Sheet(bottom, false);
             toast.pickingMode = PickingMode.Ignore;
             toast.style.paddingLeft = 24; toast.style.paddingRight = 24;
             toast.style.paddingTop = 9; toast.style.paddingBottom = 9;
@@ -128,7 +122,7 @@ namespace ChessFight.Game
             toast.style.display = DisplayStyle.None;
 
             // A question with its answers as buttons (R892: "체스를 시작하시겠습니까?"), over the status card.
-            askCard = Sheet(bottom, 20);
+            askCard = Sheet(bottom, true);
             askCard.style.alignItems = Align.Center;
             askCard.style.paddingLeft = 34; askCard.style.paddingRight = 34;
             askCard.style.paddingTop = 18; askCard.style.paddingBottom = 18;
@@ -142,7 +136,7 @@ namespace ChessFight.Game
             Hover(askCard);
             askCard.style.display = DisplayStyle.None;
 
-            statusCard = Sheet(bottom, 18);
+            statusCard = Sheet(bottom, true);
             statusCard.pickingMode = PickingMode.Ignore;
             statusCard.style.alignItems = Align.Center;
             statusCard.style.paddingLeft = 34; statusCard.style.paddingRight = 34;
@@ -159,7 +153,6 @@ namespace ChessFight.Game
             var dot = new VisualElement { pickingMode = PickingMode.Ignore };
             dot.style.width = 7; dot.style.height = 7; dot.style.marginRight = 8;
             dot.style.backgroundColor = Gold;
-            Round(dot, 4);
             head.Add(dot);
             statusKicker = Text(head, "", 13, Gold, true);
             statusKicker.style.letterSpacing = 1.4f;
@@ -173,12 +166,10 @@ namespace ChessFight.Game
             statusTrack.style.height = 3; statusTrack.style.marginTop = 12;
             statusTrack.style.alignSelf = Align.Stretch;
             statusTrack.style.backgroundColor = Track;
-            Round(statusTrack, 2);
             statusCard.Add(statusTrack);
             statusFill = new VisualElement { pickingMode = PickingMode.Ignore };
             statusFill.style.height = 3;
             statusFill.style.backgroundColor = Gold;
-            Round(statusFill, 2);
             statusTrack.Add(statusFill);
             statusCard.style.display = DisplayStyle.None;
             built = true;
@@ -238,10 +229,7 @@ namespace ChessFight.Game
                     MenuSound.Play(MenuSound.Kind.Confirm);
                     Answer(which);
                 });
-                if (i == 0) button.style.backgroundColor = new Color(.93f, .66f, .14f, .96f);
-                button.style.fontSize = 19;
-                button.style.paddingLeft = 26; button.style.paddingRight = 26;
-                button.style.marginLeft = i == 0 ? 0 : 10;
+                button.style.marginLeft = i == 0 ? 0 : 12;
             }
             askChosen = chosen;
             askOn = true;
@@ -318,7 +306,7 @@ namespace ChessFight.Game
             float px = Screen.height / high, wide = 0f;
             foreach (var card in bottom.Children())
                 if (card.resolvedStyle.display != DisplayStyle.None && !float.IsNaN(card.layout.width)) wide = Mathf.Max(wide, card.layout.width);
-            float foot = HudRows.Foot(56f * HudGlass.Scale, wide * px) / px;
+            float foot = HudRows.Over(56f * HudGlass.Scale, wide * px) / px;   // (R1185: over the row of controls too, while it is up)
             if (Mathf.Abs(foot - footNow) < .5f) return;
             footNow = foot;
             bottom.style.bottom = foot;
@@ -362,16 +350,13 @@ namespace ChessFight.Game
             return layer;
         }
 
-        // Dark glass with a hairline edge.
-        static VisualElement Sheet(VisualElement parent, float radius)
+        // An ebony board: a line of words on a leaning one with a strip on its left, more than a line on a straight one under an amber line.
+        static VisualElement Sheet(VisualElement parent, bool tall)
         {
             var sheet = new VisualElement();
-            sheet.style.backgroundColor = Glass;
-            sheet.style.borderLeftWidth = 1; sheet.style.borderRightWidth = 1;
-            sheet.style.borderTopWidth = 1; sheet.style.borderBottomWidth = 1;
-            sheet.style.borderLeftColor = Edge; sheet.style.borderRightColor = Edge;
-            sheet.style.borderTopColor = Edge; sheet.style.borderBottomColor = Edge;
-            Round(sheet, radius);
+            sheet.AddToClassList("yh-card");
+            if (tall) sheet.AddToClassList("yh-tall");
+            WalnutPlate.On(sheet);
             parent.Add(sheet);
             return sheet;
         }
@@ -389,32 +374,16 @@ namespace ChessFight.Game
             return label;
         }
 
-        // A button on a question card: filled (the main answer, coloured by the caller) or an outline.
-        static Button Press(VisualElement parent, string text, bool filled, Action click)
+        // A button on a question card: the main answer gold, the others walnut.
+        static Button Press(VisualElement parent, string text, bool main, Action click)
         {
             var button = new Button(click) { text = text, focusable = false };   // R908: never pressed by Space / Enter (jump, flap) - only by the mouse
             button.AddToClassList(MenuSound.SoundClass(MenuSound.Kind.None));
-            button.style.fontSize = 16;
-            button.style.unityFontStyleAndWeight = FontStyle.Bold;
-            button.style.color = Ink;
-            button.style.backgroundColor = filled ? new Color(.86f, .26f, .22f, .95f) : new Color(1f, 1f, 1f, .06f);
-            button.style.paddingLeft = 18; button.style.paddingRight = 18;
-            button.style.paddingTop = 9; button.style.paddingBottom = 9;
-            Color line = filled ? new Color(0f, 0f, 0f, 0f) : new Color(1f, 1f, 1f, .22f);
-            button.style.borderLeftWidth = 1; button.style.borderRightWidth = 1;
-            button.style.borderTopWidth = 1; button.style.borderBottomWidth = 1;
-            button.style.borderLeftColor = line; button.style.borderRightColor = line;
-            button.style.borderTopColor = line; button.style.borderBottomColor = line;
-            button.style.marginLeft = 0; button.style.marginTop = 0; button.style.marginBottom = 0;
-            Round(button, 11);
+            button.AddToClassList("yh-answer");
+            if (main) button.AddToClassList("yh-main");
+            WalnutPlate.On(button);
             parent.Add(button);
             return button;
-        }
-
-        static void Round(VisualElement element, float radius)
-        {
-            element.style.borderTopLeftRadius = radius; element.style.borderTopRightRadius = radius;
-            element.style.borderBottomLeftRadius = radius; element.style.borderBottomRightRadius = radius;
         }
 
         void OnDestroy()

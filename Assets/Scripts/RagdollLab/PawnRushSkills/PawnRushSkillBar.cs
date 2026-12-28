@@ -24,7 +24,7 @@ namespace ChessFight.RagdollLab
     /// corner, a bar and the name under each - with the controls column (다이빙 · 잡기 · 질주) to its right
     /// (<see cref="Draw"/>). The sheet is as it was. Then (user 12-05, after seeing it in Unity: "스킬 크기랑 조작키 안내가
     /// 좀 커 폰 러쉬랑 소드 파이트 크기를 줄여줘") the slots, the controls and their gaps at 80 % (<see cref="Dock"/>),
-    /// towards the bottom-right corner; Sword Fight's dock the same (SwordFightMatch.DockShrink).
+    /// towards the bottom-right corner.
     /// R1185: the slots are HudSkill's tiles, right in the corner; the controls are a row at the bottom middle that is there at the
     /// start and goes after a while (HudKeys).
     /// </summary>
