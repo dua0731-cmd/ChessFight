@@ -465,8 +465,8 @@ namespace ChessFight.Network
             }
             Strip(gold, way, .32, .04);
             // where the chessboard of the round way begins JY's hall has a gilt strip across it (_Foot of Hall3_Way.mat) that stayed black in the
-            // game: a brass one on it, with sides, or one would look in under it
-            for (double r = 26.42, b; r < 31; r = b)
+            // game: a brass one on it from edge to edge, with sides, or one would look in under it
+            for (double r = 26.39, b; r < 31; r = b)
             {
                 b = Math.Min(31, r + .6);
                 Func<double, double, double, V3> P = (along, q, up) =>
