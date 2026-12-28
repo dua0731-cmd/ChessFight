@@ -52,6 +52,17 @@ namespace ChessFight.Network
         public static float Burst(float speed, float grip, float most) =>
             Math.Min(Math.Max(speed, most), speed * (float)Math.Sqrt(Math.Max(1f, grip)));
 
+        // R1155 (dy 12-28): holding somebody takes the captor's stamina, the more the harder that one resists, and without any its hand opens. So
+        // there are two ways out at once: the grip gives way to the repulsion, or the captor's breath gives out.
+
+        /// <summary>What <paramref name="thrown"/> N s against the grip take of the stamina (s) of each of <paramref name="captors"/>, with
+        /// <paramref name="perThousand"/> s for a thousand of them: the jerk is shared.</summary>
+        public static float Tires(float thrown, float perThousand, int captors) => Math.Max(0f, thrown) * .001f * Math.Max(0f, perThousand) / Math.Max(1, captors);
+
+        /// <summary>How near one is to being free, 0..1: by its own repulsion (<paramref name="escape"/>) and by the breath that the freshest of its
+        /// captors has left (<paramref name="captorsLeft"/>), both at once. Every click shows, and it is full when either of the two is through.</summary>
+        public static float WayOut(float escape, float captorsLeft) => 1f - (1f - Clamp01(escape)) * Clamp01(captorsLeft);
+
         /// <summary>Clicks until free at a steady <paramref name="every"/> s a click; -1 when it leaks as fast as it fills.</summary>
         public static int Clicks(float gain, float every, float grace, float decay)
         {

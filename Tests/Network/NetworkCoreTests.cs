@@ -17,6 +17,33 @@ public static class NetworkCoreTests
     static void Check(bool condition, string message) { if (!condition) throw new Exception(message); }
     static void Test(string name, Action test) { test(); passed++; Console.WriteLine("PASS " + name); }
     static ulong[] Ids(int start, int count) => Enumerable.Range(start, count).Select(x => (ulong)x).ToArray();
+    // R1193: a made-up voice for two seconds (a note of `hz` with its overtones, five syllables a second), then nothing; 16-bit PCM.
+    static byte[] Spoken(double seconds, double hz)
+    {
+        var pcm = new byte[(int)(seconds * PieceVoices.Rate) * 2];
+        for (int i = 0; i < pcm.Length / 2; i++)
+        {
+            double t = (double)i / PieceVoices.Rate, sound = 0;
+            if (t < 2) for (int k = 1; k < 12; k++) sound += Math.Sin(2 * Math.PI * hz * k * t) / k * .12 * Math.Max(0, Math.Sin(2 * Math.PI * 5 * t));
+            short v = (short)(sound * 32767);
+            pcm[2 * i] = (byte)v; pcm[2 * i + 1] = (byte)(v >> 8);
+        }
+        return pcm;
+    }
+    // The same sound so many dB louder or quieter.
+    static byte[] Brought(byte[] pcm, double up)
+    {
+        var b = new byte[pcm.Length]; double by = Math.Pow(10, up / 20);
+        for (int i = 0; i < pcm.Length / 2; i++) { int v = (int)Math.Round(Math.Max(-32768, Math.Min(32767, (short)(pcm[2 * i] | pcm[2 * i + 1] << 8) * by))); b[2 * i] = (byte)v; b[2 * i + 1] = (byte)(v >> 8); }
+        return b;
+    }
+    // One long tone, so loud (root mean square, dB).
+    static byte[] Tone(double seconds, double hz, double db)
+    {
+        var b = new byte[(int)(seconds * PieceVoices.Rate) * 2]; double top = Math.Pow(10, db / 20) * Math.Sqrt(2) * 32767;
+        for (int i = 0; i < b.Length / 2; i++) { int v = (int)Math.Max(-32768, Math.Min(32767, Math.Sin(2 * Math.PI * hz * i / PieceVoices.Rate) * top)); b[2 * i] = (byte)v; b[2 * i + 1] = (byte)(v >> 8); }
+        return b;
+    }
     // R745: a player a match started with (Starters), for the ranked-match rule.
     static Starters.Seat StartSeat(ulong id, int team, int slot) => new Starters.Seat { Id = id, Team = team, Slot = slot };
     // R745: a record book's text as an older build wrote it - its totals lines cut to `totals` fields, its records to `records`.
@@ -6920,7 +6947,20 @@ public static class NetworkCoreTests
                 return name => float.Parse(System.Text.RegularExpressions.Regex.Match(asset, @"\b" + name + @": ([0-9.]+)").Groups[1].Value,
                     System.Globalization.CultureInfo.InvariantCulture);
             };
-            Test("R1155 struggle by repulsion: one captor holds 3 to 4 s whatever the pace of the clicks, none gets free at once, a slow tap never does", () => {
+            // The same for the numbers that the asset does not name yet: their defaults in RagdollTuning.cs.
+            Func<string, float> written = name => {
+                string path = null;
+                for (var dir = new System.IO.DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory); dir != null && path == null; dir = dir.Parent)
+                {
+                    var p = System.IO.Path.Combine(dir.FullName, "Assets", "Scripts", "RagdollLab", "RagdollTuning.cs");
+                    if (System.IO.File.Exists(p)) path = p;
+                }
+                Check(path != null, "RagdollTuning.cs not found");
+                var m = System.Text.RegularExpressions.Regex.Match(System.IO.File.ReadAllText(path), @"public float " + name + @" = ([0-9.]+)f;");
+                Check(m.Success, name + " not found");
+                return float.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+            };
+            Test("R1155 struggle by repulsion: one captor holds 2 to 3 s whatever the pace of the clicks, none gets free at once, a slow tap not before the captor is out of breath", () => {
                 var v = tuning();
                 // What RagdollPawn.Struggle does, at its 120 steps a second: seconds until free (-1: not in a minute), clicks, the hardest throw.
                 Func<float, bool, bool, int, float[]> mash = (rate, pull, jump, captors) => {
@@ -6947,16 +6987,75 @@ public static class NetworkCoreTests
                     {
                         var got = mash(rate, (how & 1) != 0, (how & 2) != 0, 1);
                         all += " " + rate + "/s" + (how == 0 ? "" : how == 1 ? " pulling" : " pulling, jumping") + " " + got[0].ToString("0.00") + " s " + got[1] + ";";
-                        Check(got[0] >= 2.8f && got[0] <= 4.3f, "one captor, " + rate + " clicks a second (" + how + "): " + got[0] + " s");
-                        Check(got[2] <= v("struggleThrowMost") + 1e-3f && got[1] >= 13, "no click is worth a leap: " + got[2] + " N s, " + got[1] + " clicks");
+                        Check(got[0] >= 1.8f && got[0] <= 3.1f, "one captor, " + rate + " clicks a second (" + how + "): " + got[0] + " s");
+                        Check(got[2] <= v("struggleThrowMost") + 1e-3f && got[1] >= 10, "no click is worth a leap: " + got[2] + " N s, " + got[1] + " clicks");
                     }
-                Check(mash(4f, true, false, 1)[0] < 4.2f && mash(3f, true, false, 1)[0] < 6f, "an unhurried hand, pulling, still gets out: " + mash(4f, true, false, 1)[0] + ", " + mash(3f, true, false, 1)[0]);
-                Check(mash(1 / .6f, true, true, 1)[0] < 0f, "a slow tap does not, whatever else it does");
+                Check(mash(4f, true, false, 1)[0] < 3.1f && mash(3f, true, false, 1)[0] < 4.5f, "an unhurried hand, pulling, still gets out: " + mash(4f, true, false, 1)[0] + ", " + mash(3f, true, false, 1)[0]);
+                Check(mash(1 / .6f, false, false, 1)[0] < 0f, "a slow tap does not");
+                Check(mash(1 / .6f, true, true, 1)[0] < 0f || mash(1 / .6f, true, true, 1)[0] > 2f * v("climbStaminaMax") / written("holdDrain"), "whatever else it does, not before the captor has long been out of breath: " + mash(1 / .6f, true, true, 1)[0]);
                 float one = mash(6f, true, false, 1)[0], two = mash(6f, true, false, 2)[0], three = mash(6f, true, false, 3)[0], four = mash(6f, true, false, 4)[0];
                 Check(two > one * 1.35f && three > two * 1.25f && four > three * 1.15f && four < 10f, "more captors, longer: " + one + ", " + two + ", " + three + ", " + four);
-                Check(mash(20f, true, true, 2)[0] >= 4.2f && mash(20f, true, true, 9)[0] >= 7f, "and a macro does not beat a crowd either");
+                Check(mash(20f, true, true, 2)[0] >= 2.8f && mash(20f, true, true, 9)[0] >= 4.6f, "and a macro does not beat a crowd either: " + mash(20f, true, true, 2)[0] + ", " + mash(20f, true, true, 9)[0]);
                 Check(StruggleMeter.Coil(1f / 6f, .15f) == 1f && StruggleMeter.Coil(9f, .15f) == 1.25f && StruggleMeter.Coil(.02f, .15f) < .2f, "a body has to coil up again");
                 Check(StruggleMeter.Burst(3.5f, 1f, 5f) == 3.5f && StruggleMeter.Burst(3.5f, 1.5f, 5f) > 4.2f && StruggleMeter.Burst(3.5f, 2.5f, 5f) == 5f, "bursts out harder from a crowd, up to a limit");
+            });
+            Test("R1155 a hold takes the captor's stamina: 6 s of one that does nothing, 2 to 3 s of one that struggles, and no second bar by letting go and taking hold again", () => {
+                var v = tuning();
+                float pool = v("climbStaminaMax"), drain = written("holdDrain"), perThrow = written("holdDrainThrow"), pull = written("holdDrainPull"), leap = written("holdDrainLeap");
+                float wait = v("staminaRecoverDelay"), back = v("climbRecover"), again = v("sprintResume") * pool;
+                Check(Math.Abs(pool / drain - 6f) < .3f, "nothing done against it: " + pool / drain + " s");
+                Check(pool / (drain + pull) > 3.8f && pool / (drain + pull) < 5f, "walking the other way: " + pool / (drain + pull) + " s");
+                float hard = pool / (drain + pull * written("heldSprintPull") + leap / .7f);
+                Check(hard > 2.8f && hard < 3.8f, "sprinting and leaping the other way: " + hard + " s");
+                // One hold after another of the same one by the same captor, at 120 steps a second: rate clicks a second, let go after "least" s for "gap" s (0: never).
+                // All the seconds that it had hold until it was out of breath, the first hold, what was left of the bar then, and whether the struggle did it.
+                Func<float, bool, float, float, float[]> play = (rate, pulls, least, gap) => {
+                    const float dt = 1f / 120f; float breath = pool, all = 0f, first = -1f, left = 0f, own = 0f;
+                    float slant = (float)Math.Sqrt(1 + .15 * .15), boost = pulls ? v("struggleAwayBonus") : 1f, bears = v("struggleGripForce");
+                    for (int hold = 0; hold < 200 && breath > 0f; hold++)
+                    {
+                        float rush = 0f, since = 9f, built = 0f, last = 0f, t = 0f; double next = 0; bool free = false;
+                        while (breath > 0f && !free && !(gap > 0f && t >= least))
+                        {
+                            breath -= (drain + (pulls ? pull : 0f)) * dt; rush = Math.Max(0f, rush - dt); since += dt;
+                            if (since > v("struggleGrace")) built = Math.Max(0f, built - v("struggleDecay") * bears * dt);
+                            if (rate > 0f && t >= next - 1e-6)
+                            {
+                                next += 1 / (double)rate; rush = Math.Min(1f, rush + StruggleMeter.RushPerClick);
+                                float thrown = StruggleMeter.Throw(StruggleMeter.Shake(v("struggleShake"), v("struggleRushBonus"), rush, boost, built / bears) * slant,
+                                    since, v("struggleWindUp"), v("struggleThrowMost"), bears, v("struggleFastest"));
+                                since = 0f; built += thrown; breath -= StruggleMeter.Tires(thrown, perThrow, 1); free = built >= bears * (1f - 1e-4f);
+                            }
+                            float shown = StruggleMeter.WayOut(built / bears, breath / pool);
+                            if (rate >= 3f) Check(shown >= last - 1e-4f && shown <= 1f, "the bar of the one held goes forward only: " + last + " to " + shown);
+                            last = shown; t += dt;
+                        }
+                        Check(!free && breath > 0f || last > .999f, "through one way or the other the bar is full: " + last);
+                        all += t; if (first < 0f) { first = t; left = Math.Max(0f, breath) / pool; own = free ? 1f : 0f; }
+                        // Free by its own struggle nobody has it for a second; let go of, as long as the captor waits.
+                        float pause = free ? v("struggleFreeTime") : gap; breath = breath <= 0f ? 0f : Math.Min(pool, breath + Math.Max(0f, pause - wait) * back);
+                    }
+                    return new[] { all, first, left, own };
+                };
+                string said = "";
+                foreach (float rate in new[] { 5f, 6f, 8f, 12f })
+                    foreach (bool pulls in new[] { false, true })
+                    {
+                        var got = play(rate, pulls, 0f, 0f); said += " " + rate + "/s" + (pulls ? " pulling" : "") + ": " + got[1].ToString("0.0") + " s, " + (got[2] * 100f).ToString("0") + "% left, in all " + got[0].ToString("0.0") + " s;";
+                        Check(got[1] >= 1.8f && got[1] <= 3.1f && got[3] == 1f, "a full bar, " + rate + " clicks a second" + (pulls ? ", pulling" : "") + ": free after " + got[1] + " s");
+                        Check(got[2] > .1f && got[2] < .5f && got[0] < 4.7f, "and the captor has little left for a second time:" + said);
+                    }
+                Check(play(2f, false, 0f, 0f)[1] < 5.6f, "a slow tap helps too: " + play(2f, false, 0f, 0f)[1]);
+                foreach (float least in new[] { .3f, 1f, 2f })
+                {
+                    float calm = play(0f, false, least, .25f)[0], mash = play(6f, false, least, .25f)[0];
+                    Check(calm < pool / drain + .1f, "let go for a quarter of a second after every " + least + " s: no longer than without, " + calm);
+                    Check(mash < 5f, "nor for good with one that struggles: " + mash);
+                }
+                Check(wait + again / back >= 1.9f, "out of breath: nobody held for " + (wait + again / back) + " s");
+                Check(Math.Abs(StruggleMeter.Tires(900f, 2f, 1) - 1.8f) < 1e-5f && Math.Abs(StruggleMeter.Tires(900f, 2f, 3) - .6f) < 1e-5f && StruggleMeter.Tires(900f, 2f, 0) == StruggleMeter.Tires(900f, 2f, 1)
+                      && StruggleMeter.Tires(-5f, 2f, 1) == 0f, "several captors share the jerk");
+                Check(StruggleMeter.WayOut(0f, 1f) == 0f && StruggleMeter.WayOut(1f, 1f) == 1f && StruggleMeter.WayOut(0f, 0f) == 1f && Math.Abs(StruggleMeter.WayOut(.5f, .5f) - .75f) < 1e-6f, "either way out fills the bar");
             });
             Test("R1155 struggle: a steady masher needs about 3 s, more captors make it longer, a slow tap never gets out", () => {
                 var v = tuning();
@@ -8375,9 +8474,17 @@ public static class NetworkCoreTests
                 VoiceChannel ch; int gain, at, len; ushort seq;
                 Check(VoiceWire.TryDecode(b, b.Length, out ch, out gain, out seq, out at, out len), "decode");
                 Check(ch == VoiceChannel.Team && gain == 150 && seq == 65535 && at == VoiceWire.HeaderBytes && len == 5 && b[at + 4] == 5, "fields");
-                Check(VoiceWire.Encode(VoiceChannel.Party, 999, 1, voice, 5)[5] == VoiceWire.MaxGain, "gain capped");
+                // R1193: percent up to 200 as before, half a decibel at a step past it, and no more than a voice needs.
+                for (int percent = 0; percent <= VoiceWire.MaxGain; percent += percent < 210 ? 1 : 37)
+                {
+                    var g = VoiceWire.Encode(VoiceChannel.Party, percent, 1, voice, 5);
+                    Check(VoiceWire.TryDecode(g, g.Length, out ch, out gain, out seq, out at, out len) && (percent <= 200 ? gain == percent && g[5] == percent : Math.Abs(gain / (double)percent - 1) < .035), percent + " % came as " + gain);
+                }
+                var most = VoiceWire.Encode(VoiceChannel.Party, 99999, 1, voice, 5);
+                Check(VoiceWire.TryDecode(most, most.Length, out ch, out gain, out seq, out at, out len) && gain == VoiceWire.MaxGain, "gain capped: " + gain);
+                Check(VoiceWire.TryDecode(b, b.Length, out ch, out gain, out seq, out at, out len) && gain == 150, "as before");
                 var bad = (byte[])b.Clone(); bad[0] ^= 1; Check(!VoiceWire.TryDecode(bad, bad.Length, out ch, out gain, out seq, out at, out len), "magic");
-                bad = (byte[])b.Clone(); bad[4] = 2; Check(!VoiceWire.TryDecode(bad, bad.Length, out ch, out gain, out seq, out at, out len), "channel");
+                bad = (byte[])b.Clone(); bad[4] = 3; Check(!VoiceWire.TryDecode(bad, bad.Length, out ch, out gain, out seq, out at, out len), "channel");
                 Check(!VoiceWire.TryDecode(b, VoiceWire.HeaderBytes, out ch, out gain, out seq, out at, out len), "no voice");
                 int big = VoiceWire.HeaderBytes + VoiceWire.MaxPayload + 1;
                 Check(!VoiceWire.TryDecode(new byte[big], big, out ch, out gain, out seq, out at, out len), "too big");
@@ -8396,7 +8503,249 @@ public static class NetworkCoreTests
                 Check(VoiceRules.Hear(VoiceChannel.Team, false, true, true, true), "teammate");
                 Check(!VoiceRules.Hear(VoiceChannel.Team, true, false, true, true), "the other team, even a party friend");
                 Check(!VoiceRules.Hear(VoiceChannel.Party, true, true, false, true) && !VoiceRules.Hear(VoiceChannel.Team, true, true, true, false), "channel left");
-                Check(VoiceRules.Label(VoiceChannel.Party) == "파티" && VoiceRules.Label(VoiceChannel.Team) == "팀", "labels"); });
+                Check(VoiceRules.Label(VoiceChannel.Party) == "파티" && VoiceRules.Label(VoiceChannel.Team) == "팀" && VoiceRules.Label(VoiceChannel.All) == "전체", "labels"); });
+            Test("R1193 voice to the whole match: heard from anyone here while it is on, from nobody else, and never as party or team", () => {
+                Check(VoiceRules.Hear(VoiceChannel.All, false, false, true, true, true, true), "an opponent");
+                Check(!VoiceRules.Hear(VoiceChannel.All, true, true, true, true, false, true) && !VoiceRules.Hear(VoiceChannel.All, true, true, true, true, true, false), "not here, or switched off");
+                Check(!VoiceRules.Hear(VoiceChannel.All, true, true, true, true), "off unless it is said");
+                Check(!VoiceRules.Hear(VoiceChannel.Team, false, false, true, true, true, true) && !VoiceRules.Hear(VoiceChannel.Party, false, false, true, true, true, true), "an opponent's packet that calls itself team or party");
+                Check(VoiceRules.Resolve(null, false, false, false) == null && VoiceRules.Default(false) != VoiceChannel.All, "it is nobody's target: it goes out beside the target");
+                var b = VoiceWire.Encode(VoiceChannel.All, 100, 7, new byte[] { 9, 8, 7 }, 3);
+                Check(!VoiceWire.TryDecode(b, b.Length, out _, out _, out _, out _, out _), "a real voice sent to everybody (a changed game's) is not played"); });
+            Test("R1193 readings of a voice: loudness, pitch and a syllable's start in two bytes, near enough, and nothing for silence", () => {
+                foreach (double level in new[] { .006, .02, .1, .35, 1 }) foreach (double pitch in new[] { 71.0, 110, 185, 300, 600 })
+                {
+                    var r = new TalkReading(level, pitch, true, pitch == 110);
+                    Check(Math.Abs(20 * Math.Log10(r.Level / level)) < .38 && Math.Abs(12 * Math.Log(r.Pitch / pitch, 2)) < .08, level + " " + pitch + " became " + r.Level + " " + r.Pitch);
+                    Check(r.Voiced && r.Onset == (pitch == 110) && new TalkReading(r.Bits).Bits == r.Bits, "flags");
+                }
+                Check(new TalkReading(.1, 0, false, true).Pitch == 0 && !new TalkReading(.1, 0, false, true).Voiced && default(TalkReading).Level == 0 && new TalkReading(0, 0, false, false).Bits == 0, "no pitch, silence");
+                Check(new TalkReading(9, 9999, true, false).Level <= 1.0001 && new TalkReading(9, 9999, true, false).Pitch < 650 && new TalkReading(1e-9, 1, true, false).Level > 0, "wild ones are held in");
+                var fading = new TalkReading(1, 200, true, true); int steps = 0;
+                for (double before = fading.Level; fading.Level > 0; before = fading.Level, steps++) { fading = fading.Fading(); Check(fading.Level < before && !fading.Onset && (fading.Level == 0 || Math.Abs(fading.Pitch - 200) < 2), "fading"); }
+                Check(steps > 10 && steps < 30 && fading.Bits == 0 && fading.Fading().Bits == 0, "gone after " + steps); });
+            Test("R1193 the packet of readings: round trip, an empty one, and anything else is refused", () => {
+                var b = new byte[1200]; var got = new TalkReading[TalkWire.MaxReadings];
+                foreach (int n in new[] { 0, 1, 7, TalkWire.MaxReadings })
+                {
+                    var talk = Enumerable.Range(0, n).Select(i => new TalkReading((ushort)(i * 641))).ToArray();
+                    int size = TalkWire.Encode(b, 65535, talk, n);
+                    Check(size == TalkWire.HeaderBytes + 2 * n && TalkWire.TryDecode(b, size, out ushort seq, got, out int count) && seq == 65535 && count == n && got.Take(n).SequenceEqual(talk), n + " readings");
+                    Check(!VoiceWire.TryDecode(b, size, out _, out _, out _, out _, out _) && !BubbleWire.TryDecode(b, size, out _, out _, out _, out _), "taken for another packet");
+                    if (n > 0) Check(!TalkWire.TryDecode(b, size - 1, out _, got, out _), "half a reading");
+                }
+                Check(TalkWire.Encode(b, 1, new TalkReading[500], 500) == TalkWire.HeaderBytes + 2 * TalkWire.MaxReadings, "no more than fit");
+                Check(!TalkWire.TryDecode(b, 5, out _, got, out _) && !TalkWire.TryDecode(null, 9, out _, got, out _) && !TalkWire.TryDecode(new byte[60], 60, out _, got, out _), "junk");
+                TalkWire.Encode(b, 1, new TalkReading[0], 0);
+                Check(!TalkWire.TryDecode(b, TalkWire.HeaderBytes + 2 * TalkWire.MaxReadings + 2, out _, got, out _), "too long");
+                var voice = VoiceWire.Encode(VoiceChannel.Team, 100, 7, new byte[40], 40);
+                Check(!TalkWire.TryDecode(voice, voice.Length, out _, got, out _), "a voice read as readings"); });
+            Test("R1193 the speaker's ear: a hundred readings a second, however the sound is cut; how loud, how high, and where a syllable starts", () => {
+                var pcm = Spoken(3, 170);
+                var whole = new TalkReading[400]; int n = new TalkEar().Hear(pcm, pcm.Length, 1, whole);
+                Check(n == 300, n + " readings of 3 s");
+                foreach (int piece in new[] { 960, 2000, 9614 })
+                {
+                    var ear = new TalkEar(); var some = new TalkReading[TalkWire.MaxReadings]; var all = new List<TalkReading>();
+                    for (int at = 0; at < pcm.Length; at += piece) { var cut = pcm.Skip(at).Take(piece).ToArray(); int k = ear.Hear(cut, cut.Length, 1, some); all.AddRange(some.Take(k)); }
+                    Check(all.SequenceEqual(whole.Take(n)), "cut into " + piece + " bytes it is heard otherwise");
+                }
+                var said = whole.Take(200).ToArray();
+                for (int k = 0; k < 10; k++) Check(said.Skip(k * 20).Take(6).Any(r => r.Onset), "syllable " + k + " has no start");
+                var high = said.Where(r => r.Voiced).ToArray();
+                Check(high.Length > 80 && high.Count(r => Math.Abs(12 * Math.Log(r.Pitch / 170, 2)) < .5) > high.Length * .95, "the pitch: " + high.Length + " voiced, " + high.Count(r => Math.Abs(12 * Math.Log(r.Pitch / 170, 2)) < .5) + " right");
+                Check(whole.Skip(210).Take(90).All(r => r.Bits == 0), "the quiet after it");
+                // The speaker's own loudness setting is in it.
+                var soft = new TalkReading[400]; new TalkEar().Hear(pcm, pcm.Length, .5, soft);
+                double loudest = said.Max(r => r.Level), halved = soft.Take(200).Max(r => r.Level);
+                Check(Math.Abs(20 * Math.Log10(loudest / halved) - 6) < 1, "half as loud: " + loudest + " " + halved); });
+            Test("R1193 the microphone's loudness: quiet and loud ones come out alike from the first words, a scream changes nothing, another microphone is followed", () => {
+                // How loud the made-up voice's strong vowels are as the ear hears them, in dB.
+                var pcm = Spoken(2.4, 170); var said = new TalkReading[300]; int heard = new TalkEar().Hear(pcm, pcm.Length, 1, said);
+                var loud = said.Take(heard).Where(r => r.Voiced).Select(r => 20 * Math.Log10(r.Level)).OrderBy(v => v).ToArray(); double middle = loud[loud.Length * 4 / 5];
+                foreach (double at in new[] { -9.0, -21, -32, -44, -50 })
+                {
+                    var talk = Brought(pcm, at - middle); var mic = new MicLevel(); double up = Math.Min(MicLevel.Most, MicLevel.Target - at);
+                    mic.Hear(talk.Take(24000).ToArray(), 24000, PieceVoices.Rate, true);   // half a second
+                    Check(Math.Abs(20 * Math.Log10(mic.Gain) - up) < 2.5, at + " dB, half a second: brought up by " + 20 * Math.Log10(mic.Gain));
+                    for (int i = 0; i < 4; i++) mic.Hear(talk, talk.Length, PieceVoices.Rate, true);
+                    Check(mic.Known && Math.Abs(mic.Usual - at) < 1.5 && Math.Abs(20 * Math.Log10(mic.Gain) - up) < 1.5, at + " dB: taken for " + mic.Usual + ", brought up by " + 20 * Math.Log10(mic.Gain));
+                    if (at < -30 || at > -20) continue;
+                    // A scream of a second and a half, 15 dB over the talk, and the talk goes on.
+                    var scream = Tone(1.5, 420, at + 15); mic.Hear(scream, scream.Length, PieceVoices.Rate, true);
+                    Check(Math.Abs(mic.Usual - at) < 2.5, "a scream made it " + mic.Usual);
+                    // Somebody else's talk, a key, music: not learned from.
+                    var other = Brought(pcm, -45 - middle); for (int i = 0; i < 9; i++) mic.Hear(other, other.Length, PieceVoices.Rate, false);
+                    Check(Math.Abs(mic.Usual - at) < 2.5, "learned from what was not said: " + mic.Usual);
+                    // Another microphone, 20 dB quieter: known after ten seconds of talk.
+                    var quiet = Brought(pcm, at - 20 - middle); for (int i = 0; i < 5; i++) mic.Hear(quiet, quiet.Length, PieceVoices.Rate, true);
+                    Check(Math.Abs(mic.Usual - (at - 20)) < 2, "another microphone: " + mic.Usual);
+                }
+                // As far as it goes and no farther; never the hiss with it; nothing out of nothing.
+                var far = new MicLevel(); var faint = Brought(pcm, -62 - middle); for (int i = 0; i < 4; i++) far.Hear(faint, faint.Length, PieceVoices.Rate, true);
+                Check(20 * Math.Log10(far.Gain) <= MicLevel.Most + .01 && 20 * Math.Log10(far.Gain) > MicLevel.Most - 3, "a faint one is brought up by " + 20 * Math.Log10(far.Gain));
+                var dice = new Random(3); var hissing = Brought(pcm, -40 - middle); var hiss = new byte[hissing.Length];
+                for (int i = 0; i < hiss.Length / 2; i++)
+                {
+                    int v = (int)((dice.NextDouble() * 2 - 1) * .003 * 32767), w = v + (short)(hissing[2 * i] | hissing[2 * i + 1] << 8);   // -55 dB
+                    hiss[2 * i] = (byte)v; hiss[2 * i + 1] = (byte)(v >> 8); hissing[2 * i] = (byte)w; hissing[2 * i + 1] = (byte)(w >> 8);
+                }
+                var noisy = new MicLevel(); for (int i = 0; i < 4; i++) noisy.Hear(hissing, hissing.Length, PieceVoices.Rate, true);
+                Check(20 * Math.Log10(noisy.Gain) > 6 && 20 * Math.Log10(noisy.Gain) < 11 && noisy.Usual < -36, "a hissing microphone is brought up by " + 20 * Math.Log10(noisy.Gain) + " for a voice of " + noisy.Usual);
+                var still = new MicLevel(); for (int i = 0; i < 4; i++) still.Hear(hiss, hiss.Length, PieceVoices.Rate, true); still.Hear(new byte[48000], 48000, PieceVoices.Rate, true); still.Hear(null, 5, 24000, true); still.Hear(hiss, 1, 24000, true);
+                Check(!still.Known && still.Gain == 1f, "learned from a hiss");
+                // Remembered from the last game: there from the first moment.
+                var again = new MicLevel(); again.Recall(double.NaN); again.Recall(3); again.Recall(-200); Check(!again.Known && again.Gain == 1f, "a number that is none was taken");
+                again.Recall(-40); Check(again.Known && Math.Abs(20 * Math.Log10(again.Gain) - 22.5) < .1, "remembered: " + 20 * Math.Log10(again.Gain)); });
+            Test("R1193 speech bubble packet: round trip, one tidy line, and anything else is refused", () => {
+                var b = new byte[BubbleWire.MaxBytes];
+                foreach (bool last in new[] { false, true }) foreach (bool shout in new[] { false, true })
+                {
+                    int n = BubbleWire.Encode(b, 65535, last, shout, "내 신발 ♟♛ 어디 갔어?!");
+                    Check(BubbleWire.TryDecode(b, n, out ushort number, out bool l, out bool s, out string text) && number == 65535 && l == last && s == shout && text == "내 신발 ♟♛ 어디 갔어?!", "round trip: " + last + shout);
+                    // Neither packet is ever taken for the other.
+                    Check(!VoiceWire.TryDecode(b, n, out _, out _, out _, out _, out _), "read as voice");
+                }
+                var voice = VoiceWire.Encode(VoiceChannel.All, 100, 7, new byte[40], 40);
+                Check(!BubbleWire.TryDecode(voice, voice.Length, out _, out _, out _, out _), "voice read as words");
+                Check(!BubbleWire.TryDecode(b, 3, out _, out _, out _, out _) && !BubbleWire.TryDecode(null, 9, out _, out _, out _, out _) && !BubbleWire.TryDecode(new byte[9999], 9999, out _, out _, out _, out _), "junk");
+                Check(BubbleWire.Clean("  a\n\n b\u200b\t c  ") == "a b c" && BubbleWire.Clean(null) == "" && BubbleWire.Clean(" \n ") == "", "one line: [" + BubbleWire.Clean("  a\n\n b\u200b\t c  ") + "]");
+                string longer = new string('가', 300) + "끝";
+                Check(BubbleWire.Clean(longer).Length == BubbleWire.MaxLetters && BubbleWire.Clean(longer)[0] == '…' && BubbleWire.Clean(longer).EndsWith("끝"), "the end of a long one stays");
+                Check(BubbleWire.Encode(b, 1, true, false, longer) <= BubbleWire.MaxBytes, "fits its buffer");
+                Check(BubbleWire.TryDecode(b, BubbleWire.Encode(b, 3, true, false, ""), out _, out bool end, out _, out string nothing) && end && nothing == "", "an end without words"); });
+            Test("R1193 swears in a bubble become chess pieces, words that only look like them stay", () => {
+                foreach (string bad in new[] { "야 씨발 뭐해", "씨 발", "개새끼야", "병신", "ㅅㅂ", "ㅂㅅ", "좆같네", "미친년", "지랄하네", "닥쳐", "fuck you", "asshole" })
+                {
+                    string shown = SpeechFilter.Cover(bad);
+                    Check(shown != bad && shown.Any(c => SpeechFilter.Pieces.IndexOf(c) >= 0), "stays readable: " + bad + " as " + shown);
+                    Check(SpeechFilter.Cover(shown) == shown, "covered twice it changes: " + shown);
+                }
+                foreach (string good in new[] { "내 신발 어디 갔어", "시발점", "불이 꺼져서 안 보여", "새끼손가락 아파", "같이 가", "classic", "assist", "pass the ball", "" })
+                    Check(SpeechFilter.Cover(good) == good, "covered though harmless: " + good + " as " + SpeechFilter.Cover(good));
+                Check(SpeechFilter.Cover(null) == null || SpeechFilter.Cover(null) == "", "nothing"); });
+            Test("R1193 the same in English and Chinese: whole words, and none where one word ends and the next begins", () => {
+                foreach (string bad in new[] { "what the fuck was that", "bullshit", "you motherfucker", "f u c k", "fuck야 진짜", "you dick stop it", "faggot", "nigga please", "retarded", "go kill yourself", "ass hole",
+                    "他妈的谁推我", "你他妈有病吧", "去你妈的", "大傻逼", "妈的智障", "日你妈", "王八蛋别跑", "你去死吧", "我操吓死我了", "操" })
+                    Check(SpeechFilter.Cover(bad) != bad, "stays readable: " + bad);
+                foreach (string good in new[] { "push it", "smash it", "crash it into the wall", "finish it now", "a cocktail in the cockpit", "my therapist", "saltwater", "he is snickering", "go ok", "scunthorpe", "stop pushing it",
+                    "我操作失误了", "我操控不了", "别操心了", "他妈妈来了", "你妈妈好吗", "我一出去死了", "快去死角躲起来", "别逼我", "太逼真了", "你干嘛抓我", "给我几把椅子" })
+                    Check(SpeechFilter.Cover(good) == good, "covered though harmless: " + good + " as " + SpeechFilter.Cover(good));
+                Check(SpeechFilter.Cover("no fucking way").Count(c => SpeechFilter.Pieces.IndexOf(c) >= 0) == 4 && !SpeechFilter.Cover("no fucking way").Contains("ing"), "the whole word: " + SpeechFilter.Cover("no fucking way")); });
+            Test("R1193 what the recogniser wrote is tidied: spaces inside words, letters of other languages, scraps it writes for noise", () => {
+                foreach (var (language, written, shown) in new[] {
+                    ("ko", "떨어졌 다", "떨어졌다"), ("ko", "세게 밀 었 네", "세게 밀었네"), ("ko", "잠깐 만 밀 지마", "잠깐만 밀지마"), ("ko", "비숍 이 맞 고 있 어", "비숍 이 맞고 있어"),
+                    ("ko", "같이 가자", "같이 가자"), ("ko", "나 좀 살려 줘", "나 좀 살려 줘"), ("ko", "하는 게 낫지", "하는 게 낫지"),
+                    ("ko", "크咳咳咳咳", "ㅋㅋㅋㅋㅋ"), ("ko", "크크크 그걸 놓쳐", "ㅋㅋㅋ 그걸 놓쳐"), ("ko", "야違", "야"), ("ko", "う", ""), ("ko", "<|Event_UNK|>", ""), ("ko", "뭐야 <|Speech|>", "뭐야"),
+                    ("ko", "그", ""), ("ko", "그거 봐", "그거 봐"), ("ko", "horse", "헐"), ("ko", "하 하 하", "하하하"), ("ko", "아 어디 가", "아 어디 가"), ("ko", "5", "오"), ("ko", "5 4 3", "5 4 3"), ("ko", "no", "노"), ("ko", "", ""),
+                    ("en", "the", ""), ("en", "the end", "the end"), ("en", "y", ""), ("en", "horse", "horse"), ("en", "no", "no"), ("en", "야 go", "go"), ("zh", "嗯", ""), ("zh", "你好", "你好"), ("none", "привет", ""), ("ko", null, "") })
+                    Check(SpeechFilter.Tidy(written, language) == shown, language + " [" + written + "] became [" + SpeechFilter.Tidy(written, language) + "]");
+                foreach (string scrap in new[] { "", "야", "go", "wait", "아하", "하하하", "아 어 어", "ha ha ha", "哈哈哈哈", "ああ" }) Check(SpeechFilter.Stray(scrap), "worth a closer look: " + scrap);
+                foreach (string words in new[] { "야호", "run away", "이리 와", "right", "아 진짜", "하지마", "你好吗" }) Check(!SpeechFilter.Stray(words), "words: " + words);
+                foreach (var (text, laughs) in new[] { ("하하하", 3), ("하 하", 2), ("haha", 2), ("ha ha ha", 3), ("hah", 1), ("哈哈哈哈", 4), ("ははは", 3), ("아하", 0), ("하지마", 0), ("hat", 0), ("", 0) })
+                    Check(SpeechFilter.Laughs(text) == laughs, text + " is " + SpeechFilter.Laughs(text) + " syllables of laughter");
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                Check(!SpeechFilter.Stray(string.Concat(Enumerable.Repeat("haha", 500)) + "x") && SpeechFilter.Laughs(string.Concat(Enumerable.Repeat("haha", 500))) == 1000 && clock.ElapsedMilliseconds < 500, "a very long laugh is looked through at once");
+                foreach (var (said, shown) in new[] { ("야", "야아아아!"), ("와", "와아아아!"), ("오", "오오오오!"), ("예", "예에에에!"), ("노", "노오오오!"), ("왜", "왜애애애!"), ("no", "nooooo!"), ("hey", "heeeey!"),
+                    ("help", "help!"), ("不", "不!!!"), ("滚", "滚!!!"), ("아", ""), ("으", ""), ("oh", ""), ("the", ""), ("", "") })
+                    Check(SpeechFilter.Drawn(said) == shown && SpeechFilter.Cover(shown) == shown, "drawn out [" + said + "] is [" + SpeechFilter.Drawn(said) + "], covered [" + SpeechFilter.Cover(SpeechFilter.Drawn(said)) + "]"); });
+            Test("R1193 a laugh and a scream are told from words, breath, clicks and music", () => {
+                const int rate = 48000;
+                var random = new Random(3);
+                // A throat: twelve harmonics, those near `mouth` Hz the loudest, the pitch never quite still. Loudness and pitch by the second.
+                float[] Throat(double seconds, Func<double, double> loud, Func<double, double> pitch, double mouth, double shaky)
+                {
+                    var x = new float[(int)(seconds * rate)];
+                    double phase = 0, off = 0;
+                    for (int i = 0; i < x.Length; i++)
+                    {
+                        double t = (double)i / rate, hz = pitch(t) * (1 + shaky * Math.Sin(2 * Math.PI * 6 * t) + off), sum = 0;
+                        if (i % 480 == 0) off = (random.NextDouble() - .5) * shaky;
+                        phase += 2 * Math.PI * hz / rate;
+                        for (int h = 1; h <= 12; h++) sum += Math.Sin(h * phase) / (1 + Math.Pow((h * hz - mouth) / 350, 2));
+                        x[i] = (float)(sum * loud(t) * .15);
+                    }
+                    return x;
+                }
+                Cry Told(float[] x, string heard = "Speech", bool loud = false, bool word = false, bool last = true) => TalkCry.Of(x, x.Length, rate, heard, loud, word ? "아" : "", word, last, out _);
+                bool Toned(float[] x, string heard = "Speech") { TalkCry.Of(x, x.Length, rate, heard, false, "아", true, true, out bool tone); return tone; }
+
+                double Held(double t) => Math.Min(1, t * 20);
+                var scream = Throat(1.2, Held, t => 420 + 40 * t, 1300, .02);
+                Check(Told(scream) == Cry.Scream && Told(scream, "") == Cry.Scream && Told(scream, word: true) == Cry.Scream, "a scream");
+                Check(Told(scream, "Breath") == Cry.None && Told(scream, "BGM") == Cry.None, "what the recogniser has another name for");
+                var shortOne = Throat(.65, Held, t => 420, 1300, .02);
+                Check(Told(shortOne) == Cry.Scream && Told(shortOne, word: true) == Cry.None && Toned(shortOne), "a short one: a scream, but not over a syllable that was read");
+                var man = Throat(1.2, Held, t => 170, 1300, .02);
+                Check(Told(man) == Cry.None && Told(man, loud: true) == Cry.Scream, "a low one only when it is loud");
+                Check(Told(Throat(1.2, Held, t => 420, 1300, 0)) == Cry.None, "a pitch that stands still is no throat's");
+                Check(Told(Throat(1.2, Held, t => 420, 420, .02)) == Cry.None, "a flute has nothing over one kilohertz");
+
+                // Ha-ha-ha: tenths of a second, a fifth apart.
+                double Ha(double t, double apart) => t % apart < .1 ? Math.Sin(Math.PI * (t % apart) / .1) : 0;
+                var laugh = Throat(1.5, t => Ha(t, .2), t => 300 - 400 * (t % .2), 900, .02);
+                Check(Told(laugh) == Cry.Laugh && Told(laugh, "") == Cry.Laugh && Told(laugh, last: false) == Cry.Laugh, "a laugh");
+                var begun = laugh.Take(rate).ToArray();
+                Check(Told(begun) == Cry.Laugh && Told(begun, last: false) == Cry.None, "the first second of one may still become a sentence");
+                Check(Told(laugh.Take(rate / 2).ToArray()) == Cry.None, "two or three syllables are none");
+                Check(Told(Throat(3, t => Ha(t, .5), t => 300, 900, .02)) == Cry.None, "nor is a dog barking twice a second");
+                Check(Told(new float[rate], "Laughter") == Cry.Laugh, "what the recogniser calls one");
+                // Laughter of one breath: the tone goes on, only its loudness goes up and down.
+                var giggle = Throat(1.2, t => .7 - .3 * Math.Cos(2 * Math.PI * t / .16), t => 420, 1300, .02);
+                Check(Told(giggle) == Cry.Laugh && Told(giggle, word: true) == Cry.Laugh, "a laugh in one breath is no scream");
+                Check(Told(scream, "Laughter") == Cry.Scream && Told(giggle, "Laughter") == Cry.Laugh && Told(laugh, "Laughter") == Cry.Laugh, "one long high tone is a scream, whatever the recogniser calls it");
+
+                // What is shown, reading after reading.
+                var cry = Cry.None;
+                string Shown(string wrote, float[] x, string language = "ko", bool loud = false) => TalkCry.Shown(wrote, "Speech", language, x, x.Length, rate, loud, true, ref cry);
+                Check(Shown("", scream) == "" && cry == Cry.Scream, "a scream without a word");
+                Check(Shown("아 잠깐만", scream) == "아 잠깐만" && cry == Cry.None, "words take it back");
+                Check(Shown("야", scream) == "야아아아!" && cry == Cry.Scream && Shown("야", shortOne) == "야아아아!", "a word drawn out, and it stays so");
+                cry = Cry.None;
+                Check(Shown("야", shortOne) == "야" && cry == Cry.None, "a short one is as it was said");
+                Check(Shown("하하하", laugh) == "" && cry == Cry.Laugh, "laughter written out is a laugh");
+                foreach (var (language, wrote) in new[] { ("none", "you should not have done that"), ("none", "たとかのチャーわ"), ("ko", "你好吗"), ("en", "안녕하세요") })
+                {
+                    cry = Cry.Laugh;
+                    Check(Shown(wrote, laugh, language) == "" && cry == Cry.None, "words of a language nobody listens for are no laugh: " + wrote);
+                }
+                Check(Shown("ハハハハ", laugh, "none") == "" && cry == Cry.Laugh, "but laughter is, in every language");
+                cry = Cry.None;
+                Check(Shown("어 어 어 어", laugh) == "어어어어" && cry == Cry.None, "four syllables in a row are no laugh: " + cry);
+
+                float[] Hiss(double seconds, Func<double, double> loud) => Enumerable.Range(0, (int)(seconds * rate)).Select(i => (float)((random.NextDouble() - .5) * loud((double)i / rate))).ToArray();
+                Check(Told(Hiss(1, t => 1 - t)) == Cry.None, "breath");
+                var typing = Hiss(2, t => t % .15 < .008 ? 1 : .002);
+                Check(Told(typing) == Cry.None && !Toned(typing), "a keyboard: no cry, and no syllable either");
+                Check(!Toned(new float[rate]) && Told(new float[0]) == Cry.None, "nothing at all"); });
+            Test("R1193 the pieces' two voices: every piece speaks while somebody talks, is silent when nobody does, and never too loud", () => {
+                var dir = new System.IO.DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory);
+                while (dir != null && !System.IO.Directory.Exists(System.IO.Path.Combine(dir.FullName, "Assets", "Resources", "PieceVoice"))) dir = dir.Parent;
+                Check(dir != null, "the repository");
+                var pcm = Spoken(3, 170); var heard = new TalkReading[400]; int said = new TalkEar().Hear(pcm, pcm.Length, 1, heard);
+                foreach (PieceKind piece in Enum.GetValues(typeof(PieceKind)))
+                {
+                    var bank = SyllableBank.Read(System.IO.File.ReadAllBytes(System.IO.Path.Combine(dir.FullName, "Assets", "Resources", PieceVoices.BankName(piece) + ".bytes")));
+                    Check(bank != null, "its syllables: " + piece);
+                    foreach (PieceVoiceKind kind in Enum.GetValues(typeof(PieceVoiceKind)))
+                    {
+                        var voice = PieceVoices.Make(kind, piece, bank, 0);
+                        double talk = 0, after = 0, most = 0;
+                        int second = PieceVoices.Rate;
+                        for (int i = 0; i < 6 * second; i++)
+                        {
+                            double t = (double)i / second;
+                            if (i % PieceVoices.Hop == 0) voice.Hear(i / PieceVoices.Hop < said ? heard[i / PieceVoices.Hop] : default);
+                            double v = voice.Step() * PieceVoices.Gain(kind, piece);
+                            Check(!double.IsNaN(v) && !double.IsInfinity(v), kind + " " + piece + " breaks at " + t);
+                            most = Math.Max(most, Math.Abs(v));
+                            if (t < 2) talk += v * v; else if (t > 4.5) after += v * v;
+                        }
+                        talk = Math.Sqrt(talk / (2 * second)); after = Math.Sqrt(after / (1.5 * second));
+                        Check(talk > .01 && most < 4, kind + " " + piece + ": " + talk.ToString("0.0000") + " at most " + most.ToString("0.00"));
+                        Check(after < talk * .02, kind + " " + piece + " goes on after the talk: " + after.ToString("0.00000"));
+                    }
+                }});
             Test("Voice level: -60 dB and below is 0, full scale 1; 16-bit PCM measured", () => {
                 Check(VoiceLevel.FromRms(0) == 0 && VoiceLevel.FromRms(double.NaN) == 0 && VoiceLevel.FromRms(.0005) == 0, "floor");
                 Check(Math.Abs(VoiceLevel.FromRms(1) - 1) < 1e-6 && Math.Abs(VoiceLevel.FromRms(.031623) - .5f) < .01, "scale");
@@ -8473,7 +8822,15 @@ public static class NetworkCoreTests
                 s.Write(pcm, pcm.Length, 1f, 2); s.Clear(); Check(s.Buffered == 0 && !s.Playing, "clear");
                 var loud = new VoiceStream(8000, .2);
                 loud.Write(pcm, pcm.Length, 4f, 0); loud.Read(lots, 600, 1, 1, .5f);
-                Check(Math.Abs(lots[599] - .5f) < 1e-4, "gain clipped to 1, then volume: " + lots[599]); });
+                Check(Math.Abs(lots[599] - .5f) < 1e-4, "gain clipped to 1, then volume: " + lots[599]);
+                // R1193: what goes over full is bent, not cut off; what lies well under it is as it was; another gain comes in without a click.
+                var bent = new VoiceStream(8000, .2); var wave = new byte[1600];
+                for (int i = 0; i < 800; i++) { short v = (short)(Math.Sin(i * .1) * 16384); wave[2 * i] = (byte)v; wave[2 * i + 1] = (byte)(v >> 8); }
+                bent.Write(wave, wave.Length, 3f, 0); bent.Read(lots, 1400, 1, 1, 1f); int flat = 0;
+                for (int i = 700; i < 1200; i++) { Check(Math.Abs(lots[i]) < 1f, "over full"); if (Math.Abs(lots[i]) > .5f && lots[i] == lots[i - 1]) flat++; }
+                Check(flat == 0, "a loud voice is cut off flat: " + flat); Check(lots.Skip(700).Take(500).Max() > .97f, "a loud voice is loud: " + lots.Skip(700).Take(500).Max());
+                var step = new VoiceStream(8000, .2); step.Write(pcm, pcm.Length, .2f, 0); step.Write(pcm, pcm.Length, 1f, 0); step.Read(lots, 1000, 1, 1, 1f);
+                for (int i = 1; i < 1000; i++) Check(Math.Abs(lots[i] - lots[i - 1]) < .05f, "a click where the gain changed: " + lots[i - 1] + " " + lots[i]); });
             Test("Voice stream: a word shorter than the margin is heard at once and whole, not in front of the next one (R1168)", () => {
                 foreach (int ms in new[] { 20, 40, 60, 200 })
                 {
@@ -8505,6 +8862,43 @@ public static class NetworkCoreTests
                 for (int i = 0; i < 6; i++) { int before = talk.Breaks; talk.Stall(.2); talk.Run(5); if (i >= 3) broke += talk.Breaks - before; }
                 Check(broke <= 1, "still breaks at the 4th to 6th stall: " + broke); Check(talk.Stream.MarginNow > .15, "the margin: " + talk.Stream.MarginNow);
                 talk.Run(60); Check(talk.Stream.MarginNow < .1, "a minute later the margin is still " + talk.Stream.MarginNow); });
+            Test("R1193 readings on their way: thirty seconds of talk without a break and in order, a stall caught up with, lost ones filled in, a short word at once", () => {
+                foreach (int piece in new[] { 20, 60, 100, 250 }) foreach (double fps in new[] { 144.0, 60, 30 }) for (int seed = 1; seed <= 3; seed++)
+                {
+                    var talk = new VoiceTalk(piece, fps, seed); talk.Run(30);
+                    Check(talk.Holes == 0 && talk.Left < 12 && talk.Twice < 12 && talk.Said > 2900, piece + " ms pieces at " + fps + " fps: " + talk.Said + " said, " + talk.Twice + " twice, " + talk.Left + " left out, " + talk.Holes + " holes");
+                    Check(talk.Readings.Buffered < 45, piece + " ms pieces at " + fps + " fps: " + talk.Readings.Buffered + " wait");
+                }
+                var stalled = new VoiceTalk(20, 60, 1); stalled.Run(5); stalled.Stall(1); stalled.Run(8);
+                Check(stalled.Readings.Buffered < 14, "8 s after a stall of a second: " + stalled.Readings.Buffered * 10 + " ms behind");
+                var lossy = new VoiceTalk(20, 60, 2) { Loss = .03 }; lossy.Run(30);
+                Check(lossy.Lost > 20 && lossy.Holes <= 2 * lossy.Lost + 20 && lossy.Readings.Buffered < 14, lossy.Lost + " pieces lost, " + lossy.Holes + " readings of holes");
+                var often = new VoiceTalk(20, 60, 3); often.Run(3); int late = 0;
+                for (int i = 0; i < 6; i++) { int before = often.Holes; often.Stall(.2); often.Run(5); if (i >= 3) late += often.Holes - before; }
+                Check(late <= 12, "still holes at the 4th to 6th stall: " + late);
+                double margin = often.Readings.MarginNow; often.Run(60); Check(margin > 11 && often.Readings.MarginNow < 10, "the margin: " + margin + ", a minute later " + often.Readings.MarginNow);
+                foreach (int n in new[] { 1, 3, 6, 20 })
+                {
+                    var s = new TalkStream(); var word = Enumerable.Range(0, n).Select(i => new TalkReading(.5, 200 + 10 * i, true, i == 0)).ToArray();
+                    for (int again = 0; again < 3; again++)
+                    {
+                        s.Write(word, n, again); int waited = 0; TalkReading r;
+                        while (!s.Next(out r)) waited++;
+                        Check(waited <= 6, n + " readings begin after " + waited);
+                        for (int i = 0; i < n; s.Next(out r)) if (r.Bits == word[i].Bits) i++; else Check(i > 0 && r.Bits == word[i - 1].Again().Bits, n + " readings: the " + i + "th is another");
+                        double level = r.Level; int tail = 0;
+                        for (; s.Next(out r); tail++) { Check(r.Level < level && !r.Onset, "the end does not fade"); level = r.Level; }
+                        Check(tail < 25 && r.Bits == 0, "goes on for " + tail);
+                        for (int i = 0; i < 100; i++) Check(!s.Next(out r) && r.Bits == 0, "silence");
+                    }
+                }
+                // What is not needed any more: the quiet goes, and never the start of a syllable.
+                var full = new TalkStream(); int id = 0, starts = 0, heard = 0;
+                TalkReading Next() { bool start = id % 13 == 0, quiet = id % 13 > 9; id++; if (start) starts++; return quiet ? default : new TalkReading(.3, 150, true, start); }
+                full.Write(Enumerable.Range(0, 38).Select(_ => Next()).ToArray(), 38, 0);
+                for (int i = 0; i < 600; i++) { full.Write(new[] { Next() }, 1, i); if (full.Next(out var r) && r.Onset) heard++; }
+                Check(full.Buffered < 12, "still " + full.Buffered + " wait"); while (full.Next(out var r)) if (r.Onset) heard++;
+                Check(heard == starts, heard + " of " + starts + " syllables start"); });
             Test("Skill grades: a ring-out or a crowd is !!, a lone hit earns nothing, a miss on an attack is ?", () => {
                 var attack=SkillGradeRule.Attack(3); var move=SkillGradeRule.Move(2);
                 Check(SkillGrades.Decide(new SkillTally{Enemies=1,RingOuts=1},attack)==SkillGrade.Brilliant,"ring-out");
@@ -10096,6 +10490,25 @@ public static class NetworkCoreTests
                         if (!DisplayGlyphs.Pick(Languages.Find(codes[c].Trim()).Script, cells[c], out _)) lacking.Add(codes[c] + ": " + cells[c]);
                 }
                 Check(lines > 1000 && lacking.Count == 0, lines + " lines; " + lacking.Count + " lacking: " + string.Join(" / ", lacking)); });
+            // R1193: what the bubbles make ready behind a loading screen.
+            Test("speech: the letters people say most", () => {
+                foreach (string lang in new[] { "ko", "en", "zh-Hans", "zh-Hant" })
+                {
+                    string letters = SpokenLetters.Of(lang);
+                    Check(letters.Length > 60 && letters.Distinct().Count() == letters.Length, "a letter twice: " + lang);
+                    Check(!letters.Any(char.IsSurrogate), "half a letter: " + lang);
+                }
+                Check(SpokenLetters.Of("ru") == "" && SpokenLetters.Of(null) == "", "another language");
+                // Measured three at a time in one font: with a letter the title face lacks among them, all three go to another.
+                Check(DisplayGlyphs.Covers(TitleFace.Hangul, SpokenLetters.Of("ko")) && DisplayGlyphs.Covers(TitleFace.Latin, SpokenLetters.Of("en")) &&
+                      DisplayGlyphs.Covers(TitleFace.Han, SpokenLetters.Of("zh-Hans")), "one its title face lacks");
+                // Whatever the language shown, a letter for every font a bubble may be in.
+                string Fonts(Script script) => string.Join(" ", SpokenLetters.OfEach.Select(l => DisplayGlyphs.Pick(script, l, out var face) ? face.ToString() : "body"));
+                Check(Fonts(Script.Hangul) == "Hangul Hangul Han body" && Fonts(Script.Latin) == "Hangul Latin Han body" &&
+                      Fonts(Script.SimplifiedChinese) == "Hangul Han Han body", "of each font one: " + Fonts(Script.Hangul) + ", " + Fonts(Script.Latin) + ", " + Fonts(Script.SimplifiedChinese));
+                float Known(string lang, string talk) { var there = SpokenLetters.Of(lang); var said = talk.Where(char.IsLetter).ToArray(); return (float)said.Count(c => there.IndexOf(c) >= 0) / said.Length; }
+                Check(Known("ko", "야 밀지 마 내 신발 어디 갔어 살려줘 이번에는 진짜로 내가 먼저 올라간다 ㅋㅋㅋㅋ 으아아아 잡았다 거기 서 누가 나 밀었어 미안 실수") > .95f, "Korean game talk");
+                Check(Known("en", "Hey stop pushing me! WHO did that? I will be back") == 1f && Known("zh-Hans", "谁推我下去的你们等着我马上回来") > .9f, "English and Chinese"); });
             Test("localization: picking and showing a language", () => {
                 Check(Languages.FromSteam("koreana") == "ko" && Languages.FromSteam("schinese") == "zh-Hans" && Languages.FromSteam("latam") == "es-419" &&
                       Languages.FromSteam("brazilian") == "pt-BR" && Languages.FromSteam(" English ") == "en" && Languages.FromSteam("klingon") == null && Languages.FromSteam(null) == null, "Steam names");
@@ -11632,6 +12045,12 @@ sealed class VoiceTalk
     float before;
     bool begun, dry;
     readonly float[] block = new float[1024];
+    // R1193: the same talk as readings, a number in each, one taken every 10 ms: how many were said, said twice, left out, and
+    // for how many there was nothing to say but a fading end (a hole).
+    public readonly TalkStream Readings = new TalkStream();
+    public int Said, Twice, Left, Holes;
+    int tens, latest = -1;
+    static TalkReading Number(int i) => new TalkReading((ushort)(1 + i % 60 | 1 + i / 60 % 250 << 6 | 1 << 14));
 
     public VoiceTalk(int pieceMs, double framesPerSecond, int seed) { piece = pieceMs; fps = framesPerSecond; dice = new Random(seed); speaker = dice.NextDouble() / fps; listener = dice.NextDouble() / fps; }
 
@@ -11655,10 +12074,19 @@ sealed class VoiceTalk
                 {
                     var p = way.Dequeue().Value; int per = piece * Rate / 1000; var pcm = new byte[p[1] * per * 2];
                     for (int i = 0; i < p[1] * per; i++) { short v = (short)(9830 * Math.Sin(2 * Math.PI * 233 * ((long)p[0] * per + i) / Rate)); pcm[2 * i] = (byte)v; pcm[2 * i + 1] = (byte)(v >> 8); }
-                    if (p[0] > due && due > 0) Stream.Missing((p[0] - due) * per * 2);
+                    int ten = piece / 10;
+                    if (p[0] > due && due > 0) { Stream.Missing((p[0] - due) * per * 2); Readings.Missing((p[0] - due) * ten); }
                     due = p[0] + p[1];
                     Stream.Write(pcm, pcm.Length, 1f, listener);
+                    Readings.Write(Enumerable.Range(p[0] * ten, p[1] * ten).Select(Number).ToArray(), p[1] * ten, listener);
                 }
+            for (; tens * .01 <= card; tens++)
+            {
+                bool any = Readings.Next(out var r); int i = latest + 1;
+                while (any && i < latest + 200 && Number(i).Bits != r.Bits) i++;
+                if (any && i < latest + 200) { Said++; if (latest >= 0) Left += i - latest - 1; latest = i; }
+                else if (latest >= 0) { if (r.Bits == Number(latest).Bits) Twice++; else Holes++; }
+            }
             int heard = Stream.Read(block, 1024, 1, 1, 1f);
             // A break: silence after the sound had begun (the block it begins in is half silent, and no break).
             if (begun && heard < 1024) { if (!dry) Breaks++; Silent += 1024 - heard; }

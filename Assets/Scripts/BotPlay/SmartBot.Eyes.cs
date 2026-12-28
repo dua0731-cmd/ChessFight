@@ -190,12 +190,13 @@ namespace ChessFight.BotPlay
         }
 
         // Held: as Struggle, in world space - away from the nearest opponent within 2 m (or against its facing), along the
-        // edge or back when away is no floor; clicks after the moment's surprise, every third with a jump.
+        // edge or back when away is no floor; clicks after the moment's surprise, every third with a jump. At a run as soon as that
+        // is over, and along with the hand when it has gone over (R1155: SmartBot.Grip.cs).
         PawnInput EyesStruggle(RagdollPawn pawn)
         {
             var input = default(PawnInput);
             Intent = "잡혀서 버둥대기";
-            if (heldSince < 0) { heldSince = T; heldDelay = .6 + 1.2 * rng.NextDouble(); }
+            if (heldSince < 0) { heldSince = T; heldDelay = .6 + 1.2 * rng.NextDouble(); heldOver = -1; }
             Vector3 hips = pawn.Hips.position;
             SmartBot by = null;
             float best = 2f;
@@ -218,7 +219,9 @@ namespace ChessFight.BotPlay
                 else pull = -away;
             }
             input.move = pull;
+            if (HeldGetsUp(pawn)) input.move = -away;
             if (T - heldSince < heldDelay) return input;
+            input.sprint = !Novice;
             if (T >= nextTap)
             {
                 nextTap = T + P.TapEvery * (.65 + .3 * rng.NextDouble());

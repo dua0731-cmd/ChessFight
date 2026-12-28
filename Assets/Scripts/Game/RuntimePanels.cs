@@ -27,15 +27,29 @@ namespace ChessFight.Game
         // Chinese and Japanese put their own Windows font first.
         public static Font KoreanFont => BodyFont;
 
-        public static Font BodyFont
+        public static Font BodyFont => Body(Loc.Current.Script);
+
+        static Font Body(Script script)
         {
-            get
+            Font font;
+            if (bodies.TryGetValue(script, out font) && font != null) return font;
+            return bodies[script] = ResolveFont(script);
+        }
+
+        // R1193: the body font for words from another player's PC, in whatever language they are. 맑은 고딕 has only some of the
+        // Chinese characters: a Chinese line drawn with it came out half in its own thin ones and half in another font's bold
+        // ones. Such a line takes the Chinese font whole.
+        public static Font BodyFor(string text)
+        {
+            var script = Loc.Current.Script;
+            if (script == Script.SimplifiedChinese || script == Script.TraditionalChinese || script == Script.Japanese) return BodyFont;
+            bool chinese = false;
+            foreach (char c in text)
             {
-                var script = Loc.Current.Script;
-                Font font;
-                if (bodies.TryGetValue(script, out font) && font != null) return font;
-                return bodies[script] = ResolveFont(script);
+                if (c >= '\uAC00' && c <= '\uD7A3') return BodyFont;
+                chinese |= c >= '\u4E00' && c <= '\u9FFF';
             }
+            return chinese ? Body(Script.SimplifiedChinese) : BodyFont;
         }
 
         // R1204 (dy 12-27, "폰트랑 게임 아이콘은 이걸로 확정할게"): the title faces, all black and leaning as drawn, each SIL OFL

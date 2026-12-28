@@ -72,7 +72,7 @@ namespace ChessFight.Game
         readonly List<Row> rows = new List<Row>();
         Label mineHead, theirsHead, keyCap, voiceNote;
         VisualElement mineKing, theirsKing;
-        VisualElement legend, picker;
+        VisualElement legend, theirsLegend, picker;
         Button pickParty, pickTeam;
         bool open, cursorWasLocked;
         int closedFrame = -10;
@@ -213,6 +213,9 @@ namespace ChessFight.Game
             Swatch(legend, VoiceBoard.PartyColor, Loc.T("파티"));
             Swatch(legend, VoiceBoard.TeamColor, Loc.T("팀원"));
             var theirs = Team(teams, false, Loc.T("흑") + " (" + Loc.T("상대 팀") + ")", out theirsKing, out theirsHead);
+            // R1193: they hear me, and I them, as pieces.
+            theirsLegend = Add(theirs.Q<VisualElement>("vh-colhead"), "vh-legend");
+            Swatch(theirsLegend, VoiceBoard.AllColor, Loc.T("기물 목소리"));
             for (int i = 0; i < MaxRows; i++) rows.Add(new Row { Mine = NewSide(mine, i, true), Theirs = NewSide(theirs, i, false) });
             RuntimePanels.ApplyDisplay(sheetBox);
         }
@@ -263,17 +266,14 @@ namespace ChessFight.Game
             side.Box.Add(side.Bars);
             Add(side.Box, "vh-grow");
             side.Tag = Text(side.Box, "vh-tag", "");
-            if (mine)
-            {
-                side.Mute = new Button { focusable = false };
-                side.Mute.AddToClassList("vh-mute");
-                side.MuteMark = new ChessGlyphs.SpeakerMark(Muted, 2.4f);
-                side.MuteMark.AddToClassList("vh-mute-icon");
-                side.Mute.Add(side.MuteMark);
-                var who = side;
-                side.Mute.clicked += () => { if (who.Id != 0) { VoiceBoard.ToggleMuted(who.Id); Refresh(); } };
-                side.Box.Add(side.Mute);
-            }
+            // The other team's too (R1193): they are heard while the whole match talks.
+            side.Mute = new Button { focusable = false };
+            side.Mute.AddToClassList("vh-mute");
+            side.MuteMark = new ChessGlyphs.SpeakerMark(Muted, 2.4f);
+            side.MuteMark.AddToClassList("vh-mute-icon");
+            side.Mute.Add(side.MuteMark);
+            side.Mute.clicked += () => { if (side.Id != 0) { VoiceBoard.ToggleMuted(side.Id); Refresh(); } };
+            side.Box.Add(side.Mute);
             return side;
         }
 
@@ -323,6 +323,7 @@ namespace ChessFight.Game
             bool running = VoiceBoard.Running;
             Show(picker, running);
             Show(legend, true);
+            Show(theirsLegend, VoiceBoard.AllUsable);
             voiceNote.text = running ? Loc.T("내 목소리") : Loc.T("음성 채팅 꺼짐");
             Choice(pickParty, VoiceBoard.Target == VoiceChannel.Party, VoiceBoard.PartyUsable);
             Choice(pickTeam, VoiceBoard.Target == VoiceChannel.Team, VoiceBoard.TeamUsable);
@@ -368,23 +369,20 @@ namespace ChessFight.Game
                 Picture(side.Piece, piece, team);
                 side.Tile.style.backgroundColor = HudGlass.Square(team);
             }
-            bool muted = !p.Me && VoiceBoard.IsMuted(p.Id);
+            bool heard = mine || VoiceBoard.AllUsable;
+            bool muted = heard && !p.Me && VoiceBoard.IsMuted(p.Id);
             var channel = VoiceChannel.Team;
-            bool talking = VoiceBoard.Running && !muted && mine && VoiceBoard.IsTalking(p.Id, out channel);
+            bool talking = VoiceBoard.Running && !muted && heard && VoiceBoard.IsTalking(p.Id, out channel);
             Show(side.Bars, talking);
             side.Box.EnableInClassList("vh-side-talks", talking);
             if (talking) side.Bars.SetColor(VoiceBoard.ColorOf(channel));
             side.Name.EnableInClassList("vh-name-quiet", muted || p.VoiceOff);
-            side.Tag.text = p.Me ? Loc.T("나") : p.Bot ? "AI" : mine && p.VoiceOff ? Loc.T("음성 꺼짐") : "";
-            if (side.Mute != null)
-            {
-                bool can = !p.Me && !p.Bot && !p.VoiceOff;
-                Show(side.Mute, can);
-                side.Mute.EnableInClassList("vh-mute-on", muted);
-                side.MuteMark.Set(muted ? ChessGlyphs.SpeakerMark.Look.Muted : ChessGlyphs.SpeakerMark.Look.Quiet,
-                                  muted ? VoiceBoard.MutedColor : Muted);
-                side.Mute.tooltip = muted ? Loc.F("음소거 풀기: {0}", p.Name) : Loc.F("음소거: {0}", p.Name);
-            }
+            side.Tag.text = p.Me ? Loc.T("나") : p.Bot ? "AI" : heard && p.VoiceOff ? Loc.T("음성 꺼짐") : "";
+            Show(side.Mute, heard && !p.Me && !p.Bot && !p.VoiceOff);
+            side.Mute.EnableInClassList("vh-mute-on", muted);
+            side.MuteMark.Set(muted ? ChessGlyphs.SpeakerMark.Look.Muted : ChessGlyphs.SpeakerMark.Look.Quiet,
+                              muted ? VoiceBoard.MutedColor : Muted);
+            side.Mute.tooltip = muted ? Loc.F("음소거 풀기: {0}", p.Name) : Loc.F("음소거: {0}", p.Name);
         }
 
         // ---------- the frame ----------
