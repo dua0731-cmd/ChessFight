@@ -236,7 +236,7 @@ namespace ChessFight.Game
                     lines.Add(new Line
                     {
                         Player = order[i].Player, Place = i + 1, At = ChipAt(i), Final = order[i].Clinched,
-                        Tag = order[i].Clinched ? Loc.T("승리 확정") : order[i].CountsToWin ? Loc.F("승리 {0}/{1}", order[i].TeamPlace, need) : null
+                        Tag = order[i].Clinched ? Loc.T("승리 확정") : order[i].CountsToWin ? Loc.F("{1}명 중 {0}번째", order[i].TeamPlace, need) : null
                     });
             // those who had not come in, the nearest first, over both teams
             var rest = result.NotFinished(0).Concat(result.NotFinished(1)).OrderBy(p => p.MetersLeft < 0 ? float.MaxValue : p.MetersLeft).ToList();
