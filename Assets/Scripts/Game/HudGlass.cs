@@ -178,11 +178,12 @@ namespace ChessFight.Game
             GUI.color = old;
         }
 
-        /// <summary>R1185: OnGUI's letters come out darker than the colour asked for in the project's linear colour space, its plates and
-        /// pictures do not: the colour that shows as <paramref name="c"/>.</summary>
+        /// <summary>R1185: in a build OnGUI's letters come out darker than the colour asked for (the project's linear colour space), its plates
+        /// and pictures do not: the colour that shows as <paramref name="c"/>. The Editor's Game view shows letters as they were asked for
+        /// (both measured on 2026-12-28: a build's 217, 174, 98 came out as 167, 103, 34; the Editor gave back just what it was given).</summary>
         public static Color Lettered(Color c, float alpha)
         {
-            if (QualitySettings.activeColorSpace == ColorSpace.Linear) c = c.gamma;
+            if (QualitySettings.activeColorSpace == ColorSpace.Linear && !Application.isEditor) c = c.gamma;
             c.a = alpha;
             return c;
         }

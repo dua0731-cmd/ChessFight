@@ -290,7 +290,9 @@ namespace ChessFight.Game
             float iw = PageWide - Side * 2f;
             Begin(PageWide, 226f);
             var why = note == "" ? null : Lines(note, 11.4f, FontStyle.Bold, iw);
-            float h = 62f + Main + Gap + 1f + Plain + 10f + 11f + Plain + (why != null ? 7f + why.Length * 16f : 0f) + 22f;
+            string step = Ask(progress);
+            float y = string.IsNullOrEmpty(step) ? 62f : 79f;   // (as in a match: a second line under the title pushes the buttons down)
+            float h = y + Main + Gap + 1f + Plain + 10f + 11f + Plain + (why != null ? 7f + why.Length * 16f : 0f) + 22f;
             Begin(PageWide, h);
             Panel(PageWide, h);
             // 일시정지, two bars before it: unlike a match, the tutorial waits for the player.
@@ -299,9 +301,7 @@ namespace ChessFight.Game
             float bar = PageWide - Side - Wide(held, 11.4f, FontStyle.Bold) - 13f;
             Fill(Place(bar, 30f, 2.6f, 9f), GoldText, 0f);
             Fill(Place(bar + 5.2f, 30f, 2.6f, 9f), GoldText, 0f);
-            float y = 62f;
-            string step = Ask(progress);
-            if (!string.IsNullOrEmpty(step)) Say(step, Place(Side, 44f, iw, 16f), 11.4f, FontStyle.Bold, Soft, TextAnchor.MiddleLeft);
+            if (!string.IsNullOrEmpty(step)) Say(step, Place(Side, 50f, iw, 18f), 11.4f, FontStyle.Bold, Soft, TextAnchor.MiddleLeft);
             if (Button("back", Side, y, iw, Main, Loc.T("튜토리얼로 돌아가기"), HudGlass.Wood.Gold, 17f, MenuSound.Kind.Close)) { SetOpen(false); return; }
             y += Main + Gap + 1f;
             if (Button("settings", Side, y, iw, Plain, Loc.T("설정"), HudGlass.Wood.Walnut, 13.4f, MenuSound.Kind.None)) { SettingsWindow.Open(); return; }

@@ -415,11 +415,15 @@ namespace ChessFight.Game
                     LeanPicture.Cut(context, way, face, new Rect(x - head.x * wide, y - head.y * tall, wide, tall), new Color(shade, shade, shade, 1f));
                 }
                 ink.Begin(pixel);
-                Slab(w, h, h * .50f, h - frame, frame, down);
+                // The shade under the name: it comes up over a short stretch and is whole behind the letters (a fill's colours run from one
+                // corner of its slab to the other, so one slab reached full dark only below the name, and a pale piece showed through it).
                 Color foot = Foot, clear = Foot;
-                foot.a = .96f;
+                foot.a = 1f;
                 clear.a = 0f;
-                ink.Fill(way, 0f, clear, foot, h * .50f + down, h * .76f + down, .01f);
+                Slab(w, h, h * .50f, h * .74f, frame, down);
+                ink.Fill(way, 0f, clear, foot, h * .50f + down, h * .74f + down, .01f);
+                Slab(w, h, h * .74f, h - frame, frame, down);
+                ink.Fill(way, 0f, foot, foot, 0f, h, .01f);
                 if (lit && on < .5f)
                 {
                     var white = Color.white;

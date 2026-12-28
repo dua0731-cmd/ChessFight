@@ -64,11 +64,12 @@ namespace ChessFight.Game
         }
 
         // The page's FRAMES['1']: a low hero shot for the ceremony, then the framing that keeps the pieces between the word at the top and
-        // the score bar (R1185: larger and lower than the page's, whose word stood over the bar).
+        // the score bar (R1185: larger and lower than the page's, whose word stood over the bar; the queen's face stays under the word even
+        // at the top of her hop).
         static readonly Vector3 HeroP = new Vector3(0, 4.5f, 12.4f), HeroL = new Vector3(0, 2.05f, 1.1f);
-        static readonly Vector3 FrameP = new Vector3(0, 5.6f, 16.1f), FrameL = new Vector3(0, .42f, 0);
+        static readonly Vector3 FrameP = new Vector3(0, 6f, 17.2f), FrameL = new Vector3(0, .62f, 0);
         // How far those of the near rank hop toward the camera, a share of the page's: the score bar stands right before their feet.
-        const float HopNear = .5f;
+        const float HopNear = .35f;
 
         readonly Camera view;
         readonly bool win;
@@ -376,14 +377,14 @@ namespace ChessFight.Game
                 float h = Hop(u, .08f, .64f);
                 return new FigurePose
                 {
-                    Jump = h * 1.6f, Flip = n % 2 == 1 ? -Mathf.PI * 2 * EaseIO((u - .1f) / .5f) : 0f,
+                    Jump = h * 1.35f, Flip = n % 2 == 1 ? -Mathf.PI * 2 * EaseIO((u - .1f) / .5f) : 0f,
                     Squash = Land(.08f, .64f) - .06f * h, ArmLeft = .4f + 2.1f * h, ArmRight = .4f + 2.1f * h
                 };
             }
             if (kind == PieceKind.Queen)
             {
                 float h = Hop(u, .06f, .62f);
-                return new FigurePose { Jump = h * 1.05f, Yaw = Mathf.PI * 2 * EaseIO((u - .06f) / .56f), Squash = Land(.06f, .62f) - .05f * h, ArmLeft = 2.4f, ArmRight = .6f + 1.8f * h };
+                return new FigurePose { Jump = h * .9f, Yaw = Mathf.PI * 2 * EaseIO((u - .06f) / .56f), Squash = Land(.06f, .62f) - .05f * h, ArmLeft = 2.4f, ArmRight = .6f + 1.8f * h };
             }
             if (kind == PieceKind.Rook)
             {
