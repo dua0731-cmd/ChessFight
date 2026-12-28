@@ -55,14 +55,19 @@ sealed class Pawn : MonoBehaviour, ILaunchable, IMachineCarry, IStatusReceiver, 
         // crossing the board (the Play check's six)
         if (double.IsNaN(inAt) && f.x >= T.BoardX0) inAt = now; if (double.IsNaN(outAt) && f.x >= T.BoardX1) outAt = now;
         HuntingElephant red = null; foreach (var he in herd) if (he.Doing == HuntingElephant.Does.Lock && new Vector2(f.x - he.RingAt.x, f.z - he.RingAt.z).magnitude <= T.GrabR) red = he;
-        if (red != null && red != seen) { locks++; if (kind == "good") reactAt = now + react; } seen = red;
-        if (now >= reactAt) { reactAt = double.NaN; if (red != null) { Vector3 away = f - red.At; away.y = 0; away.Normalize(); Vector3 ac = new Vector3(away.z, 0, -away.x); if (ac.x > 0) ac = -ac; dashWay = (ac * .8f + away * .6f).normalized; dash = now + .6; } }
-        if (double.IsNaN(outAt)) want = now < dash ? dashWay : new Vector3(T.BoardX1 + 1f - f.x, 0, T.CZ - f.z).normalized;
+        if (red != null && red != seen) { locks++; if (kind == "good" || kind == "dive" || kind == "late" || kind == "ldive") reactAt = now + react; } seen = red;
+        if (now >= reactAt) { reactAt = double.NaN; if (red != null) { Vector3 away = f - red.At; away.y = 0; away.Normalize(); Vector3 ac = new Vector3(away.z, 0, -away.x); if (ac.x > 0) ac = -ac; dashWay = (ac * .8f + away * .6f).normalized; dash = now + (kind.EndsWith("dive") ? .45 : .6); diving = kind.EndsWith("dive"); } }
+        if (double.IsNaN(outAt)) want = now < dash ? dashWay : kind == "fence" ? Along(f) : new Vector3(T.BoardX1 + 1f - f.x, 0, T.CZ - f.z).normalized;
         foreach (var he in herd) { Vector3 o = f - he.At; o.y = 0; if (want != Vector3.zero && o.magnitude < 4.5f) want += o.normalized * ((4.5f - o.magnitude) / 4.5f * 1.2f); }
-        want = want.normalized * (kind == "run" ? 2.5f : 3.6f); vel = Vector3.MoveTowards(vel, want, 22 * dt); f += vel * dt;
+        if (kind == "spam") spamT += dt; float sp = spamT % .95f;
+        want = want.normalized * (kind == "spam" ? (sp < .3f ? 6.6f : Mathf.Lerp(6.6f, 2.8f, (sp - .3f) / .5f)) : now < dash && diving ? 6.4f : kind == "run" ? 2.5f : 3.6f); vel = Vector3.MoveTowards(vel, want, (now < dash && diving || kind == "spam" ? 60 : 22) * dt); f += vel * dt; f.y = 0;
         foreach (var he in herd) { Vector3 l = Quaternion.Inverse(Quaternion.Euler(0, he.Yaw, 0)) * (f - he.At); if (Mathf.Abs(l.x) < 1.7f && l.z > -2.8f && l.z < 2f) { float px = 1.7f - Mathf.Abs(l.x), pz = l.z > 0 ? 2f - l.z : l.z + 2.8f; if (px < pz) l.x = Mathf.Sign(l.x) * 1.7f; else l.z = l.z > 0 ? 2f : -2.8f; f = he.At + Quaternion.Euler(0, he.Yaw, 0) * l; f.y = 0; } }
+        if (kind == "spam") f.y = -.22f * Mathf.Clamp01(sp / .15f) * Mathf.Clamp01((.95f - sp) / .15f);
+        if (kind == "jump") { jumpT += dt; float j = jumpT % 1.0f; f.y = j < .69f ? 4 * .87f * (j / .69f) * (1 - j / .69f) : 0; }
         Feet = f;
     }
+    bool diving; float jumpT, spamT; public float side = 1;
+    Vector3 Along(Vector3 f) { float z = side > 0 ? T.BoardZ1 - .8f : T.BoardZ0 + .8f; if (f.x < T.BoardX0 + 1.2f && Mathf.Abs(f.z - z) > .5f) return new Vector3(T.BoardX0 + 1.0f - f.x, 0, z - f.z).normalized; if (f.x < T.BoardX1 - 1.6f) return new Vector3(2, 0, z - f.z).normalized; return new Vector3(T.BoardX1 + (Mathf.Abs(f.z - T.CZ) < 2.5f ? 1f : -1f) - f.x, 0, T.CZ - f.z).normalized; }
 }
 
 sealed class Frame { public double t; public Vector3[][] P; public Quaternion[][] R; public (Vector3 at, Quaternion r)[] pawns; public (Vector3 at, int red)[] rings; public string note; }
@@ -169,17 +174,17 @@ static class Run
     // six cross the board, as the Play check's 'cross', many times with the device's own code
     static void Cross()
     {
-        int rounds = (int)N("rounds", 40); int[] got = new int[3], n = new int[3]; int two = 0, locks = 0, all = 0, miss = 0; var per = new int[4]; double time = 0; int outs = 0; string[] kinds = { "sprint", "run", "good" }; bool solo = A.ContainsKey("solo"), unity = A.ContainsKey("unity"); double window = N("window", 40); int stuck = 0, close = 0; float apart = 99f, leash = 0f;
+        int rounds = (int)N("rounds", 40);  int two = 0, locks = 0, all = 0, miss = 0; var per = new int[4]; double time = 0; int outs = 0; string[] kinds = G("kinds", "sprint,run,good").Split(','); var rg = new int[kinds.Length]; var tm = new double[kinds.Length]; var to = new int[kinds.Length]; int[] got = new int[kinds.Length], n = new int[kinds.Length]; bool solo = A.ContainsKey("solo"), unity = A.ContainsKey("unity"); double window = N("window", 40); int stuck = 0, close = 0; float apart = 99f, leash = 0f;
         for (int r = 0; r < rounds; r++)
         {
-            Build(unity ? N("clock", .33f) : 1000 + r * 37.3, false); var rnd = new System.Random(1 + r); var ks = new List<int> { 0, 0, 1, 1, 2, 2 }; double t = 0; var settle = unity ? 0 : 3 + rnd.NextDouble() * 6;
-            for (int i = 0; i < (solo ? 1 : 6); i++) { int k = solo ? r % 3 : rnd.Next(ks.Count); int kind = solo ? k : ks[k]; if (!solo) ks.RemoveAt(k); var p = Add(V(T.BoardX0 - .6f, 0, T.CZ + (solo ? 0 : (i - 2.5f) * .95f))); p.kind = kinds[kind]; p.from = ObstacleClock.Now + settle + .5 + 1.5 * rnd.NextDouble(); p.react = .22f + .1f * (float)rnd.NextDouble(); }
+            Build(unity ? N("clock", .33f) : 1000 + r * 37.3, false); var rnd = new System.Random(1 + r); var ks = Enumerable.Range(0, 6).Select(i => kinds.Length <= 3 ? i / 2 % kinds.Length : i % kinds.Length).ToList(); double t = 0; var settle = unity ? 0 : 3 + rnd.NextDouble() * 6;
+            for (int i = 0; i < (solo ? 1 : 6); i++) { int k = solo ? r % kinds.Length : rnd.Next(ks.Count); int kind = solo ? k : ks[k]; if (!solo) ks.RemoveAt(k); var p = Add(V(T.BoardX0 - .6f, 0, T.CZ + (solo ? 0 : (i - 2.5f) * .95f))); p.kind = kinds[kind]; p.side = (r + i) % 2 == 0 ? 1 : -1; p.from = ObstacleClock.Now + settle + .5 + 1.5 * rnd.NextDouble(); p.react = .22f + .1f * (float)rnd.NextDouble(); if (p.kind == "late" || p.kind == "ldive") p.react += .12f; }
             for (; t < settle + window; t += Time.fixedDeltaTime) { Time.timeAsDouble = Time.fixedTimeAsDouble = t; Physics1(); if (pawns.All(p => !double.IsNaN(p.outAt))) break; }
-            foreach (var p in pawns) { int k = Array.IndexOf(kinds, p.kind); n[k]++; all++; if (p.caught > 0) got[k]++; if (p.caught > 1) two++; locks += p.locks; if (!double.IsNaN(p.outAt)) { time += p.outAt - p.inAt; outs++; } else stuck++; }
+            foreach (var p in pawns) { int k = Array.IndexOf(kinds, p.kind); n[k]++; all++; rg[k] += p.locks; if (!double.IsNaN(p.outAt)) { tm[k] += p.outAt - p.inAt; to[k]++; } if (p.caught > 0) got[k]++; if (p.caught > 1) two++; locks += p.locks; if (!double.IsNaN(p.outAt)) { time += p.outAt - p.inAt; outs++; } else stuck++; }
             float near = herd.Min(h => h.Nearest); apart = Math.Min(apart, near); if (near < T.ApartR - .05f) close++; leash = Math.Max(leash, herd.Max(h => h.Farthest));
             for (int e = 0; e < 4; e++) { per[e] += herd[e].Catches; miss += herd[e].Misses; Call(herd[e], "OnDisable"); }
         }
-        Console.WriteLine($"cross{(solo ? " solo" : "")} x{rounds}: caught {F(100.0 * got.Sum() / all, "0.0")} % of {all} (sprint {F(100.0 * got[0] / Math.Max(1, n[0]), "0")} run {F(100.0 * got[1] / Math.Max(1, n[1]), "0")} good {F(100.0 * got[2] / Math.Max(1, n[2]), "0")}), twice {F(100.0 * two / all, "0.0")} %, rings {F((double)locks / all)} each, by elephant {string.Join(" ", per)}, missed {miss}, out in {F(time / Math.Max(1, outs), "0.0")} s, stuck {stuck}; two at least {F(apart)} m apart (closer than ApartR in {close} rounds), at most {F(leash)} m from home");
+        Console.WriteLine($"cross{(solo ? " solo" : "")} x{rounds}: caught {F(100.0 * got.Sum() / all, "0.0")} % of {all} ({string.Join(" ", kinds.Select((q, i) => q + " " + F(100.0 * got[i] / Math.Max(1, n[i]), "0") + "%/" + F((double)rg[i] / Math.Max(1, n[i]), "0.0") + "r/" + F(tm[i] / Math.Max(1, to[i]), "0.0") + "s"))}), twice {F(100.0 * two / all, "0.0")} %, rings {F((double)locks / all)} each, by elephant {string.Join(" ", per)}, missed {miss}, out in {F(time / Math.Max(1, outs), "0.0")} s, stuck {stuck}; two at least {F(apart)} m apart (closer than ApartR in {close} rounds), at most {F(leash)} m from home");
     }
 }
 

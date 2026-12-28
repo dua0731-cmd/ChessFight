@@ -8,6 +8,7 @@
     [switch]$Far,
     [string]$Leave = '',
     [switch]$Trace,
+    [string]$Over = '',
     [int]$WaitMinutes = 60,
     [string]$Out = ''
 )
@@ -59,6 +60,11 @@ if (!(Test-Path -LiteralPath (Join-Path $Copy 'Library'))) {
     robocopy $root $Copy /MIR /XD @($skipDirs + 'Library') /XF @skipFiles /R:1 /W:1 /MT:16 /NP /NFL /NDL | Out-Null
 }
 if ($LASTEXITCODE -ge 8) { throw "robocopy failed ($LASTEXITCODE)" }
+# -Over <folder> (12-28, as Run-RoyalMenagerieFx.ps1's): files not in the project yet (its layout, Assets/...), laid over the copy only.
+if ($Over) {
+    robocopy $Over $Copy /E /IS /IT /R:1 /W:1 /NP /NFL /NDL | Out-Null
+    if ($LASTEXITCODE -ge 8) { throw "robocopy of -Over failed ($LASTEXITCODE)" }
+}
 # PITFALLS #53: a Library copied from the real project keeps that editor's process files.
 foreach ($f in 'ilpp.pid', 'EditorInstance.json', 'ArtifactDB-lock', 'SourceAssetDB-lock') {
     Remove-Item -LiteralPath (Join-Path $Copy "Library/$f") -ErrorAction SilentlyContinue

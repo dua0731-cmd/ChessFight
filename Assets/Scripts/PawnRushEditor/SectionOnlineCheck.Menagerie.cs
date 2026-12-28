@@ -13,6 +13,13 @@ namespace ChessFight.PawnRush.Editor
     // the pool and one into the pond.
     public static partial class SectionOnlineCheck
     {
+        static readonly string[] ownSounds =
+        {
+            "RmZooFar", "RmCageTick", "RmTelescope", "RmReeds", "RmHillWind", "RmRooSniff", "RmGiraffeTail", "RmGiraffeChew", "RmHayPull", "RmWallElephant",
+            "RmElephantRumble", "RmTrunkSnuffle", "RmElephantStep", "RmCrabBubble", "RmCrabLeg", "RmPlankCreak", "RmPlankDrip", "RmSaddleJingle", "RmNetCreak",
+            "RmNeckSlide", "RmDitchThud", "KsHayHeapFall", "IpWaterFloat",
+        };
+
         static Plan Menagerie()
         {
             // back to where it began once it has been away from there `after` seconds
@@ -80,6 +87,10 @@ namespace ChessFight.PawnRush.Editor
                 prefab = "Assets/Prefabs/PawnRushSections/Early_1-7_RoyalMenagerie.prefab", frameName = RoyalMenagerieBuilder.FrameName, seconds = 45f,
                 runners = new List<Runner> { crab, stands, runs, byElephant, aboutElephant, roo, orangRight, orangWrong, tiger, giraffe, pool, pond },
                 water = on => RoyalMenagerieWater.RunUnseen = on,
+                // 12-28 (RoyalMenagerieSound): what each PC times by itself - the air, an animal's idle breath and chewing, a drawn foot, a pawn's own weight
+                soundOwn = n => ownSounds.Any(n.Contains),
+                // (the ring a crocodile locks on moves 2 m in the lock's first moments, the sound with it; a paw at the hill's very foot is grass to one PC, stone to the other)
+                soundApart = 2.5f, soundName = n => n.StartsWith("RmTigerPaw") ? "RmTigerPaw" : n,
                 // a crocodile in the water and as it starts up (its jaws close .64 s after); a hand's square at rest, or as the hand is out from under it, has nothing to see or touch
                 only = m => m is BridgeCrocodile c && (c.Doing != BridgeCrocodile.Does.Idle || c.Clock - c.MergedAt < c.MergeFor + .3) && c.PathTime(c.Clock) < T.CrocLockH + .3f ? .25f : m is OrangutanHand h && (!h.Moving(ObstacleClock.Now) || h.Into(ObstacleClock.Now) >= T.HandOut(h.Way)) ? float.NaN : 0f,
                 // (a crocodile sets off at 130 degrees a second: 6 are .05 s)

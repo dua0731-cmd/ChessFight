@@ -392,6 +392,7 @@ namespace ChessFight.RagdollLab
         Vector3 climbUpAxis = Vector3.up, climbAcross = Vector3.right;
         Vector3 topOutFrom, topOutMid, topOutTo;
         float topOutT, cornerTimer, cornerSide;
+        bool climbMet;       // this climb's own probes have found the face (a run at it starts one from farther off than they reach)
         float climbSettle;   // > 0 while a new climb is still closing in on the face (at most 0.3 s)
         float climbLunge, climbLungeWait, lungeSide;   // the jump on the wall: time left, cooldown, sideways share
         Vector3 cornerFrom, cornerCtrl, cornerTo, cornerN0, cornerN1, cornerPoint0, cornerPoint1;
@@ -402,6 +403,7 @@ namespace ChessFight.RagdollLab
         bool holdsPlaced, climbKinematic;
         const float ClimbTakeUp = 0.25f;   // s from the body's own pose into the one on the wall (ApplyClimbPose)
         float climbTook = ClimbTakeUp;     // s of it gone by
+        readonly Vector3[] climbShoulder = new Vector3[2];   // the shoulders of the pose on the wall, meanwhile
         readonly Vector3[] climbFromAt = new Vector3[Count];
         readonly Quaternion[] climbFromRot = new Quaternion[Count];
         // Set when a climb starts, cleared when grab is let go: while the same press lasts, the hands
@@ -2289,6 +2291,23 @@ namespace ChessFight.RagdollLab
             return false;
         }
 
+        /// <summary>A hand has hold of ropes (IHangOnGrip): that is enough to hang on them, off the floor and whichever way
+        /// the pawn faces, unless it is walking away from them.</summary>
+        bool FindHeldRopes(RagdollParams p, out RaycastHit hit)
+        {
+            hit = default;
+            Vector3 chest = bodies[(int)BodyId.Chest].position;
+            for (int i = 0; i < 2; i++)
+            {
+                var hand = i == 0 ? handL : handR;
+                if (!IsEnvironmentGrip(hand) || hand.HeldCollider == null || !hand.HeldCollider.TryGetComponent<IHangOnGrip>(out _)) continue;
+                Vector3 to = hand.HeldCollider.ClosestPoint(chest) - chest;
+                if (to.sqrMagnitude < 1e-4f || !WallRay(p, chest, to.normalized, to.magnitude + 0.3f, out hit)) continue;
+                if (hit.collider == hand.HeldCollider && Vector3.Dot(Flat(input.move), Flat(-hit.normal)) > -0.1f) return true;
+            }
+            return false;
+        }
+
         /// <summary>
         /// Where the wall is under the body: three rays side by side at chest height, straight into
         /// the wall along its current normal, averaged. Always INTO the current face - the old probe
@@ -2326,7 +2345,10 @@ namespace ChessFight.RagdollLab
             climbUpAxis = Vector3.Cross(climbAcross, wallNormal).normalized;
         }
 
-        Vector3 Shoulder(int slot) => bodies[slot == 0 ? (int)BodyId.ArmL : (int)BodyId.ArmR].position;
+        // While the body goes over into the pose on the wall (ClimbTakeUp) its shoulders trail behind the ones of that pose, and
+        // holds taken from them lay behind the shoulders the arms were drawn from (0.09 m, a pawn that ran up to the wall).
+        Vector3 Shoulder(int slot) => climbKinematic && climbTook < ClimbTakeUp ? climbShoulder[slot]
+            : bodies[slot == 0 ? (int)BodyId.ArmL : (int)BodyId.ArmR].position;
 
         /// <summary>
         /// Stamina climbing in the style of PEAK, rebuilt to be solid rather than clever.
@@ -2374,6 +2396,9 @@ namespace ChessFight.RagdollLab
                              && (!Grounded || climbUp > 0.1f) && rope == null && !handsFull;
                 if (wants && (FindWallAhead(p, out var ahead) || (climbUp > 0.1f && FindHeldWall(p, out ahead))))
                     StartClimb(p, ahead);
+                else if (Grabbing && input.grab && State == PawnState.Active && stamina > 0f && climbCooldown <= 0f && !Floating
+                         && rope == null && !handsFull && FindHeldRopes(p, out ahead))
+                    StartClimb(p, ahead);
                 return;
             }
             if (!input.grab || State != PawnState.Active)
@@ -2410,6 +2435,7 @@ namespace ChessFight.RagdollLab
             if (SenseWall(p, chestAt, out var wp, out var wn, out var face))
             {
                 climbLost = 0f;
+                climbMet = true;
                 SetClimbFace(face);
                 wallPoint = wp;
                 // Only A and D take the pawn round a bend in the wall. Going straight up or down it keeps
@@ -2611,6 +2637,7 @@ namespace ChessFight.RagdollLab
         {
             Climbing = true;
             climbLost = 0f;
+            climbMet = false;
             SetClimbFace(hit.collider);
             climbSurfaceVel = climbSurface != null ? climbSurface.PointVelocity(hit.point) : Vector3.zero;
             wallPoint = hit.point;
@@ -2709,6 +2736,10 @@ namespace ChessFight.RagdollLab
             if (!SolidRay(over, Vector3.down, 1.5f, out var top) || top.normal.y < 0.6f) return false;
             // The face ended at the chest, so its top is below the chest; anything higher is a seam.
             if (top.point.y > anchorPos.y + 0.25f) return false;
+            // A run at a wall starts the climb farther off than SenseWall reaches, and the floor before the wall was taken for
+            // its top: the pawn "stepped onto" it for climbTopOut, let go, and began again (R1121, 12-28: every sprint with the
+            // grab button down, 0.6 s lost). A top is no lower than the spot of the face that was seen. (🔒 Sword Fight: as ever)
+            if (!climbMet && PoseOverride == null && top.point.y < wallPoint.y - 0.05f) return false;
             float standY = top.point.y + standHeight + 0.03f;
             // Room to stand up there.
             if (SolidRay(top.point + Vector3.up * 0.05f, Vector3.up, 0.9f, out _)
@@ -2841,6 +2872,9 @@ namespace ChessFight.RagdollLab
         {
             Vector3 at = Shoulder(slot) + climbUpAxis * (p.climbHandStep * lift)
                          + climbAcross * ((slot == 0 ? -1f : 1f) * p.climbHandSpread + side * 0.1f);
+            // On ropes (IHangOnGrip) the rope, not the air on either side of it; each palm a little to its own side.
+            if (climbSurface is IHangOnGrip ropes)
+                at += climbAcross * (Vector3.Dot(ropes.OntoRope(at) - at, climbAcross) + (slot == 0 ? -0.03f : 0.03f));
             return OnFace(at, slot, p);
         }
 
@@ -2887,6 +2921,8 @@ namespace ChessFight.RagdollLab
                 poseRot[i] = poseRot[parent] * puppet[i].localRotation;
                 poseScratch[i] = poseScratch[parent] + poseRot[parent] * jointOffset[i];
             }
+            climbShoulder[0] = poseScratch[(int)BodyId.ArmL];
+            climbShoulder[1] = poseScratch[(int)BodyId.ArmR];
             // Point each arm from its shoulder straight at its palm and put the palm ball exactly
             // there. The arm is a 0.12 m stub and a hold is up to climbArmReach away, so the arm is
             // drawn out to meet the hand (RagdollVisualSync stretches it while ArmsStretched).
