@@ -411,7 +411,13 @@ namespace ChessFight.Game
             {
                 over = Vector3.zero;
                 fall.Lower();
-                shown = standBack = Mathf.Min(standBack, allowed);
+                // R1127 ⑦: only as far in as the eye is clear again, not all the way to `allowed`: past a rail or a post it goes on easing
+                // in from there (it met a stair's rail on its way to a piece that had landed: 1.9 m in a frame). In front of a wall
+                // the two are the same.
+                float clear = Mathf.Min(standBack, allowed);
+                for (float d = standBack - ClearStep; d > clear; d -= ClearStep)
+                    if (!Lost(pivot, pivot + back * d, body, right)) clear = d;
+                shown = standBack = clear;
                 shownVelocity = Mathf.Clamp((shown - before) / Mathf.Max(dt, 1e-4f), -10f, 0f);
                 if (allowed < held) { held = allowed; heldVelocity = 0f; holdLeft = HoldOut; }
             }
@@ -529,6 +535,7 @@ namespace ChessFight.Game
         // R1127: the eye stands at the wall at once when a wall is within this of it (the near plane comes in to 0.1 m:
         // its corners are 0.15 m off).
         const float EyeClear = .15f;
+        const float ClearStep = .1f;
         // R1127: the height follow while climbing (s; heightTime elsewhere).
         const float ClimbHeightTime = .5f;
         // R1127: the own body is not drawn under BodyHideAt m from the aim point, and drawn again past BodyShowAt.
