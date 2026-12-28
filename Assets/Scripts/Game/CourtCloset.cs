@@ -33,7 +33,7 @@ namespace ChessFight.Game
         static int[] Sorted(int kind) => Enumerable.Range(0, CourtInventory.Count).Where(i => CourtInventory.Kind(i) == kind)
             .OrderBy(i => kind == CourtInventory.Blade ? (i - CourtInventory.Swords) % CourtInventory.SwordPieces * 100 + i : kind == CourtInventory.Emote ? CourtInventory.Index(i) : i).ToArray();
         public const int Count = CourtInventory.Count, KindCount = CourtInventory.Kinds;
-        const string Prefix = "ChessFight.Closet.v1.";
+        static readonly string Prefix = SteamEdition.SavedKey("ChessFight.Closet.v1.");
         static string owner;
         static bool preview;
         static RecordBook capture;
@@ -68,7 +68,7 @@ namespace ChessFight.Game
         // R1142: what the matches did for the challenges, until the lobby has told it, and which of those reached have not been looked
         // at since (a bit each; kept, so the menu's dot is there the next day too).
         static readonly GoalNews news = new GoalNews();
-        const string UnseenPrefix = "ChessFight.Closet.Unseen.v1.";
+        static readonly string UnseenPrefix = SteamEdition.SavedKey("ChessFight.Closet.Unseen.v1.");
         static int unseen;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

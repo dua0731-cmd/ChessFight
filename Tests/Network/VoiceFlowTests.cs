@@ -550,7 +550,9 @@ public static partial class SessionFlowTests
             // (The four share one SteamPeer here, which starts over with each that uses it: from now on it is a's alone.)
             Post(clients[3],a);UnityEngine.Debug.Lines.Clear();
             Action<int> seconds=n=>{for(int i=0;i<n*4;i++){UnityEngine.Time.realtimeSinceStartup+=.25f;foreach(var b in clients.Skip(1))Post(a,b);}};
-            Func<int,string> said=i=>string.Join(" / ",UnityEngine.Debug.Lines.Where(l=>l.Contains("Steam 연결: ")&&l.Contains("("+(i+1)+")")).Select(l=>l.Substring(l.IndexOf(')')+4)));
+            // (R1226: as the build writes a player - name and ID, or the submission's number alone.)
+            Func<int,string> met=i=>"Steam 연결: "+PlayerLog.Who((ulong)(i+1),a.Name((ulong)(i+1)),true)+" · ";
+            Func<int,string> said=i=>string.Join(" / ",UnityEngine.Debug.Lines.Where(l=>l.Contains(met(i))).Select(l=>l.Substring(l.IndexOf(met(i))+met(i).Length)));
             string friend="직접 연결 · 핑 12 ms",stranger="중계 서버를 거침 · 핑 12 ms · 모르는 사람";
             seconds(5);Check(said(1)==friend&&said(2)==stranger&&said(3)==stranger,"the party's: "+said(1)+", the strangers': "+said(2)+", "+said(3));
             // Steam finds an open session another way.

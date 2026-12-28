@@ -855,6 +855,46 @@ public static class NetworkCoreTests
                 for (int s = 0; s < 6; s++) Check(x[s] == y[s], "same seed, same round");
                 var holes = PawnRushSections.Choose(3, new[] { new int[0], null, new[] { 5 }, new[] { 5 } });
                 Check(holes[0] == -1 && holes[1] == -1 && holes[2] == 5 && holes[3] == 5, "empty slots and a one-prefab list"); });
+            Test("R1226 the submission's log numbers the players and never writes a name or a Steam ID; the team's writes both", () => {
+                const ulong one = 76561190000000001UL, two = 76561190000000002UL;
+                string first = PlayerLog.Say(one, "Kim", true, false), second = PlayerLog.Say(two, "Lee", false, false);
+                Check(first != second && first == PlayerLog.Say(one, "Other name", false, false), "one number a player: " + first + ", " + second);
+                Check(!(first + second).Contains("Kim") && !(first + second).Contains("Lee") && !(first + second).Contains("7656119"), "no name, no ID: " + first + ", " + second);
+                Check(PlayerLog.Say(one, "Kim", true, true) == "Kim (76561190000000001)" && PlayerLog.Say(one, "Kim", false, true) == "Kim", "main as before");
+                Check((PlayerLog.Who(one, "Kim") == "Kim") == SteamEdition.NamesInLog && SteamEdition.NamesInLog != SteamEdition.On, "the switch follows");
+            });
+            Test("R1226 the Steam submission: its six course maps, in the shipped table and in every draw; main has every row", () => {
+                string path = null;
+                for (var dir = new System.IO.DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory); dir != null && path == null; dir = dir.Parent)
+                {
+                    var p = System.IO.Path.Combine(dir.FullName, "Assets", "Resources", "Loading", "PawnRushCourse.txt");
+                    if (System.IO.File.Exists(p)) path = p;
+                }
+                Check(path != null, "Assets/Resources/Loading/PawnRushCourse.txt not found");
+                string written = System.IO.File.ReadAllText(path, System.Text.Encoding.UTF8);
+                var whole = PawnRushCourseTable.Parse(written);
+                var ours = PawnRushCourseTable.Parse(written, SteamEdition.Ships);
+                for (int s = 0; s < PawnRushSections.SlotCount; s++)
+                {
+                    var maps = SteamEdition.MapsOf(s);
+                    Check(ours.Drawn(s) == ours.Keys(s).Count, "no draft to pick in slot " + s);
+                    // (A section renamed in the set and not here would leave its slot short.)
+                    if (PawnRushSections.Kind[s] == PawnRushSections.KindObstacle) Check(maps.Length == 2 && ours.Keys(s).SequenceEqual(maps), "slot " + s + ": " + string.Join(", ", ours.Keys(s)));
+                    else Check(maps == null && ours.Keys(s).SequenceEqual(whole.Keys(s).Take(whole.Drawn(s))), "slot " + s + " as on main");
+                }
+                for (int seed = 0; seed < 300; seed++)
+                    for (int course = 0; course < 3; course++)
+                    {
+                        var picks = ours.Picks(seed, 0, PawnRushCoursePicks.With(0, 4, course));
+                        for (int s = 0; s < picks.Length; s++) Check(picks[s] >= 0 && picks[s] < ours.Keys(s).Count, "every slot played, seed " + seed);
+                        Check(course == 0 || picks[4] == course - 1, "the room's pick");
+                    }
+                Check(!SteamEdition.Ships(4, "Final_WarRoom", false) && !SteamEdition.Ships(0, "Early_1-1_RoyalWaterGarden", true), "not the others, no draft");
+                // Whichever side of the switch this build is on, the parts that belong together agree.
+                Check(SteamEdition.On == SteamEdition.ThisBranch && TestSwitch.InEveryBuild != SteamEdition.On && TestSwitch.Logs != SteamEdition.On, "the switches follow");
+                Check(TestSwitch.TeamBuild(false) != SteamEdition.On && TestSwitch.Allowed(true) && TestSwitch.Allowed(false) != SteamEdition.On, "the tests' tools too");
+                Check(SteamEdition.SavedKey("a") == (SteamEdition.On ? "Steam1.a" : "a") && SteamEdition.KeepsCount(480, 480) != SteamEdition.On && SteamEdition.KeepsCount(5, 480), "a fresh start, and the test boards left alone");
+                Check(PawnRushCourseTable.Parse(written, SteamEdition.Offers).Count == (SteamEdition.On ? ours.Count : whole.Count), "what this build plays"); });
             Test("Pawn Rush course table (R548): read as written, the round's own draw by name", () => {
                 var rows = new List<PawnRushCourseTable.Row>
                 {

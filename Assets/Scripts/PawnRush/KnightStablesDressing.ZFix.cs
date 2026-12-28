@@ -242,6 +242,7 @@ namespace ChessFight.PawnRush
 
         static bool ZFixArg()
         {
+            if (!ChessFight.Network.TestSwitch.Allowed(Debug.isDebugBuild)) return false;   // R1226
             foreach (var a in Environment.GetCommandLineArgs())
                 if (string.Equals(a, "-ksZFix", StringComparison.OrdinalIgnoreCase)) return true;
             return false;

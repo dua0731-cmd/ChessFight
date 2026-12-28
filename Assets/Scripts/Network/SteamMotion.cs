@@ -81,7 +81,7 @@ namespace ChessFight.Network
                 string route = RelayedPeers + DirectPeers == 0 ? ""
                              : session.IsHost ? ", " + Loc.F("직접 {0}, 릴레이 {1}", DirectPeers, RelayedPeers)
                              : RelayedPeers > 0 ? ", " + Loc.T("릴레이") : ", " + Loc.T("직접");
-                string line = session.IsHost ? Loc.F("물리 담당, 최대 핑 {0}", ping) + route
+                string line = session.IsHost ? (SteamEdition.TellsHost ? Loc.F("물리 담당, 최대 핑 {0}", ping) : Loc.F("최대 핑 {0}", ping)) + route
                             : Loc.F("핑 {0}, 응답 {1}", ping, ResponseMs < 0 ? "—" : Math.Round(ResponseMs) + "ms") + route;
                 return Simulation.Active ? line + ", " + Loc.F("지연 시뮬 {0}", Simulation) : line;
             }
@@ -107,7 +107,7 @@ namespace ChessFight.Network
                 bool inRoom = session.IsPeer(peer);
                 if (inRoom) { ConnectionStatus = Loc.T(Reconnecting); reconnectingWith = peer; }
                 // R525: and why, for Player.log (Steam's end reason and its own words). R683: and which of the two it was.
-                Debug.LogWarning($"[ChessFight] Steam P2P 연결 실패: {session.Name(peer)} ({peer}) · 이유 {c.m_info.m_eEndReason} {c.m_info.m_szEndDebug}" +
+                Debug.LogWarning($"[ChessFight] Steam P2P 연결 실패: {PlayerLog.Who(peer, session.Name(peer), true)} · 이유 {c.m_info.m_eEndReason} {c.m_info.m_szEndDebug}" +
                                  (inRoom ? " · 같은 방 → 다시 연결함" : " · 방에 없는 사람(나간 뒤 정리)"));
             });
         }
@@ -235,13 +235,13 @@ namespace ChessFight.Network
                 if (session.Started)
                 {
                     session.Cancel($"물리 담당 PC의 움직임이 {LinkMonitor.LostAfter:0}초 동안 오지 않아 경기에서 나감" + (heardHost ? "" : "(이 PC에게서 한 번도 받지 못함)"));
-                    ConnectionStatus = Loc.T("물리 담당 PC의 응답이 끊겨 파티로 돌아왔습니다.");
+                    ConnectionStatus = SteamEdition.TellsHost ? Loc.T("물리 담당 PC의 응답이 끊겨 파티로 돌아왔습니다.") : Loc.T("연결이 끊겨 파티로 돌아왔습니다.");
                     return;
                 }
                 if (!lostNoted)
                 {
                     lostNoted = true;
-                    Debug.Log($"[ChessFight] 대기실: 물리 담당 {session.Name(session.Host)} 님의 움직임이 {LinkMonitor.LostAfter:0}초 동안 오지 않음" +
+                    Debug.Log($"[ChessFight] 대기실: 물리 담당 {session.LogName(session.Host)} 님의 움직임이 {LinkMonitor.LostAfter:0}초 동안 오지 않음" +
                               (heardHost ? "" : "(한 번도 받지 못함: Steam P2P 연결을 확인)") + " · 대기실에 그대로 있음");
                 }
             }
@@ -258,7 +258,13 @@ namespace ChessFight.Network
             Silence = now - lastReceive;
             var previous = Health;
             Health = LinkMonitor.Classify(Silence);
-            if (Health == LinkHealth.Unstable) ConnectionStatus = Loc.T("물리 담당 PC와의 연결이 불안정합니다...");
+            if (!SteamEdition.TellsHost && Health != LinkHealth.Ok)
+                // R1226 (44): the same warnings as below, without which PC it is.
+                ConnectionStatus = Health == LinkHealth.Unstable ? Loc.T("연결이 불안정합니다...")
+                    : session.Started
+                    ? Loc.F("연결이 끊겨 멈췄습니다. 다시 잇는 중... ({0}초 안에 안 되면 파티로 돌아갑니다)", Math.Max(0, Math.Ceiling(LinkMonitor.LostAfter - Silence)))
+                    : Loc.T("연결을 기다리는 중");
+            else if (Health == LinkHealth.Unstable) ConnectionStatus = Loc.T("물리 담당 PC와의 연결이 불안정합니다...");
             else if (Health >= LinkHealth.Frozen)
                 // A started match hands the host role on after a few seconds (HOST.md);
                 // the return to the party is only the last resort. A waiting room waits (R525).
@@ -428,13 +434,13 @@ namespace ChessFight.Network
                 consumedJumps.Clear();
                 consumedJumps[session.Self] = jumps;
                 foreach (ulong id in session.Roster.Keys) if (id != session.Self && !BotIdentity.IsBot(id)) jumpBaseline.Add(id);
-                ConnectionStatus = Loc.T("이 PC가 물리 계산을 맡았습니다.");
+                ConnectionStatus = SteamEdition.TellsHost ? Loc.T("이 PC가 물리 계산을 맡았습니다.") : "";
             }
             else
             {
                 consumedJumps.Clear();
                 lastSnapshot = 0;
-                ConnectionStatus = Loc.T("물리 담당 PC가 바뀌었습니다.");
+                ConnectionStatus = SteamEdition.TellsHost ? Loc.T("물리 담당 PC가 바뀌었습니다.") : "";
             }
         }
 

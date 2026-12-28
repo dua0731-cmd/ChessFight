@@ -526,7 +526,9 @@ namespace ChessFight.Game
 
         // R533: what a card says of its player while matching: the room's manager, the PC that simulates it, both
         // ("" for anyone else).
+        // R1226: the Steam submission names the manager only.
         string Role(int entry) =>
+            !SteamEdition.TellsHost ? (entry == State.Manager ? Loc.T("방장") : "") :
             entry == State.Manager ? (entry == State.Host ? Loc.T("방장, 물리 담당") : Loc.T("방장")) : entry == State.Host ? Loc.T("물리 담당") : "";
 
         // R533: the manager's two buttons on a card, shown only on the manager's own screen and only for a player it

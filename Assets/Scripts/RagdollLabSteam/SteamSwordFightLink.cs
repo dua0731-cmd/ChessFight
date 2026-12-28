@@ -103,7 +103,7 @@ namespace ChessFight.RagdollLab.Net
                     pending.jump = pending.shove = false;
                 }
                 Playback();
-                if (Time.realtimeSinceStartup - receivedAt > 12) session.Abort(Loc.T("소드파이트 호스트 연결이 끊어졌습니다."));
+                if (Time.realtimeSinceStartup - receivedAt > 12) session.Abort(SteamEdition.TellsHost ? Loc.T("소드파이트 호스트 연결이 끊어졌습니다.") : Loc.T("경기와 연결이 끊어졌습니다."));
             }
         }
         void FixedUpdate()

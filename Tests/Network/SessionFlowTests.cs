@@ -11,7 +11,11 @@ public static partial class SessionFlowTests
     static void Check(bool value,string error) {if(!value)throw new Exception(error+"\n"+string.Join("\n",clients.Select(c=>$"{c.Self}: match={c.Match} {c.Status} {c.Error}")));}
     static void As(SteamSession client,Action action){FakeSteam.User=client.Self;action();}
     static void Step(int ticks=8)
-    {for(int t=0;t<ticks;t++){UnityEngine.Time.realtimeSinceStartup+=.3f;foreach(var c in clients.ToArray())As(c,c.Tick);}}
+    {
+        for(int t=0;t<ticks;t++){UnityEngine.Time.realtimeSinceStartup+=.3f;foreach(var c in clients.ToArray())As(c,c.Tick);}
+        // R1226 (44): the submission never tells a player which PC runs the physics, whatever happened before this step.
+        if(!SteamEdition.TellsHost)foreach(var c in clients)Check(!(c.Note+c.Status+c.Error).Contains("물리"),"the submission speaks of the physics host: "+c.Note+" / "+c.Status+" / "+c.Error);
+    }
     static void Setup(int count,Func<int,SteamSession> make=null)
     {FakeSteam.Reset();clients=new List<SteamSession>();for(int i=1;i<=count;i++){FakeSteam.User=(ulong)i;var c=make!=null?make(i):new SteamSession();c.DefaultMatchSize=TeamReservations.TeamSize;c.Initialize();clients.Add(c);}Step();}
     // R962: every client's party queues for six a side unless a test picks another size (SetSize): the tests written
@@ -436,7 +440,7 @@ public static partial class SessionFlowTests
             Test("The start waits for a newcomer's machine score, and goes on without it after a while",()=>{
                 Room(new[]{1000,0});var creator=clients[0];var strong=clients[1];
                 As(creator,creator.StartGame);Step(2);
-                Check(!creator.Started&&creator.Status.Contains("물리 계산을 맡을 PC"),"started before knowing the newcomer: "+creator.Status);
+                Check(!creator.Started&&creator.Status.Contains("경기 시작 준비 중"),"started before knowing the newcomer: "+creator.Status);
                 strong.LocalFitness=1400;Step(10);
                 Check(clients.All(c=>c.Started&&c.Host==strong.Self),"the score that came in late was not used");
                 Room(new[]{1000,0});creator=clients[0];
@@ -3498,7 +3502,7 @@ public static partial class SessionFlowTests
                 Check(handed,"setup: the match was not handed to the frozen player");
                 Check(c.IsHost&&d.Host==c.Self&&c.Epoch==d.Epoch&&Owner(c)==c.Self&&RoomData(c,"host")==c.Self.ToString()&&clients.All(x=>x.Started&&x.Error==""),
                       "the host on record that never answered was not replaced: C hosts "+c.IsHost+", D follows "+d.Host+", record "+RoomData(c,"host"));
-                Check(c.Note.Contains("연결이 끊겨"),"the line does not say the host's connection was lost: "+c.Note);});
+                Check(!SteamEdition.TellsHost||c.Note.Contains("연결이 끊겨"),"the line does not say the host's connection was lost: "+c.Note);});
             Test("R1052: a running match's host crashes while one PC's Steam list lags: that PC waits its turn and never takes the match beside the next in line",()=>{
                 Room(new[]{900,800,700,600,500});var a=clients[0];var b=clients[1];var c=clients[2];var d=clients[3];var e=clients[4];
                 As(a,a.StartGame);foreach(var x in clients)As(x,()=>x.ReportLoading(100));Step(40);

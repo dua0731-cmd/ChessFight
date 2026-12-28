@@ -94,7 +94,8 @@ namespace ChessFight.Game
         // start with fewer. The three never meet, neither in a search nor in a party.
         // Raise the version for every build handed to testers, so stale copies
         // are told to update instead of desyncing.
-        public static string BuildTag => Application.version + (Debug.isDebugBuild ? "-dev" : TeamBuild ? "-test" : "");
+        // R1226: nor do the two branches' editors and development builds: their course maps are not numbered alike.
+        public static string BuildTag => Application.version + (Debug.isDebugBuild ? (SteamEdition.On ? "-steamdev" : "-dev") : TeamBuild ? "-test" : "");
         public static bool TeamBuild => TestSwitch.TeamBuild(Debug.isDebugBuild);
         // R540 (user 11-10: "지금 빌드 파일에서는 AI봇 추가나 1대1일 경우에 게임을 시작하지 못해서 테스트가 불가능해. 나중에 제거하면
         // 되니까 우선 1대1이상인 경우에도 게임이 가능하도록"): TEMPORARY. The team tests with plain (release) builds, where a
@@ -162,7 +163,8 @@ namespace ChessFight.Game
             // R674, settings → 소셜 → 파티 초대 받기: 모두 / Steam 친구만 / 받지 않기.
             Session.TakesInviteFrom = from => GameSettings.InvitesFrom == 0 || (GameSettings.InvitesFrom == 1 && Session.IsFriend(from));
             PlayerProfile.Changed += OnNameChanged;
-            Session.Initialize();
+            // R1226: a copy on its way out, started again by Steam (SteamRelaunch), does not go online for its last frames.
+            if (!SteamRelaunch.Leaving) Session.Initialize();
             if (Session.Online) Motion = new SteamMotion(Session);
             // R747: Steam's language for this game (the one the player set in its Properties), followed until the player
             // picks one in the settings window - only a language the string table marks ready (GameLanguage).
@@ -234,8 +236,8 @@ namespace ChessFight.Game
             Attach(SceneManager.GetActiveScene());
         }
 
-        string LeavesKey => "ChessFight.Leaves." + (Session != null ? Session.Self : 0);
-        string RejoinKey => "ChessFight.Rejoin." + (Session != null ? Session.Self : 0);
+        string LeavesKey => SteamEdition.SavedKey("ChessFight.Leaves.") + (Session != null ? Session.Self : 0);
+        string RejoinKey => SteamEdition.SavedKey("ChessFight.Rejoin.") + (Session != null ? Session.Self : 0);
 
         // The in-game menu's 나가기 in a network match (R533): the player's own choice, a desertion while the match is
         // under way; the menu's warning says first what this one would cost.
@@ -360,7 +362,8 @@ namespace ChessFight.Game
             // A leaderboard that fails must not take the session down with it.
             try
             {
-                if (leaderboards == null && Session.Online) leaderboards = new SteamLeaderboards(Session);
+                if (leaderboards == null && Session.Online && SteamEdition.KeepsCount(SteamUtils.GetAppID().m_AppId, SteamSession.DevAppId))
+                    leaderboards = new SteamLeaderboards(Session);
                 leaderboards?.Tick();
             }
             catch (Exception e) { Debug.LogException(e); }
@@ -700,7 +703,7 @@ namespace ChessFight.Game
         // Shared by the lobby and the match HUD.
         public static string MatchRoster(SteamSession session) =>
             string.Join("\n", session.Roster.Values.OrderBy(p => p.Team).ThenBy(p => p.Slot)
-                .Select(p => $"{(p.Team == 0 ? "청팀" : "주황팀")}  {session.Name(p.Id)}{(p.Id == session.Self ? " (나)" : "")}{(p.Id == session.Manager ? " · 방장" : "")}{(p.Id == session.Host ? " · 물리 담당" : "")}"));
+                .Select(p => $"{(p.Team == 0 ? "청팀" : "주황팀")}  {session.Name(p.Id)}{(p.Id == session.Self ? " (나)" : "")}{(p.Id == session.Manager ? " · 방장" : "")}{(SteamEdition.TellsHost && p.Id == session.Host ? " · 물리 담당" : "")}"));
 
         // R1013: the play-log share, every frame while Steam is up in a test build. Pieces wait behind a loading screen
         // (sessions are set up then, R683) and go small in a match room or the practice yard, where the game's own streams

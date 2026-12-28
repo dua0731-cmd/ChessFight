@@ -56,7 +56,8 @@ namespace ChessFight.RagdollLab.Net
 
         // The test build's secret for pk (PlayRecordFiles.PlayerKey). Test builds stay inside the team; a release build must
         // not carry it (hash on a server instead) - PLAY_RECORDS.md "익명 키". R1125: the Sword Fight record keys with it too.
-        internal static readonly byte[] Secret =
+        // R1226: not even in the Steam submission's code (Logs is a const: the compiler leaves the bytes out).
+        internal static readonly byte[] Secret = !TestSwitch.Logs ? Array.Empty<byte>() : new byte[]
         {
             0xb3, 0x13, 0x67, 0xed, 0x0e, 0x34, 0x91, 0x72, 0x60, 0x43, 0x2f, 0x26, 0x5f, 0xcb, 0xa4, 0x9f,
             0xdb, 0xce, 0x27, 0x5a, 0x1c, 0x88, 0x0d, 0x61,

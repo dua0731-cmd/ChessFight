@@ -422,7 +422,7 @@ namespace ChessFight.RagdollLab
             bool mine = c.by == Me;
             bool visible = SkillGrades.ShowsTo(g, mine);
             var t = TallyOf(c);
-            Debug.Log($"[R128] {c.by.DisplayName} {c.mode} {c.piece}: {SkillGrades.Symbol(g)} {SkillGrades.Name(g)} "
+            Debug.Log($"[R128] {PlayerLog.Pawn(c.by.DisplayName, c.by.Team)} {c.mode} {c.piece}: {SkillGrades.Symbol(g)} {SkillGrades.Name(g)} "
                       + $"(적 {t.Enemies}, 장외 {t.RingOuts}, 도움 {t.Helped}, 아군 떨어짐 {t.AllyFalls}, 나 떨어짐 {(t.SelfFell ? 1 : 0)}) "
                       + (visible ? "보임" : "안 보임(남의 화면)"));
             Graded?.Invoke(c.by, g, visible);

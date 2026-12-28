@@ -129,7 +129,8 @@ namespace ChessFight.RagdollLab
         public bool SkillListOpen { get; set; }
         /// <summary>The test screen's panels hidden, the game alone (R146, for recording the network test: launched with
         /// -labCleanView, or the development command "panels off").</summary>
-        public static bool CleanView = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-labCleanView") >= 0;
+        // (R1226: not in the Steam submission. The switch alone: Unity may not be asked for the build's kind in a static field.)
+        public static bool CleanView = ChessFight.Network.TestSwitch.Allowed(false) && System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-labCleanView") >= 0;
 
         /// <summary>
         /// The skill network test (R112, branch skill-network-test): the skill test scenes are only for trying the skills

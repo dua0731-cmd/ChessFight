@@ -201,6 +201,7 @@ namespace ChessFight.Game
             testBots = root.Q<VisualElement>("test-bots");
             allyDummies = root.Q<Label>("ally-dummies"); enemyDummies = root.Q<Label>("enemy-dummies");
             testHint = root.Q<Label>("test-hint"); partyBotsTitle = root.Q<Label>("party-bots-title");
+            if (partyBotsTitle != null) Show(partyBotsTitle.parent, SteamEdition.PartyBots);   // R1226
             slotsOurs = root.Q<VisualElement>("slots-ours"); slotsTheirs = root.Q<VisualElement>("slots-theirs");
             code = root.Q<TextField>("code");
             FieldCaret.Attach(code, new Color(1f, .863f, .596f));
