@@ -518,6 +518,11 @@ namespace ChessFight.PawnRush
                 if (reach + .05f > last) beyond.Add(r.name);
                 else if (reach > most) (most, deepest) = (reach, r.name);
             }
+            // The stair hall's room begins this far into the corridor, and its picture is put on only as the camera comes near: a match lays
+            // these walls from the course before, where the older hall under it is all there is to measure. A wall right behind that one
+            // stood before the room's south windows. The court ends where the room begins (SectionPassage), its gallery's floor too.
+            bool room = !ahead && round.Sections[way + 1].Id == GrandStairHall.Id;
+            if (room && most < GrandStairHallPicture.Before) (most, deepest) = (GrandStairHallPicture.Before, GrandStairHallPicture.ViewName);
             bool over = beyond.Count > 0;
             float from = over || through ? last : Mathf.Max(Least, most + .05f);
             if (gated && !through && !over) from = Mathf.Max(from, gate - .3f);         // never before its own gate's face
@@ -573,7 +578,7 @@ namespace ChessFight.PawnRush
                 }
                 laid.Append(" (옆 장소가 통로 옆으로 ").Append((length - nearest).ToString("0.0")).Append(" m 들어와, 입구에서 ").Append(here.ToString("0.0")).Append(" m부터 양옆도 막음)");
             }
-            if (!ahead && length - from < GalleryEnd && round.Sections[way].GetComponent<SectionCourtDock>() != null)
+            if (!ahead && !room && length - from < GalleryEnd && round.Sections[way].GetComponent<SectionCourtDock>() != null)
             {
                 Piece(new Vector3(0f, GalleryFloor + .01f, 0f), Quaternion.Euler(90f, 0f, 0f), -GalleryHalf, GalleryHalf, length - from, GalleryEnd + .1f);
                 laid.Append(" (벽 앞에 남은 앞마당 회랑 바닥 ").Append((GalleryEnd - length + from).ToString("0.0")).Append(" m도 덮음)");

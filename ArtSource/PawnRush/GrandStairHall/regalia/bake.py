@@ -41,7 +41,8 @@ MATERIAL = {'Stone': 'M3_Stone', 'Gold': 'M3_Gold', 'Porphyry': 'M3_Porphyry', '
             'Rose': 'M3_Rose', 'Blush': 'M3_Blush', 'Black': 'M3_InlayNavy', 'Brass': 'M3_InlayBrass', 'Velvet': 'M3_Velvet', 'Floor': 'M3_Floor'}
 # Light goes straight from corner to corner of a triangle, so an edge is cut where the light on it bends. No edge is longer than the
 # first number (m); one shorter than the second is not cut any more; the third is how far the light may be off (share of what one sees).
-CUTS = {'M3_Stone': (1.7, .24, .08), 'M3_Porphyry': (1.7, .24, .08), 'M3_Gold': (2.4, .40, .25), 'M3_InlayNavy': (.6, .12, .10), 'M3_InlayBrass': (.6, .12, .15)}
+CUTS = {'M3_Stone': (1.7, .24, .08), 'M3_Porphyry': (1.7, .24, .08), 'M3_Gold': (2.4, .40, .25), 'M3_InlayNavy': (.6, .12, .10), 'M3_InlayBrass': (.6, .12, .15),
+        'M3_Floor': (.6, .12, .08)}
 NO_CUTS = (99., 99., 9.)                                # flowers and lamps are small as they are
 NEAR, FAR = 'landing near', 'landing far'               # one balustrade, fine and plain: never both at once
 CLOSE = .55                                             # the fine one is passed at arm's length: there edges this much shorter are cut too
@@ -621,6 +622,8 @@ class Skin:
         """Lets go of those of the triangles `dark` that nobody can see: wholly shut in, from hard by the corners and edges to every spot between.
         A few spots are not enough, what peeps out from under a roundel would be a hole in the wall; nor is half shut in: a globe in its cup,
         petals and leaves that see each other's backs."""
+        if not len(dark):
+            return
         normal, _ = face(self.V[self.I[dark], :3])
         fine = np.clip(np.ceil(self.length()[dark].max(1) / .035), 1, 16).astype(int)
         owner, share = [], []

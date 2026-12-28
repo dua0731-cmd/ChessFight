@@ -63,20 +63,21 @@ namespace ChessFight.Network
             HallMason.Sweep(gold, way, CorniceBead, false, 70);
             // the floor's own edge over it
             Lip(stone, new V3(LandingWest - LipOut, 0, LandingNorth), new V3(FootWest, 0, LandingNorth), north);
-            Lip(stone, new V3(FootWest, 0, LandingNorth), new V3(FootWest, 0, FootNorth + LipOut), west);
+            Lip(stone, new V3(FootWest, 0, LandingNorth), new V3(FootWest, 0, FootNorth + LipOut), west, .061);
             Lip(stone, new V3(FootWest - LipOut, 0, FootNorth), new V3(StairFrom, 0, FootNorth), north);
             foreach (int e in new[] { -1, 1 }) Lip(stone, new V3(e * -LandingWest, 0, 51), new V3(e * -LandingWest, 0, LandingNorth + LipOut), HallMason.X * e);
             return s.Parts;
         }
 
         // A finger's edge of the floor along a side of it, up from the cornice and over the rims of JY's slabs: they are a millimetre or
-        // two lower than their faces, black, and a dotted line from a few steps off.
+        // two lower than their faces, black, and a dotted line from a few steps off. On the foot's west side the slabs themselves begin two
+        // fingers further in.
         const double LipOut = .02;
 
-        static void Lip(Part stone, V3 from, V3 to, V3 o)
+        static void Lip(Part stone, V3 from, V3 to, V3 o, double root = Rooted)
         {
             double half = (to - from).Length * .5;
-            Raised(stone, Flat((from + to) * .5, o), -half, half, 7.86, L, -Rooted, LipOut);
+            Raised(stone, Flat((from + to) * .5, o), -half, half, 7.86, L, -root, LipOut);
         }
 
         // A flat wall, x metres along it from `at`.
