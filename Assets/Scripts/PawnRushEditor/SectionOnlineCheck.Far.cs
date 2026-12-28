@@ -19,6 +19,8 @@ namespace ChessFight.PawnRush.Editor
     public static partial class SectionOnlineCheck
     {
         static bool OverFar => Has("-onlineFar");
+        // 12-28 (R1228): -onlineRunOn beside it, the client's picture goes on past its newest snapshot when the next is late (FarPlay).
+        static bool RunsOn => Has("-onlineRunOn");
 
         // A kick (32 degrees in 0.16 s) or a flag that runs up (10 m/s) is heard of with the next word: 30 a second here, not 60, and
         // one in twenty is lost. So over a far line its first moment is drawn up to .07 s behind the host's, and a kick is eased in
@@ -77,16 +79,19 @@ namespace ChessFight.PawnRush.Editor
             public double[] Words => words.OrderBy(s => s.Key).Select(s => s.Value).ToArray();
         }
 
-        // The client's end of it: one Step a drawn frame, as SteamPawnRushLink.Playback.
-        sealed class FarPlay
+        // The client's end of it: one Step a drawn frame, as SteamPawnRushLink.Playback - and with -onlineRunOn as its RunOnDraws in
+        // front of that. This looks at the machines and the sounds, whose clock goes on: so RunOnPicture is shown no pawn (they stand
+        // at the newest snapshot meanwhile and are not compared; how they go on is numbers, and Core's tests have them).
+        sealed class FarPlay : IRunOnLink
         {
             const double Since = 100000;                          // (the host's ms at its first frame: 0 is "nothing yet" to the game)
             readonly PlaybackDelay delay = new PlaybackDelay();
             readonly (int frame, double at)[] shots;
             readonly double[] words, stamps;
             readonly double quiet;
+            readonly RunOnPicture runOn = RunsOn ? new RunOnPicture(0, 1) : null;
             double playback, hushedTill;
-            int got, frames, stood, jumps, hushed;
+            int got, frames, stood, jumps, hushed, ranOn;
             bool stands;
             double longest;
 
@@ -126,17 +131,37 @@ namespace ChessFight.PawnRush.Editor
                 while (got < count && shots[got].at <= Local) Take();
                 if (got >= count && Local > shots[count - 1].at + quiet) return false;
                 double newest = Ms(got - 1), target = newest - delay.Milliseconds, was = playback;
-                if (playback <= 0.0) playback = target;
-                playback = PlaybackDelay.Advance(playback, target, newest, 1000.0 / 60.0, out double rate, out bool jumped);
-                Rate = rate;
+                bool ran = runOn != null && runOn.Frame(this, ref playback, delay.Milliseconds, 1000.0 / 60.0, Local * 1000.0, true), jumped = false;
+                if (!ran)
+                {
+                    if (playback <= 0.0) playback = target;
+                    playback = PlaybackDelay.Advance(playback, target, newest, 1000.0 / 60.0, out double rate, out jumped);
+                    Rate = rate;
+                }
+                PastNewest = ran && playback > newest;
+                if (PastNewest) ranOn++;
                 if (jumped) { jumps++; hushedTill = Local + FarLine.Settle; }
                 stands = was > 0.0 && playback - was < 1.0;
                 if (stands) stood++;
                 longest = Math.Max(longest, delay.Milliseconds);
                 while (From < got - 2 && Ms(From + 1) < playback) From++;
-                Play = HostObstacleClock.Interpolate(stamps[From], stamps[From + 1], (playback - Ms(From)) / Math.Max(1.0, Ms(From + 1) - Ms(From)));
+                if (!ran) Play = HostObstacleClock.Interpolate(stamps[From], stamps[From + 1], (playback - Ms(From)) / Math.Max(1.0, Ms(From + 1) - Ms(From)));
                 return true;
             }
+
+            /// <summary>This frame is drawn past the newest snapshot (-onlineRunOn).</summary>
+            public bool PastNewest { get; private set; }
+
+            int IRunOnLink.Snapshots => got - From;
+            double IRunOnLink.TimeMs(int snapshot) => Ms(From + snapshot);
+            double IRunOnLink.ObstacleTime(int snapshot) => stamps[From + snapshot];
+            int IRunOnLink.Pawns(int snapshot) => 0;
+            ulong IRunOnLink.Id(int snapshot, int pawn) => 0;
+            bool IRunOnLink.Snap(int snapshot, int pawn) => false;
+            void IRunOnLink.Read(int snapshot, int pawn, float[] pose) { }
+            float IRunOnLink.Standing(ulong id, float x, float y, float z, float down) => float.NaN;
+            void IRunOnLink.Obstacles(double time, double rate) { Play = time; Rate = rate; }
+            void IRunOnLink.Draw(int from, int to, int pawn, float t, float[] pose) { }
 
             public bool Came(int word) => words[word] <= Local;
 
@@ -153,7 +178,8 @@ namespace ChessFight.PawnRush.Editor
             }
 
             public string Said() => "drawn up to " + F(longest) + " ms behind the newest snapshot; stood still " + F(stood / 60f) + " s, jumped " + jumps + " times; " + F(hushed / 60f)
-                + " s of " + F(frames / 60f) + " with no word of the course, or just after";
+                + " s of " + F(frames / 60f) + " with no word of the course, or just after"
+                + (runOn == null ? "" : "; ran on past the newest snapshot for " + F(ranOn / 60f) + " s" + (runOn.Stopped != "" ? ", then switched itself off: " + runOn.Stopped : ""));
         }
 
         // Where the host's course clock is when a new host takes over from a lost one (NaN: goes on at the time last drawn).

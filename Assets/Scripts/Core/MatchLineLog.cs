@@ -108,6 +108,8 @@ namespace ChessFight.Network
         public int SentBytes, ReceivedBytes;
         /// <summary>A development build's fake line, "" for none: those numbers are no real line's.</summary>
         public string Fake;
+        /// <summary>R1228: what running on has come to in the match so far; all zero where it is off.</summary>
+        public RunOnCount RunOn;
     }
 
     /// <summary>
@@ -124,6 +126,7 @@ namespace ChessFight.Network
         int hostedMost;
         double frameSum, standing, stampLeast = double.PositiveInfinity;
         string fake = "", trial = "";
+        RunOnCount runOn;
         ulong host;
         bool hostKnown;
 
@@ -177,6 +180,7 @@ namespace ChessFight.Network
         public void Second(LineSecond s)
         {
             if (!string.IsNullOrEmpty(s.Fake)) fake = s.Fake;
+            runOn = s.RunOn;
             relayed = Math.Max(relayed, s.Relayed);
             direct = Math.Max(direct, s.Direct);
             if (s.Target > 0)
@@ -226,6 +230,7 @@ namespace ChessFight.Network
                 b.Append(" · 전송률 초당 ").Append(N((double)got / playedSeconds)).Append("번 (60번 ").Append(fast).Append("초, 30번 ").Append(slow).Append("초)");
                 b.Append(" · 받기 ").Append(N(playedIn / 1024.0 / playedSeconds)).Append(" 보내기 ").Append(N(playedOut / 1024.0 / playedSeconds)).Append(" KB/s");
                 b.Append(" · 재생 지연 ").Append(Two(delay)).Append(" · 50 ms 넘는 멈칫 ").Append(stalls).Append("번");
+                if (runOn.Ms > 0) b.Append(" · 이어 그리기 ").Append(N(runOn.Ms / 1000)).Append("초 켜짐: ").Append(runOn);
             }
             if (hostedSeconds > 0)
             {

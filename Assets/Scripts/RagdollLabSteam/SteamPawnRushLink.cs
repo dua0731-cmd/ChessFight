@@ -434,6 +434,7 @@ namespace ChessFight.RagdollLab.Net
                 pilot = new AutoPilot(seed);
             ownLead = Debug.isDebugBuild && Array.IndexOf(Environment.GetCommandLineArgs(), OwnLeadArgument) >= 0;
             StartLine();   // R1225
+            StartRunOn();   // R1228
         }
 
         /// <summary>R297: the numbers of the match's metrics box (NetMetricsOverlay).</summary>
@@ -448,7 +449,7 @@ namespace ChessFight.RagdollLab.Net
             Seen = presses.Seen.Average, PressesTimed = presses.Seen.Count, PressesLost = presses.Lost, Route = routeLine,
             OwnLead = authority ? "" : ownLead ? $"내 폰 먼저 그리기 (P3, F7): 켜짐 · {ownLeadMs:F1} ms 먼저 (장애물도 내 폰 시각)"
                                                 : "내 폰 먼저 그리기 (P3, F7): 꺼짐",
-            Receivers = snapshotReceivers, Routes = routes,
+            Receivers = snapshotReceivers, Routes = routes, RunOn = RunOnLine(),
         };
 
         void UpdateStats()
@@ -477,7 +478,7 @@ namespace ChessFight.RagdollLab.Net
                 {
                     Host = authority, TripMs = roundTripMs, DelayMs = delay.Milliseconds, Snapshots = authority ? snapshotOutRate : snapshotInRate,
                     Target = authority ? (int)Math.Round(1d / snapshotInterval) : NetHealth.TargetFromInterval(delay.IntervalMs),
-                    SentBytes = sentRate, ReceivedBytes = receivedRate, Fake = fakeProfile.ToString(),
+                    SentBytes = sentRate, ReceivedBytes = receivedRate, Fake = fakeProfile.ToString(), RunOn = runOn.Count,
                 });
             // R306 [0]: straight or through Steam's relays (a development build's metrics box).
             routes = Debug.isDebugBuild ? SteamRoute.Summary(session) : RouteSummary.None;
@@ -668,6 +669,7 @@ namespace ChessFight.RagdollLab.Net
             poses.Remove(id);
             snaps.Remove(id);
             fastGuard.Forget(id);   // R1134
+            runOn.Forget(id);   // R1228
             if (finish != null) finish.Unregister(r.Driver);
             if (r.Pawn != null) Destroy(r.Pawn.gameObject);
         }
@@ -852,6 +854,7 @@ namespace ChessFight.RagdollLab.Net
             eventQueue.Clear();
             skillsApplied = false;
             playback = 0d;
+            runOn.NewHost(!host);   // R1228
             roundTripMs = 0f;
             delay.Reset();
             hostSilence.Enter(Time.realtimeSinceStartup);
@@ -904,6 +907,7 @@ namespace ChessFight.RagdollLab.Net
                 foreach (var r in runners.Values)
                     if (r.Pawn != null && r.Pawn.NetworkPuppet) r.Pawn.AdvanceSkillView(Time.unscaledDeltaTime);
             FakeLineKeys();   // R1225
+            RunOnKeys();   // R1228
             ReceiveOnce();
             var local = ReadLocalInput();
             // R697: a spectator plays nothing - its packets only confirm what it has heard.
@@ -1208,7 +1212,7 @@ namespace ChessFight.RagdollLab.Net
         void OnGUI()
         {
             UnstuckGui();   // R786
-            FakeLineGui();   // R1225
+            CornerGui();   // R1225, R1228
             if (session == null || !session.Started || session.Match == 0 || !Spectating || ended || !Started() || LoadingScreenView.Showing) return;
             if (Event.current.type != EventType.Repaint || GameMenu.IsOpen || SettingsWindow.IsOpen) return;
             // R1160 ("3-B"): every player in a row, the watched one opened (PawnRushWatchBar).
@@ -2251,6 +2255,7 @@ namespace ChessFight.RagdollLab.Net
         void Playback()
         {
             if (buffer.Count == 0) return;
+            if (RunOnDraws()) return;   // R1228: past the newest snapshot, and the moment after (SteamPawnRushLink.RunOn.cs)
             var newest = buffer[buffer.Count - 1];
             double target = newest.hostTimeMs - delay.Milliseconds;
             if (playback <= 0d) playback = target;
@@ -2273,12 +2278,7 @@ namespace ChessFight.RagdollLab.Net
                 for (int i = 0; i < ownTo.count; i++)
                     if (ownTo.At(i).id == session.Self) { Draw(ownTo.At(i), ownFrom, ownTo, ownT); break; }
             presses.Drawn(NowMs(), own);
-            // 32: a second's 60 snapshots trimmed at the playback time anyway; the cap only bounds a stalled playback.
-            while (buffer.Count > 2 && (buffer[1].hostTimeMs < playback || buffer.Count > 32))
-            {
-                spare.Push(buffer[0]);
-                buffer.RemoveAt(0);
-            }
+            TrimBuffer();
         }
 
         // The two buffered snapshots around host time `time`, and how far between them it is.

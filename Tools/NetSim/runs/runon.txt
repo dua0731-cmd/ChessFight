@@ -1,0 +1,33 @@
+# Running on, stage 1 (R1228): before and after, on the same snapshots and frames. A line: name key=value ... (Program.cs, Parse).
+# As the study had it (GLOBAL_LATENCY_STUDY 7.2): a round trip of 150, the host on a quiet Wi-Fi, the players' lines mixed.
+5_대_5                      players=10
+6_대_6                      players=12
+4명                         players=4
+5_대_5,_30번                players=10 rate=30
+6_대_6,_30번                players=12 rate=30
+# Everybody on one kind of line, from a wire (g1) to a full channel (g5).
+4명,_모두_g1                players=4 all=1
+4명,_모두_g2                players=4 all=2
+4명,_모두_g3                players=4 all=3
+4명,_모두_g4                players=4 all=4
+4명,_모두_g5                players=4 all=5
+6_대_6,_모두_g4             players=12 all=4
+6_대_6,_호스트만_g4         players=12 host=4 lines=1
+# Europe and North America: the round trips of the study's table (a)-1, and the cap Pawn Rush's matching will have.
+서유럽끼리_(왕복_25)        players=10 trip=25
+북미_동부–서부_(왕복_67)    players=10 trip=67
+서유럽–북미_동부_(왕복_105) players=10 trip=105
+매칭_상한_(왕복_130)        players=10 trip=130
+# Slow and fast PCs, and ones that stutter.
+5_대_5,_참가자_30_fps       players=10 fps=30
+5_대_5,_참가자_144_fps      players=10 fps=144
+5_대_5,_호스트_30_fps       players=10 hostfps=30
+5_대_5,_긴_프레임_3_%       players=10 long=.03/25
+# Lost between two countries as well, 60 ms at a time (the study's 9.2).
+5_대_5,_나라_사이_손실_1_%  players=10 lostbetween=.01
+5_대_5,_나라_사이_손실_3_%  players=10 lostbetween=.03
+# What the two-PC test looks at (VALIDATION R1228): two people and ten bots here at home, the game's own fake line on one of them (F11).
+PC_두_대,_F11_끔            players=2 bots=10 trip=10 host=1 lines=1
+PC_두_대,_F11_130_g2        players=2 bots=10 trip=10 host=1 lines=1 fake=130/2
+PC_두_대,_F11_130_g3        players=2 bots=10 trip=10 host=1 lines=1 fake=130/3
+PC_두_대,_F11_130_g4        players=2 bots=10 trip=10 host=1 lines=1 fake=130/4

@@ -30,6 +30,7 @@ namespace ChessFight.RagdollLab
         public int PressesTimed, PressesLost;
         public string Route;                          // straight or through Steam's relays, and the ping
         public string OwnLead;                        // Pawn Rush: this PC's pawn drawn sooner (P3, F7); empty where not offered
+        public string RunOn;                          // R1228, Pawn Rush: the picture going on when a snapshot is late (F5); empty where not offered
         // R521: for the card.
         public int Receivers;                         // the host: the players its last snapshot went to (bots and itself not counted)
         public RouteSummary Routes;                   // Route as numbers (RouteSummary.None where it is not Steam)
@@ -286,6 +287,7 @@ namespace ChessFight.RagdollLab
                 Line($"받기 {m.ReceivedBytes / 1024f:F1} KB/초 (스냅샷 초당 {m.SnapshotsReceived}개, 간격 {m.IntervalMs:F1} ms, {m.SnapshotBytes}바이트), 보내기 {m.SentBytes / 1024f:F1} KB/초");
                 Line($"누름 → 방장 반응 {Ms(m.Answered)} (마지막 {Ms(m.AnsweredLast)}), 내 몸이 움직여 보이기까지 {Ms(m.Seen)}, {m.PressesTimed}번, 놓침 {m.PressesLost}");
                 if (!string.IsNullOrEmpty(m.OwnLead)) Line(m.OwnLead);
+                if (!string.IsNullOrEmpty(m.RunOn)) Line(m.RunOn);
             }
             Line("연결 " + (string.IsNullOrEmpty(m.Route) ? "-" : m.Route));
             int collections = GC.CollectionCount(0) - collectionsAtStart;

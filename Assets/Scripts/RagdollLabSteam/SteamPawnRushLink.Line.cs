@@ -22,8 +22,8 @@ namespace ChessFight.RagdollLab.Net
         FakeWay<FakePacket> fakeOut, fakeIn;
         FakeLineProfile fakeProfile;
         bool fakeBroken;
-        string fakeText = "";
-        GUIStyle fakeStyle;
+        string fakeText = "", cornerText = "", cornerFake = "", cornerRunOn = "";
+        GUIStyle cornerStyle;
 
         void StartLine()
         {
@@ -119,18 +119,27 @@ namespace ChessFight.RagdollLab.Net
             if (fakeOut != null && fakeOut.Count > 0) SendFake(double.PositiveInfinity);
         }
 
-        // Always on the screen while it is on, so that nobody takes it for the real line.
-        void FakeLineGui()
+        // A development build's words at the bottom left, under the chat: the fake line for as long as it is on, so that nobody
+        // takes it for the real one, and beside it how the picture is drawn (R1228).
+        void CornerGui()
         {
-            if (fakeText == "" || Event.current.type != EventType.Repaint) return;
-            if (fakeStyle == null) fakeStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.LowerLeft, fontStyle = FontStyle.Bold };
+            if (!Debug.isDebugBuild || Event.current.type != EventType.Repaint) return;
+            string runOnWords = RunOnWords();
+            if (fakeText == "" && runOnWords == "") return;
+            if (!ReferenceEquals(cornerFake, fakeText) || !ReferenceEquals(cornerRunOn, runOnWords))
+            {
+                cornerFake = fakeText;
+                cornerRunOn = runOnWords;
+                cornerText = fakeText + (fakeText != "" && runOnWords != "" ? "  |  " : "") + runOnWords;
+            }
+            if (cornerStyle == null) cornerStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.LowerLeft, fontStyle = FontStyle.Bold, wordWrap = false };
             float s = Mathf.Max(1f, Screen.height / 1080f);
-            fakeStyle.fontSize = Mathf.RoundToInt(16f * s);
-            var at = new Rect(8f * s, Screen.height - 28f * s, Screen.width * 0.6f, 24f * s);
-            fakeStyle.normal.textColor = Color.black;
-            GUI.Label(new Rect(at.x + s, at.y + s, at.width, at.height), fakeText, fakeStyle);
-            fakeStyle.normal.textColor = new Color(1f, .64f, .23f);
-            GUI.Label(at, fakeText, fakeStyle);
+            cornerStyle.fontSize = Mathf.RoundToInt(16f * s);
+            var at = new Rect(8f * s, Screen.height - 28f * s, Screen.width - 16f * s, 24f * s);
+            cornerStyle.normal.textColor = Color.black;
+            GUI.Label(new Rect(at.x + s, at.y + s, at.width, at.height), cornerText, cornerStyle);
+            cornerStyle.normal.textColor = new Color(1f, .64f, .23f);
+            GUI.Label(at, cornerText, cornerStyle);
         }
     }
 }

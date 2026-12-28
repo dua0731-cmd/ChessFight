@@ -627,7 +627,7 @@ namespace ChessFight.PawnRush.Editor
                 n = Find(kept, play);
                 if (n <= 0) continue;
                 double gap = stamps[at + 1] - stamps[at];
-                if (far != null && gap > .11) continue;                  // (straight over what was lost: nobody could draw that)
+                if (far != null && (gap > .11 || far.PastNewest)) continue;   // (straight over what was lost: nobody could draw that)
                 bool lost = gap > (far != null ? 1.5 / 30.0 : 1.5 / 60.0);   // the snapshot between these two never came
                 for (int k = 0; k < runners.Count; k++)
                 {

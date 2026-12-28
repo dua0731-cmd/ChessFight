@@ -12400,6 +12400,208 @@ public static class NetworkCoreTests
                 sure.Push(1, 0, false); sure.Push(2, 0, true); sure.Profile = default;
                 Check(sure.Take(double.PositiveInfinity, out _, out _) && sure.Take(double.PositiveInfinity, out _, out _) && !sure.Take(double.PositiveInfinity, out _, out _), "off: all of it at once");
             });
+
+            // R1228 (the user 2026-12-28: "끄면 지금이랑 똑같아야 돼"). DrawnLink, at the end of this file, is SteamPawnRushLink's picture on numbers.
+            Test("R1228 running on, off or on a line where nothing is late: the clock, the obstacles and every pawn as before, to the bit", () => {
+                for (int seed = 1; seed <= 8; seed++)
+                {
+                    bool bad = seed > 3;
+                    var before = new DrawnLink(null); var off = new DrawnLink(new RunOnPicture(DrawnLink.Parts, 0)); var on = new DrawnLink(new RunOnPicture(DrawnLink.Parts, 1));
+                    var waiting = new DrawnLink(new RunOnPicture(DrawnLink.Parts, 1)) { Racing = false };
+                    var links = bad ? new[] { before, off, waiting } : new[] { before, off, waiting, on };
+                    foreach (double now in DrawnLink.Match(links, seed, 40000, bad ? 4 : 0, bad ? 40 : 4, bad))
+                        for (int k = 1; k < links.Length; k++)
+                            Check(!links[k].Ran && links[k].Playback.Equals(before.Playback) && links[k].Obstacles.Equals(before.Obstacles) && links[k].Rate.Equals(before.Rate) && links[k].Same(before),
+                                  $"seed {seed}, link {k}, at {now:0} ms: {links[k].Playback:R} for {before.Playback:R}");
+                    Check(off.RunOn.Idle && off.RunOn.Count.Ms + waiting.RunOn.Count.Ms == 0 && (bad || on.RunOn.Count.Ms > 39000 && on.RunOn.Count.Over10Ms == 0), "its counts");
+                }
+            });
+            Test("R1228 running on, on a bad line: the clock never goes back nor 80 ms past, an even run stays even, nobody is drawn on the way of a teleport", () => {
+                double ranOn = 0; int stood = 0, stoodBefore = 0;
+                for (int seed = 1; seed <= 24; seed++)
+                {
+                    var before = new DrawnLink(null); var link = new DrawnLink(new RunOnPicture(DrawnLink.Parts, 1));
+                    var dice = new Random(seed); double shown = 0, shownBefore = 0, offset = 0, changed = 0, newest = 0, came = 0, then = 0; var turned = DrawnLink.Pose(0, 0, 0);
+                    foreach (double now in DrawnLink.Match(new[] { before, link }, seed, 60000, 3, 30, true))
+                    {
+                        if (link.Offset != offset) { offset = link.Offset; shown = shownBefore = 0; changed = now; }
+                        if (link.Buffer.Count == 0) continue;
+                        if (link.Newest != newest) { newest = link.Newest; came = now; }
+                        if (now - came > 250) changed = now;   // (the host seems gone: the test after this one)
+                        double at = (link.Playback - offset) / 1000, over = link.Playback - link.Newest;
+                        string where = $"seed {seed} at {now:0} ms, {over:0.0} past the newest";
+                        Check(link.Playback >= shown, "back: " + where);
+                        Check(over <= RunOnPicture.ReachMs + 1e-9 && link.Buffer.Count <= 14, "too far: " + where + ", kept " + link.Buffer.Count);
+                        Check(link.Playback < link.Buffer[0].Ms || Math.Abs(link.Obstacles - 100 - at) < 1e-6, $"the obstacles' time: {link.Obstacles - 100 - at:R} off, ran {link.Ran}, {link.Playback:R}, " + string.Join(" ", link.Buffer.Select(b => b.Ms + "/" + b.Obstacles.ToString("R"))) + where);
+                        if (shown > 0 && link.Playback - shown < 1) stood++;
+                        if (shownBefore > 0 && before.Playback - shownBefore < 1) stoodBefore++;
+                        shown = link.Playback; shownBefore = before.Playback;
+                        var one = link.Drawn[1]; var two = link.Drawn[2]; var three = link.Drawn[3];
+                        if (now - changed > 400)
+                        {
+                            Check(Math.Abs(one[0] - 6 * at) < .003, $"the even run: {one[0] - 6 * at:0.000} m off, " + where);
+                            double behind = Math.IEEERemainder(180 * at - DrawnLink.Turned(one), 360), round = Math.IEEERemainder(DrawnLink.Turned(one) - DrawnLink.Turned(turned), 360);
+                            Check(behind > -.2 && behind < 15 && round > -.05 && round < .5 * (now - then) + 1 && Math.Abs(DrawnLink.Between(one, turned) - Math.Abs(round)) < .1, $"its turn: {behind:0.0} degrees behind, {round:0.0} and {DrawnLink.Between(one, turned):0.0} in {now - then:0} ms, " + where);
+                            double air = Math.Min(.5, at % 1.2), high = .26 + 2.45 * air - 4.905 * air * air;
+                            Check(Math.Abs(two[1] - high) < .3 && Math.Abs(two[0] - 5 * Math.Sin(at)) < .1, $"the jump: {two[1] - high:0.00} m off, " + where);
+                        }
+                        Array.Copy(one, turned, one.Length); then = now;
+                        Check(Math.Abs(Math.IEEERemainder(three[0], 30)) < .001, $"the teleport: drawn at {three[0]}, " + where);
+                        if (link.Drawn.TryGetValue(4, out var four)) Check(Math.Abs(Math.IEEERemainder(four[0], 5)) < .001, $"come and gone: drawn at {four[0]}, " + where);
+                        foreach (var d in link.Drawn.Values) for (int k = 3; k < d.Length; k += 4) Check(Math.Abs(d[k] * d[k] + d[k + 1] * d[k + 1] + d[k + 2] * d[k + 2] + d[k + 3] * d[k + 3] - 1) < 1e-4, "no turn: " + where);
+                        // From here on what may happen beside: the key, the end of this PC's race.
+                        if (seed > 12 && dice.Next(150) == 0) { link.RunOn.Switch(dice.Next(2)); changed = now; }
+                        if (seed > 18 && dice.Next(1000) == 0) { link.Racing = !link.Racing; changed = now; }
+                    }
+                    Check(link.RunOn.Stopped == "", "it stopped itself: " + link.RunOn.Stopped);
+                    if (seed <= 12) ranOn += link.RunOn.Count.Over10Ms;
+                }
+                Check(ranOn > 5000 && stood < stoodBefore * .7, $"it ran on for {ranOn:0} ms, and stood {stood} frames for {stoodBefore} before");
+            });
+            Test("R1228 running on, the host gone: 80 ms on everything stands, after a quarter of a second the pawns go back in 200 ms, and the next snapshots are drawn as before", () => {
+                var before = new DrawnLink(null); var link = new DrawnLink(new RunOnPicture(DrawnLink.Parts, 1)); double last = 0;
+                Func<uint, double, DrawnLink.Shot> stream = (tick, ms) => ms > 2000 && ms < 2900 ? null : DrawnLink.At(tick, ms, 0);
+                using (var other = before.Play(4000, stream).GetEnumerator())
+                    foreach (double now in link.Play(4000, stream))
+                    {
+                        other.MoveNext();
+                        if (now < 2060) continue;
+                        double on = link.Drawn[1][0] - 6 * link.Newest / 1000, clock = link.Playback - link.Newest;
+                        if (now >= 2190 && now < 2940) Check(clock == 80 && Math.Abs(link.Obstacles - 102.08) < 1e-6 && link.Rate == .9, $"the clock at {now}: {clock}");
+                        if (now >= 2190 && now <= 2290) Check(Math.Abs(on - .48) < .002, $"80 ms on at {now}: {on:0.000}");
+                        if (now > 2310 && now < 2490) Check(on < last && on > 0, $"on its way back at {now}: {on:0.000}");
+                        if (now >= 2500 && now < 2940) Check(Math.Abs(on) < .001, $"back at {now}: {on:0.000}");
+                        if (now >= 2960) Check(!link.Ran && link.Playback.Equals(before.Playback) && link.Same(before), $"again at {now}");
+                        last = on;
+                    }
+            });
+            Test("R1228 running on, wrong for once: two who hold each other stop dead unseen; the mend begins where they were drawn, is gone in a fifth of a second and is counted once", () => {
+                var link = new DrawnLink(new RunOnPicture(DrawnLink.Parts, 1)); var ways = new List<double>(); int ran = 0;
+                foreach (double now in link.Play(3000, (tick, ms) => { double x = 6 * Math.Min(ms, 2000) / 1000;
+                    return ms > 1990 && ms < 2070 ? null : DrawnLink.Of(tick, ms, DrawnLink.Pose(x, .26, 0), DrawnLink.Pose(x + .6, .26, .1)); }))
+                {
+                    if (now < 2000) continue;
+                    Check(Math.Abs(link.Drawn[2][0] - link.Drawn[1][0] - .6) < 1e-4, "they came apart at " + now);
+                    if (link.Playback > 2000) ways.Add(link.Drawn[1][0] - 12);
+                    if (link.Ran) ran++;
+                }
+                int most = ways.IndexOf(ways.Max()); double far = ways[most];
+                Check(far > .12 && far < .25, $"{far:0.000} m past where they stopped");
+                for (int i = most + 1; i < ways.Count; i++) Check(ways[i] <= ways[i - 1] + 1e-4 && ways[i] >= -1e-4 && ways[i] < (i - most > 25 ? .001 : far * Math.Exp(-(i - most) / 4.0) + .03), $"{i - most} frames after: {ways[i]:0.000} of {far:0.000}");
+                var count = link.RunOn.Count;
+                Check(ran < 30 && !link.Ran && count.Mends5 == 2 && count.Mends10 == 2 && count.Mends25 == 0 && count.Stops == 0 && Math.Abs(count.PawnMs - 2 * count.Ms) < 100, $"drew {ran} frames; {count}");
+                // Twice as fast, and the next gap comes before the mend is over: what is left of it is no news.
+                link = new DrawnLink(new RunOnPicture(DrawnLink.Parts, 1));
+                foreach (double now in link.Play(3000, (tick, ms) => ms > 1990 && ms < 2070 || ms > 2090 && ms < 2140 ? null : DrawnLink.Of(tick, ms, DrawnLink.Pose(12 * Math.Min(ms, 2000) / 1000, .26, 0)))) { }
+                Check(link.RunOn.Count.Mends5 == 1 && link.RunOn.Count.Mends25 == 1 && link.Drawn[1][0] == 24, "one stop: " + link.RunOn.Count);
+            });
+            Test("R1228 running on goes by the last 50 ms, and one put somewhere else, just come or back again stands where the snapshots have it", () => {
+                Func<Func<double, float[][]>, Func<double, bool>, Func<double, bool>, double, DrawnLink> play = (poses, put, gap, until) => {
+                    var it = new DrawnLink(new RunOnPicture(DrawnLink.Parts, 1));
+                    foreach (double now in it.Play(until, (tick, ms) => { if (gap(ms)) return null; var shot = DrawnLink.Of(tick, ms, poses(ms)); shot.Flags[0] = put(ms); return shot; })) { }
+                    return it; };
+                Func<double, bool> never = ms => false, after = ms => ms > 2000;
+                // It stood, and moved 10 cm in the last 17 ms: 2 m/s, not 6.
+                var link = play(ms => new[] { DrawnLink.Pose(ms > 1990 ? .1 : 0, .26, 0) }, never, after, 2250);
+                Check(Math.Abs(link.Drawn[1][0] - .26) < .01, $"its speed: {link.Drawn[1][0]:0.000}");
+                // Put 80 cm away (told) 30 ms before, or 3 m (not told); and running, but in the last two snapshots only.
+                link = play(ms => new[] { DrawnLink.Pose(ms > 1970 ? .8 : 0, .26, 0) }, ms => ms > 1970, after, 2250); Check(link.Drawn[1][0] == .8f, "put: " + link.Drawn[1][0]);
+                link = play(ms => new[] { DrawnLink.Pose(ms > 1970 ? 3 : 0, .26, 0) }, never, after, 2250); Check(link.Drawn[1][0] == 3, "put, not told: " + link.Drawn[1][0]);
+                link = play(ms => ms > 1970 ? new[] { DrawnLink.Pose(0, .26, 0), DrawnLink.Pose(ms / 100, .26, 0) } : new[] { DrawnLink.Pose(0, .26, 0) }, never, after, 2250); Check(link.Drawn[2][0] == 20, "just come: " + link.Drawn[2][0]);
+                // Put 80 cm away in a gap nobody saw: there at once, and no mistake of the picture's.
+                Func<double, bool> gap = ms => ms > 1990 && ms < 2070; var seen = new List<float>();
+                foreach (bool told in new[] { true, false })
+                {
+                    link = new DrawnLink(new RunOnPicture(DrawnLink.Parts, 1)); seen.Clear();
+                    foreach (double now in link.Play(2400, (tick, ms) => { if (gap(ms)) return null; var shot = DrawnLink.Of(tick, ms, DrawnLink.Pose(ms > 2000 ? .8 : 0, .26, 0)); shot.Flags[0] = told && ms > 2000; return shot; })) seen.Add(link.Drawn[1][0]);
+                    Check(seen.Contains(0f) && link.Drawn[1][0] == .8f && seen.All(x => x == 0 || x == .8f) == told, "put in the gap, told " + told);
+                    Check(link.RunOn.Count.Mends5 == (told ? 0 : 1), "counted: " + link.RunOn.Count);
+                }
+                // Put away while a mend is under way: nothing of the mend goes along.
+                link = new DrawnLink(new RunOnPicture(DrawnLink.Parts, 1)); seen.Clear();
+                foreach (double now in link.Play(2400, (tick, ms) => { if (gap(ms)) return null; var shot = DrawnLink.Of(tick, ms, DrawnLink.Pose(ms > 2110 ? 40 : 6 * Math.Min(ms, 2000) / 1000, .26, 0)); shot.Flags[0] = ms > 2110; return shot; })) seen.Add(link.Drawn[1][0]);
+                Check(link.RunOn.Count.Mends5 == 1 && seen.All(x => x < 12.3 || x == 40), "put away in a mend: " + string.Join(" ", seen.Where(x => x > 12.3 && x != 40)));
+                // The second one ran on at 1500, left, and is back a little farther on in the first snapshot after the next gap.
+                link = new DrawnLink(new RunOnPicture(DrawnLink.Parts, 1)); seen.Clear();
+                foreach (double now in link.Play(2400, (tick, ms) => { if (gap(ms) || ms > 1490 && ms < 1570) return null; var one = DrawnLink.Pose(0, .26, 0); return ms > 1600 && ms < 2000 ? DrawnLink.Of(tick, ms, one) : DrawnLink.Of(tick, ms, one, DrawnLink.Pose(ms < 1800 ? 1 : 1.5, .26, 0)); })) seen.Add(link.Drawn[2][0]);
+                Check(link.Drawn[2][0] == 1.5f && seen.All(x => x == 1 || x == 1.5f), "back again: " + string.Join(" ", seen.Where(x => x != 1 && x != 1.5f)));
+            });
+            Test("R1228 running on, falling: never through the floor, and one lying lower than it stands is not lifted", () => {
+                foreach (float floor in new[] { 0, float.NaN })
+                {
+                    var link = new DrawnLink(new RunOnPicture(DrawnLink.Parts, 1)) { Floor = floor }; double low = 9, lying = 9;
+                    foreach (double now in link.Play(2200, (tick, ms) => ms > 2000 ? null : DrawnLink.Of(tick, ms, DrawnLink.Pose(0, .4 + 5 * (2000 - ms) / 1000, 0), DrawnLink.Pose(3, .15 + .5 * (2000 - ms) / 1000, 0))))
+                        if (now > 2100) { low = Math.Min(low, link.Drawn[1][1]); lying = Math.Min(lying, link.Drawn[2][1]); }
+                    Check(floor == 0 ? Math.Abs(low - .256) < 1e-4 && Math.Abs(lying - .15) < .01 : low < .1 && lying < .12, $"over {floor}: {low:0.000} and {lying:0.000}");
+                }
+            });
+            Test("R1228 running on under a change of host: the pawns go on from where they were drawn, not from the last snapshot's places", () => {
+                foreach (bool draws in new[] { true, false })
+                {
+                    var link = new DrawnLink(new RunOnPicture(DrawnLink.Parts, 1)); double last = 0, back = 0, before = 0;
+                    foreach (double now in link.Play(2170, (tick, ms) => ms > 2000 ? null : DrawnLink.At(tick, ms, 0))) before = link.Drawn[1][0];
+                    Check(link.Playback - link.Newest > 60, "it had not run on");
+                    link.NewHost(5000); if (!draws) link.RunOn.NewHost(false);
+                    double from = 6 * 2.0; last = before;
+                    foreach (double now in link.Play(2000, (tick, ms) => DrawnLink.Of(tick, ms + 5000, DrawnLink.Pose(from + 6 * (ms - 1000) / 1000, .26, 0), DrawnLink.Pose(20, .26, 0))))
+                    {
+                        Check(link.Drawn[2][0] == 20, "one the new host has metres away goes there at once: " + link.Drawn[2][0]);
+                        back = Math.Max(back, last - link.Drawn[1][0]);
+                        last = link.Drawn[1][0];
+                    }
+                    Check(draws ? back < .1 : back > .3, $"{back:0.000} m back at once");
+                    Check(link.RunOn.Count.Mends5 == 0 && !link.Ran, "a change of host is no mend");
+                }
+            });
+            Test("R1228 running on switches itself off: three mends of over a metre in ten seconds, a value that is no number, or an exception; the clock waits, and then all is as before", () => {
+                // 40 m/s, and standing still in the gaps nobody saw.
+                Func<double[], Func<uint, double, DrawnLink.Shot>> jerks = gaps => (tick, ms) => {
+                    double x = ms; foreach (double g in gaps) x -= Math.Max(0, Math.Min(100, ms - g)); return gaps.Any(g => ms > g && ms < g + 100) ? null : DrawnLink.Of(tick, ms, DrawnLink.Pose(.04 * x, .26, 0)); };
+                var link = new DrawnLink(new RunOnPicture(DrawnLink.Parts, 1));
+                foreach (double now in link.Play(30000, jerks(new double[] { 1500, 5000, 16000, 20000 }))) { }
+                Check(link.RunOn.Stopped == "" && link.RunOn.Count.Mends25 == 4, "four, never three in ten seconds: " + link.RunOn.Count + " " + link.RunOn.Stopped);
+                link = new DrawnLink(new RunOnPicture(DrawnLink.Parts, 1)); double shown = 0; int alone = 0;
+                foreach (double now in link.Play(12000, jerks(new double[] { 1500, 4000, 9000 })))
+                {
+                    Check(link.Playback >= shown, "back at " + now); shown = link.Playback;
+                    if (link.RunOn.Idle) { Check(!link.Ran, "off and drawing"); alone++; }
+                }
+                Check(link.RunOn.Stopped != "" && link.RunOn.Count.Stops == 1 && alone > 250, link.RunOn.Stopped + " " + alone);
+                link.RunOn.Switch(1); Check(link.RunOn.Stopped == "" && !link.RunOn.Idle, "by hand it is on again");
+                link = new DrawnLink(new RunOnPicture(DrawnLink.Parts, 1));
+                foreach (double now in link.Play(1900, (tick, ms) => ms > 1500 && ms < 1580 ? null : DrawnLink.Of(tick, ms, DrawnLink.Pose(ms > 1400 && ms < 1490 ? double.NaN : 1, .26, 0)))) { }
+                Check(link.RunOn.Stopped != "" && link.RunOn.Idle && link.Drawn[1][0] == 1, "no number: " + link.RunOn.Stopped + " " + link.Drawn[1][0]);
+                link = new DrawnLink(new RunOnPicture(DrawnLink.Parts, 1)); shown = 0;
+                foreach (double now in link.Play(3000, (tick, ms) => ms > 2000 && ms < 2100 ? null : DrawnLink.At(tick, ms, 0)))
+                {
+                    if (now == 2100) { Check(link.Playback > link.Newest, "ahead"); link.RunOn.Stop("it threw"); }
+                    if (now > 2100) Check(link.Playback >= shown && (link.Playback == shown || link.Playback <= link.Newest), "stopped by its link, at " + now);
+                    shown = link.Playback;
+                }
+                Check(link.RunOn.Idle && link.RunOn.Stopped == "it threw", "stopped");
+                link = new DrawnLink(new RunOnPicture(DrawnLink.Parts, 1));
+                foreach (double now in link.Play(2110, (tick, ms) => ms > 2000 ? null : DrawnLink.At(tick, ms, 0))) { }
+                link.RunOn.Stop("once"); link.RunOn.Stop("and again"); Check(link.RunOn.Idle && link.RunOn.Stopped == "once", "a second time: at once");
+            });
+            Test("R1228 running on: its switch, no memory taken while it draws, its words in the match's line", () => {
+                Check(RunOnSwitch.Stage(null, false) == 0 && RunOnSwitch.Stage(new[] { "game.exe" }, true) == 1, "off in a released build, on in a development build");
+                Check(RunOnSwitch.Stage(new[] { "-runOn=0" }, true) == 0 && RunOnSwitch.Stage(new[] { "-runOn=1" }, false) == 1 && RunOnSwitch.Stage(new[] { "-runOn=3" }, false) == 1
+                      && RunOnSwitch.Stage(new[] { "-runOn=", "-runOn=-1", "-runOn=x", "-runOnce=0", null }, true) == 1, "asked for");
+                // Two links whose newest snapshots are 17 ms apart, one after the other: every frame is past the newest or mends.
+                var runOn = new RunOnPicture(DrawnLink.Parts, 1); var links = new[] { new DrawnLink(null), new DrawnLink(null) };
+                for (uint k = 0; k < 6; k++) { links[0].Buffer.Add(DrawnLink.At(k, 1000 + 17 * k, 0)); links[1].Buffer.Add(DrawnLink.At(k + 1, 1017 + 17 * k, 0)); }
+                double clock = 1090; Action<int> frames = n => { for (int i = 0; i < n; i++) { if (i % 2 == 0) clock = 1090; Check(runOn.Frame(links[i % 2], ref clock, 37, 4, i * 4.0, true), "it did not draw"); } };
+                frames(1000); int swept = GC.CollectionCount(0); long memory = GC.GetTotalMemory(false);
+                frames(200000); Check(GC.CollectionCount(0) == swept && GC.GetTotalMemory(false) - memory < 100000 && runOn.Stopped == "", $"{GC.GetTotalMemory(false) - memory} bytes, {GC.CollectionCount(0) - swept} sweeps {runOn.Stopped}");
+                var log = new MatchLineLog(); log.Host(76561198000000001); log.Snapshot(1, 1, 1);
+                log.Second(new LineSecond { Snapshots = 60, Target = 60 });
+                Check(!log.Line("폰 러쉬", "결과까지", 4, 8, false, "", -1).Contains("이어 그리기"), "off: not a word");
+                var count = new RunOnCount { Ms = 61000, PawnMs = 240000, Over10Ms = 1240, Over20Ms = 300, Stops = 1 }; count.Mend(.3); count.Mend(.07); count.Mend(.01);
+                log.Second(new LineSecond { Snapshots = 60, Target = 60, RunOn = count });
+                string line = log.Line("폰 러쉬", "결과까지", 4, 8, false, "", -1);
+                Check(line.Contains("이어 그리기 61초 켜짐: 10 ms 넘게 1.2초, 20 ms 0.3초, 33 ms 0.0초 · 고침 5 cm 넘게 2번, 10 cm 1번, 25 cm 1번 (말 하나에 분당 0.25번) · 스스로 끔 1번"), line);
+                Check(Math.Abs(new RunOnCount { PawnMs = 36e6 }.PerPawnMinute(60000) - 100) < 1e-9, "a great many of them");
+            });
             Console.WriteLine($"{passed} core tests passed."); return 0;
         }
         catch(Exception e) {Console.Error.WriteLine(e);return 1;}
@@ -12472,5 +12674,166 @@ sealed class VoiceTalk
             if (heard > 0) begun = true;
             foreach (float v in block) { if (Math.Abs(v - before) > .3 * 2 * Math.PI * 233 / Rate * 2.5) Clicks++; before = v; }
         }
+    }
+}
+
+// R1228: SteamPawnRushLink's picture on numbers instead of bodies - the snapshots that came, its clock, what it drew. With no RunOnPicture it is
+// the link as it was before (Playback, Bracket, Draw); with one, as it is now (RunOnDraws, TrimBuffer).
+sealed class DrawnLink : IRunOnLink
+{
+    public const int Parts = 2;
+    public sealed class Shot { public uint Tick; public double Ms, Obstacles; public ulong[] Ids; public bool[] Flags; public float[][] Poses; }
+    public readonly List<Shot> Buffer = new List<Shot>();
+    public readonly PlaybackDelay Delay = new PlaybackDelay();
+    public readonly RunOnPicture RunOn;
+    public readonly Dictionary<ulong, float[]> Drawn = new Dictionary<ulong, float[]>();
+    public double Playback, Obstacles, Rate, Offset;   // Offset: this host's clock over the match's
+    public bool Racing = true, Ran;                    // Ran: RunOn drew the last frame
+    public float Floor = float.NaN;
+    uint last;
+
+    public DrawnLink(RunOnPicture runOn) { RunOn = runOn; }
+    public double Newest => Buffer[Buffer.Count - 1].Ms;
+
+    public void Came(Shot s, double nowMs)
+    {
+        if (last != 0 && s.Tick <= last) return;
+        Delay.Arrived(nowMs, (uint)s.Ms, last != 0 ? (int)(s.Tick - last - 1) : 0, nowMs);
+        last = s.Tick;
+        Buffer.Add(s);
+    }
+
+    public void NewHost(double offset) { Buffer.Clear(); last = 0; Playback = 0; Offset = offset; Delay.Reset(); RunOn?.NewHost(true); }
+
+    public void Frame(double frameMs, double nowMs)
+    {
+        Ran = false;
+        if (Buffer.Count == 0) return;
+        bool ready = false;
+        if (RunOn != null && !RunOn.Idle)
+        {
+            ready = Racing && RunOn.Stage > 0 && RunOn.Stopped == "";
+            Ran = RunOn.Frame(this, ref Playback, Delay.Milliseconds, frameMs, nowMs, Racing);
+        }
+        if (!Ran)
+        {
+            double target = Newest - Delay.Milliseconds;
+            if (Playback <= 0) Playback = target;
+            Playback = PlaybackDelay.Advance(Playback, target, Newest, frameMs, out Rate, out _);
+            Shot from = Buffer[0], to = from;
+            foreach (var s in Buffer) { to = s; if (s.Ms >= Playback) break; from = s; }
+            float t = (float)Math.Max(0, Math.Min(1, (Playback - from.Ms) / Math.Max(1, to.Ms - from.Ms)));
+            Obstacles = HostObstacleClock.Interpolate(from.Obstacles, to.Obstacles, t);
+            for (int i = 0; i < to.Ids.Length; i++)
+            {
+                int j = Array.IndexOf(from.Ids, to.Ids[i]); float[] b = to.Poses[i], a = j < 0 ? b : from.Poses[j];
+                bool cut = j >= 0 && JumpCut.Cuts(from.Flags[j], to.Flags[i], Apart(a, b), to.Ms - from.Ms);
+                Drawn[to.Ids[i]] = cut ? (float[])b.Clone() : Blend(a, b, t);
+            }
+        }
+        while (Buffer.Count > 2 && ((Buffer[1].Ms < Playback && !(ready && RunOnPicture.Keeps(Newest, Buffer[1].Ms))) || Buffer.Count > 32)) Buffer.RemoveAt(0);
+    }
+
+    public static double Apart(float[] a, float[] b) => Math.Sqrt((a[0] - b[0]) * (double)(a[0] - b[0]) + (a[1] - b[1]) * (double)(a[1] - b[1]) + (a[2] - b[2]) * (double)(a[2] - b[2]));
+    public bool Same(DrawnLink other) => Drawn.Count == other.Drawn.Count && Drawn.All(d => d.Value.SequenceEqual(other.Drawn[d.Key]));
+    /// <summary>How far round the upright axis the first part is turned, and the angle between two poses' second parts (degrees).</summary>
+    public static double Turned(float[] pose) => 2 * Math.Atan2(pose[4], pose[6]) * 180 / Math.PI;
+    public static double Between(float[] a, float[] b) => 2 * Math.Acos(Math.Min(1, Math.Abs(a[7] * (double)b[7] + a[8] * (double)b[8] + a[9] * (double)b[9] + a[10] * (double)b[10]))) * 180 / Math.PI;
+
+    // Vector3.Lerp and Quaternion.Slerp (the short way round).
+    static float[] Blend(float[] a, float[] b, float t)
+    {
+        var p = new float[b.Length];
+        for (int k = 0; k < 3; k++) p[k] = a[k] + (b[k] - a[k]) * t;
+        for (int k = 3; k < p.Length; k += 4)
+        {
+            double dot = 0; for (int i = 0; i < 4; i++) dot += a[k + i] * (double)b[k + i];
+            double angle = Math.Acos(Math.Min(1, Math.Abs(dot))), fa = 1 - t, fb = t;
+            if (angle > 1e-4) { fa = Math.Sin((1 - t) * angle) / Math.Sin(angle); fb = Math.Sin(t * angle) / Math.Sin(angle); }
+            for (int i = 0; i < 4; i++) p[k + i] = (float)(a[k + i] * fa + b[k + i] * (dot < 0 ? -fb : fb));
+        }
+        return p;
+    }
+
+    // The hips at (x, y, z); one part turned about the upright axis, the other tilted 70 degrees and then turned as far.
+    public static float[] Pose(double x, double y, double z, double degrees = 0)
+    {
+        double half = degrees * Math.PI / 360, s = Math.Sin(half), c = Math.Cos(half), ts = Math.Sin(35 * Math.PI / 180), tc = Math.Cos(35 * Math.PI / 180);
+        return new[] { x, y, z, 0, s, 0, c, c * ts, s * tc, -s * ts, c * tc }.Select(v => (float)v).ToArray();
+    }
+
+    // The match's pawns at `ms`: 1 runs straight and turns evenly, 2 runs round and jumps, 3 is put 30 m on every two seconds, 4 is there three
+    // seconds of six, each time somewhere else.
+    public static Shot At(uint tick, double ms, double offset)
+    {
+        double s = ms / 1000, air = Math.Min(.5, s % 1.2);
+        var ids = new List<ulong> { 1, 2, 3 }; var poses = new List<float[]> { Pose(6 * s, .26, 0, 180 * s), Pose(5 * Math.Sin(s), .26 + 2.45 * air - 4.905 * air * air, 5 * Math.Cos(s)), Pose(30 * Math.Floor(s / 2), .26, 7) };
+        if (s % 6 < 3) { ids.Add(4); poses.Add(Pose(5 * Math.Floor(s / 6), .26, -7)); }
+        if (tick % 3 == 0) foreach (var p in poses) for (int k = 3; k < p.Length; k++) p[k] = -p[k];   // (the same turn)
+        return new Shot { Tick = tick, Ms = ms + offset, Obstacles = 100 + s, Ids = ids.ToArray(), Flags = ids.Select(id => id == 3 && s % 2 < .5).ToArray(), Poses = poses.ToArray() };
+    }
+
+    // One match for all the links: 60 snapshots a second (30 for a while), `loss` percent of them gone - one, three or five together - and up to
+    // `late` ms late, a few past each other; when it `breaks`, silences of up to 230 ms and two changes of the host as well. After each frame, its time.
+    public static IEnumerable<double> Match(DrawnLink[] links, int seed, double ms, double loss, double late, bool breaks)
+    {
+        var dice = new Random(seed); var way = new List<KeyValuePair<double, Shot>>();
+        double now = 0, send = 0, heldTo = 0, lateness = 0, offset = 1000; uint tick = 0; int gone = 0, host = 0;
+        foreach (var link in links) link.NewHost(offset);
+        while (now < ms)
+        {
+            double frame = dice.Next(100) == 0 ? 17 + 30 * dice.NextDouble() : 16.67 * (.95 + .1 * dice.NextDouble());
+            now += frame;
+            for (; send < now; send += send > ms * .4 && send < ms * .6 ? 33.3 : 16.67)
+            {
+                if (breaks && dice.Next(400) == 0) heldTo = send + 60 + 170 * dice.NextDouble();
+                if (gone == 0 && dice.NextDouble() * 100 < loss) gone = 1 + 2 * dice.Next(3);
+                tick++;
+                if (gone > 0) { gone--; continue; }
+                lateness = lateness * .7 + late * .3 * dice.NextDouble();
+                double at = Math.Max(heldTo, send + 40 + lateness) + (breaks && dice.Next(300) == 0 ? 20 : 0);
+                way.Add(new KeyValuePair<double, Shot>(at, At(tick, Math.Round(send), offset)));
+            }
+            if (breaks && now > ms * (host + 1) / 3 && host < 2)
+            {
+                host++; way.Clear(); tick = 0; offset = 1000 + host * 777;
+                foreach (var link in links) link.NewHost(offset);
+            }
+            foreach (var came in way.Where(w => w.Key <= now).OrderBy(w => w.Key)) foreach (var link in links) link.Came(came.Value, now);
+            way.RemoveAll(w => w.Key <= now);
+            foreach (var link in links) link.Frame(frame, now);
+            yield return now;
+        }
+    }
+
+    // From 1000 to `until`, an even line of 40 ms at 60 snapshots a second: `make` says what each holds (null: it is lost). After each frame of 10 ms,
+    // its time.
+    public IEnumerable<double> Play(double until, Func<uint, double, Shot> make)
+    {
+        uint tick = 0; double send = 1000;
+        for (double now = 1040; now <= until; now += 10)
+        {
+            for (; send <= now - 40; send += 1000 / 60.0) { var s = make(++tick, Math.Round(send)); if (s != null) Came(s, now); }
+            Frame(10, now);
+            yield return now;
+        }
+    }
+    public static Shot Of(uint tick, double ms, params float[][] poses) =>
+        new Shot { Tick = tick, Ms = ms, Obstacles = 100 + ms / 1000, Ids = poses.Select((_, i) => (ulong)i + 1).ToArray(), Flags = new bool[poses.Length], Poses = poses };
+
+    int IRunOnLink.Snapshots => Buffer.Count;
+    double IRunOnLink.TimeMs(int s) => Buffer[s].Ms;
+    double IRunOnLink.ObstacleTime(int s) => Buffer[s].Obstacles;
+    int IRunOnLink.Pawns(int s) => Buffer[s].Ids.Length;
+    ulong IRunOnLink.Id(int s, int p) => Buffer[s].Ids[p];
+    bool IRunOnLink.Snap(int s, int p) => Buffer[s].Flags[p];
+    void IRunOnLink.Read(int s, int p, float[] pose) => Array.Copy(Buffer[s].Poses[p], pose, pose.Length);
+    float IRunOnLink.Standing(ulong id, float x, float y, float z, float down) => y - down - .256f <= Floor ? Floor + .256f : float.NaN;
+    void IRunOnLink.Obstacles(double time, double rate) { Obstacles = time; Rate = rate; }
+    void IRunOnLink.Draw(int from, int to, int p, float t, float[] pose)
+    {
+        ulong id = Buffer[to].Ids[p];
+        if (!Drawn.TryGetValue(id, out var d)) Drawn[id] = d = new float[pose.Length];
+        Array.Copy(pose, d, pose.Length);
     }
 }
