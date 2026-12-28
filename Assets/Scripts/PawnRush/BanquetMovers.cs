@@ -42,6 +42,22 @@ namespace ChessFight.PawnRush
             offset = offsetMetres;
         }
 
+        // R1127 ⑦ (12-28): the follow camera looks through the parade - tray, plates and body - as through the gallery's carried
+        // frames (R287's rule for a part that only sweeps past). The trays are 3 m wide, so they counted as walls: whoever had dropped
+        // off the counter beside one had the view come in from 6 m to 2 m each time a waiter walked past. Pieces stand on them and
+        // climb them as before.
+        protected override void Awake()
+        {
+            base.Awake();
+            foreach (var c in GetComponentsInChildren<Collider>(true)) LookThrough(c.gameObject);
+            LookThrough(gameObject);   // (and no camera shell for the model hung under it: CameraShells)
+        }
+
+        static void LookThrough(GameObject part)
+        {
+            if (!part.TryGetComponent(out Game.CameraSeeThrough _)) part.AddComponent<Game.CameraSeeThrough>();
+        }
+
         // R1059: the relief. From the parade's first seam after `relief` (every waiter a gap short of a stand, at full pace)
         // he walks and stands.
         public void Ease(double relief)
