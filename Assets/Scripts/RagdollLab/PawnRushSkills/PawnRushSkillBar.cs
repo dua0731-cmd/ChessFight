@@ -25,14 +25,12 @@ namespace ChessFight.RagdollLab
     /// (<see cref="Draw"/>). The sheet is as it was. Then (user 12-05, after seeing it in Unity: "스킬 크기랑 조작키 안내가
     /// 좀 커 폰 러쉬랑 소드 파이트 크기를 줄여줘") the slots, the controls and their gaps at 80 % (<see cref="Dock"/>),
     /// towards the bottom-right corner; Sword Fight's dock the same (SwordFightMatch.DockShrink).
+    /// R1185: the slots are HudSkill's tiles, right in the corner; the controls are a row at the bottom middle that is there at the
+    /// start and goes after a while (HudKeys).
     /// </summary>
     public static class PawnRushSkillBar
     {
         public const KeyCode SheetKey = KeyCode.F7;
-
-        /// <summary>The bottom right's size against the 1280 x 720 canvas: every size and gap of the slots and the controls
-        /// times this (R1010, user 12-05 "좀 커 ... 줄여줘": was 1).</summary>
-        const float Dock = 0.8f;
 
         /// <summary>The skill sheet is open.</summary>
         public static bool SheetOpen { get; private set; }
@@ -117,17 +115,14 @@ namespace ChessFight.RagdollLab
         static string GradeName(int g) => g == 1 ? "초급" : g == 2 ? "중급" : g == 3 ? "상급" : "";
 
         /// <summary>The bar and, while it is open, the sheet over it.</summary>
-        /// <remarks>R1010 (the HUD canvas "A안 3차", user 12-05: "스킬 하단 구간을 소드 파이트처럼", then "유니티에
-        /// 넣어줘"): Sword Fight's bottom right as it stands - the skills as their pictures with no plate (a gold ring and a
-        /// glow when ready, dim with the seconds on it while cooling), the key as a small cap on the corner, a bar and the
-        /// name under each; to their right the controls drawn as a mouse with its button lit and as keyboard keys. No dark
-        /// band, no piece name and no sheet key line any more.</remarks>
+        /// <remarks>R1185: HudSkill's tiles in the bottom right corner, what the running skill is doing over them, and the controls'
+        /// row (HudKeys) at the bottom middle for the start of a match.</remarks>
         public static void Draw(RagdollPawn me, Func<int, string> keyName, PawnRushSkillParams s)
         {
             if (me == null || s == null || s.loadout == null || Event.current.type != EventType.Repaint) return;
             EnsureStyles();
             var rules = s.loadout;
-            float scale = HudGlass.Scale * Dock;     // the canvas's 1280 x 720, the bottom right at 80 %
+            float scale = HudGlass.Scale;
             shown.Clear();
             for (int k = 0; k < PawnRushLoadout.Slots; k++)
             {
@@ -135,16 +130,11 @@ namespace ChessFight.RagdollLab
                 if (normal ? k < rules.NormalSlotsOf(me.Piece) : rules.ultOn && me.SlotSkill(k) != 0) shown.Add(k);
             }
             if (rules.supportOn && RagdollPawn.HasSupport(me.Piece)) shown.Add(Support);
-
-            // the controls: 125 px in from the right edge, their top 144 px over the bottom (times Dock: 100 and 115 on the canvas)
-            float keysLeft = Screen.width - 125f * scale;
-            Controls(keysLeft, Screen.height - 144f * scale, scale);
+            HudKeys.PawnRush(scale);
             if (shown.Count == 0) return;
 
-            // the slots: 76 px, 22 px apart, the last 28 px left of the controls; their top 142 px over the bottom (times Dock:
-            // 61 px, 18 apart, 22 left of the controls, 114 over the bottom)
-            float box = 76f * scale, step = 98f * scale, right = keysLeft - 28f * scale;
-            float y0 = Screen.height - 142f * scale, x0 = right - box - (shown.Count - 1) * step;
+            float box = HudSkill.Size * scale, step = HudSkill.Step * scale, right = Screen.width - HudSkill.Side * scale;
+            float y0 = Screen.height - (HudSkill.Foot + HudSkill.Whole) * scale, x0 = right - box - (shown.Count - 1) * step;
             float now = Time.unscaledTime;
             string doing = null;
             for (int i = 0; i < shown.Count; i++)
@@ -152,65 +142,34 @@ namespace ChessFight.RagdollLab
                 int k = shown[i];
                 var r = new Rect(x0 + i * step, y0, box, box);
                 string key = k == Support ? "G" : keyName != null ? KeyShort(keyName(k)) : k == 0 ? "F" : k == 1 ? "E" : k == 2 ? "R" : "Q";
-                if (k == Support) DrawSupport(me, r, key, scale);
-                else
+                if (k == Support)
                 {
-                    string d = DrawSlot(me, k, r, key, scale, now);
-                    if (d != null) doing = d;
+                    HudSkill.Draw(r, new HudSkill.View { Blank = me.Piece, Team = me.Team, Key = key, Name = Loc.T("지원"), Look = HudSkill.Look.Quiet }, scale);
+                    continue;
                 }
+                string d = DrawSlot(me, k, r, key, scale, now);
+                if (d != null) doing = d;
             }
             var row = new Rect(x0, y0, right - x0, box);
-            PawnRushFunHud.DrawKeyHints(me, shown, x0, y0, step, box, scale, keyName);   // 12-05 fun test: what F and E do, under them (PawnRushFunHud.cs)
-            float barLeft = x0 - 8f * scale, barTop = y0 - 8f * scale;
+            // 12-05 fun test: what F and E do, under them (PawnRushFunHud.cs). It counts in the old slots' unit, eight tenths of the canvas's.
+            PawnRushFunHud.DrawKeyHints(me, shown, x0, y0, step, box, scale * .8f, keyName);
+            float barLeft = x0 - 16f * scale, barTop = y0 - 10f * scale;
             if (doing != null)
             {
                 // R1174: on the rows it needs, upward from the slots, inside the screen's right edge
-                // (and no wider than 320, to stay clear of the tutorial's card and the lines in the middle)
-                float size = 15f * scale, room = Mathf.Min(320f * scale, 2f * (Screen.width - 12f * scale - row.center.x));
+                // (and no wider than 256, to stay clear of the tutorial's card and the lines in the middle)
+                float size = 12.5f * scale, room = Mathf.Min(256f * scale, 2f * (Screen.width - 10f * scale - row.center.x));
                 var rows = HudRows.Words(doing, room, ref size, out float wide);
-                float tall = HudRows.Tall(rows, size, 24f * scale), y = y0 - 10f * scale - tall;
+                float tall = HudRows.Tall(rows, size, 20f * scale), y = y0 - 15f * scale - tall;
                 float line = tall / rows.Count;
                 for (int i = 0; i < rows.Count; i++)
-                    HudGlass.Text(new Rect(row.center.x - room * .5f, y + i * line, room, line), rows[i], HudGlass.Body, size, HudGlass.GoldText,
-                                  TextAnchor.MiddleCenter, true, 2f * scale);
+                    HudGlass.Edged(new Rect(row.center.x - room * .5f, y + i * line, room, line), rows[i], HudGlass.Body, size, HudGlass.GoldText,
+                                   TextAnchor.MiddleCenter, 1.5f * scale, true);
                 barLeft = Mathf.Min(barLeft, row.center.x - wide * .5f);
                 barTop = y;
             }
             HudRows.BarAt(barLeft, Screen.height - barTop + 4f * scale);
             if (SheetOpen) DrawSheet(me, keyName, s, row, Mathf.Clamp(Screen.height / 1080f, 0.75f, 1.6f));
-        }
-
-        /// <summary>The controls column (Sword Fight's): 다이빙, 잡기 and 질주 as the settings bind them, a drawn mouse with
-        /// its button lit for a mouse button, a keyboard key otherwise.</summary>
-        static void Controls(float x, float y, float s)
-        {
-            Control(x, y, GameKey.Shove, Loc.T("다이빙"), s);
-            Control(x, y + 32f * s, GameKey.Grab, Loc.T("잡기"), s);
-            Control(x, y + 64f * s, GameKey.Sprint, Loc.T("질주"), s);
-        }
-
-        static void Control(float x, float y, GameKey action, string label, float s)
-        {
-            var code = GameSettings.Key(action, 0);
-            if (code == KeyCode.None) code = GameSettings.Key(action, 1);
-            float h = 26f * s, w;
-            if (code == KeyCode.Mouse0 || code == KeyCode.Mouse1)
-            {
-                w = h;
-                var mouse = HudGlass.Mouse(code == KeyCode.Mouse1, h);
-                var at = new Rect(x + (w - 18f * s) * .5f, y, 18f * s, h);
-                HudGlass.Image(new Rect(at.x, at.y + 2f * s, at.width, at.height), mouse, 0f, .6f, 0f, ScaleMode.StretchToFill);
-                HudGlass.Image(at, mouse, 1f, 1f, 0f, ScaleMode.StretchToFill);
-            }
-            else
-            {
-                string cap = GameSettings.KeyCap(action);
-                w = Mathf.Max(h, HudGlass.Width(cap, HudGlass.Body, 11f * s, true) + 14f * s);
-                HudGlass.Round(new Rect(x, y + 2f * s, w, h), new Color(0f, 0f, 0f, .45f), 5f * s);
-                HudGlass.KeyCap(new Rect(x, y, w, h), cap, s);
-            }
-            HudGlass.Text(new Rect(x + w + 9f * s, y, 120f * s, h), label, HudGlass.Body, 12f * s, HudGlass.Alpha(HudGlass.Ivory, .85f),
-                          TextAnchor.MiddleLeft, true, 1f * s);
         }
 
         static string KeyShort(string key)
@@ -220,9 +179,7 @@ namespace ChessFight.RagdollLab
             return cut > 0 ? key.Substring(0, cut) : key;
         }
 
-        /// <summary>One slot: its picture (dim while it cools, is locked or its gauge fills), the seconds or the gauge on it,
-        /// its ring (gold with a glow when ready, faint otherwise, breathing gold while under way), its ready spring, its
-        /// key cap, the bar and the name under it. Returns what it is doing (under way), else null.</summary>
+        /// <summary>One slot as HudSkill's tile: what its skill is doing now. Returns the running skill's words, else null.</summary>
         static string DrawSlot(RagdollPawn me, int k, Rect r, string key, float scale, float now)
         {
             int id = me.SlotSkill(k);
@@ -231,14 +188,12 @@ namespace ChessFight.RagdollLab
             bool gauge = me.UltOnGauge(k);
             float cd = me.SlotCooldown(k), total = me.SlotCooldownTotal(k);
             // Charges (PawnRushSkillTiming, 12-05; none in the game's bundle): ready while one is there, the seconds and the
-            // curtain only when none is; the bar fills with the one coming back, and how many are there sits on the corner.
+            // dark picture only when none is; how many are there sits on the corner.
             int charges = gauge ? 1 : me.SlotChargesMax(k), have = 0;
-            float barCd = 0f;
             if (charges > 1)
             {
                 have = me.SlotCharges(k);
-                barCd = me.SlotChargeCooldown(k);
-                cd = have > 0 ? 0f : barCd;
+                cd = have > 0 ? 0f : me.SlotChargeCooldown(k);
             }
             bool cooling = !gauge && cd > 0.05f && entry != null;
             // Ready at last: a flash and a spring for a third of a second (with charges, each one back too).
@@ -246,124 +201,25 @@ namespace ChessFight.RagdollLab
             coolingWas[k] = cooling;
             if (charges > 1 && have > chargesWas[k] && chargesWas[k] >= 0) readyAt[k] = now;
             chargesWas[k] = charges > 1 ? have : -1;
-            float pop = Mathf.Clamp01(1f - (now - readyAt[k]) / 0.35f);
-            var slot = pop > 0f ? Grow(r, 1f + 0.12f * pop * pop) : r;
-            float radius = 10f * scale;
 
             float left = 0f;
             if (cooling && total > 0f) left = Mathf.Clamp01(cd / total);
             else if (gauge && entry != null) left = 1f - me.UltGauge;
-            bool ready = entry != null && !locked && left <= 0f;
-            float barLeft = charges > 1 && barCd > 0.05f && total > 0f ? Mathf.Clamp01(barCd / total) : left;   // (one charge: the same)
-
-            // the ring and the glow first, under the picture
-            if (running) Ring(Grow(slot, 1f + 0.03f * Mathf.Sin(now * 9f)), HudGlass.Gold, 3f * scale, 18f * scale, .7f, radius);
-            else if (ready) Ring(slot, HudGlass.Gold, 1.5f * scale, 16f * scale, .55f, radius);
-            else Ring(slot, HudGlass.Alpha(HudGlass.Kick, .45f), Mathf.Max(1f, scale), 0f, 0f, radius);
-            // the picture
-            HudGlass.Round(slot, new Color(30 / 255f, 24 / 255f, 18 / 255f, .95f), radius);
-            if (entry != null) HudGlass.Image(slot, PawnRushSkillWindow.SkillIcon(id, me.Team), ready || running ? 1f : 0.42f, 1f, radius, ScaleMode.StretchToFill);
-            else HudGlass.Text(slot, "비어 있음", HudGlass.Body, 11f * scale, HudGlass.Alpha(HudGlass.Ivory, .6f), TextAnchor.MiddleCenter, true);
-            // the seconds (the gauge's percent for an ultimate) on the dimmed picture
-            if (left > 0f && !locked)
+            // (the seconds, the gauge's percent for an ultimate)
+            string middle = locked ? Loc.T("잠김") : entry == null ? Loc.T("비어 있음") : left <= 0f ? null : gauge ? $"{me.UltGauge * 100f:0}%" : cd >= 10f ? $"{Mathf.CeilToInt(cd)}" : $"{cd:0.0}";
+            HudSkill.Draw(r, new HudSkill.View
             {
-                string text = gauge ? $"{me.UltGauge * 100f:0}%" : cd >= 10f ? $"{Mathf.CeilToInt(cd)}" : $"{cd:0.0}";
-                HudGlass.Text(slot, text, HudGlass.Display(text), (gauge ? 18f : 26f) * scale, HudGlass.Ivory, TextAnchor.MiddleCenter, false, 2f * scale);
-            }
-            if (locked)
-            {
-                HudGlass.Round(slot, new Color(0f, 0f, 0f, 0.55f), radius);
-                HudGlass.Text(new Rect(slot.x, slot.y + slot.height * 0.2f, slot.width, slot.height * 0.32f), Loc.T("잠김"), HudGlass.Display(Loc.T("잠김")), 15f * scale,
-                              HudGlass.Ivory, TextAnchor.MiddleCenter, false, 1.5f * scale);
-                HudGlass.Text(new Rect(slot.x, slot.y + slot.height * 0.52f, slot.width, slot.height * 0.3f), OpensAt(me, k), HudGlass.Body, 9f * scale,
-                              HudGlass.Alpha(HudGlass.Ivory, .75f), TextAnchor.MiddleCenter, true, 1f * scale);
-            }
-            if (pop > 0f) HudGlass.Round(slot, new Color(1f, 1f, 1f, 0.5f * pop), radius);
-            if (charges > 1 && entry != null && !locked)
-            {
-                // How many charges are there: a small number on the bottom right corner, gold while one is.
-                float h = 20f * scale;
-                var count = new Rect(slot.xMax - h + 4f * scale, slot.yMax - h + 4f * scale, h, h);
-                HudGlass.Round(new Rect(count.x, count.y + 2f * scale, count.width, count.height), new Color(0f, 0f, 0f, .5f), 6f * scale);
-                HudGlass.Round(count, have > 0 ? HudGlass.Gold : new Color(40 / 255f, 32 / 255f, 24 / 255f, .95f), 6f * scale);
-                HudGlass.Text(count, have.ToString(), HudGlass.Body, 12f * scale, have > 0 ? HudGlass.Dark : HudGlass.Ivory, TextAnchor.MiddleCenter, true);
-            }
-            Cap(slot, key, ready || running, scale);
-            // the bar under it: full when ready, filling while it cools; the name under that
-            var bar = new Rect(r.x, r.y + 82f * scale, r.width, Mathf.Max(2f, 3f * scale));
-            HudGlass.Round(bar, HudGlass.Alpha(HudGlass.Kick, .22f), 0f);
-            if (entry != null && !locked) HudGlass.Round(new Rect(bar.x, bar.y, bar.width * (1f - barLeft), bar.height), HudGlass.Gold, 0f);
-            if (entry != null)
-            {
-                // R1174: the name in the language shown (the table has them since the codex), smaller where it would reach the next one's
-                string name = Loc.T(entry.name);
-                // (Russian, English), and on two rows when that is still not enough.
-                float size = 13f * scale, wide = HudGlass.Width(name, HudGlass.Body, size, true), room = 93f * scale;
-                if (wide > room * 1.2f && name.IndexOf(' ') > 0)
-                {
-                    float small = Mathf.Max(8f, Mathf.Floor(11f * scale)), tall = 12f * scale, y = r.y + 85f * scale;
-                    foreach (string part in HudGlass.Rows(name, room, small, true))
-                    {
-                        HudGlass.Text(new Rect(r.center.x - 60f * scale, y, 120f * scale, tall), part, HudGlass.Body, small, HudGlass.Ivory, TextAnchor.MiddleCenter, true, 1f * scale);
-                        y += tall;
-                    }
-                }
-                else
-                {
-                    if (wide > room) size = Mathf.Max(8f, Mathf.Floor(size * room / wide));
-                    HudGlass.Text(new Rect(r.center.x - 60f * scale, r.y + 89f * scale, 120f * scale, 18f * scale), name, HudGlass.Body, size,
-                                  HudGlass.Ivory, TextAnchor.MiddleCenter, true, 1f * scale);
-                }
-            }
+                Icon = entry != null ? PawnRushSkillWindow.SkillIcon(id, me.Team) : null, Blank = me.Piece, Team = me.Team,
+                Key = key, Name = entry != null ? Loc.T(entry.name) : null,   // R1174: in the language shown (the table has them since the codex)
+                Look = running ? HudSkill.Look.Running : locked ? HudSkill.Look.Locked : entry == null ? HudSkill.Look.Out : left > 0f ? HudSkill.Look.Cooling : HudSkill.Look.Ready,
+                Middle = middle, Small = locked ? OpensAt(me, k) : null, Done = 1f - left, Pop = Mathf.Clamp01(1f - (now - readyAt[k]) / 0.35f),
+                Charges = entry != null && !locked ? charges : 0, Have = have
+            }, scale);
             if (!running || entry == null) return null;
             string called = Loc.T(entry.name), stage = PawnRushSkillBed.StageName(me);
             string bare = called.TrimEnd('!', '~', ' ', '\uff01');
             return stage.StartsWith(bare, StringComparison.Ordinal) ? stage : called + "  " + stage;
         }
-
-        /// <summary>The support (G): the piece's glyph in teal on the slot's dark square, a teal ring, its cap, bar and name.</summary>
-        static void DrawSupport(RagdollPawn me, Rect r, string key, float scale)
-        {
-            float radius = 10f * scale;
-            Ring(r, new Color(SupportTint.r, SupportTint.g, SupportTint.b, 0.8f), 1.5f * scale, 0f, 0f, radius);
-            HudGlass.Round(r, new Color(30 / 255f, 24 / 255f, 18 / 255f, .95f), radius);
-            glyph.fontSize = Mathf.RoundToInt(36f * scale);
-            GUI.Label(r, me.Piece switch { PieceKind.Knight => "♞", PieceKind.Bishop => "♝", PieceKind.Rook => "♜", PieceKind.Queen => "♛", _ => "♟" }, glyph);
-            Cap(r, key, false, scale);
-            var bar = new Rect(r.x, r.y + 82f * scale, r.width, Mathf.Max(2f, 3f * scale));
-            HudGlass.Round(bar, new Color(SupportTint.r, SupportTint.g, SupportTint.b, 0.8f), 0f);
-            HudGlass.Text(new Rect(r.center.x - 60f * scale, r.y + 89f * scale, 120f * scale, 18f * scale), "지원", HudGlass.Body, 13f * scale,
-                          SupportTint, TextAnchor.MiddleCenter, true, 1f * scale);
-        }
-
-        /// <summary>A line just outside the rounded square (the canvas's box-shadow 0 0 0 line) and a soft glow round it.</summary>
-        static void Ring(Rect r, Color colour, float line, float glow, float glowAlpha, float radius)
-        {
-            for (int i = 4; i >= 1 && glow > 0f; i--)
-            {
-                float g = glow * i / 4f;
-                HudGlass.Round(new Rect(r.x - g, r.y - g, r.width + 2f * g, r.height + 2f * g), new Color(colour.r, colour.g, colour.b, glowAlpha * .16f), radius + g);
-            }
-            HudGlass.Round(new Rect(r.x - line, r.y - line, r.width + 2f * line, r.height + 2f * line), colour, radius + line, line);
-        }
-
-        /// <summary>The key's small cap on the slot's top left corner: gold when the skill can be used, dark otherwise.</summary>
-        static void Cap(Rect r, string key, bool on, float scale)
-        {
-            if (string.IsNullOrEmpty(key)) return;
-            float h = 22f * scale, w = Mathf.Max(h, HudGlass.Width(key, HudGlass.Body, 12f * scale, true) + 10f * scale);
-            var cap = new Rect(r.x - 7f * scale, r.y - 7f * scale, w, h);
-            HudGlass.Round(new Rect(cap.x, cap.y + 2f * scale, cap.width, cap.height), new Color(0f, 0f, 0f, .5f), 6f * scale);
-            if (on) HudGlass.Round(cap, HudGlass.Gold, 6f * scale);
-            else
-            {
-                HudGlass.Round(cap, new Color(40 / 255f, 32 / 255f, 24 / 255f, .95f), 6f * scale);
-                HudGlass.Round(cap, HudGlass.Line, 6f * scale, Mathf.Max(1f, scale));
-            }
-            HudGlass.Text(cap, key, HudGlass.Body, 12f * scale, on ? HudGlass.Dark : HudGlass.Ivory, TextAnchor.MiddleCenter, true);
-        }
-
-        static Rect Grow(Rect r, float k) => new Rect(r.center.x - r.width * k * 0.5f, r.center.y - r.height * k * 0.5f, r.width * k, r.height * k);
 
         /// <summary>The sheet over the row: a card a slot shown, with all of what it is.</summary>
         static void DrawSheet(RagdollPawn me, Func<int, string> keyName, PawnRushSkillParams s, Rect band, float scale)

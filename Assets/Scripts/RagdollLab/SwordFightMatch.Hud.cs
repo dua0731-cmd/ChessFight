@@ -277,6 +277,8 @@ namespace ChessFight.RagdollLab
             display = RuntimePanels.DisplayFace;
             displayStyle = new GUIStyle(GUI.skin.label) { font = display, alignment = TextAnchor.MiddleCenter, richText = false };
             bodyStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
+            // (the skin's label is a light grey, which would tint every colour asked for)
+            displayStyle.normal.textColor = bodyStyle.normal.textColor = Color.white;
             sliced = new GUIStyle();
             panelTex = Rounded(32, 32, 10f, new Color(246 / 255f, 236 / 255f, 214 / 255f, 0.92f), SwordFightShapes.Hex("#b8924a"), 1.2f);
             pipW = Rounded(26, 26, 13f, Cream, SwordFightShapes.Hex("#c9a04c"), 1.5f);

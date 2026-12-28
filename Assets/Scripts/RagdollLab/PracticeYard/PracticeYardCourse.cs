@@ -357,7 +357,7 @@ namespace ChessFight.RagdollLab
             if (spawner == null || !(spawner.Driver is IStaminaReadout readout)) return;
             if (staminaStyle == null) staminaStyle = new GUIStyle(GUI.skin.label) { font = RuntimePanels.KoreanFont, fontSize = 14, richText = true };
             var me = Pawn;
-            StaminaBarGui.Draw(readout.Stamina01, staminaStyle, me != null ? me.Piece : ChessFight.Network.PieceKind.Pawn);
+            StaminaBarGui.Draw(readout.Stamina01, staminaStyle, me != null ? me.Piece : ChessFight.Network.PieceKind.Pawn, me != null ? me.Team : 0);
         }
 
         void Update()

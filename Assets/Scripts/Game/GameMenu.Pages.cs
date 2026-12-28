@@ -7,15 +7,15 @@ namespace ChessFight.Game
 {
     // R1157: what the Esc menu shows, as the user picked it on 2026-12-23 (drafts 3-A for a match, 2-A for the practice yard; the
     // tutorial's in the same look). Lengths at 1280 x 720, GameMenu.Look.cs.
-    //   - In every one: what this place is on the top line, 메뉴, the way back as the first button, settings, and the ways out under a
-    //     line. No button writes its key.
-    //   - A match: 경기 진행 중 and that the menu stops nothing; 게임 나가기 red, asked first with what it costs, 남아서 계속하기 gold
-    //     beside the red 나가기.
-    //   - The yard: without a matching the two modes as pictures and a gold 매칭 시작 (so the way back is a plain button there);
+    //   - In every one: what this place is as the heading, the way back, settings, and the ways out under a line. No button writes its key.
+    //   - A match: 경기 진행 중 and that the menu stops nothing; the way back first and gold; 게임 나가기 red, asked first with what it costs,
+    //     남아서 계속하기 gold beside the red 나가기.
+    //   - The yard: without a matching the two modes as pictures and a gold 매칭 시작 first (so the way back is a plain button there);
     //     while matching the matching card stays lit over it and 매칭 취소 is the last. Nothing here asks.
+    // R1185: narrower and closer together (a desktop game's menu, not a phone's), the place's name in place of the word 메뉴.
     public sealed partial class GameMenu
     {
-        const float PageWide = 420f, AskWide = 460f, Side = 28f;
+        const float PageWide = 304f, YardWide = 372f, AskWide = 420f, Side = 22f, Main = 42f, Plain = 37f, Gap = 8f;
 
         // The page's size is known before it is drawn: it is centred, no higher than `least`, and smaller on a window too low for it.
         void Begin(float w, float h, float least = 0f)
@@ -43,27 +43,18 @@ namespace ChessFight.Game
             else DrawMatch();
         }
 
-        // "폰 러쉬 | 5 대 5" at the panel's top left.
-        void Head(string where, string more, float room)
+        // The heading: "폰 러쉬  5 대 5", and what is going on at its right end.
+        void Head(string where, string more, float wide, string state, Color colour)
         {
-            const float y = 27f, tall = 20f;
-            float x = Side;
-            if (!string.IsNullOrEmpty(where))
-            {
-                Say(where, Place(x, y, room, tall), 15f, FontStyle.Bold, White, TextAnchor.MiddleLeft);
-                x += Wide(where, 15f, FontStyle.Bold);
-            }
-            if (string.IsNullOrEmpty(more)) return;
-            if (x > Side)
-            {
-                Fill(Place(x + 10f, y + 4f, 1f, 13f), C(255, 239, 215, .4f), 0f);
-                x += 21f;
-            }
-            Say(more, Place(x, y, Side + room - x, tall), 15f, FontStyle.Bold, GoldText, TextAnchor.MiddleLeft);
+            const float y = 17f, tall = 30f;
+            float iw = wide - Side * 2f, stateWide = string.IsNullOrEmpty(state) ? 0f : Wide(state, 11.4f, FontStyle.Bold);
+            float room = iw - (stateWide > 0f ? stateWide + 30f : 0f), moreWide = string.IsNullOrEmpty(more) ? 0f : Wide(more, 12.6f, FontStyle.Bold) + 10f;
+            float size = 23f, need = Wide(where, size, FontStyle.BoldAndItalic);
+            if (need > room - moreWide) { size *= Mathf.Max(.6f, (room - moreWide) / need); need = Mathf.Min(need, room - moreWide); }
+            Say(where, Place(Side, y, need + 4f, tall), size, FontStyle.BoldAndItalic, White, TextAnchor.MiddleLeft);
+            if (moreWide > 0f) Say(more, Place(Side + need + 10f, y + 2.5f, room - need - 10f, tall), 12.6f, FontStyle.Bold, GoldText, TextAnchor.MiddleLeft);
+            if (stateWide > 0f) Say(state, Place(Side, y + 2.5f, iw, tall), 11.4f, FontStyle.Bold, colour, TextAnchor.MiddleRight);
         }
-
-        void Title(string text, float y, float size) =>
-            Say(text, Place(Side + 1f, y, PageWide - Side * 2f, size + 8f), size, FontStyle.BoldAndItalic, White, TextAnchor.MiddleLeft);
 
         // ---------- a match ----------
 
@@ -71,22 +62,23 @@ namespace ChessFight.Game
         {
             Shade(MatchDim);
             if (confirm) { DrawLeave(); return; }
-            Begin(PageWide, 350f);
-            Panel(PageWide, 350f, Edge);
+            const float h = 251f;
+            Begin(PageWide, h);
+            Panel(PageWide, h);
             float iw = PageWide - Side * 2f;
             var head = online ? HeadOf() : (mode: "", size: "");
             // 경기 진행 중, a red dot before it, at the right end.
             string live = Loc.T("경기 진행 중");
-            float liveWide = Wide(live, 14f, FontStyle.Bold);
-            Head(head.mode, head.size, iw - liveWide - 28f);
-            Say(live, Place(Side, 27f, iw, 20f), 14f, FontStyle.Bold, LiveText, TextAnchor.MiddleRight);
-            Fill(Place(PageWide - Side - liveWide - 16f, 33f, 8f, 8f), LiveDot, 4f);
-            Title(Loc.T("메뉴"), 50f, 34f);
-            Say(Loc.T("메뉴를 열어도 경기는 멈추지 않습니다"), Place(Side, 97f, iw, 20f), 15f, FontStyle.Normal, Soft, TextAnchor.MiddleLeft);
-            if (Button("back", Side, 129f, iw, 56f, Loc.T("게임으로 돌아가기"), GoldLook, 19f, MenuSound.Kind.Close)) { SetOpen(false); return; }
-            if (Button("settings", Side, 197f, iw, 50f, Loc.T("설정"), WoodLook, 17f, MenuSound.Kind.None)) { SettingsWindow.Open(); return; }
-            Line(Side, 259f, iw);
-            if (Button("leave", Side, 272f, iw, 50f, Loc.T("게임 나가기"), RedLook, 17f, MenuSound.Kind.None)) Ask(true);
+            Head(string.IsNullOrEmpty(head.mode) ? Loc.T("메뉴") : head.mode, head.size, PageWide, live, LiveText);
+            Fill(Place(PageWide - Side - Wide(live, 11.4f, FontStyle.Bold) - 13f, 31f, 7f, 7f), LiveDot, 3.5f);
+            Say(Loc.T("메뉴를 열어도 경기는 멈추지 않습니다"), Place(Side, 50f, iw, 18f), 11.4f, FontStyle.Bold, Soft, TextAnchor.MiddleLeft);
+            float y = 79f;
+            if (Button("back", Side, y, iw, Main, Loc.T("게임으로 돌아가기"), HudGlass.Wood.Gold, 17f, MenuSound.Kind.Close)) { SetOpen(false); return; }
+            y += Main + Gap + 1f;
+            if (Button("settings", Side, y, iw, Plain, Loc.T("설정"), HudGlass.Wood.Walnut, 13.4f, MenuSound.Kind.None)) { SettingsWindow.Open(); return; }
+            y += Plain + 10f;
+            Line(Side, y, iw);
+            if (Button("leave", Side, y + 11f, iw, Plain, Loc.T("게임 나가기"), HudGlass.Wood.Red, 13.4f, MenuSound.Kind.None)) Ask(true);
         }
 
         static (string mode, string size) HeadOf()
@@ -104,39 +96,40 @@ namespace ChessFight.Game
             var said = new List<(string, Color)>();
             if (!string.IsNullOrEmpty(now)) said.Add((now, WarnText));
             said.Add((warning, White));
-            if (Question(Loc.T("정말 나가시겠습니까?"), said, WarnEdge, C(106, 32, 26, .42f), Loc.T("남아서 계속하기"), Loc.T("나가기"), RedLook)) Leave();
+            if (Question(Loc.T("정말 나가시겠습니까?"), said, true, Loc.T("남아서 계속하기"), Loc.T("나가기"))) Leave();
         }
 
-        // A question over the menu: its words in a box, the way back gold on the left, the way on at the right. True: on.
-        bool Question(string title, List<(string text, Color colour)> said, Color edge, Color box, string stay, string go, Look goLook)
+        // A question over the menu: its words, a red strip beside them where something is lost, the way back gold on the left, the way on at
+        // the right. True: on.
+        bool Question(string title, List<(string text, Color colour)> said, bool warn, string stay, string go)
         {
-            const float w = AskWide, iw = w - Side * 2f, size = 15f, line = 23f, gap = 8f;
-            Begin(w, 308f);   // (the lines are broken at this size, whatever the panel's height comes to)
-            float tall = 28f;
+            const float w = AskWide, iw = w - Side * 2f, size = 12.6f, line = 19f, gap = 7f;
+            Begin(w, 250f);   // (the lines are broken at this size, whatever the panel's height comes to)
+            float tall = 0f;
             var lines = new List<string[]>();
             foreach (var (text, _) in said)
             {
-                var broken = Lines(text, size, FontStyle.Bold, iw - 38f);
+                var broken = Lines(text, size, FontStyle.Bold, iw - 18f);
                 lines.Add(broken);
                 tall += broken.Length * line;
             }
             tall += gap * (said.Count - 1);
-            float h = 77f + tall + 24f + 54f + 23f;
+            float h = 62f + tall + 20f + Main + 22f;
             Begin(w, h);
-            Panel(w, h, edge);
-            Say(title, Place(Side + 1f, 27f, iw, 38f), 30f, FontStyle.BoldAndItalic, White, TextAnchor.MiddleLeft);
-            Plate(Place(Side, 77f, iw, tall), box, edge, 4f);
-            float y = 91f;
+            Panel(w, h, warn);
+            Say(title, Place(Side, 17f, iw, 32f), 23f, FontStyle.BoldAndItalic, White, TextAnchor.MiddleLeft);
+            Fill(Place(Side + 1f, 62f, 3.4f, tall), warn ? LiveDot : GoldText, 0f);
+            float y = 62f;
             for (int i = 0; i < lines.Count; i++, y += gap)
                 foreach (string one in lines[i])
                 {
-                    Say(one, Place(Side + 19f, y, iw - 38f, line), size, FontStyle.Bold, said[i].colour, TextAnchor.MiddleLeft);
+                    Say(one, Place(Side + 16f, y, iw - 16f, line), size, FontStyle.Bold, said[i].colour, TextAnchor.MiddleLeft);
                     y += line;
                 }
-            y = 77f + tall + 24f;
-            float bw = (iw - 10f) * .5f;
-            if (Button("stay", Side, y, bw, 54f, stay, GoldLook, 18f, MenuSound.Kind.None)) { Ask(false); return false; }
-            return Button("go", Side + bw + 10f, y, bw, 54f, go, goLook, 18f, MenuSound.Kind.Confirm);
+            y = 62f + tall + 20f;
+            float bw = (iw - 12f) * .5f;
+            if (Button("stay", Side, y, bw, Main, stay, HudGlass.Wood.Gold, 15.4f, MenuSound.Kind.None)) { Ask(false); return false; }
+            return Button("go", Side + bw + 12f, y, bw, Main, go, warn ? HudGlass.Wood.Red : HudGlass.Wood.Walnut, 13.4f, MenuSound.Kind.Confirm);
         }
 
         // ---------- the practice yard ----------
@@ -149,38 +142,36 @@ namespace ChessFight.Game
             string mode = starting ? Ask(yardStart.Mode) : "", blocked = starting ? Ask(yardStart.Blocked) : "";
             int[] sizes = starting ? AskSizes(yardStart.Sizes) : null;
             bool chips = sizes != null && sizes.Length > 1;
-            float iw = PageWide - Side * 2f;
-            Begin(PageWide, 576f);
-            var why = blocked == "" ? null : Lines(blocked, 14f, FontStyle.Bold, iw);
+            float iw = YardWide - Side * 2f;
+            Begin(YardWide, 470f);
+            var why = blocked == "" ? null : Lines(blocked, 11.4f, FontStyle.Bold, iw);
 
-            float backTall = starting ? 50f : 54f;
-            float h = 104f + backTall + 12f + 48f + 12f + 13f
-                    + (starting ? TileTall + 12f + (chips ? 36f + 12f : 0f) + 56f + (why != null ? 8f + why.Length * 19f : 26f) + 12f + 13f : 0f)
-                    + 48f + (lead ? 38f : 0f) + (matching ? (lead ? 8f : 12f) + 48f : 0f) + (lead && !matching ? 14f : 28f);
+            float backTall = starting ? Plain : Main;
+            float h = 62f + (starting ? TileTall + 10f + (chips ? 32f + 11f : 0f) + 48f + (why != null ? 7f + why.Length * 16f : 23f) + 11f + 11f : 0f)
+                    + backTall + Gap + 1f + Plain + 10f + 11f + Plain + (lead ? 33f : 0f) + (matching ? (lead ? 6f : Gap + 1f) + Plain : 0f) + 22f;
             // (while matching: under the matching card, PracticeYardHud)
-            Begin(PageWide, h, matching ? 128f : 0f);
-            Panel(PageWide, h, Edge);
+            Begin(YardWide, h, matching ? 128f : 0f);
+            Panel(YardWide, h);
             int party = 0;
             try { party = YardParty?.Invoke() ?? 0; }
             catch (Exception e) { Debug.LogException(e); }
-            Head(Loc.T("연습장"), party > 1 ? Loc.F("파티 {0}명", party) : "", iw);
-            Title(Loc.T("메뉴"), 50f, 34f);
-            float y = 104f;
+            Head(Loc.T("연습장"), "", YardWide, party > 1 ? Loc.F("파티 {0}명", party) : "", Soft);
+            float y = 62f;
             // One gold button on the page: 매칭 시작 when there is one.
-            if (Button("back", Side, y, iw, backTall, Loc.T("게임으로 돌아가기"), starting ? WoodLook : GoldLook, starting ? 17f : 18f, MenuSound.Kind.Close)) { SetOpen(false); return; }
-            y += backTall + 12f;
-            if (Button("settings", Side, y, iw, 48f, Loc.T("설정"), WoodLook, 17f, MenuSound.Kind.None)) { SettingsWindow.Open(); return; }
-            y += 60f;
-            Line(Side, y, iw);
-            y += 13f;
             if (starting)
             {
                 if (DrawYardStart(ref y, iw, mode, chips ? sizes : null, why)) return;
-                y += 12f;
+                y += 11f;
                 Line(Side, y, iw);
-                y += 13f;
+                y += 11f;
             }
-            if (Button("lobby", Side, y, iw, 48f, Loc.T("로비로 가기"), WoodLook, 17f))
+            if (Button("back", Side, y, iw, backTall, Loc.T("게임으로 돌아가기"), starting ? HudGlass.Wood.Walnut : HudGlass.Wood.Gold, starting ? 13.4f : 17f, MenuSound.Kind.Close)) { SetOpen(false); return; }
+            y += backTall + Gap + 1f;
+            if (Button("settings", Side, y, iw, Plain, Loc.T("설정"), HudGlass.Wood.Walnut, 13.4f, MenuSound.Kind.None)) { SettingsWindow.Open(); return; }
+            y += Plain + 10f;
+            Line(Side, y, iw);
+            y += 11f;
+            if (Button("lobby", Side, y, iw, Plain, Loc.T("로비로 가기"), HudGlass.Wood.Walnut, 13.4f))
             {
                 var go = yardLeave;
                 bool all = lead && withParty;
@@ -189,16 +180,16 @@ namespace ChessFight.Game
                 catch (Exception e) { Debug.LogException(e); }
                 return;
             }
-            y += 48f;
+            y += Plain;
             // R918: the leader's 파티와 나가기, under 로비로 가기.
             if (lead)
             {
-                if (RoundCheck("party", Side, y + 8f, iw, Loc.T("파티와 나가기"), withParty)) withParty = !withParty;
-                y += 38f;
+                if (Check("party", Side, y + 6f, iw, Loc.T("파티와 나가기"), withParty)) withParty = !withParty;
+                y += 33f;
             }
             if (!matching) return;
-            y += lead ? 8f : 12f;
-            if (Button("cancel", Side, y, iw, 48f, Loc.T("매칭 취소"), RedLook, 17f))
+            y += lead ? 6f : Gap + 1f;
+            if (Button("cancel", Side, y, iw, Plain, Loc.T("매칭 취소"), HudGlass.Wood.Red, 13.4f))
             {
                 var cancel = yardCancel;
                 SetOpen(false);
@@ -221,7 +212,7 @@ namespace ChessFight.Game
                 bool on = GameModes.CardKey(mode) == m.Key;
                 if (ModeTile("mode " + m.Key, Side + i * (w + 10f), y, w, Loc.T(m.Name), Crest(m.Key), on)) Call(yardStart.PickMode, m.Key);
             }
-            y += TileTall + 12f;
+            y += TileTall + 10f;
             int size = MatchFormat.Fixed(mode);
             if (size <= 0) try { size = yardStart.Size?.Invoke() ?? 0; } catch (Exception e) { Debug.LogException(e); }
             if (sizes != null)
@@ -231,27 +222,27 @@ namespace ChessFight.Game
                 catch (Exception e) { Debug.LogException(e); }
                 float sw = (iw - 10f * (sizes.Length - 1)) / sizes.Length;
                 for (int i = 0; i < sizes.Length; i++)
-                    if (SizeChip("size " + sizes[i], Side + i * (sw + 10f), y, sw, 36f, Loc.F("{0} 대 {1}", sizes[i], sizes[i]), sizes[i] == size, sizes[i] >= least))
+                    if (SizeChip("size " + sizes[i], Side + i * (sw + 10f), y, sw, 32f, Loc.F("{0} 대 {1}", sizes[i], sizes[i]), sizes[i] == size, sizes[i] >= least))
                         Call(yardStart.PickSize, sizes[i]);
-                y += 48f;
+                y += 43f;
             }
-            bool started = Button("start", Side, y, iw, 56f, Loc.T("매칭 시작"), GoldLook, 21f, MenuSound.Kind.MatchStart, why == null);
-            y += 56f;
+            bool started = Button("start", Side, y, iw, 48f, Loc.T("매칭 시작"), HudGlass.Wood.Gold, 21f, MenuSound.Kind.MatchStart, why == null);
+            y += 48f;
             if (why != null)
             {
-                y += 8f;
+                y += 7f;
                 foreach (string line in why)
                 {
-                    Say(line, Place(Side, y, iw, 19f), 14f, FontStyle.Bold, WarnText, TextAnchor.MiddleCenter);
-                    y += 19f;
+                    Say(line, Place(Side, y, iw, 16f), 11.4f, FontStyle.Bold, WarnText, TextAnchor.MiddleCenter);
+                    y += 16f;
                 }
             }
             else
             {
                 // (Sword Fight's size is written nowhere: the user 12-05, "소드 파이트는 4대4 고정 글씨 띄우지 마")
                 Say(MatchFormat.Fixed(mode) > 0 ? Loc.F("{0} 상대를 찾습니다", Loc.T(GameModes.Resolve(mode).Name)) : Looking(size),
-                    Place(Side, y + 8f, iw, 18f), 14f, FontStyle.Bold, Soft, TextAnchor.MiddleCenter);
-                y += 26f;
+                    Place(Side, y + 7f, iw, 16f), 11.4f, FontStyle.Bold, Soft, TextAnchor.MiddleCenter);
+                y += 23f;
             }
             if (!started) return false;
             var start = yardStart.Start;
@@ -291,41 +282,44 @@ namespace ChessFight.Game
                     (Loc.T("로비로 돌아가고, 튜토리얼은 마친 것으로 처리됩니다."), White),
                     (Loc.T("설정의 '튜토리얼 다시 하기'로 언제든 다시 할 수 있습니다."), Soft),
                 };
-                if (Question(Loc.T("튜토리얼을 건너뛰시겠습니까?"), said, Edge, C(31, 23, 17, .9f), Loc.T("계속 배우기"), Loc.T("로비로 가기"), WoodLook)) Leave();
+                if (Question(Loc.T("튜토리얼을 건너뛰시겠습니까?"), said, false, Loc.T("계속 배우기"), Loc.T("로비로 가기"))) Leave();
                 return;
             }
             bool done = Ask(finished, false), free = done || Ask(canLeave, true);
             string note = free ? "" : Ask(locked);
             float iw = PageWide - Side * 2f;
-            Begin(PageWide, 325f);
-            var why = note == "" ? null : Lines(note, 14f, FontStyle.Bold, iw);
-            float h = 325f + (why != null ? 8f + why.Length * 19f : 0f);
+            Begin(PageWide, 226f);
+            var why = note == "" ? null : Lines(note, 11.4f, FontStyle.Bold, iw);
+            float h = 62f + Main + Gap + 1f + Plain + 10f + 11f + Plain + (why != null ? 7f + why.Length * 16f : 0f) + 22f;
             Begin(PageWide, h);
-            Panel(PageWide, h, Edge);
+            Panel(PageWide, h);
             // 일시정지, two bars before it: unlike a match, the tutorial waits for the player.
             string held = Loc.T("일시정지");
-            float heldWide = Wide(held, 14f, FontStyle.Bold);
-            Head(Loc.T("튜토리얼"), Ask(progress), iw - heldWide - 28f);
-            Say(held, Place(Side, 27f, iw, 20f), 14f, FontStyle.Bold, GoldText, TextAnchor.MiddleRight);
-            float bar = PageWide - Side - heldWide - 17f;
-            Fill(Place(bar, 32f, 3f, 10f), GoldText, 1f);
-            Fill(Place(bar + 6f, 32f, 3f, 10f), GoldText, 1f);
-            Title(Loc.T("메뉴"), 50f, 34f);
-            if (Button("back", Side, 104f, iw, 56f, Loc.T("튜토리얼로 돌아가기"), GoldLook, 19f, MenuSound.Kind.Close)) { SetOpen(false); return; }
-            if (Button("settings", Side, 172f, iw, 50f, Loc.T("설정"), WoodLook, 17f, MenuSound.Kind.None)) { SettingsWindow.Open(); return; }
-            Line(Side, 234f, iw);
-            if (Button("leave", Side, 247f, iw, 50f, done ? Loc.T("로비로 가기") : Loc.T("튜토리얼 건너뛰기"), WoodLook, 17f,
+            Head(Loc.T("튜토리얼"), "", PageWide, held, GoldText);
+            float bar = PageWide - Side - Wide(held, 11.4f, FontStyle.Bold) - 13f;
+            Fill(Place(bar, 30f, 2.6f, 9f), GoldText, 0f);
+            Fill(Place(bar + 5.2f, 30f, 2.6f, 9f), GoldText, 0f);
+            float y = 62f;
+            string step = Ask(progress);
+            if (!string.IsNullOrEmpty(step)) Say(step, Place(Side, 44f, iw, 16f), 11.4f, FontStyle.Bold, Soft, TextAnchor.MiddleLeft);
+            if (Button("back", Side, y, iw, Main, Loc.T("튜토리얼로 돌아가기"), HudGlass.Wood.Gold, 17f, MenuSound.Kind.Close)) { SetOpen(false); return; }
+            y += Main + Gap + 1f;
+            if (Button("settings", Side, y, iw, Plain, Loc.T("설정"), HudGlass.Wood.Walnut, 13.4f, MenuSound.Kind.None)) { SettingsWindow.Open(); return; }
+            y += Plain + 10f;
+            Line(Side, y, iw);
+            y += 11f;
+            if (Button("leave", Side, y, iw, Plain, done ? Loc.T("로비로 가기") : Loc.T("튜토리얼 건너뛰기"), HudGlass.Wood.Walnut, 13.4f,
                        done ? MenuSound.Kind.Click : MenuSound.Kind.None, free))
             {
                 if (done) Leave(); else Ask(true);
                 return;
             }
             if (why == null) return;
-            float y = 305f;
+            y += Plain + 7f;
             foreach (string line in why)
             {
-                Say(line, Place(Side, y, iw, 19f), 14f, FontStyle.Bold, Soft, TextAnchor.MiddleCenter);
-                y += 19f;
+                Say(line, Place(Side, y, iw, 16f), 11.4f, FontStyle.Bold, Soft, TextAnchor.MiddleCenter);
+                y += 16f;
             }
         }
     }

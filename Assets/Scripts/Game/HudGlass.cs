@@ -10,14 +10,17 @@ namespace ChessFight.Game
     /// gold kickers, the title face for numbers and titles, the lobby's chess icons, a drawn mouse and keyboard keys. Shared
     /// by the Pawn Rush standings, skill bar, stamina bar, grab cue and mini-game card. Everything is laid out on the
     /// canvas's 1280 x 720 and scaled by the screen's height (<see cref="Scale"/>); sizes passed in are pixels already
-    /// scaled. Boxes are square ("폰러는 네모 박스로"), rounded only as much as the canvas's 4 px.
+    /// scaled.
+    /// R1185 (the user 12-28, the look "비스듬한 호두나무" for the whole game): the glass gave way to the menus' walnut. A low box is a
+    /// leaning ebony plate with an ivory strip on its left, a tall one stands straight under an amber line; what is this player's is
+    /// gold or ivory. The plates themselves, the edged letters, the marks and the notices are in HudGlass.Wood.cs.
     /// </summary>
-    public static class HudGlass
+    public static partial class HudGlass
     {
-        public static readonly Color Glass = new Color(14 / 255f, 12 / 255f, 10 / 255f, .88f),
-            Line = new Color(217 / 255f, 174 / 255f, 98 / 255f, .55f),
-            Kick = Hex(0xD9AE62), Gold = Hex(0xE9C46A), GoldText = Hex(0xFFE9B8), Ivory = Hex(0xF3EBDD),
-            Dark = Hex(0x15110E), Ours = Hex(0x8EC5F0), Theirs = Hex(0xEF8D8D);
+        public static readonly Color Glass = new Color(42 / 255f, 24 / 255f, 14 / 255f, .94f),
+            Line = new Color(245 / 255f, 220 / 255f, 174 / 255f, .5f),
+            Kick = Hex(0xFFCE4E), Gold = Hex(0xFFC03A), GoldText = Hex(0xFFE09A), Ivory = Hex(0xFFF3E2),
+            Dark = Hex(0x2B180A), Ours = Hex(0x74D4FF), Theirs = Hex(0xFF7C86);
 
         /// <summary>The canvas is 1280 x 720: the HUD scales with the screen's height.</summary>
         public static float Scale => Mathf.Clamp(Screen.height / 720f, .7f, 2.4f);
@@ -46,8 +49,9 @@ namespace ChessFight.Game
         public static void Disc(float x, float y, float radius, Color c) =>
             Round(new Rect(x - radius, y - radius, radius * 2f, radius * 2f), c, radius);
 
-        /// <summary>The lobby's glass box: smoked glass inside a 1 px gold line (scaled), corners of the canvas's 4 px.</summary>
-        public static void Box(Rect r, float s, float radius = 4f) => Box(r, s, Glass, Line, radius);
+        /// <summary>The match HUD's board: a low one a leaning ebony plate with an ivory strip on its left, a tall one straight under an
+        /// amber line (R1185; the smoked glass inside a gold line before).</summary>
+        public static void Box(Rect r, float s) => Board(r, s, Cream);
 
         public static void Box(Rect r, float s, Color glass, Color line, float radius = 4f)
         {
@@ -56,17 +60,12 @@ namespace ChessFight.Game
             Round(new Rect(r.x + w, r.y + w, r.width - 2f * w, r.height - 2f * w), glass, Mathf.Max(0f, radius * s - w));
         }
 
-        /// <summary>The canvas's drop shadow under a box: a few faint dark layers, growing, set a little down.</summary>
-        public static void Shadow(Rect r, float s, float blur = 8f, float down = 4f, float alpha = .45f)
-        {
-            for (int i = 3; i >= 1; i--)
-            {
-                float g = blur * s * i / 3f;
-                Round(new Rect(r.x - g * .5f, r.y + down * s - g * .5f, r.width + g, r.height + g), new Color(0f, 0f, 0f, alpha / 3f), 4f * s + g * .5f);
-            }
-        }
+        /// <summary>The soft shadow under a <see cref="Box(Rect, float)"/> of the same rect, leaning as it does.</summary>
+        public static void Shadow(Rect r, float s, float blur = 8f, float down = 4f, float alpha = .45f) =>
+            Dusk(r, blur * s, down * s, alpha, Leans(r, s) ? Lean : 0f);
 
         static GUIStyle sheet;
+        static readonly Texture2D[] threads = new Texture2D[8];
 
         /// <summary>R1160: a leaning sheet (the promotion cards, as the cards of Sword Fight's piece pick): the rect with its top
         /// moved right and its bottom left by <paramref name="lean"/> of the height between them. Its sides are soft by a pixel.</summary>
@@ -91,9 +90,21 @@ namespace ChessFight.Game
             skew.m03 = lean * r.center.y;
             GUI.matrix = matrix * skew;
             GUI.color = new Color(c.r, c.g, c.b, c.a * colour.a);
-            sheet.Draw(new Rect(r.x - 1f, r.y - 1f, r.width + 2f, r.height + 2f), GUIContent.none, false, false, false, false);
+            // R1185: a line thinner than the sheet's own borders came out in steps: a picture of just its width, clear at both sides
+            if (r.width < 7f) GUI.DrawTexture(new Rect(r.x - 1f, r.y, r.width + 2f, r.height), Thread(Mathf.Max(1, Mathf.RoundToInt(r.width))));
+            else sheet.Draw(new Rect(r.x - 1f, r.y - 1f, r.width + 2f, r.height + 2f), GUIContent.none, false, false, false, false);
             GUI.matrix = matrix;
             GUI.color = colour;
+        }
+
+        static Texture2D Thread(int wide)
+        {
+            var t = threads[wide];
+            if (t != null) return t;
+            t = new Texture2D(wide + 2, 1, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, hideFlags = HideFlags.HideAndDontSave };
+            for (int x = 0; x < wide + 2; x++) t.SetPixel(x, 0, new Color(1f, 1f, 1f, x == 0 || x == wide + 1 ? 0f : 1f));
+            t.Apply(false, true);
+            return threads[wide] = t;
         }
 
         /// <summary>The point is on the sheet <see cref="Slant"/> draws.</summary>
@@ -162,9 +173,18 @@ namespace ChessFight.Game
                 GUI.color = dark;
                 GUI.Label(new Rect(r.x, r.y + shadow, r.width, r.height), text, style);
             }
-            GUI.color = new Color(colour.r, colour.g, colour.b, colour.a * old.a);
+            GUI.color = Lettered(colour, colour.a * old.a);
             GUI.Label(r, text, style);
             GUI.color = old;
+        }
+
+        /// <summary>R1185: OnGUI's letters come out darker than the colour asked for in the project's linear colour space, its plates and
+        /// pictures do not: the colour that shows as <paramref name="c"/>.</summary>
+        public static Color Lettered(Color c, float alpha)
+        {
+            if (QualitySettings.activeColorSpace == ColorSpace.Linear) c = c.gamma;
+            c.a = alpha;
+            return c;
         }
 
         /// <summary>A gold kicker: small bold letters set <paramref name="spacing"/> px apart (the canvas's letter-spacing),
@@ -199,7 +219,7 @@ namespace ChessFight.Game
                 GUI.color = new Color(0f, 0f, 0f, .7f * colour.a * old.a);
                 GUI.Label(new Rect(r.x, r.y + shadow, r.width, r.height), text, style);
             }
-            GUI.color = new Color(colour.r, colour.g, colour.b, colour.a * old.a);
+            GUI.color = Lettered(colour, colour.a * old.a);
             GUI.Label(r, text, style);
             GUI.color = old;
         }
@@ -262,15 +282,15 @@ namespace ChessFight.Game
             GUI.DrawTexture(r, tex, mode, true, 0f, c, 0f, radius);
         }
 
-        /// <summary>A keyboard key, drawn: a dark base with a light edge and a lighter face set in, more at the bottom.</summary>
+        /// <summary>A keyboard key, drawn: ivory with a dark rim and a darker foot (R1185; dark with a light edge before).</summary>
         public static void KeyCap(Rect r, string key, float s, float size = 11f)
         {
-            Round(r, Hex(0x17120E), 5f * s);
-            Round(r, new Color(243 / 255f, 235 / 255f, 221 / 255f, .55f), 5f * s, Mathf.Max(1f, s));
-            var face = new Rect(r.x + 2f * s + 1f, r.y + 1f * s + 1f, r.width - 4f * s - 2f, r.height - 5f * s - 2f);
-            Round(face, Hex(0x3B322A), 3f * s);
-            Round(new Rect(face.x, face.y, face.width, face.height * .5f), new Color(1f, 1f, 1f, .05f), 3f * s);
-            Text(face, key, Body, size * s, Ivory, TextAnchor.MiddleCenter, true);
+            Round(r, Hex(0x2A180E), 4f * s);
+            var body = new Rect(r.x + 1.6f * s, r.y + 1.6f * s, r.width - 3.2f * s, r.height - 3.2f * s);
+            Round(body, Hex(0xC79A5E), 2.6f * s);
+            var face = new Rect(body.x, body.y, body.width, body.height - 2.4f * s);
+            Round(face, Hex(0xFFF6E2), 2.6f * s);
+            Text(face, key, Body, size * s, Dark, TextAnchor.MiddleCenter, true);
         }
 
         static readonly Dictionary<string, Texture2D> baked = new Dictionary<string, Texture2D>();
@@ -286,6 +306,19 @@ namespace ChessFight.Game
             float d = Mathf.Min(SegSdf(x, v, 7.5f, 1.5f, 1.5f, 7f), SegSdf(x, v, 1.5f, 7f, 7.5f, 12.5f));
             var c = Gold;
             c.a = Mathf.Clamp01((1.2f - d) / aa + .5f);
+            return c;
+        });
+
+        /// <summary>The mouse with a button held down: two short gold strokes pressing onto it from above (18 x 34).</summary>
+        public static Texture2D HoldMouse(bool right, float height) => Bake("hold" + right, height, 18f, 34f, (u, v, aa) =>
+        {
+            v -= 8f;
+            var c = MousePixel(u, v, aa, 0f, right, true, false);
+            for (int m = -1; m <= 1; m += 2)
+            {
+                float x = (right ? 13.5f : 4.5f) + m * 2.2f;
+                c = Over(c, Gold, (.5f * aa - (SegSdf(u, v, x, -1.2f, x + m * 1.1f, -6.2f) - .8f)) / aa);
+            }
             return c;
         });
 
@@ -343,10 +376,10 @@ namespace ChessFight.Game
         // u, v in the drawing's units (v down); the body is 16 x 24 from (ox + 1, 1), radius 8.
         static Color MousePixel(float u, float v, float aa, float ox, bool right, bool wheel, bool ticks)
         {
-            var line = new Color(243 / 255f, 235 / 255f, 221 / 255f, ticks ? .8f : .7f);
+            var line = new Color(255 / 255f, 243 / 255f, 226 / 255f, ticks ? .95f : .9f);
             float mid = ox + 9f;
             float body = BoxSdf(u, v, ox + 1f, 1f, ox + 17f, 25f, 8f);
-            Color fill = ticks ? Hex(0x2C241E) : Color.Lerp(Hex(0x4B4137), Hex(0x1F1914), v / 26f);
+            Color fill = ticks ? Hex(0x3A2415) : Color.Lerp(Hex(0x5A3A22), Hex(0x2A180E), v / 26f);
             Color c = Over(Color.clear, fill, (.5f * aa - body) / aa);
             float inside = BoxSdf(u, v, ox + 1.5f, 1.5f, ox + 16.5f, 24.5f, 7.5f);
             bool lit = v < 11f && (right ? u > mid : u < mid);
@@ -380,7 +413,7 @@ namespace ChessFight.Game
                 if ((a.y > v) != (b.y > v) && u < (b.x - a.x) * (v - a.y) / (b.y - a.y) + a.x) inside = !inside;
             }
             if (inside) d = -d;
-            var edge = Hex(0x3A2A12);
+            var edge = Hex(0x2A180E);
             Color c = Over(Color.clear, edge, (.5f * aa - (d - .5f)) / aa);
             c = Over(c, Gold, (.5f * aa - d) / aa);
             float band = BoxSdf(u, v, 2f, 13.5f, 18f, 16f, 1f);

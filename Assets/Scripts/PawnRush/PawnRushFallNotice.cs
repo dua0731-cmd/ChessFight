@@ -11,10 +11,12 @@ namespace ChessFight.PawnRush
     // all - the pawn floated or fell for a second and a half and was somewhere else (only the offline playtest's
     // help box said "추락!").
     //
-    //   the fall     the screen's edges darken, "떨어졌습니다!" (or the water's / the zone's line) stands over the
-    //                middle with a brass line that runs out as the rule's delay does, and a sound
-    //   the return   a short bright flash, "체크포인트에서 다시 출발!", a sound, and a brass ring on the floor where
-    //                the pawn stands again - the ring for every pawn, so the others see who came back where
+    //   the fall     the screen's edges darken a little, a notice says "떨어졌습니다!" (or the water's / the zone's line)
+    //                and who did it, its ring running out as the rule's delay does, and a sound
+    //   the return   a short ivory notice, "다시 출발!", a sound, and a brass ring on the floor where the pawn stands
+    //                again - the ring for every pawn, so the others see who came back where
+    //   (R1185, dy 12-28: the screen is not covered dark and does not flash white any more, and the words are the other
+    //   notices' - HudGlass.Notice - in place of big letters over the middle.)
     //
     // Nothing is sent. Every PC hears the same course rules as the host (KillVolume, WaterZone, FallDistanceRespawn,
     // TeamZone: a client's puppets pass through the same triggers, R502) and sees the return as the pawn's jump - a
@@ -37,17 +39,13 @@ namespace ChessFight.PawnRush
         const float JumpMetres = 4f;        // a step this long in one frame is the respawn's teleport, not a fall
         const float GiveUp = 1.2f;          // past the rule's delay: the notice ends without a seen return
         const float BackSeconds = 1.3f;     // how long the return's line stays
-        static readonly Color Ivory = new Color(.96f, .92f, .82f), Brass = new Color(.85f, .7f, .35f), Ebony = new Color(.05f, .04f, .06f);
-        static readonly Color Blamed = new Color(1f, .64f, .46f);   // the tease loop's line: who made this pawn fall
-        GUIStyle blamer;
+        static readonly Color Brass = new Color(.85f, .7f, .35f), Edges = new Color(.09f, .04f, .02f);
 
         readonly Dictionary<ICharacterDriver, Drop> drops = new Dictionary<ICharacterDriver, Drop>();
         readonly List<ICharacterDriver> done = new List<ICharacterDriver>();
         float backAt = -10f;
         Cause backCause;
         Texture2D vignette;
-        GUIStyle title, line;
-        int styledFor;
 
         void OnEnable()
         {
@@ -136,60 +134,49 @@ namespace ChessFight.PawnRush
             if (me != null) drops.TryGetValue(me, out mine);
             float back = Time.time - backAt;
             if (mine == null && back > BackSeconds) return;
-            Styles();
-            float unit = Mathf.Max(.75f, Screen.height / 1080f);
-            var full = new Rect(0, 0, Screen.width, Screen.height);
+            float s = HudGlass.Scale;
             var old = GUI.color;
             if (mine != null)
             {
-                float since = Time.time - mine.At, k = Mathf.Clamp01(since / .2f);
-                GUI.color = new Color(Ebony.r, Ebony.g, Ebony.b, .92f * k);
-                GUI.DrawTexture(full, Vignette());
-                GUI.color = new Color(0f, 0f, 0f, .22f * k);
-                GUI.DrawTexture(full, Texture2D.whiteTexture);
-                // R1174: from its blame line to its bar, under whatever is up at the top (a mini-game's card comes down this far)
-                float y = HudRows.Down("fall", HudRows.Fall, Screen.height * .3f - 42 * unit, 144 * unit) + 42 * unit;
-                Shadowed(new Rect(0, y, Screen.width, 60 * unit), FallLine(mine.Cause), title, Ivory, k);
-                // 12-05, the tease loop (PawnRushTease): the enemy the host blamed for this fall, over the title.
-                string blame = BlameLine(me, mine);
-                if (blame != null)
-                {
-                    // R1174: smaller where a long name or another language would run under the live ranking's list
-                    int size = blamer.fontSize;
-                    float wide = blamer.CalcSize(new GUIContent(blame)).x, room = HudRows.TopRoom;
-                    if (wide > room) blamer.fontSize = Mathf.Max(1, Mathf.FloorToInt(size * room / wide));
-                    Shadowed(new Rect(0, y - 42 * unit, Screen.width, 40 * unit), blame, blamer, Blamed, k);
-                    blamer.fontSize = size;
-                }
-                Shadowed(new Rect(0, y + 58 * unit, Screen.width, 30 * unit), Loc.T("체크포인트로 돌아갑니다"), line, Brass, k);
-                if (mine.Delay > .3f)
-                {
-                    float left = Mathf.Clamp01(1f - since / mine.Delay), w = 280f * unit, h = 4f * unit;
-                    var bar = new Rect((Screen.width - w) * .5f, y + 98 * unit, w, h);
-                    GUI.color = new Color(0f, 0f, 0f, .55f * k);
-                    GUI.DrawTexture(bar, Texture2D.whiteTexture);
-                    GUI.color = new Color(Brass.r, Brass.g, Brass.b, k);
-                    GUI.DrawTexture(new Rect(bar.x, bar.y, w * left, h), Texture2D.whiteTexture);
-                }
+                float since = Time.time - mine.At, k = Mathf.Clamp01(since / .15f);
+                GUI.color = new Color(Edges.r, Edges.g, Edges.b, .55f * k);
+                GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Vignette());
+                GUI.color = new Color(1f, 1f, 1f, k);
+                Fallen(FallLine(mine.Cause), BlameLine(me, mine) ?? Loc.T("체크포인트로 돌아갑니다"), PieceOf(me), MissionStation.LocalTeam == Teams.Black ? 1 : 0,
+                       mine.Delay > .3f ? Mathf.Clamp01(1f - since / mine.Delay) : 0f, s);
             }
             else
             {
-                float flash = Mathf.Clamp01(1f - back / .35f);
-                if (flash > 0f)
-                {
-                    GUI.color = new Color(1f, .97f, .88f, .38f * flash);
-                    GUI.DrawTexture(full, Texture2D.whiteTexture);
-                }
-                float fade = Mathf.Clamp01((BackSeconds - back) / .4f);
-                Shadowed(new Rect(0, HudRows.Down("fall", HudRows.Fall, Screen.height * .3f + 14 * unit, 40 * unit), Screen.width, 40 * unit),
-                    Loc.T(backCause == Cause.Zone ? "상대 진영입니다. 체크포인트에서 다시 출발!" : "체크포인트에서 다시 출발!"), line, Ivory, fade);
+                float fade = Mathf.Clamp01(back / .08f) * Mathf.Clamp01((BackSeconds - back) / .3f);
+                GUI.color = new Color(1f, 1f, 1f, fade);
+                Returned(backCause == Cause.Zone ? Loc.T("상대 진영입니다!") : null, s);
             }
             GUI.color = old;
         }
 
+        /// <summary>The fall's notice (also for the pictures of it): what happened, who did it or where to, and the ring with this
+        /// player's piece in it.</summary>
+        public static void Fallen(string what, string line, PieceKind piece, int team, float left, float s)
+        {
+            var said = new HudGlass.Said { Face = piece, Team = team, Ring = left, Title = what, Line = line };
+            float room = HudRows.TopRoom;
+            var size = HudGlass.NoticeSize(said, s, room);
+            HudGlass.Notice(said, new Rect((Screen.width - size.x) * .5f, HudRows.Down("fall", HudRows.Fall, 184f * s, size.y), size.x, size.y), s, room);
+        }
+
+        /// <summary>The way back's short notice.</summary>
+        public static void Returned(string why, float s)
+        {
+            var said = new HudGlass.Said { Mark = HudGlass.Mark.Check, Title = Loc.T("다시 출발!"), Line = why, Bright = true };
+            float room = HudRows.TopRoom;
+            var size = HudGlass.NoticeSize(said, s, room);
+            HudGlass.Notice(said, new Rect((Screen.width - size.x) * .5f, HudRows.Down("fall", HudRows.Fall, 189f * s, size.y), size.x, size.y), s, room);
+        }
+
+        static PieceKind PieceOf(ICharacterDriver me) => me is IPromotable promotable && !(me is Object o && o == null) ? promotable.Piece : PieceKind.Pawn;
+
         // 12-05, the tease loop (놀림 고리 1, PawnRushTease; spec 폰러쉬-스킬-재미_12-05/04_구현/요청_놀림고리.md 1절): "룩 철수에게
-        // 떨어졌어요!" when the host blamed an enemy for this fall (heard from a second before it began), else null. The words
-        // follow this notice's own cause (the garden's water is told apart here, not by the host).
+        // 밀렸습니다" when the host blamed an enemy for this fall (heard from a second before it began), else null.
         static string BlameLine(ICharacterDriver me, Drop drop)
         {
             if (!(me is Component c) || c == null) return null;
@@ -201,52 +188,18 @@ namespace ChessFight.PawnRush
             // "무엄하다!에".)
             // (R1174: the skill's name in the language shown; the table has the match's skills since the codex.)
             string skill = b.SkillName != null ? Loc.T(b.SkillName).TrimEnd('!', '~', ' ', '?', '\uff01') : "";
-            if (b.How == PawnRushTease.BlameHow.Skill && b.Skill != 0 && skill.Length > 0)
-            {
-                skill = "'" + skill + "'";
-                switch (drop.Cause)
-                {
-                    case Cause.Water: return "<b>" + Loc.F("{0}의 {1}에 밀려 물에 빠졌어요!", who, skill) + "</b>";
-                    case Cause.Zone: return "<b>" + Loc.F("{0}의 {1}에 밀려났어요!", who, skill) + "</b>";
-                    default: return "<b>" + Loc.F("{0}의 {1}에 떨어졌어요!", who, skill) + "</b>";
-                }
-            }
-            switch (drop.Cause)
-            {
-                case Cause.Water: return "<b>" + Loc.F("{0}에게 밀려 물에 빠졌어요!", who) + "</b>";
-                case Cause.Zone: return "<b>" + Loc.F("{0}에게 밀려났어요!", who) + "</b>";
-                default: return "<b>" + Loc.F("{0}에게 떨어졌어요!", who) + "</b>";
-            }
+            // R1185: what happened stands over it, so this line only says who did it, and with what.
+            return b.How == PawnRushTease.BlameHow.Skill && b.Skill != 0 && skill.Length > 0 ? Loc.F("{0}의 {1}에 당했습니다", who, "'" + skill + "'") : Loc.F("{0}에게 밀렸습니다", who);
         }
 
         static string FallLine(Cause cause)
         {
             switch (cause)
             {
-                case Cause.Water: return "<b>" + Loc.T("물에 빠졌습니다!") + "</b>";
-                case Cause.Zone: return "<b>" + Loc.T("상대 진영입니다!") + "</b>";
-                default: return "<b>" + Loc.T("떨어졌습니다!") + "</b>";
+                case Cause.Water: return Loc.T("물에 빠졌습니다!");
+                case Cause.Zone: return Loc.T("상대 진영입니다!");
+                default: return Loc.T("떨어졌습니다!");
             }
-        }
-
-        void Shadowed(Rect r, string text, GUIStyle style, Color color, float alpha)
-        {
-            GUI.color = new Color(0f, 0f, 0f, .7f * alpha);
-            GUI.Label(new Rect(r.x + 2, r.y + 2, r.width, r.height), text, style);
-            GUI.color = new Color(color.r, color.g, color.b, alpha);
-            GUI.Label(r, text, style);
-        }
-
-        void Styles()
-        {
-            if (title != null && styledFor == Screen.height) return;
-            styledFor = Screen.height;
-            float unit = Mathf.Max(.75f, Screen.height / 1080f);
-            var font = RuntimePanels.KoreanFont;
-            title = new GUIStyle(GUI.skin.label) { font = font, fontSize = Mathf.RoundToInt(46 * unit), alignment = TextAnchor.MiddleCenter, richText = true };
-            line = new GUIStyle(title) { fontSize = Mathf.RoundToInt(22 * unit) };
-            title.normal.textColor = line.normal.textColor = Color.white;
-            blamer = new GUIStyle(title) { fontSize = Mathf.RoundToInt(30 * unit) };   // (the tease loop's line)
         }
 
         // Clear in the middle, full at the corners: stretched over the screen and tinted.

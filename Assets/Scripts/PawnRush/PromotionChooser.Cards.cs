@@ -11,17 +11,15 @@ namespace ChessFight.PawnRush
     // does. What a press or a key does is as it was (PromotionChooser.cs): a card is taken at once, on the button's release,
     // so the click never reaches the pawn (R679). A piece the team holds is shut and says who has it.
     //
+    // R1185 (dy 12-28, "비스듬한 호두나무"): the piece itself stands on the board in the card's upper half (MenuArt.Portrait), its
+    // name and skills under it; the open card is ivory in an amber frame, the others ebony.
+    //
     // Laid out on the match HUD's 1280 x 720 (HudGlass.Scale). The words are for a player: no key list, no dots or slashes
     // between words (R1145).
     public sealed partial class PromotionChooser
     {
-        const float ClosedW = 186f, ClosedH = 300f, OpenW = 250f, OpenH = 372f, CardGap = 26f, Middle = 392f, Lean = .13f, Opening = 15f;
+        const float ClosedW = 176f, ClosedH = 290f, OpenW = 236f, OpenH = 366f, CardGap = 22f, Middle = 388f, Lean = .13f, Opening = 15f;
         const string IconFolder = "PawnRushSkillIcons/";
-
-        static readonly Color White = new Color32(255, 247, 234, 255), Soft = new Color32(214, 190, 150, 255), Pale = new Color32(202, 184, 158, 255),
-                              Walnut = new Color(43 / 255f, 30 / 255f, 21 / 255f, .97f), Edge = new Color32(112, 96, 79, 255), Gold = new Color32(209, 162, 74, 255),
-                              GoldEdge = new Color32(233, 188, 99, 255), Cream = new Color32(249, 226, 178, 255), Ink = new Color32(54, 31, 17, 255),
-                              InkSoft = new Color32(98, 66, 38, 255), Shut = new Color32(176, 160, 138, 255);
 
         static readonly Dictionary<string, Texture2D> pictures = new Dictionary<string, Texture2D>();
 
@@ -78,13 +76,14 @@ namespace ChessFight.PawnRush
             var old = GUI.color;
             GUI.color = new Color(1f, 1f, 1f, t);
 
-            HudGlass.Round(new Rect(0f, 0f, Screen.width, Screen.height), new Color(0f, 0f, 0f, .5f), 0f);
-            HudGlass.Italic(new Rect(cx - 400f * s, top + 92f * s, 800f * s, 44f * s), Loc.T("승격할 기물 선택"), 34f * s, White, TextAnchor.MiddleCenter, 2f * s);
+            HudGlass.Round(new Rect(0f, 0f, Screen.width, Screen.height), new Color(.07f, .035f, .02f, .62f), 0f);
+            string heading = Loc.T("승격할 기물 선택");
+            HudGlass.Edged(new Rect(cx - 500f * s, top + 88f * s, 1000f * s, 44f * s), heading, HudGlass.Display(heading), 32f * s, Color.white, TextAnchor.MiddleCenter, 2.4f * s);
             float left = Mathf.Clamp(PawnRushPromotion.ChooseSeconds - (Time.time - choiceAt), 0f, PawnRushPromotion.ChooseSeconds);
-            var track = new Rect(cx - 100f * s, top + 151f * s, 200f * s, 5f * s);
-            HudGlass.Round(track, HudGlass.Alpha(White, .28f), 0f);
-            HudGlass.Round(new Rect(track.x, track.y, track.width * left / PawnRushPromotion.ChooseSeconds, track.height), Gold, 0f);
-            HudGlass.Italic(new Rect(track.xMax + 14f * s, top + 139f * s, 60f * s, 28f * s), Mathf.CeilToInt(left).ToString(), 25f * s, White, TextAnchor.MiddleLeft, 2f * s);
+            var track = new Rect(cx - 150f * s, top + 146f * s, 300f * s, 8f * s);
+            HudGlass.Gauge(track, left / PawnRushPromotion.ChooseSeconds, HudGlass.Amber, s, 30f * s);
+            string seconds = Mathf.CeilToInt(left).ToString();
+            HudGlass.Edged(new Rect(track.xMax + 14f * s, top + 134f * s, 60f * s, 32f * s), seconds, HudGlass.Display(seconds), 24f * s, HudGlass.Amber, TextAnchor.MiddleLeft, 2f * s);
 
             // the card under the mouse opens; the row stays in the middle of the screen
             over = CardAt(e.mousePosition, count);
@@ -110,7 +109,7 @@ namespace ChessFight.PawnRush
             }
             HudGlass.Text(new Rect(0f, top + 598f * s, Screen.width, 24f * s),
                           Loc.T(shut ? "네 기물이 모두 나올 때까지 팀에 있는 기물은 고를 수 없습니다" : "시간이 끝나면 무작위로 승격합니다"),
-                          HudGlass.Body, 16f * s, Soft, TextAnchor.MiddleCenter, true, 1f * s);
+                          HudGlass.Body, 13f * s, HudGlass.Cream, TextAnchor.MiddleCenter, true, 1f * s);
             GUI.color = old;
         }
 
@@ -121,76 +120,135 @@ namespace ChessFight.PawnRush
             return -1;
         }
 
+        const int Studio = 384;
+        readonly Texture[] figures = new Texture[4];
+        int figuresOf = -1;
+
+        // The pieces' pictures, one a frame from the moment the cards open (Update: a camera must not draw inside OnGUI).
+        void Portraits()
+        {
+            if (pad == null) return;
+            int team = pad.Station != null && pad.Station.Team == Teams.Black ? 1 : 0;
+            if (figuresOf != team) { figuresOf = team; System.Array.Clear(figures, 0, figures.Length); }
+            var pieces = PawnRushPromotion.Pieces;
+            for (int i = 0; i < pieces.Length && i < figures.Length; i++)
+            {
+                if (figures[i] is RenderTexture had && had.IsCreated()) continue;
+                figures[i] = MenuArt.Portrait("promotion", pieces[i], team, new FigurePose { Arm = .3f }, new Vector2(1.4f, 6f), false, 6.2f, 1.05f, Studio);
+                return;
+            }
+        }
+
         void Card(Rect r, float rise, int index, PieceKind piece, int team, float s)
         {
             float o = open[index];
             bool offered = PawnRushPromoTeam.Offered(pad, piece);
             r.y += rise;
-            for (int i = 3; i >= 1; i--)
-                HudGlass.Slant(new Rect(r.x - 4f * i * s, r.y + (6f - 4f * i) * s, r.width + 8f * i * s, r.height + 8f * i * s), Lean, new Color(0f, 0f, 0f, .13f));
-            float line = Mathf.Max(1f, Mathf.Lerp(2f, 3f, o) * s);
-            HudGlass.Slant(r, Lean, Color.Lerp(Edge, GoldEdge, o));
-            HudGlass.Slant(new Rect(r.x + line, r.y + line, r.width - 2f * line, r.height - 2f * line), Lean, Color.Lerp(HudGlass.Alpha(Walnut, 1f), Cream, o));
+            float rim = Mathf.Lerp(1.4f, 4f, o) * s, deep = Mathf.Round(5f * s);
+            HudGlass.Dusk(r, 16f * s, 9f * s, .55f, Lean);
+            HudGlass.Slant(new Rect(r.x - rim, r.y - rim, r.width + 2f * rim, r.height + 2f * rim), Lean, Color.Lerp(HudGlass.Alpha(HudGlass.Cream, .55f), HudGlass.Amber, o));
+            HudGlass.Plate(r, HudGlass.Wood.Ebony, s, deep, 1f, Lean);
+            if (o > 0f) HudGlass.Plate(r, HudGlass.Wood.Ivory, s, deep, o, Lean);
 
-            // a row's own middle, moved with the card's lean
-            float Mid(float y) => r.center.x + Lean * (r.height * .5f - y);
-            var word = Color.Lerp(White, Ink, o);
-            HudGlass.Italic(new Rect(r.x + Lean * r.height * .5f + 14f * s, r.y + 12f * s, 40f * s, 28f * s), (index + 1).ToString(), 19f * s, Color.Lerp(Pale, InkSoft, o), TextAnchor.MiddleLeft);
-            float icon = Mathf.Lerp(96f, 116f, o) * s, iconY = Mathf.Lerp(30f, 34f, o) * s;
-            HudGlass.Image(new Rect(Mid(iconY + icon * .5f) - icon * .5f, r.y + iconY, icon, icon), HudGlass.ChessIcon(piece, team), 1f, offered ? 1f : .35f);
-            float size = Mathf.Lerp(27f, 40f, o) * s, nameY = Mathf.Lerp(130f, 152f, o) * s;
+            // the piece on the board, in the light of the hall
+            float high = Mathf.Lerp(148f, 168f, o) * s;
+            var stage = new Rect(r.x, r.y, r.width, high);
+            float Off(float y) => Lean * (r.height * .5f - y);      // how far a row y px down the card stands to the right
+            var at = new Rect(stage.x + Off(high * .5f), stage.y, stage.width, stage.height);
+            HudGlass.LeanPicture(at, Hall(), Lean, offered ? Mathf.Lerp(.72f, 1f, o) : .34f, Color.Lerp(HudGlass.Hex(0x9A8567), HudGlass.Amber, o), 2f);
+            float side = high * 1.13f;
+            var figure = new Rect(at.center.x - side * .5f, r.y + high - side * .985f, side, side);
+            if (figures[index] != null) HudGlass.Image(figure, figures[index], offered ? 1f : .42f, 1f, 0f, ScaleMode.StretchToFill);
+            else HudGlass.Image(new Rect(at.center.x - high * .3f, r.y + high * .2f, high * .6f, high * .7f), HudGlass.ChessIcon(piece, team), offered ? 1f : .42f);
+            HudGlass.KeyCap(new Rect(r.x + Off(16f * s) + 11f * s, r.y + 10f * s, 21f * s, 21f * s), (index + 1).ToString(), s, 11.4f);
+
+            var word = Color.Lerp(HudGlass.Ivory, HudGlass.Ink, o);
+            float pad0 = 15f * s, y = high + Mathf.Lerp(8f, 10f, o) * s, size = Mathf.Lerp(20f, 26f, o) * s, room = r.width - 2f * pad0;
             string name = Loc.T(ChessPieces.Name(piece));
-            float room = r.width - 24f * s, need = HudGlass.Width(name, HudGlass.Body, size, true);
+            var face = HudGlass.Display(name);
+            float need = HudGlass.Width(name, face, size);
             if (need > room) size *= room / need;
-            HudGlass.Italic(new Rect(Mid(nameY + 26f * s) - r.width, r.y + nameY, r.width * 2f, 52f * s), name, size, offered ? word : Shut);
+            HudGlass.Text(new Rect(r.x + Off(y + 15f * s) + pad0, r.y + y, room + 6f, 30f * s), name, face, size, offered ? word : HudGlass.Alpha(HudGlass.Cream, .6f), TextAnchor.MiddleLeft);
+            y += Mathf.Lerp(33f, 38f, o) * s;
 
             if (!offered)
             {
-                HudGlass.Text(new Rect(Mid(212f * s) - r.width * .5f, r.y + 202f * s, r.width, 20f * s), Loc.T("팀에 이미 있습니다"), HudGlass.Body, 14f * s, Pale, TextAnchor.MiddleCenter);
-                string holder = HudGlass.Fit(PawnRushPromoTeam.Holder(pad.Station.Team, piece), r.width - 30f * s, 14f * s);
-                HudGlass.Text(new Rect(Mid(234f * s) - r.width * .5f, r.y + 224f * s, r.width, 20f * s), holder, HudGlass.Body, 14f * s, Shut, TextAnchor.MiddleCenter, true);
+                HudGlass.Text(new Rect(r.x + Off(y + 9f * s) + pad0, r.y + y, room, 18f * s), Loc.T("팀에 이미 있습니다"), HudGlass.Body, 11.4f * s, HudGlass.Soft, TextAnchor.MiddleLeft, true);
+                string holder = HudGlass.Fit(PawnRushPromoTeam.Holder(pad.Station.Team, piece), room, 11.4f * s);
+                HudGlass.Text(new Rect(r.x + Off(y + 28f * s) + pad0, r.y + y + 19f * s, room, 18f * s), holder, HudGlass.Body, 11.4f * s, HudGlass.Amber, TextAnchor.MiddleLeft, true);
                 return;
             }
 
             var rows = skills[index];
             int n = Mathf.Min(rows.Length, 3);
             float tight = n > 2 ? .74f : 1f;   // (a loadout with a third skill)
-            float box = Mathf.Lerp(32f, 38f, o) * tight * s, gap = Mathf.Lerp(10f, 8f, o) * tight * s, font = Mathf.Lerp(14.5f, 17f, o) * (n > 2 ? .88f : 1f) * s;
-            float rowY = Mathf.Lerp(196f, 212f, o) * s;
-            // the rows stand under one another, in the middle by the widest
-            float widest = 0f, most = r.width - 30f * s;
-            float Widest()
-            {
-                float w = 0f;
-                for (int k = 0; k < n; k++) w = Mathf.Max(w, (Icon(rows[k].file, team) != null ? box + 8f * s : 0f) + HudGlass.Width(Loc.T(rows[k].name), HudGlass.Body, font, true));
-                return w;
-            }
+            float box = Mathf.Lerp(29f, 35f, o) * tight * s, gap = Mathf.Lerp(7f, 7f, o) * tight * s, font = Mathf.Lerp(11.4f, 13f, o) * (n > 2 ? .9f : 1f) * s;
+            float widest = room - box - 9f * s;
             // (a longer language's names a little smaller before they are cut)
-            for (int k = 0; k < 4 && (widest = Widest()) > most; k++) font *= .94f;
-            widest = Mathf.Min(widest, most);
-            float from = Mid(rowY + box + gap * .5f) - widest * .5f;
-            for (int k = 0; k < n; k++)
+            for (int k = 0; k < 4; k++)
             {
-                float y = r.y + rowY + k * (box + gap), tx = from;
+                float most = 0f;
+                for (int i = 0; i < n; i++) most = Mathf.Max(most, HudGlass.Width(Loc.T(rows[i].name), HudGlass.Body, font, true));
+                if (most <= widest) break;
+                font *= .94f;
+            }
+            for (int k = 0; k < n; k++, y += box + gap)
+            {
+                float tx = r.x + Off(y + box * .5f) + pad0;
                 var picture = Icon(rows[k].file, team);
                 if (picture != null)
                 {
-                    HudGlass.Image(new Rect(from, y, box, box), picture, 1f, 1f, 4f * s);
-                    tx += box + 8f * s;
+                    HudGlass.LeanPicture(new Rect(tx, r.y + y, box, box), picture, Lean);
+                    tx += box + 9f * s;
                 }
-                HudGlass.Text(new Rect(tx, y, widest, box), HudGlass.Fit(Loc.T(rows[k].name), from + widest - tx + 1f, font), HudGlass.Body, font, word, TextAnchor.MiddleLeft, true);
+                HudGlass.Text(new Rect(tx, r.y + y, widest, box), HudGlass.Fit(Loc.T(rows[k].name), widest + 1f, font), HudGlass.Body, font, word, TextAnchor.MiddleLeft, true);
             }
             // what the first skill does, once the card is nearly open
             float told = Mathf.Clamp01((o - .7f) / .3f);
             if (told <= 0f || n == 0 || string.IsNullOrEmpty(rows[0].line)) return;
             // two rows as a rule; three smaller ones for a longer language
-            float textW = (OpenW - 34f) * s, textSize = 14f;
+            float textW = (OpenW - 32f) * s, textSize = 11.4f, below = r.height - deep - 8f * s - y;
             string line1 = Loc.T(rows[0].line);
             var text = HudGlass.Rows(line1, textW, textSize * s);
-            while (text.Count > (textSize > 12.5f ? 2 : 3) && textSize > 10.5f) text = HudGlass.Rows(line1, textW, (textSize -= .5f) * s);
-            float rowTall = textSize * 1.4f * s, textY = Mathf.Lerp(196f, 330f, o) * s - text.Count * rowTall * .5f;
-            for (int k = 0; k < text.Count; k++, textY += rowTall)
-                HudGlass.Text(new Rect(Mid(textY + rowTall * .5f) - textW * .5f, r.y + textY, textW, rowTall), text[k], HudGlass.Body, textSize * s, HudGlass.Alpha(InkSoft, told), TextAnchor.MiddleCenter, true);
+            while (text.Count * textSize * 1.36f * s > below && textSize > 8.8f) text = HudGlass.Rows(line1, textW, (textSize -= .4f) * s);
+            foreach (string row in text)
+            {
+                float tall = textSize * 1.36f * s;
+                HudGlass.Text(new Rect(r.x + Off(y + tall * .5f) + pad0, r.y + y, textW + 6f, tall), row, HudGlass.Body, textSize * s, HudGlass.Alpha(HudGlass.InkSoft, told), TextAnchor.MiddleLeft, true);
+                y += tall;
+            }
+        }
+
+        static Texture2D hall;
+
+        // What stands behind a piece on its card: a warm wall lit from the middle and the board's squares running away under it.
+        static Texture2D Hall()
+        {
+            if (hall != null) return hall;
+            const int W = 256, H = 208;
+            hall = new Texture2D(W, H, TextureFormat.RGB24, true) { name = "Promotion card hall", hideFlags = HideFlags.HideAndDontSave, wrapMode = TextureWrapMode.Clamp, anisoLevel = 4 };
+            var px = new Color[W * H];
+            Color lit = HudGlass.Hex(0xF3CE92), far = HudGlass.Hex(0x7B4A26), light = HudGlass.Hex(0xF4DDB2), brown = HudGlass.Hex(0x8C552C);
+            const float Horizon = .63f;
+            for (int y = 0; y < H; y++)
+                for (int x = 0; x < W; x++)
+                {
+                    float u = (x + .5f) / W, v = 1f - (y + .5f) / H;      // v down
+                    float dx = (u - .5f) * 1.25f, dy = v - .42f, near = Mathf.Clamp01(1f - Mathf.Sqrt(dx * dx + dy * dy) / .78f);
+                    Color c;
+                    if (v < Horizon) c = Color.Lerp(far, lit, near * near * (3f - 2f * near)) * Mathf.Lerp(1f, .8f, Mathf.Clamp01((v - Horizon + .05f) / .05f));
+                    else
+                    {
+                        float deep = .16f / (v - Horizon + .055f), across = (u - .5f) * deep * 5.2f, along = deep * 3.1f;
+                        bool pale = (Mathf.FloorToInt(across + 64f) + Mathf.FloorToInt(along + 64f)) % 2 == 0;
+                        c = Color.Lerp(pale ? light : brown, far, Mathf.Clamp01((deep - .7f) / 2.4f) * .75f) * Mathf.Lerp(.72f, 1f, near);
+                    }
+                    c.a = 1f;
+                    px[y * W + x] = c;
+                }
+            hall.SetPixels(px);
+            hall.Apply(true, true);
+            return hall;
         }
 
         // The piece's skills in the round played; the plain round (no skill course) has one, with no picture.

@@ -88,6 +88,7 @@ namespace ChessFight.PawnRush
             }
             if (pad == null) { GiveCursorBack(); return; }
             TakeCursor();
+            Portraits();
             // Ctrl+number is an emote (R967); a number typed in the chat is a letter of the line (R1166)
             for (int i = 0; i < PawnRushPromotion.Pieces.Length && !EmoteKeys.CtrlHeld && !ChatBox.KeysHeld; i++)
                 if ((LegacyKeys.Down(KeyCode.Alpha1 + i) || LegacyKeys.Down(KeyCode.Keypad1 + i))

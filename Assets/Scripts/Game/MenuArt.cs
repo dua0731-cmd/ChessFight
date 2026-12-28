@@ -684,11 +684,11 @@ namespace ChessFight.Game
         // three lights (a warm studio, as on the samples' cards), rendered once far
         // below the scene. `head` frames the face only, for avatars. `turn` is where
         // the figure looks, in sample coordinates around its feet.
-        public static RenderTexture Portrait(string key, PieceKind kind, int team, FigurePose pose, Vector2 turn, bool head, float distance = 6.2f, float lookY = 1.05f)
+        public static RenderTexture Portrait(string key, PieceKind kind, int team, FigurePose pose, Vector2 turn, bool head, float distance = 6.2f, float lookY = 1.05f, int pixels = 0)
         {
             key = key + kind + team + head;
             if (portraits.TryGetValue(key, out var cached) && cached != null && cached.IsCreated()) return cached;
-            int size = head ? 128 : 256;
+            int size = pixels > 0 ? pixels : head ? 128 : 256;
             var texture = new RenderTexture(size, size, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4, name = "Menu portrait " + key };
             texture.Create();
 
