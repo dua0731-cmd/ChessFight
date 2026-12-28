@@ -161,16 +161,9 @@ namespace ChessFight.Game
         // down again, which smooths every edge and keeps far things still. The menus and the HUD stay the screen's own.
 
         public const float MinRenderScale = .5f, MaxRenderScale = 1.5f;
-        // What 울트라 draws at the most: a 4K picture's pixels (a 1440p screen's 150 %).
-        const float UltraPixels = 3840f * 2160f;
-
-        static float ScaleOf(int grade)
-        {
-            if (grade == Low) return .8f;
-            if (grade != Ultra) return 1f;
-            float pixels = Mathf.Max(1f, (float)Screen.width * Screen.height);
-            return Mathf.Clamp(Mathf.Floor(Mathf.Sqrt(UltraPixels / pixels) * 20f + .01f) / 20f, 1f, MaxRenderScale);
-        }
+        // 울트라 drew up to a 4K picture's pixels (150 % on a 1440p screen) until dy found every screen slow with it (12-28): over
+        // 100 % is the player's own pick now.
+        static float ScaleOf(int grade) => grade == Low ? .8f : 1f;
 
         public static float RenderScale => Picked("renderscale") ? Mathf.Clamp(Float("renderscale", 1f), MinRenderScale, MaxRenderScale) : ScaleOf(Base);
 

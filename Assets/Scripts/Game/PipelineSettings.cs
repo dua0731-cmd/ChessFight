@@ -24,7 +24,7 @@ namespace ChessFight.Game
             if (urp == null) return;
             step = Mathf.Clamp(step, 0, 4);
             urp.shadowDistance = new[] { 0f, 25f, 50f, 90f, 150f }[step];
-            urp.mainLightShadowmapResolution = step <= 1 ? 1024 : step == 2 ? 2048 : step == 3 ? 4096 : 8192;
+            urp.mainLightShadowmapResolution = step <= 1 ? 1024 : step == 2 ? 2048 : 4096;   // (8192 for ultra until 12-28: too slow on dy's PC)
             // R1221: the farthest shadows in four pictures instead of two, the first 9 m deep, or those at the piece's feet would blur.
             urp.shadowCascadeCount = step == 4 ? 4 : step == 1 ? 1 : 2;
             urp.cascade4Split = new Vector3(.06f, .19f, .46f);
