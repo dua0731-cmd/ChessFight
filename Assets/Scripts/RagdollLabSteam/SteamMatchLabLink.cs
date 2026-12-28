@@ -55,6 +55,7 @@ namespace ChessFight.RagdollLab.Net
         protected override void Awake()
         {
             session = NetworkRuntime.Instance != null ? NetworkRuntime.Instance.Session : null;
+            record = MatchLineRecorder.Make(session, "소드 파이트");   // R1225
             base.Awake();
             if (session == null || !session.Online) return;
             session.HostChanged += OnHostChanged;
@@ -67,6 +68,7 @@ namespace ChessFight.RagdollLab.Net
 
         protected override void OnDestroy()
         {
+            record?.End("결과 전에 끝남");   // R1225
             // R736: the match going away before its result is this player's "나감" (SwordFightMatch writes the result).
             MatchRecords.Abandon();
             if (session != null) session.HostChanged -= OnHostChanged;
@@ -134,7 +136,28 @@ namespace ChessFight.RagdollLab.Net
         }
         protected override void NetMatchOver() => session.EndMatch();
         protected override bool NetBackToRoom => session != null && session.PrivateRoom;
-        protected override void NetSawResult() => session.SawResult();
+        protected override void NetSawResult()
+        {
+            session.SawResult();
+            record?.End("결과까지");   // R1225
+        }
+
+        // R1225: the match's line for Player.log (MatchLineRecorder), from the shared start to the result. It only listens.
+        MatchLineRecorder record;
+        // Asked once a frame: each reading of the shared start makes the room's text anew (as SteamPawnRushLink.SharedStart).
+        bool recording;
+        double arrivedMs;   // when Steam received the message being read, on this PC's clock
+        protected override void NetLineSnapshot(uint tick, uint hostMs) { if (recording) record.Snapshot(tick, hostMs, arrivedMs); }
+        protected override void NetLineStamp() { if (recording) record.Stamp(); }
+        protected override void NetLineSecond(LineSecond second) { if (recording) record.Second(second); }
+        protected override void NetLinePicture(double movedMs) { if (recording) record.Picture(movedMs); }
+        protected override void Update()
+        {
+            recording = record != null && !record.Done && NetActive && NetStarted;
+            base.Update();
+            if (recording) record.Frame();
+        }
+
         // R624: the pieces picked on the entrance screen, with the leftovers drawn (SwordPickDraft.Final).
         protected override Dictionary<ulong, PieceKind> NetSwordPicks() =>
             session != null && session.SwordPicking ? session.SwordPicksFinal() : null;
@@ -162,6 +185,8 @@ namespace ChessFight.RagdollLab.Net
             for (int round = 0; round < 8; round++)
             {
                 int count = SteamNetworkingMessages.ReceiveMessagesOnChannel(Channel, incoming, incoming.Length);
+                double nowMs = Time.realtimeSinceStartupAsDouble * 1000d;   // R1225, with arrivedMs
+                long nowUs = recording && count > 0 ? SteamNetworkingUtils.GetLocalTimestamp().m_SteamNetworkingMicroseconds : 0L;
                 for (int i = 0; i < count; i++)
                 {
                     try
@@ -171,6 +196,8 @@ namespace ChessFight.RagdollLab.Net
                         if (!session.IsPeer(sender) || packet.m_cbSize <= 0 || packet.m_cbSize > RagdollNetProtocol.MaxBytes) continue;
                         var bytes = received.Get(packet.m_cbSize);
                         Marshal.Copy(packet.m_pData, bytes, 0, bytes.Length);
+                        long receivedUs = packet.m_usecTimeReceived.m_SteamNetworkingMicroseconds;
+                        arrivedMs = nowMs - (receivedUs > 0L ? Math.Max(0L, nowUs - receivedUs) : 0L) / 1000d;
                         deliver(sender, bytes);
                     }
                     catch (Exception e)

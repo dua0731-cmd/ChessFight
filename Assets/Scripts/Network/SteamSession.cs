@@ -1667,6 +1667,10 @@ namespace ChessFight.Network
             return ping >= 0 ? ping : -1;
         }
 
+        /// <summary>R1225: Steam's guess of the round trip to somebody in the match's room, from where the two sit in its relay
+        /// network (ms); -1 when unknown.</summary>
+        public int GuessedPing(ulong id) => PingBetween(LocalPingLocation(), MemberData(Match, id, "loc"));
+
         // The people in the room who could run it, with what the host needs to
         // rank them. Our own fitness is the live value; everyone else's is what
         // they published.

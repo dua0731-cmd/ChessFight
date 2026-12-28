@@ -36,6 +36,12 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 ## 0. 최근 기록 (최근 열 개 안팎)
 
+> **R1225 · 2026-12-28 · 해외 지연에서 넣을 네 가지의 첫째: 경기마다 회선 기록 한 줄 + 폰 러쉬 지연 시뮬레이터 (코드 · 시험 · 문서, 프로토콜 v124 그대로, `develop`에 푸시(12-28), main 아님, 사용자 Unity · Steam 미확인):** 사용자가 R1198 연구에서 고른 것을 하나씩 넣는 일의 첫째. 차례와 값은 [DECISIONS R1225](Docs/Project/DECISIONS.md).
+> - **기록:** 공동 출발부터 결과까지(또는 나갈 때까지) 재고 `경기 회선:` 한 줄을 자기 `Player.log`에만 남긴다. 폰 러쉬 · 소드 파이트, 모든 빌드. 이름 · Steam 번호 · 방 번호 없음. 끄기: `-noLineLog` 또는 `MatchLineSwitch.Shipped`. 재다가 오류가 나면 그 판의 기록만 그만둔다. 게임은 이 숫자를 읽지 않는다.
+> - **시뮬레이터:** 개발 빌드의 폰 러쉬 경기에서 F11(거리) · Shift+F11(집 회선 g1 ~ g4) · `-fakeLine=130,g3`. 평소 꺼져 있고, 꺼져 있으면 메시지가 전과 같은 길로 간다. 오류가 나면 스스로 꺼지고 쌓인 것을 바로 보낸다. 신뢰 전송은 잃지 않고 늦기만 한다.
+> - 점검(AI 자동, 사용자 확인 아님): Core 411 · 모의 세션 441(옛 매칭으로도) 통과, 어셈블리 27개 컴파일 오류 0. Unity와 실제 Steam에서는 돌려 보지 않았다. 볼 것은 [VALIDATION R1225](Docs/Network/VALIDATION.md).
+> - **다음:** 사용자가 본 뒤 짧게 이어 그리기(폰 러쉬 1단계만). 그 전에 모의기 `Tools/NetSim`이 있어야 하는데 저장소에 없다(연구를 한 PC의 임시 폴더에만 있었다).
+
 > **R1224 · 2026-12-28 · 팀 시험에도 필요 없는 일곱 가지를 main에서 정리 (코드 · 번역표 · 빌드 목록 · 문서, 프로토콜 그대로, main에 푸시(12-28), 사용자 Unity · Steam 미확인):** 사용자 "main에도 적용 시킬 거 적용 시켜줘". Steam 제출판과 main의 차이를 줄이려는 것이다.
 > - **탈주 벌칙:** 팀 빌드에서는 세지도 막지도 않는다(`NetworkRuntime`: `LeavePenaltyOn`). `TestSwitch.InEveryBuild`를 false로 하면 다시 켜지므로 제출판에서 따로 할 일은 없다. 규칙과 시간은 그대로다.
 > - **소드 파이트 시험용 B 키**(내 칼을 흑팀 색으로)를 지움. 🔒 규칙은 손대지 않았다.
@@ -768,7 +774,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 ## 3. 진행 중인 일과 다음 할 일
 
-다음 새 요청은 **R1225**부터 기록한다(R1224는 main에서 시험용 일곱 가지를 정리한 일, R1222 · R1223은 다른 작업 브랜치가 쓴다. R1221은 그래픽 옵션과 울트라, R1220은 감정표현 휠, R1219는 대계단 현관홀의 흰 아침 빛과 단장의 재질, R1217은 카메라가 있는 코스만 그리고 비추는 일, R1216은 봇의 순간 멈춤, R1214는 방 안에서 모드와 인원 바꾸기가 쓰고, R1212 · R1215 · R1218은 다른 작업 브랜치가 쓴다. R1211은 스킬 표시가 카펫에 가리던 것을 고치는 일이, R1210은 쇠살문 누각 막대의 자세가, R1209는 마차뜰의 안내 글을 뺀 일이, R1208은 행차의 카펫과 힘세지기가, R1207은 대계단 환풍기 연기가, R1206은 소드 파이트 "장외!" 띠가, R1205는 초콜릿 분수 소리가 쓴다. R1204는 제목 글꼴과 앱 아이콘이다. R1203은 대계단 현관홀에서 JY의 새 홀(R1197)과 손님맞이 단장(R1191)을 하나로 맞춘 일이다(`develop`. 12-27 저녁까지 R1200이었고 커밋 메시지에는 옛 번호가 남아 있다). R1202는 옷방의 두 갈래를 푼 일이다(`develop`. 세 안의 제안은 12-28까지 R1201이었다). R1201은 봇 두뇌를 모든 빌드에서 켜는 일이 쓴다. R1200은 12-26 빌드 시험의 고침이다. R1198은 해외 지연 연구가 쓴다. R1192 · R1193은 `develop`이 쓰고(**R1193은 전체 음성 채팅과 말풍선도 같은 번호를 쓴다**: 12-26에 서로 모르고 붙임. `develop`의 것은 전용 글꼴이다), R1191과 R1194는 두 일이 함께 쓴다(main에서는 dy가 만든 넷을 합친 일과 맵 온라인 점검, `develop`에서는 대계단의 외관과 이름 바꾸기 화면), R1195는 `claude/queen-ring-shove`가, R1196은 수용 인원 연구가, R1197은 두 일이 함께 쓴다: 대계단 현관홀의 새 그림(먼저 main에 올라감)과 매칭 고침 · 기본판만 내기. 함정 번호는 `main`이 302까지, `develop`이 401 ~ 415를 쓴다. 서로 같은 번호를 집지 않게 `develop`의 새 함정은 **416부터**, `main`의 새 함정은 303부터 적는다(264 ~ 269는 비어 있음). R1185는 `claude/project-thread-mfinoz`가, R1190은 `claude/project-thread-3dxsij`가 쓴다. R1173, R1175 ~ R1181은 `develop`에서 왔고 main에 있다)(R1170과 R1171은 dy 쪽 브랜치도 쓰고 있어 건너뛴다). 다른 세션이 먼저 가져가는 일이 잦으니 쓰기 직전에 §0 맨 위와 REQUIREMENTS 맨 위를 다시 본다. dy 쪽에서 이어지는 일은 새 번호를 받지 않고 이미 가진 R1151 · R1152 · R1155 · R1156 · R1159에 날짜와 함께 적는다(main과 두 번 겹쳤다). **main 밖에서 이미 쓰는 번호:** R1170 대연회장 새 조명(main의 R1170은 소드 파이트 매칭 영상이다. 이번 빌드에서는 빼고 브랜치 `claude/project-thread-8ltvj4`에 보관, dy 12-24).
+다음 새 요청은 **R1226**부터 기록한다(R1225는 해외 지연의 회선 기록과 시뮬레이터, R1224는 main에서 시험용 일곱 가지를 정리한 일, R1222 · R1223은 다른 작업 브랜치가 쓴다. R1221은 그래픽 옵션과 울트라, R1220은 감정표현 휠, R1219는 대계단 현관홀의 흰 아침 빛과 단장의 재질, R1217은 카메라가 있는 코스만 그리고 비추는 일, R1216은 봇의 순간 멈춤, R1214는 방 안에서 모드와 인원 바꾸기가 쓰고, R1212 · R1215 · R1218은 다른 작업 브랜치가 쓴다. R1211은 스킬 표시가 카펫에 가리던 것을 고치는 일이, R1210은 쇠살문 누각 막대의 자세가, R1209는 마차뜰의 안내 글을 뺀 일이, R1208은 행차의 카펫과 힘세지기가, R1207은 대계단 환풍기 연기가, R1206은 소드 파이트 "장외!" 띠가, R1205는 초콜릿 분수 소리가 쓴다. R1204는 제목 글꼴과 앱 아이콘이다. R1203은 대계단 현관홀에서 JY의 새 홀(R1197)과 손님맞이 단장(R1191)을 하나로 맞춘 일이다(`develop`. 12-27 저녁까지 R1200이었고 커밋 메시지에는 옛 번호가 남아 있다). R1202는 옷방의 두 갈래를 푼 일이다(`develop`. 세 안의 제안은 12-28까지 R1201이었다). R1201은 봇 두뇌를 모든 빌드에서 켜는 일이 쓴다. R1200은 12-26 빌드 시험의 고침이다. R1198은 해외 지연 연구가 쓴다. R1192 · R1193은 `develop`이 쓰고(**R1193은 전체 음성 채팅과 말풍선도 같은 번호를 쓴다**: 12-26에 서로 모르고 붙임. `develop`의 것은 전용 글꼴이다), R1191과 R1194는 두 일이 함께 쓴다(main에서는 dy가 만든 넷을 합친 일과 맵 온라인 점검, `develop`에서는 대계단의 외관과 이름 바꾸기 화면), R1195는 `claude/queen-ring-shove`가, R1196은 수용 인원 연구가, R1197은 두 일이 함께 쓴다: 대계단 현관홀의 새 그림(먼저 main에 올라감)과 매칭 고침 · 기본판만 내기. 함정 번호는 `main`이 302까지, `develop`이 401 ~ 415를 쓴다. 서로 같은 번호를 집지 않게 `develop`의 새 함정은 **416부터**, `main`의 새 함정은 303부터 적는다(264 ~ 269는 비어 있음). R1185는 `claude/project-thread-mfinoz`가, R1190은 `claude/project-thread-3dxsij`가 쓴다. R1173, R1175 ~ R1181은 `develop`에서 왔고 main에 있다)(R1170과 R1171은 dy 쪽 브랜치도 쓰고 있어 건너뛴다). 다른 세션이 먼저 가져가는 일이 잦으니 쓰기 직전에 §0 맨 위와 REQUIREMENTS 맨 위를 다시 본다. dy 쪽에서 이어지는 일은 새 번호를 받지 않고 이미 가진 R1151 · R1152 · R1155 · R1156 · R1159에 날짜와 함께 적는다(main과 두 번 겹쳤다). **main 밖에서 이미 쓰는 번호:** R1170 대연회장 새 조명(main의 R1170은 소드 파이트 매칭 영상이다. 이번 빌드에서는 빼고 브랜치 `claude/project-thread-8ltvj4`에 보관, dy 12-24).
 줄마다의 원문(고칠 숫자의 자리, 되돌리는 법, 지난 결정)은 [기록 보관 §3](Docs/Archive/HANDOFF_LOG_R966_R1144.md)에서 R 번호로 찾는다.
 
 ### 3-1. 먼저 할 일
@@ -800,7 +806,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 - **R1177 · R1191 · R1203 대계단**: 대계단을 달려 보고 왼쪽 우회로의 길이와 난이도를 정한다(천장은 R1197에서 유리 지붕으로 바뀜). 길이는 `StairHallVault.Wall`의 서쪽 끝(-6), 낙하는 `ChandelierSchedule.Landing()`. 이 값을 바꾸면 봇 길(`detour_routes.py`)과 프로토콜, 구운 그림([LOOK3 8절](Docs/PawnRush/PAWN_RUSH_GRAND_STAIR_HALL_LOOK3.md))도 함께. 외관은 유리 다리가 "좋은데"(12-27), 난간은 뺐고, 나머지(꽃 난간벽, 아치 회랑, 둥근 몸과 층계참 옆면의 아치)는 사용자가 달려 보고 말해 주면 고친다([VALIDATION R1203](Docs/Network/VALIDATION.md)). 새 홀에서 바꾼 세 곳은 JY 님도 봐야 한다.
 - **봇 시험**은 F12(장애물 시각을 온라인 크기로)를 켜고도 한 번 돌린다.
 - **R1197 매칭 고침 (여럿이 해 보기):** 넣었고 아직 아무도 Steam에서 보지 못했다. ① 새 빌드(v117)로 [VALIDATION R1197](Docs/Network/VALIDATION.md)을 보고 `Player.log`를 읽는다. ② PC 두 대로 Steam의 검색을 잰다: 다 찬 방이 몇 초 만에 사라지나, 방 나눠 보기가 통하나([시험 프로그램](Tools/SteamLobbyProbe/README.md)을 두 PC에서 켜 두면 됨. [VALIDATION R1196](Docs/Network/VALIDATION.md) 2 ~ 4번). ③ 사람들이 처음 받는 버전을 뽑을 때 `MatchFixes.Shipped`를 true로. 나머지 할 일은 [연구 문서 0장의 표](Docs/Network/CAPACITY_STUDY.md).
-- **R1198 해외 지연:** 연구만 끝났다. 무엇을 넣을지 사용자가 [연구 문서 8.11의 표](Docs/Network/GLOBAL_LATENCY_STUDY.md)에서 고르면, **심사 제출이 끝난 뒤** 표 (라)의 차례대로 하나씩 스위치를 달아 넣는다. **그 전에는 이 연구의 고침을 넣지 않는다**(R1197의 매칭 고침과는 따로다). 첫걸음은 경기마다 한 줄 기록 + 스위치 + 폰 러쉬 경기 링크의 지연 흉내(개발 빌드)다(8.10 표 (다)의 1번). 넣기 전에 [PITFALLS 282](Docs/Environment/PITFALLS.md)과 연구 문서 8.2의 규칙을 읽는다.
+- **R1198 → R1225 해외 지연:** 사용자가 12-28에 고른 것을 하나씩 넣는 중이다(사용자가 바로 시작하라고 했다. 제출판에 넣을지는 아직 정하지 않았다). 차례와 값은 [DECISIONS R1225](Docs/Project/DECISIONS.md). ① 기록과 시뮬레이터는 만들었고 사용자 확인 전. ② 짧게 이어 그리기 폰 러쉬 1단계 → ③ 매칭 거리 → ④ 호스트가 바뀔 때의 장애물, 그다음 호스트 뽑기. **하나를 보여 준 뒤 다음 것을 한다.** 넣기 전에 [PITFALLS 282](Docs/Environment/PITFALLS.md)와 [연구 문서](Docs/Network/GLOBAL_LATENCY_STUDY.md) 8장을 읽는다.
 
 ### 3-2. 사용자의 답을 기다리는 것
 
@@ -815,7 +821,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 | 버그 목록 | '낮음'과 D1 · D3 ~ D6([목록](Docs/Project/BUGS_FOUND_R1134.md)), 이어 하는 방에서 소드 파이트 기물 뽑기가 매번 같은 것 |
 | 채팅(R1166) | 1초에 한 줄 제한에 걸리면 지금은 빨간 글씨가 뜨고 글이 칸에 남아 Enter를 다시 눌러야 한다(R61). 1초가 지나면 저절로 보내 줄지 |
 | 매칭 | 사람이 적을 때 덜 찬 채 시작 · 봇 채우기 · 인원 구성(H, [SESSION §15-3](Docs/Network/SESSION.md)), 오래 기다린 사람의 검색 지역 넓히기, 방장 고르기에 핑 · 업로드 반영, 남은 빈틈 B(나가는 방 주인의 마지막 기록이 사라짐), 남은 빈틈 W · X · AB([SESSION §22](Docs/Network/SESSION.md). 나머지는 R1197에서 고침), **우리 App ID가 생기면 첫 버전에 새 버전 안내와 대기 시간 통계**([수용 인원 연구 0장의 표](Docs/Network/CAPACITY_STUDY.md)) |
-| 해외 지연(R1198) | 먼저 정할 일곱 가운데 왕복 상한과 매칭 범위는 12-27에 정함(§0 R1198). 남은 것: 짧게 이어 그리기를 어디까지 넣을지, 랜덤 매칭에서 먼 상대를 알리는 법, 그래픽이 느린 PC를 방장 차례의 뒤로 보내고 회선 시험에 떨어진 방장을 출발 전에 바꾸기("PC 성능 1등이 방장" R159 · R294 · R536의 예외), 경기마다 한 줄 기록, 모의기를 저장소에 남길지, 해외에 있는 사람 구하기. 나중에 정해도 되는 여덟과 추천은 [연구 문서 8.11](Docs/Network/GLOBAL_LATENCY_STUDY.md) |
+| 해외 지연(R1198 · R1225) | 넣을 것과 차례는 12-28에 정함([DECISIONS R1225](Docs/Project/DECISIONS.md)). 남은 것: 모의기 원본이 아직 있는지, 해외에 있는 사람 구하기, 나중에 정해도 되는 것([연구 문서 8.11](Docs/Network/GLOBAL_LATENCY_STUDY.md) 9 ~ 15번) |
 | 봇 | 왕관 과반에 봇을 셀지는 방장이 고름(R1214 ②, 작업 브랜치. 기본값 "봇 포함"이 맞는지 dy 확인 전), 봇 낀 판의 순위(지금 제외), 출시 때 매치 봇, 봇에게도 독수리가 오는 것 |
 | 폰 러쉬 스킬 | R1034에서 남긴 것: "막힘" · "안 통함" 알림, 눈에 띈 것 둘([우선순위 §10](Docs/Skills/PAWN_RUSH_SKILL_PRIORITY_v0.1.md)) |
 | 소드 파이트 | 궁극기 화면 구분의 세 가지([기획서 §9](Docs/Skills/SWORD_FIGHT_ULT_SCREENS_v0.1.md)). 베기 그림 · 베기 소리는 보류(머리말) |
@@ -857,7 +863,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 [VALIDATION](Docs/Network/VALIDATION.md)에서 번호로 찾는다. 뒤에 다시 바뀐 화면은 새 번호의 표를 먼저 본다.
 
-- 온라인 · 매칭: **R1201(스위치를 끈 빌드에서 방 생성의 봇이 움직이는지)** · R1198(해외 사람과 한 판 · 장비 지연 재기) · **R1197(매칭 고침, 기본판만)** · R1196(실제 Steam에서 재 볼 것) · R1125 · R1124 · R1118 · R1054 · R1052 · R1051 · R1048 · R1047 · R1037 · R1035 · R1013 · R1011 · R962 · R918
+- 온라인 · 매칭: **R1225(회선 기록 한 줄, 폰 러쉬 지연 시뮬레이터)** · **R1201(스위치를 끈 빌드에서 방 생성의 봇이 움직이는지)** · R1198(해외 사람과 한 판 · 장비 지연 재기) · **R1197(매칭 고침, 기본판만)** · R1196(실제 Steam에서 재 볼 것) · R1125 · R1124 · R1118 · R1054 · R1052 · R1051 · R1048 · R1047 · R1037 · R1035 · R1013 · R1011 · R962 · R918
 - 폰 러쉬: **R1208(행차 카펫의 계단 · 경사, 힘세지기와 다이빙 · 넘어짐)** · R1059 · R1058 · R1057 · R1056 · R1045 · R1043 · R1040 · R1034 · R1027 · R1026 · R1025 · R1020 · R1010 · R1003 · R996 · R967 · R966 · R965 · R960 · R958
 - 소드 파이트: R1114 ③ · R1114 ② · R1206 · R1108 · R1049 · R1038 · R1036 · R1015 · R1008 · R995
 - 로비 · 그 밖: **R1204(제목 글꼴 · 앱 아이콘)** · R1104 · R1100 · R1022 · R1009 · R999 · R964 · R961 · R870 · R845
@@ -948,7 +954,7 @@ Prototype의41개 C# 파일은7개 asmref로 기존 어셈블리에 속한다.
 | 작업 | 먼저 읽을 것 | 그다음 코드 |
 |---|---|---|
 | 매칭 · 파티 · 음성 | [SESSION](Docs/Network/SESSION.md)(§8 돌아오기 · §10 방장 · §11 탈주 · §12 대기실 이어받기 · §14 ~ §16 매칭 빈틈과 모의 · §17 같은 방으로 · §20 겹친 취소 · §21 다시 매칭 · §22 수용 인원 모의에서 나온 빈틈 · **§23 매칭 고침(R1197), 켜고 끄기, 새 기록 줄 읽는 법**) · **[수용 인원 연구](Docs/Network/CAPACITY_STUDY.md)(몇 명까지 되나 · 늘리는 방법)** · [게임 모드](Docs/GameModes/README.md) | `SteamSession*`(매칭 고침은 `SteamSession.Answers` · Core `MatchFixes`) · `GameModes` · `TeamReservations` · `LeavePenalty` · 모의기 `Tools/MatchLoadSim/`(시험) · `Tools/CapacitySim/`(인원) · 실제 Steam의 검색을 PC 두 대로 재는 `Tools/SteamLobbyProbe/` |
-| 이동 동기화 · 방장 · 지연 | [MOTION](Docs/Network/MOTION.md) · [HOST](Docs/Network/HOST.md) · [HOST_AUTHORITY](Docs/Network/HOST_AUTHORITY.md)(§6 초당 60장, §14 6 대 6) · **[해외 지연 연구](Docs/Network/GLOBAL_LATENCY_STUDY.md)(지연이 어디서 오나 · 고칠 차례와 설계 8장 · 버린 안 7.9 · 문서와 코드가 어긋난 곳 부록 A)** | `SteamMotion` · `RagdollLabSteam` · `HostElection` · Core `SnapshotRate` · `LineTrial` · `SteamSend` |
+| 이동 동기화 · 방장 · 지연 | [MOTION](Docs/Network/MOTION.md) · [HOST](Docs/Network/HOST.md) · [HOST_AUTHORITY](Docs/Network/HOST_AUTHORITY.md)(§6 초당 60장, §14 6 대 6) · **[해외 지연 연구](Docs/Network/GLOBAL_LATENCY_STUDY.md)(지연이 어디서 오나 · 고칠 차례와 설계 8장 · 버린 안 7.9 · 문서와 코드가 어긋난 곳 부록 A)** | `SteamMotion` · `RagdollLabSteam` · `HostElection` · Core `SnapshotRate` · `LineTrial` · `SteamSend` · 회선 기록과 흉내(R1225) `MatchLineLog` · `FakeLine` |
 | 온라인에서만 깨지는 장치 · 판이 어두움 · 카메라 울렁임 | [PITFALLS 11 · 157 ~ 162](Docs/Environment/PITFALLS.md) · [DECISIONS R1118](Docs/Project/DECISIONS.md) | `ObstacleClock`(온라인 = 유닉스 초) · `Obstacle.Leapt` · `GfxMapLights` · `CameraShells` · `FallDistanceRespawn` |
 | 스킬의 온라인 판정 | [SKILLS_ONLINE](Docs/Network/SKILLS_ONLINE.md)(§18 · §20 · §21 되감기) | `RagdollPawn.SkillLag` · Core `SkillLag` · `SkillTrail` |
 | 멀티 판 봇 두뇌 | [BOTS §7 · §8](Docs/Network/BOTS.md) → JY의 `docs/bot-status.md`(`bot-cloud`) | `MatchBotBrains` · `SteamPawnRushLink.Bots` · `LabNetLink.Sword` · `BotPlay/` |

@@ -12286,6 +12286,80 @@ public static class NetworkCoreTests
                 Check(!CourseViewRules.ThroughMouth(0f, 2f, 3f, 0f, 2f, 10f, 0f, 6f, 8f), "past the mouth already");
                 Check(CourseViewRules.Reach(20f, 12f, 0f) == 12f && CourseViewRules.Reach(20f, 12f, 1f) == 20f && CourseViewRules.Reach(8f, 12f, 0f) == 8f && CourseViewRules.Reach(8f, -3f, 0f) > 0f, "a lamp's reach");
             });
+
+            Test("R1225 the match's line: loss, runs, late and doubled snapshots, stops and hand-overs are counted, and the line holds nothing else", () => {
+                var c = new SnapshotCount();
+                foreach (uint tick in new uint[] { 10, 11, 13, 12, 12, 13, 16, 20, 27 }) c.Add(tick, tick * 33, tick * 33 + 40);
+                // 12 came after 13 (late, not missing), 12 and 13 twice (LineTrial's copies); missing: 14 15, 17-19, 21-26.
+                Check(c.Came == 7 && c.Late == 1 && c.Missing == 11, $"came {c.Came} late {c.Late} missing {c.Missing}");
+                Check(c.Runs[0] == 1 && c.Runs[1] == 1 && c.Runs[2] == 1 && c.Runs[3] == 1, "runs " + string.Join(",", c.Runs));
+                Check(c.Jitter.At(1) == 0, "an even stream has no jitter");
+                c.Restart(); c.Add(4000000000, 5, 900); c.Add(9, 38, 943);
+                var wrap = new SnapshotCount(); wrap.Add(uint.MaxValue, uint.MaxValue, 0); wrap.Add(1, 32, 33 + 7);
+                Check(wrap.Missing == 1 && wrap.Jitter.At(1) == 7, "over the end of the numbers");
+                var s = new Spread(); Check(s.At(.5) == -1, "nothing yet");
+                for (int i = 1; i <= 100; i++) s.Add(i); s.Add(double.NaN); s.Add(-1);
+                Check(s.Count == 100 && s.At(.5) == 50 && s.At(.95) == 95 && s.At(1) == 100, "the middle and the 95th");
+
+                var log = new MatchLineLog();
+                Check(log.Line("폰 러쉬", "결과까지", 4, 8, false, "", -1) == "", "a match that had not begun leaves none");
+                const ulong first = 76561198000000001, second = 76561198000000002;
+                log.Host(first);
+                for (uint t = 1; t <= 60; t++) { log.Host(first); log.Snapshot(t, t * 33, t * 33 + 60); }
+                for (int i = 0; i < 100; i++) log.Frame(10);
+                log.Picture(16, 16); log.Picture(16, 2); log.Picture(16, 0); log.Picture(16, 0); log.Picture(16, 0); log.Picture(16, 0); log.Picture(16, 16);
+                Check(log.Stalls == 1, "one stop of over 50 ms");
+                log.Picture(16, 0); log.Picture(16, 0); log.Picture(16, 16); Check(log.Stalls == 1, "32 ms is none");
+                log.Second(new LineSecond { PingMs = 100, Relayed = 1, TripMs = 130, DelayMs = 70, Snapshots = 30, Target = 30, SentBytes = 2048, ReceivedBytes = 20480 });
+                log.Second(new LineSecond { PingMs = 100, Relayed = 1, TripMs = 130, DelayMs = 70, Snapshots = 60, Target = 60, SentBytes = 2048, ReceivedBytes = 20480 });
+                string line = log.Line("폰 러쉬", "결과까지", 4, 8, false, "fra 프랑크푸르트 12 ms", 98);
+                Check(line.Contains("지역 fra 프랑크푸르트 12 ms") && line.Contains("핑 100/100 ms") && line.Contains("어림 98 ms") && line.Contains("손실 0.00%")
+                      && line.Contains("초당 45번 (60번 1초, 30번 1초)") && line.Contains("받기 20 보내기 2 KB/s") && line.Contains("전송률 바뀜 1번 · 호스트 바뀜 0번 · 내 프레임 100 fps"), line);
+                Check(!line.Contains("| 호스트 ") && !line.Contains("흉내"), "nothing of what was not");
+                log.Host(second); log.Snapshot(5000, 1, 1);
+                Check(log.Snapshots.Missing == 0, "a new host's numbers begin anew");
+                log.Stamp(-3); log.Stamp(1); log.Trial(false, 4.5); log.Trial(true, -2);
+                log.Second(new LineSecond { Host = true, PingMs = 140, Relayed = 3, Snapshots = 60, Target = 60, SentBytes = 307200, Fake = "왕복 +130 ms" });
+                line = log.Line("폰 러쉬", "결과 전에 끝남", 4, 8, false, "", -1);
+                Check(line.Contains("호스트 1초: 가장 먼 핑 140/140 ms") && line.Contains("업로드 300 최대 300 KB/s") && line.Contains("회선 시험 통과(출발 2초 뒤)")
+                      && line.Contains("도장 흔들림 0/4 ms") && line.Contains("호스트 바뀜 1번") && line.Contains("흉내 낸 회선: 왕복 +130 ms") && line.Contains("지역 모름"), line);
+                Check(!line.Contains("7656") && !line.Contains("\n"), "one line, and no Steam number");
+                Check(MatchLineSwitch.On(new[] { "game.exe" }) && !MatchLineSwitch.On(new[] { "game.exe", "-noLineLog" }), "its switch");
+            });
+
+            Test("R1225 the fake line: off by default, its delay, lateness and loss as the profile says, in order, reliable ones never lost", () => {
+                Check(!FakeLineProfile.Parse(null).Active && !FakeLineProfile.Parse(new[] { "game.exe", "-fakeLine=far", "-fakeLine=-5" }).Active, "off");
+                var asked = FakeLineProfile.Parse(new[] { "game.exe", "-fakeLine=130,g3" });
+                Check(asked.RoundTripMs == 130 && asked.Grade == 3 && FakeLineProfile.Parse(new[] { "-fakeLine=900" }).RoundTripMs == 300, "asked for");
+                var p = FakeLineProfile.Parse(null); int steps = 0;
+                do { p = p.Farther(); steps++; } while (p.Active);
+                Check(steps == FakeLineProfile.RoundTrips.Length && p.Grade == 2 && new FakeLineProfile { Grade = 4 }.Worse().Grade == 1, "the keys go round");
+                for (int grade = 1; grade <= 4; grade++)
+                {
+                    var way = new FakeWay<int>(77 + grade) { Profile = new FakeLineProfile { RoundTripMs = 130, Grade = grade } };
+                    var late = new List<double>(); int lost = 0, last = -1; const int n = 360000;   // an hour and forty minutes at 60 a second
+                    for (int i = 0; i < n; i++)
+                    {
+                        double now = i / 60.0;
+                        if (!way.Push(i, now, false)) lost++;
+                        while (way.Take(now, out int item, out double due))
+                        {
+                            Check(item > last && due <= now, "in order, never early"); last = item;
+                            late.Add((due - item / 60.0) * 1000 - 65);
+                        }
+                    }
+                    late.Sort(); double p99 = late[(int)(late.Count * .99)], share = (double)lost / n;
+                    Check(late[0] > -1e-6 && p99 > way.Profile.LateMs * .8 && p99 < way.Profile.LateMs * 1.3, $"g{grade}: p99 {p99:0.0} ms");
+                    Check(share > way.Profile.Loss * .5 && share < way.Profile.Loss * 1.7, $"g{grade}: lost {share:P3}");
+                }
+                var sure = new FakeWay<int>(5) { Profile = new FakeLineProfile { RoundTripMs = 100, Grade = 4 } };
+                int got = 0; bool resent = false;
+                for (int i = 0; i < 20000; i++) Check(sure.Push(i, i * .1, true), "never lost");
+                while (sure.Take(double.PositiveInfinity, out int item, out double due)) { Check(item == got++, "in order"); resent |= due - item * .1 > .15; }
+                Check(got == 20000 && resent && sure.Count == 0, "all there, some sent again");
+                sure.Push(1, 0, false); sure.Push(2, 0, true); sure.Profile = default;
+                Check(sure.Take(double.PositiveInfinity, out _, out _) && sure.Take(double.PositiveInfinity, out _, out _) && !sure.Take(double.PositiveInfinity, out _, out _), "off: all of it at once");
+            });
             Console.WriteLine($"{passed} core tests passed."); return 0;
         }
         catch(Exception e) {Console.Error.WriteLine(e);return 1;}
