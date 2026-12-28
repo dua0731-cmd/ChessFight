@@ -75,9 +75,6 @@ namespace ChessFight.RagdollLab
         /// own, say - goes by this: it is the same in a match and in the lobby's 기물 도감, whose piece is one of these.</summary>
         public int SkinItem => Skin != null ? modelSkin : -1;
         Color modelBase = ModelPlain;
-        /// <summary>Test key B (10-29, 승규 님): this pawn's sword wears the black team's look whatever its team.</summary>
-        public bool BlackSwordTest;
-        int SwordLookTeam => BlackSwordTest ? Gameplay.Teams.Black : Pawn.Team;
         static readonly Color ModelPlain = new Color(.8f, .8f, .8f);
         Collider bladeCollider;
         Collider[] ownerColliders;
@@ -496,8 +493,8 @@ namespace ChessFight.RagdollLab
         {
             int piece = (int)Pawn.Piece;
             var skin = WornSkin(out int pick);
-            if (piece == modelPiece && SwordLookTeam == modelTeam && pick == modelSkin) return;
-            modelPiece = piece; modelTeam = SwordLookTeam; modelSkin = pick; modelBuild++;
+            if (piece == modelPiece && Pawn.Team == modelTeam && pick == modelSkin) return;
+            modelPiece = piece; modelTeam = Pawn.Team; modelSkin = pick; modelBuild++;
             if (swordModel != null) Destroy(swordModel.gameObject);
             swordModel = null;
             Skin = skin;

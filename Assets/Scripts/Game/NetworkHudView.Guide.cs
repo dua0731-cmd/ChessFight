@@ -144,7 +144,8 @@ namespace ChessFight.Game
         GuideStep[] ModeSteps() => new[]
         {
             new GuideStep { Title = Loc.T("모드 고르기"), Targets = ModeCards,
-                            Body = Loc.T("하고 싶은 모드의 카드를 누릅니다. 폰 러쉬는 카드에서 인원과 버전도 고릅니다.") },
+                            Body = GameModes.FunOffered ? Loc.T("하고 싶은 모드의 카드를 누릅니다. 폰 러쉬는 카드에서 버전도 고릅니다.")
+                                                        : Loc.T("하고 싶은 모드의 카드를 누릅니다.") },
             new GuideStep { Title = Loc.T("방 생성"), Targets = () => Named("ms-room"),
                             Body = Loc.T("친구끼리 편을 나눠 하는 방입니다. 모드와 인원을 고르고 방 만들기를 누른 뒤, 방 번호를 친구에게 알려 주세요.") },
             new GuideStep { Title = Loc.T("방 번호로 참가"), Targets = () => Named("ms-code"),

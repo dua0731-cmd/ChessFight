@@ -188,7 +188,6 @@ Steam 오버레이로 초대	Invite via Steam overlay	通过 Steam 界面邀请	
 자리 비움	Away	离开	Нет на месте
 Steam 온라인	Online on Steam	Steam 在线	В сети Steam
 내 파티	In my party	在我的小队中	В моей группе
-파티 더미 (아군)	Party dummies (allies)	小队假人（友方）	Манекены группы (союзники)
 추가 더미 비우기	Clear extra dummies	清空额外假人	Убрать лишние манекены
 테스트 시작	Start test	开始测试	Начать тест
 선택됨	Selected	已选择	Выбрано
@@ -531,7 +530,7 @@ PC 성능 1등인 {0} 님의 PC가 물리 계산을 맡았습니다.	{0} has the
 방을 새 물리 담당 PC로 옮기는 중이에요. 시작과 입장은 잠시 뒤에 할 수 있어요.	Moving the room to a new physics host. Starting and joining are on hold.	正在将房间移至新的物理主机。请稍后再开始或加入。	Комната переезжает к новому хосту физики. Старт и вход временно недоступны.
 파티원이 아직 경기 중입니다. 경기가 끝나고 돌아오면 다시 시작하세요.	A party member is still in a match. Start again once they're back.	队友仍在比赛中。等他们回来后再开始。	Участник группы ещё в матче. Начните снова, когда он вернётся.
 진행 중인 경기가 있어요. 그 경기로 돌아가거나 끝날 때까지 다른 경기는 할 수 없어요.	You have a match in progress. Go back to it, or wait for it to end, before playing another.	你有进行中的比赛。返回该比赛或等它结束前，无法进行其他比赛。	У вас есть незавершённый матч. Вернитесь в него или дождитесь его конца, прежде чем играть другой.
-봇이 있는 파티는 공개 매칭에 들어갈 수 없습니다. 봇을 빼거나 테스트 방을 만드세요.	A party with bots can't join public matchmaking. Remove the bots or make a test room.	含机器人的小队无法进入公开匹配。请移除机器人或创建测试房间。	Группа с ботами не может участвовать в открытом подборе. Уберите ботов или создайте тестовую комнату.
+봇이 있는 파티는 공개 매칭에 들어갈 수 없습니다. 봇을 빼거나 방 생성을 이용하세요.	A party with bots can't join public matchmaking. Remove the bots or make your own room.	含机器人的小队无法进入公开匹配。请移除机器人或自行创建房间。	Группа с ботами не может участвовать в открытом подборе. Уберите ботов или создайте свою комнату.
 소드 파이트 매칭은 {0}명까지인 파티만 할 수 있습니다.	Sword Fight matchmaking is only for parties of up to {0}.	剑斗匹配仅限{0}人及以下的小队。	Поиск матча в Бое на мечах доступен только группам до {0} человек.
 폰 러쉬 매칭은 {0}명까지인 파티만 할 수 있습니다.	Pawn Rush matchmaking is only for parties of up to {0}.	兵卒冲锋匹配仅限{0}人及以下的小队。	Поиск матча в Пешечном рывке доступен только группам до {0} человек.
 방장이 방에서 내보냈습니다.	The host removed you from the room.	房主已将你移出房间。	Хост удалил вас из комнаты.
@@ -1699,7 +1698,8 @@ Tab으로 '친구' 채널을 고르면 최근 대화한 친구에게 이어서 �
 지금 고른 모드와 인원입니다. 누르면 모드를 바꾸거나, 방을 만들거나, 방 번호로 들어갈 수 있습니다. 파티원일 때는 파티장이 고릅니다.	The mode and team size picked now. Click it to change the mode, make a room, or join one by its number. In a party, the leader picks.	这是当前选择的模式和人数。点击可更换模式、创建房间或用房间号加入。在小队中时由队长选择。	Выбранный сейчас режим и размер команды. Нажмите, чтобы сменить режим, создать комнату или войти по номеру. В группе выбирает лидер.
 위 카드의 모드로 바로 상대를 찾습니다. 파티가 있으면 모두 함께 들어갑니다.	Looks for opponents at once in the mode on the card above. Your whole party goes in together.	立即按上方卡片的模式寻找对手。有小队时会一起进入。	Сразу ищет соперников в режиме с карточки выше. Группа входит вместе.
 파티와 함께 연습장에 들어가 자유롭게 연습합니다. 매칭 중에는 모드 카드를 눌러 들어갈 수 있습니다.	Go into the Practice Yard with your party and practice freely. While matchmaking, click the mode card to go in.	和小队一起进入练习场自由练习。匹配中可点击模式卡片进入。	Идите с группой на тренировочный двор и свободно тренируйтесь. Во время поиска туда можно попасть через карточку режима.
-하고 싶은 모드의 카드를 누릅니다. 폰 러쉬는 카드에서 인원과 버전도 고릅니다.	Click the card of the mode you want. For Pawn Rush, pick the team size and version on the card too.	点击想玩的模式卡片。“兵卒冲锋”还可以在卡片上选择人数和版本。	Нажмите карточку нужного режима. Для «Пешечного рывка» на ней выбираются и размер команды, и версия.
+하고 싶은 모드의 카드를 누릅니다. 폰 러쉬는 카드에서 버전도 고릅니다.	Click the card of the mode you want. For Pawn Rush, pick the version on the card too.	点击想玩的模式卡片。“兵卒冲锋”还可以在卡片上选择版本。	Нажмите карточку нужного режима. Для «Пешечного рывка» на ней выбирается и версия.
+하고 싶은 모드의 카드를 누릅니다.	Click the card of the mode you want.	点击想玩的模式卡片。	Нажмите карточку нужного режима.
 친구끼리 편을 나눠 하는 방입니다. 모드와 인원을 고르고 방 만들기를 누른 뒤, 방 번호를 친구에게 알려 주세요.	A room for friends to split into two sides. Pick a mode and size, press Create Room, then give your friends the room number.	好友之间分队对战的房间。选择模式和人数后点击“开设房间”，再把房间号告诉好友。	Комната для друзей, где можно разбиться на две команды. Выберите режим и размер, нажмите «Создать комнату» и сообщите друзьям её номер.
 고른 모드로 정하고 로비로 돌아갑니다. 로비에서 매칭 시작을 누르면 상대를 찾습니다.	Keeps your pick and goes back to the lobby. Press Start Matchmaking there to look for opponents.	确定所选模式并返回大厅。在大厅点击“开始匹配”即可寻找对手。	Сохраняет выбор и возвращает в лобби. Чтобы искать соперников, нажмите там «Начать поиск матча».
 바꾸지 않고 로비로 돌아갑니다. Esc 키로도 됩니다.	Goes back to the lobby without changing anything. The Esc key works too.	不作更改，返回大厅。也可以按 Esc 键。	Возвращает в лобби без изменений. Можно и клавишей Esc.

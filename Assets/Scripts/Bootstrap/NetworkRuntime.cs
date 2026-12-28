@@ -143,7 +143,8 @@ namespace ChessFight.Game
             // R538: the started match this player may come back to, kept between runs (a crash, a closed game).
             Session.LoadRejoin = () => PlayerPrefs.GetString(RejoinKey, "");
             Session.SaveRejoin = text => { PlayerPrefs.SetString(RejoinKey, text); PlayerPrefs.Save(); };
-            Session.LeavePenaltyOn = !Application.isEditor;
+            // R1224 (the user 12-28): the team's test builds count no desertions; a build with TestSwitch.InEveryBuild off does.
+            Session.LeavePenaltyOn = !Application.isEditor && !TestSwitch.InEveryBuild;
             // Every online match's Esc menu (this one's, Sword Fight's own) says what leaving would cost just now.
             GameMenu.OnlineCost = () => Session != null ? Session.LeaveWarning : "";
             // R1157: and which match it is. (Sword Fight's one size is written nowhere.)

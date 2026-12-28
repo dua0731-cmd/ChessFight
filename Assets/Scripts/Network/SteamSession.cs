@@ -2330,7 +2330,7 @@ namespace ChessFight.Network
         }
         // 11-11 (the user): while the match this player left still runs, the only way into a game is back into it.
         public const string RejoinFirstMessage = "진행 중인 경기가 있어요. 그 경기로 돌아가거나 끝날 때까지 다른 경기는 할 수 없어요.";
-        public const string BotsInPublicMessage = "봇이 있는 파티는 공개 매칭에 들어갈 수 없습니다. 봇을 빼거나 테스트 방을 만드세요.";
+        public const string BotsInPublicMessage = "봇이 있는 파티는 공개 매칭에 들어갈 수 없습니다. 봇을 빼거나 방 생성을 이용하세요.";
         // R1011: the party (with its bots) is bigger than a side of the largest size its mode is matched at (Sword Fight
         // four; Pawn Rush five, R1147).
         public bool TooBigForMode => MatchFormat.TooBig(PartyMode.Key, (Party == 0 ? 1 : Members(Party).Count) + PartyBots);
@@ -4229,7 +4229,8 @@ namespace ChessFight.Network
 
         // ---- Deserters (R533, user 11-10 rule 3; LeavePenalty) ----
 
-        // Counted and enforced in builds only: the game switches it on (not in the Editor) and keeps the list between
+        // Counted and enforced in released builds only: the game switches it on (not in the Editor, nor, R1224, in the team's
+        // test builds: NetworkRuntime, TestSwitch.InEveryBuild) and keeps the list between
         // runs (PlayerPrefs) through these two.
         public bool LeavePenaltyOn { get; set; }
         public Func<string> LoadLeaves { get; set; }
