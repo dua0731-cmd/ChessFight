@@ -33,17 +33,21 @@ GLASS = ('M3_Pane', 'M3_PaneDome', 'M3_GlassStone', 'M3_Outside')
 SKY = np.array([3.2, 2.84, 2.18])                       # the sky's light through a pane: bluer to the eye than what it gave JY's stone (see check)
 GLOWS = {'M3_Lamp': (3.2, 2.56, 1.76), 'M3_Flame': (22, 13.6, 6.2)}
 GILT = ('M3_Gold', 'M3_InlayBrass')
-MATERIAL = {'Stone': 'M3_RegaliaStone', 'Gold': 'M3_Gold', 'Porphyry': 'M3_Porphyry', 'Globe': 'M3_Lamp', 'Leaf': 'M3_Leaf', 'Hedge': 'M3_Hedge',
+# The colours the hall's light was baked with (linear). Its stone has been whiter and its carpet paler since 2026-12-28 (R1219), but the light
+# is still the one baked before, and the reception has to stand in the same: with today's colours it would get more of every bounce.
+BAKED_WITH = {'M3_Wall': (.66, .585, .475), 'M3_Stone': (.70, .648, .560), 'M3_Rib': (.80, .755, .675), 'M3_StepMarble': (.54, .512, .475), 'M3_Under': (.42, .40, .40),
+              'M3_Way': (.60, .575, .54), 'M3_Tracery': (.72, .70, .68), 'M3_Polished': (.74, .72, .70), 'M3_Carpet': (1.10, .60, .75)}
+MATERIAL = {'Stone': 'M3_Stone', 'Gold': 'M3_Gold', 'Porphyry': 'M3_Porphyry', 'Globe': 'M3_Lamp', 'Leaf': 'M3_Leaf', 'Hedge': 'M3_Hedge',
             'Rose': 'M3_Rose', 'Blush': 'M3_Blush', 'Black': 'M3_InlayNavy', 'Brass': 'M3_InlayBrass'}
 # Light goes straight from corner to corner of a triangle, so an edge is cut where the light on it bends. No edge is longer than the
 # first number (m); one shorter than the second is not cut any more; the third is how far the light may be off (share of what one sees).
-CUTS = {'M3_RegaliaStone': (1.7, .24, .08), 'M3_Porphyry': (1.7, .24, .08), 'M3_Gold': (2.4, .40, .25), 'M3_InlayNavy': (.6, .12, .10), 'M3_InlayBrass': (.6, .12, .15)}
+CUTS = {'M3_Stone': (1.7, .24, .08), 'M3_Porphyry': (1.7, .24, .08), 'M3_Gold': (2.4, .40, .25), 'M3_InlayNavy': (.6, .12, .10), 'M3_InlayBrass': (.6, .12, .15)}
 NO_CUTS = (99., 99., 9.)                                # flowers and lamps are small as they are
 NEAR, FAR = 'landing near', 'landing far'               # one balustrade, fine and plain: never both at once
 CLOSE = .55                                             # the fine one is passed at arm's length: there edges this much shorter are cut too
 ROUND, HUB = 'round', (0, 92)                           # what goes round the hub of the climb, and where that is (x, z)
 # What has its light in a picture: every piece of these longer than the shortest edge that would be cut. Seen from afar the corners do.
-PICTURED = ('M3_RegaliaStone', 'M3_Porphyry')
+PICTURED = ('M3_Stone', 'M3_Porphyry')
 PICTURE = (4096, 2048)                                  # its size
 ROUND_IT = [(down, across) for down in (-1, 0, 1) for across in (-1, 0, 1) if down or across]
 DOT, CLOSE_DOT = .04, .02                               # metres from dot to dot, and on the fine balustrade
@@ -226,6 +230,8 @@ class Look:
         return os.path.join(self.folder, name)
 
     def colour(self, name):
+        if name in BAKED_WITH:
+            return BAKED_WITH[name]
         path = self.file(name.replace('M3_', 'Hall3_') + '.mat')
         with open(path, encoding='utf-8') as f:
             base = re.search(r'- _Base: \{r: ([^,]+), g: ([^,]+), b: ([^,]+),', f.read())

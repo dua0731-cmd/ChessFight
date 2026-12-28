@@ -339,12 +339,6 @@ namespace ChessFight.PawnRush
             return made;
         }
 
-        static bool SettingsHigh()
-        {
-            int q = QualitySettings.GetQualityLevel();
-            var names = QualitySettings.names;
-            bool mobile = q >= 0 && q < names.Length && names[q].Contains("Mobile");
-            return !mobile && (GameSettings.Preset == 2 || (GameSettings.Preset == 3 && GameSettings.Shadow >= 3));
-        }
+        static bool SettingsHigh() => GameSettings.ReflectionTier >= 2;   // R1221
     }
 }

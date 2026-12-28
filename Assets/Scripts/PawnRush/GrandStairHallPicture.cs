@@ -73,13 +73,36 @@ namespace ChessFight.PawnRush
         const float ShadeFrom = -13f;
 
         /// <summary>The grade and the light of the hall: the picture's own, nothing of the game's day halls under it.</summary>
-        public static GameCourses.Look Look() => new GameCourses.Look
+        public static GameCourses.Look Look()
         {
-            Name = "Grand stair hall (picture)", Whole = true, BlendMetres = Fade, Exposure = 0f, Contrast = 0f, Saturation = 0f,
-            BloomIntensity = .22f, BloomThreshold = 1.6f, Vignette = 0f, ShaftIntensity = 0f, ShaftDensity = 0f,
-            // the baked sun's own way and strength (10.5 / pi) at the picture's exposure, for whoever runs through it
-            SunWay = SunWay, SunColour = new Color(1f, .93f, .84f), SunStrength = 3.342f * Exposure, Indoor = 0f, RoomLight = RoomLight,
-        };
+            look = new GameCourses.Look
+            {
+                Name = "Grand stair hall (picture)", Whole = true, BlendMetres = Fade, Exposure = 0f,
+                Vignette = 0f, ShaftIntensity = 0f, ShaftDensity = 0f, SunWay = SunWay, Indoor = 0f, RoomLight = RoomLight,
+            };
+            Light(look);
+            return look;
+        }
+
+        static GameCourses.Look look;
+
+        // The baked sun's own strength (10.5 / pi) at the picture's exposure, for whoever runs through it, as the hall's light is set now.
+        static void Light(GameCourses.Look to)
+        {
+            to.Contrast = GrandStairHallLight.Contrast; to.Saturation = GrandStairHallLight.Saturation;
+            to.BloomIntensity = GrandStairHallLight.Bloom; to.BloomThreshold = GrandStairHallLight.BloomFrom; to.BloomScatter = GrandStairHallLight.BloomWidth;
+            Color sun = GrandStairHallLight.Residents;
+            to.SunColour = new Color(sun.r, sun.g, sun.b); to.SunStrength = 3.342f * Exposure * sun.a;
+        }
+
+        /// <summary>The hall's light was set anew while it is shown (a tool): the grade, the sun and the reflections of whoever is in it.</summary>
+        public static void Relight()
+        {
+            GrandStairHallLight.Tell();
+            if (look != null) { Light(look); GameCourses.Refresh(); }
+            foreach (var rooms in Object.FindObjectsByType<Look3Rooms>(FindObjectsSortMode.None))
+                foreach (var probe in rooms.GetComponentsInChildren<ReflectionProbe>(true)) probe.intensity = Exposure * GrandStairHallLight.Gain;
+        }
 
         /// <summary>The light of the room round a point of the section: what the sky, the lamps, the sunlit stone and every
         /// bounce give, taken from the same round pictures the reflections come from (look3/roomlight.py).</summary>
@@ -90,8 +113,8 @@ namespace ChessFight.PawnRush
             int b = Mathf.Min(a + 1, RoomAt.Length - 1);
             float w = b > a ? Mathf.Clamp01((at.z - RoomAt[a].z) / (RoomAt[b].z - RoomAt[a].z)) : 0f;
             var light = new SphericalHarmonicsL2();
-            for (int c = 0; c < 3; c++) for (int k = 0; k < 9; k++) light[c, k] = Mathf.Lerp(RoomGives[a, k * 3 + c], RoomGives[b, k * 3 + c], w) * Exposure * Around;
-            light.AddDirectionalLight(-FillWay.normalized, FillColour, Fill);
+            for (int c = 0; c < 3; c++) for (int k = 0; k < 9; k++) light[c, k] = Mathf.Lerp(RoomGives[a, k * 3 + c], RoomGives[b, k * 3 + c], w) * Exposure * Around * GrandStairHallLight.Rooms[c];
+            light.AddDirectionalLight(-FillWay.normalized, FillColour, Fill * GrandStairHallLight.Fill);
             return light;
         }
 
@@ -124,6 +147,7 @@ namespace ChessFight.PawnRush
                 still.name = ReceptionName;
                 Levels(still.transform);
             }
+            GrandStairHallLight.Tell();
             var rooms = view.AddComponent<Look3Rooms>();
             rooms.At = RoomAt; rooms.Low = RoomLow; rooms.High = RoomHigh; rooms.Floor = RoomFloor;
             rooms.Tell();
@@ -169,7 +193,7 @@ namespace ChessFight.PawnRush
                 probe.customBakedTexture = any.GetTexture("_Room" + k);
                 probe.hdr = true;
                 probe.boxProjection = true;
-                probe.intensity = Exposure;
+                probe.intensity = Exposure * GrandStairHallLight.Gain;
                 probe.importance = GameProbes.OwnImportance + 1;
                 probe.blendDistance = 2f;
                 probe.center = (low + high) * .5f - RoomAt[k];
@@ -194,6 +218,31 @@ namespace ChessFight.PawnRush
             group.RecalculateBounds();
         }
 
+        // JY (2026-12-28: "성한님이 추가적으로 더 꾸미셨어. 근데 그 오브젝트들은 매테리얼이 아직까지 우리가 만들었던 최종 그래픽 그거에 맞춰지지 않는 것
+        // 같아서 좀 밋밋해 보이는 게 있어서 그것들도 맞춰주면 좋을 것 같아"): what the game draws of the reception and of the pieces like it wears the hall's own
+        // marble, gold, crystal and wax (Look3Moving.shader), which take the light that is in the hall where they are. By the start of the
+        // game's material's name.
+        static readonly (string start, string own)[] Own =
+        {
+            ("PR_PalaceStone", "MovingMarble"), (Course01v4Builder.ChainLook, "MovingGold"), ("Figure LDBA347_0.7_", "MovingGold"), ("Royal fan Gold", "MovingGold"),
+            ("Hall regalia Wax", "MovingWax"), ("Hall regalia Flame", "MovingFlame"), ("Hall regalia Lustre", "MovingCrystal"),
+            ("Pad FloatingPad_Top", "MovingPadTop"), ("Pad FloatingPad_Side", "MovingPadSide"), ("Pad JumpPad_Top", "MovingJumpTop"), ("Pad JumpPad_Side", "MovingJumpSide"),
+            ("Falling chandelier silver", "MovingSilver"), ("Falling chandelier ruby", "MovingRuby"), ("Falling chandelier wax", "MovingWax"), ("Falling chandelier flame", "MovingFlame"),
+            ("Fallen chandelier crystal", "MovingCrystal"), ("Hall ceiling web", "MovingMarble"),
+        };
+
+        static Material OwnFor(Material m)
+        {
+            foreach (var (start, own) in Own)
+            {
+                if (!m.name.StartsWith(start, System.StringComparison.Ordinal)) continue;
+                var made = Resources.Load<Material>("PawnRushGrandStairHall/Look3/Hall3_" + own);
+                if (made == null) { Debug.LogError("[대계단 홀] 움직이는 물건의 재질(Hall3_" + own + ")을 불러오지 못했습니다. 게임의 재질로 둡니다."); return null; }
+                return new Material(made) { name = m.name + " (hall picture)", renderQueue = m.renderQueue };
+            }
+            return null;
+        }
+
         // The approved gold (the hall's own, linear .93 .655 .285), its red carpet and its candle chandelier on what the game moves.
         static readonly Dictionary<Material, Material> retouched = new Dictionary<Material, Material>(), before = new Dictionary<Material, Material>();
 
@@ -203,15 +252,9 @@ namespace ChessFight.PawnRush
             if (m == null || !showing || before.ContainsKey(m)) return m;
             if (retouched.TryGetValue(m, out var done) && done != null) return done;
             string n = m.name;
-            // the reception's columns and chains (R1203): their stone is the hall's own cream, two fifths as bright, since what moves is lit
-            // by the hall's one ambient light and stood out white beside the still stone's own shade; their gold is its gold
-            bool stone = n.StartsWith("PR_PalaceStone", System.StringComparison.Ordinal), gilt = n == Course01v4Builder.ChainLook;
-            if (stone || gilt)
+            var own = OwnFor(m);
+            if (own != null)
             {
-                var own = stone ? LitMaterials.NewLit(new Color(.56f, .53f, .495f), .42f) : new Material(m);
-                own.name = n + " (hall picture)";
-                own.renderQueue = m.renderQueue;
-                if (gilt) Gild(own);
                 retouched[m] = own;
                 before[own] = m;
                 return own;
@@ -249,7 +292,7 @@ namespace ChessFight.PawnRush
         {
             foreach (var r in root.GetComponentsInChildren<Renderer>(true))
             {
-                if (r.forceRenderingOff) continue;
+                if (CourseVeil.IsOff(r)) continue;                // (one that the veil alone hides comes back in this very look)
                 var slots = r.sharedMaterials;
                 bool changed = false;
                 for (int k = 0; k < slots.Length; k++)
@@ -310,7 +353,7 @@ namespace ChessFight.PawnRush
             var view = hall.transform.Find(ViewName);
             showing = on && view != null;
             if (view != null) view.gameObject.SetActive(on);
-            foreach (var r in Replaced(hall.transform)) r.forceRenderingOff = on && view != null;
+            foreach (var r in Replaced(hall.transform)) CourseVeil.SetOff(r, on && view != null);
             Receive(hall.transform, view, on && view != null);
             if (hall.TryGetComponent(out Follow follow)) follow.Lamps(on && view != null);
             Moving(hall.transform, on && view != null);
@@ -331,12 +374,12 @@ namespace ChessFight.PawnRush
                 {
                     bool older = StairHallRegalia.OlderHallOnly(r.name), held = StairHallRegalia.InPicture(r.name);
                     if (!older && !held && at != Course01v4Builder.RegaliaName) continue;     // the fallen chandelier in the flower bed: the game's in any case
-                    r.forceRenderingOff = on && (older || held || !with);
+                    CourseVeil.SetOff(r, on && (older || held || !with));
                     if (still != null && StairHallRegalia.ShadesPicture(r.name)) Shade(still, r);
                 }
             }
             foreach (var part in root.GetComponentsInChildren<Transform>(true))              // the floating stones' columns, the glass stones' empty frames
-                if (part.name == Course01v4Builder.StoneColumnName || part.name == GuessBridge.EmptyFrame) foreach (var r in part.GetComponentsInChildren<Renderer>(true)) r.forceRenderingOff = on && !with;
+                if (part.name == Course01v4Builder.StoneColumnName || part.name == GuessBridge.EmptyFrame) foreach (var r in part.GetComponentsInChildren<Renderer>(true)) CourseVeil.SetOff(r, on && !with);
         }
 
         // Nothing in the picture throws a shadow, and the reception's fall on the hall's floors and on whoever runs there: copies of the game's

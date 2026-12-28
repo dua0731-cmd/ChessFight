@@ -145,6 +145,8 @@ namespace ChessFight.Editor
             if (!SteamworksInstalled) throw new InvalidOperationException("Install dependencies first from ChessFight > Development > Setup.");
             // Legacy input is the intended path while the Input System package stays out.
             Directory.CreateDirectory(Path.GetDirectoryName(path));
+            // Direct3D 11 alone: this Unity's release builds crash under Direct3D 12 (PITFALLS 235).
+            Debug.Log("[ChessFight] Windows graphics APIs: " + string.Join(", ", PlayerSettings.GetGraphicsAPIs(BuildTarget.StandaloneWindows64)));
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
                 scenes = ShippedScenes,

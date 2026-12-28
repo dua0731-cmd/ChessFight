@@ -266,6 +266,39 @@ namespace ChessFight.Network
             Detach(g, id);
             return true;
         }
+        // R1214: a room a player made takes another size with everybody still in it. Going down, the bots go first (the
+        // room's own fillers, then a party's), from a side that is over and from the other one where a person needs the
+        // seat; then people, the last seated first and `keep` (the manager) last of all, take a free seat on the other
+        // side, or else one of the `watch` free spectators' seats (`watching`: they have no seat here any more).
+        // False, and nothing changed, when the people do not fit even so.
+        public bool Resize(int wanted, int watch, ulong keep, out List<ulong> watching)
+        {
+            watching = new List<ulong>();
+            if (wanted < 1 || wanted > TeamSize || Count - Bots > 2 * wanted + Math.Max(0, watch)) return false;
+            Size = wanted;
+            for (int team = 0; team < 2; team++) while (Used(team) > Size && DropBot(team)) { }
+            for (int team = 0; team < 2; team++)
+                while (Used(team) > Size)
+                {
+                    int side = team;
+                    var people = groups.Where(g => g.Team == side).SelectMany(g => g.Members).ToList();
+                    ulong last = people.FindLast(id => id != keep);
+                    if (Used(1 - team) >= Size) DropBot(1 - team);
+                    if (Move(last, 1 - team)) continue;
+                    Unseat(last);
+                    watching.Add(last);
+                }
+            return true;
+        }
+        // The last bot of a side goes: a filler before a party's own.
+        bool DropBot(int team)
+        {
+            if (RemoveFillerBot(team)) return true;
+            var g = groups.FindLast(x => x.Team == team && x.Members.Any(BotIdentity.IsBot));
+            if (g == null) return false;
+            Detach(g, g.Members.Last(BotIdentity.IsBot));
+            return true;
+        }
         void Detach(Group g, ulong id)
         {
             g.Members = g.Members.Where(m => m != id).ToArray();

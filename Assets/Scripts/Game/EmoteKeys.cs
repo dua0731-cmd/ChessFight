@@ -21,6 +21,9 @@ namespace ChessFight.Game
     /// </summary>
     public static class EmoteKeys
     {
+        /// <summary>The last frame anything asked for the emote keys: a game that plays emotes is running (EmoteWheel).</summary>
+        public static int AskedFrame { get; private set; } = -10;
+
         static int editorSlot, editorFrame = -1;
 
         /// <summary>Either Ctrl key is down.</summary>
@@ -42,8 +45,10 @@ namespace ChessFight.Game
         /// one frame gets the same answer (several readers may ask: the spawner, the practice yard, a match's link).</summary>
         public static int Pressed()
         {
+            AskedFrame = Time.frameCount;
             int fromEditor = Forwarded();
             if (Blocked) return 0;
+            if (EmoteWheel.Picked != 0) return EmoteWheel.Picked;
             if (fromEditor != 0) return Resolve(fromEditor);
             if (!CtrlHeld) return 0;
             for (int slot = 1; slot <= CourtInventory.Buttons; slot++)
@@ -54,6 +59,8 @@ namespace ChessFight.Game
         // Only remap this player's input. Host requests, recordings, AI and the original
         // animation/effect players all keep the original 1..5 native slot numbers.
         public static System.Func<PieceKind> PlayerPiece;
+        /// <summary>This PC's player has a piece in the game now (R1220).</summary>
+        public static System.Func<bool> PlayerHere;
         public static int Resolve(int key) => CourtCloset.NativeKey(PlayerPiece?.Invoke() ?? PieceKind.Pawn, key);
 
         /// <summary>The editor's Ctrl+number in Play mode (PlayModeEmoteKeys), given to the game in the next frame that

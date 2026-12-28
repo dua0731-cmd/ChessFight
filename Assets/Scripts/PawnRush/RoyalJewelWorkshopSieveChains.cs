@@ -184,7 +184,7 @@ namespace ChessFight.PawnRush
         {
             s.loose = loose;
             s.stiff = Stiff(s.model);
-            foreach (var r in s.stiff) r.forceRenderingOff = loose;
+            foreach (var r in s.stiff) CourseVeil.SetOff(r, loose);
             s.view.enabled = loose;
         }
 

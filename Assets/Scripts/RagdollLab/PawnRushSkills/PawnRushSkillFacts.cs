@@ -107,7 +107,15 @@ namespace ChessFight.RagdollLab
             if (s == null) s = Defaults;
             // (The timing table's own seconds first: PawnRushSkillTiming, 12-05; none in the game's bundle.)
             if (PawnRushSkillTiming.TrySeconds(id, out float own)) return own;
-            return id == PawnRushSkillIds.TwoSteps ? s.pawnCooldown : RagdollPawn.NewSkillCooldown(id, s);
+            switch (id)
+            {
+                case PawnRushSkillIds.TwoSteps: return s.pawnCooldown;
+                // The first skills run by their piece's own cooldown (RagdollPawn.PieceCooldown), not the new skills' table,
+                // which answers 0 for them: the card must not say "no cooldown" (R1195).
+                case PawnRushSkillIds.CrossRope: return s.bishopCooldown;
+                case PawnRushSkillIds.RingShove: return s.queenCooldown;
+                default: return RagdollPawn.NewSkillCooldown(id, s);
+            }
         }
 
         /// <summary>The colour of a hindrance's label over a piece in the game (PawnRushSkillFx.SetFour.cs CcColor).</summary>

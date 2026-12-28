@@ -74,6 +74,23 @@ namespace ChessFight.Network
             int page = Array.IndexOf(performers, piece);
             return page < 0 || key < 1 || key > Buttons ? 0 : keys[page * Buttons + key - 1];
         }
+        /// <summary>R1220: the emote (native slot, 0 for none) in each place of the piece's wheel: what its Ctrl keys play, in
+        /// their order, and in the empty places the ones it owns that are on no key.</summary>
+        public int[] Wheel(PieceKind piece)
+        {
+            var places = new int[Buttons];
+            int page = Array.IndexOf(performers, piece);
+            if (page < 0) return places;
+            for (int k = 0; k < Buttons; k++) places[k] = keys[page * Buttons + k];
+            for (int native = 1; native <= EmoteSlots.PerPiece; native++)
+            {
+                if (!Owned(Show(page, native)) || Array.IndexOf(places, native) >= 0) continue;
+                int free = Array.IndexOf(places, 0);
+                if (free >= 0) places[free] = native;
+            }
+            return places;
+        }
+        public static int PageOf(PieceKind piece) => Array.IndexOf(performers, piece);
         public int BoundTo(int item)
         {
             int page = Page(item);
