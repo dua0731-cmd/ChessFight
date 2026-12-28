@@ -26,17 +26,18 @@ namespace ChessFight.PawnRush.Editor
             const int Wide = 1280, Tall = 720, Rate = 30, Each = 2;
             public const float Step = 1f / (Rate * Each);
 
-            readonly RenderTexture target;
+            readonly RenderTexture target, shown;
             readonly Texture2D picture;
             readonly Action<RenderTexture> draw;
             readonly MediaEncoder file;
             int frame;
             public int Pictures { get; private set; }
 
-            public Film(string path, Action<RenderTexture> draw, Func<int, int, RenderTexture> texture)
+            public Film(string path, Action<RenderTexture> draw, int samples)
             {
                 this.draw = draw;
-                target = texture(Wide, Tall);
+                target = ToolPicture.Drawn(Wide, Tall, samples);
+                shown = ToolPicture.Shown(Wide, Tall);
                 picture = new Texture2D(Wide, Tall, TextureFormat.RGBA32, false);
                 file = new MediaEncoder(path, new VideoTrackAttributes
                     { frameRate = new MediaRational(Rate), width = Wide, height = Tall, includeAlpha = false, bitRateMode = UnityEditor.VideoBitrateMode.Medium });
@@ -49,23 +50,15 @@ namespace ChessFight.PawnRush.Editor
             {
                 if (frame++ % Each != 0) return;
                 draw(target);
-                Read(target, picture);
+                ToolPicture.Read(target, shown, picture);
                 if (file.AddFrame(picture)) Pictures++;
-            }
-
-            static void Read(RenderTexture from, Texture2D into)
-            {
-                var before = RenderTexture.active;
-                RenderTexture.active = from;
-                into.ReadPixels(new Rect(0f, 0f, from.width, from.height), 0, 0);
-                into.Apply(false);
-                RenderTexture.active = before;
             }
 
             public void Dispose()
             {
                 file.Dispose();
                 target.Release();
+                shown.Release();
                 UnityEngine.Object.Destroy(picture);
             }
         }
@@ -100,7 +93,7 @@ namespace ChessFight.PawnRush.Editor
                 way.RemoveAt(way.Count - 1);
                 way.AddRange(First(round.Sections[2], station.Team, 18f));
                 var reel = new Reel();
-                using (var film = new Film(Path.Combine(Folder, name + ".mp4"), Draw, (w, h) => Texture(w, h, 24, full.antiAliasing)))
+                using (var film = new Film(Path.Combine(Folder, name + ".mp4"), Draw, full.antiAliasing))
                 {
                     yield return Ride(reel, station.Team, way, null, film);
                     Check("F1 " + name, red.Count == 0 && film.Pictures > 60 && reel.end.Length == 0, "from " + Short(section) + " and " + Short(game) + ", " + film.Pictures + " pictures; the camera " + reel +

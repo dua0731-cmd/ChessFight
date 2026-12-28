@@ -16,9 +16,10 @@ namespace ChessFight.PawnRush.Editor
     //       not jump on the way there and in the course's first 4 m (further in is the course's own light, only written down)
     //   P5  what it costs: three views with the passage and with the corridor as before R1192, each also without its pictures
     //   P6  the course's words (TextMesh): which are drawn over everything, so also through the passage's walls
-    // and eight pictures of each, looked over for what flickers (C6). Nobody plays it: how it looks is for a person.
+    // and eight pictures of each and one or two from further in the course, back at its entry (LookBack), looked over for what
+    // flickers (C6). Nobody plays it: how it looks is for a person.
     //   Tools/Run-SectionCourts.ps1 -Passages [-Sections 2-1,3-5]      (here -Sections are the courses gone into)
-    // Results in Logs/SectionCourts: into_<course>.jpg (the eight, and the corridor as before, on one picture),
+    // Results in Logs/SectionCourts: into_<course>.jpg (these, and the corridor as before, on one picture),
     // way_into_<course>.jpg (P4's pictures), sheet_passages.jpg (a row a course: where the carpets meet, the passage, the course
     // from its door, the way back), report.txt.
     public static partial class SectionCourtCheck
@@ -98,6 +99,7 @@ namespace ChessFight.PawnRush.Editor
                 yield return Bare(corridor, bare);
                 foreach (var view in Along)
                     yield return Shot(name, view.name, W(view.eye.x, view.eye.y, view.eye.z), W(view.target.x, view.target.y, view.target.z), 66f, true);
+                yield return LookBack(name);
                 yield return Brighten(name);
                 yield return Words(name);
 
@@ -140,6 +142,36 @@ namespace ChessFight.PawnRush.Editor
                 Together(name, page, 3, PageWidth, PageHeight);
             }
 
+            // What one sees who looks back from further in: the wall round the passage's mouth, and whatever stands behind it and
+            // may not come through (the court's palace did, into the grand stair hall: R1203). From the nearest and the furthest
+            // point of the course's own way, 10 to 50 m in, from which the mouth is in sight.
+            IEnumerator LookBack(string name)
+            {
+                var way = OwnWay();
+                var mouth = W(0f, 4f, Entry);
+                var from = new List<Vector3>();
+                for (float d = 10f; d <= Mathf.Min(50f, ProgressPath.Length(way)); d += 4f)
+                {
+                    var at = Ground(PointAt(way, d)) + Vector3.up * 3.1f;
+                    if (!Physics.Linecast(at, mouth, ~0, QueryTriggerInteraction.Ignore)) from.Add(at);
+                }
+                if (from.Count > 0) yield return Shot(name, "a_back_from_further_in", from[0], mouth, 70f, true);
+                if (from.Count > 1) yield return Shot(name, "b_back_from_far_in", from[from.Count - 1], mouth, 70f, true);
+            }
+
+            // The way into the course from its entry on: its own, or straight ahead where it has none.
+            List<Vector3> OwnWay()
+            {
+                var way = new List<Vector3> { W(0f, 0f, Entry) };
+                var path = round.Sections[2].GetComponentInChildren<ProgressPath>(true);
+                if (path != null) way.AddRange(path.World(Teams.White).Where(p => L(p).z > Entry + .5f));
+                else way.Add(W(0f, 0f, Entry + 20f));
+                return way;
+            }
+
+            static Vector3 Ground(Vector3 at) =>
+                Physics.Raycast(at + Vector3.up * 2.5f, Vector3.down, out var hit, 8f, ~0, QueryTriggerInteraction.Ignore) ? hit.point : at;
+
             // Clock with the corridor's pictures left out: what they weigh, whatever else the PC is at in those minutes.
             IEnumerator Bare(Transform corridor, List<double> into)
             {
@@ -172,17 +204,14 @@ namespace ChessFight.PawnRush.Editor
             // The game camera behind a pawn that walks from the round carpet through the passage into the course, by its own way.
             IEnumerator Brighten(string name)
             {
-                var way = new List<Vector3> { W(0f, 0f, Exit - 2f), W(0f, 0f, Entry) };
-                var path = round.Sections[2].GetComponentInChildren<ProgressPath>(true);
-                if (path != null) way.AddRange(path.World(Teams.White).Where(p => L(p).z > Entry + .5f));
-                else way.Add(W(0f, 0f, Entry + 20f));
+                var way = OwnWay();
+                way.Insert(0, W(0f, 0f, Exit - 2f));
                 var list = new List<float>();
                 var seen = new List<Color32[]>();
                 float most = 0f, where = 0f, further = 0f, there = 0f;
                 for (float d = 0f; d <= 28f; d += 2f)
                 {
-                    var at = PointAt(way, d);
-                    if (Physics.Raycast(at + Vector3.up * 2.5f, Vector3.down, out var hit, 8f, ~0, QueryTriggerInteraction.Ignore)) at = hit.point;
+                    var at = Ground(PointAt(way, d));
                     var on = PointAt(way, d + 3f) - PointAt(way, Mathf.Max(0f, d - .5f));
                     on.y = 0f;
                     Behind(at, on.sqrMagnitude > 1e-4f ? on.normalized : Game.ExitWorld.rotation * Vector3.forward);

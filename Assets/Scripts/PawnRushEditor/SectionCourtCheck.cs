@@ -178,6 +178,7 @@ namespace ChessFight.PawnRush.Editor
             List<Color32[]> page;    // the views of the pair at hand, for its section's one picture
             Camera eye;
             RenderTexture full, small, thumb, half, tiny;
+            RenderTexture drawn;     // a picture is drawn into this and copied into `full` (ToolPicture)
             Texture2D fullRead, smallRead, thumbRead, halfRead, tinyRead;
             PawnRushRound round;
             PawnRushSectionSet slots;
@@ -201,7 +202,7 @@ namespace ChessFight.PawnRush.Editor
             {
                 Application.logMessageReceived -= Heard;
                 KillVolume.Entered -= Took;
-                foreach (var rt in new[] { full, small, thumb, half, tiny }) if (rt != null) rt.Release();
+                foreach (var rt in new[] { full, small, thumb, half, tiny, drawn }) if (rt != null) rt.Release();
             }
 
             IEnumerator Start()
@@ -456,6 +457,7 @@ namespace ChessFight.PawnRush.Editor
                 thumb = Texture(ThumbWidth, ThumbHeight, 0, 1);
                 half = Texture(PageWidth, PageHeight, 0, 1);
                 tiny = Texture(4, 4, 0, 1);
+                drawn = ToolPicture.Drawn(Width, Height, full.antiAliasing);
                 fullRead = new Texture2D(Width, Height, TextureFormat.RGB24, false);
                 smallRead = new Texture2D(320, 180, TextureFormat.RGB24, false);
                 thumbRead = new Texture2D(ThumbWidth, ThumbHeight, TextureFormat.RGB24, false);
@@ -1209,9 +1211,9 @@ namespace ChessFight.PawnRush.Editor
                 eye.fieldOfView = field;
                 GameProbes.Now(eye);
                 // A few frames there: the zone lights, the shadow cascades and the exposure settle.
-                for (int i = 0; i < 8; i++) { Draw(full); yield return null; }
-                Draw(full);
-                Read(full, fullRead);
+                for (int i = 0; i < 8; i++) { Draw(drawn); yield return null; }
+                Draw(drawn);
+                ToolPicture.Read(drawn, full, fullRead);
                 File.WriteAllBytes(Path.Combine(Folder, pair + "_" + view + ".jpg"), fullRead.EncodeToJPG(88));
                 Graphics.Blit(full, thumb);
                 float luma = Luma(thumb, thumbRead);
@@ -1227,8 +1229,8 @@ namespace ChessFight.PawnRush.Editor
                     thumbs[pair + view[0]] = thumbRead.GetPixels32();
                     var before = fullRead.GetPixels32();
                     eye.transform.position += eye.transform.forward * .004f;
-                    Draw(full);
-                    Read(full, fullRead);
+                    Draw(drawn);
+                    ToolPicture.Read(drawn, full, fullRead);
                     said += Flicker(before, fullRead.GetPixels32());
                 }
                 Log(said);
