@@ -196,7 +196,7 @@
 
 홀 그림 자체의 흠을 덮는 조각은 `StairHallRegalia.Mends()` 하나에 모여 있고 구운 그림에만 들어간다. 홀 그림(`Hall3.cfhall`)은 고치지 않았다.
 
-**입구 쪽을 돌아볼 때 (12-28 밤, 다시 띄워 볼 차례).** 한 판을 달리는 중에 현관이나 첫 계단에서 돌아보면 누런 벽이 홀의 흰 남쪽 벽을 뚫고 나와 창 다섯을 가리고 서 있었다. 단장이나 홀 그림의 흠이 아니라 **앞 구역(정원 · 마차뜰)의 궁전 뒷벽**이다. 홀의 남쪽 벽은 입구보다 3.1 m 앞에 서 있는데(`GrandStairHallPicture.Before`) 궁전은 입구까지 지어져 있어서 그만큼 홀 안으로 들어왔다. 이 홀만 여는 시험(`Open Course Prefab Test`)에서는 앞 구역이 없어 보이지 않는다. 이제 앞 구역이 그 벽 앞에서 끝난다. 홀로 들어오는 통로의 마지막 칸도 예전 홀의 크림색 돌에서 이 홀의 흰 대리석으로 바꾸고, 통로의 아치와 홀의 아치 사이에 벌어진 초승달 모양 틈을 막았다([SECTION_PASSAGES §6](SECTION_PASSAGES.md)). 남쪽 벽이나 입구의 자리를 옮기면 `Before`도 맞춘다.
+**입구 쪽을 돌아볼 때 (12-28 밤, 다시 띄워 볼 차례).** 한 판을 달리는 중에 현관이나 첫 계단에서 돌아보면 누런 벽이 홀의 흰 남쪽 벽을 뚫고 나와 창 다섯을 가리고 서 있었다. 단장이나 홀 그림의 흠이 아니라 **앞 구역(정원 · 마차뜰)의 궁전 뒷벽**이다. 홀의 남쪽 벽은 입구보다 3.1 m 앞에 서 있는데(`GrandStairHallPicture.Before`) 궁전은 입구까지 지어져 있어서 그만큼 홀 안으로 들어왔다. 이 홀만 여는 시험(`Open Course Prefab Test`)에서는 앞 구역이 없어 보이지 않는다. 이제 앞 구역이 그 벽 앞에서 끝난다. 홀로 들어오는 통로의 마지막 칸도 예전 홀의 크림색 돌에서 이 홀의 흰 대리석으로 바꾸고, 통로의 아치와 홀의 아치 사이에 벌어진 초승달 모양 틈을 막았다([SECTION_PASSAGES §6](SECTION_PASSAGES.md)). 반대로 미니게임 마당에서는 궁전 지붕 너머 하늘에 이 홀의 흰 창틀과 천장 뼈대가 비쳤는데, 마당의 하늘 벽을 당겨 가렸다. 남쪽 벽이나 입구의 자리를 옮기면 `Before`도 맞춘다.
 
 **고치려면.** 모양은 Core `StairHallRegalia*.cs`에서 고치고, 비쳐 보이는 틈을 재고(`regalia/holes.py`, [PITFALLS 412](../Environment/PITFALLS.md) · [415](../Environment/PITFALLS.md)), [`regalia/README`](../../ArtSource/PawnRush/GrandStairHall/regalia/README.md)대로 다시 굽는다(코어 넷에서 약 31분, 파일 셋이 함께 나온다). `Hall3.cfhall`이나 빛 그림을 새로 만들었을 때도 다시 굽는다. 새 홀의 면을 대신하는 규칙은 `HallPictureImporter.StoodIn`과 `regalia/cfhall.py`의 `stood_in` 두 곳에 같게 적혀 있다.
 

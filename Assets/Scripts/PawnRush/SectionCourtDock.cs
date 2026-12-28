@@ -116,7 +116,14 @@ namespace ChessFight.PawnRush
             }
             if (ends <= 0f) return;
             foreach (var part in pictures.GetComponentsInChildren<MeshFilter>(true))
-                if (!part.TryGetComponent<SectionCourtSky>(out _)) MeshCutBack.To(part, court, ends);   // (that wall is seen from the court alone)
+            {
+                if (!part.TryGetComponent<SectionCourtSky>(out _)) { MeshCutBack.To(part, court, ends); continue; }
+                // The court's sky stands right behind what is left of it: from where it was, the front of the room showed before it,
+                // over the palace. (It is seen from the court alone.)
+                var at = part.transform.localPosition;
+                at.z = Mathf.Min(at.z, ends + .02f);
+                part.transform.localPosition = at;
+            }
         }
 
         // Two games build a part of themselves anew in the middle of a match, when the host's seed comes (G's road, I's

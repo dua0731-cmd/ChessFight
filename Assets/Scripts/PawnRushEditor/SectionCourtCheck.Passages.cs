@@ -16,8 +16,8 @@ namespace ChessFight.PawnRush.Editor
     //       not jump on the way there and in the course's first 4 m (further in is the course's own light, only written down)
     //   P5  what it costs: three views with the passage and with the corridor as before R1192, each also without its pictures
     //   P6  the course's words (TextMesh): which are drawn over everything, so also through the passage's walls
-    // and eight pictures of each and one or two from further in the course, back at its entry (LookBack), looked over for what
-    // flickers (C6). Nobody plays it: how it looks is for a person.
+    // and eight pictures of each, one or two from further in the course, back at its entry (LookBack), looked over for what
+    // flickers (C6), and one from the court up over its palace. Nobody plays it: how it looks is for a person.
     //   Tools/Run-SectionCourts.ps1 -Passages [-Sections 2-1,3-5]      (here -Sections are the courses gone into)
     // Results in Logs/SectionCourts: into_<course>.jpg (these, and the corridor as before, on one picture),
     // way_into_<course>.jpg (P4's pictures), sheet_passages.jpg (a row a course: where the carpets meet, the passage, the course
@@ -100,6 +100,8 @@ namespace ChessFight.PawnRush.Editor
                 foreach (var view in Along)
                     yield return Shot(name, view.name, W(view.eye.x, view.eye.y, view.eye.z), W(view.target.x, view.target.y, view.target.z), 66f, true);
                 yield return LookBack(name);
+                // Up from the court (every place is drawn here): nothing of the course may show over the palace, before the court's sky.
+                yield return Shot(name, "c_over_the_palace", W(9f, 5f, 10f), W(-16f, 27f, 43f), 66f);
                 yield return Brighten(name);
                 yield return Words(name);
 
