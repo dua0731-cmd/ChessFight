@@ -208,6 +208,7 @@ namespace ChessFight.PawnRush
             zone.SunScale = sunScale;
             zone.SoftShadows = softShadows;
             zone.AmbientScale = sky;
+            zone.Roof = .5f;   // R1221: stalls under a roof and a yard in the sun
             zone.AmbientNeutral = bounce;
             zone.AmbientTint = bounceTint;
             zone.Fog = false;         // the concept: "no fog"

@@ -63,6 +63,9 @@ namespace ChessFight.Game
             this.clock = clock;
         }
 
+        // R1214: the mode the room's screen was built for.
+        string shownMode = "";
+
         // Local input waits for the start, like everyone else's.
         public bool Blocking => phase >= Phase.Loading;
         // The screen is up (matching or loading): the chat hides under it.
@@ -183,6 +186,9 @@ namespace ChessFight.Game
                 screen.CopyRoomRequested += () => GUIUtility.systemCopyBuffer = LobbyCode.Plain(runtime.Session.Match);
                 // R703: the manager picked a flow rule.
                 screen.RulesRequested += packed => runtime.Session.SetRules(packed);
+                // R1214: the manager changed the room's mode or its size.
+                screen.RoomModeRequested += key => runtime.Session.SetRoomMode(key);
+                screen.RoomSizeRequested += size => runtime.Session.SetRoomSize(size);
                 // R1117: the manager picked a section for a slot of the course.
                 screen.CourseRequested += packed => runtime.Session.SetCourse(packed);
                 // R1124 follow-up: the manager picked a bot's (or every bot's) play type or level.
@@ -255,6 +261,7 @@ namespace ChessFight.Game
                 var mode = session.MatchMode ?? session.PartyMode;
                 // Built once per search: if it fails, the busy card under it still cancels.
                 view = Show(LoadingContent.For(mode, session.QueueSize));
+                shownMode = mode.Key;
                 phase = Phase.Matching;
                 matchingSince = Time.unscaledTime;
             }
@@ -266,6 +273,15 @@ namespace ChessFight.Game
                 return;
             }
             if (view == null) return;
+            // R1214: the room plays another mode now. What follows the start (the course reveal, the piece pick) is built with
+            // the screen, so it is built again; the old one stays in front until the new one has been laid out.
+            var roomMode = session.MatchMode;
+            if (room && roomMode != null && roomMode.Key != shownMode)
+            {
+                shownMode = roomMode.Key;
+                var fresh = Show(LoadingContent.For(roomMode, session.QueueSize));
+                if (fresh != null) { fresh.TakeOver(view); view = fresh; }
+            }
 
             var state = view.State;
             state.Matching = true;
@@ -345,6 +361,10 @@ namespace ChessFight.Game
             // R1124 follow-up: the bot page of the settings window - the room's picks and its mode's types.
             state.BotPicks = session.RoomBotPicks;
             state.SwordRoom = GameModes.Sword(session.MatchMode?.Key);
+            // R1214: the room's mode and size, and which of them the manager may pick now.
+            state.ModeKey = session.MatchMode?.Key ?? "";
+            state.CanSetMode = session.CanSetRoomMode;
+            for (int n = 0; n < state.CanSetSize.Length; n++) state.CanSetSize[n] = session.CanSetRoomSize(n);
             state.Expected = session.QueueSize * 2;
             state.CanCancel = true;
             state.ShowAddBot = false;

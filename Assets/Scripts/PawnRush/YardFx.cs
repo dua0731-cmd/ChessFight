@@ -533,16 +533,7 @@ namespace ChessFight.PawnRush
             }
         }
 
-        static int SettingsTier()
-        {
-            int q = QualitySettings.GetQualityLevel();
-            var names = QualitySettings.names;
-            if (q >= 0 && q < names.Length && names[q].Contains("Mobile")) return 0;
-            int preset = GameSettings.Preset;
-            if (preset <= 2) return Mathf.Max(0, preset);
-            int shadow = GameSettings.Shadow;
-            return shadow >= 3 ? 2 : shadow >= 2 ? 1 : 0;
-        }
+        static int SettingsTier() => GameSettings.EffectTier;   // R1221: its own line in the settings
 
         // ------------------------------------------------------------------ the systems
 

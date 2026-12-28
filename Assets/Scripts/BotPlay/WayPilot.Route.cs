@@ -152,7 +152,9 @@ namespace ChessFight.BotPlay
             input = prepared.Drive(pawn, course, T, dt, out dived, out jumped);
             if (!NoHelp && T >= helpAgain && pawn.Grounded && prepared.Stuck(T, LateHelp, out string why, out helpUnder))
             {
+                long t0 = HostBotCost.Now;
                 var m = way.HelpMap(section, team);
+                HostBotCost.Inside("help_map", t0);
                 if (m != null && m.Building) m = null;   // (on a real host it takes some seconds: the pieces have it till then)
                 // (at a place the pieces fail at again and again, a map with no way through knows none on either: the rampart's
                 // bots stood 90 s at the foot of its ladders, 12-24)

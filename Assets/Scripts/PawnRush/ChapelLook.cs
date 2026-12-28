@@ -58,6 +58,22 @@ namespace ChessFight.PawnRush
             return m;
         }
 
+        // One of them by its name, for a layout kept in a file: the passage before the chapel ends in the chapel's own stones
+        // (R1192, SectionCourtKit.Resource).
+        public static Material Named(string name)
+        {
+            switch (name)
+            {
+                case "Wall": return Wall;
+                case "Marble": return Marble;
+                case "Blue": return Blue;
+                case "Floor": return Floor;
+                case "Vault": return Vault;
+                case "Gold": return Gold;
+                default: return null;
+            }
+        }
+
         // ------------------------------------------------------------------ stone
 
         public static Material Wall => Make("M_ChapelWall", Kind.Ashlar, "#F0E5CE", "#E4D4B6", "#C5B18E", 1.9f, .95f);

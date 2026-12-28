@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using ChessFight.Game;
+using ChessFight.Network;
 using UnityEngine;
 
 namespace ChessFight.PawnRush
@@ -35,7 +36,7 @@ namespace ChessFight.PawnRush
                 for (int i = 0; i < slots.Length; i++)
                 {
                     string name = slots[i] != null ? slots[i].name : "";
-                    slots[i] = BalconyMaterial(name) ?? PalaceMaterial(name) ?? (name.StartsWith("Marble") ? marble : clay);
+                    slots[i] = GateMaterial(name) ?? BalconyMaterial(name) ?? PalaceMaterial(name) ?? (name.StartsWith("Marble") ? marble : clay);
                 }
                 r.sharedMaterials = slots;
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
@@ -115,12 +116,24 @@ namespace ChessFight.PawnRush
                 for (int i = 0; i < slots.Length; i++)
                 {
                     string name = slots[i] != null ? slots[i].name : "";
-                    slots[i] = BalconyMaterial(name) ?? PalaceMaterial(name) ?? clay;
+                    slots[i] = GateMaterial(name) ?? BalconyMaterial(name) ?? PalaceMaterial(name) ?? clay;
                 }
                 r.sharedMaterials = slots;
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
             }
             foreach (var c in view.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
+        }
+
+        // R1191: the balcony's gold and ebony as the dais's brass and black stone, which shine no brighter than their own
+        // colour lets them (CFGlare). Its flat faces mirror the lamp over the bridge straight at whoever crosses: plain
+        // polished, the pilasters' gilding burnt a neon yellow and the chessboard over the doors white in the middle.
+        static Material gateEbony;
+
+        static Material GateMaterial(string name)
+        {
+            if (name.StartsWith("Palace_Gold")) return RegaliaMaterial(StairHallVault.Kind.Brass);
+            if (!name.StartsWith("Balcony_Ebony")) return null;
+            return gateEbony != null ? gateEbony : gateEbony = HallBlackMarble(false);
         }
 
         // The balcony's own materials (royal_balcony_v34.py): crimson velvet (the niches, panels, cartouche, crowns'

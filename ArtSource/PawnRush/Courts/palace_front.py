@@ -27,6 +27,19 @@ SHADE = 8.2             # what casts the front's shadow (SectionCourtKit.Shade):
 # section before.
 SKIES = [{"min": [-90., 8.2, 44.4], "max": [90., 75., 44.4]}]
 
+# The passage behind the gallery, into the next course (R1192, Docs/PawnRush/SECTION_PASSAGES.md). One thing changes at a step:
+# the court's stones go on through the arch to the first piers (BOARD0), the next course's begin at the second ones (BOARD1);
+# between them the two floors lie as a chessboard, and the next course's wainscot and niche stand in the court's wall. This
+# file has the court's side of it (Front.way_on), passage.py the next course's; they meet at these lines, so any court goes
+# with any course.
+BOARD0, BOARD1 = 39.35, 42.45
+PLANE = 5.98                                    # its walls (their bodies begin at |x| 6)
+SILL = 1.12                                     # the line that runs through it all: the niches' sills, the wainscot's cap
+NICHE = Hole(40.9, .82, SILL, 3.9)              # the opening in the court's wall that the next course fills
+RUNNER = 1.3                                    # half the carpet from the teams' doors
+DISC = 2.6                                      # the round one where the two ways meet, its middle 3 m before the arch
+MIDDLE = 33.
+
 
 class Style:
     wall = "PF | stone"
@@ -448,6 +461,30 @@ class Front:
         for side in (-1, 1):
             self.tower(side * (half - .3), z0 + 1.2, 1.9, 9.5, eave + 1.4, 7.6, plinth=False, windows=[(270, 15.6, .36, 1.7)], rings=(14.2,), n=10, head=1.9, flare=.45)
 
+    def palace_back(self, y0=3., eave=21.5, half=21., z1=44.02):
+        """The palace's other side, seen over the walls of an open course that follows (the royal clock tower's yard): the front's
+        windows, stones and cornice, the royal arms in the middle."""
+        q, s = self.q, self.s
+        F = facing("n", z1)
+        xs = [a * x for x in (2.4, 5.6, 8.8, 12., 15.2, 18.4) for a in (-1, 1)]
+        tall, low = [Hole(x, .85, 15.3, 18.0) for x in xs], [Hole(x, .8, 8.9, 11.2) for x in xs]
+        course, block = s.course * 1.25, s.block * 1.35
+        way, over = 6.7, 8.                                             # the passage goes through under it
+        for a in (-1, 1):
+            u0, u1 = sorted((a * way, a * half))
+            q.panel(F, u0, u1, -.2, y0 + .1, s.wall, cut=8.)
+            self.wall(F, u0, u1, y0, over, course=course, block=block)
+        self.wall(F, -half, half, over, eave - .6, tall + low, course=course, block=block)
+        for h in tall + low:
+            q.window(F, h, s.trim, s.glass, ring=.3, front=.14, deep=.4, bars=(1, 3) if h.v0 > 14 else (1, 2), n=9)
+        for x in [a * x for x in (4., 7.2, 10.4, 13.6, 16.8, half - .35) for a in (-1, 1)]:
+            q.cbox(F, x - .32, x + .32, y0 if abs(x) > way else over, eave - .6, -.1, .22, s.trim, .05, skip="bdt")
+        for y, out, high in ((14.2, .22, .4), (7.7, .26, .45)):
+            p = [(0, 0), (out * .55, high * .12), (out, high * .45), (out, high * .72), (out * .6, high * .95), (0, high)]
+            q.mould([(half, z1), (-half, z1)], p, s.trim, y=y, side=1)
+        q.mould([(half, z1), (-half, z1)], [(0, 0), (.12, .05), (.2, .25), (.42, .42), (.5, .5), (.5, .72), (.1, .78)], s.trim, y=eave - .75, side=1)
+        self.crest(F, 0., 17.3, 1.25)
+
     def dormer(self, x, z, y, w=1.05, h=2.2):
         """A gabled light standing out of the front roof slope."""
         q, s = self.q, self.s
@@ -546,22 +583,19 @@ class Front:
                 q.cbox(F, x - .42, x + .42, 0., high - .55, -.1, .22, s.trim, .05, skip="bdt")
                 q.cbox(F, x - .52, x + .52, 0., .7, -.1, .32, s.trim, .05, skip="bd")
                 q.cbox(F, x - .52, x + .52, high - .85, high - .5, -.1, .32, s.trim, .05, skip="b")
-        # blind arches between them with the royal arms, a lamp bracket on every other pier
-        for F, spots in ((S, (-6.15, -2.05, 2.05, 6.15)), (N, (-18.55, -14.45, -10.3, 10.3, 14.45, 18.55))):
+        # blind arches between them, a lamp bracket on every other pier; the arms in those that look at the teams' doors are a
+        # part of their own (gallery_arms): the next course's hang there where one follows
+        for F, spots in ((S, (-6.15, -2.05, 2.05, 6.15)), (N, ARMS)):
             for x in spots:
                 h = Hole(x, 1.05, 1.1, 3.9)
                 q.arch(F, h, .3, s.trim, n=9, front=.16, reveal=-.02, r=.04, course=.7, key=.05, key_mat=s.gold)
-                c = h.curve(9)
-                poly = np.vstack([[(x - 1.05, 1.1)], c, [(x + 1.05, 1.1)]])
-                P = F.at(poly[:, 0], poly[:, 1], s.depth + .03)
-                mid = F.at(x, 2.6, s.depth + .03)
-                q.faces(np.array([[mid, P[i], P[(i + 1) % len(P)]] for i in range(len(P))]), s.cloth or s.roof, out=F.w)
                 q.cbox(F, x - 1.35, x + 1.35, .9, 1.12, .0, .24, s.trim, .035, skip="b")
-                if not q.low:
-                    self.crest(F, x, 3.0, .82)
+                if F is S:
+                    self.arms(F, x)
         for F, bays in ((S, (-15.9, -4.1, 4.1, 15.9)), (N, (-16.5, -8.2, 8.2, 16.5))):
-            for x in bays:
-                self.bracket(F, x, 3.55, .22)
+            with q.apart("Light_Gallery"):
+                for x in bays:
+                    self.bracket(F, x, 3.55, .22)
         q.panel(facing("down", high), -22., 22., 30., 36., ceil, cut=3.)
         for x in np.arange(-20.6, 20.7, 4.12):
             q.box(x - .24, x + .24, high - .5, high + .02, 30.0, 36.0, s.wood, .04, skip="tbf")
@@ -569,14 +603,87 @@ class Front:
             q.box(-22., 22., high - .34, high + .02, z - .2, z + .2, s.wood, .04, skip="tlr")
         q.panel(facing("up", high + .3), -22., 22., 29.9, 45., s.trim, cut=8.)
         if s.runner:
-            # from both teams' gates to the middle and on
-            up, w, e, y = facing("up", 0.), 1.3, .16, .018
-            for x0, x1, z0, z1 in ((-GATE - w, GATE + w, 33. - w, 33. + w), (-GATE - w, -GATE + w, 27.9, 33. - w), (GATE - w, GATE + w, 27.9, 33. - w), (-w, w, 33. + w, 36.)):
-                q.panel(up, x0, x1, z0, z1, s.runner[0], w=y)
-            for x0, x1, z0, z1 in ((-GATE + w, GATE - w, 33. - w, 33. - w + e), (-GATE - w, -w, 33. + w - e, 33. + w), (w, GATE + w, 33. + w - e, 33. + w),
-                                   (-GATE - w, -GATE - w + e, 27.9, 33. + w), (GATE + w - e, GATE + w, 27.9, 33. + w), (-GATE + w - e, -GATE + w, 27.9, 33. - w + e),
-                                   (GATE - w, GATE - w + e, 27.9, 33. - w + e), (-w, -w + e, 33. + w - e, 36.), (w - e, w, 33. + w - e, 36.)):
-                q.panel(up, x0, x1, z0, z1, s.runner[1], w=y + .003)
+            self.runners()
+
+    def runners(self):
+        """The carpets from both teams' doors, and the round one they meet in, which is the court's colour outside and the king's
+        crown in the middle (the next course's lies in it where one follows)."""
+        q, s = self.q, self.s
+        up, w, e, y = facing("up", 0.), RUNNER, .16, .010
+        c0, c1, near = MIDDLE - w, MIDDLE + w, 2.1                          # they end under the round one's rim
+        for a in (-1, 1):
+            for x0, x1, z0, z1 in ((GATE - w, GATE + w, 27.9, c1), (near, GATE - w, c0, c1)):
+                q.panel(up, *sorted((a * x0, a * x1)), z0, z1, s.runner[0], w=y)
+            for x0, x1, z0, z1 in ((near, GATE - w, c0, c0 + e), (near, GATE + w, c1 - e, c1), (GATE + w - e, GATE + w, 27.9, c1 - e), (GATE - w, GATE - w + e, 27.9, c0 + e)):
+                q.panel(up, *sorted((a * x0, a * x1)), z0, z1, s.runner[1], w=y + .004)
+        for r0, r1, mat, h in ((0., DISC - .02, s.runner[0], .021), (DISC - .15, DISC, s.runner[1], .025), (1.80, 1.88, s.runner[1], .025)):
+            ring(q, 0., MIDDLE, r0, r1, h, mat)
+        for i in range(12):
+            a = 2 * math.pi * (i + .5) / 12
+            d, m = np.array([math.sin(a), math.cos(a)]), np.array([math.cos(a), -math.sin(a)])
+            c = d * 2.17 + (0., MIDDLE)
+            q.faces([[up.at(*(c + p), .025) for p in (d * .15, m * .09, -d * .15, -m * .09)]], s.runner[1], out=(0, 1, 0))
+        crown_flat(q, up, 0., MIDDLE - .66, 1.6, .025, s.runner[1])
+
+    def arms(self, F, x):
+        """The royal arms on their cloth in a blind arch of the gallery."""
+        q, s = self.q, self.s
+        h = Hole(x, 1.05, 1.1, 3.9)
+        poly = np.vstack([[(x - 1.05, 1.1)], h.curve(9), [(x + 1.05, 1.1)]])
+        A, mid = F.at(poly[:, 0], poly[:, 1], s.depth + .03), F.at(x, 2.6, s.depth + .03)
+        q.faces(np.array([[mid, A[i], A[(i + 1) % len(A)]] for i in range(len(A))]), s.cloth or s.roof, out=F.w)
+        if not q.low:
+            self.crest(F, x, 3.0, .82)
+
+    def gallery_arms(self):
+        """The arms in the arches one sees coming out of a team's door."""
+        for x in ARMS:
+            self.arms(facing("s", 35.98), x)
+
+    def way_on(self, high=7.4):
+        """The court's side of the passage into the next course: the back of the gallery's arch, the court's walls on to the next
+        course's piers, its own pier and beams between them. The opening in the second bay (NICHE) is the next course's."""
+        q, s = self.q, self.s
+        wall, ceil, foot_ = s.inner or s.wall, s.ceiling or s.wall, s.skirt or s.trim
+        B, start = facing("n", 36.5), 36.5
+        way = Hole(0., 6.0, 0., 4.7, rise=2.2, shape="round")
+        self.wall(B, -6.05, 6.05, 4.5, high, [way], mat=wall, pad=.05)
+        q.arch(B, way, .6, s.trim, n=17, front=.14, reveal=.022, jamb=False, r=s.r, course=.8, key=.12, key_mat=s.gold)
+        for a in (-1, 1):
+            F = facing("w" if a > 0 else "e", a * PLANE)
+            # the arch's respond, over the line where its jamb and the wall meet
+            q.cbox(F, start - .1, start + .2, 0., 4.72, -.1, .11, s.trim, .03, skip="bd")
+            q.cbox(F, start - .14, start + .22, 4.5, 4.78, -.1, .17, s.trim, .035, skip="b")
+            q.cbox(F, start - .14, start + .22, 0., .55, -.1, .17, foot_, .035, skip="bd")
+            self.wall(F, start, BOARD0 + .1, .55, high, mat=wall)
+            self.wall(F, BOARD0 + .1, BOARD1, SILL - .06, high, [NICHE], mat=wall, pad=.05)
+            for u0, u1, v0 in ((BOARD0, NICHE.u - NICHE.half - .03, SILL - .06), (NICHE.u + NICHE.half + .03, BOARD1, SILL - .06), (NICHE.u - NICHE.half - .03, NICHE.u + NICHE.half + .03, NICHE.crown + .04)):
+                q.panel(F, u0, u1, v0, high, wall, w=-.012)                     # (behind the stones, where one beside the arch is too narrow to lay)
+            q.cbox(F, start, BOARD0, 0., .55, -.1, .1, foot_, .05, skip="bdlr")
+            # the bay: the arms once more
+            x = (start + BOARD0 - .42) / 2 + .03
+            h = Hole(x, .74, 1.1, 3.75)
+            q.arch(F, h, .28, s.trim, n=9, front=.16, reveal=-.02, r=.04, course=.7, key=.05, key_mat=s.gold)
+            q.cbox(F, x - 1.0, x + 1.0, .9, SILL, .0, .24, s.trim, .035, skip="b")
+            poly = np.vstack([[(x - .74, 1.1)], h.curve(9), [(x + .74, 1.1)]])
+            A, mid = F.at(poly[:, 0], poly[:, 1], s.depth + .03), F.at(x, 2.6, s.depth + .03)
+            q.faces(np.array([[mid, A[i], A[(i + 1) % len(A)]] for i in range(len(A))]), s.cloth or s.roof, out=F.w)
+            if not q.low:
+                self.crest(F, x, 2.85, .6)
+            # its last pier
+            z = BOARD0
+            q.cbox(F, z - .42, z + .42, 0., high - .55, -.1, .22, s.trim, .05, skip="bdt")
+            q.cbox(F, z - .52, z + .52, 0., .7, -.1, .32, s.trim, .05, skip="bd")
+            q.cbox(F, z - .52, z + .52, high - .85, high - .5, -.1, .32, s.trim, .05, skip="b")
+            with q.apart("Light_WayOn"):
+                self.bracket(F, z, 3.55, .22)
+        q.panel(facing("down", high), -6.1, 6.1, 36.4, BOARD1, ceil, cut=3.)
+        for z, w, h in ((36.72, .22, .34), (38.05, .2, .34), (BOARD0, .36, .52), (40.9, .2, .34)):
+            q.box(-6.05, 6.05, high - h, high + .02, z - w, z + w, s.wood, .04, skip="tlr")
+        # the roof and the walls' outsides keep the sun out: one goes on past the other, or its shadow is open along their edge
+        q.panel(facing("up", high + .3), -7., 7., 36., BOARD1 + .2, s.trim, cut=8.)
+        for a in (-1, 1):
+            q.panel(facing("e" if a > 0 else "w", a * 6.62), 36., BOARD1 + .2, -.1, high + .36, s.trim, cut=8.)
 
     def bracket(self, F, u, v, w):
         """A wall lamp's iron: a plate, an arm, a cup with an empty candle (the flame is the lamp's, SectionCourtKit.Lamps)."""
@@ -617,11 +724,42 @@ class Front:
         q.part("PF_Gallery")
         q.ledges = [0.]
         self.gallery()
+        with q.aside(1191):
+            q.part("PF_Arms")
+            self.gallery_arms()
+            q.part("PF_WayOn")
+            self.way_on()
         if palace:
             q.part("PF_Palace")
             q.ledges = [11.9, 14.6]
             self.palace()
+            with q.aside(1192):
+                q.part("PF_Back_WayOn")
+                q.ledges = [8.1, 14.6]
+                self.palace_back()
         return q
+
+
+ARMS = (-18.55, -14.45, -10.3, 10.3, 14.45, 18.55)       # the gallery's arches that look at the teams' doors
+
+
+def ring(q, x, z, r0, r1, y, mat, n=48):
+    """A flat ring (or a disc) on a floor, looking up."""
+    a = np.linspace(0, 2 * math.pi, (n if not q.low else n // 2) + 1)
+    rows = [np.stack([x + np.sin(a) * r, np.full(len(a), y), z + np.cos(a) * r], -1) for r in (r0, r1)]
+    q.grid(np.stack(rows), mat, N=np.broadcast_to((0., 1., 0.), (2, len(a), 3)), uv=np.stack([r[:, (0, 2)] for r in rows]))
+
+
+def crown_flat(q, F, u, v, k, w, mat):
+    """The king's crown as an inlay, k wide: three points and two between them, on a band."""
+    quads = [[(-.42, 0.), (.42, 0.), (.42, .13), (-.42, .13)]]
+    for x, h, lean in ((-.36, .46, -.1), (-.18, .34, -.03), (0., .56, 0.), (.18, .34, .03), (.36, .46, .1)):
+        quads.append([(x - .1, .17), (x + .1, .17), (x + .02 + lean, .17 + h), (x - .02 + lean, .17 + h)])
+    q.faces([[F.at(u + x * k, v + y * k, w) for x, y in quad] for quad in quads], mat, out=F.w)
+    for x, h, lean in ((-.36, .46, -.1), (0., .56, 0.), (.36, .46, .1)):
+        a = np.linspace(0, 2 * math.pi, 9)[:-1]
+        c = np.array([x + lean, .17 + h + .04])
+        q.faces([[F.at(u + (c[0] + math.cos(t) * .055) * k, v + (c[1] + math.sin(t) * .055) * k, w) for t in a]], mat, out=F.w)
 
 
 def piece(model, part):
@@ -638,8 +776,8 @@ def piece(model, part):
 
 
 def gallery_lamps(light=1.5, reach=11., flame=.3):
-    """The flames on the gallery's brackets (bracket's cups), every other one a light."""
-    out = []
+    """The flames on the gallery's brackets (bracket's cups), every other one a light; and those on the passage's (way_on)."""
+    out = [{"at": [a * (PLANE - .68), 4.0, BOARD0], "range": reach * .8, "light": light * .8, "flame": flame, "passage": 1} for a in (-1, 1)]
     for z, sign, xs in ((30.02, 1, (-15.9, -4.1, 4.1, 15.9)), (35.98, -1, (-16.5, -8.2, 8.2, 16.5))):
         for i, x in enumerate(xs):
             lit = (sign > 0) == (i % 2 == 0)

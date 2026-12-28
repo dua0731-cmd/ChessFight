@@ -27,15 +27,9 @@ namespace ChessFight.PawnRush
         /// <summary>The reflections are followed in a picture this many times smaller than the frame (1: as large, four times the work).</summary>
         public static int Share = 2;
 
-        static string[] levels;
-
-        // The "Mobile" quality level or the 낮음 preset: the round picture only (YardAtmosphere's rule).
-        static bool Weak()
-        {
-            if (levels == null) levels = QualitySettings.names;
-            int q = QualitySettings.GetQualityLevel();
-            return q >= 0 && q < levels.Length && levels[q].Contains("Mobile") || GameSettings.Preset == 0;
-        }
+        // R1221, settings → 반사: 낮음 the round picture only, 울트라 at the frame's own size.
+        static bool Weak() => GameSettings.ReflectionTier == 0;
+        static int Smaller => GameSettings.ReflectionTier >= 3 ? 1 : Share;
 
         void OnEnable()
         {
@@ -93,7 +87,7 @@ namespace ChessFight.PawnRush
                 var resources = frame.Get<UniversalResourceData>();
                 var camera = frame.Get<UniversalCameraData>();
                 if (resources.isActiveTargetBackBuffer || !resources.cameraDepthTexture.IsValid() || !resources.cameraOpaqueTexture.IsValid()) return;
-                int share = Mathf.Clamp(Share, 1, 4), w = Mathf.Max(1, camera.cameraTargetDescriptor.width / share), h = Mathf.Max(1, camera.cameraTargetDescriptor.height / share);
+                int share = Mathf.Clamp(Smaller, 1, 4), w = Mathf.Max(1, camera.cameraTargetDescriptor.width / share), h = Mathf.Max(1, camera.cameraTargetDescriptor.height / share);
                 TextureHandle Make(string name, GraphicsFormat format) => graph.CreateTexture(new TextureDesc(w, h) { name = name, format = format, clearBuffer = true, clearColor = Color.clear, filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, msaaSamples = MSAASamples.None });
                 var a = Make("_Look3MirrorA", GraphicsFormat.R16G16B16A16_SFloat);
                 var b = Make("_Look3MirrorB", GraphicsFormat.R16G16B16A16_SFloat);

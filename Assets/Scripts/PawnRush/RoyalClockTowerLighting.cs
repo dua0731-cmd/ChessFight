@@ -154,12 +154,14 @@ namespace ChessFight.PawnRush
             inside.SunScale = sunInside;
             inside.SoftShadows = true;
             inside.AmbientScale = indoor;
+            inside.Roof = 1f;   // R1221
             inside.AmbientNeutral = bounce;
             inside.AmbientTint = bounceTint;
             inside.Fog = haze;
             inside.FogColor = hazeColor;
             inside.FogStart = hazeStart;
             inside.FogEnd = hazeEnd;
+            outside.Roof = 1f;   // the stairs outside climb in the tower's own shade
             outside.KeepSun = true;
             outside.TurnSun = false;
             outside.SunScale = 1f;

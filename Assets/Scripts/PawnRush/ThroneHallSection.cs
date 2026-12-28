@@ -253,7 +253,7 @@ namespace ChessFight.PawnRush
         static Shader bakedShader;
         static bool bakedLooked;
         static Material bakedStone, bakedGold, bakedMarble, bakedCloth, bakedStatue, bakedThrone;
-        static Mesh lidMesh, skyWallMesh;
+        static Mesh lidMesh, skyWallMesh, bedMesh;
         /// <summary>The sky in the great window's pane, in the skylight and outside the side windows (ThroneHallLighting
         /// places the sunset in them); null without the sky's shader or picture.</summary>
         internal static Material EndSky, TopSky, SideSky;
@@ -379,6 +379,17 @@ namespace ChessFight.PawnRush
                     new Vector3(-DoorHalf, DoorHeight, zd), new Vector3(-DoorHalf, y1, zd), new Vector3(DoorHalf, y1, zd), new Vector3(DoorHalf, DoorHeight, zd));
             }
             Piece(root, "Sun lid (shadows only)", lidMesh, BakedMaterial("MAT_Stone"), ShadowCastingMode.ShadowsOnly);
+            // R1217: the floor's slabs stand 8 mm apart on nothing and end 1.6 cm short of the door wall and the doorway's
+            // sides: the sky showed as a bright line along the wall's foot, and in a joint the camera stood over. A dark bed
+            // inside the slabs, seen in the joints only.
+            if (bedMesh == null)
+            {
+                const float y = -.02f, z = -.05f;
+                bedMesh = Quads("Throne hall floor bed", false, new Vector3(-Outer, y, z), new Vector3(-Outer, y, ExitZ), new Vector3(Outer, y, ExitZ), new Vector3(Outer, y, z));
+                var tone = new Color(.42f, .38f, .33f, .4f);            // the stone's, in little light (ThroneHallBaked)
+                bedMesh.colors = new[] { tone, tone, tone, tone };
+            }
+            Piece(root, "Floor bed", bedMesh, BakedMaterial("MAT_Stone"), ShadowCastingMode.Off);
             SideSky ??= SkyMaterial("Throne hall side sky", CullMode.Back);
             if (SideSky == null) return;
             if (skyWallMesh == null)

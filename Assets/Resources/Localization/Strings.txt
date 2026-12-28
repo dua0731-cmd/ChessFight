@@ -49,7 +49,6 @@ STEAM 오프라인	STEAM OFFLINE	STEAM 离线	STEAM НЕ В СЕТИ
 보기 편하게	Comfort	舒适观看	Комфорт
 # --- settings window: R792 (render scale, streamer mode, colour-blind mode; Core StreamerMode · ColourAid)
 렌더 해상도	Render resolution	渲染分辨率	Разрешение рендера
-3D 화면을 그리는 해상도의 비율입니다. 낮추면 성능이 향상되지만 화면이 흐려질 수 있습니다.	The resolution scale of the 3D view. Lower values improve performance but may look blurrier.	3D 画面的渲染分辨率比例。调低可提升性能，但画面可能变模糊。	Масштаб разрешения 3D-изображения. Меньшие значения повышают производительность, но картинка может стать размытее.
 방송	Streaming	直播	Трансляция
 스트리머 모드	Streamer mode	主播模式	Режим стримера
 방송 중 개인 정보가 화면에 노출되지 않도록 가립니다.	Hides personal information on screen while you stream.	直播时隐藏画面上的个人信息。	Скрывает личные данные на экране во время трансляции.
@@ -252,6 +251,7 @@ Steam 연결이 필요해요	Needs a Steam connection	需要连接 Steam	Нуж�
 무	Draw	平	Ничья
 첫 두 걸음	First Double Step	首步双进	Первый двойной шаг
 팔방 밀치기	All-Around Shove	八方推挤	Круговой толчок
+둘레의 상대를 모두 밀쳐 낸다. 몸싸움과 방해에 강하다	Shoves back every enemy around her. Strong in a scuffle and for getting in the way	把周围的敌人全部推开，擅长近身混战和干扰	Отталкивает всех врагов вокруг. Хорош в свалке и чтобы мешать другим
 직선 사슬 견인	Chain Pull	直线锁链牵引	Притягивающая цепь
 교차 밧줄	Cross Rope	交叉绳索	Перекрёстный канат
 꺾어 도약	Knight's Leap	折跃	Прыжок коня
@@ -601,6 +601,11 @@ F는 기물 스킬(F로 조준, 한 번 더 F로 발동, 클릭은 취소), E는
 한꺼번에 바꾸기	Change all at once	一次全部更改	Сменить всех сразу
 봇이 없습니다	No bots in the room	房间里没有机器人	В комнате нет ботов
 방 번호	Room code	房间号	Код комнаты
+모드와 인원	Mode & size	模式与人数	Режим и состав
+팀 인원	Players per team	每队人数	Игроков в команде
+인원을 줄이면 봇이 먼저 빠집니다. 남는 사람은 상대 팀 빈자리나 관전석으로 옮겨집니다.	With a smaller size, bots leave first. Extra players move to a free seat on the other team or to the spectators.	减少人数时先移除机器人，多出的玩家会移到对方空位或观战席。	При уменьшении сначала уходят боты. Лишние игроки переходят на свободное место соперника или к зрителям.
+게임 모드 변경: {0}	Game mode changed: {0}	游戏模式已更改：{0}	Режим изменён: {0}
+인원 변경: {0} 대 {0}	Size changed: {0} vs {0}	人数已更改：{0} 对 {0}	Состав изменён: {0} на {0}
 방 설정	Room settings	房间设置	Настройки комнаты
 낙오자 구제	Catch-up help	落后者援助	Помощь отстающим
 미니게임을 깬 뒤	After a mini-game	完成小游戏后	После мини-игры
@@ -609,6 +614,9 @@ F는 기물 스킬(F로 조준, 한 번 더 F로 발동, 클릭은 취소), E는
 바로 통과	Straight through	直接通过	Сразу дальше
 모여서 발판	Gather on pad	集合踏板	Сбор на плите
 상대 문 20초 뒤	Rival gate +20s	对方门 20 秒后	Ворота соперника +20 с
+경기 끝나는 조건	The race ends when	比赛结束条件	Гонку завершает большинство
+봇 포함 과반 도착	Most arrive, bots too	含机器人过半到达	Считая ботов
+사람 과반 도착	Most people arrive	真人过半到达	Только люди
 왕관 발판	Crown pad	王冠踏板	Коронная плита
 왕관 발판에 {0}명이 함께 서면 이깁니다	Stand {0} together on the crown pad to win	{0} 人同时站上王冠踏板即可获胜	Для победы на коронной плите должны стоять {0}
 왕관 발판에서 {0}명이 {1}초 동안 버티면 이깁니다	Hold the crown pad with {0} for {1} s to win	{0} 人在王冠踏板上坚持 {1} 秒即可获胜	Удержите коронную плиту: {0} игр., {1} с
@@ -936,16 +944,30 @@ Unity 에디터에서는 안 바뀌고, 빌드한 게임에서만 바뀌어요.	
 중간	Medium	中	Среднее
 높음	High	高	Высокое
 전체 품질	Overall quality	整体画质	Общее качество
-그래픽 설정을 한 번에 조절합니다.	Adjusts all graphics settings at once.	一次性调整所有画质设置。	Задаёт все настройки графики сразу.
 그림자	Shadows	阴影	Тени
-그림자 품질을 설정합니다. 성능에 가장 큰 영향을 줍니다.	Sets shadow quality. Has the biggest impact on performance.	设置阴影质量。对性能影响最大。	Качество теней. Сильнее всего влияет на производительность.
 안티 에일리어싱	Anti-aliasing	抗锯齿	Сглаживание
-물체 가장자리의 계단 현상을 줄입니다.	Smooths jagged edges.	减少物体边缘的锯齿。	Сглаживает зубчатые края объектов.
+아래의 그래픽 설정을 한 번에 바꿉니다. 밝기와 색감은 어느 등급에서나 같습니다.	Changes every graphics setting below at once. Brightness and colors stay the same at every level.	一次性更改下方的所有画面设置。各档位的亮度和色彩保持一致。	Меняет сразу все настройки графики ниже. Яркость и цвета одинаковы на любом уровне.
+울트라	Ultra	极高	Ультра
+3D 화면을 그리는 해상도의 비율입니다. 낮추면 성능이 향상되지만 화면이 흐려지고, 100%보다 높이면 더 크게 그린 뒤 줄여서 선명하고 매끄러워집니다.	The resolution scale of the 3D view. Lower is faster but blurrier; above 100% the view is drawn larger and scaled down, for a sharper, smoother picture.	3D画面的渲染分辨率比例。降低可提升性能但画面变模糊；高于100%时先放大渲染再缩小，画面更清晰平滑。	Масштаб разрешения 3D-картинки. Чем он ниже, тем быстрее, но размытее. Выше 100% картинка рисуется крупнее и уменьшается, становясь чётче и глаже.
+선명하게 키우기	Sharp upscaling	锐利放大	Чёткое увеличение
+렌더 해상도가 100%보다 낮을 때 화면을 FSR로 더 선명하게 키웁니다. 사양이 낮은 PC에서는 조금 무거워집니다.	When the render resolution is below 100%, FSR enlarges the picture more sharply. Slightly heavier on low-end PCs.	渲染分辨率低于100%时，用FSR更清晰地放大画面。配置较低的电脑上会稍微增加负担。	Если разрешение ниже 100%, FSR увеличивает картинку чётче. Чуть тяжелее для слабых ПК.
+햇빛이 만드는 그림자가 얼마나 멀리까지, 얼마나 또렷하게 보일지 설정합니다. 성능에 큰 영향을 줍니다.	Sets how far away and how sharp sunlight shadows are. Large effect on performance.	设置阳光阴影的可见距离和清晰度。对性能影响较大。	Дальность и чёткость теней от солнца. Сильно влияет на производительность.
+물체가 맞닿는 구석과 기물의 발밑에 옅은 그늘을 넣습니다. 성능에 큰 영향을 줍니다.	Adds soft shade in corners where objects meet and under the pieces. Large effect on performance.	在物体相接的角落和棋子脚下添加柔和阴影。对性能影响较大。	Мягкие тени в углах между предметами и под фигурами. Сильно влияет на производительность.
+조명	Lighting	光照	Освещение
+등불과 빛줄기를 얼마나 멀리까지, 얼마나 많이 보일지 설정합니다.	Sets how many lamps and light beams are shown, and how far away.	设置灯光和光束的数量与可见距离。	Сколько ламп и лучей света видно и на каком расстоянии.
+반사	Reflections	反射	Отражения
+광택 있는 바닥과 금속에 비치는 모습을 얼마나 또렷하게 그릴지 설정합니다.	Sets how sharp reflections on polished floors and metal are.	设置光滑地面和金属上倒影的清晰度。	Чёткость отражений на полированных полах и металле.
+물	Water	水面	Вода
+물결의 세밀함을 설정합니다.	Sets the detail of waves.	设置水波的细节。	Детализация волн.
+이펙트	Effects	特效	Эффекты
+먼지와 파편의 양을 설정합니다.	Sets the amount of dust and debris.	设置灰尘和碎片的数量。	Количество пыли и осколков.
+텍스처	Textures	纹理	Текстуры
+물체 표면 그림의 선명도를 설정합니다. 그래픽 메모리가 적으면 낮추세요.	Sets how sharp surfaces look. Lower it if you are short on graphics memory.	设置物体表面贴图的清晰度。显存较少时请调低。	Чёткость поверхностей. Уменьшите, если мало видеопамяти.
+멀리 있는 물체를 얼마나 세밀하게 그릴지 설정합니다.	Sets how detailed distant objects are.	设置远处物体的细节程度。	Детализация далёких предметов.
+물체 가장자리의 계단 현상을 더 줄입니다. 꺼도 가장자리를 가볍게 다듬습니다. 성능에 큰 영향을 줍니다.	Further smooths jagged edges. They are lightly smoothed even when off. Large effect on performance.	进一步减少物体边缘的锯齿。关闭时也会轻度平滑。对性能影响较大。	Ещё сильнее сглаживает края предметов. Лёгкое сглаживание остаётся и без него. Сильно влияет на производительность.
 배경 디테일	Background detail	背景细节	Детализация фона
-멀리 있는 배경의 디테일을 설정합니다.	Sets the detail level of distant scenery.	设置远处背景的细节。	Детализация дальнего фона.
 보통	Normal	普通	Обычное
 주변 그림자	Ambient occlusion	环境光遮蔽	Фоновое затенение
-물체가 맞닿는 구석에 옅은 그늘을 넣습니다. 성능에 영향을 줍니다.	Adds soft shade in corners where objects meet. Affects performance.	在物体相接的角落添加柔和的阴影。会影响性能。	Добавляет мягкие тени в углах и местах соприкосновения объектов. Влияет на производительность.
 빛 번짐	Bloom	泛光	Свечение
 밝은 빛 주변에 빛 번짐 효과를 적용합니다.	Adds a glow around bright lights.	为明亮光源添加泛光效果。	Добавляет свечение вокруг ярких источников света.
 사양이 낮은 PC는 "낮음"을 권장합니다	"Low" is recommended for low-end PCs	配置较低的电脑建议使用“低”	Для слабых ПК рекомендуется «Низкое»
@@ -1140,6 +1162,7 @@ Ctrl+1~5 감정표현    {0} 메롱	Ctrl+1-5 emotes    {0} nyah	Ctrl+1~5 表情 
 {0} 뒤 이동 키: 꺾기	{0}, then move keys: turn	{0} 后移动键：转向	{0}, затем клавиши движения: поворот
 {0}: 앞에 호통	{0}: shout ahead	{0}：向前方怒喝	{0}: окрик вперёд
 {0}: 카펫 굴리기	{0}: roll the carpet	{0}：滚出地毯	{0}: раскатать ковёр
+{0}: 둘레 밀치기	{0}: shove all around	{0}：推开周围	{0}: толчок вокруг
 # (R1138: what the keys do while a rook raises its walls; {0}: the key of the skill's slot)
 성벽 짓기    이동 키로 꺾기    {0} 키로 끝내기	Wall building    Move keys to turn    {0} to finish	筑城墙    移动键转向    {0} 键结束	Постройка стены    Клавиши движения: поворот    {0}: закончить
 성벽 짓기 (이동 키로 꺾고 스킬 키로 끝내기)	Wall building (move keys turn, the Skill key finishes)	筑城墙（移动键转向，技能键结束）	Постройка стены (клавиши движения поворачивают, клавиша навыка заканчивает)
@@ -1809,6 +1832,10 @@ Ctrl + {0}에 지정했어요	Set to Ctrl + {0}	已设为 Ctrl + {0}	Назна�
 위쪽 메뉴	The top menu	上方菜单	Меню сверху
 기물마다의 스킬, 도전과제와 보상, 지난 경기와 Steam 순위표를 봅니다. 경기를 끝까지 하면 받는 왕관으로 상점에서 아이템을 사고 장착하세요. 로비를 누르면 이 화면으로 돌아옵니다.	See each piece's skills, your challenges and their rewards, your past matches and the Steam leaderboards. Spend the crowns you earn by finishing matches on items in the Shop. Press Lobby to come back here.	查看每种棋子的技能、挑战与奖励、过往对局和 Steam 排行榜。打完对局可获得王冠，用它在商店中购买并装备物品。点击大厅返回此画面。	Навыки фигур, испытания и награды, прошлые матчи и таблицы лидеров Steam. За доигранные матчи дают короны: тратьте их в магазине. Нажмите «Лобби», чтобы вернуться сюда.
 # --- R1135: the rides in the practice yard and their keys (PracticeYard/YardRide.cs, SettingsWindow)
+감정표현 휠	Emote wheel	表情轮盘	Колесо эмоций
+누르고 있으면 감정표현 휠이 열립니다. 마우스로 고르고 키를 놓으면 실행되고, 좌클릭하면 연속으로 쓸 수 있습니다. Ctrl+1~5로는 상점에서 지정한 감정표현을 바로 씁니다.	Hold to open the emote wheel. Point with the mouse and release the key to play an emote, or left-click to play it again and again. Ctrl+1-5 play the emotes you set in the Shop right away.	按住打开表情轮盘。用鼠标选择，松开按键即可使用，点击左键可连续使用。Ctrl+1~5 可直接使用在商店中设置的表情。	Удерживайте, чтобы открыть колесо эмоций. Выберите мышью и отпустите клавишу, а левым щелчком эмоцию можно повторять. Ctrl+1-5 сразу включают эмоции, назначенные в магазине.
+놓으면 실행   좌클릭으로 연타	Release to play   Left-click to repeat	松开使用   左键连续使用	Отпустите: показать   Левый щелчок: повторять
+상점에서 채울 수 있습니다	Fill it in the Shop	可在商店中添加	Заполняется в магазине
 발밑에 장착한 스프레이를 남깁니다.	Leaves your spray on the ground at your feet.	在脚下留下已装备的喷漆。	Оставляет граффити у ваших ног.
 연습장에서 목마나 대포 카트를 타고 내립니다. 오리 튜브는 물에 닿으면 자동으로 펼쳐집니다.	Gets on and off the horse or the cart in the practice yard. The duck opens by itself when you touch water.	在练习场骑上或离开木马、大炮车。小鸭会在入水时自动展开。	Сесть на лошадку или тележку и слезть в тренировочном дворе. Уточка раскрывается сама в воде.
 상점에서 탈것을 먼저 장착하세요	Equip a ride in the Shop first	请先在商店中装备坐骑	Сначала выберите транспорт в магазине

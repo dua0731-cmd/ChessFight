@@ -1,0 +1,332 @@
+{
+ "id": "P26_Gallery",
+ "place": "초상화 회랑으로 가는 통로",
+ "indoor": true,
+ "materials": [
+  {
+   "slot": "PG_Stone",
+   "file": "PortraitGallery/Materials/PG_Stone"
+  },
+  {
+   "slot": "PG_Sandstone",
+   "file": "PortraitGallery/Materials/PG_Sandstone"
+  },
+  {
+   "slot": "PG_WallCloth",
+   "file": "PortraitGallery/Materials/PG_WallCloth"
+  },
+  {
+   "slot": "PG_Walnut",
+   "file": "PortraitGallery/Materials/PG_Walnut"
+  },
+  {
+   "slot": "PG_Gold",
+   "file": "PortraitGallery/Materials/PG_Gold"
+  },
+  {
+   "slot": "PG_Plaster",
+   "file": "PortraitGallery/Materials/PG_Plaster"
+  },
+  {
+   "slot": "PG_Canvas",
+   "file": "PortraitGallery/Materials/PG_Canvas"
+  },
+  {
+   "slot": "PG_Carpet",
+   "file": "PortraitGallery/Materials/PG_Carpet"
+  },
+  {
+   "slot": "PG_Wall",
+   "file": "PortraitGallery/Materials/PG_Wall"
+  },
+  {
+   "slot": "PG | gold",
+   "file": "PortraitGallery/Materials/PG_Gold"
+  },
+  {
+   "slot": "PG | wood",
+   "file": "PortraitGallery/Materials/PG_Wood"
+  },
+  {
+   "slot": "PG | canvas",
+   "file": "PortraitGallery/Materials/PG_Canvas"
+  },
+  {
+   "slot": "PG | stone",
+   "file": "PortraitGallery/Materials/PG_Stone"
+  }
+ ],
+ "pieces": [
+  {
+   "name": "Carpet",
+   "model": "PawnRushCourts/P26_Gallery/P26_Gallery",
+   "part": "Carpet",
+   "lod": 0.25,
+   "cull": 0.01,
+   "still": true
+  },
+  {
+   "name": "Colours",
+   "model": "PawnRushCourts/P26_Gallery/P26_Gallery",
+   "part": "Colours",
+   "lod": 0.25,
+   "cull": 0.01,
+   "still": true
+  },
+  {
+   "name": "NicheW",
+   "model": "PawnRushCourts/P26_Gallery/P26_Gallery",
+   "part": "NicheW",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Light_W",
+   "model": "PawnRushCourts/P26_Gallery/P26_Gallery",
+   "part": "Light_W",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "WallW",
+   "model": "PawnRushCourts/P26_Gallery/P26_Gallery",
+   "part": "WallW",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "NicheE",
+   "model": "PawnRushCourts/P26_Gallery/P26_Gallery",
+   "part": "NicheE",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Light_E",
+   "model": "PawnRushCourts/P26_Gallery/P26_Gallery",
+   "part": "Light_E",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "WallE",
+   "model": "PawnRushCourts/P26_Gallery/P26_Gallery",
+   "part": "WallE",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Head",
+   "model": "PawnRushCourts/P26_Gallery/P26_Gallery",
+   "part": "Head",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Ceiling",
+   "model": "PawnRushCourts/P26_Gallery/P26_Gallery",
+   "part": "Ceiling",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Door",
+   "model": "PawnRushCourts/P26_Gallery/P26_Gallery",
+   "part": "Door",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Under",
+   "model": "PawnRushCourts/P26_Gallery/P26_Gallery",
+   "part": "Under",
+   "lod": 0.25,
+   "cull": 0.01,
+   "still": true
+  },
+  {
+   "name": "Niche frame E",
+   "model": "PawnRushCourts/C26_Gallery/C26_Frame",
+   "part": "Frame",
+   "at": [
+    6.28,
+    2.76,
+    40.9
+   ],
+   "yaw": 0.0,
+   "scale": [
+    0.5,
+    0.3,
+    0.3
+   ],
+   "lod": 0.15,
+   "cull": 0.02
+  },
+  {
+   "name": "Frame E",
+   "model": "PawnRushCourts/C26_Gallery/C26_Frame",
+   "part": "Frame",
+   "at": [
+    5.98,
+    3.35,
+    43.685
+   ],
+   "yaw": 0.0,
+   "scale": [
+    0.5,
+    0.32,
+    0.32
+   ],
+   "lod": 0.15,
+   "cull": 0.02
+  },
+  {
+   "name": "Niche frame W",
+   "model": "PawnRushCourts/C26_Gallery/C26_Frame",
+   "part": "Frame",
+   "at": [
+    -6.28,
+    2.76,
+    40.9
+   ],
+   "yaw": 180.0,
+   "scale": [
+    0.5,
+    0.3,
+    0.3
+   ],
+   "lod": 0.15,
+   "cull": 0.02
+  },
+  {
+   "name": "Frame W",
+   "model": "PawnRushCourts/C26_Gallery/C26_Frame",
+   "part": "Frame",
+   "at": [
+    -5.98,
+    3.35,
+    43.685
+   ],
+   "yaw": 180.0,
+   "scale": [
+    0.5,
+    0.32,
+    0.32
+   ],
+   "lod": 0.15,
+   "cull": 0.02
+  }
+ ],
+ "bodies": [],
+ "lamps": [
+  {
+   "at": [
+    -5.0,
+    4.2,
+    40.9
+   ],
+   "range": 6.0,
+   "light": 0.7,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.86,
+    0.66
+   ]
+  },
+  {
+   "at": [
+    -4.6,
+    4.7,
+    43.475
+   ],
+   "range": 6.0,
+   "light": 0.7,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.86,
+    0.66
+   ]
+  },
+  {
+   "at": [
+    5.0,
+    4.2,
+    40.9
+   ],
+   "range": 6.0,
+   "light": 0.7,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.86,
+    0.66
+   ]
+  },
+  {
+   "at": [
+    4.6,
+    4.7,
+    43.475
+   ],
+   "range": 6.0,
+   "light": 0.7,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.86,
+    0.66
+   ]
+  },
+  {
+   "at": [
+    0.0,
+    6.2,
+    46.6
+   ],
+   "range": 10.0,
+   "light": 1.4,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.9,
+    0.76
+   ]
+  },
+  {
+   "at": [
+    0.0,
+    6.2,
+    50.8
+   ],
+   "range": 10.0,
+   "light": 1.4,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.9,
+    0.76
+   ]
+  }
+ ],
+ "banners": [],
+ "floor": {
+  "pattern": "grid",
+  "slab": [
+   2.0,
+   2.0
+  ],
+  "joint": 0.012,
+  "bevel": 0.008,
+  "sink": 0.01,
+  "stones": [
+   "PortraitGallery/Materials/PG_Floor"
+  ],
+  "border": "PortraitGallery/Materials/PG_FloorBorder",
+  "borderWidth": 0.5,
+  "grout": "PortraitGallery/Materials/PG_Walnut",
+  "uv": 1.0,
+  "end": 44.5
+ }
+}

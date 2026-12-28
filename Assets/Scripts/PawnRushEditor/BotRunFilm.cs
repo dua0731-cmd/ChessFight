@@ -91,7 +91,7 @@ namespace ChessFight.PawnRush.Editor
             // The player's mouse: the follow camera's own heading and pitch, which nothing but the mouse sets in the game.
             static readonly FieldInfo YawField = Of("yaw"), PitchField = Of("pitch");
             // Its aim point this frame, and how much of the way to it (up to head height, then over the shoulder) is clear.
-            static readonly FieldInfo FocusField = Of("focus"), HeadField = Of("headShare"), SideField = Of("shoulderShare"), AsideField = Of("shoulder");
+            static readonly FieldInfo FocusField = Of("focus"), HeadField = Of("headShare"), SideField = Of("shoulderShare");
             const float Pitch = 14f;
 
             readonly StringBuilder report = new StringBuilder(),
@@ -287,12 +287,11 @@ namespace ChessFight.PawnRush.Editor
             {
                 pivot = Steady;
                 aim = head = side = 0f;
-                if (!(FocusField?.GetValue(orbit) is Vector3 focus && HeadField?.GetValue(orbit) is float up && SideField?.GetValue(orbit) is float over
-                      && AsideField?.GetValue(orbit) is float aside)) return false;
+                if (!(FocusField?.GetValue(orbit) is Vector3 focus && HeadField?.GetValue(orbit) is float up && SideField?.GetValue(orbit) is float over)) return false;
                 aim = focus.y - pivot.y;
                 head = up;
                 side = over;
-                pivot += (focus - pivot) * head + cam.transform.right * (aside * side);
+                pivot = orbit.PulledFrom;
                 return true;
             }
 

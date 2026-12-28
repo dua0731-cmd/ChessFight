@@ -126,11 +126,14 @@ namespace ChessFight.Game
             AudioListener.volume = heard ? GameSettings.Master : 0f;
         }
 
+        float sizeAt;
+
         void Update()
         {
             if (dingUntil >= 0f && (focused || Time.realtimeSinceStartup >= dingUntil)) { dingUntil = -1f; Apply(); }
             CountFrames();
             UpdateLine();
+            if (Time.unscaledTime >= sizeAt) { sizeAt = Time.unscaledTime + 1f; GameSettings.FollowScreen(); }   // R1221
         }
 
         // Frames a second over each half second while FPS 표시 is on.

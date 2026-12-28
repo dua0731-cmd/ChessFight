@@ -24,6 +24,8 @@ namespace ChessFight.Game
         public static float Spacing = 60f;
         public static Vector3 Box = new Vector3(64f, 36f, 64f);
         public static int Resolution = 128;
+        // R1221, settings → 반사: half, once, twice and four times as fine.
+        static int Fine => Resolution * new[] { 1, 2, 4, 8 }[Mathf.Clamp(GameSettings.ReflectionTier, 0, 3)] / 2;
 
         /// <summary>The importance of a place's own probe once it can be seen (over these).</summary>
         public const int OwnImportance = 3;
@@ -89,8 +91,9 @@ namespace ChessFight.Game
 
         static void Use()
         {
-            if (switched) return;
-            realtime0 = QualitySettings.realtimeReflectionProbes;
+            // R1221: another quality level carries its own switch, and the places went back to reflecting the blue sky.
+            if (switched && QualitySettings.realtimeReflectionProbes) return;
+            if (!switched) realtime0 = QualitySettings.realtimeReflectionProbes;
             QualitySettings.realtimeReflectionProbes = true;
             switched = true;
         }
@@ -114,7 +117,6 @@ namespace ChessFight.Game
                 probe.mode = ReflectionProbeMode.Realtime;
                 probe.refreshMode = ReflectionProbeRefreshMode.ViaScripting;
                 probe.timeSlicingMode = ReflectionProbeTimeSlicingMode.IndividualFaces;
-                probe.resolution = Resolution;
                 probe.hdr = true;
                 probe.boxProjection = true;
                 probe.blendDistance = 6f;
@@ -129,6 +131,7 @@ namespace ChessFight.Game
                 probes.RemoveAt(0);
             }
             probes.Add(probe);
+            probe.resolution = Fine;
             probe.transform.position = at;
             probe.size = Box;
             probe.center = Vector3.zero;

@@ -520,7 +520,7 @@ namespace ChessFight.BotPlay
             }
             bots.Add(bot);
             byDriver[driver] = bot;
-            // Every bot counts toward the majority here (a real match leaves its bots out: they stand).
+            // Every bot counts toward the majority here (in a real match the room's rule says: PawnRushRules.Finish).
             if (finish != null) finish.Register(driver, team, name, counts: true, self: bot.IsSeat, seat: SkillWire.Ref(team, slot));
         }
 

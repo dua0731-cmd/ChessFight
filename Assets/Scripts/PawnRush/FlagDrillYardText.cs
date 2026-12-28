@@ -1,5 +1,5 @@
 using System;
-using System.Collections.Generic;
+using ChessFight.Game;
 using UnityEngine;
 
 namespace ChessFight.PawnRush
@@ -22,11 +22,6 @@ namespace ChessFight.PawnRush
 
     public static class FlagDrillYardText
     {
-        public const string ShaderPath = "FlagDrillYard/Shaders/FDY_SignText";
-        static readonly Dictionary<Font, Material> made = new Dictionary<Font, Material>();
-        static Shader shader;
-        static bool listening;
-
         // Swaps every TextMesh under `root` onto the one-sided material of its font; returns how many.
         public static int OneSided(Transform root)
         {
@@ -44,28 +39,7 @@ namespace ChessFight.PawnRush
         }
 
         // The one-sided, depth-tested material of a font, or null (keep the font's own): other maps' words use it too
-        // (YardKit.Label, and the mini-games' in a section's court: PalaceTextBinding).
-        public static Material For(Font font)
-        {
-            if (font == null) return null;
-            if (made.TryGetValue(font, out var m) && m != null) return m;
-            if (shader == null) shader = Resources.Load<Shader>(ShaderPath);
-            if (shader == null || !shader.isSupported)
-            {
-                Debug.LogWarning("FlagDrillYardText: no " + ShaderPath + " - the signs keep the font's material.");
-                return null;
-            }
-            m = new Material(shader) { name = "FDY sign text (" + font.name + ")", hideFlags = HideFlags.DontSave };
-            if (font.material != null) m.mainTexture = font.material.mainTexture;
-            made[font] = m;
-            if (!listening) { Font.textureRebuilt += Rebuilt; listening = true; }
-            return m;
-        }
-
-        static void Rebuilt(Font font)
-        {
-            if (font != null && font.material != null && made.TryGetValue(font, out var m) && m != null)
-                m.mainTexture = font.material.mainTexture;
-        }
+        // (YardKit.Label, and the mini-games' in a section's court: PalaceTextBinding). Since R1192 it is made in WorldText.
+        public static Material For(Font font) => WorldText.For(font);
     }
 }

@@ -505,7 +505,7 @@ namespace ChessFight.RagdollLab
 
         void HoldTires(RagdollParams p, RagdollPawn on, float dt)
         {
-            if (HoldCosts(on)) UseStamina(p, (p.holdDrain + p.holdDrainPull * on.HoldsOut(p) / Mathf.Max(1, on.Captors())) * dt);
+            if (HoldCosts(on)) UseStamina(p, (p.holdDrain + p.holdDrainResist * p.holdDrainPull * on.HoldsOut(p) / Mathf.Max(1, on.Captors())) * dt);
         }
 
         /// <summary>How hard its legs pull it away from the hand: 0 for one that does not, 1 for one that walks, more at a sprint.</summary>
@@ -513,9 +513,10 @@ namespace ChessFight.RagdollLab
             !HeldLoose || heldOver || State != PawnState.Active || !PullsAway(Flat(bodies[0].position - holder.Hips.position)) ? 0f
             : Mathf.Clamp01(Flat(input.move).magnitude) * Mathf.Lerp(1f, p.heldSprintPull, sprintBlend) * Mathf.Lerp(HeldSlips, 1f, footing);
 
-        /// <summary>What this one just did took so much of the breath of each that has a hand on it (s of stamina).</summary>
+        /// <summary>What this one just did (a click, a leap) took so much of the breath of each that has a hand on it (s of stamina, before holdDrainResist).</summary>
         void TiresCaptors(RagdollParams p, float seconds)
         {
+            seconds *= p.holdDrainResist;
             if (seconds <= 0f) return;
             foreach (var other in All)
                 if (other != null && other != this && other.HasHandOn(this) && other.HoldCosts(this)) other.UseStamina(p, seconds);

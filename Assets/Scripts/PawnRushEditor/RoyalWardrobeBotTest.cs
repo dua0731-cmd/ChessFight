@@ -376,13 +376,15 @@ namespace ChessFight.PawnRush.Editor
             Log("Run " + (run + 1) + " started (clock " + ObstacleClock.Now.ToString("0.0", CultureInfo.InvariantCulture) + ")");
             if (run > 0 || NoCapture) return;
             float y = F(R.ChestY);
+            // Where it starts: 0 the doorway, 1 the lanes, 2 the landing, 3 past the shears.
+            int start = RoyalWardrobeBotTest.from, from = start < R.CheckpointLanding ? Math.Min(start, 1) : start == R.CheckpointLanding ? 2 : 3;
             if (from == 0) foreach (float at in new[] { 8f, 16f }) Later(at, "bots_" + at.ToString("00") + "s_wardrobes", new Vector3(0f, 6f, -4f), new Vector3(0f, 3.4f, 14f), 66f);
             foreach (float at in from == 0 ? new[] { 24f, 32f, 40f, 50f, 62f } : from == 1 ? new[] { 3f, 7f, 11f, 16f, 24f, 34f } : new float[0])
                 Later(at, "bots_" + at.ToString("00") + "s_lanes", new Vector3(0f, y + 13f, 8f), new Vector3(0f, y - 3f, 38f), 72f);
             // The hat boxes of both lanes and the staff chest (R1101).
             foreach (float at in from == 0 ? new[] { 34f, 42f, 50f, 60f, 72f } : from == 1 ? new[] { 9f, 14f, 20f, 27f, 35f, 45f } : new float[0])
             {
-                Later(at, "bots_" + at.ToString("00") + "s_hats", new Vector3(0f, y + 9f, F(R.ChestZ1[0][0]) - 4f), new Vector3(0f, y - 1f, F(R.PadZ(0, 2))), 72f);
+                Later(at, "bots_" + at.ToString("00") + "s_hats", new Vector3(0f, y + 9f, F(R.ChestZ1[0][0]) - 4f), new Vector3(0f, y - 1f, F(R.VanityZ)), 72f);
                 Later(at + .4f, "bots_" + at.ToString("00") + "s_staff", new Vector3(-1.5f, y + 9f, F(R.ChestZ0[0][1]) - 2f), new Vector3(F(R.LaneMid(R.LaneWest)), y - 1f, F(R.StaffZ)), 66f);
             }
             foreach (float at in from == 0 ? new[] { 52f, 60f, 68f, 76f, 86f, 98f } : from == 1 ? new[] { 30f, 38f, 46f, 54f, 64f, 76f } : new[] { 4f, 9f, 14f, 19f, 26f, 34f, 44f })
@@ -415,27 +417,29 @@ namespace ChessFight.PawnRush.Editor
             bot.Stage = bot.Blade = 0;
             float spread = (bot.Index % 5 - 2) * .5f, x = LaneX(bot);
             if (cp <= 0) Add(bot, Step.Doors);
-            if (cp <= 1)
+            bool west = bot.Lane == R.LaneWest;
+            if (cp <= R.CheckpointFork)
             {
                 Add(bot, Step.Fork);
-                if (bot.Lane == R.LaneWest)
-                {
-                    for (int i = 0; i < R.RingCount; i++) Add(bot, Step.Ring, i);
-                    Pass(bot, x, R.ChestY, R.ChestZ1[0][0] - 1.6);
-                    for (int k = 0; k <= R.PadCount; k++) Add(bot, Step.Pad, k);
-                    Add(bot, Step.Staff);
-                    Add(bot, Step.Scepter);
-                    Add(bot, Step.Crown);
-                }
-                else
-                {
-                    for (int i = 0; i < R.TiaraCount; i++) Add(bot, Step.Tiara, i);
-                    Pass(bot, x, R.ChestY, R.ChestZ1[1][0] - 1.6);
-                    for (int k = 0; k <= R.PadCount; k++) Add(bot, Step.Pad, k);
-                    Add(bot, Step.Earrings);
-                    Add(bot, Step.Scepter);
-                    Add(bot, Step.Trunk);
-                }
+                if (west) for (int i = 0; i < R.RingCount; i++) Add(bot, Step.Ring, i);
+                else for (int i = 0; i < R.TiaraCount; i++) Add(bot, Step.Tiara, i);
+                Pass(bot, x, R.ChestY, R.ChestZ1[bot.Lane][0] - 1.6);
+                foreach (int k in R.PadIn[bot.Lane]) Add(bot, Step.Pad, k);
+                Add(bot, Step.Pad, OntoTray);
+            }
+            if (cp <= R.CheckpointTray)
+            {
+                Pass(bot, x < 0f ? -3.6f : 3.6f, R.ChestY, R.VanityZ);   // round the jar, clear of the bottles
+                foreach (int k in R.PadOn[bot.Lane]) Add(bot, Step.Pad, k);
+                Add(bot, Step.Pad, OntoSecond);
+                Add(bot, west ? Step.Staff : Step.Earrings);
+                Add(bot, Step.Scepter);
+            }
+            if (cp <= R.CheckpointCushion)
+            {
+                foreach (int k in R.PadOff[bot.Lane]) Add(bot, Step.Pad, k);
+                Add(bot, Step.Pad, OntoThird);
+                Add(bot, west ? Step.Crown : Step.Trunk);
                 Pass(bot, x * .8f, R.ChestY, R.LandZ0 + 1.4);
             }
             if (cp <= R.CheckpointLanding) Add(bot, Step.Shears);
@@ -703,20 +707,22 @@ namespace ChessFight.PawnRush.Editor
         static bool Scepter(Bot bot, Vector3 p, double clock, ref Vector3 dir)
         {
             int lane = bot.Lane;
-            float mid = F(R.LaneMid(lane));
-            if (p.z > R.OrbFloorZ0(lane) + .15) return false;
-            if (p.z < R.ScepterFloorZ1(lane) - .5 && Mathf.Abs(p.x - mid) > .3f) { dir = Toward(p, new Vector3(mid, 0f, F(R.ScepterFloorZ1(lane)) - .4f)); return true; }
+            float mid = F(R.LaneMid(lane)), out1 = F(R.ChestZ1[lane][1]), along = F(R.ScepterAlong(lane, p.x, p.z)), off = F(R.ScepterAcross(lane, p.x, p.z));
+            if (along > R.ScepterLong(lane) + .6) return false;
+            // Out through the end wall's doorway onto the porch, then to the shaft's near end.
+            if (p.z < out1 + .3f) { dir = Toward(p, new Vector3(mid, 0f, p.z < out1 - .8f && Mathf.Abs(p.x - mid) > .3f ? out1 - .6f : out1 + .8f)); return true; }
+            if (along < -.2f && Mathf.Abs(off) > .2f) { dir = Toward(p, new Vector3(F(R.ScepterX(lane, -.25)), 0f, F(R.ScepterZ(lane, -.25)))); return true; }
             bool careful = bot.Policy == Policy.Careful;
             const float span = .15f, settle = .35f;
             float late = careful ? .22f : .32f, tap = careful ? .16f : .24f, reads = bot.Blind ? 0f : careful ? .8f : .45f, now = Time.time;
-            bot.Seen.Add(new Vector2(now, p.x - mid));
+            bot.Seen.Add(new Vector2(now, off));
             while (bot.Seen.Count > 2 && bot.Seen[1].x <= now - late - span) bot.Seen.RemoveAt(0);
             if (now >= bot.TapUntil)
             {
                 int j = 0;
                 while (j + 1 < bot.Seen.Count && bot.Seen[j + 1].x <= now - late) j++;
                 float seen = bot.Seen[j].y, drift = j > 0 ? (bot.Seen[j].y - bot.Seen[0].y) / Mathf.Max(.02f, bot.Seen[j].x - bot.Seen[0].x) : 0f;
-                // The speed the rolling shaft carried it sideways when it last looked (its top goes west while it rolls on).
+                // The speed the rolling shaft carried it sideways when it last looked (its top goes left while it rolls on).
                 float carry = -F(R.ScepterRate(lane, clock - late) * Math.PI / 180 * (R.ScepterRadius + R.PawnHips));
                 float want = -(seen + drift * late * (careful ? 1f : .5f)) / settle - carry * reads;
                 float across = F(Pace(bot, Step.Scepter)) * .7071f, share = Mathf.Clamp01(Mathf.Abs(want) / across);
@@ -724,26 +730,39 @@ namespace ChessFight.PawnRush.Editor
                 bot.SteerUntil = now + tap * share;
                 bot.TapUntil = now + tap;
             }
-            dir = new Vector3(now < bot.SteerUntil ? bot.Steer : 0, 0f, 1f).normalized;
+            dir = Quaternion.Euler(0f, F(R.ScepterYaw(lane)), 0f) * new Vector3(now < bot.SteerUntil ? bot.Steer : 0, 0f, 1f).normalized;
             return true;
         }
 
-        // Between the first chest and the second (R1101): a jump at a sprint onto hat box `k` from the floor it stands on - its
-        // chest's, or the hat box before -, a stride before the edge; `k` PadCount: the jump into the second chest (the staff
-        // chest's tray lies TraySink lower). Out of breath it runs at them (Sprinting): a run's jump makes the gap as well.
-        // (It used to wait for its breath at the first chest's end: one bot stood there four minutes, its stamina never
-        // coming back after a fall, 12-15 - not looked into.)
+        // Where the lanes meet (R1202): a jump at a sprint from the floor it stands on - a chest's, the tray's, the cushion's or a
+        // hat box's lid - onto hat box `k` (RoyalWardrobeRules.PadX), or onto one of the three below, a stride before the edge:
+        // where the floor ends ahead. Out of breath it runs at them (Sprinting): a run's jump makes the gap as well.
+        const int OntoTray = 100, OntoSecond = 101, OntoThird = 102;
         static bool Pad(Bot bot, int k, Vector3 p, ref Vector3 dir, ref bool jump)
         {
-            int lane = bot.Lane;
-            float mid = LaneX(bot), r = F(R.PadRadius), edge = k == 0 ? F(R.ChestZ1[lane][0]) : F(R.PadZ(lane, k - 1)) + r;
-            bool chest = k == R.PadCount;
-            float z = chest ? F(R.ChestZ0[lane][1]) + 1.2f : F(R.PadZ(lane, k));
-            if (chest ? bot.Feet && p.z > F(R.ChestZ0[lane][1]) + .3f : bot.Feet && Mathf.Abs(bot.Ground - F(R.ChestY)) < .2f && Flat(p - new Vector3(mid, 0f, z)).magnitude < r - .1f)
-                return false;
-            if (p.z > z + 1.2f) return false;
-            dir = Toward(p, new Vector3(mid, 0f, z + 1f));
-            if (bot.Feet && p.z > edge - .45f && p.z < edge + .05f) jump = true;
+            int lane = bot.Lane, side = R.LaneSide(lane);
+            float mid = LaneX(bot), y = F(R.ChestY);
+            bool stands = bot.Feet && Mathf.Abs(bot.Ground - y) < .2f;
+            Vector3 at;
+            if (k == OntoTray)
+            {
+                if (stands && Flat(p - new Vector3(0f, 0f, F(R.VanityZ))).magnitude < R.VanityRadius - .1) return false;
+                at = new Vector3(side * 3.4f, 0f, F(R.VanityZ) - 1f);
+            }
+            else if (k == OntoSecond || k == OntoThird)
+            {
+                float z = F(R.ChestZ0[lane][k == OntoSecond ? 1 : 2]);
+                if (bot.Feet && p.z > z + .3f) return false;
+                at = new Vector3(mid, 0f, z + 1.2f);
+            }
+            else
+            {
+                at = new Vector3(F(R.PadX[k]), 0f, F(R.PadZ[k]));
+                if (stands && Flat(p - at).magnitude < R.PadRadius - .1) return false;
+            }
+            dir = Toward(p, at);
+            float ahead = GroundY(p + dir * .45f + Vector3.up * .3f);
+            if (stands && !(Mathf.Abs(ahead - y) < .3f)) jump = true;
             return true;
         }
 

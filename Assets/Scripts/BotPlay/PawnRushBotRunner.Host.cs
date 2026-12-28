@@ -238,6 +238,7 @@ namespace ChessFight.BotPlay
         // nobody moves. On a PC whose frame is long anyway WaitedRoom fell to its 3 ms in the first moments, and the first section's
         // maps (2 - 3 s of a laptop's work) came 5 - 10 s into the race: until then the bots go by the route, blind to the devices.
         const double CoveredMs = 30.0;
+        const double WarmUpMs = 15.0;                 // of such a frame for the bots' code, till all of it is compiled (BotWarmUp.cs)
 
         double WaitedRoom(double spent)
         {
@@ -268,6 +269,12 @@ namespace ChessFight.BotPlay
                 racing = true;
                 raceAt = now;
                 RouteCourse.Started();
+                if (BenchSeconds > 0f && !BotWarmUp.Done)
+                {
+                    // (the bench has no loading screen)
+                    BotWarmUp.Work(double.MaxValue);
+                    cost.Once("the bots' code made ready, " + BotWarmUp.Methods + " methods", BotWarmUp.Ms);
+                }
                 if (config.Eyes && config.Smart && !eyesMade)
                 {
                     long e0 = HostBotCost.Now;
@@ -287,6 +294,7 @@ namespace ChessFight.BotPlay
                 if (made >= 25.0) SectionPlaytest.Mark($"봇 두뇌 만들기 {made:0}ms", once: false);
                 return;
             }
+            cost.Begin();
             float clock = RaceClock;
             long t = HostBotCost.Now;
             world.Clock = clock;
@@ -329,6 +337,7 @@ namespace ChessFight.BotPlay
                 world.Way.Builds();
             }
             cost.Lap(CBuilds, t);
+            cost.End();
             CostFrame(nBots - nSeats, nSeats);
             // (R1149: for the "[끊김]" lines of the player's log - how much of a long frame was the bots', and what of the maps took
             // long in it)
@@ -353,6 +362,11 @@ namespace ChessFight.BotPlay
         void HostReady(long began)
         {
             if (racing || !config.Eyes || !config.Smart || bots.Count == 0) return;
+            if (!BotWarmUp.Done && LoadingScreenView.Showing)
+            {
+                BotWarmUp.Work(WarmUpMs);
+                if (BotWarmUp.Done) Debug.Log($"[BotPlay] bots' code made ready (R1216): {BotWarmUp.Methods} methods, {BotWarmUp.Ms:0} ms behind the loading screen");
+            }
             if (!eyesMade)
             {
                 eyesMade = true;   // (tried once: a fault in it is not met again in every frame of the wait - the bots go by the route, as ever)

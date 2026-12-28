@@ -167,16 +167,7 @@ namespace ChessFight.PawnRush
         // ------------------------------------------------------------------ quality
 
         // 0 low (the "Mobile" quality level or the 낮음 preset), 1 medium, 2 high; a custom preset by its shadow step.
-        static int SettingsTier()
-        {
-            int q = QualitySettings.GetQualityLevel();
-            var names = QualitySettings.names;
-            if (q >= 0 && q < names.Length && names[q].Contains("Mobile")) return 0;
-            int preset = GameSettings.Preset;
-            if (preset <= 2) return Mathf.Max(0, preset);
-            int shadow = GameSettings.Shadow;
-            return shadow >= 3 ? 2 : shadow >= 2 ? 1 : 0;
-        }
+        static int SettingsTier() => GameSettings.LightTier;   // R1221: its own line in the settings
 
         void UpdateTier()
         {
@@ -302,6 +293,13 @@ namespace ChessFight.PawnRush
                 fillBounce.intensity = t.bounceFill * w;
                 fillBounce.enabled = tier >= 2 && fillBounce.intensity > .002f;
             }
+            // R1221: a fill this grade does not draw is laid into the yard's ambient light, where it costs nothing: the yard is
+            // as bright and of the same colours in every grade.
+            var missing = new SphericalHarmonicsL2();
+            if (fillSky != null && tier < 1) missing.AddDirectionalLight(-fillSky.transform.forward, t.skyFillColor.linear, t.skyFill);
+            if (fillBounce != null && tier < 2) missing.AddDirectionalLight(-fillBounce.transform.forward, t.bounceFillColor.linear, t.bounceFill);
+            zone.Bounced = tier < 2 ? missing : (SphericalHarmonicsL2?)null;
+            ZoneLight.Relay = true;
 
             if (skyInstance != null)
             {

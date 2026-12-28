@@ -34,6 +34,10 @@ namespace ChessFight.Network
     // for a time, and its rule of when everyone was brought to the hall were two more settings here (bits 4 and 11);
     // their code was taken out in R963. The two bits stay unused and are read as 0, so the layout of the others holds.
     // (R965: the skill lab's Skills and Hold, bits 5-7, came in with the skill system.)
+    //
+    // R1214 (dy 2026-12-28: "경기 끝나는 조건만 당장 설정해 넣어"; on 12-27 bots stood on the crown platform and the race went
+    // on): Finish, whether the bots on the crown platform count toward their team's majority as people do (the first
+    // choice), or only people do, so the race waits for them (the only way until then). Without bots both are the same.
     public struct PawnRushRules
     {
         public const int ReliefFirst = 0, ReliefOff = 1, ReliefBoth = 2;
@@ -50,6 +54,9 @@ namespace ChessFight.Network
         // platform's majority wins at once (as before), or only after holding it PawnRushFinish.HoldSeconds.
         public const int HoldOff = 0, HoldOn = 1;
 
+        // R1214: who the crown platform's majority is taken from - everyone, bots too, or the people alone.
+        public const int FinishAll = 0, FinishPeople = 1;
+
         // Option 4: how long after one team's clear the other team's gate opens.
         public const double GateDelay = 20;
 
@@ -60,20 +67,24 @@ namespace ChessFight.Network
         // whether the cards leave out pieces the team holds (bit 14: 0 yes, 1 no). On the room panel while the fun test
         // is on (PanelSettings); a room that says nothing reads the first of each.
         public int Promos, Dupes;
+        // R1214: bit 15. On the room panel in a row of its own (FinishSetting), after the others.
+        public int Finish;
 
         // What the running round plays by: the match link sets it from the room before the round is built; offline it
         // stays as it is (a test may set it).
         public static PawnRushRules Current;
 
         public int Encode() => Clamp(Relief, 2) + Clamp(After, 2) * 4 + Clamp(Skills, 2) * 32 + Clamp(Hold, 1) * 128
-                               + Clamp(EndingMap, MapLast) * 256 + Clamp(Promos, 2) * 4096 + Clamp(Dupes, 1) * 16384;
+                               + Clamp(EndingMap, MapLast) * 256 + Clamp(Promos, 2) * 4096 + Clamp(Dupes, 1) * 16384
+                               + Clamp(Finish, 1) * 32768;
 
         public static PawnRushRules Decode(int packed)
         {
             if (packed < 0) packed = 0;
             return new PawnRushRules { Relief = Clamp(packed & 3, 2), After = Clamp((packed >> 2) & 3, 2), EndingMap = Clamp((packed >> 8) & 7, MapLast),
                                        Skills = Clamp((packed >> 5) & 3, 2), Hold = Clamp((packed >> 7) & 1, 1),
-                                       Promos = Clamp((packed >> 12) & 3, 2), Dupes = Clamp((packed >> 14) & 1, 1) };
+                                       Promos = Clamp((packed >> 12) & 3, 2), Dupes = Clamp((packed >> 14) & 1, 1),
+                                       Finish = Clamp((packed >> 15) & 1, 1) };
         }
 
         static int Clamp(int value, int max) => value < 0 ? 0 : value > max ? 0 : value;
@@ -92,7 +103,15 @@ namespace ChessFight.Network
         // The panel's number of the ending map's setting (SectionPlaytest names the map by it).
         public const int MapSetting = 2;
 
-        public int Of(int setting) => setting == 0 ? Relief : setting == 1 ? After : setting == 3 ? Promos : setting == 4 ? Dupes : EndingMap;
+        // R1214: the finish's row on the panel. Not one of Settings: the fun test's two rows are numbered right after those.
+        public const int FinishSetting = 5;
+        public const string FinishName = "경기 끝나는 조건";
+        public static readonly string[] FinishChoices = { "봇 포함 과반 도착", "사람 과반 도착" };
+
+        // Whether a runner counts toward its team's majority on the crown platform.
+        public bool CountsToFinish(bool person) => person || Finish == FinishAll;
+
+        public int Of(int setting) => setting == 0 ? Relief : setting == 1 ? After : setting == 3 ? Promos : setting == 4 ? Dupes : setting == FinishSetting ? Finish : EndingMap;
 
         // 12-05 fun test: the panel's rows - the three above, and while the fun test is on PawnRushPromoFun's two after
         // them (settings 3 and 4). Settings and Choices keep the three (the tests and SectionPlaytest read them).
@@ -107,12 +126,14 @@ namespace ChessFight.Network
             var r = this;
             if (setting == 0) r.Relief = choice; else if (setting == 1) r.After = choice;
             else if (setting == 3) r.Promos = choice; else if (setting == 4) r.Dupes = choice;   // (12-05 fun test)
+            else if (setting == FinishSetting) r.Finish = choice;
             else r.EndingMap = choice;
             return Decode(r.Encode());
         }
 
         // One line for the log and the match's first banner.
         public override string ToString() =>
-            Settings[0] + " " + Choices[0][Relief] + " · " + Settings[1] + " " + Choices[1][After] + " · " + Settings[2] + " " + Choices[2][EndingMap];
+            Settings[0] + " " + Choices[0][Relief] + " · " + Settings[1] + " " + Choices[1][After] + " · " + Settings[2] + " " + Choices[2][EndingMap]
+            + " · " + FinishName + " " + FinishChoices[Finish];
     }
 }

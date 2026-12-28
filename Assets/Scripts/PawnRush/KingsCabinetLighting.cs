@@ -85,6 +85,7 @@ namespace ChessFight.PawnRush
             zone.SunScale = GameGfx.Upgrade ? sunScale : flatSunScale;
             zone.SoftShadows = false;
             zone.AmbientScale = ambientScale;
+            zone.Roof = 1f;   // R1221
             zone.AmbientNeutral = ambientNeutral;
             zone.AmbientTint = ambientTint;
             zone.Fog = false;

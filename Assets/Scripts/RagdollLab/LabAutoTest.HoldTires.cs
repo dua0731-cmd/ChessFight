@@ -10,6 +10,7 @@ namespace ChessFight.RagdollLab
     /// <summary>
     /// R1155 (dy 12-28): holding somebody takes stamina, under the physics itself (RagdollPawn.GrabHold.cs, HoldTires).
     ///   how long        one that does nothing is held for 6 s with a full bar, one that struggles hard for 2 to 3 s; one that runs or leaps away is in between
+    ///                   (its legs and clicks cost the captor holdDrainResist of what they did on the morning of 12-28)
     ///   nothing left    the hand opens by itself, and takes hold of nobody until the bar is back at sprintResume
     ///   again and again a captor that lets go and takes hold again gets no breath back between: the whole of it is over with the bar. So is a hold
     ///                   that comes right after somebody has struggled free
@@ -74,7 +75,7 @@ namespace ChessFight.RagdollLab
             string all = string.Join(", ", ways.Select((w, i) => $"{w.name} {runs[i].Line}"));
             Report("붙잡기 스태미나: 가만히 있으면 6초, 버둥대면 2~3초, 반대로 걷거나 뛰면 그 사이",
                 runs.All(r => r.caught && r.first > 0f) && Mathf.Abs(runs[0].first - TiresPassive) < TiresPassiveOff && !runs[0].struggled
-                && runs[1].first < runs[0].first - 0.8f && runs[2].first < runs[1].first - 0.5f && runs[2].first > TiresStruggleMost - 0.6f
+                && runs[1].first < runs[0].first - 0.3f && runs[2].first < runs[1].first - 0.3f && runs[2].first > TiresStruggleMost + 0.4f
                 && runs.Skip(4).All(r => r.struggled && r.first >= TiresStruggleLeast && r.first <= TiresStruggleMost), all);
             Report("붙잡기 스태미나: 버둥대는 쪽은 스태미나가 들지 않음", new[] { 3, 4, 5, 6 }.All(i => runs[i].own < 0.005f),
                 string.Join(", ", new[] { 3, 4, 5, 6 }.Select(i => $"{ways[i].name} -{runs[i].own * 100f:0.0}%")));
@@ -105,7 +106,7 @@ namespace ChessFight.RagdollLab
                 chain.All(r => r.caught && r.gap > rest - 0.15f) && key.gap < rest + 0.6f && Mathf.Abs(key.barAtAgain - p.sprintResume) < 0.05f,
                 again + $", 다시 잡을 때의 스태미나 {key.barAtAgain * 100f:0}%");
             Report("붙잡기 스태미나: 뗐다 누르거나 풀려난 상대를 다시 잡아도 계속 붙잡아 둘 수 없음",
-                taps.held < TiresPassive + 0.6f && taunts.held < 4.2f && after.held < 4.6f && afterCalm.held < 5.6f && taps.holds > 2 && taunts.holds > 1 && after.holds > 1, again);
+                taps.held < TiresPassive + 0.6f && taunts.held < TiresPassive && after.held < TiresPassive && afterCalm.held < TiresPassive + 0.6f && taps.holds > 2 && taunts.holds > 1 && after.holds > 1, again);
 
             // Out of breath itself, the one held struggles as hard as ever.
             var dry = new Tired();

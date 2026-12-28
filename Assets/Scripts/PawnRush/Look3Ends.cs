@@ -25,7 +25,7 @@ namespace ChessFight.PawnRush
         /// <summary>The grade of the rooms round it: exposure, contrast, saturation.</summary>
         public Vector3 Own = new Vector3(.30f, 27f, 25f);
 
-        static readonly int GradeId = Shader.PropertyToID("_Look3Grade"), EndsId = Shader.PropertyToID("_Look3Ends"), DoorsId = Shader.PropertyToID("_Look3Doors"),
+        static readonly int GradeId = Shader.PropertyToID("_Look3Grade"), HallId = Shader.PropertyToID("_Look3Hall"), EndsId = Shader.PropertyToID("_Look3Ends"), DoorsId = Shader.PropertyToID("_Look3Doors"),
                             OwnId = Shader.PropertyToID("_Look3Own"), FacesId = Shader.PropertyToID("_Faces"), TestId = Shader.PropertyToID("_Test");
         const float Change = 1.5f, Half = 45f, Low = -30f, High = 60f, Deep = 90f;
         readonly MeshRenderer[] boxes = new MeshRenderer[2];
@@ -77,6 +77,7 @@ namespace ChessFight.PawnRush
             RenderPipelineManager.endCameraRendering -= End;
             graded.Clear();
             Shader.SetGlobalVector(GradeId, Vector4.zero);
+            Shader.SetGlobalVector(HallId, Vector4.zero);
             Shader.SetGlobalVector(EndsId, Vector4.zero);
         }
 
@@ -90,9 +91,15 @@ namespace ChessFight.PawnRush
         {
             if (Hall == null || boxes[0] == null) return;
             float share = GameCourses.WeightOf(Hall);
-            Shader.SetGlobalVector(GradeId, graded.TryGetValue(camera, out var grade) ? grade : Vector4.zero);
+            if (!graded.TryGetValue(camera, out var grade) || grade.w < .5f) grade = new Vector4(1f, 1f, 1f, 0f);
+            // the hall's own grade (GrandStairHallLight): what the hall's shaders change the camera's for, where that is another
+            var mine = Multipliers(0f, GrandStairHallLight.Contrast, GrandStairHallLight.Saturation);
+            mine.w = Mathf.Abs(grade.x - mine.x) > .002f || Mathf.Abs(grade.y - mine.y) > .001f || Mathf.Abs(grade.z - mine.z) > .001f ? 1f : 0f;
+            Shader.SetGlobalVector(GradeId, grade);
+            Shader.SetGlobalVector(HallId, mine);
             Shader.SetGlobalVector(DoorsId, new Vector4(Doors.x, Doors.y, Porch.x, Porch.y));
-            Shader.SetGlobalVector(EndsId, new Vector4(share, Over.x, Over.y, Change));
+            float gain = GrandStairHallLight.Gain;                                     // the hall's light is this many times what the two rooms were measured in
+            Shader.SetGlobalVector(EndsId, new Vector4(share, (1f + Over.x) * gain - 1f, (1f + Over.y) * gain - 1f, Change));
             var own = Multipliers(Own.x, Own.y, Own.z);
             own.w = Porch.z;
             Shader.SetGlobalVector(OwnId, own);

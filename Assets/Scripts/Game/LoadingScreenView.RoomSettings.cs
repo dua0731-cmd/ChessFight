@@ -11,9 +11,11 @@ namespace ChessFight.Game
     // the course, slot by slot; R1124 (2026-12-20): the bots' personalities. All three were pages of a window opened by
     // "방 설정". R1147: always in view, one tab each, so everyone in the room sees what will be played; a rule says what it
     // does under its name, and a slot of the course is one row with its map's name and picture, turned with two arrows.
-    // Only the manager's clicks count. A Sword Fight room has the bots' page alone.
+    // Only the manager's clicks count.
     // R1185: the course stands beside the chat too, a small plate a slot with what was picked for it, whichever page is open; a press on one
     // opens the 코스 page.
+    // R1214 (dy 2026-12-28): the first page is the room's mode and its size, changed here without making another room. A Sword
+    // Fight room has that page and the bots'.
     public sealed partial class LoadingScreenView
     {
         // The manager picked a flow rule: the room's rules with that choice (PawnRushRules.Encode).
@@ -21,7 +23,11 @@ namespace ChessFight.Game
         // The manager picked a section for a slot: the room's course picks with that one (PawnRushCoursePicks).
         public event Action<int> CourseRequested;
 
-        const int RulesTab = 0, CourseTab = 1, BotsTab = 2;
+        // R1214: the manager picked another mode for the room (its key), or another size a side.
+        public event Action<string> RoomModeRequested;
+        public event Action<int> RoomSizeRequested;
+
+        const int MatchTab = 0, RulesTab = 1, CourseTab = 2, BotsTab = 3;
 
         sealed class CourseRow
         {
@@ -39,11 +45,14 @@ namespace ChessFight.Game
         // A course row's inside, its picture and its two arrows (NetworkHud.uss .rm-slot).
         const float SlotWide = 301f, SlotPicture = 86f, SlotSteps = 74f;
 
-        VisualElement settingsBox, settingsTabs, rulesPage, coursePage, botsPage, planBox;
-        readonly Button[] settingsTab = new Button[3];
-        int settingsAt = RulesTab;
+        VisualElement settingsBox, settingsTabs, matchPage, rulesPage, coursePage, botsPage, planBox;
+        readonly Button[] settingsTab = new Button[4];
+        int settingsAt = MatchTab;
+        readonly List<KeyValuePair<string, Button>> modePicks = new List<KeyValuePair<string, Button>>();
+        readonly Button[] sizePicks = new Button[MatchFormat.Largest + 1];
         // Per flow rule (PawnRushRules' order), its choices' buttons.
         readonly List<Button[]> ruleButtons = new List<Button[]>();
+        readonly Button[] finishPicks = new Button[PawnRushRules.FinishChoices.Length];
         readonly List<CourseRow> courseRows = new List<CourseRow>();
 
         // What a rule's choice does, by PawnRushRules.Choices' order; and the order its choices stand in.
@@ -68,7 +77,7 @@ namespace ChessFight.Game
             settingsBox.Add(head);
 
             settingsTabs = Box("rm-tabs");
-            string[] names = { Loc.T("규칙"), Loc.T("코스"), Loc.T("봇 성격") };
+            string[] names = { Loc.T("모드와 인원"), Loc.T("규칙"), Loc.T("코스"), Loc.T("봇 성격") };
             for (int i = 0; i < names.Length; i++)
             {
                 int at = i;
@@ -76,6 +85,7 @@ namespace ChessFight.Game
                 settingsTabs.Add(settingsTab[i]);
             }
             settingsBox.Add(settingsTabs);
+            BuildMatch();
             BuildRules();
             BuildCourse();
             BuildBots();
@@ -103,9 +113,52 @@ namespace ChessFight.Game
 
         static string SlotWords(int slot) => slot < CourseSlotNames.Length ? CourseSlotNames[slot] : PawnRushSections.SlotNames[slot];
 
+        void BuildMatch()
+        {
+            matchPage = Box("rm-page");
+            matchPage.Add(Text(Loc.T("게임 모드"), "rm-label"));
+            var list = Box("rm-picks");
+            string toggle = " " + MenuSound.SoundClass(MenuSound.Kind.Toggle);
+            foreach (var mode in GameModes.RoomModes)
+            {
+                if (GameModes.Find(mode.Key) == null) continue;   // (개선판 in a released build, R1197)
+                string key = mode.Key;
+                var button = Press("", "rm-pick" + toggle, () => { if (State.CanSetMode && State.ModeKey != key) RoomModeRequested?.Invoke(key); });
+                button.Add(Text(Loc.T(mode.Name), "rm-pick-name"));
+                button.Add(Text(Loc.T(mode.Tagline), "rm-pick-text"));
+                modePicks.Add(new KeyValuePair<string, Button>(key, button));
+                list.Add(button);
+            }
+            matchPage.Add(list);
+            matchPage.Add(Text(Loc.T("팀 인원"), "rm-label"));
+            VisualElement line = null;
+            for (int n = MatchFormat.Smallest; n <= MatchFormat.Largest; n++)
+            {
+                if ((n - MatchFormat.Smallest) % 2 == 0) { line = Box("rm-picks-row"); matchPage.Add(line); }
+                int size = n;
+                sizePicks[n] = Press(Loc.F("{0} 대 {1}", n, n), "rm-chip" + toggle, () => { if (State.CanSetSize[size]) RoomSizeRequested?.Invoke(size); });
+                line.Add(sizePicks[n]);
+            }
+            matchPage.Add(Text(Loc.T("인원을 줄이면 봇이 먼저 빠집니다. 남는 사람은 상대 팀 빈자리나 관전석으로 옮겨집니다."), "rm-hint"));
+            settingsBox.Add(matchPage);
+        }
+
+        void SyncMatch()
+        {
+            foreach (var pick in modePicks) Picked(pick.Value, pick.Key == State.ModeKey, State.CanSetMode);
+            for (int n = MatchFormat.Smallest; n <= MatchFormat.Largest; n++)
+            {
+                bool now = n == State.Expected / 2;
+                Picked(sizePicks[n], now, State.CanSetSize[n]);
+                // the manager sees which sizes the room's people do not fit in
+                sizePicks[n].EnableInClassList("rm-cannot", State.CanSetMode && !now && !State.CanSetSize[n]);
+            }
+        }
+
         void BuildRules()
         {
             rulesPage = Box("rm-page");
+            rulesPage.AddToClassList("rm-rules");
             int shown = 0;
             for (int s = 0; s < PawnRushRules.PanelSettings; s++) if (PawnRushRules.ChoiceNames(s).Length > 1) shown++;
             // (12-05 fun test: PanelSettings adds the promotion rows while the fun test is on; four rules only fit as rows
@@ -138,6 +191,19 @@ namespace ChessFight.Game
                 }
                 rulesPage.Add(list);
             }
+            // R1214: when a race with bots ends (PawnRushRules.Finish), a row of names under the others.
+            rulesPage.Add(Text(Loc.T(PawnRushRules.FinishName), "rm-label"));
+            var ends = Box("rm-picks-row");
+            for (int k = 0; k < finishPicks.Length; k++)
+            {
+                int c = k;
+                finishPicks[k] = Press(Loc.T(PawnRushRules.FinishChoices[k]), "rm-chip " + MenuSound.SoundClass(MenuSound.Kind.Toggle), () =>
+                {
+                    if (State.CanSetRules) RulesRequested?.Invoke(PawnRushRules.Decode(State.Rules).With(PawnRushRules.FinishSetting, c).Encode());
+                });
+                ends.Add(finishPicks[k]);
+            }
+            rulesPage.Add(ends);
             settingsBox.Add(rulesPage);
         }
 
@@ -209,13 +275,16 @@ namespace ChessFight.Game
             bool rush = State.PawnRushRoom, bots = rush || State.SwordRoom;
             Shown(settingsBox, bots);
             if (!bots) { Shown(planBox, false); return; }
-            Shown(settingsTabs, rush);
-            int at = rush ? settingsAt : BotsTab;
+            int at = rush || settingsAt == BotsTab ? settingsAt : MatchTab;
             for (int i = 0; i < settingsTab.Length; i++) settingsTab[i].EnableInClassList("rm-tab-on", i == at);
+            Shown(settingsTab[RulesTab], rush);
+            Shown(settingsTab[CourseTab], rush);
+            Shown(matchPage, at == MatchTab);
             Shown(rulesPage, at == RulesTab);
             Shown(coursePage, at == CourseTab);
             Shown(botsPage, at == BotsTab);
-            if (at == RulesTab) SyncRules();
+            if (at == MatchTab) SyncMatch();
+            else if (at == RulesTab) SyncRules();
             else if (at == BotsTab) SyncBots();
             if (rush) SyncCourse();
             Shown(planBox, rush);
@@ -227,6 +296,7 @@ namespace ChessFight.Game
             for (int setting = 0; setting < ruleButtons.Count; setting++)
                 for (int choice = 0; choice < ruleButtons[setting].Length; choice++)
                     Picked(ruleButtons[setting][choice], rules.Of(setting) == choice, State.CanSetRules && PawnRushRules.Ready(setting, choice));
+            for (int choice = 0; choice < finishPicks.Length; choice++) Picked(finishPicks[choice], rules.Finish == choice, State.CanSetRules);
         }
 
         // A choice: lit when it is the room's, and pressable for the manager.
