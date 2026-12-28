@@ -151,12 +151,10 @@ namespace ChessFight.PawnRush
             float width = Mathf.Min(need, Screen.width - 16f), h = 34f * s;
             if (need > width) size *= width / need;
             var box = new Rect((Screen.width - width) * .5f, HudRows.Down("waltz", HudRows.Waltz, Screen.height * .62f, h), width, h);
-            HudGlass.Shadow(box, s, 6f, 2f, .35f);
-            HudGlass.Box(box, s);
-            float edge = Mathf.Max(1f, s);
-            // the lamps' green while they are lit, their unlit brass otherwise
-            HudGlass.Round(new Rect(box.x + edge, box.y + edge, 4f * s, h - 2f * edge), now ? new Color(.45f, 1f, .5f) : new Color(.8f, .65f, .3f), 0f);
-            HudGlass.Text(new Rect(box.x + 4f * s, box.y, width - 4f * s, h), line, HudGlass.Body, size, now ? new Color(.7f, 1f, .7f) : HudGlass.Ivory, TextAnchor.MiddleCenter, true);
+            HudGlass.Dusk(box, 7f * s, 3f * s, .4f);
+            // R1185: the strip in the lamps' green while they are lit, in their unlit brass otherwise; the words turn amber
+            HudGlass.Board(box, s, now ? new Color(.45f, 1f, .5f) : new Color(.8f, .65f, .3f));
+            HudGlass.Text(new Rect(box.x + 4f * s, box.y, width - 4f * s, h), line, HudGlass.Body, size, now ? HudGlass.Amber : HudGlass.Ivory, TextAnchor.MiddleCenter, true);
         }
     }
 }

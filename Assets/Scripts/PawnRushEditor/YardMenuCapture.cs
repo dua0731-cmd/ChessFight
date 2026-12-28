@@ -229,11 +229,17 @@ namespace ChessFight.PawnRush.Editor
             // me: the first of white, the second of black, so 폰돌이 or 갬빗
             int me = team * result.Players.Count / 2 + team;
             for (int i = 0; i < result.Players.Count; i++) result.Players[i].Self = i == me;
+            // as if its record had just brought a crown
+            const System.Reflection.BindingFlags Kept = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic;
+            typeof(CourtCloset).GetField("lastEarned", Kept).SetValue(null, 1);
+            typeof(CourtCloset).GetField("lastEarnedAt", Kept).SetValue(null, Time.realtimeSinceStartup);
             PawnRushResultFlow.Show(result, team);
         }
 
         static readonly string[] Names = { "폰돌이", "퀸사이드", "룩앤롤", "앙파상", "블리츠", "오프닝", "캐슬링", "갬빗", "프로모션", "스테일메이트", "포크", "Grandmaster_77" };
         static readonly PieceKind[] Pieces = { PieceKind.Pawn, PieceKind.Queen, PieceKind.Rook, PieceKind.Bishop, PieceKind.Knight, PieceKind.King };
+
+        static readonly PieceKind[] Swordsmen = { PieceKind.King, PieceKind.Queen, PieceKind.Rook, PieceKind.Bishop, PieceKind.Knight };
 
         static ResultPlayer Player(int team, int slot) => new ResultPlayer
         {
@@ -263,6 +269,10 @@ namespace ChessFight.PawnRush.Editor
                 {
                     var p = Player(team, slot);
                     p.Knockouts = falls[team == winner ? 0 : 1][slot];
+                    p.Falls = falls[team == winner ? 1 : 0][(slot + 1) % 4];
+                    // some with a skin, some with the piece's own sword
+                    int sword = System.Array.IndexOf(Swordsmen, p.Piece);
+                    if (sword >= 0 && slot != 1) p.Skin = CourtInventory.Swords + 5 * ((slot + team) % 3) + sword;
                     result.Score[team] += p.Knockouts;
                     result.Players.Add(p);
                 }

@@ -94,18 +94,17 @@ namespace ChessFight.Game
 
     // Who has been promoted in the running match, and to what (R131, the match sheet's piece icons). The
     // match's own link writes it (Pawn Rush's promotion pads, SteamPawnRushLink), the sheet reads it.
-    // A pawn is not listed: the sheet shows no icon until a promotion really happens.
+    // R1185: a pawn is listed too, so the sheet shows the pawn's icon until a promotion; a match that says nothing has no icons.
     public static class MatchPieces
     {
         static readonly Dictionary<ulong, PieceKind> pieces = new Dictionary<ulong, PieceKind>();
 
         public static void Set(ulong id, PieceKind kind)
         {
-            if (kind == PieceKind.Pawn) pieces.Remove(id);
-            else pieces[id] = kind;
+            pieces[id] = kind;
         }
 
-        public static bool Promoted(ulong id, out PieceKind kind) => pieces.TryGetValue(id, out kind);
+        public static bool Of(ulong id, out PieceKind kind) => pieces.TryGetValue(id, out kind);
 
         public static void Clear() => pieces.Clear();
     }

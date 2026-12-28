@@ -610,6 +610,9 @@ F는 기물 스킬(F로 조준, 한 번 더 F로 발동, 클릭은 취소), E는
 모여서 발판	Gather on pad	集合踏板	Сбор на плите
 상대 문 20초 뒤	Rival gate +20s	对方门 20 秒后	Ворота соперника +20 с
 왕관 발판	Crown pad	王冠踏板	Коронная плита
+왕관 발판에 {0}명이 함께 서면 이깁니다	Stand {0} together on the crown pad to win	{0} 人同时站上王冠踏板即可获胜	Для победы на коронной плите должны стоять {0}
+왕관 발판에서 {0}명이 {1}초 동안 버티면 이깁니다	Hold the crown pad with {0} for {1} s to win	{0} 人在王冠踏板上坚持 {1} 秒即可获胜	Удержите коронную плиту: {0} игр., {1} с
+{0}명 중	of {0}	共 {0} 人	из {0}
 엔딩 맵	Ending map	结局地图	Карта концовки
 무작위	Random	随机	Случайно
 A 지금 초안	A Current draft	A 当前草案	A Текущий черновик
@@ -662,6 +665,8 @@ E 왕좌 계단	E Throne stair	E 王座阶梯	E Тронная лестница
 곧 기물을 선택합니다	Piece pick coming up	即将选择棋子	Скоро выбор фигуры
 초	sec	秒	с
 확정	Lock in	确定	Подтвердить
+{0} 확정	Lock in {0}	确定{0}	Выбрать: {0}
+내 칼	My sword	我的剑	Мой меч
 우리 팀이 선택한 기물	Our team's pieces	我方选择的棋子	Фигуры нашей команды
 모두 준비되면 화면이 열리고 경기장에서 3, 2, 1을 셉니다	When everyone's ready the screen opens and the arena counts 3, 2, 1	所有人准备好后画面打开，然后在赛场倒数 3、2、1	Когда все будут готовы, экран откроется, и на арене начнётся отсчёт 3, 2, 1
 {0}명	{0} players	{0} 人	Игроки: {0}
@@ -860,6 +865,12 @@ Esc 메뉴에서 튜토리얼을 건너뛸 수 있습니다	You can skip the tut
 # --- Game/ChatBox.cs
 채팅에 연결되지 않았어요.	Chat isn't connected.	未连接到聊天。	Чат не подключён.
 {0}에 말하기	Say to {0}	对{0}说	Кому: {0}
+방 채팅	Room chat	房间聊天	Чат комнаты
+방에 들어온 모두와 이야기할 수 있습니다	Everyone in the room can read this	可以和房间里的所有人聊天	Здесь можно говорить со всеми в комнате
+이번 판 코스	This match's course	本场赛道	Трасса этого матча
+파티 채팅	Party chat	队伍聊天	Чат группы
+파티원과 나눈 이야기가 여기에 보입니다	Party messages show up here	队伍的聊天会显示在这里	Здесь появятся сообщения группы
+친구를 초대하면 여기서 이야기할 수 있습니다	Invite friends to chat here	邀请好友后可以在这里聊天	Пригласите друзей, чтобы общаться здесь
 # --- Core/PlayerNames.cs (name check reasons, shown in place of the character count)
 쓸 수 없는 글자	Unsupported character	包含不支持的字符	Недопустимый символ
 다 쓰지 않은 글자	Unfinished letter	未完成的字	Незаконченный символ
@@ -1001,7 +1012,6 @@ FPS 표시	Show FPS	显示帧率	Показывать FPS
 폰 러쉬에서 지형에 끼었을 때 길게 눌러 지나온 체크포인트로 돌아갑니다. (30초마다 사용 가능)	In Pawn Rush, hold when stuck to return to a checkpoint you've passed. (Once every 30 seconds)	兵卒冲锋中卡住时长按，可返回已经过的检查点。（每 30 秒可用一次）	В Пешечном рывке удерживайте, если застряли, чтобы вернуться к пройденной контрольной точке. (Раз в 30 секунд)
 보조 스킬	Extra skill	辅助技能	Доп. навык
 채팅 열기	Open chat	打开聊天	Открыть чат
-경기 명단 (기보지)	Match roster (scoresheet)	比赛名单（棋谱）	Состав матча (бланк партии)
 경기 중 누르고 있으면 경기 명단이 열립니다. 팀 음성 채팅과 음소거를 관리할 수 있습니다.	Hold during a match to open the roster, where you can manage team voice chat and muting.	比赛中按住可打开比赛名单，可管理队伍语音和静音。	Удерживайте в матче, чтобы открыть состав: там можно управлять голосовым чатом и заглушением.
 카메라 거리	Camera distance	镜头距离	Дистанция камеры
 경기 시작 시 카메라 거리를 설정합니다. 경기 중에는 마우스 휠로 조절할 수 있습니다.	Sets the camera distance at match start. Use the mouse wheel to adjust it during a match.	设置比赛开始时的镜头距离。比赛中可用鼠标滚轮调整。	Расстояние камеры в начале матча. В матче регулируется колесом мыши.
@@ -1076,6 +1086,9 @@ Steam 필요	Needs Steam	需要 Steam	Нужен Steam
 상대 팀이 왕관 발판을 차지했습니다	The other team took the crown pad	对方占领了王冠踏板	Соперники заняли коронную плиту
 {0}, 곧 결과 화면이 나와요	{0}, results coming up	{0}，即将进入结果画面	{0}, скоро итоги
 체크포인트로 돌아갑니다	Back to the checkpoint	返回检查点	Возврат к контрольной точке
+다시 출발!	Off you go again!	重新出发！	Снова в путь!
+{0}에게 밀렸습니다	Pushed by {0}	被{0}推下来了	Вас столкнули: {0}
+{0}의 {1}에 당했습니다	Hit by {0}: {1}	中了{0}的{1}	Вас достал приём {1}: {0}
 상대 진영입니다. 체크포인트에서 다시 출발!	Enemy ground. Starting again from the checkpoint!	这里是对方阵地。从检查点重新出发！	Чужая территория. Старт с контрольной точки!
 체크포인트에서 다시 출발!	Starting again from the checkpoint!	从检查点重新出发！	Старт с контрольной точки!
 물에 빠졌습니다!	Fell in the water!	掉进水里了！	Упали в воду!
@@ -1282,9 +1295,7 @@ J 나이트의 길	J Knight's Path	J 骑士之路	J Путь коня
 베기	Slash	挥砍	Удар
 조준 뒤 발동	Aim, then cast	瞄准后发动	Прицел и применение
 떨어질 때	While falling	坠落时	При падении
-{0:0.0}초 뒤 돌아옵니다	Back in {0:0.0} s	{0:0.0} 秒后回来	Возврат через {0:0.0} с
-{0}로 돌아옵니다. 재사용 대기시간은 그대로 흐릅니다	Back as the {0}. Cooldowns keep running	以{0}回来。冷却时间照常计算	Возврат: {0}. Перезарядка идёт
-{0}으로 돌아옵니다. 재사용 대기시간은 그대로 흐릅니다	Back as the {0}. Cooldowns keep running	以{0}回来。冷却时间照常计算	Возврат: {0}. Перезарядка идёт
+{0}초 뒤 돌아옵니다	Back in {0} s	{0} 秒后回来	Возврат через {0} с
 # --- RagdollLab/SwordFightMatch.Hud.cs (pick cards)
 준비	ready	就绪	к бою
 시작 기물 고르기	Pick your starting piece	选择初始棋子	Выберите стартовую фигуру
@@ -1729,6 +1740,13 @@ Tab으로 '친구' 채널을 고르면 최근 대화한 친구에게 이어서 �
 {0} 장착 해제	{0} unequipped	已卸下{0}	Снято: {0}
 Ctrl + {0}에 지정했어요	Set to Ctrl + {0}	已设为 Ctrl + {0}	Назначено на Ctrl + {0}
 단축키를 해제했어요	Key cleared	已清除快捷键	Клавиша освобождена
+우리 팀 {0}명이 먼저 왕좌에 올랐습니다	Our team was first with {0} at the throne	我方率先有{0}人登上王座	Наша команда первой привела к трону: {0}
+상대 팀 {0}명이 먼저 왕좌에 올랐습니다	Their team was first with {0} at the throne	对方率先有{0}人登上王座	Соперники первыми привели к трону: {0}
+상대 팀을 {0}번 떨어뜨렸습니다	Falls we caused: {0}	我方击落对方{0}次	Наша команда сбросила соперников: {0}
+상대 팀이 우리 팀을 {0}번 떨어뜨렸습니다	Falls they caused: {0}	对方击落我方{0}次	Соперники сбросили наших: {0}
+{1}명 중 {0}번째	{0} of {1} to win	共{1}人中第{0}人	{0} из {1}
+지원	Assist	支援	Помощь
+왕관 {0}개를 받았습니다	Crowns earned: {0}	获得王冠：{0}	Получено корон: {0}
 경기 보상으로 왕관 {0}개를 받았어요	Match reward: Crowns +{0}	对局奖励：王冠 +{0}	Награда за матч: короны +{0}
 개발자 체험 중 (전체 해금)	Test mode on (all unlocked)	测试模式中（全部解锁）	Тест включён (всё открыто)
 개발자 체험으로 전체 해금	Unlock all in test mode	以测试模式解锁全部	Открыть всё для теста

@@ -217,8 +217,7 @@ namespace ChessFight.PawnRush
             c.until = Time.unscaledTime + (float)System.Math.Max(0.0, at - ObstacleClock.Now) + 1f;
         }
 
-        // R1010 (the Pawn Rush HUD canvas "A안 3차"): the lobby's glass box, as wide as its words, under the standings
-        // strip; a soft green edge on its left still says "easier".
+        // R1185: the other notices' look (HudGlass.Notice), under the course's row: what comes, and what to do with it.
         void OnGUI()
         {
             if (Event.current.type != EventType.Repaint || Time.unscaledTime > until || LoadingScreenView.Showing) return;
@@ -232,17 +231,14 @@ namespace ChessFight.PawnRush
                 alpha = 1f;
             }
             // R1174: under the mini-game's card or rule while one is up (it was drawn over the rule), clear of the ranking list
-            float size = 16f * s;
-            var rows = HudRows.Words(line, HudRows.TopRoom - 48f * s, ref size, out float wide);
-            float width = wide + 48f * s, h = HudRows.Tall(rows, size, 36f * s);
-            var box = new Rect((Screen.width - width) * .5f, HudRows.Down("eagles", HudRows.Eagles, 100f * s, h), width, h);
+            var said = new HudGlass.Said { Mark = CourseEagles.On ? HudGlass.Mark.Eagle : HudGlass.Mark.Flag };
+            if (HudGlass.Split(line, out string first, out string second)) { said.Title = first; said.Line = second; }
+            else said.Title = first;
+            float room = HudRows.TopRoom;
+            var size = HudGlass.NoticeSize(said, s, room);
             var was = GUI.color;
             GUI.color = new Color(1f, 1f, 1f, alpha);
-            HudGlass.Shadow(box, s, 6f, 2f, .35f);
-            HudGlass.Box(box, s);
-            float edge = Mathf.Max(1f, s);
-            HudGlass.Round(new Rect(box.x + edge, box.y + edge, 4f * s, h - 2f * edge), new Color(.55f, .9f, .6f), 0f);
-            HudRows.Draw(new Rect(box.x + 4f * s, box.y, width - 4f * s, h), rows, size, HudGlass.Ivory);
+            HudGlass.Notice(said, new Rect((Screen.width - size.x) * .5f, HudRows.Down("eagles", HudRows.Eagles, 92f * s, size.y), size.x, size.y), s, room);
             GUI.color = was;
         }
     }

@@ -17,6 +17,15 @@
             </ui:VisualElement>
             <!-- Open: the lines, the input line, then a tab per channel (Tab moves along them). -->
             <ui:VisualElement name="chat-panel" class="chat-panel">
+                <!-- R1185: the lobby's own: a head whose press folds the panel up, what it is for while empty, a send button. -->
+                <ui:Button name="chat-head" class="chat-head">
+                    <ui:VisualElement name="chat-head-mark" class="chat-head-mark" picking-mode="Ignore" />
+                    <ui:Label text="파티 채팅" class="chat-head-text" picking-mode="Ignore" />
+                    <ui:Label name="chat-head-unread" class="chat-unread" picking-mode="Ignore" />
+                    <ui:VisualElement class="grow" picking-mode="Ignore" />
+                    <ui:VisualElement name="chat-head-fold" class="chat-head-fold" picking-mode="Ignore" />
+                </ui:Button>
+                <ui:Label name="chat-empty" class="chat-empty" picking-mode="Ignore" />
                 <ui:VisualElement name="chat-lines" class="chat-lines" />
                 <ui:VisualElement name="chat-entry" class="row chat-entry">
                     <ui:Label name="chat-channel" class="chat-chip" picking-mode="Ignore" />
@@ -25,6 +34,7 @@
                         <ui:Label name="chat-placeholder" class="chat-placeholder" picking-mode="Ignore" />
                     </ui:VisualElement>
                     <ui:Label name="chat-hint" class="chat-hint" picking-mode="Ignore" />
+                    <ui:Button name="chat-send" text="보내기" class="chat-send" />
                 </ui:VisualElement>
                 <!-- 10-31 design B1: the channels under the input line, as a legend. -->
                 <ui:VisualElement class="row chat-tabs">

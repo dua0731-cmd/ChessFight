@@ -61,7 +61,6 @@ namespace ChessFight.PawnRush
         float raceStart;
         float decidedAt = -1f;
         bool shown;
-        GUIStyle banner, line;
         // R538: what each team needed last (-1: not looked at yet), and the line that says it has changed.
         const float NeedNoteSeconds = 6f, NeedQuietSeconds = 3f;
         int neededWhite = -1, neededBlack = -1;
@@ -392,11 +391,8 @@ namespace ChessFight.PawnRush
         void OnGUI()
         {
             if (!found) return;
-            if (banner == null)
-            {
-                banner = new GUIStyle(GUI.skin.label) { font = RuntimePanels.KoreanFont, fontSize = 40, alignment = TextAnchor.MiddleCenter, richText = true };
-                line = new GUIStyle(banner) { fontSize = 15 };
-            }
+            if (Event.current.type != EventType.Repaint) return;
+            float s = HudGlass.Scale;
             int w = Players(Teams.White), b = Players(Teams.Black);
             bool hold = PawnRushRules.Current.Hold == PawnRushRules.HoldOn;
             string count = Loc.F("왕관 발판    백 {1}명 중 {0}명    흑 {3}명 중 {2}명", OnPlatform(Teams.White), PawnRushFinish.Needed(w), OnPlatform(Teams.Black), PawnRushFinish.Needed(b))
@@ -409,28 +405,30 @@ namespace ChessFight.PawnRush
             bool strip = PawnRushStandingsHud.Showing;
             if (!strip)
             {
-                var box = new Rect((Screen.width - 520) * .5f, 10, 520, 26);
+                // (a course on its own, without the match's row at the top)
+                float size = 11.4f * s, wide = HudGlass.Width(count, HudGlass.Body, size, true) + 30f * s;
+                var box = new Rect((Screen.width - wide) * .5f, 8f * s, wide, 23f * s);
                 HudRows.Down("strip", HudRows.Strip, 0f, box.yMax);
-                GUI.Box(box, GUIContent.none);
-                GUI.Label(box, count, line);
+                HudGlass.Plate(box, HudGlass.Wood.Ebony, s);
+                HudGlass.Text(box, count, HudGlass.Body, size, HudGlass.Ivory, TextAnchor.MiddleCenter, true);
             }
             NoteNeeded(w, b);
+            float room = HudRows.TopRoom;
             if (Winner == PawnRushFinish.None && Time.time < needNoteUntil)
             {
-                float noteWide = Mathf.Max(520f, line.CalcSize(new GUIContent(needNote)).x + 24f);
-                var under = new Rect((Screen.width - noteWide) * .5f, HudRows.Down("crown", HudRows.Crown, 38f, 24f), noteWide, 24);
-                GUI.Box(under, GUIContent.none);
-                GUI.Label(under, needNote, line);
+                var note = new HudGlass.Said { Crowned = true };
+                if (HudGlass.Split(needNote, out string first, out string second)) { note.Title = first; note.Line = second; }
+                else note.Title = first;
+                var size = HudGlass.NoticeSize(note, s, room);
+                HudGlass.Notice(note, new Rect((Screen.width - size.x) * .5f, HudRows.Down("crown", HudRows.Crown, 92f * s, size.y), size.x, size.y), s, room);
             }
             if (Winner == PawnRushFinish.None) return;
             var self = Self;
             bool won = self != null && self.Team == Winner;
-            string title = "<b>" + Loc.T(Teams.Name(Winner) + "팀 승리!") + "</b>";
             string sub = self == null ? "" : Loc.T(won ? "우리 팀이 왕관 발판을 차지했습니다" : "상대 팀이 왕관 발판을 차지했습니다");
-            var area = new Rect(0, Screen.height * .32f, Screen.width, 120);
-            GUI.Box(new Rect(area.x, area.y, area.width, area.height), GUIContent.none);
-            GUI.Label(new Rect(area.x, area.y + 8, area.width, 60), title, banner);
-            GUI.Label(new Rect(area.x, area.y + 74, area.width, 30), Loc.F("{0}, 곧 결과 화면이 나와요", sub), line);
+            var said = new HudGlass.Said { Crowned = true, Bright = won, Title = Loc.T(Teams.Name(Winner) + "팀 승리!"), Line = Loc.F("{0}, 곧 결과 화면이 나와요", sub).TrimStart(',', ' ') };
+            var area = HudGlass.NoticeSize(said, s * 1.35f, room);
+            HudGlass.Notice(said, new Rect((Screen.width - area.x) * .5f, Screen.height * .3f, area.x, area.y), s * 1.35f, room);
         }
     }
 }

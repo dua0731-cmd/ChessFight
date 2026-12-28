@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using ChessFight.Network;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -23,6 +24,29 @@ namespace ChessFight.Game
         {
             RuntimePanels.Display(label);
             return label;
+        }
+
+        // R1185: the screen's title on an ivory plate at the top left ("ld-title", Walnut.uss).
+        static VisualElement WoodTitle(VisualElement parent, string title)
+        {
+            var plate = Box("ld-title wn");
+            plate.Add(Headline(Text(title, "ld-title-word")));
+            parent.Add(plate);
+            return plate;
+        }
+
+        // The mode's medal, its name and the match's size on an ebony plate at the top right.
+        static VisualElement ModeTag(VisualElement parent, bool sword, out Label size)
+        {
+            var plate = Box("ld-tag wn");
+            var medal = Box("ld-tag-medal");
+            var picture = Resources.Load<Texture2D>("Menu/ModeIcon_" + (sword ? "SwordFight" : "PawnRush"));
+            if (picture != null) medal.style.backgroundImage = new StyleBackground(picture);
+            plate.Add(medal);
+            plate.Add(Headline(Text(sword ? Loc.T("소드 파이트") : Loc.T("폰 러쉬"), "ld-tag-mode")));
+            plate.Add(size = Text("", "ld-tag-size"));
+            parent.Add(plate);
+            return plate;
         }
 
         // The mode, a thin line and the match's size over the screen's title: the head of both screens, at (x, y).
@@ -72,6 +96,33 @@ namespace ChessFight.Game
             label.style.fontSize = fit;
             if (lines) label.style.whiteSpace = two ? WhiteSpace.Normal : WhiteSpace.NoWrap;
             return two;
+        }
+
+        // A label's words in `size`, or as much smaller as they need to be `room` wide: measured over the first frames after they or the room
+        // change (the first still know the face it had before its style came in), then left alone.
+        sealed class Fitted
+        {
+            public string Text;
+            public float Size, Room;
+            public int Frames;
+        }
+
+        static void SayFit(Label label, string text, float size, float room, float smallest)
+        {
+            if (!(label.userData is Fitted now)) label.userData = now = new Fitted();
+            text = text ?? "";
+            if (now.Text != text || Mathf.Abs(now.Size - size) > .05f || Mathf.Abs(now.Room - room) > .5f)
+            {
+                if (now.Text != text) label.text = text;
+                now.Text = text;
+                now.Size = size;
+                now.Room = room;
+                now.Frames = 0;
+            }
+            if (now.Frames >= FitFrames) return;
+            if (label.panel == null || !(label.resolvedStyle.fontSize > 1f)) { label.style.fontSize = size; return; }
+            now.Frames++;
+            Fit(label, text, size, room, smallest);
         }
 
         // A leaning panel's ivory frame: a line along its edge and a hair line inside it, both parallel to its sides.

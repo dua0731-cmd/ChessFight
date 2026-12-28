@@ -148,27 +148,32 @@ namespace ChessFight.PawnRush
 
         // Guidance's OnGUI draws it over the lane hint. The gather line goes to the whole team wherever its players
         // are (the ones behind are who the gate waits for); the countdown only to the ones in the room.
-        // R1010 (the HUD canvas "A안 3차"): a glass box as wide as its words, a gold edge on its left, the words in gold,
-        // over the way line (s: HudGlass.Scale, the canvas's 720).
+        // R1185: the same notice as the others', over the way line (s: HudGlass.Scale, the canvas's 720): a flag and as many
+        // small pawns as the gate waits for, or a clock and the seconds.
         void RulesLine(float s, bool inRoom)
         {
+            var said = new HudGlass.Said();
             string words = null;
             if (gatherOn >= 0)
-                words = Loc.T(inRoom ? "미니게임 클리어! 문 앞 금색 발판에 모이세요" : "우리 팀이 미니게임을 깼습니다. 문 앞 금색 발판으로 오세요")
-                        + "  " + Loc.F("{1}명 중 {0}명", gatherOn, gatherNeed);
+            {
+                words = Loc.T(inRoom ? "미니게임 클리어! 문 앞 금색 발판에 모이세요" : "우리 팀이 미니게임을 깼습니다. 문 앞 금색 발판으로 오세요");
+                said.Mark = HudGlass.Mark.Flag;
+                said.Team = MissionStation.LocalTeam == Teams.Black ? 1 : 0;
+                if (gatherNeed <= 8) { said.Pips = gatherOn; said.Of = gatherNeed; }
+                else said.Right = gatherOn + " / " + gatherNeed;
+            }
             else if (inRoom && gateOpensIn >= 0f)
+            {
                 words = Loc.F("상대 팀이 먼저 통과했습니다. {0}초 뒤 우리 문도 열립니다", Mathf.CeilToInt(gateOpensIn));
+                said.Mark = HudGlass.Mark.Clock;
+            }
             if (words == null) return;
-            float size = 15f * s;
-            var rows = HudRows.Words(words, Screen.width - 52f * s, ref size, out float wide);
-            float width = wide + 44f * s, h = HudRows.Tall(rows, size, 34f * s);
-            var box = new Rect((Screen.width - width) * .5f, HudRows.Up("gather", HudRows.Gather, 114f * s, h, width), width, h);
+            if (HudGlass.Split(words, out string first, out string second)) { said.Title = second; said.Line = first; }
+            else said.Title = first;
             GUI.color = Color.white;
-            HudGlass.Shadow(box, s, 6f, 2f, .35f);
-            HudGlass.Box(box, s);
-            float line = Mathf.Max(1f, s);
-            HudGlass.Round(new Rect(box.x + line, box.y + line, 4f * s, h - 2f * line), HudGlass.Gold, 0f);
-            HudRows.Draw(new Rect(box.x + 4f * s, box.y, width - 4f * s, h), rows, size, HudGlass.GoldText);
+            float room = Screen.width - 40f * s;
+            var size = HudGlass.NoticeSize(said, s, room);
+            HudGlass.Notice(said, new Rect((Screen.width - size.x) * .5f, HudRows.Up("gather", HudRows.Gather, 114f * s, size.y, size.x), size.x, size.y), s, room);
         }
     }
 }

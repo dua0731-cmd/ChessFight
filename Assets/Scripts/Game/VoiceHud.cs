@@ -27,10 +27,9 @@ namespace ChessFight.Game
     // runtime object like the chat:
     //   - top left, only while someone talks: their name and a loudspeaker in their channel's colour
     //     (party green, team blue), so nothing covers the match the rest of the time;
-    //   - P opens the match sheet (기보지, design 2-B) in the middle: a walnut box with a chessboard band,
-    //     No. | 백 | 흑 like a scoresheet, my team always on the left. Party members carry a green edge,
-    //     the other teammates a blue one; a piece icon appears only once that player is promoted; each
-    //     teammate has a mute button; "내 목소리" picks the party or the whole team. P or Esc closes it.
+    //   - P shows the match sheet (경기 명단) in the middle while it is held: my team on the left, the other on the right, a leaning
+    //     plate for each player (R1185; a ruled scoresheet called 기보지 before). Party members carry a green edge,
+    //     the other teammates a blue one; each teammate has a mute button; "내 목소리" picks the party or the whole team.
     // While the sheet is open the mouse is the sheet's (GameSettings.PointerTaken): the camera stops
     // turning and the mouse buttons do nothing in the match, but the keys still move the character.
     // Steam-agnostic: the runtime hands over the sheet's players and the names.
@@ -72,7 +71,7 @@ namespace ChessFight.Game
         readonly List<Talker> talkers = new List<Talker>();
         readonly List<Row> rows = new List<Row>();
         Label mineHead, theirsHead, keyCap, voiceNote;
-        ChessGlyphs.PieceMark mineKing, theirsKing;
+        VisualElement mineKing, theirsKing;
         VisualElement legend, theirsLegend, picker;
         Button pickParty, pickTeam;
         bool open, cursorWasLocked;
@@ -92,8 +91,7 @@ namespace ChessFight.Game
 
         sealed class Side
         {
-            public VisualElement Box, Edge, Tile;
-            public ChessGlyphs.PieceMark Piece;
+            public VisualElement Box, Tile, Piece;
             public Label Name, Tag;
             public ChessGlyphs.TalkBars Bars;
             public Button Mute;
@@ -103,7 +101,6 @@ namespace ChessFight.Game
 
         sealed class Row
         {
-            public Label Number;
             public Side Mine, Theirs;
         }
 
@@ -135,8 +132,9 @@ namespace ChessFight.Game
         Talker NewTalker()
         {
             var t = new Talker { Box = Add(talkersBox, "vh-talker") };
+            WalnutPlate.On(t.Box);
             t.Tile = Add(t.Box, "vh-talker-tile");
-            t.Speaker = new ChessGlyphs.SpeakerMark(VoiceBoard.TeamColor, 2.4f);
+            t.Speaker = new ChessGlyphs.SpeakerMark(OnColour, 2.4f);
             t.Speaker.AddToClassList("vh-talker-icon");
             t.Tile.Add(t.Speaker);
             t.Name = Text(t.Box, "vh-talker-name", "");
@@ -175,10 +173,9 @@ namespace ChessFight.Game
                         slot.Box.BringToFront();
                     }
                     var color = VoiceBoard.ColorOf(talking.Channel);
-                    slot.Speaker.Set(ChessGlyphs.SpeakerMark.Look.Talking, color);
+                    slot.Speaker.Set(ChessGlyphs.SpeakerMark.Look.Talking, OnColour);
                     slot.Bars.SetColor(color);
-                    slot.Tile.style.backgroundColor = Tile(color);
-                    slot.Box.style.borderLeftColor = color;
+                    slot.Tile.style.backgroundColor = color;
                 }
             foreach (var t in talkers)
             {
@@ -188,73 +185,59 @@ namespace ChessFight.Game
             }
         }
 
-        // The speaker's tile: its channel colour at a fifth over the plaque's dark wood, composed in sRGB.
-        static Color Tile(Color channel) => Color.Lerp(new Color(22 / 255f, 16 / 255f, 12 / 255f), channel, .22f);
+        // The mark on a tile of its channel's colour.
+        static readonly Color OnColour = new Color(28 / 255f, 16 / 255f, 8 / 255f);
 
         // ---------- the match sheet ----------
 
         void BuildSheet()
         {
             sheetBox.pickingMode = PickingMode.Position;
-            sheetBox.style.backgroundImage = new StyleBackground(VoiceArt.Sheet());
-            var paper = Add(sheetBox, "vh-paper");
+            WalnutPlate.On(sheetBox);
 
-            // The heading: 기보지, and on the right where my voice goes and the key that closes it.
-            var left = Add(paper, "vh-head-left");
-            var title = Text(left, "vh-title", Loc.T("기 보 지"));
-            Serif(title);
-            Text(left, "vh-subtitle", Loc.T("경기 명단"));
-            var right = Add(paper, "vh-head-right");
-            voiceNote = Text(right, "vh-voice-label", Loc.T("내 목소리"));
-            picker = Add(right, "vh-picker");
+            // The heading: 경기 명단, and on the right where my voice goes and the key that shows it.
+            var head = Add(sheetBox, "vh-head");
+            RuntimePanels.Display(Text(head, "vh-title", Loc.T("경기 명단")));
+            Add(head, "vh-grow");
+            voiceNote = Text(head, "vh-voice-label", Loc.T("내 목소리"));
+            picker = Add(head, "vh-picker");
             picker.pickingMode = PickingMode.Position;
             pickParty = Pick(picker, Loc.T("파티"), VoiceBoard.PartyColor, VoiceChannel.Party);
             pickTeam = Pick(picker, Loc.T("팀 전체"), VoiceBoard.TeamColor, VoiceChannel.Team);
-            keyCap = Text(right, "vh-keycap", "P");
+            keyCap = Text(head, "vh-keycap", "P");
 
-            // The column heads: No. | my team | theirs.
-            var number = Text(paper, "vh-colhead vh-colhead-no", "No.");
-            Serif(number);
-            var mine = Add(paper, "vh-colhead vh-colhead-mine");
-            mineKing = new ChessGlyphs.PieceMark(PieceKind.King, true, Brown);
-            mineKing.AddToClassList("vh-colhead-king");
-            mine.Add(mineKing);
-            mineHead = Text(mine, "vh-colhead-text", Loc.T("백") + " (" + Loc.T("우리 팀") + ")");
-            Serif(mineHead);
-            Add(mine, "vh-grow");
-            legend = Add(mine, "vh-legend");
+            // My team on the left, theirs on the right: the king's head over a plate for each player.
+            var teams = Add(sheetBox, "vh-teams");
+            var mine = Team(teams, true, Loc.T("백") + " (" + Loc.T("우리 팀") + ")", out mineKing, out mineHead);
+            legend = Add(mine.Q<VisualElement>("vh-colhead"), "vh-legend");
             Swatch(legend, VoiceBoard.PartyColor, Loc.T("파티"));
             Swatch(legend, VoiceBoard.TeamColor, Loc.T("팀원"));
-            var theirs = Add(paper, "vh-colhead vh-colhead-theirs");
-            theirsKing = new ChessGlyphs.PieceMark(PieceKind.King, false, Brown);
-            theirsKing.AddToClassList("vh-colhead-king");
-            theirs.Add(theirsKing);
-            theirsHead = Text(theirs, "vh-colhead-text", Loc.T("흑") + " (" + Loc.T("상대 팀") + ")");
-            Serif(theirsHead);
+            var theirs = Team(teams, false, Loc.T("흑") + " (" + Loc.T("상대 팀") + ")", out theirsKing, out theirsHead);
             // R1193: they hear me, and I them, as pieces.
-            Add(theirs, "vh-grow");
-            theirsLegend = Add(theirs, "vh-legend");
+            theirsLegend = Add(theirs.Q<VisualElement>("vh-colhead"), "vh-legend");
             Swatch(theirsLegend, VoiceBoard.AllColor, Loc.T("기물 목소리"));
-
-            for (int i = 0; i < VoiceArt.Rows; i++)
-            {
-                float top = VoiceArt.RowsTop + i * VoiceArt.RowStep;
-                var row = new Row { Number = Text(paper, "vh-number", (i + 1).ToString()) };
-                Serif(row.Number);
-                row.Number.style.top = top;
-                row.Mine = NewSide(paper, top, true);
-                row.Theirs = NewSide(paper, top, false);
-                rows.Add(row);
-            }
+            for (int i = 0; i < MaxRows; i++) rows.Add(new Row { Mine = NewSide(mine, i, true), Theirs = NewSide(theirs, i, false) });
             RuntimePanels.ApplyDisplay(sheetBox);
         }
 
-        static readonly Color Brown = new Color(156 / 255f, 122 / 255f, 85 / 255f);
+        const int MaxRows = 6;   // (a team of a room, at most)
+
+        static VisualElement Team(VisualElement parent, bool mine, string words, out VisualElement king, out Label text)
+        {
+            var team = Add(parent, mine ? "vh-team vh-team-mine" : "vh-team");
+            var head = Add(team, "vh-colhead");
+            head.name = "vh-colhead";
+            king = Add(head, "vh-colhead-king");
+            text = Text(head, "vh-colhead-text", words);
+            Add(head, "vh-grow");
+            return team;
+        }
 
         Button Pick(VisualElement parent, string label, Color color, VoiceChannel channel)
         {
             var button = new Button { focusable = false };
             button.AddToClassList("vh-pick");
+            WalnutPlate.On(button);
             var dot = Add(button, "vh-pick-dot");
             dot.style.backgroundColor = color;
             Text(button, "vh-pick-text", label);
@@ -270,18 +253,15 @@ namespace ChessFight.Game
             Text(parent, "vh-swatch-text", label);
         }
 
-        Side NewSide(VisualElement parent, float top, bool mine)
+        Side NewSide(VisualElement parent, int at, bool mine)
         {
             var side = new Side { Box = Add(parent, mine ? "vh-side vh-side-mine" : "vh-side vh-side-theirs") };
-            side.Box.style.top = top;
-            if (mine) side.Edge = Add(side.Box, "vh-edge");
+            WalnutPlate.On(side.Box);
             side.Tile = Add(side.Box, "vh-piece-tile");
-            side.Piece = new ChessGlyphs.PieceMark(PieceKind.Pawn, mine, Brown);
-            side.Piece.AddToClassList("vh-piece");
-            side.Tile.Add(side.Piece);
+            side.Piece = Add(side.Tile, "vh-piece");
             side.Name = Text(side.Box, "vh-name", "");
             RuntimePanels.ChatFace(side.Name);
-            side.Bars = new ChessGlyphs.TalkBars(VoiceBoard.TeamColor, top * .013f);
+            side.Bars = new ChessGlyphs.TalkBars(VoiceBoard.TeamColor, at * .43f);
             side.Bars.AddToClassList("vh-name-bars");
             side.Box.Add(side.Bars);
             Add(side.Box, "vh-grow");
@@ -336,8 +316,8 @@ namespace ChessFight.Game
             bool white = myTeam == 0;
             mineHead.text = (white ? Loc.T("백") : Loc.T("흑")) + " (" + Loc.T("우리 팀") + ")";
             theirsHead.text = (white ? Loc.T("흑") : Loc.T("백")) + " (" + Loc.T("상대 팀") + ")";
-            mineKing.Set(PieceKind.King, white);
-            theirsKing.Set(PieceKind.King, !white);
+            Picture(mineKing, PieceKind.King, myTeam);
+            Picture(theirsKing, PieceKind.King, 1 - myTeam);
             keyCap.text = GameSettings.KeyName(GameSettings.Key(GameKey.Sheet));
 
             bool running = VoiceBoard.Running;
@@ -350,9 +330,16 @@ namespace ChessFight.Game
 
             for (int i = 0; i < rows.Count; i++)
             {
-                DrawSide(rows[i].Mine, data != null && i < data.Mine.Count ? data.Mine[i] : (SheetPlayer?)null, white, true);
-                DrawSide(rows[i].Theirs, data != null && i < data.Theirs.Count ? data.Theirs[i] : (SheetPlayer?)null, !white, false);
+                DrawSide(rows[i].Mine, data != null && i < data.Mine.Count ? data.Mine[i] : (SheetPlayer?)null, myTeam, true);
+                DrawSide(rows[i].Theirs, data != null && i < data.Theirs.Count ? data.Theirs[i] : (SheetPlayer?)null, 1 - myTeam, false);
             }
+        }
+
+        // The match HUD's picture of a piece (HudGlass.OnSquare).
+        static void Picture(VisualElement element, PieceKind kind, int team)
+        {
+            var picture = HudGlass.ChessIcon(kind, team);
+            if (element.style.backgroundImage.value.texture != picture) element.style.backgroundImage = new StyleBackground(picture);
         }
 
         static void Choice(Button button, bool chosen, bool usable)
@@ -361,48 +348,36 @@ namespace ChessFight.Game
             button.SetEnabled(usable);
         }
 
-        void DrawSide(Side side, SheetPlayer? who, bool whitePieces, bool mine)
+        void DrawSide(Side side, SheetPlayer? who, int team, bool mine)
         {
             if (who == null)
             {
                 side.Id = 0;
-                side.Box.EnableInClassList("vh-side-empty", true);
-                side.Name.text = "";
-                side.Tag.text = "";
-                Show(side.Tile, false);
-                Show(side.Bars, false);
-                if (side.Edge != null) Show(side.Edge, false);
-                Show(side.Mute, false);
-                side.Box.style.backgroundColor = Color.clear;
+                Show(side.Box, false);
                 return;
             }
             var p = who.Value;
             side.Id = p.Id;
-            side.Box.EnableInClassList("vh-side-empty", false);
+            Show(side.Box, true);
             side.Box.EnableInClassList("vh-side-me", p.Me);
+            side.Box.EnableInClassList("vh-side-party", mine && p.Party);
             side.Name.text = p.Name ?? "";
-            bool promoted = MatchPieces.Promoted(p.Id, out var piece);
-            Show(side.Tile, promoted);
-            if (promoted) side.Piece.Set(piece, whitePieces);
+            bool known = MatchPieces.Of(p.Id, out var piece);
+            Show(side.Tile, known);
+            if (known)
+            {
+                Picture(side.Piece, piece, team);
+                side.Tile.style.backgroundColor = HudGlass.Square(team);
+            }
             bool heard = mine || VoiceBoard.AllUsable;
             bool muted = heard && !p.Me && VoiceBoard.IsMuted(p.Id);
             var channel = VoiceChannel.Team;
             bool talking = VoiceBoard.Running && !muted && heard && VoiceBoard.IsTalking(p.Id, out channel);
             Show(side.Bars, talking);
-            if (talking)
-            {
-                var color = VoiceBoard.ColorOf(channel);
-                side.Bars.SetColor(color);
-                side.Box.style.backgroundColor = new Color(color.r, color.g, color.b, IntroFlowStyle.Light(.1f));
-            }
-            else side.Box.style.backgroundColor = Color.clear;
+            side.Box.EnableInClassList("vh-side-talks", talking);
+            if (talking) side.Bars.SetColor(VoiceBoard.ColorOf(channel));
             side.Name.EnableInClassList("vh-name-quiet", muted || p.VoiceOff);
             side.Tag.text = p.Me ? Loc.T("나") : p.Bot ? "AI" : heard && p.VoiceOff ? Loc.T("음성 꺼짐") : "";
-            if (side.Edge != null)
-            {
-                Show(side.Edge, true);
-                side.Edge.style.backgroundColor = p.Party ? VoiceBoard.PartyColor : VoiceBoard.TeamColor;
-            }
             Show(side.Mute, heard && !p.Me && !p.Bot && !p.VoiceOff);
             side.Mute.EnableInClassList("vh-mute-on", muted);
             side.MuteMark.Set(muted ? ChessGlyphs.SpeakerMark.Look.Muted : ChessGlyphs.SpeakerMark.Look.Quiet,
@@ -461,31 +436,6 @@ namespace ChessFight.Game
         }
 
         // ---------- helpers ----------
-
-        static Font serif;
-        static bool serifTried;
-
-        // The scoresheet's words in a serif face when Windows has one (바탕), else the display font.
-        static void Serif(VisualElement element)
-        {
-            if (!serifTried)
-            {
-                serifTried = true;
-                try
-                {
-                    var installed = Font.GetOSInstalledFontNames();
-                    foreach (var name in new[] { "Batang", "바탕" })
-                        if (Array.IndexOf(installed, name) >= 0) { serif = Font.CreateDynamicFontFromOSFont(name, 18); break; }
-                }
-                catch (Exception e) { Debug.LogWarning("[ChessFight] 기보지 글꼴: " + e.Message); }
-            }
-            if (serif != null)
-            {
-                element.style.unityFont = serif;
-                element.style.unityFontStyleAndWeight = FontStyle.Bold;
-            }
-            else RuntimePanels.Display(element);
-        }
 
         static Label Text(VisualElement parent, string classes, string text)
         {
