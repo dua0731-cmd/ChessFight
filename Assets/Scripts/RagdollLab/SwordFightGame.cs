@@ -196,8 +196,6 @@ namespace ChessFight.RagdollLab
             bool online = Networked || LeaveMatch != null;
             if (online != menuOnline) { menuOnline = online; GameMenu.Use(gameObject, Exit, online); }
             if (Match == null && !Finished && !ChatBox.KeysHeld && Input.GetKeyDown(KeyCode.F6)) ToggleControls();
-            // 10-29 test key (승규 님): B puts my sword in the black team's look, again back to my own team's.
-            if (Match == null && !ChatBox.KeysHeld && Local != null && Input.GetKeyDown(KeyCode.B)) Local.BlackSwordTest = !Local.BlackSwordTest;
             if (sandbox && !Networked) SandboxKeys();
             if (!Networked && !Finished && Local != null) Local.SetInput(ReadLocalInput());
             if (Finished) RefreshCursor();

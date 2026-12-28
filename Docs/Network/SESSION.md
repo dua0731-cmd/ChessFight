@@ -443,7 +443,7 @@
 
 ## 11. 탈주 벌칙 (R533, 2026-11-10)
 
-사용자 매칭 규칙 3번: "탈주를 한 플레이어는 2번 까지 기회가 있으며 3번 부터 매칭 10분 정지 4번 30분 정지 5번 1시간 정지이며 24시간이 지나면 초기화 된다(빌드용, 에디터는 미적용)". 규칙은 `Core/LeavePenalty.cs`(순수 C#), 세고 막는 것은 `SteamSession`, 저장과 켜기는 `NetworkRuntime`. 무엇을 탈주로 볼지의 결정과 이유는 [DECISIONS P45](../Project/DECISIONS.md).
+사용자 매칭 규칙 3번: "탈주를 한 플레이어는 2번 까지 기회가 있으며 3번 부터 매칭 10분 정지 4번 30분 정지 5번 1시간 정지이며 24시간이 지나면 초기화 된다(빌드용, 에디터는 미적용)". 규칙은 `Core/LeavePenalty.cs`(순수 C#), 세고 막는 것은 `SteamSession`, 저장과 켜기는 `NetworkRuntime`. 무엇을 탈주로 볼지의 결정과 이유는 [DECISIONS P45](../Project/DECISIONS.md). **R1224(12-28): 팀 빌드에서는 꺼져 있고, `TestSwitch.InEveryBuild`를 false로 한 빌드에서만 세고 막는다.**
 
 | | |
 |---|---|

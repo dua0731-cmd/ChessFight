@@ -112,7 +112,7 @@ SkillNet 편집기, `SwordFight_ArenaSkillTest` Play(오프라인), 시험 `Swor
 - **크기**(`UpdateSwordModel`): 킹 1 · 비숍 1.2 · 룩 0.8 · 퀸 0.9 · 나이트 · 폰 1. 룩은 손잡이 끝이 12 cm 탑 받침이라 손 자리 `knob` 0.14(다른 기물 0.095).
 - **팀 색**: Blender에서 칠해 구운 그림(색 + 금속·매끈함) → `Resources/SwordFightSwords/Team/<기물>_White|Black.mat`(URP Lit). 백 = 은색 칼날 · 샴페인 금 장식(오목한 곳 상아) · 크림 손잡이. 흑 = 검은 칼날에 금 무늬 · 짙은 놋쇠 장식(오목한 곳 흑단) · 짙은 호두 손잡이. 칼날 날 끝은 밝게 간 자국.
 - **코드**: `UpdateSwordModel`이 `Team/<기물>_<White|Black>`이 있으면 그 재질, 없으면 예전 회색. 팀이 바뀌면 다시 만들고, `modelBuild`로 비숍 두 번째 칼 같은 복사본도 다시 만든다(`SwordFightPawn.OffHand.cs`). 맞음 · 스킬 색은 그 색 위에 그대로 섞인다.
-- **시험 키 B**(`SwordFightGame.Update`, 오프라인 · 시험 씬만): 내 칼만 흑팀 색 ↔ 원래 팀 색(`SwordFightPawn.BlackSwordTest`).
+- ~~시험 키 B(내 칼만 흑팀 색으로)~~는 R1224(12-28)에 지웠다.
 - **폰은 아직 안 넣음**: 칠한 것은 작업 폴더에만 있고, 게임의 `Pawn.fbx`는 예전 회색 그대로.
 
 ### R226 AI 확인 (10-29)
