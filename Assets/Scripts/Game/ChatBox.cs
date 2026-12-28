@@ -22,7 +22,7 @@ namespace ChessFight.Game
     // Closed: the key that opens it, and new lines floating for a few seconds.
     // Enter opens it on the input line; Tab moves 파티 → 팀 → 전체; Enter
     // sends and closes it; Esc or the close button closes it too, so the
-    // character moves again at once. (Tab held open the 기보지 sheet, VoiceHud.)
+    // character moves again at once. (Tab held open the match's player list, VoiceHud.)
     //
     // While it is open it holds the keyboard (KeysHeld): the scene's own keys
     // (Enter to start, Esc to leave or for a menu) and the character wait.
