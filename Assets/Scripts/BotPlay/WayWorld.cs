@@ -48,11 +48,20 @@ namespace ChessFight.BotPlay
         // The section's map for a team (one for both when their routes are the same); null: it could not be made.
         public WayMap MapOf(int section, int team) => MapOf(section, team, false);
 
+        // The furthest section a team has come to: what the maps ahead are made again and warmed by.
+        void Reach(int section, int team)
+        {
+            if (prebuilding || team < 0 || team > 1 || section <= reached[team]) return;
+            int was = reached[team];
+            reached[team] = section;
+            RebuildNext(was, section, team);   // (WayWorld.Rebuild.cs)
+        }
+
         WayMap MapOf(int section, int team, bool later)
         {
             if (section < 0 || section >= round.Sections.Count || (Only >= 0 && section != Only)) return null;
             int key = section * 2 + team;
-            if (!prebuilding && team >= 0 && team < 2 && section > reached[team]) { int was = reached[team]; reached[team] = section; RebuildNext(was, section, team); }   // (WayWorld.Rebuild.cs)
+            Reach(section, team);
             if (RoutesOf(section) != null && !helped.Contains(section)) return null;   // (prepared ways: no map - WayWorld.Routes.cs)
             if (maps.TryGetValue(key, out var map))
             {
@@ -390,6 +399,15 @@ namespace ChessFight.BotPlay
             int key = section * 2 + team;
             if (!backs.TryGetValue(key, out var back))
             {
+                // (R1216: a team's game room is always walked by the route's rules and has no way back map - MakeBack gives none. But
+                // NoWay was asked first, and made the room's whole way map at once to answer: 115 - 160 ms in one frame when a
+                // team's first bot fell there, bench 12-28, then ticked for 5 s, and nobody ever read it)
+                if (round.Sections[section] == null || round.Sections[section].GetComponent<MiniGameSection>() != null)
+                {
+                    Reach(section, team);
+                    backs[key] = null;
+                    return null;
+                }
                 if (maps.TryGetValue(key, out var made) && made != null && made.Building) return null;   // (not yet known: Unready)
                 back = MakeBack(section, team, NoWay(section, team), true);
             }

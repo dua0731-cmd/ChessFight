@@ -27,9 +27,13 @@ namespace ChessFight.PawnRush
             if (!walls) foreach (float side in new[] { -1f, 1f }) CorridorWall(art, side, from, to, height, early, late);
             if (!early && !ceiling) CorridorCeiling(art, length, from, to, height, late);
             if (portalStart && !(kit != null && kit.Has("Portal"))) CorridorPortal(art, 0f, 1f, height, early, late);
-            if (portalEnd && !(kit != null && kit.Has("Portal"))) CorridorPortal(art, length, -1f, height, early, late);
+            if (portalEnd && !(kit != null && kit.Has("Portal"))) CorridorPortal(art, early ? length - OpenGateBack : length, -1f, height, early, late);
             if (endHalf > 0f && !(kit != null && kit.Has("EndWall"))) CorridorEndWall(art, length, endHalf, height, early);
         }
+
+        // R1217: over an open corridor's gate the sky hides the section behind it (CourseVeil), so the gate stands before the
+        // fronts of the sections, which come up to 1 m into the corridor.
+        const float OpenGateBack = .75f;
 
         // Three bays a wall between four piers (a lamp, a banner, a lamp); the ceiling's cross beams rest on the piers.
         const int CorridorBays = 3;

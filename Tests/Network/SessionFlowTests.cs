@@ -1802,7 +1802,7 @@ public static partial class SessionFlowTests
                 Room(new[]{300,500,400});var maker=clients[0];var host=clients[1];var c=clients[2];
                 Check(clients.All(x=>x.Host==host.Self&&x.Manager==maker.Self&&x.RoomRules==0),"setup: the best PC hosts, the maker manages, no rules yet");
                 Check(maker.CanSetRules&&!host.CanSetRules&&!c.CanSetRules,"who may set the rules");
-                int rules=new PawnRushRules{Relief=PawnRushRules.ReliefBoth,After=PawnRushRules.AfterDelay}.Encode();
+                int rules=new PawnRushRules{Relief=PawnRushRules.ReliefBoth,After=PawnRushRules.AfterDelay,Finish=PawnRushRules.FinishPeople}.Encode();
                 As(c,()=>c.SetRules(rules));Step(20);Check(clients.All(x=>x.RoomRules==0),"a player who does not manage set the rules");
                 As(maker,()=>maker.SetRules(rules));Step(20);
                 Check(clients.All(x=>x.RoomRules==rules&&x.Error==""),"the manager's rules did not reach the room: "+maker.RoomRules);
@@ -1812,6 +1812,31 @@ public static partial class SessionFlowTests
                 PublicRoom(new[]{500,400});var first=clients[0];
                 Check(!first.CanSetRules,"a public room's manager may set rules");
                 As(first,()=>first.SetRules(rules));Step(20);Check(clients.All(x=>x.RoomRules==0),"a public room took rules");});
+            // R1214 (dy 2026-12-27 and 12-28): the mode and the size of a room that is there.
+            Test("R1214: the manager changes the mode and the size of a room from another PC; nobody else does; everyone stays; it starts as changed",()=>{
+                Room(new[]{300,500,400});var maker=clients[0];var host=clients[1];var c=clients[2];ulong room=maker.Match;
+                Check(clients.All(x=>x.Host==host.Self&&x.Manager==maker.Self&&x.RoomSize==6&&x.MatchMode==GameModes.KingRush),"setup: the best PC hosts, the maker manages");
+                Check(maker.CanSetRoomMode&&!host.CanSetRoomMode&&!c.CanSetRoomMode&&maker.CanSetRoomSize(4)&&!maker.CanSetRoomSize(6)&&!maker.CanSetRoomSize(2)&&!maker.CanSetRoomSize(7)&&!host.CanSetRoomSize(4),"who may change what");
+                As(c,()=>{c.SetRoomMode(GameModes.SwordFight.Key);c.SetRoomSize(4);});Step(20);
+                Check(clients.All(x=>x.RoomSize==6&&x.MatchMode==GameModes.KingRush),"a player who does not manage changed the room");
+                As(maker,()=>{maker.SetBotPick(3,false,2);maker.SetBotPick(3,true,1);maker.FillRoomWithBots();});Step(20);Check(maker.Roster.Count==12,"setup: full of bots");
+                As(maker,()=>{maker.SetRoomMode(GameModes.SwordFight.Key);maker.SetRoomSize(4);Check(!maker.CanStartGame,"a start may overtake the change");});Step(20);
+                Check(clients.All(x=>x.Match==room&&x.Error==""&&x.RoomSize==4&&x.MatchMode==GameModes.SwordFight&&x.Roster.Count==8&&x.TeamCount(0)==4&&x.TeamCount(1)==4&&x.SeatOf(maker.Self)>=0&&x.SeatOf(host.Self)>=0&&x.SeatOf(c.Self)>=0),"the change did not reach the room: "+maker.RoomSize+" "+maker.Roster.Count+" "+maker.Error);
+                Check(BotSeatPicks.Type(maker.RoomBotPicks,3)==0&&BotSeatPicks.Level(maker.RoomBotPicks,3)==1&&clients.All(x=>x.NoteShowing),"a bot's type of the other game, or nobody was told");
+                As(maker,()=>{maker.SetRoomSize(5);maker.SetRoomMode(GameModes.KingRush.Key);});Step(20);
+                Check(clients.All(x=>x.RoomSize==5&&x.MatchMode==GameModes.KingRush&&x.Roster.Count==8)&&maker.CanStartGame,"not changed back, or no start");
+                As(maker,maker.StartGame);Step(40);
+                Check(clients.All(x=>x.Started&&x.RoomSize==5&&x.MatchMode==GameModes.KingRush&&!x.CanSetRoomMode),"the room did not start as changed: "+maker.Error);
+                PublicRoom(new[]{500,400});var first=clients[0];Check(!first.CanSetRoomMode&&!first.CanSetRoomSize(3),"a public room may be changed");});
+            Test("R1214: a smaller size moves people over, then to the spectators' seats, and nobody leaves; a new host keeps it",()=>{
+                Room(new[]{500,450,400,350,300,250,200});var maker=clients[0];ulong room=maker.Match;
+                foreach(var x in clients)if(x.SeatOf(x.Self)==1)As(x,()=>x.TakeSeat(0));Step(20);
+                Check(maker.TeamCount(0)==6&&maker.TeamCount(1)==1,"setup: six against one: "+maker.TeamCount(0));
+                As(maker,()=>maker.SetRoomSize(3));Step(20);
+                Check(clients.All(x=>x.Match==room&&x.Error==""&&x.RoomSize==3&&x.TeamCount(0)==3&&x.TeamCount(1)==3&&x.Spectators.Count==1&&x.SeatOf(maker.Self)==0),"the seats: "+maker.TeamCount(0)+" "+maker.TeamCount(1)+" "+maker.Spectators.Count);
+                As(maker,maker.CancelMatching);Step(60);
+                var left=clients.Where(x=>x!=maker).ToList();
+                Check(left.All(x=>x.Match==room&&x.RoomSize==3&&x.Roster.Count+x.Spectators.Count==6),"the next host lost the size or a player: "+left[0].Roster.Count+" "+left[0].Error);});
             // R1117 (the user 2026-12-18: "방생성에서 현재 있는 모든 코스 맵이랑 미니게임을 선택 할 수 있게 해줘서 그게 실제로 나오게 해").
             Test("R1117: the manager of a room a player made picks the course's sections, from another PC too; nobody else does, and not in a public room",()=>{
                 Room(new[]{300,500,400});var maker=clients[0];var host=clients[1];var c=clients[2];

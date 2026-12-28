@@ -85,7 +85,7 @@ namespace ChessFight.Game
             if (onLeft) { row.Add(name); places.style.marginLeft = 15; row.Add(places); }
             else { places.style.marginRight = 15; row.Add(places); row.Add(name); }
 
-            var there = order.Where(o => o.Player.Team == team).Take(need).ToList();
+            var there = order.Where(o => o.Player.Team == team && o.Player.Counted).Take(need).ToList();   // (R1214)
             // (Sword Fight's places also hold the side's players who caused no fall, after the ones who did)
             if (sword)
                 foreach (var p in result.NotFinished(team))

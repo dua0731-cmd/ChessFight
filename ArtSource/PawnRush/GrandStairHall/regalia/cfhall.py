@@ -42,7 +42,8 @@ def read(path):
 
 
 def write(path, chunks):
-    """chunks: name, materials (names), material (per triangle), index (n, 3), P, N, piece (0..1), open, worn, light (n, 4)."""
+    """chunks: name, materials (names), material (per triangle), index (n, 3), P, N, piece (0..1), open, worn, light (n, 4), and for corners that have
+    their light in the picture: pictured (1), place (n, 2) on it."""
     blocks, at = [], 0
 
     def put(a):
@@ -81,8 +82,8 @@ def write(path, chunks):
             min=[float(x) for x in P.min(0)], max=[float(x) for x in P.max(0)],
             pos=put(np.round((P - low) / step).astype('<i4')),
             nor=put(np.concatenate([short(N), short(c['piece'][used] * 2 - 1)[:, None]], 1)),
-            col=put(np.stack([byte(c['open'][used]), byte(c['worn'][used]), np.zeros(n, 'u1'), np.zeros(n, 'u1')], 1)),
-            uv=put(np.zeros((n, 2), '<f2')), luv=put(np.zeros((n, 2), '<u2')),
+            col=put(np.stack([byte(c['open'][used]), byte(c['worn'][used]), np.zeros(n, 'u1'), byte(c['pictured'][used])], 1)),
+            uv=put(np.zeros((n, 2), '<f2')), luv=put(np.round(np.clip(c['place'][used], 0, 1) * 65535).astype('<u2')),
             light=put(c['light'][used].astype('<f2')), index=put(np.diff(index, prepend=0).astype('<i4'))))
     head = json.dumps(dict(version=1, chunks=cells)).encode()
     with open(path, 'wb') as f:

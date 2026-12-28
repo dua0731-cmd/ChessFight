@@ -83,6 +83,10 @@ namespace ChessFight.Game
         public string BotPicks = "";
         public bool SwordRoom;
         public readonly List<int> BotSeats = new List<int>();
+        // R1214: the room's mode, and what the manager may change it to: any mode, and which sizes a side.
+        public string ModeKey = "";
+        public bool CanSetMode;
+        public readonly bool[] CanSetSize = new bool[MatchFormat.Largest + 1];
         public string RoomCode = "", RoomNote = "";
         public readonly bool[] CanSit = new bool[3], CanAddTeamBot = new bool[2], CanRemoveTeamBot = new bool[2];
         public readonly List<bool> CanMove = new List<bool>();
@@ -292,6 +296,19 @@ namespace ChessFight.Game
             var tipRow = root.Q<VisualElement>("load-tip");
             if (tipRow != null) tipRow.style.display = tips.Length == 0 ? DisplayStyle.None : DisplayStyle.Flex;
         }
+
+        // R1214: this screen takes the place of a room's screen built for another mode, on the same settings page. The old one
+        // stays in front for the moment this one needs to be laid out, or the lobby would show through for a frame.
+        public void TakeOver(LoadingScreenView old)
+        {
+            if (old == null) return;
+            settingsAt = old.settingsAt;
+            copiedAt = old.copiedAt;
+            if (old.ownedPanel != null) old.ownedPanel.sortingOrder = SortingOrder + 1f;
+            if (old.roomLayer != null) old.roomLayer.SetEnabled(false);
+            Destroy(old.gameObject, TakeOverSeconds);
+        }
+        const float TakeOverSeconds = .12f;
 
         // Starts the fade; the object removes itself when it is done. Clicks go
         // through to the game from the first faded frame.

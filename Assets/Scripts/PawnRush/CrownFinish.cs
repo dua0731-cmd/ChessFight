@@ -38,7 +38,7 @@ namespace ChessFight.PawnRush
             public int Team;
             public string Name = "";
             public byte Seat = SkillWireNone;   // the roster place (SkillWire.Ref), online
-            public bool Counts = true;          // a player (a bot does not count toward the majority)
+            public bool Counts = true;          // a person; a bot counts toward the majority only by the room's rule (Judged)
             public bool Self, Host;
             public float FirstOn = -1f;         // the race clock when it first stood on the platform
             public bool On;
@@ -250,7 +250,7 @@ namespace ChessFight.PawnRush
                 if (r.Self) HearSelfOn(r.On);   // R1020: this PC's pawn up on the platform (CrownFinish.Sound.cs)
                 if (!Authority) continue;
                 if (r.On && r.FirstOn < 0f && Winner == PawnRushFinish.None) r.FirstOn = Clock;
-                if (!r.Counts) continue;
+                if (!Judged(r)) continue;
                 if (r.Team == Teams.White) { whitePlayers++; if (r.On) whiteOn++; }
                 else if (r.Team == Teams.Black) { blackPlayers++; if (r.On) blackOn++; }
             }
@@ -296,18 +296,23 @@ namespace ChessFight.PawnRush
             if (Winner == PawnRushFinish.None && (winner == 0 || winner == 1)) Decide(winner, clock);
         }
 
+        // R1214: whom the majority is taken from - the people, and the bots too unless the room waits for the people. The
+        // rule is the room's, so every PC shows the numbers its host judges by. (Counts itself stays "a person": the
+        // gold pad and the play log read it.)
+        static bool Judged(Runner r) => PawnRushRules.Current.CountsToFinish(r.Counts);
+
         // Counts for the HUD and the course state.
         public int OnPlatform(int team)
         {
             int n = 0;
-            foreach (var r in runners) if (r.Counts && r.Team == team && r.On) n++;
+            foreach (var r in runners) if (Judged(r) && r.Team == team && r.On) n++;
             return n;
         }
 
         public int Players(int team)
         {
             int n = 0;
-            foreach (var r in runners) if (r.Counts && r.Team == team) n++;
+            foreach (var r in runners) if (Judged(r) && r.Team == team) n++;
             return n;
         }
 
@@ -354,7 +359,7 @@ namespace ChessFight.PawnRush
             {
                 var player = new ResultPlayer
                 {
-                    Name = r.Name, Team = r.Team == Teams.Black ? 1 : 0, Self = r.Self, Host = r.Host,
+                    Name = r.Name, Team = r.Team == Teams.Black ? 1 : 0, Self = r.Self, Host = r.Host, Counted = Judged(r),
                     Piece = r.Driver is IPromotable p ? p.Piece : PieceKind.Pawn,
                     FinishSeconds = r.FirstOn >= 0f ? r.FirstOn : -1,
                 };

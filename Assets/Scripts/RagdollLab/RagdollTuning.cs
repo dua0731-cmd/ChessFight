@@ -135,6 +135,10 @@ namespace ChessFight.RagdollLab
         [Tunable(GroupAssist, "붙잡힌 쪽이 반대로 걸으면 더 드는 스테미나 (/초, 달리면 그만큼 더)")] [Range(0f, 4f)] public float holdDrainPull = 0.5f;
         [Tunable(GroupAssist, "붙잡힌 쪽이 뛰어오를 때마다 더 드는 스테미나 (초)")] [Range(0f, 2f)] public float holdDrainLeap = 0.3f;
         [Tunable(GroupAssist, "붙잡힌 쪽이 버둥대는 반발력에 더 드는 스테미나 (초, 1000 N·s마다)")] [Range(0f, 8f)] public float holdDrainThrow = 1.7f;
+        // dy, 12-28 14:05, after playing it: "상대방이 저항할 때 붙잡은 쪽이 스태미너 소모되는 게 너무 심해. 너무 빠르고". So only this much of the three
+        // above counts: 1 is as it was that morning, 0 and holding out costs the captor no more than doing nothing. A full bar against one that runs
+        // and leaps the other way: about 3 s before, about 4.5 s now. The one place to make it dearer or cheaper.
+        [Tunable(GroupAssist, "붙잡힌 쪽이 저항할 때 더 드는 스테미나의 세기 (위 셋에 곱함, 1=12-28 아침, 0=가만히 있을 때와 같음)")] [Range(0f, 2f)] public float holdDrainResist = 0.4f;
         [Tunable(GroupAssist, "잡은 팔 강성 배율")] [Range(1f, 20f)] public float grabArmMultiplier = 6f;
         [Tunable(GroupAssist, "뻗는 팔 강성 배율")] [Range(1f, 20f)] public float reachArmMultiplier = 3f;
         [Tunable(GroupAssist, "밀치기 팔 배율")] [Range(1f, 20f)] public float shoveArmMultiplier = 5f;

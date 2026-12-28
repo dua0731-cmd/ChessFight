@@ -258,7 +258,13 @@ namespace ChessFight.BotPlay
             if (clip != null || stood != null) { if (home != null) HomeOver(T); nowaySince = -1; }
             if (beyond >= 0f && (clip != null || !Homing && (hips - brinkAt).sqrMagnitude > BrinkOff * BrinkOff)) beyond = -1f;
             if (Swept(ref input, pawn, T, ref dived, ref jumped)) return input;
-            if (gate == null && !Engaged) { Think(T); Mark(T); }
+            if (gate == null && !Engaged)
+            {
+                long t0 = HostBotCost.Now;
+                Think(T);
+                HostBotCost.Inside("route_think", t0);
+                Mark(T);
+            }
             if (Door(ref input, pawn, T)) return input;
             if (Abacus(ref input, T, ref jumped) || Flaps(ref input, pawn, T, ref jumped) || Ladders(ref input, pawn, T, ref jumped) || Carriers(ref input, pawn, T, ref jumped) || Cabins(ref input, T)
                 || Mounts(ref input, pawn, T, ref jumped) || Ridge(ref input, pawn, T) || Straps(ref input, pawn, T) || Arches(ref input, T) || Towers(ref input, pawn, T) || Stalls(ref input, pawn, T, ref jumped) || Robes(ref input, pawn, T)
@@ -278,7 +284,9 @@ namespace ChessFight.BotPlay
             if (owning && OwnGo(ref input, T, ref dived, ref jumped)) return input;
             if (clip == null)
             {
+                long t0 = HostBotCost.Now;
                 Stand(ref input, T, dt, ref dived, ref jumped);
+                HostBotCost.Inside("route_stand", t0);
                 return input;
             }
             idleSince = -1;

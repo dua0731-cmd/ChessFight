@@ -212,8 +212,10 @@
     --wn-face: rgb(42, 24, 14); --wn-frame: rgba(255, 217, 138, 0.55); --wn-frame-wide: 1; }
 .rm-sign { flex-direction: row; align-items: center; height: 46px; margin-top: 4px; padding: 0 12px 0 22px;
     --wn-face: rgb(52, 31, 18); --wn-low: rgb(32, 18, 10); --wn-side: rgb(16, 8, 4); --wn-frame: rgb(245, 220, 174); --wn-frame-wide: 1.4; --wn-shade: 0.34; }
-.rm-code-label { font-size: 13px; color: rgb(226, 203, 164); }
-.rm-code { margin-left: 12px; font-size: 21px; letter-spacing: 0; color: rgb(255, 224, 150); }
+/* (R1214, dy: "방 번호도 더 잘 보이게": in the middle of the top, and larger) */
+.rm-code-middle { top: 15px; height: 54px; }
+.rm-code-label { font-size: 14px; color: rgb(226, 203, 164); }
+.rm-code { margin-left: 12px; font-size: 26px; letter-spacing: 0; color: rgb(255, 224, 150); }
 .rm-copy { min-width: 62px; height: 30px; margin-left: 16px; padding: 0 14px 4px 14px; font-size: 13px;
     --wn-face: rgb(255, 243, 214); --wn-low: rgb(236, 208, 154); --wn-side: rgb(141, 106, 60); --wn-light: rgba(255, 255, 255, 0.9); --wn-depth: 4; color: rgb(43, 24, 10); }
 .rm-copy:hover:enabled { --wn-face: rgb(255, 252, 240); --wn-low: rgb(250, 226, 176); color: rgb(43, 24, 10); }

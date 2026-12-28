@@ -15,13 +15,14 @@ namespace ChessFight.Network
     // order runs on round it - arches let into the wall, its courses and its belt at the same heights, an attic over them - and
     // the curving stair's cornice begins at the landing's far corner.
     //
-    // Let into the wall or at most 18 cm before it, and all of it under the floors' edges: nothing for a pawn to notice.
+    // Let into the wall or at most 18 cm before it (27 at the corner's pier), and all of it under the floors' edges: nothing for a
+    // pawn to notice.
     public static partial class StairHallRegalia
     {
         // GrandStairHallBuilder.CentralLanding's north side and SpiralFootNorth (keep in step); the foot's own face runs on under
         // the stair, where its cornice and its arches have ended.
         public const double LandingWest = -14, LandingNorth = 66, FootWest = 4, FootNorth = 68.39, FootEast = 15.5;
-        const double Corner = -14.29, CornerIn = -13.45, FootIn = 4.8, StairFrom = 11.815, TerraceLow = -2.78, Proud = .06;
+        const double Corner = -14.29, CornerIn = -13.45, CornerSouth = 65.6, FootIn = 4.8, StairFrom = 11.815, TerraceLow = -2.78, Proud = .045, Break = .09;
         const double UnderBelt = BeltLow + .045, AtticLow = BeltY + .165, AtticHigh = 6.775;      // up to the belt, and from its top to the cornice's foot: a hair inside them
 
         public static List<Part> Terrace()
@@ -40,17 +41,19 @@ namespace ChessFight.Network
             foreach (var (from, to) in new[] { (TerraceLow, LowSill + CourseFoot), (LowSill + SillTop, LowHead + CourseFoot), (LowHead + HeadTop, UnderBelt), (AtticLow, 7.985) })
                 Face(stone, under, -half, half, from, to);
             // the two corners: where JY's brick side ends, and the one the stair's foot turns
-            Angle(stone, gold, Corner, CornerIn, 65.6, LandingNorth + Proud);
+            Angle(stone, gold, Corner, CornerIn, CornerSouth, LandingNorth + Break + Proud);
             Angle(stone, gold, FootWest - Proud, FootIn, FootNorth - (FootIn - FootWest), FootNorth + Proud);
-            HallMason.Block(stone, new V3((Corner + CornerIn) * .5, 7.335, 65.775), HallMason.X * ((CornerIn - Corner) * .5), Up * .545, HallMason.Z * .175);
             // what runs along all of it: a plinth, the drum's courses, its belt not as deep
             Moulding(stone, gold, -4, new[] { .1, 0, .1, .42, .06, .5, .06, .92, .1, .98, .1, 1.06, .05, 1.14, .02, 1.22, -.03, 1.25 }, .06, .96, .02);
             Moulding(stone, gold, LowSill, SillCourse, .1, .125, .028);
             Moulding(stone, gold, LowHead, HeadCourse, .1, .2, .028);
             Moulding(stone, gold, BeltLow, new[] { -.03, 0, .06, .1, .06, .2, .13, .3, .13, .52, .18, .56, .18, .66, .1, .74, -.03, .78 }, .055, .15, .035);
             // the stair's cornice, from the far corner to where the stair has its own: JY's stair begins a hand further in than the
-            // walked one and runs into it within three degrees
-            var way = new List<Frame> { new Frame(new V3(Corner, 8, LandingNorth), north, Up) };
+            // walked one and runs into it within three degrees. Beside JY's brick it stands as little proud of the pier as JY's own
+            // mouldings do, and a capstone closes the pier over it
+            var way = new List<Frame>();
+            RoundPier(way, 8, .35);
+            HallMason.Plate(stone, new Frame(new V3(-14.11, 7.85, 65.905), HallMason.X, HallMason.Z), Up, new[] { -.13, -.255, .13, -.255, .13, .255, -.13, .255 }, .055, .012);
             HallMason.Corner(way, new V3(FootWest, 8, LandingNorth), north, west);
             HallMason.Corner(way, new V3(FootWest, 8, FootNorth), west, north);
             HallMason.Corner(way, new V3(StairFrom, 8, FootNorth), north, Out(Curving.A) * -1);
@@ -58,7 +61,6 @@ namespace ChessFight.Network
                 way.Add(new Frame(Polar(at.Phi, at.R, Curving.Top(at.Phi)), Out(at.Phi) * -1, Up));
             HallMason.Sweep(stone, way, Deep, false, 38, true);
             HallMason.Sweep(gold, way, CorniceBead, false, 70);
-            HallMason.Block(stone, new V3(-14.133, 7.65, 66.065), HallMason.X * .163, Up * .235, HallMason.Z * .115);   // over the end of JY's band
             // the floor's own edge over it
             Lip(stone, new V3(LandingWest - LipOut, 0, LandingNorth), new V3(FootWest, 0, LandingNorth), north);
             Lip(stone, new V3(FootWest, 0, LandingNorth), new V3(FootWest, 0, FootNorth + LipOut), west);
@@ -138,13 +140,25 @@ namespace ChessFight.Network
         static void Moulding(Part stone, Part gold, double y, double[] line, double d, double v, double bead)
         {
             V3 north = HallMason.Z, west = HallMason.X * -1;
-            var way = new List<Frame> { new Frame(new V3(Corner, y, 65.6), west, Up) };
-            HallMason.Corner(way, new V3(Corner, y, LandingNorth), west, north);
+            var way = new List<Frame>();
+            RoundPier(way, y, 1);
             HallMason.Corner(way, new V3(FootWest, y, LandingNorth), north, west);
             HallMason.Corner(way, new V3(FootWest, y, FootNorth), west, north);
             way.Add(new Frame(new V3(FootEast, y, FootNorth), north, Up));
             HallMason.Sweep(stone, way, line, false, 38, true);
             HallMason.Sweep(gold, way, HallMason.Arc(d, v, bead, bead, -180, 180, 5), false, 80);
+        }
+
+        // A moulding's way round the far corner's pier, out of JY's brick side: `little` of it stands out on the south and the west.
+        // On the north it breaks forward with the pier, and JY's gilt moulding, which runs 14 cm past the corner, ends inside it.
+        static void RoundPier(List<Frame> way, double y, double little)
+        {
+            V3 north = HallMason.Z, west = HallMason.X * -1;
+            way.Add(new Frame(new V3(LandingWest, y, CornerSouth), north * -little, Up, north * (-1 / little)));
+            HallMason.Corner(way, new V3(Corner, y, CornerSouth), north * -1, west, little, little);
+            HallMason.Corner(way, new V3(Corner, y, LandingNorth + Break), west, north, little, 1);
+            HallMason.Corner(way, new V3(CornerIn, y, LandingNorth + Break), north, west * -1);
+            HallMason.Corner(way, new V3(CornerIn, y, LandingNorth), west * -1, north);
         }
     }
 }

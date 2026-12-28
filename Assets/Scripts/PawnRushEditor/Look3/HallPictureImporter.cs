@@ -14,9 +14,12 @@ using UnityEngine.Rendering;
 
 namespace ChessFight.PawnRush.Editor
 {
-    [ScriptedImporter(6, "cfhall")]
+    [ScriptedImporter(7, "cfhall")]
     public sealed class HallPictureImporter : ScriptedImporter
     {
+        /// <summary>The reception's own materials are named so; what has none there wears the hall's.</summary>
+        public const string ReceptionOwn = "Hall3_Reception";
+
         [Serializable] class Part { public string mat; public int start, count; }
         [Serializable] class Cell { public string name; public int verts, tris; public Part[] subs; public float[] origin, min, max; public float step; public int[] pos, nor, col, uv, luv, light, index; public object Copy() => MemberwiseClone(); }
         [Serializable] class Head { public int version; public Cell[] chunks; }
@@ -78,7 +81,8 @@ namespace ChessFight.PawnRush.Editor
                 var set = new Material[names.Count];
                 for (int k = 0; k < set.Length; k++)
                 {
-                    string at = folder + "/" + names[k].Replace("M3_", "Hall3_") + ".mat";
+                    string at = folder + "/" + names[k].Replace("M3_", "Hall3_") + ".mat", own = folder + "/" + names[k].Replace("M3_", ReceptionOwn) + ".mat";
+                    if (root.name != GrandStairHallPicture.HallName && File.Exists(own)) at = own;      // the reception is made finer: its marble, its flowers
                     if (!materials.TryGetValue(at, out var m))
                     {
                         m = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>(at);

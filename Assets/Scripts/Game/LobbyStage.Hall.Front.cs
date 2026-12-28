@@ -235,7 +235,7 @@ namespace ChessFight.Game
         // How much of the lobby's finery this PC draws: 0 for 낮음, 1 for 중간, 2 for 높음 (사용자 지정: by its 세부 묘사).
         static int Finery
         {
-            get { int p = GameSettings.PresetShown; return p >= 0 && p < 3 ? p : Mathf.Clamp(GameSettings.DetailShown, 0, 2); }
+            get => Mathf.Min(GameSettings.ReflectionTier, 2);
         }
 
         void HallMirror(Transform board)
