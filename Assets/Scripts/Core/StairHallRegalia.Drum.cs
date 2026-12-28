@@ -209,8 +209,8 @@ namespace ChessFight.Network
 
         // ------------------------------------------------------------------ small faults of the hall's file
 
-        // Three of them showed in Unity (12-28). They are covered, each with the stuff that was meant to be there: the file is JY's, and 34 MB.
-        // Only the still picture has them.
+        // They showed in Unity (12-28), and looking straight down on all of the hall's floors found the rest. They are covered, each with the
+        // stuff that was meant to be there: the file is JY's, and 34 MB. Only the still picture has them.
         public static List<Part> Mends()
         {
             var s = new Set();
@@ -232,13 +232,47 @@ namespace ChessFight.Network
             var velvet = s.New("Mended velvet", Kind.Velvet);
             V3 o = HallMason.Z * -1;
             foreach (double x in new[] { -5.0, 0, 5 }) HallMason.Lathe(velvet, new V3(x, 11.72, 120.96), V3.Cross(o, Up), o, Up, new[] { .486, 0, .46, 0, .35, 0, .2, 0 }, 32);
-            // One slab of the landing, where the round way leaves it, came out in the plain stone that lies under the floors: marble over what
-            // the way leaves to be seen of it.
-            var floor = s.New("Mended slab", Kind.Floor);
-            const double y = StairHallVault.LandingFloor + .003;
-            V3 a = new V3(13.007, y, 66.007), b = new V3(13.314, y, 66.007), c = new V3(13.007, y, 66.596);
-            floor.Quad(a, b, c, a, Up);
+            // Here and there a slab is missing and the plain dark stone under the floors shows, for the most part where something stands or runs
+            // over the slab's other half: marble, thinner than a coin.
+            var floor = s.New("Mended slabs", Kind.Floor);
+            const double thin = .0025, landing = StairHallVault.LandingFloor + thin;
+            // where the round way leaves the landing, one there in the dark stone itself; two scraps along the way's edge
+            Marble(floor, landing, 12.993, 65.993, 13.321, 65.993, 12.993, 66.623);
+            Marble(floor, landing, 15.006, 64.998, 15.494, 64.998, 15.494, 65.45, 15.006, 65.45);
+            Marble(floor, landing, 12.04, 68.049, 12.268, 68.049, 12.211, 68.16, 12.135, 68.16);
+            // round the feet of the first stair's upper newels
+            foreach (int e in new[] { -1, 1 })
+            {
+                double far = e < 0 ? 8.07 : 7.985;
+                Marble(floor, landing, e * 7.795, 51.85, e * far, 51.85, e * far, 52.059, e * 7.795, 52.059);
+                Marble(floor, landing, e * 7.795, 51.17, e * 7.82, 51.17, e * 7.82, 51.85, e * 7.795, 51.85);
+                Marble(floor, landing, e * 7.795, 50.995, e * 7.945, 50.995, e * 7.945, 51.17, e * 7.795, 51.17);
+            }
+            // the threshold of the hall, and a wedge on the dais beside the doorstep
+            Marble(floor, thin, -6, -12.012, 6, -12.012, 6, -11.918, -6, -11.918);
+            Marble(floor, DaisTop + thin, 7.66, 93.35, 7.869, 93.35, 7.869, 93.394, 7.66, 93.357);
+            // On the doorstep slabs of the dais and of the stair lie in one face, some of them lit as if they were still covered: two whole
+            // slabs in its frame, their edges under the inlay.
+            const double under = .005;
+            foreach (var (south, north) in new[] { (StepSouth + StepInside, StepNose - StepHalf), (StepNose + StepHalf, StepNorth - StepInside) })
+            {
+                var slab = new V3[4, 7];
+                for (int i = 0; i < 4; i++)
+                {
+                    double z = south - under + (north - south + 2 * under) * i / 3;
+                    V3 west = OnRing(z, 7.14), east = new V3(StepEast - StepInside + under, DaisTop, z);
+                    for (int k = 0; k < 7; k++) slab[i, k] = west + (east - west) * (k / 6.0) + Up * thin;
+                }
+                floor.Sheet(slab, p => Up);
+            }
             return s.Parts;
+        }
+
+        // A flat piece at height y, its corners x, z in order round it.
+        static void Marble(Part p, double y, params double[] xz)
+        {
+            Func<int, V3> At = i => new V3(xz[i % xz.Length], y, xz[(i + 1) % xz.Length]);
+            p.Quad(At(0), At(2), At(4), At(6), Up);
         }
 
         // ------------------------------------------------------------------ the still picture

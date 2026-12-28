@@ -512,11 +512,16 @@ namespace ChessFight.Network
             // stair's gilt nose comes a centimetre up through the marble
             Around(gold, InlayEdge, .14);
             Around(black, .14, .36);
-            Around(gold, .36, .4);
-            const double nose = 91.48;
-            double x0 = OnRing(nose).X, x1 = StepEast - .4;
-            foreach (var (p, z0, z1) in new[] { (gold, -.21, -.17), (black, -.17, .17), (gold, .17, .21) })
-                HallMason.Block(p, new V3((x0 + x1) * .5, DaisTop + StepInlay - .01, nose + (z0 + z1) * .5), HallMason.X * ((x1 - x0) * .5), Up * .01, HallMason.Z * ((z1 - z0) * .5));
+            Around(gold, .36, StepInside, true);
+            foreach (var (p, z0, z1) in new[] { (gold, -StepHalf, -.17), (black, -.17, .17), (gold, .17, StepHalf) })
+            {
+                V3 lift = Up * StepInlay, sw = OnRing(StepNose + z0), nw = OnRing(StepNose + z1);
+                V3 se = new V3(StepEast - StepInside, DaisTop, sw.Z), ne = new V3(se.X, DaisTop, nw.Z);
+                p.Quad(sw + lift, se + lift, ne + lift, nw + lift, Up);
+                p.Quad(sw, nw, nw + lift, sw + lift, HallMason.X * -1);
+                if (z0 == -StepHalf) p.Quad(sw, se, se + lift, sw + lift, HallMason.Z * -1);
+                if (z1 == StepHalf) p.Quad(nw, ne, ne + lift, nw + lift, HallMason.Z);
+            }
             // the last stair's end comes 9 mm up through the doorstep's marble: more of the same marble over it
             var floor = s.New("Dais doorstep", Kind.Floor);
             {
@@ -559,11 +564,13 @@ namespace ChessFight.Network
 
         static V3 Round(V3 c, double r, double a) => c + new V3(r * Math.Cos(a), 0, r * Math.Sin(a));
 
-        // How far the doorstep's inlay lies over its marble, and in from its open sides.
-        const double StepInlay = .018, InlayEdge = .1;
+        // How far the doorstep's inlay lies over its marble, from where to where in from its open sides, and the middle and the half width of
+        // the band across it: over the last stair's nose.
+        const double StepInlay = .018, InlayEdge = .1, StepInside = .4, StepNose = 91.48, StepHalf = .21;
 
-        // A flat band `d0` to `d1` in from the doorstep's three open sides, its two ends on the dais's border.
-        static void Around(Part p, double d0, double d1)
+        // A flat band `d0` to `d1` in from the doorstep's three open sides, its two ends on the dais's border: they are closed, for that lies a
+        // centimetre lower, and so is the inner side of the innermost band.
+        static void Around(Part p, double d0, double d1, bool innermost = false)
         {
             Func<double, V3[]> Line = d => new[]
                 { OnRing(StepNorth - d), new V3(StepEast - d, DaisTop, StepNorth - d), new V3(StepEast - d, DaisTop, StepSouth + d), OnRing(StepSouth + d) };
@@ -574,11 +581,13 @@ namespace ChessFight.Network
                 {
                     V3 da = (a[i + 1] - a[i]) * (1.0 / 3), db = (b[i + 1] - b[i]) * (1.0 / 3);
                     p.Quad(a[i] + da * k + lift, a[i] + da * (k + 1) + lift, b[i] + db * (k + 1) + lift, b[i] + db * k + lift, Up);
+                    if (innermost) p.Quad(b[i] + db * k, b[i] + db * (k + 1), b[i] + db * (k + 1) + lift, b[i] + db * k + lift, b[i] - a[i] + (b[i + 1] - a[i + 1]));
                 }
+            foreach (int end in new[] { 0, 3 }) p.Quad(a[end], b[end], b[end] + lift, a[end] + lift, HallMason.X * -1);
         }
 
-        // Where a line of the doorstep's at z meets the outer edge of the dais's border.
-        static V3 OnRing(double z) => new V3(StairHallEasyRules.HubX + Math.Sqrt(7.16 * 7.16 - (z - StairHallEasyRules.HubZ) * (z - StairHallEasyRules.HubZ)), DaisTop, z);
+        // Where a line of the doorstep's at z meets the outer edge of the dais's border, or a circle within it.
+        static V3 OnRing(double z, double r = 7.16) => new V3(StairHallEasyRules.HubX + Math.Sqrt(r * r - (z - StairHallEasyRules.HubZ) * (z - StairHallEasyRules.HubZ)), DaisTop, z);
 
         // A flat strip along a way of points, its middle `off` to the left of the way, `half` either side, mitred.
         static void Strip(Part p, V3[] way, double off, double half)
