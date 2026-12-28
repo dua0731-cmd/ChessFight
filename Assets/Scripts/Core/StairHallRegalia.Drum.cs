@@ -236,10 +236,13 @@ namespace ChessFight.Network
             // over the slab's other half: marble, thinner than a coin.
             var floor = s.New("Mended slabs", Kind.Floor);
             const double thin = .0025, landing = StairHallVault.LandingFloor + thin;
-            // where the round way leaves the landing, one there in the dark stone itself; two scraps along the way's edge
-            Marble(floor, landing, 12.993, 65.993, 13.321, 65.993, 12.993, 66.623);
-            Marble(floor, landing, 15.006, 64.998, 15.494, 64.998, 15.494, 65.45, 15.006, 65.45);
-            Marble(floor, landing, 12.04, 68.049, 12.268, 68.049, 12.211, 68.16, 12.135, 68.16);
+            // Where the round way leaves the landing, one there in the dark stone itself; two scraps along the way's edge. Each keeps to the dark
+            // stone: the rims beside the joints are marble already, and the way, which rises only 5 cm in a metre, is soon over it. An outline
+            // that ran on under the way lay on the first hand's breadth of it (seen in Unity, 12-28). One walks up to these rims, so they lie lower.
+            const double low = StairHallVault.LandingFloor + .0005;
+            Marble(floor, low, 13.007, 66.007, 13.244, 66.007, 13.007, 66.47);
+            Marble(floor, low, 15.007, 65.007, 15.493, 65.007, 15.493, 65.45, 15.007, 65.45);
+            Marble(floor, low, 12.064, 68.064, 12.194, 68.064, 12.149, 68.149);
             // round the feet of the first stair's upper newels
             foreach (int e in new[] { -1, 1 })
             {
