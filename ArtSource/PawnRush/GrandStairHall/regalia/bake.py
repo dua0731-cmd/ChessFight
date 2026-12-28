@@ -52,6 +52,7 @@ PICTURED = ('M3_Stone', 'M3_Porphyry')
 PICTURE = (4096, 2048)                                  # its size
 ROUND_IT = [(down, across) for down in (-1, 0, 1) for across in (-1, 0, 1) if down or across]
 DOT, CLOSE_DOT = .04, .02                               # metres from dot to dot, and on the fine balustrade
+LENT = 'Mended corners'                                 # corners of the hall's own slabs, which borrow the light of the slab beside them (lent)
 t0 = time.time()
 
 
@@ -878,6 +879,34 @@ class Picture:
             say(name, round(os.path.getsize(path) / 1e6, 2), 'MB')
 
 
+def lent(part, hall, names):
+    """Corners of slabs that are missing from the landing (StairHallRegalia.Mends), as the hall's own slabs are, so that nobody can tell them
+    apart: their light is in the hall's picture, where the slab south of them has its own, mirrored in the joint between the two; and
+    they know how far it is to the joints on their west and south, which the game's shader draws (look3/fine.py). The landing's slabs are
+    a metre square and lie on whole metres. Put together like Picture.chunk()."""
+    P = part['P'][part['I']]
+    flat = P[:, :, [0, 2]]
+    middle = flat.mean(1, keepdims=True)
+    off = flat - np.floor(middle)
+    there = np.concatenate([flat - 2 * off * [0, 1], np.ones((len(P), 3, 1))], 2)
+    place = np.full((len(P), 3, 2), np.nan)
+    for c in hall:
+        if 'M3_Floor' not in c['materials']:
+            continue
+        I = c['index'][c['material'] == c['materials'].index('M3_Floor')]
+        T = c['P'][I]
+        q = (c['colour'][I, 3] > 127).all(1) & (np.abs(T[..., 1] - P[..., 1].mean()) < .002).all(1) & (face(T)[1] > 1e-4)
+        shares = np.linalg.inv(np.concatenate([T[q][:, :, [0, 2]], np.ones((q.sum(), 3, 1))], 2))
+        for k, t in enumerate(there):
+            under = np.nonzero((t.mean(0) @ shares > 0).all(1))[0]
+            if len(under):
+                place[k] = t @ shares[under[0]] @ c['place'][I[q][under[0]]]
+    assert not np.isnan(place).any(), part['name'] + ' has no slab south of it'
+    n = P.shape[0] * 3
+    return dict(material=np.full(len(P), names.index(part['material'])), index=np.arange(n).reshape(-1, 3), P=P.reshape(-1, 3), N=part['N'][part['I']].reshape(-1, 3), worn=np.zeros(n),
+                open=np.ones(n), light=np.concatenate([off, np.ones_like(off)], 2).reshape(-1, 4), place=place.reshape(-1, 2), pictured=np.ones(n))
+
+
 def by_sector(chunk, count=6):
     """What stands all round the hub, in as many pieces as sectors: the game leaves out those the camera does not see."""
     middle = chunk['P'][chunk['index']].mean(1)
@@ -887,6 +916,7 @@ def by_sector(chunk, count=6):
 
 
 def bake(look, hall, parts, out, samples, only):
+    borrowed, parts = [p for p in parts if p['name'] == LENT], [p for p in parts if p['name'] != LENT]
     scene, sun = fresh()
     things = lay_hall(hall, look, False)
     laid = [lay(p['name'], p['P'], p['N'], p['I'], [look.catching(p['material'])], np.zeros(len(p['I']), int))[0] for p in parts]
@@ -917,9 +947,8 @@ def bake(look, hall, parts, out, samples, only):
             v = corners // len(skin.names)
             chunk = dict(material=skin.material[q], index=index.reshape(-1, 3), P=skin.V[v, :3], N=N[v], worn=skin.V[v, 6], open=light[v, 4], light=light[v, :4],
                          place=np.zeros((len(v), 2)), pictured=np.zeros(len(v)))
-            if picture:
-                more = picture.chunk(name)
-                more['index'] = more['index'] + len(v)
+            for more in ([picture.chunk(name)] if picture else []) + [lent(p, hall, skin.names) for p in borrowed if p['group'] == name]:
+                more['index'] = more['index'] + len(chunk['P'])
                 chunk = {k: np.concatenate([chunk[k], more[k]]) for k in chunk}
             chunks.append(dict(chunk, name=name, materials=skin.names, piece=np.full(len(chunk['P']), .5)))
             say(name, len(chunk['index']), 'triangles', len(chunk['P']), 'corners')
