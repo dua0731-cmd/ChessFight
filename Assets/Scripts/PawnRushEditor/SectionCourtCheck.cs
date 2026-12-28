@@ -31,10 +31,11 @@ namespace ChessFight.PawnRush.Editor
     //   C8  the wall with the sky on it that hides the next section (SectionCourtSky): that it cannot be told from the sky
     //   C9  with -courtCamera, and nothing else then: the follow camera over the seams (SectionCourtCheck.Camera.cs)
     //   C10 with -courtFalls, and nothing else then: the follow camera while the pawn falls, in every section (SectionCourtCheck.Falls.cs)
+    //   C11 the name boards' posts stand on the floor, every pair; with -courtSigns nothing else: every court and every mini-game once
     // C1 and the first two pictures for every pair; the rest for each section's first mini-game. Nobody plays it: how it
     // looks and feels is for a person.
     //   Unity -batchmode -projectPath <copy> -executeMethod ChessFight.PawnRush.Editor.SectionCourtCheck.RunBatch -logFile <file>
-    //         [-courtSections 1-1,2-4] [-courtGames C,H] [-courtCost] [-courtCamera] [-courtFalls]
+    //         [-courtSections 1-1,2-4] [-courtGames C,H] [-courtCost] [-courtCamera] [-courtFalls] [-courtSigns]
     //   (Tools/Run-SectionCourts.ps1 does it on a copy of the project)
     // With -courtReveal nothing is checked: the mini-games' pictures for the course reveal are taken, in the courts, into
     // Logs/SectionCourts/reveal under the names Resources/Loading/CourseReveal has them by.
@@ -265,6 +266,11 @@ namespace ChessFight.PawnRush.Editor
                 if (Array.IndexOf(Environment.GetCommandLineArgs(), "-courtFilm") >= 0)
                 {
                     yield return Films(set, sections);
+                    yield break;
+                }
+                if (Array.IndexOf(Environment.GetCommandLineArgs(), "-courtSigns") >= 0)
+                {
+                    yield return Signs(set, sections, games);
                     yield break;
                 }
                 int pairs = 0;
@@ -534,9 +540,63 @@ namespace ChessFight.PawnRush.Editor
                 }
                 Check("C1 " + pair, stands && red.Count == 0, (stands ? "in " + dock.CourtId : "no court, or " + F(apart) + " m off the exit") +
                     (red.Count == 0 ? "" : "; " + red.Count + " errors: " + string.Join(" | ", red.Take(4))));
+                Feet(pair);
                 if (!all) yield break;
                 yield return Cost(pair, slot, section, game, next);
                 Together("views_" + Short(section), page, 4, PageWidth, PageHeight);
+            }
+
+            // Only the name boards, soon done: every court once and every mini-game once, not every pair (a post's length is
+            // the court's, a board's height the game's).
+            IEnumerator Signs(PawnRushSectionSet set, string[] sections, string[] games)
+            {
+                foreach (int slot in new[] { 0, 2 })
+                {
+                    var kinds = set[slot + 1].prefabs.Where(p => p != null && (games.Length == 0 || games.Contains(Short(p)))).ToArray();
+                    var courts = set[slot].prefabs.Concat(set[slot].drafts).Where(p => p != null && p.GetComponent<SectionCourt>() != null &&
+                                                                                      (sections.Length == 0 || sections.Contains(Short(p)))).ToArray();
+                    if (kinds.Length == 0 || courts.Length == 0) continue;
+                    for (int i = 0; i < Mathf.Max(kinds.Length, courts.Length); i++)
+                    {
+                        GameObject section = courts[i % courts.Length], game = kinds[i % kinds.Length];
+                        string pair = Short(section) + "_" + Short(game);
+                        yield return Build(slot, section, game);
+                        Feet(pair);
+                        Time.timeScale = 0f;
+                        yield return Shot(pair, "sign", W(-6.2f, 2.2f, .9f), W(-11.4f, 1.6f, 3.6f), 72f);
+                        yield return Clear();
+                    }
+                }
+            }
+
+            // The name boards' posts stand on the floor (the user, 12-27: they hung .4 m over it): the lowest point of each
+            // frame's model against the floor's body beside its two posts.
+            void Feet(string pair)
+            {
+                int frames = 0;
+                float worst = 0f;
+                foreach (var frame in Game.GetComponentsInChildren<Transform>(true).Where(t => t.name == SectionCourtDock.FrameName))
+                {
+                    var drawn = frame.GetComponentsInChildren<Renderer>(true);
+                    if (drawn.Length == 0) continue;
+                    frames++;
+                    float foot = drawn.Min(r => r.bounds.min.y);
+                    foreach (float side in new[] { -1f, 1f })
+                    {
+                        // (beside the post, not over it: its own body is there)
+                        var from = frame.TransformPoint(new Vector3(side * 3.5f, -2.5f, 0f));
+                        // the floor that is seen: C has a hidden slope over it, for the feet only (MiniGameModels.CurbRamps)
+                        float gap = 9f;
+                        foreach (var hit in Physics.RaycastAll(from, Vector3.down, 4f, ~0, QueryTriggerInteraction.Ignore).OrderBy(h => h.distance))
+                        {
+                            if (hit.collider.name == "Curb ramp") continue;
+                            gap = foot - hit.point.y;
+                            break;
+                        }
+                        if (Mathf.Abs(gap) > Mathf.Abs(worst)) worst = gap;
+                    }
+                }
+                Check("C11 " + pair + " sign posts on the floor", frames == 2 && Mathf.Abs(worst) < .03f, frames + " boards, their feet at most " + F(worst) + " m off the floor");
             }
 
             // ----------------------------------------------------------------------------------------------- C2, C3: the way

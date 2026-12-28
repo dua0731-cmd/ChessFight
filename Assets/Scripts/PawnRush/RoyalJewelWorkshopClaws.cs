@@ -18,7 +18,8 @@ namespace ChessFight.PawnRush
         // both ways: two runways hang under the gantries along the causeway (ClawRunX), a bridge a claw runs on them, its
         // trolley along the bridge (ClawBridgeY, ClawTrolleyY: their middles).
         public const float CauseX0 = (float)R.CauseX0, CauseX1 = (float)R.CauseX1, ClawX = (float)R.HomeX, ClawDropX = (float)R.DropX;
-        public const float ClawRailY = 8.5f, ClawRunTop = 8.52f, ClawRunH = .3f, ClawBridgeY = 8.08f, ClawBridgeH = .28f, ClawTrolleyY = 7.72f;
+        // 12-27: the whole crane 1 m lower, the hubs (JewelClawRules.HighY) 1.5 m on longer chains. ClawRailMade: where the models were made.
+        public const float ClawRailMade = 8.5f, ClawRailY = 7.5f, ClawRunTop = 7.52f, ClawRunH = .3f, ClawBridgeY = 7.08f, ClawBridgeH = .28f, ClawTrolleyY = 6.72f;
         public const float ClawHang = 1.15f, PawnHips = .25f, ClawGrabR = (float)R.GrabR, ClawJaw = 1.3f;
         public static readonly float[] ClawZ = { (float)R.HomeZ(0), (float)R.HomeZ(1), (float)R.HomeZ(2) };
         public static readonly float[] ClawRunX = { -30.9f, -23.75f };

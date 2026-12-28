@@ -1,4 +1,5 @@
 using System.Collections;
+using ChessFight.Network;
 using UnityEngine;
 
 namespace ChessFight.RagdollLab
@@ -93,6 +94,35 @@ namespace ChessFight.RagdollLab
                 $"카메라 50° 비스듬히 W 1.5초: {up:F2} m 오름, 옆으로 {sideways:F2} m (0.1 미만), 몸 방향 {yaw:F1}° 돌아감, "
                 + $"D 1초: 옆으로 {along:F2} m, 매달림 {pawn.Climbing}");
             yield return Clear();
+
+            // 4. Two go to the wall one behind the other. The first leans forward as it runs and is upright on the wall: its head goes back as the
+            // climb begins, and whoever is right behind stays on its feet (12-27; in one step it hit that one at 60 m/s, and both went down).
+            int stood = 0, climbed = 0;
+            string down = "";
+            for (int i = 0; i < ClimbQueue.Length; i++)
+            {
+                bool sprints = i % 2 == 0;
+                var first = SpawnRush(new Vector3(LabLayout.WallFrontX - 2.4f, 0f, LabLayout.WallZ[2]), Vector3.right, "climb-first");
+                var next = SpawnRush(new Vector3(LabLayout.WallFrontX - 3.2f, 0f, LabLayout.WallZ[2]), Vector3.right, "climb-next");
+                first.SetPiece(ClimbQueue[i]);
+                next.SetPiece(ClimbQueue[(i + 1) % ClimbQueue.Length]);
+                yield return Sim(0.8f);
+                int before1 = first.Knockdowns, before2 = next.Knockdowns;
+                yield return Sim(2f, () =>
+                {
+                    Drive(first, Vector3.right, grab: true, sprint: sprints);
+                    float gap = Flat(first.Hips.position - next.Hips.position).magnitude;
+                    Drive(next, gap > 0.75f ? Vector3.right : Vector3.zero, sprint: sprints && gap > 0.9f);
+                });
+                if (first.Climbing && first.Hips.position.y > first.standHeight + 0.3f) climbed++;
+                if (first.Knockdowns == before1 && next.Knockdowns == before2) stood++;
+                else down += $" {ChessPieces.Name(ClimbQueue[i])}(뒤에 {ChessPieces.Name(ClimbQueue[(i + 1) % ClimbQueue.Length])})";
+                yield return Clear();
+            }
+            Report("등반: 바로 뒤에 누가 서 있어도 벽을 타기 시작하면서 쓰러뜨리지 않음", stood == ClimbQueue.Length && climbed == ClimbQueue.Length,
+                $"안 쓰러짐 {stood}/{ClimbQueue.Length}{(down.Length > 0 ? ", 쓰러짐:" + down : "")}, 벽을 오름 {climbed}/{ClimbQueue.Length}");
         }
+
+        static readonly PieceKind[] ClimbQueue = { PieceKind.Pawn, PieceKind.Rook, PieceKind.Knight, PieceKind.Bishop, PieceKind.Queen, PieceKind.King };
     }
 }

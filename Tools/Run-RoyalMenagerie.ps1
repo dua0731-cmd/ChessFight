@@ -8,6 +8,7 @@
     [switch]$Outside,
     [switch]$Online,
     [string[]]$Leave = @(),
+    [string]$Over = '',
     [int]$WaitMinutes = 40,
     [string]$Out = ''
 )
@@ -62,6 +63,12 @@ if (!(Test-Path -LiteralPath (Join-Path $Copy 'Library'))) {
     robocopy $root $Copy /MIR /XD @($skipDirs + 'Library') /XF @skipFiles /R:1 /W:1 /MT:16 /NP /NFL /NDL | Out-Null
 }
 if ($LASTEXITCODE -ge 8) { throw "robocopy failed ($LASTEXITCODE)" }
+# -Over <folder>: files not in the project yet (its layout, Assets/...), laid over the copy only: to check a change while
+# somebody plays in the Editor, when no script may change in the project itself.
+if ($Over) {
+    robocopy $Over $Copy /E /IS /IT /R:1 /W:1 /NP /NFL /NDL | Out-Null
+    if ($LASTEXITCODE -ge 8) { throw "robocopy of -Over failed ($LASTEXITCODE)" }
+}
 # Left out: robocopy does not purge what it excludes, so take an older copy of them out of the copy's Assets.
 foreach ($pattern in $Leave) {
     Get-ChildItem -LiteralPath (Join-Path $Copy 'Assets') -Recurse -File -Filter $pattern -ErrorAction SilentlyContinue |
@@ -104,8 +111,10 @@ if ($Dump) {
 }
 $zfixMade = Join-Path $logs 'RoyalMenagerieValidation/zfix.txt'
 if ($ZFix -and (Test-Path -LiteralPath $zfixMade) -and (Get-Item -LiteralPath $zfixMade).LastWriteTime -ge $started) {
-    Copy-Item -LiteralPath $zfixMade -Destination (Join-Path $root 'Assets/Resources/RoyalMenagerie/zfix.txt') -Force
-    Write-Host 'zfix.txt copied to Assets/Resources/RoyalMenagerie/zfix.txt'
+    # (with -Over: beside the models it was made for, not into the project yet)
+    $zfixTo = Join-Path $(if ($Over) { $Over } else { $root }) 'Assets/Resources/RoyalMenagerie/zfix.txt'
+    Copy-Item -LiteralPath $zfixMade -Destination $zfixTo -Force
+    Write-Host "zfix.txt copied to $zfixTo"
 }
 $report = Join-Path $logs ('RoyalMenagerieValidation/' + $(if ($Play -and $Online) { 'play_online.txt' } elseif ($Play) { 'play.txt' } else { 'menagerie.txt' }))
 if ((Test-Path -LiteralPath $report) -and (Get-Item -LiteralPath $report).LastWriteTime -ge $started) {

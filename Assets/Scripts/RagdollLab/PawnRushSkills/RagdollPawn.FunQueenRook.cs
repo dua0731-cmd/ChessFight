@@ -30,6 +30,7 @@ namespace ChessFight.RagdollLab
         {
             public RagdollPawn who;
             public Vector3 way, from;
+            public CarpetPath4 path;   // R1208: the carpet it is rolled back along (it follows its slope)
             public float t, hold, most, speed, down, lost, moved;
             public bool started;
             public Cc4 cc;   // (R1034: its hindrance once caught - 콰당!, or the one 콰당! left on it)
@@ -121,7 +122,7 @@ namespace ChessFight.RagdollLab
             Fx(SkillFxKind.S4Carpet, o, o.bodies[0].position, carpet4.dir, 1, hold + roll + 0.1f);
             funRolls4.Add(new FunRoll4
             {
-                who = o, way = way, hold = hold, most = most, speed = speed, down = down, cc = o.CurrentCc,
+                who = o, way = way, path = carpet4.path, hold = hold, most = most, speed = speed, down = down, cc = o.CurrentCc,
                 lost = down + Mathf.Max(0f, PawnRushQueenRookFun.GetUpGuess) + most / PawnRushQueenRookFun.SprintRef,
             });
             SkillDetail = Loc.F("행차 → {0} 돌돌 말기!", o.DisplayName);
@@ -176,7 +177,11 @@ namespace ChessFight.RagdollLab
                 // Fairness rule 1 (종합_초안 4-2): what a far skill does stops short of a drop - a teeter, never a fall.
                 if (!stop && o.EdgeAhead4(r.way, 0.55f)) stop = edge = true;
                 // A wall or a step up in the way: it stops against it.
-                if (!stop && o.SolidRay(o.bodies[0].position + Vector3.up * 0.1f, r.way, 0.45f, out _)) stop = true;
+                // R1208: along the carpet's own slope - on a stair or a ramp the next step's face is not such a wall (one
+                // rolled back up a stair stopped against it at once), and it is looked for from over the cloth.
+                float slope = RollSlope4(r, o, out float lift);
+                Vector3 look = (r.way + Vector3.up * slope).normalized;
+                if (!stop && o.SolidRay(o.bodies[0].position + Vector3.up * (0.1f + Mathf.Max(0f, lift)), look, 0.45f, out _)) stop = true;
                 if (stop)
                 {
                     float on = Vector3.Dot(own, r.way);
@@ -192,9 +197,29 @@ namespace ChessFight.RagdollLab
                 }
                 // Rolled back at its speed, slowing for the last half metre so it does not slide on past it.
                 Vector3 want = r.way * Mathf.Min(r.speed, Mathf.Max(1.5f, left * 10f));
-                o.AddVelocity(want - own);
+                Vector3 add = want - own;
+                // R1208: on a slope it is carried along the cloth, its hips over the steps' edges, not dragged into them.
+                if (Mathf.Abs(slope) > 0.05f)
+                    add.y = Mathf.Clamp(want.magnitude * slope + lift * 10f, -8f, 8f) - o.bodies[0].linearVelocity.y;
+                o.AddVelocity(add);
             }
         }
+
+        /// <summary>R1208: how steep the carpet is under one rolled back, the way it goes (0 on a level floor), and how far its
+        /// hips are under where they ride (RollRide4 over the cloth; below 0: over it).</summary>
+        static float RollSlope4(FunRoll4 r, RagdollPawn o, out float lift)
+        {
+            lift = 0f;
+            if (r.path == null || r.path.Level) return 0f;
+            Vector3 hips = o.bodies[0].position;
+            float cloth = r.path.HeightUnder(hips, out float along, out _);
+            // (The way back is against the carpet's own.)
+            float slope = -r.path.Slope(along - 0.2f, 0.35f);
+            if (Mathf.Abs(slope) > 0.05f) lift = cloth + RollRide4 - hips.y;
+            return slope;
+        }
+
+        const float RollRide4 = 0.38f;
 
         // ---------------------------------------------------------------- 180 성벽 짓기: walking, and nobody on top
 

@@ -37,6 +37,7 @@ Shader "ChessFight/Skill Pillar"
             #pragma fragment frag
             #pragma target 3.0
             #include "UnityCG.cginc"
+            #include "SkillFloor.cginc"
             #include "SkillNoise.cginc"
 
             float4 _Color, _Beat, _Glow, _Size;
@@ -52,6 +53,7 @@ Shader "ChessFight/Skill Pillar"
                 float4 pos : SV_POSITION;
                 float2 p : TEXCOORD0;      // beam: x -1..1, metres up from the foot; pool: x and z -1..1
                 float3 world : TEXCOORD1;
+                float4 floorAt : TEXCOORD2;   // R1211: SkillFloor.cginc
             };
 
             v2f vert (appdata v)
@@ -75,7 +77,7 @@ Shader "ChessFight/Skill Pillar"
                     o.p = float2(v.vertex.x, y);
                 }
                 o.world = w;
-                o.pos = mul(UNITY_MATRIX_VP, float4(w, 1));
+                o.pos = SkillFloorClip(w, o.floorAt);
                 return o;
             }
 
@@ -126,6 +128,7 @@ Shader "ChessFight/Skill Pillar"
 
             float4 frag (v2f i) : SV_Target
             {
+                SkillFloorCut(i.floorAt, i.pos.xy);
                 float t = _Clock;
                 float3 c = _Pool > 0.5 ? Pool(i.p, t) : Beam(i.p, t);
                 float near = saturate((distance(i.world, _WorldSpaceCameraPos) - 1.0) / 2.2);

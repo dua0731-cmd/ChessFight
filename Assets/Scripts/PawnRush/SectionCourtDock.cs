@@ -17,8 +17,10 @@ namespace ChessFight.PawnRush
     [DisallowMultipleComponent]
     public sealed class SectionCourtDock : MonoBehaviour
     {
-        const string FrameName = "Court sign frame", CountName = "Court count board";
+        public const string FrameName = "Court sign frame";
+        const string CountName = "Court count board";
         const float SignBack = .8f;                             // (station z .2, its own room's place, to -.6)
+        public const float SignHeight = 3.9f;                   // the board's middle over the entry's floor, as the courts' sign_post models stand
         const float DoorZ = 27f;                            // the teams' doors' front face (MiniGameSectionBuilder.Station)
 
         [SerializeField] string courtId = "";
@@ -195,7 +197,7 @@ namespace ChessFight.PawnRush
             Door(station);
             foreach (var t in station.GetComponentsInChildren<Transform>(true))
             {
-                if (t.name == "DEC_GameSign") Sign(t, layout);
+                if (t.name == "DEC_GameSign") Sign(station.transform, t, layout);
                 if (t.name != "DEC_GateProgress") continue;
                 if (station.Game is IProgressCount) CountBoard(t);
                 if (station.GameIndex == PawnRushMissions.Drawbridge) ExitBoard(t);
@@ -250,11 +252,15 @@ namespace ChessFight.PawnRush
         // The name board: the game's name (the room's belongs to a room that is not here), on the court's own posts. In its own
         // room it hung in the air just inside the station; on posts there it stood in the way along the station's edge (J's bots,
         // sent to an outer tub, pressed against them to the end of the match). It hangs over the ramp, a post on either side of
-        // it, down on the entry's floor (their bodies: court_kit.sign_posts, the same z).
-        static void Sign(Transform sign, SectionCourtKit.Layout layout)
+        // it, down on the entry's floor (their bodies: court_kit.sign_posts, the same z). The game it comes with stands on the
+        // station's dais, so its height is taken from the station, which is at the entry's floor: from the game it was
+        // Arena.DaisHeight too high, and the posts' feet hung that much over the floor (the user, 12-27).
+        static void Sign(Transform station, Transform sign, SectionCourtKit.Layout layout)
         {
             if (sign.Find(FrameName) != null) return;
             sign.localPosition += Vector3.back * SignBack;
+            var at = station.InverseTransformPoint(sign.position);
+            sign.position = station.TransformPoint(new Vector3(at.x, SignHeight, at.z));
             var frame = SectionCourtKit.Group(sign, FrameName);
             if (layout.signPost != null && !string.IsNullOrEmpty(layout.signPost.model))
                 SectionCourtKit.Hang(frame, new SectionCourtKit.Piece { model = layout.signPost.model, part = layout.signPost.part }, SectionCourtKit.SlotMap(layout));

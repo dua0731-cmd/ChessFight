@@ -178,7 +178,7 @@ namespace ChessFight.PawnRush
                 foreach (var driver in list)
                 {
                     if (held.TryGetValue(driver, out double until) && now < until) continue;
-                    if (Rides != null && Rides.IsRiding(driver)) continue;
+                    if (Rides != null && (Rides.IsRiding(driver) || Rides.Used(driver, LightRides.JewelLights + k))) continue;
                     held[driver] = now + T.Hold;
                     Ride(k, driver, now);
                 }
@@ -226,6 +226,7 @@ namespace ChessFight.PawnRush
             {
                 lit[prism] = true;
                 RightRides++;
+                Rides.Arrived(driver, LightRides.JewelLights + k);
                 return;
             }
             WrongRides++;

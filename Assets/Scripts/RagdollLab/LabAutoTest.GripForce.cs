@@ -11,6 +11,7 @@ namespace ChessFight.RagdollLab
     /// R1155 (12-24): the two ways out of a grab (RagdollTuning.struggleByForce) under the physics itself, one after the other: by
     /// repulsion and by count. What the lab before September got wrong is what is looked for: free after a click or two, never
     /// free however hard one mashes, flung across the room on getting out, the grip snapping by itself.
+    /// The struggle alone: that the captor runs out of breath meanwhile (12-28) is switched off here and looked at in LabAutoTest.HoldTires.cs.
     ///
     ///   RagdollLab.exe -batchmode -nographics -ragdollAutoTest &lt;file&gt; -ragdollOnly StruggleTwoWays
     /// </summary>
@@ -31,7 +32,8 @@ namespace ChessFight.RagdollLab
         IEnumerator StruggleTwoWays()
         {
             var p = game.tuning.values;
-            float way = p.struggleByForce;
+            float way = p.struggleByForce, drain = p.holdDrain;
+            p.holdDrain = 0f;
             foreach (bool byForce in new[] { true, false })
             {
                 p.struggleByForce = byForce ? 1f : 0f;
@@ -50,26 +52,27 @@ namespace ChessFight.RagdollLab
                 yield return Mash(slow, 1, 1f / .6f, true, 12f);
                 yield return Mash(two, 2, 6f, false, 12f);
                 yield return Mash(three, 3, 6f, false, 14f);
-                yield return Mash(left, 2, 6f, false, 12f, letGoAt: 3f);   // the second captor lets go after 3 s of it
+                yield return Mash(left, 2, 6f, false, 12f, letGoAt: 2f);   // the second captor lets go after 2 s of it
                 lines.Add(idle.Line("한 번만 누름"));
                 lines.Add(slow.Line("0.6초에 한 번"));
                 lines.Add(two.Line("둘에게 잡힘"));
                 lines.Add(three.Line("셋에게 잡힘"));
-                lines.Add(left.Line("둘 중 한 명이 3초 뒤 놓음"));
+                lines.Add(left.Line("둘 중 한 명이 2초 뒤 놓음"));
                 var everyone = alone.Concat(new[] { two, three, left }).ToArray();
                 float soonest = alone.Min(r => r.free), latest = alone.Max(r => r.free);
                 string sum = $"한 명에게서 {soonest:0.0}~{latest:0.0}초, 가장 멀리 튕김 {everyone.Max(r => r.flung):0.0} m, 골반 최고 {everyone.Max(r => r.highest):0.00} m, "
                              + $"잡은 쪽 밀려남 {everyone.Max(r => r.back):0.0} m. " + string.Join(", ", lines);
                 if (!byForce) { Info("붙잡기 탈출, 연타 수 방식 (비교용)", sum); continue; }
                 bool held = idle.caught && !idle.snapped && idle.free < 0f && slow.caught && !slow.snapped && slow.free < 0f;
-                Report("붙잡기 탈출, 반발력 방식: 한 명에게서 고르게 3~4초, 한 번에 풀리거나 영영 안 풀리지 않음",
-                    held && everyone.All(r => r.caught && !r.snapped) && soonest >= 2.6f && latest <= 4.6f, sum);
+                Report("붙잡기 탈출, 반발력 방식: 한 명에게서 고르게 2~3초, 한 번에 풀리거나 영영 안 풀리지 않음",
+                    held && everyone.All(r => r.caught && !r.snapped) && soonest >= 1.7f && latest <= 3.3f, sum);
                 Report("붙잡기 탈출, 반발력 방식: 여럿이면 더 오래, 한 명이 놓으면 그만큼 빨리",
-                    two.free > 4.2f && three.free > two.free + .8f && left.free > 2.9f && left.free < two.free - .3f, sum);
+                    two.free > 3.7f && three.free > two.free + .8f && left.free > 2.2f && left.free < two.free - .8f, sum);
                 Report("붙잡기 탈출, 반발력 방식: 풀릴 때 날아가지 않음",
                     everyone.All(r => r.flung < 4f && r.highest < 1.7f && r.back < 3f), sum);
             }
             p.struggleByForce = way;
+            p.holdDrain = drain;
         }
 
         /// <summary>One pawn held by <paramref name="captors"/> around it, clicking <paramref name="rate"/> times a second until it is

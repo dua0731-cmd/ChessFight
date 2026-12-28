@@ -167,24 +167,13 @@ namespace ChessFight.PawnRush
             };
         }
 
-        // ------------------------------------------------------------------ signs, arrows and carpets
+        // ------------------------------------------------------------------ arrows and carpets
 
-        // "N. 장소: 할 일" signs over head height, no collider; each turned to whoever comes to it (its yaw is the way's
-        // heading there). A red carpet on the floors the way walks, gold arrows where it turns.
+        // A red carpet on the floors the way walks, gold arrows where it turns. No sign texts (the user, 12-27: "길 표지판 글은
+        // 안넣을 거야", "일곱 개 다 빼줘").
         static void TheWay(CourseBuilder b)
         {
             var at = b.Group("RM the way (signs, carpets, arrows)");
-            Look.Sign(at, "왕실 동물원 · 먹이 시간", V(0f, 7.4f, .4f), 1.4f);
-            Look.Sign(at, "1. 호랑이 길: 호랑이가 엉덩이를 흔들면 고기를 쫓아 길을 가로질러 달려온다", V(-10f, 3f, 17f), .7f, -45f);
-            Look.Sign(at, "2. 체스판: 코끼리가 코로 사냥한다 · 발밑 고리가 빨개지면 비켜라 · 잡히면 서쪽으로 던져진다", T.P(T.GateB, T.RailR - .3f, 3.6f), .7f, 90f);
-            Look.Sign(at, "동쪽 코끼리의 안장 그물을 타고 동쪽 단으로", V(26f, 3.2f, 60f), .6f, 100f);
-            Look.Sign(at, "3. 캥거루: 벌린 주머니에 다이빙 · 한 마리에 한 명 · 꼬리를 두 번 치면 뛴다", T.P(70f, 44f, T.L1 + 3.2f), .7f, T.YawDown(70f));
-            Look.Sign(at, "4. 기린: 기린 등을 지나 숙인 목을 건넌다 · 귀를 털면 곧 든다", T.P(44.5f, 47f, T.L2 + 3f), .7f, T.YawDown(44.5f));
-            Look.Sign(at, "5. 게 · 악어 다리: 게 줄의 틈으로 · 다리의 악어 앞 고리가 빨개지면 뛰어넘거나 비켜라", T.P(29f, 47.5f, T.L2 + 3f), .7f, T.YawDown(29f));
-            Look.Sign(at, "6. 어느 손?: 네모에 서면 오랑우탄이 와서 떠 올린다 · 맞는 칸은 한 단 위로, 틀린 칸은 한 단 아래로 · 한 번 내려놓으면 맞는 칸만 남는다",
-                      T.P(-3f, 46f, T.L2 + 3.4f), .65f, T.YawDown(-3f));   // over the bridge's end: orangutan 1 dances beyond it
-            Look.Sign(at, "전망대 → 출구", V(T.Exit.x, T.L3 + 3.6f, 97f), .9f);
-
             // Carpets on the floors walked: the forecourt and the lane, the saddle and the east tier, the north-east tier, the
             // beach and the observatory (not on the board, over the pen, on the bridge or up the chess table's steps).
             var way = Way();

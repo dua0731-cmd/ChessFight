@@ -415,6 +415,11 @@ def _lines():
             lines[-1][0].append(b)
         else:
             lines.append(([a, b], (m.to_3x3() @ Vector((1, 0, 0))).length))
+    # 12-28: the grey strip over the wall elephant starts half a metre out in the air before its saddle, where the climbing
+    # ropes are tied: the carpet starts on the saddle, over the ends of the pole's straps (rm_z2_saddle.py)
+    for pts, _ in lines:
+        if abs(pts[0].x - 31.2) < .05 and pts[0].z > 4 and pts[1].x > 33:
+            pts[0].x = 32.02
     return lines
 
 

@@ -24,12 +24,13 @@ namespace ChessFight.PawnRush
         public long LodNear { get; private set; }
         public long LodFar { get; private set; }
 
-        static readonly Action<RoyalJewelWorkshopDressing> FarHalves = d => { if (LodOn) d.StartCoroutine(d.AttachLodsNextFrame()); };
+        static readonly Action<RoyalJewelWorkshopDressing> FarHalves = d => { if (LodOn) d.StartCoroutine(d.AttachLodsNextFrame()); else d.LowerCrane(); };
 
         IEnumerator AttachLodsNextFrame()
         {
             yield return null;
             AttachLods();
+            LowerCrane();
         }
 
         IEnumerable<(string zone, string model)> LodModels()

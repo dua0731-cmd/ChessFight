@@ -34,7 +34,7 @@ namespace ChessFight.BotPlay
             }
             foreach (var m in eyes.Movers)
             {
-                if (m.Section != Section || m.Dead || !m.HasSwept || m.Shapes.Length == 0 || m.Type == "PushGate" || !By(m.Swept, .8f) || Rolls(m)) continue;
+                if (m.Section != Section || m.Dead || !m.HasSwept || m.Shapes.Length == 0 || LetsBy(m) || !By(m.Swept, .8f) || Rolls(m)) continue;
                 if (x == null) x = new Cross();
                 x.Near.Add(m);
             }

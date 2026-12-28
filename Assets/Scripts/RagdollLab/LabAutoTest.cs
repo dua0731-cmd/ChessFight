@@ -183,6 +183,10 @@ namespace ChessFight.RagdollLab
             ("TeamGrab", TeamGrab),   // R664: no grip on a Pawn Rush teammate (LabAutoTest.TeamGrab.cs)
             ("GrabFirst", GrabFirst),   // R1006: the first grab wins, two at once bounce off (LabAutoTest.TeamGrab.cs)
             ("GrabLook", GrabLook),   // R1155: arms that reach at their own length, mittens on the one they hold (LabAutoTest.GrabLook.cs)
+            ("GrabHold", GrabHold),   // R1155: the grip where the hand is seen, speeds, falls and letting go (LabAutoTest.GrabHold.cs)
+            ("HoldTires", HoldTires),   // R1155 (12-28): holding somebody takes stamina, and without any the hand opens (LabAutoTest.HoldTires.cs)
+            ("GrabCarried", GrabCarried),   // R1155: carried by the eagle past walls with the grab key down (LabAutoTest.GrabCarried.cs)
+            ("OwnFloor", OwnFloor),   // R1155: floored with the grab key down, it does not hold on to the floor (LabAutoTest.OwnFloor.cs)
         };
 
         string JointErrors(RagdollPawn pawn)
@@ -1093,9 +1097,12 @@ namespace ChessFight.RagdollLab
         /// <summary>
         /// Held by someone else: doing nothing must not get you out, and tapping fast must. Both
         /// halves matter - a struggle that works while idle is not a struggle.
+        /// (The struggle alone: how long the captor's breath lasts is LabAutoTest.HoldTires.cs.)
         /// </summary>
         IEnumerator StruggleEscape()
         {
+            float drain = game.tuning.values.holdDrain;
+            game.tuning.values.holdDrain = 0f;
             var holder = Spawn(new Vector3(6f, 0f, 3f), Vector3.forward, "잡는쪽");
             var victim = Spawn(new Vector3(6f, 0f, 3.7f), Vector3.back, "잡힌쪽");
             yield return Sim(0.8f);
@@ -1114,16 +1121,17 @@ namespace ChessFight.RagdollLab
             });
             bool stillHeld = victim.BeingHeld;
 
-            // Phase 2: mash it standing still, one click every 0.12 s. It should take 22-27 clicks (R1155), or 26-33 when it
-            // is the repulsion that counts (R1155, 12-24: about 3.5 s at any pace; both ways side by side in StruggleTwoWays).
+            // Phase 2: mash it standing still, one click every 0.12 s. It should take 22-27 clicks (R1155), or 17-23 when it
+            // is the repulsion that counts (R1155: 26-33 until 12-28; both ways side by side in StruggleTwoWays).
             bool byForce = game.tuning.values.struggleByForce >= 0.5f;
-            int fewest = byForce ? 26 : 22, most = byForce ? 33 : 27;
+            int fewest = byForce ? 17 : 22, most = byForce ? 23 : 27;
             int plain = -1;
             float highest = 0f;
             yield return MashOut(holder, victim, Vector3.zero, false, n => plain = n, y => highest = Mathf.Max(highest, y));
             // A slow tap (every 0.6 s) must never get out: the meter leaks between clicks. Twenty
-            // seconds, because a meter that leaks too slowly still lets it out in the end.
-            yield return Regrab(holder, victim);
+            // seconds, because a meter that leaks too slowly still lets it out in the end. From further back: the captor pushes it
+            // along all the while, 12 m of the 15 to the edge of the floor (R1155: a held one no longer brakes it).
+            yield return Regrab(holder, victim, -8f);
             bool regrabbed = victim.BeingHeld;
             int slow = -1;
             yield return MashOut(holder, victim, Vector3.zero, false, n => slow = n, null, 0.6f, 20f);
@@ -1134,10 +1142,11 @@ namespace ChessFight.RagdollLab
             int power = -1;
             yield return MashOut(holder, victim, Vector3.forward, true, n => power = n, y => highest = Mathf.Max(highest, y));
             Report($"버둥대기: 가만히 {fewest}~{most}번, 당기며 점프하면 더 빨리, 천천히 누르면 못 빠져나감",
-                caught && stillHeld && regrabbed && plain >= fewest && plain <= most && power >= 14 && power < plain
+                caught && stillHeld && regrabbed && plain >= fewest && plain <= most && power >= (byForce ? 12 : 14) && power < plain
                 && slow < 0 && slowHeld && highest < 1.2f,
                 $"잡힘 {caught}, 1초 가만히 둔 뒤에도 잡힘 {stillHeld}, 다시 잡힘 {regrabbed}, 탈출까지 클릭: 가만히 {plain}번 / 당기며 점프 {power}번 / "
                 + $"0.6초 간격 20초 {(slow < 0 ? "못 빠져나감" : slow + "번")} (끝까지 잡혀 있음 {slowHeld}), 버둥대는 동안 골반 최고 {highest:F2} m (튀어 오름 없음)");
+            game.tuning.values.holdDrain = drain;
             yield return Clear();
         }
 
@@ -1172,13 +1181,13 @@ namespace ChessFight.RagdollLab
         }
 
         /// <summary>Put the two back face to face and let the captor take hold again.</summary>
-        IEnumerator Regrab(RagdollPawn holder, RagdollPawn victim)
+        IEnumerator Regrab(RagdollPawn holder, RagdollPawn victim, float z = 3f)
         {
             Drive(holder, Vector3.zero);
             Drive(victim, Vector3.zero);
             yield return Sim(1.6f);
-            holder.Teleport(new Vector3(6f, holder.standHeight + 0.02f, 3f), Vector3.forward);
-            victim.Teleport(new Vector3(6f, victim.standHeight + 0.02f, 3.7f), Vector3.back);
+            holder.Teleport(new Vector3(6f, holder.standHeight + 0.02f, z), Vector3.forward);
+            victim.Teleport(new Vector3(6f, victim.standHeight + 0.02f, z + 0.7f), Vector3.back);
             yield return Sim(0.6f);
             yield return Sim(1.4f, () => Drive(holder, Vector3.forward * 0.25f, grab: true));
         }
@@ -1794,7 +1803,9 @@ namespace ChessFight.RagdollLab
         IEnumerator DiveTackle()
         {
             var a = Spawn(new Vector3(-12f, 0f, -2f), Vector3.right, "diver");
-            var b = Spawn(new Vector3(-7f, 0f, -2f), Vector3.left, "target");
+            // 1.5 m ahead when the dive starts. The settings' dive (boost 1.55, at most 5.3 m/s) floors one that is up to
+            // about 2.1 m away; with the target 5 m from the start, as before, the diver always came down short of it (R1155).
+            var b = Spawn(new Vector3(-9.6f, 0f, -2f), Vector3.left, "target");
             yield return Sim(1f);
             Vector3 a0 = a.Hips.position;
             Drive(a, Vector3.right);

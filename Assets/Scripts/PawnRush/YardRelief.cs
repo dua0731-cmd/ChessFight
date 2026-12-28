@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using ChessFight.Game;
 using ChessFight.Gameplay;
 using UnityEngine;
 using CY = ChessFight.Network.CarriageYardEasyRules;
@@ -35,9 +34,6 @@ namespace ChessFight.PawnRush
     public static class YardRelief
     {
         const float HoistSeconds = 4f;
-        // The signs over the two wheels, and what they say once the easy way is open (Strings.txt has both).
-        const string GiantSign = "2. 거대 물레방아: 바퀴살 사이 구멍으로 점프 + 다이빙", GiantEasy = "2. 거대 물레방아: 멈춘 바퀴 옆 디딤판으로 건너기";
-        const string LiftSign = "물레방아에 점프해서 매달리기 (우클릭을 누른 채로)", LiftEasy = "물레방아 두레박: 멈추면 걸어 들어가 타기";
 
         // Opens it in the yard `section` (any section holding these machines). Returns how many ways it opened (the
         // crossing, the rafts, the hoists, the noria).
@@ -56,7 +52,6 @@ namespace ChessFight.PawnRush
                 wheel.Stop(now);
                 StepBoards(wheel, gap);
                 TurnWaterAside(wheel.transform.parent);
-                Retell(wheel.transform.parent, GiantSign, GiantEasy);
                 ways++;
             }
 
@@ -92,7 +87,6 @@ namespace ChessFight.PawnRush
                 var group = new GameObject("Relief way (yard): noria buckets").transform;
                 group.SetParent(wheel.transform.parent, false);
                 for (int k = 0; k < CY.Buckets; k++) NoriaBucket.Make(wheel, k, group);
-                Retell(wheel.transform.parent, LiftSign, LiftEasy);
                 ways++;
             }
             return ways;
@@ -132,20 +126,6 @@ namespace ChessFight.PawnRush
             foreach (var fall in canal.GetComponentsInChildren<YardWaterfall>(true)) fall.Dry(Time.time);
             foreach (Transform t in canal)
                 if (t.name == "Pour" || t.name == "Spill" || t.name == "Foam") t.gameObject.SetActive(false);
-        }
-
-        // A sign of the yard's (YardKit.Label: named after its Korean) says something else from now on, in the game's
-        // language (SignText).
-        static void Retell(Transform group, string from, string to)
-        {
-            if (group == null) return;
-            foreach (var text in group.GetComponentsInChildren<TextMesh>(true))
-            {
-                if (text.name != "Label " + from) continue;
-                text.name = "Label " + to;
-                text.text = to;
-                SignText.TranslateUnder(text.transform);
-            }
         }
 
         // ------------------------------------------------------------------ materials

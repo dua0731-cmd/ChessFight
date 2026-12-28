@@ -55,6 +55,7 @@ namespace ChessFight.PawnRush
                         caughtAt[driver] = Time.time;
                         hits.ApplyHit(down * Push + Vector3.up * Lift, Down, 0f, true);
                         Caught++;
+                        CourseHitSound.Hit(driver as Component, RoyalIcePondSound.HitSlide, transform.TransformPoint(feet + Vector3.up * .6f), 1f);   // 12-27: heard on every PC
                     }
                     // carried: its bodies come up to the snow's own speed
                     (driver as Component)?.GetComponentsInChildren(bodies);

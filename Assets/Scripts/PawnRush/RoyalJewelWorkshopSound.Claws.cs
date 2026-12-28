@@ -144,13 +144,13 @@ namespace ChessFight.PawnRush
             c.tilted = tilt > (c.tilted ? SwayTilt * .6f : SwayTilt);
         }
 
-        // A machine's loop: swells and dies in about .1 s, and stops altogether while nothing of it moves.
-        static void Turn(AudioSource a, string name, Vector3 at, float gain, float pitch, float dt)
+        // A machine's loop: swells and dies in `over` s, and stops altogether while nothing of it moves.
+        static void Turn(AudioSource a, string name, Vector3 at, float gain, float pitch, float dt, float over = .1f)
         {
             if (a == null) return;
             a.transform.position = at;
             float to = VolumeOf(name) * gain;
-            a.volume = Mathf.MoveTowards(a.volume, to, VolumeOf(name) * dt / .1f);
+            a.volume = Mathf.MoveTowards(a.volume, to, VolumeOf(name) * dt / over);
             a.pitch = Mathf.Lerp(a.pitch, pitch, 1f - Mathf.Exp(-dt / .08f));
             if (a.volume <= 0f) { if (a.isPlaying) a.Pause(); }
             else if (!a.isPlaying) a.UnPause();

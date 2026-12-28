@@ -31,6 +31,7 @@ Shader "ChessFight/Skill Crack"
             #pragma fragment frag
             #pragma target 3.0
             #include "UnityCG.cginc"
+            #include "SkillFloor.cginc"
 
             sampler2D _MainTex;
             float4 _MainTex_ST, _Hot, _Cold;
@@ -46,18 +47,20 @@ Shader "ChessFight/Skill Crack"
             {
                 float4 pos : SV_POSITION;
                 float2 uv : TEXCOORD0;
+                float4 floorAt : TEXCOORD1;   // R1211: SkillFloor.cginc
             };
 
             v2f vert (appdata v)
             {
                 v2f o;
-                o.pos = UnityObjectToClipPos(v.vertex);
+                o.pos = SkillFloorClip(mul(unity_ObjectToWorld, float4(v.vertex.xyz, 1)).xyz, o.floorAt);
                 o.uv = TRANSFORM_TEX(v.uv, _MainTex);
                 return o;
             }
 
             float4 frag (v2f i) : SV_Target
             {
+                SkillFloorCut(i.floorAt, i.pos.xy);
                 float4 t = tex2D(_MainTex, i.uv);
                 float shown = saturate((_Reveal - t.g) / 0.03) * _Fade;
                 float crack = t.r, glow = t.b;

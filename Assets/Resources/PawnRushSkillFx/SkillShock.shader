@@ -43,6 +43,7 @@ Shader "ChessFight/Skill Shock"
             #pragma fragment frag
             #pragma target 3.0
             #include "UnityCG.cginc"
+            #include "SkillFloor.cginc"
 
             sampler2D _CameraOpaqueTexture;
             float4 _Rim, _Front, _Tint;
@@ -62,12 +63,13 @@ Shader "ChessFight/Skill Shock"
                 float3 world : TEXCOORD1;
                 float3 normal : TEXCOORD2;
                 float2 uv : TEXCOORD3;
+                float4 floorAt : TEXCOORD4;   // R1211: SkillFloor.cginc
             };
 
             v2f vert (appdata v)
             {
                 v2f o;
-                o.pos = UnityObjectToClipPos(v.vertex);
+                o.pos = SkillFloorClip(mul(unity_ObjectToWorld, float4(v.vertex.xyz, 1)).xyz, o.floorAt);
                 o.grab = ComputeScreenPos(o.pos);
                 o.world = mul(unity_ObjectToWorld, v.vertex).xyz;
                 o.normal = UnityObjectToWorldNormal(v.normal);
@@ -77,6 +79,7 @@ Shader "ChessFight/Skill Shock"
 
             float4 frag (v2f i) : SV_Target
             {
+                SkillFloorCut(i.floorAt, i.pos.xy);
                 float2 dir;
                 float bend, shade, tint;
                 float3 glow;

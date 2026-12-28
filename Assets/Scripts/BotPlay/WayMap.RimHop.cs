@@ -11,7 +11,7 @@ namespace ChessFight.BotPlay
     public sealed partial class WayMap
     {
         // -botWayRimHop turns the rule on (s10: it cut the stair hall's jumps - no_way 332 lost lines).
-        static readonly bool RimHopOn = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-botWayRimHop") >= 0;
+        static readonly bool RimHopOn = System.Array.IndexOf(BotPlayConfig.Args, "-botWayRimHop") >= 0;
 
         int rimHops;
 

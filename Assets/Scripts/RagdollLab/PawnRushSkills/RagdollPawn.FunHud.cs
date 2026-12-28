@@ -294,7 +294,9 @@ namespace ChessFight.RagdollLab
             float on = Vector3.Dot(Flat(d), dir);
             if (on < -0.5f || on > s.carpetLength + 0.5f) return 0;
             if ((Flat(d) - dir * on).magnitude > s.carpetWide * 0.5f + 0.45f + margin) return 0;
-            if (Mathf.Abs(d.y) > 1.6f) return 0;
+            // (R1208: over the carpet's height there, up or down a stair with it, by as much as hers over her own floor.)
+            var path = CarpetPath4.Middle(FeetPoint, dir, Mathf.Max(0.5f, on));
+            if (Mathf.Abs(viewer.bodies[0].position.y - path.Height(on) - (start.y - FeetPoint.y)) > 1.6f) return 0;
             metres = Mathf.Max(0f, on);
             return id;
         }

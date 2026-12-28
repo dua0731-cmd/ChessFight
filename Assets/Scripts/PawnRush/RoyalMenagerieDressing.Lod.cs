@@ -20,6 +20,9 @@ namespace ChessFight.PawnRush
         // A cell switches to its half this far away at LOD bias 1 (PC quality: bias 2, so about 40 m; the halves were
         // checked against the whole at 32 m - stills/lighten/<zone>/lodnear_*.png).
         public static float LodSwitch = 20f;
+        // The laid stone walls (rm_ashlar.py, 12-27) go over sooner: their 1 cm joints are under a pixel wide from about 15 m
+        // on and broke up into white and dark dashes; their far mesh has the joints as soft bands instead.
+        public static float WallSwitch = 8f;
         // The cell's height on screen under which it is not drawn, before the LOD bias.
         public static float CullBelow = .01f;
         const float LodFov = 60f;
@@ -85,9 +88,17 @@ namespace ChessFight.PawnRush
                         // Unity weighs the group's local size by its largest scale (FBX parts come in at 0.01 or 100)
                         var scale = view.transform.lossyScale;
                         float size = group.size * Mathf.Max(Mathf.Abs(scale.x), Mathf.Abs(scale.y), Mathf.Abs(scale.z));
-                        float height = size / (2f * LodSwitch * Mathf.Tan(LodFov * .5f * Mathf.Deg2Rad));
-                        group.SetLODs(new[] { new LOD(Mathf.Clamp(height, CullBelow + .001f, .99f), new[] { view }),
-                                              new LOD(CullBelow, new[] { r }) });
+                        bool wall = view.name.Contains(" wall ");
+                        float height = size / (2f * (wall ? WallSwitch : LodSwitch) * Mathf.Tan(LodFov * .5f * Mathf.Deg2Rad));
+                        float cull = CullBelow;
+                        if (wall && height > .99f)
+                        {
+                            // a height over 1 is cut to 1 (a 16 m cell would only go over at 26 m): the same with a smaller group
+                            group.size *= .99f / height;
+                            cull *= .99f / height;
+                        }
+                        group.SetLODs(new[] { new LOD(Mathf.Clamp(height, cull + .001f, .99f), new[] { view }),
+                                              new LOD(cull, new[] { r }) });
                         Lods.Add(group);
                         LodNear += Triangles(view);
                         LodFar += Triangles(r);

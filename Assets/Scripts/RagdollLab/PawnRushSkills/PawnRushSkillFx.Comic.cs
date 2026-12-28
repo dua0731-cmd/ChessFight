@@ -265,8 +265,7 @@ namespace ChessFight.RagdollLab
         Material CmFillMaterial()
         {
             if (cmFillMat != null) return cmFillMat;
-            var shader = Shader.Find("Sprites/Default");
-            cmFillMat = new Material(shader) { hideFlags = HideFlags.HideAndDontSave, renderQueue = 3001 };
+            cmFillMat = new Material(SkillMarks.FlatShader) { hideFlags = HideFlags.HideAndDontSave, renderQueue = 3001 };
             return cmFillMat;
         }
 

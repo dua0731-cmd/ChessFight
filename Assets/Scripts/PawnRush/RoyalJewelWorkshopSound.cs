@@ -18,8 +18,12 @@ namespace ChessFight.PawnRush
     //        The stones are each PC's own picture (JewelSieveGems), so C2, C3 and C5 are what this PC sees.
     //   sign 1, the claws that pick players  RoyalJewelWorkshopSound.Claws.cs.
     //   sign 2, riding a light, and the brass where one steps in  RoyalJewelWorkshopSound.Light.cs.
-    //   floors  the marble (A1: the yard, the entry apron, the polishing loft, the north shelf) and the sieves' nets (A4)
-    //        step and land with their own takes (Gameplay.CourseSurfaceSound).
+    //   signs 3 to 7 (12-27)  the saw carts Carts.cs, the polishing arms Arms.cs, the grindstones Stones.cs, the prisms' frames
+    //        Prisms.cs; the bed of sound under it all RoyalJewelWorkshopAmbience.
+    //   floors  each steps and lands with its own takes (Gameplay.CourseSurfaceSound): the marble (A1: the yard, the entry
+    //        apron, the polishing loft, the north shelf), the sieves' nets (A4), the cutting loft's grit (A2), the wet grinding
+    //        loft and the steps between its stones (A3), the stones (A5), the crown stand's carpet (A7), the frames (A8).
+    //   falls  into the dust (D3), the vats (D1), the stones' troughs (D2).
     // Clips: Resources/RoyalJewelWorkshopSfx (ArtSource/PawnRush/RoyalJewelWorkshopModels/Sound: ElevenLabs takes, bake.py).
     // Every source goes through SectionSoundGate (heard only in the workshop, times the effects volume). Added by
     // RoyalJewelWorkshopBuilder in play; works on the grey box and on the dressed workshop alike.
@@ -40,17 +44,29 @@ namespace ChessFight.PawnRush
             { "JwClawWake", 1f }, { "JwClawLock", .878f }, { "JwClawRun", .444f }, { "JwClawBrake", .873f },
             { "JwClawDrop", 1f }, { "JwClawShut", 1f }, { "JwClawGrab", 1f }, { "JwClawLift", .723f },
             { "JwClawSway0", .41f }, { "JwClawSway1", .547f }, { "JwClawLet", .854f }, { "JwPitThud", .485f },
-            { "JwLightIn", .471f }, { "JwLightRide", .498f }, { "JwMirrorBend", 1f }, { "JwLightOut", .445f },
+            { "JwLightIn", .471f }, { "JwLightRide", .626f }, { "JwMirrorBend", 1f }, { "JwLightOut", .445f },
             { "JwLightFall", .604f }, { "JwRiderBump", 1f }, { "JwRiderShove", .813f },
+            { "JwLightWind", .789f }, { "JwCartWarn", .977f }, { "JwCartRoll", .64f }, { "JwRailJoint0", .889f },
+            { "JwSawSpin", .662f }, { "JwSawCut", .483f }, { "JwSawDown", .241f }, { "JwCartStop", .858f },
+            { "JwCartHit", 1f }, { "JwRailJoint1", .65f }, { "JwRailJoint2", .72f }, { "JwArmSwing", .489f },
+            { "JwLoftDrip0", .394f }, { "JwLoftDrip1", .384f }, { "JwLoftDrip2", .253f }, { "JwLoftDrip3", .457f },
+            { "JwArmTurn", .254f }, { "JwArmHit", .993f }, { "JwWheelTurn", .444f },
+            { "JwBeltRun", .444f }, { "JwWheelCarry", 1f }, { "JwTroughSplash0", 1f }, { "JwFrameLatch", .957f },
+            { "JwFrameTip", .932f }, { "JwLightDie", .766f }, { "JwFrameLamp", .954f },
+            { "JwTroughSplash1", 1f }, { "JwTroughSplash2", .822f },
         };
+
+        // D1: the garden's splashes, lower - the vats are deeper (AudioSource volume: heard at -20 dB as the list asks).
+        const string Splash = "PawnRushGardenSfx/GardenSplash";
+        const float SplashVolume = .46f;
 
         const string MarbleStep = Folder + "JwMarbleStep", MarbleLand = Folder + "JwMarbleLand", MeshStep = Folder + "JwMeshStep", MeshLand = Folder + "JwMeshLand";
         const int FloorSteps = 6, FloorLands = 3;
-        const float FloorStepGain = .5f, MarbleLandGain = .79f, MeshLandGain = .883f;   // the middle of their three takes' volumes
+        const float FloorStepGain = .5f, MarbleLandGain = .79f, MeshLandGain = .883f, GritLandGain = 1f, WetLandGain = 1f, WheelLandGain = .916f, CarpetLandGain = .519f, FrameLandGain = 1f;   // the middle of their three takes' volumes
 
         // A clock step longer than this (the first frame, a hitch, joining late) plays nothing.
         const float LongestStep = .5f;
-        const int Voices = 16;
+        const int Voices = 24;
         // Seconds into the sieves' half round: they all turn at TurnAt; the chains draw tight TurnWarn before it. A jerk's
         // loudest moment comes JerkLead into its clip (bake.py's `lead`), so each starts that much early.
         const float Half = T.SieveT * .5f, TurnAt = T.SieveT * .25f, TurnWarn = .45f;
@@ -94,6 +110,15 @@ namespace ChessFight.PawnRush
             if (!Enabled) return;
             frame = transform.Find(B.FrameName);
             if (frame == null) frame = transform;
+            // the air between the lofts, which the lights cross, is the workshop's too (12-27: the sounds stopped out there)
+            var section = GetComponentInParent<PawnRushSection>();
+            if (section != null)
+            {
+                var hall = new Bounds();
+                hall.SetMinMax(new Vector3(B.HallX0, B.VatFloor, 0f), new Vector3(B.HallX1, B.Ceiling - 6f, B.HallZ1));
+                hall.center += section.transform.InverseTransformPoint(frame.position);
+                section.HeardIn = hall;
+            }
             for (int i = 0; i < Voices; i++)
             {
                 var go = new GameObject("Jewel workshop sound " + (i + 1));
@@ -106,6 +131,11 @@ namespace ChessFight.PawnRush
             shaft = Loop("JwSieveShaft", ShaftSpot(), 3f, 18f);
             FindClaws();
             FindLights();
+            FindCarts();
+            FindArms();
+            FindStones();
+            frame.gameObject.AddComponent<RoyalJewelWorkshopAmbience>();
+            CourseHitSound.Heard += OnHeard;
             JewelSieveGems.CameDown += CameDown;
             JewelSieveGems.WentOff += WentOff;
             JewelSieveGems.Kicked += Kicked;
@@ -119,13 +149,14 @@ namespace ChessFight.PawnRush
             JewelSieveGems.WentOff -= WentOff;
             JewelSieveGems.Kicked -= Kicked;
             KillVolume.Entered -= Fell;
+            CourseHitSound.Heard -= OnHeard;
             ForgetLights();
         }
 
-        // A1, A4: every PC marks its own copy; nothing is sent.
+        // A1 - A5, A7, A8: every PC marks its own copy; nothing is sent.
         void MarkFloors()
         {
-            int marble = 0, nets = 0;
+            int marble = 0, nets = 0, others = 0;
             foreach (var c in GetComponentsInChildren<Collider>(true))
             {
                 string n = c.name;
@@ -140,11 +171,28 @@ namespace ChessFight.PawnRush
                     Floor(c, MarbleStep, MarbleLand, MarbleLandGain);
                     marble++;
                 }
+                else foreach (var (begins, sound, gain) in Floors)
+                {
+                    if (!n.StartsWith(begins, System.StringComparison.Ordinal)) continue;
+                    Floor(c, Folder + sound + "Step", Folder + sound + "Land", gain);
+                    others++;
+                    break;
+                }
             }
             var root = transform.Find(B.FrameName);
             int brass = MarkBrass(root != null ? root : transform);
-            if (Application.isPlaying) Debug.Log($"[왕실 세공실 소리] 바닥: 대리석 {marble} · 체 그물 {nets} · 놋쇠 {brass}");
+            if (Application.isPlaying) Debug.Log($"[왕실 세공실 소리] 바닥: 대리석 {marble} · 체 그물 {nets} · 다른 재질 {others} · 놋쇠 {brass}");
         }
+
+        // The rest, by how their colliders' names begin.
+        static readonly (string begins, string sound, float landGain)[] Floors =
+        {
+            ("JW cutting loft (", "JwGrit", GritLandGain),
+            ("JW grinding loft (", "JwWet", WetLandGain), ("JW grindstone step (", "JwWet", WetLandGain), ("JW trough ", "JwWet", WetLandGain),
+            ("JW grindstone (stone)", "JwWheel", WheelLandGain),
+            ("JW crown stand (", "JwCarpet", CarpetLandGain), ("JW crown stand", "JwCarpet", CarpetLandGain),
+            ("JW catching frame floor", "JwFrame", FrameLandGain),
+        };
 
         static void Floor(Collider c, string step, string land, float landGain)
         {
@@ -161,13 +209,13 @@ namespace ChessFight.PawnRush
         static AudioClip Clip(string name)
         {
             if (clips.TryGetValue(name, out var clip)) return clip;
-            clip = Resources.Load<AudioClip>(Folder + name);
+            clip = Resources.Load<AudioClip>(name.IndexOf('/') < 0 ? Folder + name : name);   // another map's own by its path
             clips[name] = clip;
             if (clip == null && missing.Add(name)) Debug.LogWarning("[왕실 세공실 소리] 소리 파일이 없어 재생하지 않습니다: Resources/" + Folder + name);
             return clip;
         }
 
-        static float VolumeOf(string name) => Volume.TryGetValue(name, out var v) ? v : .5f;
+        static float VolumeOf(string name) => Volume.TryGetValue(name, out var v) ? v : name.StartsWith(Splash, System.StringComparison.Ordinal) ? SplashVolume : .5f;
 
         static AudioSource Source(GameObject on, float near, float far)
         {
@@ -225,6 +273,7 @@ namespace ChessFight.PawnRush
             a.PlayOneShot(clip, VolumeOf(name) * gain);
             busyUntil[pick] = now + clip.length / Mathf.Max(.1f, a.pitch);
             Heard?.Invoke(name, at, gain);
+            SoundTap.Say(clip, at, VolumeOf(name) * gain);   // editor only: the map online check
         }
 
         // One of `name`0 .. `name`(takes - 1), never the same twice running.
@@ -250,11 +299,18 @@ namespace ChessFight.PawnRush
             double now = ObstacleClock.Now;   // double: online it is Unix seconds (PITFALLS 158)
             double step = now - before;
             Rank(now);
-            if (!double.IsNaN(before) && step > 0 && step < LongestStep) Sieves(before, now);
+            bool ticks = !double.IsNaN(before) && step > 0 && step < LongestStep;
+            if (ticks) Sieves(before, now);
             Loops(now);
             Claws(now, Time.deltaTime);
             Lights(Time.deltaTime);
-            if (double.IsNaN(before) || step > 0) before = now;   // a clock that stands still keeps its last time
+            Carts(ticks ? before : now, now, Time.deltaTime);
+            Arms(ticks ? before : now, now);
+            Stones(Time.deltaTime);
+            Frames(Time.deltaTime);
+            // a clock that stands still or is set back a little keeps its last time; one set far back starts from there (12-27:
+            // from the online clock to a scene's own, every sound by the clock kept silent until it had caught up)
+            if (double.IsNaN(before) || step > 0 || step < -LongestStep) before = now;
         }
 
         // ------------------------------------------------------------------ sign 1, the swinging sieves
@@ -342,19 +398,25 @@ namespace ChessFight.PawnRush
 
         bool Mine(JewelSieveGems from) => ready && from != null && from.transform.IsChildOf(transform);
 
-        // D3: somebody falling into a dust pit, left where they went in (they are back at the checkpoint at once). Every PC
-        // sees the fall itself, so nothing is sent.
+        // D1 - D3: somebody falling into a dust pit, the vats or a trough, left where they went in (they are back at the checkpoint at once). Told
+        // from where it is judged, as the carts' and pads' hits are (12-27): another PC is shown the body .1 s late and in steps, and
+        // it is mostly back up before one of them has it in the water - the online check heard none of eleven splashes there.
         void Fell(ICharacterDriver driver, KillVolume volume)
         {
-            if (!ready || driver == null || volume == null || Time.time < pitFrom || !volume.transform.IsChildOf(transform)
-                || !volume.name.StartsWith("JW dust pit ", System.StringComparison.Ordinal)) return;
+            if (!ready || !ObstacleClock.Authority || driver == null || volume == null || Time.time < pitFrom || !volume.transform.IsChildOf(transform)) return;
+            bool dust = volume.name.StartsWith("JW dust pit ", System.StringComparison.Ordinal), vat = volume.name.StartsWith("JW polishing vats'", System.StringComparison.Ordinal);
+            if (!dust && !vat && !volume.name.StartsWith("JW trough ", System.StringComparison.Ordinal)) return;
             pitFrom = Time.time + PitRest;
             var hips = driver.FollowTarget;
             Bounds pit = volume.Bounds;
             Vector3 at = pit.ClosestPoint(hips != null ? hips.position : pit.center);   // (if already carried back: the pit's near edge)
             at.y = pit.max.y;
-            if (Dropped(at)) Play("JwPitThud", at, 4f, 24f);   // C16: out of a claw's jaws, from high up
-            else Play(Take("JwPitPoof", 2), at, 3f, 24f);
+            if (!dust)
+            {
+                at.y += T.WaterKill;   // the water's face
+            }
+            // C16: out of a claw's jaws, from high up
+            CourseHitSound.Hit(driver as Component, vat ? FellVat : !dust ? FellTrough : Dropped(at) ? FellThud : FellDust, at, 1f);
         }
     }
 }

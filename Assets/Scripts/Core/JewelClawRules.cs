@@ -48,8 +48,10 @@ namespace ChessFight.Network
         public const double SeeBefore = 4.95, SeeAfter = 2.85, SeeSide = .25, SeeLow = -.6, SeeHigh = 1.6;
         public static double HomeZ(int k) => 16 + Zone * k;
 
-        // The hub's heights: watching, aiming, wound up before it falls, down.
-        public const double HighY = 6, AimY = 4.6, WindUp = .35, LowY = 1.5;
+        // The hub's heights: watching, aiming, wound up before it falls, down. (12-27, the user: "집게 구조물을 약간만 더 내려줘 지금
+        // 플레이어가 집게 구조물을 잘 못볼 거 같아": 6 and 4.6 before - above the game camera's picture, most of all
+        // with the camera set near: at 3.4 m back nothing of a claw over its own pawn was on the screen.)
+        public const double HighY = 4.5, AimY = 3.4, WindUp = .35, LowY = 1.5;
         public const double GrabR = 1.1;
 
         // Seconds.

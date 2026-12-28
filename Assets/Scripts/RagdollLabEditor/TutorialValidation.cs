@@ -364,6 +364,10 @@ namespace ChessFight.RagdollLab.Editor
                 botHeldSeen = botFreed = false;
                 botHeldAt = -1f;
                 chaseClosest = float.MaxValue;
+                // A pawn that was placed holds nothing until the grab key has been up once (RagdollPawn.ClearActions,
+                // climbGrabLatch). Pressed in the same frame, the key stayed down for the whole chase and no hand ever
+                // reached: this check then failed or passed by chance (R839, R1155).
+                chaseLetGo = EditorApplication.timeSinceStartup + 0.2;
                 chaseBot = 1;
             });
             Add("hold", 6f, () =>
@@ -384,12 +388,15 @@ namespace ChessFight.RagdollLab.Editor
             {
                 Check("L7-3 then getting free", Course.LessonLabel == "7-3", Course.LessonLabel);
                 Put(TutorialLayout.FightMark + new Vector3(0f, 0f, -3f), 0f);
+                // The chase of 7-2 went right across the map, bots and all, and only the player was put back: the bots too, or
+                // the first one stands behind a climbing wall (R1155, 12-28).
+                for (int i = 0; i < Course.Bots.Count; i++) Course.Bots.PinForTest(i, TutorialLayout.BotLanes[i].a, 90f, 0f);
                 heldSeen = -1f;
+                heldTimes = 0;
                 watchHeld = true;
             });
             Add("held", 9f, () =>
             {
-                watchHeld = false;
                 var bots = Course.Bots;
                 Check("B3 the first bot comes and holds the player (physics, both hands)", heldSeen >= 0f,
                       heldSeen >= 0f ? "held " + F(heldSeen) + " s after the lesson began" : "never held in 9 s; grabber at " + V(bots.Grabber.Hips.position));
@@ -398,6 +405,14 @@ namespace ChessFight.RagdollLab.Editor
                 Check("B9 the other two stand by the player to cut the way out", f1 < 3.6f && f2 < 3.6f, F(f1) + " m, " + F(f2) + " m");
                 Picture("05_hunt", Pawn.Hips.position + new Vector3(3.5f, 3.5f, -3.5f), Pawn.Hips.position + Vector3.up * 0.4f, 55f);
                 Check("L7-3 not done while only held (needs the struggle)", Course.LessonLabel == "7-3", Course.LessonLabel);
+            });
+            // Holding takes the bot's breath (R1155, 12-28). With none left it lets go of a player that does nothing, and the
+            // lesson waits for the next hold: once it stood there a palm short of the player and never took it again.
+            Add("held again", 7f, () =>
+            {
+                watchHeld = false;
+                Check("B11 out of breath the bot lets go, and takes hold again", heldTimes >= 2 && Course.LessonLabel == "7-3",
+                      heldTimes + " holds in 16 s, lesson " + Course.LessonLabel);
                 // Freed by a teleport (R, a fall) is not getting free.
                 Put(Flat(Pawn.Hips.position) + new Vector3(0f, 0f, -1.5f), 0f);
             });
@@ -507,7 +522,8 @@ namespace ChessFight.RagdollLab.Editor
             if (Spawner != null && Spawner.Driver is RagdollDriver driver)
                 driver.SetCommand(new CharacterCommand { Move = dir, Sprint = sprint, Shove = dive, Aim = dir.sqrMagnitude > 0f ? dir : Pawn.Facing });
         }
-        static bool watchHeld;
+        static bool watchHeld, wasHeld;
+        static int heldTimes;
         static float heldSeen = -1f;
         static double heldWatchFrom;
 
@@ -521,9 +537,12 @@ namespace ChessFight.RagdollLab.Editor
             if (watchHeld)
             {
                 if (heldSeen < 0f && heldWatchFrom <= 0) heldWatchFrom = now;
-                if (heldSeen < 0f && Pawn != null && Pawn.BeingHeld) heldSeen = (float)(now - heldWatchFrom);
+                bool held = Pawn != null && Pawn.BeingHeld;
+                if (heldSeen < 0f && held) heldSeen = (float)(now - heldWatchFrom);
+                if (held && !wasHeld) heldTimes++;
+                wasHeld = held;
             }
-            else heldWatchFrom = 0;
+            else { heldWatchFrom = 0; wasHeld = false; }
             if (watchBots && Course != null && Course.Bots != null)
                 for (int i = 0; i < botsAt.Length && i < Course.Bots.Count; i++)
                 {

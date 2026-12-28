@@ -36,8 +36,7 @@ namespace ChessFight.PawnRush
     // walls' piers stood on plinth boxes where their foot is wider; the walls' seams at the piers closed; the final
     // passage's far face boxed in two parts where it bends into the tower; the final gatehouse's squashed top raised to
     // 25.6 m; the banners moved out of the piers and towers
-    // onto the wall between them; every castle group's labels drawn depth-tested (CastleLabels, after the map is switched
-    // on, so the push gate's own label too) so none shows through stone or mirrored from behind; the section end's
+    // onto the wall between them; (the map's words, depth-tested here, are gone since R1209); the section end's
     // gateway moved 0.133 m and narrowed 1.6 % (its opening was off the asset's middle) so both piers' inner faces stand
     // on the 6 m boxes, its piers' courses and the balustrade cut straight (they were torn where faces were picked by
     // their centres) and the asset's steps laid on the code's four. Left: where the stone steps back at a tier's top
@@ -61,23 +60,12 @@ namespace ChessFight.PawnRush
             public Vector2? absX, z;
         }
 
-        // A piece put elsewhere for a castle model (R679): to absX on its own side, x, y, z (the map frame; what is null
-        // stays), and for a label a new character size (0 keeps it).
-        sealed class Move
-        {
-            public Cover what;
-            public float? absX, x, y, z;
-            public float textSize;
-        }
-
         sealed class CastleModel
         {
             public string model;
             public bool sectionOnly;
             public Cover[] covers = new Cover[0];     // stop drawing (their colliders stay)
             public Cover[] uncollide = new Cover[0];  // stop colliding (the model stands where they stood out)
-            public Move[] moves = new Move[0];        // put where the model leaves room for them
-            public string[] labels = new string[0];   // groups whose labels the model now hides from behind (WorldText)
             public float[] boxes = new float[0];      // added: centre (map frame), size, yaw about y, tilt; 8 numbers a box
         }
 
@@ -104,15 +92,6 @@ namespace ChessFight.PawnRush
                 covers = Towers("Scenery"),
                 // The blockout's towers stood 0.5 m out of the model's wall, its gate walls' faces in front of the model's.
                 uncollide = new[] { C("1 Entrance", "Tower"), C("1 Entrance", "Gate wall W"), C("1 Entrance", "Gate wall E") },
-                moves = new[]
-                {
-                    // The title lay on the crest's shield: to the lintel under it (y 5.6 .. 6.55, its face at z .33; the
-                    // shield's point, z .15, falls between the words), and the start countdown that was there to the
-                    // closed gate's leaves, under the zone's sign (4.3).
-                    new Move { what = C("1 Entrance", "Label 왕실 마차뜰"), x = 0f, y = 6.05f, z = .1f, textSize = .11f },
-                    new Move { what = C("1 Entrance", "Label "), x = 0f, y = 2.9f, z = -.3f },
-                },
-                labels = new[] { "1 Entrance" },
                 boxes = CastleBoxData.Outer,
             },
             new CastleModel
@@ -124,7 +103,6 @@ namespace ChessFight.PawnRush
                 // The gate walls' faces stood in front of the model's, the blockout's towers out of its corners.
                 uncollide = new[] { C(FinalGroup, "Gate wall W"), C(FinalGroup, "Gate wall E"), C(FinalGroup, "Tower") },
                 // (R682: the code's blue banners are gone, so the moves that set them between the piers went too.)
-                labels = new[] { FinalGroup },
                 boxes = CastleBoxData.Final,
             },
             new CastleModel
@@ -656,18 +634,6 @@ namespace ChessFight.PawnRush
                     foreach (var piece in Covered(cover))
                         foreach (var c in piece.GetComponents<Collider>())
                             c.enabled = false;
-                foreach (var move in castle.moves)
-                    foreach (var piece in new List<Transform>(Covered(move.what)))
-                    {
-                        var p = root.InverseTransformPoint(piece.position);
-                        if (move.absX.HasValue) p.x = Mathf.Sign(p.x) * move.absX.Value;
-                        if (move.x.HasValue) p.x = move.x.Value;
-                        if (move.y.HasValue) p.y = move.y.Value;
-                        if (move.z.HasValue) p.z = move.z.Value;
-                        piece.position = root.TransformPoint(p);
-                        if (move.textSize > 0f && piece.TryGetComponent<TextMesh>(out var text)) text.characterSize = move.textSize;
-                    }
-                castleLabelGroups.AddRange(castle.labels);
                 if (boxes == null && castle.boxes.Length > 0) boxes = Group("Castle colliders");
                 var b = castle.boxes;
                 for (int i = 0; i + 7 < b.Length; i += 8)
@@ -691,26 +657,6 @@ namespace ChessFight.PawnRush
                 shown++;
             }
             if (shown > 0) Debug.Log("[RoyalCarriageYard] 성 모델 " + shown + "개 · 블록아웃 " + hidden + "개 그림 끔 · 충돌 상자 " + added + "개 더함");
-        }
-
-        // The groups whose labels stand by a castle model (CastleModel.labels), for CastleLabels.
-        readonly List<string> castleLabelGroups = new List<string>();
-
-        // In Awake once the map is switched on: every label in those groups in the depth-tested text material, the ones
-        // the obstacles made in their own Awake just then among them (the push gate's "우클릭을 누른 채로 밀기" over the
-        // final gate, which read mirrored from the finish court through the gatehouse).
-        void CastleLabels()
-        {
-            foreach (var group in castleLabelGroups)
-            {
-                var g = root.Find(group);
-                if (g == null) continue;
-                foreach (var text in g.GetComponentsInChildren<TextMesh>(true))
-                {
-                    var m = WorldText(text.font);
-                    if (m != null) text.GetComponent<MeshRenderer>().sharedMaterial = m;
-                }
-            }
         }
 
         IEnumerable<Transform> Covered(Cover cover)
@@ -763,34 +709,6 @@ namespace ChessFight.PawnRush
                 m.EnableKeyword("_NORMALMAP");
             }
             return castlePaints[slot] = m;
-        }
-
-        static readonly Dictionary<Font, Material> worldTexts = new Dictionary<Font, Material>();
-        static bool worldTextHooked;
-
-        // The labels' font material (GUI/Text Shader) draws over everything and from both sides: through a gatehouse
-        // the outer gate's title read mirrored from the yard (R679). The course-text shader the King Rush opening made
-        // for this (Resources/KingRushCourseText: the font's alpha in the label's colour, depth tested) hides them
-        // behind the model like any stone. Its atlas follows the font's when the font grows it; null (the labels keep
-        // the font's material) if the shader is missing.
-        static Material WorldText(Font font)
-        {
-            if (font == null) return null;
-            if (worldTexts.TryGetValue(font, out var m) && m != null) return m;
-            var shader = Resources.Load<Shader>("KingRushCourseText");
-            if (shader == null) return null;
-            m = new Material(shader) { name = "M_WorldText " + font.name, mainTexture = font.material.mainTexture };
-            if (!worldTextHooked)
-            {
-                Font.textureRebuilt += WorldTextRebuilt;
-                worldTextHooked = true;
-            }
-            return worldTexts[font] = m;
-        }
-
-        static void WorldTextRebuilt(Font font)
-        {
-            if (font != null && worldTexts.TryGetValue(font, out var m) && m != null) m.mainTexture = font.material.mainTexture;
         }
     }
 }

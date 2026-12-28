@@ -42,6 +42,7 @@ Shader "ChessFight/Skill Band"
             #pragma fragment frag
             #pragma target 3.0
             #include "UnityCG.cginc"
+            #include "../../PawnRushSkillFx/SkillFloor.cginc"
 
             float4 _Core, _Mid, _InkColor, _Core2, _Mid2, _Ink2, _Blend;
             float _CoreShare, _InkShare, _Head, _Tail, _Taper, _Opacity, _Fade, _Mirror;
@@ -56,18 +57,20 @@ Shader "ChessFight/Skill Band"
             {
                 float4 pos : SV_POSITION;
                 float2 uv : TEXCOORD0;
+                float4 floorAt : TEXCOORD1;   // R1211: SkillFloor.cginc
             };
 
             v2f vert (appdata v)
             {
                 v2f o;
-                o.pos = UnityObjectToClipPos(v.vertex);
+                o.pos = SkillFloorClip(mul(unity_ObjectToWorld, float4(v.vertex.xyz, 1)).xyz, o.floorAt);
                 o.uv = v.uv;
                 return o;
             }
 
             float4 frag (v2f i) : SV_Target
             {
+                SkillFloorCut(i.floorAt, i.pos.xy);
                 float s, ends;
                 if (_Mirror > 0.5)
                 {

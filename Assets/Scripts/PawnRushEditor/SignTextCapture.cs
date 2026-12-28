@@ -10,8 +10,8 @@ using UnityEngine.Rendering;
 
 namespace ChessFight.PawnRush.Editor
 {
-    // R753: pictures of the course's 3D words (SignText) in a language, each sign from straight in front - the royal
-    // carriage yard and a mini-game room, built in Play Mode in the course prefab test scene as CheckpointBoxCapture
+    // R753: pictures of the course's 3D words (SignText) in a language, each sign from straight in front - the flag
+    // drill yard (the carriage yard's are gone, R1209) and a mini-game room, built in Play Mode in the course prefab test scene as CheckpointBoxCapture
     // builds them. The AI's own look at whether a translated sign fits its board, not a user check.
     //   Unity -batchmode -projectPath <copy> -executeMethod ChessFight.PawnRush.Editor.SignTextCapture.RunPlayBatch
     //         -captureLanguage zh-Hans
@@ -101,7 +101,7 @@ namespace ChessFight.PawnRush.Editor
             {
                 switch (stage++)
                 {
-                    case 0: if (Open(typeof(RoyalCarriageYard))) Translate(); break;
+                    case 0: if (Open(typeof(FlagDrillYardSection))) Translate(); break;
                     case 1: Signs("yard"); break;
                     case 2: if (Open(typeof(MiniGameSection), false)) { Translate(); room = true; } break;
                     case 3: if (room) Signs("room"); Finish(); break;

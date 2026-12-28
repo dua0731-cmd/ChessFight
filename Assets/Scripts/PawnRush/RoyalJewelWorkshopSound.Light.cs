@@ -8,7 +8,8 @@ namespace ChessFight.PawnRush
     // R1123 12-26, sign 2: riding a light (the list's C17 - C23, and the brass where one steps in, A6). Only the PC that judges
     // knows who rides (LightRides), and nothing is sent about it, so every PC reads it off the pawns it sees: one that is
     // carried along a light's middle line, at the ride's height and faster than it could be otherwise.
-    //   is lifted into it (C17) - a quiet hovering ship while it glides, brighter and higher when it sprints (C18) - round a
+    //   is lifted into it (C17) - a hovering ship and the air rushing past for as long as it glides (12-27, the user: "빛 타는 사운드가
+    //   처음만 슝 나고 안나 탈 때 계속 나야"), brighter and higher when it sprints (C18) - round a
     //   mirror (C19) - out through the hoop (C20), or off the light on the way: over its side, knocked out, the light gone (C21).
     //   riders who bump (C22) or shove (C23): where it is judged, as it happens (LightRides.Met); elsewhere from how near the
     //   two are and how fast one is thrown aside.
@@ -34,13 +35,16 @@ namespace ChessFight.PawnRush
         }
 
         const int GlideVoices = 6;
+        // C18 as its rider hears it: in full to GlideFull (the riding camera is about 7 m behind), the others' softer. It comes
+        // up under the end of the lift (C17) and dies away under the arrival or the fall.
+        const float GlideFull = 9f, GlideFar = 24f, OthersGlide = .5f, GlideUp = .3f, GlideDown = .35f;
         const float LookEvery = .05f, KeepFor = .5f, GlideNear = 28f;
         const float RideHigh = .45f, LiftedFrom = -.22f, JoinFrom = 2.6f, JoinWithin = 4f, SeenFrom = 9f;
         const string BrassStep = "RoyalClockTowerSfx/CtBrassStep", BrassLand = "RoyalClockTowerSfx/CtBrassLand";
 
         readonly List<Glow> glows = new List<Glow>();
         readonly List<Glider> gliders = new List<Glider>();
-        readonly AudioSource[] glides = new AudioSource[GlideVoices];
+        readonly AudioSource[] glides = new AudioSource[GlideVoices], winds = new AudioSource[GlideVoices];
         readonly Glider[] gliding = new Glider[GlideVoices];
         LightRides rides;
         PrismFrames prisms;
@@ -62,7 +66,11 @@ namespace ChessFight.PawnRush
                     var c = prisms.Corners(k, false);
                     glows.Add(new Glow { light = new LightRides.Way(new[] { c[0], c[1] }), branch = k });
                 }
-            for (int v = 0; v < GlideVoices; v++) glides[v] = Loop("JwLightRide", frame.position, 2f, 18f);
+            for (int v = 0; v < GlideVoices; v++)
+            {
+                glides[v] = Loop("JwLightRide", frame.position, GlideFull, GlideFar);
+                winds[v] = Loop("JwLightWind", frame.position, GlideFull, GlideFar);
+            }
             rides = GetComponentInChildren<LightRides>(true);
             if (rides != null) rides.Met += Met;
         }
@@ -134,9 +142,11 @@ namespace ChessFight.PawnRush
         void Look()
         {
             Vector3 ear = frame.InverseTransformPoint(SectionSoundGate.EarOr(frame.position));
+            Vector3? watched = Watched != null ? frame.InverseTransformPoint(Watched.position) : (Vector3?)null;
             foreach (var glow in glows)
             {
                 glow.light.Nearest(ear, out float away);
+                if (away > GlideNear && watched.HasValue) glow.light.Nearest(watched.Value, out away);
                 if (away > GlideNear) continue;
                 var p = glow.light.points;
                 for (int i = 1; i < p.Length; i++)
@@ -252,10 +262,12 @@ namespace ChessFight.PawnRush
         {
             Vector3 ear = SectionSoundGate.EarOr(frame.position);
             int riding = 0;
+            Glider nearest = null;
             foreach (var g in gliders)
             {
                 g.away = g.rides ? (g.hips.position - ear).sqrMagnitude : float.PositiveInfinity;
                 if (g.rides) riding++;
+                if (g.rides && (nearest == null || g.away < nearest.away)) nearest = g;
             }
             if (riding > GlideVoices) gliders.Sort((a, b) => a.away.CompareTo(b.away));
             for (int v = 0; v < GlideVoices; v++)
@@ -276,12 +288,65 @@ namespace ChessFight.PawnRush
                 var a = glides[v];
                 if (a == null) continue;
                 var g = gliding[v];
-                if (g == null) { Turn(a, "JwLightRide", a.transform.position, 0f, a.pitch, dt); continue; }
-                float speed = g.speed.magnitude;
-                float gain = speed < T.RideV ? Mathf.Lerp(.3f, .8f, speed / T.RideV) : Mathf.Lerp(.8f, 1f, (speed - T.RideV) / (T.SprintV - T.RideV));
-                float pitch = speed < T.RideV ? Mathf.Lerp(.88f, 1f, speed / T.RideV) : Mathf.Lerp(1f, 1.18f, (speed - T.RideV) / (T.SprintV - T.RideV));
-                Turn(a, "JwLightRide", g.hips.position, gain, pitch, dt);
+                if (g == null)
+                {
+                    Turn(a, "JwLightRide", a.transform.position, 0f, a.pitch, dt, GlideDown);
+                    if (winds[v] != null) Turn(winds[v], "JwLightWind", winds[v].transform.position, 0f, winds[v].pitch, dt, GlideDown);
+                    continue;
+                }
+                float speed = g.speed.magnitude, rush = (speed - T.RideV) / (T.SprintV - T.RideV);
+                float gain = speed < T.RideV ? Mathf.Lerp(.6f, .85f, speed / T.RideV) : Mathf.Lerp(.85f, 1f, rush);
+                float wind = speed < T.RideV ? Mathf.Lerp(.45f, .8f, speed / T.RideV) : Mathf.Lerp(.8f, 1f, rush);
+                float pitch = speed < T.RideV ? Mathf.Lerp(.88f, 1f, speed / T.RideV) : Mathf.Lerp(1f, 1.18f, rush);
+                float mine = g == nearest ? 1f : OthersGlide;
+                Turn(a, "JwLightRide", g.hips.position, gain * mine, pitch, dt, GlideUp);
+                Turn(winds[v], "JwLightWind", g.hips.position, wind * mine, pitch, dt, GlideUp);
             }
+        }
+
+        // For the check: how loud the glide reaches the ear now (the two loops' AudioSource volumes after the distance and the
+        // section's gate, of their own).
+        public (float ride, float wind) GlideAtEar
+        {
+            get
+            {
+                Vector3 ear = SectionSoundGate.EarOr(frame.position);
+                float ride = 0f, wind = 0f;
+                for (int v = 0; v < GlideVoices; v++)
+                {
+                    if (glides[v] != null) ride = Mathf.Max(ride, AtEar(glides[v], ear) / VolumeOf("JwLightRide"));
+                    if (winds[v] != null) wind = Mathf.Max(wind, AtEar(winds[v], ear) / VolumeOf("JwLightWind"));
+                }
+                return (ride, wind);
+            }
+        }
+
+        static float AtEar(AudioSource a, Vector3 ear)
+        {
+            if (!a.isPlaying) return 0f;
+            float d = (a.transform.position - ear).magnitude, gate = a.TryGetComponent(out SectionSoundGate g) ? g.Gain : 1f;
+            return a.volume * gate * (1f - Mathf.Clamp01((d - a.minDistance) / (a.maxDistance - a.minDistance)));
+        }
+
+        /// <summary>The hips whose ride is asked for (Ride): its light is looked at wherever the ear is.</summary>
+        public Transform Watched;
+
+        /// <summary>Whether the body with these hips rides a light now, for its own screen (RoyalJewelWorkshopRideView): the way it
+        /// goes there (world), its speed (m/s) and how far is left (m).</summary>
+        public bool Ride(Transform hips, out Vector3 way, out float speed, out float left)
+        {
+            foreach (var g in gliders)
+            {
+                if (!g.rides || g.hips != hips) continue;
+                g.on.light.Point(g.s, out Vector3 dir);
+                way = frame.TransformDirection(dir);
+                speed = g.speed.magnitude;
+                left = g.on.light.Length - g.s;
+                return true;
+            }
+            way = Vector3.zero;
+            speed = left = 0f;
+            return false;
         }
 
         // For the check: the riders heard now, and the loudest glide's volume (of its own) and pitch.

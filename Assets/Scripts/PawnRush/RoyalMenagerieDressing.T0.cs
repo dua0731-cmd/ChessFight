@@ -8,7 +8,8 @@ namespace ChessFight.PawnRush
     // meat lines (ArtSource/PawnRush/RoyalMenagerieModels/rm_t0_winch.py). Two models, both written in the frame of
     // "RM winch wheel <k>" (the builder's turning wheel; its local x runs down the line, z along the axle):
     //   RM_T0_WinchDrum  - drum, wound rope, side wheel, axle: rides the wheel, so it turns when the movers turn it;
-    //   RM_T0_WinchFrame - the trestle and the rope's drop: on a still stand at the wheel's resting pose.
+    //   RM_T0_WinchFrame - the trestle: on a still stand at the wheel's resting pose. (The rope's drop in it, a straight rod
+    //                      down from under the drum, is not drawn since 12-27: the rope itself comes off the drum, .Z1Rope.cs.)
     // The graybox wheel, its spoke and the winch post stop drawing (pictures only: no colliders either way).
     public sealed partial class RoyalMenagerieDressing
     {
@@ -33,7 +34,11 @@ namespace ChessFight.PawnRush
                 // the wheel's resting pose (RoyalMenagerieBuilder.Devices Tigers): the stand never turns
                 var rest = Quaternion.Euler(0f, T.YawUp(T.LineB[k]) + T.LineTurn(k, T.WinchR), 0f);
                 var stand = d.Stand(wheel.parent, "RM winch stand " + k, wheel.localPosition, rest);
-                if (d.HangOn(stand, frame) != null) d.Models++;
+                var trestle = d.HangOn(stand, frame);
+                if (trestle == null) continue;
+                d.Models++;
+                foreach (var part in trestle.GetComponentsInChildren<Renderer>(true))
+                    if (part.name == "RM winch rope run") part.enabled = false;
             }
         };
     }

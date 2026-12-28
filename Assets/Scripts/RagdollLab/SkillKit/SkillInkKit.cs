@@ -224,6 +224,24 @@ namespace ChessFight.RagdollLab
             meshTorus = Torus(0.09f);
         }
 
+        // R1211: the props' materials once more for those lying on the floor (Prop.onFloor), drawn after the scene's depth has
+        // been copied (past the opaque queues), the ink after the fill, and before the see-through marks.
+        readonly Dictionary<Material, Material> floorTwins = new Dictionary<Material, Material>();
+
+        Material FloorTwin(Material m, bool floor)
+        {
+            if (m == null) return null;
+            if (!floor)
+            {
+                foreach (var pair in floorTwins) if (pair.Value == m) return pair.Key;
+                return m;
+            }
+            if (floorTwins.ContainsValue(m)) return m;
+            if (!floorTwins.TryGetValue(m, out var twin) || twin == null)
+                floorTwins[m] = twin = new Material(m) { hideFlags = HideFlags.HideAndDontSave, renderQueue = m == matLine ? 2511 : 2510 };
+            return twin;
+        }
+
         // ---------------------------------------------------------------- the board look (R125 trial, Pawn Rush only)
 
         /// <summary>
@@ -302,6 +320,7 @@ namespace ChessFight.RagdollLab
                 if (m != null) Object.Destroy(m);
             foreach (var m in roundBoxes.Values) if (m != null) Object.Destroy(m);
             foreach (var m in flatMats.Values) if (m != null) Object.Destroy(m);
+            foreach (var m in floorTwins.Values) if (m != null) Object.Destroy(m);
             if (root != null) Object.Destroy(root.gameObject);
         }
 
@@ -546,7 +565,7 @@ namespace ChessFight.RagdollLab
             /// Tile Board's _Gloss; and where its sheen is (below 0: sweeping by itself with the clock).</summary>
             public float gloss, sheenAt = -1f;
             readonly float sheenSeed = Random.value;
-            bool lying;
+            bool lying, laid;
 
             public Tile(SkillInkKit kit, string name)
             {
@@ -573,6 +592,17 @@ namespace ChessFight.RagdollLab
                 if (along.sqrMagnitude < 1e-6f) along = Vector3.forward;
                 t.SetPositionAndRotation(at, Quaternion.LookRotation(Vector3.up, along.normalized));
                 lying = true;
+                laid = false;
+                Size(metres);
+            }
+
+            /// <summary>R1208: lying on something that slopes (the queen's carpet on a stair or a ramp): flat, its length
+            /// along <paramref name="along"/>, its face to <paramref name="up"/>. Not laid over the floor under it (FloorDrape):
+            /// what it lies on is not the floor.</summary>
+            public void Laid(Vector3 at, Vector3 along, Vector3 up, Vector2 metres)
+            {
+                t.SetPositionAndRotation(at, Quaternion.LookRotation(up, along));
+                lying = laid = true;
                 Size(metres);
             }
 
@@ -659,7 +689,7 @@ namespace ChessFight.RagdollLab
                 // A slab stays solid while it sinks and goes in the last moments of its fade (the board never shows through it).
                 float shown = solid ? Mathf.Clamp01(fade / 0.18f) * opacity : Mathf.Clamp01(fade);
                 b.SetFloat("_Fade", shown);
-                if (shown > 0.001f) drape.Fit(lying);
+                if (shown > 0.001f) drape.Fit(lying && !laid);
                 r.SetPropertyBlock(b);
                 r.enabled = shown > 0.001f;
             }
@@ -785,6 +815,77 @@ namespace ChessFight.RagdollLab
                 mesh.RecalculateBounds();
             }
 
+            /// <summary>R1208: the ribbon between two rows of points, its left and right edge (as many in each; tail first): a
+            /// cloth lying on a slope it crosses at an angle, which <see cref="Build"/>'s level flat ribbon would cut into.</summary>
+            public void Between(IList<Vector3> left, IList<Vector3> right)
+            {
+                verts.Clear();
+                uvs.Clear();
+                tris.Clear();
+                int n = Mathf.Min(left.Count, right.Count);
+                mesh.Clear();
+                if (n < 2) return;
+                float whole = Far(left, 0, n - 1);
+                for (int i = 0; i < n; i++)
+                {
+                    verts.Add(left[i]);
+                    verts.Add(right[i]);
+                    float u = Far(left, 0, i) / whole;
+                    uvs.Add(new Vector2(u, 0f));
+                    uvs.Add(new Vector2(u, 1f));
+                    if (i == n - 1) break;
+                    int a = i * 2;
+                    tris.Add(a); tris.Add(a + 2); tris.Add(a + 1);
+                    tris.Add(a + 1); tris.Add(a + 2); tris.Add(a + 3);
+                }
+                mesh.SetVertices(verts);
+                mesh.SetUVs(0, uvs);
+                mesh.SetTriangles(tris, 0);
+                mesh.RecalculateBounds();
+            }
+
+            /// <summary>How far on over the ground a point is (its share of the length: the rows are not evenly spaced).</summary>
+            static float Far(IList<Vector3> points, int from, int to)
+            {
+                float x = points[to].x - points[from].x, z = points[to].z - points[from].z;
+                return Mathf.Max(1e-4f, Mathf.Sqrt(x * x + z * z));
+            }
+
+            /// <summary>R1208: the same of several breadths: rows of <paramref name="columns"/> points each from left to right
+            /// (tail first), a cloth that bends across as well (the carpet over a stair it crosses at an angle). Each cell is
+            /// folded so that it lies higher: over an edge between its corners, not under it.</summary>
+            public void Grid(IList<Vector3> points, int columns)
+            {
+                verts.Clear();
+                uvs.Clear();
+                tris.Clear();
+                mesh.Clear();
+                int rows = columns < 2 ? 0 : points.Count / columns;
+                if (rows < 2) return;
+                for (int i = 0; i < rows; i++)
+                    for (int c = 0; c < columns; c++)
+                    {
+                        verts.Add(points[i * columns + c]);
+                        uvs.Add(new Vector2(Far(points, c, i * columns + c) / Far(points, c, (rows - 1) * columns + c), c / (float)(columns - 1)));
+                        if (i == rows - 1 || c == columns - 1) continue;
+                        int a = i * columns + c, r = a + 1, n = a + columns, m = n + 1;
+                        if (points[a].y + points[m].y > points[r].y + points[n].y)
+                        {
+                            tris.Add(a); tris.Add(n); tris.Add(m);
+                            tris.Add(a); tris.Add(m); tris.Add(r);
+                        }
+                        else
+                        {
+                            tris.Add(a); tris.Add(n); tris.Add(r);
+                            tris.Add(r); tris.Add(n); tris.Add(m);
+                        }
+                    }
+                mesh.SetVertices(verts);
+                mesh.SetUVs(0, uvs);
+                mesh.SetTriangles(tris, 0);
+                mesh.RecalculateBounds();
+            }
+
             public void Apply()
             {
                 b.SetColor("_Core", core);
@@ -831,6 +932,23 @@ namespace ChessFight.RagdollLab
             public readonly bool board;
             public bool twoTone;
             public Color sideColor;
+            /// <summary>R1211: it lies flat on the floor (a puddle, a horseshoe): a map's carpet or paving, a picture a few cm
+            /// over the floor it is laid on, does not hide it, and a foot standing in it still does (its shaders with
+            /// _FloorLift, Resources/PawnRushSkillFx/SkillFloor.cginc; drawn after the scene's depth is there to look at).</summary>
+            public bool onFloor
+            {
+                get => laid;
+                set
+                {
+                    if (value == laid) return;
+                    laid = value;
+                    fill.sharedMaterial = kit.FloorTwin(fill.sharedMaterial, value);
+                    line.sharedMaterial = kit.FloorTwin(line.sharedMaterial, value);
+                    Apply();
+                }
+            }
+            bool laid;
+            readonly SkillInkKit kit;
             /// <summary>R153: a second part of the same object in its own colours (the bishop's stake's iron band), parented
             /// to this one: shown, faded and flashed with it.</summary>
             public Prop child;
@@ -839,6 +957,7 @@ namespace ChessFight.RagdollLab
             /// rope's Skill Rope); the kit's otherwise.</summary>
             public Prop(SkillInkKit kit, Mesh mesh, Palette colors, string name, Transform parent = null, Material material = null)
             {
+                this.kit = kit;
                 board = kit.Board && kit.matGloss != null;
                 sideColor = kit.boardBase;
                 var go = new GameObject(name);
@@ -864,6 +983,7 @@ namespace ChessFight.RagdollLab
                 bf.SetColor("_Mid", colors.main);
                 bf.SetColor("_Shade", colors.deep);
                 bf.SetFloat("_Flash", flash);
+                bf.SetFloat("_FloorLift", onFloor ? 1f : 0f);
                 if (board)
                 {
                     bf.SetFloat("_Metal", colors.metal);
@@ -883,6 +1003,7 @@ namespace ChessFight.RagdollLab
                 fill.SetPropertyBlock(bf);
                 bl.SetColor("_InkColor", colors.ink);
                 bl.SetFloat("_Width", inkWidth);
+                bl.SetFloat("_FloorLift", onFloor ? 1f : 0f);
                 line.SetPropertyBlock(bl);
                 // The ink hull cannot fade by dither: it goes with the prop's last third.
                 line.enabled = shown && fade > 0.33f && inkWidth > 0f;

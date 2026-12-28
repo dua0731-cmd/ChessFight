@@ -9,7 +9,7 @@ namespace ChessFight.PawnRush
     // What makes the royal ice pond a section of the round: nine checkpoints (the design's), the water that ends a run (the
     // moats, the lane and the saws' open strips: a kill volume 0.1 m under the surface, 1.5 s, with the gardens' pools - the
     // piece floats and splashes - as every water map has it; the design's 5 s was WaterZone's own delay, not used here) and a
-    // deep one under it all, the ice's slip, the progress path, the beats, the signs and the arrows. A fall of more than 8 m
+    // deep one under it all, the ice's slip, the progress path, the beats and the arrows. A fall of more than 8 m
     // is the character's own FallDistanceRespawn as well. All in the pond's frame (the ice at 0).
     public static partial class RoyalIcePondBuilder
     {
@@ -44,7 +44,6 @@ namespace ChessFight.PawnRush
             Gap("IP the carousel's way over the lane", V(-T.RIceOut - 1f, -1f, T.LaneZ0 - 2f), V(-T.RIceIn + 1f, 3f, T.LaneZ1 + 2f), "회전 틀 손잡이에 매달려 물길을 건넘");
             Gap("IP the floes' way to the pavilion", V(-4f, -1f, T.C.y + T.RPav - .5f), V(3f, T.EaveY + 1f, T.C.y + T.RMoat + .5f), "얼음 조각을 갈아타고 정자 벽을 오름");
             ProgressRoute(b);
-            Signs(b);
         }
 
         // ------------------------------------------------------------------ checkpoints
@@ -191,22 +190,9 @@ namespace ChessFight.PawnRush
             };
         }
 
-        // ------------------------------------------------------------------ signs, arrows and carpets
+        // ------------------------------------------------------------------ arrows and carpets
 
-        // "N. 장소: 할 일" signs over head height, no collider; each turned to whoever comes to it.
-        static void Signs(CourseBuilder b)
-        {
-            var at = b.parent;
-            Look.Sign(at, "왕실 얼음 연못 · 겨울 축제", V(0f, T.BankY + 6f, -.6f), 1.4f);
-            Look.Sign(at, "1. 썰매 언덕: 미끄럼판을 따라 얼음까지 내려간다", V(0f, T.BankY + 3.2f, 3.5f), .8f);
-            Look.Sign(at, "2. 얼음 톱: 톱이 지나간 띠는 4초 동안 갈라진다 — 다시 붙으면 건넌다", T.P(T.RRun - 3f, 252f, 3.2f), .8f, -72f);
-            Look.Sign(at, "3. 회전 틀: 손잡이를 잡고(우클릭) 매달려 건너편 얼음 위에서 놓는다", V(T.Grab.x, 3.6f, T.Grab.z - 1.5f), .8f);
-            Look.Sign(at, "4. 얼음 조각: 조각을 갈아타 정자 벽을 오른다 · 눈이 쏟아진 직후에", T.P(T.RIceIn + 3f, T.JettyA, 3.2f), .8f, 175f);
-            Look.Sign(at, "5. 빙판 다리: 물마루는 뛰어넘고, 얼음이 깨져 모래가 깔리면 오른다", T.P(T.GlazeR0 - 1.5f, T.BridgeA, T.GlazeY0 + 3f), .8f, 90f - T.BridgeA);
-            Look.Sign(at, "6. 빙고 눈사태: 비탈에 금이 가면 곧 쏟아진다 — 가운데에서 기다렸다 뛴다", T.P(T.BankRun, T.VaultA0 - 5f, T.BankY + 3.2f), .8f, -(T.VaultA0 - 5f));
-            Look.Sign(at, "7. 탑 격자: 격자를 잡고(우클릭) 갑판까지 오른다", V((T.LatticeX0 + T.LatticeX1) * .5f, T.BankY + 3.4f, T.TowerZ0 - 2.5f), .8f);
-            Look.Sign(at, "출구", V(0f, T.DeckY + 3f, T.ExitZ - .3f), 1f);
-        }
+        // No sign texts (the user, 12-27: "길 안내 글 다 지워").
 
         // Gold arrows along the way on its floors (">"), and red carpets where it starts.
         static void TheWay(CourseBuilder b)

@@ -1,5 +1,10 @@
 {
  "light_in": 4,
  "light_ride": 2,
- "light_out": 2
+ "light_out": 2,
+ "frame_latch": 6,
+ "arm_turn": 7,
+ "light_die": 6,
+ "beam_hum": 2,
+ "frame_lamp": 3
 }

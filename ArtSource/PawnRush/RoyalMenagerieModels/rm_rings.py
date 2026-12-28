@@ -76,10 +76,27 @@ def hring(name, col, slot, R, r, c, seg=48, sides=8):
     return w._obj(name, k.lathe(prof, seg, smooth=True), col, (slot,), c, None)
 
 
-def tier_face(col, b0, b1, y0, y1, top_slot="paving", band=None, coping=True, r0=TIER_R0, r1=TIER_R1,
-              face_slot="panel", ends=(True, True), outer=True):
-    """A tier's dress (sheet A02): its walked top, the pit face in cream panels on a plinth (a mint band on tall walls),
-    a marble coping on the pit edge, the outer face and the open ends plain stone."""
+OVER = .10            # the coping over a tier's end: this far out from the end's plane
+
+
+def end_coping(col, b, way, r0, r1, y0, y1, back=.34):
+    """The coping over a tier's end at bearing b that looks toward `way` (+-1): a straight stone, as wide as the ring's."""
+    a = math.radians(b)
+    n = Vector((math.cos(a), -math.sin(a), 0)) * way
+    bm = bmesh.new()
+    foot = [bm.verts.new(P(b, r, y0) + n * o) for r, o in ((r0, OVER), (r1, OVER), (r1, -back), (r0, -back))]
+    top = bmesh.ops.extrude_face_region(bm, geom=[bm.faces.new(foot)])["geom"]
+    bmesh.ops.translate(bm, verts=[v for v in top if isinstance(v, bmesh.types.BMVert)], vec=(0, 0, y1 - y0))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return w._obj("RM tier coping", bm, col, ("marble",), (0, 0, 0), .03)
+
+
+def tier_face(col, b0, b1, y0, y1, top_slot="paving", coping=True, r0=TIER_R0, r1=TIER_R1,
+              face_slot="panel", ends=(True, True), outer=True, face=True, turns=(False, False)):
+    """A tier's dress (sheet A02): its walked top, the pit face in cream panels on a plinth, a marble coping on the pit
+    edge, the outer face and the open ends plain stone. face=False: no pit face and no ends - the tall walls are laid
+    stone (rm_ashlar.tier_wall, 12-27; the user had their mint band taken off). turns: the coping goes on over that end
+    (at b0's and b1's side, whichever is lower first)."""
     parts = []
     lo, hi = (b0, b1) if b0 < b1 else (b1, b0)
     rin = r0 - PROUD
@@ -87,17 +104,19 @@ def tier_face(col, b0, b1, y0, y1, top_slot="paving", band=None, coping=True, r0
     if top_slot:
         parts.append(block("RM tier top", col, top_slot, lo, hi, rin + (.32 if coping else 0), r1 + PROUD, y1 - .06, y1 + .025))
     if coping:
-        parts.append(block("RM tier coping", col, "marble", lo, hi, rin - .06, rin + .34, y1 - .14, y1 + .05, bev=.03))
+        more = math.degrees(OVER / rin)
+        parts.append(block("RM tier coping", col, "marble", lo - more * turns[0], hi + more * turns[1], rin - .06, rin + .34, y1 - .14, y1 + .05, bev=.03))
+        for turn, b, way in zip(turns, (lo, hi), (-1, 1)):
+            if turn:
+                parts.append(end_coping(col, b, way, rin + .345, r1 + PROUD, y1 - .14, y1 + .05))
+    if not face:
+        if outer:
+            parts.append(block("RM tier back", col, "stone", lo, hi, r1, r1 + PROUD, y0, y1 - .06, seg=3.0))
+        return parts
     plinth = min(.32, (y1 - y0) * .2)
     parts.append(block("RM tier plinth", col, "marble", lo, hi, rin - .05, rin + .1, y0, y0 + plinth, bev=.025))
     top_of_face = y1 - (.14 if coping else .0)
-    if band and y1 - y0 > 5:
-        bz = y0 + (y1 - y0) * band
-        parts += panels("RM tier panel", col, face_slot, lo, hi, rin, y0 + plinth, bz - .17)
-        parts.append(block("RM tier band", col, "mint", lo, hi, rin - .08, rin + .05, bz - .17, bz + .17, bev=.02))
-        parts += panels("RM tier panel", col, face_slot, lo, hi, rin, bz + .17, top_of_face)
-    else:
-        parts += panels("RM tier panel", col, face_slot, lo, hi, rin, y0 + plinth, top_of_face)
+    parts += panels("RM tier panel", col, face_slot, lo, hi, rin, y0 + plinth, top_of_face)
     if outer:
         parts.append(block("RM tier back", col, "stone", lo, hi, r1, r1 + PROUD, y0, y1 - .06, seg=3.0))
     for e, b in zip(ends, (lo, hi)):

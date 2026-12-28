@@ -17,26 +17,35 @@ namespace ChessFight.Gameplay
     //          mark's (WoodFloor ...) or the dry step - so a map adds a floor's steps without a mark of its own.
     //   round: (R1123 12-26, the royal jewel workshop's brass plates, pictures on a marble floor) a round patch of this floor
     //          that sounds of another mark, one on an object of its own at the patch's middle.
+    //   now:   (R1120 12-27, the royal ice pond's bridge, iced over and sanded by turns) a floor that changes: the map says
+    //          which mark a world point of it has at this moment (null: this one).
     // Every PC finds the surface itself from the moment's place, so nothing more is sent.
     public sealed class CourseSurfaceSound : MonoBehaviour
     {
         public string land;
         public int landTakes = 1;
         public float landGain = 1f;
+        // How much of `land` is heard under a body coming down flat ('털썩': a dive, a knock-down); 0: the shared '털썩' alone
+        // (the royal ice pond, user 2026-12-27).
+        public float flopGain = .7f;
         public string climb;
         public float climbGain = 1f;
         public string step;
         public int stepTakes = 1;
         public float stepGain = 1f;
 
+        [NonSerialized] public Func<Vector3, CourseSurfaceSound> now;
+
         System.Collections.Generic.List<(CourseSurfaceSound mark, float radius)> rounds;
 
         public void Round(CourseSurfaceSound mark, float radius) =>
             (rounds ?? (rounds = new System.Collections.Generic.List<(CourseSurfaceSound, float)>())).Add((mark, radius));
 
-        /// <summary>The mark at a world point of this floor: a round patch's there, else this one.</summary>
+        /// <summary>The mark at a world point of this floor: what it is there now, a round patch's there, else this one.</summary>
         public CourseSurfaceSound At(Vector3 point)
         {
+            var changed = now?.Invoke(point);
+            if (changed != null) return changed;
             if (rounds == null) return this;
             foreach (var (mark, radius) in rounds)
             {

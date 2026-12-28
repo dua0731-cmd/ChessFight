@@ -178,6 +178,6 @@
 - **움직이거나 깨지는 부분**(발판의 기둥, 다리의 사슬 · 촛불 · 수정 · 유리)은 게임이 그린다. 이 홀의 방 빛과 해를 받는다. 유리 판이 깨져 있는 동안에는 빈 금테의 안쪽 면도 게임이 켠다(`GuessBridge.Show`).
 - **새 홀의 바뀐 면은 지우지 않았다.** 가져올 때 따로 떼어 두고(`HallPictureImporter.StoodIn`) 단장이 켜져 있을 때만 그리지 않는다. 실행 전에 `GrandStairHallPicture.Reception = false`면 이 홀이 JY 님이 만든 그대로 보인다.
 - 꽃 난간벽만 가까운 모양과 먼 모양이 따로 있다(22 m).
-- 게임이 짓는 단장의 조각은 그대로 있고 그리지만 않는다(`forceRenderingOff`). 독수리의 길 짜기가 그 조각을 벽으로 읽기 때문이다. 폰에게 지는 그림자는 그림자 전용 사본이 맡는다(까닭은 [PITFALLS 290](../Environment/PITFALLS.md)).
+- 게임이 짓는 단장의 조각은 그대로 있고 그리지만 않는다(`forceRenderingOff`). 독수리의 길 짜기가 그 조각을 벽으로 읽기 때문이다. 폰에게 지는 그림자는 그림자 전용 사본이 맡는다(까닭은 [PITFALLS 311](../Environment/PITFALLS.md)).
 
-**고치려면.** 모양은 Core `StairHallRegalia*.cs`에서 고치고, 비쳐 보이는 틈을 재고(`regalia/holes.py`, [PITFALLS 291](../Environment/PITFALLS.md)), [`regalia/README`](../../ArtSource/PawnRush/GrandStairHall/regalia/README.md)대로 다시 굽는다(코어 넷에서 약 20분). `Hall3.cfhall`이나 빛 그림을 새로 만들었을 때도 다시 굽는다. 새 홀의 면을 대신하는 규칙은 `HallPictureImporter.StoodIn`과 `regalia/cfhall.py`의 `stood_in` 두 곳에 같게 적혀 있다.
+**고치려면.** 모양은 Core `StairHallRegalia*.cs`에서 고치고, 비쳐 보이는 틈을 재고(`regalia/holes.py`, [PITFALLS 312](../Environment/PITFALLS.md)), [`regalia/README`](../../ArtSource/PawnRush/GrandStairHall/regalia/README.md)대로 다시 굽는다(코어 넷에서 약 20분). `Hall3.cfhall`이나 빛 그림을 새로 만들었을 때도 다시 굽는다. 새 홀의 면을 대신하는 규칙은 `HallPictureImporter.StoodIn`과 `regalia/cfhall.py`의 `stood_in` 두 곳에 같게 적혀 있다.

@@ -465,12 +465,17 @@ namespace ChessFight.Network
         //      past what moves, and out of something's room, where it found none.
         // v118 on develop (2026-12-27), not the same: v115 and v117 joined there. No packet changed, but neither side's older
         //      builds have both.
-        // v119 (R1202, 2026-12-27): the royal wardrobe's two lanes meet between the chests: other hat boxes and scepters, two more
+        // v119 on develop (R1202, 2026-12-27): the royal wardrobe's two lanes meet between the chests: other hat boxes and scepters, two more
         //      checkpoints, and its section state is 2 bytes longer (the tray's scent bottles).
-        // v120 (2026-12-27, R1203): the grand stair hall in its own picture (R1197) and the queen's reception made one, with
+        // v120 on develop (R1203, 2026-12-27): the grand stair hall in its own picture (R1197) and the queen's reception made one, with
         //      no railing on the way: what the course eagle's planner reads of the hall changed. No packet changed.
-        // v121 (2026-12-27): main's v118 and develop's v120 joined. Nothing else changed, but neither side's builds have both.
-        public const string Protocol = "chessfight.dua0731.network.v121";
+        // v121 on develop (2026-12-27): main's v118 and develop's v120 joined. Nothing else changed, but neither side's builds have both.
+        // v119 on main (R1209, 2026-12-27): the carriage yard's start gate opens and its carriages set off on the match's start, not 3 s
+        //      after it (nothing on the wire changes; each PC works the gate out by itself): a v118 PC would see it shut while
+        //      the host's pawns run through.
+        // v122 (2026-12-28): main's v119 (with the grab made anew, R1155, and the whole match's voice, R1193) and develop's v121
+        //      joined. Nothing else changed, but neither side's builds have both.
+        public const string Protocol = "chessfight.dua0731.network.v122";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
         public const uint DevAppId = 480;

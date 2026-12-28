@@ -29,7 +29,7 @@ namespace ChessFight.BotPlay
     // mg_rescue when the bots were playing. Logs: mg_start, mg_task, mg_done, mg_giveup, mg_rescue. -botNoMgPlay: as before.
     public sealed partial class PawnRushBotRunner
     {
-        static readonly bool NoMgPlay = Array.IndexOf(Environment.GetCommandLineArgs(), "-botNoMgPlay") >= 0;
+        static readonly bool NoMgPlay = Array.IndexOf(BotPlayConfig.Args, "-botNoMgPlay") >= 0;
 
         // The stand-in's time for a game the bots play (s after the team's first arrival).
         const float MgPlayCap = 150f;
@@ -179,7 +179,8 @@ namespace ChessFight.BotPlay
         // After the game (s2 sweep, 12-19): a bot where the game left it is not on the section's route - a painter on the
         // other station's half of the board walked the route's end straight into the wall between the two gates, a
         // capstan pusher stood inside the bars' circle. It goes out to its own gate first: out of the bars' circle
-        // (radially, between two bars), then to a point before the gate on its line, then through.
+        // (radially, between two bars), round it (12-27: one that came from the entry side walked at it and was led out of it
+        // again for 15 s), then to a point before the gate on its line, then through.
         readonly HashSet<Bot> mgLeaving = new HashSet<Bot>();
 
         bool MgLeave(Bot b, MgGameRun g, MissionStation station, float clock, ref PawnInput input)
@@ -196,12 +197,20 @@ namespace ChessFight.BotPlay
             var gp = st.InverseTransformPoint(gate.transform.position);
             if (!here || p.z > gp.z + .8f) { mgLeaving.Remove(b); return false; }
             Vector3 to;
-            if (g.Kind == MgKind.Capstan && g.Bars != null && MgFlat(hips - g.Bars.position).magnitude < 3.6f)
+            bool bars = g.Kind == MgKind.Capstan && g.Bars != null;
+            var ring = bars ? st.InverseTransformPoint(g.Bars.position) : Vector3.zero;
+            if (bars && MgFlat(hips - g.Bars.position).magnitude < 3.6f)
             {
                 var c = g.Bars.position;
                 var d = MgFlat(hips - c);
                 var dir = d.sqrMagnitude > .01f ? d.normalized : MgFlat(gate.transform.position - c).normalized;
                 to = c + dir * 4.4f;
+            }
+            else if (bars && p.z < ring.z + 1.5f && p.z > ring.z - 6f && (Mathf.Abs(p.x - ring.x) < 4.2f || mgLeaving.Contains(b)))
+            {
+                // (before it still: to its side first, then on past it)
+                float side = p.x < ring.x ? -1f : 1f;
+                to = st.TransformPoint(new Vector3(ring.x + side * 4.7f, p.y, Mathf.Abs(p.x - ring.x) < 4.2f ? p.z : ring.z + 2.5f));
             }
             else if (Mathf.Abs(p.x - gp.x) > 1.1f && p.z > gp.z - 2.6f)
                 to = st.TransformPoint(new Vector3(gp.x, p.y, gp.z - 2.6f));
@@ -375,9 +384,15 @@ namespace ChessFight.BotPlay
             return v;
         }
 
+        // Where the last step led to (RoomSteps: a jump-dive on the way there).
+        static Vector3 mgGoal;
+        static int mgGoalFrame = -1;
+
         // Toward a point: full speed when far, slower inside `slowWithin`, nothing within `stop`.
         static Vector3 MgGoTo(Vector3 hips, Vector3 to, float slowWithin = 1.2f, float stop = .15f)
         {
+            mgGoal = to;
+            mgGoalFrame = Time.frameCount;
             var d = MgFlat(to - hips);
             float m = d.magnitude;
             if (m < stop) return Vector3.zero;
@@ -568,6 +583,8 @@ namespace ChessFight.BotPlay
         // ------------------------------------------------------------------ D, the capstan
 
         const float CapstanPushRadius = 1.9f, CapstanBehind = .55f, CapstanOutside = 3.6f;
+        const float CapstanInside = 2.9f;            // m from the drum: between the bars (they reach 3)
+        const float CapstanStalls = 8f, CapstanJerk = 1.5f;   // s the bars do not move though pushed; so long the other way then
 
         bool MgCapstanStep(Bot b, MgRun r, float clock, Vector3 hips, ref PawnInput input)
         {
@@ -576,19 +593,19 @@ namespace ChessFight.BotPlay
             var center = bars.position;
             var up = bars.transform.up;
             if (up.y < .5f) up = Vector3.up;
-            // The bars stalled 8 s while pushed: turn the way round (once in a while).
+            // The bars stalled while pushed (somebody lies before one, the other team holds against it): a jerk back, and on. The way
+            // round is the game's own: till 12-28 the whole team turned round here for 12 s and more, and pushed it nowhere.
             float progress = g.Game.Progress01;
             if (progress > g.BestProgress + .003f) { g.BestProgress = progress; g.BestAt = clock; }
             bool pushed = false;
             foreach (var o in mgRuns.Values) pushed |= o.G == g && o.ArriveAt >= 0f;
             if (!pushed) g.BestAt = Mathf.Max(g.BestAt, clock - 2f);
-            if (clock - g.BestAt > 8f && clock - g.FlippedAt > 12f)
+            if (clock - g.BestAt > CapstanStalls)
             {
-                g.Way = -g.Way;
                 g.FlippedAt = clock;
                 g.BestAt = clock;
                 log.Line("mg_giveup", clock).S("bot", b.Name).I("team", b.Team).S("game", g.Game.GetType().Name).S("task", "push")
-                   .S("target", "way").S("why", "stalled_turn_round").F("progress01", progress, "0.###").End();
+                   .S("target", "way").S("why", "stalled_jerk").F("progress01", progress, "0.###").End();
             }
             int max = Mathf.Min(MiniGameScale.CapstanSpeedPushers, g.BarCols.Count);
             if (r.Target >= g.BarCols.Count || (r.Target >= 0 && g.BarCols[r.Target] == null)) MgRelease(b, r);
@@ -615,7 +632,10 @@ namespace ChessFight.BotPlay
             if (r.ArriveAt < 0f)
             {
                 float toSpot = MgFlat(spot - hips).magnitude;
-                if (toSpot < .6f) r.ArriveAt = clock;
+                // (Between the bars already, thrown there or come in as they turned: the bar ahead is as good as its own. On its way
+                // to its own, beyond another bar or the drum, it pushed against its team: two against two, and the capstan stood
+                // still for 25 s.)
+                if (toSpot < .6f || rad > .6f && rad < CapstanInside) r.ArriveAt = clock;
                 else
                 {
                     if (clock - r.TaskSince > 30f)
@@ -648,7 +668,7 @@ namespace ChessFight.BotPlay
                 MgInput(ref input, MgGoTo(hips, spot), Vector3.zero, false, false);
                 return true;
             }
-            var tangent = Vector3.Cross(up, radial).normalized * g.Way;
+            var tangent = Vector3.Cross(up, radial).normalized * (clock - g.FlippedAt < CapstanJerk ? -g.Way : g.Way);
             var push = tangent + radial * Mathf.Clamp((CapstanPushRadius - rad) * .8f, -.6f, .6f);
             MgInput(ref input, push.normalized, push, MgSprint(r, b), false);
             return true;

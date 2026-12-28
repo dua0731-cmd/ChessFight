@@ -869,7 +869,28 @@ Esc 메뉴에서 튜토리얼을 건너뛸 수 있습니다	You can skip the tut
 쓸 수 없는 말	Not allowed	不可使用的词语	Запрещено
 # ===== settings window rows (R749): SettingsWindow item names, descriptions, options and notes; GameSettings key, display, frame, quality and monitor names
 Steam 연결 시 사용 가능	Available when connected to Steam	连接 Steam 后可用	Доступно при подключении к Steam
-파티와 팀에서 Steam 음성 사용	Steam voice for party and team	小队和队伍使用 Steam 语音	Голос Steam для группы и команды
+전체 음성 채팅	Whole-match voice chat	全场语音聊天	Общий голосовой чат
+경기 중인 모두와 이야기합니다. 상대편에게는 내 목소리가 기물 목소리로 바뀌어 들리고, 파티와 팀에게는 원래 목소리로 들립니다.	Talk with everyone in the match. Opponents hear your piece's voice instead of yours; your party and team hear your real voice.	与比赛中的所有人交谈。对手听到的是棋子的声音，小队和队伍听到的是你的原声。	Разговор со всеми в матче. Соперники слышат голос вашей фигуры, а группа и команда слышат ваш настоящий голос.
+기물 목소리	Piece voice	棋子的声音	Голос фигур
+감정 옹알이	Babble	咿呀细语	Лепет
+체스 톡톡	Chess taps	棋子轻敲	Стук фигур
+다른 플레이어의 기물이 내는 목소리를 선택합니다. 내 화면에서만 바뀝니다.	Choose how the other players' pieces sound. Only changes for you.	选择其他玩家棋子发出的声音。仅在你这边改变。	Выберите, как звучат фигуры других игроков. Меняется только у вас.
+기물 목소리가 들리는 거리	How far pieces are heard	听见棋子声音的距离	Слышимость фигур
+가까이	Near	近处	Рядом
+어디서나	Everywhere	全场	Везде
+다른 플레이어의 기물 목소리가 얼마나 멀리서도 들릴지 선택합니다. "가까이"는 곁에 있는 기물만 들리고, "보통"은 멀수록 작게, "어디서나"는 모두 같은 크기로 들립니다.	Choose from how far you hear the other players' pieces. "Near": only those next to you. "Normal": the farther away, the quieter. "Everywhere": all equally loud.	选择能从多远听到其他玩家棋子的声音。"近处"只听到身边的棋子，"普通"越远越小声，"全场"所有人音量相同。	Выберите, с какого расстояния слышны фигуры других игроков. «Рядом»: только ближние. «Обычное»: чем дальше, тем тише. «Везде»: все одинаково громко.
+우리 편도 기물 목소리로 듣기	Hear teammates as pieces too	队友也用棋子的声音	Слышать своих тоже как фигуры
+켜면 파티와 팀의 목소리도 기물 목소리로 들립니다.	Your party and team are also heard with their pieces' voices.	开启后，小队和队伍的声音也会变成棋子的声音。	Группа и команда тоже будут звучать голосами своих фигур.
+말풍선	Speech bubbles	对话气泡	Реплики
+말한 내용을 기물 머리 위에 말풍선으로 표시합니다. 욕은 체스 기물 그림으로 가려집니다. 끄면 내가 한 말도 글자로 보내지 않습니다.	Shows what is said in a bubble over the piece. Swearing is covered with small chess pieces. When off, your own words are not sent as text either.	在棋子头顶以气泡显示所说的话。脏话会用棋子图案遮住。关闭后，你说的话也不会以文字发送。	Показывает сказанное в облачке над фигурой. Ругань закрывается фигурками. Если выключено, ваши слова тоже не отправляются текстом.
+ㅋㅋㅋㅋ	Hahaha	哈哈哈哈	Ахахаха
+으아아아!	Aaaaah!	啊啊啊啊！	А-а-а-а!
+들어 보기 목소리	Listen as	试听的声音	Голос при прослушивании
+원래 목소리	Your own voice	原声	Свой голос
+"들어 보기"를 눌렀을 때 내 목소리를 어떤 소리로 들을지 선택합니다.	Choose how "Listen" plays your voice.	选择"试听"时播放的声音。	Выберите, как звучит ваш голос при прослушивании.
+들어 볼 기물	Piece to listen to	试听的棋子	Фигура для прослушивания
+"들어 보기"에서 내 목소리를 낼 기물을 선택합니다.	Choose the piece that speaks for you in "Listen".	选择在"试听"中替你发声的棋子。	Выберите фигуру, которая говорит за вас при прослушивании.
+파티와 경기에서 Steam 음성 사용	Steam voice in parties and matches	小队和比赛中使用 Steam 语音	Голос Steam в группе и матчах
 음성 채팅을 켜거나 끕니다.	Turns voice chat on or off.	开启或关闭语音聊天。	Включает или выключает голосовой чат.
 파티 음성 자동 참여	Join party voice automatically	自动加入小队语音	Автовход в голос группы
 파티에 참가하면 파티 음성 채팅에 자동으로 연결됩니다.	Automatically joins party voice chat when you join a party.	加入小队时自动加入小队语音。	Автоматически подключает к голосовому чату группы при входе в неё.
@@ -939,6 +960,8 @@ FPS 표시	Show FPS	显示帧率	Показывать FPS
 게임 창이 비활성 상태일 때 소리를 끕니다.	Mutes the game when its window isn't in focus.	游戏窗口未激活时静音。	Отключает звук, когда окно игры неактивно.
 매칭 완료 알림음	Match found alert	匹配成功提示音	Сигнал о найденном матче
 매칭이 완료되면 게임 창이 비활성 상태여도 알림음을 재생합니다.	Plays an alert when a match is found, even if the game window isn't in focus.	匹配成功时，即使游戏窗口未激活也会播放提示音。	Воспроизводит сигнал, когда матч найден, даже если окно игры неактивно.
+마이크 볼륨 자동 맞춤	Automatic mic level	自动调整麦克风音量	Автоуровень микрофона
+마이크마다 다른 소리 크기를 비슷하게 맞춰 다른 플레이어에게 전달합니다. 마이크 소리가 작은 사람의 목소리도 끊기지 않고 들립니다.	Brings every microphone to a similar loudness for the other players, so that a quiet one is heard without breaking up.	让不同麦克风的音量在其他玩家那里保持相近，声音小的麦克风也不会断断续续。	Выравнивает громкость разных микрофонов для других игроков: тихий микрофон тоже слышно без обрывов.
 마이크 볼륨	Mic volume	麦克风音量	Громкость микрофона
 다른 플레이어에게 전달되는 내 목소리 볼륨을 조절합니다.	Adjusts how loud your voice is for other players.	调整其他玩家听到的你的语音音量。	Громкость вашего голоса для других игроков.
 마우스 감도	Mouse sensitivity	鼠标灵敏度	Чувствительность мыши
@@ -1220,20 +1243,7 @@ J 나이트의 길	J Knight's Path	J 骑士之路	J Путь коня
 우리 폰 둘레 3×3칸이 공격 칸입니다\n킹을 몰아 체크로 굳힌 뒤 다이빙으로 잡으세요	The 3×3 squares around our pawns are attack squares\ncorner the king with checks, then dive to catch it	我方兵周围 3×3 格是攻击格\n用将军把王逼住后飞扑抓住	Клетки 3×3 вокруг наших пешек атакуют\nзагоните короля шахами, затем возьмите нырком
 방패 수레를 밀어 공격선을 막으세요\n나이트는 끌어내리고 폰은 들이받아 체크를 모두 풉니다	Push shield carts to block attack lines\npull knights down and ram pawns to clear every check	推动盾车挡住攻击线\n把马拉下来、撞开兵，解除所有将军	Толкайте тележки-щиты, чтобы перекрыть линии атаки\nстаскивайте коней и тараньте пешек, чтобы снять все шахи
 점프대에서 Space로 높이 뛰어 상대 기물이 있는 통에 올라서면 그 기물을 잡습니다\n금색 통 둘을 함께 밟으면 물에 잠긴 킹이 떠오릅니다	Jump high with Space on a launch pad and land on a barrel with an enemy piece to catch it\nstep on both gold barrels together to raise the sunken king	在跳台上按 Space 高高跳起，站上有对方棋子的桶即可抓住它\n一起踩两个金色桶，沉在水里的王就会浮起来	Прыгните высоко с трамплина на Space и приземлитесь на бочку с фигурой соперника, чтобы взять её\nвстаньте вместе на обе золотые бочки, чтобы поднять затонувшего короля
-# ===== course signs and 3D words (R753): SignText sweeps the round's TextMesh words through the table; the carriage yard's signs, push gate, mini-game team plaques, the typewriter note; the grab HUD
-1. 왕실 마차고 마당: 드나드는 마차 피하기	1. Royal Mews: dodge the carriages coming and going	1. 王室马车房：躲开进出的马车	1. Королевские конюшни: уклоняйтесь от карет
-2. 거대 물레방아: 바퀴살 사이 구멍으로 점프 + 다이빙	2. Giant Waterwheel: jump + dive through the gaps	2. 巨型水车：从辐条间的空隙跳跃 + 飞扑	2. Водяное колесо: прыжок + нырок в просветы
-물레방아에 점프해서 매달리기 (우클릭을 누른 채로)	Jump and hang on (hold right click)	跳上水车并抓住（按住右键）	Прыгните и повисните (удерживайте ПКМ)
-2. 거대 물레방아: 멈춘 바퀴 옆 디딤판으로 건너기	2. Giant Waterwheel: cross on the step boards beside the stopped wheel	2. 巨型水车：从停住的水车旁的踏板走过去	2. Водяное колесо: пройдите по мосткам у остановленного колеса
-물레방아 두레박: 멈추면 걸어 들어가 타기	Waterwheel buckets: walk in when one stops	水车吊斗：停下时走进去乘坐	Ковши колеса: заходите, когда ковш остановится
-4. 최종 성문: 우클릭을 누른 채로 밀기	4. Final Gate: hold right click and push	4. 最终城门：按住右键推开	4. Последние ворота: удерживайте ПКМ и толкайте
-3. 왕실 하역 창고: 컨베이어는 짐 사이로, 짐더미 줄은 초록 빈칸으로	3. Loading Depot: conveyors between cargo, green gaps in the rows	3. 王室卸货仓库：从货物之间穿过传送带，货堆行走绿色空位	3. Склад: конвейеры между грузами, ряды по зелёным
-연못은 크레인 뗏목으로, 승강대는 초록 불에, 궤짝은 올라갈 때 통과	Cross the pond by crane raft, lifts on green, run under rising chests	乘吊车木筏过池塘，升降台等绿灯，木箱升起时通过	Пруд: на плоту крана, лифт на зелёный, под сундуком на подъёме
-목재 크레인: 뗏목이 내려오면 건너기, 타고 옮겨 가도 됨	Timber crane: cross when the raft lands, or ride it over	木材吊车：木筏落下时过去，也可以乘着过去	Кран: переходите по опущенному плоту или катитесь на нём
-도르래 승강대: 초록 불에 타기	Pulley lift: ride on green	滑轮升降台：绿灯时乘坐	Блочный лифт: садитесь на зелёный
-매달린 짐 아래 서지 말 것	Don't stand under hanging loads	不要站在悬挂的货物下面	Не стойте под висящими грузами
-입고	In	入库	Приём
-분류	Sort	分拣	Сортировка
+# ===== course signs and 3D words (R753): SignText sweeps the round's TextMesh words through the table; push gate, mini-game team plaques, the typewriter note; the grab HUD
 우클릭을 누른 채로 밀기	Hold right click and push	按住右键推动	Удерживайте ПКМ и толкайте
 1 → 2 → 3 → 4 → 5\n기억한 글자로 올라가 안으로 들어가세요	1 → 2 → 3 → 4 → 5\nClimb by the letters you remembered and go inside	1 → 2 → 3 → 4 → 5\n按记住的字母往上爬，然后进去	1 → 2 → 3 → 4 → 5\nПоднимитесь по запомненным буквам и войдите внутрь
 잡혔다! 좌클릭 연타	Grabbed! Mash left click	被抓住了！连点左键	Вас схватили! Жмите ЛКМ

@@ -32,7 +32,7 @@ namespace ChessFight.RagdollLab
     public partial class RagdollPawn
     {
         sealed class Pin4 { public Vector3 pos, dir; public float flown; }
-        sealed class Carpet4 { public Vector3 from, dir; public float rolled, left, length; public readonly HashSet<RagdollPawn> rolledUp = new HashSet<RagdollPawn>(); }
+        sealed class Carpet4 { public Vector3 from, dir; public CarpetPath4 path; public float rolled, left, length; public readonly HashSet<RagdollPawn> rolledUp = new HashSet<RagdollPawn>(); }
         sealed class Gambit4 { public Vector3 at; public float wait, fall; public int index; public bool dropping; }
 
         float promo4Left;
@@ -48,7 +48,7 @@ namespace ChessFight.RagdollLab
             if (carpet4 == null || s == null) return false;
             Vector3 d = Flat(p - carpet4.from), right = Vector3.Cross(Vector3.up, carpet4.dir);
             float along = Vector3.Dot(d, carpet4.dir), across = Vector3.Dot(d, right);
-            return along >= -0.3f && along <= carpet4.rolled && Mathf.Abs(across) <= s.carpetWide * 0.5f && Mathf.Abs(p.y - carpet4.from.y) < 1.2f;
+            return along >= -0.3f && along <= carpet4.rolled && Mathf.Abs(across) <= s.carpetWide * 0.5f && Mathf.Abs(p.y - carpet4.path.Height(along, across)) < 1.2f;
         }
 
         static float SegmentDistance4(Vector3 p, Vector3 a, Vector3 b)
@@ -643,14 +643,24 @@ namespace ChessFight.RagdollLab
 
         /// <summary>The carpet off from <paramref name="from"/> along <paramref name="dir"/> (every PC draws it from the moment).
         /// R1034 (skill priority §4-2): it rolls up to the first wall in its way (not its own team's) and stops there - a
-        /// steep face only: a ramp it rolls on - its picture as long.</summary>
+        /// steep face only: a ramp it rolls on - its picture as long. R1208: it follows the floor (CarpetPath4): up and down
+        /// a stair as one slope over its steps' edges (their faces stopped it before, or it hung level in the air), along a
+        /// ramp as it lies.</summary>
         void RollCarpet4(PawnRushSkillParams s, Vector3 from, Vector3 dir)
         {
-            float length = s.carpetLength;
-            if (SolidRay(from + Vector3.up * 0.5f, dir, length, out var wall) && wall.normal.y < 0.5f)
-                length = Mathf.Max(0.5f, wall.distance - 0.3f);
-            carpet4 = new Carpet4 { from = from, dir = dir, length = length, left = length / Mathf.Max(1f, s.carpetSpeed) + s.carpetSeconds };
+            var path = CarpetPath4.Lay(from, dir, s.carpetLength, s.carpetWide, CarpetWall4);
+            float length = path.Length;
+            carpet4 = new Carpet4 { from = from, dir = dir, path = path, length = length, left = length / Mathf.Max(1f, s.carpetSpeed) + s.carpetSeconds };
             Fx(SkillFxKind.S4Carpet, null, from, dir, 0, s.carpetSpeed, new Vector3(length, s.carpetWide, s.carpetSeconds));
+        }
+
+        /// <summary>A steep face in the carpet's way (CarpetPath4.Wall).</summary>
+        bool CarpetWall4(Vector3 at, Vector3 dir, float far, out float metres)
+        {
+            metres = 0f;
+            if (!SolidRay(at, dir, far, out var wall) || wall.normal.y >= 0.5f) return false;
+            metres = wall.distance;
+            return true;
         }
 
         void StepCarpet4(PawnRushSkillParams s, float dt)
@@ -669,7 +679,7 @@ namespace ChessFight.RagdollLab
                     Vector3 d = Flat(o.bodies[0].position - carpet4.from);
                     float along = Vector3.Dot(d, carpet4.dir), across = Vector3.Dot(d, right);
                     if (along < before - 0.6f || along > carpet4.rolled + 0.4f || Mathf.Abs(across) > s.carpetWide * 0.5f + 0.2f) continue;
-                    if (Mathf.Abs(o.bodies[0].position.y - carpet4.from.y) > 2f) continue;
+                    if (Mathf.Abs(o.bodies[0].position.y - carpet4.path.Height(along, across)) > 2f) continue;   // (R1208: over the cloth there, not her feet)
                     if (PawnRushQueenRookFun.RewindOn && !o.FunFloorUnder4) continue;   // 12-05 review: none in the air (RagdollPawn.FunQueenRook.cs)
                     carpet4.rolledUp.Add(o);
                     if (FunRollUp4(s, o)) continue;   // 12-05 fun test: rolled back toward the queen instead (PawnRushQueenRookFun.CarpetRewind)

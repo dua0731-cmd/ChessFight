@@ -5,6 +5,8 @@
 // so it melts into the rim of the spinning blur it leaves (VfxSwordFlight lays it there), added onto what is behind it.
 // Streaks under about two pixels wide melt into a smooth glow instead of shimmering. _Intensity and _Fade are set per
 // renderer by VfxSwordFlight.
+// _Wisp (R1114 3, 12-28; 0 = as it was): the ribbon does not only dim as it dies, it is torn into wisps drawn out along it,
+// by a noise that stays where it was laid: uv.z is metres along the ribbon (SwordChargeLook.Sweep gives it).
 Shader "ChessFight/VFX/Trail Additive"
 {
     Properties
@@ -22,6 +24,7 @@ Shader "ChessFight/VFX/Trail Additive"
         _StreakSharp ("Streak thinness", Range(1, 16)) = 4
         _StreakMix ("Streak contrast", Range(0, 1)) = 0.75
         _StreakSpread ("How unevenly far back the streaks reach", Range(0, 1)) = 0.55
+        _Wisp ("Torn into wisps as it dies (needs metres along in uv.z)", Range(0, 1)) = 0
     }
     SubShader
     {
@@ -53,19 +56,20 @@ Shader "ChessFight/VFX/Trail Additive"
                 half _StreakSharp;
                 half _StreakMix;
                 half _StreakSpread;
+                half _Wisp;
             CBUFFER_END
 
             struct Attributes
             {
                 float4 positionOS : POSITION;
-                float2 uv : TEXCOORD0;
+                float3 uv : TEXCOORD0;
                 half4 color : COLOR;
             };
 
             struct Varyings
             {
                 float4 positionCS : SV_POSITION;
-                float2 uv : TEXCOORD0;
+                float3 uv : TEXCOORD0;
                 half4 color : COLOR;
             };
 
@@ -82,6 +86,21 @@ Shader "ChessFight/VFX/Trail Additive"
             half Hash(float n)
             {
                 return frac(sin(n * 12.9898) * 43758.5453);
+            }
+
+            float Hash2(float2 p)
+            {
+                p = frac(p * float2(123.34, 456.21));
+                p += dot(p, p + 45.32);
+                return frac(p.x * p.y);
+            }
+
+            float Noise(float2 p)
+            {
+                float2 i = floor(p), f = frac(p);
+                f = f * f * (3.0 - 2.0 * f);
+                return lerp(lerp(Hash2(i), Hash2(i + float2(1, 0)), f.x),
+                            lerp(Hash2(i + float2(0, 1)), Hash2(i + float2(1, 1)), f.x), f.y);
             }
 
             half4 frag(Varyings input) : SV_Target
@@ -103,6 +122,12 @@ Shader "ChessFight/VFX/Trail Additive"
 
                 half head = 1.0 - smoothstep(1.0 - _HeadSoft, 1.0, u);
                 half3 col = _Color.rgb * glow * streak + _CoreColor.rgb * core * _CoreBoost * body;
+                if (_Wisp > 0.001)
+                {
+                    float2 q = float2(input.uv.z * 1.7, input.uv.y * 5.0);
+                    half torn = Noise(q) * 0.65 + Noise(q * 2.3 + 7.7) * 0.35;
+                    col *= lerp(1.0, smoothstep(0.0, 0.4, u * 1.4 - torn), _Wisp);
+                }
                 col *= _Intensity * _Fade * head * input.color.rgb * input.color.a;
                 return half4(col, 1.0);
             }

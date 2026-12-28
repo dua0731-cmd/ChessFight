@@ -392,7 +392,9 @@ namespace ChessFight.BotPlay
             if (Turns) TurnMark(0, input);
             // (a bot on prepared ways that is throwing itself at somebody, or holds him, is let be: these took the body from it half
             // way through, and it went on from where it had been before they did, back over the coins it had just run across, 12-24)
-            if (b.Smart == null || !b.Smart.Acting)
+            // (nor from one that somebody holds: its clicks are SmartBot's. The game of the royal bedchamber wrote its own walk over them, and a bot hung
+            // in a hand there for 7 s without a click, 12-26)
+            if (b.Smart == null || !b.Smart.Acting && !b.Pawn.BeingHeld)
             {
                 bool led = StablesStep(b, clock, ref input) || RampartTowerStep(b, clock, ref input) || RampartCraneStep(b, clock, ref input) || RouteClimbStep(b, clock, ref input);
                 led |= KnightStep(b, clock, ref input);
@@ -400,7 +402,7 @@ namespace ChessFight.BotPlay
                 led |= VaultBridgeStep(b, clock, ref input);
                 led |= VaultClimbStep(b, clock, ref input);
                 led |= VaultScalesStep(b, clock, ref input);
-                led |= PadStep(b, clock, ref input) || MiniGameStep(b, clock, ref input);   // (a promotion pad first: .Pads.cs)
+                led |= RoomSteps(b, clock, ref input);   // (the throne, a promotion pad, the team's game and the others in its room: .Brawl.cs)
                 if (led) b.Smart?.Led();
             }
             t = cost.Lap(CRooms, t);

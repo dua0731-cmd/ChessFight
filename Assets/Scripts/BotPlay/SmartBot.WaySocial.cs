@@ -129,7 +129,8 @@ namespace ChessFight.BotPlay
         bool WaySocial(RagdollPawn pawn, out PawnInput input)
         {
             input = default;
-            if (WayNoSocial || wayPilot == null || pawn == null || pawn.Hips == null) return false;
+            if (WayNoSocial || wayPilot == null || pawn == null || pawn.Hips == null || Roomy) return false;
+            if (roomAct) RoomLeft();
             if (wsBudget < 0f) wsBudget = P.Budget;
             world.WatchFloors(T);
             float gap = wsLastT < 0 ? 0f : (float)(T - wsLastT);
@@ -248,7 +249,7 @@ namespace ChessFight.BotPlay
             {
                 bool waiting = queue && wayPilot.QueueIdle(T);
                 WsStart(best, "shove", 2.5f, waiting ? "queue" : queue ? "loose" : ledge ? "ledge" : "open");
-                if (queue && wayPilot.EdgeHere < 1f) wsGrab = true;
+                if (queue && wayPilot.EdgeHere < 1f && !Winded(pawn)) { wsGrab = true; gripHead = false; }
                 wsShoves++;
                 if (waiting) wsQueueActs++;
                 else if (queue) wsLooseActs++;
@@ -418,11 +419,14 @@ namespace ChessFight.BotPlay
             if (Ways != null && !NoPounce && why != "edge" && why != "rescue" && why != "ambush")
             {
                 wsOver = why != "toy" && WsDist(x) < 6f && Ways.Course.EdgeNow(x.Pawn.Hips.position, EdgeNear).At <= EdgeNear;
-                wsGrab = wsOver ? rng.NextDouble() < .5 + .5 * P.GrabLove : rng.NextDouble() < P.GrabLove * .4;
+                // (R1155: up against him already, with no run-up for a dive, rather hands on him; and those who know how leap at his head)
+                wsGrab = rng.NextDouble() < (wsOver ? .5 + .5 * P.GrabLove : P.GrabLove * (WsDist(x) < 1.4f ? 1.5f : .6f + .9f * HeadSkill));
                 wsOver &= wsGrab;
             }
+            gripHead = wsGrab && !wsOver && rng.NextDouble() < HeadSkill;
+            gripLeapt = -1;
             wsStarts++;
-            world.Line("way_social")?.S("bot", Name).S("act", why).S("on", x.Name).B("grab", wsGrab).F("d", WsDist(x), "0.#").S("where", where).End();
+            world.Line("way_social")?.S("bot", Name).S("act", why).S("on", x.Name).B("grab", wsGrab).F("d", WsDist(x), "0.#").F("sta", Pawn != null ? Pawn.Stamina : 0f, "0.##").S("where", where).End();
         }
 
         void WsEnd(string why)
@@ -431,6 +435,8 @@ namespace ChessFight.BotPlay
             world.Line("way_social_end")?.S("bot", Name).S("act", wsWhy).S("why", why).F("secs", (float)(T - wsSince), "0.#").End();
             wsAct = WsAct.None;
             wsTarget = null;
+            gripHead = false;
+            gripLeapt = -1;
             wsCool = T + (2.0 + rng.NextDouble() * 3.0) * (WayHarassV1 ? 1.0 : 1.3 - .6 * P.Aggression) * P.G(Gene.Cool);
             wayPilot?.Rejoin(T, "social");
         }
@@ -453,14 +459,13 @@ namespace ChessFight.BotPlay
             {
                 if (flingAt >= 0) return WsFling(pawn, x, ref input);
                 if (!pawn.HoldingPawn(out _)) { WsEnd("let_go"); return false; }
-                if (WsWalkOut(pawn, x, ref input) && T < wsHoldUntil) return true;
-                // the end of a hold: let go, or throw it (the dive key while holding)
-                if (T >= wsHoldUntil) return WsFling(pawn, x, ref input);
-                input.grab = true;
-                input.move = wsPull * .8f;
-                input.aim = dir;
-                Intent = "붙잡고 끌기";
-                return true;
+                if (WsWalkOut(pawn, x, ref input))
+                {
+                    // the end of a hold: let go, or throw it (the dive key while holding)
+                    if (T >= wsHoldUntil || GripFails(pawn, x)) return WsFling(pawn, x, ref input);
+                    return true;
+                }
+                return GripHaul(pawn, x, ref input);
             }
             // (its own grab took: the hold - before the target's being held ends the chase; f8 12-18: 14 of 21 grabs that took
             // ended as "target_held")
@@ -468,16 +473,14 @@ namespace ChessFight.BotPlay
             {
                 wsAct = WsAct.Hold;
                 outAt = flingAt = -1;
-                wsHoldUntil = T + .7 + rng.NextDouble() * 1.3 + (wsOver ? 1.2 : 0.0);
-                wsThrow = wsOver || Ways != null && !NoPounce || rng.NextDouble() < .35 + P.Toy * .3;
-                var away = -Flat(x.Pawn.Hips.linearVelocity);
-                wsPull = away.sqrMagnitude > .25f ? away.normalized : -dir;
+                GripBegins(pawn, x);
                 wsGrabs++;
                 world.Line("way_social_grab")?.S("bot", Name).S("on", x.Name).End();
                 input.grab = true;
-                input.move = wsPull * .8f;
+                input.aim = dir;
                 return true;
             }
+            if (wsGrab && gripLeapt >= 0 && x.Pawn.State == PawnState.Active && !x.Pawn.BeingHeld && HeadLeap(pawn, x, ref input)) return true;   // (in the air, at his head: .Grip.cs)
             if (x.Pawn.State != PawnState.Active || x.Pawn.BeingHeld) { WsEnd(x.Pawn.State != PawnState.Active ? "target_down" : "target_held"); return false; }
             if (d > (wsWhy == "revenge" ? 21f : 9f)) { WsEnd("far"); return false; }
             // the floor between: open and calm, or it lets it go (v1); v2: the next 1.6 m clear for a moment - something passing,
@@ -502,7 +505,8 @@ namespace ChessFight.BotPlay
             var godir = go.sqrMagnitude > .01f ? go.normalized : dir;
             input.move = godir;
             input.aim = godir;
-            input.sprint = d > 1.6f;
+            if (TooTired(pawn, d)) wsGrab = wsOver = false;
+            input.sprint = wsGrab && !wsOver ? HandsRun(pawn, x, dir, d) : d > 1.6f;
             Intent = wsWhy == "revenge" ? "복수하러 가기" : wsWhy == "hunt" ? "쫓아가기" : wsWhy == "toy" ? "일어나는 상대 또 넘어뜨리기"
                 : wsWhy == "feud" ? "찍은 상대 쫓기" : wsWhy == "rescue" ? "잡힌 동료 구하기" : wsWhy == "grudge" ? "원한 갚기" : "밀치기";
             var face = Flat(pawn.Facing).normalized;
@@ -510,6 +514,7 @@ namespace ChessFight.BotPlay
             if (wsGrab)
             {
                 if (wsOver && Ways != null && !WsInside(x, me, d, dir, face, ref input)) return true;
+                if (HeadLeap(pawn, x, ref input)) return true;
                 if (d < 1.15f) input.grab = true;
                 return true;
             }

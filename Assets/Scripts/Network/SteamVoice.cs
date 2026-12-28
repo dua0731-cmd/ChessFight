@@ -13,14 +13,23 @@ namespace ChessFight.Network
     //
     // Two channels (Core/Voice.cs): the party everywhere, the team in a match room. My voice goes to the
     // match sheet's pick, else to the party while someone else is in it, else to the team. Sound that
-    // arrives is played only from someone really in that channel with me, so the other team is never
-    // heard, whatever a packet claims. Muted people are dropped before decoding and never show as talking.
+    // arrives is played only from someone really in that channel with me, whatever a packet claims.
+    // Muted people are dropped before decoding and never show as talking.
+    //
+    // R1193 (user 12-26: "일단 이 게임의 전체 음성 채팅이 되도록 해야 하고, 이 기능도 설정에서 변경할 수 있게 해야 해"): and
+    // everybody else in the match, on the channel All. They hear a piece's voice (PieceVoice.cs) and see the words in a
+    // bubble (BubbleWire). My real voice never goes to them, whatever game they run: only readings of it do (TalkWire: how
+    // loud, how high, where a syllable starts), and their PC makes the voice they chose of these.
     public sealed class SteamVoice : IDisposable
     {
         // How long after the last piece of sound someone still shows as talking, in seconds.
         public const float TalkingFor = .3f;
-        // Push to talk: Steam keeps recording a moment after the key is let go; that tail still goes out.
+        // Push to talk: the key is let go before the last syllable is over, and its sound comes out of Steam a moment later
+        // still; what comes in that long after it goes out too.
         const float ReleaseTail = .4f;
+        // R1193: and the microphone stays open this long after the last word; what comes from it meanwhile is thrown away unheard.
+        // Opened anew at every press it gives its first sound a moment later, and what was said in that moment is lost.
+        const float KeepOpen = 90f;
         // Someone silent this long starts a fresh sequence (they may have restarted the game).
         const float SequenceReset = 2f;
         const int MostLost = 10;
@@ -32,6 +41,12 @@ namespace ChessFight.Network
         readonly byte[] arrived = new byte[VoiceWire.HeaderBytes + VoiceWire.MaxPayload];
         readonly byte[] compressed = new byte[VoiceWire.MaxPayload];
         byte[] pcm = new byte[48000];
+        // R1193: my voice as it is listened to for the others, and the readings of one packet; the ears for my own try on the
+        // settings page and for friends whose real voice comes but is wanted as their piece's.
+        byte[] listened = new byte[24000];
+        readonly TalkReading[] readings = new TalkReading[TalkWire.MaxReadings];
+        readonly TalkEar mine = new TalkEar(), echo = new TalkEar();
+        readonly Dictionary<ulong, TalkEar> ears = new Dictionary<ulong, TalkEar>();
         // One packet's bytes, used again and again; pinned for as long as this lives.
         readonly byte[] outgoing = new byte[VoiceWire.HeaderBytes + VoiceWire.MaxPayload];
         GCHandle outgoingPin;
@@ -40,12 +55,20 @@ namespace ChessFight.Network
         readonly Dictionary<ulong, ushort> sequences = new Dictionary<ulong, ushort>();
         readonly Dictionary<ulong, float> heardAt = new Dictionary<ulong, float>();
         readonly Dictionary<ulong, VoiceChannel> heardOn = new Dictionary<ulong, VoiceChannel>();
+        // R1183: words are looked through for swears one by one. A game sends three or four a second for whoever talks; one
+        // that was changed to send them without end takes nobody's frames.
+        const double WordsAtOnce = 12, WordsASecond = 6;
+        readonly Dictionary<ulong, AskBudget> words = new Dictionary<ulong, AskBudget>();
         readonly HashSet<ulong> party = new HashSet<ulong>();
         readonly List<ulong> recipients = new List<ulong>();
+        // R1193: every other person in this match (its spectators too) or in this practice yard.
+        readonly HashSet<ulong> around = new HashSet<ulong>();
+        float nextAround;
+        ulong aroundOf;
         readonly List<ulong> stale = new List<ulong>();
         bool recording, held, disposed;
         ushort sequence;
-        float sentAt = -10f, releasedAt = -10f, level, nextPrune;
+        float sentAt = -10f, releasedAt = -1000f, level, nextPrune;
         VoiceChannel sentOn = VoiceChannel.Team;
 
         // ---------- what the runtime sets every frame ----------
@@ -55,15 +78,27 @@ namespace ChessFight.Network
         public bool TalkHeld;                                 // the talk key is down
         public float Threshold = .3f;                         // 켜지는 크기 (VoiceLevel scale)
         public int GainPercent = 100;                         // 마이크 크기
+        public bool AutoLevel = true;                         // 마이크 볼륨 자동 맞춤 (R1193)
         public VoiceChannel? Picked;                          // the match sheet's pick; null: the default
         public bool Testing;                                  // the settings page is open: record and meter
         public bool Echo;                                     // ... and play my own voice back
         public int SampleRate = 48000;                        // what the playback wants (11025-48000)
+        public bool AllOn = true;                             // 전체 음성 채팅 (R1193)
+        public bool Stage;                                    // pieces stand in a match or in the yard: All is for there only
+        public bool MatesAsPieces;                            // 우리 편도 기물 목소리로
+        public bool EchoPiece = true;                         // the settings page plays my own voice as a piece's
         public Func<ulong, bool> Muted;
         // Decoded sound for the speakers: who (Self for the echo), 16-bit PCM, its length in bytes, gain.
         public Action<ulong, byte[], int, float> Sink;
         // R1168: sound lost on the way, told before the next piece of that speaker's: who, about how many bytes of PCM.
         public Action<ulong, int> Missed;
+        // R1193: the same two for whoever is to be heard as their piece: readings of their talk, how many; how many were lost.
+        public Action<ulong, TalkReading[], int> PieceSink;
+        public Action<ulong, int> PieceMissed;
+        // My own voice as it is recorded, for the words (SpeechToText): PCM at SampleRate, bytes, gain, whether it goes out.
+        public Action<byte[], int, float, bool> Mine;
+        // Somebody's words for the bubble over their piece: who, which utterance, the last of it, shouted, the words.
+        public Action<ulong, ushort, bool, bool, string> Said;
 
         // ---------- what it says back ----------
         public VoiceChannel? Target { get; private set; }
@@ -71,7 +106,14 @@ namespace ChessFight.Network
         public bool TeamUsable { get; private set; }
         public int PartyOthers { get; private set; }
         public int TeamOthers { get; private set; }
+        // Everybody around can be heard, and (with a seat, not from a spectator's) spoken to.
+        public bool AllUsable { get; private set; }
+        bool AllSpeak => AllUsable && (session.Match == 0 || session.YardScene || session.Roster.ContainsKey(session.Self));
         public float MicLevel => level;
+        // R1193: how loud I usually come out of my microphone, and what brings me to everybody's loudness.
+        public readonly MicLevel Mic = new MicLevel();
+        // What my sound is multiplied by, by whoever hears it: Steam has no gain of its own.
+        float Gain => GainPercent / 100f * (AutoLevel ? Mic.Gain : 1f);
         public bool Recording => recording;
         public bool Sending => Time.realtimeSinceStartup - sentAt < TalkingFor;
         // Why the microphone gives nothing, for the settings page; "" when all is well.
@@ -86,7 +128,7 @@ namespace ChessFight.Network
                 if (disposed || !Enabled) return;
                 ulong id = c.m_identityRemote.GetSteamID64();
                 // Party voice comes from outside any match, where the movement layer accepts nobody.
-                if (session.IsPeer(id) || Array.IndexOf(session.PartyMembers, id) >= 0)
+                if (session.IsPeer(id) || Array.IndexOf(session.PartyMembers, id) >= 0 || session.IsYardPeer(id))
                     SteamPeer.Accept(session, ref c.m_identityRemote);
             });
         }
@@ -121,6 +163,27 @@ namespace ChessFight.Network
             PartyUsable = Enabled && ListenParty && PartyOthers > 0;
             TeamUsable = Enabled && ListenTeam && team >= 0;
             Target = Enabled ? VoiceRules.Resolve(Picked, PartyUsable, TeamUsable, PartyOthers > 0) : null;
+            RefreshAround();
+            AllUsable = Enabled && AllOn && Stage;
+        }
+
+        void RefreshAround()
+        {
+            float now = Time.realtimeSinceStartup;
+            ulong place = !Stage ? 0 : session.YardScene ? session.Yard : session.Match;
+            if (place == aroundOf && now < nextAround) return;
+            aroundOf = place;
+            nextAround = now + .5f;
+            around.Clear();
+            if (place == 0) return;
+            if (session.YardScene) foreach (ulong id in session.YardMembers()) around.Add(id);
+            else
+            {
+                foreach (ulong id in session.Roster.Keys) around.Add(id);
+                foreach (ulong id in session.Spectators) around.Add(id);
+            }
+            around.Remove(session.Self);
+            around.RemoveWhere(IsBot);
         }
 
         static readonly Predicate<ulong> IsBot = BotIdentity.IsBot;
@@ -129,7 +192,7 @@ namespace ChessFight.Network
 
         void Capture(float now)
         {
-            bool want = Enabled && (Testing || (Target != null && (!PushToTalk || TalkHeld)));
+            bool want = Enabled && (Testing || ((Target != null || AllSpeak) && (!PushToTalk || TalkHeld || now - releasedAt < KeepOpen)));
             if (want && !recording)
             {
                 SteamUser.StartVoiceRecording();
@@ -165,44 +228,90 @@ namespace ChessFight.Network
         // played back to me on the settings page if asked.
         void Spoken(byte[] voice, int length, float now)
         {
-            float gain = GainPercent / 100f;
-            int bytes = Decode(voice, length);
-            float piece = VoiceLevel.FromRms(VoiceLevel.Rms(pcm, bytes) * gain);
+            // Push to talk: while the key is down and a moment after it. On the settings page the microphone runs for the
+            // meter without the key, and that sound stays here; otherwise what comes with the key up goes unheard.
+            bool talking = PushToTalk && (TalkHeld || now - releasedAt < ReleaseTail);
+            if (PushToTalk && !talking && !Testing) { level = 0f; return; }
+            int bytes = Decode(voice, length, SampleRate, ref pcm);
+            double rms = VoiceLevel.Rms(pcm, bytes);
+            if (!PushToTalk) talking = gate.Update(now, VoiceLevel.FromRms(rms * Gain), Threshold);
+            // How loud I am is learned while I talk and on the settings page; before it is known at all, from whoever is heard (a
+            // quiet voice opens no gate). Not from the loudspeakers, which give my own voice back there.
+            if (AutoLevel && !(Testing && Echo && Mic.Known)) Mic.Hear(pcm, bytes, SampleRate, talking || Testing || !Mic.Known);
+            float gain = Gain, piece = VoiceLevel.FromRms(rms * gain);
             level = piece > level ? piece : Mathf.Lerp(level, piece, .35f);
-            // Push to talk: while the key is down and for Steam's tail after it. On the settings page the
-            // microphone runs for the meter without the key, and that sound stays here.
-            bool talking = PushToTalk ? TalkHeld || now - releasedAt < ReleaseTail : gate.Update(now, piece, Threshold);
-            if (Target == null || PushToTalk) lead.Clear();
-            if (talking && Target != null)
+            bool open = Target != null || AllSpeak;
+            if (!open || PushToTalk) lead.Clear();
+            if (talking && open)
             {
                 // What came just before it was loud enough goes first: the soft start of the word.
                 lead.Trim(now);
-                while (lead.Take(out var early, out int earlyLength)) Send(early, earlyLength, Target.Value, now);
-                Send(voice, length, Target.Value, now);
+                while (lead.Take(out var early, out int earlyLength)) Send(early, earlyLength, now);
+                Send(voice, length, now);
             }
-            else if (Target != null && !PushToTalk && length <= VoiceWire.MaxPayload)
+            else if (open && !PushToTalk && length <= VoiceWire.MaxPayload)
                 lead.Keep(voice, length, bytes / 2.0 / Mathf.Clamp(SampleRate, 11025, 48000), now);
-            if (Testing && Echo && bytes > 0) Sink?.Invoke(session.Self, pcm, bytes, gain);
+            if (open && bytes > 0 && (talking || !PushToTalk)) Mine?.Invoke(pcm, bytes, gain, talking);
+            if (!Testing || !Echo || bytes <= 0) return;
+            if (!EchoPiece) Sink?.Invoke(session.Self, pcm, bytes, gain);
+            else if ((bytes = Listen(echo, voice, length, gain)) > 0) PieceSink?.Invoke(session.Self, readings, bytes);
         }
 
-        void Send(byte[] voice, int length, VoiceChannel channel, float now)
+        // My real voice goes to the channel it is meant for; everybody else around gets readings of it, under the same number.
+        void Send(byte[] voice, int length, float now)
         {
             // More than a packet holds is the sound of a long stall: too old to be worth saying.
             if (length > VoiceWire.MaxPayload) return;
-            recipients.Clear();
-            if (channel == VoiceChannel.Party) recipients.AddRange(party);
-            else
+            Mates();
+            sentAt = now;
+            sentOn = Target ?? VoiceChannel.All;
+            sequence++;
+            if (recipients.Count > 0)
             {
-                int team = MyTeam;
+                int bytes = VoiceWire.Encode(outgoing, sentOn, (int)Math.Round(Gain * 100f), sequence, voice, length);
+                foreach (ulong id in recipients)
+                    SteamPeer.Send(session, id, outgoingPin.AddrOfPinnedObject(), bytes, SteamSend.Unreliable, VoiceWire.SteamChannel);
+            }
+            if (!AllSpeak || around.Count == 0) return;
+            int size = 0;
+            foreach (ulong id in around)
+            {
+                if (recipients.Contains(id)) continue;
+                if (size == 0) size = TalkWire.Encode(outgoing, sequence, readings, Listen(mine, voice, length, Gain));
+                SteamPeer.Send(session, id, outgoingPin.AddrOfPinnedObject(), size, SteamSend.Unreliable, VoiceWire.SteamChannel);
+            }
+        }
+
+        // A piece of compressed voice into `readings`; how many.
+        int Listen(TalkEar ear, byte[] voice, int length, float gain) =>
+            ear.Hear(listened, Decode(voice, length, PieceVoices.Rate, ref listened), gain, readings);
+
+        // Who gets my real voice: my channel's people. While All is on, somebody of my party on the other team is an opponent
+        // like any other and hears the piece.
+        void Mates()
+        {
+            recipients.Clear();
+            if (Target == null) return;
+            int team = MyTeam;
+            if (Target == VoiceChannel.Party)
+            {
+                foreach (ulong id in party)
+                    if (!(AllSpeak && team >= 0 && session.Roster.TryGetValue(id, out var p) && p.Team != team)) recipients.Add(id);
+            }
+            else
                 foreach (var p in session.Roster.Values)
                     if (p.Team == team && p.Id != session.Self && !BotIdentity.IsBot(p.Id)) recipients.Add(p.Id);
-            }
-            sentAt = now;
-            sentOn = channel;
-            if (recipients.Count == 0) return;
-            int bytes = VoiceWire.Encode(outgoing, channel, GainPercent, ++sequence, voice, length);
-            foreach (ulong id in recipients)
-                SteamPeer.Send(session, id, outgoingPin.AddrOfPinnedObject(), bytes, SteamSend.Unreliable, VoiceWire.SteamChannel);
+        }
+
+        // My words (swears covered) to everyone who hears me here.
+        public void Say(ushort number, bool last, bool shout, string text)
+        {
+            if (disposed || !Enabled || !Stage || !session.Online || around.Count == 0) return;
+            Mates();
+            int bytes = BubbleWire.Encode(outgoing, number, last, shout, text);
+            foreach (ulong id in around)
+                if (AllSpeak || recipients.Contains(id))
+                    SteamPeer.Send(session, id, outgoingPin.AddrOfPinnedObject(), bytes, SteamSend.Reliable, VoiceWire.SteamChannel);
         }
 
         // ---------- what arrives ----------
@@ -220,27 +329,58 @@ namespace ChessFight.Network
                         ulong sender = message.m_identityPeer.GetSteamID64();
                         int size = message.m_cbSize;
                         // Off means off: what arrives is only emptied out.
-                        if (!Enabled || sender == session.Self || BotIdentity.IsBot(sender) || size <= VoiceWire.HeaderBytes || size > arrived.Length) continue;
-                        Marshal.Copy(message.m_pData, arrived, 0, size);
-                        if (!VoiceWire.TryDecode(arrived, size, out var channel, out int gain, out ushort seq, out int offset, out int length)) continue;
-                        if (!Hears(sender, channel)) continue;
+                        if (!Enabled || sender == session.Self || BotIdentity.IsBot(sender) || size < TalkWire.HeaderBytes || size > arrived.Length) continue;
                         if (Muted != null && Muted(sender)) continue;
-                        int lost = 0;
-                        if (sequences.TryGetValue(sender, out ushort last) && heardAt.TryGetValue(sender, out float lastAt))
+                        Marshal.Copy(message.m_pData, arrived, 0, size);
+                        if (BubbleWire.TryDecode(arrived, size, out ushort number, out bool last, out bool shout, out string text))
                         {
-                            if (now - lastAt < SequenceReset && !VoiceWire.Newer(seq, last)) continue;
-                            if (now - lastAt < TalkingFor) lost = (ushort)(seq - last) - 1;
+                            // The words come from whoever can be heard.
+                            if (Stage && around.Contains(sender) && (Hears(sender, VoiceChannel.All) || Hears(sender, VoiceChannel.Party) || Hears(sender, VoiceChannel.Team)))
+                            {
+                                words.TryGetValue(sender, out var asks);
+                                bool taken = asks.Take(now, WordsAtOnce, WordsASecond);
+                                words[sender] = asks;
+                                if (taken) Said?.Invoke(sender, number, last, shout, text);
+                            }
+                            continue;
+                        }
+                        VoiceChannel channel = VoiceChannel.All;
+                        int gain = 100, offset = 0, length = 0;
+                        bool talk = TalkWire.TryDecode(arrived, size, out ushort seq, readings, out int spoken);
+                        if (!talk && !VoiceWire.TryDecode(arrived, size, out channel, out gain, out seq, out offset, out length)) continue;
+                        if (!Hears(sender, channel)) continue;
+                        int lost = 0;
+                        if (sequences.TryGetValue(sender, out ushort before) && heardAt.TryGetValue(sender, out float lastAt))
+                        {
+                            if (now - lastAt < SequenceReset && !VoiceWire.Newer(seq, before)) continue;
+                            if (now - lastAt < TalkingFor) lost = (ushort)(seq - before) - 1;
                         }
                         sequences[sender] = seq;
                         heardAt[sender] = now;
                         heardOn[sender] = channel;
-                        Buffer.BlockCopy(arrived, offset, compressed, 0, length);
-                        int bytes = Decode(compressed, length);
-                        if (bytes <= 0) continue;
                         // A few packets short in the middle of a talk (many: it was going to someone else meanwhile), each
                         // taken for as long as this one: the listener keeps their place.
-                        if (lost > 0 && lost <= MostLost)
-                            Missed?.Invoke(sender, (int)Math.Min((long)lost * Math.Min(bytes, SampleRate / 5), SampleRate * 2L / 5));
+                        if (lost > MostLost) lost = 0;
+                        if (!talk)
+                        {
+                            Buffer.BlockCopy(arrived, offset, compressed, 0, length);
+                            if (MatesAsPieces && Stage && around.Contains(sender))
+                            {
+                                if (!ears.TryGetValue(sender, out var ear)) ears[sender] = ear = new TalkEar();
+                                spoken = Listen(ear, compressed, length, gain / 100f);
+                                talk = true;
+                            }
+                        }
+                        if (talk)
+                        {
+                            if (spoken <= 0) continue;
+                            if (lost > 0) PieceMissed?.Invoke(sender, Math.Min(lost * Math.Min(spoken, 10), 20));
+                            PieceSink?.Invoke(sender, readings, spoken);
+                            continue;
+                        }
+                        int bytes = Decode(compressed, length, SampleRate, ref pcm);
+                        if (bytes <= 0) continue;
+                        if (lost > 0) Missed?.Invoke(sender, (int)Math.Min((long)lost * Math.Min(bytes, SampleRate / 5), SampleRate * 2L / 5));
                         Sink?.Invoke(sender, pcm, bytes, gain / 100f);
                     }
                     catch (Exception e)
@@ -262,20 +402,21 @@ namespace ChessFight.Network
         {
             int team = MyTeam;
             bool mate = team >= 0 && session.Roster.TryGetValue(sender, out var p) && p.Team == team;
-            return VoiceRules.Hear(channel, party.Contains(sender), mate, ListenParty, ListenTeam);
+            return VoiceRules.Hear(channel, party.Contains(sender), mate, ListenParty, ListenTeam,
+                                   around.Contains(sender) && (session.YardScene || session.Roster.ContainsKey(sender)), AllUsable);
         }
 
-        // Steam's compressed voice into `pcm` (16-bit mono at SampleRate); its length in bytes, 0 if none.
-        int Decode(byte[] voice, int length)
+        // Steam's compressed voice into `sound` (16-bit mono at `hertz`); its length in bytes, 0 if none.
+        static int Decode(byte[] voice, int length, int hertz, ref byte[] sound)
         {
-            uint rate = (uint)Mathf.Clamp(SampleRate, 11025, 48000);
-            var result = SteamUser.DecompressVoice(voice, (uint)length, pcm, (uint)pcm.Length, out uint written, rate);
-            if (result == EVoiceResult.k_EVoiceResultBufferTooSmall && written > pcm.Length && written < 1 << 22)
+            uint rate = (uint)Mathf.Clamp(hertz, 11025, 48000);
+            var result = SteamUser.DecompressVoice(voice, (uint)length, sound, (uint)sound.Length, out uint written, rate);
+            if (result == EVoiceResult.k_EVoiceResultBufferTooSmall && written > sound.Length && written < 1 << 22)
             {
-                pcm = new byte[written];
-                result = SteamUser.DecompressVoice(voice, (uint)length, pcm, (uint)pcm.Length, out written, rate);
+                sound = new byte[written];
+                result = SteamUser.DecompressVoice(voice, (uint)length, sound, (uint)sound.Length, out written, rate);
             }
-            return result == EVoiceResult.k_EVoiceResultOK ? (int)Math.Min(written, (uint)pcm.Length) : 0;
+            return result == EVoiceResult.k_EVoiceResultOK ? (int)Math.Min(written, (uint)sound.Length) : 0;
         }
 
         // ---------- who is talking ----------
@@ -308,7 +449,7 @@ namespace ChessFight.Network
             nextPrune = now + 10f;
             stale.Clear();
             foreach (var pair in heardAt) if (now - pair.Value > 30f) stale.Add(pair.Key);
-            foreach (ulong id in stale) { heardAt.Remove(id); heardOn.Remove(id); sequences.Remove(id); }
+            foreach (ulong id in stale) { heardAt.Remove(id); heardOn.Remove(id); sequences.Remove(id); ears.Remove(id); words.Remove(id); }
         }
 
         public void Dispose()
