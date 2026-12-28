@@ -3,8 +3,8 @@ using UnityEngine;
 namespace ChessFight.PawnRush.Editor
 {
     // What a tool that photographs or films the game lets its camera draw into. URP gives the camera's own buffer the format of the texture
-    // it draws into: in an 8-bit one all light over 1 is cut off before the bloom and the tone mapping see it, and sunlit marble comes out flat
-    // white where the game shows its veins (PITFALLS 51; the stair hall's photographs of 12-28). So the camera draws into a float one,
+    // it draws into: in an 8-bit one all light over 1 is cut off before the bloom and the tone mapping see it. Sunlit marble comes out as one
+    // flat grey and gold greenish, where the game goes on up to white and keeps some grain (PITFALLS 51). So the camera draws into a float one,
     // as the game's own buffer is, and the picture is an 8-bit copy of that.
     static class ToolPicture
     {

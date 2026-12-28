@@ -150,7 +150,7 @@
 [PITFALLS](../Environment/PITFALLS.md) 273 ~ 280번으로 옮겼다. 거기에 없는 것 둘:
 
 - 한 면만 있던 예전 천장은 밖에서 보이지도 그림자를 드리우지도 않았다. 두께가 있는 새 지붕은 둘 다 한다. 그래서 카메라가 가까울 때만 새 그림을 보이고, 폰에게 지는 지붕 그림자는 카메라가 홀에 들어온 뒤에만 켠다.
-- 8비트 화면에 찍는 도구(`PawnRushGlareCheck` 등)는 밝은 곳이 약 209에서 잘린다. 밝기를 볼 때는 `ARGBHalf`에 찍는다(PITFALLS 표 51). `GfxShots`와 `BotRunFilm`, `SectionCourtCheck`의 사진과 영상은 12-28 저녁에 고쳐서 이제 게임과 같은 밝기로 찍는다(`ToolPicture.cs`). 그 전에 이것들로 찍은 이 홀의 사진과 영상은 햇빛 든 바닥이 실제보다 하얗다.
+- 8비트 화면에 찍는 도구(`PawnRushGlareCheck` 등)는 밝은 곳이 약 209에서 잘린다. 밝기를 볼 때는 `ARGBHalf`에 찍는다(PITFALLS 표 51). `GfxShots`와 `BotRunFilm`, `SectionCourtCheck`의 사진과 영상은 12-28 저녁에 고쳐서 이제 게임과 같은 밝기로 찍는다(`ToolPicture.cs`). 그 전에 이것들로 찍은 이 홀의 사진과 영상은 햇빛 든 바닥이 무늬 없는 215로 잘려 있다. 게임에서는 그보다 밝고(245 ~ 250) 결이 옅게 남는다.
 
 ## 10. 합친 기록과 되돌리기
 
