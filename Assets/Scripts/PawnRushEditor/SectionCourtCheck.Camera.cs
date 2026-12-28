@@ -31,9 +31,8 @@ namespace ChessFight.PawnRush.Editor
         static readonly FieldInfo HeadField = Of("headShare"), TrailField = Of("trailShare"), SideField = Of("shoulderShare"), OverField = Of("shoulder"),
             ShownField = Of("shown"), HeldField = Of("held"), AllowedField = Of("lastAllowed"), HiddenField = Of("hideTime"), FallField = Of("fall");
         static readonly FieldInfo ShellScene = typeof(CameraSolids).GetField("physics", BindingFlags.Static | BindingFlags.NonPublic);
-        // Pulled in this much from one frame to the next (m), a ride tells how it came to it: the frames before and after, and
-        // what stood between.
-        const float Told = 1f;
+        // Pulled in this much (m), a ride tells how it came to it: the frames before and after, and what stood between.
+        const float Told = 1f, ToldTenth = 1.5f;   // (from one frame to the next, within a tenth of a second)
         const int ToldBefore = 14, ToldAfter = 5;
         // The most it may be pulled in from one frame to the next and within a tenth of a second, and the least it may stand off
         // (m): out of a team's door, where only a wall's corner comes between, and over a section's exit, where 2-6 ends in a
@@ -42,6 +41,9 @@ namespace ChessFight.PawnRush.Editor
         const float DoorFrame = .8f, DoorTenth = 1.8f, DoorOff = 1.5f, ExitFrame = 1.6f, ExitTenth = 3.2f, ExitOff = .6f;
         // A frame longer than this is a hitch of the PC's: what the camera did in it is not told as one frame's doing (s).
         const float Hitch = .025f;
+        // A ride ends where the pawn is this far under its way (m): it ran off what the next section begins with. What the camera does
+        // then is C10's to tell (12-28: a pawn in the chapel's font was read as a jolt at the door before it).
+        const float OffItsWay = 1.5f;
 
         static FieldInfo Of(string field) => typeof(OrbitCamera).GetField(field, BindingFlags.Instance | BindingFlags.NonPublic);
 
@@ -54,7 +56,7 @@ namespace ChessFight.PawnRush.Editor
             public float Least { get; private set; } = float.MaxValue;
             public float InFrame { get; private set; }
             public float InTenth { get; private set; }
-            float near, hop;
+            float near, hop, tenthAt;
             int hitches;
             public float Seconds => time.Count > 0 ? time[time.Count - 1] : 0f;
             public string where = "", end = "";
@@ -71,7 +73,8 @@ namespace ChessFight.PawnRush.Editor
                     hop = Mathf.Max(hop, Mathf.Abs(eyeHeight - height));
                 }
                 height = eyeHeight;
-                for (int i = off.Count - 1; i >= 0 && time[i] >= now - .1f; i--) InTenth = Mathf.Max(InTenth, off[i] - distance);
+                for (int i = off.Count - 1; i >= 0 && time[i] >= now - .1f; i--)
+                    if (off[i] - distance > InTenth) { InTenth = off[i] - distance; tenthAt = now; }
                 time.Add(now);
                 off.Add(distance);
                 if (distance < 3.5f) near += dt;
@@ -86,7 +89,7 @@ namespace ChessFight.PawnRush.Editor
                 Least >= (door ? DoorOff : ExitOff);
 
             public override string ToString() => off.Count == 0 ? "no frame" + end : "nearest " + F(Least) + " m" + where + ", most in a frame " + F(InFrame) +
-                " m, in 0.1 s " + F(InTenth) + " m, up or down in a frame " + F(hop) + " m, within 3.5 m " + F(near) + " s of " + F(Seconds) + " s; " + off.Count + " frames (" + hitches +
+                " m, in 0.1 s " + F(InTenth) + " m" + (InTenth > .5f ? " at " + F(tenthAt) + " s" : "") + ", up or down in a frame " + F(hop) + " m, within 3.5 m " + F(near) + " s of " + F(Seconds) + " s; " + off.Count + " frames (" + hitches +
                 " over 25 ms), the camera's step " +
                 (cost / off.Count).ToString("0.000") + " ms, most " + F(costMost) + end;
         }
@@ -248,7 +251,7 @@ namespace ChessFight.PawnRush.Editor
                     var at = pawn.hips.position;
                     along = Nearest(way, along, at);
                     if (along > length - .4f) break;
-                    if (at.y < PointAt(way, along).y - 2.5f) { reel.end = "; fell at " + L(at).ToString("F1"); break; }
+                    if (at.y < PointAt(way, along).y - OffItsWay) { reel.end = "; fell at " + L(at).ToString("F1"); break; }
                     // on, and with a jump where something holds it up (Run)
                     var speed = pawn.hips.linearVelocity;
                     speed.y = 0f;
@@ -273,7 +276,7 @@ namespace ChessFight.PawnRush.Editor
                     string now = Frame(reel.Seconds, orbit, pawn, body, aim, off);
                     if (after > 0) { reel.told.Add(now); after--; }
                     else lately.Enqueue(now);
-                    if (reel.told.Count == 0 && stood - off > Told)
+                    if (reel.told.Count == 0 && (stood - off > Told || reel.InTenth > ToldTenth))
                     {
                         reel.told.AddRange(lately);
                         reel.told.Add("then met " + Met(orbit, pawn, aim, stood));
