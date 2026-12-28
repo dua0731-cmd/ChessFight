@@ -66,7 +66,7 @@ namespace ChessFight.Game
         // The page's FRAMES['1']: a low hero shot for the ceremony, then the framing that keeps the pieces between the word at the top and
         // the score bar (R1185: larger and lower than the page's, whose word stood over the bar).
         static readonly Vector3 HeroP = new Vector3(0, 4.5f, 12.4f), HeroL = new Vector3(0, 2.05f, 1.1f);
-        static readonly Vector3 FrameP = new Vector3(0, 5.45f, 15.6f), FrameL = new Vector3(0, .22f, 0);
+        static readonly Vector3 FrameP = new Vector3(0, 5.6f, 16.1f), FrameL = new Vector3(0, .42f, 0);
         // How far those of the near rank hop toward the camera, a share of the page's: the score bar stands right before their feet.
         const float HopNear = .5f;
 
