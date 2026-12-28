@@ -203,11 +203,12 @@ namespace ChessFight.PawnRush
             if (m == null || !showing || before.ContainsKey(m)) return m;
             if (retouched.TryGetValue(m, out var done) && done != null) return done;
             string n = m.name;
-            // the reception's columns and chains (R1203): their stone is the hall's own cream, their gold its gold
+            // the reception's columns and chains (R1203): their stone is the hall's own cream, two fifths as bright, since what moves is lit
+            // by the hall's one ambient light and stood out white beside the still stone's own shade; their gold is its gold
             bool stone = n.StartsWith("PR_PalaceStone", System.StringComparison.Ordinal), gilt = n == Course01v4Builder.ChainLook;
             if (stone || gilt)
             {
-                var own = stone ? LitMaterials.NewLit(new Color(.854f, .826f, .774f), .42f) : new Material(m);
+                var own = stone ? LitMaterials.NewLit(new Color(.56f, .53f, .495f), .42f) : new Material(m);
                 own.name = n + " (hall picture)";
                 own.renderQueue = m.renderQueue;
                 if (gilt) Gild(own);

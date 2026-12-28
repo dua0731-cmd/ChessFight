@@ -156,9 +156,9 @@
 - **그림만 끄기:** `GrandStairHallPicture.On`의 처음 값을 `false`로 바꾼다. 빛과 등까지 예전으로 돌아온다.
 - 새 파일 형식 네 가지(`.cfhall` · `.cffield` · `.cfnoise` · `.cfshade`)는 LFS이고 `PawnRushEditor/Look3/`의 가져오기 코드가 읽는다. 에디터에서 자리표시(130바이트쯤)로 보이면 `git lfs pull`을 한다.
 
-## 11. 손님맞이 단장을 이 홀에 맞춤 (R1203, 2026-12-27, `develop`)
+## 11. 손님맞이 단장을 이 홀에 맞춤 (R1203, 2026-12-27 · 12-28, `develop`)
 
-> **확인 상태:** Unity 없이 구운 빛으로 그린 그림만 AI가 봤다. PC의 Unity에서는 아직 띄워 보지 않았다. **사용자가 Unity · Steam에서 본 적이 없고, JY 님도 아직 못 봤다.** 볼 것은 [VALIDATION R1203](../Network/VALIDATION.md).
+> **확인 상태:** 12-28에 PC의 Unity에서 AI가 자동으로 띄워 사진 51장과 영상을 봤고(`9d27ec1a5`), 거기서 찾은 흠 일곱을 고쳐 빛을 다시 구웠다. 고친 판은 PC의 Unity에서 아직 다시 띄워 보지 않았다. **사용자가 Unity · Steam에서 본 적이 없고, JY 님도 아직 못 봤다.** 볼 것은 [VALIDATION R1203](../Network/VALIDATION.md).
 
 **까닭.** 층계참부터 유리 다리까지의 외관(R1191: 여왕 석상 앞의 꽃 난간벽, 둥근 길을 떠받치는 아치 회랑, 수정 샹들리에 다리)과 이 새 홀은 같은 날 서로 모르고 지어졌다. 합치니 단장만 예전 홀의 돌 색과 실시간 빛으로 떠 보였다. 홀은 이 시안이 바탕이고(JY 님 "지금이 기준이니까"), 단장이 이 홀의 재질과 빛을 따른다.
 
@@ -174,10 +174,12 @@
 
 **어떻게 도는가**
 
-- **움직이지 않는 부분**은 `Look3/Hall3_Regalia.cfhall` 하나다(삼각형 약 69만, 10.4 MB). `ArtSource/PawnRush/GrandStairHall/regalia/`의 스크립트가 게임 코드(`StairHallRegalia.Still`)에서 모양을 뽑고, 다 구워진 이 홀의 면들이 빛을 내게 해서 같은 하늘과 같은 해로 다시 모은다. 승인된 블렌더 장면은 필요 없다. 이 홀에 원래 있던 자리의 빛을 같은 방법으로 다시 모아 견주면 평균의 비가 .98 ~ 1.03이다. 재질은 이 홀의 `Look3Surface`를 그대로 쓴다.
-- **움직이거나 깨지는 부분**(발판의 기둥, 다리의 사슬 · 촛불 · 수정 · 유리)은 게임이 그린다. 이 홀의 방 빛과 해를 받는다. 유리 판이 깨져 있는 동안에는 빈 금테의 안쪽 면도 게임이 켠다(`GuessBridge.Show`).
+- **움직이지 않는 부분**은 `Look3/Hall3_Regalia.cfhall` 하나다(삼각형 약 34만, 5.4 MB). `ArtSource/PawnRush/GrandStairHall/regalia/`의 스크립트가 게임 코드(`StairHallRegalia.Still`)에서 모양을 뽑고, 다 구워진 이 홀의 면들이 빛을 내게 해서 같은 하늘과 같은 해로 다시 모은다. 승인된 블렌더 장면은 필요 없다. 이 홀에 원래 있던 자리의 빛을 같은 방법으로 다시 모아 견주면 평균의 비가 .98 ~ 1.03이다. 재질은 이 홀의 `Look3Surface`를 그대로 쓴다.
+- **빛은 두 곳에 담긴다(12-28).** 넓은 돌 면(층계참의 옆면, 원통, 둥근 길의 밑, 꽃 난간벽)은 4 cm마다(꽃 난간벽은 2 cm) 잰 빛을 그림 두 장(`Hall3_RegaliaLight.exr` · `Hall3_RegaliaSun.png`, 4096 × 2048)에, 작은 조각과 금, 꽃은 삼각형의 꼭짓점에 담는다. 처음에는 모두 꼭짓점에 담았는데, 해가 비스듬히 드는 넓은 벽에 빗살 같은 얼룩이 졌다([PITFALLS 413](../Environment/PITFALLS.md)). 이 그림을 읽는 재질은 `Hall3_RegaliaStone`(모습은 `Hall3_Stone`과 같음)과 `Hall3_Porphyry` 둘이다.
+- **움직이거나 깨지는 부분**(발판의 기둥, 다리의 사슬 · 촛불 · 수정 · 유리)은 게임이 그린다. 이 홀의 방 빛과 해를 받는다. 기둥의 돌은 홀의 돌색을 5분의 2로 어둡게 한 색이다(`GrandStairHallPicture.Retouched`): 움직이는 것은 홀의 주변 빛 하나를 통째로 받아서, 같은 색이면 구운 그늘 옆에서 하얗게 뜬다. 유리 판이 깨져 있는 동안에는 빈 금테의 안쪽 면도 게임이 켠다(`GuessBridge.Show`).
 - **새 홀의 바뀐 면은 지우지 않았다.** 가져올 때 따로 떼어 두고(`HallPictureImporter.StoodIn`) 단장이 켜져 있을 때만 그리지 않는다. 실행 전에 `GrandStairHallPicture.Reception = false`면 이 홀이 JY 님이 만든 그대로 보인다.
 - 꽃 난간벽만 가까운 모양과 먼 모양이 따로 있다(22 m).
+- **이 홀의 바닥은 두께 3 cm의 옆면이 검다**(빛이 닿지 않은 채 구워졌다). 단장이 가장자리마다 1.5 ~ 2 cm 앞에 돌 띠를 세워 가린다: 층계참과 돌아 오르는 계단의 발치(`Lip`), 발코니 앞, 단상 앞 이음 판(`Doorstep`). 바닥의 가장자리가 새로 드러나게 고치면 거기에도 같은 띠가 있어야 한다. 단상 앞 이음 판의 띠는 이 홀의 판에 맞춘 것이라, 이 홀을 끄면(`GrandStairHallPicture.On = false`) 예전 홀의 판과 7도 어긋나 보인다.
 - 게임이 짓는 단장의 조각은 그대로 있고 그리지만 않는다(`forceRenderingOff`). 독수리의 길 짜기가 그 조각을 벽으로 읽기 때문이다. 폰에게 지는 그림자는 그림자 전용 사본이 맡는다(까닭은 [PITFALLS 411](../Environment/PITFALLS.md)).
 
-**고치려면.** 모양은 Core `StairHallRegalia*.cs`에서 고치고, 비쳐 보이는 틈을 재고(`regalia/holes.py`, [PITFALLS 412](../Environment/PITFALLS.md)), [`regalia/README`](../../ArtSource/PawnRush/GrandStairHall/regalia/README.md)대로 다시 굽는다(코어 넷에서 약 20분). `Hall3.cfhall`이나 빛 그림을 새로 만들었을 때도 다시 굽는다. 새 홀의 면을 대신하는 규칙은 `HallPictureImporter.StoodIn`과 `regalia/cfhall.py`의 `stood_in` 두 곳에 같게 적혀 있다.
+**고치려면.** 모양은 Core `StairHallRegalia*.cs`에서 고치고, 비쳐 보이는 틈을 재고(`regalia/holes.py`, [PITFALLS 412](../Environment/PITFALLS.md)), [`regalia/README`](../../ArtSource/PawnRush/GrandStairHall/regalia/README.md)대로 다시 굽는다(코어 넷에서 약 31분, 파일 셋이 함께 나온다). `Hall3.cfhall`이나 빛 그림을 새로 만들었을 때도 다시 굽는다. 새 홀의 면을 대신하는 규칙은 `HallPictureImporter.StoodIn`과 `regalia/cfhall.py`의 `stood_in` 두 곳에 같게 적혀 있다.

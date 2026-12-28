@@ -1085,6 +1085,8 @@ public static class NetworkCoreTests
                 {
                     double sx = v.X - step.X, sz = v.Z - step.Z, l = stepWay.Length, e = (sx * stepWay.X + sz * stepWay.Z) / l, n = (sz * stepWay.X - sx * stepWay.Z) / l;
                     if (e > 0 && e < l - .02 && Math.Abs(n) < 1.73 && v.Y > 15.97) return v.Y > 16.02 && v.Y < 18 ? "doorstep" : null;
+                    // it is drawn as a plate square to the hall (R1197), whose corner lies up to 20 cm over the walked stair: so do what closes its sides and its inlay
+                    if (v.X > 7.4 && v.X < StairHallRegalia.StepEast + .02 && v.Z > StairHallRegalia.StepSouth - .02 && v.Z < StairHallRegalia.StepNorth + .02 && v.Y < StairHallRegalia.DaisTop + .02) return null;
                     double dx = v.X - StairHallEasyRules.HubX, dz = v.Z - StairHallEasyRules.HubZ, r = Math.Sqrt(dx * dx + dz * dz), at = Math.Atan2(dz, dx) * 180 / Math.PI;
                     if (r < 7.95 && v.Y > 16.02 && v.Y < 18) return "dais";
                     if (Math.Abs(v.X) < 2.38 && v.Z > 100.2 && v.Z < 121 && v.Y > 16.05 && v.Y < 18) return "bridge";
@@ -1153,7 +1155,7 @@ public static class NetworkCoreTests
                 Check(Sum(StairHallRegalia.Landing(true)) == Sum(StairHallRegalia.Landing(true)), "the same flowers every time");
                 Func<List<StairHallVault.Part>, int> Count = list => { int n = 0; foreach (var part in list) n += part.Triangles.Count / 3; return n; };
                 int spiral = Count(StairHallRegalia.Spiral()), bridge = Count(StairHallRegalia.Bridge()), near = Count(StairHallRegalia.Landing(true)), far = Count(StairHallRegalia.Landing(false));
-                Check(spiral < 95000 && bridge < 80000 && near < 81000 && far < 15000, "triangles: spiral " + spiral + ", bridge " + bridge + ", landing " + near + " / " + far); });
+                Check(spiral < 95000 && bridge < 80000 && near < 82000 && far < 15000, "triangles: spiral " + spiral + ", bridge " + bridge + ", landing " + near + " / " + far); });
             Test("Grand stair hall regalia in the still picture (R1203): every part is the picture's, the game's or the older hall's", () => {
                 var laid = new List<StairHallVault.Part>();
                 foreach (var list in new[] { StairHallRegalia.Spiral(), StairHallRegalia.Bridge(), StairHallRegalia.Landing(true), StairHallRegalia.Landing(false), StairHallRegalia.Inlay(), StairHallRegalia.DaisInlay() }) laid.AddRange(list);

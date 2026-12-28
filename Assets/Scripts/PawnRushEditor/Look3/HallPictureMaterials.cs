@@ -61,8 +61,11 @@ namespace ChessFight.PawnRush.Editor
             Cloth(anew, "Carpet", "Hall3_Carpet.png", new Color(1.10f, .60f, .75f), new Color(.06f, .002f, .004f), .6f, .92f, .16f, new Color(1f, .22f, .24f));
             Cloth(anew, "Velvet", null, new Color(.35f, .013f, .028f), new Color(.06f, .002f, .004f), .15f, .85f, .22f, new Color(1f, .5f, .46f));
             Cloth(anew, "Banner", "Hall3_Banner.png", Color.white, new Color(.06f, .002f, .004f), .4f, .85f, .22f, new Color(1f, .46f, .42f));
-            // the reception's (R1203): its panels of red porphyry, polished, and the queen's flowers - soft as cloth, leaves a little shinier
+            // the reception's (R1203): the hall's stone and panels of red porphyry, polished, both lit by the reception's own two pictures
+            // (ArtSource/PawnRush/GrandStairHall/regalia/bake.py), and the queen's flowers - soft as cloth, leaves a little shinier
+            Stone(anew, "RegaliaStone", new Color(.70f, .648f, .560f), cool, vein, .42f, .55f, .52f, .40f, .04f, dirt, .5f, white, .22f, 1f);
             Stone(anew, "Porphyry", new Color(.24f, .022f, .035f), new Color(.33f, .055f, .07f), new Color(.42f, .17f, .15f), 1.6f, .6f, .26f, .24f, .045f, new Color(.07f, .01f, .013f), .4f, new Color(.50f, .21f, .19f), .18f, .6f);
+            foreach (string own in new[] { "RegaliaStone", "Porphyry" }) { var m = AssetDatabase.LoadAssetAtPath<Material>(Folder + "Hall3_" + own + ".mat"); Set(m, "_LightPicture", "Hall3_RegaliaLight.exr"); Set(m, "_SunPicture", "Hall3_RegaliaSun.png"); Done(m); }
             Cloth(anew, "Rose", null, new Color(.46f, .010f, .022f), new Color(.15f, .002f, .006f), .55f, .60f, .18f, new Color(1f, .42f, .42f), .03f);
             Cloth(anew, "Blush", null, new Color(.80f, .56f, .50f), new Color(.52f, .27f, .23f), .55f, .60f, .16f, new Color(1f, .86f, .80f), .03f);
             Cloth(anew, "Leaf", null, new Color(.055f, .13f, .028f), new Color(.014f, .036f, .008f), .6f, .48f, .10f, new Color(.62f, .90f, .42f), .04f);
@@ -167,6 +170,8 @@ namespace ChessFight.PawnRush.Editor
         {
             Tex("Hall3_Light.exr", 4096, false, TextureImporterFormat.BC6H, TextureWrapMode.Clamp, 1);
             Tex("Hall3_SunMask.png", 4096, false, TextureImporterFormat.BC5, TextureWrapMode.Clamp, 1);
+            Tex("Hall3_RegaliaLight.exr", 4096, false, TextureImporterFormat.BC6H, TextureWrapMode.Clamp, 1);
+            Tex("Hall3_RegaliaSun.png", 4096, false, TextureImporterFormat.BC5, TextureWrapMode.Clamp, 1);
             Tex("Hall3_RoofMask.png", 2048, false, TextureImporterFormat.BC4, TextureWrapMode.Clamp, 1);
             Tex("Hall3_Marble.png", 2048, false, TextureImporterFormat.BC7, TextureWrapMode.Repeat, 8);
             Tex("Hall3_Waves.png", 512, false, TextureImporterFormat.BC5, TextureWrapMode.Repeat, 4);

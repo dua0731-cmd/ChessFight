@@ -3,6 +3,7 @@
 JY's approved scene is not in the repository, but the finished hall is, and every surface of it knows the light that falls on it. Here
 those surfaces give that light off, the glass shows the sky, and the sun stands where it stood; Cycles then gathers at every corner of
 the reception what look3/c_bake.py gathered at the corners of the hall: what comes from around, the sun's share, how open the place is.
+Broad faces of stone get it in a picture of their own instead (charts.py), Hall3_RegaliaLight.exr and Hall3_RegaliaSun.png beside --out.
 
     python bake.py --still still.bin --look <folder> --sky sky.exr --out Hall3_Regalia.cfhall
     python bake.py --look <folder> --sky sky.exr --check 20000        the hall's own corners once more, against JY's numbers
@@ -24,6 +25,7 @@ from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cfhall  # noqa: E402
+import charts  # noqa: E402
 
 SUN = np.array([3.342, 3.108, 2.807])                   # what full sun adds to the light on a surface (10.5 / pi, a little warm)
 SUN_WAY = np.array([.441, .792, .421])                  # where it stands, in the game's axes
@@ -31,15 +33,20 @@ GLASS = ('M3_Pane', 'M3_PaneDome', 'M3_GlassStone', 'M3_Outside')
 SKY = np.array([3.2, 2.84, 2.18])                       # the sky's light through a pane: bluer to the eye than what it gave JY's stone (see check)
 GLOWS = {'M3_Lamp': (3.2, 2.56, 1.76), 'M3_Flame': (22, 13.6, 6.2)}
 GILT = ('M3_Gold', 'M3_InlayBrass')
-MATERIAL = {'Stone': 'M3_Stone', 'Gold': 'M3_Gold', 'Porphyry': 'M3_Porphyry', 'Globe': 'M3_Lamp', 'Leaf': 'M3_Leaf', 'Hedge': 'M3_Hedge',
+MATERIAL = {'Stone': 'M3_RegaliaStone', 'Gold': 'M3_Gold', 'Porphyry': 'M3_Porphyry', 'Globe': 'M3_Lamp', 'Leaf': 'M3_Leaf', 'Hedge': 'M3_Hedge',
             'Rose': 'M3_Rose', 'Blush': 'M3_Blush', 'Black': 'M3_InlayNavy', 'Brass': 'M3_InlayBrass'}
 # Light goes straight from corner to corner of a triangle, so an edge is cut where the light on it bends. No edge is longer than the
 # first number (m); one shorter than the second is not cut any more; the third is how far the light may be off (share of what one sees).
-CUTS = {'M3_Stone': (1.7, .24, .08), 'M3_Porphyry': (1.7, .24, .08), 'M3_Gold': (2.4, .40, .25), 'M3_InlayNavy': (.6, .12, .10), 'M3_InlayBrass': (.6, .12, .15)}
+CUTS = {'M3_RegaliaStone': (1.7, .24, .08), 'M3_Porphyry': (1.7, .24, .08), 'M3_Gold': (2.4, .40, .25), 'M3_InlayNavy': (.6, .12, .10), 'M3_InlayBrass': (.6, .12, .15)}
 NO_CUTS = (99., 99., 9.)                                # flowers and lamps are small as they are
 NEAR, FAR = 'landing near', 'landing far'               # one balustrade, fine and plain: never both at once
 CLOSE = .55                                             # the fine one is passed at arm's length: there edges this much shorter are cut too
 ROUND, HUB = 'round', (0, 92)                           # what goes round the hub of the climb, and where that is (x, z)
+# What has its light in a picture: every piece of these longer than the shortest edge that would be cut. Seen from afar the corners do.
+PICTURED = ('M3_RegaliaStone', 'M3_Porphyry')
+PICTURE = (4096, 2048)                                  # its size
+ROUND_IT = [(down, across) for down in (-1, 0, 1) for across in (-1, 0, 1) if down or across]
+DOT, CLOSE_DOT = .04, .02                               # metres from dot to dot, and on the fine balustrade
 t0 = time.time()
 
 
@@ -386,10 +393,10 @@ class Gatherer:
             setattr(thing, 'visible_' + ray, False)
         return thing
 
-    def inside(self, thing):
+    def inside(self, thing, samples=24):
         """How much of what each point sees is the inside of something."""
         self.wear(lambda m: self.inner)
-        share = self.one(thing, 'DIFFUSE', 24, False, ('DIRECT',))[:, 0]
+        share = self.one(thing, 'DIFFUSE', samples, False, ('DIRECT',))[:, 0]
         self.wear(lambda m: m)
         return share
 
@@ -408,7 +415,7 @@ class Gatherer:
         opened = self.one(thing, 'AO', max(16, samples // 4))[:, 0]
         self.wear(lambda m: self.clear if m.name in GLASS else self.black)          # the sun alone, through the glass
         share = np.clip(self.one(thing, 'DIFFUSE', max(16, samples // 8), True, ('DIRECT',))[:, 0] / SUN[0], 0, 1)
-        inner = self.inside(thing)
+        inner = self.inside(thing, min(24, samples))
         bpy.data.meshes.remove(thing.data)
         say('gathered at', len(Q), 'points')
         return np.concatenate([np.maximum(whole - share[:, None] * SUN, 0), share[:, None], np.clip(opened, 0, 1)[:, None]], 1), inner
@@ -597,11 +604,17 @@ class Skin:
         off[self.inner[m]] = 0
         return off
 
-    def shed(self):
-        """Lets go of triangles nobody can see: wholly shut in, from hard by the corners and edges to every spot between. A few spots are not
-        enough, what peeps out from under a roundel would be a hole in the wall; nor is half shut in: a globe in its cup, petals and leaves
-        that see each other's backs."""
-        dark = np.nonzero(self.inner[self.I].all(1))[0]
+    def buried(self, ask):
+        """Which of these triangles look shut in from a few spots."""
+        T = self.V[self.I[ask], :3]
+        Q = np.einsum('sk,nkx->nsx', np.concatenate([spots(1), spots(2), RIM]), T) + face(T)[0][:, None] * .0015
+        shut = self.gatherer.hidden(Q.reshape(-1, 3), np.repeat(face(T)[0], Q.shape[1], 0)).reshape(len(ask), -1) > .95
+        return ask[shut.all(1)]
+
+    def shed(self, dark):
+        """Lets go of those of the triangles `dark` that nobody can see: wholly shut in, from hard by the corners and edges to every spot between.
+        A few spots are not enough, what peeps out from under a roundel would be a hole in the wall; nor is half shut in: a globe in its cup,
+        petals and leaves that see each other's backs."""
         normal, _ = face(self.V[self.I[dark], :3])
         fine = np.clip(np.ceil(self.length()[dark].max(1) / .035), 1, 16).astype(int)
         owner, share = [], []
@@ -615,7 +628,10 @@ class Skin:
         keep = np.ones(len(self.I), bool)
         keep[dark[gone]] = False
         say(int(gone.sum()), 'of', len(self.I), 'triangles are inside something and go, asked on', len(Q), 'spots')
-        self.I, self.material, self.group = self.I[keep], self.material[keep], self.group[keep]
+        self.leave(keep)
+
+    def leave(self, keep):
+        self.I, self.material, self.group, self.seen = self.I[keep], self.material[keep], self.group[keep], self.seen[keep]
 
     def fit(self):
         """The points' normals, and the light at them that comes nearest, all over the triangles, to what falls there: asked in the middle of
@@ -680,6 +696,179 @@ class Skin:
         return N, x[joint]
 
 
+class Picture:
+    """The light of the reception's broad stone faces, a dot every few centimetres: taken out of a skin, unrolled and laid side by side."""
+
+    def __init__(self, skin, gatherer):
+        ask = np.nonzero(np.isin(np.array(skin.names)[skin.material], PICTURED))[0]
+        skin.shed(skin.buried(ask))
+        ask = np.nonzero(np.isin(np.array(skin.names)[skin.material], PICTURED))[0]
+        points, corners = np.unique(skin.I[ask], return_inverse=True)
+        piece, flat = charts.unroll(skin.V[points, :3], corners.reshape(-1, 3))
+        long = np.zeros(piece.max() + 1)
+        np.maximum.at(long, piece, flat.reshape(-1, 6).max(1))
+        q = long[piece] > skin.shortest()[ask]
+        self.V, self.I, self.material, self.group = skin.V, skin.I[ask[q]], skin.material[ask[q]], skin.group[ask[q]]
+        keep = np.ones(len(skin.I), bool)
+        keep[ask[q]] = False
+        skin.leave(keep)
+        piece = np.unique(piece[q], return_inverse=True)[1]
+        dot = np.full(piece.max() + 1, DOT)
+        dot[piece[self.group == NEAR]] = CLOSE_DOT
+        self.gatherer, self.dot, self.sheet = gatherer, dot, charts.Layout(piece, flat[q], dot, PICTURE)
+        say('a picture of', len(self.I), 'triangles in', len(dot), 'pieces,', round(100 * self.sheet.used), '% full, dots', round(self.sheet.coarser, 2), 'times as far apart as asked')
+
+    def gather(self, samples):
+        sheet = self.sheet
+        owner, pixel, on, share = sheet.spots()
+        T, M = self.V[self.I[on], :3], self.V[self.I[on], 3:6]                      # (dot, spot, corner, xyz)
+        Q, N = np.einsum('nsk,nskx->nsx', share, T), unit(np.einsum('nsk,nskx->nsx', share, M).reshape(-1, 3)).reshape(-1, 3, 3)
+        # a round face is laid in flat pieces: out to where it would be if it were round, or it shades itself
+        under = np.minimum(((Q[:, :, None] - T) * M).sum(3), 0)
+        Q += np.einsum('nsk,nskx->nsx', -share * under, M) + N * .0015
+        # spots of one dot that lie far apart are on different parts of a piece: those that lie with another count
+        gap = np.linalg.norm(Q[:, [0, 1, 2]] - Q[:, [1, 2, 0]], axis=2) > 4 * self.dot[owner, None] * sheet.coarser
+        stray = gap & gap[:, [2, 0, 1]]
+        stray[stray.all(1), 1:], stray[stray.all(1), 0] = True, False
+        say(len(owner), 'dots,', int(stray.any(1).sum()), 'of them on two parts at once')
+        Q, N = Q.reshape(-1, 3), N.reshape(-1, 3)
+        asked = [self.gatherer.all(Q[i], N[i], samples) for i in np.array_split(np.arange(len(Q)), len(Q) // 1200000 + 1)]
+        light = np.concatenate([x for x, _ in asked]).reshape(-1, 3, 5)
+        weight = ((np.concatenate([x for _, x in asked]).reshape(-1, 3) <= .5) & ~stray).astype('f4')
+        many = weight.sum(1)
+        light = (light * weight[..., None]).sum(1) / np.maximum(many, 1)[:, None]
+
+        wide, high = PICTURE
+        picture, known, own = np.zeros((high, wide, 5), 'f4'), np.zeros((high, wide), bool), np.full((high, wide), -1, np.int32)
+        for k, ((x, y), (u, v)) in enumerate(zip(sheet.at, sheet.steps + 1 + 2 * charts.GUTTER)):
+            own[y:y + v, x:x + u] = k
+        x, y = pixel[many > 0].T
+        picture[y, x], known[y, x] = light[many > 0], True
+        self.under = np.zeros((high, wide), bool)
+        self.under[pixel[many == 0, 1], pixel[many == 0, 0]] = True
+        lines = sheet.seams(self.I)
+        say(int((many == 0).sum()), 'dots lie under something;', len(lines), 'seams')
+        self.picture = np.maximum(charts.sew(self.fill(self.calm(picture, known, own), known, own), own, self.under, lines), 0)
+
+    @staticmethod
+    def beside(own, known, down, across):
+        """Every dot and the one so far down and across from it, as slices (here, there) of the picture, and whether both are known and on one piece."""
+        high, wide = own.shape
+        here = slice(max(0, -down), high - max(0, down)), slice(max(0, -across), wide - max(0, across))
+        there = slice(max(0, down), high + min(0, down)), slice(max(0, across), wide + min(0, across))
+        return here, there, (own[here] == own[there]) & known[here] & known[there]
+
+    def calm(self, picture, known, own):
+        """Takes the grain out, on every piece by itself. No dot stays brighter or darker than the second brightest or darkest of the eight round it;
+        then it becomes the mean of those near it whose surroundings look as its own do (non-local means), close by and once more further off."""
+        picture = picture.copy()
+        for k in (0, 1, 2, 4):
+            value = picture[..., k]
+            most, least = np.full((3, *own.shape), -np.inf, 'f4'), np.full((3, *own.shape), np.inf, 'f4')
+            for down, across in ROUND_IT:
+                here, there, one = self.beside(own, known, down, across)
+                most[0], least[2] = -np.inf, np.inf
+                most[0][here][one], least[2][here][one] = value[there][one], value[there][one]
+                most.sort(0)
+                least.sort(0)
+            low, high = np.where(np.isfinite(least[1]), least[1], value), np.where(np.isfinite(most[1]), most[1], value)
+            picture[..., k] = np.clip(value, np.minimum(low, high), np.maximum(low, high))
+        for step, grain, least in (1, None, .02), (3, .03, .02):
+            bright, open_ = np.log(picture[..., :3].mean(2) + .05), picture[..., 4]
+            looks = [(x, grain or max(self.grain(x, known, own), least)) for x in (bright, open_)]
+            picture[..., [0, 1, 2, 4]] = self.mean(picture[..., [0, 1, 2, 4]], looks, step, known, own)
+        picture[..., 3:4] = self.mean(picture[..., 3:4], [(picture[..., 3], .05)], 1, known, own)
+        return picture
+
+    def grain(self, value, known, own):
+        """How uneven a dot is by itself: from how much it differs from the next."""
+        here, there, one = self.beside(own, known, 0, 1)
+        return float(np.median(np.abs(value[here] - value[there])[one])) / .954
+
+    def mean(self, values, looks, step, known, own, reach=3):
+        """The mean of the dots up to `reach` steps off, each counting as much as the nine dots round it look like the nine round this one: `looks`
+        are what is compared, and how much of a difference is grain."""
+        def nine(a):
+            a = a + np.pad(a, ((1, 0), (0, 0)))[:-1] + np.pad(a, ((0, 1), (0, 0)))[1:]
+            return a + np.pad(a, ((0, 0), (1, 0)))[:, :-1] + np.pad(a, ((0, 0), (0, 1)))[:, 1:]
+        total, weight = values.copy(), np.ones(own.shape, 'f4')
+        for down in range(reach + 1):
+            for across in range(-reach, reach + 1):
+                if down == 0 and across <= 0:
+                    continue
+                here, there, one = self.beside(own, known, down * step, across * step)
+                apart = np.zeros(own.shape, 'f4')
+                for x, grain in looks:
+                    apart[here] += np.where(one, (x[here] - x[there]) ** 2 / (2 * grain * grain * len(looks)), 0)
+                many = np.zeros(own.shape, 'f4')
+                many[here] = one
+                apart = (nine(apart) / np.maximum(nine(many), 1))[here]
+                w = (np.exp(-np.maximum(apart - 1, 0) / .6) * one).astype('f4')
+                total[here] += values[there] * w[..., None]
+                total[there] += values[here] * w[..., None]
+                weight[here] += w
+                weight[there] += w
+        return total / weight[..., None]
+
+    def fill(self, picture, known, own):
+        """Dots under something, and those round a piece: as the nearest ones on it; what is far from any, as the piece is on the whole."""
+        many = np.maximum(np.bincount(own[known], minlength=own.max() + 1), 1)
+        mean = np.stack([np.bincount(own[known], picture[known][:, k], own.max() + 1) / many for k in range(5)], 1)
+        known = known.copy()
+        for turn in range(charts.GUTTER + 6):
+            total, weight = np.zeros_like(picture), np.zeros(own.shape, 'f4')
+            for down, across in ROUND_IT:
+                here, there, _ = self.beside(own, known, down, across)
+                w = ((own[here] == own[there]) & known[there] & ~known[here]) * np.float32(.5 if down and across else 1)
+                total[here] += picture[there] * w[..., None]
+                weight[here] += w
+            new = weight > 0
+            picture[new] = total[new] / weight[new][:, None]
+            known |= new
+        rest = ~known & (own >= 0)
+        picture[rest] = mean[own[rest]]
+        return picture
+
+    def meet(self, light):
+        """The light at the skin's points: at those on the edge of what is in the picture the picture's own, so that one goes on where the other ends."""
+        sheet, point = self.sheet, self.I.ravel()
+        dot, share = charts.dots_of((sheet.flat + sheet.at[sheet.piece][:, None] + charts.GUTTER).reshape(-1, 2), PICTURE)
+        seen = (share * ~self.under.ravel()[dot]).sum(1) > .5
+        many = np.bincount(point[seen], minlength=len(light))
+        here = (self.picture.reshape(-1, 5)[dot[seen]] * share[seen][..., None]).sum(1)
+        here = np.stack([np.bincount(point[seen], here[:, k], len(light)) for k in range(5)], 1) / np.maximum(many, 1)[:, None]
+        return np.where(many[:, None] > 0, here, light)
+
+    def chunk(self, name):
+        """What of a group is in the picture, as bake() puts it together."""
+        q = self.group == name
+        place = self.sheet.place[q].reshape(-1, 2)
+        _, first, index = np.unique(np.concatenate([self.I[q].reshape(-1, 1), self.material[q].repeat(3)[:, None], np.round(place * 65535).astype(int)], 1), axis=0, return_index=True, return_inverse=True)
+        v = self.I[q].ravel()[first]
+        n = len(v)
+        return dict(material=self.material[q], index=index.reshape(-1, 3), P=self.V[v, :3], N=unit(self.V[v, 3:6]), worn=self.V[v, 6], open=np.ones(n), light=np.zeros((n, 4)),
+                    place=place[first], pictured=np.ones(n))
+
+    def write(self, folder):
+        high, wide = self.picture.shape[:2]
+        scene = bpy.context.scene
+        how = scene.render.image_settings
+        how.file_format, how.color_mode, how.color_depth, how.exr_codec = 'OPEN_EXR', 'RGB', '16', 'ZIP'
+        scene.view_settings.view_transform = 'Raw'
+        for name, rgb, deep in (('Hall3_RegaliaLight.exr', self.picture[..., :3], True),
+                                ('Hall3_RegaliaSun.png', np.stack([np.sqrt(np.clip(self.picture[..., 3], 0, 1)), np.clip(self.picture[..., 4], 0, 1), np.zeros((high, wide), 'f4')], 2), False)):
+            image = bpy.data.images.new(name, wide, high, alpha=False, float_buffer=deep)
+            image.colorspace_settings.name = 'Non-Color'
+            image.pixels.foreach_set(np.concatenate([rgb, np.ones((high, wide, 1), 'f4')], 2).astype('f4').ravel())
+            path = os.path.join(folder, name)
+            if deep:
+                image.save_render(path, scene=scene)
+            else:
+                image.filepath_raw, image.file_format = path, 'PNG'
+                image.save()
+            say(name, round(os.path.getsize(path) / 1e6, 2), 'MB')
+
+
 def by_sector(chunk, count=6):
     """What stands all round the hub, in as many pieces as sectors: the game leaves out those the camera does not see."""
     middle = chunk['P'][chunk['index']].mean(1)
@@ -702,17 +891,29 @@ def bake(look, hall, parts, out, samples, only):
             continue
         skin = Skin(mine, gatherer, samples)
         say(len(skin.I), 'triangles without the', away)
+        picture = None
+        if away == FAR:
+            picture = Picture(skin, gatherer)
+            picture.gather(max(4, samples // 10))
+            picture.write(os.path.dirname(os.path.abspath(out)))
         skin.grow()
-        skin.shed()
+        skin.shed(np.nonzero(skin.inner[skin.I].all(1))[0])
         N, light = skin.fit()
-        for name in sorted(set(skin.group)):
+        if picture:
+            light = picture.meet(light)
+        for name in sorted({p['group'] for p in mine}):
             q = skin.group == name
             # one corner for each point and material
             corners, index = np.unique(skin.I[q] * len(skin.names) + skin.material[q][:, None], return_inverse=True)
             v = corners // len(skin.names)
-            chunks.append(dict(name=name, materials=skin.names, material=skin.material[q], index=index.reshape(-1, 3), P=skin.V[v, :3], N=N[v],
-                               piece=np.full(len(v), .5), open=light[v, 4], worn=skin.V[v, 6], light=light[v, :4]))
-            say(name, len(chunks[-1]['index']), 'triangles', len(v), 'corners')
+            chunk = dict(material=skin.material[q], index=index.reshape(-1, 3), P=skin.V[v, :3], N=N[v], worn=skin.V[v, 6], open=light[v, 4], light=light[v, :4],
+                         place=np.zeros((len(v), 2)), pictured=np.zeros(len(v)))
+            if picture:
+                more = picture.chunk(name)
+                more['index'] = more['index'] + len(v)
+                chunk = {k: np.concatenate([chunk[k], more[k]]) for k in chunk}
+            chunks.append(dict(chunk, name=name, materials=skin.names, piece=np.full(len(chunk['P']), .5)))
+            say(name, len(chunk['index']), 'triangles', len(chunk['P']), 'corners')
     chunks = [piece for c in chunks for piece in (by_sector(c) if c['name'] == ROUND else [c])]
     say('written', round(cfhall.write(out, chunks) / 1e6, 2), 'MB')
 
