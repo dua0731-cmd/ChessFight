@@ -490,6 +490,7 @@ namespace ChessFight.PawnRush
             bumps.Add(now);
             Bounced++;
             if (!ObstacleClock.Authority) return;
+            CourseHitSound.Hit(one as Component, RoyalMenagerieSound.HitPouch, one.LaunchFrom, 1f);   // 12-28: heard on every PC
             if (under)
             {
                 var parts = PartsOf(one);

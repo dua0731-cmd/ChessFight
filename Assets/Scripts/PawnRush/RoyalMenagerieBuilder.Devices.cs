@@ -164,7 +164,13 @@ namespace ChessFight.PawnRush
             // Its body on four legs (not held), like the board's elephants: under it only the tier's wall.
             Block(b, "RM wall elephant's body", 31.9f, 35.6f, .7f, 4f, 55.8f, 61.4f).GetComponent<MeshRenderer>().sharedMaterial = ElephantGrey;
             Deck(b, "RM wall elephant's saddle", 31.7f, 35.7f, 57f, 60.3f, T.L1, .4f, Carpet);
-            YardKit.Span(at, "RM wall elephant's saddle net (held)", V(31.55f, 0f, 57.42f), V(31.75f, T.NetH, 59.82f), Look.Climb, YardKit.Solid.Solid);
+            // 0.5 m past the outer ropes (57.45 and 59.66; 12-28, the user: "줄을 잡으면 올라가야 하는데 판정이 매끄럽지 않아" - it ended
+            // 3 cm past the one and 16 past the other, and whoever took them a hand's width to the side fell off at once),
+            // and its two ends not held: a pawn going along it went round them and up inside the elephant.
+            YardKit.Span(at, "RM wall elephant's saddle net (held)", V(31.55f, 0f, T.NetS), V(31.75f, T.NetH, T.NetN), Look.Climb, YardKit.Solid.Solid);
+            for (int end = 0; end < 2; end++)
+                YardKit.Span(at, "RM wall elephant's saddle net's end", V(31.58f, 0f, end == 0 ? T.NetS - .05f : T.NetN), V(31.9f, T.NetH, end == 0 ? T.NetS : T.NetN + .05f),
+                             ElephantGrey, YardKit.Solid.NoClimb);
             Picture(at, "RM wall elephant's head", V(33.75f, 3.1f, 62.1f), V(1.6f, 1.8f, 1.4f), ElephantGrey);
             Picture(at, "RM wall elephant's trunk", V(34.6f, 3.2f, 62.6f), V(.4f, .4f, 2f), ElephantGrey, Quaternion.Euler(-30f, 40f, 0f));
             for (int i = 0; i < 4; i++)

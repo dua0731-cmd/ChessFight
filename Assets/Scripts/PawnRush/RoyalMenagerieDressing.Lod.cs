@@ -82,8 +82,10 @@ namespace ChessFight.PawnRush
                         view.GetPropertyBlock(block);
                         if (!block.isEmpty) r.SetPropertyBlock(block);
                         r.transform.SetParent(view.transform, true);
+                        long halfTriangles = Triangles(r);
+                        Renderer far = Ropes != null ? Ropes.Far(view, r) : r;       // the wall elephant's ropes bend from afar too (.WallRopes.cs)
                         var group = view.gameObject.AddComponent<LODGroup>();
-                        group.SetLODs(new[] { new LOD(.5f, new[] { view }), new LOD(CullBelow, new[] { r }) });
+                        group.SetLODs(new[] { new LOD(.5f, new[] { view }), new LOD(CullBelow, new[] { far }) });
                         group.RecalculateBounds();
                         // Unity weighs the group's local size by its largest scale (FBX parts come in at 0.01 or 100)
                         var scale = view.transform.lossyScale;
@@ -98,10 +100,10 @@ namespace ChessFight.PawnRush
                             cull *= .99f / height;
                         }
                         group.SetLODs(new[] { new LOD(Mathf.Clamp(height, cull + .001f, .99f), new[] { view }),
-                                              new LOD(cull, new[] { r }) });
+                                              new LOD(cull, new[] { far }) });
                         Lods.Add(group);
                         LodNear += Triangles(view);
-                        LodFar += Triangles(r);
+                        LodFar += halfTriangles;
                         parts++;
                     }
                     // what is left of the copy (parts with no cell to pair with) goes

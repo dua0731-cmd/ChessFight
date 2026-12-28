@@ -74,6 +74,7 @@ namespace ChessFight.PawnRush
                     push = (away.sqrMagnitude > 1e-4f ? away.normalized : T.Ahead(now.yaw)) * T.TigShove + Vector3.up * T.TigLift;
                 }
                 actor.AddObstacleHit(transform.parent.TransformDirection(push), T.TigKnock);
+                CourseHitSound.Hit(actor.gameObject.transform, round ? RoyalMenagerieSound.HitTigerSide : RoyalMenagerieSound.HitTiger, actor.Position, 1f);   // 12-28: heard on every PC
                 Knocked++;
             }
         }

@@ -170,6 +170,7 @@ namespace ChessFight.PawnRush.Editor
             Check("made", fx != null && sand != null, (fx != null ? "effects" : "no effects") + ", " + (sand != null ? "sand, " + sand.Carpets + " carpets over the beach" : "no sand"));
             if (fx == null || sand == null) yield break;
             if (Has("-rfLight")) { var s = ZooLight(); while (s.MoveNext()) yield return null; RoyalMenagerieFx.CheckEye = null; yield break; }   // (RoyalMenagerieLightCheck.cs)
+            if (Has("-rfSounds")) { var s = Sounds(); while (s.MoveNext()) yield return null; RoyalMenagerieFx.CheckEye = null; yield break; }   // (RoyalMenagerieSoundCheck.cs)
             bool all = !Has("-rfOnly");
             if (all || Has("-rfSand")) { var s = Beach(); while (s.MoveNext()) yield return null; }
             if (all || Has("-rfElephant")) { var s = Elephant(); while (s.MoveNext()) yield return null; }

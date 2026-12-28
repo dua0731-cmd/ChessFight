@@ -55,7 +55,7 @@ namespace ChessFight.PawnRush
         // ------------------------------------------------------------------ ② the wall elephant's saddle net (static)
 
         public static readonly Vector3 WallElephant = P(82f, 33.2f);
-        public const float NetW = 2.4f, NetH = L1;
+        public const float NetS = 56.95f, NetN = 60.25f, NetW = NetN - NetS, NetH = L1;
 
         // ------------------------------------------------------------------ ③ kangaroos at the ha-ha (바)
 

@@ -40,23 +40,30 @@ namespace ChessFight.PawnRush
         // THE knob: how far each home is moved in toward the gates' line (m). In the simulation, six players of all kinds caught
         // at .6: 32 % / 1.2: 40 % / 2.3: 42 % (12-22's device: 19 %); real pawns running straight through are caught more (Play, six at a
         // time: NOTES.md). (up / down; 0 - 2.3)
-        public const float HomeIn = 1.2f;
+        // (12-28, the user: "동물원 맵 코끼리 난이도가 좀 낮아 조금 올려줘": 1.2 -> 1.5)
+        public const float HomeIn = 1.5f;
         // how far each turns at rest from the west toward the gates' line (deg): sooner round to whoever comes (up / down)
         // (12-25: 40 -> 55, and IdleLook 70 -> 55 - strolling more, they faced away more often: 54 % caught in the simulation;
         // 57 % now, 59 % before the new walk)
         public const float RestIn = 55f;
-        // it sees whoever is on the board this near its middle and lets go of them this far off (m) (up / down; over 9 the
-        // north-west one may see the validation's P2 stand-in by the south-west one)
-        public const float SightR = 9f, LoseR = 11f;
+        // it sees whoever is on the board this near its middle and lets go of them this far off (m) (up / down; over 11 the
+        // north-west one may see the validation's stand-in by the south-west one from a stroll) (12-28: 9 / 11 -> 10 / 12)
+        public const float SightR = 10f, LoseR = 12f;
         // cutting them off: the ring runs RingLeadT s ahead of whoever is followed (at their pace, at most RingLeadMost m: they
         // are always inside it, GrabR), the elephant turns to where they are AimLeadT s on. Going straight on is what gets
         // caught; stopping, turning back or diving gets out. (up to LockT / down: at 0 a sprint straight on is safe again.)
         // PaceEase: their pace is smoothed over this long (s)
         public const float RingLeadT = .45f, RingLeadMost = 1.2f, AimLeadT = .8f, PaceEase = .2f;
+        // 12-28: whoever is faster than a sprint - diving on end, straight across: the ring closed in behind them and 6 in 10
+        // got over for nothing, alone, in 8 s - has it further ahead, up to RingLeadFast (m; on their way, a step before them) 1 m/s
+        // over LeadFrom. A dive aside or back gets out as before. (up / down to RingLeadMost)
+        public const float RingLeadFast = 1.8f, LeadFrom = 3.7f;
+        public static float RingLead(float pace) => Mathf.Lerp(RingLeadMost, RingLeadFast, pace - LeadFrom);
         // spared by every elephant: after a catch, once steady again (s) - nobody is caught twice in a row (12-22: 4 s, 6 of
         // 100 twice; at 8: 2) - and after getting out of a red ring (12-23 Play: at 3 the
         // real pawns that react well got out of 11 of 18 rings and still 7 of 8 were caught, by the next one) (down / up)
-        public const float SpareT = 8f, DodgeT = 5f;
+        // (12-28: 8 -> 7 and 5 -> 3, the pawns' dodge a dive by now)
+        public const float SpareT = 7f, DodgeT = 3f;
         // it follows someone at least this long (s) before the ring may turn red: the dust ring is read first, and the last
         // catch's or miss's clip has faded out (12-23 Play: red 0.04 s after the last one ended, the new clip's start under the
         // old one's last 0.96 snapped its ears at 28 m/s) (down, not under the fade-out's 0.4 / up)
@@ -157,7 +164,8 @@ namespace ChessFight.PawnRush
         }
         // whom it follows and how far it goes (ApartR 7.6 -> 9.6, 12-23: their ears reach 3.5 m from their middles, and with
         // six real pawns between them two elephants' ears came within 1.5 m of each other - 2.5 m clear now, however they turn)
-        public const float LeashR = 4.6f, ApartR = 9.6f, FenceGap = 3.9f, GateClear = 7.5f, HuntHigh = 3f, Retarget = 1.5f;
+        // (12-28: 9.6 -> 9.8, their homes 0.3 m further in: their ears came to 2.46 m from each other's)
+        public const float LeashR = 4.6f, ApartR = 9.8f, FenceGap = 3.9f, GateClear = 7.5f, HuntHigh = 3f, Retarget = 1.5f;
         // the reach and the catch
         public const float ReachMin = 3f, ReachMax = 5f, ReachCone = 35f, StopGap = 4.25f, SlowGap = .7f, LockT = .45f, GrabR = 1.6f, GrabHigh = 2.5f;
         // and no more than ReachSide m to the side of its face (12-22, a real pawn: locked 35 deg off at 5 m, the trunk fell

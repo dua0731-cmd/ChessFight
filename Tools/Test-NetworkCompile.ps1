@@ -122,7 +122,7 @@ $compileArgs = $baseArgs + @($standardRefs) + @($unityRefs) + @($symbols, "-r:$d
 Invoke-Csc $compileArgs
 if ($LASTEXITCODE -ne 0) { throw 'Bot brains (BotPlay) compilation failed.' }
 $editor = Get-AssemblySources 'Editor'
-$compileArgs = $baseArgs + @($standardRefs) + @($unityRefs) + @($symbols, "-r:$data/Managed/UnityEditor.dll", "-out:$output/ChessFight.Network.Editor.dll") + @($editor)
+$compileArgs = $baseArgs + @($standardRefs) + @($unityRefs) + @($symbols, "-r:$data/Managed/UnityEditor.dll", "-r:$output/ChessFight.Network.Core.dll", "-out:$output/ChessFight.Network.Editor.dll") + @($editor)
 Invoke-Csc $compileArgs
 if ($LASTEXITCODE -ne 0) { throw 'Editor utility compilation failed.' }
 Write-Output 'PASS: Steamworks, Core, Steam adapter, Game, VFX (+ builders), Gameplay, RagdollLab (+ Steam bridge, builder), Pawn Rush (+ authoring tools), Bootstrap, BotPlay and Editor assemblies compiled.'
