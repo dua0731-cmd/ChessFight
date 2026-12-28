@@ -1831,6 +1831,19 @@ Ctrl + {0}에 지정했어요	Set to Ctrl + {0}	已设为 Ctrl + {0}	Назна�
 여왕의 진노	Queen's Wrath	女王之怒	Гнев королевы
 위쪽 메뉴	The top menu	上方菜单	Меню сверху
 기물마다의 스킬, 도전과제와 보상, 지난 경기와 Steam 순위표를 봅니다. 경기를 끝까지 하면 받는 왕관으로 상점에서 아이템을 사고 장착하세요. 로비를 누르면 이 화면으로 돌아옵니다.	See each piece's skills, your challenges and their rewards, your past matches and the Steam leaderboards. Spend the crowns you earn by finishing matches on items in the Shop. Press Lobby to come back here.	查看每种棋子的技能、挑战与奖励、过往对局和 Steam 排行榜。打完对局可获得王冠，用它在商店中购买并装备物品。点击大厅返回此画面。	Навыки фигур, испытания и награды, прошлые матчи и таблицы лидеров Steam. За доигранные матчи дают короны: тратьте их в магазине. Нажмите «Лобби», чтобы вернуться сюда.
+# --- R1226: the Steam submission's own words (Core/SteamEdition.cs): no leaderboards, no AI bots in the party, only the room's manager named
+기물마다의 스킬, 도전과제와 보상, 지난 경기를 봅니다. 경기를 끝까지 하면 받는 왕관으로 상점에서 아이템을 사고 장착하세요. 로비를 누르면 이 화면으로 돌아옵니다.	See each piece's skills, your challenges and their rewards, and your past matches. Spend the crowns you earn by finishing matches on items in the Shop. Press Lobby to come back here.	查看每种棋子的技能、挑战与奖励以及过往对局。打完对局可获得王冠，用它在商店中购买并装备物品。点击大厅返回此画面。	Навыки фигур, испытания и награды, прошлые матчи. За доигранные матчи дают короны: тратьте их в магазине. Нажмите «Лобби», чтобы вернуться сюда.
+Steam 친구를 파티에 초대하거나 1:1 대화를 보냅니다. 그 옆의 '파티'에서 파티 코드 복사, 코드로 참가, 파티 나가기를 합니다. F 키로도 엽니다.	Invite Steam friends to your party or send them a direct message. 'Party' beside it has your party code, joining by code and leaving the party. F opens it too.	邀请 Steam 好友加入小队或发送私聊。旁边的“小队”里可以复制小队代码、用代码加入和离开小队。也可以按 F 键打开。	Приглашайте друзей Steam в группу или пишите им лично. Рядом, в «Группе», есть код группы, вход по коду и выход. Открывается и клавишей F.
+방을 옮기는 중이에요. 시작과 입장은 잠시 뒤에 할 수 있어요.	Moving the room. Starting and joining are on hold.	正在转移房间。请稍后再开始或加入。	Комната переезжает. Старт и вход временно недоступны.
+경기 시작 준비 중...	Getting ready to start...	比赛准备中...	Подготовка к матчу...
+최대 핑 {0}	Max ping {0}	最大延迟 {0}	Макс. пинг {0}
+연결이 불안정합니다...	Unstable connection...	连接不稳定...	Нестабильная связь...
+연결이 끊겨 멈췄습니다. 다시 잇는 중... ({0}초 안에 안 되면 파티로 돌아갑니다)	Connection lost, so the match is paused. Reconnecting... (back to your party in {0}s if that fails)	连接中断，比赛已暂停。正在重新连接...（{0}秒内未恢复将返回小队）	Связь потеряна, матч на паузе. Восстанавливаем... (если не выйдет, через {0} с вернётесь в группу)
+연결을 기다리는 중	Waiting for the connection	正在等待连接	Ожидаем связь
+연결이 끊겨 파티로 돌아왔습니다.	The connection was lost. You're back in your party.	连接已断开，已返回小队。	Связь потеряна. Вы снова в группе.
+경기와 연결이 끊어졌습니다.	The connection to the match was lost.	与比赛的连接已断开。	Связь с матчем потеряна.
+경기를 이어 갈 수 없어 끝났습니다. 파티로 돌아갑니다.	The match couldn't go on, so it ended. Returning to your party.	比赛无法继续，已结束。正在返回小队。	Матч не смог продолжиться и завершён. Возвращаем вас в группу.
+Steam 초기화 실패. Steam을 실행하고 로그인한 뒤 다시 연결하세요.	Steam failed to start. Run Steam, sign in, then reconnect.	Steam 初始化失败。请启动并登录 Steam 后重新连接。	Не удалось запустить Steam. Запустите Steam, войдите в аккаунт и подключитесь снова.
 # --- R1135: the rides in the practice yard and their keys (PracticeYard/YardRide.cs, SettingsWindow)
 감정표현 휠	Emote wheel	表情轮盘	Колесо эмоций
 누르고 있으면 감정표현 휠이 열립니다. 마우스로 고르고 키를 놓으면 실행되고, 좌클릭하면 연속으로 쓸 수 있습니다. Ctrl+1~5로는 상점에서 지정한 감정표현을 바로 씁니다.	Hold to open the emote wheel. Point with the mouse and release the key to play an emote, or left-click to play it again and again. Ctrl+1-5 play the emotes you set in the Shop right away.	按住打开表情轮盘。用鼠标选择，松开按键即可使用，点击左键可连续使用。Ctrl+1~5 可直接使用在商店中设置的表情。	Удерживайте, чтобы открыть колесо эмоций. Выберите мышью и отпустите клавишу, а левым щелчком эмоцию можно повторять. Ctrl+1-5 сразу включают эмоции, назначенные в магазине.

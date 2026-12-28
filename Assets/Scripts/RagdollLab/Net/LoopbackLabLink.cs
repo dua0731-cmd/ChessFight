@@ -483,6 +483,7 @@ namespace ChessFight.RagdollLab
 
         static string Arg(string name, int nth = 1)
         {
+            if (!ChessFight.Network.TestSwitch.Allowed(Debug.isDebugBuild)) return null;   // R1226: not in the Steam submission
             var args = Environment.GetCommandLineArgs();
             for (int i = 0; i < args.Length - nth; i++)
                 if (args[i] == name)

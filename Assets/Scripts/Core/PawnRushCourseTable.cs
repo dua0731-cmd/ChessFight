@@ -71,7 +71,8 @@ namespace ChessFight.Network
             names[slot].Insert(at, string.IsNullOrEmpty(name) ? key : name);
         }
 
-        public static PawnRushCourseTable Parse(string text)
+        // `keep` (R1226: slot, key, draft): the rows this build's game has (SteamEdition.Offers); without it every row.
+        public static PawnRushCourseTable Parse(string text, Func<int, string, bool, bool> keep = null)
         {
             var table = new PawnRushCourseTable();
             if (string.IsNullOrEmpty(text)) return table;
@@ -81,8 +82,9 @@ namespace ChessFight.Network
                 if (line.Length == 0 || line[0] == '#') continue;
                 var parts = line.Split('\t');
                 if (parts.Length < 2 || !int.TryParse(parts[0].Trim(), out int slot)) continue;
-                table.Add(slot, parts[1].Trim(), parts.Length > 2 ? parts[2].Trim() : "",
-                          parts.Length > 3 && parts[3].Trim() == DraftMark);
+                bool draft = parts.Length > 3 && parts[3].Trim() == DraftMark;
+                if (keep != null && !keep(slot, parts[1].Trim(), draft)) continue;
+                table.Add(slot, parts[1].Trim(), parts.Length > 2 ? parts[2].Trim() : "", draft);
             }
             return table;
         }

@@ -99,6 +99,7 @@ namespace ChessFight.Game
 
         static bool OffByArgument()
         {
+            if (!TestSwitch.Allowed(UnityEngine.Debug.isDebugBuild)) return false;   // R1226
             try
             {
                 foreach (var arg in Environment.GetCommandLineArgs())

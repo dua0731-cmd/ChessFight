@@ -4,7 +4,8 @@ namespace ChessFight.Network
     // it on let anybody start the game with -cc.*, -qr.*, -pawnStep or -funTest and, whenever its PC ran the physics, play
     // everyone's match by numbers of its own; F4 flew the camera over an online match. The team's tests use all of that on
     // plain (release) builds, so it stays on for now.
-    // TO RELEASE: set both to false and build without Development Build (that one is a test build whatever they say).
+    // TO RELEASE: set SteamEdition.ThisBranch to true for that build (R1226: both are false by themselves then) and build without
+    // Development Build (that one is a test build whatever they say).
     // InEveryBuild closes NetworkRuntime.TestRulesInEveryBuild (one against one, bots in public rooms, F9) with it,
     // and turns the desertion penalty on, which the team's builds go without (R1224, NetworkRuntime). R1201: the
     // bots of a room a player made play on without it; the bot code's launch options (-bot..., botplay_args.txt) go with it. Still to
@@ -13,11 +14,11 @@ namespace ChessFight.Network
     // off (TeamBuild below) unless MatchFixes.Shipped is true (Core/MatchFixes.cs) - set that one for the first version players get.
     public static class TestSwitch
     {
-        public const bool InEveryBuild = true;
+        public const bool InEveryBuild = !SteamEdition.ThisBranch;
         // What a test build writes down alone (Docs/Network/PLAY_LOGS.md, PLAY_RECORDS.md): false leaves the play-log share, its
         // settings page, the movement records (PawnRushPlayRecord, SwordFightPlayRecord), [PRLOG] and the section CSVs out of a
         // build that keeps the other test rules (the Steam review's).
-        public const bool Logs = true;
+        public const bool Logs = !SteamEdition.ThisBranch;
 
         // Whether this build may: a development build (and the Editor) always.
         public static bool Allowed(bool developmentBuild) => InEveryBuild || developmentBuild;

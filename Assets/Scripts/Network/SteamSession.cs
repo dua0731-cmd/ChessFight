@@ -549,7 +549,8 @@ namespace ChessFight.Network
         // Or the room is on its way to a new host for longer than a moment (Steam is slow to move it).
         public bool RoomHeld => Match != 0 && !Started && (ghost != 0 || (ownerAwaySince >= 0 && Time.realtimeSinceStartup - ownerAwaySince >= RoomHeldAfter));
         public const float RoomHeldAfter = 3f;
-        public const string RoomHeldMessage = "방을 새 물리 담당 PC로 옮기는 중이에요. 시작과 입장은 잠시 뒤에 할 수 있어요.";
+        public static string RoomHeldMessage => SteamEdition.TellsHost ? "방을 새 물리 담당 PC로 옮기는 중이에요. 시작과 입장은 잠시 뒤에 할 수 있어요."
+                                                                       : "방을 옮기는 중이에요. 시작과 입장은 잠시 뒤에 할 수 있어요.";
         // R644: the waiting room's host number (every change of its host raises it), for tests and the log.
         public int WaitingEpoch => wepoch;
         // R1048: and nobody in a room opened again still on the last match's result (EveryoneBack).
@@ -1306,6 +1307,9 @@ namespace ChessFight.Network
             return BotIdentity.IsBot(id) || !Online ? real : StreamerMode.Name(id, real, id == Self);
         }
 
+        // R1226 (37): the player in a line of Player.log.
+        public string LogName(ulong id) => PlayerLog.Who(id, Name(id));
+
         public string RealName(ulong id)
         {
             if (BotIdentity.IsBot(id)) return Roster.TryGetValue(id, out var bot) ? "BOT " + (bot.Slot + 1) : "BOT";
@@ -1785,6 +1789,12 @@ namespace ChessFight.Network
         static string EnsureAppId()
         {
             string id = Environment.GetEnvironmentVariable("SteamAppId");
+            // R1226: the submission under its own App ID never falls back to a file or to the test one.
+            if (SteamEdition.ThroughSteam)
+            {
+                id = SteamEdition.AppId.ToString();
+                Environment.SetEnvironmentVariable("SteamAppId", id);
+            }
             if (!string.IsNullOrEmpty(id)) return id;
             id = ReadAppId(Path.Combine(Directory.GetCurrentDirectory(), AppIdFile));
             if (id != null) return id;
@@ -1811,6 +1821,7 @@ namespace ChessFight.Network
         static string InitFailure(ESteamAPIInitResult result, string appId) =>
             result == ESteamAPIInitResult.k_ESteamAPIInitResult_VersionMismatch
                 ? Loc.T("Steam 클라이언트가 이 게임보다 오래되었습니다. Steam을 업데이트한 뒤 다시 연결하세요.")
+                : SteamEdition.On ? Loc.T("Steam 초기화 실패. Steam을 실행하고 로그인한 뒤 다시 연결하세요.")   // R1226 (43): the number is no player's business
                 : Loc.F("Steam 초기화 실패. Steam을 실행하고 로그인한 뒤 다시 연결하세요. (App ID {0})", appId);
 
         // Steam has to be running before Play starts. Without this the only way out
@@ -2149,7 +2160,7 @@ namespace ChessFight.Network
             if (lobby == 0 || lobby == Party || from == Self) return;
             if (TakesInviteFrom != null && !TakesInviteFrom(from))
             {
-                Debug.Log($"[ChessFight] 파티 초대 무시(설정): {Name(from)} ({from})");
+                Debug.Log($"[ChessFight] 파티 초대 무시(설정): {PlayerLog.Who(from, Name(from), true)}");
                 return;
             }
             float now = Time.realtimeSinceStartup;
@@ -2158,7 +2169,7 @@ namespace ChessFight.Network
             while (invites.Count > InvitesKept) invites.RemoveAt(0);
             Chat.Add(ChatChannel.Party, 0, "", Busy ? Loc.F("{0} 님이 파티에 초대했어요. 끝나고 로비에서 수락할 수 있어요.", Name(from)) : Loc.F("{0} 님이 파티에 초대했어요. 로비에서 수락할 수 있어요.", Name(from)),
                      true, false, now);
-            Debug.Log($"[ChessFight] 파티 초대 받음: {Name(from)} ({from}) → 파티 {lobby}");
+            Debug.Log($"[ChessFight] 파티 초대 받음: {PlayerLog.Who(from, Name(from), true)} → 파티 {lobby}");
         }
 
         // 수락: into that party (JoinParty says why not, as an Error, while matching or in a match).
@@ -2854,7 +2865,7 @@ namespace ChessFight.Network
                    : Started ? (away > 0 ? Loc.F("경기 중입니다. 자리를 비운 {0}명은 경기가 끝나기 전에 돌아올 수 있습니다.", away) : Loc.T("경기 시작! WASD 이동, Space 점프."))
                    : live ? Loc.T("나갔던 경기로 돌아가는 중...")
                    : RoomHeld ? Loc.T(RoomHeldMessage)
-                   : startWanted ? Loc.T("경기 시작 준비 중: 물리 계산을 맡을 PC를 고르는 중...")
+                   : startWanted ? (SteamEdition.TellsHost ? Loc.T("경기 시작 준비 중: 물리 계산을 맡을 PC를 고르는 중...") : Loc.T("경기 시작 준비 중..."))
                    // R1037 (gap N): of the room's own seats - Sword Fight's four a side seat 8, Pawn Rush three a side 6;
                    // it used to read "/12명" whatever the size.
                    : Loc.F("매칭 중 ({1}명 중 {0}명)", Roster.Count, 2 * RoomSize);
@@ -2962,7 +2973,11 @@ namespace ChessFight.Network
                     var line = HostElection.Line(PublishedSuccessors(), inLine.Select(c => c.Id).ToList(), Host, inLine);
                     int place = line.IndexOf(Self);
                     if (place < 0)
-                    { Fail(Loc.T("물리 계산을 맡은 PC가 사라지고 이어받을 PC가 없어 경기가 끝났습니다. 파티로 돌아갑니다.")); return false; }
+                    {
+                        Fail(SteamEdition.TellsHost ? Loc.T("물리 계산을 맡은 PC가 사라지고 이어받을 PC가 없어 경기가 끝났습니다. 파티로 돌아갑니다.")
+                                                    : Loc.T("경기를 이어 갈 수 없어 끝났습니다. 파티로 돌아갑니다."));
+                        return false;
+                    }
                     if (left || SilenceShared(present))
                     {
                         if (place == 0) Promote(left);
@@ -3084,7 +3099,7 @@ namespace ChessFight.Network
             if (MatchFixes.MendHoles && previous == next && next == Self && Match != 0 && ownClaim != newEpoch)
             { ownClaim = newEpoch; SteamMatchmaking.SetLobbyMemberData(Id(Match), "claim", ownClaim.ToString()); }
             if (previous == next) return;
-            Diagnose($"물리 담당 바뀜: {Who(previous)} → {Who(next)}" + (string.IsNullOrEmpty(note) ? "" : $" ({note})"));
+            Diagnose($"물리 담당 바뀜: {Who(previous)} → {Who(next)}" + (string.IsNullOrEmpty(note) || !SteamEdition.NamesInLog ? "" : $" ({note})"));
             // R1052: what the last host's scene link heard is not this one's (it starts its count when it hears a player).
             livePeerSilence.Clear();
             // R525: a PC that becomes the host starts from the room's roster, the one the host before it wrote last.
@@ -3103,7 +3118,8 @@ namespace ChessFight.Network
             lastHandoff = now;
             // R536: whoever hosts now weighs the room afresh from the players it finds (ElectLive).
             liveElectorate = null; liveSeen = "";
-            Note = note; noteUntil = now + 6;
+            // R1226 (44): the submission says nothing of it, and leaves the line that shows (a new manager's) as it is.
+            if (SteamEdition.TellsHost) { Note = note; noteUntil = now + 6; }
             // The next host sets the room's door afresh.
             joinable = -1;
             if (notify) HostChanged?.Invoke(previous, next);
@@ -3130,11 +3146,11 @@ namespace ChessFight.Network
             // R294: what the election compared, whenever that changes (a player in or out, a new
             // score), so Player.log on the host says why the role stayed or moved.
             string seen = string.Join(" · ", candidates.Select(c =>
-                $"{Name(c.Id)}{(c.Id == Self ? "(지금 담당)" : "")} 성능 {(c.BaseFitness > 0 ? c.BaseFitness.ToString() : "측정 전")} 핑 {c.PingMs}"));
+                $"{LogName(c.Id)}{(c.Id == Self ? "(지금 담당)" : "")} 성능 {(c.BaseFitness > 0 ? c.BaseFitness.ToString() : "측정 전")} 핑 {c.PingMs}"));
             if (seen != lastWaitElection)
             {
                 lastWaitElection = seen;
-                Debug.Log($"[ChessFight] 물리 담당 정하기(대기실): {seen} → " + (move ? $"{Name(next)} 님에게 넘김" : "그대로") +
+                Debug.Log($"[ChessFight] 물리 담당 정하기(대기실): {seen} → " + (move ? $"{LogName(next)} 님에게 넘김" : "그대로") +
                           (wepoch > 1 ? $" (이미 한 번 넘긴 방: {(HostElection.WaitingMargin - 1) * 100:0}% 이상 좋을 때만)" : ""));
             }
             if (move) HandOffWaiting(next, Loc.F("PC 성능 1등인 {0} 님의 PC가 물리 계산을 맡습니다.", Name(next)));
@@ -3364,7 +3380,7 @@ namespace ChessFight.Network
             float now = Time.realtimeSinceStartup;
             hostSince = now;
             if (previous == next) return;
-            Diagnose($"물리 담당 바뀜(대기실 {number}번째): {Who(previous)} → {Who(next)}" + (string.IsNullOrEmpty(note) ? "" : $" ({note})"));
+            Diagnose($"물리 담당 바뀜(대기실 {number}번째): {Who(previous)} → {Who(next)}" + (string.IsNullOrEmpty(note) || !SteamEdition.NamesInLog ? "" : $" ({note})"));
             peerSilence.Clear(); lostPeers.Clear();
             if (next == Self)
             {
@@ -3377,7 +3393,7 @@ namespace ChessFight.Network
             waitingHandedTo = 0;
             lastHandoff = now;
             nextSuccessors = 0;
-            Note = note; noteUntil = now + 6;
+            if (SteamEdition.TellsHost) { Note = note; noteUntil = now + 6; }
             // The next host sets the room's door afresh.
             joinable = -1;
             if (notify) HostChanged?.Invoke(previous, next);
@@ -3549,8 +3565,8 @@ namespace ChessFight.Network
             liveElectorate = electorate;
             ulong next = HostElection.StartHost(Self, able, HostElection.LiveMargin);
             Debug.Log("[ChessFight] 물리 담당 정하기(경기 중): " + string.Join(" · ", able.Select(c =>
-                $"{Name(c.Id)}{(c.Id == Self ? "(지금 담당)" : "")} 성능 {(c.BaseFitness > 0 ? c.BaseFitness.ToString() : "측정 전")} 핑 {c.PingMs}")) +
-                " → " + (next != Self ? $"{Name(next)} 님에게 넘김" : "그대로"));
+                $"{LogName(c.Id)}{(c.Id == Self ? "(지금 담당)" : "")} 성능 {(c.BaseFitness > 0 ? c.BaseFitness.ToString() : "측정 전")} 핑 {c.PingMs}")) +
+                " → " + (next != Self ? $"{LogName(next)} 님에게 넘김" : "그대로"));
             if (next != Self) HandOff(next, HostElection.Rank(all), Loc.F("성능이 더 좋은 {0} 님의 PC가 물리 계산을 넘겨받습니다.", Name(next)));
         }
 
@@ -3933,8 +3949,8 @@ namespace ChessFight.Network
             // R697: a host in a spectator's seat hands the match to the best PC that plays.
             ulong next = !playing || Roster.ContainsKey(Self) ? HostElection.StartHost(Self, candidates, WaitingMoveMargin) : ranked.Count > 0 ? ranked[0] : Self;
             Debug.Log("[ChessFight] 물리 담당 정하기(경기 시작): " + string.Join(" · ", candidates.Select(c =>
-                $"{Name(c.Id)}{(c.Id == Self ? "(지금 담당)" : "")} 성능 {c.BaseFitness} 지금 {c.Fitness} 핑 {c.PingMs}")) +
-                $" → {Name(next)}" + (unknown.Count > 0 ? $" (성능을 {StartFitnessWait:0}초 기다려도 모름: {string.Join(", ", unknown.Select(c => Name(c.Id)))})" : ""));
+                $"{LogName(c.Id)}{(c.Id == Self ? "(지금 담당)" : "")} 성능 {c.BaseFitness} 지금 {c.Fitness} 핑 {c.PingMs}")) +
+                $" → {LogName(next)}" + (unknown.Count > 0 ? $" (성능을 {StartFitnessWait:0}초 기다려도 모름: {string.Join(", ", unknown.Select(c => LogName(c.Id)))})" : ""));
             epoch = 1;
             Set(Match, "host", next.ToString()); Set(Match, "epoch", "1");
             Set(Match, "successors", HostElection.Encode(ranked.Where(id => id != next)));
@@ -4533,7 +4549,7 @@ namespace ChessFight.Network
             Debug.Log($"[ChessFight] 세션: {what} | {room}{party} | t {Time.realtimeSinceStartup:0.0}");
         }
 
-        string Who(ulong id) => id == 0 ? "-" : id == Self ? "나" : Name(id);
+        string Who(ulong id) => id == 0 ? "-" : id == Self ? "나" : LogName(id);
 
         // Tells the party which started match we are playing ("match"), so a leader
         // back in the lobby does not queue us again meanwhile (PartyStillPlaying).

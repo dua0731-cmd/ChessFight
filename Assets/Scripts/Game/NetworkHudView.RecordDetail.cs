@@ -90,7 +90,7 @@ namespace ChessFight.Game
             Fact(RecordText.Size(r));
             Fact(RecordText.When(r.When, DateTime.Now, TimeZoneInfo.Local.GetUtcOffset(DateTime.UtcNow)));
             if (d != null && d.Duration >= 0) Fact(Loc.F("경기 시간 {0}", MatchResult.Clock(d.Duration)));
-            if (r.Ranked) Fact(Loc.T("순위 판"));      // R745: whether it counted for the 순위 boards
+            if (r.Ranked && SteamEdition.Leaderboards) Fact(Loc.T("순위 판"));      // R745: whether it counted for the 순위 boards
             if (r.Custom) Fact(Loc.T("방 생성 판"));   // R1052
             void Fact(string words)
             {

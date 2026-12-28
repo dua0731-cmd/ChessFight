@@ -57,7 +57,7 @@ namespace ChessFight.PawnRush.Editor
                 // R1117: the slot's prefabs, then the drafts a room may pick (PawnRushSectionSet.RoomList), marked "draft".
                 var drawnOnes = new HashSet<GameObject>();
                 if (slot.prefabs != null) foreach (var p in slot.prefabs) if (p != null) drawnOnes.Add(p);
-                foreach (var prefab in set.RoomList(s))
+                foreach (var prefab in set.RoomList(s, true))
                 {
                     if (prefab == null) continue;
                     if (!keyOf.TryGetValue(prefab, out string key))

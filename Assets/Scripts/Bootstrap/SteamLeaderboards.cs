@@ -39,7 +39,7 @@ namespace ChessFight.Game
         // The book is looked at for an upload at most this often while one is due.
         const float UploadEvery = 1f;
         const int PageKey = 100000;
-        const string SentKey = "ChessFight.RankSent.";
+        static readonly string SentKey = SteamEdition.SavedKey("ChessFight.RankSent.");
         const string Unknown = "Steam 사용자";
         const string FindFailed = "Steam 순위표를 열지 못했어요. 잠시 뒤에 다시 볼게요.";
         const string FetchFailed = "Steam 순위표를 받지 못했어요. 잠시 뒤에 다시 볼게요.";
@@ -207,6 +207,7 @@ namespace ChessFight.Game
                     friendsFetchedAt = float.NegativeInfinity;
                     Debug.Log($"[ChessFight] 판수 보관(Steam): {progress.Games}판 · 순위 판 폰 러쉬 {progress.Rush.RankedGames} · 소드 파이트 {progress.Sword.RankedGames}");
                 })) return;
+            if (!SteamEdition.Leaderboards) { due = false; return; }   // R1226: the count above only
             foreach (var each in RankRules.Boards)
             {
                 var board = each;

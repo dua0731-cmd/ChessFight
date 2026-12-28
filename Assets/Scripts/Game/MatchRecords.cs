@@ -22,7 +22,7 @@ namespace ChessFight.Game
     // it.
     public static class MatchRecords
     {
-        const string KeyPrefix = "ChessFight.Records.";
+        static readonly string KeyPrefix = SteamEdition.SavedKey("ChessFight.Records.");
         // The held "나감" of a match under way is written again this soon after the piece or the sides changed.
         const float HoldAfterNote = 2f;
 
@@ -200,6 +200,7 @@ namespace ChessFight.Game
         public static void Arm(ulong match, string mode, bool ranked = false, bool custom = false, int round = 0)
         {
             if (match == 0 || string.IsNullOrEmpty(mode)) return;
+            if (!SteamEdition.Leaderboards) ranked = false;   // R1226: nothing to count it for
             // R1183: only a room a player made opens again (R1048), so in random matchmaking's the round is always 0. Its host
             // writes that number: one that counted it up during a match made every other PC write a ranked loss a number.
             if (!custom) round = 0;

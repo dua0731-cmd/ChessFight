@@ -36,6 +36,14 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 ## 0. 최근 기록 (최근 열 개 안팎)
 
+> **R1226 · 2026-12-28 · Steam 제출판과 main 가르기: 차이를 main에 만들고 값 하나로 켬 (코드 · 번역표 · 빌드 메뉴 · 시험 · 문서, 프로토콜 그대로, main에 커밋(12-28), 사용자 Unity · Steam 미확인):** 사용자 "자 이제 main이랑 steam-start1 분류 작업 시작하자". 표와 쓰는 법은 [STEAM_EDITION](Docs/Project/STEAM_EDITION.md).
+> - **main은 그대로다.** `SteamEdition.ThisBranch`가 true인 빌드만 달라지고, `TestSwitch`의 둘은 그 값을 따라 꺼진다. **브랜치는 만들지 않는다**(사용자 "굳이 steam 블랜치 만들 필요 없지?"): 제출 빌드를 만들 때만 그 값을 true로 바꾸고, 끝나면 false로 되돌린다. **true는 절대 커밋하지 않는다.**
+> - **제출판에서 달라지는 것(새로 만듦):** F2 스킬 창 없음, 순위 없음, 전적과 왕관 새로 시작, 코스 맵 여섯 곳(방 생성의 맵 고르기도), 방에는 "방장"만, 파티의 AI 봇 줄 없음, 남아 있던 시험용 실행 옵션 다섯 막음, 움직임 기록의 비밀 값과 Unity 연결 도구를 빌드에서 뺌, 앱 번호가 생기면 Steam을 거쳐 켜짐.
+> - **이어서(사용자 "물리 담당은 UI는 제거 해서 해줘"):** 제출판은 방에서도 경기 중에도 물리 담당을 말하지 않는다. 연결이 나쁘거나 끊긴 것만 알린다. 기록 파일에는 이름과 Steam 번호 대신 "플레이어 1"처럼 적고, Unity 통계 설정은 제출 빌드 동안 끄고, 서재의 F2 카메라와 연결 실패 글의 앱 번호도 뺐다.
+> - **빌드 메뉴 셋**(`ChessFight > Development > Network`): 제출 전 점검, 제출 빌드(모자란 것이 있으면 안 만듦), IL2CPP 시험 빌드.
+> - **남은 것:** 앱 번호와 회사 이름, IL2CPP 시험(이 PC에는 모듈이 없음), `MatchFixes.Shipped`, 안 내는 맵의 파일 빼기. 공식 빌드에서 더 뺄 것을 다시 훑은 목록(사용자 12-28 "추가로 있을 거 있으면 찾아줘")은 [STEAM_EDITION](Docs/Project/STEAM_EDITION.md) 4절에 있고, 거기서 남은 것은 39 · 40 · 41번이다.
+> - 점검(AI 자동, 사용자 확인 아님): 코어 시험 411개와 모의 세션 441개가 main 상태와 제출판 상태에서 모두 통과했다(사본에서 잼, 폴더의 코드와 같음). 두 상태와 main 폴더의 컴파일도 통과했고, 이 PC의 Unity 에디터는 첫 묶음을 오류 없이 컴파일했다(이어서 고친 것은 에디터에서 아직). 익명 키의 비밀 값은 제출판 쪽 DLL에 없다. **해 보지 않은 것:** 진짜 빌드, 제출 빌드 메뉴, IL2CPP, Steam.
+
 > **R1224 · 2026-12-28 · 팀 시험에도 필요 없는 일곱 가지를 main에서 정리 (코드 · 번역표 · 빌드 목록 · 문서, 프로토콜 그대로, main에 푸시(12-28), 사용자 Unity · Steam 미확인):** 사용자 "main에도 적용 시킬 거 적용 시켜줘". Steam 제출판과 main의 차이를 줄이려는 것이다.
 > - **탈주 벌칙:** 팀 빌드에서는 세지도 막지도 않는다(`NetworkRuntime`: `LeavePenaltyOn`). `TestSwitch.InEveryBuild`를 false로 하면 다시 켜지므로 제출판에서 따로 할 일은 없다. 규칙과 시간은 그대로다.
 > - **소드 파이트 시험용 B 키**(내 칼을 흑팀 색으로)를 지움. 🔒 규칙은 손대지 않았다.
@@ -751,6 +759,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 ## 3. 진행 중인 일과 다음 할 일
 
+**다음 새 요청은 R1228부터** 기록한다(R1227은 폰 러쉬 스킬 이펙트를 실사로, R1226은 Steam 제출판과 main을 가르는 일, R1225는 develop의 해외 지연 회선 기록). 아래 줄들은 옛 안내다.
 **다음 새 요청은 R1225부터** 기록한다(R1224는 main에서 시험용 일곱 가지를 정리한 일, R1222 · R1223은 다른 작업 브랜치가 쓴다). 아래 줄들은 브랜치마다 적어 둔 옛 안내다.
 다음 새 요청은 **R1205**부터 기록한다(R1204는 제목 글꼴과 앱 아이콘(main), R1203은 대계단 현관홀에서 JY의 새 홀(R1197)과 손님맞이 단장(R1191)을 하나로 맞춘 일(`develop`. 12-27 저녁까지 R1200이었다. main이 먼저 R1200을 12-26 빌드 시험의 고침에 써서 바꿨고, 커밋 메시지에는 옛 번호가 남아 있다), R1202는 옷방의 두 갈래가 만나는 회색 모양, R1201은 옷방 두 갈래의 제안(둘 다 `develop`), R1200은 12-26 빌드 시험의 고침, R1199는 12-26 밤 판의 버그, R1198은 해외 지연 연구가 쓴다. R1191과 R1194는 두 일이 함께 쓴다: main에서는 dy가 만든 넷을 합친 일과 맵 온라인 점검, `develop`에서는 대계단의 외관과 이름 바꾸기 화면. R1192 · R1193은 `develop`이 쓰고, **R1193은 `claude/project-thread-qjzebg`의 전체 음성 채팅도 같은 번호를 쓴다**(12-26에 서로 모르고 붙임. `develop`의 것은 전용 글꼴), R1195는 `claude/queen-ring-shove`가, R1196은 수용 인원 연구가, R1197은 두 일이 함께 쓴다: 대계단 현관홀의 새 그림(먼저 main에 올라감)과 매칭 고침 · 기본판만 내기. 함정 번호는 291까지 쓰였으니 292부터다. R1185는 `claude/project-thread-mfinoz`가, R1190은 `claude/project-thread-3dxsij`가 쓴다. R1173, R1175 ~ R1181은 `develop`에서 왔고 main에 있다)(R1170과 R1171은 dy 쪽 브랜치도 쓰고 있어 건너뛴다). 다른 세션이 먼저 가져가는 일이 잦으니 쓰기 직전에 §0 맨 위와 REQUIREMENTS 맨 위를 다시 본다. dy 쪽에서 이어지는 일은 새 번호를 받지 않고 이미 가진 R1151 · R1152 · R1155 · R1156 · R1159에 날짜와 함께 적는다(main과 두 번 겹쳤다). **main 밖에서 이미 쓰는 번호:** R1170 대연회장 새 조명(main의 R1170은 소드 파이트 매칭 영상이다. 이번 빌드에서는 빼고 브랜치 `claude/project-thread-8ltvj4`에 보관, dy 12-24).
 다음 새 요청은 **R1212**부터 기록한다(R1211은 스킬 표시가 카펫에 가리던 것을 고치는 일이, R1210은 쇠살문 누각 막대의 자세가, R1209는 마차뜰의 안내 글을 뺀 일이, R1208은 행차의 카펫과 힘세지기가, R1207은 대계단 환풍기 연기가, R1206은 소드 파이트 "장외!" 띠가, R1205는 초콜릿 분수 소리가 쓴다. R1202 · R1203은 다른 브랜치의 커밋에 이미 나온다. R1201은 봇 두뇌를 모든 빌드에서 켜는 일이 쓴다. R1200은 12-26 빌드 시험의 고침이다. R1198은 해외 지연 연구가 쓴다. R1192 · R1193은 `develop`이, R1194는 맵 온라인 점검이, R1195는 `claude/queen-ring-shove`가, R1196은 수용 인원 연구가, R1197은 두 일이 함께 쓴다: 대계단 현관홀의 새 그림(먼저 main에 올라감)과 매칭 고침 · 기본판만 내기. R1185는 `claude/project-thread-mfinoz`가, R1190은 `claude/project-thread-3dxsij`가 쓴다. R1173, R1175 ~ R1181은 `develop`에서 왔고 main에 있다)(R1170과 R1171은 dy 쪽 브랜치도 쓰고 있어 건너뛴다). 다른 세션이 먼저 가져가는 일이 잦으니 쓰기 직전에 §0 맨 위와 REQUIREMENTS 맨 위를 다시 본다. dy 쪽에서 이어지는 일은 새 번호를 받지 않고 이미 가진 R1151 · R1152 · R1155 · R1156 · R1159에 날짜와 함께 적는다(main과 두 번 겹쳤다). **main 밖에서 이미 쓰는 번호:** R1170 대연회장 새 조명(main의 R1170은 소드 파이트 매칭 영상이다. 이번 빌드에서는 빼고 브랜치 `claude/project-thread-8ltvj4`에 보관, dy 12-24). (R1204는 제목 글꼴과 앱 아이콘이고, R1201 ~ R1203은 `develop`도 쓴다.)
@@ -840,7 +849,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 ### 3-4. 출시 전
 
 - **`MatchFixes.Shipped` = true(R1197).** 여럿이 Steam에서 매칭을 해 본 뒤, 사람들이 처음 받는 버전에서 켠다. 켜고 나면 `Tools/Test-NetworkCore.ps1`을 돌린다. 심사용 빌드에는 켜지 않아도 된다. 출시한 뒤에 바꾸려면 새 버전을 내야 한다.
-- `TestSwitch`의 `InEveryBuild`와 `Logs` = false(폰 러쉬 개선판이 숨고 버전의 `-test`도 없어진다, R1197), 첫 제출에서 순위 빼기(사용자 12-25)([SECURITY §4](Docs/Project/SECURITY.md), 봇이 낀 공개 방 · 1명부터 시작 · 로그 공유 · 봇 실행 옵션이 함께 꺼짐. 방 생성의 봇은 꺼지지 않고 움직인다, R1201), 움직임 기록을 끄거나 익명 키 비밀값을 뺌(R1116).
+- **제출 빌드는 main에서 `SteamEdition.ThisBranch`를 true로 바꾸고 `Build Steam submission`으로 뽑은 뒤 false로 되돌린다. true는 커밋하지 않는다(R1226, [STEAM_EDITION](Docs/Project/STEAM_EDITION.md)).** 아래 둘은 거기서 저절로 된다: `TestSwitch`의 `InEveryBuild`와 `Logs` = false(폰 러쉬 개선판이 숨고 버전의 `-test`도 없어진다, R1197), 첫 제출에서 순위 빼기(사용자 12-25)([SECURITY §4](Docs/Project/SECURITY.md), 봇이 낀 공개 방 · 1명부터 시작 · 로그 공유 · 봇 실행 옵션이 함께 꺼짐. 방 생성의 봇은 꺼지지 않고 움직인다, R1201), 움직임 기록을 끄거나 익명 키 비밀값을 뺌(R1116).
 - 번역: 영어 · 중국어로 직접 플레이 점검, 중국어 원어민 검수, Steamworks 지원 언어와 상점 언어 표. 러시아어는 캡처 · 원어민 검수가 남음 → [UI "출시까지의 번역 일정"](Docs/Architecture/UI.md)
 - 효과음 상업 사용 점검(R845의 83개 밖의 소리).
 
@@ -944,6 +953,7 @@ Prototype의41개 C# 파일은7개 asmref로 기존 어셈블리에 속한다.
 | 스킬의 온라인 판정 | [SKILLS_ONLINE](Docs/Network/SKILLS_ONLINE.md)(§18 · §20 · §21 되감기) | `RagdollPawn.SkillLag` · Core `SkillLag` · `SkillTrail` |
 | 멀티 판 봇 두뇌 | [BOTS §7 · §8](Docs/Network/BOTS.md) → JY의 `docs/bot-status.md`(`bot-cloud`) | `MatchBotBrains` · `SteamPawnRushLink.Bots` · `LabNetLink.Sword` · `BotPlay/` |
 | **봇의 준비된 길**(R1152: 코스마다 길 파일, 새 코스 넣기, 맵을 고친 뒤 봇이 헛디딤) | [BOTS §9](Docs/Network/BOTS.md) → [Tools/BotRoutes](Tools/BotRoutes/README.md) · [Tools/BotBench](Tools/BotBench/README.md) | `BotPlay/RouteBook.cs`(어느 코스가 쓰나 `InUse`) · `RouteCourse*` · `RoutePilot*` · `Assets/Resources/BotRoutes` |
+| Steam 제출판과 main의 차이, 제출 빌드 | [STEAM_EDITION](Docs/Project/STEAM_EDITION.md) · [SECURITY §4](Docs/Project/SECURITY.md) | Core `SteamEdition` · `TestSwitch`, Editor `SteamSubmissionBuild` |
 | 핵 · 보안 · 출시 전 체크리스트 | [SECURITY](Docs/Project/SECURITY.md) | Core `ResultCheck` · `TestSwitch` · `AskBudget` · `RankGuard` |
 | 플레이 로그 모으기 | [PLAY_LOGS](Docs/Network/PLAY_LOGS.md) | Core `PlayLogShare` · `SteamPlayLogs` |
 | 움직임 기록(AI 학습용) | [PLAY_RECORDS](Docs/Network/PLAY_RECORDS.md)(소드 파이트 §7) | `PawnRushPlayRecord` · `SwordFightPlayRecord` |

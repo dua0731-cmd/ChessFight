@@ -550,7 +550,7 @@ namespace ChessFight.RagdollLab
             playback = 0d;
             delay.Reset();
             nextSnapshot = nextInput = 0f;
-            if (Online) Debug.Log(mine ? "[PracticeYard] 이 PC가 연습장의 물리 계산을 맡습니다." : "[PracticeYard] 다른 PC가 연습장의 물리 계산을 맡습니다: " + (Carrier != null ? Carrier.Name(owner) : ""));
+            if (Online) Debug.Log(mine ? "[PracticeYard] 이 PC가 연습장의 물리 계산을 맡습니다." : "[PracticeYard] 다른 PC가 연습장의 물리 계산을 맡습니다: " + (Carrier != null ? PlayerLog.Who(owner, Carrier.Name(owner)) : ""));
         }
 
         void ApplyNewest(List<RagdollSnapshot> stream)

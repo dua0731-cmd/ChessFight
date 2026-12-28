@@ -151,7 +151,7 @@ namespace ChessFight.RagdollLab.Net
         // Host: the ask judged on the host's own count; the way back set for BackDelay from now.
         bool TryUnstuck(Runner r)
         {
-            string who = session.Name(r.Id);
+            string who = session.LogName(r.Id);
             if (!Started() || ended || r.Pawn == null || r.Driver == null || r.RespawnTime >= 0f || r.UnstuckTime >= 0f) return false;
             if (!StuckWatch.Ready(Time.time, r.UnstuckUsed))
             {

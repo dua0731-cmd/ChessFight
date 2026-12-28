@@ -935,7 +935,7 @@ namespace ChessFight.RagdollLab.Net
                 // stops in this scene, so this link tells it instead. Leaving is the last resort.
                 float silence = hostSilence.Seconds(now, Started());
                 session.ReportHostSilence(silence);
-                if (silence > SilenceTimeout && !ended) session.Abort("물리 계산을 맡은 PC와 연결이 끊어졌습니다.");
+                if (silence > SilenceTimeout && !ended) session.Abort(SteamEdition.TellsHost ? "물리 계산을 맡은 PC와 연결이 끊어졌습니다." : Loc.T("경기와 연결이 끊어졌습니다."));
             }
             UpdateStats();
         }
@@ -1129,7 +1129,7 @@ namespace ChessFight.RagdollLab.Net
             // checkpoint far behind (12-22: two of ten pawns).
             if (flung && !broken && r.TookAt.HasValue && Time.time - tookOverAt < TakeoverCalm)
             {
-                Debug.Log($"[PawnRush] 물리를 이어받은 직후 튕김: {r.Pawn.DisplayName} {v.magnitude:0} m/s, 이어받은 자리로 되돌림");
+                Debug.Log($"[PawnRush] 물리를 이어받은 직후 튕김: {PlayerLog.Who(r.Id, r.Pawn.DisplayName)} {v.magnitude:0} m/s, 이어받은 자리로 되돌림");
                 Vector3 at = r.TookAt.Value;
                 r.TookAt = null;
                 r.Pawn.Teleport(at, r.TookFacing);
@@ -1138,7 +1138,7 @@ namespace ChessFight.RagdollLab.Net
             }
             bool fell = r.Pawn.Hips.position.y < FallLimit || broken || flung;
             if (!fell && (r.RespawnTime < 0f || Time.time < r.RespawnTime)) return;
-            if (flung || broken) Debug.Log($"[PawnRush] 튕겨 나가 되살림: {r.Pawn.DisplayName} " + (broken ? "좌표 깨짐" : $"{v.magnitude:0} m/s") + FlungNote(r));
+            if (flung || broken) Debug.Log($"[PawnRush] 튕겨 나가 되살림: {PlayerLog.Who(r.Id, r.Pawn.DisplayName)} " + (broken ? "좌표 깨짐" : $"{v.magnitude:0} m/s") + FlungNote(r));
             r.RespawnTime = -1f;
             BotMovesOn(r, false);   // R1199: a bot that falls and falls comes back a checkpoint further on
             r.Driver.Teleport(FreeSpot.Near(r.RespawnAt, r.Driver), r.RespawnRotation);   // marks the next snapshot as a jump cut
@@ -1644,7 +1644,8 @@ namespace ChessFight.RagdollLab.Net
         {
             var course = PawnRushCourseSkills.Current;
             if (course == null) return;
-            course.LoadoutManager = () => session.IsManager && session.PrivateRoom;
+            // R1226: the skill tree (F2) is a test build's: nobody opens it in the Steam submission, and every room plays the game's loadout.
+            course.LoadoutManager = () => session.IsManager && session.PrivateRoom && TestSwitch.Allowed(Debug.isDebugBuild);
             course.LoadoutAsk = authority ? null : (Action<int, int>)AskLoadout;
         }
 
@@ -1722,7 +1723,7 @@ namespace ChessFight.RagdollLab.Net
             r.LoadoutSeq = seq;
             if (!r.LoadoutAsks.Take(Time.realtimeSinceStartup, 30, 15)) return;   // R1183
             bool taken = course.EditLoadout(op, value, r.Id == session.Manager && session.PrivateRoom, r.Bot ? null : r.Pawn);
-            Debug.Log($"[PawnRush] 스킬트리: {session.Name(r.Id)} 님이 바꿈 ({op} = {value})" + (taken ? "" : " - 받지 않음 (방장이 아니거나 같은 값)"));
+            Debug.Log($"[PawnRush] 스킬트리: {session.LogName(r.Id)} 님이 바꿈 ({op} = {value})" + (taken ? "" : " - 받지 않음 (방장이 아니거나 같은 값)"));
         }
 
         // R525: the mini-game cheat (development builds). The host finishes its own team's next mini-game; a client asks
@@ -1762,7 +1763,7 @@ namespace ChessFight.RagdollLab.Net
             if (!Debug.isDebugBuild || !RagdollNetProtocol.ReadDevFly(bytes, session.Match, out byte seq, out bool on) || seq == r.DevFlySeq) return;
             r.DevFlySeq = seq;
             if (r.Pawn != null) r.Pawn.CheatFlying = on;
-            Debug.Log($"[PawnRush] 치트(F1): {session.Name(r.Id)} 님의 캐릭터 비행 " + (on ? "켬" : "끔"));
+            Debug.Log($"[PawnRush] 치트(F1): {session.LogName(r.Id)} 님의 캐릭터 비행 " + (on ? "켬" : "끔"));
         }
 
         void ReceiveDevClear(Runner r, byte[] bytes)

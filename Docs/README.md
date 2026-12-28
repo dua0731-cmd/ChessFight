@@ -13,6 +13,7 @@ Docs/
 │  ├─ ROADMAP.md           검증·병합·네트워크·게임플레이 남은 일, 기술 부채
 │  ├─ BUGS_FOUND_R1134.md  R1134에서 찾았지만 아직 안 고친 버그 · 정할 것 D1 ~ D6
 │  ├─ WORKPLAN_UI_BOTS_STEAM.md  UI/UX → AI 봇 → Steam 심사 작업 계획, 사용자가 정할 것 (R1135)
+│  ├─ STEAM_EDITION.md     Steam 제출판과 main의 차이, 제출 빌드 메뉴 (R1226)
 │  └─ HISTORY.md           커밋별 변경 이력
 ├─ Environment/        어떻게 작업하나
 │  ├─ SETUP.md             Unity·패키지·Steam·LFS·병합 도구·빌드·메뉴

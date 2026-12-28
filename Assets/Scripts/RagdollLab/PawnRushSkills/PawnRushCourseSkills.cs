@@ -153,7 +153,7 @@ namespace ChessFight.RagdollLab
                 asker.SetPiece(kind);
                 asker.ResetSkill();
             }
-            Debug.Log($"[PawnRush] 스킬트리: {asker.DisplayName} → {ChessPieces.Name(kind)} (기물 변경)");
+            Debug.Log($"[PawnRush] 스킬트리: {PlayerLog.Pawn(asker.DisplayName, asker.Team)} → {ChessPieces.Name(kind)} (기물 변경)");
             return true;
         }
 
@@ -288,7 +288,7 @@ namespace ChessFight.RagdollLab
             window.ShowLock = () => false;
             window.Manager = () => Manager;
             // (R965: closed to everyone but the room's manager - "방장만 열 수 있고".)
-            window.Blocked = () => !SkillTest || !Manager || ChessFight.Game.LoadingScreenView.Showing;
+            window.Blocked = () => !SkillTest || !Manager || !ChessFight.Network.TestSwitch.Allowed(Debug.isDebugBuild) || ChessFight.Game.LoadingScreenView.Showing;
             window.KeepsOwn = true;
             window.Changed = OnLoadoutChanged;
             window.Send = loadoutAsk;

@@ -248,6 +248,7 @@ namespace ChessFight.Game
             recordMine.name = "lt-mine";
             recordRank = Pressable(Loc.T("순위"), "pg-pick lt-switch-btn", pick, () => SetTab(LobbyTab.Rank));
             recordRank.name = "lt-rank";
+            Show(pick, SteamEdition.Leaderboards);   // R1226: no 순위 in the Steam submission, so nothing to turn to
             // Over a match's detail it goes back to the list, as Esc does.
             recordBack = BackButton(recordFrame, () => { if (RecordDetailOpen) CloseRecordDetail(); else SetTab(LobbyTab.Play); }).Q<Label>(className: "fb-text");
         }
@@ -643,7 +644,7 @@ namespace ChessFight.Game
                 row.Mode.text = RecordText.ModeName(r.Mode);
                 row.Mode.EnableInClassList("rc-mode-long", Units(row.Mode.text) > 13);
                 row.Size.text = RecordText.Size(r);
-                Show(row.Ranked, r.Ranked);
+                Show(row.Ranked, r.Ranked && SteamEdition.Leaderboards);
                 SetIcon(row.Icon, r.Piece, 0);
                 row.Piece.text = Loc.T(ChessPieces.Name(r.Piece));
                 row.Main.text = RecordText.Headline(r);
