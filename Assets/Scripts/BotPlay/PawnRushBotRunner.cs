@@ -909,9 +909,12 @@ namespace ChessFight.BotPlay
             var current = picks != null ? picks.GetField("Current") : null;
             if (roomList == null || with == null || current == null) return;
             string key = config.Pilot;
+            // A call by name must be handed every parameter, those with a default too: RoomList has one more since R1226.
+            var asked = System.Array.ConvertAll(roomList.GetParameters(), p => p.DefaultValue);
             for (int slot = 0; slot < round.Set.SlotCount; slot++)
             {
-                var list = roomList.Invoke(round.Set, new object[] { slot }) as List<GameObject>;
+                asked[0] = slot;
+                var list = roomList.Invoke(round.Set, asked) as List<GameObject>;
                 if (list == null) continue;
                 for (int i = 0; i < list.Count; i++)
                 {
