@@ -1053,7 +1053,7 @@ for _o in grey().objects:
         continue
     _P = grey().triangles(_o)[0].reshape(-1, 3)
     _c, _wide = (_P.min(0) + _P.max(0)) / 2, float(np.ptp(_P[:, 0]))
-    if _n.startswith("Cue scepter SE"):  # over the low wall of the earrings' chest: on a post
+    if _n.startswith("Cue scepter SE") and _c[0] > 7.5:  # over the low wall of the earrings' chest: on a post (the other one: over the screen, R1202)
         fixed("cue_post", (_c[0], 7.55, _c[2]), (), lambda: signal_post(size=(0.8, 0.56, 0.8)))
     elif _n.startswith("Cue scepter NE"):  # on the trunk's wall, beside the post that carries the trunk's own light
         fixed("cue_cup_small", tuple(_c + MOVED[_n]), (), lambda: cup((0, -0.32, 0), 0.30, 0.2))
