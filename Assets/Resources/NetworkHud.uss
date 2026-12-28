@@ -899,11 +899,11 @@ TextField { margin: 12px 3px 10px 3px; height: 40px; }
                           background-color: rgba(20, 13, 8, 0.92); }
 .chat-match .chat-entry.chat-line-party { border-color: rgb(95, 211, 163); }
 .chat-match .chat-entry.chat-line-all { border-color: rgb(239, 228, 210); }
-.chat-match .chat-chip { padding: 3px 9px; margin-right: 10px; border-radius: 4px; font-size: 13px; letter-spacing: 0; text-shadow: none; }
+.chat-match .chat-chip { padding: 3px 9px; margin-right: 10px; border-radius: 4px; font-size: 13px; letter-spacing: 0; text-shadow: 0 0 0 rgba(0, 0, 0, 0); }
 .chat-match .chat-chip-party { color: rgb(143, 240, 200); background-color: rgba(95, 211, 163, 0.2); }
 .chat-match .chat-chip-team { color: rgb(142, 197, 255); background-color: rgba(106, 168, 240, 0.2); }
 .chat-match .chat-chip-all { color: rgb(239, 228, 210); background-color: rgba(239, 228, 210, 0.14); }
-.chat-match .chat-hint { font-size: 12px; color: rgb(110, 93, 72); text-shadow: none; }
+.chat-match .chat-hint { font-size: 12px; color: rgb(110, 93, 72); text-shadow: 0 0 0 rgba(0, 0, 0, 0); }
 .chat-match .chat-hint.chat-note-error { color: rgb(255, 154, 138); }
 .chat-match .chat-tabs { height: 26px; margin-top: 6px; padding: 0 0 0 4px; border-width: 0; }
 .chat-match .chat-tab { min-height: 20px; margin: 0 14px 0 0; padding: 0; border-width: 0; }

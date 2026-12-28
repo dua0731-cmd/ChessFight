@@ -95,8 +95,8 @@ namespace ChessFight.Game
             pickBehind.MarkDirtyRepaint();
             pickBefore.MarkDirtyRepaint();
             var feet = pickStage.Feet(out float high);
-            float wide = PickStage.Size(pickShown) * 214f * (1f + .35f * high);
-            RPlace(pickShadow, feet.x - wide * .5f, feet.y + 1f - wide * .12f, wide, wide * .24f);
+            float wide = PickStage.Size(pickShown) * 322f * (1f + .3f * high);
+            RPlace(pickShadow, feet.x - wide * .5f, feet.y + 5f - wide * .11f, wide, wide * .22f);
             pickShadow.style.opacity = .95f / (1f + high * 1.1f);
 
             // the name comes in from the right behind it, and stands up as it is chosen

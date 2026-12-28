@@ -112,7 +112,7 @@ namespace ChessFight.Game
             if (figure == null) return stills[Key(kind, team, skin)] = null;
             // R1148: smooth, as it is in the match (drawn and gone before the once-a-second sweep, it kept its flat faces)
             GameCharacters.SweepSkinned();
-            figure.Stand(SwordStance.Rest, 1f);
+            figure.Stand(SwordStance.Narrow, 1f);
 
             // a first, generous frame, a small draw to find what it really covers (a skin's sword may be any shape), then the frame round that
             float tall = LobbyStage.MenuTall(kind), view = tall * 2.1f;
@@ -127,7 +127,7 @@ namespace ChessFight.Game
             var target = RenderTexture.GetTemporary(new RenderTextureDescriptor(Size, Size, RenderTextureFormat.ARGB32, 24) { msaaSamples = 4 });
             var picture = new RenderTexture(Size, Size, 0, RenderTextureFormat.ARGB32) { name = "Sword still " + kind + (team == 1 ? " black" : " white") };
             picture.Create();
-            light.Draw(camera, target);
+            light.Draw(camera, target, team);
             Graphics.Blit(target, picture);
             RenderTexture.ReleaseTemporary(target);
             Vector3 feet = At(Vector3.zero), top = At(new Vector3(0f, tall, 0f));
@@ -156,7 +156,7 @@ namespace ChessFight.Game
         {
             seen = default;
             var small = RenderTexture.GetTemporary(Probe, Probe, 24, RenderTextureFormat.ARGB32);
-            light.Draw(camera, small);
+            light.Draw(camera, small, 0);
             if (probe == null) probe = new Texture2D(Probe, Probe, TextureFormat.RGBA32, false);
             var was = RenderTexture.active;
             RenderTexture.active = small;

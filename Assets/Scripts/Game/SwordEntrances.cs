@@ -14,6 +14,8 @@ namespace ChessFight.Game
 
         // At ease, the sword ready.
         public static readonly SwordStance Rest = new SwordStance { Yaw = 18f, Tall = 1f, Up = -20f, Fore = 8f, Down = 38f, Blade = 26f, BladeFore = 12f };
+        // The same for the pictures of several beside one another: the blade nearly upright, clear of the next piece and of a panel's edge.
+        public static readonly SwordStance Narrow = new SwordStance { Yaw = 18f, Tall = 1f, Up = -26f, Fore = 12f, Down = 38f, Blade = 7f, BladeFore = 12f };
 
         public static SwordStance Lerp(in SwordStance a, in SwordStance b, float t) => new SwordStance
         {

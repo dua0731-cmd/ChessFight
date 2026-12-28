@@ -206,6 +206,7 @@ namespace ChessFight.Game
                                             new Vector2Int(1280, 720), out ownedPanel);
             if (root == null) return;
             if (ownedPanel != null) ownedPanel.sortingOrder = SortingOrder;
+            RuntimePanels.WholeWords(ownedPanel);
             screen = root.Q<VisualElement>("loading");
 
             int width = Mathf.Clamp(Screen.width, 960, 1920);
@@ -265,7 +266,7 @@ namespace ChessFight.Game
             if (content != null && content.CourseModel) BuildReveal();
             // R624: Sword Fight's found / pick / team / clash screens, from the host's start
             if (content != null && content.SwordPick) BuildSword();
-            BuildBack(content != null ? content.Title : "");
+            BuildBack(content != null ? content.Title : "", content != null && content.SwordPick);
             SetContent(content, root);
             shownAt = Time.unscaledTime;
             Update();

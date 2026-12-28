@@ -96,6 +96,7 @@ namespace ChessFight.Game
             var tile = new PickTile(piece);
             pickGroup.Add(tile);
             tile.Name = Headline(RLabel(tile, Loc.T(ChessPieces.Name(piece)), 17f, HallWhite, false));
+            tile.Name.style.textShadow = new TextShadow { offset = new Vector2(0f, 1.5f), blurRadius = 3f, color = new Color(0f, 0f, 0f, .9f) };
             tile.Holder = Bold(RLabel(tile, "", 11f, HallWhite, false));
             tile.Holder.style.textShadow = new TextShadow { offset = new Vector2(0f, 1f), blurRadius = 4f, color = Color.black };
             tile.Holder.style.overflow = Overflow.Hidden;
@@ -137,7 +138,7 @@ namespace ChessFight.Game
             skill.Root.Add(Text(index == 0 ? "F" : "E", "pk-key wn"));
             skill.Name = Bold(Left(RLabel(skill.Root, "", 16f, HallWhite, false)));
             RPlace(skill.Name, 82f, 1f, SideWide - 82f, 22f);
-            skill.Line = Left(RLabel(skill.Root, "", 11.5f, new Color32(236, 217, 184, 255), false));
+            skill.Line = Left(RLabel(skill.Root, "", 12.5f, new Color32(236, 217, 184, 255), false));
             skill.Line.style.whiteSpace = WhiteSpace.Normal;
             skill.Line.style.unityTextAlign = TextAnchor.UpperLeft;
             RPlace(skill.Line, 82f, 25f, SideWide - 82f, 50f);
@@ -414,11 +415,11 @@ namespace ChessFight.Game
                     LeanPicture.Cut(context, way, face, new Rect(x - head.x * wide, y - head.y * tall, wide, tall), new Color(shade, shade, shade, 1f));
                 }
                 ink.Begin(pixel);
-                Slab(w, h, h * .60f, h - frame, frame, down);
+                Slab(w, h, h * .50f, h - frame, frame, down);
                 Color foot = Foot, clear = Foot;
-                foot.a = .9f;
+                foot.a = .96f;
                 clear.a = 0f;
-                ink.Fill(way, 0f, clear, foot, h * .60f + down, h * .84f + down, .01f);
+                ink.Fill(way, 0f, clear, foot, h * .50f + down, h * .76f + down, .01f);
                 if (lit && on < .5f)
                 {
                     var white = Color.white;
@@ -560,7 +561,7 @@ namespace ChessFight.Game
             float w = card.Place.width, h = card.Place.height, foot = card.Panel.Foot, y = foot - 17f, across = w - TeamLean * h;
             // the tall ones taller, yet not by as much as they are: the small ones fill their windows too
             float tall = (card.Me ? 322f : 272f) * (.52f + .48f * LobbyStage.MenuTall(piece) / LobbyStage.MenuTall(PieceKind.King));
-            float side = Mathf.Min(tall / still.Tall, Mathf.Min((foot - 10f) / still.Feet.y, across * 1.52f));
+            float side = Mathf.Min(tall / still.Tall, Mathf.Min((y - 7f) / still.Feet.y, across * 1.52f));
             tall = side * still.Tall;
             float x = (w + TeamLean * h) * .5f - TeamLean * y;
             // (with a long sword the picture's middle, not the piece's, is what stands in the middle)

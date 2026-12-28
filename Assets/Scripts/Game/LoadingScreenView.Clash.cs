@@ -36,8 +36,8 @@ namespace ChessFight.Game
         // three in front, the first at the seam, and three behind between them.
         static readonly Vector3[] ClashSpots =
         {
-            new Vector3(408f, 582f, 114f), new Vector3(250f, 534f, 100f), new Vector3(116f, 494f, 89f),
-            new Vector3(498f, 450f, 75f), new Vector3(344f, 440f, 72f), new Vector3(200f, 430f, 70f)
+            new Vector3(430f, 582f, 100f), new Vector3(258f, 540f, 90f), new Vector3(114f, 505f, 80f),
+            new Vector3(505f, 450f, 70f), new Vector3(344f, 436f, 68f), new Vector3(180f, 428f, 66f)
         };
         static readonly Color OursLight = new Color(1f, .975f, .93f), TheirsLight = new Color(.80f, .83f, .97f);
 

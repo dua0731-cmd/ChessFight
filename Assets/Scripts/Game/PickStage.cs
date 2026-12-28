@@ -85,7 +85,7 @@ namespace ChessFight.Game
             stance = SwordEntrances.At(shown, frame);
             if (chosen >= 0f) stance = SwordEntrances.Chosen(shown, SwordEntrances.At(shown, frame - chosen), chosen);
             figure.Stand(stance, size);
-            light.Draw(camera, Picture);
+            light.Draw(camera, Picture, shownTeam);
             return true;
         }
 

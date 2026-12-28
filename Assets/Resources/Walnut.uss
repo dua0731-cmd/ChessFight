@@ -89,7 +89,7 @@
     --wn-face: rgb(255, 255, 255); --wn-low: rgb(244, 232, 208); --wn-side: rgb(128, 94, 52); --wn-frame: rgb(42, 24, 14); --wn-frame-wide: 2; --wn-light: rgba(0, 0, 0, 0); --wn-shade: 0.34; }
 .invite-plus:hover:enabled { --wn-face: rgb(255, 226, 138); --wn-low: rgb(255, 192, 58); }
 .invite-plus-mark { width: 21px; height: 21px; margin: 0; color: rgb(42, 24, 14); }
-.invite-plus-text { margin-top: 3px; font-size: 13px; -unity-font-style: bold; -unity-text-align: upper-center; color: rgb(255, 255, 255); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9); }
+.invite-plus-text { margin-top: 4px; padding: 1px 9px 2px 9px; font-size: 13px; -unity-font-style: bold; -unity-text-align: upper-center; color: rgb(255, 244, 222); background-color: rgba(28, 15, 7, 0.82); text-shadow: 0 0 0 rgba(0, 0, 0, 0); }
 
 .bottom-right { width: 350px; }
 /* the mode and the start. One leaning block: a side leans SlantPlate.Lean (.176) for each pixel of height, so 15 on the card (84), 9 on a button (52) and
@@ -666,3 +666,20 @@
 .ld-who-face { width: 29px; height: 26px; flex-shrink: 0; margin-right: 5px; }
 .ld-who-name { flex-shrink: 1; margin: 0; padding: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; -unity-font-style: bold; color: rgb(255, 243, 226); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75); }
 .ld-who-me { color: rgb(255, 217, 94); }
+
+/* back into a match: who is playing */
+.bk-head { --wn-face: rgb(64, 39, 22); --wn-low: rgb(34, 19, 10); --wn-side: rgb(15, 7, 3); --wn-edge: rgba(245, 220, 174, 0.55); --wn-edge-wide: 1.4; --wn-depth: 5; --wn-shade: 0.45; }
+.bk-white { --wn-face: rgb(255, 246, 222); --wn-low: rgb(236, 208, 154); --wn-side: rgb(141, 106, 60); --wn-edge: rgba(255, 255, 255, 0); }
+.bk-team { position: absolute; left: 24px; top: 0; height: 39px; margin: 0; padding: 0; font-size: 20px; -unity-text-align: middle-left; white-space: nowrap; color: rgb(255, 243, 226); }
+.bk-color { position: absolute; right: 24px; top: 0; height: 39px; margin: 0; padding: 0; font-size: 14px; -unity-font-style: bold; -unity-text-align: middle-right; white-space: nowrap; color: rgb(226, 203, 164); }
+.bk-white > .bk-team { color: rgb(43, 24, 10); }
+.bk-white > .bk-color { color: rgb(107, 74, 36); }
+.bk-row { --wn-face: rgb(107, 65, 36); --wn-low: rgb(66, 38, 20); --wn-side: rgb(24, 12, 5); --wn-light: rgba(255, 240, 214, 0.35); --wn-depth: 5; --wn-shade: 0.4; }
+.bk-theirs { --wn-face: rgb(64, 42, 30); --wn-low: rgb(38, 23, 15); --wn-side: rgb(15, 8, 4); }
+.bk-mine { --wn-face: rgb(255, 228, 138); --wn-low: rgb(244, 180, 60); --wn-side: rgb(138, 82, 6); --wn-light: rgba(255, 255, 255, 0.95); }
+.bk-name { position: absolute; margin: 0; padding: 0; font-size: 19px; -unity-font-style: bold; -unity-text-align: middle-left; white-space: nowrap; color: rgb(255, 243, 226); }
+.bk-piece { position: absolute; margin: 0; padding: 0; font-size: 13px; -unity-text-align: middle-left; white-space: nowrap; color: rgb(226, 203, 164); }
+.bk-state { position: absolute; margin: 0; padding: 0; font-size: 15px; -unity-text-align: middle-right; white-space: nowrap; color: rgb(205, 183, 155); }
+.bk-ready > .bk-state { -unity-font-style: bold; color: rgb(255, 217, 94); }
+.bk-mine > .bk-name, .bk-mine > .bk-state { color: rgb(42, 26, 0); }
+.bk-mine > .bk-piece { color: rgb(107, 74, 16); }

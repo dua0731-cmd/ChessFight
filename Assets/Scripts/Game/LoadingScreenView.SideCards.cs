@@ -14,7 +14,7 @@ namespace ChessFight.Game
         // The row (stage pixels): the lean of every side of it, a panel's top, the foot of its window and its end; this PC's own the same;
         // the gap between two; how much wider this PC's own is; the VS; the most a row and a panel may take.
         const float PanelLean = .1405f, PanelTop = 157f, PanelFoot = 304f, PanelTall = 401f, MyTop = 124f, MyFoot = 350f, MyTall = 467f,
-                    PanelGap = 7f, MyMore = 54f, VsWide = 96f, VsFoot = 336f, RowMost = 1158f, StepMost = 150f, RowMiddle = 621f, RowEnd = PanelTop + PanelTall;
+                    PanelGap = 7f, MyMore = 54f, VsWide = 96f, VsFoot = 336f, RowMost = 1136f, StepMost = 150f, RowMiddle = 610f, RowEnd = PanelTop + PanelTall;
 
         static readonly Color PanelNumber = new Color32(236, 194, 116, 255), PanelName = new Color32(255, 247, 234, 255), PanelTag = new Color32(206, 184, 150, 255),
                               GoldNumber = new Color32(122, 68, 8, 255), GoldName = new Color32(43, 24, 10, 255), GoldTag = new Color32(104, 62, 18, 255);

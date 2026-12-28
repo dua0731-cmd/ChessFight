@@ -364,7 +364,7 @@ namespace ChessFight.Game
         {
             for (int i = 0; i < 3; i++)
             {
-                float turn = Mathf.Deg2Rad * (-24f + i * 36f), near = 3.5f, far = i == 1 ? 13f : 11f;
+                float turn = Mathf.Deg2Rad * (-24f + i * 36f), near = 2.5f, far = i == 1 ? 10f : 9f;
                 Vector2 way = new Vector2(Mathf.Sin(turn), -Mathf.Cos(turn)), across = new Vector2(-way.y, way.x), at = new Vector2(w - 1f, 1f);
                 path.Clear();
                 path.Add(at + way * far - across * 1.1f);

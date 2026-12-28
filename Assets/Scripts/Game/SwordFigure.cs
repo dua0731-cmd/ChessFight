@@ -142,11 +142,15 @@ namespace ChessFight.Game
     // from behind on one side and a cool one on the other. Swapped in round one draw of a camera, the scene's own put back after.
     public sealed class SwordLight
     {
-        static readonly Color KeyColor = new Color(1f, .92f, .8f), FillColor = new Color(1f, .87f, .72f), WarmRim = new Color(1f, .84f, .58f), CoolRim = new Color(.76f, .84f, 1f);
+        static readonly Color KeyColor = new Color(1f, .95f, .88f), FillColor = new Color(1f, .91f, .82f), WarmRim = new Color(1f, .84f, .58f), CoolRim = new Color(.76f, .84f, 1f);
+        // An ivory piece keeps its roundings only below full light (its picture has no more to give); black pieces, and above all their dark
+        // steel, need more of it, and more to mirror.
+        const float Pale = .62f, PaleRim = .8f, PaleSky = .74f, Dark = 1.35f, DarkRim = 1.5f, DarkSky = 1.25f;
         const float LookAgain = 1f;
 
         readonly Transform root;
         readonly Light[] own;
+        readonly float[] full;
         readonly List<Light> others = new List<Light>(), off = new List<Light>();
         float lookedAt = -10f;
 
@@ -159,6 +163,8 @@ namespace ChessFight.Game
                 Lamp("Key", KeyColor, 1.25f, new Vector3(.52f, -.62f, .80f)), Lamp("Fill", FillColor, .42f, new Vector3(-.76f, -.36f, .66f)),
                 Lamp("Warm rim", WarmRim, 1.5f, new Vector3(-.66f, -.52f, -.66f)), Lamp("Cool rim", CoolRim, .9f, new Vector3(.70f, -.42f, -.66f))
             };
+            full = new float[own.Length];
+            for (int i = 0; i < own.Length; i++) full[i] = own[i].intensity;
         }
 
         Light Lamp(string name, Color color, float intensity, Vector3 way)
@@ -175,8 +181,12 @@ namespace ChessFight.Game
             return light;
         }
 
-        public void Draw(Camera camera, RenderTexture target)
+        /// <summary>One draw of `camera`, what stands before it being of `team`'s colour.</summary>
+        public void Draw(Camera camera, RenderTexture target, int team)
         {
+            bool dark = team == 1;
+            float sky = dark ? DarkSky : PaleSky;
+            for (int i = 0; i < own.Length; i++) own[i].intensity = full[i] * (i < 2 ? dark ? Dark : Pale : dark ? DarkRim : PaleRim);
             float now = Time.realtimeSinceStartup;
             if (now - lookedAt > LookAgain)
             {
@@ -190,15 +200,15 @@ namespace ChessFight.Game
                 if (light != null && light.enabled) { light.enabled = false; off.Add(light); }
             bool fog = RenderSettings.fog;
             var mode = RenderSettings.ambientMode;
-            Color sky = RenderSettings.ambientSkyColor, equator = RenderSettings.ambientEquatorColor, ground = RenderSettings.ambientGroundColor, flat = RenderSettings.ambientLight;
+            Color above = RenderSettings.ambientSkyColor, equator = RenderSettings.ambientEquatorColor, ground = RenderSettings.ambientGroundColor, flat = RenderSettings.ambientLight;
             var probe = RenderSettings.ambientProbe;   // R1118: the gradient makes the harmonics at once
             float reflection = RenderSettings.reflectionIntensity;
             RenderSettings.fog = false;
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(.42f, .38f, .34f);
-            RenderSettings.ambientEquatorColor = new Color(.31f, .27f, .23f);
-            RenderSettings.ambientGroundColor = new Color(.20f, .14f, .09f);
-            RenderSettings.reflectionIntensity = .5f;
+            RenderSettings.ambientSkyColor = new Color(.42f, .38f, .34f) * sky;
+            RenderSettings.ambientEquatorColor = new Color(.31f, .27f, .23f) * sky;
+            RenderSettings.ambientGroundColor = new Color(.20f, .14f, .09f) * sky;
+            RenderSettings.reflectionIntensity = dark ? 1f : .5f;
             foreach (var light in own) light.enabled = true;
             camera.targetTexture = target;
             camera.Render();
@@ -206,7 +216,7 @@ namespace ChessFight.Game
             foreach (var light in own) light.enabled = false;
             RenderSettings.fog = fog;
             RenderSettings.ambientMode = mode;
-            RenderSettings.ambientSkyColor = sky;
+            RenderSettings.ambientSkyColor = above;
             RenderSettings.ambientEquatorColor = equator;
             RenderSettings.ambientGroundColor = ground;
             if (mode == AmbientMode.Flat) RenderSettings.ambientLight = flat;
