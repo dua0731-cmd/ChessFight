@@ -6999,18 +6999,19 @@ public static class NetworkCoreTests
                 Check(StruggleMeter.Coil(1f / 6f, .15f) == 1f && StruggleMeter.Coil(9f, .15f) == 1.25f && StruggleMeter.Coil(.02f, .15f) < .2f, "a body has to coil up again");
                 Check(StruggleMeter.Burst(3.5f, 1f, 5f) == 3.5f && StruggleMeter.Burst(3.5f, 1.5f, 5f) > 4.2f && StruggleMeter.Burst(3.5f, 2.5f, 5f) == 5f, "bursts out harder from a crowd, up to a limit");
             });
-            Test("R1155 a hold takes the captor's stamina: 6 s of one that does nothing, 2 to 3 s of one that struggles, and no second bar by letting go and taking hold again", () => {
+            Test("R1155 a hold takes the captor's stamina: 6 s of one that does nothing, a little less of one that holds out, 2 to 3 s of one that struggles, and no second bar by letting go and taking hold again", () => {
                 var v = tuning();
-                float pool = v("climbStaminaMax"), drain = written("holdDrain"), perThrow = written("holdDrainThrow"), pull = written("holdDrainPull"), leap = written("holdDrainLeap");
+                float resist = written("holdDrainResist"), pool = v("climbStaminaMax"), drain = written("holdDrain"), perThrow = resist * written("holdDrainThrow"), pull = resist * written("holdDrainPull"), leap = resist * written("holdDrainLeap");
+                Check(resist > 0f, "holding out costs the captor more than doing nothing");
                 float wait = v("staminaRecoverDelay"), back = v("climbRecover"), again = v("sprintResume") * pool;
                 Check(Math.Abs(pool / drain - 6f) < .3f, "nothing done against it: " + pool / drain + " s");
-                Check(pool / (drain + pull) > 3.8f && pool / (drain + pull) < 5f, "walking the other way: " + pool / (drain + pull) + " s");
+                Check(pool / (drain + pull) > 4.8f && pool / (drain + pull) < pool / drain - .4f, "walking the other way: " + pool / (drain + pull) + " s");
                 float hard = pool / (drain + pull * written("heldSprintPull") + leap / .7f);
-                Check(hard > 2.8f && hard < 3.8f, "sprinting and leaping the other way: " + hard + " s");
+                Check(hard > 4f && hard < pool / (drain + pull) - .4f, "sprinting and leaping the other way: " + hard + " s");
                 // One hold after another of the same one by the same captor, at 120 steps a second: rate clicks a second, let go after "least" s for "gap" s (0: never).
                 // All the seconds that it had hold until it was out of breath, the first hold, what was left of the bar then, and whether the struggle did it.
-                Func<float, bool, float, float, float[]> play = (rate, pulls, least, gap) => {
-                    const float dt = 1f / 120f; float breath = pool, all = 0f, first = -1f, left = 0f, own = 0f;
+                Func<float, float, bool, float, float, float[]> playFrom = (bar, rate, pulls, least, gap) => {
+                    const float dt = 1f / 120f; float breath = bar * pool, all = 0f, first = -1f, left = 0f, own = 0f;
                     float slant = (float)Math.Sqrt(1 + .15 * .15), boost = pulls ? v("struggleAwayBonus") : 1f, bears = v("struggleGripForce");
                     for (int hold = 0; hold < 200 && breath > 0f; hold++)
                     {
@@ -7037,20 +7038,24 @@ public static class NetworkCoreTests
                     }
                     return new[] { all, first, left, own };
                 };
+                Func<float, bool, float, float, float[]> play = (rate, pulls, least, gap) => playFrom(1f, rate, pulls, least, gap);
                 string said = "";
                 foreach (float rate in new[] { 5f, 6f, 8f, 12f })
                     foreach (bool pulls in new[] { false, true })
                     {
                         var got = play(rate, pulls, 0f, 0f); said += " " + rate + "/s" + (pulls ? " pulling" : "") + ": " + got[1].ToString("0.0") + " s, " + (got[2] * 100f).ToString("0") + "% left, in all " + got[0].ToString("0.0") + " s;";
                         Check(got[1] >= 1.8f && got[1] <= 3.1f && got[3] == 1f, "a full bar, " + rate + " clicks a second" + (pulls ? ", pulling" : "") + ": free after " + got[1] + " s");
-                        Check(got[2] > .1f && got[2] < .5f && got[0] < 4.7f, "and the captor has little left for a second time:" + said);
+                        Check(got[2] > .35f && got[2] < .6f && got[0] < pool / drain, "and the captor keeps about half its bar, yet has nobody longer in all than one that does nothing:" + said);
+                        // dy 12-28 14:05: the captor ran dry too soon. At the 71 % people had when they took hold (the meeting of 12-26) the struggle ends it, not the bar.
+                        var ran = playFrom(.71f, rate, pulls, 0f, 0f);
+                        Check(ran[3] == 1f && Math.Abs(ran[1] - got[1]) < .05f, "one that has run before is not out of breath first: " + ran[1] + " s, " + rate + "/s" + (pulls ? " pulling" : ""));
                     }
-                Check(play(2f, false, 0f, 0f)[1] < 5.6f, "a slow tap helps too: " + play(2f, false, 0f, 0f)[1]);
+                Check(play(2f, false, 0f, 0f)[1] < pool / drain - .2f, "a slow tap helps too: " + play(2f, false, 0f, 0f)[1]);
                 foreach (float least in new[] { .3f, 1f, 2f })
                 {
                     float calm = play(0f, false, least, .25f)[0], mash = play(6f, false, least, .25f)[0];
                     Check(calm < pool / drain + .1f, "let go for a quarter of a second after every " + least + " s: no longer than without, " + calm);
-                    Check(mash < 5f, "nor for good with one that struggles: " + mash);
+                    Check(mash < pool / drain, "nor for good with one that struggles: " + mash);
                 }
                 Check(wait + again / back >= 1.9f, "out of breath: nobody held for " + (wait + again / back) + " s");
                 Check(Math.Abs(StruggleMeter.Tires(900f, 2f, 1) - 1.8f) < 1e-5f && Math.Abs(StruggleMeter.Tires(900f, 2f, 3) - .6f) < 1e-5f && StruggleMeter.Tires(900f, 2f, 0) == StruggleMeter.Tires(900f, 2f, 1)
