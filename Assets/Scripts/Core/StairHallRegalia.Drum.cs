@@ -236,13 +236,16 @@ namespace ChessFight.Network
             // over the slab's other half: marble, thinner than a coin.
             var floor = s.New("Mended slabs", Kind.Floor);
             const double thin = .0025, landing = StairHallVault.LandingFloor + thin;
-            // Where the round way leaves the landing, one there in the dark stone itself; two scraps along the way's edge. Each keeps to the dark
-            // stone: the rims beside the joints are marble already, and the way, which rises only 5 cm in a metre, is soon over it. An outline
-            // that ran on under the way lay on the first hand's breadth of it (seen in Unity, 12-28). One walks up to these rims, so they lie lower.
+            // Along the foot of the round way one walks up to them, so they lie lower, and none runs on under the way where that is still low: it
+            // rises only 5 cm in a metre, and marble under it lay on its first hand's breadth (seen in Unity, 12-28).
             const double low = StairHallVault.LandingFloor + .0005;
-            Marble(floor, low, 13.007, 66.007, 13.244, 66.007, 13.007, 66.47);
-            Marble(floor, low, 15.007, 65.007, 15.493, 65.007, 15.493, 65.45, 15.007, 65.45);
             Marble(floor, low, 12.064, 68.064, 12.194, 68.064, 12.149, 68.149);
+            // Of two slabs there a whole corner is in sight, and the joints round it are open: the way's white and gold shone up through them (seen
+            // in Unity, 12-29). Marble over the joints too, out to the next slabs' tops: their light and their joints come with the light of the
+            // slab south of them (bake.py, lent).
+            var corners = s.New("Mended corners", Kind.Floor);
+            Marble(corners, low, 12.993, 65.993, 13.251, 65.993, 12.993, 66.497);
+            Marble(corners, low, 15.007, 64.993, 15.493, 64.993, 15.493, 65.45, 15.007, 65.45);
             // round the feet of the first stair's upper newels
             foreach (int e in new[] { -1, 1 })
             {
