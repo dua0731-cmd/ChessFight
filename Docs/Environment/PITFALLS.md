@@ -1779,3 +1779,9 @@ Linux 검사(`Tools/run-tests-linux.sh --compile`)에는 R507 때 main 자체에
 - **까닭:** 지나온 코스를 가리는 하늘 벽(`CourseVeil`)은 그 코스의 그림이 통로 안 어디까지 나와 있는지 재서 바로 뒤에 선다. 그런데 자리를 재는 때는 카메라가 아직 앞 코스에 있을 때이고, 이 홀의 새 그림은 카메라가 다가와야 켜진다(`GrandStairHallPicture.Follow`). 그때 재이는 것은 밑에 남아 있는 예전 홀뿐이라, 하늘 벽이 새 그림의 남쪽 벽보다 1.9 m 앞에 섰다. 오류도 경고도 없다. 검사 기록의 "입구에서 1.3 m"와 새 그림이 시작하는 3.15 m를 견줘야 보인다.
 - **이렇게 한다:** 카메라 자리, 그래픽 설정, 거리(LOD)에 따라 켜지고 꺼지는 그림은 재지 말고 **그 그림이 적어 둔 숫자를 쓴다**(`GrandStairHallPicture.Before`). 그런 그림을 새로 만들면, 그 코스를 재는 것(`CourseVeil.Sky`, `MiniGamePalaceArt.CorridorOverdoor`)이 무엇을 읽는지 먼저 본다.
 - **점검할 때:** 코스 하나만 여는 시험은 이음매의 흠을 보여 주지 못한다. `CourseVeilCheck.RunBatch -veilRound 0`처럼 앞 코스에서 시작해 들어와 뒤를 돌아본다. 카메라를 홀 안에 먼저 세워 두고 재면 그림이 켜져 있어서 멀쩡하게 나온다. 처음에 이것 때문에 다른 까닭(앞 구역의 궁전 벽)만 고치고 끝난 줄 알았다.
+
+## 417. 이름으로 부르는 함수는, 기본값이 있는 매개변수가 하나 늘어도 부를 때 터진다 (R1226을 `develop`에 합친 뒤, 2026-12-28, PC의 봇 시험에서 찾음)
+
+- **증상:** 봇을 한 구간에 묶는 `-botPilot`이 듣지 않았다. 봇 영상 도구가 그 구간이 나오기를 3,400초 기다리다가 아무것도 찍지 못하고 끝났다. 컴파일 오류는 없고 기록에 `TargetParameterCountException`만 남는다.
+- **까닭:** `PawnRushSectionSet.RoomList(slot)`에 기본값이 있는 둘째 매개변수(`everything`)가 생겼다. 보통 호출은 그대로 돌지만 `MethodInfo.Invoke`는 기본값을 대신 넣어 주지 않는다. `PawnRushBotRunner.PinPilotSection`은 이 함수를 이름으로 찾아 값 하나만 넘기고 있었다.
+- **이렇게 한다:** 이름으로 부르는 쪽은 `GetParameters()`의 `DefaultValue`로 자리를 모두 채운 뒤, 아는 값만 바꿔 넣는다. 함수의 매개변수를 바꿀 때는 컴파일만 믿지 말고 `git grep '"RoomList"'`처럼 따옴표째 찾아 이름으로 부르는 곳을 본다.
