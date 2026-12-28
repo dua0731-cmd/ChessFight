@@ -4,12 +4,16 @@
  "indoor": true,
  "materials": [
   {
+   "slot": "PR_PalaceStone",
+   "file": "PawnRushCourts/Materials/PRC_HallMarble"
+  },
+  {
    "slot": "C21_Web",
-   "file": "PR_PalaceStone",
+   "file": "PawnRushCourts/Materials/PRC_HallMarble",
    "tint": [
-    0.935,
-    0.908,
-    0.868
+    0.94,
+    0.947,
+    0.973
    ]
   }
  ],
@@ -224,7 +228,7 @@
   "stones": [
    "PR_CalacattaOro"
   ],
-  "border": "PR_Travertine",
+  "border": "PawnRushCourts/Materials/PRC_HallMarble",
   "borderWidth": 0.5,
   "grout": "PR_Travertine",
   "uv": 1.0

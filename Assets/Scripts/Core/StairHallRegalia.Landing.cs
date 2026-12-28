@@ -508,15 +508,15 @@ namespace ChessFight.Network
             Ringed(gold, c, 6.86, 6.9, 96);
             Ringed(black, c, 6.9, 7.12, 96);
             Ringed(gold, c, 7.12, 7.16, 96);
-            // ... and round the doorstep, from the ring and back to it, and across its middle: there the last stair's gilt nose comes a centimetre
-            // up through the marble
-            Around(gold, .1, .14);
+            // ... and round the doorstep, from the ring and back to it, inside its marble border (Doorstep), and across its middle: there the last
+            // stair's gilt nose comes a centimetre up through the marble
+            Around(gold, InlayEdge, .14);
             Around(black, .14, .36);
             Around(gold, .36, .4);
             const double nose = 91.48;
-            foreach (var (x0, x1) in new[] { (OnRing(nose).X, StepEast - .4), (StepEast - .1, StepEast + .002) })
-                foreach (var (p, z0, z1) in new[] { (gold, -.21, -.17), (black, -.17, .17), (gold, .17, .21) })
-                    HallMason.Block(p, new V3((x0 + x1) * .5, DaisTop + .008, nose + (z0 + z1) * .5), HallMason.X * ((x1 - x0) * .5), Up * .01, HallMason.Z * ((z1 - z0) * .5));
+            double x0 = OnRing(nose).X, x1 = StepEast - .4;
+            foreach (var (p, z0, z1) in new[] { (gold, -.21, -.17), (black, -.17, .17), (gold, .17, .21) })
+                HallMason.Block(p, new V3((x0 + x1) * .5, DaisTop + StepInlay - .01, nose + (z0 + z1) * .5), HallMason.X * ((x1 - x0) * .5), Up * .01, HallMason.Z * ((z1 - z0) * .5));
             // the last stair's end comes 9 mm up through the doorstep's marble: more of the same marble over it
             var floor = s.New("Dais doorstep", Kind.Floor);
             {
@@ -559,12 +559,15 @@ namespace ChessFight.Network
 
         static V3 Round(V3 c, double r, double a) => c + new V3(r * Math.Cos(a), 0, r * Math.Sin(a));
 
+        // How far the doorstep's inlay lies over its marble, and in from its open sides.
+        const double StepInlay = .018, InlayEdge = .1;
+
         // A flat band `d0` to `d1` in from the doorstep's three open sides, its two ends on the dais's border.
         static void Around(Part p, double d0, double d1)
         {
             Func<double, V3[]> Line = d => new[]
                 { OnRing(StepNorth - d), new V3(StepEast - d, DaisTop, StepNorth - d), new V3(StepEast - d, DaisTop, StepSouth + d), OnRing(StepSouth + d) };
-            V3 lift = Up * .018;
+            V3 lift = Up * StepInlay;
             V3[] a = Line(d0), b = Line(d1);
             for (int i = 0; i < 3; i++)
                 for (int k = 0; k < 3; k++)

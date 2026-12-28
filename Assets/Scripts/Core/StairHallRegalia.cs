@@ -150,7 +150,7 @@ namespace ChessFight.Network
             }
             Doorstep(stone, gold);
             // JY's balcony ends in a bare edge of its marble, black where nothing lights it
-            Raised(stone, Flat(new V3(0, 0, 121.004), HallMason.Z * -1), -8.02, 8.02, 15.955, 15.998, 0, .02);
+            Raised(stone, Flat(new V3(0, 0, 121.004), HallMason.Z * -1), -8.02, 8.02, 15.955, DaisTop, -Rooted, .02);
         }
 
         // The doorstep between the last stair and the dais as it is drawn: JY's plate of marble (R1197), three centimetres thick and
@@ -158,29 +158,33 @@ namespace ChessFight.Network
         public const double StepEast = 10.229, StepSouth = 89.565, StepNorth = 93.342;
         const double StepThick = .57;
 
-        // What makes the plate a step: a riser before its three open sides, down to the stair it lies over or to the cornice where it
-        // stands free (the plate's own edge is black there), and its underside.
+        // What makes the plate a step: a border round its inlay, flush with it, a riser under that before its three open sides, down to the
+        // stair it lies over or behind the cornice where it stands free (the plate's own edge is black there), and its underside. The
+        // border lies over what comes up at the plate's edge: the rims of JY's slabs, and the gilt nose of the stair.
         static void Doorstep(Part stone, Part gold)
         {
             V3 x = HallMason.X, z = HallMason.Z;
-            const double top = DaisTop - .002, stair = DaisTop - .26, out_ = .015;
+            const double stair = .26, out_ = .015, worn = .003;
             // round its free corner into the stair's end; and from the dais to the stair
             var way = new List<Frame> { new Frame(new V3(7.7, DaisTop, StepNorth), z, Up) };
             HallMason.Corner(way, new V3(StepEast, DaisTop, StepNorth), z, x);
             way.Add(new Frame(new V3(StepEast, DaisTop, 91.72), x, Up));
             Run(stone, gold, way, Slim, false);
-            Run(stone, gold, new List<Frame> { new Frame(new V3(7.45, DaisTop, StepSouth), z * -1, Up), new Frame(new V3(8.5, DaisTop, StepSouth), z * -1, Up) }, Slim, false);
-            Raised(stone, Flat(new V3(0, 0, StepNorth), z), -StepEast - out_, -7.7, DaisTop - .15, top, 0, out_);
-            Raised(stone, Flat(new V3(StepEast, 0, 0), x), StepSouth, StepNorth, stair, top, 0, out_);
-            Raised(stone, Flat(new V3(0, 0, StepSouth), z * -1), 7.45, StepEast + out_, stair, top, 0, out_);
+            Run(stone, gold, new List<Frame> { new Frame(new V3(7.45, DaisTop, StepSouth), z * -1, Up), new Frame(new V3(8.5, DaisTop, StepSouth), z * -1, Up) }, Slim, false, true);
+            Around(stone, worn - out_, InlayEdge);
+            way = new List<Frame> { new Frame(OnRing(StepNorth), z, Up) };
+            HallMason.Corner(way, new V3(StepEast, DaisTop, StepNorth), z, x);
+            HallMason.Corner(way, new V3(StepEast, DaisTop, StepSouth), x, z * -1);
+            way.Add(new Frame(OnRing(StepSouth), z * -1, Up));
+            HallMason.Sweep(stone, way, new[] { out_, -stair, out_, StepInlay - worn, out_ - worn, StepInlay });
             HallMason.Slab4(stone, new V3(8.875, DaisTop - .628, 92.385), x * 1.175, z * .785, Down);
             HallMason.Slab4(stone, new V3(8, DaisTop - .628, 90.67), x * .5, z * .93, Down);
         }
 
-        static void Run(Part stone, Part gold, List<Frame> way, double[] line, bool loop)
+        static void Run(Part stone, Part gold, List<Frame> way, double[] line, bool loop, bool ends = false)
         {
-            HallMason.Sweep(stone, way, line, loop);
-            HallMason.Sweep(gold, way, CorniceBead, loop, 70);
+            HallMason.Sweep(stone, way, line, loop, 38, ends);
+            HallMason.Sweep(gold, way, CorniceBead, loop, 70, ends);
         }
 
         // A floor's edge as a way, a frame every 2 degrees and a half.

@@ -72,6 +72,10 @@ namespace ChessFight.PawnRush
         static readonly Vector2 Doorways = new Vector2(-12f, 158.3f), Within = new Vector2(-36f, 192f);
         const float ShadeFrom = -13f;
 
+        /// <summary>How far before the way in the picture reaches, on either side of it (m): its south wall, the windows in it and the sky
+        /// behind them (to z -15.1). What stands before the hall ends there (SectionPassage).</summary>
+        public const float Before = 3.15f;
+
         /// <summary>The grade and the light of the hall: the picture's own, nothing of the game's day halls under it.</summary>
         public static GameCourses.Look Look()
         {

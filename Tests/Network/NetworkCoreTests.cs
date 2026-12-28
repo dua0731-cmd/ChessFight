@@ -1058,7 +1058,7 @@ public static class NetworkCoreTests
             Test("Grand stair hall regalia (R1191): sound shapes, nothing in anyone's way, the same on every PC", () => {
                 var all = new List<StairHallVault.Part>();
                 foreach (var list in new[] { StairHallRegalia.Spiral(), StairHallRegalia.Bridge(), StairHallRegalia.Landing(true), StairHallRegalia.Landing(false),
-                                             StairHallRegalia.Inlay(), StairHallRegalia.DaisInlay(), StairHallRegalia.StoneColumnParts(), StairHallRegalia.Drum(), StairHallRegalia.Terrace(), StairHallVault.Rubble() }) all.AddRange(list);
+                                             StairHallRegalia.Inlay(), StairHallRegalia.DaisInlay(), StairHallRegalia.StoneColumnParts(), StairHallRegalia.Drum(), StairHallRegalia.Terrace(), StairHallRegalia.Mends(), StairHallVault.Rubble() }) all.AddRange(list);
                 all.Add(StairHallRegalia.Pane());
                 all.Add(StairHallRegalia.EmptyFrame());
                 foreach (var part in all)
@@ -1099,7 +1099,7 @@ public static class NetworkCoreTests
                         && !(v.X > p[0] - .14 && v.Z > p[2] - .14 && v.Z < p[3] + .14) && !(v.X > w[0] - .14 && v.X < w[1] && v.Z > w[2] - .14 && v.Z < w[3] + .14)) return "landing";
                     return null;
                 };
-                foreach (var list in new[] { StairHallRegalia.Spiral(), StairHallRegalia.Bridge(), StairHallRegalia.Landing(true), StairHallRegalia.Landing(false), StairHallRegalia.Inlay(), StairHallRegalia.DaisInlay(), StairHallRegalia.Drum(), StairHallRegalia.Terrace(), StairHallVault.Rubble() })
+                foreach (var list in new[] { StairHallRegalia.Spiral(), StairHallRegalia.Bridge(), StairHallRegalia.Landing(true), StairHallRegalia.Landing(false), StairHallRegalia.Inlay(), StairHallRegalia.DaisInlay(), StairHallRegalia.Drum(), StairHallRegalia.Terrace(), StairHallRegalia.Mends(), StairHallVault.Rubble() })
                     foreach (var part in list)
                         foreach (var v in part.Points)
                         {
@@ -1122,7 +1122,7 @@ public static class NetworkCoreTests
                         }
                     return null;
                 };
-                foreach (var list in new[] { StairHallRegalia.Spiral(), StairHallRegalia.Landing(true), StairHallRegalia.Landing(false), StairHallRegalia.Inlay(), StairHallRegalia.DaisInlay(), StairHallRegalia.Drum(), StairHallRegalia.Terrace() })
+                foreach (var list in new[] { StairHallRegalia.Spiral(), StairHallRegalia.Landing(true), StairHallRegalia.Landing(false), StairHallRegalia.Inlay(), StairHallRegalia.DaisInlay(), StairHallRegalia.Drum(), StairHallRegalia.Terrace(), StairHallRegalia.Mends() })
                     foreach (var part in list)
                         foreach (var v in part.Points)
                         {

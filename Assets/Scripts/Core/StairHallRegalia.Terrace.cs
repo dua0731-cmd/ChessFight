@@ -69,13 +69,14 @@ namespace ChessFight.Network
             return s.Parts;
         }
 
-        // A finger's edge under the floor along a side of it, from the cornice up to a hair below the floor.
+        // A finger's edge of the floor along a side of it, up from the cornice and over the rims of JY's slabs: they are a millimetre or
+        // two lower than their faces, black, and a dotted line from a few steps off.
         const double LipOut = .02;
 
         static void Lip(Part stone, V3 from, V3 to, V3 o)
         {
             double half = (to - from).Length * .5;
-            Raised(stone, Flat((from + to) * .5, o), -half, half, 7.86, 7.998, -Rooted, LipOut);
+            Raised(stone, Flat((from + to) * .5, o), -half, half, 7.86, L, -Rooted, LipOut);
         }
 
         // A flat wall, x metres along it from `at`.

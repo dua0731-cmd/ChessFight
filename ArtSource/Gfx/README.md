@@ -20,7 +20,9 @@ sun's side.
 Pictures to compare: `Assets/Scripts/PawnRushEditor/GfxShots.cs` (menu-less, batch):
 `Unity.exe -batchmode -projectPath <copy> -executeMethod ChessFight.PawnRush.Editor.GfxShots.Run -gfxOut <folder> -gfxTag <name>`
 plays each default section, puts a camera where the game's camera would be, and writes PNGs; `-gfxTune
-"a:exp=0,con=20;b:lit=0"` compares looks (keys in GfxShots.Look). `-gfxFloors` writes, instead of pictures, which
+"a:exp=0,con=20;b:lit=0"` compares looks (keys in GfxShots.Look). Since 2026-12-28 the camera draws into a float
+texture (`ToolPicture.cs`), so sunlit places are as bright as in the game; older pictures cut them off (PITFALLS
+table 51), so compare bright places only between pictures of one kind. `-gfxFloors` writes, instead of pictures, which
 material draws the floor the game's camera sees and how much of it (every material drawn once in an id colour and
 read back); `-gfxTime 60` and `-gfxScan all` measure what the upgrade costs.
 

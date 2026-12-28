@@ -38,7 +38,7 @@ GILT = ('M3_Gold', 'M3_InlayBrass')
 BAKED_WITH = {'M3_Wall': (.66, .585, .475), 'M3_Stone': (.70, .648, .560), 'M3_Rib': (.80, .755, .675), 'M3_StepMarble': (.54, .512, .475), 'M3_Under': (.42, .40, .40),
               'M3_Way': (.60, .575, .54), 'M3_Tracery': (.72, .70, .68), 'M3_Polished': (.74, .72, .70), 'M3_Carpet': (1.10, .60, .75)}
 MATERIAL = {'Stone': 'M3_Stone', 'Gold': 'M3_Gold', 'Porphyry': 'M3_Porphyry', 'Globe': 'M3_Lamp', 'Leaf': 'M3_Leaf', 'Hedge': 'M3_Hedge',
-            'Rose': 'M3_Rose', 'Blush': 'M3_Blush', 'Black': 'M3_InlayNavy', 'Brass': 'M3_InlayBrass'}
+            'Rose': 'M3_Rose', 'Blush': 'M3_Blush', 'Black': 'M3_InlayNavy', 'Brass': 'M3_InlayBrass', 'Velvet': 'M3_Velvet', 'Floor': 'M3_Floor'}
 # Light goes straight from corner to corner of a triangle, so an edge is cut where the light on it bends. No edge is longer than the
 # first number (m); one shorter than the second is not cut any more; the third is how far the light may be off (share of what one sees).
 CUTS = {'M3_Stone': (1.7, .24, .08), 'M3_Porphyry': (1.7, .24, .08), 'M3_Gold': (2.4, .40, .25), 'M3_InlayNavy': (.6, .12, .10), 'M3_InlayBrass': (.6, .12, .15)}
