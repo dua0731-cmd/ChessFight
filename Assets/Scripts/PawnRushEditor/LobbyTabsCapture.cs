@@ -42,6 +42,22 @@ namespace ChessFight.PawnRush.Editor
         static readonly (string name, Action show)[] Shots =
         {
             ("1_play", () => hud.SetTab(LobbyTab.Play)),
+            // R1185: the lobby's chat (ChatBox, a panel of the runtime's) with a few lines of the party's.
+            ("1c_play_chat", () => Over(() =>
+            {
+                var host = new GameObject("Lobby chat");
+                var chat = host.AddComponent<ChatBox>();
+                chat.Build();
+                var log = new ChatLog();
+                double now = Time.realtimeSinceStartupAsDouble;
+                log.Add(ChatChannel.Party, 0, "", Loc.F("{0} 님이 파티에 들어왔어요", "캐슬링"), true, false, now - 60);
+                log.Add(ChatChannel.Party, 12, "캐슬링", "방금 판 진짜 아깝다", false, false, now - 40);
+                log.Add(ChatChannel.Party, 1, "나이트메어", "마지막 계단에서 잡힐 줄은 몰랐어", false, true, now - 30);
+                log.Add(ChatChannel.Party, 12, "캐슬링", "한 판 더 하자", false, false, now - 10);
+                chat.Connect(log, c => c == ChatChannel.Party, (_, __) => "");
+                chat.Where = ChatBox.Layout.Lobby;
+                return host;
+            })),
             ("2_codex_knight_white", () => { hud.SetTab(LobbyTab.Codex); hud.SetCodexMode(0); hud.SelectCodex(PieceKind.Knight, 0); }),
             // R1135: the same piece in 소드 파이트, its sword in its hand; the king and the pawn each play one mode only.
             ("2b_codex_knight_sword", () => { hud.SetTab(LobbyTab.Codex); hud.SetCodexMode(1); hud.SelectCodex(PieceKind.Knight, 0); }),
@@ -672,7 +688,7 @@ namespace ChessFight.PawnRush.Editor
         }
 
         // A window with a panel of its own (over the lobby's), drawn into the settings window's picture and laid over the rest.
-        static readonly HashSet<string> OverShots = new HashSet<string> { "18_friend_chat", "19_name_change", "19b_name_first", "19c_name_idea", "19d_name_longest" };
+        static readonly HashSet<string> OverShots = new HashSet<string> { "1c_play_chat", "18_friend_chat", "19_name_change", "19b_name_first", "19c_name_idea", "19d_name_longest" };
         static GameObject over;
 
         // The party on the board; its empty spot is gone while the party is busy, as in the game (LobbyBootstrap.BuildLineup).

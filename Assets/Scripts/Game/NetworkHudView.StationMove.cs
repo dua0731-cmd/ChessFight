@@ -23,7 +23,7 @@ namespace ChessFight.Game
         // As in NetworkHud.uss: .bottom-right's right and bottom; what a side card takes of the right (its right and width).
         const float StationEdge = 24f, SideCardTakes = 406f;
         // The block's size; it is one row (.st-row) in a page lower than the first of these, and stays below in one lower than the second.
-        static readonly Vector2 Stacked = new Vector2(390f, 149f);
+        static readonly Vector2 Stacked = new Vector2(350f, 146f);
         const float LowPage = 600f, NoRoomPage = 440f;
 
         // How far past the block's box its mask reaches while the show's sparks still fly over it; how far its buttons come in from.

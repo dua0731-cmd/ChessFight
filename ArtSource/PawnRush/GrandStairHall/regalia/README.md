@@ -7,7 +7,7 @@ JY 님의 홀(R1197, `look3/`)은 빛까지 구운 그림 하나다. 여기 스�
 ## 순서
 
 1. `./still.sh still.bin` — 단장의 모양을 게임 코드(`StairHallRegalia.Still`)에서 뽑는다. 모양은 C#에만 있다. 여기서 고치지 않는다.
-   - 굽기 전에 `python holes.py --still still.bin --look <Look3 폴더>`로 비쳐 보이는 틈을 찾는다(30초쯤). 게임은 면의 뒤를 그리지 않아서, 블렌더 그림에는 안 보이는 틈이 게임에서만 보인다([PITFALLS 312](../../../../Docs/Environment/PITFALLS.md)).
+   - 굽기 전에 `python holes.py --still still.bin --look <Look3 폴더>`로 비쳐 보이는 틈을 찾는다(30초쯤). 게임은 면의 뒤를 그리지 않아서, 블렌더 그림에는 안 보이는 틈이 게임에서만 보인다([PITFALLS 412](../../../../Docs/Environment/PITFALLS.md)).
 2. `python bake.py --still still.bin --look <Look3 폴더> --sky <sky.exr> --out Hall3_Regalia.cfhall` — 빛을 굽는다(코어 넷에서 약 20분).
    - `<Look3 폴더>`는 `Assets/Resources/PawnRushGrandStairHall/Look3`(LFS 파일을 받은 것), `<sky.exr>`는 `Assets/Resources/Gfx/Sky/sky.exr`.
    - `pip install bpy`(Blender 5.3)와 numpy가 있어야 한다. 그래픽 카드는 쓰지 않는다.

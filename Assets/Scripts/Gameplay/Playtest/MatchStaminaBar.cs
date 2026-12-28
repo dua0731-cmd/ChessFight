@@ -15,6 +15,8 @@ namespace ChessFight.Gameplay
         Component source;   // an IStaminaReadout (the pawn's driver); a Component so a destroyed one reads as null
         // The piece this PC plays now, for the symbol beside the bar (11-11); null shows the pawn.
         public Func<PieceKind> Piece;
+        // Its team, for the icon's colour; null shows a white piece.
+        public Func<int> Team;
         GUIStyle style;
 
         /// <summary>The pawn to show (its driver). Anything without a stamina readout shows nothing.</summary>
@@ -25,7 +27,7 @@ namespace ChessFight.Gameplay
             if (source == null || !(source is IStaminaReadout readout)) return;
             if (SettingsWindow.IsOpen) return;     // OnGUI draws over the settings window's canvas (user 11-23)
             if (style == null) style = new GUIStyle(GUI.skin.label) { font = RuntimePanels.KoreanFont, fontSize = 14, richText = true };
-            StaminaBarGui.Draw(readout.Stamina01, style, Piece != null ? Piece() : PieceKind.Pawn);
+            StaminaBarGui.Draw(readout.Stamina01, style, Piece != null ? Piece() : PieceKind.Pawn, Team != null ? Team() : 0);
             // R642: held / holding another piece. Only Pawn Rush adds this bar (SteamPawnRushLink).
             if (source is IGripReadout grip) GripHudGui.Draw(grip, style);
         }

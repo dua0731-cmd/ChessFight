@@ -633,6 +633,7 @@ namespace ChessFight.RagdollLab.Net
                 {
                     staminaBar.Follow(driver);
                     staminaBar.Piece = () => runners.TryGetValue(session.Self, out var me) && me.Pawn != null ? me.Pawn.Piece : PieceKind.Pawn;
+                    staminaBar.Team = () => runners.TryGetValue(session.Self, out var me) && me.Pawn != null ? me.Pawn.Team : 0;
                 }
                 if (PawnRushCourseSkills.Current != null) PawnRushCourseSkills.Current.Local = pawn;
                 if (orbit != null) orbit.Follow(driver.FollowTarget, pawn.transform, rotation * Vector3.forward);

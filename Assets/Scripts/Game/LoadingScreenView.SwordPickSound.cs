@@ -159,13 +159,13 @@ namespace ChessFight.Game
             for (int side = 0; side < 2; side++)
             {
                 int n = Mathf.Min(side == 0 ? sideUs.Count : sideThem.Count, foundCards[side].Count);
-                for (int k = 0; k < n && k < 3; k++)
-                    AddCue(cues, "SwordPlate", FoundPlateAt + FoundPlateStep * k + PlateSlide, LeadSwordPlate,
-                           GainPlate * (1f - .17f * k), side == 0 ? -.55f : .55f);
+                for (int k = 0; k < n; k++)
+                    AddCue(cues, "SwordPlate", FoundPlateAt + FoundPlateStep * k + StripDrop, LeadSwordPlate,
+                           GainPlate * .85f, side == 0 ? -.55f : .55f);
             }
-            AddCue(cues, "SwordVs", FoundVsAt + VsSlam, LeadSwordVs, GainVs);
-            // R1148: our cards set down in the pick's row, just before its own rise (the three squares' taps went with them)
-            AddCue(cues, "SwordPlate", FoundTurnAt + FoundTurn * .8f, LeadSwordPlate, GainPlate * .6f, -.4f);
+            AddCue(cues, "SwordVs", FoundDown + FoundVs, LeadSwordVs, GainVs);
+            // the sides part
+            AddCue(cues, "SwordPlate", FoundTurnAt + FoundTurn * .5f, LeadSwordPlate, GainPlate * .6f);
             AddCue(cues, "SwordCard", (float)SwordPickDraft.FoundSeconds + CardsUp, LeadSwordCard, GainCard * .7f);
             for (int k = 0; k < SwordTicks; k++)
                 AddCue(cues, "SwordTick", (float)SwordPickDraft.CloseAt - SwordTicks + k, LeadSharp,

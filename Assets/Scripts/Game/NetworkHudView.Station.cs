@@ -19,7 +19,7 @@ namespace ChessFight.Game
     // Keys work but no button writes its key, here or on any screen (the user 2026-12-23: "모드 변경 키 m,enter은 안보이게해야 하고", "버튼
     // 안에 키 레이어가 보이는데 이런 부분 있으면 다 지워").
     // While matching the block stands at the top centre (NetworkHudView.StationMove.cs).
-    // All of them lean as one block (R1140, SlantPlate.cs; the measures that keep them in line are in NetworkHud.uss).
+    // All of them lean as one block (R1140; plates of WalnutPlate.cs since R1185, the measures that keep them in line are in Walnut.uss).
     // Over it the way back into a left match (R538), under it the reason. The card's picture: LobbyArt.ModeEmblem.
     public sealed partial class NetworkHudView
     {
@@ -50,7 +50,6 @@ namespace ChessFight.Game
                 cardNext = new MenuMarks.IconMark(MenuMarks.Icon.Next, 2.6f);
                 cardNext.AddToClassList("lb-next");
                 modeCard.Add(cardNext);
-                SlantPlate.On(modeCard, true);
             }
             yardButton = Bind(root, "yard", () => BrowseYard?.Invoke());
             AddIcon(yardButton, MenuMarks.Icon.Rook);
@@ -58,11 +57,6 @@ namespace ChessFight.Game
             playText = play?.Q<Label>(className: "fb-text");
             start = Bind(root, "start", () => StartGame?.Invoke());
             cancel = Bind(root, "cancel", () => Cancel?.Invoke());
-            foreach (var button in new[] { yardButton, play, start, cancel })
-            {
-                var plate = SlantPlate.On(button);
-                if (plate != null && button == play) plate.Chequered = true;
-            }
             var row = root.Q("lb-row");
             if (row?.parent != null) 
             {

@@ -96,6 +96,23 @@ namespace ChessFight.Game
             if (after > 0f) voice.PlayDelayed(after); else voice.Play();
         }
 
+        /// <summary>R1185 (the user: "손맛이 없어졌다"): the knock of a thick plate landing on its side as the button goes down, under the
+        /// click its release makes. The mode card's own landing, softly.</summary>
+        public static void Press(float share)
+        {
+            float volume = GameSettings.UiSound * share;
+            if (volume <= 0f || !Application.isPlaying) return;
+            var clip = Clip(Kind.Land);
+            if (clip == null || !Ready()) return;
+            var voice = voices[next];
+            next = (next + 1) % voices.Length;
+            voice.Stop();
+            voice.clip = clip;
+            voice.volume = Mathf.Clamp01(volume);
+            voice.pitch = 1f + Random.Range(-Wobble, Wobble);
+            voice.Play();
+        }
+
         static AudioClip Clip(Kind kind)
         {
             Ask();

@@ -23,7 +23,7 @@ namespace ChessFight.Game
         sealed class SkillCard
         {
             public Button Root;
-            public VisualElement Logo, Picture;
+            public LeanPicture Picture;
             public Label Key, Name, Chip, Line;
         }
 
@@ -74,7 +74,7 @@ namespace ChessFight.Game
             for (int i = 0; i < CodexOrder.Length; i++)
             {
                 int index = i;
-                var button = Pressable("", "pg-card cx-item", strip, () => PickCodex(index));
+                var button = Pressable("", i % 2 == 0 ? "pg-card cx-item" : "pg-card cx-item cx-item-dark", strip, () => PickCodex(index));
                 var picture = Element("cx-item-art", button);
                 Text(Loc.T(ChessPieces.Name(CodexOrder[i])), "cx-item-name", button);
                 codexItems.Add((button, picture));
@@ -104,8 +104,9 @@ namespace ChessFight.Game
                 card.Root = Pressable("", "fb fb-card cx-skill", cxBody, () => PlaySkill(card));
                 // R1158 (the user, 2026-12-24: "버튼 UI랑 헷갈리지 않게"): the picture fills the card's left end, with no frame or
                 // corners of its own. A cream tile standing on the card looked like the picked buttons (.pg-on).
-                card.Logo = Element("cx-logo", card.Root);
-                card.Picture = Element("cx-logo-pic", card.Logo);
+                card.Picture = new LeanPicture();
+                card.Picture.AddToClassList("cx-logo");
+                card.Root.Add(card.Picture);
                 var texts = Element("cx-skill-texts", card.Root);
                 var first = Element("row cx-skill-first", texts);
                 card.Key = Text("", "a-cap cx-key", first);
@@ -227,9 +228,9 @@ namespace ChessFight.Game
             card.Line.text = Loc.T(line);
             Show(card.Chip, key == "Q");
             // R1110: the skill's logo; one drawn with a frame is shown a little larger, its frame outside the card's edge
-            card.Logo.EnableInClassList("cx-logo-framed", framed);
-            card.Picture.style.backgroundImage = logo != null ? new StyleBackground(logo) : new StyleBackground(StyleKeyword.None);
-            Show(card.Logo, logo != null);
+            card.Picture.Zoom = framed ? 1.16f : 1f;
+            card.Picture.Picture = logo;
+            Show(card.Picture, logo != null);
         }
 
         static KeyCode KeyOf(string key) => key switch { "F" => KeyCode.F, "E" => KeyCode.E, "Q" => KeyCode.Q, "R" => KeyCode.R, _ => KeyCode.None };

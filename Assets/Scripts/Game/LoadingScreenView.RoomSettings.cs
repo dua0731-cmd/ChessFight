@@ -12,6 +12,8 @@ namespace ChessFight.Game
     // "방 설정". R1147: always in view, one tab each, so everyone in the room sees what will be played; a rule says what it
     // does under its name, and a slot of the course is one row with its map's name and picture, turned with two arrows.
     // Only the manager's clicks count. A Sword Fight room has the bots' page alone.
+    // R1185: the course stands beside the chat too, a small plate a slot with what was picked for it, whichever page is open; a press on one
+    // opens the 코스 page.
     public sealed partial class LoadingScreenView
     {
         // The manager picked a flow rule: the room's rules with that choice (PawnRushRules.Encode).
@@ -24,8 +26,9 @@ namespace ChessFight.Game
         sealed class CourseRow
         {
             public int Slot, Count;
-            public VisualElement Root, Picture;
-            public Label Name, Draft;
+            public VisualElement Root;
+            public LeanPicture Picture;
+            public Label Name, Draft, Plan;
             public Button Less, More;
             public int At = -1;
             // the width the name was last fitted into
@@ -36,7 +39,7 @@ namespace ChessFight.Game
         // A course row's inside, its picture and its two arrows (NetworkHud.uss .rm-slot).
         const float SlotWide = 301f, SlotPicture = 86f, SlotSteps = 74f;
 
-        VisualElement settingsBox, settingsTabs, rulesPage, coursePage, botsPage;
+        VisualElement settingsBox, settingsTabs, rulesPage, coursePage, botsPage, planBox;
         readonly Button[] settingsTab = new Button[3];
         int settingsAt = RulesTab;
         // Per flow rule (PawnRushRules' order), its choices' buttons.
@@ -77,7 +80,28 @@ namespace ChessFight.Game
             BuildCourse();
             BuildBots();
             roomStage.Add(settingsBox);
+            BuildPlan();
         }
+
+        // R1185: this match's course, beside the chat.
+        void BuildPlan()
+        {
+            planBox = Box("rm-plan");
+            planBox.Add(Text(Loc.T("이번 판 코스"), "rm-plan-title"));
+            var list = Box("rm-plan-list");
+            foreach (var row in courseRows)
+            {
+                var plate = Press("", "rm-plan-slot " + MenuSound.SoundClass(MenuSound.Kind.Tab), () => settingsAt = CourseTab);
+                plate.Add(Text(Loc.T(SlotWords(row.Slot)), "rm-plan-kind"));
+                row.Plan = Text("", "rm-plan-name");
+                plate.Add(row.Plan);
+                list.Add(plate);
+            }
+            planBox.Add(list);
+            roomStage.Add(planBox);
+        }
+
+        static string SlotWords(int slot) => slot < CourseSlotNames.Length ? CourseSlotNames[slot] : PawnRushSections.SlotNames[slot];
 
         void BuildRules()
         {
@@ -129,13 +153,14 @@ namespace ChessFight.Game
             for (int slot = 0; slot < PawnRushSections.SlotCount; slot++)
             {
                 var row = new CourseRow { Slot = slot, Count = Math.Min(table.Names(slot).Count, PawnRushCoursePicks.MaxChoice) };
-                row.Root = Box("rm-slot");
-                row.Picture = Box("rm-slot-picture");
+                row.Root = Box("rm-slot wn");
+                row.Picture = new LeanPicture();
+                row.Picture.AddToClassList("rm-slot-picture");
                 row.Root.Add(row.Picture);
                 var words = Box("rm-slot-words");
                 var line = Box("rm-slot-line");
-                line.Add(Text(Loc.T(slot < CourseSlotNames.Length ? CourseSlotNames[slot] : PawnRushSections.SlotNames[slot]), "rm-slot-kind"));
-                row.Draft = Text(Loc.T("제작 중"), "rm-slot-draft");
+                line.Add(Text(Loc.T(SlotWords(slot)), "rm-slot-kind"));
+                row.Draft = Text(Loc.T("제작 중"), "rm-slot-draft wn");
                 line.Add(row.Draft);
                 words.Add(line);
                 row.Name = Text("", "rm-slot-name");
@@ -183,7 +208,7 @@ namespace ChessFight.Game
         {
             bool rush = State.PawnRushRoom, bots = rush || State.SwordRoom;
             Shown(settingsBox, bots);
-            if (!bots) return;
+            if (!bots) { Shown(planBox, false); return; }
             Shown(settingsTabs, rush);
             int at = rush ? settingsAt : BotsTab;
             for (int i = 0; i < settingsTab.Length; i++) settingsTab[i].EnableInClassList("rm-tab-on", i == at);
@@ -191,8 +216,9 @@ namespace ChessFight.Game
             Shown(coursePage, at == CourseTab);
             Shown(botsPage, at == BotsTab);
             if (at == RulesTab) SyncRules();
-            else if (at == CourseTab) SyncCourse();
-            else SyncBots();
+            else if (at == BotsTab) SyncBots();
+            if (rush) SyncCourse();
+            Shown(planBox, rush);
         }
 
         void SyncRules()
@@ -238,13 +264,15 @@ namespace ChessFight.Game
             bool only = row.Count < 2, pinned = !only && at > 0;
             Say(row.Name, only ? (row.Slot == PawnRushSections.SlotCount - 1 ? Loc.T("국왕 알현실") : names.Count > 0 ? SectionWords(names[0]) : "")
                                : pinned ? SectionWords(names[at - 1]) : Loc.T("무작위"));
+            Say(row.Plan, row.Name.text);
             Shown(row.Draft, pinned && at - 1 >= table.Drawn(row.Slot));
             row.Root.EnableInClassList("rm-slot-on", pinned);
             var keys = table.Keys(row.Slot);
             var picture = pinned && PawnRushSections.Kind[row.Slot] == PawnRushSections.KindMiniGame && at - 1 < keys.Count ? Art(keys[at - 1]) : null;
             row.Pictured = picture != null;
             Shown(row.Picture, row.Pictured);
-            if (picture != null) row.Picture.style.backgroundImage = new StyleBackground(picture);
+            row.Root.EnableInClassList("rm-slot-pictured", row.Pictured);
+            row.Picture.Picture = picture;
         }
     }
 }

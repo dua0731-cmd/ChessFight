@@ -22,7 +22,7 @@ namespace ChessFight.Game
         const float BarWide = 240f, BarTall = 10f, BarLean = 4f, Land = .18f, Fade = .22f;
         // over the match's own HUD (0), under every menu and window
         const float SortingOrder = 4f;
-        static readonly Color White = new Color32(255, 247, 234, 255), Cream = new Color32(249, 226, 178, 255), Track = new Color(20 / 255f, 12 / 255f, 8 / 255f, .75f);
+        static readonly Color White = new Color32(255, 247, 234, 255), Gold = new Color32(255, 192, 58, 255), Track = new Color(42 / 255f, 24 / 255f, 14 / 255f, .85f);
 
         static MatchCount current;
 
@@ -92,7 +92,7 @@ namespace ChessFight.Game
             bar = new LoadingScreenView.RSlant(BarLean, Color.clear);
             track.Add(bar);
             Place(bar, 0f, 0f, BarWide, BarTall);
-            bar.Bar(0f, BarTall, Cream);
+            bar.Bar(0f, BarTall, Gold);
             word = Words(box, GoSize);
             Place(word, 0f, NumberTop, StageWide, 270f);
             screen.style.display = DisplayStyle.None;

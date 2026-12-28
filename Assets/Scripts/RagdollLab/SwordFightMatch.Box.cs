@@ -367,12 +367,7 @@ namespace ChessFight.RagdollLab
             int falls = view.OutsWhite + view.OutsBlack;
             string text = onBoard > 0 ? Loc.T("궁극기 상자 있음!") : Loc.F("상자까지 {0}번 더 떨어뜨리기", SwordBoxes.ToNext(settings.Tune, falls));
             bool twice = settings.Has(SwordFeature.GoalText) && SwordRework.DoubleNow(settings, view.Phase, Clock);
-            int bh = Px(20, s), ends = Mathf.CeilToInt(7f * s) + 1;
-            float bw = Mathf.Round(Mathf.Max(120f * s, Measure(bodyStyle, text, 12f * s) + 20f * s));
-            float y = clock.yMax + (twice ? 28f : 3f) * s;
-            var r = new Rect(Mathf.Round(clock.center.x - bw / 2f), Mathf.Round(y), bw, bh);
-            Sliced(r, Baked("rw-box", () => Rounded(ends * 2 + 4, bh, 7f * s, new Color(30 / 255f, 22 / 255f, 10 / 255f, .9f), HudGold, Mathf.Max(1f, 1.2f * s))), ends);
-            Words(r, text, bodyStyle, 12f * s, onBoard > 0 ? HudGoldText : HudIvory);
+            Tag(clock.center.x, clock.yMax + (twice ? 32f : 6f) * s, text, HudGlass.Wood.Ebony, onBoard > 0 ? HudGlass.Amber : HudIvory, 11.6f, s);
         }
 
         void DestroyBoxPictures()

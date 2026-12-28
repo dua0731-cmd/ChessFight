@@ -43,7 +43,7 @@ namespace ChessFight.RagdollLab
                 shown.Players.Add(new ResultPlayer
                 {
                     Name = p.Name, Team = p.Team == 1 ? 1 : 0, Piece = p.Piece, Self = p.Self,
-                    Knockouts = p.Knockouts, Falls = p.Falls,
+                    Knockouts = p.Knockouts, Falls = p.Falls, Skin = WornSword(p.Id, p.Piece),
                 });
             var leave = game.LeaveAfterResult ?? game.LeaveMatch;
             PawnRushResultFlow.ToRoom = game.BackToRoom;
@@ -56,6 +56,13 @@ namespace ChessFight.RagdollLab
                 Debug.LogException(e);
                 PawnRushResultFlow.Leave = null;
             }
+        }
+
+        // R1185: the sword he holds on the result's board: the skin he fought with (one who has left: the piece's own).
+        int WornSword(ulong id, PieceKind piece)
+        {
+            if (!game.Fighters.TryGetValue(id, out var f) || f == null || f.Pawn == null || f.Pawn.Appearance == null) return -1;
+            return CourtInventory.SwordOf(f.Pawn.Appearance.Look, piece);
         }
     }
 }

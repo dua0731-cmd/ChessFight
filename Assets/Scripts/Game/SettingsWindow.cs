@@ -455,7 +455,7 @@ namespace ChessFight.Game
                             Bind(GameKey.Spray, "스프레이", "발밑에 장착한 스프레이를 남깁니다."),
                             Bind(GameKey.YardRide, "탈것 타고 내리기", "연습장에서 목마나 대포 카트를 타고 내립니다. 오리 튜브는 물에 닿으면 자동으로 펼쳐집니다."),
                             Bind(GameKey.Chat, "채팅 열기", "채팅 입력창을 엽니다."),
-                            Bind(GameKey.Sheet, "경기 명단 (기보지)", "경기 중 누르고 있으면 경기 명단이 열립니다. 팀 음성 채팅과 음소거를 관리할 수 있습니다."),
+                            Bind(GameKey.Sheet, "경기 명단", "경기 중 누르고 있으면 경기 명단이 열립니다. 팀 음성 채팅과 음소거를 관리할 수 있습니다."),
                             Bind(GameKey.Talk, "누르고 말하기", "누르고 있는 동안 음성이 전송됩니다."),
                         } },
                         new Section { Title = "튜토리얼", Items = new Item[]
@@ -677,6 +677,7 @@ namespace ChessFight.Game
                 // 10-30 design A: the chosen tab is underlined in gold (USS), no longer on a glass plate (10-27)
                 tab.clicked += () => { if (tabIndex != index) { tabIndex = index; pageIndex = 0; ShowTab(); } };
                 ChunkyButtons.Springy(tab);
+                WalnutPlate.On(tab);
                 tabsBox?.Add(tab);
             }
 
@@ -727,6 +728,7 @@ namespace ChessFight.Game
                 sub.EnableInClassList("s2-sub-on", i == pageIndex);
                 sub.clicked += () => { if (pageIndex != index) { pageIndex = index; ShowTab(); } };
                 ChunkyButtons.Springy(sub);
+                WalnutPlate.On(sub);
                 subsBox.Add(sub);
             }
             ShowPage();
@@ -758,6 +760,7 @@ namespace ChessFight.Game
             }
             RuntimePanels.ApplyDisplay(content);
             ChunkyButtons.Attach(content);
+            WalnutPlate.Attach(content);
             scroll = 0;
             ScrollTo(0);
             Refresh();
@@ -894,7 +897,7 @@ namespace ChessFight.Game
             var text = Add(val, "s2-toggle-text", "");
             var button = new Button { focusable = false };
             button.AddToClassList("s2-switch");
-            Add(button, "s2-switch-knob");
+            Add(button, "s2-switch-knob").AddToClassList(WalnutPlate.ClassName);
             val.Add(button);
             button.clicked += () => { c.Set(c.Get() == 1 ? 0 : 1); Changed(); };
             ChunkyButtons.Springy(button);

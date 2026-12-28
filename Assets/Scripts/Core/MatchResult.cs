@@ -18,6 +18,8 @@ namespace ChessFight.Network
         public bool Self, Host;
         // R1109 (Sword Fight on this scene): the falls this player caused and took.
         public int Knockouts, Falls;
+        // R1185: the skin his sword wore (CourtInventory.SwordOf); -1 the piece's own sword.
+        public int Skin = -1;
 
         public bool Finished => FinishSeconds >= 0;
     }

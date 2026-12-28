@@ -20,7 +20,8 @@ namespace ChessFight.Game
         sealed class GoalRow
         {
             public Button Root;
-            public VisualElement Picture, Fill, Tick;
+            public VisualElement Picture, Tick;
+            public SquaresBar Fill;
             public Label Count;
         }
 
@@ -46,21 +47,23 @@ namespace ChessFight.Game
             var head = Element("row gl-head", list);
             Text(Loc.T("내 도전과제"), "pg-title", head);
             glDone = Text("", "pg-chip", head);
+            var board = Element("gl-board", list);
             for (int i = 0; i < glRows.Length; i++)
             {
                 int index = i;
                 var row = glRows[i] = new GoalRow();
-                row.Root = Pressable("", "pg-card gl-row", list, () => PickGoal(index));
+                row.Root = Pressable("", i % 2 == 0 ? "pg-card gl-row" : "pg-card gl-row gl-row-dark", board, () => PickGoal(index));
                 row.Picture = Element("gl-pic", Element("gl-frame", row.Root));
                 var texts = Element("gl-texts", row.Root);
                 Text(GoalName(i), "gl-name", texts);
                 Text(Loc.T(goalTasks[i]), "gl-task", texts);
-                row.Fill = Element("gl-fill", Element("gl-track", texts));
+                texts.Add(row.Fill = new SquaresBar("gl-fill"));
                 var end = Element("row gl-end", row.Root);
                 row.Tick = Element("gl-tick", end);
                 row.Tick.Add(new MenuMarks.IconMark(MenuMarks.Icon.Check, 2.6f));
                 row.Count = Text("", "gl-count", end);
             }
+            Element("gl-foot wn", goalsPage);
             var side = Element("gl-side", goalsPage);
             glCap = Text("", "pg-cap", side);
             glPrize = Text("", "pg-title gl-prize", side);
@@ -113,7 +116,7 @@ namespace ChessFight.Game
                 var row = glRows[i];
                 Lit(row.Root, i == goalPicked);
                 row.Root.EnableInClassList("gl-reached", reached);
-                row.Fill.style.width = Length.Percent(100f * Mathf.Clamp01(done / (float)of));
+                row.Fill.Share = done / (float)of;
                 row.Count.text = reached ? Loc.T("달성") : done + " / " + of;
                 Show(row.Tick, reached);
                 GoodsPictures.Put(row.Picture, CourtInventory.Prize(i));

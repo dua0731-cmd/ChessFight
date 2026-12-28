@@ -76,9 +76,9 @@ namespace ChessFight.PawnRush
             return !(p.z < -8f || p.z > 28.5f || Mathf.Abs(p.x) > (p.z < 0f ? 6.5f : 22.5f) || p.y < -2f || p.y > 20f);
         }
 
-        // R1010 (user 12-05 on the HUD canvas "A안 3차": "미니게임은 지금 처럼 미니 게임 흑팀 백팀 구분 할 수 있도록 가운데
-        // 정렬로", then "유니티에 넣어줘"): the card keeps what it says and is drawn in the lobby's glass, everything centred;
-        // the way line and the one-line rule are glass boxes too. Laid out on the canvas's 1280 x 720 (HudGlass.Scale).
+        // R1010 (user 12-05 on the HUD canvas "A안 3차": "미니게임은 지금 처럼 미니 게임 흑팀 백팀 구분 할 수 있도록"): the card
+        // keeps telling the two teams' sides apart. R1185 (dy 12-28): the card and the one-line rule are HudCards', in wood.
+        // Laid out on the canvas's 1280 x 720 (HudGlass.Scale).
         void OnGUI()
         {
             if (Event.current.type != EventType.Repaint || LoadingScreenView.Showing) return;
@@ -100,8 +100,8 @@ namespace ChessFight.PawnRush
         {
             string teamName = Loc.T(hintTeam == Teams.White ? "백팀" : "흑팀");
             var font = HudGlass.Body;
-            float size = 14f * s, edge = 4f * s;
-            float tagW = Mathf.Max(62f * s, HudGlass.Width(teamName, font, size, true) + 14f * s);
+            float size = 12f * s, edge = 5f * s;
+            float tagW = Mathf.Max(54f * s, HudGlass.Width(teamName, font, size, true) + 16f * s);
             float textW = HudGlass.Width(visibleHint, font, size, true);
             float need = edge + tagW + textW + 20f * s, most = Screen.width - 8f;
             if (need > most)
@@ -112,13 +112,11 @@ namespace ChessFight.PawnRush
                 textW *= shrink;
                 need = most;
             }
-            float h = 30f * s;
+            float h = 27f * s;
             var box = new Rect((Screen.width - need) * .5f, HudRows.Up("way", HudRows.Way, 76f * s, h, need), need, h);
-            HudGlass.Shadow(box, s, 6f, 2f, .35f);
-            HudGlass.Box(box, s, HudGlass.Glass, HudGlass.Alpha(HudGlass.Kick, .45f));
-            float line = Mathf.Max(1f, s);
-            HudGlass.Round(new Rect(box.x + line, box.y + line, edge, h - 2f * line), Arena.TeamColor(hintTeam, true), 0f);
-            HudGlass.Text(new Rect(box.x + edge, box.y, tagW, h), teamName, font, size, HudGlass.Ivory, TextAnchor.MiddleCenter, true);
+            HudGlass.Dusk(box, 6f * s, 3f * s, .4f);
+            HudGlass.Board(box, s, Arena.TeamColor(hintTeam, true));
+            HudGlass.Text(new Rect(box.x + edge, box.y, tagW, h), teamName, font, size, HudGlass.Amber, TextAnchor.MiddleCenter, true);
             HudGlass.Text(new Rect(box.x + edge + tagW, box.y, textW + 4f, h), visibleHint, font, size, HudGlass.Ivory, TextAnchor.MiddleLeft, true);
         }
 
@@ -152,89 +150,43 @@ namespace ChessFight.PawnRush
                 RuleStrip(s, title, how[0]);
                 return;
             }
-            // the card: 512 wide on the canvas (narrower screens shrink it whole), under the standings strip
-            float u = Mathf.Min(s, HudRows.TopRoom / 512f);
-            bool two = how.Length > 1;
-            // R1174: a line too long for the card in the language shown goes on a second row, and the card grows by it
-            float size1 = 14f * u, size2 = 13f * u, room = 480f * u;
-            var rows1 = HudRows.Words(how[0], room, ref size1, out _);
-            var rows2 = two ? HudRows.Words(how[1], room, ref size2, out _, false) : null;
-            float tall1 = HudRows.Tall(rows1, size1, 20f * u), tall2 = two ? HudRows.Tall(rows2, size2, 19f * u) : 0f;
-            float more = tall1 - 20f * u + (two ? tall2 - 19f * u : 0f), height = (two ? 178f : 156f) * u + more;
-            var card = new Rect((Screen.width - 512f * u) * .5f, HudRows.Down("rule", HudRows.Rule, 64f * s, height), 512f * u, height);
-            HudGlass.Shadow(card, u, 12f, 6f, .5f);
-            HudGlass.Box(card, u);
-            // the room (a gold kicker), the game, what to do
-            HudGlass.Kicker(new Rect(card.x, card.y + 10f * u, card.width, 16f * u), Loc.T(PlaceName()), 11f * u, HudGlass.Kick, 2f * u,
-                            TextAnchor.MiddleCenter);
-            HudGlass.Text(new Rect(card.x, card.y + 29f * u, card.width, 30f * u), title, HudGlass.Display(title), 26f * u, HudGlass.Ivory);
-            var body = new Rect(card.x + 16f * u, card.y + 62f * u, room, tall1);
-            HudRows.Draw(body, rows1, size1, HudGlass.Ivory);
-            if (two) HudRows.Draw(new Rect(body.x, body.yMax + 3f * u, room, tall2), rows2, size2, HudGlass.Alpha(HudGlass.Ivory, .8f), TextAnchor.MiddleCenter, false);
-            // whose side is which: white's chip and black's, in the order they stand seen from the entrance; mine in its
-            // colour's full edge with a gold "우리 팀" tag, the other fainter with "상대 팀"
-            bool shared = PawnRushMissions.Shared(game);
-            int leftTeam = OnLeft(Teams.White) ? Teams.White : Teams.Black;
-            float gap = 10f * u, chipW = 232f * u, chipH = 48f * u, cy = card.y + (two ? 116f : 94f) * u + more;
-            float x0 = card.center.x - chipW - gap * .5f;
-            for (int side = 0; side < 2; side++)
+            // the card (R1185: HudCards'), smaller whole on a narrow screen, under the course's row
+            float u = Mathf.Min(s, HudRows.TopRoom / HudCards.BriefWide);
+            int left = OnLeft(Teams.White) ? Teams.White : Teams.Black;
+            var card = new HudCards.Brief
             {
-                int team = side == 0 ? leftTeam : 1 - leftTeam;
-                bool mine = team == hintTeam;
-                var chip = new Rect(x0 + side * (chipW + gap), cy, chipW, chipH);
-                var colour = Arena.TeamColor(team, true);
-                float dim = mine ? 1f : .85f;
-                HudGlass.Round(chip, HudGlass.Alpha(colour, mine ? .14f : .07f), 3f * u);
-                HudGlass.Round(chip, HudGlass.Alpha(colour, mine ? 1f : .6f), 3f * u, (mine ? 2f : 1f) * u);
-                string name = Loc.T(team == Teams.White ? "백팀" : "흑팀"), tag = Loc.T(mine ? "우리 팀" : "상대 팀");
-                float nameW = HudGlass.Width(name, HudGlass.Body, 14f * u, true), tagW = HudGlass.Width(tag, HudGlass.Body, 10f * u, true) + 12f * u;
-                float lx = chip.center.x - (nameW + 6f * u + tagW) * .5f, ly = chip.y + 5f * u;
-                HudGlass.Text(new Rect(lx, ly, nameW + 2f, 20f * u), name, HudGlass.Body, 14f * u, HudGlass.Alpha(HudGlass.Ivory, dim), TextAnchor.MiddleLeft, true);
-                var pill = new Rect(lx + nameW + 6f * u, ly + 2.5f * u, tagW, 15f * u);
-                HudGlass.Pill(pill, mine ? HudGlass.Gold : new Color(243 / 255f, 235 / 255f, 221 / 255f, .14f * dim));
-                HudGlass.Text(pill, tag, HudGlass.Body, 10f * u, mine ? HudGlass.Dark : HudGlass.Alpha(HudGlass.Ivory, .75f * dim), TextAnchor.MiddleCenter, true);
-                string where = shared
-                    ? Loc.T(team == Teams.White ? "가운데 공용 판의 밝은 칸" : "가운데 공용 판의 어두운 칸")
-                    : Loc.T(side == 0 ? "입구에서 왼쪽 진영" : "입구에서 오른쪽 진영") + ", " + Loc.T(team == Teams.White ? "청록색" : "주황색");
-                float whereSize = 11f * u, whereW = HudGlass.Width(where, HudGlass.Body, whereSize);
-                if (whereW > chipW - 10f * u) whereSize = Mathf.Floor(whereSize * (chipW - 10f * u) / whereW);
-                HudGlass.Text(new Rect(chip.x, chip.y + 27f * u, chip.width, 16f * u), where, HudGlass.Body, whereSize,
-                              HudGlass.Alpha(HudGlass.Ivory, (mine ? .85f : .7f) * dim), TextAnchor.MiddleCenter);
-            }
+                Place = Loc.T(PlaceName()), Title = title, How = how[0], More = how.Length > 1 ? how[1] : null,
+                Left = HalfOf(left, true), Right = HalfOf(1 - left, false), Time = Mathf.Clamp01(1f - since / BriefSeconds)
+            };
+            float tall = HudCards.Tall(card, u);
+            HudCards.Draw(card, new Rect((Screen.width - HudCards.BriefWide * u) * .5f, HudRows.Down("rule", HudRows.Rule, 84f * s, tall), HudCards.BriefWide * u, tall), u);
         }
 
-        // After the card: the rule in one line, kept in sight - the game in gold, what to do, and the count where the game
-        // has one (R687: pieces taken, towers rung ... "6개 중 3개").
+        // Whose side is which, in the order they stand seen from the entrance: mine on the ivory half.
+        HudCards.Half HalfOf(int team, bool left)
+        {
+            string where = PawnRushMissions.Shared(game)
+                ? Loc.T(team == Teams.White ? "가운데 공용 판의 밝은 칸" : "가운데 공용 판의 어두운 칸")
+                : Loc.T(left ? "입구에서 왼쪽 진영" : "입구에서 오른쪽 진영") + ", " + Loc.T(team == Teams.White ? "청록색" : "주황색");
+            return new HudCards.Half { Mine = team == hintTeam, Team = team == Teams.Black ? 1 : 0, Name = Loc.T(team == hintTeam ? "우리 팀" : "상대 팀"), Where = where, Lane = Arena.TeamColor(team, true) };
+        }
+
+        // After the card: the rule in one line, kept in sight - the game in gold, what to do, and both teams' counts where the
+        // game has one (R687: pieces taken, towers rung ...).
         void RuleStrip(float s, string title, string what)
         {
-            string rest = "    " + what;
+            var task = new HudCards.Task { Title = title, What = what, MyTeam = hintTeam == Teams.Black ? 1 : 0 };
             if (stations != null)
                 foreach (var station in stations)
-                    if (station != null && station.Team == hintTeam && station.Game is IProgressCount counted && counted.Total > 0)
-                        rest += "  (" + Loc.F("{1}개 중 {0}개", counted.Done, counted.Total) + ")";
-            var titleFont = HudGlass.Display(title);
-            float tw = HudGlass.Width(title, titleFont, 15f * s), rw = HudGlass.Width(rest, HudGlass.Body, 14f * s, true);
-            float w = tw + rw + 32f * s, h = 30f * s, most = HudRows.TopRoom;
-            if (w > most)
-            {
-                // R1174: no room for both on one row (a long rule, a narrow window): the game over its rule
-                float size = 14f * s;
-                var rows = HudRows.Words(rest.Trim(), most - 32f * s, ref size, out float wide);
-                w = Mathf.Max(tw, wide) + 32f * s;
-                h = 26f * s + HudRows.Tall(rows, size, 24f * s);
-                var tall = new Rect((Screen.width - w) * .5f, HudRows.Down("rule", HudRows.Rule, 64f * s, h), w, h);
-                HudGlass.Shadow(tall, s, 6f, 2f, .35f);
-                HudGlass.Box(tall, s);
-                HudGlass.Text(new Rect(tall.x, tall.y + 5f * s, w, 21f * s), title, titleFont, 15f * s, HudGlass.GoldText);
-                HudRows.Draw(new Rect(tall.x, tall.y + 25f * s, w, h - 27f * s), rows, size, HudGlass.Ivory);
-                return;
-            }
-            var box = new Rect((Screen.width - w) * .5f, HudRows.Down("rule", HudRows.Rule, 64f * s, h), w, h);
-            HudGlass.Shadow(box, s, 6f, 2f, .35f);
-            HudGlass.Box(box, s);
-            float x = box.x + 16f * s;
-            HudGlass.Text(new Rect(x, box.y, tw + 2f, h), title, titleFont, 15f * s, HudGlass.GoldText, TextAnchor.MiddleLeft);
-            HudGlass.Text(new Rect(x + tw, box.y, rw + 4f, h), rest, HudGlass.Body, 14f * s, HudGlass.Ivory, TextAnchor.MiddleLeft, true);
+                    if (station != null && station.Game is IProgressCount counted && counted.Total > 0)
+                    {
+                        if (station.Team == hintTeam) task.Ours = counted.Done;
+                        else task.Theirs = counted.Done;
+                        task.Of = Mathf.Max(task.Of, counted.Total);
+                    }
+            float room = HudRows.TopRoom;
+            var size = HudCards.Size(task, s, room);
+            HudCards.Draw(task, new Rect((Screen.width - size.x) * .5f, HudRows.Down("rule", HudRows.Rule, 84f * s, size.y), size.x, size.y), s, room);
         }
     }
 }

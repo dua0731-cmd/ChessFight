@@ -6,7 +6,7 @@ using UnityEngine;
 namespace ChessFight.Game
 {
     // The actions the player can bind (settings → 조작 → 키 설정), two keys each. Sheet opens the
-    // match sheet (기보지, R131; it was the unused "Score" on ` until then), Talk is push to talk.
+    // match's player list (R131; it was the unused "Score" on ` until then), Talk is push to talk.
     // R786: Skill2 (Q) and Respawn (R) are gone - nothing in either mode read them, and as hidden bindings they would
     // still have swapped keys with the shown ones. Saved keys go by name (key.<action>.<slot>), so the order is free.
     // Unstuck (R, R786) is held to go back when the match says the pawn is stuck (SteamPawnRushLink.Unstuck, StuckWatch);

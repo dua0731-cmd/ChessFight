@@ -17,7 +17,7 @@ namespace ChessFight.Game
         public const int Strip = 0, Rule = 10, Eagles = 20, Crown = 30, Held = 40, Stomp = 41, Frozen = 42, Aimed = 43, Ultimate = 44,
                          Revenge = 50, Fall = 60, Tease = 70, Prompt = 80, Waltz = 81, Chain = 82, Stuck = 90;
         // Up from the bottom.
-        public const int Stamina = 0, Watch = 1, Skill = 10, Lesson = 11, Way = 20, Gather = 30, TeaseKey = 40, Sword = 50;
+        public const int Stamina = 0, Watch = 1, Keys = 5, Skill = 10, Lesson = 11, Way = 20, Gather = 30, TeaseKey = 40, Sword = 50;
 
         static readonly ScreenRows down = new ScreenRows(), up = new ScreenRows();
         static float listLeft, barLeft, barTall;
@@ -54,6 +54,9 @@ namespace ChessFight.Game
         /// where it would reach them (the practice yard's cards, which are not drawn here, ask this).</summary>
         public static float Foot(float foot, float wide) =>
             Now(barFrame) && (Screen.width + wide) * .5f > barLeft - Gap ? Mathf.Max(foot, barTall) : foot;
+
+        /// <summary>The same, over whatever stands in the bottom column now.</summary>
+        public static float Over(float foot, float wide) => Mathf.Max(Foot(foot, wide), up.Reach(Time.frameCount) + Gap);
 
         /// <summary>The live ranking's list is up on the right, from <paramref name="left"/> px on: the top notices keep off it.</summary>
         public static void ListAt(float left)
