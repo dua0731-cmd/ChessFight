@@ -5,13 +5,13 @@ namespace ChessFight.Network
     // The Royal Wardrobe's two lanes of jewelry chests (R1057, the user's plan of 12-11, design §28). From the fork on the top
     // gallery the players choose one: the west lane, "the beat lane" (each chest is a matter of when), or the east lane,
     // "the jostling lane" (each chest is a matter of the others). Each has three open chests, long side along the way, their
-    // floors level with the gallery (ChestY) and a drop all round. From the first chest to the second four round hat boxes
-    // stand in a row, a jump apart; from the second to the third a royal scepter lies over the drop and rolls (R1101, the
-    // user, 12-15: the lanes longer and the chests farther apart, the hat boxes to jump, the west's rolling scepter in the
-    // east too). There is no way across between the lanes: the drop is wider than the longest leap. Whoever falls comes back
-    // to the fork.
-    //   west   the ring chest, the hat boxes, the staff chest (climbed along its walls), the scepter, the crown chest
-    //   east   the tiara chest, the hat boxes, the earring chest, the scepter, the big trunk
+    // floors level with the gallery (ChestY) and a drop all round. Between two chests the lanes meet (R1202, the user's pick of
+    // 12-27, "사이마다 만나기"; RoyalWardrobeRules.Meets.cs): from both first chests hat boxes lead onto one round tray in the
+    // hall's middle and from it to both second chests; from both second chests a rolling scepter (R1101) leads onto one
+    // cushion and from it hat boxes to both third chests. So nobody is apart from the others for longer than one chest, and
+    // at either meeting place one may change lanes. Whoever falls comes back to the last of them: the fork, the tray, the cushion.
+    //   west   the ring chest, the staff chest (climbed along its walls), the crown chest
+    //   east   the tiara chest, the earring chest, the big trunk
     public static partial class RoyalWardrobeRules
     {
         // ------------------------------------------------------------------ the lanes
@@ -24,8 +24,7 @@ namespace ChessFight.Network
         // TopZ1 long) leads onto the first.
         public const double LaneX = 7.5, ChestY = TopY, ChestHalf = 3.5, ChestIn = 3.1, ChestRim = 1.2, RimLow = 0.35, ChestFoot = 4.0,
                             LaneBoard = 3.0, ForkZ1 = TopZ1 + 1.5;
-        // Where each chest begins and ends along the way: [lane][chest]. The hat boxes fill what lies between the first and the
-        // second (PadZ), the scepter spans what lies between the second and the third.
+        // Where each chest begins and ends along the way: [lane][chest].
         public static readonly double[][] ChestZ0 = { new[] { ForkZ1, 49.4, 67.9 }, new[] { ForkZ1, 46.9, 64.9 } },
                                           ChestZ1 = { new[] { 35.5, 58.4, LandZ0 }, new[] { 33.0, 56.9, LandZ0 } };
 
@@ -33,15 +32,6 @@ namespace ChessFight.Network
         public static double LaneMid(int lane) => LaneSide(lane) * LaneX;
         // The drop between the two lanes.
         public static double LaneGap => 2 * (LaneX - ChestHalf);
-
-        // ------------------------------------------------------------------ the hat boxes
-
-        // PadCount round hat boxes PadRadius round on stands, their lids level with the chests' floors, in a row on the lane's
-        // middle line from its first chest to its second, PadGap from either chest and from one another: each a jump (a run's
-        // jump goes a little farther, a sprint's well over), and whoever misses one falls to the hall's floor - back to the fork.
-        public const int PadCount = 4;
-        public const double PadRadius = 0.8, PadGap = 1.5;
-        public static double PadZ(int lane, int pad) => ChestZ1[lane][0] + PadGap + PadRadius + pad * (2 * PadRadius + PadGap);
 
         // ------------------------------------------------------------------ west 1: the ring chest
 
@@ -156,7 +146,7 @@ namespace ChessFight.Network
         // floor would leave its corners, which a bar about the middle never reaches, to run past it.
         //   From the last hat box one steps down TraySink onto the tray, inside the south end wall, up to TrayZ1. From there to
         //   PitZ1 the chest has no floor (PitLong): whoever falls in is caught PitCatch under the floors and comes back to the
-        //   fork. From PitZ1 on lies the ledge, level with the chests' floors, and on it the scepter's end (west 3).
+        //   tray. From PitZ1 on lies the ledge, level with the chests' floors, and at its end the way out onto the scepter.
         //   Only the two long walls' inner faces are climbed; their tops are a ridge nobody stands on, and every other face is
         //   NoClimb. The way is along either wall, from over the tray to over the ledge - a climb up TraySink on the way.
         //   Over the pit the queen's staff turns about the pit's middle (StaffZ), level, StaffRate degrees a second, the way
@@ -204,48 +194,6 @@ namespace ChessFight.Network
                 foreach (double x in new[] { middle - side * BodyHalf, middle })
                     if (StaffHeadAt(x, z + off, t)) return true;
             return false;
-        }
-
-        // ------------------------------------------------------------------ west 3, east 3: the scepters
-
-        // From the second chest to the third of each lane lies a royal scepter, a round shaft ScepterRadius thick from
-        // ScepterZ0 in the one chest to ScepterZ1 in the other, over the drop between them, its orb (OrbRadius) in the third
-        // chest; its top is a step (ScepterLip) over the chests' floors, its way out of the one chest a notch ScepterNotch
-        // either side. It rolls under whoever runs along it, now one way and now the other (two swings of different lengths,
-        // so it never quite repeats); its gems blink RollCue before it turns back. The east's (R1101) is the west's, as
-        // long as its drop, ScepterLag[lane] ahead of it in its swings.
-        public const double ScepterRadius = 0.75, ScepterLip = 0.25, ScepterY = ChestY + ScepterLip - ScepterRadius, OrbRadius = 1.0, ScepterNotch = 0.8;
-        public const double RollA = 80, RollAPeriod = 9, RollB = 35, RollBPeriod = 5.2, RollCue = 0.8;
-        public static readonly double[] ScepterLag = { 0, 4.1 };
-        public static double ScepterZ0(int lane) => ChestZ1[lane][1] - 0.8;
-        // The second chest's floor ends here; beyond it only the notch.
-        public static double ScepterFloorZ1(int lane) => ScepterZ0(lane) - 0.1;
-        public static double ScepterZ1(int lane) => ChestZ0[lane][2] + 0.9;
-        public static double OrbZ(int lane) => ScepterZ1(lane) + 0.5;
-        // The third chest's floor is whole from here; before it, beside the orb.
-        public static double OrbFloorZ0(int lane) => OrbZ(lane) + OrbRadius;
-
-        // Degrees a scepter has rolled, and how fast it rolls (degrees a second): positive, its top goes west.
-        public static double ScepterRoll(int lane, double t) => ScepterRoll(t + ScepterLag[lane]);
-        public static double ScepterRate(int lane, double t) => ScepterRate(t + ScepterLag[lane]);
-        public static Cue ScepterCueAt(int lane, double t) => ScepterCueAt(t + ScepterLag[lane]);
-        static double ScepterRoll(double t) =>
-            RollA * Math.Sin(2 * Math.PI * (t / RollAPeriod % 1.0)) + RollB * Math.Sin(2 * Math.PI * (t / RollBPeriod % 1.0));
-        static double ScepterRate(double t) =>
-            RollA * 2 * Math.PI / RollAPeriod * Math.Cos(2 * Math.PI * (t / RollAPeriod % 1.0)) +
-            RollB * 2 * Math.PI / RollBPeriod * Math.Cos(2 * Math.PI * (t / RollBPeriod % 1.0));
-        // The speed it carries whoever stands on it sideways, at most (m/s): the pawn goes along as its hips would (RagdollPawn
-        // asks a moving floor how fast it goes there), PawnHips over the shaft's top.
-        public static double ScepterFastest =>
-            (RollA * 2 * Math.PI / RollAPeriod + RollB * 2 * Math.PI / RollBPeriod) * Math.PI / 180 * (ScepterRadius + PawnHips);
-
-        // The gems: blinking when it is about to turn back within RollCue, else dark.
-        static Cue ScepterCueAt(double t)
-        {
-            bool now = ScepterRate(t) >= 0;
-            for (int i = 1; i <= 8; i++)
-                if (ScepterRate(t + RollCue * i / 8) >= 0 != now) return Cue.Warn;
-            return Cue.Off;
         }
 
         // ------------------------------------------------------------------ west 3: the crown
@@ -312,7 +260,7 @@ namespace ChessFight.Network
         // into the drop (12-13: thrown along its swing, as a drop first did, nobody went over the rim: on the chest's long
         // sides that way is along the chest).
         public const int EarringCount = 4;
-        // The tree stands EarringIn into its chest (the drops' reach and the scepter's notch behind them, R1101).
+        // The tree stands EarringIn into its chest (the drops' reach and the way out behind them, R1101).
         public static double EarringZ => ChestZ0[LaneEast][1] + EarringIn;
         public const double EarringIn = 5.0, EarringSlow = 3.0, EarringRamp = 1.0, EarringFast = 3.0, EarringCycle = EarringSlow + EarringFast + 2 * EarringRamp,
                             EarringCreep = 30, EarringRush = 110, EarringNear = 1.5, EarringFar = 2.65, EarringBall = 0.5, EarringRise = 0.75,
@@ -373,7 +321,7 @@ namespace ChessFight.Network
         static readonly double[] TrunkSpotAcross = { -2.2, -0.75, 0.75, 2.2 };
         const int SaltTrunk = 501;
 
-        // The trunk stands TrunkPorch into its chest: before it the porch, where the east scepter's orb lies (R1101).
+        // The trunk stands TrunkPorch into its chest: before it the porch (R1101).
         public const double TrunkPorch = 3.6;
         public static double TrunkZ0 => ChestZ0[LaneEast][2] + TrunkPorch;
         public static double TrunkZ1 => ChestZ1[LaneEast][2];

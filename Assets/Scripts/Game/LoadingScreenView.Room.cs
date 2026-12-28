@@ -11,7 +11,8 @@ namespace ChessFight.Game
     // then "방 생성은 추천대로 해주고"): a screen of its own in the lobby's look, over the entrance screen - what a room can do
     // is what it was.
     //
-    //   - Top: the mode the room was made with (the card picked in 게임 모드 선택), its size, the room's number and "복사".
+    //   - Top: the mode the room was made with (the card picked in 게임 모드 선택), its size, in the middle the room's number and "복사" on a sign of its own, larger
+    //     (R1214, dy: "방 번호도 더 잘 보이게").
     //     R1185 (the user 2026-12-28): the look of 12-20 with new places - ivory rows against ebony ones, VS between the lists, one
     //     background for all; the pieces' faces in gold hexagons.
     //   - Left: the two teams side by side, a row a seat. An empty row is a button: a click moves this PC's player there
@@ -86,7 +87,6 @@ namespace ChessFight.Game
             top.Add(roomMode);
             roomSize = Text("", "rm-size wn");
             top.Add(roomSize);
-            top.Add(Box("grow"));
             var sign = Box("rm-sign wn");
             sign.Add(Text(Loc.T("방 번호"), "rm-code-label"));
             roomCode = Text("", "rm-code");
@@ -97,7 +97,9 @@ namespace ChessFight.Game
                 CopyRoomRequested?.Invoke();
             });
             sign.Add(roomCopy);
-            top.Add(sign);
+            var middle = Box("rm-code-middle");
+            middle.Add(sign);
+            top.Add(middle);
             roomStage.Add(top);
 
             var teams = Box("rm-teams");

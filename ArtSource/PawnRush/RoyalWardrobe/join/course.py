@@ -628,9 +628,9 @@ def hat_step():
     return use("hatbox_post", at=(0, FLOOR - 1.02, 0)) + pillar(FLOOR - 1.0, 0.95)
 
 
-for _n, _lo, _hi in boxes("RW hat box [WE]\\d"):
+for _n, _lo, _hi in boxes("RW hat box \\d"):
     _c = (_lo + _hi) / 2
-    fixed("hat_step", (_c[0], 0, _c[2]), ("RW hat box [WE]\\d.*", "RW hat box (rim|ribbon|bow)"), hat_step)
+    fixed("hat_step", (_c[0], 0, _c[2]), ("RW hat box \\d.*", "RW hat box (rim|ribbon|bow)"), hat_step)
 
 # ---- west 2: the queen's staff over the pit
 
@@ -654,7 +654,10 @@ def scepter(south, orb):
     return out
 
 
-for _s in "WE":
+# R1202: the scepters are shorter, lie slantwise and end in the cushion, without the orb. Until they are joined anew they stay grey
+# (dressing.txt was edited by hand to match: no scepter_W / _E, the lamps at their far ends without cups).
+SCEPTERS_JOINED = False
+for _s in "WE" if SCEPTERS_JOINED else "":
     _at = [o["m"][2, 3] for o in grey().objects if o["path"] == "RW scepter " + _s][0]
     _shaft = [b for b in boxes("RW scepter shaft") if (b[1][0] < 0) == (_s == "W")][0]
     _orb = [b for b in boxes("RW scepter orb") if (b[1][0] < 0) == (_s == "W")][0]
@@ -742,7 +745,8 @@ TRUNK_POST = 1.62  # from the middle of the trunk's southern doorway (3 m wide) 
 MOVED = {"Cue earrings": (0, -0.17, 0)}
 for _s, _side in ((-1, "W"), (1, "E")):
     MOVED["RW trunk shell/Cue trunk S" + _side] = (-_s * (1.85 - TRUNK_POST), 0, 0)
-    MOVED["Cue scepter NE" + _side] = (_s * 0.55, 0, 0)
+    if SCEPTERS_JOINED:
+        MOVED["Cue scepter NE" + _side] = (_s * 0.55, 0, 0)
 
 
 def trunk():
@@ -1045,7 +1049,7 @@ for _i in range(2):
 
 for _o in grey().objects:
     _n = _o["path"]
-    if not _n.startswith("Cue ") or "/" in _n:
+    if not _n.startswith("Cue ") or "/" in _n or (_n.startswith("Cue scepter N") and not SCEPTERS_JOINED):
         continue
     _P = grey().triangles(_o)[0].reshape(-1, 3)
     _c, _wide = (_P.min(0) + _P.max(0)) / 2, float(np.ptp(_P[:, 0]))

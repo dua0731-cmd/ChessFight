@@ -110,6 +110,9 @@ namespace ChessFight.Game
             colourMixer.blueOutBlueIn.Override(P(8));
         }
 
+        /// <summary>R1221: how finely the edges are smoothed after the picture is drawn (GfxShots smaa= compares).</summary>
+        public static AntialiasingQuality Smoothing = AntialiasingQuality.High;
+
         static void Prepare(ScriptableRenderContext context, Camera camera)
         {
             if (camera.cameraType != CameraType.Game || camera.targetTexture != null) return;
@@ -118,7 +121,7 @@ namespace ChessFight.Game
             if (data.renderType != CameraRenderType.Base) return;
             data.renderPostProcessing = true;
             data.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
-            data.antialiasingQuality = AntialiasingQuality.High;
+            data.antialiasingQuality = Smoothing;
         }
 
         // 승규 10-17: past the title ("클릭하여 시작하기") the vivid contrast is too strong. Every other scene gets

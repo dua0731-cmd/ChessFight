@@ -160,6 +160,17 @@ namespace ChessFight.BotPlay
         readonly bool[] trod = new bool[8];
         readonly float[] trodY = new float[8];
 
+        // Squares gone through in one frame, by all bots' searches. (R1216: over ground somebody had searched before every square is
+        // known and none cost the frame's room anything, so a search went through all its thousands at once: 22 - 37 ms in one frame.)
+        const int FrameSquares = 1200;
+        static int squaresFrame = -1, squares;
+
+        static bool Squares()
+        {
+            if (squaresFrame != Time.frameCount) { squaresFrame = Time.frameCount; squares = (int)(FrameSquares * FrameShare); }
+            return squares > 0;
+        }
+
         // Some more of the search, within the frame's room. Done: Way is what was found (empty: nothing).
         public void Seek(WayHome w)
         {
@@ -168,7 +179,7 @@ namespace ChessFight.BotPlay
                 parted = new List<BotEyes.Mover>();
                 foreach (var m in eyes.Movers) if (m.Section == Section && !m.Dead && m.HasSwept && m.Shapes.Length > 0) parted.Add(m);
             }
-            while (!w.Done && Room())
+            while (!w.Done && Room() && Squares())
             {
                 if (w.Heap.Count == 0 || w.Tiles.Count > TilesMost) { Finish(w); return; }
                 var (g, i) = Pop(w);
@@ -177,6 +188,7 @@ namespace ChessFight.BotPlay
                 t.Shut = true;
                 w.Tiles[i] = t;
                 if (g >= w.Best || w.First >= 0f && g > w.First + HomeMore) { Finish(w); return; }
+                squares--;
                 var hips = t.P + Vector3.up * Book.Stand;
                 if ((hips - w.Start).sqrMagnitude > HomeAway * HomeAway)
                 {

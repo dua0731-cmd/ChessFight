@@ -98,7 +98,7 @@ namespace ChessFight.PawnRush
             {
                 if (views[i] == null) continue;
                 modes[i] = views[i].shadowCastingMode;
-                if (modes[i] == ShadowCastingMode.Off) views[i].forceRenderingOff = true;   // no shadow of its own to keep
+                if (modes[i] == ShadowCastingMode.Off) CourseVeil.SetOff(views[i], true);   // no shadow of its own to keep
                 else views[i].shadowCastingMode = ShadowCastingMode.ShadowsOnly;
             }
             hidden = true;
@@ -110,7 +110,7 @@ namespace ChessFight.PawnRush
             for (int i = 0; i < views.Length; i++)
             {
                 if (views[i] == null) continue;
-                if (modes[i] == ShadowCastingMode.Off) views[i].forceRenderingOff = false;
+                if (modes[i] == ShadowCastingMode.Off) CourseVeil.SetOff(views[i], false);
                 else views[i].shadowCastingMode = modes[i];
             }
             hidden = false;

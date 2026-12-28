@@ -61,6 +61,8 @@ namespace ChessFight.Game
             /// what the lid already did within the shadow distance - faded in and out with the look.
             /// </summary>
             public float SunInside = 1f;
+            /// <summary>R1221: ZoneLight.Roof: with the player's shadows off the sun stays out of a room.</summary>
+            public float Roof = 1f;
             /// <summary>Light the room's own walls and floor give back, over the sky's share (Indoor): from which side (in the
             /// section's frame, toward where it comes from), in what colour, how strong on a surface facing it (times
             /// SideScale). It goes into the ambient light, so it costs nothing to draw, however big the hall.</summary>
@@ -289,6 +291,7 @@ namespace ChessFight.Game
                 z.KeepSun = true;
                 z.TurnSun = false;
                 z.SunScale = Mathf.Clamp01(look.SunInside);
+                z.Roof = look.Whole ? 0f : look.Roof;
                 if (look.Whole && look.SunWay != Vector3.zero)
                 {
                     z.KeepSun = false;

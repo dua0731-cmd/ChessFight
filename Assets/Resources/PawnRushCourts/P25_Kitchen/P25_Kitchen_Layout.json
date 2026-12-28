@@ -1,0 +1,281 @@
+{
+ "id": "P25_Kitchen",
+ "place": "왕궁 주방으로 가는 통로",
+ "indoor": true,
+ "materials": [
+  {
+   "slot": "RK_Stone",
+   "file": "RoyalKitchen/Materials/RK_Stone"
+  },
+  {
+   "slot": "RK_Brick",
+   "file": "RoyalKitchen/Materials/RK_Brick"
+  },
+  {
+   "slot": "RK_Oak",
+   "file": "RoyalKitchen/Materials/RK_Oak"
+  },
+  {
+   "slot": "RK_Iron",
+   "file": "RoyalKitchen/Materials/RK_Iron"
+  },
+  {
+   "slot": "RK_Gold",
+   "file": "RoyalKitchen/Materials/RK_Gold"
+  },
+  {
+   "slot": "RK_Brass",
+   "file": "RoyalKitchen/Materials/RK_Brass"
+  },
+  {
+   "slot": "RK_Copper",
+   "file": "RoyalKitchen/Materials/RK_Copper"
+  },
+  {
+   "slot": "RK_Soot",
+   "file": "RoyalKitchen/Materials/RK_Soot"
+  },
+  {
+   "slot": "RK_Plaster",
+   "file": "RoyalKitchen/Materials/RK_Plaster"
+  },
+  {
+   "slot": "RK_Glaze",
+   "file": "RoyalKitchen/Materials/RK_Glaze"
+  },
+  {
+   "slot": "RK_Flagstone",
+   "file": "RoyalKitchen/Materials/RK_Flagstone"
+  },
+  {
+   "slot": "RK_K2_Wicker",
+   "file": "RoyalKitchen/Materials/RK_K2_Wicker",
+   "tile": [
+    1.0,
+    2.0
+   ]
+  }
+ ],
+ "pieces": [
+  {
+   "name": "Carpet",
+   "model": "PawnRushCourts/P25_Kitchen/P25_Kitchen",
+   "part": "Carpet",
+   "lod": 0.25,
+   "cull": 0.01,
+   "still": true
+  },
+  {
+   "name": "Colours",
+   "model": "PawnRushCourts/P25_Kitchen/P25_Kitchen",
+   "part": "Colours",
+   "lod": 0.25,
+   "cull": 0.01,
+   "still": true
+  },
+  {
+   "name": "NicheW",
+   "model": "PawnRushCourts/P25_Kitchen/P25_Kitchen",
+   "part": "NicheW",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "WallW",
+   "model": "PawnRushCourts/P25_Kitchen/P25_Kitchen",
+   "part": "WallW",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "NicheE",
+   "model": "PawnRushCourts/P25_Kitchen/P25_Kitchen",
+   "part": "NicheE",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "WallE",
+   "model": "PawnRushCourts/P25_Kitchen/P25_Kitchen",
+   "part": "WallE",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Head",
+   "model": "PawnRushCourts/P25_Kitchen/P25_Kitchen",
+   "part": "Head",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Ceiling",
+   "model": "PawnRushCourts/P25_Kitchen/P25_Kitchen",
+   "part": "Ceiling",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Light_ring",
+   "model": "PawnRushCourts/P25_Kitchen/P25_Kitchen",
+   "part": "Light_ring",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Under",
+   "model": "PawnRushCourts/P25_Kitchen/P25_Kitchen",
+   "part": "Under",
+   "lod": 0.25,
+   "cull": 0.01,
+   "still": true
+  }
+ ],
+ "bodies": [],
+ "lamps": [
+  {
+   "at": [
+    0.0,
+    6.15,
+    43.95
+   ],
+   "range": 11.0,
+   "light": 2.2,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.8,
+    0.55
+   ]
+  },
+  {
+   "at": [
+    0.95,
+    6.37,
+    43.95
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.2
+  },
+  {
+   "at": [
+    0.672,
+    6.37,
+    44.622
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.2
+  },
+  {
+   "at": [
+    0.0,
+    6.37,
+    44.9
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.2
+  },
+  {
+   "at": [
+    -0.672,
+    6.37,
+    44.622
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.2
+  },
+  {
+   "at": [
+    -0.95,
+    6.37,
+    43.95
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.2
+  },
+  {
+   "at": [
+    -0.672,
+    6.37,
+    43.278
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.2
+  },
+  {
+   "at": [
+    -0.0,
+    6.37,
+    43.0
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.2
+  },
+  {
+   "at": [
+    0.672,
+    6.37,
+    43.278
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.2
+  },
+  {
+   "at": [
+    -5.5,
+    3.4,
+    40.9
+   ],
+   "range": 5.0,
+   "light": 1.0,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.82,
+    0.58
+   ]
+  },
+  {
+   "at": [
+    5.5,
+    3.4,
+    40.9
+   ],
+   "range": 5.0,
+   "light": 1.0,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.82,
+    0.58
+   ]
+  }
+ ],
+ "banners": [],
+ "floor": {
+  "pattern": "grid",
+  "slab": [
+   3.0,
+   3.0
+  ],
+  "joint": 0.01,
+  "bevel": 0.006,
+  "sink": 0.01,
+  "stones": [
+   "RoyalKitchen/Materials/RK_Flagstone"
+  ],
+  "border": "RoyalKitchen/Materials/RK_Stone",
+  "borderWidth": 0.6,
+  "grout": "RoyalKitchen/Materials/RK_Soot",
+  "uv": 1.0,
+  "end": 45.5
+ }
+}

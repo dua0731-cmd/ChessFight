@@ -20,7 +20,8 @@ namespace ChessFight.PawnRush
     // so a court costs memory only for what is new in it.
     public static class SectionCourtKit
     {
-        public const string Folder = "PawnRushCourts/";
+        public const string Folder = "PawnRushCourts/", PicturesName = "Pictures";
+        public const string StoneName = "Stone";
 
         [Serializable]
         public sealed class Layout
@@ -74,6 +75,7 @@ namespace ChessFight.PawnRush
             public bool sway;                               // its cloth (its "_cloth" nodes) sways (the stables' banners, KnightStablesSway)
             public string games = "";                       // only with these mini-games ("CD"), or not with them ("-A")
             public int when;                                // 0 always, 1 only with a mini-game in the court, 2 only without
+            public int passage;                             // R1192: 1 only with a course after it, in the passage there; 2 only without one
             public bool solid;                              // the follow camera stops at it as it is drawn (R1127 ⑦; Stone)
             public float[] axis = new float[0];             // a wheel or a pendulum: turns about `at` round this (SectionCourtWorks)
             public float step, swing;                       // degrees on with every tick of the tower's clock; degrees to either side
@@ -96,6 +98,7 @@ namespace ChessFight.PawnRush
             public float range = 10f, light = 1.4f;         // light 0: a flame only
             public float flame;                             // the flame's height in metres, 0: none
             public float[] color = new float[0];
+            public int passage;                             // R1192: 1 in the passage behind the court only
         }
 
         // A cloth on a wall, which is behind it: it looks and ripples along its own +z.
@@ -208,6 +211,10 @@ namespace ChessFight.PawnRush
             public string carpet = "", carpetEdge = "";     // the runner up the middle to the closed gate
             public float carpetHalf = 1.1f, carpetEdgeWidth = .14f, carpetUv = 1f;
             public string inlay = "";                       // a second material the pattern may use (checker)
+            // R1192, in a passage (SectionPassage): the stone it lends the chessboard (none: its slabs'), and where the
+            // course's own floor begins (0: at the passage's end)
+            public string board = "";
+            public float end;
         }
 
         static readonly Dictionary<string, Layout> layouts = new Dictionary<string, Layout>();
@@ -237,16 +244,11 @@ namespace ChessFight.PawnRush
         // game: the letter of the mini-game in the court ('A'..'J'), or 0 with none.
         public static Transform Pictures(Transform court, Layout layout, char game)
         {
-            var root = Group(court, "Pictures");
+            var root = Group(court, PicturesName);
             var slots = SlotMap(layout);
             foreach (var piece in layout.pieces)
-            {
-                if (piece == null || !Wanted(piece.when, game) || !ForGame(piece.games, game)) continue;
-                var hung = Hang(piece.solid ? Stone(root) : root, piece, slots);
-                if (hung == null || piece.axis == null || piece.axis.Length != 3) continue;
-                if (!root.TryGetComponent<SectionCourtWorks>(out var works)) works = root.gameObject.AddComponent<SectionCourtWorks>();
-                works.Add(hung, V(piece.axis), piece.step, piece.swing);
-            }
+                if (piece != null && piece.passage != 1 && Wanted(piece.when, game) && ForGame(piece.games, game))
+                    Put(piece.solid ? Stone(root) : root, piece, slots);
             Cloths(root, layout);
             foreach (var sky in layout.skies)
                 if (sky != null) SectionCourtSky.Make(root, V(sky.min), V(sky.max));
@@ -263,8 +265,6 @@ namespace ChessFight.PawnRush
         // R1127 ⑦: the pieces that stand proud of the mini-game's undrawn walls (the palace front, what frames the way in, the
         // corridor behind the doors) hang under one holder of their own, which makes camera-only shells of them (CameraShells):
         // the follow camera went into their stone.
-        public const string StoneName = "Stone";
-
         static Transform Stone(Transform pictures)
         {
             var stone = pictures.Find(StoneName);
@@ -272,6 +272,16 @@ namespace ChessFight.PawnRush
             stone = Group(pictures, StoneName);
             stone.gameObject.AddComponent<CameraShells>();
             return stone;
+        }
+
+        // One piece in its place, set going where it is a wheel or a pendulum.
+        public static Transform Put(Transform root, Piece piece, Dictionary<string, Slot> slots)
+        {
+            var hung = Hang(root, piece, slots);
+            if (hung == null || piece.axis == null || piece.axis.Length != 3) return hung;
+            if (!root.TryGetComponent<SectionCourtWorks>(out var works)) works = root.gameObject.AddComponent<SectionCourtWorks>();
+            works.Add(hung, V(piece.axis), piece.step, piece.swing);
+            return hung;
         }
 
         // The banners and flags: boxes with the flag drill yard's names for its own, which its cloth takes by name.
@@ -476,11 +486,14 @@ namespace ChessFight.PawnRush
 
         static readonly int BaseMap = Shader.PropertyToID("_BaseMap"), BaseColor = Shader.PropertyToID("_BaseColor"), Tint = Shader.PropertyToID("_Tint");
         const string GardenMaterials = "PawnRushGardenConcept/Materials/";
+        // R1192: the royal chapel's are made by its own look, not kept as files.
+        const string ChapelMaterials = "ChapelLook/";
 
         // A material by its Resources path; a garden stone weathered, as on the garden's own walls.
         public static Material Resource(string path, bool quiet = false)
         {
             if (string.IsNullOrEmpty(path)) return null;
+            if (path.StartsWith(ChapelMaterials, StringComparison.Ordinal)) return ChapelLook.Named(path.Substring(ChapelMaterials.Length));
             if (resources.TryGetValue(path, out var material) && material != null) return material;
             material = Resources.Load<Material>(path);
             if (material == null)
@@ -514,13 +527,14 @@ namespace ChessFight.PawnRush
 
         static Material flame;
 
-        public static void Lamps(Transform court, Layout layout)
+        // passage: those of the way on behind the court (R1192), else the court's own.
+        public static void Lamps(Transform court, Layout layout, bool passage = false)
         {
             if (layout.lamps.Length == 0) return;
             var root = Group(court, "Lamps");
             foreach (var lamp in layout.lamps)
             {
-                if (lamp == null) continue;
+                if (lamp == null || lamp.passage == 1 != passage) continue;
                 var at = Group(root, "Lamp", V(lamp.at));
                 if (lamp.flame > 0f)
                 {

@@ -37,6 +37,7 @@ namespace ChessFight.PawnRush
             WidenCentralMoat(content);
             CurbRamps(content);
             Hide(content.Find(MiniGamePalaceArt.ShellName));
+            MiniGameSectionBuilder.LookPastEntry(content);     // the shell's front wall went with it, and the model has none
             foreach (var floor in new[] { "Entry band", "Rear corridor", "Central aisle", "Central aisle south", "Central aisle north" })
                 Hide(content.Find(floor));
 

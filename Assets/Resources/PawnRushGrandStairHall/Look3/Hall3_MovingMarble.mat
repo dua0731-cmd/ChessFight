@@ -1,0 +1,106 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Hall3_MovingMarble
+  m_Shader: {fileID: 4800000, guid: 3ecf56dbc424091449da72e00e4e3e3c, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - _KIND_STONE
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _Around:
+        m_Texture: {fileID: 7240723751819348284, guid: 9e8819b3c5ceff94ab9b820df23ac898, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Noise:
+        m_Texture: {fileID: 5410345102054088449, guid: 3d088056aa1386049b9866b06ffc295e, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Picture:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _PictureGlow:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _PictureMetal:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Room0:
+        m_Texture: {fileID: 8900000, guid: 3330ac98ce514514aa2d9bbfcc229d3d, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Room1:
+        m_Texture: {fileID: 8900000, guid: f59839b111823df41bf5b2bf2bf0e6ae, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Room2:
+        m_Texture: {fileID: 8900000, guid: 26b4b3d18b3100c498f13eca2c67fd70, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Room3:
+        m_Texture: {fileID: 8900000, guid: 465df7f424fd9374fb7065cd9f8d95cb, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Room4:
+        m_Texture: {fileID: 8900000, guid: bc696c3d7e55803419b96c07a08451b6, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Room5:
+        m_Texture: {fileID: 8900000, guid: e4008b1e550b698459eeafd1006bc4ff, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Room6:
+        m_Texture: {fileID: 8900000, guid: 571d9bd2948764843bcec050ce86c74b, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Room7:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _Calm: 0
+    - _Curve: 1
+    - _Cut: 0.6
+    - _Exposure: 0.78
+    - _F0: 0.16
+    - _Haze: 0.0014
+    - _Kind: 0
+    - _Marbling: 1
+    - _Rough: 0.07
+    - _RoughDrift: 0.05
+    - _Scale: 0.75
+    m_Colors:
+    - _AroundLow: {r: -37, g: -5, b: -15, a: 2}
+    - _AroundSize: {r: 40, g: 24, b: 528, a: 0}
+    - _Base: {r: 0.92510086, g: 0.9192284, b: 0.90982765, a: 1}
+    - _Cool: {r: 0.8698165, g: 0.8698165, b: 0.8849713, a: 1}
+    - _Dark: {r: 0.22999996, g: 0.21999997, b: 0.26999995, a: 1}
+    - _Gilt: {r: 0.978, g: 0.834, b: 0.571, a: 1}
+    - _Glow: {r: 0, g: 0, b: 0, a: 1}
+    - _HazeColor: {r: 0.93, g: 0.96, b: 1, a: 1}
+    - _Sun: {r: 3.342, g: 3.108, b: 2.807, a: 1}
+    - _SunWay: {r: 0.441, g: 0.792, b: 0.421, a: 0}
+    - _Vein: {r: 0.6599067, g: 0.65533847, b: 0.7000081, a: 1}
+    - _Warm: {r: 0.8997916, g: 0.87508136, b: 0.84007764, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

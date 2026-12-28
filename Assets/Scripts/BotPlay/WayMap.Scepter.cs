@@ -6,11 +6,11 @@ using Names = ChessFight.PawnRush.RoyalWardrobeBuilder.Names;
 
 namespace ChessFight.BotPlay
 {
-    // The royal wardrobe's rolling scepters (RoyalWardrobeRules.Chests.cs): a round shaft over the drop from a lane's second
-    // chest to its third, rolling now one way and now the other (two swings), carrying whoever is on it sideways. The eyes
+    // The royal wardrobe's rolling scepters (RoyalWardrobeRules.Meets.cs): a round shaft over the drop from the porch of a
+    // lane's second chest onto the cushion in the hall's middle (R1202; to its third chest before), rolling now one way and now the other (two swings), carrying whoever is on it sideways. The eyes
     // see it as a platform that turns, which the timetable cannot stand on: s9 (12-19) boarded "RW scepter E", was stuck at
     // once (way_stuck, way_bail) and waited for it again - 600 bot-seconds there, 5 of 7 chest-lane rescues. A way by the
-    // hands from the second chest's end, on the lane's middle, to the third chest's floor past the orb: the pilot
+    // hands from the porch to the cushion past the shaft's round end: the pilot
     // (WayPilot.Scepter.cs) goes when the next seconds roll it least and runs along it against its roll.
     public sealed partial class WayMap
     {
@@ -69,32 +69,34 @@ namespace ChessFight.BotPlay
                     Transform body = null;
                     foreach (var t in all) if (t.name == want) { body = t; break; }
                     if (body == null || body.parent == null) continue;
-                    double mid = R.LaneMid(lane), z0 = R.ScepterZ0(lane), z1 = R.ScepterZ1(lane);
+                    double end = R.ScepterLong(lane);
+                    float mx = (float)R.ScepterX(lane, end / 2), mz = (float)R.ScepterZ(lane, end / 2);
                     var sc = new Scepter
                     {
                         Lane = lane, Body = body, Frame = body.parent,
-                        Shift = body.localPosition - new Vector3((float)mid, (float)R.ScepterY, (float)((z0 + z1) * .5)),
+                        Shift = body.localPosition - new Vector3(mx, (float)R.ScepterY, mz),
                     };
+                    Vector3 At(double along, double across) => sc.World(R.ScepterX(lane, along, across), R.ChestY, R.ScepterZ(lane, along, across));
                     // (this map's section only: the shaft's middle on its grid. The west's second chest is the staff chest, its
-                    // ledge at the shaft's end reached only along its walls, which the map has no way along: no floor there,
+                    // ledge before the porch reached only along its walls, which the map has no way along: no floor there,
                     // and no link - logged as a=-2.)
-                    if (!Inside(sc.World(mid, R.ChestY, (z0 + z1) * .5))) continue;
-                    if (NodeNear(sc.World(mid, R.ChestY, R.ScepterFloorZ1(lane) - 1.5), 3f, 2f) < 0)
+                    if (!Inside(At(end / 2, 0))) continue;
+                    if (NodeNear(At(-.7, 0), 3f, 2f) < 0)
                     {
                         world.Line("way_scepter_link")?.I("sec", Section).I("lane", lane).I("a", -2).I("b", -2).S("why", "no_floor_before").End();
                         continue;
                     }
                     int a = -1, b = -1;
-                    foreach (float back in new[] { .5f, .9f, 1.4f })
-                        foreach (float side in new[] { 0f, -.5f, .5f })
-                            if (a < 0) { int n = NodeNear(sc.World(mid + side, R.ChestY, R.ScepterFloorZ1(lane) - back), .6f, .5f); if (n >= 0 && !Shut[n]) a = n; }
-                    foreach (float on in new[] { .6f, 1.1f, 1.7f })
+                    foreach (float back in new[] { .3f, .7f, 1.1f })
+                        foreach (float side in new[] { 0f, -.4f, .4f })
+                            if (a < 0) { int n = NodeNear(At(-back, side), .6f, .5f); if (n >= 0 && !Shut[n]) a = n; }
+                    foreach (float on in new[] { 1.1f, 1.6f, 2.1f })
                         foreach (float side in new[] { 0f, -.6f, .6f })
-                            if (b < 0) { int n = NodeNear(sc.World(mid + side, R.ChestY, R.OrbFloorZ0(lane) + on), .6f, .5f); if (n >= 0 && !Shut[n]) b = n; }
+                            if (b < 0) { int n = NodeNear(At(end + on, side), .6f, .5f); if (n >= 0 && !Shut[n]) b = n; }
                     world.Line("way_scepter_link")?.I("sec", Section).I("lane", lane).I("a", a).I("b", b)
-                         .V("from", sc.World(mid, R.ChestY, R.ScepterFloorZ1(lane) - .5)).V("to", sc.World(mid, R.ChestY, R.OrbFloorZ0(lane) + .6)).End();
+                         .V("from", At(-.5, 0)).V("to", At(end + 1.1, 0)).End();
                     if (a < 0 || b < 0 || a == b) continue;
-                    var x = new Hand { Kind = HandScepter, Body = body, Origin = sc.World(mid, R.ScepterY, z0), Frame = sc.Frame.rotation };
+                    var x = new Hand { Kind = HandScepter, Body = body, Origin = sc.World(R.ScepterX0(lane), R.ScepterY, R.ScepterZ0(lane)), Frame = sc.Frame.rotation };
                     int l = AddLink(a, b, How.Push, ScepterAir, 0f, ScepterCost);
                     hands[l] = x;
                     x.Links.Add(l);

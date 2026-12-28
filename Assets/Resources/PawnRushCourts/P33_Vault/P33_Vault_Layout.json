@@ -1,0 +1,229 @@
+{
+ "id": "P33_Vault",
+ "place": "왕실 금고로 가는 통로",
+ "indoor": true,
+ "materials": [
+  {
+   "slot": "RV_WallNavy",
+   "file": "RoyalVault/Materials/RV_WallNavy"
+  },
+  {
+   "slot": "RV_MarbleCream",
+   "file": "RoyalVault/Materials/RV_MarbleCream"
+  },
+  {
+   "slot": "RV_MarbleWhite",
+   "file": "RoyalVault/Materials/RV_MarbleWhite"
+  },
+  {
+   "slot": "RV_Gold",
+   "file": "RoyalVault/Materials/RV_Gold"
+  },
+  {
+   "slot": "RV_GoldWorn",
+   "file": "RoyalVault/Materials/RV_GoldWorn"
+  },
+  {
+   "slot": "RV_GoldBar",
+   "file": "RoyalVault/Materials/RV_GoldBar"
+  },
+  {
+   "slot": "RV_VaultGreen",
+   "file": "RoyalVault/Materials/RV_VaultGreen"
+  },
+  {
+   "slot": "RV_CarpetRed",
+   "file": "RoyalVault/Materials/RV_CarpetRed"
+  },
+  {
+   "slot": "RV_VelvetPurple",
+   "file": "RoyalVault/Materials/RV_VelvetPurple"
+  },
+  {
+   "slot": "RV_Ruby",
+   "file": "RoyalVault/Materials/RV_Ruby"
+  },
+  {
+   "slot": "RV_Sapphire",
+   "file": "RoyalVault/Materials/RV_Sapphire"
+  },
+  {
+   "slot": "RV_Emerald",
+   "file": "RoyalVault/Materials/RV_Emerald"
+  },
+  {
+   "slot": "RV_Diamond",
+   "file": "RoyalVault/Materials/RV_Diamond"
+  }
+ ],
+ "pieces": [
+  {
+   "name": "Carpet",
+   "model": "PawnRushCourts/P33_Vault/P33_Vault",
+   "part": "Carpet",
+   "lod": 0.25,
+   "cull": 0.01,
+   "still": true
+  },
+  {
+   "name": "Colours",
+   "model": "PawnRushCourts/P33_Vault/P33_Vault",
+   "part": "Colours",
+   "lod": 0.25,
+   "cull": 0.01,
+   "still": true
+  },
+  {
+   "name": "NicheW",
+   "model": "PawnRushCourts/P33_Vault/P33_Vault",
+   "part": "NicheW",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "WallW",
+   "model": "PawnRushCourts/P33_Vault/P33_Vault",
+   "part": "WallW",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Light_W",
+   "model": "PawnRushCourts/P33_Vault/P33_Vault",
+   "part": "Light_W",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "NicheE",
+   "model": "PawnRushCourts/P33_Vault/P33_Vault",
+   "part": "NicheE",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "WallE",
+   "model": "PawnRushCourts/P33_Vault/P33_Vault",
+   "part": "WallE",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Light_E",
+   "model": "PawnRushCourts/P33_Vault/P33_Vault",
+   "part": "Light_E",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Head",
+   "model": "PawnRushCourts/P33_Vault/P33_Vault",
+   "part": "Head",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Ceiling",
+   "model": "PawnRushCourts/P33_Vault/P33_Vault",
+   "part": "Ceiling",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Door",
+   "model": "PawnRushCourts/P33_Vault/P33_Vault",
+   "part": "Door",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Under",
+   "model": "PawnRushCourts/P33_Vault/P33_Vault",
+   "part": "Under",
+   "lod": 0.25,
+   "cull": 0.01,
+   "still": true
+  }
+ ],
+ "bodies": [],
+ "lamps": [
+  {
+   "at": [
+    -5.0,
+    5.3,
+    44.395
+   ],
+   "range": 7.0,
+   "light": 1.2,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.88,
+    0.68
+   ]
+  },
+  {
+   "at": [
+    -5.2,
+    3.9,
+    40.9
+   ],
+   "range": 5.0,
+   "light": 1.0,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.88,
+    0.68
+   ]
+  },
+  {
+   "at": [
+    5.0,
+    5.3,
+    44.395
+   ],
+   "range": 7.0,
+   "light": 1.2,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.88,
+    0.68
+   ]
+  },
+  {
+   "at": [
+    5.2,
+    3.9,
+    40.9
+   ],
+   "range": 5.0,
+   "light": 1.0,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.88,
+    0.68
+   ]
+  }
+ ],
+ "banners": [],
+ "floor": {
+  "pattern": "grid",
+  "slab": [
+   2.0,
+   2.0
+  ],
+  "joint": 0.045,
+  "bevel": 0.0,
+  "sink": 0.004,
+  "stones": [
+   "RoyalVault/Materials/RV_MarbleWhite"
+  ],
+  "border": "RoyalVault/Materials/RV_MarbleCream",
+  "borderWidth": 0.4,
+  "grout": "RoyalVault/Materials/RV_Gold",
+  "uv": 1.0
+ }
+}

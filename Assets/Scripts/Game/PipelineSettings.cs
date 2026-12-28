@@ -16,16 +16,28 @@ namespace ChessFight.Game
     /// </summary>
     public static class PipelineSettings
     {
-        /// <summary>Shadows: 0 off, 1 low, 2 medium, 3 high (the settings window's steps).</summary>
+        /// <summary>Shadows: 0 off, 1 low, 2 medium, 3 high, 4 ultra (the settings window's steps).</summary>
         public static void SetShadows(int step)
         {
 #if CF_URP
             var urp = Writable();
             if (urp == null) return;
-            step = Mathf.Clamp(step, 0, 3);
-            urp.shadowDistance = new[] { 0f, 25f, 50f, 90f }[step];
-            urp.mainLightShadowmapResolution = step <= 1 ? 1024 : step == 2 ? 2048 : 4096;
+            step = Mathf.Clamp(step, 0, 4);
+            urp.shadowDistance = new[] { 0f, 25f, 50f, 90f, 150f }[step];
+            urp.mainLightShadowmapResolution = step <= 1 ? 1024 : step == 2 ? 2048 : step == 3 ? 4096 : 8192;
+            // R1221: the farthest shadows in four pictures instead of two, the first 9 m deep, or those at the piece's feet would blur.
+            urp.shadowCascadeCount = step == 4 ? 4 : step == 1 ? 1 : 2;
+            urp.cascade4Split = new Vector3(.06f, .19f, .46f);
 #endif
+        }
+
+        /// <summary>R1221: 0 half the size and each texture's own filtering, 1 the full size and 4 x along slanting surfaces,
+        /// 2 the project's own (forced on, 9 x at the least).</summary>
+        public static void SetTextures(int step)
+        {
+            QualitySettings.globalTextureMipmapLimit = step == 0 ? 1 : 0;
+            QualitySettings.anisotropicFiltering = step == 0 ? AnisotropicFiltering.Enable : AnisotropicFiltering.ForceEnable;
+            Texture.SetGlobalAnisotropicFilteringLimits(step == 1 ? 4 : 9, 16);
         }
 
         /// <summary>Multisampling: 1, 2, 4 or 8 samples.</summary>
@@ -40,7 +52,7 @@ namespace ChessFight.Game
         // JY 2026-12-02 (the graphics rollback): the project's own quality as the game starts, before anything changes it -
         // what the settings window shows while the player has picked nothing, and what its 기본값 복원 goes back to.
         static float ownShadowDistance = -1f, ownLodBias = -1f;
-        static int ownShadowResolution, ownSamples = 1;
+        static int ownShadowResolution, ownSamples = 1, ownCascades = 2;
 
         /// <summary>Takes note of the project's own quality (GameSettings, before it applies what the player picked).</summary>
         public static void Remember()
@@ -55,16 +67,11 @@ namespace ChessFight.Game
             ownShadowDistance = urp.shadowDistance;
             ownShadowResolution = urp.mainLightShadowmapResolution;
             ownSamples = urp.msaaSampleCount;
+            ownCascades = urp.shadowCascadeCount;
 #endif
         }
 
         static void HandBackLodBias() => QualitySettings.lodBias = ownLodBias;
-
-        /// <summary>The settings window's steps nearest the project's own shadows (0 off .. 3 high), samples (0 off .. 3 8x)
-        /// and LOD bias (0 low .. 2 high).</summary>
-        public static int OwnShadows => ownShadowDistance < 0f ? 2 : ownShadowDistance == 0f ? 0 : ownShadowDistance < 37.5f ? 1 : ownShadowDistance < 70f ? 2 : 3;
-        public static int OwnMsaa => ownSamples >= 8 ? 3 : ownSamples >= 4 ? 2 : ownSamples >= 2 ? 1 : 0;
-        public static int OwnDetail => ownLodBias < 0f || ownLodBias >= 1.3f ? 2 : ownLodBias >= .8f ? 1 : 0;
 
         /// <summary>The project's own quality back (the settings' 기본값 복원).</summary>
         public static void RestoreOwn()
@@ -77,6 +84,8 @@ namespace ChessFight.Game
             urp.shadowDistance = ownShadowDistance;
             urp.mainLightShadowmapResolution = ownShadowResolution;
             urp.msaaSampleCount = ownSamples;
+            urp.shadowCascadeCount = ownCascades;
+            SetTextures(2);
 #endif
         }
 
@@ -149,8 +158,8 @@ namespace ChessFight.Game
 #endif
 
         /// <summary>R792: draw the 3D picture at this share of the screen's pixels and bring it up with FSR (AMD FidelityFX
-        /// Super Resolution 1, URP's own) below 100 %. The UI is drawn after, at the screen's own size.</summary>
-        public static void SetRenderScale(float scale)
+        /// Super Resolution 1, URP's own) below 100 %; R1221: over 100 % the bigger picture is brought down. The UI is drawn after, at the screen's own size.</summary>
+        public static void SetRenderScale(float scale, bool fsr = true)
         {
 #if CF_URP
             var urp = Writable();
@@ -158,9 +167,9 @@ namespace ChessFight.Game
             string key = AssetKey(urp);
             if (!scaleOriginals.ContainsKey(key))
                 scaleOriginals[key] = new KeyValuePair<float, UpscalingFilterSelection>(urp.renderScale, urp.upscalingFilter);
-            scale = Mathf.Clamp(scale, .1f, 1f);
+            scale = Mathf.Clamp(scale, .1f, 2f);
             urp.renderScale = scale;
-            urp.upscalingFilter = scale < .999f ? UpscalingFilterSelection.FSR : scaleOriginals[key].Value;
+            urp.upscalingFilter = scale < .999f && fsr ? UpscalingFilterSelection.FSR : scaleOriginals[key].Value;
 #endif
         }
 

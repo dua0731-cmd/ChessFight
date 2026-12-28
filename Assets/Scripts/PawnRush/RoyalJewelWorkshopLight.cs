@@ -142,7 +142,7 @@ namespace ChessFight.PawnRush
                 one.last.SetFloat(OnId, one.on);
                 one.flare.SetFloat(OnId, one.on);
                 bool gone = one.on <= 0f;
-                foreach (var r in one.others) if (r != null) r.forceRenderingOff = gone;
+                foreach (var r in one.others) CourseVeil.SetOff(r, gone);
             }
             // (a line's piece beyond the camera is made when first needed)
             foreach (var one in branches)
@@ -150,8 +150,8 @@ namespace ChessFight.PawnRush
                 {
                     if (line == null) continue;
                     bool gone = one.on <= 0f;
-                    if (line.Shown != null && line.Shown.forceRenderingOff != gone) line.Shown.forceRenderingOff = gone;
-                    if (line.FarShown != null && line.FarShown.forceRenderingOff != gone) line.FarShown.forceRenderingOff = gone;
+                    CourseVeil.SetOff(line.Shown, gone);
+                    CourseVeil.SetOff(line.FarShown, gone);
                 }
         }
 
@@ -197,7 +197,7 @@ namespace ChessFight.PawnRush
                 go.transform.localScale = Vector3.one * size;
                 var shown = go.GetComponent<MeshRenderer>();
                 Draw(shown, flare);
-                if (of != null) { shown.sharedMaterial = of.flare; of.others.Add(shown); shown.forceRenderingOff = of.on <= 0f; }
+                if (of != null) { shown.sharedMaterial = of.flare; of.others.Add(shown); CourseVeil.SetOff(shown, of.on <= 0f); }
                 Flares++;
             }
         }

@@ -1,0 +1,225 @@
+{
+ "id": "P36_Chapel",
+ "place": "왕실 예배당으로 가는 통로",
+ "indoor": true,
+ "materials": [
+  {
+   "slot": "CL_Wall",
+   "file": "ChapelLook/Wall"
+  },
+  {
+   "slot": "CL_Marble",
+   "file": "ChapelLook/Marble"
+  },
+  {
+   "slot": "CL_Blue",
+   "file": "ChapelLook/Blue"
+  },
+  {
+   "slot": "CL_Vault",
+   "file": "ChapelLook/Vault"
+  },
+  {
+   "slot": "CL_Gold",
+   "file": "ChapelLook/Gold"
+  }
+ ],
+ "pieces": [
+  {
+   "name": "Carpet",
+   "model": "PawnRushCourts/P36_Chapel/P36_Chapel",
+   "part": "Carpet",
+   "lod": 0.25,
+   "cull": 0.01,
+   "still": true
+  },
+  {
+   "name": "Colours",
+   "model": "PawnRushCourts/P36_Chapel/P36_Chapel",
+   "part": "Colours",
+   "lod": 0.25,
+   "cull": 0.01,
+   "still": true
+  },
+  {
+   "name": "NicheW",
+   "model": "PawnRushCourts/P36_Chapel/P36_Chapel",
+   "part": "NicheW",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "WallW",
+   "model": "PawnRushCourts/P36_Chapel/P36_Chapel",
+   "part": "WallW",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "NicheE",
+   "model": "PawnRushCourts/P36_Chapel/P36_Chapel",
+   "part": "NicheE",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "WallE",
+   "model": "PawnRushCourts/P36_Chapel/P36_Chapel",
+   "part": "WallE",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Head",
+   "model": "PawnRushCourts/P36_Chapel/P36_Chapel",
+   "part": "Head",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Ceiling",
+   "model": "PawnRushCourts/P36_Chapel/P36_Chapel",
+   "part": "Ceiling",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Door",
+   "model": "PawnRushCourts/P36_Chapel/P36_Chapel",
+   "part": "Door",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Under",
+   "model": "PawnRushCourts/P36_Chapel/P36_Chapel",
+   "part": "Under",
+   "lod": 0.25,
+   "cull": 0.01,
+   "still": true
+  }
+ ],
+ "bodies": [],
+ "lamps": [
+  {
+   "at": [
+    -5.2,
+    3.9,
+    40.9
+   ],
+   "range": 5.5,
+   "light": 1.2,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.93,
+    0.8
+   ]
+  },
+  {
+   "at": [
+    -4.9,
+    3.2,
+    44.1
+   ],
+   "range": 7.0,
+   "light": 1.1,
+   "flame": 0.0,
+   "color": [
+    0.86,
+    0.9,
+    1.0
+   ]
+  },
+  {
+   "at": [
+    5.2,
+    3.9,
+    40.9
+   ],
+   "range": 5.5,
+   "light": 1.2,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.93,
+    0.8
+   ]
+  },
+  {
+   "at": [
+    4.9,
+    3.2,
+    44.1
+   ],
+   "range": 7.0,
+   "light": 1.1,
+   "flame": 0.0,
+   "color": [
+    0.86,
+    0.9,
+    1.0
+   ]
+  },
+  {
+   "at": [
+    -6.16,
+    1.56,
+    40.4
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.13
+  },
+  {
+   "at": [
+    -6.16,
+    1.44,
+    40.62
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.13
+  },
+  {
+   "at": [
+    -6.16,
+    1.48,
+    41.2
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.13
+  },
+  {
+   "at": [
+    -6.16,
+    1.62,
+    41.42
+   ],
+   "range": 0.0,
+   "light": 0.0,
+   "flame": 0.13
+  }
+ ],
+ "banners": [],
+ "floor": {
+  "pattern": "grid",
+  "slab": [
+   13.0,
+   6.0
+  ],
+  "joint": 0.004,
+  "bevel": 0.0,
+  "sink": 0.002,
+  "stones": [
+   "ChapelLook/Floor"
+  ],
+  "border": "ChapelLook/Marble",
+  "borderWidth": 0.45,
+  "grout": "ChapelLook/Marble",
+  "board": "ChapelLook/Marble",
+  "uv": 1.0,
+  "end": 45.4
+ }
+}

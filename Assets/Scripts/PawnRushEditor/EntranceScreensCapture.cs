@@ -50,7 +50,8 @@ namespace ChessFight.PawnRush.Editor
         // "sword" Sword Fight's.
         static readonly (string name, int frames, Action show)[] Shots = new (string name, int frames, Action show)[]
         {
-            ("room_1_rules", Settle, () => { Open(GameModes.KingRush, 5); Room(true); }),
+            ("room_0_match", Settle, () => { Open(GameModes.KingRush, 5); Room(true); }),
+            ("room_1_rules", 40, () => Press("규칙")),
             ("room_2_course", 40, () => { state.Course = PawnRushCoursePicks.With(0, 1, 2); Press("코스"); }),
             ("room_3_bots", 40, () => { state.Course = 0; Press("봇 성격"); }),
             ("room_4_guest", 40, () => { Room(false); Press("규칙"); }),
@@ -70,6 +71,7 @@ namespace ChessFight.PawnRush.Editor
             ("reveal_14.50", 4, () => At(14.5f)),
             ("reveal_17.50", 4, () => At(17.5f)),
             ("sword_1_room", Settle, () => { Open(GameModes.SwordFight, 4); Fill(4, 3, false); Room(true, false); }),
+            ("sword_1b_bots", 40, () => Press("봇 성격")),
             ("sword_2_found", 8, () => { state.Room = false; state.Matching = false; state.SwordPick = true; At(3.5f); }),
             ("sword_3_pick", 40, () => At(6.5f)),
             ("sword_4_marked", 60, () => { state.Picks[1] = PieceKind.Rook; At(12f); Ask("MarkPiece", PieceKind.Knight); }),
@@ -257,6 +259,8 @@ namespace ChessFight.PawnRush.Editor
             view.TeamBotRequested += (team, step) => asked.Add("bot " + team + " " + step);
             view.BotPickRequested += (seat, level, value) => asked.Add("botpick " + level + " " + value);
             view.RulesRequested += rules => asked.Add("rules " + rules);
+            view.RoomModeRequested += key => asked.Add("mode " + key);
+            view.RoomSizeRequested += size => asked.Add("size " + size);
             view.CourseRequested += course => { asked.Add("course " + course); state.Course = course; };
             view.CancelRequested += () => asked.Add("cancel");
             view.StartRequested += () => asked.Add("start");
@@ -335,6 +339,9 @@ namespace ChessFight.PawnRush.Editor
             state.SwordRoom = GameModes.Sword(mode.Key);
             int size = state.SwordRoom ? 4 : Mathf.Max(5, state.Teams.Count(t => t == 0));
             state.Expected = size * 2;
+            state.ModeKey = mode.Key;
+            state.CanSetMode = manager;
+            for (int n = 0; n < state.CanSetSize.Length; n++) state.CanSetSize[n] = manager && n >= MatchFormat.Smallest && n != size;
             state.RoomCode = "482 193 057";
             state.CanCancel = true;
             state.CanSetRules = state.ShowTeamBots = state.ShowStart = manager;

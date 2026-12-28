@@ -22,6 +22,9 @@ Shader "ChessFight/Pawn Rush Veined Marble"
         _GoldStrength ("Gold strength", Range(0, 1)) = 0.45
         _FineStrength ("Fine vein strength", Range(0, 1)) = 0.35
         _Glossiness ("Smoothness", Range(0, 1)) = 0.86
+        _Metallic ("Metal (an inlay's gilding)", Range(0, 1)) = 0
+        _Glare ("Brightest it shines (times its own brightness, CFGlare)", Range(1, 100)) = 100
+        _Sheen ("and over that, whatever its colour", Range(0, 1)) = 0
     }
     SubShader
     {
@@ -32,7 +35,7 @@ Shader "ChessFight/Pawn Rush Veined Marble"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         CBUFFER_START(UnityPerMaterial)
         half4 _BaseColor, _ShadeColor, _VeinColor, _GoldColor, _FineColor;
-        half _CloudScale, _VeinScale, _FineScale, _Warp, _VeinWidth, _FineWidth, _VeinStrength, _GoldStrength, _FineStrength, _Glossiness;
+        half _CloudScale, _VeinScale, _FineScale, _Warp, _VeinWidth, _FineWidth, _VeinStrength, _GoldStrength, _FineStrength, _Glossiness, _Metallic, _Glare, _Sheen;
         CBUFFER_END
         ENDHLSL
 
@@ -57,6 +60,7 @@ Shader "ChessFight/Pawn Rush Veined Marble"
             #define CF_SURFACE CF_SET_PAINT
             #define CF_SURFACE_SCALE 0.35
             #include "Assets/Shaders/URP/CFLit.hlsl"
+            #include "Assets/Shaders/URP/CFGlare.hlsl"
 
             float hash3(float3 p) { p = frac(p * 0.3183099 + 0.1); p *= 17.0; return frac(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 
@@ -95,7 +99,11 @@ Shader "ChessFight/Pawn Rush Veined Marble"
                 c = lerp(c, _GoldColor.rgb, halo * (1 - bold) * _GoldStrength);
                 c = lerp(c, _FineColor.rgb, fine * _FineStrength);
                 c = lerp(c, _VeinColor.rgb, bold * _VeinStrength);
-                return CFShade(i, c, 0, _Glossiness * (0.92 + 0.08 * cloud), 1);
+                half4 lit = CFShade(i, c, _Metallic, _Glossiness * (0.92 + 0.08 * cloud), 1);
+                // R1191: where the sun mirrors in a wide floor its veins still show (at _Glare 100 the light is as it comes),
+                // and gilding stays the colour of gold.
+                lit.rgb = CFGlare(CFOwnHue(lit.rgb, c, 0.6 * _Metallic), c, _Glare, _Sheen);
+                return lit;
             }
             ENDHLSL
         }

@@ -5,6 +5,9 @@
     [switch]$Cost,
     [switch]$Reveal,
     [switch]$Camera,
+    [switch]$Falls,
+    [switch]$Passages,
+    [switch]$Film,
     [switch]$Signs,
     [string]$UnityEditor = 'C:/Program Files/Unity/Hub/Editor/6000.3.11f1/Editor'
 )
@@ -21,10 +24,18 @@
 #   ./Tools/Run-SectionCourts.ps1 -Sections 2-1 -Games B -Cost   and what the frame's time goes on, thing by thing
 #   ./Tools/Run-SectionCourts.ps1 -Camera                        no other checks: the follow camera behind a pawn over every seam (C9;
 #                                                                pictures camera_*.jpg)
+#   ./Tools/Run-SectionCourts.ps1 -Falls                         no other checks: the same camera while the pawn falls off an edge, in
+#                                                                every obstacle section and the final room (C10; falls_*.jpg);
+#                                                                -Sections 1-3,2-2: in these only
 #   ./Tools/Run-SectionCourts.ps1 -Signs                         no other checks: the name boards' posts stand on the floor (C10; every
 #                                                                court and every game once; pictures *_sign.jpg)
 #   ./Tools/Run-SectionCourts.ps1 -Reveal                        no checks: the course reveal's ten mini-game pictures, taken in
 #                                                                the courts (Logs/SectionCourts/reveal/<prefab>.jpg)
+#   ./Tools/Run-SectionCourts.ps1 -Passages                      the passages behind the mini-games instead (R1192), all twelve;
+#                                                                -Sections 2-1,3-5: into these courses only (into_*.jpg,
+#                                                                way_into_*.jpg, sheet_passages.jpg)
+#   ./Tools/Run-SectionCourts.ps1 -Film                          those same ways filmed behind a running pawn with the game's own
+#                                                                camera (film_into_*.mp4): the courses a round draws, or -Sections
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $Copy = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Copy)
@@ -60,6 +71,9 @@ if ($Games) { $arguments += @('-courtGames', $Games) }
 if ($Cost) { $arguments += '-courtCost' }
 if ($Reveal) { $arguments += '-courtReveal' }
 if ($Camera) { $arguments += '-courtCamera' }
+if ($Falls) { $arguments += '-courtFalls' }
+if ($Passages) { $arguments += '-courtPassages' }
+if ($Film) { $arguments += '-courtFilm' }
 if ($Signs) { $arguments += '-courtSigns' }
 Write-Host "Running $method in Unity (batch mode)..."
 $started = Get-Date

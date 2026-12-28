@@ -1,0 +1,232 @@
+{
+ "id": "P21_StairHall",
+ "place": "대계단으로 가는 통로",
+ "indoor": true,
+ "materials": [
+  {
+   "slot": "C21_Web",
+   "file": "PR_PalaceStone",
+   "tint": [
+    0.935,
+    0.908,
+    0.868
+   ]
+  }
+ ],
+ "pieces": [
+  {
+   "name": "Carpet",
+   "model": "PawnRushCourts/P21_StairHall/P21_StairHall",
+   "part": "Carpet",
+   "lod": 0.25,
+   "cull": 0.01,
+   "still": true
+  },
+  {
+   "name": "Colours",
+   "model": "PawnRushCourts/P21_StairHall/P21_StairHall",
+   "part": "Colours",
+   "lod": 0.25,
+   "cull": 0.01,
+   "still": true
+  },
+  {
+   "name": "NicheW",
+   "model": "PawnRushCourts/P21_StairHall/P21_StairHall",
+   "part": "NicheW",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "WallW",
+   "model": "PawnRushCourts/P21_StairHall/P21_StairHall",
+   "part": "WallW",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Light_W",
+   "model": "PawnRushCourts/P21_StairHall/P21_StairHall",
+   "part": "Light_W",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "NicheE",
+   "model": "PawnRushCourts/P21_StairHall/P21_StairHall",
+   "part": "NicheE",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "WallE",
+   "model": "PawnRushCourts/P21_StairHall/P21_StairHall",
+   "part": "WallE",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Light_E",
+   "model": "PawnRushCourts/P21_StairHall/P21_StairHall",
+   "part": "Light_E",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Head",
+   "model": "PawnRushCourts/P21_StairHall/P21_StairHall",
+   "part": "Head",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Ceiling",
+   "model": "PawnRushCourts/P21_StairHall/P21_StairHall",
+   "part": "Ceiling",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Door",
+   "model": "PawnRushCourts/P21_StairHall/P21_StairHall",
+   "part": "Door",
+   "lod": 0.25,
+   "cull": 0.01
+  },
+  {
+   "name": "Under",
+   "model": "PawnRushCourts/P21_StairHall/P21_StairHall",
+   "part": "Under",
+   "lod": 0.25,
+   "cull": 0.01,
+   "still": true
+  },
+  {
+   "name": "Queen",
+   "model": "PawnRushCourts/C21_StairHall/C21_Statues",
+   "part": "Queen",
+   "at": [
+    -6.4,
+    1.28,
+    40.9
+   ],
+   "yaw": 90.0,
+   "scale": [
+    0.76,
+    0.76,
+    0.76
+   ],
+   "lod": 0.2,
+   "cull": 0.02
+  },
+  {
+   "name": "King",
+   "model": "PawnRushCourts/C21_StairHall/C21_Statues",
+   "part": "King",
+   "at": [
+    6.4,
+    1.28,
+    40.9
+   ],
+   "yaw": -90.0,
+   "scale": [
+    0.76,
+    0.76,
+    0.76
+   ],
+   "lod": 0.2,
+   "cull": 0.02
+  }
+ ],
+ "bodies": [],
+ "lamps": [
+  {
+   "at": [
+    -5.529,
+    3.557,
+    43.59
+   ],
+   "range": 8.0,
+   "light": 1.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    -5.529,
+    3.557,
+    44.28
+   ],
+   "range": 8.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    -5.5,
+    4.4,
+    40.9
+   ],
+   "range": 5.0,
+   "light": 0.8,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.88,
+    0.7
+   ]
+  },
+  {
+   "at": [
+    5.529,
+    3.557,
+    43.59
+   ],
+   "range": 8.0,
+   "light": 1.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    5.529,
+    3.557,
+    44.28
+   ],
+   "range": 8.0,
+   "light": 0.0,
+   "flame": 0.24
+  },
+  {
+   "at": [
+    5.5,
+    4.4,
+    40.9
+   ],
+   "range": 5.0,
+   "light": 0.8,
+   "flame": 0.0,
+   "color": [
+    1.0,
+    0.88,
+    0.7
+   ]
+  }
+ ],
+ "banners": [],
+ "floor": {
+  "pattern": "grid",
+  "slab": [
+   2.2,
+   2.2
+  ],
+  "joint": 0.012,
+  "bevel": 0.01,
+  "sink": 0.012,
+  "stones": [
+   "PR_CalacattaOro"
+  ],
+  "border": "PR_Travertine",
+  "borderWidth": 0.5,
+  "grout": "PR_Travertine",
+  "uv": 1.0
+ }
+}

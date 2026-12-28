@@ -182,6 +182,14 @@ namespace ChessFight.PawnRush
         // PC, 12-25). Hands on the lip and a body climbing over it are further out, or lower.
         const float StandingAbove = .1f, PastRim = .12f;
 
+        // 12-27 (the user: "초코케잌 부분만 더 미끄러지게 수정하면 될 것 같아"): over the top the chocolate runs at `outward` and is
+        // slippery underfoot (IFloorSlipReceiver, the ice pond's). The feet of an idle pawn hold until the floor runs away
+        // from under them at more than 0.6 m/s (RagdollPawn's `sliding`), so a flow of 0.6 m/s only crept: 0.2 m/s. Near
+        // the rim it eases to RimSpeed: whoever goes over the edge flies on at the flow's speed, 0.76 s down to the next
+        // tier, and has to come down on that tier's ring, a metre wide - past it the fall is 6 m, and a pawn falls over
+        // from 4.1 m ("미끄러지는거지 캐릭터가 넘어지게 하는건 아니야").
+        const float RimSpeed = .9f, RimEase = .35f, SlipSeconds = .1f;
+
         public float Down => down;
         public float Outward => outward;
         public float StillBand => stillBand;
@@ -202,10 +210,25 @@ namespace ChessFight.PawnRush
             Vector3 d = worldPoint - transform.position;
             d -= up * Vector3.Dot(d, up);
             float r = d.magnitude, rim = .5f * transform.lossyScale.x + PastRim;   // (a cylinder 1 across, scaled)
-            return r < 1e-2f || r > rim ? Vector3.zero : d * (outward / r);
+            if (r < 1e-2f || r > rim) return Vector3.zero;
+            return d * (Mathf.Lerp(Mathf.Min(outward, RimSpeed), outward, (rim - PastRim - r) / RimEase) / r);
         }
 
         public Quaternion DeltaRotation => Quaternion.identity;
+
+        void FixedUpdate()
+        {
+            if (outward <= 0f || !ObstacleClock.Authority) return;
+            Vector3 top = transform.TransformPoint(Vector3.up);
+            float rim = .5f * transform.lossyScale.x + PastRim;
+            foreach (var driver in IcePondReach.Drivers(top + transform.up * .5f, new Vector3(rim, .5f, rim), transform.rotation))
+            {
+                Vector3 feet = transform.InverseTransformPoint(IcePondReach.Feet(driver));
+                float over = (feet.y - 1f) * transform.lossyScale.y, r = new Vector2(feet.x, feet.z).magnitude * transform.lossyScale.x;
+                if (over < -.2f || over > .7f || r > rim) continue;   // in the air, on the tier's side or on the floor under it
+                IcePondReach.Slips(driver)?.FloorSlip(SlipSeconds);
+            }
+        }
     }
 
     // 6b. The flow's picture (R828): ripples that well up out of a tier's rim, run down its side at the flow's speed and
