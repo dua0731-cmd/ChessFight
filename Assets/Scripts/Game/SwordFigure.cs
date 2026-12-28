@@ -27,8 +27,9 @@ namespace ChessFight.Game
             reach = sword != null ? Reach(sword) : 0f;
         }
 
-        /// <summary>`model`: the sword's (SwordSkins.Source, or the piece's own); null: bare-handed.</summary>
-        public static SwordFigure Build(PieceKind kind, int team, int skin, GameObject model, Transform parent)
+        /// <summary>`model`: the sword's (SwordSkins.Source, or the piece's own); null: bare-handed. `shadows`: it stands among other things
+        /// under a scene's own light (the result's board), not before a stage's camera.</summary>
+        public static SwordFigure Build(PieceKind kind, int team, int skin, GameObject model, Transform parent, bool shadows = false)
         {
             var piece = LastSceneFigure.Build(kind, team == 1 ? 1 : 0, parent);
             if (piece == null) return null;
@@ -41,7 +42,7 @@ namespace ChessFight.Game
                 if (steel != null) foreach (var r in made.GetComponentsInChildren<Renderer>(true)) r.sharedMaterial = steel;
             }
             var figure = new SwordFigure(piece, sword);
-            figure.Dress();
+            if (!shadows) figure.Dress();
             return figure;
         }
 
@@ -92,6 +93,28 @@ namespace ChessFight.Game
             if (sword == null) return;
             sword.SetPositionAndRotation(Piece.Mitten, Piece.Facing * Quaternion.Euler(0f, 0f, -s.Blade) * Quaternion.Euler(s.BladeFore, 0f, 0f));
             sword.localScale = Vector3.one * (held * size);
+        }
+
+        /// <summary>The sword in the hand of a piece posed by its owner, the blade leaning out by `blade` and forward by `fore` degrees.</summary>
+        public void Hold(float blade, float fore)
+        {
+            if (sword == null) return;
+            HeldAt(blade, fore, out var at, out var turn);
+            Lay(at, turn);
+        }
+
+        public void HeldAt(float blade, float fore, out Vector3 at, out Quaternion turn)
+        {
+            at = Piece.Mitten;
+            turn = Piece.Facing * Quaternion.Euler(0f, 0f, -blade) * Quaternion.Euler(fore, 0f, 0f);
+        }
+
+        /// <summary>The sword wherever it is wanted (dropped, on its way down).</summary>
+        public void Lay(Vector3 at, Quaternion turn)
+        {
+            if (sword == null) return;
+            sword.SetPositionAndRotation(at, turn);
+            sword.localScale = Vector3.one * held;
         }
 
         /// <summary>Two points of the blade as it stands now (world): near the guard and at the tip. False without a sword.</summary>

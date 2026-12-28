@@ -470,6 +470,31 @@ namespace ChessFight.Game
                     Four(first + k * n + i, first + k * n + (i + 1) % n, first + (k + 1) * n + (i + 1) % n, first + (k + 1) * n + i);
         }
 
+        /// <summary>A leaning band whose colour runs across it: `x0` and `x1` are its sides at the height `mid`, the stops shares of the way
+        /// from one to the other. (Not for a band narrower than its rim.)</summary>
+        public void Across(float x0, float x1, float y0, float y1, float mid, float lean, float soft, params (float at, Color c)[] stops)
+        {
+            int n = stops.Length + 2, first = corners.Count;
+            if (stops.Length < 2 || first + n * 4 > 65000) return;
+            float half = soft * .5f;
+            for (int row = 0; row < 4; row++)
+            {
+                float y = row == 0 ? y0 - half : row == 1 ? y0 + half : row == 2 ? y1 - half : y1 + half;
+                for (int i = 0; i < n; i++)
+                {
+                    bool left = i == 0, right = i == n - 1;
+                    var stop = stops[left ? 0 : right ? n - 3 : i - 1];
+                    float x = left ? x0 - half : right ? x1 + half : Mathf.Clamp(Mathf.Lerp(x0, x1, stop.at), x0 + half, x1 - half);
+                    var c = stop.c;
+                    if (left || right || row == 0 || row == 3) c.a = 0f;
+                    corners.Add(new Vertex { position = new Vector3(x + lean * (mid - y), y, Vertex.nearZ), tint = c });
+                }
+            }
+            for (int row = 0; row < 3; row++)
+                for (int i = 0; i < n - 1; i++)
+                    Four(first + row * n + i, first + row * n + i + 1, first + (row + 1) * n + i + 1, first + (row + 1) * n + i);
+        }
+
         /// <summary>A shape without a soft rim, for many that lie edge to edge.</summary>
         public void Flat(List<Vector2> path, Color colour)
         {

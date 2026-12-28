@@ -49,6 +49,8 @@ namespace ChessFight.Game
             public float Yaw;          // page yaw it faces (for moves in its own frame)
             public int Order;
             public Renderer[] Parts;
+            // Sword Fight: the same figure with its sword in hand; null in Pawn Rush.
+            public SwordFigure Sword;
         }
 
         sealed class Ring
@@ -61,10 +63,12 @@ namespace ChessFight.Game
             public bool Counts, Decides;
         }
 
-        // The page's FRAMES['1']: a low hero shot for the ceremony, then the broadcast
-        // framing that keeps the pieces between the top ribbon and the scoreboard.
+        // The page's FRAMES['1']: a low hero shot for the ceremony, then the framing that keeps the pieces between the word at the top and
+        // the score bar (R1185: larger and lower than the page's, whose word stood over the bar).
         static readonly Vector3 HeroP = new Vector3(0, 4.5f, 12.4f), HeroL = new Vector3(0, 2.05f, 1.1f);
-        static readonly Vector3 FrameP = new Vector3(0, 7.6f, 18.4f), FrameL = new Vector3(0, .55f, -.6f);
+        static readonly Vector3 FrameP = new Vector3(0, 5.45f, 15.6f), FrameL = new Vector3(0, .22f, 0);
+        // How far those of the near rank hop toward the camera, a share of the page's: the score bar stands right before their feet.
+        const float HopNear = .5f;
 
         readonly Camera view;
         readonly bool win;
@@ -136,11 +140,13 @@ namespace ChessFight.Game
             coneMaterial = lampCone.GetComponent<MeshRenderer>().sharedMaterial;
             MenuArt.Spot(world, W(-11, 8, 9), W(0, H, 0), MenuArt.Warm, 1.15f, .5f, .7f);
             MenuArt.Spot(world, W(11, 8, -9), W(0, H, 0), MenuArt.Warm, 1.15f, .5f, .7f);
-            MenuArt.Spot(world, W(0, 6, -14), W(0, H + 1, 0), 0xFFD9A8, 1.0f, .5f, .7f);
-            MenuArt.Spot(world, W(0, 6, 14), W(0, H + 1, 0), 0xFFD9A8, .7f, .5f, .7f);
+            // (the one behind the far rank shows again in the board's lacquer, right before the score bar: no stronger than it must be)
+            MenuArt.Spot(world, W(0, 6, -14), W(0, H + 1, 0), 0xFFD9A8, win ? .55f : 1.0f, .5f, .7f);
+            MenuArt.Spot(world, W(0, 6, 14), W(0, H + 1, 0), 0xFFD9A8, win ? .7f : .4f, .5f, .7f);
             cold = MenuArt.Spot(world, W(0, 12, -4), W(0, H, -3), 0x9DB6E2, 0f, .42f, .7f, true);
 
             // ---- the pieces: winners on the +Z rank, losers on the -Z rank, all facing the camera ----
+            var swords = result.Sword ? new SwordModels() : null;
             var lookZ = FrameP.z * side;
             for (int team = 0; team < 2; team++)
             {
@@ -165,12 +171,15 @@ namespace ChessFight.Game
                 }
                 foreach (var (p, x) in chosen)
                 {
-                    var figure = LastSceneFigure.Build(p.Piece, team, world);
+                    GameObject blade = null;
+                    swords?.Ready(p.Piece, p.Skin, out blade, true);
+                    var armed = blade != null ? SwordFigure.Build(p.Piece, team, p.Skin, blade, world, true) : null;
+                    var figure = armed != null ? armed.Piece : LastSceneFigure.Build(p.Piece, team, world);
                     float lookX = x * .3f;
                     figure.Place(W(x, H, z), W(lookX, H, lookZ));
                     pieces.Add(new Piece
                     {
-                        Player = p, Figure = figure, X = x, Z = z, Yaw = Mathf.Atan2(lookX - x, lookZ - z), Order = Order(p.Piece),
+                        Player = p, Figure = figure, Sword = armed, X = x, Z = z, Yaw = Mathf.Atan2(lookX - x, lookZ - z), Order = Order(p.Piece),
                         Parts = figure.Root.GetComponentsInChildren<Renderer>()
                     });
                 }
@@ -282,7 +291,7 @@ namespace ChessFight.Game
             // The squares: lacquer (the page's roughness .2, a little duller here, where no tone
             // mapping tames the lamp's highlight). Texture (0, 0), a1 walnut, is at the victory
             // camera's near left.
-            var board = new Material(PieceFigure.Lit(Color.white, .66f, .05f)) { name = "Result board", mainTexture = MenuArt.BoardTexture(8) };
+            var board = new Material(PieceFigure.Lit(Color.white, .56f, .04f)) { name = "Result board", mainTexture = MenuArt.BoardTexture(8) };
             var top = LastSceneArt.Part(table, "Squares", LastSceneArt.Panel(9.6f, 9.6f), board, new Vector3(0, H, 0), Quaternion.Euler(90f, 0, 0), null, false);
             top.GetComponent<MeshRenderer>().receiveShadows = true;
             var brass = MenuArt.BrassMetal();
@@ -383,9 +392,9 @@ namespace ChessFight.Game
             }
             float hh = Hop(u, .06f, .58f), e = EaseIO((u - .06f) / .52f), s = n % 2 != 0 ? 1 - e : e;
             var p = new FigurePose { Jump = hh * (kind == PieceKind.Pawn ? .7f : .85f), Squash = Land(.06f, .58f) - .05f * hh, ArmLeft = 1.3f + hh, ArmRight = 1.3f + hh };
-            if (kind == PieceKind.Bishop) Move(piece, .55f * s, .55f * s, ref p);
-            else if (kind == PieceKind.Knight) Move(piece, .95f * Clamp01(s * 1.5f), .5f * Clamp01(s * 3 - 2), ref p);
-            else Move(piece, .95f * s, 0, ref p);
+            if (kind == PieceKind.Bishop) Move(piece, .55f * HopNear * s, .55f * s, ref p);
+            else if (kind == PieceKind.Knight) Move(piece, .95f * HopNear * Clamp01(s * 1.5f), .5f * Clamp01(s * 3 - 2), ref p);
+            else Move(piece, .95f * HopNear * s, 0, ref p);
             return p;
         }
 
@@ -405,6 +414,22 @@ namespace ChessFight.Game
             if (rt < start) return new FigurePose { Arm = .15f, Squash = .03f };
             float e = EaseIO((rt - start) / .3f), k = pound && rt > start + .4f ? Mathf.Abs(Mathf.Sin((rt - start) * 6.5f)) : 0f;
             return new FigurePose { Jump = -.24f * e, Squash = .1f * e, Lean = .32f * e, ArmLeft = .15f + (pound ? .2f : .05f), ArmRight = .15f + (pound ? .25f + 1.1f * k : .05f) };
+        }
+
+        // R1185: the winners swing their swords up with their hops; a loser's drops as he sits down (the king's as his crown flies) and stays
+        // lying behind him, toward the middle of the board.
+        void Arm(Piece piece, in FigurePose pose, float rt)
+        {
+            float raised = Clamp01(((pose.ArmRight ?? pose.Arm) - .4f) / 2f);
+            if (piece.Z > 0) { piece.Sword.Hold(Mathf.Lerp(24f, 8f, raised), Mathf.Lerp(10f, 2f, raised)); return; }
+            float drop = rt - (piece == loserKing ? 1f : 2.05f + Mathf.Abs(piece.X - kingB.x) * .09f);
+            piece.Sword.HeldAt(24f, 14f, out var hand, out var held);
+            if (drop <= 0) { piece.Sword.Lay(hand, held); return; }
+            float e = EaseIn(drop / .34f), bounce = drop > .34f ? Mathf.Exp(-(drop - .34f) * 7f) * Mathf.Abs(Mathf.Sin((drop - .34f) * 15f)) : 0f;
+            float spread = (piece.Order % 2 == 0 ? 1f : -1f) * (24f + 9f * piece.Order), turn = spread * Mathf.Deg2Rad;
+            var along = W(Mathf.Sin(turn), 0f, Mathf.Cos(turn));
+            var down = W(piece.X - .3f * Mathf.Sin(turn), H + .06f + .1f * bounce, piece.Z + .78f);
+            piece.Sword.Lay(Vector3.Lerp(hand, down, e), Quaternion.Slerp(held, Quaternion.LookRotation(Vector3.up, along), e) * Quaternion.Euler(9f * bounce, 0f, 0f));
         }
 
         void CrownPath(Vector3 from, float dir)
@@ -448,6 +473,7 @@ namespace ChessFight.Game
                     pose = rt < .45f ? Idle(time, piece.Order, .5f) : rt < .9f ? Crouch((rt - .45f) / .45f) : Cheer(piece, rt - .9f, piece.Order);
                 else pose = SitDown(rt, 2f + Mathf.Abs(piece.X - kingB.x) * .09f, piece.Player.Piece == PieceKind.Pawn);
                 piece.Figure.Pose(pose);
+                if (piece.Sword != null) Arm(piece, pose, rt);
             }
             if (loserKing != null)
             {
@@ -699,7 +725,9 @@ namespace ChessFight.Game
         // at the far end of the camera's view, which the hall floor hides where it reaches.
         sealed class Backdrop
         {
-            const float Distance = 250f;
+            // The glow is behind everything; the shafts stand just behind the table and go out softly above the hall's floor, which is at
+            // height 0 (R1185: at the glow's distance the floor cut them off in a hard line).
+            const float Distance = 250f, Shafts = 23f;
             readonly Camera view;
             readonly Transform plate;
             readonly (Transform t, float left, float a1, float a2, float period)[] beams;
@@ -736,15 +764,19 @@ namespace ChessFight.Game
                 float h = 2f * Distance * Mathf.Tan(view.fieldOfView * .5f * Mathf.Deg2Rad), px = h / 720f;
                 plate.localScale = new Vector3(h * view.aspect, h, 1f);
                 plate.localPosition = new Vector3(0, 0, Distance);
+                px *= Shafts / Distance;
+                var eye = view.transform;
+                float floor = (eye.position.y + eye.forward.y * Shafts) / Mathf.Max(.2f, eye.up.y) / px;   // so far under the picture's middle
+                float tall = Mathf.Clamp((400f + floor) / .75f, 260f, 900f);
                 foreach (var (t, left, a1, a2, period) in beams)
                 {
                     // CSS: alternate, ease-in-out, from a1 to a2 over `period` seconds.
                     float k = time % (period * 2f) / period;
                     if (k > 1f) k = 2f - k;
                     float angle = Mathf.Lerp(a1, a2, k * k * (3 - 2 * k));
-                    t.localPosition = new Vector3((left * 1280f - 640f) * px, (360f + 40f) * px, Distance - 1f);
+                    t.localPosition = new Vector3((left * 1280f - 640f) * px, (360f + 40f) * px, Shafts);
                     t.localRotation = Quaternion.Euler(0, 0, -angle);
-                    t.localScale = new Vector3(280f * px, 900f * px, 1f);
+                    t.localScale = new Vector3(280f * px, tall * px, 1f);
                 }
             }
 

@@ -8,13 +8,13 @@ using UnityEngine.UIElements;
 namespace ChessFight.Game
 {
     // The result screen's package over the 3D stage (Docs/Architecture/UI.md §13): a walnut-and-gold wipe, the result word slamming
-    // in and docking above the scoreboard, the finish order along the top as one card per finisher, the two teams' tally at the
-    // bottom, a bar with who never arrived, the 12 s countdown and the buttons. H hides the package and leaves a small score.
-    // Both modes end on it (Sword Fight online since R1109).
+    // in before turning rays and docking on its slab at the top, the score bar under the pieces with both teams' players below it, each
+    // dropping in on his finish, the deciding one's flash, the crowns won, the 12 s countdown and the buttons. H hides the package and
+    // leaves a small score. Both modes end on it (Sword Fight online since R1109).
     //
     // Everything is laid out on a 1280 x 720 stage. The movement was ported from an approved page ("결승 중계", R76): its keyframes run
     // off the result time `tp` and its transitions on real time, so a held moment still settles. How it all looks is in
-    // PawnRushResultHud.Look.cs (R1157: the lobby's flat walnut, cream and gold).
+    // PawnRushResultHud.Look.cs, .Board.cs and .Foot.cs (R1185: the version before R1157 in the layout of the new menus).
     [DisallowMultipleComponent]
     public sealed partial class PawnRushResultHud : MonoBehaviour
     {
@@ -24,7 +24,7 @@ namespace ChessFight.Game
         // The page's TIMES: the word slams in (p1), docks (p2), the package comes in (p3, when
         // the stage's camera eases back), the crawl bar fills in (p4).
         static readonly float[] WinTimes = { .45f, 2.9f, 3.2f, 4.3f }, LoseTimes = { .9f, 3.2f, 3.8f, 4.9f };
-        // A chip lands .45 s after p3 and every .24 s after that (T0 and BEAT in screenBC).
+        // A player's line lands .45 s after p3 and every .24 s after that (T0 and BEAT in screenBC).
         const float ChipFirst = .45f, ChipStep = .24f;
 
         static Color Hex(int rgb, float a = 1f) { var c = PieceFigure.Hex(rgb); c.a = a; return c; }
@@ -32,16 +32,16 @@ namespace ChessFight.Game
         static Vector2 V(float x, float y) => new Vector2(x, y);
 
         PanelSettings owned;
-        VisualElement root, screen, ovc, cold, vig, tick, sb, foot, crawl, flash, metag, wipeBox, ttl, ttlIn, word, mini, toastBox;
+        VisualElement root, screen, ovc, cold, vig, sb, foot, flash, metag, wipeBox, ttl, ttlIn, word, mini, toastBox;
         Shape wipe;
-        Label keys, toast, sub, countText, hideText;
+        Label keys, toast, countText, hideText;
         Button hide;
         readonly List<(VisualElement e, float at)> chips = new List<(VisualElement, float)>();
         readonly List<(VisualElement face, float at)> slots = new List<(VisualElement, float)>();
         readonly List<(VisualElement e, float inAt, float outAt)> digits = new List<(VisualElement, float, float)>();
-        // After the decision: the gold line that runs out under the winners' half, and what is on the losers', which pales.
-        VisualElement wonLine;
-        readonly List<VisualElement> lostParts = new List<VisualElement>();
+        // After the decision: what is on the losers' half pales, and the crown over each side's last place stays or tips over.
+        readonly List<VisualElement> lostParts = new List<VisualElement>(), heads = new List<VisualElement>();
+        readonly List<(MenuMarks.CrownMark crown, bool won)> crowns = new List<(MenuMarks.CrownMark, bool)>();
         readonly Dictionary<Button, Action> actions = new Dictionary<Button, Action>();
         bool preview, win = true, boardOn = true, realPointer, built, sword;
         float[] times = WinTimes;
@@ -55,7 +55,8 @@ namespace ChessFight.Game
         readonly Tween brdMove = new Tween(0, .62f, Ease.Board), brdFade = new Tween(0, .3f, Ease.Css);
         readonly Tween ttlMove = new Tween(0, .62f, Ease.Dock), ttlHide = new Tween(0, .62f, Ease.Dock), ttlFade = new Tween(0, .12f, Ease.Css);
         readonly Tween xtraFade = new Tween(0, .45f, Ease.Css), chipFade = new Tween(0, .3f, Ease.Css);
-        readonly Tween subFade = new Tween(0, .35f, Ease.Css, .12f), subMove = new Tween(0, .45f, Ease.Pop, .12f);
+        readonly Tween subFade = new Tween(0, .35f, Ease.Css, .34f), subMove = new Tween(0, .45f, Ease.Pop, .34f);
+        readonly Tween raysFade = new Tween(0, .5f, Ease.Css), slabOpen = new Tween(0, .44f, Ease.Mini, .16f);
         readonly Tween miniFade = new Tween(0, .3f, Ease.Css), miniMove = new Tween(0, .4f, Ease.Mini);
         readonly Tween coldFade = new Tween(0, 1.6f, Ease.Css), tagFade = new Tween(0, .35f, Ease.Css);
 
@@ -73,6 +74,7 @@ namespace ChessFight.Game
                 owned.screenMatchMode = PanelScreenMatchMode.Expand;
                 owned.referenceResolution = new Vector2Int(Mathf.CeilToInt(1280f * big), Mathf.CeilToInt(720f * big));
             }
+            RuntimePanels.WholeWords(owned);
             screen = root.Q<VisualElement>("pr-screen");
             root.RegisterCallback<PointerDownEvent>(_ => realPointer = true, TrickleDown.TrickleDown);
             // R738: the menus' sounds, for its three buttons (the main one's: Again).
@@ -88,8 +90,7 @@ namespace ChessFight.Game
             times = (float[])(win ? WinTimes : LoseTimes).Clone();
             times[2] = boardSeconds;
             screen.Clear();
-            chips.Clear(); slots.Clear(); digits.Clear(); lostParts.Clear(); actions.Clear();
-            wonLine = null;
+            chips.Clear(); slots.Clear(); digits.Clear(); lostParts.Clear(); heads.Clear(); crowns.Clear(); actions.Clear();
             phase = -1;
 
             sword = result.Sword;
@@ -97,6 +98,9 @@ namespace ChessFight.Game
             // R1109: Sword Fight's slots are each side's players (the most falls caused first), not a goal of finishers.
             int need = sword ? Mathf.Max(1, Mathf.Max(result.Players.Count(p => p.Team == 0), result.Players.Count(p => p.Team == 1))) : result.Needed;
             int winner = result.WinningTeam;
+            // one who only watched has no side: the teams then go by their colours
+            bool watching = !result.Players.Any(p => p.Self);
+            myTeam = myTeam == 1 ? 1 : 0;
             int dec = order.FindIndex(o => o.Clinched);
             decisiveAt = ChipAt(dec >= 0 ? dec : order.Count);
 
@@ -111,9 +115,9 @@ namespace ChessFight.Game
             vig.StretchToParentSize();
             vig.style.opacity = 0;
             screen.Add(vig);
-            BuildRibbon(order, need);
-            BuildScoreboard(result, order, myTeam, need, winner);
-            BuildFoot(result, myTeam);
+            BuildSlab(result, myTeam, need, winner, watching);
+            BuildBoard(result, order, myTeam, need, winner, watching);
+            BuildFoot();
             BuildHide();
             flash = null;
             if (win)
@@ -125,11 +129,11 @@ namespace ChessFight.Game
             BuildTag();
             BuildWipe();
             BuildWord(winner);
-            BuildMini(result);
+            BuildMini(result, myTeam, watching);
             if (preview)
             {
                 keys = Text(Loc.T("미리보기    R 다시 재생    H 결과판 숨기기"), 12f, Soft);
-                Abs(keys, 24, 88, 400, 18);
+                Abs(keys, 27, 58, 400, 18);
                 screen.Add(keys);
             }
             toastBox = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -142,9 +146,9 @@ namespace ChessFight.Game
             toast.style.unityTextAlign = TextAnchor.MiddleCenter;
             toast.style.paddingTop = toast.style.paddingBottom = 14;
             toast.style.paddingLeft = toast.style.paddingRight = 20;
-            toast.style.backgroundColor = Walnut;
-            Border(toast, 1f, Edge);
-            Round(toast, 6f);
+            toast.style.backgroundColor = Rgba(38, 22, 13, .97f);
+            toast.style.borderTopWidth = 3;
+            toast.style.borderTopColor = GoldLine;
             toast.style.opacity = 0;
             toastBox.Add(toast);
             screen.Add(toastBox);
@@ -222,8 +226,8 @@ namespace ChessFight.Game
             metag.style.opacity = tagFade.Update(now);
             if (!visible) return;
             Vector2 p = RuntimePanelUtils.CameraTransformWorldToPanel(root.panel, world, camera);
-            metag.style.left = p.x - 18.5f;
-            metag.style.top = p.y - 36f;
+            metag.style.left = p.x - 20f;
+            metag.style.top = p.y - 38f;
         }
 
         // `tp`: seconds since the result began.
@@ -242,33 +246,47 @@ namespace ChessFight.Game
             ttlHide.Target(hidden ? 1 : 0, now);
             xtraFade.Target(phase >= 4 ? 1 : 0, now);
             chipFade.Target(phase >= 3 ? 1 : 0, now);
-            subFade.Target(phase >= 2 ? 1 : 0, now);
+            raysFade.Target(hidden ? 0f : phase >= 3 ? .24f : phase >= 2 ? .5f : phase >= 1 ? 1f : 0f, now);
+            slabOpen.Target(phase >= 2 ? 1 : 0, now);
+            subFade.Target(phase >= 2 && !hidden ? 1 : 0, now);
             subMove.Target(phase >= 2 ? 1 : 0, now);
             miniFade.Target(hidden ? 1 : 0, now);
             miniMove.Target(hidden ? 1 : 0, now);
             coldFade.Target(!win && phase >= 2 ? 1 : 0, now);
 
             float move = brdMove.Update(now), fade = brdFade.Update(now);
-            tick.style.translate = new Translate(0, -130f * (1 - move) + RibbonDrop());
             sb.style.translate = new Translate(0, 190f * (1 - move));
             foot.style.translate = new Translate(0, 80f * (1 - move));
-            tick.style.opacity = sb.style.opacity = foot.style.opacity = vig.style.opacity = fade;
+            sb.style.opacity = foot.style.opacity = vig.style.opacity = fade;
             cold.style.opacity = coldFade.Update(now);
-            crawl.style.opacity = xtraFade.Update(now);
+            reward.style.opacity = xtraFade.Update(now);
             hide.style.opacity = chipFade.Update(now);
             hide.pickingMode = phase >= 3 ? PickingMode.Position : PickingMode.Ignore;
-            sub.style.opacity = subFade.Update(now);
-            sub.style.translate = new Translate(0, 10f * (1 - subMove.Update(now)));
             mini.style.opacity = miniFade.Update(now);
             mini.style.translate = new Translate(-24f * (1 - miniMove.Update(now)), 0);
 
-            // the word: slams in mid-frame at p1, docks on the scoreboard at p2, punches when
-            // the deciding chip lands, drops away while the package is hidden
-            float dock = ttlMove.Update(now), away = ttlHide.Update(now);
-            float ttlScale = Mathf.LerpUnclamped(2.1f, 1f, dock);
-            ttl.style.opacity = ttlFade.Update(now);
-            ttl.style.translate = new Translate(0, Mathf.LerpUnclamped(-178f, 0f, dock) + 70f * away);
+            // the word: slams in mid-frame at p1, docks at the top at p2, where its slab opens under it, punches when the deciding line
+            // lands, and goes while the package is hidden
+            float dock = ttlMove.Update(now), away = ttlHide.Update(now), seen = ttlFade.Update(now);
+            float ttlScale = Mathf.LerpUnclamped(SlamBy, 1f, dock);
+            var ttlAt = new Translate(0, Mathf.LerpUnclamped(SlamAt - WordAt, 0f, dock) - 60f * away);
+            ttl.style.opacity = seen;
+            ttl.style.translate = ttlAt;
             ttl.style.scale = new Scale(new Vector2(ttlScale, ttlScale));
+            slab.style.scale = new Scale(new Vector2(slabOpen.Update(now), 1f));
+            slab.style.opacity = seen;
+            slab.style.translate = new Translate(0, -60f * away);
+            sub.style.opacity = subFade.Update(now);
+            sub.style.translate = new Translate(0, 10f * (1 - subMove.Update(now)) - 60f * away);
+            if (rays != null)
+            {
+                float shine = raysFade.Update(now) * Mathf.Clamp01((tp - times[0]) / .35f);
+                rays.style.opacity = shine;
+                rays.style.translate = glow.style.translate = ttlAt;
+                rays.style.scale = new Scale(new Vector2(ttlScale, ttlScale));
+                rays.style.rotate = new Rotate(now / 22f * 360f % 360f);
+                glow.style.opacity = Mathf.Min(1f, shine * 1.6f);
+            }
             float u = tp - times[0];
             if (win)
             {
@@ -293,15 +311,16 @@ namespace ChessFight.Game
 
             Wipe(tp);
 
-            // chips drop into the ribbon one by one
+            // the players' lines drop in one by one
             foreach (var (e, at) in chips)
             {
                 float k = phase >= 3 ? Mathf.Clamp01((tp - at) / .5f) : 0f, eased = Ease.Chip(k);
                 e.style.opacity = phase >= 3 && tp >= at ? Mathf.Clamp01(eased) : 0f;
-                e.style.translate = new Translate(0, -30f * (1 - eased));
-                float s = Mathf.LerpUnclamped(.86f, 1f, eased);
+                e.style.translate = new Translate(0, -20f * (1 - eased));
+                float s = Mathf.LerpUnclamped(.94f, 1f, eased);
                 e.style.scale = new Scale(new Vector2(s, s));
             }
+            foreach (var head in heads) head.style.opacity = phase >= 3 ? 1f : 0f;
             // the pieces drop into the slots on the same beat
             foreach (var (face, at) in slots)
             {
@@ -319,12 +338,12 @@ namespace ChessFight.Game
                 if (phase >= 3 && tp >= inAt)
                 {
                     float k = Mathf.Clamp01((tp - inAt) / .34f);
-                    y = 33.6f * (1 - Ease.Drop(k));
+                    y = 36f * (1 - Ease.Drop(k));
                     a = Mathf.Clamp01(Ease.Drop(k));
                     if (tp >= outAt)
                     {
                         float o = Ease.In(Mathf.Clamp01((tp - outAt) / .22f));
-                        y = -33.6f * o;
+                        y = -36f * o;
                         a = 1 - o;
                     }
                 }
@@ -332,11 +351,20 @@ namespace ChessFight.Game
                 e.style.translate = new Translate(0, y);
             }
 
-            // the deciding finish: a gold line runs out under the winners' half, the losers' pales
-            float dk = phase >= 3 ? tp - decisiveAt : -1f;
-            if (wonLine != null) wonLine.style.scale = new Scale(new Vector2(dk > 0 ? Ease.Out(Mathf.Clamp01(dk / .6f)) : 0f, 1f));
-            float pale = dk > 0 ? Mathf.Lerp(1f, .74f, Ease.Out(Mathf.Clamp01(dk / .9f))) : 1f;
-            foreach (var part in lostParts) part.style.opacity = pale;
+            // the deciding finish: the winners' half washes gold and a light runs along the bar, again every four seconds; the losers' pales
+            float dk = phase >= 3 ? tp - decisiveAt : -1f, gone = dk > 0 ? Ease.Out(Mathf.Clamp01(dk / .9f)) : 0f;
+            bar.Set(dk > 0 ? Ease.Out(Mathf.Clamp01(dk / .6f)) : 0f, dk > 0 ? Ease.Dock(Mathf.Clamp01(dk % 4f / 1.1f)) * 1.001f : -1f);
+            foreach (var part in lostParts) part.style.opacity = Mathf.Lerp(1f, .62f, gone);
+            // the crown each side was after: the winners' lands on its place, the losers' tips over and goes dull
+            foreach (var (crown, won) in crowns)
+            {
+                float k = dk > 0 ? Mathf.Clamp01(dk / (won ? .55f : .7f)) : 0f, e = won ? Ease.Punch(k) : Ease.Out(k);
+                float s = won && dk > 0 ? Keys(k, Ease.Punch, (0, 1f), (.35f, 1.7f), (1, 1.12f)) : 1f;
+                crown.style.scale = new Scale(new Vector2(s, s));
+                crown.style.rotate = new Rotate(won ? -8f * k : 34f * e);
+                crown.style.translate = won ? new Translate(0, 0) : new Translate(9f * e, 6f * e);
+                crown.style.opacity = won ? Mathf.Lerp(.5f, 1f, k) : Mathf.Lerp(.5f, .34f, e);
+            }
             if (flash != null)
             {
                 float k = phase >= 3 ? tp - decisiveAt - .1f : -1f;
@@ -468,12 +496,6 @@ namespace ChessFight.Game
             return s;
         }
 
-        static void Border(VisualElement e, float width, Color color)
-        {
-            e.style.borderTopWidth = e.style.borderBottomWidth = e.style.borderLeftWidth = e.style.borderRightWidth = width;
-            e.style.borderTopColor = e.style.borderBottomColor = e.style.borderLeftColor = e.style.borderRightColor = color;
-        }
-
         static Label Text(string text, float size, Color color, bool bold = false)
         {
             var label = new Label(text) { pickingMode = PickingMode.Ignore };
@@ -494,11 +516,11 @@ namespace ChessFight.Game
             return label;
         }
 
-        // .bc-vig: dark at the top (120 px) and the bottom (290 px), under the package.
+        // Dark at the top and, more, at the foot, under the package.
         static void PaintVig(Painter2D p, float w, float h)
         {
-            Paint.Fill(p, Paint.Rect(0, 0, w, 120), Paint.Linear(180f, w, 120, (0, Rgba(10, 6, 3, .66f)), (1, Rgba(10, 6, 3, 0))));
-            Paint.Fill(p, Paint.Rect(0, h - 290, w, 290), Paint.Linear(0f, w, 290, (0, Rgba(10, 6, 3, .82f)), (170f / 290f, Rgba(10, 6, 3, .42f)), (1, Rgba(10, 6, 3, 0)), 0, h - 290));
+            Paint.Fill(p, Paint.Rect(0, 0, w, 124), Paint.Linear(180f, w, 124, (0, Rgba(10, 6, 3, .62f)), (1, Rgba(10, 6, 3, 0))));
+            Paint.Fill(p, Paint.Rect(0, h - 346, w, 346), Paint.Linear(0f, w, 346, (0, Rgba(10, 6, 3, .82f)), (58f / 346f, Rgba(10, 6, 3, .80f)), (1, Rgba(10, 6, 3, 0)), 0, h - 346));
         }
 
         // ---------- painting ----------
@@ -634,10 +656,10 @@ namespace ChessFight.Game
                 return Over(Color.Lerp(Rgba(70, 96, 140, 0), Rgba(24, 34, 56, .55f), t), under);
             });
 
-            // .bc-flash: radial-gradient(55% 45% at 50% 84%, rgba(255,214,120,.55), rgba(255,214,120,0) 70%)
+            // the deciding finish's flash, round the score bar
             public static Texture2D Flash() => flashLayer != null ? flashLayer : flashLayer = Layer("flash", (x, y) =>
             {
-                float t = Mathf.Sqrt(Sq((x - 640f) / 704f) + Sq((y - 604.8f) / 324f));
+                float t = Mathf.Sqrt(Sq((x - 640f) / 704f) + Sq((y - 446f) / 324f));
                 return Rgba(255, 214, 120, .55f * Mathf.Clamp01(1f - t / .7f));
             });
 
