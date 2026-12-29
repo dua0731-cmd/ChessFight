@@ -237,6 +237,7 @@ def scent_bulb():
 
 def cushion():
     y, r, n = TOP, CUSHION_R, fine(48, 24)
+    ends = [(x, CUSHION_Z - z) for x, z in (rod_at(lane, ROD_LONG[lane]) for lane in (0, 1))]
     out = []
     # The top: velvet quilted in squares set on their corners, a gold button wherever the seams cross; its crests on the floor one walks on, its seams 5 cm under it.
     wide, m = 0.74, fine(5, 2)
@@ -267,7 +268,7 @@ def cushion():
         for i in range(-c, c + 1):
             for j in range(-c, c + 1):
                 bx, bz = (i - j) * wide / 2, (i + j) * wide / 2
-                if math.hypot(bx, bz) < r - 0.3:
+                if math.hypot(bx, bz) < r - 0.3 and not any(math.hypot(bx - e[0], bz - e[1]) < 0.86 for e in ends):
                     out += turned([(0.055, -0.03), (0.05, 0.0), (0.03, 0.02), (0.0, 0.026)], "brass", (bx, y - 0.04, bz), 7)
     # The side bulges, gathered into the cord round its middle.
     gathers = 36
@@ -284,6 +285,9 @@ def cushion():
     for i in range(4):
         t = math.pi * (0.25 + 0.5 * i)
         out += tassel(((r + 0.21) * math.sin(t), y - 0.46, (r + 0.21) * math.cos(t)))
+    for lane in (0, 1):
+        x, z = rod_at(lane, ROD_LONG[lane])
+        out += spun(socket(), rod_turn(lane), (x, ROD_Y, CUSHION_Z - z))
     # What the signal gems by the scepters' far ends stand on.
     for lane in (0, 1):
         for s in (-1, 1):
@@ -337,8 +341,73 @@ def rod_at(lane, along, across=0.0):
     return x + along * math.sin(a) + across * math.cos(a), z + along * math.cos(a) - across * math.sin(a)
 
 
+def rod_turn(lane):
+    """from a scepter's own frame (its far end toward -z) into the hall's"""
+    c, s = math.cos(math.radians(ROD_YAW[lane])), math.sin(math.radians(ROD_YAW[lane]))
+    return np.array([[c, 0, -s], [0, 1, 0], [s, 0, c]])
+
+
+def bezel(line, thick, velvet):
+    """what a scepter's end is let into a floor with: a gold cord along its outline, a roll of velvet outside it; line: (x, z) from one side round to the other"""
+    p = np.array(line, float)
+    d = np.gradient(p, axis=0)
+    d /= np.linalg.norm(d, axis=1, keepdims=True)
+    out_ = np.stack([-d[:, 1], d[:, 0]], 1)
+    if (out_ * (p - p.mean(0))).sum() < 0:
+        out_ = -out_
+    at = lambda q, y: [(x, y, z) for x, z in q]  # noqa: E731
+    return tube(at(p + out_ * thick, 0.012), thick, "brass", n=fine(10, 5), ends=True) + tube(at(p + out_ * (2 * thick + velvet * 0.8), -0.25 * velvet), velvet, "claret", n=fine(12, 5), ends=True)
+
+
+def socket():
+    """what holds a scepter's far end at the cushion and stands still while it rolls (the user, 12-29: the two were stuck together awkwardly): a gilt sleeve with a
+    bell mouth that goes in under the velvet, on two arms from the leg; the end itself lies in the velvet like a set jewel. About the rod's end, in the rod's frame"""
+    n, x90 = fine(48, 16), about("x", 90)  # (a turned thing's up becomes +z, back along the rod)
+    prof = [(0.70, -0.10), (0.785, -0.10), (0.80, 0.0), (0.785, 0.10), (0.785, 0.44), (0.80, 0.47), (0.835, 0.51), (0.845, 0.56), (0.835, 0.61), (0.795, 0.65), (0.78, 0.71), (0.785, 0.86), (0.80, 0.98), (0.835, 1.07), (0.85, 1.11), (0.84, 1.15), (0.80, 1.16), (0.765, 1.13), (0.75, 1.0)]
+    out = spun(turned(prof, "brass", n=n, round_=False, crease=40), x90)
+    # a wine-red enamel band with gold studs round it, where the sleeve is widest seen
+    out += spun(turned([(0.782, 0.72), (0.796, 0.73), (0.796, 0.85), (0.782, 0.86)], "claret", n=n, round_=False), x90)
+    if near():
+        for i in range(16):
+            a = 2 * math.pi * (i + 0.5) / 16
+            out += ball(0.035, (0.795 * math.sin(a), 0.795 * math.cos(a), 0.79), "brass", 8)
+    # The floor lies `up` over the rod's middle: the end's outline in it, a half circle that runs back along the sleeve and in behind its collar.
+    up = TOP - ROD_Y
+    w = math.sqrt(0.785**2 - up**2)
+    e = math.sqrt(ROD_R**2 - up**2)
+    a = np.linspace(-math.pi / 2, math.pi / 2, fine(22, 10))
+    line = [(-w + 0.16, 0.585), (-w + 0.05, 0.52), (-w, 0.42), (-w, 0.2)] + [((e + (w - e) * abs(math.sin(t))) * math.sin(t), -e * math.cos(t)) for t in a] + [(w, 0.2), (w, 0.42), (w - 0.05, 0.52), (w - 0.16, 0.585)]
+    out += put(bezel(line, 0.035, 0.085), (0, up, 0))
+    # Two gilt arms carry it from the leg: they leave the shaft under the dish and take the sleeve from below.
+    deep = 2.15 - 0.42  # from the end in to the leg
+    for s in (-1, 1):
+        p = [np.array(q, float) for q in ((s * 0.10, -1.95, -deep), (s * 0.22, -1.72, -deep + 0.5), (s * 0.34, -1.22, -0.55), (s * 0.40, -0.92, 0.1), (s * 0.40, -0.70, 0.56))]
+        out += tube([catmull(p, t) for t in np.linspace(0, len(p) - 1, fine(18, 6))], 0.075, "brass", n=fine(10, 5), ends=True)
+    return out
+
+
+def rest(lane):
+    """what a scepter's near end lies in at the porch: a gilt ring that holds it at the drawer's edge, the end's outline in the floor set in the same cord and velvet.
+    In the porch's frame"""
+    x, z = rod_near(lane)
+    side = -1 if lane == 0 else 1
+    up, r = TOP - ROD_Y, 0.735
+    w = math.sqrt(r**2 - up**2)
+    turn = rod_turn(lane)
+    c, s = math.cos(math.radians(ROD_YAW[lane])), math.sin(math.radians(ROD_YAW[lane]))
+    # from the end forward until the drawer's inner edge, which the rod crosses aslant, on either side of it
+    gone = [(0.4 + side * v * c) / abs(s) for v in (-w, w)]
+    line = [(-w, -max(gone[0] - 0.02, 0.2)), (-w, -0.16), (-w + 0.12, -0.07), (w - 0.12, -0.07), (w, -0.16), (w, -max(gone[1] - 0.02, 0.2))]
+    dense = [tuple(np.array(a) + (np.array(b) - np.array(a)) * t) for a, b in zip(line, line[1:]) for t in np.linspace(0, 1, 4)[:-1]] + [line[-1]]
+    out = put(bezel(dense, 0.03, 0.06), (0, up, 0))
+    at = max(gone) - 0.02
+    prof = [(0.68, -0.13), (0.745, -0.13), (0.79, -0.08), (0.80, 0.0), (0.79, 0.08), (0.745, 0.13), (0.68, 0.13)]
+    out += spun(turned(prof, "brass", n=fine(48, 16), round_=False, crease=45), about("x", 90), (0, 0, -at))
+    return spun(out, turn, (x - side * LANE_X, -up, Z1_SECOND[lane] - z))
+
+
 def scepter(lane):
-    """the rod of the old scepter without its long plain stretches, rolling about z; its jewelled orb, smaller, is the round far end that lies in the cushion"""
+    """the rod of the old scepter without its long plain stretches, rolling about z; its far end is one round jewel that lies in the cushion (socket)"""
     L = ROD_LONG[lane]
     whole = [(m, s) for m, s in piece("scepter_W")]
     out = []
@@ -350,11 +419,11 @@ def scepter(lane):
         for lo, hi, start in ((cuts[0], cuts[1], 0.0), (cuts[2], cuts[3], first)):
             p = s.cut(2, -hi, 1).cut(2, -lo, -1)
             out.append((m, S.Soup((p.P * np.float32([fat, fat, k]) + np.float32([0, 0, L / 2 + (lo - start) * k])).astype(np.float32), p.N, p.UV)))
-        orb = s.cut(2, -5.95, -1)
-        q = 0.735
-        out.append((m, S.Soup((orb.P * q + np.float32([0, 0, -L / 2 + 5.95 * q])).astype(np.float32), orb.N, orb.UV)))
-    # a collar where the orb sits in the rod, and one where the two pieces meet
-    for z, r in ((-L / 2 + 0.03, ROD_R - 0.02), (L / 2 - first * k, ROD_R - 0.03)):
+    # Slimmer where it runs in the sleeve at the cushion and in the ring at the porch; the jewel; a collar where the two pieces meet.
+    slim = lambda z: 1 - 0.075 * np.clip((-L / 2 + 1.35 - z) / 0.15, 0, 1) - 0.03 * np.clip((z - L / 2 + 1.0) / 0.2, 0, 1)  # noqa: E731
+    out = [(m, S.Soup((s.P * np.stack([slim(s.P[..., 2])] * 2 + [np.ones(s.P.shape[:2])], -1)).astype(np.float32), s.N, s.UV)) for m, s in out]
+    out += gem(ROD_R - 0.01, (0, 0, -L / 2), fine(32, 14))
+    for z, r in ((L / 2 - first * k, ROD_R - 0.03),):
         out += spun(turned([(r - 0.12, -0.10), (r, -0.09), (r + 0.05, -0.04), (r + 0.05, 0.04), (r, 0.09), (r - 0.12, 0.10)], "brass", n=fine(28, 12)), about("x", 90), (0, 0, z))
     return out
 
@@ -415,7 +484,7 @@ def porch(lane):
     # two scrolled brackets back to the chest
     for x in (x0 + 0.35, x1 - 0.35):
         out += bracket(x, lo, PORCH_DEEP - 0.3, 1.3)
-    return out
+    return out + rest(lane)
 
 
 def bracket(x, y, reach, drop):

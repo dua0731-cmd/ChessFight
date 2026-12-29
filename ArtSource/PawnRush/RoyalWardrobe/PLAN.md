@@ -18,7 +18,7 @@
 | 무엇 | 어디 |
 |---|---|
 | 부품 75개(옷 8벌, 티아라, 반지, 다리미, 메이드, 샹들리에, 왕관, 왕홀, 가위 …)를 757곳에. 가까이 2,779,513 · 멀리 632,934 삼각형 | `Assets/Resources/RoyalWardrobe/Models/*.fbx`, 자리 표 `dressing.txt` |
-| 두 갈래가 만나는 곳(R1202, 12-29): 쟁반 · 분통 · 향수병 둘 · 방석 · 왕홀 둘 · 발판 둘 · 칸막이 · 홈 덮개. 모델 12개, 가까이 110,506 · 멀리 15,656 삼각형 | `Models/meets.fbx`, `dressing.txt`의 끝부분. 만드는 것은 `join/meets.py`(이 저장소만으로 돌아간다: 병 · 고무공 · 왕홀은 `course.fbx`에서 꺼내 쓴다) |
+| 두 갈래가 만나는 곳(R1202, 12-29): 쟁반 · 분통 · 향수병 둘 · 방석 · 왕홀 둘 · 발판 둘 · 칸막이 · 홈 덮개. 모델 12개, 가까이 119,365 · 멀리 17,538 삼각형 | `Models/meets.fbx`, `dressing.txt`의 끝부분. 만드는 것은 `join/meets.py`(이 저장소만으로 돌아간다: 병 · 고무공 · 왕홀은 `course.fbx`에서 꺼내 쓴다) |
 | 회색 상자에 입히기, 가까운 모델과 먼 모델 바꾸기, 사진기가 모델 속으로 들어가지 않게 막는 벽(`CameraShells`) | `RoyalWardrobeDressing.cs` |
 | 방 전용 셰이더: 벨벳 결, 금속, 보석, 바닥에 비친 모습과 옷장 등의 긴 빛줄기, 모서리의 어둠, 튀는 빛 | `Shaders/RoyalWardrobeLit.shader` |
 | 등 290여 개(샹들리에, 벽 촛불, 옷장 등, 신호등)와 방의 색 | `RoyalWardrobeLighting.cs`, 자리와 세기는 `lamps.txt`, 그림자 등은 `SharpLamp.prefab` |
