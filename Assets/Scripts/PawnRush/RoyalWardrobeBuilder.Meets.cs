@@ -10,16 +10,17 @@ namespace ChessFight.PawnRush
     // with hat boxes to jump onto it and off it and two scent bottles on it (WardrobeScent); between the second chests and the
     // third a jewel cushion, with a rolling scepter onto it from either lane and hat boxes off it.
     //
-    // Grey box: the hat boxes wear the models they had (dressing.txt); the tray, the bottles, the cushion, the porches and the
-    // scepters - shorter now, and slantwise - have none yet and stay grey in the dressed room. The chests' models still have
-    // the notches the old scepters lay in: a grey board covers each (Cover), the floor's collider under it is whole.
+    // Dressed since 2026-12-29 (the user: the structure stays as it is, dress only what is still grey): the hat boxes wear the
+    // models they had, the rest its own (dressing.txt; ArtSource/PawnRush/RoyalWardrobe/join/meets.py, which has these sizes too -
+    // change both). The chests' models still have the notches the old scepters lay in: a board covers each (Cover), the floor's
+    // collider under it is whole.
     public static partial class RoyalWardrobeBuilder
     {
         public static partial class Names
         {
             // Hat box `pad` of RoyalWardrobeRules.PadX.
             public static string Pad(int pad) => "RW hat box " + (pad + 1);
-            public const string Tray = "RW tray", Cushion = "RW cushion", Scent = "RW scent";
+            public const string Tray = "RW tray", Cushion = "RW cushion", Scent = "RW scent", ScentMist = "RW scent mist";
             public static string Porch(int lane) => Chest(lane, 1) + " porch";
             public static string Bottle(int bottle) => "RW scent bottle " + Side(bottle == 0 ? R.SideWest : R.SideEast);
             public static string Bulb(int bottle) => "RW scent bulb " + Side(bottle == 0 ? R.SideWest : R.SideEast);
@@ -134,7 +135,7 @@ namespace ChessFight.PawnRush
                 ball.localPosition = V(0f, up, -back);
                 YardKit.Ball(ball, "RW scent bulb ball", Vector3.zero, bulb, Grey, Solid.None);
                 YardKit.Ring(ball, "RW scent bulb band", Vector3.zero, Vector3.forward, bulb * .5f, .06f, .08f, 20, Grey, Solid.None);
-                var mist = mists[i] = b.Group("RW scent mist", bottle);
+                var mist = mists[i] = b.Group(Names.ScentMist, bottle);
                 mist.localPosition = V(0f, nozzle, wide * .5f + .3f);
                 Mist(mist, F(R.ScentReach) - wide * .5f - .3f);
                 mist.gameObject.SetActive(false);
