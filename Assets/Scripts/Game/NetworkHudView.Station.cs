@@ -12,7 +12,8 @@ namespace ChessFight.Game
     //   - 매칭 시작, or Enter: the party's random matching at once. Off, it always says why under it (WhyNotStart).
     //   - While matching the card says 상대를 찾는 중 with the time, and only 매칭 취소 is under it (the user 12-05: "상대를
     //     찾는 중 이랑 취소 버튼만 남기고 연습장으로 가기는 빼줘"); the leader's card, Enter or M opens the mode screen over
-    //     the matching ("매칭 중에도 로비랑 매칭 창을 들어 갈 수 있게 해"), where the way into the yard is.
+    //     the matching ("매칭 중에도 로비랑 매칭 창을 들어 갈 수 있게 해"), where the way into the yard is. R1230: after a minute
+    //     and a half without a match the leader has 먼 방도 찾기 beside it (the user 12-28).
     //   - A party member sees the leader's pick on the card, not to be pressed, over one button that is off, "파티장이
     //     고르는 중" - or takes it to its party in the yard (연습장에서 파티 합류).
     //   - Sword Fight's size is nowhere (the user 12-05: "소드 파이트는 4대4 고정 글씨 띄우지 마").
@@ -27,11 +28,11 @@ namespace ChessFight.Game
         // buttons: a double click on 매칭 시작 would call the matching off at once, one on 매칭 취소 would start it again.
         const float StationGuard = .6f;
 
-        Button modeCard, yardButton;
+        Button modeCard, yardButton, farButton;
         Label cardSize, cardMore, cardName, playText;
         VisualElement cardLine, cardNext;
         StartShow startNet, swordCut;
-        bool stationBusy, stationSeen;
+        bool stationBusy, stationSeen, stationFar;
         // The two lines whose breaks are worked out here, and what they were worked out from.
         string noteFor, rejoinFor;
         float stationGuardUntil = -1f;
@@ -53,6 +54,7 @@ namespace ChessFight.Game
             }
             yardButton = Bind(root, "yard", () => BrowseYard?.Invoke());
             AddIcon(yardButton, MenuMarks.Icon.Rook);
+            farButton = Bind(root, "far", () => LookFar?.Invoke());
             play = Bind(root, "play", PressPlay);
             playText = play?.Q<Label>(className: "fb-text");
             start = Bind(root, "start", () => StartGame?.Invoke());
@@ -152,7 +154,10 @@ namespace ChessFight.Game
         {
             bool busy = model.Busy, member = model.Online && !model.Leader, toYard = MemberToYard(model);
             bool opens = Tab == LobbyTab.Play && CanOpenModeSelect(model);
-            if (stationSeen && busy != stationBusy) stationGuardUntil = Time.unscaledTime + StationGuard;
+            bool far = busy && model.CanLookFar && !model.Found && !model.ShowStart;
+            if (stationSeen && (busy != stationBusy || far != stationFar)) stationGuardUntil = Time.unscaledTime + StationGuard;
+            stationFar = far;
+            bottomRight?.EnableInClassList("st-far", far);
             // While the banner over the hall says it (a match found, waiting for the party) the card has nothing to add.
             bool told = busy && model.ShowMatch;
             SeatStation(busy, told, stationSeen);
@@ -176,6 +181,8 @@ namespace ChessFight.Game
             int yardUnits = Units(Loc.T("연습장"));
             yardButton?.EnableInClassList("lb-long", yardUnits > 9);
             yardButton?.EnableInClassList("lb-longer", yardUnits > 15);
+            Show(farButton, far);
+            farButton?.EnableInClassList("lb-longer", Units(Loc.T("먼 방도 찾기")) > 13);
             // R1184: 매칭 시작 has its own sound, the same button's 연습장에서 파티 합류 the others' 확정.
             play?.EnableInClassList(MenuSound.SoundClass(MenuSound.Kind.Confirm), toYard);
             string words = toYard ? model.BrowseYardLabel : member ? Loc.T("파티장이 고르는 중") : Loc.T("매칭 시작");
@@ -196,7 +203,7 @@ namespace ChessFight.Game
             cancel?.EnableInClassList("lb-long", busy && model.ShowStart && Units(leave) > 9);
             start?.EnableInClassList("lb-long", Units(Loc.T("경기 시작")) > 9);
             var picking = Time.unscaledTime < stationGuardUntil ? PickingMode.Ignore : PickingMode.Position;
-            foreach (var button in new[] { yardButton, play, cancel, start }) if (button != null) button.pickingMode = picking;
+            foreach (var button in new[] { yardButton, farButton, play, cancel, start }) if (button != null) button.pickingMode = picking;
 
             string why = WhyNotStart(model);
             if (playNote != null && noteFor != why) playNote.text = EvenWrap(noteFor = why, 46);

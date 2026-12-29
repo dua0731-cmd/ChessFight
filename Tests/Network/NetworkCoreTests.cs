@@ -12602,6 +12602,57 @@ public static class NetworkCoreTests
                 Check(line.Contains("이어 그리기 61초 켜짐: 10 ms 넘게 1.2초, 20 ms 0.3초, 33 ms 0.0초 · 고침 5 cm 넘게 2번, 10 cm 1번, 25 cm 1번 (말 하나에 분당 0.25번) · 스스로 끔 1번"), line);
                 Check(Math.Abs(new RunOnCount { PawnMs = 36e6 }.PerPawnMinute(60000) - 100) < 1e-9, "a great many of them");
             });
+            Test("R1230 how far an opponent may be: the four stages by the clock, and each mode's lines", () => {
+                Check(MatchReach.Stage(0, false) == MatchReach.Near && MatchReach.Stage(19.9f, false) == MatchReach.Near && MatchReach.Stage(20, false) == MatchReach.Usual
+                      && MatchReach.Stage(89.9f, false) == MatchReach.Usual && MatchReach.Stage(90, false) == MatchReach.Late && MatchReach.Stage(9999, false) == MatchReach.Late, "by the clock");
+                Check(MatchReach.Stage(0, true) == MatchReach.Asked && MatchReach.Stage(200, true) == MatchReach.Asked, "asked for");
+                foreach (var mode in GameModes.All.Concat(GameModes.PawnRushVersions).Distinct())
+                {
+                    // The user 12-28: "폰 러쉬 130, 소드 파이트 120", "처음 20초는 100 안쪽", "150, 130까지", "200까지만"; ten less for an estimate.
+                    var lines = mode.Key == GameModes.SwordFight.Key ? new[] { 100, 120, 130, 200 } : new[] { 100, 130, 150, 200 };
+                    for (int stage = 0; stage < 4; stage++)
+                    {
+                        Check(MatchReach.Line(mode.Key, stage) == lines[stage], mode.Key + " stage " + stage + ": " + MatchReach.Line(mode.Key, stage));
+                        Check(MatchReach.StageOf(mode.Key, lines[stage] - 10, 0) == stage && MatchReach.StageOf(mode.Key, lines[stage] - 9, 0) == stage + 1, mode.Key + ": the edge of stage " + stage);
+                    }
+                    for (int away = 0; away < 400; away++)
+                    {
+                        Check(MatchReach.StageOf(mode.Key, away, 0) <= MatchReach.StageOf(mode.Key, away + 1, 0), "a farther room is let in sooner: " + away);
+                        Check(MatchReach.StageOf(mode.Key, away, away) == MatchReach.Near && MatchReach.StageOf(mode.Key, away + 10, away) == MatchReach.Near && MatchReach.StageOf(mode.Key, away + 111, away) != MatchReach.Near, "friends who are that far apart themselves: " + away);
+                    }
+                    Check(MatchReach.StageOf(mode.Key, -1, 0) == MatchReach.Near && MatchReach.StageOf(mode.Key, int.MaxValue, 0) == MatchReach.Stages, "not known, and nowhere");
+                }
+                Check(MatchReach.Told(GameModes.KingRush.Key, -1) == 0 && MatchReach.Told(GameModes.KingRush.Key, 100) == 0 && MatchReach.Told(GameModes.KingRush.Key, 101) == 1 && MatchReach.Told(GameModes.KingRush.Key, 150) == 1 && MatchReach.Told(GameModes.KingRush.Key, 151) == 2, "friends in Pawn Rush");
+                Check(MatchReach.Told(GameModes.SwordFight.Key, 80) == 0 && MatchReach.Told(GameModes.SwordFight.Key, 81) == 1 && MatchReach.Told(GameModes.SwordFight.Key, 130) == 1 && MatchReach.Told(GameModes.SwordFight.Key, 131) == 2, "friends in Sword Fight");
+            });
+            Test("R1230 where a room is: a city and a round number, and nothing another player's PC writes can do harm", () => {
+                Check(MatchReach.Word("fra", 9) == "fra 10" && MatchReach.Word("fra", 4) == "fra 0" && MatchReach.Word("sto2", 85) == "sto2 90" && MatchReach.Word("fra", 5000) == "fra 999", "to the nearest ten: " + MatchReach.Word("fra", 9) + " " + MatchReach.Word("fra", 4));
+                Check(MatchReach.Word("", 9) == "" && MatchReach.Word(null, 9) == "" && MatchReach.Word("Fra", 9) == "" && MatchReach.Word("fra", -1) == "", "not known");
+                Check(MatchReach.Read("fra 20", out string city, out int ping) && city == "fra" && ping == 20 && MatchReach.Read("sto2 999", out city, out ping) && city == "sto2" && ping == 999, "read back");
+                foreach (var bad in new[] { null, "", " ", "fra", "fra ", " 20", "fra -20", "fra +20", "fra 2 0", "fra  20", "fra 20 ", "fra 2.0", "fra 0x9", "FRA 20", "fr 20", "frank 20", "fra 99999", "한국 20", "fra ２０", "fra\t20", "fra 20,ams 30" })
+                    Check(!MatchReach.Read(bad, out city, out ping) && city == "" && ping == -1, "taken: '" + bad + "'");
+                var any = new Random(1229); const string letters = "abz09 ,-+.AZ\n\0한";
+                for (int i = 0; i < 100000; i++)
+                {
+                    string word = new string(Enumerable.Range(0, any.Next(0, 12)).Select(_ => letters[any.Next(letters.Length)]).ToArray());
+                    Check(!MatchReach.Read(word, out city, out ping) || (ping >= 0 && ping <= 99999 && city.Length >= 3 && city.Length <= 4), "'" + word + "'");
+                    MatchReach.ReadAll(word);
+                }
+                var pings = new Dictionary<string, int> { { "fra", 9 }, { "ams", 14 }, { "sto2", 31 }, { "iad", 4000 }, { "XXX", 3 }, { "gru", -1 } };
+                Check(MatchReach.Words(pings) == "fra 9,ams 14,sto2 31,iad 999", MatchReach.Words(pings));
+                var back = MatchReach.ReadAll(MatchReach.Words(pings)); Check(back.Count == 4 && back["fra"] == 9 && back["sto2"] == 31 && back["iad"] == 999, "all of them read back");
+                Check(MatchReach.ReadAll(null).Count == 0 && MatchReach.ReadAll("").Count == 0 && MatchReach.ReadAll(string.Join(",", Enumerable.Repeat("fra 10", 200))).Count == 0 && MatchReach.ReadAll("fra 10,x,ams -4,,lhr 7")["lhr"] == 7, "a long one, and a half good one");
+                Check(MatchReach.Words(Enumerable.Range(0, 45).ToDictionary(i => "c" + (char)('a' + i / 26) + (char)('a' + i % 26) + "2", _ => 999)).Length < 1000, "all of Valve's cities fit");
+            });
+            Test("R1230 how far two PCs are from each other: over the city they are nearest to together, and not known when they have none", () => {
+                var frankfurt = new Dictionary<string, int> { { "fra", 9 }, { "ams", 14 }, { "iad", 95 } }; var newYork = new Dictionary<string, int> { { "iad", 10 }, { "fra", 92 } };
+                var sydney = new Dictionary<string, int> { { "syd", 8 } }; var none = new Dictionary<string, int>();
+                Check(MatchReach.Away(newYork, "fra", 10) == 102 && MatchReach.Away(frankfurt, "fra", 10) == 19 && MatchReach.Away(sydney, "fra", 10) == -1 && MatchReach.Away(none, "fra", 10) == -1 && MatchReach.Away(null, "fra", 10) == -1 && MatchReach.Away(frankfurt, "fra", -1) == -1 && MatchReach.Away(frankfurt, "", -1) == -1, "to a room");
+                Check(MatchReach.Between(frankfurt, newYork) == 101 && MatchReach.Between(newYork, frankfurt) == 101 && MatchReach.Between(frankfurt, sydney) == -1 && MatchReach.Between(null, frankfurt) == -1 && MatchReach.Between(frankfurt, none) == -1, "to a friend");
+                // A team's build that plays at being 140 ms away is so from everybody, whichever of the two it is.
+                var played = new Dictionary<string, int> { { MatchReach.Pretended, 140 } };
+                Check(MatchReach.Word(MatchReach.Pretended, 140) == "zzz 140" && MatchReach.Away(played, "fra", 10) == 140 && MatchReach.Away(frankfurt, MatchReach.Pretended, 140) == 140 && MatchReach.Between(played, frankfurt) == 140 && MatchReach.Between(frankfurt, played) == 140, "pretended");
+            });
             Console.WriteLine($"{passed} core tests passed."); return 0;
         }
         catch(Exception e) {Console.Error.WriteLine(e);return 1;}

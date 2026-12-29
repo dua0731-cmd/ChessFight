@@ -130,6 +130,9 @@ namespace ChessFight.Game
             GameModes.FunOffered = TeamBuild;
             MatchFixes.On = TeamBuild ? Array.IndexOf(Environment.GetCommandLineArgs(), MatchFixes.OffArgument) < 0 : MatchFixes.Shipped;
             Debug.Log($"[ChessFight] 매칭 고침(R1197): {(MatchFixes.On ? "켜짐" : "꺼짐")}");
+            // R1230: and how far away an opponent random matching brings: on in the team's builds until it has been seen over Steam.
+            MatchReach.On = TeamBuild ? Array.IndexOf(Environment.GetCommandLineArgs(), MatchReach.OffArgument) < 0 : MatchReach.Shipped;
+            Debug.Log($"[ChessFight] 매칭 거리(R1230): {(MatchReach.On ? "켜짐" : "꺼짐")}");
             // Development and release builds never meet: the build tag differs,
             // and only development builds may take bots into public matches - or, while TestRulesInEveryBuild
             // is on (R540), every build.

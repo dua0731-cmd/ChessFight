@@ -148,6 +148,12 @@ namespace ChessFight.Game
         /// <summary>R1047: the yard's menu starts a matching too (see YardStart). Null takes the block off.</summary>
         public void UseYardStart(YardStart start) => yardStart = start;
 
+        // R1230 (the user 12-28): while a matching that has gone on for long may be asked for farther rooms too (SteamSession.CanLookFar),
+        // 먼 방도 찾기 stands over 매칭 취소.
+        Func<bool> yardFar;
+        Action yardLookFar;
+        public void UseYardFar(Func<bool> offered, Action look) { yardFar = offered; yardLookFar = look; }
+
         bool yard, withParty = true;
         Action<bool> yardLeave;
         Action yardCancel;

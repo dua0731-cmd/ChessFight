@@ -246,6 +246,7 @@
 .st-told .lb-row { margin-left: 6px; margin-right: 6px; }
 /* a low, wide window (21:9): the card and 매칭 취소 in one row, over the names (NetworkHudView.StationMove.cs, InRow) */
 .bottom-right.st-row { width: 566px; margin-top: -8px; }
+.bottom-right.st-row.st-far { width: 680px; }   /* R1230: 먼 방도 찾기 beside 매칭 취소 */
 .st-row .lb-block { flex-direction: row; }
 .st-row .lb-card { width: 386px; flex-shrink: 0; margin-left: 0; }
 .st-row .lb-row { flex-grow: 1; margin: 0 0 0 -5px; }

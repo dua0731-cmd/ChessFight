@@ -46,7 +46,7 @@ namespace Steamworks
     // R918: invisible - "returned by search, but not visible to other friends" (the practice yard's room).
     public enum ELobbyType { k_ELobbyTypePublic, k_ELobbyTypePrivate, k_ELobbyTypeInvisible }
     public enum ELobbyComparison { k_ELobbyComparisonEqual }
-    public enum ELobbyDistanceFilter { k_ELobbyDistanceFilterDefault }
+    public enum ELobbyDistanceFilter { k_ELobbyDistanceFilterDefault=1, k_ELobbyDistanceFilterFar=2 }
     public enum EChatRoomEnterResponse { k_EChatRoomEnterResponseSuccess=1, k_EChatRoomEnterResponseDoesntExist=2, k_EChatRoomEnterResponseNotAllowed=3, k_EChatRoomEnterResponseFull=4, k_EChatRoomEnterResponseRatelimitExceeded=15 }
     public enum EChatEntryType { k_EChatEntryTypeChatMsg }
     public enum EFriendFlags { k_EFriendFlagImmediate = 4 }
@@ -126,6 +126,20 @@ namespace Steamworks
         // Relay-network ping locations per user and estimated pings between them (host election).
         public static Dictionary<ulong,string> PingLocations=new Dictionary<ulong,string>();
         public static Dictionary<(string,string),int> Pings=new Dictionary<(string,string),int>();
+        // R1230: each user's pings to Valve's relay cities as its Steam has measured them (the city's code, ms); an empty list: not
+        // measured. Whoever a test does not name lives in Frankfurt. And what a search asks of the distance (whose search, and
+        // whether it is to look beyond the near regions), with the rooms Steam lists to nobody but one that does.
+        public static readonly Dictionary<ulong,Dictionary<string,int>> Relays=new Dictionary<ulong,Dictionary<string,int>>();
+        static readonly Dictionary<string,int> frankfurt=new Dictionary<string,int>{{"fra",9},{"ams",14},{"lhr",21},{"iad",95}};
+        public static int Relay(SteamNetworkingPOPID city)
+        {
+            uint n=city.m_SteamNetworkingPOPID;string code=""+(char)(n>>16&255)+(char)(n>>8&255)+(char)(n&255)+(n>>24==0?"":""+(char)(n>>24));
+            return (Relays.TryGetValue(User,out var mine)?mine:frankfurt).TryGetValue(code,out int ping)?ping:-1;
+        }
+        public static bool RelayFails;
+        public static ELobbyDistanceFilter Reach=ELobbyDistanceFilter.k_ELobbyDistanceFilterDefault;
+        public static readonly List<(ulong user,bool far)> Reaches=new List<(ulong,bool)>();
+        public static Func<Lobby,bool> Beyond;
         // Real Steam moves a room's ownership a moment after SetLobbyOwner: until then the old owner still
         // owns it. Seconds of that delay (0 = at once), and the changes still on their way.
         public static float OwnerDelay;
@@ -156,7 +170,7 @@ namespace Steamworks
         public static int Ice(ulong user)=>ice.TryGetValue(user,out int v)?v:-1;
         public static int IceSets; public static bool IceRefused;
         public static bool SetIce(int value) {if(IceRefused)return false;ice[User]=value;IceSets++;return true;}
-        public static void Reset() {DoorCalls=0;Limited.Clear();Failing.Clear();Silent.Clear();JoinCount.Clear();Held.Clear();Listing=null;Stands=null;UnityEngine.Random.Whole=null;UnityEngine.Random.Real=null;ice.Clear();IceSets=0;IceRefused=false;Lobbies.Clear();Presence.Clear();Handlers.Clear();Results.Clear();Pending.Clear();Denied.Clear();PingLocations.Clear();Pings.Clear();OwnerChanges.Clear();LoggedOff.Clear();Unseen.Clear();OpenLists.Clear();Superseded.Clear();FakeVoice.Reset();SupersededSearches=0;OwnerDelay=0;DataDelay=0;CreateFails=0;nextLobby=1000;nextCall=0;UnityEngine.Time.realtimeSinceStartup=0;Wrote=null;}
+        public static void Reset() {DoorCalls=0;Limited.Clear();Failing.Clear();Silent.Clear();JoinCount.Clear();Held.Clear();Listing=null;Stands=null;UnityEngine.Random.Whole=null;UnityEngine.Random.Real=null;ice.Clear();IceSets=0;IceRefused=false;Lobbies.Clear();Presence.Clear();Handlers.Clear();Results.Clear();Pending.Clear();Denied.Clear();PingLocations.Clear();Pings.Clear();Relays.Clear();RelayFails=false;Reaches.Clear();Beyond=null;OwnerChanges.Clear();LoggedOff.Clear();Unseen.Clear();OpenLists.Clear();Superseded.Clear();FakeVoice.Reset();SupersededSearches=0;OwnerDelay=0;DataDelay=0;CreateFails=0;nextLobby=1000;nextCall=0;UnityEngine.Time.realtimeSinceStartup=0;Wrote=null;}
         // A game that dies without leaving: Steam drops the user from every lobby
         // and hands an owned lobby to the next member, and nothing of it runs again.
         public static void Crash(ulong user)
@@ -194,6 +208,7 @@ namespace Steamworks
         public static EVoiceResult DecompressVoice(byte[] voice,uint size,byte[] into,uint room,out uint written,uint rate)=>FakeVoice.Decompress(voice,size,into,room,out written,rate);
     }
     public struct SteamNetworkPingLocation_t { public string Text; }
+    public struct SteamNetworkingPOPID { public uint m_SteamNetworkingPOPID; public SteamNetworkingPOPID(uint value) { m_SteamNetworkingPOPID=value; } }
     public static class Constants
     {
         public const int k_cchMaxSteamNetworkingPingLocationString=1024;
@@ -215,6 +230,9 @@ namespace Steamworks
         public static bool ParsePingLocationString(string text,out SteamNetworkPingLocation_t result){result=new SteamNetworkPingLocation_t{Text=text};return !string.IsNullOrEmpty(text);}
         public static int EstimatePingTimeBetweenTwoLocations(ref SteamNetworkPingLocation_t a,ref SteamNetworkPingLocation_t b)
         =>FakeSteam.Pings.TryGetValue((a.Text,b.Text),out int ping)||FakeSteam.Pings.TryGetValue((b.Text,a.Text),out ping)?ping:-1;
+        // R1230.
+        public static int GetPingToDataCenter(SteamNetworkingPOPID city,out SteamNetworkingPOPID via) {if(FakeSteam.RelayFails)throw new InvalidOperationException("no relays (a test)");via=city;return FakeSteam.Relay(city);}
+        public static int GetDirectPingToPOP(SteamNetworkingPOPID city)=>FakeSteam.Relay(city);
     }
     public static class SteamUtils
     {
@@ -322,14 +340,15 @@ namespace Steamworks
         public static void LeaveLobby(CSteamID id) {var l=FakeSteam.Get(id);if(l==null)return;l.Members.Remove(FakeSteam.User);if(l.Owner==FakeSteam.User)l.Owner=l.Members.FirstOrDefault();if(l.Members.Count==0)FakeSteam.Lobbies.Remove(l.Id);}
         public static void AddRequestLobbyListStringFilter(string key,string value,ELobbyComparison comparison)=>FakeSteam.Filters[key]=value;
         public static void AddRequestLobbyListFilterSlotsAvailable(int n)=>FakeSteam.RequiredSlots=n;
-        public static void AddRequestLobbyListDistanceFilter(ELobbyDistanceFilter f){}
+        public static void AddRequestLobbyListDistanceFilter(ELobbyDistanceFilter f)=>FakeSteam.Reach=f;
         public static void AddRequestLobbyListResultCountFilter(int n){}
         public static SteamAPICall_t RequestLobbyList()
         {
             FakeSteam.Listing?.Invoke(FakeSteam.User,FakeSteam.Filters);
-            FakeSteam.SearchResults[FakeSteam.User]=FakeSteam.Lobbies.Values.Where(l=>(l.Type==ELobbyType.k_ELobbyTypePublic||l.Type==ELobbyType.k_ELobbyTypeInvisible)&&(l.Stale||l.Joinable&&l.Limit-l.Members.Count>=FakeSteam.RequiredSlots)&&FakeSteam.Filters.All(f=>l.Data.TryGetValue(f.Key,out var v)&&v==f.Value)).Select(l=>l.Id).ToList();
+            bool far=FakeSteam.Reach==ELobbyDistanceFilter.k_ELobbyDistanceFilterFar;FakeSteam.Reaches.Add((FakeSteam.User,far));
+            FakeSteam.SearchResults[FakeSteam.User]=FakeSteam.Lobbies.Values.Where(l=>(l.Type==ELobbyType.k_ELobbyTypePublic||l.Type==ELobbyType.k_ELobbyTypeInvisible)&&(l.Stale||l.Joinable&&l.Limit-l.Members.Count>=FakeSteam.RequiredSlots)&&(far||FakeSteam.Beyond==null||!FakeSteam.Beyond(l))&&FakeSteam.Filters.All(f=>l.Data.TryGetValue(f.Key,out var v)&&v==f.Value)).Select(l=>l.Id).ToList();
             // Steam's filters last for one search.
-            FakeSteam.Filters.Clear();FakeSteam.RequiredSlots=0;
+            FakeSteam.Filters.Clear();FakeSteam.RequiredSlots=0;FakeSteam.Reach=ELobbyDistanceFilter.k_ELobbyDistanceFilterDefault;
             var call=FakeSteam.Result(new LobbyMatchList_t{m_nLobbiesMatching=(uint)FakeSteam.SearchResults[FakeSteam.User].Count});
             // R918: one search at a time - this one cancels the user's search still on its way.
             if(FakeSteam.OpenLists.TryGetValue(FakeSteam.User,out int open)){FakeSteam.Superseded.Add(open);FakeSteam.SupersededSearches++;}

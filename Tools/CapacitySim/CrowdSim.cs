@@ -34,6 +34,9 @@ public static class CrowdSim
         // The round trip of a player (closed loop).
         public double MatchPR = 606, MatchSF = 294, MatchSpread = .2, Again = .6, AgainMin = 6, AgainMean = 8, LobbyMin = 15, LobbyMean = 440, Session = 5400;
         public double[] Shares = { 1 }; public string Near = "";
+        // R1230: a world of places (World.cs) in place of regions=: who lives where, how far Steam's own filter looks by default and at "Far"
+        // (ms between relays: nobody knows, so a list has both), the share of friends who live elsewhere, and of leaders who press 먼 방도 찾기.
+        public string World = ""; public double SteamNear = 100, SteamFar = 230, Abroad = 0, Ask = 0;
         public double OutageAt = -1, OutageFor = 60, BackSpread = 30;
         public double StuckRestart = 0;    // a player whose party room Steam took away starts the game again after 20 s and this many more on average (0: never; only an outage does it)
         public double DropMin = 10, DropMax = 40;
@@ -45,7 +48,7 @@ public static class CrowdSim
 
     sealed class Party
     {
-        public int Id, Region, Size; public string Mode; public bool Broken, Gone; public ulong[] People; public int[] Fit;
+        public int Id, Region, Size; public string Mode; public bool Broken, Gone; public ulong[] People; public int[] Fit, Where; public double[] Homes; public double AskAt = -1;
         public double LeaveAt, Patience, Born; public int Trip, Playing; public bool Again;
         public readonly List<Player> Live = new List<Player>();
         public double Spawned, Queued = -1, FirstQueued = -1, RequeueAt = -1, YardAt = -1;
@@ -149,6 +152,11 @@ public static class CrowdSim
                 case "session": c.Session = d(); break;
                 case "regions": c.Shares = v.Split(',').Select(x => double.Parse(x, CultureInfo.InvariantCulture)).ToArray(); break;
                 case "near": c.Near = v; break;
+                case "world": if (v == "table") { Console.WriteLine(global::World.Table()); Environment.Exit(0); } c.World = v; c.Shares = global::World.Crowds[v]; break;
+                case "steamnear": c.SteamNear = d(); break;
+                case "steamfar": c.SteamFar = d(); break;
+                case "abroad": c.Abroad = d(); break;
+                case "ask": c.Ask = d(); break;
                 case "outage": { var p = v.Split(':'); c.OutageAt = double.Parse(p[0], CultureInfo.InvariantCulture); if (p.Length > 1) c.OutageFor = double.Parse(p[1], CultureInfo.InvariantCulture); if (p.Length > 2) c.BackSpread = double.Parse(p[2], CultureInfo.InvariantCulture); break; }
                 case "keepsize": c.KeepSize = v == "1"; break;
                 case "fun": c.Fun = d(); break;
@@ -229,6 +237,9 @@ public static class CrowdSim
         var fixes = typeof(SteamSession).Assembly.GetType("ChessFight.Network.MatchFixes");
         var own = fixes?.GetField(key == "fixes" ? "On" : key, any);
         if (own != null && !own.IsLiteral && own.FieldType == typeof(bool)) { own.SetValue(null, value == "1"); return true; }
+        // R1230 (Core/MatchReach.cs): "reach=0" plays without the distance, as before it, "reach=1" with it; its numbers by their names.
+        var far = typeof(SteamSession).Assembly.GetType("ChessFight.Network.MatchReach")?.GetField(key == "reach" ? "On" : key, any);
+        if (far != null && !far.IsLiteral) { far.SetValue(null, far.FieldType == typeof(bool) ? value == "1" : (object)float.Parse(value, CultureInfo.InvariantCulture)); return true; }
         if (key == "fixes" && fixes == null) return value == "0";   // (the study's own copy of the session, -Improved, has none of them)
         var t = typeof(SteamSession).Assembly.GetType("ChessFight.Network.Improve");
         var f = t?.GetField(key, System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.IgnoreCase);
@@ -248,6 +259,9 @@ public static class CrowdSim
         for (int a = 0; a < Steam.Regions; a++) for (int b = 0; b < Steam.Regions; b++) Steam.Distance[a, b] = a == b ? 0 : 2;
         // near=0-1,2-3   those pairs see each other with the Default filter
         foreach (string pair in cfg.Near.Split(',').Where(x => x.Contains('-'))) { int a = int.Parse(pair.Split('-')[0]), b = int.Parse(pair.Split('-')[1]); Steam.Distance[a, b] = Steam.Distance[b, a] = 1; }
+        if (cfg.World != "")
+            for (int a = 0; a < Steam.Regions; a++) for (int b = 0; b < Steam.Regions; b++)
+            { int ms = global::World.Relays(a, b); Steam.Distance[a, b] = a == b ? 0 : ms <= cfg.SteamNear ? 1 : ms <= cfg.SteamFar ? 2 : 3; }
         double end;
         if (cfg.Ccu > 0) { countFrom = cfg.Warm; countTo = cfg.Warm + cfg.Measure; end = countTo + cfg.Tail; Populate(); }
         else { double last = PlanArrivals(); countFrom = cfg.Warm; countTo = last; end = last + cfg.RunFor; }
@@ -316,6 +330,11 @@ public static class CrowdSim
         if (size == 0) size = DrawSize();
         var p = new Party { Id = ++partyNext, Region = DrawRegion(), People = new ulong[size], Fit = new int[size], LeaveAt = now + -Math.Log(1 - rng.NextDouble()) * cfg.Session, Born = now };
         for (int i = 0; i < size; i++) { p.People[i] = nextId++; p.Fit[i] = 800 + rng.Next(2400); }
+        if (cfg.World != "")
+        {
+            p.Where = new int[size]; p.Homes = new double[size];
+            for (int i = 0; i < size; i++) { p.Where[i] = i > 0 && cfg.Abroad > 0 && rng.NextDouble() < cfg.Abroad ? DrawRegion() : p.Region; p.Homes[i] = global::World.DrawHome(p.Where[i], rng); }
+        }
         PickMode(p); return p;
     }
     static double Exp(double mean) => -Math.Log(1 - rng.NextDouble()) * mean;
@@ -398,7 +417,8 @@ public static class CrowdSim
         p.WantYard = rng.NextDouble() < cfg.YardShare; p.Patience = Patience(); p.Searches = p.Cancels = p.Stops = p.RoomsEntered = 0; p.Outside = p.Inside = 0; p.LastRoom = 0;
         for (int i = 0; i < p.People.Length; i++)
         {
-            var u = new SimUser(p.People[i], p.Region); Steam.Users[u.Id] = u;
+            var u = new SimUser(p.People[i], p.Where == null ? p.Region : p.Where[i]); Steam.Users[u.Id] = u;
+            if (p.Where != null) { u.Place = p.Where[i]; u.Home = p.Homes[i]; u.Ping = global::World.Text(u.Place, u.Home); }
             var q = new Player { U = u, P = p, Slot = slotNext++ % Slots };
             Steam.Me = u;
             q.S = new SteamSession("0.1.0", allowPublicBots: false); q.S.LocalFitness = p.Fit[i]; q.S.Initialize();
@@ -442,7 +462,7 @@ public static class CrowdSim
                 party.Knocked = s.Match != 0 && Steam.Lobbies.TryGetValue(s.Match, out var came) && came.Owner != p.U.Id; party.SeatSeen = false;
             }
             if (s.Match != 0 && s.Roster.ContainsKey(p.U.Id)) party.SeatSeen = true;
-            if (s.Match != 0 && s.Match != party.LastRoom) party.RoomsEntered++;
+            if (s.Match != 0 && s.Match != party.LastRoom) { party.RoomsEntered++; if (cfg.World != "") Entered(party, s.Match); }
             party.LastRoom = s.Match;
         }
         if (party.Stopping)
@@ -458,6 +478,7 @@ public static class CrowdSim
             if (now < party.RequeueAt || s.Busy) return;
             s.SetMode(party.Mode); s.SetSize(party.Size); s.FindMatch();
             if (!s.Searching) { Count(stops, "매칭 시작이 안 됨: " + Norm(s.Error)); party.RequeueAt = now + 5; return; }
+            party.AskAt = cfg.Ask > 0 && rng.NextDouble() < cfg.Ask ? 2 + rng.NextDouble() * 10 : -1;
             party.Queued = now; if (party.FirstQueued < 0) { party.FirstQueued = now; inQueue += party.Alive; }
             party.Searches++; pressed += party.Alive; pressedParties++; if (counting) pressedCounted += party.Alive;
             party.YardAt = party.WantYard ? now + 3 + rng.NextDouble() * 12 : -1; party.YardAsked = false;
@@ -470,9 +491,60 @@ public static class CrowdSim
             party.Queued = -1; party.RequeueAt = now + 2 + rng.NextDouble() * 4;
             return;
         }
+        if (party.AskAt >= 0 && CanLookFar(s)) { if (party.AskAt < 1000) party.AskAt += 1000 + now; else if (now >= party.AskAt - 1000) { party.AskAt = -2; LookFar(s); asked++; } }
         if (party.WantYard && !party.YardAsked && now >= party.YardAt) { party.YardAsked = true; s.GoToYard(); }
         if (now - party.Queued > party.Patience && !s.MatchSoon) { if (party.Cancels == 0 && party.FirstQueued >= countFrom && party.FirstQueued < countTo) quitOnce += party.Alive; Spent(party, false); s.Cancel(); party.Stopping = true; party.Queued = -1; party.Patience = Patience(); }
     }
+    // R1230: how far away matches bring people. (By name: the study's own copy of the session, -Improved, has no such button.)
+    static readonly System.Reflection.PropertyInfo canLookFar = typeof(SteamSession).GetProperty("CanLookFar"); static readonly System.Reflection.MethodInfo lookFar = typeof(SteamSession).GetMethod("LookFar");
+    static bool CanLookFar(SteamSession s) => canLookFar != null && (bool)canLookFar.GetValue(s); static void LookFar(SteamSession s) => lookFar.Invoke(s, null);
+    static int asked, overAtEntry, enteredFar, enteredAll;
+    sealed class Reached { public string Mode; public int Farthest; public readonly List<(int away, bool asked, bool friends)> People = new List<(int, bool, bool)>(); }
+    static readonly List<Reached> reached = new List<Reached>();
+    // The farthest pair of a party's own friends, and its farthest member from a PC.
+    static int Apart(Party p) { int m = 0; foreach (var a in p.Live) foreach (var b in p.Live) if (!a.Off && !b.Off) m = Math.Max(m, global::World.Between(a.U, b.U)); return m; }
+    static int From(Party p, SimUser host) { int m = -1; foreach (var a in p.Live) if (!a.Off) m = Math.Max(m, global::World.Between(a.U, host)); return m; }
+    static SimUser HostOf(Steam.Lobby l) => l != null && l.Data.TryGetValue("host", out var h) && ulong.TryParse(h, out ulong id) && players.TryGetValue(id, out var q) ? q.U : null;
+    static int LateLine(string mode) => GameModes.PawnRush(mode) ? 150 : 130;
+    static int UsualLine(string mode) => GameModes.PawnRush(mode) ? 130 : 120;
+    static void Entered(Party p, ulong room)
+    {
+        var host = Steam.Lobbies.TryGetValue(room, out var l) ? HostOf(l) : null;
+        if (host == null || p.Live.Any(m => m.U.Id == host.Id)) return;
+        int away = From(p, host); enteredAll++;
+        if (away > UsualLine(p.Mode)) enteredFar++;
+        if (away > (p.AskAt == -2 ? 200 : LateLine(p.Mode)) && away > Apart(p)) overAtEntry++;
+    }
+    static void Measure(Steam.Lobby l, string mode, List<Starters.Seat> starters)
+    {
+        var host = HostOf(l); if (host == null || now < countFrom || now >= countTo) return;
+        var r = new Reached { Mode = mode };
+        foreach (var seat in starters)
+        {
+            if (seat.Id == host.Id || !players.TryGetValue(seat.Id, out var q)) continue;
+            int away = global::World.Between(q.U, host); r.Farthest = Math.Max(r.Farthest, away);
+            r.People.Add((away, q.P.AskAt == -2, away <= Apart(q.P)));
+        }
+        if (r.People.Count > 0) reached.Add(r);
+    }
+    static List<Reached> Of(bool pr) => reached.Where(r => GameModes.PawnRush(r.Mode) == pr).ToList();
+    static int Point(List<int> sorted, double q) => sorted[Math.Min(sorted.Count - 1, (int)(q * sorted.Count))];
+    static string Reach(bool pr)
+    {
+        var list = Of(pr); if (list.Count == 0) return "경기 없음";
+        int usual = UsualLine(list[0].Mode), late = LateLine(list[0].Mode);
+        var far = list.Select(r => r.Farthest).OrderBy(x => x).ToList(); var all = list.SelectMany(r => r.People).ToList(); var each = all.Select(x => x.away).OrderBy(x => x).ToList();
+        string Over(int line) => F1(100.0 * all.Count(x => x.away > line && !x.friends) / all.Count) + "%";
+        return $"경기 {list.Count} · 가장 먼 사람의 왕복 50/90/100%: {Point(far, .5)}/{Point(far, .9)}/{far[far.Count - 1]} ms · 사람마다 {Point(each, .5)}/{Point(each, .9)}/{each[each.Count - 1]} ms · {usual} 넘는 사람 {Over(usual)} · {late} 넘는 {Over(late)} · 200 넘는 {Over(200)} · 가장 먼 사람이 {usual} 넘는 경기 {F1(100.0 * far.Count(x => x > usual) / far.Count)}%";
+    }
+    static object[] ReachNumbers(bool pr)
+    {
+        var list = Of(pr); if (list.Count == 0) return new object[0];
+        var far = list.Select(r => r.Farthest).OrderBy(x => x).ToList(); var all = list.SelectMany(r => r.People).ToList(); string mode = list[0].Mode;
+        double Over(int line) => Math.Round(100.0 * all.Count(x => x.away > line && !x.friends) / all.Count, 1);
+        return new object[] { list.Count, Point(far, .5), Point(far, .9), far[far.Count - 1], Over(UsualLine(mode)), Over(LateLine(mode)), Over(200) };
+    }
+
     static void Spent(Party p, bool got)
     { if (p.Queued >= countFrom && p.Queued < countTo) spells.Add(new Spell { PR = GameModes.PawnRush(p.Mode), People = p.People.Length, Region = p.Region, Wait = now - p.Queued, Got = got }); }
     static void GiveUp(Party party)
@@ -594,6 +666,7 @@ public static class CrowdSim
         matches++; if (GameModes.PawnRush(mode)) matchesPR++; else matchesSF++;
         if (counting) matchesCounted++;
         if (l != null) roomFill.Add(room.First - l.Created);
+        if (cfg.World != "") Measure(l, mode, starters);
         if (starters.Count < 2 * size) { shortStart++; emptySeats += 2 * size - starters.Count; }
         if (!priv && !shortStarts && starters.Count < 2 * size) Violation("덜 찬 시작(공개 방이 정원보다 적게 시작)", $"{where}: {starters.Count}/{2 * size}명", room.Id);
         var ids = new HashSet<ulong>(starters.Select(x => x.Id));
@@ -729,13 +802,20 @@ public static class CrowdSim
         o.AppendLine($"   경기 {matches:N0} (폰 {matchesPR:N0} · 소드 {matchesSF:N0}) · 방 입장 {Steam.JoinsMatch:N0} · 거절 {refusedPct:0.0}% (가득 {Steam.JoinsMatchFull:N0} · 막힘 {Steam.JoinsMatchNotAllowed:N0} · 없어짐 {Steam.JoinsMatchGone:N0} · 횟수 제한 {Steam.JoinsMatch15:N0}) · 연습장 입장 {Steam.JoinsYard:N0} (거절 {Steam.JoinsYardRefused:N0}) · 검색 {Steam.Searches:N0} (매칭 {Steam.SearchesMatch:N0} · 결과 잘림 {Steam.SearchesCapped:N0} · 실패 {Steam.SearchesFailed:N0}) · 방 만들기 {Steam.Creates:N0} (경기 {Steam.CreatesMatch:N0} · 연습장 {Steam.CreatesYard:N0} · 거절 {Steam.CreatesRefused:N0})");
         o.AppendLine($"   한 사람이 Steam에 부른 횟수(매칭 동안 분당 평균): 입장 {joinsAll / minutes:0.0} · 검색 {searchesAll / minutes:0.0} · 방 만들기 {createsAll / minutes:0.00} · 방 데이터 쓰기 {writesAll / minutes:0.0} · 채팅 {chatsAll / minutes:0.0} | 10초 안 최다 입장 p50/p99/최대 {Pct(joins10, .5)}/{Pct(joins10, .99)}/{Pct(joins10, 1)} · 60초 안 최다 입장 {Pct(joins60, .5)}/{Pct(joins60, .99)}/{Pct(joins60, 1)} · 10초 안 검색 {Pct(searches10, .5)}/{Pct(searches10, .99)}/{Pct(searches10, 1)} · 60초 안 검색 {Pct(searches60, .5)}/{Pct(searches60, .99)}/{Pct(searches60, 1)} · 60초 안 방 만들기 {Pct(creates60, .99)}/{Pct(creates60, 1)} · 10초 안 쓰기 {Pct(writes10, .5)}/{Pct(writes10, .99)}/{Pct(writes10, 1)} · 동시에 든 방 {Pct(roomsIn, .5)}/{Pct(roomsIn, 1)}");
         o.AppendLine($"   잡힌 파티 평균: 방 밖 {(gotParties == 0 ? 0 : sumOutside / gotParties):0.0}초 · 방 안 {(gotParties == 0 ? 0 : sumInside / gotParties):0.0}초 · 들어간 방 {(gotParties == 0 ? 0 : (double)sumRooms / gotParties):0.00}개 · 방이 차는 데 {(roomFill.Count == 0 ? 0 : roomFill.Average()):0}초 · 게임 꺼짐 {crashed} · 살아 있는 세션 최대 {alivePeak:N0} · 방 데이터 최대 {Steam.PeakBytes:N0}B · 사라진 쓰기 {Steam.WritesLost:N0} · 메모리 {mem}MB · 틱 {ticks:N0}");
+        if (cfg.World != "")
+        {
+            o.AppendLine($"   거리({cfg.World}, Steam 기본 {cfg.SteamNear} · Far {cfg.SteamFar} ms) 폰 러쉬: {Reach(true)}");
+            o.AppendLine($"   거리 소드 파이트: {Reach(false)}");
+            o.AppendLine($"   방에 들어간 {enteredAll:N0}번 가운데 130(120) 넘는 방 {enteredFar} · 갈 수 있는 선(150/130, 누른 사람 200)을 넘은 방 {overAtEntry} · 먼 방도 찾기 누름 {asked}");
+        }
+        if (UnityEngine.Debug.Exceptions > 0) o.AppendLine($"   코드 오류 {UnityEngine.Debug.Exceptions}번 (첫 셋은 .err 파일)");
         o.AppendLine("   위반: " + (violations.Count == 0 ? "없음" : string.Join(" · ", violations.OrderByDescending(x => x.Value).Select(x => $"{x.Key} {x.Value}"))));
         foreach (var e in examples) o.AppendLine($"     예) {e.Key}: {string.Join(" / ", e.Value)}");
         o.AppendLine("   저절로 멈춤: " + (stops.Count == 0 ? "없음" : string.Join(" · ", stops.OrderByDescending(x => x.Value).Take(8).Select(x => $"「{x.Key}」 {x.Value}"))));
         o.AppendLine("   화면 오류 글: " + (errors.Count == 0 ? "없음" : string.Join(" · ", errors.OrderByDescending(x => x.Value).Take(8).Select(x => $"「{x.Key}」 {x.Value}"))));
         if (cfg.Diag) o.AppendLine("   세션 기록: " + string.Join(" · ", diag.OrderByDescending(x => x.Value).Take(16).Select(x => $"{x.Key} {x.Value}")));
         if (Steam.Regions > 1)
-            for (int r = 0; r < Steam.Regions; r++) { var w = whole.Where(x => x.Region == r).ToList(); o.AppendLine($"   지역 {r} (몫 {cfg.Shares[r]}): 폰 {W(Km(w.Where(x => x.PR), .5))}/{W(Km(w.Where(x => x.PR), .9))} · 소드 {W(Km(w.Where(x => !x.PR), .5))}/{W(Km(w.Where(x => !x.PR), .9))} · 파티 {w.Count:N0} · 끝내 포기 {(w.Count == 0 ? 0 : 100.0 * w.Count(x => !x.Got) / w.Count):0.0}%"); }
+            for (int r = 0; r < Steam.Regions; r++) { if (cfg.Shares[r] <= 0) continue; var w = whole.Where(x => x.Region == r).ToList(); o.AppendLine($"   {(cfg.World != "" ? global::World.Places[r].Name : "지역 " + r)} (몫 {cfg.Shares[r]}): 폰 {W(Km(w.Where(x => x.PR), .5))}/{W(Km(w.Where(x => x.PR), .9))} · 소드 {W(Km(w.Where(x => !x.PR), .5))}/{W(Km(w.Where(x => !x.PR), .9))} · 파티 {w.Count:N0} · 끝내 포기 {(w.Count == 0 ? 0 : 100.0 * w.Count(x => !x.Got) / w.Count):0.0}%"); }
         Console.WriteLine(o.ToString());
         if (cfg.Out == "") return;
         var j = new Dictionary<string, object>
@@ -744,6 +824,7 @@ public static class CrowdSim
             ["arrive"] = Math.Round(arrive, 3), ["served"] = Math.Round(served, 3), ["queueFrom"] = queueAtFrom, ["queueTo"] = queueAtTo, ["queueMean"] = Math.Round(queueMean, 1), ["slope"] = Math.Round(slope, 3), ["waitingShare"] = Math.Round(waitingShare, 2), ["inMatch"] = samples == 0 ? 0 : Math.Round(matchSum / samples),
             ["pr50"] = J(Km(pr, .5)), ["pr90"] = J(Km(pr, .9)), ["pr99"] = J(Km(pr, .99)), ["sf50"] = J(Km(sf, .5)), ["sf90"] = J(Km(sf, .9)), ["sf99"] = J(Km(sf, .99)), ["all50"] = J(Km(whole, .5, true)), ["all90"] = J(Km(whole, .9, true)), ["all99"] = J(Km(whole, .99, true)),
             ["oldPr50"] = J(Plain(pr, .5)), ["oldPr90"] = J(Plain(pr, .9)), ["oldSf50"] = J(Plain(sf, .5)), ["oldSf90"] = J(Plain(sf, .9)), ["parties"] = whole.Count, ["pressedParties"] = pressedParties, ["giveUpPct"] = Math.Round(giveUpPct, 2), ["over60"] = Math.Round(over60, 2), ["over120"] = Math.Round(over120, 2), ["over180"] = Math.Round(over180, 2),
+            ["reachPr"] = ReachNumbers(true), ["reachSf"] = ReachNumbers(false), ["overAtEntry"] = overAtEntry, ["enteredFar"] = enteredFar, ["asked"] = asked,
             ["matches"] = matches, ["joins"] = Steam.JoinsMatch, ["refusedPct"] = Math.Round(refusedPct, 2), ["full"] = Steam.JoinsMatchFull, ["denied"] = Steam.JoinsMatchNotAllowed, ["goneRooms"] = Steam.JoinsMatchGone, ["join15"] = Steam.JoinsMatch15, ["yardJoins"] = Steam.JoinsYard, ["yardRefused"] = Steam.JoinsYardRefused, ["searches"] = Steam.SearchesMatch, ["capped"] = Steam.SearchesCapped, ["createsRefused"] = Steam.CreatesRefused,
             ["joinsMin"] = Math.Round(joinsAll / minutes, 2), ["searchesMin"] = Math.Round(searchesAll / minutes, 2), ["writesMin"] = Math.Round(writesAll / minutes, 2), ["createsMin"] = Math.Round(createsAll / minutes, 3), ["chatsMin"] = Math.Round(chatsAll / minutes, 2),
             ["joins10p50"] = Pct(joins10, .5), ["joins10p99"] = Pct(joins10, .99), ["joins10max"] = Pct(joins10, 1), ["joins60p50"] = Pct(joins60, .5), ["joins60p99"] = Pct(joins60, .99), ["joins60max"] = Pct(joins60, 1), ["joins10over"] = string.Join("/", new[] { 5, 10, 20, 30 }.Select(k => F2(Above(joins10, k)))), ["joins60over"] = string.Join("/", new[] { 10, 20, 30, 60 }.Select(k => F2(Above(joins60, k)))), ["searches10p99"] = Pct(searches10, .99), ["searches10max"] = Pct(searches10, 1), ["searches60p99"] = Pct(searches60, .99), ["searches60max"] = Pct(searches60, 1), ["creates60p99"] = Pct(creates60, .99), ["creates60max"] = Pct(creates60, 1), ["writes10p99"] = Pct(writes10, .99), ["writes10max"] = Pct(writes10, 1), ["roomsInMax"] = Pct(roomsIn, 1),

@@ -53,6 +53,7 @@ namespace ChessFight.Game
                              () => session != null && session.Online && session.Busy && !session.Started && !session.WaitingForParty && !leaving,
                              () => session != null && session.Online && session.IsLeader && session.PartyMembers.Length > 1);
             if (menu != null) menu.YardParty = () => session != null && session.Online ? session.PartyMembers.Length : 0;   // R1157
+            menu?.UseYardFar(() => session != null && session.CanLookFar && !leaving, () => session?.LookFar());   // R1230
             // R1047 (the user 12-09: "광장(연습장)에서도 게임 매칭 잡을 수 있게"): the menu starts a random matching too.
             menu?.UseYardStart(new GameMenu.YardStart
             {
@@ -176,9 +177,11 @@ namespace ChessFight.Game
                 if (session.WaitingForParty) hud.Notice(Loc.T("파티가 매칭 중입니다. 매칭이 끝나면 파티에 다시 합류합니다."), 5f);
                 else if (!session.Started) hud.Notice(Loc.T("매칭을 취소했습니다. Esc 메뉴에서 다시 시작할 수 있습니다"), 5f);
             }
+            if (session.TakeFarNote(out string far) && !session.Started) hud.Notice(far, 7f);   // R1230
             string title = session.Started ? Loc.T("상대를 찾았습니다")
                          : session.Leaving ? Loc.T(SteamSession.LeavingMessage)
                          : following ? Loc.T("파티장을 따라가는 중")
+                         : session.LooksFar ? Loc.T("먼 방도 찾는 중")   // R1230
                          : Loc.T("상대를 찾는 중");
             var mode = session.MatchMode ?? session.PartyMode;
             // R907 (user 11-28: "랜덤 매칭을 지워주고"): the card names the mode alone. R1007: the lobby's matching card at
@@ -188,6 +191,7 @@ namespace ChessFight.Game
             string hint = session.LeaveUndone != "" ? session.LeaveUndone
                         : session.Started ? Loc.T("곧 경기로 이동합니다")
                         : session.Leaving ? ""
+                        : session.CanLookFar ? Loc.T("먼 방도 찾기와 매칭 취소는 Esc 메뉴에서")   // R1230
                         : Loc.T("상대를 찾으면 자동으로 경기로 이동합니다. 매칭 취소는 Esc 메뉴에서");
             // R1157: the lobby's card as it is now (R1140): the size (not Sword Fight's, written nowhere) and the time over the title.
             string size = mode != null && MatchFormat.Fixed(mode.Key) == 0 ? Loc.F("{0} 대 {1}", session.QueueSize, session.QueueSize) : "";

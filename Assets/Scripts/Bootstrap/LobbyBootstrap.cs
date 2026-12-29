@@ -89,6 +89,7 @@ namespace ChessFight.Game
             hud.Cancel += () => { session.CancelMatching(); refreshAt = 0; };   // R1148, R1150: pressed once the match has started it is not a leave
             // R870: "미니게임 둘러보기" on the matching card - the practice yard while the matching goes on (LobbyBootstrap.Yard).
             hud.BrowseYard += OnBrowseYard;
+            hud.LookFar += () => { session.LookFar(); refreshAt = 0; };   // R1230
             hud.LeaveParty += () => session.LeaveParty();
             hud.JoinParty += id => session.JoinParty(id);
             hud.JoinMatch += id => session.JoinPrivateMatch(id);
@@ -169,6 +170,7 @@ namespace ChessFight.Game
                 hud.ShowToast(Loc.T("시험 규칙: 탈주 기록을 지웠어요"));
                 refreshAt = 0;
             }
+            PretendFar();
             if (now < refreshAt) return;
             refreshAt = now + RefreshSeconds;
 
@@ -187,6 +189,25 @@ namespace ChessFight.Game
             var invites = session.Invites;
             if (invites.Count == 0) hud.SetInvite("", 0);
             else hud.SetInvite(session.Name(invites[invites.Count - 1].From), invites[invites.Count - 1].Lobby, invites.Count - 1);
+        }
+
+        // R1230: a team's build plays at being far from everybody (F11), so that two PCs in one house show what the matching does with
+        // distance: each press the next one, and what is to be seen with it. Until the game is closed, or F11 is back at 0.
+        static readonly int[] pretended = { 0, 100, 120, 140, 180, 250 };
+        void PretendFar()
+        {
+            if (!NetworkRuntime.TestRules || !MatchReach.On || !session.Online || session.Busy || !LegacyKeys.Down(KeyCode.F11) || ChatBox.KeysHeld) return;
+            int ms = pretended[(Array.IndexOf(pretended, session.PretendAway) + 1) % pretended.Length];
+            session.Pretend(ms);
+            string When(string mode)
+            {
+                int stage = MatchReach.StageOf(mode, ms, 0);
+                return stage == MatchReach.Usual ? "20초 뒤" : stage == MatchReach.Late ? "90초 뒤" : stage == MatchReach.Asked ? "먼 방도 찾기를 누르면" : "안 붙음";
+            }
+            hud.ShowToast(ms == 0 ? "시험 규칙: 먼 곳 흉내를 껐습니다"
+                : $"시험 규칙: 모두에게서 {ms} ms 떨어진 곳 흉내. 폰 러쉬 {When(GameModes.KingRush.Key)}, 소드 파이트 {When(GameModes.SwordFight.Key)}", false, 7f);
+            Debug.Log($"[ChessFight] 매칭 거리: 먼 곳 흉내 {ms} ms");
+            refreshAt = 0;
         }
 
         // R1135: a new party of this player's own takes the mode and size last picked on this PC (LobbyPick), once: 매칭
@@ -243,6 +264,7 @@ namespace ChessFight.Game
                 hud.ShowToast(Loc.T("파티에 참가했어요"));
             }
             if (session.Error != lastError && !string.IsNullOrEmpty(session.Error)) hud.ShowToast(session.Error, true);
+            if (session.TakeFarNote(out string far)) hud.ShowToast(far, false, 7f);   // R1230
             // R1150: called off as the match started - said here once (the found card has no room for it), then on the loading screen
             string undone = session.LeaveUndone;
             if (undone != "" && lastUndone == "") hud.ShowToast(undone);
@@ -371,12 +393,14 @@ namespace ChessFight.Game
                           : inRoom && session.Started ? (session.PrivateRoom ? Loc.T("경기 시작!") : Loc.T("상대를 찾았습니다"))
                           : session.JoiningLive ? Loc.T("경기로 돌아가는 중")
                           : inRoom && session.PrivateRoom ? Loc.T("비공개 방")
+                          : session.LooksFar ? Loc.T("먼 방도 찾는 중")   // R1230
                           : Loc.T("상대를 찾는 중"),
                 // R962: a random match's card says the size it looks for beside the time (R1009: not Sword Fight's).
                 BusySub = quick ? (MatchFormat.Fixed(mode.Key) > 0 ? Clock(now) : Loc.F("{0} 대 {1}", session.QueueSize, session.QueueSize) + "   " + Clock(now))
                         : $"{Clock(now)}   {(inRoom ? roomCount : party)}/{session.QueueSize * 2}",
                 // R1148: not once the match has started (the party is walking out of the lobby): Cancel would leave that match.
                 CanCancel = session.Busy && !waiting && !session.Started && !session.Leaving,
+                CanLookFar = session.CanLookFar,   // R1230
                 Found = busy && !waiting && session.Started,
                 ShowStart = inRoom && session.PrivateRoom && session.IsManager,
                 // Mirrors StartGame's real rules, so the button is never a no-op.

@@ -1883,6 +1883,7 @@ namespace ChessFight.Network
             PublishPenalty();
             FollowChat();
             UpdatePresence();
+            StepReach(now);   // (R1230, SteamSession.Distance.cs)
             StepRematch(now);   // R1157: the result's 다시 매칭, once this PC (and its party) is out of the match
             if (Searching && Match == 0 && !pending && now >= nextSearch) SearchOn(now);   // (R1197: Search, or a rest from joining)
             // A party seated in a waiting room periodically tries an older room. This
@@ -1985,6 +1986,7 @@ namespace ChessFight.Network
                     // back only its own players who left (R538, Starters).
                     // R693: when the room was made, for the start a public room gives itself (QuickStartDue).
                     Set(Match, "born", ((long)ServerNow()).ToString(CultureInfo.InvariantCulture));
+                    TellNear();   // (R1230, SteamSession.Distance.cs)
                     Set(Match, "private", privateRoom ? "1" : "0"); Set(Match, "open", "1"); PublishRoster();
                     if (MatchFixes.SplitRooms && !privateRoom) Set(Match, "part", RandomPart());   // R1197 (Search)
                     CameIn(privateRoom);
@@ -2309,6 +2311,7 @@ namespace ChessFight.Network
                     // R533: nor round a matchmaking stop (LeavePenalty).
                     if (joinedByNumber && !privateRoom && PenaltyBlock() != null) { Fail(PenaltyBlock()); return; }
                     Diagnose(Live(Match) ? "진행 중인 경기 방에 들어감(자리 요청 전)" : "대기실에 들어감");
+                    NoteRoomAway();   // (R1230)
                     SessionChanged?.Invoke();
                 }
             });
@@ -2426,7 +2429,9 @@ namespace ChessFight.Network
             // R1197: more rooms than Steam lists - this time one part of them (RoomParts).
             bool part = MatchFixes.SplitRooms && manyRooms;
             if (part) SteamMatchmaking.AddRequestLobbyListStringFilter("part", RandomPart(), ELobbyComparison.k_ELobbyComparisonEqual);
-            SteamMatchmaking.AddRequestLobbyListDistanceFilter(ELobbyDistanceFilter.k_ELobbyDistanceFilterDefault);
+            // R1230: the round trip a room may have (SteamSession.Distance.cs). Off: Steam's own near regions, whatever the round trip.
+            int reach = LookNow(out bool wide);
+            SteamMatchmaking.AddRequestLobbyListDistanceFilter(wide ? ELobbyDistanceFilter.k_ELobbyDistanceFilterFar : ELobbyDistanceFilter.k_ELobbyDistanceFilterDefault);
             SteamMatchmaking.AddRequestLobbyListResultCountFilter(50);
             string what = merge ? "옮길 방" : part ? "매칭 방 한 무리" : "매칭 방"; calling = what + " 검색"; asking = Asked.Search; calledAt = asked; matchingLists++;
             var call = CallResult<LobbyMatchList_t>.Create(); calls.Add(call);
@@ -2464,17 +2469,20 @@ namespace ChessFight.Network
                     // just gone to that very room, and nine and one stood apart until this had run out.
                     if (avoidRooms.TryGetValue(l, out float until) && Time.realtimeSinceStartup < until &&
                         !(merge && l == leftSideways && PeopleIn(Match) <= queuedMembers.Length)) continue;
+                    // R1230: before the full ones, which are counted (a room left out for its distance is not one of those).
+                    if (TooFar(l, reach, wide)) continue;
                     if (counts && StandsFull(l) && !HasUs(l)) { if (Fits(l) >= queuedMembers.Length) passed++; continue; }
                     // R1011: a room that seats the whole party, moving parties across if it must ("fit").
                     if (Fits(l) >= queuedMembers.Length || KeepsOurSeats(l)) found.Add(l);
                 }
                 if (merge) blindMove = found.Count == 0 && passed > 0; else blindSearch = found.Count == 0 && passed > 0;
+                NoteFar(what, found.Count);
                 // R1197: nor out of a room that has started, or filled, while the search was on its way (PollMatch comes after
                 // this answer and has not seen it yet: MayMoveParty and roomChangedAt go by the last poll).
                 if (merge && MatchFixes.MendHoles && (Live(Match) || PeopleIn(Match) >= 2 * RoomSize)) return;
                 // (R1037: nor when the room changed while the search was on its way.)
                 if (merge && (found.Count == 0 || !MayMoveParty || roomChangedAt > asked || !RoomSettled)) return;
-                candidates.Clear(); refusals = 0; foreach (ulong l in InOrder(found)) candidates.Enqueue(l);
+                candidates.Clear(); refusals = 0; foreach (ulong l in NearestFirst(found)) candidates.Enqueue(l);
                 if (merge)
                 {
                     Diagnose(sideways ? "오래 그대로인 대기실에서 나와 다른 방으로 옮김"
@@ -2715,6 +2723,7 @@ namespace ChessFight.Network
                     if (Owner(Match) == Self)
                     {
                         OpenDoor();   // (R1197, SteamSession.Answers.cs)
+                        TellNear();   // (R1230, SteamSession.Distance.cs)
                         // R689: the seats as the last host left them stand a moment for those Steam does not list here yet.
                         if (adoptReservations) { LoadReservations(); adoptReservations = false; HoldAdoptedSeats(now); AdoptLeavers(now); present = PresentNow(); }
                         // R1138: this PC came for its party's seats and has the room itself before anyone answered it: it

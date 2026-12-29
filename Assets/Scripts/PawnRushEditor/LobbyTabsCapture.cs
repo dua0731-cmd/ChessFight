@@ -137,6 +137,9 @@ namespace ChessFight.PawnRush.Editor
             // R1135: the lobby's bottom right - matching, its leader's card (it opens the mode screen again).
             ("10_0_lobby", () => { SettingsWindow.Close(); hud.SetTab(LobbyTab.Play); }),   // (the page has its size after the first picture)
             ("10_lobby_matching", () => { SettingsWindow.Close(); hud.SetTab(LobbyTab.Play); hud.Render(MatchingCard()); Stand(false); }),
+            // R1230: a minute and a half without a match, 먼 방도 찾기 beside 매칭 취소 and the line that comes with it; and once it is pressed.
+            ("10f_matching_far", () => { var m = MatchingCard(); m.CanLookFar = true; m.BusySub = Loc.F("{0} 대 {1}", 5, 5) + "   01:32"; hud.Render(m); hud.ShowToast(Loc.T("가까운 상대가 없어 조금 먼 상대까지 찾습니다. 움직임이 조금 늦게 보일 수 있습니다.")); }),
+            ("10g_matching_far_on", () => { var m = MatchingCard(); m.BusyTitle = Loc.T("먼 방도 찾는 중"); m.BusySub = Loc.F("{0} 대 {1}", 5, 5) + "   01:40"; hud.Render(m); }),
             // R1135: another page while matching runs, its time under 로비; a match found brings the lobby back.
             // 2026-12-23: the block at the top centre against all the rest there can be meanwhile (Clear): six long names, the
             // notices, the party's card beside it.
@@ -594,6 +597,7 @@ namespace ChessFight.PawnRush.Editor
                 hud.Cancel += () => { sent.Add("cancel"); partyBusy = false; };
                 hud.CreateRoom += n => sent.Add("room " + n);
                 hud.BrowseYard += () => sent.Add("yard");
+                hud.LookFar += () => sent.Add("far");
             }
             hud.Render(Party());
         }

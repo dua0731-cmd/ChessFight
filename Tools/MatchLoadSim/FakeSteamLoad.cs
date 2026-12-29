@@ -38,6 +38,8 @@ namespace UnityEngine
         public static Action<string> Sink;
         public static void Log(object message) { var sink = Sink; if (sink != null) sink(message?.ToString() ?? ""); }
         public static void LogWarning(object message) => Log(message);
+        public static int Exceptions;   // never quiet: a part that fell back to the old way would look like one that works
+        public static void LogException(Exception e) { if (Exceptions++ < 3) Console.Error.WriteLine(e); Log(e); }
         public static void LogFormat(LogType type, LogOption option, object context, string format, params object[] args) => Log(string.Format(format, args));
     }
     public enum LogType { Error, Assert, Warning, Log, Exception }
@@ -79,7 +81,7 @@ namespace Steamworks
     public enum ESteamAPIInitResult { k_ESteamAPIInitResult_OK, k_ESteamAPIInitResult_FailedGeneric, k_ESteamAPIInitResult_NoSteamClient, k_ESteamAPIInitResult_VersionMismatch }
     public enum ELobbyType { k_ELobbyTypePublic, k_ELobbyTypePrivate, k_ELobbyTypeInvisible }
     public enum ELobbyComparison { k_ELobbyComparisonEqual }
-    public enum ELobbyDistanceFilter { k_ELobbyDistanceFilterDefault }
+    public enum ELobbyDistanceFilter { k_ELobbyDistanceFilterDefault = 1, k_ELobbyDistanceFilterFar = 2 }
     public enum EChatRoomEnterResponse { k_EChatRoomEnterResponseSuccess = 1, k_EChatRoomEnterResponseDoesntExist = 2, k_EChatRoomEnterResponseNotAllowed = 3, k_EChatRoomEnterResponseFull = 4, k_EChatRoomEnterResponseRatelimitExceeded = 15 }
     public enum EChatEntryType { k_EChatEntryTypeChatMsg }
     public enum EFriendFlags { k_EFriendFlagImmediate = 4 }
@@ -440,6 +442,7 @@ namespace Steamworks
         public static bool BLoggedOn() => !FakeSteam.LoggedOff.Contains(FakeSteam.User);
     }
     public struct SteamNetworkPingLocation_t { public string Text; }
+    public struct SteamNetworkingPOPID { public uint m_SteamNetworkingPOPID; public SteamNetworkingPOPID(uint value) { m_SteamNetworkingPOPID = value; } }
     public static class Constants { public const int k_cchMaxSteamNetworkingPingLocationString = 1024; }
     public static class SteamNetworkingUtils
     {
@@ -450,6 +453,9 @@ namespace Steamworks
         public static bool ParsePingLocationString(string text, out SteamNetworkPingLocation_t result) { result = new SteamNetworkPingLocation_t { Text = text }; return !string.IsNullOrEmpty(text); }
         public static int EstimatePingTimeBetweenTwoLocations(ref SteamNetworkPingLocation_t a, ref SteamNetworkPingLocation_t b)
             => FakeSteam.Pings.TryGetValue((a.Text, b.Text), out int ping) || FakeSteam.Pings.TryGetValue((b.Text, a.Text), out ping) ? ping : -1;
+        // R1230: distance is Tools/CapacitySim's to show; here nobody's Steam has measured anything, which filters nothing.
+        public static int GetPingToDataCenter(SteamNetworkingPOPID city, out SteamNetworkingPOPID via) { via = city; return -1; }
+        public static int GetDirectPingToPOP(SteamNetworkingPOPID city) => -1;
     }
     public static class SteamUtils
     {

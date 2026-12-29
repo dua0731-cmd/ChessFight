@@ -42,6 +42,8 @@ namespace ChessFight.Game
         // (its mode); "" for no such match, and the button is not there.
         public string RejoinNote;
         public string BusyTitle, BusySub;
+        // R1230: the leader may ask the matching for farther rooms too (SteamSession.CanLookFar): 먼 방도 찾기 beside 매칭 취소.
+        public bool CanLookFar;
         // R1009: a random match looked for or waited for by this player's party (SteamSession.YardMatching: not a room
         // of its own, not started) - the leader's mode screen may be open over it, with the way into the yard.
         public bool Matching;
@@ -76,6 +78,8 @@ namespace ChessFight.Game
         public event Action Rejoin;
         // To the practice yard: the lobby's 연습장, the mode screen's while matching, a member's 연습장에서 파티 합류 (R870, R1135).
         public event Action BrowseYard;
+        // R1230: 먼 방도 찾기, for the matching under way.
+        public event Action LookFar;
         public event Action AddBot, RemoveBot, FillRoom, ClearRoomBots, RetrySteam;
         public event Action AddAllyDummy, RemoveAllyDummy, AddEnemyDummy, RemoveEnemyDummy;
         public event Action FriendsOpened, RefreshFriends, SteamOverlayInvite;
@@ -634,7 +638,7 @@ namespace ChessFight.Game
             action();
         }
 
-        public void ShowToast(string text, bool error = false)
+        public void ShowToast(string text, bool error = false, float seconds = ToastSeconds)
         {
             if (toast == null || string.IsNullOrEmpty(text)) return;
             // (R1184; the same one said again while it still stands is one)
@@ -642,7 +646,7 @@ namespace ChessFight.Game
             toast.text = text;
             toast.EnableInClassList("toast-error", error);
             Show(toast, true);
-            toastUntil = Time.unscaledTime + ToastSeconds;
+            toastUntil = Time.unscaledTime + seconds;
         }
 
         // ---------- lineup nameplates ----------

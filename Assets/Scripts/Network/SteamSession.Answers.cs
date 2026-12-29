@@ -137,6 +137,7 @@ namespace ChessFight.Network
             foreach (string what in matchingSearches) lists.Remove(what);   // (its first answer is written down, the same as the last or not)
             Array.Clear(inVain, 0, inVain.Length); roomSeen.Clear(); failedMakes = 0; makeWait = 0; makeAt = -100; manyRooms = false;
             restRooms = Math.Min(restRooms, 1);
+            FreshReach(random);   // (R1230, SteamSession.Distance.cs)
         }
 
         // ---- Steam says nothing, or cannot make a room (gap U) ----

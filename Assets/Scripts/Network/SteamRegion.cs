@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Steamworks;
 
 namespace ChessFight.Network
@@ -26,7 +27,20 @@ namespace ChessFight.Network
         /// <summary>"유럽 프랑크푸르트 (fra, 12 ms)"; "" while Steam has measured none.</summary>
         public static string Nearest()
         {
-            int best = -1, least = int.MaxValue;
+            int best = Best(out int least);
+            return best < 0 ? "" : Cities[best + 1] + " (" + Cities[best] + ", " + least + " ms)";
+        }
+        /// <summary>R1230: the same as a code and a number ("fra", 12); false while Steam has measured none.</summary>
+        public static bool Nearest(out string city, out int ping)
+        {
+            int best = Best(out ping);
+            city = best < 0 ? "" : Cities[best];
+            return best >= 0;
+        }
+        static int Best(out int least)
+        {
+            int best = -1;
+            least = int.MaxValue;
             for (int i = 0; i < Cities.Length; i += 2)
             {
                 int ping = SteamNetworkingUtils.GetDirectPingToPOP(new SteamNetworkingPOPID(Number(Cities[i])));
@@ -34,7 +48,22 @@ namespace ChessFight.Network
                 least = ping;
                 best = i;
             }
-            return best < 0 ? "" : Cities[best + 1] + " (" + Cities[best] + ", " + least + " ms)";
+            return best;
+        }
+
+        /// <summary>R1230: this PC's round trip to every city of the list that Steam knows it to, by the best way through its relays (a
+        /// connection between two players goes in near the one and out near the other).</summary>
+        public static Dictionary<string, int> Pings()
+        {
+            var pings = new Dictionary<string, int>();
+            for (int i = 0; i < Cities.Length; i += 2)
+            {
+                var city = new SteamNetworkingPOPID(Number(Cities[i]));
+                int ping = SteamNetworkingUtils.GetPingToDataCenter(city, out SteamNetworkingPOPID _);
+                if (ping < 0) ping = SteamNetworkingUtils.GetDirectPingToPOP(city);
+                if (ping >= 0) pings[Cities[i]] = ping;
+            }
+            return pings;
         }
 
         // Valve's CalculateSteamNetworkingPOPIDFromString: three letters, and a fourth in the top byte.

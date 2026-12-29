@@ -28,6 +28,9 @@ $sessionSources += Join-Path $projectRoot 'Assets/Scripts/Network/SteamSession.L
 $sessionSources += Join-Path $projectRoot 'Assets/Scripts/Network/SteamSession.Rematch.cs'
 # R1197: Steam's answers in Player.log and what the matching makes of them (Core MatchFixes).
 $sessionSources += Join-Path $projectRoot 'Assets/Scripts/Network/SteamSession.Answers.cs'
+# R1230: how far away an opponent random matching brings (Core MatchReach), and where Steam says this PC is.
+$sessionSources += Join-Path $projectRoot 'Assets/Scripts/Network/SteamSession.Distance.cs'
+$sessionSources += Join-Path $projectRoot 'Assets/Scripts/Network/SteamRegion.cs'
 # R1168: the voice chat over a simulated microphone and network.
 $sessionSources += Join-Path $projectRoot 'Assets/Scripts/Network/SteamVoice.cs'
 $sessionSources += Join-Path $projectRoot 'Assets/Scripts/Network/SteamRoute.cs'
@@ -37,6 +40,7 @@ $sessionSources += Join-Path $projectRoot 'Tests/Network/VoiceFlowTests.cs'
 $sessionSources += Join-Path $projectRoot 'Tests/Network/FakeSteam.cs'
 $sessionSources += Join-Path $projectRoot 'Tests/Network/SessionFlowTests.cs'
 $sessionSources += Join-Path $projectRoot 'Tests/Network/MatchFixTests.cs'
+$sessionSources += Join-Path $projectRoot 'Tests/Network/MatchReachTests.cs'
 & $mono $compiler '-nologo' '-langversion:latest' '-r:System.Web.Extensions.dll' "-out:$sessionOutput" @sessionSources
 if ($LASTEXITCODE -ne 0) { throw 'Session test compilation failed.' }
 # R1197: twice at the same time - as they are, and with the matching's fixes switched off, as a player who starts the game with

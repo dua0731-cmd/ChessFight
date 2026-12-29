@@ -186,6 +186,10 @@
                     <ui:Button name="yard" class="fb fb-dark lb-btn lb-yard">
                         <ui:Label text="연습장" class="fb-text" picking-mode="Ignore" />
                     </ui:Button>
+                    <!-- R1230: beside 매칭 취소, once this matching has gone on for a minute and a half (SteamSession.CanLookFar) -->
+                    <ui:Button name="far" class="fb fb-dark lb-btn lb-yard lb-far">
+                        <ui:Label text="먼 방도 찾기" class="fb-text" picking-mode="Ignore" />
+                    </ui:Button>
                     <ui:Button name="play" class="fb fb-gold lb-btn lb-play">
                         <ui:Label text="매칭 시작" class="fb-text" picking-mode="Ignore" />
                     </ui:Button>

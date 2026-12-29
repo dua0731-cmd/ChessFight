@@ -69,6 +69,6 @@ Unity 경로가 다르면 PowerShell 스크립트에 `-UnityEditor '<Editor 폴�
 - 기물 선택, 스킬, 라운드, 승패, 호스트 이전, 재접속, 신뢰 이벤트 채널이 없다.
 - 12인 부하, 강제 종료, 실제 패킷 손실, NAT 환경은 미검증.
 - 파티 명단 위조와 악성 호스트는 막지 않는다(신뢰할 수 있는 팀 테스트 전제).
-- 검색은 Steam 기본 거리 필터다. 먼 국가끼리는 경기 번호로 직접 연결해 시험한다.
+- 검색은 Steam 기본 거리 필터다. 팀 빌드에서는 매칭 거리(R1230, [SESSION §24](SESSION.md))가 호스트까지의 왕복으로 한 번 더 거르고, 혼자 20초를 기다리면 필터를 한 칸 넓힌다. 먼 국가끼리는 경기 번호나 친구 초대로 직접 연결해 시험한다.
 
 참고: [Steam 로비](https://partner.steamgames.com/doc/features/multiplayer/matchmaking), [Steam Networking Messages](https://partner.steamgames.com/doc/api/ISteamNetworkingMessages), [Steamworks.NET](https://github.com/rlabrecque/Steamworks.NET/tree/2025.164.1).
