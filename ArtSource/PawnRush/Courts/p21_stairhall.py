@@ -1,5 +1,6 @@
-# R1192: the passage into 2-1 the grand stair hall (passage.py): the hall's cream panels in gold and its coffered barrel, the
-# king and the queen in the niches, its crimson carpet over porch and foyer to the foot of the grand stair.
+# R1192: the passage into 2-1 the grand stair hall (passage.py): the hall's panels in gold and its coffered barrel, the king
+# and the queen in the niches, its crimson carpet over porch and foyer to the foot of the grand stair. R1203: in the hall's
+# white marble (court_materials.marble), as JY's picture of the hall has it since 2026-12-28; it was the older hall's cream.
 #   python p21_stairhall.py
 import numpy as np
 
@@ -11,6 +12,7 @@ from court_kit import facing
 from passage import BOARD1, HEAD, HIGH, NICHE, PLANE, SILL
 
 RED = "PRC_HallCarpet"
+MARBLE = "PawnRushCourts/Materials/PRC_HallMarble"      # what the models' STONE is in the game
 FACE = {-1: ("Queen", 90.), 1: ("King", -90.)}
 
 
@@ -74,12 +76,10 @@ class StairHall(W.Passage):
         """The hall's arch stands a metre wider on each side: a stone pier from this wall's end to its walnut."""
         q = self.q
         F = facing("n", self.end)
-        t = np.linspace(-.12, .66, 9 if not q.low else 5)
-        x, y = np.cos(t) * (PLANE + .04), 5.3 + np.sin(t) * (HIGH - 5.3)
+        # over the vault's end, up behind the hall's own vault, which is .6 higher (R1203: through the crescent between the two one
+        # saw the palace's back and the sky); a hair behind the older hall's end wall, which begins at 6.5
+        self.gable(44.89, 5.3, 8.9, STONE)
         for a in (-1, 1):
-            # over the vault's end the hall's own end wall begins at 6.5: what lies open between the two, flush with that wall
-            G = facing("n", 44.905)
-            q.grid(np.stack([G.at(a * x, y - .06, 0.), G.at(a * x, np.full(len(x), 6.62), 0.)]), STONE, out=G.w)
             q.cbox(F, *sorted((a * 5.95, a * 8.7)), -.1, 8.2, -.1, .04, STONE, .02, skip="bdt")
             q.cbox(F, *sorted((a * 5.93, a * 8.7)), -.05, .34, -.1, .1, STONE, .03, skip="bd")
             q.cbox(F, *sorted((a * 5.94, a * 8.7)), .32, .46, -.1, .075, STONE, .03, skip="bd")
@@ -88,10 +88,10 @@ class StairHall(W.Passage):
             q.cbox(F, *sorted((a * 5.94, a * 8.7)), 5.1, 5.16, -.1, .13, GOLD, .015, skip="b")
             for lo, hi in ((.6, .92), (SILL + .28, 4.72)):
                 self.panels(F.moved(w=.04), *sorted((a * 6.14, a * 6.86)), lo, hi)
-            q.panel(facing("up", .006), *sorted((a * 5.99, a * 7.05)), 45.5, 46., "PR_Travertine")      # the threshold, on to the walnut
+            q.panel(facing("up", .006), *sorted((a * 5.99, a * 7.05)), 45.5, 46., STONE)      # the threshold, on to the hall's own
 
-    floor = dict(pattern="grid", slab=[2.2, 2.2], joint=.012, bevel=.01, sink=.012, stones=["PR_CalacattaOro"], border="PR_Travertine", borderWidth=.5, grout="PR_Travertine", uv=1.)
-    slots = [{"slot": WEB, "file": STONE, "tint": [.935, .908, .868]}]
+    floor = dict(pattern="grid", slab=[2.2, 2.2], joint=.012, bevel=.01, sink=.012, stones=["PR_CalacattaOro"], border=MARBLE, borderWidth=.5, grout="PR_Travertine", uv=1.)
+    slots = [{"slot": STONE, "file": MARBLE}, {"slot": WEB, "file": MARBLE, "tint": [.94, .947, .973]}]
 
     def pieces(self):
         return [{"name": FACE[a][0], "model": "PawnRushCourts/C21_StairHall/C21_Statues", "part": FACE[a][0], "at": [a * (PLANE + .42), SILL + .16, NICHE.u], "yaw": FACE[a][1], "scale": [.76] * 3, "lod": .2, "cull": .02} for a in (-1, 1)]

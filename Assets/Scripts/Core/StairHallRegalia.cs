@@ -137,7 +137,7 @@ namespace ChessFight.Network
                 end = EndOf(d, -1);
                 way.Add(Halved(Polar(end, StairHallEasyRules.SpiralRadius(end) + side * 1.4, 14.8), On(end) * -1));
                 End(way, d, -1, side, false);
-                Edge(way, d, side, end, side < 0 ? 712 : EndOf(d, 1));
+                Edge(way, d, side, end, EndOf(d, 1));
                 if (side > 0)
                 {
                     // nobody jumps from here: the end's moulding is as broad as the side's
@@ -148,29 +148,43 @@ namespace ChessFight.Network
                 double step = side < 0 ? 77.0 / 9 : 77.0 / 12;
                 for (double phi = 640 + step * .5; phi < (side < 0 ? 705 : 717); phi += step) Roundel(gold, dark, Last, side, phi, -.8, .16);
             }
-            // the doorstep: its north side and round its free corner into the stair; its south side from the dais to the stair
-            V3 e = StepWay, n = StepNorth;
-            way = new List<Frame> { new Frame(Doorstep(.1, StepHalf), n, Up) };
-            HallMason.Corner(way, Doorstep(StepLong, StepHalf), n, e);
-            way.Add(new Frame(Doorstep(StepLong, .1), e, Up));
-            Run(stone, gold, way, Slim, false);
-            Run(stone, gold, new List<Frame> { new Frame(Doorstep(.3, -StepHalf), n * -1, Up), new Frame(Doorstep(1.1, -StepHalf), n * -1, Up) }, Slim, false);
+            Doorstep(stone, gold);
+            // JY's balcony ends in a bare edge of its marble, black where nothing lights it
+            Raised(stone, Flat(new V3(0, 0, 121.004), HallMason.Z * -1), -8.02, 8.02, 15.955, DaisTop, -Rooted, .02);
         }
 
-        // The doorstep between the last stair and the dais (GrandStairHallBuilder's "Onto the dais", keep in step): `e`
-        // metres out from its end in the dais, `n` metres north of its middle.
-        public const double StepHalf = 1.75, StepThick = .57;
-        static V3 StepIn => Polar(717, DrumRadius - .5, DaisTop);
-        static V3 StepOut => Polar(716, StairHallEasyRules.SpiralRadius(716), DaisTop);
-        static V3 StepWay => (StepOut - StepIn).Unit;
-        static V3 StepNorth => V3.Cross(StepWay, Up);
-        static double StepLong => (StepOut - StepIn).Length;
-        static V3 Doorstep(double e, double n) => StepIn + StepWay * e + StepNorth * n;
+        // The doorstep between the last stair and the dais as it is drawn: JY's plate of marble (R1197), three centimetres thick and
+        // square to the hall, over the walked one (GrandStairHallBuilder's "Onto the dais"), which lies seven degrees off it.
+        public const double StepEast = 10.229, StepSouth = 89.565, StepNorth = 93.342;
+        const double StepThick = .57;
 
-        static void Run(Part stone, Part gold, List<Frame> way, double[] line, bool loop)
+        // What makes the plate a step: a border round its inlay, flush with it, a riser under that before its three open sides, down to the
+        // stair it lies over or behind the cornice where it stands free (the plate's own edge is black there), and its underside. The
+        // border lies over what comes up at the plate's edge: the rims of JY's slabs, and the gilt nose of the stair.
+        static void Doorstep(Part stone, Part gold)
         {
-            HallMason.Sweep(stone, way, line, loop);
-            HallMason.Sweep(gold, way, CorniceBead, loop, 70);
+            V3 x = HallMason.X, z = HallMason.Z;
+            const double stair = .26, out_ = .015, worn = .003;
+            // round its free corner into the stair's end; and from the dais to the stair
+            var way = new List<Frame> { new Frame(new V3(7.7, DaisTop, StepNorth), z, Up) };
+            HallMason.Corner(way, new V3(StepEast, DaisTop, StepNorth), z, x);
+            way.Add(new Frame(new V3(StepEast, DaisTop, 91.72), x, Up));
+            Run(stone, gold, way, Slim, false);
+            Run(stone, gold, new List<Frame> { new Frame(new V3(7.45, DaisTop, StepSouth), z * -1, Up), new Frame(new V3(8.5, DaisTop, StepSouth), z * -1, Up) }, Slim, false, true);
+            Around(stone, worn - out_, InlayEdge);
+            way = new List<Frame> { new Frame(OnRing(StepNorth), z, Up) };
+            HallMason.Corner(way, new V3(StepEast, DaisTop, StepNorth), z, x);
+            HallMason.Corner(way, new V3(StepEast, DaisTop, StepSouth), x, z * -1);
+            way.Add(new Frame(OnRing(StepSouth), z * -1, Up));
+            HallMason.Sweep(stone, way, new[] { out_, -stair, out_, StepInlay - worn, out_ - worn, StepInlay });
+            HallMason.Slab4(stone, new V3(8.875, DaisTop - .628, 92.385), x * 1.175, z * .785, Down);
+            HallMason.Slab4(stone, new V3(8, DaisTop - .628, 90.67), x * .5, z * .93, Down);
+        }
+
+        static void Run(Part stone, Part gold, List<Frame> way, double[] line, bool loop, bool ends = false)
+        {
+            HallMason.Sweep(stone, way, line, loop, 38, ends);
+            HallMason.Sweep(gold, way, CorniceBead, loop, 70, ends);
         }
 
         // A floor's edge as a way, a frame every 2 degrees and a half.

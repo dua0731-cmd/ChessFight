@@ -68,6 +68,11 @@ namespace ChessFight.PawnRush
             foreach (var piece in court.pieces)
                 if (piece != null && piece.passage == 1) SectionCourtKit.Put(here, piece, slots);
             SectionCourtKit.Lamps(here, court, true);
+            // R1203: the grand stair hall's picture has a south wall with windows beside the passage, before the way in. Past it the
+            // palace would stand in the hall: its other side, which is made for an open course (2-2), hid that wall and its windows.
+            float end = after.Id == GrandStairHall.Id ? From + SectionCorridor.Length - GrandStairHallPicture.Before : 0f;
+            if (end > 0f)
+                foreach (var part in here.GetComponentsInChildren<MeshFilter>(true)) MeshCutBack.To(part, root, end);
             var there = SectionCourtKit.Group(root, "Into " + course.id);
             SectionCourtKit.Pictures(there, course, (char)0);
             SectionCourtKit.Lamps(there, course);
@@ -77,7 +82,7 @@ namespace ChessFight.PawnRush
             // The follow camera stops at what stands proud of the corridor's walls here (piers, arches, the emblems), as it does
             // at a course's own models.
             root.gameObject.AddComponent<CameraShells>();
-            dock.GoOn();
+            dock.GoOn(end);
             return true;
         }
     }

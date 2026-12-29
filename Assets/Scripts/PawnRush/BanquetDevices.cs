@@ -188,7 +188,10 @@ namespace ChessFight.PawnRush
         // the rim it eases to RimSpeed: whoever goes over the edge flies on at the flow's speed, 0.76 s down to the next
         // tier, and has to come down on that tier's ring, a metre wide - past it the fall is 6 m, and a pawn falls over
         // from 4.1 m ("미끄러지는거지 캐릭터가 넘어지게 하는건 아니야").
-        const float RimSpeed = .9f, RimEase = .35f, SlipSeconds = .1f;
+        // SlipGrip: with the pond's full grip the feet braked again just past the rim, where the flow no longer carries
+        // them, and an idle pawn or rook hung on the edge for up to 5 s; at .2 it keeps its way and goes over. Measured in
+        // Unity on 12-28, 32 idle ones: down after 1.3-1.5 s, none felled, tier 2's land on tier 1; walking inward holds.
+        const float RimSpeed = .9f, RimEase = .2f, SlipSeconds = .1f, SlipGrip = .2f;
 
         public float Down => down;
         public float Outward => outward;
@@ -226,7 +229,7 @@ namespace ChessFight.PawnRush
                 Vector3 feet = transform.InverseTransformPoint(IcePondReach.Feet(driver));
                 float over = (feet.y - 1f) * transform.lossyScale.y, r = new Vector2(feet.x, feet.z).magnitude * transform.lossyScale.x;
                 if (over < -.2f || over > .7f || r > rim) continue;   // in the air, on the tier's side or on the floor under it
-                IcePondReach.Slips(driver)?.FloorSlip(SlipSeconds);
+                IcePondReach.Slips(driver)?.FloorSlip(SlipSeconds, SlipGrip);
             }
         }
     }

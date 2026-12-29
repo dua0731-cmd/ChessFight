@@ -386,6 +386,9 @@ namespace ChessFight.Game
             else
             {
                 hideTime = 0f;
+                // R1127 ⑦: still on its way in to a piece that has landed, and the way is clear again (it has run on from under the
+                // ledge): the camera stops there.
+                if (fall.Settling && held < shown) held = Mathf.Min(shown, calm);
                 if (holdLeft > 0f) holdLeft -= dt;
                 else held = Mathf.SmoothDamp(held, calm, ref heldVelocity, OutTime, OutSpeed, dt);
             }
@@ -397,9 +400,11 @@ namespace ChessFight.Game
             float to = coming ? soon : held, before = shown;
             // The camera comes in to it quickly but eased, no longer cut to it whenever the wall was within 2 m of the aim
             // point (R1118): a cut from 6 m to 1.5 m in one frame was the jolt. R1127 ⑦: softly from the start too (InTime;
-            // it was a share of the way each frame, most of it in the first).
+            // it was a share of the way each frame, most of it in the first). And to a piece that has landed at its own pace, whatever
+            // the look ahead asks for: the ledge it has just come down from hides it at once, no time is left, and the look ahead's
+            // quickest pace took the view from 6 m to 1.2 m in a quarter of a second - and back out when the piece ran on.
             if (to < shown) shown = Mathf.SmoothDamp(shown, to, ref shownVelocity,
-                                                     coming ? Mathf.Clamp(within * .5f, InLeast, InMost) : fall.Settling ? InSettling : InTime, Mathf.Infinity, dt);
+                                                     fall.Settling ? InSettling : coming ? Mathf.Clamp(within * .5f, InLeast, InMost) : InTime, Mathf.Infinity, dt);
             else if (!coming) { shown = held; shownVelocity = 0f; }
             if (coming) { held = Mathf.Min(held, Mathf.Max(shown, soon)); heldVelocity = 0f; holdLeft = Mathf.Max(holdLeft, HoldSoon); }
             float standBack = Mathf.Max(Mathf.Min(0.3f, allowed), shown);
@@ -417,7 +422,13 @@ namespace ChessFight.Game
             {
                 over = Vector3.zero;
                 fall.Lower();
-                shown = standBack = Mathf.Min(standBack, allowed);
+                // R1127 ⑦: only as far in as the eye is clear again, not all the way to `allowed`: past a rail or a post it goes on easing
+                // in from there (it met a stair's rail on its way to a piece that had landed: 1.9 m in a frame). In front of a wall
+                // the two are the same.
+                float clear = Mathf.Min(standBack, allowed);
+                for (float d = standBack - ClearStep; d > clear; d -= ClearStep)
+                    if (!Lost(pivot, pivot + back * d, body, right)) clear = d;
+                shown = standBack = clear;
                 shownVelocity = Mathf.Clamp((shown - before) / Mathf.Max(dt, 1e-4f), -10f, 0f);
                 if (allowed < held) { held = allowed; heldVelocity = 0f; holdLeft = HoldOut; }
             }
@@ -475,9 +486,10 @@ namespace ChessFight.Game
         // picture's height under its middle, the view no steeper than TiltMost (degrees), eased in TiltTime (s). That easing lags behind a
         // piece falling close by: what it would lag over TiltLag (degrees) it aims ahead, up to TiltAhead. The tilt is there in full once
         // the piece is TiltFull (m) further under the aim point than standing: from close by it was under the picture before it fell. And
-        // how softly the camera comes in when the piece has landed (s; InTime else): it shows as its silhouette meanwhile.
+        // how softly the camera comes in when the piece has landed (s; else InTime or the look ahead's pace): it shows as its silhouette
+        // meanwhile. Softer still (.22, .3), and the eye was more often in a wall before it was in.
         readonly CameraFall fall = new CameraFall();
-        const float KeepShare = .33f, TiltMost = 75f, TiltTime = .18f, TiltLag = 7f, TiltAhead = 15f, TiltFull = 1f, InSettling = .22f;
+        const float KeepShare = .33f, TiltMost = 75f, TiltTime = .18f, TiltLag = 7f, TiltAhead = 15f, TiltFull = 1f, InSettling = .2f;
         float tilt, tiltVelocity, tiltedWas;
         // What is left of the eye's flight to a piece that has landed under something (from where it belongs, m), and how fast (s).
         const float FlightTime = .15f;
@@ -534,6 +546,7 @@ namespace ChessFight.Game
         // R1127: the eye stands at the wall at once when a wall is within this of it (the near plane comes in to 0.1 m:
         // its corners are 0.15 m off).
         const float EyeClear = .15f;
+        const float ClearStep = .1f;
         // R1127: the height follow while climbing (s; heightTime elsewhere).
         const float ClimbHeightTime = .5f;
         // R1127: the own body is not drawn under BodyHideAt m from the aim point, and drawn again past BodyShowAt.

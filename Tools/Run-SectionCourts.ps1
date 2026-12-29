@@ -27,7 +27,7 @@
 #   ./Tools/Run-SectionCourts.ps1 -Falls                         no other checks: the same camera while the pawn falls off an edge, in
 #                                                                every obstacle section and the final room (C10; falls_*.jpg);
 #                                                                -Sections 1-3,2-2: in these only
-#   ./Tools/Run-SectionCourts.ps1 -Signs                         no other checks: the name boards' posts stand on the floor (C10; every
+#   ./Tools/Run-SectionCourts.ps1 -Signs                         no other checks: the name boards' posts stand on the floor (C11; every
 #                                                                court and every game once; pictures *_sign.jpg)
 #   ./Tools/Run-SectionCourts.ps1 -Reveal                        no checks: the course reveal's ten mini-game pictures, taken in
 #                                                                the courts (Logs/SectionCourts/reveal/<prefab>.jpg)

@@ -465,24 +465,28 @@ namespace ChessFight.Network
         //      past what moves, and out of something's room, where it found none.
         // v118 on develop (2026-12-27), not the same: v115 and v117 joined there. No packet changed, but neither side's older
         //      builds have both.
-        // v119 (R1202, 2026-12-27): the royal wardrobe's two lanes meet between the chests: other hat boxes and scepters, two more
+        // v119 on develop (R1202, 2026-12-27): the royal wardrobe's two lanes meet between the chests: other hat boxes and scepters, two more
         //      checkpoints, and its section state is 2 bytes longer (the tray's scent bottles).
-        // v120 (2026-12-27, R1203): the grand stair hall in its own picture (R1197) and the queen's reception made one, with
+        // v120 on develop (R1203, 2026-12-27): the grand stair hall in its own picture (R1197) and the queen's reception made one, with
         //      no railing on the way: what the course eagle's planner reads of the hall changed. No packet changed.
-        // v121 (2026-12-27): main's v118 and develop's v120 joined. Nothing else changed, but neither side's builds have both.
-        // v119 on main (R1209, 2026-12-27), not the same: the carriage yard's start gate opens and its carriages set off on the match's start, not 3 s
+        // v121 on develop (2026-12-27): main's v118 and develop's v120 joined. Nothing else changed, but neither side's builds have both.
+        // v119 on main (R1209, 2026-12-27): the carriage yard's start gate opens and its carriages set off on the match's start, not 3 s
         //      after it (nothing on the wire changes; each PC works the gate out by itself): a v118 PC would see it shut while
         //      the host's pawns run through.
-        // v122 (R1214, 2026-12-28; v120 and v121 are develop's): the manager of a room a player made changes its mode and size
+        // v122 on develop (2026-12-28): main's v119 (with the grab made anew, R1155, and the whole match's voice, R1193) and
+        //      develop's v121 joined. Nothing else changed, but neither side's builds have both.
+        // v122 on main (R1214, 2026-12-28), not the same: the manager of a room a player made changes its mode and size
         //      while it waits (room data "mode", "size"; asks "mode", "size"). An older PC keeps the entrance screen of the
         //      mode it came in with, and an older host answers neither ask.
-        // v123 (2026-12-28, the build branch claude/project-thread-kg8dds only): main's v119, develop's v121 and the room's v122
-        //      joined, with the course veil (R1217), the emote wheel (R1220) and the bots' hitches (R1216). Nothing else changed.
-        // v125 (R1227, 2026-12-29; v124 is develop's): the rook's built wall follows the floor up and down a slope. No packet changed, but
+        // v123 on main (2026-12-28; first the build branch claude/project-thread-kg8dds): main's v119, develop's v121 and the room's
+        //      v122 joined, with the course veil (R1217), the emote wheel (R1220) and the bots' hitches (R1216). Nothing else changed.
+        // v124 on develop (2026-12-28): main's v123 and develop's v122 joined. Nothing else changed, but neither side's builds have both.
+        // v125 on main (R1227, 2026-12-29): the rook's built wall follows the floor up and down a slope. No packet changed, but
         //      every PC measures the floor for itself: an older one would show a level wall where the host's solid one climbs.
-        //      And (the same day, before v125 left this PC) the match's and the yard's inputs carry the mouse wheel, one byte
+        //      And (the same day, before v125 left that PC) the match's and the yard's inputs carry the mouse wheel, one byte
         //      each: a client's bishop lets its rope out and takes it in. An older host would refuse every input.
-        public const string Protocol = "chessfight.dua0731.network.v125";
+        // v126 (2026-12-29): main's v125 and develop's v124 joined. Nothing else changed, but neither side's builds have both.
+        public const string Protocol = "chessfight.dua0731.network.v126";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
         public const uint DevAppId = 480;

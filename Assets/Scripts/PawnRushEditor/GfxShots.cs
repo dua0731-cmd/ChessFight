@@ -175,9 +175,9 @@ namespace ChessFight.PawnRush.Editor
             readonly StringBuilder notes = new StringBuilder(), times = new StringBuilder();
             readonly Dictionary<int, RenderTexture> targets = new Dictionary<int, RenderTexture>();
             Camera cam;
-            int width, height, pictures, failures, runMsaa, timed;
+            int width, height, pictures, failures, runMsaa, timed, timeFrames;
             string folder, tag;
-            RenderTexture tiny;
+            RenderTexture tiny, shown;
             Texture2D tinyRead;
 
             IEnumerator Start()
@@ -217,14 +217,12 @@ namespace ChessFight.PawnRush.Editor
                 var pipe = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
                 int msaa = SessionState.GetInt(MsaaKey, 0), msaa0 = pipe != null ? pipe.msaaSampleCount : 1;
                 if (pipe != null && msaa > 0) pipe.msaaSampleCount = msaa;
+                timeFrames = SessionState.GetInt(TimeKey, 0);
                 // A camera that draws into a texture takes its MSAA from the texture.
-                var target = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32) { antiAliasing = pipe != null ? pipe.msaaSampleCount : 1 };
-                target.Create();
-                runMsaa = target.antiAliasing;
-                targets[runMsaa] = target;
+                runMsaa = pipe != null ? Mathf.Max(1, pipe.msaaSampleCount) : 1;
+                Target(runMsaa);
                 float shadows0 = pipe != null ? pipe.shadowDistance : 0f;
                 int cascades0 = pipe != null ? pipe.shadowCascadeCount : 1;
-                int timeFrames = SessionState.GetInt(TimeKey, 0);
                 if (timeFrames > 0)
                 {
                     tiny = new RenderTexture(4, 4, 0, RenderTextureFormat.ARGB32);
@@ -371,6 +369,7 @@ namespace ChessFight.PawnRush.Editor
                 Time.timeScale = 1f;
                 foreach (var rt in targets.Values) if (rt != null) rt.Release();
                 if (tiny != null) tiny.Release();
+                if (shown != null) shown.Release();
                 if (idTarget != null) idTarget.Release();
                 foreach (var id in idMaterialOf.Values) if (id != null) Destroy(id);
                 SessionState.SetInt(CodeKey, failures == 0 && pictures + timed + censused > 0 ? 0 : 1);
@@ -1249,12 +1248,17 @@ namespace ChessFight.PawnRush.Editor
                 File.WriteAllText(Path.Combine(folder, $"floors_all_{tag}.txt"), sb.ToString());
             }
 
-            // The texture a look draws into: one per MSAA sample count.
+            // The texture a look draws into: one per MSAA sample count. A float one for pictures (ToolPicture); to be timed the camera draws into
+            // 32 bits a pixel, as much as the game's own buffer has.
             RenderTexture Target(int samples)
             {
                 if (targets.TryGetValue(samples, out var rt) && rt != null) return rt;
-                rt = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32) { antiAliasing = samples };
-                rt.Create();
+                if (timeFrames > 0)
+                {
+                    rt = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32) { antiAliasing = samples };
+                    rt.Create();
+                }
+                else rt = ToolPicture.Drawn(width, height, samples);
                 targets[samples] = rt;
                 return rt;
             }
@@ -1431,11 +1435,8 @@ namespace ChessFight.PawnRush.Editor
                 {
                     Draw(target);
                     var picture = new Texture2D(width, height, TextureFormat.RGB24, false);
-                    var active = RenderTexture.active;
-                    RenderTexture.active = target;
-                    picture.ReadPixels(new Rect(0f, 0f, width, height), 0, 0);
-                    picture.Apply();
-                    RenderTexture.active = active;
+                    if (shown == null) shown = ToolPicture.Shown(width, height);
+                    ToolPicture.Read(target, shown, picture);
                     File.WriteAllBytes(Path.Combine(folder, name + ".png"), picture.EncodeToPNG());
                     Destroy(picture);
                     pictures++;

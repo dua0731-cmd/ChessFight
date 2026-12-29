@@ -23,8 +23,8 @@ namespace ChessFight.PawnRush.Editor
     // simulated time, so a slow PC gives the same film. Works for any course the bench knows; nothing in the project is changed.
     //   Unity -batchmode -projectPath <copy> -executeMethod ChessFight.PawnRush.Editor.BotRunFilm.RunBatch -logFile <file>
     //         -botMatch pawnrush -botPilot early_1-5 -botHostBench 300 -botBrain route -botPersonas good -botWayPartial -botFrame 60
-    //         -botRecord 0 -noPlayRecord -botSound -botOnlineSize -botOut <folder> [-brWho W1] [-brSeconds 240]
-    // Results in <folder>: run_1.mp4 ... (a part every 40 s, 30 pictures a second), run.csv (ten lines a second: where the one filmed is
+    //         -botRecord 0 -noPlayRecord -botSound -botOnlineSize -botOut <folder> [-brWho W1] [-brSeconds 240] [-brSize 1280x720] [-brRate 30]
+    // Results in <folder>: run_1.mp4 ... (a part every 40 s, -brRate pictures a second), run.csv (ten lines a second: where the one filmed is
     // in the section's own frame, how far the camera stands from it and what holds it there), run.txt (what the camera did, which of the rampart's sounds
     // were heard) and the bench's own bench.json (who got through, and when).
     [InitializeOnLoad]
@@ -33,7 +33,6 @@ namespace ChessFight.PawnRush.Editor
         const string ScenePath = "Assets/Scenes/PawnRush_Round.unity";
         const string ActiveKey = "ChessFight.BotRunFilm.Active", CodeKey = "ChessFight.BotRunFilm.Code", StartKey = "ChessFight.BotRunFilm.Start";
         const float GiveUpSeconds = 1500f;
-        const int FilmRate = 30, Wide = 1280, Tall = 720;
         const float PartSeconds = 40f, Beyond = 2f;   // one film file; how long it goes on after the course's end
 
         static BotRunFilm()
@@ -107,8 +106,9 @@ namespace ChessFight.PawnRush.Editor
             Transform body;
             Rigidbody hips;
             PawnRushSection section;
-            RenderTexture target;
+            RenderTexture target, shown;
             Texture2D picture;
+            int wide = 1280, tall = 720, filmRate = 30;
             MediaEncoder film;
             int part, frame, every, drawn, putBack;
             bool recording, muted, over;
@@ -124,6 +124,9 @@ namespace ChessFight.PawnRush.Editor
                 folder = Arg("-botOut");
                 who = Arg("-brWho", "W1");
                 float.TryParse(Arg("-brSeconds", "240"), NumberStyles.Float, CultureInfo.InvariantCulture, out seconds);
+                var size = Arg("-brSize").Split('x');
+                if (size.Length == 2 && int.TryParse(size[0], out int w) && int.TryParse(size[1], out int h) && w > 0 && h > 0) { wide = w; tall = h; }
+                if (int.TryParse(Arg("-brRate"), out int perSecond) && perSecond > 0) filmRate = perSecond;
                 Directory.CreateDirectory(folder);
                 muted = EditorUtility.audioMasterMute;
                 EditorUtility.audioMasterMute = false;
@@ -170,10 +173,10 @@ namespace ChessFight.PawnRush.Editor
                 yaw = Mathf.Atan2(heading.x, heading.z) * Mathf.Rad2Deg;
                 last = body.position;
                 orbit.Follow(body, pawn.transform, heading);
-                target = new RenderTexture(Wide, Tall, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
-                target.Create();
-                picture = new Texture2D(Wide, Tall, TextureFormat.RGBA32, false);
-                every = Mathf.Max(1, Mathf.RoundToInt(1f / FilmRate / Mathf.Max(Time.captureDeltaTime, .001f)));
+                target = ToolPicture.Drawn(wide, tall, 4);
+                shown = ToolPicture.Shown(wide, tall);
+                picture = new Texture2D(wide, tall, TextureFormat.RGBA32, false);
+                every = Mathf.Max(1, Mathf.RoundToInt(1f / filmRate / Mathf.Max(Time.captureDeltaTime, .001f)));
                 Line(section.Id + " (" + section.DisplayName + "), a picture every " + every + " frames, camera walls " + FindObjectsByType<CameraShells>(FindObjectsSortMode.None).Length);
                 foreach (var dressing in section.GetComponentsInChildren<RookRampartDressing>(true))
                     Line("models " + dressing.Models + (dressing.Missing.Length > 0 ? ", MISSING" + dressing.Missing : ""));
@@ -207,7 +210,7 @@ namespace ChessFight.PawnRush.Editor
                 part++;
                 partAt = Time.time;
                 film = new MediaEncoder(Path.Combine(folder, "run_" + part + ".mp4"),
-                    new VideoTrackAttributes { frameRate = new MediaRational(FilmRate), width = Wide, height = Tall, includeAlpha = false, bitRateMode = VideoBitrateMode.High },
+                    new VideoTrackAttributes { frameRate = new MediaRational(filmRate), width = (uint)wide, height = (uint)tall, includeAlpha = false, bitRateMode = VideoBitrateMode.High },
                     new AudioTrackAttributes { sampleRate = new MediaRational(rate), channelCount = 2, language = "ko" });
             }
 
@@ -220,7 +223,7 @@ namespace ChessFight.PawnRush.Editor
                     {
                         if (Time.time - partAt >= PartSeconds) Part();
                         Draw();
-                        Read();
+                        ToolPicture.Read(target, shown, picture);
                         film.AddFrame(picture);
                         drawn++;
                     }
@@ -355,6 +358,7 @@ namespace ChessFight.PawnRush.Editor
                 if (recording) AudioRenderer.Stop();
                 EditorUtility.audioMasterMute = muted;
                 if (target != null) target.Release();
+                if (shown != null) shown.Release();
             }
 
             void Draw()
@@ -362,15 +366,6 @@ namespace ChessFight.PawnRush.Editor
                 var request = new RenderPipeline.StandardRequest { destination = target };
                 if (RenderPipeline.SupportsRenderRequest(cam, request)) RenderPipeline.SubmitRenderRequest(cam, request);
                 else { cam.targetTexture = target; cam.Render(); cam.targetTexture = null; }
-            }
-
-            void Read()
-            {
-                var before = RenderTexture.active;
-                RenderTexture.active = target;
-                picture.ReadPixels(new Rect(0f, 0f, Wide, Tall), 0, 0);
-                picture.Apply(false);
-                RenderTexture.active = before;
             }
 
             // This frame's part of the game's mix, taken every frame (what is not taken would pile up), into the film as two channels.

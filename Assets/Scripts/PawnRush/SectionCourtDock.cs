@@ -29,6 +29,7 @@ namespace ChessFight.PawnRush
         Transform court, floor;
         int floorOf = -1;
         bool goesOn;                                        // a course follows, through a passage of this court's (R1192)
+        float ends;                                         // ... whose own wall stands there (z; 0: none): the court ends before it (R1203)
 
         public string CourtId => courtId;
         // The obstacle section whose court this is.
@@ -94,10 +95,12 @@ namespace ChessFight.PawnRush
         }
 
         // SectionPassage stands behind the way out: what the court shows only without one (the arms over against the teams'
-        // doors) makes room for the next course's.
-        public void GoOn()
+        // doors) makes room for the next course's. `end` over 0: the next course is a room whose own wall is there, beside the
+        // passage, and nothing of the court stands past it.
+        public void GoOn(float end = 0f)
         {
             goesOn = true;
+            ends = end;
             if (court != null) MakeRoom();
         }
 
@@ -110,6 +113,16 @@ namespace ChessFight.PawnRush
             {
                 var hung = piece != null && piece.passage == 2 ? pictures.Find(piece.name) : null;
                 if (hung != null) hung.gameObject.SetActive(false);
+            }
+            if (ends <= 0f) return;
+            foreach (var part in pictures.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (!part.TryGetComponent<SectionCourtSky>(out _)) { MeshCutBack.To(part, court, ends); continue; }
+                // The court's sky stands right behind what is left of it: from where it was, the front of the room showed before it,
+                // over the palace. (It is seen from the court alone.)
+                var at = part.transform.localPosition;
+                at.z = Mathf.Min(at.z, ends + .02f);
+                part.transform.localPosition = at;
             }
         }
 

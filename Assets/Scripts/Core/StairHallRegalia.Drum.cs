@@ -207,6 +207,40 @@ namespace ChessFight.Network
             Raised(p, w, x1 - broad, x1, y0 + broad, y1 - broad, -Rooted, d);
         }
 
+        // ------------------------------------------------------------------ small faults of the hall's file
+
+        // Three of them showed in Unity (12-28). They are covered, each with the stuff that was meant to be there: the file is JY's, and 34 MB.
+        // Only the still picture has them.
+        public static List<Part> Mends()
+        {
+            var s = new Set();
+            // The dais's floor ends in the same face as the stone under its edge, and the slabs' black rims came through in dashes: a fillet
+            // over both, all round but for the doorstep's mouth.
+            var stone = s.New("Mended dais edge", Kind.Stone);
+            Func<double, double> Turn = z => Math.Asin((z - StairHallEasyRules.HubZ) / DrumRadius) * 180 / Math.PI;
+            double from = Turn(StepNorth + .006), to = 360 + Turn(StepSouth - .006);
+            const int pieces = 132;
+            var way = new List<Frame>();
+            for (int i = 0; i <= pieces; i++)
+            {
+                double phi = from + (to - from) * i / pieces;
+                way.Add(new Frame(Polar(phi, DrumRadius, DaisTop), Out(phi), Up));
+            }
+            HallMason.Sweep(stone, way, new[] { -.005, -.05, .015, -.05, .015, -.003, .012, 0, -Rooted, 0 });
+            // The three velvet rounds in the wall under the balcony lie in the very face of its marble and flickered through and through:
+            // the same velvet a centimetre before it, from under its gilt boss out into its gilt ring.
+            var velvet = s.New("Mended velvet", Kind.Velvet);
+            V3 o = HallMason.Z * -1;
+            foreach (double x in new[] { -5.0, 0, 5 }) HallMason.Lathe(velvet, new V3(x, 11.72, 120.96), V3.Cross(o, Up), o, Up, new[] { .486, 0, .46, 0, .35, 0, .2, 0 }, 32);
+            // One slab of the landing, where the round way leaves it, came out in the plain stone that lies under the floors: marble over what
+            // the way leaves to be seen of it.
+            var floor = s.New("Mended slab", Kind.Floor);
+            const double y = StairHallVault.LandingFloor + .003;
+            V3 a = new V3(13.007, y, 66.007), b = new V3(13.314, y, 66.007), c = new V3(13.007, y, 66.596);
+            floor.Quad(a, b, c, a, Up);
+            return s.Parts;
+        }
+
         // ------------------------------------------------------------------ the still picture
 
         // Everything of the reception that never moves, for the hall's still picture: ArtSource/PawnRush/GrandStairHall/regalia
@@ -230,6 +264,7 @@ namespace ChessFight.Network
             Add("round", Drum());
             Add("terrace", Terrace());
             Add("crystal", Bridge());
+            foreach (var p in Mends()) all.Add(new KeyValuePair<string, Part>(p.Kind == Kind.Stone ? "round" : "inlays", p));
             return all;
         }
 
@@ -238,7 +273,7 @@ namespace ChessFight.Network
         static readonly string[] Pictured =
         {
             "Landing parapet", "Landing flowers", "Landing inlay", "Dais inlay", "Hall arcade", "Hall bridge", "Hall fans", "Hall drum", "Hall cornice",
-            "Pad column collars", "Drum ", "Terrace ", "Crystal bridge bases", "Crystal bridge gilding", "Crystal bridge lanterns",
+            "Pad column collars", "Drum ", "Terrace ", "Mended ", "Crystal bridge bases", "Crystal bridge gilding", "Crystal bridge lanterns",
         };
         static readonly string[] Shading =
         {

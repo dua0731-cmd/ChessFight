@@ -250,6 +250,23 @@ def sky():
     print(rel)
 
 
+def marble():
+    """R1203: the grand stair hall's white marble (JY's, Look3/Hall3_Stone.mat: its colour, clouds and veins) for the passage into it, on
+    the stone the hall wore before: that one is lit like all else in a passage, the hall's own reads a light baked for the hall alone."""
+    t = open(os.path.join(K.ROOT, "Assets/Art/PawnRushMap/Resources/PR_PalaceStone.mat"), encoding="utf8").read()
+    hall = open(os.path.join(K.ROOT, "Assets/Resources/PawnRushGrandStairHall/Look3/Hall3_Stone.mat"), encoding="utf8").read()
+    t = t.replace("m_Name: PR_PalaceStone", "m_Name: PRC_HallMarble")
+    for slot, its in (("_BaseColor", "_Base"), ("_ShadeColor", "_Cool"), ("_VeinColor", "_Vein")):
+        colour = re.search(r"- %s: (\{[^}]*\})" % its, hall).group(1)
+        t = re.sub(r"- %s: \{[^}]*\}" % slot, "- %s: %s" % (slot, colour), t)
+    for slot, value in (("_CloudScale", .36), ("_Glossiness", .5), ("_GrainScale", 1), ("_Variation", 1)):       # (polished: no grain of a sandstone's)
+        t = re.sub(r"- %s: [\d.]+" % slot, "- %s: %g" % (slot, value), t)
+    rel = FOLDER + "/PRC_HallMarble.mat"
+    K.write(rel, t)
+    K.write(rel + ".meta", META % K.guid(rel))
+    print(rel)
+
+
 META = """fileFormatVersion: 2
 guid: %s
 NativeFormatImporter:
@@ -270,6 +287,8 @@ if __name__ == "__main__":
         sky()
     if not only or "PRC_WardrobeFloor" in only:
         doorway()
+    if not only or "PRC_HallMarble" in only:
+        marble()
     for name, row in TABLE.items():
         if only and name not in only:
             continue

@@ -78,6 +78,8 @@ namespace ChessFight.PawnRush.Editor
             // are a veined red marble, polished; the gold is deeper and dark in its corners; no two flowers and leaves are alike.
             Stone(anew, "ReceptionStone", marble, clouds, veins, .80f, 1f, .07f, .05f, .12f, dust, .45f, white, 0f, 0f, warm);
             Stone(anew, "ReceptionPorphyry", new Color(.20f, .016f, .028f), new Color(.34f, .045f, .06f), new Color(.66f, .40f, .36f), 2.4f, 1f, .13f, .10f, .05f, new Color(.05f, .006f, .009f), .5f, new Color(.55f, .24f, .21f), .2f, .8f, new Color(.42f, .10f, .07f));
+            // the light on the broad stone of the reception is in two pictures of its own (ArtSource/PawnRush/GrandStairHall/regalia/bake.py)
+            foreach (string own in new[] { "Stone", "Porphyry" }) { var m = AssetDatabase.LoadAssetAtPath<Material>(Folder + "Hall3_Reception" + own + ".mat"); Set(m, "_LightPicture", "Hall3_RegaliaLight.exr"); Set(m, "_SunPicture", "Hall3_RegaliaSun.png"); Done(m); }
             Metal(anew, "ReceptionGold", new Color(.90f, .605f, .24f, 1f), new Color(.80f, .50f, .18f), .17f, .34f, new Color(.13f, .055f, .016f), .5f, new Color(1f, .82f, .50f), .5f);
             Metal(anew, "ReceptionInlayBrass", new Color(.66f, .42f, .145f, 1f), new Color(.46f, .275f, .085f), .24f, .26f, new Color(.17f, .080f, .028f), 0f, new Color(1f, .80f, .47f), 0f, .8f);
             Floor(anew, "ReceptionInlayNavy", new Color(.016f, .026f, .068f), new Color(.036f, .054f, .125f), new Color(.15f, .19f, .32f), 2.2f, 1f, .12f, .14f, .095f, false);
@@ -229,6 +231,8 @@ namespace ChessFight.PawnRush.Editor
         {
             Tex("Hall3_Light.exr", 4096, false, TextureImporterFormat.BC6H, TextureWrapMode.Clamp, 1);
             Tex("Hall3_SunMask.png", 4096, false, TextureImporterFormat.BC5, TextureWrapMode.Clamp, 1);
+            Tex("Hall3_RegaliaLight.exr", 4096, false, TextureImporterFormat.BC6H, TextureWrapMode.Clamp, 1);
+            Tex("Hall3_RegaliaSun.png", 4096, false, TextureImporterFormat.BC5, TextureWrapMode.Clamp, 1);
             Tex("Hall3_RoofMask.png", 2048, false, TextureImporterFormat.BC4, TextureWrapMode.Clamp, 1);
             Tex("Hall3_Marble.png", 2048, false, TextureImporterFormat.BC7, TextureWrapMode.Repeat, 8);
             Tex("Hall3_Waves.png", 512, false, TextureImporterFormat.BC5, TextureWrapMode.Repeat, 4);
