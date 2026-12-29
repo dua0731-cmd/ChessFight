@@ -117,6 +117,9 @@ namespace ChessFight.RagdollLab
         public byte jumps, shoves, abilities, abilities2, skills;   // press counts (wrapping)
         /// <summary>2026-11-27: the third slot's key (R, the skill test's), counted like the others.</summary>
         public byte abilities3;
+        /// <summary>R1227: the mouse wheel turned while a skill takes it (the bishop's rope), a running count (WheelCount).
+        /// Pawn Rush's input only; it waits for the next slot (not in DiffersFrom), as the aim does.</summary>
+        public byte wheel;
         public byte pieceAsk, pieceSeq;  // the piece asked for, and a number that changes with every ask (0 = none yet)
         public byte emoteAsk, emoteSeq;  // the emote key's slot asked for (Ctrl+1 .., EmoteSlots; 12-05: or the tease key, PawnRushTease.Ask), and a number that changes with every ask (0 = none yet)
         public ushort eventAck;          // skill moments: everything up to this one has arrived
@@ -270,8 +273,9 @@ namespace ChessFight.RagdollLab
         // The wire's bodies are this pawn's: a mismatch does not compile (a constant division by zero).
         const int BodiesMatch = 1 / (RagdollPawn.Count == RagdollWire.Bodies ? 1 : 0);
         public const int InputBytes = 4 + 1 + 8 + 4 + 4 + 1 + 1 + 1 + 3;         // 27
-        public const int LabInputBytes = 4 + 1 + 8 + 4 + 4 + 2 + 1 + 3 + 6 + 2 + 2 + 4 + 2;   // 43 (the R key's count since 2026-11-27)
-        public const int SwordInputBytes = LabInputBytes + WirePoint.Bytes;   // 50: the aimed point
+        const int BaseInputBytes = 4 + 1 + 8 + 4 + 4 + 2 + 1 + 3 + 6 + 2 + 2 + 4 + 2;   // 43 (the R key's count since 2026-11-27)
+        public const int LabInputBytes = BaseInputBytes + 1;   // 44: the wheel (R1227)
+        public const int SwordInputBytes = BaseInputBytes + WirePoint.Bytes;   // 50: the aimed point
 
         const float SmallestThreeRange = 0.70710678f;
 
@@ -378,6 +382,7 @@ namespace ChessFight.RagdollLab
             w.Write(input.delayMs);
             w.Write(input.lossPercent);
             if (sword) WirePoint.Write(w, input.aimPoint.x, input.aimPoint.y, input.aimPoint.z);
+            else w.Write(input.wheel);
             return streams.Finish();
         }
 
@@ -432,6 +437,7 @@ namespace ChessFight.RagdollLab
                 WirePoint.Read(r, out float ax, out float ay, out float az);
                 input.aimPoint = new Vector3(ax, ay, az);
             }
+            else input.wheel = r.ReadByte();
             if (input.pieceSeq != 0 && !ChessPieces.IsValid(input.pieceAsk)) return false;
             // (12-05, v71: or the tease key's ask, PawnRushTease.Ask - the tease loop's 메롱, RagdollPawn.PlayEmote)
             if (input.emoteSeq != 0 && !EmoteSlots.IsValid(input.emoteAsk) && input.emoteAsk != ChessFight.Game.PawnRushTease.Ask) return false;

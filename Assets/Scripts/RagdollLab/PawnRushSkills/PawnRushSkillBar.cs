@@ -136,7 +136,7 @@ namespace ChessFight.RagdollLab
             float box = HudSkill.Size * scale, step = HudSkill.Step * scale, right = Screen.width - HudSkill.Side * scale;
             float y0 = Screen.height - (HudSkill.Foot + HudSkill.Whole) * scale, x0 = right - box - (shown.Count - 1) * step;
             float now = Time.unscaledTime;
-            string doing = null;
+            string runs = "";   // the key of the skill under way
             for (int i = 0; i < shown.Count; i++)
             {
                 int k = shown[i];
@@ -147,27 +147,15 @@ namespace ChessFight.RagdollLab
                     HudSkill.Draw(r, new HudSkill.View { Blank = me.Piece, Team = me.Team, Key = key, Name = Loc.T("지원"), Look = HudSkill.Look.Quiet }, scale);
                     continue;
                 }
-                string d = DrawSlot(me, k, r, key, scale, now);
-                if (d != null) doing = d;
+                DrawSlot(me, k, r, key, scale, now);
+                if (me.ActiveSlot == k) runs = key;
             }
             var row = new Rect(x0, y0, right - x0, box);
             // 12-05 fun test: what F and E do, under them (PawnRushFunHud.cs). It counts in the old slots' unit, eight tenths of the canvas's.
             PawnRushFunHud.DrawKeyHints(me, shown, x0, y0, step, box, scale * .8f, keyName);
             float barLeft = x0 - 16f * scale, barTop = y0 - 10f * scale;
-            if (doing != null)
-            {
-                // R1174: on the rows it needs, upward from the slots, inside the screen's right edge
-                // (and no wider than 256, to stay clear of the tutorial's card and the lines in the middle)
-                float size = 12.5f * scale, room = Mathf.Min(256f * scale, 2f * (Screen.width - 10f * scale - row.center.x));
-                var rows = HudRows.Words(doing, room, ref size, out float wide);
-                float tall = HudRows.Tall(rows, size, 20f * scale), y = y0 - 15f * scale - tall;
-                float line = tall / rows.Count;
-                for (int i = 0; i < rows.Count; i++)
-                    HudGlass.Edged(new Rect(row.center.x - room * .5f, y + i * line, room, line), rows[i], HudGlass.Body, size, HudGlass.GoldText,
-                                   TextAnchor.MiddleCenter, 1.5f * scale, true);
-                barLeft = Mathf.Min(barLeft, row.center.x - wide * .5f);
-                barTop = y;
-            }
+            // R1227: no more words over the slots about what the skill is doing; what can be pressed stands either side of the piece.
+            if (!SheetOpen) PawnRushSkillPrompts.Draw(me, runs, s);
             HudRows.BarAt(barLeft, Screen.height - barTop + 4f * scale);
             if (SheetOpen) DrawSheet(me, keyName, s, row, Mathf.Clamp(Screen.height / 1080f, 0.75f, 1.6f));
         }
@@ -179,8 +167,8 @@ namespace ChessFight.RagdollLab
             return cut > 0 ? key.Substring(0, cut) : key;
         }
 
-        /// <summary>One slot as HudSkill's tile: what its skill is doing now. Returns the running skill's words, else null.</summary>
-        static string DrawSlot(RagdollPawn me, int k, Rect r, string key, float scale, float now)
+        /// <summary>One slot as HudSkill's tile.</summary>
+        static void DrawSlot(RagdollPawn me, int k, Rect r, string key, float scale, float now)
         {
             int id = me.SlotSkill(k);
             var entry = id != 0 ? PawnRushSkillBook.Find(id) : null;
@@ -215,10 +203,6 @@ namespace ChessFight.RagdollLab
                 Middle = middle, Small = locked ? OpensAt(me, k) : null, Done = 1f - left, Pop = Mathf.Clamp01(1f - (now - readyAt[k]) / 0.35f),
                 Charges = entry != null && !locked ? charges : 0, Have = have
             }, scale);
-            if (!running || entry == null) return null;
-            string called = Loc.T(entry.name), stage = PawnRushSkillBed.StageName(me);
-            string bare = called.TrimEnd('!', '~', ' ', '\uff01');
-            return stage.StartsWith(bare, StringComparison.Ordinal) ? stage : called + "  " + stage;
         }
 
         /// <summary>The sheet over the row: a card a slot shown, with all of what it is.</summary>

@@ -11,34 +11,50 @@ namespace ChessFight.PawnRush
     // pot stills, ⑥ the helmet's lid and its steam ring, ⑦ the pressure fork's circles. All in the section's frame.
     public static partial class RoyalAlchemyLabBuilder
     {
-        // ⑦ where the circles stand, where a strong one throws (the gold rings) and where a weak one does: WeakShare of the
-        // way from the landing to the tank's lid (the arc comes back to 17.6 m in the air past the landing's edge, then meets
-        // the tank's side under the lid), RimOut m on out from the tank's middle through a lid circle (past the lid's rim).
-        // Grey box v0.3, 12-20, worked out in the scratch simulation: every weak throw from anywhere on its circle is 0.75 m
-        // past its floor's edge at the floor's height and passes the neck ring 1 m or more outside it.
-        public static readonly Vector3[] Row1 = { V(-15.2f, L4, 57f), V(-11.6f, L4, 57f), V(-8f, L4, 57f), V(-4.4f, L4, 57f) };
-        public static readonly float[] Row2Deg = { 210f, 90f, 330f };
-        public const float Row2Out = 2.6f, WeakShare = .55f, RimOut = 4f;
-        public static readonly Vector3 TankLanding = V(14f, L4, 66f), FlaskLanding = V(0f, L4, 76f);
+        // ⑦ where the circles stand and where a strong one throws (the gold rings); a weak one throws WeakShare of the way: the arc
+        // comes back to 17.6 m in the air past its floor's edge and short of the next floor, and on down into the store.
+        // Grey box v0.4, 12-28: the landing's four in a row across the line, all as far from the tank; the lid's three before
+        // whoever comes down on it, small enough that a crowd has to push for the one that has the pressure.
+        const float RowStep = 16.76f * Mathf.Deg2Rad;   // round the tank between two of the landing's circles (3.6 m)
+        static Vector3 InRow(float k) => OnAxis(ForkRow * Mathf.Sin(k * RowStep), -ForkRow * Mathf.Cos(k * RowStep), L4);
+        public static readonly Vector3[] Row1 = { InRow(-1.5f), InRow(-.5f), InRow(.5f), InRow(1.5f) };
+        public static readonly Vector3[] Row2 = { OnAxis(-2.5f, .9f, L4), OnAxis(0f, 2.2f, L4), OnAxis(2.5f, .9f, L4) };
+        public const float WeakShare = .42f, RingD = 2f;
+        public static readonly Vector3 TankLanding = OnAxis(0f, TankIn, L4), FlaskLanding = new Vector3(0f, L4, FlaskIn);
 
         // ③ the steam jumps on the west pier's head and where they land on the neck ring; ⑤ on the east pier's head and on
         // the top deck. Grey box, 12-20 (the beat circles' teleports became throws): the landings moved in from the floors'
         // ends (the neck ring's west end at 95 degrees, the deck's at 262) so that a throw from anywhere on a circle (its
-        // spot +- JumpSpread x 1.7 m) comes down on the floor with 0.6 m to spare.
+        // spot +- JumpSpread x 1.7 m) comes down on the floor with 0.5 m to spare.
         public static Vector3[] Hop3From => new[] { WestPierB + V(0f, 0f, -CircleSide), WestPierB + V(0f, 0f, CircleSide) };
-        public static Vector3[] Hop3To => new[] { Polar(StillC, 9.8f, 84f, L2), Polar(StillC, 12.2f, 84f, L2) };
+        public static Vector3[] Hop3To => new[] { Polar(StillC, 10f, 84f, L2), Polar(StillC, 12f, 84f, L2) };
         public static Vector3[] Hop5From => new[] { EastPierB + V(0f, 0f, -CircleSide), EastPierB + V(0f, 0f, CircleSide) };
-        // (East: 250 and 238 degrees, so the throws from the east pier pass the still's neck 4.5 m out.)
-        public static Vector3[] Hop5To => new[] { Polar(StillC, 6f, 250f, L4), Polar(StillC, 6.2f, 238f, L4) };
+        // (East: 247 and 232.5 degrees, so the throws from the east pier pass the still's neck, 4 m out, by half a metre and more.)
+        public static Vector3[] Hop5To => new[] { Polar(StillC, 6f, 247f, L4), Polar(StillC, 6.55f, 232.5f, L4) };
 
-        public static Vector3 Row2(int k) => Polar(TankC, Row2Out, Row2Deg[k], L4);
         // Fork circle k (0 - 3 the landing's, 4 - 6 the lid's): its spot and where it throws when weak.
-        public static Vector3 ForkCircle(int k) => k < Row1.Length ? Row1[k] : Row2(k - Row1.Length);
-        public static Vector3 ShortTo(int k)
+        public static Vector3 ForkCircle(int k) => k < Row1.Length ? Row1[k] : Row2[k - Row1.Length];
+        public static Vector3 ForkTo(int k) => k < Row1.Length ? TankLanding : FlaskLanding;
+        public static Vector3 ShortTo(int k) => Vector3.Lerp(ForkCircle(k), ForkTo(k), WeakShare);
+
+        // Where a throw comes down: a ring on the floor with a light standing on it, seen from the circle over whatever is
+        // between (v0.4, 12-28: the floor itself is over the eye at ③ ⑤ and 10 m off at ⑦); and the balls that run there. The
+        // same at every throw of the lab, so what it means is learnt at ③.
+        static void LandingMark(Transform at, string name, Vector3 to)
         {
-            if (k < Row1.Length) return Vector3.Lerp(Row1[k], TankLanding, WeakShare);
-            Vector3 c = Row2(k - Row1.Length), outward = c - V(TankC.x, L4, TankC.y);
-            return c + outward.normalized * RimOut;
+            // (a ring, not a disc: on the lid a gold disc is the circle that throws next)
+            YardKit.Ring(at, name + " landing ring", to + V(0f, .05f, 0f), Vector3.up, RingD * .5f, .2f, .04f, 16, GoldRim, YardKit.Solid.None);
+            YardKit.Cylinder(at, name + " landing light", to + V(0f, 2.6f, 0f), Vector3.up, RingD, 5f, Beacon, YardKit.Solid.None).AddComponent<LandingLight>();
+        }
+
+        static void Guide(Transform at, string name, Vector3 from, Vector3 to, float clearance)
+        {
+            float g = -Physics.gravity.y, seconds = LaunchPad.ArcSeconds(to.y - from.y, clearance, g);
+            var go = new GameObject(name + " throw guide");
+            go.transform.SetParent(at, false);
+            var balls = new Transform[8];
+            for (int i = 0; i < balls.Length; i++) balls[i] = YardKit.Ball(go.transform, "AL throw ball", from, ThrowGuide.Size, GoldRim, YardKit.Solid.None).transform;
+            go.AddComponent<ThrowGuide>().Configure(balls, from, LaunchPad.ArcVelocity(from, to, clearance, g), seconds);
         }
 
         // ------------------------------------------------------------------ ① the bellows
@@ -128,19 +144,19 @@ namespace ChessFight.PawnRush
                 var at = b.Group("AL " + name);
                 for (int i = 0; i < from.Length; i++)
                 {
-                    var circle = CircleLook(at, "AL " + name + " circle " + (i + 1), from[i], CircleD, out _);
+                    var circle = CircleLook(at, "AL " + name + " circle " + (i + 1), from[i], CircleD, GoldRim, out _, out _);
                     // The steam pipe's grate in the disc (soot bars) and the column of steam it throws with (a picture whose
-                    // height and width SteamJump sets: a 1 m tall, 2.9 m wide cylinder standing on the circle).
+                    // height and width SteamJump sets: a 1 m tall, 2.4 m wide cylinder standing on the circle).
                     for (int k = -1; k <= 1; k++)
                         Picture(circle.transform, "AL steam grate bar", from[i] + V(k * .7f, .05f, 0f), V(.16f, .02f, CircleD * .7f), Soot);
                     var column = new GameObject("AL " + name + " steam " + (i + 1)).transform;
                     column.SetParent(at, false);
                     column.localPosition = from[i];
-                    YardKit.Cylinder(column, "AL steam column", V(0f, .5f, 0f), Vector3.up, CircleD * .85f, 1f, Steam, YardKit.Solid.None);
+                    YardKit.Cylinder(column, "AL steam column", V(0f, .5f, 0f), Vector3.up, CircleD * .7f, 1f, Plume, YardKit.Solid.None);
                     column.gameObject.SetActive(false);
                     circle.AddComponent<SteamJump>().Configure(b.parent, from[i], CircleD * .5f, (float)T.Beat, phase, to[i], column);
-                    // Where it lands: a brass ring on the floor (a picture).
-                    YardKit.Cylinder(at, "AL " + name + " landing ring", to[i] + V(0f, .015f, 0f), Vector3.up, 2.2f, .03f, Brass, YardKit.Solid.None);
+                    LandingMark(at, "AL " + name, to[i]);
+                    Guide(at, "AL " + name + " " + (i + 1), from[i], to[i], T.JumpClearance);
                 }
                 // The valve board hangs over the pier's arrival, on a gantry at the pier head's back edge: out of every
                 // throw (they leave the other way), BoardUp over the floor (a jumping pawn's head is 2.6 m up), a gauge on
@@ -159,14 +175,14 @@ namespace ChessFight.PawnRush
             Place("steam jumps (east)", Hop5From, Hop5To, (float)T.BeatPhase5, EastPierB.x + 1.75f);
         }
 
-        // A circle on a floor: its disc (purple: it carries) in a brass rim; `rim` for the forked pipes' traces.
-        static GameObject CircleLook(Transform parent, string name, Vector3 at, float diameter, out Renderer rim)
+        // A circle on a floor: its disc (purple: it throws) in a rim (gold: over there); `rim` and `disc` for the pressure fork's.
+        static GameObject CircleLook(Transform parent, string name, Vector3 at, float diameter, Material rimLook, out Renderer rim, out Renderer disc)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
             go.transform.localPosition = Vector3.zero;
-            rim = YardKit.Cylinder(go.transform, name + " rim", at + V(0f, .012f, 0f), Vector3.up, diameter + .35f, .024f, Brass, YardKit.Solid.None).GetComponent<Renderer>();
-            YardKit.Cylinder(go.transform, name + " disc", at + V(0f, .03f, 0f), Vector3.up, diameter, .03f, Look.Mover, YardKit.Solid.None);
+            rim = YardKit.Cylinder(go.transform, name + " rim", at + V(0f, .012f, 0f), Vector3.up, diameter + .35f, .024f, rimLook, YardKit.Solid.None).GetComponent<Renderer>();
+            disc = YardKit.Cylinder(go.transform, name + " disc", at + V(0f, .03f, 0f), Vector3.up, diameter, .03f, Look.Mover, YardKit.Solid.None).GetComponent<Renderer>();
             return go;
         }
 
@@ -258,13 +274,15 @@ namespace ChessFight.PawnRush
 
         // Grey box v0.3 (12-20, the user picked "A 압력 갈래로"): the forked circles are steam jumps like ③ ⑤'s, each on a
         // branch of the forked pipe that comes from the still's neck under the landing (and up inside the tank); ForkPipes
-        // draws which one of each place is strong. The gold rings are where the strong ones throw to.
+        // draws which one of the landing's is strong and moves the lid's from throw to throw (v0.4). The gold rings and the
+        // lights on them are where the strong ones throw to.
         static void Forks(CourseBuilder b)
         {
             var at = b.Group("AL pressure fork");
-            int n = Row1.Length + Row2Deg.Length;
+            int n = Row1.Length + Row2.Length;
             var circles = new SteamJump[n];
             var rims = new Renderer[n];
+            var discs = new Renderer[n];
             var branches = new Renderer[n];
             var leaks = new GameObject[n];
             var shortTo = new Vector3[n];
@@ -273,17 +291,19 @@ namespace ChessFight.PawnRush
                 bool first = k < Row1.Length;
                 Vector3 c = ForkCircle(k);
                 float d = first ? CircleD : Row2D;
-                var circle = CircleLook(at, "AL fork circle " + (k + 1), c, d, out rims[k]);
+                // (the lid's over the 4 cm board that is its floor)
+                Vector3 shown = c + V(0f, first ? k % 2 * .005f : .03f, 0f);   // (neighbours' rims meet: one a little over the other)
+                var circle = CircleLook(at, "AL fork circle " + (k + 1), shown, d, PlainRim, out rims[k], out discs[k]);
                 for (int i = -1; i <= 1; i++)
-                    Picture(circle.transform, "AL steam grate bar", c + V(i * .7f, .05f, 0f), V(.16f, .02f, d * .7f), Soot);
+                    Picture(circle.transform, "AL steam grate bar", shown + V(i * d * .2f, .05f, 0f), V(.16f, .02f, d * .7f), Soot);
                 var column = new GameObject("AL fork steam " + (k + 1)).transform;
                 column.SetParent(at, false);
                 column.localPosition = c;
-                YardKit.Cylinder(column, "AL steam column", V(0f, .5f, 0f), Vector3.up, d * .85f, 1f, Steam, YardKit.Solid.None);
+                YardKit.Cylinder(column, "AL steam column", V(0f, .5f, 0f), Vector3.up, d * .7f, 1f, Plume, YardKit.Solid.None);
                 column.gameObject.SetActive(false);
                 circles[k] = circle.AddComponent<SteamJump>();
                 circles[k].Configure(b.parent, c, d * .5f, (float)T.Pulse, (float)(first ? T.RowPhase1 : T.RowPhase2),
-                                     first ? TankLanding : FlaskLanding, column, first ? T.ForkClearance : T.TankClearance);
+                                     ForkTo(k), column, first ? T.ForkClearance : T.TankClearance, first ? 0f : (float)T.TankTell);
                 shortTo[k] = ShortTo(k);
                 // Its branch of the forked pipe, up into the circle from under the floor (scorched once it has burst), and
                 // the steam that leaks from a burst one (grey; hidden until then).
@@ -291,16 +311,19 @@ namespace ChessFight.PawnRush
                 leaks[k] = YardKit.Ball(at, "AL fork leak", c + V(0f, 1.4f, 0f), 1.4f, Smoke, YardKit.Solid.None);
                 leaks[k].SetActive(false);
             }
-            // The forked pipe under the landing: from the still's neck to the landing's east edge, then along under the row.
+            // The forked pipe under the landing: from the still's neck to under its neck, and from there a branch to each circle.
             float under = L4 - 2.4f;
-            Vector3 neck = Polar(StillC, NeckR, 110f, under), east = V(ForkX1, under, Row1[0].z);
-            Pipe(at, "AL fork trunk", neck, east, 1.1f, Copper);
-            Pipe(at, "AL fork trunk", east, V(Row1[0].x, under, Row1[0].z), 1f, Copper);
-            // Where the strong circles throw to: gold rings on the tank's lid and the flask's landing.
-            YardKit.Cylinder(at, "AL fork gold ring", TankLanding + V(0f, .05f, 0f), Vector3.up, 2.4f, .04f, GoldRim, YardKit.Solid.None);
-            YardKit.Cylinder(at, "AL fork gold ring", FlaskLanding + V(0f, .05f, 0f), Vector3.up, 2.4f, .04f, GoldRim, YardKit.Solid.None);
+            Vector3 hub = OnAxis(0f, -ForkR1 - 1f, under);
+            Pipe(at, "AL fork trunk", Polar(StillC, NeckR, 135f, under), hub, 1.1f, Copper);
+            foreach (var c in Row1) Pipe(at, "AL fork trunk", hub, V(c.x, under, c.z), .8f, Copper);
+            // Where the strong circles throw to, and the way there: from between the landing's two middle circles (it names
+            // none of them) and from the lid's middle.
+            LandingMark(at, "AL fork (lid)", TankLanding);
+            LandingMark(at, "AL fork (flask)", FlaskLanding);
+            Guide(at, "AL fork (lid)", OnAxis(0f, -ForkRow, L4), TankLanding, T.ForkClearance);
+            Guide(at, "AL fork (flask)", OnAxis(0f, .6f, L4), FlaskLanding, T.TankClearance);
             var forks = at.gameObject.AddComponent<ForkPipes>();
-            forks.Configure(circles, shortTo, rims, branches, leaks, Brass, Copper, ScorchedRim, GoldRim);
+            forks.Configure(circles, shortTo, rims, discs, branches, leaks, PlainRim, Copper, ScorchedRim, GoldRim, Look.Mover);
             forks.Draw(1);
         }
     }

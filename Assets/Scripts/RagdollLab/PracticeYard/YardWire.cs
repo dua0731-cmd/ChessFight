@@ -17,6 +17,7 @@ namespace ChessFight.RagdollLab
         /// <summary>R1043: the newest skill moment this PC has all of up to (SkillEventInbox.Acked; 0 none yet) - the PC
         /// that simulates the yard sends each player the moments after it (YardNet's skills packet).</summary>
         public ushort eventAck;
+        public byte wheel;               // R1227: the mouse wheel on the bishop's rope, a running count (WheelCount)
         public byte ride; // 2 bits in the existing input flags, 0 on earlier builds
         // R1159: the snow key is held (YardSnow), the point its player aims at, and the piece and side it wants to be (YardPieces).
         public bool snow, black;
@@ -102,7 +103,7 @@ namespace ChessFight.RagdollLab
         public const byte TypeInput = 1, TypeState = 2, TypeTell = 3, TypeChess = 4, TypeEmote = 5, TypePeople = 6, TypeSnow = 7, TypeBig = 8;
         public const ulong BotSalt = 0x00000000B0750000UL;
         public const int MaxEagles = 8, MaxBytes = 1024;
-        public const int InputBytes = 4 + 1 + 8 + 4 + 4 + 2 + 2 + 2 + 1 + 5 + 2 + 1 + 6;   // 42 (R1043: + the skill moments' ack; R1159: + the look and the aimed point)
+        public const int InputBytes = 4 + 1 + 8 + 4 + 4 + 2 + 2 + 2 + 1 + 5 + 2 + 1 + 6 + 1;   // 43 (R1043: + the skill moments' ack; R1159: + the look and the aimed point; R1227: + the wheel)
         const int Header = 4 + 1 + 8;
 
         static readonly PacketStreams streams = new PacketStreams(MaxBytes);
@@ -150,6 +151,7 @@ namespace ChessFight.RagdollLab
             w.Write(i.eventAck);
             w.Write((byte)(((int)i.piece & 7) | (i.black ? 8 : 0)));
             w.Write(Q(i.aimPoint.x, 100f)); w.Write(Q(i.aimPoint.y, 100f)); w.Write(Q(i.aimPoint.z, 100f));
+            w.Write(i.wheel);
             return streams.Finish();
         }
 
@@ -177,6 +179,7 @@ namespace ChessFight.RagdollLab
             i.piece = (PieceKind)(look & 7);
             i.black = (look & 8) != 0;
             i.aimPoint = new Vector3(r.ReadInt16(), r.ReadInt16(), r.ReadInt16()) / 100f;
+            i.wheel = r.ReadByte();
             return true;
         }
 

@@ -263,13 +263,15 @@ namespace ChessFight.RagdollLab
             fx = gameObject.AddComponent<PawnRushSkillFx>();
             fx.ParamsOverride = skills;
             fx.ViewerOverride = () => Viewer;
+            // R1227 (the user 2026-12-29: "지금이 좋아 이제 기물도감 인게임 모든 씬에서 적용 시켜줘"): the skills drawn and heard for real.
+            fx.RealSet = true;
+            PawnRushRealStone.Warm();   // (a tenth of a second's painting: here, not as the first wall goes up)
             sfx = gameObject.AddComponent<PawnRushSkillSfx>();
             gameObject.AddComponent<PawnRushStepSfx>();   // R652: footsteps, timed on every PC from what it sees
             gameObject.AddComponent<PawnRushClimbSfx>();  // R1020: the climbing taps, between the climb's start and end
             // JY-skill-lab: the 2.0 skill plan prototypes' lines and rings (plan 1-나, RagdollPawn.SkillPlans.cs).
             var marks = gameObject.AddComponent<PawnRushPlanMarks>();
             marks.Viewer = () => Viewer;
-            marks.KeyName = CourseKey;
             // JY-skill-lab: the developers' skill tree - under the skill system (R965: every Pawn Rush round) for the room's
             // manager alone (offline: the one playing), who changes everything in it for everyone; the match link carries it.
             window = gameObject.AddComponent<PawnRushSkillWindow>();

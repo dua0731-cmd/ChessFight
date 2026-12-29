@@ -227,7 +227,10 @@ namespace ChessFight.RagdollLab
                 case SkillFxKind.PawnStep: PawnStepStamp(e); break;
                 case SkillFxKind.PawnHit:
                     if (KwSwordShove(e)) break;   // R1028: the king's walk shoving one aside, in Sword Fight's look
-                    PrRunHit(e); PawnHit(e); break;   // (the pawn's run writes its shoves as captures first)
+                    PrRunHit(e);
+                    if (RealFor(e.by)) RealHitFx(e, e.count == 1 ? 2 : 1, e.count == 1 ? 4 : 3);   // R1227
+                    else PawnHit(e);
+                    break;   // (the pawn's run writes its shoves as captures first)
                 case SkillFxKind.PawnHelp: PawnHelp(e); break;
                 // R146: the king's call (PawnRushSkillFx.KingCall.cs).
                 case SkillFxKind.KingCall: KingCallFx(e); break;

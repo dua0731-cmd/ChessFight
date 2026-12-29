@@ -84,13 +84,13 @@ namespace ChessFight.RagdollLab.Editor
             Add("the online yard: the packets", 0.2f, () =>
             {
                 var sent = new YardInput { move = new Vector2(-0.5f, 1f), camYaw = 271.5f, camPitch = -23.25f, grab = true, sprint = true, use = true,
-                                           jumps = 3, shoves = 250, skills = 7, abilities = 1, homes = 2 };
+                                           jumps = 3, shoves = 250, skills = 7, abilities = 1, homes = 2, wheel = 252 };
                 byte[] bytes = (byte[])YardWire.Input(42, 9, 1234, sent).Clone();
                 bool ok = YardWire.ReadInput(bytes, 42, out uint seq, out uint at, out var got);
                 Check("N1 a player's keys come out of the packet as they went in", ok && seq == 9 && at == 1234
                       && Mathf.Abs(got.move.x + 0.5f) < 0.01f && Mathf.Abs(got.move.y - 1f) < 0.01f && Mathf.Abs(got.camYaw - 271.5f) < 0.02f
                       && Mathf.Abs(got.camPitch + 23.25f) < 0.02f && got.grab && got.sprint && got.use && !got.shoveHeld
-                      && got.jumps == 3 && got.shoves == 250 && got.skills == 7 && got.abilities == 1 && got.homes == 2,
+                      && got.jumps == 3 && got.shoves == 250 && got.skills == 7 && got.abilities == 1 && got.homes == 2 && got.wheel == 252,
                       ok ? "move " + V(got.move) + ", yaw " + M(got.camYaw) + ", pitch " + M(got.camPitch) : "not read");
                 byte[] cut = new byte[bytes.Length - 1];
                 Array.Copy(bytes, cut, cut.Length);

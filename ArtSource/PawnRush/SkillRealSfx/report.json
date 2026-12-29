@@ -1,0 +1,3466 @@
+{
+ "kn_ready": {
+  "clips": [
+   {
+    "file": "KnReady",
+    "take": 2,
+    "length": 1.1,
+    "hit": 0.384,
+    "loud": -20.0,
+    "crest": 12.7
+   }
+  ],
+  "takes": {
+   "1": {
+    "onset": 0.0,
+    "hit": 0.693,
+    "mid": 1815.833,
+    "events": 6,
+    "clear": 22.931,
+    "tail": 0.406,
+    "ring": 0.037,
+    "peak": -7.267,
+    "endlevel": 0.005,
+    "score": 2.473
+   },
+   "2": {
+    "onset": 0.0,
+    "hit": 0.384,
+    "mid": 1777.5,
+    "events": 4,
+    "clear": 39.727,
+    "tail": 0.675,
+    "ring": 0.098,
+    "peak": -8.422,
+    "endlevel": 0.021,
+    "score": 0.433
+   },
+   "3": {
+    "onset": 0.0,
+    "hit": 0.714,
+    "mid": 1795.0,
+    "events": 6,
+    "clear": 15.614,
+    "tail": 0.486,
+    "ring": 0.109,
+    "peak": -3.94,
+    "endlevel": 0.568,
+    "score": 4.137
+   },
+   "4": {
+    "onset": 0.0,
+    "hit": 0.227,
+    "mid": 1832.5,
+    "events": 6,
+    "clear": 19.486,
+    "tail": 0.896,
+    "ring": 0.162,
+    "peak": -10.808,
+    "endlevel": 0.016,
+    "score": 0.679
+   }
+  }
+ },
+ "kn_jump": {
+  "clips": [
+   {
+    "file": "KnJump",
+    "take": 2,
+    "length": 0.586,
+    "hit": 0.07,
+    "loud": -20.1,
+    "crest": 19.8
+   }
+  ],
+  "takes": {
+   "1": {
+    "onset": 0.0,
+    "hit": 0.013,
+    "mid": 110.227,
+    "events": 1,
+    "clear": 55.671,
+    "tail": 0.46,
+    "ring": 0.0,
+    "peak": -4.689,
+    "endlevel": 0.525,
+    "score": 1.05
+   },
+   "2": {
+    "onset": 0.0,
+    "hit": 0.018,
+    "mid": 77.273,
+    "events": 1,
+    "clear": 57.054,
+    "tail": 0.423,
+    "ring": 0.0,
+    "peak": -9.572,
+    "endlevel": 0.025,
+    "score": 0.125
+   },
+   "4": {
+    "onset": 0.0,
+    "hit": 0.016,
+    "mid": 63.636,
+    "events": 1,
+    "clear": 55.885,
+    "tail": 0.406,
+    "ring": 0.0,
+    "peak": -10.887,
+    "endlevel": 0.385,
+    "score": 1.265
+   }
+  }
+ },
+ "kn_dive": {
+  "clips": [
+   {
+    "file": "KnDive",
+    "take": 4,
+    "length": 0.439,
+    "hit": 0.008,
+    "loud": -20.6,
+    "crest": 20.3
+   }
+  ],
+  "takes": {
+   "1": {
+    "onset": 0.211,
+    "hit": 0.495,
+    "mid": 74.972,
+    "events": 1,
+    "clear": 34.778,
+    "tail": 0.186,
+    "ring": 0.023,
+    "peak": -11.675,
+    "endlevel": 0.499,
+    "score": 2.589
+   },
+   "2": {
+    "onset": 0.017,
+    "hit": 0.117,
+    "mid": 130.834,
+    "events": 1,
+    "clear": 71.436,
+    "tail": 0.326,
+    "ring": 0.0,
+    "peak": -7.425,
+    "endlevel": 0.001,
+    "score": 0.298
+   },
+   "3": {
+    "onset": 0.332,
+    "hit": 0.383,
+    "mid": 474.826,
+    "events": 1,
+    "clear": 115.635,
+    "tail": 0.297,
+    "ring": 0.001,
+    "peak": -16.646,
+    "endlevel": 0.07,
+    "score": 0.276
+   },
+   "4": {
+    "onset": 0.006,
+    "hit": 0.012,
+    "mid": 319.001,
+    "events": 1,
+    "clear": 70.386,
+    "tail": 0.353,
+    "ring": 0.002,
+    "peak": -2.47,
+    "endlevel": 0.001,
+    "score": 0.01
+   }
+  }
+ },
+ "kn_stomp": {
+  "clips": [
+   {
+    "file": "KnStomp0",
+    "take": 4,
+    "length": 0.287,
+    "hit": 0.01,
+    "loud": -20.6,
+    "crest": 20.3
+   },
+   {
+    "file": "KnStomp1",
+    "take": 6,
+    "length": 0.182,
+    "hit": 0.012,
+    "loud": -20.0,
+    "crest": 19.4
+   }
+  ],
+  "takes": {
+   "1": {
+    "onset": 0.0,
+    "hit": 0.005,
+    "mid": 58.0,
+    "events": 0,
+    "clear": 51.727,
+    "tail": 0.274,
+    "ring": 0.0,
+    "peak": -18.098,
+    "endlevel": 0.048,
+    "score": 0.374
+   },
+   "2": {
+    "onset": 0.0,
+    "hit": 0.002,
+    "mid": 57.0,
+    "events": 0,
+    "clear": 40.913,
+    "tail": 0.506,
+    "ring": 0.0,
+    "peak": -30.963,
+    "endlevel": 0.163,
+    "score": 1.285
+   },
+   "3": {
+    "onset": 0.0,
+    "hit": 0.024,
+    "mid": 68.0,
+    "events": 1,
+    "clear": 43.02,
+    "tail": 0.322,
+    "ring": 0.003,
+    "peak": -28.306,
+    "endlevel": 0.29,
+    "score": 1.308
+   },
+   "4": {
+    "onset": 0.012,
+    "hit": 0.028,
+    "mid": 218.0,
+    "events": 1,
+    "clear": 64.877,
+    "tail": 0.128,
+    "ring": 0.0,
+    "peak": -1.27,
+    "endlevel": 0.001,
+    "score": 0.003
+   },
+   "5": {
+    "onset": 0.0,
+    "hit": 0.022,
+    "mid": 272.5,
+    "events": 1,
+    "clear": 66.01,
+    "tail": 0.1,
+    "ring": 0.0,
+    "peak": -1.646,
+    "endlevel": 0.051,
+    "score": 0.103
+   },
+   "6": {
+    "onset": 0.178,
+    "hit": 0.188,
+    "mid": 273.75,
+    "events": 1,
+    "clear": 63.028,
+    "tail": 0.101,
+    "ring": 0.001,
+    "peak": -8.076,
+    "endlevel": 0.001,
+    "score": 0.007
+   },
+   "7": {
+    "onset": 0.064,
+    "hit": 0.069,
+    "mid": 373.75,
+    "events": 1,
+    "clear": 66.678,
+    "tail": 0.086,
+    "ring": 0.006,
+    "peak": -1.6,
+    "endlevel": 0.001,
+    "score": 0.024
+   },
+   "8": {
+    "onset": 0.141,
+    "hit": 0.164,
+    "mid": 208.75,
+    "events": 1,
+    "clear": 61.766,
+    "tail": 0.105,
+    "ring": 0.001,
+    "peak": -5.681,
+    "endlevel": 0.001,
+    "score": 0.005
+   }
+  }
+ },
+ "kn_flatpress": {
+  "clips": [
+   {
+    "file": "KnFlatPress0",
+    "take": 4,
+    "length": 0.25,
+    "hit": 0.004,
+    "loud": -20.4,
+    "crest": 20.1
+   },
+   {
+    "file": "KnFlatPress1",
+    "take": 1,
+    "length": 0.25,
+    "hit": 0.013,
+    "loud": -20.1,
+    "crest": 19.8
+   }
+  ],
+  "takes": {
+   "1": {
+    "onset": 0.0,
+    "hit": 0.013,
+    "mid": 322.917,
+    "events": 1,
+    "clear": 27.224,
+    "tail": 0.467,
+    "ring": 0.006,
+    "peak": -41.882,
+    "endlevel": 0.326,
+    "score": 2.505
+   },
+   "2": {
+    "onset": 0.0,
+    "hit": 0.003,
+    "mid": 52.083,
+    "events": 0,
+    "clear": 21.62,
+    "tail": 0.477,
+    "ring": 0.001,
+    "peak": -45.065,
+    "endlevel": 0.719,
+    "score": 56.843
+   },
+   "3": {
+    "onset": 0.0,
+    "hit": 0.006,
+    "mid": 6056.25,
+    "events": 0,
+    "clear": 45.143,
+    "tail": 0.028,
+    "ring": 0.0,
+    "peak": -19.712,
+    "endlevel": 0.023,
+    "score": 2.248
+   },
+   "4": {
+    "onset": 0.0,
+    "hit": 0.002,
+    "mid": 968.75,
+    "events": 0,
+    "clear": 51.914,
+    "tail": 0.075,
+    "ring": 0.002,
+    "peak": -21.664,
+    "endlevel": 0.424,
+    "score": 1.238
+   }
+  }
+ },
+ "kn_unflat": {
+  "clips": [
+   {
+    "file": "KnUnflat",
+    "take": 8,
+    "length": 0.5,
+    "hit": 0.01,
+    "loud": -21.1,
+    "crest": 20.8
+   }
+  ],
+  "takes": {
+   "1": {
+    "onset": 0.0,
+    "hit": 0.002,
+    "mid": 2579.936,
+    "events": 0,
+    "clear": 28.447,
+    "tail": 0.678,
+    "ring": 0.004,
+    "peak": -40.844,
+    "endlevel": 0.136,
+    "score": 2.538
+   },
+   "2": {
+    "onset": 0.154,
+    "hit": 0.16,
+    "mid": 429.254,
+    "events": 1,
+    "clear": 35.339,
+    "tail": 0.52,
+    "ring": 0.002,
+    "peak": -34.985,
+    "endlevel": 0.036,
+    "score": 1.172
+   },
+   "3": {
+    "onset": 0.0,
+    "hit": 0.002,
+    "mid": 280.779,
+    "events": 0,
+    "clear": 41.727,
+    "tail": 0.171,
+    "ring": 0.002,
+    "peak": -29.341,
+    "endlevel": 0.3,
+    "score": 1.375
+   },
+   "4": {
+    "onset": 0.171,
+    "hit": 0.176,
+    "mid": 551.268,
+    "events": 1,
+    "clear": 85.609,
+    "tail": 0.036,
+    "ring": 0.002,
+    "peak": -3.53,
+    "endlevel": 0.001,
+    "score": 0.01
+   },
+   "5": {
+    "onset": 0.0,
+    "hit": 0.011,
+    "mid": 358.692,
+    "events": 1,
+    "clear": 45.312,
+    "tail": 0.204,
+    "ring": 0.008,
+    "peak": -18.978,
+    "endlevel": 0.012,
+    "score": 0.304
+   },
+   "6": {
+    "onset": 0.0,
+    "hit": 0.011,
+    "mid": 224.917,
+    "events": 1,
+    "clear": 36.726,
+    "tail": 0.669,
+    "ring": 0.0,
+    "peak": -32.172,
+    "endlevel": 0.039,
+    "score": 1.325
+   },
+   "7": {
+    "onset": 0.0,
+    "hit": 0.002,
+    "mid": 630.651,
+    "events": 0,
+    "clear": 57.072,
+    "tail": 0.183,
+    "ring": 0.0,
+    "peak": -4.595,
+    "endlevel": 0.152,
+    "score": 0.304
+   },
+   "8": {
+    "onset": 0.003,
+    "hit": 0.013,
+    "mid": 351.342,
+    "events": 1,
+    "clear": 46.121,
+    "tail": 0.231,
+    "ring": 0.003,
+    "peak": -16.129,
+    "endlevel": 0.015,
+    "score": 0.15
+   }
+  }
+ },
+ "kn_fork": {
+  "clips": [
+   {
+    "file": "KnFork",
+    "take": 3,
+    "length": 0.214,
+    "hit": 0.02,
+    "loud": -20.1,
+    "crest": 19.9
+   }
+  ],
+  "takes": {
+   "1": {
+    "onset": 0.0,
+    "hit": 0.018,
+    "mid": 221.977,
+    "events": 1,
+    "clear": 37.176,
+    "tail": 0.662,
+    "ring": 0.0,
+    "peak": -29.368,
+    "endlevel": 0.047,
+    "score": 0.988
+   },
+   "2": {
+    "onset": 0.0,
+    "hit": 0.002,
+    "mid": 254.318,
+    "events": 0,
+    "clear": 54.868,
+    "tail": 0.164,
+    "ring": 0.0,
+    "peak": -11.494,
+    "endlevel": 0.076,
+    "score": 0.154
+   },
+   "3": {
+    "onset": 0.248,
+    "hit": 0.271,
+    "mid": 1261.302,
+    "events": 1,
+    "clear": 63.995,
+    "tail": 0.115,
+    "ring": 0.001,
+    "peak": -4.098,
+    "endlevel": 0.002,
+    "score": 0.007
+   },
+   "4": {
+    "onset": 0.0,
+    "hit": 0.009,
+    "mid": 254.318,
+    "events": 0,
+    "clear": 26.986,
+    "tail": 0.671,
+    "ring": 0.001,
+    "peak": -43.525,
+    "endlevel": 0.074,
+    "score": 1.772
+   }
+  }
+ },
+ "kn_shackle": {
+  "clips": [
+   {
+    "file": "KnShackle0",
+    "take": 2,
+    "length": 0.381,
+    "hit": 0.021,
+    "loud": -20.0,
+    "crest": 19.7
+   },
+   {
+    "file": "KnShackle1",
+    "take": 3,
+    "length": 0.27,
+    "hit": 0.013,
+    "loud": -20.9,
+    "crest": 20.6
+   }
+  ],
+  "takes": {
+   "1": {
+    "onset": 0.0,
+    "hit": 0.012,
+    "mid": 1255.0,
+    "events": 1,
+    "clear": 57.557,
+    "tail": 0.143,
+    "ring": 0.005,
+    "peak": -1.348,
+    "endlevel": 0.035,
+    "score": 0.09
+   },
+   "2": {
+    "onset": 0.053,
+    "hit": 0.072,
+    "mid": 1218.333,
+    "events": 1,
+    "clear": 52.581,
+    "tail": 0.185,
+    "ring": 0.002,
+    "peak": -2.316,
+    "endlevel": 0.006,
+    "score": 0.018
+   },
+   "3": {
+    "onset": 0.052,
+    "hit": 0.063,
+    "mid": 1415.0,
+    "events": 1,
+    "clear": 58.821,
+    "tail": 0.117,
+    "ring": 0.005,
+    "peak": -1.755,
+    "endlevel": 0.004,
+    "score": 0.031
+   },
+   "4": {
+    "onset": 0.031,
+    "hit": 0.048,
+    "mid": 1780.0,
+    "events": 1,
+    "clear": 54.993,
+    "tail": 0.172,
+    "ring": 0.008,
+    "peak": -1.341,
+    "endlevel": 0.009,
+    "score": 0.048
+   }
+  }
+ },
+ "kn_land": {
+  "clips": [
+   {
+    "file": "KnLand",
+    "take": 3,
+    "length": 0.254,
+    "hit": 0.012,
+    "loud": -20.0,
+    "crest": 17.0
+   }
+  ],
+  "takes": {
+   "1": {
+    "onset": 0.301,
+    "hit": 0.383,
+    "mid": 461.667,
+    "events": 1,
+    "clear": 58.675,
+    "tail": 0.059,
+    "ring": 0.004,
+    "peak": -6.602,
+    "endlevel": 0.018,
+    "score": 0.556
+   },
+   "2": {
+    "onset": 0.042,
+    "hit": 0.159,
+    "mid": 358.333,
+    "events": 1,
+    "clear": 51.868,
+    "tail": 0.148,
+    "ring": 0.002,
+    "peak": -4.733,
+    "endlevel": 0.006,
+    "score": 0.942
+   },
+   "3": {
+    "onset": 0.173,
+    "hit": 0.183,
+    "mid": 261.667,
+    "events": 1,
+    "clear": 54.806,
+    "tail": 0.198,
+    "ring": 0.001,
+    "peak": -8.642,
+    "endlevel": 0.01,
+    "score": 0.025
+   },
+   "4": {
+    "onset": 0.0,
+    "hit": 0.059,
+    "mid": 390.0,
+    "events": 1,
+    "clear": 51.96,
+    "tail": 0.112,
+    "ring": 0.001,
+    "peak": -3.177,
+    "endlevel": 0.006,
+    "score": 0.243
+   }
+  }
+ },
+ "kn_scrape": {
+  "clips": [
+   {
+    "file": "KnScrape0",
+    "take": 1,
+    "length": 0.325,
+    "hit": 0.12,
+    "loud": -20.0,
+    "crest": 14.8
+   },
+   {
+    "file": "KnScrape1",
+    "take": 4,
+    "length": 0.335,
+    "hit": 0.12,
+    "loud": -20.0,
+    "crest": 15.0
+   }
+  ],
+  "takes": {
+   "1": {
+    "onset": 0.101,
+    "hit": 0.275,
+    "mid": 672.917,
+    "events": 3,
+    "clear": 45.366,
+    "tail": 0.205,
+    "ring": 0.006,
+    "peak": -1.623,
+    "endlevel": 0.534,
+    "score": 1.746
+   },
+   "2": {
+    "onset": 0.077,
+    "hit": 0.462,
+    "mid": 756.25,
+    "events": 2,
+    "clear": 35.644,
+    "tail": 0.018,
+    "ring": 0.0,
+    "peak": -3.276,
+    "endlevel": 1.0,
+    "score": 5.185
+   },
+   "3": {
+    "onset": 0.006,
+    "hit": 0.477,
+    "mid": 468.75,
+    "events": 3,
+    "clear": 17.409,
+    "tail": 0.003,
+    "ring": 0.0,
+    "peak": -4.317,
+    "endlevel": 1.0,
+    "score": 6.219
+   },
+   "4": {
+    "onset": 0.063,
+    "hit": 0.265,
+    "mid": 568.75,
+    "events": 2,
+    "clear": 23.288,
+    "tail": 0.215,
+    "ring": 0.007,
+    "peak": -9.103,
+    "endlevel": 0.392,
+    "score": 1.794
+   }
+  }
+ },
+ "kn_snort": {
+  "clips": [
+   {
+    "file": "KnSnort0",
+    "take": 4,
+    "length": 0.52,
+    "hit": 0.1,
+    "loud": -20.0,
+    "crest": 13.7
+   },
+   {
+    "file": "KnSnort1",
+    "take": 3,
+    "length": 0.461,
+    "hit": 0.1,
+    "loud": -20.0,
+    "crest": 13.8
+   }
+  ],
+  "takes": {
+   "1": {
+    "onset": 0.159,
+    "hit": 0.395,
+    "mid": 665.932,
+    "events": 2,
+    "clear": 33.204,
+    "tail": 0.285,
+    "ring": 0.01,
+    "peak": -22.962,
+    "endlevel": 0.052,
+    "score": 2.217
+   },
+   "2": {
+    "onset": 0.235,
+    "hit": 0.434,
+    "mid": 702.683,
+    "events": 1,
+    "clear": 42.4,
+    "tail": 0.237,
+    "ring": 0.015,
+    "peak": -13.099,
+    "endlevel": 0.035,
+    "score": 1.322
+   },
+   "3": {
+    "onset": 0.137,
+    "hit": 0.319,
+    "mid": 682.103,
+    "events": 1,
+    "clear": 41.78,
+    "tail": 0.205,
+    "ring": 0.01,
+    "peak": -12.063,
+    "endlevel": 0.041,
+    "score": 1.098
+   },
+   "4": {
+    "onset": 0.144,
+    "hit": 0.26,
+    "mid": 392.503,
+    "events": 1,
+    "clear": 41.153,
+    "tail": 0.231,
+    "ring": 0.004,
+    "peak": -10.025,
+    "endlevel": 0.025,
+    "score": 0.264
+   }
+  }
+ },
+ "kn_kick_hit": {
+  "clips": [
+   {
+    "file": "KnKickHit0",
+    "take": 3,
+    "length": 0.285,
+    "hit": 0.02,
+    "loud": -20.1,
+    "crest": 19.9
+   },
+   {
+    "file": "KnKickHit1",
+    "take": 1,
+    "length": 0.436,
+    "hit": 0.014,
+    "loud": -20.7,
+    "crest": 20.4
+   }
+  ],
+  "takes": {
+   "1": {
+    "onset": 0.178,
+    "hit": 0.19,
+    "mid": 142.5,
+    "events": 1,
+    "clear": 65.746,
+    "tail": 0.17,
+    "ring": 0.002,
+    "peak": -2.935,
+    "endlevel": 0.002,
+    "score": 0.01
+   },
+   "2": {
+    "onset": 0.0,
+    "hit": 0.021,
+    "mid": 136.667,
+    "events": 1,
+    "clear": 63.423,
+    "tail": 0.176,
+    "ring": 0.001,
+    "peak": -3.094,
+    "endlevel": 0.047,
+    "score": 0.096
+   },
+   "3": {
+    "onset": 0.232,
+    "hit": 0.249,
+    "mid": 149.167,
+    "events": 1,
+    "clear": 66.959,
+    "tail": 0.174,
+    "ring": 0.001,
+    "peak": -2.495,
+    "endlevel": 0.001,
+    "score": 0.004
+   },
+   "4": {
+    "onset": 0.219,
+    "hit": 0.246,
+    "mid": 159.167,
+    "events": 1,
+    "clear": 61.054,
+    "tail": 0.205,
+    "ring": 0.003,
+    "peak": -9.804,
+    "endlevel": 0.002,
+    "score": 0.015
+   }
+  }
+ },
+ "kn_kick_miss": {
+  "clips": [
+   {
+    "file": "KnKickMiss",
+    "take": 5,
+    "length": 0.27,
+    "hit": 0.032,
+    "loud": -20.9,
+    "crest": 20.6
+   }
+  ],
+  "takes": {
+   "1": {
+    "onset": 0.18,
+    "hit": 0.201,
+    "mid": 63.333,
+    "events": 1,
+    "clear": 62.492,
+    "tail": 0.08,
+    "ring": 0.0,
+    "peak": -8.393,
+    "endlevel": 0.002,
+    "score": 1.871
+   },
+   "2": {
+    "onset": 0.101,
+    "hit": 0.118,
+    "mid": 60.0,
+    "events": 1,
+    "clear": 70.19,
+    "tail": 0.061,
+    "ring": 0.001,
+    "peak": -4.831,
+    "endlevel": 0.003,
+    "score": 1.991
+   },
+   "3": {
+    "onset": 0.159,
+    "hit": 0.177,
+    "mid": 63.333,
+    "events": 1,
+    "clear": 66.806,
+    "tail": 0.137,
+    "ring": 0.0,
+    "peak": -15.167,
+    "endlevel": 0.003,
+    "score": 1.931
+   },
+   "4": {
+    "onset": 0.003,
+    "hit": 0.049,
+    "mid": 58.333,
+    "events": 1,
+    "clear": 65.497,
+    "tail": 0.071,
+    "ring": 0.0,
+    "peak": -7.454,
+    "endlevel": 0.011,
+    "score": 2.066
+   },
+   "5": {
+    "onset": 0.165,
+    "hit": 0.195,
+    "mid": 313.12,
+    "events": 1,
+    "clear": 56.77,
+    "tail": 0.074,
+    "ring": 0.002,
+    "peak": -8.708,
+    "endlevel": 0.004,
+    "score": 0.017
+   },
+   "6": {
+    "onset": 0.167,
+    "hit": 0.195,
+    "mid": 421.904,
+    "events": 1,
+    "clear": 56.998,
+    "tail": 0.096,
+    "ring": 0.018,
+    "peak": -2.217,
+    "endlevel": 0.003,
+    "score": 0.076
+   },
+   "7": {
+    "onset": 0.207,
+    "hit": 0.229,
+    "mid": 341.051,
+    "events": 1,
+    "clear": 43.748,
+    "tail": 0.149,
+    "ring": 0.003,
+    "peak": -17.641,
+    "endlevel": 0.019,
+    "score": 0.23
+   },
+   "8": {
+    "onset": 0.231,
+    "hit": 0.264,
+    "mid": 404.263,
+    "events": 1,
+    "clear": 52.148,
+    "tail": 0.14,
+    "ring": 0.003,
+    "peak": -11.176,
+    "endlevel": 0.005,
+    "score": 0.021
+   }
+  }
+ },
+ "bp_throw": {
+  "clips": [
+   {
+    "file": "BpThrow",
+    "take": 2,
+    "length": 0.42,
+    "hit": 0.033,
+    "loud": -20.1,
+    "crest": 19.9
+   }
+  ],
+  "takes": {
+   "1": {
+    "onset": 0.35,
+    "hit": 0.391,
+    "mid": 1443.75,
+    "events": 1,
+    "clear": 92.024,
+    "tail": 0.11,
+    "ring": 0.008,
+    "peak": -4.787,
+    "endlevel": 0.001,
+    "score": 0.034
+   },
+   "2": {
+    "onset": 0.287,
+    "hit": 0.319,
+    "mid": 1410.0,
+    "events": 1,
+    "clear": 60.28,
+    "tail": 0.197,
+    "ring": 0.004,
+    "peak": -11.455,
+    "endlevel": 0.005,
+    "score": 0.024
+   },
+   "3": {
+    "onset": 0.405,
+    "hit": 0.532,
+    "mid": 1488.75,
+    "events": 1,
+    "clear": 66.139,
+    "tail": 0.161,
+    "ring": 0.014,
+    "peak": -13.816,
+    "endlevel": 0.003,
+    "score": 0.062
+   },
+   "4": {
+    "onset": 0.224,
+    "hit": 0.277,
+    "mid": 1536.25,
+    "events": 1,
+    "clear": 59.575,
+    "tail": 0.263,
+    "ring": 0.001,
+    "peak": -20.917,
+    "endlevel": 0.005,
+    "score": 0.362
+   }
+  }
+ },
+ "bp_hook": {
+  "clips": [
+   {
+    "file": "BpHook",
+    "take": 1,
+    "length": 0.168,
+    "hit": 0.006,
+    "loud": -23.9,
+    "crest": 23.6
+   }
+  ],
+  "takes": {
+   "1": {
+    "onset": 0.372,
+    "hit": 0.379,
+    "mid": 1921.354,
+    "events": 1,
+    "clear": 58.964,
+    "tail": 0.051,
+    "ring": 0.02,
+    "peak": -4.08,
+    "endlevel": 0.003,
+    "score": 0.083
+   },
+   "2": {
+    "onset": 0.136,
+    "hit": 0.141,
+    "mid": 2741.641,
+    "events": 1,
+    "clear": 57.233,
+    "tail": 0.048,
+    "ring": 0.019,
+    "peak": -4.433,
+    "endlevel": 0.002,
+    "score": 0.281
+   },
+   "3": {
+    "onset": 0.289,
+    "hit": 0.297,
+    "mid": 2569.646,
+    "events": 1,
+    "clear": 63.182,
+    "tail": 0.057,
+    "ring": 0.038,
+    "peak": -3.917,
+    "endlevel": 0.001,
+    "score": 0.213
+   },
+   "4": {
+    "onset": 0.375,
+    "hit": 0.382,
+    "mid": 2482.913,
+    "events": 1,
+    "clear": 57.472,
+    "tail": 0.065,
+    "ring": 0.083,
+    "peak": -5.679,
+    "endlevel": 0.002,
+    "score": 0.337
+   }
+  }
+ },
+ "bp_strain": {
+  "clips": [
+   {
+    "file": "BpStrain",
+    "take": 1,
+    "length": 3.0,
+    "hit": 0.556,
+    "loud": -20.0,
+    "crest": 18.3
+   }
+  ],
+  "takes": {
+   "1": {
+    "onset": 0.0,
+    "hit": 0.556,
+    "mid": 1650.0,
+    "events": 11,
+    "clear": 27.006,
+    "tail": 2.444,
+    "ring": 0.009,
+    "peak": -10.842,
+    "endlevel": 0.359,
+    "spread": 3.293,
+    "score": 3.327
+   },
+   "2": {
+    "onset": 0.0,
+    "hit": 1.732,
+    "mid": 1768.0,
+    "events": 10,
+    "clear": 34.799,
+    "tail": 0.154,
+    "ring": 0.019,
+    "peak": -7.757,
+    "endlevel": 0.244,
+    "spread": 4.372,
+    "score": 4.448
+   },
+   "3": {
+    "onset": 0.0,
+    "hit": 1.631,
+    "mid": 1952.667,
+    "events": 14,
+    "clear": 32.098,
+    "tail": 1.369,
+    "ring": 0.051,
+    "peak": -6.608,
+    "endlevel": 0.225,
+    "spread": 4.593,
+    "score": 4.796
+   },
+   "4": {
+    "onset": 0.001,
+    "hit": 1.889,
+    "mid": 1994.333,
+    "events": 7,
+    "clear": 35.145,
+    "tail": 1.111,
+    "ring": 0.043,
+    "peak": -6.424,
+    "endlevel": 0.155,
+    "spread": 3.656,
+    "score": 3.829
+   }
+  }
+ },
+ "bp_reel": {
+  "clips": [
+   {
+    "file": "BpReel0",
+    "take": 3,
+    "length": 0.241,
+    "hit": 0.048,
+    "loud": -20.2,
+    "crest": 19.9
+   },
+   {
+    "file": "BpReel1",
+    "take": 2,
+    "length": 0.293,
+    "hit": 0.06,
+    "loud": -20.0,
+    "crest": 19.7
+   },
+   {
+    "file": "BpReel2",
+    "take": 4,
+    "length": 0.284,
+    "hit": 0.096,
+    "loud": -20.4,
+    "crest": 20.1
+   }
+  ],
+  "takes": {
+   "1": {
+    "onset": 0.46,
+    "hit": 0.478,
+    "mid": 456.25,
+    "events": 0,
+    "clear": 66.66,
+    "tail": 0.002,
+    "ring": 0.0,
+    "peak": -2.358,
+    "endlevel": 1.0,
+    "score": 2.0
+   },
+   "2": {
+    "onset": 0.189,
+    "hit": 0.246,
+    "mid": 1016.667,
+    "events": 2,
+    "clear": 35.988,
+    "tail": 0.234,
+    "ring": 0.037,
+    "peak": -29.939,
+    "endlevel": 0.056,
+    "score": 1.059
+   },
+   "3": {
+    "onset": 0.241,
+    "hit": 0.329,
+    "mid": 852.083,
+    "events": 1,
+    "clear": 42.92,
+    "tail": 0.151,
+    "ring": 0.015,
+    "peak": -25.825,
+    "endlevel": 0.165,
+    "score": 0.979
+   },
+   "4": {
+    "onset": 0.163,
+    "hit": 0.296,
+    "mid": 381.25,
+    "events": 1,
+    "clear": 35.171,
+    "tail": 0.164,
+    "ring": 0.002,
+    "peak": -27.765,
+    "endlevel": 0.03,
+    "score": 1.144
+   }
+  }
+ },
+ "bp_release": {
+  "clips": [
+   {
+    "file": "BpRelease",
+    "take": 4,
+    "length": 0.207,
+    "hit": 0.004,
+    "loud": -21.2,
+    "crest": 21.0
+   }
+  ],
+  "takes": {
+   "1": {
+    "onset": 0.0,
+    "hit": 0.007,
+    "mid": 122.014,
+    "events": 0,
+    "clear": 32.173,
+    "tail": 0.674,
+    "ring": 0.0,
+    "peak": -41.553,
+    "endlevel": 0.088,
+    "score": 2.97
+   },
+   "2": {
+    "onset": 0.0,
+    "hit": 0.002,
+    "mid": 117.604,
+    "events": 0,
+    "clear": 27.086,
+    "tail": 0.678,
+    "ring": 0.002,
+    "peak": -47.435,
+    "endlevel": 0.252,
+    "score": 53.686
+   },
+   "3": {
+    "onset": 0.0,
+    "hit": 0.022,
+    "mid": 108.784,
+    "events": 1,
+    "clear": 34.475,
+    "tail": 0.658,
+    "ring": 0.0,
+    "peak": -40.903,
+    "endlevel": 0.044,
+    "score": 3.068
+   },
+   "4": {
+    "onset": 0.0,
+    "hit": 0.004,
+    "mid": 479.236,
+    "events": 0,
+    "clear": 64.024,
+    "tail": 0.097,
+    "ring": 0.0,
+    "peak": -2.212,
+    "endlevel": 0.027,
+    "score": 0.055
+   }
+  }
+ },
+ "bp_snap": {
+  "clips": [
+   {
+    "file": "BpSnap",
+    "take": 1,
+    "length": 0.217,
+    "hit": 0.037,
+    "loud": -22.5,
+    "crest": 22.2
+   }
+  ],
+  "takes": {
+   "1": {
+    "onset": 0.326,
+    "hit": 0.387,
+    "mid": 4219.318,
+    "events": 1,
+    "clear": 96.24,
+    "tail": 0.081,
+    "ring": 0.034,
+    "peak": -1.514,
+    "endlevel": 0.001,
+    "score": 0.801
+   },
+   "2": {
+    "onset": 0.425,
+    "hit": 0.56,
+    "mid": 4145.455,
+    "events": 1,
+    "clear": 72.277,
+    "tail": 0.077,
+    "ring": 0.022,
+    "peak": -4.911,
+    "endlevel": 0.002,
+    "score": 1.594
+   }
+  }
+ },
+ "bp_flask_throw": {
+  "clips": [
+   {
+    "file": "BpFlaskThrow",
+    "take": 1,
+    "length": 0.147,
+    "hit": 0.01,
+    "loud": -21.1,
+    "crest": 20.8
+   }
+  ],
+  "takes": {
+   "1": {
+    "onset": 0.23,
+    "hit": 0.238,
+    "mid": 871.25,
+    "events": 1,
+    "clear": 64.252,
+    "tail": 0.067,
+    "ring": 0.0,
+    "peak": -3.566,
+    "endlevel": 0.002,
+    "score": 0.003
+   },
+   "2": {
+    "onset": 0.196,
+    "hit": 0.234,
+    "mid": 157.5,
+    "events": 1,
+    "clear": 60.826,
+    "tail": 0.243,
+    "ring": 0.0,
+    "peak": -9.87,
+    "endlevel": 0.002,
+    "score": 1.004
+   },
+   "3": {
+    "onset": 0.022,
+    "hit": 0.04,
+    "mid": 160.0,
+    "events": 1,
+    "clear": 59.591,
+    "tail": 0.266,
+    "ring": 0.0,
+    "peak": -9.228,
+    "endlevel": 0.005,
+    "score": 0.976
+   }
+  }
+ },
+ "bp_splash": {
+  "clips": [
+   {
+    "file": "BpSplash",
+    "take": 2,
+    "length": 0.657,
+    "hit": 0.011,
+    "loud": -20.0,
+    "crest": 19.3
+   }
+  ],
+  "takes": {
+   "1": {
+    "onset": 0.0,
+    "hit": 0.006,
+    "mid": 1526.667,
+    "events": 1,
+    "clear": 36.169,
+    "tail": 0.557,
+    "ring": 0.037,
+    "peak": -22.653,
+    "endlevel": 0.019,
+    "score": 0.619
+   },
+   "2": {
+    "onset": 0.136,
+    "hit": 0.145,
+    "mid": 1972.5,
+    "events": 1,
+    "clear": 56.638,
+    "tail": 0.379,
+    "ring": 0.029,
+    "peak": -2.824,
+    "endlevel": 0.006,
+    "score": 0.128
+   },
+   "3": {
+    "onset": 0.0,
+    "hit": 0.01,
+    "mid": 977.5,
+    "events": 1,
+    "clear": 40.908,
+    "tail": 0.564,
+    "ring": 0.015,
+    "peak": -18.014,
+    "endlevel": 0.017,
+    "score": 0.293
+   },
+   "4": {
+    "onset": 0.0,
+    "hit": 0.009,
+    "mid": 971.667,
+    "events": 0,
+    "clear": 44.343,
+    "tail": 0.566,
+    "ring": 0.028,
+    "peak": -13.195,
+    "endlevel": 0.027,
+    "score": 0.166
+   }
+  }
+ },
+ "bp_slip": {
+  "clips": [
+   {
+    "file": "BpSlip",
+    "take": 3,
+    "length": 0.475,
+    "hit": 0.08,
+    "loud": -20.0,
+    "crest": 15.3
+   }
+  ],
+  "takes": {
+   "1": {
+    "onset": 0.511,
+    "hit": 0.569,
+    "mid": 506.818,
+    "events": 2,
+    "clear": 42.702,
+    "tail": 0.269,
+    "ring": 0.145,
+    "peak": -25.644,
+    "endlevel": 0.017,
+    "score": 1.197
+   },
+   "2": {
+    "onset": 0.228,
+    "hit": 0.442,
+    "mid": 1515.909,
+    "events": 1,
+    "clear": 39.141,
+    "tail": 0.438,
+    "ring": 0.035,
+    "peak": -26.533,
+    "endlevel": 0.065,
+    "score": 2.509
+   },
+   "3": {
+    "onset": 0.249,
+    "hit": 0.397,
+    "mid": 1070.455,
+    "events": 1,
+    "clear": 49.121,
+    "tail": 0.298,
+    "ring": 0.022,
+    "peak": -11.328,
+    "endlevel": 0.008,
+    "score": 0.912
+   }
+  }
+ },
+ "bp_step": {
+  "clips": [
+   {
+    "file": "BpStep0",
+    "take": 1,
+    "length": 0.35,
+    "hit": 0.021,
+    "loud": -20.1,
+    "crest": 19.8
+   },
+   {
+    "file": "BpStep1",
+    "take": 2,
+    "length": 0.35,
+    "hit": 0.007,
+    "loud": -20.1,
+    "crest": 19.8
+   },
+   {
+    "file": "BpStep2",
+    "take": 3,
+    "length": 0.35,
+    "hit": 0.015,
+    "loud": -20.0,
+    "crest": 19.7
+   }
+  ],
+  "takes": {
+   "1": {
+    "onset": 0.008,
+    "hit": 0.028,
+    "mid": 4114.583,
+    "events": 1,
+    "clear": 55.167,
+    "tail": 0.261,
+    "ring": 0.038,
+    "peak": -7.557,
+    "endlevel": 0.003,
+    "score": 0.157
+   },
+   "2": {
+    "onset": 0.0,
+    "hit": 0.007,
+    "mid": 3420.833,
+    "events": 0,
+    "clear": 49.545,
+    "tail": 0.291,
+    "ring": 0.046,
+    "peak": -10.829,
+    "endlevel": 0.004,
+    "score": 0.193
+   },
+   "3": {
+    "onset": 0.0,
+    "hit": 0.015,
+    "mid": 3262.5,
+    "events": 2,
+    "clear": 40.797,
+    "tail": 0.363,
+    "ring": 0.07,
+    "peak": -20.514,
+    "endlevel": 0.022,
+    "score": 0.674
+   }
+  }
+ },
+ "rk_grow": {
+  "clips": [
+   {
+    "file": "RkGrow",
+    "take": 2,
+    "length": 0.577,
+    "hit": 0.28,
+    "loud": -20.0,
+    "crest": 12.5
+   }
+  ],
+  "takes": {
+   "1": {
+    "onset": 0.208,
+    "hit": 0.619,
+    "mid": 3135.0,
+    "events": 2,
+    "clear": 50.262,
+    "tail": 0.334,
+    "ring": 0.043,
+    "peak": -11.811,
+    "endlevel": 0.029,
+    "score": 3.002
+   },
+   "2": {
+    "onset": 0.185,
+    "hit": 0.63,
+    "mid": 2035.0,
+    "events": 3,
+    "clear": 71.426,
+    "tail": 0.259,
+    "ring": 0.006,
+    "peak": -5.793,
+    "endlevel": 0.001,
+    "score": 2.275
+   },
+   "3": {
+    "onset": 0.234,
+    "hit": 0.793,
+    "mid": 3040.0,
+    "events": 2,
+    "clear": 67.889,
+    "tail": 0.207,
+    "ring": 0.066,
+    "peak": -8.961,
+    "endlevel": 0.145,
+    "score": 5.038
+   }
+  }
+ },
+ "rk_ready": {
+  "clips": [
+   {
+    "file": "RkReady",
+    "take": 1,
+    "length": 0.482,
+    "hit": 0.016,
+    "loud": -20.6,
+    "crest": 20.4
+   }
+  ],
+  "takes": {
+   "1": {
+    "onset": 0.133,
+    "hit": 0.147,
+    "mid": 421.0,
+    "events": 1,
+    "clear": 56.462,
+    "tail": 0.179,
+    "ring": 0.004,
+    "peak": -4.171,
+    "endlevel": 0.002,
+    "score": 0.019
+   },
+   "2": {
+    "onset": 0.0,
+    "hit": 0.006,
+    "mid": 222.0,
+    "events": 0,
+    "clear": 54.321,
+    "tail": 0.347,
+    "ring": 0.003,
+    "peak": -4.33,
+    "endlevel": 0.031,
+    "score": 0.073
+   },
+   "3": {
+    "onset": 0.114,
+    "hit": 0.119,
+    "mid": 229.0,
+    "events": 1,
+    "clear": 54.037,
+    "tail": 0.287,
+    "ring": 0.004,
+    "peak": -4.764,
+    "endlevel": 0.011,
+    "score": 0.036
+   },
+   "4": {
+    "onset": 0.0,
+    "hit": 0.002,
+    "mid": 91.0,
+    "events": 0,
+    "clear": 46.405,
+    "tail": 0.345,
+    "ring": 0.004,
+    "peak": -12.516,
+    "endlevel": 0.12,
+    "score": 0.255
+   }
+  }
+ },
+ "rk_step": {
+  "clips": [
+   {
+    "file": "RkStep0",
+    "take": 3,
+    "length": 0.38,
+    "hit": 0.014,
+    "loud": -21.1,
+    "crest": 20.8
+   },
+   {
+    "file": "RkStep1",
+    "take": 1,
+    "length": 0.365,
+    "hit": 0.08,
+    "loud": -21.1,
+    "crest": 20.8
+   },
+   {
+    "file": "RkStep2",
+    "take": 4,
+    "length": 0.361,
+    "hit": 0.007,
+    "loud": -20.8,
+    "crest": 20.6
+   },
+   {
+    "file": "RkStep3",
+    "take": 2,
+    "length": 0.4,
+    "hit": 0.004,
+    "loud": -21.1,
+    "crest": 20.8
+   }
+  ],
+  "takes": {
+   "1": {
+    "onset": 0.0,
+    "hit": 0.065,
+    "mid": 53.333,
+    "events": 1,
+    "clear": 62.046,
+    "tail": 0.237,
+    "ring": 0.005,
+    "peak": -16.81,
+    "endlevel": 0.044,
+    "score": 0.546
+   },
+   "2": {
+    "onset": 0.0,
+    "hit": 0.005,
+    "mid": 48.333,
+    "events": 0,
+    "clear": 64.954,
+    "tail": 0.321,
+    "ring": 0.004,
+    "peak": -12.955,
+    "endlevel": 0.281,
+    "score": 0.651
+   },
+   "3": {
+    "onset": 0.0,
+    "hit": 0.042,
+    "mid": 75.0,
+    "events": 1,
+    "clear": 63.723,
+    "tail": 0.202,
+    "ring": 0.001,
+    "peak": -5.055,
+    "endlevel": 0.055,
+    "score": 0.144
+   },
+   "4": {
+    "onset": 0.0,
+    "hit": 0.007,
+    "mid": 76.667,
+    "events": 0,
+    "clear": 66.692,
+    "tail": 0.287,
+    "ring": 0.005,
+    "peak": -11.898,
+    "endlevel": 0.303,
+    "score": 0.626
+   }
+  }
+ },
+ "rk_lift": {
+  "clips": [
+   {
+    "file": "RkLift",
+    "take": 1,
+    "length": 0.6,
+    "hit": 0.031,
+    "loud": -20.0,
+    "crest": 16.4
+   }
+  ],
+  "takes": {
+   "1": {
+    "onset": 0.0,
+    "hit": 0.031,
+    "mid": 123.333,
+    "events": 1,
+    "clear": 24.461,
+    "tail": 0.569,
+    "ring": 0.003,
+    "peak": -22.307,
+    "endlevel": 0.197,
+    "score": 1.243
+   },
+   "2": {
+    "onset": 0.001,
+    "hit": 0.216,
+    "mid": 118.333,
+    "events": 2,
+    "clear": 22.669,
+    "tail": 0.383,
+    "ring": 0.007,
+    "peak": -33.665,
+    "endlevel": 0.238,
+    "score": 2.0
+   },
+   "3": {
+    "onset": 0.007,
+    "hit": 0.075,
+    "mid": 111.667,
+    "events": 1,
+    "clear": 21.265,
+    "tail": 0.525,
+    "ring": 0.091,
+    "peak": -16.824,
+    "endlevel": 0.2,
+    "score": 1.544
+   }
+  }
+ },
+ "rk_letgo": {
+  "clips": [
+   {
+    "file": "RkLetGo",
+    "take": 2,
+    "length": 0.112,
+    "hit": 0.007,
+    "loud": -24.0,
+    "crest": 23.8
+   }
+  ],
+  "takes": {
+   "1": {
+    "onset": 0.115,
+    "hit": 0.125,
+    "mid": 706.25,
+    "events": 1,
+    "clear": 55.3,
+    "tail": 0.03,
+    "ring": 0.001,
+    "peak": -11.013,
+    "endlevel": 0.011,
+    "score": 0.025
+   },
+   "2": {
+    "onset": 0.048,
+    "hit": 0.053,
+    "mid": 1052.083,
+    "events": 1,
+    "clear": 60.513,
+    "tail": 0.044,
+    "ring": 0.001,
+    "peak": -7.971,
+    "endlevel": 0.003,
+    "score": 0.01
+   },
+   "3": {
+    "onset": 0.303,
+    "hit": 0.308,
+    "mid": 231.25,
+    "events": 1,
+    "clear": 65.137,
+    "tail": 0.113,
+    "ring": 0.0,
+    "peak": -17.45,
+    "endlevel": 0.015,
+    "score": 0.371
+   }
+  }
+ },
+ "rk_throw": {
+  "clips": [
+   {
+    "file": "RkThrow",
+    "take": 2,
+    "length": 0.505,
+    "hit": 0.061,
+    "loud": -20.0,
+    "crest": 19.6
+   }
+  ],
+  "takes": {
+   "1": {
+    "onset": 0.005,
+    "hit": 0.071,
+    "mid": 105.0,
+    "events": 1,
+    "clear": 70.536,
+    "tail": 0.264,
+    "ring": 0.0,
+    "peak": -2.398,
+    "endlevel": 0.008,
+    "score": 0.017
+   },
+   "2": {
+    "onset": 0.181,
+    "hit": 0.24,
+    "mid": 170.0,
+    "events": 1,
+    "clear": 62.419,
+    "tail": 0.271,
+    "ring": 0.0,
+    "peak": -1.753,
+    "endlevel": 0.0,
+    "score": 0.001
+   },
+   "3": {
+    "onset": 0.099,
+    "hit": 0.133,
+    "mid": 141.25,
+    "events": 1,
+    "clear": 60.931,
+    "tail": 0.3,
+    "ring": 0.0,
+    "peak": -4.474,
+    "endlevel": 0.016,
+    "score": 0.031
+   }
+  }
+ },
+ "rk_crash": {
+  "clips": [
+   {
+    "file": "RkCrash0",
+    "take": 2,
+    "length": 0.9,
+    "hit": 0.02,
+    "loud": -20.0,
+    "crest": 13.8
+   },
+   {
+    "file": "RkCrash1",
+    "take": 3,
+    "length": 0.9,
+    "hit": 0.02,
+    "loud": -20.0,
+    "crest": 14.4
+   }
+  ],
+  "takes": {
+   "1": {
+    "onset": 0.0,
+    "hit": 0.115,
+    "mid": 825.833,
+    "events": 4,
+    "clear": 43.299,
+    "tail": 0.758,
+    "ring": 0.002,
+    "peak": -1.78,
+    "endlevel": 0.013,
+    "score": 0.931
+   },
+   "2": {
+    "onset": 0.0,
+    "hit": 0.081,
+    "mid": 825.833,
+    "events": 2,
+    "clear": 42.897,
+    "tail": 0.94,
+    "ring": 0.003,
+    "peak": -1.984,
+    "endlevel": 0.018,
+    "score": 0.618
+   },
+   "3": {
+    "onset": 0.0,
+    "hit": 0.105,
+    "mid": 847.5,
+    "events": 3,
+    "clear": 45.613,
+    "tail": 0.76,
+    "ring": 0.003,
+    "peak": -1.441,
+    "endlevel": 0.014,
+    "score": 0.825
+   },
+   "4": {
+    "onset": 0.0,
+    "hit": 0.205,
+    "mid": 715.833,
+    "events": 3,
+    "clear": 39.421,
+    "tail": 0.635,
+    "ring": 0.003,
+    "peak": -0.496,
+    "endlevel": 0.013,
+    "score": 2.015
+   }
+  }
+ },
+ "rk_shrink": {
+  "clips": [
+   {
+    "file": "RkShrink",
+    "take": 3,
+    "length": 0.317,
+    "hit": 0.1,
+    "loud": -20.0,
+    "crest": 17.3
+   }
+  ],
+  "takes": {
+   "1": {
+    "onset": 0.215,
+    "hit": 0.694,
+    "mid": 286.0,
+    "events": 3,
+    "clear": 74.135,
+    "tail": 0.192,
+    "ring": 0.009,
+    "peak": -8.324,
+    "endlevel": 0.005,
+    "score": 4.593
+   },
+   "2": {
+    "onset": 0.174,
+    "hit": 0.795,
+    "mid": 220.0,
+    "events": 1,
+    "clear": 58.424,
+    "tail": 0.109,
+    "ring": 0.0,
+    "peak": -7.986,
+    "endlevel": 0.007,
+    "score": 6.263
+   },
+   "3": {
+    "onset": 0.212,
+    "hit": 0.517,
+    "mid": 210.0,
+    "events": 2,
+    "clear": 59.322,
+    "tail": 0.127,
+    "ring": 0.0,
+    "peak": -8.003,
+    "endlevel": 0.004,
+    "score": 2.478
+   }
+  }
+ },
+ "rk_build_start": {
+  "clips": [
+   {
+    "file": "RkBuildStart",
+    "take": 8,
+    "length": 0.397,
+    "hit": 0.014,
+    "loud": -23.0,
+    "crest": 22.8
+   }
+  ],
+  "takes": {
+   "1": {
+    "onset": 0.0,
+    "hit": 0.265,
+    "mid": 5405.0,
+    "events": 1,
+    "clear": 30.499,
+    "tail": 0.335,
+    "ring": 0.026,
+    "peak": -41.477,
+    "endlevel": 0.195,
+    "score": 5.511
+   },
+   "2": {
+    "onset": 0.0,
+    "hit": 0.005,
+    "mid": 8458.333,
+    "events": 0,
+    "clear": 50.73,
+    "tail": 0.042,
+    "ring": 0.006,
+    "peak": -20.554,
+    "endlevel": 0.01,
+    "score": 2.283
+   },
+   "3": {
+    "onset": 0.263,
+    "hit": 0.268,
+    "mid": 1560.0,
+    "events": 1,
+    "clear": 51.863,
+    "tail": 0.332,
+    "ring": 0.002,
+    "peak": -30.28,
+    "endlevel": 0.052,
+    "score": 0.925
+   },
+   "5": {
+    "onset": 0.259,
+    "hit": 0.265,
+    "mid": 2030.0,
+    "events": 1,
+    "clear": 68.653,
+    "tail": 0.045,
+    "ring": 0.03,
+    "peak": -4.776,
+    "endlevel": 0.001,
+    "score": 0.123
+   },
+   "6": {
+    "onset": 0.457,
+    "hit": 0.475,
+    "mid": 3421.667,
+    "events": 1,
+    "clear": 47.421,
+    "tail": 0.125,
+    "ring": 0.0,
+    "peak": -36.549,
+    "endlevel": 0.049,
+    "score": 1.225
+   },
+   "7": {
+    "onset": 0.033,
+    "hit": 0.284,
+    "mid": 238.333,
+    "events": 4,
+    "clear": 14.702,
+    "tail": 0.316,
+    "ring": 0.003,
+    "peak": -56.654,
+    "endlevel": 0.523,
+    "score": 60.223
+   },
+   "8": {
+    "onset": 0.205,
+    "hit": 0.219,
+    "mid": 2400.0,
+    "events": 1,
+    "clear": 55.868,
+    "tail": 0.381,
+    "ring": 0.004,
+    "peak": -37.822,
+    "endlevel": 0.058,
+    "score": 1.321
+   }
+  }
+ },
+ "rk_brick": {
+  "clips": [
+   {
+    "file": "RkBrick0",
+    "take": 1,
+    "length": 0.15,
+    "hit": 0.01,
+    "loud": -20.1,
+    "crest": 19.8
+   },
+   {
+    "file": "RkBrick1",
+    "take": 4,
+    "length": 0.134,
+    "hit": 0.007,
+    "loud": -21.4,
+    "crest": 21.1
+   },
+   {
+    "file": "RkBrick2",
+    "take": 3,
+    "length": 0.146,
+    "hit": 0.006,
+    "loud": -20.0,
+    "crest": 18.9
+   },
+   {
+    "file": "RkBrick3",
+    "take": 2,
+    "length": 0.25,
+    "hit": 0.006,
+    "loud": -21.0,
+    "crest": 20.7
+   }
+  ],
+  "takes": {
+   "1": {
+    "onset": 0.023,
+    "hit": 0.042,
+    "mid": 677.083,
+    "events": 1,
+    "clear": 58.91,
+    "tail": 0.075,
+    "ring": 0.009,
+    "peak": -9.678,
+    "endlevel": 0.004,
+    "score": 0.043
+   },
+   "2": {
+    "onset": 0.02,
+    "hit": 0.204,
+    "mid": 458.333,
+    "events": 1,
+    "clear": 26.84,
+    "tail": 0.276,
+    "ring": 0.002,
+    "peak": -44.798,
+    "endlevel": 0.103,
+    "score": 3.535
+   },
+   "3": {
+    "onset": 0.0,
+    "hit": 0.006,
+    "mid": 831.25,
+    "events": 0,
+    "clear": 54.118,
+    "tail": 0.084,
+    "ring": 0.008,
+    "peak": -16.482,
+    "endlevel": 0.06,
+    "score": 0.275
+   },
+   "4": {
+    "onset": 0.177,
+    "hit": 0.183,
+    "mid": 418.75,
+    "events": 1,
+    "clear": 70.569,
+    "tail": 0.074,
+    "ring": 0.007,
+    "peak": -14.12,
+    "endlevel": 0.004,
+    "score": 0.043
+   }
+  }
+ },
+ "rk_trap": {
+  "clips": [
+   {
+    "file": "RkTrap",
+    "take": 2,
+    "length": 0.682,
+    "hit": 0.015,
+    "loud": -20.2,
+    "crest": 19.9
+   }
+  ],
+  "takes": {
+   "1": {
+    "onset": 0.0,
+    "hit": 0.06,
+    "mid": 189.773,
+    "events": 2,
+    "clear": 59.421,
+    "tail": 0.373,
+    "ring": 0.002,
+    "peak": -4.696,
+    "endlevel": 0.22,
+    "score": 2.192
+   },
+   "2": {
+    "onset": 0.0,
+    "hit": 0.015,
+    "mid": 72.727,
+    "events": 1,
+    "clear": 52.603,
+    "tail": 0.447,
+    "ring": 0.0,
+    "peak": -14.363,
+    "endlevel": 0.105,
+    "score": 0.229
+   },
+   "3": {
+    "onset": 0.0,
+    "hit": 0.157,
+    "mid": 69.318,
+    "events": 1,
+    "clear": 57.064,
+    "tail": 0.299,
+    "ring": 0.0,
+    "peak": -14.215,
+    "endlevel": 0.329,
+    "score": 2.074
+   }
+  }
+ },
+ "rk_done": {
+  "clips": [
+   {
+    "file": "RkDone",
+    "take": 2,
+    "length": 0.333,
+    "hit": 0.014,
+    "loud": -20.9,
+    "crest": 20.6
+   }
+  ],
+  "takes": {
+   "1": {
+    "onset": 0.061,
+    "hit": 0.068,
+    "mid": 251.25,
+    "events": 1,
+    "clear": 59.334,
+    "tail": 0.119,
+    "ring": 0.007,
+    "peak": -4.825,
+    "endlevel": 0.003,
+    "score": 0.034
+   },
+   "2": {
+    "onset": 0.142,
+    "hit": 0.154,
+    "mid": 723.75,
+    "events": 1,
+    "clear": 61.06,
+    "tail": 0.058,
+    "ring": 0.003,
+    "peak": -6.185,
+    "endlevel": 0.003,
+    "score": 0.017
+   },
+   "3": {
+    "onset": 0.104,
+    "hit": 0.11,
+    "mid": 266.25,
+    "events": 1,
+    "clear": 62.981,
+    "tail": 0.073,
+    "ring": 0.003,
+    "peak": -3.215,
+    "endlevel": 0.002,
+    "score": 0.018
+   }
+  }
+ },
+ "rk_fail": {
+  "clips": [
+   {
+    "file": "RkFail",
+    "take": 1,
+    "length": 0.173,
+    "hit": 0.01,
+    "loud": -20.2,
+    "crest": 19.9
+   }
+  ],
+  "takes": {
+   "1": {
+    "onset": 0.264,
+    "hit": 0.272,
+    "mid": 1182.955,
+    "events": 1,
+    "clear": 76.876,
+    "tail": 0.146,
+    "ring": 0.002,
+    "peak": -7.415,
+    "endlevel": 0.001,
+    "score": 0.009
+   },
+   "2": {
+    "onset": 0.224,
+    "hit": 0.23,
+    "mid": 1107.955,
+    "events": 1,
+    "clear": 67.771,
+    "tail": 0.163,
+    "ring": 0.006,
+    "peak": -4.18,
+    "endlevel": 0.002,
+    "score": 0.029
+   },
+   "3": {
+    "onset": 0.393,
+    "hit": 0.41,
+    "mid": 1178.409,
+    "events": 1,
+    "clear": 82.208,
+    "tail": 0.229,
+    "ring": 0.003,
+    "peak": -3.195,
+    "endlevel": 0.001,
+    "score": 0.015
+   }
+  }
+ },
+ "rk_crumble": {
+  "clips": [
+   {
+    "file": "RkCrumble",
+    "take": 2,
+    "length": 1.056,
+    "hit": 0.065,
+    "loud": -20.0,
+    "crest": 15.7
+   }
+  ],
+  "takes": {
+   "1": {
+    "onset": 0.205,
+    "hit": 0.296,
+    "mid": 1280.0,
+    "events": 2,
+    "clear": 60.565,
+    "tail": 0.482,
+    "ring": 0.156,
+    "peak": -6.068,
+    "endlevel": 0.003,
+    "score": 0.63
+   },
+   "2": {
+    "onset": 0.494,
+    "hit": 0.556,
+    "mid": 1217.0,
+    "events": 1,
+    "clear": 67.926,
+    "tail": 0.483,
+    "ring": 0.042,
+    "peak": -4.964,
+    "endlevel": 0.001,
+    "score": 0.171
+   },
+   "3": {
+    "onset": 0.25,
+    "hit": 0.713,
+    "mid": 1416.5,
+    "events": 3,
+    "clear": 61.899,
+    "tail": 0.502,
+    "ring": 0.013,
+    "peak": -4.061,
+    "endlevel": 0.001,
+    "score": 2.013
+   }
+  }
+ },
+ "qn_breath": {
+  "clips": [
+   {
+    "file": "QnBreath",
+    "take": 1,
+    "length": 0.599,
+    "hit": 0.37,
+    "loud": -20.0,
+    "crest": 12.0
+   }
+  ],
+  "takes": {
+   "1": {
+    "onset": 0.089,
+    "hit": 0.571,
+    "mid": 593.75,
+    "events": 4,
+    "clear": 21.728,
+    "tail": 0.229,
+    "ring": 0.031,
+    "peak": -20.164,
+    "endlevel": 0.177,
+    "score": 2.133
+   },
+   "2": {
+    "onset": 0.224,
+    "hit": 0.798,
+    "mid": 2068.75,
+    "events": 2,
+    "clear": 50.847,
+    "tail": 0.002,
+    "ring": 0.0,
+    "peak": -1.637,
+    "endlevel": 1.0,
+    "score": 4.442
+   },
+   "3": {
+    "onset": 0.304,
+    "hit": 0.798,
+    "mid": 433.75,
+    "events": 2,
+    "clear": 38.874,
+    "tail": 0.002,
+    "ring": 0.0,
+    "peak": -19.275,
+    "endlevel": 1.0,
+    "score": 3.749
+   },
+   "4": {
+    "onset": 0.0,
+    "hit": 0.798,
+    "mid": 791.25,
+    "events": 1,
+    "clear": 29.715,
+    "tail": 0.002,
+    "ring": 0.0,
+    "peak": -12.963,
+    "endlevel": 1.0,
+    "score": 7.13
+   }
+  }
+ },
+ "qn_shout": {
+  "clips": [
+   {
+    "file": "QnShout",
+    "take": 4,
+    "length": 0.936,
+    "hit": 0.02,
+    "loud": -20.0,
+    "crest": 18.8
+   }
+  ],
+  "takes": {
+   "1": {
+    "onset": 0.0,
+    "hit": 0.002,
+    "mid": 211.667,
+    "events": 0,
+    "clear": 64.876,
+    "tail": 0.82,
+    "ring": 0.001,
+    "peak": -5.826,
+    "endlevel": 0.111,
+    "score": 0.227
+   },
+   "2": {
+    "onset": 0.0,
+    "hit": 0.17,
+    "mid": 155.0,
+    "events": 2,
+    "clear": 53.53,
+    "tail": 0.764,
+    "ring": 0.001,
+    "peak": -13.143,
+    "endlevel": 0.034,
+    "score": 1.63
+   },
+   "3": {
+    "onset": 0.0,
+    "hit": 0.101,
+    "mid": 174.167,
+    "events": 2,
+    "clear": 50.578,
+    "tail": 0.75,
+    "ring": 0.0,
+    "peak": -4.381,
+    "endlevel": 0.123,
+    "score": 0.982
+   },
+   "4": {
+    "onset": 0.0,
+    "hit": 0.041,
+    "mid": 104.167,
+    "events": 1,
+    "clear": 61.178,
+    "tail": 0.848,
+    "ring": 0.001,
+    "peak": -5.245,
+    "endlevel": 0.015,
+    "score": 0.052
+   }
+  }
+ },
+ "qn_pop": {
+  "clips": [
+   {
+    "file": "QnPop0",
+    "take": 3,
+    "length": 0.236,
+    "hit": 0.01,
+    "loud": -20.0,
+    "crest": 18.3
+   },
+   {
+    "file": "QnPop1",
+    "take": 2,
+    "length": 0.244,
+    "hit": 0.01,
+    "loud": -20.0,
+    "crest": 19.6
+   },
+   {
+    "file": "QnPop2",
+    "take": 4,
+    "length": 0.296,
+    "hit": 0.01,
+    "loud": -20.4,
+    "crest": 20.2
+   }
+  ],
+  "takes": {
+   "1": {
+    "onset": 0.0,
+    "hit": 0.005,
+    "mid": 183.333,
+    "events": 0,
+    "clear": 55.117,
+    "tail": 0.124,
+    "ring": 0.0,
+    "peak": -15.315,
+    "endlevel": 0.143,
+    "score": 0.54
+   },
+   "2": {
+    "onset": 0.001,
+    "hit": 0.015,
+    "mid": 210.417,
+    "events": 1,
+    "clear": 60.847,
+    "tail": 0.145,
+    "ring": 0.0,
+    "peak": -4.604,
+    "endlevel": 0.011,
+    "score": 0.022
+   },
+   "3": {
+    "onset": 0.003,
+    "hit": 0.016,
+    "mid": 220.833,
+    "events": 1,
+    "clear": 62.851,
+    "tail": 0.129,
+    "ring": 0.0,
+    "peak": -1.283,
+    "endlevel": 0.004,
+    "score": 0.008
+   },
+   "4": {
+    "onset": 0.0,
+    "hit": 0.02,
+    "mid": 179.167,
+    "events": 1,
+    "clear": 56.71,
+    "tail": 0.157,
+    "ring": 0.0,
+    "peak": -13.059,
+    "endlevel": 0.096,
+    "score": 0.429
+   }
+  }
+ },
+ "qn_windup": {
+  "clips": [
+   {
+    "file": "QnWindup",
+    "take": 4,
+    "length": 0.36,
+    "hit": 0.229,
+    "loud": -20.0,
+    "crest": 18.2
+   }
+  ],
+  "takes": {
+   "1": {
+    "onset": 0.149,
+    "hit": 0.346,
+    "mid": 531.25,
+    "events": 1,
+    "clear": 52.288,
+    "tail": 0.133,
+    "ring": 0.0,
+    "peak": -10.093,
+    "endlevel": 0.038,
+    "score": 0.077
+   },
+   "2": {
+    "onset": 0.037,
+    "hit": 0.285,
+    "mid": 708.333,
+    "events": 1,
+    "clear": 43.217,
+    "tail": 0.083,
+    "ring": 0.001,
+    "peak": -12.889,
+    "endlevel": 0.023,
+    "score": 0.051
+   },
+   "3": {
+    "onset": 0.173,
+    "hit": 0.181,
+    "mid": 500.0,
+    "events": 2,
+    "clear": 50.486,
+    "tail": 0.238,
+    "ring": 0.003,
+    "peak": -10.386,
+    "endlevel": 0.013,
+    "score": 0.039
+   },
+   "4": {
+    "onset": 0.063,
+    "hit": 0.347,
+    "mid": 789.583,
+    "events": 2,
+    "clear": 47.061,
+    "tail": 0.072,
+    "ring": 0.0,
+    "peak": -18.956,
+    "endlevel": 0.011,
+    "score": 0.27
+   }
+  }
+ },
+ "qn_blast": {
+  "clips": [
+   {
+    "file": "QnBlast",
+    "take": 8,
+    "length": 0.9,
+    "hit": 0.02,
+    "loud": -20.0,
+    "crest": 19.8
+   }
+  ],
+  "takes": {
+   "1": {
+    "onset": 0.124,
+    "hit": 0.162,
+    "mid": 71.0,
+    "events": 1,
+    "clear": 72.43,
+    "tail": 0.154,
+    "ring": 0.0,
+    "peak": -9.768,
+    "endlevel": 0.001,
+    "score": 0.001
+   },
+   "2": {
+    "onset": 0.135,
+    "hit": 0.164,
+    "mid": 68.0,
+    "events": 1,
+    "clear": 73.062,
+    "tail": 0.137,
+    "ring": 0.0,
+    "peak": -5.72,
+    "endlevel": 0.0,
+    "score": 0.001
+   },
+   "3": {
+    "onset": 0.073,
+    "hit": 0.106,
+    "mid": 74.0,
+    "events": 1,
+    "clear": 68.608,
+    "tail": 0.232,
+    "ring": 0.0,
+    "peak": -5.214,
+    "endlevel": 0.001,
+    "score": 0.001
+   },
+   "4": {
+    "onset": 0.176,
+    "hit": 0.212,
+    "mid": 82.0,
+    "events": 1,
+    "clear": 88.372,
+    "tail": 0.182,
+    "ring": 0.0,
+    "peak": -4.185,
+    "endlevel": 0.001,
+    "score": 0.001
+   },
+   "5": {
+    "onset": 0.0,
+    "hit": 0.009,
+    "mid": 82.0,
+    "events": 2,
+    "clear": 39.71,
+    "tail": 0.802,
+    "ring": 0.0,
+    "peak": -13.041,
+    "endlevel": 0.007,
+    "score": 0.014
+   },
+   "6": {
+    "onset": 0.0,
+    "hit": 0.059,
+    "mid": 87.0,
+    "events": 2,
+    "clear": 45.705,
+    "tail": 0.707,
+    "ring": 0.0,
+    "peak": -14.296,
+    "endlevel": 0.045,
+    "score": 0.334
+   },
+   "7": {
+    "onset": 0.0,
+    "hit": 0.057,
+    "mid": 111.0,
+    "events": 1,
+    "clear": 49.773,
+    "tail": 0.591,
+    "ring": 0.0,
+    "peak": -16.247,
+    "endlevel": 0.015,
+    "score": 0.343
+   },
+   "8": {
+    "onset": 0.0,
+    "hit": 0.061,
+    "mid": 99.0,
+    "events": 1,
+    "clear": 40.844,
+    "tail": 0.715,
+    "ring": 0.0,
+    "peak": -14.552,
+    "endlevel": 0.017,
+    "score": 0.315
+   }
+  }
+ },
+ "qn_hit": {
+  "clips": [
+   {
+    "file": "QnHit0",
+    "take": 2,
+    "length": 0.137,
+    "hit": 0.003,
+    "loud": -20.7,
+    "crest": 20.4
+   },
+   {
+    "file": "QnHit1",
+    "take": 4,
+    "length": 0.201,
+    "hit": 0.003,
+    "loud": -21.5,
+    "crest": 21.2
+   },
+   {
+    "file": "QnHit2",
+    "take": 3,
+    "length": 0.45,
+    "hit": 0.01,
+    "loud": -20.7,
+    "crest": 20.4
+   }
+  ],
+  "takes": {
+   "1": {
+    "onset": 0.0,
+    "hit": 0.286,
+    "mid": 70.0,
+    "events": 2,
+    "clear": 23.705,
+    "tail": 0.314,
+    "ring": 0.005,
+    "peak": -39.585,
+    "endlevel": 0.171,
+    "score": 7.743
+   },
+   "2": {
+    "onset": 0.0,
+    "hit": 0.002,
+    "mid": 236.667,
+    "events": 0,
+    "clear": 60.372,
+    "tail": 0.094,
+    "ring": 0.003,
+    "peak": -4.966,
+    "endlevel": 0.074,
+    "score": 0.16
+   },
+   "3": {
+    "onset": 0.032,
+    "hit": 0.078,
+    "mid": 66.667,
+    "events": 1,
+    "clear": 25.409,
+    "tail": 0.522,
+    "ring": 0.001,
+    "peak": -43.775,
+    "endlevel": 0.151,
+    "score": 3.773
+   },
+   "4": {
+    "onset": 0.0,
+    "hit": 0.003,
+    "mid": 191.667,
+    "events": 0,
+    "clear": 57.643,
+    "tail": 0.065,
+    "ring": 0.003,
+    "peak": -8.789,
+    "endlevel": 0.19,
+    "score": 0.392
+   }
+  }
+ },
+ "cc_flop": {
+  "clips": [
+   {
+    "file": "CcFlop0",
+    "take": 8,
+    "length": 0.239,
+    "hit": 0.005,
+    "loud": -20.0,
+    "crest": 19.8
+   },
+   {
+    "file": "CcFlop1",
+    "take": 2,
+    "length": 0.176,
+    "hit": 0.004,
+    "loud": -22.4,
+    "crest": 22.1
+   }
+  ],
+  "takes": {
+   "1": {
+    "onset": 0.105,
+    "hit": 0.111,
+    "mid": 280.779,
+    "events": 1,
+    "clear": 67.074,
+    "tail": 0.064,
+    "ring": 0.0,
+    "peak": -2.514,
+    "endlevel": 0.002,
+    "score": 0.005
+   },
+   "2": {
+    "onset": 0.0,
+    "hit": 0.005,
+    "mid": 296.95,
+    "events": 0,
+    "clear": 61.082,
+    "tail": 0.093,
+    "ring": 0.0,
+    "peak": -8.708,
+    "endlevel": 0.068,
+    "score": 0.137
+   },
+   "3": {
+    "onset": 0.0,
+    "hit": 0.005,
+    "mid": 133.774,
+    "events": 0,
+    "clear": 51.26,
+    "tail": 0.131,
+    "ring": 0.001,
+    "peak": -20.99,
+    "endlevel": 0.397,
+    "score": 1.146
+   },
+   "4": {
+    "onset": 0.0,
+    "hit": 0.003,
+    "mid": 1243.661,
+    "events": 0,
+    "clear": 43.465,
+    "tail": 0.161,
+    "ring": 0.002,
+    "peak": -27.283,
+    "endlevel": 0.02,
+    "score": 0.789
+   },
+   "5": {
+    "onset": 0.183,
+    "hit": 0.188,
+    "mid": 685.043,
+    "events": 1,
+    "clear": 120.061,
+    "tail": 0.049,
+    "ring": 0.0,
+    "peak": -3.608,
+    "endlevel": 0.001,
+    "score": 0.003
+   },
+   "6": {
+    "onset": 0.0,
+    "hit": 0.507,
+    "mid": 441.015,
+    "events": 2,
+    "clear": 11.987,
+    "tail": 0.173,
+    "ring": 0.008,
+    "peak": -59.18,
+    "endlevel": 0.779,
+    "score": 60.954
+   },
+   "7": {
+    "onset": 0.0,
+    "hit": 0.003,
+    "mid": 224.917,
+    "events": 0,
+    "clear": 48.94,
+    "tail": 0.101,
+    "ring": 0.002,
+    "peak": -20.735,
+    "endlevel": 0.029,
+    "score": 0.4
+   },
+   "8": {
+    "onset": 0.0,
+    "hit": 0.005,
+    "mid": 423.374,
+    "events": 0,
+    "clear": 53.281,
+    "tail": 0.12,
+    "ring": 0.0,
+    "peak": -17.69,
+    "endlevel": 0.052,
+    "score": 0.29
+   }
+  }
+ },
+ "cc_dizzy": {
+  "clips": [
+   {
+    "file": "CcDizzy",
+    "take": 1,
+    "length": 0.95,
+    "hit": 0.019,
+    "loud": -20.0,
+    "crest": 18.4
+   }
+  ],
+  "takes": {
+   "1": {
+    "onset": 0.0,
+    "hit": 0.019,
+    "mid": 137.0,
+    "events": 1,
+    "clear": 39.39,
+    "tail": 0.8,
+    "ring": 0.0,
+    "peak": -16.922,
+    "endlevel": 0.248,
+    "score": 0.644
+   },
+   "2": {
+    "onset": 0.0,
+    "hit": 0.019,
+    "mid": 104.0,
+    "events": 1,
+    "clear": 35.968,
+    "tail": 0.981,
+    "ring": 0.0,
+    "peak": -21.122,
+    "endlevel": 0.488,
+    "score": 1.393
+   },
+   "3": {
+    "onset": 0.0,
+    "hit": 0.005,
+    "mid": 94.0,
+    "events": 0,
+    "clear": 35.261,
+    "tail": 0.995,
+    "ring": 0.001,
+    "peak": -15.147,
+    "endlevel": 0.298,
+    "score": 0.744
+   }
+  }
+ },
+ "cc_tired": {
+  "clips": [
+   {
+    "file": "CcTired",
+    "take": 1,
+    "length": 0.757,
+    "hit": 0.186,
+    "loud": -20.0,
+    "crest": 15.6
+   }
+  ],
+  "takes": {
+   "1": {
+    "onset": 0.125,
+    "hit": 0.309,
+    "mid": 542.045,
+    "events": 2,
+    "clear": 37.515,
+    "tail": 0.434,
+    "ring": 0.016,
+    "peak": -21.963,
+    "endlevel": 0.012,
+    "score": 0.487
+   },
+   "2": {
+    "onset": 0.192,
+    "hit": 0.334,
+    "mid": 593.182,
+    "events": 2,
+    "clear": 37.199,
+    "tail": 0.37,
+    "ring": 0.009,
+    "peak": -24.142,
+    "endlevel": 0.02,
+    "score": 0.585
+   },
+   "3": {
+    "onset": 0.159,
+    "hit": 0.343,
+    "mid": 484.091,
+    "events": 2,
+    "clear": 37.649,
+    "tail": 0.384,
+    "ring": 0.011,
+    "peak": -26.269,
+    "endlevel": 0.02,
+    "score": 0.699
+   }
+  }
+ },
+ "cc_tiny": {
+  "clips": [
+   {
+    "file": "CcTiny",
+    "take": 7,
+    "length": 0.484,
+    "hit": 0.165,
+    "loud": -20.0,
+    "crest": 16.5
+   }
+  ],
+  "takes": {
+   "1": {
+    "onset": 0.0,
+    "hit": 0.1,
+    "mid": 8853.333,
+    "events": 1,
+    "clear": 46.749,
+    "tail": 0.132,
+    "ring": 0.28,
+    "peak": -18.189,
+    "endlevel": 0.009,
+    "score": 3.69
+   },
+   "2": {
+    "onset": 0.096,
+    "hit": 0.194,
+    "mid": 7370.0,
+    "events": 2,
+    "clear": 103.02,
+    "tail": 0.037,
+    "ring": 0.009,
+    "peak": -6.941,
+    "endlevel": 0.001,
+    "score": 1.983
+   },
+   "3": {
+    "onset": 0.095,
+    "hit": 0.172,
+    "mid": 8600.0,
+    "events": 1,
+    "clear": 81.406,
+    "tail": 0.029,
+    "ring": 0.003,
+    "peak": -6.055,
+    "endlevel": 0.003,
+    "score": 2.295
+   },
+   "5": {
+    "onset": 0.289,
+    "hit": 0.463,
+    "mid": 303.333,
+    "events": 1,
+    "clear": 52.557,
+    "tail": 0.103,
+    "ring": 0.0,
+    "peak": -12.66,
+    "endlevel": 0.016,
+    "score": 0.632
+   },
+   "6": {
+    "onset": 0.336,
+    "hit": 0.438,
+    "mid": 396.667,
+    "events": 1,
+    "clear": 53.229,
+    "tail": 0.108,
+    "ring": 0.0,
+    "peak": -12.395,
+    "endlevel": 0.009,
+    "score": 0.037
+   },
+   "7": {
+    "onset": 0.118,
+    "hit": 0.281,
+    "mid": 431.667,
+    "events": 1,
+    "clear": 49.821,
+    "tail": 0.136,
+    "ring": 0.0,
+    "peak": -13.668,
+    "endlevel": 0.014,
+    "score": 0.029
+   },
+   "8": {
+    "onset": 0.161,
+    "hit": 0.316,
+    "mid": 435.0,
+    "events": 1,
+    "clear": 60.074,
+    "tail": 0.115,
+    "ring": 0.002,
+    "peak": -19.242,
+    "endlevel": 0.008,
+    "score": 0.286
+   }
+  }
+ },
+ "feel_miss": {
+  "clips": [
+   {
+    "file": "FeelMiss0",
+    "take": 8,
+    "length": 0.399,
+    "hit": 0.035,
+    "loud": -20.0,
+    "crest": 17.4
+   },
+   {
+    "file": "FeelMiss1",
+    "take": 7,
+    "length": 0.4,
+    "hit": 0.024,
+    "loud": -20.0,
+    "crest": 15.9
+   }
+  ],
+  "takes": {
+   "1": {
+    "onset": 0.401,
+    "hit": 0.478,
+    "mid": 339.583,
+    "events": 1,
+    "clear": 62.989,
+    "tail": 0.002,
+    "ring": 0.0,
+    "peak": -27.757,
+    "endlevel": 1.0,
+    "score": 2.688
+   },
+   "2": {
+    "onset": 0.075,
+    "hit": 0.244,
+    "mid": 62.5,
+    "events": 1,
+    "clear": 49.016,
+    "tail": 0.236,
+    "ring": 0.001,
+    "peak": -44.948,
+    "endlevel": 0.134,
+    "score": 4.563
+   },
+   "3": {
+    "onset": 0.075,
+    "hit": 0.098,
+    "mid": 112.5,
+    "events": 1,
+    "clear": 54.222,
+    "tail": 0.064,
+    "ring": 0.007,
+    "peak": -14.572,
+    "endlevel": 0.006,
+    "score": 1.315
+   },
+   "5": {
+    "onset": 0.165,
+    "hit": 0.195,
+    "mid": 313.12,
+    "events": 1,
+    "clear": 56.77,
+    "tail": 0.074,
+    "ring": 0.002,
+    "peak": -8.708,
+    "endlevel": 0.004,
+    "score": 0.017
+   },
+   "6": {
+    "onset": 0.167,
+    "hit": 0.195,
+    "mid": 421.904,
+    "events": 1,
+    "clear": 56.998,
+    "tail": 0.096,
+    "ring": 0.018,
+    "peak": -2.217,
+    "endlevel": 0.003,
+    "score": 0.076
+   },
+   "7": {
+    "onset": 0.207,
+    "hit": 0.229,
+    "mid": 341.051,
+    "events": 1,
+    "clear": 43.748,
+    "tail": 0.149,
+    "ring": 0.003,
+    "peak": -17.641,
+    "endlevel": 0.019,
+    "score": 0.23
+   },
+   "8": {
+    "onset": 0.231,
+    "hit": 0.264,
+    "mid": 404.263,
+    "events": 1,
+    "clear": 52.148,
+    "tail": 0.14,
+    "ring": 0.003,
+    "peak": -11.176,
+    "endlevel": 0.005,
+    "score": 0.021
+   }
+  }
+ },
+ "feel_aw": {
+  "clips": [
+   {
+    "file": "FeelAw",
+    "take": 7,
+    "length": 0.328,
+    "hit": 0.079,
+    "loud": -20.0,
+    "crest": 10.2
+   }
+  ],
+  "takes": {
+   "1": {
+    "onset": 0.0,
+    "hit": 0.054,
+    "mid": 5512.684,
+    "events": 2,
+    "clear": 14.063,
+    "tail": 0.626,
+    "ring": 0.224,
+    "peak": -0.321,
+    "endlevel": 0.936,
+    "score": 4.481
+   },
+   "2": {
+    "onset": 0.025,
+    "hit": 0.077,
+    "mid": 5561.195,
+    "events": 1,
+    "clear": 20.084,
+    "tail": 0.603,
+    "ring": 0.359,
+    "peak": -3.338,
+    "endlevel": 0.302,
+    "score": 3.772
+   },
+   "3": {
+    "onset": 0.0,
+    "hit": 0.677,
+    "mid": 5506.804,
+    "events": 2,
+    "clear": 11.543,
+    "tail": 0.003,
+    "ring": 0.0,
+    "peak": -0.023,
+    "endlevel": 1.0,
+    "score": 10.639
+   },
+   "5": {
+    "onset": 0.128,
+    "hit": 0.161,
+    "mid": 1484.749,
+    "events": 2,
+    "clear": 86.369,
+    "tail": 0.349,
+    "ring": 0.144,
+    "peak": -18.078,
+    "endlevel": 0.002,
+    "score": 0.786
+   },
+   "6": {
+    "onset": 0.0,
+    "hit": 0.028,
+    "mid": 1449.468,
+    "events": 3,
+    "clear": 55.348,
+    "tail": 0.354,
+    "ring": 0.275,
+    "peak": -17.228,
+    "endlevel": 0.013,
+    "score": 1.287
+   },
+   "7": {
+    "onset": 0.137,
+    "hit": 0.214,
+    "mid": 1277.473,
+    "events": 1,
+    "clear": 82.902,
+    "tail": 0.208,
+    "ring": 0.104,
+    "peak": -19.195,
+    "endlevel": 0.004,
+    "score": 0.682
+   },
+   "8": {
+    "onset": 0.014,
+    "hit": 0.078,
+    "mid": 1916.944,
+    "events": 1,
+    "clear": 65.594,
+    "tail": 0.252,
+    "ring": 0.315,
+    "peak": -12.041,
+    "endlevel": 0.002,
+    "score": 1.262
+   }
+  }
+ },
+ "feel_press": {
+  "clips": [
+   {
+    "file": "FeelPress0",
+    "take": 2,
+    "length": 0.2,
+    "hit": 0.005,
+    "loud": -21.5,
+    "crest": 21.2
+   },
+   {
+    "file": "FeelPress1",
+    "take": 3,
+    "length": 0.2,
+    "hit": 0.003,
+    "loud": -23.0,
+    "crest": 22.8
+   }
+  ],
+  "takes": {
+   "1": {
+    "onset": 0.013,
+    "hit": 0.327,
+    "mid": 50.0,
+    "events": 3,
+    "clear": 14.008,
+    "tail": 0.153,
+    "ring": 0.002,
+    "peak": -60.39,
+    "endlevel": 0.463,
+    "score": 61.917
+   },
+   "2": {
+    "onset": 0.0,
+    "hit": 0.003,
+    "mid": 208.333,
+    "events": 0,
+    "clear": 38.031,
+    "tail": 0.172,
+    "ring": 0.002,
+    "peak": -33.44,
+    "endlevel": 0.054,
+    "score": 1.089
+   },
+   "3": {
+    "onset": 0.0,
+    "hit": 0.005,
+    "mid": 252.083,
+    "events": 0,
+    "clear": 24.404,
+    "tail": 0.475,
+    "ring": 0.002,
+    "peak": -43.224,
+    "endlevel": 0.322,
+    "score": 2.662
+   }
+  }
+ }
+}

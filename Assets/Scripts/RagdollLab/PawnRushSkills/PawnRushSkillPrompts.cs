@@ -1,0 +1,217 @@
+using ChessFight.Game;
+using ChessFight.Network;
+using UnityEngine;
+
+namespace ChessFight.RagdollLab
+{
+    /// <summary>
+    /// R1227 (the user, 12-29, with pictures of the long lines over the rook's head and the skill slots: "이런식으로 할건데 필요
+    /// 없는 건 안해도 돼", then "시안 넣어줘"): what the hand can do in the middle of a skill, as a drawn key and one word either
+    /// side of the piece - in place of the sentence over the slots, the wall's grey box and the sentence on the test scene's
+    /// piece. Only the skills with something more to press have any:
+    ///   힘세지기     left click 던지기 · right click 잡기 (the one that does nothing now is dim)
+    ///   성벽 짓기    the move keys 꺾기, the turns left under it · the skill's key 끝내기
+    ///   교차 밧줄    aiming: left click 던지기 · right click 취소; caught: the wheel 밧줄 길이 · right click 놓기
+    ///   점프&밟기    in the air: the skill's key 밟기
+    ///   앙파상-밧줄  left click held 던지기 · the skill's key 넣기
+    /// Read from the piece's public state, so a client's screen shows them too, and only on its own player's (PawnRushSkillBar.Draw
+    /// calls it: the match, the yard, the tutorial and the skill test scene). The keys are the settings' own.
+    /// </summary>
+    static class PawnRushSkillPrompts
+    {
+        // The drafts' canvas, 1280 x 720: how far from the piece, the marks' top (of the screen's height), the sizes.
+        const float Side = 240f, Top = .486f, Tall = 63f, Cap = 58f, Small = 36f, Apart = 3f, WordAt = 73f, WordSize = 26f, Pip = 16f, PipStep = 22f;
+        /// <summary>The marks and words against the drafts' (the user, 12-29, on seeing them: "살짝만 작게 하면 좋을 듯", then "좀 더 작게"); as far from the piece as before.</summary>
+        const float Size = .7f;
+        const float Dim = .42f, FadeSeconds = .12f;
+
+        static int shownCase;
+        static float shownAt, drawnAt = -10f, middle;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void Clear()
+        {
+            shownCase = 0;
+            drawnAt = -10f;
+        }
+
+        /// <summary>From OnGUI's repaint. <paramref name="slotKey"/>: the key of the slot whose skill runs.</summary>
+        public static void Draw(RagdollPawn me, string slotKey, PawnRushSkillParams s)
+        {
+            int now = Case(me);
+            if (now == 0 || GameMenu.IsOpen || !InMiddle(me, out float at))
+            {
+                shownCase = 0;
+                return;
+            }
+            float time = Time.unscaledTime;
+            // The match's camera has the piece a little left of the middle, the wall's clone elsewhere: the marks stand about the
+            // piece, and follow it only when it has moved away from between them (they are not to sway with its walk).
+            if (now != shownCase || time - drawnAt > .5f)
+            {
+                shownAt = time;
+                middle = at;
+            }
+            else if (Mathf.Abs(at - middle) > .02f) middle = Mathf.Lerp(middle, at, 1f - Mathf.Exp(-5f * (time - drawnAt)));
+            shownCase = now;
+            drawnAt = time;
+            var was = GUI.color;
+            alpha = was.a * Mathf.Clamp01((time - shownAt) / FadeSeconds);
+            u = HudGlass.Scale * Size;
+            float side = Side * HudGlass.Scale;
+            y = Mathf.Round(Screen.height * Top);
+            float left = Mathf.Round(Screen.width * middle - side), right = Mathf.Round(Screen.width * middle + side);
+            switch (now)
+            {
+                case Strong:
+                {
+                    bool holding = me.JyHolding != null, able = me.State != PawnState.Ragdoll && me.CurrentCc != Cc4.Frozen;
+                    Control(left, GameKey.Shove, false, Loc.T("던지기"), holding && able);
+                    // (the table's 잡기 is the result screen's count, "Grabs": the other languages have a word of their own here)
+                    Control(right, GameKey.Grab, false, Loc.Lang == Loc.Source ? "잡기" : Loc.T("들기"), !holding && able);
+                    break;
+                }
+                case Wall:
+                    MoveKeys(left, Loc.T("꺾기"), me.PlanNote < s.jyBuildTurns);
+                    Pips(left, s.jyBuildTurns - me.PlanNote, s.jyBuildTurns);
+                    Key(right, slotKey, Loc.T("끝내기"));
+                    break;
+                case RopeAim:
+                    Control(left, GameKey.Shove, false, Loc.T("던지기"), true);
+                    Control(right, GameKey.Grab, false, Loc.T("취소"), true);
+                    break;
+                case RopeHeld:
+                    Wheel(left, Loc.T("밧줄 길이"));
+                    Control(right, GameKey.Grab, false, Loc.T("놓기"), true);
+                    break;
+                case Stomp:
+                    Key(right, slotKey, Loc.T("밟기"));
+                    break;
+                case PawnRope:
+                    Control(left, GameKey.Shove, true, Loc.T("던지기"), true);
+                    Key(right, slotKey, Loc.T("넣기"));
+                    break;
+            }
+            GUI.color = was;
+        }
+
+        const int Strong = 1, Wall = 2, RopeAim = 3, RopeHeld = 4, Stomp = 5, PawnRope = 6;
+
+        static int Case(RagdollPawn me)
+        {
+            if (me.JyStrongNow) return Strong;
+            if (me.JyBuilding) return Wall;
+            if (me.JyRopeOut) return PawnRope;
+            if (me.JyCanStomp) return Stomp;
+            if (me.ActiveSkill != PawnRushSkillIds.CrossRope) return 0;
+            return me.BishopAiming ? RopeAim : me.BishopLassoPhase == LassoPhase.Hold ? RopeHeld : 0;
+        }
+
+        /// <summary>The camera follows this piece (not another one's race, nor flown away): the marks stand either side of it.</summary>
+        static bool InMiddle(RagdollPawn me, out float x)
+        {
+            var cam = Camera.main;
+            x = .5f;
+            if (cam == null) return true;
+            var at = cam.WorldToViewportPoint(me.CameraFollowOverride ?? me.CameraPoint);
+            x = at.x;
+            return at.z > 0f && at.x > .3f && at.x < .7f && at.y > -.1f && at.y < 1.1f;
+        }
+
+        // ---------------------------------------------------------------- the marks, each centred on x, its top at y
+
+        static float alpha, u, y;
+
+        static void Fade(bool on) => GUI.color = new Color(1f, 1f, 1f, alpha * (on ? 1f : Dim));
+
+        static void Word(float x, string word)
+        {
+            var r = new Rect(x - 200f * u, y + WordAt * u, 400f * u, WordSize * 1.3f * u);
+            if (GUI.color.a > .99f)
+            {
+                HudGlass.Edged(r, word, HudGlass.Body, WordSize * u, HudGlass.Ivory, TextAnchor.MiddleCenter, 2.4f * u, true);
+                return;
+            }
+            // (seen through, Edged's copies of the dark edge add up to a solid one: thinner ones here)
+            var dark = HudGlass.Hex(0x2A180E);
+            dark.a = .34f;
+            for (int i = 0; i < 8; i++)
+            {
+                float a = i * Mathf.PI * .25f;
+                HudGlass.Text(new Rect(r.x + Mathf.Cos(a) * 2f * u, r.y + Mathf.Sin(a) * 2f * u, r.width, r.height), word, HudGlass.Body, WordSize * u, dark,
+                              TextAnchor.MiddleCenter, true);
+            }
+            HudGlass.Text(r, word, HudGlass.Body, WordSize * u, HudGlass.Ivory, TextAnchor.MiddleCenter, true);
+        }
+
+        /// <summary>A control as the settings bind it: the mouse with its button lit, else a key.</summary>
+        static void Control(float x, GameKey control, bool hold, string word, bool on)
+        {
+            var code = GameSettings.Key(control, 0);
+            if (code == KeyCode.None) code = GameSettings.Key(control, 1);
+            if (code != KeyCode.Mouse0 && code != KeyCode.Mouse1)
+            {
+                Key(x, GameSettings.KeyCap(control), word, on);
+                return;
+            }
+            Fade(on);
+            float body = Tall * u, wide = body * 18f / 26f, tall = hold ? body * 34f / 26f : body;
+            bool right = code == KeyCode.Mouse1;
+            HudGlass.Image(new Rect(Mathf.Round(x - wide * .5f), Mathf.Round(y + body - tall), wide, tall),
+                           hold ? HudGlass.HoldMouse(right, tall) : HudGlass.Mouse(right, tall), 1f, 1f, 0f, ScaleMode.StretchToFill);
+            Word(x, word);
+        }
+
+        static void Wheel(float x, string word)
+        {
+            Fade(true);
+            float tall = Tall * u, wide = tall * 32f / 26f;
+            HudGlass.Image(new Rect(Mathf.Round(x - tall * 9f / 26f), y, wide, tall), HudGlass.WheelMouse(tall), 1f, 1f, 0f, ScaleMode.StretchToFill);
+            Word(x, word);
+        }
+
+        static void Key(float x, string key, string word, bool on = true)
+        {
+            Fade(on);
+            OneCap(x, y + (Tall - Cap) * .5f * u, Cap * u, key);
+            Word(x, word);
+        }
+
+        /// <summary>A cap <paramref name="tall"/> px high, as wide as its letters need.</summary>
+        static void OneCap(float x, float top, float tall, string key, float most = 0f)
+        {
+            float k = tall * .053f, size = 9.9f, need = HudGlass.Width(key, HudGlass.Body, size * k, true) + tall * .5f;
+            if (most > 0f && need > most)
+            {
+                size *= Mathf.Max(.45f, (most - tall * .3f) / Mathf.Max(1f, need - tall * .5f));   // (one of a block: smaller letters, not a wider key)
+                need = tall;
+            }
+            float wide = Mathf.Max(tall, need);
+            HudGlass.KeyCap(new Rect(Mathf.Round(x - wide * .5f), Mathf.Round(top), wide, tall), key, k, size);
+        }
+
+        static void MoveKeys(float x, string word, bool on)
+        {
+            Fade(on);
+            float cap = Small * u, step = (Small + Apart) * u, top = y - 7f * u;
+            OneCap(x, top, cap, GameSettings.KeyCap(GameKey.Forward), cap);
+            OneCap(x - step, top + step, cap, GameSettings.KeyCap(GameKey.Left), cap);
+            OneCap(x, top + step, cap, GameSettings.KeyCap(GameKey.Back), cap);
+            OneCap(x + step, top + step, cap, GameSettings.KeyCap(GameKey.Right), cap);
+            Word(x, word);
+        }
+
+        /// <summary>The turns left: a gold square each, the ones used dark.</summary>
+        static void Pips(float x, int left, int all)
+        {
+            Fade(true);
+            float at = x - ((all - 1) * PipStep + Pip) * .5f * u, top = y + 113f * u;
+            for (int i = 0; i < all; i++)
+            {
+                var r = new Rect(at + i * PipStep * u, top, Pip * u, Pip * u);
+                HudGlass.Round(r, HudGlass.Hex(0x2A180E), 4f * u);
+                if (i < left) HudGlass.Round(new Rect(r.x + 2f * u, r.y + 2f * u, r.width - 4f * u, r.height - 4f * u), HudGlass.Gold, 2.6f * u);
+            }
+        }
+    }
+}

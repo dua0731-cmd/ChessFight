@@ -44,7 +44,7 @@ namespace ChessFight.PawnRush.Editor
         {
             ("Mid_2-1_GrandStairHall", -8f, 15f, 96f, 6f, 17f, 121f),              // the dais's edge before the glass pairs
             ("Mid_2-4_GrandBanquetHall", -8f, 15f, 5.3f, 8f, 21f, 61f),            // the chandeliers' two lines
-            ("Mid_2-7_RoyalAlchemyLab", -18f, 17f, 53.9f, 18f, 19f, 73f),          // the pressure fork's circles
+            ("Mid_2-7_RoyalAlchemyLab", -13.5f, 17f, 52.4f, .5f, 19f, 59f),        // the pressure fork's circles (the lid's show themselves)
             ("Mid_2-8_RoyalJewelWorkshop", -27f, -1f, 3.5f, -3.5f, 1f, 6.5f),      // the shaking sieves
             ("Mid_2-8_RoyalJewelWorkshop", 20f, 8f, 77.2f, 30f, 10f, 96.9f),       // the grindstones
             ("Mid_2-8_RoyalJewelWorkshop", 1.3f, 8f, 95f, 23.7f, 10f, 101f),

@@ -35,6 +35,11 @@ namespace ChessFight.RagdollLab
             if (e.count != RagdollPawn.FunShoutPop) return false;
             var who = e.target;
             if (who == null || who.bodies == null) return true;
+            if (RealSet)   // R1227
+            {
+                RealPop(who, e.dir, lvl);
+                return true;
+            }
             PopWord("뿅!", DrawnHead(who) + Vector3.up * 0.35f, Kit.Hex("#FF9AD5"), 0.4f, 0.8f, who);
             CmPoof(who.FeetPoint + Vector3.up * 0.05f, CmDust, 3, 0.35f, 0.2f, 0.35f, 0.2f, FlatDir(e.dir) * 0.5f);
             UltClip(UltClipId.Tap, 0.5f * lvl, 1.8f);

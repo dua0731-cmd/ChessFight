@@ -416,6 +416,7 @@ namespace ChessFight.RagdollLab
             s.Use = !blocked && (intent.Interact || GameSettings.Held(GameKey.Use));
             s.Home = !blocked && LegacyKeys.Down(KeyCode.R);
             s.Emote = intent.Emote;   // R967: Ctrl+1 .. (offline and on the PC that runs the yard the spawner plays it; YardNet asks it otherwise)
+            s.Reel = intent.Reel;
             s.Safe = chess != null && chess.AtPlay;
             YardRide.Read(s, !blocked && !EmoteKeys.Blocked && !EmoteKeys.CtrlHeld && GameSettings.Pressed(GameKey.YardRide));
             // R1159 ②: the right button, when the snow is what it was pressed for (YardSnow.Aim.cs).

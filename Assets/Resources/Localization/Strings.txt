@@ -1162,8 +1162,15 @@ Ctrl+1~5 감정표현    {0} 메롱	Ctrl+1-5 emotes    {0} nyah	Ctrl+1~5 表情 
 {0}: 앞에 호통	{0}: shout ahead	{0}：向前方怒喝	{0}: окрик вперёд
 {0}: 카펫 굴리기	{0}: roll the carpet	{0}：滚出地毯	{0}: раскатать ковёр
 {0}: 둘레 밀치기	{0}: shove all around	{0}：推开周围	{0}: толчок вокруг
-# (R1138: what the keys do while a rook raises its walls; {0}: the key of the skill's slot)
-성벽 짓기    이동 키로 꺾기    {0} 키로 끝내기	Wall building    Move keys to turn    {0} to finish	筑城墙    移动键转向    {0} 键结束	Постройка стены    Клавиши движения: поворот    {0}: закончить
+# (R1227: what the hand can do in the middle of a skill, one word under a drawn key either side of the piece; 잡기 there is 들기 in the others)
+던지기	Throw	扔出	Бросить
+들기	Lift	举起	Поднять
+꺾기	Turn	转向	Повернуть
+끝내기	Finish	结束	Закончить
+밧줄 길이	Rope length	绳长	Длина верёвки
+놓기	Let go	松开	Отпустить
+밟기	Stomp	踩踏	Топнуть
+넣기	Put away	收起	Убрать
 성벽 짓기 (이동 키로 꺾고 스킬 키로 끝내기)	Wall building (move keys turn, the Skill key finishes)	筑城墙（移动键转向，技能键结束）	Постройка стены (клавиши движения поворачивают, клавиша навыка заканчивает)
 성벽이 뻗어요 (스킬 키: 가르기)	The wall is extending (Skill key: split it)	城墙正在延伸（技能键：分叉）	Стена растёт (клавиша навыка: разделить)
 금빛 킹에게 다이빙하거나 질주하세요	Dive or sprint into the golden king	向金色的王飞扑或冲刺	Нырком или бегом врежьтесь в золотого короля

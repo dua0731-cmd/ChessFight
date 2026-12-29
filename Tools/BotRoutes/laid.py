@@ -23,6 +23,8 @@ build_routes.py puts them in beside people's and the bots' own.
   mid_2-7   The alchemy lab, all of it: no record gets past its stem. What there is a clock to the bots do by that (the wind, the
             joints, the pots: LabFloors.cs; the steam jumps, the worm, the rings of steam: RoutePilot.Steam.cs); this is the way between, what
             is left to the end from everywhere, and the floor to dive over.
+            Its last part is laid out along one line since 12-28 (the circles, the tank, the exit: axis(), fork());
+            lab_fork_routes.py puts that into the book there is.
 """
 import math
 
@@ -240,13 +242,18 @@ def cabinet():
 
 # ------------------------------------------------------------------ the alchemy lab (RoyalAlchemyLabBuilder)
 
-STILL, WEST, EAST, TANK = (0, 46), (-29, 50), (29, 42), (14, 66)      # m
+STILL, WEST, EAST, TANK = (0, 46), (-29, 50), (29, 42), (-3.5, 66)      # m
 GRAVITY = 9.81
 
 
 def polar(c, r, deg, y):
     a = math.radians(deg)
     return c[0] + r * math.cos(a), y, c[1] + r * math.sin(a)
+
+
+def axis(side, on, y=17.6):
+    """The pressure fork's line, through the cooling tank's middle to the flask: m to its right, m on (RoyalAlchemyLabBuilder.OnAxis)"""
+    return TANK[0] + .96 * side + .28 * on, y, TANK[1] - .28 * side + .96 * on
 
 
 def path(points, speed, side=0., looks=40):
@@ -292,7 +299,7 @@ def lab():
     for c in west:
         out += path([(-22.9, 4.4, 56.2), (-21, 4.4, 56.2), c], 2.8)
     # the neck ring, the east bridge, up the worm in three lanes
-    for a, b in zip(west, ((1.02, 8.8, 55.75), (1.28, 8.8, 58.13))):
+    for a, b in zip(west, (polar(STILL, 10, 84, 8.8), polar(STILL, 12, 84, 8.8))):
         out.append(thrown(a, b, 1.6))
         for side in (-40, 40):
             out += path([b, (3.9, 8.8, 56.35), (24.6, 8.8, 49.95), (25.9, 8.8, 50.3)], 3.3, side)
@@ -308,20 +315,28 @@ def lab():
     east = [(18.5, 13.2, 35.6), (18.5, 13.2, 39.2)]
     for c in east:
         out += path([(21.5, 13.2, 37), (19.6, 13.2, 37.3), c], 2.8)
+    return out + fork(east)
+
+
+def fork(east):
+    """From the two steam jumps on the east pier's head on: the top deck, the pressure fork in one line (12-28), and out"""
     # half round the still on the top deck to the forked landing
-    for a, b in zip(east, (polar(STILL, 6, 250, 17.6), polar(STILL, 6.2, 238, 17.6))):
+    out, over = [], axis(0, -14.7)
+    for a, b, first in zip(east, (polar(STILL, 6, 247, 17.6), polar(STILL, 6.55, 232.5, 17.6)), (232, 220)):
         out.append(thrown(a, b, 1.6))
-        out += path([b] + [polar(STILL, 5.8, d, 17.6) for d in range(230, 140, -12)] + [(-4.7, 17.6, 52)], 3.4)
+        out += path([b] + [polar(STILL, 5.8, d, 17.6) for d in range(first, 168, -12)] + [(-6.1, 17.6, 47.93), (-6.7, 17.6, 49.4), over], 3.4)
     # over the pressure fork by any of its circles, off the tank's lid by any of its three, and out
-    lid = [polar(TANK, 2.6, d, 17.6) for d in (210, 90, 330)]
-    for x in (-15.2, -11.6, -8, -4.4):
-        out += path([(-4.7, 17.6, 52), (min(-5, x), 17.6, 54.5), (x, 17.6, 57)], 3.2)
-        out.append(thrown((x, 17.6, 57), (14, 17.6, 66), 4.5))
-    for c in lid:
-        out += path([(14, 17.6, 66), c], 2.4)
-        out.append(thrown(c, (0, 17.6, 76), 2.))
+    land, ring = axis(0, -2.3), (0, 17.6, 78)
+    for k in (-1.5, -.5, .5, 1.5):
+        a = math.radians(16.76 * k)
+        c = axis(12.35 * math.sin(a), -12.35 * math.cos(a))
+        out += path([over, axis(5.5 * math.sin(a), -13.6), c], 3.2)
+        out.append(thrown(c, land, 3.))
+    for c in (axis(-2.5, .9), axis(0, 2.2), axis(2.5, .9)):
+        out += path([land, c], 2.4)
+        out.append(thrown(c, ring, 2.))
     for x in (-1.5, 0, 1.5):
-        out += path([(0, 17.6, 76), (x, 17.6, 77.5), (x, 17.6, 80.6)], 3.2)
+        out += path([ring, (x, 17.6, 78.9), (x, 17.6, 80.6)], 3.2)
     return out
 
 

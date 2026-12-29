@@ -40,6 +40,9 @@ namespace ChessFight.Gameplay
         // piece's emote in that slot if it can (standing, not busy) - RagdollPawn.Emote.cs.
         public byte Emote;
 
+        // The mouse wheel's notches this tick (up more than 0): only a skill that takes the wheel reads them (the bishop's rope).
+        public float Reel;
+
         // WORLD space unit vector the player aims along: the camera's forward, pitch
         // included. The hook is thrown along it and the charges go along it. Like
         // Move, the owning client works it out from its own camera. Zero = no aim.

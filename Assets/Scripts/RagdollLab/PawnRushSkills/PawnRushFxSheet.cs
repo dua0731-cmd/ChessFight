@@ -60,6 +60,10 @@ namespace ChessFight.RagdollLab
         /// other team) or "spectator" (nobody's).</summary>
         public static int CasterTeam = -1;
         public static string ViewAs = "self";
+        /// <summary>R1227: filmed with the old comic looks, for the two side by side.</summary>
+        public static bool ComicLook;
+        /// <summary>R1227: a dark boarded floor drawn over the test scene's near white one, as most of the maps have.</summary>
+        public static bool DarkFloor;
         const int Cols = 4, MaxFrames = 24, CellW = 480, CellH = 270, FrameW = 960, FrameH = 540, Fps = 30;
         const float Lead = 0.4f;
         static readonly Vector3 Ground = new Vector3(0f, 0f, 9f), Face = Vector3.back;
@@ -91,6 +95,7 @@ namespace ChessFight.RagdollLab
             S("ForkBonk", PawnRushSkillIds.ForkBonk, PieceKind.Knight, 0, "k", 3.4f, new Vector3(5f, 3f, 3f), new Vector3(0f, 1f, 5.5f), V(0.75f, 6f), V(-0.75f, 6.3f)),
             S("ForkOne", PawnRushSkillIds.ForkBonk, PieceKind.Knight, 0, "k", 2.8f, new Vector3(4.5f, 2.8f, 3f), new Vector3(0f, 1f, 5.5f), V(0.3f, 6f)),
             S("BackKick4", PawnRushSkillIds.BackKick4, PieceKind.Knight, 1, "k", 2.6f, new Vector3(4f, 1.8f, 0.3f), new Vector3(0f, 0.6f, 0f), V(0f, -1.6f), V(0.8f, -1.4f)),
+            S("BackKickNone", PawnRushSkillIds.BackKick4, PieceKind.Knight, 1, "k", 1.8f, new Vector3(4f, 1.8f, 0.3f), new Vector3(0f, 0.6f, 0f)),
             S("HolyWater4", PawnRushSkillIds.HolyWater4, PieceKind.Bishop, 0, "k", 3.4f, new Vector3(4f, 4f, 10f), new Vector3(0f, 0.4f, 14.5f), V(0f, 15f), V(1f, 15.6f)),
             S("Sermon", PawnRushSkillIds.Sermon, PieceKind.Bishop, 1, "k", 3.6f, new Vector3(3f, 2.2f, 4.5f), new Vector3(0f, 1.1f, 7f), V(0.5f, 7f)),
             S("Charge4", PawnRushSkillIds.Charge4, PieceKind.Rook, 0, "k", 2.6f, new Vector3(6f, 3.5f, 6f), new Vector3(0f, 0.6f, 7f), V(0.3f, 5f), V(-0.5f, 8.5f)),
@@ -132,8 +137,23 @@ namespace ChessFight.RagdollLab
             // cross rope (aimed, then thrown at an enemy 4.5 m ahead; played by the many-skill system, as the probe does).
             S("DiagHit", PawnRushSkillIds.DiagHit, PieceKind.Pawn, 1, "k", 2.6f, new Vector3(4.5f, 2.6f, -1f), new Vector3(0.6f, 0.5f, 1.4f), V(1.2f, 1.5f)),
             S("CrossRope", PawnRushSkillIds.CrossRope, PieceKind.Bishop, 0, "k w0.35 c", 4.2f, new Vector3(4.5f, 3f, -1.5f), new Vector3(0f, 0.5f, 2.5f), V(0.3f, 4.5f)),
+            // R1227: its aim - past everyone, onto one, off again, onto it and thrown.
+            S("CrossRopeAim", PawnRushSkillIds.CrossRope, PieceKind.Bishop, 0, "a-0.9,1,0 w0.1 k w0.7 a0.07,1,0 w0.7 a-0.9,1,0 w0.6 a0.07,1,0 w0.5 c", 5f, new Vector3(4.5f, 4.2f, -2.5f), new Vector3(-1f, 0.2f, 3f), V(0.3f, 4.5f)),
+            // R1227: the mouse down and up with nobody there, walking a little, then a throw at nobody 3 m off.
+            S("CrossRopeReach", PawnRushSkillIds.CrossRope, PieceKind.Bishop, 0, "a0,1,-0.05 w0.1 k w0.6 a0,1,-0.2 w0.5 a0,1,-0.35 w0.5 a0,1,-0.8 w0.5 a0,1,0.2 w0.5 a0,1,-0.3 m1,0 w0.8 m- w0.2 c", 5f, new Vector3(5f, 4.5f, -2.5f), new Vector3(0f, 0.2f, 3f)),
             S("RopeMiss", PawnRushSkillIds.RopePassant, PieceKind.Pawn, 1, "k w0.3 c+ w0.25 c-", 3.2f, new Vector3(5f, 3f, 0f), new Vector3(0f, 0.6f, 3f)),
-            S("JumpStomp", PawnRushSkillIds.JumpStomp, PieceKind.Knight, 0, "a0,1,-0.22 w0.1 k w0.75 k", 3.6f, new Vector3(6f, 4f, -1f), new Vector3(0f, 1.5f, 3.5f), V(0.3f, 4.5f), V(1.8f, 3.6f), V(-1.2f, 3.2f), V(-3.5f, 1f)),
+            S("JumpStomp", PawnRushSkillIds.JumpStomp, PieceKind.Knight, 0, "a0,1,-0.22 w0.1 k w0.75 k", 3.6f, new Vector3(6f, 4f, -1f), new Vector3(0f, 1.5f, 3.5f), V(0f, 5.4f), V(1.8f, 3.6f), V(-1.2f, 3.2f), V(-3.5f, 1f)),
+            // R1227: the course's own skills closer to (a stomp that lands, a wall seen from the ground, the bottle's flight).
+            S("StompHit", PawnRushSkillIds.JumpStomp, PieceKind.Knight, 0, "a0,1,-0.3 w0.1 k w0.62 k", 3.6f, new Vector3(4.6f, 2.7f, 0.4f), new Vector3(0f, 0.8f, 3.6f), V(0.15f, 4.9f), V(1.4f, 5.2f), V(-1.3f, 5.4f)),
+            S("WaterFlight", PawnRushSkillIds.HolyWater4, PieceKind.Bishop, 0, "k", 6.2f, new Vector3(5.5f, 2.6f, 6f), new Vector3(0f, 1f, 9.5f), V(0f, 15f), V(1f, 15.6f)),
+            // R1227: over a ramp and down stairs; a turn on the ramp, and up over a steeper one.
+            S("WallHill", PawnRushSkillIds.WallBuild, PieceKind.Rook, 1, "H20 w0.3 k", 8.6f, new Vector3(15f, 7f, 4f), new Vector3(-0.5f, 1.4f, 9.5f)),
+            S("WallHillTurn", PawnRushSkillIds.WallBuild, PieceKind.Rook, 1, "H30 w0.3 k w0.5 m-1,0 w0.15 m- w0.35 m0,1 w0.15 m-", 4.6f, new Vector3(9f, 8f, -4f), new Vector3(-1.5f, 1.4f, 7f)),
+            S("WallNear", PawnRushSkillIds.WallBuild, PieceKind.Rook, 1, "k w0.7 m1,0 w0.15 m- w0.7 m0,1 w0.15 m- w0.7 m-1,0 w0.15 m-", 6.8f, new Vector3(7f, 3.6f, -3.5f), new Vector3(0.5f, 0.9f, 3f), V(-2f, 5f)),
+            // R1227: the holy water on a ramp (one up in it, one low in it, one beside it), over the ramp's foot, and on the stairs' head.
+            S("WaterHill", PawnRushSkillIds.HolyWater4, PieceKind.Bishop, 0, "H30 a0,1,0.17 w0.3 k", 4.4f, new Vector3(6.5f, 4.6f, -0.5f), new Vector3(0f, 1.6f, 5f), V(0f, 5.5f), V(0.3f, 2.9f), V(-2.4f, 4.2f)),
+            S("WaterFoot", PawnRushSkillIds.HolyWater4, PieceKind.Bishop, 0, "H20 a0,1,-0.6 w0.3 k", 4.4f, new Vector3(4.5f, 3.4f, -2.2f), new Vector3(0f, 0.2f, 2.4f), V(0.3f, 3.2f)),
+            S("WaterStairs", PawnRushSkillIds.HolyWater4, PieceKind.Bishop, 0, "H20 T8.6 a0,1,-0.3 w0.5 k", 4.4f, new Vector3(4.5f, 4.6f, 16.5f), new Vector3(0f, 1.1f, 12.4f), V(0.6f, 13f)),
             S("FlatPop", PawnRushSkillIds.JumpStomp, PieceKind.Knight, 1, "x10 w1 j w0.35 j w0.35 j w0.35 j w0.35 j", 4.2f, new Vector3(3f, 2f, 2.5f), new Vector3(0f, 0.3f, 0f)),
             // Bundle 2 (the leader is the enemy furthest along +z: behind P1 here, who faces -z).
             S("SwordThrow", PawnRushSkillIds.SwordThrow, PieceKind.Bishop, 0, "a0,1,-0.03 w0.1 k w0.45 c+ w0.6 c-", 7.2f, new Vector3(7f, 4.5f, -3f), new Vector3(1.5f, 1f, 5f), V(0.3f, 9f)),
@@ -251,6 +271,9 @@ namespace ChessFight.RagdollLab
                 yield return null;
             }
             yield return new WaitForSeconds(0.5f);
+            var looks = bed.GetComponent<PawnRushSkillFx>();
+            if (looks != null) looks.RealSet = !ComicLook;   // R1227
+            if (DarkFloor) LayDarkFloor();
             Directory.CreateDirectory(folder);
             // The gauge's crowns turn round the test scene's start, where the shots are staged: out of the way.
             foreach (var crown in PawnRushGaugeCrown.All) if (crown != null) crown.gameObject.SetActive(false);
@@ -278,6 +301,8 @@ namespace ChessFight.RagdollLab
 
             var face = Face.normalized;
             var right = Vector3.Cross(Vector3.up, face);
+            PawnRushSkillFx.UltSoundPlayed += HeardClip;
+            PawnRushSkillSfx.Played += HeardSkill;
             foreach (var shot in shots)
             {
                 Status = "filming " + shot.name;
@@ -328,12 +353,14 @@ namespace ChessFight.RagdollLab
                 for (int f = 0; f < total; f++)
                 {
                     grab = f % step == 0 && cell < MaxFrames;
+                    if (shot.script.StartsWith("H") && f == Mathf.RoundToInt(4f * Fps)) wallCheck = CheckWalls(shot.name);
                     yield return null;
                 }
                 rolling = grab = false;
                 sheet.Apply();
                 string path = Path.Combine(folder, shot.name + ".jpg");
                 File.WriteAllBytes(path, sheet.EncodeToJPG(88));
+                if (shot.script.StartsWith("H")) Debug.Log(wallCheck);
                 Debug.Log($"[FxSheet] {shot.name}: {frameNo} frames in {frameDir}, sheet {cell} frames → {path}");
                 if (shot.id != 0) Debug.Log($"[FxSheet] clip {shot.name} {PawnRushSkillFacts.IdName(shot.id)}");
                 // Let the last shot's things (a puddle, a tower, the swords' last wave) end before the next is staged.
@@ -371,6 +398,42 @@ namespace ChessFight.RagdollLab
                 grab = false;
             }
             RenderTexture.active = null;
+        }
+
+        string wallCheck = "";
+
+        /// <summary>R1227: the solid walls standing against the floor under them: a ray across each every half metre, 0.25 m over the
+        /// floor and 0.25 m under the top, must meet it, and one 0.35 m over the top must not.</summary>
+        static string CheckWalls(string name)
+        {
+            int low = 0, high = 0, over = 0, all = 0;
+            float up = 0f;
+            var blocks = new List<string>();
+            foreach (var w in PawnRushKitWall.All)
+            {
+                if (w == null || !w.Solid || !w.Standing) continue;
+                Vector3 d = w.To - w.From;
+                d.y = 0f;
+                float length = d.magnitude;
+                Vector3 side = Vector3.Cross(Vector3.up, d.normalized);
+                bool Meets(Vector3 at)
+                {
+                    foreach (var h in Physics.RaycastAll(at + side * 1.2f, -side, 2.4f)) if (w.Has(h.collider)) return true;
+                    return false;
+                }
+                for (float s = 0.25f; s < length - 0.1f; s += 0.5f)
+                {
+                    Vector3 p = w.From + d.normalized * s;
+                    p.y = w.FloorAlong(s);
+                    all++;
+                    up = Mathf.Max(up, p.y);
+                    if (Meets(p + Vector3.up * 0.25f)) low++;
+                    if (Meets(p + Vector3.up * 1.75f)) high++;
+                    if (Meets(p + Vector3.up * 2.35f)) over++;
+                }
+                blocks.Add($"{length:0.0} m, {w.GetComponents<BoxCollider>().Length} boxes, follows {w.Follows}");
+            }
+            return $"[FxSheet] {name} walls: {all} places, solid by the floor {low}, under the top {high}, over the top {over} (none wanted), highest floor {up:0.00} m; {string.Join(" / ", blocks)}";
         }
 
         void SetCaption(string a, string b)
@@ -526,6 +589,33 @@ namespace ChessFight.RagdollLab
             return go.transform;
         }
 
+        /// <summary>R1227: dark boards, a picture only (no collider), a hair over the floor.</summary>
+        void LayDarkFloor()
+        {
+            var tex = new Texture2D(256, 256, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat, anisoLevel = 8 };
+            var px = new Color[256 * 256];
+            for (int y = 0; y < 256; y++)
+                for (int x = 0; x < 256; x++)
+                {
+                    bool odd = (x / 128 + y / 128) % 2 == 1, joint = x % 128 < 2 || y % 128 < 2;
+                    float grain = Mathf.PerlinNoise(odd ? x * 0.35f : x * 0.03f, odd ? y * 0.03f : y * 0.35f);
+                    Color c = Color.Lerp(new Color(0.2f, 0.115f, 0.07f), new Color(0.36f, 0.22f, 0.13f), grain * 0.75f + (odd ? 0.2f : 0f));
+                    px[y * 256 + x] = joint ? new Color(0.09f, 0.05f, 0.03f) : c;
+                }
+            tex.SetPixels(px);
+            tex.Apply(true);
+            var go = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            Destroy(go.GetComponent<Collider>());
+            go.name = "Dark floor (film)";
+            go.transform.SetParent(transform, false);
+            go.transform.SetPositionAndRotation(new Vector3(0f, 0.003f, 0f), Quaternion.Euler(90f, 0f, 0f));
+            go.transform.localScale = new Vector3(90f, 90f, 1f);
+            var m = ChessFight.Game.LitMaterials.NewLit(Color.white, 0.55f);
+            m.SetTexture("_BaseMap", tex);
+            m.SetTextureScale("_BaseMap", new Vector2(45f, 45f));
+            go.GetComponent<MeshRenderer>().sharedMaterial = m;
+        }
+
         /// <summary>R996: P1 on <see cref="CasterTeam"/>, and the effects drawn for <see cref="ViewAs"/>'s screen (the staged
         /// dummies put on the other team for "enemy").</summary>
         void Whose()
@@ -534,8 +624,7 @@ namespace ChessFight.RagdollLab
             if (p1 == null) return;
             if (CasterTeam >= 0 && p1.Team != CasterTeam)
             {
-                p1.Team = CasterTeam;
-                if (p1.skin != null) p1.skin.sharedMaterial = game.TeamMaterial(CasterTeam);
+                PawnRushSkillBed.PutOnTeam(game, p1, CasterTeam);   // (as the scene's own key does)
             }
             if (ViewAs == "enemy")
             {
@@ -564,8 +653,21 @@ namespace ChessFight.RagdollLab
             if (frame != null) Destroy(frame);
         }
 
+        // R1227: every sound started while a shot rolls, with its moment in it (seconds from the shot's first frame).
+        void HeardClip(AudioClip clip, float level, float pitch, float delay)
+        {
+            if (rolling && clip != null) Debug.Log($"[FxSheet] sound {(float)frameNo / Fps + delay:0.00} {clip.name} level {level:0.00} pitch {pitch:0.00} length {clip.length:0.00}");
+        }
+
+        void HeardSkill(string clip, float level, float pan)
+        {
+            if (rolling) Debug.Log($"[FxSheet] sound {(float)frameNo / Fps:0.00} skill:{clip} level {level:0.00}");
+        }
+
         void OnDestroy()
         {
+            PawnRushSkillFx.UltSoundPlayed -= HeardClip;
+            PawnRushSkillSfx.Played -= HeardSkill;
             if (Time.captureFramerate == Fps) Clean();
         }
     }

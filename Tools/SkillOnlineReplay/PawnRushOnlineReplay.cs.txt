@@ -1,0 +1,483 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using ChessFight.Network;
+using UnityEngine;
+
+namespace ChessFight.RagdollLab
+{
+    /// <summary>
+    /// R1227: a skill as the host sees it and then as a client does, in one Unity (Tools/Run-SkillOnlineReplay.ps1 lays this
+    /// file over the test copy only; it is no part of the project). Each of PawnRushFxSheet's shots is played and filmed as the
+    /// host, every frame's snapshot and skills packet written with the real protocol and sent through LinkSimulator (delay,
+    /// jitter, loss) to a client that confirms what it got; then the same pieces, now puppets with no physics, are drawn from those
+    /// bytes alone, with the match's own rules (PlaybackDelay, SkillEventInbox, moments in step with the bodies, the stale
+    /// ones dropped) and filmed from the same place. Compared: the moments, the sounds, the keys shown by the piece.
+    /// </summary>
+    [DefaultExecutionOrder(-150)]   // as LabNetLink
+    public sealed class PawnRushOnlineReplay : MonoBehaviour
+    {
+        const ulong Match = 77;
+        const int Fps = 30;
+
+        struct Packet { public double At; public byte[] Bytes; }
+        struct Told { public string What; public double At; }
+
+        static readonly MethodInfo CaseOf = typeof(PawnRushSkillFx).Assembly.GetType("ChessFight.RagdollLab.PawnRushSkillPrompts")
+            .GetMethod("Case", BindingFlags.NonPublic | BindingFlags.Static);
+
+        LabGame game;
+        Camera cam;
+        RenderTexture rt;
+        Texture2D frame;
+        readonly List<RagdollPawn> pawns = new List<RagdollPawn>();
+        readonly List<Packet> arrivals = new List<Packet>();
+        readonly SkillEventLog log = new SkillEventLog();
+        readonly SkillEventInbox inbox = new SkillEventInbox();
+        readonly List<Told> moments = new List<Told>(), sounds = new List<Told>(), keys = new List<Told>();
+        readonly List<SkillWireEvent> batch = new List<SkillWireEvent>(), queue = new List<SkillWireEvent>();
+        readonly SkillWirePacket packet = new SkillWirePacket();
+        readonly List<RagdollPose> poses = new List<RagdollPose>();
+        readonly RagdollPose blended = new RagdollPose();
+        readonly List<RagdollSnapshot> buffer = new List<RagdollSnapshot>();
+        LinkSimulator<byte[]> link;
+        LinkSimulator<ushort> back;
+        PlaybackDelay delay;
+        bool recording, playing;
+        double began, playbackMs;
+        uint tick, lastTick, lastStates;
+        ushort acked;
+        int hostFrames, clientFrames, lost, sent, stale, errors, shotNo;
+        int lastKey;
+        string clientDir;
+
+        public static void Begin(string folder, string names, Action done)
+        {
+            var go = new GameObject("Online replay");
+            DontDestroyOnLoad(go);
+            var r = go.AddComponent<PawnRushOnlineReplay>();
+            r.StartCoroutine(r.Main(folder, names.Split(','), done));
+        }
+
+        /// <summary>No graphics device: nothing is filmed, everything else is compared.</summary>
+        static bool Blind => SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null;
+
+        double Now => (Time.timeAsDouble - began) * 1000d;
+
+        void OnEnable()
+        {
+            RagdollPawn.SkillFx += OnMoment;
+            PawnRushSkillFx.UltSoundPlayed += OnClip;
+            PawnRushSkillSfx.Played += OnSkillSound;
+            PawnRushFxSheet.Drawn += OnHostDrawn;
+            Application.logMessageReceived += OnLog;
+        }
+
+        void OnDisable()
+        {
+            RagdollPawn.SkillFx -= OnMoment;
+            PawnRushSkillFx.UltSoundPlayed -= OnClip;
+            PawnRushSkillSfx.Played -= OnSkillSound;
+            PawnRushFxSheet.Drawn -= OnHostDrawn;
+            Application.logMessageReceived -= OnLog;
+        }
+
+        void OnLog(string text, string trace, LogType type)
+        {
+            if ((recording || playing) && (type == LogType.Exception || type == LogType.Error) && !(Blind && type == LogType.Error)) errors++;
+        }
+
+        byte RefOf(RagdollPawn p)
+        {
+            int i = p != null ? pawns.IndexOf(p) : -1;
+            return i < 0 ? SkillWire.None : SkillWire.Ref(p.Team == Gameplay.Teams.Black ? 1 : 0, i);
+        }
+
+        RagdollPawn PawnOf(byte r) => r == SkillWire.None || r % 8 >= pawns.Count ? null : pawns[r % 8];
+
+        void OnMoment(SkillFxEvent e)
+        {
+            if (!recording && !playing) return;
+            moments.Add(new Told { What = $"{e.kind} {e.count} by {RefOf(e.by)} on {RefOf(e.target)}", At = Now });
+            if (!recording) return;
+            log.Add(new SkillWireEvent
+            {
+                Mode = SkillWire.ModePawnRush, Kind = (byte)e.kind, By = RefOf(e.by), Target = RefOf(e.target),
+                X = e.at.x, Y = e.at.y, Z = e.at.z, Dx = e.dir.x, Dy = e.dir.y, Dz = e.dir.z,
+                Ux = e.normal.x, Uy = e.normal.y, Uz = e.normal.z,
+                Count = (byte)Mathf.Clamp(e.count, 0, 255), Size = e.size,
+            }, (uint)Math.Max(0d, Now));
+        }
+
+        void OnClip(AudioClip clip, float level, float pitch, float late)
+        {
+            if ((recording || playing) && clip != null) sounds.Add(new Told { What = clip.name, At = Now + late * 1000d });
+        }
+
+        void OnSkillSound(string clip, float level, float pan)
+        {
+            if (recording || playing) sounds.Add(new Told { What = "skill:" + clip, At = Now });
+        }
+
+        void NoteKey()
+        {
+            int now = pawns.Count > 0 && pawns[0] != null ? (int)CaseOf.Invoke(null, new object[] { pawns[0] }) : 0;
+            if (now == lastKey) return;
+            lastKey = now;
+            keys.Add(new Told { What = now.ToString(), At = Now });
+        }
+
+        readonly List<(double At, Vector3 Aim)> aims = new List<(double At, Vector3 Aim)>();
+
+        void OnHostDrawn(Camera by, string dir, int no)
+        {
+            if (playing) return;
+            if (no == 0) { StartRecording(); aims.Clear(); }
+            if (pawns.Count > 0 && pawns[0] != null) aims.Add((Now, pawns[0].Aim));
+            hostFrames = no + 1;
+            cam.CopyFrom(by);
+            cam.targetTexture = null;
+            cam.transform.SetPositionAndRotation(by.transform.position, by.transform.rotation);
+        }
+
+        void StartRecording()
+        {
+            pawns.Clear();
+            pawns.Add(game.players[0].pawn);
+            foreach (var d in game.dummies) if (d != null && pawns.Count < 8) pawns.Add(d);
+            Fresh();
+            arrivals.Clear();
+            log.Clear();
+            link = new LinkSimulator<byte[]>(31 + shotNo) { Profile = profile };
+            back = new LinkSimulator<ushort>(97 + shotNo) { Profile = profile };
+            acked = unchecked((ushort)(log.First - 1));
+            tick = 0;
+            lost = sent = 0;
+            recording = true;
+        }
+
+        LinkProfile profile;
+
+        void Fresh()
+        {
+            began = Time.timeAsDouble;
+            moments.Clear();
+            sounds.Clear();
+            keys.Clear();
+            lastKey = 0;
+            errors = 0;
+            inbox.Clear();
+        }
+
+        void Update()
+        {
+            if (recording)
+            {
+                Host();
+                NoteKey();
+            }
+            else if (playing)
+            {
+                Client();
+                NoteKey();
+            }
+        }
+
+        /// <summary>LabNetLink.SendWorld and SendSkills, and the client's confirmations coming back over the same bad line.</summary>
+        void Host()
+        {
+            uint stamp = (uint)Math.Max(0d, Now);
+            double at = Now / 1000d;
+            while (poses.Count < pawns.Count) poses.Add(new RagdollPose());
+            var outgoing = new List<RagdollPose>();
+            for (int i = 0; i < pawns.Count; i++)
+            {
+                if (pawns[i] == null) continue;
+                pawns[i].CaptureNetworkPose(poses[i]);
+                poses[i].id = (ulong)(i + 1);
+                pawns[i].NetworkSnap = false;
+                outgoing.Add(poses[i]);
+            }
+            Send(RagdollNetProtocol.Snapshot(Match, ++tick, stamp, outgoing, 0d), at);
+            back.Release(at, a => { if (SkillWire.Newer(a, acked)) acked = a; });
+            log.Expire(stamp);
+            packet.Clear();
+            packet.HostTimeMs = stamp;
+            packet.FirstSeq = log.First;
+            foreach (var p in pawns)
+            {
+                if (p == null || p.SkillNetIdle) continue;
+                var s = new SkillWireState { Pawn = RefOf(p) };
+                p.CaptureSkillNet(ref s, RefOf);
+                packet.States.Add(s);
+            }
+            log.After(acked, SkillWire.EventsThatFit(RagdollNetProtocol.MaxBytes - RagdollNetProtocol.HeaderBytes, packet.States.Count, 0, 0, 255), batch);
+            packet.Events.AddRange(batch);
+            Send(RagdollNetProtocol.Skills(Match, packet), at);
+            link.Release(at, b =>
+            {
+                arrivals.Add(new Packet { At = Now, Bytes = b });
+                if (RagdollNetProtocol.TypeOf(b) == RagdollNetProtocol.TypeSnapshot) return;
+                var got = new SkillWirePacket();
+                if (!RagdollNetProtocol.ReadSkills(b, Match, got)) return;
+                inbox.Window(got.FirstSeq);
+                foreach (var e in got.Events) inbox.Accept(e.Seq);
+                back.Push(inbox.Acked, at);
+            });
+        }
+
+        void Send(byte[] bytes, double at)
+        {
+            sent++;
+            if (!link.Push((byte[])bytes.Clone(), at)) lost++;   // (the protocol writes the next packet into the same array)
+        }
+
+        // ---------------------------------------------------------------- the client
+
+        int nextArrival;
+
+        void Client()
+        {
+            while (nextArrival < arrivals.Count && arrivals[nextArrival].At <= Now)
+            {
+                var p = arrivals[nextArrival++];
+                if (RagdollNetProtocol.TypeOf(p.Bytes) == RagdollNetProtocol.TypeSnapshot) GotSnapshot(p);
+                else GotSkills(p.Bytes);
+            }
+            if (buffer.Count == 0) return;
+            var newest = buffer[buffer.Count - 1];
+            double target = newest.hostTimeMs - delay.Milliseconds;
+            if (playbackMs <= 0d) playbackMs = Math.Max(1d, target);
+            playbackMs = PlaybackDelay.Advance(playbackMs, target, newest.hostTimeMs, Time.deltaTime * 1000d, out _, out _);
+            RagdollSnapshot from = buffer[0], to = buffer[0];
+            for (int i = 0; i < buffer.Count - 1; i++)
+                if (playbackMs >= buffer[i].hostTimeMs && playbackMs <= buffer[i + 1].hostTimeMs)
+                {
+                    from = buffer[i];
+                    to = buffer[i + 1];
+                    break;
+                }
+            if (playbackMs >= newest.hostTimeMs) from = to = newest;
+            float t = Mathf.Clamp01((float)(playbackMs - from.hostTimeMs) / Mathf.Max(1f, to.hostTimeMs - from.hostTimeMs));
+            for (int i = 0; i < to.count; i++)
+            {
+                var latest = to.At(i);
+                var pawn = pawns[(int)latest.id - 1];
+                RagdollPose source = null;
+                for (int k = 0; k < from.count; k++) if (from.At(k).id == latest.id) source = from.At(k);
+                if (latest.snap || source == null) pawn.ApplyNetworkPose(latest);
+                else
+                {
+                    RagdollPose.Blend(source, latest, t, blended);
+                    pawn.ApplyNetworkPose(blended);
+                }
+            }
+            while (buffer.Count > 2 && buffer[0].hostTimeMs < playbackMs - 400d) buffer.RemoveAt(0);
+            while (queue.Count > 0 && queue[0].TimeMs <= playbackMs + 0.5d)
+            {
+                var w = queue[0];
+                queue.RemoveAt(0);
+                if (playbackMs - w.TimeMs > SkillEventAge.StaleMs)
+                {
+                    stale++;
+                    continue;
+                }
+                RagdollPawn.RaiseSkillFx(new SkillFxEvent
+                {
+                    kind = (SkillFxKind)w.Kind, by = PawnOf(w.By), target = PawnOf(w.Target), at = new Vector3(w.X, w.Y, w.Z), dir = new Vector3(w.Dx, w.Dy, w.Dz),
+                    normal = new Vector3(w.Ux, w.Uy, w.Uz), count = w.Count, size = w.Size,
+                });
+            }
+            // Its own piece's aim is this PC's own camera, at once (SteamPawnRushLink.ClientInput).
+            if (aims.Count > 0 && pawns.Count > 0 && pawns[0] != null)
+            {
+                double now = Now;
+                int k = aims.FindLastIndex(a => a.At <= now);
+                pawns[0].ViewAim(aims[Mathf.Max(0, k)].Aim);
+            }
+            foreach (var p in pawns) if (p != null) p.AdvanceSkillView(Time.deltaTime);
+        }
+
+        void GotSnapshot(Packet p)
+        {
+            var s = new RagdollSnapshot();
+            if (!RagdollNetProtocol.ReadSnapshot(p.Bytes, Match, s) || (lastTick != 0 && !RagdollNetProtocol.Newer(s.tick, lastTick))) return;
+            int missed = lastTick != 0 ? (int)Math.Min(30u, s.tick - lastTick - 1) : 0;
+            lastTick = s.tick;
+            delay.Arrived(p.At, s.hostTimeMs, missed);
+            buffer.Add(s);
+        }
+
+        void GotSkills(byte[] bytes)
+        {
+            if (!RagdollNetProtocol.ReadSkills(bytes, Match, packet)) return;
+            if (packet.HostTimeMs > lastStates)
+            {
+                lastStates = packet.HostTimeMs;
+                var seen = new HashSet<RagdollPawn>();
+                foreach (var s in packet.States)
+                {
+                    var p = PawnOf(s.Pawn);
+                    if (p == null) continue;
+                    p.ApplySkillNet(s, PawnOf);
+                    seen.Add(p);
+                }
+                foreach (var p in pawns) if (p != null && !seen.Contains(p)) p.ClearSkillNet();
+            }
+            inbox.Window(packet.FirstSeq);
+            foreach (var e in packet.Events)
+            {
+                if (!inbox.Accept(e.Seq)) continue;
+                int at = queue.Count;
+                while (at > 0 && queue[at - 1].TimeMs > e.TimeMs) at--;
+                queue.Insert(at, e);
+            }
+        }
+
+        /// <summary>Films after the effects have drawn (210: a grown, bent or turning body is submitted there), as PawnRushFxSheet.</summary>
+        [DefaultExecutionOrder(300)]
+        sealed class Shutter : MonoBehaviour
+        {
+            public Action Shoot;
+            void LateUpdate() => Shoot?.Invoke();
+        }
+
+        void Film()
+        {
+            if (Blind || !playing || clientDir == null || clientFrames >= hostFrames + 8) return;
+            cam.targetTexture = rt;
+            cam.Render();
+            cam.targetTexture = null;
+            RenderTexture.active = rt;
+            frame.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
+            frame.Apply();
+            RenderTexture.active = null;
+            File.WriteAllBytes(Path.Combine(clientDir, $"f_{clientFrames:D4}.jpg"), frame.EncodeToJPG(88));
+            clientFrames++;
+        }
+
+        // ---------------------------------------------------------------- the run
+
+        IEnumerator Main(string folder, string[] names, Action done)
+        {
+            while (game == null || game.players.Length == 0 || game.players[0].pawn == null)
+            {
+                var bed = FindFirstObjectByType<PawnRushSkillBed>();
+                game = bed != null ? bed.GetComponent<LabGame>() : null;
+                yield return null;
+            }
+            cam = new GameObject("Client camera").AddComponent<Camera>();
+            cam.transform.SetParent(transform, false);
+            cam.enabled = false;
+            gameObject.AddComponent<Shutter>().Shoot = Film;
+            PawnRushSkillFx.PrepareCamera(cam);
+            rt = new RenderTexture(960, 540, 24) { antiAliasing = 4 };
+            frame = new Texture2D(960, 540, TextureFormat.RGB24, false);
+            // By turns: a fair overseas line, and a bad one.
+            var lines = new[] { new LinkProfile { RoundTripMs = 80, JitterMs = 20, LossPercent = 2 }, new LinkProfile { RoundTripMs = 200, JitterMs = 60, LossPercent = 10 } };
+            int bad = 0;
+            foreach (string raw in names)
+            {
+                string name = raw.Trim();
+                profile = lines[shotNo % lines.Length];
+                hostFrames = 0;
+                bool filmed = false;
+                PawnRushFxSheet.Begin(folder, name, () => filmed = true);
+                while (!filmed) yield return null;
+                recording = false;
+                PawnRushSkillFx.FilmViewer = null;
+                double length = Now;
+                var hostMoments = moments.ToList();
+                var hostSounds = sounds.ToList();
+                var hostKeys = keys.ToList();
+                int hostErrors = errors;
+                // (what stands on the course from the host's turn goes first: a wall, a puddle)
+                float until = Time.time + 14f;
+                while (Time.time < until && PawnRushKitWall.All.Any(w => w != null)) yield return null;
+                yield return new WaitForSeconds(2.5f);
+
+                foreach (var crown in PawnRushGaugeCrown.All) if (crown != null) crown.gameObject.SetActive(false);   // (the sheet shows them again)
+                foreach (var p in pawns)
+                {
+                    p.ResetSkill();
+                    p.SetNetworkPuppet(true);
+                }
+                game.NetworkControlled = true;
+                game.NetworkLocal = pawns[0];
+                game.SuppressInput = true;
+                LabCamera.GameTimeClock = true;
+                Time.captureFramerate = Fps;
+                PawnRushSkillFx.ViewOverride = cam;
+                delay = new PlaybackDelay();
+                buffer.Clear();
+                queue.Clear();
+                playbackMs = 0d;
+                lastTick = lastStates = 0;
+                nextArrival = clientFrames = stale = 0;
+                clientDir = Path.Combine(folder, name + "_client");
+                Directory.CreateDirectory(clientDir);
+                foreach (var old in Directory.GetFiles(clientDir, "f_*.jpg")) File.Delete(old);
+                Fresh();
+                playing = true;
+                while (Now < length + 1200d) yield return null;
+                playing = false;
+                // (the client is drawn behind: what it does past the end of the host's turn has nothing to be compared with)
+                double behind = hostMoments.Count > 0 && moments.Count > 0 ? moments[0].At - hostMoments[0].At : 0d;
+                foreach (var s in sounds.Where(s => s.At - behind > length)) Debug.Log($"[FxSheet]   {name} after the host's turn ({length / 1000d:0.00}): {s.What}@{s.At / 1000d:0.00}");
+                sounds.RemoveAll(s => s.At - behind > length);
+                bad += Compare(name, hostMoments, hostSounds, hostKeys, hostErrors);
+
+                PawnRushSkillFx.ViewOverride = null;
+                LabCamera.GameTimeClock = false;
+                game.NetworkControlled = false;
+                foreach (var p in pawns)
+                {
+                    p.SetNetworkPuppet(false);
+                    p.ResetSkill();
+                }
+                Time.captureFramerate = 0;
+                shotNo++;
+                yield return new WaitForSeconds(1.5f);
+            }
+            Debug.Log($"[FxSheet] online replay: {names.Length} skills, {bad} with a difference");
+            done?.Invoke();
+        }
+
+        static string List(IEnumerable<Told> all) => string.Join(", ", all.Select(t => $"{t.What}@{t.At / 1000d:0.00}"));
+
+        int Compare(string name, List<Told> hostMoments, List<Told> hostSounds, List<Told> hostKeys, int hostErrors)
+        {
+            var missing = new List<string>();
+            void Same(string what, List<Told> host, List<Told> here)
+            {
+                var a = host.GroupBy(t => t.What).ToDictionary(g => g.Key, g => g.Count());
+                var b = here.GroupBy(t => t.What).ToDictionary(g => g.Key, g => g.Count());
+                foreach (var k in a.Keys.Union(b.Keys))
+                {
+                    a.TryGetValue(k, out int x);
+                    b.TryGetValue(k, out int y);
+                    if (x != y) missing.Add($"{what} {k}: host {x}, client {y}");
+                }
+            }
+            Same("moment", hostMoments, moments);
+            Same("sound", hostSounds, sounds);
+            string order = string.Join(" ", hostKeys.Select(k => k.What)), seen = string.Join(" ", keys.Select(k => k.What));
+            if (order != seen) missing.Add($"keys: host {order}, client {seen}");
+            // How far behind the host's each moment was drawn, and whether that stays even.
+            var late = new List<double>();
+            if (hostMoments.Count == moments.Count)
+                for (int i = 0; i < moments.Count; i++)
+                    if (hostMoments[i].What == moments[i].What) late.Add(moments[i].At - hostMoments[i].At);
+            Debug.Log($"[FxSheet] ONLINE {name} ({profile}): {(missing.Count == 0 && errors + hostErrors + stale + inbox.Missed == 0 ? "SAME" : "DIFFERENT")}, moments {hostMoments.Count}/{moments.Count}, "
+                      + $"sounds {hostSounds.Count}/{sounds.Count}, packets {sent} lost {lost}, repeats {inbox.Repeats}, never came {inbox.Missed}, stale {stale}, errors {hostErrors}+{errors}"
+                      + (late.Count > 0 ? $", behind {late.Min():0}..{late.Max():0} ms" : ""));
+            foreach (string m in missing) Debug.Log($"[FxSheet]   {name} {m}");
+            Debug.Log($"[FxSheet]   {name} host keys [{List(hostKeys)}] client [{List(keys)}]");
+            Debug.Log($"[FxSheet]   {name} host sounds [{List(hostSounds)}] client [{List(sounds)}]");
+            return missing.Count == 0 && errors + hostErrors + stale + inbox.Missed == 0 ? 0 : 1;
+        }
+    }
+}

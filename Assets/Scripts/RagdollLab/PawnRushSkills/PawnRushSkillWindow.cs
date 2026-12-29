@@ -114,7 +114,7 @@ namespace ChessFight.RagdollLab
 
         // (R965: a key of its own - a setup kept before the 1st confirmed skills, under "ChessFight.PawnRushLoadout", would
         // play the old defaults over the game's.)
-        const string Pref = "ChessFight.PawnRushLoadout.R965";
+        const string Pref = "ChessFight.PawnRushLoadout.R965", RenewedPref = "ChessFight.PawnRushLoadout.Renewed1227";
         /// <summary>The loadout that comes with the game whose number empties every slot (PawnRushLoadout.Preset).</summary>
         const int EmptyPreset = 2;
         // The "폐기 스킬" tab's groups, in this order.
@@ -202,7 +202,15 @@ namespace ChessFight.RagdollLab
             if (skills.loadout == null) skills.loadout = PawnRushLoadout.Preset(0);
             // (12-05 fun test, PawnRushFunHud.cs: while the pawn's F is the old step, a key of its own and the test's loadout.)
             string kept = PlayerPrefs.GetString(PawnRushFunHud.KeptKey(Pref), "");
-            skills.loadout.CopyFrom(string.IsNullOrEmpty(kept) ? PawnRushFunHud.GameLoadout() : PawnRushLoadout.Decode(kept));
+            var loadout = string.IsNullOrEmpty(kept) ? PawnRushFunHud.GameLoadout() : PawnRushLoadout.Decode(kept);
+            // R1227: one kept before the game's own skills changed (the bishop's rope, the queen's shove) gets them, once: what
+            // its player picks after that stays.
+            if (!PawnRushFunTest.On && PlayerPrefs.GetInt(RenewedPref, 0) == 0)
+            {
+                if (!string.IsNullOrEmpty(kept) && loadout.RenewOldDefaults()) Save(loadout);
+                PlayerPrefs.SetInt(RenewedPref, 1);
+            }
+            skills.loadout.CopyFrom(loadout);
         }
 
         /// <summary>Keeps a loadout as this PC's own for the next play.</summary>

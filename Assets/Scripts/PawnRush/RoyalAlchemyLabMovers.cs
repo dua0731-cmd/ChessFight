@@ -41,17 +41,20 @@ namespace ChessFight.PawnRush
         // first three in up a pipe): every `Beat` s (③ at phase 0, ⑤ half a beat later) the steam under a circle throws
         // everyone standing on it onto the next floor, the arc `JumpClearance` m over the landing at its top, each landing
         // `JumpSpread` of as far from the spot as they stood from the circle's middle; a circle steams `Smoke` s first.
+        // Grey box v0.4 (12-28, the user: "슈퍼 점프를 한 후 착지를 해야 하는데 미끄러져서 낙하 되는 경우가 많아 딱 착지 하게 해줘"): a pawn is
+        // carried along its arc and set down on its feet with no speed left (SteamJump), so they may come down further apart.
         public const double Beat = 10.0, Pulse = 5.0, Smoke = 1.0;
         public const double BeatPhase3 = 0.0, BeatPhase5 = 5.0;
-        public const float JumpClearance = 1.6f, JumpSpread = .35f;
-        // ⑦ The pressure fork (grey box v0.3, 12-20; the user chose "A 압력 갈래로" for "갈래 관 ... 뭘 해야 할 지 잘 모르고 무슨
-        // 목적인지 모를 것 같아"): the forked circles are steam jumps too, each row every `Pulse` s. The landing's strong one
-        // throws `ForkClearance` m over the tank's lid at its top (a long, slow arc: the circles are 20 - 31 m from the tank),
-        // the tank's strong one `TankClearance` m over the flask's landing (under the beak pipe, 0.76 m to spare). A weak one
-        // throws as high and comes back to its floor's height short of it, in the air, and on into the store. Row 2 throws
-        // 1 s after row 1, before row 1's pawns come down on the lid (1.92 s): the rows' arcs never meet.
-        public const double RowPhase1 = 0.0, RowPhase2 = 1.0;
-        public const float ForkClearance = 4.5f, TankClearance = 2.0f;
+        public const float JumpClearance = 1.6f, JumpSpread = .55f;
+        // ⑦ The pressure fork (grey box v0.3, 12-20; the user chose "A 압력 갈래로"), laid out in one line in v0.4 (12-28, the user:
+        // "플레이어가 냉각 통으로 가야 할 지 출구 쪽으로 가는 건지 명확하지 않아 ... 난이도는 좀 있으면서 어디로 가는지는 명확하게"): circles ->
+        // the cooling tank -> the exit straight behind it. Each row throws every `Pulse` s. The landing's strong one (hidden, the
+        // same all round) throws `ForkClearance` m over the tank's lid at its top, the lid's `TankClearance` m over the flask's
+        // landing. A weak one throws as high and comes back to its floor's height short of it, in the air, and on into the store.
+        // On the lid nothing is hidden: the pressure goes to another circle at every throw and shows itself `TankTell` s before
+        // (gold rim, tall steam). Row 2 throws 4.5 s after row 1: row 1's pawns stand on the lid by then (1.6 s), and see it.
+        public const double RowPhase1 = 0.0, RowPhase2 = 4.5, TankTell = 1.4;
+        public const float ForkClearance = 3f, TankClearance = 2.0f;
         public static long Fires(double period, double phase, double t) => (long)Math.Floor((t - phase) / period);
         public static double SinceFire(double period, double phase, double t) => Mod(t - phase, period);
 
@@ -217,23 +220,56 @@ namespace ChessFight.PawnRush
     // how far from the circle's middle each stood, so a full circle comes down as a small crowd - not on one spot, not off
     // the floor's edge. Only this PC's bodies (a network puppet is moved by the host; ILaunchable ignores it there too). The
     // circle steams a little over the last Smoke s and a white column stands on it as it throws (pictures).
-    // ⑦ The pressure fork's circles are these too: ForkPipes makes all but one of each row weak (Aim), and a weak one throws
-    // as high but short, onto `weakTo` - a point in the air at its floor's height, past every floor's edge - and the fall
-    // goes on into the store. Its column is half as tall: it looks like the others until it has thrown.
+    // v0.4 (12-28, the user: "딱 착지 하게 해줘"): thrown and left to itself a pawn came down at 12 m/s and slid three metres on
+    // before it stood, off the edge as often as not. Now the steam carries it the whole way (IMachineCarry, the flight the
+    // jewel workshop's lights use) along the very same arc, stands it on its feet at the landing with no speed left, and its
+    // legs wait HoldOnLanding s, so a key still held does not run it on.
+    // Later that day ("살짝만 작용 반작용 물리 작용 넣어줘 지금 너무 딱 착지 하는 느낌이야"): it was let go 5 - 11 cm over the floor with no
+    // speed, and simply stopped. Now its feet meet the floor, its knees give (Give) and the floor pushes back: PushBack of the
+    // speed it came down with goes up again, it skids on at Skid the way it flew, and it straightens from TouchLean, its own
+    // physics from there. (First it went on 10 - 16 cm, and not at all with somebody near: "아니 지금도 너무 딱 착지 하잖아 좀
+    // 밀려야지". Now about 0.8 m; the narrowest place has 1.5 m of floor ahead.) What cannot be carried (a stand-in, whoever a skill
+    // or the eagle already carries) and a weak throw are launched as before.
+    // ⑦ The pressure fork's circles are these too: ForkPipes makes all but one of each row weak (Aim; WeakAt where that
+    // changes from throw to throw), and a weak one throws as high but short, onto `weakTo` - a point in the air at its floor's
+    // height, past every floor's edge - and the fall goes on into the store. Its column is as tall as the strong one's until
+    // it has thrown somebody (Spent): before v0.4 it was half as tall from the start, and five seconds' wait gave the answer.
     public sealed class SteamJump : MonoBehaviour, IAlchemyPicture
     {
         public const float Tall = 2.6f, Burst = .7f, WeakBurst = .45f;
+        public const float HoldOnLanding = .3f, FlightLean = 22f, LostAt = 2.5f;
+        // The landing's give and take: m the hips go down under a standing pawn's, the share of the falling speed the floor
+        // gives back, m/s it skids on at, degrees it still leans into the flight as it touches.
+        public const float Give = .07f, PushBack = .15f, Skid = 4.5f, TouchLean = 8f;
+        const float StandHips = .256f, Settle = .35f;   // a standing pawn's hips over its feet; s till the hips are on the arc
+        const float Clear = .04f;                       // m the feet fly over the floor they come down on
+        const float CarryPull = 14f;                    // 1/s: how hard a carry pulls onto its point (RagdollPawn.Fly)
 
         [SerializeField] Transform space, steam;
-        [SerializeField] float radius = 1.7f, period = 10f, phase, clearance = RoyalAlchemyLabTimes.JumpClearance;
+        [SerializeField] float radius = 1.7f, period = 10f, phase, clearance = RoyalAlchemyLabTimes.JumpClearance, tell;
         [SerializeField] Vector3 floorAt, landing, weakTo;
         [SerializeField] bool weak;
 
+        // One on its way (the world's frame): its feet follow from + velocity t - g t² / 2.
+        sealed class Rider
+        {
+            public IMachineCarry carry;
+            public IMiniGamePawn legs;
+            public Transform hips;
+            public Rigidbody body;
+            public Vector3 from, velocity, aside, facing;
+            public float high, seconds, t;
+            public int touch;       // steps since its feet were asked onto the floor
+            public Vector3 settle;  // where its hips are then
+        }
+
         long lastFire = long.MinValue;
-        readonly List<ILaunchable> going = new List<ILaunchable>();
+        readonly List<(ILaunchable launch, ICharacterDriver driver, Transform hips)> going = new List<(ILaunchable, ICharacterDriver, Transform)>();
+        readonly List<Rider> riders = new List<Rider>();
 
         public event Action<SteamJump, int> Fired;
         public int Thrown { get; private set; }
+        public int Riding => riders.Count;
         public Vector3 FloorAt => floorAt;
         public Vector3 Landing => landing;
         public Vector3 WeakTo => weakTo;
@@ -243,12 +279,22 @@ namespace ChessFight.PawnRush
         public float Radius => radius;
         public float Period => period;
         public float Phase => phase;
+        public float Tell => tell;
+        // ⑦ Which throws (counted on the shared clock, RoyalAlchemyLabTimes.Fires) are weak, where that changes; null: `Weak`, always.
+        public Func<long, bool> WeakAt { get; set; }
+        // ⑦ It has thrown somebody short: everybody may see it is a weak one, so its column is a low one from now on.
+        public bool Spent { get; set; }
+
+        public bool WeakOn(long fire) => WeakAt != null ? WeakAt(fire) : weak;
+        public long NextFire(double time) => RoyalAlchemyLabTimes.Fires(period, phase, time) + 1;
+        // ⑦ on the lid: the last `Tell` s before a throw, when the strong circle shows itself.
+        public bool Telling(double time) => tell > 0f && period - RoyalAlchemyLabTimes.SinceFire(period, phase, time) <= tell;
 
         public void Configure(Transform frame, Vector3 floor, float size, float every, float at, Vector3 to, Transform steamColumn,
-                              float overLanding = RoyalAlchemyLabTimes.JumpClearance)
+                              float overLanding = RoyalAlchemyLabTimes.JumpClearance, float showsFor = 0f)
         {
             space = frame; floorAt = floor; radius = size; period = every; phase = at; landing = to; steam = steamColumn;
-            clearance = overLanding;
+            clearance = overLanding; tell = showsFor;
         }
 
         // ⑦ Strong (throws onto `landing`) or weak (throws as high, onto `shortTo` in the air).
@@ -273,23 +319,32 @@ namespace ChessFight.PawnRush
         public Vector3 ThrowFor(Vector3 from, bool weakOne) =>
             LaunchPad.ArcVelocity(from, TargetFor(from, weakOne), clearance, -Physics.gravity.y);
 
+        // Seconds a strong throw from `from` (the section's frame) is in the air.
+        public float SecondsFor(Vector3 from) => LaunchPad.ArcSeconds(landing.y - from.y, clearance, -Physics.gravity.y);
+
         void Update() => PosePicture(ObstacleClock.Now);
 
         public void PosePicture(double time)
         {
             if (steam == null) return;
             double s = RoyalAlchemyLabTimes.SinceFire(period, phase, time), before = period - s;
-            bool burst = s < Burst, wisp = before <= RoyalAlchemyLabTimes.Smoke;
-            if (steam.gameObject.activeSelf != (burst || wisp)) steam.gameObject.SetActive(burst || wisp);
+            bool burst = s < Burst, shows = Telling(time) && !WeakOn(NextFire(time)), wisp = before <= RoyalAlchemyLabTimes.Smoke;
+            if (steam.gameObject.activeSelf != (burst || shows || wisp)) steam.gameObject.SetActive(burst || shows || wisp);
             if (burst)
             {
                 float k = (float)(s / Burst);
-                steam.localScale = new Vector3(1f - .2f * k, Mathf.Lerp(7f, 3f, k) * (weak ? WeakBurst : 1f), 1f - .2f * k);
+                bool low = Spent || WeakAt != null && WeakOn(NextFire(time) - 1);
+                steam.localScale = new Vector3(1f - .2f * k, Mathf.Lerp(7f, 3f, k) * (low ? WeakBurst : 1f), 1f - .2f * k);
+            }
+            else if (shows)
+            {
+                float k = 1f - (float)(before / tell);
+                steam.localScale = new Vector3(.6f + .2f * k, 1.8f + 1.2f * k, .6f + .2f * k);
             }
             else if (wisp)
             {
                 float k = 1f - (float)(before / RoyalAlchemyLabTimes.Smoke);
-                steam.localScale = new Vector3(.35f + .15f * k, .4f + .8f * k, .35f + .15f * k);
+                steam.localScale = tell > 0f ? new Vector3(.35f, .35f + .15f * k, .35f) : new Vector3(.35f + .15f * k, .4f + .8f * k, .35f + .15f * k);
             }
         }
 
@@ -298,10 +353,15 @@ namespace ChessFight.PawnRush
             long fire = RoyalAlchemyLabTimes.Fires(period, phase, ObstacleClock.Now);
             bool due = lastFire != long.MinValue && fire > lastFire;
             lastFire = fire;
-            if (due && ObstacleClock.Authority && space != null) Fire();
+            // (not this PC's to move any more: its pawns are puppets now, which follow the host's)
+            if (!ObstacleClock.Authority) { riders.Clear(); return; }
+            CarryOn(Time.fixedDeltaTime);
+            if (due && space != null) Fire(WeakOn(fire));
         }
 
-        void Fire()
+        void OnDisable() => riders.Clear();
+
+        void Fire(bool weakOne)
         {
             going.Clear();
             Vector3 c = space.TransformPoint(floorAt);
@@ -314,15 +374,168 @@ namespace ChessFight.PawnRush
                 var at = space.InverseTransformPoint(hips.position) - floorAt;
                 if (new Vector2(at.x, at.z).magnitude > radius || at.y < -.4f || at.y > Tall) continue;
                 var launch = driver as ILaunchable ?? (driver as Component)?.GetComponentInParent<ILaunchable>();
-                if (launch != null && !going.Contains(launch)) going.Add(launch);
+                if (launch != null && !going.Exists(g => g.launch == launch)) going.Add((launch, driver, hips));
             }
-            foreach (var launch in going)
+            foreach (var (launch, driver, hips) in going)
             {
-                Vector3 from = space.InverseTransformPoint(launch.LaunchFrom);
-                launch.Launch(space.TransformDirection(ThrowFor(from)));
+                Vector3 from = launch.LaunchFrom, v = space.TransformDirection(ThrowFor(space.InverseTransformPoint(from), weakOne));
+                if (weakOne || !Carried(driver, hips, from, v)) launch.Launch(v);
             }
             Thrown += going.Count;
             Fired?.Invoke(this, going.Count);
+        }
+
+        // Takes it along the arc from now on; false: nothing to carry it by.
+        bool Carried(ICharacterDriver driver, Transform hips, Vector3 from, Vector3 v)
+        {
+            var part = driver as Component;
+            var carry = driver as IMachineCarry ?? (part != null ? part.GetComponentInParent<IMachineCarry>() : null);
+            var legs = driver as IMiniGamePawn ?? (part != null ? part.GetComponentInParent<IMiniGamePawn>() : null);
+            if (carry == null || legs != null && legs.Carried) return false;
+            Vector3 aside = hips.position - from, way = v;
+            float high = aside.y;
+            aside.y = way.y = 0f;
+            var r = new Rider
+            {
+                carry = carry, legs = legs, hips = hips, body = hips.GetComponent<Rigidbody>(), from = from, velocity = v, aside = aside, high = high,
+                facing = way.sqrMagnitude > .01f ? way.normalized : space.forward, seconds = SecondsFor(space.InverseTransformPoint(from)),
+            };
+            if (!Take(r)) return false;
+            riders.Add(r);
+            return true;
+        }
+
+        void CarryOn(float dt)
+        {
+            for (int i = riders.Count - 1; i >= 0; i--)
+            {
+                var r = riders[i];
+                r.t += dt;
+                // Gone, or somewhere else altogether (put back on a checkpoint, taken by something else): no longer the steam's.
+                float off = r.hips != null ? (HipsOf(r) - r.hips.position).magnitude : 0f;
+                bool lost = r.hips == null || off > LostAt;
+                // (held up by something and let go: at the arc's own speed, not at that of the pull back onto it, 30 m/s)
+                if (lost && r.hips != null) r.carry.Drop(off < 2f * LostAt ? r.velocity + Physics.gravity * r.t : Vector3.down * .5f);
+                if (!lost && r.t >= r.seconds)
+                {
+                    if (Touch(r, dt)) continue;
+                    Vector3 came = r.velocity + Physics.gravity * r.seconds;
+                    r.carry.Drop(Vector3.ClampMagnitude(new Vector3(came.x, 0f, came.z), Skid) + Vector3.up * (-came.y * PushBack));
+                    r.legs?.HoldStill(HoldOnLanding);
+                    riders.RemoveAt(i);
+                    continue;
+                }
+                if (lost || !Take(r)) riders.RemoveAt(i);
+            }
+        }
+
+        // Its feet on the floor before the floor pushes back, a step each: to a few centimetres (Clear) over its spot, where it stops
+        // flying on; straight down onto the floor, the knees giving (Give); still. False: that is done. Not at once, because a
+        // body part that meets anything at 8 m/s knocks its pawn down (RagdollPawn's knockdownImpulseThreshold): it comes in at
+        // 13, and a toe that brushed a joint of the floor at that speed laid it flat. The pawn runs before this (its order), so
+        // what is asked now is done in the next step, from where this one leaves it. Along the floor it goes no faster than it
+        // flew: a pawn standing in the way is not rammed.
+        static bool Touch(Rider r, float dt)
+        {
+            if (r.touch >= 3 || r.body == null) return false;
+            r.t = r.seconds;
+            Vector3 go = Vector3.zero;
+            if (r.touch == 0)
+            {
+                Vector3 next = r.body.position + (r.body.linearVelocity + Physics.gravity * dt) * dt, along = r.velocity;
+                go = HipsOf(r) - next;
+                float down = go.y;
+                go.y = along.y = 0f;
+                go = Vector3.ClampMagnitude(go, along.magnitude * dt) + Vector3.up * down;
+                r.settle = next + go;
+            }
+            else if (r.touch == 1)
+            {
+                go = Vector3.down * (Give + Clear);
+                r.settle += go;
+            }
+            r.touch++;
+            return r.carry.Carry(r.settle, go / dt - go * CarryPull, r.facing, TouchLean);
+        }
+
+        // Where its hips are now: over the feet on the arc, from as high as they were to a standing pawn's.
+        static Vector3 HipsOf(Rider r)
+        {
+            float on = Mathf.Clamp01(r.t / Settle);
+            return r.from + r.velocity * r.t + Physics.gravity * (.5f * r.t * r.t) + r.aside * (1f - on) + Vector3.up * Mathf.Lerp(r.high, StandHips + Clear, on);
+        }
+
+        // Leaning into it on the way up, nearly upright again (TouchLean) well before the floor.
+        static bool Take(Rider r)
+        {
+            float k = r.seconds > 0f ? Mathf.Clamp01(r.t / r.seconds) : 1f;
+            float lean = FlightLean * Mathf.Clamp01(k / .12f) * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.45f, .8f, k)));
+            lean = Mathf.Max(lean, TouchLean * Mathf.Clamp01(k / .12f));
+            return r.carry.Carry(HipsOf(r), r.velocity + Physics.gravity * r.t, r.facing, lean);
+        }
+    }
+
+    // ③ ⑤ ⑦ Where a throw goes, without a word (v0.4, 12-28): small gold balls run along its arc from the circle to the gold
+    // ring, over and over - a picture, a pure function of the clock.
+    public sealed class ThrowGuide : MonoBehaviour, IAlchemyPicture
+    {
+        public const float Lap = 2.4f, Size = .24f, Over = .9f;   // s a ball takes for the whole arc; m across; m over the feet's arc
+
+        [SerializeField] Transform[] balls = new Transform[0];
+        [SerializeField] Vector3 from, velocity;
+        [SerializeField] float seconds;
+
+        public void Configure(Transform[] all, Vector3 start, Vector3 throwAt, float inTheAir)
+        {
+            balls = all; from = start; velocity = throwAt; seconds = inTheAir;
+        }
+
+        void Update() => PosePicture(ObstacleClock.Now);
+
+        public void PosePicture(double time)
+        {
+            for (int i = 0; i < balls.Length; i++)
+            {
+                if (balls[i] == null) continue;
+                float k = (float)RoyalAlchemyLabTimes.Mod(time / Lap + (double)i / balls.Length, 1.0), t = k * seconds;
+                balls[i].localPosition = from + velocity * t + Physics.gravity * (.5f * t * t) + Vector3.up * Over;
+                balls[i].localScale = Vector3.one * (Size * Mathf.Clamp01(Mathf.Min(k, 1f - k) / .08f));
+            }
+        }
+    }
+
+    // The light on a landing ring: there to be seen from the other floor, in the way of the eye on its own. It goes out as the
+    // camera comes near (whoever has come down on the lid sees the lid's circles).
+    public sealed class LandingLight : MonoBehaviour
+    {
+        public const float Out = 7f, Full = 10f;   // m from the camera
+
+        Renderer look;
+        MaterialPropertyBlock block;
+        Color colour;
+        float shown = 1f;
+
+        void LateUpdate()
+        {
+            var eye = Camera.main;
+            if (eye != null) SeenFrom(eye.transform.position);
+        }
+
+        public void SeenFrom(Vector3 eye)
+        {
+            if (look == null)
+            {
+                look = GetComponent<Renderer>();
+                if (look == null) return;
+                block = new MaterialPropertyBlock();
+                colour = look.sharedMaterial.color;
+            }
+            float k = Mathf.InverseLerp(Out, Full, Vector3.Distance(eye, transform.position));
+            if (Mathf.Abs(k - shown) < .004f && k != 0f && k != 1f || k == shown) return;
+            shown = k;
+            look.enabled = k > 0f;
+            ChessFight.Game.LitMaterials.SetColor(block, new Color(colour.r, colour.g, colour.b, colour.a * k));
+            look.SetPropertyBlock(block);
         }
     }
 

@@ -569,6 +569,7 @@ namespace ChessFight.RagdollLab
             input.skillHeld = use;
             input.supportHeld = SupportKey != KeyCode.None && Input.GetKey(SupportKey);
             input.emote = intent.Emote;
+            input.reel = intent.Reel;
             return intent.Move;
         }
 

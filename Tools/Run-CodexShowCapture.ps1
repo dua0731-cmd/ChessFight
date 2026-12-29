@@ -2,7 +2,8 @@
 # Editor is left alone (the AI's own look, not a user check). CodexShowCapture.RunPlayBatch in batch Unity.
 # Results: <copy>/Logs/CodexShowCapture (rush_pawn_f.jpg ... sword_knight_q.jpg, codex_show.txt).
 # -Only "sword_king,rush_" takes only the skills whose names start so.
-param([string]$Only = '', [int]$WaitMinutes = 60)
+# -Over <folder>: files not in the project yet (its layout, Assets/...), laid over the copy only.
+param([string]$Only = '', [int]$WaitMinutes = 60, [string]$Over = '')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $Copy = 'C:\유니티\ChessFight_TestCopy'
@@ -21,6 +22,10 @@ $skipFiles = @('*.csproj', '*.sln', '*.slnx', '*.blend', '*.blend1')
 Write-Host "Bringing the copy up to date: $Copy"
 robocopy $root $Copy /MIR /XD @skipDirs /XF @skipFiles /R:1 /W:1 /MT:16 /NP /NFL /NDL | Out-Null
 if ($LASTEXITCODE -ge 8) { throw "robocopy failed ($LASTEXITCODE)" }
+if ($Over) {
+    robocopy $Over $Copy /E /IS /IT /R:1 /W:1 /NP /NFL /NDL | Out-Null
+    if ($LASTEXITCODE -ge 8) { throw "robocopy of -Over failed ($LASTEXITCODE)" }
+}
 foreach ($f in 'ilpp.pid', 'EditorInstance.json', 'ArtifactDB-lock', 'SourceAssetDB-lock') {
     Remove-Item -LiteralPath (Join-Path $Copy "Library/$f") -ErrorAction SilentlyContinue
 }

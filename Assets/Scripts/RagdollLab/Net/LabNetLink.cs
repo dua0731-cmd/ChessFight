@@ -165,6 +165,8 @@ namespace ChessFight.RagdollLab
             // JY-sword-rework: the third press count (a Sword Fight version's ultimate, Q), taken like abilities2.
             public byte abilities3;
             public int ability3;
+            public byte wheels;   // R1227: the wheel's count taken, and the notches waiting
+            public float wheel;
             public bool interactLatch, interactNow;
             // JY-skill-lab 11-22: the support key (G) and the skill key (F) held, latched like interact.
             public bool supportLatch, supportNow, skillHeldLatch, skillHeldNow;
@@ -245,6 +247,7 @@ namespace ChessFight.RagdollLab
         // A client's own presses, counted (D-S7), and the rest of its input waiting for the next send.
         RagdollLabInput pending;
         byte myJumps, myShoves, myAbilities, myAbilities2, mySkills, ownPieceSeq;
+        WheelCount myWheel;
         // JY-sword-rework: the ultimate's presses (Q), counted only while a version with one plays (Classic sends 0).
         byte myAbilities3;
         // R146: the king's picks, sent with the next few inputs after he calls (a lost one does not matter); the host acts on
@@ -611,6 +614,8 @@ namespace ChessFight.RagdollLab
                 input.ability = Take(ref r.ability);
                 input.ability2 = Take(ref r.ability2);
                 input.skill = Take(ref r.skill);
+                input.reel = r.wheel;
+                r.wheel = 0f;
                 pair.Value.SetInput(input);
             }
             foreach (var pair in pawns)
@@ -873,6 +878,7 @@ namespace ChessFight.RagdollLab
                 r.abilities2 = fresh.abilities2;
                 r.abilities3 = fresh.abilities3;   // JY-sword-rework
                 r.skills = fresh.skills;
+                r.wheels = fresh.wheel;
                 r.pieceSeq = sword != null && sword.Match != null && sword.Match.Phase != SwordPhase.Pick ? fresh.pieceSeq : (byte)0;
                 r.emoteSeq = fresh.emoteSeq;   // an emote asked for before the host heard this client is not played late
             }
@@ -882,6 +888,7 @@ namespace ChessFight.RagdollLab
             r.ability2 = Mathf.Min(4, r.ability2 + PressCount.Take(fresh.abilities2, ref r.abilities2));
             // JY-sword-rework: the ultimate's presses (only a version with one sends any: Classic's count stays 0).
             r.ability3 = Mathf.Min(4, r.ability3 + PressCount.Take(fresh.abilities3, ref r.abilities3));
+            r.wheel = Mathf.Clamp(r.wheel + WheelCount.Take(fresh.wheel, ref r.wheels), -32f, 32f);
             int skillsNow = PressCount.Take(fresh.skills, ref r.skills);
             r.skill = Mathf.Min(4, r.skill + skillsNow);
             r.skillsTaken += skillsNow;
@@ -966,6 +973,7 @@ namespace ChessFight.RagdollLab
                 if (local.shove) me.PredictPress(1, hold);
                 if (local.grab && !grabWasDown) me.PredictPress(2, hold);
                 me.ViewAim(local.aim);
+                if (me.WheelOnSkill) myWheel.Add(local.reel);
             }
             grabWasDown = local.grab;
             if (pressAt >= 0f && Time.realtimeSinceStartup - pressAt > 1.5f)
@@ -981,6 +989,7 @@ namespace ChessFight.RagdollLab
             pending.abilities = myAbilities;
             pending.abilities2 = myAbilities2;
             pending.skills = mySkills;
+            pending.wheel = myWheel.Count;
             pending.pieceAsk = (byte)game.NetPieceAsk;
             pending.pieceSeq = game.NetPieceSeq;
             pending.emoteAsk = game.NetEmoteAsk;

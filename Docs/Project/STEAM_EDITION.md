@@ -64,7 +64,7 @@ main은 팀 시험용이고, 제출판은 Steam에 낼 판이다. **차이는 �
 | Build Windows IL2CPP test | IL2CPP로 시험 빌드를 만든다(값과 상관없이). Unity Hub의 Windows Build Support (IL2CPP)가 있어야 한다 |
 
 - 제출판을 팀에서 시험할 때는 `ThisBranch`를 true로 바꾸고 전과 같은 `Build Windows release test`로 뽑은 뒤 되돌린다. 앱 번호가 없어도 된다.
-- IL2CPP(17번)는 시험 빌드를 끝까지 해 본 뒤 `SteamSubmissionBuild.WithIl2Cpp`를 켠다. 그 전의 제출 빌드는 Mono다.
+- IL2CPP(17번)는 시험 빌드를 끝까지 해 본 뒤 `SteamSubmissionBuild.WithIl2Cpp`를 켠다. 그 전의 제출 빌드는 Mono다. **사용자가 정한 것(12-28 "오케이 이걸로 하자"):** 개발과 팀 시험, 심사 제출은 Mono, 사람들이 처음 받는 버전(얼리 액세스)부터 IL2CPP. 시험 빌드는 심사를 기다리는 동안 뽑아 본다. Player Settings에서 직접 바꿔 커밋하지 않고 메뉴로만 뽑는다(모듈이 없는 팀원은 빌드를 못 뽑게 된다).
 
 ## 3. 아직 남은 것
 

@@ -1,0 +1,11 @@
+# The run-on (GLOBAL_LATENCY_STUDY.md 8.2) stage by stage, round trip 150, homes of mixed quality.
+# 16 seeds on 2026-12-28 (v123): rush5v5 seen 254, 254, 212, 195 ms; sword4v4 231, 230, 212, 196 ms. The study (100 seeds): 253, 253, 212, 197.
+# Put the code that is really going in behind buffer=... (Tried.cs, Make) and compare it here with the same seeds, before and after.
+name=rush5v5/0-now link=rush people=10 rtt=150 lines=g1,g2,g3,g2,g1,g2,g3,g2,g1,g2,g4 hostLine=g2 warm=20 seconds=600 hostFps=60 fps=60 frameJit=0.05 frameTail=0.01 frameTailMs=12
+name=rush5v5/1-stops link=rush people=10 rtt=150 lines=g1,g2,g3,g2,g1,g2,g3,g2,g1,g2,g4 hostLine=g2 reach=80 warm=20 seconds=600 hostFps=60 fps=60 frameJit=0.05 frameTail=0.01 frameTailMs=12
+name=rush5v5/2-later link=rush people=10 rtt=150 lines=g1,g2,g3,g2,g1,g2,g3,g2,g1,g2,g4 hostLine=g2 buffer=guarded floorK=2 lossyAdds=0 bufferGain=0 reach=80 frameAdds=1 guardKeeps=1 warm=20 seconds=600 hostFps=60 fps=60 frameJit=0.05 frameTail=0.01 frameTailMs=12
+name=rush5v5/3-soon link=rush people=10 rtt=150 lines=g1,g2,g3,g2,g1,g2,g3,g2,g1,g2,g4 hostLine=g2 buffer=steps floorK=1 midK=2 lossyAdds=1 bufferGain=0 reach=80 frameAdds=1 guardKeeps=1 warm=20 seconds=600 hostFps=60 fps=60 frameJit=0.05 frameTail=0.01 frameTailMs=12
+name=sword4v4/0-now link=sword people=8 rtt=150 lines=g1,g2,g3,g2,g1,g2,g3,g2,g1,g2,g4 hostLine=g2 warm=20 seconds=600 hostFps=60 fps=60 frameJit=0.05 frameTail=0.01 frameTailMs=12
+name=sword4v4/1-stops link=sword people=8 rtt=150 lines=g1,g2,g3,g2,g1,g2,g3,g2,g1,g2,g4 hostLine=g2 reach=80 warm=20 seconds=600 hostFps=60 fps=60 frameJit=0.05 frameTail=0.01 frameTailMs=12
+name=sword4v4/2-later link=sword people=8 rtt=150 lines=g1,g2,g3,g2,g1,g2,g3,g2,g1,g2,g4 hostLine=g2 buffer=guarded floorK=2 lossyAdds=0 bufferGain=0 reach=80 frameAdds=1 guardKeeps=1 warm=20 seconds=600 hostFps=60 fps=60 frameJit=0.05 frameTail=0.01 frameTailMs=12
+name=sword4v4/3-soon link=sword people=8 rtt=150 lines=g1,g2,g3,g2,g1,g2,g3,g2,g1,g2,g4 hostLine=g2 buffer=steps floorK=1 midK=2 lossyAdds=1 bufferGain=0 reach=80 frameAdds=1 guardKeeps=1 warm=20 seconds=600 hostFps=60 fps=60 frameJit=0.05 frameTail=0.01 frameTailMs=12

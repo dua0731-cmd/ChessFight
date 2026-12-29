@@ -188,7 +188,7 @@ namespace ChessFight.RagdollLab
                     break;
                 }
                 case 1:
-                    JyDiagCellsFx(by, Mathf.Max(0.2f, e.size), lvl);
+                    if (!NoAim) JyDiagCellsFx(by, Mathf.Max(0.2f, e.size), lvl);
                     break;
                 case 2:
                     JyHeadbuttFx(e, lvl);
@@ -216,6 +216,7 @@ namespace ChessFight.RagdollLab
             var cellL = new Kit.Tile(kit, "Diagonal cell");
             var cellR = new Kit.Tile(kit, "Diagonal cell");
             var side = kit.SideColors(by);
+            float redL = 0f, redR = 0f;
             var f = kit.Run(window + 0.4f, (fx, d) =>
             {
                 if (by == null) return false;
@@ -229,6 +230,8 @@ namespace ChessFight.RagdollLab
                 {
                     var t = i == 0 ? cellL : cellR;
                     bool taken = (mask & (i == 0 ? 1 : 2)) != 0;
+                    bool foe = taken || FoeOnDiagonal(by, i == 0);
+                    float red = i == 0 ? redL = Taken(redL, foe, d) : redR = Taken(redR, foe, d);
                     Vector3 at = Ground(feet + face * 1.2f + right * (i == 0 ? -1.2f : 1.2f) + Vector3.up * 0.6f) + Vector3.up * 0.02f;
                     t.Floor(at, face, Vector2.one * (sq * pop));
                     t.shape = 0f;
@@ -237,6 +240,7 @@ namespace ChessFight.RagdollLab
                     // metal line beating - the red rim and stripes on the screens of the side it aims at (beating too).
                     if (TeamMark(t, by, 1f, taken ? 0.75f : 0.18f))
                     {
+                        if (!kit.Threat(by)) TakenTile(t, red);
                         if (taken)
                         {
                             float beat = 0.5f + 0.5f * Mathf.Sin(fx.age * 18f);
@@ -651,6 +655,11 @@ namespace ChessFight.RagdollLab
         void JyStompFx(SkillFxEvent e, float lvl)
         {
             var by = e.by;
+            if (RealSet)   // R1227
+            {
+                RealStompFx(e, lvl);
+                return;
+            }
             switch (e.count)
             {
                 case 0:
@@ -978,6 +987,11 @@ namespace ChessFight.RagdollLab
         void CcFlatLook(CcLook look, float lvl)
         {
             var who = look.who;
+            if (RealSet)   // R1227
+            {
+                RealFlatLook(look, lvl);
+                return;
+            }
             jyFlatPresses[who] = 0;
             var eyes = new Kit.Prop[4];
             for (int i = 0; i < 2; i++)
@@ -1028,6 +1042,11 @@ namespace ChessFight.RagdollLab
         /// <summary>A jump press on a flattened piece: "뿍", puffed up 20% more; the last pops it back with a turn ("뽕!").</summary>
         void JyFlatPressFx(SkillFxEvent e, float lvl)
         {
+            if (RealSet)   // R1227
+            {
+                RealFlatPress(e, lvl);
+                return;
+            }
             var who = e.target != null ? e.target : e.by;
             if (who == null) return;
             int need = Mathf.Max(1, Mathf.RoundToInt(e.size));

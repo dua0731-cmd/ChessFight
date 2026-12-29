@@ -1,0 +1,19 @@
+# one-way numbers on top of the fixed trip (ms)
+loop   fast=0.1
+# the 12-22 study's line: mean extra one-way delay 1 ms for ping 20, 2 for 40, 4..5 for 60
+old1   fast=0.5
+old2   fast=1
+old5   fast=2.5
+p1   fast=1
+p2   fast=2 loss=0.01
+p5   fast=5 loss=0.03
+# rough first grades, used only by the early runs
+cable  fast=0.6 swell=0.5 loss=0.0002
+wifi   fast=2.5 swell=2 stops=2 stopMs=40 stopSigma=0.6 loss=0.002
+badwifi fast=8 swell=8 stops=10 stopMs=90 stopSigma=0.7 loss=0.01 patches=1 patchMs=300 patchLoss=0.5
+# the study's five grades of a home's line, per home and direction (GLOBAL_LATENCY_STUDY.md 5.3): g1 cable .. g5 very bad
+g1 median=0.4 sigma=0.75 tau=30 swell=0.3 swellS=90 stops=0.06 stopMin=30 stopAlpha=2.4 stopMost=1500 burst=0.000038
+g2 median=1.4 sigma=0.75 tau=30 swell=0.8 swellS=90 stops=0.4 stopMin=30 stopAlpha=2.4 stopMost=1500 burst=0.000152
+g3 median=2.8 sigma=0.95 tau=40 swell=2.5 swellS=90 stops=4 stopMin=35 stopAlpha=2.4 stopMost=1500 burst=0.00076
+g4 median=8 sigma=0.9 tau=50 swell=7 swellS=90 stops=14 stopMin=45 stopAlpha=2.4 stopMost=1500 burst=0.0038
+g5 median=22 sigma=0.9 tau=60 swell=18 swellS=90 stops=22 stopMin=80 stopAlpha=2.4 stopMost=2000 burst=0.019

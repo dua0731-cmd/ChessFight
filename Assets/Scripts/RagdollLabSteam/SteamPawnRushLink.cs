@@ -180,6 +180,9 @@ namespace ChessFight.RagdollLab.Net
             public bool Synced, AckSet, InteractLatch;
             public byte Jumps, Shoves, Abilities, Abilities2, Skills, Abilities3;
             public int Jump, Shove, Ability, Ability2, Skill, Ability3;
+            // R1227: the wheel's count taken, and the notches waiting for a physics step (the bishop's rope).
+            public byte Wheels;
+            public float Wheel;
             // R306: the newest input a physics step has played (the snapshots echo its send time), and when the first
             // input since then arrived.
             public uint PlayedTimeMs;
@@ -327,6 +330,7 @@ namespace ChessFight.RagdollLab.Net
         // A client's own presses, counted (D-S7), and the rest of its input waiting for the next send.
         RagdollLabInput pending;
         byte myJumps, myShoves, myAbilities, myAbilities2, mySkills, myAbilities3;
+        WheelCount myWheel;
         bool grabWasDown, useWasDown;
 
         // The skills (R125, as LabNetLink R111).
@@ -826,6 +830,7 @@ namespace ChessFight.RagdollLab.Net
                 r.UnstuckTime = -1f;   // R786: the way back waiting went with the old host, like its respawns
                 r.Stuck.Reset();
                 r.Jump = r.Shove = r.Ability = r.Ability2 = r.Skill = r.Ability3 = 0;
+                r.Wheel = 0f;
             }
             pending = default;
             snapshotSchedule.Reset();
@@ -898,6 +903,7 @@ namespace ChessFight.RagdollLab.Net
             // middle for the bottom right in R1010, so the bar has its place again).
             if (staminaBar != null) staminaBar.enabled = Started() && !ended && !Spectating;
             // R697: a spectator's camera.
+            if (orbit != null) orbit.Watching = Spectating;
             if (Spectating) Watch();
             // The match sheet's piece icons (VoiceHud, R131): who has been promoted, as this PC draws them.
             foreach (var r in runners.Values) MatchPieces.Set(r.Id, r.Pawn != null ? r.Pawn.Piece : PieceKind.Pawn);
@@ -1009,6 +1015,8 @@ namespace ChessFight.RagdollLab.Net
                 input.ability2 = Take(ref r.Ability2);
                 input.ability3 = Take(ref r.Ability3);
                 input.skill = Take(ref r.Skill);
+                input.reel = r.Wheel;
+                r.Wheel = 0f;
                 r.Pawn.SetInput(input);
             }
         }
@@ -1055,6 +1063,7 @@ namespace ChessFight.RagdollLab.Net
                 jump = intent.Jump, shove = intent.Shove, shoveHeld = intent.ShoveHeld, grab = intent.Grab,
                 sprint = intent.Sprint, ability = intent.Ability, ability2 = intent.Ability2, ability3 = intent.Ability3, skill = skill,
                 emote = intent.Emote,   // R967: Ctrl+1 .. (the host's own pawn plays it; a client asks the host, ClientInput)
+                reel = intent.Reel,
             };
             // 12-05, the tease loop: the tease key (C) rides the emote ask (PawnRushTease.Ask), so it goes the emotes' way.
             if (intent.Emote == 0) local.emote = PawnRushTease.AskFor(intent.Tease && CourseSkills.SkillTree);
@@ -1843,6 +1852,7 @@ namespace ChessFight.RagdollLab.Net
                 r.Abilities2 = fresh.abilities2;
                 r.Abilities3 = fresh.abilities3;
                 r.Skills = fresh.skills;
+                r.Wheels = fresh.wheel;
                 r.PieceSeq = fresh.pieceSeq;
                 r.EmoteSeq = fresh.emoteSeq;   // an emote asked for before the host heard this player is not played late
             }
@@ -1865,6 +1875,7 @@ namespace ChessFight.RagdollLab.Net
             r.Ability2 = Mathf.Min(4, r.Ability2 + PressCount.Take(fresh.abilities2, ref r.Abilities2));
             r.Ability3 = Mathf.Min(4, r.Ability3 + PressCount.Take(fresh.abilities3, ref r.Abilities3));
             r.Skill = Mathf.Min(4, r.Skill + PressCount.Take(fresh.skills, ref r.Skills));
+            r.Wheel = Mathf.Clamp(r.Wheel + WheelCount.Take(fresh.wheel, ref r.Wheels), -32f, 32f);
             r.Input = fresh;
             r.Sequence = sequence;
             r.ClientTimeMs = clientTime;
@@ -1908,6 +1919,7 @@ namespace ChessFight.RagdollLab.Net
                 if (local.shove) me.Pawn.PredictPress(1, hold);
                 if (local.grab && !grabWasDown) me.Pawn.PredictPress(2, hold);
                 me.Pawn.ViewAim(local.aim);
+                if (me.Pawn.WheelOnSkill) myWheel.Add(local.reel);
             }
             grabWasDown = local.grab;
             // The counts every frame: the gate compares them with the ones last sent.
@@ -1917,6 +1929,7 @@ namespace ChessFight.RagdollLab.Net
             pending.abilities2 = myAbilities2;
             pending.abilities3 = myAbilities3;
             pending.skills = mySkills;
+            pending.wheel = myWheel.Count;
             if (!InputDue(now)) return;
             inputAt = now;
             pending.eventAck = inbox.Started ? inbox.Acked : (ushort)0;
