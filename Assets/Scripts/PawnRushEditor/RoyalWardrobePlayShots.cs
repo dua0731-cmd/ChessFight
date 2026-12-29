@@ -88,6 +88,7 @@ namespace ChessFight.PawnRush.Editor
             new Shot("cushion", V(-2f, 12f, 53f), V(-3f, 6.5f, 62f), 65f), new Shot("cushion_back", V(0f, 10.4f, 68.4f), V(2.6f, 6.6f, 59f), 65f),
             new Shot("porch", V(9f, 11f, 54.6f), V(4.5f, 7f, 58.7f), 62f), new Shot("board", V(-7.5f, 9.8f, 63.6f), V(-7.5f, 7f, 69.5f), 60f),
             new Shot("under_tray", V(1.5f, 1.8f, 33.5f), V(0f, 5.5f, 42f), 62f),
+            new Shot("joint", V(-5.6f, 9.6f, 59.2f), V(-2.3f, 7.1f, 61.6f), 50f), new Shot("joint_far", V(.6f, 9.4f, 63.6f), V(-2.2f, 7f, 61.5f), 50f),
         };
 
         // -rwPawns: in which picture, where (its foot is put on what lies under it), which way it looks (degrees from north), of which side.
