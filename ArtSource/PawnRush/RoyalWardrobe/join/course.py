@@ -793,6 +793,7 @@ def straps(wide, tall, n):
 
 
 def trunk_dividers():
+    """drawn with the first gap to the east, which is the wrong way about (the builder's DividerSide: the first to the west): hung flipped, below"""
     out = []
     for i, z in enumerate((3.2, 6.2, 9.2)):
         out += put(straps(4.95, 1.3, 13), ((-1 if i % 2 == 0 else 1) * 0.625, 0, 6.25 - z))
@@ -801,7 +802,7 @@ def trunk_dividers():
     return out
 
 
-on("RW trunk shell", "trunk_dividers", trunk_dividers, hides=("RW trunk (end strap|divider strap|divider roll)",))
+on("RW trunk shell", "trunk_dividers", trunk_dividers, flip=True, hides=("RW trunk (end strap|divider strap|divider roll)",))
 
 
 def trunk_lid():
