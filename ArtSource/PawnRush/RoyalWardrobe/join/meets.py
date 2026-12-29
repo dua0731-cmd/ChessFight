@@ -459,11 +459,12 @@ MODELS = dict(
     meet_scepter_W=lambda: scepter(0), meet_scepter_E=lambda: scepter(1), meet_porch_W=lambda: porch(0), meet_porch_E=lambda: porch(1),
     meet_screen=screen, meet_notch_2=lambda: notch(DOOR, OLD_NOTCH, -1), meet_notch_3=lambda: notch(THIRD_DOOR, OLD_PIT, 1),
 )
+# A ring of the grey box is a row of boxes with numbers behind their names: " #" (RoyalWardrobeDressing.Numberless).
 GREY = dict(
-    meet_tray="RW tray|RW tray rim|RW tray bead|RW tray jar|RW tray jar lid|RW tray jar knob|RW tray foot|RW tray leg|RW tray leg knop|RW tray leg flare",
-    meet_cushion="RW cushion|RW cushion side|RW cushion cord|RW cushion tassel knot|RW cushion tassel|RW cushion foot|RW cushion leg|RW cushion leg knop|RW cushion leg flare|RW scepter lamp post",
-    meet_scent="RW scent flask|RW scent flask shoulder|RW scent head|RW scent stopper|RW scent nozzle|RW scent nozzle ring", meet_scent_hose="RW scent hose",
-    meet_scent_bulb="RW scent bulb ball|RW scent bulb band", meet_scepter_W="RW scepter shaft|RW scepter orb|RW scepter rib|RW scepter gem|RW scepter ring",
+    meet_tray="RW tray|RW tray rim #|RW tray bead|RW tray jar|RW tray jar lid|RW tray jar knob|RW tray foot|RW tray leg|RW tray leg knop|RW tray leg flare",
+    meet_cushion="RW cushion|RW cushion side #|RW cushion cord #|RW cushion tassel knot|RW cushion tassel|RW cushion foot|RW cushion leg|RW cushion leg knop|RW cushion leg flare|RW scepter lamp post",
+    meet_scent="RW scent flask|RW scent flask shoulder|RW scent head|RW scent stopper|RW scent nozzle|RW scent nozzle ring #", meet_scent_hose="RW scent hose",
+    meet_scent_bulb="RW scent bulb ball|RW scent bulb band #", meet_scepter_W="RW scepter shaft|RW scepter orb|RW scepter rib|RW scepter gem|RW scepter ring #",
     meet_porch_W="|".join("RW chest W2 porch" + q for q in ("", " rail side plinth", " rail side cap", " rail side baluster", " rail N plinth", " rail N cap", " rail N baluster", " bracket")),
     meet_porch_E="|".join("RW chest E2 porch" + q for q in ("", " rail side plinth", " rail side cap", " rail side baluster", " rail N plinth", " rail N cap", " rail N baluster", " bracket")),
     meet_screen="|".join("RW chest E2 screen " + q for q in ("side plinth", "side cap", "side baluster", "end plinth", "end cap", "end baluster")), meet_notch_2="RW notch cover",
