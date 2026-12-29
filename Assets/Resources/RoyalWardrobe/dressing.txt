@@ -1315,3 +1315,78 @@ grey stool RW hall maid stool
 move 0.0000 -0.1700 0.0000 Cue earrings
 move 0.2300 0.0000 0.0000 RW trunk shell/Cue trunk SW
 move -0.2300 0.0000 0.0000 RW trunk shell/Cue trunk SE
+# written by ArtSource/PawnRush/RoyalWardrobe/join/meets.py from here on
+model meet_tray 0.0000 0.0000 41.2000 0 0 1 -
+model meet_cushion 0.0000 0.0000 62.4000 0 0 1 -
+model meet_scent 0.0000 0.0000 0.0000 0 0 1 RW scent/RW scent bottle W/RW scent body
+model meet_scent_hose 0.0000 0.0000 0.0000 0 0 1 RW scent/RW scent bottle W
+model meet_scent_bulb 0.0000 0.0000 0.0000 0 0 1 RW scent/RW scent bottle W/RW scent bulb W
+model meet_scent 0.0000 0.0000 0.0000 0 0 1 RW scent/RW scent bottle E/RW scent body
+model meet_scent_hose 0.0000 0.0000 0.0000 0 0 1 RW scent/RW scent bottle E
+model meet_scent_bulb 0.0000 0.0000 0.0000 0 0 1 RW scent/RW scent bottle E/RW scent bulb E
+model meet_scepter_W 0.0000 0.0000 0.0000 0 0 1 RW scepter W
+model meet_porch_W -7.5000 7.2000 58.4000 0 0 1 -
+model meet_notch_2 -7.5000 7.2000 58.4000 0 0 1 -
+model meet_notch_3 -7.5000 7.2000 67.9000 0 0 1 -
+model meet_scepter_E 0.0000 0.0000 0.0000 0 0 1 RW scepter E
+model meet_porch_E 7.5000 7.2000 56.9000 0 0 1 -
+model meet_notch_2 7.5000 7.2000 56.9000 0 0 1 -
+model meet_notch_3 7.5000 7.2000 64.9000 0 0 1 -
+model meet_screen 7.5000 7.2000 56.9000 0 0 1 -
+grey meet_tray RW tray
+grey meet_tray RW tray rim #
+grey meet_tray RW tray bead
+grey meet_tray RW tray jar
+grey meet_tray RW tray jar lid
+grey meet_tray RW tray jar knob
+grey meet_tray RW tray foot
+grey meet_tray RW tray leg
+grey meet_tray RW tray leg knop
+grey meet_tray RW tray leg flare
+grey meet_cushion RW cushion
+grey meet_cushion RW cushion side #
+grey meet_cushion RW cushion cord #
+grey meet_cushion RW cushion tassel knot
+grey meet_cushion RW cushion tassel
+grey meet_cushion RW cushion foot
+grey meet_cushion RW cushion leg
+grey meet_cushion RW cushion leg knop
+grey meet_cushion RW cushion leg flare
+grey meet_cushion RW scepter lamp post
+grey meet_scent RW scent flask
+grey meet_scent RW scent flask shoulder
+grey meet_scent RW scent head
+grey meet_scent RW scent stopper
+grey meet_scent RW scent nozzle
+grey meet_scent RW scent nozzle ring #
+grey meet_scent_hose RW scent hose
+grey meet_scent_bulb RW scent bulb ball
+grey meet_scent_bulb RW scent bulb band #
+grey meet_scepter_W RW scepter shaft
+grey meet_scepter_W RW scepter orb
+grey meet_scepter_W RW scepter rib
+grey meet_scepter_W RW scepter gem
+grey meet_scepter_W RW scepter ring #
+grey meet_porch_W RW chest W2 porch
+grey meet_porch_W RW chest W2 porch rail side plinth
+grey meet_porch_W RW chest W2 porch rail side cap
+grey meet_porch_W RW chest W2 porch rail side baluster
+grey meet_porch_W RW chest W2 porch rail N plinth
+grey meet_porch_W RW chest W2 porch rail N cap
+grey meet_porch_W RW chest W2 porch rail N baluster
+grey meet_porch_W RW chest W2 porch bracket
+grey meet_porch_E RW chest E2 porch
+grey meet_porch_E RW chest E2 porch rail side plinth
+grey meet_porch_E RW chest E2 porch rail side cap
+grey meet_porch_E RW chest E2 porch rail side baluster
+grey meet_porch_E RW chest E2 porch rail N plinth
+grey meet_porch_E RW chest E2 porch rail N cap
+grey meet_porch_E RW chest E2 porch rail N baluster
+grey meet_porch_E RW chest E2 porch bracket
+grey meet_screen RW chest E2 screen side plinth
+grey meet_screen RW chest E2 screen side cap
+grey meet_screen RW chest E2 screen side baluster
+grey meet_screen RW chest E2 screen end plinth
+grey meet_screen RW chest E2 screen end cap
+grey meet_screen RW chest E2 screen end baluster
+grey meet_notch_2 RW notch cover

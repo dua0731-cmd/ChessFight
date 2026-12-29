@@ -654,8 +654,8 @@ def scepter(south, orb):
     return out
 
 
-# R1202: the scepters are shorter, lie slantwise and end in the cushion, without the orb. Until they are joined anew they stay grey
-# (dressing.txt was edited by hand to match: no scepter_W / _E, the lamps at their far ends without cups).
+# R1202: the scepters are shorter, lie slantwise and end in the cushion, their orb small. Their models, with all else that stands
+# where the lanes meet, are meets.py's since 2026-12-29 (run it after unity.py's `table`, which writes dressing.txt anew).
 SCEPTERS_JOINED = False
 for _s in "WE" if SCEPTERS_JOINED else "":
     _at = [o["m"][2, 3] for o in grey().objects if o["path"] == "RW scepter " + _s][0]
