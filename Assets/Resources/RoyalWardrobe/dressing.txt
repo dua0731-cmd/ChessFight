@@ -1334,7 +1334,7 @@ model meet_notch_2 7.5000 7.2000 56.9000 0 0 1 -
 model meet_notch_3 7.5000 7.2000 64.9000 0 0 1 -
 model meet_screen 7.5000 7.2000 56.9000 0 0 1 -
 grey meet_tray RW tray
-grey meet_tray RW tray rim
+grey meet_tray RW tray rim #
 grey meet_tray RW tray bead
 grey meet_tray RW tray jar
 grey meet_tray RW tray jar lid
@@ -1344,8 +1344,8 @@ grey meet_tray RW tray leg
 grey meet_tray RW tray leg knop
 grey meet_tray RW tray leg flare
 grey meet_cushion RW cushion
-grey meet_cushion RW cushion side
-grey meet_cushion RW cushion cord
+grey meet_cushion RW cushion side #
+grey meet_cushion RW cushion cord #
 grey meet_cushion RW cushion tassel knot
 grey meet_cushion RW cushion tassel
 grey meet_cushion RW cushion foot
@@ -1358,15 +1358,15 @@ grey meet_scent RW scent flask shoulder
 grey meet_scent RW scent head
 grey meet_scent RW scent stopper
 grey meet_scent RW scent nozzle
-grey meet_scent RW scent nozzle ring
+grey meet_scent RW scent nozzle ring #
 grey meet_scent_hose RW scent hose
 grey meet_scent_bulb RW scent bulb ball
-grey meet_scent_bulb RW scent bulb band
+grey meet_scent_bulb RW scent bulb band #
 grey meet_scepter_W RW scepter shaft
 grey meet_scepter_W RW scepter orb
 grey meet_scepter_W RW scepter rib
 grey meet_scepter_W RW scepter gem
-grey meet_scepter_W RW scepter ring
+grey meet_scepter_W RW scepter ring #
 grey meet_porch_W RW chest W2 porch
 grey meet_porch_W RW chest W2 porch rail side plinth
 grey meet_porch_W RW chest W2 porch rail side cap
