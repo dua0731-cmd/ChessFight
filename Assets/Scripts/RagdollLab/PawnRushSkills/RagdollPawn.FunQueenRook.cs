@@ -330,27 +330,23 @@ namespace ChessFight.RagdollLab
 
         void SlideOffFunWall4(PawnRushKitWall w)
         {
-            var box = w.Collider as BoxCollider;
-            if (box == null || !box.enabled) return;
-            Transform t = box.transform;
-            float halfX = box.size.x * 0.5f, halfZ = box.size.z * 0.5f, top = box.center.y + box.size.y * 0.5f;
+            float halfX = w.Thick * 0.5f;
             float speed = Mathf.Max(0.5f, PawnRushQueenRookFun.WallSlideSpeed);
             foreach (var p in All)
             {
                 if (p == null || p == this || p.NetworkPuppet || p.bodies == null || p.bodies[0] == null || IsAllyOf(p)) continue;
-                Vector3 l = t.InverseTransformPoint(p.FeetPoint);
-                if (Mathf.Abs(l.z - box.center.z) > halfZ + 0.25f) continue;
-                float x = l.x - box.center.x, ax = Mathf.Abs(x);
-                if (l.y < top - 0.35f)
+                if (!w.Over(p.FeetPoint, out float x, out float above)) continue;
+                float ax = Mathf.Abs(x);
+                if (above < -0.35f)
                 {
                     // Below the top, at a face: the side it is on (where a climb starts).
                     if (ax < halfX + 1.2f && ax > halfX - 0.05f) funWallSide4[(w, p)] = x >= 0f ? 1f : -1f;
                     continue;
                 }
-                if (ax > halfX + 0.3f || l.y > top + 1.2f || p.Climbing || p.Floating) continue;
+                if (ax > halfX + 0.3f || above > 1.2f || p.Climbing || p.Floating) continue;
                 // Off the side it did not climb from (a climb takes it over), else the nearer side.
                 float sign = funWallSide4.TryGetValue((w, p), out float from) ? -from : x >= 0f ? 1f : -1f;
-                Vector3 off = FlatDir(t.right * sign);
+                Vector3 off = FlatDir(w.transform.right * sign);
                 p.SlideOffTop4(off, speed);
                 funSlidNow4.Add(p);
                 if (funSliding4.Add(p)) PawnRushQueenRookFun.TellSlid(this, p);

@@ -83,6 +83,8 @@ namespace ChessFight.RagdollLab.Editor
                 string team = Arg("-fxTeam", "").ToLowerInvariant();
                 PawnRushFxSheet.CasterTeam = team == "white" ? 0 : team == "black" ? 1 : -1;
                 PawnRushFxSheet.ViewAs = Arg("-fxView", "self").ToLowerInvariant();
+                PawnRushFxSheet.ComicLook = Arg("-fxLook", "real").ToLowerInvariant() == "comic";   // R1227
+                PawnRushFxSheet.DarkFloor = Arg("-fxFloor", "").ToLowerInvariant() == "dark";
                 PawnRushFxSheet.Begin(folder, Arg("-fxShots", "set3"), () =>
                 {
                     SessionState.SetBool(ExitKey, true);

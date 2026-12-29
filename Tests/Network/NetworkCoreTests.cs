@@ -5767,6 +5767,12 @@ public static class NetworkCoreTests
                 carpet.Set(PawnRushLoadout.Row(PieceKind.Queen),1,PawnRushSkillIds.Procession);
                 Check(PawnRushLoadout.Decode(carpet.Encode()).Same(carpet) && carpet.Skill(PieceKind.Queen,1)==PawnRushSkillIds.Procession && !carpet.Same(game)
                       && PawnRushSkillIds.FirstConfirmed(PawnRushSkillIds.RingShove) && PawnRushSkillIds.OldPiece(PawnRushSkillIds.RingShove)==PieceKind.Queen,"the carpet remains selectable, the shove is the queen's own");
+                // R1227: a loadout kept before the defaults changed (this very text) is read as the game's skills now, once a PC.
+                var keptOld=PawnRushLoadout.Decode("3|171,181,172,0,176,143,0,0,175,147,0,0,178,180,0,0,164,165,0,0,0,0,0,0|1,1,1,1,1,1|0|2|0|0|0|0|0");
+                Check(keptOld.RenewOldDefaults() && keptOld.Same(game) && !keptOld.RenewOldDefaults(),"the earlier defaults kept on a PC become the game's now, once");
+                var picked=PawnRushLoadout.GameDefault(); picked.Set(2,0,PawnRushSkillIds.PinBeam); picked.Set(2,1,PawnRushSkillIds.Sermon); picked.Set(4,0,PawnRushSkillIds.Procession);
+                var pickedWas=PawnRushLoadout.Decode(picked.Encode());
+                Check(!picked.RenewOldDefaults() && picked.Same(pickedWas),"a row picked otherwise stays as it was picked");
                 // The unlock timing: the pawn of three - F from the start, E after the opening mini-game, R after the middle one.
                 var three=PawnRushLoadout.GameDefault(); Check(three.Apply(PawnRushLoadout.OpUnlock,PawnRushLoadout.UnlockPawnThree),"the pawn of three picked");
                 Check(three.NormalSlotsOf(PieceKind.Pawn)==3&&three.NormalSlotsOf(PieceKind.Rook)==2&&three.Skill(PieceKind.Pawn,2)==PawnRushSkillIds.RopePassant&&three.SlotOf(PieceKind.Pawn,PawnRushSkillIds.RopePassant)==2
@@ -6825,6 +6831,13 @@ public static class NetworkCoreTests
                     Check(taken==1000,$"{profile}: {taken} presses for 1000");
                 }
                 byte wrap=255; Check(PressCount.Take(0,ref wrap)==1&&PressCount.Take(0,ref wrap)==0,"count wraps"); });
+            Test("r1227 the wheel's count keeps every turn through lost packets, both ways, and small turns add up",() => {
+                var rng=new Random(1227); var wheel=new WheelCount(); byte seen=0; float turned=0,taken=0;
+                for(int i=0;i<4000;i++) { int n=rng.Next(-2,3); wheel.Add(n); turned+=n; if(rng.Next(4)!=0) taken+=WheelCount.Take(wheel.Count,ref seen); }
+                taken+=WheelCount.Take(wheel.Count,ref seen); Check(taken==turned,"turned "+turned+" taken "+taken);
+                Check(WheelCount.Take(wheel.Count,ref seen)==0,"a packet heard twice turns nothing");
+                var pad=new WheelCount(); byte at=0; for(int i=0;i<40;i++) pad.Add(-0.0625f); Check(WheelCount.Take(pad.Count,ref at)==-2.5f,"small turns");
+                pad.Add(float.NaN); pad.Add(float.PositiveInfinity); Check(WheelCount.Take(pad.Count,ref at)==0,"not a number"); });
             Test("Skill moments: 1000 over 10% loss both ways, reordering and repeats are drawn exactly once each (C5)", () => {
                 foreach (int loss in new[]{5,10})
                 {

@@ -765,7 +765,8 @@ namespace ChessFight.RagdollLab
             public float head = 1f, tail, taper, fade = 1f, coreShare = 0.3f, inkShare = 0.22f, opacity = 1f;
             public Color core = Color.white;
 
-            public Strip(SkillInkKit kit, Palette colors)
+            /// <param name="made">R1227: of another material than the inked band (its properties are set the same)</param>
+            public Strip(SkillInkKit kit, Palette colors, Material made = null)
             {
                 go = new GameObject("Strip");
                 go.transform.SetParent(kit.root, false);
@@ -773,7 +774,7 @@ namespace ChessFight.RagdollLab
                 mesh.MarkDynamic();
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
                 r = go.AddComponent<MeshRenderer>();
-                r.sharedMaterial = kit.matBand;
+                r.sharedMaterial = made != null ? made : kit.matBand;
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 r.enabled = false;
                 this.colors = colors;

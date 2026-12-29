@@ -198,12 +198,15 @@ namespace ChessFight.RagdollLab
                 case SkillFxKind.PawnHit:
                     if (fx == null) fx = GetComponent<PawnRushSkillFx>();
                     if (fx != null && fx.KwSwordShoveOf(e)) break;   // R1028: Sword Fight's king walk shove - no pawn bump
+                    if (fx != null && e.count == 1 && e.by != null && e.by.Piece == PieceKind.Knight && fx.RealSoundFor(e.by)) break;   // R1227: its hind kick has its own hit there
                     Play("PawnBump", e.at, e.count == 1 ? -3f : 0f, e.count == 1 ? 1.1f : 1f); break;
                 case SkillFxKind.PawnHelp: Play("PawnCrouch", e.at, 2f); break;
                 case SkillFxKind.QueenBlast: Play("QueenBlast", e.at); break;
                 // 10-25 (the queen drawn for real): each piece her shock hits, the knocked-down one lower and heavier. Silent
                 // until Resources/PawnRushSkillSfx/QueenHit is there.
-                case SkillFxKind.QueenHit: Play("QueenHit", e.at, e.count == 1 ? -2f : 0f, e.count == 1 ? 1.1f : 0.85f); break;
+                case SkillFxKind.QueenHit:
+                    if (RealShared("FeelHit", e.by, out string struck)) { Play(struck, e.at); break; }
+                    Play("QueenHit", e.at, e.count == 1 ? -2f : 0f, e.count == 1 ? 1.1f : 0.85f); break;
                 case SkillFxKind.BishopWire:
                     Play("BishopLand", e.at);
                     if (e.source is SkillTripwire w && !wires.ContainsKey(w)) wires[w] = new WireWatch { armed = w.Armed, at = e.at };
@@ -261,16 +264,27 @@ namespace ChessFight.RagdollLab
         {
             switch (e.count)
             {
-                case RagdollPawn.FeelPressMoment: Play(Slot("FeelPress", "RookTick"), e.at, 3f); break;
+                case RagdollPawn.FeelPressMoment:
+                    // R1227: the real set has no press sound, whoever and whichever key (the user 2026-12-29: "누름은 f e나 모든 스킬이 통일 되야", then "누름 소리는 빼주고").
+                    if (fx == null) fx = GetComponent<PawnRushSkillFx>();
+                    if (fx != null && fx.RealSoundFor(null)) break;
+                    Play(Slot("FeelPress", "RookTick"), e.at, 3f); break;
                 case RagdollPawn.FeelHitMoment:
                     if (fx == null) fx = GetComponent<PawnRushSkillFx>();
                     // R1033 ③ (the bishop's blow), R1028 · R1029 · R1030 · R1038 ③ 이어서: a Sword Fight ultimate's hit has its
                     // own sound (PawnRushSkillFx.SwordLook.cs, SwordUltFeelOf), so no Pawn Rush knock with it.
-                    if (fx != null && fx.SwordUltFeelOf(e)) break;
+                    if (fx != null && (fx.SwordUltFeelOf(e) || fx.RealPickedNow(e.by))) break;   // (R1227: nor the shared hit)
+                    if (RealShared("FeelHit", e.by, out string hit)) { Play(hit, e.at); break; }
                     Play(Slot("FeelHit", "QueenHit"), e.at); break;
                 case RagdollPawn.FeelMissMoment:
                     if (fx == null) fx = GetComponent<PawnRushSkillFx>();
                     if (fx != null && fx.SwordUltFeelOf(e)) break;   // R1038 ③ 이어서: the knight's empty landing is KnightUltMiss
+                    if (RealShared("FeelMiss", e.by, out string swish) && RealShared("FeelMissAfter", e.by, out string after))
+                    {
+                        Play(swish, e.at);
+                        PlayLater(0.3f, after, e.at);
+                        break;
+                    }
                     Play(Slot("FeelMiss", "BishopRopeThrow"), e.at, 2f, 0.8f);
                     PlayLater(0.3f, Slot("FeelMissAfter", "SkillFail"), e.at);
                     break;
@@ -278,6 +292,22 @@ namespace ChessFight.RagdollLab
         }
 
         string Slot(string own, string standIn) => sounds.ContainsKey(own) ? own : standIn;
+
+        /// <summary>R1227 (the user's picks by ear, 2026-12-29): the shared hit and miss of the real set, where
+        /// <paramref name="by"/> is drawn for real (never the pawn, never Sword Fight). Read on first use.</summary>
+        bool RealShared(string moment, RagdollPawn by, out string key)
+        {
+            key = "Real/" + moment;
+            if (fx == null) fx = GetComponent<PawnRushSkillFx>();
+            if (fx == null || !fx.RealSoundFor(by)) return false;
+            if (sounds.ContainsKey(key)) return true;
+            var asset = Resources.Load<AudioClip>(PawnRushSkillFx.RealSoundFolder + PawnRushSkillFx.RealClipName(moment, 0));
+            var ready = asset != null ? Prepare(asset) : null;
+            if (ready == null) return false;
+            sounds[key] = new Sound { name = key, clip = ready };
+            Level[key] = PawnRushSkillFx.RealVoices[moment].level;
+            return true;
+        }
 
         Watch OwnerWatch(RagdollPawn by) => by != null && watched.TryGetValue(by, out var w) ? w : null;
 

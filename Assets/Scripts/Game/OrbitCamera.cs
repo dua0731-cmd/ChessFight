@@ -93,6 +93,13 @@ namespace ChessFight.Game
         public static System.Func<Transform, bool> Climbs;
         // Only the camera following a rook that is building needs a view over its parapet.
         public static System.Func<Transform, bool> BuildingWall;
+        // The mouse wheel is a skill's now, not the camera's (R1227, the user 12-29: "휠 밧줄은 하면 카메라가 움직이는 데"): the
+        // followed bishop's rope. LabCamera had this rule for itself only, so in a match the wheel zoomed. Null: never.
+        public static System.Func<Transform, bool> WheelTaken;
+        /// <summary>Someone else's piece is only watched (a spectator): the wheel stays the camera's.</summary>
+        public bool Watching { get; set; }
+        const float WheelRest = 0.3f;   // a turn still going as the skill ends does not run on into the zoom
+        float wheelFreeAt;
         float wallView;
         const float AimReach = 2.3f, AimShoulder = 0.85f, AimFov = 10f;
         float aimK;
@@ -240,7 +247,11 @@ namespace ChessFight.Game
                 yaw += GameSettings.LookX * mouseSensitivity;
                 pitch = Mathf.Clamp(pitch - GameSettings.LookY * mouseSensitivity, FreeFly ? -85f : minPitch, FreeFly ? 85f : maxPitch);
                 float wheel = Input.mouseScrollDelta.y;
-                if (!FreeFly && !fixedDistance && Mathf.Abs(wheel) > 0.01f)
+                bool turned = Mathf.Abs(wheel) > 0.01f;
+                if (!Watching && WheelTaken != null && target != null && WheelTaken(target)) wheelFreeAt = Time.unscaledTime + WheelRest;
+                bool skills = Time.unscaledTime < wheelFreeAt;
+                if (skills && turned) wheelFreeAt = Time.unscaledTime + WheelRest;
+                if (!FreeFly && !fixedDistance && !skills && turned)
                     distance = Mathf.Clamp(distance * Mathf.Pow(0.88f, wheel), minDistance, maxDistance);
             }
             if (FreeFly)

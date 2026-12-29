@@ -1,0 +1,9 @@
+# Is the simulation still the one the study used? The one-PC record of R306 (VALIDATION.md: answered 18, seen 63, playback delay 39 ms),
+# played with 12 seeds (-Seeds 12). The study's table (5.5) and the run of 2026-12-28 on v123 give:
+#   even    answered 16   seen 58    delay 40.5   28.9 KB/s
+#   uneven  answered 18   seen 68    delay 50
+#   before  answered 37   seen 124   delay 80     (the game before R306: 30 a second)
+# The record lies between "even" and "uneven". No single setting gives all three numbers at once.
+name=even link=lab people=3 hostFps=118 fps=118 rtt=0 hostLine=loop lines=loop stepMs=0.6 frameJit=0.15 seconds=80 warm=20 probeEvery=0 overhead=0 skillBytes=12
+name=uneven link=lab people=3 hostFps=118 fps=118 rtt=0 hostLine=loop lines=loop stepMs=0.6 frameJit=0.3 frameTail=0.12 frameTailMs=6 seconds=80 warm=20 probeEvery=0 overhead=0 skillBytes=12
+name=before link=lab people=3 hostFps=118 fps=118 rtt=0 hostLine=loop lines=loop stepMs=0.6 frameJit=0.3 frameTail=0.12 frameTailMs=6 seconds=80 warm=20 probeEvery=0 overhead=0 skillBytes=12 before=1235

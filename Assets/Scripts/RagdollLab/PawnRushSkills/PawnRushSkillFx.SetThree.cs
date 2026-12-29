@@ -138,8 +138,8 @@ namespace ChessFight.RagdollLab
                 case SkillFxKind.S3StoneShot: CmStoneShot(e); UltClip(UltClipId.Whoosh, 0.6f * lvl, 0.6f); break;
                 case SkillFxKind.S3StoneBreak: CmStoneBreak(e); UltClip(UltClipId.Crack, 0.8f * lvl, 0.8f); break;
                 case SkillFxKind.S3WaterThrow: CmFlaskThrow(e); break;
-                case SkillFxKind.S3Puddle: CmPuddle(e); UltClip(UltClipId.Crack, 0.5f * lvl, 1.8f); break;
-                case SkillFxKind.S3Slip: CmSlip(e); UltClip(UltClipId.Wah, 0.6f * lvl, 1.1f); break;
+                case SkillFxKind.S3Puddle: CmPuddle(e); if (!SkSayFor(e.by, "BpSplash", lvl)) UltClip(UltClipId.Crack, 0.5f * lvl, 1.8f); break;
+                case SkillFxKind.S3Slip: CmSlip(e); if (!SkSlip(e.by, lvl)) UltClip(UltClipId.Wah, 0.6f * lvl, 1.1f); break;
                 case SkillFxKind.S3Kick: CmKick(e, lvl); break;
                 case SkillFxKind.S3Hit: CmHit(e); break;
             }
@@ -150,6 +150,11 @@ namespace ChessFight.RagdollLab
         void CmHit(SkillFxEvent e)
         {
             if (e.target == null) return;
+            if (RealFor(e.by))   // R1227
+            {
+                RealHitFx(e, Mathf.Clamp(e.count, 1, 3), e.count >= 3 ? 5 : 3);
+                return;
+            }
             var p = S3Colors(e.by);
             float size = 1f + 0.15f * Mathf.Clamp(e.count - 1, 0, 3);
             CmSmack(e.target, e.at, FlatDir(e.dir) + Vector3.up * 0.35f, p, size);
@@ -306,6 +311,11 @@ namespace ChessFight.RagdollLab
 
         void CmKick(SkillFxEvent e, float lvl)
         {
+            if (RealSet && kit != null)   // R1227
+            {
+                RealKick(e, lvl);
+                return;
+            }
             Vector3 fwd = FlatDir(e.dir), back = -fwd;
             var p = S3Colors(e.by);
             if (e.count == 0)
@@ -788,6 +798,11 @@ namespace ChessFight.RagdollLab
         void CmFlaskThrow(SkillFxEvent e)
         {
             if (kit == null) return;
+            if (RealSet)   // R1227
+            {
+                RealFlaskThrow(e);
+                return;
+            }
             Vector3 from = e.at, to = e.normal;
             float time = Mathf.Max(0.1f, e.size);
             // R996 (§3-4): a team's bottle is its holy water's glass with a cork of its metal, no cross on its belly.
@@ -827,6 +842,11 @@ namespace ChessFight.RagdollLab
             Vector3 at = Ground(e.at) + Vector3.up * 0.012f;
             float radius = Mathf.Max(0.3f, e.size), seconds = (lasts > 0f ? lasts : Params != null ? Params.waterSeconds : 4f) - e.late;
             if (seconds < 0.1f) return;   // R1134: told of it only now, and it has dried
+            if (RealSet)   // R1227
+            {
+                RealPuddle(e.by, at, radius, seconds);
+                return;
+            }
             if (HolyOf(e.by) is HolyWater holy)
             {
                 HolyPuddle(e.by, holy, at, radius, seconds);
@@ -870,6 +890,11 @@ namespace ChessFight.RagdollLab
 
         void CmSlip(SkillFxEvent e)
         {
+            if (RealSet && kit != null)   // R1227
+            {
+                RealSlip(e);
+                return;
+            }
             kit?.Drops(e.at + Vector3.up * 0.2f, Vector3.up + FlatDir(e.dir) * 0.5f, CmWater, 5, 6f);
             CmPoof(e.at + Vector3.up * 0.1f, CmWater, 3, 0.5f, 0.26f, 0.35f, 0.4f);
             if (e.target != null)

@@ -478,7 +478,11 @@ namespace ChessFight.Network
         //      mode it came in with, and an older host answers neither ask.
         // v123 (2026-12-28, the build branch claude/project-thread-kg8dds only): main's v119, develop's v121 and the room's v122
         //      joined, with the course veil (R1217), the emote wheel (R1220) and the bots' hitches (R1216). Nothing else changed.
-        public const string Protocol = "chessfight.dua0731.network.v123";
+        // v125 (R1227, 2026-12-29; v124 is develop's): the rook's built wall follows the floor up and down a slope. No packet changed, but
+        //      every PC measures the floor for itself: an older one would show a level wall where the host's solid one climbs.
+        //      And (the same day, before v125 left this PC) the match's and the yard's inputs carry the mouse wheel, one byte
+        //      each: a client's bishop lets its rope out and takes it in. An older host would refuse every input.
+        public const string Protocol = "chessfight.dua0731.network.v125";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
         public const uint DevAppId = 480;

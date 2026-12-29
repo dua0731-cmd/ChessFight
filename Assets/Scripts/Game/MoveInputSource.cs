@@ -31,6 +31,9 @@ namespace ChessFight.Game
         // Edge (12-05, the tease loop): the tease key (메롱, C; PawnRushTease.KeyPressed). A Pawn Rush round sends it as the
         // emote ask PawnRushTease.Ask (PlaytestSpawner offline, SteamPawnRushLink online); everything else ignores it.
         public bool Tease;
+        // The mouse wheel's notches this frame (up more than 0), while the cursor is the game's: a skill that takes the wheel
+        // (the bishop's rope) reads it, and the camera leaves it alone then (OrbitCamera.WheelTaken).
+        public float Reel;
     }
 
     public interface IMoveInputSource
@@ -92,6 +95,7 @@ namespace ChessFight.Game
                     Ability3 = SkillTestKeys && !ChatBox.KeysHeld && LegacyKeys.Down(KeyCode.R),
                     Emote = (byte)EmoteKeys.Pressed(),
                     Tease = PawnRushTease.KeyPressed(),
+                    Reel = Cursor.lockState == CursorLockMode.Locked ? UnityEngine.Input.mouseScrollDelta.y : 0f,
                 };
             }
             catch (InvalidOperationException)

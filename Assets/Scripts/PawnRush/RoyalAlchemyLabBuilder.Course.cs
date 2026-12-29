@@ -14,7 +14,8 @@ namespace ChessFight.PawnRush
     {
         // alchemy_lab_layout.py WAY: the one route. Way[i] -> Way[i + 1] is a '펑' for i in HopAt (the steam jumps' throws
         // ③ ⑤ and the pressure fork's two rows ⑦) and the climb up the worm for i == ClimbAt. Grey box, 12-20: 22 - 23 and
-        // 46 - 48 follow the steam jumps' landings (Hop3To, Hop5To).
+        // 46 - 48 follow the steam jumps' landings (Hop3To, Hop5To). v0.4 (12-28): 54 - 61 go off the deck on to the fork's line
+        // and straight along it.
         public static readonly Vector3[] Way =
         {
             V(0f, 0f, 0f), V(0f, 0f, 7f), V(0f, 4.4f, StemTop),
@@ -28,9 +29,9 @@ namespace ChessFight.PawnRush
             V(35f, 13.2f, 41.95f), V(34.85f, 13.2f, 40.68f), V(34.44f, 13.2f, 39.48f), V(33.79f, 13.2f, 38.38f), V(32.92f, 13.2f, 37.45f),
             V(31.87f, 13.2f, 36.73f), V(30.69f, 13.2f, 36.24f), V(29.44f, 13.2f, 36.02f), V(28.16f, 13.2f, 36.06f), V(18.5f, 13.2f, 37.4f),
             V(-3.18f, 17.6f, 40.91f), V(-3.69f, 17.6f, 41.27f), V(-4.24f, 17.6f, 41.76f), V(-4.68f, 17.6f, 42.24f), V(-5.46f, 17.6f, 43.52f),
-            V(-5.91f, 17.6f, 44.96f), V(-5.98f, 17.6f, 46.46f), V(-5.68f, 17.6f, 47.93f), V(-5.02f, 17.6f, 49.29f), V(-4.05f, 17.6f, 50.43f),
-            V(-2.82f, 17.6f, 51.3f), V(-7f, 17.6f, 54f), V(-8.1f, 17.6f, 57f), V(14f, 17.6f, 66f), V(14f, 17.6f, 68.6f),
-            V(0f, 17.6f, 76f), V(0f, 17.6f, 80f),
+            V(-5.91f, 17.6f, 44.96f), V(-5.98f, 17.6f, 46.46f), V(-6.1f, 17.6f, 47.93f), V(-6.7f, 17.6f, 49.4f), V(-7.25f, 17.6f, 50.8f),
+            OnAxis(0f, -14.7f, L4), OnAxis(0f, -13.9f, L4), OnAxis(0f, -ForkRow, L4), OnAxis(0f, TankIn, L4), OnAxis(0f, 1f, L4),
+            V(0f, 17.6f, FlaskIn), V(0f, 17.6f, 80f),
         };
         public static readonly int[] HopAt = { 21, 45, 58, 60 };
         public const int ClimbAt = 25;
@@ -61,8 +62,8 @@ namespace ChessFight.PawnRush
             }
             Gap("AL steam jump (west) to the neck ring", V(-21.7f, 3.4f, 52.7f), V(2.6f, 12.4f, 59.9f), "슈퍼 점프: 증기가 목 고리로 튕겨 올림 (4.4 → 8.8 m)");
             Gap("AL steam jump (east) to the top deck", V(-4.8f, 12.2f, 33.8f), V(20.3f, 21.2f, 42.2f), "슈퍼 점프: 증기가 꼭대기 판으로 튕겨 올림 (13.2 → 17.6 m)");
-            Gap("AL pressure fork to the cooling tank", V(-9f, 16.6f, 55f), V(15f, 19.6f, 67f), "압력 갈래: 센 원 하나만 냉각 통 뚜껑의 금 고리로 튕김 (17.6 → 17.6 m)");
-            Gap("AL cooling tank to the receiving flask", V(-.6f, 16.6f, 67f), V(15f, 19.6f, 77f), "압력 갈래: 냉각 통의 센 원 하나만 받는 플라스크의 금 고리로 튕김");
+            Gap("AL pressure fork to the cooling tank", V(-9f, 16.6f, 53f), V(-2.5f, 19.6f, 65f), "압력 갈래: 센 원 하나만 냉각 통 뚜껑의 금 고리로 튕김 (17.6 → 17.6 m)");
+            Gap("AL cooling tank to the receiving flask", V(-4.5f, 16.6f, 65f), V(1.5f, 19.6f, 79f), "압력 갈래: 지금 압력이 온 원만 받는 플라스크의 금 고리로 튕김");
             ProgressRoute(b);
             Signs(b);
         }
@@ -74,12 +75,15 @@ namespace ChessFight.PawnRush
         // 0 .. 11; each faces the way on. 12-20 (the user died at once on coming back to 9: "이 구간 리스폰이 도면 장애물이 바로
         // 있어서 죽어버려"): every respawn spot out of the devices - 9 behind the shut vents (QuietFrom .. QuietTo), 1 in the lee
         // of the shield at z 20.5 (it stood where both bellows blow), 2 on the plate past the second bellows' wind (z > 32.5).
+        // v0.4 (12-28, the user: "사진에서 죽으면 증류 단지 때문에 리스폰 되자마자 바로 죽어"): 8 stood between pots 1 and 2, its spots 13 cm
+        // out of the foam and the foam's push at whoever took one step; now on the pier past the last pot, 6.9 m from it. Who the
+        // pots throw off starts again before the first one (7). 10 and 11 stand on the fork's line, facing along it.
         public static readonly Vector3[] CheckpointAt =
         {
             V(0f, L0, 3.5f), V(1.2f, StemY(20.5f), 20.5f), V(-1.8f, L1, 33.9f), V(-18.13f, L1, 38.95f), V(-30.2f, L1, 45.4f), V(3.03f, L2, 56.57f),
-            V(25.11f, L2, 49.55f), V(27.04f, L3, 47.67f), V(34.95f, L3, 42.78f), V(-5.09f, L4, 42.82f), V(-9f, L4, 53f), V(14f, L4, 66f),
+            V(25.11f, L2, 49.55f), V(27.04f, L3, 47.67f), V(23.33f, L3, 36.73f), V(-5.09f, L4, 42.82f), OnAxis(0f, -15.3f, L4), OnAxis(0f, -.6f, L4),
         };
-        public static readonly float[] CheckpointYaw = { 0f, 0f, 270f, 292.7f, 299f, 107.7f, 107.7f, 70.9f, 172.5f, 328f, 0f, 305.5f };
+        public static readonly float[] CheckpointYaw = { 0f, 0f, 270f, 292.7f, 299f, 107.7f, 107.7f, 70.9f, 277.9f, 328f, ForkYaw, ForkYaw };
 
         // A checkpoint's trigger over the whole disc of radius `r` round `c` (3 m up from its floor); its respawn spots stay.
         static CourseCheckpoint CoverDisc(CourseCheckpoint cp, Vector2 c, float r)
@@ -89,35 +93,24 @@ namespace ChessFight.PawnRush
             return CourseBuilder.CheckpointBox(cp, V(centre.x, 0f, centre.z), V(2f * r, 3f, 2f * r));
         }
 
-        // A checkpoint's trigger across a ring round `c` (from `r0` to `r1`), `along` m along the way, through its spot: the
-        // checkpoint's across (its x) has to lie along the radius, as it does when it faces round the ring.
-        static CourseCheckpoint AcrossRing(CourseCheckpoint cp, Vector2 c, float r0, float r1, float along)
-        {
-            var t = cp.transform;
-            Vector3 centre = Quaternion.Inverse(t.localRotation) * (V(c.x, t.localPosition.y, c.y) - t.localPosition);
-            float inward = Mathf.Sign(centre.x), d = new Vector2(centre.x, centre.z).magnitude;
-            // A point r from `c` on the checkpoint's side lies at x = inward * (d - r): from the rim (r1) to the flue's face (r0).
-            float near = inward * (d - r1), far = inward * (d - r0);
-            return CourseBuilder.CheckpointBox(cp, V((near + far) * .5f, 0f, 0f), V(Mathf.Abs(far - near), 3f, along));
-        }
-
         static void Checkpoints(CourseBuilder b)
         {
             CourseBuilder.CoverFloor(b.Checkpoint(0, CheckpointAt[0], CheckpointYaw[0], 10f), EntryX0, EntryX1, 0f, EntryZ1);           // the entry plate
             CourseBuilder.CheckpointBox(b.Checkpoint(1, CheckpointAt[1], CheckpointYaw[1], 1.5f), V(-1.2f, 0f, 0f), V(6f, 3f, 2f));      // the stem, in a shield's lee
             CourseBuilder.CheckpointBox(b.Checkpoint(2, CheckpointAt[2], CheckpointYaw[2], 3f), V(-1.3f, 0f, 0f), V(6f, 3f, 3f));        // the cauldron's plate
             CourseBuilder.CheckpointBox(b.Checkpoint(3, CheckpointAt[3], CheckpointYaw[3], 2.4f), Vector3.zero, V(2.6f, 3f, 1.4f));      // the west bridge's middle
-            // 4 and 8 (12-21, the user: "여기 리스폰 구간 오른쪽으로 나가면 리스폰 터치를 안하고 나갈거 같아"): an athanor's top is a
-            // ring round its flue, walked either way on the west one - 4 covers the whole top; on the east one the fire wall
-            // stops the way back, so 8 spans the ring from the flue to the rim.
+            // 4 (12-21, the user: "여기 리스폰 구간 오른쪽으로 나가면 리스폰 터치를 안하고 나갈거 같아"): an athanor's top is a ring round its
+            // flue, walked either way on the west one - 4 covers the whole top.
             CoverDisc(b.Checkpoint(4, CheckpointAt[4], CheckpointYaw[4], 4f), WestT, TowerR + .3f);                                     // the west athanor's top
             CourseBuilder.CheckpointBox(b.Checkpoint(5, CheckpointAt[5], CheckpointYaw[5], 4f), Vector3.zero, V(5f, 3f, 3f));            // the neck ring
             CourseBuilder.CheckpointBox(b.Checkpoint(6, CheckpointAt[6], CheckpointYaw[6], 2.4f), Vector3.zero, V(2.6f, 3f, 2f));        // the worm's foot
             CourseBuilder.CheckpointBox(b.Checkpoint(7, CheckpointAt[7], CheckpointYaw[7], 3f), Vector3.zero, V(4f, 3f, 3f));            // over the worm
-            AcrossRing(b.Checkpoint(8, CheckpointAt[8], CheckpointYaw[8], 1.5f), EastT, FlueR, TowerR + .3f, 1.5f);                     // between pots 1 and 2
+            // The east pier past pot 3, from the athanor's rim to its head's end and 4.5 m either side: whoever leaps from the rim
+            // straight on to the head goes through it too.
+            CourseBuilder.CheckpointBox(b.Checkpoint(8, CheckpointAt[8], CheckpointYaw[8], 2.4f), V(0f, 0f, 2f), V(9f, 3f, 10.4f));
             CourseBuilder.CheckpointBox(b.Checkpoint(9, CheckpointAt[9], CheckpointYaw[9], 3f), Vector3.zero, V(4f, 3f, 2f));            // the top deck
-            CourseBuilder.CoverFloor(b.Checkpoint(10, CheckpointAt[10], CheckpointYaw[10], 8f), ForkX0, ForkX1, ForkZ0, ForkZ1);       // the forked-pipe landing
-            CourseBuilder.CheckpointBox(b.Checkpoint(11, CheckpointAt[11], CheckpointYaw[11], 2f), Vector3.zero, V(6f, 3f, 6f));         // the cooling tank's lid
+            CourseBuilder.CheckpointBox(b.Checkpoint(10, CheckpointAt[10], CheckpointYaw[10], 6f), V(0f, 0f, 3f), V(17.6f, 3f, 8f));     // the forked-pipe landing
+            CourseBuilder.CheckpointBox(b.Checkpoint(11, CheckpointAt[11], CheckpointYaw[11], 4f), V(0f, 0f, .6f), V(2f * TankR, 3f, 2f * TankR));   // the cooling tank's lid
         }
 
         // ------------------------------------------------------------------ the progress path
@@ -145,7 +138,7 @@ namespace ChessFight.PawnRush
             SectionBeat Beat(string name, float x0, float y0, float z0, float x1, float y1, float z1) => new SectionBeat(name, V(x0, y0, z0), V(x1, y1, z1));
             return new[]
             {
-                Beat(Beat7, ForkX0 - .5f, L4 - .5f, ForkZ0 - .5f, ForkX1 + .5f, L4 + 5f, ForkZ1 + .5f),
+                Beat(Beat7, -15.5f, L4 - .5f, 51.4f, 2f, L4 + 5f, 60.5f),
                 Beat(Beat7, TankC.x - TankR, L4 - .5f, TankC.y - TankR, TankC.x + TankR, L4 + 5f, TankC.y + TankR),
                 Beat(Beat7, FlaskX0, L4 - .5f, FlaskZ0, FlaskX1, L4 + 5f, ExitZ + .5f),
                 Beat(Beat6, -8.5f, L4 - .5f, 37.5f, .5f, L4 + 5f, 54.5f),
@@ -179,10 +172,7 @@ namespace ChessFight.PawnRush
                       V(29.9f, L3 + 3.2f, 48.65f), .8f, 71f);
             Look.Sign(at, "6. 투구 뚜껑: 판에 그을음 고리가 보이면 김이 퍼진다 — 다이빙으로 김 밑을 지난다",
                       Polar(StillC, 6f, 226f, L4 + 3.3f), .8f, -46f);
-            Look.Sign(at, "7. 압력 갈래: 원 넷 중 압력이 찬 하나만 냉각 통의 금 고리까지 튕긴다 · 나머지는 반만 날아 떨어진다 — 김이 새는 검은 테 = 약한 원 · 금빛 테 = 센 원",
-                      V(-9.8f, L4 + 4f, ForkZ1 + .2f), .8f);
-            Look.Sign(at, "냉각 통: 원 셋 중 하나만 받는 플라스크의 금 고리까지", V(TankC.x + TankR + .3f, L4 + 3.4f, TankC.y), .8f, 90f);
-            Look.Sign(at, "받는 플라스크 → 출구", V(0f, L4 + 4f, ExitZ - .3f), 1f);
+            // (⑦ has none since v0.4: the line, the lights and the running balls say it. The user, 12-27: no way signs' texts.)
         }
 
         // Gold arrows along the way (">", every 4 m on each walked leg) and red carpets where it starts and ends.
@@ -202,6 +192,9 @@ namespace ChessFight.PawnRush
             void Rug(float y, float x0, float x1, float z0, float z1) => YardKit.Span(at, "AL red carpet", V(x0, y + .005f, z0), V(x1, y + .02f, z1), Carpet, YardKit.Solid.None);
             Rug(L0, -1.5f, 1.5f, .2f, 6.5f);
             Rug(L4, -1.5f, 1.5f, FlaskZ0 + .4f, ExitZ - .2f);
+            // ⑦ Along its line from the deck to the circles (they point between the middle two), and on the lid to the exit.
+            var line = Quaternion.Euler(0f, ForkYaw, 0f);
+            foreach (float forward in new[] { -16.4f, -14.75f, -13.1f, .1f }) Chevron(at, OnAxis(0f, forward, L4 + .03f), line);
         }
 
         // An arrow ">" pointing along `turn`: two gold bars.

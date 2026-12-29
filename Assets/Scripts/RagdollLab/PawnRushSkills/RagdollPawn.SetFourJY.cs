@@ -48,6 +48,9 @@ namespace ChessFight.RagdollLab
         readonly System.Collections.Generic.List<RagdollPawn> jyMarked = new System.Collections.Generic.List<RagdollPawn>();
         const byte JyUpNote = 1, JyDiveNote = 2, JyDropNote = 4, JyStompedNote = 8;
 
+        /// <summary>점프&밟기: up in the air with its key still to press (any PC; PawnRushSkillPrompts).</summary>
+        public bool JyCanStomp => PlanSkill == PawnRushSkillIds.JumpStomp && planPhase == PlanPhase.Active
+                                  && (planNote & (JyDiveNote | JyDropNote | JyStompedNote)) == 0;
         /// <summary>The rope is out in the hand (any PC that runs this piece; the marks draw its landing ring).</summary>
         public bool JyRopeOut => PlanSkill == PawnRushSkillIds.RopePassant && planPhase == PlanPhase.Windup;
         /// <summary>Where a throw now would come down (the pawn's own PC draws a cream ring there).</summary>

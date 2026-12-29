@@ -323,6 +323,19 @@ namespace ChessFight.Game
             return c;
         });
 
+        /// <summary>R1227: the mouse with its wheel lit and an arrow up and one down beside it: turn it (32 x 26, the mouse its left 18).</summary>
+        public static Texture2D WheelMouse(float height) => Bake("wheel", height, 32f, 26f, (u, v, aa) =>
+        {
+            var c = MousePixel(u, v, aa, 0f, false, false, false, true);
+            float wheel = BoxSdf(u, v, 6.6f, 3.2f, 11.4f, 10.2f, 2.4f);
+            c = Over(c, Dark, (.5f * aa - (wheel - .5f)) / aa);
+            c = Over(c, Gold, (.5f * aa - (wheel + .4f)) / aa);
+            float d = Mathf.Min(Mathf.Min(SegSdf(u, v, 22.6f, 10f, 26f, 5.5f), SegSdf(u, v, 26f, 5.5f, 29.4f, 10f)),
+                                Mathf.Min(SegSdf(u, v, 22.6f, 16f, 26f, 20.5f), SegSdf(u, v, 26f, 20.5f, 29.4f, 16f)));
+            c = Over(c, Hex(0x2A180E), (.5f * aa - (d - 2f)) / aa);
+            return Over(c, Gold, (.5f * aa - (d - 1f)) / aa);
+        });
+
         /// <summary>The grab cue's mouse (the canvas's 30 x 28 drawing): the left button lit gold and two tick marks either
         /// side, the clicks.</summary>
         public static Texture2D MashMouse(float height) => Bake("mash", height, 30f, 28f, (u, v, aa) => MousePixel(u, v, aa, 6f, false, false, true));
@@ -375,7 +388,7 @@ namespace ChessFight.Game
         }
 
         // u, v in the drawing's units (v down); the body is 16 x 24 from (ox + 1, 1), radius 8.
-        static Color MousePixel(float u, float v, float aa, float ox, bool right, bool wheel, bool ticks)
+        static Color MousePixel(float u, float v, float aa, float ox, bool right, bool wheel, bool ticks, bool plain = false)
         {
             var line = new Color(255 / 255f, 243 / 255f, 226 / 255f, ticks ? .95f : .9f);
             float mid = ox + 9f;
@@ -383,7 +396,7 @@ namespace ChessFight.Game
             Color fill = ticks ? Hex(0x3A2415) : Color.Lerp(Hex(0x5A3A22), Hex(0x2A180E), v / 26f);
             Color c = Over(Color.clear, fill, (.5f * aa - body) / aa);
             float inside = BoxSdf(u, v, ox + 1.5f, 1.5f, ox + 16.5f, 24.5f, 7.5f);
-            bool lit = v < 11f && (right ? u > mid : u < mid);
+            bool lit = !plain && v < 11f && (right ? u > mid : u < mid);
             if (lit) c = Over(c, Gold, Mathf.Min((.5f * aa - inside) / aa, (right ? u - mid : mid - u) / aa + .5f, (11f - v) / aa + .5f));
             float seam = Mathf.Min(v <= 11f ? Mathf.Abs(u - mid) : 99f, Mathf.Abs(v - 11f));
             if (inside < 0f) c = Over(c, line, (.5f - seam) / aa + .5f);

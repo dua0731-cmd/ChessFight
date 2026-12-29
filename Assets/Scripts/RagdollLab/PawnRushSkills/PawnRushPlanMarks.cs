@@ -23,9 +23,6 @@ namespace ChessFight.RagdollLab
         /// <summary>R1135 ⑤: no words over the screen, only the marks in the world (the lobby's codex, CodexSkillShow).</summary>
         public bool NoGui;
 
-        /// <summary>R1138: this PC's key of a skill slot, as the skill window names it (PawnRushSkillWindow.KeyName).</summary>
-        public Func<int, string> KeyName;
-
         static readonly Color Red = new Color(1f, 0.22f, 0.18f);
         static readonly Color Violet = new Color(0.74f, 0.52f, 1f);
         static readonly Color White = Color.white;

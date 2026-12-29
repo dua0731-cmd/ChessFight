@@ -26,6 +26,8 @@ namespace ChessFight.RagdollLab
         public bool Jump, Dive, Ability, Home;
         /// <summary>R967: the emote key pressed this frame (Ctrl+n: n), 0 for none - this PC's own seat only.</summary>
         public byte Emote;
+        /// <summary>R1227: the mouse wheel's notches this frame, for the bishop's rope - this PC's own seat only.</summary>
+        public float Reel;
         /// <summary>Held: the left button (the talons), the right button (the cry, the pawn's grab), sprint, the use key.</summary>
         public bool Talons, Cry, Sprint, Use;
         /// <summary>The use key went down this frame (PracticeYardCourse works it out for every seat).</summary>

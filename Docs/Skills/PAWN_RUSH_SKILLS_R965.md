@@ -182,3 +182,47 @@
 6. ~~온라인에서 팀을 가르는 색 · 재질~~ — R996(12-03)에 넣음: 스킬 물건은 시전자 팀의 재질(백 상아 · 은 / 흑 흑단 · 금)로 모든 화면에 같게, 상대 팀이 깐 범위만 상대 선수 화면에 빨간 테 + 줄무늬([팀 구분 텍스처 설계 §9](PAWN_RUSH_SKILL_TEAM_TEXTURES_v0.1.md)). 사용자 Unity · Steam 확인 전. 스킬트리의 호버 영상 · 그림은 아직 옛 모습이다.
 
 그림: `Docs/Skills/Checks/R965_SkillTree/`(사본 Unity의 스킬 연구 시험 씬에서 방장으로 연 스킬트리 — 1차 확정 탭의 폰, 나이트와 점프&밟기 설명, '폰 3칸'의 모든 기물).
+
+## 10. 실사 이펙트 (R1227, 2026-12-28 · 12-29부터 모든 폰 러쉬 씬과 기물 도감 · 사용자 확인 전)
+
+**원칙(사용자 12-28):** 스킬의 순서 · 모양 · 크기 · 때 · 색은 원래 연출 그대로, 재료만 진짜 물건으로 바꾼다. 퀸의 연출을 다른 기물에 옮기지 않는다.
+
+**스위치:** `PawnRushSkillFx.RealSet`(기본 false). `PawnRushCourseSkills` · `CodexSkillShow.Rush` · `PawnRushSkillBed`가 켠다. 소드 파이트는 켜지 않는다. 각 스킬의 들어가는 곳에서 `if (RealSet) { RealXxx(…); return; }`로 갈라지고, 옛 코드는 그대로 남아 있다. 벽은 `PawnRushKitWall.RealLook`이 따라간다.
+
+| 원래(만화) | 실사 | 부품 |
+|---|---|---|
+| 테두리 있는 구름 | 해를 받는 흙먼지 | `RealPuff` · `RealThud` · `RealDustRing` · `RealBlowRing`(`SkillDust`) |
+| 잉크 띠 · 고리 | 끝이 풀리는 바람 띠 | `RealStreak` · `RealArc`(셰이더 `SkillWisp`) |
+| 바닥 칸 | 상아 · 흑단에 은 · 금 줄, 빛나지 않음 | `FloorMarks` · `RealInlay`(셰이더 `SkillInlay`) |
+| 편자 · X 막대 · 별 | 닳은 쇠 · 금, 광낸 상아 | `RealMetal` · `RealSolid` |
+| 성수병 · 웅덩이 | 유리병, 물방울, 물결 있는 물 | `PawnRushSkillFx.RealBishopWater.cs` · `SkillWater` |
+| 벽돌 벽 · 줄무늬 띠 | 돌을 쌓은 담, 발치의 금속 줄 | `PawnRushRealStone.cs` |
+
+- **색은 원래 읽던 곳에서 읽는다**(`PawnRushSkillFx.RealTones.cs`): 팀 옷, 나이트의 청동, 성수의 파랑, 퀸의 금. 빨강은 상대 화면의 경고에만.
+- **먼지는 옅고 넓게.** 짙은 먼지를 낱개로 뿌리면 어두운 바닥에서 솜뭉치로 보인다(첫 판의 실수). 색은 `ToneDust`.
+- **흰 바닥과 어두운 바닥을 둘 다 찍어 본다.** 은은 흰 바닥에서 사라지고, 금은 어두운 바닥에서 형광으로 뜬다.
+- **두 팀 견주기:** 테스트 씬에서 `U`로 백팀 ↔ 흑팀.
+- **촬영:** `Tools/Run-SkillRealFilm.ps1 -Shots 'StepsDiag,DiagHit' -Floor dark -Team black -View enemy -Look comic -Out 'Logs/SkillReal/이름'`. 결과는 `Logs`(git에 안 들어감).
+- **폰은 만화풍으로 남긴다**(사용자 12-28). 어느 기물이 실사인지는 `RealFor(by)`가 정한다.
+- **힘세지기는 연기를 아낀다**(사용자 12-28 "깔끔하게 … 연기를 좀 줄여줘"): 계속 나는 김은 없고, 먼지는 무거운 것이 바닥에 닿을 때만 `RealLowDust` 한 겹. 바람 띠는 `WispStrip(…, clean: true)`(셰이더 `_Clean`: 가닥 없이 매끈함).
+- **경사를 따라가는 성벽:** `FloorLine.Trace`가 바닥을 재고, 조각과 막는 상자가 그 선을 따른다. 평평한 바닥에서는 전처럼 곧은 벽 하나다. 각 PC가 스스로 재므로 재는 법을 바꾸면 프로토콜을 올린다(v125).
+- **뒷발차기 동작은 그림만:** `PawnRushSkillFx.KickPose.cs`가 구운 몸 메시를 휜다. 물리 뼈 · 판정 · 바이트는 그대로다.
+- **소리:** `PawnRushSkillFx.RealSound.cs`(표 `RealVoices`, 클립 `Assets/Resources/PawnRushSkillRealSfx/`). 사용자가 시안에서 번호로 골랐다. 실사 녹음 느낌이 아니라 가볍고 쫀득한 **게임 소리**이고, 200 Hz 아래 저음이 많으면 "무겁다"고 한다.
+
+| 스킬 | 고른 소리 |
+|---|---|
+| 퀸 무엄하다! | 통통 바람 3번 |
+| 룩 힘세지기 · 성벽 짓기 | 통통 바람 · 시작 1, 벽돌 2, 완성 2 |
+| 나이트 점프&밟기 | 통통 바람 3번 |
+| 나이트 뒷발차기 외 | 납작 폴짝 2 · 펴짐 2 · 긁기 2 · 명중 5 · 어질어질 1 · 헛발 4 · 콧김 1 |
+| 비숍 성수병 | 통통 바람 4번(미끌은 첨벙 0.08초 뒤, 지침 한숨 없음) |
+| 공용 빗나감(`FeelMiss` → 0.3초 뒤 `FeelMissAfter`) | 고무줄 2번 |
+| 누름(`FeelPress`) | 없음, 폰도(12-29에 골랐다가 사용자가 뺌) |
+| 공용 맞음(`FeelHit`, 팔방 밀치기의 맞음도) | 말랑 4번 |
+| 넘어질 때 털썩(`CcFlop`) · 작아질 때(`CcTiny`) | 고무 통통 1번 · 고무 오리 3번 |
+| 폰(누름은 뺌) · 팔방 밀치기의 기 모으기와 펑 · 교차 밧줄의 밧줄 | 옛 소리(`PawnRushSkillSfx`) |
+| 개선판의 "뿅"(`QnPop`) | 첫 판 소리가 남음 |
+
+- **누름 소리는 없고, 고른 스킬에는 공용 타격을 겹치지 않는다**(`RealPickedNow`). 새로 고른 스킬은 `Picked…`에 첫 소리를 더한다.
+- **소리 시안:** `ArtSource/PawnRush/SkillRealSfx/skill_page.py`와 `drafts/<스킬>.py`로 번호 하나 = 스킬 전체 + 장면 페이지를 만들고(여러 공용 소리는 `shared_page.py`와 `drafts/shared.py`), 고른 재료를 `game.json`에 옮겨 `bake_game.py`로 굽는다. 받은 원본(`raw/*.mp3`)은 git에 없다.
+- **아직 만화풍:** 폰의 스킬 전부 · 앙파상 밧줄 · 히힝 · 설교 · 핀! · 넘어간다 · 돼지 · 행차 · 퀸 희생.

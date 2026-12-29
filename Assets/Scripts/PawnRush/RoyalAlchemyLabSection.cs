@@ -26,9 +26,26 @@ namespace ChessFight.PawnRush
 
         public bool HasContent => transform.Find(ContentName) != null;
 
+        // v0.4 (12-28): the 8 m rule the design counts on (a fall of more than 8 m goes back to the checkpoint at once) holds only
+        // inside an area put under it (FallDistanceRespawn.Cover, since R1098), and the lab never was: whoever fell off the top deck
+        // on to the front plate, or off the forked landing on to the neck ring, went on from there, floors back.
+        public static readonly Bounds FallRuleArea = Box(
+            new Vector3(-RoyalAlchemyLabBuilder.HallR - 1f, RoyalAlchemyLabBuilder.Cellar - 1f, RoyalAlchemyLabBuilder.HallC.y - RoyalAlchemyLabBuilder.HallR - 1f),
+            new Vector3(RoyalAlchemyLabBuilder.HallR + 1f, RoyalAlchemyLabBuilder.Ceiling, RoyalAlchemyLabBuilder.HallC.y + RoyalAlchemyLabBuilder.HallR + 1f));
+
+        static Bounds Box(Vector3 min, Vector3 max)
+        {
+            var b = new Bounds();
+            b.SetMinMax(min, max);
+            return b;
+        }
+
         void Awake()
         {
             if (buildIfEmpty && !HasContent) RoyalAlchemyLabBuilder.Build(this);
         }
+
+        void OnEnable() => ChessFight.Gameplay.FallDistanceRespawn.Cover(transform, FallRuleArea);
+        void OnDisable() => ChessFight.Gameplay.FallDistanceRespawn.Uncover(transform);
     }
 }

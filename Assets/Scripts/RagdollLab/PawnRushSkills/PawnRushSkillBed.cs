@@ -49,6 +49,8 @@ namespace ChessFight.RagdollLab
         public KeyCode passRunKey = KeyCode.M;
         [Tooltip("궁극기 게이지 시험 (JY-skill-lab, 2판): 맵의 왕관 여섯을 내 둘레에 다시 놓는다")]
         public KeyCode crownKey = KeyCode.C;
+        [Tooltip("내 기물을 백팀 ↔ 흑팀으로 바꾸는 키 (R1227: 두 팀의 이펙트 색을 견주려고)")]
+        public KeyCode teamKey = KeyCode.U;
         [Tooltip("지원 칸 (JY-skill-lab 11-22, 선두만): 팀 꼴찌를 부르는 키. 이 씬의 이모트 휠은 Y로 옮김")]
         public KeyCode supportKey = KeyCode.G;
         [Tooltip("지원 시험: 아군 더미 하나를 내 뒤 한 구간 너머에 팀 꼴찌로 세운다 (부르면 더미가 F를 대신 눌러 받음)")]
@@ -221,6 +223,7 @@ namespace ChessFight.RagdollLab
             RagdollPawn.TeamComeback = t => Me != null && t == Me.Team ? ComebackBands[comebackTest] : 1f;
             fx = GetComponent<PawnRushSkillFx>();
             if (fx == null) fx = gameObject.AddComponent<PawnRushSkillFx>();
+            fx.RealSet = true;   // R1227: the real looks, as in the matches (the panel's button shows the old ones)
             // The skills' sounds (R114, 승규 님's picks on the R107 page).
             sfx = GetComponent<PawnRushSkillSfx>();
             if (sfx == null) sfx = gameObject.AddComponent<PawnRushSkillSfx>();
@@ -231,8 +234,10 @@ namespace ChessFight.RagdollLab
             var marks = GetComponent<PawnRushPlanMarks>();
             if (marks == null) marks = gameObject.AddComponent<PawnRushPlanMarks>();
             marks.Viewer = () => Me;
-            marks.KeyName = SlotKey;
-            if (game == null || !game.AutoTest) PawnRushSkillWindow.LoadSaved(skills);
+            if (game == null || !game.AutoTest)
+            {
+                PawnRushSkillWindow.LoadSaved(skills);
+            }
             window = GetComponent<PawnRushSkillWindow>();
             if (window == null) window = gameObject.AddComponent<PawnRushSkillWindow>();
             window.Skills = skills;
@@ -292,6 +297,7 @@ namespace ChessFight.RagdollLab
             if (me == null || game.SuppressInput) return;
             if (Input.GetKeyDown(previousPieceKey)) StepPiece(me, -1);
             if (Input.GetKeyDown(nextPieceKey)) StepPiece(me, 1);
+            if (!Online && Input.GetKeyDown(teamKey)) SwapTeam(me);
             if (!Online && Input.GetKeyDown(clusterKey)) ClusterDummies(me);
             if (!Online && Input.GetKeyDown(summonEnemyKey)) Summon(me, false);
             if (!Online && Input.GetKeyDown(summonAllyKey)) Summon(me, true);
@@ -627,6 +633,31 @@ namespace ChessFight.RagdollLab
             rookGround.Find("낮은 벽 0.9 m").rotation = Quaternion.LookRotation(Flat(new Vector3(-5.4f, 0f, -8.6f) - RookGroundStart, Vector3.forward));
         }
 
+        /// <summary>R1227: the piece played here to the other team, white or black, to see its skills in both teams' colours. What it
+        /// was doing and its cooldowns start over, so the same skill can be used again at once.</summary>
+        void SwapTeam(RagdollPawn me)
+        {
+            int to = me.Team == Teams.Black ? Teams.White : Teams.Black;
+            PutOnTeam(game, me, to);
+            me.ResetSkill();
+            Report($"내 기물: {Teams.Name(to)}팀 ({teamKey}로 다시 바꾸기)");
+        }
+
+        /// <summary><paramref name="me"/> on <paramref name="team"/>, in its colours, the dummies on its side with it.</summary>
+        public static void PutOnTeam(LabGame game, RagdollPawn me, int team)
+        {
+            int was = me.Team;
+            me.Team = team;
+            if (me.skin != null) me.skin.sharedMaterial = game.TeamMaterial(team);
+            if (was == Teams.None) return;
+            foreach (var d in game.dummies)
+            {
+                if (d == null || d.Team != was) continue;
+                d.Team = team;
+                if (d.skin != null) d.skin.sharedMaterial = game.TeamMaterial(team);
+            }
+        }
+
         void ToggleFirstDummyTeam()
         {
             var p1 = P1;
@@ -697,9 +728,8 @@ namespace ChessFight.RagdollLab
             _ => "",
         };
 
-        /// <summary>The skill key card at the bottom right of the view, the same card as Sword Fight's F and E
-        /// (<see cref="SkillKeyCard"/>): the key in the piece's colour when it can be used, grey with the cooldown
-        /// draining it from the top otherwise; under the name, what it is doing, the cooldown left, or how to use it.</summary>
+        /// <summary>The skills at the bottom right, as a match draws them (<see cref="PawnRushSkillBar"/>): each slot's picture in the
+        /// player's team's colours, its key, name and cooldown.</summary>
         void KeyCard(RagdollPawn p1)
         {
             if (p1.Piece == PieceKind.King && !p1.KingPlaysSlots)
@@ -711,186 +741,8 @@ namespace ChessFight.RagdollLab
                     ready || running, p1.SkillCooldownTotal > 0f ? p1.SkillCooldown / p1.SkillCooldownTotal : 0f);
                 return;
             }
-            SlotCards(p1, SlotKey, "좌클릭", true, null, null);
-            SupportCard(p1);
-        }
-
-        /// <summary>11-22: the support key's card over the skills' (KITS 6.10): lit while G can call the team's last runner,
-        /// with "데려오면 게이지 +15%" then; otherwise why not, or the support under way. The rescues so far after it.</summary>
-        void SupportCard(RagdollPawn me)
-        {
-            // (Off in the skill tree, 11-26: no card at all.)
-            if (!RagdollPawn.HasSupport(me.Piece) || !skills.loadout.supportOn) return;
-            int row = 0;
-            for (int k = 0; k < me.SlotCount; k++)
-                if (me.SlotSkill(k) != 0) row++;
-            string why = me.SupportWhyNot(out var last);
-            bool busy = me.SupportMate != null || (fx != null && fx.SupportBusy(me.Team));
-            bool lit = why == null && !busy;
-            string g = supportKey.ToString();
-            string line = busy ? (me.SupportMate != null ? $"{me.SupportMate.DisplayName} 데려오는 중" : "팀이 지원 중")
-                        : lit ? $"{g} → {last.DisplayName} · " + (me.HasUltimate ? $"데려오면 게이지 +{skills.supGauge * 100f:0}%" : "데려오면 둘 다 빨라져요")
-                        : why;
-            if (me.Rescues > 0) line += $" · 구조 {me.Rescues}";
-            PawnRushSkillFx.SkillCard(SkillKeyCard.Slot(row), g, "지원 · " + RagdollPawn.SupportName(me.Piece), line, me.Piece, lit || busy, 0f);
-        }
-
-        /// <summary>JY-skill-lab: the key cards at the bottom right, one for each of the piece's slots that holds a skill,
-        /// the first lowest (with one skill, the card as it always was). A card is lit while its skill can be used or is
-        /// under way; the en passant only with an enemy that has just brushed past. <paramref name="lab"/>: the test
-        /// bed's wording (who the key would go to by name, and the knight's key lit only with an enemy to leap at, R153);
-        /// the course's cards say what they said.</summary>
-        public static void SlotCards(RagdollPawn me, System.Func<int, string> keyName, string click, bool lab, string firstName, string firstExtra)
-        {
-            int row = 0;
-            for (int k = 0; k < me.SlotCount; k++)
-            {
-                int id = me.SlotSkill(k);
-                if (id == 0) continue;
-                bool running = me.ActiveSlot == k;
-                float cd = me.SlotReadyIn(k), total = me.SlotCooldownTotal(k);   // (with charges: until one is back, RagdollPawn.SkillCharges.cs)
-                bool can = !me.SkillRunning && cd <= 0f;
-                string key = keyName != null ? keyName(k) : k == 0 ? "F" : k == 1 ? "E" : k == 2 ? "R" : "Q";
-                string use;
-                switch (id)
-                {
-                    case PawnRushSkillIds.EnPassant:
-                    {
-                        var passing = me.PassTarget;
-                        if (passing == null && !running) can = false;
-                        use = lab ? (passing != null ? $"{key} → {passing.DisplayName}" : "스쳐 지나간 적 없음")
-                            : passing != null ? $"{key} 발 걸기" : "스쳐 지나가는 적에게 " + key;
-                        break;
-                    }
-                    case PawnRushSkillIds.TurnLeap:
-                    {
-                        var marked = me.KnightMarked;
-                        if (lab && marked == null && !running) can = false;
-                        use = !lab ? $"{key} 사용" : marked != null ? $"{key} → {marked.DisplayName}" : "대상 없음";
-                        break;
-                    }
-                    case PawnRushSkillIds.TwoSteps:
-                    case PawnRushSkillIds.RingShove:
-                    case PawnRushSkillIds.Fork:
-                    case PawnRushSkillIds.Ward:
-                    case PawnRushSkillIds.Squeeze:
-                    case PawnRushSkillIds.KingStep:
-                        use = $"{key} 사용";
-                        break;
-                    case PawnRushSkillIds.BentLeap:
-                        use = me.LeapCanTurn ? $"공중에서 {key} = 꺾기" : $"{key} 사용";
-                        break;
-                    case PawnRushSkillIds.Fianchetto:
-                        use = running ? $"{click} 쏘기 · {key} 일어남" : $"{key} 자리 잡기 → {click}";
-                        break;
-                    case PawnRushSkillIds.AirVolley:
-                        use = running ? $"{click} 발사 ({me.VolleyShotsLeft}발) · {key} 내려옴" : $"{key} 떠오름 → {click} 발사";
-                        break;
-                    // The kits' second version (RagdollPawn.KitTwo.cs).
-                    case PawnRushSkillIds.SteeredSteps:
-                    {
-                        var passing = me.PassTarget;
-                        use = passing != null ? (lab ? $"{key} → {passing.DisplayName} 앙파상" : $"{key} 앙파상") : $"{key} 사용 (0.5초 안에 한 번 더)";
-                        break;
-                    }
-                    case PawnRushSkillIds.QueenGlide:
-                        use = running ? $"{key} = 딱 서기" : $"이동 키 + {key}";
-                        break;
-                    case PawnRushSkillIds.EightLines:
-                        use = running ? "이동 키 (좌우) = 줄 돌리기" : $"{key} 홀 찍기";
-                        break;
-                    case PawnRushSkillIds.WallCharge:
-                        use = running && me.PlanPhaseNow == PlanPhase.Active ? $"{click} = 여기서 끊기" : $"{key} 겨눔 → {click} 출발";
-                        break;
-                    case PawnRushSkillIds.SeventhRank:
-                        use = running ? $"벽 뒤에서 달리기 · {click} 모아 치기" : $"{key} 벽 세우기";
-                        break;
-                    case PawnRushSkillIds.Promote:
-                        use = running && me.PlanPhaseNow == PlanPhase.Windup ? $"{key} = 카드 바꾸기" : $"{key} 승격";
-                        break;
-                    case PawnRushSkillIds.KingMarch:
-                        use = running ? $"{key} = 행진 걸음" : $"{key} 행진";
-                        break;
-                    // The team's comeback ultimates (RagdollPawn.TeamUlts.cs).
-                    case PawnRushSkillIds.PassantBang:
-                    case PawnRushSkillIds.KnightTour:
-                    case PawnRushSkillIds.FamilyFork:
-                    case PawnRushSkillIds.GreekGift:
-                    case PawnRushSkillIds.RankWall:
-                    case PawnRushSkillIds.GeneralCall:
-                        use = $"{key} 궁극기 (×{RagdollPawn.Comeback(me.Team):0.#})";
-                        break;
-                    // The six driven ultimates (RagdollPawn.DriveUlts.cs): what the keys do then is under the time bar.
-                    case PawnRushSkillIds.PromotionRun:
-                    case PawnRushSkillIds.Nightmare:
-                    case PawnRushSkillIds.GreatDiagonal:
-                    case PawnRushSkillIds.RookRoll:
-                    case PawnRushSkillIds.QueenDescent:
-                    case PawnRushSkillIds.KingWalk:
-                    case PawnRushSkillIds.HolyDescent:
-                        use = running ? "궁극기 중 (화면 가운데 아래 안내)" : $"{key} 궁극기 (×{RagdollPawn.Comeback(me.Team):0.#})";
-                        break;
-                    case PawnRushSkillIds.QueenDrop:
-                        use = running ? $"{click} = 다음 무리" : $"{key} 궁극기 (×{RagdollPawn.Comeback(me.Team):0.#})";
-                        break;
-                    // The set 3판 (RagdollPawn.SetThree.cs).
-                    case PawnRushSkillIds.Bolas:
-                        use = me.BolasChopOpen ? $"{click} = 뒷목 치기!" : me.BolasPulling ? $"끌어오는 중 · 머리가 반짝이면 {click}" : $"{key} 볼라스 (조준점 쪽)";
-                        break;
-                    case PawnRushSkillIds.HighStomp:
-                        use = !running ? $"{key} 하이점프"
-                            : me.PlanTarget != null ? $"공중에서 {key} = 내려찍기" + (lab ? $" → {me.PlanTarget.DisplayName}" : "")
-                            : $"공중에서 {key} = 곧장 내려오기";
-                        break;
-                    case PawnRushSkillIds.HolySwords:
-                        use = $"{key} 성검 (적 모두의 곁에)";
-                        break;
-                    case PawnRushSkillIds.StoneThrow:
-                        use = running && me.PlanPhaseNow == PlanPhase.Windup ? "카메라로 겨누는 중" : $"{key} 떠올라 돌멩이";
-                        break;
-                    case PawnRushSkillIds.HolyWater:
-                        use = $"{key} 성수병 ({me.PawnRushSkills.waterRange:0} m 앞)";
-                        break;
-                    case PawnRushSkillIds.BackKick:
-                        use = running ? "뒷발차기!" : $"{key} 뒷발차기 (등 뒤)";
-                        break;
-                    case PawnRushSkillIds.RollShort:
-                        use = running && me.RollingShort ? $"{key} = 쿵 일어서기 · 이동 키 = 조금 꺾기" : $"{key} 굴러가기";
-                        break;
-                    case PawnRushSkillIds.TowerTrap:
-                        use = $"{key} 땅 가르기 → 탑";
-                        break;
-                    case PawnRushSkillIds.QueenStar:
-                        use = $"{key} 팔각별";
-                        break;
-                    case PawnRushSkillIds.CheckChain:
-                        use = running && me.PlanPhaseNow == PlanPhase.Recovery ? $"{key} = 다음 체크 ({me.CheckChainDone}/{me.PawnRushSkills.ccMax})" : $"{key} 체크 (앞의 적)";
-                        break;
-                    default:
-                        use = $"{key} 조준 → {click}";
-                        break;
-                }
-                string name = PawnRushSkillBook.Name(id);
-                if (row == 0)
-                {
-                    if (!string.IsNullOrEmpty(firstName)) name = $"{firstName} · {name}";
-                    if (!string.IsNullOrEmpty(firstExtra)) use += firstExtra;
-                }
-                if (me.UltOnGauge(k))
-                {
-                    // The kits' second version: an ultimate's card is its gauge (lit when full), not a cooldown.
-                    bool ready = me.UltReady;
-                    PawnRushSkillFx.SkillCard(SkillKeyCard.Slot(row), key, name,
-                        running ? StageName(me) : ready ? use : $"게이지 {me.UltGauge * 100f:0}%", me.Piece,
-                        (ready && !me.SkillRunning) || running, ready ? 0f : 1f - me.UltGauge);
-                    row++;
-                    continue;
-                }
-                PawnRushSkillFx.SkillCard(SkillKeyCard.Slot(row), key, name,
-                    SkillKeyCard.Line(running ? StageName(me) : null, cd, use), me.Piece,
-                    can || running, total > 0f ? Mathf.Clamp01(cd / total) : 0f);
-                row++;
-            }
+            // 2026-12-29 (the user, with a picture of the old text cards: "스킬 아이콘도 인게임에 맞춰줘"): the match's own skill bar.
+            PawnRushSkillBar.Draw(p1, SlotKey, skills);
         }
 
         public static string StageName(RagdollPawn pawn)
@@ -957,6 +809,7 @@ namespace ChessFight.RagdollLab
                 if (GUILayout.Button(label, p1.Piece == kind ? selected : button, GUILayout.Height(26f))) SetPiece(p1, kind);
             }
             GUILayout.EndHorizontal();
+            if (!Online && GUILayout.Button(p1.Team == Teams.Black ? $"지금 흑팀 → 백팀으로 ({teamKey})" : $"지금 백팀 → 흑팀으로 ({teamKey})", button, GUILayout.Height(24f))) SwapTeam(p1);
             // JY-skill-lab: the developers' skill tree (PawnRushSkillWindow), and the skills in this piece's slots.
             GUILayout.BeginHorizontal();
             if (window != null && GUILayout.Button(window.Open ? $"스킬트리 닫기 ({window.toggleKey})" : $"스킬트리 열기 ({window.toggleKey})", window.Open ? selected : button, GUILayout.Height(24f), GUILayout.Width(150f)))
@@ -1049,6 +902,7 @@ namespace ChessFight.RagdollLab
                 if (GUILayout.Button(fx.effects ? "이펙트 켜짐" : "이펙트 꺼짐", fx.effects ? selected : button)) fx.effects = !fx.effects;
                 if (GUILayout.Button(fx.hitStop ? "멈춤 켜짐" : "멈춤 꺼짐", fx.hitStop ? selected : button)) fx.hitStop = !fx.hitStop;
                 if (GUILayout.Button(fx.shake ? "흔들기 켜짐" : "흔들기 꺼짐", fx.shake ? selected : button)) fx.shake = !fx.shake;
+                if (GUILayout.Button(fx.RealSet ? "실사 모습" : "옛 만화 모습", fx.RealSet ? selected : button)) fx.RealSet = !fx.RealSet;   // R1227
                 if (sfx != null && GUILayout.Button(sfx.sound ? "소리 켜짐" : "소리 꺼짐", sfx.sound ? selected : button)) sfx.sound = !sfx.sound;
                 GUILayout.EndHorizontal();
             }
@@ -1146,7 +1000,7 @@ namespace ChessFight.RagdollLab
                 if (sp.z <= 0f) continue;
                 string line;
                 if (pawn == Me)
-                    line = pawn.SkillStage != SkillStage.None || pawn.PlanBusy ? StageName(pawn) : CooldownLine(pawn);
+                    line = pawn.SkillStage != SkillStage.None || pawn.PlanBusy ? "" : CooldownLine(pawn);   // (R1227: its keys stand beside it, PawnRushSkillPrompts)
                 else
                 {
                     line = pawn.SkillBound ? "묶임" : pawn.State == PawnState.Ragdoll ? "넘어짐" : pawn.Staggered ? "휘청" : pawn.GetUpGuardLeft > 0f ? "기상 보호" : "";

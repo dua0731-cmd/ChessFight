@@ -673,6 +673,27 @@ namespace ChessFight.Network
             return p;
         }
 
+        /// <summary>R1227: the rows of a kept loadout that are still the game's earlier defaults, as they are in the game now -
+        /// the bishop's pin and holy water (his F the cross rope since), the queen's Insolent and carpet (her E the eight-way
+        /// shove since R1195). A row picked any other way stays. Asked once a PC, as its kept loadout is
+        /// read (PawnRushSkillWindow.LoadSaved). True if a row changed.</summary>
+        public bool RenewOldDefaults()
+        {
+            int bishop = Row(PieceKind.Bishop), queen = Row(PieceKind.Queen);
+            bool changed = false;
+            if (Raw(bishop, 0) == PawnRushSkillIds.PinBeam && Raw(bishop, 1) == PawnRushSkillIds.HolyWater4 && Raw(bishop, 2) == 0)
+            {
+                Set(bishop, 0, PawnRushSkillIds.CrossRope);
+                changed = true;
+            }
+            if (Raw(queen, 0) == PawnRushSkillIds.Insolent && Raw(queen, 1) == PawnRushSkillIds.Procession && Raw(queen, 2) == 0)
+            {
+                Set(queen, 1, PawnRushSkillIds.RingShove);
+                changed = true;
+            }
+            return changed;
+        }
+
         /// <summary>The loadouts that come with the game: 0 the skills as they are (plan 1-가), 1 plan 1-나, 2 nothing
         /// in any slot, 3 the skill idea book's bundle A, 4 the kits' basic row (each piece's opening play:
         /// Docs/Skills/PAWN_RUSH_SKILL_KITS.md), 5 the skill pool's plan 1 (one skill a piece), 6 the pool's plan 3 (basic,

@@ -34,6 +34,7 @@ namespace ChessFight.RagdollLab
             if (ghostRealMat != null) Destroy(ghostRealMat);
             if (realSquareMat != null) Destroy(realSquareMat);   // R646 6차: the queen's squares of light
             if (realSquareTex != null) Destroy(realSquareTex);
+            DestroyRealSet();   // R1227
         }
 
         // The queen: PawnRushSkillFx.RealQueen.cs.
@@ -62,8 +63,9 @@ namespace ChessFight.RagdollLab
         }
 
         /// <summary><paramref name="n"/> chips of <paramref name="color"/> knocked off at <paramref name="at"/> along
-        /// <paramref name="dir"/>: small rounded bits tumbling, bouncing once on the floor, lying a moment and shrinking away.</summary>
-        void RealChips(Vector3 at, Vector3 dir, Color color, int n, float speed)
+        /// <paramref name="dir"/>: small rounded bits tumbling, bouncing once on the floor, lying a moment and shrinking away.
+        /// R1227: <paramref name="big"/> times the size (a wall's broken stone), of <paramref name="made"/> (glass).</summary>
+        void RealChips(Vector3 at, Vector3 dir, Color color, int n, float speed, float big = 1f, Material made = null, float spread = 0.6f)
         {
             dir = dir.sqrMagnitude > 1e-6f ? dir.normalized : Vector3.up;
             var pal = new Kit.Palette { main = color, light = Color.Lerp(color, Color.white, 0.3f), deep = color * 0.62f, ink = color * 0.3f };
@@ -72,9 +74,9 @@ namespace ChessFight.RagdollLab
             {
                 // Three shapes (the kit keeps each round box it makes).
                 var mesh = kit.RoundBox(ChipShapes[Random.Range(0, ChipShapes.Length)], 0.1f);
-                var chip = new Kit.Prop(kit, mesh, pal, "Real chip", null, RealChipMaterial()) { inkWidth = 0f };
-                Vector3 v = (dir + Random.insideUnitSphere * 0.6f).normalized * speed * Random.Range(0.5f, 1.1f);
-                float size = Random.Range(0.012f, 0.035f);
+                var chip = new Kit.Prop(kit, mesh, pal, "Real chip", null, made != null ? made : RealChipMaterial()) { inkWidth = 0f };
+                Vector3 v = (dir + Random.insideUnitSphere * spread).normalized * speed * Random.Range(0.5f, 1.1f);
+                float size = Random.Range(0.012f, 0.035f) * big;
                 Vector3 p = at;
                 Quaternion rot = Random.rotation;
                 Vector3 spin = Random.onUnitSphere * Random.Range(300f, 900f);

@@ -61,15 +61,21 @@ namespace ChessFight.RagdollLab
             // R996: walls in their owner's team stone while the skills wear the teams' dress.
             PawnRushKitWall.TeamDressed = kit != null && (kit.whiteDress != null || kit.blackDress != null);
             PawnRushKitWall.OnCrumble = JyWallCrumbleFx;
+            PawnRushKitWall.RealLook = RealSet;   // R1227
         }
 
         /// <summary>A wall tumbling down: stone-coloured dust along it and three or four bricks bouncing off and popping.</summary>
         void JyWallCrumbleFx(PawnRushKitWall w, Vector3 a, Vector3 b)
         {
             if (w == null || kit == null || w.Hidden) return;
+            if (RealSet)   // R1227
+            {
+                RealCrumble(w, a, b);
+                return;
+            }
             float len = Flat(b - a).magnitude;
             int n = Mathf.Clamp(Mathf.CeilToInt(len / 1.5f), 1, 10);
-            for (int i = 0; i <= n; i++) CmPoof(Vector3.Lerp(b, a, i / (float)n) + Vector3.up * 0.6f, CmRock, 2, 0.7f, 0.42f, 0.55f, 0.35f);
+            for (int i = 0; i <= n; i++) CmPoof(w.LinePoint(1f - i / (float)n) + Vector3.up * 0.6f, CmRock, 2, 0.7f, 0.42f, 0.55f, 0.35f);
             UltClip(UltClipId.Crack, 0.6f * S3Heard(a), 0.6f);
             UltClip(UltClipId.SubDrop, 0.4f * S3Heard(a), 1.2f);   // ("와르르")
             int bricks = Mathf.Clamp(Mathf.RoundToInt(len / 2f), 2, 4);
@@ -77,7 +83,7 @@ namespace ChessFight.RagdollLab
             for (int i = 0; i < bricks; i++)
             {
                 var brick = CmProp(kit.RoundBox(new Vector3(0.36f, 0.18f, 0.18f), 0.03f), stone, "Wall brick", 0.012f);
-                Vector3 from = Vector3.Lerp(a, b, Random.value) + Vector3.up * 1.2f;
+                Vector3 from = w.LinePoint(Random.value) + Vector3.up * 1.2f;
                 Vector3 v = new Vector3(Random.Range(-2.5f, 2.5f), Random.Range(2.5f, 4f), Random.Range(-2.5f, 2.5f));
                 Vector3 spin = Random.onUnitSphere * 500f;
                 float floorY = Ground(from).y;
@@ -114,10 +120,12 @@ namespace ChessFight.RagdollLab
         void JyWallLegFx(SkillFxEvent e)
         {
             var by = e.by;
-            UltClip(UltClipId.Tap, 0.35f * S3Heard(e.at), 0.7f);   // ("두두두두")
+            if (!SkSayFor(by, "RkBrick", 1.4f * S3Heard(e.at), 0.85f)) UltClip(UltClipId.Tap, 0.35f * S3Heard(e.at), 0.7f);   // ("두두두두")
             if (!e.DrawnOnly) return;
             float high = e.normal.y > 0f ? e.normal.y : 2f, thick = e.normal.z > 0f ? e.normal.z : 0.6f;
-            var w = PawnRushKitWall.Raise(e.count, by, e.at, e.at + FlatDirOr(e.dir) * 0.05f, high, thick, 60f, 0.15f, false);
+            // R1227: this PC finds the floor's line itself, from the same start (PawnRushKitWall.Floor.cs).
+            var line = PawnRushKitWall.FloorLine.Trace(by, e.at, FlatDirOr(e.dir), Mathf.Max(0.3f, e.normal.x), thick);
+            var w = PawnRushKitWall.Raise(e.count, by, e.at, e.at + FlatDirOr(e.dir) * 0.05f, high, thick, 60f, 0.15f, false, line);
             var leg = new JyRemoteLeg { wall = w, a = e.at, dir = FlatDirOr(e.dir), speed = Mathf.Max(1f, e.size), max = Mathf.Max(0.3f, e.normal.x), born = Clock - e.late };
             jyRemoteLegs[e.count] = leg;
             kit.Run(30f, (fx, d) =>
@@ -361,23 +369,32 @@ namespace ChessFight.RagdollLab
                     }
                     var look = new JyStrongLook { phase = 0 };
                     jyStrongs[by] = look;
-                    SayBubble(by, "으랏차!", 0.9f);
-                    UltClip(UltClipId.Swell, 0.6f * lvl, 1.2f);
+                    if (!RealSet) SayBubble(by, "으랏차!", 0.9f);   // (R1227: no bubbles there)
+                    if (!SkSayFor(by, "RkGrow", lvl)) UltClip(UltClipId.Swell, 0.6f * lvl, 1.2f);
                     float prep = Mathf.Max(0.1f, e.size);
-                    kit.Run(prep, (fx, d) =>
+                    RealMight rush = null;   // R1227
+                    var grow = kit.Run(prep, (fx, d) =>
                     {
                         if (by == null) return false;
-                        WantGiant(by, Mathf.Lerp(1f, big, Kit.EaseOutBack(fx.age / prep)), 60f);
+                        WantGiant(by, Mathf.Lerp(1f, big, RealSet ? Kit.EaseOut(fx.age / prep) : Kit.EaseOutBack(fx.age / prep)), 60f);
+                        if (RealSet)   // R1227
+                        {
+                            RealStrongSteam(by, d);
+                            rush?.Step(fx.age, d);
+                            return true;
+                        }
                         WantStretch(by, new Vector3(1.15f, 1f, 1.15f));
                         if (Random.value < 0.3f) CmPoof(DrawnHead(by) + FlatDir(by.Facing) * 0.25f, CmSteam, 1, 0.1f, 0.12f, 0.35f, 0.1f);
                         return true;
                     });
+                    if (RealSet) rush = new RealMight(this, grow, by, prep);
                     break;
                 }
                 case 1:
                 {
                     if (by == null || !jyStrongs.TryGetValue(by, out var look)) return;
                     look.phase = 1;
+                    if (RealSet) RealStrongOn(by);   // R1227
                     JyStrongRunFx(by, look, Mathf.Max(1f, e.size), big, lvl);
                     break;
                 }
@@ -387,8 +404,9 @@ namespace ChessFight.RagdollLab
                     look.held = e.target;
                     look.heldAt = Clock;
                     StrongArmsGrab(by, e.target);   // (both arms on it, up over the head: PawnRushSkillFx.StrongArms.cs)
-                    JyWord("덥석!", e.at, JyWordWood, e.target);
-                    UltClip(UltClipId.Tap, 0.8f * lvl, 0.9f);
+                    if (RealSet) RealLifted(by, e.target);   // R1227 (no words there)
+                    else JyWord("덥석!", e.at, JyWordWood, e.target);
+                    if (!SkSayFor(by, "RkLift", lvl)) UltClip(UltClipId.Tap, 0.8f * lvl, 0.9f);
                     var who = e.target;
                     kit.Run(Mathf.Max(0.5f, e.size) + 0.5f, (fx, d) =>
                     {
@@ -396,7 +414,11 @@ namespace ChessFight.RagdollLab
                         // On its back over the head, kicking, sweat flying.
                         Vector3 side = Vector3.Cross(Vector3.up, FlatDir(by.Facing));
                         WantPose(who, Quaternion.AngleAxis(90f, side) * Quaternion.Euler(0f, 0f, 18f * Mathf.Sin(fx.age * 22f)), true);
-                        if (Random.value < 0.2f) CmPoof(DrawnHead(who), CmSweat, 1, 0.3f, 0.08f, 0.4f, 0.4f);
+                        if (RealSet)   // R1227
+                        {
+                            if (Random.value < 0.12f) RealDrops(DrawnHead(who), Vector3.up, 1, 1.4f, 0.028f, RealSweat, 0.9f);
+                        }
+                        else if (Random.value < 0.2f) CmPoof(DrawnHead(who), CmSweat, 1, 0.3f, 0.08f, 0.4f, 0.4f);
                         return true;
                     });
                     break;
@@ -406,23 +428,34 @@ namespace ChessFight.RagdollLab
                     if (by != null && jyStrongs.TryGetValue(by, out var look)) look.held = null;
                     var who = e.target;
                     StrongArmsThrow(by, e.dir);   // (the arms swing forward)
-                    if (by != null) SayBubble(by, "이얍!", 0.7f);
-                    UltClip(UltClipId.Whoosh, 0.8f * lvl, 1f);
+                    if (by != null && !RealSet) SayBubble(by, "이얍!", 0.7f);
+                    if (!SkSayFor(by, "RkThrow", lvl)) UltClip(UltClipId.Whoosh, 0.8f * lvl, 1f);
                     if (who == null) break;
-                    CmStreak(who, TeamPaint(by, CmOrange), 0.8f, 0.26f, 0.2f, PaintCore(by));   // (R996: ivory, white core; ebony, gold)
+                    if (RealSet) RealThrown(by, who, e.dir);   // R1227
+                    else CmStreak(who, TeamPaint(by, CmOrange), 0.8f, 0.26f, 0.2f, PaintCore(by));   // (R996: ivory, white core; ebony, gold)
                     bool landed = false;
                     kit.Run(1.2f, (fx, d) =>
                     {
                         if (who == null) return false;
                         Vector3 side = Vector3.Cross(Vector3.up, FlatDirOr(e.dir));
-                        if (!landed) WantPose(who, Quaternion.AngleAxis(fx.age * 720f, side), true);
-                        if (!landed && fx.age > 0.35f && who.Hips.position.y - Ground(who.Hips.position + Vector3.up).y < 0.7f)
+                        // (R1227: one whole turn and upright again, and down when it is down: Ground() meets the thrown one's own body
+                        // first, so there the landing came at 0.35 s, wherever it was.)
+                        if (!landed) WantPose(who, Quaternion.AngleAxis(RealSet ? Mathf.Min(360f, fx.age * 720f) : fx.age * 720f, side), true);
+                        float under = !RealSet ? Ground(who.Hips.position + Vector3.up).y : FloorUnder(who).y;
+                        if (!landed && fx.age > 0.35f && who.Hips.position.y - under < 0.7f)
                         {
                             landed = true;
-                            CmPoof(who.FeetPoint + Vector3.up * 0.2f, CmDust, 4, 1f, 0.42f, 0.5f, 0.3f);
-                            JyWord("쿵!", who.Hips.position, JyWordRed, who);
-                            UltClip(UltClipId.Crack, 0.7f * lvl, 1.1f);
-                            UltClip(UltClipId.Tock, 0.6f * lvl, 1.4f, 0.05f);   // (a bowling pin, the nearest)
+                            if (RealSet) RealThrownDown(who);   // R1227
+                            else
+                            {
+                                CmPoof(who.FeetPoint + Vector3.up * 0.2f, CmDust, 4, 1f, 0.42f, 0.5f, 0.3f);
+                                JyWord("쿵!", who.Hips.position, JyWordRed, who);
+                            }
+                            if (!SkSayFor(by, "RkCrash", lvl))
+                            {
+                                UltClip(UltClipId.Crack, 0.7f * lvl, 1.1f);
+                                UltClip(UltClipId.Tock, 0.6f * lvl, 1.4f, 0.05f);   // (a bowling pin, the nearest)
+                            }
                             JyShake(who.FeetPoint, 0.08f);
                         }
                         return true;
@@ -432,9 +465,10 @@ namespace ChessFight.RagdollLab
                 case 4:
                     if (by != null && jyStrongs.TryGetValue(by, out var l4)) l4.held = null;
                     StrongArmsLetGo(by);
-                    if (e.target != null) CmPoof(e.target.Hips.position, CmWhite, 2, 0.3f, 0.18f, 0.3f, 0.2f);
-                    UltClip(UltClipId.Tap, 0.5f * lvl, 2.3f);   // ("쏙")
-                    if (by != null) SayBubble(by, "?", 0.5f);
+                    if (e.target != null && RealSet) RealPuff(e.target.Hips.position, ToneDust, 2, 0.3f, 0.18f, 0.3f, 0.2f);   // R1227
+                    else if (e.target != null) CmPoof(e.target.Hips.position, CmWhite, 2, 0.3f, 0.18f, 0.3f, 0.2f);
+                    if (!SkSayFor(by, "RkLetGo", lvl)) UltClip(UltClipId.Tap, 0.5f * lvl, 2.3f);   // ("쏙")
+                    if (by != null && !RealSet) SayBubble(by, "?", 0.5f);
                     break;
                 case 5:
                     JyStrongOver(by, big, lvl);
@@ -453,8 +487,9 @@ namespace ChessFight.RagdollLab
             look.held = null;
             if (look.phase >= 2) return;
             look.phase = 2;
-            UltClip(UltClipId.Wind, 0.5f * lvl, 1.8f);   // ("푸쉬—")
-            CmPoof(DrawnHead(by), CmSteam, 3, 0.4f, 0.24f, 0.5f, 0.4f);
+            if (!SkSayFor(by, "RkShrink", lvl)) UltClip(UltClipId.Wind, 0.5f * lvl, 1.8f);   // ("푸쉬—")
+            if (RealSet) RealStrongOut(by);   // R1227
+            else CmPoof(DrawnHead(by), CmSteam, 3, 0.4f, 0.24f, 0.5f, 0.4f);
             kit.Run(0.5f, (fx, d) =>
             {
                 if (by == null) return false;
@@ -471,8 +506,10 @@ namespace ChessFight.RagdollLab
             // R996 (design §4-4): the timer ring in the team's paint (ivory with a white core, ebony with a gold one); the
             // cell under the one it could lift in the team's dress, the red rim and stripes on the lifted side's screens.
             var paint = TeamPaint(by, CmOrange);
-            var timer = new Kit.Strip(kit, paint) { core = PaintCore(by) ?? Color.white, coreShare = 0.3f, inkShare = 0.25f };
+            var timer = RealSet ? LightStrip(ToneLine(by)) : new Kit.Strip(kit, paint) { core = PaintCore(by) ?? Color.white, coreShare = 0.3f, inkShare = 0.25f };
             var cell = new Kit.Tile(kit, "Liftable");
+            FloorMarks lift = null;   // R1227
+            RealMight might = null;
             var pts = new List<Vector3>(34);
             float nextStep = 0f, reach = Params != null ? Params.jyStrongReach : 2f, over = 0f;
             // (R1138: 0.6 s over its time, not 0.2: an end told late, or never, is seen to by the state below - it stopped short
@@ -504,15 +541,17 @@ namespace ChessFight.RagdollLab
                     float a = Mathf.PI * 0.5f - i * Mathf.PI * 2f * share / n;
                     pts.Add(c + (right * Mathf.Cos(a) + up * Mathf.Sin(a)) * 0.3f);
                 }
-                timer.Build(pts, i => 0.05f, kit.Eye);
+                timer.Build(pts, i => RealSet ? 0.036f : 0.05f, kit.Eye);
                 timer.Apply();
                 if (by.HorizontalSpeed > 0.8f && fx.age >= nextStep)
                 {
                     nextStep = fx.age + 0.5f;
-                    UltClip(UltClipId.Tock, 0.35f * S3Heard(by.FeetPoint), 0.6f);   // (a heavy step)
-                    CmPoof(by.FeetPoint + Vector3.up * 0.05f, CmDust, 1, 0.3f, 0.2f, 0.35f, 0.15f);
+                    if (!SkSayFor(by, "RkStep", S3Heard(by.FeetPoint))) UltClip(UltClipId.Tock, 0.35f * S3Heard(by.FeetPoint), 0.6f);   // (a heavy step)
+                    if (RealSet) RealHeavyStep(by);   // R1227
+                    else CmPoof(by.FeetPoint + Vector3.up * 0.05f, CmDust, 1, 0.3f, 0.2f, 0.35f, 0.15f);
                 }
-                if (Random.value < 0.03f) CmStreak(by, paint, 0.25f, 0.2f, 0.16f, PaintCore(by));
+                might?.Step(fx.age, d);
+                if (!RealSet && Random.value < 0.03f) CmStreak(by, paint, 0.25f, 0.2f, 0.16f, PaintCore(by));
                 // The enemy it could lift: a red cell under it. R1138: on its own player's screen the one its hands would take
                 // (RagdollPawn.JyLiftable: of those in front of its body, standing and not just respawned, the nearest to the aim,
                 // where the camera looks) - it went by the body's facing alone, and with two in reach the cell lay under one
@@ -543,6 +582,11 @@ namespace ChessFight.RagdollLab
                         }
                     }
                 }
+                if (lift != null)   // R1227
+                {
+                    RealLiftCell(lift, by, best);
+                    return true;
+                }
                 if (best != null)
                 {
                     cell.Floor(Ground(best.FeetPoint + Vector3.up * 0.4f) + Vector3.up * 0.02f, FlatDir(by.Facing), Vector2.one * 1f);
@@ -568,6 +612,11 @@ namespace ChessFight.RagdollLab
             });
             f.strips.Add(timer);
             f.tiles.Add(cell);
+            if (RealSet)   // R1227
+            {
+                lift = new FloorMarks(this, f, 1, by) { warns = true };
+                might = new RealMight(this, f, by);
+            }
         }
 
         // ---------------------------------------------------------------- 벨코즈 q 성벽
@@ -646,6 +695,11 @@ namespace ChessFight.RagdollLab
         /// last, or broken - and stands <paramref name="seconds"/> at the most.</summary>
         void JyTowerFx(Vector3 at, Vector3 dir, float seconds, bool flag, float lvl, RagdollPawn by = null, PawnRushKitWall wall = null)
         {
+            if (RealSet)   // R1227
+            {
+                RealTower(at, dir, seconds, flag, by, wall);
+                return;
+            }
             var dress = Dress(by);
             bool black = dress != null && by.Team == Teams.Black;
             var drum = CmProp(S4cCylinderMesh(), TeamStone(by, CmSand), "Corner tower", 0.016f);
@@ -654,7 +708,7 @@ namespace ChessFight.RagdollLab
             var cloth = CmProp(CmExtrude(new[] { new Vector2(0f, 0f), new Vector2(0.55f, 0.18f), new Vector2(0f, 0.36f) }, 0.02f, "Flag"), TeamPaint(by, CmRed), "Flag", 0.008f);
             var crest = dress != null && flag ? new Kit.Tile(kit, "Flag crest") : null;
             Color crestFill = black ? dress.Value.metal.main : BNavy, crestInk = black ? dress.Value.metal.deep : BNavy;
-            float high = (Params != null ? Params.jyWallHigh : 2f) + 0.6f;
+            float high = (Params != null ? Params.jyWallHigh : 2f) + 0.6f, drop = TowerFoot(wall, ref at);
             bool twinkled = false, tied = wall != null;
             var f = kit.Run(seconds + 0.4f, (fx, d) =>
             {
@@ -666,7 +720,7 @@ namespace ChessFight.RagdollLab
                 if (fx.age > seconds + 0.4f) return false;
                 float rise = Kit.EaseOutBack(Mathf.Clamp01(fx.age / 0.25f)), fall = Mathf.Clamp01((fx.age - seconds) / 0.35f);
                 float h = high * rise * (1f - fall * fall);
-                CmPlace(drum, at, Quaternion.identity, new Vector3(0.6f, Mathf.Max(0.02f, h), 0.6f));
+                CmPlace(drum, at - Vector3.up * drop, Quaternion.identity, new Vector3(0.6f, Mathf.Max(0.02f, h + drop), 0.6f));
                 CmPlace(cap, at + Vector3.up * h, Quaternion.identity, new Vector3(0.72f, 0.22f * rise, 0.72f));
                 if (dress != null && !twinkled && fx.age > 0.25f)
                 {
@@ -703,6 +757,15 @@ namespace ChessFight.RagdollLab
             if (crest != null) f.tiles.Add(crest);
         }
 
+        /// <summary>R1227: a tower on the end of a wall up a ramp stands at that one's height; how far down it goes, for no side
+        /// of it to hang over the floor.</summary>
+        static float TowerFoot(PawnRushKitWall wall, ref Vector3 at)
+        {
+            if (wall == null || !wall.Follows) return 0f;
+            at.y = wall.LinePoint(1f).y;
+            return wall.FootDrop;
+        }
+
         /// <summary>R1138: the leg of <paramref name="by"/>'s wall that has come to <paramref name="at"/> (its newest one standing),
         /// or null: over a drop there is none, and no tower either.</summary>
         static PawnRushKitWall JyWallAt(RagdollPawn by, Vector3 at)
@@ -718,6 +781,11 @@ namespace ChessFight.RagdollLab
 
         void JyBuildFx(SkillFxEvent e, float lvl)
         {
+            if (RealSet)   // R1227
+            {
+                RealBuildFx(e, lvl);
+                return;
+            }
             var by = e.by;
             switch (e.count)
             {
