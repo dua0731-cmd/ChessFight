@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using ChessFight.Game;
 using ChessFight.Gameplay;
 using ChessFight.Network;
 using UnityEngine;
@@ -7,9 +8,10 @@ namespace ChessFight.PawnRush
 {
     /// <summary>
     /// R1259 (dy, 2026-12-30; 폰 러쉬 추가판 only): who is helped, and when. The moment the first of all comes into the last section (the
-    /// throne room), whoever is far behind becomes the pawn on the 7th rank; whoever is still out there a while later too. Coming in,
-    /// each of them turns into the pawn that refused its promotion - the farther behind it was, the bigger; one that was only a little
-    /// late stays as it is. Judged where the match is simulated; every PC tells the camera where the hall is.
+    /// throne room), whoever is far behind and still a pawn becomes the pawn on the 7th rank; whoever is still out there a while later
+    /// too. Coming in, each of them turns into the pawn that refused its promotion - the farther behind it was, the bigger; one that was
+    /// only a little late stays as it is. One that was promoted, before or on its way there, has its stronger skills instead. Judged
+    /// where the match is simulated; every PC tells the camera where the hall is.
     /// </summary>
     [DefaultExecutionOrder(-40)]
     public sealed class LateHelpRule : MonoBehaviour
@@ -21,7 +23,12 @@ namespace ChessFight.PawnRush
         const float Least = 8f, Most = 14f;          // times a pawn's size
         const float LeastSeconds = 15f, MostSeconds = 19f;
 
-        sealed class Late { public float Behind; public bool Seventh, In; }
+        // Whom it helps (dy, 12-30 21:45: "승격 안 한 폰 유저만", a promoted one has its stronger skills): true = every piece again.
+        static readonly bool BuffForPromoted = false, GiantForPromoted = false;
+
+        sealed class Late { public float Behind; public bool Is, Seventh, In; }
+
+        static bool StillPawn(CrownFinish.Runner r) => !(r.Driver is IPromotable p) || p.Piece == PieceKind.Pawn;
 
         CrownFinish finish;
         PawnRushRound round;
@@ -71,6 +78,23 @@ namespace ChessFight.PawnRush
             LateHelp.HallBox = box;
         }
 
+        /// <summary>The giant without a race, to try it: as one that came very late.</summary>
+        public static void Try(ICharacterDriver driver)
+        {
+            if (!PawnRushPlus.On || driver == null || LateHelp.Giant == null) return;
+            LateHelp.Seventh?.Invoke(driver, false);
+            LateHelp.Giant(driver, 13f, 18f);
+        }
+
+        // The team's builds: F11 in the throne room makes this PC's own piece the giant, where this PC simulates it (alone, the host).
+        void Update()
+        {
+            if (!PawnRushPlus.On || hall == null || !TestSwitch.TeamBuild(Debug.isDebugBuild) || !LegacyKeys.Down(KeyCode.F11) || ChatBox.KeysHeld) return;
+            var me = MiniGameBase.LocalDriver;
+            var body = me is Object o && o == null ? null : me?.FollowTarget;
+            if (body != null && Inside(body.position)) Try(me);
+        }
+
         void FixedUpdate()
         {
             if (!PawnRushPlus.On || finish == null) return;
@@ -95,12 +119,13 @@ namespace ChessFight.PawnRush
                 float since = Time.time - firstIn;
                 if (!inside)
                 {
-                    if (!late.Seventh && since > StillOut && Remaining(r, body.position) > 6f) Help(r, late);
+                    if (!late.Is && since > StillOut && Remaining(r, body.position) > 6f) late.Is = true;
+                    Buff(r, late, late.Is && (BuffForPromoted || StillPawn(r)));   // (off again when it is promoted on its way)
                     continue;
                 }
                 late.In = true;
-                if (!late.Seventh) continue;
-                LateHelp.Seventh(r.Driver, false);
+                Buff(r, late, false);
+                if (!late.Is || !GiantForPromoted && !StillPawn(r)) continue;
                 float k = Mathf.Max(Mathf.InverseLerp(GiantFrom, GiantFull, late.Behind), Mathf.InverseLerp(LateFrom, LateFull, since));
                 if (k > 0f) LateHelp.Giant(r.Driver, Mathf.Lerp(Least, Most, k), Mathf.Lerp(LeastSeconds, MostSeconds, k));
             }
@@ -119,14 +144,15 @@ namespace ChessFight.PawnRush
                 if (!known.TryGetValue(r, out var late)) known[r] = late = new Late();
                 if (Inside(body.position)) { late.In = true; continue; }
                 late.Behind = Remaining(r, body.position);
-                if (late.Behind > Behind) Help(r, late);
+                late.Is = late.Behind > Behind;
             }
         }
 
-        void Help(CrownFinish.Runner r, Late late)
+        static void Buff(CrownFinish.Runner r, Late late, bool on)
         {
-            late.Seventh = true;
-            LateHelp.Seventh(r.Driver, true);
+            if (late.Seventh == on) return;
+            late.Seventh = on;
+            LateHelp.Seventh(r.Driver, on);
         }
 
         bool Inside(Vector3 at)
