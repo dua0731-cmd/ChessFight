@@ -43,7 +43,9 @@ namespace ChessFight.PawnRush
         public static ICharacterDriver Watched;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => Watched = null;
+        static void ResetStatics() { Watched = null; current = null; }
+
+        static PawnRushStandingsHud current;
 
         const int MaxRacers = 24, ListLines = 4;
         const float Refresh = .1f, DotSpeed = .7f;
@@ -71,11 +73,32 @@ namespace ChessFight.PawnRush
         readonly List<Racer> racers = new List<Racer>();
         readonly double[] progress = new double[MaxRacers];
         readonly int[] ranks = new int[MaxRacers], order = new int[MaxRacers], lines = new int[ListLines];
-        double[] weights = new double[0], start = new double[0], width = new double[0];
+        double[] weights = new double[0], metres = new double[0], start = new double[0], width = new double[0];
         int self = -1, marked = -1, lineCount;   // marked: self, or the one watched
         float nextRefresh;
 
-        void Awake() => round = GetComponent<PawnRushRound>();
+        void Awake()
+        {
+            round = GetComponent<PawnRushRound>();
+            current = this;
+        }
+
+        void OnDestroy() { if (current == this) current = null; }
+
+        /// <summary>R1236: how far a racer standing at `at` still has to go, worked out as these standings place it, so that
+        /// the result's list of those who did not finish keeps the order of the live ranking. False without a section round.</summary>
+        public static bool MetresLeft(CrownFinish.Runner runner, Vector3 at, out float left)
+        {
+            left = -1f;
+            var hud = current;
+            if (hud == null || hud.round == null || !hud.round.HasBuilt || hud.round.Sections.Count == 0) return false;
+            if (runner == null || (runner.Team != Teams.White && runner.Team != Teams.Black)) return false;
+            hud.Segments();
+            if (!hud.known.TryGetValue(runner, out var r)) hud.known[runner] = r = new Racer { Runner = runner };
+            hud.Place(r, at);
+            left = (float)PawnRushStandings.MetresLeft(hud.metres, hud.segments.Count, r.Section, r.Through);
+            return true;
+        }
 
         void OnDisable()
         {
@@ -123,6 +146,7 @@ namespace ChessFight.PawnRush
                 segments.Clear();
                 foreach (var racer in known.Values) { racer.Section = 0; racer.Through = 0f; racer.Seen = false; racer.Shown = -1f; }
                 weights = new double[built.Count];
+                metres = new double[built.Count];
                 start = new double[built.Count];
                 width = new double[built.Count];
                 for (int i = 0; i < built.Count; i++)
@@ -138,6 +162,7 @@ namespace ChessFight.PawnRush
                     bool mini = s.Mini != null || (section != null && section.Kind == PawnRushSection.SlotKind.MiniGame);
                     s.Label = mini ? Loc.T("미니게임") : section != null ? PawnRushSections.Words(Loc.T(section.DisplayName)) : "";
                     weights[i] = PawnRushStandings.Weight(mini, s.Length[0]);
+                    metres[i] = s.Length[0];     // one length for both teams: the same place is the same distance
                     segments.Add(s);
                 }
                 PawnRushStandings.Layout(weights, built.Count, 0, start, width);

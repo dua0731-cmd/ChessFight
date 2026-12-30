@@ -46,6 +46,7 @@ namespace ChessFight.RagdollLab
         string stampTitle, stampSub, stampChip;
         int stampChipTeam;
         float stampAt = -99f, stampLen = 1f;
+        const float LongStamp = 1.5f;   // R1236: a stamp this long is a notice, not a moment
         readonly List<(float at, string title, string sub, float len, string chip, int chipTeam)> stampQueue = new List<(float, string, string, float, string, int)>();
         bool endStamped;
 
@@ -165,7 +166,7 @@ namespace ChessFight.RagdollLab
                 // JY-sword-rework: a time match has no target, and the clock ends a version's match at its own length.
                 string how = view.Phase == SwordPhase.Result && settings.Target > 0 && view.Clock < settings.Duration - 0.01 ? Loc.F("먼저 {0}점", settings.Target)
                     : view.Clock > settings.Duration + 0.01 ? Loc.T("서든데스") : settings.Rework ? EndAtText() : Loc.T("4:00 종료");
-                Stamp(view.Winner < 0 ? Loc.T("무승부") : IsWhite(view.Winner) ? Loc.T("백팀 승리") : Loc.T("흑팀 승리"), $"{view.White} : {view.Black} ({how})", 3.6f, 0.05f);
+                Stamp(view.Winner < 0 ? Loc.T("무승부") : IsWhite(view.Winner) ? Loc.T("백팀 승리") : Loc.T("흑팀 승리"), $"{ScoreLine()} ({how})", 3.6f, 0.05f);
                 // R679: the winners' or the losers' music from the result on (a draw has none; nothing until its file exists)
                 var self = game.Local;
                 if (view.Winner >= 0 && self != null && self.Pawn != null)
@@ -204,14 +205,27 @@ namespace ChessFight.RagdollLab
         /// <summary>The queued stamps whose time has come (the bed's HUD too, SwordFightMatch.BedHud.cs).</summary>
         void StepStamps()
         {
+            // R1236 (the 12-29 test film): the caster's own call ("QUEEN'S DESCENT") stands where the stamps do. While it is
+            // up a short stamp ("장외!", "귀환!") is dropped - the fall log keeps the fall - and a longer notice waits for its end.
+            bool call = Live(view.Phase) && rushFx != null && rushFx.SwordCallUp;
+            if (call && Time.time - stampAt < stampLen) stampLen = 0f;
             for (int i = stampQueue.Count - 1; i >= 0; i--)
             {
                 if (Time.time < stampQueue[i].at) continue;
+                if (call)
+                {
+                    if (stampQueue[i].len < LongStamp) stampQueue.RemoveAt(i);
+                    continue;
+                }
                 (stampTitle, stampSub, stampLen, stampChip, stampChipTeam) = (stampQueue[i].title, stampQueue[i].sub, stampQueue[i].len, stampQueue[i].chip, stampQueue[i].chipTeam);
                 stampAt = Time.time;
                 stampQueue.RemoveAt(i);
             }
         }
+
+        /// <summary>R1236: the score as the scoreboard stands it, my team's first (white's for one watching).</summary>
+        string ScoreLine() => game.Local != null && game.Local.Pawn != null && game.Local.Pawn.Team == 1
+            ? $"{view.Black} : {view.White}" : $"{view.White} : {view.Black}";
 
         /// <summary>The demo's named moments (every screen hears the skills' moments).</summary>
         void NamedStamp(SfFxEvent e)

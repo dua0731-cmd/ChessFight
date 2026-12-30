@@ -411,6 +411,9 @@ namespace ChessFight.Game
             // (its own simulation or not), hidden on the title and under the
             // entrance screen (matchmaking and loading).
             if (chat != null)
+            {
+                string shown = SceneManager.GetActiveScene().name;
+                chat.OverFoot = shown == SceneNames.PawnRushVictory || shown == SceneNames.PawnRushLose;
                 // R698: over a room's waiting room too (the entrance screen in its room layout).
                 chat.Where = !loading && loader.RoomUp ? ChatBox.Layout.Room
                     : loading || loader.Covering ? ChatBox.Layout.Hidden
@@ -418,6 +421,7 @@ namespace ChessFight.Game
                     : SceneManager.GetActiveScene().name == SceneNames.Lobby ? ChatBox.Layout.Lobby
                     : SceneManager.GetActiveScene().name == SceneNames.PracticeYard ? ChatBox.Layout.Match   // R870: the yard plays like a match scene
                     : ChatBox.Layout.Hidden;
+            }
             // The voice HUD the same way: talkers and the sheet in a match; the lobby shows voice on
             // its nameplates. Sword Fight keeps its team badge in the corner, so the list starts below it.
             if (voiceHud != null)

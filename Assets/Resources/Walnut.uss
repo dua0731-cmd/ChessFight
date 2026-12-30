@@ -721,6 +721,7 @@
 /* the last lines on strips of their channel's colour, more of them upward while it is open (the user's picks of 10-13 and 10-31: party green, team blue, no
    panel); here only the woods and the letters. A room's chat is the lobby's panel (.chat-dock). */
 .chat-match { left: 20px; bottom: 22px; width: 420px; }
+.chat-result { bottom: 84px; }   /* R1236: over the result's foot (76 px), where the crowns earned are told */
 .chat-match .chat-line, .chat-match .chat-recent-line { margin-top: 3px; padding: 4px 11px 5px 9px; background-color: rgba(38, 22, 13, 0.98); }
 .chat-match .chat-line-me { background-color: rgba(84, 52, 24, 0.98); }
 .chat-match .chat-line-all { border-color: rgb(245, 220, 174); }
