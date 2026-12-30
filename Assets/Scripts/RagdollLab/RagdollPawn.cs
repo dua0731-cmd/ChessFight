@@ -1033,7 +1033,7 @@ namespace ChessFight.RagdollLab
             knockBy = null;
             knockWhat = null;
             if (Floating) return;   // the water catches it
-            if (GiantSturdy) return;   // R1259: too big
+            if (GiantSturdy || SeventhShrugs()) return;   // R1259: too big; a pawn on the 7th rank ploughs on
             if (KingCallShielded) return;   // on its way in to its king (R146)
             if (WardCatchesKnockdown(cause)) return;   // JY-skill-lab: under a close guard (근접 호위): a stagger instead
             DropHook();
@@ -3683,7 +3683,7 @@ namespace ChessFight.RagdollLab
             }
             bool support = Mathf.Abs(normal.y) > 0.6f &&
                            (part.id == BodyId.FootL || part.id == BodyId.FootR || part.id == BodyId.Hips);
-            if (!support && impact >= p.hitImpactThreshold && State == PawnState.Active)
+            if (!support && impact >= p.hitImpactThreshold && State == PawnState.Active && !SeventhPloughs /* R1259 */)
             {
                 hitTimer = p.hitRecoveryTime;
                 if (other != null && shoveTimer <= 0f && bumpCooldown <= 0f && !Grabbing && !BeingHeld && !Climbing)

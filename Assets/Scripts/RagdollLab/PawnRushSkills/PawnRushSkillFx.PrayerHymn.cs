@@ -5,14 +5,15 @@ using UnityEngine;
 namespace ChessFight.RagdollLab
 {
     /// <summary>
-    /// R1251: the prayer's sounds that need a church or a throat: the mat, the solemn "아멘" in the echo of a cathedral made in code, the
-    /// sermon. (The hymn that everyone heard while he prayed is gone: dy 2026-12-30 22:08, "차징 소리가 너무 노래다. 좀 안 웃기고 너무 과한 것
-    /// 같아". He speaks for himself now: PrayerSpeech, PawnRushSkillFx.PrayerPlea.cs.) No real prayer.
+    /// R1251: the prayer's sounds that need a church or a throat: the mat, all that he prays, the "아멘", in the echo of a cathedral
+    /// made in code. No hymn (dy 2026-12-30 22:08: "차징 소리가 너무 노래다") and no comedy (dy 2026-12-31 04:52: "너무 억지 개그야 … 그냥
+    /// 블라블라 하는 음성을 기도 음성이 그런 느낌으로 가도록"): the old priest's "블라블라블라…" that the confession book had for a night, now
+    /// said as a prayer. No real prayer.
     /// </summary>
     public sealed partial class PawnRushSkillFx
     {
         /// <summary>Made for both ears (PrHall).</summary>
-        static bool PrWide(PrSnd id) => id == PrSnd.Amen || id == PrSnd.Sermon || id == PrSnd.Grace || id == PrSnd.Ahem;
+        static bool PrWide(PrSnd id) => id == PrSnd.Prayer || id == PrSnd.Amen || id == PrSnd.Grace;
 
         // ---------------------------------------------------------------- the singers
 
@@ -173,83 +174,103 @@ namespace ChessFight.RagdollLab
             }), 0.8f);
         }
 
-        /// <summary>"아~멘.": his voice, dry till now, all at once in the echo of a great church.</summary>
-        static float[] PrAmen()
-        {
-            var dry = PrayerSpeech.Amen();
-            int n = dry.Length + (int)(3.2f * PrRate);
-            float[] l = new float[n], r = new float[n];
-            for (int i = 0; i < dry.Length; i++) l[i] = r[i] = dry[i];
-            return PrHall(l, r, 0.8f, 0.85f, 3.8f, false);
-        }
+        // ---------------------------------------------------------------- the old priest
 
-        // ---------------------------------------------------------------- the sermon
+        static readonly Vowel OldEu = new Vowel(340f, 1250f, 2250f), OldEl = new Vowel(330f, 980f, 2500f), OldLa = new Vowel(680f, 1080f, 2350f), OldHum = new Vowel(260f, 900f, 2100f);
+        const float OldTone = 100f;   // Hz
 
-        /// <summary>When each "블라" of the sermon starts (s); one sentence, the throat cleared (RagdollPawn.SermonCough), another; and
-        /// from the thirteenth his conclusion (RagdollPawn.SermonHot), faster and faster till the last "어흠!!".</summary>
-        static readonly float[] PrSermonWords =
-        {
-            0.22f, 0.56f, 0.9f, 1.2f, 1.5f, 1.84f, 3.08f, 3.42f, 3.74f, 4.04f, 4.34f, 4.68f,
-            5.62f, 5.9f, 6.16f, 6.4f, 6.62f, 6.82f, 7f, 7.16f, 7.31f, 7.45f, 7.58f, 7.7f,
-        };
-        const int PrSermonHot = 12;
+        /// <summary>An old throat is never quite still.</summary>
+        static float PrOld(float t) => 1f + 0.012f * PSin(PrTau * 4.1f * t) + 0.006f * PSin(PrTau * 27f * t);
 
-        /// <summary>An old priest who has given this sermon a thousand times: "블라 블라 블라…", low, slow, all on one tone through
-        /// the nose, sinking at the end of each sentence; "어흠!" in the middle; then he works himself up. In his own empty church.</summary>
-        static float[] PrSermon()
+        /// <summary>Said ten thousand times: "블라 블라 블라 블라~", low, slow, all on one tone and half through the nose, each phrase
+        /// (PrayerAct.Phrases) sinking away on its last word; a breath; the next. Deadly serious, in the echo of a great church.</summary>
+        static float[] PrMurmur()
         {
-            const float Long = 8.1f;
-            var d = new float[(int)(Long * PrRate)];
-            Vowel eu = new Vowel(340f, 1250f, 2250f), el = new Vowel(330f, 980f, 2500f), la = new Vowel(680f, 1080f, 2350f), hum = new Vowel(260f, 900f, 2100f);
-            var words = PrSermonWords;
-            float End(int i) => i == 5 ? 2.36f : i == 11 ? 5.4f : i == words.Length - 1 ? 7.9f : words[i + 1];
-            float Climb(float t) => P01((t - words[PrSermonHot]) / 2f);
-            // (Said faster, each syllable is shorter.)
-            float Quick(int i) => i < PrSermonHot ? 1f : 0.3f / Math.Max(0.1f, End(i) - words[i]);
-            int Word(float t) { int i = -1; while (i + 1 < words.Length && t >= words[i + 1]) i++; return i; }
+            const float Long = PrayerAct.Three;
+            int all = 0, n = 0;
+            foreach (var p in PrayerAct.Phrases) all += p.words;
+            var from = new float[all];
+            var till = new float[all];
+            var place = new int[all];   // (0: the first of its phrase; -1: the last)
+            var phrase = new int[all];
+            for (int i = 0; i < PrayerAct.Phrases.Length; i++)
+                for (int k = 0; k < PrayerAct.Phrases[i].words; k++, n++)
+                {
+                    bool end = k == PrayerAct.Phrases[i].words - 1;
+                    from[n] = PrayerAct.Phrases[i].at + k * PrayerAct.Phrases[i].each;
+                    till[n] = end ? PrayerAct.EndAt(i) : from[n] + PrayerAct.Phrases[i].each;
+                    place[n] = end ? -1 : k;
+                    phrase[n] = i;
+                }
+            int Word(float t) { int i = -1; while (i + 1 < all && t >= from[i + 1]) i++; return i; }
+            // (More weight with every step: a shade higher, a shade louder.)
+            float Weight(int i) => phrase[i] < 2 ? 0f : phrase[i] < 5 ? 0.5f : 1f;
             float Note(float t)
             {
-                // The reciting tone; a small lift on every third word, the last one of a sentence slides down.
                 int i = Word(t);
-                float into = i < 0 ? 0f : t - words[i], f = 101f;
-                if (t > RagdollPawn.SermonCough - 0.05f && t < 3f) f = 118f - 40f * P01((t - RagdollPawn.SermonCough) / 0.5f);
-                else if (i == 5 || i == 11) f = 98f - 21f * P01(into / 0.55f);
-                else if (i >= PrSermonHot) f = 104f + 46f * Climb(t) + (i % 3 == 1 ? 12f : 4f) * PSin(Mathf.PI * P01(into * Quick(i) / 0.3f));
-                else if (i >= 0 && i % 3 == 1) f = 101f + 9f * PSin(Mathf.PI * P01(into / 0.3f));
-                return f * (1f + 0.012f * PSin(PrTau * 4.1f * t) + 0.006f * PSin(PrTau * 27f * t));   // (old, a little shaky)
+                if (i < 0) return OldTone;
+                float into = t - from[i], f = OldTone * (1f + 0.05f * Weight(i));
+                if (place[i] < 0) f *= 1f - 0.2f * P01(into / 0.75f) * P01(into / 0.75f);
+                else if (place[i] == 0) f *= 0.94f + 0.06f * P01(into / 0.22f);
+                else if (place[i] % 3 == 1) f *= 1f + 0.05f * PSin(Mathf.PI * P01(into / 0.3f));
+                return f * PrOld(t);
             }
             Vowel Mouth(float t)
             {
-                if (t > RagdollPawn.SermonCough - 0.05f && t < 3f) return t < RagdollPawn.SermonCough + 0.2f ? la : PrMix(eu, hum, (t - RagdollPawn.SermonCough - 0.3f) / 0.1f);
                 int i = Word(t);
-                if (i < 0) return hum;
-                float x = (t - words[i]) * Quick(i);
-                return x < 0.045f ? hum : x < 0.1f ? PrMix(hum, eu, (x - 0.045f) / 0.03f) : x < 0.16f ? PrMix(eu, el, (x - 0.1f) / 0.03f) : PrMix(el, la, (x - 0.16f) / 0.05f);
+                if (i < 0) return OldHum;
+                float x = t - from[i];
+                var v = x < 0.045f ? OldHum : x < 0.1f ? PrMix(OldHum, OldEu, (x - 0.045f) / 0.03f) : x < 0.16f ? PrMix(OldEu, OldEl, (x - 0.1f) / 0.03f) : PrMix(OldEl, OldLa, (x - 0.16f) / 0.05f);
+                return place[i] < 0 ? PrMix(v, OldHum, (x - (till[i] - from[i]) + 0.34f) / 0.3f) : v;   // (the last one closes in a hum)
             }
             float Level(float t)
             {
-                float c = t - RagdollPawn.SermonCough;
-                if (c > -0.05f && t < 3f) return c < 0f ? 0f : c < 0.2f ? 0.8f * P01(c * 60f) * P01((0.2f - c) * 20f) : c < 0.27f ? 0f : 0.62f * P01((c - 0.27f) * 26f) * P01((0.56f - c) * 7f);
                 int i = Word(t);
                 if (i < 0) return 0f;
-                float x = (t - words[i]) * Quick(i), left = End(i) - t;
-                bool last = i == 5 || i == 11;
+                float x = t - from[i], left = till[i] - t;
                 float syllable = x < 0.045f ? 0.12f : x < 0.1f ? 0.62f * P01((x - 0.045f) * 60f) : x < 0.16f ? 0.45f : P01(0.45f + (x - 0.16f) * 12f);
-                return syllable * P01(left * (last ? 2.6f : i < PrSermonHot ? 14f : 30f)) * (last ? 0.95f : i % 3 == 1 ? 1f : 0.86f) * (i < PrSermonHot ? 1f : 1f + 0.4f * Climb(t));
+                return syllable * P01(left * (place[i] < 0 ? 2.4f : 14f)) * (place[i] < 0 ? 0.95f : place[i] % 3 == 1 ? 1f : 0.86f) * (0.78f + 0.22f * Weight(i));
             }
+            var d = new float[(int)(Long * PrRate)];
             PrVoice(d, Note, Mouth, Level, 0.95f);
-            // Breath in it, and the rasp of the throat being cleared.
-            var air = PrBand(Long, 131, t => 1100f, 0.8f, t =>
-            {
-                float c = t - RagdollPawn.SermonCough;
-                return 0.05f * Level(t) + (c > -0.02f && c < 0.24f ? 0.34f * P01((c + 0.02f) * 30f) * P01((0.24f - c) * 12f) : 0f);
-            });
             PrLevel(d, 1f);
+            // The air in it, and the breath he draws between two phrases.
+            var air = PrBand(Long, 131, t => 1250f, 0.8f, t =>
+            {
+                float s = 0.05f * Level(t);
+                for (int i = 0; i < PrayerAct.Phrases.Length; i++)
+                {
+                    float x = PrayerAct.Phrases[i].at - 0.05f - t;
+                    if (x > 0f && x < 0.34f) s += 0.085f * P01(x * 14f) * P01((0.34f - x) * 5f);
+                }
+                return s;
+            });
             for (int i = 0; i < d.Length && i < air.Length; i++) d[i] += air[i];
-            // Dull: nothing bright left in the voice.
+            PrDull(d);
+            return PrHall(d, (float[])d.Clone(), 0.8f, 1.1f, 2.8f, false);
+        }
+
+        /// <summary>"아~멘.": the same voice, in no more haste, and the church rings on after it.</summary>
+        static float[] PrAmen()
+        {
+            var d = new float[(int)(4.8f * PrRate)];
+            Vowel a = new Vowel(740f, 1180f, 2450f), e = new Vowel(500f, 1700f, 2450f), n = new Vowel(270f, 1450f, 2300f);
+            const float M = 0.68f, E = 0.84f, N = 1.34f, End = 2.05f;
+            PrVoice(d, t => OldTone * (t < M ? 1.02f + 0.03f * P01(t / 0.4f) : 1.05f - 0.29f * P01((t - M) / 0.75f) * (2f - P01((t - M) / 0.75f)) * 0.98f) * PrOld(t),
+                t => t < M ? PrMix(a, OldHum, (t - M + 0.05f) / 0.05f) : t < E ? OldHum : t < N ? PrMix(OldHum, e, (t - E) / 0.06f) : PrMix(e, n, (t - N) / 0.09f),
+                t => t < M ? P01(t * 9f) : t < E ? 0.5f : t < N ? P01(0.5f + (t - E) * 9f) : (0.5f + 0.5f * P01((N + 0.1f - t) * 10f)) * P01((End - t) * 1.9f), 0.95f);
+            PrLevel(d, 1f);
+            var air = PrBand(End, 133, t => 1250f, 0.8f, t => 0.045f * P01(t * 9f) * P01((End - t) * 2f));
+            for (int i = 0; i < air.Length; i++) d[i] += air[i];
+            PrDull(d);
+            return PrHall(d, (float[])d.Clone(), 0.8f, 1.9f, 3.8f, false);
+        }
+
+        /// <summary>Nothing bright left in a voice.</summary>
+        static void PrDull(float[] d)
+        {
             float low = 0f, lower = 0f;
             for (int i = 0; i < d.Length; i++) { low += (d[i] - low) * 0.42f; lower += (low - lower) * 0.62f; d[i] = lower; }
-            return PrHall(d, (float[])d.Clone(), 0.85f, 0.42f, 2.2f, false);
         }
     }
 }

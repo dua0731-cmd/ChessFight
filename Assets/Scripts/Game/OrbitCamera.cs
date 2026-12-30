@@ -98,7 +98,8 @@ namespace ChessFight.Game
         // Only the camera following a rook that is building needs a view over its parapet.
         public static System.Func<Transform, bool> BuildingWall;
         // R1252: the followed body's own skill stands the camera back - x degrees wider, y metres further back, z metres higher -
-        // to see the whole of what it holds (the queen's sword as tall as a tower). Eased. Null, or zero: nothing.
+        // to see the whole of what it holds (the queen's sword as tall as a tower). Eased. Null, or zero: nothing. (R1259: metres below
+        // zero: that much nearer, never nearer than half the way - a wide lens at a rush, with the body as big in it as before.)
         public static System.Func<Transform, Vector3> StandBack;
         Vector3 stood;
         // The mouse wheel is a skill's now, not the camera's (R1227, the user 12-29: "휠 밧줄은 하면 카메라가 움직이는 데"): the
@@ -362,7 +363,8 @@ namespace ChessFight.Game
             PulledFrom = pivot;
             // Pull in in front of walls (quickly), ease back out (slowly). The character's
             // own colliders never count, nor a moving part that only sweeps past (CameraSeeThrough), nor the other pieces.
-            float reach = (Mathf.Lerp(distance, setupDistance > 0f ? setupDistance : distance, fixedBlend) + Mathf.Max(0f, widened.y)) * big + Mathf.Max(0f, stood.y);
+            float reach = (Mathf.Lerp(distance, setupDistance > 0f ? setupDistance : distance, fixedBlend) + Mathf.Max(0f, widened.y)) * big;
+            reach += Mathf.Max(-0.5f * reach, stood.y);
             reach = Mathf.Lerp(reach, Mathf.Min(reach, AimReach * big), aimK);
             if (Within != null) reach = Within(target, pivot, back, reach);
             // R1127 ②: thin things standing free (a post, a rail, a rung, a frame's bar) are looked past by the sweep

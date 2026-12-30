@@ -5,33 +5,35 @@ using UnityEngine;
 namespace ChessFight.Gameplay
 {
     /// <summary>
-    /// R1259 (dy, 2026-12-30; 폰 러쉬 추가판 only, PawnRushPlus.On): those left far behind. When the first of all reaches the throne
-    /// room they become "the pawn on the 7th rank" (칠랭크의 폰: faster, jumps a little higher, ploughs on, gives way less, tires less)
-    /// until they are there; the moment they come in they become "the pawn that refused its promotion" (승격을 거부한 폰): an enormous
-    /// pawn for some seventeen seconds that shrinks as it goes. PawnRush decides who and when (LateHelpRule), the ragdoll side is it
-    /// (RagdollPawn.Giant.cs) and shows it (LateHelpTitles.cs). Neither assembly knows the other: both meet here.
+    /// R1259 (dy, 2026-12-30 and 31; 폰 러쉬 추가판 only, PawnRushPlus.On): those left behind. As the first of all comes into the throne room,
+    /// everybody who is not there yet has "엔드게임": a little faster, higher and harder to push until it is in. A pawn that is really far behind
+    /// has "the pawn on the 7th rank" (7랭크의 폰) instead: several times as fast, ploughing through whatever is in its way; in the throne room
+    /// it becomes "the pawn that refused its promotion" (승격을 거부한 폰): an enormous pawn for some seventeen seconds that shrinks as it goes.
+    /// PawnRush decides who, when and how fast (LateHelpRule), the ragdoll side is it (RagdollPawn.Giant.cs) and shows it
+    /// (LateHelpTitles.cs). Neither assembly knows the other: both meet here.
     /// </summary>
     public static class LateHelp
     {
-        /// <summary>The PC that simulates the match: the 7th rank on or off.</summary>
-        public static Action<ICharacterDriver, bool> Seventh;
+        /// <summary>What help a piece has.</summary>
+        public const int NoHelp = 0, EndGame = 1, SeventhRank = 2;
+
+        /// <summary>The PC that simulates the match: this help from now on; and how many times its own speed one on the 7th rank runs.</summary>
+        public static Action<ICharacterDriver, int> Help;
+        public static Action<ICharacterDriver, float> Pace;
         /// <summary>The PC that simulates the match: a giant now, so many times its size, for so many seconds.</summary>
         public static Action<ICharacterDriver, float, float> Giant;
-        public static Func<ICharacterDriver, bool> IsSeventh, IsGiant;
+        public static Func<ICharacterDriver, int> HelpOf;
+        public static Func<ICharacterDriver, bool> IsGiant;
         /// <summary>The PC that simulates the match: put on this spot of the floor, facing so (the room fetches those too far behind to the
         /// throne room's door). False: it cannot be moved now (something carries it).</summary>
         public static Func<ICharacterDriver, Vector3, Quaternion, bool> Fetch;
 
-        // The rule's numbers (LateHelpRule) that the words on the screen need too.
-        public const float GiantFrom = 40f;             // m behind as the first of all comes in: from here on it will be a giant, the farther the bigger
-        public const float LateFrom = 11f;              // or s after the first one: whoever comes in later than this is one too
-        public const float FetchAfter = 10f, FetchFar = 35f;   // PawnRushRules.LateFetch: s after the first one, whoever has more m than this still to go
-
         /// <summary>Every PC, for its own screen: metres a team still has to go from a point to the throne room's door (below 0: not known,
-        /// off the course); seconds since the first of all came in, as this PC saw it (below 0: nobody yet); seconds the crown still waits
-        /// for those behind (0: it can be taken). Null outside a match of 폰 러쉬 추가판.</summary>
+        /// off the course); seconds the crown still waits for those behind (0: it can be taken). Null outside a match of 폰 러쉬 추가판.</summary>
         public static Func<int, Vector3, float> ToGo;
-        public static Func<float> SinceFirst, CrownWaits;
+        public static Func<float> CrownWaits;
+        /// <summary>Every PC: a team's way through the whole round to a few metres inside the throne room, in the world. Null: not known.</summary>
+        public static Func<int, IReadOnlyList<Vector3>> Way;
 
         /// <summary>What a giant breaks (columns, the door's arch): each PC has its own copy of the hall, the host says which break.</summary>
         public interface IBreaks
@@ -80,7 +82,8 @@ namespace ChessFight.Gameplay
             Breakables.Clear();
             Hall = null;
             ToGo = null;
-            SinceFirst = CrownWaits = null;
+            Way = null;
+            CrownWaits = null;
         }
     }
 }
