@@ -426,7 +426,7 @@ namespace ChessFight.RagdollLab
             }
         }
 
-        static readonly Color RbFine = new Color(1f, 1f, 1f, 0.2f), RbFineEdge = new Color(1f, 1f, 1f, 0.95f), RbNo = new Color(1f, 0.2f, 0.16f, 0.16f), RbNoEdge = new Color(1f, 0.25f, 0.2f, 0.75f),
+        static readonly Color RbFine = new Color(1f, 1f, 1f, 0.2f), RbFineEdge = new Color(1f, 1f, 1f, 0.95f), RbNo = new Color(1f, 0.2f, 0.16f, 0.05f), RbNoEdge = new Color(1f, 0.25f, 0.2f, 0.6f),
                               RbLine = new Color(0.78f, 0.93f, 1f, 0.6f);
 
         void RbLookingStep()
