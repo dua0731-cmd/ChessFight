@@ -545,6 +545,8 @@ namespace ChessFight.RagdollLab
         {
             string fun = PawnRushFunNumbers.How(id);   // (12-05 fun test: the words of a skill the test changed, while its part is on)
             if (fun != null) return fun;
+            if (id == PawnRushSkillIds.DiagHit && PawnRushPlus.On)   // (R1257)
+                return "키 = 앞 대각선 (좌우 25~65°, 2.5 m)의 적에게 뛰어들어 박치기 · 콰당! 1.5초 (둘이면 겨눈 쪽) · 공중에서도 됨\n누른 순간의 두 칸이 그 자리에 0.6초 고정되고, 그 안에 들어온 적에게도 나감 (아무도 없으면 쿨 없음)";
             var e = Find(id);
             return e != null ? e.how : "";
         }
