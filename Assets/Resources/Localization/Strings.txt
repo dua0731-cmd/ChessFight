@@ -412,6 +412,14 @@ Steam 순위표를 받지 못했어요. 잠시 뒤에 다시 볼게요.	Couldn't
 국왕 알현실 C · 원형 돔	Throne Room C: Rotunda	国王谒见厅 C：圆顶大厅	Тронный зал C: Ротонда
 국왕 알현실 D · 거인의 왕좌	Throne Room D: Giant's Throne	国王谒见厅 D：巨人王座	Тронный зал D: Трон великана
 국왕 알현실 E · 왕좌 계단	Throne Room E: Throne Stair	国王谒见厅 E：王座阶梯	Тронный зал E: Тронная лестница
+국왕 알현실 1 · 곧은 길	Throne Room 1: Straight Way	国王谒见厅 1：笔直之路	Тронный зал 1: Прямой путь
+국왕 알현실 2 · 두 갈래 길	Throne Room 2: Two Ways	国王谒见厅 2：两条路	Тронный зал 2: Два пути
+국왕 알현실 3 · 징검다리	Throne Room 3: Stepping Stones	国王谒见厅 3：踏脚石	Тронный зал 3: Камни над пропастью
+국왕 알현실 4 · 다리 넷	Throne Room 4: Four Bridges	国王谒见厅 4：四座桥	Тронный зал 4: Четыре моста
+국왕 알현실 5 · 높은 계단	Throne Room 5: High Stair	国王谒见厅 5：高阶梯	Тронный зал 5: Высокая лестница
+국왕 알현실 6 · 쉬는 층 계단	Throne Room 6: Stair with a Landing	国王谒见厅 6：带平台的阶梯	Тронный зал 6: Лестница с площадкой
+국왕 알현실 7 · 사방 계단 산	Throne Room 7: Stair Mountain	国王谒见厅 7：四面阶梯山	Тронный зал 7: Гора ступеней
+국왕 알현실 8 · 허공 계단	Throne Room 8: Stair in the Air	国王谒见厅 8：空中阶梯	Тронный зал 8: Лестница в воздухе
 후반 장애물 (임시 바닥)	Late Obstacles (temp floor)	后段障碍（临时地面）	Поздние препятствия (временный пол)
 # --- the courts at the ends of the sections, where the mini-games stand (SectionCourt, R1178)
 성문 앞 물의 정원	Water Garden at the Gate	城门前的水之庭园	Водный сад у ворот

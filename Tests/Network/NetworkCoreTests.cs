@@ -895,6 +895,29 @@ public static class NetworkCoreTests
                 Check(TestSwitch.TeamBuild(false) != SteamEdition.On && TestSwitch.Allowed(true) && TestSwitch.Allowed(false) != SteamEdition.On, "the tests' tools too");
                 Check(SteamEdition.SavedKey("a") == (SteamEdition.On ? "Steam1.a" : "a") && SteamEdition.KeepsCount(480, 480) != SteamEdition.On && SteamEdition.KeepsCount(5, 480), "a fresh start, and the test boards left alone");
                 Check(PawnRushCourseTable.Parse(written, SteamEdition.Offers).Count == (SteamEdition.On ? ours.Count : whole.Count), "what this build plays"); });
+            // R1215 (dy, 2026-12-30: "아른실 맵 6개 제작해가지고 게임에 넣어달라고 해줘. 방장 설정에서 조절할 수 있게", and two more).
+            Test("R1215 the throne rooms a room may pick: the game's own hall when nothing is, each of the eight alike for every seed", () => {
+                string path = null;
+                for (var dir = new System.IO.DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory); dir != null && path == null; dir = dir.Parent)
+                {
+                    var p = System.IO.Path.Combine(dir.FullName, "Assets", "Resources", "Loading", "PawnRushCourse.txt");
+                    if (System.IO.File.Exists(p)) path = p;
+                }
+                Check(path != null, "Assets/Resources/Loading/PawnRushCourse.txt not found");
+                var table = PawnRushCourseTable.Parse(System.IO.File.ReadAllText(path, System.Text.Encoding.UTF8));
+                int ending = PawnRushSections.SlotCount - 1;
+                var keys = table.Keys(ending);
+                Check(table.Drawn(ending) == 1 && keys[0] == "Final_AudienceHall_E_ThroneStair", "one ending is drawn: " + string.Join(", ", keys));
+                Check(keys.Count == 9 && keys.Count <= PawnRushCoursePicks.MaxChoice, "eight rooms after it: " + keys.Count);
+                for (int n = 1; n < keys.Count; n++) Check(keys[n].StartsWith("Final_ThroneRoom" + n + "_", StringComparison.Ordinal) && table.Names(ending)[n].StartsWith("국왕 알현실 " + n + " · ", StringComparison.Ordinal), "room " + n + ": " + keys[n]);
+                for (int pick = 0; pick <= keys.Count; pick++)
+                    for (int seed = 0; seed < 60; seed++)
+                    {
+                        var picks = table.Picks(seed, 0, PawnRushCoursePicks.With(0, ending, pick));
+                        var plain = table.Picks(seed);
+                        Check(picks[ending] == Math.Max(0, pick - 1), "pick " + pick + " plays " + picks[ending]);
+                        for (int s = 0; s < ending; s++) Check(picks[s] == plain[s], "the ending's pick changes no other slot");
+                    } });
             Test("Pawn Rush course table (R548): read as written, the round's own draw by name", () => {
                 var rows = new List<PawnRushCourseTable.Row>
                 {

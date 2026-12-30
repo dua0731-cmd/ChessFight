@@ -52,7 +52,7 @@ namespace ChessFight.PawnRush.Editor
         {
             ("room_0_match", Settle, () => { Open(GameModes.KingRush, 5); Room(true); }),
             ("room_1_rules", 40, () => Press("규칙")),
-            ("room_2_course", 40, () => { state.Course = PawnRushCoursePicks.With(0, 1, 2); Press("코스"); }),
+            ("room_2_course", 40, () => { state.Course = PawnRushCoursePicks.With(PawnRushCoursePicks.With(0, 1, 2), 5, 5); Press("코스"); }),
             ("room_3_bots", 40, () => { state.Course = 0; Press("봇 성격"); }),
             ("room_4_guest", 40, () => { Room(false); Press("규칙"); }),
             ("room_5_course_guest", 40, () => { state.Course = PawnRushCoursePicks.With(PawnRushCoursePicks.With(0, 1, 1), 3, 4); Press("코스"); }),
@@ -415,6 +415,13 @@ namespace ChessFight.PawnRush.Editor
             lines.Add("course steppers on the page: " + next.Count);
             if (next.Count > 1) Press(next[1]);
             Asked("a course's next arrow", "course " + PawnRushCoursePicks.With(0, 0, 1));
+            // the ending's arrows pass over the game's own hall, which its first choice already is (R1215)
+            asked.Clear();
+            state.Course = 0;
+            Press(next[next.Count - 1]);
+            Press(next[next.Count - 2]);
+            Press(next[next.Count - 2]);
+            Asked("the ending's arrows", "course " + PawnRushCoursePicks.With(0, 5, 2) + "|course 0|course " + PawnRushCoursePicks.With(0, 5, 9));
             var rows = All("rm-row");
             asked.Clear();
             Press(rows[4]);
