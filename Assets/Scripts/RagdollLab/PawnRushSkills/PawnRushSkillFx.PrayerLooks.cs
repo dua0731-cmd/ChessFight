@@ -732,6 +732,7 @@ namespace ChessFight.RagdollLab
             var circle = PrGroup(l.root, "circle");
             var ring = PrPart(circle, PrFlat, PrLight("#FFD98A", 0.8f, texRing), Vector3.zero, V(reach * 2f), null, false);
             var soft = PrPart(circle, PrFlat, PrLight("#FFD98A", 0.24f, texSoft), Vector3.zero, V(reach * 2.4f), null, false);
+            var lie = PrLie(t, reach * 0.4f);   // (on a slope the circle lies on it)
             var halos = new Dictionary<RagdollPawn, Transform>();
             AudioSource song = null, song2 = null;
             float note = 0f, born = 0f, vol = 0f;
@@ -743,7 +744,7 @@ namespace ChessFight.RagdollLab
                 stand.SetPositionAndRotation(t.drawn, Quaternion.LookRotation(t.dir.sqrMagnitude > 0.1f ? t.dir : Vector3.forward, Vector3.up));
                 stand.localScale = V(Mathf.Max(0.01f, Kit.EaseOutBack(Mathf.Clamp01(born / 0.4f))));
                 circle.position = t.drawn + Vector3.up * 0.05f;
-                circle.rotation = E(0f, Clock * 6f, 0f);
+                circle.rotation = lie * E(0f, Clock * 6f, 0f);
                 circle.localScale = V(Kit.EaseOut(Mathf.Clamp01((born - 0.2f) / 0.6f)) * (1f + 0.012f * Mathf.Sin(Clock * 4f)) + 0.001f);
                 // Two beats a bar: they sway together, mouths wide on every beat.
                 float beat = born * Mathf.PI * 1.5f;

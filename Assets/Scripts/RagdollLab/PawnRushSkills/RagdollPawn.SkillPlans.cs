@@ -430,7 +430,7 @@ namespace ChessFight.RagdollLab
                 case PawnRushSkillIds.QueenStar: return s.starCooldown;
                 case PawnRushSkillIds.CheckChain: return s.ccCooldown;
                 default:
-                    if (PawnRushSkillIds.OfPrayer(id)) return s.pray.cooldown;
+                    if (PawnRushSkillIds.OfPrayer(id)) return s.pray.CooldownNow(s.loadout);
                     if (PawnRushSkillIds.SetFour(id)) return SetFourCooldown(id, s);
                     return PawnRushSkillIds.Ultimate(id) ? UltCooldown(id, s) : 0f;
             }

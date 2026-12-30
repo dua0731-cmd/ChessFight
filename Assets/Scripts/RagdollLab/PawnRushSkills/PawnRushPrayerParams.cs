@@ -14,6 +14,12 @@ namespace ChessFight.RagdollLab
         public float one = 1.5f, two = 3f, three = 5f;
         [Tooltip("얻은 것을 써야 하는 시간 (초), 쓴 뒤 쿨타임 (초), 기어가며 기도할 때 빠르기 (몫)")]
         public float keep = 20f, cooldown = 15f, crawl = 0.3f;
+        [Tooltip("골라 쓰기(시제품)일 때 쿨타임 (초)")]
+        public float pickCooldown = 5f;
+
+        /// <summary>The cooldown after a result: short while they are picked to be tried (PawnRushLoadout.prayDraw off).</summary>
+        public float CooldownNow(ChessFight.Network.PawnRushLoadout rules) => rules != null && !rules.prayDraw ? pickCooldown : cooldown;
+
         [Tooltip("하늘에서 고르는 시간 (초), 고른 뒤 지켜보는 시간 (초), 마우스를 이만큼 돌리면 옆의 적 (도)")]
         public float skyPick = 3f, skyWatch = 2.4f, skyTurn = 14f;
         [Tooltip("하늘 화면의 높이 (m), 뒤로 (m)")]
@@ -62,8 +68,8 @@ namespace ChessFight.RagdollLab
         public float gateAhead = 6f, gateWide = 9f, gateHigh = 5.5f, gateAlone = 8f, gateTwo = 2f, gateSeconds = 20f;
         [Tooltip("축하합니다!: 기다리는 시간 (초), 두 팔 드는 시간 (초), 뒤로 (m)")]
         public float winWait = 60f, winCheer = 1.5f, winBack = 10f;
-        [Tooltip("스큐어: 길이 (m), 꿰는 폭 (m), 묶이는 시간 (초), 빠르기 (몫)")]
-        public float skewerLong = 26f, skewerWide = 0.9f, skewerSeconds = 4f, skewerSpeed = 0.6f;
+        [Tooltip("스큐어: 길이 (m), 꿰는 폭 (m), 위아래로 꿰는 높이 (m), 묶이는 시간 (초), 빠르기 (몫)")]
+        public float skewerLong = 26f, skewerWide = 0.9f, skewerHigh = 3.5f, skewerSeconds = 4f, skewerSpeed = 0.6f;
         [Tooltip("물어뜯는 해골: 구르는 빠르기 (m/s), 터지기까지 (초), 물린 적의 빠르기 (몫), 옮겨 가는 거리 (m)")]
         public float skullSpeed = 11f, skullFuse = 10f, skullSlow = 0.7f, skullPass = 1f;
 

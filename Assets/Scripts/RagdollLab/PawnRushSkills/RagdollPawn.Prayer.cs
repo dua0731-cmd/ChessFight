@@ -43,6 +43,23 @@ namespace ChessFight.RagdollLab
             prayGiftLeft = left;
         }
 
+        /// <summary>The prototype's way (PawnRushLoadout.prayDraw off): the result this player picked, in his hands at once and as
+        /// long as he likes. Where the skills run.</summary>
+        public bool PickPrayer(int id)
+        {
+            var lo = Loadout;
+            if (lo == null || lo.prayDraw || !PawnRushPrayer.IsGift(id) || PrayerInUse != 0) return false;
+            for (int k = 0; k < PawnRushLoadout.MaxNormal; k++)
+            {
+                if (BaseOfSlot(k) != PawnRushSkillIds.Prayer) continue;
+                SetPrayerGift(id, k, 0f);
+                SkillDetail = $"기도: {PawnRushSkillBook.Name(id)} 고름";
+                PrayFx(PrayDraw, null, bodies[(int)BodyId.Head].position, facing, id);
+                return true;
+            }
+            return false;
+        }
+
         void PrayFx(int moment, RagdollPawn target, Vector3 at, Vector3 dir, float size = 0f, Vector3 normal = default) =>
             Fx(SkillFxKind.Prayer, target, at, dir, moment, size, normal);
 
@@ -91,6 +108,7 @@ namespace ChessFight.RagdollLab
             if (planPhase == PlanPhase.None)
             {
                 if (!press || !CanStartSkill()) return;
+                if (Loadout != null && !Loadout.prayDraw) return;   // (he picks: PawnRushSkillWindow.Pick.cs on his own PC)
                 SkillUses++;
                 planPhase = PlanPhase.Windup;
                 planTime = 0f;
@@ -170,9 +188,10 @@ namespace ChessFight.RagdollLab
             if (prayGift != 0)
             {
                 // (Not counted while it is being used: choosing from the sky is using it.)
-                if (planPhase == PlanPhase.None || activeSkill != prayGift) prayGiftLeft -= dt;
+                bool drawn = Loadout != null && Loadout.prayDraw;   // (one he picked does not run out)
+                if (drawn && (planPhase == PlanPhase.None || activeSkill != prayGift)) prayGiftLeft -= dt;
                 bool gone = Loadout == null || BaseOfSlot(prayGiftSlot) != PawnRushSkillIds.Prayer;
-                if (prayGiftLeft <= 0f || gone)
+                if ((drawn && prayGiftLeft <= 0f) || gone)
                 {
                     if (!gone) PrayFx(PrayGone, null, bodies[(int)BodyId.Head].position, facing, prayGift);
                     if (activeSkill == prayGift && planPhase == PlanPhase.Aim) EndPlanSkill();

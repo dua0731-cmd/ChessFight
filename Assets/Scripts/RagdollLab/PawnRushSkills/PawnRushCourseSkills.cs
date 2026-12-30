@@ -108,10 +108,11 @@ namespace ChessFight.RagdollLab
         /// own slots and the piece cheat was anyone's.)</summary>
         public bool EditLoadout(int op, int value, bool manager, RagdollPawn asker = null)
         {
+            if (op == PawnRushLoadout.OpPrayPick) return SkillTest && asker != null && asker.PickPrayer(PawnRushPrayer.IdOf(value - 1));   // (R1251: any bishop's own)
             if (!SkillTest || !manager || !LoadoutEdits || op == PawnRushLoadout.OpHostOnly) return false;
             if (op == PawnRushLoadout.OpPiece) return ChangePiece(asker, value);
             if (!skills.loadout.Apply(op, value)) return false;
-            if (op >= PawnRushLoadout.OpPrayIn && op < PawnRushLoadout.OpPrayOut + 3) LoadoutVersion++;   // (R1251: what the prayer draws from: no skill starts over)
+            if (op >= PawnRushLoadout.OpPrayIn && op <= PawnRushLoadout.OpPrayDraw) LoadoutVersion++;   // (R1251: what the prayer draws from: no skill starts over)
             else OnLoadoutChanged();
             return true;
         }
@@ -147,6 +148,7 @@ namespace ChessFight.RagdollLab
             if (want.prayAlways != from.prayAlways) apply(PawnRushLoadout.OpPrayAlways, PawnRushPrayer.IndexOf(want.prayAlways) + 1);
             if (want.praySide != from.praySide) apply(PawnRushLoadout.OpPraySide, want.praySide);
             if (want.prayCrawl != from.prayCrawl) apply(PawnRushLoadout.OpPrayCrawl, want.prayCrawl ? 1 : 0);
+            if (want.prayDraw != from.prayDraw) apply(PawnRushLoadout.OpPrayDraw, want.prayDraw ? 1 : 0);
             Debug.Log("[PawnRush] 스킬트리: 방장이 지난번에 쓴 구성을 이번 판에 적용 (" + want.Encode() + ")");
         }
 
@@ -301,6 +303,7 @@ namespace ChessFight.RagdollLab
             window.KeyName = CourseKey;
             window.Apply = (op, value) => EditLoadout(op, value, Manager, Viewer);
             window.MyPiece = () => Viewer != null ? Viewer.Piece : PieceKind.Pawn;
+            window.Me = () => SkillTest ? Viewer : null;   // (R1251: the prayer's twenty-four, picked by click)
             window.MyTeam = () => Viewer != null ? Viewer.Team : Teams.White;
             window.CanEdit = op => SkillTest && Manager && op != PawnRushLoadout.OpHostOnly;
             window.LockedNote = op => "스킬트리는 방장만 바꿀 수 있어요";

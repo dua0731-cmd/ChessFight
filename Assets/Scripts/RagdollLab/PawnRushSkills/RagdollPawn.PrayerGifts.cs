@@ -52,7 +52,7 @@ namespace ChessFight.RagdollLab
         {
             prayThing = null;
             EndPlanSkill();
-            StartCooldown(s.pray.cooldown);
+            StartCooldown(s.pray.CooldownNow(Loadout));
         }
 
         PrayerThing PrayThing(int id, RagdollPawn target, Vector3 at, Vector3 dir, float life, byte phase = 0)
@@ -250,7 +250,7 @@ namespace ChessFight.RagdollLab
             {
                 case PawnRushSkillIds.Greed: t = PrayThing(id, v, v.HeadAt, way, n.greedWarn); break;
                 case PawnRushSkillIds.ChurchGate:
-                    t = PrayThing(id, v, FloorUnder4(v.FeetPoint + way * n.gateAhead, v.FeetPoint.y), way, n.gateSeconds);
+                    t = PrayThing(id, v, LandAhead(v.FeetPoint, way, n.gateAhead), way, n.gateSeconds);
                     t.size = n.gateWide;
                     break;
                 case PawnRushSkillIds.Congrats:
@@ -373,9 +373,9 @@ namespace ChessFight.RagdollLab
                 {
                     if (!PrayerFoe(e)) continue;
                     Vector3 rel = e.bodies[0].position - bodies[0].position;
-                    if (Mathf.Abs(rel.y) > 1.2f || Mathf.Abs(Vector3.Dot(rel, side)) > 1.2f) continue;
+                    if (GapUp(e) > 0.5f || Mathf.Abs(Vector3.Dot(rel, side)) > 1.2f) continue;
                     float along = Vector3.Dot(rel, aim);
-                    if (along < -0.1f || along > n.poleReach || !InSight4(e)) continue;
+                    if (along < -0.1f || along > n.poleReach || !SeesFoe(e)) continue;
                     // By the neck: kept past the bar, and shoved on.
                     float mine = Vector3.Dot(bodies[0].linearVelocity, aim);
                     SoftWall(e, bar, aim, 0.45f, mine);
@@ -422,8 +422,40 @@ namespace ChessFight.RagdollLab
             return true;
         }
 
+        // ---------------------------------------------------------------- heights (stairs, slopes, ledges, jumps)
+
+        /// <summary>How far one body is above or below the other, feet to head (m; 0 while they overlap): what a hand has to
+        /// reach up or down, whatever floors the two stand on.</summary>
+        float GapUp(RagdollPawn e)
+        {
+            float mine = bodies[0].position.y, his = e.bodies[0].position.y;
+            return Mathf.Max(0f, Mathf.Max(his - standHeight - HeadAt.y, mine - standHeight - e.HeadAt.y));
+        }
+
+        /// <summary>In sight, chest to chest or, over the edge of a stair or a ledge, by the head.</summary>
+        bool SeesFoe(RagdollPawn e) => InSight4(e) || ClearSight(HeadAt + Vector3.up * 0.2f, e.HeadAt + Vector3.up * 0.2f);
+
+        /// <summary>The same from a thing at <paramref name="at"/> (its floor): a song goes over an edge.</summary>
+        bool SeesFoe(Vector3 at, RagdollPawn e) => InSight4(at + Vector3.up * 0.9f, e) || ClearSight(at + Vector3.up * 2.6f, e.HeadAt + Vector3.up * 0.2f);
+
+        /// <summary>The floor a laid thing lies on at a place near it: it follows a slope and stairs; where the floor breaks off
+        /// or a wall stands, as high as the thing itself. The looks ask the same.</summary>
+        public static Vector3 LaidFloor(PrayerThing t, Vector3 at)
+        {
+            float far = 0.5f + 0.9f * Flat(at - t.at).magnitude;
+            at.y = t.at.y;
+            return SkillInkKit.FloorUnder(at, far, out var floor) && Mathf.Abs(floor.y - at.y) <= far ? floor : at;
+        }
+
+        /// <summary>He stands on the floor the thing lies on.</summary>
+        static bool OnLaid(PrayerThing t, RagdollPawn e)
+        {
+            Vector3 feet = e.FeetPoint;
+            return Mathf.Abs(feet.y - LaidFloor(t, feet).y) <= 0.5f;
+        }
+
         /// <summary>The nearest enemy before the bishop: in reach, within <paramref name="half"/> degrees of the way he aims, in
-        /// sight, about as high as he.</summary>
+        /// sight; he reaches as far up and down (over his head, under his feet) as ahead.</summary>
         RagdollPawn NearFoe(float reach, float half, Vector3 aim)
         {
             RagdollPawn best = null;
@@ -433,7 +465,7 @@ namespace ChessFight.RagdollLab
                 if (!PrayerFoe(e)) continue;
                 Vector3 to = e.bodies[0].position - bodies[0].position;
                 float d = Flat(to).magnitude;
-                if (d > near || Mathf.Abs(to.y) > 1.6f || (d > 0.5f && Vector3.Angle(Flat(to), aim) > half) || !InSight4(e)) continue;
+                if (d > near || GapUp(e) > reach || (d > 0.5f && Vector3.Angle(Flat(to), aim) > half) || !SeesFoe(e)) continue;
                 best = e;
                 near = d;
             }
@@ -821,7 +853,7 @@ namespace ChessFight.RagdollLab
             {
                 if (!PrayerFoe(e) || t.met.Contains(e) || e.State != PawnState.Active || t.crew.Count >= PrayerThing.CrewMost) continue;
                 Vector3 to = e.FeetPoint - t.at;
-                if (Flat(to).magnitude > n.choirRadius || Mathf.Abs(to.y) > 2.2f || e.CurrentCc == Cc4.Frozen || !InSight4(t.at + Vector3.up * 0.9f, e)) continue;
+                if (to.magnitude > n.choirRadius || e.CurrentCc == Cc4.Frozen || !SeesFoe(t.at, e)) continue;
                 t.met.Add(e);
                 t.crew.Add(e);
                 t.seen[e] = t.age + n.choirSing;
@@ -947,7 +979,7 @@ namespace ChessFight.RagdollLab
                 t.vel = b.FeetPoint;
                 return;
             }
-            bool first = Flat(a.FeetPoint - t.from).magnitude > n.pinMove, second = Flat(b.FeetPoint - t.vel).magnitude > n.pinMove;
+            bool first = Strayed(a.FeetPoint - t.from, n.pinMove), second = Strayed(b.FeetPoint - t.vel, n.pinMove);
             if (first || second)
             {
                 var flung = first ? b : a;
@@ -959,6 +991,9 @@ namespace ChessFight.RagdollLab
             }
             else if (t.age >= t.life) t.over = true;
         }
+
+        /// <summary>Gone farther than he may: along the floor, or up or down (a climb or a fall; a jump is let pass).</summary>
+        static bool Strayed(Vector3 d, float most) => Flat(d).magnitude > most || Mathf.Abs(d.y) > most + 1.2f;
 
         // 등 뒤의 종: everyone sees it but he; a mate close by takes it off; after twenty seconds it swallows him.
         void StepBackBell(PrayerThing t, PrayerNumbers n, float dt)
@@ -1060,7 +1095,9 @@ namespace ChessFight.RagdollLab
                     if (!PrayerFoe(e) || t.crew.Contains(e) || t.crew.Count >= 4 || e.CurrentCc == Cc4.Frozen) continue;
                     Vector3 rel = e.Chest - t.from;
                     float along = Vector3.Dot(rel, t.dir);
-                    if (along < was - 0.5f || along > t.vel.x + 0.3f || (rel - t.dir * along).magnitude > n.skewerWide) continue;
+                    if (along < was - 0.5f || along > t.vel.x + 0.3f || Flat(rel - t.dir * along).magnitude > n.skewerWide) continue;
+                    // Those on a stair, a ledge or in the air are caught too, unless a floor or a wall is between.
+                    if (Mathf.Abs(rel.y) > n.skewerHigh || !ClearSight(t.from + t.dir * along, e.Chest)) continue;
                     t.crew.Add(e);
                     e.StandUp();
                     PrayHitFx(t, e, e.Chest, t.dir, t.crew.Count);
@@ -1121,7 +1158,7 @@ namespace ChessFight.RagdollLab
                 {
                     Vector3 next = t.at + to.normalized * Mathf.Min(step, to.magnitude);
                     float ground = FloorUnder4(next, next.y - 0.3f).y + 0.3f;
-                    if (Mathf.Abs(ground - next.y) < 1.2f) next.y = Mathf.MoveTowards(t.at.y, ground, 9f * dt);
+                    if (Mathf.Abs(ground - next.y) < 1.2f && Mathf.Abs(to.y) < 0.4f + Flat(to).magnitude * 0.8f) next.y = Mathf.MoveTowards(t.at.y, ground, 9f * dt);
                     t.at = next;
                     t.dir = FlatDir(to);
                     return;
@@ -1166,7 +1203,7 @@ namespace ChessFight.RagdollLab
             {
                 if (!PrayerFoe(e) || !e.Grounded || e.State != PawnState.Active) continue;
                 Vector3 rel = e.FeetPoint - t.at;
-                if (Flat(rel).magnitude > n.oilWide * 0.5f || Mathf.Abs(rel.y) > 0.6f) continue;
+                if (Flat(rel).magnitude > n.oilWide * 0.5f || !OnLaid(t, e)) continue;
                 if (e.CurrentCc != Cc4.Slippery || e.CcLeft < 0.25f) e.GiveCc(Cc4.Slippery, 1f, this);
                 Vector3 v = Flat(e.bodies[0].linearVelocity), w = Flat(e.skillMoveRaw);
                 if (v.magnitude < 1.8f || w.sqrMagnitude < 0.1f || Vector3.Angle(v, w) < n.oilTurn) continue;
@@ -1202,7 +1239,7 @@ namespace ChessFight.RagdollLab
                 if (!PrayerFoe(e) || t.met.Contains(e)) continue;
                 Vector3 rel = e.bodies[0].position - t.at;
                 float along = Vector3.Dot(rel, t.dir);
-                bool near = Mathf.Abs(Vector3.Dot(rel, side)) < t.size * 0.5f + 0.3f && Mathf.Abs(rel.y) < 2.2f && Mathf.Abs(along) < 2.5f;
+                bool near = Mathf.Abs(Vector3.Dot(rel, side)) < t.size * 0.5f + 0.3f && Mathf.Abs(rel.y) < 4f && Mathf.Abs(along) < 2.5f;
                 if (!near) { t.seen.Remove(e); continue; }
                 if (!t.seen.TryGetValue(e, out float was)) { t.seen[e] = along; continue; }
                 t.seen[e] = along;
@@ -1230,8 +1267,10 @@ namespace ChessFight.RagdollLab
                 for (int i = 0; i < n.sheepCount && i < 8; i++)
                 {
                     if ((t.count & (1 << i)) != 0) continue;
-                    Vector3 rel = e.bodies[0].position - SheepAt(t, i, t.age, out _);
-                    if (Flat(rel).magnitude > 0.85f || rel.y < -0.4f || rel.y > 1.5f) continue;
+                    Vector3 sheep = SheepAt(t, i, t.age, out _), rel = e.bodies[0].position - sheep;
+                    if (Flat(rel).magnitude > 0.85f) continue;
+                    rel.y = e.bodies[0].position.y - LaidFloor(t, sheep).y;
+                    if (rel.y < -0.4f || rel.y > 1.5f) continue;
                     t.seen[e] = t.age;
                     if (e.Diving)
                     {
@@ -1247,8 +1286,8 @@ namespace ChessFight.RagdollLab
             }
         }
 
-        /// <summary>Where the i-th sheep of a flock is at a time (feet) and the way it looks: worked out, so every PC sees the
-        /// same.</summary>
+        /// <summary>Where the i-th sheep of a flock is at a time (feet; its floor: <see cref="LaidFloor"/>) and the way it looks:
+        /// worked out, so every PC sees the same.</summary>
         public static Vector3 SheepAt(PrayerThing t, int i, float age, out Vector3 look)
         {
             float a = t.uid * 1.7f + i * 0.785f, r = t.size * (0.35f + 0.65f * Mathf.Repeat(i * 0.618f + 0.2f, 1f));
@@ -1269,7 +1308,7 @@ namespace ChessFight.RagdollLab
                 {
                     if (!PrayerFoe(e) || !e.Grounded) continue;
                     Vector3 rel = e.FeetPoint - t.at;
-                    if (Flat(rel).magnitude > n.keyHalf || Mathf.Abs(rel.y) > 0.7f) continue;
+                    if (Flat(rel).magnitude > n.keyHalf || !OnLaid(t, e)) continue;
                     t.target = e;
                     e.StandUp();
                     t.Go(1, n.keyHold);
@@ -1298,7 +1337,7 @@ namespace ChessFight.RagdollLab
             {
                 if (!PrayerFoe(e) || e.State != PawnState.Active) continue;
                 Vector3 rel = e.bodies[0].position - (t.at + Vector3.up * 0.8f);
-                if (Flat(rel).magnitude > 1.15f || Mathf.Abs(rel.y) > 1.8f) continue;
+                if (Flat(rel).magnitude > 1.15f || rel.y < -1.8f || rel.y > 2.4f) continue;
                 if (t.seen.TryGetValue(e, out float last) && t.age - last < 4f) continue;
                 t.seen[e] = t.age;
                 Vector3 to = e.BackAlong(n.heavenBack, t.at);
@@ -1320,14 +1359,14 @@ namespace ChessFight.RagdollLab
                 if (!PrayerFoe(e) || (!e.Grounded && e.State == PawnState.Active)) continue;
                 Vector3 rel = e.FeetPoint - t.at;
                 float along = Vector3.Dot(rel, t.dir);
-                if (Mathf.Abs(along) > n.organLong * 0.5f || Mathf.Abs(Vector3.Dot(rel, side)) > n.organWide * 0.5f || Mathf.Abs(rel.y) > 0.6f) continue;
+                if (Mathf.Abs(along) > n.organLong * 0.5f || Mathf.Abs(Vector3.Dot(rel, side)) > n.organWide * 0.5f || !OnLaid(t, e)) continue;
                 if (t.seen.TryGetValue(e, out float last) && t.age - last < 0.4f) continue;
                 t.seen[e] = t.age;
                 int key = Mathf.Clamp(Mathf.FloorToInt((along / n.organLong + 0.5f) * OrganKeys), 0, OrganKeys - 1);
                 float up = Mathf.Sqrt(2f * Gravity4 * n.organHigh);
                 Vector3 v = Flat(e.bodies[0].linearVelocity) * 0.55f + side * Random.Range(-1.6f, 1.6f);
                 e.Launch(e.CcThrow4(v + Vector3.up * up));
-                PrayHitFx(t, e, t.at + t.dir * ((key + 0.5f) / OrganKeys - 0.5f) * n.organLong, Vector3.up, key);
+                PrayHitFx(t, e, LaidFloor(t, t.at + t.dir * ((key + 0.5f) / OrganKeys - 0.5f) * n.organLong), Vector3.up, key);
             }
         }
 

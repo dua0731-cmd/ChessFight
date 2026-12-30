@@ -322,6 +322,12 @@ namespace ChessFight.Network
         /// <summary>Eight of the prayer's switches at once (its value their bits of <see cref="prayOut"/>): a kept setup played
         /// again in the manager's next room asks three things, not twenty-four.</summary>
         public const int OpPrayOut = OpPrayCrawl + 1;     // 44..46
+        /// <summary>He prays and one is drawn (1), or he picks the one he wants (0, dy 2026-12-30: "지금 프로토타입에선 그냥 원하는 거 클릭해서 할
+        /// 수 있도록 하면 좋을 것 같아").</summary>
+        public const int OpPrayDraw = OpPrayOut + 3;      // 47
+        /// <summary>Not a change to a loadout: the asker's bishop has picked this result (its place + 1). Any player's, not the
+        /// manager's alone; the course gives it.</summary>
+        public const int OpPrayPick = OpPrayDraw + 1;     // 48
 
         /// <summary>A change to one of a piece's slots (each player's own since 2026-11-27).</summary>
         public static bool SlotOp(int op) => op >= 0 && op < OpStage;
@@ -366,6 +372,9 @@ namespace ChessFight.Network
         public int praySide;
         /// <summary>R1251: the bishop crawls on slowly while he prays (else he kneels where he is). Both to compare.</summary>
         public bool prayCrawl;
+        /// <summary>R1251: the prayer is a gacha, as it was planned; off (the prototype) its key brings all twenty-four up and he
+        /// picks one (<see cref="OpPrayDraw"/>, <see cref="OpPrayPick"/>).</summary>
+        public bool prayDraw;
 
         /// <summary>A result is in the prayer's draw.</summary>
         public bool PrayIn(int id) => PawnRushPrayer.IsGift(id) && (prayOut & (1 << PawnRushPrayer.IndexOf(id))) == 0;
@@ -441,6 +450,7 @@ namespace ChessFight.Network
             prayAlways = other.prayAlways;
             praySide = other.praySide;
             prayCrawl = other.prayCrawl;
+            prayDraw = other.prayDraw;
         }
 
         /// <summary>The skill in a row's slot as the window shows it (every slot, whatever the system).</summary>
@@ -648,6 +658,10 @@ namespace ChessFight.Network
                     if (prayCrawl == (value != 0)) return false;
                     prayCrawl = value != 0;
                     return true;
+                case OpPrayDraw:
+                    if (prayDraw == (value != 0)) return false;
+                    prayDraw = value != 0;
+                    return true;
                 case OpPrayOut:
                 case OpPrayOut + 1:
                 case OpPrayOut + 2:
@@ -673,7 +687,7 @@ namespace ChessFight.Network
             Mend();
             return system + "|" + string.Join(",", slots) + "|" + string.Join(",", stages) + "|" + (hostOnly ? "1" : "0")
                    + "|" + slotCount + "|" + (supportOn ? "1" : "0") + "|" + (ultOn ? "1" : "0") + "|" + cooldownStep + "|" + unlockTiming + "|" + (gaugeCheat ? "1" : "0")
-                   + "|" + prayOut + "," + prayAlways + "," + praySide + "," + (prayCrawl ? "1" : "0");
+                   + "|" + prayOut + "," + prayAlways + "," + praySide + "," + (prayCrawl ? "1" : "0") + "," + (prayDraw ? "1" : "0");
         }
 
         /// <summary>From <see cref="Encode"/>'s text; anything that is not one is the game as it is.</summary>
@@ -696,13 +710,15 @@ namespace ChessFight.Network
             if (unlock > UnlockPawnThree) unlock = UnlockAtOnce;
             if (parts.Length >= 10 && parts[9] != "0" && parts[9] != "1") return result;
             int prayOut = 0, prayAlways = 0, praySide = 0;
-            bool prayCrawl = false;
+            bool prayCrawl = false, prayDraw = false;
             if (parts.Length == 11)
             {
                 var pray = parts[10].Split(',');
-                if (pray.Length != 4 || !int.TryParse(pray[0], out prayOut) || !int.TryParse(pray[1], out prayAlways) || !int.TryParse(pray[2], out praySide)
-                    || (pray[3] != "0" && pray[3] != "1")) return result;
+                // (Four: from the first day, before picking.)
+                if ((pray.Length != 4 && pray.Length != 5) || !int.TryParse(pray[0], out prayOut) || !int.TryParse(pray[1], out prayAlways) || !int.TryParse(pray[2], out praySide)
+                    || (pray[3] != "0" && pray[3] != "1") || (pray.Length == 5 && pray[4] != "0" && pray[4] != "1")) return result;
                 prayCrawl = pray[3] == "1";
+                prayDraw = pray.Length == 5 && pray[4] == "1";
             }
             var slotTexts = parts[1].Split(',');
             var stageTexts = parts[2].Split(',');
@@ -717,7 +733,7 @@ namespace ChessFight.Network
             {
                 system = system, hostOnly = parts.Length >= 4 && parts[3] == "1", slotCount = count, supportOn = parts.Length < 6 || parts[5] == "1",
                 ultOn = parts.Length < 9 || parts[6] == "1", cooldownStep = cooldown, unlockTiming = unlock, gaugeCheat = parts.Length < 10 || parts[9] == "1",
-                prayOut = prayOut, prayAlways = prayAlways, praySide = praySide, prayCrawl = prayCrawl,
+                prayOut = prayOut, prayAlways = prayAlways, praySide = praySide, prayCrawl = prayCrawl, prayDraw = prayDraw,
             };
             read.Mend();
             for (int i = 0; i < slotTexts.Length; i++)

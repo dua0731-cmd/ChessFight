@@ -531,6 +531,17 @@ namespace ChessFight.RagdollLab
             return g;
         }
 
+        /// <summary>How a laid thing lies: turned its way and tilted with the floor <paramref name="r"/> m round it (a slope, a
+        /// stair).</summary>
+        static Quaternion PrLie(PrayerThing t, float r)
+        {
+            Vector3 way = t.dir.sqrMagnitude > 0.1f ? t.dir : Vector3.forward, side = Vector3.Cross(Vector3.up, way);
+            Vector3 ahead = RagdollPawn.LaidFloor(t, t.at + way * r) - RagdollPawn.LaidFloor(t, t.at - way * r);
+            Vector3 across = RagdollPawn.LaidFloor(t, t.at + side * r) - RagdollPawn.LaidFloor(t, t.at - side * r);
+            Vector3 up = Vector3.Cross(ahead, across).normalized;
+            return up.y < 0.6f ? PrLook2(way) : Quaternion.LookRotation(Vector3.ProjectOnPlane(way, up), up);
+        }
+
         void PrOil(PrLook l)
         {
             var t = l.t;
@@ -554,6 +565,7 @@ namespace ChessFight.RagdollLab
                 PrPart(pool, PrBall, PrM("#FFE58A", 0.97f, 0f, 0.4f), V(Mathf.Cos(a) * r, 0.01f, Mathf.Sin(a) * r), V(0.05f + 0.02f * (i % 3), 0.006f, 0.03f + 0.01f * (i % 2)), E(0f, i * 50f, 0f), false);
             }
             Vector3 floor = Kit.FloorUnder(t.at, 0.5f);
+            pool.rotation = PrLie(t, wide * 0.35f);
             l.step = dt =>
             {
                 pool.position = floor + Vector3.up * 0.03f;
@@ -604,9 +616,10 @@ namespace ChessFight.RagdollLab
             for (int i = 0; i < 3; i++)
             {
                 float x = (i - 1) * wide * 0.42f;
-                PrPart(g, PrLathe("tallcandle", 16, 0f, 0f, 0.13f, 0f, 0.13f, 0.03f, 0.03f, 0.06f, 0.026f, 0.7f, 0.075f, 0.74f, 0.075f, 0.76f, 0f, 0.77f), PrM("#E3AE3D", 0.78f, 0.9f), V(x, 0f, 0f), V(1.2f, 0.75f, 1.2f));
-                PrPart(g, PrDrum, PrM("#FBF3DC", 0.5f), V(x, 0.56f, 0f), V(0.06f, 0.34f, 0.06f));
-                flames.Add(PrFlame(g, V(x, 0.91f, 0f), 1.9f));
+                float y = RagdollPawn.LaidFloor(t, t.at + PrLook2(t.dir) * V(x, 0f, 0f)).y - t.at.y;   // (each on its own floor)
+                PrPart(g, PrLathe("tallcandle", 16, 0f, 0f, 0.13f, 0f, 0.13f, 0.03f, 0.03f, 0.06f, 0.026f, 0.7f, 0.075f, 0.74f, 0.075f, 0.76f, 0f, 0.77f), PrM("#E3AE3D", 0.78f, 0.9f), V(x, y, 0f), V(1.2f, 0.75f, 1.2f));
+                PrPart(g, PrDrum, PrM("#FBF3DC", 0.5f), V(x, y + 0.56f, 0f), V(0.06f, 0.34f, 0.06f));
+                flames.Add(PrFlame(g, V(x, y + 0.91f, 0f), 1.9f));
             }
             var line = PrPart(g, PrFlat, PrLight("#FFB43A", 0.35f, texSoft), V(0f, 0.04f, 0f), V(wide * 1.2f, 1f, 1.2f), null, false);
             l.step = dt =>
@@ -662,7 +675,7 @@ namespace ChessFight.RagdollLab
                     bool off = (t.count & (1 << i)) != 0;
                     rolled[i] = off ? rolled[i] + dt : 0f;
                     Vector3 at = RagdollPawn.SheepAt(t, i, t.age, out var look);
-                    at.y = Kit.FloorUnder(at, 1f).y;
+                    at = RagdollPawn.LaidFloor(t, at);
                     float r = rolled[i], walk = Mathf.Sin(Clock * 7f + i);
                     var turn = PrLook2(look);
                     if (off)
@@ -711,11 +724,11 @@ namespace ChessFight.RagdollLab
                 foreach (float z in new[] { -0.8f, 0.8f }) PrPart(h, PrBox(Half * 0.9f, 0.09f, 0.16f, 0.02f), PrM("#33363C", 0.5f, 0.7f), V(Half * 0.5f * s, 0f, z), Vector3.one);
             }
             var key = PrKeyModel(frame);
+            var rot = PrLie(t, Half);
             RagdollPawn hidden = null;
             float turn = 0f;
             l.step = dt =>
             {
-                var rot = PrLook2(t.dir);
                 frame.SetPositionAndRotation(t.at + Vector3.up * 0.02f, rot);
                 pit.SetPositionAndRotation(t.at + Vector3.up * 0.035f, rot);
                 float k = Kit.EaseOutBack(Mathf.Clamp01(l.age / 0.3f)) + 0.001f;
@@ -815,9 +828,13 @@ namespace ChessFight.RagdollLab
             int n = RagdollPawn.OrganKeys;
             var g = PrGroup(l.root, "organ");
             var keys = new List<Transform>();
+            var rest = new float[n];   // (on a slope or a stair each key lies on its own floor)
+            float Rise(float z) => RagdollPawn.LaidFloor(t, t.at + PrLook2(t.dir) * V(0f, 0f, z)).y - t.at.y;
             for (int i = 0; i < n; i++)
             {
-                var k = PrGroup(g, "key" + i, V(0f, 0f, ((i + 0.5f) / n - 0.5f) * longWay));
+                float z = ((i + 0.5f) / n - 0.5f) * longWay;
+                rest[i] = Rise(z);
+                var k = PrGroup(g, "key" + i, V(0f, rest[i], z));
                 PrPart(k, PrBox(Wide, 0.12f, longWay / n - 0.04f, 0.03f), PrM("#FBF7EC", 0.75f), V(0f, 0.05f, 0f), Vector3.one);
                 if (i % 7 != 2 && i % 7 != 6) PrPart(k, PrBox(Wide * 0.55f, 0.16f, longWay / n * 0.5f, 0.03f), PrM("#1E1A1C", 0.8f), V(Wide * 0.2f, 0.09f, longWay / n * 0.5f), Vector3.one);
                 keys.Add(k);
@@ -825,13 +842,13 @@ namespace ChessFight.RagdollLab
             for (int i = 0; i < 9; i++)
             {
                 float h = 1.5f + 1.7f * Mathf.Sin(Mathf.PI * (i + 0.5f) / 9f);
-                PrPart(g, PrLathe("pipe", 16, 0f, 0f, 0.05f, 0f, 0.13f, 0.12f, 0.13f, 1f, 0.11f, 1f), PrM("#D9B24C", 0.85f, 0.95f), V(-Wide * 0.5f - 0.3f, 0f, (i - 4f) * longWay / 9.5f), V(1.5f, h, 1.5f));
+                PrPart(g, PrLathe("pipe", 16, 0f, 0f, 0.05f, 0f, 0.13f, 0.12f, 0.13f, 1f, 0.11f, 1f), PrM("#D9B24C", 0.85f, 0.95f), V(-Wide * 0.5f - 0.3f, Rise((i - 4f) * longWay / 9.5f), (i - 4f) * longWay / 9.5f), V(1.5f, h, 1.5f));
             }
             l.step = dt =>
             {
                 g.SetPositionAndRotation(t.at, PrLook2(t.dir));
                 g.localScale = V(1f, Kit.EaseOutBack(Mathf.Clamp01(l.age / 0.4f)) * Mathf.Clamp01(t.Left / 0.3f) + 0.001f, 1f);
-                for (int i = 0; i < n; i++) keys[i].localPosition = Vector3.MoveTowards(keys[i].localPosition, new Vector3(0f, 0f, keys[i].localPosition.z), dt * 0.5f);
+                for (int i = 0; i < n; i++) keys[i].localPosition = Vector3.MoveTowards(keys[i].localPosition, new Vector3(0f, rest[i], keys[i].localPosition.z), dt * 0.5f);
             };
         }
 
@@ -842,7 +859,7 @@ namespace ChessFight.RagdollLab
             {
                 if (l.t.uid != uid) continue;
                 var k = l.root.Find("organ/key" + key);
-                if (k != null) k.localPosition = new Vector3(0f, -0.1f, k.localPosition.z);
+                if (k != null) k.localPosition += Vector3.down * 0.1f;
             }
         }
 

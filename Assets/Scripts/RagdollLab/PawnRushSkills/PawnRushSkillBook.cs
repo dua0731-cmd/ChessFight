@@ -101,7 +101,7 @@ namespace ChessFight.RagdollLab
             // R1251 (dy 2026-12-30): the bishop's prayer and its twenty-four results (RagdollPawn.Prayer*.cs), cell by cell
             // (PawnRushPrayer). Each can also be put in a slot by itself: used at once, without praying.
             Made(PawnRushSkillIds.Prayer, "기도", PieceKind.Bishop, SkillOrigin.Prayer, SkillTag.Block | SkillTag.Place,
-                "키를 누르고 있으면 무릎 꿇고 기도 (1.5초 1단계 · 3초 2단계 · 5초 3단계). 떼면 그 단계에서 하나가 랜덤으로 나와요\n시작하면 모두에게 소리가 들리고 적에게 위치가 보여요. 기도 중에 맞으면 다 날아가요\n얻은 것은 같은 키로 써요. 20초 안에 안 쓰면 사라지고, 쓴 뒤 쿨 15초"),
+                "골라 쓰기: 키를 누르면 24개가 떠요. 하나를 클릭하면 손에 들어오고, 같은 키로 써요\n뽑기: 키를 누르고 있으면 무릎 꿇고 기도 (1.5초 1단계 · 3초 2단계 · 5초 3단계), 떼면 하나가 랜덤으로 나와요. 모두에게 소리가 들리고, 기도 중에 맞으면 다 날아가요 (20초 안에 써야 해요)"),
             Made(PawnRushSkillIds.Doves, "비둘기 떼", PieceKind.Bishop, SkillOrigin.Prayer, SkillTag.Block | SkillTag.Buff,
                 "하늘에서 적을 골라요 (A · D: 다른 적, 클릭: 결정)\n비둘기들이 머리에 앉아 눈을 가리고 6초 동안 쪼아요. 다이빙하면 푸드덕 날아가요"),
             Made(PawnRushSkillIds.OwnPawns, "제 편에 막힌 비숍", PieceKind.Bishop, SkillOrigin.Prayer, SkillTag.Block | SkillTag.Place,
@@ -544,7 +544,7 @@ namespace ChessFight.RagdollLab
         // The promotion cards' lines as the game has them (PawnRushPromotion.SkillLine), by skill.
         static readonly System.Collections.Generic.Dictionary<int, string> cards = new System.Collections.Generic.Dictionary<int, string>
         {
-            { PawnRushSkillIds.Prayer, "기도할수록 센 것이 랜덤으로 나온다" },
+            { PawnRushSkillIds.Prayer, "24개 중 하나를 골라 쓴다 (뽑기로도 바꿀 수 있음)" },
             { PawnRushSkillIds.Doves, "비둘기들이 머리에 앉아 눈을 가리고 쪼아 댄다" },
             { PawnRushSkillIds.OwnPawns, "제 팀 꼬마 폰들이 손잡고 앞을 막는다" },
             { PawnRushSkillIds.SaintSandals, "신발이 제멋대로 뒤로 걸어간다" },

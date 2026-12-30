@@ -192,7 +192,7 @@ namespace ChessFight.RagdollLab
             coolingWas[k] = cooling;
             if (charges > 1 && have > chargesWas[k] && chargesWas[k] >= 0) readyAt[k] = now;
             chargesWas[k] = charges > 1 ? have : -1;
-            if (gift != 0 && !running)
+            if (gift != 0 && !running && me.PrayerGiftLeft > 0f)
             {
                 charges = 2;   // (the number on the corner: how long he may keep it)
                 have = Mathf.CeilToInt(me.PrayerGiftLeft);

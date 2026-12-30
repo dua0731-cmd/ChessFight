@@ -228,6 +228,7 @@ namespace ChessFight.RagdollLab
 
         void Update()
         {
+            UpdatePick();   // (R1251: PawnRushSkillWindow.Pick.cs)
             if (Open && Blocked != null && Blocked()) Toggle();
             if (LegacyKeys.Down(toggleKey) && !ChatBox.KeysHeld && !GameMenu.IsOpen && !SettingsWindow.IsOpen
                 && (Open || Blocked == null || !Blocked())) Toggle();
@@ -238,12 +239,13 @@ namespace ChessFight.RagdollLab
                 if (LegacyKeys.Down(KeyCode.Escape) && !ChatBox.KeysHeld) Toggle();
             }
             if (!OwnCursor) return;
-            if (Open) TakeCursor();
+            if (Open || Picking) TakeCursor();
             else GiveCursorBack();
         }
 
         void OnDisable()
         {
+            EndPick();
             if (Open) AnyOpen = false;
             GiveCursorBack();
         }
@@ -629,7 +631,7 @@ namespace ChessFight.RagdollLab
                 x += Tag(x, y, $"{g}단계", GradeTint[g], h, 0.24f) + 4f;
                 return x + Tag(x, y, PawnRushPrayer.IsRelic(id) ? "성유물" : PawnRushPrayer.ForAhead(id) ? "앞설 때" : "뒤처질 때", PawnRushPrayer.IsRelic(id) ? GiftTint : Ink, h, 0.1f) + 4f;
             }
-            x += Tag(x, y, id == PawnRushSkillIds.Prayer ? "뽑기" : GradeName(g), GradeTint[g], h, 0.24f) + 4f;
+            x += Tag(x, y, id == PawnRushSkillIds.Prayer ? WayText[OwnLo != null && OwnLo.prayDraw ? 1 : 0] : GradeName(g), GradeTint[g], h, 0.24f) + 4f;
             float cd = Cooldown(id);
             x += Tag(x, y, cd > 0f ? $"쿨 {cd:0.#}초" : "쿨 없음", Ink, h, 0.08f) + 4f;
             return x;
@@ -1112,7 +1114,7 @@ namespace ChessFight.RagdollLab
                 ? $"<color=#FFD94D><b>{ChessPieces.Name(kind)} · {KeyShort(selSlot)} 칸</b></color>에 넣을 스킬을 누르세요"
                 : pickId != 0 ? $"<color=#FFD94D><b>{PawnRushSkillBook.Name(pickId)}</b></color>: 넣을 칸을 누르세요"
                 : tab == TabOld ? $"<b>폐기 스킬</b>  <size=11><color=#9EA9BD>예전에 만든 스킬 (아직 넣을 수 있어요)</color></size>"
-                : tab == TabPrayer ? "<b>기도</b>  <size=11><color=#9EA9BD>비숍 · '기도'를 칸에 넣거나, 결과물을 바로 칸에 넣어 써 봐요</color></size>"
+                : tab == TabPrayer ? $"<b>기도</b>  <size=11><color=#9EA9BD>카드를 클릭하면 {ChessPieces.Name(kind)} {KeyShort(PraySlot(lo))}에 바로 들어가요</color></size>"
                 : tab == TabConfirmed ? $"<b>1차 확정</b>  <size=11><color=#9EA9BD>{(allPieces ? "모든 기물" : ChessPieces.Name(kind))} · 팀 회의에서 정한 스킬 · 끌어다 왼쪽 칸에 놓아요</color></size>"
                 : $"<b>최종 후보</b>  <size=11><color=#9EA9BD>{(allPieces ? "모든 기물" : ChessPieces.Name(kind))} · 끌어다 왼쪽 칸에 놓아요</color></size>";
             bool pray = tab == TabPrayer;   // (the prayer's list is the bishop's alone: no "this piece / all")
@@ -1217,11 +1219,13 @@ namespace ChessFight.RagdollLab
                     hoverNow = line.entry.id;
                     hoverRectNow = new Rect(view.x + r.x, view.y + r.y, r.width, r.height);
                 }
+                if (e.type == EventType.MouseUp && e.button == 0 && prayClick == line.entry.id && dragId == prayClick) PutPrayer(lo, prayClick);
                 if (e.type == EventType.MouseDown && e.button == 0)
                 {
                     var entry = line.entry;
                     if (!entry.built) Say("아직 칸에 넣을 수 없는 스킬이에요 (계획만 있어요)");
                     else if (selSlot >= 0) Put(pieceRow, selSlot, entry.id);   // the slot picked takes it (and stays picked)
+                    else if (tab == TabPrayer) dragId = prayClick = entry.id;   // (R1251: let go on the card itself, it goes in at once)
                     else
                     {
                         dragId = entry.id;
@@ -1276,7 +1280,7 @@ namespace ChessFight.RagdollLab
                 if (PawnRushSkillIds.OfPrayer(id))
                     GUI.Label(new Rect(r.x + 8f, r.y + s + 11f, r.width - 16f, 16f), Fit(PawnRushSkillBook.Card(id), smallOne, r.width - 16f), smallOne);
                 else CcTags(r.x + 8f, r.y + s + 16f, r.xMax - 8f, id);
-                if (PawnRushPrayer.IsGift(id) && Skills != null) DrawPrayerCard(OwnLo, id, r);
+                if (PawnRushPrayer.IsGift(id) && Skills != null && OwnLo.prayDraw) DrawPrayerCard(OwnLo, id, r);
             }
             else
             {
@@ -1504,6 +1508,11 @@ namespace ChessFight.RagdollLab
 
         void OnGUI()
         {
+            if (Picking && !Open)
+            {
+                DrawPick();
+                return;
+            }
             if (!Open || Skills == null) return;
             if (Skills.loadout == null) Skills.loadout = PawnRushLoadout.Preset(0);
             EnsureStyles();
@@ -1568,7 +1577,7 @@ namespace ChessFight.RagdollLab
                     DrawIcon(new Rect(d.x + 4f, d.y + 4f, 30f, 30f), entry);
                     GUI.Label(new Rect(d.x + 40f, d.y, d.width - 44f, d.height), entry.name, cardName);
                 }
-                if (e.type == EventType.MouseUp) dragId = 0;
+                if (e.type == EventType.MouseUp) dragId = prayClick = 0;
             }
             if (e.type == EventType.Repaint)
             {

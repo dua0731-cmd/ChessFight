@@ -16,6 +16,27 @@ namespace ChessFight.RagdollLab
     /// </summary>
     public partial class PawnRushSkillWindow
     {
+        static readonly string[] WayText = { "골라 쓰기", "뽑기" };
+        int prayClick;   // the card of this tab the mouse went down on
+
+        /// <summary>Where a card of this tab goes on a click: the slot that holds the prayer or one of its results now, else E.</summary>
+        int PraySlot(PawnRushLoadout lo)
+        {
+            for (int k = 0; k < PawnRushLoadout.MaxNormal; k++)
+                if (PawnRushSkillIds.OfPrayer(lo.Raw(pieceRow, k))) return k;
+            return 1;
+        }
+
+        void PutPrayer(PawnRushLoadout lo, int id)
+        {
+            int slot = PraySlot(lo);
+            if (lo.Raw(pieceRow, slot) != id) Put(pieceRow, slot, id);
+            if (messageWarn && Time.unscaledTime < messageUntil) return;   // (why it did not go in)
+            string at = $"{ChessPieces.Name(PawnRushLoadout.RowPieces[pieceRow])} {KeyShort(slot)}";
+            Say(id != PawnRushSkillIds.Prayer ? $"{at} ← {PawnRushSkillBook.Name(id)} · 창을 닫고 {KeyShort(slot)}를 누르면 바로 써요"
+                : lo.prayDraw ? $"{at} ← 기도 · {KeyShort(slot)}를 누르고 있으면 뽑아요" : $"{at} ← 기도 · 창을 닫고 {KeyShort(slot)}를 누르면 24개가 떠요", false);
+        }
+
         static readonly string[] SideText = { "저절로", "뒤처졌을 때", "앞서 있을 때" }, PoseText = { "제자리", "기어가며" };
         static readonly Color GiftTint = new Color32(0xF6, 0xD8, 0x7A, 0xFF);
 
@@ -44,7 +65,23 @@ namespace ChessFight.RagdollLab
         /// <summary>The two switches over the cards; returns how much room they took.</summary>
         float DrawPrayerSwitches(PawnRushLoadout lo, Rect r)
         {
-            float x = r.x, w = TextW("뽑는 목록", smallOne) + 10f;
+            // dy 2026-12-30: in the prototype the one wanted is clicked; the draw as it was planned is one switch away.
+            float x = r.x, w = TextW("쓰는 법", smallOne) + 10f;
+            GUI.Label(new Rect(x, r.y, w, 26f), "쓰는 법", smallOne);
+            x += w;
+            float ww = TextW(WayText[0], label) + 22f;
+            int way = Segments(x, r.y, 26f, WayText, lo.prayDraw ? 1 : 0, ww);
+            if (way >= 0 && (way == 1) != lo.prayDraw && Change(PawnRushLoadout.OpPrayDraw, way))
+                Say(way == 1 ? "기도한 만큼 랜덤으로 하나가 나와요 (원래 컨셉)" : "24개 중에서 원하는 것을 클릭해서 써요", false);
+            x += (ww - 1f) * 2f + 14f;
+            if (!lo.prayDraw)
+            {
+                GUI.Label(new Rect(x, r.y, r.xMax - x, 26f), Fit("'기도' 카드를 넣으면 게임 중에 24개를 띄워 놓고 골라요", smallOne, r.xMax - x), smallOne);
+                return 36f;
+            }
+            r.y += 32f;
+            x = r.x;
+            w = TextW("뽑는 목록", smallOne) + 10f;
             GUI.Label(new Rect(x, r.y, w, 26f), "뽑는 목록", smallOne);
             x += w;
             float sw = TextW(SideText[1], label) + 20f;
@@ -80,7 +117,7 @@ namespace ChessFight.RagdollLab
                 }
                 if (Chip(new Rect(x, y, ow, 26f), only, true) && Change(PawnRushLoadout.OpPrayAlways, 0)) Say("다시 랜덤으로 나와요", false);
             }
-            return used + 10f;
+            return used + 42f;
         }
 
         /// <summary>A result's two switches at the foot of its card.</summary>
