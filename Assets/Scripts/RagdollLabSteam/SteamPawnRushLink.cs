@@ -203,6 +203,8 @@ namespace ChessFight.RagdollLab.Net
             public Quaternion UnstuckRotation;
             // JY-skill-lab: the number of this player's last change to the skill loadout taken.
             public byte LoadoutSeq;
+            // R1260: the number of its rook's last ask taken (SteamPawnRushLink.RookBlocks.cs).
+            public byte RookSeq;
         }
 
         // What the match runs on (R508): course 01 or a section round.
@@ -792,6 +794,7 @@ namespace ChessFight.RagdollLab.Net
                 SkillTripwire.ReserveIds(highest);
                 remoteWires.Clear();
                 SkillRope.TakeOver();   // R1250: the bishops' tied ropes lie on
+                RookBlocksHost(true);   // R1260: the rooks' blocks stand on
                 // R1134: never under this PC's own numbers - hosting again before it heard the host in between, it began at 1,
                 // and whoever had missed the change waited until the numbers passed the old ones.
                 tick = Math.Max(tick, lastPose);
@@ -808,6 +811,7 @@ namespace ChessFight.RagdollLab.Net
                     remoteWires[wire.NetId] = wire;
                 }
                 SkillRope.HandOver();
+                RookBlocksHost(false);
                 lastPose = lastState = 0;
             }
             while (buffer.Count > 0) { spare.Push(buffer[0]); buffer.RemoveAt(0); }
@@ -923,6 +927,7 @@ namespace ChessFight.RagdollLab.Net
                 if (SnapshotDue(now)) SendSnapshot();   // the course state goes with it, 30 a second at most
                 SendLoadout(now);
                 SendPrayer(now);
+                SendRookBlocks(now);
                 ReplayManager();
                 session.ReportHostSilence(0f);
                 // R1052: and how long each seated player this host has heard has been silent (the waiting room's stream
@@ -1624,6 +1629,7 @@ namespace ChessFight.RagdollLab.Net
                             else if (type == RagdollNetProtocol.TypeSnapshot) ReceiveSnapshot(bytes, arrivedAt);
                             else if (type == RagdollNetProtocol.TypeLoadout) ReceiveLoadout(bytes);
                             else if (type == RagdollNetProtocol.TypePrayer) ReceivePrayer(bytes);
+                            else if (type == RagdollNetProtocol.TypeRookBlocks) ReceiveRookBlocks(bytes);
                         }
                     }
                     catch (Exception e)
@@ -1856,12 +1862,13 @@ namespace ChessFight.RagdollLab.Net
             if (RagdollNetProtocol.TypeOf(bytes) == RagdollNetProtocol.TypeTeamGuard) { ReceiveTeamGuard(r, bytes); return; }
             if (RagdollNetProtocol.TypeOf(bytes) == RagdollNetProtocol.TypeUnstuck) { ReceiveUnstuck(r, bytes); return; }
             if (RagdollNetProtocol.TypeOf(bytes) == RagdollNetProtocol.TypeLoadoutAsk) { ReceiveLoadoutAsk(r, bytes); return; }
+            if (RagdollNetProtocol.TypeOf(bytes) == RagdollNetProtocol.TypeRookAsk) { ReceiveRookAsk(r, bytes); return; }
             if (!RagdollNetProtocol.ReadLabInput(bytes, session.Match, out uint sequence, out uint clientTime, out var fresh)) return;
             if (r.Sequence != 0 && !RagdollNetProtocol.Newer(sequence, r.Sequence))
             {
                 if (!InputRestart.Is(sequence, r.Sequence, Time.realtimeSinceStartup - r.InputAt)) return;   // overtaken: its counts are stale
                 r.Synced = r.AckSet = false;   // R1134: its game began again: its counts from here, and every moment kept
-                r.UnstuckSeq = r.LoadoutSeq = r.DevClearSeq = r.DevFlySeq = 0;   // (its asks count from 1 again as well)
+                r.UnstuckSeq = r.LoadoutSeq = r.DevClearSeq = r.DevFlySeq = r.RookSeq = 0;   // (its asks count from 1 again as well)
             }
             if (!r.Synced)
             {
@@ -1937,9 +1944,11 @@ namespace ChessFight.RagdollLab.Net
             {
                 float hold = Mathf.Clamp(roundTripMs / 1000f + 0.25f, 0.25f, 0.8f);
                 if (local.skill) me.Pawn.PredictPress(0, hold);
-                if (local.shove) me.Pawn.PredictPress(1, hold);
-                if (local.grab && !grabWasDown) me.Pawn.PredictPress(2, hold);
+                bool builds = me.Pawn.RookBuilding;   // R1260: both clicks are the builder's then
+                if (local.shove && !builds) me.Pawn.PredictPress(1, hold);
+                if (local.grab && !grabWasDown && !builds) me.Pawn.PredictPress(2, hold);
                 me.Pawn.ViewAim(local.aim);
+                RookBuildClient(me.Pawn, local);
                 if (me.Pawn.WheelOnSkill) myWheel.Add(local.reel);
             }
             grabWasDown = local.grab;

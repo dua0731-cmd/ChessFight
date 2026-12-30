@@ -329,6 +329,7 @@ namespace ChessFight.RagdollLab
             float seconds = Mathf.Max(0.2f, e.size);
             var look = new CcLook { who = who, by = by, kind = kind, until = Clock + seconds, under = under, underBy = underBy };
             ccLooks[who] = look;
+            if (kind == Cc4.Frozen && e.normal.y > 0.5f) return;   // R1260: pressed into the floor, not paused (PawnRushSkillFx.RookBuild.cs)
             CcBodyLook(look, lvl);
             if (kind != Cc4.Flop && kind != Cc4.Frozen) CcLabel(look, seconds);   // (콰당! says itself; 멈춤's ⏸ and its ring tell it)
             if (!again) CcNamePop(look);   // (PawnRushCcTuning.NamePop, off by default: PawnRushSkillFx.CcNamePop.cs)
@@ -336,6 +337,7 @@ namespace ChessFight.RagdollLab
 
         void CcBodyLook(CcLook look, float lvl)
         {
+            if (look.kind == Cc4.Frozen && look.who != null && look.who.RookPrinted) return;   // R1260
             if (RealCcLook(look, lvl)) return;   // R1227 (PawnRushSkillFx.RealKit.cs)
             switch (look.kind)
             {

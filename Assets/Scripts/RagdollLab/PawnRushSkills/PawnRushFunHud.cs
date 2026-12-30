@@ -189,7 +189,8 @@ namespace ChessFight.RagdollLab
         /// <summary>What 폰 러쉬 추가판 starts every round with (R1257, dy 2026-12-30: the prototypes for the team to try together): the
         /// game's own, with each new skill in its piece's slot from the start, so nobody has to open the skill tree first; the ones
         /// they stand in for stay in the tree to pick. The pawn keeps its two (its diagonal headbutt is the new one there,
-        /// RagdollPawn.SetFourJY.cs), the queen's greatsword combo stands on her F and leaves her own E.</summary>
+        /// RagdollPawn.SetFourJY.cs), the queen's greatsword combo stands on her F and leaves her own E, the
+        /// rook's build mode on its E and leaves its F (R1260).</summary>
         static PawnRushLoadout PlusLoadout(PawnRushLoadout loadout)
         {
             void Pair(PieceKind piece, int f, int e)
@@ -200,6 +201,7 @@ namespace ChessFight.RagdollLab
             }
             Pair(PieceKind.Knight, PawnRushSkillIds.KnightLeap, PawnRushSkillIds.KnightRage);
             Pair(PieceKind.Bishop, PawnRushSkillIds.CrossRope, PawnRushSkillIds.Prayer);
+            Pair(PieceKind.Rook, PawnRushSkillIds.Strongman, PawnRushSkillIds.RookBuild);   // R1260
             loadout.Set(PawnRushLoadout.Row(PieceKind.Queen), 0, PawnRushSkillIds.QueenBlade);
             return loadout;
         }
@@ -254,6 +256,7 @@ namespace ChessFight.RagdollLab
             { PawnRushSkillIds.Sermon, "{0}: 앞의 적 설교" },
             { PawnRushSkillIds.Strongman, "{0} 뒤 우클릭: 들기" },
             { PawnRushSkillIds.WallBuild, "{0} 뒤 이동 키: 꺾기" },
+            { PawnRushSkillIds.RookBuild, "{0} 뒤 좌클릭: 쌓기" },
             { PawnRushSkillIds.QueenBlade, "{0}: 맞히면 또 {0}" },
             { PawnRushSkillIds.Insolent, "{0}: 앞에 호통" },
             { PawnRushSkillIds.Procession, "{0}: 카펫 굴리기" },

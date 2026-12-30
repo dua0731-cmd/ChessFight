@@ -52,7 +52,14 @@ namespace ChessFight.RagdollLab
                 GUI.color = Color.white;
             }
             // 멈춤: ⏸ and the time at the top; the edges greyed.
-            if (me.CurrentCc == Cc4.Frozen)
+            if (me.RookPrinted)
+            {
+                // R1260: pressed into the floor by a rook's block.
+                float w = 330f, h = 54f, x = (Screen.width - w) * 0.5f, y = HudRows.Down("frozen", HudRows.Frozen, 18f, h);
+                Panel(white, new Rect(x, y, w, h));
+                GUI.Label(new Rect(x, y + 4f, w, h - 8f), Loc.T("바닥에 찍힘!") + "  " + Loc.F("{0}초", me.CcLeft.ToString("0.0")), jyBig);
+            }
+            else if (me.CurrentCc == Cc4.Frozen)
             {
                 float edge = Mathf.Min(Screen.width, Screen.height) * 0.06f;
                 GUI.color = new Color(0.5f, 0.5f, 0.55f, 0.45f);

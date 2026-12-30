@@ -282,6 +282,7 @@ namespace ChessFight.RagdollLab
             fx.RealSet = true;
             // R1251: the bishop's prayer: what its results leave in the match, the view from the sky and the corner window.
             gameObject.AddComponent<PrayerThings>();
+            gameObject.AddComponent<RookBlocks>();   // R1260: the rook's stone blocks
             var sky = gameObject.AddComponent<PrayerSky>();
             sky.Viewer = () => Viewer;
             sky.Params = () => skills;
@@ -345,6 +346,7 @@ namespace ChessFight.RagdollLab
         {
             var me = Viewer;
             if (me != null && me.RopeAiming && (window == null || !window.Open)) return 1f;
+            if (me != null && me.RookBuilding && (window == null || !window.Open)) return RookBuildFeel.CameraIn;   // R1260: the rook's builder
             if (!SkillTest || me == null || !me.JySwordHolding || (window != null && window.Open)) return 0f;
             return ChessFight.Game.GameSettings.Held(ChessFight.Game.GameKey.Shove) ? 1f : 0f;
         }

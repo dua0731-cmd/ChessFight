@@ -169,6 +169,7 @@ namespace ChessFight.RagdollLab
         {
             var me = Me;
             if (matchFeel && me != null && me.RopeAiming && (window == null || !window.Open)) return 1f;   // R1250: the bishop's rope
+            if (matchFeel && me != null && me.RookBuilding && (window == null || !window.Open)) return RookBuildFeel.CameraIn;   // R1260
             if (!matchFeel || me == null || !me.JySwordHolding || (window != null && window.Open)) return 0f;
             return GameSettings.Held(GameKey.Shove) ? 1f : 0f;
         }
@@ -227,6 +228,7 @@ namespace ChessFight.RagdollLab
             fx.RealSet = true;   // R1227: the real looks, as in the matches (the panel's button shows the old ones)
             // R1251: the bishop's prayer, as the course has it.
             if (GetComponent<PrayerThings>() == null) gameObject.AddComponent<PrayerThings>();
+            if (GetComponent<RookBlocks>() == null) gameObject.AddComponent<RookBlocks>();   // R1260
             var sky = GetComponent<PrayerSky>();
             if (sky == null) sky = gameObject.AddComponent<PrayerSky>();
             sky.Viewer = () => Me;

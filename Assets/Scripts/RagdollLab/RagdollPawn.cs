@@ -631,6 +631,7 @@ namespace ChessFight.RagdollLab
         public void SetInput(PawnInput next)
         {
             RaiseInputGiven(next);   // R1116: the play recorder hears the input as given (RagdollPawn.Record.cs)
+            if (IsSelf) RookBuildLocal(next);   // R1260: the rook's builder looks and clicks (RagdollPawn.RookBuild.cs)
             // A mini-game holding this pawn still (J's pad winding up), or taking its jump press instead.
             if (Time.time < holdStillUntil)
             {
