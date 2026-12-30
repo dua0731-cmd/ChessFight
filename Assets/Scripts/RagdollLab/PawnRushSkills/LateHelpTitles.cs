@@ -5,7 +5,7 @@ using UnityEngine;
 namespace ChessFight.RagdollLab
 {
     /// <summary>
-    /// R1258 (dy: "막 화면에 타이틀처럼 뜨면서"): the big words across the screen: "7랭크의 폰" for the one who gets the buff, "승격을 거부한 폰" for
+    /// R1259 (dy: "막 화면에 타이틀처럼 뜨면서"): the big words across the screen: "7랭크의 폰" for the one who gets the buff, "승격을 거부한 폰" for
     /// everybody, with the name of the one who has just become a giant. They slam in, stand a moment and slide off. Korean only: a prototype.
     /// </summary>
     public sealed class LateHelpTitles : MonoBehaviour

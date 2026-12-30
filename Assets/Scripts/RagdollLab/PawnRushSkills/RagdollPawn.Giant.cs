@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace ChessFight.RagdollLab
 {
-    /// <summary>The numbers of R1258's two shapes (rough: dy tries them first).</summary>
+    /// <summary>The numbers of R1259's two shapes (rough: dy tries them first).</summary>
     public static class GiantFeel
     {
         // 7랭크의 폰
@@ -27,7 +27,7 @@ namespace ChessFight.RagdollLab
     }
 
     /// <summary>
-    /// R1258 (dy, 2026-12-30; 폰 러쉬 추가판): the pawn on the 7th rank and the pawn that refused its promotion (LateHelp).
+    /// R1259 (dy, 2026-12-30; 폰 러쉬 추가판): the pawn on the 7th rank and the pawn that refused its promotion (LateHelp).
     ///
     /// The giant is this same small body, carried (Fly) by a slow, heavy walk of its own and posed for it (GiantPose); every PC draws
     /// it many times bigger from its feet (GiantPawnBody), so the pose that goes over the wire anyway is all the others need. What it

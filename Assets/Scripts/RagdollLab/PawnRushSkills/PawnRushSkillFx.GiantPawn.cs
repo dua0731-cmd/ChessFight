@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace ChessFight.RagdollLab
 {
-    /// <summary>R1258: what the pawn on the 7th rank and the giant pawn raise round them (RagdollPawn.Giant.cs): dust, thuds, a shaking view.
+    /// <summary>R1259: what the pawn on the 7th rank and the giant pawn raise round them (RagdollPawn.Giant.cs): dust, thuds, a shaking view.
     /// Rough on purpose: the feel comes last.</summary>
     public sealed partial class PawnRushSkillFx
     {

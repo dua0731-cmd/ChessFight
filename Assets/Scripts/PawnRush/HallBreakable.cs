@@ -5,7 +5,7 @@ using UnityEngine;
 namespace ChessFight.PawnRush
 {
     /// <summary>
-    /// R1258 (폰 러쉬 추가판): a part of the throne room a giant pawn breaks - a column's shaft, the cloth and stone that close the door's
+    /// R1259 (폰 러쉬 추가판): a part of the throne room a giant pawn breaks - a column's shaft, the cloth and stone that close the door's
     /// arch. Which one breaks is the host's word (LateHelp.BreakAt); every PC then lets its own pieces fall. They are a picture only:
     /// nobody is hit or stopped by them, and the way to the throne stays as it was.
     /// </summary>

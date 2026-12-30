@@ -5,7 +5,7 @@ using UnityEngine;
 namespace ChessFight.Gameplay
 {
     /// <summary>
-    /// R1258 (dy, 2026-12-30; 폰 러쉬 추가판 only, PawnRushPlus.On): those left far behind. When the first of all reaches the throne
+    /// R1259 (dy, 2026-12-30; 폰 러쉬 추가판 only, PawnRushPlus.On): those left far behind. When the first of all reaches the throne
     /// room they become "the pawn on the 7th rank" (칠랭크의 폰: faster, jumps a little higher, ploughs on, gives way less, tires less)
     /// until they are there; the moment they come in they become "the pawn that refused its promotion" (승격을 거부한 폰): an enormous
     /// pawn for some seventeen seconds that shrinks as it goes. PawnRush decides who and when (LateHelpRule), the ragdoll side is it

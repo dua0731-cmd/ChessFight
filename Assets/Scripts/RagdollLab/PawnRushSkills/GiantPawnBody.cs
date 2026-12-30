@@ -7,7 +7,7 @@ using UnityEngine.Rendering;
 namespace ChessFight.RagdollLab
 {
     /// <summary>
-    /// R1258: a giant pawn as every PC draws it (RagdollPawn.Giant.cs): the small body's own skin and bones once more, many times bigger,
+    /// R1259: a giant pawn as every PC draws it (RagdollPawn.Giant.cs): the small body's own skin and bones once more, many times bigger,
     /// grown from its feet, its shivers smoothed out. The small body itself is not drawn meanwhile. And the camera of the one who is it.
     /// </summary>
     [DefaultExecutionOrder(120)]   // after the bones (RagdollVisualSync, 100), before the cameras (150)

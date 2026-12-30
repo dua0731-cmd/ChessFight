@@ -63,7 +63,7 @@ namespace ChessFight.Game
         // R880: how fast the widening is eased (1/s; 2.5 as before). The practice yard's eagle sets it quicker while it
         // is ridden (a catch's close look is over in half a second) and back.
         public static float WidenEase = 2.5f;
-        // R1258 (폰 러쉬 추가판, the giant pawn): the same asked of the body itself - one many times its size is followed from farther off
+        // R1259 (폰 러쉬 추가판, the giant pawn): the same asked of the body itself - one many times its size is followed from farther off
         // (GiantPawnBody) - and how far back its camera may stand: aim point, the way back, the reach. Null: nothing.
         public static System.Func<Transform, Vector2> BodyWiden;
         public static System.Func<Transform, Vector3, Vector3, float, float> Within;
@@ -405,7 +405,7 @@ namespace ChessFight.Game
                 if (holdLeft > 0f) holdLeft -= dt;
                 else held = Mathf.SmoothDamp(held, calm, ref heldVelocity, OutTime, OutSpeed, dt);
             }
-            // R1258: a body that grows many times bigger is made room for at once.
+            // R1259: a body that grows many times bigger is made room for at once.
             if (bodyWide.y > 0f && !cut) { held = Mathf.MoveTowards(Mathf.Min(Mathf.Max(held, 0f), reach), reach, 24f * dt); heldVelocity = 0f; }
             // R1127 ⑦: a wall that is about to come between is come in for beforehand (CameraForesight), at the pace the time
             // left asks for. `held` goes in with the camera then, so if the wall does not come after all (the player turned

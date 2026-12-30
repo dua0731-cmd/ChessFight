@@ -54,7 +54,7 @@ namespace ChessFight.RagdollLab
         float KitPushMul => lightLeft > 0f && PawnRushSkills != null ? Mathf.Max(1f, PawnRushSkills.lightPush) : 1f;
         /// <summary>How high its jumps go now (RagdollPawn.Jump).</summary>
         float SkillJumpScale => (heavyLeft > 0f && PawnRushSkills != null ? Mathf.Clamp(PawnRushSkills.heavyJump, 0.2f, 1f) : 1f)
-                                * SeventhJumpScale   // R1258
+                                * SeventhJumpScale   // R1259
                                 * CcJumpScale;   // the set 4판's hindrances: tired, heavy, tiny (RagdollPawn.Cc.cs)
 
         // The words over a head (SkillFxKind.KitPop's count; under 100 a value shown as "+N").

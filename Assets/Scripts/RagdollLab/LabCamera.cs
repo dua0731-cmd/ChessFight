@@ -82,7 +82,7 @@ namespace ChessFight.RagdollLab
             return pawn != null && pawn.Climbing;
         }
 
-        static bool PieceBody(Collider c) => c != null && (RagdollPawn.ColliderOwner.ContainsKey(c) || (sprintPawn != null && sprintPawn.GiantNow));   // (R1258: a giant's view goes through all)
+        static bool PieceBody(Collider c) => c != null && (RagdollPawn.ColliderOwner.ContainsKey(c) || (sprintPawn != null && sprintPawn.GiantNow));   // (R1259: a giant's view goes through all)
 
         static Transform sprintBody;
         static RagdollPawn sprintPawn;

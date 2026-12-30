@@ -6,7 +6,7 @@ using UnityEngine;
 namespace ChessFight.PawnRush
 {
     /// <summary>
-    /// R1258 (dy, 2026-12-30; 폰 러쉬 추가판 only): who is helped, and when. The moment the first of all comes into the last section (the
+    /// R1259 (dy, 2026-12-30; 폰 러쉬 추가판 only): who is helped, and when. The moment the first of all comes into the last section (the
     /// throne room), whoever is far behind becomes the pawn on the 7th rank; whoever is still out there a while later too. Coming in,
     /// each of them turns into the pawn that refused its promotion - the farther behind it was, the bigger; one that was only a little
     /// late stays as it is. Judged where the match is simulated; every PC tells the camera where the hall is.

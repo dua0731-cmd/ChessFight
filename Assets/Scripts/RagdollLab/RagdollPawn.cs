@@ -1011,7 +1011,7 @@ namespace ChessFight.RagdollLab
             knockBy = null;
             knockWhat = null;
             if (Floating) return;   // the water catches it
-            if (GiantSturdy) return;   // R1258: too big
+            if (GiantSturdy) return;   // R1259: too big
             if (KingCallShielded) return;   // on its way in to its king (R146)
             if (WardCatchesKnockdown(cause)) return;   // JY-skill-lab: under a close guard (근접 호위): a stagger instead
             DropHook();
@@ -1780,7 +1780,7 @@ namespace ChessFight.RagdollLab
         /// <summary>Every stamina cost goes through here: climbing, sprinting, thrashing, diving.</summary>
         void UseStamina(RagdollParams p, float amount)
         {
-            amount *= SeventhStaminaScale;   // R1258
+            amount *= SeventhStaminaScale;   // R1259
             if (amount <= 0f) return;
             stamina = Mathf.Max(0f, stamina - amount);
             staminaIdle = 0f;
@@ -3230,7 +3230,7 @@ namespace ChessFight.RagdollLab
             StatusPose(ref armL, ref armR, ref chest, ref head);
             ReelPose(ref armL, ref armR, ref chest, ref head, ref thighL, ref thighR);   // a machine's landing
             HangPose(ref armL, ref armR, ref chest, ref thighL, ref thighR, ref footL, ref footR);   // R1131: on the course eagle's legs
-            GiantPose(ref armL, ref armR, ref chest, ref head, ref thighL, ref thighR, ref footL, ref footR);   // R1258 (RagdollPawn.Giant.cs)
+            GiantPose(ref armL, ref armR, ref chest, ref head, ref thighL, ref thighR, ref footL, ref footR);   // R1259 (RagdollPawn.Giant.cs)
             reachPosed = reached && armL == reachL && armR == reachR;   // R1155: the arms reach (and nothing above has taken them over)
 
             SetPuppet(BodyId.Chest, chest);
@@ -3698,7 +3698,7 @@ namespace ChessFight.RagdollLab
         public void TakeHit(Vector3 push, float knockdownSeconds, float staminaDamage, bool drop)
         {
             if (NetworkPuppet) return;
-            if (GiantSturdy) return;   // R1258: too big
+            if (GiantSturdy) return;   // R1259: too big
             if (KingCallShielded) return;   // on its way in to its king (R146)
             var p = P;
             if (stamina < 0f) stamina = p.climbStaminaMax;

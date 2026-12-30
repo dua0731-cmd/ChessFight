@@ -122,7 +122,7 @@ namespace ChessFight.PawnRush
             builtAt = Time.time;
             // R742: this player's sections, falls, checkpoints and promotions for the match record (online matches only).
             if (GetComponent<PawnRushMatchLog>() == null) gameObject.AddComponent<PawnRushMatchLog>();
-            // R1258 (폰 러쉬 추가판; it does nothing while that is off): the pawns on the 7th rank and the giants among those left behind.
+            // R1259 (폰 러쉬 추가판; it does nothing while that is off): the pawns on the 7th rank and the giants among those left behind.
             if (GetComponent<LateHelpRule>() == null) gameObject.AddComponent<LateHelpRule>();
         }
 
@@ -235,7 +235,7 @@ namespace ChessFight.PawnRush
             holdTeam = PawnRushFinish.None;
             holdTime = 0f;
             gate?.Rearm();
-            if (TryGetComponent(out LateHelpRule late)) late.Restart();   // R1258
+            if (TryGetComponent(out LateHelpRule late)) late.Restart();   // R1259
             foreach (var r in runners) { r.FirstOn = -1f; r.On = false; }
             selfOnHeard = false;
         }

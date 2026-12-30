@@ -242,7 +242,7 @@ namespace ChessFight.PawnRush
             Solid("Lid", -wall, wall, high, high + 1f, 0f, end, false, false);
             // The door's arch closed down to the corridor's width and height.
             float arch = ThroneHallSection.DoorHalf * Across + .25f, z0 = .35f, z1 = inner - .55f;
-            // R1258 (폰 러쉬 추가판): a giant pawn breaks through the arch's cloth and through the columns.
+            // R1259 (폰 러쉬 추가판): a giant pawn breaks through the arch's cloth and through the columns.
             breaks = ChessFight.Network.PawnRushPlus.On;
             light = baked;
             var over = breaks ? new Paint(Far) : paint;
@@ -294,7 +294,7 @@ namespace ChessFight.PawnRush
             if (breaks) ColumnBreaks(paintShaft, shaft.GetComponent<Collider>(), at, thick, inward, side);
         }
 
-        // ------------------------------------------------------------------ what a giant pawn breaks (R1258, 폰 러쉬 추가판)
+        // ------------------------------------------------------------------ what a giant pawn breaks (R1259, 폰 러쉬 추가판)
 
         bool breaks, light;
 
