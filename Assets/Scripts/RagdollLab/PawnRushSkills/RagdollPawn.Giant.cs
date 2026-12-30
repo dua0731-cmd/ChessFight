@@ -57,6 +57,16 @@ namespace ChessFight.RagdollLab
         /// <summary>Too big for anything to take down, push or carry.</summary>
         public bool GiantSturdy => GiantNow && GiantScale > GiantFeel.SturdyOver;
 
+        /// <summary>The top of the giant that is drawn (its name floats over it); null: it is its own size.</summary>
+        public Vector3? GiantTop
+        {
+            get
+            {
+                var g = GiantNow ? GiantPawnBody.Of(this) : null;
+                return g != null ? g.Feet + Vector3.up * (0.98f * g.Scale) : (Vector3?)null;
+            }
+        }
+
         /// <summary>How many times its size it is now: up in a breath, a moment at its full height, then shrinking all the while.</summary>
         public float GiantScale
         {
@@ -165,10 +175,11 @@ namespace ChessFight.RagdollLab
         void GiantKeys()
         {
             if (!GiantNow) return;
+            // (the held keys are given back every physics step: GiveHeldKeys)
             giantMove = Vector3.ClampMagnitude(Flat(input.move), 1f);
+            giantGrabKey = input.grab;
             giantJumpKey |= input.jump;
             giantDiveKey |= input.shove;
-            giantGrabKey = input.grab;
             input.move = Vector3.zero;
             input.jump = input.sprint = input.shove = input.shoveHeld = input.grab = false;
             input.ability = input.ability2 = input.ability3 = false;
@@ -197,6 +208,15 @@ namespace ChessFight.RagdollLab
                 giantFloor = groundFound ? groundY : giantAt.y - standHeight;
                 giantHitAt.Clear();
                 giantHeld.Clear();
+            }
+            else if (Flat(bodies[0].position - giantAt).sqrMagnitude > 16f)
+            {
+                // Put somewhere else (a respawn): it goes on from there, empty-handed.
+                GiantDropAll(Vector3.down);
+                giantAt = bodies[0].position;
+                giantFloor = giantAt.y - standHeight;
+                giantVel = Vector3.zero;
+                GiantIdle(0.2f);
             }
             if (State == PawnState.Ragdoll) StandUp();   // (it came in flat out)
 
@@ -530,7 +550,7 @@ namespace ChessFight.RagdollLab
                 }
                 o.Knockdown("거인 손에 잡힘", 0.8f);
                 Vector3 hand = GiantPoint(bodies[h.hand == 0 ? (int)BodyId.HandL : (int)BodyId.HandR].position);
-                hand += giantFace * (0.05f * s) + Vector3.down * (0.085f * s) + h.aside;
+                hand += giantFace * (0.05f * s) + Vector3.down * (0.13f * s) + h.aside;   // (under the glove, where everybody sees them kick)
                 var chest = o.bodies[(int)BodyId.Chest];
                 Vector3 v = Vector3.ClampMagnitude((hand - chest.position) * (0.4f / dt), 42f);
                 foreach (var rb in o.bodies)
@@ -722,6 +742,12 @@ namespace ChessFight.RagdollLab
         void GiantPose(ref Quaternion armL, ref Quaternion armR, ref Quaternion chest, ref Quaternion head,
                        ref Quaternion thighL, ref Quaternion thighR, ref Quaternion footL, ref Quaternion footR)
         {
+            if (seventhRun > 0.01f && State == PawnState.Active)
+            {
+                // The 7th rank ploughs on: head down, chest far forward, the more the longer it runs.
+                chest = Quaternion.Slerp(chest, chest * Quaternion.Euler(20f, 0f, 0f), seventhRun);
+                head = Quaternion.Slerp(head, head * Quaternion.Euler(-8f, 0f, 0f), seventhRun);
+            }
             if (!GiantNow || !giantSet || State == PawnState.Ragdoll) return;
             float n = giantSpeedN, sin = Mathf.Sin(giantGait), t = giantActFor, breath = Mathf.Sin(Time.time * 2.1f);
             Quaternion Arm(bool left, Vector3 to)

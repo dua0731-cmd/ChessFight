@@ -187,9 +187,9 @@ namespace ChessFight.RagdollLab
         }
 
         /// <summary>What 폰 러쉬 추가판 starts every round with (R1257, dy 2026-12-30: the prototypes for the team to try together): the
-        /// game's own, with each new skill in its piece's slot from the start, so nobody has to open the skill tree first. The pawn
-        /// keeps its two (its diagonal headbutt is the new one there, RagdollPawn.SetFourJY.cs), and the rook and the queen theirs: the
-        /// queen's greatsword is being thought out anew (dy 2026-12-30, 20:21) and waits in the skill tree.</summary>
+        /// game's own, with each new skill in its piece's slot from the start, so nobody has to open the skill tree first; the ones
+        /// they stand in for stay in the tree to pick. The pawn keeps its two (its diagonal headbutt is the new one there,
+        /// RagdollPawn.SetFourJY.cs), the queen's greatsword combo stands on her F and leaves her own E.</summary>
         static PawnRushLoadout PlusLoadout(PawnRushLoadout loadout)
         {
             void Pair(PieceKind piece, int f, int e)
@@ -200,13 +200,14 @@ namespace ChessFight.RagdollLab
             }
             Pair(PieceKind.Knight, PawnRushSkillIds.KnightLeap, PawnRushSkillIds.KnightRage);
             Pair(PieceKind.Bishop, PawnRushSkillIds.CrossRope, PawnRushSkillIds.Prayer);
+            loadout.Set(PawnRushLoadout.Row(PieceKind.Queen), 0, PawnRushSkillIds.QueenBlade);
             return loadout;
         }
 
         /// <summary>The key a PC keeps its skill tree loadout under: its own while the old step plays, so a loadout kept
         /// before the test (the pawn's F 171) does not play over the test's, and the test's does not stay after it. 폰 러쉬 추가판 has
-        /// one of its own too (R1257).</summary>
-        public static string KeptKey(string key) => PawnRushPlus.On ? key + ".plus" : OldStepOn ? key + ".funTest" : key;
+        /// one of its own too (R1257), and a new one whenever what it starts with changes, or a loadout kept before would hide it.</summary>
+        public static string KeptKey(string key) => PawnRushPlus.On ? key + ".plus2" : OldStepOn ? key + ".funTest" : key;
 
         // ---------------------------------------------------------------- 3. which skills ask "?"
 
@@ -244,7 +245,7 @@ namespace ChessFight.RagdollLab
             { PawnRushSkillIds.DiagHit, "{0}: 옆 대각선 적" },
             { PawnRushSkillIds.RopePassant, "{0}: 밧줄 던지기" },
             { PawnRushSkillIds.JumpStomp, "{0} 두 번: 내리꽂기" },
-            { PawnRushSkillIds.KnightLeap, "{0}: 두 칸, 또 {0}: 콱" },
+            { PawnRushSkillIds.KnightLeap, "{0}: 높이, 또 {0}: 콱" },
             { PawnRushSkillIds.KnightRage, "{0}: 날뛰고 우클릭 뒷발" },
             { PawnRushSkillIds.BackKick4, "{0}: 뒤의 적 뻥" },
             { PawnRushSkillIds.Neigh, "{0}: 등 뒤로 히힝" },

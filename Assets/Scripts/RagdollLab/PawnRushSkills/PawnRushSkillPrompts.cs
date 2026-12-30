@@ -127,7 +127,6 @@ namespace ChessFight.RagdollLab
                     Key(right, slotKey, Loc.T("넣기"));
                     break;
                 case Leap:
-                    MoveKeys(left, Loc.T("방향"), true);
                     Key(right, slotKey, Loc.T("밟기"));
                     break;
                 case Rage:

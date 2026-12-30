@@ -24,6 +24,7 @@ namespace ChessFight.RagdollLab
             UltClip(UltClipId.SubDrop, 0.8f * lvl, 0.8f);
             kit.DustRing(by.FeetPoint + Vector3.up * 0.05f, 14, 1.3f, CmDust, 0.45f, 0.6f);
             float next = 0f;
+            int stride = 0;
             kit.Run(600f, (fx, d) =>
             {
                 if (by == null || !by.SeventhNow) return false;
@@ -34,8 +35,9 @@ namespace ChessFight.RagdollLab
                     // Each heavy stride: dust thrown out behind it and a dull thud.
                     next = fx.age + Mathf.Lerp(0.3f, 0.2f, run);
                     Vector3 at = by.FeetPoint - FlatDir(by.Facing) * 0.25f + Vector3.up * 0.12f;
-                    CmPoof(at, CmDust, 3, 0.22f, 0.24f + 0.14f * run, 0.5f, 0.25f, -FlatDir(by.Facing) * 0.9f);
-                    if (run > 0.5f) CmPoof(at, CmGold, 1, 0.1f, 0.12f, 0.3f, 0.3f, -FlatDir(by.Facing) * 1.2f);
+                    Vector3 side = Vector3.Cross(Vector3.up, FlatDir(by.Facing)) * ((stride++ & 1) == 0 ? 0.22f : -0.22f);
+                    CmPoof(at + side, CmDust, 4, 0.26f, 0.3f + 0.2f * run, 0.55f, 0.35f, -FlatDir(by.Facing) * 1.1f + side * 2f);
+                    if (run > 0.4f) CmPoof(at, CmGold, 2, 0.16f, 0.13f, 0.4f, 0.5f, -FlatDir(by.Facing) * 1.4f);
                     UltClip(UltClipId.SubDrop, 0.16f * S3Heard(at) * (0.5f + run), 1.7f);
                     if (by == Viewer) Shake(0.012f + 0.014f * run, 0.1f);
                 }
