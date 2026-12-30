@@ -127,7 +127,9 @@ namespace ChessFight.PawnRush
                 Buff(r, late, false);
                 if (!late.Is || !GiantForPromoted && !StillPawn(r)) continue;
                 float k = Mathf.Max(Mathf.InverseLerp(GiantFrom, GiantFull, late.Behind), Mathf.InverseLerp(LateFrom, LateFull, since));
-                if (k > 0f) LateHelp.Giant(r.Driver, Mathf.Lerp(Least, Most, k), Mathf.Lerp(LeastSeconds, MostSeconds, k));
+                if (k <= 0f) continue;
+                Debug.Log($"[PawnRush] 승격을 거부한 폰: {r.Name}, 첫 도착 {since:0.0}초 뒤, {late.Behind:0} m 뒤처졌음, {Mathf.Lerp(Least, Most, k):0.0}배");
+                LateHelp.Giant(r.Driver, Mathf.Lerp(Least, Most, k), Mathf.Lerp(LeastSeconds, MostSeconds, k));
             }
         }
 
@@ -152,6 +154,7 @@ namespace ChessFight.PawnRush
         {
             if (late.Seventh == on) return;
             late.Seventh = on;
+            if (on) Debug.Log($"[PawnRush] 7랭크의 폰: {r.Name}, {late.Behind:0} m 뒤처짐");
             LateHelp.Seventh(r.Driver, on);
         }
 
