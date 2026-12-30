@@ -96,6 +96,7 @@ namespace ChessFight.Game
             cxBody = Element("cx-scroll-body", cxView);
             cxThumb = Element("cx-scroll-thumb", Element("cx-scroll-bar", cxView));
             cxView.RegisterCallback<WheelEvent>(e => { CodexScrollTo(cxScroll + Mathf.Sign(e.delta.y) * 48f); e.StopPropagation(); });
+            PadFocus.Scroller(cxView, by => CodexScrollTo(cxScroll + by));   // R1237
             cxView.RegisterCallback<GeometryChangedEvent>(_ => CodexScrollTo(cxScroll));
             cxBody.RegisterCallback<GeometryChangedEvent>(_ => CodexScrollTo(cxScroll));
             for (int i = 0; i < SkillCards; i++)

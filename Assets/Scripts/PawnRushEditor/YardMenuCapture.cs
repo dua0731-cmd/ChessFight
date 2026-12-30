@@ -134,6 +134,45 @@ namespace ChessFight.PawnRush.Editor
                 Add("l_" + code + "_yard_matching", () => { Loc.Use(code); Yard(3, 5, true, rush, ""); Card(rush, Loc.T("상대를 찾는 중"), Loc.F("{0} 대 {1}", 5, 5), "0:42", false, ""); Open(); });
             }
             Add("l_end", () => { Loc.Use(Loc.Source); Fresh(); });
+            // R1237: the same menus with a made-up controller in hand: where the choice begins, and one step from there.
+            AddPad("p1_match", () => { Match(("폰 러쉬", "5 대 5"), ""); Open(); }, 0);
+            AddPad("p2_match_down", () => { Match(("폰 러쉬", "5 대 5"), ""); Open(); }, GamePad.Down);
+            AddPad("p3_leave", () => { Match(("폰 러쉬", "5 대 5"), cost); Open(); Set("confirm", true); }, GamePad.Right);
+            AddPad("p4_yard", () => { Yard(3, 5, false, rush, ""); Open(); }, 0);
+            AddPad("p5_yard_down", () => { Yard(3, 5, false, rush, ""); Open(); }, GamePad.Down);
+            AddPad("p6_yard_matching", () => { Yard(3, 5, true, rush, ""); Open(); }, 0);
+            // A on what is chosen: it does what a click does.
+            AddPad("p7_press_back", () => { Match(("폰 러쉬", "5 대 5"), ""); Open(); }, GamePad.A);
+            Add("p7_pressed", () => { if (GameMenu.IsOpen) errors.Add("p7: A on 게임으로 돌아가기 and the menu is still up"); });
+            AddPad("p8_press_stay", () => { Match(("폰 러쉬", "5 대 5"), cost); Open(); Set("confirm", true); }, GamePad.A);
+            Add("p8_pressed", () =>
+            {
+                if (!GameMenu.IsOpen || (bool)typeof(GameMenu).GetField("confirm", Hidden).GetValue(menu)) errors.Add("p8: A on the question's 취소 and it is still asked");
+            });
+            // B held on the yard's menu calls the matching off; let go before that it only goes back.
+            AddPad("p9_hold_cancel", () => { yardCancels = 0; Yard(3, 5, true, rush, ""); Open(); }, 0);
+            Add("p9_holding", () => Hold(GamePad.B), .5f);
+            Add("p9_held", () => { if (yardCancels != 0) errors.Add("p9: called off before its time"); }, 1.2f);
+            AddPad("p9_short", () => { if (yardCancels != 1 || GameMenu.IsOpen) errors.Add($"p9: B held, called off {yardCancels} times, the menu up: {GameMenu.IsOpen}"); yardCancels = 0; Yard(3, 5, true, rush, ""); Open(); }, GamePad.B);
+            Add("p9_shut", () => { if (yardCancels != 0 || GameMenu.IsOpen) errors.Add($"p9: a short B, called off {yardCancels} times, the menu up: {GameMenu.IsOpen}"); });
+            Add("p9_end", () => { XInputPad.Pretend = null; Fresh(); });
+        }
+
+        // The pad taps `button` once the choice stands.
+        static void AddPad(string name, Action setup, int button, float wait = 2.2f) =>
+            Add(name, () => { Hold(GamePad.X); tapUntil = Time.frameCount + 4; PadFocus.Afresh(); setup(); }, wait, button == 0 ? (Action)null : () => { Hold(button); tapUntil = Time.frameCount + 4; });
+
+        static int tapUntil, yardCancels;
+        static void Hold(int buttons) => XInputPad.Pretend = new XInputPad.Pad { connected = true, buttons = (ushort)buttons };
+
+        // What is chosen there, and that the stick comes to everything that can be.
+        static void PadAt(string name)
+        {
+            var missed = new List<string>();
+            int all = PadFocus.Reach(missed);
+            lines.Add($"pad {name}: {all} to choose, on {PadFocus.ChosenId ?? PadFocus.Chosen?.name ?? "nothing"}");
+            if (PadFocus.ChosenId == null && PadFocus.Chosen == null) errors.Add($"pad {name}: nothing is chosen");
+            foreach (var one in missed) errors.Add($"pad {name}: the stick never comes to {one}");
         }
 
         static void Add(string name, Action setup, float wait = .8f, Action before = null) => shots.Add(new Shot { Name = name, Set = setup, Wait = wait, Late = before });
@@ -169,7 +208,7 @@ namespace ChessFight.PawnRush.Editor
             bool lead = party > 0;
             yardHud = PracticeYardHud.Ensure(null);
             if (matching) Card(mode, "상대를 찾는 중", MatchFormat.Fixed(mode) > 0 ? "" : "5 대 5", "0:42", false, "상대를 찾으면 자동으로 경기로 이동합니다. 매칭 취소는 Esc 메뉴에서");
-            menu = GameMenu.UseYard(host, _ => { }, () => { }, () => matching, () => party > 1);
+            menu = GameMenu.UseYard(host, _ => { }, () => yardCancels++, () => matching, () => party > 1);
             menu.YardParty = () => Mathf.Abs(party);
             menu.UseYardStart(new GameMenu.YardStart
             {
@@ -211,6 +250,9 @@ namespace ChessFight.PawnRush.Editor
             Add("r8_tall", () => Result(Sword(1), 0, ready), 8.5f);
             shots[shots.Count - 1].Wide = 1440;
             Add("r9_going", () => Result(Rush(0, 3, false), 0, new RematchView(RematchState.Going)), 8f);
+            AddPad("pr1_win", () => Result(Rush(0, 5, false), 0, ready), 0, 8f);
+            AddPad("pr2_sword", () => Result(Sword(0), 0, ready), GamePad.Left, 8f);
+            Add("pr9_end", () => XInputPad.Pretend = null);
             foreach (string lang in new[] { "en", "ru", "zh-Hans" })
             {
                 string code = lang;
@@ -291,6 +333,7 @@ namespace ChessFight.PawnRush.Editor
             if (now - began > Limit) { errors.Add("capture took too long"); Finish(1); return; }
             if (index >= shots.Count) { Finish(errors.Count == 0 ? 0 : 1); return; }
             var s = shots[index];
+            if (tapUntil > 0 && Time.frameCount >= tapUntil) { tapUntil = 0; Hold(0); }
             try
             {
                 if (!set) { PlayModeWindow.SetCustomRenderingResolution((uint)s.Wide, (uint)s.Tall, "ChessFight capture"); s.Set(); set = true; setAt = Time.realtimeSinceStartupAsDouble; return; }
@@ -298,6 +341,7 @@ namespace ChessFight.PawnRush.Editor
                 if (!late && past >= s.Wait - 1f) { late = true; s.Late?.Invoke(); }
                 if (!shot && past >= s.Wait)
                 {
+                    if (XInputPad.Pretend != null && !s.Name.Contains("_press")) PadAt(s.Name);
                     ScreenCapture.CaptureScreenshot(Path.Combine(Folder, s.Name + ".png"));
                     lines.Add($"picture {Folder}/{s.Name}.png, {Screen.width}x{Screen.height}");
                     shot = true;
@@ -316,6 +360,7 @@ namespace ChessFight.PawnRush.Editor
             lines.Add(code == 0 ? "PASS: pictures taken, no errors logged" : "FAIL: see the errors above");
             try { File.WriteAllLines(Path.Combine(Folder, "yard_menu.txt"), lines); } catch (Exception) { }
             menu = null;
+            XInputPad.Pretend = null;
             GameMenu.OnlineHead = null;
             GameMenu.OnlineCost = null;
             SessionState.SetInt(CodeKey, code);

@@ -105,8 +105,11 @@ namespace ChessFight.Game
             field.maxLength = ChatText.MaxLength;
             Wire(field);
             lines.RegisterCallback<WheelEvent>(e => { Scroll(e.delta.y < 0 ? 2 : -2); e.StopPropagation(); });
+            float rolled = 0f;
+            PadFocus.Scroller(lines, by => { rolled -= by / RollLine; int whole = (int)rolled; if (whole == 0) return; rolled -= whole; Scroll(whole); });
             Show(window, false);
         }
+        const float RollLine = 26f;   // the panel's units the right stick rolls to one line
 
         // The text field's own setup, for the first one and each fresh one after a sent line (R1024, FreshTextField).
         void Wire(TextField f)
@@ -116,6 +119,7 @@ namespace ChessFight.Game
             FieldCaret.Attach(f, new Color(1f, .863f, .596f));
             f.selectAllOnFocus = false;
             f.selectAllOnMouseUp = false;
+            PadFocus.Text(f, () => { if (open) submitFrame = Time.frameCount; }, true);   // R1237: written by controller too (PadKeyboard)
             // Enter and Esc belong to the window (left to the field, Enter gives up the focus).
             f.RegisterCallback<KeyDownEvent>(e =>
             {
@@ -146,6 +150,7 @@ namespace ChessFight.Game
             friend = id; open = true; noteError = false;
             drawnVersion = -1;
             focusFrames = 3;
+            PadFocus.To(field);
         }
 
         // Esc while typing here: every chat on the screen goes in, so that the next Esc is the settings' (ChatBox.PutAway).

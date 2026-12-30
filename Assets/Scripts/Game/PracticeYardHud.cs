@@ -73,6 +73,7 @@ namespace ChessFight.Game
             root.StretchToParentSize();
             root.pickingMode = PickingMode.Ignore;
             root.style.unityFont = RuntimePanels.BodyFont;
+            GamePad.GuardFocus(root);
 
             BuildMatch(theme);   // top middle (PracticeYardHud.Match.cs)
 
@@ -286,7 +287,7 @@ namespace ChessFight.Game
             {
                 // The mouse is the question's while it is asked.
                 UnityEngine.Cursor.lockState = CursorLockMode.None;
-                UnityEngine.Cursor.visible = true;
+                UnityEngine.Cursor.visible = !PadFocus.Active;
                 GameSettings.PointerTaken = true;
                 for (int i = 0; i < askCount && i < 9 && !EmoteKeys.CtrlHeld; i++)   // Ctrl+number is an emote (R967)
                     if (Input.GetKeyDown(KeyCode.Alpha1 + i) || Input.GetKeyDown(KeyCode.Keypad1 + i)) { Answer(i); break; }

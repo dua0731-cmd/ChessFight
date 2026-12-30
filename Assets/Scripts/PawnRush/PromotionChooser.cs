@@ -128,10 +128,10 @@ namespace ChessFight.PawnRush
             {
                 cursorTaken = true;
                 savedLock = Cursor.lockState;
-                savedVisible = Cursor.visible;
+                savedVisible = Cursor.visible || PadFocus.Active;   // (hidden for the controller only)
             }
             Cursor.lockState = CursorLockMode.None;
-            Cursor.visible = true;
+            Cursor.visible = !PadFocus.Active;
             GameSettings.PointerTaken = true;
         }
 

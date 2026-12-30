@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using ChessFight.Gameplay;
 using UnityEngine;
+using XInputPad = ChessFight.Game.XInputPad;
 
 namespace ChessFight.RagdollLab
 {
@@ -371,6 +372,8 @@ namespace ChessFight.RagdollLab
         void Update()
         {
             XInputPad.Poll();
+            // R1233: the lab's own players take the pads (P2); with the match's controls the first is the player's (GamePad).
+            if (!MatchControls) ChessFight.Game.GamePad.Rest();
             ApplyGravity();
             if (AutoTest) return;
             HandleHotkeys();
@@ -448,12 +451,16 @@ namespace ChessFight.RagdollLab
                 wrotePointer = false;
             }
             if (panelMouse) Cursor.lockState = CursorLockMode.None;
-            else if (Cursor.lockState != CursorLockMode.Locked && (Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1)))
+            else if (Cursor.lockState != CursorLockMode.Locked)
             {
-                Cursor.lockState = CursorLockMode.Locked;
-                swallowMouse = true;
+                ChessFight.Game.GamePad.GameWaits();
+                if (Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1) || ChessFight.Game.GamePad.Stirred)
+                {
+                    Cursor.lockState = CursorLockMode.Locked;
+                    swallowMouse = true;
+                }
             }
-            Cursor.visible = Cursor.lockState != CursorLockMode.Locked;
+            Cursor.visible = Cursor.lockState != CursorLockMode.Locked && !ChessFight.Game.PadFocus.Active;
         }
 
         static bool Touched(PawnInput input) =>
@@ -559,7 +566,7 @@ namespace ChessFight.RagdollLab
             input.grab = intent.Grab;
             input.sprint = intent.Sprint;
             input.ability = intent.Ability;
-            input.ability2 = Input.GetKeyDown(KeyCode.Q);
+            input.ability2 = Input.GetKeyDown(KeyCode.Q) || ChessFight.Game.GamePad.Pressed(ChessFight.Game.GamePad.Ultimate);
             input.ability3 = Ability3Key != KeyCode.None && Input.GetKeyDown(Ability3Key);
             // The match: interact only off the Pawn Rush course (CourseSkills.PawnRush), the skill on the use key's press.
             input.interact = !InteractKeyOff && use;

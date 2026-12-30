@@ -180,6 +180,7 @@ namespace ChessFight.Game
             // so the next key does not wipe it.
             f.selectAllOnFocus = false;
             f.selectAllOnMouseUp = false;
+            PadFocus.Text(f, Submit, true, () => Close(false));   // R1237: written by controller too (PadKeyboard)
             // Enter, Tab and Esc belong to the chat. Left to the field, Enter gives
             // up the focus and Tab moves it away. Esc closes here as well as in
             // Update, whichever sees the key first.
@@ -447,6 +448,7 @@ namespace ChessFight.Game
             // Shown this frame; if it cannot take the focus until laid out, Update
             // hands it over on the next.
             field.Focus();
+            PadKeyboard.Ask(field, Submit, true, () => Close(false));   // (by controller only)
         }
 
         void Close(bool drop)
@@ -454,6 +456,7 @@ namespace ChessFight.Game
             // R1024: the field is not cleared here but replaced on the next Update (FreshTextField) - a dropped line with an
             // empty one, a kept line (the chat shut by a covering window) with the same words.
             if (field != null) renewWith = drop ? "" : field.value ?? "";
+            PadKeyboard.Shut(field);
             submitFrame = -1;
             if (open) releasedFrame = Time.frameCount;
             open = false;
@@ -540,7 +543,7 @@ namespace ChessFight.Game
                 settingsVersion = GameSettings.Version;
                 DrawAgain();
                 for (int i = 0; i < 3; i++) box.EnableInClassList("chat-size-" + i, GameSettings.ChatSize == i);
-                if (closedKey != null) closedKey.text = GameSettings.KeyName(GameSettings.Key(GameKey.Chat));
+                if (closedKey != null) closedKey.text = GamePad.Showing ? GamePad.NameOf(GameKey.Chat) : GameSettings.KeyName(GameSettings.Key(GameKey.Chat));
             }
             // R674, settings → 채팅 배경 진하기: a dark backing behind the match chat (clear at 0, as before).
             float backing = Where == Layout.Match ? GameSettings.ChatBacking : 0f;

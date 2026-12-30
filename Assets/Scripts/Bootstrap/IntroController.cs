@@ -46,6 +46,9 @@ namespace ChessFight.Game
             status = root?.Q<Label>("intro-status");
             press = root?.Q<VisualElement>("intro-press");
             rename = root?.Q<VisualElement>("intro-rename");
+            PadFocus.Mark(press);   // R1237: gone to and pressed by controller (Released)
+            PadFocus.First(press);
+            PadFocus.Mark(rename);
             chip = root?.Q<VisualElement>("intro-chip");
             dot = root?.Q<VisualElement>("intro-dot");
             var shadeElement = root?.Q<VisualElement>("intro-shade");
@@ -91,7 +94,7 @@ namespace ChessFight.Game
                 return;
             }
             // A press that started under the logo must not start the game when it is let go.
-            if (MouseDown()) armed = true;
+            if (MouseDown() || PadFocus.Holds(press) || PadFocus.Holds(rename)) armed = true;
             // A failed Steam start still continues: the lobby has the retry button.
             if (ready && armed && !SettingsWindow.IsOpen)
             {
@@ -276,6 +279,7 @@ namespace ChessFight.Game
         static bool Released(VisualElement plate)
         {
             if (plate?.panel == null) return false;
+            if (PadFocus.Took(plate)) return true;   // R1237
             bool up;
             Vector2 screen;
             try { up = Input.GetMouseButtonUp(0); screen = Input.mousePosition; }

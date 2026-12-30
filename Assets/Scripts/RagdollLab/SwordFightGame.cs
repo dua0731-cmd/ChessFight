@@ -333,7 +333,7 @@ namespace ChessFight.RagdollLab
         void RefreshCursor()
         {
             bool free = MenuOpen || Finished || Automated || UiWantsCursor || GameSettings.PointerTaken;
-            Cursor.lockState = free ? CursorLockMode.None : CursorLockMode.Locked; Cursor.visible = free;
+            Cursor.lockState = free ? CursorLockMode.None : CursorLockMode.Locked; Cursor.visible = free && !PadFocus.Active;
         }
         public void Exit()
         {

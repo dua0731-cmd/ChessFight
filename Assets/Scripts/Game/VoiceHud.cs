@@ -318,7 +318,7 @@ namespace ChessFight.Game
             theirsHead.text = (white ? Loc.T("흑") : Loc.T("백")) + " (" + Loc.T("상대 팀") + ")";
             Picture(mineKing, PieceKind.King, myTeam);
             Picture(theirsKing, PieceKind.King, 1 - myTeam);
-            keyCap.text = GameSettings.KeyName(GameSettings.Key(GameKey.Sheet));
+            keyCap.text = GamePad.Showing ? GamePad.NameOf(GameKey.Sheet) : GameSettings.KeyName(GameSettings.Key(GameKey.Sheet));
 
             bool running = VoiceBoard.Running;
             Show(picker, running);
