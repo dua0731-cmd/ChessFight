@@ -3,87 +3,110 @@ using UnityEngine;
 namespace ChessFight.RagdollLab
 {
     /// <summary>
-    /// R1252 (dy 2026-12-30): the numbers of the queen's greatsword combo (RagdollPawn.QueenBlade.cs), five heavy blows, each with a shape of its own, which the host's
-    /// rules and every PC's picture (PawnRushSkillFx.QueenBlade*.cs) go by alike. Metres, seconds, degrees; a piece is about 1 m tall,
-    /// the sword 2.35 m long.
+    /// R1252 (dy 2026-12-30): the numbers of the queen's combo (RagdollPawn.QueenBlade.cs), which the host's rules and every PC's picture
+    /// (PawnRushSkillFx.QueenBlade*.cs) go by alike. Metres, seconds, degrees; a piece is about 1 m tall.
+    /// Planned anew (dy 12-30 20:26, "그래, 바로 진행해줘봐"): the day goes dark, a board of light spreads from under her feet, and whoever stands on
+    /// it is her prey; she does not swing her limbs, she is there in an instant, stops, and what she passed blows up. All five in the
+    /// first look (dy 22:26); each one that hits opens the next; knocked over in a wind-up, that is the end of it.
     /// </summary>
     public static class QueenBladeTuning
     {
-        // dy 12-30 18:57: "스킬 하나하나가 엄청 강력한 대신 선딜레이가 있고, 특히 강한 스킬일수록 시전 도중에 적한테 밀치기 당해서 넘어지면 캔슬 …
-        // 한 방 한 방의 호흡이 있고 그 사이사이에 멈춤이 있어야 돼": a wind-up anyone sees coming, longer with each step, the last the longest
-        // (0.8, 0.9, 1.05, 1.25, then 1.7 and the 1.25 of its fall); the blow; she stands still with it (Hold); the next wind-up.
-        // dy 12-30 19:29 (on the third draft's plan): "우리 게임에서는 저렇게 스킬 쓰는 동선이 길거나 넓어선 안 돼 … 가장 평지이고 넓은 미니게임 공간마저도 저렇게 스킬을
-        // 쓸 공간이 되진 않거든." A team's floor in a mini-game room is 20 x 20 m with the game standing in it, a course's way 4 to 8 m wide:
-        // the whole combo stays within a lane about 4 m wide, she herself goes no more than 6 m, the tower lies 6.5 m long. What it needs it
-        // takes upwards.
-        /// <summary>After a blow that hit: how long the skill key plays the next one; how long she stands there with it before anything else
-        /// (the weight of it); how long when it hit nobody.</summary>
-        public static float Window = 3f, Hold = 0.5f, Missed = 1f;
-        /// <summary>The last of a wind-up, in which the sword strikes.</summary>
-        public static float Strike = 0.1f;
-        /// <summary>How fast she turns after the camera in a wind-up (degrees a second).</summary>
-        public static float WindTurn = 260f;
+        // ---- the board
+        /// <summary>One square. (dy 12-30 19:29: the way must be neither long nor wide - Pawn Rush's ways are 4 to 8 m wide.)</summary>
+        public const float Square = 0.85f;
+        /// <summary>The board's files to her left and right of her own, and its ranks behind and ahead of her.</summary>
+        public const int FilesLeft = 3, FilesRight = 4, RanksAhead = 7;
 
-        // ---- 1 오픈 파일: the sword held across before her like a bulldozer's blade; all of them pushed into one heap
-        public static float FileWind = 0.8f, FileStart = 4f, FileSpeed = 9f, FileDist = 3.8f, FileHalf = 1.25f, FileAhead = 1.35f, HeapAhead = 1.0f;
-        // dy 12-30 19:30: heights differ in this game ("그냥 같은 높이 선상일 때만 스킬을 적중하고 … 높이가 좀 달라지면은 그게 안 됐던 경우가 많아서"): how far below
-        // and above her each blow still takes somebody (hips against hips), on a slope, a step, a ledge or in a jump.
-        public static float FileLow = 1.5f, FileOver = 2.2f;
+        // ---- 1 오픈 파일: the file before her
+        /// <summary>0: fast and sharp (가), dy's choice, 12-30 21:49 ("돌진기잖아. 그니까 빠르고 날카롭게가 좋은데"). 1: heavy, as a giant piece moved by a
+        /// hand (나). -1: by turns.</summary>
+        public static int OpenStyle = 0;
+        /// <summary>What it is clothed in (dy 12-30 21:51, "이펙트가 너무 살벌하지 않은가 싶기도 한데"): the first, dark one; A it with less force; B the red
+        /// carpet; C the gold arrow of a move; D rose petals. -1: A to D by turns, to choose from. dy 12-30 22:26: "가장 가능성있는건 b지만 전체 스킬은 아예
+        /// 처음 버전으로 만들어보고싶어": all five in the first one now; B stays the likeliest to change into.</summary>
+        public static int OpenLook = 0;
+        public const int LookDark = 0, LookSoft = 1, LookCarpet = 2, LookArrow = 3, LookPetals = 4;
+        /// <summary>How long it takes to run down the file as it goes off, by look (the carpet: from her end of it).</summary>
+        public static readonly float[] OpenRun = { 0.09f, 0.09f, 0.42f, 0.05f, 0.16f };
+        /// <summary>The wind-up (dy 21:49: long enough to see it and to stop her: "시전 준비 동안 방해할 수 있게"), the pass, the silence after it and how long she stands there once it has gone off: of the fast one, of the
+        /// heavy one.</summary>
+        public static readonly float[] OpenWind = { 2.2f, 2.4f }, OpenPass = { 0.15f, 0.46f }, OpenHush = { 1.15f, 0.85f };
+        public static float OpenRest = 1.5f;
+        /// <summary>How far she goes (seven squares), how wide the file takes them (three squares), how far below and above her feet
+        /// ("높이가 각각 서로 다를 수가 있어"), how far before her front.</summary>
+        public static float OpenFar = 7f * Square, OpenHalf = 1.55f * Square, OpenLow = 2.4f, OpenOver = 4f, OpenFront = 0.55f;
+        /// <summary>What goes off throws them this high, and down this far from the file's middle.</summary>
+        public static float OpenHigh = 3.7f, OpenOut = 2.0f;
+        /// <summary>The heavy one carries her this high in its middle.</summary>
+        public static float OpenFloat = 0.42f;
 
-        // ---- 2 캡처: the heap struck off like a ball, up more than away
-        public static float CapWind = 0.8f, CapReach = 2.9f, CapCone = 100f, CapOut = 2.6f, CapHigh = 4f, CapTime = 0.2f, CapLow = 1.8f, CapOver = 3.2f;
+        public static float Pass(bool heavy, float u) => heavy ? Mathf.Pow(Mathf.Clamp01(u), 1.7f) : Mathf.Clamp01(u);
 
-        // ---- 3 퍼페추얼 체크: in under them, the floor struck: they bounce and cannot come down
-        public static float DrumWind = 0.9f, DrumFar = 6f, DrumEmpty = 2.5f, DrumLeap = 1.9f, DrumReach = 3.8f, DrumHigh = 2.1f, DrumLow = 3f, DrumOver = 4.5f;
-        public static int DrumTimes = 9;
+        // ---- from one blow to the next: one that hit somebody opens the next, for a while
+        /// <summary>From when on after it went off, and until when, the skill key plays the next one.</summary>
+        public static readonly float[] LinkFrom = { 0.75f, 1.45f, 0.8f, 0.8f }, LinkUntil = { 3.4f, 3.7f, 3.4f, 3.4f };
+        /// <summary>How many of the five are made.</summary>
+        public const int Steps = 5;
+        /// <summary>...and whom it hit lies at least until the next can reach him.</summary>
+        public static readonly float[] LinkLies = { 3.2f, 0f, 3.9f, 3.9f };
 
-        // ---- 4 퀸 희생: the sword thrown up into the sky; she herself, crown first, knocks them together in the air
-        public static float SacWind = 1.05f, SacToss = 0.3f, SacReach = 5.5f, SacDash = 0.19f, SacRest = 0.05f, SacHigh = 2.7f, SacBack = 2.3f, SacDown = 0.3f, SacMissed = 1.8f, SacOver = 6f;
-        public static int SacMost = 6;
+        // ---- 2 캡처: the whole board before her
+        /// <summary>The sword raised, slowly (dy 21:49: "다른 건 천천히 해야 돼"); stuck in the floor, and nothing; how long she stands there after.</summary>
+        public static float TakeWind = 2.2f, TakeHush = 0.65f, TakeRest = 3.0f;
+        /// <summary>Every black square shoots up this high, rank after rank (s each); it stands, and sinks again.</summary>
+        public static float TakeTall = 2.1f, TakeRun = 0.035f, TakeStand = 1.25f;
+        /// <summary>Whoever is on the board hangs in the air this high above his floor, until then (after the squares are down again: he only
+        /// notices then).</summary>
+        public static float TakeHigh = 3.1f, TakeAir = 2.25f;
 
-        // ---- 5 체크메이트: it comes down as a tower, stands, and is tipped over onto them
-        public static float RaiseTime = 1.7f, RaiseTurn = 130f, FallTime = 1.15f;
-        public static float MateLong = 6.5f, MateHalf = 0.95f, MateShock = 1.9f, MateAhead = 0.55f, MateHigh = 2.4f, MateFlat = 2.6f, MateRest = 0.95f;
-        /// <summary>The sword's size as the tower (its own 2.35 m long).</summary>
-        public static float MateScale = 2.9f;
+        // ---- 3 퍼페추얼 체크: the eight ways a queen may go, all at once
+        /// <summary>At the key she is in the thick of them, at most this far ahead; that takes her so long; the wind-up, in which her images step
+        /// out one by one; all eight go; and nothing; how long she stands there after.</summary>
+        public static float CheckFar = 3f * Square, CheckMove = 0.13f, CheckWind = 2.2f, CheckGo = 0.15f, CheckHush = 0.95f, CheckRest = 1.8f;
+        /// <summary>So many squares each way; how wide a line takes them (squares, from its middle), and how far round herself.</summary>
+        public const int Star = 4;
+        public static float StarHalf = 0.75f, StarNear = 1.4f;
+        /// <summary>The burst runs out along the lines (s a square); it throws them this high and this far out.</summary>
+        public static float StarRun = 0.022f, StarHigh = 3.0f, StarOut = 2.6f;
+        /// <summary>The images come out from then on, one each so many seconds.</summary>
+        public static float ImageFrom = 0.40f, ImageGap = 0.17f;
 
-        // ---- the sword (its own metres, from the middle of the grip)
+        // ---- 4 퀸 희생: gone upward, a shadow, and down on it
+        /// <summary>Crouched (she can be stopped); on her way up; from the leap until she comes down; the fall itself; how long she stands there after.</summary>
+        public static float FallWind = 1.15f, FallUp = 0.16f, FallAir = 2.1f, FallDrop = 0.13f, FallRest = 2.0f;
+        /// <summary>Her movement keys push the shadow about: so fast, so far from where she left; for the last bit it stays.</summary>
+        public static float FallSpeed = 3.4f, FallFar = 5f, FallLock = 0.45f;
+        /// <summary>How high she goes; how far round it takes them; it throws them this high and this far.</summary>
+        public static float FallFrom = 9f, FallRound = 3.1f, FallHigh = 3.3f, FallOut = 2.7f;
+
+        // ---- 5 체크메이트: a sword up to the sky, and down across the whole board
+        /// <summary>It grows in three goes; it leans and comes down; flat on the board, and nothing; how long she stands there after the board has split.</summary>
+        public static float MateWind = 2.8f, MateDrop = 0.58f, MateHush = 0.85f, MateRest = 3.4f;
+        /// <summary>How far it reaches (twelve squares), how wide it lies on them to each side, how far to each side the board throws them off.</summary>
+        public static float MateFar = 12f * Square, MateHalf = 1.2f, MateWide = 4.5f * Square, MateOver = 8f;
+        public static float MateHigh = 2.6f, MateOut = 2.4f;
+        /// <summary>Whoever is under it (dy 12-30 22:41: 납작이 is the knight's alone) stands up on the spot, stiff as a piece of the set; when the halves of
+        /// the board are down again they are tipped over, one after another, as one lays down one's king; and lie there so long.</summary>
+        public static float MateStand = 0.16f, MateTip = 0.80f, MateTipGap = 0.21f, MateTipping = 0.62f, MateLies = 2.4f;
+        /// <summary>How far both halves of the board are tipped up at the crack (degrees), <paramref name="w"/> seconds after it split there.</summary>
+        public static float MateTilt(float w)
+        {
+            if (w <= 0f) return 0f;
+            float up = 1f - Mathf.Pow(1f - Mathf.Clamp01(w / 0.14f), 3f), down = Mathf.Clamp01((w - 0.52f) / 0.22f);
+            return 15f * up * (1f - down * down) + (w > 0.74f ? 3f * Mathf.Exp(-(w - 0.74f) * 7f) * Mathf.Abs(Mathf.Sin((w - 0.74f) * 14f)) : 0f);
+        }
+        /// <summary>It runs down the board so fast (s a rank).</summary>
+        public const float MateRun = 0.010f;
+        /// <summary>Its board: this many ranks, this many files to each side.</summary>
+        public const int MateRanks = 11, MateFiles = 4;
+        /// <summary>The blade in the sky: so many times her sword's length and breadth.</summary>
+        public static float SkyLong = 10.6f, SkyWide = 13f;
+
+        // ---- the sword (its mesh's own metres, from the middle of the grip; drawn at Sword times that)
         /// <summary>The tip, the guard and the pommel's end along it, the blade's half width.</summary>
         public const float Tip = 1.95f, Guard = 0.2f, Pommel = -0.38f, HalfWide = 0.15f;
-
-        /// <summary>The tower's lean (0 upright, 90 down) at <paramref name="u"/> of its fall (0..1): slowly at first, as a king is
-        /// laid down, then all of it.</summary>
-        public static float MateTilt(float u)
-        {
-            u = Mathf.Clamp01(u);
-            return 90f * (0.10f * u + 0.90f * Mathf.Pow(u, 3.4f));
-        }
-
-        /// <summary>Where the <paramref name="n"/>th in the heap is (right, up, ahead of the blade's middle): three on the floor, two on
-        /// them, one on top, then round it.</summary>
-        public static Vector3 HeapSpot(int n)
-        {
-            switch (n)
-            {
-                case 0: return new Vector3(0f, 0.30f, 0f);
-                case 1: return new Vector3(-0.52f, 0.28f, -0.08f);
-                case 2: return new Vector3(0.52f, 0.28f, -0.08f);
-                case 3: return new Vector3(-0.27f, 0.72f, 0.02f);
-                case 4: return new Vector3(0.27f, 0.72f, 0.02f);
-                case 5: return new Vector3(0f, 1.12f, 0f);
-                default:
-                    int k = n - 6;
-                    return new Vector3((k % 2 == 0 ? -1f : 1f) * 0.95f, 0.28f + 0.4f * (k / 2), -0.15f);
-            }
-        }
-
-        /// <summary>...and in the ball of them she knocks together in the air (from its middle).</summary>
-        public static Vector3 BallSpot(int n)
-        {
-            if (n == 0) return Vector3.zero;
-            float a = n * 2.4f, y = n % 3 == 0 ? 0.42f : n % 3 == 1 ? -0.1f : -0.38f;
-            return new Vector3(Mathf.Cos(a) * 0.46f, y, Mathf.Sin(a) * 0.46f);
-        }
+        /// <summary>1.3 m from end to end: as long as she is tall, for arms as short as hers.</summary>
+        public const float Sword = 0.56f;
 
         public static Vector3 Way(float yaw) => Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
         public static float Yaw(Vector3 way) => Mathf.Atan2(way.x, way.z) * Mathf.Rad2Deg;
@@ -92,11 +115,19 @@ namespace ChessFight.RagdollLab
     /// <summary>The moments of the combo (SkillFxKind.QueenBlade's count).</summary>
     public static class QueenBladeFx
     {
-        public const int FileWind = 1, FileGo = 2, FileHit = 3, FileEnd = 4,
-                         CapWind = 10, CapSwing = 11, CapHit = 12,
-                         DrumWind = 20, DrumLeap = 21, DrumSlam = 22, Boing = 23,   // boing: normal.y the bounce (0: the blow itself)
-                         SacWind = 30, SacToss = 31, SacRam = 32, SacHit = 33, SacEnd = 34,   // toss: the sword leaves her hands; ram: dir the way (up too)
-                         MateRaise = 41, MateFall = 42, MateDown = 43, MateHit = 44, MateShock = 45,
-                         Over = 50, Miss = 51;   // over, miss: size the step
+        /// <summary>Wind: size the wind-up; Go: size the pass, normal.x how far; Stop: size the silence; Burst: normal.x how far. All of
+        /// them: normal.y 1 the heavy one, normal.z its look (OpenLook). Cut (target): one passed; Hit (target): one thrown.</summary>
+        public const int OpenWind = 1, OpenGo = 2, OpenStop = 3, OpenBurst = 4, OpenCut = 5, OpenHit = 6,
+                         /* Wind: size the wind-up; Stab: the silence; Rise: how long they hang; Hit (target): one thrown up. */
+                         TakeWind = 11, TakeStab = 12, TakeRise = 13, TakeHit = 16,
+                         /* Wind: at where she will be, size the wind-up; Go: size the pass; Stop: the silence; Burst; Cut, Hit (target). */
+                         CheckWind = 21, CheckGo = 22, CheckStop = 23, CheckBurst = 24, CheckCut = 25, CheckHit = 26,
+                         /* Wind: the crouch; Up: size until she is down again (the spot is her PlanPoint); Down: size how far round; Hit (target). */
+                         FallWind = 31, FallUp = 32, FallDown = 33, FallHit = 36,
+                         /* Wind: it grows; Drop: size how long it falls; Land: the silence; Split; Cut: one under it; Down: he has tipped over; Hit: one thrown off (target). */
+                         MateWind = 41, MateDrop = 42, MateLand = 43, MateSplit = 44, MateCut = 45, MateHit = 46, MateDown = 47,
+                         Over = 50, Miss = 51;
+        /// <summary>It has gone off: whatever becomes of her now, the blow was dealt.</summary>
+        public static bool Dealt(int what) => what == OpenBurst || what == TakeRise || what == CheckBurst || what == FallUp || what == FallDown || what == MateDrop || what == MateLand || what == MateSplit;
     }
 }
