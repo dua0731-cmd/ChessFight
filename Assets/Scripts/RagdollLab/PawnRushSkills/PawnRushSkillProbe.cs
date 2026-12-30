@@ -35,7 +35,7 @@ namespace ChessFight.RagdollLab
         Vector3 move, aim = Vector3.forward;
         bool sprint, jumpEdge, tapPending, clickPending, grab, abilityEdge;
         // Perform's other keys: Q and R (the loadout's fourth and third slots) and the left button held.
-        bool ability2Edge, ability3Edge, clickHeld, keyHeld;
+        bool ability2Edge, ability3Edge, clickHeld;
         RagdollPawn walker;
         Vector3 walkerMove;
         bool walkerJump, walkerSprint, walkerDive;
@@ -63,7 +63,7 @@ namespace ChessFight.RagdollLab
         /// (<see cref="Staged"/>) the script's words in turn: "k" the slot's key (0 F, 1 E, 2 R, 3 Q), "c" a left click,
         /// "c+" / "c-" the left button down / up, "j" a jump, "w0.4" a wait in game seconds, "m0,1" walking that way in P1's
         /// frame and "m-" standing, "a1,0" aiming that way ("a0,1,-0.2": and that much down, to aim at the floor nearer than a
-        /// skill's reach), "s+" / "s-" sprinting, "x10" P1 given hindrance 10 (Cc4) for 8 s (to film its look), "g+" / "g-" the right button held / let go, "k+" / "k-" F held down / let go (the bishop's rope, R1250), "L4" / "Lr2" a 1.5 m ledge under P1 whose edge is that far ahead / to the right. Then <paramref name="tail"/> seconds
+        /// skill's reach), "s+" / "s-" sprinting, "x10" P1 given hindrance 10 (Cc4) for 8 s (to film its look), "g+" / "g-" the right button held / let go, "L4" / "Lr2" a 1.5 m ledge under P1 whose edge is that far ahead / to the right. Then <paramref name="tail"/> seconds
         /// more and "done perform".
         /// </summary>
         public static string Perform(PieceKind piece, int slot, string script, Vector3 ground, Vector3 face, Vector2[] enemies, float tail)
@@ -124,8 +124,6 @@ namespace ChessFight.RagdollLab
                 switch (c)
                 {
                     case 'k':
-                        if (rest == "-") { keyHeld = false; break; }
-                        keyHeld = rest == "+";
                         if (slot == 0) tapPending = true;
                         else if (slot == 1) abilityEdge = true;
                         else if (slot == 2) ability3Edge = true;
@@ -276,7 +274,7 @@ namespace ChessFight.RagdollLab
             if (p1 != null)
             {
                 // The left click is the dive's button (shove): an aiming rook or bishop takes it as "go".
-                p1.SetInput(new PawnInput { move = move, aim = aim, sprint = sprint, jump = jumpEdge, shove = clickPending, shoveHeld = clickHeld, grab = grab, skillHeld = keyHeld,
+                p1.SetInput(new PawnInput { move = move, aim = aim, sprint = sprint, jump = jumpEdge, shove = clickPending, shoveHeld = clickHeld, grab = grab,
                                             ability = abilityEdge, ability2 = ability2Edge, ability3 = ability3Edge });
                 // The press goes in with this frame's aim and move, never ahead of them.
                 p1.SetSkillInput(tapPending);
@@ -356,7 +354,7 @@ namespace ChessFight.RagdollLab
         void Stop()
         {
             move = Vector3.zero;
-            sprint = tapPending = clickPending = clickHeld = keyHeld = abilityEdge = ability2Edge = ability3Edge = false;
+            sprint = tapPending = clickPending = clickHeld = abilityEdge = ability2Edge = ability3Edge = false;
             StopWalker();
             driving = false;
         }
@@ -723,7 +721,8 @@ namespace ChessFight.RagdollLab
         /// <summary>
         /// 10-26, the bishop's X rope (second take): thrown at an enemy 4.5 m ahead, it wraps round its waist; the bishop walks
         /// away with it for 1.2 s (the enemy is towed); the wheel down 4 notches takes it in (tighter: the enemy comes in); the
-        /// wheel up 4 lets it out (looser); the enemy runs away against it (a tug of war); taken in again and hauled in with F (R1250).
+        /// wheel up 4 lets it out (looser); the enemy runs away against it (a tug of war); taken in again and let go with F,
+        /// the taut rope throws it toward the bishop.
         /// </summary>
         IEnumerator BishopRope()
         {
@@ -736,7 +735,7 @@ namespace ChessFight.RagdollLab
             toward.y = 0f;
             aim = toward.normalized;
             yield return AimThenClick(0.35f);
-            yield return Until(() => p1.BishopLassoPhase == LassoPhase.Hold || p1.SkillStage == SkillStage.None, 2.6f);   // (R1250: swung round once first)
+            yield return Until(() => p1.BishopLassoPhase == LassoPhase.Hold || p1.SkillStage == SkillStage.None, 1.5f);
             bool hooked = p1.BishopLassoPhase == LassoPhase.Hold && p1.BishopLassoOn == d;
             Add($"비숍 밧줄: {(hooked ? $"적 허리에 걸림 (길이 {p1.BishopLassoRest:0.0} m)" : "안 걸림")}");
             if (!hooked) yield break;
@@ -766,9 +765,9 @@ namespace ChessFight.RagdollLab
             p1.AddSkillWheel(-6f);
             yield return new WaitForSeconds(0.15f);
             float before = FlatDistance(p1.Hips.position, d.Hips.position);
-            Tap("F = 낚아채기");
-            yield return new WaitForSeconds(0.9f);
-            Add($"  F로 낚아챔: 비숍-적 거리 {before:0.0} → {FlatDistance(p1.Hips.position, d.Hips.position):0.0} m (발치로 날아오면 줄어듦), 밧줄 {p1.BishopLassoPhase}");
+            Tap("F = 놓기");
+            yield return new WaitForSeconds(0.5f);
+            Add($"  팽팽할 때 F로 놓음: 비숍-적 거리 {before:0.0} → {FlatDistance(p1.Hips.position, d.Hips.position):0.0} m (튕겨 오면 줄어듦), 밧줄 {p1.BishopLassoPhase}");
             yield return Until(() => p1.SkillStage == SkillStage.None, 1f);
             Add($"  끝: 쿨 {p1.SkillCooldown:0.0}초");
         }
@@ -796,7 +795,7 @@ namespace ChessFight.RagdollLab
             toward.y = 0f;
             aim = toward.normalized;
             yield return AimThenClick(0.35f);
-            yield return Until(() => p1.BishopLassoPhase == LassoPhase.Hold || p1.SkillStage == SkillStage.None, 2.6f);   // (R1250: swung round once first)
+            yield return Until(() => p1.BishopLassoPhase == LassoPhase.Hold || p1.SkillStage == SkillStage.None, 1.5f);
             hooked965 = p1.BishopLassoPhase == LassoPhase.Hold && p1.BishopLassoOn == d;
             if (!hooked965) Add($"  안 걸림 ({p1.BishopLassoPhase})");
         }
@@ -926,7 +925,7 @@ namespace ChessFight.RagdollLab
                 Add($"R965 5 걸린 적이 되살아남 (순간이동): 밧줄 {p1.BishopLassoPhase} (Hold가 아니어야 함), 적에게 걸린 밧줄 {(d.LassoedBy != null ? "남음" : "없음")}");
             }
 
-            // 6 - left alone: how long it holds (4 s at R965, 6 s again since R1250: there is more to do with it).
+            // 6 - left alone: how long it holds (6 s before R965, 2/3 of it now).
             yield return Hook965(ground);
             p1 = P1;
             if (hooked965)

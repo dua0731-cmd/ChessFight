@@ -51,7 +51,7 @@ namespace ChessFight.RagdollLab.Editor
             C("성수", PawnRushSkillIds.HolyWater4, PieceKind.Bishop, 0, "k", .12f, 0f, 15f),
             C("핀!", PawnRushSkillIds.PinBeam, PieceKind.Bishop, 1, "k", .2f, .2f, 5f),
             C("설교", PawnRushSkillIds.Sermon, PieceKind.Bishop, 1, "k", .4f, .5f, 7f),
-            C("교차 밧줄", PawnRushSkillIds.CrossRope, PieceKind.Bishop, 0, "k w0.35 c", 1.7f, .3f, 4.5f),   // (R1250: swung round and thrown first; an enemy on it by then)
+            C("교차 밧줄", PawnRushSkillIds.CrossRope, PieceKind.Bishop, 0, "k w0.35 c", .5f, .3f, 4.5f),
             C("무엄하다!", PawnRushSkillIds.Insolent, PieceKind.Queen, 1, "k", .25f, .5f, 3f),
             C("팔방 밀치기", PawnRushSkillIds.RingShove, PieceKind.Queen, 1, "k", .08f, .7f, 1.2f),
             C("행차", PawnRushSkillIds.Procession, PieceKind.Queen, 0, "k", .3f, .5f, 5f),

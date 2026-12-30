@@ -17,7 +17,7 @@ namespace ChessFight.BotPlay
             public Vector3 Aim;
             public RagdollPawn Target;
             public bool Alternate;
-            public int RopePlan;                      // R1250: what this throw of the bishop's rope is for (FollowRope)
+            public int RopePlan;                      // R1250: what this throw of the bishop's real rope is for (FollowRope)
             public float RopeKeyUntil, RopeRightUntil;   // F, the right button held down till then
         }
 
@@ -185,9 +185,9 @@ namespace ChessFight.BotPlay
                         if (distance > s.kickReach || dot > -Mathf.Cos(s.kickCone * .5f * Mathf.Deg2Rad)) continue;
                         break;
                     case Id.CrossRope:
+                        if (!s.bishopRope || o.LassoedBy != null || distance < 2f || distance > s.bishopRopeRange - .5f || dot < .25f) continue;
                         // (R1250: he swings it once round first, so it is where the other will be by then that counts)
-                        if (!s.bishopRope || o.LassoedBy != null || distance < 2f || distance > s.bishopRopeRange - .5f || dot < .25f ||
-                            SkillDrift(p, o, d, s.ropeSwing) > s.bishopRopeRange) continue;
+                        if (RagdollPawn.CordOn && (o.CordedBy != null || SkillDrift(p, o, d, s.ropeSwing) > s.bishopRopeRange)) continue;
                         break;
                     case Id.PinBeam:
                         if (distance > s.jyBeamRange || dot < .55f) continue;
@@ -284,9 +284,20 @@ namespace ChessFight.BotPlay
                 return;
             }
             var foe = turn.Target;
-            if (id == Id.CrossRope)
+            if (id == Id.CrossRope && RagdollPawn.CordOn)
             {
                 FollowRope(b, clock, ref turn, ref input);
+                return;
+            }
+            if (id == Id.CrossRope && p.SkillStage == SkillStage.Windup)
+            {
+                input.shove = false;
+                if (SkillLive(foe)) input.aim = SkillAim(p, foe, id);
+                if (clock < turn.AgainAt) return;
+                if (p.BishopLassoAim != null && SkillLive(p.BishopLassoAim)) input.shove = true;
+                else if (p.SkillStageTime > .44f || !SkillLive(foe)) PressSlot(p.ActiveSlot, ref input);
+                else return;
+                turn.AgainAt = clock + .22f;
                 return;
             }
             if (id == Id.PinBeam && SkillLive(foe)) input.aim = SkillAim(p, foe, id);
@@ -305,7 +316,8 @@ namespace ChessFight.BotPlay
                 if (!SkillRunway(p, to, to.magnitude)) return;
                 SetSkillAim(ref turn, ref input, to.normalized, clock);
             }
-            else if (!(id == Id.WallBuild && p.JyBuilding && p.PlanTime > .34f)) return;
+            else if (!(id == Id.WallBuild && p.JyBuilding && p.PlanTime > .34f) &&
+                     !(id == Id.CrossRope && p.BishopLassoPhase == LassoPhase.Hold && p.BishopLassoTime > .75f)) return;
             PressSlot(p.ActiveSlot, ref input);
             turn.AgainAt = clock + .32f;
         }
@@ -318,13 +330,13 @@ namespace ChessFight.BotPlay
             var p = b.Pawn;
             var foe = turn.Target;
             input.shove = input.shoveHeld = input.grab = false;   // (the planner's dive or grab would be the rope's here)
-            switch (p.BishopLassoPhase)
+            switch (p.BishopCordPhase)
             {
-                case LassoPhase.None:
+                case CordPhase.None:
                     if (p.SkillStage != SkillStage.Windup) return;
                     if (SkillLive(foe)) input.aim = SkillAim(p, foe, Id.CrossRope);
                     if (clock < turn.AgainAt) return;
-                    if (p.BishopLassoAim != null && SkillLive(p.BishopLassoAim))
+                    if (p.BishopCordAim != null && SkillLive(p.BishopCordAim))
                     {
                         input.shove = true;
                         turn.ThrowAt = turn.RopeKeyUntil = turn.RopeRightUntil = 0f;
@@ -335,24 +347,24 @@ namespace ChessFight.BotPlay
                     else return;
                     turn.AgainAt = clock + .22f;
                     return;
-                case LassoPhase.Swing:
+                case CordPhase.Swing:
                     if (SkillLive(foe)) input.aim = SkillAim(p, foe, Id.CrossRope);
                     return;
-                case LassoPhase.Anchor:
-                    if (p.BishopLassoTime > .5f) input.shove = true;
+                case CordPhase.Anchor:
+                    if (p.BishopCordTime > .5f) input.shove = true;
                     return;
-                case LassoPhase.Slam:
+                case CordPhase.Slam:
                     // Off the edge with him, and the rope let go in time - one in four does not think of it and goes along.
                     if (!p.RopeOverDrop || clock < turn.AgainAt || ((p.SkillUses * 7 + b.Index) & 3) == 0) return;
                     PressSlot(p.ActiveSlot, ref input);
                     turn.AgainAt = clock + .3f;
                     return;
-                case LassoPhase.Hold:
+                case CordPhase.Hold:
                     break;
                 default:
                     return;
             }
-            if (p.BishopLassoTowed)
+            if (p.BishopCordTowed)
             {
                 if (turn.ThrowAt <= 0f) turn.ThrowAt = clock + .25f;   // (as long as it takes to see it)
                 else if (clock >= turn.ThrowAt)
@@ -366,8 +378,8 @@ namespace ChessFight.BotPlay
             // Unlike a press, what is held is overwritten by the next render frame before the physics step (as the strongman's grab).
             if (clock < turn.RopeKeyUntil) input.skillHeld = true;
             if (clock < turn.RopeRightUntil) input.grab = true;
-            var on = p.BishopLassoOn;
-            if (on == null || on.Hips == null || clock < turn.AgainAt || p.BishopLassoTime < .4f) return;
+            var on = p.BishopCordOn;
+            if (on == null || on.Hips == null || clock < turn.AgainAt || p.BishopCordTime < .4f) return;
             Vector3 to = on.Hips.position - p.Hips.position;
             to.y = 0f;
             SetSkillAim(ref turn, ref input, to.sqrMagnitude > .01f ? to.normalized : p.Facing, clock);

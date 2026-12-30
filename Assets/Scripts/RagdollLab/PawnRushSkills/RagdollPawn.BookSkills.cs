@@ -61,7 +61,7 @@ namespace ChessFight.RagdollLab
         public bool Tied => pinLeft > 0f && pinIsTie;
 
         bool HoldsSomething => Grabbing || Climbing || OnRope || rope != null || hookPhase != HookPhase.None
-                               || lassoPhase != LassoPhase.None || chainPhase != ChainPhase.None;
+                               || lassoPhase != LassoPhase.None || cordPhase != CordPhase.None || chainPhase != ChainPhase.None;
 
         /// <summary>A teammate's touch would set it straight: down, staggered, squashed, tied up, pinned, touched or numb.</summary>
         bool NeedsAdjust => (State == PawnState.Ragdoll && !Diving) || Staggered || Squashed || bindLeft > 0f || pinLeft > 0f
@@ -413,7 +413,7 @@ namespace ChessFight.RagdollLab
             if (NetworkPuppet || seconds <= 0f) return;
             numbLeft = Mathf.Max(numbLeft, seconds);
             LetGo(0.3f);   // the wall, a ledge, a rope, the hook, whatever is in its hands
-            if (PawnRushSkills != null && (lassoPhase != LassoPhase.None || chainPhase != ChainPhase.None))
+            if (PawnRushSkills != null && (lassoPhase != LassoPhase.None || cordPhase != CordPhase.None || chainPhase != ChainPhase.None))
             {
                 // A bishop's rope or a rook's chain is held in the hands too: it drops, and its cooldown runs.
                 Log($"{DisplayName}: {SkillName(skillPiece)} 놓침 (손 저림)");

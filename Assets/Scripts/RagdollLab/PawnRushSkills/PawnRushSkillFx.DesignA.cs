@@ -81,7 +81,7 @@ namespace ChessFight.RagdollLab
             if (kit == null) return;
             RagdollPawn.SkillMarksHidden = effects;
             if (!effects) return;
-            WatchRopes();   // R1250 (PawnRushSkillFx.BishopRope.cs)
+            WatchRopes();   // R1250 (PawnRushSkillFx.BishopCord.cs)
             foreach (var pawn in RagdollPawn.All)
             {
                 if (pawn == null || pawn.PawnRushSkills == null) continue;
@@ -90,9 +90,15 @@ namespace ChessFight.RagdollLab
                     case PieceKind.Queen: if (Real(PieceKind.Queen)) RealQueenWarning(pawn); else QueenWarning(pawn); break;
                     case PieceKind.Rook: RookChainFx(pawn); break;   // R153: the chain (PawnRushSkillFx.Chain.cs)
                     case PieceKind.Bishop:
-                        if (Params != null && Params.bishopRope)
+                        if (Params != null && Params.bishopRope && RagdollPawn.CordOn)
                         {
-                            // 10-26: its rope (PawnRushSkillFx.BishopRope.cs).
+                            // R1250: 폰 러쉬 추가판's rope (PawnRushSkillFx.BishopCord.cs).
+                            BishopCordAim(pawn);
+                            BishopCordFx(pawn);
+                        }
+                        else if (Params != null && Params.bishopRope)
+                        {
+                            // 10-26: the X rope (PawnRushSkillFx.BishopRope.cs).
                             BishopLassoAim(pawn);
                             BishopLassoFx(pawn);
                         }

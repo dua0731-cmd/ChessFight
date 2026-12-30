@@ -79,7 +79,7 @@
 | 비숍 | 핀!(175) | 중급 12초 | F | 없음 |
 | 비숍 | 성수병(147) | **쿨 10초**(R1023, 전 초급 6초) | E | 웅덩이 4 → 10초, 밟은 적은 미끌미끌 대신 **지침 3초**(덫처럼 적마다 한 번). **R1023(12-07 테스트 "성수병 너프 … 지속시간 짧게, 쿨타임을 좀 더 길게, 1개씩만"): 웅덩이 10 → 5초, 쿨 10초, 개선판도 10초 × 1개(전 6초 × 2) — `PawnRushSkillTiming.HolyWaterSeconds`** |
 | 비숍 | 설교(153) | 초급 6초 | — | 없음 |
-| 비숍 | 교차 밧줄(3, 지금 폰 러쉬의 비숍 스킬) | 비숍 자기 쿨 | — | **R966: 낙사 버그 고침 · 6 → 4초 · 떨어지거나 날아가면 비숍이 딸려감 · 달리기 · 다이빙에는 움찔만**(§3-2). **R1250 진짜 밧줄: 크게 휘둘러 던지기, 패대기, 낚아채기, 묶기, 기둥에 걸기, 감기, 걸려 넘어지는 줄, 4 → 6초**(§3-3, 작업 브랜치) |
+| 비숍 | 교차 밧줄(3, 지금 폰 러쉬의 비숍 스킬) | 비숍 자기 쿨 | — | **R966: 낙사 버그 고침 · 6 → 4초 · 떨어지거나 날아가면 비숍이 딸려감 · 달리기 · 다이빙에는 움찔만**(§3-2). **R1250 진짜 밧줄(폰 러쉬 추가판에서만): 크게 휘둘러 던지기, 패대기, 낚아채기, 묶기, 기둥에 걸기, 감기, 걸려 넘어지는 줄, 4 → 6초**(§3-3, 작업 브랜치) |
 | 룩 | 힘세지기(178) | 상급 30초 | F | 없음 |
 | 룩 | 성벽 짓기(180) | 상급 30초 | E | 없음 |
 | 룩 | 넘어간다~!(159) | 상급 30초 | — | 없음 |
@@ -104,7 +104,7 @@
 
 ### 3-2. 비숍 교차 밧줄 (R966)
 
-> **R1250에서 바뀐 것(§3-3):** 시간 4 → 6초. F는 놓기가 아니라 낚아채기(짧게)와 묶기(길게)이고, **끌려가는 동안만** 놓기다. 놓을 때 튕겨 오던 것은 없어졌다. 떨어짐, 날아감, 달리기, 다이빙, 되살아남의 규칙은 여기 적힌 그대로다.
+> **R1250에서 바뀐 것(§3-3, 폰 러쉬 추가판에서만):** 시간 4 → 6초. F는 놓기가 아니라 낚아채기(짧게)와 묶기(길게)이고, **끌려가는 동안만** 놓기다. 놓을 때 튕겨 오던 것은 없어졌다. 떨어짐, 날아감, 달리기, 다이빙, 되살아남의 규칙은 여기 적힌 그대로다.
 
 사용자(12-01): "비숍 버그는 줄이 묶인 상태로 상대가 낙사를 하게 되면 줄이 안끊기고 귀속되는 버그가 있어. 그리고 현재 지속시간도 너무 길어. 2/3 정도로 지속시간을 줄여주고, 줄이 처음 걸린 순간의 길이를 기준으로 일정 수준 이상으로 길어지게 힘이 가해지더라도 스킬을 발동시킨 비숍이 같이 딸려가야 해. 예를 들어 … 바닥으로 낙하하거나, 진자 장애물에 맞아 날라가는 상황에서는 비숍도 같이 딸려서 날라가는거야. 비숍은 그런 상황일 땐 스킬을 다시 눌러 해제해야해. 다만 단순 다이빙(좌클릭)이나 달리기 정도로는 비숍이 힘에서 밀리면 안 돼. 폰의 첫 두걸음 스킬에서 정도만 아주 살짝 움찔하는 정도여야 해."
 
@@ -120,6 +120,8 @@
 - 이 밧줄은 옛 스킬 묶음(코스 01 등)의 비숍에도 같이 적용된다(같은 코드). 튜토리얼 · 연습장은 R1043부터 폰만 나오고 경기의 기본 구성을 쓴다.
 
 ### 3-3. 비숍의 진짜 밧줄 (R1250, 2026-12-30, 작업 브랜치 `claude/project-thread-n7wnbc`, 프로토콜 v129)
+
+**폰 러쉬 추가판(R1257, `PawnRushPlus.On`)에서만 나오는 시제품이다. 원래 폰 러쉬는 §3-2의 교차 밧줄 그대로다.** 적이 위나 아래로 4 m까지 있어도 되고, 2 m 넘게 다르면 화면 한가운데에서 32도 안에 보일 때 겨눈다(`ropeLook`).
 
 사용자(dy)의 말은 [REQUIREMENTS R1250](../Project/REQUIREMENTS.md). 전에는 비숍의 손과 적의 허리를 잇는 직선 하나였다. 이제 줄은 스스로 있는 물건이다(`SkillRope`): 끝이 둘이고(비숍의 손, 기물의 허리, 어떤 자리 가운데 둘) 그 사이가 벽과 기둥에 걸려 꺾인다.
 
@@ -197,7 +199,7 @@
 | 스킬 바 | `PawnRushSkillBar`(폰 3칸 · 열리는 곳) |
 | 온라인 | `SteamPawnRushLink`(방장 판정 · `ReplayManager`) · `RagdollNetProtocol`(구성 패킷) |
 | 대각선 공격 · 첫 두걸음 · 점프&밟기 | `RagdollPawn.SetFourJY.cs`(`UpdateDiagHit` · `UpdateStepsDiag` · `JyAimSpot` · `JyFloorSpot` · `JyStomp`), 바닥 표시 그림 `PawnRushSkillFx.SetFourJY.cs`(`JyFloorMarkFx`, 순간 8) |
-| 비숍의 밧줄(R1250) | 줄 `SkillRope.cs`(꺾임 `StepPath` · 감기 `StepTurns` · 걸려 넘어지기 `StepTrips` · 묶기 `Tie`) · `SkillRope.Net.cs`(온라인), 비숍의 동작 `RagdollPawn.BishopLasso.cs`(`HookLasso` · `StepSlam` · `StepYank` · `StepTie` · `AnchorLasso` · `TowLasso` · `LetGoLasso`), 그림 `PawnRushSkillFx.BishopRope.cs`, 숫자 `PawnRushSkillParams.cs`의 "진짜 밧줄 (R1250)" |
+| 비숍의 밧줄(R1250) | 줄 `SkillRope.cs`(꺾임 `StepPath` · 감기 `StepTurns` · 걸려 넘어지기 `StepTrips` · 묶기 `Tie`) · `SkillRope.Net.cs`(온라인), 비숍의 동작 `RagdollPawn.BishopCord.cs`(`HookCord` · `StepSlam` · `StepYank` · `StepTie` · `AnchorCord` · `TowCord` · `LetGoCord`), 그림 `PawnRushSkillFx.BishopCord.cs`, 숫자 `PawnRushSkillParams.cs`의 "진짜 밧줄 (R1250)" |
 | 뒷발차기 · 성수병 · 돼지 | `RagdollPawn.BookSkills.cs`(`kick4Bounce` · `kick4Throw`) · `RagdollPawn.SetFour.cs`(`water4Tired`) · `RagdollPawn.SetFourC.cs`(`UpdateGatePig`) |
 | 숫자 | `PawnRushSkillParams.cs` — `jyMarkBelow` · `jyFloorNormal` · `jyStompRadius` · `kick4Bounce` · `kick4Throw` · `kick4ThrowUp` · `water4Seconds` · `water4Tired` |
 | 그림 도구 | `PawnRushSkillWindowShot`(스킬트리 그림 셋, 방장 · 기본 구성으로) |

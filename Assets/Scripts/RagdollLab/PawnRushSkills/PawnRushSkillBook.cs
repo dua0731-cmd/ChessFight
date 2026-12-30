@@ -355,7 +355,7 @@ namespace ChessFight.RagdollLab
             Made(PawnRushSkillIds.TurnLeap, "꺾어 도약", PieceKind.Knight, SkillOrigin.PawnRush, SkillTag.Block,
                 "앞쪽 1.5~9 m의 서 있는 적 머리 위에 빨간 고리가 뜨면 키 = 그 적 머리로 도약 (대상이 없으면 무시)\n찍힌 적은 선 채로 2초 해롱해롱 · 착지 1.5 m 안의 다른 적은 휘청"),
             Made(PawnRushSkillIds.CrossRope, "교차 밧줄", PieceKind.Bishop, SkillOrigin.PawnRush, SkillTag.Block | SkillTag.Buff,
-                "키 = 조준 (7 m) · 좌클릭 = 크게 한 바퀴 휘둘러 던지기 (누르고 있으면 계속 돌림) · 우클릭/키 = 취소\n적에게 걸리면 (최대 6초): 좌/우클릭 = 왼쪽/오른쪽으로 패대기 (세 번까지, 낭떠러지 쪽으로 칠 때 키 = 놓아서 떨어뜨리기) · 키 = 낚아채기 · 키 길게 = 내 쪽 끝을 옆의 적 · 벽 · 바닥에 묶기 · 휠 = 길이 · 둘레를 두 바퀴 돌면 감겨 쓰러짐 · 기둥에 걸리면 꺾임\n바닥이나 벽에 걸리면: 좌클릭/키 = 내 쪽 끝도 묶어 12초 동안 걸려 넘어지는 줄 (세 명까지) · 우클릭 = 거두기 · 낙사 시 함께 끌려갈 수 있음 · 쿨 8초"),
+                "키 = 조준 (7 m) · 좌클릭 = X자 밧줄을 적의 허리에 걸기 · 우클릭/키 = 취소\n최대 4초 · 휠↑ 늘리기 · 휠↓ 줄이기 · 다시 누르거나 우클릭하면 놓기 · 낙사 시 함께 끌려갈 수 있음 · 쿨 8초"),
             Made(PawnRushSkillIds.ChainPull, "직선 사슬 견인", PieceKind.Rook, SkillOrigin.PawnRush, SkillTag.Block | SkillTag.Ally,
                 "키 = 조준 (10.5 m) · 좌클릭 = 사슬 던지기 · 우클릭/키 = 취소\n적은 앞 1.5 m로 끌려와 휘청 · 팀원은 2초 안에 우클릭으로 손잡이를 잡으면 옆으로 옴"),
             Made(PawnRushSkillIds.RingShove, "팔방 밀치기", PieceKind.Queen, SkillOrigin.PawnRush, SkillTag.Block,
@@ -480,8 +480,14 @@ namespace ChessFight.RagdollLab
             return e != null ? e.name : id == 0 ? "" : "스킬 " + id;
         }
 
+        // R1250: 폰 러쉬 추가판's 교차 밧줄 is a real rope (RagdollPawn.BishopCord.cs): the same place, other words.
+        const string RealRopeHow = "키 = 조준 (7 m) · 좌클릭 = 크게 한 바퀴 휘둘러 던지기 (누르고 있으면 계속 돌림) · 우클릭/키 = 취소\n적에게 걸리면 (최대 6초): 좌/우클릭 = 왼쪽/오른쪽으로 패대기 (세 번까지, 낭떠러지 쪽으로 칠 때 키 = 놓아서 떨어뜨리기) · 키 = 낚아채기 · 키 길게 = 내 쪽 끝을 옆의 적 · 벽 · 바닥에 묶기 · 휠 = 길이 · 둘레를 두 바퀴 돌면 감겨 쓰러짐 · 기둥에 걸리면 꺾임\n바닥이나 벽에 걸리면: 좌클릭/키 = 내 쪽 끝도 묶어 12초 동안 걸려 넘어지는 줄 (세 명까지) · 우클릭 = 거두기 · 낙사 시 함께 끌려갈 수 있음 · 쿨 8초";
+        const string RealRopeCard = "밧줄을 휘둘러 던져 적을 패대기치고 낚아챈다. 지형에 묶으면 걸려 넘어지는 줄이 된다";
+        static bool RealRope(int id) => id == PawnRushSkillIds.CrossRope && ChessFight.Network.PawnRushPlus.On;
+
         public static string How(int id)
         {
+            if (RealRope(id)) return RealRopeHow;
             string fun = PawnRushFunNumbers.How(id);   // (12-05 fun test: the words of a skill the test changed, while its part is on)
             if (fun != null) return fun;
             var e = Find(id);
@@ -539,7 +545,7 @@ namespace ChessFight.RagdollLab
             { PawnRushSkillIds.QueensGambit, "하늘에서 큰 체스 말 다섯을 차례로 떨어뜨린다" },
             { PawnRushSkillIds.TwoSteps, "두 칸을 빠르게 내딛는다" },
             { PawnRushSkillIds.TurnLeap, "높이 뛰어 꺾어 착지한다. 틈과 턱을 넘기 좋다" },
-            { PawnRushSkillIds.CrossRope, "밧줄을 휘둘러 던져 적을 패대기치고 낚아챈다. 지형에 묶으면 걸려 넘어지는 줄이 된다" },
+            { PawnRushSkillIds.CrossRope, "적에게 밧줄을 걸어 붙잡는다. 낭떠러지에서는 함께 끌려갈 수 있다" },
             { PawnRushSkillIds.ChainPull, "사슬을 던져 적은 끌어오고 팀원은 옆으로 데려온다" },
             { PawnRushSkillIds.RingShove, "둘레의 상대를 모두 밀쳐 낸다. 몸싸움과 방해에 강하다" },
             { PawnRushSkillIds.EnPassant, "옆을 스쳐 지나간 적의 발을 건다" },
@@ -622,6 +628,7 @@ namespace ChessFight.RagdollLab
         /// <summary>A skill's line for the promotion card.</summary>
         public static string Card(int id)
         {
+            if (RealRope(id)) return RealRopeCard;
             var e = Find(id);
             if (e == null) return "";
             string fun = PawnRushFunNumbers.Card(id);   // (12-05 fun test: the line of a skill the test changed, while its part is on)

@@ -117,8 +117,8 @@ namespace ChessFight.RagdollLab
         public float bishopRopeAssist = 12f;
         [Tooltip("R819 온라인 판정: 던질 때 노린 적은 밧줄 끝이 그 몸(골반 ~ 머리)에 이 거리 안으로 지나가도 걸림 (m; 그 전에는 굵기 0.16 m 구가 몸에 닿아야 했음)")]
         public float bishopRopeCatch = 0.4f;
-        [Tooltip("걸고 있을 수 있는 시간 (초). 그동안 비숍은 WASD로 걸어 다니며 끌고 다닌다 (줄이 느슨할 때만 질주). R965(사용자 \"2/3 정도로\"): 6 → 4초. R1250: 할 수 있는 일이 많아져 (감기 · 패대기 · 묶기) 다시 6초 - 사용자 확인 전")]
-        public float bishopRopeHold = 6f;
+        [Tooltip("걸고 있을 수 있는 시간 (초). 그동안 비숍은 WASD로 걸어 다니며 끌고 다닌다 (질주 X). R965(사용자 \"2/3 정도로\"): 6 → 4초")]
+        public float bishopRopeHold = 4f;
         [Tooltip("밧줄 길이 범위 (m): 휠로 이보다 짧게(팽팽하게) 감거나 길게(느슨하게) 풀 수 없다. 1~6 m → 10-26 승규 님 \"상한선과 하안선 범위가 넓어 많이 좁혀야 돼\" 1.5~3.5 m")]
         public float bishopRopeMin = 1.5f;
         public float bishopRopeMax = 3.5f;
@@ -157,7 +157,9 @@ namespace ChessFight.RagdollLab
 
         // R1250 (the user 2026-12-30: "비숍 … 밧줄 … 그대로 남기되 좀 더 다채롭게 활용할 수 있도록 … 자유롭게 사용할 수 있는 밧줄"): the
         // rope is a thing of its own now (SkillRope): it bends round pillars, winds round legs, trips others, is swung, yanked and tied.
-        [Header("비숍 — 교차 밧줄: 진짜 밧줄 (R1250)")]
+        [Header("비숍 — 교차 밧줄: 진짜 밧줄 (R1250, 폰 러쉬 추가판에서만)")]
+        [Tooltip("적을 걸고 있을 수 있는 시간 (초). 할 수 있는 일이 많아 원래 밧줄(4초)보다 길다")]
+        public float ropeHold = 6f;
         [Tooltip("던지기: 팔을 크게 한 바퀴 천천히 돌리는 시간 (초), 그다음 휘릭 앞으로 채는 시간 (초). 좌클릭을 누르고 있으면 계속 천천히 돌리며 조준하고, 떼면 던진다. 한 바퀴 더 도는 시간 (초)")]
         public float ropeSwing = 0.8f;
         public float ropeFlick = 0.1f, ropeSwingAgain = 0.75f;
@@ -189,9 +191,9 @@ namespace ChessFight.RagdollLab
         public float ropePair = 6f, ropeObstacle = 12f;
         [Tooltip("지형에 건 줄을 손에 들고 있을 수 있는 시간 (초; 지나면 그 자리에 저절로 묶인다)와 길이 (m)")]
         public float ropeAnchorHold = 6f;
+        public float ropeLong = 8f;
         [Tooltip("높이가 2 m 넘게 다른 적은 화면 한가운데에서 위아래로 이 각도 (도) 안에 보일 때 겨눈다 (그 안쪽 높이는 옆 방향만 본다)")]
         public float ropeLook = 32f;
-        public float ropeLong = 8f;
 
         [Header("룩 — 직선 사슬 견인 (R153)")]
         [Tooltip("사슬이 닿는 거리 (m), 위아래 조준 한계 (도). 기획서 6 m → 10-22 승규 님 \"룩 사거리가 좀 많이 짧은 거 같아 많이 늘려줘\" 12 m → \"8m로 줄여줘\" 8 m → R646 11-14 \"사슬 거리를 10.5로\" 10.5 m (빠르기는 그대로)")]

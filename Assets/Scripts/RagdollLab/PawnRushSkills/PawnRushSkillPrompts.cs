@@ -11,9 +11,9 @@ namespace ChessFight.RagdollLab
     /// piece. Only the skills with something more to press have any:
     ///   힘세지기     left click 던지기 · right click 잡기 (the one that does nothing now is dim)
     ///   성벽 짓기    the move keys 꺾기, the turns left under it · the skill's key 끝내기
-    ///   교차 밧줄    aiming: left click 던지기 · right click 취소, swinging: right click 취소; an enemy on it (R1250, a second row):
-    ///                left and right click 패대기, the skill's key 낚아채기 (held 묶기; over a drop 놓기) · the wheel 밧줄 길이; on the course: left click 묶기 ·
-    ///                right click 거두기
+    ///   교차 밧줄    aiming: left click 던지기 · right click 취소; caught: the wheel 밧줄 길이 · right click 놓기
+    ///                (폰 러쉬 추가판, R1250) swinging: right click 취소; an enemy on it, two rows: left and right click 패대기, the skill's key
+    ///                낚아채기 (held 묶기; over a drop 놓기) · the wheel 밧줄 길이; on the course: left click 묶기 · right click 거두기
     ///   점프&밟기    in the air: the skill's key 밟기
     ///   앙파상-밧줄  left click held 던지기 · the skill's key 넣기
     /// Read from the piece's public state, so a client's screen shows them too, and only on its own player's (PawnRushSkillBar.Draw
@@ -83,13 +83,17 @@ namespace ChessFight.RagdollLab
                     Control(left, GameKey.Shove, false, Loc.T("던지기"), true);
                     Control(right, GameKey.Grab, false, Loc.T("취소"), true);
                     break;
+                case RopeHeld:
+                    Wheel(left, Loc.T("밧줄 길이"));
+                    Control(right, GameKey.Grab, false, Loc.T("놓기"), true);
+                    break;
                 case RopeSwing:
                     Control(right, GameKey.Grab, false, Loc.T("취소"), true);
                     break;
-                case RopeHeld:
+                case CordHeld:
                 {
                     // Only while nothing is under way with it can the next be asked for (a slam: the next click is kept).
-                    bool free = me.BishopLassoPhase == LassoPhase.Hold, over = me.RopeOverDrop;
+                    bool free = me.BishopCordPhase == CordPhase.Hold, over = me.RopeOverDrop;
                     Control(left, GameKey.Shove, false, Loc.T("왼쪽 패대기"), true);
                     Control(right, GameKey.Grab, false, Loc.T("오른쪽 패대기"), true);
                     y += RowStep * u;
@@ -121,7 +125,7 @@ namespace ChessFight.RagdollLab
             GUI.color = was;
         }
 
-        const int Strong = 1, Wall = 2, RopeAim = 3, RopeHeld = 4, Stomp = 5, PawnRope = 6, RopeSwing = 7, RopeAnchored = 8;
+        const int Strong = 1, Wall = 2, RopeAim = 3, RopeHeld = 4, Stomp = 5, PawnRope = 6, RopeSwing = 7, RopeAnchored = 8, CordHeld = 9;
 
         static int Case(RagdollPawn me)
         {
@@ -130,15 +134,19 @@ namespace ChessFight.RagdollLab
             if (me.JyRopeOut) return PawnRope;
             if (me.JyCanStomp) return Stomp;
             if (me.ActiveSkill != PawnRushSkillIds.CrossRope) return 0;
-            if (me.BishopAiming) return RopeAim;
-            switch (me.BishopLassoPhase)
+            if (RagdollPawn.CordOn)   // R1250
             {
-                case LassoPhase.Swing: return RopeSwing;
-                case LassoPhase.Hold:
-                case LassoPhase.Slam: return RopeHeld;
-                case LassoPhase.Anchor: return RopeAnchored;
-                default: return 0;
+                if (me.BishopAiming) return RopeAim;
+                switch (me.BishopCordPhase)
+                {
+                    case CordPhase.Swing: return RopeSwing;
+                    case CordPhase.Hold:
+                    case CordPhase.Slam: return CordHeld;
+                    case CordPhase.Anchor: return RopeAnchored;
+                    default: return 0;
+                }
             }
+            return me.BishopAiming ? RopeAim : me.BishopLassoPhase == LassoPhase.Hold ? RopeHeld : 0;
         }
 
         /// <summary>The camera follows this piece (not another one's race, nor flown away): the marks stand either side of it.</summary>

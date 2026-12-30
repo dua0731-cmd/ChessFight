@@ -23,7 +23,7 @@ namespace ChessFight.RagdollLab
     ///                    (<see cref="Tie"/>): a leash, two enemies on one rope, or a trip rope between two places
     ///
     /// The host moves and judges it; the other PCs draw a copy from the host's packets (<see cref="Remote"/>). Runs before the
-    /// pieces' own step, so their pull (RagdollPawn.UpdateLassoDrag) goes by where the rope lies now.
+    /// pieces' own step, so their pull (RagdollPawn.UpdateCordDrag) goes by where the rope lies now.
     /// </summary>
     [DefaultExecutionOrder(-60)]
     public sealed partial class SkillRope : MonoBehaviour

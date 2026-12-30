@@ -357,10 +357,6 @@ namespace ChessFight.RagdollLab
         /// the hands (higher hauling in).</summary>
         void WatchLasso(RagdollPawn pawn, Watch w, Vector3 at, float now)
         {
-            // R1250: the loop swung over the head, once a turn: the throw's own whistle, low and slow.
-            int round = pawn.BishopLassoPhase != LassoPhase.Swing ? 0 : Mathf.FloorToInt(RagdollPawn.LassoRound(pawn.PawnRushSkills, pawn.BishopLassoTime) + 0.75f);
-            if (round > w.swung) Play("BishopRopeThrow", at, -7f, 0.7f);
-            w.swung = round;
             bool holding = pawn.BishopLassoPhase == LassoPhase.Hold;
             if (holding && w.strain == null)
             {
@@ -380,6 +376,42 @@ namespace ChessFight.RagdollLab
                 w.strain.voice.pitch = 1f - 0.08f * k;
             }
             float rest = pawn.BishopLassoRest;
+            if (!holding) { w.lastRest = -1f; return; }
+            if (w.lastRest < 0f) w.lastRest = rest;
+            if (Mathf.Abs(rest - w.lastRest) >= 0.2f && now - w.reelAt > 0.14f)
+            {
+                Play("BishopRopeReel", at, rest < w.lastRest ? 1f : -2f, rest < w.lastRest ? 1f : 0.75f);
+                w.lastRest = rest;
+                w.reelAt = now;
+            }
+        }
+
+        /// <summary>The same for 폰 러쉬 추가판's rope (R1250), and the loop going round over its head.</summary>
+        void WatchCord(RagdollPawn pawn, Watch w, Vector3 at, float now)
+        {
+            // R1250: the loop swung over the head, once a turn: the throw's own whistle, low and slow.
+            int round = pawn.BishopCordPhase != CordPhase.Swing ? 0 : Mathf.FloorToInt(RagdollPawn.CordRound(pawn.PawnRushSkills, pawn.BishopCordTime) + 0.75f);
+            if (round > w.swung) Play("BishopRopeThrow", at, -7f, 0.7f);
+            w.swung = round;
+            bool holding = pawn.BishopCordPhase == CordPhase.Hold;
+            if (holding && w.strain == null)
+            {
+                w.strain = StartHeld("BishopRopeStrain", at);
+                if (w.strain != null)
+                {
+                    w.strain.voice.loop = true;
+                    w.strainBase = w.strain.gain;
+                }
+            }
+            if (!holding && w.strain != null) EndStrain(pawn);
+            if (w.strain != null && w.strain.voice != null && w.strain.fadeFrom < 0f)
+            {
+                float k = Mathf.Clamp01((pawn.BishopCordStretch + 0.05f) / 0.8f);
+                w.strain.gain = w.strainBase * k;
+                w.strain.voice.volume = w.strain.gain;
+                w.strain.voice.pitch = 1f - 0.08f * k;
+            }
+            float rest = pawn.BishopCordRest;
             if (!holding) { w.lastRest = -1f; return; }
             if (w.lastRest < 0f) w.lastRest = rest;
             if (Mathf.Abs(rest - w.lastRest) >= 0.2f && now - w.reelAt > 0.14f)
@@ -431,7 +463,8 @@ namespace ChessFight.RagdollLab
                         break;
                     }
                     case PieceKind.Bishop:
-                        if (pawn.PawnRushSkills.bishopRope) WatchLasso(pawn, w, at, now);
+                        if (pawn.PawnRushSkills.bishopRope && RagdollPawn.CordOn) WatchCord(pawn, w, at, now);
+                        else if (pawn.PawnRushSkills.bishopRope) WatchLasso(pawn, w, at, now);
                         else if (stage == SkillStage.Active && w.stage == SkillStage.Windup) Play("BishopThrow", at);
                         break;
                     case PieceKind.Knight:

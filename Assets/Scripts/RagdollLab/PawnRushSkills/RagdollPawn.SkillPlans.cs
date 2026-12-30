@@ -86,7 +86,7 @@ namespace ChessFight.RagdollLab
         public float SlotCooldown(int slot) => slot >= 0 && slot < slotCd.Length ? Mathf.Max(0f, slotCd[slot]) : 0f;
         public float SlotCooldownTotal(int slot) => slot >= 0 && slot < slotCdTotal.Length ? slotCdTotal[slot] : 0f;
 
-        bool OldRunning => skillStage != SkillStage.None || chainPhase != ChainPhase.None || lassoPhase != LassoPhase.None;
+        bool OldRunning => skillStage != SkillStage.None || chainPhase != ChainPhase.None || lassoPhase != LassoPhase.None || cordPhase != CordPhase.None;
         /// <summary>A skill is under way, old or new; the slot it runs from (-1) and its number (0).</summary>
         public bool SkillRunning => planPhase != PlanPhase.None || OldRunning;
         public int ActiveSlot => SkillRunning ? activeSlot : -1;
