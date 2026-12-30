@@ -14,6 +14,8 @@ namespace ChessFight.RagdollLab
     ///   교차 밧줄    aiming: left click 던지기 · right click 취소; caught: the wheel 밧줄 길이 · right click 놓기
     ///   점프&밟기    in the air: the skill's key 밟기
     ///   앙파상-밧줄  left click held 던지기 · the skill's key 넣기
+    ///   기도의 봉    the skill's key held 막기 · left click 때리기 (R1251)
+    ///   기도의 성물함 left click 쏟기 (R1251)
     /// Read from the piece's public state, so a client's screen shows them too, and only on its own player's (PawnRushSkillBar.Draw
     /// calls it: the match, the yard, the tutorial and the skill test scene). The keys are the settings' own.
     /// </summary>
@@ -92,11 +94,18 @@ namespace ChessFight.RagdollLab
                     Control(left, GameKey.Shove, true, Loc.T("던지기"), true);
                     Key(right, slotKey, Loc.T("넣기"));
                     break;
+                case PrayerPole:
+                    Key(left, slotKey, Loc.T("막기"));
+                    Control(right, GameKey.Shove, false, Loc.T("때리기"), true);
+                    break;
+                case PrayerBox:
+                    Control(right, GameKey.Shove, false, Loc.T("쏟기"), true);
+                    break;
             }
             GUI.color = was;
         }
 
-        const int Strong = 1, Wall = 2, RopeAim = 3, RopeHeld = 4, Stomp = 5, PawnRope = 6;
+        const int Strong = 1, Wall = 2, RopeAim = 3, RopeHeld = 4, Stomp = 5, PawnRope = 6, PrayerPole = 7, PrayerBox = 8;
 
         static int Case(RagdollPawn me)
         {
@@ -104,6 +113,8 @@ namespace ChessFight.RagdollLab
             if (me.JyBuilding) return Wall;
             if (me.JyRopeOut) return PawnRope;
             if (me.JyCanStomp) return Stomp;
+            if (me.PrayerInUse == PawnRushSkillIds.Pole) return PrayerPole;
+            if (me.PrayerInUse == PawnRushSkillIds.Reliquary && me.PlanPhaseNow == PlanPhase.Active) return PrayerBox;
             if (me.ActiveSkill != PawnRushSkillIds.CrossRope) return 0;
             return me.BishopAiming ? RopeAim : me.BishopLassoPhase == LassoPhase.Hold ? RopeHeld : 0;
         }

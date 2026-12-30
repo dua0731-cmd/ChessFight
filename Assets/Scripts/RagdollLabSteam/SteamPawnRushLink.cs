@@ -749,6 +749,10 @@ namespace ChessFight.RagdollLab.Net
             if (host) loadoutRev = loadoutHeard;
             loadoutSent = -1;
             loadoutHeard = 0;
+            if (host) prayerNumber = prayerHeard;   // R1251: the new host goes on with the list it was told
+            prayerKnown = false;
+            prayerLast = 6;
+            PrayerThings.Follows = !host;
             // R1149: what the manager asked of the host that is gone may have gone with it, and the match was played on the game's
             // loadout to its end: the new one is asked again (what it has already changes nothing).
             var course = PawnRushCourseSkills.Current;
@@ -920,6 +924,7 @@ namespace ChessFight.RagdollLab.Net
                 SendCopies();
                 if (SnapshotDue(now)) SendSnapshot();   // the course state goes with it, 30 a second at most
                 SendLoadout(now);
+                SendPrayer(now);
                 ReplayManager();
                 session.ReportHostSilence(0f);
                 // R1052: and how long each seated player this host has heard has been silent (the waiting room's stream
@@ -1048,6 +1053,7 @@ namespace ChessFight.RagdollLab.Net
                 sprint = intent.Sprint, ability = intent.Ability, ability2 = intent.Ability2, ability3 = intent.Ability3, skill = skill,
                 emote = intent.Emote,   // R967: Ctrl+1 .. (the host's own pawn plays it; a client asks the host, ClientInput)
                 reel = intent.Reel,
+                skillHeld = use, abilityHeld = intent.AbilityHeld, ability3Held = intent.Ability3Held,   // R1251: a prayer lasts as long as its key is down
             };
             // 12-05, the tease loop: the tease key (C) rides the emote ask (PawnRushTease.Ask), so it goes the emotes' way.
             if (intent.Emote == 0) local.emote = PawnRushTease.AskFor(intent.Tease && CourseSkills.SkillTree);
@@ -1617,6 +1623,7 @@ namespace ChessFight.RagdollLab.Net
                             if (type == RagdollNetProtocol.TypeSkills) ReceiveSkills(bytes);
                             else if (type == RagdollNetProtocol.TypeSnapshot) ReceiveSnapshot(bytes, arrivedAt);
                             else if (type == RagdollNetProtocol.TypeLoadout) ReceiveLoadout(bytes);
+                            else if (type == RagdollNetProtocol.TypePrayer) ReceivePrayer(bytes);
                         }
                     }
                     catch (Exception e)
@@ -1676,6 +1683,52 @@ namespace ChessFight.RagdollLab.Net
             byte[] bytes = RagdollNetProtocol.Loadout(session.Match, loadoutRev, course.skills.loadout, course.TeamGames(0), course.TeamGames(1));
             foreach (var id in session.Roster.Keys) Send(id, bytes, true);
             foreach (var id in session.Spectators) Send(id, bytes, true);
+        }
+
+        // ------------------------------------------------------------------ the bishop's prayer (R1251)
+
+        // What the prayers have left in the match and what each bishop has drawn (PrayerThings): the host steps them and tells the
+        // whole list - fifteen times a second while there is anything, three while a drawn result only waits, and six times more
+        // once all is gone, so nobody keeps a thing that is over. The moments (a hit, a sneeze) go with the skills' own events.
+        const float PrayerEvery = 1f / 15f, PrayerWaits = 1f / 3f;
+        byte prayerNumber, prayerHeard;
+        bool prayerKnown;
+        float prayerAt = -1f;
+        int prayerLast;
+        readonly List<RagdollPawn> prayerPawns = new List<RagdollPawn>();
+
+        void PrayerPieces()
+        {
+            prayerPawns.Clear();
+            foreach (var r in runners.Values) if (r.Pawn != null) prayerPawns.Add(r.Pawn);
+        }
+
+        void SendPrayer(float now)
+        {
+            PrayerThings.Follows = false;
+            bool things = PrayerThings.All.Count > 0, waits = false;
+            foreach (var r in runners.Values) if (r.Pawn != null && r.Pawn.PrayerGift != 0) { waits = true; break; }
+            if (things || waits) prayerLast = 6;
+            else if (prayerLast <= 0) return;
+            if (now < prayerAt) return;
+            prayerAt = now + (things ? PrayerEvery : PrayerWaits);
+            if (!things && !waits) prayerLast--;
+            PrayerPieces();
+            byte[] bytes = RagdollNetProtocol.Prayer(session.Match, PrayerThings.Write(++prayerNumber, prayerPawns, p => RefOf(p)));
+            foreach (var id in session.Roster.Keys) Send(id, bytes, false);
+            foreach (var id in session.Spectators) Send(id, bytes, false);
+        }
+
+        // Not the host: its list, one overtaken on the way dropped.
+        void ReceivePrayer(byte[] bytes)
+        {
+            var list = RagdollNetProtocol.ReadPrayer(bytes, session.Match);
+            if (list == null || prayerKnown && (byte)(list[0] - prayerHeard) > 127) return;
+            PrayerThings.Follows = true;
+            PrayerPieces();
+            if (!PrayerThings.Read(list, prayerPawns, n => PawnOf((byte)n))) return;
+            prayerHeard = list[0];
+            prayerKnown = true;
         }
 
         // Not the host: the host's loadout. One overtaken on the way is dropped; the same number again only mends a copy

@@ -111,7 +111,8 @@ namespace ChessFight.RagdollLab
             if (!SkillTest || !manager || !LoadoutEdits || op == PawnRushLoadout.OpHostOnly) return false;
             if (op == PawnRushLoadout.OpPiece) return ChangePiece(asker, value);
             if (!skills.loadout.Apply(op, value)) return false;
-            OnLoadoutChanged();
+            if (op >= PawnRushLoadout.OpPrayIn && op < PawnRushLoadout.OpPrayOut + 3) LoadoutVersion++;   // (R1251: what the prayer draws from: no skill starts over)
+            else OnLoadoutChanged();
             return true;
         }
 
@@ -140,6 +141,12 @@ namespace ChessFight.RagdollLab
             for (int row = 0; row < PawnRushLoadout.Rows; row++)
                 for (int k = 0; k < PawnRushLoadout.Slots; k++)
                     if (want.Raw(row, k) != from.Raw(row, k)) apply(row * PawnRushLoadout.Slots + k, want.Raw(row, k));
+            // R1251, the prayer's: what is out of its draw (eight at a time), the one it always gives, whose list, how he prays.
+            for (int i = 0; i < 3; i++)
+                if (((want.prayOut ^ from.prayOut) & (0xFF << (8 * i))) != 0) apply(PawnRushLoadout.OpPrayOut + i, (want.prayOut >> (8 * i)) & 0xFF);
+            if (want.prayAlways != from.prayAlways) apply(PawnRushLoadout.OpPrayAlways, PawnRushPrayer.IndexOf(want.prayAlways) + 1);
+            if (want.praySide != from.praySide) apply(PawnRushLoadout.OpPraySide, want.praySide);
+            if (want.prayCrawl != from.prayCrawl) apply(PawnRushLoadout.OpPrayCrawl, want.prayCrawl ? 1 : 0);
             Debug.Log("[PawnRush] 스킬트리: 방장이 지난번에 쓴 구성을 이번 판에 적용 (" + want.Encode() + ")");
         }
 
@@ -270,6 +277,11 @@ namespace ChessFight.RagdollLab
             fx.ViewerOverride = () => Viewer;
             // R1227 (the user 2026-12-29: "지금이 좋아 이제 기물도감 인게임 모든 씬에서 적용 시켜줘"): the skills drawn and heard for real.
             fx.RealSet = true;
+            // R1251: the bishop's prayer: what its results leave in the match, the view from the sky and the corner window.
+            gameObject.AddComponent<PrayerThings>();
+            var sky = gameObject.AddComponent<PrayerSky>();
+            sky.Viewer = () => Viewer;
+            sky.Params = () => skills;
             PawnRushRealStone.Warm();   // (a tenth of a second's painting: here, not as the first wall goes up)
             sfx = gameObject.AddComponent<PawnRushSkillSfx>();
             gameObject.AddComponent<PawnRushStepSfx>();   // R652: footsteps, timed on every PC from what it sees

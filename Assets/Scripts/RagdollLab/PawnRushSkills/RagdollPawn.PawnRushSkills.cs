@@ -214,6 +214,10 @@ namespace ChessFight.RagdollLab
         // its facing; size: the seconds (RagdollPawn.RespawnGuard.cs). Every PC counts them itself and its enemies' screens
         // blink the body meanwhile (PawnRushSkillFx.RespawnBlink.cs). Last, so no kind's number moves; an older PC skips it.
         RespawnGuard,
+        // R1251: the bishop's prayer and its 24 results - count: the moment (RagdollPawn.PrayStart ..), size: the step or the
+        // result, by: the bishop, target: the one it happens to, normal: x the result's own small number, y its thing's
+        // (RagdollPawn.Prayer.cs, PawnRushSkillFx.Prayer.cs). Last, so no kind's number moves; an older PC skips it.
+        Prayer,
     }
 
     public struct SkillFxEvent
@@ -465,6 +469,7 @@ namespace ChessFight.RagdollLab
             EndPin();
             ClearFeel();
             ClearPoolStates();
+            ClearPrayer();   // R1251 (RagdollPawn.Prayer.cs)
             StartGauges();   // the ultimates' gauges start empty (RagdollPawn.PoolUltimates.cs)
         }
 
@@ -739,7 +744,7 @@ namespace ChessFight.RagdollLab
         /// (R1034, skill priority §4-6).</summary>
         bool CanStartSkill(bool inAir = false) =>
             State == PawnState.Active && !Climbing && rope == null && !Floating && !BeingHeld && !Squashed && !Staggered && bindLeft <= 0f
-            && !chainCarry && ghostLeft <= 0f && !Returning4 && !CcBlocksStart4
+            && !chainCarry && ghostLeft <= 0f && !Returning4 && !CcBlocksStart4 && !PrayerHeldHere
             && (hookPhase == HookPhase.None || hookPhase == HookPhase.Held) && ChargeReady(cdSlot)   // (a charge there: RagdollPawn.SkillCharges.cs)
             && (inAir || Grounded || coyote > 0f);
 
@@ -1869,6 +1874,7 @@ namespace ChessFight.RagdollLab
                 footL = footR = Quaternion.identity;
                 return;
             }
+            if (PrayerPose(ref armL, ref armR, ref chest, ref head, ref thighL, ref thighR, ref footL, ref footR)) return;   // R1251
             // R965 (the user: "앙파상 스킬 모션 … 너무 크고 정신없어. 오른팔 쪽에서 가로축을 기준으로 회전하는 느낌으로"): the pawn's
             // rope out (앙파상-밧줄, held or swinging) - the right arm low at its side, a little out and forward, the hand turning
             // small circles with the rope (the knot goes round it: PawnRushSkillFx.SetFourJY.cs). The rest of the body runs on.

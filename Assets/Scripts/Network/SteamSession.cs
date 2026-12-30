@@ -492,7 +492,10 @@ namespace ChessFight.Network
         // v128 (R1234, 2026-12-30): the round's relief and its gather pad are settled (PawnRushRules), so a room's rules number
         //      0 means the pad now: an older PC reads it as a gate that opens on the clear. The jewel workshop's falls also wait
         //      1.5 s, and the carriage yard's last gate swings wide open by itself. No packet changed.
-        public const string Protocol = "chessfight.dua0731.network.v128";
+        // v130 (R1251, 2026-12-30): the bishop's prayer. The loadout's packet is five bytes longer (its options), the inputs carry
+        //      E and R held (F already was), a new packet (type 15) tells what the prayers have left in the match, and there are
+        //      25 more skills and one more kind of moment. (v129: the bishop's rope, on its own branch.)
+        public const string Protocol = "chessfight.dua0731.network.v130";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
         public const uint DevAppId = 480;

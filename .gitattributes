@@ -195,3 +195,29 @@ Assets/Resources/Fonts/Pretendard-SemiBold.ttf !filter binary
 # R1185: the two pictures of the mode screen and the menus' two walnut backdrops (0.6 MB), for the same reason.
 Assets/Resources/ModeCards/*.jpg !filter binary
 Assets/Resources/Backdrops/*.jpg !filter binary
+# R1251: the pictures of the bishop's prayer and its 24 results (1 MB together), for the same reason.
+Assets/Resources/PawnRushSkillIcons/AngelFeather.png !filter binary
+Assets/Resources/PawnRushSkillIcons/BackBell.png !filter binary
+Assets/Resources/PawnRushSkillIcons/BitingSkull.png !filter binary
+Assets/Resources/PawnRushSkillIcons/Choir.png !filter binary
+Assets/Resources/PawnRushSkillIcons/ChurchGate.png !filter binary
+Assets/Resources/PawnRushSkillIcons/Confession.png !filter binary
+Assets/Resources/PawnRushSkillIcons/Congrats.png !filter binary
+Assets/Resources/PawnRushSkillIcons/Doves.png !filter binary
+Assets/Resources/PawnRushSkillIcons/FakeHeaven.png !filter binary
+Assets/Resources/PawnRushSkillIcons/FatePin.png !filter binary
+Assets/Resources/PawnRushSkillIcons/Flock.png !filter binary
+Assets/Resources/PawnRushSkillIcons/GreatBell.png !filter binary
+Assets/Resources/PawnRushSkillIcons/Greed.png !filter binary
+Assets/Resources/PawnRushSkillIcons/HeavenKey.png !filter binary
+Assets/Resources/PawnRushSkillIcons/HolyOil.png !filter binary
+Assets/Resources/PawnRushSkillIcons/LastCandles.png !filter binary
+Assets/Resources/PawnRushSkillIcons/Organ.png !filter binary
+Assets/Resources/PawnRushSkillIcons/OwnPawns.png !filter binary
+Assets/Resources/PawnRushSkillIcons/Pole.png !filter binary
+Assets/Resources/PawnRushSkillIcons/Prayer.png !filter binary
+Assets/Resources/PawnRushSkillIcons/Reliquary.png !filter binary
+Assets/Resources/PawnRushSkillIcons/SaintFinger.png !filter binary
+Assets/Resources/PawnRushSkillIcons/SaintSandals.png !filter binary
+Assets/Resources/PawnRushSkillIcons/SinWeight.png !filter binary
+Assets/Resources/PawnRushSkillIcons/Skewer.png !filter binary

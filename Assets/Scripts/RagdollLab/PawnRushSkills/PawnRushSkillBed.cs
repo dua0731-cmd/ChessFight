@@ -224,6 +224,12 @@ namespace ChessFight.RagdollLab
             fx = GetComponent<PawnRushSkillFx>();
             if (fx == null) fx = gameObject.AddComponent<PawnRushSkillFx>();
             fx.RealSet = true;   // R1227: the real looks, as in the matches (the panel's button shows the old ones)
+            // R1251: the bishop's prayer, as the course has it.
+            if (GetComponent<PrayerThings>() == null) gameObject.AddComponent<PrayerThings>();
+            var sky = GetComponent<PrayerSky>();
+            if (sky == null) sky = gameObject.AddComponent<PrayerSky>();
+            sky.Viewer = () => Me;
+            sky.Params = () => skills;
             // The skills' sounds (R114, 승규 님's picks on the R107 page).
             sfx = GetComponent<PawnRushSkillSfx>();
             if (sfx == null) sfx = gameObject.AddComponent<PawnRushSkillSfx>();

@@ -96,6 +96,13 @@ namespace ChessFight.Game
         // The mouse wheel is a skill's now, not the camera's (R1227, the user 12-29: "휠 밧줄은 하면 카메라가 움직이는 데"): the
         // followed bishop's rope. LabCamera had this rule for itself only, so in a match the wheel zoomed. Null: never.
         public static System.Func<Transform, bool> WheelTaken;
+        // R1251: a view of its own for the followed body (the bishop's prayer looks down on the enemies from the sky): the eye goes there
+        // and back in one glide, the player's own aim (yaw, pitch) runs on untouched. Null, or a null answer: behind the body as ever.
+        public static System.Func<Transform, float, (Vector3 at, Quaternion look)?> Overlook;
+        const float OverlookTime = 0.4f;
+        float overK;
+        Vector3 overAt;
+        Quaternion overLook;
         /// <summary>Someone else's piece is only watched (a spectator): the wheel stays the camera's.</summary>
         public bool Watching { get; set; }
         const float WheelRest = 0.3f;   // a turn still going as the skill ends does not run on into the zoom
@@ -112,7 +119,7 @@ namespace ChessFight.Game
         public static KeyCode FlyKey = DefaultFlyKey;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() { FlyKey = DefaultFlyKey; Widen = null; WidenEase = 2.5f; AimShare = null; Steer = null; SteerEase = 3f; puttingBack = null; }
+        static void ResetStatics() { FlyKey = DefaultFlyKey; Overlook = null; Widen = null; WidenEase = 2.5f; AimShare = null; Steer = null; SteerEase = 3f; puttingBack = null; }
 
         // R1127 ⑦: `body` will be put back somewhere else in so many seconds (a kill volume has it): a camera that follows it stays
         // up where it is until then (CameraFall).
@@ -468,6 +475,15 @@ namespace ChessFight.Game
             sound = !cut && !Touching(at, EyeClear, targetRoot, nearFound) && !In(pivot, at);
             eyeWas = at;
             transform.SetPositionAndRotation(at, Quaternion.Euler(viewPitch + tilt, yaw, 0f));
+            // R1251: up into the sky and back (Overlook).
+            var over2 = Overlook != null && target != null ? Overlook(target, yaw) : null;
+            if (over2.HasValue) (overAt, overLook) = over2.Value;
+            overK = Mathf.MoveTowards(overK, over2.HasValue ? 1f : 0f, Time.unscaledDeltaTime / OverlookTime);
+            if (overK > 0f)
+            {
+                float glide = overK * overK * (3f - 2f * overK);
+                transform.SetPositionAndRotation(Vector3.Lerp(transform.position, overAt, glide), Quaternion.Slerp(transform.rotation, overLook, glide));
+            }
             // R1127: with the camera in at the aim point (a stairwell's ceiling or a wall right behind), the followed
             // body's own model filled the screen - a hand or the head at the lens. It is not drawn for this camera then
             // (its shadow stays), and drawn again once the camera is back a little (hysteresis, no flicker).

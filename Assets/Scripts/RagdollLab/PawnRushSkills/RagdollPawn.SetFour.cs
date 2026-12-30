@@ -648,6 +648,7 @@ namespace ChessFight.RagdollLab
         {
             if (NetworkPuppet || s == null) return;
             StepReturn4(s, dt);            // the way back of the three that go far (RagdollPawn.SetFourFix.cs)
+            UpdatePrayerStates(s, dt);     // R1251: a bishop's prayer cut off, what he drew running out (RagdollPawn.Prayer.cs)
             UpdateSetFourBStates(s, dt);   // bundle 나's (RagdollPawn.SetFourB.cs)
             UpdateSetFourCStates(s, dt);   // bundle 다's (RagdollPawn.SetFourC.cs)
             UpdateSetFourJYStates(s, dt);  // the user's own (RagdollPawn.SetFourJY*.cs)

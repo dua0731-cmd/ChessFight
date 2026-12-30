@@ -48,6 +48,8 @@ namespace ChessFight.RagdollLab
         public bool supportHeld;
         /// <summary>Held: the skill key (F) - a teammate carried by a support keeps its grip with it (the horse, the drone).</summary>
         public bool skillHeld;
+        /// <summary>Held: the second and the third slot's keys (E, R) - R1251, the bishop prays as long as his key is down.</summary>
+        public bool abilityHeld, ability3Held;
     }
 
     /// <summary>
@@ -644,6 +646,8 @@ namespace ChessFight.RagdollLab
             // steps is kept for the next one.
             input.supportHeld = next.supportHeld;
             input.skillHeld = next.skillHeld;
+            input.abilityHeld = next.abilityHeld;
+            input.ability3Held = next.ability3Held;
             if (next.supportHeld) supTap = true;
             if (next.skill) skillPressed = true;   // the skill key, kept until the next physics step reads it
             if (next.reel != 0f) AddSkillWheel(next.reel);   // the wheel's notches, kept until the next physics step
@@ -1461,7 +1465,7 @@ namespace ChessFight.RagdollLab
             float bob = Gait(runBob, p.sprintBob * sprintWave) * speedN;
             // A skill's stance (Sword Fight): the hips come down by what its split legs lose, eased (down faster than back
             // up, so a stance let go never pops the hips); its legs are not the gait's, so the gait's bob is left out.
-            float stanceWant = planted && groundFound ? Mathf.Clamp(SkillStance, 0f, 0.12f) : 0f;
+            float stanceWant = planted && groundFound ? Mathf.Max(Mathf.Clamp(SkillStance, 0f, 0.12f), PrayStance) : 0f;   // (R1251: on his knees)
             stanceNow = Mathf.MoveTowards(stanceNow, stanceWant, (stanceWant > stanceNow ? 0.5f : 0.3f) * dt);
             float gaitShare = 1f - Mathf.Clamp01(stanceNow / 0.01f);
             // On a lift the floor will have moved by the end of this step; aim for where it will be.
