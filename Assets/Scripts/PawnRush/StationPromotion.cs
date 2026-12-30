@@ -24,7 +24,8 @@ namespace ChessFight.PawnRush
     //
     // R516: every palace mini-game section's two stations have one as well (the section round, the mini-game prefab
     // test), in the same station-local place - the outer side of the entry strip, on the dais every game lays from u 0
-    // across the station's full width - so a round has six: one a team in each of its three mini-games. Online the
+    // across the station's full width - so a round has four: one a team in each of its two mini-games
+    // (PawnRushSections.Kind; eight in 폰 러쉬 추가판 with two a section, R1257). Online the
     // section round sends their spent bits and choosers in the course state (MatchCourse's RoundMatch).
     public sealed class StationPromotion : MonoBehaviour
     {
