@@ -22,7 +22,7 @@ namespace ChessFight.RagdollLab
         float began = -100f, stands, high, big;
         Color letters, band, rim;
         RagdollPawn own;        // this PC's own pawn while it is on the 7th rank
-        float metres = -1f, lookAt;
+        float metres = -1f, behind = -1f, lookAt;   // m it still has to go, and had as the first of all came in
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Hook()
@@ -40,10 +40,10 @@ namespace ChessFight.RagdollLab
                 Ready();
                 if (!e.by.IsSelf) return;
                 shown.own = e.by;
-                shown.metres = -1f;
-                bool first = HallReached;
-                Show(first ? "선두가 알현실에 들어갔다" : "선두가 마지막 코스에 들어섰다", "7랭크의 폰",
-                     first ? "폰인 채로 알현실에 들어가면 거인이 된다!" : "더 빠르고, 덜 밀리고, 덜 지친다. 따라잡아라!", 3.4f, 0.27f, 78f,
+                shown.metres = shown.behind = -1f;
+                shown.Look(true);
+                Show(HallReached ? "선두가 알현실에 들어갔다" : "선두가 마지막 코스에 들어섰다", "7랭크의 폰",
+                     shown.Grows ? "폰인 채로 알현실에 들어가면 거인이 된다!" : "더 빠르고, 덜 밀리고, 덜 지친다. 따라잡아라!", 3.4f, 0.27f, 78f,
                      HudGlass.Hex(0xFFD777), new Color(0.12f, 0.07f, 0.03f, 0.86f), HudGlass.Hex(0xE0A83C));
             }
             else if (e.kind == SkillFxKind.GiantPawn && e.count == RagdollPawn.GiantBegins)
@@ -60,6 +60,21 @@ namespace ChessFight.RagdollLab
         /// <summary>The first of all is in the throne room. Only the room's early buff comes before that; without it the host's word may be here a
         /// moment before this PC has seen that one walk in.</summary>
         static bool HallReached => Since >= 0f || PawnRushRules.Current.Late != PawnRushRules.LateEarly;
+
+        void Look(bool now)
+        {
+            if (own == null || !now && Time.time < lookAt) return;
+            lookAt = Time.time + 0.15f;
+            float left = LateHelp.ToGo != null ? LateHelp.ToGo(own.Team, own.FeetPoint) : -1f;
+            if (left < 0f) return;
+            metres = left;
+            if (behind < 0f && HallReached) behind = left;
+        }
+
+        static bool Fetches => PawnRushRules.Current.Late == PawnRushRules.LateFetch;
+
+        /// <summary>Coming in as things stand makes it a giant (LateHelpRule's word is the host's; one only a little late has the buff alone).</summary>
+        bool Grows => HallReached && (behind > LateHelp.GiantFrom || Since > LateHelp.LateFrom || Fetches && metres > LateHelp.FetchFar);
 
         static void Ready()
         {
@@ -90,18 +105,11 @@ namespace ChessFight.RagdollLab
             HudGlass.Said said;
             if (late)
             {
-                if (Time.time >= lookAt)
-                {
-                    lookAt = Time.time + 0.15f;
-                    float left = LateHelp.ToGo != null ? LateHelp.ToGo(own.Team, own.FeetPoint) : -1f;
-                    if (left >= 0f) metres = left;
-                }
-                int fetch = Mathf.CeilToInt(FetchedAfter - Mathf.Max(0f, since));
+                int fetch = Mathf.CeilToInt(LateHelp.FetchAfter - Mathf.Max(0f, since));
                 string line = !HallReached ? "더 빠르고, 덜 밀리고, 덜 지친다. 선두를 따라잡아라!"
-                    : PawnRushRules.Current.Late == PawnRushRules.LateFetch && metres > FetchedFrom
+                    : Fetches && metres > LateHelp.FetchFar
                         ? fetch > 0 ? $"폰인 채로 기다리면 {fetch}초 뒤 알현실 문 앞으로 불려 가 거인이 된다" : "곧 알현실 문 앞으로 불려 간다"
-                    : waits > 0f ? $"폰인 채로 알현실에 들어가면 거인이 된다. 왕관은 {Mathf.CeilToInt(waits)}초 동안 잠겨 있다"
-                    : "폰인 채로 알현실에 들어가면 거인이 된다";
+                    : (Grows ? "폰인 채로 알현실에 들어가면 거인이 된다" : "더 빠르고, 덜 밀리고, 덜 지친다") + (waits > 0f ? $". 왕관은 {Mathf.CeilToInt(waits)}초 동안 잠겨 있다" : "");
                 said = new HudGlass.Said { Face = PieceKind.Pawn, Team = own.Team, Ring = 1f, Title = "7랭크의 폰", Line = line,
                                            Right = metres >= 0f ? Mathf.CeilToInt(metres) + " m" : null, Strip = HudGlass.Hex(0xFFC93C) };
             }
@@ -112,13 +120,11 @@ namespace ChessFight.RagdollLab
             return true;
         }
 
-        // LateHelpRule's: when one far behind is fetched, and from how many metres on (the words say so beforehand).
-        const float FetchedAfter = 10f, FetchedFrom = 35f;
-
         void OnGUI()
         {
             if (Event.current.type != EventType.Repaint) return;
             float t = Time.time - began, end = SlamFor + stands;
+            Look(false);
             GUI.depth = -40;
             float s = HudGlass.Scale, w = Screen.width, h = Screen.height;
             if (t > end + LeaveFor)
