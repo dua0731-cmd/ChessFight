@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using ChessFight.Game;
+using ChessFight.Gameplay;
 using ChessFight.Network;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
@@ -48,7 +49,8 @@ namespace ChessFight.RagdollLab
         /// <summary>A result he watches from the sky (chosen there, sent by itself, steered there).</summary>
         public static bool FromSky(int id) => id == PawnRushSkillIds.Doves || id == PawnRushSkillIds.OwnPawns || id == PawnRushSkillIds.SinWeight
             || id == PawnRushSkillIds.FatePin || id == PawnRushSkillIds.BackBell || id == PawnRushSkillIds.SaintFinger || id == PawnRushSkillIds.Skewer
-            || id == PawnRushSkillIds.Greed || id == PawnRushSkillIds.ChurchGate || id == PawnRushSkillIds.BitingSkull || id == PawnRushSkillIds.GreatBell;
+            || id == PawnRushSkillIds.Greed || id == PawnRushSkillIds.ChurchGate || id == PawnRushSkillIds.BitingSkull || id == PawnRushSkillIds.GreatBell
+            || id == PawnRushSkillIds.Genesis;
 
         /// <summary>The piece this PC plays is up there now.</summary>
         public static bool Up(RagdollPawn p) => p != null && FromSky(p.PrayerInUse) && (p.PlanPhaseNow == PlanPhase.Aim || p.PlanPhaseNow == PlanPhase.Active);
@@ -59,12 +61,12 @@ namespace ChessFight.RagdollLab
             if (!Up(me) || !body.IsChildOf(me.transform)) { overKnown = false; return null; }
             var n = (Params?.Invoke() ?? me.PawnRushSkills)?.pray;
             if (n == null) return null;
-            bool bell = me.PrayerInUse == PawnRushSkillIds.GreatBell;
+            bool bell = me.PrayerInUse == PawnRushSkillIds.GreatBell, light = me.PrayerInUse == PawnRushSkillIds.Genesis;
             Vector3 want = me.PlanPoint;
             // From one enemy to the next in a glide.
             over = overKnown ? Vector3.Lerp(over, want, 1f - Mathf.Exp(-n.skyTurn * Time.unscaledDeltaTime)) : want;
             overKnown = true;
-            float high = n.skyHigh * (bell ? 1.25f : 1f), back = n.skyBack * (bell ? 1.35f : 1f);
+            float high = n.skyHigh * (light ? 1.5f : bell ? 1.25f : 1f), back = n.skyBack * (light ? 2.3f : bell ? 1.35f : 1f);   // (the light: the whole team in it)
             // The bell is seen from behind as it rolls, however he turns the mouse; an enemy the way he looks.
             float turn = bell && me.PlanDir.sqrMagnitude > 0.1f ? Quaternion.LookRotation(me.PlanDir).eulerAngles.y : yaw;
             if (bell) bellTurn = Mathf.SmoothDampAngle(bellTurn, turn, ref bellTurning, 0.5f);
@@ -96,16 +98,22 @@ namespace ChessFight.RagdollLab
             string word = null;
             switch (id)
             {
+                case PawnRushSkillIds.HandBell:
+                case PawnRushSkillIds.Confession:
+                case PawnRushSkillIds.Reliquary: return;   // (right beside him)
                 case PawnRushSkillIds.HolyOil: word = "성유에 미끄러졌다!"; break;
-                case PawnRushSkillIds.LastCandles: word = extra == 0 ? "세 번째 촛불!" : extra == 2 ? "촛불 하나 꺼짐" : "촛불 둘 꺼짐"; break;
+                case PawnRushSkillIds.LastCandles: word = extra == 0 ? "세 번째 촛불!" : extra == 2 ? "첫 번째 촛불 펑!" : "두 번째 촛불 펑!"; break;
                 case PawnRushSkillIds.Flock: word = extra >= 8 ? null : "양에게 튕겼다!"; break;
                 case PawnRushSkillIds.HeavenKey: word = extra == 0 ? "바닥으로 빠졌다!" : null; break;
                 case PawnRushSkillIds.FakeHeaven: word = extra == 0 ? "천국문에 속았다!" : "하늘에서 추락!"; break;
                 case PawnRushSkillIds.Organ: word = "건반을 밟았다!"; break;
                 case PawnRushSkillIds.Choir: word = extra > 1 ? $"합창 {extra}명!" : "같이 노래하는 중!"; break;
                 case PawnRushSkillIds.Greed: word = extra == 0 ? "욕심의 벌!" : null; break;
-                case PawnRushSkillIds.Congrats: word = extra == 0 ? "1등 도착!" : "떨어졌다!"; break;
+                case PawnRushSkillIds.Congrats: word = extra >= 10 ? $"{extra - 10}등 도착!" : "떨어졌다!"; break;
                 case PawnRushSkillIds.BackBell: word = "종에 갇혔다!"; break;
+                case PawnRushSkillIds.Skewer: word = extra >= 20 ? "튕겨 나갔다!" : null; break;
+                case PawnRushSkillIds.FatePin: word = "핀! 날아갔다!"; break;
+                case PawnRushSkillIds.Genesis: word = extra == 21 ? "제네시스!" : null; break;
             }
             if (word == null) return;
             // Near enough to see for himself: no window.
@@ -303,32 +311,50 @@ namespace ChessFight.RagdollLab
         {
             string word = null;
             float left = 0f;
+            bool good = false;
             foreach (var t in PrayerThings.All)
             {
+                if (t.owner != null && !t.Holds(me) && (t.id == PawnRushSkillIds.Genesis || t.id == PawnRushSkillIds.Tithe) && word == null)
+                {
+                    // On a whole team at once: its victims, and those who gain by it.
+                    bool ours = t.owner == me || t.owner.Team == me.Team && me.Team != Teams.None;
+                    if (ours && t.id != PawnRushSkillIds.Tithe) continue;
+                    if (!ours && !Teams.AreEnemies(me.Team, t.owner.Team)) continue;
+                    good = ours;
+                    word = ours ? "십일조가 들어옵니다!  마음껏 달리세요" : t.id == PawnRushSkillIds.Tithe ? "십일조!  스태미나를 떼이고 있습니다"
+                        : t.phase == 0 ? "하늘이 열립니다…" : "빛이 쏟아집니다!  멈추지 말고 이리저리 꺾어 뛰세요";
+                    left = t.id == PawnRushSkillIds.Tithe ? t.Left : 0f;
+                    continue;
+                }
                 if (!t.Holds(me)) continue;
                 string w = t.id switch
                 {
                     PawnRushSkillIds.Doves => t.phase == 1 ? "비둘기 떼!  다이빙하면 날아갑니다" : null,
                     PawnRushSkillIds.SaintSandals => t.phase == 1 ? "신발이 뒤로 걸어갑니다!  다이빙하면 벗겨집니다" : null,
                     PawnRushSkillIds.BitingSkull => t.phase == 1 ? "해골이 물었습니다!  다른 사람에게 부딪혀 넘기세요" : null,
-                    PawnRushSkillIds.FatePin => "핀!  움직이면 상대가, 상대가 움직이면 내가 날아갑니다",
+                    PawnRushSkillIds.FatePin => t.phase == 1 ? "핀!  움직이면 상대가, 상대가 움직이면 내가 날아갑니다" : null,
                     PawnRushSkillIds.Greed => t.phase == 0 ? "욕심의 벌…  피할 수 없습니다" : null,
                     PawnRushSkillIds.OwnPawns => "꼬마 폰들이 막습니다!  밀치거나 다이빙하세요",
                     PawnRushSkillIds.SinWeight => "발목에 쇠공이 달렸습니다",
                     PawnRushSkillIds.AngelFeather => "에취!  재채기가 멈추지 않습니다",
                     PawnRushSkillIds.Skewer => t.phase == 1 ? "한 덩어리로 묶였습니다!  같은 쪽으로 뛰세요" : null,
+                    PawnRushSkillIds.HandBell => t.phase == 3 ? "종소리에 잠들었습니다…" : null,
+                    PawnRushSkillIds.Choir => "같이 노래하는 중!",
+                    PawnRushSkillIds.Confession => "신부님, 잘못했어요…",
+                    PawnRushSkillIds.BackBell => t.phase == 1 ? "종에 갇혔습니다!" : null,
                     _ => null,
                 };
                 if (w == null) continue;
                 word = w;
+                good = false;
                 left = t.Left;
             }
             if (word == null) return;
             if (left > 0.05f && left < 60f) word += $"   {Mathf.CeilToInt(left)}";
             float wide = HudGlass.Width(word, HudGlass.Body, 17f * s, true) + 40f * s;
             var r = new Rect((Screen.width - wide) * 0.5f, Screen.height * 0.22f, wide, 38f * s);
-            Plate(r, s, Red);
-            HudGlass.Text(r, word, HudGlass.Body, 17f * s, Paper, TextAnchor.MiddleCenter, true, 1f);
+            Plate(r, s, good ? Gold : Red);
+            HudGlass.Text(r, word, HudGlass.Body, 17f * s, good ? Gold : Paper, TextAnchor.MiddleCenter, true, 1f);
         }
 
         void Corner(float s)

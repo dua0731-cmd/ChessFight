@@ -149,6 +149,7 @@ namespace ChessFight.RagdollLab
                 }
                 DrawSlot(me, k, r, key, scale, now);
                 if (me.ActiveSlot == k) runs = key;
+                if (me.PrayerGiftSlot == k) PawnRushSkillPrompts.GiftKey = key;
             }
             var row = new Rect(x0, y0, right - x0, box);
             // 12-05 fun test: what F and E do, under them (PawnRushFunHud.cs). It counts in the old slots' unit, eight tenths of the canvas's.

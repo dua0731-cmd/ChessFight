@@ -5,69 +5,14 @@ using UnityEngine;
 namespace ChessFight.RagdollLab
 {
     /// <summary>
-    /// R1251 (dy 2026-12-30 20:16: "하는 동안 글로벌 음성으로 들려야 되고, 사운드는 좀 더 성스러운 느낌으로 바꿔야 돼"): the hymn everyone in the match hears
-    /// while a bishop prays, near or far. One voice at first, wordless; the men of a choir and a far bell join with the first step,
-    /// the whole choir with the second; heard, a great chord. Ten seconds that go round, all three parts over the same four chords
-    /// (D, A, B minor, G), sung by voices made in code in a cathedral made in code. No words, no real prayer.
+    /// R1251: the prayer's sounds that need a church or a throat: the mat, the solemn "아멘" in the echo of a cathedral made in code, the
+    /// sermon. (The hymn that everyone heard while he prayed is gone: dy 2026-12-30 22:08, "차징 소리가 너무 노래다. 좀 안 웃기고 너무 과한 것
+    /// 같아". He speaks for himself now: PrayerSpeech, PawnRushSkillFx.PrayerPlea.cs.) No real prayer.
     /// </summary>
     public sealed partial class PawnRushSkillFx
     {
-        static bool PrWide(PrSnd id) => id == PrSnd.Hymn || id == PrSnd.HymnMen || id == PrSnd.HymnChoir || id == PrSnd.Glory || id == PrSnd.Sermon;
-
-        // ---------------------------------------------------------------- heard by all
-
-        AudioSource[] prChant;
-        readonly float[] prChantVol = new float[3];
-        bool prChantCut;
-
-        /// <summary>One hymn however many pray at once (two of them would be a muddle): as far as the furthest of them has got.</summary>
-        void PrChantStep(float dt)
-        {
-            int step = -1;
-            float near = 0f, late = 0f;
-            foreach (var b in prBishops.Values)
-            {
-                var p = b.who;
-                if (p == null || p.bodies == null || !p.Praying) continue;
-                step = Mathf.Max(step, p.PrayedStep);
-                near = Mathf.Max(near, PrNear(PrAt(p, BodyId.Head), 45f));
-                var n = p.PawnRushSkills != null ? p.PawnRushSkills.pray : null;
-                if (n != null) late = Mathf.Max(late, Mathf.Clamp01((p.PrayedFor - n.two) / Mathf.Max(0.1f, n.three - n.two)));
-            }
-            bool on = step >= 0 && !hush;
-            if (prChant == null)
-            {
-                if (!on || SwordLook) return;
-                var parts = new[] { PrClip(PrSnd.Hymn), PrClip(PrSnd.HymnMen), PrClip(PrSnd.HymnChoir) };
-                if (parts[0] == null || parts[1] == null || parts[2] == null) return;   // (still being made)
-                prChant = new AudioSource[3];
-                double at = AudioSettings.dspTime + 0.05;
-                for (int i = 0; i < 3; i++)
-                {
-                    var src = prChant[i] = root.gameObject.AddComponent<AudioSource>();
-                    src.playOnAwake = false;
-                    src.spatialBlend = 0f;
-                    src.loop = true;
-                    src.clip = parts[i];
-                    src.volume = prChantVol[i] = 0f;
-                    src.PlayScheduled(at);
-                }
-            }
-            if (on) prChantCut = false;
-            bool any = false;
-            for (int i = 0; i < 3; i++)
-            {
-                bool sings = on && step >= i;
-                prChantVol[i] = Mathf.MoveTowards(prChantVol[i], sings ? 1f : 0f, dt * (sings ? i == 0 ? 2.5f : 0.7f : prChantCut ? 7f : 1.2f));
-                float level = i == 0 ? 0.9f - 0.15f * prChantVol[2] : i == 1 ? 0.62f : 0.42f + 0.4f * late;
-                // (Everyone hears him wherever he is; near by he is only louder.)
-                if (prChant[i] != null) prChant[i].volume = PrVolume(level * prChantVol[i] * (0.6f + 0.4f * near));
-                any |= prChantVol[i] > 0f;
-            }
-            if (on || any) return;
-            foreach (var src in prChant) if (src != null) Destroy(src);
-            prChant = null;
-        }
+        /// <summary>Made for both ears (PrHall).</summary>
+        static bool PrWide(PrSnd id) => id == PrSnd.Amen || id == PrSnd.Sermon || id == PrSnd.Grace || id == PrSnd.Ahem;
 
         // ---------------------------------------------------------------- the singers
 
@@ -217,91 +162,50 @@ namespace ChessFight.RagdollLab
             return two;
         }
 
-        // The four chords, two and a half seconds each: the men's three notes, the choir's four.
-        static readonly float[][] prMen = { new[] { 50f, 57f, 62f }, new[] { 49f, 57f, 61f }, new[] { 47f, 54f, 62f }, new[] { 43f, 50f, 59f } };
-        static readonly float[][] prAll = { new[] { 66f, 69f, 74f, 78f }, new[] { 64f, 69f, 73f, 76f }, new[] { 66f, 71f, 74f, 78f }, new[] { 67f, 71f, 74f, 79f } };
-
-        static float[] PrHymn(PrSnd id)
+        /// <summary>A mat shaken out - two flaps - and its slap on the floor, running out.</summary>
+        static float[] PrMatFlap()
         {
-            const float Long = 10f, Bar = 2.5f;
-            if (id == PrSnd.Cloth)
+            var flap = PrBand(1f, 91, t => 700f + 900f * PSin(Mathf.PI * P01(t / 0.5f)), 0.9f, t => 1f);
+            return PrLevel(PrFill(1f, t =>
             {
-                // A mat shaken out - two flaps - and its slap on the floor, running out.
-                var flap = PrBand(1f, 91, t => 700f + 900f * PSin(Mathf.PI * P01(t / 0.5f)), 0.9f, t => 1f);
-                return PrLevel(PrFill(1f, t =>
-                {
-                    float g = PExp(-Sq((t - 0.1f) / 0.05f)) * 0.8f + PExp(-Sq((t - 0.24f) / 0.045f)) + (t > 0.36f ? 0.55f * P01((t - 0.36f) * 30f) * P01((0.72f - t) * 4f) * (0.6f + 0.4f * PSin(PrTau * 26f * t)) : 0f);
-                    return flap[Math.Min(flap.Length - 1, (int)(t * PrRate))] * g + (t > 0.33f ? 0.8f * PSin(PrTau * 88f * (t - 0.33f)) * PExp(-(t - 0.33f) * 20f) : 0f);
-                }), 0.8f);
-            }
-            bool glory = id == PrSnd.Glory;
-            int count = (int)((glory ? 7.5f : Long) * PrRate);
-            float[] l = new float[count], r = new float[count];
-            switch (id)
-            {
-                case PrSnd.Hymn:
-                {
-                    // His own voice: an arch of twelve notes, a breath after every two bars.
-                    var line = new[]
-                    {
-                        new PrTone(0.04f, 0.62f, 50f, VowO), new PrTone(0.66f, 0.44f, 52f, VowO), new PrTone(1.1f, 1.4f, 54f, VowA),
-                        new PrTone(2.5f, 0.62f, 52f, VowA), new PrTone(3.12f, 0.44f, 54f, VowE), new PrTone(3.56f, 1.3f, 57f, VowA),
-                        new PrTone(5.04f, 0.98f, 59f, VowA), new PrTone(6.02f, 0.5f, 57f, VowA), new PrTone(6.52f, 0.98f, 54f, VowO),
-                        new PrTone(7.5f, 0.76f, 55f, VowO), new PrTone(8.26f, 0.5f, 54f, VowO), new PrTone(8.76f, 1.05f, 52f, VowU),
-                    };
-                    PrSingLine(l, r, line, 0.94f, 1f, 0f, 7, 0.72f, true, 0.09f);
-                    PrSingLine(l, r, line, 0.98f, 0.22f, 0.35f, 8, 0.8f, false, 0.1f);
-                    return PrHall(l, r, 0.62f, 0.75f, 3.6f, true);
-                }
-                case PrSnd.HymnMen:
-                    for (int v = 0; v < 3; v++)
-                        for (int k = 0; k < 3; k++)
-                            PrSingLine(l, r, PrChords(prMen, v, k % 2 == 0 ? VowO : VowU, Bar), 0.92f + 0.05f * k, v == 0 ? 0.42f : 0.34f, (k - 1) * 0.7f, 20 + v * 5 + k, 0.85f);
-                    for (int c = 0; c < 4; c++)
-                    {
-                        PrPipe(l, r, c * Bar, Bar, PrHz(prMen[c][0]), 0.16f);
-                        PrPipe(l, r, c * Bar, Bar, PrHz(prMen[c][0] - 12f), 0.14f);
-                    }
-                    PrToll(l, r, 0.02f, PrHz(62f), 0.3f, 4.6f);
-                    PrToll(l, r, 5f, PrHz(59f), 0.26f, 4.6f);
-                    return PrHall(l, r, 0.45f, 0.95f, 4f, true);
-                case PrSnd.HymnChoir:
-                    for (int v = 0; v < 4; v++)
-                        for (int k = 0; k < 3; k++)
-                            PrSingLine(l, r, PrChords(prAll, v, k == 1 ? VowO : VowA, Bar), 1.12f + 0.04f * k, 0.3f - 0.03f * v, (k - 1) * 0.8f + (v % 2 == 0 ? 0.1f : -0.1f), 60 + v * 5 + k, 0.95f);
-                    for (int c = 0; c < 4; c++)
-                        for (int v = 0; v < 3; v++) PrPipe(l, r, c * Bar, Bar, PrHz(prAll[c][v]), 0.07f);
-                    return PrHall(l, r, 0.4f, 1f, 4.2f, true);
-                default:
-                {
-                    // The great chord: every voice from the bass up, swelling, the organ full, bells running up over it.
-                    float[] all = { 38f, 50f, 57f, 62f, 66f, 69f, 74f, 78f, 81f };
-                    for (int v = 0; v < all.Length; v++)
-                        for (int k = 0; k < 2; k++)
-                            PrSingLine(l, r, new[] { new PrTone(0.02f + 0.02f * v, 0.7f, all[v] - (v > 2 ? 2f : 0f), VowO), new PrTone(0.72f + 0.02f * v, 2.9f, all[v], VowA) }, v < 4 ? 0.95f : 1.14f, 0.3f - 0.012f * v, (k - 0.5f) * 1.3f, 120 + v * 3 + k, 0.8f, false, 0.12f);
-                    foreach (float m in new[] { 38f, 50f, 57f, 62f, 66f, 69f, 74f }) PrPipe(l, r, 0.02f, 3.5f, PrHz(m), 0.12f);
-                    float[] run = { 74f, 78f, 81f, 86f, 90f, 93f };
-                    for (int i = 0; i < run.Length; i++) PrToll(l, r, 0.7f + i * 0.13f, PrHz(run[i]) * 0.5f, 0.2f, 3.2f);
-                    PrToll(l, r, 0.02f, PrHz(50f), 0.55f, 5f);
-                    return PrHall(l, r, 0.5f, 0.95f, 4.4f, false);
-                }
-            }
+                float g = PExp(-Sq((t - 0.1f) / 0.05f)) * 0.8f + PExp(-Sq((t - 0.24f) / 0.045f)) + (t > 0.36f ? 0.55f * P01((t - 0.36f) * 30f) * P01((0.72f - t) * 4f) * (0.6f + 0.4f * PSin(PrTau * 26f * t)) : 0f);
+                return flap[Math.Min(flap.Length - 1, (int)(t * PrRate))] * g + (t > 0.33f ? 0.8f * PSin(PrTau * 88f * (t - 0.33f)) * PExp(-(t - 0.33f) * 20f) : 0f);
+            }), 0.8f);
+        }
+
+        /// <summary>"아~멘.": his voice, dry till now, all at once in the echo of a great church.</summary>
+        static float[] PrAmen()
+        {
+            var dry = PrayerSpeech.Amen();
+            int n = dry.Length + (int)(3.2f * PrRate);
+            float[] l = new float[n], r = new float[n];
+            for (int i = 0; i < dry.Length; i++) l[i] = r[i] = dry[i];
+            return PrHall(l, r, 0.8f, 0.85f, 3.8f, false);
         }
 
         // ---------------------------------------------------------------- the sermon
 
-        /// <summary>When each "블라" of the sermon starts (s); one sentence, the throat cleared (RagdollPawn.SermonCough), another.</summary>
-        static readonly float[] PrSermonWords = { 0.22f, 0.56f, 0.9f, 1.2f, 1.5f, 1.84f, 3.08f, 3.42f, 3.74f, 4.04f, 4.34f, 4.68f };
+        /// <summary>When each "블라" of the sermon starts (s); one sentence, the throat cleared (RagdollPawn.SermonCough), another; and
+        /// from the thirteenth his conclusion (RagdollPawn.SermonHot), faster and faster till the last "어흠!!".</summary>
+        static readonly float[] PrSermonWords =
+        {
+            0.22f, 0.56f, 0.9f, 1.2f, 1.5f, 1.84f, 3.08f, 3.42f, 3.74f, 4.04f, 4.34f, 4.68f,
+            5.62f, 5.9f, 6.16f, 6.4f, 6.62f, 6.82f, 7f, 7.16f, 7.31f, 7.45f, 7.58f, 7.7f,
+        };
+        const int PrSermonHot = 12;
 
         /// <summary>An old priest who has given this sermon a thousand times: "블라 블라 블라…", low, slow, all on one tone through
-        /// the nose, sinking at the end of each sentence; "어흠!" in the middle; in his own empty church. Quiet on purpose.</summary>
+        /// the nose, sinking at the end of each sentence; "어흠!" in the middle; then he works himself up. In his own empty church.</summary>
         static float[] PrSermon()
         {
-            const float Long = 5.7f;
+            const float Long = 8.1f;
             var d = new float[(int)(Long * PrRate)];
             Vowel eu = new Vowel(340f, 1250f, 2250f), el = new Vowel(330f, 980f, 2500f), la = new Vowel(680f, 1080f, 2350f), hum = new Vowel(260f, 900f, 2100f);
             var words = PrSermonWords;
-            float End(int i) => i == 5 ? 2.36f : i == words.Length - 1 ? 5.45f : words[i + 1];
+            float End(int i) => i == 5 ? 2.36f : i == 11 ? 5.4f : i == words.Length - 1 ? 7.9f : words[i + 1];
+            float Climb(float t) => P01((t - words[PrSermonHot]) / 2f);
+            // (Said faster, each syllable is shorter.)
+            float Quick(int i) => i < PrSermonHot ? 1f : 0.3f / Math.Max(0.1f, End(i) - words[i]);
             int Word(float t) { int i = -1; while (i + 1 < words.Length && t >= words[i + 1]) i++; return i; }
             float Note(float t)
             {
@@ -309,7 +213,8 @@ namespace ChessFight.RagdollLab
                 int i = Word(t);
                 float into = i < 0 ? 0f : t - words[i], f = 101f;
                 if (t > RagdollPawn.SermonCough - 0.05f && t < 3f) f = 118f - 40f * P01((t - RagdollPawn.SermonCough) / 0.5f);
-                else if (i == 5 || i == words.Length - 1) f = 98f - 21f * P01(into / 0.55f);
+                else if (i == 5 || i == 11) f = 98f - 21f * P01(into / 0.55f);
+                else if (i >= PrSermonHot) f = 104f + 46f * Climb(t) + (i % 3 == 1 ? 12f : 4f) * PSin(Mathf.PI * P01(into * Quick(i) / 0.3f));
                 else if (i >= 0 && i % 3 == 1) f = 101f + 9f * PSin(Mathf.PI * P01(into / 0.3f));
                 return f * (1f + 0.012f * PSin(PrTau * 4.1f * t) + 0.006f * PSin(PrTau * 27f * t));   // (old, a little shaky)
             }
@@ -318,7 +223,7 @@ namespace ChessFight.RagdollLab
                 if (t > RagdollPawn.SermonCough - 0.05f && t < 3f) return t < RagdollPawn.SermonCough + 0.2f ? la : PrMix(eu, hum, (t - RagdollPawn.SermonCough - 0.3f) / 0.1f);
                 int i = Word(t);
                 if (i < 0) return hum;
-                float x = t - words[i];
+                float x = (t - words[i]) * Quick(i);
                 return x < 0.045f ? hum : x < 0.1f ? PrMix(hum, eu, (x - 0.045f) / 0.03f) : x < 0.16f ? PrMix(eu, el, (x - 0.1f) / 0.03f) : PrMix(el, la, (x - 0.16f) / 0.05f);
             }
             float Level(float t)
@@ -327,10 +232,10 @@ namespace ChessFight.RagdollLab
                 if (c > -0.05f && t < 3f) return c < 0f ? 0f : c < 0.2f ? 0.8f * P01(c * 60f) * P01((0.2f - c) * 20f) : c < 0.27f ? 0f : 0.62f * P01((c - 0.27f) * 26f) * P01((0.56f - c) * 7f);
                 int i = Word(t);
                 if (i < 0) return 0f;
-                float x = t - words[i], left = End(i) - t;
-                bool last = i == 5 || i == words.Length - 1;
+                float x = (t - words[i]) * Quick(i), left = End(i) - t;
+                bool last = i == 5 || i == 11;
                 float syllable = x < 0.045f ? 0.12f : x < 0.1f ? 0.62f * P01((x - 0.045f) * 60f) : x < 0.16f ? 0.45f : P01(0.45f + (x - 0.16f) * 12f);
-                return syllable * P01(left * (last ? 2.6f : 14f)) * (last ? 0.95f : i % 3 == 1 ? 1f : 0.86f);
+                return syllable * P01(left * (last ? 2.6f : i < PrSermonHot ? 14f : 30f)) * (last ? 0.95f : i % 3 == 1 ? 1f : 0.86f) * (i < PrSermonHot ? 1f : 1f + 0.4f * Climb(t));
             }
             PrVoice(d, Note, Mouth, Level, 0.95f);
             // Breath in it, and the rasp of the throat being cleared.
@@ -345,14 +250,6 @@ namespace ChessFight.RagdollLab
             float low = 0f, lower = 0f;
             for (int i = 0; i < d.Length; i++) { low += (d[i] - low) * 0.42f; lower += (low - lower) * 0.62f; d[i] = lower; }
             return PrHall(d, (float[])d.Clone(), 0.85f, 0.42f, 2.2f, false);
-        }
-
-        static PrTone[] PrChords(float[][] chords, int voice, Vowel v, float bar)
-        {
-            var line = new PrTone[chords.Length];
-            // (A breath at the end: where the round closes nobody sings, only the hall.)
-            for (int i = 0; i < line.Length; i++) line[i] = new PrTone(i * bar + (i == 0 ? 0.03f : 0f), bar - (i == 0 ? 0.03f : i == line.Length - 1 ? 0.12f : 0f), chords[i][voice], v);
-            return line;
         }
     }
 }

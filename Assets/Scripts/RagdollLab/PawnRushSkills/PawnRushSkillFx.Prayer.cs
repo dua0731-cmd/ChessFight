@@ -27,7 +27,7 @@ namespace ChessFight.RagdollLab
             public Action<float> step;            // every frame while the thing is there (dt)
             public Func<float, bool> leave;       // after it is gone (the seconds since): false when done
             public Action end;
-            public float gone = -1f, age;
+            public float gone = -1f, age, rung = -9f;   // (rung: when the hand bell was last rung, on this PC's clock)
         }
 
         sealed class PrBit
@@ -36,7 +36,7 @@ namespace ChessFight.RagdollLab
             public MeshRenderer r;
             public MeshFilter f;
             public Vector3 v, spin, size;
-            public float age, life, grav, drag, floor;
+            public float age, life, grav, drag, floor, grow;
             public bool lies;
         }
 
@@ -264,6 +264,7 @@ namespace ChessFight.RagdollLab
             b.v = v;
             b.spin = Random.insideUnitSphere * spin;
             b.age = 0f;
+            b.grow = 0f;
             b.life = life;
             b.grav = grav;
             b.drag = drag;
@@ -299,7 +300,7 @@ namespace ChessFight.RagdollLab
                 b.tr.position = p;
                 b.tr.rotation = Quaternion.AngleAxis(b.spin.magnitude * dt, b.spin.sqrMagnitude > 1e-4f ? b.spin.normalized : Vector3.up) * b.tr.rotation;
                 float left = (b.life - b.age) / Mathf.Max(0.01f, Mathf.Min(0.35f, b.life * 0.5f));
-                b.tr.localScale = b.size * Mathf.Clamp01(left);
+                b.tr.localScale = b.size * (Mathf.Clamp01(left) * (1f + b.grow * b.age / b.life));
             }
         }
 
@@ -453,6 +454,7 @@ namespace ChessFight.RagdollLab
                 l.t.look = null;
             }
             prLooks.Clear();
+            foreach (var b in prBishops.Values) if (b.voice != null) Destroy(b.voice);
             prBishops.Clear();
         }
 
@@ -473,6 +475,7 @@ namespace ChessFight.RagdollLab
         {
             public RagdollPawn who;
             public PrAltar altar;   // his mat, candles and light (PawnRushSkillFx.PrayerAltar.cs)
+            public AudioSource voice;   // what he prays (PawnRushSkillFx.PrayerPlea.cs)
             public Transform gift, pole, book;
             public float poleK, giftAge;
             public int gifted;
@@ -492,12 +495,12 @@ namespace ChessFight.RagdollLab
                     if (!PrBusy(p)) continue;
                     prBishops[p] = b = new PrBishop { who = p };
                 }
+                PrVoiceStep(b);
                 PrAltarStep(b, dt);
                 PrGiftOver(b, dt);
                 PrPole(b, dt);
                 PrBookInHand(b, dt);
             }
-            PrChantStep(dt);
         }
 
         /// <summary>What he has drawn turns over his head until he uses it.</summary>
@@ -525,7 +528,7 @@ namespace ChessFight.RagdollLab
             float left = b.who.PrayerGiftLeft;
             float pop = Kit.EaseOutBack(Mathf.Clamp01(b.giftAge / 0.3f));
             bool blink = left < 4f && Mathf.Repeat(Clock * (left < 2f ? 8f : 4f), 1f) < 0.35f;
-            bool choosing = b.who.PrayerInUse == id;
+            bool choosing = b.who.PrayerInUse == id || (id == PawnRushSkillIds.HandBell && b.who.HandBellOut != null);   // (the bell is in his hand)
             b.gift.gameObject.SetActive(!blink && !choosing && b.who.skin != null);
             b.gift.position = PrAt(b.who, BodyId.Head) + Vector3.up * (0.92f + 0.05f * Mathf.Sin(Clock * 2.6f));
             b.gift.localScale = V(Mathf.Max(0.01f, pop));
@@ -699,8 +702,9 @@ namespace ChessFight.RagdollLab
                     PrSound(PrSnd.Thud, e.at, 0.25f, 1.7f, 25f, 0.8f);
                     break;
                 case RagdollPawn.PrayKneel:
-                    // Down on his knees: a small altar bell, and from here on the whole match hears him (PrChantStep).
-                    PrSound(PrSnd.Bell, e.at, 0.3f, 1.9f, 400f);
+                    // Down on his knees; from here on the whole match hears him (PrVoiceStep).
+                    PrSound(PrSnd.Thud, e.at, 0.4f, 1.5f, 30f);
+                    RealPuff(e.at, CmDust, 4, 0.3f, 0.16f, 0.35f);
                     break;
                 case RagdollPawn.PrayHeard:
                     PrHeardFx(e, Mathf.Clamp(id, 1, 3));
@@ -709,8 +713,9 @@ namespace ChessFight.RagdollLab
                 {
                     int step = Mathf.Clamp(id, 1, 3);
                     string c = prTone[step];
-                    PrSound(PrSnd.Bell, e.at, 0.4f + 0.08f * step, step == 1 ? 1.42f : step == 2 ? 0.947f : 0.75f, 400f);
                     if (step == 3) break;   // (heard at once: PrHeardFx)
+                    PrSound(PrSnd.Ding, e.at, 0.32f, 1.5f, 60f);
+                    if (step == 2) PrSound(PrSnd.Ding, e.at, 0.36f, 1.78f, 60f, 0.13f);
                     if (by == null) break;
                     Vector3 feet = PrFeet(by);
                     PrRingOut(feet + Vector3.up * 0.05f, 0.5f, 2.6f + 0.9f * step, c, 1.1f);
@@ -726,9 +731,9 @@ namespace ChessFight.RagdollLab
                 case RagdollPawn.PrayLost:
                 case RagdollPawn.PrayNothing:
                     if (by != null && prBishops.TryGetValue(by, out var cut) && cut.altar != null) cut.altar.lost = e.count == RagdollPawn.PrayLost;
-                    prChantCut = true;
-                    PrSound(PrSnd.Fail, e.at, 0.6f, 1f, e.count == RagdollPawn.PrayLost ? 60f : 30f);
                     RealPuff(e.at, CmDust, 7, 0.4f, 0.3f, 0.5f);
+                    if (e.count == RagdollPawn.PrayLost) PrRollUp(by, e.at);
+                    else PrSound(PrSnd.Fail, e.at, 0.6f, 1f, 30f);
                     if (e.count == RagdollPawn.PrayLost)
                         for (int i = 0; i < 16; i++)
                             PrBitAt(PrStar, PrM("#FFE9A8", 0.5f, 0f, 1f), e.at, Random.onUnitSphere * 3f + Vector3.up * 2f, V(0.07f), 0.8f);
@@ -744,6 +749,7 @@ namespace ChessFight.RagdollLab
                     PrSound(PrSnd.Swish, e.at, 0.5f, 1.1f, 25f);
                     break;
                 case RagdollPawn.PraySwing:
+                    if (id == PawnRushSkillIds.HandBell) { PrBellRings(e); break; }
                     PrSound(PrSnd.Swish, e.at, 0.7f, id == PawnRushSkillIds.Pole ? 0.85f : 1.1f, 25f);
                     break;
                 case RagdollPawn.PrayBonk:

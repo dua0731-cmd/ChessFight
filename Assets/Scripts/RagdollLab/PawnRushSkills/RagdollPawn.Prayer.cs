@@ -46,6 +46,15 @@ namespace ChessFight.RagdollLab
         /// <summary>His prayer has been heard: he rises in the light.</summary>
         public bool PrayerRising => planPhase == PlanPhase.Recovery && activeSkill == PawnRushSkillIds.Prayer;
         public float PrayedFor => Praying ? planTime : 0f;
+        /// <summary>Where he is in the prayer's act (PrayerAct's clock).</summary>
+        public float PrayerActAt
+        {
+            get
+            {
+                var n = PawnRushSkills != null ? PawnRushSkills.pray : null;
+                return n == null || !Praying ? 0f : PrayerAct.At(planTime, n.one, n.two, n.three);
+            }
+        }
         public int PrayedStep => Praying || PrayerRising ? planNote : 0;
         /// <summary>The result he is using now (0: none).</summary>
         public int PrayerInUse => planPhase != PlanPhase.None && PawnRushPrayer.IsGift(activeSkill) ? activeSkill : 0;
@@ -226,12 +235,24 @@ namespace ChessFight.RagdollLab
             PrayFx(PrayDraw, null, bodies[(int)BodyId.Head].position, facing, gift);
         }
 
+        /// <summary>"끄엑!": what he gathered is gone, and he goes over and over, rolled up in his own mat.</summary>
         void LosePrayer()
         {
             prayGathered = 0f;
             EndPlanSkill();
             SkillDetail = "기도: 방해를 받아 모은 것이 날아갔습니다";
             PrayFx(PrayLost, null, bodies[(int)BodyId.Head].position, facing);
+            if (BeingHeld || NetworkPuppet) return;
+            Vector3 way = Flat(bodies[0].linearVelocity) - carryVel;
+            float speed = Mathf.Clamp(way.magnitude, 2.4f, 6f);
+            way = way.sqrMagnitude > 0.25f ? way.normalized : -FlatDir(facing);
+            if (State == PawnState.Active)
+            {
+                Launch(way * speed + Vector3.up * 1.7f);
+                Knockdown("기도하다 맞음", 0.35f);
+            }
+            Vector3 over = Vector3.Cross(Vector3.up, way) * 11f;
+            foreach (var rb in bodies) rb.angularVelocity += over;
         }
 
         /// <summary>Every step, on the host, for every piece (UpdateSetFourStates): a prayer cut off by a fall, what he drew running
@@ -245,9 +266,9 @@ namespace ChessFight.RagdollLab
             {
                 // (Not counted while it is being used: choosing from the sky is using it.)
                 bool drawn = Loadout != null && Loadout.prayDraw;   // (one he picked does not run out)
-                if (drawn && (planPhase == PlanPhase.None || activeSkill != prayGift)) prayGiftLeft -= dt;
+                if (drawn && (planPhase == PlanPhase.None || activeSkill != prayGift) && HandBellOut == null) prayGiftLeft -= dt;
                 bool gone = Loadout == null || BaseOfSlot(prayGiftSlot) != PawnRushSkillIds.Prayer;
-                if ((drawn && prayGiftLeft <= 0f) || gone)
+                if ((drawn && prayGiftLeft <= 0f && HandBellOut == null) || gone)
                 {
                     if (!gone) PrayFx(PrayGone, null, bodies[(int)BodyId.Head].position, facing, prayGift);
                     if (activeSkill == prayGift && planPhase == PlanPhase.Aim) EndPlanSkill();
@@ -265,7 +286,7 @@ namespace ChessFight.RagdollLab
         {
             prayGift = prayEarned = 0;
             prayGiftLeft = prayGathered = 0f;
-            prayStrike = false;
+            prayStrike = prayRing = false;
             prayFirst = null;
             prayThing = null;
         }
@@ -323,6 +344,7 @@ namespace ChessFight.RagdollLab
                     case PawnRushSkillIds.FakeHeaven:
                     case PawnRushSkillIds.Choir:
                     case PawnRushSkillIds.Organ:
+                    case PawnRushSkillIds.Tithe:
                         input.move *= 0.4f;   // (setting it down)
                         input.jump = input.sprint = false;
                         break;
@@ -341,6 +363,15 @@ namespace ChessFight.RagdollLab
                         break;
                 }
             var all = PrayerThings.All;
+            if (all.Count == 0) return;
+            if (!SkillRunning && HandBellOut != null)
+            {
+                // The bell in his hand: the click rings it. (With the rope out the clicks are the rope's, and the prayer's key rings.)
+                prayRing |= input.shove;
+                input.shove = false;
+                input.shoveHeld = false;
+            }
+            if (TitheOnMe != null) input.move *= s.pray.titheSlow;
             for (int i = 0; i < all.Count; i++)
             {
                 var t = all[i];
@@ -360,7 +391,10 @@ namespace ChessFight.RagdollLab
                         break;
                     case PawnRushSkillIds.SinWeight:
                         if (t.phase == 1 && t.clock > 0f) input.move *= n.sinSlow;
-                        if (t.phase == 1) input.sprint = false;
+                        if (t.phase == 1) input.sprint = input.jump = false;
+                        break;
+                    case PawnRushSkillIds.HandBell:
+                        if (t.phase == 3) PrayNoKeys();   // (asleep)
                         break;
                     case PawnRushSkillIds.SaintFinger:
                         if (t.phase != 1) break;
@@ -406,6 +440,7 @@ namespace ChessFight.RagdollLab
                         case PawnRushSkillIds.Skewer:
                         case PawnRushSkillIds.HeavenKey: if (t.phase >= 1) return true; break;
                         case PawnRushSkillIds.Reliquary: return true;
+                        case PawnRushSkillIds.HandBell: if (t.phase == 3) return true; break;
                     }
                 }
                 return false;
@@ -431,37 +466,80 @@ namespace ChessFight.RagdollLab
             right = armR.x != 0f || armR.y != 0f || armR.z != 0f || armR.w != 0f;
         }
 
-        /// <summary>How far the hips come down on his knees (UpdateRun; false for everyone else). From the second step on he rises off
-        /// his mat and hangs in the air, higher and higher; heard, he goes up a hand more.</summary>
+        /// <summary>How far the hips come down on his knees (UpdateRun; false for everyone else). In the third act the mat floats up
+        /// with him; heard, it sinks, and he gets up at the "땡".</summary>
         bool PrayStance(out float down)
         {
             down = 0f;
             if (PawnRushSkills == null) return false;
-            if (PrayerKneels || Praying && planNote < 2) down = 0.13f;
-            else if (Praying) down = 0.13f - 0.36f * Mathf.SmoothStep(0f, 1f, (planTime - PawnRushSkills.pray.two) / 2.6f)
-                                     - 0.12f * Mathf.Clamp01((planTime - PawnRushSkills.pray.two) / Mathf.Max(0.1f, PawnRushSkills.pray.three - PawnRushSkills.pray.two)) + 0.02f * Mathf.Sin(Time.time * 1.7f);
-            else if (PrayerLaying) down = 0.13f * Mathf.SmoothStep(0f, 1f, (planTime / Mathf.Max(0.1f, PawnRushSkills.pray.lay) - 0.55f) / 0.4f);
-            else if (PrayerRising && planNote >= 3) down = -0.44f * Mathf.Clamp01(3f * (1f - planTime / Mathf.Max(0.1f, PawnRushSkills.pray.riseThree)));
+            var n = PawnRushSkills.pray;
+            if (Praying)
+            {
+                float a = PrayerActAt;
+                down = 0.13f - (a >= PrayerAct.Two ? PrayerAct.Lift(a) : 0.1f * PrayerAct.Bow(a + 0.1f));   // (his forehead down, his behind up)
+            }
+            else if (PrayerKneels) down = 0.13f;
+            else if (PrayerLaying) down = 0.13f * Mathf.SmoothStep(0f, 1f, (planTime / Mathf.Max(0.1f, n.lay) - 0.55f) / 0.4f);
+            else if (PrayerRising) down = 0.13f * (1f - Mathf.SmoothStep(0f, 1f, (planTime - n.DingAt(planNote) + 0.05f) / 0.2f));
             else return false;
             return true;
         }
 
-        /// <summary>On its knees for the bishop's confession book.</summary>
-        bool PrayerKneels
-        {
-            get
-            {
-                var t = PrayerThings.On(this, PawnRushSkillIds.Confession);
-                return t != null && t.target == this;
-            }
-        }
+        /// <summary>How far the whole body leans forward in his deep bow (degrees; the chest alone bends no further than 30).</summary>
+        float PrayLean => Praying ? 64f * PrayerAct.Bow(PrayerActAt + 0.09f) : 0f;
+
+        /// <summary>On its knees: before the bishop's confession book, or put to sleep by his hand bell.</summary>
+        bool PrayerKneels => PrayerThings.On(this, PawnRushSkillIds.Confession) != null || PrayerDozes;
 
         /// <summary>When the preacher clears his throat (s into the sermon; its sound: PrSnd.Sermon), 0 to 1.</summary>
         public const float SermonCough = 2.42f;
+        /// <summary>When he comes to his conclusion and grows louder and faster (s into the sermon).</summary>
+        public const float SermonHot = 5.4f;
         static float PrayCough(float age) => Mathf.Clamp01(1f - Mathf.Abs(age - SermonCough - 0.24f) / 0.3f);
 
         static Quaternion PrayArm(bool left, float forward, float down) =>
             left ? Quaternion.Euler(0f, forward, down) : Quaternion.Euler(0f, -forward, -down);
+
+        /// <summary>The three acts of his prayer on his knees (PrayerAct): mumbling and nodding off; begging, his forehead on the mat again
+        /// and again; pleading, shaking all over.</summary>
+        static void PrayingPose(float a, ref Quaternion armL, ref Quaternion armR, ref Quaternion chest, ref Quaternion head)
+        {
+            float now = Time.time;
+            if (a < PrayerAct.One)
+            {
+                float doze = PrayerAct.Doze(a), start = PrayerAct.Start(a), peek = PrayerAct.Peek(a), look = Mathf.Abs(peek), nod = 0f;
+                foreach (var m in PrayerAct.Mumbles) if (a >= m.at) nod = Mathf.Max(nod, Mathf.Exp(-(a - m.at) * 9f * m.fast));
+                float sway = Mathf.Sin(a * 2.4f);
+                // (Asleep the hands sink into his lap and he leans over; woken they fly up.)
+                Quaternion sleepL = PrayArm(true, 62f, 44f), sleepR = PrayArm(false, 62f, 44f);
+                armL = Quaternion.Slerp(Quaternion.Slerp(PrayArm(true, 122f, -20f - 5f * nod), sleepL, doze), Quaternion.Euler(0f, 28f, -52f), start);
+                armR = Quaternion.Slerp(Quaternion.Slerp(PrayArm(false, 122f, -20f - 5f * nod), sleepR, doze), Quaternion.Euler(0f, -28f, 52f), start);
+                chest = Quaternion.Euler(13f + 5f * nod + 24f * doze - 30f * start - 6f * look, 17f * peek, 3f * sway * (1f - look) + 17f * doze);
+                head = Quaternion.Euler(20f + 13f * nod + 40f * doze - 48f * start - 20f * look, 62f * peek, 4f * sway * (1f - look) + 16f * doze - 9f * peek);
+                return;
+            }
+            if (a < PrayerAct.Two)
+            {
+                // (A little ahead of the sound: a body follows its joints late.)
+                float bow = PrayerAct.Bow(a + 0.09f), rub = PrayerAct.Rub(a), up = 1f - bow, late = Mathf.InverseLerp(PrayerAct.One, PrayerAct.Two, a);
+                armL = Quaternion.Slerp(PrayArm(true, 120f, -34f - 8f * late + 17f * rub), PrayArm(true, 96f, -62f), bow);
+                armR = Quaternion.Slerp(PrayArm(false, 120f, -34f - 8f * late - 17f * rub), PrayArm(false, 96f, -62f), bow);
+                chest = Quaternion.Euler(Mathf.Lerp(-11f - 5f * late, 46f, bow), 0f, 5f * rub * up);
+                head = Quaternion.Euler(Mathf.Lerp(-20f, 34f, bow), 0f, 9f * rub * up);
+                return;
+            }
+            // A great breath; then it breaks out of him, hands clasped and pumping, face to the sky.
+            float hold = Mathf.SmoothStep(0f, 1f, (a - PrayerAct.Breath) / 0.55f) * (1f - Mathf.SmoothStep(0f, 1f, (a - PrayerAct.Burst + 0.06f) / 0.08f));
+            int i = PrayerAct.PleaAt(a);
+            float since = i < 0 ? 9f : a - PrayerAct.Pleas[i], whole = i < 0 ? 1f : PrayerAct.PleaLong[i], k = Mathf.Clamp01(since / whole);
+            float pump = i < 0 ? 0f : Mathf.Sin(k * Mathf.PI), gasp = i >= 0 && PrayerAct.GaspAfter(i) && since > whole ? Mathf.Clamp01((since - whole) / 0.08f) : 0f;
+            float shake = PrayerAct.Shake(a), jerkA = Mathf.Sin(now * 71f), jerkB = Mathf.Sin(now * 57f + 1.1f), no = (i & 1) == 0 ? 1f : -1f;
+            float open = Mathf.Max(hold, gasp * 0.7f), lift = -44f - 14f * shake;
+            armL = Quaternion.Slerp(PrayArm(true, 120f + 5f * jerkA * shake, lift + 24f * pump), Quaternion.Euler(0f, 26f, -34f), open);
+            armR = Quaternion.Slerp(PrayArm(false, 120f + 5f * jerkA * shake, lift + 24f * pump), Quaternion.Euler(0f, -26f, 34f), open);
+            chest = Quaternion.Euler(4f + 15f * pump - 30f * open + 5f * jerkA * shake, 7f * no * pump, 5f * jerkB * shake);
+            head = Quaternion.Euler(-19f + 11f * pump - 20f * open + 6f * jerkB * shake, (10f + 14f * shake) * no * pump, 7f * jerkA * shake);
+        }
 
         /// <summary>The prayer's part of the body pose (SkillPose), its results' and their victims'. Arms: forward 90 straight
         /// ahead, more crosses the chest; down positive.</summary>
@@ -486,36 +564,27 @@ namespace ChessFight.RagdollLab
             }
             if (Praying)
             {
-                // Quite still on his knees, the palms together, the head bowed, only breathing. With each step the hands rise and the
-                // face lifts to the light; from the second on he hangs over his mat (PrayStance).
-                var n = PawnRushSkills.pray;
-                float a = Mathf.SmoothStep(0f, 1f, (planTime - n.one) / 1.4f), b = Mathf.SmoothStep(0f, 1f, (planTime - n.two) / 1.8f);
-                float breath = Mathf.Sin(now * 1.5f), walk = input.move.sqrMagnitude > 0.01f ? Mathf.Sin(now * 9f) : 0f;
-                // In the air the arms open to the sky, slowly, and the legs hang.
-                float hands = -20f - 10f * a;
-                Quaternion open = Quaternion.Euler(0f, 30f, -44f - 5f * breath);
-                armL = Quaternion.Slerp(PrayArm(true, 122f, hands), open, b);
-                armR = Quaternion.Slerp(PrayArm(false, 122f, hands), Quaternion.Euler(0f, -30f, 44f + 5f * breath), b);
-                chest = Quaternion.Euler(16f - 8f * a - 18f * b + 2.6f * breath, 6f * walk, 0f);
-                head = Quaternion.Euler(24f - 14f * a - 30f * b + 3f * breath, 0f, 0f);
-                thighL = Quaternion.Euler(-70f + 82f * b + 26f * walk, 0f, -5f + 2f * b);
-                thighR = Quaternion.Euler(-70f + 60f * b - 26f * walk, 0f, 5f - 2f * b);
-                footL = footR = Quaternion.Euler(100f - 62f * b, 0f, 0f);
+                PrayingPose(PrayerActAt, ref armL, ref armR, ref chest, ref head);
+                float walk = input.move.sqrMagnitude > 0.01f ? Mathf.Sin(now * 9f) : 0f, under = -44f * PrayerAct.Bow(PrayerActAt + 0.09f);
+                thighL = Quaternion.Euler(-70f + under + 26f * walk, 0f, -5f);
+                thighR = Quaternion.Euler(-70f + under - 26f * walk, 0f, 5f);
+                footL = footR = Quaternion.Euler(100f, 0f, 0f);
                 return true;
             }
             if (PrayerRising)
             {
-                // Heard: the arms open to the sky, the face in the light; after the third step he goes up with it.
-                bool high = planNote >= 3;
-                float whole = Mathf.Max(0.1f, high ? PawnRushSkills.pray.riseThree : PawnRushSkills.pray.rise);
-                float open = Mathf.SmoothStep(0f, 1f, planTime / (high ? 0.55f : 0.3f)) * Mathf.SmoothStep(0f, 1f, (whole - planTime) / 0.3f), legs = 1f - Mathf.SmoothStep(0f, 1f, planTime / 0.5f);
-                armL = Quaternion.Slerp(high ? Quaternion.Euler(0f, 30f, -44f) : PrayArm(true, 122f, -30f), Quaternion.Euler(0f, 20f, high ? -66f : -46f), open);
-                armR = Quaternion.Slerp(high ? Quaternion.Euler(0f, -30f, 44f) : PrayArm(false, 122f, -30f), Quaternion.Euler(0f, -20f, high ? 66f : 46f), open);
-                chest = Quaternion.Euler(-15f * open, 0f, 0f);
-                head = Quaternion.Euler(-28f * open, 0f, 0f);
-                thighL = Quaternion.Euler(-62f * legs + (high ? 12f * open : 0f), 0f, -4f);
-                thighR = Quaternion.Euler(-62f * legs + (high ? 4f * open : 0f), 0f, 4f);
-                footL = footR = Quaternion.Euler(100f * legs + (high ? 38f * open : 0f), 0f, 0f);
+                // Heard. Not a hair moves; then, as if he had been like this all along, one slow, dignified nod: "아멘". At the "땡" up
+                // he jumps, both arms to the sky.
+                var n = PawnRushSkills.pray;
+                float ding = n.DingAt(planNote), amen = n.AmenAt(planNote), nod = Mathf.SmoothStep(0f, 1f, (planTime - amen) / 0.35f) * (1f - Mathf.SmoothStep(0f, 1f, (planTime - ding + 0.3f) / 0.2f));
+                float up = Mathf.SmoothStep(0f, 1f, (planTime - ding) / 0.13f), legs = 1f - Mathf.SmoothStep(0f, 1f, (planTime - ding) / 0.22f);
+                armL = Quaternion.Slerp(PrayArm(true, 122f, -26f), Quaternion.Euler(0f, 16f, -76f), up);
+                armR = Quaternion.Slerp(PrayArm(false, 122f, -26f), Quaternion.Euler(0f, -16f, 76f), up);
+                chest = Quaternion.Euler(-3f + 13f * nod - 14f * up, 0f, 0f);
+                head = Quaternion.Euler(-6f + 32f * nod - 22f * up, 0f, 0f);
+                thighL = Quaternion.Euler(-70f * legs, 0f, -5f);
+                thighR = Quaternion.Euler(-70f * legs, 0f, 5f);
+                footL = footR = Quaternion.Euler(100f * legs, 0f, 0f);
                 return true;
             }
             var all = PrayerThings.All;
@@ -526,11 +595,22 @@ namespace ChessFight.RagdollLab
                 {
                     // Preaching, on and on in one tone: the book held out in the left, one finger raised, nodding slowly over the lines;
                     // for each "어흠!" the chest goes back and the fist to the mouth.
-                    float w = Mathf.Sin(t.age * 5.2f), big = Mathf.Sin(t.age * 1.9f), cough = PrayCough(t.age);
-                    armL = PrayArm(true, 78f, 8f);
-                    armR = Quaternion.Slerp(PrayArm(false, 58f, -40f + 9f * w), PrayArm(false, 116f, -44f), cough);
-                    chest = Quaternion.Euler(9f + 4f * big - 16f * cough, 9f * big, 0f);
-                    head = Quaternion.Euler(16f + 7f * w - 16f * cough, 7f * big, 3f * w);
+                    // From "그리하여! 결론은!" on he works himself up; the last "어흠!!" throws arms and book wide.
+                    if (t.phase == 1)
+                    {
+                        float shout = Mathf.SmoothStep(0f, 1f, t.age / 0.1f) * Mathf.SmoothStep(0f, 1f, (t.life - t.age) / 0.35f);
+                        armL = Quaternion.Slerp(PrayArm(true, 78f, 8f), Quaternion.Euler(0f, 24f, -38f), shout);
+                        armR = Quaternion.Slerp(PrayArm(false, 58f, -40f), Quaternion.Euler(0f, -24f, 38f), shout);
+                        chest = Quaternion.Euler(24f * shout, 0f, 0f);
+                        head = Quaternion.Euler(-6f + 18f * shout, 0f, 0f);
+                        return true;
+                    }
+                    float hot = Mathf.Clamp01((t.age - SermonHot) / 1.6f);
+                    float w = Mathf.Sin(t.age * 5.2f + hot * hot * 22f), big = Mathf.Sin(t.age * 1.9f), cough = PrayCough(t.age);
+                    armL = PrayArm(true, 78f, 8f - 12f * hot);
+                    armR = Quaternion.Slerp(PrayArm(false, 58f, -40f + (9f + 26f * hot) * w - 14f * hot), PrayArm(false, 116f, -44f), cough);
+                    chest = Quaternion.Euler(9f + (4f + 9f * hot) * big - 16f * cough + 8f * hot * w, 9f * big, 0f);
+                    head = Quaternion.Euler(16f + (7f + 8f * hot) * w - 16f * cough, 7f * big, 3f * w);
                     return true;
                 }
                 if (!t.Holds(this)) continue;
@@ -566,9 +646,32 @@ namespace ChessFight.RagdollLab
                         chest = Quaternion.Euler(-10f, 0f, 6f * Mathf.Sin(now * 9f));
                         head = Quaternion.Euler(-16f, 0f, 0f);
                         return true;
+                    case PawnRushSkillIds.HandBell:
+                    {
+                        if (t.phase == 1 && t.age < 0.75f)
+                        {
+                            // Startled: both hands over the ears.
+                            armL = Quaternion.Euler(0f, 62f, -70f);
+                            armR = Quaternion.Euler(0f, -62f, 70f);
+                            chest = Quaternion.Euler(-10f, 0f, 9f * Mathf.Sin(now * 32f));
+                            head = Quaternion.Euler(-8f, 0f, 12f * Mathf.Sin(now * 27f));
+                            return true;
+                        }
+                        if (t.phase != 3) break;
+                        // Asleep on his knees: the head sinks lower and lower, jerks up, and sinks again.
+                        float nod = Mathf.Repeat(t.age, 1.5f) / 1.5f, low = nod < 0.86f ? Mathf.SmoothStep(0f, 1f, nod / 0.86f) : 1f - (nod - 0.86f) / 0.14f;
+                        armL = PrayArm(true, 24f, 62f);
+                        armR = PrayArm(false, 24f, 62f);
+                        chest = Quaternion.Euler(6f + 20f * low, 0f, 7f * Mathf.Sin(t.age * 1.6f));
+                        head = Quaternion.Euler(8f + 44f * low, 0f, 14f * low);
+                        thighL = Quaternion.Euler(-70f, 0f, -5f);
+                        thighR = Quaternion.Euler(-70f, 0f, 5f);
+                        footL = footR = Quaternion.Euler(100f, 0f, 0f);
+                        return true;
+                    }
                     case PawnRushSkillIds.Greed:
                     {
-                        if (t.phase == 0) break;
+                        if (t.phase == 0 || t.phase >= 3) break;
                         if (t.phase == 1)
                         {
                             // Rising: arms and legs paddling at nothing.
@@ -619,9 +722,35 @@ namespace ChessFight.RagdollLab
                         return true;
                 }
             }
+            var bell = SkillRunning ? null : HandBellOut;
+            if (bell != null)
+            {
+                // The hand bell: held up at his shoulder, shaken hard over the head at each ring.
+                float ring = Mathf.Clamp01(1f - bell.size / 0.55f), shake = Mathf.Sin(now * 38f);
+                armR = Quaternion.Slerp(PrayArm(false, 62f, -34f), Quaternion.Euler(0f, -44f, 58f + 22f * shake), Mathf.SmoothStep(0f, 1f, ring * 3f));
+                chest = Quaternion.Euler(-6f * ring, -10f * ring, 4f * ring * shake);
+                head = Quaternion.Euler(0f, 0f, 6f * ring * shake);
+                return true;
+            }
             switch (PrayerInUse)
             {
                 case PawnRushSkillIds.Pole: return PolePose(ref armL, ref armR, ref chest);
+                case PawnRushSkillIds.Genesis:
+                {
+                    // Both arms to the sky he has opened, the face up, swaying as the light pours down.
+                    float w = Mathf.Sin(now * 2.2f);
+                    armL = Quaternion.Euler(0f, 22f, -62f - 5f * w);
+                    armR = Quaternion.Euler(0f, -22f, 62f - 5f * w);
+                    chest = Quaternion.Euler(-16f, 5f * w, 0f);
+                    head = Quaternion.Euler(-30f, 4f * w, 0f);
+                    return true;
+                }
+                case PawnRushSkillIds.Tithe:
+                    // The offering bag held out and up.
+                    armL = PrayArm(true, 92f, -34f);
+                    armR = PrayArm(false, 92f, -34f);
+                    chest = Quaternion.Euler(-8f, 0f, 0f);
+                    return true;
                 case PawnRushSkillIds.Reliquary:
                     armL = Quaternion.Euler(0f, 36f, -72f);
                     armR = Quaternion.Euler(0f, -36f, 72f);

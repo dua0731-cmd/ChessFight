@@ -17,10 +17,12 @@ namespace ChessFight.RagdollLab
         {
             Bell, Chant, Chime, Fanfare, Pop, Fail, Swish, Bonk, Snap, Coo, Flap, Peck, Tick, Coin, Rise, Thud, Choir, Slap, Sob,
             Sneeze, Scream, Suck, Slip, Door, Organ, Sheep, Chain, Boom, Lock, Snore,
-            // The prayer itself (PawnRushSkillFx.PrayerHymn.cs): the mat, his own chant, the men, the choir, and the great chord.
-            Cloth, Hymn, HymnMen, HymnChoir, Glory,
+            // The prayer itself (PawnRushSkillFx.PrayerHymn.cs, PrayerSpeech): the mat, all he says, the solemn end, hit in the middle.
+            Cloth, Prayer, Amen, Ding, Squawk,
             // What he preaches with the confession book open (dy 2026-12-30 20:35: "좀 고리타분하게").
-            Sermon,
+            Sermon, Ahem,
+            // 제네시스 and 딸랑이 종 (PawnRushSkillFx.PrayerMore.cs).
+            Beam, Grace, Ting,
         }
 
         const int PrRate = 22050;
@@ -30,7 +32,7 @@ namespace ChessFight.RagdollLab
         static void PrSoundsWarm()
         {
             if (prMaking[0] != null) return;
-            // One after the other on one thread: the match keeps the rest of the machine. The hymn first: it is what is heard first.
+            // One after the other on one thread: the match keeps the rest of the machine. What is heard first is made first: the prayer.
             Task before = Task.CompletedTask;
             for (int j = 0; j < prMaking.Length; j++)
             {
@@ -193,12 +195,16 @@ namespace ChessFight.RagdollLab
         {
             switch (id)
             {
-                case PrSnd.Cloth:
-                case PrSnd.Hymn:
-                case PrSnd.HymnMen:
-                case PrSnd.HymnChoir:
-                case PrSnd.Glory: return PrHymn(id);
+                case PrSnd.Cloth: return PrMatFlap();
+                case PrSnd.Prayer: return PrayerSpeech.Take();
+                case PrSnd.Amen: return PrAmen();
+                case PrSnd.Squawk: return PrayerSpeech.Squawk();
+                case PrSnd.Ding: return PrLevel(PrFill(1.8f, t => PrPing(1244f, t, 2.6f) + 0.5f * PrPing(1251f, t, 3f) + 0.25f * PrPing(3110f, t, 9f)), 0.85f);   // (the bell on a counter)
                 case PrSnd.Sermon: return PrSermon();
+                case PrSnd.Ahem: return PrAhem();
+                case PrSnd.Beam: return PrBeam();
+                case PrSnd.Grace: return PrGrace();
+                case PrSnd.Ting: return PrTing();
                 case PrSnd.Bell:
                 {
                     // A cathedral's bell: hum, prime, a minor third, fifth, nominal and up, each dying at its own rate, the strike's clang.

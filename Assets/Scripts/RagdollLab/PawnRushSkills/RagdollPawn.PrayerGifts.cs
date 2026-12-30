@@ -6,7 +6,8 @@ using UnityEngine;
 namespace ChessFight.RagdollLab
 {
     /// <summary>
-    /// R1251: the twenty-four results of the bishop's prayer (dy's twelve, the six brought back, the six holy relics): how each
+    /// R1251: the twenty-seven results of the bishop's prayer (dy's twelve, the six brought back, the six holy relics, dy's three
+    /// of 21:38: the light from the sky, the tithe and the hand bell in RagdollPawn.PrayerMore.cs): how each
     /// is used (UpdateGift) and what the thing it leaves does every step (PrayerStep, called by PrayerThings). Three ways, as
     /// planned: in the hand, from the sky (a target chosen in three seconds while the body stands helpless, or by itself on the
     /// foremost enemy), and laid on the floor. Every number is PrayerNumbers', a first value to be tried.
@@ -30,7 +31,10 @@ namespace ChessFight.RagdollLab
                 case PawnRushSkillIds.Greed:
                 case PawnRushSkillIds.ChurchGate:
                 case PawnRushSkillIds.Congrats:
-                case PawnRushSkillIds.BitingSkull: UpdateLeaderGift(id, s, press, dt); break;
+                case PawnRushSkillIds.BitingSkull:
+                case PawnRushSkillIds.Genesis: UpdateLeaderGift(id, s, press, dt); break;
+                case PawnRushSkillIds.Tithe: UpdateTithe(s, press, dt); break;
+                case PawnRushSkillIds.HandBell: UpdateHandBell(s, press); break;
                 case PawnRushSkillIds.Pole: UpdatePole(s, press, dt); break;
                 case PawnRushSkillIds.Confession: UpdateBook(s, press, dt); break;
                 case PawnRushSkillIds.Reliquary: UpdateBox(s, press, dt); break;
@@ -78,6 +82,41 @@ namespace ChessFight.RagdollLab
             return list[(i + step + list.Count) % list.Count];
         }
 
+        /// <summary>The foremost enemies a skill can take now, the first of them first.</summary>
+        List<RagdollPawn> LeadFoes(int most)
+        {
+            var list = new List<RagdollPawn>();
+            foreach (var e in All) if (PrayerFoe(e)) list.Add(e);
+            list.Sort((a, b) => RaceOf(b).CompareTo(RaceOf(a)));
+            if (list.Count > most) list.RemoveRange(most, list.Count - most);
+            return list;
+        }
+
+        /// <summary>Thrown so far that way (m), <paramref name="high"/> m up at the top of it.</summary>
+        void PrayThrow(RagdollPawn e, Vector3 way, float far, float high, string cause)
+        {
+            Vector3 v = ThrowArc(way, far, high);
+            SkillHit(e, v, true, cause);
+            if (skillHitFloored) e.Launch(e.CcThrow4(v));
+        }
+
+        /// <summary>A blow to every enemy within <paramref name="reach"/> m of a place on the floor, above and below too, unless a
+        /// wall is between: away from it they fly.</summary>
+        int PrayBlast(Vector3 at, float reach, float far, float high, string cause, RagdollPawn not = null, float dizzy = 0f)
+        {
+            int hit = 0;
+            foreach (var e in All)
+            {
+                if (e == not || !PrayerFoe(e)) continue;
+                Vector3 to = e.bodies[0].position - at;
+                if (to.magnitude > reach || !SeesFoe(at, e)) continue;
+                PrayThrow(e, Flat(to).sqrMagnitude > 0.01f ? to : -RaceWay(at, e), far, high, cause);
+                if (dizzy > 0f) e.GiveCc(Cc4.Dizzy, dizzy, this);
+                hit++;
+            }
+            return hit;
+        }
+
         /// <summary>One that is up against something no body passes: its speed into it taken off, and pushed back out.
         /// <paramref name="moving"/>: how fast the thing itself comes on (m/s).</summary>
         static void SoftWall(RagdollPawn e, Vector3 at, Vector3 outward, float reach, float moving = 0f)
@@ -115,7 +154,7 @@ namespace ChessFight.RagdollLab
             }
             if ((t.id == PawnRushSkillIds.Greed && t.phase >= 1) || (t.id == PawnRushSkillIds.HeavenKey && t.phase >= 1)
                 || t.id == PawnRushSkillIds.Reliquary) Free(t.target);
-            if (t.id == PawnRushSkillIds.Skewer) foreach (var p in t.crew) Free(p);
+            if (t.id == PawnRushSkillIds.Skewer || t.id == PawnRushSkillIds.Reliquary) foreach (var p in t.crew) Free(p);
             if (t.body != null) Object.Destroy(t.body.gameObject);
             t.body = null;
         }
@@ -200,9 +239,11 @@ namespace ChessFight.RagdollLab
         void Watch(PawnRushSkillParams s, float dt)
         {
             planTime += dt;
-            if (prayThing != null && prayThing.id == PawnRushSkillIds.BitingSkull && prayThing.phase == 0) planPoint = prayThing.at;
+            bool light = prayThing != null && prayThing.id == PawnRushSkillIds.Genesis;
+            if (light || prayThing != null && prayThing.id == PawnRushSkillIds.BitingSkull && prayThing.phase == 0) planPoint = prayThing.at;
             else if (planTarget != null) planPoint = planTarget.FeetPoint;
-            if (planTime < s.pray.skyWatch && !(planTime > 0.6f && prayStrike)) return;
+            float watch = light ? s.pray.genOpen + 4.2f : prayThing != null && prayThing.id == PawnRushSkillIds.Greed ? s.pray.greedWarn + 2.2f : s.pray.skyWatch;
+            if (planTime < watch && !(planTime > 0.6f && prayStrike)) return;
             FinishGift(s);
         }
 
@@ -217,14 +258,18 @@ namespace ChessFight.RagdollLab
                 case PawnRushSkillIds.SinWeight:
                 {
                     var t = PrayThing(id, v, v.FeetPoint - FlatDir(v.facing) * 0.9f + Vector3.up * 3f, way, n.sinSeconds, 1);
-                    t.body = PrayBall(t.at, 0.38f, 26f);
+                    t.body = PrayBall(t.at, 0.38f, n.sinMass);
                     break;
                 }
                 case PawnRushSkillIds.FatePin:
                     PrayThing(id, prayFirst, prayFirst != null ? prayFirst.Chest : v.Chest, way, 0.5f).other = v;
                     break;
                 case PawnRushSkillIds.BackBell: PrayThing(id, v, v.Chest, way, n.backWait); break;
-                case PawnRushSkillIds.SaintFinger: PrayThing(id, v, v.FeetPoint, look, n.fingerSeconds, 1); break;
+                case PawnRushSkillIds.SaintFinger:
+                    PrayThing(id, v, v.FeetPoint, look, n.fingerSeconds, 1);
+                    foreach (var e in LeadFoes(6))   // (and everyone about him runs along)
+                        if (e != v && (e.FeetPoint - v.FeetPoint).magnitude <= n.fingerCrowd) PrayThing(id, e, e.FeetPoint, look, n.fingerSeconds, 1);
+                    break;
                 case PawnRushSkillIds.Skewer: PrayThing(id, null, v.Chest - look * n.skewerLong * 0.5f, look, 0f).size = n.skewerLong; break;
             }
         }
@@ -248,7 +293,14 @@ namespace ChessFight.RagdollLab
             PrayerThing t = null;
             switch (id)
             {
-                case PawnRushSkillIds.Greed: t = PrayThing(id, v, v.HeadAt, way, n.greedWarn); break;
+                case PawnRushSkillIds.Greed:
+                {
+                    // The foremost three, one a moment after the other.
+                    var lead = LeadFoes(n.greedMany);
+                    for (int i = lead.Count - 1; i >= 0; i--) t = PrayThing(id, lead[i], lead[i].HeadAt, way, n.greedWarn + 0.3f * i);
+                    break;
+                }
+                case PawnRushSkillIds.Genesis: t = StartGenesis(n, v, way); break;
                 case PawnRushSkillIds.ChurchGate:
                     t = PrayThing(id, v, LandAhead(v.FeetPoint, way, n.gateAhead), way, n.gateSeconds);
                     t.size = n.gateWide;
@@ -518,7 +570,11 @@ namespace ChessFight.RagdollLab
                 }
                 case PlanPhase.Active:
                     planTime += dt;
-                    if (prayThing != null && !prayThing.over && PrayerThings.All.Contains(prayThing)) return;
+                    if (prayThing != null && !prayThing.over && PrayerThings.All.Contains(prayThing))
+                    {
+                        if (press && planTime > 1.2f) prayThing.clock2 = 1f;   // (to the last word at once: StepBook)
+                        return;
+                    }
                     FinishGift(s);
                     return;
             }
@@ -532,16 +588,26 @@ namespace ChessFight.RagdollLab
             if (planPhase == PlanPhase.None)
             {
                 if (!press || !CanStartSkill()) return;
-                var v = NearFoe(n.boxReach, 60f, AimFlat());
+                Vector3 look = AimFlat();
+                var v = NearFoe(n.boxReach, 60f, look);
                 if (v == null) { SkipNoTarget4("성물함"); return; }
                 SpendGift(PawnRushSkillIds.Reliquary);
-                prayThing = PrayThing(PawnRushSkillIds.Reliquary, v, v.bodies[0].position, AimFlat(), 0.35f);
+                prayThing = PrayThing(PawnRushSkillIds.Reliquary, v, v.bodies[0].position, look, 0.35f);
                 v.StandUp();
+                // There is room for more: whoever stands about him goes in with him.
+                foreach (var e in LeadFoes(8))
+                {
+                    if (e == v || prayThing.crew.Count >= n.boxMany - 1) continue;
+                    Vector3 to = e.bodies[0].position - bodies[0].position;
+                    if (Flat(to).magnitude > n.boxReach || GapUp(e) > n.boxReach || (Flat(to).magnitude > 1f && Vector3.Angle(Flat(to), look) > 80f) || !SeesFoe(e)) continue;
+                    prayThing.crew.Add(e);
+                    e.StandUp();
+                }
                 planPhase = PlanPhase.Active;
                 planTime = 0f;
                 planTarget = v;
                 planNote = 0;
-                SkillDetail = $"성물함: {v.DisplayName}을(를) 담았습니다 (클릭: 쏟기)";
+                SkillDetail = $"성물함: {1 + prayThing.crew.Count}명을 담았습니다 (클릭: 쏟기)";
                 return;
             }
             planTime += dt;
@@ -679,7 +745,7 @@ namespace ChessFight.RagdollLab
                 case PawnRushSkillIds.Greed: StepGreed(t, n, dt); break;
                 case PawnRushSkillIds.GreatBell: StepBell(t, n, dt); break;
                 case PawnRushSkillIds.Choir: StepChoir(t, n, dt); break;
-                case PawnRushSkillIds.Confession: StepBook(t); break;
+                case PawnRushSkillIds.Confession: StepBook(t, n); break;
                 case PawnRushSkillIds.OwnPawns: StepOwnPawns(t, n, dt); break;
                 case PawnRushSkillIds.SaintSandals: StepSandals(t, n); break;
                 case PawnRushSkillIds.SinWeight: StepSin(t, n, dt); break;
@@ -695,12 +761,15 @@ namespace ChessFight.RagdollLab
                 case PawnRushSkillIds.BitingSkull: StepSkull(t, n, dt); break;
                 case PawnRushSkillIds.HolyOil: StepOil(t, n); break;
                 case PawnRushSkillIds.AngelFeather: StepFeather(t, n); break;
-                case PawnRushSkillIds.LastCandles: StepCandles(t); break;
+                case PawnRushSkillIds.LastCandles: StepCandles(t, n); break;
                 case PawnRushSkillIds.Flock: StepFlock(t, n); break;
                 case PawnRushSkillIds.HeavenKey: StepKey(t, n); break;
-                case PawnRushSkillIds.FakeHeaven: StepHeaven(t, n); break;
+                case PawnRushSkillIds.FakeHeaven: StepHeaven(t, n, dt); break;
                 case PawnRushSkillIds.Organ: StepOrgan(t, n); break;
                 case PawnRushSkillIds.Reliquary: StepBox(t, n); break;
+                case PawnRushSkillIds.Genesis: StepGenesis(t, n); break;
+                case PawnRushSkillIds.Tithe: StepTithe(t, n); break;
+                case PawnRushSkillIds.HandBell: StepHandBell(t, s, dt); break;
                 default: t.over = true; break;
             }
         }
@@ -728,7 +797,8 @@ namespace ChessFight.RagdollLab
             PrayHitFx(t, v, v.HeadAt, push, 1f);
         }
 
-        // 욕심의 벌: five seconds of warning over the head, up into the air, wound round with a golden rope, dropped.
+        // 욕심의 벌: a warning over the head, up into the air, wound round with a golden rope, slammed down; he bounces, tied still,
+        // and must hop till the rope gives. (Not flat: 납작이 is the knight's alone, dy 2026-12-30 22:41.)
         void StepGreed(PrayerThing t, PrayerNumbers n, float dt)
         {
             var v = t.target;
@@ -747,7 +817,34 @@ namespace ChessFight.RagdollLab
                 PrayHitFx(t, v, v.Chest, Vector3.up);
                 return;
             }
-            if (t.phase >= 3) { if (t.age >= t.life) t.over = true; return; }
+            if (t.phase == 3)
+            {
+                // On the way down: the floor shakes where he lands, and those about him are thrown off.
+                t.at = v.Chest;
+                bool down = v.OnFloor || SolidRay(v.bodies[0].position, Vector3.down, v.standHeight + 0.25f, out _);
+                if (t.age < 0.06f || (!down && t.age < t.life)) return;
+                v.GiveCc(Cc4.BoundHop, n.greedHop, this, null, PawnRushSkillIds.Greed);
+                PrayBlast(v.FeetPoint, n.greedWave, 6f, 2.4f, "욕심의 벌", v);
+                PrayHitFx(t, v, v.FeetPoint, Vector3.down, 3f);
+                t.Go(4, n.greedHop);
+                t.count = 0;
+                t.clock = 0f;
+                return;
+            }
+            if (t.phase >= 4)
+            {
+                // "통! 통! 통!", each lower than the last, a little back each time; then he hops with the jump key.
+                t.at = v.Chest;
+                if (t.age >= t.life || v.Floating || (t.age > 0.3f && v.CurrentCc != Cc4.BoundHop)) { t.over = true; return; }
+                if (t.count >= 3 || t.clock > 0f || !(v.OnFloor || v.Grounded)) return;
+                Vector3 now = v.bodies[0].linearVelocity;
+                float up = n.greedBounce * (1f - 0.25f * t.count);
+                t.count++;
+                t.clock = 0.3f;
+                v.AddVelocity(Vector3.up * (up - now.y) - Flat(now) * 0.6f - RaceWay(v.FeetPoint, v) * 1.6f);
+                PrayHitFx(t, v, v.FeetPoint, Vector3.up, 3f + t.count);
+                return;
+            }
             if (v.SkillUntargetable && !v.flight) { t.over = true; return; }
             if (t.phase == 1)
             {
@@ -769,9 +866,8 @@ namespace ChessFight.RagdollLab
             v.Fly(t.from + Vector3.up * t.size + bob, Vector3.zero, sway, t.dir, 12f);
             t.at = v.Chest;
             if (t.age < t.life) return;
-            v.EndFlight(Vector3.down * 2.5f);
-            v.Knockdown("욕심의 벌", 0.5f);
-            t.Go(3, 0.6f);
+            v.EndFlight(Vector3.down * 17f);
+            t.Go(3, 1.4f);
             PrayHitFx(t, v, v.Chest, Vector3.down, 2f);
         }
 
@@ -791,6 +887,8 @@ namespace ChessFight.RagdollLab
                 t.Go(1, n.bellSeconds);
                 t.from = rb.position;
                 t.clock = 0.7f;
+                t.vel = new Vector3(n.bellToll, 0f, 0f);   // (its x: until the next toll)
+                BellToll(rb.position, n);
                 PrayHitFx(t, null, rb.position + Vector3.down * r, Vector3.up);   // the first "댕!"
                 rb.linearVelocity = Vector3.up * 3f;
                 return;
@@ -821,6 +919,12 @@ namespace ChessFight.RagdollLab
             }
             rb.linearVelocity = new Vector3(flat.x, up, flat.z);
             rb.angularVelocity = Vector3.Cross(Vector3.up, flat) / r;
+            if ((t.vel.x -= dt) <= 0f)
+            {
+                t.vel.x = n.bellToll;
+                BellToll(rb.position, n);
+                PrayHitFx(t, null, rb.position + Vector3.down * r, Vector3.up, 3f);
+            }
             foreach (var e in All)
             {
                 if (!PrayerFoe(e)) continue;
@@ -829,32 +933,44 @@ namespace ChessFight.RagdollLab
                 if (t.seen.TryGetValue(e, out float last) && t.age - last < 1f) continue;
                 t.seen[e] = t.age;
                 Vector3 out1 = FlatDir(t.dir * 1.4f + FlatDir(to) * 0.8f);
-                Vector3 v = out1 * n.bellThrow + Vector3.up * n.bellThrowHigh;
-                SkillHit(e, v, true, "대종 굴리기");
-                if (skillHitFloored) e.Launch(e.CcThrow4(v));
+                PrayThrow(e, out1, n.bellThrow, n.bellThrowHigh, "대종 굴리기");
+                e.GiveCc(Cc4.Dizzy, n.bellDizzy, this);
                 FeelHit(e, e.Chest, out1, FeelHard);
                 PrayHitFx(t, e, Vector3.Lerp(rb.position, e.Chest, 0.8f), out1, 2f);
             }
             if (t.age >= t.life || rb.position.y < t.from.y - 30f) t.over = true;
         }
 
-        // 성가대: whoever comes within its circle stops and sings along for three seconds, once each.
+        /// <summary>One toll: the floor leaps, and every enemy near with it.</summary>
+        void BellToll(Vector3 at, PrayerNumbers n)
+        {
+            foreach (var e in All)
+            {
+                if (!PrayerFoe(e) || e.State != PawnState.Active || !e.Grounded || (e.bodies[0].position - at).magnitude > n.bellTollReach || !SeesFoe(at + Vector3.down * n.bellRadius, e)) continue;
+                e.AddVelocity(Vector3.up * n.bellTollHop - Flat(e.bodies[0].linearVelocity) * 0.6f);
+                e.Stagger(0.45f);
+            }
+        }
+
+        // 성가대: whoever comes within its circle stops and sings along, all out of breath at the end; and again if he lingers.
         void StepChoir(PrayerThing t, PrayerNumbers n, float dt)
         {
             for (int i = t.crew.Count - 1; i >= 0; i--)
             {
                 var e = t.crew[i];
-                if (e != null && t.seen.TryGetValue(e, out float until) && t.age < until && e.State == PawnState.Active && !e.Floating) continue;
+                bool sings = e != null && e.State == PawnState.Active && !e.Floating, more = e != null && t.seen.TryGetValue(e, out float until) && t.age < until;
+                if (sings && more && t.age < t.life) continue;
                 t.crew.RemoveAt(i);
+                if (sings) e.GiveCc(Cc4.Tired, n.choirTired, this, null, PawnRushSkillIds.Choir);   // (sung to the end)
             }
             if (t.age >= t.life) { t.over = true; return; }
             if (t.age < 0.5f) return;
             foreach (var e in All)
             {
-                if (!PrayerFoe(e) || t.met.Contains(e) || e.State != PawnState.Active || t.crew.Count >= PrayerThing.CrewMost) continue;
+                if (!PrayerFoe(e) || t.crew.Contains(e) || e.State != PawnState.Active || t.crew.Count >= PrayerThing.CrewMost) continue;
+                if (t.seen.TryGetValue(e, out float sung) && t.age < sung + n.choirAgain) continue;
                 Vector3 to = e.FeetPoint - t.at;
                 if (to.magnitude > n.choirRadius || e.CurrentCc == Cc4.Frozen || !SeesFoe(t.at, e)) continue;
-                t.met.Add(e);
                 t.crew.Add(e);
                 t.seen[e] = t.age + n.choirSing;
                 e.Face(t.at - e.FeetPoint);
@@ -864,24 +980,48 @@ namespace ChessFight.RagdollLab
             }
         }
 
-        // 고해성사책: the one on his knees, the other preaching; a blow on the bishop ends it.
-        void StepBook(PrayerThing t)
+        // 고해성사책: the one hit and all who can hear it on their knees, the bishop preaching; a blow on him ends it. Preached to the
+        // end, or cut short with the key, the last "어흠!!" blows them all away.
+        void StepBook(PrayerThing t, PrayerNumbers n)
         {
-            var v = t.target;
-            if (v == null || t.age >= t.life) { t.over = true; return; }
+            if (t.phase == 1) { if (t.age >= t.life) t.over = true; return; }
             float shoved = (Flat(bodies[0].linearVelocity) - carryVel).magnitude;
-            if (State != PawnState.Active || Floating || Staggered || BeingHeld || (t.age > 0.3f && shoved > 2.6f)
-                || v.State != PawnState.Active || v.Floating || v.SkillUntargetable) { t.over = true; return; }
-            Vector3 to = FlatDir(v.bodies[0].position - bodies[0].position);
-            Face(to);
-            v.Face(-to);
-            Vector3 mine = Flat(bodies[0].linearVelocity), his = Flat(v.bodies[0].linearVelocity);
-            if (t.age < 0.4f)
+            if (State != PawnState.Active || Floating || Staggered || BeingHeld || (t.age > 0.3f && shoved > 2.6f)) { t.over = true; return; }
+            bool Lost(RagdollPawn p) => p == null || p.State != PawnState.Active || p.Floating || p.SkillUntargetable;
+            for (int i = t.crew.Count - 1; i >= 0; i--) if (Lost(t.crew[i])) t.crew.RemoveAt(i);
+            if (Lost(t.target))
             {
-                AddVelocity(-mine * 0.1f);
-                v.AddVelocity(-his * 0.1f);
+                if (t.crew.Count == 0) { t.over = true; return; }
+                t.target = t.crew[0];
+                t.crew.RemoveAt(0);
             }
-            t.at = Vector3.Lerp(FeetPoint, v.FeetPoint, 0.5f);
+            if (t.age > 0.35f)
+                foreach (var e in All)
+                {
+                    if (e == t.target || t.crew.Contains(e) || t.crew.Count >= PrayerThing.CrewMost || !PrayerFoe(e) || e.State != PawnState.Active || !e.Grounded) continue;
+                    if ((e.FeetPoint - FeetPoint).magnitude > n.bookCrowd || e.CurrentCc == Cc4.Frozen || !SeesFoe(e)) continue;
+                    t.crew.Add(e);
+                    PrayHitFx(t, e, e.HeadAt, FlatDir(e.FeetPoint - FeetPoint), 2f);
+                }
+            Face(FlatDir(t.target.bodies[0].position - bodies[0].position));
+            if (t.age < 0.4f) AddVelocity(-Flat(bodies[0].linearVelocity) * 0.1f);
+            Kneel(t.target);
+            foreach (var e in t.crew) Kneel(e);
+            t.at = Vector3.Lerp(FeetPoint, t.target.FeetPoint, 0.5f);
+            if (t.age < t.life && (t.clock2 < 0.5f || t.age < 1.2f)) return;
+            t.crew.Clear();
+            t.target = null;
+            PrayBlast(FeetPoint, n.bookBlow, n.bookThrow, 4f, "고해성사책", null, n.bookDizzy);
+            t.Go(1, 0.9f);
+            t.at = HeadAt;
+            t.dir = FlatDir(facing);
+            PrayHitFx(t, null, HeadAt, t.dir, 3f);
+        }
+
+        void Kneel(RagdollPawn e)
+        {
+            e.Face(FlatDir(bodies[0].position - e.bodies[0].position));
+            e.AddVelocity(-Flat(e.bodies[0].linearVelocity) * 0.1f);
         }
 
         // 제 편에 막힌 비숍: six little pawns of his own colour, hand in hand before him wherever he turns.
@@ -965,7 +1105,7 @@ namespace ChessFight.RagdollLab
             if (pull > 1.4f && have < pull * 0.9f) v.AddVelocity(flatWay * (pull * 0.9f - have));   // down a slope the ball goes first
         }
 
-        // 핀: joined by a ray of light; one moves over a metre, the other flies.
+        // 핀: joined by a ray of light; one moves over a metre, the other flies; and so on until the light goes out.
         void StepPin(PrayerThing t, PrayerNumbers n)
         {
             RagdollPawn a = t.target, b = t.other;
@@ -979,23 +1119,29 @@ namespace ChessFight.RagdollLab
                 t.vel = b.FeetPoint;
                 return;
             }
-            bool first = Strayed(a.FeetPoint - t.from, n.pinMove), second = Strayed(b.FeetPoint - t.vel, n.pinMove);
-            if (first || second)
+            if (t.age >= t.life) { t.over = true; return; }
+            if (t.clock > 0f) { t.clock2 = 1f; return; }
+            if (t.clock2 > 0.5f)
             {
-                var flung = first ? b : a;
-                Vector3 way = -RaceWay(flung.FeetPoint, flung), v = ThrowArc(way, 8f, 3.4f);
-                SkillHit(flung, v, true, "핀");
-                if (skillHitFloored) flung.Launch(flung.CcThrow4(v));
-                PrayHitFx(t, flung, flung.Chest, way);
-                t.over = true;
+                // Joined still: where the two are now is where they must stay.
+                t.clock2 = 0f;
+                t.from = a.FeetPoint;
+                t.vel = b.FeetPoint;
+                return;
             }
-            else if (t.age >= t.life) t.over = true;
+            bool first = Strayed(a.FeetPoint - t.from, n.pinMove), second = Strayed(b.FeetPoint - t.vel, n.pinMove);
+            if (!first && !second) return;
+            var flung = first ? b : a;
+            Vector3 way = -RaceWay(flung.FeetPoint, flung);
+            PrayThrow(flung, way, n.pinThrow, 4.5f, "핀");
+            PrayHitFx(t, flung, flung.Chest, way);
+            t.clock = n.pinAgain;
         }
 
         /// <summary>Gone farther than he may: along the floor, or up or down (a climb or a fall; a jump is let pass).</summary>
         static bool Strayed(Vector3 d, float most) => Flat(d).magnitude > most || Mathf.Abs(d.y) > most + 1.2f;
 
-        // 등 뒤의 종: everyone sees it but he; a mate close by takes it off; after twenty seconds it swallows him.
+        // 등 뒤의 종: everyone sees it but he; a mate close by takes it off; then it swallows him, and its stroke throws off the rest.
         void StepBackBell(PrayerThing t, PrayerNumbers n, float dt)
         {
             var v = t.target;
@@ -1015,16 +1161,31 @@ namespace ChessFight.RagdollLab
             if (t.age < t.life) return;
             if (v.SkillUntargetable || v.Floating || v.State != PawnState.Active) { t.age = t.life; return; }
             t.Go(1, n.backHold);
+            PrayBlast(v.FeetPoint, n.backWave, 6f, 2.6f, "등 뒤의 종", v);
             PrayHitFx(t, v, v.FeetPoint, Vector3.down);
         }
 
-        // 성당 문: a great door across the leader's way; alone it takes eight seconds to push open, two do it in two.
+        // 성당 문: a great door across the leader's way; whoever it falls on bounces off its wood, dazed; one alone pushes long, two
+        // far less. (Not flat: 납작이 is the knight's alone, dy 2026-12-30 22:41.)
         void StepGate(PrayerThing t, PrayerNumbers n, float dt)
         {
             if (t.age >= t.life) { t.over = true; return; }
             if (t.phase == 1) return;   // open for good
             if (t.age < 0.35f) return;
             Vector3 side = Vector3.Cross(Vector3.up, t.dir);
+            if (t.vel.x < 0.5f)
+            {
+                t.vel.x = 1f;   // (landed)
+                foreach (var e in All)
+                {
+                    if (!PrayerFoe(e)) continue;
+                    Vector3 rel = e.bodies[0].position - t.at;
+                    if (Mathf.Abs(Vector3.Dot(rel, side)) > n.gateWide * 0.5f || Mathf.Abs(Vector3.Dot(rel, t.dir)) > 1.1f || rel.y < -1f || rel.y > n.gateHigh) continue;
+                    PrayThrow(e, -t.dir, n.gateThrow, 3.6f, "성당 문");
+                    e.GiveCc(Cc4.Dizzy, n.gateDizzy, this, null, PawnRushSkillIds.ChurchGate);
+                    PrayHitFx(t, e, e.HeadAt, -t.dir, 1f);
+                }
+            }
             int pushing = 0;
             foreach (var e in All)
             {
@@ -1045,24 +1206,23 @@ namespace ChessFight.RagdollLab
             PrayHitFx(t, null, t.at, t.dir);
         }
 
-        // 축하합니다!: the first enemy into the next section is made a winner, and then dropped through the floor.
+        // 축하합니다!: the first three enemies into the next section are made winners, and then dropped through the floor.
         void StepCongrats(PrayerThing t, PrayerNumbers n)
         {
             if (t.phase == 0)
             {
-                if (t.age >= t.life) { t.over = true; return; }
+                if (t.age >= t.life || t.count >= n.winMany) { t.over = true; return; }
                 int section = CourseSkills.SectionOf != null ? CourseSkills.SectionOf(t.from) : -1;
                 foreach (var e in All)
                 {
-                    if (!PrayerFoe(e) || e.State != PawnState.Active || !e.Grounded) continue;
+                    if (!PrayerFoe(e) || t.met.Contains(e) || e.State != PawnState.Active || !e.Grounded || t.count >= n.winMany) continue;
                     bool there = section >= 0 ? CourseSkills.SectionOf(e.FeetPoint) > section : RaceOf(e) > t.size + 9f;
                     if (!there) continue;
-                    t.target = e;
-                    t.Go(1, n.winCheer);
-                    t.at = e.FeetPoint;
-                    t.dir = FlatDir(e.facing);
-                    PrayHitFx(t, e, e.HeadAt, Vector3.up);
-                    return;
+                    t.met.Add(e);
+                    t.count++;
+                    var win = PrayThing(PawnRushSkillIds.Congrats, e, e.FeetPoint, e.facing, n.winCheer, 1);
+                    win.count = t.count;
+                    PrayHitFx(win, e, e.HeadAt, Vector3.up, 10f + t.count);
                 }
                 return;
             }
@@ -1082,7 +1242,7 @@ namespace ChessFight.RagdollLab
             if (t.age >= t.life) t.over = true;
         }
 
-        // 스큐어: a long candlestick across the course; up to four in its line are strung on it and must run as one.
+        // 스큐어: a long candlestick across the course; all in its line are strung on it, must run as one, and are flung off it.
         void StepSkewer(PrayerThing t, PrayerNumbers n, float dt)
         {
             if (t.phase == 0)
@@ -1092,7 +1252,7 @@ namespace ChessFight.RagdollLab
                 t.at = t.from + t.dir * t.vel.x;
                 foreach (var e in All)
                 {
-                    if (!PrayerFoe(e) || t.crew.Contains(e) || t.crew.Count >= 4 || e.CurrentCc == Cc4.Frozen) continue;
+                    if (!PrayerFoe(e) || t.crew.Contains(e) || t.crew.Count >= Mathf.Min(n.skewerMany, PrayerThing.CrewMost) || e.CurrentCc == Cc4.Frozen) continue;
                     Vector3 rel = e.Chest - t.from;
                     float along = Vector3.Dot(rel, t.dir);
                     if (along < was - 0.5f || along > t.vel.x + 0.3f || Flat(rel - t.dir * along).magnitude > n.skewerWide) continue;
@@ -1119,8 +1279,9 @@ namespace ChessFight.RagdollLab
             {
                 foreach (var e in t.crew)
                 {
-                    e.EndFlight(Vector3.up * 2.2f + Vector3.Cross(Vector3.up, t.dir) * Random.Range(-1.5f, 1.5f));
-                    e.Stagger(0.3f);
+                    e.EndFlight();
+                    PrayThrow(e, Quaternion.Euler(0f, Random.Range(-35f, 35f), 0f) * -RaceWay(e.FeetPoint, e), n.skewerThrow, 3f, "스큐어");
+                    PrayHitFx(t, e, e.Chest, Vector3.up, 20f);
                 }
                 t.crew.Clear();
                 t.over = true;
@@ -1172,13 +1333,9 @@ namespace ChessFight.RagdollLab
             t.at = v.bodies[0].position - FlatDir(v.facing) * 0.32f;
             if (t.age >= t.life)
             {
-                Vector3 up = ThrowArc(FlatDir(v.facing), 3.5f, 3.6f);
-                foreach (var e in All)
-                {
-                    if (e == null || (e != v && !PrayerFoe(e)) || (e.bodies[0].position - v.bodies[0].position).magnitude > 2.3f) continue;
-                    Vector3 w = e == v ? up : ThrowArc(e.bodies[0].position - v.bodies[0].position, 3f, 1.6f);
-                    SkillHit(e, w, true, "물어뜯는 해골");
-                }
+                PrayThrow(v, -RaceWay(v.FeetPoint, v), n.skullThrow, 5.5f, "물어뜯는 해골");
+                v.GiveCc(Cc4.Dizzy, 4f, this);
+                PrayBlast(v.FeetPoint, n.skullBlast, n.skullThrow * 0.7f, 4f, "물어뜯는 해골", v, 3.5f);
                 PrayHitFx(t, v, v.bodies[0].position, Vector3.up, 2f);
                 t.over = true;
                 return;
@@ -1228,8 +1385,8 @@ namespace ChessFight.RagdollLab
             PrayHitFx(t, v, v.HeadAt, -back, t.count);
         }
 
-        // 마지막 촛불: each enemy who passes puts one out; the third is blown back.
-        void StepCandles(PrayerThing t)
+        // 마지막 촛불: each enemy who passes puts one out and is blown back by it; the third goes off with everyone near.
+        void StepCandles(PrayerThing t, PrayerNumbers n)
         {
             if (t.age >= t.life || (t.count == 0 && t.clock <= 0f)) { t.over = true; return; }
             if (t.count == 0) return;
@@ -1247,11 +1404,12 @@ namespace ChessFight.RagdollLab
                 t.met.Add(e);
                 t.count--;
                 PrayHitFx(t, e, t.at + Vector3.up * 0.7f, t.dir, t.count);
-                if (t.count > 0) continue;
+                Vector3 back = -t.dir * Mathf.Sign(along);   // (to the side he came from)
+                if (t.count > 0) { PrayThrow(e, back, n.candleThrow, 3f, "마지막 촛불"); continue; }
                 t.clock = 1.2f;
-                Vector3 v = ThrowArc(-t.dir, 9f, 3.6f);
-                SkillHit(e, v, true, "마지막 촛불");
-                if (skillHitFloored) e.Launch(e.CcThrow4(v));
+                PrayThrow(e, back, n.candleLast, 5f, "마지막 촛불");
+                e.GiveCc(Cc4.Dizzy, 4f, this);
+                PrayBlast(t.at, n.candleBlast, n.candleLast * 0.8f, 4f, "마지막 촛불", e, 3f);
                 return;
             }
         }
@@ -1278,8 +1436,9 @@ namespace ChessFight.RagdollLab
                         PrayHitFx(t, e, e.bodies[0].position, FlatDir(-rel), 8 + i);
                         break;
                     }
-                    Vector3 v = FlatDir(rel) * n.sheepBounce + Vector3.up * 3f;
+                    Vector3 v = FlatDir(rel) * n.sheepBounce + Vector3.up * 4.6f;
                     e.Launch(e.CcThrow4(v));
+                    e.Stagger(0.5f);
                     PrayHitFx(t, e, e.bodies[0].position, FlatDir(rel), i);
                     break;
                 }
@@ -1297,7 +1456,7 @@ namespace ChessFight.RagdollLab
             return at;
         }
 
-        // 천국의 열쇠: the floor opens like a door under the first enemy on it, shuts, and throws him out again.
+        // 천국의 열쇠: the floor opens like a door under an enemy on it, shuts, and throws him far back; three of them, one by one.
         void StepKey(PrayerThing t, PrayerNumbers n)
         {
             if (t.phase == 0)
@@ -1311,6 +1470,8 @@ namespace ChessFight.RagdollLab
                     if (Flat(rel).magnitude > n.keyHalf || !OnLaid(t, e)) continue;
                     t.target = e;
                     e.StandUp();
+                    t.count++;
+                    t.clock2 = t.life - t.age;   // (what is left of it for the next)
                     t.Go(1, n.keyHold);
                     PrayHitFx(t, e, t.at, Vector3.down);
                     return;
@@ -1318,18 +1479,25 @@ namespace ChessFight.RagdollLab
                 return;
             }
             var v = t.target;
-            if (v == null || v.SkillUntargetable || t.phase >= 2) { t.over = t.phase < 2 || t.age >= t.life; return; }
+            if (t.phase >= 2)
+            {
+                if (t.age < t.life) return;
+                if (t.count >= n.keyMany) { t.over = true; return; }
+                t.target = null;
+                t.Go(0, Mathf.Max(6f, t.clock2));
+                return;
+            }
+            if (v == null || v.SkillUntargetable && !v.flight) { t.Go(2, 0.7f); return; }
             v.Fly(t.at + Vector3.up * (standHeight + 0.05f), Vector3.zero, 0f, default, 12f);
             if (t.age < t.life) return;
             v.EndFlight(Vector3.zero);
-            Vector3 up = ThrowArc(-t.dir, 1.5f, n.keyThrow);
-            SkillHit(v, up, true, "천국의 열쇠");
+            PrayThrow(v, -RaceWay(t.at, v), n.keyBack, n.keyThrow, "천국의 열쇠");
             PrayHitFx(t, v, t.at, Vector3.up, 1f);
             t.Go(2, 0.7f);
         }
 
-        // 가짜 천국문: in at the golden gate, out of the sky twenty metres back.
-        void StepHeaven(PrayerThing t, PrayerNumbers n)
+        // 가짜 천국문: its light draws them in; out of the sky they come, far back.
+        void StepHeaven(PrayerThing t, PrayerNumbers n, float dt)
         {
             if (t.age >= t.life) { t.over = true; return; }
             if (t.age < 0.6f) return;
@@ -1337,8 +1505,15 @@ namespace ChessFight.RagdollLab
             {
                 if (!PrayerFoe(e) || e.State != PawnState.Active) continue;
                 Vector3 rel = e.bodies[0].position - (t.at + Vector3.up * 0.8f);
-                if (Flat(rel).magnitude > 1.15f || rel.y < -1.8f || rel.y > 2.4f) continue;
                 if (t.seen.TryGetValue(e, out float last) && t.age - last < 4f) continue;
+                float away = rel.magnitude;
+                if (away < n.heavenPull && away > 0.6f && SeesFoe(t.at, e))
+                {
+                    // Harder the nearer; running with all his might he still gets away from its edge.
+                    Vector3 to1 = -FlatDir(rel);
+                    if (Vector3.Dot(e.bodies[0].linearVelocity, to1) < 6f) e.AddVelocity(to1 * (n.heavenSuck * Mathf.Lerp(1f, 0.45f, away / n.heavenPull) * dt));
+                }
+                if (Flat(rel).magnitude > 1.15f || rel.y < -1.8f || rel.y > 2.4f) continue;
                 t.seen[e] = t.age;
                 Vector3 to = e.BackAlong(n.heavenBack, t.at);
                 float up = SolidRay(to + Vector3.up * 0.6f, Vector3.up, n.heavenHigh, out var hit) ? Mathf.Max(1.2f, hit.distance - 1.2f) : n.heavenHigh;
@@ -1363,8 +1538,8 @@ namespace ChessFight.RagdollLab
                 if (t.seen.TryGetValue(e, out float last) && t.age - last < 0.4f) continue;
                 t.seen[e] = t.age;
                 int key = Mathf.Clamp(Mathf.FloorToInt((along / n.organLong + 0.5f) * OrganKeys), 0, OrganKeys - 1);
-                float up = Mathf.Sqrt(2f * Gravity4 * n.organHigh);
-                Vector3 v = Flat(e.bodies[0].linearVelocity) * 0.55f + side * Random.Range(-1.6f, 1.6f);
+                float up = Mathf.Sqrt(2f * Gravity4 * n.organHigh) * Random.Range(0.85f, 1.1f);
+                Vector3 v = -RaceWay(e.FeetPoint, e) * n.organBack + side * Random.Range(-1.8f, 1.8f);
                 e.Launch(e.CcThrow4(v + Vector3.up * up));
                 PrayHitFx(t, e, LaidFloor(t, t.at + t.dir * ((key + 0.5f) / OrganKeys - 0.5f) * n.organLong), Vector3.up, key);
             }
@@ -1372,18 +1547,33 @@ namespace ChessFight.RagdollLab
 
         public const int OrganKeys = 10;
 
-        // 성물함: in he goes, carried over the bishop's head with only the legs out, and poured out where he likes.
+        // 성물함: in they go, carried over the bishop's head with only the legs out, and poured out far off where he likes.
         void StepBox(PrayerThing t, PrayerNumbers n)
         {
+            for (int i = t.crew.Count - 1; i >= 0; i--) if (t.crew[i] == null || t.crew[i].SkillUntargetable && !t.crew[i].flight || t.crew[i].Floating) t.crew.RemoveAt(i);
             var v = t.target;
-            if (v == null || v.SkillUntargetable || v.Floating) { t.over = true; return; }
+            if (v == null || v.SkillUntargetable && !v.flight || v.Floating)
+            {
+                if (t.crew.Count == 0) { t.over = true; return; }
+                t.target = v = t.crew[0];
+                t.crew.RemoveAt(0);
+            }
             Vector3 over = HeadAt + Vector3.up * 1.05f;
             bool lost = State != PawnState.Active || Floating || PrayerInUse != PawnRushSkillIds.Reliquary;
+            int all = 1 + t.crew.Count;
+            RagdollPawn At(int i) => i == 0 ? v : t.crew[i - 1];
+            // Side by side in the one box.
+            Vector3 Spot(int i) => over + Quaternion.Euler(0f, 360f * i / Mathf.Max(1, all) + 90f, 0f) * FlatDir(facing) * (all > 1 ? 0.26f : 0f) + Vector3.up * (0.06f * i);
             if (t.phase == 0)
             {
                 if (lost) { t.over = true; return; }
                 float k = Mathf.Clamp01(t.age / Mathf.Max(0.05f, t.life));
-                v.Fly(Vector3.Lerp(t.from, over, k), Vector3.zero, 180f * k, facing, 18f);
+                for (int i = 0; i < all; i++)
+                {
+                    var e = At(i);
+                    if (!t.seen.ContainsKey(e)) { t.seen[e] = 0f; boxFrom[e] = e.bodies[0].position; }
+                    e.Fly(Vector3.Lerp(boxFrom.TryGetValue(e, out var from) ? from : t.from, Spot(i), k), Vector3.zero, 180f * k, facing, 18f);
+                }
                 t.at = over;
                 if (k >= 1f)
                 {
@@ -1393,15 +1583,24 @@ namespace ChessFight.RagdollLab
                 return;
             }
             t.at = over;
-            v.Fly(over, Flat(bodies[0].linearVelocity), 180f, facing, 20f);
+            for (int i = 0; i < all; i++) At(i).Fly(Spot(i), Flat(bodies[0].linearVelocity), 180f, Quaternion.Euler(0f, 40f * i, 0f) * facing, 20f);
             if (!lost && t.clock2 < 0.5f && t.age < t.life) return;
-            // Poured out: ahead when he asks for it, where he stands when he falls or it can hold him no longer.
-            v.EndFlight();
-            Vector3 way = AimFlat(), w = lost ? Vector3.up * 1.5f : ArcTo4(v.FeetPoint, FeetPoint + way * n.boxThrow, 0.4f, out _);
-            SkillHit(v, w, true, "성물함");
-            if (skillHitFloored) v.Launch(v.CcThrow4(w));
+            // Poured out: ahead when he asks for it, where he stands when he falls or it can hold them no longer.
+            Vector3 way = AimFlat();
+            for (int i = 0; i < all; i++)
+            {
+                var e = At(i);
+                e.EndFlight();
+                Vector3 to = Quaternion.Euler(0f, (i - (all - 1) * 0.5f) * 14f, 0f) * way, w = lost ? Vector3.up * 1.5f + to : ThrowArc(to, n.boxThrow, 3.2f);
+                SkillHit(e, w, true, "성물함");
+                if (skillHitFloored || !lost) e.Launch(e.CcThrow4(w));
+                if (!lost) e.GiveCc(Cc4.Dizzy, 3.5f, this);
+            }
+            boxFrom.Clear();
             PrayHitFx(t, v, over, way, 1f);
             t.over = true;
         }
+
+        readonly Dictionary<RagdollPawn, Vector3> boxFrom = new Dictionary<RagdollPawn, Vector3>();
     }
 }

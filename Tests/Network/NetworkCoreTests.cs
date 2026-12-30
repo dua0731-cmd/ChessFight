@@ -5626,27 +5626,27 @@ public static class NetworkCoreTests
                 for (int seed=0; seed<40; seed++)
                     for (int map=1; map<=4; map++)
                         Check(hallTable.PickNames(seed,map)[5]==hallTable.Names(5)[map-1]&&hallTable.PickNames(seed,map)[0]==hallTable.PickNames(seed)[0],"the course table pins the same hall: seed "+seed+" map "+map); });
-            Test("R1251: the bishop's prayer - 24 results in six cells, the steps by time, the draw even and by the skill tree's switches, and its options in a loadout's text", () => {
-                var all=new HashSet<int>(); int[] want={3,4,6,3,4,4};
+            Test("R1251: the bishop's prayer - 27 results in six cells, the steps by time, the draw even and by the skill tree's switches, and its options in a loadout's text", () => {
+                var all=new HashSet<int>(); int[] want={3,5,7,3,5,4};
                 for (int c=0; c<6; c++) { var cell=PawnRushPrayer.Cell(c>=3,c%3+1); Check(cell.Length==want[c],"a cell's results: "+c);
                     foreach (int id in cell) Check(all.Add(id)&&PawnRushPrayer.IsGift(id)&&PawnRushPrayer.StepOf(id)==c%3+1&&PawnRushPrayer.ForAhead(id)==(c>=3)&&PawnRushPrayer.IdOf(PawnRushPrayer.IndexOf(id))==id&&PawnRushSkillIds.OfPrayer(id),"a result in one cell only: "+id); }
-                Check(all.Count==24&&PawnRushPrayer.Count==24&&PawnRushSkillIds.Prayer==183&&PawnRushPrayer.First==184&&PawnRushPrayer.Last==207&&!PawnRushPrayer.IsGift(PawnRushSkillIds.Prayer)&&PawnRushPrayer.IndexOf(PawnRushSkillIds.CrossRope)==-1&&PawnRushPrayer.IdOf(-1)==0&&PawnRushPrayer.IdOf(24)==0,"twenty-four results, their numbers");
+                Check(all.Count==27&&PawnRushPrayer.Count==27&&PawnRushSkillIds.Prayer==183&&PawnRushPrayer.First==184&&PawnRushPrayer.Last==210&&!PawnRushPrayer.IsGift(PawnRushSkillIds.Prayer)&&PawnRushPrayer.IndexOf(PawnRushSkillIds.CrossRope)==-1&&PawnRushPrayer.IdOf(-1)==0&&PawnRushPrayer.IdOf(27)==0,"twenty-seven results, their numbers");
                 Check(all.Count(PawnRushPrayer.IsRelic)==6,"six of them holy relics");
                 Check(PawnRushPrayer.StepAt(1.49f,1.5f,3f,5f)==0&&PawnRushPrayer.StepAt(1.5f,1.5f,3f,5f)==1&&PawnRushPrayer.StepAt(4.9f,1.5f,3f,5f)==2&&PawnRushPrayer.StepAt(60f,1.5f,3f,5f)==3,"how long he prayed is the step");
                 var rules=new PawnRushLoadout(); var seen=new Dictionary<int,int>();
-                for (uint roll=0; roll<600; roll++) { int id=PawnRushPrayer.Draw(rules,false,3,roll); seen.TryGetValue(id,out int n); seen[id]=n+1; }
-                Check(seen.Count==6&&seen.Values.All(n=>n==100)&&PawnRushPrayer.Draw(rules,false,0,7)==0,"every result of the cell as likely; nothing before the first step");
+                for (uint roll=0; roll<700; roll++) { int id=PawnRushPrayer.Draw(rules,false,3,roll); seen.TryGetValue(id,out int n); seen[id]=n+1; }
+                Check(seen.Count==7&&seen.Values.All(n=>n==100)&&PawnRushPrayer.Draw(rules,false,0,7)==0,"every result of the cell as likely; nothing before the first step");
                 Check(rules.Apply(PawnRushLoadout.OpPrayIn,128+PawnRushPrayer.IndexOf(PawnRushSkillIds.Greed))&&!rules.PrayIn(PawnRushSkillIds.Greed)&&!rules.Apply(PawnRushLoadout.OpPrayIn,128+PawnRushPrayer.IndexOf(PawnRushSkillIds.Greed)),"a result taken out of the draw, once");
                 for (uint roll=0; roll<60; roll++) Check(PawnRushPrayer.Draw(rules,false,3,roll)!=PawnRushSkillIds.Greed,"what is out never comes");
                 foreach (int id in PawnRushPrayer.Cell(false,3)) rules.Apply(PawnRushLoadout.OpPrayIn,128+PawnRushPrayer.IndexOf(id));
                 Check(PawnRushPrayer.StepOf(PawnRushPrayer.Draw(rules,false,3,4))==3,"a cell all taken out still gives one of it");
-                Check(rules.Apply(PawnRushLoadout.OpPrayAlways,1+PawnRushPrayer.IndexOf(PawnRushSkillIds.Choir))&&PawnRushPrayer.Draw(rules,false,1,5)==PawnRushSkillIds.Choir&&rules.Apply(PawnRushLoadout.OpPrayAlways,0)&&rules.prayAlways==0&&!rules.Apply(PawnRushLoadout.OpPrayAlways,25),"one result whatever is prayed for");
+                Check(rules.Apply(PawnRushLoadout.OpPrayAlways,1+PawnRushPrayer.IndexOf(PawnRushSkillIds.Choir))&&PawnRushPrayer.Draw(rules,false,1,5)==PawnRushSkillIds.Choir&&rules.Apply(PawnRushLoadout.OpPrayAlways,0)&&rules.prayAlways==0&&!rules.Apply(PawnRushLoadout.OpPrayAlways,28),"one result whatever is prayed for");
                 Check(PawnRushPrayer.Ahead(rules,2,4)&&!PawnRushPrayer.Ahead(rules,1,4)&&PawnRushPrayer.Ahead(rules,0,0),"ahead with half of the enemies behind him");
                 Check(rules.Apply(PawnRushLoadout.OpPraySide,PawnRushPrayer.SideBehind)&&!PawnRushPrayer.Ahead(rules,4,4)&&rules.Apply(PawnRushLoadout.OpPraySide,PawnRushPrayer.SideAhead)&&PawnRushPrayer.Ahead(rules,0,4)&&!rules.Apply(PawnRushLoadout.OpPraySide,3),"or held to one side");
-                Check(rules.Apply(PawnRushLoadout.OpPrayCrawl,1)&&rules.prayCrawl&&!rules.Apply(PawnRushLoadout.OpPrayCrawl,1)&&!rules.Apply(PawnRushLoadout.OpPrayIn,24)&&!rules.Apply(PawnRushLoadout.OpPrayIn,-1),"how he prays; no such result");
+                Check(rules.Apply(PawnRushLoadout.OpPrayCrawl,1)&&rules.prayCrawl&&!rules.Apply(PawnRushLoadout.OpPrayCrawl,1)&&!rules.Apply(PawnRushLoadout.OpPrayIn,27)&&!rules.Apply(PawnRushLoadout.OpPrayIn,-1),"how he prays; no such result");
                 var read=PawnRushLoadout.Decode(rules.Encode());
                 Check(read.Same(rules)&&read.prayOut==rules.prayOut&&read.praySide==PawnRushPrayer.SideAhead&&read.prayCrawl,"the options go into the text and back");
-                var other=new PawnRushLoadout(); for (int i=0; i<3; i++) other.Apply(PawnRushLoadout.OpPrayOut+i,(rules.prayOut>>(8*i))&255);
+                var other=new PawnRushLoadout(); for (int i=0; i<PawnRushLoadout.PrayOutParts; i++) other.Apply(PawnRushLoadout.PrayOutOp(i),(rules.prayOut>>(8*i))&255);
                 Check(other.prayOut==rules.prayOut&&!other.Same(rules),"the switches eight at a time; another crawl or side is another loadout");
                 string old=rules.Encode(); old=old.Substring(0,old.LastIndexOf('|'));
                 Check(PawnRushLoadout.Decode(old).prayOut==0&&PawnRushLoadout.Decode(old).Skill(PieceKind.Pawn,0)==rules.Skill(PieceKind.Pawn,0),"a text from before the prayer still reads"); });

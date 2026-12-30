@@ -1375,7 +1375,7 @@ namespace ChessFight.RagdollLab
         [Tooltip("성벽 짓기: 꺾는 횟수")]
         public int jyBuildTurns = 5;   // (2026-11-27: "벽 꺾는건 1번 더 가능해야함", four before)
 
-        [Header("비숍 기도와 그 결과물 24개 (R1251)")]
+        [Header("비숍 기도와 그 결과물 27개 (R1251)")]
         public PrayerNumbers pray = new PrayerNumbers();
     }
 }

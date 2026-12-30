@@ -141,6 +141,7 @@ namespace ChessFight.RagdollLab
             var lo = Loadout;
             // (The other slots' keys are in slotPress already: UpdateSkills put them there.)
             slotPress[0] = press;
+            RingByKey();   // (R1251: a hand bell in a bishop's hand, with his rope out)
             FeelSendKept(s, lo, dt);   // the hand feel: a key pressed a moment early goes now (RagdollPawn.HandFeel.cs)
 
             // (R1034, skill priority §4-5: floored by a skill in this very step, it makes this one step more - its own hit of

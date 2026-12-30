@@ -253,7 +253,7 @@ namespace ChessFight.RagdollLab
         // mini-games each team has cleared (team 0's in bits 0-1, team 1's in bits 2-3: they open the slots the timing keeps
         // closed).
         public const byte TypeLoadout = 13;   // (12 on the skill lab; main's 12 is the unstuck ask)
-        public const int LoadoutBytes = 4 + 1 + 8 + 1 + 1 + 1 + 1 + 1 + PawnRushLoadout.Rows * PawnRushLoadout.Slots + PawnRushLoadout.Rows + 5;   // 53 (R1251: + the prayer's options) (six rows since the king has one, four slots since the queen has R)
+        public const int LoadoutBytes = 4 + 1 + 8 + 1 + 1 + 1 + 1 + 1 + PawnRushLoadout.Rows * PawnRushLoadout.Slots + PawnRushLoadout.Rows + PawnRushLoadout.PrayOutParts + 2;   // 54 (R1251: + the prayer's options) (six rows since the king has one, four slots since the queen has R)
         public const byte TypeLoadoutAsk = 14;
         // R1251: what the bishop's prayers have left in the match and what each bishop has drawn (PrayerThings.Write's list), the
         // host's to everyone: about fifteen times a second while there is anything, a few times more once all is gone.
@@ -647,7 +647,7 @@ namespace ChessFight.RagdollLab
                     w.Write((byte)Mathf.Clamp(loadout.Raw(row, slot), 0, 255));
             for (int row = 0; row < PawnRushLoadout.Rows; row++) w.Write((byte)Mathf.Clamp(loadout.stages[row], 1, 3));
             // R1251, the prayer: the results out of the draw (a bit each), the one always given, whose list and how he prays.
-            for (int i = 0; i < 3; i++) w.Write((byte)((loadout.prayOut >> (8 * i)) & 0xFF));
+            for (int i = 0; i < PawnRushLoadout.PrayOutParts; i++) w.Write((byte)((loadout.prayOut >> (8 * i)) & 0xFF));
             w.Write((byte)(PawnRushPrayer.IndexOf(loadout.prayAlways) + 1));
             w.Write((byte)(Mathf.Clamp(loadout.praySide, PawnRushPrayer.SideAuto, PawnRushPrayer.SideAhead) | (loadout.prayCrawl ? 4 : 0) | (Mathf.Clamp(loadout.prayWay, 0, PawnRushLoadout.PickAtOnce) << 3)));
             return streams.Finish();
@@ -707,9 +707,9 @@ namespace ChessFight.RagdollLab
                 for (int slot = 0; slot < PawnRushLoadout.Slots; slot++)
                     into.Set(row, slot, r.ReadByte());
             for (int row = 0; row < PawnRushLoadout.Rows; row++) into.SetStage(row, r.ReadByte());
-            int prayOut = r.ReadByte() | (r.ReadByte() << 8) | (r.ReadByte() << 16), always = r.ReadByte(), pray = r.ReadByte();
+            int prayOut = r.ReadByte() | (r.ReadByte() << 8) | (r.ReadByte() << 16) | (r.ReadByte() << 24), always = r.ReadByte(), pray = r.ReadByte();
             if (always > PawnRushPrayer.Count || (pray & ~31) != 0 || (pray >> 3) > PawnRushLoadout.PickAtOnce || (pray & 3) > PawnRushPrayer.SideAhead) return false;
-            into.prayOut = prayOut;
+            into.prayOut = prayOut & ((1 << PawnRushPrayer.Count) - 1);
             into.prayAlways = PawnRushPrayer.IdOf(always - 1);
             into.praySide = pray & 3;
             into.prayCrawl = (pray & 4) != 0;

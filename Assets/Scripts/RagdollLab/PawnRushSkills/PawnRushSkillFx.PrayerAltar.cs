@@ -10,8 +10,9 @@ namespace ChessFight.RagdollLab
     /// <summary>
     /// R1251: where the bishop prays (dy 2026-12-30 20:16: "돗자리를 깔던지 아무튼 기도할 수 있는 환경을 비숍이 만드는 거고 … 사운드는 좀 더 성스러운
     /// 느낌으로 바꿔야 돼. 애니메이션도 그렇고"): a red mat he rolls out, two tall candles, an open book; then, step by step, a halo and small
-    /// candles round him, the light of a rose window on the floor with feathers coming down, and at the last a glory behind him. Drawn
-    /// from the piece's own public state alone, so every PC shows it.
+    /// candles round him; the light of a rose window, the shafts and the glory come only when he has been heard (since dy 22:08, "너무 과한
+    /// 것 같아": while he prays the comedy is his own, PawnRushSkillFx.PrayerPlea.cs). Drawn from the piece's own public state alone, so
+    /// every PC shows it.
     /// </summary>
     public sealed partial class PawnRushSkillFx
     {
@@ -21,9 +22,14 @@ namespace ChessFight.RagdollLab
         {
             public Transform root, lie, cloth, roll, book, rose, ring, glow, rays, halo, halo2, glory;
             public readonly List<Transform> sticks = new List<Transform>(), small = new List<Transform>(), flames = new List<Transform>();
-            public float lit, leave = -1f, mote, down, spin, s1, s2, s3, room = 2.05f;
+            public float lit, leave = -1f, mote, down, spin, s1, s2, s3, light, room = 2.05f;
             public bool lost;
             public Vector3 at;
+            // The act (PawnRushSkillFx.PrayerPlea.cs): how far his clock was last frame, the mat's height, what jumps at each knock.
+            public float act = -1f, high, knock, handK, wet, puff, haloV;
+            public Vector3 haloAt, haloGo;
+            public Transform hand, bubble;
+            public readonly List<Vector3> stickAt = new List<Vector3>();
         }
 
         Texture2D prCloth, prRose, prGlory, prFlameTex, prShaft;
@@ -316,12 +322,15 @@ namespace ChessFight.RagdollLab
                 a.root.position = a.at;
                 a.lie.rotation = PrMatLie(a.at, way);
             }
-            float k = laying ? Mathf.Clamp01(p.PlanTime / Mathf.Max(0.1f, n.lay)) : 1f, t = p.PrayedFor;
+            float k = laying ? Mathf.Clamp01(p.PlanTime / Mathf.Max(0.1f, n.lay)) : 1f;
             int step = p.PrayedStep;
+            // Heard: with the "아멘" the light comes down through a window that is not there, with the "땡" all of it.
+            float amen = rising ? p.PlanTime - n.AmenAt(step) : -1f, ding = rising ? p.PlanTime - n.DingAt(step) : -1f;
             a.s1 = Mathf.MoveTowards(a.s1, step >= 1 ? 1f : 0f, dt / 1.1f);
             a.s2 = Mathf.MoveTowards(a.s2, step >= 2 ? 1f : 0f, dt / 1.5f);
-            a.s3 = Mathf.MoveTowards(a.s3, rising ? step >= 3 ? 1f : 0.55f : 0f, dt / 0.45f);
-            float s1 = Mathf.SmoothStep(0f, 1f, a.s1), s2 = Mathf.SmoothStep(0f, 1f, a.s2), s3 = Mathf.SmoothStep(0f, 1f, a.s3);
+            a.light = Mathf.MoveTowards(a.light, amen > 0f ? step >= 3 ? 1f : 0.55f : 0f, dt / (step >= 3 ? 1f : 0.45f));
+            a.s3 = Mathf.MoveTowards(a.s3, ding > 0f ? step >= 3 ? 1f : 0.55f : 0f, dt / 0.16f);
+            float s1 = Mathf.SmoothStep(0f, 1f, a.s1), s2 = Mathf.SmoothStep(0f, 1f, a.light), s3 = Mathf.SmoothStep(0f, 1f, a.s3);
 
             // The mat: the roll in his hands, thrown down, running out before him.
             float run = Mathf.SmoothStep(0f, 1f, (k - 0.3f) / 0.34f);
@@ -343,7 +352,7 @@ namespace ChessFight.RagdollLab
             if (!laying) a.lit += dt;
             for (int i = 0; i < a.small.Count; i++)
             {
-                float since = i < 4 ? (a.s1 - 0.12f * i) * 1.1f : (a.s2 - 0.07f * (i - 4)) * 1.5f;
+                float since = i < 4 ? (a.s1 - 0.12f * i) * 1.1f : (a.s2 - 0.07f * (i - 4)) * 1.5f;   // (what he has earned so far, to be seen from afar)
                 a.small[i].localScale = V(Mathf.Max(0.001f, Kit.EaseOutBack(Mathf.Clamp01(since / 0.3f))));
             }
             for (int i = 0; i < a.flames.Count; i++)
@@ -354,12 +363,13 @@ namespace ChessFight.RagdollLab
                 PrFlicker(f);
             }
 
+            PrActStep(b, a, dt);
             // The light on the floor and from above.
             float on = Mathf.Clamp01(a.lit / 0.8f), breath = 1f + 0.035f * Mathf.Sin(Clock * 1.5f);
             a.spin += dt * (5f + 16f * s3);
             float wide = a.room * 2f;
-            a.glow.localScale = V(Mathf.Min(1.7f + 1f * s1 + 1.4f * s2 + 1.8f * s3, wide * 1.4f) * on * breath + 0.001f);
-            a.ring.localScale = V(Mathf.Min(2.3f + 0.9f * s2, wide * 1.12f) * (1f + 0.5f * s3) * s1 * breath + 0.001f);
+            a.glow.localScale = V(Mathf.Min(1.5f + 0.4f * s1 + 1.8f * s2 + 1.8f * s3, wide * 1.4f) * on * breath + 0.001f);
+            a.ring.localScale = V(Mathf.Min(2.3f + 0.9f * Mathf.SmoothStep(0f, 1f, a.s2), wide * 1.12f) * (1f + 0.5f * s3) * s1 * breath + 0.001f);
             a.rose.localScale = V(wide * (1f + 0.35f * s3) * (0.25f + 0.75f * s2) * (s2 > 0f ? 1f : 0f) + 0.001f);
             a.rose.localRotation = E(0f, a.spin, 0f);
             a.rose.gameObject.SetActive(s2 > 0f);
@@ -369,19 +379,17 @@ namespace ChessFight.RagdollLab
                 // Shafts through a high window: a fan that hardly moves, each breathing on its own.
                 var q = a.rays.GetChild(i);
                 float lean = (i - 3) * (1.1f + 1.2f * s2), beat = 0.72f + 0.28f * Mathf.Sin(Clock * (0.55f + 0.13f * i) + i * 2.1f);
-                float share = i == 3 ? 1f : i == 2 || i == 4 ? Mathf.Max(0.35f, s1) : i == 1 || i == 5 ? s2 : Mathf.Max(0f, s2 * 2f - 1f);
+                float share = i == 3 ? s2 : i == 2 || i == 4 ? s2 : i == 1 || i == 5 ? Mathf.Clamp01(s2 * 1.6f - 0.6f) : Mathf.Max(0f, s2 * 2f - 1f);
                 Vector3 face = cam != null ? cam.transform.forward : Vector3.forward;
                 face.y = 0f;
                 q.localRotation = (face.sqrMagnitude > 0.01f ? Quaternion.LookRotation(face) : Quaternion.identity) * E(0f, 0f, lean + 0.5f * Mathf.Sin(Clock * 0.4f + i));
-                q.localScale = new Vector3((0.95f + 0.6f * s1 + 0.7f * s2 + 1.5f * s3) * beat * share * on + 0.001f, 1f, 1f);
+                q.localScale = new Vector3((0.9f + 1.1f * s2 + 1.5f * s3) * beat * share * on + 0.001f, 1f, 1f);
             }
 
-            // Over his head: the halo, then a second one with stars; behind him, for whoever looks, the glory.
+            // Over his head: a cheap halo with the first step, crooked and on a spring; heard, a second one with stars, and behind him, for
+            // whoever looks, the glory.
             Vector3 top = DrawnHead(p) + Vector3.up * (PrTop(p) + 0.1f + 0.015f * Mathf.Sin(Clock * 1.7f));
-            a.halo.gameObject.SetActive(s1 > 0f);
-            a.halo.position = top;
-            a.halo.rotation = E(7f, Clock * 25f, 0f);
-            a.halo.localScale = V(0.2f * Kit.EaseOutBack(Mathf.Clamp01(a.s1 * 2f)) * (1f + 0.25f * s3) + 0.001f);
+            PrHaloStep(a, p, top, s1, s2, s3, dt);
             a.halo2.gameObject.SetActive(s2 > 0f);
             a.halo2.position = top + Vector3.up * 0.05f;
             a.halo2.rotation = E(-5f, -Clock * 18f, 0f);
@@ -397,7 +405,7 @@ namespace ChessFight.RagdollLab
 
             // Gold dust going up slowly, white feathers coming down.
             if (laying) return;
-            a.mote -= dt * (5f + 7f * s1 + 9f * s2 + 40f * s3);
+            a.mote -= dt * (2f + 3f * s1 + 14f * s2 + 40f * s3);
             while (a.mote < 0f)
             {
                 a.mote += 1f;
@@ -421,6 +429,8 @@ namespace ChessFight.RagdollLab
             if (a.leave < 0f)
             {
                 a.leave = 0f;
+                if (a.bubble != null) a.bubble.gameObject.SetActive(false);
+                if (a.hand != null) a.hand.gameObject.SetActive(false);
                 a.glory.gameObject.SetActive(false);
                 a.halo.gameObject.SetActive(false);
                 a.halo2.gameObject.SetActive(false);
@@ -441,31 +451,50 @@ namespace ChessFight.RagdollLab
             if (a.lost)
             {
                 for (int i = 0; i < a.sticks.Count; i++) a.sticks[i].localRotation = E(0f, 0f, (i == 0 ? 88f : -88f) * Kit.EaseIn(Mathf.Clamp01(a.leave / 0.28f)));
-                a.cloth.localRotation = E(-46f * Mathf.Sin(Mathf.PI * k), 0f, 14f * k);
-                a.cloth.localPosition = V(0f, 0.7f * Mathf.Sin(Mathf.PI * k * 0.9f), MatBack - 0.5f * k);
+                a.cloth.gameObject.SetActive(false);   // (he is rolled up in it: PrRollUp)
             }
             float small = a.leave > 0.35f ? Mathf.Clamp01(1f - (a.leave - 0.35f) / 0.3f) : 1f;
             a.lie.localScale = V(Mathf.Max(0.001f, a.lost ? small : left));
             if (!a.lost) a.lie.localPosition = Vector3.up * (0.9f * Kit.EaseIn(k));
         }
 
-        /// <summary>His prayer has been heard (PrayHeard): a pillar of light and all the bells; after the third step far more.</summary>
+        /// <summary>His prayer has been heard (PrayHeard). Everything stops dead. Then "아멘", low and dignified, in a great church's echo;
+        /// and "땡!", and only now the light, the stars and the step's name.</summary>
         void PrHeardFx(SkillFxEvent e, int step)
         {
             bool high = step >= 3;
-            string c = "#FFDF92";
-            PrSound(PrSnd.Glory, e.at, high ? 1f : 0.62f, 1f, 400f);
-            if (high) PrSound(PrSnd.Bell, e.at, 0.6f, 0.75f, 400f);
-            for (int i = 0; i < (high ? 3 : 1); i++) PrRingOut(e.at + Vector3.up * (0.06f + 0.02f * i), 0.5f, (high ? 4.5f : 2.8f) + 1.8f * i, c, 0.8f + 0.25f * i);
-            int stars = high ? 34 : 16;
-            for (int i = 0; i < stars; i++)
+            const string C = "#FFDF92";
+            var by = e.by;
+            var n = by != null && by.PawnRushSkills != null ? by.PawnRushSkills.pray : new PrayerNumbers();
+            float amen = n.AmenAt(step), ding = n.DingAt(step);
+            PrSound(PrSnd.Amen, e.at, high ? 1f : 0.7f, high ? 1f : 1.55f, 400f, amen);
+            PrSound(PrSnd.Ding, e.at, high ? 0.85f : 0.6f, high ? 1f : 1.12f, high ? 400f : 90f, ding);
+            bool said = false, rung = false;
+            kit.Run(ding + 0.1f, (fx, d) =>
             {
-                float a = i * Mathf.PI * 2f / stars;
-                PrBitAt(PrStar, PrM(i % 3 == 0 ? "#FFF6DC" : "#FFD766", 0.6f, 0.2f, 1.9f), e.at + V(Mathf.Cos(a) * 0.5f, 0.25f, Mathf.Sin(a) * 0.5f), V(Mathf.Cos(a) * (high ? 2.4f : 1.5f), Random.Range(1.6f, high ? 4.6f : 3f), Mathf.Sin(a) * (high ? 2.4f : 1.5f)), V(Random.Range(0.05f, 0.1f)), high ? 1.7f : 1.1f, 2.2f, 0.8f, 260f);
-            }
-            if (high) PrFeather(e.at + Vector3.up * 1.2f, 22, 2.4f, 1.4f);
-            PrWord($"기도 {step}단계", e.at + Vector3.up * 1.9f, Vector3.up * 0.35f, Hex(c), high ? 0.42f : 0.32f, 1.5f, 0.15f);
-            if (high) Shake(0.03f * PrNear(e.at, 16f), 0.5f);
+                if (by == null) return false;
+                if (!said && fx.age >= amen)
+                {
+                    said = true;
+                    PrWord("아멘.", PrMouth(by) + PrSide(by) * 0.45f, Vector3.up * 0.12f, Hex("#FFF6DC"), high ? 0.34f : 0.24f, high ? 1.7f : 0.8f, 0.12f);
+                }
+                if (rung || fx.age < ding) return true;
+                rung = true;
+                Vector3 at = PrFeet(by);
+                PrWord("땡!", DrawnHead(by) + Vector3.up * 0.85f, Vector3.up * 0.5f, Hex("#FFD23F"), high ? 0.4f : 0.3f, 0.8f, 0.3f, 8f);
+                PrWord($"기도 {step}단계", at + Vector3.up * 1.95f, Vector3.up * 0.35f, Hex(C), high ? 0.42f : 0.32f, 1.5f, 0.15f);
+                for (int i = 0; i < (high ? 3 : 1); i++) PrRingOut(at + Vector3.up * (0.06f + 0.02f * i), 0.5f, (high ? 4.5f : 2.8f) + 1.8f * i, C, 0.8f + 0.25f * i);
+                int stars = high ? 34 : 16;
+                for (int i = 0; i < stars; i++)
+                {
+                    float a = i * Mathf.PI * 2f / stars;
+                    PrBitAt(PrStar, PrM(i % 3 == 0 ? "#FFF6DC" : "#FFD766", 0.6f, 0.2f, 1.9f), at + V(Mathf.Cos(a) * 0.5f, 0.25f, Mathf.Sin(a) * 0.5f), V(Mathf.Cos(a) * (high ? 2.4f : 1.5f), Random.Range(1.6f, high ? 4.6f : 3f), Mathf.Sin(a) * (high ? 2.4f : 1.5f)), V(Random.Range(0.05f, 0.1f)), high ? 1.7f : 1.1f, 2.2f, 0.8f, 260f);
+                }
+                if (!high) return true;
+                PrFeather(at + Vector3.up * 1.2f, 22, 2.4f, 1.4f);
+                Shake(0.03f * PrNear(at, 16f), 0.4f);
+                return true;
+            });
         }
     }
 }
