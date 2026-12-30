@@ -1940,6 +1940,17 @@ Q 다시	Q again	再按 Q	Q ещё раз
 행차 → {0} 돌돌 말기!	Royal Procession → {0} rolled up!	驾到 → {0} 被卷起！	Выход королевы → {0} в рулоне!
 나이트 밟기! 바닥 편자를 피하세요	Knight stomp! Get off the horseshoe	骑士践踏！避开地上的马蹄铁	Топот коня! Уйдите с подковы
 잡혔습니다!  {0}초	Caught!  {0}s	被抓住了！  {0} 秒	Вас схватили!  {0} с
+# --- R1253: the knight's leap and rage (RagdollPawn.KnightRush.cs, PawnRushPlanMarks.KnightRush.cs, PawnRushSkillPrompts.cs)
+껑충 콱!	Hop & Squash!	一跃踩扁！	Прыг и хрясь!
+두 칸 뛰고, 공중에서 한 번 더 누르면 한 칸 꺾어 콱! 밟힌 적은 납작이	Leaps two squares. Press again in the air to bend one square and stomp. Whoever is under it goes flat	跃出两格，空中再按一次可转向一格踩下，被踩的敌人变扁	Прыгает на две клетки. Ещё нажатие в воздухе: поворот на клетку и топот. Кто под копытами, тот в лепёшку
+고삐 풀린 망아지	Runaway Colt	脱缰的小马	Жеребец без узды
+15초 동안 지치지 않고 날뛴다. 끝나면 뻗어 버린다	Runs wild for 15 seconds without tiring, then drops flat out	15 秒内不知疲倦地狂奔，结束后瘫倒在地	15 секунд носится без устали, а потом валится с ног
+방향	Direction	方向	Куда
+고삐 풀림	Running wild	脱缰中	Без узды
+힘 빠지기 전에 빠져나와!	Get out before you tire!	趁还有力气快撤！	Уходите, пока есть силы!
+헥헥… 힘이 다 빠졌다	Huff, puff… no strength left	呼哧呼哧……没力气了	Уф, уф… сил больше нет
+공중에서 한 번 더 누르면 표시한 곳을 밟습니다	Press again in the air to stomp the mark	空中再按一次，踩向标记处	Нажмите ещё раз в воздухе, чтобы ударить по метке
+쿵!	Thud!	咚！	Бум!
 # --- R1174: Sword Fight lines that had no row (SwordFightMatch.Box.cs, .Hud.cs, .Moves.cs, .ReworkHud.cs)
 상자가 열렸어요!	The box is open!	箱子打开了！	Сундук открыт!
 빛나는 아이템을 먼저 밟으면 궁극기	First to step on the glowing item gets the ultimate	先踩到发光道具的人获得终极技能	Кто первым наступит на светящийся предмет, получит ультимейт

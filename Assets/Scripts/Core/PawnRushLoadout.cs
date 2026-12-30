@@ -110,16 +110,16 @@ namespace ChessFight.Network
         // driven ultimate played out on the key (RagdollPawn.HolyDescent.cs); Sword Fight's loadout gives it to the bishop
         // (SwordFightSkills.RushUltOf), Pawn Rush keeps the long diagonal.
         public const int HolyDescent = 182;
-        // R1239 (dy, 12-30): the knight's two made anew - the leap of two presses, aimed by the player and not by a target,
+        // R1253 (dy, 12-30): the knight's two made anew - the leap of two presses, aimed by the player and not by a target,
         // and the rage that ends flat out (RagdollPawn.KnightRush.cs). 220..224 are the knight's: 183..207 the bishop's
         // prayer, 208.. his rope, 215..219 the queen's sword are kept for the threads that make them.
         public const int KnightLeap = 220, KnightRage = 221;
 
         /// <summary>One of the set 4판's skills (136..180, the diagonal hit split off the two steps, 181, and the knight's two
-        /// of R1239): the skill tree's own list; every other one is retired.</summary>
+        /// of R1253): the skill tree's own list; every other one is retired.</summary>
         public static bool SetFour(int id) => (id >= Trip4 && id <= WallBuild) || id == DiagHit || KnightRush(id);
 
-        /// <summary>One of the knight's two of R1239 (220, 221).</summary>
+        /// <summary>One of the knight's two of R1253 (220, 221).</summary>
         public static bool KnightRush(int id) => id == KnightLeap || id == KnightRage;
 
         /// <summary>One of the ten the user wrote (171..180, the "JY" tag), and the diagonal hit split off its two steps (181).</summary>

@@ -6,7 +6,7 @@ using UnityEngine;
 namespace ChessFight.RagdollLab
 {
     /// <summary>
-    /// R1239: what the screen of its own player says of the knight's rage - the seconds left as a bar over the stamina (a success
+    /// R1253: what the screen of its own player says of the knight's rage - the seconds left as a bar over the stamina (a success
     /// shown as "+2초" on it, red at the last three), then how long it stays spent - and the warning to an enemy its leap's mark
     /// is on (as the older stomp's, DrawJyScreen). Read from the piece's public state: the same on a client.
     /// </summary>

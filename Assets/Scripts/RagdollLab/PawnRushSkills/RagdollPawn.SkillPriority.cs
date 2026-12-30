@@ -186,7 +186,7 @@ namespace ChessFight.RagdollLab
         bool HoldBreaks4 => !StruckThisStep4 && ((ccLeft > 0f && cc == Cc4.Flat) || Bound4);
 
         /// <summary>§4-6: the skills that carry the body - bound, they do not start (the ones in place do): the two steps,
-        /// the diagonal hit, the jump and stomp, 히힝!, the back kick (its hop), the knight's leap of R1239.</summary>
+        /// the diagonal hit, the jump and stomp, 히힝!, the back kick (its hop), the knight's leap of R1253.</summary>
         static bool MovesBody4(int id) =>
             id == PawnRushSkillIds.StepsDiag || id == PawnRushSkillIds.DiagHit || id == PawnRushSkillIds.JumpStomp
             || id == PawnRushSkillIds.Neigh || id == PawnRushSkillIds.BackKick4 || id == PawnRushSkillIds.KnightLeap;

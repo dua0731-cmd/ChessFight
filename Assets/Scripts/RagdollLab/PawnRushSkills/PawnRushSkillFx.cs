@@ -352,7 +352,7 @@ namespace ChessFight.RagdollLab
                 case SkillFxKind.S4Teeter:
                     try { SetFourFx(e); } catch (System.Exception ex) { FxFault("set 4 moment", ex); }
                     break;
-                // R1239: the knight's leap and rage (PawnRushSkillFx.KnightRush.cs).
+                // R1253: the knight's leap and rage (PawnRushSkillFx.KnightRush.cs).
                 case SkillFxKind.KnightRush:
                     try { KnightRushFx(e); } catch (System.Exception ex) { FxFault("knight rush", ex); }
                     break;

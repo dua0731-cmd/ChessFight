@@ -7,7 +7,7 @@ using Random = UnityEngine.Random;
 namespace ChessFight.RagdollLab
 {
     /// <summary>
-    /// R1239: the knight's leap (220) and its rage (221) as every PC draws them, from their own moments (SkillFxKind.KnightRush,
+    /// R1253: the knight's leap (220) and its rage (221) as every PC draws them, from their own moments (SkillFxKind.KnightRush,
     /// RagdollPawn.KnightRush.cs). Of R1227's stuff: dust, steam, bare metal, chips; no words, no light round the body - what is
     /// to laugh at is the horse itself, bent bone by bone over the pose its body has (PawnRushSkillFx.KickPose.cs).
     ///   the leap    over it goes like a horse over a fence; the horseshoe and its ring on the floor where the second press
@@ -28,7 +28,8 @@ namespace ChessFight.RagdollLab
             public float busyUntil;             // a pose of its own runs: no gallop
             // The mark.
             public bool on, drawn;
-            public Vector3 at, shown, land;
+            public Vector3 at, shown, land, way;
+            public float floor;
             public float born, radius = 1.1f;
         }
 
@@ -75,6 +76,8 @@ namespace ChessFight.RagdollLab
                     RealPuff(floor + Vector3.up * 0.1f, ToneDust, 4, 0.7f, 0.3f, 0.45f, 0.3f, -dir * 1.8f);
                     RealThud(floor, 0.9f, 3, 0.24f, 7);
                     show.land = e.normal;
+                    show.way = dir;
+                    show.floor = floor.y;
                     KrPose(by, air + 0.12f, t =>
                     {
                         float u = t / air;
@@ -329,6 +332,8 @@ namespace ChessFight.RagdollLab
             var f = kit.Run(4f, (fx, dt) =>
             {
                 if (by == null || !show.on) return false;
+                // (On a client its own player's mark goes by the keys here, not by the host's word of a round trip ago.)
+                if (by == Viewer && by.NetworkPuppet && show.way != Vector3.zero && by.KrMarkFor(show.land, show.way, by.KrKeys, show.floor, out var own)) show.at = own;
                 show.shown = Vector3.Lerp(show.shown, show.at, 1f - Mathf.Exp(-22f * Mathf.Max(0f, dt)));
                 float pop = Kit.EaseOut(Mathf.Clamp01((Clock - show.born) / 0.12f)), beat = 1f + 0.05f * Mathf.Sin(fx.age * 14f), r = show.radius;
                 Vector3 c = show.shown, step = Flat(c - show.land);

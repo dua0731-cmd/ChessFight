@@ -5,7 +5,7 @@ using UnityEngine;
 namespace ChessFight.RagdollLab
 {
     /// <summary>
-    /// The numbers of the knight's two skills of R1239 (RagdollPawn.KnightRush.cs), by hand: starting numbers of Claude's, none
+    /// The numbers of the knight's two skills of R1253 (RagdollPawn.KnightRush.cs), by hand: starting numbers of Claude's, none
     /// confirmed by the user. A square is 2 m (Pawn Rush's board).
     /// </summary>
     public static class KnightRushFeel
@@ -47,7 +47,7 @@ namespace ChessFight.RagdollLab
     }
 
     /// <summary>
-    /// The knight's F and E made anew (R1239, thread of 2026-12-30; the user's words are in Docs/Project/REQUIREMENTS.md). Host
+    /// The knight's F and E made anew (R1253, thread of 2026-12-30; the user's words are in Docs/Project/REQUIREMENTS.md). Host
     /// side; every PC draws them from one kind of moment (SkillFxKind.KnightRush, PawnRushSkillFx.KnightRush.cs).
     ///
     ///   껑충 콱!            the key: a leap two squares ahead, along the move keys (none: the aim), over heads and whatever is
@@ -354,7 +354,9 @@ namespace ChessFight.RagdollLab
                 KrStomp(s, victim);
                 return;
             }
-            if (KrWallAhead(FlatDir(goal - bodies[0].position, planDir)))
+            // (A wall just behind the mark is not in its way.)
+            Vector3 left = Flat(goal - bodies[0].position);
+            if (KrWallAhead(FlatDir(left, planDir), Mathf.Min(0.42f, left.magnitude + 0.05f)))
             {
                 KrBump(s);
                 return;
@@ -464,10 +466,10 @@ namespace ChessFight.RagdollLab
         }
 
         /// <summary>Something upright right before the chest or the head, <paramref name="way"/> ahead.</summary>
-        bool KrWallAhead(Vector3 way)
+        bool KrWallAhead(Vector3 way, float reach = 0.42f)
         {
             for (int h = 0; h < 2; h++)
-                if (SolidRay(bodies[0].position + Vector3.up * (0.1f + h * 0.7f), way, 0.42f, out var hit)
+                if (SolidRay(bodies[0].position + Vector3.up * (0.1f + h * 0.7f), way, reach, out var hit)
                     && Mathf.Abs(hit.normal.y) < 0.5f && Vector3.Dot(hit.normal, way) < -0.3f) return true;
             return false;
         }
@@ -825,7 +827,7 @@ namespace ChessFight.RagdollLab
             if (krStage != KrStage.None && !NetworkPuppet) Fx(SkillFxKind.KnightRush, null, FeetPoint, FlatDir(facing), KrOver);
             krStage = KrStage.None;
             krSeen = default;
-            KrMarkShown = false;
+            krMarkSeenUntil = -1f;
         }
 
         // ---------------------------------------------------------------- what every PC knows of it (from the moments)
@@ -839,20 +841,58 @@ namespace ChessFight.RagdollLab
         }
         KrSight krSeen;
 
-        /// <summary>The reins are off (any PC); how long is left (s) and how much of the most it can hold (0..1).</summary>
-        public bool RageSeen => krSeen.stage == 1;
+        /// <summary>The move keys of the player at this PC on its own piece, which the host runs (the links, with ViewAim): the
+        /// leap's mark follows them at once instead of a round trip later.</summary>
+        public void ViewMove(Vector3 move) => viewMove = move;
+        Vector3 viewMove;
+        /// <summary>The move keys as this PC knows them.</summary>
+        public Vector3 KrKeys => NetworkPuppet ? viewMove : skillMoveRaw;
+
+        /// <summary>The reins are off (any PC); how long is left (s) and how much of the most it can hold (0..1). (Its end may
+        /// never be told - the host changed - so its time runs out by itself; a leap under way outlasts it a little.)</summary>
+        public bool RageSeen => krSeen.stage == 1 && Time.time < krSeen.until + 2.5f;
         public float RageLeft => krSeen.stage == 1 ? Mathf.Max(0f, krSeen.until - Time.time) : 0f;
         public float RageShare => Mathf.Clamp01(RageLeft / Mathf.Max(1f, KnightRushFeel.RageSeconds));
         /// <summary>Its strength gone (any PC): staggering or flat out, and how long still.</summary>
-        public bool SpentSeen => krSeen.stage >= 2;
-        public bool SpentDown => krSeen.stage == 3;
+        public bool SpentSeen => krSeen.stage >= 2 && Time.time < krSeen.until + 1f;
+        public bool SpentDown => krSeen.stage == 3 && Time.time < krSeen.until + 1f;
         public float SpentLeft => krSeen.stage == 3 ? Mathf.Max(0f, krSeen.until - Time.time) : 0f;
         /// <summary>The seconds last won and how long ago (any PC; the screen's "+2").</summary>
         public float RageGain => krSeen.gain;
         public float RageGainAgo => krSeen.gainAt > 0f ? Time.time - krSeen.gainAt : 99f;
-        /// <summary>Its horseshoe is on the floor, or it is on the way down to it (any PC), and where.</summary>
-        public bool KrMarkShown { get; private set; }
+        /// <summary>Its horseshoe is on the floor, or it is on the way down to it (any PC), and where. (No longer than a leap
+        /// takes, should its end never be told.)</summary>
+        public bool KrMarkShown => Time.time < krMarkSeenUntil;
         public Vector3 KrMarkSpot { get; private set; }
+        float krMarkSeenUntil = -1f;
+
+        /// <summary>This PC is the host from now on (AdoptSkillNet): what it saw of the rage goes on as its own - the time left,
+        /// and lying there empty too. (A leap under way ends as every skill does.)</summary>
+        void KrAdopt(KrSight was)
+        {
+            float left = was.until - Time.time;
+            int slot = Loadout != null ? Loadout.SlotOf(piece, PawnRushSkillIds.KnightRage, ShapeStage) : -1;
+            if (was.stage == 0 || left < -1f) return;
+            if (slot < 0)
+            {
+                Fx(SkillFxKind.KnightRush, null, FeetPoint, FlatDir(facing), KrOver);
+                return;
+            }
+            krSeen = was;
+            krRageSlot = slot;
+            krOnFor = Mathf.Max(0f, Time.time - was.from);
+            krLeft = Mathf.Max(0.05f, left);
+            krKickWait = 0f;
+            krWarned = left <= KnightRushFeel.LastSeconds;
+            krStage = was.stage == 1 ? KrStage.On : KrStage.Wobble;
+            krStageT = 0f;
+            if (was.stage != 3) return;
+            krStage = KrStage.Spent;
+            krStageT = Mathf.Max(0f, KnightRushFeel.SpentSeconds - left);
+            krCrawl = 0f;
+            Knockdown("기력 소진", KnightRushFeel.SpentSeconds);
+            if (State == PawnState.Active) GoLimp(false);
+        }
 
         /// <summary>A moment of the two, on every PC (Fx, RaiseSkillFx): the state its screens go by.</summary>
         static void KrSee(in SkillFxEvent e)
@@ -862,11 +902,11 @@ namespace ChessFight.RagdollLab
             switch (e.count)
             {
                 case KrMarkOn:
-                    p.KrMarkShown = true;
+                    p.krMarkSeenUntil = Time.time + KnightRushFeel.LeapSeconds + 0.4f;
                     p.KrMarkSpot = e.at;
                     break;
                 case KrDive:
-                    p.KrMarkShown = true;
+                    p.krMarkSeenUntil = Time.time + e.size + 0.2f;
                     p.KrMarkSpot = e.normal;
                     break;
                 case KrMarkOff:
@@ -874,7 +914,7 @@ namespace ChessFight.RagdollLab
                 case KrMiss:
                 case KrLand:
                 case KrBonk:
-                    p.KrMarkShown = false;
+                    p.krMarkSeenUntil = -1f;
                     break;
                 case KrFree:
                     p.krSeen = new KrSight { stage = 1, from = Time.time, until = Time.time + e.size };

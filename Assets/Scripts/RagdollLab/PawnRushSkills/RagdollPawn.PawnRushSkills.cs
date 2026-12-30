@@ -214,7 +214,7 @@ namespace ChessFight.RagdollLab
         // its facing; size: the seconds (RagdollPawn.RespawnGuard.cs). Every PC counts them itself and its enemies' screens
         // blink the body meanwhile (PawnRushSkillFx.RespawnBlink.cs). Last, so no kind's number moves; an older PC skips it.
         RespawnGuard,
-        // R1239: the knight's leap (220) and rage (221), all their moments - by: the knight; target: the one struck, tied or
+        // R1253: the knight's leap (220) and rage (221), all their moments - by: the knight; target: the one struck, tied or
         // paid by; at: where; dir: its way; count: which moment (RagdollPawn.Kr*); size: seconds or metres; normal: a second
         // place (the landing, the mark) or number (RagdollPawn.KnightRush.cs, PawnRushSkillFx.KnightRush.cs). Last, so no
         // kind's number moves.
@@ -349,7 +349,7 @@ namespace ChessFight.RagdollLab
         void Fx(SkillFxKind kind, RagdollPawn target, Vector3 at, Vector3 dir, int count = 0, float size = 0f, Vector3 normal = default)
         {
             var e = new SkillFxEvent { kind = kind, by = this, target = target, at = at, dir = dir, count = count, size = size, normal = normal };
-            if (kind == SkillFxKind.KnightRush) KrSee(e);   // R1239: what every PC's screen goes by (RagdollPawn.KnightRush.cs)
+            if (kind == SkillFxKind.KnightRush) KrSee(e);   // R1253: what every PC's screen goes by (RagdollPawn.KnightRush.cs)
             SkillFx?.Invoke(e);
         }
 

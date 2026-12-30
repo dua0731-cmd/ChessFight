@@ -1886,6 +1886,7 @@ namespace ChessFight.RagdollLab.Net
                 if (local.shove) me.Pawn.PredictPress(1, hold);
                 if (local.grab && !grabWasDown) me.Pawn.PredictPress(2, hold);
                 me.Pawn.ViewAim(local.aim);
+                me.Pawn.ViewMove(local.move);
                 if (me.Pawn.WheelOnSkill) myWheel.Add(local.reel);
             }
             grabWasDown = local.grab;

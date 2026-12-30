@@ -110,7 +110,7 @@ namespace ChessFight.RagdollLab
                 "키 = 앞 대각선 (좌우 25~65°, 2.5 m)의 적에게 뛰어들어 박치기 · 콰당! 1.5초 (둘이면 겨눈 쪽)\n대각선에 적이 없으면 두 칸만 보이고 안 나감 (쿨 없음) · 초급 · 쿨 6초"),
             Made(PawnRushSkillIds.RopePassant, "앙파상-밧줄", PieceKind.Pawn, SkillOrigin.Set4, SkillTag.Block | SkillTag.Move,
                 "키 = 밧줄을 듦 (다시 키 = 넣음) · 좌클릭 누르고 있기 = 빙빙 돌리기 (1초까지), 놓기 = 던짐 (1.4 m ~ 3.4 m 포물선)\n맞은 적은 끌려오고 폰은 앞으로 당겨짐 · 닿으면 뒷목 \"탁!\" 콰당! 1.5초 · 중급 · 쿨 12초 (던질 때부터)"),
-            // R1239 (dy, 12-30): the knight's two made anew, first in its list to be tried (RagdollPawn.KnightRush.cs).
+            // R1253 (dy, 12-30): the knight's two made anew, first in its list to be tried (RagdollPawn.KnightRush.cs).
             Made(PawnRushSkillIds.KnightLeap, "껑충 콱!", PieceKind.Knight, SkillOrigin.Set4, SkillTag.Move | SkillTag.Block,
                 "키 = 이동 방향으로 두 칸 (4 m) 뜀 · 공중에서 바닥에 편자 표시: 착지할 곳에서 한 칸 앞, 이동 키로 옆 · 대각선 · 키 한 번 더 = 그 표시로 휘어 내리찍음\n표시 1.1 m 안의 가장 가까운 적은 납작이, 둘레 2.8 m의 적은 묶임 1.5초 (포크) · 맞히면 튕겨 나와 1.8초 안에 또 뜀 · 빗나가면 0.4초 휘청 · 중급 · 쿨 8초"),
             Made(PawnRushSkillIds.KnightRage, "고삐 풀린 망아지", PieceKind.Knight, SkillOrigin.Set4, SkillTag.Buff | SkillTag.Move | SkillTag.Block,

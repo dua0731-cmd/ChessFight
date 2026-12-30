@@ -608,7 +608,7 @@ namespace ChessFight.RagdollLab
                 return;
             }
             StepFeelAfterKeys();   // the pawn's steps' speed left on: a jump or a dive off it no faster than a sprint (RagdollPawn.PawnStepFeel.cs)
-            KnightRushKeys();      // R1239: the knight's leap, its rage and what follows (RagdollPawn.KnightRush.cs)
+            KnightRushKeys();      // R1253: the knight's leap, its rage and what follows (RagdollPawn.KnightRush.cs)
             if (planPhase == PlanPhase.None) return;
             switch (activeSkill)
             {
@@ -637,7 +637,7 @@ namespace ChessFight.RagdollLab
         /// <summary>The cooldown of the skill's grade (PawnRushSkillIds.Grade4: 초급 6 s, 중급 12 s, 상급 30 s).</summary>
         static float SetFourCooldown(int id, PawnRushSkillParams s)
         {
-            // R1239: the knight's two have their own (KnightRushFeel).
+            // R1253: the knight's two have their own (KnightRushFeel).
             if (id == PawnRushSkillIds.KnightLeap) return KnightRushFeel.Cooldown;
             if (id == PawnRushSkillIds.KnightRage) return KnightRushFeel.RageCooldown;
             int grade = PawnRushSkillIds.Grade4(id);
@@ -655,7 +655,7 @@ namespace ChessFight.RagdollLab
             UpdateSetFourBStates(s, dt);   // bundle 나's (RagdollPawn.SetFourB.cs)
             UpdateSetFourCStates(s, dt);   // bundle 다's (RagdollPawn.SetFourC.cs)
             UpdateSetFourJYStates(s, dt);  // the user's own (RagdollPawn.SetFourJY*.cs)
-            StepKnightRush(s, dt);         // R1239: the knight's rage, its end, the leap's leavings (RagdollPawn.KnightRush.cs)
+            StepKnightRush(s, dt);         // R1253: the knight's rage, its end, the leap's leavings (RagdollPawn.KnightRush.cs)
             if (bricks4.Count == 0 && pits4.Count == 0 && waters4.Count == 0 && crowns4.Count == 0 && pitOuts4.Count == 0) return;
             for (int i = bricks4.Count - 1; i >= 0; i--)
             {
@@ -814,7 +814,7 @@ namespace ChessFight.RagdollLab
             ClearSetFourBStates();
             ClearSetFourCStates();
             ClearSetFourJYStates();
-            ClearKnightRush();   // R1239
+            ClearKnightRush();   // R1253
             bricks4.Clear();
             pits4.Clear();
             waters4.Clear();

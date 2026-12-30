@@ -249,6 +249,7 @@ namespace ChessFight.RagdollLab
                 case SkillFxKind.S4Pit: return PawnRushSkillIds.Pit;
                 case SkillFxKind.S4Brick: return PawnRushSkillIds.Brick;
                 case SkillFxKind.S4Trip: return PawnRushSkillIds.Trip4;
+                case SkillFxKind.KnightRush: return PawnRushSkillIds.KnightRage;   // (its back kick; the leap is under way itself)
                 default: return 0;
             }
         }

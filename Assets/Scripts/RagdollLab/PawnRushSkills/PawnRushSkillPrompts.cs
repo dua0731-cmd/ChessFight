@@ -14,8 +14,8 @@ namespace ChessFight.RagdollLab
     ///   교차 밧줄    aiming: left click 던지기 · right click 취소; caught: the wheel 밧줄 길이 · right click 놓기
     ///   점프&밟기    in the air: the skill's key 밟기
     ///   앙파상-밧줄  left click held 던지기 · the skill's key 넣기
-    ///   껑충 콱!     in the air: the move keys 방향 · the skill's key 밟기 (R1239)
-    ///   고삐 풀린 망아지  while it lasts: right click 뒷발차기 (R1239)
+    ///   껑충 콱!     in the air: the move keys 방향 · the skill's key 밟기 (R1253)
+    ///   고삐 풀린 망아지  while it lasts: right click 뒷발차기 (R1253)
     /// Read from the piece's public state, so a client's screen shows them too, and only on its own player's (PawnRushSkillBar.Draw
     /// calls it: the match, the yard, the tutorial and the skill test scene). The keys are the settings' own.
     /// </summary>
