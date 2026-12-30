@@ -134,6 +134,9 @@ namespace ChessFight.PawnRush
             // low lips, ledges, dive, getting up (seoungtest) - and the piece skills, F being the skill key.
             CourseSkills.PawnRush = true;
             CourseSkills.SkillTree = true;   // R965: the skill system, the 1st confirmed skills
+            CourseSkills.RaceMetres = RaceMetres;   // R1251: the bishop's prayer
+            CourseSkills.RaceWay = RaceWay;
+            CourseSkills.SectionOf = RaceSection;
             if (buildOnAwake) Build(seed != 0 ? seed : Environment.TickCount);
         }
 
@@ -168,6 +171,10 @@ namespace ChessFight.PawnRush
             if (Current == this) Current = null;
             CourseSkills.PawnRush = false;
             CourseSkills.SkillTree = false;
+            if (CourseSkills.RaceMetres != RaceMetres) return;   // (the next round's already)
+            CourseSkills.RaceMetres = null;
+            CourseSkills.RaceWay = null;
+            CourseSkills.SectionOf = null;
         }
 
         public void Build(int roundSeed) => Build(roundSeed, ObstacleClock.Now, false);
@@ -441,6 +448,65 @@ namespace ChessFight.PawnRush
                 }
             }
             return true;
+        }
+
+        // R1251 (the bishop's prayer, through CourseSkills): the section a point is in - the corridor after a section counts to it,
+        // off the course the one whose line from entry to exit is nearest -, how far along the whole round it is for a team (m, the
+        // sections one after the other) and the way the race goes there.
+        int RaceSection(Vector3 world)
+        {
+            if (TryLocate(world, out int at, out _)) return at;
+            float best = float.MaxValue;
+            for (int i = 0; i < sections.Count; i++)
+            {
+                if (sections[i] == null) continue;
+                Vector3 a = sections[i].EntryWorld.position, ab = sections[i].ExitWorld.position - a;
+                float t = ab.sqrMagnitude > .01f ? Mathf.Clamp01(Vector3.Dot(world - a, ab) / ab.sqrMagnitude) : 0f, d = (a + ab * t - world).sqrMagnitude;
+                if (d >= best) continue;
+                best = d;
+                at = i;
+            }
+            return at;
+        }
+
+        float RaceMetres(Vector3 world, int team)
+        {
+            int at = RaceSection(world);
+            if (at < 0) return world.z;
+            float before = 0f;
+            for (int i = 0; i < at; i++) before += RaceLength(sections[i], team);
+            float whole = RaceLength(sections[at], team);
+            return before + (TryProgress(world, team, out _, out float metres, out _) ? Mathf.Min(metres, whole) : 0f);
+        }
+
+        float RaceLength(PawnRushSection s, int team)
+        {
+            if (s == null) return 0f;
+            var way = WayOf(s, team);
+            return way != null ? ProgressPath.Length(way) : Vector3.Distance(s.EntryWorld.position, s.ExitWorld.position);
+        }
+
+        Vector3 RaceWay(Vector3 world, int team)
+        {
+            int at = RaceSection(world);
+            if (at < 0) return Vector3.zero;
+            var s = sections[at];
+            Vector3 on = s.ExitWorld.position - s.EntryWorld.position;
+            if (TryLocate(world, out _, out bool corridor) && corridor)
+            {
+                if (at + 1 < sections.Count && sections[at + 1] != null) on = sections[at + 1].EntryWorld.position - s.ExitWorld.position;
+            }
+            else
+            {
+                var way = WayOf(s, team);
+                if (way != null)
+                {
+                    ProgressPath.Along(way, world, out int leg);
+                    on = way[leg + 1] - way[leg];
+                }
+            }
+            on.y = 0f;
+            return on.sqrMagnitude > .01f ? on.normalized : Vector3.zero;
         }
 
         // Is a world point in one of the corridors between the sections (R517).

@@ -60,6 +60,7 @@ namespace ChessFight.RagdollLab
         // the game's without the skill tree (R1043: the tutorial, the practice yard).
         const int PlainLoadout = 0, KeptLoadout = 1, MatchLoadout = 2, KitLoadout = 3;
         int loadoutPreset = -1;
+        bool loadoutPlus;   // R1257: the edition the loadout was read for (PawnRushPlus)
         System.Action<int, int> loadoutAsk;
 
         // ---- the developers' skill tree over a match (JY-skill-lab; the match link sets these) ----
@@ -108,10 +109,12 @@ namespace ChessFight.RagdollLab
         /// own slots and the piece cheat was anyone's.)</summary>
         public bool EditLoadout(int op, int value, bool manager, RagdollPawn asker = null)
         {
+            if (op == PawnRushLoadout.OpPrayPick) return SkillTest && asker != null && asker.PickPrayer(PawnRushPrayer.IdOf(value - 1));   // (R1251: any bishop's own)
             if (!SkillTest || !manager || !LoadoutEdits || op == PawnRushLoadout.OpHostOnly) return false;
             if (op == PawnRushLoadout.OpPiece) return ChangePiece(asker, value);
             if (!skills.loadout.Apply(op, value)) return false;
-            OnLoadoutChanged();
+            if (op >= PawnRushLoadout.OpPrayIn && op <= PawnRushLoadout.OpPrayDraw) LoadoutVersion++;   // (R1251: what the prayer draws from: no skill starts over)
+            else OnLoadoutChanged();
             return true;
         }
 
@@ -140,6 +143,13 @@ namespace ChessFight.RagdollLab
             for (int row = 0; row < PawnRushLoadout.Rows; row++)
                 for (int k = 0; k < PawnRushLoadout.Slots; k++)
                     if (want.Raw(row, k) != from.Raw(row, k)) apply(row * PawnRushLoadout.Slots + k, want.Raw(row, k));
+            // R1251, the prayer's: what is out of its draw (eight at a time), the one it always gives, whose list, how he prays.
+            for (int i = 0; i < 3; i++)
+                if (((want.prayOut ^ from.prayOut) & (0xFF << (8 * i))) != 0) apply(PawnRushLoadout.OpPrayOut + i, (want.prayOut >> (8 * i)) & 0xFF);
+            if (want.prayAlways != from.prayAlways) apply(PawnRushLoadout.OpPrayAlways, PawnRushPrayer.IndexOf(want.prayAlways) + 1);
+            if (want.praySide != from.praySide) apply(PawnRushLoadout.OpPraySide, want.praySide);
+            if (want.prayCrawl != from.prayCrawl) apply(PawnRushLoadout.OpPrayCrawl, want.prayCrawl ? 1 : 0);
+            if (want.prayWay != from.prayWay) apply(PawnRushLoadout.OpPrayDraw, want.prayWay);
             Debug.Log("[PawnRush] 스킬트리: 방장이 지난번에 쓴 구성을 이번 판에 적용 (" + want.Encode() + ")");
         }
 
@@ -270,6 +280,11 @@ namespace ChessFight.RagdollLab
             fx.ViewerOverride = () => Viewer;
             // R1227 (the user 2026-12-29: "지금이 좋아 이제 기물도감 인게임 모든 씬에서 적용 시켜줘"): the skills drawn and heard for real.
             fx.RealSet = true;
+            // R1251: the bishop's prayer: what its results leave in the match, the view from the sky and the corner window.
+            gameObject.AddComponent<PrayerThings>();
+            var sky = gameObject.AddComponent<PrayerSky>();
+            sky.Viewer = () => Viewer;
+            sky.Params = () => skills;
             PawnRushRealStone.Warm();   // (a tenth of a second's painting: here, not as the first wall goes up)
             sfx = gameObject.AddComponent<PawnRushSkillSfx>();
             gameObject.AddComponent<PawnRushStepSfx>();   // R652: footsteps, timed on every PC from what it sees
@@ -289,6 +304,7 @@ namespace ChessFight.RagdollLab
             window.KeyName = CourseKey;
             window.Apply = (op, value) => EditLoadout(op, value, Manager, Viewer);
             window.MyPiece = () => Viewer != null ? Viewer.Piece : PieceKind.Pawn;
+            window.Me = () => SkillTest ? Viewer : null;   // (R1251: the prayer's twenty-four, picked by click)
             window.MyTeam = () => Viewer != null ? Viewer.Team : Teams.White;
             window.CanEdit = op => SkillTest && Manager && op != PawnRushLoadout.OpHostOnly;
             window.LockedNote = op => "스킬트리는 방장만 바꿀 수 있어요";
@@ -323,10 +339,12 @@ namespace ChessFight.RagdollLab
 
         StaminaHud staminaRing;
 
-        /// <summary>This player aims the holy sword now (held, the left click down here): the camera comes in.</summary>
+        /// <summary>This player aims the holy sword now (held, the left click down here): the camera comes in. R1250: and while the bishop
+        /// aims and swings its rope.</summary>
         float AimShare(Transform followed)
         {
             var me = Viewer;
+            if (me != null && me.RopeAiming && (window == null || !window.Open)) return 1f;
             if (!SkillTest || me == null || !me.JySwordHolding || (window != null && window.Open)) return 0f;
             return ChessFight.Game.GameSettings.Held(ChessFight.Game.GameKey.Shove) ? 1f : 0f;
         }
@@ -389,9 +407,10 @@ namespace ChessFight.RagdollLab
             // as a random match does (GameDefault, not the fun test's), with the hand feel and the edge guard, no skill tree.
             int start = SkillTest ? (LoadoutManager != null ? MatchLoadout : KeptLoadout) : CourseSkills.MatchKit ? KitLoadout : PlainLoadout;
             PawnRushFunNumbers.Follow(skills, SkillTest);   // (12-05 fun test: the trial numbers while the switch is on, PawnRushFunNumbers.cs)
-            if (start != loadoutPreset)
+            if (start != loadoutPreset || PawnRushPlus.On != loadoutPlus)
             {
                 loadoutPreset = start;
+                loadoutPlus = PawnRushPlus.On;
                 if (start == KeptLoadout) PawnRushSkillWindow.LoadSaved(skills);
                 else if (start == MatchLoadout) skills.loadout.CopyFrom(PawnRushFunHud.GameLoadout());   // (12-05 fun test: GameDefault, the pawn's F the old step while it plays)
                 else

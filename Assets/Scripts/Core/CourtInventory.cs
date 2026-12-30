@@ -154,7 +154,7 @@ namespace ChessFight.Network
             var b = book.CustomAll;
             int complete = Math.Max(0, a.Games - a.Left + b.Games - b.Left);
             int wins = 0;
-            // Every version of 폰 러쉬, those this build does not offer too (R1197: 개선판 is only in the team's test builds, and
+            // Every version of 폰 러쉬, those this build does not offer too (R1197: 추가판 is only in the team's test builds, and
             // what was won in it stays won).
             foreach (var v in GameModes.PawnRushVersions) wins += book.Mode(v.Key).Wins + book.CustomMode(v.Key).Wins;
             int ko = book.Mode(GameModes.SwordFight.Key).Knockouts + book.CustomMode(GameModes.SwordFight.Key).Knockouts;

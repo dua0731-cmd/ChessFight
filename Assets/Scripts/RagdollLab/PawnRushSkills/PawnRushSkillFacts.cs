@@ -61,6 +61,8 @@ namespace ChessFight.RagdollLab
                 case PawnRushSkillIds.BackKick4: return new[] { C(Cc4.Dizzy, s.kick4Dizzy) };
                 case PawnRushSkillIds.ButtSlam: return new[] { C(Cc4.Flop, s.slamFlop) };
                 case PawnRushSkillIds.Neigh: return new[] { C(Cc4.Dizzy, s.neighDizzy) };
+                case PawnRushSkillIds.KnightLeap: return new[] { C(Cc4.Flat, s.flatSeconds, "표시 1 m 안, Space 5번이면 풀림"), Old("경직", "#DCE8FF", KnightRushFeel.ShockStiff, "충격파 3.2 m") };
+                case PawnRushSkillIds.KnightRage: return NoCc;
                 case PawnRushSkillIds.JumpStomp: return new[] { C(Cc4.Flat, s.flatSeconds, "표시 1.5 m 안, Space 5번이면 풀림"), C(Cc4.BoundRoot, s.jyForkBind, "둘레 3 m") };
                 // The bishop.
                 case PawnRushSkillIds.HolyWater4: return new[] { C(Cc4.Tired, s.water4Tired, "밟은 적마다 한 번") };

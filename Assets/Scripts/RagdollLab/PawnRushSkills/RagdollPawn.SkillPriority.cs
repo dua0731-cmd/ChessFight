@@ -153,7 +153,7 @@ namespace ChessFight.RagdollLab
 
         /// <summary>Tier 5: on a rope now - a bishop's cross rope round it or a pawn's rope pulling it. One rope a piece: the
         /// first keeps it, a second misses.</summary>
-        bool Roped4 => lassoBy != null || PassantRopeBy4 != null;
+        bool Roped4 => lassoBy != null || PassantRopeBy4 != null || cordBy != null || SkillRope.TiedOn(this) != null;   // (R1250: a leash, two on one rope)
 
         /// <summary>A rope may catch this piece now: not frozen, not over a strongman's head, not on a rope already.</summary>
         bool RopeCatchable4 => !Frozen4 && LiftedBy4 == null && !Roped4;
@@ -170,6 +170,10 @@ namespace ChessFight.RagdollLab
             if (by != null && by.lassoOn == this && by.lassoPhase == LassoPhase.Hold && by.PawnRushSkills != null)
                 by.LetGoLasso(by.PawnRushSkills, false, "힘세지기에 들림");
             lassoBy = null;
+            by = cordBy;
+            if (by != null && by.cordOn == this && by.CordOut && by.PawnRushSkills != null) by.LetGoCord(by.PawnRushSkills, "힘세지기에 들림");
+            cordBy = null;
+            SkillRope.LetGoOf(this);   // R1250: a tied one too
             bindLeft = 0f;
             if (ccLeft > 0f && (cc == Cc4.BoundHop || cc == Cc4.BoundRoot || cc == Cc4.Pinned)) EndCc();
         }
@@ -186,10 +190,10 @@ namespace ChessFight.RagdollLab
         bool HoldBreaks4 => !StruckThisStep4 && ((ccLeft > 0f && cc == Cc4.Flat) || Bound4);
 
         /// <summary>§4-6: the skills that carry the body - bound, they do not start (the ones in place do): the two steps,
-        /// the diagonal hit, the jump and stomp, 히힝!, the back kick (its hop).</summary>
+        /// the diagonal hit, the jump and stomp, 히힝!, the back kick (its hop), the knight's leap of R1253.</summary>
         static bool MovesBody4(int id) =>
             id == PawnRushSkillIds.StepsDiag || id == PawnRushSkillIds.DiagHit || id == PawnRushSkillIds.JumpStomp
-            || id == PawnRushSkillIds.Neigh || id == PawnRushSkillIds.BackKick4 || id == PawnRushSkillIds.QueenBlade;
+            || id == PawnRushSkillIds.Neigh || id == PawnRushSkillIds.BackKick4 || id == PawnRushSkillIds.KnightLeap || id == PawnRushSkillIds.QueenBlade;
 
         /// <summary>§4-6, bound: a key for a skill that carries the body is turned away (no cooldown).</summary>
         void BoundRefuse4(int id)

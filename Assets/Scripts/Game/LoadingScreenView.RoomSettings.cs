@@ -32,6 +32,8 @@ namespace ChessFight.Game
         sealed class CourseRow
         {
             public int Slot, Count;
+            public bool Alone;      // a round always plays the one section here (the ending)
+            public bool Settled;    // so it does in this room: 폰 러쉬 추가판 draws among the new throne rooms (R1257)
             public VisualElement Root;
             public LeanPicture Picture;
             public Label Name, Draft, Plan;
@@ -53,6 +55,8 @@ namespace ChessFight.Game
         // Per flow rule (PawnRushRules' order), its choices' buttons.
         readonly List<Button[]> ruleButtons = new List<Button[]>();
         readonly Button[] finishPicks = new Button[PawnRushRules.FinishChoices.Length];
+        readonly Button[] padPicks = new Button[PawnRushRules.PadsChoices.Length];   // R1257: shown in a room of 폰 러쉬 추가판
+        VisualElement padBox;
         readonly List<CourseRow> courseRows = new List<CourseRow>();
 
         // The slots' short names (PawnRushSections.SlotNames are the editor's).
@@ -114,7 +118,7 @@ namespace ChessFight.Game
             string toggle = " " + MenuSound.SoundClass(MenuSound.Kind.Toggle);
             foreach (var mode in GameModes.RoomModes)
             {
-                if (GameModes.Find(mode.Key) == null) continue;   // (개선판 in a released build, R1197)
+                if (GameModes.Find(mode.Key) == null) continue;   // (추가판 in a released build, R1197)
                 string key = mode.Key;
                 var button = Press("", "rm-pick" + toggle, () => { if (State.CanSetMode && State.ModeKey != key) RoomModeRequested?.Invoke(key); });
                 button.Add(Text(Loc.T(mode.Name), "rm-pick-name"));
@@ -192,13 +196,29 @@ namespace ChessFight.Game
                 ends.Add(finishPicks[k]);
             }
             rulesPage.Add(ends);
+            // R1257 (dy 2026-12-30): how many promotion pads a team has in a mini-game section, 폰 러쉬 추가판 only (SyncRules).
+            padBox = Box("rm-rules");
+            padBox.Add(Text(Loc.T(PawnRushRules.PadsName), "rm-label"));
+            var pads = Box("rm-picks-row");
+            for (int k = 0; k < padPicks.Length; k++)
+            {
+                int c = k;
+                padPicks[k] = Press(Loc.T(PawnRushRules.PadsChoices[k]), "rm-chip " + MenuSound.SoundClass(MenuSound.Kind.Toggle), () =>
+                {
+                    if (State.CanSetRules) RulesRequested?.Invoke(PawnRushRules.Decode(State.Rules).With(PawnRushRules.PadsSetting, c).Encode());
+                });
+                pads.Add(padPicks[k]);
+            }
+            padBox.Add(pads);
+            rulesPage.Add(padBox);
             settingsBox.Add(rulesPage);
         }
 
         // A row a slot (PawnRushSections' order): 무작위 (drawn from the seed) and every section on the slot's list in the
         // course table (Resources/Loading/PawnRushCourse.txt) - the slot's own, then its drafts, tagged 제작 중. A slot with
-        // one section (the ending) only says which. The round and the entrance screen pin the picks alike (PawnRushRound,
-        // PawnRushCourseTable.Picks).
+        // one section only says which. The ending has nothing to draw either: its first choice is the game's own hall, then come
+        // the throne rooms made to be compared by playing (R1215). The round and the entrance screen pin the picks alike
+        // (PawnRushRound, PawnRushCourseTable.Picks).
         void BuildCourse()
         {
             coursePage = Box("rm-page");
@@ -206,7 +226,7 @@ namespace ChessFight.Game
             var table = PawnRushCourseNames.Table;
             for (int slot = 0; slot < PawnRushSections.SlotCount; slot++)
             {
-                var row = new CourseRow { Slot = slot, Count = Math.Min(table.Names(slot).Count, PawnRushCoursePicks.MaxChoice) };
+                var row = new CourseRow { Slot = slot, Count = Math.Min(table.Names(slot).Count, PawnRushCoursePicks.MaxChoice), Alone = table.Drawn(slot) == 1 };
                 row.Root = Box("rm-slot wn");
                 row.Picture = new LeanPicture();
                 row.Picture.AddToClassList("rm-slot-picture");
@@ -245,14 +265,16 @@ namespace ChessFight.Game
         void TurnCourse(CourseRow row, int by)
         {
             if (!State.CanSetRules) return;
-            CourseRequested?.Invoke(PawnRushCoursePicks.With(State.Course, row.Slot, Mod(CourseAt(row) + by, row.Count + 1)));
+            int to = Mod(CourseAt(row) + by, row.Count + 1);
+            if (row.Settled && to == 1) to = Mod(to + by, row.Count + 1);   // the first choice's own section again
+            CourseRequested?.Invoke(PawnRushCoursePicks.With(State.Course, row.Slot, to));
         }
 
         // The slot's pick: 0 무작위, n the n-th on its list. One past the list (an older table) plays the draw.
         int CourseAt(CourseRow row)
         {
             int at = PawnRushCoursePicks.Get(State.Course, row.Slot);
-            return at > row.Count ? PawnRushCoursePicks.Random : at;
+            return at > row.Count || row.Settled && at == 1 ? PawnRushCoursePicks.Random : at;
         }
 
         // A section's name as these screens show it: the graybox's mark is the editor's.
@@ -285,6 +307,8 @@ namespace ChessFight.Game
                 for (int choice = 0; choice < ruleButtons[setting].Length; choice++)
                     Picked(ruleButtons[setting][choice], rules.Of(setting) == choice, State.CanSetRules && PawnRushRules.Ready(setting, choice));
             for (int choice = 0; choice < finishPicks.Length; choice++) Picked(finishPicks[choice], rules.Finish == choice, State.CanSetRules);
+            Shown(padBox, GameModes.PawnRushPlusMode(State.ModeKey));
+            for (int choice = 0; choice < padPicks.Length; choice++) Picked(padPicks[choice], rules.Pads == choice, State.CanSetRules);
         }
 
         // A choice: lit when it is the room's, and pressable for the manager.
@@ -302,8 +326,11 @@ namespace ChessFight.Game
             {
                 Shown(row.Less, State.CanSetRules);
                 Shown(row.More, State.CanSetRules);
+                bool settled = row.Alone && !(row.Slot == PawnRushPlus.EndingSlot && GameModes.PawnRushPlusMode(State.ModeKey));
+                bool turned = row.Settled != settled;
+                row.Settled = settled;
                 int at = CourseAt(row);
-                bool turned = row.At != at;
+                turned |= row.At != at;
                 if (turned) SyncSlot(row, at, table);
                 float room = SlotWide - (row.Pictured ? SlotPicture : 0f) - (State.CanSetRules ? SlotSteps : 0f);
                 if ((turned || row.Room != room) && row.Name.resolvedStyle.fontSize > 0f)
@@ -320,9 +347,12 @@ namespace ChessFight.Game
             row.Room = 0f;
             var names = table.Names(row.Slot);
             bool only = row.Count < 2, pinned = !only && at > 0;
-            Say(row.Name, only ? (row.Slot == PawnRushSections.SlotCount - 1 ? Loc.T("국왕 알현실") : names.Count > 0 ? SectionWords(names[0]) : "")
-                               : pinned ? SectionWords(names[at - 1]) : Loc.T("무작위"));
-            Say(row.Plan, row.Name.text);
+            Say(row.Name, pinned ? SectionWords(names[at - 1])
+                        : !only && !row.Settled ? Loc.T("무작위")
+                        : row.Slot == PawnRushSections.SlotCount - 1 ? Loc.T("국왕 알현실") : names.Count > 0 ? SectionWords(names[0]) : "");
+            // The plan's small plate says 엔딩 already: the throne room's own words have it to themselves.
+            string name = row.Name.text, hall = Loc.T("국왕 알현실") + " ";
+            Say(row.Plan, name.StartsWith(hall, StringComparison.Ordinal) ? name.Substring(hall.Length) : name);
             Shown(row.Draft, pinned && at - 1 >= table.Drawn(row.Slot));
             row.Root.EnableInClassList("rm-slot-on", pinned);
             var keys = table.Keys(row.Slot);

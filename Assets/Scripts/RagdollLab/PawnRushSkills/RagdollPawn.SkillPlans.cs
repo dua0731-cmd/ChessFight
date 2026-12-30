@@ -86,7 +86,7 @@ namespace ChessFight.RagdollLab
         public float SlotCooldown(int slot) => slot >= 0 && slot < slotCd.Length ? Mathf.Max(0f, slotCd[slot]) : 0f;
         public float SlotCooldownTotal(int slot) => slot >= 0 && slot < slotCdTotal.Length ? slotCdTotal[slot] : 0f;
 
-        bool OldRunning => skillStage != SkillStage.None || chainPhase != ChainPhase.None || lassoPhase != LassoPhase.None;
+        bool OldRunning => skillStage != SkillStage.None || chainPhase != ChainPhase.None || lassoPhase != LassoPhase.None || cordPhase != CordPhase.None;
         /// <summary>A skill is under way, old or new; the slot it runs from (-1) and its number (0).</summary>
         public bool SkillRunning => planPhase != PlanPhase.None || OldRunning;
         public int ActiveSlot => SkillRunning ? activeSlot : -1;
@@ -178,6 +178,7 @@ namespace ChessFight.RagdollLab
             {
                 // (A variant - a set's own numbers - runs on its skill's code: PawnRushSkillIds.BaseOf, RagdollPawn.SetSkills.cs.)
                 int id = PawnRushSkillIds.BaseOf(SlotSkill(k));
+                if (id == PawnRushSkillIds.Prayer && prayGift != 0 && prayGiftSlot == k) id = prayGift;   // R1251: what he has drawn
                 if (id == 0) continue;
                 if (SlotLocked(k))
                 {
@@ -374,7 +375,15 @@ namespace ChessFight.RagdollLab
                 case PawnRushSkillIds.Strongman: UpdateStrongman(s, press, dt); break;
                 case PawnRushSkillIds.TWall: UpdateTWall(s, press, dt); break;
                 case PawnRushSkillIds.WallBuild: UpdateWallBuild(s, press, dt); break;
+                // The knight's two of R1253 (RagdollPawn.KnightRush.cs).
+                case PawnRushSkillIds.KnightLeap: UpdateKnightLeap(s, press, dt); break;
+                case PawnRushSkillIds.KnightRage: UpdateKnightRage(s, press, dt); break;
                 case PawnRushSkillIds.QueenBlade: UpdateQueenBlade(s, press, dt); break;   // R1252 (RagdollPawn.QueenBlade.cs)
+                // R1251: the bishop's prayer and what it gives (RagdollPawn.Prayer.cs, RagdollPawn.PrayerGifts.cs).
+                case PawnRushSkillIds.Prayer: UpdatePrayer(s, press, dt); break;
+                default:
+                    if (PawnRushPrayer.IsGift(id)) UpdateGift(id, s, press, confirm, cancel, dt);
+                    break;
             }
         }
 
@@ -425,6 +434,7 @@ namespace ChessFight.RagdollLab
                 case PawnRushSkillIds.QueenStar: return s.starCooldown;
                 case PawnRushSkillIds.CheckChain: return s.ccCooldown;
                 default:
+                    if (PawnRushSkillIds.OfPrayer(id)) return s.pray.CooldownNow(s.loadout);
                     if (PawnRushSkillIds.SetFour(id)) return SetFourCooldown(id, s);
                     return PawnRushSkillIds.Ultimate(id) ? UltCooldown(id, s) : 0f;
             }
@@ -458,6 +468,7 @@ namespace ChessFight.RagdollLab
             KitTwoKeys(); // the kits' second version: a queen planting her staff, a rook charging (RagdollPawn.KitTwo.cs)
             SetThreeKeys(); // the set 3판: the bolas' chop, the knight in the air, a rook rolling (RagdollPawn.SetThree.cs)
             SetFourKeys();  // the set 4판: the rook's straight charge, the knight's fork leap (RagdollPawn.SetFour.cs)
+            PrayerKeys();   // R1251: a bishop on his knees, and what his prayer's results do to the others' keys (RagdollPawn.Prayer.cs)
             if (!castleCarry) return;
             input.move = Vector3.zero;
             input.jump = false;
@@ -487,7 +498,9 @@ namespace ChessFight.RagdollLab
         /// <summary>The new skill under way has been used: one cut short now runs its cooldown (RunSlots, SpendCutSkill). Not one
         /// still aimed (but the air barrage, spent as it rises), nor a pawn's rope only in the hand.</summary>
         bool PlanSpent => planPhase != PlanPhase.None && (planPhase != PlanPhase.Aim || activeSkill == PawnRushSkillIds.AirVolley)
-                          && !(activeSkill == PawnRushSkillIds.RopePassant && planPhase == PlanPhase.Windup);
+                          && !(activeSkill == PawnRushSkillIds.RopePassant && planPhase == PlanPhase.Windup)
+                          // (R1251: a prayer cut short costs nothing but what was gathered; nor does a book or a feather only raised.)
+                          && !(PawnRushSkillIds.OfPrayer(activeSkill) && (planPhase == PlanPhase.Windup || activeSkill == PawnRushSkillIds.Prayer));
 
         void EndPlanSkill()
         {

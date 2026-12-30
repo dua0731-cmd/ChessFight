@@ -456,9 +456,9 @@ namespace ChessFight.Game
                             Bind(GameKey.Unstuck, "끼었을 때 되돌아가기",
                                  "폰 러쉬에서 지형에 끼었을 때 길게 눌러 지나온 체크포인트로 돌아갑니다. (30초마다 사용 가능)"),
                             // 12-05, the tease loop (PawnRushTease): 메롱, a short picture over the head, at any time.
-                            // R1197: only 개선판 has it (PawnRushFunTest), and only a test build has 개선판.
+                            // R1257: only the old fun test has it (PawnRushFunTest), which no mode plays any more.
                             ShownWhen(Bind(GameKey.Tease, "메롱",
-                                 "폰 러쉬에서 달리거나 넘어진 채로도 머리 위에 짧은 놀림을 띄웁니다. 기분은 상황에 맞게 정해집니다."), () => GameModes.FunOffered),
+                                 "폰 러쉬에서 달리거나 넘어진 채로도 머리 위에 짧은 놀림을 띄웁니다. 기분은 상황에 맞게 정해집니다."), () => PawnRushFunTest.On),
                         } },
                         new Section { Title = "기타", Items = new Item[]
                         {
@@ -508,9 +508,9 @@ namespace ChessFight.Game
                                  "상대 머리 위에 이름표를 표시합니다.", drop: true),
                             Switch("myname", "내 이름표", false, "내 머리 위에 이름표를 표시합니다."),
                             // 12-05, the tease loop (GameSettings.TeaseFrom): this PC's screen and sound only.
-                            // R1197: with 개선판 only.
+                            // R1257: with the old fun test only.
                             ShownWhen(Pick("teasefrom", "다른 사람의 놀림", new[] { "모두", "우리 팀만", "끔" }, 0,
-                                 "다른 플레이어의 메롱 그림과 소리를 내 화면에 보여 줄지 고릅니다.", drop: true), () => GameModes.FunOffered),
+                                 "다른 플레이어의 메롱 그림과 소리를 내 화면에 보여 줄지 고릅니다.", drop: true), () => PawnRushFunTest.On),
                         } },
                         new Section { Title = "일반", Items = new Item[]
                         {

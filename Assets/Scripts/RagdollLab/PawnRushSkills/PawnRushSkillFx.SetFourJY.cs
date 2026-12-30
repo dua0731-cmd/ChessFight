@@ -188,7 +188,7 @@ namespace ChessFight.RagdollLab
                     break;
                 }
                 case 1:
-                    if (!NoAim) JyDiagCellsFx(by, Mathf.Max(0.2f, e.size), lvl);
+                    if (!NoAim) JyDiagCellsFx(by, e.at, FlatDir(e.dir), Mathf.Max(0.2f, e.size), lvl);
                     break;
                 case 2:
                     JyHeadbuttFx(e, lvl);
@@ -208,9 +208,13 @@ namespace ChessFight.RagdollLab
         }
 
         /// <summary>The pawn's two capture squares (front left and front right) lit faint on the floor for the window; one with
-        /// an enemy on it filled red, its edge beating.</summary>
-        void JyDiagCellsFx(RagdollPawn by, float window, float lvl)
+        /// an enemy on it filled red, its edge beating. R1255: they stay where the key laid them (<paramref name="feet"/>,
+        /// <paramref name="face"/>), on whatever floor lies there.</summary>
+        void JyDiagCellsFx(RagdollPawn by, Vector3 feet, Vector3 face, float window, float lvl)
         {
+            bool pinned = PawnRushPlus.On;   // (R1257: 폰 러쉬 추가판's; else they go along with the pawn as before)
+            Vector3 right = Vector3.Cross(Vector3.up, face);
+            var spots = !pinned ? null : new[] { DiagFloor(feet, face * 1.2f - right * 1.2f), DiagFloor(feet, face * 1.2f + right * 1.2f) };
             jyCells[by] = 0;
             jyCellsUntil[by] = Clock + window;
             var cellL = new Kit.Tile(kit, "Diagonal cell");
@@ -224,15 +228,20 @@ namespace ChessFight.RagdollLab
                 float outk = Mathf.Clamp01((Clock - until) / 0.25f);
                 if (outk >= 1f) return false;
                 int mask = jyCells.TryGetValue(by, out var m) ? m : 0;
-                Vector3 feet = by.FeetPoint, face = FlatDir(by.Facing), right = Vector3.Cross(Vector3.up, face);
+                if (!pinned)
+                {
+                    feet = by.FeetPoint;
+                    face = FlatDir(by.Facing);
+                    right = Vector3.Cross(Vector3.up, face);
+                }
                 float sq = 1.15f, pop = Kit.Pop(fx.age, 1.1f, 0.6f);
                 for (int i = 0; i < 2; i++)
                 {
                     var t = i == 0 ? cellL : cellR;
                     bool taken = (mask & (i == 0 ? 1 : 2)) != 0;
-                    bool foe = taken || FoeOnDiagonal(by, i == 0);
+                    bool foe = taken || FoeOnDiagonal(by, feet, face, i == 0);
                     float red = i == 0 ? redL = Taken(redL, foe, d) : redR = Taken(redR, foe, d);
-                    Vector3 at = Ground(feet + face * 1.2f + right * (i == 0 ? -1.2f : 1.2f) + Vector3.up * 0.6f) + Vector3.up * 0.02f;
+                    Vector3 at = (pinned ? spots[i] : Ground(feet + face * 1.2f + right * (i == 0 ? -1.2f : 1.2f) + Vector3.up * 0.6f)) + Vector3.up * 0.02f;
                     t.Floor(at, face, Vector2.one * (sq * pop));
                     t.shape = 0f;
                     t.round = 0.08f;
@@ -265,6 +274,30 @@ namespace ChessFight.RagdollLab
             });
             f.tiles.Add(cellL);
             f.tiles.Add(cellR);
+        }
+
+        /// <summary>The floor a diagonal cell lies on: a ledge up to what the headbutt reaches, or what is under a pawn in the
+        /// air; none, at its feet. No piece standing there counts.</summary>
+        Vector3 DiagFloor(Vector3 feet, Vector3 aside)
+        {
+            Vector3 top = feet + Vector3.up * 0.3f;
+            float up = DiagRay(top, Vector3.up, 1.5f, out var roof) ? roof.distance - 0.05f : 1.5f;
+            return DiagRay(top + aside + Vector3.up * up, Vector3.down, up + 4.3f, out var floor) ? floor.point : feet + aside;
+        }
+
+        static readonly RaycastHit[] diagHits = new RaycastHit[16];
+        static bool DiagRay(Vector3 from, Vector3 way, float far, out RaycastHit hit)
+        {
+            hit = default;
+            float best = float.MaxValue;
+            int n = Physics.RaycastNonAlloc(from, way, diagHits, far, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+            {
+                if (diagHits[i].distance >= best || diagHits[i].collider.GetComponentInParent<RagdollPawn>()) continue;
+                best = diagHits[i].distance;
+                hit = diagHits[i];
+            }
+            return best < float.MaxValue;
         }
 
         void JyHeadbuttFx(SkillFxEvent e, float lvl)

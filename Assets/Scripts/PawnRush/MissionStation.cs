@@ -73,11 +73,14 @@ namespace ChessFight.PawnRush
                     // R125 still has those: they go).
                     foreach (var zone in GetComponentsInChildren<PromotionZone>(true)) zone.gameObject.SetActive(false);
                     promotion = StationPromotion.Make(this);
+                    if (PawnRushPlus.PadsEach > 1) second = StationPromotion.Make(this, true);
                 }
                 return promotion;
             }
         }
-        StationPromotion promotion;
+        StationPromotion promotion, second;
+        // R1257: the second pad of a round with two a section (폰 러쉬 추가판, the manager's choice); null with one.
+        public StationPromotion SecondPromotion => Promotion != null ? second : null;
 
         public void Configure(int team, int plaza, bool mirrored, TeamGate gate, Transform gameSocket, Course01Kit kit)
         {
@@ -195,6 +198,7 @@ namespace ChessFight.PawnRush
             if (game != null) game.ResetGame();
             if (gate != null) gate.Close();
             if (Promotion != null) Promotion.ResetPad();
+            if (SecondPromotion != null) SecondPromotion.ResetPad();
         }
 
         // ------------------------------------------------------------------ the pawns in the station

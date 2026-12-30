@@ -162,6 +162,7 @@ namespace ChessFight.RagdollLab
             DestroyUlt();
             DestroySupport();
             DestroySetThree();
+            DestroyPrayer();
             foreach (var a in anims) a.Destroy();
             foreach (var s in tileSets.Values) s.Destroy();
             foreach (var s in ghosts.Values) s.Destroy();
@@ -211,6 +212,8 @@ namespace ChessFight.RagdollLab
             switch (e.kind)
             {
                 // 10-25: the queen drawn for real (PawnRushSkillFx.Real.cs).
+                case SkillFxKind.SeventhRank: SeventhRankFx(e, e.by == Viewer ? 1f : 0.35f); break;   // R1259
+                case SkillFxKind.GiantPawn: GiantPawnFx(e, 1f); break;
                 case SkillFxKind.QueenBlast: if (Real(PieceKind.Queen)) RealQueenBlast(e); else QueenBlast(e); break;
                 case SkillFxKind.QueenHit: if (Real(PieceKind.Queen)) RealQueenHit(e); else QueenHit(e); break;
                 case SkillFxKind.RookHit: RookHit(e); break;
@@ -246,6 +249,14 @@ namespace ChessFight.RagdollLab
                 case SkillFxKind.BishopRopeHook: BishopRopeHookFx(e); break;
                 case SkillFxKind.BishopRopeRelease: BishopRopeReleaseFx(e); break;
                 case SkillFxKind.BishopRopeSnap: BishopRopeSnapFx(e); break;
+                // R1250: 폰 러쉬 추가판's, a real one (PawnRushSkillFx.BishopCord.cs).
+                case SkillFxKind.RopeAnchor: RopeAnchorFx(e); break;
+                case SkillFxKind.RopeSlam: RopeSlamFx(e); break;
+                case SkillFxKind.RopeYank: RopeYankFx(e); break;
+                case SkillFxKind.RopeTrip: RopeTripFx(e); break;
+                case SkillFxKind.RopeWound: RopeWoundFx(e); break;
+                case SkillFxKind.RopeTie: RopeTieFx(e); break;
+                case SkillFxKind.RopeLoose: RopeLooseFx(e); break;
                 // JY-skill-lab 11-20: the hand feel (RagdollPawn.HandFeel.cs).
                 case SkillFxKind.SkillFeel: FeelFx(e); break;
                 // JY-skill-lab 11-21/22: the knight's ultimates (PawnRushSkillFx.Ult.cs, PawnRushSkillFx.UltScreen.cs).
@@ -270,6 +281,10 @@ namespace ChessFight.RagdollLab
                 case SkillFxKind.SupSaved:
                     // (Guarded: an effect that throws must not stop the host's skill that raised the moment.)
                     try { SupportFx(e); } catch (System.Exception ex) { FxFault("support moment", ex); }
+                    break;
+                // R1251: the bishop's prayer and what it gives (PawnRushSkillFx.Prayer.cs).
+                case SkillFxKind.Prayer:
+                    try { PrayerFx(e); } catch (System.Exception ex) { FxFault("prayer moment", ex); }
                     break;
                 // 11-23: the set 3판 (PawnRushSkillFx.SetThree.cs).
                 case SkillFxKind.S3Bolas:
@@ -352,6 +367,10 @@ namespace ChessFight.RagdollLab
                 case SkillFxKind.S4Return:
                 case SkillFxKind.S4Teeter:
                     try { SetFourFx(e); } catch (System.Exception ex) { FxFault("set 4 moment", ex); }
+                    break;
+                // R1253: the knight's leap and rage (PawnRushSkillFx.KnightRush.cs).
+                case SkillFxKind.KnightRush:
+                    try { KnightRushFx(e); } catch (System.Exception ex) { FxFault("knight rush", ex); }
                     break;
             }
         }
@@ -1374,6 +1393,8 @@ namespace ChessFight.RagdollLab
                 kit.Step(dt);
             }
             else GhostSquares(dt, cam);
+            try { PrayerFrame(dt); }   // R1251: the bishop's prayer (PawnRushSkillFx.Prayer.cs)
+            catch (System.Exception ex) { FxFault("prayer frame", ex); }
             air?.Step(dt);
             arc?.Step(dt, cam);
             UltStep(dt, cam);   // the ultimates' cast: its marks, the grade, the caster's camera (PawnRushSkillFx.Ult.cs)
@@ -1467,11 +1488,12 @@ namespace ChessFight.RagdollLab
             readonly float height;
             readonly bool unseen;
 
-            public Text3D(Transform parent, Font font, string text, Color color, float height)
+            /// <param name="always">seen where the words of the effects are left out too (it was asked for by name)</param>
+            public Text3D(Transform parent, Font font, string text, Color color, float height, bool always = false)
             {
                 this.color = color;
                 this.height = height;
-                unseen = wordless.Contains(parent) && IsWord(text);
+                unseen = !always && wordless.Contains(parent) && IsWord(text);
                 root = new GameObject($"Text {text}").transform;
                 root.SetParent(parent, false);
                 for (int i = 0; i < 8; i++) outline[i] = Make(font, text, Ink, i);

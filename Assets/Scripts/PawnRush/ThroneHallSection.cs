@@ -71,7 +71,7 @@ namespace ChessFight.PawnRush
             var hall = b.In("Hall", () => Hall(b));
             var stair = b.In("Stair", () => Stair(b));
             var platform = b.In("Platform", () => Platform(b));
-            if (Art(root.transform, out bool baked))
+            if (Art(root.transform, Parts, true, true, out bool baked))
             {
                 Unseen(hall);
                 Unseen(stair);
@@ -200,17 +200,18 @@ namespace ChessFight.PawnRush
 
         // The ten FBX (Blender's axes: turned 180 degrees about y, as the grand stair hall's model) with the game's
         // materials put on by the Blender material names. False when a part is missing. baked: the models carry their
-        // light and the hall's shader runs here.
-        static bool Art(Transform root, out bool baked)
+        // light and the hall's shader runs here. R1215: ThroneRoomSection's halls stand in this hall's walls on floors of
+        // their own, so they take only the parts they need, without the floor's bed.
+        internal static bool Art(Transform root, string[] parts, bool shell, bool bed, out bool baked)
         {
             baked = false;
-            var models = new GameObject[Parts.Length];
-            for (int i = 0; i < Parts.Length; i++)
+            var models = new GameObject[parts.Length];
+            for (int i = 0; i < parts.Length; i++)
             {
-                models[i] = Resources.Load<GameObject>(ArtFolder + Parts[i]);
+                models[i] = Resources.Load<GameObject>(ArtFolder + parts[i]);
                 if (models[i] == null)
                 {
-                    Debug.LogError("[왕좌 계단 홀] 모델을 불러오지 못했습니다: Resources/" + ArtFolder + Parts[i] + ".fbx (회색 상자로 보여요)");
+                    Debug.LogError("[왕좌 계단 홀] 모델을 불러오지 못했습니다: Resources/" + ArtFolder + parts[i] + ".fbx (회색 상자로 보여요)");
                     return false;
                 }
             }
@@ -220,10 +221,10 @@ namespace ChessFight.PawnRush
             pivot.localPosition = new Vector3(0f, 0f, ArtZ);
             pivot.localRotation = Quaternion.Euler(0f, 180f, 0f);
             int pieces = 0;
-            for (int i = 0; i < Parts.Length; i++)
+            for (int i = 0; i < parts.Length; i++)
             {
                 var view = Object.Instantiate(models[i], pivot, false);
-                view.name = Parts[i];
+                view.name = parts[i];
                 foreach (var r in view.GetComponentsInChildren<Renderer>(true))
                 {
                     var slots = r.sharedMaterials;
@@ -243,12 +244,15 @@ namespace ChessFight.PawnRush
                 }
                 foreach (var c in view.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
             }
-            if (baked) Shell(root);
-            Debug.Log("[왕좌 계단 홀] 모델 " + Parts.Length + "개 파일, " + pieces + "개 조각" + (baked ? ", 구운 빛" : ", 구운 빛 없음(기본 재질)"));
+            if (baked && shell) Shell(root, bed);
+            Debug.Log("[왕좌 계단 홀] 모델 " + parts.Length + "개 파일, " + pieces + "개 조각" + (baked ? ", 구운 빛" : ", 구운 빛 없음(기본 재질)"));
             return true;
         }
 
         // ------------------------------------------------------------------ the baked hall
+
+        /// <summary>The hall's material for one of Blender's material names, over its baked light or plain.</summary>
+        internal static Material Look(string name, bool baked) => baked ? BakedMaterial(name) : ArtMaterial(name);
 
         static Shader bakedShader;
         static bool bakedLooked;
@@ -363,7 +367,7 @@ namespace ChessFight.PawnRush
         // its opening left out: the round's own sun, while the camera is still outside, comes in by the door alone),
         // so the hall's sun comes in by the great window alone, as it was baked. To the eye: a wall of sky outside each row of side windows (the round's
         // own sky is the morning's), seen from inside only.
-        static void Shell(Transform root)
+        static void Shell(Transform root, bool bed)
         {
             const float y0 = -1f, y1 = Height + .95f, z0 = 0f, z1 = ExitZ + .2f, zd = .05f;
             if (lidMesh == null)
@@ -382,14 +386,14 @@ namespace ChessFight.PawnRush
             // R1217: the floor's slabs stand 8 mm apart on nothing and end 1.6 cm short of the door wall and the doorway's
             // sides: the sky showed as a bright line along the wall's foot, and in a joint the camera stood over. A dark bed
             // inside the slabs, seen in the joints only.
-            if (bedMesh == null)
+            if (bed && bedMesh == null)
             {
                 const float y = -.02f, z = -.05f;
                 bedMesh = Quads("Throne hall floor bed", false, new Vector3(-Outer, y, z), new Vector3(-Outer, y, ExitZ), new Vector3(Outer, y, ExitZ), new Vector3(Outer, y, z));
                 var tone = new Color(.42f, .38f, .33f, .4f);            // the stone's, in little light (ThroneHallBaked)
                 bedMesh.colors = new[] { tone, tone, tone, tone };
             }
-            Piece(root, "Floor bed", bedMesh, BakedMaterial("MAT_Stone"), ShadowCastingMode.Off);
+            if (bed) Piece(root, "Floor bed", bedMesh, BakedMaterial("MAT_Stone"), ShadowCastingMode.Off);
             SideSky ??= SkyMaterial("Throne hall side sky", CullMode.Back);
             if (SideSky == null) return;
             if (skyWallMesh == null)

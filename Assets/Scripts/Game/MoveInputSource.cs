@@ -26,6 +26,8 @@ namespace ChessFight.Game
         // Edge (R): the third skill slot's key - in the skill test only (2026-11-27), as Q is its ultimate's there
         // (LegacyMoveInputSource.SkillTestKeys). R held is still the way back when stuck (R786).
         public bool Ability3;
+        // R1251: the same two keys HELD (E, and R in the skill test): the bishop prays as long as his key is down.
+        public bool AbilityHeld, Ability3Held;
         // Edge (R967): the emote key pressed this frame, Ctrl+1 .. (EmoteKeys), 0 for none.
         public byte Emote;
         // Edge (12-05, the tease loop): the tease key (메롱, C; PawnRushTease.KeyPressed). A Pawn Rush round sends it as the
@@ -93,6 +95,8 @@ namespace ChessFight.Game
                     Interact = GameSettings.Held(GameKey.Use),
                     Ability2 = SkillTestKeys && !ChatBox.KeysHeld && (LegacyKeys.Down(KeyCode.Q) || GamePad.Pressed(GamePad.Ultimate)),
                     Ability3 = SkillTestKeys && !ChatBox.KeysHeld && LegacyKeys.Down(KeyCode.R),
+                    AbilityHeld = GameSettings.Held(GameKey.Skill),
+                    Ability3Held = SkillTestKeys && !ChatBox.KeysHeld && UnityEngine.Input.GetKey(KeyCode.R),
                     Emote = (byte)EmoteKeys.Pressed(),
                     Tease = PawnRushTease.KeyPressed(),
                     Reel = Cursor.lockState == CursorLockMode.Locked ? UnityEngine.Input.mouseScrollDelta.y + GamePad.Reel : 0f,

@@ -139,7 +139,7 @@ namespace ChessFight.RagdollLab
                 case SkillFxKind.S3StoneBreak: CmStoneBreak(e); UltClip(UltClipId.Crack, 0.8f * lvl, 0.8f); break;
                 case SkillFxKind.S3WaterThrow: CmFlaskThrow(e); break;
                 case SkillFxKind.S3Puddle: CmPuddle(e); if (!SkSayFor(e.by, "BpSplash", lvl)) UltClip(UltClipId.Crack, 0.5f * lvl, 1.8f); break;
-                case SkillFxKind.S3Slip: CmSlip(e); if (!SkSlip(e.by, lvl)) UltClip(UltClipId.Wah, 0.6f * lvl, 1.1f); break;
+                case SkillFxKind.S3Slip: CmSlip(e); if (e.count == RagdollPawn.GuardJelly) kit?.AddSquash(e.target, Kit.SquashKind.Jelly, e.size); if (!SkSlip(e.by, lvl)) UltClip(UltClipId.Wah, 0.6f * lvl, 1.1f); break;
                 case SkillFxKind.S3Kick: CmKick(e, lvl); break;
                 case SkillFxKind.S3Hit: CmHit(e); break;
             }

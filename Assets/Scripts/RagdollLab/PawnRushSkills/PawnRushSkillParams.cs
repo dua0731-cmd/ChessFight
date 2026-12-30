@@ -155,6 +155,46 @@ namespace ChessFight.RagdollLab
         public float bishopRopeFling = 3f;
         public float bishopRopeFlingMax = 7f;
 
+        // R1250 (the user 2026-12-30: "비숍 … 밧줄 … 그대로 남기되 좀 더 다채롭게 활용할 수 있도록 … 자유롭게 사용할 수 있는 밧줄"): the
+        // rope is a thing of its own now (SkillRope): it bends round pillars, winds round legs, trips others, is swung, yanked and tied.
+        [Header("비숍 — 교차 밧줄: 진짜 밧줄 (R1250, 폰 러쉬 추가판에서만)")]
+        [Tooltip("적을 걸고 있을 수 있는 시간 (초). 할 수 있는 일이 많아 원래 밧줄(4초)보다 길다")]
+        public float ropeHold = 6f;
+        [Tooltip("던지기: 팔을 크게 한 바퀴 천천히 돌리는 시간 (초), 그다음 휘릭 앞으로 채는 시간 (초). 좌클릭을 누르고 있으면 계속 천천히 돌리며 조준하고, 떼면 던진다. 한 바퀴 더 도는 시간 (초)")]
+        public float ropeSwing = 0.8f;
+        public float ropeFlick = 0.1f, ropeSwingAgain = 0.75f;
+        [Tooltip("F를 이보다 오래 누르면 (초) 내 쪽 끝을 묶고, 짧게 누르면 낚아챈다")]
+        public float ropeKeyHold = 0.3f;
+        [Tooltip("낚아채기: 몸을 숙여 줄을 잡는 시간, 내 발 앞까지 날아오는 높이 (m), 넘어져 있는 시간 (초), 기둥에 꺾여 있으면 그 기둥 쪽으로 날아가는 빠르기 (m/s)")]
+        public float ropeYankPre = 0.16f;
+        public float ropeYankHigh = 0.7f, ropeYankHold = 1.1f, ropeYankWall = 8f;
+        [Tooltip("패대기: 줄을 고쳐 잡는 시간, 머리 위로 넘겨 바닥에 메치는 시간, 다음 동작까지 (초)")]
+        public float ropeSlamPre = 0.12f;
+        public float ropeSlamSwing = 0.52f, ropeSlamRest = 0.2f;
+        [Tooltip("패대기: 떨어지는 자리의 거리 범위 (m), 넘어져 있는 시간 (초), 한 번 걸고 칠 수 있는 횟수, 휘둘린 몸에 맞는 거리 · 바닥에 메칠 때 둘레의 거리 (m)")]
+        public float ropeSlamNear = 1.5f;
+        public float ropeSlamFar = 2.4f, ropeSlamHold = 1.1f;
+        public int ropeSlams = 3;
+        public float ropeSlamBody = 0.85f, ropeSlamRound = 1.1f;
+        [Tooltip("칭칭 감기: 몇 바퀴면 묶여 쓰러지는지, 그때까지 느려지는 정도 (1 = 그대로), 쓰러진 뒤 다리가 묶여 깡충거리는 시간 (초)")]
+        public float ropeWindTurns = 2f;
+        public float ropeWindSlow = 0.45f, ropeWindBound = 3.5f;
+        [Tooltip("걸려 넘어지기: 줄에 이 빠르기 (m/s) 넘게 부딪히면 넘어짐, 넘어져 있는 시간 (초), 묶어 둔 줄은 몇 명까지")]
+        public float ropeTripSpeed = 0.9f;
+        public float ropeTripHold = 0.8f;
+        public int ropeTrips = 3;
+        [Tooltip("묶기: 걸리는 시간 (초), 벽 · 기둥 · 다른 적을 찾는 거리 (m)")]
+        public float ropeTieTime = 0.26f;
+        public float ropeTieReach = 1.6f;
+        [Tooltip("묶어 둔 줄이 남아 있는 시간 (초): 적을 어딘가에 묶어 둔 목줄, 적 둘을 서로 묶은 줄, 지형 사이의 줄 장애물")]
+        public float ropeLeash = 5f;
+        public float ropePair = 6f, ropeObstacle = 12f;
+        [Tooltip("지형에 건 줄을 손에 들고 있을 수 있는 시간 (초; 지나면 그 자리에 저절로 묶인다)와 길이 (m)")]
+        public float ropeAnchorHold = 6f;
+        public float ropeLong = 8f;
+        [Tooltip("높이가 2 m 넘게 다른 적은 화면 한가운데에서 위아래로 이 각도 (도) 안에 보일 때 겨눈다 (그 안쪽 높이는 옆 방향만 본다)")]
+        public float ropeLook = 32f;
+
         [Header("룩 — 직선 사슬 견인 (R153)")]
         [Tooltip("사슬이 닿는 거리 (m), 위아래 조준 한계 (도). 기획서 6 m → 10-22 승규 님 \"룩 사거리가 좀 많이 짧은 거 같아 많이 늘려줘\" 12 m → \"8m로 줄여줘\" 8 m → R646 11-14 \"사슬 거리를 10.5로\" 10.5 m (빠르기는 그대로)")]
         public float rookChainRange = 10.5f;
@@ -1334,5 +1374,8 @@ namespace ChessFight.RagdollLab
         public float jyBuildSpeed = 10f, jyBuildLength = 24f, jyBuildTurnCool = 0.5f, jyBuildSeconds = 5f;
         [Tooltip("성벽 짓기: 꺾는 횟수")]
         public int jyBuildTurns = 5;   // (2026-11-27: "벽 꺾는건 1번 더 가능해야함", four before)
+
+        [Header("비숍 기도와 그 결과물 24개 (R1251)")]
+        public PrayerNumbers pray = new PrayerNumbers();
     }
 }

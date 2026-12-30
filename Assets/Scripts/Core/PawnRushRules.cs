@@ -63,6 +63,10 @@ namespace ChessFight.Network
         // R1214: who the crown platform's majority is taken from - everyone, bots too, or the people alone.
         public const int FinishAll = 0, FinishPeople = 1;
 
+        // R1257, 폰 러쉬 추가판 only (dy 2026-12-30 21:45: "승격 발판을 미니게임 구간마다 한 개로 할지 2개로 할지 그것도 정할 수 있게"): the
+        // single-use promotion pads each team has in a mini-game section, one (as 폰 러쉬) or two (PawnRushPlus.PadsEach).
+        public const int PadsOne = 0, PadsTwo = 1;
+
         // Option 4: how long after one team's clear the other team's gate opens.
         public const double GateDelay = 20;
 
@@ -75,6 +79,8 @@ namespace ChessFight.Network
         public int Promos, Dupes;
         // R1214: bit 15. On the room panel in a row of its own (FinishSetting), after the others.
         public int Finish;
+        // R1257: bit 16. On the room panel in a row of its own, in a room of 폰 러쉬 추가판 alone (PadsSetting).
+        public int Pads;
 
         // What the running round plays by: the match link sets it from the room before the round is built; offline it
         // stays as it is (a test may set it).
@@ -82,7 +88,7 @@ namespace ChessFight.Network
 
         public int Encode() => Clamp(Relief, ReliefLast) + Clamp(After, AfterLast) * 4 + Clamp(Skills, 2) * 32 + Clamp(Hold, 1) * 128
                                + Clamp(EndingMap, MapLast) * 256 + Clamp(Promos, 2) * 4096 + Clamp(Dupes, 1) * 16384
-                               + Clamp(Finish, 1) * 32768;
+                               + Clamp(Finish, 1) * 32768 + Clamp(Pads, PadsTwo) * 65536;
 
         public static PawnRushRules Decode(int packed)
         {
@@ -90,7 +96,7 @@ namespace ChessFight.Network
             return new PawnRushRules { Relief = Clamp(packed & 3, ReliefLast), After = Clamp((packed >> 2) & 3, AfterLast), EndingMap = Clamp((packed >> 8) & 7, MapLast),
                                        Skills = Clamp((packed >> 5) & 3, 2), Hold = Clamp((packed >> 7) & 1, 1),
                                        Promos = Clamp((packed >> 12) & 3, 2), Dupes = Clamp((packed >> 14) & 1, 1),
-                                       Finish = Clamp((packed >> 15) & 1, 1) };
+                                       Finish = Clamp((packed >> 15) & 1, 1), Pads = Clamp((packed >> 16) & 1, PadsTwo) };
         }
 
         static int Clamp(int value, int max) => value < 0 ? 0 : value > max ? 0 : value;
@@ -114,10 +120,15 @@ namespace ChessFight.Network
         public const string FinishName = "경기 끝나는 조건";
         public static readonly string[] FinishChoices = { "봇 포함 과반 도착", "사람 과반 도착" };
 
+        // R1257: the pads' row (폰 러쉬 추가판), after the finish's.
+        public const int PadsSetting = 6;
+        public const string PadsName = "승격 발판 (팀마다)";
+        public static readonly string[] PadsChoices = { "미니게임마다 1개", "미니게임마다 2개" };
+
         // Whether a runner counts toward its team's majority on the crown platform.
         public bool CountsToFinish(bool person) => person || Finish == FinishAll;
 
-        public int Of(int setting) => setting == 0 ? Relief : setting == 1 ? After : setting == 3 ? Promos : setting == 4 ? Dupes : setting == FinishSetting ? Finish : EndingMap;
+        public int Of(int setting) => setting == 0 ? Relief : setting == 1 ? After : setting == 3 ? Promos : setting == 4 ? Dupes : setting == FinishSetting ? Finish : setting == PadsSetting ? Pads : EndingMap;
 
         // 12-05 fun test: the panel's rows - the three above, and while the fun test is on PawnRushPromoFun's two after
         // them (settings 3 and 4). Settings and Choices keep the three (the tests and SectionPlaytest read them).
@@ -133,6 +144,7 @@ namespace ChessFight.Network
             if (setting == 0) r.Relief = choice; else if (setting == 1) r.After = choice;
             else if (setting == 3) r.Promos = choice; else if (setting == 4) r.Dupes = choice;   // (12-05 fun test)
             else if (setting == FinishSetting) r.Finish = choice;
+            else if (setting == PadsSetting) r.Pads = choice;
             else r.EndingMap = choice;
             return Decode(r.Encode());
         }
@@ -140,6 +152,6 @@ namespace ChessFight.Network
         // One line for the log and the match's first banner.
         public override string ToString() =>
             Settings[0] + " " + Choices[0][Relief] + " · " + Settings[1] + " " + Choices[1][After] + " · " + Settings[2] + " " + Choices[2][EndingMap]
-            + " · " + FinishName + " " + FinishChoices[Finish];
+            + " · " + FinishName + " " + FinishChoices[Finish] + (Pads == PadsOne ? "" : " · " + PadsName + " " + PadsChoices[Pads]);
     }
 }

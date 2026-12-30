@@ -42,7 +42,7 @@ namespace ChessFight.RagdollLab
 
         Camera cam;
         Vector3 focus, focusVelocity, lastWant, travel;
-        float heightVelocity, shown, fovKick, lastFacingYaw, climbTurn, wallView;
+        float heightVelocity, shown, fovKick, lastFacingYaw, climbTurn, wallView, aloftView;
         bool wasClimbing;
         bool initialized;
         RagdollPawn followed;
@@ -68,6 +68,8 @@ namespace ChessFight.RagdollLab
             OrbitCamera.BuildingWall = body => PawnOf(body)?.JyBuilding == true;
             OrbitCamera.WheelTaken = body => PawnOf(body)?.WheelOnSkill == true;
             OrbitCamera.StandBack = body => PawnOf(body)?.CameraStandBack ?? Vector3.zero;   // R1252
+            CameraBody.SizeOf = body => PawnOf(body)?.CameraSize ?? 1f;   // R1258
+            OrbitCamera.SidesTaken = body => PawnOf(body)?.SidesOnSkill == true;
         }
 
         static Vector3? SteadyOf(Transform body)
@@ -83,7 +85,7 @@ namespace ChessFight.RagdollLab
             return pawn != null && pawn.Climbing;
         }
 
-        static bool PieceBody(Collider c) => c != null && RagdollPawn.ColliderOwner.ContainsKey(c);
+        static bool PieceBody(Collider c) => c != null && (RagdollPawn.ColliderOwner.ContainsKey(c) || (sprintPawn != null && sprintPawn.GiantNow));   // (R1259: a giant's view goes through all)
 
         static Transform sprintBody;
         static RagdollPawn sprintPawn;
@@ -211,6 +213,7 @@ namespace ChessFight.RagdollLab
                 heightVelocity = 0f;
                 climbTurn = 0f;
                 wallView = pawn.JyBuilding ? 1f : 0f;
+                aloftView = 0f;
                 wasClimbing = false;
                 // Settings → 게임플레이 → 카메라 거리 (R77): where the player's own camera starts.
                 if (!initialized && MouseDriven) distance = Mathf.Clamp(GameSettings.CameraDistance, minDistance, maxDistance);
@@ -251,6 +254,9 @@ namespace ChessFight.RagdollLab
 
             wallView = Mathf.MoveTowards(wallView, pawn.JyBuilding ? 1f : 0f, dt / 0.18f);
             float viewPitch = Mathf.Lerp(pitch, Mathf.Max(54f, pitch), Mathf.SmoothStep(0f, 1f, wallView));
+            // R1253: high up in the knight's jump it looks down on the place it will stomp (the aim stays the player's own).
+            aloftView = Mathf.MoveTowards(aloftView, pawn.KrAloft ? 1f : 0f, dt / 0.32f);
+            viewPitch = Mathf.Lerp(viewPitch, Mathf.Max(viewPitch, Mathf.Min(74f, viewPitch + KnightRushFeel.ViewTilt)), Mathf.SmoothStep(0f, 1f, aloftView));
             Quaternion rot = Quaternion.Euler(viewPitch, yaw, 0f);
             Vector3 back = rot * Vector3.back;
             // Swinging the hook, the view slides over the right shoulder and closer in: aiming up past
@@ -259,7 +265,8 @@ namespace ChessFight.RagdollLab
             bool aiming = pawn.HookCharging || pawn.Hook == HookPhase.Flying;   // and while it flies, to see it land
             aimBlend = Mathf.MoveTowards(aimBlend, aiming ? 1f : 0f, dt * 4f);
             float aim = aimBlend * aimBlend * (3f - 2f * aimBlend);
-            Vector3 pivot = focus + rot * Vector3.right * (AimShoulder * aim) + Vector3.up * (0.2f * aim);
+            // (The knight up in its jump stands aside too: its own body would hide the mark under it.)
+            Vector3 pivot = focus + rot * Vector3.right * (AimShoulder * Mathf.Max(aim, Mathf.SmoothStep(0f, 1f, aloftView))) + Vector3.up * (0.2f * aim);
             // 11-26: and stand further back for a while (a giant's 2.5 times), eased.
             reachScale = Mathf.Lerp(reachScale, pawn.CameraReachScale, 1f - Mathf.Exp(-3f * dt));
             float reach = Mathf.Lerp(distance, Mathf.Min(distance, AimDistance), aim) * reachScale;
