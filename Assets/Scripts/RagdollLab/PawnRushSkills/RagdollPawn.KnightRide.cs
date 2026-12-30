@@ -656,7 +656,14 @@ namespace ChessFight.RagdollLab
         /// <summary>The whole body turning about its middle, <paramref name="w"/> (rad/s).</summary>
         static void KgSpin(RagdollPawn o, Vector3 w)
         {
-            Vector3 c = o.bodies[0].worldCenterOfMass;
+            Vector3 c = Vector3.zero;
+            float mass = 0f;
+            foreach (var rb in o.bodies)
+            {
+                c += rb.worldCenterOfMass * rb.mass;
+                mass += rb.mass;
+            }
+            c /= Mathf.Max(0.01f, mass);   // (about the middle of all of it: a turn must not slow the flight)
             foreach (var rb in o.bodies)
             {
                 if (rb.isKinematic) continue;
