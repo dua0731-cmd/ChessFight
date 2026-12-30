@@ -236,7 +236,8 @@ namespace ChessFight.Game
             // (a film steps the game by a fixed time a picture, however long that picture takes: BotRunFilm. In the game captureDeltaTime is 0.)
             float dt = Time.captureDeltaTime > 0f ? Time.captureDeltaTime : Time.unscaledDeltaTime;
             var widenTo = Widen != null && target != null && !FreeFly ? Widen(target.position) : Vector2.zero;
-            if (BodyWiden != null && target != null && !FreeFly) widenTo += BodyWiden(target);
+            var bodyWide = BodyWiden != null && target != null && !FreeFly ? BodyWiden(target) : Vector2.zero;
+            widenTo += bodyWide;
             widened = Vector2.Lerp(widened, widenTo, 1f - Mathf.Exp(-WidenEase * dt));
             // R710 (승규 "마우스 스크롤로 조절 못하게"): in a widened place the wheel does nothing and the camera stands at
             // the distance it was set up with (the scene's, or the settings' 카메라 거리) plus the place's - the same for
@@ -404,6 +405,8 @@ namespace ChessFight.Game
                 if (holdLeft > 0f) holdLeft -= dt;
                 else held = Mathf.SmoothDamp(held, calm, ref heldVelocity, OutTime, OutSpeed, dt);
             }
+            // R1258: a body that grows many times bigger is made room for at once.
+            if (bodyWide.y > 0f && !cut) { held = Mathf.MoveTowards(Mathf.Min(Mathf.Max(held, 0f), reach), reach, 24f * dt); heldVelocity = 0f; }
             // R1127 ⑦: a wall that is about to come between is come in for beforehand (CameraForesight), at the pace the time
             // left asks for. `held` goes in with the camera then, so if the wall does not come after all (the player turned
             // back), it goes out again from where it is.

@@ -9,7 +9,7 @@ namespace ChessFight.RagdollLab
     public static class GiantFeel
     {
         // 7랭크의 폰
-        public const float SeventhFrom = 1.06f, SeventhTo = 1.34f;   // of its own speed: from the first step to full weight
+        public const float SeventhFrom = 1.06f, SeventhTo = 1.4f;    // of its own speed: from the first step to full weight
         public const float SeventhBuild = 1.6f;                      // s of running until its full weight
         public const float SeventhAccel = 0.8f, SeventhJump = 1.1f, SeventhPush = 0.45f, SeventhStamina = 0.45f;
         // 승격을 거부한 폰: a pawn is about 1 m tall, so its scale is its height in metres
@@ -53,6 +53,7 @@ namespace ChessFight.RagdollLab
         public float GiantAge => Time.time - giantBegan;
         public float GiantLeft => Mathf.Max(0f, giantFor - GiantAge);
         public float GiantFor => giantFor;
+        public float GiantPeak => giantPeak;
         /// <summary>Too big for anything to take down, push or carry.</summary>
         public bool GiantSturdy => GiantNow && GiantScale > GiantFeel.SturdyOver;
 
@@ -120,7 +121,7 @@ namespace ChessFight.RagdollLab
         // Every PC, the one that simulates it too: the moment sets the state.
         static void HearLateHelp(SkillFxEvent e)
         {
-            if (e.kind == SkillFxKind.GiantPawn && e.count == GiantBreaks) LateHelp.BreakAt(e.at, e.dir);
+            if (e.kind == SkillFxKind.GiantPawn && e.count == GiantBreaks) LateHelp.BreakAt(e.at, e.dir.normalized * (4f + 0.75f * e.size));   // (the wire tells the way only)
             var p = e.by;
             if (p == null) return;
             if (e.kind == SkillFxKind.SeventhRank)
@@ -236,7 +237,7 @@ namespace ChessFight.RagdollLab
                     {
                         giantLanded = true;
                         giantLift = 0f;
-                        GiantShock(GiantFeet, 0.2f * s, 0.85f * s, 5f + 8f * might, 5f + 6f * might, "거인이 뛰어내림");
+                        GiantShock(GiantFeet, 0.2f * s, 0.85f * s, 5f + 8f * might, 5f + 6f * might, 0.35f * s, "거인이 뛰어내림");
                         Fx(SkillFxKind.GiantPawn, this, GiantFeet, giantFace, GiantLands, s);
                     }
                     float d = t - GiantFeel.JumpAir;
@@ -332,7 +333,7 @@ namespace ChessFight.RagdollLab
                     giantFoot = foot;
                     Vector3 right = Vector3.Cross(Vector3.up, giantFace);
                     Vector3 at = GiantFeet + giantFace * (0.17f * s) + right * ((foot & 1) != 0 ? -0.1f : 0.1f) * s;
-                    if (s > 2f) GiantShock(at, 0.13f * s, 0.42f * s, 2f + 2f * might, 3.2f + 2.6f * might, "거인 발");
+                    if (s > 2f) GiantShock(at, 0.13f * s, 0.42f * s, 2f + 2f * might, 3.2f + 2.6f * might, 0.12f * s, "거인 발");
                     Fx(SkillFxKind.GiantPawn, this, at, giantFace, GiantStomps, s);
                 }
             }
@@ -573,15 +574,15 @@ namespace ChessFight.RagdollLab
         }
 
         /// <summary>A foot, or both, on the floor: flat under it, up in the air round it.</summary>
-        void GiantShock(Vector3 at, float flat, float round, float out_, float up, string cause)
+        void GiantShock(Vector3 at, float flat, float round, float out_, float up, float high, string cause)
         {
             foreach (var o in All)
             {
                 if (!GiantReach(o) || !Teams.AreEnemies(team, o.team)) continue;
                 Vector3 d = o.bodies[0].position - at;
-                if (d.y < -1.4f || d.y > 1.8f) continue;
+                if (d.y < -0.4f - high || d.y > 0.8f + high) continue;
                 float gap = Flat(d).magnitude;
-                if (gap < flat + 0.25f && o.State != PawnState.Ragdoll)
+                if (gap < flat + 0.25f && d.y < 1.8f && o.State != PawnState.Ragdoll)
                 {
                     if (GiantStruckLately(o, 0.9f)) continue;
                     giantHitAt[o] = Time.time;
@@ -638,7 +639,7 @@ namespace ChessFight.RagdollLab
                 float along = diving ? Mathf.Clamp(Vector3.Dot(d, giantFace), -0.2f * s, 0.8f * s) : Mathf.Clamp(Vector3.Dot(d, giantFace), 0f, 0.1f * s);
                 Vector3 off = d - giantFace * along;
                 if (off.magnitude > b.Thick + 0.24f * s) continue;
-                Vector3 push = FlatDir(d, giantFace) * (3f + 0.35f * s) + giantVel * 0.6f;
+                Vector3 push = (FlatDir(d, giantFace) * (3f + 0.35f * s) + giantVel * 0.6f).normalized;
                 Fx(SkillFxKind.GiantPawn, null, b.Foot, push, GiantBreaks, s);
                 break;   // (the list may change; the next step takes the next)
             }
@@ -647,7 +648,7 @@ namespace ChessFight.RagdollLab
         static readonly RaycastHit[] giantHits = new RaycastHit[24];
 
         /// <summary>Solid to a giant: not a piece, not what it breaks.</summary>
-        static bool GiantSolid(Collider c) => c != null && !c.isTrigger && !ColliderOwner.ContainsKey(c) && !(c.attachedRigidbody != null && !c.attachedRigidbody.isKinematic)
+        internal static bool GiantSolid(Collider c) => c != null && !c.isTrigger && !ColliderOwner.ContainsKey(c) && !(c.attachedRigidbody != null && !c.attachedRigidbody.isKinematic)
                                               && !LateHelp.IsBreakable(c);
 
         /// <summary>

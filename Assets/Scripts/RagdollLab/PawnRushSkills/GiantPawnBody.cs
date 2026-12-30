@@ -68,28 +68,40 @@ namespace ChessFight.RagdollLab
         static Vector2 Back(Transform body)
         {
             var g = Followed(body);
-            if (g == null || g.shown < 1.3f) return Vector2.zero;
-            float k = Mathf.Clamp01((g.shown - 1f) / 6f);
-            return new Vector2(9f * k, 0.72f * (g.shown - 1f));
+            if (g == null || g.shown < 1.02f) return Vector2.zero;
+            // While it swells the camera is on its way to where the full size needs it: else it would be inside the body.
+            float s = g.pawn != null && g.pawn.GiantNow && g.pawn.GiantAge < GiantFeel.Grow ? Mathf.Lerp(g.shown, g.pawn.GiantPeak, 0.85f) : g.shown;
+            return new Vector2(9f * Mathf.Clamp01((s - 1f) / 6f), Mathf.Max(0.01f, 0.72f * (s - 1f)));
         }
 
-        /// <summary>A giant's camera looks through everything but stays in the hall.</summary>
+        static readonly RaycastHit[] behind = new RaycastHit[24];
+
+        /// <summary>A giant's camera looks through everything but stays in the hall; back through the doorway only as far as nothing stands there.</summary>
         static float Inside(Transform body, Vector3 pivot, Vector3 back, float reach)
         {
             var g = Followed(body);
             var hall = LateHelp.Hall;
-            if (g == null || g.shown < 1.3f || hall == null) return reach;
+            if (g == null || g.shown < 1.02f || hall == null) return reach;
             Vector3 p = hall.InverseTransformPoint(pivot), d = hall.InverseTransformDirection(back);
             var box = LateHelp.HallBox;
             const float skin = 0.6f;
+            float far = reach;
+            bool door = false;
             for (int i = 0; i < 3; i++)
             {
                 if (Mathf.Abs(d[i]) < 1e-4f) continue;
                 float wall = d[i] > 0f ? box.max[i] - skin : box.min[i] + skin;
-                float far = (wall - p[i]) / d[i];
-                if (far >= 0f) reach = Mathf.Min(reach, far);
+                float to = Mathf.Max(0f, (wall - p[i]) / d[i]);
+                if (to < far) { far = to; door = i == 2 && d.z < 0f; }
             }
-            return Mathf.Max(0.6f, reach);
+            if (door)
+            {
+                float from = Mathf.Max(0f, far - 1f), left = Mathf.Min(reach - from, 14f);
+                int n = Physics.SphereCastNonAlloc(pivot + back * from, 0.5f, back, behind, left, ~0, QueryTriggerInteraction.Ignore);
+                for (int i = 0; i < n; i++) if (behind[i].distance < left && RagdollPawn.GiantSolid(behind[i].collider)) left = behind[i].distance;
+                far = Mathf.Max(far, from + left);
+            }
+            return Mathf.Max(0.6f, far);
         }
 
         void Dress()

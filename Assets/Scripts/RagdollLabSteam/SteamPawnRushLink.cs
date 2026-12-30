@@ -1470,7 +1470,7 @@ namespace ChessFight.RagdollLab.Net
                 Ux = e.normal.x, Uy = e.normal.y, Uz = e.normal.z,
                 Count = (byte)Mathf.Clamp(e.count, 0, 255), Size = e.size,
                 Source = e.source is SkillTripwire wire && wire != null ? wire.NetId : (ushort)0,
-                KeepMs = SkillFxEvent.KeepMs(e.kind),
+                KeepMs = e.Keep,
             }, NowMs());
         }
 

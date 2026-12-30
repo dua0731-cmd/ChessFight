@@ -281,11 +281,15 @@ namespace ChessFight.RagdollLab
             }
         }
 
+        /// <summary>R1258: <see cref="KeepMs"/> of this moment: of a giant only that it became one and what it broke are told for long (its
+        /// steps and blows are over at once).</summary>
+        public uint Keep { get { return kind != SkillFxKind.GiantPawn ? KeepMs(kind) : count == RagdollPawn.GiantBegins || count == RagdollPawn.GiantBreaks ? 20000u : 0u; } }
+
         /// <summary>R1134: a PC is told of the moment <paramref name="ms"/> after the poses it goes with (SkillEventAge). One of
         /// those above is then drawn for the time it has left. False: it is not to be shown any more.</summary>
         public bool Told(double ms)
         {
-            uint keep = KeepMs(kind);
+            uint keep = Keep;
             if (SkillEventAge.Gone(keep, ms)) return false;
             if (!SkillEventAge.CatchesUp(keep, ms)) return true;
             late = (float)(ms / 1000d);
@@ -303,6 +307,8 @@ namespace ChessFight.RagdollLab
                     if (count != 0) return true;   // (sprung or gone: it ends the picture of it)
                     size -= late;                  // (laid: the seconds it waits)
                     return size > 0.3f;
+                case SkillFxKind.GiantPawn:
+                    return count != RagdollPawn.GiantBegins || late < normal.x - 1f;
                 case SkillFxKind.S4Censer:
                     if (count != 0) return !Old;   // (somebody coughed in it)
                     size -= late;

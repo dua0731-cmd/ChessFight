@@ -50,7 +50,7 @@ namespace ChessFight.RagdollLab
             switch (e.count)
             {
                 case RagdollPawn.GiantBegins:
-                    if (by == null) return;
+                    if (by == null || e.Old) return;
                     UltClip(UltClipId.Riser, 0.9f * lvl, 0.55f);
                     UltClip(UltClipId.Swell, 0.8f * lvl, 0.6f);
                     UltClip(UltClipId.Swell, 0.9f * lvl, 0.5f, 0.35f);
