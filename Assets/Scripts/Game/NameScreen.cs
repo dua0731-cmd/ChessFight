@@ -120,6 +120,9 @@ namespace ChessFight.Game
             ChunkyButtons.Springy(bubble);
             ChunkyButtons.Springy(backButton);
             foreach (var b in new[] { startButton, suggestButton, backButton }) b.focusable = false;
+            PadFocus.Text(field, () => PadFocus.To(startButton));   // R1237
+            PadFocus.Mark(bubble);
+            PadFocus.First(startButton, 8);
             MenuSound.Wire(root);   // the pointer coming onto a button; the clicks are read here and sound here
 
             field.maxLength = PlayerNames.MaxLength;
@@ -204,6 +207,10 @@ namespace ChessFight.Game
 
         void Clicks()
         {
+            // R1237: by controller; the mouse is not where it presses.
+            var took = Shown(bubble) && PadFocus.Took(bubble) ? bubble : PadFocus.Took(suggestButton) ? suggestButton
+                     : PadFocus.Took(startButton) ? startButton : renaming && PadFocus.Took(backButton) ? backButton : null;
+            if (took != null) { pressedOn = null; Clicked(took); return; }
             bool down, up;
             Vector2 mouse;
             try { down = Input.GetMouseButtonDown(0); up = Input.GetMouseButtonUp(0); mouse = Input.mousePosition; }
@@ -232,6 +239,11 @@ namespace ChessFight.Game
             var pressed = pressedOn;
             pressedOn = null;
             if (hit == null || hit != pressed) return;
+            Clicked(hit);
+        }
+
+        void Clicked(VisualElement hit)
+        {
             if (hit == bubble) TakeSuggestion();
             else if (hit == suggestButton) Suggest();
             else if (hit == startButton) Confirm(false);

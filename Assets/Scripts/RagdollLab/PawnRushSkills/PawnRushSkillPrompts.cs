@@ -183,7 +183,7 @@ namespace ChessFight.RagdollLab
         {
             var code = GameSettings.Key(control, 0);
             if (code == KeyCode.None) code = GameSettings.Key(control, 1);
-            if (code != KeyCode.Mouse0 && code != KeyCode.Mouse1)
+            if (GamePad.Showing || (code != KeyCode.Mouse0 && code != KeyCode.Mouse1))
             {
                 Key(x, GameSettings.KeyCap(control), word, on);
                 return;
@@ -198,6 +198,7 @@ namespace ChessFight.RagdollLab
 
         static void Wheel(float x, string word, bool on = true)
         {
+            if (GamePad.Showing) { Key(x, GamePad.ReelName, word, on); return; }
             Fade(on);
             float tall = Tall * u, wide = tall * 32f / 26f;
             HudGlass.Image(new Rect(Mathf.Round(x - tall * 9f / 26f), y, wide, tall), HudGlass.WheelMouse(tall), 1f, 1f, 0f, ScaleMode.StretchToFill);
@@ -226,6 +227,7 @@ namespace ChessFight.RagdollLab
 
         static void MoveKeys(float x, string word, bool on)
         {
+            if (GamePad.Showing) { Key(x, GamePad.StickName, word, on); return; }
             Fade(on);
             float cap = Small * u, step = (Small + Apart) * u, top = y - 7f * u;
             OneCap(x, top, cap, GameSettings.KeyCap(GameKey.Forward), cap);

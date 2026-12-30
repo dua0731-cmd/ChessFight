@@ -24,6 +24,7 @@ namespace ChessFight.RagdollLab
 
         // A key inside a lesson's line: drawn by Line, so it is only marked here.
         static string Key(GameKey key) => KeyOpen + ((int)key).ToString() + KeyClose;
+        const GameKey WholeStick = (GameKey)(-1);   // the controller's left stick, for the four movement keys
 
         // ------------------------------------------------------------------ a line with keys in it
 
@@ -97,9 +98,13 @@ namespace ChessFight.RagdollLab
 
         void KeyPiece(GameKey key, bool first, float size, float cap, Font font)
         {
-            var code = GameSettings.Key(key, 0);
-            if (code == KeyCode.None) code = GameSettings.Key(key, 1);
-            var p = new Piece { Text = GameSettings.KeyCap(key), IsKey = true, Glued = !first, IsMouse = code == KeyCode.Mouse0 || code == KeyCode.Mouse1, Right = code == KeyCode.Mouse1 };
+            var code = KeyCode.None;
+            if (!GamePad.Showing)
+            {
+                code = GameSettings.Key(key, 0);
+                if (code == KeyCode.None) code = GameSettings.Key(key, 1);
+            }
+            var p = new Piece { Text = key == WholeStick ? GamePad.StickName : GameSettings.KeyCap(key), IsKey = true, Glued = !first, IsMouse = code == KeyCode.Mouse0 || code == KeyCode.Mouse1, Right = code == KeyCode.Mouse1 };
             p.Width = p.IsMouse ? cap * 18f / 26f + size * .4f + HudGlass.Width(p.Text, font, size, true)
                                 : Mathf.Max(cap, HudGlass.Width(p.Text, font, cap * .52f, true) + cap * .55f);
             pieces.Add(p);

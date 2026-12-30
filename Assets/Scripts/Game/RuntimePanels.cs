@@ -198,6 +198,7 @@ namespace ChessFight.Game
             Translate(root);
             ApplyDisplay(root);
             Follow(root);
+            GamePad.GuardFocus(root);
             return root;
         }
 

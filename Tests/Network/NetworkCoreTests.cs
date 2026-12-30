@@ -12408,6 +12408,25 @@ public static class NetworkCoreTests
                 r = new TeamReservations(); var mixed = Ids(1, 3).Concat(BotIdentity.Fill(1, 2)).ToArray();
                 Check(r.Reserve(1, 101, "t1", mixed, 0, out _) && r.Resize(3, 4, 1, out out_) && out_.Count == 0 && r.Bots == 0 && r.Used(0) == 3, "a party's bots");
             });
+            Test("R1237: the controller's keyboard puts Korean together letter by letter and takes it apart again", () => {
+                bool open = false;
+                string Type(string keys, int back = 0, string from = "")
+                {
+                    string s = from;
+                    open = false;
+                    foreach (char c in keys) { s = HangulKeys.Add(s, c, open); open = HangulKeys.Is(c); }
+                    for (int i = 0; i < back; i++) s = HangulKeys.Back(s, ref open);
+                    return s;
+                }
+                foreach (var (keys, want) in new[] { ("ㅎㅏㄴㄱㅡㄹ", "한글"), ("ㄱㅏㅂㅅㅇㅣ", "값이"), ("ㄱㅏㅂㅅㅣ", "갑시"), ("ㄷㅏㄹㄱㅣ", "달기"), ("ㅇㅗㅏ", "와"), ("ㅇㅡㅣㅈㅏ", "의자"), ("ㄱㅏㄸㅏ", "가따"),
+                                                     ("ㄲㅏㅆㅇㅓ", "깠어"), ("ㅋㅋㅋ", "ㅋㅋㅋ"), ("ㅗㅏ", "ㅘ"), ("ㅇㅜㅔㄴ", "웬"), ("aㅎㅏ1ㄴㅏ", "a하1나") })
+                    Check(Type(keys) == want, keys + " is " + want + ", not " + Type(keys));
+                Check(Type("ㅏ", 0, "가") == "가ㅏ", "a word written before is left alone");
+                foreach (var (keys, back, want) in new[] { ("ㄱㅏㅂㅅ", 1, "갑"), ("ㄱㅏㅂㅅ", 2, "가"), ("ㄱㅏㅂㅅ", 3, "ㄱ"), ("ㄱㅏㅂㅅ", 4, ""), ("ㅇㅗㅏ", 1, "오"), ("ㅎㅏㄴㄱㅡㄹ", 3, "한"), ("ㅎㅏㄴㄱㅡㄹ", 4, "") })
+                    Check(Type(keys, back) == want, keys + " less " + back + " is '" + want + "'");
+                Check(Type("", 1, "값") == "" && Type("", 1, "a\ud83d\ude00") == "a", "a word written before goes letter by letter, an emoji whole");
+            });
+
             Test("R1217 places of a round: a mini-game in a court belongs to the course before it, the light goes over once along the corridor, a line counts only through the corridor's mouth, a neighbour's lamp stops at it", () => {
                 // garden, mini-game, hall, mini-game, observatory, throne hall: corridors after the 2nd, 4th and 5th
                 var joined = new[] { false, true, false, true, true };

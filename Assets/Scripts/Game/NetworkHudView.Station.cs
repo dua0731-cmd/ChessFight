@@ -188,6 +188,7 @@ namespace ChessFight.Game
             // R1148: not once the match has started - pressing it then left the match just found
             Show(cancel, busy && !model.Found);
             Enable(cancel, model.CanCancel);
+            padCancels = busy && !model.Found && model.CanCancel && (model.Matching || !model.ShowStart);
             Show(start, busy && model.ShowStart && !model.Found);
             Enable(start, model.CanStart);
             // A room's two share the row.

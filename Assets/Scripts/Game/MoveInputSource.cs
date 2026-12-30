@@ -10,7 +10,7 @@ namespace ChessFight.Game
         public Vector2 Move;
         public bool Jump;   // Edge triggered: true on the frame the key went down.
         // The ragdoll's other two verbs, bound to match the ragdoll lab: shove on
-        // the left mouse button (pad RB), grab while the right is held (pad LB).
+        // the left mouse button (pad RT), grab while the right is held (pad LT).
         // The lobby's flat motor ignores both.
         public bool Shove;  // Edge triggered.
         public bool ShoveHeld; // The same button held (the grappling hook's swing).
@@ -91,11 +91,11 @@ namespace ChessFight.Game
                     Sprint = GameSettings.Sprint,
                     Ability = GameSettings.Pressed(GameKey.Skill),
                     Interact = GameSettings.Held(GameKey.Use),
-                    Ability2 = SkillTestKeys && !ChatBox.KeysHeld && LegacyKeys.Down(KeyCode.Q),
+                    Ability2 = SkillTestKeys && !ChatBox.KeysHeld && (LegacyKeys.Down(KeyCode.Q) || GamePad.Pressed(GamePad.Ultimate)),
                     Ability3 = SkillTestKeys && !ChatBox.KeysHeld && LegacyKeys.Down(KeyCode.R),
                     Emote = (byte)EmoteKeys.Pressed(),
                     Tease = PawnRushTease.KeyPressed(),
-                    Reel = Cursor.lockState == CursorLockMode.Locked ? UnityEngine.Input.mouseScrollDelta.y : 0f,
+                    Reel = Cursor.lockState == CursorLockMode.Locked ? UnityEngine.Input.mouseScrollDelta.y + GamePad.Reel : 0f,
                 };
             }
             catch (InvalidOperationException)
@@ -128,12 +128,14 @@ namespace ChessFight.Game
 #if UNITY_EDITOR
             if (key == Pretend && Time.frameCount == PretendFrame) return true;
 #endif
+            // R1233: the controller's Menu and B are Esc.
+            if (key == KeyCode.Escape && GamePad.Escape) return true;
             try { return Input.GetKeyDown(key); }
             catch (InvalidOperationException) { return false; }
         }
         public static bool AnyDown()
         {
-            try { return Input.anyKeyDown; }
+            try { return Input.anyKeyDown || GamePad.AnyPressed; }
             catch (InvalidOperationException) { return false; }
         }
     }
