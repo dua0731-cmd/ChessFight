@@ -11,7 +11,7 @@ using T = ChessFight.RagdollLab.QueenBladeTuning;
 namespace ChessFight.RagdollLab
 {
     /// <summary>
-    /// R1241: the queen's greatsword combo as every PC draws it, from its moments (QueenBladeFx) and her state: this file has the
+    /// R1252: the queen's greatsword combo as every PC draws it, from its moments (QueenBladeFx) and her state: this file has the
     /// sword and how she holds and swings it, PawnRushSkillFx.QueenBladeShow.cs what flies round it.
     /// Her arms are turned onto the grip after her skeleton is drawn (RagdollVisualSync.Posed, as the strong arms are) and never
     /// stretched: the sword goes where her mittens are. Her body is turned, bent and pressed down as a whole (WantPose,

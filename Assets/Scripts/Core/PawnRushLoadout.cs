@@ -110,7 +110,7 @@ namespace ChessFight.Network
         // driven ultimate played out on the key (RagdollPawn.HolyDescent.cs); Sword Fight's loadout gives it to the bishop
         // (SwordFightSkills.RushUltOf), Pawn Rush keeps the long diagonal.
         public const int HolyDescent = 182;
-        // R1241 (dy 2026-12-30: "지금 나온 스킬들은 다 엄청 마음에 들어. 바로 진행하자"): the queen's greatsword, 연속 체크 - five steps on
+        // R1252 (dy 2026-12-30: "지금 나온 스킬들은 다 엄청 마음에 들어. 바로 진행하자"): the queen's greatsword, 연속 체크 - five steps on
         // one key, each opened by the one before striking somebody (RagdollPawn.QueenBlade.cs). 183..214 and 220..224 are other
         // pieces' (the bishop's prayer, its rope, the knight), made at the same time.
         public const int QueenBlade = 215;

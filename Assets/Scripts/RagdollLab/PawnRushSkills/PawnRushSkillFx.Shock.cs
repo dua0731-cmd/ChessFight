@@ -138,7 +138,7 @@ namespace ChessFight.RagdollLab
 
             public void Hide() => r.enabled = false;
 
-            /// <summary>Drawn before the dust and the light round it (R1241): it shows the scene behind it without them, so over them it
+            /// <summary>Drawn before the dust and the light round it (R1252): it shows the scene behind it without them, so over them it
             /// rubbed them out in a hard ring.</summary>
             public Air Under()
             {

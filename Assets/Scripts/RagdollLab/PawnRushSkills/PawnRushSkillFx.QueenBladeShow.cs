@@ -12,15 +12,15 @@ using Random = UnityEngine.Random;
 namespace ChessFight.RagdollLab
 {
     /// <summary>
-    /// R1241 (dy: "이펙트까지 좀 살벌하고 멋있고 압도적으로"): what flies round the queen's greatsword (PawnRushSkillFx.QueenBlade.cs has the
+    /// R1252 (dy: "이펙트까지 좀 살벌하고 멋있고 압도적으로"): what flies round the queen's greatsword (PawnRushSkillFx.QueenBlade.cs has the
     /// sword and her poses). The blade leaves sheets of light behind it - a dark red edge under white-hot gold, so it reads on
     /// white marble as well as on dark wood -, sparks and a glowing gouge where its point drags, and the floor bursts where it comes down.
     /// Every touch says "체크!" over the one it hit, larger and higher each time; the tower's fall says "체크메이트!".
     /// </summary>
     public partial class PawnRushSkillFx
     {
-        Texture2D texQbSlash, texQbCrest, texQbScar, texQbLane, texQbEdge;
-        Material matQbSlash, matQbCrest, matQbScar, matQbLane;
+        Texture2D texQbSlash, texQbCrest, texQbScar, texQbLane, texQbEdge, texQbSweep;
+        Material matQbSlash, matQbCrest, matQbScar, matQbLane, matQbSweep;
 
         void EnsureQbShow()
         {
@@ -34,6 +34,14 @@ namespace ChessFight.RagdollLab
                 float body = Mathf.Pow(v, 1.9f) * (0.25f + 0.95f * thread * thread) * 0.85f, front = Mathf.Exp(-(1f - u) * 26f) * Mathf.Pow(v, 0.7f) * 0.8f;
                 float rim = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((1f - v) / 0.035f));
                 return White(Mathf.Clamp01((body + keen * (0.5f + 0.5f * thread) + front) * tail * rim));
+            });
+            // The tower's fall, ten metres long: fine lines run round behind it (a swing's threads are clouds at that size), a bright front.
+            texQbSweep = Tex(256, 256, TextureWrapMode.Clamp, (u, v) =>
+            {
+                float line = Mathf.Pow(Fbm(0.37f, v, 90, 3), 2.6f) * 1.7f, fine = Mathf.Pow(Fbm(0.71f, v, 230, 2), 4f) * 1.6f;
+                float tail = Mathf.Pow(u, 1.7f), front = Mathf.Exp(-(1f - u) * 11f) * 0.42f, rim = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((1f - v) / 0.02f));
+                float keen = Mathf.Exp(-Sq((v - 0.965f) / 0.012f)) * 0.9f;
+                return White(Mathf.Clamp01(((line + fine) * 0.55f * tail + front + keen * tail) * Mathf.Pow(v, 0.75f) * rim));
             });
             // A standing wave (the charge's bow wave): thick at its foot, a bright lip on top, flames of it between.
             texQbCrest = Tex(256, 64, TextureWrapMode.Clamp, (u, v) =>
@@ -54,12 +62,13 @@ namespace ChessFight.RagdollLab
             {
                 float side = Mathf.Min(u, 1f - u), end = Mathf.Min(v, 1f - v) * 4f;
                 float line = Mathf.Exp(-Sq((Mathf.Min(side, end) - 0.045f) / 0.018f));
-                return White(Mathf.Clamp01(Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(Mathf.Min(side, end) / 0.05f)) * 0.55f + line * 0.45f));
+                return White(Mathf.Clamp01(Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(Mathf.Min(side, end) / 0.05f)) * 0.78f + line * 0.3f));
             });
             // The light along the blade's edges: keen at the steel, licking off it.
             texQbEdge = Tex(64, 32, TextureWrapMode.Clamp, (u, v) => White(Mathf.Clamp01(0.75f * Mathf.Exp(-v * 7f) + 0.5f * Mathf.Pow(1f - v, 1.6f) * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(v / 0.08f)))
                                                                               * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(u / 0.12f))));
             matQbSlash = Glow(texQbSlash, opacity: 0.6f, noise: 0.35f, noiseST: new Vector4(1.3f, 0.5f, -1.6f, 0f));
+            matQbSweep = Glow(texQbSweep, opacity: 0.6f);
             matQbCrest = Glow(texQbCrest, opacity: 0.6f, noise: 0.55f, noiseST: new Vector4(2.2f, 0.7f, 0.4f, -2.4f));
             matQbScar = Glow(texQbScar, opacity: 1f, noise: 0.25f, noiseST: new Vector4(3f, 1f, 0f, 0f));
             matQbLane = Glow(texQbLane, opacity: 1f);
@@ -67,7 +76,7 @@ namespace ChessFight.RagdollLab
 
         void DestroyQbShow()
         {
-            foreach (var t in new[] { texQbSlash, texQbCrest, texQbScar, texQbLane, texQbEdge })
+            foreach (var t in new[] { texQbSlash, texQbCrest, texQbScar, texQbLane, texQbEdge, texQbSweep })
                 if (t != null) Destroy(t);
         }
 
@@ -218,8 +227,10 @@ namespace ChessFight.RagdollLab
             /// <summary>Those hung on her sword, as this screen was told; how many cries there have been.</summary>
             public readonly List<RagdollPawn> hung = new List<RagdollPawn>();
             public int cries;
+            /// <summary>Whom the tower has come down on (the same step as its fall).</summary>
+            public readonly List<RagdollPawn> under = new List<RagdollPawn>();
             // Three to a swing: the dark under it, the gold, the white-hot edge.
-            public readonly QbLight[] swing = new QbLight[3], back = new QbLight[3];
+            public readonly QbLight[] swing = new QbLight[3], back = new QbLight[3], sweep = new QbLight[3];
             public readonly QbLight[] crest = new QbLight[4];
             public readonly QbLight lane, laneLine;
             public readonly Light lamp;
@@ -238,6 +249,7 @@ namespace ChessFight.RagdollLab
                 {
                     swing[i] = new QbLight(o, o.matQbSlash, "Greatsword swing", i - 1);
                     back[i] = new QbLight(o, o.matQbSlash, "Greatsword swing back", i - 1);
+                    sweep[i] = new QbLight(o, o.matQbSweep, "Greatsword sweep", i - 1);
                     wind[i] = o.WispStrip(ToneDust.main, Color.white, true);
                 }
                 for (int i = 0; i < 4; i++) crest[i] = new QbLight(o, o.matQbCrest, "Greatsword wave", i / 2 - 1);
@@ -321,6 +333,7 @@ namespace ChessFight.RagdollLab
             {
                 foreach (var x in swing) x.Hide();
                 foreach (var x in back) x.Hide();
+                foreach (var x in sweep) x.Hide();
                 foreach (var w in wind) w.Hide();
             }
 
@@ -351,6 +364,7 @@ namespace ChessFight.RagdollLab
             {
                 foreach (var x in swing) x.Destroy();
                 foreach (var x in back) x.Destroy();
+                foreach (var x in sweep) x.Destroy();
                 foreach (var x in crest) x.Destroy();
                 foreach (var w in wind) w.Destroy();
                 lane.Destroy();
@@ -486,7 +500,7 @@ namespace ChessFight.RagdollLab
             Vector3 at = e.at, way = e.dir.sqrMagnitude > 1e-4f ? e.dir.normalized : Vector3.up;
             Color gold = QueenGoldOf(a.by), light = QueenLightOf(a.by);
             float more = Mathf.Min(n, 12) / 12f;
-            QbWord(Loc.T("체크!"), at + Vector3.up * 0.55f + QbBeside(n), (0.30f + 0.12f * more) * Mathf.Lerp(0.85f, 1.1f, strength - 0.4f),
+            QbWord(Loc.T("체크!"), at + Vector3.up * 0.55f + QbBeside(n), (0.36f + 0.15f * more) * Mathf.Lerp(0.85f, 1.1f, strength - 0.4f),
                    Color.Lerp(new Color(1f, 0.96f, 0.86f), gold, 0.25f + 0.6f * more), 0.72f, 0.42f, 1.9f, Random.Range(-11f, 11f));
             RealFlash(at - way * 0.1f, 0.9f * strength);
             QbPing(at, gold, 1.5f * strength);
@@ -596,6 +610,7 @@ namespace ChessFight.RagdollLab
             SparkBurst(front + Vector3.up * 0.1f, 40, gold, Vector3.up + a.dir * 0.4f, 34f, 5f, 15f, 0.7f, 0.065f);
             RealFlash(front + Vector3.up * 0.6f, 2f);
             RealLight(front + Vector3.up * 0.9f, 9f, 0.45f, 8f, light);
+            if (!hush) UltFrames(ImpactSeq.Punch, front + Vector3.up * 0.6f, new UltShow { by = a.by });
             Shake(0.28f, 0.3f);
         }
 
@@ -708,6 +723,10 @@ namespace ChessFight.RagdollLab
                 }
             HitStop(7f * Frame);
             Shake(0.75f, 0.75f);
+            // The hard frames of the ultimates (PawnRushSkillFx.Impact.cs): all of them for her, one red one for those under it, a soft one for
+            // whoever sees it from farther off; one soft frame for all with ReduceFlash.
+            if (!hush) UltFrames(ImpactSeq.Blow, foot + a.dir * (reach * 0.5f) + Vector3.up * 0.5f, new UltShow { by = a.by }, a.stage.under);
+            a.stage.under.Clear();
             QbWord(Loc.T("체크메이트!"), foot + a.dir * (reach * 0.45f) + Vector3.up * 2.4f, 0.95f, Color.Lerp(gold, light, 0.35f), 1.9f, 0.5f, 2.4f, -4f);
             QbSoundAt("QbBoom", foot + a.dir * (reach * 0.5f), 1f);
             QbMateSound(a, foot + a.dir * (reach * 0.5f));
@@ -716,12 +735,14 @@ namespace ChessFight.RagdollLab
         void QbMateHitShow(QbLook a, SkillFxEvent e)
         {
             if (e.target == null) return;
+            a.stage.under.Add(e.target);
             RealChips(e.at, Vector3.up, BodyColor(e.target), 12, 5f);
         }
 
         void QbMateShockShow(QbLook a, SkillFxEvent e)
         {
             if (e.target == null) return;
+            a.stage.under.Add(e.target);
             RealStreak(e.target, QueenGoldOf(a.by), QueenLightOf(a.by), 0.5f, 0.3f, 0.2f, 0.7f, true);
             RealChips(e.at, Vector3.up, BodyColor(e.target), 6, 4f);
         }
@@ -731,6 +752,27 @@ namespace ChessFight.RagdollLab
             if (a.what == M.MateDown) return;
             // Back into the light it came out of.
             for (int i = 0; i < 7; i++) MoteBurst(a.grip + a.Along * (T.Tip * a.drawn * i / 6f), 3, QueenGoldOf(a.by), 0.12f, 0.6f, 0.5f, 0.6f, 0.06f);
+        }
+
+        // ---------------------------------------------------------------- the dark round the tower
+
+        float qbNight, qbNightAsked;
+
+        /// <summary>How dark the greatsword makes this screen's world this frame (0..1; UltScreenIdle dims the lights by it): while the tower
+        /// stands and falls the day goes, and its gold is what there is to see. Asked for each frame by QbDarken.</summary>
+        float QbNightNow(float dt)
+        {
+            qbNight = Mathf.MoveTowards(qbNight, qbNightAsked, dt * (qbNightAsked > qbNight ? 1.6f : 2.2f));
+            qbNightAsked = 0f;
+            return qbNight;
+        }
+
+        /// <summary>...all of it on her own screen and close by, none from 30 m on.</summary>
+        void QbDarken(QbLook a, float k)
+        {
+            var cam = ViewCamera;
+            float near = cam == null ? 0f : Viewer != null && Viewer == a.by ? 1f : 1f - Mathf.Clamp01((Vector3.Distance(cam.transform.position, a.point) - 14f) / 16f);
+            qbNightAsked = Mathf.Max(qbNightAsked, k * near);
         }
 
         // ---------------------------------------------------------------- each frame of each step
@@ -924,7 +966,7 @@ namespace ChessFight.RagdollLab
                     s.lane.Hide();
                     s.laneLine.Hide();
                     float k = QbAt(t, 0f, 0.22f);
-                    s.Swing(s.swing, a.point, Vector3.Cross(Vector3.up, a.dir), a.Along, 88f * (1f - 0.5f * k), T.MateLong * 1.04f, 1f - k, 0.05f);
+                    s.Swing(s.sweep, a.point, Vector3.Cross(Vector3.up, a.dir), a.Along, 80f * (1f - 0.7f * k), T.MateLong * 1.03f, (1f - k) * (1f - k), 0.1f);
                     s.glow = t < 0.45f ? 1.2f : 3f;
                     s.Lamp(a.point + a.dir * T.MateLong * 0.5f + Vector3.up * 1.5f, 5f * (1f - QbAt(t, 0f, 0.8f)), 10f);
                     if (t > 0.42f && t < 0.85f)
@@ -951,6 +993,7 @@ namespace ChessFight.RagdollLab
             Color gold = QueenGoldOf(a.by), light = QueenLightOf(a.by);
             Vector3 foot = a.by.PlanPoint;
             s.glow = 2.4f;
+            QbDarken(a, 0.62f * QbAt(t, 0.12f, 0.6f));
             if (s.Beat(0, t >= 0.15f))
             {
                 QbShock(a.point, 3f, light, 0.45f, 1.2f);
@@ -989,11 +1032,12 @@ namespace ChessFight.RagdollLab
             var s = a.stage;
             float u = t / Mathf.Max(0.2f, a.size), lean = T.MateTilt(u);
             s.glow = 1.6f + 1.4f * u;
+            QbDarken(a, 0.62f + 0.14f * u);
             s.Lamp(a.grip + a.Along * T.MateLong * 0.5f, 5f, 10f);
             // Its shadow lies there before it does, darker and darker.
             QbLane(a, a.point, a.dir, Mathf.Lerp(0.45f, 0.9f, u), 0.45f + 0.55f * Mathf.Abs(Mathf.Sin(t * Mathf.Lerp(7f, 20f, u))));
             float power = QbAt(lean, 9f, 40f);
-            s.Swing(s.swing, a.point, Vector3.Cross(Vector3.up, a.dir), a.Along, Mathf.Min(lean, 60f), T.MateLong * 1.04f, power, 0.08f);
+            s.Swing(s.sweep, a.point, Vector3.Cross(Vector3.up, a.dir), a.Along, Mathf.Min(lean, 62f), T.MateLong * 1.03f, power, 0.1f);
             if (s.Every(t, 0.05f)) RealPuff(a.point - a.dir * 0.2f, ToneDust, 1, 0.5f, 0.4f, 0.5f, 0.6f);
             if (u > 0.55f)
                 for (int i = 0; i < 2; i++)

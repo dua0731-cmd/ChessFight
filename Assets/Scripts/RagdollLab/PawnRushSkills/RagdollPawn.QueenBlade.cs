@@ -7,7 +7,7 @@ using T = ChessFight.RagdollLab.QueenBladeTuning;
 namespace ChessFight.RagdollLab
 {
     /// <summary>
-    /// R1241 (dy 2026-12-30, "지금 나온 스킬들은 다 엄청 마음에 들어. 바로 진행하자"): the queen's greatsword, 연속 체크 - one key, five
+    /// R1252 (dy 2026-12-30, "지금 나온 스킬들은 다 엄청 마음에 들어. 바로 진행하자"): the queen's greatsword, 연속 체크 - one key, five
     /// steps. A step that strikes somebody opens the next (the same key within <see cref="QueenBladeTuning.Window"/>); one that strikes
     /// nobody, or a tackle that floors her while she winds up, stands about or runs, ends it, and the cooldown runs. Every
     /// touch of the blade is a "체크!" everybody hears, the last a "체크메이트!".
@@ -37,6 +37,13 @@ namespace ChessFight.RagdollLab
         /// <summary>The sword is not in her hands (thrown, standing over there).</summary>
         public bool QueenBladeBare => QueenBladeStep > 0 && (planNote & QbBareNote) != 0;
         public bool QueenBladeTower => QueenBladeStep == 5 && (planNote & QbTowerNote) != 0;
+        /// <summary>Her own camera stands back (OrbitCamera.StandBack: degrees wider, metres further back, metres higher) while she whirls, and
+        /// farther for the tower, so that she sees all of it.</summary>
+        public Vector3 CameraStandBack => QueenBladeTower ? new Vector3(10f, 4f, 1.4f) : QueenBladeStep == 3 && planPhase != PlanPhase.Recovery ? new Vector3(4f, 1.2f, 0.2f) : Vector3.zero;
+
+        /// <summary>A bump with another body does not floor her at it: those she threw up come down on her head, those hung on her sword swing
+        /// in her way (OnPartCollision). A tackle does.</summary>
+        bool QueenBladeBumpProof => activeSkill == PawnRushSkillIds.QueenBlade && planPhase != PlanPhase.None;
 
         /// <summary>One the sword carries: in the heap before it, or hung on it.</summary>
         sealed class QbCarried { public RagdollPawn who; public int spot; public float age; }
@@ -96,6 +103,27 @@ namespace ChessFight.RagdollLab
                 rb.linearVelocity = v + Vector3.Cross(spin, rb.position - c);
                 rb.angularVelocity = spin;
             }
+        }
+
+        /// <summary>How hard a limp body is pulled down on its way up and on its way down (PawnRushGravity).</summary>
+        void QbPull(out float rising, out float falling)
+        {
+            var q = PawnRushPhysics;
+            rising = Mathf.Max(0.01f, -Physics.gravity.y) * (q != null ? Mathf.Max(1f, q.gravityScale) : 1f);
+            falling = rising * (q != null ? Mathf.Max(1f, q.fallGravity) : 1f);
+        }
+
+        /// <summary>The throw that tops out <paramref name="high"/> metres up and comes down <paramref name="dist"/> metres off (ThrowArc goes by
+        /// plain gravity, and so falls short of both).</summary>
+        Vector3 QbArc(Vector3 way, float dist, float high) => QbArc(way, dist, high, out _);
+
+        Vector3 QbArc(Vector3 way, float dist, float high, out float air)
+        {
+            QbPull(out float rising, out float falling);
+            high = Mathf.Max(0.05f, high);
+            float up = Mathf.Sqrt(2f * rising * high);
+            air = up / rising + Mathf.Sqrt(2f * high / falling);
+            return FlatDir(way) * (dist / air) + Vector3.up * up;
         }
 
         /// <summary>Kept rolling: the limp body turned towards <paramref name="spin"/> (rad/s) by <paramref name="rate"/> a second, the
@@ -383,7 +411,7 @@ namespace ChessFight.RagdollLab
                             if (d > T.ScoopReach || Mathf.Abs(off.y) > 1.6f || (d > 0.4f && Vector3.Angle(planDir, Flat(off)) > T.ScoopHalfAngle) || !InSightBody4(o)) continue;
                             // Off the board, each on its own way.
                             Vector3 way = Quaternion.Euler(0f, Random.Range(-13f, 13f), 0f) * planDir;
-                            QbHit(o, ThrowArc(way, T.ScoopDist * Random.Range(0.85f, 1.12f), T.ScoopHigh * Random.Range(0.85f, 1.15f)), QbAnyTurn(way, 13f), 0.45f, "캡처", QueenBladeFx.ScoopHit);
+                            QbHit(o, QbArc(way, T.ScoopDist * Random.Range(0.8f, 1.15f), T.ScoopHigh * Random.Range(0.8f, 1.15f)), QbAnyTurn(way, 13f), 0.45f, "캡처", QueenBladeFx.ScoopHit);
                         }
                         qbCarried.Clear();
                     }
@@ -439,13 +467,19 @@ namespace ChessFight.RagdollLab
                         float behind = Mathf.Repeat(qbYaw + turned - T.Yaw(off) + half, 360f);
                         if (behind > swept + half * 2f || !InSightBody4(o)) continue;
                         qbAgain[o] = Time.time + T.SpinAgain;
-                        qbBounced.TryGetValue(o, out int times);
+                        if (!qbBounced.TryGetValue(o, out int times)) times = Random.Range(0, 2);   // (one more or one less)
                         qbBounced[o] = times + 1;
-                        Vector3 out4 = d > 0.05f ? Flat(off) / d : blade;
-                        // Off the flat of it like a pinball; the last one goes for good.
+                        Vector3 from = d > 0.05f ? Flat(off) / d : blade;
+                        // Off the flat of it like a pinball: up, and on round her to where the blade comes by again; the last one goes for good.
                         bool home = times >= T.SpinBounces;
-                        Vector3 way = (after * 0.8f + out4 * 0.6f).normalized;
-                        Vector3 v = way * (home ? T.HomeOut : T.BounceOut * Random.Range(0.85f, 1.15f)) + Vector3.up * (home ? T.HomeUp : T.BounceUp * Random.Range(0.85f, 1.2f));
+                        Vector3 way = (after * 0.8f + from * 0.6f).normalized, v;
+                        if (home) v = QbArc(way, T.HomeDist * Random.Range(0.85f, 1.2f), T.HomeHigh * Random.Range(0.85f, 1.2f));
+                        else
+                        {
+                            v = QbArc(way, 1f, T.BounceHigh * Random.Range(0.8f, 1.35f), out float air);
+                            Vector3 there = planDir * (T.SpinSpeed * air) + T.Way(T.Yaw(from) + Random.Range(T.BounceOn, T.BounceOnMost)) * Random.Range(T.BounceNear, T.BounceFar);
+                            v = Vector3.ClampMagnitude((there - Flat(off)) / air, T.BounceMost) + Vector3.up * v.y;
+                        }
                         QbHit(o, v, QbAnyTurn(way, home ? 20f : 15f), 0.4f, "퍼페추얼 체크", QueenBladeFx.SpinHit);
                         if (home) qbAgain[o] = Time.time + 5f;
                     }
@@ -566,7 +600,7 @@ namespace ChessFight.RagdollLab
                 Vector3 off = o.bodies[0].position - planPoint;
                 if (Flat(off).magnitude > T.StuckBlow || Mathf.Abs(off.y) > 1.2f) continue;
                 Vector3 way = Flat(off).sqrMagnitude > 0.01f ? FlatDir(off) : planDir;
-                QbHit(o, ThrowArc(way, 2f, 1.3f), QbAnyTurn(way, 9f), 0.4f, "퀸 희생 (쿵)", QueenBladeFx.Blow);
+                QbHit(o, QbArc(way, 2f, 1.1f), QbAnyTurn(way, 9f), 0.4f, "퀸 희생 (쿵)", QueenBladeFx.Blow);
             }
         }
 
@@ -731,7 +765,7 @@ namespace ChessFight.RagdollLab
                 // Beside it: the floor's jolt throws them up and out.
                 float near = 1f - Mathf.Clamp01((Mathf.Abs(across) - T.MateHalf) / T.MateShock);
                 Vector3 way = (right * side + planDir * Random.Range(-0.35f, 0.35f)).normalized;
-                if (QbHit(o, ThrowArc(way, Mathf.Lerp(1.6f, 3.4f, near), Mathf.Lerp(1.1f, 2.9f, near)), QbAnyTurn(way, 14f), 0.45f, "체크메이트 (충격)", QueenBladeFx.MateShock)) n++;
+                if (QbHit(o, QbArc(way, Mathf.Lerp(1.8f, 4f, near), Mathf.Lerp(0.9f, 2.5f, near)), QbAnyTurn(way, 14f), 0.45f, "체크메이트 (충격)", QueenBladeFx.MateShock)) n++;
             }
             QbTell(QueenBladeFx.MateDown, null, planPoint, planDir, n, new Vector3(T.MateLong, T.MateHalf, 0f));
             SkillDetail = n > 0 ? $"체크메이트! {n}명" : "체크메이트!";

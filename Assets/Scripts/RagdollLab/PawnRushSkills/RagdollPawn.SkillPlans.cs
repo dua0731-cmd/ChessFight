@@ -374,7 +374,7 @@ namespace ChessFight.RagdollLab
                 case PawnRushSkillIds.Strongman: UpdateStrongman(s, press, dt); break;
                 case PawnRushSkillIds.TWall: UpdateTWall(s, press, dt); break;
                 case PawnRushSkillIds.WallBuild: UpdateWallBuild(s, press, dt); break;
-                case PawnRushSkillIds.QueenBlade: UpdateQueenBlade(s, press, dt); break;   // R1241 (RagdollPawn.QueenBlade.cs)
+                case PawnRushSkillIds.QueenBlade: UpdateQueenBlade(s, press, dt); break;   // R1252 (RagdollPawn.QueenBlade.cs)
             }
         }
 

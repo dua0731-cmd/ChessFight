@@ -14,6 +14,7 @@ namespace ChessFight.RagdollLab
     ///   교차 밧줄    aiming: left click 던지기 · right click 취소; caught: the wheel 밧줄 길이 · right click 놓기
     ///   점프&밟기    in the air: the skill's key 밟기
     ///   앙파상-밧줄  left click held 던지기 · the skill's key 넣기
+    ///   퀸 대검      after a step that hit: the skill's key and the next step's name (R1252)
     /// Read from the piece's public state, so a client's screen shows them too, and only on its own player's (PawnRushSkillBar.Draw
     /// calls it: the match, the yard, the tutorial and the skill test scene). The keys are the settings' own.
     /// </summary>
@@ -92,11 +93,18 @@ namespace ChessFight.RagdollLab
                     Control(left, GameKey.Shove, true, Loc.T("던지기"), true);
                     Key(right, slotKey, Loc.T("넣기"));
                     break;
+                case Blade:
+                    Key(right, slotKey, QueenBladeNext(me.QueenBladeStep));
+                    break;
             }
             GUI.color = was;
         }
 
-        const int Strong = 1, Wall = 2, RopeAim = 3, RopeHeld = 4, Stomp = 5, PawnRope = 6;
+        const int Strong = 1, Wall = 2, RopeAim = 3, RopeHeld = 4, Stomp = 5, PawnRope = 6, Blade = 7;
+
+        /// <summary>What the key plays after step <paramref name="step"/> of the queen's greatsword.</summary>
+        static string QueenBladeNext(int step) =>
+            step == 1 ? Loc.T("캡처") : step == 2 ? Loc.T("퍼페추얼 체크") : step == 3 ? Loc.T("퀸 희생") : Loc.T("체크메이트");
 
         static int Case(RagdollPawn me)
         {
@@ -104,6 +112,7 @@ namespace ChessFight.RagdollLab
             if (me.JyBuilding) return Wall;
             if (me.JyRopeOut) return PawnRope;
             if (me.JyCanStomp) return Stomp;
+            if (me.QueenBladeReady) return Blade;
             if (me.ActiveSkill != PawnRushSkillIds.CrossRope) return 0;
             return me.BishopAiming ? RopeAim : me.BishopLassoPhase == LassoPhase.Hold ? RopeHeld : 0;
         }

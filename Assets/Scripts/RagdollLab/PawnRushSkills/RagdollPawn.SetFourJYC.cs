@@ -86,7 +86,7 @@ namespace ChessFight.RagdollLab
             ? planPoint + Vector3.up * ((PawnRushSkills != null ? PawnRushSkills.jyWallHigh : 2f) + 0.12f)
             : (Vector3?)null;
         /// <summary>How far back the camera stands (LabCamera): a giant's 2.5 times.</summary>
-        public float CameraReachScale => JyGiantNow ? 2.5f : JySwordAiming ? 0.45f : 1f;
+        public float CameraReachScale => JyGiantNow ? 2.5f : JySwordAiming ? 0.45f : QueenBladeTower ? 2.4f : 1f;
 
         /// <summary>How far pushes take it (RagdollPawn.PushScale): a strongman 30%.</summary>
         float JyPushScale => JyStrongNow && PawnRushSkills != null ? PawnRushSkills.jyStrongPush : 1f;

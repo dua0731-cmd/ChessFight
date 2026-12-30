@@ -62,7 +62,7 @@ namespace ChessFight.RagdollLab
         {
             DestroyShock();
             DestroyReal();
-            DestroyQueenBlade();   // R1241
+            DestroyQueenBlade();   // R1252
             DestroyLasso();
             DestroyKnightFx();
             DestroyRope();

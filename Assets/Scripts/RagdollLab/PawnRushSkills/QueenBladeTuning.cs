@@ -3,7 +3,7 @@ using UnityEngine;
 namespace ChessFight.RagdollLab
 {
     /// <summary>
-    /// R1241 (dy 2026-12-30): the numbers of the queen's greatsword combo (RagdollPawn.QueenBlade.cs), and the sword's own ways
+    /// R1252 (dy 2026-12-30): the numbers of the queen's greatsword combo (RagdollPawn.QueenBlade.cs), and the sword's own ways
     /// (where the blade points at a moment), which the host's rules and every PC's picture (PawnRushSkillFx.QueenBlade*.cs)
     /// work out alike. Metres, seconds, degrees; a piece is about 1 m tall, the sword 2.35 m long.
     /// </summary>
@@ -25,7 +25,9 @@ namespace ChessFight.RagdollLab
         public static float HeapLies = 1.1f;
 
         // ---- 2 캡처: the scoop
-        public static float ScoopWind = 0.24f, ScoopAt = 0.09f, ScoopTime = 0.42f, ScoopReach = 2.5f, ScoopHalfAngle = 105f, ScoopDist = 8f, ScoopHigh = 4.2f;
+        /// <summary>The toss: how far and how high (truly, under what pulls a limp body): high rather than far, so that they come down into
+        /// the whirl that follows.</summary>
+        public static float ScoopWind = 0.24f, ScoopAt = 0.09f, ScoopTime = 0.42f, ScoopReach = 2.5f, ScoopHalfAngle = 105f, ScoopDist = 3.8f, ScoopHigh = 4.2f;
 
         // ---- 3 퍼페추얼 체크: dragged round by it
         public static float SpinWind = 0.3f, SpinTime = 2.8f, SpinSpeed = 4.4f, SpinSwing = 1.3f, SpinTurn = 80f, SpinReach = 2.15f, SpinHigh = 1.5f;
@@ -33,7 +35,9 @@ namespace ChessFight.RagdollLab
         /// <summary>One struck is passed over this long; after so many bounces the next sends it off for good.</summary>
         public static float SpinAgain = 0.32f;
         public static int SpinBounces = 3;
-        public static float BounceOut = 6.6f, BounceUp = 5.4f, HomeOut = 10f, HomeUp = 7f;
+        /// <summary>A bounce: how high (m), how far round her (from this to this many degrees on, this near to this far from where she
+        /// will be) it comes down again, no faster than this (m/s); the last one: how far and how high.</summary>
+        public static float BounceHigh = 1.15f, BounceOn = 45f, BounceOnMost = 125f, BounceNear = 1.2f, BounceFar = 2.3f, BounceMost = 9f, HomeDist = 6.5f, HomeHigh = 2.4f;
 
         // ---- 4 퀸 희생: her only sword thrown
         public static float ThrowWind = 0.5f, FlySpeed = 16f, FlyDist = 12f, FlyLeast = 1.6f, FlyCatch = 1.3f, FlyHigh = 0.55f, FlyRate = 1080f;

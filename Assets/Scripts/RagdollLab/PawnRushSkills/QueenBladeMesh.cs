@@ -5,7 +5,7 @@ using T = ChessFight.RagdollLab.QueenBladeTuning;
 namespace ChessFight.RagdollLab
 {
     /// <summary>
-    /// R1241 (dy 2026-12-30: "칼은 이상한 디자인보다 그냥 칼이 나을 것 같아. 디자인은 체스랑 관련 있게 좀 멋있게 해서"): the queen's
+    /// R1252 (dy 2026-12-30: "칼은 이상한 디자인보다 그냥 칼이 나을 것 같아. 디자인은 체스랑 관련 있게 좀 멋있게 해서"): the queen's
     /// greatsword, made in code. A real greatsword - a long straight steel blade with a fuller, bevelled edges and a point, a
     /// waisted base with two small parrying spikes - whose hilt is a turned chess queen: standing point down in the floor, it is a
     /// queen piece on its foot (the guard), its slender body the grip, its coronet with its pearls and its ball the pommel. The guard's
