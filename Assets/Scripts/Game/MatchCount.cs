@@ -10,6 +10,10 @@ namespace ChessFight.Game
     /// live, is what stands behind it: no picture, no film. A big white number that lands and fades over its second, a bar
     /// under it running out over the whole count, then the word in the same letters. (It had
     /// the hall's cream plate behind it; the user, 2026-12-23: "출발 할 때 네모박스 지우고 3 2 1 폰트랑 맞춰", "소드 파이트 시작도 마찬가지로".)
+    /// <para>R1234 (2026-12-30, the user: "폰 러쉬 소드 파이트  3 2 1 출발! 시작! 사운드 없음"): it sounds too, the same in both modes. A
+    /// steel clunk as each number lands (the one the user picked for the course reveal's 3 and 2, R594, silent since that
+    /// count moved here), and on the word that set's deep boom with the race's horn (sfx_start_go) over it. Flat, at the
+    /// effects volume. Nothing is sent: every PC sounds the count it shows.</para>
     /// <para>The caller says what it is now, every frame it is up (Show); a frame nobody says so it is gone.</para></summary>
     [DefaultExecutionOrder(20000)]
     public sealed class MatchCount : MonoBehaviour
@@ -24,6 +28,12 @@ namespace ChessFight.Game
         const float SortingOrder = 4f;
         static readonly Color White = new Color32(255, 247, 234, 255), Gold = new Color32(255, 192, 58, 255), Track = new Color(42 / 255f, 24 / 255f, 14 / 255f, .85f);
 
+        const string TickPath = "Loading/CourseReveal/Sound/RevealCount", BoomPath = "Loading/CourseReveal/Sound/RevealCountLast",
+                     HornPath = "PawnRushMiniGameSfx/sfx_start_go";
+        const float TickGain = .9f, BoomGain = .8f, HornGain = 1f;
+        // A number or the word first seen this long after it landed (a long freeze, a window just closed) stays silent.
+        const float LateSound = .25f;
+
         static MatchCount current;
 
         const int FitFrames = 6;
@@ -36,6 +46,14 @@ namespace ChessFight.Game
         string goText = "", fitted = "";
         int askedAt = -10, warming, fits;
         bool warmed;
+        AudioSource voice;
+        AudioClip tick, boom, horn;
+        // What last sounded: a number, 0 the word, -1 nothing in this count yet.
+        int sounded = -1;
+
+        /// <summary>Whether a count is up now, so its word is what sounds the start (PawnRushRaceSounds keeps its horn for a
+        /// start nobody counts).</summary>
+        public static bool Counting => current != null && Time.frameCount - current.askedAt <= 1;
 
         /// <summary>What to show this frame: `left` seconds to the start of a count `total` long (past it, below 0), and the
         /// word the start is called with.</summary>
@@ -96,6 +114,14 @@ namespace ChessFight.Game
             word = Words(box, GoSize);
             Place(word, 0f, NumberTop, StageWide, 270f);
             screen.style.display = DisplayStyle.None;
+            voice = gameObject.AddComponent<AudioSource>();
+            voice.playOnAwake = false;
+            voice.spatialBlend = 0f;
+            voice.bypassReverbZones = true;
+            voice.priority = 0;
+            tick = Resources.Load<AudioClip>(TickPath);
+            boom = Resources.Load<AudioClip>(BoomPath);
+            horn = Resources.Load<AudioClip>(HornPath);
         }
 
         void OnDestroy()
@@ -109,6 +135,7 @@ namespace ChessFight.Game
             if (screen == null) return;
             // (one frame of grace: a caller may draw its HUD after this has run)
             bool asked = Time.frameCount - askedAt <= 1 && left <= total && left > -GoSeconds;
+            if (!asked) sounded = -1;
             if (!asked && warming <= 0)
             {
                 screen.style.display = DisplayStyle.None;
@@ -135,6 +162,7 @@ namespace ChessFight.Game
             float age = started ? -left : n - left, length = started ? GoSeconds : 1f;
             float land = Mathf.Clamp01(age / Land), pop = 1f + .5f * Mathf.Min(1f, GameSettings.ShakeScale) * Mathf.Pow(1f - land, 3f);
             float fade = 1f - Mathf.Clamp01((age - (length - Fade)) / Fade);
+            Sound(started ? 0 : n, age);
             Shown(number, !started);
             Shown(bar.parent, !started);
             Shown(word, started);
@@ -149,6 +177,23 @@ namespace ChessFight.Game
             number.style.scale = new Scale(new Vector2(pop, pop));
             number.style.opacity = fade;
             bar.BarFill(Mathf.Clamp01(left / total));
+        }
+
+        // Once per number and once for the word, as it lands.
+        void Sound(int what, float age)
+        {
+            if (what == sounded) return;
+            sounded = what;
+            if (age > LateSound) return;
+            voice.volume = GameSettings.Effects;
+            if (what > 0) { Play(tick, TickGain); return; }
+            Play(boom, BoomGain);
+            Play(horn, HornGain);
+        }
+
+        void Play(AudioClip clip, float gain)
+        {
+            if (clip != null) voice.PlayOneShot(clip, gain);
         }
 
         // The 1280 x 720 stage in the middle of whatever shape the window has.
