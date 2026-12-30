@@ -892,7 +892,8 @@ namespace ChessFight.RagdollLab
             if (s.board == null || cam == null) return;
             s.thread.Begin();
             float swell = QbAt(t, all - 0.09f, all), thin = Mathf.Lerp(0.16f, 0.03f, Kit.EaseOut(QbAt(t, 0f, 0.35f)));
-            float wide = thin + 0.5f * swell * swell, bright = 1.6f + 2.4f * Mathf.Exp(-t * 9f) + 5f * swell + 0.4f * Mathf.Sin(Clock * 43f);
+            bool soft = a.look == T.LookSoft;
+            float wide = thin + (soft ? 0.07f : 0.5f) * swell * swell, bright = 1.6f + 2.4f * Mathf.Exp(-t * 9f) + (soft ? 1.5f : 5f) * swell + 0.4f * Mathf.Sin(Clock * 43f);
             const int Parts = 8;
             Color c = Hdr(Color.Lerp(QueenGoldOf(a.by), Color.white, 0.55f), bright);
             for (int i = 0; i < Parts; i++)

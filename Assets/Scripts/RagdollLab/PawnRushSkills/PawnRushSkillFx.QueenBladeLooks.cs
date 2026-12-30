@@ -111,9 +111,9 @@ namespace ChessFight.RagdollLab
             qbCarpetMat = QbLit(0.18f, 0f, "Queen's carpet");
             qbCarpetMat.mainTexture = texQbCarpet;
             if (qbCarpetMat.HasProperty("_Cull")) qbCarpetMat.SetFloat("_Cull", 0f);
-            qbCrownMat = LitMaterials.NewLit(new Color(1f, 0.70f, 0.20f), 0.72f, 0.45f);
+            qbCrownMat = LitMaterials.NewLit(Color.white, 0.62f, 0.35f);
             qbCrownMat.EnableKeyword("_EMISSION");
-            qbCrownMat.SetColor("_EmissionColor", new Color(0.42f, 0.22f, 0.03f));
+            qbCrownMat.SetColor("_EmissionColor", new Color(0.16f, 0.07f, 0.004f));
             var crownParts = new SkillMeshes.Builder();
             crownParts.Lathe(new[] { new Vector2(0.135f, 0f), new Vector2(0.158f, 0f), new Vector2(0.158f, 0f), new Vector2(0.166f, 0.025f), new Vector2(0.158f, 0.05f), new Vector2(0.158f, 0.05f), new Vector2(0.176f, 0.085f), new Vector2(0.168f, 0.085f), new Vector2(0.135f, 0.02f), new Vector2(0.135f, 0f) }, 32);
             for (int i = 0; i < 8; i++)
@@ -268,7 +268,7 @@ namespace ChessFight.RagdollLab
         /// <summary>A little gold crown thrown up, turning over; it bounces, and is gone.</summary>
         void QbCrownToss(Vector3 at, Vector3 v, float delay, float size)
         {
-            var prop = QbPart(meshQbCrown, Color.white, "Little crown", qbCrownMat, root);
+            var prop = QbPart(meshQbCrown, new Color(0.95f, 0.50f, 0.06f), "Little crown", qbCrownMat, root);
             prop.t.position = at + Vector3.down * 9f;
             Vector3 p = at, axis = Random.onUnitSphere;
             float turn = Random.Range(-1f, 1f) * 500f;
@@ -357,7 +357,7 @@ namespace ChessFight.RagdollLab
                 o.QbSound("QbFanfare", a.by, 1f);
             }
 
-            static readonly Color[] Papers = { new Color(1f, 0.72f, 0.20f), new Color(1f, 0.82f, 0.38f), new Color(1f, 0.66f, 0.14f), new Color(0.98f, 0.95f, 0.86f), new Color(0.80f, 0.05f, 0.09f) };
+            static readonly Color[] Papers = { new Color(1f, 0.60f, 0.08f), new Color(1f, 0.70f, 0.18f), new Color(0.95f, 0.50f, 0.05f), new Color(0.98f, 0.95f, 0.86f), new Color(0.80f, 0.05f, 0.09f) };
 
             void Paper(Vector3 p, Vector3 way, float life, float floor) =>
                 paper.Add(p, way, Papers[Random.Range(0, Papers.Length)], Random.Range(0.07f, 0.13f), life, 1.9f, 4.6f, Random.Range(0.45f, 0.8f), floor);
