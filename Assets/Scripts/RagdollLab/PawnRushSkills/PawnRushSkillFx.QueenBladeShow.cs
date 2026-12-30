@@ -12,51 +12,19 @@ using Random = UnityEngine.Random;
 namespace ChessFight.RagdollLab
 {
     /// <summary>
-    /// R1252 (dy: "이펙트까지 좀 살벌하고 멋있고 압도적으로"): what flies round the queen's greatsword (PawnRushSkillFx.QueenBlade.cs has the
-    /// sword and her poses). The blade leaves sheets of light behind it - a dark red edge under white-hot gold, so it reads on
-    /// white marble as well as on dark wood -, sparks and a glowing gouge where its point drags, and the floor bursts where it comes down.
-    /// Every touch says "체크!" over the one it hit, larger and higher each time; the tower's fall says "체크메이트!".
+    /// R1252: what the blows of the queen's greatsword do to the board (PawnRushSkillFx.QueenBlade.cs has the sword and her poses).
+    /// dy 12-30: "쾅! 쾅! 쾅! 쾅! 쾅!!!!" and "몬스터 헌터 느낌으로 가지 말자": no light behind the blade at all; the BOARD answers instead -
+    /// its squares, ivory and dark, are knocked up out of the floor, and those who stood on them with it. The name of each step is called,
+    /// in English, over the whole arena (QueenBladeSfx/QbName1..5). A draft: the effects are finished last.
     /// </summary>
     public partial class PawnRushSkillFx
     {
-        Texture2D texQbSlash, texQbCrest, texQbScar, texQbLane, texQbEdge, texQbSweep;
-        Material matQbSlash, matQbCrest, matQbScar, matQbLane, matQbSweep;
+        Texture2D texQbLane, texQbEdge;
+        Material matQbLane;
 
         void EnsureQbShow()
         {
-            if (texQbSlash != null) return;
-            // A swing: along it (u) from its tail to the blade, across (v) from the hilt to the point: a keen bright line at the
-            // point's way, threads behind it, nothing by the hilt.
-            texQbSlash = Tex(256, 64, TextureWrapMode.Clamp, (u, v) =>
-            {
-                float thread = Fbm(0.13f + u * 0.12f, v * 0.9f, 24, 3);
-                float tail = Mathf.Pow(u, 1.35f), keen = Mathf.Exp(-Sq((v - 0.93f) / 0.032f));
-                float body = Mathf.Pow(v, 1.9f) * (0.25f + 0.95f * thread * thread) * 0.85f, front = Mathf.Exp(-(1f - u) * 26f) * Mathf.Pow(v, 0.7f) * 0.8f;
-                float rim = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((1f - v) / 0.035f));
-                return White(Mathf.Clamp01((body + keen * (0.5f + 0.5f * thread) + front) * tail * rim));
-            });
-            // The tower's fall, ten metres long: fine lines run round behind it (a swing's threads are clouds at that size), a bright front.
-            texQbSweep = Tex(256, 256, TextureWrapMode.Clamp, (u, v) =>
-            {
-                float line = Mathf.Pow(Fbm(0.37f, v, 90, 3), 2.6f) * 1.7f, fine = Mathf.Pow(Fbm(0.71f, v, 230, 2), 4f) * 1.6f;
-                float tail = Mathf.Pow(u, 1.7f), front = Mathf.Exp(-(1f - u) * 11f) * 0.42f, rim = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((1f - v) / 0.02f));
-                float keen = Mathf.Exp(-Sq((v - 0.965f) / 0.012f)) * 0.9f;
-                return White(Mathf.Clamp01(((line + fine) * 0.55f * tail + front + keen * tail) * Mathf.Pow(v, 0.75f) * rim));
-            });
-            // A standing wave (the charge's bow wave): thick at its foot, a bright lip on top, flames of it between.
-            texQbCrest = Tex(256, 64, TextureWrapMode.Clamp, (u, v) =>
-            {
-                float lick = Fbm(u * 0.9f, v * 0.12f, 20, 3), top = Mathf.Lerp(0.55f, 0.98f, lick);
-                float in_ = Mathf.Clamp01((top - v) / 0.09f), lip = Mathf.Exp(-Sq((v - top + 0.07f) / 0.05f));
-                float side = Mathf.Pow(Mathf.Clamp01(u), 0.8f);
-                return White(Mathf.Clamp01((0.62f * Mathf.Pow(1f - v, 0.8f) + 0.75f * lip) * in_ * side));
-            });
-            // A scar in the floor: ragged sides, gone at both ends.
-            texQbScar = Tex(256, 32, TextureWrapMode.Clamp, (u, v) =>
-            {
-                float half = 0.30f + 0.17f * (Fbm(u, 0.3f, 48, 3) - 0.3f) * 2f, d = Mathf.Abs(v - 0.5f);
-                return White(Mathf.Clamp01((half - d) / 0.10f));
-            });
+            if (texQbLane != null) return;
             // The tower's lane: soft shadow, its two long sides lined.
             texQbLane = Tex(64, 128, TextureWrapMode.Clamp, (u, v) =>
             {
@@ -67,25 +35,16 @@ namespace ChessFight.RagdollLab
             // The light along the blade's edges: keen at the steel, licking off it.
             texQbEdge = Tex(64, 32, TextureWrapMode.Clamp, (u, v) => White(Mathf.Clamp01(0.75f * Mathf.Exp(-v * 7f) + 0.5f * Mathf.Pow(1f - v, 1.6f) * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(v / 0.08f)))
                                                                               * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(u / 0.12f))));
-            matQbSlash = Glow(texQbSlash, opacity: 0.6f, noise: 0.35f, noiseST: new Vector4(1.3f, 0.5f, -1.6f, 0f));
-            matQbSweep = Glow(texQbSweep, opacity: 0.6f);
-            matQbCrest = Glow(texQbCrest, opacity: 0.6f, noise: 0.55f, noiseST: new Vector4(2.2f, 0.7f, 0.4f, -2.4f));
-            matQbScar = Glow(texQbScar, opacity: 1f, noise: 0.25f, noiseST: new Vector4(3f, 1f, 0f, 0f));
             matQbLane = Glow(texQbLane, opacity: 1f);
         }
 
         void DestroyQbShow()
         {
-            foreach (var t in new[] { texQbSlash, texQbCrest, texQbScar, texQbLane, texQbEdge, texQbSweep })
+            foreach (var t in new[] { texQbLane, texQbEdge })
                 if (t != null) Destroy(t);
         }
 
-        /// <summary>The menace under the light: nearly black, wine in it (an enemy queen's: blood).</summary>
-        Color QbDark(RagdollPawn q) => QueenIsFoe(q) ? new Color(0.26f, 0.015f, 0.02f) : new Color(0.15f, 0.02f, 0.07f);
-
-        // ---------------------------------------------------------------- a sheet of light
-
-        /// <summary>A sheet of light (Skill Glow) between two rows of points, made anew each frame: a swing, a wave, a scar.</summary>
+        /// <summary>A four-cornered sheet on the floor (Skill Glow), made anew each frame: the tower's lane.</summary>
         sealed class QbLight
         {
             readonly GameObject go;
@@ -112,84 +71,27 @@ namespace ChessFight.RagdollLab
                 r.enabled = false;
             }
 
-            void Begin()
+            public void Hide() => r.enabled = false;
+
+            /// <summary>A four-cornered sheet (left and right at its near end, then at its far one).</summary>
+            public void Sheet(Vector3 a, Vector3 b2, Vector3 c, Vector3 d)
             {
                 v.Clear();
                 uv.Clear();
                 tint.Clear();
                 tri.Clear();
-            }
-
-            void Pair(Vector3 inner, Vector3 outer, float u, Color c)
-            {
-                int s = v.Count;
-                v.Add(inner);
-                v.Add(outer);
-                uv.Add(new Vector2(u, 0f));
-                uv.Add(new Vector2(u, 1f));
-                tint.Add(c);
-                tint.Add(c);
-                if (s == 0) return;
-                tri.Add(s - 2); tri.Add(s - 1); tri.Add(s);
-                tri.Add(s - 1); tri.Add(s + 1); tri.Add(s);
-            }
-
-            void End()
-            {
+                // (u across, v along: the lane's picture)
+                v.Add(a); v.Add(b2); v.Add(c); v.Add(d);
+                uv.Add(new Vector2(0f, 0f)); uv.Add(new Vector2(1f, 0f)); uv.Add(new Vector2(0f, 1f)); uv.Add(new Vector2(1f, 1f));
+                for (int i = 0; i < 4; i++) tint.Add(Color.white);
+                tri.AddRange(new[] { 0, 2, 1, 1, 2, 3 });
                 mesh.Clear();
-                if (v.Count < 4)
-                {
-                    r.enabled = false;
-                    return;
-                }
                 mesh.SetVertices(v);
                 mesh.SetUVs(0, uv);
                 mesh.SetColors(tint);
                 mesh.SetTriangles(tri, 0);
                 mesh.RecalculateNormals();
                 mesh.RecalculateBounds();
-            }
-
-            /// <summary>Part of a round about <paramref name="c"/>: from <paramref name="behind"/> degrees back up to
-            /// <paramref name="head"/>, between two radii, each edge lifted along the axis.</summary>
-            public void Arc(Vector3 c, Vector3 axis, Vector3 head, float behind, float r0, float r1, float lift0 = 0f, float lift1 = 0f)
-            {
-                Begin();
-                int n = Mathf.Clamp(Mathf.RoundToInt(Mathf.Abs(behind) / 5f), 4, 72);
-                for (int i = 0; i <= n; i++)
-                {
-                    float u = i / (float)n;
-                    Vector3 way = Quaternion.AngleAxis(-behind * (1f - u), axis) * head;
-                    Pair(c + way * r0 + axis * lift0, c + way * r1 + axis * lift1, u, Color.white);
-                }
-                End();
-            }
-
-            /// <summary>A ribbon along <paramref name="pts"/>, facing the eye or lying flat; each point's own colour.</summary>
-            public void Path(IList<Vector3> pts, Func<int, float> width, Func<int, Color> color, Vector3 eye, bool flat)
-            {
-                Begin();
-                int n = pts.Count;
-                for (int i = 0; i < n; i++)
-                {
-                    Vector3 way = pts[Mathf.Min(n - 1, i + 1)] - pts[Mathf.Max(0, i - 1)];
-                    if (way.sqrMagnitude < 1e-8f) way = Vector3.forward;
-                    Vector3 side = Vector3.Cross(flat ? Vector3.up : eye - pts[i], way).normalized * (width(i) * 0.5f);
-                    Pair(pts[i] - side, pts[i] + side, i / Mathf.Max(1f, n - 1f), color(i));
-                }
-                End();
-            }
-
-            /// <summary>A four-cornered sheet (left and right at its near end, then at its far one).</summary>
-            public void Sheet(Vector3 a, Vector3 b2, Vector3 c, Vector3 d)
-            {
-                Begin();
-                // (u across, v along: the lane's picture)
-                v.Add(a); v.Add(b2); v.Add(c); v.Add(d);
-                uv.Add(new Vector2(0f, 0f)); uv.Add(new Vector2(1f, 0f)); uv.Add(new Vector2(0f, 1f)); uv.Add(new Vector2(1f, 1f));
-                for (int i = 0; i < 4; i++) tint.Add(Color.white);
-                tri.AddRange(new[] { 0, 2, 1, 1, 2, 3 });
-                End();
             }
 
             public void Paint(Color c, float bright, float cover, float dissolve = 0f)
@@ -203,8 +105,6 @@ namespace ChessFight.RagdollLab
                 r.SetPropertyBlock(b);
             }
 
-            public void Hide() => r.enabled = false;
-
             public void Destroy()
             {
                 if (go != null) UnityEngine.Object.Destroy(go);
@@ -214,27 +114,20 @@ namespace ChessFight.RagdollLab
 
         // ---------------------------------------------------------------- what one queen's combo keeps going
 
-        /// <summary>The parts that last: the swings of light, the light they throw, the scar her point leaves, the tower's lane.</summary>
+        /// <summary>The parts that last: the light at the sword, the tower's lane, and which beats of the moment under way have been.</summary>
         sealed class QbStage
         {
             readonly PawnRushSkillFx o;
             readonly QbLook a;
-            public float began, seen, glow, flyFloor, stuckAt;
-            public Vector3 stuckDir = Vector3.forward;
-            /// <summary>The single beats of the moment under way that have been.</summary>
+            public float began, seen, glow;
             int told;
             float next, nextB, nextC;
-            /// <summary>Those hung on her sword, as this screen was told; how many cries there have been.</summary>
-            public readonly List<RagdollPawn> hung = new List<RagdollPawn>();
+            /// <summary>How many cries there have been.</summary>
             public int cries;
             /// <summary>Whom the tower has come down on (the same step as its fall).</summary>
             public readonly List<RagdollPawn> under = new List<RagdollPawn>();
-            // Three to a swing: the dark under it, the gold, the white-hot edge.
-            public readonly QbLight[] swing = new QbLight[3], back = new QbLight[3], sweep = new QbLight[3];
-            public readonly QbLight[] crest = new QbLight[4];
             public readonly QbLight lane, laneLine;
             public readonly Light lamp;
-            public readonly Kit.Strip[] wind = new Kit.Strip[3];
             Vector3 foot, fall;
             bool footed;
             float left = 1f;
@@ -245,14 +138,6 @@ namespace ChessFight.RagdollLab
                 this.a = a;
                 o.EnsureQbShow();
                 began = seen = o.Clock;
-                for (int i = 0; i < 3; i++)
-                {
-                    swing[i] = new QbLight(o, o.matQbSlash, "Greatsword swing", i - 1);
-                    back[i] = new QbLight(o, o.matQbSlash, "Greatsword swing back", i - 1);
-                    sweep[i] = new QbLight(o, o.matQbSweep, "Greatsword sweep", i - 1);
-                    wind[i] = o.WispStrip(ToneDust.main, Color.white, true);
-                }
-                for (int i = 0; i < 4; i++) crest[i] = new QbLight(o, o.matQbCrest, "Greatsword wave", i / 2 - 1);
                 lane = new QbLight(o, o.matQbLane, "Greatsword lane", -3);
                 laneLine = new QbLight(o, o.matQbLane, "Greatsword lane line", -2);
                 var go = new GameObject("Greatsword light");
@@ -281,24 +166,14 @@ namespace ChessFight.RagdollLab
             }
 
             /// <summary>Every <paramref name="gap"/> seconds of <paramref name="t"/>.</summary>
-            public bool Every(float t, float gap)
-            {
-                if (t < next) return false;
-                next = Mathf.Max(next + gap, t);
-                return true;
-            }
+            public bool Every(float t, float gap) => Due(ref next, t, gap);
+            public bool EveryB(float t, float gap) => Due(ref nextB, t, gap);
+            public bool EveryC(float t, float gap) => Due(ref nextC, t, gap);
 
-            public bool EveryB(float t, float gap)
+            static bool Due(ref float at, float t, float gap)
             {
-                if (t < nextB) return false;
-                nextB = Mathf.Max(nextB + gap, t);
-                return true;
-            }
-
-            public bool EveryC(float t, float gap)
-            {
-                if (t < nextC) return false;
-                nextC = Mathf.Max(nextC + gap, t);
+                if (t < at) return false;
+                at = Mathf.Max(at + gap, t);
                 return true;
             }
 
@@ -312,33 +187,6 @@ namespace ChessFight.RagdollLab
                 return fall;
             }
 
-            /// <summary>One swing: from <paramref name="behind"/> degrees back up to the blade, <paramref name="reach"/> out.</summary>
-            public void Swing(QbLight[] s, Vector3 c, Vector3 axis, Vector3 head, float behind, float reach, float power, float hilt = 0.2f)
-            {
-                if (power <= 0.01f)
-                {
-                    foreach (var x in s) x.Hide();
-                    return;
-                }
-                Color gold = o.QueenGoldOf(a.by), light = o.QueenLightOf(a.by);
-                s[0].Arc(c, axis, head, behind * 1.0f, reach * (hilt + 0.18f), reach * 1.07f, -0.012f, -0.012f);
-                s[0].Paint(o.QbDark(a.by), 1f * power, 0.85f * power, 1f - power);
-                s[1].Arc(c, axis, head, behind * 0.86f, reach * hilt, reach * 1.02f);
-                s[1].Paint(gold, 1.05f * power, 0.72f * power, 0.8f * (1f - power));
-                s[2].Arc(c, axis, head, behind * 0.5f, reach * 0.72f, reach * 1.03f, 0.012f, 0.012f);
-                s[2].Paint(light, 1.9f * power, 0.5f * power, 0.6f * (1f - power));
-            }
-
-            public void NoSwing()
-            {
-                foreach (var x in swing) x.Hide();
-                foreach (var x in back) x.Hide();
-                foreach (var x in sweep) x.Hide();
-                foreach (var w in wind) w.Hide();
-            }
-
-            public void NoCrest() { foreach (var x in crest) x.Hide(); }
-
             public void Lamp(Vector3 at, float intensity, float range)
             {
                 lamp.transform.position = at;
@@ -351,8 +199,6 @@ namespace ChessFight.RagdollLab
             public bool Fade(float d)
             {
                 left -= d * 4f;
-                NoSwing();
-                NoCrest();
                 lane.Hide();
                 laneLine.Hide();
                 lamp.intensity *= Mathf.Exp(-9f * d);
@@ -362,20 +208,63 @@ namespace ChessFight.RagdollLab
 
             public void Destroy()
             {
-                foreach (var x in swing) x.Destroy();
-                foreach (var x in back) x.Destroy();
-                foreach (var x in sweep) x.Destroy();
-                foreach (var x in crest) x.Destroy();
-                foreach (var w in wind) w.Destroy();
                 lane.Destroy();
                 laneLine.Destroy();
                 if (lamp != null) UnityEngine.Object.Destroy(lamp.gameObject);
             }
         }
 
-        // ---------------------------------------------------------------- bursts
+        // ---------------------------------------------------------------- the board answers
 
-        /// <summary>A word popping up in the world: "체크!"</summary>
+        /// <summary>A square of the board knocked up out of the floor, leaning away by <paramref name="tip"/> degrees towards
+        /// <paramref name="way"/>, and sinking back.</summary>
+        void QbSquare(Vector3 floor, Vector3 way, bool black, float wide, float high, float delay, float life, float tip = 6f)
+        {
+            BuildUltParts();
+            if (meshCube == null || kit == null || hush) return;
+            var prop = QbPart(meshCube, black ? new Color(0.17f, 0.11f, 0.09f) : new Color(0.92f, 0.86f, 0.74f), "Board square", RealPolishMaterial(), root);
+            float deep = high + 0.25f, yaw = Random.Range(-5f, 5f);
+            Vector3 axis = Vector3.Cross(Vector3.up, FlatDirOr(way));
+            prop.t.localScale = new Vector3(wide * 0.96f, deep, wide * 0.96f);
+            prop.t.position = floor + Vector3.down * 5f;
+            Quaternion square = Quaternion.LookRotation(FlatDirOr(way));
+            bool out_ = false;
+            var f = kit.Run(delay + life, (fx, d) =>
+            {
+                float k = (fx.age - delay) / life;
+                if (k <= 0f) return true;
+                if (!out_)
+                {
+                    out_ = true;
+                    RealPuff(floor + Vector3.up * 0.1f, ToneDust, 2, wide * 0.45f, 0.4f, 0.55f, 0.7f);
+                    QbRubble(floor, Vector3.up, 2, 5f, 1.6f, 0.7f);
+                }
+                // Up in a flash, there for a breath, and slowly down.
+                float up = k < 0.12f ? Kit.EaseOut(k / 0.12f) : k < 0.4f ? 1f - 0.06f * Mathf.Abs(Mathf.Sin((k - 0.12f) * 34f)) : 1f - Smooth01((k - 0.4f) / 0.6f);
+                prop.t.SetPositionAndRotation(floor + Vector3.up * (high * up - deep * 0.5f - 0.01f), Quaternion.AngleAxis(tip * up, axis) * square * Quaternion.Euler(0f, yaw * up, 0f));
+                return true;
+            });
+            f.end = () => { if (prop.t != null) UnityEngine.Object.Destroy(prop.t.gameObject); };
+        }
+
+        /// <summary>쾅: what every blow has, by its weight (0..1).</summary>
+        Vector3 QbBang(QbLook a, Vector3 at, float power)
+        {
+            Color gold = QueenGoldOf(a.by), light = QueenLightOf(a.by);
+            at = Kit.FloorUnder(at + Vector3.up * 0.4f, 1.4f);
+            QbCrack(at, 1.2f + 1.3f * power, 3.2f, gold, 2.2f);
+            QbShock(at, 2.6f + 3f * power, light, 0.5f, 0.7f + 0.6f * power);
+            RealThud(at, 1.4f + 1.2f * power, 5, 0.42f, 18);
+            QbRubble(at, Vector3.up, 14 + Mathf.RoundToInt(16f * power), 6f + 3f * power, 2.2f, 0.9f);
+            RealFlash(at + Vector3.up * 0.4f, 1.1f + 1.1f * power);
+            RealLight(at + Vector3.up * 0.8f, 6f + 5f * power, 0.4f, 6f + 3f * power, light);
+            HitStop((4f + 4f * power) * Frame);
+            Shake(0.26f + 0.34f * power, 0.32f + 0.3f * power);
+            QbSoundAt("QbBang", at, 0.85f + 0.25f * power, 1.12f - 0.28f * power);
+            return at;
+        }
+
+        /// <summary>A word popping up in the world: "체크메이트!"</summary>
         /// <param name="height">at 7 m from the eye; farther off it grows with the distance, nearer it shrinks: the same on every screen</param>
         void QbWord(string word, Vector3 at, float height, Color c, float life, float rise, float over = 1.5f, float roll = 0f)
         {
@@ -439,262 +328,167 @@ namespace ChessFight.RagdollLab
             f.end = ring.Destroy;
         }
 
-        /// <summary>The scar her point draws over the floor: glowing, then black. <paramref name="where"/>: the point's floor now, null when
-        /// it is off it.</summary>
-        void QbScar(Func<Vector3?> where, float seconds, float width, float lasts, Color hot)
-        {
-            if (hush) return;
-            EnsureQbShow();
-            var burnt = new QbLight(this, matQbScar, "Greatsword scar", -4);
-            var glow = new QbLight(this, matQbScar, "Greatsword scar's glow", -3);
-            var pts = new List<Vector3>();
-            var born = new List<float>();
-            var f = kit.Run(seconds + lasts, (fx, d) =>
-            {
-                if (fx.age < seconds)
-                {
-                    var p = where();
-                    if (p.HasValue && (pts.Count == 0 || (pts[pts.Count - 1] - p.Value).sqrMagnitude > 0.0016f))
-                    {
-                        pts.Add(p.Value + Vector3.up * 0.012f);
-                        born.Add(fx.age);
-                    }
-                }
-                if (pts.Count < 3) return true;
-                float left = Mathf.Clamp01((seconds + lasts - fx.age) / 0.7f);
-                burnt.Path(pts, i => width * (0.75f + 0.25f * Mathf.Sin(i * 1.7f)), i => Color.white, kit.Eye, true);
-                burnt.Paint(new Color(0.055f, 0.03f, 0.03f), 1f, 0.82f * left);
-                glow.Path(pts, i => width * 0.55f, i =>
-                {
-                    float k = Mathf.Clamp01(1f - (fx.age - born[i]) / 0.85f);
-                    return new Color(1f, Mathf.Lerp(0.35f, 1f, k), Mathf.Lerp(0.2f, 1f, k * k), k * k);
-                }, kit.Eye, true);
-                glow.Paint(hot, 4f, 0.7f);
-                return true;
-            });
-            f.end = () =>
-            {
-                burnt.Destroy();
-                glow.Destroy();
-            };
-        }
-
         /// <summary>Floor broken up and thrown.</summary>
         void QbRubble(Vector3 floor, Vector3 way, int n, float speed, float big, float spread = 0.6f) =>
             RealChips(floor + Vector3.up * 0.05f, way, FloorColor(floor), n, speed, big, null, spread);
 
-        bool QbTipOnFloor(QbLook a, float within, out Vector3 floor)
+        // ---------------------------------------------------------------- the wind-ups
+
+        /// <summary>A step begins: its name goes over the arena, and the weight comes up.</summary>
+        void QbWindShow(QbLook a, int step)
         {
-            Vector3 tip = a.Tip;
-            floor = Kit.FloorUnder(tip, 0.5f);
-            return tip.y - floor.y < within;
+            if (step < 5) QbSay(step);   // (the last one's as the tower begins to lean: QbMateFallShow)
+            Vector3 feet = FloorUnder(a.by);
+            if (step == 1)
+            {
+                RealFlash(HeadOf(a.by) + Vector3.up * 0.5f, 1.2f);
+                RealDustRing(feet, 3, 1.4f, 0.26f);
+                QbSound("QbDraw", a.by, 1f);
+            }
+            if (step == 5)
+            {
+                QbCrack(Kit.FloorUnder(a.point + a.dir * 0.4f, 0.7f), 2f, 3f, QueenGoldOf(a.by));
+                QbSound("QbRise", a.by, 1f);
+            }
+            else QbSound("QbLift", a.by, 0.6f + 0.1f * step, 1.15f - 0.08f * step);
         }
 
-        // ---------------------------------------------------------------- every hit: "체크!"
+        /// <summary>Each frame of a wind-up: the floor's grit is drawn to her, the sword brightens, the ground begins to tremble.</summary>
+        void QbWindStep(QbLook a, float t, int step)
+        {
+            var s = a.stage;
+            float all = Mathf.Max(0.3f, a.size), k = QbAt(t, 0f, all);
+            Vector3 feet = FloorUnder(a.by);
+            s.glow = 0.2f + (0.7f + 0.3f * step) * k * k;
+            if (s.Every(t, 0.05f))
+            {
+                Vector3 round = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * Vector3.forward * Random.Range(0.8f, 1.4f + 0.3f * step);
+                GritIn(feet + round + Vector3.up * 0.03f, a.by, FloorColor(feet), 0.35f);
+            }
+            if (k > 0.45f && s.EveryB(t, 0.12f)) Shake((0.02f + 0.018f * step) * k, 0.14f);
+            if (s.Beat(0, t >= all - T.Strike - 0.05f) && step != 2 && step != 4) QbSound("QbSwing", a.by, 0.8f + 0.1f * step, 1.05f - 0.08f * step);
+            s.Lamp(ChestOf(a.by) + Vector3.up * 0.6f, (1f + 0.6f * step) * k, 3f + 0.5f * step);
+        }
 
-        /// <summary>One struck: its "체크!" - larger and brighter by how many there have been -, a flash, sparks, chips of it.</summary>
-        void QbHitShow(QbLook a, SkillFxEvent e, float strength, bool pin = false)
+        // ---------------------------------------------------------------- the hits
+
+        /// <summary>One struck: a flash, chips, a streak after it as it flies; and now and then one of them says what it thinks of it.</summary>
+        void QbHitShow(QbLook a, SkillFxEvent e, int step, float strength)
         {
             if (e.target == null) return;
-            int n = Mathf.Max(1, Mathf.RoundToInt(e.normal.x));
             Vector3 at = e.at, way = e.dir.sqrMagnitude > 1e-4f ? e.dir.normalized : Vector3.up;
             Color gold = QueenGoldOf(a.by), light = QueenLightOf(a.by);
-            float more = Mathf.Min(n, 12) / 12f;
-            QbWord(Loc.T("체크!"), at + Vector3.up * 0.55f + QbBeside(n), (0.36f + 0.15f * more) * Mathf.Lerp(0.85f, 1.1f, strength - 0.4f),
-                   Color.Lerp(new Color(1f, 0.96f, 0.86f), gold, 0.25f + 0.6f * more), 0.72f, 0.42f, 1.9f, Random.Range(-11f, 11f));
             RealFlash(at - way * 0.1f, 0.9f * strength);
-            QbPing(at, gold, 1.5f * strength);
-            SparkBurst(at, pin ? 16 : 12, gold, way + Vector3.up * 0.3f, 58f, 3f, 10f, 0.5f, 0.055f);
-            RealChips(at, way + Vector3.up * 0.6f, BodyColor(e.target), pin ? 6 : 9, 4.5f);
-            RealStreak(e.target, gold, light, pin ? 0.35f : 0.55f, 0.34f, 0.2f, 0.75f, true);
-            HitStop((pin ? 2.5f : 3.5f) * strength * Frame);
-            Shake(0.10f * strength, 0.16f);
-            QbCheckSound(a, n, at, pin);
-            int step = a.what < M.ScoopWind ? 1 : a.what < M.SpinWind ? 2 : a.what < M.ThrowWind ? 3 : 4;
-            if (step < 4) QbCry(e.target, step, n + step, step == 2 ? 0.45f : 0.12f);
-            else if (a.what == M.Throw || a.what == M.Catch) a.stage.hung.Add(e.target);
-        }
-
-        /// <summary>Where the n-th word stands round its place, so that five at once are five words.</summary>
-        Vector3 QbBeside(int n)
-        {
-            var cam = ViewCamera;
-            if (cam == null) return Vector3.zero;
-            float a = n * 137.5f * Mathf.Deg2Rad, far = 0.16f + 0.10f * (n % 5);
-            return (cam.transform.right * (1.5f * Mathf.Cos(a)) + cam.transform.up * Mathf.Sin(a)) * far;
-        }
-
-        // ---------------------------------------------------------------- 0: she calls it
-
-        void QbCallShow(QbLook a)
-        {
-            var by = a.by;
-            Color gold = QueenGoldOf(by), light = QueenLightOf(by);
-            Vector3 feet = FloorUnder(by), up = HeadOf(by) + Vector3.up * 0.6f;
-            RealFlash(up, 1.5f);
-            RealLight(up, 6f, 0.5f, 6f, light);
-            MoteBurst(up, 22, gold, 0.35f, 0.6f, 2.2f, 0.7f, 0.07f);
-            QbShock(feet, 2.2f, light, 0.45f, 0.8f);
-            RealDustRing(feet, 3, 1.5f, 0.26f);
-            QbSound("QbDraw", by, 1f);
+            QbPing(at, gold, 1.4f * strength);
+            RealChips(at, way + Vector3.up * 0.6f, BodyColor(e.target), 8, 4.5f);
+            RealStreak(e.target, gold, light, 0.5f, 0.3f, 0.2f, 0.6f, true);
+            HitStop(2f * strength * Frame);
+            SkSay("FeelHit", 0.8f * S3Heard(at), 0.9f + 0.04f * (a.stage.cries % 5));
+            QbCry(e.target, step, a.stage.cries++, 0.15f);
         }
 
         // ---------------------------------------------------------------- 1 오픈 파일
 
-        void QbFileGoShow(QbLook a)
+        void QbFileShow(QbLook a)
         {
-            var by = a.by;
-            Color gold = QueenGoldOf(by), light = QueenLightOf(by);
-            Vector3 feet = FloorUnder(by);
-            QbShock(feet, 2.6f, light, 0.4f);
-            RealThud(feet, 1.7f, 3, 0.32f, 12);
-            QbRubble(feet - a.dir * 0.2f, -a.dir + Vector3.up * 0.9f, 14, 5.5f, 1.6f);
-            RealFlash(ChestOf(by) + a.dir * 0.4f, 1.6f);
-            RealLight(feet + Vector3.up * 0.6f, 7f, 0.45f, 7f, light);
-            RealStreak(by, gold, light, 0.95f, 0.75f, 0.24f, 0.85f, true);
-            Shake(0.2f, 0.3f);
-            QbSound("QbCharge", by, 1f);
-            QbSound("QbDrag", by, 1f);
-            var me = a;
-            QbScar(() => me.live && me.what == M.FileGo && QbTipOnFloor(me, 0.22f, out var floor) ? floor : (Vector3?)null, 1f, 0.17f, 2.6f, new Color(1f, 0.55f, 0.2f));
-            // ...and one on her other side, where the pommel's end of the wave ploughs.
-            QbScar(() => me.live && me.what == M.FileGo ? Kit.FloorUnder(FloorUnder(me.by) + Vector3.Cross(Vector3.up, me.dir) * 0.95f + me.dir * 0.5f, 0.6f) : (Vector3?)null, 1f, 0.11f, 2.2f, new Color(1f, 0.55f, 0.2f));
-        }
-
-        /// <summary>The wave of light before her: from the middle out to both sides, licking up.</summary>
-        void QbWave(QbLook a, Vector3 c, Vector3 way, float reach, float high, float power)
-        {
-            var s = a.stage;
-            if (power <= 0.01f)
+            Vector3 feet = FloorUnder(a.by);
+            float reach = Mathf.Max(1.5f, a.size);
+            QbBang(a, feet + a.dir * 1.5f, 0.35f);
+            // The file before her, square by square.
+            const float Wide = 1.6f;
+            int n = Mathf.Max(1, Mathf.FloorToInt((reach - 0.3f) / Wide));
+            for (int i = 0; i < n; i++)
             {
-                s.NoCrest();
-                return;
+                float l = 0.9f + Wide * (i + 0.5f);
+                Vector3 at = Kit.FloorUnder(feet + a.dir * l + Vector3.up * 0.4f, 1f);
+                QbSquare(at, a.dir, i % 2 == 0, Wide, Mathf.Min(1.05f, 0.35f + 0.17f * i), l / T.FileSpeed, 0.75f, -7f);
             }
-            Color gold = QueenGoldOf(a.by), light = QueenLightOf(a.by);
-            for (int side = 0; side < 2; side++)
-            {
-                float behind = side == 0 ? 82f : -82f;
-                s.crest[side].Arc(c, Vector3.up, way, behind, reach, reach * 1.32f, 0f, high * 1.18f);
-                s.crest[side].Paint(QbDark(a.by), power, 0.75f * power, 0.35f * (1f - power));
-                s.crest[2 + side].Arc(c, Vector3.up, way, behind * 0.9f, reach * 0.97f, reach * 1.2f, 0.01f, high * 0.92f);
-                s.crest[2 + side].Paint(Color.Lerp(gold, light, 0.25f), 1.5f * power, 0.55f * power, 0.5f * (1f - power));
-            }
-        }
-
-        void QbFileEndShow(QbLook a, SkillFxEvent e)
-        {
-            Vector3 at = Kit.FloorUnder(e.at, 0.7f);
-            Color gold = QueenGoldOf(a.by), light = QueenLightOf(a.by);
-            bool wall = e.normal.x > 0.5f && e.normal.x < 1.5f;
-            QbShock(at, wall ? 3.4f : 2.6f, light, 0.45f, wall ? 1.4f : 1f);
-            RealThud(at, wall ? 1.9f : 1.4f, 6, 0.55f, wall ? 26 : 14);
-            QbRubble(at, a.dir + Vector3.up * 0.8f, 14, 6f, 1.8f);
-            QbCrack(at, wall ? 1.9f : 1.3f, 2.6f, gold);
-            RealLight(at + Vector3.up * 0.6f, 6f, 0.4f, 6f, light);
-            Shake(wall ? 0.34f : 0.22f, 0.32f);
-            QbSound("QbStop", a.by, wall ? 1.1f : 0.9f);
         }
 
         // ---------------------------------------------------------------- 2 캡처
 
-        void QbScoopShow(QbLook a) => QbSound("QbSwing", a.by, 1f, 0.86f);
-
-        void QbScoopBurst(QbLook a)
+        void QbCaptureShow(QbLook a)
         {
-            Vector3 front = Kit.FloorUnder(FloorUnder(a.by) + a.dir * 1.25f, 0.6f);
-            Color gold = QueenGoldOf(a.by), light = QueenLightOf(a.by);
-            QbCrack(front, 1.35f, 2.4f, gold);
-            QbShock(front, 2.7f, light, 0.42f, 1.2f);
-            QbRubble(front, Vector3.up + a.dir * 0.35f, 26, 8f, 2f, 0.45f);
-            RealThud(front, 2.1f, 4, 0.34f, 10);
-            SparkBurst(front + Vector3.up * 0.1f, 40, gold, Vector3.up + a.dir * 0.4f, 34f, 5f, 15f, 0.7f, 0.065f);
-            RealFlash(front + Vector3.up * 0.6f, 2f);
-            RealLight(front + Vector3.up * 0.9f, 9f, 0.45f, 8f, light);
-            if (!hush) UltFrames(ImpactSeq.Punch, front + Vector3.up * 0.6f, new UltShow { by = a.by });
-            Shake(0.28f, 0.3f);
+            Vector3 at = QbBang(a, FloorUnder(a.by), 0.5f);
+            const float Wide = 1.5f;
+            Quaternion square = Quaternion.LookRotation(a.dir);
+            for (int x = -1; x <= 1; x++)
+                for (int z = -1; z <= 1; z++)
+                {
+                    if (x == 0 && z == 0) continue;
+                    Vector3 off = square * new Vector3(x * Wide, 0f, z * Wide);
+                    QbSquare(Kit.FloorUnder(at + off + Vector3.up * 0.4f, 1f), off, (x + z) % 2 != 0, Wide, 0.38f, 0.02f * (Mathf.Abs(x) + Mathf.Abs(z)), 0.6f, 15f);
+                }
         }
 
         // ---------------------------------------------------------------- 3 퍼페추얼 체크
 
-        void QbSpinWindShow(QbLook a) => QbSound("QbDraw", a.by, 0.6f, 0.8f);
-
-        void QbSpinGoShow(QbLook a)
+        void QbDrumShow(QbLook a)
         {
-            Vector3 feet = FloorUnder(a.by);
-            QbShock(feet, 2.8f, QueenLightOf(a.by), 0.45f);
-            RealDustRing(feet, 4, 2f, 0.34f);
-            Shake(0.14f, 0.25f);
+            Vector3 feet = FloorUnder(a.by), at = QbBang(a, feet + a.dir * 1.4f, 0.65f);
+            QbSoundAt("QbDrum", at, 1f, 0.7f);
+            // The board like a drum's skin: rings of squares running out.
+            const float Wide = 1.5f;
+            Quaternion square = Quaternion.LookRotation(a.dir);
+            for (int x = -4; x <= 4; x++)
+                for (int z = -4; z <= 4; z++)
+                {
+                    float r = Mathf.Sqrt(x * x + z * z) * Wide;
+                    if ((x + z) % 2 != 0 || r < 1f || r > T.DrumReach - 0.8f) continue;
+                    Vector3 off = square * new Vector3(x * Wide, 0f, z * Wide);
+                    QbSquare(Kit.FloorUnder(feet + off + Vector3.up * 0.4f, 1f), off, (x & 1) == 0, Wide, 0.24f + 0.04f * r, r / 24f, 0.5f, 5f);
+                }
         }
 
-        void QbSpinWallShow(QbLook a, SkillFxEvent e)
+        /// <summary>통: up it goes again, off a square of the board like off a trampoline.</summary>
+        void QbBoingShow(QbLook a, SkillFxEvent e)
         {
-            Vector3 at = e.at + Vector3.up * 0.1f;
-            SparkBurst(at, 30, QueenGoldOf(a.by), e.dir + Vector3.up * 0.4f, 70f, 3f, 11f, 0.5f, 0.06f);
-            QbPing(at, QueenLightOf(a.by), 1.8f);
-            Shake(0.12f, 0.14f);
-            QbSound("QbClang", a.by, 0.8f, Random.Range(0.9f, 1.1f));
-        }
-
-        void QbSpinEndShow(QbLook a)
-        {
-            var me = a;
-            QbScar(() => me.live && me.what == M.SpinEnd && QbTipOnFloor(me, 0.2f, out var floor) ? floor : (Vector3?)null, 0.6f, 0.14f, 1.8f, new Color(1f, 0.55f, 0.2f));
-            QbSound("QbDrag", a.by, 0.7f, 1.15f);
+            if (e.target == null) return;
+            int n = Mathf.RoundToInt(e.normal.y);
+            Vector3 floor = Kit.FloorUnder(e.target.Hips.position + Vector3.up * 0.2f, 1.5f);
+            if (n > 0) QbSquare(floor, a.dir, (n & 1) == 0, 1.05f, 0.42f, 0f, 0.4f, 4f);
+            RealDustRing(floor, 2, 0.6f, 0.22f);
+            QbPing(floor + Vector3.up * 0.3f, QueenGoldOf(a.by), 1.1f, 0.2f, 1.6f);
+            QbSoundAt("QbBoing", floor, 0.9f, 1f + 0.12f * n + Random.Range(-0.05f, 0.05f));
+            if (n == 0) SkSay("FeelHit", 0.7f * S3Heard(e.at), 1f);
+            QbCry(e.target, 3, n + a.stage.cries++, 0.12f, 0.55f);
         }
 
         // ---------------------------------------------------------------- 4 퀸 희생
 
-        void QbThrowWindShow(QbLook a) => QbSound("QbSwing", a.by, 0.9f, 0.75f);
-
-        void QbThrowShow(QbLook a)
+        void QbLeapShow(QbLook a)
         {
-            a.stage.flyFloor = a.point.y;
-            Vector3 at = ChestOf(a.by) + a.dir * 0.5f;
-            Color gold = QueenGoldOf(a.by), light = QueenLightOf(a.by);
-            RealFlash(at, 1.7f);
-            QbShock(FloorUnder(a.by), 2.4f, light, 0.36f);
-            RealLight(at, 6f, 0.35f, 6f, light);
-            Shake(0.2f, 0.22f);
-            QbSound("QbThrow", a.by, 1f);
+            Vector3 feet = Kit.FloorUnder(a.by.Hips.position, 1.5f);
+            QbShock(feet, 2.8f, QueenLightOf(a.by), 0.4f);
+            RealThud(feet, 1.7f, 5, 0.4f, 16);
+            QbCrack(feet, 1.2f, 2f, QueenGoldOf(a.by), 1.6f);
+            Shake(0.2f, 0.25f);
+            QbSound("QbLeap", a.by, 1f);
         }
 
-        void QbStuckShow(QbLook a, SkillFxEvent e)
+        void QbLeapLandShow(QbLook a)
         {
-            a.stage.stuckAt = Clock;
-            a.stage.stuckDir = a.dir;
-            Vector3 at = Kit.FloorUnder(e.at, 0.7f);
-            Color gold = QueenGoldOf(a.by), light = QueenLightOf(a.by);
-            QbCrack(at, 1.9f, 5f, gold);
-            QbShock(at, 3.2f, light, 0.5f, 1.3f);
-            RealThud(at, 2.4f, 4, 0.4f, 20);
-            QbRubble(at, Vector3.up, 26, 7f, 2.2f, 0.8f);
-            SparkBurst(at + Vector3.up * 0.1f, 34, gold, Vector3.up, 65f, 3f, 11f, 0.6f, 0.06f);
-            RealFlash(at + Vector3.up * 0.4f, 1.8f);
-            RealLight(at + Vector3.up * 0.6f, 8f, 0.4f, 7f, light);
-            HitStop(4f * Frame);
-            Shake(0.3f, 0.34f);
+            Vector3 at = QbBang(a, a.point, 0.95f);
+            for (int ring = 0; ring < 2; ring++)
+            {
+                int n = ring == 0 ? 6 : 10;
+                for (int i = 0; i < n; i++)
+                {
+                    Vector3 way = Quaternion.Euler(0f, 360f / n * (i + 0.3f * ring), 0f) * a.dir;
+                    QbSquare(Kit.FloorUnder(at + way * (1.45f + 1.45f * ring) + Vector3.up * 0.4f, 1f), way, (i & 1) == 0, 1.35f, ring == 0 ? 0.8f : 0.5f, 0.05f * ring, 0.95f, 30f - 8f * ring);
+                }
+            }
+            if (!hush) UltFrames(ImpactSeq.Punch, at + Vector3.up * 0.6f, new UltShow { by = a.by });
             QbSoundAt("QbStuck", at, 1f);
         }
 
-        void QbDropShow(QbLook a) => RealDustRing(Kit.FloorUnder(a.point, 0.7f), 4, 0.8f, 0.35f);
-
         // ---------------------------------------------------------------- 5 체크메이트
 
-        void QbMateRunShow(QbLook a)
+        void QbMateFallShow(QbLook a)
         {
-            RealStreak(a.by, QueenGoldOf(a.by), QueenLightOf(a.by), 1.2f, 0.4f, 0.2f, 0.6f, true);
-            RealDustRing(FloorUnder(a.by), 3, 0.9f, 0.26f);
+            QbSound("QbCreak", a.by, 1f);
+            QbSay(5);
         }
-
-        void QbMateRaiseShow(QbLook a, SkillFxEvent e)
-        {
-            Vector3 at = Kit.FloorUnder(e.at, 0.7f);
-            QbCrack(at, 2.2f, 2.8f, QueenGoldOf(a.by));
-            QbRubble(at, Vector3.up, 20, 6f, 2f, 0.7f);
-            QbSound("QbRise", a.by, 1f);
-        }
-
-        void QbMateFallShow(QbLook a) => QbSound("QbCreak", a.by, 1f);
 
         void QbMateDownShow(QbLook a, SkillFxEvent e)
         {
@@ -721,15 +515,17 @@ namespace ChessFight.RagdollLab
                     QbRubble(at, right * side * 0.8f + Vector3.up, 4, 7.5f, 2.6f, 0.5f);
                     SparkBurst(at + Vector3.up * 0.1f, 6, gold, right * side + Vector3.up * 0.7f, 40f, 4f, 13f, 0.7f, 0.07f);
                 }
-            HitStop(7f * Frame);
-            Shake(0.75f, 0.75f);
+            for (int i = 0; i < 7; i++)
+                for (int side = -1; side <= 1; side += 2)
+                    QbSquare(On(reach * (0.06f + 0.15f * i), side * 1.75f), right * side, (i + side) % 2 == 0, 1.5f, 1.15f, 0.012f * i, 0.95f, 34f);
+            HitStop(8f * Frame);
+            Shake(0.8f, 0.8f);
             // The hard frames of the ultimates (PawnRushSkillFx.Impact.cs): all of them for her, one red one for those under it, a soft one for
             // whoever sees it from farther off; one soft frame for all with ReduceFlash.
             if (!hush) UltFrames(ImpactSeq.Blow, foot + a.dir * (reach * 0.5f) + Vector3.up * 0.5f, new UltShow { by = a.by }, a.stage.under);
             a.stage.under.Clear();
             QbWord(Loc.T("체크메이트!"), foot + a.dir * (reach * 0.45f) + Vector3.up * 2.4f, 0.95f, Color.Lerp(gold, light, 0.35f), 1.9f, 0.5f, 2.4f, -4f);
             QbSoundAt("QbBoom", foot + a.dir * (reach * 0.5f), 1f);
-            QbMateSound(a, foot + a.dir * (reach * 0.5f));
         }
 
         void QbMateHitShow(QbLook a, SkillFxEvent e)
@@ -745,13 +541,6 @@ namespace ChessFight.RagdollLab
             a.stage.under.Add(e.target);
             RealStreak(e.target, QueenGoldOf(a.by), QueenLightOf(a.by), 0.5f, 0.3f, 0.2f, 0.7f, true);
             RealChips(e.at, Vector3.up, BodyColor(e.target), 6, 4f);
-        }
-
-        void QbOverShow(QbLook a)
-        {
-            if (a.what == M.MateDown) return;
-            // Back into the light it came out of.
-            for (int i = 0; i < 7; i++) MoteBurst(a.grip + a.Along * (T.Tip * a.drawn * i / 6f), 3, QueenGoldOf(a.by), 0.12f, 0.6f, 0.5f, 0.6f, 0.06f);
         }
 
         // ---------------------------------------------------------------- the dark round the tower
@@ -779,211 +568,43 @@ namespace ChessFight.RagdollLab
 
         void QbShow(QbLook a, float t, float d)
         {
-            var by = a.by;
             var s = a.stage;
-            Color gold = QueenGoldOf(by), light = QueenLightOf(by);
-            Vector3 feet = FloorUnder(by);
+            Vector3 feet = QbFeetOf(a);
             switch (a.what)
             {
-                case M.FileWind:
-                {
-                    float k = QbAt(t, 0.34f, T.FileWind);
-                    s.glow = 0.25f + 1.5f * k;
-                    if (s.Beat(0, t >= 0.34f))
-                    {
-                        // The point comes down behind her: 깡.
-                        Vector3 floor = Kit.FloorUnder(a.Tip, 0.8f);
-                        SparkBurst(floor + Vector3.up * 0.05f, 30, gold, Vector3.up - a.dir * 0.4f, 60f, 3f, 9f, 0.5f, 0.06f);
-                        RealThud(floor, 0.8f, 4, 0.35f, 10);
-                        QbCrack(floor, 0.7f, 2f, gold);
-                        RealLight(floor + Vector3.up * 0.3f, 4f, 0.3f, 4f, light);
-                        Shake(0.12f, 0.18f);
-                        QbSound("QbClang", by, 1f, 0.8f);
-                        QbSound("QbDrag", by, 0.8f, 0.8f, 0.05f);
-                        var me = a;
-                        QbScar(() => me.live && me.what == M.FileWind && QbTipOnFloor(me, 0.2f, out var f) ? f : (Vector3?)null, 0.6f, 0.13f, 2f, new Color(1f, 0.55f, 0.2f));
-                    }
-                    if (t > 0.36f && QbTipOnFloor(a, 0.25f, out var tip))
-                    {
-                        SparkBurst(tip + Vector3.up * 0.03f, 2 + (int)(3f * k), Color.Lerp(gold, Color.white, 0.2f), Vector3.up + a.Along * 0.6f, 42f, 2f, 6f + 3f * k, 0.4f, 0.05f);
-                        if (s.Every(t, 0.06f)) RealPuff(tip, ToneDust, 1, 0.3f, 0.3f, 0.5f, 0.5f);
-                    }
-                    // The floor's grit drawn up to her, light rising off it.
-                    if (s.EveryB(t, 0.045f))
-                    {
-                        Vector3 round = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * Vector3.forward * Random.Range(0.7f, 1.7f);
-                        if (k > 0f) GritIn(feet + round + Vector3.up * 0.03f, by, FloorColor(feet), 0.35f);
-                        MoteBurst(feet + round * 0.6f, 1, gold, 0.1f, 1.6f + 1.5f * k, 0.2f, 0.6f, 0.06f);
-                    }
-                    s.Lamp(ChestOf(by) + Vector3.up * 0.4f, 0.8f + 2.6f * k, 3f + 1.5f * k);
-                    if (t < 0.36f && t > 0.14f) s.Swing(s.swing, a.grip, Vector3.Cross(Vector3.up, a.Along).normalized, a.Along, 70f * QbAt(t, 0.14f, 0.3f), T.Tip * 1.02f, 0.8f * (1f - QbAt(t, 0.3f, 0.36f)));
-                    else s.NoSwing();
-                    break;
-                }
-                case M.FileGo:
-                {
-                    s.glow = 2f;
-                    float on = QbAt(t, 0.02f, 0.14f);
-                    if (t < 0.24f) s.Swing(s.swing, feet + Vector3.up * 0.3f, Vector3.down, Flat(a.Along).normalized, 150f * QbAt(t, 0f, 0.16f), T.Tip * 1.04f, 1f - QbAt(t, 0.12f, 0.24f));
-                    else s.NoSwing();
-                    QbWave(a, feet + a.dir * 0.42f, a.dir, 1.05f + 0.05f * Mathf.Sin(t * 57f), 0.95f + 0.12f * Mathf.Sin(t * 41f), on);
-                    Vector3 right = Vector3.Cross(Vector3.up, a.dir);
-                    for (int i = 0; i < 3; i++)
-                    {
-                        Vector3 at = a.grip + a.Along * Random.Range(1.1f, T.Tip), floor = Kit.FloorUnder(at, 0.5f);
-                        SparkBurst(floor + Vector3.up * 0.04f, 2, Color.Lerp(gold, Color.white, 0.25f), Vector3.up * 0.7f - a.dir + right * Random.Range(-0.5f, 0.5f), 30f, 3f, 11f, 0.45f, 0.055f);
-                    }
-                    if (s.Every(t, 0.035f))
-                        for (int side = -1; side <= 1; side += 2)
-                        {
-                            RealPuff(feet + right * side * 1.05f + a.dir * 0.2f, ToneDust, 2, 0.55f, 0.5f, 0.55f, 0.55f, right * side * 0.8f - a.dir * 0.5f, 0.75f, 0.5f);
-                            if (Random.value < 0.6f) QbRubble(feet + right * side + a.dir * 0.4f, right * side * 0.7f + Vector3.up - a.dir * 0.3f, 1, 5f, 1.8f);
-                        }
-                    if (s.EveryB(t, 0.05f)) RealGhost(by, 0.4f, 0.22f, -a.dir);
-                    s.Lamp(feet + a.dir * 1.1f + Vector3.up * 0.6f, 4.5f, 5f);
-                    break;
-                }
-                case M.FileEnd:
-                {
-                    s.NoSwing();
-                    // The wave runs on without her, and breaks.
-                    float k = QbAt(t, 0f, 0.32f);
-                    QbWave(a, feet + a.dir * (0.42f + 2.4f * Kit.EaseOut(k)), a.dir, 1.05f + 0.5f * k, 0.95f * (1f - 0.6f * k), 1f - k);
-                    s.glow = Mathf.Lerp(1.6f, 0.7f, QbAt(t, 0f, 0.5f));
-                    s.Lamp(feet + a.dir + Vector3.up * 0.6f, 3f * (1f - QbAt(t, 0f, 0.6f)) + 0.6f, 4f);
-                    QbIdle(a, t, feet);
-                    break;
-                }
-                case M.ScoopWind:
-                    s.NoCrest();
-                    s.glow = 1.2f + 1.2f * QbAt(t, 0f, T.ScoopWind);
-                    s.Lamp(a.grip + a.Along * 1f, 3f, 3.5f);
-                    if (QbTipOnFloor(a, 0.25f, out var edge)) SparkBurst(edge + Vector3.up * 0.03f, 3, gold, Vector3.up, 60f, 2f, 6f, 0.4f, 0.05f);
-                    break;
-                case M.Scoop:
-                {
-                    s.glow = t < 0.35f ? 2.4f : 0.8f;
-                    if (s.Beat(0, t >= T.ScoopAt * 0.75f)) QbScoopBurst(a);
-                    // A wheel of light over her, floor to back.
-                    float swept = Keys(t, 0f, 0f, 0.05f, 13f, 0.17f, 105f, 0.25f, 161f, 0.4f, 170f), power = QbAt(t, 0.02f, 0.06f) * (1f - QbAt(t, 0.2f, 0.46f));
-                    if (t < 0.46f) s.Swing(s.swing, a.grip, -(a.blade * Vector3.right), a.Along, swept, T.Tip * 1.06f, power, 0.12f);
-                    else s.NoSwing();
-                    for (int i = 0; i < 2; i++)
-                        RealArc(s.wind[i], a.grip, Quaternion.AngleAxis(swept * 0.5f, a.blade * Vector3.right) * a.Along, -(a.blade * Vector3.right), T.Tip * (0.75f + 0.45f * i), swept * 0.5f, 0.22f, 0.32f * power, true);
-                    s.Lamp(a.Tip, 5f * power + 0.6f, 5f);
-                    QbIdle(a, t, feet);
-                    break;
-                }
-                case M.SpinWind:
-                    s.glow = 1f + 1.6f * QbAt(t, 0f, T.SpinWind);
-                    s.Swing(s.swing, a.grip, Vector3.up, Flat(a.Along).normalized, 40f * QbAt(t, 0.12f, T.SpinWind), T.Tip, 0.6f * QbAt(t, 0.12f, T.SpinWind));
-                    s.Lamp(a.grip + a.Along, 2.5f, 4f);
-                    break;
-                case M.SpinGo:
-                case M.SpinEnd:
-                {
-                    bool goes = a.what == M.SpinGo;
-                    float turned = goes ? T.SpinAngle(a.spin) : 720f, power = goes ? QbAt(a.spin, 0f, 0.12f) : 1f - QbAt(t, 0f, 0.3f);
-                    float reach = T.SpinReach * 1.02f;
-                    Vector3 blade = FlatDirOr(Flat(a.Along)), c = new Vector3(feet.x, a.grip.y + 0.02f, feet.z);
-                    s.glow = goes ? 2.4f : 0.8f;
-                    if (power > 0.01f)
-                    {
-                        s.Swing(s.swing, c, Vector3.up, blade, Mathf.Min(turned, 265f), reach, power, 0.25f);
-                        // A second, lower and wider round of it, half a round behind.
-                        s.Swing(s.back, c + Vector3.down * 0.22f, Vector3.up, Quaternion.Euler(0f, -120f, 0f) * blade, Mathf.Min(turned, 190f), reach * 0.86f, 0.5f * power, 0.4f);
-                        for (int i = 0; i < 3; i++)
-                            RealArc(s.wind[i], c + Vector3.up * (0.75f - 0.45f * i), Quaternion.Euler(0f, -70f - 97f * i, 0f) * blade, Vector3.up, reach * (0.8f + 0.18f * i), 62f, 0.20f, 0.30f * power, true);
-                    }
-                    else s.NoSwing();
-                    s.Lamp(c + blade * 1.3f, 4f * power + 0.5f, 5f);
-                    if (!goes)
-                    {
-                        if (QbTipOnFloor(a, 0.25f, out var drag) && t < 0.5f) SparkBurst(drag + Vector3.up * 0.03f, 4, gold, Vector3.up + Vector3.Cross(Vector3.up, blade), 40f, 2f, 8f, 0.4f, 0.05f);
-                        QbIdle(a, t, feet);
-                        break;
-                    }
-                    // The air she stirs up: dust running round with it, chips off the floor.
-                    if (s.Every(a.spin, 0.04f))
-                    {
-                        Vector3 at = Kit.FloorUnder(feet + blade * reach * Random.Range(0.55f, 0.95f), 0.6f);
-                        RealPuff(at, ToneDust, 2, 0.6f, 0.45f, 0.6f, 0.5f, Vector3.Cross(Vector3.up, blade) * 1.4f, 0.75f, 0.42f);
-                        if (Random.value < 0.35f) QbRubble(at, Vector3.Cross(Vector3.up, blade) + Vector3.up * 0.7f, 2, 5f, 1.5f);
-                    }
-                    if (Random.value < 0.6f) SparkBurst(c + blade * reach, 1, gold, Vector3.Cross(Vector3.up, blade), 18f, 5f, 11f, 0.3f, 0.05f);
-                    // Whoosh, whoosh: once a round.
-                    int round = Mathf.FloorToInt(turned / 360f);
-                    if (s.EveryB(round, 1f)) QbSound("QbWhirl", by, 0.75f, 0.92f + 0.08f * (round % 3));
-                    break;
-                }
-                case M.ThrowWind:
-                {
-                    float u = QbAt(t, 0f, T.ThrowWind);
-                    Vector3 blade = FlatDirOr(Flat(a.Along)), c = new Vector3(feet.x, a.grip.y, feet.z);
-                    s.glow = 1f + 2f * u;
-                    s.Swing(s.swing, c, Vector3.up, blade, 290f * Mathf.Pow(u, 1.8f), T.SpinReach * 1.05f, Mathf.Clamp01(u * 1.6f), 0.25f);
-                    s.Lamp(c + blade, 1.5f + 3.5f * u, 5f);
-                    if (s.Every(t, 0.045f)) RealPuff(Kit.FloorUnder(feet + blade * 1.5f, 0.6f), ToneDust, 2, 0.5f, 0.4f, 0.5f, 0.5f, Vector3.Cross(Vector3.up, blade), 0.75f, 0.42f);
-                    break;
-                }
-                case M.Throw:
-                {
-                    // A saw of light over the floor.
-                    s.glow = 2.6f;
-                    Vector3 along = a.Along, c = a.grip + along * 0.55f, floor = new Vector3(c.x, s.flyFloor, c.z);
-                    s.Swing(s.swing, c, Vector3.up, FlatDirOr(Flat(along)), Mathf.Min(T.FlyAngle(t) + 60f, 230f), 1.44f, 1f, 0.1f);
-                    s.Swing(s.back, c, Vector3.up, -FlatDirOr(Flat(along)), Mathf.Min(T.FlyAngle(t) + 40f, 170f), 1.02f, 0.75f, 0.1f);
-                    for (int i = 0; i < 3; i++)
-                        RealArc(s.wind[i], c + Vector3.up * (0.25f - 0.2f * i), Quaternion.Euler(0f, t * 700f + 120f * i, 0f) * Vector3.forward, Vector3.up, 1.3f + 0.2f * i, 55f, 0.18f, 0.3f, true);
-                    s.Lamp(c + Vector3.up * 0.3f, 5f, 5f);
-                    if (s.Every(t, 0.028f))
-                    {
-                        RealPuff(floor, ToneDust, 1, 0.6f, 0.34f, 0.5f, 0.35f, -a.dir * 0.4f, 0.75f, 0.4f);
-                        QbRubble(floor, Vector3.up - a.dir * 0.5f, 1, 5f, 1.7f);
-                    }
-                    SparkBurst(c + Flat(along).normalized * 1.3f, 2, gold, Vector3.Cross(Vector3.up, along), 20f, 4f, 10f, 0.35f, 0.05f);
-                    if (s.EveryB(t, 0.17f)) QbSoundAt("QbWhirl", c, 0.8f, 1.25f);
-                    break;
-                }
-                case M.Stuck:
-                    s.NoSwing();
-                    s.glow = 0.5f + 0.35f * Mathf.Sin(t * 7f);
-                    s.Lamp(a.point + Vector3.up * 0.8f, 1.6f + 0.6f * Mathf.Sin(t * 7f), 4f);
-                    if (s.Every(t, 0.12f)) MoteBurst(a.point + Vector3.up * 0.1f, 1, gold, 0.4f, 1.2f, 0.2f, 0.8f, 0.05f);
-                    if (t > 0.25f && s.EveryC(t, 0.7f)) QbHungCry(a);
-                    break;
-                case M.MateRun:
-                    s.glow = 1f + 0.6f * Mathf.Sin(t * 14f);
-                    s.Lamp(a.point + Vector3.up * 0.9f, 2.6f, 4.5f);
-                    if (s.Every(t, 0.06f)) RealGhost(by, 0.3f, 0.2f, -a.dir);
-                    if (s.EveryB(t, 0.1f)) RealPuff(feet, ToneDust, 1, 0.35f, 0.32f, 0.45f, 0.5f, -a.dir);
-                    if (s.EveryC(t, 0.7f)) QbHungCry(a);
+                case M.FileWind: QbWindStep(a, t, 1); break;
+                case M.CapWind: QbWindStep(a, t, 2); break;
+                case M.DrumWind: QbWindStep(a, t, 3); break;
+                case M.LeapWind: QbWindStep(a, t, 4); break;
+                case M.CapGo:
+                case M.LeapUp:
+                case M.LeapDown:
+                    s.glow = 1.6f;
+                    s.Lamp(feet + Vector3.up, 3f, 5f);
+                    if (a.what == M.LeapDown || t < 0.3f) { if (s.Every(t, 0.03f)) RealPuff(feet, ToneDust, 1, 0.3f, 0.4f, 0.4f, 0.2f, default, 0.75f, 0.35f); }
                     break;
                 case M.MateRaise: QbRaiseStep(a, t, feet); break;
                 case M.MateFall: QbFallStep(a, t); break;
                 case M.MateDown:
-                {
                     s.lane.Hide();
                     s.laneLine.Hide();
-                    float k = QbAt(t, 0f, 0.22f);
-                    s.Swing(s.sweep, a.point, Vector3.Cross(Vector3.up, a.dir), a.Along, 80f * (1f - 0.7f * k), T.MateLong * 1.03f, (1f - k) * (1f - k), 0.1f);
                     s.glow = t < 0.45f ? 1.2f : 3f;
                     s.Lamp(a.point + a.dir * T.MateLong * 0.5f + Vector3.up * 1.5f, 5f * (1f - QbAt(t, 0f, 0.8f)), 10f);
                     if (t > 0.42f && t < 0.85f)
-                        for (int i = 0; i < 4; i++) MoteBurst(a.grip + a.Along * Random.Range(-1f, T.Tip * a.drawn), 1, gold, 0.5f, 1.4f, 0.7f, 0.9f, 0.1f);
+                        for (int i = 0; i < 4; i++) MoteBurst(a.grip + a.Along * Random.Range(-1f, T.Tip * a.drawn), 1, QueenGoldOf(a.by), 0.5f, 1.4f, 0.7f, 0.9f, 0.1f);
                     break;
-                }
+                case QbLost:
+                    s.lane.Hide();
+                    s.laneLine.Hide();
+                    s.glow = 0f;
+                    s.Lamp(feet, 0f, 1f);
+                    break;
+                default:
+                    // The pause: she stands there with it. The sword glows softly when the key plays the next.
+                    s.glow = a.by.QueenBladeReady && t > T.Hold ? 0.7f + 0.5f * Mathf.Sin(t * 8f) : 0.8f * Mathf.Exp(-t * 4f);
+                    s.Lamp(a.grip + a.Along * 0.8f, 1.2f * s.glow, 3.5f);
+                    break;
             }
-        }
-
-        /// <summary>Between two steps: the sword still alive in her hands - the key plays the next one now.</summary>
-        void QbIdle(QbLook a, float t, Vector3 feet)
-        {
-            var s = a.stage;
-            if (!a.by.QueenBladeReady) return;
-            s.glow = 1.1f + 0.7f * Mathf.Sin(t * 11f);
-            if (s.EveryB(t, 0.07f)) MoteBurst(feet + Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * Vector3.forward * 0.5f, 1, QueenGoldOf(a.by), 0.1f, 1.8f, 0.2f, 0.6f, 0.055f);
-            if (a.by.HorizontalSpeed > 0.6f && QbTipOnFloor(a, 0.2f, out var tip)) SparkBurst(tip + Vector3.up * 0.03f, 1, QueenGoldOf(a.by), Vector3.up - a.by.Facing, 40f, 1.5f, 5f, 0.35f, 0.045f);
         }
 
         /// <summary>Out of the floor and up: light under it, the tower set down before her.</summary>
@@ -992,6 +613,7 @@ namespace ChessFight.RagdollLab
             var s = a.stage;
             Color gold = QueenGoldOf(a.by), light = QueenLightOf(a.by);
             Vector3 foot = a.by.PlanPoint;
+            t *= 0.95f / Mathf.Max(0.3f, a.size);   // (its beats, in a rise of 0.95)
             s.glow = 2.4f;
             QbDarken(a, 0.62f * QbAt(t, 0.12f, 0.6f));
             if (s.Beat(0, t >= 0.15f))
@@ -1030,14 +652,12 @@ namespace ChessFight.RagdollLab
         void QbFallStep(QbLook a, float t)
         {
             var s = a.stage;
-            float u = t / Mathf.Max(0.2f, a.size), lean = T.MateTilt(u);
+            float u = t / Mathf.Max(0.2f, a.size);
             s.glow = 1.6f + 1.4f * u;
             QbDarken(a, 0.62f + 0.14f * u);
             s.Lamp(a.grip + a.Along * T.MateLong * 0.5f, 5f, 10f);
             // Its shadow lies there before it does, darker and darker.
             QbLane(a, a.point, a.dir, Mathf.Lerp(0.45f, 0.9f, u), 0.45f + 0.55f * Mathf.Abs(Mathf.Sin(t * Mathf.Lerp(7f, 20f, u))));
-            float power = QbAt(lean, 9f, 40f);
-            s.Swing(s.sweep, a.point, Vector3.Cross(Vector3.up, a.dir), a.Along, Mathf.Min(lean, 62f), T.MateLong * 1.03f, power, 0.1f);
             if (s.Every(t, 0.05f)) RealPuff(a.point - a.dir * 0.2f, ToneDust, 1, 0.5f, 0.4f, 0.5f, 0.6f);
             if (u > 0.55f)
                 for (int i = 0; i < 2; i++)
@@ -1048,13 +668,6 @@ namespace ChessFight.RagdollLab
                 }
             if (s.EveryB(t, 0.13f)) Shake(0.05f + 0.14f * u, 0.16f);
             if (s.EveryC(t, 0.34f)) QbLaneCry(a, a.point, a.dir, s.cries == 0 ? 0 : 1 + s.cries % 3);
-        }
-
-        void QbHungCry(QbLook a)
-        {
-            var hung = a.stage.hung;
-            hung.RemoveAll(p => p == null);
-            if (hung.Count > 0) QbCry(hung[a.stage.cries % hung.Count], 4, a.stage.cries++, 0f, 0.5f, 1.2f);
         }
 
         /// <summary>One of those under it sees it come.</summary>
@@ -1109,28 +722,24 @@ namespace ChessFight.RagdollLab
             public QbVoice(string path, float level, float pitch = 1f) { this.path = path; this.level = level; this.pitch = pitch; }
         }
 
-        /// <summary>The first rough set: clips the game already has, laid over one another. Her calls (QueenBladeSfx) are her own.</summary>
+        /// <summary>The rough set: clips the game already has, laid over one another. The five names (QueenBladeSfx) are her own.</summary>
         static readonly Dictionary<string, QbVoice[]> QbVoices = new Dictionary<string, QbVoice[]>
         {
             { "QbDraw", new[] { new QbVoice("Loading/SwordPick/Sound/SwordOpen", 0.5f), new QbVoice("SwordFightSkillSfx/BishopDraw", 0.4f, 0.8f) } },
-            { "QbClang", new[] { new QbVoice("Loading/SwordPick/Sound/SwordClash", 0.55f), new QbVoice("RoyalWardrobeSfx/RwIronHit", 0.5f, 1.1f) } },
-            { "QbDrag", new[] { new QbVoice("SwordFightUltSfx/RookUltStand", 1f, 1.3f), new QbVoice("PawnRushSkillRealSfx/KnScrape", 0.5f, 0.7f), new QbVoice("RoyalObservatorySfx/RoIrisScrape", 0.35f, 0.8f) } },
-            { "QbCharge", new[] { new QbVoice("PawnRushHallSfx/HallHammerWhoosh", 0.8f, 1.1f), new QbVoice("SwordFightUltSfx/QueenUltRise", 1f, 1.1f) } },
-            { "QbStop", new[] { new QbVoice("PawnRushSkillRealSfx/RkCrash", 0.9f), new QbVoice("SwordFightSkillSfx/RookSlam", 0.35f, 0.9f) } },
-            { "QbSwing", new[] { new QbVoice("PawnRushHallSfx/HallHammerWhoosh", 0.8f, 1.2f), new QbVoice("SwordFightSkillSfx/SwingRook", 1f, 0.9f) } },
-            { "QbWhirl", new[] { new QbVoice("PawnRushHallSfx/HallHammerWhoosh", 0.65f, 1.45f), new QbVoice("SwordFightSkillSfx/SwingRook", 0.6f) } },
-            { "QbThrow", new[] { new QbVoice("SwordFightSkillSfx/SwingRook", 1f, 0.75f), new QbVoice("Loading/SwordPick/Sound/SwordOpen", 0.35f, 1.2f) } },
+            { "QbLift", new[] { new QbVoice("SwordFightUltSfx/RookUltStand", 0.8f, 0.9f), new QbVoice("RoyalWardrobeSfx/RwTrunkCreak", 0.3f, 0.8f) } },
+            { "QbSwing", new[] { new QbVoice("PawnRushHallSfx/HallHammerWhoosh", 0.9f, 1f), new QbVoice("SwordFightSkillSfx/SwingRook", 0.8f, 0.8f) } },
+            { "QbBang", new[] { new QbVoice("PawnRushSkillRealSfx/RkCrash", 1f, 0.8f), new QbVoice("SwordFightSkillSfx/RookSlam", 0.7f, 0.7f), new QbVoice("RoyalObservatorySfx/RoMeteorImpact", 0.6f, 0.9f) } },
+            { "QbDrum", new[] { new QbVoice("RoyalClockTowerSfx/CtDrumLand0", 1f, 0.8f), new QbVoice("PawnRushGardenSfx/DrumLand", 0.9f, 0.8f) } },
+            { "QbBoing", new[] { new QbVoice("PawnRushGardenSfx/DrumLand", 0.8f, 1.25f), new QbVoice("RoyalClockTowerSfx/CtDrumStep0", 0.7f, 1.2f) } },
+            { "QbLeap", new[] { new QbVoice("PawnRushHallSfx/HallHammerWhoosh", 1f, 0.8f), new QbVoice("SwordFightUltSfx/QueenUltRise", 0.8f, 1.2f), new QbVoice("PawnRushSkillRealSfx/KnStomp", 0.8f, 0.8f) } },
             { "QbStuck", new[] { new QbVoice("SwordFightSkillSfx/RookSlam", 0.6f, 0.8f), new QbVoice("RoyalWardrobeSfx/RwIronHit", 0.7f, 0.8f), new QbVoice("Loading/SwordPick/Sound/SwordClash", 0.4f, 0.8f) } },
             { "QbRise", new[] { new QbVoice("SwordFightUltSfx/QueenUltRise", 1f, 0.8f), new QbVoice("Loading/SwordPick/Sound/SwordOpen", 0.5f, 0.7f) } },
             { "QbCreak", new[] { new QbVoice("RoyalWardrobeSfx/RwTrunkCreak", 0.8f, 0.75f) } },
-            { "QbBoom", new[] { new QbVoice("SwordFightSkillSfx/RookCollapse", 0.9f, 0.7f), new QbVoice("SwordFightUltSfx/QueenUltImpact", 1f, 0.8f), new QbVoice("PawnRushSkillRealSfx/RkCrash", 1f, 0.7f), new QbVoice("RoyalObservatorySfx/RoMeteorImpact", 0.6f, 0.7f) } },
+            { "QbBoom", new[] { new QbVoice("SwordFightSkillSfx/RookCollapse", 0.9f, 0.7f), new QbVoice("SwordFightUltSfx/QueenUltImpact", 1f, 0.8f), new QbVoice("PawnRushSkillRealSfx/RkCrash", 1f, 0.6f), new QbVoice("RoyalObservatorySfx/RoMeteorImpact", 0.8f, 0.7f) } },
+            { "QbClang", new[] { new QbVoice("Loading/SwordPick/Sound/SwordClash", 0.7f, 0.8f), new QbVoice("RoyalWardrobeSfx/RwIronHit", 0.7f, 1.1f) } },
         };
 
-        const string QbFolder = "QueenBladeSfx/";
-        /// <summary>Her "체크!", from the lowest to the highest.</summary>
-        const int QbCalls = 5;
         readonly Dictionary<string, AudioClip> qbClips = new Dictionary<string, AudioClip>();
-        float qbCalledAt = -9f;
 
         AudioClip QbClip(string path)
         {
@@ -1154,28 +763,19 @@ namespace ChessFight.RagdollLab
             foreach (var v in layers) QbPlay(v.path, v.level * heard, v.pitch * pitch * sway, delay);
         }
 
-        /// <summary>Her "체크!": all hear it, wherever they are; the more hits, the higher she cries it.</summary>
-        void QbCheckSound(QbLook a, int n, Vector3 at, bool pin)
-        {
-            float heard = S3Heard(at);
-            SkSay("FeelHit", (pin ? 0.6f : 0.8f) * heard, 1f + 0.04f * Mathf.Min(n, 12));
-            if (Mathf.Abs(RealClock - qbCalledAt) < 0.09f) return;   // (several at the very same moment: one cry)
-            qbCalledAt = RealClock;
-            int take = Mathf.Clamp(n - 1, 0, QbCalls - 1);
-            QbPlay(QbFolder + "QbCheck" + take, 0.85f * Mathf.Max(0.5f, heard), 1f + 0.025f * Mathf.Clamp(n - QbCalls, 0, 10), 0f);
-        }
-
-        void QbMateSound(QbLook a, Vector3 at) => QbPlay(QbFolder + "QbCheckmate", Mathf.Max(0.6f, S3Heard(at)), 1f, 0.12f);
+        /// <summary>The step's name, in English, over the whole arena: everyone hears it alike, wherever they are (dy: "스킬명을 글로벌 음성으로 …
+        /// 멋있게. 막 perpetual check checkmate").</summary>
+        void QbSay(int step) => QbPlay("QueenBladeSfx/QbName" + Mathf.Clamp(step, 1, 5), 1f, 1f, 0f);
 
         // ---------------------------------------------------------------- what the struck ones shout
 
         static readonly string[][] QbCries =
         {
             new string[0],
-            new[] { "으악!", "밀지 마!", "어어어?!", "나 끼었어!", "저 칼 뭐야?!" },
-            new[] { "으아아악~!", "엄마야!", "나 난다~!", "너무 높아!" },
-            new[] { "억!", "또 나야?!", "그만 돌아!", "어지러워~" },
-            new[] { "내려 줘~!", "나 빨래 아니야!", "흔들지 마!", "대롱대롱..." },
+            new[] { "어어어?!", "바닥이 왜?!", "길 좀 열지 마!", "으악!" },
+            new[] { "잡혔다~!", "으아아악~!", "내 자리야!", "나 잡혔어!" },
+            new[] { "또야?!", "멈춰 줘~!", "어지러워~", "통통통..." },
+            new[] { "위에서?!", "퀸이 떨어진다!", "으아아악~!", "엄마야!" },
             new[] { "...어?", "도망쳐!", "잠깐만!", "오지 마!" },
         };
 
