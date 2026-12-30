@@ -114,7 +114,8 @@ namespace ChessFight.RagdollLab
 
         // (R965: a key of its own - a setup kept before the 1st confirmed skills, under "ChessFight.PawnRushLoadout", would
         // play the old defaults over the game's.)
-        const string Pref = "ChessFight.PawnRushLoadout.R965", RenewedPref = "ChessFight.PawnRushLoadout.Renewed1227";
+        static readonly string Pref = ChessFight.Network.SteamEdition.SavedKey("ChessFight.PawnRushLoadout.R965"),
+                               RenewedPref = ChessFight.Network.SteamEdition.SavedKey("ChessFight.PawnRushLoadout.Renewed1227");
         /// <summary>The loadout that comes with the game whose number empties every slot (PawnRushLoadout.Preset).</summary>
         const int EmptyPreset = 2;
         // The "폐기 스킬" tab's groups, in this order.

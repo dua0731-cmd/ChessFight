@@ -37,6 +37,8 @@ namespace ChessFight.Network
         public static bool ThroughSteam => On && AppId != 0;
 
         // Records, crowns, desertions and the match to come back to start from nothing: the team's tests are not carried over.
+        // So does everything a player sets or is shown once (the user 12-29): the name, the language, sound, graphics, keys, voice, the
+        // tutorial and the guided tours (GameSettings.Prefix and the few names beside it).
         public static string SavedKey(string key) => On ? "Steam1." + key : key;
 
         // The course maps of the first submission (12-27), by slot: a round draws them, and a room a player made picks among them.

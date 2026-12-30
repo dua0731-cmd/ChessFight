@@ -19,7 +19,7 @@ namespace ChessFight.Game
     {
         // the clock warms for the last of these
         const int PickLate = 5;
-        const string LastPickKey = "sword.pick.last";
+        static readonly string LastPickKey = SteamEdition.SavedKey("sword.pick.last");
         // The foot's row: a piece's place, the marked one's, and where their feet are; our team's rows; the words at the right.
         static readonly Vector2 TileSize = new Vector2(125f, 99f), TileMarked = new Vector2(141f, 113f);
         const float TileFoot = 697f, TileOpening = 16f, MateLeft = 41f, MateTop = 157f, MateWide = 262f, MateTall = 52f, MateStep = 62f, SideLeft = 914f, SideWide = 326f;
