@@ -12,8 +12,8 @@ namespace ChessFight.PawnRush
     //       seconds later the other team's gate opens as well, cleared or not (MiniGameBase.CompleteLate, on the PC
     //       that judges the games - offline or the host; the others hear it as that game's done). The team still at
     //       it sees the seconds count down.
-    //   Option 3 (After = AfterGather)  R704: a cleared game does not open its gate; the gate opens when most of
-    //       the team's players stand together on the gold pad before it (GatherPad - the win's own majority). The
+    //   Option 3 (After = AfterGather)  R704: a cleared game does not open its gate; the gate opens when all of
+    //       the team's players stand together on the gold pad before it (GatherPad; R1235 - most of them until then). The
     //       PC that judges the games opens it; the others hear it with the course state's gate flag. The team
     //       sees how many are on the pad and how many it takes, wherever on the course its players are.
     //   Options 1 and 2 (Relief)        once one team (ReliefFirst) or both (ReliefBoth; a gate opened late counts)

@@ -63,6 +63,10 @@ namespace ChessFight.Network
         // R1214: who the crown platform's majority is taken from - everyone, bots too, or the people alone.
         public const int FinishAll = 0, FinishPeople = 1;
 
+        // Option 3: how many of a team's players (the people in the match now) the gate waits for. R1235 (user 12-30: "모여서 발판 시
+        // 모든 팀원이 와야 열리게끔"): every one of them; it was the win's majority. One who has left the match is not waited for.
+        public static int GatherNeeded(int players) => players > 0 ? players : 0;
+
         // Option 4: how long after one team's clear the other team's gate opens.
         public const double GateDelay = 20;
 

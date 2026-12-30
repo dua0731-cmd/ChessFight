@@ -8,7 +8,8 @@ namespace ChessFight.PawnRush
     // R704 (the flow rules' option 3 - the user 2026-11-17: "미니게임을 클리어해도 특정인원 이상 같은팀이 모여서 발판을
     // 밟아야 미니게임 이후의 길이 열림"; the R699 proposal's pick, taken as it stood: the team's majority, the win's
     // own sum): the gold pad before a mission station's team gate. Under PawnRushRules.AfterGather a cleared game
-    // does not open the gate; the gate opens when most of the team's players stand on this pad together, so the ones
+    // does not open the gate; the gate opens when all of the team's players stand on this pad together (R1235, user 12-30:
+    // "모여서 발판 시 모든 팀원이 와야 열리게끔"; most of them until then), so the ones
     // ahead wait for the ones behind and the team goes on as one.
     //
     // The pad lies in the gate passage before the door (MiniGameSectionBuilder.Station: the station's x -2..2,
@@ -16,8 +17,8 @@ namespace ChessFight.PawnRush
     // over it. Dim until the game is cleared, gold and pulsing while the gate waits, gone a moment after it opens.
     //
     // Who counts is the finish's own list (CrownFinish.Runners that count: the players in the match now, R538), so
-    // the number needed follows who is playing as the win's does - 4 of 6, 3 of 5 or 4, 2 of 3 or 2, 1 of 1 - and a
-    // team with no player at all opens on its clear. Every PC counts for its own pictures; the PC that judges the
+    // one who leaves the match is no longer waited for (and one who comes back is), a bot never is, and a team with no
+    // player at all opens on its clear. One who is past the gate already, whatever threw it there, counts as come. Every PC counts for its own pictures; the PC that judges the
     // games (offline, the host) opens the gate, and the others hear it with the course state (the gate flag).
     public sealed class GatherPad : MonoBehaviour
     {
@@ -27,6 +28,8 @@ namespace ChessFight.PawnRush
         const float GoneAfter = 2.5f, RingEvery = 1.6f;
 
         MissionStation station;
+        PawnRushRound round;
+        PawnRushSection room;
         GameObject body;
         Renderer plate;
         TextMesh count;
@@ -119,7 +122,7 @@ namespace ChessFight.PawnRush
                                  new Vector3(step * .62f, .08f, step * .62f), pipOff));
         }
 
-        // The team's players (who counts toward a majority) and how many of them stand on the pad.
+        // The team's players (the people in the match now) and how many of them stand on the pad, or are past it.
         public void Count(out int on, out int players)
         {
             on = players = 0;
@@ -132,7 +135,7 @@ namespace ChessFight.PawnRush
                 if (!r.Counts || r.Team != station.Team) continue;
                 players++;
                 var hips = r.Driver != null ? r.Driver.FollowTarget : null;
-                if (hips != null && Holds(hips.position)) on++;
+                if (hips != null && (Holds(hips.position) || Past(hips.position))) on++;
             }
         }
 
@@ -140,6 +143,20 @@ namespace ChessFight.PawnRush
         {
             var p = transform.InverseTransformPoint(world);
             return Mathf.Abs(p.x) <= HalfWidth + Reach && Mathf.Abs(p.z) <= Depth * .5f + Reach && p.y >= -Below && p.y <= Above;
+        }
+
+        // Beyond the gate: in its doorway's far side, or in the corridor or a section after this room. The gate would
+        // wait for such a one for ever, for it cannot come back in.
+        bool Past(Vector3 world)
+        {
+            var p = transform.InverseTransformPoint(world);
+            if (p.z > Depth * .5f + .8f && p.z < 8f && Mathf.Abs(p.x) <= HalfWidth && Mathf.Abs(p.y) <= Above) return true;
+            if (round == null) round = GetComponentInParent<PawnRushRound>();
+            if (room == null) room = GetComponentInParent<PawnRushSection>();
+            if (round == null || room == null || !round.TryLocate(world, out int at, out bool corridor)) return false;
+            int own = -1;
+            for (int i = 0; i < round.Sections.Count; i++) if (round.Sections[i] == room) { own = i; break; }
+            return own >= 0 && (at > own || at == own && corridor);
         }
 
         // Every frame, from the room (MiniGameSection.Rules.cs): the game cleared, the gate open, who is here.
@@ -152,7 +169,7 @@ namespace ChessFight.PawnRush
                 settled = true;
                 Place();
             }
-            Need = players > 0 ? PawnRushFinish.Needed(players) : 0;
+            Need = PawnRushRules.GatherNeeded(players);
             Waiting = cleared && !open;
             if (Need != shownNeed)
             {

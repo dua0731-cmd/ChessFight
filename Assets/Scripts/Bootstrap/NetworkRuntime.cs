@@ -705,7 +705,7 @@ namespace ChessFight.Game
         // Shared by the lobby and the match HUD.
         public static string MatchRoster(SteamSession session) =>
             string.Join("\n", session.Roster.Values.OrderBy(p => p.Team).ThenBy(p => p.Slot)
-                .Select(p => $"{(p.Team == 0 ? "청팀" : "주황팀")}  {session.Name(p.Id)}{(p.Id == session.Self ? " (나)" : "")}{(p.Id == session.Manager ? " · 방장" : "")}{(SteamEdition.TellsHost && p.Id == session.Host ? " · 물리 담당" : "")}"));
+                .Select(p => $"{(p.Team == 0 ? "청팀" : "주황팀")}  {session.Name(p.Id)}{(p.Id == session.Self ? " (나)" : "")}{(p.Id == session.Manager ? " · 방장" : "")}{(session.TellsHost && p.Id == session.Host ? " · 물리 담당" : "")}"));
 
         // R1013: the play-log share, every frame while Steam is up in a test build. Pieces wait behind a loading screen
         // (sessions are set up then, R683) and go small in a match room or the practice yard, where the game's own streams

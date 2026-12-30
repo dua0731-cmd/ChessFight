@@ -5495,6 +5495,7 @@ public static class NetworkCoreTests
                 var picked=new PawnRushRules().With(0,PawnRushRules.ReliefBoth).With(1,PawnRushRules.AfterDelay);
                 Check(picked.Relief==0&&picked.After==0&&picked.EndingMap==0&&picked.Of(0)==0&&picked.Of(1)==0&&picked.Of(2)==0&&picked.Encode()==0,"With and Of: a settled rule is not picked");
                 Check(PawnRushRules.Settings.Length==3&&PawnRushRules.Choices.Length==3&&PawnRushRules.Choices[0].Length==PawnRushRules.ReliefLast+1&&PawnRushRules.Choices[1].Length==PawnRushRules.AfterLast+1&&PawnRushRules.MapSetting==2&&PawnRushRules.Choices[PawnRushRules.MapSetting].Length==PawnRushRules.MapLast+1,"the panel's names");
+                Check(Enumerable.Range(0,7).All(n=>PawnRushRules.GatherNeeded(n)==n),"R1235: the gold pad waits for every player of the team in the match, and for nobody when there is none");
                 Check(PawnRushRules.Ready(1,PawnRushRules.AfterGather)&&PawnRushRules.Ready(0,2)&&PawnRushRules.Ready(1,PawnRushRules.AfterDelay),"what is built so far");
                 // JY-skill-lab (X-판17): the crown platform held 1.5 s, its own bit (not on main's room panel); and the hold's count.
                 var held=PawnRushRules.Decode(new PawnRushRules{Skills=2,Hold=PawnRushRules.HoldOn}.Encode());
@@ -6581,16 +6582,30 @@ public static class NetworkCoreTests
                 Check(six.Rows == 6 && Math.Abs(six.Row - 10f / 6f) < 1e-5f && six.PreLaid == 0 && Math.Abs(six.SlotZ(11) - (16f - 5f / 6f)) < 1e-4f && six.Snap(1f, 6.2f, 0) == 1
                       && six.OverChasm(0f, 15.9f, 0x3FF) && !six.OverChasm(0f, 15.9f, 0xFFF), "six a side: six rows of 1.67 m");
                 Check(PlankBoard.MaxBytes == 31 && PlankBoard.MaxBytes <= PawnRushNetState.BlockBytes, "the block fits"); });
-            Test("R543 C rope and D capstan: a small team's pull is worth more, a big team's less; the bars turn at 70 %", () => {
+            Test("R543 C rope and D capstan: a small team's pull is worth more, a big team's less; the bars never outrun a pawn", () => {
                 Check(Math.Abs(DrawbridgeRope.Speed(3, 0, MiniGameScale.RopeForce(3)) - DrawbridgeRope.Speed(5, 0)) < 1e-4f, "three of three pull as five did");
                 Check(DrawbridgeRope.Speed(4, 0, MiniGameScale.RopeForce(6)) < DrawbridgeRope.Speed(4, 0) && DrawbridgeRope.Speed(4, 0, MiniGameScale.RopeForce(4)) > DrawbridgeRope.Speed(4, 0), "heavier at six, lighter at four");
                 Check(DrawbridgeRope.Speed(9, 0, MiniGameScale.RopeForce(3)) <= DrawbridgeRope.MaxSpeed + 1e-6f, "never faster than the rope runs");
                 Check(Math.Abs(DrawbridgeRope.Speed(1, 5, MiniGameScale.RopeForce(6)) - DrawbridgeRope.MinSpeed) < 1e-6f && DrawbridgeRope.Speed(0, 0, 2f) == 0f, "one puller always gets somewhere");
-                Check(Math.Abs(MiniGameScale.CapstanTurnRate - .091f) < 1e-5f && MiniGameScale.CapstanSpeedPushers == 4, "70 % of 0.13 turns a second a pusher");
                 for (int n = 3; n <= 6; n++) Check(MiniGameScale.CapstanBars(n) == n, "a bar a player at " + n);
-                // Five a side: six turns at the new top speed take about what eight took at the old one.
-                float before = 8f / (4 * .13f), now = MiniGameScale.CapstanTurns(5) / (MiniGameScale.CapstanSpeedPushers * MiniGameScale.CapstanTurnRate);
-                Check(Math.Abs(now - before) < 2f, "the baseline's time: " + before + " s -> " + now + " s"); });
+                // R1235: every pusher of the team adds to the speed, and with all of them the bars' tips (3 m out) go no faster than a pawn runs (2.5 m/s).
+                for (int n = 3; n <= 6; n++)
+                {
+                    Check(MiniGameScale.CapstanRate(0, n) == 0f && Math.Abs(MiniGameScale.CapstanRate(1, n) - .05f) < 1e-6f, "nobody, one at " + n);
+                    for (int k = 2; k <= n; k++) Check(MiniGameScale.CapstanRate(k, n) > MiniGameScale.CapstanRate(k - 1, n) + .01f, "one more pusher adds: " + k + " of " + n);
+                    Check(MiniGameScale.CapstanRate(9, n) == MiniGameScale.CapstanRate(n, n) && 2 * Math.PI * 3 * MiniGameScale.CapstanRate(n, n) < 2.5, "a run keeps up at " + n);
+                    float alone = MiniGameScale.CapstanTurns(n) / MiniGameScale.CapstanRate(1, n), all = MiniGameScale.CapstanTurns(n) / MiniGameScale.CapstanRate(n, n);
+                    Check(alone >= 40f && alone <= 80f && all > 15f && all < 31f, "the time it takes at " + n + ": alone " + alone + " s, all " + all + " s");
+                }
+                // The governor: pushes that add their own speed after the cap (as the physics does) still end at the limit.
+                foreach (float extra in new[] { 0f, 4f, 12f })
+                {
+                    var governor = new TurnGovernor(); float went = 0f, gone = 0f; const float step = .02f, limit = 18f;
+                    for (int i = 0; i < 500; i++) { gone = (governor.Cap(limit, gone, step) + extra) * step; went += gone; }
+                    Check(Math.Abs(went / 10f - limit) < .6f, "held at 18 a second with " + extra + " added: " + went / 10f);
+                }
+                var idle = new TurnGovernor(); idle.Cap(18f, 5f, .02f);
+                Check(idle.Cap(0f, 0f, .02f) == 0f && idle.Cap(18f, 0f, .02f) == 18f, "nobody at the bars: they stand, and nothing is held against the next"); });
             Test("R543 E bell towers: a 9 m tower a player, every top out of a dive's reach of every other, clear of the room's gallery and chandeliers", () => {
                 Check(BellTowers.DiveReach(0f) > 5f && BellTowers.DiveReach(0f) < BellTowers.MinGap - .5f, "a dive's reach on the level: " + BellTowers.DiveReach(0f));
                 Check(BellTowers.DiveReach(1.5f) > BellTowers.MinGap, "a top 1.5 m lower would be in reach: " + BellTowers.DiveReach(1.5f));

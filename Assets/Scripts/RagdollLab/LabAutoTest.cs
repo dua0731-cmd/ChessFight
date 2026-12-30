@@ -180,6 +180,7 @@ namespace ChessFight.RagdollLab
             ("Launch", LaunchChecks), ("Rope", RopeChecks), ("Status", StatusChecks),
             ("Piece", PieceChecks), ("Knight", KnightChecks), ("Crowd", Crowd), ("NetLoopback", NetLoopback),
             ("PawnRushMove", PawnRushMove),   // R513: the Pawn Rush jump's and dive's repeatability (LabAutoTest.PawnRushMove.cs)
+            ("TeamDive", TeamDive),   // R1235: a dive never floors a Pawn Rush teammate (LabAutoTest.TeamGrab.cs)
             ("TeamGrab", TeamGrab),   // R664: no grip on a Pawn Rush teammate (LabAutoTest.TeamGrab.cs)
             ("GrabFirst", GrabFirst),   // R1006: the first grab wins, two at once bounce off (LabAutoTest.TeamGrab.cs)
             ("GrabLook", GrabLook),   // R1155: arms that reach at their own length, mittens on the one they hold (LabAutoTest.GrabLook.cs)
