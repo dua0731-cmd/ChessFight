@@ -10271,6 +10271,18 @@ public static class NetworkCoreTests
                       && PawnRushStandings.Weight(false, 0) == 1, "by the root of the length, 0.7 to 2");
                 var weights = new[] { 2, 1.1, 2, 1.1, .7, 1.1, .96 };
                 var start = new double[7]; var width = new double[7];
+                // R1236: the metres left keep the ranking's order, whatever the sections' lengths (a mini-game's is not known).
+                var metres = new double[] { 56, 0, 260, double.NaN, 40 };
+                double before = double.MaxValue;
+                for (int s = 0; s < 5; s++)
+                    foreach (double through in new[] { 0, .25, .9 })
+                    {
+                        double left = PawnRushStandings.MetresLeft(metres, 5, s, through);
+                        Check(left < before && left > 0, "further on, less to go: " + s + " " + through);
+                        before = left;
+                    }
+                Check(Math.Abs(PawnRushStandings.MetresLeft(metres, 5, 2, .5) - 190) < 1e-9 && PawnRushStandings.MetresLeft(metres, 5, 4, 1) == 0
+                      && PawnRushStandings.MetresLeft(metres, 0, 0, 0) == 0, "metres left");
                 PawnRushStandings.Layout(weights, 7, .007, start, width);
                 Check(start[0] == 0 && Math.Abs(start[6] + width[6] - 1) < 1e-9, "from 0 to 1");
                 for (int i = 1; i < 7; i++) Check(Math.Abs(start[i] - (start[i - 1] + width[i - 1] + .007)) < 1e-9, "a gap between neighbours");
@@ -10302,6 +10314,8 @@ public static class NetworkCoreTests
                       && SwordPickDraft.StageAt(5, false) == SwordPickDraft.Stage.Picking && SwordPickDraft.StageAt(19.9, false) == SwordPickDraft.Stage.Picking
                       && SwordPickDraft.StageAt(5, true) == SwordPickDraft.Stage.Closed && SwordPickDraft.StageAt(20, false) == SwordPickDraft.Stage.Closed, "found 5 s, cards 15 s");
                 Check(SwordPickDraft.Left(0) == 15 && SwordPickDraft.Left(12) == 8 && SwordPickDraft.Left(30) == 0, "seconds left on the cards");
+                // R1236: the marked piece goes out as the pick in the last second, before the close.
+                Check(!SwordPickDraft.AutoConfirms(4) && !SwordPickDraft.AutoConfirms(18.9) && SwordPickDraft.AutoConfirms(19) && SwordPickDraft.AutoConfirms(19.99) && !SwordPickDraft.AutoConfirms(20), "the marked piece confirmed at the end");
                 // The close: picks kept, everyone else one of their side's pieces left, the same draw for the same room.
                 foreach (int seed in new[] { SwordPickDraft.Seed(109775240000000001UL), SwordPickDraft.Seed(2), 7 })
                     for (int size = 1; size <= 6; size++)

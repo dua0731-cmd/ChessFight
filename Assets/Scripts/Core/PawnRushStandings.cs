@@ -76,6 +76,23 @@ namespace ChessFight.Network
             return w < .7 ? .7 : w > 2 ? 2 : w;
         }
 
+        // R1236: the metres a racer still has to go - the rest of its own section and all of those after it. Never the same
+        // for two racers the ranking tells apart: a section whose length is not known counts as RoomMetres.
+        public const double RoomMetres = 20;
+
+        public static double MetresLeft(double[] metres, int count, int section, double through)
+        {
+            if (count <= 0) return 0;
+            int s = section < 0 ? 0 : section >= count ? count - 1 : section;
+            double left = 0;
+            for (int i = s; i < count; i++)
+            {
+                double length = metres[i] > 1 ? metres[i] : RoomMetres;     // (false for NaN as well)
+                left += i == s ? length * (1 - Clamp01(through)) : length;
+            }
+            return left;
+        }
+
         // The segments along a track of length 1: `gap` between neighbours, the rest shared by weight.
         public static void Layout(double[] weights, int count, double gap, double[] start, double[] width)
         {

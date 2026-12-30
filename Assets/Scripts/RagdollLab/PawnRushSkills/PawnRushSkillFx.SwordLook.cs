@@ -839,12 +839,31 @@ namespace ChessFight.RagdollLab
             }
         }
 
+        /// <summary>R1236: no call (the match is over: its winner's stamp stands there).</summary>
+        public bool SwordCallOff { get; set; }
+
+        /// <summary>R1236: the caster's call is on this screen now, so the match's own stamps keep out of its place.</summary>
+        public bool SwordCallUp
+        {
+            get
+            {
+                var me = Viewer;
+                if (me == null || !SwordHud || SwordCallOff) return false;
+                float now = RealClock;
+                foreach (var u in ults)
+                    if (!u.gone && u.by == me && u.Driven && u.hud is HudShow h && h.call.Length > 0 && SwordCallAt(h, now - u.t0Real, now)) return true;
+                return false;
+            }
+        }
+
+        static bool SwordCallAt(HudShow h, float t, float now) => t >= 0.12f && t < 1.8f && !(h.cut && now - h.cutAt >= 0.3f);
+
         /// <summary>The caster's own call (OnGUI, under the 720-high matrix): typed from 0.12 s, the Korean name under it from
         /// 0.30 s, a small swell and a fade over 1.5-1.8 s; none for a viewer standing in a warning (as Pawn Rush's).</summary>
         void SwordCallGui(float vw)
         {
             var me = Viewer;
-            if (me == null) return;
+            if (me == null || SwordCallOff) return;
             HudStyles();
             float now = RealClock;
             bool warnKnown = false, warned = false;
@@ -852,7 +871,7 @@ namespace ChessFight.RagdollLab
             {
                 if (u.gone || u.by != me || !u.Driven || !(u.hud is HudShow h) || h.call.Length == 0) continue;
                 float t = now - u.t0Real;
-                if (t < 0.12f || t >= 1.8f || (h.cut && now - h.cutAt >= 0.3f)) continue;
+                if (!SwordCallAt(h, t, now)) continue;
                 if (!warnKnown) { warned = ViewerUnderWarning(); warnKnown = true; }
                 if (warned) return;
                 float alpha = h.cut ? 1f - Smooth01((now - h.cutAt) / 0.3f) : 1f;

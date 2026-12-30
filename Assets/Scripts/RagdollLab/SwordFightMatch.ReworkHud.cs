@@ -235,6 +235,7 @@ namespace ChessFight.RagdollLab
         void StepUltHud()
         {
             ultReads.Clear();
+            if (rushFx != null) rushFx.SwordCallOff = !Live(view.Phase);   // R1236: the winner's stamp has the call's place
             if (rushFx == null || !rushFx.SwordHud || !RushOn || !Live(view.Phase))
             {
                 ultStamped.Clear();

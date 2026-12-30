@@ -163,6 +163,8 @@ namespace ChessFight.Game
                 if (swordMarked.HasValue && p == swordMarked.Value) swordMarked = null;
             }
             if (!watching && mine == PieceKind.Pawn && !swordMarked.HasValue && !swordAsked.HasValue) swordMarked = FirstFree();
+            // R1236: the time is nearly up: the piece marked is taken as confirmed (one a teammate has first gives way to the next free).
+            if (!watching && SwordPickDraft.AutoConfirms(since) && swordMarked.HasValue) ConfirmPiece(swordMarked.Value);
             // the piece on the stage: ours once we have it, the one sent, the one marked; a spectator sees the last one chosen
             var open = watching ? LastChosen() : mine != PieceKind.Pawn ? mine : swordAsked ?? swordMarked ?? PieceKind.Pawn;
             bool sent = !watching && (mine != PieceKind.Pawn || swordAsked.HasValue);

@@ -34,7 +34,7 @@ namespace ChessFight.PawnRush
     // (Resources missing) the colliders show as a graybox; without the baked light (its shader missing or not for
     // this PC, models without the channels) the art shows in plain materials under the lights of before.
     [RequireComponent(typeof(PawnRushSection))]
-    public sealed class ThroneHallSection : MonoBehaviour
+    public sealed partial class ThroneHallSection : MonoBehaviour
     {
         public const string Id = "Final_AudienceHall_E_ThroneStair";
         public const string DisplayName = "국왕 알현실 E · 왕좌 계단";
@@ -244,6 +244,12 @@ namespace ChessFight.PawnRush
                 foreach (var c in view.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
             }
             if (baked) Shell(root);
+            if (baked)
+            {
+                // (whatever the model holds, the hall must stand)
+                try { CrownRing(root, pivot); }
+                catch (System.Exception e) { Debug.LogException(e); }
+            }
             Debug.Log("[왕좌 계단 홀] 모델 " + Parts.Length + "개 파일, " + pieces + "개 조각" + (baked ? ", 구운 빛" : ", 구운 빛 없음(기본 재질)"));
             return true;
         }
@@ -422,7 +428,7 @@ namespace ChessFight.PawnRush
             return mesh;
         }
 
-        static void Piece(Transform root, string name, Mesh mesh, Material material, ShadowCastingMode cast)
+        static MeshRenderer Piece(Transform root, string name, Mesh mesh, Material material, ShadowCastingMode cast)
         {
             var go = new GameObject(name);
             go.transform.SetParent(root, false);
@@ -433,6 +439,7 @@ namespace ChessFight.PawnRush
             r.receiveShadows = false;
             r.lightProbeUsage = LightProbeUsage.Off;
             r.reflectionProbeUsage = ReflectionProbeUsage.Off;
+            return r;
         }
 
         // ------------------------------------------------------------------ the plain hall (no baked light)
