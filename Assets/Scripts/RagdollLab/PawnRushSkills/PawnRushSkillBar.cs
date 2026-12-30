@@ -173,7 +173,7 @@ namespace ChessFight.RagdollLab
         {
             int id = me.SlotSkill(k);
             // R1251: a prayer's slot is what he has drawn until it is used: its picture and name, the seconds he may keep it.
-            int gift = id != PawnRushSkillIds.Prayer ? 0 : me.PrayerInUse != 0 ? me.PrayerInUse : me.PrayerGiftSlot == k ? me.PrayerGift : 0;
+            int gift = !PawnRushSkillIds.GivesGift(id) ? 0 : me.PrayerInUse != 0 ? me.PrayerInUse : me.PrayerGiftSlot == k ? me.PrayerGift : 0;
             if (gift != 0) id = gift;
             var entry = id != 0 ? PawnRushSkillBook.Find(id) : null;
             bool locked = me.SlotLocked(k), running = me.ActiveSlot == k;

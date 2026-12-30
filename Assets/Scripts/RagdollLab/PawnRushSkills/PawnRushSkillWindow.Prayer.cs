@@ -30,14 +30,33 @@ namespace ChessFight.RagdollLab
             return 1;
         }
 
+        /// <summary>The bishop's two ways to his results, both keys at once (dy 2026-12-31 06:12, to compare them): rope and prayer, or the tithe
+        /// and the wheel.</summary>
+        static readonly string[] SetText = { "밧줄 + 기도", "십일조 + 룰렛" };
+        static readonly int[][] SetOf = { new[] { PawnRushSkillIds.CrossRope, PawnRushSkillIds.Prayer }, new[] { PawnRushSkillIds.TitheWalk, PawnRushSkillIds.Roulette } };
+
+        int SetNow(PawnRushLoadout lo)
+        {
+            for (int i = 0; i < SetOf.Length; i++) if (lo.Raw(BishopRow, 0) == SetOf[i][0] && lo.Raw(BishopRow, 1) == SetOf[i][1]) return i;
+            return -1;
+        }
+
+        void PutSet(int i)
+        {
+            Put(BishopRow, 0, SetOf[i][0]);
+            if (messageWarn && Time.unscaledTime < messageUntil) return;
+            Put(BishopRow, 1, SetOf[i][1]);
+            Say(i == 1 ? "비숍 F ← 십일조 걷기, E ← 룰렛 · 창을 닫고 F로 적의 동전을 걷어 E로 룰렛을 돌려요" : "비숍 F ← 교차 밧줄, E ← 기도", false);
+        }
+
         void PutPrayer(PawnRushLoadout lo, int id)
         {
-            int slot = PraySlot(lo);
+            int slot = id == PawnRushSkillIds.TitheWalk ? 0 : id == PawnRushSkillIds.Roulette ? 1 : PraySlot(lo);
             if (lo.Raw(pieceRow, slot) != id) Put(pieceRow, slot, id);
             if (messageWarn && Time.unscaledTime < messageUntil) return;   // (why it did not go in)
             string at = $"{ChessPieces.Name(PawnRushLoadout.RowPieces[pieceRow])} {KeyShort(slot)}";
             Say(id != PawnRushSkillIds.Prayer ? $"{at} ← {PawnRushSkillBook.Name(id)} · 창을 닫고 {KeyShort(slot)}를 누르면 바로 써요"
-                : lo.prayFree ? $"{at} ← 기도 · 창을 닫고 {KeyShort(slot)}를 누르면 27개가 떠요" : $"{at} ← 기도 · 창을 닫고 {KeyShort(slot)}를 1초 누르고 있으면 기도를 시작해요", false);
+                : lo.prayFree ? $"{at} ← 기도 · 창을 닫고 {KeyShort(slot)}를 누르면 {PawnRushPrayer.Count}개가 떠요" : $"{at} ← 기도 · 창을 닫고 {KeyShort(slot)}를 1초 누르고 있으면 기도를 시작해요", false);
         }
 
         static readonly string[] SideText = { "저절로", "뒤처졌을 때", "앞서 있을 때" }, PoseText = { "제자리", "기어가며" };
@@ -52,6 +71,12 @@ namespace ChessFight.RagdollLab
             var n = PrayNumbers;
             var own = PawnRushSkillBook.Find(PawnRushSkillIds.Prayer);
             if (own != null) lines.Add(new Line { entry = own });
+            lines.Add(new Line { head = "십일조 + 룰렛 (시제품: 돈을 걷어 룰렛을 돌려요)" });
+            foreach (int id in SetOf[1])
+            {
+                var entry = PawnRushSkillBook.Find(id);
+                if (entry != null && listed.Add(id)) lines.Add(new Line { entry = entry });
+            }
             for (int side = 0; side < 2; side++)
                 for (int step = 1; step <= PawnRushPrayer.Steps; step++)
                 {
@@ -68,6 +93,16 @@ namespace ChessFight.RagdollLab
         /// <summary>The two switches over the cards; returns how much room they took.</summary>
         float DrawPrayerSwitches(PawnRushLoadout lo, Rect r)
         {
+            float x = r.x, w = TextW("비숍 F · E", smallOne) + 10f;
+            GUI.Label(new Rect(x, r.y, w, 26f), "비숍 F · E", smallOne);
+            int set = Segments(x + w, r.y, 26f, SetText, SetNow(lo), TextW(SetText[1], label) + 26f);
+            if (set >= 0 && set != SetNow(lo)) PutSet(set);
+            r.y += 32f;
+            return 32f + DrawPrayerWays(lo, r);
+        }
+
+        float DrawPrayerWays(PawnRushLoadout lo, Rect r)
+        {
             // dy 2026-12-30: in the prototype the one wanted is clicked; the draw as it was planned is one switch away.
             float x = r.x, w = TextW("쓰는 법", smallOne) + 10f;
             GUI.Label(new Rect(x, r.y, w, 26f), "쓰는 법", smallOne);
@@ -75,11 +110,11 @@ namespace ChessFight.RagdollLab
             float ww = TextW(WayText[0], label) + 22f;
             int way = Segments(x, r.y, 26f, WayText, System.Array.IndexOf(WayOf, lo.prayWay), ww);
             if (way >= 0 && WayOf[way] != lo.prayWay && Change(PawnRushLoadout.OpPrayDraw, WayOf[way]))
-                Say(way == 2 ? "기도한 단계에서 랜덤으로 하나가 나와요 (원래 컨셉)" : way == 1 ? "기도하지 않고 27개를 바로 띄워 골라요 (시험용)" : "기도를 마치면 도달한 단계까지의 것 중에서 클릭해 골라요", false);
+                Say(way == 2 ? "기도한 단계에서 랜덤으로 하나가 나와요 (원래 컨셉)" : way == 1 ? $"기도하지 않고 {PawnRushPrayer.Count}개를 바로 띄워 골라요 (시험용)" : "기도를 마치면 도달한 단계까지의 것 중에서 클릭해 골라요", false);
             x += (ww - 1f) * 3f + 14f;
             if (!lo.prayDraw)
             {
-                GUI.Label(new Rect(x, r.y, r.xMax - x, 26f), Fit(lo.prayFree ? "기도 없이 27개를 띄워요" : "기도한 만큼 열려요", smallOne, r.xMax - x), smallOne);
+                GUI.Label(new Rect(x, r.y, r.xMax - x, 26f), Fit(lo.prayFree ? $"기도 없이 {PawnRushPrayer.Count}개를 띄워요" : "기도한 만큼 열려요", smallOne, r.xMax - x), smallOne);
                 return 36f;
             }
             r.y += 32f;

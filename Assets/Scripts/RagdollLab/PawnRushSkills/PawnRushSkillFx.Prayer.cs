@@ -337,7 +337,7 @@ namespace ChessFight.RagdollLab
             {
                 // The sounds are made while everybody still stands about: somebody here can pray.
                 prLook = 1f;
-                foreach (var p in RagdollPawn.All) if (p != null && p.HasSkill(PawnRushSkillIds.Prayer)) { PrSoundsWarm(); PrAltarPictures(); prLook = 1e9f; break; }
+                foreach (var p in RagdollPawn.All) if (p != null && (p.HasSkill(PawnRushSkillIds.Prayer) || p.HasSkill(PawnRushSkillIds.TitheWalk) || p.HasSkill(PawnRushSkillIds.Roulette))) { PrSoundsWarm(); PrAltarPictures(); prLook = 1e9f; break; }
             }
             if (prRoot == null)
             {
@@ -394,6 +394,7 @@ namespace ChessFight.RagdollLab
         void PrSkyMark(float dt)
         {
             var me = Viewer;
+            PrPlaceMark(me, dt);   // (the bell, the choir, the gate: where they will come down, PawnRushSkillFx.PrayerCoins.cs)
             var who = me != null && me.PlanPhaseNow == PlanPhase.Aim && PrayerSky.FromSky(me.PrayerInUse) ? me.PlanTarget : null;
             if (who == null || who.bodies == null)
             {
@@ -461,7 +462,7 @@ namespace ChessFight.RagdollLab
         /// <summary>The cartoon flash of a blow, small enough to leave the face that got it to be seen.</summary>
         void PrFlash(Vector3 at, float size) => CmFlash(at, size * 0.42f);
 
-        static bool PrBusy(RagdollPawn p) => p.PrayerLaying || p.Praying || p.PrayerRising || p.PrayerGift != 0 || p.PrayerInUse != 0;
+        static bool PrBusy(RagdollPawn p) => p.PrayerLaying || p.Praying || p.PrayerRising || p.PrayerGift != 0 || p.PrayerInUse != 0 || p.PrayerCollects;
 
         static bool PrAnyBishop()
         {
@@ -476,7 +477,7 @@ namespace ChessFight.RagdollLab
             public RagdollPawn who;
             public PrAltar altar;   // his mat, candles and light (PawnRushSkillFx.PrayerAltar.cs)
             public AudioSource voice;   // what he prays (PrVoiceStep)
-            public Transform gift, pole, book;
+            public Transform gift, pole, book, walk;   // (walk: the tithe's pole, PrWalkPole)
             public float poleK, giftAge;
             public int gifted;
             public Vector3 poleUp = Vector3.up;
@@ -499,6 +500,7 @@ namespace ChessFight.RagdollLab
                 PrAltarStep(b, dt);
                 PrGiftOver(b, dt);
                 PrPole(b, dt);
+                PrWalkPole(b, dt);
                 PrBookInHand(b, dt);
             }
         }
@@ -527,7 +529,7 @@ namespace ChessFight.RagdollLab
             b.giftAge += dt;
             float left = b.who.PrayerGiftLeft;
             float pop = Kit.EaseOutBack(Mathf.Clamp01(b.giftAge / 0.3f));
-            bool blink = left < 4f && Mathf.Repeat(Clock * (left < 2f ? 8f : 4f), 1f) < 0.35f;
+            bool blink = left > 0f && left < 4f && Mathf.Repeat(Clock * (left < 2f ? 8f : 4f), 1f) < 0.35f;
             bool choosing = b.who.PrayerInUse == id || (id == PawnRushSkillIds.HandBell && b.who.HandBellOut != null);   // (the bell is in his hand)
             b.gift.gameObject.SetActive(!blink && !choosing && b.who.skin != null);
             b.gift.position = PrAt(b.who, BodyId.Head) + Vector3.up * (0.92f + 0.05f * Mathf.Sin(Clock * 2.6f));
@@ -751,6 +753,12 @@ namespace ChessFight.RagdollLab
                     RealPuff(e.at + Vector3.up * 0.9f, CmDust, 5, 0.2f, 0.2f, 0.4f);
                     break;
                 case RagdollPawn.PrayMiss:
+                    if (id == PawnRushSkillIds.Roulette)
+                    {
+                        PrSound(PrSnd.Fail, e.at, 0.5f, 1.2f, 20f);
+                        if (by != null) SayBubble(by, $"동전이 모자라… ({Mathf.RoundToInt(e.normal.x)}/{Mathf.RoundToInt(e.normal.y)})", 1.3f, 0.22f);
+                        break;
+                    }
                     PrSound(PrSnd.Swish, e.at, 0.5f, 1.1f, 25f);
                     break;
                 case RagdollPawn.PraySwing:
@@ -772,6 +780,16 @@ namespace ChessFight.RagdollLab
                 }
                 case RagdollPawn.PrayBreak:
                 {
+                    if (id == PawnRushSkillIds.TitheWalk)
+                    {
+                        // The sack bursts open as he falls (the coins on the floor: PrPile).
+                        PrSound(PrSnd.Coin, e.at, 1f, 0.85f, 45f);
+                        PrSound(PrSnd.Coin, e.at, 0.8f, 1.15f, 45f, 0.12f);
+                        PrCoins(e.at, 10 + 2 * Mathf.RoundToInt(e.normal.x), 3.6f);
+                        PrWord("와르르!", e.at + Vector3.up * 1.1f, Vector3.up * 0.6f, Hex("#FFC93C"), 0.42f, 1.1f, 0.2f);
+                        if (by != null) SayBubble(by, "내 헌금!!", 1.3f, 0.25f);
+                        break;
+                    }
                     PrSound(PrSnd.Snap, e.at, 0.95f, 1f, 40f);
                     PrSplinters(e.at, 14);
                     var half = PrMesh("polehalf", () => CmLathe(new[] { new Vector2(0f, -0.5f), new Vector2(0.05f, -0.5f), new Vector2(0.05f, 0.42f), new Vector2(0.02f, 0.56f), new Vector2(0f, 0.6f) }, 12, "h"));

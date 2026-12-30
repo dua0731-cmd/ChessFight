@@ -20,16 +20,19 @@ namespace ChessFight.RagdollLab
         {
             switch (id)
             {
-                case PawnRushSkillIds.Doves:
+                case PawnRushSkillIds.Doves: UpdateDoves(s, press, dt); break;   // (RagdollPawn.PrayerCoins.cs, as the next three)
+                case PawnRushSkillIds.GreatBell:
+                case PawnRushSkillIds.Choir:
+                case PawnRushSkillIds.ChurchGate: UpdatePlacedGift(id, s, press, confirm, cancel, dt); break;
                 case PawnRushSkillIds.OwnPawns:
                 case PawnRushSkillIds.SinWeight:
                 case PawnRushSkillIds.FatePin:
                 case PawnRushSkillIds.BackBell:
                 case PawnRushSkillIds.SaintFinger:
                 case PawnRushSkillIds.Skewer: UpdateSkyGift(id, s, press, confirm, cancel, dt); break;
-                case PawnRushSkillIds.GreatBell: UpdateBellGift(s, press, dt); break;
                 case PawnRushSkillIds.Greed:
-                case PawnRushSkillIds.ChurchGate:
+                case PawnRushSkillIds.Stake:
+                case PawnRushSkillIds.Ban:
                 case PawnRushSkillIds.Congrats:
                 case PawnRushSkillIds.BitingSkull:
                 case PawnRushSkillIds.Genesis: UpdateLeaderGift(id, s, press, dt); break;
@@ -56,7 +59,7 @@ namespace ChessFight.RagdollLab
         {
             prayThing = null;
             EndPlanSkill();
-            StartCooldown(s.pray.CooldownNow(Loadout));
+            StartCooldown(BaseOfSlot(cdSlot) == PawnRushSkillIds.Roulette ? s.pray.wheelCooldown : s.pray.CooldownNow(Loadout));
         }
 
         PrayerThing PrayThing(int id, RagdollPawn target, Vector3 at, Vector3 dir, float life, byte phase = 0)
@@ -153,7 +156,7 @@ namespace ChessFight.RagdollLab
                 if (p != null && !p.NetworkPuppet && p.flight) p.EndFlight();
             }
             if ((t.id == PawnRushSkillIds.Greed && t.phase >= 1) || (t.id == PawnRushSkillIds.HeavenKey && t.phase >= 1)
-                || t.id == PawnRushSkillIds.Reliquary) Free(t.target);
+                || (t.id == PawnRushSkillIds.Stake && t.phase == 1) || t.id == PawnRushSkillIds.Reliquary) Free(t.target);
             if (t.id == PawnRushSkillIds.Skewer || t.id == PawnRushSkillIds.Reliquary) foreach (var p in t.crew) Free(p);
             if (t.id == PawnRushSkillIds.Reliquary && t.owner != null) t.owner.BoxLoose();
             if (t.body != null) Object.Destroy(t.body.gameObject);
@@ -241,9 +244,12 @@ namespace ChessFight.RagdollLab
         {
             planTime += dt;
             bool light = prayThing != null && prayThing.id == PawnRushSkillIds.Genesis;
-            if (light || prayThing != null && prayThing.id == PawnRushSkillIds.BitingSkull && prayThing.phase == 0) planPoint = prayThing.at;
+            bool placed = prayThing != null && Placed(prayThing.id);
+            if (light || placed || prayThing != null && prayThing.id == PawnRushSkillIds.BitingSkull && prayThing.phase == 0) planPoint = prayThing.at;
             else if (planTarget != null) planPoint = planTarget.FeetPoint;
-            float watch = light ? s.pray.genOpen + 4.2f : prayThing != null && prayThing.id == PawnRushSkillIds.Greed ? s.pray.greedWarn + 2.2f : s.pray.skyWatch;
+            int what = prayThing != null ? prayThing.id : 0;
+            float watch = light ? s.pray.genOpen + 4.2f : placed ? s.pray.placeWatch : what == PawnRushSkillIds.Greed ? s.pray.greedWarn + 2.2f
+                : what == PawnRushSkillIds.Stake ? s.pray.stakeHold + 3.4f : what == PawnRushSkillIds.Ban ? s.pray.banWarn + 2.2f : s.pray.skyWatch;
             if (planTime < watch && !(planTime > 0.6f && prayStrike)) return;
             FinishGift(s);
         }
@@ -254,7 +260,6 @@ namespace ChessFight.RagdollLab
             Vector3 way = RaceWay(v.FeetPoint, v);
             switch (id)
             {
-                case PawnRushSkillIds.Doves: PrayThing(id, v, v.HeadAt, way, n.doveFly); break;
                 case PawnRushSkillIds.OwnPawns: PrayThing(id, v, v.FeetPoint + v.WantWay() * n.pawnsAhead, v.WantWay(), n.pawnsSeconds, 1); break;
                 case PawnRushSkillIds.SinWeight:
                 {
@@ -296,16 +301,14 @@ namespace ChessFight.RagdollLab
             {
                 case PawnRushSkillIds.Greed:
                 {
-                    // The foremost three, one a moment after the other.
+                    // (The foremost alone, as it first was; with more, one a moment after the other.)
                     var lead = LeadFoes(n.greedMany);
                     for (int i = lead.Count - 1; i >= 0; i--) t = PrayThing(id, lead[i], lead[i].HeadAt, way, n.greedWarn + 0.3f * i);
                     break;
                 }
                 case PawnRushSkillIds.Genesis: t = StartGenesis(n, v, way); break;
-                case PawnRushSkillIds.ChurchGate:
-                    t = PrayThing(id, v, LandAhead(v.FeetPoint, way, n.gateAhead), way, n.gateSeconds);
-                    t.size = n.gateWide;
-                    break;
+                case PawnRushSkillIds.Stake: t = PrayThing(id, v, v.FeetPoint, way, 0f); break;
+                case PawnRushSkillIds.Ban: t = PrayThing(id, v, v.HeadAt, way, n.banWarn); break;
                 case PawnRushSkillIds.Congrats:
                     t = PrayThing(id, null, v.FeetPoint, way, n.winWait);
                     t.size = RaceOf(v);
@@ -323,40 +326,6 @@ namespace ChessFight.RagdollLab
             planDir = way;
             prayThing = t;
             if (id == PawnRushSkillIds.Congrats) FinishGift(s);   // (nothing to see yet: the corner shows it when it comes)
-        }
-
-        // ---------------------------------------------------------------- the great bell, steered from the sky
-
-        void UpdateBellGift(PawnRushSkillParams s, bool press, float dt)
-        {
-            var n = s.pray;
-            if (planPhase == PlanPhase.None)
-            {
-                if (!press || !CanStartSkill()) return;
-                var v = FirstFoe();
-                if (v == null) { SkipNoTarget4("대종 굴리기"); return; }
-                SpendGift(PawnRushSkillIds.GreatBell);
-                Vector3 way = RaceWay(v.FeetPoint, v);
-                Vector3 floor = LandAhead(v.FeetPoint, way, n.bellAhead);
-                var t = PrayThing(PawnRushSkillIds.GreatBell, null, floor + Vector3.up * (n.bellRadius + 9f), -way, 4f);
-                t.size = n.bellRadius;
-                t.body = PrayBall(t.at, n.bellRadius, 400f);
-                planPhase = PlanPhase.Active;
-                planTime = 0f;
-                planNote = 3;
-                planTarget = null;
-                planPoint = floor;
-                planDir = -way;
-                prayThing = t;
-                SkillDetail = "대종 굴리기: A·D로 굴러가는 길을 바꿉니다";
-                return;
-            }
-            planTime += dt;
-            if (prayThing == null || prayThing.over || !PrayerThings.All.Contains(prayThing)) { FinishGift(s); return; }
-            planPoint = prayThing.at;
-            planDir = prayThing.dir;
-            Vector3 side = Vector3.Cross(Vector3.up, prayThing.dir);
-            prayThing.clock2 = Mathf.Clamp(Vector3.Dot(skillMoveRaw, side), -1f, 1f);
         }
 
         // ---------------------------------------------------------------- the pole
@@ -720,10 +689,6 @@ namespace ChessFight.RagdollLab
                     t = PrayThing(id, null, right ? a : b, -way, n.heavenSeconds);
                     break;
                 }
-                case PawnRushSkillIds.Choir:
-                    t = PrayThing(id, null, at, -way, n.choirSeconds);
-                    t.size = n.choirRadius;
-                    break;
                 default:
                     t = PrayThing(id, null, at, way, n.organSeconds);
                     t.size = n.organLong;
@@ -771,6 +736,10 @@ namespace ChessFight.RagdollLab
                 case PawnRushSkillIds.Genesis: StepGenesis(t, n); break;
                 case PawnRushSkillIds.Tithe: StepTithe(t, n); break;
                 case PawnRushSkillIds.HandBell: StepHandBell(t, s, dt); break;
+                case PawnRushSkillIds.TitheWalk: StepSack(t, n); break;
+                case PawnRushSkillIds.Roulette: StepWheel(t, n); break;
+                case PawnRushSkillIds.Stake: StepStake(t, n); break;
+                case PawnRushSkillIds.Ban: StepBan(t, n); break;
                 default: t.over = true; break;
             }
         }
@@ -818,34 +787,7 @@ namespace ChessFight.RagdollLab
                 PrayHitFx(t, v, v.Chest, Vector3.up);
                 return;
             }
-            if (t.phase == 3)
-            {
-                // On the way down: the floor shakes where he lands, and those about him are thrown off.
-                t.at = v.Chest;
-                bool down = v.OnFloor || SolidRay(v.bodies[0].position, Vector3.down, v.standHeight + 0.25f, out _);
-                if (t.age < 0.06f || (!down && t.age < t.life)) return;
-                v.GiveCc(Cc4.BoundHop, n.greedHop, this, null, PawnRushSkillIds.Greed);
-                PrayBlast(v.FeetPoint, n.greedWave, 6f, 2.4f, "욕심의 벌", v);
-                PrayHitFx(t, v, v.FeetPoint, Vector3.down, 3f);
-                t.Go(4, n.greedHop);
-                t.count = 0;
-                t.clock = 0f;
-                return;
-            }
-            if (t.phase >= 4)
-            {
-                // "통! 통! 통!", each lower than the last, a little back each time; then he hops with the jump key.
-                t.at = v.Chest;
-                if (t.age >= t.life || v.Floating || (t.age > 0.3f && v.CurrentCc != Cc4.BoundHop)) { t.over = true; return; }
-                if (t.count >= 3 || t.clock > 0f || !(v.OnFloor || v.Grounded)) return;
-                Vector3 now = v.bodies[0].linearVelocity;
-                float up = n.greedBounce * (1f - 0.25f * t.count);
-                t.count++;
-                t.clock = 0.3f;
-                v.AddVelocity(Vector3.up * (up - now.y) - Flat(now) * 0.6f - RaceWay(v.FeetPoint, v) * 1.6f);
-                PrayHitFx(t, v, v.FeetPoint, Vector3.up, 3f + t.count);
-                return;
-            }
+            if (t.phase >= 3) { if (t.age >= t.life) t.over = true; return; }
             if (v.SkillUntargetable && !v.flight) { t.over = true; return; }
             if (t.phase == 1)
             {
@@ -867,8 +809,9 @@ namespace ChessFight.RagdollLab
             v.Fly(t.from + Vector3.up * t.size + bob, Vector3.zero, sway, t.dir, 12f);
             t.at = v.Chest;
             if (t.age < t.life) return;
-            v.EndFlight(Vector3.down * 17f);
-            t.Go(3, 1.4f);
+            v.EndFlight(Vector3.down * 2.5f);
+            v.Knockdown("욕심의 벌", 0.5f);
+            t.Go(3, 0.6f);
             PrayHitFx(t, v, v.Chest, Vector3.down, 2f);
         }
 

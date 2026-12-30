@@ -179,7 +179,7 @@ namespace ChessFight.RagdollLab
             {
                 // (A variant - a set's own numbers - runs on its skill's code: PawnRushSkillIds.BaseOf, RagdollPawn.SetSkills.cs.)
                 int id = PawnRushSkillIds.BaseOf(SlotSkill(k));
-                if (id == PawnRushSkillIds.Prayer && prayGift != 0 && prayGiftSlot == k) id = prayGift;   // R1251: what he has drawn
+                if (PawnRushSkillIds.GivesGift(id) && prayGift != 0 && prayGiftSlot == k) id = prayGift;   // R1251: what he has drawn, or his wheel has stopped on
                 if (id == 0) continue;
                 if (SlotLocked(k))
                 {
@@ -383,6 +383,8 @@ namespace ChessFight.RagdollLab
                 case PawnRushSkillIds.QueenBlade: UpdateQueenBlade(s, press, dt); break;   // R1252 (RagdollPawn.QueenBlade.cs)
                 // R1251: the bishop's prayer and what it gives (RagdollPawn.Prayer.cs, RagdollPawn.PrayerGifts.cs).
                 case PawnRushSkillIds.Prayer: UpdatePrayer(s, press, dt); break;
+                case PawnRushSkillIds.TitheWalk: UpdateTitheWalk(s, press, dt); break;   // (dy's third idea: RagdollPawn.PrayerCoins.cs)
+                case PawnRushSkillIds.Roulette: UpdateRoulette(s, press); break;
                 default:
                     if (PawnRushPrayer.IsGift(id)) UpdateGift(id, s, press, confirm, cancel, dt);
                     break;
@@ -436,6 +438,8 @@ namespace ChessFight.RagdollLab
                 case PawnRushSkillIds.QueenStar: return s.starCooldown;
                 case PawnRushSkillIds.CheckChain: return s.ccCooldown;
                 default:
+                    if (id == PawnRushSkillIds.TitheWalk) return s.pray.walkCooldown;
+                    if (id == PawnRushSkillIds.Roulette) return s.pray.wheelCooldown;
                     if (PawnRushSkillIds.OfPrayer(id)) return s.pray.CooldownNow(s.loadout);
                     if (PawnRushSkillIds.SetFour(id)) return SetFourCooldown(id, s);
                     return PawnRushSkillIds.Ultimate(id) ? UltCooldown(id, s) : 0f;

@@ -255,9 +255,10 @@ namespace ChessFight.RagdollLab
             if (prayGift != 0)
             {
                 // (Not counted while it is being used: choosing from the sky is using it.)
-                bool drawn = Loadout != null && Loadout.prayDraw;   // (one he picked does not run out)
+                int from = BaseOfSlot(prayGiftSlot);
+                bool drawn = Loadout != null && Loadout.prayDraw && from == PawnRushSkillIds.Prayer;   // (one he picked, or paid the wheel for, does not run out)
                 if (drawn && (planPhase == PlanPhase.None || activeSkill != prayGift) && HandBellOut == null) prayGiftLeft -= dt;
-                bool gone = Loadout == null || BaseOfSlot(prayGiftSlot) != PawnRushSkillIds.Prayer;
+                bool gone = Loadout == null || !PawnRushSkillIds.GivesGift(from);
                 if ((drawn && prayGiftLeft <= 0f && HandBellOut == null) || gone)
                 {
                     if (!gone) PrayFx(PrayGone, null, bodies[(int)BodyId.Head].position, facing, prayGift);
@@ -267,6 +268,7 @@ namespace ChessFight.RagdollLab
             }
             var shoes = PrayerThings.On(this, PawnRushSkillIds.SaintSandals);
             if (shoes != null && shoes.target == this && shoes.phase == 1 && State == PawnState.Active) Face(prayFace);
+            UpdateCoins(s.pray, dt);
         }
 
         int BaseOfSlot(int slot) => PawnRushSkillIds.BaseOf(SlotSkill(slot));
@@ -280,6 +282,7 @@ namespace ChessFight.RagdollLab
             prayStrike = prayRing = false;
             prayFirst = null;
             prayThing = null;
+            ClearCoins();
         }
 
         // ---------------------------------------------------------------- the keys
@@ -327,13 +330,13 @@ namespace ChessFight.RagdollLab
                         break;
                     case PawnRushSkillIds.AngelFeather:
                     case PawnRushSkillIds.SaintSandals:
+                    case PawnRushSkillIds.Doves:   // (they fly by themselves: he runs on)
                         break;
                     case PawnRushSkillIds.HolyOil:
                     case PawnRushSkillIds.LastCandles:
                     case PawnRushSkillIds.Flock:
                     case PawnRushSkillIds.HeavenKey:
                     case PawnRushSkillIds.FakeHeaven:
-                    case PawnRushSkillIds.Choir:
                     case PawnRushSkillIds.Organ:
                     case PawnRushSkillIds.Tithe:
                         input.move *= 0.4f;   // (setting it down)
@@ -399,6 +402,16 @@ namespace ChessFight.RagdollLab
                     case PawnRushSkillIds.BackBell:
                         if (t.phase == 1) PrayNoKeys();
                         break;
+                    case PawnRushSkillIds.Stake:
+                        if (t.phase == 0) break;
+                        PrayNoKeys();
+                        if (t.phase != 2 || State != PawnState.Active) break;
+                        input.move = FlatDir(t.dir);   // (his behind is on fire: he runs)
+                        input.sprint = true;
+                        break;
+                    case PawnRushSkillIds.Ban:
+                        if (t.phase == 1) PrayNoKeys();
+                        break;
                     case PawnRushSkillIds.Congrats:
                         if (t.phase == 1) PrayNoKeys();
                         break;
@@ -429,7 +442,9 @@ namespace ChessFight.RagdollLab
                         case PawnRushSkillIds.Greed:
                         case PawnRushSkillIds.Congrats:
                         case PawnRushSkillIds.Skewer:
-                        case PawnRushSkillIds.HeavenKey: if (t.phase >= 1) return true; break;
+                        case PawnRushSkillIds.HeavenKey:
+                        case PawnRushSkillIds.Stake: if (t.phase >= 1) return true; break;
+                        case PawnRushSkillIds.Ban: if (t.phase == 1) return true; break;
                         case PawnRushSkillIds.Reliquary: return true;
                         case PawnRushSkillIds.HandBell: if (t.phase == 3) return true; break;
                     }
@@ -449,7 +464,7 @@ namespace ChessFight.RagdollLab
         {
             left = right = false;
             if (PawnRushSkills == null || State == PawnState.Ragdoll || PoseOverride != null) return;
-            if (!PrayerLaying && !Praying && !PrayerRising && PrayerInUse == 0 && PrayerThings.All.Count == 0) return;
+            if (!PrayerLaying && !Praying && !PrayerRising && PrayerInUse == 0 && !PrayerCollects && PrayerThings.All.Count == 0) return;
             var none = new Quaternion(0f, 0f, 0f, 0f);
             Quaternion armL = none, armR = none, rest = Quaternion.identity;
             if (!PrayerPose(ref armL, ref armR, ref rest, ref rest, ref rest, ref rest, ref rest, ref rest)) return;
@@ -644,6 +659,30 @@ namespace ChessFight.RagdollLab
                         thighR = Quaternion.Euler(10f * w, 0f, -4f);
                         return true;
                     }
+                    case PawnRushSkillIds.Stake:
+                    {
+                        if (t.phase == 0) break;
+                        if (t.phase == 1)
+                        {
+                            // Tied to the post, the arms behind it; only the head and the feet can still protest.
+                            float w1 = Mathf.Sin(now * 15f), w2 = Mathf.Sin(now * 11f + 1f);
+                            armL = PrayArm(true, -52f, 44f + 5f * w1);
+                            armR = PrayArm(false, -52f, 44f - 5f * w1);
+                            chest = Quaternion.Euler(-4f, 7f * w2, 0f);
+                            head = Quaternion.Euler(6f + 12f * w1, 18f * w2, 0f);
+                            thighL = Quaternion.Euler(-26f * Mathf.Max(0f, w1), 0f, -4f);
+                            thighR = Quaternion.Euler(-26f * Mathf.Max(0f, -w1), 0f, 4f);
+                            return true;
+                        }
+                        // "앗뜨뜨뜨!": both hands beating at his burning behind, then up in the air, and again.
+                        bool beats = Mathf.Repeat(t.age, 1.7f) < 1.15f;
+                        float b1 = Mathf.Sin(now * 31f), b2 = Mathf.Sin(now * 27f + 1.4f);
+                        armL = beats ? PrayArm(true, -58f, 46f + 15f * b1) : Quaternion.Euler(0f, 10f, -62f + 20f * b1);
+                        armR = beats ? PrayArm(false, -58f, 46f - 15f * b1) : Quaternion.Euler(0f, -10f, 62f + 20f * b2);
+                        chest = Quaternion.Euler(beats ? -9f : 6f, 0f, 7f * b2);
+                        head = Quaternion.Euler(-17f, beats ? 34f * Mathf.Sin(now * 5f) : 0f, 8f * b1);
+                        return true;
+                    }
                     case PawnRushSkillIds.Doves:
                     {
                         if (t.phase != 1) break;
@@ -683,9 +722,26 @@ namespace ChessFight.RagdollLab
                 head = Quaternion.Euler(0f, 0f, 6f * ring * shake);
                 return true;
             }
+            if (PrayerCollects)
+            {
+                // The tithe's pole drawn back to the hip, and thrust out with the whole body behind it.
+                var pn = PawnRushSkills.pray;
+                float thrust = planPhase == PlanPhase.Windup ? 0f : planPhase == PlanPhase.Active ? Smooth01(planTime / Mathf.Max(0.03f, pn.walkOut)) : 1f - Smooth01(planTime / Mathf.Max(0.05f, pn.walkBack));
+                armR = Quaternion.Slerp(PrayArm(false, 8f, 26f), PrayArm(false, 96f, -4f), thrust);
+                armL = Quaternion.Slerp(PrayArm(true, 88f, 22f), PrayArm(true, 104f, 2f), thrust);
+                chest = Quaternion.Euler(Mathf.Lerp(-4f, 22f, thrust), Mathf.Lerp(26f, -14f, thrust), 0f);
+                return true;
+            }
             switch (PrayerInUse)
             {
                 case PawnRushSkillIds.Pole: return PolePose(ref armL, ref armR, ref chest);
+                case PawnRushSkillIds.Doves:
+                    // The arms thrown wide: out they fly.
+                    armL = Quaternion.Euler(0f, 24f, -58f);
+                    armR = Quaternion.Euler(0f, -24f, 58f);
+                    chest = Quaternion.Euler(-14f, 0f, 0f);
+                    head = Quaternion.Euler(-16f, 0f, 0f);
+                    return true;
                 case PawnRushSkillIds.Genesis:
                 {
                     // Both arms to the sky he has opened, the face up, swaying as the light pours down.
@@ -729,7 +785,6 @@ namespace ChessFight.RagdollLab
                 case PawnRushSkillIds.Flock:
                 case PawnRushSkillIds.HeavenKey:
                 case PawnRushSkillIds.FakeHeaven:
-                case PawnRushSkillIds.Choir:
                 case PawnRushSkillIds.Organ:
                     armL = PrayArm(true, 86f, 30f);
                     armR = PrayArm(false, 86f, 30f);
