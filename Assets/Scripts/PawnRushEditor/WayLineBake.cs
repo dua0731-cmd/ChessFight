@@ -44,7 +44,7 @@ namespace ChessFight.PawnRush.Editor
         {
             ("Mid_2-1_GrandStairHall", -8f, 15f, 96f, 6f, 17f, 121f),              // the dais's edge before the glass pairs
             ("Mid_2-4_GrandBanquetHall", -8f, 15f, 5.3f, 8f, 21f, 61f),            // the chandeliers' two lines
-            ("Mid_2-7_RoyalAlchemyLab", -18f, 17f, 53.9f, 18f, 19f, 73f),          // the pressure fork's circles
+            ("Mid_2-7_RoyalAlchemyLab", -13.5f, 17f, 52.4f, .5f, 19f, 59f),        // the pressure fork's circles (the lid's show themselves)
             ("Mid_2-8_RoyalJewelWorkshop", -27f, -1f, 3.5f, -3.5f, 1f, 6.5f),      // the shaking sieves
             ("Mid_2-8_RoyalJewelWorkshop", 20f, 8f, 77.2f, 30f, 10f, 96.9f),       // the grindstones
             ("Mid_2-8_RoyalJewelWorkshop", 1.3f, 8f, 95f, 23.7f, 10f, 101f),
@@ -66,6 +66,27 @@ namespace ChessFight.PawnRush.Editor
             foreach (var n in None)
                 if (n.map == todo[map] && p.x >= n.x0 && p.x <= n.x1 && p.y >= n.y0 && p.y <= n.y1 && p.z >= n.z0 && p.z <= n.z1) return false;
             return true;
+        }
+
+        // Ways the ProgressPath does not run that the arrows show too (section frame).
+        static readonly (string map, Vector3[] way)[] Also =
+        {
+            // the lab's west athanor: its top is walked either way round its flue (12-30, the user: "화살표가 왼쪽으로 가라는데
+            // 굳이 왼쪽으로 갈 필요가 없어 오른쪽으로 갈 우회로가 있잖아"); from where the bridge lands round the east to the pier
+            ("Mid_2-7_RoyalAlchemyLab", Round(-29f, 50f, 6f, 4.4f, -106f, 87f)),
+        };
+
+        // The way round (x, z) at r m, `from` to `to` degrees (0: +x, 90: +z), m up.
+        static Vector3[] Round(float x, float z, float r, float y, float from, float to)
+        {
+            int n = Mathf.Max(1, Mathf.CeilToInt(Mathf.Abs(to - from) / 12f));
+            var way = new Vector3[n + 1];
+            for (int i = 0; i <= n; i++)
+            {
+                float a = Mathf.Lerp(from, to, (float)i / n) * Mathf.Deg2Rad;
+                way[i] = new Vector3(x + r * Mathf.Cos(a), y, z + r * Mathf.Sin(a));
+            }
+            return way;
         }
 
         sealed class Spot
@@ -189,6 +210,17 @@ namespace ChessFight.PawnRush.Editor
                     spots.Add(new Spot { at = Vector3.Lerp(a, b, (float)k / n), dir = flat.normalized, broken = cut && k == 0, leg = leg });
                 }
                 cut = false;
+            }
+            foreach (var also in Also)
+            {
+                if (also.map != todo[map]) continue;
+                for (int i = 1; i < also.way.Length; i++)
+                {
+                    Vector3 a = also.way[i - 1], b = also.way[i], flat = Vector3.ProjectOnPlane(b - a, Vector3.up);
+                    int n = Mathf.Max(1, Mathf.RoundToInt(flat.magnitude / Step));
+                    for (int k = i == 1 ? 0 : 1; k <= n; k++)
+                        spots.Add(new Spot { at = Vector3.Lerp(a, b, (float)k / n), dir = flat.normalized, broken = i == 1 && k == 0, leg = "also" });
+                }
             }
         }
 

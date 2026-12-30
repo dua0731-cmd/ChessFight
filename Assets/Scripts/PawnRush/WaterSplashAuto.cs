@@ -8,7 +8,7 @@ namespace ChessFight.PawnRush
     // 찾아서 적용 시켜"): every map's water splashes. A piece going into any WaterZone splashes (GardenSplashFx: the
     // particles, the sound, the rings) where it goes in, unless that water already has its own: a GardenSplashPool slab
     // over it (the garden, the carriage yard, the tutorial moat, the stables ditch, the mini-game moats), or the
-    // laundry's soapy splash (MgWaterReturn). Once per dip, not again for 2 s while it bobs. Every PC its own, nothing sent.
+    // laundry's soapy splash (MgWaterReturn), or the alchemy lab's gold (FlaskSplash). Once per dip, not again for 2 s while it bobs. Every PC its own, nothing sent.
     public static class WaterSplashAuto
     {
         const float DefaultSpeed = 7f;      // a remote piece moves kinematically: a fall of about 2.5 m (as GardenSplashPool)
@@ -24,7 +24,7 @@ namespace ChessFight.PawnRush
 
         static void OnTouched(ICharacterDriver driver, WaterZone zone, Collider first)
         {
-            if (zone == null || first == null || zone.GetComponent<MgWaterReturn>() != null) return;
+            if (zone == null || first == null || zone.GetComponent<MgWaterReturn>() != null || zone.GetComponentInParent<FlaskSplash>() != null) return;
             var c = first.bounds.center;
             var at = new Vector3(c.x, zone.SurfaceHeight, c.z);
             if (GardenSplashPool.Covers(at)) return;

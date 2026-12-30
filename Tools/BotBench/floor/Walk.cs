@@ -59,7 +59,8 @@ static class Walk
         for (int k = 0; k < Lab.PotsDeg.Length; k++)
         {
             double a = Lab.PotsDeg[k] * Math.PI / 180, dx = x - Lab.EastT.x - Lab.PotR * Math.Cos(a), dz = z - Lab.EastT.y - Lab.PotR * Math.Sin(a);
-            if (LT.Foaming(k, t) && dx * dx + dz * dz < LT.FoamReach * LT.FoamReach) return true;
+            float rim = LT.FoamReach * LT.FoamStretch((float)dx, (float)dz, (float)(Lab.PotR * Math.Cos(a)), (float)(Lab.PotR * Math.Sin(a)), Lab.TowerR);   // on to the rim
+            if (LT.Foaming(k, t) && dx * dx + dz * dz < rim * rim) return true;
         }
         return false;
     }

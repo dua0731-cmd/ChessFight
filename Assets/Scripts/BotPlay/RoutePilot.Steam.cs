@@ -67,11 +67,13 @@ namespace ChessFight.BotPlay
             return OnBlasts(ref input, s, p, feet, T) || OnWorm(ref input, s, pawn, p, feet, T, ref jumped) || OnRings(ref input, p, feet, T, ref dived);
         }
 
-        // As the steam has thrown it, still: it comes down where it is meant to. (Somebody thrown with it under its feet, or against it,
-        // and it is a throw no more: then it steers for that place itself.) Down, at twelve metres a second, it stops before anything else.
+        // As the steam has thrown it, still: it comes down where it is meant to - since 12-28 the steam carries it there the whole way and
+        // stands it on its feet. (Where it is only thrown, somebody under its feet or against it and it is a throw no more: then it steers
+        // for that place itself; and down, at twelve metres a second, it stops before anything else.)
         bool Thrown(ref PawnInput input, Steam s, RagdollPawn pawn, Vector3 p, float feet, double T)
         {
-            if (pawn.Launched && !blastFlies)
+            bool carried = pawn.OuterFlying, flies = pawn.Launched || carried;
+            if ((pawn.Launched || carried && s.Rises(p, feet)) && !blastFlies)
             {
                 blastFlies = true;
                 blastFrom = T;
@@ -81,7 +83,7 @@ namespace ChessFight.BotPlay
                 if (clip != null) Drop("device");
             }
             if (blastFlies && (T - blastFrom > BlastLasts || T < blastFrom)) blastFlies = false;
-            if (blastFlies && !pawn.Launched && ground && T - blastFrom > .5 && Mathf.Abs(feet - blastTo.y) < .5f)
+            if (blastFlies && !flies && ground && T - blastFrom > .5 && Mathf.Abs(feet - blastTo.y) < .5f)
             {
                 blastFlies = false;
                 blastDown = T;
@@ -96,7 +98,7 @@ namespace ChessFight.BotPlay
             input.move = Vector3.zero;
             if (slides) return true;
             if (T - blastFrom < .12) blastV = Flat(vel);
-            else if (!pawn.Launched)
+            else if (!flies)
             {
                 float up = feet - blastTo.y, g = -Physics.gravity.y, falls = (vel.y + Mathf.Sqrt(Mathf.Max(0f, vel.y * vel.y + 2f * g * up))) / g;
                 var own = Flat(blastTo - p) / Mathf.Max(.15f, falls) - blastV;
@@ -124,7 +126,14 @@ namespace ChessFight.BotPlay
             Intent = "증기 원에 올라서기";
             Waiting = true;
             if (blastCircle < 0 || T >= blastAsk) { blastAsk = T + .3; ToCircle(s, p, T); }
-            if (blastCircle < 0) { loose = true; StandBy(ref input, Spaced(hips), Vector3.forward); return true; }
+            if (blastCircle < 0)
+            {
+                // (on the lid: in the middle, off the circles, till one shows itself)
+                bool lid = blastPlace == Steam.Places - 1;
+                loose = !lid;
+                StandBy(ref input, lid ? course.Origin + AtHeight(Steam.Between(seed), p.y) : Spaced(hips), Vector3.forward, 2.4f, .35f);
+                return true;
+            }
             s.Seats.Take(blastCircle, blastSpot, this, T);
             float till = s.Till(blastCircle, T);
             var to = course.Origin + AtHeight(s.Toward(blastCircle, blastSpot, p), p.y);
@@ -141,8 +150,10 @@ namespace ChessFight.BotPlay
             float least = float.MaxValue;
             for (int k = Steam.First(blastPlace); k < Steam.End(blastPlace); k++)
             {
-                int tells = s.Tells(k);
+                int tells = s.Tells(k, T);
                 if (tells < 0) continue;
+                // On the lid nobody stands on one that has not shown itself, nor starts for one it cannot be on in time.
+                if (blastPlace == Steam.Places - 1 && (tells == 0 || (Flat(s.Spot(k, Steam.Spots - 1) - p).magnitude - s.Radius(k) * .7f) / 3.2f > s.Till(k, T))) continue;
                 int near = -1, taken = 0;
                 float far = float.MaxValue;
                 for (int i = 0; i < Steam.Spots; i++)

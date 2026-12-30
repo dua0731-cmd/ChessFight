@@ -1190,6 +1190,8 @@ namespace ChessFight.RagdollLab
             if (OnSlope) m = Mathf.Min(m, SlopeStiffness(p));
             if (hitTimer > 0f) m = Mathf.Min(m, p.hitStiffnessMultiplier);
             if (Floating) m = Mathf.Min(m, 0.6f);   // loose in the water, but holding the float pose
+            if (softTimer > 0f) { softTimer -= dt; m = Mathf.Min(m, softCap); }   // a soft landing (LandSoft)
+            if (reelTimer > 0f) reelTimer -= dt;   // ... and its reel (Reel)
             TargetStiffness = m;
             Stiffness = Mathf.Lerp(Stiffness, m, 1f - Mathf.Exp(-p.stiffnessLerpSpeed * dt));
         }
@@ -1490,7 +1492,7 @@ namespace ChessFight.RagdollLab
             // Rolling toward the stance leg reads as weight when the legs alternate. With both legs
             // together there is no stance side, so the same roll reads as a limp - fade it out.
             float roll = Posture(p.stepRoll, p.sprintRoll) * Mathf.Sin(gait) * speedN * (1f - p.boundGait) * leanAlign;
-            anchor.MoveRotation(HoldLean(p, dt) * LeanIntoAcceleration(p, dt) * Quaternion.AngleAxis(BodyTurn + SkillTurn, Vector3.up) * Quaternion.LookRotation(facing, Vector3.up)
+            anchor.MoveRotation(ReelLean() * HoldLean(p, dt) * LeanIntoAcceleration(p, dt) * Quaternion.AngleAxis(BodyTurn + SkillTurn, Vector3.up) * Quaternion.LookRotation(facing, Vector3.up)
                                 * Quaternion.Euler(lean + Mathf.Clamp(SkillLean, -12f, 15f), 0f, roll));
             ClampOverspeed(p, dt);
         }
@@ -3224,6 +3226,7 @@ namespace ChessFight.RagdollLab
             SnowPose(ref armL, ref armR, ref chest, ref head);   // the practice yard only (R1159)
             EmotePose(ref armL, ref armR, ref chest, ref head);
             StatusPose(ref armL, ref armR, ref chest, ref head);
+            ReelPose(ref armL, ref armR, ref chest, ref head, ref thighL, ref thighR);   // a machine's landing
             HangPose(ref armL, ref armR, ref chest, ref thighL, ref thighR, ref footL, ref footR);   // R1131: on the course eagle's legs
             reachPosed = reached && armL == reachL && armR == reachR;   // R1155: the arms reach (and nothing above has taken them over)
 
