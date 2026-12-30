@@ -475,7 +475,7 @@ namespace ChessFight.RagdollLab
         {
             public RagdollPawn who;
             public PrAltar altar;   // his mat, candles and light (PawnRushSkillFx.PrayerAltar.cs)
-            public AudioSource voice;   // what he prays (PawnRushSkillFx.PrayerPlea.cs)
+            public AudioSource voice;   // what he prays (PrVoiceStep)
             public Transform gift, pole, book;
             public float poleK, giftAge;
             public int gifted;
@@ -495,7 +495,7 @@ namespace ChessFight.RagdollLab
                     if (!PrBusy(p)) continue;
                     prBishops[p] = b = new PrBishop { who = p };
                 }
-                PrVoiceStep(b);
+                PrVoiceStep(b, dt);
                 PrAltarStep(b, dt);
                 PrGiftOver(b, dt);
                 PrPole(b, dt);
@@ -714,8 +714,7 @@ namespace ChessFight.RagdollLab
                     int step = Mathf.Clamp(id, 1, 3);
                     string c = prTone[step];
                     if (step == 3) break;   // (heard at once: PrHeardFx)
-                    PrSound(PrSnd.Ding, e.at, 0.32f, 1.5f, 60f);
-                    if (step == 2) PrSound(PrSnd.Ding, e.at, 0.36f, 1.78f, 60f, 0.13f);
+                    PrSound(PrSnd.Bell, e.at, 0.26f + 0.06f * step, step == 1 ? 1.33f : 1f, 400f);   // (one soft toll for each step)
                     if (by == null) break;
                     Vector3 feet = PrFeet(by);
                     PrRingOut(feet + Vector3.up * 0.05f, 0.5f, 2.6f + 0.9f * step, c, 1.1f);
@@ -732,7 +731,13 @@ namespace ChessFight.RagdollLab
                 case RagdollPawn.PrayNothing:
                     if (by != null && prBishops.TryGetValue(by, out var cut) && cut.altar != null) cut.altar.lost = e.count == RagdollPawn.PrayLost;
                     RealPuff(e.at, CmDust, 7, 0.4f, 0.3f, 0.5f);
-                    if (e.count == RagdollPawn.PrayLost) PrRollUp(by, e.at);
+                    if (e.count == RagdollPawn.PrayLost)
+                    {
+                        // His voice stops in the middle of a word; the candlesticks clatter down, the mat flies.
+                        PrSound(PrSnd.Cloth, e.at, 0.7f, 1.25f, 40f);
+                        PrSound(PrSnd.Lock, e.at, 0.7f, 1.3f, 40f, 0.12f);
+                        PrSound(PrSnd.Tick, e.at, 0.7f, 0.5f, 40f, 0.3f);
+                    }
                     else PrSound(PrSnd.Fail, e.at, 0.6f, 1f, 30f);
                     if (e.count == RagdollPawn.PrayLost)
                         for (int i = 0; i < 16; i++)

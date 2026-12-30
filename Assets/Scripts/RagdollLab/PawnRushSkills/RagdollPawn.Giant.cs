@@ -8,10 +8,25 @@ namespace ChessFight.RagdollLab
     /// <summary>The numbers of R1259's two shapes (rough: dy tries them first).</summary>
     public static class GiantFeel
     {
-        // 7랭크의 폰
-        public const float SeventhFrom = 1.06f, SeventhTo = 1.4f;    // of its own speed: from the first step to full weight
-        public const float SeventhBuild = 1.6f;                      // s of running until its full weight
-        public const float SeventhAccel = 0.8f, SeventhJump = 1.1f, SeventhPush = 0.45f, SeventhStamina = 0.45f;
+        // 엔드게임: the buff dy played on 12-31 as it was ("내가 플레이했던 버전과 같은 적당한 버프"): times its own speed from the first step and at its
+        // full run, s of running until then, how quickly it takes up speed, how hard it jumps, what is left of a push and of the stamina it costs
+        public const float EndFrom = 1.06f, EndTo = 1.4f, EndBuild = 1.6f, EndAccel = 0.8f, EndJump = 1.1f, EndPush = 0.45f, EndStamina = 0.45f;
+        // 7랭크의 폰: how many times its own speed it runs is the rule's word (LateHelp.Pace); this is how it gets there and what it does on
+        // the way
+        public const float SeventhFrom = 1.6f;                       // times its own speed from the first step...
+        public const float SeventhBuild = 1.1f;                      // ...and s of running until the whole of it
+        public const float SeventhBurst = 4.5f;                      // m/s it is thrown forward with as it begins
+        public const float SeventhAccel = 0.62f, SeventhStop = 0.5f; // times its pace: it steers and stops the harder, the faster it is
+        public const float SeventhJump = 1.1f;
+        public const float SeventhPush = 0.45f, SeventhPushRunning = 0.12f;   // what is left of a push: standing, at a run
+        public const float SeventhShrug = 0.3f, SeventhShrugEvery = 0.4f;     // of its run it loses by what would have floored it
+        public const float RamFrom = 4.6f, RamWide = 0.8f, RamHigh = 1.2f;    // m/s, m aside, m up or down: whoever is in its way
+        public const float RamDown = 0.9f;                           // s an enemy lies
+        // its rush along the way of the course (RagdollPawn.SeventhRush.cs): m/s², m/s aside, m to each side of the way, m from the way it can
+        // get onto it from, m/s up of a hop
+        public const float RushAccel = 24f, RushStop = 34f, RushAside = 5f, RushWide = 1.6f, RushNear = 6f, RushHop = 4.8f;
+        // how fast it is seen to go (m/s): the screen's wind begins, is all there
+        public const float WindFrom = 4f, WindFull = 9.5f;
         // 승격을 거부한 폰: a pawn is about 1 m tall, so its scale is its height in metres
         public const float Grow = 1.15f, Hold = 2.5f, End = 0.6f, EndScale = 1.7f;
         public const float SturdyOver = 2.4f;    // nothing takes it down or pushes it while it is bigger than this
@@ -39,16 +54,19 @@ namespace ChessFight.RagdollLab
     {
         /// <summary>What a GiantPawn moment is (its count).</summary>
         public const int GiantBegins = 0, GiantStomps = 1, GiantLeaps = 2, GiantLands = 3, GiantDives = 4, GiantSlams = 5, GiantReaches = 6, GiantTakes = 7,
-                         GiantThrows = 8, GiantEnds = 9, GiantBreaks = 20, GiantHits = 21;
+                         GiantThrows = 8, GiantEnds = 9, GiantBreaks = 20, GiantHits = 21, SeventhThuds = 30;
 
         static float GSoft(float t) { t = Mathf.Clamp01(t); return t * t * (3f - 2f * t); }
 
         // ---- every PC
-        bool giantOn, seventhOn;
+        bool giantOn;
+        int lateHelp;   // LateHelp.NoHelp, EndGame, SeventhRank
         float giantBegan, giantFor, giantPeak;
         PieceKind giantWas = PieceKind.Pawn;
 
-        public bool SeventhNow => seventhOn && !GiantNow;
+        public bool SeventhNow => lateHelp == LateHelp.SeventhRank && !GiantNow;
+        /// <summary>엔드게임: a little of everything until it is in the throne room.</summary>
+        public bool EndGameNow => lateHelp == LateHelp.EndGame && !GiantNow;
         public bool GiantNow => giantOn && Time.time - giantBegan < giantFor;
         public float GiantAge => Time.time - giantBegan;
         public float GiantLeft => Mathf.Max(0f, giantFor - GiantAge);
@@ -99,32 +117,46 @@ namespace ChessFight.RagdollLab
         GiantAct giantAct;
         readonly List<GiantHeld> giantHeld = new List<GiantHeld>();
         readonly Dictionary<RagdollPawn, float> giantHitAt = new Dictionary<RagdollPawn, float>();
-        float seventhRun;
+        float seventhRun, latePace = 1f, seventhShrugAt = -10f;
 
         // ---------------------------------------------------------------- the meeting point (LateHelp)
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void HookLateHelp()
         {
-            LateHelp.Seventh = (driver, on) => (driver as RagdollDriver)?.Pawn?.GiveSeventh(on);
+            LateHelp.Help = (driver, help) => (driver as RagdollDriver)?.Pawn?.GiveLateHelp(help);
+            LateHelp.Pace = (driver, pace) => { if (driver is RagdollDriver r && r.Pawn != null) r.Pawn.latePace = Mathf.Clamp(pace, 1f, 5f); };
             LateHelp.Giant = (driver, peak, seconds) => (driver as RagdollDriver)?.Pawn?.GiveGiant(peak, seconds);
             LateHelp.Fetch = (driver, at, rotation) => driver is RagdollDriver r && r.Pawn != null && r.Pawn.FetchToHall(at, rotation);
-            LateHelp.IsSeventh = driver => driver is RagdollDriver r && r.Pawn != null && r.Pawn.SeventhNow;
+            LateHelp.HelpOf = driver => driver is RagdollDriver r && r.Pawn != null && !r.Pawn.GiantNow ? r.Pawn.lateHelp : LateHelp.NoHelp;
             LateHelp.IsGiant = driver => driver is RagdollDriver r && r.Pawn != null && r.Pawn.GiantNow;
             SkillFx -= HearLateHelp;
             SkillFx += HearLateHelp;
         }
 
-        /// <summary>The 7th rank on or off (the PC that simulates it; every PC hears).</summary>
-        public void GiveSeventh(bool on)
+        /// <summary>This help from now on (the PC that simulates it; every PC hears).</summary>
+        public void GiveLateHelp(int help)
         {
-            if (NetworkPuppet || bodies == null || bodies.Length == 0 || seventhOn == on) return;
-            Fx(SkillFxKind.SeventhRank, this, FeetPoint, FlatDir(facing), on ? SeventhComes : SeventhGoes);
+            if (NetworkPuppet || bodies == null || bodies.Length == 0 || lateHelp == help) return;
+            if (help == LateHelp.SeventhRank)
+            {
+                // Off it goes at once, with all its strength.
+                stamina = P.climbStaminaMax;
+                Exhausted = false;
+                Vector3 go = Flat(input.move);
+                if (go.sqrMagnitude > 0.04f && State == PawnState.Active && !Climbing && !Floating && !BeingHeld)
+                {
+                    go = go.normalized * GiantFeel.SeventhBurst;
+                    AddVelocity(go);
+                    anchorVel += go;
+                }
+            }
+            Fx(SkillFxKind.SeventhRank, this, FeetPoint, FlatDir(facing), help == LateHelp.SeventhRank ? SeventhComes : help == LateHelp.EndGame ? EndGameComes : SeventhGoes);
         }
 
-        /// <summary>What a SeventhRank moment is (its count): the buff goes, comes, or whoever has it is fetched to the throne room (the moment's
-        /// place is where it was).</summary>
-        public const int SeventhGoes = 0, SeventhComes = 1, SeventhFetched = 2;
+        /// <summary>What a SeventhRank moment is (its count): the help is over, the 7th rank comes, whoever has it is fetched to the throne room
+        /// (the moment's place is where it was), 엔드게임 comes.</summary>
+        public const int SeventhGoes = 0, SeventhComes = 1, SeventhFetched = 2, EndGameComes = 3;
 
         /// <summary>Put at the throne room's door, <paramref name="ground"/> on its floor (the PC that simulates it; every PC sees where it went
         /// from). False: something carries it now.</summary>
@@ -152,12 +184,12 @@ namespace ChessFight.RagdollLab
             if (e.kind == SkillFxKind.SeventhRank)
             {
                 if (e.count == SeventhFetched) return;
-                p.seventhOn = e.count == SeventhComes;
-                p.seventhRun = 0f;
+                p.lateHelp = e.count == SeventhComes ? LateHelp.SeventhRank : e.count == EndGameComes ? LateHelp.EndGame : LateHelp.NoHelp;
+                p.seventhRun = e.count == SeventhComes ? 0.4f : 0f;
             }
             else if (e.kind == SkillFxKind.GiantPawn && e.count == GiantBegins)
             {
-                p.seventhOn = false;
+                p.lateHelp = LateHelp.NoHelp;
                 p.giantOn = true;
                 p.giantSet = false;
                 p.giantPeak = e.size;
@@ -172,17 +204,126 @@ namespace ChessFight.RagdollLab
         // ---------------------------------------------------------------- the 7th rank
 
         /// <summary>Its run: heavier and faster the longer it runs (RagdollPawn.KitSkills.cs, SkillMoveScale).</summary>
-        float SeventhMoveScale => SeventhNow ? Mathf.Lerp(GiantFeel.SeventhFrom, GiantFeel.SeventhTo, seventhRun) : 1f;
-        float SeventhAccelScale => SeventhNow ? GiantFeel.SeventhAccel : 1f;
-        float SeventhJumpScale => SeventhNow ? GiantFeel.SeventhJump : 1f;
-        float SeventhPushScale => GiantSturdy ? 0f : SeventhNow ? GiantFeel.SeventhPush : 1f;
-        float SeventhStaminaScale => GiantNow ? 0f : SeventhNow ? GiantFeel.SeventhStamina : 1f;
+        float SeventhMoveScale => SeventhNow ? Mathf.Lerp(Mathf.Min(GiantFeel.SeventhFrom, latePace), latePace, seventhRun)
+                                : EndGameNow ? Mathf.Lerp(GiantFeel.EndFrom, GiantFeel.EndTo, seventhRun) : 1f;
+        float SeventhAccelScale => SeventhNow ? Mathf.Max(1f, (Flat(input.move).sqrMagnitude > 0.04f ? GiantFeel.SeventhAccel : GiantFeel.SeventhStop) * latePace)
+                                 : EndGameNow ? GiantFeel.EndAccel : 1f;
+        float SeventhJumpScale => SeventhNow ? GiantFeel.SeventhJump : EndGameNow ? GiantFeel.EndJump : 1f;
+        float SeventhPushScale => GiantSturdy ? 0f : SeventhNow ? Mathf.Lerp(GiantFeel.SeventhPush, GiantFeel.SeventhPushRunning, seventhRun) : EndGameNow ? GiantFeel.EndPush : 1f;
+        float SeventhStaminaScale => GiantNow || SeventhNow ? 0f : EndGameNow ? GiantFeel.EndStamina : 1f;
+
+        /// <summary>At a full run on the 7th rank: nothing in its way stops it.</summary>
+        bool SeventhPloughs => SeventhNow && (rushing || seventhRun > 0.5f && !Floating);
 
         void SeventhStep(float dt)
         {
-            if (!SeventhNow) { seventhRun = 0f; return; }
-            bool running = State == PawnState.Active && Flat(input.move).sqrMagnitude > 0.04f && HorizontalSpeed > 2.5f;
-            seventhRun = Mathf.MoveTowards(seventhRun, running ? 1f : 0f, dt / (running ? GiantFeel.SeventhBuild : 0.8f));
+            SeventhPassed();
+            if (!SeventhNow) RushEnds();
+            if (!SeventhNow && !EndGameNow) { seventhRun = 0f; return; }
+            RushStep(dt);
+            bool running = rushing ? rushSpeed > 3f && Flat(rushMove).sqrMagnitude > 0.04f
+                                   : State == PawnState.Active && Flat(input.move).sqrMagnitude > 0.04f && HorizontalSpeed > 2.5f && !Climbing;
+            seventhRun = Mathf.MoveTowards(seventhRun, running ? 1f : 0f, dt / (!running ? 0.7f : SeventhNow ? GiantFeel.SeventhBuild : GiantFeel.EndBuild));
+            SeventhRam();
+        }
+
+        // Whom it goes through now, and until when at most: the two do not touch meanwhile.
+        readonly Dictionary<RagdollPawn, float> seventhThrough = new Dictionary<RagdollPawn, float>();
+        static readonly List<RagdollPawn> seventhClear = new List<RagdollPawn>();
+
+        void SeventhPassed()
+        {
+            if (seventhThrough.Count == 0) return;
+            seventhClear.Clear();
+            foreach (var pair in seventhThrough)
+                if (pair.Key == null || pair.Key.bodies == null || pair.Key.bodies[0] == null || Time.time > pair.Value
+                    || Flat(pair.Key.bodies[0].position - bodies[0].position).sqrMagnitude > 1.7f) seventhClear.Add(pair.Key);
+            foreach (var o in seventhClear)
+            {
+                seventhThrough.Remove(o);
+                if (o != null) IgnorePiece(o, false);
+            }
+        }
+
+        /// <summary>Whoever is in its way as it ploughs on: an enemy is thrown aside, a team mate let through. A little ahead of the bodies
+        /// touching, so that nobody stops it.</summary>
+        void SeventhRam()
+        {
+            if (!SeventhPloughs) return;
+            Vector3 going = Flat(ComVelocity());
+            float speed = going.magnitude;
+            if (speed < GiantFeel.RamFrom) return;
+            going /= speed;
+            foreach (var o in All)
+            {
+                if (o == null || o == this || o.NetworkPuppet || o.bodies == null || o.bodies.Length == 0 || o.bodies[0] == null || o.SkillUntargetable
+                    || o.holder == this || holder == o || seventhThrough.ContainsKey(o)) continue;
+                Vector3 d = o.bodies[0].position - bodies[0].position;
+                if (Mathf.Abs(d.y) > GiantFeel.RamHigh) continue;
+                d = Flat(d);
+                float ahead = Vector3.Dot(d, going);
+                if (ahead < -0.2f || ahead > 0.7f + 0.09f * speed) continue;
+                Vector3 off = d - going * ahead;
+                if (off.sqrMagnitude > GiantFeel.RamWide * GiantFeel.RamWide) continue;
+                IgnorePiece(o, true);
+                seventhThrough[o] = Time.time + 1.5f;
+                if (!Teams.AreEnemies(team, o.team) || o.SeventhPloughs) continue;
+                Vector3 aside = off.sqrMagnitude > 0.01f ? off.normalized : Vector3.Cross(Vector3.up, going) * (Random.value < 0.5f ? 1f : -1f);
+                GiantSend(o, going * (0.6f * speed) + aside * 3.2f + Vector3.up * 3.8f, GiantFeel.RamDown, "7랭크의 폰에게 치임");
+                Fx(SkillFxKind.GiantPawn, this, o.Chest, going, SeventhThuds, speed);
+            }
+        }
+
+        /// <summary>What would floor any other (an obstacle, a wall, a fall, a tackle) only costs it some of its run while it ploughs on
+        /// (Knockdown).</summary>
+        bool SeventhShrugs()
+        {
+            if (!SeventhPloughs && !(SeventhNow && Time.time - seventhShrugAt < 0.6f)) return false;
+            if (Time.time - seventhShrugAt < GiantFeel.SeventhShrugEvery) return true;
+            seventhShrugAt = Time.time;
+            seventhRun = Mathf.Max(0.3f, seventhRun - GiantFeel.SeventhShrug);
+            Fx(SkillFxKind.GiantPawn, this, Chest, FlatDir(facing), SeventhThuds, Mathf.Max(4f, HorizontalSpeed));
+            return true;
+        }
+
+        // ---------------------------------------------------------------- how fast it is seen to go (every PC)
+
+        float seenSpeed;
+        Vector3 seenAt;
+        int seenFrame = -10;
+
+        /// <summary>m/s over the floor, from where it was a frame ago (one that comes over the wire too), smoothed. Asked every frame.</summary>
+        public float SeenSpeed
+        {
+            get
+            {
+                if (seenFrame == Time.frameCount || bodies == null || bodies.Length == 0 || bodies[0] == null) return seenSpeed;
+                Vector3 at = Flat(bodies[0].transform.position);
+                float dt = Time.deltaTime, now = dt > 1e-5f ? (at - seenAt).magnitude / dt : seenSpeed;
+                if (seenFrame < Time.frameCount - 3) seenSpeed = HorizontalSpeed;
+                else if (now < 40f) seenSpeed = Mathf.Lerp(seenSpeed, now, 1f - Mathf.Exp(-9f * dt));
+                seenAt = at;
+                seenFrame = Time.frameCount;
+                return seenSpeed;
+            }
+        }
+
+        /// <summary>How hard the wind blows round it (0..1): on the 7th rank by its speed, a breath of it in 엔드게임.</summary>
+        public float LateWind => SeventhNow ? Mathf.InverseLerp(GiantFeel.WindFrom, GiantFeel.WindFull, SeenSpeed)
+                               : EndGameNow ? 0.34f * Mathf.InverseLerp(3f, 4.9f, SeenSpeed) : 0f;
+
+        /// <summary>Its own camera (OrbitCamera.StandBack: degrees wider, metres back, metres higher): the faster, the wider, nearer and lower
+        /// down, so the floor and the walls tear past. Less wide in a place that widens the view itself (the library's hall), or the piece is
+        /// a dot in it.</summary>
+        Vector3 LateStandBack
+        {
+            get
+            {
+                if (lateHelp == LateHelp.NoHelp || GiantNow || LateWind <= 0f) return Vector3.zero;
+                var wide = ChessFight.Game.OrbitCamera.Widen;
+                float place = wide != null ? Mathf.Max(0f, wide(FeetPoint).x) : 0f;
+                return new Vector3(Mathf.Max(8f, 26f - 1.5f * place), -2.6f, -0.2f) * LateWind;
+            }
         }
 
         // ---------------------------------------------------------------- the giant's keys
@@ -209,6 +350,7 @@ namespace ChessFight.RagdollLab
         bool GiantStep(float dt)
         {
             if (!giantOn) return false;
+            RushEnds();
             if (!GiantNow) { GiantOver(); return false; }
             float s = GiantScale, might = GiantFeel.Might(s);
             if (!giantSet)
@@ -761,9 +903,10 @@ namespace ChessFight.RagdollLab
             if (seventhRun > 0.01f && State == PawnState.Active)
             {
                 // The 7th rank ploughs on: head down, chest far forward, the more the longer it runs.
-                chest = Quaternion.Slerp(chest, chest * Quaternion.Euler(20f, 0f, 0f), seventhRun);
-                head = Quaternion.Slerp(head, head * Quaternion.Euler(-8f, 0f, 0f), seventhRun);
+                chest = Quaternion.Slerp(chest, chest * Quaternion.Euler(30f, 0f, 0f), seventhRun);
+                head = Quaternion.Slerp(head, head * Quaternion.Euler(-14f, 0f, 0f), seventhRun);
             }
+            RushPose(ref armL, ref armR, ref chest, ref head, ref thighL, ref thighR, ref footL, ref footR);
             if (!GiantNow || !giantSet || State == PawnState.Ragdoll) return;
             float n = giantSpeedN, sin = Mathf.Sin(giantGait), t = giantActFor, breath = Mathf.Sin(Time.time * 2.1f);
             Quaternion Arm(bool left, Vector3 to)

@@ -15,11 +15,11 @@ namespace ChessFight.RagdollLab
         public float lay = 1f;
         [Tooltip("자리를 차린 뒤 1단계 · 2단계 · 3단계까지 걸리는 시간 (초)")]
         public float one = 5f, two = 15f, three = 25f;
-        [Tooltip("기도가 통한 뒤 근엄하게 '아멘', '땡' 하고 일어나는 시간 (초): 1 · 2단계(짧게), 3단계(뜸을 들이고)")]
+        [Tooltip("기도가 통한 뒤 '아멘' 하고 일어나는 시간 (초): 1 · 2단계(짧게), 3단계(뜸을 들이고)")]
         public float rise = 1.05f, riseThree = 1.95f;
-        /// <summary>When he says "아멘", and when the "땡" comes (s after the prayer has ended).</summary>
+        /// <summary>When he says "아멘", and when he gets up in the light (s after the prayer has ended).</summary>
         public float AmenAt(int step) => step >= 3 ? 0.38f : 0.08f;
-        public float DingAt(int step) => step >= 3 ? riseThree - 0.45f : rise - 0.35f;
+        public float UpAt(int step) => step >= 3 ? riseThree - 0.45f : rise - 0.35f;
         [Tooltip("얻은 것을 써야 하는 시간 (초), 쓴 뒤 쿨타임 (초), 기어가며 기도할 때 빠르기 (몫)")]
         public float keep = 20f, cooldown = 15f, crawl = 0.3f;
         [Tooltip("골라 쓰기(시제품)일 때 쿨타임 (초)")]
@@ -57,7 +57,7 @@ namespace ChessFight.RagdollLab
         [Header("고해성사책")]
         [Tooltip("휘두르기 전 (초), 닿는 거리 (m), 앞쪽 각도 (도), 설교하는 시간 (초)")]
         public float bookSwing = 0.28f, bookReach = 2.5f, bookFront = 140f, bookSeconds = 8f;
-        [Tooltip("설교가 들려 같이 무릎 꿇는 거리 (m), 마지막 \"어흠!!\"이 닿는 거리 (m), 날리는 거리 (m), 그 뒤 헤롱헤롱 (초)")]
+        [Tooltip("설교가 들려 같이 무릎 꿇는 거리 (m), 마지막 \"왈!!\"이 닿는 거리 (m), 날리는 거리 (m), 그 뒤 헤롱헤롱 (초)")]
         public float bookCrowd = 5f, bookBlow = 6f, bookThrow = 11f, bookDizzy = 4f;
 
         [Header("봉")]
@@ -90,17 +90,15 @@ namespace ChessFight.RagdollLab
         [Tooltip("물어뜯는 해골: 구르는 빠르기 (m/s), 터지기까지 (초), 물린 적의 빠르기 (몫), 옮겨 가는 거리 (m), 터질 때 닿는 거리 · 날리는 거리 (m)")]
         public float skullSpeed = 13f, skullFuse = 8f, skullSlow = 0.6f, skullPass = 1.1f, skullBlast = 5f, skullThrow = 13f;
 
-        [Header("제네시스 (하늘에서 쏟아지는 빛)")]
-        [Tooltip("하늘이 열리는 시간 (초), 쏟아지는 시간 (초), 바닥에 자리가 먼저 보이는 시간 (초)")]
-        public float genOpen = 1.5f, genSeconds = 9.5f, genWarn = 0.5f;
-        [Tooltip("한 묶음에 빛줄기 몇 개 (적게 · 많게)")]
-        public int genFew = 3, genMany = 5;
-        [Tooltip("묶음 안에서 다음 빛줄기까지 (초), 한 줄기가 서 있는 시간 (초), 묶음과 묶음 사이 (초), 적 둘레 어디에 (m)")]
-        public float genBeat = 0.2f, genStand = 0.85f, genPause = 0.75f, genRound = 0.85f;
-        [Tooltip("빛줄기 반지름 (m), 달리는 앞을 노리는 정도 (0..1), 맞고 튀는 높이 (m) · 뒤로 (m)")]
-        public float genRadius = 0.95f, genLead = 1f, genHop = 1.7f, genBack = 2.4f;
-        [Tooltip("마지막 큰 빛: 예고 (초), 반지름 (m), 튀는 높이 (m) · 뒤로 (m), 헤롱헤롱 (초)")]
-        public float genLastWarn = 1.15f, genLastRadius = 2.3f, genLastHop = 6f, genLastBack = 9f, genDizzy = 4f;
+        [Header("제네시스 (점점 다가오며 내려찍는 빛기둥)")]
+        [Tooltip("하늘이 열리는 시간 (초), 쫓아다니는 시간 (초), 바닥과 하늘에 자리가 먼저 보이는 시간 (초), 한 기둥이 서 있는 시간 (초), 하늘의 높이 (m)")]
+        public float genOpen = 1.5f, genSeconds = 15f, genWarn = 0.6f, genStand = 0.5f, genHigh = 9f;
+        [Tooltip("첫 기둥이 떨어지는 거리 (m, 여기서부터 점점 다가옴), 기둥과 기둥 사이 (초, 다가올수록 절반까지 빨라짐), 한 번 다가온 뒤 다음까지 (초), 맞고 일어선 뒤 다시 쫓아오기까지 (초), 한 무리로 보는 거리 (m)")]
+        public float genFar = 15f, genBeat = 0.27f, genPause = 0.5f, genRest = 0.8f, genPack = 6f;
+        [Tooltip("기둥 반지름 (m), 달리는 앞을 노리는 정도 (0..1), 맞고 날아가는 거리 (m) · 높이 (m)")]
+        public float genRadius = 1.7f, genLead = 1f, genBack = 16f, genHop = 5f;
+        [Tooltip("마지막에 모두에게 한꺼번에: 예고 (초), 둘레 여섯 기둥까지의 거리 (m), 반지름 (m), 날아가는 거리 (m) · 높이 (m), 헤롱헤롱 (초), 땅에 떨어진 뒤 누워 있는 시간 (초)")]
+        public float genLastWarn = 1.3f, genLastRound = 4.4f, genLastRadius = 2f, genLastBack = 20f, genLastHop = 7f, genDizzy = 3f, genDown = 0.35f;
 
         [Header("십일조")]
         [Tooltip("시간 (초), 몇 초마다, 한 번에 적의 스태미나를 얼마나 (가득 찬 것의 몫), 떼는 동안 적의 빠르기 (몫)")]

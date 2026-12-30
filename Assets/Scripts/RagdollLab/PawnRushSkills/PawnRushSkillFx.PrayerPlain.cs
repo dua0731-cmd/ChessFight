@@ -475,8 +475,10 @@ namespace ChessFight.RagdollLab
             PrPart(g, PrBox(0.3f, 0.17f, 0.2f, 0.05f), bone, V(0f, -0.13f, 0.12f), Vector3.one);
             foreach (float x in new[] { -1f, 1f })
             {
-                PrPart(g, PrBall, dark, V(0.1f * x, 0.03f, 0.215f), V(0.075f, 0.082f, 0.06f), null, false);
-                PrPart(g, PrBall, PrM("#FF4A2A", 0.4f, 0f, 2.4f), V(0.1f * x, 0.03f, 0.262f), V(0.024f), null, false);
+                // (Far enough apart that one of them is seen from the side too.)
+                PrPart(g, PrBall, dark, V(0.135f * x, 0.04f, 0.195f), V(0.088f, 0.092f, 0.085f), null, false);
+                PrPart(g, PrBall, PrM("#FF4A2A", 0.4f, 0f, 2.4f), V(0.176f * x, 0.04f, 0.258f), V(0.03f), null, false);
+                for (int i = 0; i < 3; i++) PrPart(g, PrBox(0.03f, 0.06f, 0.036f, 0.008f), bone, V(0.135f * x, -0.225f, 0.045f + 0.055f * i), Vector3.one);
             }
             PrPart(g, PrCone, dark, V(0f, -0.1f, 0.222f), V(0.032f, 0.06f, 0.02f), null, false);
             jaw = PrGroup(g, "jaw", V(0f, -0.15f, 0.02f));
@@ -510,8 +512,9 @@ namespace ChessFight.RagdollLab
                 if (who == null) return;
                 // Teeth in the seat of his trousers, shaking; red and faster as the fuse runs out.
                 float hurry = 1f - Mathf.Clamp01(t.Left / Mathf.Max(0.1f, t.life));
-                Vector3 back = -who.Facing;
-                g.SetPositionAndRotation(PrAt(who, BodyId.Hips) + back * 0.4f + Vector3.down * 0.02f, PrLook2(-back) * E(10f * Mathf.Sin(Clock * 31f), 0f, 14f * Mathf.Sin(Clock * 23f)));
+                // (From the side: from right behind, where the one who wears it looks from, its face would be hidden in him.)
+                Vector3 back = -who.Facing, side = Vector3.Cross(Vector3.up, who.Facing);
+                g.SetPositionAndRotation(PrAt(who, BodyId.Hips) + back * 0.3f + side * 0.36f + Vector3.up * 0.03f, PrLook2(-side + back * 0.12f) * E(10f * Mathf.Sin(Clock * 31f), 0f, 14f * Mathf.Sin(Clock * 23f)));
                 jaw.localRotation = E(6f + 10f * Mathf.Abs(Mathf.Sin(Clock * 14f)), 0f, 0f);
                 g.localScale = V(1f + 0.35f * hurry * Mathf.Abs(Mathf.Sin(Clock * (5f + 18f * hurry))));
                 sound -= dt;

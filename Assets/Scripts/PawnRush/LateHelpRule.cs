@@ -7,63 +7,63 @@ using UnityEngine;
 namespace ChessFight.PawnRush
 {
     /// <summary>
-    /// R1259 (dy, 2026-12-30; 폰 러쉬 추가판 only): who is helped, and when. The moment the first of all comes into the last section (the
-    /// throne room), whoever is far behind and still a pawn becomes the pawn on the 7th rank; whoever is still out there a while later
-    /// too. Coming in, each of them turns into the pawn that refused its promotion - the farther behind it was, the bigger. One that was
-    /// promoted, before or on its way there, has its stronger skills instead. Judged where the match is simulated; every PC tells the
-    /// camera where the hall is and its own screen how far the door still is (LateHelp).
+    /// R1259 (dy, 2026-12-30 and 31; 폰 러쉬 추가판 only): who is helped, and when. dy's own rule of 12-31 05:15: "어느 팀이든 처음 엔딩 구간에
+    /// 도착한 사람이 나올 때 엔드게임이라는 버프를 골인 지점에 도착하지 못한 모든 유저들에게 줘. 내가 플레이했던 버전과 같은 적당한 버프야. 그 중에서도 격차가 일정
+    /// 기준 이상으로 심하게 벌어진 폰 유저는 7랭크의 폰이라는 버프를 줘. 그게 내가 말했던 엄청 센 버프야. 그리고 그 사람은 마지막에 거인까지 될 수 있는 거야."
     ///
-    /// dy 2026-12-31, after a match that was over 23 s after the first one came in, with dy still 153 m behind: the room says what more is
-    /// done for one that cannot come in time (PawnRushRules.Late) - nothing; it is fetched to the door; the crown waits; the buff comes
-    /// already as the first of all is in the last course.
+    /// So the moment the first of all comes into the throne room:
+    ///   - everybody who is not in it yet, promoted or not, has 엔드게임 until it is;
+    ///   - a pawn that is Far metres behind or more is the pawn on the 7th rank instead: the farther behind, the faster. In the throne room it is
+    ///     the giant (the pawn that refused its promotion): the farther behind it was, the bigger. Not a whole cluster of them (dy, 04:52: "꼴등
+    ///     군집에서 다 그걸 쓰고 달려가는 건 아닌 것 같아"): the farthest two of a team at most, and of the bots the last one of a team without such
+    ///     a person.
+    /// One that is promoted on its way has 엔드게임 instead, and is no giant: a promoted one has its stronger skills. Judged where the match is
+    /// simulated; every PC measures for its own screen (LateHelp). The room may do more for those who cannot come in time
+    /// (PawnRushRules.Late): they are fetched to the door, or the crown waits.
     /// </summary>
     [DefaultExecutionOrder(-40)]
     public sealed class LateHelpRule : MonoBehaviour
     {
-        const float Behind = 24f;                    // m of the way still to go, as the first comes in
-        const float StillOut = 7f;                   // s after that: whoever is not in yet
-        const float FetchAfter = LateHelp.FetchAfter, FetchFar = LateHelp.FetchFar;   // LateFetch: s after the first one, whoever has more m than this still to go...
-        const float FetchLast = 20f, FetchNear = 6f;     // ...and from then on whoever is not in
-        const float FetchEvery = 1.2f, FetchedLeast = .25f;   // s between two; how big a fetched one is at least (0 the smallest giant, 1 the biggest)
-        const float WaitFor = 45f;                   // LateWait: s after the first one, while one of those behind is still on its way...
-        const float GiantsTurn = 7f;                 // ...and s after each that comes in: whoever stands on the platform would win in that very instant
-        const float CaughtUp = 8f;                   // LateEarly: m behind the first of all, the buff goes again
-        const float GiantFrom = LateHelp.GiantFrom, GiantFull = 140f;   // m behind: the smallest giant, the biggest (nearer: the buff alone)
-        const float LateFrom = LateHelp.LateFrom, LateFull = 34f;       // or s after the first one
-        const float Least = 8f, Most = 14f;          // times a pawn's size
+        // m behind the first of all, as it comes in: the 7th rank, and where the giant is at its biggest
+        const float Far = 100f, Farthest = 200f;
+        const int PeopleATeam = 2, BotsATeam = 1;
+        // times its own speed (a sprint is 3.6 m/s), at Far, the most, and more for each metre behind: 100 m take some ten seconds, 200 m some
+        // fourteen, 325 m (the longest last course) eighteen. A match may be over twelve to twenty seconds after the first one is in.
+        const float PaceLeast = 3f, PaceMost = 5f, PaceAMetre = .012f;
+        const float GiantLeast = 8f, GiantMost = 14f;        // times a pawn's size
         const float LeastSeconds = 15f, MostSeconds = 19f;
 
-        // Whom it helps (dy, 12-30 21:45: "승격 안 한 폰 유저만", a promoted one has its stronger skills): true = every piece again.
-        static readonly bool BuffForPromoted = false, GiantForPromoted = false;
+        const float FetchAfter = 10f, FetchFar = 35f;        // LateFetch: s after the first one, whoever has more m than this still to go...
+        const float FetchLast = 20f, FetchNear = 6f;         // ...and from then on whoever is not in
+        const float FetchEvery = 1.2f;                       // s between two
+        const float WaitFor = 45f;                           // LateWait: s after the first one, while a pawn on the 7th rank is still on its way...
+        const float GiantsTurn = 7f;                         // ...and s after each that comes in: whoever stands on the platform would win in that very instant
 
-        sealed class Late { public float Behind, NotBefore; public bool Is, Seventh, In, Fetched, Giant; }
+        // Behind: m still to go, as the first of all came in (until then: now)
+        sealed class Late { public float Behind, NotBefore; public bool In, Big, Tried, Fetched, Giant; }
 
+        // "승격 안 한 폰 유저만" (dy, 12-30 21:45): the 7th rank and the giant.
         static bool StillPawn(CrownFinish.Runner r) => !(r.Driver is IPromotable p) || p.Piece == PieceKind.Pawn;
-
-        // Of the bots only the last of each team is helped (Claude, 2026-12-31): with them all a whole bot match had eight giants of twelve
-        // at once, and dy's giant is one of a kind. White's, black's.
-        readonly CrownFinish.Runner[] lastBot = new CrownFinish.Runner[2];
 
         static LateHelpRule current;
 
         CrownFinish finish;
         PawnRushRound round;
         PawnRushSection hall;
-        float lookAt, firstIn = -1f, fetchAt, earlyAt, giantAt = -100f;
-        bool early;
+        float lookAt, firstIn = -1f, lookedAt, fetchAt, giantAt = -100f;
         int fetched;
         readonly Dictionary<CrownFinish.Runner, Late> known = new Dictionary<CrownFinish.Runner, Late>();
-        readonly Dictionary<ProgressPath, List<Vector3>[]> paths = new Dictionary<ProgressPath, List<Vector3>[]>();
+        readonly Dictionary<PawnRushSection, List<Vector3>[]> ways = new Dictionary<PawnRushSection, List<Vector3>[]>();
+        readonly List<CrownFinish.Runner> farthest = new List<CrownFinish.Runner>();
+        readonly List<Vector3>[] whole = new List<Vector3>[2];
 
         /// <summary>For the tests: nobody has come in yet.</summary>
         public void Restart()
         {
             firstIn = -1f;
-            fetchAt = earlyAt = 0f;
+            lookedAt = fetchAt = 0f;
             giantAt = -100f;
-            early = false;
             fetched = 0;
-            lastBot[0] = lastBot[1] = null;
             known.Clear();
         }
 
@@ -72,7 +72,7 @@ namespace ChessFight.PawnRush
             finish = GetComponent<CrownFinish>();
             current = this;
             LateHelp.ToGo = ToGo;
-            LateHelp.SinceFirst = () => firstIn < 0f ? -1f : Time.time - firstIn;
+            LateHelp.Way = WholeWay;
             LateHelp.CrownWaits = () => CrownWaits;
         }
 
@@ -82,7 +82,8 @@ namespace ChessFight.PawnRush
             if (current != this) return;
             current = null;
             LateHelp.ToGo = null;
-            LateHelp.SinceFirst = LateHelp.CrownWaits = null;
+            LateHelp.Way = null;
+            LateHelp.CrownWaits = null;
         }
 
         void FindHall()
@@ -94,7 +95,8 @@ namespace ChessFight.PawnRush
                 if (s.Kind == PawnRushSection.SlotKind.Final) hall = s;
             if (hall == null) return;
             round = FindFirstObjectByType<PawnRushRound>();
-            paths.Clear();
+            ways.Clear();
+            whole[0] = whole[1] = null;
             Restart();
             Bounds box = default;
             bool any = false;
@@ -112,94 +114,78 @@ namespace ChessFight.PawnRush
             LateHelp.HallBox = box;
         }
 
+        // ------------------------------------------------------------------ trying it (the team's builds)
+
         /// <summary>The giant without a race, to try it: as one that came very late.</summary>
         public static void Try(ICharacterDriver driver)
         {
             if (!PawnRushPlus.On || driver == null || LateHelp.Giant == null) return;
-            LateHelp.Seventh?.Invoke(driver, false);
+            LateHelp.Help?.Invoke(driver, LateHelp.NoHelp);
             LateHelp.Giant(driver, 13f, 18f);
         }
 
-        // The team's builds: F11 in the throne room makes this PC's own piece the giant, where this PC simulates it (alone, the host).
+        /// <summary>The 7th rank without being behind, to try it (again: off). It runs on into the throne room and is the giant there.</summary>
+        public static void TrySeventh(ICharacterDriver driver, float pace = 3.2f)
+        {
+            if (!PawnRushPlus.On || driver == null || LateHelp.Help == null || driver is IPromotable p && p.Piece != PieceKind.Pawn) return;
+            bool on = LateHelp.HelpOf(driver) != LateHelp.SeventhRank;
+            if (current != null && current.finish != null)
+                foreach (var r in current.finish.Runners)
+                {
+                    if (!ReferenceEquals(r.Driver, driver)) continue;
+                    var late = current.Of(r);
+                    late.Tried = late.Big = on;
+                    late.Behind = on ? Farthest : 0f;
+                }
+            LateHelp.Help(driver, on ? LateHelp.SeventhRank : LateHelp.NoHelp);
+            if (on) LateHelp.Pace(driver, pace);
+        }
+
+        // F11, where this PC simulates its own piece (alone, the host): on the course the 7th rank, on or off; in the throne room the giant.
         void Update()
         {
             if (!PawnRushPlus.On || hall == null || !TestSwitch.TeamBuild(Debug.isDebugBuild) || !LegacyKeys.Down(KeyCode.F11) || ChatBox.KeysHeld) return;
             var me = MiniGameBase.LocalDriver;
             var body = me is Object o && o == null ? null : me?.FollowTarget;
-            if (body != null && Inside(body.position)) Try(me);
+            if (body == null) return;
+            if (Inside(body.position)) Try(me); else TrySeventh(me);
         }
+
+        // ------------------------------------------------------------------ the match
 
         void FixedUpdate()
         {
             if (!PawnRushPlus.On || finish == null) return;
             FindHall();
             if (hall == null || finish.Winner != PawnRushFinish.None) return;
-            if (!finish.Authority) { Watch(); return; }
-            if (LateHelp.Seventh == null || LateHelp.Giant == null) return;
-            if (firstIn < 0f && PawnRushRules.Current.Late == PawnRushRules.LateEarly) Early();
+            bool judge = finish.Authority && LateHelp.Help != null && LateHelp.Giant != null, look = Time.time >= lookedAt;
+            if (look) lookedAt = Time.time + .25f;
             foreach (var r in finish.Runners)
             {
                 var body = Body(r);
                 if (body == null) continue;
                 var late = Of(r);
                 if (late.In) continue;
-                bool inside = Inside(body.position);
-                if (firstIn < 0f)
+                if (!Inside(body.position))
                 {
-                    if (!inside) continue;
-                    late.In = true;
-                    Buff(r, late, false);   // (LateEarly: it was behind, and is the first of all now)
-                    First(r);
-                    continue;
-                }
-                float since = Time.time - firstIn;
-                if (!inside)
-                {
-                    if (!late.Is && since > StillOut && Remaining(r.Team, body.position) > 6f)
-                    {
-                        late.Is = true;
-                        if (!r.Counts && lastBot[Side(r.Team)] == null) lastBot[Side(r.Team)] = r;
-                    }
-                    Buff(r, late, late.Is && Helped(r) && (BuffForPromoted || StillPawn(r)));   // (off again when it is promoted on its way)
+                    // (known all the while: at the moment it counts somebody may be in the air, or in an eagle's claws over the course)
+                    if (look && firstIn < 0f && round != null && round.HasBuilt && round.TryLocate(body.position, out int here, out bool corridor))
+                        late.Behind = Left(r.Team, body.position, here, corridor);
                     continue;
                 }
                 late.In = true;
-                Buff(r, late, false);
-                if (!late.Is || !Helped(r) || !GiantForPromoted && !StillPawn(r)) continue;
-                float k = Mathf.Max(Mathf.InverseLerp(GiantFrom, GiantFull, late.Behind), Mathf.InverseLerp(LateFrom, LateFull, since), late.Fetched ? FetchedLeast : 0f);
-                if (k <= 0f) continue;   // (dy, 12-30 19:51: one only a little late has the buff alone)
-                Debug.Log($"[PawnRush] 승격을 거부한 폰: {r.Name}, 첫 도착 {since:0.0}초 뒤, {late.Behind:0} m 뒤처졌음, {Mathf.Lerp(Least, Most, k):0.0}배");
-                LateHelp.Giant(r.Driver, Mathf.Lerp(Least, Most, k), Mathf.Lerp(LeastSeconds, MostSeconds, k));
+                if (firstIn < 0f) First(r, judge);
+                if (judge) ComesIn(r, late);
             }
-            if (firstIn >= 0f) Fetch(Time.time - firstIn);
+            if (firstIn < 0f) return;
+            float since = Time.time - firstIn;
+            if (judge && look) foreach (var r in finish.Runners) if (Body(r) != null && !Of(r).In) Helped(r, Of(r));
+            if (judge) Fetch(since);
             Giants();
         }
 
         static Transform Body(CrownFinish.Runner r) =>
             r == null || r.Team != Teams.White && r.Team != Teams.Black || r.Driver is Object o && o == null ? null : r.Driver?.FollowTarget;
-
-        static int Side(int team) => team == Teams.Black ? 1 : 0;
-
-        bool Helped(CrownFinish.Runner r) => r.Counts || lastBot[Side(r.Team)] == r;
-
-        /// <summary>The farthest behind of each team's bots; one picked before stays while it is behind.</summary>
-        void PickBots()
-        {
-            for (int side = 0; side < 2; side++)
-            {
-                if (lastBot[side] != null && Of(lastBot[side]).Is) continue;
-                lastBot[side] = null;
-                float most = 0f;
-                foreach (var r in finish.Runners)
-                {
-                    if (Body(r) == null || r.Counts || Side(r.Team) != side || !StillPawn(r)) continue;
-                    var late = Of(r);
-                    if (!late.Is || late.In || late.Behind <= most) continue;
-                    most = late.Behind;
-                    lastBot[side] = r;
-                }
-            }
-        }
 
         Late Of(CrownFinish.Runner r)
         {
@@ -207,18 +193,64 @@ namespace ChessFight.PawnRush
             return late;
         }
 
-        /// <summary>A PC that does not judge: when the first of all came in, for its own screen (and in case it has to judge later).</summary>
-        void Watch()
+        /// <summary>The first of all is in: how far is everyone else, and who is so far behind that it is on the 7th rank?</summary>
+        void First(CrownFinish.Runner first, bool judge)
         {
-            Giants();
-            if (firstIn >= 0f) return;
+            firstIn = Time.time;
             foreach (var r in finish.Runners)
             {
                 var body = Body(r);
-                if (body == null || !Inside(body.position)) continue;
-                firstIn = Time.time;
-                return;
+                if (body == null || r == first) continue;
+                var late = Of(r);
+                if (!late.In && late.Behind <= 0f) late.Behind = Vector3.Distance(body.position, hall.EntryWorld.position);
             }
+            if (!judge) return;
+            Debug.Log($"[PawnRush] 알현실 첫 도착: {first.Name}. 못 온 기물은 모두 엔드게임");
+            Farthests(Teams.White);
+            Farthests(Teams.Black);
+        }
+
+        void Farthests(int team)
+        {
+            farthest.Clear();
+            foreach (var r in finish.Runners)
+                if (Body(r) != null && r.Team == team && StillPawn(r) && !Of(r).In && Of(r).Behind >= Far) farthest.Add(r);
+            // (the people first, then the farthest)
+            farthest.Sort((a, b) => a.Counts != b.Counts ? (a.Counts ? -1 : 1) : Of(b).Behind.CompareTo(Of(a).Behind));
+            int people = 0, bots = 0;
+            foreach (var r in farthest)
+            {
+                if (r.Counts ? people >= PeopleATeam : people + bots >= BotsATeam) continue;
+                if (r.Counts) people++; else bots++;
+                Of(r).Big = true;
+            }
+        }
+
+        /// <summary>One still out there has what is due to it.</summary>
+        void Helped(CrownFinish.Runner r, Late late)
+        {
+            int has = LateHelp.HelpOf(r.Driver);
+            late.Big |= has == LateHelp.SeventhRank;   // (this PC has just taken the match over)
+            if (late.Big && !StillPawn(r)) late.Big = late.Tried = false;
+            int gets = late.Big ? LateHelp.SeventhRank : LateHelp.EndGame;
+            if (gets != has)
+            {
+                Debug.Log($"[PawnRush] {(late.Big ? "7랭크의 폰" : "엔드게임")}: {r.Name}, {late.Behind:0} m 뒤");
+                LateHelp.Help(r.Driver, gets);
+            }
+            if (late.Big && !late.Tried) LateHelp.Pace(r.Driver, Mathf.Min(PaceMost, PaceLeast + PaceAMetre * (late.Behind - Far)));
+        }
+
+        /// <summary>One comes into the throne room: no more help, and the pawn on the 7th rank is the giant.</summary>
+        void ComesIn(CrownFinish.Runner r, Late late)
+        {
+            bool big = late.Big || LateHelp.HelpOf(r.Driver) == LateHelp.SeventhRank;
+            if (LateHelp.HelpOf(r.Driver) != LateHelp.NoHelp) LateHelp.Help(r.Driver, LateHelp.NoHelp);
+            if (big) HallIsItsPlace(r);
+            if (!big || !StillPawn(r)) return;
+            float k = Mathf.InverseLerp(Far, Farthest, late.Behind);
+            Debug.Log($"[PawnRush] 승격을 거부한 폰: {r.Name}, 첫 도착 {Time.time - firstIn:0.0}초 뒤, {late.Behind:0} m 뒤처졌음, {Mathf.Lerp(GiantLeast, GiantMost, k):0.0}배");
+            LateHelp.Giant(r.Driver, Mathf.Lerp(GiantLeast, GiantMost, k), Mathf.Lerp(LeastSeconds, MostSeconds, k));
         }
 
         /// <summary>Every PC: when the last of them became a giant (LateWait).</summary>
@@ -235,27 +267,9 @@ namespace ChessFight.PawnRush
             }
         }
 
-        /// <summary>The first of all is in: how far is everyone else?</summary>
-        void First(CrownFinish.Runner first)
-        {
-            firstIn = Time.time;
-            Debug.Log($"[PawnRush] 알현실 첫 도착: {first.Name}");
-            foreach (var r in finish.Runners)
-            {
-                var body = r == first ? null : Body(r);
-                if (body == null) continue;
-                var late = Of(r);
-                if (Inside(body.position)) { late.In = true; Buff(r, late, false); continue; }
-                late.Behind = Remaining(r.Team, body.position);
-                late.Is = late.Behind > (late.Is ? CaughtUp : Behind);
-            }
-            PickBots();
-        }
-
         // ------------------------------------------------------------------ what more the room does for them (PawnRushRules.Late)
 
-        /// <summary>LateFetch: the farthest of them is put at the throne room's door, one after another, the people before the bots; the next step it
-        /// is inside and the giant.</summary>
+        /// <summary>LateFetch: the farthest pawn is put at the throne room's door, one after another, the people before the bots.</summary>
         void Fetch(float since)
         {
             if (PawnRushRules.Current.Late != PawnRushRules.LateFetch || since < FetchAfter || Time.time < fetchAt || LateHelp.Fetch == null) return;
@@ -265,10 +279,10 @@ namespace ChessFight.PawnRush
             foreach (var r in finish.Runners)
             {
                 var body = Body(r);
-                if (body == null || !Helped(r) || !StillPawn(r)) continue;
+                if (body == null || !StillPawn(r)) continue;
                 var late = Of(r);
-                if (late.In || late.Fetched || !late.Is || Time.time < late.NotBefore) continue;
-                float left = Remaining(r.Team, body.position), rank = left + (r.Counts ? 1000f : 0f);
+                if (late.In || late.Fetched || Time.time < late.NotBefore) continue;
+                float left = Remaining(r.Team, body.position), rank = left + (r.Counts ? 10000f : 0f);
                 if (left < (since < FetchLast ? FetchFar : FetchNear) || rank <= most) continue;
                 most = rank;
                 metres = left;
@@ -285,70 +299,33 @@ namespace ChessFight.PawnRush
             fetched++;
             fetchAt = Time.time + FetchEvery;
             Debug.Log($"[PawnRush] 알현실 문 앞으로 데려옴: {who.Name}, {metres:0} m 남았었음, 첫 도착 {since:0.0}초 뒤");
-            // A fall from there comes back to the hall, not to where it was.
-            Checkpoint first = null;
-            foreach (var spots in hall.GetComponentsInChildren<CourseCheckpoint>(true))
-                if ((spots.Shared || spots.Team == who.Team) && spots.TryGetComponent(out Checkpoint c) && (first == null || c.Order < first.Order)) first = c;
-            Checkpoint.Report(who.Driver, first);
+            HallIsItsPlace(who);
         }
 
-        /// <summary>LateWait: seconds the crown still cannot be taken, while one of those behind is on its way or has just come in; 0: it can. The
+        /// <summary>A fall comes back to the hall from now on, not to where it was before (it has touched no checkpoint on the way).</summary>
+        void HallIsItsPlace(CrownFinish.Runner r)
+        {
+            Checkpoint first = null;
+            foreach (var spots in hall.GetComponentsInChildren<CourseCheckpoint>(true))
+                if ((spots.Shared || spots.Team == r.Team) && spots.TryGetComponent(out Checkpoint c) && (first == null || c.Order < first.Order)) first = c;
+            Checkpoint.Report(r.Driver, first);
+        }
+
+        /// <summary>LateWait: seconds the crown still cannot be taken, while a pawn on the 7th rank is on its way or has just come in; 0: it can. The
         /// same on every PC.</summary>
         public float CrownWaits
         {
             get
             {
-                if (!PawnRushPlus.On || PawnRushRules.Current.Late != PawnRushRules.LateWait || firstIn < 0f || LateHelp.IsSeventh == null) return 0f;
+                if (!PawnRushPlus.On || PawnRushRules.Current.Late != PawnRushRules.LateWait || firstIn < 0f || LateHelp.HelpOf == null) return 0f;
                 float left = WaitFor - (Time.time - firstIn), turn = Mathf.Max(0f, GiantsTurn - (Time.time - giantAt));
                 if (left > turn)
-                    foreach (var r in finish.Runners) if (Body(r) != null && LateHelp.IsSeventh(r.Driver)) return left;
+                    foreach (var r in finish.Runners) if (Body(r) != null && LateHelp.HelpOf(r.Driver) == LateHelp.SeventhRank) return left;
                 return turn;
             }
         }
 
-        /// <summary>LateEarly: from when the first of all is in the last course on, whoever is far behind it has the buff until it has caught up.</summary>
-        void Early()
-        {
-            if (Time.time < earlyAt || round == null || !round.HasBuilt) return;
-            earlyAt = Time.time + .5f;
-            int last = round.Sections.Count - 1;
-            while (last > 0 && (round.Sections[last] == null || round.Sections[last] == hall)) last--;
-            float lead = float.MaxValue;
-            bool there = false;
-            foreach (var r in finish.Runners)
-            {
-                var body = Body(r);
-                if (body == null || !round.TryLocate(body.position, out int here, out bool corridor)) continue;
-                lead = Mathf.Min(lead, Left(r.Team, body.position, here, corridor));
-                there |= here >= last;
-            }
-            if (!early && !there) return;
-            if (!early) Debug.Log("[PawnRush] 선두가 마지막 코스에 들어섬: 뒤처진 폰에게 버프");
-            early = true;
-            foreach (var r in finish.Runners)
-            {
-                var body = Body(r);
-                if (body == null || !round.TryLocate(body.position, out int here, out bool corridor)) continue;
-                var late = Of(r);
-                late.Behind = Left(r.Team, body.position, here, corridor) - lead;
-                late.Is = late.Behind > (late.Is ? CaughtUp : Behind);
-            }
-            PickBots();
-            foreach (var r in finish.Runners)
-            {
-                if (Body(r) == null) continue;
-                var late = Of(r);
-                Buff(r, late, late.Is && Helped(r) && (BuffForPromoted || StillPawn(r)));
-            }
-        }
-
-        static void Buff(CrownFinish.Runner r, Late late, bool on)
-        {
-            if (late.Seventh == on) return;
-            late.Seventh = on;
-            if (on) Debug.Log($"[PawnRush] 7랭크의 폰: {r.Name}, {late.Behind:0} m 뒤처짐");
-            LateHelp.Seventh(r.Driver, on);
-        }
+        // ------------------------------------------------------------------ measuring the way
 
         bool Inside(Vector3 at)
         {
@@ -377,19 +354,44 @@ namespace ChessFight.PawnRush
                 var s = round.Sections[i];
                 if (s == hall) break;
                 if (s == null || i == here && corridor) continue;
-                var path = PathOf(s, team);
-                if (path == null) left += i == here ? Vector3.Distance(at, s.ExitWorld.position) : 40f;
-                else left += ProgressPath.Length(path) - (i == here ? ProgressPath.Along(path, at, out _) : 0f);
+                var way = Way(s, team);
+                if (way == null) left += i == here ? Vector3.Distance(at, s.ExitWorld.position) : 40f;
+                else left += ProgressPath.Length(way) - (i == here ? ProgressPath.Along(way, at, out _) : 0f);
             }
             return Mathf.Max(left, straight);
         }
 
-        List<Vector3> PathOf(PawnRushSection s, int team)
+        /// <summary>A team's way through the whole round: every section's own, straight from one to the next (the passages are straight, a mini-game
+        /// is crossed from door to door), and into the throne room.</summary>
+        IReadOnlyList<Vector3> WholeWay(int team)
         {
-            var path = s.GetComponentInChildren<ProgressPath>(true);
-            if (path == null || path.Count < 2) return null;
-            if (!paths.TryGetValue(path, out var both)) paths[path] = both = new[] { path.World(Teams.White), path.World(Teams.Black) };
-            return both[team == Teams.Black ? 1 : 0];
+            if (hall == null || round == null || !round.HasBuilt) return null;
+            int side = team == Teams.Black ? 1 : 0;
+            if (whole[side] != null) return whole[side];
+            var all = new List<Vector3>();
+            foreach (var s in round.Sections)
+            {
+                if (s == null) continue;
+                if (s == hall) break;
+                var way = Way(s, team);
+                if (way != null) { all.AddRange(way); continue; }
+                all.Add(s.EntryWorld.position);
+                all.Add(s.ExitWorld.position);
+            }
+            var door = hall.EntryWorld;
+            all.Add(door.position);
+            all.Add(door.position + door.rotation * Vector3.forward * 5f);
+            return whole[side] = all;
+        }
+
+        List<Vector3> Way(PawnRushSection s, int team)
+        {
+            if (!ways.TryGetValue(s, out var both))
+            {
+                var path = s.GetComponentInChildren<ProgressPath>(true);
+                ways[s] = both = path == null || path.Count < 2 ? null : new[] { path.World(Teams.White), path.World(Teams.Black) };
+            }
+            return both?[team == Teams.Black ? 1 : 0];
         }
     }
 }

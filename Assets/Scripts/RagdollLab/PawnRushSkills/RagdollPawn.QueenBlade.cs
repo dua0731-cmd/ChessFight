@@ -37,7 +37,7 @@ namespace ChessFight.RagdollLab
         public bool QueenBladeTower => QueenBladeStep == 5 && (planNote & QbTowerNote) != 0;
         /// <summary>Her own camera stands back (OrbitCamera.StandBack: degrees wider, metres further back, metres higher), so that she sees
         /// the board, and what goes off behind her; nearer while she gathers strength for the quick one.</summary>
-        public Vector3 CameraStandBack => QueenBladeStep == 0 ? Vector3.zero : QueenBladeStep == 2 ? (planPhase == PlanPhase.Windup ? new Vector3(3f, 1.2f, 1f) : new Vector3(9f, 3f, 1.3f))
+        public Vector3 CameraStandBack => QueenBladeStep == 0 ? LateStandBack /* R1259 */ : QueenBladeStep == 2 ? (planPhase == PlanPhase.Windup ? new Vector3(3f, 1.2f, 1f) : new Vector3(9f, 3f, 1.3f))
             : QueenBladeStep == 3 ? new Vector3(9f, 3.4f, 1.9f) : QueenBladeStep == 4 ? new Vector3(8f, 3f, 2.2f) : QueenBladeStep == 5 ? new Vector3(13f, 4.2f, 1.6f) : planPhase == PlanPhase.Windup
             ? (planNote & QbHeavyNote) != 0 ? new Vector3(0f, 0f, 0.3f) : new Vector3(-5f, -1.9f, -0.1f) : new Vector3(6f, 2.3f, 0.9f);
 

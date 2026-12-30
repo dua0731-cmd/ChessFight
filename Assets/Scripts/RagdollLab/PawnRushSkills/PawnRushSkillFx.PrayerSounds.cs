@@ -7,7 +7,7 @@ using UnityEngine;
 namespace ChessFight.RagdollLab
 {
     /// <summary>
-    /// R1251: the sounds of the bishop's prayer, all made in code: bells, a choir and a stuffy sermon out of sung vowels (a buzz
+    /// R1251: the sounds of the bishop's prayer, all made in code: bells, a choir, a praying priest and a barking sermon out of sung vowels (a buzz
     /// shaped by a mouth's resonances), doves, bonks. Computed on another thread when a course has a bishop who prays; one not
     /// ready yet stays silent.
     /// </summary>
@@ -15,12 +15,10 @@ namespace ChessFight.RagdollLab
     {
         enum PrSnd
         {
-            Bell, Chant, Chime, Fanfare, Pop, Fail, Swish, Bonk, Snap, Coo, Flap, Peck, Tick, Coin, Rise, Thud, Choir, Slap, Sob,
+            Bell, Chant, Chime, Fanfare, Pop, Fail, Swish, Bonk, Snap, Coo, Flap, Peck, Tick, Coin, Rise, Thud, Choir, Woof, Slap, Sob,
             Sneeze, Scream, Suck, Slip, Door, Organ, Sheep, Chain, Boom, Lock, Snore,
-            // The prayer itself (PawnRushSkillFx.PrayerHymn.cs, PrayerSpeech): the mat, all he says, the solemn end, hit in the middle.
-            Cloth, Prayer, Amen, Ding, Squawk,
-            // What he preaches with the confession book open (dy 2026-12-30 20:35: "좀 고리타분하게").
-            Sermon, Ahem,
+            // The prayer itself (PawnRushSkillFx.PrayerHymn.cs): the mat, all he says, the end.
+            Cloth, Prayer, Amen,
             // 제네시스 and 딸랑이 종 (PawnRushSkillFx.PrayerMore.cs).
             Beam, Grace, Ting,
         }
@@ -196,12 +194,8 @@ namespace ChessFight.RagdollLab
             switch (id)
             {
                 case PrSnd.Cloth: return PrMatFlap();
-                case PrSnd.Prayer: return PrayerSpeech.Take();
+                case PrSnd.Prayer: return PrMurmur();
                 case PrSnd.Amen: return PrAmen();
-                case PrSnd.Squawk: return PrayerSpeech.Squawk();
-                case PrSnd.Ding: return PrLevel(PrFill(1.8f, t => PrPing(1244f, t, 2.6f) + 0.5f * PrPing(1251f, t, 3f) + 0.25f * PrPing(3110f, t, 9f)), 0.85f);   // (the bell on a counter)
-                case PrSnd.Sermon: return PrSermon();
-                case PrSnd.Ahem: return PrAhem();
                 case PrSnd.Beam: return PrBeam();
                 case PrSnd.Grace: return PrGrace();
                 case PrSnd.Ting: return PrTing();
@@ -314,6 +308,16 @@ namespace ChessFight.RagdollLab
                                 t => (0.75f + 0.25f * PSin(Mathf.PI * (t % 2f) / 2f)) * P01((t % 2f) * 9f + 0.02f) * P01((2f - t % 2f) * 9f + 0.02f), 1.12f, v * 0.21f + k * 0.4f);
                         }
                     return PrLevel(d, 0.6f, false);
+                }
+                case PrSnd.Woof:
+                {
+                    // "Wal!": from u to a, shut by an l, hoarse.
+                    var d = new float[(int)(0.17f * PrRate)];
+                    PrVoice(d, t => 205f + 120f * PSin(Mathf.PI * P01(t / 0.13f)) + 12f * PSin(PrTau * 61f * t), t => t < 0.09f ? PrMix(VowU, VowA, t / 0.045f) : PrMix(VowA, VowI, (t - 0.09f) / 0.12f), t => P01(t * 90f) * P01((0.17f - t) * 26f));
+                    var n = PrBand(0.17f, 31, t => 1500f, 1.2f, t => 0.16f * P01(t * 90f) * PExp(-t * 16f));
+                    PrLevel(d, 1f);
+                    for (int i = 0; i < d.Length && i < n.Length; i++) d[i] += n[i];
+                    return PrLevel(d, 0.85f);
                 }
                 case PrSnd.Slap:
                 {
