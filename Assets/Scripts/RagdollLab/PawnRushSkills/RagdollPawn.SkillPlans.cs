@@ -374,6 +374,9 @@ namespace ChessFight.RagdollLab
                 case PawnRushSkillIds.Strongman: UpdateStrongman(s, press, dt); break;
                 case PawnRushSkillIds.TWall: UpdateTWall(s, press, dt); break;
                 case PawnRushSkillIds.WallBuild: UpdateWallBuild(s, press, dt); break;
+                // The knight's two of R1239 (RagdollPawn.KnightRush.cs).
+                case PawnRushSkillIds.KnightLeap: UpdateKnightLeap(s, press, dt); break;
+                case PawnRushSkillIds.KnightRage: UpdateKnightRage(s, press, dt); break;
             }
         }
 

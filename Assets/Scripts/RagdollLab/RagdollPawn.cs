@@ -1780,6 +1780,7 @@ namespace ChessFight.RagdollLab
         void UseStamina(RagdollParams p, float amount)
         {
             if (amount <= 0f) return;
+            amount *= KrStaminaCost;   // R1239: the knight's rage hardly tires (RagdollPawn.KnightRush.cs)
             stamina = Mathf.Max(0f, stamina - amount);
             staminaIdle = 0f;
             if (stamina <= 0f) Exhausted = true;
@@ -3601,6 +3602,7 @@ namespace ChessFight.RagdollLab
             // A Pawn Rush skill moving a pawn into others decides what that contact does (a push or a
             // knockdown by its own rules); a wall ends a dash without flooring the dasher.
             if (other != null && (SkillShielded || other.SkillShielded)) return;
+            if (other != null && (KrFlying || other.KrFlying) && !Diving && !other.Diving) return;   // R1239: the knight's leap goes over heads, a bump on the way floors neither (a dive still does)
             if (other != null && (NmStomped(other) || other.NmStomped(this))) return;   // R1038: the knight and a piece its 나이트메어 stomped
             if (other == null && dashing && Mathf.Abs(normal.y) < 0.6f) return;
             if (other == null && SkillLandingSafe && normal.y > 0.6f) return;   // landing from a skill (10-11)
@@ -3617,6 +3619,7 @@ namespace ChessFight.RagdollLab
                     other.Knockdown("다이빙 태클", p.diveTackleHold);
                     other.AddVelocity((diveDirection * p.diveTacklePush + Vector3.up * (p.diveTacklePush * 0.4f)) * other.PushScale);
                     Tackles++;
+                    KrTackled(other);   // R1239: the knight's rage gains by it (RagdollPawn.KnightRush.cs)
                 }
                 return;
             }

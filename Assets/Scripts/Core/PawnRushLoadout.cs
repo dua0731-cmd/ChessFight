@@ -110,10 +110,17 @@ namespace ChessFight.Network
         // driven ultimate played out on the key (RagdollPawn.HolyDescent.cs); Sword Fight's loadout gives it to the bishop
         // (SwordFightSkills.RushUltOf), Pawn Rush keeps the long diagonal.
         public const int HolyDescent = 182;
+        // R1239 (dy, 12-30): the knight's two made anew - the leap of two presses, aimed by the player and not by a target,
+        // and the rage that ends flat out (RagdollPawn.KnightRush.cs). 220..224 are the knight's: 183..207 the bishop's
+        // prayer, 208.. his rope, 215..219 the queen's sword are kept for the threads that make them.
+        public const int KnightLeap = 220, KnightRage = 221;
 
-        /// <summary>One of the set 4판's skills (136..180, and the diagonal hit split off the two steps, 181): the skill
-        /// tree's own list; every other one is retired.</summary>
-        public static bool SetFour(int id) => (id >= Trip4 && id <= WallBuild) || id == DiagHit;
+        /// <summary>One of the set 4판's skills (136..180, the diagonal hit split off the two steps, 181, and the knight's two
+        /// of R1239): the skill tree's own list; every other one is retired.</summary>
+        public static bool SetFour(int id) => (id >= Trip4 && id <= WallBuild) || id == DiagHit || KnightRush(id);
+
+        /// <summary>One of the knight's two of R1239 (220, 221).</summary>
+        public static bool KnightRush(int id) => id == KnightLeap || id == KnightRage;
 
         /// <summary>One of the ten the user wrote (171..180, the "JY" tag), and the diagonal hit split off its two steps (181).</summary>
         public static bool SetFourJY(int id) => (id >= StepsDiag && id <= WallBuild) || id == DiagHit;
@@ -178,9 +185,11 @@ namespace ChessFight.Network
                 case PawnStorm: case PromoCountdown: case ForkBonk: case Burrow: case Bell: case Crook: case SafetyPin:
                 case Charge4: case Mower: case RookLift: case PerpetualCheck:
                 case RopePassant: case SwordThrow: case PinBeam: case JumpStomp: case TWall:
+                case KnightLeap:
                     return 2;
                 case RookDive: case Timber: case GatePig: case Insolent: case Procession: case ThroneDrop: case QueenSac4: case QueensGambit:
                 case KettleBow: case Giant: case Strongman: case WallBuild:
+                case KnightRage:
                     return 3;
                 default:
                     return SetFour(id) ? 1 : 0;
