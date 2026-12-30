@@ -648,7 +648,7 @@ model earring_chain 0.0000 0.0000 0.0000 0 0 1 RW earring chain 3
 model earring 0.0000 0.0000 0.0000 0 0 1 RW earring 4
 model earring_chain 0.0000 0.0000 0.0000 0 0 1 RW earring chain 4
 model trunk 0.0000 0.0000 0.0000 0 0 1 RW trunk shell
-model trunk_dividers 0.0000 0.0000 0.0000 0 0 1 RW trunk shell
+model trunk_dividers 0.0000 0.0000 0.0000 0 1 1 RW trunk shell
 model trunk_lid 0.0000 0.0000 0.0000 0 0 1 RW trunk lid
 model landing 0.0000 0.0000 83.5000 0 0 1 -
 model table 0.0000 0.0000 121.5000 0 0 1 -

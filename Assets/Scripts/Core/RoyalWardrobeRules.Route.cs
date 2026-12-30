@@ -86,13 +86,15 @@ namespace ChessFight.Network
         //   whoever falls off the shears comes back here   5 the cutting table   6 the ironing board's south end: whoever an iron
         //   throws off the board comes back here   7 the board's nose: whoever falls off the second rail comes back here   8 the
         //   last platform, before the gate
+        // (6 and 7 stand clear of the king's robe, whose fur and collar are solid (R1154): on the bare board before its near edge and
+        // after its far one, RoyalWardrobeBuilder.RobeTrim.cs.)
         public const int CheckpointFork = 1, CheckpointTray = 2, CheckpointCushion = 3, CheckpointLanding = 4, CheckpointTable = 5, CheckpointBoard = 6,
                          CheckpointNose = 7, CheckpointLast = 8;
         public static readonly double[] CheckpointX = { EntryX, 0, 0, 0, 0, 0, 0, 0, 0 };
         public static readonly double[] CheckpointY = { Ground, TopY, ChestY, ChestY, ChestY, RestY(0), BoardY, BoardY, RestY(RailCount) };
         public static readonly double[] CheckpointZ =
         {
-            StartZ, TopZ0 + 1.6, VanityZ - 1.9, CushionZ + 0.3, (LandZ0 + LandZ1) / 2, RestZ0(0) + 3, BoardZ0 + 2, NoseZ0 + 2.6, RestZ0(RailCount) + 3,
+            StartZ, TopZ0 + 1.6, VanityZ - 1.9, CushionZ + 0.3, (LandZ0 + LandZ1) / 2, RestZ0(0) + 3, BoardZ0 + 0.7, BoardZ1 - 0.75, RestZ0(RailCount) + 3,
         };
         public static readonly double[] CheckpointYaw = { 0, 0, 0, 0, 0, 0, 0, 0, 0 };
         public static readonly double[] CheckpointWidth = { 10, 5, 6, 4, 10, 10, 10, 6, 10 };

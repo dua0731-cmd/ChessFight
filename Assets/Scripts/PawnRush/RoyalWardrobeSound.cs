@@ -294,7 +294,7 @@ namespace ChessFight.PawnRush
             foreach (var c in GetComponentsInChildren<Collider>(true))
             {
                 string n = c.name;
-                if (n.StartsWith("RW chest ", StringComparison.Ordinal) || n == B.Names.IronBoard || n == B.Names.IronNose || n == B.Names.RidgeBody || n == B.Names.StaffTray)
+                if (n.StartsWith("RW chest ", StringComparison.Ordinal) || n == B.Names.IronBoard || n == B.Names.IronNose || n == B.Names.RidgeBody || n == B.Names.RobeBulk || n == B.Names.RobeFur || n == B.Names.RobeCloth || n == B.Names.StaffTray)
                 {
                     Stepped(c, "RwVelvetStep");
                     Landed(c, "RwVelvetLand");

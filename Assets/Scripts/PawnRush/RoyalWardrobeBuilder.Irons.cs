@@ -58,6 +58,7 @@ namespace ChessFight.PawnRush
             // The gown laid on it to be pressed (pictures; RoyalWardrobeBuilder.Dress.cs - before R1064 five lines drawn on
             // the board).
             Dress(b);
+            RobeTrim(b);
             Ridges(b);
             Irons(b);
         }
