@@ -247,6 +247,14 @@ namespace ChessFight.RagdollLab
                 case SkillFxKind.BishopRopeHook: BishopRopeHookFx(e); break;
                 case SkillFxKind.BishopRopeRelease: BishopRopeReleaseFx(e); break;
                 case SkillFxKind.BishopRopeSnap: BishopRopeSnapFx(e); break;
+                // R1250: 폰 러쉬 추가판's, a real one (PawnRushSkillFx.BishopCord.cs).
+                case SkillFxKind.RopeAnchor: RopeAnchorFx(e); break;
+                case SkillFxKind.RopeSlam: RopeSlamFx(e); break;
+                case SkillFxKind.RopeYank: RopeYankFx(e); break;
+                case SkillFxKind.RopeTrip: RopeTripFx(e); break;
+                case SkillFxKind.RopeWound: RopeWoundFx(e); break;
+                case SkillFxKind.RopeTie: RopeTieFx(e); break;
+                case SkillFxKind.RopeLoose: RopeLooseFx(e); break;
                 // JY-skill-lab 11-20: the hand feel (RagdollPawn.HandFeel.cs).
                 case SkillFxKind.SkillFeel: FeelFx(e); break;
                 // JY-skill-lab 11-21/22: the knight's ultimates (PawnRushSkillFx.Ult.cs, PawnRushSkillFx.UltScreen.cs).

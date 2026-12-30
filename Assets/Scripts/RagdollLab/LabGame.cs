@@ -574,7 +574,7 @@ namespace ChessFight.RagdollLab
             input.interact = !InteractKeyOff && use;
             input.skill = use && !matchUseWasDown;
             matchUseWasDown = use;
-            // (The match sends no hold of it; the support slot's test here reads it - off in the game's loadout.)
+            // (The bishop's rope reads it, R1250, and the support slot's test here - off in the game's loadout.)
             input.skillHeld = use;
             input.supportHeld = SupportKey != KeyCode.None && Input.GetKey(SupportKey);
             input.abilityHeld = intent.AbilityHeld;

@@ -17,6 +17,8 @@ namespace ChessFight.BotPlay
             public Vector3 Aim;
             public RagdollPawn Target;
             public bool Alternate;
+            public int RopePlan;                      // R1250: what this throw of the bishop's real rope is for (FollowRope)
+            public float RopeKeyUntil, RopeRightUntil;   // F, the right button held down till then
         }
 
         readonly SkillTurn[] skillTurns = new SkillTurn[12];
@@ -184,6 +186,8 @@ namespace ChessFight.BotPlay
                         break;
                     case Id.CrossRope:
                         if (!s.bishopRope || o.LassoedBy != null || distance < 2f || distance > s.bishopRopeRange - .5f || dot < .25f) continue;
+                        // (R1250: he swings it once round first, so it is where the other will be by then that counts)
+                        if (RagdollPawn.CordOn && (o.CordedBy != null || SkillDrift(p, o, d, s.ropeSwing) > s.bishopRopeRange)) continue;
                         break;
                     case Id.PinBeam:
                         if (distance > s.jyBeamRange || dot < .55f) continue;
@@ -280,6 +284,11 @@ namespace ChessFight.BotPlay
                 return;
             }
             var foe = turn.Target;
+            if (id == Id.CrossRope && RagdollPawn.CordOn)
+            {
+                FollowRope(b, clock, ref turn, ref input);
+                return;
+            }
             if (id == Id.CrossRope && p.SkillStage == SkillStage.Windup)
             {
                 input.shove = false;
@@ -312,6 +321,90 @@ namespace ChessFight.BotPlay
             PressSlot(p.ActiveSlot, ref input);
             turn.AgainAt = clock + .32f;
         }
+
+        // R1250: the bishop's rope with a person's keys. One swing at an enemy the game itself has found; who hangs on it is slammed
+        // (to the side with a drop or a wall when there is one) and then hauled in, or hauled in at once, or left tied to the floor;
+        // a miss that caught on the course becomes a rope across the way. Dragged along by one who falls, it lets go.
+        void FollowRope(Bot b, float clock, ref SkillTurn turn, ref PawnInput input)
+        {
+            var p = b.Pawn;
+            var foe = turn.Target;
+            input.shove = input.shoveHeld = input.grab = false;   // (the planner's dive or grab would be the rope's here)
+            switch (p.BishopCordPhase)
+            {
+                case CordPhase.None:
+                    if (p.SkillStage != SkillStage.Windup) return;
+                    if (SkillLive(foe)) input.aim = SkillAim(p, foe, Id.CrossRope);
+                    if (clock < turn.AgainAt) return;
+                    if (p.BishopCordAim != null && SkillLive(p.BishopCordAim))
+                    {
+                        input.shove = true;
+                        turn.ThrowAt = turn.RopeKeyUntil = turn.RopeRightUntil = 0f;
+                        uint roll = unchecked((uint)(seed + b.Index * 71 + p.SkillUses * 193) * 2654435761u) >> 24;
+                        turn.RopePlan = roll < 144 ? 0 : roll < 208 ? RopeHaul : RopeTie;
+                    }
+                    else if (p.SkillStageTime > .44f || !SkillLive(foe)) PressSlot(p.ActiveSlot, ref input);
+                    else return;
+                    turn.AgainAt = clock + .22f;
+                    return;
+                case CordPhase.Swing:
+                    if (SkillLive(foe)) input.aim = SkillAim(p, foe, Id.CrossRope);
+                    return;
+                case CordPhase.Anchor:
+                    if (p.BishopCordTime > .5f) input.shove = true;
+                    return;
+                case CordPhase.Slam:
+                    // Off the edge with him, and the rope let go in time - one in four does not think of it and goes along.
+                    if (!p.RopeOverDrop || clock < turn.AgainAt || ((p.SkillUses * 7 + b.Index) & 3) == 0) return;
+                    PressSlot(p.ActiveSlot, ref input);
+                    turn.AgainAt = clock + .3f;
+                    return;
+                case CordPhase.Hold:
+                    break;
+                default:
+                    return;
+            }
+            if (p.BishopCordTowed)
+            {
+                if (turn.ThrowAt <= 0f) turn.ThrowAt = clock + .25f;   // (as long as it takes to see it)
+                else if (clock >= turn.ThrowAt)
+                {
+                    PressSlot(p.ActiveSlot, ref input);
+                    turn.ThrowAt = clock + .3f;
+                }
+                return;
+            }
+            turn.ThrowAt = 0f;
+            // Unlike a press, what is held is overwritten by the next render frame before the physics step (as the strongman's grab).
+            if (clock < turn.RopeKeyUntil) input.skillHeld = true;
+            if (clock < turn.RopeRightUntil) input.grab = true;
+            var on = p.BishopCordOn;
+            if (on == null || on.Hips == null || clock < turn.AgainAt || p.BishopCordTime < .4f) return;
+            Vector3 to = on.Hips.position - p.Hips.position;
+            to.y = 0f;
+            SetSkillAim(ref turn, ref input, to.sqrMagnitude > .01f ? to.normalized : p.Facing, clock);
+            turn.AgainAt = clock + .3f;
+            if (turn.RopePlan < 2 && !on.JyGiantNow)
+            {
+                Vector3 right = Vector3.Cross(Vector3.up, input.aim), feet = p.FeetPoint, ahead = input.aim * .8f;
+                bool leftFloor = SkillGround(p, feet + ahead - right * 2.2f), rightFloor = SkillGround(p, feet + ahead + right * 2.2f);
+                if (leftFloor == rightFloor ? ((p.SkillUses + turn.RopePlan) & 1) == 0 : !leftFloor) input.shove = true;
+                else
+                {
+                    input.grab = true;
+                    turn.RopeRightUntil = clock + .08f;
+                }
+                turn.RopePlan++;
+                return;
+            }
+            PressSlot(p.ActiveSlot, ref input);
+            if (turn.RopePlan < RopeTie) return;
+            input.skillHeld = true;
+            turn.RopeKeyUntil = clock + p.PawnRushSkills.ropeKeyHold + .2f;
+        }
+
+        // SkillTurn.RopePlan: 0 and 1 the slams asked for so far, then he is hauled in; tied where they stand.
+        const int RopeHaul = 2, RopeTie = 3;
 
         // Only a short, continuous, level floor is a travel lane. Reject moving surfaces, a kill trigger, a
         // wall or an ambiguous ray (e.g. inside a scrum) instead of committing the bot past an obstacle.

@@ -188,8 +188,8 @@ namespace ChessFight.RagdollLab
 
         /// <summary>What 폰 러쉬 추가판 starts every round with (R1257, dy 2026-12-30: the prototypes for the team to try together): the
         /// game's own, with each new skill in its piece's slot from the start, so nobody has to open the skill tree first. The pawn
-        /// keeps its two (its diagonal headbutt is the new one there, RagdollPawn.SetFourJY.cs) and the rook his. The queen's 무엄하다!
-        /// moves to E: the body it shrinks has its own camera in this edition.</summary>
+        /// keeps its two (its diagonal headbutt is the new one there, RagdollPawn.SetFourJY.cs), and the rook and the queen theirs: the
+        /// queen's greatsword is being thought out anew (dy 2026-12-30, 20:21) and waits in the skill tree.</summary>
         static PawnRushLoadout PlusLoadout(PawnRushLoadout loadout)
         {
             void Pair(PieceKind piece, int f, int e)
@@ -200,7 +200,6 @@ namespace ChessFight.RagdollLab
             }
             Pair(PieceKind.Knight, PawnRushSkillIds.KnightLeap, PawnRushSkillIds.KnightRage);
             Pair(PieceKind.Bishop, PawnRushSkillIds.CrossRope, PawnRushSkillIds.Prayer);
-            Pair(PieceKind.Queen, PawnRushSkillIds.QueenBlade, PawnRushSkillIds.Insolent);
             return loadout;
         }
 

@@ -69,6 +69,7 @@ namespace ChessFight.RagdollLab
             OrbitCamera.WheelTaken = body => PawnOf(body)?.WheelOnSkill == true;
             OrbitCamera.StandBack = body => PawnOf(body)?.CameraStandBack ?? Vector3.zero;   // R1252
             CameraBody.SizeOf = body => PawnOf(body)?.CameraSize ?? 1f;   // R1258
+            OrbitCamera.SidesTaken = body => PawnOf(body)?.SidesOnSkill == true;
         }
 
         static Vector3? SteadyOf(Transform body)

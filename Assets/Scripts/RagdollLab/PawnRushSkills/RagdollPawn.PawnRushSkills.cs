@@ -225,6 +225,14 @@ namespace ChessFight.RagdollLab
         // result, by: the bishop, target: the one it happens to, normal: x the result's own small number, y its thing's
         // (RagdollPawn.Prayer.cs, PawnRushSkillFx.Prayer.cs). Last, so no kind's number moves; an older PC skips it.
         Prayer,
+        // R1250, the bishop's rope as a real one (RagdollPawn.BishopCord.cs, SkillRope.cs). RopeSwing: the loop starts round over
+        // its head (size: the seconds of the first turn). RopeAnchor: hooked on the floor (count 0) or a wall (1); at: there,
+        // dir: its normal. RopeSlam: the enemy on it is swung up, to the left (0) or the right (1), size the seconds; crashes on
+        // the floor (2) or against a wall (3). RopeYank: hauled in - the lean (0), off his feet toward the bishop (1) or the
+        // corner the rope goes round (2); flung into it (3, by and target: him). RopeTie: the bishop goes down to tie (0); tied to
+        // a peg (1), a wall (2), another enemy (3), size: how long it stays. RopeTrip: someone fell over it, by the legs (0) or
+        // the neck (1). RopeWound: wound round his legs, he falls. RopeLoose: a tied rope comes loose. Last, as ever.
+        RopeSwing, RopeAnchor, RopeSlam, RopeYank, RopeTie, RopeTrip, RopeWound, RopeLoose,
     }
 
     public struct SkillFxEvent
@@ -347,7 +355,11 @@ namespace ChessFight.RagdollLab
         /// <summary>Raise a skill's moment from outside a pawn: a tripwire's, or (R111) one a network client was sent.</summary>
         public static void RaiseSkillFx(SkillFxEvent e)
         {
-            if (e.kind == SkillFxKind.BishopRopeThrow && e.by != null && e.by.NetworkPuppet) e.by.HearLassoThrown(e.size);   // (R1227)
+            if (e.kind == SkillFxKind.BishopRopeThrow && e.by != null && e.by.NetworkPuppet)
+            {
+                e.by.HearLassoThrown(e.size);   // (R1227)
+                e.by.HearCordThrown(e.size);    // (R1250)
+            }
             if (e.kind == SkillFxKind.KnightRush) KrSee(e);
             SkillFx?.Invoke(e);
         }
@@ -572,6 +584,7 @@ namespace ChessFight.RagdollLab
             skillMoveRaw = input.move;
             skillGrabRaw = input.grab;
             PreLassoDrag();          // 10-26: a bishop's rope's drag of the last step taken off before the run
+            PreCordDrag();           // (R1250: the real rope's)
             HoldKeysForKingCall();   // R146: on its way in to its king
             SupportKeys();           // 11-22: G's press, the leader standing for its support, the one carried (RagdollPawn.Support.cs)
             ChainGrabKey();          // R153: a rook's chain handle held out to it (the right click), or riding the chain
@@ -594,6 +607,7 @@ namespace ChessFight.RagdollLab
                 input.shoveHeld = false;
                 input.grab = false;
             }
+            if (skillPiece == PieceKind.Bishop && cordPhase != CordPhase.None) CordKeys();   // R1250: the slams, the swing, the tie (RagdollPawn.BishopCord.cs)
             // A right click that was down when the aim began, or that called it off, grabs nothing until let go.
             if (skillGrabLatch && !input.grab) skillGrabLatch = false;
             if (Aiming || skillGrabLatch) input.grab = false;
@@ -647,7 +661,8 @@ namespace ChessFight.RagdollLab
                 if (State != PawnState.Active || Floating) bindLeft = 0f;
                 else HoldBound(dt);
             }
-            UpdateLassoDrag(s, dt);   // 10-26: a bishop's rope round its waist, or held taut by it
+            if (CordOn) UpdateCordDrag(s, dt);   // (R1250: 폰 러쉬 추가판's rope)
+            else UpdateLassoDrag(s, dt);   // 10-26: a bishop's rope round its waist, or held taut by it
             UpdateHillStates(dt);     // a close guard on it, squashed and sliding (RagdollPawn.HillSkills.cs)
             UpdateBookStates(s, dt);  // touched, numb, a ghost, sent flying by a rook (RagdollPawn.BookSkills.cs)
             UpdateKitStates(s, dt);   // heavy feet, how long it has lain down (RagdollPawn.KitSkills.cs)
@@ -718,6 +733,7 @@ namespace ChessFight.RagdollLab
             ClearKingCall();
             ClearRookChain();
             ClearLasso();
+            ClearCord();
             ClearPlanSkills();
         }
 
@@ -1552,7 +1568,8 @@ namespace ChessFight.RagdollLab
         {
             if (s.bishopRope)
             {
-                UpdateBishopLasso(s, press, confirm, cancel, dt);   // 10-26: the X rope (RagdollPawn.BishopLasso.cs)
+                if (CordOn) UpdateBishopCord(s, press, confirm, cancel, dt);   // R1250: the real rope (RagdollPawn.BishopCord.cs)
+                else UpdateBishopLasso(s, press, confirm, cancel, dt);   // 10-26: the X rope (RagdollPawn.BishopLasso.cs)
                 return;
             }
             switch (skillStage)
@@ -1802,6 +1819,13 @@ namespace ChessFight.RagdollLab
                     }
                     break;
                 }
+                case PieceKind.Bishop when s.bishopRope && CordOn:
+                {
+                    if (skillStage == SkillStage.None) break;
+                    Vector3 end = cordPhase != CordPhase.None ? cordTip : cordAim != null ? cordAim.LassoBelly : LassoHands + cordDir * s.bishopRopeRange;
+                    SkillMarks.Segment(Mark(ref markC, "Bishop rope"), LassoHands, end, new Color(0.75f, 0.6f, 0.4f, cordOn != null ? 1f : 0.6f), 0.04f, false);
+                    break;
+                }
                 case PieceKind.Bishop when s.bishopRope:
                 {
                     // 10-26: the X rope, plain: a line from the hands to where it would go, or to where it is.
@@ -1897,7 +1921,8 @@ namespace ChessFight.RagdollLab
                 return;
             }
             // 10-26: the bishop on its rope (RagdollPawn.BishopLasso.cs).
-            if (LassoPose(ref armL, ref armR, ref chest, ref head, ref thighL, ref thighR, ref footL, ref footR)) return;
+            if (CordOn && CordPose(ref armL, ref armR, ref chest, ref head, ref thighL, ref thighR, ref footL, ref footR)) return;
+            if (!CordOn && LassoPose(ref armL, ref armR, ref chest, ref head, ref thighL, ref thighR, ref footL, ref footR)) return;
             if (HillPose(ref chest, ref head)) return;   // Queen of the Hill's six (a lean only)
             if (skillPiece == PieceKind.Knight && skillStage == SkillStage.Windup)
             {

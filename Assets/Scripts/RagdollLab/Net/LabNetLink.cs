@@ -794,7 +794,8 @@ namespace ChessFight.RagdollLab
                 if (barricades[i] != null)
                     skillOut.Barricades.Add(new SkillWireBarricade { Index = (byte)i, Standing = barricades[i].Standing, RegrowLeft = barricades[i].RegrowLeft });
             int budget = RagdollNetProtocol.MaxBytes - RagdollNetProtocol.HeaderBytes;
-            int fit = SkillWire.EventsThatFit(budget, skillOut.States.Count, skillOut.Wires.Count, skillOut.Barricades.Count, 255);
+            SkillRope.Capture(skillOut, budget, RefOf);
+            int fit = SkillWire.EventsThatFit(budget, skillOut.States.Count, skillOut.Wires.Count, skillOut.Barricades.Count, 255, SkillWire.RopesSize(skillOut));
             foreach (ulong id in NetRoster.Keys)
             {
                 if (id == NetSelf) continue;
@@ -1144,6 +1145,7 @@ namespace ChessFight.RagdollLab
                 lastSkillsTime = skillIn.HostTimeMs;
                 ApplyStates();
                 ApplyWires();
+                SkillRope.Apply(skillIn, PawnOf);
                 var barricades = SkillBarricade.All;
                 foreach (var b in skillIn.Barricades)
                 {
@@ -1491,6 +1493,7 @@ namespace ChessFight.RagdollLab
                 }
                 SkillTripwire.ReserveIds(highest);
                 remoteWires.Clear();
+                SkillRope.TakeOver();
                 foreach (var b in SkillBarricade.All) if (b != null) b.Remote = false;
                 tick = lastTick;   // clients keep accepting "newer" snapshots
                 StartHostingGuard();
@@ -1505,6 +1508,7 @@ namespace ChessFight.RagdollLab
                     wire.Yield();
                     remoteWires[wire.NetId] = wire;
                 }
+                SkillRope.HandOver();
                 foreach (var b in SkillBarricade.All) if (b != null) b.Remote = true;
                 StopHostingGuard();
                 lastTick = 0;
@@ -1594,6 +1598,7 @@ namespace ChessFight.RagdollLab
             DropRemoteWires();
             var wires = new List<SkillTripwire>(SkillTripwire.LiveWires);
             foreach (var wire in wires) if (wire != null) Destroy(wire.gameObject);
+            SkillRope.ClearAll();
             foreach (var b in SkillBarricade.All) if (b != null) b.ApplyNet(true, 0f);
         }
 

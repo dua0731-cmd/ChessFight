@@ -1321,7 +1321,7 @@ namespace ChessFight.RagdollLab
                     facing = new Vector3(Mathf.Sin(yaw), 0f, Mathf.Cos(yaw));
                 }
             }
-            else if (moving && !Grabbing && hookPhase != HookPhase.Charging && !LassoFacesTarget)   // swinging the hook, it faces the aim; holding the bishop's rope, the piece on it
+            else if (moving && !Grabbing && hookPhase != HookPhase.Charging && !LassoFacesTarget && !CordFacesTarget)   // swinging the hook, it faces the aim; holding the bishop's rope, the piece on it
             {
                 float current = Mathf.Atan2(facing.x, facing.z) * Mathf.Rad2Deg;
                 float target = Mathf.Atan2(move.x, move.z) * Mathf.Rad2Deg;
@@ -1491,13 +1491,13 @@ namespace ChessFight.RagdollLab
             float lean = (Posture(p.runLean, p.sprintLean) * speedN + drive) * leanAlign;
             if (shoveTimer > 0f) lean += p.shoveLean;
             else if (input.grab && !Grabbing) lean += p.grabLean;
-            lean -= LassoLeanBack;   // 10-26: the Pawn Rush bishop hauling on its rope leans back (RagdollPawn.BishopLasso.cs)
+            lean -= LassoLeanBack + CordLeanBack;   // 10-26: the Pawn Rush bishop hauling on its rope leans back (RagdollPawn.BishopLasso.cs)
             lean += PawnRushSlopeLean(planted);   // Pawn Rush only: into a climb, back from a descent
             // Rolling toward the stance leg reads as weight when the legs alternate. With both legs
             // together there is no stance side, so the same roll reads as a limp - fade it out.
             float roll = Posture(p.stepRoll, p.sprintRoll) * Mathf.Sin(gait) * speedN * (1f - p.boundGait) * leanAlign;
-            anchor.MoveRotation(ReelLean() * HoldLean(p, dt) * LeanIntoAcceleration(p, dt) * Quaternion.AngleAxis(BodyTurn + SkillTurn, Vector3.up) * Quaternion.LookRotation(facing, Vector3.up)
-                                * Quaternion.Euler(lean + Mathf.Clamp(SkillLean, -12f, 15f), 0f, roll));
+            anchor.MoveRotation(ReelLean() * HoldLean(p, dt) * LeanIntoAcceleration(p, dt) * Quaternion.AngleAxis(BodyTurn + SkillTurn + CordTurn, Vector3.up) * Quaternion.LookRotation(facing, Vector3.up)
+                                * Quaternion.Euler(lean + Mathf.Clamp(SkillLean, -12f, 15f), 0f, roll + CordRoll));
             ClampOverspeed(p, dt);
         }
 
@@ -3799,6 +3799,7 @@ namespace ChessFight.RagdollLab
 
         public void Teleport(Vector3 hipsPosition, Vector3 faceDirection)
         {
+            DropCordTies("순간이동 (되살아남 등)");
             DropLassoTies("순간이동 (되살아남 등)");   // R965: no bishop's rope goes with a respawn
             SpendCutSkill();   // R1234: a skill a respawn cuts short has been used (RagdollPawn.RespawnGuard.cs)
             ClearActions();

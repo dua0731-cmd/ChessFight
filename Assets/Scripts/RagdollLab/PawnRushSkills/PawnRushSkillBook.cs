@@ -541,8 +541,14 @@ namespace ChessFight.RagdollLab
             return e != null ? e.name : id == 0 ? "" : "스킬 " + id;
         }
 
+        // R1250: 폰 러쉬 추가판's 교차 밧줄 is a real rope (RagdollPawn.BishopCord.cs): the same place, other words.
+        const string RealRopeHow = "키 = 조준 (7 m) · 좌클릭 = 크게 한 바퀴 휘둘러 던지기 (누르고 있으면 계속 돌림) · 우클릭/키 = 취소\n적에게 걸리면 (최대 6초): 좌/우클릭 = 왼쪽/오른쪽으로 패대기 (세 번까지, 낭떠러지 쪽으로 칠 때 키 = 놓아서 떨어뜨리기) · 키 = 낚아채기 · 키 길게 = 내 쪽 끝을 옆의 적 · 벽 · 바닥에 묶기 · 휠 = 길이 · 둘레를 두 바퀴 돌면 감겨 쓰러짐 · 기둥에 걸리면 꺾임\n바닥이나 벽에 걸리면: 좌클릭/키 = 내 쪽 끝도 묶어 12초 동안 걸려 넘어지는 줄 (세 명까지) · 우클릭 = 거두기 · 낙사 시 함께 끌려갈 수 있음 · 쿨 8초";
+        const string RealRopeCard = "밧줄을 휘둘러 던져 적을 패대기치고 낚아챈다. 지형에 묶으면 걸려 넘어지는 줄이 된다";
+        static bool RealRope(int id) => id == PawnRushSkillIds.CrossRope && ChessFight.Network.PawnRushPlus.On;
+
         public static string How(int id)
         {
+            if (RealRope(id)) return RealRopeHow;
             string fun = PawnRushFunNumbers.How(id);   // (12-05 fun test: the words of a skill the test changed, while its part is on)
             if (fun != null) return fun;
             if (id == PawnRushSkillIds.DiagHit && PawnRushPlus.On)   // (R1257)
@@ -713,6 +719,7 @@ namespace ChessFight.RagdollLab
         /// <summary>A skill's line for the promotion card.</summary>
         public static string Card(int id)
         {
+            if (RealRope(id)) return RealRopeCard;
             var e = Find(id);
             if (e == null) return "";
             string fun = PawnRushFunNumbers.Card(id);   // (12-05 fun test: the line of a skill the test changed, while its part is on)

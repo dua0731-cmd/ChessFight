@@ -131,6 +131,7 @@ namespace ChessFight.RagdollLab
         {
             if (NetworkPuppet) return;
             DropLassoTies("눈덩이에 파묻힘");
+            DropCordTies("눈덩이에 파묻힘");
             ClearActions();
             Diving = false;
             SetNetworkPuppet(true);

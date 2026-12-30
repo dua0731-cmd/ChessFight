@@ -292,6 +292,7 @@ namespace ChessFight.RagdollLab
             switch (kind)
             {
                 case SkillFxKind.BishopRopeHook: return count == 0;
+                case SkillFxKind.RopeTie: return count == 3;     // R1250: the bishop's end tied round another
                 case SkillFxKind.BishopTrip: return true;
                 case SkillFxKind.JyRope: return count == 4;
                 case SkillFxKind.JyStrong: return count == 2;
