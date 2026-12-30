@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using ChessFight.Gameplay;
 using ChessFight.Network;
 using ChessFight.PawnRush;
 using UnityEngine;
@@ -13,7 +14,8 @@ namespace ChessFight.BotPlay
     //                            turn), with the pieces a match has by then; the crown judges as in a match (a team's
     //                            majority on it), and a few seconds after it the next round follows
     //   -botThronePiece rook     the person's piece (rook, bishop, knight, queen or pawn)
-    //   -botThroneLate 20        the person starts that many seconds after the first (default 0: among the leaders)
+    //   -botThroneLate 20        the person starts that many seconds after the first (default 0: among the leaders); with -plus,
+    //                            from 6 on, it comes in as the giant (R1259)
     //   -botThroneGaps W1:0,B2:18.4,B1:21.4,W2:47.4
     //                            who comes through the door when, in seconds (a real match's arrivals), instead of ArriveEvery
     //   -botCrownSeconds 0       how long the crown of the trial's hill takes to come down (DescendingCrown), to compare
@@ -68,10 +70,23 @@ namespace ChessFight.BotPlay
         // Still on its way to the hall: it stands at the door, and no clock of the safety net runs.
         bool ThroneWaits(Bot b, float clock, float now)
         {
-            if (!ThroneRace || clock >= ThroneArrives(b)) return false;
+            if (!ThroneRace) return false;
+            ThroneLateHelp(b, clock);
+            if (clock >= ThroneArrives(b)) return false;
             b.ProgressAt = now;
             b.Pawn.SetInput(default);
             return true;
+        }
+
+        // R1259: with -plus (폰 러쉬 추가판), a person that starts 6 s or more after the first (-botThroneLate) is helped as in a match:
+        // the 7th rank while it waits, the giant as it starts.
+        float throneHelped = -1f, throneGrown = -1f;   // (raceAt of the round it was done in)
+
+        void ThroneLateHelp(Bot b, float clock)
+        {
+            if (!b.IsSeat || !PawnRushPlus.On || ThroneArrives(b) < 6f) return;
+            if (throneHelped != raceAt && clock > 2f) { throneHelped = raceAt; LateHelp.Seventh?.Invoke(b.Driver, true); }
+            if (throneGrown != raceAt && clock >= ThroneArrives(b)) { throneGrown = raceAt; LateHelpRule.Try(b.Driver); }
         }
 
         void ThroneRaceEnd(float clock)
