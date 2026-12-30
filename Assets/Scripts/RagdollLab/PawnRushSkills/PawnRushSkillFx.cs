@@ -1470,11 +1470,12 @@ namespace ChessFight.RagdollLab
             readonly float height;
             readonly bool unseen;
 
-            public Text3D(Transform parent, Font font, string text, Color color, float height)
+            /// <param name="always">seen where the words of the effects are left out too (it was asked for by name)</param>
+            public Text3D(Transform parent, Font font, string text, Color color, float height, bool always = false)
             {
                 this.color = color;
                 this.height = height;
-                unseen = wordless.Contains(parent) && IsWord(text);
+                unseen = !always && wordless.Contains(parent) && IsWord(text);
                 root = new GameObject($"Text {text}").transform;
                 root.SetParent(parent, false);
                 for (int i = 0; i < 8; i++) outline[i] = Make(font, text, Ink, i);
