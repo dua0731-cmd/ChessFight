@@ -789,6 +789,7 @@ namespace ChessFight.RagdollLab
         {
             public RagdollPawn who;
             public float born, split = -1f, tipAt, along, side, off;
+            public bool down;
             public Vector3 foot;
             public Quaternion turn;
             public Vector3[] from;
@@ -814,7 +815,8 @@ namespace ChessFight.RagdollLab
             qbMated.Add(x);
         }
 
-        /// <summary>Each step: they stand, ride the board, and go over.</summary>
+        /// <summary>Each step: they stand, ride the board, go over, and lie there as they fell, rocking on their round side until they are
+        /// still. (Let go limp as he hit the floor, the body threw itself back up on its feet within 0.3 s.)</summary>
         void QbStands()
         {
             Vector3 right = Vector3.Cross(Vector3.up, planDir);
@@ -823,7 +825,7 @@ namespace ChessFight.RagdollLab
                 var x = qbMated[n];
                 var o = x.who;
                 if (o == null || o.State != PawnState.Ragdoll || o.NetworkPuppet) { qbMated.RemoveAt(n); continue; }
-                float t = qbClock - x.born, k = Mathf.Clamp01(t / T.MateStand), lift = 0f, lean = 0f, over = 0f;
+                float t = qbClock - x.born, k = Mathf.Clamp01(t / T.MateStand), lift = 0f, lean = 0f, over = 0f, lain = 0f;
                 k = 1f - (1f - k) * (1f - k);
                 if (x.split >= 0f)
                 {
@@ -831,33 +833,31 @@ namespace ChessFight.RagdollLab
                     lean = T.MateTilt(w - Mathf.Max(0f, x.along) / T.Square * T.MateRun);
                     lift = Mathf.Max(0f, (T.MateFiles + 0.5f) * T.Square - x.off) * Mathf.Sin(lean * Mathf.Deg2Rad);
                     over = Mathf.Clamp01((w - x.tipAt) / T.MateTipping);
+                    lain = Mathf.Max(0f, w - x.tipAt - T.MateTipping);
                 }
+                // (Struck by somebody else as he lies there: he goes with that.)
+                if (x.down && o.bodies[0].linearVelocity.sqrMagnitude > 9f) { qbMated.RemoveAt(n); continue; }
                 Vector3 away = right * x.side, foot = x.foot + Vector3.up * lift;
-                const float Base = 0.16f;   // (over the edge of its foot)
-                Quaternion tip = Quaternion.AngleAxis(lean + (86f - lean) * Mathf.Pow(over, 2.3f), Vector3.Cross(Vector3.up, away));
-                Vector3 edge = foot + away * Base;
+                const float Base = 0.27f;   // (over the edge of its foot, as wide as the body is there: any nearer and it lies in the floor)
+                float knock = 7f * Mathf.Exp(-7f * lain) * Mathf.Abs(Mathf.Sin(13f * lain)), rock = 34f * x.side * Mathf.Exp(-1.5f * lain) * Mathf.Sin(6.5f * lain);
+                Quaternion tip = Quaternion.AngleAxis(lean + (86f - knock - lean) * Mathf.Pow(over, 2.3f), Vector3.Cross(Vector3.up, away));
+                Vector3 edge = foot + away * Base, axis = tip * Vector3.up;
+                Quaternion roll = Quaternion.AngleAxis(rock, axis);
+                Vector3 mid = edge + tip * (foot - edge) + Vector3.Cross(axis, Vector3.up) * (rock * Mathf.Deg2Rad * Base);
                 for (int i = 0; i < o.bodies.Length; i++)
                 {
                     var rb = o.bodies[i];
                     if (rb == null || rb.isKinematic) continue;
-                    Vector3 at = edge + tip * (foot + Vector3.up * o.standHeight + x.turn * o.bindPos[i] - edge);
-                    Quaternion turn = tip * (x.turn * o.bindRot[i]);
+                    Vector3 at = mid + roll * (tip * (Vector3.up * o.standHeight + x.turn * o.bindPos[i]));
+                    Quaternion turn = roll * tip * (x.turn * o.bindRot[i]);
                     rb.position = k < 1f ? Vector3.Lerp(x.from[i], at, k) : at;
                     rb.rotation = k < 1f ? Quaternion.Slerp(x.was[i], turn, k) : turn;
                     rb.linearVelocity = Vector3.zero;
                     rb.angularVelocity = Vector3.zero;
                 }
-                if (over < 1f) continue;
-                // Down: a little hop, and he rolls.
-                qbMated.RemoveAt(n);
-                Vector3 c = o.bodies[0].position, spin = away * (Random.value < 0.5f ? 5f : -5f);
-                foreach (var rb in o.bodies)
-                {
-                    if (rb == null || rb.isKinematic) continue;
-                    rb.linearVelocity = away * 0.7f + Vector3.up * 1.1f + Vector3.Cross(spin, rb.position - c);
-                    rb.angularVelocity = spin;
-                }
-                QbTell(M.MateDown, o, c, away);
+                if (over < 1f || x.down) continue;
+                x.down = true;   // (until he gets up: State)
+                QbTell(M.MateDown, o, o.bodies[0].position, away);
             }
         }
 
