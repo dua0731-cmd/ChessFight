@@ -36,6 +36,10 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 ## 0. 최근 기록 (최근 열 개 안팎)
 
+> **R1233 · 2026-12-30 · 왕실 천문대에 앞선 팀이 따라잡히는 자리 넣기: 두 안 제안 (문서 · 그림만, 코드 그대로, `develop`에 푸시, 사용자 선택 대기):** 사용자 "천문대 맵도 격차 줄이는 요소 도입 필요(대계단 현관홀의 오징어게임 다리 같은. 이게 없으니 이전 미니게임 클리어한 팀이 거의 무조건 이김)"
+> - 안 1 망원경 덮개(추천, 관측대, 구조 그대로)와 안 2 별똥별 징검다리(돔 밖 발코니, 출구가 6 m 뒤로). 계산으로는 세 명이 함께 20초 앞선 팀이 안 1에서 평균 2초, 안 2에서 15초 앞서 나간다. 글과 그림은 [제안](Docs/PawnRush/PAWN_RUSH_ROYAL_OBSERVATORY_CATCHUP_PROPOSAL.md).
+> - **다음:** 사용자가 고르면 회색 상자로 짓는다.
+
 > **R1234 · 2026-12-30 · 3 · 2 · 1과 "출발!" · "시작!"에 소리를 넣음, 두 모드 같음 (코드 · 문서, 프로토콜 그대로, `develop`에 푸시, main 아님, 사용자 Unity · Steam 미확인):** 사용자(12-30) "폰 러쉬 소드 파이트  3 2 1 출발! 시작! 사운드 없음".
 > - **까닭:** 숫자 소리는 로딩 화면의 카운트다운에 있었는데, 그 숫자가 경기 안(`MatchCount`)으로 옮겨 오면서 소리는 따라오지 않았다. 폰 러쉬는 "출발!"에 짧은 나팔(`sfx_start_go`)만 경기 음악과 겹쳐 작게 났고, 소드 파이트는 아무것도 없었다.
 > - **지금:** 3 · 2 · 1마다 묵직한 쇠 소리(`RevealCount`), "출발!" · "시작!"에 깊은 쿵(`RevealCountLast`)과 나팔. 모두 전에 사용자가 고른 소리(R594) · 만든 소리(R1020)이고 새 파일은 없다. 화면에 숫자를 띄우는 `MatchCount`가 직접 내므로 온라인으로 보내는 것도 없다. 효과음 크기를 따른다.
@@ -919,6 +923,7 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 ## 3. 진행 중인 일과 다음 할 일
 
+**다음 새 요청은 R1234부터** 기록한다(R1233은 왕실 천문대의 따라붙는 자리 제안, R1232는 main의 12-29 빌드 로그 분석, R1230은 해외 지연의 셋째 항목인 매칭 거리, R1229는 main의 소드 파이트 스킬 개편, R1228은 둘째 항목인 폰 러쉬의 짧게 이어 그리기 1단계, R1227은 폰 러쉬 스킬 이펙트를 실사로, R1226은 Steam 제출판과 main을 가르는 일, R1225는 develop의 해외 지연 회선 기록). 아래 줄들은 옛 안내다.
 **다음 새 요청은 R1238부터** 기록한다(R1237은 컨트롤러로 버튼 사이를 옮겨 다니는 메뉴, R1236은 Steam을 켜면 컨트롤러가 없음으로 읽히던 것, R1235는 설정의 "컨트롤러 버튼" 쪽, R1234는 12-29 빌드 플레이에서 나온 열한 가지, R1233은 엑스박스 컨트롤러. 컨트롤러의 넷은 아직 커밋 전이다). 아래 줄들은 옛 안내다.
 **다음 새 요청은 R1230부터** 기록한다(R1229는 소드 파이트 스킬 개편: 기물마다 스킬 3개 · 모아 베기와 늦게 일어남 삭제 · 퀸 전면 개편. `seoungtest` 브랜치에서 진행 중이고 main에는 아직 없다. 기획서와 구현 기록은 seoungtest의 `Docs/GameModes/SwordFight/SKILL_REWORK_PLAN_v0.1.md`. R1228은 develop의 해외 지연 둘째 항목). 아래 줄들은 옛 안내다.
 **다음 새 요청은 R1228부터** 기록한다(R1227은 폰 러쉬 스킬 이펙트를 실사로, R1226은 Steam 제출판과 main을 가르는 일, R1225는 develop의 해외 지연 회선 기록). 아래 줄들은 옛 안내다.
@@ -1194,7 +1199,7 @@ Prototype의41개 C# 파일은7개 asmref로 기존 어셈블리에 속한다.
 | 2-4 대연회장 | [설계 v0.4](Docs/PawnRush/PAWN_RUSH_BANQUET_HALL_DESIGN_v0.4.md) · [소리](Docs/PawnRush/PAWN_RUSH_BANQUET_HALL_SFX.md) | `GrandBanquetHall*` · `Banquet*` · `Tools/Run-GrandBanquetHall.ps1` |
 | 2-5 왕궁 주방 | [설계서](Docs/PawnRush/PAWN_RUSH_ROYAL_KITCHEN_DESIGN_v0.1.md) · [제작 `PLAN.md`](ArtSource/PawnRush/RoyalKitchenModels/PLAN.md) · [소리](Docs/PawnRush/PAWN_RUSH_ROYAL_KITCHEN_SFX.md) | `RoyalKitchen*` · `Tools/Run-RoyalKitchen.ps1` |
 | 3-1 왕의 서재 · 거인 체스 | [GIANT_CHESS_ONLINE](Docs/PawnRush/GIANT_CHESS_ONLINE.md) → [구조](Docs/PawnRush/ROYAL_LIBRARY_STRUCTURE.md) | `RoyalLibrary*` · Core `GiantChessReplay` · `GiantChessCourse` |
-| 3-2 왕실 천문대 | [구조안 v0.3](Docs/PawnRush/PAWN_RUSH_ROYAL_OBSERVATORY_STRUCTURE_v0.3.md) · [장애물 여덟 종](Docs/PawnRush/PAWN_RUSH_ROYAL_OBSERVATORY_OBSTACLES_v0.1.md) | `RoyalObservatory*` · `StarPetal` · `MeteorShower` · `SolarFlare` |
+| 3-2 왕실 천문대 | [구조안 v0.3](Docs/PawnRush/PAWN_RUSH_ROYAL_OBSERVATORY_STRUCTURE_v0.3.md) · [장애물 여덟 종](Docs/PawnRush/PAWN_RUSH_ROYAL_OBSERVATORY_OBSTACLES_v0.1.md) · [따라붙는 자리 제안 R1233](Docs/PawnRush/PAWN_RUSH_ROYAL_OBSERVATORY_CATCHUP_PROPOSAL.md) | `RoyalObservatory*` · `StarPetal` · `MeteorShower` · `SolarFlare` |
 | 3-3 왕실 금고실 | [금고실](Docs/PawnRush/PAWN_RUSH_ROYAL_VAULT.md) → [제작 명세 v6](Docs/PawnRush/PAWN_RUSH_ROYAL_VAULT_SPEC_v6.md) | Core `RoyalVaultRules*` · `RoyalVault*` · `Vault*` · `Tools/Run-RoyalVault.ps1` |
 | 3-4 왕실 옷방 | [설계 v0.2](Docs/PawnRush/PAWN_RUSH_ROYAL_WARDROBE_DESIGN_v0.2.md)(지금 배치는 §28 ~ §38) · 그래픽 [PLAN](ArtSource/PawnRush/RoyalWardrobe/PLAN.md) · [소리](Docs/PawnRush/PAWN_RUSH_ROYAL_WARDROBE_SFX.md)(R1154, 작업 브랜치) | Core `RoyalWardrobeRules*` · `RoyalWardrobe*` · `Wardrobe*` · `Tools/Run-RoyalWardrobe.ps1` · `Tools/Run-WardrobeCopy.ps1`(봇) |
 | 국왕 집무실(기획 번호 3-3, 프리팹 `Late_3-5`) | [설계서](Docs/PawnRush/PAWN_RUSH_KINGS_CABINET_DESIGN_v0.1.md)(맨 위 절 = R1126 안 A) · [개편 기획안](Docs/PawnRush/PAWN_RUSH_KINGS_CABINET_REDESIGN_PROPOSAL.md) · [모델링 메모](ArtSource/PawnRush/KingsCabinetModels/PLAN.md) | `KingsCabinetHall*` · `KingsCabinetBuilder*` · `Tools/Run-KingsCabinet.ps1` |
