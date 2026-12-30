@@ -28,8 +28,8 @@ namespace ChessFight.Game
         const float ReelEvery = .12f, KeepAim = .25f, Quiet = .3f, MouseWakes = 1.5f;
 
         static int down, held, fresh, heldBack, carried;
-        static int slot = -1, restFrame = -10, waitsFrame = -10, reelFrame = -10, escapeFrame = -1;
-        static bool backOnly, latched;
+        static int slot = -1, restFrame = -10, waitsFrame = -10, reelFrame = -10, sidesFrame = -10, escapeFrame = -1;
+        static bool backOnly, latched, sided;
         static bool newly, spent;   // a button went down this frame; the keyboard or the mouse was taken up with a stick or a button of the pad still held
         static Vector2 left, right, aim;
         static float reelAt, aimedAt = -10f, quietUntil, mouseMoved;
@@ -60,8 +60,8 @@ namespace ChessFight.Game
         {
             down = held = fresh = heldBack = carried = 0;
             slot = escapeFrame = -1;
-            restFrame = waitsFrame = reelFrame = -10;
-            backOnly = latched = told = hid = false;
+            restFrame = waitsFrame = reelFrame = sidesFrame = -10;
+            backOnly = latched = sided = told = hid = false;
             newly = spent = holding = false;
             holdAsked = holdDone = -10;
             PadFocus.Clear();
@@ -80,6 +80,9 @@ namespace ChessFight.Game
         public static void Rest() => restFrame = Time.frameCount;
         /// <summary>The wheel is a skill's now (the bishop's rope): d-pad up and down turn it.</summary>
         public static void TakeReel() => reelFrame = Time.frameCount;
+        /// <summary>The two mouse buttons are two sides now (R1250: the bishop's rope slams an enemy to the left or the right): the left
+        /// trigger is the left one's, the right trigger the right one's - otherwise it is the other way round.</summary>
+        public static void TakeSides() => sidesFrame = Time.frameCount;
         /// <summary>These buttons count for nothing until they are let go.</summary>
         public static void HoldBack(int buttons)
         {
@@ -97,8 +100,8 @@ namespace ChessFight.Game
                 case GameKey.Jump: return A;
                 case GameKey.Use: return X;
                 case GameKey.Skill: return Y;
-                case GameKey.Shove: return RT;
-                case GameKey.Grab: return LT;
+                case GameKey.Shove: return Sided ? LT : RT;
+                case GameKey.Grab: return Sided ? RT : LT;
                 case GameKey.Sprint: return LB;
                 case GameKey.Unstuck: return B;    // only a match reads it ...
                 case GameKey.YardRide: return B;   // ... and this only the practice yard
@@ -113,6 +116,7 @@ namespace ChessFight.Game
         }
 
         static bool Reeling => Time.frameCount - reelFrame <= 1;
+        static bool Sided => Time.frameCount - sidesFrame <= 1;
 
         static int Live(GameKey key)
         {
@@ -277,6 +281,12 @@ namespace ChessFight.Game
                 InMenu = menu;
                 if (menu) carried = before & Right & ~heldBack;
                 else heldBack |= down & before;
+            }
+            // The triggers change places, or back: one still pulled (for the throw) is not a slam until it is pulled again.
+            if (sided != Sided)
+            {
+                sided = !sided;
+                heldBack |= down & before & (LT | RT);
             }
             heldBack &= down;
             carried &= down;

@@ -10,7 +10,7 @@ namespace ChessFight.Network
     // and turns the desertion penalty on, which the team's builds go without (R1224, NetworkRuntime). R1201: the
     // bots of a room a player made play on without it; the bot code's launch options (-bot..., botplay_args.txt) go with it. Still to
     // take out of a released build by hand: Docs/Project/SECURITY.md 4.
-    // R1197: 폰 러쉬 개선판 (GameModes.FunOffered) leaves the lobby as soon as either is false, and random matching's fixes go
+    // R1197: 폰 러쉬 추가판 (GameModes.PlusOffered) leaves the lobby as soon as either is false, and random matching's fixes go
     // off (TeamBuild below) unless MatchFixes.Shipped is true (Core/MatchFixes.cs) - set that one for the first version players get.
     public static class TestSwitch
     {
@@ -24,7 +24,7 @@ namespace ChessFight.Network
         public static bool Allowed(bool developmentBuild) => InEveryBuild || developmentBuild;
 
         // R1197: a build that stays with the team - a development build, or a plain one with both switches on. Only such a build
-        // offers what is not shipped (폰 러쉬 개선판; the user 12-27: "기본판으로 출시를 할 거고") and plays with what nobody has
+        // offers what is not shipped (폰 러쉬 추가판; the user 12-27: "기본판으로 출시를 할 거고") and plays with what nobody has
         // seen over Steam yet (MatchFixes). One with either off has neither (Steam's review needs no InEveryBuild for its bots
         // since R1201). The build tag says which it is (NetworkRuntime.BuildTag): builds that do not know the same modes never meet.
         public static bool TeamBuild(bool developmentBuild) => developmentBuild || (InEveryBuild && Logs);

@@ -60,6 +60,7 @@ namespace ChessFight.RagdollLab
         // the game's without the skill tree (R1043: the tutorial, the practice yard).
         const int PlainLoadout = 0, KeptLoadout = 1, MatchLoadout = 2, KitLoadout = 3;
         int loadoutPreset = -1;
+        bool loadoutPlus;   // R1257: the edition the loadout was read for (PawnRushPlus)
         System.Action<int, int> loadoutAsk;
 
         // ---- the developers' skill tree over a match (JY-skill-lab; the match link sets these) ----
@@ -338,10 +339,12 @@ namespace ChessFight.RagdollLab
 
         StaminaHud staminaRing;
 
-        /// <summary>This player aims the holy sword now (held, the left click down here): the camera comes in.</summary>
+        /// <summary>This player aims the holy sword now (held, the left click down here): the camera comes in. R1250: and while the bishop
+        /// aims and swings its rope.</summary>
         float AimShare(Transform followed)
         {
             var me = Viewer;
+            if (me != null && me.RopeAiming && (window == null || !window.Open)) return 1f;
             if (!SkillTest || me == null || !me.JySwordHolding || (window != null && window.Open)) return 0f;
             return ChessFight.Game.GameSettings.Held(ChessFight.Game.GameKey.Shove) ? 1f : 0f;
         }
@@ -404,9 +407,10 @@ namespace ChessFight.RagdollLab
             // as a random match does (GameDefault, not the fun test's), with the hand feel and the edge guard, no skill tree.
             int start = SkillTest ? (LoadoutManager != null ? MatchLoadout : KeptLoadout) : CourseSkills.MatchKit ? KitLoadout : PlainLoadout;
             PawnRushFunNumbers.Follow(skills, SkillTest);   // (12-05 fun test: the trial numbers while the switch is on, PawnRushFunNumbers.cs)
-            if (start != loadoutPreset)
+            if (start != loadoutPreset || PawnRushPlus.On != loadoutPlus)
             {
                 loadoutPreset = start;
+                loadoutPlus = PawnRushPlus.On;
                 if (start == KeptLoadout) PawnRushSkillWindow.LoadSaved(skills);
                 else if (start == MatchLoadout) skills.loadout.CopyFrom(PawnRushFunHud.GameLoadout());   // (12-05 fun test: GameDefault, the pawn's F the old step while it plays)
                 else

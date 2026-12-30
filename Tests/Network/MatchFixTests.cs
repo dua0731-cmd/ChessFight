@@ -976,45 +976,45 @@ public static partial class SessionFlowTests
             FakeSteam.CreateFails=0;
         });
 
-        // ---- What a released build does not have: 폰 러쉬 개선판 ----
-        Test("R1197: where 폰 러쉬 개선판 is not offered its key is unknown: no versions on the card, no picking it, a party that still has it plays 폰 러쉬, and its rooms are another build's",()=>
+        // ---- What a released build does not have: 폰 러쉬 추가판 ----
+        Test("R1197: where 폰 러쉬 추가판 is not offered its key is unknown: no versions on the card, no picking it, a party that still has it plays 폰 러쉬, and its rooms are another build's",()=>
         {
-            const string fun="pawnrush_fun";
+            const string fun="pawnrush_plus";
             try
             {
                 Setup(3);SteamSession maker=clients[0],guest=clients[1],old=clients[2];bool ok=false;
                 As(maker,()=>ok=maker.SetMode(fun));Check(ok,"setup: a test build picks it");As(old,()=>old.SetMode(fun));Step();
                 As(maker,()=>maker.FindMatch(true));Step(20);Check(maker.Match!=0&&RoomData(maker,"mode")==fun,"setup: a room that plays it");
-                GameModes.FunOffered=false;
+                GameModes.PlusOffered=false;
                 Check(GameModes.Versions("kingrush")==null&&GameModes.Versions(fun)==null&&GameModes.Find(fun)==null&&GameModes.Resolve(fun)==GameModes.KingRush&&GameModes.Find("kingrush")==GameModes.KingRush&&GameModes.Find("swordfight")==GameModes.SwordFight,"the keys");
                 Check(GameModes.PawnRush(fun)&&GameModes.CardKey(fun)=="kingrush","a record of its match is no 폰 러쉬's any more");
                 As(guest,()=>ok=guest.SetMode(fun));Check(!ok&&guest.PartyMode==GameModes.KingRush,"it can still be picked");
                 Check(old.PartyMode==GameModes.KingRush,"a pick kept from a test build: "+old.PartyMode.Key);
-                As(old,()=>old.FindMatch());Step(30);Check(old.Match!=0&&RoomData(old,"mode")=="kingrush"&&RoomData(old,"funTest")=="0","it matches in the queue of a mode that is not there: "+RoomData(old,"mode"));
+                As(old,()=>old.FindMatch());Step(30);Check(old.Match!=0&&RoomData(old,"mode")=="kingrush"&&RoomData(old,"plus")=="0","it matches in the queue of a mode that is not there: "+RoomData(old,"mode"));
                 As(guest,()=>guest.JoinPrivateMatch(maker.Match));Step(20);
                 Check(guest.Match==0&&guest.Error.StartsWith("게임 버전이 다릅니다")&&!InRoom(maker.Match,guest),"it went into a room that plays by other rules: "+guest.Error);
                 As(old,old.Cancel);Step(20);As(guest,()=>guest.FindMatch(true));Step(20);As(old,()=>old.JoinPrivateMatch(guest.Match));Step(20);
                 Check(old.Match==guest.Match&&guest.Match!=0&&guest.Roster.Count==2,"폰 러쉬's own rooms: "+old.Error);
             }
-            finally{GameModes.FunOffered=true;}
+            finally{GameModes.PlusOffered=true;}
         });
 
-        Test("R1197: a match of 폰 러쉬 개선판 to go back to, in a build that does not know it: none, and the matching is free",()=>
+        Test("R1197: a match of 폰 러쉬 추가판 to go back to, in a build that does not know it: none, and the matching is free",()=>
         {
             try
             {
-                Setup(3);foreach(var x in clients.ToArray()){var y=x;As(y,()=>y.SetMode("pawnrush_fun"));}
+                Setup(3);foreach(var x in clients.ToArray()){var y=x;As(y,()=>y.SetMode("pawnrush_plus"));}
                 SteamSession a=clients[0],c=clients[2];As(a,()=>a.FindMatch(true));Step(20);ulong room=a.Match;for(int i=1;i<3;i++){var y=clients[i];As(y,()=>y.JoinPrivateMatch(room));Step(20);}
-                As(a,a.StartGame);Step(10);Check(clients.All(x=>x.Started)&&RoomData(a,"mode")=="pawnrush_fun","setup: not started");PowerOff(c);FakeSteam.Crash(c.Self);Step(5);
+                As(a,a.StartGame);Step(10);Check(clients.All(x=>x.Started)&&RoomData(a,"mode")=="pawnrush_plus","setup: not started");PowerOff(c);FakeSteam.Crash(c.Self);Step(5);
                 foreach(bool known in new[]{false,true})
                 {
-                    string kept=room.ToString();FakeSteam.User=3;GameModes.FunOffered=known;var again=new SteamSession();again.LoadRejoin=()=>kept;again.SaveRejoin=v=>kept=v;again.Initialize();clients.Add(again);Step(20);
+                    string kept=room.ToString();FakeSteam.User=3;GameModes.PlusOffered=known;var again=new SteamSession();again.LoadRejoin=()=>kept;again.SaveRejoin=v=>kept=v;again.Initialize();clients.Add(again);Step(20);
                     bool can=false;As(again,()=>can=again.CanRejoin);Check(can==known,known?"a build that knows it cannot go back":"a match it cannot play is offered");
                     if(!known){As(again,()=>again.FindMatch());Step(4);Check(again.Searching&&again.Error=="","the matching is refused: "+again.Error);}
                     PowerOff(again);FakeSteam.Crash(again.Self);
                 }
             }
-            finally{GameModes.FunOffered=true;}
+            finally{GameModes.PlusOffered=true;}
         });
 
         // ---- What is written down ----

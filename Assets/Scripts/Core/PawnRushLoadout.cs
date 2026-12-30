@@ -110,6 +110,10 @@ namespace ChessFight.Network
         // driven ultimate played out on the key (RagdollPawn.HolyDescent.cs); Sword Fight's loadout gives it to the bishop
         // (SwordFightSkills.RushUltOf), Pawn Rush keeps the long diagonal.
         public const int HolyDescent = 182;
+        // R1253 (dy, 12-30): the knight's two made anew - the leap of two presses, aimed by the player and not by a target,
+        // and the rage that ends flat out (RagdollPawn.KnightRush.cs). 220..224 are the knight's: 183..207 the bishop's
+        // prayer, 208.. his rope, 215..219 the queen's sword are kept for the threads that make them.
+        public const int KnightLeap = 220, KnightRage = 221;
         // R1251 (dy 2026-12-30: "기도도 같이 넣어줘. 아까 18개 추린 거랑 유물 컨셉으로 여섯 개 구상한 것까지"): the bishop's prayer, a
         // gacha, and the twenty-four results it can give (PawnRushPrayer: the cells; RagdollPawn.Prayer*.cs). Behind, step 1 to 3:
         public const int Prayer = 183;
@@ -124,9 +128,17 @@ namespace ChessFight.Network
         /// <summary>The prayer or one of its results (the skill tree's "기도" tab).</summary>
         public static bool OfPrayer(int id) => id >= Prayer && id <= Reliquary;
 
-        /// <summary>One of the set 4판's skills (136..180, and the diagonal hit split off the two steps, 181): the skill
-        /// tree's own list; every other one is retired.</summary>
-        public static bool SetFour(int id) => (id >= Trip4 && id <= WallBuild) || id == DiagHit;
+        // R1252 (dy 2026-12-30: "지금 나온 스킬들은 다 엄청 마음에 들어. 바로 진행하자"): the queen's greatsword, 연속 체크 - five steps on
+        // one key, each opened by the one before striking somebody (RagdollPawn.QueenBlade.cs). 183..214 and 220..224 are other
+        // pieces' (the bishop's prayer, its rope, the knight), made at the same time.
+        public const int QueenBlade = 215;
+
+        /// <summary>One of the set 4판's skills (136..180, the diagonal hit split off the two steps, 181, the knight's two of
+        /// R1253 and the queen's greatsword of R1252): the skill tree's own list; every other one is retired.</summary>
+        public static bool SetFour(int id) => (id >= Trip4 && id <= WallBuild) || id == DiagHit || KnightRush(id) || id == QueenBlade;
+
+        /// <summary>One of the knight's two of R1253 (220, 221).</summary>
+        public static bool KnightRush(int id) => id == KnightLeap || id == KnightRage;
 
         /// <summary>One of the ten the user wrote (171..180, the "JY" tag), and the diagonal hit split off its two steps (181).</summary>
         public static bool SetFourJY(int id) => (id >= StepsDiag && id <= WallBuild) || id == DiagHit;
@@ -192,9 +204,11 @@ namespace ChessFight.Network
                 case PawnStorm: case PromoCountdown: case ForkBonk: case Burrow: case Bell: case Crook: case SafetyPin:
                 case Charge4: case Mower: case RookLift: case PerpetualCheck:
                 case RopePassant: case SwordThrow: case PinBeam: case JumpStomp: case TWall:
+                case KnightLeap:
                     return 2;
                 case RookDive: case Timber: case GatePig: case Insolent: case Procession: case ThroneDrop: case QueenSac4: case QueensGambit:
                 case KettleBow: case Giant: case Strongman: case WallBuild:
+                case KnightRage: case QueenBlade:
                     return 3;
                 default:
                     return SetFour(id) ? 1 : 0;

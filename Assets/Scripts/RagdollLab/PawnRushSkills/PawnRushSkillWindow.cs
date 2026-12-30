@@ -212,7 +212,7 @@ namespace ChessFight.RagdollLab
             var loadout = string.IsNullOrEmpty(kept) ? PawnRushFunHud.GameLoadout() : PawnRushLoadout.Decode(kept);
             // R1227: one kept before the game's own skills changed (the bishop's rope, the queen's shove) gets them, once: what
             // its player picks after that stays.
-            if (!PawnRushFunTest.On && PlayerPrefs.GetInt(RenewedPref, 0) == 0)
+            if (!PawnRushFunTest.On && !PawnRushPlus.On && PlayerPrefs.GetInt(RenewedPref, 0) == 0)
             {
                 if (!string.IsNullOrEmpty(kept) && loadout.RenewOldDefaults()) Save(loadout);
                 PlayerPrefs.SetInt(RenewedPref, 1);

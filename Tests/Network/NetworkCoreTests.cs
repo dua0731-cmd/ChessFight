@@ -125,6 +125,13 @@ public static class NetworkCoreTests
             X = 1, Y = 2, Z = 3, Dx = 0, Dy = 0, Dz = -1, Ux = -5, Uy = 0, Uz = 5, Count = 3, Size = 6.5f, Source = 9 });
         p.Events.Add(new SkillWireEvent { Seq = 65532, TimeMs = 123010, Mode = SkillWire.ModeSwordFight, Kind = 36, By = SkillWire.Ref(0, 2), Target = SkillWire.Ref(1, 0),
             X = 6.5f, Y = 0.4f, Z = -1, Dx = 1, Count = 1, Size = 3.5f });
+        var held = p.NewRope();   // R1250: one rope in the bishop's hands, one tied to a wall and bent round a corner
+        held.Id = 3; held.Owner = held.Near = SkillWire.Ref(0, 1); held.Far = SkillWire.Ref(1, 3); held.Rest = 3.25f; held.Turns = 1.5f;
+        p.Ropes.Add(held);
+        var tied = p.NewRope();
+        tied.Id = 4; tied.Owner = SkillWire.Ref(0, 1); tied.Flags = SkillWireRope.Tied; tied.Far = SkillWire.Ref(1, 0); tied.NearX = 4.5f; tied.NearY = 0.25f; tied.NearZ = -7;
+        tied.NearUx = -1; tied.Rest = 2.5f; tied.Left = 4.5f; tied.Trips = 1; tied.Bends = 1; tied.Bend[0] = 5; tied.Bend[1] = 0.5f; tied.Bend[2] = -6;
+        p.Ropes.Add(tied);
         return p;
     }
     static SwordWirePacket GoldenSword()
@@ -197,8 +204,11 @@ public static class NetworkCoreTests
     // runtime and as ff0482567a48188d with another.
     // R1200: the two course states are CFP8's - a new magic and, for each eagle, where it is from its pawn (no eagle in these
     // two; ae3f5c09b1460a97 cc6ec05c55530027 before).
-    const string Golden = "5692cf432cb34ea9 1bc69825b8c5743e a58dbecbc6b998b2 93eb863d4250712f 8286075e86dc6fe2 3d7f0ebd1f5b9c04 044e9f6a4ab03b72 "
-                          + "27e6017943dc857c 0a5aaf2e798a59b6 52d23acd7ef29404";
+    // R1250: the two skills packets (the eighth and the ninth) are CFRF's - three more bytes in the header, the bishops' ropes
+    // before the moments, two of them in the busy one (27e6017943dc857c 0a5aaf2e798a59b6 before).
+    // The two ragdoll snapshots (the first two) carry the same magic (5692cf432cb34ea9 1bc69825b8c5743e before).
+    const string Golden = "17bee6bd89f7870a 26aeaff669f36b75 a58dbecbc6b998b2 93eb863d4250712f 8286075e86dc6fe2 3d7f0ebd1f5b9c04 044e9f6a4ab03b72 "
+                          + "fb0b9e8e1cde363c 137967e03fa68092 52d23acd7ef29404";
     // The Royal Carriage Yard's four roaming carriages as RoyalCarriageYard and CarriageFleet build them (R286, R287):
     // RoamingFleet.Yard, the yard the seeds are vetted on; the map checks its own fleet against it.
     static RoamingFleet YardFleet(double start, uint seed) => RoamingFleet.Yard(seed, start);
@@ -541,8 +551,8 @@ public static class NetworkCoreTests
     }
     public static int Main()
     {
-        // (R1197: what these say of 폰 러쉬 개선판 does not go by this build's switches, TestSwitch.)
-        GameModes.FunOffered = true;
+        // (R1197: what these say of 폰 러쉬 추가판 does not go by this build's switches, TestSwitch.)
+        GameModes.PlusOffered = true;
         try
         {
             // R1135: 도전과제 · 꾸미기 (from JY-steam's R1131).
@@ -637,14 +647,14 @@ public static class NetworkCoreTests
                 for (int i = 1; i < 10; i++)
                     Check(book.Add(new MatchRecord { Match = (ulong)(1 + i), Custom = i % 2 == 0, Mode = GameModes.PawnRushVersions[i % GameModes.PawnRushVersions.Length].Key, Result = RecordResult.Win }), "nine more wins");
                 Check(bag.Reconcile(book) && bag.Progress(1) == 5 && bag.Owned(37) && bag.Owned(9) && !bag.Owned(39) && bag.Balance == 13, "the three goals of 폰 러쉬");
-                bool offered = GameModes.FunOffered;
+                bool offered = GameModes.PlusOffered;
                 try
                 {
-                    GameModes.FunOffered = false;
+                    GameModes.PlusOffered = false;
                     var released = new CourtInventory();
-                    Check(released.Reconcile(book) && released.Progress(2) == bag.Progress(2) && released.Owned(37) && released.Owned(9), "R1197: 개선판's wins count in a build that does not offer it");
+                    Check(released.Reconcile(book) && released.Progress(2) == bag.Progress(2) && released.Owned(37) && released.Owned(9), "R1197: 추가판's wins count in a build that does not offer it");
                 }
-                finally { GameModes.FunOffered = offered; }
+                finally { GameModes.PlusOffered = offered; }
                 Check(book.Add(new MatchRecord { Match = 11, Mode = sf, Result = RecordResult.Loss, Knockouts = 2 }) && bag.Reconcile(book) && bag.Progress(3) == 2 && !bag.Owned(39), "a loss counts");
                 Check(book.Add(new MatchRecord { Match = 12, Mode = sf, Result = RecordResult.Draw, Custom = true, Knockouts = 1 }) && bag.Reconcile(book) && bag.Owned(39), "a draw in a room counts");
                 Check(bag.Purchase(35) && bag.Purchase(5) && bag.Purchase(8) && bag.Balance == 4, "all three bought");
@@ -895,6 +905,29 @@ public static class NetworkCoreTests
                 Check(TestSwitch.TeamBuild(false) != SteamEdition.On && TestSwitch.Allowed(true) && TestSwitch.Allowed(false) != SteamEdition.On, "the tests' tools too");
                 Check(SteamEdition.SavedKey("a") == (SteamEdition.On ? "Steam1.a" : "a") && SteamEdition.KeepsCount(480, 480) != SteamEdition.On && SteamEdition.KeepsCount(5, 480), "a fresh start, and the test boards left alone");
                 Check(PawnRushCourseTable.Parse(written, SteamEdition.Offers).Count == (SteamEdition.On ? ours.Count : whole.Count), "what this build plays"); });
+            // R1215 (dy, 2026-12-30: "아른실 맵 6개 제작해가지고 게임에 넣어달라고 해줘. 방장 설정에서 조절할 수 있게", and two more).
+            Test("R1215 the throne rooms a room may pick: the game's own hall when nothing is, each of the eight alike for every seed", () => {
+                string path = null;
+                for (var dir = new System.IO.DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory); dir != null && path == null; dir = dir.Parent)
+                {
+                    var p = System.IO.Path.Combine(dir.FullName, "Assets", "Resources", "Loading", "PawnRushCourse.txt");
+                    if (System.IO.File.Exists(p)) path = p;
+                }
+                Check(path != null, "Assets/Resources/Loading/PawnRushCourse.txt not found");
+                var table = PawnRushCourseTable.Parse(System.IO.File.ReadAllText(path, System.Text.Encoding.UTF8));
+                int ending = PawnRushSections.SlotCount - 1;
+                var keys = table.Keys(ending);
+                Check(table.Drawn(ending) == 1 && keys[0] == "Final_AudienceHall_E_ThroneStair", "one ending is drawn: " + string.Join(", ", keys));
+                Check(keys.Count == 9 && keys.Count <= PawnRushCoursePicks.MaxChoice, "eight rooms after it: " + keys.Count);
+                for (int n = 1; n < keys.Count; n++) Check(keys[n].StartsWith("Final_ThroneRoom" + n + "_", StringComparison.Ordinal) && table.Names(ending)[n].StartsWith("국왕 알현실 " + n + " · ", StringComparison.Ordinal), "room " + n + ": " + keys[n]);
+                for (int pick = 0; pick <= keys.Count; pick++)
+                    for (int seed = 0; seed < 60; seed++)
+                    {
+                        var picks = table.Picks(seed, 0, PawnRushCoursePicks.With(0, ending, pick));
+                        var plain = table.Picks(seed);
+                        Check(picks[ending] == Math.Max(0, pick - 1), "pick " + pick + " plays " + picks[ending]);
+                        for (int s = 0; s < ending; s++) Check(picks[s] == plain[s], "the ending's pick changes no other slot");
+                    } });
             Test("Pawn Rush course table (R548): read as written, the round's own draw by name", () => {
                 var rows = new List<PawnRushCourseTable.Row>
                 {
@@ -5512,11 +5545,11 @@ public static class NetworkCoreTests
                 Check(MatchFormat.For("4",1,false)==4&&MatchFormat.For("",1,false)==5&&MatchFormat.For("x",2,false,6)==6&&MatchFormat.For("3",5,false)==5&&MatchFormat.For("1",1,false)==3&&MatchFormat.For("1",1,true)==1&&MatchFormat.For("2",9,true)==6&&MatchFormat.For("9",1,false)==5,"a party's size");
                 Check(MatchFormat.Room("")==6&&MatchFormat.Room("2")==2&&MatchFormat.Room("0")==6&&MatchFormat.Room("7")==6&&MatchFormat.Room("-1")==6&&MatchFormat.Format(4)=="4","a room's size as it says it");
                 // R1009, R1141: the lobby's mode screen - Pawn Rush offers 5 a side (3 or 6 before R1141, 5 or 6 before R1147: PawnRushSix), Sword Fight plays 4 a side (never fewer than the party)
-                Check(MatchFormat.Picks(GameModes.KingRush.Key,true).SequenceEqual(new[]{5})&&MatchFormat.Picks(GameModes.PawnRushFun.Key,false).SequenceEqual(new[]{5})&&!MatchFormat.PawnRushSix&&MatchFormat.Picks(GameModes.SwordFight.Key,false).SequenceEqual(new[]{4})&&MatchFormat.Picks("other",false).SequenceEqual(MatchFormat.Sizes(false)),"the sizes the mode screen offers");
+                Check(MatchFormat.Picks(GameModes.KingRush.Key,true).SequenceEqual(new[]{5})&&MatchFormat.Picks(GameModes.PawnRushPlus.Key,false).SequenceEqual(new[]{5})&&!MatchFormat.PawnRushSix&&MatchFormat.Picks(GameModes.SwordFight.Key,false).SequenceEqual(new[]{4})&&MatchFormat.Picks("other",false).SequenceEqual(MatchFormat.Sizes(false)),"the sizes the mode screen offers");
                 Check(MatchFormat.Fixed(GameModes.SwordFight.Key)==4&&MatchFormat.Fixed(GameModes.KingRush.Key)==0&&MatchFormat.Fit(4,2)==4&&MatchFormat.Fit(4,5)==5&&MatchFormat.Fit(3,9)==6&&MatchFormat.Allowed(MatchFormat.SwordFightSize,false),"a fixed size fitted to the party");
                 // R1135: what the lobby's 매칭 시작 looks for - one of the mode's sizes, under neither the pick nor the party
                 Check(MatchFormat.Queue(GameModes.KingRush.Key,5,1)==5&&MatchFormat.Queue(GameModes.KingRush.Key,5,5)==5&&MatchFormat.Queue(GameModes.KingRush.Key,5,6)==5&&MatchFormat.Queue(GameModes.KingRush.Key,3,1)==5&&MatchFormat.Queue(GameModes.KingRush.Key,0,2)==5
-                      &&MatchFormat.Queue(GameModes.PawnRushFun.Key,6,1)==5&&MatchFormat.Queue(GameModes.SwordFight.Key,6,1)==4&&MatchFormat.Queue(GameModes.SwordFight.Key,3,6)==4,"the size the lobby's start button looks for");
+                      &&MatchFormat.Queue(GameModes.PawnRushPlus.Key,6,1)==5&&MatchFormat.Queue(GameModes.SwordFight.Key,6,1)==4&&MatchFormat.Queue(GameModes.SwordFight.Key,3,6)==4,"the size the lobby's start button looks for");
                 // R1023: a room a player made keeps its size for a party of people bigger than a side (spectators' seats).
                 Check(MatchFormat.RoomFit(3,5,0)==3&&MatchFormat.RoomFit(3,4,0)==3&&MatchFormat.RoomFit(1,6,0)==1&&MatchFormat.RoomFit(1,7,0)==2
                       &&MatchFormat.RoomFit(3,3,1)==4&&MatchFormat.RoomFit(3,6,1)==6&&MatchFormat.LeastRoom(5,0)==1&&MatchFormat.LeastRoom(3,1)==4
@@ -5562,7 +5595,7 @@ public static class NetworkCoreTests
                 Check(!MatchFormat.TooBig(GameModes.SwordFight.Key,4)&&MatchFormat.TooBig(GameModes.SwordFight.Key,5)&&MatchFormat.TooBig(GameModes.SwordFight.Key,6)
                       &&!MatchFormat.TooBig("other",6)&&MatchFormat.Fit(4,5)==5,"what Sword Fight's random matching takes");
                 // R1147 (the user 2026-12-23: "폰러쉬 5대5 6대6 고르는 거 일단 5대5로 해놔"): Pawn Rush's takes five at most for now.
-                Check(!MatchFormat.TooBig(GameModes.KingRush.Key,5)&&MatchFormat.TooBig(GameModes.KingRush.Key,6)&&MatchFormat.TooBig(GameModes.PawnRushFun.Key,6)&&MatchFormat.Allowed(6,false)
+                Check(!MatchFormat.TooBig(GameModes.KingRush.Key,5)&&MatchFormat.TooBig(GameModes.KingRush.Key,6)&&MatchFormat.TooBig(GameModes.PawnRushPlus.Key,6)&&MatchFormat.Allowed(6,false)
                       &&string.Format(MatchFormat.TooBigMessage(GameModes.KingRush.Key),MatchFormat.MostParty(GameModes.KingRush.Key))=="폰 러쉬 매칭은 5명까지인 파티만 할 수 있습니다."
                       &&MatchFormat.TooBigMessage(GameModes.SwordFight.Key)==MatchFormat.FixedSizeMessage&&MatchFormat.MostParty(GameModes.SwordFight.Key)==4,"what Pawn Rush's random matching takes");
                 Check(string.Format(MatchFormat.FixedSizeMessage,MatchFormat.Fixed(GameModes.SwordFight.Key))=="소드 파이트 매칭은 4명까지인 파티만 할 수 있습니다.","the line a party too big reads"); });
@@ -7086,6 +7119,51 @@ public static class NetworkCoreTests
                 var badStage=(byte[])b.Clone(); badStage[SkillWire.HeaderBytes+1]=9;
                 Check(!SkillWire.Read(new System.IO.BinaryReader(new System.IO.MemoryStream(badStage)),badStage.Length,q),"stage out of range");
                 SkillWire.Place(SkillWire.Ref(1,5),out int team,out int slot); Check(team==1&&slot==5&&SkillWire.Ref(2,0)==SkillWire.None,"roster places"); });
+            Test("Skills packet (R1250): a bishop's ropes - held, a leash round two corners, a trip rope between pegs - come back whole; bad ones are refused", () => {
+                var p=new SkillWirePacket{HostTimeMs=5000,FirstSeq=7};
+                p.States.Add(new SkillWireState{Pawn=SkillWire.Ref(0,2),Stage=2,Target=SkillWire.Ref(1,1),Other=SkillWire.None,D=4});
+                var held=p.NewRope(); held.Id=1; held.Owner=held.Near=SkillWire.Ref(0,2); held.Far=SkillWire.Ref(1,1); held.Rest=3.456f; held.Turns=-1.875f; p.Ropes.Add(held);
+                var leash=p.NewRope(); leash.Id=2; leash.Owner=SkillWire.Ref(0,2); leash.Flags=SkillWireRope.Tied; leash.Far=SkillWire.Ref(1,3); leash.NearX=-12.5f; leash.NearY=7.25f; leash.NearZ=566.75f; leash.NearUx=1f;
+                leash.Rest=5.02f; leash.Left=4.4f; leash.Bends=2; for(int i=0;i<6;i++) leash.Bend[i]=i*1.5f; p.Ropes.Add(leash);
+                var trip=p.NewRope(); trip.Id=65535; trip.Owner=SkillWire.None; trip.Flags=SkillWireRope.Tied|SkillWireRope.NearPeg|SkillWireRope.FarPeg; trip.NearX=1; trip.FarX=-3; trip.FarY=0.25f; trip.FarZ=9;
+                trip.NearUy=trip.FarUy=1f; trip.Rest=4f; trip.Left=12f; trip.Trips=2; p.Ropes.Add(trip);
+                p.Events.Add(new SkillWireEvent{Seq=7,TimeMs=4990,Kind=3,By=SkillWire.Ref(0,2),Target=SkillWire.None});
+                Check(SkillWire.RopeSize(held)==13&&SkillWire.RopeSize(leash)==13+11+16&&SkillWire.RopeSize(trip)==35&&SkillWire.RopesSize(p)==88,"sizes as documented");
+                byte[] b=Through(w=>SkillWire.Write(w,p));
+                Check(b.Length==SkillWire.Size(1,0,0,1,88),"length "+b.Length);
+                var q=new SkillWirePacket(); q.Ropes.Add(q.NewRope());   // (a packet used before)
+                Func<byte[],bool> reads=x=>SkillWire.Read(new System.IO.BinaryReader(new System.IO.MemoryStream(x)),x.Length,q);
+                Check(reads(b)&&q.Ropes.Count==3&&q.Events.Count==1&&q.Events[0].Seq==7,"read, and what comes after the ropes");
+                var h=q.Ropes[0]; var l=q.Ropes[1]; var t=q.Ropes[2];
+                Check(h.Id==1&&h.Near==SkillWire.Ref(0,2)&&h.Far==SkillWire.Ref(1,1)&&h.Flags==0&&h.Bends==0&&Math.Abs(h.Rest-3.46f)<0.001f&&Math.Abs(h.Turns+1.875f)<0.0011f,"held");
+                Check(l.Id==2&&l.Near==SkillWire.None&&l.Far==SkillWire.Ref(1,3)&&l.Flags==SkillWireRope.Tied&&Math.Abs(l.NearZ-566.75f)<0.0011f&&Math.Abs(l.NearUx-1f)<0.01f&&Math.Abs(l.Left-4.4f)<0.051f,"leash");
+                Check(l.Bends==2&&Math.Abs(l.Bend[1]-1.5f)<0.006f&&Math.Abs(l.Bend[3]-4.5f)<0.0011f&&Math.Abs(l.Bend[5]-7.5f)<0.0011f,"its corners");
+                Check(t.Id==65535&&t.Owner==SkillWire.None&&t.Flags==7&&t.Trips==2&&Math.Abs(t.FarX+3f)<0.0011f&&Math.Abs(t.FarUy-1f)<0.01f&&Math.Abs(t.Left-12f)<0.051f,"trip rope");
+                int first=SkillWire.HeaderBytes+SkillWire.StateBytes;
+                var bad=(byte[])b.Clone(); bad[first]=bad[first+1]=0; Check(!reads(bad),"a rope without a number");
+                bad=(byte[])b.Clone(); bad[first+12]=13; Check(!reads(bad),"thirteen bends");
+                bad=(byte[])b.Clone(); bad[first+12]=1; Check(!reads(bad),"a bend that is not there");
+                bad=(byte[])b.Clone(); bad[first+4]=SkillWire.None; Check(!reads(bad),"a place that is not there");
+                bad=(byte[])b.Clone(); bad[10]=2; Check(!reads(bad),"one rope fewer than its bytes");
+                bad=(byte[])b.Clone(); bad[10]=4; Check(!reads(bad),"one rope more");
+                Check(reads(b)&&q.Ropes.Count==3,"and a good one after them"); });
+            Test("Skills packet (R1250): however many ropes there are, twelve busy pieces and three moments still go into 1024 bytes", () => {
+                const int budget=1024-(4+1+8);
+                var p=new SkillWirePacket(); for(int i=0;i<12;i++) p.States.Add(new SkillWireState{Pawn=(byte)i,Target=SkillWire.None,Other=SkillWire.None});
+                int refused=0;
+                for(int i=0;i<24;i++)
+                {
+                    var o=p.NewRope(); o.Id=(ushort)(i+1); o.Bends=i%4;   // twelve bishops, one rope in hand and one laid each
+                    if(i%2==0) o.Near=o.Far=1;
+                    if(!SkillWire.RopeFits(budget,p,o)) { p.GiveBack(o); refused++; continue; }
+                    p.Ropes.Add(o);
+                }
+                int ropes=SkillWire.RopesSize(p), fit=SkillWire.EventsThatFit(budget,12,0,0,99,ropes);
+                Check(fit>=SkillWire.EventsBesideRopes&&SkillWire.Size(12,0,0,fit,ropes)<=budget,"moments beside "+p.Ropes.Count+" ropes: "+fit);
+                Check(p.Ropes.Count>=10&&p.Ropes.Count+refused==24,"ropes that went in: "+p.Ropes.Count);
+                for(int i=0;i<fit;i++) p.Events.Add(new SkillWireEvent{Seq=(ushort)(i+1),By=SkillWire.None,Target=SkillWire.None});
+                byte[] b=Through(w=>SkillWire.Write(w,p)); var q=new SkillWirePacket();
+                Check(b.Length<=budget&&SkillWire.Read(new System.IO.BinaryReader(new System.IO.MemoryStream(b)),b.Length,q)&&q.Ropes.Count==p.Ropes.Count,"reads back"); });
             Test("Skills packet (R541): points far down a seven-section round come back to the millimetre (pinned at 320 m before)", () => {
                 var p=new SkillWirePacket{HostTimeMs=1,FirstSeq=1};
                 p.States.Add(new SkillWireState{Pawn=SkillWire.Ref(1,3),Stage=2,Px=-2000.25f,Py=15.2f,Pz=580.125f,Qx=12,Qy=-0.5f,Qz=-579.5f,Target=SkillWire.None,Other=SkillWire.None});
@@ -9645,17 +9723,17 @@ public static class NetworkCoreTests
                 Check(client.Variant == SwordVariant.Final && client.Features == want && client.Duration == 240 && client.Target == 0 && client.Tune.Pips == 5, "a client plays it"); });
             // R1017 (2026-12-07, the user: "따로 빼줘"): Pawn Rush's fun test is its own mode beside 폰 러쉬, as Sword Fight's
             // versions are, and the switch is off unless a match of that mode turns it on.
-            Test("R1017: 폰 러쉬 개선판 is a hidden version of 폰 러쉬 - found, the same round and sizes, picked on 폰 러쉬's card; the fun test is off by default", () => {
-                Check(GameModes.Find("pawnrush_fun") == GameModes.PawnRushFun && GameModes.Resolve("pawnrush_fun") == GameModes.PawnRushFun && GameModes.Find("kingrush") == GameModes.KingRush, "found");
-                Check(GameModes.PawnRush("pawnrush_fun") && GameModes.PawnRush("kingrush") && !GameModes.PawnRush("swordfight") && !GameModes.Sword("pawnrush_fun"), "the 폰 러쉬 family");
-                Check(GameModes.PawnRushFunMode("pawnrush_fun") && !GameModes.PawnRushFunMode("kingrush") && !GameModes.PawnRushFunMode(null), "the fun one");
-                Check(GameModes.CardKey("pawnrush_fun") == GameModes.KingRush.Key && GameModes.CardKey("swordfight") == GameModes.SwordFight.Key, "picked on its card");
-                Check(GameModes.Versions("pawnrush_fun") == GameModes.PawnRushVersions && GameModes.Versions("swordfight") == null && GameModes.Versions("other") == null, "a card's versions");
-                Check(GameModes.VersionOf("pawnrush_fun") == 1 && GameModes.VersionOf("kingrush") == 0 && GameModes.VersionOf("swordfight") == -1 && GameModes.VersionOf("x") == -1, "a key's place");
-                Check(GameModes.VersionName("pawnrush_fun") == "개선판" && GameModes.VersionName("kingrush") == "기본" && GameModes.VersionName("swordfight") == "", "names");
-                Check(GameModes.PawnRushFun.Scene == GameModes.KingRush.Scene && MatchFormat.Picks("pawnrush_fun", true).SequenceEqual(MatchFormat.Picks("kingrush", true)) && MatchFormat.Fixed("pawnrush_fun") == 0, "the same round, the same sizes");
-                Check(Array.IndexOf(GameModes.All, GameModes.PawnRushFun) < 0 && GameModes.All.Length == 2 && GameModes.Default == GameModes.KingRush, "no card of its own, 폰 러쉬 the default");
-                Check(!PawnRushFunTest.DefaultOn, "폰 러쉬 stays as it was: the switch is off unless 폰 러쉬 개선판 turns it on"); });
+            Test("R1017: 폰 러쉬 추가판 is a hidden version of 폰 러쉬 - found, the same round and sizes, picked on 폰 러쉬's card; the fun test is off by default", () => {
+                Check(GameModes.Find("pawnrush_plus") == GameModes.PawnRushPlus && GameModes.Resolve("pawnrush_plus") == GameModes.PawnRushPlus && GameModes.Find("kingrush") == GameModes.KingRush, "found");
+                Check(GameModes.PawnRush("pawnrush_plus") && GameModes.PawnRush("kingrush") && !GameModes.PawnRush("swordfight") && !GameModes.Sword("pawnrush_plus"), "the 폰 러쉬 family");
+                Check(GameModes.PawnRushPlusMode("pawnrush_plus") && !GameModes.PawnRushPlusMode("kingrush") && !GameModes.PawnRushPlusMode(null), "the fun one");
+                Check(GameModes.CardKey("pawnrush_plus") == GameModes.KingRush.Key && GameModes.CardKey("swordfight") == GameModes.SwordFight.Key, "picked on its card");
+                Check(GameModes.Versions("pawnrush_plus") == GameModes.PawnRushVersions && GameModes.Versions("swordfight") == null && GameModes.Versions("other") == null, "a card's versions");
+                Check(GameModes.VersionOf("pawnrush_plus") == 1 && GameModes.VersionOf("kingrush") == 0 && GameModes.VersionOf("swordfight") == -1 && GameModes.VersionOf("x") == -1, "a key's place");
+                Check(GameModes.VersionName("pawnrush_plus") == "추가판" && GameModes.VersionName("kingrush") == "기본" && GameModes.VersionName("swordfight") == "", "names");
+                Check(GameModes.PawnRushPlus.Scene == GameModes.KingRush.Scene && MatchFormat.Picks("pawnrush_plus", true).SequenceEqual(MatchFormat.Picks("kingrush", true)) && MatchFormat.Fixed("pawnrush_plus") == 0, "the same round, the same sizes");
+                Check(Array.IndexOf(GameModes.All, GameModes.PawnRushPlus) < 0 && GameModes.All.Length == 2 && GameModes.Default == GameModes.KingRush, "no card of its own, 폰 러쉬 the default");
+                Check(!PawnRushFunTest.DefaultOn, "폰 러쉬 stays as it was: the switch is off unless 폰 러쉬 추가판 turns it on"); });
             Test("Sword rework: the board's chess moves - one every 20 s from 0:20, no pedestal square, a rook rolls a whole line, a diagonal never cuts the board or the respawn squares, same seed same moves, only the queen's rim for good", () => {
                 var t = SwordRework.Tune(SwordVariant.Retouch);
                 var ghosts = SwordMoves.Ghosts(180, t);

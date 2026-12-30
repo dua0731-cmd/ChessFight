@@ -83,8 +83,8 @@ namespace ChessFight.RagdollLab.Net
         /// the yard's carriages take a start more than RoamingFleet.Leap away for a clock leap and set off at once.</summary>
         const double ProvisionalStart = 600;
 
-        // 12-05 fun test review: this PC's own fun test switch while a match plays the room's (Attach, OnDestroy).
-        static bool funTestKept, funTestOwn;
+        // This PC's own switches while a match plays the room's (Attach, OnDestroy): the fun test's (12-05) and 폰 러쉬 추가판's (R1257).
+        static bool switchesKept, funTestOwn, plusOwn;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
@@ -114,26 +114,21 @@ namespace ChessFight.RagdollLab.Net
             Debug.Log("[ChessFight] 폰 러쉬: 이번 판의 규칙 - " + PawnRushRules.Current);
             // R1117: the sections the room's manager picked (none in a room random matching found), pinned as the round
             // draws its sections - on every PC alike, and the entrance screen revealed them the same way.
-            PawnRushCoursePicks.Current = session.RoomCourse;
+            PawnRushCoursePicks.Current = session.PlayedCourse;
             Debug.Log("[ChessFight] 폰 러쉬: 방이 고른 구간 - " + PawnRushCoursePicks.Describe(PawnRushCoursePicks.Current));
             // R1124 follow-up: the bots' play types and levels the room's manager picked (the settings window's bot page),
             // on every PC, so whichever PC hosts the bots - now or after a handover - plays them (BotPlay reads it).
             BotSeatPicks.Current = session.RoomBotPicks;
             if (BotSeatPicks.Any(BotSeatPicks.Current)) Debug.Log("[ChessFight] 폰 러쉬: 방이 고른 봇 성격 - " + BotSeatPicks.Describe(BotSeatPicks.Current, false));
-            // 12-05 fun test review: the room's switch (its maker's) on every PC of the match - the host decides the game, and
-            // what every PC works out alike (the start bar's countdown, the finish banner, the promotion cards, the skill bar's
-            // charges, the rook's look) must agree. This PC's own comes back with the match's end (OnDestroy).
-            // R1017: the room's mode decides it (폰 러쉬 개선판 on, 폰 러쉬 off); the room's "funTest" (written from the same
-            // mode) only while the mode reads empty for a moment.
+            // The room's mode decides on every PC of the match whether it is 폰 러쉬 추가판 (R1257, PawnRushPlus; the room's "plus",
+            // written from the same mode, only while the mode reads empty for a moment) - the host decides the game, and what every PC
+            // works out alike must agree. The old fun test (PawnRushFunTest) has no mode of its own any more: off in every match. This
+            // PC's own switches come back with the match's end (OnDestroy).
             string roomMode = session.MatchMode?.Key;
-            int roomFun = GameModes.PawnRush(roomMode) ? (GameModes.PawnRushFunMode(roomMode) ? 1 : 0) : session.RoomFunTest;
-            if (roomFun >= 0)
-            {
-                if (!funTestKept) { funTestOwn = PawnRushFunTest.On; funTestKept = true; }
-                if (PawnRushFunTest.On != (roomFun == 1))
-                    Debug.Log($"[FunTest] 방의 스위치를 따라요: {(roomFun == 1 ? "on" : "off")} (이 PC는 {(funTestOwn ? "on" : "off")})");
-                PawnRushFunTest.On = roomFun == 1;
-            }
+            if (!switchesKept) { funTestOwn = PawnRushFunTest.On; plusOwn = PawnRushPlus.On; switchesKept = true; }
+            PawnRushFunTest.On = false;
+            PawnRushPlus.On = GameModes.PawnRush(roomMode) ? GameModes.PawnRushPlusMode(roomMode) : session.RoomPlus == 1;
+            Debug.Log("[ChessFight] 폰 러쉬: " + (PawnRushPlus.On ? "추가판 (새 시제품이 켜진 판)" : "기본판"));
             // R965: every round plays the skill system (PawnRushRound raises it): the room's manager alone changes it in the
             // skill tree (a room a player made; nobody in a random match), the host sends it to everyone.
             Debug.Log("[ChessFight] 폰 러쉬: 스킬트리(F2) - " + (session.PrivateRoom ? "방장만 열고 바꾸며 모두에게 똑같이 적용" : "랜덤 매칭이라 기본 구성 그대로"));
@@ -491,11 +486,11 @@ namespace ChessFight.RagdollLab.Net
         {
             if (Spectating || !Started() || !runners.TryGetValue(session.Self, out var me)) return;
             // R745: with whether it is a ranked match (the room's word, the same on every PC), and the "나감" held from now.
-            // R1017: 폰 러쉬 개선판's matches are recorded as 폰 러쉬's and never ranked (as Sword Fight's versions).
+            // R1017, R1257: 폰 러쉬 추가판's matches are recorded as 폰 러쉬's and never ranked (as Sword Fight's versions).
             // R1052: a room a player made's match is counted apart and never left as "탈주"; its round tells it from the
             // room's next match.
             MatchRecords.Arm(session.Match, GameModes.KingRush.Key,
-                             session.RankedMatch && !GameModes.PawnRushFunMode(session.MatchMode?.Key), session.PrivateRoom, session.RoomRound);
+                             session.RankedMatch && !GameModes.PawnRushPlusMode(session.MatchMode?.Key), session.PrivateRoom, session.RoomRound);
             MatchRecords.Running(session.StartAt > 0 ? SteamUtils.GetServerRealTime() - session.StartAt : double.NaN);   // R1183
             int ours = 0, theirs = 0;
             foreach (var r in runners.Values) { if (r.Team == me.Team) ours++; else theirs++; }
@@ -543,11 +538,12 @@ namespace ChessFight.RagdollLab.Net
             PawnRushRules.Current = default;
             PawnRushCoursePicks.Current = 0;   // R1117: and its course picks
             BotSeatPicks.Current = "";          // R1124 follow-up: and its bot picks
-            // 12-05 fun test review: this PC's own switch again (the room's played the match).
-            if (funTestKept)
+            // This PC's own switches again (the room's played the match).
+            if (switchesKept)
             {
-                funTestKept = false;
+                switchesKept = false;
                 PawnRushFunTest.On = funTestOwn;
+                PawnRushPlus.On = plusOwn;
             }
             if (PawnRushCourseSkills.Current != null)
             {
@@ -795,6 +791,7 @@ namespace ChessFight.RagdollLab.Net
                 }
                 SkillTripwire.ReserveIds(highest);
                 remoteWires.Clear();
+                SkillRope.TakeOver();   // R1250: the bishops' tied ropes lie on
                 // R1134: never under this PC's own numbers - hosting again before it heard the host in between, it began at 1,
                 // and whoever had missed the change waited until the numbers passed the old ones.
                 tick = Math.Max(tick, lastPose);
@@ -810,6 +807,7 @@ namespace ChessFight.RagdollLab.Net
                     wire.Yield();
                     remoteWires[wire.NetId] = wire;
                 }
+                SkillRope.HandOver();
                 lastPose = lastState = 0;
             }
             while (buffer.Count > 0) { spare.Push(buffer[0]); buffer.RemoveAt(0); }
@@ -937,6 +935,7 @@ namespace ChessFight.RagdollLab.Net
             {
                 if (Debug.isDebugBuild && LegacyKeys.Down(OwnLeadKey) && !ChatBox.KeysHeld) ownLead = !ownLead;
                 ClientInput(local, now);
+                SendTeamGuard(now);   // 팀원 방해 막기 (SteamPawnRushLink.TeamGuard.cs)
                 ReplayManager();
                 Playback();
                 ApplyDueStates();
@@ -1053,7 +1052,7 @@ namespace ChessFight.RagdollLab.Net
                 sprint = intent.Sprint, ability = intent.Ability, ability2 = intent.Ability2, ability3 = intent.Ability3, skill = skill,
                 emote = intent.Emote,   // R967: Ctrl+1 .. (the host's own pawn plays it; a client asks the host, ClientInput)
                 reel = intent.Reel,
-                skillHeld = use, abilityHeld = intent.AbilityHeld, ability3Held = intent.Ability3Held,   // R1251: a prayer lasts as long as its key is down
+                skillHeld = use, abilityHeld = intent.AbilityHeld, ability3Held = intent.Ability3Held,   // R1251: a prayer lasts as long as its key is down; R1250: held, the key ties the bishop's end of the rope, tapped it yanks
             };
             // 12-05, the tease loop: the tease key (C) rides the emote ask (PawnRushTease.Ask), so it goes the emotes' way.
             if (intent.Emote == 0) local.emote = PawnRushTease.AskFor(intent.Tease && CourseSkills.SkillTree);
@@ -1445,7 +1444,8 @@ namespace ChessFight.RagdollLab.Net
                 skillOut.Wires.Add(o);
             }
             int budget = RagdollNetProtocol.MaxBytes - RagdollNetProtocol.HeaderBytes;
-            int fit = SkillWire.EventsThatFit(budget, skillOut.States.Count, skillOut.Wires.Count, 0, 255);
+            SkillRope.Capture(skillOut, budget, refOf);
+            int fit = SkillWire.EventsThatFit(budget, skillOut.States.Count, skillOut.Wires.Count, 0, 255, SkillWire.RopesSize(skillOut));
             for (int i = 0; i < receivers.Count; i++)
             {
                 ulong id = Receiver(i);
@@ -1476,7 +1476,7 @@ namespace ChessFight.RagdollLab.Net
                 Ux = e.normal.x, Uy = e.normal.y, Uz = e.normal.z,
                 Count = (byte)Mathf.Clamp(e.count, 0, 255), Size = e.size,
                 Source = e.source is SkillTripwire wire && wire != null ? wire.NetId : (ushort)0,
-                KeepMs = SkillFxEvent.KeepMs(e.kind),
+                KeepMs = e.Keep,
             }, NowMs());
         }
 
@@ -1853,6 +1853,7 @@ namespace ChessFight.RagdollLab.Net
             }
             if (RagdollNetProtocol.TypeOf(bytes) == RagdollNetProtocol.TypeDevClear) { ReceiveDevClear(r, bytes); return; }
             if (RagdollNetProtocol.TypeOf(bytes) == RagdollNetProtocol.TypeDevFly) { ReceiveDevFly(r, bytes); return; }
+            if (RagdollNetProtocol.TypeOf(bytes) == RagdollNetProtocol.TypeTeamGuard) { ReceiveTeamGuard(r, bytes); return; }
             if (RagdollNetProtocol.TypeOf(bytes) == RagdollNetProtocol.TypeUnstuck) { ReceiveUnstuck(r, bytes); return; }
             if (RagdollNetProtocol.TypeOf(bytes) == RagdollNetProtocol.TypeLoadoutAsk) { ReceiveLoadoutAsk(r, bytes); return; }
             if (!RagdollNetProtocol.ReadLabInput(bytes, session.Match, out uint sequence, out uint clientTime, out var fresh)) return;
@@ -1939,6 +1940,7 @@ namespace ChessFight.RagdollLab.Net
                 if (local.shove) me.Pawn.PredictPress(1, hold);
                 if (local.grab && !grabWasDown) me.Pawn.PredictPress(2, hold);
                 me.Pawn.ViewAim(local.aim);
+                me.Pawn.ViewMove(local.move);
                 if (me.Pawn.WheelOnSkill) myWheel.Add(local.reel);
             }
             grabWasDown = local.grab;
@@ -2174,6 +2176,7 @@ namespace ChessFight.RagdollLab.Net
                 lastSkillsTime = skillIn.HostTimeMs;
                 ApplyStates();
                 ApplyWires();
+                SkillRope.Apply(skillIn, pawnOf);
             }
             inbox.Window(skillIn.FirstSeq);
             foreach (var e in skillIn.Events)

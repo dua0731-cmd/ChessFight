@@ -492,10 +492,12 @@ namespace ChessFight.Network
         // v128 (R1234, 2026-12-30): the round's relief and its gather pad are settled (PawnRushRules), so a room's rules number
         //      0 means the pad now: an older PC reads it as a gate that opens on the clear. The jewel workshop's falls also wait
         //      1.5 s, and the carriage yard's last gate swings wide open by itself. No packet changed.
-        // v130 (R1251, 2026-12-30): the bishop's prayer. The loadout's packet is five bytes longer (its options), the inputs carry
-        //      E and R held (F already was), a new packet (type 15) tells what the prayers have left in the match, and there are
-        //      25 more skills and one more kind of moment. (v129: the bishop's rope, on its own branch.)
-        public const string Protocol = "chessfight.dua0731.network.v130";
+        // v129 (R1250): the bishop's rope is a real rope. v130 (R1251): the bishop's prayer. v131 (R1253, R1215): the knight's two new
+        //      skills; the throne rooms. v132 (R1252): the queen's greatsword. Each was one work branch's own number.
+        // v140 (R1257, 2026-12-30): 폰 러쉬 추가판 with all of those together, and what came after them: a room's mode "pawnrush_plus" and
+        //      its "plus", the loadout's packet longer, new packets and new moments. Kept well clear of the branches' own numbers, so
+        //      a build of one of them and this one never meet.
+        public const string Protocol = "chessfight.dua0731.network.v140";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
         public const uint DevAppId = 480;
@@ -656,14 +658,13 @@ namespace ChessFight.Network
         // start. Every PC reads them from the room when the match begins; a room found by random matching has none.
         // R1183: read only there, too: the owner of a random room writes its data, and could pick the course and rules of a ranked match.
         public int RoomRules => Match == 0 || !privateRoom ? 0 : PawnRushRules.Decode(ParseInt(Data(Match, "rules"))).Encode();
-        // 12-05 fun test review (PawnRushFunTest): the room's switch - its maker's, written as the room was made (room data
-        // "funTest") - so every PC of the match plays the same test (SteamPawnRushLink sets it as the match loads): 1 on,
-        // 0 off, -1 the room says nothing.
-        public int RoomFunTest
+        // R1257: the room's word on 폰 러쉬 추가판 (PawnRushPlus), written with its mode (room data "plus"), so every PC of the
+        // match plays the same (SteamPawnRushLink sets it as the match loads): 1 on, 0 off, -1 the room says nothing.
+        public int RoomPlus
         {
             get
             {
-                string v = Match == 0 ? "" : Data(Match, "funTest");
+                string v = Match == 0 ? "" : Data(Match, "plus");
                 return v == "1" ? 1 : v == "0" ? 0 : -1;
             }
         }
@@ -672,6 +673,9 @@ namespace ChessFight.Network
         // the manager's ask "course"), set with the rules before the start; every PC pins them into the round's draw.
         // A room found by random matching has none: every slot drawn from the seed.
         public int RoomCourse => Match == 0 || !privateRoom ? 0 : PawnRushCoursePicks.Clean(ParseInt(Data(Match, "course")));
+        // R1257: what the started round plays, on every PC and its entrance screen alike: in 폰 러쉬 추가판 an ending nobody picked is
+        // one of the new throne rooms, drawn from the round's seed.
+        public int PlayedCourse => GameModes.PawnRushPlusMode(MatchMode?.Key) ? PawnRushPlus.DrawnEnding(RoomCourse, PawnRushSections.MatchSeed(Match, RoomRound)) : RoomCourse;
         public void SetCourse(int packed)
         {
             if (!CanSetRules) return;
@@ -729,7 +733,7 @@ namespace ChessFight.Network
             // A bot's type is a number that means another type in the other game; its level means the same.
             if (GameModes.Sword(key) != GameModes.Sword(before)) SetChanged("botpicks", BotSeatPicks.With(RoomBotPicks, BotSeatPicks.AllSeats, false, BotSeatPicks.Random));
             Set(Match, "mode", key);
-            SetChanged("funTest", GameModes.PawnRushFunMode(key) ? "1" : "0");
+            SetChanged("plus", GameModes.PawnRushPlusMode(key) ? "1" : "0");
             Diagnose($"방 모드 바뀜: {before} → {key}");
         }
         public bool CanSetRoomSize(int size)
@@ -1610,7 +1614,7 @@ namespace ChessFight.Network
                 string theirs = Data(lobby, "build");
                 return Loc.F("게임 버전이 다릅니다. (내 버전 {0}, 상대 {1}) 같은 빌드로 맞춘 뒤 다시 시도하세요.", Show(Build), Show(theirs));
             }
-            // R1197: nor a room that plays what this build does not know (a test build's 폰 러쉬 개선판, GameModes.FunOffered): it
+            // R1197: nor a room that plays what this build does not know (a test build's 폰 러쉬 추가판, GameModes.PlusOffered): it
             // would read as 폰 러쉬 here, and two PCs would play one match by different rules. The build tag keeps such builds apart
             // already; this holds whatever it says, and with the matching's fixes off too.
             if (kind == "match" && !KnownMode(lobby))
@@ -1982,9 +1986,8 @@ namespace ChessFight.Network
                     if (!reservations.Reserve(Self, PartyMark, ticket, queuedMembers, Time.realtimeSinceStartup, out _) && privateRoom)
                         SeatApart(Self, new Request { kind = "reserve", ticket = ticket, party = PartyMark, members = queuedMembers }, Time.realtimeSinceStartup);
                     Set(Match, "host", Self.ToString()); Set(Match, "phase", "waiting"); Set(Match, "mode", queuedMode);
-                    // (12-05 fun test review: the room's switch, RoomFunTest.) R1017: it is the room's mode's - on only for
-                    // 폰 러쉬 개선판 (GameModes.PawnRushFun), whatever the maker's own switch says.
-                    Set(Match, "funTest", GameModes.PawnRushFunMode(queuedMode) ? "1" : "0");
+                    // R1257: the room's mode's word on 폰 러쉬 추가판 (RoomPlus), whatever the maker's own switch says.
+                    Set(Match, "plus", GameModes.PawnRushPlusMode(queuedMode) ? "1" : "0");
                     Set(Match, "size", MatchFormat.Format(reservations.Size));
                     // R644: the waiting room's hosts are numbered from 1, and each says which number it holds.
                     wepoch = ownWClaim = 1; Set(Match, "wepoch", "1");

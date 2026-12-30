@@ -475,8 +475,21 @@ namespace ChessFight.RagdollLab
         // back at sprintResume, as after a sprint; struggling costs the one held nothing. Letting go and taking hold again and again kept somebody for good
         // (the team's meeting, 12-26): between two such holds there is no time to get any breath back (staminaRecoverDelay), so that ends with the bar too.
 
-        /// <summary>Holding this one takes stamina. Not in Sword Fight.</summary>
-        bool HoldCosts(RagdollPawn on) => on != null && P.holdDrain > 0f && PoseOverride == null && on.PoseOverride == null;
+        /// <summary>Holding this one takes stamina. Not in Sword Fight, nor in 폰 러쉬 추가판 (EndlessHold).</summary>
+        bool HoldCosts(RagdollPawn on) => on != null && P.holdDrain > 0f && !EndlessHold && PoseOverride == null && on.PoseOverride == null;
+
+        // 폰 러쉬 추가판 (R1257), dy 12-30 19:59: "붙잡기는 일단 우리 수정 전에 무한 붙잡기 가능하던 그때 버전으로 해보자. 그때가 사기였긴 했지만 재밌어서 그거
+        // 보고 다듬으면 어떨까 싶었어". There the grab goes by the rules of the team's meeting of 12-26: a hold takes no breath, one out of breath still takes hold,
+        // letting go and taking hold again keeps somebody for good, and one captor's grip bears the clicks for 3 to 4 s. The numbers of then: struggleGripForce,
+        // struggleFastest and struggleStamina, which are 1200, 2 and 0 since 12-28. What was only wrong then stays mended: a hand that took hold of the floor,
+        // two that went down together at a click, no way over a low step, one held that hauled a walking captor backwards by leaping (heldLeapPush, 1.3 then).
+        // Asked anew every time: the room's mode turns it on and off.
+        bool EndlessHold => ChessFight.Network.PawnRushPlus.On && PoseOverride == null;
+        const float EndlessBears = 1700f, EndlessFastest = 3f, EndlessClick = 0.06f;   // N s; s; s of the held one's own stamina a click
+
+        float Fastest(RagdollParams p) => holder == null ? TalonsFastest : EndlessHold ? EndlessFastest : p.struggleFastest;
+
+        float ClickCosts(RagdollParams p) => EndlessHold ? EndlessClick : p.struggleStamina;
 
         /// <summary>Out of breath it has no strength left to hold <paramref name="on"/> with.</summary>
         internal bool TooTiredFor(RagdollPawn on) => Exhausted && on != this && HoldCosts(on);

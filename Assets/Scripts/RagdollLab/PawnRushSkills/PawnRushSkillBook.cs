@@ -163,6 +163,11 @@ namespace ChessFight.RagdollLab
                 "키 = 앞 대각선 (좌우 25~65°, 2.5 m)의 적에게 뛰어들어 박치기 · 콰당! 1.5초 (둘이면 겨눈 쪽)\n대각선에 적이 없으면 두 칸만 보이고 안 나감 (쿨 없음) · 초급 · 쿨 6초"),
             Made(PawnRushSkillIds.RopePassant, "앙파상-밧줄", PieceKind.Pawn, SkillOrigin.Set4, SkillTag.Block | SkillTag.Move,
                 "키 = 밧줄을 듦 (다시 키 = 넣음) · 좌클릭 누르고 있기 = 빙빙 돌리기 (1초까지), 놓기 = 던짐 (1.4 m ~ 3.4 m 포물선)\n맞은 적은 끌려오고 폰은 앞으로 당겨짐 · 닿으면 뒷목 \"탁!\" 콰당! 1.5초 · 중급 · 쿨 12초 (던질 때부터)"),
+            // R1253 (dy, 12-30): the knight's two made anew, first in its list to be tried (RagdollPawn.KnightRush.cs).
+            Made(PawnRushSkillIds.KnightLeap, "껑충 콱!", PieceKind.Knight, SkillOrigin.Set4, SkillTag.Move | SkillTag.Block,
+                "키 = 이동 방향으로 두 칸 (4 m) 뜀 · 공중에서 바닥에 편자 표시: 착지할 곳에서 한 칸 앞, 이동 키로 옆 · 대각선 · 키 한 번 더 = 그 표시로 휘어 내리찍음\n표시 1.1 m 안의 가장 가까운 적은 납작이, 둘레 2.8 m의 적은 묶임 1.5초 (포크) · 맞히면 튕겨 나와 1.8초 안에 또 뜀 · 빗나가면 0.4초 휘청 · 중급 · 쿨 8초"),
+            Made(PawnRushSkillIds.KnightRage, "고삐 풀린 망아지", PieceKind.Knight, SkillOrigin.Set4, SkillTag.Buff | SkillTag.Move | SkillTag.Block,
+                "키 = 15초 동안 스태미나가 거의 안 닳고 달리기 · 점프가 좋아지고 껑충 콱!의 쿨이 없음 · 우클릭 = 뒷발차기 (잡기 대신)\n밟고, 묶고, 차고, 태클하고, 머리 위를 뛰어넘으면 시간이 늘어남 (모두 30초까지) · 끝나면 5초 동안 뻗어서 아무것도 못 함 · 상급 · 쿨 30초"),
             Made(PawnRushSkillIds.JumpStomp, "점프&밟기", PieceKind.Knight, SkillOrigin.Set4, SkillTag.Block,
                 "키 = 제자리에서 3 m 솟음 · 겨눈 곳의 걸을 수 있는 바닥 (6 m 안)에만 편자 표시 · 공중에서 키 한 번 더 = 그 표시로 내리꽂힘\n표시 1.5 m 안의 가장 가까운 적을 밟고 멈춤 · 납작이 (점프 다섯 번), 그 둘레 3 m의 적은 묶임 1.5초 (포크) · 표시가 없으면 빨리 내려옴 · 중급 · 쿨 12초"),
             Made(PawnRushSkillIds.SwordThrow, "성검 던지기", PieceKind.Bishop, SkillOrigin.Set4, SkillTag.Block | SkillTag.Place,
@@ -235,6 +240,9 @@ namespace ChessFight.RagdollLab
                 "키 = 3초 동안 머리 톱니가 돎 (빨라지지 않음, 몰 수 있음)\n닿는 적을 위로 쾅 · 중급 · 쿨 12초"),
             Made(PawnRushSkillIds.RookLift, "룩 리프트", PieceKind.Rook, SkillOrigin.Set4, SkillTag.Place | SkillTag.Block,
                 "키 = 룩은 옆으로 비켜서고, 선 자리에서 지름 3 m 탑이 0.5초에 4 m 솟아 3초 (위에 있던 모두가 함께 올라감)\n꼭대기 둘레의 성가퀴 때문에 누구도 옆으로 못 나감, 탑이 내려오면 다 같이 내려옴 · 비켜설 곳이 없으면 안 나감 · 중급 · 쿨 12초"),
+            Made(PawnRushSkillIds.QueenBlade, "연속 체크 (대검)", PieceKind.Queen, SkillOrigin.Set4, SkillTag.Block | SkillTag.Move,
+                "같은 키로 이어지는 다섯 단계, 맞혀야 다음이 열림: ① 오픈 파일 (칼을 끌며 9 m 돌격, 적을 더미로 밀어붙임) → ② 캡처 (퍼 올려 보는 쪽으로 던짐) → ③ 퍼페추얼 체크 (칼에 끌려 2.8초 회전, 이동 키로 방향만 조금, 닿으면 핀볼) → ④ 퀸 희생 (칼을 던져 쓸어 담고 바닥에 꽂음, 퀸은 맨손) → ⑤ 체크메이트 (칼까지 달려가 탑만큼 키워 쓰러뜨림, 깔리면 납작이)\n"
+                + "맞을 때마다 모두에게 \"체크!\", 마지막만 \"체크메이트!\" · 준비 중이나 맨손일 때 태클 맞으면 끊김 · 상급 · 쿨 30초"),
             Made(PawnRushSkillIds.CrownToss, "왕관 헌납", PieceKind.Queen, SkillOrigin.Set4, SkillTag.Block,
                 "키 = 겨눈 쪽으로 왕관을 던짐 (12 m 포물선)\n맞은 적의 머리에 씌워짐: 무거움 3초 · 빗나가면 사라짐 · 초급 · 쿨 6초"),
             Made(PawnRushSkillIds.Insolent, "무엄하다!", PieceKind.Queen, SkillOrigin.Set4, SkillTag.Block,
@@ -533,10 +541,18 @@ namespace ChessFight.RagdollLab
             return e != null ? e.name : id == 0 ? "" : "스킬 " + id;
         }
 
+        // R1250: 폰 러쉬 추가판's 교차 밧줄 is a real rope (RagdollPawn.BishopCord.cs): the same place, other words.
+        const string RealRopeHow = "키 = 조준 (7 m) · 좌클릭 = 크게 한 바퀴 휘둘러 던지기 (누르고 있으면 계속 돌림) · 우클릭/키 = 취소\n적에게 걸리면 (최대 6초): 좌/우클릭 = 왼쪽/오른쪽으로 패대기 (세 번까지, 낭떠러지 쪽으로 칠 때 키 = 놓아서 떨어뜨리기) · 키 = 낚아채기 · 키 길게 = 내 쪽 끝을 옆의 적 · 벽 · 바닥에 묶기 · 휠 = 길이 · 둘레를 두 바퀴 돌면 감겨 쓰러짐 · 기둥에 걸리면 꺾임\n바닥이나 벽에 걸리면: 좌클릭/키 = 내 쪽 끝도 묶어 12초 동안 걸려 넘어지는 줄 (세 명까지) · 우클릭 = 거두기 · 낙사 시 함께 끌려갈 수 있음 · 쿨 8초";
+        const string RealRopeCard = "밧줄을 휘둘러 던져 적을 패대기치고 낚아챈다. 지형에 묶으면 걸려 넘어지는 줄이 된다";
+        static bool RealRope(int id) => id == PawnRushSkillIds.CrossRope && ChessFight.Network.PawnRushPlus.On;
+
         public static string How(int id)
         {
+            if (RealRope(id)) return RealRopeHow;
             string fun = PawnRushFunNumbers.How(id);   // (12-05 fun test: the words of a skill the test changed, while its part is on)
             if (fun != null) return fun;
+            if (id == PawnRushSkillIds.DiagHit && PawnRushPlus.On)   // (R1257)
+                return "키 = 앞 대각선 (좌우 25~65°, 2.5 m)의 적에게 뛰어들어 박치기 · 콰당! 1.5초 (둘이면 겨눈 쪽) · 공중에서도 됨\n누른 순간의 두 칸이 그 자리에 0.6초 고정되고, 그 안에 들어온 적에게도 나감 (아무도 없으면 쿨 없음)";
             var e = Find(id);
             return e != null ? e.how : "";
         }
@@ -573,6 +589,8 @@ namespace ChessFight.RagdollLab
             { PawnRushSkillIds.DiagHit, "앞 대각선의 적을 박치기로 1.5초간 넘어뜨린다" },
             { PawnRushSkillIds.RopePassant, "밧줄을 돌려 던져 적을 끌어오고 뒷목을 탁!" },
             { PawnRushSkillIds.JumpStomp, "높이 솟아 바닥의 편자 표시로 내리꽂힌다. 밟힌 적은 납작이" },
+            { PawnRushSkillIds.KnightLeap, "두 칸 뛰고, 공중에서 한 번 더 누르면 한 칸 꺾어 콱! 밟힌 적은 납작이" },
+            { PawnRushSkillIds.KnightRage, "15초 동안 지치지 않고 날뛴다. 끝나면 뻗어 버린다" },
             { PawnRushSkillIds.SwordThrow, "성검을 던져 맞은 자리에 큰 십자가를 세운다" },
             { PawnRushSkillIds.KettleBow, "적 팀의 1등을 저절로 저격한다. 대신 맞아 줄 수 있다" },
             { PawnRushSkillIds.PinBeam, "가느다란 빔으로 앞의 둘을 그 자세 그대로 멈춘다" },
@@ -607,6 +625,7 @@ namespace ChessFight.RagdollLab
             { PawnRushSkillIds.GatePig, "성문을 벌려 앞의 적을 빨아들인다 (먹지는 않음)" },
             { PawnRushSkillIds.Mower, "머리 톱니를 돌리며 닿는 적을 띄운다" },
             { PawnRushSkillIds.RookLift, "탑을 솟게 해 위의 모두를 가둔 채 들어 올린다" },
+            { PawnRushSkillIds.QueenBlade, "대검으로 적진을 휩쓴다. 맞힐 때마다 다음 기술이 열린다" },
             { PawnRushSkillIds.CrownToss, "왕관을 던져 씌운다. 쓴 적은 무거워진다" },
             { PawnRushSkillIds.Insolent, "호통을 쳐 앞의 적들을 쪼꼬미로 만든다" },
             { PawnRushSkillIds.Procession, "붉은 카펫을 굴려 적을 김밥처럼 만다" },
@@ -700,6 +719,7 @@ namespace ChessFight.RagdollLab
         /// <summary>A skill's line for the promotion card.</summary>
         public static string Card(int id)
         {
+            if (RealRope(id)) return RealRopeCard;
             var e = Find(id);
             if (e == null) return "";
             string fun = PawnRushFunNumbers.Card(id);   // (12-05 fun test: the line of a skill the test changed, while its part is on)

@@ -180,6 +180,7 @@ namespace ChessFight.RagdollLab
         {
             // R1034: a respawn's guard blinks on the enemies' screens whether the effects are on or not (a rule, not a show).
             if (e.kind == SkillFxKind.RespawnGuard) { RespawnBlinkBegin(e); return; }
+            if (e.kind == SkillFxKind.QueenBlade) { QueenBladeMoment(e); return; }   // R1252 (PawnRushSkillFx.QueenBlade.cs)
             if (!effects) return;
             stopBy = e.by;
             stopTarget = e.target;
@@ -211,6 +212,8 @@ namespace ChessFight.RagdollLab
             switch (e.kind)
             {
                 // 10-25: the queen drawn for real (PawnRushSkillFx.Real.cs).
+                case SkillFxKind.SeventhRank: SeventhRankFx(e, e.by == Viewer ? 1f : 0.35f); break;   // R1259
+                case SkillFxKind.GiantPawn: GiantPawnFx(e, 1f); break;
                 case SkillFxKind.QueenBlast: if (Real(PieceKind.Queen)) RealQueenBlast(e); else QueenBlast(e); break;
                 case SkillFxKind.QueenHit: if (Real(PieceKind.Queen)) RealQueenHit(e); else QueenHit(e); break;
                 case SkillFxKind.RookHit: RookHit(e); break;
@@ -246,6 +249,14 @@ namespace ChessFight.RagdollLab
                 case SkillFxKind.BishopRopeHook: BishopRopeHookFx(e); break;
                 case SkillFxKind.BishopRopeRelease: BishopRopeReleaseFx(e); break;
                 case SkillFxKind.BishopRopeSnap: BishopRopeSnapFx(e); break;
+                // R1250: 폰 러쉬 추가판's, a real one (PawnRushSkillFx.BishopCord.cs).
+                case SkillFxKind.RopeAnchor: RopeAnchorFx(e); break;
+                case SkillFxKind.RopeSlam: RopeSlamFx(e); break;
+                case SkillFxKind.RopeYank: RopeYankFx(e); break;
+                case SkillFxKind.RopeTrip: RopeTripFx(e); break;
+                case SkillFxKind.RopeWound: RopeWoundFx(e); break;
+                case SkillFxKind.RopeTie: RopeTieFx(e); break;
+                case SkillFxKind.RopeLoose: RopeLooseFx(e); break;
                 // JY-skill-lab 11-20: the hand feel (RagdollPawn.HandFeel.cs).
                 case SkillFxKind.SkillFeel: FeelFx(e); break;
                 // JY-skill-lab 11-21/22: the knight's ultimates (PawnRushSkillFx.Ult.cs, PawnRushSkillFx.UltScreen.cs).
@@ -356,6 +367,10 @@ namespace ChessFight.RagdollLab
                 case SkillFxKind.S4Return:
                 case SkillFxKind.S4Teeter:
                     try { SetFourFx(e); } catch (System.Exception ex) { FxFault("set 4 moment", ex); }
+                    break;
+                // R1253: the knight's leap and rage (PawnRushSkillFx.KnightRush.cs).
+                case SkillFxKind.KnightRush:
+                    try { KnightRushFx(e); } catch (System.Exception ex) { FxFault("knight rush", ex); }
                     break;
             }
         }

@@ -853,7 +853,7 @@ namespace ChessFight.RagdollLab
             UltNight = ults.Count == 0 ? 0f : kv;   // R1028: read by Sword Fight's protection bubble (PawnRushSkillFx.SwordLook.cs)
             if (ults.Count == 0)
             {
-                UltSky(cam, 0f, 0f);
+                UltSky(cam, qbNight, 0f);   // R1252: the sky goes with the light round the queen's tower of a sword (QbNightNow), else 0
                 UltScreenIdle(dt, cam);
                 UltBloomRefresh(0f);
                 return;

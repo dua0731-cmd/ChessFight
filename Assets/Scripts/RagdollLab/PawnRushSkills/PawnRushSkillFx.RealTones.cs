@@ -54,27 +54,27 @@ namespace ChessFight.RagdollLab
 
         /// <summary>One <paramref name="by"/> could strike stands within <paramref name="radius"/> of <paramref name="at"/> - as
         /// RagdollPawn.JyStompTarget looks for one, from what every PC knows.</summary>
-        static bool FoeWithin(RagdollPawn by, Vector3 at, float radius)
+        static bool FoeWithin(RagdollPawn by, Vector3 at, float radius, float high = 1.5f)
         {
             foreach (var o in RagdollPawn.All)
             {
                 if (o == null || o == by || !Teams.AreEnemies(by.Team, o.Team) || o.State != PawnState.Active || o.SkillUntargetable || o.Floating) continue;
-                if (Flat(o.Hips.position - at).magnitude <= radius && Mathf.Abs(o.FeetPoint.y - at.y) <= 1.5f) return true;
+                if (Flat(o.Hips.position - at).magnitude <= radius && Mathf.Abs(o.FeetPoint.y - at.y) <= high) return true;
             }
             return false;
         }
 
-        /// <summary>One is on the pawn's front left or front right square now, as RagdollPawn.JyDiagPick measures it.</summary>
-        bool FoeOnDiagonal(RagdollPawn by, bool left)
+        /// <summary>One is on the pawn's front left or front right square now, as RagdollPawn.JyDiagPick measures it - from
+        /// where the squares were laid (R1255: <paramref name="feet"/>, <paramref name="face"/>).</summary>
+        bool FoeOnDiagonal(RagdollPawn by, Vector3 feet, Vector3 face, bool left)
         {
             var s = Params;
             if (s == null) return false;
-            Vector3 face = FlatDir(by.Facing);
             foreach (var o in RagdollPawn.All)
             {
                 if (o == null || o == by || !Teams.AreEnemies(by.Team, o.Team) || o.State != PawnState.Active || o.SkillUntargetable || o.Floating) continue;
-                Vector3 d = o.Hips.position - by.Hips.position, f = Flat(d);
-                if (Mathf.Abs(d.y) > 1.2f || f.magnitude > s.jyDiagReach || f.magnitude < 0.2f) continue;
+                Vector3 d = o.Hips.position - (PawnRushPlus.On ? feet + Vector3.up * by.standHeight : by.Hips.position), f = Flat(d);
+                if (!RagdollPawn.DiagHigh(d.y) || f.magnitude > s.jyDiagReach || f.magnitude < 0.2f) continue;
                 float angle = Vector3.SignedAngle(face, f, Vector3.up), wide = Mathf.Abs(angle);
                 if (wide >= s.jyDiagInner && wide <= s.jyDiagOuter && angle < 0f == left) return true;
             }

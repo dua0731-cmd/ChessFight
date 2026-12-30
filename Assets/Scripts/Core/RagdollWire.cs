@@ -134,7 +134,8 @@ namespace ChessFight.Network
         // CFRE: every point is a WirePoint (R541): x and z over +-8388 m instead of +-320 m - the hips and the hook in the
         // snapshot (67 and 76 bytes a pawn), the skills packet's points, the Sword Fight input's aimed point. The Pawn Rush
         // section round runs to z 580 m, and clients drew every pawn past 320 m pinned at 320 m.
-        public const uint Magic = 0x43465245;   // "CFRE"
+        // CFRF: the bishops' ropes in the skills packet, three more bytes in its header (R1250).
+        public const uint Magic = 0x43465246;   // "CFRF"
         public const byte TypeSnapshot = 2;
         public const int MaxBytes = 1024;
         public const int MaxPawns = 12;

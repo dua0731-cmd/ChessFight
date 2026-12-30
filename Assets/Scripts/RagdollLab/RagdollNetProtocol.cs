@@ -605,6 +605,30 @@ namespace ChessFight.RagdollLab
             return seq != 0;
         }
 
+        // 팀원 방해 막기 (폰 러쉬 추가판): the way the sender picked for its own pawn (TeamGuardSetting), client to host.
+        public const byte TypeTeamGuard = 22;
+        public const int TeamGuardBytes = 4 + 1 + 8 + 1;   // 14
+
+        public static byte[] TeamGuard(ulong session, int mode)
+        {
+            var w = streams.Begin();
+            w.Write(Magic);
+            w.Write(TypeTeamGuard);
+            w.Write(session);
+            w.Write((byte)mode);
+            return streams.Finish();
+        }
+
+        public static bool ReadTeamGuard(byte[] bytes, ulong session, out int mode)
+        {
+            mode = 0;
+            if (bytes == null || bytes.Length != TeamGuardBytes) return false;
+            var r = streams.Open(bytes);
+            if (r.ReadUInt32() != Magic || r.ReadByte() != TypeTeamGuard || r.ReadUInt64() != session) return false;
+            mode = r.ReadByte();
+            return mode <= 2;
+        }
+
         // JY-skill-lab: the loadout, the host's to everyone (TypeLoadout); with the teams' mini-games cleared (0..3 each).
         public static byte[] Loadout(ulong session, byte rev, PawnRushLoadout loadout, int games0 = 0, int games1 = 0)
         {

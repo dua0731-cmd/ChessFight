@@ -7,7 +7,7 @@ namespace ChessFight.Network
     //         nothing and a random match read it).
     //   n     the slot's n-th section on the room's list: the slot's own prefabs in the section set's order, then its
     //         drafts (the new maps still gray boxes - a round never draws them, a room may pick them). The ending slot
-    //         lists its prefab only (R1042: hall E is the one ending), so the window does not show it.
+    //         lists the game's own hall and the throne rooms to be compared by playing (R1215): 0 and 1 are the same hall there.
     // Both the round (PawnRushRound, from the section set) and the entrance screen's course reveal (PawnRushCourseTable)
     // number the slot's list alike and pin it before the draw (Pin), so the reveal names what the round builds.
     // Core: no Unity, no Steam.
