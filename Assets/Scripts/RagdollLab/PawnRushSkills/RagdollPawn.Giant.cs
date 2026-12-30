@@ -108,6 +108,7 @@ namespace ChessFight.RagdollLab
         {
             LateHelp.Seventh = (driver, on) => (driver as RagdollDriver)?.Pawn?.GiveSeventh(on);
             LateHelp.Giant = (driver, peak, seconds) => (driver as RagdollDriver)?.Pawn?.GiveGiant(peak, seconds);
+            LateHelp.Fetch = (driver, at, rotation) => driver is RagdollDriver r && r.Pawn != null && r.Pawn.FetchToHall(at, rotation);
             LateHelp.IsSeventh = driver => driver is RagdollDriver r && r.Pawn != null && r.Pawn.SeventhNow;
             LateHelp.IsGiant = driver => driver is RagdollDriver r && r.Pawn != null && r.Pawn.GiantNow;
             SkillFx -= HearLateHelp;
@@ -118,7 +119,21 @@ namespace ChessFight.RagdollLab
         public void GiveSeventh(bool on)
         {
             if (NetworkPuppet || bodies == null || bodies.Length == 0 || seventhOn == on) return;
-            Fx(SkillFxKind.SeventhRank, this, FeetPoint, FlatDir(facing), on ? 1 : 0);
+            Fx(SkillFxKind.SeventhRank, this, FeetPoint, FlatDir(facing), on ? SeventhComes : SeventhGoes);
+        }
+
+        /// <summary>What a SeventhRank moment is (its count): the buff goes, comes, or whoever has it is fetched to the throne room (the moment's
+        /// place is where it was).</summary>
+        public const int SeventhGoes = 0, SeventhComes = 1, SeventhFetched = 2;
+
+        /// <summary>Put at the throne room's door, <paramref name="ground"/> on its floor (the PC that simulates it; every PC sees where it went
+        /// from). False: something carries it now.</summary>
+        public bool FetchToHall(Vector3 ground, Quaternion rotation)
+        {
+            if (NetworkPuppet || bodies == null || bodies.Length == 0 || OuterFlying) return false;
+            Fx(SkillFxKind.SeventhRank, this, FeetPoint, FlatDir(facing), SeventhFetched);
+            Teleport(ground + Vector3.up * (standHeight + 0.02f), rotation * Vector3.forward);
+            return true;
         }
 
         /// <summary>A giant from now on, <paramref name="peak"/> times its size at its biggest, for so many seconds (the PC that simulates it; every PC hears).</summary>
@@ -136,7 +151,8 @@ namespace ChessFight.RagdollLab
             if (p == null) return;
             if (e.kind == SkillFxKind.SeventhRank)
             {
-                p.seventhOn = e.count != 0;
+                if (e.count == SeventhFetched) return;
+                p.seventhOn = e.count == SeventhComes;
                 p.seventhRun = 0f;
             }
             else if (e.kind == SkillFxKind.GiantPawn && e.count == GiantBegins)

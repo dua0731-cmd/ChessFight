@@ -9,7 +9,7 @@ namespace ChessFight.Gameplay
     /// room they become "the pawn on the 7th rank" (칠랭크의 폰: faster, jumps a little higher, ploughs on, gives way less, tires less)
     /// until they are there; the moment they come in they become "the pawn that refused its promotion" (승격을 거부한 폰): an enormous
     /// pawn for some seventeen seconds that shrinks as it goes. PawnRush decides who and when (LateHelpRule), the ragdoll side is it
-    /// (RagdollPawn.Giant.cs). Neither assembly knows the other: both meet here.
+    /// (RagdollPawn.Giant.cs) and shows it (LateHelpTitles.cs). Neither assembly knows the other: both meet here.
     /// </summary>
     public static class LateHelp
     {
@@ -18,6 +18,15 @@ namespace ChessFight.Gameplay
         /// <summary>The PC that simulates the match: a giant now, so many times its size, for so many seconds.</summary>
         public static Action<ICharacterDriver, float, float> Giant;
         public static Func<ICharacterDriver, bool> IsSeventh, IsGiant;
+        /// <summary>The PC that simulates the match: put on this spot of the floor, facing so (the room fetches those too far behind to the
+        /// throne room's door). False: it cannot be moved now (something carries it).</summary>
+        public static Func<ICharacterDriver, Vector3, Quaternion, bool> Fetch;
+
+        /// <summary>Every PC, for its own screen: metres a team still has to go from a point to the throne room's door (below 0: not known,
+        /// off the course); seconds since the first of all came in, as this PC saw it (below 0: nobody yet); seconds the crown still waits
+        /// for those behind (0: it can be taken). Null outside a match of 폰 러쉬 추가판.</summary>
+        public static Func<int, Vector3, float> ToGo;
+        public static Func<float> SinceFirst, CrownWaits;
 
         /// <summary>What a giant breaks (columns, the door's arch): each PC has its own copy of the hall, the host says which break.</summary>
         public interface IBreaks
@@ -65,6 +74,8 @@ namespace ChessFight.Gameplay
         {
             Breakables.Clear();
             Hall = null;
+            ToGo = null;
+            SinceFirst = CrownWaits = null;
         }
     }
 }

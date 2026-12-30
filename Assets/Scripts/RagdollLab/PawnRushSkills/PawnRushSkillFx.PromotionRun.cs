@@ -578,6 +578,8 @@ namespace ChessFight.RagdollLab
             // R1227: the knight's kick (PawnRushSkillFx.KickPose.cs; asked again every frame).
             public KickPose kick;
             public bool kicking;
+            // R1259: drawn glowing (Skill Nano with these values in place of its own materials; asked again every frame).
+            public MaterialPropertyBlock glow;
             public KickSkin kickSkin;
         }
 
@@ -635,6 +637,13 @@ namespace ChessFight.RagdollLab
             g.paint = paint;   // (11-26: the 4판's 무거움 draws it cast iron, at its own size)
         }
 
+        /// <summary>R1259: this frame <paramref name="p"/>, bigger than itself (WantGiant), glows as the king's call has it (its materials stay
+        /// its own: nothing to give back).</summary>
+        void WantGlow(RagdollPawn p, MaterialPropertyBlock glow)
+        {
+            if (p != null && giants.TryGetValue(p, out var g)) g.glow = glow;
+        }
+
         /// <summary>R1030 ② 다듬기 7: this frame <paramref name="p"/>'s giant grows round <paramref name="feet"/> (a flier's own
         /// feet) instead of the floor under it.</summary>
         void WantGiantFeet(RagdollPawn p, Vector3 feet)
@@ -686,6 +695,8 @@ namespace ChessFight.RagdollLab
                 g.stretched = false;
                 var outline = g.outline;
                 g.outline = null;
+                var glow = nanoShader != null ? g.glow : null;
+                g.glow = null;
                 bool pivotSet = g.pivotSet;
                 g.pivotSet = false;
                 bool kicking = g.kicking;
@@ -723,8 +734,10 @@ namespace ChessFight.RagdollLab
                 {
                     var m = paint != null ? paint : mats[Mathf.Min(i, mats.Length - 1)];
                     if (m == null) continue;
+                    if (glow != null) m = NanoFor(m);
                     var rp = new RenderParams(m)
                     {
+                        matProps = glow,
                         shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On,
                         receiveShadows = true,
                         layer = skin.gameObject.layer,

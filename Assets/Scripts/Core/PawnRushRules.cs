@@ -67,6 +67,12 @@ namespace ChessFight.Network
         // single-use promotion pads each team has in a mini-game section, one (as 폰 러쉬) or two (PawnRushPlus.PadsEach).
         public const int PadsOne = 0, PadsTwo = 1;
 
+        // R1259, 폰 러쉬 추가판 only (dy 2026-12-31, after a match that was over 23 s after the first one came into the throne room, with
+        // dy still 153 m behind): what helps a pawn too far behind to come in time, besides the 7th rank's buff (PawnRush's LateHelpRule):
+        // it is fetched to the throne room's door; the crown waits for it; the buff comes earlier; nothing more, it runs. The order of
+        // the card dy was sent; the first, a room's default, is Claude's choice until dy picks one.
+        public const int LateFetch = 0, LateWait = 1, LateEarly = 2, LateRun = 3;
+
         // Option 4: how long after one team's clear the other team's gate opens.
         public const double GateDelay = 20;
 
@@ -81,6 +87,8 @@ namespace ChessFight.Network
         public int Finish;
         // R1257: bit 16. On the room panel in a row of its own, in a room of 폰 러쉬 추가판 alone (PadsSetting).
         public int Pads;
+        // R1259: bits 17-18, in a row of its own there too (LateSetting).
+        public int Late;
 
         // What the running round plays by: the match link sets it from the room before the round is built; offline it
         // stays as it is (a test may set it).
@@ -88,7 +96,7 @@ namespace ChessFight.Network
 
         public int Encode() => Clamp(Relief, ReliefLast) + Clamp(After, AfterLast) * 4 + Clamp(Skills, 2) * 32 + Clamp(Hold, 1) * 128
                                + Clamp(EndingMap, MapLast) * 256 + Clamp(Promos, 2) * 4096 + Clamp(Dupes, 1) * 16384
-                               + Clamp(Finish, 1) * 32768 + Clamp(Pads, PadsTwo) * 65536;
+                               + Clamp(Finish, 1) * 32768 + Clamp(Pads, PadsTwo) * 65536 + Clamp(Late, LateRun) * 131072;
 
         public static PawnRushRules Decode(int packed)
         {
@@ -96,7 +104,8 @@ namespace ChessFight.Network
             return new PawnRushRules { Relief = Clamp(packed & 3, ReliefLast), After = Clamp((packed >> 2) & 3, AfterLast), EndingMap = Clamp((packed >> 8) & 7, MapLast),
                                        Skills = Clamp((packed >> 5) & 3, 2), Hold = Clamp((packed >> 7) & 1, 1),
                                        Promos = Clamp((packed >> 12) & 3, 2), Dupes = Clamp((packed >> 14) & 1, 1),
-                                       Finish = Clamp((packed >> 15) & 1, 1), Pads = Clamp((packed >> 16) & 1, PadsTwo) };
+                                       Finish = Clamp((packed >> 15) & 1, 1), Pads = Clamp((packed >> 16) & 1, PadsTwo),
+                                       Late = Clamp((packed >> 17) & 3, LateRun) };
         }
 
         static int Clamp(int value, int max) => value < 0 ? 0 : value > max ? 0 : value;
@@ -125,10 +134,22 @@ namespace ChessFight.Network
         public const string PadsName = "승격 발판 (팀마다)";
         public static readonly string[] PadsChoices = { "미니게임마다 1개", "미니게임마다 2개" };
 
+        // R1259: the row of those left far behind (폰 러쉬 추가판), after the pads'.
+        public const int LateSetting = 7;
+        public const string LateName = "멀리 뒤처진 폰";
+        public static readonly string[] LateChoices = { "문 앞으로 데려오기", "왕관 45초 늦추기", "버프 일찍 주기", "직접 달려오기" };
+        public static readonly string[] LateWords =
+        {
+            "첫 도착 10초 뒤에도 멀리 있는 폰은 알현실 문 앞으로 옮겨져 바로 거인이 됩니다.",
+            "뒤처진 폰이 들어와 거인이 될 때까지, 길어도 45초쯤은 왕관을 차지할 수 없습니다.",
+            "선두가 마지막 코스에 들어설 때부터 뒤처진 폰에게 7랭크 버프가 걸립니다.",
+            "뒤처진 폰은 7랭크 버프를 받고 알현실까지 직접 달려옵니다. 폰인 채로 들어서면 거인이 됩니다.",
+        };
+
         // Whether a runner counts toward its team's majority on the crown platform.
         public bool CountsToFinish(bool person) => person || Finish == FinishAll;
 
-        public int Of(int setting) => setting == 0 ? Relief : setting == 1 ? After : setting == 3 ? Promos : setting == 4 ? Dupes : setting == FinishSetting ? Finish : setting == PadsSetting ? Pads : EndingMap;
+        public int Of(int setting) => setting == 0 ? Relief : setting == 1 ? After : setting == 3 ? Promos : setting == 4 ? Dupes : setting == FinishSetting ? Finish : setting == PadsSetting ? Pads : setting == LateSetting ? Late : EndingMap;
 
         // 12-05 fun test: the panel's rows - the three above, and while the fun test is on PawnRushPromoFun's two after
         // them (settings 3 and 4). Settings and Choices keep the three (the tests and SectionPlaytest read them).
@@ -145,6 +166,7 @@ namespace ChessFight.Network
             else if (setting == 3) r.Promos = choice; else if (setting == 4) r.Dupes = choice;   // (12-05 fun test)
             else if (setting == FinishSetting) r.Finish = choice;
             else if (setting == PadsSetting) r.Pads = choice;
+            else if (setting == LateSetting) r.Late = choice;
             else r.EndingMap = choice;
             return Decode(r.Encode());
         }
@@ -152,6 +174,7 @@ namespace ChessFight.Network
         // One line for the log and the match's first banner.
         public override string ToString() =>
             Settings[0] + " " + Choices[0][Relief] + " · " + Settings[1] + " " + Choices[1][After] + " · " + Settings[2] + " " + Choices[2][EndingMap]
-            + " · " + FinishName + " " + FinishChoices[Finish] + (Pads == PadsOne ? "" : " · " + PadsName + " " + PadsChoices[Pads]);
+            + " · " + FinishName + " " + FinishChoices[Finish] + (Pads == PadsOne ? "" : " · " + PadsName + " " + PadsChoices[Pads])
+            + (Late == LateFetch ? "" : " · " + LateName + " " + LateChoices[Late]);
     }
 }

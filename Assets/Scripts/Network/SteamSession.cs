@@ -497,7 +497,9 @@ namespace ChessFight.Network
         // v140 (R1257, 2026-12-30): 폰 러쉬 추가판 with all of those together, and what came after them: a room's mode "pawnrush_plus" and
         //      its "plus", the loadout's packet longer, new packets and new moments. Kept well clear of the branches' own numbers, so
         //      a build of one of them and this one never meet.
-        public const string Protocol = "chessfight.dua0731.network.v140";
+        // v141 (R1259, 2026-12-31): what the room does for a pawn far behind (bits 17-18 of its rules number) and the moment it is
+        //      fetched to the throne room (SkillFxKind.SeventhRank with a count of 2).
+        public const string Protocol = "chessfight.dua0731.network.v141";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
         public const uint DevAppId = 480;

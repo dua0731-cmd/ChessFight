@@ -295,6 +295,7 @@
 .rm-pick { height: 46px; margin-top: 6px; padding: 0 16px 4px 19px; --wn-depth: 4; --wn-feel: 1; }
 .rm-pick-name { font-size: 14px; }
 .rm-pick-text { margin-top: 0; font-size: 12px; color: rgb(217, 195, 160); }
+.rm-halls .rm-pick { padding: 0 4px 4px 14px; }
 .rm-chip { height: 38px; padding: 0 4px 4px 4px; font-size: 13.5px; --wn-depth: 4; --wn-feel: 1; }
 /* (a guest sees what the manager picked, as plain as the manager does) */
 .rm-pick:disabled, .rm-chip:disabled { color: rgb(226, 206, 178); --wn-face: rgb(88, 56, 33); --wn-low: rgb(66, 40, 23); --wn-side: rgb(28, 15, 7); --wn-light: rgba(255, 240, 214, 0.18); }

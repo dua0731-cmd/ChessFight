@@ -16,20 +16,63 @@ namespace ChessFight.RagdollLab
             if (k > 0f) Shake(amount * k, seconds);
         }
 
+        /// <summary>The 7th rank for as long as it lasts, on every screen (dy, 2026-12-31, had it and saw nothing of it): a quarter bigger and
+        /// glowing gold, a crown over its head with a shaft of light the others see from afar, a gold trail and heavy strides as it runs.</summary>
         void SeventhRankFx(SkillFxEvent e, float lvl)
         {
             var by = e.by;
-            if (by == null || e.count == 0) return;
+            if (by == null || e.count == RagdollPawn.SeventhGoes) return;
+            if (e.count == RagdollPawn.SeventhFetched)
+            {
+                if (e.Old) return;
+                // Gone from here in a flash of gold (what it becomes there, GiantPawnFx tells).
+                float near = S3Heard(e.at);
+                CmFlash(e.at + Vector3.up * 0.6f, 1.5f, 12, CmGold);
+                CmPoof(e.at + Vector3.up * 0.3f, CmGold, 9, 0.7f, 0.3f, 0.6f, 1.1f);
+                UltClip(UltClipId.Whoosh, 0.9f * Mathf.Max(lvl, near), 0.7f);
+                return;
+            }
             UltClip(UltClipId.Promote, 0.7f * lvl, 0.7f);
             UltClip(UltClipId.SubDrop, 0.8f * lvl, 0.8f);
+            UltClip(UltClipId.Riser, 0.6f * lvl, 0.8f);
             kit.DustRing(by.FeetPoint + Vector3.up * 0.05f, 14, 1.3f, CmDust, 0.45f, 0.6f);
-            float next = 0f;
+            CmFlash(by.Hips.position, 1.4f, 12, CmGold);
+            EnsureKingCall();
+            bool own = by == Viewer;   // (its own player looks over its head: a smaller crown, hardly a shaft)
+            CrownOver(by, () => by.SeventhNow, 600f, null, own ? 0.38f : 0.52f, own ? 0.78f : 0.95f, own ? 1.2f : 7f, own ? 0.3f : 1f);
+            var glow = new MaterialPropertyBlock();
+            glow.SetFloat("_Mix", 0.42f);   // (its team's black or white still shows through the gold)
+            glow.SetFloat("_XRay", 0f);     // (not seen through walls, as the king's called ones are)
+            var gold = KingColors;
+            float next = 0f, fleck = 0f, trailUntil = -1f;
             int stride = 0;
             kit.Run(600f, (fx, d) =>
             {
                 if (by == null || !by.SeventhNow) return false;
-                WantGiant(by, 1.16f, 3f);
+                WantGiant(by, 1.25f, 3f);
+                glow.SetColor("_Tint", gold.main);
+                glow.SetColor("_RimColor", Hdr(gold.light, 2.2f));
+                glow.SetFloat("_Glow", Mathf.Clamp01(fx.age / 0.15f) * (0.72f + 0.16f * Mathf.Sin(fx.age * 5f)));
+                glow.SetFloat("_Flow", fx.age);
+                glow.SetFloat("_Flash", 1f - Mathf.Clamp01(fx.age / 0.25f));
+                WantGlow(by, glow);
+                if ((fleck -= d) <= 0f)
+                {
+                    fleck = 0.05f;
+                    motes.Emit(by.Hips.position + Random.insideUnitSphere * 0.32f + Vector3.up * Random.Range(-0.1f, 0.5f), Vector3.up * Random.Range(0.4f, 1f) + Random.insideUnitSphere * 0.3f,
+                               Random.Range(0.04f, 0.075f), Random.Range(0.35f, 0.6f), Tint(gold.light, Random.value * 0.4f));
+                }
                 float run = Mathf.InverseLerp(4f, 8.5f, by.HorizontalSpeed);
+                if (run > 0.25f && Clock > trailUntil)
+                {
+                    trailUntil = Clock + 28f;   // (the trail's own time is 30 s; it ends as the run does)
+                    InkTrail(() =>
+                    {
+                        if (by != null && by.SeventhNow && by.HorizontalSpeed > 3.5f && Clock < trailUntil) return by.Hips.position - Vector3.up * 0.12f;
+                        trailUntil = -1f;
+                        return null;
+                    }, CmGold, 0.42f, 0.34f, gold.light);
+                }
                 if (run > 0f && by.Grounded && fx.age >= next)
                 {
                     // Each heavy stride: dust thrown out behind it and a dull thud.
@@ -37,7 +80,7 @@ namespace ChessFight.RagdollLab
                     Vector3 at = by.FeetPoint - FlatDir(by.Facing) * 0.25f + Vector3.up * 0.12f;
                     Vector3 side = Vector3.Cross(Vector3.up, FlatDir(by.Facing)) * ((stride++ & 1) == 0 ? 0.22f : -0.22f);
                     CmPoof(at + side, CmDust, 4, 0.26f, 0.3f + 0.2f * run, 0.55f, 0.35f, -FlatDir(by.Facing) * 1.1f + side * 2f);
-                    if (run > 0.4f) CmPoof(at, CmGold, 2, 0.16f, 0.13f, 0.4f, 0.5f, -FlatDir(by.Facing) * 1.4f);
+                    if (run > 0.3f) CmPoof(at, CmGold, 4, 0.24f, 0.18f, 0.45f, 0.6f, -FlatDir(by.Facing) * 1.4f);
                     UltClip(UltClipId.SubDrop, 0.16f * S3Heard(at) * (0.5f + run), 1.7f);
                     if (by == Viewer) Shake(0.012f + 0.014f * run, 0.1f);
                 }

@@ -105,12 +105,17 @@ namespace ChessFight.RagdollLab
 
         /// <summary>The crown over the calling king's head and the shaft of light standing up from it, while he calls (his
         /// stage Active: the host's own, or his skill state on a client).</summary>
-        void KingCrown(RagdollPawn king)
+        void KingCrown(RagdollPawn king) =>
+            CrownOver(king, () => king.Piece == PieceKind.King && king.SkillStage == SkillStage.Active, 20f, () => kingCrowns.Remove(king));
+
+        /// <summary>The same over anyone's head while <paramref name="lasts"/> says so: <paramref name="wide"/> m across, up to
+        /// <paramref name="high"/> m over the head, the shaft <paramref name="shaft"/> m tall and <paramref name="light"/> of the king's own light.</summary>
+        void CrownOver(RagdollPawn king, System.Func<bool> lasts, float seconds, System.Action ended = null, float wide = 0.34f, float high = 0.62f, float shaft = 3.4f, float light = 1f)
         {
             var mesh = SkillMeshes.SceptreCrown();
             var crown = new Kit.Prop(kit, mesh, KingColors, "King call crown") { inkWidth = 0.008f };
             Vector3 size = mesh.bounds.size;
-            float scale = 0.34f / Mathf.Max(0.01f, Mathf.Max(size.x, size.z));
+            float scale = wide / Mathf.Max(0.01f, Mathf.Max(size.x, size.z));
             Transform beam = null;
             MeshRenderer beamR = null;
             var block = new MaterialPropertyBlock();
@@ -126,16 +131,16 @@ namespace ChessFight.RagdollLab
                 beam = go.transform;
             }
             float gone = -1f, spin = Random.Range(0f, 360f);
-            var f = kit.Run(20f, (fx, d) =>
+            var f = kit.Run(seconds, (fx, d) =>
             {
                 if (king == null) return false;
-                bool calling = king.Piece == PieceKind.King && king.SkillStage == SkillStage.Active;
+                bool calling = lasts();
                 if (!calling && gone < 0f) gone = fx.age;
                 float out01 = gone < 0f ? 0f : Mathf.Clamp01((fx.age - gone) / 0.25f);
                 if (out01 >= 1f) return false;
                 float pop = Kit.Pop(fx.age, 1.18f, 0.2f) * (1f - out01);
                 Vector3 head = king.bodies[(int)BodyId.Head].position;
-                float rise = Mathf.Lerp(0.25f, 0.62f, Kit.EaseOut(Mathf.Clamp01(fx.age / 0.3f)));
+                float rise = Mathf.Lerp(0.25f, high, Kit.EaseOut(Mathf.Clamp01(fx.age / 0.3f)));
                 Vector3 at = head + Vector3.up * (rise + 0.04f * Mathf.Sin(fx.age * 3.2f));
                 spin += 70f * d;
                 crown.t.SetPositionAndRotation(at, Quaternion.Euler(0f, spin, 0f));
@@ -147,16 +152,16 @@ namespace ChessFight.RagdollLab
                 {
                     // Standing up from the crown, turned to the camera about its own upright.
                     var cam = ViewCamera;
-                    float tall = Mathf.Lerp(0.4f, 3.4f, Kit.EaseOut(Mathf.Clamp01(fx.age / 0.35f)));
-                    float wide = 0.42f * (1f - 0.5f * out01);
+                    float tall = Mathf.Lerp(0.4f, shaft, Kit.EaseOut(Mathf.Clamp01(fx.age / 0.35f)));
+                    float across = 0.42f * wide / 0.34f * (1f - 0.5f * out01);
                     Vector3 foot = at + Vector3.up * 0.08f;
                     Vector3 toCam = cam != null ? cam.transform.position - foot : Vector3.back;
                     toCam.y = 0f;
                     Quaternion face = toCam.sqrMagnitude > 1e-4f ? Quaternion.LookRotation(-toCam.normalized, Vector3.up) : Quaternion.identity;
                     beam.SetPositionAndRotation(foot + Vector3.up * (tall * 0.5f), face);
-                    beam.localScale = new Vector3(wide, tall, 1f);
+                    beam.localScale = new Vector3(across, tall, 1f);
                     block.SetColor("_Color", Hdr(KingColors.light, 1.6f));
-                    block.SetFloat("_Fade", (1f - out01) * Mathf.Clamp01(fx.age / 0.12f));
+                    block.SetFloat("_Fade", light * (1f - out01) * Mathf.Clamp01(fx.age / 0.12f));
                     beamR.SetPropertyBlock(block);
                     beamR.enabled = true;
                 }
@@ -166,7 +171,7 @@ namespace ChessFight.RagdollLab
             {
                 crown.Destroy();
                 if (beam != null) Object.Destroy(beam.gameObject);
-                kingCrowns.Remove(king);
+                ended?.Invoke();
             };
         }
 

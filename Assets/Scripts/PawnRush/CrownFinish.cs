@@ -59,6 +59,7 @@ namespace ChessFight.PawnRush
         float radius = PawnRushFinish.Radius;
         bool found;
         IFinishGate gate;   // R1215: what keeps the circle shut for a while (the trial's crown); null on every other ending
+        LateHelpRule late;  // R1259 (폰 러쉬 추가판; it does nothing while that is off): those left behind
         float raceStart;
         float decidedAt = -1f;
         bool shown;
@@ -122,8 +123,7 @@ namespace ChessFight.PawnRush
             builtAt = Time.time;
             // R742: this player's sections, falls, checkpoints and promotions for the match record (online matches only).
             if (GetComponent<PawnRushMatchLog>() == null) gameObject.AddComponent<PawnRushMatchLog>();
-            // R1259 (폰 러쉬 추가판; it does nothing while that is off): the pawns on the 7th rank and the giants among those left behind.
-            if (GetComponent<LateHelpRule>() == null) gameObject.AddComponent<LateHelpRule>();
+            if (!TryGetComponent(out late)) late = gameObject.AddComponent<LateHelpRule>();
         }
 
         void OnDestroy()
@@ -235,7 +235,7 @@ namespace ChessFight.PawnRush
             holdTeam = PawnRushFinish.None;
             holdTime = 0f;
             gate?.Rearm();
-            if (TryGetComponent(out LateHelpRule late)) late.Restart();   // R1259
+            late.Restart();
             foreach (var r in runners) { r.FirstOn = -1f; r.On = false; }
             selfOnHeard = false;
         }
@@ -261,7 +261,7 @@ namespace ChessFight.PawnRush
                 else if (r.Team == Teams.Black) { blackPlayers++; if (r.On) blackOn++; }
             }
             if (!Authority || Winner != PawnRushFinish.None) return;
-            if (gate != null && !gate.Open) { holdTeam = PawnRushFinish.None; holdTime = 0f; return; }
+            if (gate != null && !gate.Open || late.CrownWaits > 0f) { holdTeam = PawnRushFinish.None; holdTime = 0f; return; }
             int winner = PawnRushFinish.Winner(whiteOn, whitePlayers, blackOn, blackPlayers);
             // JY-skill-lab (X-판17, the room's rule): the majority must hold the platform HoldSeconds, so one ultimate that
             // brings a team onto it, or throws the other off it, does not end the round at once.
