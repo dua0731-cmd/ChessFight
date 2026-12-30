@@ -1983,6 +1983,8 @@ Xbox 컨트롤러가 이 PC에 연결되어 있는지 보여 줍니다. 게임 �
 시점	Camera	视角	Камера
 누르고 있으면 감정표현 휠이 열립니다. 오른쪽 스틱으로 고르고 버튼을 놓으면 실행되고, RT를 누르면 연속으로 쓸 수 있습니다.	Hold to open the emote wheel. Pick with the right stick and release to play, or press RT to repeat.	按住打开表情轮盘。用右摇杆选择，松开按键即可使用，按 RT 可连续使用。	Удерживайте, чтобы открыть колесо эмоций. Выберите правым стиком и отпустите кнопку; RT повторяет эмоцию.
 비숍이 밧줄을 걸었을 때 위로 누르면 느슨하게, 아래로 누르면 팽팽하게 합니다.	While a bishop has someone roped, press up to loosen the rope and down to tighten it.	主教套住目标时，按上放松绳索，按下收紧绳索。	Когда слон поймал кого-то верёвкой: вверх ослабляет её, вниз натягивает.
+비숍이 적에게 밧줄을 걸었을 때 누르면 왼쪽으로 패대기칩니다.	While a bishop has someone roped, press to slam them to the left.	主教套住目标时，按下可将其向左摔。	Когда слон поймал кого-то верёвкой: швыряет его влево.
+비숍이 적에게 밧줄을 걸었을 때 누르면 오른쪽으로 패대기칩니다.	While a bishop has someone roped, press to slam them to the right.	主教套住目标时，按下可将其向右摔。	Когда слон поймал кого-то верёвкой: швыряет его вправо.
 연습장에서 출발점으로 돌아갑니다.	Returns you to the start in the practice yard.	在练习场中返回起点。	Возвращает к старту на тренировочной площадке.
 메뉴를 엽니다.	Opens the menu.	打开菜单。	Открывает меню.
 선택	Select	选择	Выбор

@@ -573,7 +573,7 @@ namespace ChessFight.RagdollLab
             input.skill = use && !matchUseWasDown;
             matchUseWasDown = use;
             // (The bishop's rope reads it, R1250, and the support slot's test here - off in the game's loadout.)
-            input.skillHeld = use;
+            input.skillHeld = use || Application.isFocused && intent.AbilityHeld;
             input.supportHeld = SupportKey != KeyCode.None && Input.GetKey(SupportKey);
             input.emote = intent.Emote;
             input.reel = intent.Reel;

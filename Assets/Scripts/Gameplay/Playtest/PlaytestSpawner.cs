@@ -172,7 +172,7 @@ namespace ChessFight.Gameplay
                 // A scene with the Pawn Rush piece skills (course 01, R125): F is the skill key, not interact.
                 Interact = intent.Interact && !CourseSkills.PawnRush,
                 Skill = CourseSkills.PawnRush && intent.Interact && !useWasDown,
-                SkillHeld = CourseSkills.PawnRush && intent.Interact,
+                SkillHeld = CourseSkills.PawnRush && (intent.Interact || intent.AbilityHeld),
                 Aim = aim, Reel = intent.Reel
             });
             useWasDown = intent.Interact;

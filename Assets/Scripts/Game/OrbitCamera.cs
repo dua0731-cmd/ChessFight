@@ -96,6 +96,8 @@ namespace ChessFight.Game
         // The mouse wheel is a skill's now, not the camera's (R1227, the user 12-29: "휠 밧줄은 하면 카메라가 움직이는 데"): the
         // followed bishop's rope. LabCamera had this rule for itself only, so in a match the wheel zoomed. Null: never.
         public static System.Func<Transform, bool> WheelTaken;
+        /// <summary>R1250: the two mouse buttons slam an enemy on the rope left and right now: a controller's triggers go by their sides.</summary>
+        public static System.Func<Transform, bool> SidesTaken;
         /// <summary>Someone else's piece is only watched (a spectator): the wheel stays the camera's.</summary>
         public bool Watching { get; set; }
         const float WheelRest = 0.3f;   // a turn still going as the skill ends does not run on into the zoom
@@ -255,6 +257,7 @@ namespace ChessFight.Game
                     wheelFreeAt = Time.unscaledTime + WheelRest;
                     GamePad.TakeReel();
                 }
+                if (!Watching && SidesTaken != null && target != null && SidesTaken(target)) GamePad.TakeSides();
                 bool skills = Time.unscaledTime < wheelFreeAt;
                 if (skills && turned) wheelFreeAt = Time.unscaledTime + WheelRest;
                 if (!FreeFly && !fixedDistance && !skills && turned)

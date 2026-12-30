@@ -19,6 +19,7 @@ namespace ChessFight.Game
         // capsule motor and the lobby ignore them.
         public bool Sprint;   // Held (left Shift).
         public bool Ability;  // Edge (E): the piece's main ability.
+        public bool AbilityHeld; // The same key held (R1250: the bishop's rope in the second slot).
         // Edge: the queen's and king's second ability. R786: no key of the match feeds it any more (Q, "보조 스킬",
         // was bound in the settings but neither mode used it); the ragdoll lab reads its own keys.
         public bool Ability2;
@@ -90,6 +91,7 @@ namespace ChessFight.Game
                     Grab = GameSettings.Held(GameKey.Grab),
                     Sprint = GameSettings.Sprint,
                     Ability = GameSettings.Pressed(GameKey.Skill),
+                    AbilityHeld = GameSettings.Held(GameKey.Skill),
                     Interact = GameSettings.Held(GameKey.Use),
                     Ability2 = SkillTestKeys && !ChatBox.KeysHeld && (LegacyKeys.Down(KeyCode.Q) || GamePad.Pressed(GamePad.Ultimate)),
                     Ability3 = SkillTestKeys && !ChatBox.KeysHeld && LegacyKeys.Down(KeyCode.R),

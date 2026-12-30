@@ -52,7 +52,8 @@ namespace ChessFight.BotPlay
                 move = Vector3.ClampMagnitude(move, 1f),
                 aim = Orbit != null ? Orbit.AimForward : Vector3.forward,
                 jump = Intent.Jump, shove = Intent.Shove, shoveHeld = Intent.ShoveHeld, grab = Intent.Grab,
-                sprint = Intent.Sprint, ability = Intent.Ability, ability2 = Intent.Ability2, ability3 = Intent.Ability3, skill = skill, skillHeld = use,
+                sprint = Intent.Sprint, ability = Intent.Ability, ability2 = Intent.Ability2, ability3 = Intent.Ability3, skill = skill,
+                skillHeld = use || Intent.AbilityHeld,
                 emote = Intent.Emote, reel = Intent.Reel,
             };
             if (Intent.Emote == 0) input.emote = PawnRushTease.AskFor(Intent.Tease && CourseSkills.SkillTree);

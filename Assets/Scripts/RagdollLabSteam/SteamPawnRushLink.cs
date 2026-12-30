@@ -1048,7 +1048,7 @@ namespace ChessFight.RagdollLab.Net
                 aim = orbit != null ? orbit.AimForward : Vector3.forward,
                 jump = intent.Jump, shove = intent.Shove, shoveHeld = intent.ShoveHeld, grab = intent.Grab,
                 sprint = intent.Sprint, ability = intent.Ability, ability2 = intent.Ability2, ability3 = intent.Ability3, skill = skill,
-                skillHeld = use,        // R1250: F held ties the bishop's end of the rope, tapped it yanks
+                skillHeld = use || intent.AbilityHeld,   // R1250: the skill's key held ties the bishop's end of the rope, tapped it yanks
                 emote = intent.Emote,   // R967: Ctrl+1 .. (the host's own pawn plays it; a client asks the host, ClientInput)
                 reel = intent.Reel,
             };

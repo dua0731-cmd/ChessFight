@@ -246,6 +246,8 @@ namespace ChessFight.RagdollLab
         /// zoomed whenever the rope was not held, and the view ended up inside the bishop's back).</summary>
         public bool WheelOnSkill => (skillPiece == PieceKind.Bishop && PawnRushSkills != null && PawnRushSkills.bishopRope && skillStage != SkillStage.None)
                                     || (chainPool && skillPiece == PieceKind.Rook && skillStage == SkillStage.Active);   // the rook's chain, reeling (KitTwo)
+        /// <summary>The two mouse buttons slam the one on the rope to the left and to the right now (a controller's triggers go by their sides then).</summary>
+        public bool SidesOnSkill => lassoOn != null && (lassoPhase == LassoPhase.Hold || lassoPhase == LassoPhase.Slam);
 
         /// <summary>Between the bishop's hands, where the rope leaves from.</summary>
         public Vector3 LassoHands => (bodies[(int)BodyId.HandL].position + bodies[(int)BodyId.HandR].position) * 0.5f;
