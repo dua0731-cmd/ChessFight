@@ -189,6 +189,8 @@ namespace ChessFight.RagdollLab
         public float ropePair = 6f, ropeObstacle = 12f;
         [Tooltip("지형에 건 줄을 손에 들고 있을 수 있는 시간 (초; 지나면 그 자리에 저절로 묶인다)와 길이 (m)")]
         public float ropeAnchorHold = 6f;
+        [Tooltip("높이가 2 m 넘게 다른 적은 화면 한가운데에서 위아래로 이 각도 (도) 안에 보일 때 겨눈다 (그 안쪽 높이는 옆 방향만 본다)")]
+        public float ropeLook = 32f;
         public float ropeLong = 8f;
 
         [Header("룩 — 직선 사슬 견인 (R153)")]

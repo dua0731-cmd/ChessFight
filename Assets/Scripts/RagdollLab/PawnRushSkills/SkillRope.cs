@@ -128,6 +128,16 @@ namespace ChessFight.RagdollLab
             return way.sqrMagnitude > 1e-4f ? way.normalized : Vector3.zero;
         }
 
+        /// <summary>It is bent, and only over the edges of ledges (up and over, not round a pillar).</summary>
+        public bool OverLedge
+        {
+            get
+            {
+                foreach (var c in bends) if (c.outward.y < 0.35f) return false;
+                return bends.Count > 0;
+            }
+        }
+
         public bool Holds(RagdollPawn p) => p != null && (p == a.piece || p == b.piece);
 
         /// <summary>The tied rope a piece is on (a leash, or two on one rope), or null.</summary>
@@ -264,7 +274,8 @@ namespace ChessFight.RagdollLab
         {
             if (e.kind != RopeEndKind.Piece) return false;
             bool pair = a.kind == RopeEndKind.Piece && b.kind == RopeEndKind.Piece;
-            return !pair && e.piece.RopeFalling(Numbers.bishopRopeDrop);
+            // (R1250: tied to something below him he cannot be left hanging: he comes off his ledge with the rope on.)
+            return !pair && e.piece.RopeFalling(Numbers.bishopRopeDrop) && NextFrom(e.piece).y > e.piece.LassoBelly.y - 0.4f;
         }
 
         // ---------------------------------------------------------------- round the corners
@@ -382,7 +393,9 @@ namespace ChessFight.RagdollLab
                 float e1 = Vector3.Dot(n1, one.point - middle) + Skin, e2 = Vector3.Dot(n2, two.point - middle) + Skin, det = 1f - c * c;
                 Vector3 off = n1 * ((e1 - c * e2) / det) + n2 * ((e2 - c * e1) / det);
                 outward = (n1 + n2).normalized;
-                at = middle + (off.magnitude < 0.6f ? off : outward * 0.06f);
+                at = middle + off;
+                // (Far from the line only when the way over it is free: thrown over a ledge, the rope is laid on its edge at once.)
+                if (off.magnitude >= 0.6f && (off.magnitude > 4f || Cut(s, at, out _) || Cut(at, t, out _))) at = middle + outward * 0.06f;
             }
             // Two bends on top of each other are one.
             foreach (var o in bends) if ((o.at - at).sqrMagnitude < 0.05f * 0.05f) return false;
@@ -500,6 +513,13 @@ namespace ChessFight.RagdollLab
             // Two on one rope: each gives half, and one that falls takes the other along.
             if (pair && p.RopeFalling(s.bishopRopeDrop)) return Vector3.zero;
             firm = true;
+            // (On his feet he goes along his floor: a rope from above or below draws him as fast as a level one.)
+            float level = Flat(way).magnitude;
+            if (p.Grounded && level > 0.2f)
+            {
+                way = Flat(way) / level;
+                away /= Mathf.Max(0.35f, level);
+            }
             float pull = Mathf.Min(s.bishopRopeStiffness * over, s.bishopRopePull);
             if (!pair) return way * Mathf.Max(pull, Mathf.Max(0f, away) + over * 6f);
             float drawn = other.piece != null ? Mathf.Max(0f, -Vector3.Dot(other.piece.Hips.linearVelocity, (NextFrom(other.piece) - other.piece.LassoBelly).normalized)) : 0f;
