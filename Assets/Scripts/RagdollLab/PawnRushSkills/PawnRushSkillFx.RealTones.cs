@@ -73,7 +73,7 @@ namespace ChessFight.RagdollLab
             foreach (var o in RagdollPawn.All)
             {
                 if (o == null || o == by || !Teams.AreEnemies(by.Team, o.Team) || o.State != PawnState.Active || o.SkillUntargetable || o.Floating) continue;
-                Vector3 d = o.Hips.position - (feet + Vector3.up * by.standHeight), f = Flat(d);
+                Vector3 d = o.Hips.position - (PawnRushPlus.On ? feet + Vector3.up * by.standHeight : by.Hips.position), f = Flat(d);
                 if (!RagdollPawn.DiagHigh(d.y) || f.magnitude > s.jyDiagReach || f.magnitude < 0.2f) continue;
                 float angle = Vector3.SignedAngle(face, f, Vector3.up), wide = Mathf.Abs(angle);
                 if (wide >= s.jyDiagInner && wide <= s.jyDiagOuter && angle < 0f == left) return true;

@@ -113,6 +113,52 @@ namespace ChessFight.RagdollLab
             }
         }
 
+        /// <summary>대각선 공격 (R965, split off the two steps): the key headbutts an enemy on a front diagonal cell - both
+        /// taken, the one nearer the aim; none, the two cells show a moment and it does not go (no cooldown, as the set's
+        /// aimed skills).</summary>
+        void UpdateDiagHitBase(PawnRushSkillParams s, bool press, float dt)
+        {
+            switch (planPhase)
+            {
+                case PlanPhase.None:
+                {
+                    if (!press || !CanStartSkill()) break;   // (on the floor only)
+                    var t = JyDiagTarget(s, out int cells, out Vector3 face);
+                    if (t == null)
+                    {
+                        Fx(SkillFxKind.JyStep, null, FeetPoint, FlatDir(facing), 1, 0.6f);
+                        SkipNoTarget4("대각선 공격");
+                        break;
+                    }
+                    SkillUses++;
+                    skillHitSet.Clear();
+                    planTarget = t;
+                    planNote = JyLungeNote;
+                    planPhase = PlanPhase.Active;
+                    planTime = 0f;
+                    Vector3 d = Flat(t.bodies[0].position - bodies[0].position);
+                    skillDir = d.sqrMagnitude > 0.01f ? d.normalized : FlatDir(facing);
+                    planDir = skillDir;
+                    Fx(SkillFxKind.JyStep, null, FeetPoint, FlatDir(facing), 1, s.jyDiagLunge + 0.3f);
+                    Fx(SkillFxKind.JyStep, null, FeetPoint, FlatDir(facing), 10 + cells);
+                    funDiagFace = face;   // (12-05 fun test: its side is reckoned from here - the lunge turns it, RagdollPawn.FunNumbers.cs)
+                    // (R1137: one picked in the picture may be past the reach by now: no faster than onto one at it, on the way a
+                    // little longer - 2.1 m at most with 135 ms, 1.7 m before - and always at the one it was aimed at.)
+                    StartDash(Mathf.Max(2f, (Mathf.Min(d.magnitude, s.jyDiagReach) - 0.3f) / Mathf.Max(0.05f, s.jyDiagLunge)), s.jyDiagLunge + 0.1f);
+                    SkillDetail = Loc.F("대각선 공격 → {0}", t.DisplayName);
+                    break;
+                }
+                case PlanPhase.Active:
+                    planTime += dt;
+                    JyLungeStep(s, dt);
+                    break;
+                default:
+                    EndPlanSkill();
+                    break;
+            }
+        }
+
+        // R1257: what follows is 폰 러쉬 추가판's alone (PawnRushPlus.On); off, UpdateDiagHitBase and every number of it are as before.
         // The two cells as they lay when the key went down (R1255): where, which way, until when. They stay there whatever the pawn
         // does after it.
         Look4 diagPin;
@@ -128,6 +174,12 @@ namespace ChessFight.RagdollLab
         /// set's aimed skills). The key again while they wait does not move them.</summary>
         void UpdateDiagHit(PawnRushSkillParams s, bool press, float dt)
         {
+            if (!PawnRushPlus.On)
+            {
+                diagPinUntil = -1f;
+                UpdateDiagHitBase(s, press, dt);
+                return;
+            }
             switch (planPhase)
             {
                 case PlanPhase.None:
@@ -200,7 +252,7 @@ namespace ChessFight.RagdollLab
 
         /// <summary>R1255: nothing solid between two chests, straight, or - at different heights - over the edge between them: up
         /// and then across onto a ledge, across and then down off one.</summary>
-        bool DiagSight(Vector3 from, Vector3 to) => InSight4(from, to) || (Mathf.Abs(to.y - from.y) > 0.35f && DiagOver(from, to));
+        bool DiagSight(Vector3 from, Vector3 to) => InSight4(from, to) || (PawnRushPlus.On && Mathf.Abs(to.y - from.y) > 0.35f && DiagOver(from, to));
 
         bool DiagOver(Vector3 from, Vector3 to)
         {
@@ -209,7 +261,7 @@ namespace ChessFight.RagdollLab
         }
 
         /// <summary>One whose hips are <paramref name="over"/> m over the pawn's is not too high or low for the headbutt.</summary>
-        internal static bool DiagHigh(float over) => over <= DiagUp && over >= -DiagDown;
+        internal static bool DiagHigh(float over) => PawnRushPlus.On ? over <= DiagUp && over >= -DiagDown : Mathf.Abs(over) <= 1.2f;
 
         /// <summary>The waiting cells go out, on every screen.</summary>
         void DiagUnpin()
@@ -253,7 +305,7 @@ namespace ChessFight.RagdollLab
             face = now.face;
             if (!SeenSelf4(out var was)) return here;
             var seen = JyDiagPick(s, true, was, out int then);
-            if (seen == here || !NearerAim4(was, seen, here) || !StillThere4(seen, s.jyDiagReach + SkillLag.FartherNow, DiagDown)) return here;
+            if (seen == here || !NearerAim4(was, seen, here) || !StillThere4(seen, s.jyDiagReach + SkillLag.FartherNow, PawnRushPlus.On ? DiagDown : 1.2f)) return here;
             SeenNote4("대각선 공격", seen);
             cells = then;
             face = was.face;
@@ -313,7 +365,7 @@ namespace ChessFight.RagdollLab
             {
                 Vector3 d = t.bodies[0].position - bodies[0].position;
                 rise = d.y;
-                float high = Mathf.Abs(rise);   // (R1255: near in height too - it no longer strikes from up in the air)
+                float high = PawnRushPlus.On ? Mathf.Abs(rise) : 0f;   // (R1255: near in height too - it no longer strikes from up in the air)
                 d = Flat(d);
                 if (d.sqrMagnitude > 0.01f) skillDir = d.normalized;
                 if (((d.magnitude < 1.3f && high < 0.7f) || JyTouches(t, Physics.OverlapSphereNonAlloc(Chest + skillDir * 0.35f, s.pawnHitRadius + 0.15f, skillOverlap, ~0, QueryTriggerInteraction.Ignore))
@@ -346,7 +398,7 @@ namespace ChessFight.RagdollLab
                 }
             }
             // R1255: an edge between the two - up first and then across, or across first and then down (0.5 s at most).
-            bool edge = t != null && activeSkill == PawnRushSkillIds.DiagHit && Mathf.Abs(rise) > 0.35f && planTime < 0.5f
+            bool plus = PawnRushPlus.On, edge = plus && t != null && activeSkill == PawnRushSkillIds.DiagHit && Mathf.Abs(rise) > 0.35f && planTime < 0.5f
                         && !InSight4(t) && DiagOver(Chest, t.Chest);
             if (edge) dashLeft = Mathf.Max(dashLeft, 0.12f + dt);
             float fast = dashBase;
@@ -354,7 +406,7 @@ namespace ChessFight.RagdollLab
             DriveDash(dt);
             dashBase = fast;
             // R1255: off the floor, or at one higher or lower, the lunge goes straight at it, up and down too.
-            if (t != null && activeSkill == PawnRushSkillIds.DiagHit && (!Grounded || Mathf.Abs(rise) > 0.35f))
+            if (plus && t != null && activeSkill == PawnRushSkillIds.DiagHit && (!Grounded || Mathf.Abs(rise) > 0.35f))
             {
                 float want = Mathf.Clamp(rise / Mathf.Max(0.05f, dashLeft - 0.1f), -DiagClimb * 1.3f, DiagClimb * 1.3f);
                 if (edge) want = rise > 0f ? DiagClimb : Mathf.Max(0f, bodies[0].linearVelocity.y);
@@ -401,7 +453,7 @@ namespace ChessFight.RagdollLab
             HaltDash();
             int which = activeSkill;
             // (R1255: what the lunge had up or down goes with the rest of its speed, but for a short fall's.)
-            if (which == PawnRushSkillIds.DiagHit && !Grounded)
+            if (PawnRushPlus.On && which == PawnRushSkillIds.DiagHit && !Grounded)
                 AddVelocity(Vector3.up * (Mathf.Clamp(bodies[0].linearVelocity.y, -3f, 1.5f) - bodies[0].linearVelocity.y));
             EndPlanSkill();
             StartCooldown(SetFourCooldown(which == PawnRushSkillIds.DiagHit ? PawnRushSkillIds.DiagHit : PawnRushSkillIds.StepsDiag, s));

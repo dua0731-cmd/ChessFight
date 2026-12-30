@@ -212,8 +212,9 @@ namespace ChessFight.RagdollLab
         /// <paramref name="face"/>), on whatever floor lies there.</summary>
         void JyDiagCellsFx(RagdollPawn by, Vector3 feet, Vector3 face, float window, float lvl)
         {
+            bool pinned = PawnRushPlus.On;   // (R1257: 폰 러쉬 추가판's; else they go along with the pawn as before)
             Vector3 right = Vector3.Cross(Vector3.up, face);
-            var spots = new[] { DiagFloor(feet, face * 1.2f - right * 1.2f), DiagFloor(feet, face * 1.2f + right * 1.2f) };
+            var spots = !pinned ? null : new[] { DiagFloor(feet, face * 1.2f - right * 1.2f), DiagFloor(feet, face * 1.2f + right * 1.2f) };
             jyCells[by] = 0;
             jyCellsUntil[by] = Clock + window;
             var cellL = new Kit.Tile(kit, "Diagonal cell");
@@ -227,6 +228,12 @@ namespace ChessFight.RagdollLab
                 float outk = Mathf.Clamp01((Clock - until) / 0.25f);
                 if (outk >= 1f) return false;
                 int mask = jyCells.TryGetValue(by, out var m) ? m : 0;
+                if (!pinned)
+                {
+                    feet = by.FeetPoint;
+                    face = FlatDir(by.Facing);
+                    right = Vector3.Cross(Vector3.up, face);
+                }
                 float sq = 1.15f, pop = Kit.Pop(fx.age, 1.1f, 0.6f);
                 for (int i = 0; i < 2; i++)
                 {
@@ -234,7 +241,7 @@ namespace ChessFight.RagdollLab
                     bool taken = (mask & (i == 0 ? 1 : 2)) != 0;
                     bool foe = taken || FoeOnDiagonal(by, feet, face, i == 0);
                     float red = i == 0 ? redL = Taken(redL, foe, d) : redR = Taken(redR, foe, d);
-                    Vector3 at = spots[i] + Vector3.up * 0.02f;
+                    Vector3 at = (pinned ? spots[i] : Ground(feet + face * 1.2f + right * (i == 0 ? -1.2f : 1.2f) + Vector3.up * 0.6f)) + Vector3.up * 0.02f;
                     t.Floor(at, face, Vector2.one * (sq * pop));
                     t.shape = 0f;
                     t.round = 0.08f;
