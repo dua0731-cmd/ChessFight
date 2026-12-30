@@ -53,21 +53,40 @@ namespace ChessFight.Gameplay
 
         public static void Uncover(Transform frame)
         {
-            for (int i = areas.Count - 1; i >= 0; i--)
-                if (areas[i].Frame == null || areas[i].Frame == frame) areas.RemoveAt(i);
+            foreach (var list in new[] { areas, excepted })
+                for (int i = list.Count - 1; i >= 0; i--)
+                    if (list[i].Frame == null || list[i].Frame == frame) list.RemoveAt(i);
         }
 
-        // A point inside an area under the rule.
-        public static bool Covered(Vector3 point)
+        // R1122 (12-29, the alchemy lab's open flask): a place inside a covered area where a long fall ends in something of its
+        // own (gold to splash into, a kill volume with its own delay). A character in this box is not reported; one that falls
+        // on past it is. After Cover, which clears it.
+        static readonly List<Area> excepted = new List<Area>();
+
+        public static void Except(Transform frame, Bounds local)
         {
-            foreach (var a in areas)
+            if (frame != null) excepted.Add(new Area { Frame = frame, Box = local });
+        }
+
+        public static bool Excepted(Vector3 point) => Inside(excepted, point);
+
+        // A point inside an area under the rule.
+        public static bool Covered(Vector3 point) => Inside(areas, point);
+
+        static bool Inside(List<Area> list, Vector3 point)
+        {
+            foreach (var a in list)
                 if (a.Frame != null && a.Frame.gameObject.activeInHierarchy && a.Box.Contains(a.Frame.InverseTransformPoint(point)))
                     return true;
             return false;
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetAreas() => areas.Clear();
+        static void ResetAreas()
+        {
+            areas.Clear();
+            excepted.Clear();
+        }
 
         ICharacterDriver driver;
         Vector3 lastHips;
@@ -100,7 +119,7 @@ namespace ChessFight.Gameplay
                 FloorHeight = Covered(new Vector3(p.x, floor, p.z)) ? floor : float.NaN;
                 reported = false;
             }
-            else if (!reported && !float.IsNaN(FloorHeight) && p.y < FloorHeight - maxDrop)
+            else if (!reported && !float.IsNaN(FloorHeight) && p.y < FloorHeight - maxDrop && !Excepted(p))
             {
                 reported = true;
                 Fell?.Invoke(driver, this);

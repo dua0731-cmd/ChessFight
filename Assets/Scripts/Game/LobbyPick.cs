@@ -8,7 +8,7 @@ namespace ChessFight.Game
     // (LobbyBootstrap.RestorePick). The mode screen's 선택 완료 and the practice yard's menu save them.
     public static class LobbyPick
     {
-        const string ModeKey = "cf.lobby.mode", SizeKey = "cf.lobby.size";
+        static readonly string ModeKey = SteamEdition.SavedKey("cf.lobby.mode"), SizeKey = SteamEdition.SavedKey("cf.lobby.size");
 
         // Null when nothing is saved, or the saved mode is not one this build plays.
         public static string Mode

@@ -6,7 +6,7 @@ using Look = ChessFight.PawnRush.RoyalClockTowerLook;
 namespace ChessFight.PawnRush
 {
     // What makes the Royal Alchemy Lab a section of the round: twelve checkpoints (the design's), the floors that end a run -
-    // the store's (1.5 s: everything that falls ends there) and the cauldron's dome (1.5 s) - and a deep one under it all,
+    // the store's (1.5 s: everything that falls ends there), the cauldron's dome (1.5 s) and the open flask's gold (1 s, 12-29) - and a deep one under it all,
     // the crossings in the air (the two steam jumps' throws, the pressure fork's two rows), the progress path, the beats, the
     // signs and the arrows. A fall of
     // more than 8 m is the character's own FallDistanceRespawn as well. All in the lab's frame, which is the section's.

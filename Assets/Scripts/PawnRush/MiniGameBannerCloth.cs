@@ -10,6 +10,7 @@ namespace ChessFight.PawnRush
     {
         const int Cols = 8, Rows = 12;
         Mesh mesh;
+        Renderer drawn;
         Vector3[] rest, now;
         float width, height, seed;
 
@@ -55,6 +56,8 @@ namespace ChessFight.PawnRush
         void Update()
         {
             if (mesh == null) return;
+            if (drawn == null) drawn = GetComponent<Renderer>();
+            if (!SeenNow.Is(drawn)) return;   // a function of the time: nothing to catch up on
             float t = Time.time;
             for (int i = 0; i < rest.Length; i++)
             {

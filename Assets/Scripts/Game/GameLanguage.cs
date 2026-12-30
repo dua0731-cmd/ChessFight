@@ -12,7 +12,7 @@ namespace ChessFight.Game
     // marks ready, so nobody is moved off Korean onto a half-done translation.
     public static class GameLanguage
     {
-        const string SavedKey = "cf.s2.language";
+        static readonly string SavedKey = SteamEdition.SavedKey("cf.s2.language");
         const string TablePath = "Localization/Strings";
 
         static string steam;

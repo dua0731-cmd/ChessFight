@@ -3,6 +3,7 @@
     [string]$UnityEditor = 'C:/Program Files/Unity/Hub/Editor/6000.3.11f1/Editor',
     [switch]$Play,
     [switch]$Way,
+    [switch]$Shots,
     [string]$Over = '',
     [string]$Out = '',
     [int]$WaitMinutes = 90
@@ -18,7 +19,8 @@
 # super jump. 12-28: -Over <folder>: files not in the project yet (its layout, Assets/...), laid over the copy only, to check a
 # change while somebody plays in the Editor. -Out <folder>: the report and the pictures copied there. -Way: bakes the lab's floor
 # arrows instead (WayLineBake, Assets/Resources/WayDecals; with -Out the file goes there). One run at a time on the copy (a
-# mutex every Run-*.ps1 with -Over shares). Results:
+# mutex every Run-*.ps1 with -Over shares). -Shots (12-29): the Blender models hung in Play, checked and pictured beside the grey
+# box (RoyalAlchemyLabPlayShots, Logs/RoyalAlchemyLabShots). Results:
 # <copy>/Logs/RoyalAlchemyLabValidation (lab.txt, play.txt, view.csv, *.png), Unity's log <copy>/Logs/alchemylab_unity.log.
 # Not a play test with people and not online.
 #   ./Tools/Run-RoyalAlchemyLab.ps1
@@ -76,14 +78,18 @@ if ($Way) {
     $method = 'ChessFight.PawnRush.Editor.WayLineBake.RunBatch'
     $arguments = @('-batchmode', '-projectPath', "`"$Copy`"", '-executeMethod', $method, '-logFile', "`"$unityLog`"", '-wdMaps', 'RoyalAlchemyLab')
 }
+if ($Shots) {
+    $method = 'ChessFight.PawnRush.Editor.RoyalAlchemyLabPlayShots.RunBatch'
+    $arguments = @('-batchmode', '-projectPath', "`"$Copy`"", '-executeMethod', $method, '-logFile', "`"$unityLog`"")
+}
 Write-Host "Running $method in Unity (batch mode)..."
 $started = Get-Date
 # (not -Wait: that waits for every program Unity started as well)
 $unity = Start-Process -FilePath (Join-Path $UnityEditor 'Unity.exe') -ArgumentList $arguments -PassThru
 $null = $unity.Handle      # kept, or ExitCode reads empty
 $unity.WaitForExit()
-$results = Join-Path $logs $(if ($Way) { 'WayDecals/lines' } else { 'RoyalAlchemyLabValidation' })
-$report = Join-Path $results $(if ($Way) { 'bake.txt' } elseif ($Play) { 'play.txt' } else { 'lab.txt' })
+$results = Join-Path $logs $(if ($Way) { 'WayDecals/lines' } elseif ($Shots) { 'RoyalAlchemyLabShots' } else { 'RoyalAlchemyLabValidation' })
+$report = Join-Path $results $(if ($Way) { 'bake.txt' } elseif ($Shots) { 'shots.txt' } elseif ($Play) { 'play.txt' } else { 'lab.txt' })
 if ((Test-Path -LiteralPath $report) -and (Get-Item -LiteralPath $report).LastWriteTime -ge $started) {
     Get-Content -LiteralPath $report -Encoding UTF8
 } else {

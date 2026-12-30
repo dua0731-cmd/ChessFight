@@ -249,7 +249,7 @@ namespace ChessFight.PawnRush
 
         /// <summary>perFrame: queries before the planning gives the frame back (0: all at once, the editor check). clock: the
         /// relief's moment (the shared clock) the moving things are swept from - the same on every PC however long its model
-        /// walls took; walls: the section's drawn models (none: its colliders only).</summary>
+        /// walls took; walls: the section's drawn models (none: its colliders only). MakeReady before anything is asked of it.</summary>
         public CourseEaglePlanner(PawnRushSection section, int perFrame, double clock = double.NaN, CourseEagleWalls walls = null)
         {
             this.section = section;
@@ -259,8 +259,22 @@ namespace ChessFight.PawnRush
             wallBreakCost = CourseEagleHints.WallBreakCost(section.Id);
             this.walls = walls != null && walls.Ready && walls.Count > 0 ? walls : null;
             this.perFrame = perFrame;
-            Movers(double.IsNaN(clock) ? ObstacleClock.Now : clock);
+            this.clock = double.IsNaN(clock) ? ObstacleClock.Now : clock;
+        }
+
+        readonly double clock;
+
+        /// <summary>What moves, the cells, the kill boxes, whether it is indoors: before the ways. R1232: over as many frames as
+        /// it takes, as the planning (SliceMs) - it was all done in the constructor, in one frame: every PC of 12-29 stopped
+        /// 0.09 - 0.14 s together as the menagerie's relief was given ("[끊김] ... 첫 낙오자 구제").</summary>
+        public IEnumerator MakeReady()
+        {
+            slice.Restart();
+            var sweep = Movers(clock);
+            while (sweep.MoveNext()) yield return sweep.Current;
+            if (FrameSpent()) { yield return null; slice.Restart(); }
             Bounds();
+            if (FrameSpent()) { yield return null; slice.Restart(); }
             Kills();
             // Indoors: two thirds of the places it stops at (entry, checkpoints, exit) have a roof over them.
             int places = 2, roofed = 0;
@@ -1528,12 +1542,14 @@ namespace ChessFight.PawnRush
 
         // What keeps moving in the section: colliders on a body or under an Obstacle (not characters, not the eagles), one
         // bounds for each such thing.
-        void Movers(double now)
+        IEnumerator Movers(double now)
         {
+            var poses = new Dictionary<Obstacle, (Vector3 at, Quaternion turn)[]>();
             var groups = new Dictionary<int, Bounds>();
             var clocked = new HashSet<int>();
             foreach (var c in section.GetComponentsInChildren<Collider>(false))
             {
+                if (FrameSpent()) { yield return null; slice.Restart(); }
                 if (c == null || !c.enabled || c.isTrigger) continue;
                 if (c.GetComponentInParent<ICharacterDriver>() != null || c.GetComponentInParent<CourseEagleBird>() != null) continue;
                 if (c.GetComponentInParent<ChessFight.ProtectKing.HeadquartersPrivacyDoor>() != null) continue;   // held open (CourseEagles.Begin)
@@ -1541,11 +1557,25 @@ namespace ChessFight.PawnRush
                 Component owner = obstacle;
                 if (owner == null) owner = c.attachedRigidbody;
                 if (owner == null) continue;
+                // R1232: where it goes, once for all its colliders (each asked for all of it again, and an animal has many), and
+                // over frames too: a roaming carriage works its way out as it is asked (51 ms, the carriage yard).
+                (Vector3 at, Quaternion turn)[] way = null;
+                if (obstacle != null && !poses.TryGetValue(obstacle, out way))
+                {
+                    way = new (Vector3 at, Quaternion turn)[SweepSamples + 1];
+                    for (int s = 0; s <= SweepSamples && way != null; s++)
+                    {
+                        if (FrameSpent()) { yield return null; slice.Restart(); }
+                        if (!Pose(obstacle, now, s, way)) way = null;
+                    }
+                    poses[obstacle] = way;
+                    if (c == null) continue;
+                }
                 var b = c.bounds;
                 if (b.size.magnitude > 400f) continue;
                 // R1131 PC check 2: a pendulum's, a carried board's bounds now are far less than they sweep - an Obstacle
                 // is a function of the clock, so its colliders' corners are carried through the next SweepSeconds.
-                if (obstacle != null) { b = Swept(obstacle, b, now); clocked.Add(obstacle.GetInstanceID()); }
+                if (obstacle != null) { b = Swept(obstacle, b, way); clocked.Add(obstacle.GetInstanceID()); }
                 int id = owner.GetInstanceID();
                 if (groups.TryGetValue(id, out var had)) { had.Encapsulate(b); groups[id] = had; }
                 else groups[id] = b;
@@ -1576,8 +1606,21 @@ namespace ChessFight.PawnRush
         const float SweepSeconds = 40f;
         const int SweepSamples = 160;
 
-        static Bounds Swept(Obstacle obstacle, Bounds now, double clock)
+        // Sample s of where the obstacle is through the next SweepSeconds; false: it cannot say.
+        static bool Pose(Obstacle obstacle, double clock, int s, (Vector3 at, Quaternion turn)[] poses)
         {
+            try
+            {
+                obstacle.PoseAt(clock + SweepSeconds * s / SweepSamples, out Vector3 at, out Quaternion r);
+                poses[s] = (at, r);
+                return true;
+            }
+            catch (System.Exception) { return false; }
+        }
+
+        static Bounds Swept(Obstacle obstacle, Bounds now, (Vector3 at, Quaternion turn)[] poses)
+        {
+            if (poses == null) return now;
             var t = obstacle.transform;
             Vector3 here = t.position;
             Quaternion turn = t.rotation, back = Quaternion.Inverse(turn);
@@ -1588,17 +1631,12 @@ namespace ChessFight.PawnRush
                 local[i] = back * (corner - here);
             }
             var swept = now;
-            try
+            foreach (var (at, r) in poses)
             {
-                for (int s = 0; s <= SweepSamples; s++)
-                {
-                    obstacle.PoseAt(clock + SweepSeconds * s / SweepSamples, out Vector3 at, out Quaternion r);
-                    float far = (at - here).sqrMagnitude;
-                    if (float.IsNaN(far) || far > 250000f) continue;   // a far cut (a roaming plan)
-                    for (int i = 0; i < 8; i++) swept.Encapsulate(at + r * local[i]);
-                }
+                float far = (at - here).sqrMagnitude;
+                if (float.IsNaN(far) || far > 250000f) continue;   // a far cut (a roaming plan)
+                for (int i = 0; i < 8; i++) swept.Encapsulate(at + r * local[i]);
             }
-            catch (System.Exception) { return now; }
             return swept;
         }
 

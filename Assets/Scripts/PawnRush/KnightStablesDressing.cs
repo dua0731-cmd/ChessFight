@@ -49,6 +49,11 @@ namespace ChessFight.PawnRush
             public bool glow, glowShown;    // its warning shown on its models (KnightStablesDressing.Warn.cs)
             public float glowSince;
             public List<Renderer> views;    // the models riding it (gathered once)
+            // R1232: read once a round of Follow, however many models ride it
+            public int readAt;
+            public bool shows;
+            public Vector3 at;
+            public Quaternion turn;
         }
 
         sealed class Rider
@@ -59,7 +64,12 @@ namespace ChessFight.PawnRush
             public Quaternion rot;
             public Renderer[] renderers;
             public bool shown = true;
+            public bool put;                // it lies where its host last put it...
+            public Vector3 putAt;           // ...with its host here
+            public Quaternion putTurn;
         }
+
+        int follows;
 
         readonly Dictionary<string, GameObject> prefabs = new Dictionary<string, GameObject>();
         readonly Dictionary<string, Material> materials = new Dictionary<string, Material>();
@@ -878,11 +888,18 @@ namespace ChessFight.PawnRush
                 h.warning = warning;
                 h.filter.sharedMesh = warning ? h.mesh : null;
             }
+            follows++;
             foreach (var r in riders)
             {
                 if (r.part == null) continue;
                 var h = r.host;
-                bool show = h.renderer != null && h.renderer.enabled && h.renderer.gameObject.activeInHierarchy && !h.warning;
+                if (h.readAt != follows)
+                {
+                    h.readAt = follows;
+                    h.shows = h.renderer != null && h.renderer.enabled && h.renderer.gameObject.activeInHierarchy && !h.warning;
+                    if (h.shows && h.moving) h.renderer.transform.GetPositionAndRotation(out h.at, out h.turn);
+                }
+                bool show = h.shows;
                 if (show != r.shown)
                 {
                     r.shown = show;
@@ -890,8 +907,13 @@ namespace ChessFight.PawnRush
                 }
                 if (show && h.moving)
                 {
-                    var t = h.renderer.transform;
-                    r.part.SetPositionAndRotation(t.position + t.rotation * r.pos, t.rotation * r.rot);
+                    // a device at rest (R1232): its models lie there already, unless something else moved them since
+                    if (r.put && r.putAt.Equals(h.at) && r.putTurn.Equals(h.turn) && !r.part.hasChanged) continue;
+                    r.part.SetPositionAndRotation(h.at + h.turn * r.pos, h.turn * r.rot);
+                    r.part.hasChanged = false;
+                    r.put = true;
+                    r.putAt = h.at;
+                    r.putTurn = h.turn;
                 }
             }
         }

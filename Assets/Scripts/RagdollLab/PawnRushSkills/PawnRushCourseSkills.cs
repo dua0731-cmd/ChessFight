@@ -35,6 +35,11 @@ namespace ChessFight.RagdollLab
         /// no hand feel, no edge guard. (Named for the skill test mode it came from, 11-26.)</summary>
         public static bool SkillTest => CourseSkills.SkillTree;
 
+        /// <summary>R1232 (the user 12-30: "둘 다 막아주고"): this build lets a loadout be changed at all, as the F2 window it is
+        /// changed in - a test build's. The Steam submission plays the game's loadout in every room: what a PC kept from the
+        /// team's builds is not read, and no change is made or taken, whoever asks for it.</summary>
+        public static bool LoadoutEdits => TestSwitch.Allowed(Debug.isDebugBuild);
+
         /// <summary>The course plays the skill system's skills and its skill bar: a Pawn Rush round (<see cref="SkillTest"/>),
         /// or the tutorial and the practice yard with the game's loadout and no skill tree (CourseSkills.MatchKit, R1043 -
         /// the user 12-09: "대기열 중 광장(연습장), 튜토리얼 맵에 적용되어있는 폰의 스킬은 예전 버전 스킬이야. 최신 버전으로 업데이트 해줘").</summary>
@@ -103,7 +108,7 @@ namespace ChessFight.RagdollLab
         /// own slots and the piece cheat was anyone's.)</summary>
         public bool EditLoadout(int op, int value, bool manager, RagdollPawn asker = null)
         {
-            if (!SkillTest || !manager || op == PawnRushLoadout.OpHostOnly) return false;
+            if (!SkillTest || !manager || !LoadoutEdits || op == PawnRushLoadout.OpHostOnly) return false;
             if (op == PawnRushLoadout.OpPiece) return ChangePiece(asker, value);
             if (!skills.loadout.Apply(op, value)) return false;
             OnLoadoutChanged();
@@ -290,7 +295,7 @@ namespace ChessFight.RagdollLab
             window.ShowLock = () => false;
             window.Manager = () => Manager;
             // (R965: closed to everyone but the room's manager - "방장만 열 수 있고".)
-            window.Blocked = () => !SkillTest || !Manager || !ChessFight.Network.TestSwitch.Allowed(Debug.isDebugBuild) || ChessFight.Game.LoadingScreenView.Showing;
+            window.Blocked = () => !SkillTest || !Manager || !LoadoutEdits || ChessFight.Game.LoadingScreenView.Showing;
             window.KeepsOwn = true;
             window.Changed = OnLoadoutChanged;
             window.Send = loadoutAsk;

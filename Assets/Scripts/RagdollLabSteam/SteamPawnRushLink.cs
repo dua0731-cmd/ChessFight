@@ -1687,7 +1687,7 @@ namespace ChessFight.RagdollLab.Net
             var course = PawnRushCourseSkills.Current;
             if (course == null) return;
             // R1226: the skill tree (F2) is a test build's: nobody opens it in the Steam submission, and every room plays the game's loadout.
-            course.LoadoutManager = () => session.IsManager && session.PrivateRoom && TestSwitch.Allowed(Debug.isDebugBuild);
+            course.LoadoutManager = () => session.IsManager && session.PrivateRoom && PawnRushCourseSkills.LoadoutEdits;
             course.LoadoutAsk = authority ? null : (Action<int, int>)AskLoadout;
         }
 
@@ -1743,7 +1743,7 @@ namespace ChessFight.RagdollLab.Net
             // later (its manager gone; 12-22: 28 changes at once in the middle of a match) or a manager who comes back into a match
             // under way goes on with the loadout being played - and what that one changes is kept over its own, not over this.
             managerReplayed = true;
-            course.PlaysOwn = session.PrivateRoom && session.IsManager && (session.ManagedStart || sharedClock() <= SharedStart + ReplayWithin);
+            course.PlaysOwn = PawnRushCourseSkills.LoadoutEdits && session.PrivateRoom && session.IsManager && (session.ManagedStart || sharedClock() <= SharedStart + ReplayWithin);
             if (!course.PlaysOwn) return;
             if (authority) course.ReplaySaved((op, value) => course.EditLoadout(op, value, true, me.Pawn));
             else course.ReplaySaved(AskLoadout);
@@ -1761,7 +1761,7 @@ namespace ChessFight.RagdollLab.Net
         void ReceiveLoadoutAsk(Runner r, byte[] bytes)
         {
             var course = PawnRushCourseSkills.Current;
-            if (course == null || !RagdollNetProtocol.ReadLoadoutAsk(bytes, session.Match, out byte seq, out byte op, out byte value) || seq == r.LoadoutSeq) return;
+            if (course == null || !PawnRushCourseSkills.LoadoutEdits || !RagdollNetProtocol.ReadLoadoutAsk(bytes, session.Match, out byte seq, out byte op, out byte value) || seq == r.LoadoutSeq) return;
             r.LoadoutSeq = seq;
             if (!r.LoadoutAsks.Take(Time.realtimeSinceStartup, 30, 15)) return;   // R1183
             bool taken = course.EditLoadout(op, value, r.Id == session.Manager && session.PrivateRoom, r.Bot ? null : r.Pawn);

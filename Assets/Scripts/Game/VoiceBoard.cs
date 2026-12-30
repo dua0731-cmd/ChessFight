@@ -52,7 +52,7 @@ namespace ChessFight.Game
 
         // ---------- mutes (PlayerPrefs "cf.vc.mutes", Steam IDs) ----------
 
-        const string MuteKey = "cf.vc.mutes";
+        static readonly string MuteKey = SteamEdition.SavedKey("cf.vc.mutes");
         static VoiceMuteList mutes;
 
         // Bumped on every change, for views that redraw only then.

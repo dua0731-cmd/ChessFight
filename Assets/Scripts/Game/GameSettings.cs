@@ -29,7 +29,8 @@ namespace ChessFight.Game
     // them, so a PC that never opens the window keeps the project's defaults.
     public static partial class GameSettings   // its graphics part: GameSettings.Graphics.cs
     {
-        const string Prefix = "cf.s2.";
+        // R1226 (the user 12-29): the submission keeps settings of its own, so a PC that ran the team's builds starts it like a new one.
+        static string Prefix => SteamEdition.SavedKey("cf.s2.");
 
         // Bumped on every change, for views that redraw only when it moves.
         public static int Version { get; private set; }
@@ -619,6 +620,11 @@ namespace ChessFight.Game
                 var size = CurrentSize;
                 Screen.SetResolution(size.x, size.y, Modes[ScreenModeIndex]);
             }
+            // R1226: Unity itself remembers the last window, the team's builds' too. The submission's first start at a PC takes
+            // the game's own: borderless at the monitor's size.
+            else if (SteamEdition.On && !Application.isEditor && !Has("started"))
+                Screen.SetResolution(NativeSize.x, NativeSize.y, FullScreenMode.FullScreenWindow);
+            if (SteamEdition.On && !Application.isEditor && !Has("started")) SetBool("started", true);
         }
     }
 }

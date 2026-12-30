@@ -314,7 +314,7 @@ namespace ChessFight.Game
         // begins to type (Enter is 매칭 시작 in the lobby; in a room the chat's key opens it as well), 보내기 or Enter sends and the next line
         // may follow, a press anywhere else or Esc ends it. In the lobby a press on its head folds it up to the head alone, and the next time
         // the game starts it stands as it was left; in a room the head holds the channels.
-        const string FoldKey = "ChessFight.LobbyChatFolded";
+        static readonly string FoldKey = SteamEdition.SavedKey("ChessFight.LobbyChatFolded");
         bool folded, talkOn;
         int openedFrame = -10;
 

@@ -40,6 +40,7 @@ namespace ChessFight.PawnRush
             public Transform flag;                       // the builder's flag (TrainingKnight moves it up and down)
             public Vector3 foot;                         // the pole's foot in the flag's parent's space
             public Mesh mesh;
+            public Renderer drawn;
             public Vector3[] now;
             public float phase, lastSnap = -1f;
             public Transform ropeUp, ropeDown;
@@ -142,6 +143,7 @@ namespace ChessFight.PawnRush
             var r = go.AddComponent<MeshRenderer>();
             r.sharedMaterial = cloth;
             r.shadowCastingMode = ShadowCastingMode.On;
+            one.drawn = r;
 
             // two brass rings round the pole at the cloth's top and foot
             foreach (float y in new[] { H * .5f - .03f, -H * .5f + .03f })
@@ -209,6 +211,8 @@ namespace ChessFight.PawnRush
             }
         }
 
+        readonly Vector2[] foldUp = new Vector2[NY + 1], waveUp = new Vector2[NY + 1];
+
         void Pose(One one, double time, bool play)
         {
             if (one.knight == null || one.flag == null) return;
@@ -220,6 +224,13 @@ namespace ChessFight.PawnRush
                 one.lastSnap = snap;
             }
 
+            // the halyard, on the pole's east face
+            var at = one.flag.localPosition;
+            var side = new Vector3(.06f, 0f, 0f);
+            Stretch(one.ropeUp, one.foot + side + new Vector3(0f, PoleTop - .04f, 0f), new Vector3(one.foot.x, at.y + H * .5f, one.foot.z) + side);
+            Stretch(one.ropeDown, new Vector3(one.foot.x, at.y - H * .5f, one.foot.z) + side, one.foot + side + new Vector3(0f, Cleat + .06f, 0f));
+            if (play && !SeenNow.Is(one.drawn)) return;   // the cloth is a function of the clock: nothing to catch up on
+
             // how much it flies: limp while it waits and while it runs up; open from the crack, falling limp as it is
             // lowered
             float w = snap < 0f ? .1f + .15f * Mathf.Clamp01(h) : .1f + .9f * Mathf.Clamp01(h);
@@ -228,46 +239,45 @@ namespace ChessFight.PawnRush
             float k = limp * 1.45f;
             float om = 2f * Mathf.PI * 2.1f;
             int nv = (NX + 1) * (NY + 1);
+            // R1232: nearly all of it is the same all the way up a column (0.46 ms a frame when every vertex worked it out);
+            // the two waves that also run up the cloth are put together from their parts along it and up it
             for (int j = 0; j <= NY; j++)
             {
-                float v = (float)j / NY, y0 = (v - .5f) * H;
-                for (int i = 0; i <= NX; i++)
+                float v = (float)j / NY;
+                foldUp[j] = new Vector2(Mathf.Sin(v * 1.5f), Mathf.Cos(v * 1.5f));
+                waveUp[j] = new Vector2(Mathf.Sin(v * .9f), Mathf.Cos(v * .9f));
+            }
+            float sway = .05f * Mathf.Sin(t * 1.3f + one.phase);
+            for (int i = 0; i <= NX; i++)
+            {
+                float u = (float)i / NX;
+                float sx, sy;
+                if (k < 1e-3f) { sx = u * L; sy = 0f; }
+                else { sx = L * Mathf.Sin(k * u) / k; sy = -L * (1f - Mathf.Cos(k * u)) / k; }
+                float foldAt = u * 13f + one.phase, waveAt = t * om - u * 7.5f + one.phase;
+                float foldSin = Mathf.Sin(foldAt), foldCos = Mathf.Cos(foldAt), waveSin = Mathf.Sin(waveAt), waveCos = Mathf.Cos(waveAt);
+                float quick = .35f * Mathf.Sin(t * om * 1.9f - u * 12f + one.phase * 1.3f), reach = w * .15f * Mathf.Pow(u, 1.3f);
+                float lift = sy + w * .025f * u * Mathf.Sin(t * om * .7f - u * 6f + one.phase);
+                float whip = 0f, tug = 0f;
+                // the crack: a whip running out from the pole in 0.3 s, dying away
+                if (snap >= 0f && snap < .6f)
                 {
-                    float u = (float)i / NX;
-                    float sx, sy;
-                    if (k < 1e-3f) { sx = u * L; sy = 0f; }
-                    else { sx = L * Mathf.Sin(k * u) / k; sy = -L * (1f - Mathf.Cos(k * u)) / k; }
-                    float x = Hoist + sx, y = y0 + sy, z = 0f;
-                    // folds while it hangs, swaying slowly
-                    z += limp * (.07f * Mathf.Sin(u * 13f + v * 1.5f + one.phase) * u
-                                 + .05f * Mathf.Sin(t * 1.3f + one.phase) * u);
-                    // the flying wave, running out to the tails
-                    float wave = Mathf.Sin(t * om - u * 7.5f + v * .9f + one.phase) + .35f * Mathf.Sin(t * om * 1.9f - u * 12f + one.phase * 1.3f);
-                    float reach = Mathf.Pow(u, 1.3f);
-                    z += w * .15f * reach * wave;
-                    x -= w * .05f * u * Mathf.Abs(wave);
-                    y += w * .025f * u * Mathf.Sin(t * om * .7f - u * 6f + one.phase);
-                    // the crack: a whip running out from the pole in 0.3 s, dying away
-                    if (snap >= 0f && snap < .6f)
-                    {
-                        float crest = snap / .3f, d = (u - crest) / .18f;
-                        z += .3f * Mathf.Exp(-d * d) * Mathf.Exp(-snap * 3.5f) * (.4f + u);
-                        x += .06f * Mathf.Exp(-snap * 8f) * u;
-                    }
+                    float crest = snap / .3f, d = (u - crest) / .18f;
+                    whip = .3f * Mathf.Exp(-d * d) * Mathf.Exp(-snap * 3.5f) * (.4f + u);
+                    tug = .06f * Mathf.Exp(-snap * 8f) * u;
+                }
+                for (int j = 0; j <= NY; j++)
+                {
+                    // folds while it hangs, swaying slowly; the flying wave, running out to the tails
+                    float fold = foldSin * foldUp[j].y + foldCos * foldUp[j].x, wave = waveSin * waveUp[j].y + waveCos * waveUp[j].x + quick;
                     int a = j * (NX + 1) + i;
-                    one.now[a] = new Vector3(x, y, z);
-                    one.now[nv + a] = new Vector3(x, y, z);
+                    one.now[a] = one.now[nv + a] = new Vector3(Hoist + sx - w * .05f * u * Mathf.Abs(wave) + tug, ((float)j / NY - .5f) * H + lift,
+                        limp * (.07f * fold + sway) * u + reach * wave + whip);
                 }
             }
             one.mesh.vertices = one.now;
             one.mesh.RecalculateNormals();
             one.mesh.RecalculateBounds();
-
-            // the halyard, on the pole's east face
-            var at = one.flag.localPosition;
-            var side = new Vector3(.06f, 0f, 0f);
-            Stretch(one.ropeUp, one.foot + side + new Vector3(0f, PoleTop - .04f, 0f), new Vector3(one.foot.x, at.y + H * .5f, one.foot.z) + side);
-            Stretch(one.ropeDown, new Vector3(one.foot.x, at.y - H * .5f, one.foot.z) + side, one.foot + side + new Vector3(0f, Cleat + .06f, 0f));
         }
 
         // ------------------------------------------------------------------ the crack: dust off the cloth, a glint on top

@@ -36,6 +36,7 @@ namespace ChessFight.PawnRush
         const float NearFoot = .22f;        // a body whose bottom is this close over the floor presses it
         const float FarAway = 70f;          // metres from the eye past which the strands are not drawn
         const int MostHits = 256;
+        const float Unseen = 12f;
 
         GraphicsBuffer strands;
         Material material;
@@ -47,8 +48,14 @@ namespace ChessFight.PawnRush
         int nx, nz;
         float x0, z0, floorY;
         Vector3 centre, half;
-        RectInt active;                     // the cells that may be non-zero
-        bool dirty;
+        // R1232 (12-30): the press map in tiles of Tile x Tile cells. Only those that may be non-zero spring back and only those
+        // that changed are written again: before, one rectangle round every dent, nearly the whole floor with two pieces at
+        // its ends (3.5 ms a frame in the Editor). The numbers are the same.
+        const int Tile = 16;
+        int tilesX;
+        bool[] held, changed;               // a tile that may be non-zero; one the texture does not have yet
+        readonly List<int> holding = new List<int>(), toWrite = new List<int>();
+        float owed;                         // s since the dents last sprang back
         readonly Collider[] hits = new Collider[MostHits];
 
         public int Count { get; private set; }
@@ -166,7 +173,9 @@ namespace ChessFight.PawnRush
             };
             pressMap.SetPixelData(halves, 0);
             pressMap.Apply(false);
-            active = new RectInt(0, 0, 0, 0);
+            tilesX = (nx + Tile - 1) / Tile;
+            held = new bool[tilesX * ((nz + Tile - 1) / Tile)];
+            changed = new bool[held.Length];
 
             material = new Material(shader) { name = "KS bucking stalls straw particles" };
             var picture = Resources.Load<Texture2D>(StrandPicture);
@@ -304,46 +313,75 @@ namespace ChessFight.PawnRush
                 if (view.enabled != near) view.enabled = near;
                 if (!near) return;
             }
-            float dt = Time.deltaTime;
-            if (dt <= 0f) return;
-            Spring(dt);
+            if (Time.deltaTime <= 0f) return;
+            // R1232: not on the screen, it is pressed Unseen times a second (so what passes behind the camera leaves its dents
+            // all the same) and the texture waits; the frame it comes into view both are brought up to now
+            owed += Time.deltaTime;
+            bool seen = SeenNow.Is(view);
+            if (!seen && owed < 1f / Unseen) return;
+            Spring(owed);
+            owed = 0f;
             Feet();
-            if (!dirty) return;
-            for (int j = active.yMin; j < active.yMax; j++)
-                for (int i = active.xMin; i < active.xMax; i++)
-                {
-                    int k = j * nx + i;
-                    halves[k] = Mathf.FloatToHalf(press[k]);
-                }
+            if (seen && toWrite.Count > 0) Write();
+        }
+
+        void Write()
+        {
+            foreach (int tile in toWrite)
+            {
+                changed[tile] = false;
+                Cells(tile, out int i0, out int i1, out int j0, out int j1);
+                for (int j = j0; j < j1; j++)
+                    for (int i = i0; i < i1; i++)
+                    {
+                        float p = press[j * nx + i];
+                        halves[j * nx + i] = p == 0f ? (ushort)0 : Mathf.FloatToHalf(p);
+                    }
+            }
+            toWrite.Clear();
             pressMap.SetPixelData(halves, 0);
             pressMap.Apply(false);
-            dirty = false;
+        }
+
+        void Cells(int tile, out int i0, out int i1, out int j0, out int j1)
+        {
+            i0 = tile % tilesX * Tile;
+            j0 = tile / tilesX * Tile;
+            i1 = Mathf.Min(nx, i0 + Tile);
+            j1 = Mathf.Min(nz, j0 + Tile);
+        }
+
+        void Changed(int tile)
+        {
+            if (changed[tile]) return;
+            changed[tile] = true;
+            toWrite.Add(tile);
         }
 
         // the dents come back up
         void Spring(float dt)
         {
-            if (active.width <= 0 || active.height <= 0) return;
+            if (holding.Count == 0) return;
             float keep = Mathf.Exp(-dt / Recover);
-            bool any = false;
-            for (int j = active.yMin; j < active.yMax; j++)
-                for (int i = active.xMin; i < active.xMax; i++)
-                {
-                    int k = j * nx + i;
-                    float p = press[k] * keep;
-                    if (Mathf.Abs(p) < .004f) p = 0f; else any = true;
-                    press[k] = p;
-                }
-            dirty = true;
-            if (!any)
+            for (int h = holding.Count - 1; h >= 0; h--)
             {
-                // one last upload of the zeros, then nothing to do until the next stamp
-                for (int j = active.yMin; j < active.yMax; j++)
-                    for (int i = active.xMin; i < active.xMax; i++) halves[j * nx + i] = 0;
-                pressMap.SetPixelData(halves, 0);
-                pressMap.Apply(false);
-                active = new RectInt(0, 0, 0, 0);
-                dirty = false;
+                int tile = holding[h];
+                Cells(tile, out int i0, out int i1, out int j0, out int j1);
+                bool any = false;
+                for (int j = j0; j < j1; j++)
+                    for (int k = j * nx + i0, end = j * nx + i1; k < end; k++)
+                    {
+                        float p = press[k];
+                        if (p == 0f) continue;
+                        p *= keep;
+                        if (Mathf.Abs(p) < .004f) p = 0f; else any = true;
+                        press[k] = p;
+                    }
+                Changed(tile);
+                if (any) continue;
+                held[tile] = false;
+                holding[h] = holding[holding.Count - 1];
+                holding.RemoveAt(holding.Count - 1);
             }
         }
 
@@ -372,6 +410,7 @@ namespace ChessFight.PawnRush
         {
             if (depth <= 0f) return;
             float reach = r * 1.7f;
+            float flat = .5499f * .5499f * r * r, outer = 1.0001f * 1.0001f * r * r, past = 1.7001f * 1.7001f * r * r;
             int i0 = Mathf.Max(0, Mathf.FloorToInt((x - reach - x0) / Cell)), i1 = Mathf.Min(nx, Mathf.CeilToInt((x + reach - x0) / Cell) + 1);
             int j0 = Mathf.Max(0, Mathf.FloorToInt((z - reach - z0) / Cell)), j1 = Mathf.Min(nz, Mathf.CeilToInt((z + reach - z0) / Cell) + 1);
             if (i0 >= i1 || j0 >= j1) return;
@@ -380,8 +419,12 @@ namespace ChessFight.PawnRush
                 {
                     // texel i's centre: the shader samples it at uv (i + .5) / nx
                     float px = x0 + (i + .5f) * Cell - x, pz = z0 + (j + .5f) * Cell - z;
-                    float d = Mathf.Sqrt(px * px + pz * pz) / r;
+                    float dd = px * px + pz * pz;
                     int k = j * nx + i;
+                    // the flat bottom, past the rim, and a rim over a dent: told without the root (R1232, the same numbers)
+                    if (dd < flat) { if (depth > press[k]) press[k] = depth; continue; }
+                    if (dd > past || (dd > outer && press[k] > 0f)) continue;
+                    float d = Mathf.Sqrt(dd) / r;
                     if (d < 1f)
                     {
                         float v = depth * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.55f, 1f, d)));
@@ -393,15 +436,15 @@ namespace ChessFight.PawnRush
                         if (v < press[k]) press[k] = v;
                     }
                 }
-            var rect = new RectInt(i0, j0, i1 - i0, j1 - j0);
-            if (active.width <= 0 || active.height <= 0) active = rect;
-            else
-            {
-                int ax0 = Mathf.Min(active.xMin, rect.xMin), ay0 = Mathf.Min(active.yMin, rect.yMin);
-                int ax1 = Mathf.Max(active.xMax, rect.xMax), ay1 = Mathf.Max(active.yMax, rect.yMax);
-                active = new RectInt(ax0, ay0, ax1 - ax0, ay1 - ay0);
-            }
-            dirty = true;
+            for (int tz = j0 / Tile; tz <= (j1 - 1) / Tile; tz++)
+                for (int tx = i0 / Tile; tx <= (i1 - 1) / Tile; tx++)
+                {
+                    int tile = tz * tilesX + tx;
+                    Changed(tile);
+                    if (held[tile]) continue;
+                    held[tile] = true;
+                    holding.Add(tile);
+                }
         }
 
         void OnDestroy()

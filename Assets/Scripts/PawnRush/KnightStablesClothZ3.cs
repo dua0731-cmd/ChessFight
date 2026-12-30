@@ -74,6 +74,7 @@ namespace ChessFight.PawnRush
         public float Period = 1.3f;      // one wave (s)
 
         Mesh mesh;
+        Renderer drawn;
         Vector3[] rest, now;
         float span, phase;
 
@@ -82,6 +83,7 @@ namespace ChessFight.PawnRush
             var f = GetComponent<MeshFilter>();
             if (f == null || f.sharedMesh == null || !f.sharedMesh.isReadable) { enabled = false; return; }
             mesh = f.mesh;
+            drawn = GetComponent<Renderer>();
             rest = mesh.vertices;
             now = new Vector3[rest.Length];
             float lo = float.MaxValue, hi = float.MinValue;
@@ -93,7 +95,7 @@ namespace ChessFight.PawnRush
 
         void LateUpdate()
         {
-            if (mesh == null) return;
+            if (mesh == null || !SeenNow.Is(drawn)) return;   // a function of the clock: nothing to catch up on
             float t = (float)(ObstacleClock.Now % 3600.0);
             float k = 2f * Mathf.PI / Period;
             for (int i = 0; i < rest.Length; i++)

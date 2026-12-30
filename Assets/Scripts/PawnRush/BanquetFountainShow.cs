@@ -33,9 +33,13 @@ namespace ChessFight.PawnRush
         sealed class Sheet
         {
             public Mesh mesh;
+            public Renderer drawn;
             public float[] r, y, free;
             public Vector3[] at;
             public float speed, streams, seed;
+            // R1232: what never changes round the sheet (each run's direction, its wave's phase, its streams) and, of this
+            // frame, down it (the wave's phase, the ripples' swell)
+            public float[] ca, sa, phaseSin, phaseCos, stream, rowSin, rowCos, rowSwell;
             public ChocolateRipples ripples;
             public float ripplesFoot;
         }
@@ -206,7 +210,7 @@ namespace ChessFight.PawnRush
             s.mesh.bounds = b2;
             owned.Add(s.mesh);
             var t = BanquetShowKit.Drawn("BH chocolate sheet", holder, s.mesh, chocolate);
-            if (t.TryGetComponent<Renderer>(out var rend)) rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+            if (t.TryGetComponent<Renderer>(out var rend)) { rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On; s.drawn = rend; }
             sheets.Add(s);
         }
 
@@ -219,21 +223,40 @@ namespace ChessFight.PawnRush
             if (swells.Length < ringCount) swells = new float[ringCount];   // R983: kept, not a new array a sheet a frame
             for (int i = 0; i < ringCount; i++)
                 swells[i] = s.ripplesFoot + s.ripples.Height - ChocolateRipples.Half - .01f - s.ripples.Below(i, t);
+            // R1232: a wave's phase is a sum of one part down the sheet and one round it, so its sine is put together from
+            // theirs; the ripples' swell is the same all round but for the runs (2.0 ms a frame before, in the Editor)
+            if (s.ca == null)
+            {
+                s.ca = new float[cols]; s.sa = new float[cols]; s.phaseSin = new float[cols]; s.phaseCos = new float[cols]; s.stream = new float[cols];
+                s.rowSin = new float[rows]; s.rowCos = new float[rows]; s.rowSwell = new float[rows];
+                for (int i = 0; i < cols; i++)
+                {
+                    float a = 2f * Mathf.PI * (i % Around) / Around, phase = 2f * Mathf.Sin(5f * a + s.seed) + 3f * a;
+                    s.ca[i] = Mathf.Cos(a); s.sa[i] = Mathf.Sin(a); s.phaseSin[i] = Mathf.Sin(phase); s.phaseCos[i] = Mathf.Cos(phase);
+                    s.stream[i] = s.streams * a + 1.3f * Mathf.Sin(3f * a + s.seed);
+                }
+            }
+            for (int j = 0; j < rows; j++)
+            {
+                float phase = 7f * (s.y[j] + s.speed * t), swell = 0f;
+                s.rowSin[j] = Mathf.Sin(phase); s.rowCos[j] = Mathf.Cos(phase);
+                for (int k = 0; k < ringCount; k++)
+                {
+                    float d = (s.y[j] - swells[k]) / SwellWidth;
+                    if (d > -3f && d < 3f) swell += Swell * Mathf.Exp(-d * d);
+                }
+                s.rowSwell[j] = swell;
+            }
+            float sway = .25f * Mathf.Sin(.7f * t + s.seed);
             for (int i = 0; i < cols; i++)
             {
-                float a = 2f * Mathf.PI * (i % Around) / Around, ca = Mathf.Cos(a), sa = Mathf.Sin(a);
-                float runs = .5f + .5f * Mathf.Sin(s.streams * a + 1.3f * Mathf.Sin(3f * a + s.seed) + .25f * Mathf.Sin(.7f * t + s.seed));
-                for (int j = 0; j < rows; j++)
+                float ca = s.ca[i], sa = s.sa[i], phaseSin = s.phaseSin[i], phaseCos = s.phaseCos[i];
+                float runs = .5f + .5f * Mathf.Sin(s.stream[i] + sway), thick = .024f * runs * runs, swelled = .75f + .25f * runs;
+                for (int j = 0, at = i; j < rows; j++, at += cols)
                 {
-                    float y = s.y[j], free = s.free[j];
-                    float wave = Mathf.Sin(7f * (y + s.speed * t) + 2f * Mathf.Sin(5f * a + s.seed) + 3f * a);
-                    float dr = free * (.024f * runs * runs + .007f * wave);
-                    for (int k = 0; k < ringCount; k++)
-                    {
-                        float d = (y - swells[k]) / SwellWidth;
-                        if (d > -3f && d < 3f) dr += free * Swell * Mathf.Exp(-d * d) * (.75f + .25f * runs);
-                    }
-                    s.at[j * cols + i] = new Vector3(ca * (s.r[j] + dr), y + free * .004f * wave, sa * (s.r[j] + dr));
+                    float free = s.free[j], wave = s.rowSin[j] * phaseCos + s.rowCos[j] * phaseSin;
+                    float r = s.r[j] + free * (thick + .007f * wave + s.rowSwell[j] * swelled);
+                    s.at[at] = new Vector3(ca * r, s.y[j] + free * .004f * wave, sa * r);
                 }
             }
             s.mesh.SetVertices(s.at);
@@ -257,6 +280,7 @@ namespace ChessFight.PawnRush
 
             foreach (var s in sheets)
             {
+                if (!SeenNow.Is(s.drawn)) continue;   // R1232: a function of the clock, nothing to catch up on
                 Pose(s, t);
                 s.mesh.RecalculateNormals();
             }

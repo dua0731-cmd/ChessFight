@@ -178,7 +178,10 @@ namespace ChessFight.PawnRush
             // R1199: not in the frame of the relief itself (its switched-off obstacles, notice and sound), nor in that of the
             // first ways looked for: 51 ms at once in the banquet hall, a stop on top of the frame's own work.
             if (!atOnce) yield return null;
-            planner = new CourseEaglePlanner(section, atOnce ? 0 : 4000, at, walls);
+            var fresh = new CourseEaglePlanner(section, atOnce ? 0 : 4000, at, walls);
+            var prepare = fresh.MakeReady();   // R1232: over several frames
+            while (prepare.MoveNext()) yield return prepare.Current;
+            planner = fresh;
             breach = gameObject.AddComponent<CourseEagleBreach>();
             breach.Set(planner, section.transform, () => SeededSchedule.Hash(section.Seed, 7919 + breach.Holes), crash);
             if (!atOnce) yield return null;

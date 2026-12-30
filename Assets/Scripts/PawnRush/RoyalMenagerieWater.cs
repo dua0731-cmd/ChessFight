@@ -1241,7 +1241,9 @@ namespace ChessFight.PawnRush
             foreach (var b in new[] { pool, pond })
             {
                 Foam(b, seconds);
-                Caustics(b);
+                // R1232: the light on a body's floor is worked out from its waves of this very frame, so it rests while the body
+                // is out of view and is right again in the first frame that shows it (the waves and the foam go on)
+                if (AlwaysRun || RunUnseen || SeenNow.Is(b.renderer)) Caustics(b);
             }
             PushTextures();
             if (withParticles) Particles(seconds);
