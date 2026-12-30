@@ -30,6 +30,8 @@ namespace ChessFight.RagdollLab
             public float turn, lean, tilt, low;
             /// <summary>Her arms are on it, and the left one as well.</summary>
             public float hands, two;
+            /// <summary>Where on it her right and her left hand are, along it from the grip's middle.</summary>
+            public float hr, hl;
 
             public QbPose(float x, float y, float z, float yaw, float pitch, float roll = 0f, float lean = 0f, float turn = 0f, float low = 0f, float two = 1f, float hands = 1f, float tilt = 0f)
             {
@@ -43,6 +45,16 @@ namespace ChessFight.RagdollLab
                 this.low = low;
                 this.hands = hands;
                 this.two = two;
+                hr = 0.07f;
+                hl = -0.10f;
+            }
+
+            public QbPose Hands(float r, float l)
+            {
+                var p = this;
+                p.hr = r;
+                p.hl = l;
+                return p;
             }
 
             public static QbPose Mix(in QbPose a, in QbPose b, float k) => new QbPose
@@ -51,6 +63,7 @@ namespace ChessFight.RagdollLab
                 yaw = Mathf.Lerp(a.yaw, b.yaw, k), pitch = Mathf.Lerp(a.pitch, b.pitch, k), roll = Mathf.Lerp(a.roll, b.roll, k),
                 turn = Mathf.Lerp(a.turn, b.turn, k), lean = Mathf.LerpUnclamped(a.lean, b.lean, k), tilt = Mathf.Lerp(a.tilt, b.tilt, k), low = Mathf.Lerp(a.low, b.low, k),
                 hands = Mathf.Lerp(a.hands, b.hands, k), two = Mathf.Lerp(a.two, b.two, k),
+                hr = Mathf.Lerp(a.hr, b.hr, k), hl = Mathf.Lerp(a.hl, b.hl, k),
             };
 
             /// <summary>The same pose said within one round: the blade no steeper than upright, its yaw from <paramref name="first"/> on
@@ -74,15 +87,28 @@ namespace ChessFight.RagdollLab
             public Quaternion Body => Quaternion.Euler(0f, turn, 0f) * Quaternion.Euler(lean, 0f, -tilt);
         }
 
-        // How she holds it: upright before her, as a piece stands on its square; over her head and far behind it, edge or flat; down on the
-        // floor before her; resting, its point on the floor; under her, point down.
+        // How she holds it: upright before her, as a piece stands on its square; resting, its point on the floor.
         static readonly QbPose QbUpright = new QbPose(0f, 0.52f, 0.30f, 0f, 88f, 0f, -3f);
-        static readonly QbPose QbHigh = new QbPose(0.03f, 0.88f, 0.02f, 0f, 124f, 90f, -15f, 0f, -0.05f);
-        static readonly QbPose QbDownEdge = new QbPose(0.03f, 0.29f, 0.36f, 0f, -6f, 90f, 34f, 0f, 0.13f);
+        static readonly QbPose QbRest = new QbPose(0.12f, 0.44f, 0.28f, 0f, -12.5f, 90f, 7f);
+        // 1: level across before her, its flat ahead, one hand by the guard and one on the blade: drawn to her chest, then pushed.
+        static readonly QbPose QbDozeBack = new QbPose(0.70f, 0.60f, 0.24f, -90f, 0f, 90f, -13f, 0f, 0.04f).Hands(0.45f, 1.05f);
+        static readonly QbPose QbDoze = new QbPose(0.72f, 0.42f, 0.42f, -90f, 0f, 90f, 25f, 0f, 0.12f).Hands(0.45f, 1.05f);
+        // 2: as a batter, side on, the sword behind her shoulder; onto the ball; and through.
+        static readonly QbPose QbBatBack = new QbPose(0.27f, 0.64f, -0.02f, 126f, 42f, 90f, -7f, 74f, 0.06f);
+        static readonly QbPose QbBatHit = new QbPose(0.03f, 0.46f, 0.35f, -4f, 7f, 90f, 9f, 4f, 0.11f);
+        static readonly QbPose QbBatThrough = new QbPose(-0.20f, 0.66f, 0.16f, -92f, 40f, 90f, -12f, -48f, -0.03f);
+        // 3: on her shoulder; over her head, its flat to the floor; down.
+        static readonly QbPose QbShoulder = new QbPose(0.21f, 0.54f, 0.24f, -8f, 146f, 0f, -4f);
         static readonly QbPose QbFlatHigh = new QbPose(0.10f, 0.86f, -0.02f, 0f, 140f, 0f, -19f, 0f, -0.08f);
         static readonly QbPose QbDownFlat = new QbPose(0f, 0.23f, 0.36f, 0f, -4.5f, 0f, 38f, 0f, 0.17f);
-        static readonly QbPose QbRest = new QbPose(0.12f, 0.44f, 0.28f, 0f, -12.5f, 90f, 7f);
-        static readonly QbPose QbUnder = new QbPose(0f, 0.74f, 0.30f, 0f, -80f, 0f, 24f, 0f, 0.10f);
+        // 4: low before her, thrown up; then her bare arms behind her (no sword between them), crown first.
+        static readonly QbPose QbLow = new QbPose(0f, 0.36f, 0.30f, 0f, 86f, 0f, 17f, 0f, 0.30f);
+        static readonly QbPose QbTossed = new QbPose(0f, 1.0f, 0.13f, 0f, 90f, 0f, -15f, 0f, -0.15f);
+        static readonly QbPose QbBull = new QbPose(0f, 0.44f, -0.24f, 90f, 0f, 0f, 36f, 0f, 0.20f).Hands(0.32f, -0.32f);
+        // 5: one hand up to the sky; that hand drawn back, one finger is enough; and pushed.
+        static readonly QbPose QbCall = new QbPose(0.16f, 1.0f, 0.05f, 0f, 88f, 0f, -9f, 0f, -0.05f, 0f);
+        static readonly QbPose QbPokeBack = new QbPose(0.20f, 0.56f, 0.12f, 0f, 0f, 0f, -6f, 14f, 0f, 0f);
+        static readonly QbPose QbPoke = new QbPose(0.07f, 0.56f, 0.42f, 0f, 0f, 0f, 9f, -12f, 0f, 0f);
 
         sealed class QbLook
         {
@@ -96,10 +122,11 @@ namespace ChessFight.RagdollLab
             public int what;
             public float at, size;
             public Vector3 point, dir = Vector3.forward;
-            /// <summary>How high her hips are when she stands; where the sword was when the moment under way began.</summary>
+            /// <summary>The way she flies at one of them, up too.</summary>
+            public Vector3 way = Vector3.forward;
+            /// <summary>How high her hips are when she stands; since when the sword is up in the sky.</summary>
             public float hips = 0.5f;
-            public Vector3 grip0;
-            public Quaternion blade0 = Quaternion.identity;
+            public float tossedAt;
             /// <summary>Knocked out of her hands: how it flies, turns, and that it has struck the floor.</summary>
             public Vector3 loose, looseAxis;
             public float looseSpin, looseSize;
@@ -276,8 +303,6 @@ namespace ChessFight.RagdollLab
             a.point = e.at;
             if (Flat(e.dir).sqrMagnitude > 1e-4f) a.dir = Flat(e.dir).normalized;
             a.size = e.size;
-            a.grip0 = a.grip;
-            a.blade0 = a.blade;
             a.stage.Turn();
         }
 
@@ -285,7 +310,7 @@ namespace ChessFight.RagdollLab
         {
             var a = QbLookOf(e.by);
             if (a == null) return;
-            if (e.count == M.FileWind || e.count == M.CapWind || e.count == M.DrumWind || e.count == M.LeapWind || e.count == M.MateRaise)
+            if (e.count == M.FileWind || e.count == M.CapWind || e.count == M.DrumWind || e.count == M.SacWind || e.count == M.MateRaise)
             {
                 if (e.count == M.FileWind)
                 {
@@ -296,22 +321,23 @@ namespace ChessFight.RagdollLab
                 a.overAt = -1f;
                 a.hips = Mathf.Clamp(e.by.Hips.position.y - FloorUnder(e.by).y, 0.3f, 0.8f);
                 QbTurnTo(a, e);
-                QbWindShow(a, e.count == M.FileWind ? 1 : e.count == M.CapWind ? 2 : e.count == M.DrumWind ? 3 : e.count == M.LeapWind ? 4 : 5);
+                QbWindShow(a, e.count == M.FileWind ? 1 : e.count == M.CapWind ? 2 : e.count == M.DrumWind ? 3 : e.count == M.SacWind ? 4 : 5);
                 return;
             }
             switch (e.count)
             {
-                case M.FileSlam: QbTurnTo(a, e); QbFileShow(a); break;
-                case M.FileHit: QbHitShow(a, e, 1, 1f); break;
-                case M.CapGo: QbTurnTo(a, e); QbSound("QbSwing", a.by, 0.8f, 1.1f); break;
-                case M.CapLand: QbTurnTo(a, e); QbCaptureShow(a); break;
+                case M.FileGo: QbTurnTo(a, e); QbFileGoShow(a); break;
+                case M.FileHit: QbHitShow(a, e, 1, 0.8f); break;
+                case M.FileEnd: QbTurnTo(a, e); QbFileEndShow(a); break;
+                case M.CapSwing: QbTurnTo(a, e); QbCaptureShow(a); break;
                 case M.CapHit: QbHitShow(a, e, 2, 1.2f); break;
+                case M.DrumLeap: QbTurnTo(a, e); QbLeapShow(a); break;
                 case M.DrumSlam: QbTurnTo(a, e); QbDrumShow(a); break;
                 case M.Boing: QbBoingShow(a, e); break;
-                case M.LeapUp: QbTurnTo(a, e); QbLeapShow(a); break;
-                case M.LeapDown: QbTurnTo(a, e); QbSound("QbSwing", a.by, 1f, 0.8f); break;
-                case M.LeapLand: QbTurnTo(a, e); QbLeapLandShow(a); break;
-                case M.LeapHit: QbHitShow(a, e, 4, 1.2f); break;
+                case M.SacToss: QbTurnTo(a, e); QbTossShow(a); break;
+                case M.SacRam: QbTurnTo(a, e); a.way = e.dir; QbRamShow(a, e); break;
+                case M.SacHit: QbRamHitShow(a, e); break;
+                case M.SacEnd: QbTurnTo(a, e); QbRamEndShow(a); break;
                 case M.MateFall: QbTurnTo(a, e); QbMateFallShow(a); break;
                 case M.MateDown: QbTurnTo(a, e); QbMateDownShow(a, e); break;
                 case M.MateHit: QbMateHitShow(a, e); break;
@@ -359,93 +385,100 @@ namespace ChessFight.RagdollLab
         {
             switch (a.what)
             {
-                case M.FileWind: return QbLift(a, t, QbHigh, QbDownEdge);
-                case M.FileSlam: return QbStruck(a, t, QbDownEdge, T.FileTime + T.Hold);
-                case M.CapWind:
+                case M.FileWind: return QbLift(a, t, QbDozeBack, QbDoze);
+                case M.FileGo:
                 {
-                    // Straight as a piece, the sword upright before her; then down, for the spring.
-                    float all = Mathf.Max(0.3f, a.size), k = QbSmooth(t, all * 0.45f, all * 0.95f);
+                    // Stamping on, her whole weight in it.
+                    var p = QbDoze;
+                    p.low += 0.05f * Mathf.Sin(t * 34f);
+                    p.tilt = 5f * Mathf.Sin(t * 17f);
+                    p.lean += 4f * QbAt(t, 0f, 0.15f);
+                    return p;
+                }
+                case M.FileEnd: return QbStruck(a, t, QbDoze, T.Hold);
+                case M.CapWind: return QbLift(a, t, QbBatBack, QbBatHit);
+                case M.CapSwing:
+                {
+                    // Through, and there she stands looking after them.
+                    var p = QbPose.Mix(QbBatHit, QbBatThrough, Kit.EaseOut(QbAt(t, 0.03f, 0.19f)));
+                    return QbPose.Mix(p, QbShoulder, QbSmooth(t, T.CapTime + T.Hold, T.CapTime + T.Hold + 0.4f));
+                }
+                case M.DrumWind:
+                {
+                    // On her shoulder; down on her knees with it.
+                    float all = Mathf.Max(0.3f, a.size), k = QbSmooth(t, all * 0.42f, all * 0.95f);
+                    var p = QbPose.Mix(a.from, QbShoulder, QbSmooth(t, 0f, all * 0.4f));
+                    p.low += 0.30f * k;
+                    p.lean += 20f * k;
+                    p.tilt += 1.4f * k * Mathf.Sin(t * 47f);
+                    return p;
+                }
+                case M.DrumLeap:
+                {
+                    float all = Mathf.Max(0.2f, a.size);
+                    var p = QbPose.Mix(QbShoulder, QbFlatHigh, QbSmooth(t, 0f, all * 0.5f));
+                    p.low = Keys(t / all, 0f, -0.05f, 0.25f, -0.15f, 0.7f, -0.05f);
+                    float k = QbAt(t, all - T.Strike, all);
+                    return QbPose.Mix(p, QbDownFlat, k * k);
+                }
+                case M.DrumSlam: return QbStruck(a, t, QbDownFlat, 0.1f + T.Hold);
+                case M.SacWind:
+                {
+                    float all = Mathf.Max(0.3f, a.size - T.SacToss);
                     var p = QbPose.Mix(a.from, QbUpright, QbSmooth(t, 0f, all * 0.45f));
-                    p.low += 0.24f * k;
-                    p.lean += 7f * k;
-                    p.tilt += 1.2f * k * Mathf.Sin(t * 47f);
+                    p = QbPose.Mix(p, QbLow, QbSmooth(t, all * 0.45f, all * 0.92f));
+                    p.tilt += 1.6f * Mathf.Sin(t * 47f) * QbAt(t, all * 0.4f, all * 0.8f);
                     return p;
                 }
-                case M.CapGo:
+                case M.SacToss:
+                    return QbPose.Mix(QbPose.Mix(QbLow, QbTossed, Kit.EaseOut(QbAt(t, 0f, 0.09f))), QbBull, QbSmooth(t, 0.13f, 0.27f));
+                case M.SacRam:
                 {
-                    // Carried stiff, as a hand carries it.
-                    float u = QbAt(t, 0f, Mathf.Max(0.1f, a.size));
-                    var p = QbUpright;
-                    p.low = -0.09f * Mathf.Sin(u * Mathf.PI);
-                    p.lean = Keys(u, 0f, 13f, 0.55f, -9f, 1f, 0f);
+                    // Her crown at him. Nobody after this one: over herself, and down on her feet.
+                    var p = QbBull;
+                    p.lean = 90f - Mathf.Asin(Mathf.Clamp(a.way.normalized.y, -1f, 1f)) * Mathf.Rad2Deg;
+                    p.low = -0.14f;
+                    float over = QbAt(t, a.size + T.SacRest + 0.02f, a.size + T.SacRest + T.SacDown);
+                    p.lean = Mathf.Lerp(p.lean, 360f, Smooth01(over));
+                    p.low = Mathf.Lerp(p.low, 0.05f, over);
                     return p;
                 }
-                case M.CapLand:
+                case M.SacEnd:
                 {
-                    var p = QbUpright;
-                    p.low = 0.30f * Mathf.Exp(-t * 7f) * Mathf.Cos(t * 17f);
-                    p.pitch += 3f * Mathf.Exp(-t * 6f) * Mathf.Sin(t * 40f);
-                    return QbPose.Mix(p, QbRest, QbSmooth(t, T.Hold, T.Hold + 0.45f));
-                }
-                case M.DrumWind: return QbLift(a, t, QbFlatHigh, QbDownFlat);
-                case M.DrumSlam: return QbStruck(a, t, QbDownFlat, 0.15f + T.Hold);
-                case M.LeapWind:
-                {
-                    // Before her face, a moment; then down on her knees with it.
-                    float all = Mathf.Max(0.3f, a.size), k = QbSmooth(t, all * 0.5f, all * 0.97f);
-                    var up = QbUpright;
-                    up.grip = new Vector3(0f, 0.60f, 0.27f);
-                    var p = QbPose.Mix(a.from, up, QbSmooth(t, 0f, all * 0.4f));
-                    p.low += 0.34f * k;
-                    p.lean += 12f * k;
-                    p.tilt += 1.6f * k * Mathf.Sin(t * 47f);
-                    return p;
-                }
-                case M.LeapUp:
-                {
-                    // Up like a shot, stretched; at the top she turns it over.
-                    var up = new QbPose(0f, 0.86f, 0.16f, 0f, 92f, 0f, -10f, 0f, -0.14f);
-                    var p = QbPose.Mix(QbUpright, up, QbSmooth(t, 0f, 0.15f));
-                    return QbPose.Mix(p, new QbPose(0f, 0.92f, 0.24f, 0f, -84f, 0f, 26f, 0f, 0.05f), QbSmooth(t, T.LeapUpTime * 0.8f, T.LeapUpTime + T.LeapHang * 0.75f));
-                }
-                case M.LeapDown: return new QbPose(0f, 0.92f, 0.24f, 0f, -86f, 0f, 14f, 0f, -0.12f);
-                case M.LeapLand:
-                {
-                    var p = QbUnder;
-                    p.low += 0.24f * Mathf.Exp(-t * 6f) * Mathf.Cos(t * 15f);
-                    if (a.missed)
+                    if (a.size < 0.5f)
                     {
-                        // It sticks. She pulls, and pulls.
-                        float pull = QbSmooth(t, 0.35f, 0.5f) * (1f - QbSmooth(t, T.LeapMissed - 0.2f, T.LeapMissed));
-                        p.lean = Mathf.Lerp(p.lean, -8f + 13f * Mathf.Sin(t * 13f), pull);
-                        p.low += 0.05f * pull * Mathf.Sin(t * 13f + 1f);
-                        return p;
+                        // Nobody there: flat on her face, and slowly up again.
+                        var flat = QbBull;
+                        flat.lean = Mathf.Lerp(40f, 78f, QbAt(t, 0f, 0.1f)) + 3f * Mathf.Sin(t * 9f);
+                        flat.low = 0.05f;
+                        return QbPose.Mix(flat, QbCall, QbSmooth(t, T.SacMissed - 0.45f, T.SacMissed));
                     }
+                    var p = QbPose.Mix(QbBull, QbCall, QbSmooth(t, 0.2f, 0.45f));
+                    p.lean = Mathf.Lerp(16f, p.lean, QbAt(t, 0f, 0.3f));
+                    p.low += 0.26f * Mathf.Exp(-t * 7f) * Mathf.Cos(t * 16f);
                     return p;
                 }
                 case M.MateRaise:
                 {
-                    // Out of the floor with it, her arms after it, then her weight against its foot.
-                    float s = Mathf.Max(0.3f, a.size) / 0.95f, u = t / s;
-                    var pull = new QbPose(0f, Keys(u, 0f, 0.50f, 0.16f, 0.42f, 0.34f, 0.74f, 0.55f, 0.72f, 0.7f, 0.52f), Keys(u, 0f, 0.32f, 0.16f, 0.28f, 0.34f, 0.2f, 0.55f, 0.16f, 0.7f, 0.36f), 0f, 80f, 0f,
-                                          Keys(u, 0f, 22f, 0.16f, 4f, 0.34f, -12f, 0.6f, -10f, 0.72f, 12f, 0.95f, 17f));
-                    pull.low = Keys(u, 0f, 0.10f, 0.16f, 0.14f, 0.32f, -0.05f, 0.62f, 0f, 0.7f, 0.07f, 0.9f, 0.03f);
-                    pull.tilt = 1.8f * Mathf.Sin(t * 47f) * QbAt(u, 0f, 0.1f) * (1f - QbAt(u, 0.6f, 0.7f));
-                    return QbPose.Mix(a.from, pull, QbSmooth(t, 0f, 0.12f));
+                    // Her hand up, and it comes. Then one finger.
+                    float u = t * 0.95f / Mathf.Max(0.3f, a.size);
+                    var p = QbPose.Mix(a.from, QbCall, QbSmooth(t, 0f, 0.15f));
+                    p.lean -= 6f * QbAt(u, 0.1f, 0.4f);
+                    p = QbPose.Mix(p, QbPokeBack, QbSmooth(u, 0.66f, 0.85f));
+                    if (u > 0.61f) p.low += 0.14f * Mathf.Exp(-(u - 0.61f) * 9f) * Mathf.Cos((u - 0.61f) * 30f);
+                    return p;
                 }
                 case M.MateFall:
                 {
-                    // Leaning on it with all she has, until it goes by itself.
-                    var p = new QbPose(0f, 0.52f, 0.36f, 0f, 80f, 0f, Keys(t, 0f, 17f, 0.35f, 24f, 0.75f, 13f, 1.25f, 4f), 0f, Keys(t, 0f, 0.03f, 0.35f, 0.07f, 0.8f, 0f));
-                    p.hands = 1f - QbSmooth(t, 0.75f, 1.1f);
-                    p.tilt = 1.2f * Mathf.Sin(t * 47f) * (1f - QbAt(t, 0.3f, 0.6f));
-                    return QbPose.Mix(a.from, p, QbSmooth(t, 0f, 0.1f));
+                    var p = QbPose.Mix(QbPokeBack, QbPoke, Kit.EaseOut(QbAt(t, 0f, 0.1f)));
+                    p.hands = 1f - QbSmooth(t, 0.45f, 0.7f);
+                    return p;
                 }
                 case M.MateDown:
                 {
                     // One hand up: that was that.
-                    var p = new QbPose(0.10f, 0.80f, 0.12f, 0f, 90f, 0f, Keys(t, 0f, 4f, 0.08f, -9f, 0.35f, -5f));
-                    p.two = 0f;
+                    var p = QbCall;
+                    p.lean = Keys(t, 0f, 4f, 0.08f, -9f, 0.35f, -5f);
                     p.hands = QbSmooth(t, 0.12f, 0.3f);
                     p.low = 0.1f * Mathf.Exp(-t * 7f) * Mathf.Abs(Mathf.Cos(t * 17f));
                     return p;
@@ -454,8 +487,8 @@ namespace ChessFight.RagdollLab
             }
         }
 
-        /// <summary>Between two squares or over them: her feet are where her body has them, not on the floor below.</summary>
-        static bool QbAloft(QbLook a) => a.what == M.CapGo || a.what == M.LeapUp || a.what == M.LeapDown;
+        /// <summary>In the air: her feet are where her body has them, not on the floor below.</summary>
+        static bool QbAloft(QbLook a) => a.what == M.DrumLeap || a.what == M.SacRam;
 
         Vector3 QbFeetOf(QbLook a) => QbAloft(a) ? a.by.Hips.position - Vector3.up * a.hips : FloorUnder(a.by);
 
@@ -484,9 +517,9 @@ namespace ChessFight.RagdollLab
             {
                 a.left.Refresh();
                 a.right.Refresh();
-                AimArm(a.right, by, false, grip + along * 0.07f, p.hands, 1f);
-                AimArm(a.left, by, true, grip - along * 0.10f, p.hands * p.two, 1f);
-                Vector3 r = a.right.Mitt - along * 0.07f, l = a.left.Mitt + along * 0.10f;
+                AimArm(a.right, by, false, grip + along * p.hr, p.hands, 1f);
+                AimArm(a.left, by, true, grip + along * p.hl, p.hands * p.two, 1f);
+                Vector3 r = a.right.Mitt - along * p.hr, l = a.left.Mitt - along * p.hl;
                 grip = Vector3.Lerp(grip, Vector3.Lerp(r, (r + l) * 0.5f, p.two), p.hands);
             }
             a.body = mine * p.Body * Quaternion.Inverse(mine);
@@ -499,13 +532,19 @@ namespace ChessFight.RagdollLab
             a.sword.Place(a.grip, a.blade, a.drawn);
         }
 
-        static bool QbInHand(QbLook a) => a.what < M.MateRaise;
+        static bool QbInHand(QbLook a) => a.what < M.SacToss;
 
         /// <summary>Knocked over with it in her hands: it flies out of them, clatters down and lies there. That step was for nothing.</summary>
         const int QbLost = 60;
 
         void QbLose(QbLook a)
         {
+            // (Still up in the sky: down it comes, beside her.)
+            if (a.drawn < 0.05f || a.grip.y > a.by.Hips.position.y + 7f)
+            {
+                a.grip = a.by.Hips.position + a.dir * 0.9f + Vector3.up * 7f;
+                a.drawn = 1f;
+            }
             a.what = QbLost;
             a.at = Clock;
             a.stage.Turn();
@@ -566,26 +605,39 @@ namespace ChessFight.RagdollLab
             switch (a.what)
             {
                 case QbLost: QbLooseStep(a, t, Dt); break;
+                case M.SacToss:
+                case M.SacRam:
+                    // Up into the sky, over and over, until nobody sees it any more.
+                    if (a.what == M.SacToss && t < Dt * 1.5f) a.tossedAt = Clock;
+                    float up = Clock - a.tossedAt;
+                    if (up > 0.02f)
+                    {
+                        a.grip += Vector3.up * (30f * Dt);
+                        a.blade = Quaternion.AngleAxis(760f * Dt, Vector3.Cross(Vector3.up, a.dir)) * a.blade;
+                    }
+                    a.drawn = up < 0.7f ? 1f : 0f;
+                    break;
+                case M.SacEnd:
+                {
+                    a.drawn = 0f;
+                    if (a.size > 0.5f || t < 0.75f) break;
+                    // For nobody: it comes down by her head and sticks there.
+                    float down = QbAt(t, 0.75f, 1.05f);
+                    a.drawn = 1f;
+                    a.blade = Quaternion.LookRotation(Vector3.down, a.dir) * Quaternion.Euler(6f + 5f * Mathf.Sin(t * 40f) * Mathf.Exp(-(t - 1.05f) * 5f) * (down >= 1f ? 1f : 0f), 0f, 0f);
+                    a.grip = Kit.FloorUnder(a.point + a.dir * 1.5f + Vector3.up * 0.5f, 1.5f) + Vector3.up * (1.5f + 14f * (1f - down));
+                    if (a.stage.Beat(1, down >= 1f)) QbSoundAt("QbStuck", a.grip, 0.9f, 1.1f);
+                    break;
+                }
                 case M.MateRaise:
                 {
                     float s = Mathf.Max(0.3f, a.size) / 0.95f, u = t / s;
                     Vector3 foot = a.stage.Foot(a.by.PlanPoint), dir = a.stage.Fall(a.by.PlanDir);
-                    float size = Keys(u, 0.16f, 1f, 0.42f, 2.3f, 0.62f, T.MateScale * 1.07f, 0.72f, T.MateScale);
-                    float lean = Keys(u, 0.14f, 180f, 0.42f, 40f, 0.60f, 0f);
-                    if (u > 0.62f) lean = 2.4f * Mathf.Sin((t - 0.62f * s) * 17f) * Mathf.Exp(-(t - 0.62f * s) * 3f);
-                    QbTowerAt(foot + Vector3.up * Keys(u, 0.14f, 1.2f, 0.36f, 2.0f, 0.62f, 0f), dir, lean, size, out var grip, out var turn);
-                    if (u < 0.32f)
-                    {
-                        // Out of the floor: it sticks, shudders, and shoots up.
-                        Vector3 g0 = a.grip0 + Vector3.up * (0.42f * Kit.EaseIn(QbAt(u, 0f, 0.16f)));
-                        Quaternion t0 = Quaternion.AngleAxis(Mathf.Sin(t * 120f) * 2.2f, Vector3.Cross(Vector3.up, dir)) * a.blade0;
-                        float k = QbSmooth(u, 0.14f, 0.32f);
-                        grip = Vector3.Lerp(g0, grip, k);
-                        turn = Quaternion.Slerp(QbSameFace(t0, turn), turn, k);
-                    }
-                    a.grip = grip;
-                    a.blade = turn;
-                    a.drawn = size;
+                    // Down out of the sky, as large as a tower; it lands on its pommel and stands, swaying.
+                    float k = QbAt(u, 0.42f, 0.61f), after = t - 0.61f * s;
+                    float lean = after > 0f ? 3f * Mathf.Sin(after * 17f) * Mathf.Exp(-after * 3f) : 0f;
+                    QbTowerAt(foot + Vector3.up * (30f * (1f - k)), dir, lean, T.MateScale, out a.grip, out a.blade);
+                    a.drawn = u < 0.42f ? 0f : T.MateScale;
                     break;
                 }
                 case M.MateFall:
