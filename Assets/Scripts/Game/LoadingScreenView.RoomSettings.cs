@@ -32,6 +32,7 @@ namespace ChessFight.Game
         sealed class CourseRow
         {
             public int Slot, Count;
+            public bool Settled;    // a round always plays the one section here (the ending)
             public VisualElement Root;
             public LeanPicture Picture;
             public Label Name, Draft, Plan;
@@ -197,8 +198,9 @@ namespace ChessFight.Game
 
         // A row a slot (PawnRushSections' order): 무작위 (drawn from the seed) and every section on the slot's list in the
         // course table (Resources/Loading/PawnRushCourse.txt) - the slot's own, then its drafts, tagged 제작 중. A slot with
-        // one section (the ending) only says which. The round and the entrance screen pin the picks alike (PawnRushRound,
-        // PawnRushCourseTable.Picks).
+        // one section only says which. The ending has nothing to draw either: its first choice is the game's own hall, then come
+        // the throne rooms made to be compared by playing (R1215). The round and the entrance screen pin the picks alike
+        // (PawnRushRound, PawnRushCourseTable.Picks).
         void BuildCourse()
         {
             coursePage = Box("rm-page");
@@ -206,7 +208,7 @@ namespace ChessFight.Game
             var table = PawnRushCourseNames.Table;
             for (int slot = 0; slot < PawnRushSections.SlotCount; slot++)
             {
-                var row = new CourseRow { Slot = slot, Count = Math.Min(table.Names(slot).Count, PawnRushCoursePicks.MaxChoice) };
+                var row = new CourseRow { Slot = slot, Count = Math.Min(table.Names(slot).Count, PawnRushCoursePicks.MaxChoice), Settled = table.Drawn(slot) == 1 };
                 row.Root = Box("rm-slot wn");
                 row.Picture = new LeanPicture();
                 row.Picture.AddToClassList("rm-slot-picture");
@@ -245,14 +247,16 @@ namespace ChessFight.Game
         void TurnCourse(CourseRow row, int by)
         {
             if (!State.CanSetRules) return;
-            CourseRequested?.Invoke(PawnRushCoursePicks.With(State.Course, row.Slot, Mod(CourseAt(row) + by, row.Count + 1)));
+            int to = Mod(CourseAt(row) + by, row.Count + 1);
+            if (row.Settled && to == 1) to = Mod(to + by, row.Count + 1);   // the first choice's own section again
+            CourseRequested?.Invoke(PawnRushCoursePicks.With(State.Course, row.Slot, to));
         }
 
         // The slot's pick: 0 무작위, n the n-th on its list. One past the list (an older table) plays the draw.
         int CourseAt(CourseRow row)
         {
             int at = PawnRushCoursePicks.Get(State.Course, row.Slot);
-            return at > row.Count ? PawnRushCoursePicks.Random : at;
+            return at > row.Count || row.Settled && at == 1 ? PawnRushCoursePicks.Random : at;
         }
 
         // A section's name as these screens show it: the graybox's mark is the editor's.
@@ -320,8 +324,9 @@ namespace ChessFight.Game
             row.Room = 0f;
             var names = table.Names(row.Slot);
             bool only = row.Count < 2, pinned = !only && at > 0;
-            Say(row.Name, only ? (row.Slot == PawnRushSections.SlotCount - 1 ? Loc.T("국왕 알현실") : names.Count > 0 ? SectionWords(names[0]) : "")
-                               : pinned ? SectionWords(names[at - 1]) : Loc.T("무작위"));
+            Say(row.Name, pinned ? SectionWords(names[at - 1])
+                        : !only && !row.Settled ? Loc.T("무작위")
+                        : row.Slot == PawnRushSections.SlotCount - 1 ? Loc.T("국왕 알현실") : names.Count > 0 ? SectionWords(names[0]) : "");
             Say(row.Plan, row.Name.text);
             Shown(row.Draft, pinned && at - 1 >= table.Drawn(row.Slot));
             row.Root.EnableInClassList("rm-slot-on", pinned);

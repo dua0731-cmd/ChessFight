@@ -60,7 +60,7 @@ namespace ChessFight.PawnRush
 
         // R1117: what a room a player made may pick for a slot (PawnRushCoursePicks): the slot's prefabs, then its drafts -
         // but not the ending slot's (R1042: hall E is the one ending; halls A-D are drafts kept for the course prefab test),
-        // except the trials of its last stair (R1215, ThroneTrialSection), which are there to be played.
+        // except the eight throne rooms to be compared by playing (R1215, ThroneRoomSection).
         // The course table (PawnRushCourseTableWriter) writes the same list, so the reveal and the round agree.
         // R1226: the Steam submission leaves out what it does not ship, here and as it reads the table; the table itself is
         // written whole on every branch (`everything`).
@@ -74,7 +74,7 @@ namespace ChessFight.PawnRush
                     if (p != null && !list.Contains(p) && (everything || SteamEdition.Offers(slot, p.name, false))) list.Add(p);
             if (s.drafts != null)
                 foreach (var p in s.drafts)
-                    if (p != null && !list.Contains(p) && (s.kind != PawnRushSection.SlotKind.Final || p.GetComponent<ThroneTrialSection>() != null)
+                    if (p != null && !list.Contains(p) && (s.kind != PawnRushSection.SlotKind.Final || p.GetComponent<ThroneRoomSection>() != null)
                         && (everything || SteamEdition.Offers(slot, p.name, true))) list.Add(p);
             return list;
         }

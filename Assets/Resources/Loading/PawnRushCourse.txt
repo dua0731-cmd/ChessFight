@@ -34,7 +34,11 @@
 4	Late_3-5_KingsCabinet	국왕 집무실	draft
 4	Late_3-6_RoyalChapel	왕실 예배당	draft
 5	Final_AudienceHall_E_ThroneStair	국왕 알현실 E · 왕좌 계단
-5	Final_ThroneTrial1_FourWay	국왕 알현실 1안 · 사방 계단 산	draft
-5	Final_ThroneTrial2_OpenStair	국왕 알현실 2안 · 허공 계단	draft
-5	Final_ThroneTrial3_Tilting	국왕 알현실 3안 · 기우는 왕좌	draft
-5	Final_ThroneTrial4_CrownHill	국왕 알현실 4안 · 왕관이 내려오는 언덕	draft
+5	Final_ThroneRoom1_Straight	국왕 알현실 1 · 곧은 길	draft
+5	Final_ThroneRoom2_TwoWays	국왕 알현실 2 · 두 갈래 길	draft
+5	Final_ThroneRoom3_SteppingStones	국왕 알현실 3 · 징검다리	draft
+5	Final_ThroneRoom4_RingWalk	국왕 알현실 4 · 둘레 길과 다리 넷	draft
+5	Final_ThroneRoom5_HighStair	국왕 알현실 5 · 높은 계단	draft
+5	Final_ThroneRoom6_RestFloor	국왕 알현실 6 · 쉬는 층 계단	draft
+5	Final_ThroneRoom7_FourWay	국왕 알현실 7 · 사방 계단 산	draft
+5	Final_ThroneRoom8_OpenStair	국왕 알현실 8 · 허공 계단	draft
