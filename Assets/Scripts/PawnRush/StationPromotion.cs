@@ -122,11 +122,12 @@ namespace ChessFight.PawnRush
         // Black's station is the mirror of white's: the pad on the outer side of both.
         public static Vector3 LocalMiddle(bool mirrored) => new Vector3((mirrored ? 1f : -1f) * VOuter, Arena.DaisHeight, U);
 
-        public static StationPromotion Make(MissionStation station)
+        // R1257 (폰 러쉬 추가판, two pads a section): `inner` = the second one, across the entry strip from the first.
+        public static StationPromotion Make(MissionStation station, bool inner = false)
         {
-            var go = new GameObject("Promotion pad (single use)");
+            var go = new GameObject(inner ? "Promotion pad 2 (single use)" : "Promotion pad (single use)");
             go.transform.SetParent(station.transform, false);
-            go.transform.localPosition = LocalMiddle(station.Mirrored);
+            go.transform.localPosition = LocalMiddle(station.Mirrored != inner);
             var pad = go.AddComponent<StationPromotion>();
             pad.station = station;
             pad.Build();

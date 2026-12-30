@@ -34,6 +34,10 @@ namespace ChessFight.Network
         /// <summary>Raised when <see cref="On"/> changes.</summary>
         public static event Action<bool> Changed;
 
+        /// <summary>The single-use promotion pads each team has in a mini-game section: one, as 폰 러쉬, or the two the room's manager picked
+        /// (PawnRushRules.Pads).</summary>
+        public static int PadsEach => On && PawnRushRules.Current.Pads == PawnRushRules.PadsTwo ? 2 : 1;
+
         // ---- the eight throne rooms (R1215): a room of either edition may pick one (dy, 2026-12-30: "알현실 수정본 이건 기본 버전에도 자유롭게
         // 선택할 수 있어야 돼"). The ending slot's list in Assets/Settings/PawnRushSections.asset is 1 = the game's own hall, then the
         // eight. Nothing picked: 폰 러쉬 plays its own hall, 추가판 one of the eight ----

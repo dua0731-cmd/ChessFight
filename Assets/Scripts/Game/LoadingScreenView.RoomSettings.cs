@@ -55,6 +55,8 @@ namespace ChessFight.Game
         // Per flow rule (PawnRushRules' order), its choices' buttons.
         readonly List<Button[]> ruleButtons = new List<Button[]>();
         readonly Button[] finishPicks = new Button[PawnRushRules.FinishChoices.Length];
+        readonly Button[] padPicks = new Button[PawnRushRules.PadsChoices.Length];   // R1257: shown in a room of 폰 러쉬 추가판
+        VisualElement padBox;
         readonly List<CourseRow> courseRows = new List<CourseRow>();
 
         // The slots' short names (PawnRushSections.SlotNames are the editor's).
@@ -194,6 +196,21 @@ namespace ChessFight.Game
                 ends.Add(finishPicks[k]);
             }
             rulesPage.Add(ends);
+            // R1257 (dy 2026-12-30): how many promotion pads a team has in a mini-game section, 폰 러쉬 추가판 only (SyncRules).
+            padBox = Box("rm-rules");
+            padBox.Add(Text(Loc.T(PawnRushRules.PadsName), "rm-label"));
+            var pads = Box("rm-picks-row");
+            for (int k = 0; k < padPicks.Length; k++)
+            {
+                int c = k;
+                padPicks[k] = Press(Loc.T(PawnRushRules.PadsChoices[k]), "rm-chip " + MenuSound.SoundClass(MenuSound.Kind.Toggle), () =>
+                {
+                    if (State.CanSetRules) RulesRequested?.Invoke(PawnRushRules.Decode(State.Rules).With(PawnRushRules.PadsSetting, c).Encode());
+                });
+                pads.Add(padPicks[k]);
+            }
+            padBox.Add(pads);
+            rulesPage.Add(padBox);
             settingsBox.Add(rulesPage);
         }
 
@@ -290,6 +307,8 @@ namespace ChessFight.Game
                 for (int choice = 0; choice < ruleButtons[setting].Length; choice++)
                     Picked(ruleButtons[setting][choice], rules.Of(setting) == choice, State.CanSetRules && PawnRushRules.Ready(setting, choice));
             for (int choice = 0; choice < finishPicks.Length; choice++) Picked(finishPicks[choice], rules.Finish == choice, State.CanSetRules);
+            Shown(padBox, GameModes.PawnRushPlusMode(State.ModeKey));
+            for (int choice = 0; choice < padPicks.Length; choice++) Picked(padPicks[choice], rules.Pads == choice, State.CanSetRules);
         }
 
         // A choice: lit when it is the room's, and pressable for the manager.
