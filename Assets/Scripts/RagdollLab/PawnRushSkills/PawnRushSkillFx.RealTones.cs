@@ -54,12 +54,12 @@ namespace ChessFight.RagdollLab
 
         /// <summary>One <paramref name="by"/> could strike stands within <paramref name="radius"/> of <paramref name="at"/> - as
         /// RagdollPawn.JyStompTarget looks for one, from what every PC knows.</summary>
-        static bool FoeWithin(RagdollPawn by, Vector3 at, float radius)
+        static bool FoeWithin(RagdollPawn by, Vector3 at, float radius, float high = 1.5f)
         {
             foreach (var o in RagdollPawn.All)
             {
                 if (o == null || o == by || !Teams.AreEnemies(by.Team, o.Team) || o.State != PawnState.Active || o.SkillUntargetable || o.Floating) continue;
-                if (Flat(o.Hips.position - at).magnitude <= radius && Mathf.Abs(o.FeetPoint.y - at.y) <= 1.5f) return true;
+                if (Flat(o.Hips.position - at).magnitude <= radius && Mathf.Abs(o.FeetPoint.y - at.y) <= high) return true;
             }
             return false;
         }

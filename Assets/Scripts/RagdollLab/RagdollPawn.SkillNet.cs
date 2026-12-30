@@ -415,12 +415,15 @@ namespace ChessFight.RagdollLab
             if (PawnRushSkills == null) return;
             bool midway = skillStage != SkillStage.None;
             float cooldown = skillCooldownLeft, total = cooldownTotal, guard = getUpGuardLeft;
+            var rage = krSeen;   // R1253: the knight's rage goes on (RagdollPawn.KnightRush.cs)
+            krStage = KrStage.None;
             ClearSkills();
             skillCooldownLeft = Mathf.Max(0f, cooldown);
             cooldownTotal = total;
             if (midway && skillCooldownLeft <= 0f)
                 StartCooldown(PieceCooldown(PawnRushSkills));
             getUpGuardLeft = Mathf.Max(0f, guard);
+            KrAdopt(rage);
         }
 
         // When this screen last watched its own piece's passers-by (ViewAim, the en passant ring).

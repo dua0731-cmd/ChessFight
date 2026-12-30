@@ -965,6 +965,7 @@ namespace ChessFight.RagdollLab
                 if (local.shove) me.PredictPress(1, hold);
                 if (local.grab && !grabWasDown) me.PredictPress(2, hold);
                 me.ViewAim(local.aim);
+                me.ViewMove(local.move);
                 if (me.WheelOnSkill) myWheel.Add(local.reel);
             }
             grabWasDown = local.grab;
