@@ -990,6 +990,7 @@ namespace ChessFight.RagdollLab
             krChainLeft = 0f;
             krKickT = -1f;
             if (krStage != KrStage.None && !NetworkPuppet) Fx(SkillFxKind.KnightRush, null, FeetPoint, FlatDir(facing), KrOver);
+            if (krStage == KrStage.Wobble) FaceHoldRate = 0f;
             krStage = KrStage.None;
             krSeen = default;
             krMarkSeenUntil = -1f;
