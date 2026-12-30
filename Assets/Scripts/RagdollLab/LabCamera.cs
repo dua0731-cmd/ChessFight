@@ -292,6 +292,7 @@ namespace ChessFight.RagdollLab
                 float span = Mathf.Max(0.1f, p.sprintSpeed - p.moveSpeed);
                 // From the smoothed travel, not the hips' own speed, which pulses with every stride.
                 float kick = sprintFov * GameSettings.SprintFovScale * Mathf.Clamp01((travel.magnitude - p.moveSpeed) / span);
+                if (pawn.KgGallops) kick += KnightRideFeel.CameraWide * GameSettings.SprintFovScale * Mathf.Clamp01(travel.magnitude / KnightRideFeel.Speed);   // (the knight at a gallop)
                 fovKick = Mathf.Lerp(fovKick, kick, 1f - Mathf.Exp(-3f * dt));
                 // Settings → 화면 → 시야 범위 (R77), relative to the default 60 so a camera tuned otherwise keeps its offset.
                 Cam.fieldOfView = baseFov + (MouseDriven ? GameSettings.Fov - 60f : 0f) + fovKick + (reachScale - 1f) * 8f;   // (wider, standing back)

@@ -110,7 +110,7 @@ namespace ChessFight.RagdollLab
         /// <summary>Up in the jump, the stomp or on the flat one's head (any PC): its player's camera looks down on it all.</summary>
         public bool KrAloft => PlanSkill == PawnRushSkillIds.KnightLeap && (planPhase == PlanPhase.Active && planNote != KrFallNote || planPhase == PlanPhase.Recovery && (planNote & KrHitNote) != 0);
         /// <summary>In the jump or the stomp (the host's): it goes past the others, a bump with one is no fall.</summary>
-        bool KrFlying => planPhase == PlanPhase.Active && activeSkill == PawnRushSkillIds.KnightLeap && (planNote & (KrUpNote | KrDiveNote)) != 0 && (planNote & KrFallNote) == 0;
+        bool KrFlying => KhHopping || KgGallops || planPhase == PlanPhase.Active && activeSkill == PawnRushSkillIds.KnightLeap && (planNote & (KrUpNote | KrDiveNote)) != 0 && (planNote & KrFallNote) == 0;
         /// <summary>How near the mark the stomp gets one (any PC, m): wider with the reins off.</summary>
         public float KrRadius => RageNow || RageSeen ? KnightRushFeel.RageRadius : KnightRushFeel.StompRadius;
 
@@ -659,10 +659,13 @@ namespace ChessFight.RagdollLab
         bool RageNow => krStage == KrStage.On;
         /// <summary>Its strength is gone: staggering, or flat out (the host's).</summary>
         bool KrSpent4 => krStage == KrStage.Wobble || krStage == KrStage.Spent;
-        float KrMoveScale => krStage == KrStage.On ? KnightRushFeel.RageRun : krStage == KrStage.Wobble ? 0.35f : 1f;
-        float KrJumpScale => krStage == KrStage.On ? KnightRushFeel.RageJump : 1f;
+        float KrMoveScale => krStage == KrStage.On ? KnightRushFeel.RageRun : krStage == KrStage.Wobble ? 0.35f : KgMoveScale;
+        float KrJumpScale => krStage == KrStage.On ? KnightRushFeel.RageJump : KgGallops ? KnightRideFeel.Jump : 1f;
         float KrPushScale => krStage == KrStage.Spent ? KnightRushFeel.SpentPush : 1f;
-        float KrStaminaCost => krStage == KrStage.On ? KnightRushFeel.RageStamina : 1f;
+        float KrStaminaCost => krStage == KrStage.On ? KnightRushFeel.RageStamina : KgGallops ? 0f : 1f;
+        // (The staggering and the lying there are the second pair's end too, shorter: RagdollPawn.KnightRide.cs.)
+        int krSpentId = PawnRushSkillIds.KnightRage;
+        float krSpentFor = 5f;
 
         void UpdateKnightRage(PawnRushSkillParams s, bool press, float dt)
         {
@@ -690,6 +693,8 @@ namespace ChessFight.RagdollLab
                     krKickT = -1f;
                     krKickKey = krWarned = false;
                     krLeft = KnightRushFeel.RageSeconds;
+                    krSpentId = PawnRushSkillIds.KnightRage;
+                    krSpentFor = KnightRushFeel.SpentSeconds;
                     krOverSeen.Clear();
                     krChainLeft = 0f;
                     stamina = P.climbStaminaMax;
@@ -724,8 +729,9 @@ namespace ChessFight.RagdollLab
         void StepKnightRush(PawnRushSkillParams s, float dt)
         {
             bool leaping = PlanSkill == PawnRushSkillIds.KnightLeap;
+            StepKnightRide(s, dt);
             if (krShocked.Count > 0) StepKrShock(dt);
-            if (krPassing && !leaping) KrPass(false);   // (cut short in the air: a hit, the water)
+            if (krPassing && !leaping && !KhHopping) KrPass(false);   // (cut short in the air: a hit, the water)
             if (krMarkOk && !leaping) KrHideMark();
             if (krHop)
             {
@@ -784,13 +790,13 @@ namespace ChessFight.RagdollLab
                     krStageT = krCrawl = 0f;
                     KrEmpty();
                     bool stood = State == PawnState.Active;
-                    Knockdown("기력 소진", KnightRushFeel.SpentSeconds);
+                    Knockdown("기력 소진", krSpentFor);
                     if (State == PawnState.Active) GoLimp(false);   // (a guard on it caught the fall: this one is its own)
                     // Over onto its side like a felled tree: so its worn-out face is seen, from behind it too.
                     Vector3 side = Vector3.Cross(Vector3.up, FlatDir(facing));
                     if (stood) KrTopple(side * 0.5f + Vector3.up * 1.7f, 7f, side);
-                    KrCooldown(krRageSlot, PawnRushSkillIds.KnightRage, s);
-                    Fx(SkillFxKind.KnightRush, null, FeetPoint, FlatDir(facing), KrDrop, KnightRushFeel.SpentSeconds);
+                    KrCooldown(krRageSlot, krSpentId, s);
+                    Fx(SkillFxKind.KnightRush, null, FeetPoint, FlatDir(facing), KrDrop, krSpentFor);
                     break;
                 case KrStage.Spent:
                     KrEmpty();
@@ -800,13 +806,13 @@ namespace ChessFight.RagdollLab
                         KrRageOver(s);
                         break;
                     }
-                    if (krStageT >= KnightRushFeel.SpentSeconds)
+                    if (krStageT >= krSpentFor)
                     {
                         StandUp();
                         KrRageOver(s);
                         break;
                     }
-                    knockdownHold = Mathf.Max(knockdownHold, KnightRushFeel.SpentSeconds);
+                    knockdownHold = Mathf.Max(knockdownHold, krSpentFor);
                     knockdownLying = 0f;
                     KrLieStep();
                     KrWriggleStep(dt);
@@ -843,7 +849,7 @@ namespace ChessFight.RagdollLab
             if (krStage == KrStage.Wobble) FaceHoldRate = 0f;
             krStage = KrStage.None;
             krKickT = -1f;
-            if (early && s != null) KrCooldown(krRageSlot, PawnRushSkillIds.KnightRage, s);
+            if (early && s != null) KrCooldown(krRageSlot, krSpentId, s);
             Fx(SkillFxKind.KnightRush, null, FeetPoint, FlatDir(facing), KrOver);
         }
 
@@ -949,6 +955,7 @@ namespace ChessFight.RagdollLab
         /// <summary>Before the run (SetFourKeys, first): what the two let the keys do.</summary>
         void KnightRushKeys()
         {
+            KnightRideKeys();
             if (krStage == KrStage.On)
             {
                 // The right click kicks behind (it grabs nothing meanwhile).
@@ -984,6 +991,7 @@ namespace ChessFight.RagdollLab
         /// <summary>Everything the two leave running when the skills are cleared (a piece switch, a respawn's reset).</summary>
         void ClearKnightRush()
         {
+            ClearKnightRide();
             if (krPassing) KrPass(false);
             krMarkOk = krHop = krEarly = false;
             krShocked.Clear();
@@ -1016,6 +1024,7 @@ namespace ChessFight.RagdollLab
         public bool SpentSeen => krSeen.stage >= 2 && Time.time < krSeen.until + 1f;
         public bool SpentDown => krSeen.stage == 3 && Time.time < krSeen.until + 1f;
         public float SpentLeft => krSeen.stage == 3 ? Mathf.Max(0f, krSeen.until - Time.time) : 0f;
+        public float SpentShare => Mathf.Clamp01(SpentLeft / Mathf.Max(0.1f, krSeen.until - krSeen.from));
         /// <summary>The seconds last won and how long ago (any PC; the screen's "+2").</summary>
         public float RageGain => krSeen.gain;
         public float RageGainAgo => krSeen.gainAt > 0f ? Time.time - krSeen.gainAt : 99f;
@@ -1058,6 +1067,11 @@ namespace ChessFight.RagdollLab
         {
             var p = e.by;
             if (p == null) return;
+            if (e.count >= KhOff)
+            {
+                KgSee(e);
+                return;
+            }
             switch (e.count)
             {
                 case KrMarkOn:

@@ -18,6 +18,8 @@ namespace ChessFight.RagdollLab
     ///   앙파상-밧줄  left click held 던지기 · the skill's key 넣기
     ///   껑충 콱!     in the air: the move keys 방향 · the skill's key 밟기 (R1253)
     ///   고삐 풀린 망아지  while it lasts: right click 뒷발차기 (R1253)
+    ///   태우고 달리기 at the gallop: the skill's key 급정거; on its back: the move keys 잡아당기기 · the jump key 뛰어내리기
+    ///   콩콩 밟기    the move keys 방향
     ///   퀸 대검      after a step that hit: the skill's key and the next step's name (R1252)
     ///   기도의 봉    the skill's key held 막기 · left click 때리기 (R1251)
     ///   기도의 성물함 left click 쏟기 (R1251)
@@ -133,6 +135,16 @@ namespace ChessFight.RagdollLab
                 case Rage:
                     Control(right, GameKey.Grab, false, Loc.T("뒷발차기"), true);
                     break;
+                case Gallop:
+                    Key(right, slotKey, me.KgCarries > 0 ? Loc.T("급정거: 날리기") : Loc.T("급정거"));
+                    break;
+                case Carried:
+                    MoveKeys(left, Loc.T("잡아당기기"), true);
+                    Key(right, GameSettings.KeyCap(GameKey.Jump), Loc.T("뛰어내리기"));
+                    break;
+                case Hops:
+                    MoveKeys(left, Loc.T("방향"), true);
+                    break;
                 case Blade:
                     Key(right, slotKey, QueenBladeNext(me.QueenBladeStep));
                     break;
@@ -166,7 +178,7 @@ namespace ChessFight.RagdollLab
         public static string GiftKey = "E";
 
         const int Strong = 1, Wall = 2, RopeAim = 3, RopeHeld = 4, Stomp = 5, PawnRope = 6, Leap = 7, Rage = 8, Blade = 9, PrayerPole = 10, PrayerBox = 11,
-            RopeSwing = 12, RopeAnchored = 13, CordHeld = 14, PrayerBell = 15, Build = 16;
+            RopeSwing = 12, RopeAnchored = 13, CordHeld = 14, PrayerBell = 15, Build = 16, Gallop = 17, Carried = 18, Hops = 19;
 
         /// <summary>What the key plays after step <paramref name="step"/> of the queen's greatsword.</summary>
         static string QueenBladeNext(int step) =>
@@ -181,6 +193,9 @@ namespace ChessFight.RagdollLab
             if (me.JyCanStomp) return Stomp;
             if (me.KrCanStomp) return Leap;
             if (me.RageSeen) return Rage;
+            if (me.KgCarrier != null) return Carried;
+            if (me.KgGallops) return Gallop;
+            if (me.KhHopping) return Hops;
             if (me.QueenBladeReady) return Blade;
             if (me.PrayerInUse == PawnRushSkillIds.Pole) return PrayerPole;
             if (me.PrayerInUse == PawnRushSkillIds.Reliquary && me.PlanPhaseNow == PlanPhase.Active) return PrayerBox;

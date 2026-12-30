@@ -642,6 +642,8 @@ namespace ChessFight.RagdollLab
             // R1253: the knight's two have their own (KnightRushFeel).
             if (id == PawnRushSkillIds.KnightLeap) return KnightRushFeel.Cooldown;
             if (id == PawnRushSkillIds.KnightRage) return KnightRushFeel.RageCooldown;
+            if (id == PawnRushSkillIds.KnightHops) return KnightRideFeel.HopCooldown;
+            if (id == PawnRushSkillIds.KnightRide) return KnightRideFeel.RideCooldown;
             if (id == PawnRushSkillIds.RookBuild) return RookBuildFeel.Cooldown;   // R1260
             int grade = PawnRushSkillIds.Grade4(id);
             return grade >= 3 ? s.s4High : grade == 2 ? s.s4Mid : s.s4Basic;

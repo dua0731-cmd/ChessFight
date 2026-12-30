@@ -169,7 +169,12 @@ namespace ChessFight.RagdollLab
                 "키 = 앞 대각선 (좌우 25~65°, 2.5 m)의 적에게 뛰어들어 박치기 · 콰당! 1.5초 (둘이면 겨눈 쪽)\n대각선에 적이 없으면 두 칸만 보이고 안 나감 (쿨 없음) · 초급 · 쿨 6초"),
             Made(PawnRushSkillIds.RopePassant, "앙파상-밧줄", PieceKind.Pawn, SkillOrigin.Set4, SkillTag.Block | SkillTag.Move,
                 "키 = 밧줄을 듦 (다시 키 = 넣음) · 좌클릭 누르고 있기 = 빙빙 돌리기 (1초까지), 놓기 = 던짐 (1.4 m ~ 3.4 m 포물선)\n맞은 적은 끌려오고 폰은 앞으로 당겨짐 · 닿으면 뒷목 \"탁!\" 콰당! 1.5초 · 중급 · 쿨 12초 (던질 때부터)"),
-            // R1253 (dy, 12-30): the knight's two made anew, first in its list to be tried (RagdollPawn.KnightRush.cs).
+            // R1253, planned anew (dy, 12-31): first in its list to be tried (RagdollPawn.KnightRide.cs).
+            Made(PawnRushSkillIds.KnightHops, "콩콩 밟기", PieceKind.Knight, SkillOrigin.Set4, SkillTag.Move | SkillTag.Block,
+                "한 번 누르면 콩, 콩, 쾅! 저절로 세 번 튀어요 (1.6 m, 1.9 m, 3 m)\n튀는 동안 이동 키로 몰면 가까운 적의 머리로 끌려가요. 머리를 밟힌 적은 납작이가 되고, 그 머리를 딛고 또 튀어요\n세 번째는 크게 내려찍어 둘레 1.6 m의 적까지 모두 납작이 · 더 높은 곳의 적도 밟아요 · 쿨 8초"),
+            Made(PawnRushSkillIds.KnightRide, "태우고 달리기", PieceKind.Knight, SkillOrigin.Set4, SkillTag.Move | SkillTag.Block | SkillTag.Ally,
+                "히히힝! 네 발로 엎드려 8초 동안 질주해요. 부딪힌 적은 등에 실려서 (세 명까지) 가는 대로 끌려가요\n한 번 더 누르면 급정거! 등에 탄 적들은 앞으로 날아가요 · 끝까지 달리면 저절로 서고 3초 동안 뻗어요\n실린 적은 이동 키로 말을 자기 쪽으로 잡아당기고, 점프 다섯 번이면 뛰어내려요 · 팀원은 곁에서 잡기를 누르면 타요 · 쿨 25초"),
+            // R1253 (dy, 12-30): the knight's two made anew (RagdollPawn.KnightRush.cs).
             Made(PawnRushSkillIds.KnightLeap, "껑충 콱!", PieceKind.Knight, SkillOrigin.Set4, SkillTag.Move | SkillTag.Block,
                 "키 = 제자리에서 3.2 m 솟음 · 떠 있는 동안 바라보는 바닥 (5 m 안)에 편자 표시 · 키 한 번 더 = 그 표시로 내리찍음 (안 누르면 제자리에 사뿐히 착지, 쿨 절반)\n표시 1 m 안의 가장 가까운 적은 머리를 밟혀 납작이, 둘레 3.2 m로 충격파가 퍼져 닿은 적은 경직 0.5초 · 맞히면 튕겨 나와 1.8초 안에 또 뜀 · 빗나가면 미끄러져 1.3초 넘어짐 · 중급 · 쿨 8초"),
             Made(PawnRushSkillIds.KnightRage, "고삐 풀린 망아지", PieceKind.Knight, SkillOrigin.Set4, SkillTag.Buff | SkillTag.Move | SkillTag.Block,
@@ -600,6 +605,8 @@ namespace ChessFight.RagdollLab
             { PawnRushSkillIds.DiagHit, "앞 대각선의 적을 박치기로 1.5초간 넘어뜨린다" },
             { PawnRushSkillIds.RopePassant, "밧줄을 돌려 던져 적을 끌어오고 뒷목을 탁!" },
             { PawnRushSkillIds.JumpStomp, "높이 솟아 바닥의 편자 표시로 내리꽂힌다. 밟힌 적은 납작이" },
+            { PawnRushSkillIds.KnightHops, "콩, 콩, 쾅! 세 번 튀며 머리를 밟는다. 밟힌 적은 납작이" },
+            { PawnRushSkillIds.KnightRide, "네 발로 질주해 부딪힌 적을 등에 싣고, 급정거로 날린다" },
             { PawnRushSkillIds.KnightLeap, "제자리에서 높이 뛰고, 한 번 더 누르면 보는 곳을 콱! 밟힌 적은 납작이" },
             { PawnRushSkillIds.KnightRage, "15초 동안 날뛰며 연달아 밟는다. 끝나면 뻗어 버린다" },
             { PawnRushSkillIds.SwordThrow, "성검을 던져 맞은 자리에 큰 십자가를 세운다" },

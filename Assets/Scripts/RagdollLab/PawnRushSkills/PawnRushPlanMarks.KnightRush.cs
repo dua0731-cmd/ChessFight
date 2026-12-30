@@ -17,6 +17,7 @@ namespace ChessFight.RagdollLab
         void DrawKnightRush(RagdollPawn me)
         {
             if (me == null || me.PawnRushSkills == null || Event.current.type != EventType.Repaint) return;
+            DrawKnightRide(me);
             if (me.RageSeen)
             {
                 float left = me.RageLeft, since = me.RageGainAgo;
@@ -26,7 +27,7 @@ namespace ChessFight.RagdollLab
                       since < 1.1f && me.RageGain > 0.05f ? "+" + Loc.F("{0}초", me.RageGain.ToString("0.#")) : null, since);
             }
             else if (me.SpentSeen)
-                KrBar(Loc.T("헥헥… 힘이 다 빠졌다"), me.SpentLeft, Mathf.Clamp01(me.SpentLeft / Mathf.Max(0.1f, KnightRushFeel.SpentSeconds)), KrTired, null, 9f);
+                KrBar(Loc.T("헥헥… 힘이 다 빠졌다"), me.SpentLeft, me.SpentShare, KrTired, null, 9f);
             foreach (var k in RagdollPawn.All)
             {
                 if (k == null || k == me || !k.KrMarkShown || (me.Team != Teams.None && k.Team == me.Team)) continue;

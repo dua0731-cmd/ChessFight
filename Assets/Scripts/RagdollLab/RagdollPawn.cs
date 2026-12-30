@@ -3634,6 +3634,7 @@ namespace ChessFight.RagdollLab
             if (other == null && SkillLandingSafe && normal.y > 0.6f) return;   // landing from a skill (10-11)
             if (other == null && qdFlying) return;   // R1030 ② 다듬기 5: the queen's 여왕 강림 flight is placed, not thrown (a wall, a ledge)
             if (other == null && NmCarried) return;   // R1038: so are the knight's 나이트메어 leap and its stand on a head
+            if (other == null && KgGallops && KgStandsStill(c)) return;   // R1253: the knight at a gallop does not trip over a slope or a step (what swings at it still floors it)
             if (Diving && other != null)
             {
                 // Slide tackle. A diver is already on the floor, so it is never knocked down by the

@@ -59,6 +59,11 @@ namespace ChessFight.RagdollLab
             var show = KrOf(by);
             float lvl = S3Heard(e.at);
             Vector3 dir = FlatDirOr(e.dir);
+            if (e.count >= RagdollPawn.KhOff)
+            {
+                KnightRideFx(e, show, lvl, dir);
+                return;
+            }
             switch (e.count)
             {
                 case RagdollPawn.KrCrouch:
