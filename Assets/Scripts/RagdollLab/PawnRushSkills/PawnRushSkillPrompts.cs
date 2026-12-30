@@ -170,7 +170,7 @@ namespace ChessFight.RagdollLab
 
         /// <summary>What the key plays after step <paramref name="step"/> of the queen's greatsword.</summary>
         static string QueenBladeNext(int step) =>
-            step == 1 ? Loc.T("캡처") : step == 2 ? Loc.T("퍼페추얼 체크") : step == 3 ? Loc.T("퀸 희생") : Loc.T("체크메이트");
+            QueenChainTuning.On ? QueenChainTuning.Names[Mathf.Clamp(step, 0, QueenChainTuning.Steps - 1)] : step == 1 ? Loc.T("캡처") : step == 2 ? Loc.T("퍼페추얼 체크") : step == 3 ? Loc.T("퀸 희생") : Loc.T("체크메이트");
 
         static int Case(RagdollPawn me)
         {

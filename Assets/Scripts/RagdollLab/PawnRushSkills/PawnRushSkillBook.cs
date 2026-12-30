@@ -249,8 +249,8 @@ namespace ChessFight.RagdollLab
             Made(PawnRushSkillIds.RookLift, "룩 리프트", PieceKind.Rook, SkillOrigin.Set4, SkillTag.Place | SkillTag.Block,
                 "키 = 룩은 옆으로 비켜서고, 선 자리에서 지름 3 m 탑이 0.5초에 4 m 솟아 3초 (위에 있던 모두가 함께 올라감)\n꼭대기 둘레의 성가퀴 때문에 누구도 옆으로 못 나감, 탑이 내려오면 다 같이 내려옴 · 비켜설 곳이 없으면 안 나감 · 중급 · 쿨 12초"),
             Made(PawnRushSkillIds.QueenBlade, "체크메이트 콤보 (대검)", PieceKind.Queen, SkillOrigin.Set4, SkillTag.Block | SkillTag.Move,
-                "같은 키로 이어지는 다섯 단계, 맞혀야 다음이 열림. 주위가 어두워지고 빛나는 체스판이 깔림:\n① 오픈 파일: 앞의 적진을 한 줄로 순식간에 가르고, 잠깐 정적, 지나온 줄이 통째로 터짐 (겨눈 쪽의 위아래로도)\n② 캡처: 칼을 바닥에 꽂으면 검은 칸이 전부 솟구쳐, 둘레의 적이 떠올라 빛 고리에 갇힘\n③ 퍼페추얼 체크: 적 한복판에서 분신 여덟이 여덟 방향으로 동시에 돌진, 정적, 별 모양 폭발\n④ 퀸 희생: 위로 사라지고, 커지는 그림자를 이동 키로 움직여 그 자리에 거대한 퀸 말로 떨어짐\n⑤ 체크메이트: 하늘까지 커진 칼이 쓰러져 판이 둘로 갈라짐. 깔린 적은 체스 말처럼 굳었다가 킹을 눕히듯 하나씩 쓰러짐\n"
-                + "단계마다 준비 동작이 길고, 그동안 밀려 넘어지면 끊김 · 상급 · 쿨 30초"),
+                "같은 키로 이어지는 네 방, 맞혀야 다음이 열림 (약 4.5초). 맞은 적은 그 순간 날아감. 바닥에 범위가 보임:\n① Queen's Gambit: 앞으로 7 m 돌진, 폭 6.4 m 안의 적을 옆으로 날림\n② Brilliant!!: 적들 한가운데로 뛰어올라 온몸으로 내리찍음 (이동 키 = 떨어질 자리), 둘레 7 m의 적을 위로 띄움\n③ Double Check: 두 퀸이 양옆 8.5 m에서 동시에 달려들어 사이의 적을 가운데로 몰아 서로 박치기\n④ Checkmate: 거대해진 칼로 내리쳐 둘레 8.5 m의 적을 사방으로 날림\n"
+                + "방마다 준비 동작이 있고, 그동안 밀려 넘어지면 끊김 · 상급 · 쿨 30초"),
             Made(PawnRushSkillIds.CrownToss, "왕관 헌납", PieceKind.Queen, SkillOrigin.Set4, SkillTag.Block,
                 "키 = 겨눈 쪽으로 왕관을 던짐 (12 m 포물선)\n맞은 적의 머리에 씌워짐: 무거움 3초 · 빗나가면 사라짐 · 초급 · 쿨 6초"),
             Made(PawnRushSkillIds.Insolent, "무엄하다!", PieceKind.Queen, SkillOrigin.Set4, SkillTag.Block,
@@ -637,7 +637,7 @@ namespace ChessFight.RagdollLab
             { PawnRushSkillIds.GatePig, "성문을 벌려 앞의 적을 빨아들인다 (먹지는 않음)" },
             { PawnRushSkillIds.Mower, "머리 톱니를 돌리며 닿는 적을 띄운다" },
             { PawnRushSkillIds.RookLift, "탑을 솟게 해 위의 모두를 가둔 채 들어 올린다" },
-            { PawnRushSkillIds.QueenBlade, "대검으로 적진을 휩쓴다. 맞히면 다음 기술이 열려 다섯 번까지 이어진다" },
+            { PawnRushSkillIds.QueenBlade, "대검으로 적진을 휩쓴다. 맞히면 다음 기술이 열려 네 번까지 이어진다" },
             { PawnRushSkillIds.CrownToss, "왕관을 던져 씌운다. 쓴 적은 무거워진다" },
             { PawnRushSkillIds.Insolent, "호통을 쳐 앞의 적들을 쪼꼬미로 만든다" },
             { PawnRushSkillIds.Procession, "붉은 카펫을 굴려 적을 김밥처럼 만다" },
