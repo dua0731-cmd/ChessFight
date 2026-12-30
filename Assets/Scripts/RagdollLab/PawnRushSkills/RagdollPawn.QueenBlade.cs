@@ -190,6 +190,8 @@ namespace ChessFight.RagdollLab
         {
             // The weight of it: she stands there with it a moment, whatever is pressed.
             if (planTime < T.Hold) HoldStill(0.05f);
+            int step = planNote & QbStepMask;
+            if ((step == 2 || step == 4) && planTime < 0.4f) QbPlanted();
             if ((planNote & QbReadyNote) != 0)
             {
                 if (qbNext && planTime >= T.Hold)
@@ -339,6 +341,16 @@ namespace ChessFight.RagdollLab
             if (off.sqrMagnitude > 100f) return;
             foreach (var b in bodies)
                 if (b != null) b.position += off;
+        }
+
+        /// <summary>Come down on somebody, she stands where she came down: his body does not throw her up again.</summary>
+        void QbPlanted()
+        {
+            Vector3 want = planPoint + Vector3.up * qbHips;
+            if ((bodies[0].position - want).sqrMagnitude < 0.01f) return;
+            QbCarry(want);
+            foreach (var b in bodies)
+                if (b != null && !b.isKinematic) b.linearVelocity = Vector3.zero;
         }
 
         /// <summary>Her whole body carried from one place to another in an arc, as a hand moves a piece: true while it goes.</summary>
