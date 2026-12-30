@@ -6497,6 +6497,71 @@ public static class NetworkCoreTests
                           && again.Situations.Zip(l.Situations, (x, y) => x.From.Is(y.From.File, y.From.Rank) && x.Kind == y.Kind).All(ok => ok), "same seed, seed " + seed);
                 }
                 Check(doubles > 50 && knights > 100 && pawns > 50, "every kind comes up: double " + doubles + ", knight " + knights + ", pawn " + pawns); });
+            Test("R1233 telescope cover: three real stars of seven, one read at a time, open for good; two bytes tell it", () => {
+                int n = TelescopeCoverRules.Pads;
+                const float dt = .02f;
+                var often = new int[n];
+                for (uint seed = 1; seed <= 2000; seed++)
+                {
+                    var a = new TelescopeCoverRules(); var b = new TelescopeCoverRules();
+                    a.Begin(seed); b.Begin(seed);
+                    int real = 0;
+                    for (int i = 0; i < n; i++) { Check(a.IsReal(i) == b.IsReal(i), "the same seed, the same stars"); if (a.IsReal(i)) { real++; often[i]++; } }
+                    Check(real == TelescopeCoverRules.Real && !a.Open && a.Found == 0 && a.Reading == -1, "three real, shut, seed " + seed);
+                }
+                Check(often.All(k => k > 750 && k < 970), "every pad as often real as another: " + string.Join(" ", often));
+
+                // One pawn on every pad at once: still one after another, and never sooner than three readings.
+                float least = 99f, most = 0f, sum = 0f;
+                for (uint seed = 1; seed <= 300; seed++)
+                {
+                    var r = new TelescopeCoverRules(); r.Begin(seed);
+                    var on = Enumerable.Repeat(true, n).ToArray();
+                    float t = 0f; int last = -1, reads = 0;
+                    while (!r.Open && t < 60f)
+                    {
+                        int done = r.Step(dt, on); t += dt;
+                        if (done >= 0) { Check(done != last && r.IsRead(done) && r.Lit(done) == r.IsReal(done) && r.Dark(done) != r.IsReal(done), "read once"); last = done; reads++; }
+                    }
+                    Check(r.Open && r.Found == 3 && r.Step(dt, on) == -1, "it opens and stays, seed " + seed);
+                    Check(reads >= 3 && reads <= n && t >= reads * TelescopeCoverRules.ReadSeconds - .1f, reads + " readings in " + t);
+                    least = Math.Min(least, t); most = Math.Max(most, t); sum += t;
+                }
+                Check(least > 8.9f && most < 25f && sum / 300f > 17f && sum / 300f < 23f, "a team's time: " + least + " .. " + most + ", mean " + sum / 300f);
+
+                // Shoved off, it starts again; a hop does not.
+                var s = new TelescopeCoverRules(); s.Begin(5);
+                var one = new bool[n]; one[2] = true;
+                for (int i = 0; i < 100; i++) s.Step(dt, one);
+                float had = s.Progress;
+                one[2] = false; for (int i = 0; i < 10; i++) s.Step(dt, one);
+                Check(s.Reading == 2 && s.Progress == had, "a hop keeps it");
+                for (int i = 0; i < 10; i++) s.Step(dt, one);
+                Check(s.Reading == -1 && s.Progress == 0f && !s.IsRead(2), "shoved off, it is lost");
+                // Who came first is read first, and an empty stage reads nothing.
+                one[4] = true; s.Step(dt, one); one[1] = true; s.Step(dt, one);
+                Check(s.Reading == 4, "the first there");
+                one[4] = false; for (int i = 0; i < 20; i++) s.Step(dt, one);
+                Check(s.Reading == 1, "then the next");
+
+                // The state across, half way through a reading, after one, open and relieved.
+                var buffer = new byte[TelescopeCoverRules.NetBytes];
+                var host = new TelescopeCoverRules(); var other = new TelescopeCoverRules(); host.Begin(77); other.Begin(77);
+                var all = Enumerable.Repeat(true, n).ToArray();
+                for (int step = 0; step < 1500; step++)
+                {
+                    host.Step(dt, all);
+                    var w = new NetBlock(buffer, 0, buffer.Length); host.Write(ref w);
+                    var back = new NetBlock(buffer, 0, buffer.Length); other.Read(ref back);
+                    Check(w.Written == TelescopeCoverRules.NetBytes && other.Reading == host.Reading && other.Open == host.Open && other.Found == host.Found
+                          && Math.Abs(other.Progress - host.Progress) < .02f, "the same there, step " + step);
+                    for (int i = 0; i < n; i++) Check(other.Lit(i) == host.Lit(i) && other.Dark(i) == host.Dark(i), "pad " + i);
+                }
+                Check(host.Open, "open by then");
+                var given = new TelescopeCoverRules(); given.Begin(9); given.Relieve();
+                var g = new NetBlock(buffer, 0, buffer.Length); given.Write(ref g);
+                other.Begin(9); Check(!other.Open, "a new round shuts it"); var h = new NetBlock(buffer, 0, buffer.Length); other.Read(ref h);
+                Check(given.Open && given.Found == 0 && other.Open, "relieved, it is open everywhere"); });
             Test("R543 scale: three to six a side, the baseline five; one or two a side play the smallest", () => {
                 Check(MiniGameScale.Clamp(1) == 3 && MiniGameScale.Clamp(2) == 3 && MiniGameScale.Clamp(5) == 5 && MiniGameScale.Clamp(9) == 6, "clamp");
                 Check(MiniGameScale.Workers(3) == 4 && MiniGameScale.Workers(5) == PawnRushMissions.WorkerCap && MiniGameScale.Workers(6) == 5, "who counts at once");
