@@ -648,7 +648,7 @@ namespace ChessFight.RagdollLab
         static readonly RaycastHit[] giantHits = new RaycastHit[24];
 
         /// <summary>Solid to a giant: not a piece, not what it breaks.</summary>
-        internal static bool GiantSolid(Collider c) => c != null && !c.isTrigger && !ColliderOwner.ContainsKey(c) && !(c.attachedRigidbody != null && !c.attachedRigidbody.isKinematic)
+        static bool GiantSolid(Collider c) => c != null && !c.isTrigger && !ColliderOwner.ContainsKey(c) && !(c.attachedRigidbody != null && !c.attachedRigidbody.isKinematic)
                                               && !LateHelp.IsBreakable(c);
 
         /// <summary>

@@ -110,10 +110,35 @@ namespace ChessFight.Network
         // driven ultimate played out on the key (RagdollPawn.HolyDescent.cs); Sword Fight's loadout gives it to the bishop
         // (SwordFightSkills.RushUltOf), Pawn Rush keeps the long diagonal.
         public const int HolyDescent = 182;
+        // R1253 (dy, 12-30): the knight's two made anew - the leap of two presses, aimed by the player and not by a target,
+        // and the rage that ends flat out (RagdollPawn.KnightRush.cs). 220..224 are the knight's: 183..207 the bishop's
+        // prayer, 208.. his rope, 215..219 the queen's sword are kept for the threads that make them.
+        public const int KnightLeap = 220, KnightRage = 221;
+        // R1251 (dy 2026-12-30: "기도도 같이 넣어줘. 아까 18개 추린 거랑 유물 컨셉으로 여섯 개 구상한 것까지"): the bishop's prayer, a
+        // gacha, and the twenty-four results it can give (PawnRushPrayer: the cells; RagdollPawn.Prayer*.cs). Behind, step 1 to 3:
+        public const int Prayer = 183;
+        public const int Doves = 184, OwnPawns = 185, SaintSandals = 186;
+        public const int SinWeight = 187, FatePin = 188, BackBell = 189, SaintFinger = 190;
+        public const int Greed = 191, GreatBell = 192, ChurchGate = 193, Congrats = 194, Skewer = 195, BitingSkull = 196;
+        // Ahead, step 1 to 3:
+        public const int Pole = 197, HolyOil = 198, AngelFeather = 199;
+        public const int Confession = 200, LastCandles = 201, Flock = 202, HeavenKey = 203;
+        public const int FakeHeaven = 204, Choir = 205, Organ = 206, Reliquary = 207;
 
-        /// <summary>One of the set 4판's skills (136..180, and the diagonal hit split off the two steps, 181): the skill
-        /// tree's own list; every other one is retired.</summary>
-        public static bool SetFour(int id) => (id >= Trip4 && id <= WallBuild) || id == DiagHit;
+        /// <summary>The prayer or one of its results (the skill tree's "기도" tab).</summary>
+        public static bool OfPrayer(int id) => id >= Prayer && id <= Reliquary;
+
+        // R1252 (dy 2026-12-30: "지금 나온 스킬들은 다 엄청 마음에 들어. 바로 진행하자"): the queen's greatsword, 연속 체크 - five steps on
+        // one key, each opened by the one before striking somebody (RagdollPawn.QueenBlade.cs). 183..214 and 220..224 are other
+        // pieces' (the bishop's prayer, its rope, the knight), made at the same time.
+        public const int QueenBlade = 215;
+
+        /// <summary>One of the set 4판's skills (136..180, the diagonal hit split off the two steps, 181, the knight's two of
+        /// R1253 and the queen's greatsword of R1252): the skill tree's own list; every other one is retired.</summary>
+        public static bool SetFour(int id) => (id >= Trip4 && id <= WallBuild) || id == DiagHit || KnightRush(id) || id == QueenBlade;
+
+        /// <summary>One of the knight's two of R1253 (220, 221).</summary>
+        public static bool KnightRush(int id) => id == KnightLeap || id == KnightRage;
 
         /// <summary>One of the ten the user wrote (171..180, the "JY" tag), and the diagonal hit split off its two steps (181).</summary>
         public static bool SetFourJY(int id) => (id >= StepsDiag && id <= WallBuild) || id == DiagHit;
@@ -159,6 +184,7 @@ namespace ChessFight.Network
         {
             int g = Grade4(id);
             if (g != 0) return g;
+            if (OfPrayer(id)) return id == Prayer ? 1 : PawnRushPrayer.StepOf(id);   // (R1251: a result's step)
             switch (id)
             {
                 case TwoSteps: case BackKick: case StoneThrow: case HolyWater: return 1;
@@ -178,9 +204,11 @@ namespace ChessFight.Network
                 case PawnStorm: case PromoCountdown: case ForkBonk: case Burrow: case Bell: case Crook: case SafetyPin:
                 case Charge4: case Mower: case RookLift: case PerpetualCheck:
                 case RopePassant: case SwordThrow: case PinBeam: case JumpStomp: case TWall:
+                case KnightLeap:
                     return 2;
                 case RookDive: case Timber: case GatePig: case Insolent: case Procession: case ThroneDrop: case QueenSac4: case QueensGambit:
                 case KettleBow: case Giant: case Strongman: case WallBuild:
+                case KnightRage: case QueenBlade:
                     return 3;
                 default:
                     return SetFour(id) ? 1 : 0;
@@ -298,6 +326,22 @@ namespace ChessFight.Network
         /// <summary>The gauge cheat (2026-11-27, the user: "궁극기 게이지 바로 채워주는 치트도 있어야겠다. 스킬 쿨 0초로해도
         /// 궁극기를 써볼수가 없네"): the ultimate's gauge full at once (1) or filling as the game fills it (0).</summary>
         public const int OpGauge = OpPiece + 1;           // 39
+        // R1251, the bishop's prayer (PawnRushPrayer), the room manager's like the ones above: a result in the draw or out of it
+        // (its value the result's place 0..23, + 128 when it goes out), one result whatever is prayed for (its place + 1, 0 the
+        // draw), whose list (PawnRushPrayer.SideAuto, SideBehind, SideAhead), and praying on the spot (0) or crawling (1).
+        public const int OpPrayIn = OpGauge + 1;          // 40
+        public const int OpPrayAlways = OpPrayIn + 1;     // 41
+        public const int OpPraySide = OpPrayAlways + 1;   // 42
+        public const int OpPrayCrawl = OpPraySide + 1;    // 43
+        /// <summary>Eight of the prayer's switches at once (its value their bits of <see cref="prayOut"/>): a kept setup played
+        /// again in the manager's next room asks three things, not twenty-four.</summary>
+        public const int OpPrayOut = OpPrayCrawl + 1;     // 44..46
+        /// <summary>He prays and one is drawn (1), or he picks the one he wants (0, dy 2026-12-30: "지금 프로토타입에선 그냥 원하는 거 클릭해서 할
+        /// 수 있도록 하면 좋을 것 같아").</summary>
+        public const int OpPrayDraw = OpPrayOut + 3;      // 47
+        /// <summary>Not a change to a loadout: the asker's bishop has picked this result (its place + 1). Any player's, not the
+        /// manager's alone; the course gives it.</summary>
+        public const int OpPrayPick = OpPrayDraw + 1;     // 48
 
         /// <summary>A change to one of a piece's slots (each player's own since 2026-11-27).</summary>
         public static bool SlotOp(int op) => op >= 0 && op < OpStage;
@@ -333,6 +377,21 @@ namespace ChessFight.Network
         /// <summary>The gauge cheat: in the skill test the host keeps every ultimate's gauge full, again as soon as an
         /// ultimate is over (PawnRushCourseSkills). On unless the room's manager turns it off.</summary>
         public bool gaugeCheat = true;
+
+        /// <summary>R1251: the prayer's results taken out of its draw, a bit a result (PawnRushPrayer.IndexOf).</summary>
+        public int prayOut;
+        /// <summary>R1251: the one result every prayer gives (a skill number), 0 the draw.</summary>
+        public int prayAlways;
+        /// <summary>R1251: whose list a prayer draws from (PawnRushPrayer.SideAuto: where everyone is decides).</summary>
+        public int praySide;
+        /// <summary>R1251: the bishop crawls on slowly while he prays (else he kneels where he is). Both to compare.</summary>
+        public bool prayCrawl;
+        /// <summary>R1251: the prayer is a gacha, as it was planned; off (the prototype) its key brings all twenty-four up and he
+        /// picks one (<see cref="OpPrayDraw"/>, <see cref="OpPrayPick"/>).</summary>
+        public bool prayDraw;
+
+        /// <summary>A result is in the prayer's draw.</summary>
+        public bool PrayIn(int id) => PawnRushPrayer.IsGift(id) && (prayOut & (1 << PawnRushPrayer.IndexOf(id))) == 0;
 
         /// <summary>The factor every cooldown is multiplied by (<see cref="cooldownStep"/>).</summary>
         public float CooldownFactor => CooldownFactors[cooldownStep < 0 ? 0 : cooldownStep > 3 ? 3 : cooldownStep];
@@ -394,6 +453,18 @@ namespace ChessFight.Network
             if (slotCount < 1 || slotCount > MaxNormal) slotCount = GameSlots;
             if (cooldownStep < 0 || cooldownStep > 3) cooldownStep = 0;
             if (unlockTiming < UnlockAtOnce || unlockTiming > UnlockPawnThree) unlockTiming = UnlockAtOnce;
+            prayOut &= (1 << PawnRushPrayer.Count) - 1;
+            if (!PawnRushPrayer.IsGift(prayAlways)) prayAlways = 0;
+            if (praySide < PawnRushPrayer.SideAuto || praySide > PawnRushPrayer.SideAhead) praySide = PawnRushPrayer.SideAuto;
+        }
+
+        void CopyPrayerFrom(PawnRushLoadout other)
+        {
+            prayOut = other.prayOut;
+            prayAlways = other.prayAlways;
+            praySide = other.praySide;
+            prayCrawl = other.prayCrawl;
+            prayDraw = other.prayDraw;
         }
 
         /// <summary>The skill in a row's slot as the window shows it (every slot, whatever the system).</summary>
@@ -478,6 +549,7 @@ namespace ChessFight.Network
             cooldownStep = other.cooldownStep;
             unlockTiming = other.unlockTiming;
             gaugeCheat = other.gaugeCheat;
+            CopyPrayerFrom(other);
             Array.Copy(other.slots, slots, slots.Length);
             Array.Copy(other.stages, stages, stages.Length);
         }
@@ -496,6 +568,7 @@ namespace ChessFight.Network
             cooldownStep = other.cooldownStep;
             unlockTiming = other.unlockTiming;
             gaugeCheat = other.gaugeCheat;
+            CopyPrayerFrom(other);
             Array.Copy(other.stages, stages, stages.Length);
         }
 
@@ -578,6 +651,41 @@ namespace ChessFight.Network
                     if (gaugeCheat == (value != 0)) return false;
                     gaugeCheat = value != 0;
                     return true;
+                case OpPrayIn:
+                {
+                    int index = value & 127;
+                    if (value < 0 || value > 255 || index >= PawnRushPrayer.Count) return false;
+                    int to = value >= 128 ? prayOut | (1 << index) : prayOut & ~(1 << index);
+                    if (to == prayOut) return false;
+                    prayOut = to;
+                    return true;
+                }
+                case OpPrayAlways:
+                    if (value < 0 || value > PawnRushPrayer.Count || prayAlways == PawnRushPrayer.IdOf(value - 1)) return false;
+                    prayAlways = PawnRushPrayer.IdOf(value - 1);
+                    return true;
+                case OpPraySide:
+                    if (value < PawnRushPrayer.SideAuto || value > PawnRushPrayer.SideAhead || praySide == value) return false;
+                    praySide = value;
+                    return true;
+                case OpPrayCrawl:
+                    if (prayCrawl == (value != 0)) return false;
+                    prayCrawl = value != 0;
+                    return true;
+                case OpPrayDraw:
+                    if (prayDraw == (value != 0)) return false;
+                    prayDraw = value != 0;
+                    return true;
+                case OpPrayOut:
+                case OpPrayOut + 1:
+                case OpPrayOut + 2:
+                {
+                    int shift = 8 * (op - OpPrayOut);
+                    int bits = (prayOut & ~(0xFF << shift)) | ((value & 0xFF) << shift);
+                    if (value < 0 || value > 255 || bits == prayOut) return false;
+                    prayOut = bits;
+                    return true;
+                }
                 default:
                     return false;
             }
@@ -587,12 +695,13 @@ namespace ChessFight.Network
 
         /// <summary>As one line of text: the system, the twenty-four slots, the six stages, whether only the manager
         /// changes it, the slot count, whether the support plays, whether the ultimate plays, the cooldowns' step, the
-        /// slots' unlock timing (the unlock cheat's bits before R965) and the gauge cheat.</summary>
+        /// slots' unlock timing (the unlock cheat's bits before R965), the gauge cheat and the prayer's options (R1251).</summary>
         public string Encode()
         {
             Mend();
             return system + "|" + string.Join(",", slots) + "|" + string.Join(",", stages) + "|" + (hostOnly ? "1" : "0")
-                   + "|" + slotCount + "|" + (supportOn ? "1" : "0") + "|" + (ultOn ? "1" : "0") + "|" + cooldownStep + "|" + unlockTiming + "|" + (gaugeCheat ? "1" : "0");
+                   + "|" + slotCount + "|" + (supportOn ? "1" : "0") + "|" + (ultOn ? "1" : "0") + "|" + cooldownStep + "|" + unlockTiming + "|" + (gaugeCheat ? "1" : "0")
+                   + "|" + prayOut + "," + prayAlways + "," + praySide + "," + (prayCrawl ? "1" : "0") + "," + (prayDraw ? "1" : "0");
         }
 
         /// <summary>From <see cref="Encode"/>'s text; anything that is not one is the game as it is.</summary>
@@ -604,8 +713,8 @@ namespace ChessFight.Network
             // (Three parts: a text from before the lock was there; four, from before the slot count and the support's switch,
             // which read as the game's two slots and the support on.)
             // (Six parts: a text from before the skill test's options, which read as the ultimate on, the cooldowns as they are
-            // and every slot open; nine, from before the gauge cheat, which reads as on.)
-            if ((parts.Length != 3 && parts.Length != 4 && parts.Length != 6 && parts.Length != 9 && parts.Length != 10) || !int.TryParse(parts[0], out int system) || system < One || system > Many) return result;
+            // and every slot open; nine, from before the gauge cheat, which reads as on; ten, from before the prayer.)
+            if ((parts.Length != 3 && parts.Length != 4 && parts.Length != 6 && parts.Length != 9 && parts.Length != 10 && parts.Length != 11) || !int.TryParse(parts[0], out int system) || system < One || system > Many) return result;
             int count = GameSlots;
             if (parts.Length >= 6 && (!int.TryParse(parts[4], out count) || count < 1 || count > MaxNormal || (parts[5] != "0" && parts[5] != "1"))) return result;
             int cooldown = 0, unlock = UnlockAtOnce;
@@ -613,7 +722,18 @@ namespace ChessFight.Network
                                       || !int.TryParse(parts[8], out unlock) || unlock < 0 || unlock > 7)) return result;
             // (Before R965 the ninth part was the unlock cheat's bits, 0..7: any past the timings reads as open at once.)
             if (unlock > UnlockPawnThree) unlock = UnlockAtOnce;
-            if (parts.Length == 10 && parts[9] != "0" && parts[9] != "1") return result;
+            if (parts.Length >= 10 && parts[9] != "0" && parts[9] != "1") return result;
+            int prayOut = 0, prayAlways = 0, praySide = 0;
+            bool prayCrawl = false, prayDraw = false;
+            if (parts.Length == 11)
+            {
+                var pray = parts[10].Split(',');
+                // (Four: from the first day, before picking.)
+                if ((pray.Length != 4 && pray.Length != 5) || !int.TryParse(pray[0], out prayOut) || !int.TryParse(pray[1], out prayAlways) || !int.TryParse(pray[2], out praySide)
+                    || (pray[3] != "0" && pray[3] != "1") || (pray.Length == 5 && pray[4] != "0" && pray[4] != "1")) return result;
+                prayCrawl = pray[3] == "1";
+                prayDraw = pray.Length == 5 && pray[4] == "1";
+            }
             var slotTexts = parts[1].Split(',');
             var stageTexts = parts[2].Split(',');
             // Older texts: three slots a row (F, E, Q: before the queen's third key, R), and before that five rows (before
@@ -627,7 +747,9 @@ namespace ChessFight.Network
             {
                 system = system, hostOnly = parts.Length >= 4 && parts[3] == "1", slotCount = count, supportOn = parts.Length < 6 || parts[5] == "1",
                 ultOn = parts.Length < 9 || parts[6] == "1", cooldownStep = cooldown, unlockTiming = unlock, gaugeCheat = parts.Length < 10 || parts[9] == "1",
+                prayOut = prayOut, prayAlways = prayAlways, praySide = praySide, prayCrawl = prayCrawl, prayDraw = prayDraw,
             };
+            read.Mend();
             for (int i = 0; i < slotTexts.Length; i++)
             {
                 if (!int.TryParse(slotTexts[i], out int id) || id < 0 || id > 255) return result;

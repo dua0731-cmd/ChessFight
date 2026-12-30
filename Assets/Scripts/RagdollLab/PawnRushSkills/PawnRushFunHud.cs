@@ -175,6 +175,7 @@ namespace ChessFight.RagdollLab
         public static PawnRushLoadout GameLoadout()
         {
             var loadout = PawnRushLoadout.GameDefault();
+            if (PawnRushPlus.On) return PlusLoadout(loadout);
             // Keep the previous Bishop opener in the separate fun variant.
             if (PawnRushFunTest.On) loadout.Set(PawnRushLoadout.Row(PieceKind.Bishop), 0, PawnRushSkillIds.PinBeam);
             // R1195: and its queen's E, the carpet that rolls its catch back (the game's own is the eight-way shove again).
@@ -185,9 +186,27 @@ namespace ChessFight.RagdollLab
             return loadout;
         }
 
+        /// <summary>What 폰 러쉬 추가판 starts every round with (R1257, dy 2026-12-30: the prototypes for the team to try together): the
+        /// game's own, with each new skill in its piece's slot from the start, so nobody has to open the skill tree first. The pawn
+        /// keeps its two (its diagonal headbutt is the new one there, RagdollPawn.SetFourJY.cs), and the rook and the queen theirs: the
+        /// queen's greatsword is being thought out anew (dy 2026-12-30, 20:21) and waits in the skill tree.</summary>
+        static PawnRushLoadout PlusLoadout(PawnRushLoadout loadout)
+        {
+            void Pair(PieceKind piece, int f, int e)
+            {
+                int row = PawnRushLoadout.Row(piece);
+                loadout.Set(row, 0, f);
+                loadout.Set(row, 1, e);
+            }
+            Pair(PieceKind.Knight, PawnRushSkillIds.KnightLeap, PawnRushSkillIds.KnightRage);
+            Pair(PieceKind.Bishop, PawnRushSkillIds.CrossRope, PawnRushSkillIds.Prayer);
+            return loadout;
+        }
+
         /// <summary>The key a PC keeps its skill tree loadout under: its own while the old step plays, so a loadout kept
-        /// before the test (the pawn's F 171) does not play over the test's, and the test's does not stay after it.</summary>
-        public static string KeptKey(string key) => OldStepOn ? key + ".funTest" : key;
+        /// before the test (the pawn's F 171) does not play over the test's, and the test's does not stay after it. 폰 러쉬 추가판 has
+        /// one of its own too (R1257).</summary>
+        public static string KeptKey(string key) => PawnRushPlus.On ? key + ".plus" : OldStepOn ? key + ".funTest" : key;
 
         // ---------------------------------------------------------------- 3. which skills ask "?"
 
@@ -225,6 +244,8 @@ namespace ChessFight.RagdollLab
             { PawnRushSkillIds.DiagHit, "{0}: 옆 대각선 적" },
             { PawnRushSkillIds.RopePassant, "{0}: 밧줄 던지기" },
             { PawnRushSkillIds.JumpStomp, "{0} 두 번: 내리꽂기" },
+            { PawnRushSkillIds.KnightLeap, "{0}: 두 칸, 또 {0}: 콱" },
+            { PawnRushSkillIds.KnightRage, "{0}: 날뛰고 우클릭 뒷발" },
             { PawnRushSkillIds.BackKick4, "{0}: 뒤의 적 뻥" },
             { PawnRushSkillIds.Neigh, "{0}: 등 뒤로 히힝" },
             { PawnRushSkillIds.PinBeam, "{0}: 겨눈 쪽 빔" },
@@ -232,9 +253,11 @@ namespace ChessFight.RagdollLab
             { PawnRushSkillIds.Sermon, "{0}: 앞의 적 설교" },
             { PawnRushSkillIds.Strongman, "{0} 뒤 우클릭: 들기" },
             { PawnRushSkillIds.WallBuild, "{0} 뒤 이동 키: 꺾기" },
+            { PawnRushSkillIds.QueenBlade, "{0} 연타: 연속 체크" },
             { PawnRushSkillIds.Insolent, "{0}: 앞에 호통" },
             { PawnRushSkillIds.Procession, "{0}: 카펫 굴리기" },
             { PawnRushSkillIds.RingShove, "{0}: 둘레 밀치기" },
+            { PawnRushSkillIds.Prayer, "{0} 누르기: 기도" },
         };
 
         /// <summary>A skill's few words for its key (in the player's language: Strings.txt), or null.</summary>

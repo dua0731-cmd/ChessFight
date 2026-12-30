@@ -76,6 +76,9 @@ namespace ChessFight.RagdollLab
 
         static readonly RaycastHit[] behind = new RaycastHit[24];
 
+        // (what it could break stands in the camera's way until it is broken)
+        static bool Stands(Collider c) => c != null && !c.isTrigger && !RagdollPawn.ColliderOwner.ContainsKey(c) && !(c.attachedRigidbody != null && !c.attachedRigidbody.isKinematic);
+
         /// <summary>A giant's camera looks through everything but stays in the hall; back through the doorway only as far as nothing stands there.</summary>
         static float Inside(Transform body, Vector3 pivot, Vector3 back, float reach)
         {
@@ -98,7 +101,7 @@ namespace ChessFight.RagdollLab
             {
                 float from = Mathf.Max(0f, far - 1f), left = Mathf.Min(reach - from, 14f);
                 int n = Physics.SphereCastNonAlloc(pivot + back * from, 0.5f, back, behind, left, ~0, QueryTriggerInteraction.Ignore);
-                for (int i = 0; i < n; i++) if (behind[i].distance < left && RagdollPawn.GiantSolid(behind[i].collider)) left = behind[i].distance;
+                for (int i = 0; i < n; i++) if (behind[i].distance < left && Stands(behind[i].collider)) left = behind[i].distance;
                 far = Mathf.Max(far, from + left);
             }
             return Mathf.Max(0.6f, far);

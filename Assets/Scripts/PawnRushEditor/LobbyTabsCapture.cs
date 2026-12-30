@@ -205,7 +205,7 @@ namespace ChessFight.PawnRush.Editor
             ("12uq_fourth_first", () => { FightFirst(3); hud.Render(SwordCard()); }), ("12ur_fourth", () => { }), ("12us_fourth", () => { }), ("12ut_fourth", () => { }),
             ("12uu_fourth", () => { long at = FightFrame(); lines.Add("opened with the fourth fight: frame " + at); Is("the fourth fight came first", at >= 2147 && at < 2841); }),
             ("12uv_toss", () => { var first = Tosses(40); lines.Add("40 openings, how often each fight came first: " + string.Join(", ", first)); Is("any fight comes first by chance", System.Array.TrueForAll(first, n => n > 0)); }),
-            ("12c_lobby_version", () => hud.Render(Picking(GameModes.PawnRushFun.Key, 6, true))),
+            ("12c_lobby_version", () => hud.Render(Picking(GameModes.PawnRushPlus.Key, 6, true))),
             ("12d_lobby_too_big", () => { var m = Picking(GameModes.SwordFight.Key, 5, true); m.LeastMatchSize = m.PartySize = 5; hud.Render(m); }),
             ("12e_lobby_member", () => hud.Render(Picking(GameModes.KingRush.Key, 5, false))),
             ("12f_lobby_member_yard", () =>
@@ -236,13 +236,13 @@ namespace ChessFight.PawnRush.Editor
             }),
             // The longest names there can be, whole on the ribbons and in the top bar (WholeNames).
             ("12k_longest_names", () => { SettingsWindow.Close(); hud.SetTab(LobbyTab.Play); var m = Picking(GameModes.KingRush.Key, 5, true); m.PlayerName = Longest[0]; hud.Render(m); Names(true); }),
-            // R1135: the mode screen - 폰 러쉬, its 개선판, 소드 파이트, a party too big for it, 방 생성's setup under the picked card
-            // (폰 러쉬 개선판 three a side, then 소드 파이트 four, R1147), and over a matching (폰 러쉬's, then 소드 파이트's).
+            // R1135: the mode screen - 폰 러쉬, its 추가판, 소드 파이트, a party too big for it, 방 생성's setup under the picked card
+            // (폰 러쉬 추가판 three a side, then 소드 파이트 four, R1147), and over a matching (폰 러쉬's, then 소드 파이트's).
             ("13_mode_pawnrush", () => { hud.SetTab(LobbyTab.Play); hud.Render(Picking(GameModes.KingRush.Key, 5, true)); hud.PreviewModeSelect(GameModes.KingRush.Key, 5); }),
-            ("13b_mode_version", () => hud.PreviewModeSelect(GameModes.PawnRushFun.Key, 5)),
+            ("13b_mode_version", () => hud.PreviewModeSelect(GameModes.PawnRushPlus.Key, 5)),
             ("13c_mode_sword", () => hud.PreviewModeSelect(GameModes.SwordFight.Key, 5)),
             ("13d_mode_too_big", () => { var m = Picking(GameModes.KingRush.Key, 6, true); m.LeastMatchSize = m.PartySize = 5; hud.Render(m); hud.PreviewModeSelect(GameModes.SwordFight.Key, 5); }),
-            ("13e_mode_room", () => { hud.Render(Picking(GameModes.KingRush.Key, 5, true)); hud.PreviewRoomSetup(GameModes.PawnRushFun.Key, 3); }),
+            ("13e_mode_room", () => { hud.Render(Picking(GameModes.KingRush.Key, 5, true)); hud.PreviewRoomSetup(GameModes.PawnRushPlus.Key, 3); }),
             ("13f_mode_room_sword", () => hud.PreviewRoomSetup(GameModes.SwordFight.Key, 4)),
             // R1143: the pointer over a corner of each card: its crest leans that way and the light follows (CrestArt).
             ("13i_mode_hover", () => { hud.PreviewModeSelect(GameModes.KingRush.Key, 5); Over("ms-card", 0, .92f, .2f); }),

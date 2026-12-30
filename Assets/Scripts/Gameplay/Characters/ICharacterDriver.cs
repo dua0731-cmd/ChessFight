@@ -25,6 +25,8 @@ namespace ChessFight.Gameplay
         public bool Ability2;
         // The third skill slot's key (R, the Pawn Rush skill test's; 2026-11-27).
         public bool Ability3;
+        // The slots' keys HELD (R1251, the bishop's prayer): F (a scene with the Pawn Rush skills), E, R.
+        public bool SkillHeld, AbilityHeld, Ability3Held;
 
         // HELD, unlike the abilities. A bell or a lever reacts to the press, but en
         // passant (unhooking an enemy's grappling hook) needs it held for 0.4 s, and

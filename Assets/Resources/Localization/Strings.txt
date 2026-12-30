@@ -1176,8 +1176,43 @@ Ctrl+1~5 감정표현    {0} 메롱	Ctrl+1-5 emotes    {0} nyah	Ctrl+1~5 表情 
 꺾기	Turn	转向	Повернуть
 끝내기	Finish	结束	Закончить
 밧줄 길이	Rope length	绳长	Длина верёвки
+왼쪽 패대기	Slam left	向左摔	Швырнуть влево
+오른쪽 패대기	Slam right	向右摔	Швырнуть вправо
+낚아채기 (길게: 묶기)	Yank (hold: tie)	猛拽（长按：绑住）	Рвануть (держать: привязать)
+여기 묶기	Tie here	绑在这里	Привязать здесь
+거두기	Take back	收回	Смотать
 놓기	Let go	松开	Отпустить
 밟기	Stomp	踩踏	Топнуть
+# (R1251: the bishop's prayer and its results: the marks beside the piece, the key's hint, the skills' names)
+막기	Block	挡住	Преградить
+때리기	Strike	敲打	Ударить
+쏟기	Dump out	倒出	Вывалить
+{0} 누르기: 기도	Hold {0}: pray	按住 {0}：祈祷	Удерживать {0}: молитва
+기도	Prayer	祈祷	Молитва
+비둘기 떼	Doves	鸽群	Стая голубей
+제 편에 막힌 비숍	Bishop's own pawns	自家小兵挡路	Свои пешки на пути
+성자의 샌들	Saint's sandals	圣人的凉鞋	Сандалии святого
+죄의 무게	Weight of sin	罪的重量	Тяжесть греха
+핀	Pin	牵制	Связка
+등 뒤의 종	Bell on the back	背后的钟	Колокол за спиной
+성자의 손가락뼈	Saint's finger bone	圣人的指骨	Палец святого
+욕심의 벌	Price of greed	贪心的惩罚	Кара за жадность
+대종 굴리기	Rolling bell	滚动的大钟	Катящийся колокол
+성당 문	Cathedral gate	大教堂的门	Врата собора
+축하합니다!	Congratulations!	恭喜！	Поздравляем!
+스큐어	Skewer	串击	Вертел
+물어뜯는 해골	Biting skull	咬人的骷髅	Кусачий череп
+봉	Staff	长棍	Шест
+성유	Holy oil	圣油	Святое масло
+천사의 깃털	Angel's feather	天使的羽毛	Перо ангела
+고해성사책	Confession book	告解书	Книга исповеди
+마지막 촛불	Last candle	最后的蜡烛	Последняя свеча
+양 떼	Sheep	羊群	Стадо овец
+천국의 열쇠	Key to heaven	天国的钥匙	Ключ от рая
+가짜 천국문	False gate of heaven	假的天国之门	Ложные врата рая
+성가대	Choir	唱诗班	Хор
+파이프 오르간	Pipe organ	管风琴	Орган
+성물함	Reliquary	圣物盒	Ларец с мощами
 다리 잡기	Grab leg	抓住腿	Схватить лапу
 넣기	Put away	收起	Убрать
 성벽 짓기 (이동 키로 꺾고 스킬 키로 끝내기)	Wall building (move keys turn, the Skill key finishes)	筑城墙（移动键转向，技能键结束）	Постройка стены (клавиши движения поворачивают, клавиша навыка заканчивает)
@@ -1218,8 +1253,12 @@ Ctrl+1~5 감정표현    {0} 메롱	Ctrl+1-5 emotes    {0} nyah	Ctrl+1~5 表情 
 흑팀 관전 중	Watching Black team	正在观看黑队	Смотрите за чёрными
 실시간 순위	Live standings	实时排名	Текущие места
 위	th	名	-е
+조준 (좌클릭으로 크게 휘둘러 던지기, 누르고 있으면 계속 돌림, 우클릭이나 F로 취소)	Aim (left click swings wide and throws, hold it to keep swinging, right click or F cancels)	瞄准（左键抡一大圈扔出，按住则继续抡，右键或 F 取消）	Прицел (ЛКМ: широкий взмах и бросок, держите, чтобы крутить дальше, ПКМ или F отменяет)
+밧줄을 휘두름 (떼면 던지기, 우클릭으로 취소)	Swinging the rope (let go to throw, right click cancels)	抡动绳索（松开扔出，右键取消）	Раскрутка верёвки (отпустите для броска, ПКМ отменяет)
 조준 (마우스로 방향, 좌클릭으로 밧줄 던지기, 우클릭이나 F로 취소)	Aim (mouse sets the direction, left click throws the rope, right click or F cancels)	瞄准（鼠标定方向，左键扔绳，右键或 F 取消）	Прицел (мышью направление, ЛКМ бросает верёвку, ПКМ или F отменяет)
 밧줄이 날아감	Rope flying	绳索飞出	Верёвка летит
+밧줄 걸림! 좌클릭은 왼쪽, 우클릭은 오른쪽으로 패대기, F로 낚아채기, F를 길게 눌러 내 쪽 끝 묶기, 휠로 길이 조절	Rope caught! Left click slams them left, right click slams them right, F yanks, hold F to tie your end, wheel sets the length	绳索套住！左键向左摔，右键向右摔，F 猛拽，长按 F 绑住自己这头，滚轮调长度	Верёвка зацепила! ЛКМ швыряет влево, ПКМ вправо, F рвёт к себе, держите F, чтобы привязать свой конец, колесо меняет длину
+지형에 걸림! 좌클릭이나 F로 내 쪽 끝도 여기 묶고, 우클릭으로 거두기	Hooked on the scenery! Left click or F ties your end here too, right click takes it back	挂在地形上了！左键或 F 把自己这头也绑在这里，右键收回	Зацепилась! ЛКМ или F привязывает здесь и ваш конец, ПКМ сматывает
 밧줄 걸림! WASD로 끌고 다니고, 휠을 올리면 느슨하게, 내리면 팽팽하게, F나 우클릭으로 놓기	Rope caught! Drag them with WASD, wheel up slackens, wheel down tightens, F or right click lets go	绳索套住！用 WASD 拖着走，滚轮向上放松，向下拉紧，F 或右键松开	Верёвка зацепила! Тащите на WASD, колесо вверх ослабляет, вниз натягивает, F или ПКМ отпускает
 밧줄 거둠	Rope pulled back	收回绳索	Верёвка смотана
 밧줄 끊어짐	Rope snapped	绳索断了	Верёвка порвалась
@@ -1588,10 +1627,10 @@ Space나 더블클릭으로 확정	Space or double-click	Space 或双击确认	S
 {0}, 모두 보냄 ({1})	{0}, all sent ({1})	{0}，已全部发送（{1}）	{0}, всё отправлено ({1})
 아직 받은 로그 없음	No logs yet	尚未收到日志	Журналов пока нет
 {0}명, {1}	{0} players, {1}	{0}人，{1}	Игроков: {0}, {1}
-# --- R1017: 폰 러쉬 개선판 as its own mode (GameModes.PawnRushFun, NetworkHudView.ModeSelect.cs)
-개선판	Fun Test	改进版	Тест
-폰 러쉬 개선판	Pawn Rush Fun Test	兵卒冲锋改进版	Пешечный рывок (тест)
-스킬 쿨타임과 충전, 패시브, 승격 횟수, 놀리기를 새로 바꿔 시험하는 폰 러쉬	A Pawn Rush for testing new skill cooldowns and charges, passives, promotion counts and taunts	测试新的技能冷却与充能、被动、升变次数和嘲讽的兵卒冲锋	Пешечный рывок для проверки новой перезарядки навыков, пассивных умений, счёта превращений и насмешек
+# --- R1257: 폰 러쉬 추가판 as a mode of its own (GameModes.PawnRushPlus, NetworkHudView.ModeSelect.cs; R1017's 개선판 before it)
+추가판	Prototype	追加版	Прототип
+폰 러쉬 추가판	Pawn Rush Prototype	兵卒冲锋追加版	Пешечный рывок (прототип)
+폰 러쉬에 새 스킬과 새 알현실, 거인 폰을 더해 시험하는 판	Pawn Rush plus new skills, new throne rooms and the giant pawn, to try out	在兵卒冲锋中加入新技能、新觐见厅和巨人兵的试玩版	Пешечный рывок с новыми навыками, новыми тронными залами и пешкой-великаном для пробы
 # --- Game/NetworkHudView.Guide.cs, NetworkHudView.ModeSelect.cs, SettingsWindow.cs, PracticeYardHud.cs, Bootstrap/PracticeYardBootstrap.cs (R1022: the lobby's guided tours, the 연습장 card while matching, the yard's matching line and arrival notice)
 건너뛰기	Skip	跳过	Пропустить
 이전	Back	上一步	Назад
@@ -1892,6 +1931,7 @@ Steam 초기화 실패. Steam을 실행하고 로그인한 뒤 다시 연결하�
 두 걸음 내닫는다. 곧게 부딪힌 적은 살짝 밀린다	Dashes two steps ahead. An enemy hit head-on is nudged back	向前冲出两步，正面撞到的敌人会被轻轻推开	Рывок на два шага вперёд. Врага на пути слегка отталкивает
 앞 대각선의 적에게 뛰어들어 박치기	Lunges at an enemy on the diagonal ahead and headbutts them	扑向斜前方的敌人并用头撞击	Бросается на врага по диагонали впереди и бьёт его головой
 앞 대각선의 적을 박치기로 1.5초간 넘어뜨린다	Headbutts an enemy on the diagonal ahead and floors them for 1.5 seconds	用头撞击斜前方的敌人，使其倒地1.5秒	Бьёт головой врага по диагонали впереди и валит его на 1,5 секунды
+밧줄을 휘둘러 던져 적을 패대기치고 낚아챈다. 지형에 묶으면 걸려 넘어지는 줄이 된다	Swings and throws a rope to slam and yank enemies. Tied to the scenery it trips whoever runs into it	抡起绳索扔出，把敌人摔打、猛拽。绑在地形上就成了绊人的绳子	Раскручивает и бросает верёвку, швыряет врагов и рвёт их к себе. Привязанная к препятствию, сбивает бегущих с ног
 적에게 밧줄을 걸어 붙잡는다. 낭떠러지에서는 함께 끌려갈 수 있다	Ropes an enemy and holds them. At a drop you can be dragged down together	用绳索套住敌人。在悬崖边可能会被一起拖下去	Набрасывает верёвку на врага и держит его. У обрыва может утянуть и вас
 힘세지기	Mighty	力大无穷	Силач
 15초 동안 힘이 센다. 적을 들어 던진다	Strong for 15 seconds: picks enemies up and throws them	15 秒内力气大增，可以举起敌人并扔出去	15 секунд невероятной силы: поднимает врагов и швыряет их
@@ -1948,6 +1988,17 @@ Q 다시	Q again	再按 Q	Q ещё раз
 행차 → {0} 돌돌 말기!	Royal Procession → {0} rolled up!	驾到 → {0} 被卷起！	Выход королевы → {0} в рулоне!
 나이트 밟기! 바닥 편자를 피하세요	Knight stomp! Get off the horseshoe	骑士践踏！避开地上的马蹄铁	Топот коня! Уйдите с подковы
 잡혔습니다!  {0}초	Caught!  {0}s	被抓住了！  {0} 秒	Вас схватили!  {0} с
+# --- R1253: the knight's leap and rage (RagdollPawn.KnightRush.cs, PawnRushPlanMarks.KnightRush.cs, PawnRushSkillPrompts.cs)
+껑충 콱!	Hop & Squash!	一跃踩扁！	Прыг и хрясь!
+두 칸 뛰고, 공중에서 한 번 더 누르면 한 칸 꺾어 콱! 밟힌 적은 납작이	Leaps two squares. Press again in the air to bend one square and stomp. Whoever is under it goes flat	跃出两格，空中再按一次可转向一格踩下，被踩的敌人变扁	Прыгает на две клетки. Ещё нажатие в воздухе: поворот на клетку и топот. Кто под копытами, тот в лепёшку
+고삐 풀린 망아지	Runaway Colt	脱缰的小马	Жеребец без узды
+15초 동안 지치지 않고 날뛴다. 끝나면 뻗어 버린다	Runs wild for 15 seconds without tiring, then drops flat out	15 秒内不知疲倦地狂奔，结束后瘫倒在地	15 секунд носится без устали, а потом валится с ног
+방향	Direction	方向	Куда
+고삐 풀림	Running wild	脱缰中	Без узды
+힘 빠지기 전에 빠져나와!	Get out before you tire!	趁还有力气快撤！	Уходите, пока есть силы!
+헥헥… 힘이 다 빠졌다	Huff, puff… no strength left	呼哧呼哧……没力气了	Уф, уф… сил больше нет
+공중에서 한 번 더 누르면 표시한 곳을 밟습니다	Press again in the air to stomp the mark	空中再按一次，踩向标记处	Нажмите ещё раз в воздухе, чтобы ударить по метке
+쿵!	Thud!	咚！	Бум!
 # --- R1174: Sword Fight lines that had no row (SwordFightMatch.Box.cs, .Hud.cs, .Moves.cs, .ReworkHud.cs)
 상자가 열렸어요!	The box is open!	箱子打开了！	Сундук открыт!
 빛나는 아이템을 먼저 밟으면 궁극기	First to step on the glowing item gets the ultimate	先踩到发光道具的人获得终极技能	Кто первым наступит на светящийся предмет, получит ультимейт
@@ -1984,6 +2035,8 @@ Xbox 컨트롤러가 이 PC에 연결되어 있는지 보여 줍니다. 게임 �
 시점	Camera	视角	Камера
 누르고 있으면 감정표현 휠이 열립니다. 오른쪽 스틱으로 고르고 버튼을 놓으면 실행되고, RT를 누르면 연속으로 쓸 수 있습니다.	Hold to open the emote wheel. Pick with the right stick and release to play, or press RT to repeat.	按住打开表情轮盘。用右摇杆选择，松开按键即可使用，按 RT 可连续使用。	Удерживайте, чтобы открыть колесо эмоций. Выберите правым стиком и отпустите кнопку; RT повторяет эмоцию.
 비숍이 밧줄을 걸었을 때 위로 누르면 느슨하게, 아래로 누르면 팽팽하게 합니다.	While a bishop has someone roped, press up to loosen the rope and down to tighten it.	主教套住目标时，按上放松绳索，按下收紧绳索。	Когда слон поймал кого-то верёвкой: вверх ослабляет её, вниз натягивает.
+비숍이 적에게 밧줄을 걸었을 때 누르면 왼쪽으로 패대기칩니다.	While a bishop has someone roped, press to slam them to the left.	主教套住目标时，按下可将其向左摔。	Когда слон поймал кого-то верёвкой: швыряет его влево.
+비숍이 적에게 밧줄을 걸었을 때 누르면 오른쪽으로 패대기칩니다.	While a bishop has someone roped, press to slam them to the right.	主教套住目标时，按下可将其向右摔。	Когда слон поймал кого-то верёвкой: швыряет его вправо.
 연습장에서 출발점으로 돌아갑니다.	Returns you to the start in the practice yard.	在练习场中返回起点。	Возвращает к старту на тренировочной площадке.
 메뉴를 엽니다.	Opens the menu.	打开菜单。	Открывает меню.
 선택	Select	选择	Выбор

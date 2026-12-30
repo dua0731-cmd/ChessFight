@@ -124,7 +124,7 @@ namespace ChessFight.RagdollLab
             }
             redKick = 0f;
             musicLevel = 1f;
-            UltWorldDim(0f);
+            UltWorldDim(QbNightNow(dt));   // R1252: the queen's greatsword as big as a tower takes the light with it (PawnRushSkillFx.QueenBladeShow.cs)
 #if CF_URP
             if (gradeVolume != null && gradeVolume.weight > 0f) gradeVolume.weight = 0f;
             if (neonVolume != null && neonVolume.weight > 0f) neonVolume.weight = 0f;

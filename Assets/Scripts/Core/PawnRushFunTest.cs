@@ -10,20 +10,18 @@ namespace ChessFight.Network
     /// R965 skills: "다 실패하고 지금은 굳이 없어도 의미없다는 생각이야" and "너가 알아서 진행해줘". On - this branch's
     /// mode - the test plays: the trial cooldowns and charges, the stronger body CC, the old double-press pawn step,
     /// the skills' new body results, the fairness rules, the five passives, the promotion count, the tease loop and the
-    /// match log (the branch had it on by default; since R1017 it is its own mode, 폰 러쉬 개선판). Off, the game plays as origin/main does; the one bug fix underneath (a guest dropping the loadout packet
+    /// match log (the branch had it on by default; since R1017 it was a mode of its own, 폰 러쉬 개선판, until 폰 러쉬 추가판 took its place, R1257: PawnRushPlus). Off, the game plays as origin/main does; the one bug fix underneath (a guest dropping the loadout packet
     /// when the gauge cheat is off) stays either way. Every part also has a knob of its own, so a part can be turned off
     /// alone while the rest plays.
     ///
     /// Ways to set it: this default; a build's command line "-funTest off" (or "-funTest on", "-funTest" alone = on);
-    /// the editor menu (ChessFight > Pawn Rush > Fun Test). A static in the code. Online (12-05 review) the room carries
-    /// its maker's switch (room data "funTest", SteamSession.RoomFunTest) and every PC of a Pawn Rush match plays by it
-    /// from the match's load to its end (SteamPawnRushLink), then gets its own back: some parts are worked out on every PC
+    /// the editor menu (ChessFight > Pawn Rush > Fun Test). A static in the code. Online it never plays since R1257 (SteamPawnRushLink turns it off
+    /// for a match and gives each PC its own back after it). While it did, every PC of a match had to agree: some parts are worked out on every PC
     /// alike (the start bar's countdown, the finish banner, the promotion cards, the skill bar), so the PCs must agree.
     /// </summary>
     public static class PawnRushFunTest
     {
-        /// <summary>Off (R1017, 2026-12-07, main: the fun test is its own mode, 폰 러쉬 개선판 - GameModes.PawnRushFun - and
-        /// 폰 러쉬 stays as it was; the branch had it on). An online match plays its room's mode (SteamPawnRushLink); offline
+        /// <summary>Off (R1017, 2026-12-07, main: 폰 러쉬 stays as it was; the branch had it on). Never on in an online match (R1257); offline
         /// it is the command line's or the editor menu's.</summary>
         public const bool DefaultOn = false;
 

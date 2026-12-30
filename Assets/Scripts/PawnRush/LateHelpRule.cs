@@ -18,7 +18,7 @@ namespace ChessFight.PawnRush
         const float StillOut = 7f;                   // s after that: whoever is not in yet
         const float GiantFrom = 40f, GiantFull = 140f;   // m behind: the smallest giant, the biggest
         const float LateFrom = 11f, LateFull = 34f;      // or s after the first one
-        const float Least = 6.5f, Most = 13.5f;          // times a pawn's size
+        const float Least = 8f, Most = 14f;          // times a pawn's size
         const float LeastSeconds = 15f, MostSeconds = 19f;
 
         sealed class Late { public float Behind; public bool Seventh, In; }

@@ -11,7 +11,7 @@ namespace ChessFight.Game
     // stage blurred and darkened (one frame of the lobby camera).
     //   - Two big cards, one a mode: its crowned crest (R1140, R1009's cards made finer; lit, R1143), its name, the kind of match, what
     //     one does in it, and for 폰 러쉬 the size (5 대 5; 6 대 6 beside it with MatchFormat.PawnRushSix, R1147) and,
-    //     picked, its version (기본 / 개선판, R1017).
+    //     picked, its version (기본 / 추가판, R1257).
     //     Sword Fight plays four a side, which is never written (the user 12-05: "소드 파이트는 4대4 고정 글씨 띄우지 마").
     //   - 사용자 지정 게임: 방 생성 (a room for friends) and 방 번호로 참가 (the code window). The room is made in the mode of the
     //     card picked (R1147, the user: "게임 모드 선택에서 폰 러쉬 소드 파이트는 고를 수 있으니 ... 하나를 선택 후 방 생성이

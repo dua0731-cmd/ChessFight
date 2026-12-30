@@ -1801,7 +1801,7 @@ namespace ChessFight.RagdollLab
 
         // ---------------------------------------------------------------- squashes (the skin's root bone, after the pose)
 
-        public enum SquashKind { Down, Flatten, Bump, Wide, Spring }
+        public enum SquashKind { Down, Flatten, Bump, Wide, Spring, Jelly }
 
         class Squash
         {
@@ -1887,6 +1887,9 @@ namespace ChessFight.RagdollLab
                     float t = age - hold;
                     if (t > 0.35f) return -1f;
                     return 1f + (0.6f - 1f) * Mathf.Exp(-t * 9f) * Mathf.Cos(t * 18f) + 0.15f * Mathf.Sin(Mathf.Clamp01(t / 0.2f) * Mathf.PI) * (1f - t / 0.35f);
+                case SquashKind.Jelly:   // 팀원 방해 막기's 말랑: wobbles like jelly, flat and tall by turns, less and less until `hold` is over
+                    if (age >= hold) return -1f;
+                    return 1f - 0.44f * Mathf.Min(1f, a / 2f) * Mathf.Pow(1f - age / hold, 0.7f) * Mathf.Cos(age * 2f * Mathf.PI * 3.3f);
             }
             return -1f;
         }
@@ -1900,9 +1903,11 @@ namespace ChessFight.RagdollLab
                 if (s.bone == null || kv.Key == null) { (done ??= new List<RagdollPawn>()).Add(kv.Key); continue; }
                 if (s.bone.position == s.lastSet) s.bone.position -= s.lastOffset;   // nothing re-posed it since last frame
                 float sy = 1f;
+                bool jelly = false;
                 for (int i = s.marks.Count - 1; i >= 0; i--)
                 {
                     var m = s.marks[i];
+                    jelly |= m.kind == SquashKind.Jelly;
                     float h = SquashHeight(m.kind, Clock - m.born, m.hold);
                     if (h < 0f) { s.marks.RemoveAt(i); continue; }
                     sy = Mathf.Min(sy, h) + Mathf.Max(0f, h - 1f);
@@ -1917,6 +1922,7 @@ namespace ChessFight.RagdollLab
                     continue;
                 }
                 float sx = 1f + (1f - Mathf.Min(sy, 1f)) * 0.6f;
+                if (jelly && sy > 1f) sx = 1f - (sy - 1f) * 0.5f;   // (tall it is thin)
                 var sc = s.baseScale;
                 for (int a = 0; a < 3; a++) sc[a] *= a == s.axis ? sy : sx;
                 s.bone.localScale = sc;

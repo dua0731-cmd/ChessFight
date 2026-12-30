@@ -32,7 +32,8 @@ namespace ChessFight.Game
         sealed class CourseRow
         {
             public int Slot, Count;
-            public bool Settled;    // a round always plays the one section here (the ending)
+            public bool Alone;      // a round always plays the one section here (the ending)
+            public bool Settled;    // so it does in this room: 폰 러쉬 추가판 draws among the new throne rooms (R1257)
             public VisualElement Root;
             public LeanPicture Picture;
             public Label Name, Draft, Plan;
@@ -115,7 +116,7 @@ namespace ChessFight.Game
             string toggle = " " + MenuSound.SoundClass(MenuSound.Kind.Toggle);
             foreach (var mode in GameModes.RoomModes)
             {
-                if (GameModes.Find(mode.Key) == null) continue;   // (개선판 in a released build, R1197)
+                if (GameModes.Find(mode.Key) == null) continue;   // (추가판 in a released build, R1197)
                 string key = mode.Key;
                 var button = Press("", "rm-pick" + toggle, () => { if (State.CanSetMode && State.ModeKey != key) RoomModeRequested?.Invoke(key); });
                 button.Add(Text(Loc.T(mode.Name), "rm-pick-name"));
@@ -208,7 +209,7 @@ namespace ChessFight.Game
             var table = PawnRushCourseNames.Table;
             for (int slot = 0; slot < PawnRushSections.SlotCount; slot++)
             {
-                var row = new CourseRow { Slot = slot, Count = Math.Min(table.Names(slot).Count, PawnRushCoursePicks.MaxChoice), Settled = table.Drawn(slot) == 1 };
+                var row = new CourseRow { Slot = slot, Count = Math.Min(table.Names(slot).Count, PawnRushCoursePicks.MaxChoice), Alone = table.Drawn(slot) == 1 };
                 row.Root = Box("rm-slot wn");
                 row.Picture = new LeanPicture();
                 row.Picture.AddToClassList("rm-slot-picture");
@@ -306,8 +307,11 @@ namespace ChessFight.Game
             {
                 Shown(row.Less, State.CanSetRules);
                 Shown(row.More, State.CanSetRules);
+                bool settled = row.Alone && !(row.Slot == PawnRushPlus.EndingSlot && GameModes.PawnRushPlusMode(State.ModeKey));
+                bool turned = row.Settled != settled;
+                row.Settled = settled;
                 int at = CourseAt(row);
-                bool turned = row.At != at;
+                turned |= row.At != at;
                 if (turned) SyncSlot(row, at, table);
                 float room = SlotWide - (row.Pictured ? SlotPicture : 0f) - (State.CanSetRules ? SlotSteps : 0f);
                 if ((turned || row.Room != room) && row.Name.resolvedStyle.fontSize > 0f)
