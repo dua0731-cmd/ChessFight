@@ -71,6 +71,8 @@ namespace ChessFight.RagdollLab
             public int what;
             public float at, size, far;
             public bool heavy;
+            /// <summary>What the blow is clothed in (QueenBladeTuning.OpenLook).</summary>
+            public int look;
             public Vector3 point, dir = Vector3.forward;
             /// <summary>Knocked out of her hands: how it flies, turns, and that it has struck the floor.</summary>
             public Vector3 loose, looseAxis;
@@ -188,6 +190,7 @@ namespace ChessFight.RagdollLab
             if (qbSteelMat != null) Destroy(qbSteelMat);
             if (qbGoldMat != null) Destroy(qbGoldMat);
             DestroyQbShow();
+            DestroyQbLooks();
         }
 
         void QbLetGo(QbLook a)
@@ -259,6 +262,7 @@ namespace ChessFight.RagdollLab
             if (Flat(e.dir).sqrMagnitude > 1e-4f) a.dir = Flat(e.dir).normalized;
             a.size = e.size;
             a.heavy = e.normal.y > 0.5f;
+            a.look = Mathf.Clamp(Mathf.RoundToInt(e.normal.z), 0, T.OpenRun.Length - 1);
             if (e.normal.x > 0f) a.far = e.normal.x;
             a.stage.Turn();
         }
@@ -320,9 +324,10 @@ namespace ChessFight.RagdollLab
                     rate = t < all * 0.42f ? 10f : 5f;
                     return;
                 case M.OpenWind:
-                    if (t < all * 0.42f) { to = QbSalute; rate = 11f; }
-                    else if (t < all * 0.8f) { to = QbAimed; rate = 9.5f; }
-                    else { to = QbCoiled; rate = 13f; }
+                    // (Slowly: a heavy sword, and whoever wants to stop her must have the time to see it.)
+                    if (t < all * 0.36f) { to = QbSalute; rate = 7.5f; }
+                    else if (t < all * 0.76f) { to = QbAimed; rate = 6.2f; }
+                    else { to = QbCoiled; rate = 8.5f; }
                     return;
                 case M.OpenGo:
                     to = a.heavy ? QbProud : QbLunge;
@@ -506,7 +511,7 @@ namespace ChessFight.RagdollLab
             {
                 QbSpring(a, t, d);
                 // Into her hands out of the light, and back into it at the end.
-                a.drawn = T.Sword * (a.overAt >= 0f ? 1f - Kit.EaseIn(QbAt(gone, 0f, 0.22f)) : a.what == M.OpenWind ? Kit.EaseOutBack(QbAt(t, 0.12f, 0.36f)) : 1f);
+                a.drawn = T.Sword * (a.overAt >= 0f ? 1f - Kit.EaseIn(QbAt(gone, 0f, 0.22f)) : a.what == M.OpenWind ? Kit.EaseOutBack(QbAt(t, 0.15f, 0.50f)) : 1f);
                 if (up)
                 {
                     WantPose(by, a.body, false);

@@ -169,6 +169,8 @@ namespace ChessFight.RagdollLab
             public float born, goAt = -1f, stillAt = -1f, burstAt = -1f, leaveAt = -1f;
             /// <summary>How many of the file's ranks have filled with gold; how far the file goes (m).</summary>
             public float charge = -1f, far = T.OpenFar;
+            /// <summary>Not drawn: another look goes by its squares only. With less force (A).</summary>
+            public bool hidden, soft;
             readonly float most;
 
             public QbBoard(PawnRushSkillFx o, Vector3 foot, Vector3 dir, float now)
@@ -213,6 +215,7 @@ namespace ChessFight.RagdollLab
 
             public void Step(float now, float left)
             {
+                if (hidden) return;
                 fill.Begin();
                 line.Begin();
                 float half = T.Square * 0.5f, charged = Mathf.Clamp01(charge / 3f);
@@ -252,13 +255,22 @@ namespace ChessFight.RagdollLab
                     {
                         // The breath is held: all of it sinks into the dark but the file's own lines.
                         float k = Smooth01(still / 0.18f);
+                        if (soft) k *= 0.45f;
                         body *= 1f - 0.82f * k;
                         edge *= 1f - (file ? 0.45f + 0.15f * Mathf.Sin(now * 31f + c.rank) : 0.80f) * k;
                         hop += file ? 0.006f * k * Mathf.Sin(now * 70f + c.rank * 2f + c.col) : 0f;
                     }
                     if (burst >= 0f)
                     {
-                        if (file)
+                        if (file && soft)
+                        {
+                            // It jumps, and settles.
+                            float w = burst - c.rank * 0.013f, jump = w > 0f ? Mathf.Exp(-w * 5f) : 0f;
+                            body = Color.Lerp(body, new Color(1.6f, 1.15f, 0.5f), jump);
+                            edge += new Color(1.8f, 1.2f, 0.45f) * jump;
+                            hop = w > 0f ? 0.62f * Mathf.Exp(-w * 4.5f) * Mathf.Abs(Mathf.Sin(w * 11f)) : 0f;
+                        }
+                        else if (file)
                         {
                             // Torn out: a dark hole, glowing round its rim.
                             float glow = Mathf.Exp(-burst * 1.7f);
@@ -309,6 +321,8 @@ namespace ChessFight.RagdollLab
             float next, nextB;
             public int cries, cuts;
             public QbBoard board;
+            public QbDress dress;
+            public readonly QbGather gather;
             public readonly QbSheet thread;
             public readonly Light[] lamps = new Light[3];
             readonly float[] lampTo = new float[3];
@@ -324,6 +338,7 @@ namespace ChessFight.RagdollLab
                 o.EnsureQbShow();
                 seen = o.Clock;
                 thread = new QbSheet(o, o.matQbThread, "Queen's thread", 2);
+                gather = new QbGather(o);
                 for (int i = 0; i < lamps.Length; i++)
                 {
                     var go = new GameObject("Queen's board light");
@@ -417,6 +432,8 @@ namespace ChessFight.RagdollLab
                     if (board.leaveAt < 0f && board.burstAt >= 0f) board.leaveAt = o.Clock;
                     board.Step(o.Clock, Mathf.Clamp01(left));
                 }
+                dress?.Fade(Mathf.Clamp01(left), d);
+                gather.Hide();
                 thread.Hide();
                 Giant(default, Quaternion.identity, Vector3.one, 0f, 0f, default, default);
                 foreach (var l in lamps) l.intensity *= Mathf.Exp(-9f * d);
@@ -427,6 +444,9 @@ namespace ChessFight.RagdollLab
             public void Destroy()
             {
                 board?.Destroy();
+                dress?.Destroy();
+                dress = null;
+                gather.Destroy();
                 thread.Destroy();
                 foreach (var l in lamps)
                     if (l != null) UnityEngine.Object.Destroy(l.gameObject);
@@ -617,10 +637,13 @@ namespace ChessFight.RagdollLab
         void QbOpenWindShow(QbLook a)
         {
             a.stage.board?.Destroy();
-            a.stage.board = new QbBoard(this, a.point, a.dir, Clock);
+            a.stage.board = new QbBoard(this, a.point, a.dir, Clock) { hidden = a.look >= T.LookCarpet, soft = a.look == T.LookSoft };
+            a.stage.dress?.Destroy();
+            a.stage.dress = QbDressOf(a);
             a.stage.cries = a.stage.cuts = 0;
-            QbSound("QbBoard", a.by, 1f, a.heavy ? 0.86f : 1f);
-            QbSay(1, 0.22f);
+            QbSay(1, 0.35f);
+            if (a.stage.dress != null) return;
+            QbSound("QbBoard", a.by, a.look == T.LookSoft ? 0.7f : 1f, a.heavy ? 0.86f : a.look == T.LookSoft ? 1.12f : 1f);
             RealFlash(a.point + Vector3.up * 0.1f, 1.4f);
             QbShock(a.point, 3.4f, QueenLightOf(a.by), 0.7f, 0.7f);
             Shake(0.12f, 0.25f);
@@ -629,7 +652,7 @@ namespace ChessFight.RagdollLab
         void QbOpenWindStep(QbLook a, float t)
         {
             var s = a.stage;
-            float all = Mathf.Max(0.3f, a.size), from = all * (a.heavy ? 0.34f : 0.42f), to = all * (a.heavy ? 0.74f : 0.80f);
+            float all = Mathf.Max(0.3f, a.size), from = all * (a.heavy ? 0.34f : 0.26f), to = all * (a.heavy ? 0.74f : 0.80f);
             Color gold = QueenGoldOf(a.by), light = QueenLightOf(a.by);
             QbDarken(a, 1.42f * QbSmooth(t, 0f, 0.22f));
             float was = s.board.charge;
@@ -675,6 +698,7 @@ namespace ChessFight.RagdollLab
                 s.board.goAt = Clock;
                 s.board.charge = 99f;
             }
+            if (s.dress != null) { s.dress.Go(); return; }
             if (a.heavy)
             {
                 QbSound("QbSlide", a.by, 1f);
@@ -773,6 +797,7 @@ namespace ChessFight.RagdollLab
             if (e.target == null) return;
             Color gold = QueenGoldOf(a.by), light = QueenLightOf(a.by);
             int n = a.stage.cuts++;
+            if (a.stage.dress != null) { a.stage.dress.Cut(e); return; }
             if (!a.heavy)
             {
                 RealFlash(e.at, 0.7f);
@@ -791,6 +816,7 @@ namespace ChessFight.RagdollLab
         void QbOpenStopShow(QbLook a)
         {
             if (a.stage.board != null) a.stage.board.stillAt = Clock;
+            if (a.stage.dress != null) { a.stage.dress.Stop(); return; }
             Vector3 floor = FloorUnder(a.by);
             if (a.heavy)
             {
@@ -822,6 +848,14 @@ namespace ChessFight.RagdollLab
             s.glow = 0.5f * Mathf.Exp(-t * 3f) + 0.35f;
             if (a.heavy) QbGiantStep(a, t);
             QbThread(a, t, all);
+            QbSilence(a, t, all);
+        }
+
+        /// <summary>In the silence, whatever it is clothed in: one of them begins to wonder; she taps the floor with the point.</summary>
+        void QbSilence(QbLook a, float t, float all)
+        {
+            var s = a.stage;
+            Color gold = QueenGoldOf(a.by), light = QueenLightOf(a.by);
             // One of them begins to wonder.
             if (s.Beat(3, t >= all * 0.36f))
             {
@@ -937,10 +971,12 @@ namespace ChessFight.RagdollLab
             var s = a.stage;
             var b = s.board;
             if (b == null) return;
+            if (s.dress != null) { s.dress.Burst(); return; }
             b.burstAt = Clock;
             s.thread.Hide();
             Color gold = QueenGoldOf(a.by), light = QueenLightOf(a.by);
             float power = a.heavy ? 1.2f : 1f;
+            if (a.look == T.LookSoft) { QbSoftBurst(a); return; }
             Quaternion square = Quaternion.LookRotation(a.dir);
             // It runs down the file too fast to follow, from where she stood to where she stands.
             const float Gap = 0.013f;
@@ -984,6 +1020,37 @@ namespace ChessFight.RagdollLab
             QbSoundAt(a.heavy ? "QbBlastBig" : "QbBlast", mid, 1f);
         }
 
+        /// <summary>A: the same thing with less force: the squares jump and settle, a few thin beams, some flat pieces of light.</summary>
+        void QbSoftBurst(QbLook a)
+        {
+            var b = a.stage.board;
+            Color gold = QueenGoldOf(a.by), light = QueenLightOf(a.by);
+            Quaternion square = Quaternion.LookRotation(a.dir);
+            bool beams = SwordPillarBuild();
+            for (int r = 0; r <= T.RanksAhead; r++)
+            {
+                if (!b.Has(r, 0)) continue;
+                Vector3 at = b.Floor(r, 0);
+                bool hers = r * T.Square > a.far - 0.5f * T.Square;
+                float wait = 0.013f * r;
+                if (!hers)
+                {
+                    int c = (r & 1) == 0 ? -1 : 1;
+                    if (b.Has(r, c)) QbSlab(b.Floor(r, c), Vector3.up * Random.Range(5f, 7.5f) + b.right * (c * Random.Range(1.5f, 3f)), true, T.Square * 0.72f, 0.09f, wait, square);
+                    if (beams) anims.Add(new QbPillar(this, at, Color.Lerp(gold, light, 0.4f), 0.55f, Random.Range(2.6f, 3.6f), 0.95f, wait, 0.05f, 0.32f) { along = a.dir });
+                }
+                SparkBurst(at + Vector3.up * 0.15f, 12, gold, Vector3.up, 38f, 4f, 12f, 0.7f, 0.055f);
+                MoteBurst(at + Vector3.up * 0.3f, 3, gold, 1.1f, 1.6f, 1.2f, 1.2f, 0.07f);
+                if (r % 3 == 1) QbShock(at, 3f, light, 0.45f, 0.7f);
+            }
+            Vector3 mid = b.foot + b.dir * (a.far * 0.45f);
+            RealLight(mid + Vector3.up * 1.5f, 6f, 0.4f, 7f, light);
+            RealFlash(mid + Vector3.up * 0.8f, 1.8f);
+            HitStop(4f * Frame);
+            Shake(0.5f, 0.45f);
+            QbSoundAt("QbBlastSoft", mid, 1f);
+        }
+
         void QbOpenBurstStep(QbLook a, float t)
         {
             var s = a.stage;
@@ -1004,7 +1071,9 @@ namespace ChessFight.RagdollLab
         {
             if (e.target == null) return;
             Color gold = QueenGoldOf(a.by), light = QueenLightOf(a.by);
-            RealStreak(e.target, gold, light, 0.75f, 0.34f, 0.24f, 0.75f, true);
+            a.stage.dress?.Hit(e);
+            if (a.look == T.LookDark) RealStreak(e.target, gold, light, 0.75f, 0.34f, 0.24f, 0.75f, true);
+            else if (a.look == T.LookSoft || a.look == T.LookArrow) RealStreak(e.target, gold, light, 0.6f, 0.17f, 0.22f, 0.42f, true);
             RealChips(e.at, Vector3.up, BodyColor(e.target), 10, 5.5f);
             QbCry(e.target, 1, a.stage.cries++, 0.28f + 0.22f * a.stage.cries, 0.18f);
         }
@@ -1027,15 +1096,53 @@ namespace ChessFight.RagdollLab
         {
             var cam = ViewCamera;
             float near = cam == null ? 0f : Viewer != null && Viewer == a.by ? 1f : 1f - Mathf.Clamp01((Vector3.Distance(cam.transform.position, a.point) - 14f) / 16f);
+            if (a.look == T.LookSoft) k *= 0.28f;
             qbNightAsked = Mathf.Max(qbNightAsked, k * near);
         }
 
         // ---------------------------------------------------------------- each frame
 
+        /// <summary>She gathers strength, and all can see it; one of them says what is to be done about it.</summary>
+        void QbGathers(QbLook a, float t, float d)
+        {
+            var s = a.stage;
+            bool on = a.what == M.OpenWind;
+            float all = Mathf.Max(0.3f, a.size), k = on ? QbAt(t, all * 0.12f, all * 0.92f) : 0f;
+            if (on && t > all * 0.97f) k = 0f;
+            Color c = Color.Lerp(QueenGoldOf(a.by), QueenLightOf(a.by), 0.25f);
+            // (The carpet and the petals are sign enough by themselves.)
+            if (a.look == T.LookCarpet || a.look == T.LookPetals) k = 0f;
+            s.gather.Step(a.grip + a.Along * (0.35f * a.drawn), k, c, Clock, d, ViewCamera);
+            if (!on || !s.Beat(12, t >= all * 0.40f)) return;
+            RagdollPawn near = null;
+            float best = 9f;
+            foreach (var o in RagdollPawn.All)
+            {
+                if (o == null || o == a.by || OnSide(a.by, o) || o.State != PawnState.Active) continue;
+                float far = Vector3.Distance(o.Hips.position, a.by.Hips.position);
+                if (far < best) { best = far; near = o; }
+            }
+            if (near != null) QbCry(near, 2, a.look, 0f, 0f, 1.1f);
+        }
+
         void QbShow(QbLook a, float t, float d)
         {
             var s = a.stage;
             if (s.board == null) return;
+            QbGathers(a, t, d);
+            if (s.dress != null)
+            {
+                float all = Mathf.Max(0.1f, a.size);
+                switch (a.what)
+                {
+                    case M.OpenWind: s.dress.Wind(t, all, d); break;
+                    case M.OpenGo: s.glow = 2.6f; s.dress.GoStep(t, all, d); break;
+                    case M.OpenStop: s.glow = 0.4f; QbSilence(a, t, all); s.dress.StopStep(t, all, d); break;
+                    case M.OpenBurst: s.glow = 0.7f * Mathf.Exp(-t * 2f); s.dress.BurstStep(t, d); break;
+                    case QbLost: s.glow = 0f; if (s.Beat(20, true)) s.dress.Lose(); s.dress.LoseStep(t, d); break;
+                }
+                return;
+            }
             switch (a.what)
             {
                 case M.OpenWind: QbOpenWindStep(a, t); break;
@@ -1081,6 +1188,15 @@ namespace ChessFight.RagdollLab
             { "QbPin", new[] { new QbVoice("RoyalClockTowerSfx/CtDrumStep0", 0.8f, 1.1f), new QbVoice("QueenBladeSfx/QbTok", 0.9f, 0.8f) } },
             { "QbBlast", new[] { new QbVoice("QueenBladeSfx/QbBlast", 1f), new QbVoice("PawnRushSkillRealSfx/RkCrash", 0.8f, 0.75f), new QbVoice("RoyalObservatorySfx/RoMeteorImpact", 0.6f, 0.85f) } },
             { "QbBlastBig", new[] { new QbVoice("QueenBladeSfx/QbBlast", 1f, 0.84f), new QbVoice("SwordFightSkillSfx/RookCollapse", 0.8f, 0.75f), new QbVoice("PawnRushSkillRealSfx/RkCrash", 0.8f, 0.62f), new QbVoice("RoyalObservatorySfx/RoMeteorImpact", 0.7f, 0.7f) } },
+            { "QbBlastSoft", new[] { new QbVoice("QueenBladeSfx/QbBlast", 0.55f, 1.25f), new QbVoice("QueenBladeSfx/QbTick", 0.6f, 1.5f) } },
+            { "QbFanfare", new[] { new QbVoice("QueenBladeSfx/QbFanfare", 0.8f) } },
+            { "QbCarpetOut", new[] { new QbVoice("QueenBladeSfx/QbCarpetOut", 0.9f) } },
+            { "QbCarpetShake", new[] { new QbVoice("QueenBladeSfx/QbCarpetShake", 1f) } },
+            { "QbPopper", new[] { new QbVoice("QueenBladeSfx/QbPopper", 0.9f) } },
+            { "QbDraw", new[] { new QbVoice("QueenBladeSfx/QbDraw", 0.8f) } },
+            { "QbTwang", new[] { new QbVoice("QueenBladeSfx/QbTwang", 1f), new QbVoice("QueenBladeSfx/QbPopper", 0.45f, 0.7f) } },
+            { "QbPetals", new[] { new QbVoice("QueenBladeSfx/QbPetals", 0.9f) } },
+            { "QbGust", new[] { new QbVoice("QueenBladeSfx/QbGust", 1f) } },
             { "QbOut", new[] { new QbVoice("SwordFightUltSfx/QueenUltRise", 0.7f, 0.6f) } },
             { "QbClang", new[] { new QbVoice("Loading/SwordPick/Sound/SwordClash", 0.7f, 0.8f), new QbVoice("RoyalWardrobeSfx/RwIronHit", 0.7f, 1.1f) } },
         };
@@ -1142,6 +1258,7 @@ namespace ChessFight.RagdollLab
         {
             new[] { "...어?", "...응?" },
             new[] { "으아아악~!", "언제에에~?!", "나 왜 날아~!", "엄마야~!", "바닥이 없어~!" },
+            new[] { "저거 막아~!", "빨리 밀어~!" },
         };
 
         float qbCriedAt = -9f;

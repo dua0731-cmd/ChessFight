@@ -40,6 +40,10 @@ namespace ChessFight.RagdollLab
         readonly float[] qbTrack = new float[9];
         /// <summary>What the blow is at: on her way, the silence, gone off.</summary>
         int qbBeat;
+        /// <summary>What it is clothed in this time (OpenLook).</summary>
+        int qbShow;
+        /// <summary>Those it is about to throw, and when it comes to each.</summary>
+        readonly List<(RagdollPawn who, float at)> qbDue = new List<(RagdollPawn, float)>();
         bool qbGhost;
         float qbHips, qbLong;
         Vector3[] qbAt;
@@ -49,6 +53,7 @@ namespace ChessFight.RagdollLab
         void QbForget()
         {
             qbPassed.Clear();
+            qbDue.Clear();
             qbBeat = 0;
             QbGhost(false);
         }
@@ -204,6 +209,7 @@ namespace ChessFight.RagdollLab
         void QbBegin(bool heavy)
         {
             planNote = (byte)(1 | (heavy ? QbHeavyNote : 0));
+            qbShow = T.OpenLook >= 0 ? T.OpenLook : T.LookSoft + (SkillUses - 1) % 4;
             planPhase = PlanPhase.Windup;
             planTime = 0f;
             SkillDetail = "오픈 파일: 앞의 세 줄";
@@ -211,7 +217,7 @@ namespace ChessFight.RagdollLab
             planPoint = qbFeet = FeetPoint;
             planDir = AimFlat();
             facing = planDir;
-            QbTell(M.OpenWind, null, planPoint, planDir, T.OpenWind[heavy ? 1 : 0], new Vector3(0f, heavy ? 1f : 0f, 0f));
+            QbTell(M.OpenWind, null, planPoint, planDir, T.OpenWind[heavy ? 1 : 0], new Vector3(0f, heavy ? 1f : 0f, qbShow));
         }
 
         void QbOver(PawnRushSkillParams s)
@@ -268,13 +274,14 @@ namespace ChessFight.RagdollLab
                 qbBeat = 0;
                 qbPassed.Clear();
                 QbGhost(true);
-                QbTell(M.OpenGo, null, qbFeet, planDir, T.OpenPass[look], new Vector3(qbLong, look, 0f));
+                QbTell(M.OpenGo, null, qbFeet, planDir, T.OpenPass[look], new Vector3(qbLong, look, qbShow));
                 return;
             }
             skillGrace = Mathf.Max(skillGrace, 0.2f);
             if (planPhase == PlanPhase.Recovery)
             {
                 HoldStill(0.05f);
+                QbGoesOff();
                 if (planTime > 0.12f) QbGhost(false);   // (whoever stood on her square has gone)
                 else QbCarryTo(QbOnTrack(qbLong, 0f));
                 if (planTime >= T.OpenRest) QbOver(s);
@@ -300,7 +307,7 @@ namespace ChessFight.RagdollLab
                     else
                     {
                         // Passed through: he stands as he was, and does not know it yet.
-                        o.GiveCc(Cc4.Frozen, T.OpenPass[0] + T.OpenHush[0] + 0.3f, this, null, PawnRushSkillIds.QueenBlade);
+                        o.GiveCc(Cc4.Frozen, T.OpenPass[0] + T.OpenHush[0] + T.OpenRun[qbShow] + 0.3f, this, null, PawnRushSkillIds.QueenBlade);
                         QbTell(M.OpenCut, o, at, planDir, along);
                     }
                 }
@@ -311,7 +318,7 @@ namespace ChessFight.RagdollLab
                 if (heavy)
                     foreach (var o in qbPassed)
                         if (o != null) o.GiveCc(Cc4.Frozen, T.OpenHush[1] + 0.3f, this, null, PawnRushSkillIds.QueenBlade);
-                QbTell(M.OpenStop, null, qbFeet + planDir * qbLong, planDir, T.OpenHush[look], new Vector3(qbLong, look, 0f));
+                QbTell(M.OpenStop, null, qbFeet + planDir * qbLong, planDir, T.OpenHush[look], new Vector3(qbLong, look, qbShow));
             }
             float t = planTime;
             QbCarryTo(QbOnTrack(qbLong, heavy ? T.OpenFloat * (1f - Mathf.SmoothStep(0f, 1f, (t - 0.12f) / 0.3f)) : 0f));
@@ -321,24 +328,39 @@ namespace ChessFight.RagdollLab
             planTime = 0f;
         }
 
-        /// <summary>The file goes off: whoever is in it - passed, or come in since - is thrown up out of it to its side.</summary>
+        /// <summary>The file goes off: whoever is in it - passed, or come in since - will be thrown up out of it as it comes to him.</summary>
         void QbBurst(int look)
         {
-            QbTell(M.OpenBurst, null, qbFeet, planDir, 0f, new Vector3(qbLong, look, 0f));
-            Vector3 right = Vector3.Cross(Vector3.up, planDir);
-            int n = 0;
+            QbTell(M.OpenBurst, null, qbFeet, planDir, T.OpenRun[qbShow], new Vector3(qbLong, look, qbShow));
+            qbDue.Clear();
             foreach (var o in All)
             {
                 if (!QbFoe(o) || !QbInFile(o, qbLong + T.OpenFront) && !qbPassed.Contains(o)) continue;
+                float u = Mathf.Clamp01(Vector3.Dot(o.bodies[0].position - qbFeet, planDir) / Mathf.Max(0.1f, qbLong));
+                qbDue.Add((o, (qbShow == T.LookCarpet ? 1f - u : u) * T.OpenRun[qbShow]));
+            }
+            if (qbDue.Count == 0) QbTell(M.Miss, null, FeetPoint, planDir, 1f);
+            qbPassed.Clear();
+        }
+
+        /// <summary>...each to his side of it, turning over.</summary>
+        void QbGoesOff()
+        {
+            Vector3 right = Vector3.Cross(Vector3.up, planDir);
+            for (int i = qbDue.Count - 1; i >= 0; i--)
+            {
+                var (o, at) = qbDue[i];
+                if (planTime < at) continue;
+                qbDue.RemoveAt(i);
+                if (!QbFoe(o)) continue;
                 if (o.CurrentCc == Cc4.Frozen) o.EndCc(true);
                 float c = Vector3.Dot(o.bodies[0].position - qbFeet, right);
-                float side = Mathf.Abs(c) > 0.25f ? Mathf.Sign(c) : (n & 1) == 0 ? 1f : -1f;
+                float side = Mathf.Abs(c) > 0.25f ? Mathf.Sign(c) : (i & 1) == 0 ? 1f : -1f;
                 Vector3 way = right * side + planDir * Random.Range(-0.45f, 0.3f);
-                QbHit(o, QbArc(way, T.OpenOut * Random.Range(0.75f, 1.2f), T.OpenHigh * Random.Range(0.8f, 1.2f)), QbAnyTurn(way, 15f), 2.4f, "오픈 파일", M.OpenHit);
-                n++;
+                // (Out of the petals they roll more than they fly.)
+                float high = T.OpenHigh * Random.Range(0.8f, 1.2f) * (qbShow == T.LookPetals ? 0.45f : 1f);
+                QbHit(o, QbArc(way, T.OpenOut * Random.Range(0.75f, 1.2f), high), QbAnyTurn(way, qbShow == T.LookPetals ? 19f : 15f), 2.4f, "오픈 파일", M.OpenHit);
             }
-            if (n == 0) QbTell(M.Miss, null, FeetPoint, planDir, 1f);
-            qbPassed.Clear();
         }
     }
 }
