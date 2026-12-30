@@ -1970,7 +1970,7 @@ namespace ChessFight.RagdollLab
             input.shove = false;            // this tap is a struggle, not a dive
             float since = sinceStruggleTap;
             sinceStruggleTap = 0f;
-            UseStamina(p, p.struggleStamina);
+            UseStamina(p, ClickCosts(p));
             struggleTimer = p.struggleBurst;
             struggleFlip = -struggleFlip;
             struggleRush = Mathf.Min(1f, struggleRush + ChessFight.Network.StruggleMeter.RushPerClick);
@@ -1979,7 +1979,7 @@ namespace ChessFight.RagdollLab
             bool jumping = sinceJumpPress < 0.25f;
             float boost = (pulling ? p.struggleAwayBonus : 1f) * (jumping ? p.struggleJumpBonus : 1f);
             // Out of stamina it still works, at half the rate: being stuck for good is no fun. (Not where it costs none: struggleStamina.)
-            bool tired = p.struggleStamina > 0f && stamina <= 0f;
+            bool tired = ClickCosts(p) > 0f && stamina <= 0f;
             if (!byForce)
             {
                 float gain = ChessFight.Network.StruggleMeter.Gain(p.struggleTaps, boost, grip, tired);
@@ -1996,7 +1996,7 @@ namespace ChessFight.RagdollLab
                 // What the body is thrown with is what counts, no more and no less.
                 float slant = Mathf.Sqrt(1f + rise * rise);
                 float thrown = ChessFight.Network.StruggleMeter.Throw(punch * slant * (tired ? 0.5f : 1f), since, p.struggleWindUp,
-                    p.struggleThrowMost, OneBears(p), holder == null ? TalonsFastest : p.struggleFastest);
+                    p.struggleThrowMost, OneBears(p), Fastest(p));
                 TiresCaptors(p, ChessFight.Network.StruggleMeter.Tires(thrown, p.holdDrainThrow, captors));
                 struggleBuilt += thrown;
                 escapeProgress = struggleBuilt / bears;
@@ -2034,7 +2034,7 @@ namespace ChessFight.RagdollLab
 
         /// <summary>What one captor bears of the clicks' repulsion (N s). The yard's eagle (no holder) has it in its talons, not in a hand: getting out of
         /// those takes as long as it always did.</summary>
-        float OneBears(RagdollParams p) => holder == null ? TalonsBear : p.struggleGripForce;
+        float OneBears(RagdollParams p) => holder == null ? TalonsBear : EndlessHold ? EndlessBears : p.struggleGripForce;
 
         const float TalonsBear = 1700f, TalonsFastest = 3f;   // N s; s (struggleGripForce and struggleFastest until 12-28)
 
