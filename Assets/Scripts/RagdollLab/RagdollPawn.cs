@@ -553,6 +553,7 @@ namespace ChessFight.RagdollLab
             TeamBodies.Remove(this);
             if (landingMarker != null) Destroy(landingMarker.gameObject);
             DropSkillSolids();   // R1134
+            LeaveTeamGuard();
             foreach (var c in own)
                 if (c != null && ColliderOwner.TryGetValue(c, out var o) && o == this) ColliderOwner.Remove(c);
             if (ownFootMaterial != null) Destroy(ownFootMaterial);
@@ -767,6 +768,7 @@ namespace ChessFight.RagdollLab
         {
             if (NetworkPuppet) return;
             if (FrozenStep(Time.fixedDeltaTime)) return;   // 핀!'s 멈춤: held exactly as it was hit (RagdollPawn.Cc.cs)
+            TeamGuardStep(Time.fixedDeltaTime);   // 팀원 방해 막기, 폰 러쉬 추가판 only (RagdollPawn.TeamGuard.cs)
             var p = P;
             float dt = Time.fixedDeltaTime;
             if (stamina < 0f) stamina = p.climbStaminaMax;
@@ -3575,6 +3577,7 @@ namespace ChessFight.RagdollLab
             if (NetworkPuppet) return;
             ColliderOwner.TryGetValue(c.collider, out RagdollPawn other);
             if (other == this) return;
+            if (other != null && TeamGuardTouch(other, enter)) return;   // 팀원 방해 막기 (RagdollPawn.TeamGuard.cs; nothing outside 폰 러쉬 추가판)
             var p = P;
             if (other != null)
             {
@@ -3772,6 +3775,7 @@ namespace ChessFight.RagdollLab
             squashTimer = squashImmune = staggerTimer = 0f;
             ClearAbilities();
             ClearSkills();
+            ClearTeamGuard();
             surfaceVel = climbSurfaceVel = Vector3.zero;
             groundCollider = climbCollider = null;
             groundSurface = climbSurface = null;
