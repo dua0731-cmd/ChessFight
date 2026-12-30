@@ -27,6 +27,7 @@ namespace ChessFight.PawnRush
             foreach (var door in section.GetComponentsInChildren<ChessFight.ProtectKing.HeadquartersPrivacyDoor>(true)) door.HoldOpen();
             var flights = section.gameObject.AddComponent<CourseEagleFlights>();
             flights.Begin(section, ObstacleClock.Now, atOnce);
+            if (Application.isPlaying) section.gameObject.AddComponent<CourseEaglePrompt>().Set(flights);   // R1234
             return flights;
         }
 

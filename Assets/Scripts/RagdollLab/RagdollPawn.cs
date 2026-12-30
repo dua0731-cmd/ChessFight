@@ -3791,6 +3791,7 @@ namespace ChessFight.RagdollLab
         public void Teleport(Vector3 hipsPosition, Vector3 faceDirection)
         {
             DropLassoTies("순간이동 (되살아남 등)");   // R965: no bishop's rope goes with a respawn
+            SpendCutSkill();   // R1234: a skill a respawn cuts short has been used (RagdollPawn.RespawnGuard.cs)
             ClearActions();
             Vector3 face = FlatDir(faceDirection, Vector3.forward);
             Quaternion rot = Quaternion.LookRotation(face, Vector3.up);

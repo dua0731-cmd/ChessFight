@@ -152,8 +152,7 @@ namespace ChessFight.RagdollLab
                 Log($"{DisplayName}: {PawnRushSkillBook.Name(activeSkill)} 끊김 ({(Floating ? "물" : "넘어짐")})");
                 // (The air barrage is spent from the moment it rises: its aim is the hover. R1034, skill priority B7: a pawn's
                 // rope only in the hand is not - it is dropped, as JyRopeAway says; its cooldown runs from the throw.)
-                bool spent = (planPhase != PlanPhase.Aim || activeSkill == PawnRushSkillIds.AirVolley)
-                             && !(activeSkill == PawnRushSkillIds.RopePassant && planPhase == PlanPhase.Windup);
+                bool spent = PlanSpent;
                 float cooldown = NewSkillCooldown(activeSkill, s);
                 UltCut(s);   // an ultimate floored in its warning leaves half its gauge (RagdollPawn.UltGauge.cs)
                 if (PawnRushSkillIds.TeamUltimate(activeSkill)) Fx(SkillFxKind.UltEnd, null, FeetPoint, planDir, 1);   // the screens' show ends
@@ -483,6 +482,11 @@ namespace ChessFight.RagdollLab
         /// <summary>The checked square's middle, the fork's landing, the end of the pin's line.</summary>
         public Vector3 PlanPoint => planPoint;
         public Vector3 PlanDir => planDir;
+
+        /// <summary>The new skill under way has been used: one cut short now runs its cooldown (RunSlots, SpendCutSkill). Not one
+        /// still aimed (but the air barrage, spent as it rises), nor a pawn's rope only in the hand.</summary>
+        bool PlanSpent => planPhase != PlanPhase.None && (planPhase != PlanPhase.Aim || activeSkill == PawnRushSkillIds.AirVolley)
+                          && !(activeSkill == PawnRushSkillIds.RopePassant && planPhase == PlanPhase.Windup);
 
         void EndPlanSkill()
         {

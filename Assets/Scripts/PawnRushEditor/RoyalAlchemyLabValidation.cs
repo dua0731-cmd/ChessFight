@@ -251,7 +251,7 @@ namespace ChessFight.PawnRush.Editor
             Check("M4 the steam jumps: the west ones throw at 0, 10, 20 s, the east ones at 5, 15 s; a gauge's needle reaches the red mark at the throw",
                   T.Fires(T.Beat, T.BeatPhase3, 9.99) == 0 && T.Fires(T.Beat, T.BeatPhase3, 10.01) == 1 && T.Fires(T.Beat, T.BeatPhase5, 4.99) == -1 && T.Fires(T.Beat, T.BeatPhase5, 5.01) == 0
                   && Mathf.Abs((float)(135.0 - 270.0 * T.SinceFire(T.Beat, 0, 9.999) / T.Beat) + 135f) < .2f, "ok");
-            Check("M5 the worm's window: a climber whose hands start 2 m up gets over the top without a slug at the hands",
+            Check("M5 the worm's window: a climber whose hands start 2 m up gets over the top without a slug touching any of it",
                   WormWindow(out string window), window);
             int foaming = int.MaxValue, most = 0;
             for (double t = 0; t < T.PotCycle; t += .01)
@@ -309,11 +309,12 @@ namespace ChessFight.PawnRush.Editor
 
         // ------------------------------------------------------------------ the clock's checks
 
-        // Over a pump cycle, the start times (every 0.01 s) from which a climber - hands 2 m over the worm's foot, up at
-        // 1.2 m/s, over when the hands are 0.3 m over the top - meets no slug at the hands.
+        // Over a pump cycle, the start times (every 0.01 s) from which a climber - hands 2 m over the worm's foot, feet Body m under them,
+        // up at 1.2 m/s, over when the hands are 0.3 m over the top - is touched by no slug, from its hands to its feet (12-30: the slug
+        // strikes with the shape that is drawn; before, only at the hands). The real pawn's: RoyalAlchemyLabWormCheck.
         static bool WormWindow(out string detail)
         {
-            const float start = 2f, climb = 1.2f;
+            const float start = 2f, climb = 1.2f, Body = 1f;
             float over = T.Worm + .3f;
             double span = (over - start) / climb;
             int ok = 0, all = 0;
@@ -326,7 +327,7 @@ namespace ChessFight.PawnRush.Editor
                 {
                     float s = T.Slug(t);
                     float hands = start + climb * (float)(t - t0);
-                    hit = !float.IsNaN(s) && Mathf.Abs(hands - s) <= CoolingWorm.AtHands;
+                    hit = !float.IsNaN(s) && s > hands - Body - CoolingWorm.SlugR && s < hands + CoolingWorm.SlugR;
                 }
                 if (!hit)
                 {
@@ -1355,7 +1356,7 @@ namespace ChessFight.PawnRush.Editor
                     for (int i = 0; i < 4; i++) crowd.Add(Place("on west steam jump 2 (" + (i + 1) + ")", B.Hop3From[1] + V(-.9f + .6f * i, 0f, .5f * (i % 2) - .25f)));
                     // ⑤ On east steam jump 2 (throws at 5, 15 s).
                     eastOne = Place("on east steam jump 2", B.Hop5From[1]);
-                    // ④ Hanging on the worm (hands 3.3 m over its foot: the slug there at 1.53 s of each 3) and standing at its foot.
+                    // ④ Hanging on the worm (feet 1.7 m over its foot, hands 3.3: the slug's top at the feet at 0.87 s of each 3) and standing at its foot.
                     Vector3 worm = new Vector3(Mathf.Cos(B.WormDeg * Mathf.Deg2Rad), 0f, Mathf.Sin(B.WormDeg * Mathf.Deg2Rad));
                     Vector3 foot = B.Polar(B.EastT, B.TowerR + B.WormDepth, B.WormDeg, B.L2);
                     // (The one standing is 0.9 m round from the climber: under its feet it would be the climber's ground.)
@@ -1488,10 +1489,10 @@ namespace ChessFight.PawnRush.Editor
                   spread, "farthest " + F(far) + " m from the spot, nearest two " + F(near) + " m apart");
             Check("P15 east steam jump 2 throws whoever stands on it at 5 s (and 15 s: a stand-in stays), onto the top deck's spot",
                   eastOne.Launches.Count >= 1 && Math.Abs(eastOne.Launches[0].at - 5.0) < .2 && (Lands(eastOne, 0, B.L4) - B.Hop5To[1]).magnitude < .15f, Launches(eastOne, B.L4));
-            Check("P16 the slug lets go whoever hangs on the worm with their hands at it (1.53 s of each 3), once a slug",
-                  climber.Hits.Count >= 4 && climber.Hits.TrueForAll(h => h.drop && Math.Abs(T.Mod(h.at, T.PumpCycle) - 1.55) < .25) && Distinct(climber, t => (long)Math.Floor(t / T.PumpCycle)),
+            Check("P16 the slug knocks off whoever hangs on the worm as it touches their feet (0.87 s of each 3), once a slug",
+                  climber.Hits.Count >= 4 && climber.Hits.TrueForAll(h => h.drop && Math.Abs(T.Mod(h.at, T.PumpCycle) - .87) < .12) && Distinct(climber, t => (long)Math.Floor(t / T.PumpCycle)),
                   Hits(climber));
-            Check("P17 standing at the worm's foot: nothing", atFoot.Hits.Count == 0, Hits(atFoot));
+            Check("P17 standing 0.6 m from the worm's foot, clear of the slug: nothing", atFoot.Hits.Count == 0, Hits(atFoot));
             Check("P18 pot 3's foam throws whoever is by it off the athanor (4 s, 10 s), once a foam",
                   byPot.Hits.Count == 2 && byPot.Hits.TrueForAll(h => h.down > 0f && h.push.y > 1f) && Math.Abs(byPot.Hits[0].at - 4.2) < .2 && Math.Abs(byPot.Hits[1].at - 10.2) < .2,
                   Hits(byPot));

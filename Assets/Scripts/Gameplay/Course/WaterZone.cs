@@ -26,6 +26,10 @@ namespace ChessFight.Gameplay
         [SerializeField] bool report = true;
         public bool Report { get => report; set => report = value; }
 
+        [Tooltip("The fastest anyone goes down into it (m/s): one from high up is not carried to its bottom. 0: as fast as they fall.")]
+        [SerializeField] float softFall;
+        public float SoftFall { get => softFall; set => softFall = value; }
+
         // The top of the box: where the water ends and the air begins.
         public float SurfaceHeight => Box.bounds.max.y;
 
@@ -86,8 +90,20 @@ namespace ChessFight.Gameplay
             if (driver == null) return;
             inside.TryGetValue(driver, out int count);
             inside[driver] = count + 1;
+            if (count == 0 && softFall > 0f) Soften(driver);
             if (count == 0 && report) Entered?.Invoke(driver, this);
             if (count == 0) Touched?.Invoke(driver, this, other);
+        }
+
+        void Soften(ICharacterDriver driver)
+        {
+            if (!(driver is Component character)) return;
+            foreach (var body in character.GetComponentsInChildren<Rigidbody>())
+            {
+                if (body.isKinematic) continue;   // (moved by another PC)
+                var v = body.linearVelocity;
+                if (v.y < -softFall) body.linearVelocity = new Vector3(v.x, -softFall, v.z);
+            }
         }
 
         void OnTriggerExit(Collider other)

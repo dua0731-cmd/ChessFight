@@ -12,8 +12,8 @@ namespace ChessFight.PawnRush
     // balls: the bellows' blast with its ash and the calm behind the shields (1), steam and sparks at the pipe's joints (2), the
     // circles' columns, leaks and drops, the threads and the sign of gold where a throw comes down and the drops that show its way (3 5 7),
     // the white-hot slug in the cooling worm (4), the pots' froth (5), the ring of steam to dive under (6). Only pictures: every time and
-    // every size is the device's own (RoyalAlchemyLabTimes, SteamJump), so what is seen is what throws. Six meshes, a draw each; the shaders
-    // place everything from the few numbers written here each frame.
+    // every size is the device's own (RoyalAlchemyLabTimes, SteamJump), so what is seen is what throws. Seven meshes, a draw each; the shaders
+    // place everything from the few numbers written here each frame. The super jumps' own warning and burst: RoyalAlchemyLabDressing.Jumps.cs.
     public sealed partial class RoyalAlchemyLabDressing
     {
         static readonly Action<RoyalAlchemyLabDressing> Devices = d =>
@@ -24,7 +24,7 @@ namespace ChessFight.PawnRush
         };
     }
 
-    public sealed class AlchemyDevices : MonoBehaviour, IAlchemyPicture
+    public sealed partial class AlchemyDevices : MonoBehaviour, IAlchemyPicture
     {
         // Which of _AlchemyJets is whose.
         public const int Circles = 11, Winds = 28;
@@ -68,6 +68,8 @@ namespace ChessFight.PawnRush
             var chance = new System.Random(29);
             bool weak = QualitySettings.names[QualitySettings.GetQualityLevel()].Contains("Mobile") || ChessFight.Game.GameSettings.Preset == 0;
             Draw("AL device jets", d.Named("AL_Jet"), JetMesh(chance, weak));
+            Draw("AL device jumps", d.Named("AL_Jump"), JumpMesh(chance, weak));
+            FindGrates(d);
             Draw("AL device specks", d.Named("AL_Speck"), SpeckMesh(chance, weak ? .5f : 1f));
             Draw("AL device metal", d.Named("AL_Molten"), MetalMesh(chance));
             Draw("AL device froth", d.Named("AL_Boil"), FrothMesh(chance));
@@ -86,7 +88,7 @@ namespace ChessFight.PawnRush
 
         public void PosePicture(double time)
         {
-            for (int k = 0; k < Circles; k++) Column(k, time);
+            for (int k = 0; k < Circles; k++) { Column(k, time); Warn(k, time); }
             for (int k = 0; k < 7; k++) jets[Leaks + k] = forks != null && forks.Burst(k) ? new Vector4(.85f + .15f * Wave(time, 1.5, k * .3f), 1f, .8f, 0f) : Vector4.zero;
             for (int k = 0; k < 6; k++)
             {
@@ -130,6 +132,7 @@ namespace ChessFight.PawnRush
                 events[Rings] = new Vector4(t, 1f, 0f, 0f);
             }
             Shader.SetGlobalVectorArray(JetsId, jets);
+            Shader.SetGlobalVectorArray(JumpsId, warns);
             Shader.SetGlobalVectorArray(EventsId, events);
             Shader.SetGlobalVectorArray(PotsId, pots);
             Shader.SetGlobalVector(SlugId, slug);
@@ -161,7 +164,7 @@ namespace ChessFight.PawnRush
             else if (before <= T.Smoke && t >= SteamJump.Burst + Linger)
             {
                 float q = 1f - (float)(before / T.Smoke);
-                jets[k] = j.Tell > 0f ? new Vector4(.55f + .15f * q, .5f, .5f, 0f) : new Vector4(.7f + 1.1f * q, .55f + .15f * q, .35f + .35f * q, 0f);
+                jets[k] = j.Tell > 0f ? new Vector4(.45f + .15f * q, .8f, .40f, 0f) : new Vector4(.45f + .95f * q * q, .78f + .14f * q, .20f + .50f * q, 0f);
             }
         }
 
@@ -243,13 +246,6 @@ namespace ChessFight.PawnRush
         {
             var m = new Points();
             float R() => (float)chance.NextDouble();
-            void Both(int which, Vector3 root, Vector3 axis, float r0, float r1, float length, Color tint, float dense, int sides, int rows, float speed, float turns)
-            {
-                Jet(m, chance, which, root, axis, r0 * .55f, r1 * .42f, length * .82f, Color.Lerp(tint, Color.white, .35f), dense, sides, rows, speed * 1.25f, Mathf.Max(1f, turns - 1f), true);
-                if (!weak) Jet(m, chance, which, root, axis, r0, r1, length, tint, dense * .62f, sides, rows, speed, turns, false);
-            }
-            // the circles' columns (a state's length is in metres)
-            for (int k = 0; k < Circles; k++) Both(k, CircleAt(k) + Vector3.up * .03f, Vector3.up, CircleR(k) * .62f, CircleR(k) * .80f, 1f, Tint(k), .95f, 18, 14, 11f, 5f);
             // out of the cracks of a circle whose pipe has burst
             for (int k = 0; k < 7; k++)
                 for (int i = 0; i < 3; i++)
@@ -302,22 +298,22 @@ namespace ChessFight.PawnRush
             var m = new Points();
             float R(float a = 0f, float b = 1f) => a + (b - a) * (float)chance.NextDouble();
             int Of(int n) => Mathf.Max(1, Mathf.RoundToInt(n * share));
-            void One(int which, Vector3 at, Vector3 go, Color c, float late, float life, float size, float tail, float weight, bool drawn = false, float drag = 0f)
+            void One(int which, Vector3 at, Vector3 go, Color c, float late, float life, float size, float tail, float weight, bool drawn = false, float drag = 0f, bool fine = false)
             {
                 int n = m.At.Count;
-                var own = new Vector4(drawn ? 1f : 0f, drag, R(), 0f);
+                var own = new Vector4(drawn ? 1f : 0f, drag, R(), fine ? 1f : 0f);
                 for (int i = 0; i < 4; i++) m.Add(at, go, c, new Vector4(i == 0 || i == 3 ? -1f : 1f, i < 2 ? -1f : 1f, which, late), new Vector4(life, size, tail, weight), own);
                 m.F.AddRange(new[] { n, n + 2, n + 1, n, n + 3, n + 2 });
             }
             Color Light(Color c) { c.a = 0f; return c; }
             Color Dust(Color c, float a) { c.a = a; return c; }
-            // drops out of a circle with its burst
+            // drops of the melt out of a circle with its burst: fine ones, drawn out to a point behind (12-30; before, thick bars)
             for (int k = 0; k < Circles; k++)
-                for (int i = 0; i < Of(46); i++)
+                for (int i = 0; i < Of(64); i++)
                 {
                     float a = R() * 2f * Mathf.PI, r = CircleR(k) * .55f * Mathf.Sqrt(R());
                     var out_ = V(Mathf.Cos(a), 0f, Mathf.Sin(a));
-                    One(Bursts + k, CircleAt(k) + out_ * r + Vector3.up * .1f, out_ * R(.6f, 2.8f) + Vector3.up * R(5f, 11.5f), Light(i % 4 == 0 ? Color.white : Tint(k)), R(0f, .16f), R(.7f, 1.3f), R(.018f, .045f), .05f, 1f);
+                    One(Bursts + k, CircleAt(k) + out_ * r + Vector3.up * .1f, out_ * R(.6f, 2.8f) + Vector3.up * R(5f, 11.5f), Light(i % 5 == 0 ? Color.white : Tint(k)), R(0f, .14f), R(.55f, 1.1f), R(.007f, .016f), R(.035f, .06f), 1f, false, .35f, true);
                 }
             // the wind: its lines, the ash and the embers in it, none behind a shield
             for (int k = 0; k < 2; k++)

@@ -13,19 +13,24 @@ namespace ChessFight.PawnRush
     // all - the progress path, the beats, the signs and the arrows. All in the workshop's frame, which is the section's.
     // R1123 (the user, 12-25: "물에 떨어지면 뚫고 들어가고 물레방쪽은 아예 데드존이 없어"): the vats waited 1.5 s, the body sinking
     // through the water to its floor meanwhile, and the troughs were waded in, back to a ladder. Now every water takes one
-    // T.WaterKill under its face, at once.
+    // T.WaterKill under its face.
+    // R1234 (12-30, "세공실 리스폰 기능 없이 바로 부활됨"): taken there and put back at once, nobody saw the fall's notice. Every fall waits
+    // T.Respawn now, and the waters hold one up meanwhile (Afloat), so nobody sinks through them again.
     public static partial class RoyalJewelWorkshopBuilder
     {
         static void Course(CourseBuilder b)
         {
             Checkpoints(b);
             b.Trigger<KillVolume>("JW kill volume (deep)", V(-70f, -14f, -30f), V(70f, -12f, 170f));
-            b.Trigger<KillVolume>("JW polishing vats' dead zone", V(HallX0, VatFloor - .5f, YardZ1), V(HallX1, VatY - T.WaterKill, HallZ1)).SetRespawnDelay(0f);
+            b.Trigger<KillVolume>("JW polishing vats' dead zone", V(HallX0, VatFloor - .5f, YardZ1), V(HallX1, VatY - T.WaterKill, HallZ1)).SetRespawnDelay(T.Respawn);
+            Afloat(b, "JW polishing vats' water", V(HallX0, VatFloor, YardZ1), V(HallX1, VatY, HallZ1));
             // The troughs, wall to wall: under the feet of whoever crosses between a stone and its step.
             const float w = TroughWall;
             float bed = GrindY - T.TroughD - .3f, face = TroughY - T.WaterKill;
-            b.Trigger<KillVolume>("JW trough 1's dead zone", V(StripX0 + w, bed, Row1Z0 + w), V(HallX1, face, Row1Z1 - w)).SetRespawnDelay(0f);
-            b.Trigger<KillVolume>("JW trough 2's dead zone", V(Row2X0 + w, bed, GrindWingZ0 + w), V(Row2X1 - w, face, GrindZ1 - w)).SetRespawnDelay(0f);
+            b.Trigger<KillVolume>("JW trough 1's dead zone", V(StripX0 + w, bed, Row1Z0 + w), V(HallX1, face, Row1Z1 - w)).SetRespawnDelay(T.Respawn);
+            b.Trigger<KillVolume>("JW trough 2's dead zone", V(Row2X0 + w, bed, GrindWingZ0 + w), V(Row2X1 - w, face, GrindZ1 - w)).SetRespawnDelay(T.Respawn);
+            Afloat(b, "JW trough 1's water", V(StripX0 + w, bed, Row1Z0 + w), V(HallX1, TroughY, Row1Z1 - w));
+            Afloat(b, "JW trough 2's water", V(Row2X0 + w, bed, GrindWingZ0 + w), V(Row2X1 - w, TroughY, GrindZ1 - w));
             // Ridden on a light, not walked (IntendedGap: the validator's 1.5 m rule does not apply). And the sieve line's gaps
             // (0.7 - 2.5 m as the sieves swing, jumped on the beat), counted as floor while the pit was 1.5 m deep (12-21).
             void Gap(string name, Vector3 min, Vector3 max, string why)
@@ -51,6 +56,15 @@ namespace ChessFight.PawnRush
         // (Cover: a second box; the respawn stays on the checkpoint's point).
         // The checkpoint each light leads to (its landing is on that one's floor): lights 1 - 3, prisms 1 and 2 (LightRides.Used).
         public static readonly int[] PastLight = { 4, 6, 9, 10, 11 };
+
+        // Water that holds a pawn up until its dead zone puts it back (it tells nobody: the dead zone does), and takes a fall
+        // from the lofts (up to 22 m) before it reaches the vat's floor.
+        static void Afloat(CourseBuilder b, string name, Vector3 min, Vector3 max)
+        {
+            var water = b.Trigger<WaterZone>(name, min, max);
+            water.Report = false;
+            water.SoftFall = 3f;
+        }
 
         static void Checkpoints(CourseBuilder b)
         {

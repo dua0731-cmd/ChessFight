@@ -1170,6 +1170,7 @@ Ctrl+1~5 감정표현    {0} 메롱	Ctrl+1-5 emotes    {0} nyah	Ctrl+1~5 表情 
 밧줄 길이	Rope length	绳长	Длина верёвки
 놓기	Let go	松开	Отпустить
 밟기	Stomp	踩踏	Топнуть
+다리 잡기	Grab leg	抓住腿	Схватить лапу
 넣기	Put away	收起	Убрать
 성벽 짓기 (이동 키로 꺾고 스킬 키로 끝내기)	Wall building (move keys turn, the Skill key finishes)	筑城墙（移动键转向，技能键结束）	Постройка стены (клавиши движения поворачивают, клавиша навыка заканчивает)
 성벽이 뻗어요 (스킬 키: 가르기)	The wall is extending (Skill key: split it)	城墙正在延伸（技能键：分叉）	Стена растёт (клавиша навыка: разделить)

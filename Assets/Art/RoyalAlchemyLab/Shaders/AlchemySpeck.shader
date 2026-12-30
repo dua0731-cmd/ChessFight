@@ -26,7 +26,7 @@ Shader "ChessFight/AlchemySpeck"
             float _Glow;
             CBUFFER_END
             struct Attributes { float4 at : POSITION; float3 go : NORMAL; half4 colour : COLOR; float4 a : TEXCOORD0; float4 b : TEXCOORD1; float4 c : TEXCOORD2; };
-            struct Varyings { float4 at : SV_POSITION; float2 uv : TEXCOORD0; half4 colour : TEXCOORD1; };
+            struct Varyings { float4 at : SV_POSITION; float3 uv : TEXCOORD0; half4 colour : TEXCOORD1; };
             float3 Way(float t, float3 from, float3 go, float drag, float weight, float drawn, float life)
             {
                 if (drawn > .5) { float q = saturate(1 - t / life); return from + go * (q * q * life); }
@@ -53,13 +53,14 @@ Shader "ChessFight/AlchemySpeck"
                 float3 mid = (world + before) * .5;
                 world = mid + way * (v.a.x * (long_ * .5 + wide)) + side * (v.a.y * wide);
                 o.at = TransformWorldToHClip(world);
-                o.uv = v.a.xy;
+                o.uv = float3(v.a.xy, v.c.w);
                 o.colour = half4(v.colour.rgb * (v.colour.a > 0 ? 1 : _Glow * (.75 + .5 * frac(v.c.z * 7.3 + t * 9.0))), v.colour.a) * (there * smoothstep(.7, 2.2, far_));
                 return o;
             }
             half4 frag(Varyings i) : SV_Target
             {
-                half across = 1 - i.uv.y * i.uv.y, along = 1 - i.uv.x * i.uv.x;
+                half thin = i.uv.z > .5 ? lerp(.10, 1.0, smoothstep(-1.0, .75, i.uv.x)) : 1;                     // drawn out to a point behind
+                half y = i.uv.y / thin, across = saturate(1 - y * y), along = 1 - i.uv.x * i.uv.x;
                 half a = across * across * saturate(along * (1.4 + .8 * i.uv.x));                                 // its head brighter than its tail
                 return half4(i.colour.rgb * a * (i.colour.a > 0 ? i.colour.a : 1), i.colour.a * a);
             }

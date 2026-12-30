@@ -78,10 +78,11 @@ namespace ChessFight.PawnRush
         // v0.4 (12-28, the user: "사진에서 죽으면 증류 단지 때문에 리스폰 되자마자 바로 죽어"): 8 stood between pots 1 and 2, its spots 13 cm
         // out of the foam and the foam's push at whoever took one step; now on the pier past the last pot, 6.9 m from it. Who the
         // pots throw off starts again before the first one (7). 10 and 11 stand on the fork's line, facing along it.
+        // 12-30: 6 is 1.2 m back along the bridge - the hot slug now strikes whoever stands against the worm's foot (CoolingWorm).
         public static readonly Vector3[] CheckpointAt =
         {
             V(0f, L0, 3.5f), V(1.2f, StemY(20.5f), 20.5f), V(-1.8f, L1, 33.9f), V(-18.13f, L1, 38.95f), V(-30.2f, L1, 45.4f), V(3.03f, L2, 56.57f),
-            V(25.11f, L2, 49.55f), V(27.04f, L3, 47.67f), V(23.33f, L3, 36.73f), V(-5.09f, L4, 42.82f), OnAxis(0f, -15.3f, L4), OnAxis(0f, -.6f, L4),
+            V(23.97f, L2, 49.92f), V(27.04f, L3, 47.67f), V(23.33f, L3, 36.73f), V(-5.09f, L4, 42.82f), OnAxis(0f, -15.3f, L4), OnAxis(0f, -.6f, L4),
         };
         public static readonly float[] CheckpointYaw = { 0f, 0f, 270f, 292.7f, 299f, 107.7f, 107.7f, 70.9f, 277.9f, 328f, ForkYaw, ForkYaw };
 

@@ -31,7 +31,9 @@ namespace ChessFight.PawnRush
     // the course state (PawnRushNetState eagles, CourseEagles.Write); the other PCs fly their own eagle to the same pawn
     // and, while it carries, draw it where the pawn they are sent hangs from it. What the way breaks through (the
     // portrait gallery) is broken as an eagle comes to it, on every PC.
-    public sealed class CourseEagleFlights : MonoBehaviour
+    // R1234: who comes down first where pawns stand side by side, and the eagles' room from one another:
+    // CourseEagleFlights.Turns.cs.
+    public sealed partial class CourseEagleFlights : MonoBehaviour
     {
         /// <summary>Carrying speed (m/s) and how fast it gets up to it (m/s²): 12-22 "속도를 ... 15%정도만 줄여줘" (10 -> 8.5).</summary>
         public const float Speed = 8.5f, Accel = 3.4f;
@@ -124,6 +126,18 @@ namespace ChessFight.PawnRush
             public List<Vector3> path;
             public CourseEagleRun run;
             public CourseEagleBird bird;
+            // R1234 (CourseEagleFlights.Turns.cs; the PC that decides): which came first, its turn over its pawn (since when, over it
+            // since, not asked to stand aside before; crowded: another over a pawn too near), waiting for it (since when, where,
+            // straight there or along the way)
+            public int order;
+            public bool turn, waiting, waitStraight, crowded;
+            public float turnFrom, overSince = -1f, asideAt, queued, waitLook, waitS;
+            public Vector3 waitAt;
+            // when its last turn began (-1: none yet); when, and where, another last could not appear for it
+            public float had = -1f, blocks = -99f;
+            public Vector3 blockAt;
+            // how high it has to be here to pass over another (float.MinValue: no matter), looked at next
+            public float liftY = float.MinValue, liftAt;
             public bool Carrying => doing == Doing.CarryingLeft || doing == Doing.CarryingRight;
         }
 
@@ -328,6 +342,7 @@ namespace ChessFight.PawnRush
                 if (doneAt.TryGetValue(carry, out float at) && time - at < Again) continue;
                 int route = RouteFor(body.Team);
                 if (!InSection(carry.HipsPosition, route, out float s)) continue;
+                if (StartTaken(carry, route, s, time)) continue;   // R1234: not in one place with another
                 var driver = cols[0].GetComponentInParent<ICharacterDriver>();
                 byte seat = driver != null && MiniGameBase.SeatOf != null ? MiniGameBase.SeatOf(driver) : MiniGameBase.NoSeat;
                 byte id = (byte)(made % 250);
@@ -342,35 +357,38 @@ namespace ChessFight.PawnRush
             }
         }
 
+        // Where the eagle for a pawn at sPawn on the way appears.
+        Vector3 StartAt(CourseEaglePath way, float sPawn, out float carrot)
+        {
+            float s0 = sPawn - ComeFrom;
+            carrot = Mathf.Max(0f, s0);
+            if (s0 >= 0f)
+            {
+                Vector3 on = way.At(s0), high = on + Vector3.up * ComeUp;
+                return planner.ClearLine(high, way.At(s0 + 6f), AloneDepth, AloneDepth) ? high : on;
+            }
+            // Behind the entry: back along the way's start, as far as there is room.
+            Vector3 start = way.At(0f), back = -way.Dir(0f);
+            back.y = 0f;
+            back = back.sqrMagnitude > 1e-4f ? back.normalized : -(section.EntryWorld.rotation * Vector3.forward);
+            foreach (float run in new[] { -s0, -s0 * .6f, 6f })
+            {
+                if (run < 1f) continue;
+                Vector3 p = start + back * run + Vector3.up * run * .15f;
+                if (planner.ClearLine(p, start, AloneDepth, AloneDepth)) return p;
+            }
+            return start;
+        }
+
         Eagle Spawn(ICarriable carry, byte seat, int route, float sPawn, byte id)
         {
             var way = ways[route];
             var e = new Eagle { id = id, carry = carry, seat = seat, route = route, sPawn = sPawn, seenAt = Time.time, aimAt = 0f };
             e.lastHips = carry.HipsPosition;
+            e.order = made;
+            e.queued = Time.time;
             float s0 = sPawn - ComeFrom;
-            Vector3 from;
-            if (s0 >= 0f)
-            {
-                from = way.At(s0);
-                Vector3 high = from + Vector3.up * ComeUp;
-                if (planner.ClearLine(high, way.At(s0 + 6f), AloneDepth, AloneDepth)) from = high;
-                e.carrot = s0;
-            }
-            else
-            {
-                // Behind the entry: back along the way's start, as far as there is room.
-                Vector3 start = way.At(0f), back = -way.Dir(0f);
-                back.y = 0f;
-                back = back.sqrMagnitude > 1e-4f ? back.normalized : -(section.EntryWorld.rotation * Vector3.forward);
-                from = start;
-                foreach (float run in new[] { -s0, -s0 * .6f, 6f })
-                {
-                    if (run < 1f) continue;
-                    Vector3 p = start + back * run + Vector3.up * run * .15f;
-                    if (planner.ClearLine(p, start, AloneDepth, AloneDepth)) { from = p; break; }
-                }
-                e.carrot = 0f;
-            }
+            Vector3 from = StartAt(way, sPawn, out e.carrot);
             e.pos = e.prev = from;
             Vector3 toward = way.At(Mathf.Max(0f, s0) + 4f) - from;
             if (toward.sqrMagnitude < .01f) toward = way.Dir(Mathf.Max(0f, s0));
@@ -398,6 +416,7 @@ namespace ChessFight.PawnRush
                 Scan(time);
             }
             StepSearches(time);
+            if (authority) StepTurns(time);   // R1234
             for (int i = 0; i < eagles.Count; i++)
             {
                 var e = eagles[i];
@@ -457,6 +476,12 @@ namespace ChessFight.PawnRush
             e.lastHips = hips;
             // Along the way: a point a little ahead of where it is, toward its pawn's place on the way.
             float sMe = way.Nearest(e.pos, out float offMe, e.carrot - 10f, e.carrot + 10f);
+            if (authority && e.waiting)
+            {
+                Wait(e, hips, dt, time, sMe, offMe);   // R1234: another first
+                if (e.age > FadeIn * .5f) TakeLegs(e);
+                return;
+            }
             if (time >= e.aimAt)
             {
                 e.aimAt = time + AimEvery;
@@ -543,6 +568,22 @@ namespace ChessFight.PawnRush
                 float d = Vector3.Distance(target, e.pos);
                 speed = Mathf.Min(FetchSpeed, Mathf.Sqrt(2f * FetchAccel * .6f * left), d * 2.5f);
             }
+            Steer(e, target, speed, over, dt, time);
+            if (authority && e.age > FadeIn * .5f) TakeLegs(e);
+        }
+
+        // Towards a point at a speed, over its pawn (over) or on its way, past the others.
+        void Steer(Eagle e, Vector3 target, float speed, bool over, float dt, float time)
+        {
+            Vector3 go = Flat(target - e.pos);
+            if (e.waiting && go.sqrMagnitude < .04f) go = Flat(e.bird.Body * Vector3.forward);   // (there already: out of the way of one that comes)
+            if (go.sqrMagnitude > .04f && (!over || (target - e.pos).sqrMagnitude > 16f))
+            {
+                // R1234: slower behind one that goes the same way, higher over one that hovers or comes.
+                go.Normalize();
+                speed *= Trail(e, go);
+                target.y = Mathf.Max(target.y, Over(e, go, time));
+            }
             Vector3 to = target - e.pos;
             float dist = to.magnitude;
             Vector3 want = dist > 1e-3f ? to / dist * speed : Vector3.zero;
@@ -552,7 +593,6 @@ namespace ChessFight.PawnRush
             e.vel = Vector3.MoveTowards(e.vel, want, FetchAccel * dt);
             e.pos += e.vel * dt;
             if (e.age > FadeIn * .5f) BreakThrough(e);
-            if (authority && e.age > FadeIn * .5f) TakeLegs(e);
         }
 
         // R1200 (a client; the user: "독수리가 길을 못찾고 잡기는 하지만 안잡혔을 때도 있었던거 같아"): drawn where the host's is. It
@@ -690,14 +730,16 @@ namespace ChessFight.PawnRush
             on.searchAt = time + SearchAgain;
         }
 
-        // Two eagles do not fly into each other (two pawns side by side): pushed apart, flat.
+        // Two eagles do not fly into each other: pushed apart, flat. (R1234: the one whose turn it is stays over its pawn's head
+        // whatever comes to wait near it - only one that carries pushes it: its legs are where the pawn's hands reach.)
         Vector3 Spread(Eagle e)
         {
             Vector3 push = Vector3.zero;
             foreach (var o in eagles)
             {
-                if (o == e || o.done || o.doing == Doing.Leaving) continue;
+                if (o == e || o.done || o.doing == Doing.Leaving || e.turn && e.arrived && !e.crowded && !o.Carrying) continue;
                 Vector3 d = e.pos - o.pos;
+                if (Mathf.Abs(d.y) >= LiftOver) continue;   // (one passing over the other)
                 d.y = 0f;
                 float m = d.magnitude;
                 if (m >= Apart) continue;
@@ -705,6 +747,16 @@ namespace ChessFight.PawnRush
                 push += away * (Apart - m) * 1.5f;
             }
             return push;
+        }
+
+        // A leg by its foot, taken with the grab button from these hips. (12-24, the team's play: "언제는 독수리가 잡히고 언제는
+        // 안잡힘") a little forgiving: the eagle sways over a pawn that walks, and a pawn reaching up from a step or a jump is
+        // lower or higher than one standing.
+        static bool InReach(Vector3 foot, Vector3 hips)
+        {
+            Vector3 flat = hips - foot;
+            flat.y = 0f;
+            return flat.magnitude <= GrabFlat && foot.y - hips.y <= 2.1f && foot.y - hips.y >= -.4f;
         }
 
         // (The PC that decides.) A pawn takes a leg: its hand closed on it, or the grab button held with the hands at it
@@ -731,12 +783,7 @@ namespace ChessFight.PawnRush
                     {
                         var pawn = c.GetComponentInParent<IMiniGamePawn>();
                         if (pawn == null || !pawn.GrabHeld || pawn.Down) continue;
-                        Vector3 hips = carry.HipsPosition, foot = leg.position;
-                        Vector3 flat = hips - foot;
-                        flat.y = 0f;
-                        // (12-24, the team's play: "언제는 독수리가 잡히고 언제는 안잡힘") a little more forgiving: the eagle sways over
-                        // a pawn that walks, and a pawn reaching up from a step or a jump is lower or higher than one standing
-                        if (flat.magnitude > GrabFlat || foot.y - hips.y > 2.1f || foot.y - hips.y < -.4f) continue;
+                        if (!InReach(leg.position, carry.HipsPosition)) continue;
                     }
                     Board(e, carry, c.GetComponentInParent<IHangPose>(), driver, left);
                     break;
@@ -862,6 +909,7 @@ namespace ChessFight.PawnRush
             }
             // Held back (caught on something): it slows for the rider, and speeds up again once it is under it.
             float rateWant = worst <= Lag ? 1f : Mathf.Clamp(1f - (worst - Lag) / LagFull, .15f, 1f);
+            rateWant = Mathf.Min(rateWant, RideGap(e, run.Path.Dir(s)));   // R1234: not into one that carries ahead of it
             e.rate = Mathf.MoveTowards(e.rate, rateWant, (rateWant < e.rate ? 2.5f : .8f) * dt);
             if (e.runT < run.Total) return;
             // Over the exit: let go, a little forward.

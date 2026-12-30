@@ -290,7 +290,7 @@ namespace ChessFight.PawnRush
             {
                 PitGround(b, p);
                 b.Trigger<KillVolume>("JW dust pit " + (p + 1) + " (dead zone)", V(Pits[p].x, -T.PitD - T.PitRise - 2f, Pits[p].z), V(Pits[p].y, -T.PitKill, Pits[p].w))
-                 .SetRespawnDelay(0f);
+                 .SetRespawnDelay(T.Respawn);
             }
             // The entry's apron over the pit's south-east corner and the rail between it and the sieves (so nobody steps from
             // it onto the first sieve past the first gap).

@@ -413,8 +413,9 @@ namespace ChessFight.Game
 
         bool EnterDown => (LegacyKeys.Down(KeyCode.Return) || LegacyKeys.Down(KeyCode.KeypadEnter)) && Time.unscaledTime - turnedAt >= TurnGuardKey;
 
-        // Keys work whatever happens to the pointer path, which is the point: 매칭 시작 (and the mode screen's own
-        // button) is also Enter, the friend list F, the mode screen M.
+        // Keys work whatever happens to the pointer path, which is the point: the mode screen's own button is also Enter,
+        // the friend list F, the mode screen M. In the lobby itself Enter is the chat's (R1234, the user 12-30: "로비에서 엔터로
+        // 채팅 활성화 (현재 엔터 누르면 매칭이 돌아감)"): it starts no matching, whether the chat can open or not.
         void Shortcuts()
         {
             bool enter = EnterDown;
@@ -433,6 +434,7 @@ namespace ChessFight.Game
             {
                 // R738: the key's sounds as a click's would be (the settings window plays its own).
                 if (SettingsWindow.IsOpen) SettingsWindow.Back();
+                else if (ChatBox.OverRoom && ChatBox.PutAway()) MenuSound.Play(MenuSound.Kind.Close);
                 else if (voiceMenuIndex >= 0) { MenuSound.Play(MenuSound.Kind.Close); CloseVoiceMenu(); }
                 // R1009: the code window can open over the mode screen ("방 번호로 참가"), so it shuts first.
                 else if (Visible(codeModal)) { MenuSound.Play(MenuSound.Kind.Close); Close(codeModal); }
@@ -444,6 +446,8 @@ namespace ChessFight.Game
                 else if (RulesOpen) { MenuSound.Play(MenuSound.Kind.Close); ShowRules(false); }   // R1161: back to the ranking
                 else if (nearOpen) { MenuSound.Play(MenuSound.Kind.Close); CloseNear(); }   // R1135: back to 꾸미기 or 도전과제
                 else if (Tab != LobbyTab.Play) { MenuSound.Play(MenuSound.Kind.Tab); SetTab(LobbyTab.Play); }   // R736: back from 기물 도감 · 전적
+                // The chat that is out goes in first, typing in it or not; the next Esc is the settings' (12-30, the user).
+                else if (ChatBox.PutAway()) MenuSound.Play(MenuSound.Kind.Close);
                 else SettingsWindow.Open();
                 return;
             }
@@ -455,18 +459,10 @@ namespace ChessFight.Game
                 return;
             }
             if (Visible(codeModal)) { if (enter) PressCode(); return; }
-            // R1135: on the mode screen Enter is its button - 선택 완료, or 방 만들기 - and nothing while a matching goes on. In
-            // the lobby it is the row's: 경기 시작, 매칭 시작 (or a member's 연습장에서 파티 합류); while the leader's matching
-            // goes on it opens the mode screen, as the card does. Not the second half of a double press (StationGuard).
+            // R1135: on the mode screen Enter is its button - 선택 완료, or 방 만들기 - and nothing while a matching goes on.
             if (ModeSelectOpen)
             {
                 if (enter && Usable(msDone)) { MenuSound.Play(MenuSound.Kind.Confirm); PressDone(); return; }
-            }
-            else if (enter && ChattingWith == 0 && Time.unscaledTime >= stationGuardUntil)   // an open 1:1 chat takes Enter (FriendChatWindow)
-            {
-                if (Usable(start)) { MenuSound.Play(MenuSound.Kind.Confirm); StartGame?.Invoke(); }
-                else if (Usable(play)) { FallbackSound(play); PressPlay(); }
-                else if (msModel.Busy && Usable(modeCard)) { MenuSound.Play(MenuSound.Kind.Open); OpenModeSelect(); }
             }
             if (LegacyKeys.Down(KeyCode.F))
             {

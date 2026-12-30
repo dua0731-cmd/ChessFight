@@ -8,8 +8,8 @@ namespace ChessFight.Network
     //   Relief   the obstacle section before a mini-game gets easier - an easy way opens and what strikes pawns
     //            switches off - once one team has cleared that mini-game (the user's option 1, the default since
     //            R962), or once both have (option 2), or never.
-    //   After    what a team that has cleared its mini-game meets: its gate open (as before), a pad at the gate that
-    //            most of the team must stand on together (option 3), or its gate open and the other team's gate
+    //   After    what a team that has cleared its mini-game meets: its gate open, a pad at the gate that
+    //            most of the team must stand on together (option 3, the only way since R1234), or its gate open and the other team's gate
     //            opening GateDelay seconds later whether that team has cleared or not (option 4).
     //   EndingMap (JY-audience-hall, 11-21: "아예 이 구간을 여러개를 만들어보고 직접 플레이하며 비교해보려고 해") which
     //            audience hall the round ends in: drawn from the seed like any slot (as before), or one of the halls A
@@ -38,10 +38,16 @@ namespace ChessFight.Network
     // R1214 (dy 2026-12-28: "경기 끝나는 조건만 당장 설정해 넣어"; on 12-27 bots stood on the crown platform and the race went
     // on): Finish, whether the bots on the crown platform count toward their team's majority as people do (the first
     // choice), or only people do, so the race waits for them (the only way until then). Without bots both are the same.
+    //
+    // R1234 (the user 2026-12-30: "규칙은 한 팀이 깨면, 모여서 발판을 기본 값으로 고정(제출용 빌드와 개발 빌드 둘다 적용)"): Relief and After
+    // are settled as the ending map was (R1042) - one choice each, number 0, which any number in their bits reads as: relief
+    // once one team has cleared, and a cleared game's gate opened by the team on its pad. A room, a random match and an
+    // offline test all play so, in either edition, and the room's panel shows no row for them. The other ways' code stays
+    // (MiniGameSection.Rules.cs), reached by no number. AfterGather was 1 and AfterStraight 0 up to protocol v127.
     public struct PawnRushRules
     {
-        public const int ReliefFirst = 0, ReliefOff = 1, ReliefBoth = 2;
-        public const int AfterStraight = 0, AfterGather = 1, AfterDelay = 2;
+        public const int ReliefFirst = 0, ReliefOff = 1, ReliefBoth = 2, ReliefLast = ReliefFirst;
+        public const int AfterGather = 0, AfterStraight = 1, AfterDelay = 2, AfterLast = AfterGather;
         // JY-ending-throne-hall (2026-12-06): hall E, the throne stair of JY's concept art, is the fifth (MapLast 5).
         // R1041 (the user 2026-12-09: "마지막 왕좌 구간도 최신 버전으로 ... 빌드로 보니까 그레이 박스만 적용되어있었어"): a round
         // drew its ending among A-E, four of them gray boxes, so a build mostly showed a gray box.
@@ -74,14 +80,14 @@ namespace ChessFight.Network
         // stays as it is (a test may set it).
         public static PawnRushRules Current;
 
-        public int Encode() => Clamp(Relief, 2) + Clamp(After, 2) * 4 + Clamp(Skills, 2) * 32 + Clamp(Hold, 1) * 128
+        public int Encode() => Clamp(Relief, ReliefLast) + Clamp(After, AfterLast) * 4 + Clamp(Skills, 2) * 32 + Clamp(Hold, 1) * 128
                                + Clamp(EndingMap, MapLast) * 256 + Clamp(Promos, 2) * 4096 + Clamp(Dupes, 1) * 16384
                                + Clamp(Finish, 1) * 32768;
 
         public static PawnRushRules Decode(int packed)
         {
             if (packed < 0) packed = 0;
-            return new PawnRushRules { Relief = Clamp(packed & 3, 2), After = Clamp((packed >> 2) & 3, 2), EndingMap = Clamp((packed >> 8) & 7, MapLast),
+            return new PawnRushRules { Relief = Clamp(packed & 3, ReliefLast), After = Clamp((packed >> 2) & 3, AfterLast), EndingMap = Clamp((packed >> 8) & 7, MapLast),
                                        Skills = Clamp((packed >> 5) & 3, 2), Hold = Clamp((packed >> 7) & 1, 1),
                                        Promos = Clamp((packed >> 12) & 3, 2), Dupes = Clamp((packed >> 14) & 1, 1),
                                        Finish = Clamp((packed >> 15) & 1, 1) };
@@ -96,8 +102,8 @@ namespace ChessFight.Network
         public static readonly string[] Settings = { "낙오자 구제", "미니게임을 깬 뒤", "엔딩 맵" };
         public static readonly string[][] Choices =
         {
-            new[] { "한 팀이 깨면", "끔", "두 팀이 깨면" },
-            new[] { "바로 통과", "모여서 발판", "상대 문 20초 뒤" },
+            new[] { "한 팀이 깨면" },
+            new[] { "모여서 발판" },
             new[] { "E 왕좌 계단" },
         };
         // The panel's number of the ending map's setting (SectionPlaytest names the map by it).

@@ -458,3 +458,20 @@ B="/c/Program Files/Blender Foundation/Blender 5.2/blender.exe"
 - **내화벽:** `al_tower.py`의 `fire_wall()` 높이 2.4 m(돌 일곱 단, 기둥 중간에 놋쇠 띠). 판정 높이는 `FireWallH`.
 - **거품:** 판정이 `AlchemyBoil.shader`의 `Skin` 모양을 C#(`RoyalAlchemyLabTimes.FoamHeight`)로 옮겨 쓴다. **거품 모양을 바꾸면 둘을 함께 고친다.**
 - 착지 · 분출은 코드만 바뀌었다(설계서 '12-29 밤' 절).
+
+## 26. 슈퍼 점프의 예고 · 분출 · 자기 화면, 냉각관 덩이의 판정 (2026-12-30 저녁, 사용자 확인 전, main에 커밋)
+
+사용자 "연금술실 판정 넣어주고 콜라이더에 맞게 슈퍼 점프 할 때 각 플레이어 화면에 보이는 드로우콜 넣어줘" · "슈퍼 점프 나오는 연출이랑 예고를 좀 더 다듬어줘". 판정과 봇은 설계서 맨 위 절, 여기는 그림만.
+
+| 파일 | 무엇 |
+| --- | --- |
+| `AlchemyJump.shader` · `AL_Jump.mat` · `RoyalAlchemyLabDressing.Jumps.cs` | 원 열하나의 구덩이 빛, 테 둘레 빛과 고리, 창살 사이 빛, 낮은 김, 기둥. 드로우 한 번. `_AlchemyJumps[k]` = 던진 뒤 초, 예고 진행, 마지막 세기, 들이마신 정도 |
+| `AlchemyJumpScreen.shader` · `AL_JumpScreen.mat` · `RoyalAlchemyLabJumpScreen.cs` | 자기 폰이 던져질 때 자기 카메라에만. 가장자리 김, 속도선, 착지 김 |
+| `AlchemySpeck.shader`(`fine`) · `RoyalAlchemyLabDressing.Devices.cs` | 불티를 가늘고 뒤가 뾰족하게. 기둥은 `AL_Jet`에서 빠져 위로 옮김 |
+
+**찍어 보고 고친 것:**
+- 예고 김을 고리로 두니 창살 위에 밧줄이 뜬 것처럼 보였다 → 창살 전체를 덮는 납작한 층.
+- 퍼지는 김의 결을 고리를 따라 감으니 대리석, 그다음은 털목도리로 보였다 → 결을 바닥 면에 눕히고(위에서 본 자리로 읽음), 가장자리로 갈수록 옅게, 높이는 낮게.
+- 원의 색을 두 번 바꿔 넣어 동쪽 금 원의 김이 살구색이 됐다 → 벽과 같은 색 값을 그대로 넘긴다(`Metal`).
+- 자기 화면의 김이 가운데까지 덮어 갈 곳이 안 보였다 → 화면 가장자리 3분의 1 밖에서만, 0.6초 안에 걷힌다.
+- 사진: `$env:AL_ONLY='jump_,dev_lid,fly'` 뒤 `Run-RoyalAlchemyLab.ps1 -Shots`면 이것만 찍는다.

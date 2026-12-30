@@ -537,6 +537,11 @@ namespace ChessFight.RagdollLab
         public static Vector3 CrownArc(Vector3 from, Vector3 to, float t) =>
             Vector3.Lerp(from, to, t) + Vector3.up * (4f * Mathf.Clamp(0.15f * Vector3.Distance(from, to), 0.25f, 1.2f) * t * (1f - t));
 
+        /// <summary>R1234 (user 12-30: "상대가 다이빙이나 넘어져 있을 때 쪼고미가 안됨"): who the shout makes small - an enemy on its
+        /// feet, in a dive, down or getting up alike. The rest as every skill's: not a guarded one, one in the water, or one an
+        /// ultimate spares. (Down, it goes small where it lies: GiveCc knows no state, FunInsolentPop4 pops only one standing.)</summary>
+        bool ShoutFoe4(RagdollPawn o) => o != null && o != this && IsEnemyOf(o) && !o.SkillUntargetable && !o.Floating && !UltSpared(o);
+
         void UpdateInsolent(PawnRushSkillParams s, bool press, float dt)
         {
             switch (planPhase)
@@ -557,12 +562,12 @@ namespace ChessFight.RagdollLab
                     int n = 0;
                     foreach (var o in All)
                     {
-                        if (!UltFoe(o)) continue;
+                        if (!ShoutFoe4(o)) continue;
                         Vector3 off = Flat(o.bodies[0].position - me);
                         if (off.magnitude > s.shoutRange || (off.sqrMagnitude > 0.01f && Vector3.Angle(way, off) > s.shoutCone * 0.5f)) continue;
                         // R1034 (skill priority §4-2, B8): a wall between (not its own team's) or another floor - or one high
                         // in a jump - keeps the shout off.
-                        if (Mathf.Abs(o.bodies[0].position.y - me.y) > s.shoutHigh || !InSight4(o)) continue;
+                        if (Mathf.Abs(o.bodies[0].position.y - me.y) > s.shoutHigh || !InSightBody4(o)) continue;   // (R1234: wholly behind it)
                         if (!o.GiveCc(Cc4.Tiny, s.ShoutSeconds, this)) continue;   // (a stronger state on it: not taken, §4-4)
                         FunInsolentPop4(s, o, off);   // 12-05 fun test: 뿅 back 1 m, a teeter at an edge instead (RagdollPawn.FunQueenRook.cs)
                         n++;

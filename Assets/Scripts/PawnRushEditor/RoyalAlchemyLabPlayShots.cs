@@ -143,6 +143,11 @@ namespace ChessFight.PawnRush.Editor
             ("dev_fork2", 10.5f, B.OnAxis(3.4f, -B.ForkRow - 6.2f, B.L4) + V(0f, 3f, 0f), B.OnAxis(0f, -B.ForkRow + 2f, B.L4) + V(0f, 1.6f, 0f), 60f),
             ("dev_lidtell", 9.1f, B.OnAxis(3.4f, -5.4f, B.L4) + V(0f, 3.2f, 0f), B.OnAxis(0f, 1.4f, B.L4) + V(0f, .8f, 0f), 60f),
             ("dev_lidfire", 9.75f, B.OnAxis(3.4f, -5.4f, B.L4) + V(0f, 3.2f, 0f), B.OnAxis(0f, 1.4f, B.L4) + V(0f, .8f, 0f), 60f),
+            // the super jump's warning, burst and rest (12-30): over the landing's circles as the user pictured them, and from behind whoever stands on the west one
+            ("jump_a1", 8.7f, OverFork, AtFork, 60f), ("jump_a2", 9.3f, OverFork, AtFork, 60f), ("jump_a3", 9.7f, OverFork, AtFork, 60f), ("jump_a4", 9.93f, OverFork, AtFork, 60f),
+            ("jump_b1", 10.04f, OverFork, AtFork, 60f), ("jump_b2", 10.14f, OverFork, AtFork, 60f), ("jump_b3", 10.35f, OverFork, AtFork, 60f), ("jump_b4", 10.7f, OverFork, AtFork, 60f), ("jump_b5", 11.0f, OverFork, AtFork, 60f),
+            ("jump_w1", 9.4f, BehindWest, AtWest, 60f), ("jump_w2", 9.85f, BehindWest, AtWest, 60f), ("jump_w3", 10.08f, BehindWest, AtWest, 60f), ("jump_w4", 10.3f, BehindWest, AtWest, 60f), ("jump_w5", 10.8f, BehindWest, AtWest, 60f),
+            ("jump_e1", 14.8f, BehindEast, AtEast, 60f), ("jump_e2", 15.2f, BehindEast, AtEast, 60f),
             // as a pawn sees it
             ("game_plate", 1.0, V(0f, 7.2f, 27.5f), V(-3f, 5.4f, 36f), 60f),
             ("game_bridge", 2.2, V(-9f, 7f, 33.9f), V(-18f, 5f, 39f), 60f),
@@ -161,6 +166,12 @@ namespace ChessFight.PawnRush.Editor
         static readonly string[] Only = (Environment.GetEnvironmentVariable("AL_ONLY") ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
 
         static Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
+        static Vector3 OverFork => B.ForkCircle(1) + V(-1.6f, 2.7f, -3.6f);
+        static Vector3 AtFork => B.ForkCircle(2) + V(-.9f, .3f, -.4f);
+        static Vector3 BehindWest => B.Hop3From[0] + V(-5.2f, 2.2f, -1.6f);
+        static Vector3 AtWest => B.Hop3From[0] + V(0f, 1.1f, .3f);
+        static Vector3 BehindEast => B.Hop5From[0] + V(5.2f, 2.2f, -1.6f);
+        static Vector3 AtEast => B.Hop5From[0] + V(0f, 1.1f, .3f);
 
         // When joint k opens the second time, and a place by it: along the pipe, across it, over it.
         static float JointAt(int k) => (float)((RoyalAlchemyLabTimes.Joints - 1 - k) * RoyalAlchemyLabTimes.JointStep + RoyalAlchemyLabTimes.JointCycle);
@@ -211,7 +222,7 @@ namespace ChessFight.PawnRush.Editor
         {
             if (change == PlayModeStateChange.EnteredPlayMode && SessionState.GetBool(ActiveKey, false))
             {
-                placed = null; camera = null; mode = 0; frames = 0; bad = 0;
+                placed = null; camera = null; flyers = null; flyRound = 0; mode = 0; frames = 0; bad = 0;
                 began = EditorApplication.timeSinceStartup;
                 Application.logMessageReceived += OnLog;
                 EditorApplication.update -= Tick;
@@ -251,8 +262,16 @@ namespace ChessFight.PawnRush.Editor
                     if (Only.Length == 0) Cost(dressing);
                     Check("L2 the hall's light", GameCourses.Weight > .99f, "'" + GameCourses.Current + "' at " + F(GameCourses.Weight));
                     Pictures("");
-                    if (Only.Length == 0 || Only.Contains("dive")) { mode = 5; return; }
+                    if (Only.Length == 0 || Only.Contains("fly")) { mode = 7; return; }
+                    if (Only.Contains("dive")) { mode = 5; return; }
                     Stop();
+                    return;
+                }
+                if (mode == 7)
+                {
+                    if (!Fly()) return;
+                    if (Only.Length > 0 && !Only.Contains("dive")) { Stop(); return; }
+                    mode = 5;
                     return;
                 }
                 if (mode == 5)
@@ -278,7 +297,7 @@ namespace ChessFight.PawnRush.Editor
         static void DevicesTell()
         {
             var seen = placed.GetComponentInChildren<AlchemyDevices>();
-            bool drawn = seen != null && seen.Drawn.Count == 6 && seen.Drawn.All(q => q.sharedMaterial.shader.name.StartsWith("ChessFight/Alchemy", StringComparison.Ordinal) && q.sharedMaterial.shader.isSupported);
+            bool drawn = seen != null && seen.Drawn.Count == 7 && seen.Drawn.All(q => q.sharedMaterial.shader.name.StartsWith("ChessFight/Alchemy", StringComparison.Ordinal) && q.sharedMaterial.shader.isSupported);
             if (!drawn) { Check("M25 the devices' effects", false, seen == null ? "none" : seen.Drawn.Count + " drawn"); return; }
             var wrong = new List<string>();
             float differ = 0f;
@@ -311,7 +330,7 @@ namespace ChessFight.PawnRush.Editor
                     if (p > .1 && p < SteamJump.Burst) Is(s.z > .5f && s.x > 2f, "circle " + (k + 1) + " no column", t);
                     else if (p > SteamJump.Burst + .6 && j.Period - p > Math.Max(T.Smoke, j.Tell) + .01) Is(s.z < .001f, "circle " + (k + 1) + " column", t);
                 }
-                for (int k = 5; k < 8; k++) differ = Mathf.Max(differ, (seen.Jet(4) - seen.Jet(k)).magnitude);
+                for (int k = 5; k < 8; k++) differ = Mathf.Max(differ, (seen.Jet(4) - seen.Jet(k)).magnitude, (seen.Warning(4) - seen.Warning(k)).magnitude, seen.Grate(k) == null ? 1f : Mathf.Abs(seen.Grate(4).localPosition.y - seen.Grate(k).localPosition.y));
             }
             Check("M25 the devices' effects", wrong.Count == 0, wrong.Count == 0 ? string.Join(", ", seen.Drawn.Select(q => q.name + " " + q.GetComponent<MeshFilter>().sharedMesh.vertexCount)) : string.Join("; ", wrong));
             Check("M26 the landing's four circles alike", differ < .001f, "at most " + F(differ) + " apart");
@@ -535,6 +554,63 @@ namespace ChessFight.PawnRush.Editor
             texture.Release();
             Object.DestroyImmediate(texture);
             Object.DestroyImmediate(picture);
+        }
+
+        // M27 .. M29 What a super jump looks like to whoever it throws, on their own screen only (AlchemyJumpScreen): two real pawns by the west
+        // pier's first circle, one on it and one beside it. First this PC's is the one beside: nothing. Then it is the one thrown.
+        static GameObject[] flyers;
+        static ICharacterDriver[] flies;
+        static double flyAt, flyStarted, flySure;
+        static int flyRound, flySnap, flyBefore, flyLanded;
+        static double flyDown;
+        static readonly double[] FlySnaps = { .06, .16, .32, .6, 1.0 };
+
+        static bool Fly()
+        {
+            const string PawnPath = "Assets/Prefabs/RagdollPawn.prefab";
+            var seen = placed.GetComponentInChildren<AlchemyJumpScreen>();
+            var jump = placed.GetComponentInChildren<AlchemyDevices>().Jump(0);
+            Vector3 way = Vector3.ProjectOnPlane(jump.Landing - jump.FloorAt, Vector3.up).normalized, side = new Vector3(-way.z, 0f, way.x);
+            double now = ObstacleClock.Now;
+            if (flyers == null)
+            {
+                ObstacleClock.Use(null);
+                now = ObstacleClock.Now;
+                flyAt = jump.Phase + jump.NextFire(now + 1.5) * (double)jump.Period;
+                flyers = new GameObject[2]; flies = new ICharacterDriver[2];
+                for (int i = 0; i < 2; i++)
+                {
+                    Vector3 at = jump.FloorAt + (i == 0 ? Vector3.zero : -way * (jump.Radius + .7f)) + Vector3.up * .05f;
+                    flyers[i] = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(PawnPath), frame.TransformPoint(at), Quaternion.LookRotation(frame.TransformDirection(way)));
+                    flies[i] = flyers[i].GetComponentInChildren<ICharacterDriver>();
+                    flies[i].SetCommand(default);
+                }
+                MiniGameBase.LocalDriver = flies[flyRound == 0 ? 1 : 0];
+                flyBefore = seen.Shown; flyLanded = seen.Landed; flySnap = 0; flyStarted = flySure = flyDown = -1.0;
+                return false;
+            }
+            double since = now - flyAt;
+            if (since >= 0.0 && flyStarted < 0.0 && seen.Flying) flyStarted = since;
+            if (flySure < 0.0 && seen.Lines > .1f) flySure = since;
+            if (flyDown < 0.0 && since > .5 && jump.Riding == 0) flyDown = since;
+            Vector3 hips = frame.InverseTransformPoint(flies[0].FollowTarget.position);
+            if (flyRound == 1)
+            {
+                bool snap = flySnap < FlySnaps.Length ? since >= FlySnaps[flySnap] : flySnap < FlySnaps.Length + 2 && seen.Landed > flyLanded && since >= flyDown + (flySnap == FlySnaps.Length ? .06 : .25);
+                camera.transform.position = frame.TransformPoint(hips - way * 4.4f + Vector3.up * 1.6f);
+                if (snap) { flySnap++; Snap("fly_" + flySnap, hips - way * 4.4f + Vector3.up * 1.6f, hips + way * 3f, 60f); }
+            }
+            if (since < 4.5) return false;
+            if (flyRound == 0) Check("M27 nothing for the one beside it", seen.Shown == flyBefore && !seen.Drawing, (seen.Shown - flyBefore) + " shown while another was thrown");
+            else
+            {
+                Check("M28 it starts with the throw", flyStarted >= 0.0 && flyStarted < .12 && flySure > 0.0 && flySure < .6 && seen.Shown == flyBefore + 1, "on " + F(flyStarted) + " s after it, the lines " + F(flySure) + " s");
+                Check("M29 it ends with the landing", seen.Landed == flyLanded + 1 && !seen.Drawing && flySnap == FlySnaps.Length + 2, (seen.Landed - flyLanded) + " landing(s), down " + F(flyDown) + " s after the throw, " + flySnap + " pictures");
+            }
+            foreach (var g in flyers) Object.Destroy(g);
+            flyers = null;
+            MiniGameBase.LocalDriver = null;
+            return ++flyRound == 2;
         }
 
         // A real pawn off the exit's floor into the open flask, seen from over the lid and from beside the ball, a quarter of a second apart.

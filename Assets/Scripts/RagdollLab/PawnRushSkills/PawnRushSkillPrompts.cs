@@ -55,6 +55,7 @@ namespace ChessFight.RagdollLab
             else if (Mathf.Abs(at - middle) > .02f) middle = Mathf.Lerp(middle, at, 1f - Mathf.Exp(-5f * (time - drawnAt)));
             shownCase = now;
             drawnAt = time;
+            HudRows.MarksAt();
             var was = GUI.color;
             alpha = was.a * Mathf.Clamp01((time - shownAt) / FadeSeconds);
             u = HudGlass.Scale * Size;

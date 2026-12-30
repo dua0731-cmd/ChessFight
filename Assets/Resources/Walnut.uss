@@ -121,16 +121,16 @@
 .chat-lobby { display: flex; left: 18px; bottom: 26px; width: 292px; }
 .chat-head, .chat-send, .chat-empty { display: none; }
 .chat-dock .chat-panel { height: 178px; border-width: 0; border-left-width: 3px; border-radius: 0; border-color: rgb(245, 220, 174); background-color: rgba(34, 19, 10, 0.97); }
-.chat-lobby.chat-folded .chat-panel { height: 29px; }
+.chat-dock.chat-folded .chat-panel { height: 29px; }
 .chat-dock .chat-head { display: flex; flex-shrink: 0; flex-direction: row; align-items: center; height: 29px; margin: 0; padding: 0 11px 0 13px; border-width: 0;
     --wn-face: rgb(143, 85, 38); --wn-low: rgb(100, 58, 27); --wn-lean: 0; --wn-round: 0; --wn-feel: 0; }
-.chat-lobby .chat-head:hover:enabled { --wn-face: rgb(168, 103, 50); --wn-low: rgb(122, 73, 36); }
+.chat-dock .chat-head:hover:enabled { --wn-face: rgb(168, 103, 50); --wn-low: rgb(122, 73, 36); }
 .chat-head-mark { width: 15px; height: 15px; margin-right: 8px; color: rgb(255, 243, 226); }
 .chat-head-text { font-size: 13px; -unity-font-style: bold; color: rgb(255, 255, 255); }
 .chat-head-fold { width: 12px; height: 12px; color: rgb(255, 243, 226); }
 .chat-lobby .chat-tabs { display: none; }
 .chat-dock .chat-empty { position: absolute; left: 14px; right: 12px; bottom: 47px; font-size: 12px; white-space: normal; color: rgb(190, 166, 132); }
-.chat-lobby.chat-folded .chat-lines, .chat-lobby.chat-folded .chat-entry { display: none; }
+.chat-dock.chat-folded .chat-lines, .chat-dock.chat-folded .chat-entry, .chat-dock.chat-folded .chat-tabs { display: none; }
 .chat-dock .chat-lines { padding: 6px 10px 6px 11px; }
 .chat-dock .chat-line { margin-top: 4px; }
 .chat-dock .chat-name { margin-right: 6px; font-size: 12px; }

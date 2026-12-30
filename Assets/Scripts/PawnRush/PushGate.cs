@@ -17,6 +17,9 @@ namespace ChessFight.PawnRush
     // ease-out swing opened a pawn-wide slot after ~0.45 s of one pusher), and the leaves never stop dead at speed with
     // hands on them. However many push, the gate goes at most maxCrowd times one pusher's speed: the leaves' rings stay
     // under a run (~2.5 m/s). Fully open they stay open for everyone, for good. A bar over the gate shows how far it is.
+    // R1234 (12-30, the user: "마차뜰 클리어 성문 더 활짝 열리도록 변경"): whoever got through let go, and the bots at the first gap a pawn fits,
+    // so the gate was left at about 31 of its 100 degrees for everyone after. A gate that SwingsOn is pushed as before up
+    // to that gap and from there goes on by itself, as fast as maxCrowd pushers would take it, until it stands wide open.
     public sealed partial class PushGate : MonoBehaviour, ISectionNetPart
     {
         [Tooltip("Width of the opening, both leaves together (m)")]
@@ -43,6 +46,8 @@ namespace ChessFight.PawnRush
         // R616: the leaves' own look (Dress), and the sign's size
         Transform leftDress, rightDress;
         float labelSize = 1.1f;
+        bool swingsOn;      // R1234: past the first gap it opens the rest by itself
+        const float PawnGap = 31f;   // degrees: the leaves' inner corners a pawn's width apart (8 m gate; SmartBot.Gate, WayMap.GateOf)
         bool sign = true;   // "hold and push" over the gate (R1209: not in the carriage yard)
 
         public float Progress => progress;
@@ -55,6 +60,9 @@ namespace ChessFight.PawnRush
         // The judging PC's progress, on a PC that does not judge the gate (a match's client, once the host sends it).
         // It never closes.
         public void SetProgress(float value) => progress = Mathf.Max(progress, Mathf.Clamp01(value));
+
+        // The gate of R1234, set as it is built (the judging PC's alone to swing).
+        public PushGate SwingsOn() { swingsOn = true; return this; }
 
         public int NetBytes => 2;
         public void WriteNet(ref ChessFight.Network.NetBlock block) => block.Unit16(progress, 1f);
@@ -144,9 +152,9 @@ namespace ChessFight.PawnRush
                 Pushers = 0;
                 foreach (var driver in YardKit.CharactersNear(transform.position + Vector3.up * 1.5f, openingWidth * .5f + interactDistance + 1f))
                     if (Pushes(driver)) Pushers++;
-                if (Pushers > 0)
-                    progress = Mathf.Min(1f, progress + Time.fixedDeltaTime / Mathf.Max(.1f, pushSeconds)
-                                                        * Mathf.Min(Mathf.Max(1f, maxCrowd), 1f + (Pushers - 1) * crowdBonus));
+                float crowd = Mathf.Max(1f, maxCrowd), pace = Pushers > 0 ? Mathf.Min(crowd, 1f + (Pushers - 1) * crowdBonus) : 0f;
+                if (swingsOn && Swing >= PawnGap) pace = crowd;
+                if (pace > 0f) progress = Mathf.Min(1f, progress + Time.fixedDeltaTime / Mathf.Max(.1f, pushSeconds) * pace);
             }
             float swing = Swing;
             left.MoveRotation(transform.rotation * Quaternion.AngleAxis(-swing, Vector3.up));
