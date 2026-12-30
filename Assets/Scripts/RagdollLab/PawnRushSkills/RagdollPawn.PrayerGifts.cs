@@ -155,6 +155,7 @@ namespace ChessFight.RagdollLab
             if ((t.id == PawnRushSkillIds.Greed && t.phase >= 1) || (t.id == PawnRushSkillIds.HeavenKey && t.phase >= 1)
                 || t.id == PawnRushSkillIds.Reliquary) Free(t.target);
             if (t.id == PawnRushSkillIds.Skewer || t.id == PawnRushSkillIds.Reliquary) foreach (var p in t.crew) Free(p);
+            if (t.id == PawnRushSkillIds.Reliquary && t.owner != null) t.owner.BoxLoose();
             if (t.body != null) Object.Destroy(t.body.gameObject);
             t.body = null;
         }
@@ -981,7 +982,7 @@ namespace ChessFight.RagdollLab
         }
 
         // 고해성사책: the one hit and all who can hear it on their knees, the bishop preaching; a blow on him ends it. Preached to the
-        // end, or cut short with the key, the last "어흠!!" blows them all away.
+        // end, or cut short with the key, the last "왈!!" blows them all away.
         void StepBook(PrayerThing t, PrayerNumbers n)
         {
             if (t.phase == 1) { if (t.age >= t.life) t.over = true; return; }
@@ -1571,7 +1572,7 @@ namespace ChessFight.RagdollLab
                 for (int i = 0; i < all; i++)
                 {
                     var e = At(i);
-                    if (!t.seen.ContainsKey(e)) { t.seen[e] = 0f; boxFrom[e] = e.bodies[0].position; }
+                    if (!t.seen.ContainsKey(e)) { t.seen[e] = 0f; boxFrom[e] = e.bodies[0].position; BoxPass(e); }
                     e.Fly(Vector3.Lerp(boxFrom.TryGetValue(e, out var from) ? from : t.from, Spot(i), k), Vector3.zero, 180f * k, facing, 18f);
                 }
                 t.at = over;
@@ -1602,5 +1603,42 @@ namespace ChessFight.RagdollLab
         }
 
         readonly Dictionary<RagdollPawn, Vector3> boxFrom = new Dictionary<RagdollPawn, Vector3>();
+        readonly Dictionary<RagdollPawn, float> boxPass = new Dictionary<RagdollPawn, float>();   // (since when out of it, -1: still in)
+
+        /// <summary>Into the box and out of it they go past the bishop and past each other: bumping into him on the way they knocked him over,
+        /// and it all fell out at once.</summary>
+        void BoxPass(RagdollPawn e)
+        {
+            IgnorePiece(e, true);
+            foreach (var o in boxPass.Keys) if (o != null && o != e) o.IgnorePiece(e, true);
+            boxPass[e] = -1f;
+        }
+
+        /// <summary>...and bump into one another again once they are apart.</summary>
+        void StepBoxPass(float dt, bool all = false)
+        {
+            if (boxPass.Count == 0) return;
+            foreach (var e in new List<RagdollPawn>(boxPass.Keys))
+            {
+                float since = boxPass[e];
+                if (since < 0f && !all) continue;
+                if (e != null && e.bodies != null && !all)
+                {
+                    boxPass[e] = since += dt;
+                    bool near = (e.bodies[0].position - bodies[0].position).magnitude < 1f;
+                    foreach (var o in boxPass.Keys) near |= o != null && o != e && o.bodies != null && (o.bodies[0].position - e.bodies[0].position).magnitude < 0.9f;
+                    if (near && since < 2.5f) continue;
+                }
+                boxPass.Remove(e);
+                if (e == null || e.bodies == null) continue;
+                IgnorePiece(e, false);
+                foreach (var o in boxPass.Keys) if (o != null) o.IgnorePiece(e, false);
+            }
+        }
+
+        void BoxLoose()
+        {
+            foreach (var e in new List<RagdollPawn>(boxPass.Keys)) if (boxPass[e] < 0f) boxPass[e] = 0f;
+        }
     }
 }

@@ -499,7 +499,9 @@ namespace ChessFight.Network
         //      a build of one of them and this one never meet.
         // v141 (R1259, 2026-12-31): what the room does for a pawn far behind (bits 17-18 of its rules number) and the moment it is
         //      fetched to the throne room (SkillFxKind.SeventhRank with a count of 2).
-        public const string Protocol = "chessfight.dua0731.network.v141";
+        // v142 (R1259, 2026-12-31): two sizes of help for those behind: SeventhRank's count 3 is the small one, GiantPawn's count 30 what a
+        //      pawn on the 7th rank ran over or shrugged off. The room's bits 17-18 mean something else now (0: it runs by itself).
+        public const string Protocol = "chessfight.dua0731.network.v142";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
         public const uint DevAppId = 480;

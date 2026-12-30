@@ -593,6 +593,7 @@ namespace ChessFight.RagdollLab
         {
             if (PawnRushSkills == null) return;
             GiantKeys();             // R1259: a giant's keys are its own (RagdollPawn.Giant.cs)
+            RushKeys();              // R1259: the 7th rank's rush, too (RagdollPawn.SeventhRush.cs)
             RecordSkillTrail();      // R819: where this piece is, for the online casters' look-back (RagdollPawn.SkillLag.cs)
             skillMoveRaw = input.move;
             skillGrabRaw = input.grab;
