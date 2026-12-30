@@ -43,6 +43,7 @@ namespace ChessFight.Game
             all.pickingMode = PickingMode.Ignore;
             all.style.unityFont = RuntimePanels.BodyFont;
             RuntimePanels.MarkFace(all);
+            GamePad.GuardFocus(all);
 
             matchShade = new VisualElement { pickingMode = PickingMode.Ignore };
             LobbyArt.Fill(matchShade);

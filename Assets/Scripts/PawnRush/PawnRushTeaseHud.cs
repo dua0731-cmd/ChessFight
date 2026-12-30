@@ -121,7 +121,8 @@ namespace ChessFight.PawnRush
             bool asVictim = PawnRushTease.LastBlameAsVictim(mine, out var v) && !waiting && v.Age <= window && !(pressed && mineLast.At >= v.At);
             if (asAttacker && (!asVictim || a.At >= v.At)) text = Loc.F("{0} 메롱!", key);
             else if (asVictim) text = Loc.F("{0} 대꾸!", key);
-            else if (StartBar.Current != null && StartBar.Current.Remaining > 0f) text = Loc.F("Ctrl+1~5 감정표현    {0} 메롱", key);
+            else if (StartBar.Current != null && StartBar.Current.Remaining > 0f)
+                text = GamePad.Showing ? Loc.F("{0} 감정표현    {1} 메롱", GameSettings.KeyCap(GameKey.EmoteWheel), key) : Loc.F("Ctrl+1~5 감정표현    {0} 메롱", key);
             if (text == null) return;
             float unit = Mathf.Max(.75f, Screen.height / 1080f);
             float tall = 32f * unit, wide = Measure(text, 24f * unit).x;

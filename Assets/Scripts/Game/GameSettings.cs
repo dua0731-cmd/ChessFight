@@ -78,6 +78,9 @@ namespace ChessFight.Game
             Saved();
         }
 
+        // R1233: the key marks are the controller's now, or the keyboard's again (GamePad.Showing): only drawn anew, nothing was changed.
+        internal static void MarksChanged() => Version++;
+
         static void Saved()
         {
             Version++;
@@ -204,6 +207,7 @@ namespace ChessFight.Game
             StreamerMode.Set(HideNames, HideCodes);
             ApplyDisplay();
             ScreenOverlay.Ensure();
+            GamePadDriver.Ensure();
             SettingsBackdrop.Prewarm();
         }
 
@@ -286,12 +290,13 @@ namespace ChessFight.Game
             Saved();
         }
 
-        public static bool Held(GameKey key) => Get(Key(key, 0), false) || Get(Key(key, 1), false);
-        public static bool Pressed(GameKey key) => Get(Key(key, 0), true) || Get(Key(key, 1), true);
+        // (and the controller's button for it, R1233)
+        public static bool Held(GameKey key) => Get(Key(key, 0), false) || Get(Key(key, 1), false) || GamePad.Held(key);
+        public static bool Pressed(GameKey key) => Get(Key(key, 0), true) || Get(Key(key, 1), true) || GamePad.Pressed(key);
 
         // R1168: the talk key. Also while the match sheet or the Esc menu has the mouse (PointerTaken): the left and the
         // right button are theirs then, but a side button someone talks with went dead in the middle of the word.
-        public static bool TalkHeld => Talks(Key(GameKey.Talk, 0)) || Talks(Key(GameKey.Talk, 1));
+        public static bool TalkHeld => Talks(Key(GameKey.Talk, 0)) || Talks(Key(GameKey.Talk, 1)) || GamePad.Held(GameKey.Talk);
 
         static bool Talks(KeyCode code)
         {
@@ -313,10 +318,16 @@ namespace ChessFight.Game
             catch (InvalidOperationException) { return false; }
         }
 
-        // The movement keys as a stick: x right, y forward.
-        public static Vector2 Move =>
-            new Vector2((Held(GameKey.Right) ? 1 : 0) - (Held(GameKey.Left) ? 1 : 0),
-                        (Held(GameKey.Forward) ? 1 : 0) - (Held(GameKey.Back) ? 1 : 0));
+        // The movement keys as a stick: x right, y forward; the controller's left stick while no such key is down.
+        public static Vector2 Move
+        {
+            get
+            {
+                var keys = new Vector2((Held(GameKey.Right) ? 1 : 0) - (Held(GameKey.Left) ? 1 : 0),
+                                       (Held(GameKey.Forward) ? 1 : 0) - (Held(GameKey.Back) ? 1 : 0));
+                return keys != Vector2.zero ? keys : GamePad.Move;
+            }
+        }
 
         static bool sprintLatched;
         static int sprintFrame = -1;
@@ -327,11 +338,12 @@ namespace ChessFight.Game
         {
             get
             {
+                if (GamePad.Sprinting) return true;   // (held on it, or latched by its stick: whatever the keyboard's way is)
                 if (!SprintToggle) return Held(GameKey.Sprint);
                 if (sprintFrame != Time.frameCount)
                 {
                     sprintFrame = Time.frameCount;
-                    if (Pressed(GameKey.Sprint)) sprintLatched = !sprintLatched;
+                    if (Get(Key(GameKey.Sprint, 0), true) || Get(Key(GameKey.Sprint, 1), true)) sprintLatched = !sprintLatched;
                     if (Move == Vector2.zero) sprintLatched = false;
                 }
                 return sprintLatched;
@@ -339,9 +351,9 @@ namespace ChessFight.Game
         }
 
         // The mouse this frame with the sensitivity applied; LookY is positive
-        // for "look up" (inverted when the player asked for it).
-        public static float LookX => WheelUp ? 0f : Axis("Mouse X") * MouseScale;
-        public static float LookY => WheelUp ? 0f : Axis("Mouse Y") * MouseScale * (InvertY ? -1f : 1f);
+        // for "look up" (inverted when the player asked for it). The controller's right stick on top, with its own two settings.
+        public static float LookX => WheelUp ? 0f : Axis("Mouse X") * MouseScale + GamePad.Look.x;
+        public static float LookY => WheelUp ? 0f : Axis("Mouse Y") * MouseScale * (InvertY ? -1f : 1f) + GamePad.Look.y;
         /// <summary>The mouse this frame as a pointer: x right, y up, whatever the camera's inversion.</summary>
         public static Vector2 PointerMove => new Vector2(Axis("Mouse X"), Axis("Mouse Y")) * MouseScale;
 
@@ -381,9 +393,10 @@ namespace ChessFight.Game
         }
 
         // R674: the bound key as the HUD's small key squares write it ("F", "Shift", "좌클릭"): the first slot,
-        // else the second, "—" when both are empty.
+        // else the second, "—" when both are empty. R1233: the controller's button while that is what the player uses.
         public static string KeyCap(GameKey action)
         {
+            if (GamePad.Showing && GamePad.NameOf(action) is string button) return button;
             var key = Key(action, 0);
             if (key == KeyCode.None) key = Key(action, 1);
             switch (key)

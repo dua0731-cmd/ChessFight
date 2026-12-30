@@ -195,12 +195,14 @@ namespace ChessFight.Game
             try
             {
                 // Esc frees the mouse, unless the scene has the in-game menu (R148): then the menu takes it.
-                if (Input.GetKeyDown(KeyCode.Escape) && !GameMenu.Installed) Cursor.lockState = CursorLockMode.None;
+                if (LegacyKeys.Down(KeyCode.Escape) && !GameMenu.Installed) Cursor.lockState = CursorLockMode.None;
                 // Not while the match sheet holds the mouse (R131): its clicks are its own.
-                else if (Cursor.lockState != CursorLockMode.Locked && Application.isFocused && !GameSettings.PointerTaken
-                         && (Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1)))
-                    Cursor.lockState = CursorLockMode.Locked;
-                Cursor.visible = Cursor.lockState != CursorLockMode.Locked;
+                else if (Cursor.lockState != CursorLockMode.Locked && Application.isFocused && !GameSettings.PointerTaken)
+                {
+                    GamePad.GameWaits();   // R1233: whatever the controller does takes the mouse too; it does not point here
+                    if (Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1) || GamePad.Stirred) Cursor.lockState = CursorLockMode.Locked;
+                }
+                Cursor.visible = Cursor.lockState != CursorLockMode.Locked && !PadFocus.Active;
                 // The free camera (승규 10-22 on F1; was V, which push-to-talk took over in R131; F4 since R529).
                 // R1183: test builds only (a released online match seen from anywhere is a wall hack).
                 if (FlyKey != KeyCode.None && ChessFight.Network.TestSwitch.Allowed(Debug.isDebugBuild) && Input.GetKeyDown(FlyKey))
@@ -253,7 +255,11 @@ namespace ChessFight.Game
                 pitch = Mathf.Clamp(pitch - GameSettings.LookY * mouseSensitivity, FreeFly ? -85f : minPitch, FreeFly ? 85f : maxPitch);
                 float wheel = Input.mouseScrollDelta.y;
                 bool turned = Mathf.Abs(wheel) > 0.01f;
-                if (!Watching && WheelTaken != null && target != null && WheelTaken(target)) wheelFreeAt = Time.unscaledTime + WheelRest;
+                if (!Watching && WheelTaken != null && target != null && WheelTaken(target))
+                {
+                    wheelFreeAt = Time.unscaledTime + WheelRest;
+                    GamePad.TakeReel();
+                }
                 bool skills = Time.unscaledTime < wheelFreeAt;
                 if (skills && turned) wheelFreeAt = Time.unscaledTime + WheelRest;
                 if (!FreeFly && !fixedDistance && !skills && turned)

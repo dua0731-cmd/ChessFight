@@ -12,6 +12,7 @@ namespace ChessFight.Game
     ///
     /// Moving, jumping and holding on (the right button) go on under it; only the left button is the wheel's
     /// (GameSettings.WheelClick). A pick goes where a Ctrl key's goes (EmoteKeys.Pressed), so nothing new is sent online.
+    /// On the controller (R1233) d-pad up holds it, the right stick points and RT is the click.
     /// It opens only where the game reads the emote keys and the player has a piece that has emotes.
     /// </summary>
     [DefaultExecutionOrder(-10000)]   // before anything reads the keys of the frame
@@ -61,13 +62,15 @@ namespace ChessFight.Game
             var now = EmoteKeys.PlayerPiece?.Invoke() ?? piece;
             if (now != piece) { Close(); return; }   // promoted under it: not the emote that was pointed at
 
-            pointer = Vector2.ClampMagnitude(pointer + GameSettings.PointerMove / Travel, 1f);
+            if (GamePad.Showing) pointer = GamePad.Pointing(out var stick) ? stick : Vector2.zero;
+            else pointer = Vector2.ClampMagnitude(pointer + GameSettings.PointerMove / Travel, 1f);
             at = EmoteSlots.PlaceAt(pointer.x, pointer.y, places.Length, Still);
             if (Input.GetMouseButtonDown(0))
             {
                 GameSettings.WheelClick = true;
                 if (Play()) clicked = true;
             }
+            else if (GamePad.Pressed(GamePad.RT) && Play()) clicked = true;
             if (GameSettings.Held(GameKey.EmoteWheel)) return;
             if (!clicked) Play();
             Close();
@@ -99,6 +102,7 @@ namespace ChessFight.Game
         {
             if (!open) return;
             open = GameSettings.WheelUp = false;
+            GamePad.HoldBack(GamePad.RT);   // still down from the wheel: not a dive
         }
 
         void OnDisable()
@@ -135,7 +139,7 @@ namespace ChessFight.Game
                         on ? 1f : .8f, 1f, half, ScaleMode.ScaleAndCrop);
                 }
                 int key = i + 1;
-                if (empty || CourtCloset.NativeKey(piece, key) == places[i])
+                if (!GamePad.Showing && (empty || CourtCloset.NativeKey(piece, key) == places[i]))
                     HudGlass.KeyCap(new Rect(px - 23f * s, py + 34f * s, 46f * s, 19f * s), "Ctrl+" + key, s, 10f);
             }
 
@@ -148,7 +152,7 @@ namespace ChessFight.Game
                 if (empty) Below(Loc.T("상점에서 채울 수 있습니다"), x, y, s);
             }
             else HudGlass.Disc(x + pointer.x * 30f * s, y - pointer.y * 30f * s, 4f * s, HudGlass.Gold);
-            if (at < 0 || places[at] != 0) Below(Loc.T("놓으면 실행   좌클릭으로 연타"), x, y, s);
+            if (at < 0 || places[at] != 0) Below(GamePad.Showing ? Loc.F("놓으면 실행   {0}로 연타", GamePad.NameOf(GamePad.RT)) : Loc.T("놓으면 실행   좌클릭으로 연타"), x, y, s);
             GUI.color = old;
         }
 

@@ -18,7 +18,7 @@ namespace ChessFight.Game
             WarnText = C(255, 201, 190), LiveText = C(255, 190, 178), LiveDot = C(255, 107, 89);
 
         // How far a button is into its hover and its press (0..1), carried from frame to frame.
-        sealed class Touch { public float Over, Down; public bool Pointer; public int Frame = -1; }
+        sealed class Touch { public float Over, Down, Lit, Fill; public bool Pointer; public int Frame = -1; }
         readonly Dictionary<string, Touch> pressed = new Dictionary<string, Touch>();
         const float TouchTime = .12f, ShowTime = .14f;
 
@@ -166,11 +166,12 @@ namespace ChessFight.Game
         }
 
         // A press on `r`: true on the frame it is let go over it. `touch` is how far its hover and press have come.
-        bool Press(string id, Rect r, MenuSound.Kind sound, out Touch touch)
+        bool Press(string id, Rect r, MenuSound.Kind sound, out Touch touch, float lean = HudGlass.Lean)
         {
+            PadFocus.Offer("menu " + id, r, lean, id == "back" || id == "stay");   // R1237
             int control = GUIUtility.GetControlID(id.GetHashCode(), FocusType.Passive);
             var e = Event.current;
-            bool pointer = r.Contains(e.mousePosition), hit = false;
+            bool pointer = PadFocus.Under("menu " + id, r.Contains(e.mousePosition)), hit = PadFocus.Took("menu " + id);
             switch (e.GetTypeForControl(control))
             {
                 case EventType.MouseDown:
@@ -183,7 +184,8 @@ namespace ChessFight.Game
                     e.Use();
                     break;
             }
-            touch = TouchOf(id, pointer, GUIUtility.hotControl == control);
+            touch = TouchOf(id, pointer, GUIUtility.hotControl == control || PadFocus.Holds("menu " + id));
+            touch.Lit = PadRing.Glow("menu " + id);
             if (hit) MenuSound.Play(sound);
             return hit;
         }
@@ -201,8 +203,14 @@ namespace ChessFight.Game
                 var was = Coming();
                 HudGlass.Dusk(r, 6f * u, (3f + 1.5f * t.Over) * u, .45f);
                 HudGlass.Plate(plate, wood, u, deep - sunk, on ? 1f : .5f);
-                if (on && t.Over > 0f)
-                    HudGlass.Slant(new Rect(plate.x, plate.y, plate.width, plate.height - deep + sunk), plate, HudGlass.Lean, new Color(1f, .95f, .8f, (Bright(wood) ? .22f : .12f) * t.Over * (1f - .6f * t.Down)));
+                if (on && t.Over + t.Lit > 0f)
+                    HudGlass.Slant(new Rect(plate.x, plate.y, plate.width, plate.height - deep + sunk), plate, HudGlass.Lean, t.Lit > 0f && !Bright(wood) ? new Color(1f, .77f, .47f, .3f * t.Lit)
+                                      : new Color(1f, .95f, .8f, Mathf.Max((Bright(wood) ? .22f : .12f) * t.Over * (1f - .6f * t.Down), .46f * t.Lit)));
+                if (on && t.Fill > 0f)   // B held (GamePad.HeldToCancel)
+                {
+                    var face = new Rect(plate.x, plate.y, plate.width, plate.height - deep + sunk);
+                    HudGlass.Slant(new Rect(face.x, face.y, face.width * t.Fill, face.height), face, HudGlass.Lean, new Color(1f, .75f, .51f, .24f));
+                }
                 GUI.color = was;
             }
             return new Rect(plate.x, plate.y, plate.width, plate.height - deep + sunk);
@@ -226,12 +234,22 @@ namespace ChessFight.Game
 
         Rect Inside(Rect r) => new Rect(r.x + 14f * u, r.y, r.width - 28f * u, r.height);
 
+        // The controller's light on what is no leaning plate (R1237), under its words.
+        void Glowing(Rect r, Touch t)
+        {
+            if (!Painting || t.Lit <= 0f) return;
+            var was = Coming();
+            HudGlass.Slant(r, 0f, new Color(1f, .8f, .5f, .24f * t.Lit));
+            GUI.color = was;
+        }
+
         // The check of the user's sketch (R918): amber with its mark when on.
         bool Check(string id, float x, float y, float w, string text, bool on)
         {
             const float h = 28f, box = 17f;
             float words = Mathf.Min(w - box - 10f, Wide(text, 12.6f, FontStyle.Bold));
-            bool hit = Press(id, Place(x, y, box + 10f + words, h), MenuSound.Kind.Toggle, out var t);
+            bool hit = Press(id, Place(x, y, box + 10f + words, h), MenuSound.Kind.Toggle, out var t, 0f);
+            Glowing(Place(x - 5f, y, box + 20f + words, h), t);
             if (Painting)
             {
                 var r = Place(x + 2f, y + (h - box) * .5f, box, box);
@@ -253,7 +271,7 @@ namespace ChessFight.Game
         {
             var r = Place(x, y, w, TileTall);
             Touch t = null;
-            bool hit = Press(id, r, MenuSound.Kind.Toggle, out t);
+            bool hit = Press(id, r, MenuSound.Kind.Toggle, out t, 0f);
             float up = on ? 0f : 1.6f * u * t.Over * (1f - t.Down);
             var face = new Rect(r.x, r.y - up, r.width, r.height);
             float line = Mathf.Max(1f, Mathf.Round((on ? 2f : 1f) * u)), foot = Mathf.Round(TilePicture * u);
@@ -280,6 +298,7 @@ namespace ChessFight.Game
                 GUI.DrawTexture(top, picture, picture is RenderTexture ? ScaleMode.StretchToFill : ScaleMode.ScaleToFit, true);
                 GUI.color = was;
             }
+            Glowing(face, t);
             Rim(face, on ? GoldText : HudGlass.Alpha(HudGlass.Cream, Mathf.Lerp(.35f, .9f, t.Over)), 0f, on ? 2f : 1f);
             Say(name, new Rect(face.x + 8f * u, face.y + foot, face.width - 16f * u, face.height - foot), 14f, FontStyle.Bold, on ? HudGlass.Ink : White, TextAnchor.MiddleCenter);
             return hit && !on;
@@ -308,6 +327,7 @@ namespace ChessFight.Game
             {
                 var was = Coming();
                 HudGlass.Framed(r, HudGlass.Wood.Ivory, HudGlass.Amber, 1.6f * u, u);
+                if (t.Lit > 0f) HudGlass.Slant(r, HudGlass.Lean, new Color(1f, .77f, .3f, .45f * t.Lit));
                 GUI.color = was;
             }
             var face = on ? r : Plank(r, HudGlass.Wood.Walnut, t, 2f);

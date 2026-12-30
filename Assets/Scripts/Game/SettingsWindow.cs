@@ -46,7 +46,9 @@ namespace ChessFight.Game
         public static bool VoiceEcho { get; private set; }
 
         PanelSettings ownedPanel;
-        VisualElement root, tabsBox, subsBox, view, content, bar, thumb, layer;
+        VisualElement root, tabsBox, subsBox, view, content, bar, thumb, layer, padHost, desc;
+        Button reset;
+        PadPage padPage;
         Label descTitle, descText, descNote, resetText;
         readonly List<Action> refreshers = new List<Action>();
         // R1013: the open page's Info lines, read again every LiveEvery seconds.
@@ -163,7 +165,7 @@ namespace ChessFight.Game
         sealed class Gate : Item { }
 
         sealed class Section { public string Title, Note; public Item[] Items; }
-        sealed class Page { public string Name; public Section[] Sections; }
+        sealed class Page { public string Name; public Section[] Sections; public bool Pad; }
         sealed class Tab { public string Name; public Page[] Pages; }
 
         static readonly string[] OffOn = GameSettings.OffOn;
@@ -414,6 +416,23 @@ namespace ChessFight.Game
                         Pick("sprintmode", "질주 방식", new[] { "누르고 있기", "눌러서 전환" }, 0,
                              "질주 키를 누르고 있어야 달릴지, 한 번 눌러 전환할지 선택합니다.", drop: true),
                     } } } },
+                    // R1233 (GamePad): the player's Xbox controller. Its buttons are fixed: a page of their own shows them on it (R1235, PadPage).
+                    new Page { Name = "컨트롤러", Sections = new[]
+                    {
+                        new Section { Title = "컨트롤러", Items = new Item[]
+                        {
+                            new Info
+                            {
+                                Label = "연결 상태", Desc = "Xbox 컨트롤러가 이 PC에 연결되어 있는지 보여 줍니다. 게임 중에 연결해도 바로 쓸 수 있습니다.",
+                                Text = () => Loc.T(GamePad.Connected ? "연결됨" : "연결 안 됨"),
+                            },
+                            Switch("pad", "컨트롤러 사용", true, "끄면 컨트롤러 입력을 받지 않습니다."),
+                            Number("padsens", "시점 감도", .2f, 3f, .1f, 1f, v => Loc.F("{0}배", v.ToString("0.0")), "오른쪽 스틱으로 카메라를 돌리는 속도를 조절합니다."),
+                            Switch("padinvert", "스틱 상하 반전", false, "오른쪽 스틱의 상하 움직임을 반전합니다."),
+                            Number("paddead", "스틱 데드존", 5f, 50f, 5f, 20f, Percent, "스틱을 이만큼 기울여야 반응합니다. 손을 떼도 캐릭터나 카메라가 움직이면 높여 주세요."),
+                        } },
+                    } },
+                    new Page { Name = "컨트롤러 버튼", Pad = true, Sections = new Section[0] },
                     new Page { Name = "키 설정", Sections = new[]
                     {
                         new Section { Title = "이동", Note = "칸을 클릭한 뒤 새 키를 누르세요. 중복된 키는 서로 바뀌고, Delete 키로 지웁니다.", Items = new Item[]
@@ -640,6 +659,9 @@ namespace ChessFight.Game
             bar = root.Q<VisualElement>("s2-bar");
             thumb = root.Q<VisualElement>("s2-thumb");
             layer = root.Q<VisualElement>("s2-layer");
+            padHost = root.Q<VisualElement>("s2-pad");
+            desc = root.Q<VisualElement>(className: "s2-desc");
+            reset = root.Q<Button>("s2-reset");
             descTitle = root.Q<Label>("s2-desc-title");
             descText = root.Q<Label>("s2-desc-text");
             descNote = root.Q<Label>("s2-desc-note");
@@ -673,8 +695,19 @@ namespace ChessFight.Game
                 tabsBox?.Add(tab);
             }
 
+            // R1237, the controller: LB and RB turn the tabs, LT and RT their pages (on its own page they are shown as buttons, no more).
+            PadFocus.Tabs(tabsBox, by =>
+            {
+                tabIndex = (tabIndex + by + tabs.Count) % tabs.Count;
+                pageIndex = 0;
+                MenuSound.Play(MenuSound.Kind.Tab);
+                ShowTab();
+            }, false, () => padPage == null);
+            PadFocus.Scroller(view, by => ScrollTo(scroll + by));
+            PadFocus.Rowed(view, "s2-row");
+            root.Query<Label>(className: "s2-cap").ForEach(cap => keyCaps.Add(cap));
             Wire(root.Q<Button>("s2-back"), Back);
-            Wire(root.Q<Button>("s2-reset"), ResetPage);
+            Wire(reset, ResetPage);
             Wire(root.Q<Button>("s2-quit"), AskQuit);
             // R738: the window's sounds. 뒤로 and 게임 나가기 sound as the window closes or the question opens.
             MenuSound.Wire(root, b =>
@@ -718,11 +751,29 @@ namespace ChessFight.Game
                 var sub = new Button { text = Loc.T(pages[i].Name), focusable = false };
                 sub.AddToClassList("s2-sub");
                 sub.EnableInClassList("s2-sub-on", i == pageIndex);
-                sub.clicked += () => { if (pageIndex != index) { pageIndex = index; ShowTab(); } };
+                sub.clicked += () => { if (pageIndex != index) { pageIndex = index; TurnPage(); } };
                 ChunkyButtons.Springy(sub);
                 WalnutPlate.On(sub);
                 subsBox.Add(sub);
             }
+            if (pages.Length > 1)
+                PadFocus.Tabs(subsBox, by =>
+                {
+                    pageIndex = (pageIndex + by + pages.Length) % pages.Length;
+                    MenuSound.Play(MenuSound.Kind.Tab);
+                    TurnPage();
+                }, true, () => padPage == null);
+            ShowPage();
+        }
+
+        // Another page of the same tab: the list stays, so the plate just pressed springs back (made anew it only stood there).
+        void TurnPage()
+        {
+            CloseMenu();
+            waitingKey = null;
+            StopMic();
+            int i = 0;
+            foreach (var sub in subsBox.Children()) sub.EnableInClassList("s2-sub-on", i++ == pageIndex);
             ShowPage();
         }
 
@@ -733,6 +784,13 @@ namespace ChessFight.Game
             refreshers.Clear();
             live.Clear();
             var page = tabs[tabIndex].Pages[pageIndex];
+            // The controller fills the window beside the list; it has no lines, no describing box and nothing to reset.
+            padPage?.Close();
+            padPage = null;
+            if (padHost != null) padHost.style.display = page.Pad ? DisplayStyle.Flex : DisplayStyle.None;
+            foreach (var other in new[] { view, desc, reset })
+                if (other != null) other.style.display = page.Pad ? DisplayStyle.None : DisplayStyle.Flex;
+            if (page.Pad && padHost != null) padPage = new PadPage(padHost);
             // R747: every name, title and description below goes through Loc.T as it is drawn, so the whole window
             // follows the string table without each line in Schema being wrapped (the Korean stays the key).
             if (resetText != null) resetText.text = Loc.F("{0} 기본값 복원", Loc.T(page.Name));
@@ -827,6 +885,12 @@ namespace ChessFight.Game
                 Show();
             }
             Drag(track, At);
+            PadFocus.Adjust(track, by =>
+            {
+                GameSettings.SetFloat("vcthresh", Mathf.Round(Mathf.Clamp01(GameSettings.VoiceThreshold + by * .05f) * 20f) / 20f);
+                MenuSound.Play(MenuSound.Kind.Toggle);
+                Show();
+            });
             refreshers.Add(Show);
             rail.schedule.Execute(() =>
             {
@@ -873,6 +937,7 @@ namespace ChessFight.Game
             }
             prev.clicked += () => Step(-1);
             next.clicked += () => Step(1);
+            PadFocus.Adjust(val, by => { MenuSound.Play(MenuSound.Kind.Toggle); Step(by); });
             refreshers.Add(() =>
             {
                 var options = c.Options();
@@ -968,7 +1033,9 @@ namespace ChessFight.Game
                 option.EnableInClassList("s2-opt-on", i == chosen);
                 // a real mouse move only: a row sliding under a still cursor as the list scrolls does not take the light
                 option.RegisterCallback<PointerMoveEvent>(e => { if (hot != index && e.deltaPosition.sqrMagnitude > 0f) Light(index); });
-                option.clicked += Take;
+                option.clicked += () => { if (GamePad.Showing) hot = index; Take(); };
+                PadFocus.WhenChosen(option, () => Light(index));
+                if (i == chosen) PadFocus.First(option, 20);
                 ChunkyButtons.Springy(option);
                 list.Add(option);
                 rows.Add(option);
@@ -1023,6 +1090,7 @@ namespace ChessFight.Game
             }
 
             To((chosen - (shown - 1) / 2) * OptionHeight);
+            PadFocus.Scroller(clip, by => To(at + by));
 
             float grabY = 0, grabAt = 0;
             thumb.RegisterCallback<PointerDownEvent>(e =>
@@ -1101,6 +1169,7 @@ namespace ChessFight.Game
             stay.AddToClassList("s2-ask-btn");
             stay.AddToClassList(MenuSound.SoundClass(MenuSound.Kind.Close));
             stay.clicked += CloseMenu;
+            PadFocus.First(stay, 20);
             ChunkyButtons.Springy(stay);
             row.Add(stay);
             var quit = new Button { text = Loc.T("게임 나가기"), focusable = false };
@@ -1157,6 +1226,14 @@ namespace ChessFight.Game
             });
             track.RegisterCallback<PointerMoveEvent>(e => { if (track.HasPointerCapture(e.pointerId)) At(e.localPosition); });
             track.RegisterCallback<PointerUpEvent>(e => { if (track.HasPointerCapture(e.pointerId)) track.ReleasePointer(e.pointerId); });
+            PadFocus.Adjust(track, by =>
+            {
+                float v = Snap(s.Get() + by * s.Step);
+                if (Mathf.Abs(v - s.Get()) < 1e-4f) return;
+                s.Set(v);
+                MenuSound.Play(MenuSound.Kind.Toggle);
+                Show();
+            });
             refreshers.Add(Show);
         }
 
@@ -1342,9 +1419,18 @@ namespace ChessFight.Game
 
         // ---------- keys, reset ----------
 
+        // The keyboard's marks on the buttons below (ESC, DEL), away while the controller is in hand.
+        readonly List<Label> keyCaps = new List<Label>();
+        bool capsAway;
+
         void Update()
         {
             if (builtIn != Loc.Lang) { Rebuild(); return; }
+            if (capsAway != GamePad.Showing)
+            {
+                capsAway = GamePad.Showing;
+                foreach (var cap in keyCaps) cap.style.display = capsAway ? DisplayStyle.None : DisplayStyle.Flex;
+            }
             if (live.Count > 0 && Time.unscaledTime >= nextLive)
             {
                 nextLive = Time.unscaledTime + LiveEvery;
@@ -1456,6 +1542,7 @@ namespace ChessFight.Game
         void OnDestroy()
         {
             StopMic();
+            padPage?.Close();
             if (current == this || current == null) VoicePageOpen = VoiceEcho = false;
             if (current == this) current = null;
             if (ownedPanel != null) Destroy(ownedPanel);

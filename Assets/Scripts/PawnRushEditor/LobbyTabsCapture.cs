@@ -120,6 +120,7 @@ namespace ChessFight.PawnRush.Editor
             // R738: the settings window (its own picture: it covers the lobby) with 게임 나가기, then its question.
             ("8_settings", () =>
             {
+                SettingsWindow.Close();   // (left from the language before, it would be built again outside this picture)
                 RuntimePanels.CaptureTarget = settings;
                 try { SettingsWindow.Open(); }
                 finally { RuntimePanels.CaptureTarget = null; }
@@ -130,6 +131,17 @@ namespace ChessFight.PawnRush.Editor
             ("8d_settings_desc_quality", () => SettingsDesc("화면", "그래픽 품질")),
             ("8e_settings_desc_hud", () => SettingsDesc("게임플레이", "화면 표시")),
             ("8f_settings_desc_access", () => SettingsDesc("접근성", "보기 편하게")),
+            ("8g_settings_desc_pad", () => SettingsDesc("조작", "컨트롤러")),   // R1233
+            // R1235 (PadPage): the controller's buttons in every mode, two of them held on a made-up pad, one plate under the mouse, and
+            // the lines there again on the page before it.
+            ("8h_settings_pad_rush", () => { SettingsDesc("조작", "컨트롤러 버튼"); Is("the controller's page", PadPage.Current != null); PadPage.Current?.ShowMode(0); }),
+            ("8i_settings_pad_sword", () => { PadPage.Current.ShowMode(1); PadPage.Current.Pick(GamePad.RT); }),
+            ("8j_settings_pad_yard", () => { PadPage.Current.ShowMode(2); PadPage.Current.Pick(GamePad.Up); }),
+            ("8k_settings_pad_watch", () => { PadPage.Current.ShowMode(3); PadPage.Current.Pick(GamePad.RB); }),
+            ("8l_settings_pad_menu", () => { PadPage.Current.ShowMode(4); PadPage.Current.Pick(GamePad.A); }),
+            ("8m_settings_pad_held", () => { PadPage.Current.ShowMode(0); PadPage.Current.Pick(GamePad.LS); Hold(GamePad.LS, 1f); }),
+            ("8n_settings_pad_plate", () => { Hold(0); XInputPad.Pretend = null; PadPlate(true); }),
+            ("8o_settings_pad_after", () => { PadPlate(false); SettingsDesc("조작", "컨트롤러"); Is("the controller's page is gone", PadPage.Current == null); }),
             ("9_settings_quit", SettingsWindow.AskQuitNow),
             // R1009 (the user 12-05: "상대를 찾는 중 이랑 취소 버튼만 남기고 연습장으로 가기는 빼줘"): the lobby's matching card -
             // the search and 매칭 취소 only (R918's yard row - the leader's button, a member's line or button - is gone;
@@ -451,6 +463,104 @@ namespace ChessFight.PawnRush.Editor
             ("31h_pressed", () => { Click("goal-banner"); Is("pressed: 꾸미기 on its prize, no dot", hud.Tab == LobbyTab.Dress && Peek<int>("dressItem") == CourtInventory.Prize(1)); }),
             ("31i_back", () => { Is("and it is told", !CourtCloset.UnseenNews); hud.SetTab(LobbyTab.Play); Ahead(1.2f); Is("then only what came on", !Up("goal-banner") && Up("next-goal") && Peek<int>("goalShown") == 2); }),
             ("31j_end", () => { Ahead(6f); MatchRecords.Preview(Example()); Ahead(1f); Is("another's book: nothing to tell", !Up("next-goal") && !Up("goal-banner")); }),
+            // R1237: the screens by controller alone. Each step looks at what the one before it did; what the stick can never come to is an error.
+            ("43a_pad_lobby", () => { PadLayers(); SettingsWindow.Close(); Ask("EndGuide", false); PartyBegin(GameModes.KingRush.Key, 5); hud.SetTab(LobbyTab.Codex); hud.SetTab(LobbyTab.Play); Tap(GamePad.X); }),
+            ("43b_pad_codex", () => { PadAt("the lobby"); Is("the lobby begins on 매칭 시작", PadFocus.Chosen != null && PadFocus.Chosen.ClassListContains("fb-gold")); Tap(GamePad.RB); }),
+            ("43c_pad_goals", () => { Is("RB: 기물 도감", hud.Tab == LobbyTab.Codex); PadAt("기물 도감"); Tap(GamePad.RB); }),
+            ("43d_pad_record", () => { Is("RB: 도전과제", hud.Tab == LobbyTab.Goals); PadAt("도전과제"); Tap(GamePad.RB); }),
+            ("43e_pad_dress", () => { Is("RB: 전적", hud.Tab == LobbyTab.Record); PadAt("전적"); Tap(GamePad.RB); }),
+            ("43f_pad_around", () => { Is("RB: 상점", hud.Tab == LobbyTab.Dress); PadAt("상점"); Tap(GamePad.RB); }),
+            ("43g_pad_card", () => { Is("RB once more: 로비", hud.Tab == LobbyTab.Play); PadUnder(Find("mode-card", 0)); PadFocus.To(Find("mode-card", 0)); }),
+            // Any key is the keyboard's at once, any button the pad's; a stick still held as a key goes down does not take it back.
+            ("43g1_pad_key", () => { Is("what is chosen lies under the pointer", padUnder == 1); Key(KeyCode.LeftShift); }),
+            ("43g2_pad_back", () => { Is("a key: the keyboard's", !GamePad.Showing && !PadFocus.Active); Tap(GamePad.X); }),
+            ("43g3_pad_stick", () => { Is("a button: the pad's", GamePad.Showing && PadFocus.Active); Hold(0, 0f, new Vector2(0f, -.9f)); }),
+            ("43g4_pad_key", () => { Is("a stick held: the pad's", GamePad.Showing); Key(KeyCode.LeftShift); }),
+            ("43g5_pad_back", () => { Is("a key with the stick held: the keyboard's, and it stays so", !GamePad.Showing); Tap(GamePad.X); }),
+            ("43g6_pad_stick", () => { Is("a button: the pad's again", GamePad.Showing); Key(KeyCode.LeftShift); }),
+            ("43g7_pad_stick", () => { Is("a key again", !GamePad.Showing); Hold(0, 0f, new Vector2(.9f, 0f)); }),
+            ("43g8_pad_card", () => { Is("a stick tilted anew: the pad's", GamePad.Showing); Hold(0); PadFocus.To(Find("mode-card", 0)); }),
+            // B held calls the matching off, a short B does not, nor one held on a card or in the settings.
+            ("43ga_pad_match", () => { partyBusy = true; hud.Render(Party()); sent.Clear(); Tap(GamePad.B); }),
+            ("43gb_pad_hold", () => { Sent("a short B while matching", ""); Is("(it only went back)", !SettingsWindow.IsOpen && partyBusy); Hold(GamePad.B); }),
+            ("43gc_pad_hold", () => { }),
+            ("43gd_pad_hold", () => Sent("B held", "cancel")),
+            ("43ge_pad_again", () => { Sent("B held on: once", ""); Hold(0); partyBusy = true; hud.Render(Party()); Press("friends-open"); }),
+            ("43gf_pad_card", () => { Is("the party's card over the matching", Up("party-card") || hud.FriendsOpen); sent.Clear(); Hold(GamePad.B); }),
+            ("43gg_pad_card", () => Is("B: the card shuts", !Up("party-card") && !hud.FriendsOpen)),
+            ("43gh_pad_modes", () => { Sent("the B that shut the card, held on", ""); Hold(0); Press("mode-card"); }),
+            ("43gi_pad_modes", () => { Is("the mode screen while matching", hud.ModeSelectOpen); sent.Clear(); Hold(GamePad.B); }),
+            ("43gj_pad_modes", () => { }),
+            ("43gk_pad_room", () => { Sent("B held on the mode screen", "cancel"); Hold(0); if (hud.ModeSelectOpen) Press("ms-back"); }),
+            ("43gl_pad_card", () => { sent.Clear(); hud.Render(Party()); PadFocus.To(Find("mode-card", 0)); }),
+            ("43h_pad_mode", () => { Is("on the mode card", PadFocus.Chosen == Find("mode-card", 0)); Tap(GamePad.A); }),
+            ("43i_pad_back", () => { Is("A: the mode screen", hud.ModeSelectOpen); Is("it begins on a mode, not on the gear", PadFocus.Chosen != null && !PadFocus.Chosen.ClassListContains("a-top")); PadAt("the mode screen"); Tap(GamePad.B); }),
+            ("43j_pad_friends", () => { Is("B: the lobby", !hud.ModeSelectOpen); Is("back on the mode card", PadFocus.Chosen == Find("mode-card", 0)); PadFocus.To(Find("friends-open", 0)); }),
+            ("43k_pad_friends", () => Tap(GamePad.A)),
+            ("43l_pad_shut", () => { Is("A: the friends' card", hud.FriendsOpen); PadAt("the friends' card"); Tap(GamePad.B); }),
+            ("43m_pad_code", () => { Is("B: it shuts", !hud.FriendsOpen); Ask("OpenCode", true); }),
+            ("43n_pad_digit", () => { Is("the number's keyboard is out", PadKeyboard.IsOpen); PadAt("the number's keyboard"); Tap(GamePad.A); }),
+            ("43o_pad_rub", () => { Is("A: a digit", Peek<TextField>("code").value == "3"); Tap(GamePad.X); }),
+            ("43p_pad_done", () => { Is("X: it is gone", Peek<TextField>("code").value == ""); Tap(GamePad.Menu); }),
+            ("43q_pad_window", () => { Is("Menu: the keyboard shuts, the window stays", !PadKeyboard.IsOpen && Up("code-modal")); PadAt("the number's window"); Tap(GamePad.B); }),
+            ("43r_pad_settings", () => { Is("B: the window shuts", !Up("code-modal") && !SettingsWindow.IsOpen); Tap(GamePad.Menu); }),
+            ("43s_pad_page", () => { Is("Menu: the settings", SettingsWindow.IsOpen); PadAt("the settings"); Tap(GamePad.RB); }),
+            ("43t_pad_value", () => { PadAt("the settings' second tab"); SettingsDesc("조작", "컨트롤러"); PadFocus.To(SettingsRoot().Q(className: "s2-track")); padSens = GameSettings.Float("padsens", 1f); }),
+            ("43u_pad_value", () => { Is("on the speed's rail", PadFocus.Chosen != null && PadFocus.Chosen.ClassListContains("s2-track")); PadAt("the controller's settings"); Tap(GamePad.Left); }),
+            // A value is changed only once A has taken it in hand; until then left and right go past it.
+            ("43u1_pad_past", () => { Is("left: past the value, which stays", !PadFocus.Chosen.ClassListContains("s2-track") && Mathf.Abs(GameSettings.Float("padsens", 1f) - padSens) < .01f); PadFocus.To(SettingsRoot().Q(className: "s2-track")); }),
+            ("43u2_pad_hand", () => { Is("not in hand yet", !PadFocus.Adjusting); Tap(GamePad.A); }),
+            ("43u3_pad_hand", () => { Is("A: in hand", PadFocus.Adjusting); Tap(GamePad.Right); }),
+            ("43v_pad_value", () => { Is("right: a step more", GameSettings.Float("padsens", 1f) > padSens + .05f); Tap(GamePad.Left); }),
+            ("43v1_pad_let", () => { Is("left: as it was", Mathf.Abs(GameSettings.Float("padsens", 1f) - padSens) < .01f); Tap(GamePad.B); }),
+            ("43v2_pad_let", () => { Is("B: let go, nothing else", SettingsWindow.IsOpen && !PadFocus.Adjusting && PadFocus.Chosen.ClassListContains("s2-track")); Tap(GamePad.A); }),
+            ("43v3_pad_down", () => { Is("A: in hand again", PadFocus.Adjusting); Tap(GamePad.Down); }),
+            ("43v4_pad_arrows", () => { Is("down: let go, the next row", !PadFocus.Adjusting && !PadFocus.Chosen.ClassListContains("s2-track")); SettingsDesc("화면", "그래픽 품질"); PadFocus.To(SettingsRoot().Q(className: "s2-ar").parent); }),
+            ("43v5_pad_arrows", () => { Is("on a value with arrows", PadFocus.Chosen != null && PadFocus.Chosen.Q(className: "s2-ar") != null); PadAt("the graphics"); padWas = PadFocus.Chosen.Q<Label>(className: "s2-vt").text; Tap(GamePad.A); }),
+            ("43v6_pad_arrows", () => { Is("A: in hand, the value as it was", PadFocus.Adjusting && PadFocus.Chosen.Q<Label>(className: "s2-vt").text == padWas); Tap(GamePad.Right); }),
+            ("43v7_pad_arrows", () => { Is("right: another one, still in hand", PadFocus.Adjusting && PadFocus.Chosen.Q<Label>(className: "s2-vt").text != padWas); Tap(GamePad.Left); }),
+            ("43v8_pad_arrows", () => { Is("left: back", PadFocus.Chosen.Q<Label>(className: "s2-vt").text == padWas); Tap(GamePad.A); }),
+            ("43w_pad_list", () => { Is("A: let go", !PadFocus.Adjusting); SettingsDesc("화면", "디스플레이"); PadFocus.To(SettingsRoot().Q(className: "s2-dd")); }),
+            ("43x_pad_list", () => Tap(GamePad.A)),
+            ("43y_pad_list", () => { Is("A: the list, on what is set", PadFocus.Chosen != null && PadFocus.Chosen.ClassListContains("s2-opt-on")); PadAt("a list"); Tap(GamePad.B); }),
+            ("43z_pad_quit", () => { Is("B: the list shuts, the window stays", SettingsWindow.IsOpen && PadFocus.Chosen != null && PadFocus.Chosen.ClassListContains("s2-dd")); SettingsWindow.AskQuitNow(); }),
+            ("43za_pad_plate", () => { Is("the question begins on 취소", PadFocus.Chosen is Button stay && stay.text == Loc.T("취소")); PadAt("the question"); Tap(GamePad.B); }),
+            ("43zb_pad_plate", () => { SettingsDesc("조작", "컨트롤러 버튼"); PadPage.Current?.ShowMode(4); PadFocus.To(SettingsRoot().Q(className: "pm-plate")); }),
+            ("43zc_pad_out", () => { PadAt("the controller's page"); Tap(GamePad.B); }),
+            ("43zd_pad_name", () => { Is("B: the settings shut", !SettingsWindow.IsOpen); Name("폰", true, null); }),
+            ("43ze_pad_name", () => { PadAt("the name"); PadFocus.To(over.GetComponent<UIDocument>().rootVisualElement.Q("name-field")); }),
+            ("43zf_pad_hangul", () => Tap(GamePad.A)),
+            ("43zg_pad_hangul", () => { Is("A on the line: the keyboard", PadKeyboard.IsOpen); PadAt("the keyboard"); PadType(0); }),
+            ("43zh_pad_hangul", () => PadType(1)),
+            ("43zi_pad_hangul", () => PadType(2)),
+            ("43zj_pad_shift", () => { Is("three keys: " + NameTyped(), NameTyped() == "폰" + (Loc.Lang == "ko" ? "킹" : string.Concat(PadKeysOf()))); Tap(GamePad.LB); }),
+            ("43zk_pad_english", () => { Tap(GamePad.RB); }),
+            ("43zl_pad_end", () => { PadAt("the English keyboard"); Tap(GamePad.B); }),
+            ("43zm_pad_end", () => { Is("B: the keyboard shuts", !PadKeyboard.IsOpen); PadLayersEnd(); PartyEnd(); }),
+            // R1233: the controller, with a made-up pad (XInputPad.Pretend: the real cursor is left alone). First the menus ...
+            ("40a_pad_back", () => { SettingsWindow.Close(); Ask("EndGuide", false); PartyBegin(GameModes.KingRush.Key, 5); hud.SetTab(LobbyTab.Codex); hud.SetTab(LobbyTab.Play); Hold(GamePad.B); }),
+            ("40b_pad_up", () => { Is("pad B with nothing open: nothing", !SettingsWindow.IsOpen && !hud.ModeSelectOpen); Is("pad: its marks", GamePad.Showing && GameSettings.KeyCap(GameKey.Use) == "X"); Hold(0); }),
+            ("40c_pad_menu", () => Hold(GamePad.Menu)),
+            ("40d_pad_up", () => { Is("pad Menu: the settings", SettingsWindow.IsOpen); Hold(0); }),
+            ("40e_pad_back", () => Hold(GamePad.B)),
+            ("40f_pad_held", () => { Is("pad B: the settings shut", !SettingsWindow.IsOpen); Hear(); Hold(GamePad.A | GamePad.X); }),
+            // ... then as in a match: the buttons that came along, all of them afresh, a stick at rest, the bishop's rope.
+            ("40g_pad_match", () => { Is("pad A and X in a menu: no jump, no skill", padJumps == 0 && padUses == 0); padPlays = true; }),
+            ("40h_pad_up", () => { Is("still held in the match: nothing yet", padJumps == 0 && padUses == 0 && !GameSettings.Held(GameKey.Use)); Hold(0); }),
+            ("40i_pad_all", () => { Hear(); Hold(GamePad.A | GamePad.X | GamePad.Y | GamePad.LB | GamePad.RB, 1f, new Vector2(0f, 1f), new Vector2(1f, 0f)); }),
+            ("40j_pad_rest", () =>
+            {
+                Is("A X Y RT RB: once each", padJumps == 1 && padUses == 1 && padSkills == 1 && padShoves == 1 && padUlts == 1);
+                Is("LT and LB held", GameSettings.Held(GameKey.Grab) && GameSettings.Sprint);
+                Is("the left stick: ahead", (GameSettings.Move - Vector2.up).magnitude < .01f);
+                Is("the right stick: to the right", padTurned.x > 1f && Mathf.Abs(padTurned.y) < .01f);
+                Hold(0, 0f, new Vector2(.1f, .1f), new Vector2(-.1f, .1f));
+            }),
+            ("40k_pad_rope", () => { Is("inside the dead zone: still", GameSettings.Move == Vector2.zero && GamePad.Look == Vector2.zero); Hear(); padRope = true; }),
+            ("40l_pad_rope", () => Hold(GamePad.Down)),
+            ("40m_pad_away", () => { Is("d-pad down on the rope: the wheel, not the start", padReeled < 0f && padHomes == 0); padRope = false; Hold(0); }),
+            ("40n_pad_down", () => { Hear(); Hold(GamePad.Down); }),
+            ("40o_pad_end", () => { Is("d-pad down without it: the start", padHomes == 1); padPlays = false; XInputPad.Pretend = null; PartyEnd(); }),
             // 12-30, the user: a chat out on the screen goes in at the first Esc, typing in it or not, and only the next Esc is the
             // settings' - in the lobby, in a room and with a friend's 1:1 window open; the real lobby under the real chat.
             ("42a_esc", () => { SettingsWindow.Close(); Ask("EndGuide", false); PartyBegin(GameModes.KingRush.Key, 5); hud.SetTab(LobbyTab.Codex); hud.SetTab(LobbyTab.Play); EscChat(); }),
@@ -506,6 +616,134 @@ namespace ChessFight.PawnRush.Editor
         }
         static bool worn;
         static float hold, shownAt;
+
+        // R1233: the made-up pad and what the match hears of it, looked at once a frame (PadTick).
+        static bool padPlays, padRope;
+        static int padJumps, padUses, padSkills, padShoves, padUlts, padHomes, padFrame;
+        static float padReeled;
+        static Vector2 padTurned;
+
+        static void Hold(int buttons, float triggers = 0f, Vector2 left = default, Vector2 right = default) => XInputPad.Pretend = new XInputPad.Pad
+        {
+            connected = true, buttons = (ushort)buttons, leftTrigger = triggers, rightTrigger = triggers, rawLeft = left, rawRight = right, left = left, right = right,
+        };
+
+        // R1237: a button pressed and let go within the step.
+        static int tapUntil;
+        static float padSens;
+        static string padWas;
+        static void Tap(int buttons) { Hold(buttons); tapUntil = Time.frameCount + 4; }
+
+        // Whether the panel takes this to lie under the pointer.
+        static int padUnder;
+        static void PadUnder(VisualElement e)
+        {
+            padUnder = 0;
+            if (e == null) return;
+            e.RegisterCallback<PointerEnterEvent>(_ => padUnder++);
+            e.RegisterCallback<PointerLeaveEvent>(_ => padUnder--);
+        }
+
+        static RenderTexture padRing, padKeys;
+        static bool padSensHad;
+
+        // The ring and the keyboard on the screen, each into a picture of its own; whatever opens meanwhile goes into the settings window's.
+        static void PadLayers()
+        {
+            RenderTexture Make(string name)
+            {
+                var texture = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32) { name = "Lobby capture (" + name + ")" };
+                texture.Create();
+                targets.Add(texture);
+                return texture;
+            }
+            padSensHad = PlayerPrefs.HasKey(PadSensKey);
+            RuntimePanels.CaptureTarget = settings;
+            PadRing.CaptureTarget = padRing = Make("ring");
+            PadKeyboard.CaptureTarget = padKeys = Make("keyboard");
+            PadRing.Renew();
+        }
+
+        static string PadSensKey => (string)typeof(GameSettings).GetProperty("Prefix", EscAny).GetValue(null) + "padsens";
+
+        static void PadLayersEnd()
+        {
+            if (!padSensHad) GameSettings.Forget("padsens");   // (this PC's Editor has the same settings)
+            RuntimePanels.CaptureTarget = PadRing.CaptureTarget = PadKeyboard.CaptureTarget = null;
+            XInputPad.Pretend = null;
+            tapUntil = 0;
+            PadRing.Renew();
+            padRing = padKeys = null;
+        }
+
+        // What is chosen there, and that the stick comes to everything that can be.
+        static void PadAt(string where)
+        {
+            var missed = new List<string>();
+            int all = PadFocus.Reach(missed);
+            var at = PadFocus.Chosen;
+            string what = at == null ? "nothing" : (at.name + " " + string.Join(".", at.GetClasses()) + " " + (at as TextElement)?.text).Trim();
+            lines.Add($"pad {where} {Loc.Lang}: {all} to choose, on {what}");
+            if (at == null) errors.Add($"pad {where}: nothing is chosen");
+            foreach (var one in missed) errors.Add($"pad {where}: the stick never comes to {one}");
+        }
+
+        static string[] PadKeysOf() => Loc.Lang == "ko" ? new[] { "ㅋ", "ㅣ", "ㅇ" } : Loc.Lang == "ru" ? new[] { "й", "ц", "у" } : new[] { "q", "w", "e" };
+
+        static void PadType(int nth)
+        {
+            string key = PadKeysOf()[nth];
+            var box = PadKeyboard.Board?.Q("pkb-" + key);
+            if (box == null) { errors.Add("no key " + key); return; }
+            PadFocus.To(box);
+            tapUntil = 0;
+            box.schedule.Execute(() => Tap(GamePad.A)).StartingIn(300);
+        }
+
+        static string NameTyped() => over.GetComponent<UIDocument>().rootVisualElement.Q<TextField>("name-field").value;
+
+        // The mouse comes to the name plate of the controller's X and holds it, or lets it go.
+        static void PadPlate(bool down)
+        {
+            var window = SettingsRoot();
+            var plate = window?.Query<Button>(className: "pm-plate").ToList().Find(b => b.Q<Label>(className: "pm-name").text == Loc.T("기물 스킬"));
+            if (plate == null) { errors.Add("no plate of the controller's X"); return; }
+            void Send(EventBase e) { using (e) { e.target = plate; plate.SendEvent(e); } }
+            var system = new Event { type = down ? EventType.MouseDown : EventType.MouseUp, button = 0, mousePosition = plate.worldBound.center };
+            if (down) Send(PointerEnterEvent.GetPooled(system));
+            Send(down ? PointerDownEvent.GetPooled(system) : (EventBase)PointerUpEvent.GetPooled(system));
+        }
+
+        static VisualElement SettingsRoot()
+        {
+            const System.Reflection.BindingFlags any = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic;
+            object window = typeof(SettingsWindow).GetField("current", any)?.GetValue(null);
+            return window == null ? null : typeof(SettingsWindow).GetField("root", any)?.GetValue(window) as VisualElement;
+        }
+
+        static void Hear()
+        {
+            padJumps = padUses = padSkills = padShoves = padUlts = padHomes = 0;
+            padReeled = 0f;
+            padTurned = Vector2.zero;
+        }
+
+        static void PadTick()
+        {
+            if (!XInputPad.Pretend.HasValue || padFrame == Time.frameCount) return;
+            padFrame = Time.frameCount;
+            if (tapUntil > 0 && Time.frameCount >= tapUntil) { tapUntil = 0; Hold(0); }
+            if (GameSettings.Pressed(GameKey.Jump)) padJumps++;
+            if (GameSettings.Pressed(GameKey.Use)) padUses++;
+            if (GameSettings.Pressed(GameKey.Skill)) padSkills++;
+            if (GameSettings.Pressed(GameKey.Shove)) padShoves++;
+            if (GamePad.Pressed(GamePad.Ultimate)) padUlts++;
+            if (GamePad.Pressed(GamePad.Down)) padHomes++;
+            padReeled += GamePad.Reel;
+            padTurned += GamePad.Look;
+            if (padPlays) GamePad.GameWaits();   // (a match whose cursor is not taken: the cursor itself is never locked here)
+            if (padRope) GamePad.TakeReel();
+        }
 
         // R1142: a match into the book on show, as MatchRecords.Finish does it (a book on show is never saved).
         static ulong playedMatch = 9000;
@@ -741,7 +979,7 @@ namespace ChessFight.PawnRush.Editor
         }
 
         // A window with a panel of its own (over the lobby's), drawn into the settings window's picture and laid over the rest.
-        static readonly HashSet<string> OverShots = new HashSet<string> { "42a_esc", "42b_esc", "42c_esc", "42d_esc", "42e_esc", "42f_esc", "42g_esc", "42h_esc", "42i_esc", "42j_esc", "42k_esc", "42l_esc", "42m_esc", "42n_esc", "42o_esc", "42p_esc", "42q_esc", "42r_esc", "1c_play_chat", "18_friend_chat", "19_name_change", "19b_name_first", "19c_name_idea", "19d_name_longest" };
+        static readonly HashSet<string> OverShots = new HashSet<string> { "43ze_pad_name", "43zf_pad_hangul", "43zg_pad_hangul", "43zh_pad_hangul", "43zi_pad_hangul", "43zj_pad_shift", "43zk_pad_english", "43zl_pad_end", "43zm_pad_end", "42a_esc", "42b_esc", "42c_esc", "42d_esc", "42e_esc", "42f_esc", "42g_esc", "42h_esc", "42i_esc", "42j_esc", "42k_esc", "42l_esc", "42m_esc", "42n_esc", "42o_esc", "42p_esc", "42q_esc", "42r_esc", "1c_play_chat", "18_friend_chat", "19_name_change", "19b_name_first", "19c_name_idea", "19d_name_longest" };
         static GameObject over;
 
         // The party on the board; its empty spot is gone while the party is busy, as in the game (LobbyBootstrap.BuildLineup).
@@ -914,7 +1152,9 @@ namespace ChessFight.PawnRush.Editor
         static readonly HashSet<string> SettingsShots = new HashSet<string>
         {
             "8_settings", "8b_settings_desc_voice", "8c_settings_desc_keys", "8d_settings_desc_quality",
-            "8e_settings_desc_hud", "8f_settings_desc_access", "9_settings_quit",
+            "8e_settings_desc_hud", "8f_settings_desc_access", "8g_settings_desc_pad", "9_settings_quit",
+            "8h_settings_pad_rush", "8i_settings_pad_sword", "8j_settings_pad_yard", "8k_settings_pad_watch", "8l_settings_pad_menu",
+            "8m_settings_pad_held", "8n_settings_pad_plate", "8o_settings_pad_after",
         };
 
         // R865: opens a page of the open settings window and shows its longest description as a hover would. The
@@ -1394,6 +1634,7 @@ namespace ChessFight.PawnRush.Editor
         {
             if (!EditorApplication.isPlaying || hud == null) return;
             if (EditorApplication.isPaused) EditorApplication.isPaused = false;
+            PadTick();
             try
             {
                 if (EditorApplication.timeSinceStartup - beganAt > (run.Any(s => Filmed(s.name)) ? RuntimeLimit * 2f : RuntimeLimit)) throw new InvalidOperationException("capture took too long");
@@ -1414,7 +1655,7 @@ namespace ChessFight.PawnRush.Editor
                 if (held == 0) { DropOver(run[index].name); run[index].show(); hud.SettleStation(); if (!Filmed(run[index].name)) hud.PreviewPick(-1f); }
                 // (The keys' steps, 20*: past the guards against a double press too - 25 frames are 0.3 s on a quick PC.)
                 if (held == 0) shownAt = Time.unscaledTime;
-                if (++held < (index == 0 ? FirstHold : Filmed(run[index].name) ? FilmHold : HoldFrames) || run[index].name.StartsWith("20") && Time.unscaledTime - shownAt < .7f) return;
+                if (++held < (index == 0 ? FirstHold : Filmed(run[index].name) ? FilmHold : HoldFrames) || (run[index].name.StartsWith("20") || run[index].name.Contains("settings_pad") || run[index].name.StartsWith("43")) && Time.unscaledTime - shownAt < .7f) return;
                 held = 0;
                 if (Filmed(run[index].name)) { Save(run[index++].name); return; }
                 misfits.Clear();
@@ -1494,7 +1735,12 @@ namespace ChessFight.PawnRush.Editor
                 }
             }
             Lay(front);
-            if (withOver) Lay(Read(settings));
+            if (withOver || padRing != null && (over != null || SettingsWindow.IsOpen)) Lay(Read(settings));
+            if (padRing != null)
+            {
+                if (PadKeyboard.IsOpen) Lay(Read(padKeys));
+                Lay(Read(padRing));
+            }
             var output = new Texture2D(Width, Height, TextureFormat.RGBA32, false);   // (as the film's encoder wants it)
             output.SetPixels32(back);
             output.Apply();

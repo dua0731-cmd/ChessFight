@@ -43,6 +43,13 @@ namespace ChessFight.Game
         public static float Marks(GameKey[] keys, bool hold, Rect r, float s, bool show)
         {
             float x = 0f, cap = 17f * s;
+            // (the controller, R1233: caps only, and one stick for the four ways)
+            if (GamePad.Showing && keys.Length > 0 && keys[0] == GameKey.Forward)
+            {
+                float stick = Mathf.Max(cap, HudGlass.Width(GamePad.StickName, HudGlass.Body, 9.6f * s, true) + 9f * s);
+                if (show) HudGlass.KeyCap(new Rect(r.x, r.center.y - cap * .5f, stick, cap), GamePad.StickName, s, 9.6f);
+                return stick;
+            }
             for (int i = 0; i < keys.Length; i++)
             {
                 var code = Code(keys[i]);
@@ -64,8 +71,10 @@ namespace ChessFight.Game
             return x;
         }
 
+        // The key bound, for whether a mouse is drawn for it: none while the controller's buttons are shown.
         static KeyCode Code(GameKey action)
         {
+            if (GamePad.Showing) return KeyCode.None;
             var code = GameSettings.Key(action, 0);
             return code != KeyCode.None ? code : GameSettings.Key(action, 1);
         }
@@ -93,10 +102,14 @@ namespace ChessFight.Game
 
         static void All((GameKey key, string word)[] items, float s)
         {
-            Cap(GameKey.Forward, s, 2f);
-            Cap(GameKey.Left, s, 2f);
-            Cap(GameKey.Back, s, 2f);
-            Cap(GameKey.Right, s, 6f);
+            if (GamePad.Showing) Cap(GamePad.StickName, s, 6f);
+            else
+            {
+                Cap(GameKey.Forward, s, 2f);
+                Cap(GameKey.Left, s, 2f);
+                Cap(GameKey.Back, s, 2f);
+                Cap(GameKey.Right, s, 6f);
+            }
             Word("이동", s);
             foreach (var (key, word) in items)
             {
@@ -124,7 +137,6 @@ namespace ChessFight.Game
         static void Cap(GameKey action, float s, float after)
         {
             var code = Code(action);
-            float h = KeySize * s, top = y + (Tall * s - h) * .5f;
             if (code == KeyCode.Mouse0 || code == KeyCode.Mouse1)
             {
                 float w = 13f * s, tall = 18.8f * s;
@@ -132,7 +144,12 @@ namespace ChessFight.Game
                 at += w + after * s;
                 return;
             }
-            string cap = GameSettings.KeyCap(action);
+            Cap(GameSettings.KeyCap(action), s, after);
+        }
+
+        static void Cap(string cap, float s, float after)
+        {
+            float h = KeySize * s, top = y + (Tall * s - h) * .5f;
             float wide = Mathf.Max(h, HudGlass.Width(cap, HudGlass.Body, 9.6f * s, true) + 10f * s);
             if (draw) HudGlass.KeyCap(new Rect(at, top, wide, h), cap, s, 9.6f);
             at += wide + after * s;

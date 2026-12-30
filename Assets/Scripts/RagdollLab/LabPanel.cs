@@ -2,6 +2,7 @@
 using System.Linq;
 using System.Reflection;
 using UnityEngine;
+using XInputPad = ChessFight.Game.XInputPad;
 
 namespace ChessFight.RagdollLab
 {

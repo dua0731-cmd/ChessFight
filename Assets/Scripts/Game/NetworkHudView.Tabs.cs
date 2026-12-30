@@ -223,6 +223,71 @@ namespace ChessFight.Game
             foreach (var page in new[] { pageShade, codexPage, recordPage, rankPage, recordFrame, goalsPage, dressPage }) page.style.display = DisplayStyle.None;
             MatchRecords.Changed += OnRecordsChanged;
             Rankings.Changed += OnRankingsChanged;
+            // R1237: the controller's LB and RB turn the pages.
+            tabButtons.TryGetValue(TabOrder[0], out var first);
+            PadFocus.Tabs(first?.parent?.parent, TurnTab);
+        }
+
+        static readonly LobbyTab[] TabOrder = { LobbyTab.Play, LobbyTab.Codex, LobbyTab.Goals, LobbyTab.Record, LobbyTab.Dress };
+
+        void TurnTab(int by)
+        {
+            int at = System.Array.IndexOf(TabOrder, Tab == LobbyTab.Rank ? LobbyTab.Record : Tab);
+            for (int i = 1; i < TabOrder.Length; i++)
+            {
+                var tab = TabOrder[((at + by * i) % TabOrder.Length + TabOrder.Length) % TabOrder.Length];
+                if (!tabButtons.TryGetValue(tab, out var button) || !Usable(button)) continue;
+                MenuSound.Play(MenuSound.Kind.Tab);
+                if (tab == LobbyTab.Play) CloseModeSelect(false);
+                SetTab(tab);
+                return;
+            }
+        }
+
+        // R1237: what a drag and the wheel do to the thing on show, by the right stick, LT and RT.
+        const float PadTurn = 420f, PadZoom = 5f;   // the page's pixels a second; wheel notches a second
+        bool padHolds;
+
+        // B held on a screen that shows 매칭 취소 is that button (GamePad.HeldToCancel), which fills meanwhile. Not under a card or a window.
+        bool padCancels;
+        void PadCancel(bool covered)
+        {
+            var on = ModeSelectOpen ? msCancel : Tab == LobbyTab.Play ? cancel : null;
+            bool can = padCancels && !covered && Usable(on) && guideTour == GuideTour.None && !nearOpen && voiceMenuIndex < 0 && !SettingsWindow.IsOpen
+                       && !ChatBox.KeysHeld && !Visible(codeModal) && !Visible(friendsPanel) && !Visible(partyPanel);
+            float share = 0f;
+            bool done = can && GamePad.HeldToCancel(out share);
+            WalnutPlate.Fill(cancel, on == cancel && !done ? share : 0f);
+            WalnutPlate.Fill(msCancel, on == msCancel && !done ? share : 0f);
+            if (!done) return;
+            WalnutPlate.Pulse(on);
+            MenuSound.Play(MenuSound.Kind.Close);
+            Cancel?.Invoke();
+        }
+
+        void PadTurns()
+        {
+            var stage = LobbyStage.Current;
+            Vector2 stick = stage != null && Tab != LobbyTab.Play && !ModeSelectOpen && !SettingsWindow.IsOpen ? GamePad.MenuStick : Vector2.zero;
+            if (nearOpen)
+            {
+                bool holds = stick.sqrMagnitude > .01f;
+                if (holds != padHolds) stage?.HoldGood(padHolds = holds);
+                if (holds) stage.DragGood(new Vector2(stick.x, -stick.y) * (PadTurn * Time.unscaledDeltaTime));
+                float nearer = (GamePad.MenuHeld(GamePad.RT) ? 1f : 0f) - (GamePad.MenuHeld(GamePad.LT) ? 1f : 0f);
+                if (nearer != 0f && stage != null)
+                {
+                    stage.ZoomGood(nearer * PadZoom * Time.unscaledDeltaTime, new Vector2(.5f, .5f));
+                    NearZoomed();
+                }
+                return;
+            }
+            padHolds = false;
+            // (up and down is a list's)
+            if (Mathf.Abs(stick.x) < .15f || Mathf.Abs(stick.x) < Mathf.Abs(stick.y)) return;
+            var by = new Vector2(stick.x * PadTurn * Time.unscaledDeltaTime, 0f);
+            if (Tab == LobbyTab.Codex && TurnShow(by)) return;
+            stage.SpinShowcase(-by.x * .6f);
         }
 
         void Tabbed(LobbyTab tab, string name)

@@ -650,10 +650,13 @@ namespace ChessFight.RagdollLab
             displayStyle.fontSize = Fs(16f);
             float hw = displayStyle.CalcSize(new GUIContent(hide)).x / rs + 66f;
             P(22f, 666f, hw, 44f, rWoodBtn, 8);
+            Lit("result hide", S(22f, 666f, hw, 44f), new Color(1f, .77f, .47f, .3f));
             T(38f, 666f, hw - 54f, 44f, hide, displayStyle, 16f, RCream);
             P(22f + hw - 40f, 678f, 24f, 20f, rCap, 4);
             T(22f + hw - 40f, 678f, 24f, 20f, "H", bodyStyle, 11f, RCream, TextAnchor.MiddleCenter);
-            if (live && GUI.Button(S(22f, 666f, hw, 44f), GUIContent.none, GUIStyle.none)) resultHidden = !resultHidden;
+            bool offers = live && !GameMenu.IsOpen && !SettingsWindow.IsOpen;   // R1237
+            if (offers) PadFocus.Offer("result hide", S(22f, 666f, hw, 44f));
+            if (live && (GUI.Button(S(22f, 666f, hw, 44f), GUIContent.none, GUIStyle.none) || PadFocus.Took("result hide"))) resultHidden = !resultHidden;
 
             // back to the lobby
             string go = game != null && game.BackToRoom ? Loc.T("방으로 돌아가기") : Loc.T("로비로 돌아가기");
@@ -661,9 +664,19 @@ namespace ChessFight.RagdollLab
             float gw = displayStyle.CalcSize(new GUIContent(go)).x / rs + 48f;
             float gx = 1258f - gw;
             P(gx, 664f, gw, 48f, rGoldBtn, 8);
+            Lit("result leave", S(gx, 664f, gw, 48f), new Color(1f, .95f, .8f, .46f));
             T(gx, 664f, gw, 46f, go, displayStyle, 19f, RDeep, TextAnchor.MiddleCenter);
-            if (live && !resultLeft && GUI.Button(S(gx, 664f, gw, 48f), GUIContent.none, GUIStyle.none)) { resultLeft = true; game.Exit(); }
+            if (offers && !resultLeft) PadFocus.Offer("result leave", S(gx, 664f, gw, 48f), 0f, true);
+            if (live && !resultLeft && (GUI.Button(S(gx, 664f, gw, 48f), GUIContent.none, GUIStyle.none) || PadFocus.Took("result leave"))) { resultLeft = true; game.Exit(); }
             rdy = 0f;
+        }
+
+        // R1237: the controller's light on a button's face, under its words.
+        void Lit(string id, Rect r, Color light)
+        {
+            float lit = PadRing.Glow(id);
+            light.a *= lit;
+            if (lit > 0f) HudGlass.Round(r, light, 6f * rs);
         }
     }
 

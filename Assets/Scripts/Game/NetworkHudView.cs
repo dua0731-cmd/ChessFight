@@ -391,6 +391,8 @@ namespace ChessFight.Game
             StepGoalShow(covered);   // R1142
             if (covered && skillShow != null) CloseShow();   // R1135 ⑤: off to a match, or the name screen over it
             if (!ChatBox.KeysHeld && !covered) Shortcuts();
+            if (!covered) PadTurns();   // R1237
+            PadCancel(covered);
             FallbackClick(covered);
         }
 
@@ -448,7 +450,7 @@ namespace ChessFight.Game
                 else if (Tab != LobbyTab.Play) { MenuSound.Play(MenuSound.Kind.Tab); SetTab(LobbyTab.Play); }   // R736: back from 기물 도감 · 전적
                 // The chat that is out goes in first, typing in it or not; the next Esc is the settings' (12-30, the user).
                 else if (ChatBox.PutAway()) MenuSound.Play(MenuSound.Kind.Close);
-                else SettingsWindow.Open();
+                else if (!GamePad.BackOnly) SettingsWindow.Open();   // R1233: the controller's B only goes back
                 return;
             }
             if (SettingsWindow.IsOpen) return;
@@ -556,6 +558,7 @@ namespace ChessFight.Game
             if (panel != partyPanel) Close(partyPanel);
             Show(panel, true);
             LitTops();
+            PadFocus.To(panel);   // R1237: the controller's choice goes into it
         }
         void Close(VisualElement panel)
         {
@@ -585,10 +588,15 @@ namespace ChessFight.Game
             codeNote = root.Q<Label>("code-note");
             codeEmpty = root.Q<Label>("code-empty");
             if (code == null) return;
+            PadFocus.Text(code, CodeWritten);   // R1237
+            PadFocus.First(code, 8);
             code.RegisterValueChangedCallback(_ => DrawCode());
             code.RegisterCallback<FocusInEvent>(_ => codeBox?.EnableInClassList("code-box-on", true));
             code.RegisterCallback<FocusOutEvent>(_ => codeBox?.EnableInClassList("code-box-on", false));
         }
+
+        // The number is in: on to the button that joins, if it reads as one.
+        void CodeWritten() => PadFocus.To(codeRoom ? joinMatch : joinParty);
 
         // From the party's card a friend's party is what is joined, from the mode screen a room: that button is the gold one,
         // and Enter is it. The field is empty and has the keyboard, so a number can be typed or pasted (Ctrl+V) at once.
@@ -608,6 +616,7 @@ namespace ChessFight.Game
             Turned();
             DrawCode();
             code?.schedule.Execute(() => { if (Visible(codeModal)) code.Focus(); }).StartingIn(30);
+            PadKeyboard.Ask(code, CodeWritten);   // (by controller only)
         }
 
         // The buttons are on once the number reads as one; a number that does not says so under the field.
