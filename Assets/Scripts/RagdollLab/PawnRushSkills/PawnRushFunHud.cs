@@ -238,6 +238,7 @@ namespace ChessFight.RagdollLab
             { PawnRushSkillIds.Insolent, "{0}: 앞에 호통" },
             { PawnRushSkillIds.Procession, "{0}: 카펫 굴리기" },
             { PawnRushSkillIds.RingShove, "{0}: 둘레 밀치기" },
+            { PawnRushSkillIds.Prayer, "{0} 누르기: 기도" },
         };
 
         /// <summary>A skill's few words for its key (in the player's language: Strings.txt), or null.</summary>

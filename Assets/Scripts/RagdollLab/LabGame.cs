@@ -494,6 +494,8 @@ namespace ChessFight.RagdollLab
                     input.skill = SkillKey != KeyCode.None && Input.GetKeyDown(SkillKey);
                     input.skillHeld = SkillKey != KeyCode.None && Input.GetKey(SkillKey);
                     input.supportHeld = SupportKey != KeyCode.None && Input.GetKey(SupportKey);
+                    input.abilityHeld = Input.GetKey(KeyCode.E);
+                    input.ability3Held = Ability3Key != KeyCode.None && Input.GetKey(Ability3Key);
                     // The emotes: Ctrl+1 .., as in the game (R967; the skill network test's bare 1..4 and its wheel are gone).
                     input.emote = (byte)ChessFight.Game.EmoteKeys.Pressed();
                     // The clicks only count once the cursor is locked to the game (click the view once;
@@ -575,6 +577,8 @@ namespace ChessFight.RagdollLab
             // (The match sends no hold of it; the support slot's test here reads it - off in the game's loadout.)
             input.skillHeld = use;
             input.supportHeld = SupportKey != KeyCode.None && Input.GetKey(SupportKey);
+            input.abilityHeld = intent.AbilityHeld;
+            input.ability3Held = Ability3Key != KeyCode.None && Input.GetKey(Ability3Key);
             input.emote = intent.Emote;
             input.reel = intent.Reel;
             return intent.Move;

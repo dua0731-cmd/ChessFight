@@ -162,6 +162,7 @@ namespace ChessFight.RagdollLab
             DestroyUlt();
             DestroySupport();
             DestroySetThree();
+            DestroyPrayer();
             foreach (var a in anims) a.Destroy();
             foreach (var s in tileSets.Values) s.Destroy();
             foreach (var s in ghosts.Values) s.Destroy();
@@ -270,6 +271,10 @@ namespace ChessFight.RagdollLab
                 case SkillFxKind.SupSaved:
                     // (Guarded: an effect that throws must not stop the host's skill that raised the moment.)
                     try { SupportFx(e); } catch (System.Exception ex) { FxFault("support moment", ex); }
+                    break;
+                // R1251: the bishop's prayer and what it gives (PawnRushSkillFx.Prayer.cs).
+                case SkillFxKind.Prayer:
+                    try { PrayerFx(e); } catch (System.Exception ex) { FxFault("prayer moment", ex); }
                     break;
                 // 11-23: the set 3판 (PawnRushSkillFx.SetThree.cs).
                 case SkillFxKind.S3Bolas:
@@ -1378,6 +1383,8 @@ namespace ChessFight.RagdollLab
                 kit.Step(dt);
             }
             else GhostSquares(dt, cam);
+            try { PrayerFrame(dt); }   // R1251: the bishop's prayer (PawnRushSkillFx.Prayer.cs)
+            catch (System.Exception ex) { FxFault("prayer frame", ex); }
             air?.Step(dt);
             arc?.Step(dt, cam);
             UltStep(dt, cam);   // the ultimates' cast: its marks, the grade, the caster's camera (PawnRushSkillFx.Ult.cs)

@@ -13,7 +13,7 @@ namespace ChessFight.RagdollLab
     /// is theirs: a sword in the hand, a tower to climb), the 2.0 plans (Docs/Skills/PAWN_RUSH_2_SKILL_PLANS.md), the
     /// skill idea book (Docs/Skills/PAWN_RUSH_2_SKILL_IDEAS.md), or the kits by piece
     /// (Docs/Skills/PAWN_RUSH_SKILL_KITS.md: only the skills made for them; a kit also uses skills from the others).</summary>
-    public enum SkillOrigin { PawnRush, QueenHill, SwordFight, Plan2, IdeaBook, Kits, Pool, Set4 }
+    public enum SkillOrigin { PawnRush, QueenHill, SwordFight, Plan2, IdeaBook, Kits, Pool, Set4, Prayer }
 
     /// <summary>One line of the skill book: a skill's number (PawnRushSkillIds), name, the piece it was thought up for, where
     /// it comes from, its tags, whether it can be put in a slot yet, and how to use it.</summary>
@@ -75,6 +75,7 @@ namespace ChessFight.RagdollLab
         {
             SkillOrigin.Pool => "후보 문서",
             SkillOrigin.Set4 => "4판",
+            SkillOrigin.Prayer => "기도",
             SkillOrigin.PawnRush => "폰 러쉬",
             SkillOrigin.Kits => "기물별 한 벌",
             SkillOrigin.QueenHill => "퀸 오브 더 힐",
@@ -97,6 +98,58 @@ namespace ChessFight.RagdollLab
 
         public static readonly SkillEntry[] All =
         {
+            // R1251 (dy 2026-12-30): the bishop's prayer and its twenty-four results (RagdollPawn.Prayer*.cs), cell by cell
+            // (PawnRushPrayer). Each can also be put in a slot by itself: used at once, without praying.
+            Made(PawnRushSkillIds.Prayer, "기도", PieceKind.Bishop, SkillOrigin.Prayer, SkillTag.Block | SkillTag.Place,
+                "골라 쓰기: 키를 누르면 24개가 떠요. 하나를 클릭하면 손에 들어오고, 같은 키로 써요\n뽑기: 키를 누르고 있으면 무릎 꿇고 기도 (1.5초 1단계 · 3초 2단계 · 5초 3단계), 떼면 하나가 랜덤으로 나와요. 모두에게 소리가 들리고, 기도 중에 맞으면 다 날아가요 (20초 안에 써야 해요)"),
+            Made(PawnRushSkillIds.Doves, "비둘기 떼", PieceKind.Bishop, SkillOrigin.Prayer, SkillTag.Block | SkillTag.Buff,
+                "하늘에서 적을 골라요 (A · D: 다른 적, 클릭: 결정)\n비둘기들이 머리에 앉아 눈을 가리고 6초 동안 쪼아요. 다이빙하면 푸드덕 날아가요"),
+            Made(PawnRushSkillIds.OwnPawns, "제 편에 막힌 비숍", PieceKind.Bishop, SkillOrigin.Prayer, SkillTag.Block | SkillTag.Place,
+                "하늘에서 적을 골라요. 그 팀 색의 꼬마 폰 6마리가 손잡고 응원하며 앞을 가로막아요 (8초)\n밀치거나 태클하면 넘어져요"),
+            Made(PawnRushSkillIds.SaintSandals, "성자의 샌들", PieceKind.Bishop, SkillOrigin.Prayer, SkillTag.Block | SkillTag.Buff,
+                "성유물. 겨눈 적에게 던지면 멀리서도 발에 철썩 신겨져요 (6초)\n신발이 제멋대로 뒤로 걸어가요. 다이빙하면 벗겨져요"),
+            Made(PawnRushSkillIds.SinWeight, "죄의 무게", PieceKind.Bishop, SkillOrigin.Prayer, SkillTag.Block | SkillTag.Buff,
+                "하늘에서 적을 골라요. 발목에 쇠사슬로 무거운 쇠공을 채워요 (10초)\n평지에서는 끌고 가느라 느리고, 내리막에서는 공이 먼저 굴러가 사람을 끌고 가요"),
+            Made(PawnRushSkillIds.FatePin, "핀", PieceKind.Bishop, SkillOrigin.Prayer, SkillTag.Block | SkillTag.Buff,
+                "하늘에서 적 두 명을 골라 빛줄기로 이어요 (5초)\n한 명이 1 m 넘게 움직이면 다른 한 명이 뻥 날아가고 풀려요. 둘 다 버티면 그냥 풀려요"),
+            Made(PawnRushSkillIds.BackBell, "등 뒤의 종", PieceKind.Bishop, SkillOrigin.Prayer, SkillTag.Block | SkillTag.Buff,
+                "하늘에서 적을 골라요. 등에 작은 종이 매달려요. 모두에게 보이지만 본인만 몰라요\n20초 뒤 종이 확 커지며 덮쳐 3초 갇혀요. 동료가 가까이 가면 떼어 줘요"),
+            Made(PawnRushSkillIds.SaintFinger, "성자의 손가락뼈", PieceKind.Bishop, SkillOrigin.Prayer, SkillTag.Block | SkillTag.Buff,
+                "성유물. 하늘에서 적을 고르고, 마우스로 아무 데나 가리켜요\n그 적이 3초 동안 그쪽으로 냅다 뛰어가요. 낭떠러지를 가리키면 끝이에요"),
+            Made(PawnRushSkillIds.Greed, "욕심의 벌", PieceKind.Bishop, SkillOrigin.Prayer, SkillTag.Block | SkillTag.Buff,
+                "제일 앞선 적에게 저절로 걸려요. 피할 수 없어요\n머리 위에 예고가 5초 뜬 뒤, 천천히 떠오르며 마법 밧줄에 칭칭 감겨 5초 묶였다가 툭 떨어져요"),
+            Made(PawnRushSkillIds.GreatBell, "대종 굴리기", PieceKind.Bishop, SkillOrigin.Prayer, SkillTag.Block | SkillTag.Place,
+                "집채만 한 종이 앞쪽에 떨어져 \"댕! 댕!\" 울리며 뒤쪽으로 굴러 내려와요 (8초)\n비숍이 하늘에서 A · D로 조종해요. 부딪힌 적은 볼링 핀처럼 날아가고, 아군은 안 맞아요"),
+            Made(PawnRushSkillIds.ChurchGate, "성당 문", PieceKind.Bishop, SkillOrigin.Prayer, SkillTag.Block | SkillTag.Place,
+                "제일 앞선 적 앞에 거대한 문이 떨어져 길을 막아요\n혼자 밀면 8초, 둘이 밀면 2초 만에 열려요. 한 번 열리면 계속 열려 있고 20초 뒤 사라져요"),
+            Made(PawnRushSkillIds.Congrats, "축하합니다!", PieceKind.Bishop, SkillOrigin.Prayer, SkillTag.Block | SkillTag.Buff,
+                "다음 구간에 1등으로 도착한 적에게 걸려요. 팡파르와 꽃가루, \"1등!\" 글자가 나오고 두 팔을 들어요\n1.5초 뒤 발밑이 열려 떨어지고, 10 m 뒤에서 다시 나와요"),
+            Made(PawnRushSkillIds.Skewer, "스큐어", PieceKind.Bishop, SkillOrigin.Prayer, SkillTag.Block,
+                "하늘에서 방향을 겨눠요. 기다란 촛대가 코스를 가로질러 날아가 한 줄에 있던 적을 4명까지 꿰어요\n4초 동안 한 덩어리로 묶여 뒤뚱뒤뚱 같이 뛰어야 해요"),
+            Made(PawnRushSkillIds.BitingSkull, "물어뜯는 해골", PieceKind.Bishop, SkillOrigin.Prayer, SkillTag.Block | SkillTag.Buff,
+                "성유물. 데굴데굴 굴러가 제일 앞선 적의 엉덩이를 콱 물어요. 느려지고, 남에게 부딪히면 그쪽으로 옮겨 가요\n10초 뒤 물고 있던 사람과 함께 펑 터져요"),
+            Made(PawnRushSkillIds.Pole, "봉", PieceKind.Bishop, SkillOrigin.Prayer, SkillTag.Block,
+                "키를 누르고 있으면 가로로 들고 적의 목을 밀치며 길을 막아요\n좌클릭하면 머리를 \"딱!\" 때려 0.7초 멍하게 해요. 모두 합쳐 6번 맞히면 부러져요"),
+            Made(PawnRushSkillIds.HolyOil, "성유", PieceKind.Bishop, SkillOrigin.Prayer, SkillTag.Place | SkillTag.Block,
+                "바닥에 지름 4 m 기름을 쏟아요 (15초)\n밟으면 멈추지 못하고 미끄러지고, 방향을 급히 바꾸면 넘어져요"),
+            Made(PawnRushSkillIds.AngelFeather, "천사의 깃털", PieceKind.Bishop, SkillOrigin.Prayer, SkillTag.Block,
+                "성유물. 앞의 적 코를 간질이면 재채기가 나와요\n\"에취!\" 할 때마다 자기 재채기에 뒤로 날아가요. 세 번이요"),
+            Made(PawnRushSkillIds.Confession, "고해성사책", PieceKind.Bishop, SkillOrigin.Prayer, SkillTag.Block,
+                "가까운 적을 책으로 탁 때려요 (일회용, 빗나가면 책은 남아요)\n적은 무릎 꿇고 \"신부님, 잘못했어요\" 하고 빌고 비숍은 \"왈왈왈왈\" 설교해요. 5초 동안 둘 다 못 움직여요\n다른 적이 비숍을 때리면 끝나요"),
+            Made(PawnRushSkillIds.LastCandles, "마지막 촛불", PieceKind.Bishop, SkillOrigin.Prayer, SkillTag.Place | SkillTag.Block,
+                "길목에 촛불 세 개를 켜요 (60초). 적이 지나갈 때마다 하나씩 꺼져요 (같은 적은 한 번만)\n세 번째 적은 펑 터지며 뒤로 크게 날아가요"),
+            Made(PawnRushSkillIds.Flock, "양 떼", PieceKind.Bishop, SkillOrigin.Prayer, SkillTag.Place | SkillTag.Block,
+                "양 8마리가 길을 막고 어슬렁거려요 (15초)\n부딪힌 적은 통통 튕겨 나가고, 태클하면 양이 굴러가요"),
+            Made(PawnRushSkillIds.HeavenKey, "천국의 열쇠", PieceKind.Bishop, SkillOrigin.Prayer, SkillTag.Place | SkillTag.Block,
+                "성유물. 바닥에 꽂아 두면, 적이 위에 섰을 때 땅이 문처럼 덜컥 열려요\n쑥 빠지고 문은 쾅 닫혀요. 2초 뒤 위로 튕겨 나와요"),
+            Made(PawnRushSkillIds.FakeHeaven, "가짜 천국문", PieceKind.Bishop, SkillOrigin.Prayer, SkillTag.Place | SkillTag.Block,
+                "코스 옆에 눈부신 금빛 문이 열리고 천사 노래가 나와요 (20초). 지름길처럼 보여요\n들어가면 20 m 뒤쪽 하늘에서 비명을 지르며 떨어져요"),
+            Made(PawnRushSkillIds.Choir, "성가대", PieceKind.Bishop, SkillOrigin.Prayer, SkillTag.Place | SkillTag.Block,
+                "꼬마 성가대가 나타나 노래해요 (15초)\n반경 6 m에 들어온 적은 멈춰서 두 손 모으고 3초 동안 같이 노래해요. 여럿이면 합창이 돼요. 한 명당 한 번만"),
+            Made(PawnRushSkillIds.Organ, "파이프 오르간", PieceKind.Bishop, SkillOrigin.Prayer, SkillTag.Place | SkillTag.Block,
+                "길바닥 8 m가 건반으로 바뀌어요 (15초)\n적이 밟으면 건반마다 다른 음이 \"뿌우!\" 울리고 바람이 솟아 위로 튕겨 올라요"),
+            Made(PawnRushSkillIds.Reliquary, "성물함", PieceKind.Bishop, SkillOrigin.Prayer, SkillTag.Block,
+                "성유물. 뚜껑을 열면 앞에 있는 적이 쏙 빨려 들어가요\n다리만 버둥대는 상자째 들고 다니다가 (8초까지) 클릭하면 앞에 쏟아 버려요"),
             // The set 4판, round 1 (Docs/Skills/PAWN_RUSH_SET4_ROUND1.md, the user 11-26): the thirty-five to try, the skill
             // tree's own list (every other skill sits under "폐기된 스킬"). All built: bundles 가 (RagdollPawn.SetFour.cs), 나
             // (RagdollPawn.SetFourB.cs) and 다 (RagdollPawn.SetFourC.cs).
@@ -499,6 +552,31 @@ namespace ChessFight.RagdollLab
         // The promotion cards' lines as the game has them (PawnRushPromotion.SkillLine), by skill.
         static readonly System.Collections.Generic.Dictionary<int, string> cards = new System.Collections.Generic.Dictionary<int, string>
         {
+            { PawnRushSkillIds.Prayer, "24개 중 하나를 골라 쓴다 (뽑기로도 바꿀 수 있음)" },
+            { PawnRushSkillIds.Doves, "비둘기들이 머리에 앉아 눈을 가리고 쪼아 댄다" },
+            { PawnRushSkillIds.OwnPawns, "제 팀 꼬마 폰들이 손잡고 앞을 막는다" },
+            { PawnRushSkillIds.SaintSandals, "신발이 제멋대로 뒤로 걸어간다" },
+            { PawnRushSkillIds.SinWeight, "발목에 무거운 쇠공을 채운다" },
+            { PawnRushSkillIds.FatePin, "둘을 이어, 하나가 움직이면 다른 하나가 날아간다" },
+            { PawnRushSkillIds.BackBell, "본인만 모르는 종이 20초 뒤 덮친다" },
+            { PawnRushSkillIds.SaintFinger, "가리킨 쪽으로 냅다 뛰어간다" },
+            { PawnRushSkillIds.Greed, "1등이 떠올라 밧줄에 칭칭 감긴다" },
+            { PawnRushSkillIds.GreatBell, "거대한 종을 조종해 볼링 핀처럼 날린다" },
+            { PawnRushSkillIds.ChurchGate, "1등 앞에 거대한 문이 떨어진다" },
+            { PawnRushSkillIds.Congrats, "1등을 축하해 준 뒤 발밑이 열린다" },
+            { PawnRushSkillIds.Skewer, "한 줄에 있던 적들을 한 꼬치로 꿴다" },
+            { PawnRushSkillIds.BitingSkull, "1등의 엉덩이를 물고, 서로 떠넘기게 한다" },
+            { PawnRushSkillIds.Pole, "가로로 막고, 머리를 딱! 때린다" },
+            { PawnRushSkillIds.HolyOil, "밟으면 미끄러지는 기름을 쏟는다" },
+            { PawnRushSkillIds.AngelFeather, "재채기할 때마다 뒤로 날아간다" },
+            { PawnRushSkillIds.Confession, "적은 무릎 꿇고 빌고, 비숍은 설교한다" },
+            { PawnRushSkillIds.LastCandles, "세 번째로 지나간 적이 펑 날아간다" },
+            { PawnRushSkillIds.Flock, "양 떼가 길을 막고 튕겨 낸다" },
+            { PawnRushSkillIds.HeavenKey, "땅이 문처럼 열려 쑥 빠진다" },
+            { PawnRushSkillIds.FakeHeaven, "들어가면 뒤쪽 하늘에서 떨어지는 가짜 지름길" },
+            { PawnRushSkillIds.Choir, "들어온 적이 멈춰서 같이 노래한다" },
+            { PawnRushSkillIds.Organ, "밟으면 뿌우! 위로 튕겨 오르는 건반" },
+            { PawnRushSkillIds.Reliquary, "앞의 적을 상자에 담아 들고 다닌다" },
             { PawnRushSkillIds.StepsDiag, "두 걸음 내닫는다. 곧게 부딪힌 적은 살짝 밀린다" },
             { PawnRushSkillIds.DiagHit, "앞 대각선의 적을 박치기로 1.5초간 넘어뜨린다" },
             { PawnRushSkillIds.RopePassant, "밧줄을 돌려 던져 적을 끌어오고 뒷목을 탁!" },

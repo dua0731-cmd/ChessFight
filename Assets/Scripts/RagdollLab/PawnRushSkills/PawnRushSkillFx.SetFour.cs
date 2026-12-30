@@ -231,7 +231,7 @@ namespace ChessFight.RagdollLab
             return b;
         }
 
-        void PlaceBubble(Bubble4 b, Vector3 at, Camera cam, float scale, float roll)
+        void PlaceBubble(Bubble4 b, Vector3 at, Camera cam, float scale, float roll, bool mirrored = false)
         {
             if (cam == null) return;
             if (scale <= 0.011f)
@@ -241,7 +241,7 @@ namespace ChessFight.RagdollLab
                 return;
             }
             Quaternion face = cam.transform.rotation * Quaternion.Euler(0f, 0f, roll);
-            CmPlace(b.shape, at + cam.transform.forward * (0.03f * scale), face, Vector3.one * scale);
+            CmPlace(b.shape, at + cam.transform.forward * (0.03f * scale), face, new Vector3(mirrored ? -scale : scale, scale, scale));
             b.text.Place(at - cam.transform.forward * (0.02f * scale), cam, scale, 1f);
             b.text.root.rotation = face;
         }
@@ -256,12 +256,15 @@ namespace ChessFight.RagdollLab
         }
 
         /// <summary>A speech bubble over <paramref name="who"/>'s head, up to its right, its tail at the head: popping in,
-        /// wobbling, rising a little, popping out.</summary>
-        void SayBubble(RagdollPawn who, string word, float life, float height = 0.26f)
+        /// wobbling, rising a little, popping out. <paramref name="apart"/>: one who talks at the same time; the bubble then goes
+        /// to the side away from him.</summary>
+        void SayBubble(RagdollPawn who, string word, float life, float height = 0.26f, RagdollPawn apart = null)
         {
             if (NoWords) return;
             var b = MakeBubble(word, height);
             float wob = Random.value * 6f;
+            bool left = apart != null && ViewCamera != null && Vector3.Dot(ViewCamera.transform.right, DrawnHead(who) - DrawnHead(apart)) < 0f;
+            float side = left ? -1f : 1f;
             var f = kit.Run(life, (fx, d) =>
             {
                 if (who == null) return false;
@@ -270,8 +273,8 @@ namespace ChessFight.RagdollLab
                 float t = fx.age / life;
                 float pop = Kit.EaseOutBack(Mathf.Clamp01(fx.age / 0.16f)), outk = Mathf.Clamp01((fx.age - (life - 0.14f)) / 0.14f);
                 float s = Mathf.Max(0.01f, pop * (1f - outk));
-                Vector3 at = DrawnHead(who) + cam.transform.up * (0.5f + 0.08f * t) + cam.transform.right * (0.42f + b.width * 0.5f);
-                PlaceBubble(b, at, cam, s, 3f * Mathf.Sin(fx.age * 9f + wob));
+                Vector3 at = DrawnHead(who) + cam.transform.up * (0.5f + 0.08f * t) + cam.transform.right * ((0.42f + b.width * 0.5f) * side);
+                PlaceBubble(b, at, cam, s, 3f * Mathf.Sin(fx.age * 9f + wob), left);
                 return true;
             });
             f.props.Add(b.shape);

@@ -17,6 +17,8 @@ namespace ChessFight.RagdollLab
     ///   껑충 콱!     in the air: the move keys 방향 · the skill's key 밟기 (R1253)
     ///   고삐 풀린 망아지  while it lasts: right click 뒷발차기 (R1253)
     ///   퀸 대검      after a step that hit: the skill's key and the next step's name (R1252)
+    ///   기도의 봉    the skill's key held 막기 · left click 때리기 (R1251)
+    ///   기도의 성물함 left click 쏟기 (R1251)
     /// Read from the piece's public state, so a client's screen shows them too, and only on its own player's (PawnRushSkillBar.Draw
     /// calls it: the match, the yard, the tutorial and the skill test scene). The keys are the settings' own.
     /// </summary>
@@ -105,11 +107,18 @@ namespace ChessFight.RagdollLab
                 case Blade:
                     Key(right, slotKey, QueenBladeNext(me.QueenBladeStep));
                     break;
+                case PrayerPole:
+                    Key(left, slotKey, Loc.T("막기"));
+                    Control(right, GameKey.Shove, false, Loc.T("때리기"), true);
+                    break;
+                case PrayerBox:
+                    Control(right, GameKey.Shove, false, Loc.T("쏟기"), true);
+                    break;
             }
             GUI.color = was;
         }
 
-        const int Strong = 1, Wall = 2, RopeAim = 3, RopeHeld = 4, Stomp = 5, PawnRope = 6, Leap = 7, Rage = 8, Blade = 9;
+        const int Strong = 1, Wall = 2, RopeAim = 3, RopeHeld = 4, Stomp = 5, PawnRope = 6, Leap = 7, Rage = 8, Blade = 9, PrayerPole = 10, PrayerBox = 11;
 
         /// <summary>What the key plays after step <paramref name="step"/> of the queen's greatsword.</summary>
         static string QueenBladeNext(int step) =>
@@ -124,6 +133,8 @@ namespace ChessFight.RagdollLab
             if (me.KrCanStomp) return Leap;
             if (me.RageSeen) return Rage;
             if (me.QueenBladeReady) return Blade;
+            if (me.PrayerInUse == PawnRushSkillIds.Pole) return PrayerPole;
+            if (me.PrayerInUse == PawnRushSkillIds.Reliquary && me.PlanPhaseNow == PlanPhase.Active) return PrayerBox;
             if (me.ActiveSkill != PawnRushSkillIds.CrossRope) return 0;
             return me.BishopAiming ? RopeAim : me.BishopLassoPhase == LassoPhase.Hold ? RopeHeld : 0;
         }

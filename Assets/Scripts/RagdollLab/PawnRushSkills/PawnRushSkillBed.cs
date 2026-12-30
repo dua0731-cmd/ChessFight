@@ -224,6 +224,12 @@ namespace ChessFight.RagdollLab
             fx = GetComponent<PawnRushSkillFx>();
             if (fx == null) fx = gameObject.AddComponent<PawnRushSkillFx>();
             fx.RealSet = true;   // R1227: the real looks, as in the matches (the panel's button shows the old ones)
+            // R1251: the bishop's prayer, as the course has it.
+            if (GetComponent<PrayerThings>() == null) gameObject.AddComponent<PrayerThings>();
+            var sky = GetComponent<PrayerSky>();
+            if (sky == null) sky = gameObject.AddComponent<PrayerSky>();
+            sky.Viewer = () => Me;
+            sky.Params = () => skills;
             // The skills' sounds (R114, 승규 님's picks on the R107 page).
             sfx = GetComponent<PawnRushSkillSfx>();
             if (sfx == null) sfx = gameObject.AddComponent<PawnRushSkillSfx>();
@@ -246,6 +252,7 @@ namespace ChessFight.RagdollLab
             window.LockedNote = op => "스킬넷 온라인에서는 아직 못 바꿔요 (방에서 하는 폰 러쉬 경기에서는 돼요)";
             window.KeyName = SlotKey;
             window.MyTeam = () => Me != null ? Me.Team : Teams.White;
+            window.Me = () => Online ? null : Me;
             window.Changed = OnLoadoutChanged;
             // F is the skills' key here, not the lab's interact (bells, levers, cutting a hook).
             if (game != null && skillKey == KeyCode.F) game.InteractKeyOff = true;

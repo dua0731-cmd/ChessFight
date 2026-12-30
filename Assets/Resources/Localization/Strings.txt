@@ -1178,6 +1178,36 @@ Ctrl+1~5 감정표현    {0} 메롱	Ctrl+1-5 emotes    {0} nyah	Ctrl+1~5 表情 
 밧줄 길이	Rope length	绳长	Длина верёвки
 놓기	Let go	松开	Отпустить
 밟기	Stomp	踩踏	Топнуть
+# (R1251: the bishop's prayer and its results: the marks beside the piece, the key's hint, the skills' names)
+막기	Block	挡住	Преградить
+때리기	Strike	敲打	Ударить
+쏟기	Dump out	倒出	Вывалить
+{0} 누르기: 기도	Hold {0}: pray	按住 {0}：祈祷	Удерживать {0}: молитва
+기도	Prayer	祈祷	Молитва
+비둘기 떼	Doves	鸽群	Стая голубей
+제 편에 막힌 비숍	Bishop's own pawns	自家小兵挡路	Свои пешки на пути
+성자의 샌들	Saint's sandals	圣人的凉鞋	Сандалии святого
+죄의 무게	Weight of sin	罪的重量	Тяжесть греха
+핀	Pin	牵制	Связка
+등 뒤의 종	Bell on the back	背后的钟	Колокол за спиной
+성자의 손가락뼈	Saint's finger bone	圣人的指骨	Палец святого
+욕심의 벌	Price of greed	贪心的惩罚	Кара за жадность
+대종 굴리기	Rolling bell	滚动的大钟	Катящийся колокол
+성당 문	Cathedral gate	大教堂的门	Врата собора
+축하합니다!	Congratulations!	恭喜！	Поздравляем!
+스큐어	Skewer	串击	Вертел
+물어뜯는 해골	Biting skull	咬人的骷髅	Кусачий череп
+봉	Staff	长棍	Шест
+성유	Holy oil	圣油	Святое масло
+천사의 깃털	Angel's feather	天使的羽毛	Перо ангела
+고해성사책	Confession book	告解书	Книга исповеди
+마지막 촛불	Last candle	最后的蜡烛	Последняя свеча
+양 떼	Sheep	羊群	Стадо овец
+천국의 열쇠	Key to heaven	天国的钥匙	Ключ от рая
+가짜 천국문	False gate of heaven	假的天国之门	Ложные врата рая
+성가대	Choir	唱诗班	Хор
+파이프 오르간	Pipe organ	管风琴	Орган
+성물함	Reliquary	圣物盒	Ларец с мощами
 다리 잡기	Grab leg	抓住腿	Схватить лапу
 넣기	Put away	收起	Убрать
 성벽 짓기 (이동 키로 꺾고 스킬 키로 끝내기)	Wall building (move keys turn, the Skill key finishes)	筑城墙（移动键转向，技能键结束）	Постройка стены (клавиши движения поворачивают, клавиша навыка заканчивает)
