@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using ChessFight.Game;
 using ChessFight.Gameplay;
 using ChessFight.Network;
 using UnityEngine;
@@ -9,19 +10,83 @@ using Random = UnityEngine.Random;
 namespace ChessFight.RagdollLab
 {
     /// <summary>
-    /// R1251: the look and sound of dy's three results of 2026-12-30 21:38 (rules: RagdollPawn.PrayerMore.cs). 제네시스: a rose window
-    /// of light opens in the sky over the enemy team, its coloured light falls on the floor, and out of it one shaft after another
-    /// strikes down onto the squares of a chessboard; the last ones carry a bishop, the chess piece, made of light. An homage to a
-    /// bishop's great spell in another game in its idea only: shapes, colours, pattern and sounds are this game's own. 십일조: a
-    /// winged offering bag over every enemy that fills with his coins, which rain on the bishop's team. 딸랑이 종: a brass hand bell.
+    /// R1251: the look and sound of dy's three results of 2026-12-30 21:38 (rules: RagdollPawn.PrayerMore.cs). 제네시스: the day goes dark,
+    /// a golden bishop spreads great wings of light in the sky, a ring of light opens high over a place, fills and swells down like a
+    /// bowl, and out of it a thick white pillar with golden edges slams onto the floor in a white spray - after dy's own picture of a
+    /// bishop's great spell in another game (2026-12-31 05:22), in this game's own shapes: the winged one is a chess piece. No stained
+    /// glass (dy 05:18: "왜 스테인드 글라스 컨셉은 넣은 건지 모르겠어"). 십일조: a winged offering bag over every enemy that fills with his coins, which
+    /// rain on the bishop's team. 딸랑이 종: a brass hand bell.
     /// </summary>
     public sealed partial class PawnRushSkillFx
     {
         // ---------------------------------------------------------------- 제네시스
 
-        /// <summary>The panes of the window: each light has the colour of one.</summary>
-        static readonly string[] prGlass = { "#FFC94A", "#B57BFF", "#5FB0FF", "#FF6F8E" };
-        int prGlassNext;
+        const string GenGold = "#FFAE1F", GenLemon = "#FFE98A", GenPale = "#FFF6CF";
+        // A pillar's three walls of light, one in the other (soft at their edges, streaming down), what it throws up, its marks on the
+        // floor and its bowl in the sky: each part's own colour and strength are painted on it every frame (PrGlowOn).
+        Material genEdge, genBody, genCore, genPlain, genLines, genPool, genBowl;
+        Material genRim, genQuill, genQuillEdge, genGoldBody;
+        MaterialPropertyBlock genBlock;
+        Texture2D genTexLines;
+
+        void PrGenesisLight()
+        {
+            if (genCore != null) return;
+            PrAltarPictures();
+            genEdge = Glow(PrWhite, opacity: 1f, noise: 0.45f, noiseST: new Vector4(4f, 2.2f, 0f, 1.7f), rim: -1f, rimPower: 0.6f);
+            genBody = Glow(PrWhite, opacity: 1f, noise: 0.4f, noiseST: new Vector4(3f, 1.7f, 0.05f, 2.1f), rim: -1f, rimPower: 1.5f);
+            genCore = Glow(PrWhite, opacity: 1f, noise: 0.3f, noiseST: new Vector4(3f, 1.7f, 0f, 2.4f), rim: -1f, rimPower: 2.6f);
+            genPlain = Glow(PrWhite, opacity: 1f);
+            genBowl = Glow(PrWhite, opacity: 1f, rim: -0.75f, rimPower: 1.3f);
+            // A thin line round the place, and a breath of light within it.
+            genTexLines = Tex(256, 256, TextureWrapMode.Clamp, (u, v) =>
+            {
+                float r = Radius(u, v);
+                return White(Mathf.Clamp01(Mathf.Exp(-Sq((r - 0.93f) / 0.014f)) + 0.3f * Mathf.Exp(-Sq((r - 0.84f) / 0.008f)) + (r < 0.93f ? 0.2f * r * r * r : 0f)));
+            });
+            genLines = Glow(genTexLines, opacity: 0.6f);
+            genPool = Glow(texSoft);
+            foreach (var (m, q) in new[] { (genBowl, 3004), (genLines, 3005), (genPool, 3005), (genEdge, 3006), (genBody, 3008), (genCore, 3010), (genPlain, 3012) }) m.renderQueue = q;
+            Material Solid(string hex, float bright) { var m = LitMaterials.NewUnlit(Hex(hex) * bright); m.SetFloat("_Cull", 0f); m.hideFlags = HideFlags.HideAndDontSave; return m; }
+            genRim = Solid(GenPale, 1.1f);
+            genQuill = Solid("#FFF1C4", 0.96f);
+            genQuillEdge = Solid("#F0982A", 0.9f);
+            genGoldBody = PrM("#FFBE3A", 0.72f, 0.35f, 0.55f);
+        }
+
+        static Texture2D PrWhite => Texture2D.whiteTexture;
+
+        /// <summary>A part made of light, painted for this frame: <paramref name="k"/> of it is there; <paramref name="cover"/>: how much of what is
+        /// behind it goes under (0: only light on top).</summary>
+        void PrGlowOn(Renderer r, Color c, float k, float cover = 1f)
+        {
+            if (genBlock == null) genBlock = new MaterialPropertyBlock();
+            bool on = k > 0.004f;
+            if (r.enabled != on) r.enabled = on;
+            if (!on) return;
+            genBlock.SetColor("_Color", new Color(c.r * k, c.g * k, c.b * k, k));
+            genBlock.SetFloat("_Opacity", cover);
+            r.SetPropertyBlock(genBlock);
+        }
+
+        /// <summary>A pillar right before the eye, or between it and the piece it looks after, is seen through: all light at 1.</summary>
+        float PrSeenThrough(Vector3 at, float r)
+        {
+            var cam = ViewCamera;
+            if (cam == null) return 1f;
+            Vector3 to = at - cam.transform.position;
+            to.y = 0f;
+            float k = Mathf.Clamp01((to.magnitude - r * 1.1f) / (r * 1.7f));
+            var me = Viewer;
+            if (me != null && me.bodies != null)
+            {
+                Vector3 mine = PrAt(me, BodyId.Hips) - cam.transform.position;
+                mine.y = 0f;
+                float far = mine.magnitude, along = far > 0.1f ? Vector3.Dot(to, mine / far) : 0f;
+                if (far < 14f && along > 0f && along < far) k = Mathf.Min(k, Mathf.Clamp01(((to - mine / far * along).magnitude - r * 0.45f) / (r * 0.9f)));
+            }
+            return Mathf.Lerp(0.08f, 1f, Mathf.SmoothStep(0f, 1f, k));
+        }
 
         /// <summary>How high the sky is over a place: under a roof the window hangs just below it.</summary>
         static float PrSkyOver(Vector3 at, float most)
@@ -45,197 +110,347 @@ namespace ChessFight.RagdollLab
             return up.y < 0.6f ? Quaternion.identity : Quaternion.FromToRotation(Vector3.up, up);
         }
 
+        // ---- the shapes
+
+        static Mesh PrLightBowl => PrLathe("genesis bowl", 32, 0f, -0.52f, 0.3f, -0.505f, 0.55f, -0.455f, 0.75f, -0.36f, 0.89f, -0.23f, 0.97f, -0.1f, 1f, 0f);
+        static Mesh PrQuill => PrPlate("light quill", 0.02f, -0.12f, 0f, 0.12f, 0f, 0.4f, 0.16f, 0.5f, 0.42f, 0.4f, 0.74f, 0.1f, 1f, -0.12f, 0.95f, -0.32f, 0.7f, -0.4f, 0.4f, -0.3f, 0.14f);
+
+        /// <summary>A pillar's wall: radius 1, height 1, spread a little at the floor and where it leaves its ring.</summary>
+        static Mesh PrTube => PrMesh("genesis tube", () =>
+        {
+            const int N = 32;
+            float[] y = { 0f, 0.01f, 0.03f, 0.25f, 0.5f, 0.92f, 1f }, r = { 1.1f, 1.04f, 1.01f, 1f, 0.99f, 1f, 1.1f };
+            var v = new List<Vector3>();
+            var uv = new List<Vector2>();
+            var tri = new List<int>();
+            for (int k = 0; k < y.Length; k++)
+                for (int i = 0; i <= N; i++)
+                {
+                    float a = i * Mathf.PI * 2f / N;
+                    v.Add(V(Mathf.Cos(a) * r[k], y[k], Mathf.Sin(a) * r[k]));
+                    uv.Add(new Vector2(2f * i / N, 0.13f * y[k]));
+                    if (k == 0 || i == 0) continue;
+                    int c = v.Count - 1, below = c - N - 1;
+                    tri.AddRange(new[] { below - 1, c - 1, below, below, c - 1, c });
+                }
+            var m = new Mesh();
+            m.SetVertices(v);
+            m.SetUVs(0, uv);
+            m.SetTriangles(tri, 0);
+            m.RecalculateNormals();
+            m.RecalculateBounds();
+            return m;
+        });
+
+        /// <summary>What a pillar throws up where it strikes: rows of fine white feathers bending outward, about a foot of radius 1; they
+        /// go out toward their tips.</summary>
+        static Mesh PrSpray => PrMesh("genesis spray", () =>
+        {
+            var rnd = new System.Random(5);
+            float R(float a, float b) => a + (b - a) * (float)rnd.NextDouble();
+            var v = new List<Vector3>();
+            var c = new List<Color>();
+            var tri = new List<int>();
+            for (int row = 0; row < 4; row++)
+            {
+                int n = 26 + 6 * row;
+                for (int i = 0; i < n; i++)
+                {
+                    const int S = 5;
+                    float tall = (1.1f - 0.2f * row) * R(0.45f, 1.25f), lean = (9f + 15f * row) * R(0.7f, 1.4f), half = R(0.018f, 0.04f);
+                    var turn = E(0f, (i + R(-0.45f, 0.45f)) * 360f / n, 0f);
+                    Vector3 p = turn * V(0f, -0.03f, 0.9f + 0.06f * row), side = turn * Vector3.right;
+                    for (int k = 0; k <= S; k++)
+                    {
+                        float x = k / (float)S, w = half * 2.1f * Mathf.Sqrt(x + 0.01f) * (1f - x);
+                        v.Add(p - side * w);
+                        v.Add(p + side * w);
+                        var a = new Color(1f, Mathf.Lerp(1f, 0.93f, x), Mathf.Lerp(1f, 0.62f, x), Mathf.Clamp01(1.25f * (1f - x)));
+                        c.Add(a);
+                        c.Add(a);
+                        p += turn * E(lean * (0.5f + 1.5f * x), 0f, 0f) * Vector3.up * (tall / S);
+                        if (k == 0) continue;
+                        int o = v.Count - 4;
+                        tri.AddRange(new[] { o, o + 2, o + 1, o + 1, o + 2, o + 3 });
+                    }
+                }
+            }
+            return PrLightMesh(v, c, tri);
+        });
+
+        /// <summary>Lances of light that come down about a pillar: thin, pointed at both ends, of all lengths; radius 1, height 1.</summary>
+        static Mesh PrLances => PrMesh("genesis lances", () =>
+        {
+            var rnd = new System.Random(11);
+            float R(float a, float b) => a + (b - a) * (float)rnd.NextDouble();
+            var v = new List<Vector3>();
+            var c = new List<Color>();
+            var tri = new List<int>();
+            for (int i = 0; i < 16; i++)
+            {
+                float turn = (i + R(-0.3f, 0.3f)) * Mathf.PI / 8f, far = R(1.12f, 1.75f), foot = R(0f, 0.45f), tall = R(0.22f, 0.5f), half = R(0.018f, 0.045f);
+                Vector3 at = V(Mathf.Cos(turn) * far, foot, Mathf.Sin(turn) * far);
+                for (int side = 0; side < 2; side++)
+                {
+                    Vector3 w = (side == 0 ? Vector3.right : Vector3.forward) * half;
+                    int o = v.Count;
+                    v.AddRange(new[] { at, at + V(0f, tall * 0.2f, 0f) - w, at + V(0f, tall * 0.2f, 0f) + w, at + V(0f, tall, 0f) });
+                    c.AddRange(new[] { Color.white, Color.white, Color.white, new Color(1f, 0.9f, 0.5f, 0f) });
+                    tri.AddRange(new[] { o, o + 1, o + 2, o + 1, o + 3, o + 2 });
+                }
+            }
+            return PrLightMesh(v, c, tri);
+        });
+
+        static Mesh PrLightMesh(List<Vector3> v, List<Color> c, List<int> tri)
+        {
+            var m = new Mesh();
+            m.SetVertices(v);
+            m.SetColors(c);
+            m.SetTriangles(tri, 0);
+            m.RecalculateNormals();
+            m.RecalculateBounds();
+            return m;
+        }
+
+        // ---- the one in the sky
+
+        /// <summary>A golden bishop, the chess piece, 1.23 high, its foot at 0, with two great wings of light. Each quill turns by itself:
+        /// folded up about the head at first, then spread like a fan.</summary>
+        sealed class PrHerald
+        {
+            public Transform root, wingL, wingR, halo, glory;
+            public readonly List<(Transform q, float side, float x, bool small)> quills = new List<(Transform, float, float, bool)>();
+        }
+
+        PrHerald PrMakeHerald(Transform parent)
+        {
+            PrGenesisLight();
+            var h = new PrHerald { root = PrGroup(parent, "herald") };
+            PrPart(h.root, PrLathe("light bishop", 30, 0.34f, 0f, 0.36f, 0.04f, 0.34f, 0.1f, 0.27f, 0.14f, 0.25f, 0.2f, 0.17f, 0.3f, 0.13f, 0.5f, 0.115f, 0.62f, 0.2f, 0.66f, 0.2f, 0.69f, 0.13f, 0.72f, 0.17f, 0.8f, 0.19f, 0.88f, 0.17f, 0.98f, 0.1f, 1.08f, 0.035f, 1.14f, 0.055f, 1.17f, 0.05f, 1.21f, 0f, 1.23f), genGoldBody, Vector3.zero, Vector3.one, null, false);
+            PrPart(h.root, PrBox(0.035f, 0.26f, 0.42f, 0.01f), genRim, V(0.06f, 0.95f, 0f), Vector3.one, E(0f, 0f, -32f), false);
+            foreach (var (y, r) in new[] { (0.05f, 0.37f), (0.675f, 0.215f) }) PrPart(h.root, PrRing(0.05f), genRim, V(0f, y, 0f), V(r), null, false);
+            foreach (float s in new[] { -1f, 1f })
+            {
+                var wing = PrGroup(h.root, "wing", V(0.1f * s, 0.74f, -0.14f), E(0f, -16f * s, 0f));
+                if (s < 0f) h.wingL = wing; else h.wingR = wing;
+                for (int row = 0; row < 2; row++)
+                {
+                    int n = row == 0 ? 11 : 8;
+                    for (int i = 0; i < n; i++)
+                    {
+                        // The lowest quills are short, the ones that reach out sideways and up the longest.
+                        float x = i / (n - 1f), tall = (row == 0 ? 1f : 0.52f) * Mathf.Lerp(0.8f, 2.5f, Mathf.Sin(Mathf.PI * Mathf.Clamp01(0.06f + 0.62f * x)));
+                        var q = PrGroup(wing, "quill", V(0f, 0f, -0.012f * i + 0.05f * row));
+                        PrPart(q, PrQuill, genQuill, Vector3.zero, V(0.2f, tall, 1f), null, false);
+                        PrPart(q, PrQuill, genQuillEdge, V(0f, -0.02f, -0.006f), V(0.255f, tall * 1.045f + 0.03f, 1f), null, false);
+                        h.quills.Add((q, s, x, row == 1));
+                    }
+                }
+            }
+            h.halo = PrGroup(h.root, "halo", V(0f, 1.42f, 0f));
+            PrPart(h.halo, PrRing(0.07f), genRim, Vector3.zero, V(0.3f), null, false);
+            h.glory = PrPart(h.root, PrMesh("glory", () => PrQuad(new Vector3(-0.5f, -0.5f, 0f), Vector3.right, Vector3.up)), PrLight("#FFC95A", 0.45f, prGlory), V(0f, 0.85f, -0.35f), V(4.4f), null, false);
+            return h;
+        }
+
+        /// <summary><paramref name="open"/>: 0 folded, 1 spread wide.</summary>
+        void PrHeraldStep(PrHerald h, float open, float beat)
+        {
+            foreach (var (q, side, x, small) in h.quills)
+            {
+                float k = Kit.EaseOutBack(Mathf.Clamp01(open * 1.7f - 0.7f * (1f - x)));
+                float a = Mathf.LerpUnclamped(97f - 9f * x, Mathf.Lerp(-34f, small ? 58f : 70f, x), k) + beat * Mathf.Lerp(1f, 0.3f, x);
+                q.localRotation = E(0f, 0f, -side * (90f - a));
+            }
+            h.halo.localRotation = E(8f * Mathf.Sin(Clock * 1.3f), Clock * 60f, 0f);
+            h.glory.localRotation = E(0f, 0f, Clock * 9f);
+        }
+
+        /// <summary>Turned to whoever looks, upright.</summary>
+        Quaternion PrToEye(Vector3 at, Quaternion was)
+        {
+            var cam = ViewCamera;
+            if (cam == null) return was;
+            Vector3 to = cam.transform.position - at;
+            to.y = 0f;
+            return to.sqrMagnitude > 0.04f ? Quaternion.LookRotation(to) : was;
+        }
+
         void PrGenesis(PrLook l)
         {
-            PrAltarPictures();
             var t = l.t;
-            float high = PrSkyOver(t.at, 15f), wide = Mathf.Min(13f, high * 0.95f);
-            // The window in the sky.
-            var sky = PrGroup(l.root, "sky");
-            var rose = PrGroup(sky, "rose");
-            PrPart(rose, PrFlat, PrPicture("genesis rose", prRose, false, 0.95f, 1.6f), Vector3.zero, V(wide), null, false);
-            var hoop = PrGroup(sky, "hoop");
-            PrPart(hoop, PrRing(0.02f), PrM("#FFE08A", 0.7f, 0.3f, 2.4f), Vector3.zero, V(wide * 0.52f), null, false);
-            for (int i = 0; i < 16; i++)
-                PrPart(hoop, PrMesh("genesis pane", () => PrPolyLine(4, 0.5f, 0.05f)), PrLight(prGlass[i % 4], 1.6f), E(0f, i * 22.5f, 0f) * V(0f, 0f, wide * 0.585f), V(wide * 0.075f), E(0f, i * 22.5f, 0f), false);
-            PrPart(sky, PrFlat, PrLight("#FFF0C8", 0.75f, texSoft), V(0f, 0.2f, 0f), V(wide * 1.9f), null, false);
-            // Its light: shafts in the colours of the panes, and the window's picture on the floor.
-            var shafts = PrGroup(l.root, "shafts");
-            for (int i = 0; i < 9; i++)
-            {
-                var s = PrGroup(shafts, "shaft", Vector3.zero);
-                PrPart(s, PrStand, PrLight(i == 4 ? "#FFF4D6" : prGlass[i % 4], i == 4 ? 0.42f : 0.3f, prShaft), V(0f, -high * 1.03f, 0f), V(1f, high * 1.03f, 1f), null, false);
-            }
-            var floor = PrGroup(l.root, "floor");
-            PrPart(floor, PrFlat, PrPicture("genesis floor", prRose, false, 0.36f, 1.2f), Vector3.zero, V(wide * 0.92f), null, false);
-            var pool = PrPart(floor, PrFlat, PrLight("#FFE3A0", 0.3f, texSoft), V(0f, 0.01f, 0f), V(wide * 1.5f), null, false);
-            float mote = 0f, lie = 0f;
-            Vector3 mid = Kit.FloorUnder(t.at, 1.2f);
-            var tilt = PrTilt(mid, 3f);
+            // One over him who prayed for it; one as big as a tower in the sky before those it is for (none under a roof).
+            var small = PrMakeHerald(l.root);
+            var great = PrMakeHerald(l.root);
+            float open = 0f, night = 0f, size = 0f, look = 0f;
+            bool roof = PrSkyOver(t.at, 22f) < 20f;
+            Vector3 over = t.at, high = t.at;
+            bool placed = false;
             l.step = dt =>
             {
-                Vector3 want = Kit.FloorUnder(t.drawn, 1.2f);
-                mid = Vector3.Lerp(mid, want, 1f - Mathf.Exp(-3f * dt));
-                if ((lie -= dt) <= 0f) { lie = 0.4f; tilt = PrTilt(want, 3f); }
-                float open = t.phase == 0 ? Mathf.Clamp01(t.age / Mathf.Max(0.1f, t.life)) : 1f, k = Kit.EaseOutBack(Mathf.Clamp01(open * 1.1f));
-                sky.position = mid + Vector3.up * high;
-                sky.localScale = V(Mathf.Max(0.01f, k));
-                rose.localRotation = E(0f, Clock * 14f + 220f * (1f - open), 0f);
-                hoop.localRotation = E(0f, -Clock * 9f, 0f);
-                floor.position = mid + Vector3.up * 0.045f;
-                floor.rotation = Quaternion.Slerp(floor.rotation, tilt * E(0f, Clock * 14f, 0f), 1f - Mathf.Exp(-9f * dt));
-                floor.localScale = V(Mathf.Max(0.01f, Mathf.Clamp01(open * 1.6f - 0.6f)));
-                shafts.position = sky.position;
-                var cam = ViewCamera;
-                Vector3 face = cam != null ? cam.transform.forward : Vector3.forward;
-                face.y = 0f;
-                var turn = face.sqrMagnitude > 0.01f ? Quaternion.LookRotation(face) : Quaternion.identity;
-                for (int i = 0; i < shafts.childCount; i++)
-                {
-                    // A fan out of the window, each breathing on its own.
-                    var q = shafts.GetChild(i);
-                    float beat = 0.7f + 0.3f * Mathf.Sin(Clock * (0.9f + 0.17f * i) + i * 2.1f);
-                    q.localRotation = turn * E(0f, 0f, (i - 4) * 5.2f + 1.4f * Mathf.Sin(Clock * 0.7f + i));
-                    q.localScale = new Vector3(wide * 0.2f * beat * Mathf.Clamp01(open * 1.5f - 0.3f) + 0.001f, 1f, 1f);
-                }
-                mote -= dt;
-                if (mote <= 0f)
-                {
-                    // Gold and coloured dust sinking down the light.
-                    mote = 0.05f;
-                    Vector2 r = Random.insideUnitCircle * wide * 0.45f;
-                    PrBitAt(PrStar, PrM(prGlass[Random.Range(0, 4)], 0.6f, 0.1f, 1.8f), mid + V(r.x, Random.Range(2f, 7f), r.y), Vector3.down * Random.Range(0.6f, 1.6f), V(Random.Range(0.03f, 0.07f)), 1.8f, 0f, 0f, 160f);
-                }
+                float way = t.phase == 0 ? Mathf.Clamp01(t.age / Mathf.Max(0.1f, t.life)) : 1f, beat = 7f * Mathf.Sin(Clock * 2.6f);
+                open = Mathf.Clamp01((way - 0.3f) / 0.6f);
+                size = Kit.EaseOut(Mathf.Clamp01(way / 0.35f));
+                var by = t.owner;
+                bool here = by != null && by.bodies != null;
+                Vector3 head = here ? DrawnHead(by) + Vector3.up * (PrTop(by) + 0.75f + 0.12f * Mathf.Sin(Clock * 1.7f)) : over;
+                Vector3 far = t.drawn + (t.dir.sqrMagnitude > 0.1f ? t.dir : Vector3.forward) * 62f + Vector3.up * (9f + 0.6f * Mathf.Sin(Clock * 1.1f));
+                if ((look -= dt) <= 0f) { look = 1f; roof = PrSkyOver(t.drawn, 22f) < 20f; }
+                over = placed ? Vector3.Lerp(over, head, 1f - Mathf.Exp(-9f * dt)) : head;
+                high = placed ? Vector3.Lerp(high, far, 1f - Mathf.Exp(-1.6f * dt)) : far;
+                placed = true;
+                small.root.gameObject.SetActive(here);
+                small.root.SetPositionAndRotation(over, PrToEye(over, small.root.rotation));
+                small.root.localScale = V(1.45f * size + 0.001f);
+                great.root.gameObject.SetActive(!roof);
+                great.root.SetPositionAndRotation(high, PrToEye(high, great.root.rotation));
+                great.root.localScale = V(7f * size + 0.001f);
+                PrHeraldStep(small, open, beat);
+                PrHeraldStep(great, open, beat);
+                PrGenesisNight(t, ref night, Mathf.Clamp01(way * 2.4f), dt);
             };
             l.leave = gone =>
             {
-                float k = 1f - Kit.EaseIn(Mathf.Clamp01(gone / 0.9f));
-                sky.localScale = V(Mathf.Max(0.01f, k));
-                floor.localScale = V(Mathf.Max(0.01f, k));
-                foreach (Transform q in shafts) q.localScale = new Vector3(q.localScale.x * Mathf.Exp(-6f * Dt), 1f, 1f);
-                return gone < 0.9f;
+                // The wings close and it goes up; the day comes back.
+                float k = Mathf.Clamp01(gone / 1f);
+                foreach (var h in new[] { small, great })
+                {
+                    PrHeraldStep(h, 1f - 0.8f * Kit.EaseIn(k), 0f);
+                    h.root.position += Vector3.up * (h.root.localScale.y * 2.5f * k * Dt);
+                    h.root.localScale = V((h == small ? 1.45f : 7f) * (1f - Kit.EaseIn(k)) + 0.001f);
+                }
+                PrGenesisNight(t, ref night, 1f - Mathf.Clamp01(gone / 0.8f), Dt);
+                return gone < 1f;
             };
         }
 
-        /// <summary>The bishop, the chess piece, made of light: 1.2 high, its foot at 0.</summary>
-        Transform PrBishopOfLight(Transform parent, float k)
+        /// <summary>The world's light goes down for all who are near one it hunts, and for him who called it.</summary>
+        void PrGenesisNight(PrayerThing t, ref float night, float k, float dt)
         {
-            var g = PrGroup(parent, "bishop of light");
-            PrPart(g, PrLathe("light bishop", 30, 0.34f, 0f, 0.36f, 0.04f, 0.34f, 0.1f, 0.27f, 0.14f, 0.25f, 0.2f, 0.17f, 0.3f, 0.13f, 0.5f, 0.115f, 0.62f, 0.2f, 0.66f, 0.2f, 0.69f, 0.13f, 0.72f, 0.17f, 0.8f, 0.19f, 0.88f, 0.17f, 0.98f, 0.1f, 1.08f, 0.035f, 1.14f, 0.055f, 1.17f, 0.05f, 1.21f, 0f, 1.23f), PrLight("#FFCF78", k), Vector3.zero, Vector3.one, null, false);
-            PrPart(g, PrBox(0.035f, 0.26f, 0.42f, 0.01f), PrLight("#FFFFFF", k * 1.6f), V(0.06f, 0.95f, 0f), Vector3.one, E(0f, 0f, -32f), false);
-            foreach (var y in new[] { (0.05f, 0.37f), (0.675f, 0.215f) }) PrPart(g, PrRing(0.05f), PrLight("#FFFFFF", k * 1.5f), V(0f, y.Item1, 0f), V(y.Item2), null, false);
-            return g;
+            var cam = ViewCamera;
+            float near = 0f;
+            if (cam != null)
+            {
+                float d = (cam.transform.position - t.drawn).magnitude;
+                foreach (var p in RagdollPawn.All)
+                    if (p != null && p.bodies != null && t.owner != null && (p == t.owner || Teams.AreEnemies(t.owner.Team, p.Team))) d = Mathf.Min(d, (cam.transform.position - PrAt(p, BodyId.Hips)).magnitude);
+                near = Mathf.Clamp01((75f - d) / 30f);
+            }
+            night = Mathf.MoveTowards(night, near, dt * 1.5f);
+            qbNightAsked = Mathf.Max(qbNightAsked, 1.3f * night * k);
         }
 
-        /// <summary>One light: its place on the floor with a ring that closes on it and a thread down from the window; then the shaft
-        /// falls, stands (several of a volley at the same time, each a moment after the one before) and drains away from the top,
-        /// the squares it burnt into the floor last. <paramref name="what"/>: which of its volley (0 to 4, 10 more for the last), 20:
-        /// a great one, far wider, with a bishop of light coming down in it.</summary>
-        void PrLightDown(Vector3 at, int what, PrayerNumbers n)
+        // ---- the pillars
+
+        /// <summary>An approach's pillar, or the seven of the end about one enemy (<paramref name="what"/> 20).</summary>
+        void PrLightDown(Vector3 at, Vector3 way, int what, float sky, PrayerNumbers n)
         {
-            bool big = what == 20, last = what >= 10 && what < 20;
-            float warn = n != null ? big ? n.genLastWarn : n.genWarn : big ? 1.15f : 0.5f, r = n != null ? big ? n.genLastRadius : n.genRadius : big ? 2.3f : 0.95f;
-            float stand = (n != null ? n.genStand : 0.85f) * (big ? 1.5f : 1f);
-            string tone = big ? "#FFDC8C" : prGlass[prGlassNext++ % prGlass.Length];
-            float high = PrSkyOver(at, 15f), hoop = r * 2f / 0.86f;   // (the ring in its picture stands at 0.86 of the half)
-            var g = PrGroup(prRoot, "Light", at + Vector3.up * 0.05f);
+            n = n ?? new PrayerNumbers();
+            if (sky < 3f) sky = n.genHigh;
+            if (what < 20) { PrPillar(at, n.genWarn, n.genStand, n.genRadius, sky, what, false); return; }
+            for (int i = 0; i < 7; i++)
+                if (Kit.FloorUnder(RagdollPawn.LastLightAt(at, way, i, n.genLastRound), 3f, out var floor)) PrPillar(floor, n.genLastWarn, n.genStand * 1.4f, n.genLastRadius, sky, i, true);
+        }
+
+        /// <summary>One pillar. <paramref name="warn"/> seconds: high over the place a thin ring of light opens, fills and swells down like a
+        /// bowl, and a ring closes on the floor. Then the light slams down out of it at once, stands, thick and white with golden
+        /// edges, and grows thin and goes out; its ring in the sky last.</summary>
+        void PrPillar(Vector3 at, float warn, float stand, float r, float sky, int beat, bool great)
+        {
+            PrGenesisLight();
+            const float Drop = 0.07f, Fade = 0.4f;
+            float high = PrSkyOver(at, sky), rim = r * 1.42f, hoop = r * 2f / 0.93f;   // (the line in its picture stands at 0.93 of the half)
+            Color gold = Hex(GenGold), lemon = Hex(GenLemon), pale = Hex(GenPale);
+            var g = PrGroup(prRoot, "Pillar", at + Vector3.up * 0.05f);
             var lie = PrGroup(g, "lie", Vector3.zero, PrTilt(at, r * 0.8f));
-            var ring = PrPart(lie, PrFlat, PrLight(tone, 1.1f, texRing), Vector3.zero, V(hoop), null, false);
-            var soft = PrPart(lie, PrFlat, PrLight(tone, 0.26f, texSoft), Vector3.zero, V(r * 2.6f), null, false);
-            var close = PrPart(lie, PrFlat, PrLight("#FFFFFF", 0.55f, texRing), V(0f, 0.01f, 0f), V(hoop * 3f), null, false);
-            var thread = PrPart(g, PrDrum, PrLight(tone, 0.55f), Vector3.zero, V(0.03f, high, 0.03f), null, false);
-            // The squares: a piece of a chessboard, every other one in light, as wide as the shaft.
-            int half = big ? 2 : 1;
-            var board = PrPart(lie, PrJoin("genesis board" + half, () =>
-            {
-                var list = new List<(Mesh, Matrix4x4)>();
-                for (int x = -half; x <= half; x++)
-                    for (int z = -half; z <= half; z++)
-                        if (((x + z) & 1) == 0) list.Add((PrFlat, PrMat(V(x, 0f, z), V(0.94f))));
-                return list.ToArray();
-            }), PrLight(tone, 0.55f), V(0f, 0.012f, 0f), V(0.01f), null, false);
-            float cell = r * 1.8f / (half * 2 + 1);
+            MeshRenderer Lit(Transform on, Mesh mesh, Material m) { var p = PrPart(on, mesh, m, Vector3.zero, V(0.001f), null, false).GetComponent<MeshRenderer>(); p.enabled = false; return p; }
+            var top = PrGroup(g, "top", Vector3.up * high);
             var pillar = PrGroup(g, "pillar");
-            // (Many stand together, and lights add up: each is faint enough that the pieces in them are still seen.)
-            for (int i = 0; i < 2; i++) PrPart(pillar, PrStand, PrLight(tone, big ? 0.42f : 0.5f, prShaft), Vector3.zero, V(r * 3.1f, high, 1f), E(0f, 45f + i * 90f, 0f), false);
-            PrPart(pillar, PrDrum, PrLight("#FFFFFF", big ? 0.3f : 0.36f), Vector3.zero, V(r * 0.16f, high, r * 0.16f), null, false);
-            PrPart(pillar, PrDrum, PrLight(tone, big ? 0.16f : 0.2f), Vector3.zero, V(r * 0.82f, high, r * 0.82f), null, false);
-            var figure = big ? PrBishopOfLight(g, 0.62f) : null;
-            figure?.gameObject.SetActive(false);
-            pillar.gameObject.SetActive(false);
+            MeshRenderer mark = Lit(lie, PrFlat, genLines), pool = Lit(lie, PrFlat, genPool), wave = Lit(lie, PrFlat, genLines), spray = Lit(lie, PrSpray, genPlain);
+            MeshRenderer bowl = Lit(top, PrLightBowl, genBowl), ring = Lit(top, PrRing(0.03f), genPlain), shine = Lit(top, PrFlat, genPool);
+            MeshRenderer edge = Lit(pillar, PrTube, genEdge), body = Lit(pillar, PrTube, genBody), core = Lit(pillar, PrTube, genCore), lances = Lit(g, PrLances, genPlain);
+            foreach (var (wall, wide) in new[] { (edge, 1f), (body, 0.95f), (core, 0.86f) }) wall.transform.localScale = V(r * wide, high, r * wide);
+            pool.transform.localPosition = wave.transform.localPosition = V(0f, 0.01f, 0f);
             bool struck = false;
-            float after = stand + (big ? 0.7f : 0.5f), tall = Mathf.Min(high * 0.62f, 5.6f) / 1.23f, dust = 0f;
-            var f = kit.Run(warn + after, (fx, d) =>
+            float wait = Random.Range(0f, 0.12f) * (great ? 1f : 0f), all = stand + Fade + 0.3f, turn = Random.Range(0f, 360f);
+            spray.transform.localRotation = lances.transform.localRotation = E(0f, turn, 0f);
+            var f = kit.Run(warn + all, (fx, d) =>
             {
                 if (g == null) return false;
-                float age = fx.age, k = Mathf.Clamp01(age / warn), s = age - warn;
-                if (figure != null)
+                float age = fx.age, s = age - warn, k = Mathf.Clamp01((age - wait) / Mathf.Max(0.1f, warn - wait)), seen = PrSeenThrough(at, r);
+                float last = Kit.EaseIn(Mathf.Clamp01((s - stand - 0.1f) / (Fade + 0.15f)));
+                // In the sky.
+                float ringed = Kit.EaseOutBack(Mathf.Clamp01(k / 0.28f)), swell = Mathf.SmoothStep(0f, 1f, (k - 0.22f) / 0.78f);
+                float wide = rim * ringed * (1f + 0.1f * Mathf.Exp(-9f * Mathf.Max(0f, s)) * (s > 0f ? 1f : 0f)) * (1f - 0.3f * last);
+                ring.transform.localScale = V(wide + 0.001f);
+                shine.transform.localScale = V(wide * 3.4f + 0.001f);
+                bowl.transform.localScale = V(wide * 0.98f + 0.001f, wide * Mathf.Lerp(0.02f, 1.1f, swell) * (1f - 0.5f * last) + 0.001f, wide * 0.98f + 0.001f);
+                PrGlowOn(ring, pale, (1f - last) * Mathf.Clamp01(k * 10f), 1f);
+                PrGlowOn(shine, gold, 0.5f * swell * (1f - last), 0f);
+                PrGlowOn(bowl, Color.Lerp(lemon, pale, 0.35f + 0.5f * swell), Mathf.Clamp01(k / 0.6f) * 0.92f * (1f - last), 0.95f);
+                // On the floor: the line closes, the light gathers.
+                if (s < -Drop)
                 {
-                    // The figure falls in the last moment before the blow and stands there, turning, until the light is out.
-                    float drop = Mathf.Clamp01((s + 0.26f) / 0.26f);
-                    figure.gameObject.SetActive(drop > 0f);
-                    figure.localPosition = Vector3.up * (high * (1f - drop * drop));
-                    figure.localRotation = E(0f, 25f + 70f * Mathf.Max(0f, s), 0f);
-                    float land = s > 0f ? 1f - 0.22f * Mathf.Exp(-9f * s) * Mathf.Cos(26f * s) : 1.12f, fade = Mathf.Clamp01((after - s) / 0.5f) + 0.001f;
-                    figure.localScale = new Vector3(tall * fade * (2f - land), tall * land, tall * fade * (2f - land));
-                }
-                if (s < 0f)
-                {
-                    close.localScale = V(hoop * Mathf.Lerp(big ? 2.6f : 2.8f, 1f, k * k));
-                    thread.localScale = new Vector3(0.015f + 0.05f * k * k, high, 0.015f + 0.05f * k * k);
+                    mark.transform.localScale = V(hoop * Mathf.Lerp(1.7f, 1f, k * k) + 0.001f);
+                    pool.transform.localScale = V(r * 2.6f + 0.001f);
+                    PrGlowOn(mark, gold, Mathf.Clamp01(k * 6f) * (great ? 0.45f : 0.95f), 0.6f);
+                    PrGlowOn(pool, gold, (great ? 0.22f : 0.3f) * k * k, 0f);
                     return true;
                 }
+                // Down it comes.
+                float fall = Mathf.Clamp01((s + Drop) / Drop), out_ = Mathf.Clamp01((s - stand) / Fade), after = Mathf.Max(0f, s);
+                float thick = (1f + 0.28f * Mathf.Exp(-13f * after) + 0.025f * Mathf.Sin(s * 47f)) * (1f - 0.7f * Kit.EaseIn(out_));
+                pillar.localPosition = Vector3.up * (high * (1f - fall));
+                pillar.localScale = new Vector3(thick, Mathf.Max(0.001f, fall), thick);
+                PrGlowOn(edge, gold, 0.95f * (1f - out_) * Mathf.Lerp(0.3f, 1f, seen), 0.8f * seen);
+                PrGlowOn(body, lemon, (1f - out_) * seen, 0.95f * seen);
+                PrGlowOn(core, Color.white, (1f - out_ * out_) * seen * seen, seen);
+                // The lances come down with it, a little after, and are through the floor at once.
+                float lance = Mathf.Clamp01((s + 0.05f) / 0.3f);
+                lances.transform.localScale = V(r, high * 0.8f, r);
+                lances.transform.localPosition = Vector3.up * (high * Mathf.Lerp(0.9f, -0.55f, lance));
+                PrGlowOn(lances, pale, lance > 0f && lance < 1f ? 0.95f * (1f - lance * lance) * seen : 0f, 0.7f);
+                if (s < 0f) return true;
                 if (!struck)
                 {
                     struck = true;
-                    close.gameObject.SetActive(false);
-                    thread.gameObject.SetActive(false);
-                    pillar.gameObject.SetActive(true);
-                    PrLightStruck(at, r, big, last, what % 10, tone);
+                    PrLightStruck(at, r, beat, great);
                 }
-                // Down it comes; it stands, breathing; its tail falls after it.
-                float fall = Mathf.Clamp01(s / 0.06f), tail = Kit.EaseIn(Mathf.Clamp01((s - stand) / 0.28f));
-                float w = (1.12f - 0.12f * Mathf.Clamp01(s / 0.2f)) * (1f + 0.05f * Mathf.Sin(s * 40f)) * (1f - 0.65f * tail);
-                pillar.localPosition = Vector3.up * (high * (1f - fall));
-                pillar.localScale = new Vector3(w, Mathf.Max(0.001f, fall * (1f - tail)), w);
-                pillar.localRotation = E(0f, s * 70f, 0f);
-                float burn = 1f - Kit.EaseIn(Mathf.Clamp01((s - stand) / (after - stand)));
-                board.localScale = V(Mathf.Max(0.001f, cell * burn));
-                ring.localScale = V(hoop * (1f + 0.25f * Kit.EaseOut(Mathf.Clamp01(s / 0.3f))) * burn + 0.001f);
-                soft.localScale = V(r * 3.8f * burn + 0.001f);
-                dust -= d;
-                if (dust <= 0f && s < stand)
-                {
-                    dust = 0.09f;
-                    Vector2 c = Random.insideUnitCircle * r * 0.8f;
-                    PrBitAt(PrStar, PrM(Random.value < 0.4f ? "#FFFFFF" : tone, 0.6f, 0.1f, 2.2f), at + V(c.x, 0.1f, c.y), Vector3.up * Random.Range(2f, 5f), V(Random.Range(0.04f, 0.08f)), 0.6f, 0f, 0.4f, 300f);
-                }
+                float up = s < 0.06f ? Kit.EaseOut(s / 0.06f) : 1f - 0.75f * Kit.EaseIn(Mathf.Clamp01((s - 0.06f) / 0.4f)), spread = r * (1f + 0.75f * Kit.EaseOut(Mathf.Clamp01(s / 0.34f)));
+                spray.transform.localScale = new Vector3(spread, r * 0.85f * up + 0.001f, spread);
+                PrGlowOn(spray, Color.white, (1f - Mathf.Clamp01((s - 0.14f) / 0.3f)) * Mathf.Clamp01((seen - 0.2f) / 0.7f), 0.85f);
+                // Light runs out over the floor.
+                float run = Kit.EaseOut(Mathf.Clamp01(s / 0.45f)), glow = 1f - Mathf.Clamp01(s / (stand + Fade));
+                wave.transform.localScale = V(hoop * Mathf.Lerp(1f, 2.5f, run) + 0.001f);
+                PrGlowOn(wave, lemon, 0.85f * (1f - run), 0.3f);
+                mark.transform.localScale = V(hoop * thick);
+                PrGlowOn(mark, gold, 0.9f * glow, 0.5f);
+                pool.transform.localScale = V(r * 5.4f);
+                PrGlowOn(pool, gold, (great ? 0.45f : 0.75f) * glow, 0f);
                 return true;
             });
             f.end = () => { if (g != null) Destroy(g.gameObject); };
         }
 
-        /// <summary>A light strikes: each of a volley a note higher, the last one with a blow under it ("파-바-바-바-방").</summary>
-        void PrLightStruck(Vector3 at, float r, bool big, bool last, int beat, string tone)
+        /// <summary>The blow: harder the nearer it is.</summary>
+        void PrLightStruck(Vector3 at, float r, int beat, bool great)
         {
-            float[] scale = { 1f, 1.122f, 1.26f, 1.498f, 1.682f };
-            PrSound(PrSnd.Beam, at, big ? 1f : last ? 0.85f : 0.62f, big ? 0.5f : last ? 0.75f : scale[Mathf.Clamp(beat, 0, 4)], big ? 90f : 45f);
-            if (last) PrSound(PrSnd.Boom, at, 0.5f, 1.35f, 40f);
-            if (big)
+            float near = PrNear(at, 24f);
+            if (!great || beat == 0)
             {
-                PrSound(PrSnd.Boom, at, 0.9f, 0.8f, 80f);
-                PrSound(PrSnd.Bell, at, 0.75f, 0.94f, 120f);
+                PrSound(PrSnd.Beam, at, great ? 1f : 0.9f, great ? 0.78f : Random.Range(0.9f, 1.08f), great ? 140f : 60f);
+                if (great) PrSound(PrSnd.Boom, at, 1f, 0.7f, 120f, 0.04f);
             }
-            for (int i = 0; i < (big ? 26 : 6); i++)
+            Shake((great ? 0.34f : 0.3f) * near * near, great ? 0.6f : 0.3f);
+            if (PrNear(at, 60f) <= 0f) return;
+            if (!great || beat % 3 == 0) Flare(at + Vector3.up * 2f, Hex("#FFE7A0"), 9f, 13f, 0.35f);
+            for (int i = 0; i < 7; i++)
             {
-                Vector2 c = Random.insideUnitCircle * r * 0.7f;
-                PrBitAt(PrStar, PrM(i % 3 == 0 ? "#FFFFFF" : tone, 0.6f, 0.1f, 2.2f), at + V(c.x, 0.1f, c.y), V(c.x * 1.6f, Random.Range(2.5f, big ? 9f : 6f), c.y * 1.6f), V(Random.Range(0.05f, big ? 0.13f : 0.09f)), Random.Range(0.5f, 0.95f), 7f, 0.5f, 400f);
+                Vector2 c = Random.insideUnitCircle.normalized * r * Random.Range(0.6f, 1.1f);
+                PrBitAt(PrStar, PrM(i % 2 == 0 ? "#FFFBE0" : "#FFD34A", 0.6f, 0.1f, 2.4f), at + V(c.x, 0.15f, c.y), V(c.x * 2.2f, Random.Range(4f, 9f), c.y * 2.2f), V(Random.Range(0.05f, 0.11f)), Random.Range(0.5f, 0.9f), 11f, 0.4f, 500f);
             }
-            RealPuff(at + Vector3.up * 0.1f, CmDust, big ? 12 : 3, r * 0.8f, big ? 0.7f : 0.4f, 0.5f, 0.5f);
-            PrRingOut(at + Vector3.up * 0.08f, r * 0.7f, r * (big ? 2.4f : 2f), tone, big ? 0.6f : 0.4f);
-            if (!big) { Shake((last ? 0.06f : 0.03f) * PrNear(at, 12f), 0.12f); return; }
-            RealThud(at, r * 1.1f, 16, 0.8f, 10);
-            Shake(0.16f * PrNear(at, 26f), 0.4f);
+            RealThud(at, r * 1.15f, great ? 6 : 9, 0.85f, great ? 5 : 9);
         }
 
         // ---------------------------------------------------------------- 십일조
@@ -465,14 +680,17 @@ namespace ChessFight.RagdollLab
             {
                 if (extra <= 20)
                 {
-                    PrLightDown(e.at, extra, e.by != null && e.by.PawnRushSkills != null ? e.by.PawnRushSkills.pray : null);
+                    PrLightDown(e.at, e.dir, extra, e.normal.z, e.by != null && e.by.PawnRushSkills != null ? e.by.PawnRushSkills.pray : null);
                     return;
                 }
-                PrFlash(e.at, 1.5f);
+                // Off he flies.
+                PrFlash(e.at, 2.6f);
                 if (who == null) return;
-                CmSmack(who, e.at, e.dir, CmDust, 1.3f);
-                CmStreak(who, CmDust, 0.8f);
+                CmSmack(who, e.at, e.dir, CmDust, 1.9f);
+                CmStreak(who, CmDust, 1.1f, 0.13f, 0.2f);
                 PrBump(who);
+                PrSound(PrSnd.Boom, e.at, 0.9f, 1.15f, 50f);
+                if (who == Viewer) Shake(0.4f, 0.55f);
                 return;
             }
             if (id != PawnRushSkillIds.HandBell || who == null) return;
@@ -501,13 +719,16 @@ namespace ChessFight.RagdollLab
             {
                 case PawnRushSkillIds.Genesis:
                 {
-                    PrAltarPictures();
-                    var sky = PrGroup(to, "sky", V(0f, 0.17f, 0f), E(-24f, 0f, 0f));
-                    PrPart(sky, PrFlat, PrPicture("genesis icon", prRose, false, 1f, 1.5f), Vector3.zero, V(0.42f), null, false);
-                    PrPart(sky, PrRing(0.05f), PrM("#FFD766", 0.8f, 0.6f, 0.6f), Vector3.zero, V(0.215f), null, false);
-                    var bishop = PrGroup(to, "bishop", V(0f, -0.2f, 0f));
-                    PrPart(bishop, PrLathe("light bishop", 30, 0.34f, 0f), PrM("#FFDF92", 0.7f, 0.2f, 0.9f), Vector3.zero, V(0.24f), null, false);
-                    for (int i = 0; i < 2; i++) PrPart(to, PrStand, PrLight("#FFE9B8", 0.5f, prShaft), V(0f, -0.2f, 0.01f), V(0.36f, 0.4f, 1f), E(0f, i * 90f, 0f), false);
+                    PrGenesisLight();
+                    void Lit(Mesh mesh, Material m, Vector3 at, Vector3 size, string hex) => PrGlowOn(PrPart(to, mesh, m, at, size, null, false).GetComponent<MeshRenderer>(), Hex(hex), 1f);
+                    PrPart(to, PrRing(0.09f), genRim, V(0f, 0.2f, 0f), V(0.135f), null, false);
+                    Lit(PrLightBowl, genBowl, V(0f, 0.2f, 0f), V(0.13f), GenPale);
+                    Lit(PrTube, genEdge, V(0f, -0.2f, 0f), V(0.12f, 0.4f, 0.12f), GenGold);
+                    Lit(PrTube, genBody, V(0f, -0.2f, 0f), V(0.1f, 0.4f, 0.1f), GenLemon);
+                    Lit(PrTube, genCore, V(0f, -0.2f, 0f), V(0.072f, 0.4f, 0.072f), "#FFFFFF");
+                    Lit(PrSpray, genPlain, V(0f, -0.2f, 0f), V(0.17f, 0.12f, 0.17f), "#FFFFFF");
+                    foreach (float w in new[] { -1f, 1f })
+                        for (int i = 0; i < 4; i++) PrPart(to, PrQuill, genQuill, V(0.05f * w, 0.02f, 0.02f), V(0.075f, 0.27f - 0.02f * Mathf.Abs(i - 2), 1f), E(0f, 0f, -w * (102f - 27f * i)), false);
                     return true;
                 }
                 case PawnRushSkillIds.Tithe:
@@ -533,7 +754,7 @@ namespace ChessFight.RagdollLab
 
         // ---------------------------------------------------------------- their sounds (made in code, like all of the prayer's)
 
-        /// <summary>The sky opens: two great chords as the window spreads, and with the third - when the light begins to fall - the whole
+        /// <summary>The sky opens: two great chords as the wings spread, and with the third - when the light begins to fall - the whole
         /// choir, the organ and bells running up. In the hymn's own key.</summary>
         static float[] PrGrace()
         {
@@ -559,12 +780,25 @@ namespace ChessFight.RagdollLab
             return PrHall(l, r, 0.55f, 0.85f, 4.2f, false);
         }
 
-        /// <summary>One light strikes: glass struck, a hiss coming down, a soft blow.</summary>
+        /// <summary>One pillar strikes: a short tearing fall, a crack, a blow that goes through the floor, and the light roaring on a moment;
+        /// high up in it a chord of voices and glass, so that it stays holy.</summary>
         static float[] PrBeam()
         {
-            var air = PrBand(1.1f, 171, t => 5000f * PExp(-t * 8f) + 500f, 1.3f, t => PExp(-t * 9f) * P01(t * 160f));
-            return PrLevel(PrFill(1.1f, t => 0.8f * air[Math.Min(air.Length - 1, (int)(t * PrRate))] + 0.8f * PSin(PrTau * (104f * t - 46f * t * t)) * PExp(-t * 12f)
-                + 0.3f * (PrPing(587.33f, t, 5f) + 0.8f * PrPing(880f, t - 0.012f, 5.5f) + 0.6f * PrPing(1174.66f, t - 0.026f, 6f) + 0.35f * PrPing(1760f, t - 0.04f, 7f))), 0.9f);
+            const float Hit = 0.06f;
+            var fall = PrBand(0.12f, 171, t => 1400f + 60000f * t, 1.1f, t => 0.7f * P01(t * 22f) * P01((0.085f - t) * 50f));
+            var crack = PrBand(0.4f, 172, t => 4200f * PExp(-t * 16f) + 500f, 0.8f, t => PExp(-t * 13f));
+            var roar = PrBand(1.5f, 173, t => 560f * PExp(-t * 2.6f) + 85f, 0.7f, t => P01(t * 120f) * PExp(-t * 3.6f));
+            float At(float[] d, float t) { int i = (int)(t * PrRate); return t < 0f || i >= d.Length ? 0f : d[i]; }
+            return PrLevel(PrFill(1.55f, t =>
+            {
+                float s = t - Hit;
+                if (s < 0f) return 0.5f * At(fall, t);
+                // A falling drum under it all, hard enough to bend.
+                float drum = PSin(PrTau * (36f * s + 62f / 13f * (1f - PExp(-13f * s)))) * PExp(-s * 5.2f);
+                float voices = PrPing(587.33f, s, 2.6f) + 0.8f * PrPing(880f, s, 2.8f) + 0.7f * PrPing(1174.66f, s, 3f) + 0.4f * PrPing(1479.98f, s, 3.4f);
+                float x = 1.9f * drum + 1.3f * At(crack, s) + 1.5f * At(roar, s);
+                return (float)Math.Tanh(1.5f * x) + 0.13f * voices * P01(s * 60f);
+            }), 0.96f);
         }
 
         /// <summary>A brass hand bell: "딸랑 딸랑".</summary>
@@ -590,24 +824,6 @@ namespace ChessFight.RagdollLab
                 }
                 return s;
             }), 0.72f);
-        }
-
-        /// <summary>The end of the sermon: an old throat cleared with all its might, "어…흠!!", in an empty church.</summary>
-        static float[] PrAhem()
-        {
-            const float Long = 1.9f;
-            var d = new float[(int)(Long * PrRate)];
-            Vowel eo = new Vowel(560f, 1020f, 2400f), hum = new Vowel(290f, 900f, 2100f);
-            PrVoice(d, t => (t < 0.42f ? 116f + 46f * P01(t / 0.3f) : 172f - 88f * P01((t - 0.42f) / 0.6f)) * (1f + 0.02f * PSin(PrTau * 6f * t) + 0.02f * PSin(PrTau * 31f * t)),
-                t => t < 0.4f ? eo : t < 0.6f ? PrMix(new Vowel(420f, 1200f, 2300f), hum, (t - 0.5f) / 0.09f) : hum,
-                t => t < 0.36f ? P01(t * 26f) * (0.7f + 0.3f * P01(t / 0.25f)) : t < 0.42f ? P01((0.42f - t) * 17f) * 0.7f : 1.15f * P01((t - 0.42f) * 45f) * P01((1.25f - t) * 2.6f), 0.92f);
-            var rasp = PrBand(Long, 251, t => t < 0.42f ? 900f : 1500f - 700f * P01((t - 0.42f) / 0.4f), 0.8f,
-                t => t < 0.36f ? 0.35f * P01(t * 20f) : t < 0.43f ? 0f : 0.9f * P01((t - 0.43f) * 60f) * PExp(-(t - 0.43f) * 7f));
-            PrLevel(d, 1f);
-            for (int i = 0; i < d.Length && i < rasp.Length; i++) d[i] += rasp[i];
-            float low = 0f;
-            for (int i = 0; i < d.Length; i++) { low += (d[i] - low) * 0.55f; d[i] = low; }
-            return PrHall(d, (float[])d.Clone(), 0.9f, 0.55f, 2.6f, false);
         }
     }
 }

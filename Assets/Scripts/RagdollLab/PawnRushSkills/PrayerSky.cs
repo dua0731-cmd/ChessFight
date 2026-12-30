@@ -322,7 +322,7 @@ namespace ChessFight.RagdollLab
                     if (!ours && !Teams.AreEnemies(me.Team, t.owner.Team)) continue;
                     good = ours;
                     word = ours ? "십일조가 들어옵니다!  마음껏 달리세요" : t.id == PawnRushSkillIds.Tithe ? "십일조!  스태미나를 떼이고 있습니다"
-                        : t.phase == 0 ? "하늘이 열립니다…" : "빛이 쏟아집니다!  멈추지 말고 이리저리 꺾어 뛰세요";
+                        : t.phase == 0 ? "하늘이 열립니다…" : "빛기둥이 다가옵니다!  이리저리 꺾어 뛰세요";
                     left = t.id == PawnRushSkillIds.Tithe ? t.Left : 0f;
                     continue;
                 }
