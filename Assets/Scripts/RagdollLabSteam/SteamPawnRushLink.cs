@@ -935,6 +935,7 @@ namespace ChessFight.RagdollLab.Net
             {
                 if (Debug.isDebugBuild && LegacyKeys.Down(OwnLeadKey) && !ChatBox.KeysHeld) ownLead = !ownLead;
                 ClientInput(local, now);
+                SendTeamGuard(now);   // 팀원 방해 막기 (SteamPawnRushLink.TeamGuard.cs)
                 ReplayManager();
                 Playback();
                 ApplyDueStates();
@@ -1852,6 +1853,7 @@ namespace ChessFight.RagdollLab.Net
             }
             if (RagdollNetProtocol.TypeOf(bytes) == RagdollNetProtocol.TypeDevClear) { ReceiveDevClear(r, bytes); return; }
             if (RagdollNetProtocol.TypeOf(bytes) == RagdollNetProtocol.TypeDevFly) { ReceiveDevFly(r, bytes); return; }
+            if (RagdollNetProtocol.TypeOf(bytes) == RagdollNetProtocol.TypeTeamGuard) { ReceiveTeamGuard(r, bytes); return; }
             if (RagdollNetProtocol.TypeOf(bytes) == RagdollNetProtocol.TypeUnstuck) { ReceiveUnstuck(r, bytes); return; }
             if (RagdollNetProtocol.TypeOf(bytes) == RagdollNetProtocol.TypeLoadoutAsk) { ReceiveLoadoutAsk(r, bytes); return; }
             if (!RagdollNetProtocol.ReadLabInput(bytes, session.Match, out uint sequence, out uint clientTime, out var fresh)) return;
