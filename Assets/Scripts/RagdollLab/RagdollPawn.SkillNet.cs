@@ -22,7 +22,7 @@ namespace ChessFight.RagdollLab
     {
         // Pawn Rush flags (R153: the rook's air charge and the knight's second press are gone; 2, 16 and 64 are free)
         const byte NetLocked = 1, NetDashing = 4, NetValid = 8, NetTapped = 32;
-        // The bishop's rope (R1235), slot D: its phase, the slam goes to the right, the slam is down or the yank has gone, F is held.
+        // The bishop's rope (R1250), slot D: its phase, the slam goes to the right, the slam is down or the yank has gone, F is held.
         const byte RopePhaseMask = 15, RopeRight = 16, RopeDone = 32, RopeKey = 64;
         const float RopeTimeSteps = 50f;   // slot C: its time in that phase, 1/50 s (255: longer)
         // Wire bit 128 belonged to a retired mode. Keep it reserved and ignore its old states.
@@ -117,7 +117,7 @@ namespace ChessFight.RagdollLab
             {
                 case PieceKind.Bishop when PawnRushSkills != null && PawnRushSkills.bishopRope:
                     // 10-26, the rope: D its phase and what goes with it (RopePhaseMask ..), A its length, P its tip, Q where it
-                    // left from, Target the piece it is round (or, aiming, the enemy it would go to). R1235: C how long it has been
+                    // left from, Target the piece it is round (or, aiming, the enemy it would go to). R1250: C how long it has been
                     // in that phase (1/50 s), for the swing, the slam and the yank; the rope itself goes beside (SkillRope.Capture).
                     dir = lassoDir;
                     p = lassoTip;
@@ -251,7 +251,7 @@ namespace ChessFight.RagdollLab
             ApplyPrediction();
         }
 
-        /// <summary>The bishop's rope as the host has it (R1235; the slots: CaptureSkillNet). Its clock runs here by itself between the packets
+        /// <summary>The bishop's rope as the host has it (R1250; the slots: CaptureSkillNet). Its clock runs here by itself between the packets
         /// (AdvanceSkillView) and is set right only when it is off.</summary>
         void ApplyRopeNet(in SkillWireState s, Vector3 p, Vector3 q, RagdollPawn target)
         {
@@ -262,9 +262,12 @@ namespace ChessFight.RagdollLab
             else if (predictLeft > 0f && predictStage == SkillStage.None && phase == LassoPhase.Swing) phase = LassoPhase.None;   // (called off here already)
             else
             {
-                // (This PC's own swing began at the click, a round trip before the host's: it is not set back for that.)
-                float t = s.C / RopeTimeSteps, off = phase == LassoPhase.Swing ? 0.3f : 0.12f;
-                if (phase != lassoPhase || (s.C < 255 && Mathf.Abs(t - lassoT) > off)) lassoT = t;
+                float t = s.C / RopeTimeSteps, ahead = lassoT - t;
+                ropeAhead = 0f;
+                // This PC's own swing began at the click, a round trip before the host's: it is not set back for that, the loop goes
+                // round a little slower until the host's has caught up (AdvanceSkillView).
+                if (phase == LassoPhase.Swing && lassoPhase == phase && ahead > 0f && ahead < 0.7f) ropeAhead = ahead;
+                else if (phase != lassoPhase || (s.C < 255 && Mathf.Abs(ahead) > 0.12f)) lassoT = t;
             }
             lassoPhase = phase;
             lassoRest = s.A;
@@ -278,6 +281,9 @@ namespace ChessFight.RagdollLab
             if ((skillStage == SkillStage.Windup || phase == LassoPhase.Swing) && !IsLocalView) lassoAim = target;
             lassoTip = lassoOn != null ? lassoOn.LassoBelly : p;
         }
+
+        /// <summary>How far this PC's own swing is ahead of the host's (s).</summary>
+        float ropeAhead;
 
         /// <summary>This PC's player has clicked and swings the rope here already; the host has not said so yet.</summary>
         bool GuessedSwing => predictLeft > 0f && predictStage == SkillStage.Active && netStage == SkillStage.Windup && lassoPhase == LassoPhase.Swing;
@@ -320,7 +326,9 @@ namespace ChessFight.RagdollLab
             }
             if (lassoPhase != LassoPhase.None)
             {
-                lassoT += dt;
+                float back = lassoPhase == LassoPhase.Swing ? Mathf.Min(ropeAhead, dt * 0.4f) : 0f;
+                ropeAhead -= back;
+                lassoT += dt - back;
                 if (lassoKeyDown) lassoKeyT += dt;
                 var rope = PawnRushSkills;
                 if (lassoOn != null) lassoTip = lassoOn.LassoBelly;
@@ -362,7 +370,7 @@ namespace ChessFight.RagdollLab
             // the host finds its own when the key arrives.
             if (skillPiece == PieceKind.Knight)
                 knightCandidate = skillStage == SkillStage.None && State == PawnState.Active ? FindKnightTarget(PawnRushSkills, aim) : null;
-            // (R1235: the bishop aims on while it swings its rope.)
+            // (R1250: the bishop aims on while it swings its rope.)
             if ((skillStage != SkillStage.Windup && !(skillPiece == PieceKind.Bishop && lassoPhase == LassoPhase.Swing)) || aimLocked) return;
             input.aim = aim;
             if (skillPiece == PieceKind.Rook) { skillDir = ChainAim(PawnRushSkills); localView = Time.frameCount; }
@@ -408,7 +416,7 @@ namespace ChessFight.RagdollLab
                     if (!aiming || skillPiece == PieceKind.King) break;
                     if (skillPiece == PieceKind.Bishop && PawnRushSkills.bishopRope)
                     {
-                        // R1235: the click starts the swing; the throw at the end of it is the host's.
+                        // R1250: the click starts the swing; the throw at the end of it is the host's.
                         Predict(SkillStage.Active, false, hold, true);
                         lassoPhase = LassoPhase.Swing;
                         lassoT = 0f;

@@ -81,7 +81,7 @@ namespace ChessFight.RagdollLab
             if (kit == null) return;
             RagdollPawn.SkillMarksHidden = effects;
             if (!effects) return;
-            WatchRopes();   // R1235 (PawnRushSkillFx.BishopRope.cs)
+            WatchRopes();   // R1250 (PawnRushSkillFx.BishopRope.cs)
             foreach (var pawn in RagdollPawn.All)
             {
                 if (pawn == null || pawn.PawnRushSkills == null) continue;

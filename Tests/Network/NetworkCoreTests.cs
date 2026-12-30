@@ -125,7 +125,7 @@ public static class NetworkCoreTests
             X = 1, Y = 2, Z = 3, Dx = 0, Dy = 0, Dz = -1, Ux = -5, Uy = 0, Uz = 5, Count = 3, Size = 6.5f, Source = 9 });
         p.Events.Add(new SkillWireEvent { Seq = 65532, TimeMs = 123010, Mode = SkillWire.ModeSwordFight, Kind = 36, By = SkillWire.Ref(0, 2), Target = SkillWire.Ref(1, 0),
             X = 6.5f, Y = 0.4f, Z = -1, Dx = 1, Count = 1, Size = 3.5f });
-        var held = p.NewRope();   // R1235: one rope in the bishop's hands, one tied to a wall and bent round a corner
+        var held = p.NewRope();   // R1250: one rope in the bishop's hands, one tied to a wall and bent round a corner
         held.Id = 3; held.Owner = held.Near = SkillWire.Ref(0, 1); held.Far = SkillWire.Ref(1, 3); held.Rest = 3.25f; held.Turns = 1.5f;
         p.Ropes.Add(held);
         var tied = p.NewRope();
@@ -204,9 +204,10 @@ public static class NetworkCoreTests
     // runtime and as ff0482567a48188d with another.
     // R1200: the two course states are CFP8's - a new magic and, for each eagle, where it is from its pawn (no eagle in these
     // two; ae3f5c09b1460a97 cc6ec05c55530027 before).
-    // R1235: the two skills packets (the eighth and the ninth) are CFRF's - three more bytes in the header, the bishops' ropes
+    // R1250: the two skills packets (the eighth and the ninth) are CFRF's - three more bytes in the header, the bishops' ropes
     // before the moments, two of them in the busy one (27e6017943dc857c 0a5aaf2e798a59b6 before).
-    const string Golden = "5692cf432cb34ea9 1bc69825b8c5743e a58dbecbc6b998b2 93eb863d4250712f 8286075e86dc6fe2 3d7f0ebd1f5b9c04 044e9f6a4ab03b72 "
+    // The two ragdoll snapshots (the first two) carry the same magic (5692cf432cb34ea9 1bc69825b8c5743e before).
+    const string Golden = "17bee6bd89f7870a 26aeaff669f36b75 a58dbecbc6b998b2 93eb863d4250712f 8286075e86dc6fe2 3d7f0ebd1f5b9c04 044e9f6a4ab03b72 "
                           + "fb0b9e8e1cde363c 137967e03fa68092 52d23acd7ef29404";
     // The Royal Carriage Yard's four roaming carriages as RoyalCarriageYard and CarriageFleet build them (R286, R287):
     // RoamingFleet.Yard, the yard the seeds are vetted on; the map checks its own fleet against it.
@@ -7071,7 +7072,7 @@ public static class NetworkCoreTests
                 var badStage=(byte[])b.Clone(); badStage[SkillWire.HeaderBytes+1]=9;
                 Check(!SkillWire.Read(new System.IO.BinaryReader(new System.IO.MemoryStream(badStage)),badStage.Length,q),"stage out of range");
                 SkillWire.Place(SkillWire.Ref(1,5),out int team,out int slot); Check(team==1&&slot==5&&SkillWire.Ref(2,0)==SkillWire.None,"roster places"); });
-            Test("Skills packet (R1235): a bishop's ropes - held, a leash round two corners, a trip rope between pegs - come back whole; bad ones are refused", () => {
+            Test("Skills packet (R1250): a bishop's ropes - held, a leash round two corners, a trip rope between pegs - come back whole; bad ones are refused", () => {
                 var p=new SkillWirePacket{HostTimeMs=5000,FirstSeq=7};
                 p.States.Add(new SkillWireState{Pawn=SkillWire.Ref(0,2),Stage=2,Target=SkillWire.Ref(1,1),Other=SkillWire.None,D=4});
                 var held=p.NewRope(); held.Id=1; held.Owner=held.Near=SkillWire.Ref(0,2); held.Far=SkillWire.Ref(1,1); held.Rest=3.456f; held.Turns=-1.875f; p.Ropes.Add(held);
@@ -7099,7 +7100,7 @@ public static class NetworkCoreTests
                 bad=(byte[])b.Clone(); bad[10]=2; Check(!reads(bad),"one rope fewer than its bytes");
                 bad=(byte[])b.Clone(); bad[10]=4; Check(!reads(bad),"one rope more");
                 Check(reads(b)&&q.Ropes.Count==3,"and a good one after them"); });
-            Test("Skills packet (R1235): however many ropes there are, twelve busy pieces and three moments still go into 1024 bytes", () => {
+            Test("Skills packet (R1250): however many ropes there are, twelve busy pieces and three moments still go into 1024 bytes", () => {
                 const int budget=1024-(4+1+8);
                 var p=new SkillWirePacket(); for(int i=0;i<12;i++) p.States.Add(new SkillWireState{Pawn=(byte)i,Target=SkillWire.None,Other=SkillWire.None});
                 int refused=0;

@@ -244,7 +244,7 @@ namespace ChessFight.RagdollLab
                 // 10-26: the bishop's X rope (PawnRushSkillFx.BishopRope.cs).
                 case SkillFxKind.BishopRopeHook: BishopRopeHookFx(e); break;
                 case SkillFxKind.BishopRopeSnap: BishopRopeSnapFx(e); break;
-                // R1235: the same rope as a real one.
+                // R1250: the same rope as a real one.
                 case SkillFxKind.RopeAnchor: RopeAnchorFx(e); break;
                 case SkillFxKind.RopeSlam: RopeSlamFx(e); break;
                 case SkillFxKind.RopeYank: RopeYankFx(e); break;

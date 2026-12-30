@@ -137,10 +137,14 @@ namespace ChessFight.RagdollLab
             // cross rope (aimed, then thrown at an enemy 4.5 m ahead; played by the many-skill system, as the probe does).
             S("DiagHit", PawnRushSkillIds.DiagHit, PieceKind.Pawn, 1, "k", 2.6f, new Vector3(4.5f, 2.6f, -1f), new Vector3(0.6f, 0.5f, 1.4f), V(1.2f, 1.5f)),
             S("CrossRope", PawnRushSkillIds.CrossRope, PieceKind.Bishop, 0, "k w0.35 c", 4.2f, new Vector3(4.5f, 3f, -1.5f), new Vector3(0f, 0.5f, 2.5f), V(0.3f, 4.5f)),
+            // R1250, the real rope: slammed to the right and to the left and hauled in; tied to the floor; across the way and stepped off.
+            S("CrossRopeSlam", PawnRushSkillIds.CrossRope, PieceKind.Bishop, 0, "k w0.35 c w1.7 g+ w0.1 g- w1.3 c w1.4 k", 6.6f, new Vector3(3.4f, 2.6f, -3.6f), new Vector3(0f, 0.8f, 1.6f), V(0.3f, 4.5f)),
+            S("CrossRopeTied", PawnRushSkillIds.CrossRope, PieceKind.Bishop, 0, "k w0.35 c w1.7 k+ w0.5 k- w0.4 m-0.6,-1 w1 m-", 5.4f, new Vector3(4.5f, 3f, -1.5f), new Vector3(0f, 0.4f, 2.2f), V(0.3f, 4.5f)),
+            S("CrossRopeAcross", PawnRushSkillIds.CrossRope, PieceKind.Bishop, 0, "a-0.5,1,-0.3 w0.1 k w0.35 c w1.5 a1,1 m1,0.5 w0.7 m- c", 5f, new Vector3(4f, 3.6f, -3f), new Vector3(-0.6f, 0.2f, 2f)),
             // R1227: its aim - past everyone, onto one, off again, onto it and thrown.
-            S("CrossRopeAim", PawnRushSkillIds.CrossRope, PieceKind.Bishop, 0, "a-0.9,1,0 w0.1 k w0.7 a0.07,1,0 w0.7 a-0.9,1,0 w0.6 a0.07,1,0 w0.5 c", 5f, new Vector3(4.5f, 4.2f, -2.5f), new Vector3(-1f, 0.2f, 3f), V(0.3f, 4.5f)),
+            S("CrossRopeAim", PawnRushSkillIds.CrossRope, PieceKind.Bishop, 0, "a-0.9,1,0 w0.1 k w0.7 a0.07,1,0 w0.7 a-0.9,1,0 w0.6 a0.07,1,0 w0.5 c", 6f, new Vector3(4.5f, 4.2f, -2.5f), new Vector3(-1f, 0.2f, 3f), V(0.3f, 4.5f)),
             // R1227: the mouse down and up with nobody there, walking a little, then a throw at nobody 3 m off.
-            S("CrossRopeReach", PawnRushSkillIds.CrossRope, PieceKind.Bishop, 0, "a0,1,-0.05 w0.1 k w0.6 a0,1,-0.2 w0.5 a0,1,-0.35 w0.5 a0,1,-0.8 w0.5 a0,1,0.2 w0.5 a0,1,-0.3 m1,0 w0.8 m- w0.2 c", 5f, new Vector3(5f, 4.5f, -2.5f), new Vector3(0f, 0.2f, 3f)),
+            S("CrossRopeReach", PawnRushSkillIds.CrossRope, PieceKind.Bishop, 0, "a0,1,-0.05 w0.1 k w0.6 a0,1,-0.2 w0.5 a0,1,-0.35 w0.5 a0,1,-0.8 w0.5 a0,1,0.2 w0.5 a0,1,-0.3 m1,0 w0.8 m- w0.2 c", 6f, new Vector3(5f, 4.5f, -2.5f), new Vector3(0f, 0.2f, 3f)),
             S("RopeMiss", PawnRushSkillIds.RopePassant, PieceKind.Pawn, 1, "k w0.3 c+ w0.25 c-", 3.2f, new Vector3(5f, 3f, 0f), new Vector3(0f, 0.6f, 3f)),
             S("JumpStomp", PawnRushSkillIds.JumpStomp, PieceKind.Knight, 0, "a0,1,-0.22 w0.1 k w0.75 k", 3.6f, new Vector3(6f, 4f, -1f), new Vector3(0f, 1.5f, 3.5f), V(0f, 5.4f), V(1.8f, 3.6f), V(-1.2f, 3.2f), V(-3.5f, 1f)),
             // R1227: the course's own skills closer to (a stomp that lands, a wall seen from the ground, the bottle's flight).

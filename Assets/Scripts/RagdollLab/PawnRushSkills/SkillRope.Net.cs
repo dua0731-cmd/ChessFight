@@ -7,7 +7,7 @@ using UnityEngine;
 namespace ChessFight.RagdollLab
 {
     /// <summary>
-    /// The bishops' ropes online (R1235, Docs/Network/SKILLS_ONLINE.md section 8). The host's ropes go whole with every skill packet
+    /// The bishops' ropes online (R1250, Docs/Network/SKILLS_ONLINE.md section 8). The host's ropes go whole with every skill packet
     /// (<see cref="SkillWireRope"/>: what each end is on, the bends between, the length, the turns round his legs); the other PCs
     /// keep a copy of each, with its ends on the pieces as they draw them, and judge nothing by it. A new host takes the tied
     /// ones over as they lie. The match's link, the lab's and the practice yard's all go through here.

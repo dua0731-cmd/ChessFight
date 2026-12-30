@@ -257,7 +257,7 @@ Steam 연결이 필요해요	Needs a Steam connection	需要连接 Steam	Нуж�
 두 칸을 빠르게 내딛습니다.	Quickly steps two squares forward.	快速向前迈出两格。	Быстро делает шаг на две клетки.
 주변의 상대를 모두 밀쳐 냅니다. 몸싸움과 방해에 강합니다.	Shoves away every opponent around you. Great in scuffles.	推开周围所有对手。擅长肉搏和干扰。	Отталкивает всех соперников вокруг. Сильна в толкотне.
 사슬을 던져 상대는 끌어오고, 팀원은 옆으로 데려옵니다.	A chain that pulls opponents in and brings teammates to you.	掷出锁链，将对手拉过来，把队友带到身边。	Цепь притягивает соперников и переносит к вам союзников.
-대각선으로 밧줄을 깔아 길을 막습니다. 상대를 견제할 때 좋습니다.	Lays diagonal ropes that block the way for opponents.	沿对角线拉起绳索阻挡道路。适合牵制对手。	Диагональные канаты перекрывают путь соперникам.
+밧줄을 던져 상대를 묶고, 길에 걸어 넘어뜨립니다. 상대를 견제할 때 좋습니다.	Throws a rope to bind opponents, or ties it across the way to trip them.	扔出绳索捆住对手，或拉在路上把他们绊倒。适合牵制对手。	Набрасывает верёвку на соперников или натягивает её поперёк пути, чтобы они спотыкались.
 높이 뛰어올라 꺾어서 착지합니다. 틈과 턱을 넘기에 좋습니다.	Leaps high and lands at an angle. Great for crossing gaps and ledges.	高高跃起并转向落地。适合越过缝隙和台阶。	Высокий прыжок с поворотом. Удобен для пропастей и уступов.
 왕의 반격	Royal Riposte	王之反击	Ответный удар
 꼬치 베기	Skewer Slash	串刺斩	Сквозной удар
@@ -1168,6 +1168,11 @@ Ctrl+1~5 감정표현    {0} 메롱	Ctrl+1-5 emotes    {0} nyah	Ctrl+1~5 表情 
 꺾기	Turn	转向	Повернуть
 끝내기	Finish	结束	Закончить
 밧줄 길이	Rope length	绳长	Длина верёвки
+왼쪽 패대기	Slam left	向左摔	Швырнуть влево
+오른쪽 패대기	Slam right	向右摔	Швырнуть вправо
+낚아채기 (길게: 묶기)	Yank (hold: tie)	猛拽（长按：绑住）	Рвануть (держать: привязать)
+여기 묶기	Tie here	绑在这里	Привязать здесь
+거두기	Take back	收回	Смотать
 놓기	Let go	松开	Отпустить
 밟기	Stomp	踩踏	Топнуть
 다리 잡기	Grab leg	抓住腿	Схватить лапу
@@ -1210,9 +1215,11 @@ Ctrl+1~5 감정표현    {0} 메롱	Ctrl+1-5 emotes    {0} nyah	Ctrl+1~5 表情 
 흑팀 관전 중	Watching Black team	正在观看黑队	Смотрите за чёрными
 실시간 순위	Live standings	实时排名	Текущие места
 위	th	名	-е
-조준 (마우스로 방향, 좌클릭으로 밧줄 던지기, 우클릭이나 F로 취소)	Aim (mouse sets the direction, left click throws the rope, right click or F cancels)	瞄准（鼠标定方向，左键扔绳，右键或 F 取消）	Прицел (мышью направление, ЛКМ бросает верёвку, ПКМ или F отменяет)
+조준 (좌클릭으로 크게 휘둘러 던지기, 누르고 있으면 계속 돌림, 우클릭이나 F로 취소)	Aim (left click swings wide and throws, hold it to keep swinging, right click or F cancels)	瞄准（左键抡一大圈扔出，按住则继续抡，右键或 F 取消）	Прицел (ЛКМ: широкий взмах и бросок, держите, чтобы крутить дальше, ПКМ или F отменяет)
+밧줄을 휘두름 (떼면 던지기, 우클릭으로 취소)	Swinging the rope (let go to throw, right click cancels)	抡动绳索（松开扔出，右键取消）	Раскрутка верёвки (отпустите для броска, ПКМ отменяет)
 밧줄이 날아감	Rope flying	绳索飞出	Верёвка летит
-밧줄 걸림! WASD로 끌고 다니고, 휠을 올리면 느슨하게, 내리면 팽팽하게, F나 우클릭으로 놓기	Rope caught! Drag them with WASD, wheel up slackens, wheel down tightens, F or right click lets go	绳索套住！用 WASD 拖着走，滚轮向上放松，向下拉紧，F 或右键松开	Верёвка зацепила! Тащите на WASD, колесо вверх ослабляет, вниз натягивает, F или ПКМ отпускает
+밧줄 걸림! 좌클릭은 왼쪽, 우클릭은 오른쪽으로 패대기, F로 낚아채기, F를 길게 눌러 내 쪽 끝 묶기, 휠로 길이 조절	Rope caught! Left click slams them left, right click slams them right, F yanks, hold F to tie your end, wheel sets the length	绳索套住！左键向左摔，右键向右摔，F 猛拽，长按 F 绑住自己这头，滚轮调长度	Верёвка зацепила! ЛКМ швыряет влево, ПКМ вправо, F рвёт к себе, держите F, чтобы привязать свой конец, колесо меняет длину
+지형에 걸림! 좌클릭이나 F로 내 쪽 끝도 여기 묶고, 우클릭으로 거두기	Hooked on the scenery! Left click or F ties your end here too, right click takes it back	挂在地形上了！左键或 F 把自己这头也绑在这里，右键收回	Зацепилась! ЛКМ или F привязывает здесь и ваш конец, ПКМ сматывает
 밧줄 거둠	Rope pulled back	收回绳索	Верёвка смотана
 밧줄 끊어짐	Rope snapped	绳索断了	Верёвка порвалась
 부를 팀원 고르기	Pick teammates to call	选择要召唤的队友	Выберите, кого позвать
@@ -1884,7 +1891,7 @@ Steam 초기화 실패. Steam을 실행하고 로그인한 뒤 다시 연결하�
 두 걸음 내닫는다. 곧게 부딪힌 적은 살짝 밀린다	Dashes two steps ahead. An enemy hit head-on is nudged back	向前冲出两步，正面撞到的敌人会被轻轻推开	Рывок на два шага вперёд. Врага на пути слегка отталкивает
 앞 대각선의 적에게 뛰어들어 박치기	Lunges at an enemy on the diagonal ahead and headbutts them	扑向斜前方的敌人并用头撞击	Бросается на врага по диагонали впереди и бьёт его головой
 앞 대각선의 적을 박치기로 1.5초간 넘어뜨린다	Headbutts an enemy on the diagonal ahead and floors them for 1.5 seconds	用头撞击斜前方的敌人，使其倒地1.5秒	Бьёт головой врага по диагонали впереди и валит его на 1,5 секунды
-적에게 밧줄을 걸어 붙잡는다. 낭떠러지에서는 함께 끌려갈 수 있다	Ropes an enemy and holds them. At a drop you can be dragged down together	用绳索套住敌人。在悬崖边可能会被一起拖下去	Набрасывает верёвку на врага и держит его. У обрыва может утянуть и вас
+밧줄을 휘둘러 던져 적을 패대기치고 낚아챈다. 지형에 묶으면 걸려 넘어지는 줄이 된다	Swings and throws a rope to slam and yank enemies. Tied to the scenery it trips whoever runs into it	抡起绳索扔出，把敌人摔打、猛拽。绑在地形上就成了绊人的绳子	Раскручивает и бросает верёвку, швыряет врагов и рвёт их к себе. Привязанная к препятствию, сбивает бегущих с ног
 힘세지기	Mighty	力大无穷	Силач
 15초 동안 힘이 센다. 적을 들어 던진다	Strong for 15 seconds: picks enemies up and throws them	15 秒内力气大增，可以举起敌人并扔出去	15 секунд невероятной силы: поднимает врагов и швыряет их
 성벽 짓기	Raise the Wall	筑起城墙	Стройка стены

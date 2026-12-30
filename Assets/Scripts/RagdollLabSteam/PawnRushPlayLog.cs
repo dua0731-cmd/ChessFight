@@ -493,6 +493,8 @@ namespace ChessFight.RagdollLab.Net
             switch (kind)
             {
                 case SkillFxKind.BishopRopeHook: return count == 0 ? "rope" : null;
+                case SkillFxKind.RopeSlam: return count >= 2 ? "slam" : null;   // R1250 (its yank, trips and winding are skill hits)
+                case SkillFxKind.RopeTie: return count == 3 ? "tie" : null;
                 case SkillFxKind.BishopTrip: return "trip";
                 case SkillFxKind.JyRope: return count == 4 ? "lasso" : null;
                 case SkillFxKind.JyStrong: return count == 2 ? "lift" : null;

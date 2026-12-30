@@ -145,7 +145,7 @@ namespace ChessFight.Network
     }
 
     /// <summary>
-    /// A bishop's rope that has caught on something (R1235), the whole of it in every packet while it is there: a player who comes
+    /// A bishop's rope that has caught on something (R1250), the whole of it in every packet while it is there: a player who comes
     /// in late sees it at once, a new host takes a tied one over. An end is on a piece (its roster place: each PC puts it on the
     /// piece as it draws it) or in a place; between them the bends, where it goes round a pillar or an edge.
     /// </summary>
@@ -225,7 +225,7 @@ namespace ChessFight.Network
         /// Sword Fight states use SwordWire while its events come here.</summary>
         public const byte ModePawnRush = 0, ModeRetiredQueenHill = 1, ModeSwordFight = 2;
         public const byte None = 255;
-        public const int HeaderBytes = 4 + 2 + 1 + 1 + 1 + 1 + 1 + 2;   // 13: host time, first seq, five counts, the ropes' bytes (R1235)
+        public const int HeaderBytes = 4 + 2 + 1 + 1 + 1 + 1 + 1 + 2;   // 13: host time, first seq, five counts, the ropes' bytes (R1250)
         // Points (R541): WirePoint, 8 bytes - x and z over +-8388 m, y over +-320 m. They were 16 bits over +-320 m (+-80 m
         // until R125), short of the Pawn Rush section round's z 580 m, as the ragdoll snapshot (PITFALLS 38).
         const int Point = WirePoint.Bytes;
@@ -233,7 +233,7 @@ namespace ChessFight.Network
         public const int WireBytes = 2 + 1 + Point + 1 + 2 + 1 + 1 + 1 + 1 + 1 + 1;   // 20
         public const int BarricadeBytes = 1 + 1 + 1;
         public const int EventBytes = 2 + 2 + 1 + 1 + 1 + 1 + Point + 3 + Point + 1 + 2 + 2;   // 32
-        /// <summary>A bishop's rope (R1235): this much, and for each end that is a place <see cref="RopeEndBytes"/>, for each bend a
+        /// <summary>A bishop's rope (R1250): this much, and for each end that is a place <see cref="RopeEndBytes"/>, for each bend a
         /// point (<see cref="RopeSize"/>): 13 bytes from hand to waist, 35 as a trip rope between two pegs.</summary>
         public const int RopeBytes = 2 + 1 + 1 + 1 + 1 + 2 + 2 + 1 + 1 + 1, RopeEndBytes = Point + 3;   // 13, 11
         public const int MaxStates = 16, MaxWires = 16, MaxBarricades = 8, MaxRopes = 32;
@@ -283,7 +283,7 @@ namespace ChessFight.Network
             return Math.Max(0, Math.Min(events, left / EventBytes));
         }
 
-        /// <summary>One rope's bytes (R1235).</summary>
+        /// <summary>One rope's bytes (R1250).</summary>
         public static int RopeSize(SkillWireRope o)
         {
             return RopeBytes + (o.Near == None ? RopeEndBytes : 0) + (o.Far == None ? RopeEndBytes : 0) + o.Bends * Point;

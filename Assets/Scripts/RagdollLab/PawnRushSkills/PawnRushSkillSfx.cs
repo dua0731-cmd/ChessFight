@@ -112,6 +112,7 @@ namespace ChessFight.RagdollLab
             // 10-26: the bishop's rope: its strain (held), the length the last haul was heard at, when.
             public Held strain;
             public float strainBase, lastRest = -1f, reelAt;
+            public int swung;   // turns of the loop heard in this swing (R1250)
         }
         readonly Dictionary<RagdollPawn, Watch> watched = new Dictionary<RagdollPawn, Watch>();
 
@@ -249,6 +250,38 @@ namespace ChessFight.RagdollLab
                     Play("BishopRopeSnap", e.at);
                     EndStrain(e.by);
                     break;
+                // R1250: the rest of what it does, out of the same rope's sounds (the user keeps them, 2026-12-29) and the game's own fall:
+                // caught on the course, swung over (its start; down on the floor or against a wall), leaned out and hauled in
+                // (3: he thumps into the pillar), the knot (its start; pulled tight), someone over it, wound up, come loose.
+                case SkillFxKind.RopeAnchor: Play("BishopRopeHook", e.at, -2f, 0.8f); break;
+                case SkillFxKind.RopeSlam:
+                    if (e.count < 2) { Play("BishopRopeReel", e.at, -2f); PlayLater(0.12f, "BishopRopeThrow", e.at, -4f, 0.9f); break; }
+                    Play("CourseLandFlop", e.at, -3f, 1.3f, false);
+                    Play("BishopRopeRelease", e.at, -3f, 0.5f);
+                    if (e.count == 3) Play("QueenHit", e.at, -4f, 0.8f);
+                    EndStrain(e.by);
+                    break;
+                case SkillFxKind.RopeYank:
+                    if (e.count == 0) Play("BishopRopeReel", e.at, -3f, 0.8f);
+                    else if (e.count == 3) { Play("CourseLandFlop", e.at, -4f, 1.4f, false); Play("QueenHit", e.at, -4f, 0.8f); }
+                    else { Play("BishopRopeHook", e.at, 2f); Play("BishopRopeThrow", e.at, 1f); EndStrain(e.by); }
+                    break;
+                case SkillFxKind.RopeTie:
+                    if (e.count == 0) { Play("BishopRopeReel", e.at); PlayLater(0.16f, "BishopRopeReel", e.at, 2f, 0.8f); break; }
+                    Play("BishopRopeHook", e.at, -3f, 0.8f);
+                    if (e.count != 3) Play("RookTick", e.at, -5f, 1.6f);   // (the stake)
+                    EndStrain(e.by);
+                    break;
+                case SkillFxKind.RopeTrip:
+                    Play("BishopRopeHook", e.at, 4f, 0.7f);
+                    PlayLater(0.24f, "CourseLandFlop", e.at, -1f);
+                    break;
+                case SkillFxKind.RopeWound:
+                    Play("BishopRopeReel", e.at, -4f);
+                    Play("BishopRopeHook", e.at, -1f, 0.9f);
+                    PlayLater(0.3f, "CourseLandFlop", e.at, -2f);
+                    break;
+                case SkillFxKind.RopeLoose: Play("BishopRopeRelease", e.at, -1f, 0.6f); break;
                 // JY-skill-lab 11-20: the hand feel (RagdollPawn.HandFeel.cs).
                 case SkillFxKind.SkillFeel: FeelSound(e); break;
             }
@@ -324,6 +357,10 @@ namespace ChessFight.RagdollLab
         /// the hands (higher hauling in).</summary>
         void WatchLasso(RagdollPawn pawn, Watch w, Vector3 at, float now)
         {
+            // R1250: the loop swung over the head, once a turn: the throw's own whistle, low and slow.
+            int round = pawn.BishopLassoPhase != LassoPhase.Swing ? 0 : Mathf.FloorToInt(RagdollPawn.LassoRound(pawn.PawnRushSkills, pawn.BishopLassoTime) + 0.75f);
+            if (round > w.swung) Play("BishopRopeThrow", at, -7f, 0.7f);
+            w.swung = round;
             bool holding = pawn.BishopLassoPhase == LassoPhase.Hold;
             if (holding && w.strain == null)
             {

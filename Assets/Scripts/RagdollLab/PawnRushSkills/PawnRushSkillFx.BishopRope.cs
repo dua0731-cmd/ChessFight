@@ -11,7 +11,7 @@ namespace ChessFight.RagdollLab
     /// The bishop's rope drawn (10-26, RagdollPawn.BishopLasso.cs; 승규 님: "소드파이트에서 비숍이 구원의 손 할 때 밧줄 그걸로 … 실사에
     /// 맞게"). The Sword Fight rescue rope's look (SwordFightSkillFx.RopeHand.cs): a real three-strand hemp rope, dark and
     /// weathered so it reads on the light squares and the ivory pieces, built along its curve each frame, falling and lying on
-    /// the floor (<see cref="LassoStrand"/>). R1235 (the user 2026-12-30): one rope instead of the X - swung round over the
+    /// the floor (<see cref="LassoStrand"/>). R1250 (the user 2026-12-30): one rope instead of the X - swung round over the
     /// head in a wide noose and thrown (<see cref="BishopLassoFx"/>); caught, it goes round the pillars, winds round legs and
     /// is tied to stakes (<see cref="RopeFx"/>, a drawing of <see cref="SkillRope"/>).
     /// No lights anywhere (10-26, 승규 님: "불빛도 지워줘").
@@ -272,7 +272,7 @@ namespace ChessFight.RagdollLab
 
         /// <summary>
         /// What the bishop holds: aiming, the spare rope coiled in its left hand and the noose hanging from its right; swinging, the noose
-        /// round over its head on a length of rope, dragging behind the arm (R1235, the user: "그냥 크게 팔을 천천히 휘두르면서 휘릭 하고
+        /// round over its head on a length of rope, dragging behind the arm (R1250, the user: "그냥 크게 팔을 천천히 휘두르면서 휘릭 하고
         /// 발사하는 느낌"); thrown, the noose flying ahead of the rope that runs out of the coil after it, in a flat arc with waves
         /// running along it; and, let go, the rope drawn back in. The rope that has caught is <see cref="RopeFx"/>.
         /// </summary>
@@ -424,7 +424,7 @@ namespace ChessFight.RagdollLab
             return Vector3.Dot(l - r, way) > 0.02f ? r : l;
         }
 
-        // ---------------------------------------------------------------- the rope out of its hands (R1235)
+        // ---------------------------------------------------------------- the rope out of its hands (R1250)
 
         /// <summary>Every rope that has caught on something, held or tied (each frame).</summary>
         void WatchRopes()
@@ -627,7 +627,9 @@ namespace ChessFight.RagdollLab
                     cellWay = cellOn ? Vector3.Slerp(cellWay, way, ease) : way;
                     cellUp = Vector3.Slerp(cellUp, up, ease);
                     cellOn = true;
-                    cell.Draw(0, cellAt, FlatDirOr(cellWay), 1f, 0.75f, fade, 1f, cellUp);
+                    // (on a wall it hangs straight, and small enough for a pillar's face)
+                    bool wall = cellUp.y < 0.6f;
+                    cell.Draw(0, cellAt, wall ? Vector3.up : FlatDirOr(cellWay), wall ? 0.6f : 1f, 0.75f, fade, 1f, cellUp);
                     return true;
                 };
                 return fx;
@@ -655,7 +657,7 @@ namespace ChessFight.RagdollLab
             Shake(0.12f, 10f * Frame);
         }
 
-        /// <summary>R1235: caught on the floor or a wall - splinters off it.</summary>
+        /// <summary>R1250: caught on the floor or a wall - splinters off it.</summary>
         void RopeAnchorFx(SkillFxEvent e)
         {
             RealChips(e.at + e.dir * 0.05f, e.dir + Vector3.up * 0.3f, FloorColor(e.at), 7, 2.2f);
@@ -663,7 +665,7 @@ namespace ChessFight.RagdollLab
             JyShake(e.at, 0.04f);
         }
 
-        /// <summary>R1235: slammed down (2) or against a wall on the way (3).</summary>
+        /// <summary>R1250: slammed down (2) or against a wall on the way (3).</summary>
         void RopeSlamFx(SkillFxEvent e)
         {
             if (e.count < 2 || e.target == null) return;
@@ -674,7 +676,7 @@ namespace ChessFight.RagdollLab
             Shake(0.14f, 10f * Frame);
         }
 
-        /// <summary>R1235: hauled off his feet (1, 2), into the pillar (3).</summary>
+        /// <summary>R1250: hauled off his feet (1, 2), into the pillar (3).</summary>
         void RopeYankFx(SkillFxEvent e)
         {
             if (e.count == 0 || e.target == null) return;
@@ -692,7 +694,7 @@ namespace ChessFight.RagdollLab
             Shake(0.09f, 8f * Frame);
         }
 
-        /// <summary>R1235: over the rope and onto his face (or, by the neck, onto his back).</summary>
+        /// <summary>R1250: over the rope and onto his face (or, by the neck, onto his back).</summary>
         void RopeTripFx(SkillFxEvent e)
         {
             SkillRope.HearTrip(e.by, e.at, e.dir);

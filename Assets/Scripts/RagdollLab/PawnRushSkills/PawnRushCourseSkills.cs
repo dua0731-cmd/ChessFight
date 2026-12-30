@@ -323,7 +323,7 @@ namespace ChessFight.RagdollLab
 
         StaminaHud staminaRing;
 
-        /// <summary>This player aims the holy sword now (held, the left click down here): the camera comes in. R1235: and while the bishop
+        /// <summary>This player aims the holy sword now (held, the left click down here): the camera comes in. R1250: and while the bishop
         /// aims and swings its rope.</summary>
         float AimShare(Transform followed)
         {

@@ -535,7 +535,7 @@ namespace ChessFight.RagdollLab
             // R1043: the skills from where they were drawn (as a match's new host), and both skill streams start over.
             if (mine && !was)
                 foreach (var pawn in EveryPawn()) pawn.AdoptSkillNet();
-            // R1235: the bishops' tied ropes lie on with the new one, or are drawn from its packets.
+            // R1250: the bishops' tied ropes lie on with the new one, or are drawn from its packets.
             if (mine && !was) SkillRope.TakeOver();
             else if (!mine && was) SkillRope.HandOver();
             eventLog.Clear();

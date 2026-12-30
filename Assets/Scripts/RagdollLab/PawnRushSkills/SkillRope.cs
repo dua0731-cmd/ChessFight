@@ -9,7 +9,7 @@ namespace ChessFight.RagdollLab
     public enum RopeEndKind : byte { Hands = 0, Piece = 1, Point = 2 }
 
     /// <summary>
-    /// The Pawn Rush bishop's rope as a real rope (R1235, the user 2026-12-30: "지금은 아마 코드가 투사체가 적에게 발사되고 적이 맞으면
+    /// The Pawn Rush bishop's rope as a real rope (R1250, the user 2026-12-30: "지금은 아마 코드가 투사체가 적에게 발사되고 적이 맞으면
     /// 그냥 적이랑 나 사이에 실이 하나 생성되는 느낌이라 자유롭게 사용할 수 있는 밧줄이 스킬로 있는 게 아니야"). It was one straight elastic
     /// line between the bishop's hands and an enemy's waist. Now it is a thing of its own with two ends, and between them it lies
     /// round whatever solid it meets:
