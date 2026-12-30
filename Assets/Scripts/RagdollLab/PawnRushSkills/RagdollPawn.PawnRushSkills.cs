@@ -216,9 +216,11 @@ namespace ChessFight.RagdollLab
         RespawnGuard,
         // R1253: the knight's leap (220) and rage (221), all their moments - by: the knight; target: the one struck, tied or
         // paid by; at: where; dir: its way; count: which moment (RagdollPawn.Kr*); size: seconds or metres; normal: a second
-        // place (the landing, the mark) or number (RagdollPawn.KnightRush.cs, PawnRushSkillFx.KnightRush.cs). Last, so no
-        // kind's number moves.
+        // place (the landing, the mark) or number (RagdollPawn.KnightRush.cs, PawnRushSkillFx.KnightRush.cs).
         KnightRush,
+        // R1252: the queen's greatsword, 연속 체크 (RagdollPawn.QueenBlade.cs). count: what happened (QueenBladeFx), target: the one
+        // struck, at / dir: where and which way, size: its seconds or how hard, normal.x: the "체크!"s of the combo so far.
+        QueenBlade,
     }
 
     public struct SkillFxEvent

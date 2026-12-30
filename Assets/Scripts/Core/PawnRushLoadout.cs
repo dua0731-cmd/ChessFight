@@ -115,9 +115,14 @@ namespace ChessFight.Network
         // prayer, 208.. his rope, 215..219 the queen's sword are kept for the threads that make them.
         public const int KnightLeap = 220, KnightRage = 221;
 
-        /// <summary>One of the set 4판's skills (136..180, the diagonal hit split off the two steps, 181, and the knight's two
-        /// of R1253): the skill tree's own list; every other one is retired.</summary>
-        public static bool SetFour(int id) => (id >= Trip4 && id <= WallBuild) || id == DiagHit || KnightRush(id);
+        // R1252 (dy 2026-12-30: "지금 나온 스킬들은 다 엄청 마음에 들어. 바로 진행하자"): the queen's greatsword, 연속 체크 - five steps on
+        // one key, each opened by the one before striking somebody (RagdollPawn.QueenBlade.cs). 183..214 and 220..224 are other
+        // pieces' (the bishop's prayer, its rope, the knight), made at the same time.
+        public const int QueenBlade = 215;
+
+        /// <summary>One of the set 4판's skills (136..180, the diagonal hit split off the two steps, 181, the knight's two of
+        /// R1253 and the queen's greatsword of R1252): the skill tree's own list; every other one is retired.</summary>
+        public static bool SetFour(int id) => (id >= Trip4 && id <= WallBuild) || id == DiagHit || KnightRush(id) || id == QueenBlade;
 
         /// <summary>One of the knight's two of R1253 (220, 221).</summary>
         public static bool KnightRush(int id) => id == KnightLeap || id == KnightRage;
@@ -189,7 +194,7 @@ namespace ChessFight.Network
                     return 2;
                 case RookDive: case Timber: case GatePig: case Insolent: case Procession: case ThroneDrop: case QueenSac4: case QueensGambit:
                 case KettleBow: case Giant: case Strongman: case WallBuild:
-                case KnightRage:
+                case KnightRage: case QueenBlade:
                     return 3;
                 default:
                     return SetFour(id) ? 1 : 0;

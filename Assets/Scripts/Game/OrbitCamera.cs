@@ -93,6 +93,10 @@ namespace ChessFight.Game
         public static System.Func<Transform, bool> Climbs;
         // Only the camera following a rook that is building needs a view over its parapet.
         public static System.Func<Transform, bool> BuildingWall;
+        // R1252: the followed body's own skill stands the camera back - x degrees wider, y metres further back, z metres higher -
+        // to see the whole of what it holds (the queen's sword as tall as a tower). Eased. Null, or zero: nothing.
+        public static System.Func<Transform, Vector3> StandBack;
+        Vector3 stood;
         // The mouse wheel is a skill's now, not the camera's (R1227, the user 12-29: "휠 밧줄은 하면 카메라가 움직이는 데"): the
         // followed bishop's rope. LabCamera had this rule for itself only, so in a match the wheel zoomed. Null: never.
         public static System.Func<Transform, bool> WheelTaken;
@@ -171,7 +175,7 @@ namespace ChessFight.Game
         {
             if (view == null && !TryGetComponent(out view)) return;
             if (baseFov < 0f) baseFov = view.fieldOfView;
-            view.fieldOfView = Mathf.Clamp(baseFov + GameSettings.Fov - 60f + widened.x + sprintKick - AimFov * aimK, 20f, 120f);
+            view.fieldOfView = Mathf.Clamp(baseFov + GameSettings.Fov - 60f + widened.x + stood.x + sprintKick - AimFov * aimK, 20f, 120f);
         }
 
         // R997: the numbers the Pawn Rush round (PawnRush_Round.unity) saves on its camera - 6 m back, out to 16 m; every
@@ -242,6 +246,7 @@ namespace ChessFight.Game
             sprintKick = Mathf.Lerp(sprintKick, SprintFov * GameSettings.SprintFovScale * sprint, 1f - Mathf.Exp(-3f * dt));
             float aimWant = AimShare != null && target != null && !FreeFly ? Mathf.Clamp01(AimShare(target)) : 0f;
             aimK = Mathf.Lerp(aimK, aimWant, 1f - Mathf.Exp(-10f * dt));
+            stood = Vector3.Lerp(stood, StandBack != null && target != null && !FreeFly ? StandBack(target) : Vector3.zero, 1f - Mathf.Exp(-3.5f * dt));
             ApplyFov();
             bool look = Cursor.lockState == CursorLockMode.Locked;
             if (look)
@@ -281,7 +286,7 @@ namespace ChessFight.Game
             Vector3? steady = SteadyPoint != null ? SteadyPoint(target) : null;
             bool building = BuildingWall != null && BuildingWall(target);
             Vector3 body = steady ?? target.position;
-            Vector3 want = body + Vector3.up * (lookHeight + 0.2f * aimK);
+            Vector3 want = body + Vector3.up * (lookHeight + 0.2f * aimK + stood.z);
             // (R1127 ⑦: a piece that falls further than that is looked after from where the camera is, and come down to)
             bool under = initialized && !fall.Moved(body) && fall.LandedUnder;
             bool cut = !initialized || under || fall.Moved(body) || (!fall.Active && (want - focus).sqrMagnitude > 64f);
@@ -337,7 +342,7 @@ namespace ChessFight.Game
             PulledFrom = pivot;
             // Pull in in front of walls (quickly), ease back out (slowly). The character's
             // own colliders never count, nor a moving part that only sweeps past (CameraSeeThrough), nor the other pieces.
-            float reach = Mathf.Lerp(distance, setupDistance > 0f ? setupDistance : distance, fixedBlend) + Mathf.Max(0f, widened.y);
+            float reach = Mathf.Lerp(distance, setupDistance > 0f ? setupDistance : distance, fixedBlend) + Mathf.Max(0f, widened.y) + Mathf.Max(0f, stood.y);
             reach = Mathf.Lerp(reach, Mathf.Min(reach, AimReach), aimK);
             // R1127 ②: thin things standing free (a post, a rail, a rung, a frame's bar) are looked past by the sweep
             // (CameraThin); it stops at walls only.

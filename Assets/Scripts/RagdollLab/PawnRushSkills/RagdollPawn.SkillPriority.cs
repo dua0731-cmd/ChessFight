@@ -189,7 +189,7 @@ namespace ChessFight.RagdollLab
         /// the diagonal hit, the jump and stomp, 히힝!, the back kick (its hop), the knight's leap of R1253.</summary>
         static bool MovesBody4(int id) =>
             id == PawnRushSkillIds.StepsDiag || id == PawnRushSkillIds.DiagHit || id == PawnRushSkillIds.JumpStomp
-            || id == PawnRushSkillIds.Neigh || id == PawnRushSkillIds.BackKick4 || id == PawnRushSkillIds.KnightLeap;
+            || id == PawnRushSkillIds.Neigh || id == PawnRushSkillIds.BackKick4 || id == PawnRushSkillIds.KnightLeap || id == PawnRushSkillIds.QueenBlade;
 
         /// <summary>§4-6, bound: a key for a skill that carries the body is turned away (no cooldown).</summary>
         void BoundRefuse4(int id)

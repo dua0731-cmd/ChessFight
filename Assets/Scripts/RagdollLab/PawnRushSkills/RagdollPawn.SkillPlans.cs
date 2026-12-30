@@ -377,6 +377,7 @@ namespace ChessFight.RagdollLab
                 // The knight's two of R1253 (RagdollPawn.KnightRush.cs).
                 case PawnRushSkillIds.KnightLeap: UpdateKnightLeap(s, press, dt); break;
                 case PawnRushSkillIds.KnightRage: UpdateKnightRage(s, press, dt); break;
+                case PawnRushSkillIds.QueenBlade: UpdateQueenBlade(s, press, dt); break;   // R1252 (RagdollPawn.QueenBlade.cs)
             }
         }
 
