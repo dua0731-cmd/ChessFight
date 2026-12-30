@@ -407,7 +407,7 @@ namespace ChessFight.RagdollLab
                     QbTurnToAim(T.WindTurn, dt);
                     if (planTime < T.SpinWind) break;
                     planDir = FlatDir(facing);
-                    qbYaw = T.Yaw(planDir) + 95f;   // (it swings in from her right)
+                    qbYaw = T.Yaw(planDir) + 175f;   // (it swings in from her right)
                     qbWas = 0f;
                     planPoint = new Vector3(qbYaw, 0f, 0f);
                     planPhase = PlanPhase.Active;

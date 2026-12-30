@@ -195,3 +195,5 @@ Assets/Resources/Fonts/Pretendard-SemiBold.ttf !filter binary
 # R1185: the two pictures of the mode screen and the menus' two walnut backdrops (0.6 MB), for the same reason.
 Assets/Resources/ModeCards/*.jpg !filter binary
 Assets/Resources/Backdrops/*.jpg !filter binary
+# R1241: the queen's own calls (0.5 MB), for the same reason.
+Assets/Resources/QueenBladeSfx/*.wav !filter binary
