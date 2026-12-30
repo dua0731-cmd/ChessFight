@@ -44,7 +44,7 @@ namespace ChessFight.PawnRush
             HudGlass.Dusk(box, 8f * s, 4f * s, .45f);
             HudGlass.Plate(box, HudGlass.Wood.Ebony, s);
             float x = box.x + Pad * s, mid = box.center.y;
-            HudGlass.KeyCap(new Rect(x, mid - Key * .5f * s, Key * s, Key * s), "A", s, 10.6f);
+            HudGlass.KeyCap(new Rect(x, mid - Key * .5f * s, Key * s, Key * s), GamePad.Showing ? GamePad.NameOf(GamePad.LB) : "A", s, GamePad.Showing ? 8.6f : 10.6f);
             HudGlass.Image(new Rect(x + 26f * s, mid - 5.5f * s, 7f * s, 11f * s), HudGlass.Arrow(false, 11f * s), 1f, 1f, 0f, ScaleMode.StretchToFill);
             x += Side * s;
             for (int i = 0; i < seats.Count; i++)
@@ -74,7 +74,7 @@ namespace ChessFight.PawnRush
                 x += cell.width;
             }
             HudGlass.Image(new Rect(x + 7f * s, mid - 5.5f * s, 7f * s, 11f * s), HudGlass.Arrow(true, 11f * s), 1f, 1f, 0f, ScaleMode.StretchToFill);
-            HudGlass.KeyCap(new Rect(x + 20f * s, mid - Key * .5f * s, Key * s, Key * s), "D", s, 10.6f);
+            HudGlass.KeyCap(new Rect(x + 20f * s, mid - Key * .5f * s, Key * s, Key * s), GamePad.Showing ? GamePad.NameOf(GamePad.RB) : "D", s, GamePad.Showing ? 8.6f : 10.6f);
         }
     }
 }

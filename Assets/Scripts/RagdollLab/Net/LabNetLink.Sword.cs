@@ -506,11 +506,11 @@ namespace ChessFight.RagdollLab
             var input = sword.ReadLocalInput();
             bool free = keys && (swordBed != null ? swordBed.KeysFree : sword.KeysFree && !KeysTaken);
             // R674: the match's F is the settings' 기물 스킬 key (GameKey.Use, F unless rebound); the test bed keeps its own.
-            skill = (free && (swordBed != null ? Input.GetKeyDown(swordBed.skillKey) : GameSettings.Pressed(GameKey.Use))) || devSkill;
+            skill = (free && (swordBed != null ? Input.GetKeyDown(swordBed.skillKey) || GamePad.Pressed(GameKey.Use) : GameSettings.Pressed(GameKey.Use))) || devSkill;
             edge = (free && GameSettings.Pressed(GameKey.Skill)) || devEdge;
             edgeHeld = free && GameSettings.Held(GameKey.Skill);
             cancel = (free && GameSettings.Pressed(GameKey.Grab)) || devCancel;
-            ult = SwordReworkNow.Has(SwordFeature.Ultimate) && ((free && Input.GetKeyDown(KeyCode.Q)) || devUlt);
+            ult = SwordReworkNow.Has(SwordFeature.Ultimate) && ((free && (Input.GetKeyDown(KeyCode.Q) || GamePad.Pressed(GamePad.Ultimate))) || devUlt);
             float now = Time.unscaledTime;
             if (devSkill || devEdge || devCancel || devClick || devJump || devUlt || now < devHoldUntil || now < devMoveUntil || now < devAimUntil)
             {

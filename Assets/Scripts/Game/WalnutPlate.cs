@@ -51,23 +51,26 @@ namespace ChessFight.Game
 
         // How each kind answers the hand: how far the face goes down (all of its side but the last pixel, or a share of it), its squash,
         // the spring it comes back on, how hard it is thrown up as it is let go, and the flash.
-        struct Feel { public float Squash, Stiff, Damp, Throw, Swell, Flash, Lift; }
+        // Stretch: how much of the squash goes out to the sides (0: it only gets smaller). Swing: how soon its wobble dies.
+        struct Feel { public float Squash, Stiff, Damp, Throw, Swell, Flash, Lift, Stretch, Swing; }
 
         static readonly Feel[] Feels =
         {
             new Feel { Squash = 1f, Stiff = 1800f, Damp = 70f },
             new Feel { Squash = 1f, Stiff = 1800f, Damp = 70f, Flash = .3f, Lift = 1f },
             new Feel { Squash = .97f, Stiff = 1000f, Damp = 26f, Throw = 300f, Swell = 1.8f, Flash = .5f, Lift = 2f },
-            new Feel { Squash = .96f, Stiff = 900f, Damp = 22f, Throw = 380f, Swell = 2.2f, Flash = .6f, Lift = 2f }
+            new Feel { Squash = .96f, Stiff = 900f, Damp = 22f, Throw = 380f, Swell = 2.2f, Flash = .6f, Lift = 2f },
+            // R1235 (the user: "바꿀 때 쫀득한 클릭감도 있으면 좋겠어"): soft, flat under the finger and wobbling as it comes back.
+            new Feel { Squash = .87f, Stiff = 560f, Damp = 15f, Throw = 330f, Swell = 3.4f, Flash = .22f, Lift = 2f, Stretch = .22f, Swing = 12f }
         };
         const float SwellStiff = 700f, SwellDamp = 18f, FlashTime = .3f, BlendTime = .1f;
-        static readonly Color Orange = new Color32(255, 109, 54, 255), Ink = new Color32(14, 6, 1, 255);
+        static readonly Color Orange = new Color32(255, 109, 54, 255), Amber = new Color32(255, 196, 78, 255), Warm = new Color32(255, 196, 120, 255), Ink = new Color32(14, 6, 1, 255), Filling = new Color32(255, 190, 130, 62);
 
         static readonly ConditionalWeakTable<VisualElement, WalnutPlate> plates = new ConditionalWeakTable<VisualElement, WalnutPlate>();
 
         readonly VisualElement owner;
         Look from, aim, shown;
-        float blend = 1f, offset, speed, scale = 1f, swell, flash, last;
+        float blend = 1f, offset, speed, scale = 1f, swell, flash, last, kindled, filled;
         bool down, hover, moved;
         IVisualElementScheduledItem tick;
 
@@ -101,6 +104,38 @@ namespace ChessFight.Game
         /// <summary>True when the element's rules give it a plate now (then the plate answers the hand, not ChunkyButtons.Springy).</summary>
         public static bool Worn(VisualElement element) => element != null && plates.TryGetValue(element, out var plate) && plate.aim.Has;
 
+        /// <summary>How far its sides lean for each pixel of height; 0 for what wears no plate (PadRing).</summary>
+        internal static float Slope(VisualElement element) => element != null && plates.TryGetValue(element, out var plate) && plate.aim.Has ? plate.aim.Lean : 0f;
+
+        /// <summary>Lights its face from under the words, for the controller's choice (R1237, PadRing): 0 out, 1 lit. False for what wears
+        /// no plate.</summary>
+        internal static bool Kindle(VisualElement element, float amount)
+        {
+            if (element == null || !plates.TryGetValue(element, out var plate) || !plate.aim.Has) return false;
+            if (Mathf.Abs(plate.kindled - amount) < .004f && amount > 0f || plate.kindled == amount) return true;
+            plate.kindled = amount;
+            element.MarkDirtyRepaint();
+            return true;
+        }
+
+        /// <summary>Its face fills from the left, for a button of the controller held down (GamePad.HeldToCancel): 0 empty, 1 full.</summary>
+        internal static void Fill(VisualElement element, float share)
+        {
+            if (element == null || !plates.TryGetValue(element, out var plate) || plate.filled == share) return;
+            plate.filled = share;
+            element.MarkDirtyRepaint();
+        }
+
+        // A dark face a little lighter and warmer (white alone greys the wood), a bright one much; one that is nearly white itself turns amber.
+        static Color Kindled(Color c, float amount)
+        {
+            bool pale = Mathf.Min(c.r, Mathf.Min(c.g, c.b)) > .6f;
+            float bright = .3f * c.r + .59f * c.g + .11f * c.b;
+            var lit = Color.Lerp(c, pale ? Amber : Color.Lerp(Warm, Color.white, bright), Mathf.Clamp01(amount * (pale ? .6f : Mathf.Lerp(.24f, .5f, bright))));
+            lit.a = Mathf.Max(c.a, c.a < .5f ? .25f * amount : 0f);   // (a plate one sees through is seen now)
+            return lit;
+        }
+
         WalnutPlate(VisualElement owner)
         {
             this.owner = owner;
@@ -114,7 +149,7 @@ namespace ChessFight.Game
                 if (e.button != 0 || !Pressable) return;
                 down = true;
                 Sink();
-                if (aim.Feel >= 2) MenuSound.Press(aim.Feel == 3 ? .6f : .42f);
+                if (aim.Feel >= 2) MenuSound.Press(aim.Feel >= 3 ? .6f : .42f);
             }, TrickleDown.TrickleDown);
             owner.RegisterCallback<PointerUpEvent>(_ => { if (down) { down = false; Release(); } }, TrickleDown.TrickleDown);
             owner.RegisterCallback<PointerCaptureOutEvent>(_ => { if (down) { down = false; Wake(); } });
@@ -219,7 +254,7 @@ namespace ChessFight.Game
                 if (down) { offset = Mathf.MoveTowards(offset, rest, 600f * t); scale = Mathf.MoveTowards(scale, size, 4f * t); continue; }
                 speed += ((rest - offset) * kind.Stiff - speed * kind.Damp) * t;
                 offset += speed * t;
-                swell += ((size - scale) * SwellStiff - swell * SwellDamp) * t;
+                swell += ((size - scale) * SwellStiff - swell * (kind.Swing > 0f ? kind.Swing : SwellDamp)) * t;
                 scale += swell * t;
             }
             flash = Mathf.Max(0f, flash - dt / FlashTime);
@@ -234,7 +269,7 @@ namespace ChessFight.Game
             if (away)
             {
                 owner.style.translate = new Translate(-shown.Lean * offset, offset);
-                owner.style.scale = new Scale(new Vector2(scale, scale));
+                owner.style.scale = new Scale(new Vector2(kind.Stretch > 0f ? 1f + (1f - scale) * kind.Stretch : scale, scale));
             }
             else if (moved)
             {
@@ -268,6 +303,7 @@ namespace ChessFight.Game
             if (!look.Has || float.IsNaN(w) || float.IsNaN(h) || h < 3f || w < 4f) return;
             float pixel = 1f / Mathf.Max(.5f, owner.scaledPixelsPerPoint), deep = Mathf.Min(look.Depth, h * .4f), foot = h - deep, lean = look.Lean;
             Color face = look.Face, low = look.Low;
+            if (kindled > 0f) { face = Kindled(face, kindled); low = Kindled(low, kindled); }
             if (flash > 0f)
             {
                 float white = flash * Kind.Flash;
@@ -303,6 +339,17 @@ namespace ChessFight.Game
             bool framed = look.FrameWide > 0f && look.Frame.a > 0f, solid = framed && face.a > .995f && low.a > .995f && look.Frame.a > .995f;
             if (solid) ink.Fill(path, 0f, look.Frame, look.Frame, 0f, foot, pixel);
             ink.Fill(path, solid ? look.FrameWide : 0f, face, low, 0f, foot, pixel);
+            if (filled > 0f)
+            {
+                float wide = (w - lean * h) * Mathf.Clamp01(filled), skew = lean * h;
+                path.Clear();
+                path.Add(new Vector2(skew, 0f));
+                path.Add(new Vector2(skew + wide, 0f));
+                path.Add(new Vector2(lean * deep + wide, foot));
+                path.Add(new Vector2(lean * deep, foot));
+                ink.Fill(path, 0f, Over(face, Filling), Over(low, Filling), 0f, foot, pixel);
+                Leaning(path, w, h, lean, 0f, foot, 0f, look.Round);
+            }
             if (framed && !solid) ink.Ring(path, 0f, look.FrameWide, look.Frame, pixel);
             float rim = framed ? look.FrameWide : 0f;
             if (look.Chequer > 0f && owner.enabledInHierarchy) Chequers(w, h, foot, lean, look.Chequer, low);

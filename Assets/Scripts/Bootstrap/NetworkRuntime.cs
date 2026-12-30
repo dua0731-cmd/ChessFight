@@ -166,6 +166,8 @@ namespace ChessFight.Game
             // R1226: a copy on its way out, started again by Steam (SteamRelaunch), does not go online for its last frames.
             if (!SteamRelaunch.Leaving) Session.Initialize();
             if (Session.Online) Motion = new SteamMotion(Session);
+            // R1236: under the test App ID Steam keeps the player's controller from the game.
+            XInputPad.PastSteam = Session.Online && SteamUtils.GetAppID().m_AppId == SteamSession.DevAppId;
             // R747: Steam's language for this game (the one the player set in its Properties), followed until the player
             // picks one in the settings window - only a language the string table marks ready (GameLanguage).
             // R785: under the test App ID (480, English only) Steam's own client language instead.

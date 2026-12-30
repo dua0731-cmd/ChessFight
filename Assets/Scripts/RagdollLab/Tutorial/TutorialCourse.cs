@@ -153,9 +153,10 @@ namespace ChessFight.RagdollLab
         void BuildLessons()
         {
             Add(1, "이동", Goal.Reach, TutorialLayout.Start, TutorialLayout.StartYaw, TutorialLayout.WalkMark,
-                () => Loc.F("{0} {1} {2} {3} 로 이동해 빛기둥에 도착하세요",
+                () => GamePad.Showing ? Loc.F("{0} 로 이동해 빛기둥에 도착하세요", Key(WholeStick))
+                    : Loc.F("{0} {1} {2} {3} 로 이동해 빛기둥에 도착하세요",
                             Key(GameKey.Forward), Key(GameKey.Left), Key(GameKey.Back), Key(GameKey.Right)),
-                () => Loc.T("화면을 클릭하면 마우스로 시점을 조작할 수 있습니다"));
+                () => GamePad.Showing ? Loc.T("오른쪽 스틱으로 시점을 조작할 수 있습니다") : Loc.T("화면을 클릭하면 마우스로 시점을 조작할 수 있습니다"));
             Add(2, "점프", Goal.Hurdles, TutorialLayout.JumpStart, 90f, TutorialLayout.JumpMark,
                 () => Loc.F("{0} 로 장애물 2개를 뛰어넘으세요", Key(GameKey.Jump)),
                 () => Loc.F("장애물 바로 앞에서 {0} 를 누르세요", Key(GameKey.Jump)));

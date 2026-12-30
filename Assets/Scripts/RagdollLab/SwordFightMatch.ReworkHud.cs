@@ -198,7 +198,7 @@ namespace ChessFight.RagdollLab
             string middle = locked > 0f ? Loc.T("잠김") : !waits || byBox ? null : byGauge ? Percent(gauge) : Seconds((1f - share) * Mathf.Max(0f, settings.Tune.UltCooldown));
             HudSkill.Draw(r, new HudSkill.View
             {
-                Icon = UltIcon(piece, team), Blank = piece, Team = team, Key = "Q", Name = Loc.T(UltName(piece)),
+                Icon = UltIcon(piece, team), Blank = piece, Team = team, Key = GamePad.UltimateName, Name = Loc.T(UltName(piece)),
                 Look = !alive ? HudSkill.Look.Out : locked > 0f ? HudSkill.Look.Locked : running ? HudSkill.Look.Running : ready ? HudSkill.Look.Now
                     : byBox ? HudSkill.Look.Quiet : HudSkill.Look.Cooling,
                 Middle = middle, Small = locked > 0f ? Clocked(locked) : null, Done = waits && locked <= 0f ? share : 0f, Pop = Popped(1, waits)
@@ -206,7 +206,7 @@ namespace ChessFight.RagdollLab
             // A deep ultimate waiting for its second press (the queen's next sword, the rook's pushing wall, the knight's
             // next leap). Only where the fight is run: a client has no such state, so it draws nothing.
             if (HudAuthority && alive && sk != null && sk.DeepUltWantsAgain)
-                Tag(r.center.x, r.y - 32f * s, Loc.T("Q 다시"), HudGlass.Wood.Gold, HudGlass.Ink, 11f, s, 0.65f + 0.35f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 6f)));
+                Tag(r.center.x, r.y - 32f * s, GamePad.Showing ? Loc.F("{0} 다시", GamePad.UltimateName) : Loc.T("Q 다시"), HudGlass.Wood.Gold, HudGlass.Ink, 11f, s, 0.65f + 0.35f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 6f)));
             // (2026-12-06 RushUlt: a Pawn Rush ultimate under way said its keys on a gold plate here; R1039 moved them into
             // the controls, DrawDock.)
         }

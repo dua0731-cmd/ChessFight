@@ -488,6 +488,7 @@
    the left, one line per setting (name 58 %, value the rest), key hints below. */
 .s2 { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: rgb(14, 8, 5); }
 .s2-bg { position: absolute; left: 0; top: 0; right: 0; bottom: 0; -unity-background-scale-mode: scale-and-crop; }
+.s2-pad { position: absolute; left: 0; top: 0; right: 0; bottom: 0; display: none; }
 .s2-top { position: absolute; left: 0; top: 0; right: 0; height: 74px; padding: 0 28px; align-items: center;
           background-color: rgba(30, 18, 10, 0.86); border-bottom-width: 1px; border-color: rgba(217, 174, 98, 0.3); }
 .s2-top-line { position: absolute; left: 0; bottom: -1px; width: 220px; height: 2px; background-color: rgb(255, 201, 61); }
