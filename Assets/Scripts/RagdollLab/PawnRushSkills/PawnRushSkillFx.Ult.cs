@@ -941,7 +941,7 @@ namespace ChessFight.RagdollLab
                 if (skyRenderer == null) skyRenderer = SkyShell("Ult sky dome", matDome, out skyBall);
                 skyBall.SetPositionAndRotation(cam.transform.position, Quaternion.identity);
                 skyBall.localScale = Vector3.one * r * 2f;
-                float a = 0.7f * Mathf.Clamp01(k);
+                float a = Mathf.Min(0.97f, 0.7f * k);   // (R1252: over 1 only from the queen's board of light, QbDarken)
                 skyBlock.SetColor("_Color", new Color(a, a, a, 1f));   // (premultiplied: the colour scaled with its cover)
                 skyBlock.SetFloat("_Opacity", a);
                 skyRenderer.SetPropertyBlock(skyBlock);
