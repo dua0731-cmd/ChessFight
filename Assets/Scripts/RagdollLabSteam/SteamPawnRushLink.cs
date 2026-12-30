@@ -1707,7 +1707,7 @@ namespace ChessFight.RagdollLab.Net
         {
             PrayerThings.Follows = false;
             bool things = PrayerThings.All.Count > 0, waits = false;
-            foreach (var r in runners.Values) if (r.Pawn != null && r.Pawn.PrayerGift != 0) { waits = true; break; }
+            foreach (var r in runners.Values) if (r.Pawn != null && r.Pawn.PrayerHeld != 0) { waits = true; break; }
             if (things || waits) prayerLast = 6;
             else if (prayerLast <= 0) return;
             if (now < prayerAt) return;

@@ -7,7 +7,7 @@ using UnityEngine;
 namespace ChessFight.RagdollLab
 {
     /// <summary>
-    /// R1251: the sounds of the bishop's prayer, all made in code: bells, a choir and a barking sermon out of sung vowels (a buzz
+    /// R1251: the sounds of the bishop's prayer, all made in code: bells, a choir and a stuffy sermon out of sung vowels (a buzz
     /// shaped by a mouth's resonances), doves, bonks. Computed on another thread when a course has a bishop who prays; one not
     /// ready yet stays silent.
     /// </summary>
@@ -15,8 +15,12 @@ namespace ChessFight.RagdollLab
     {
         enum PrSnd
         {
-            Bell, Chant, Chime, Fanfare, Pop, Fail, Swish, Bonk, Snap, Coo, Flap, Peck, Tick, Coin, Rise, Thud, Choir, Woof, Slap, Sob,
+            Bell, Chant, Chime, Fanfare, Pop, Fail, Swish, Bonk, Snap, Coo, Flap, Peck, Tick, Coin, Rise, Thud, Choir, Slap, Sob,
             Sneeze, Scream, Suck, Slip, Door, Organ, Sheep, Chain, Boom, Lock, Snore,
+            // The prayer itself (PawnRushSkillFx.PrayerHymn.cs): the mat, his own chant, the men, the choir, and the great chord.
+            Cloth, Hymn, HymnMen, HymnChoir, Glory,
+            // What he preaches with the confession book open (dy 2026-12-30 20:35: "좀 고리타분하게").
+            Sermon,
         }
 
         const int PrRate = 22050;
@@ -26,10 +30,11 @@ namespace ChessFight.RagdollLab
         static void PrSoundsWarm()
         {
             if (prMaking[0] != null) return;
-            // One after the other on one thread: the match keeps the rest of the machine.
+            // One after the other on one thread: the match keeps the rest of the machine. The hymn first: it is what is heard first.
             Task before = Task.CompletedTask;
-            for (int i = 0; i < prMaking.Length; i++)
+            for (int j = 0; j < prMaking.Length; j++)
             {
+                int i = (j + (int)PrSnd.Cloth) % prMaking.Length;
                 var id = (PrSnd)i;
                 var t = before.ContinueWith(_ => PrMake(id), TaskScheduler.Default);
                 prMaking[i] = t;
@@ -44,7 +49,8 @@ namespace ChessFight.RagdollLab
             PrSoundsWarm();
             if (!prMaking[i].IsCompleted || prMaking[i].IsFaulted) return null;
             var data = prMaking[i].Result;
-            var clip = AudioClip.Create("Prayer " + id, data.Length, 1, PrRate, false);
+            int wide = PrWide(id) ? 2 : 1;
+            var clip = AudioClip.Create("Prayer " + id, data.Length / wide, wide, PrRate, false);
             clip.SetData(data, 0);
             clip.hideFlags = HideFlags.HideAndDontSave;
             return prClips[i] = clip;
@@ -187,6 +193,12 @@ namespace ChessFight.RagdollLab
         {
             switch (id)
             {
+                case PrSnd.Cloth:
+                case PrSnd.Hymn:
+                case PrSnd.HymnMen:
+                case PrSnd.HymnChoir:
+                case PrSnd.Glory: return PrHymn(id);
+                case PrSnd.Sermon: return PrSermon();
                 case PrSnd.Bell:
                 {
                     // A cathedral's bell: hum, prime, a minor third, fifth, nominal and up, each dying at its own rate, the strike's clang.
@@ -296,16 +308,6 @@ namespace ChessFight.RagdollLab
                                 t => (0.75f + 0.25f * PSin(Mathf.PI * (t % 2f) / 2f)) * P01((t % 2f) * 9f + 0.02f) * P01((2f - t % 2f) * 9f + 0.02f), 1.12f, v * 0.21f + k * 0.4f);
                         }
                     return PrLevel(d, 0.6f, false);
-                }
-                case PrSnd.Woof:
-                {
-                    // "Wal!": from u to a, shut by an l, hoarse.
-                    var d = new float[(int)(0.17f * PrRate)];
-                    PrVoice(d, t => 205f + 120f * PSin(Mathf.PI * P01(t / 0.13f)) + 12f * PSin(PrTau * 61f * t), t => t < 0.09f ? PrMix(VowU, VowA, t / 0.045f) : PrMix(VowA, VowI, (t - 0.09f) / 0.12f), t => P01(t * 90f) * P01((0.17f - t) * 26f));
-                    var n = PrBand(0.17f, 31, t => 1500f, 1.2f, t => 0.16f * P01(t * 90f) * PExp(-t * 16f));
-                    PrLevel(d, 1f);
-                    for (int i = 0; i < d.Length && i < n.Length; i++) d[i] += n[i];
-                    return PrLevel(d, 0.85f);
                 }
                 case PrSnd.Slap:
                 {

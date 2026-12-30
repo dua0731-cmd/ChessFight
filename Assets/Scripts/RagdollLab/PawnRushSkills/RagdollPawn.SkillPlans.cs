@@ -500,7 +500,7 @@ namespace ChessFight.RagdollLab
         bool PlanSpent => planPhase != PlanPhase.None && (planPhase != PlanPhase.Aim || activeSkill == PawnRushSkillIds.AirVolley)
                           && !(activeSkill == PawnRushSkillIds.RopePassant && planPhase == PlanPhase.Windup)
                           // (R1251: a prayer cut short costs nothing but what was gathered; nor does a book or a feather only raised.)
-                          && !(PawnRushSkillIds.OfPrayer(activeSkill) && planPhase == PlanPhase.Windup);
+                          && !(PawnRushSkillIds.OfPrayer(activeSkill) && (planPhase == PlanPhase.Windup || activeSkill == PawnRushSkillIds.Prayer));
 
         void EndPlanSkill()
         {

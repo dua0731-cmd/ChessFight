@@ -5,18 +5,25 @@ using UnityEngine;
 namespace ChessFight.RagdollLab
 {
     /// <summary>
-    /// R1251: the bishop's prayer (dy 2026-12-30). The key held: he kneels and prays, everyone hears it and sees where he is.
-    /// How long he prayed is the step (PawnRushPrayer.StepAt); letting go draws one result, which the same key uses within
-    /// twenty seconds. Knocked, pushed or held meanwhile, all he gathered is gone. What each result does: RagdollPawn.PrayerGifts.cs;
-    /// the looks: PawnRushSkillFx.Prayer.cs; the view from the sky: PrayerSky.cs. The host's, as every skill's judgement.
+    /// R1251: the bishop's prayer (dy 2026-12-30). The key held for a second he lays out his mat, candles and book; from then on he
+    /// prays by himself ("F키를 처음에 한 1초 정도 꾹 누르는 동안에는 뭐 돗자리를 깔던지 … 그 다음에는 이제 자동으로 차징이 되는 건데 캔슬 없는 한 계속되고"): five
+    /// seconds the first step, fifteen the second, twenty-five the third (PawnRushPrayer.StepAt), heard by everyone in the match. The
+    /// key again ends it, the third step ends it by itself; then he picks one result of the steps he reached (or one is drawn:
+    /// PawnRushLoadout.prayWay), and the same key uses it. Knocked, pushed or held meanwhile, all he gathered is gone. What each
+    /// result does: RagdollPawn.PrayerGifts.cs; the looks: PawnRushSkillFx.Prayer.cs; the view from the sky: PrayerSky.cs. The
+    /// host's, as every skill's judgement.
     /// </summary>
     public partial class RagdollPawn
     {
         /// <summary>What a <see cref="SkillFxKind.Prayer"/> moment tells (its count); size: the step or the result.</summary>
         public const int PrayStart = 1, PrayStep = 2, PrayLost = 3, PrayDraw = 4, PrayGone = 5, PrayMiss = 6, PrayCast = 7,
-            PrayHit = 8, PrayBonk = 9, PrayBreak = 10, PrayNothing = 11, PraySwing = 12;
+            PrayHit = 8, PrayBonk = 9, PrayBreak = 10, PrayNothing = 11, PraySwing = 12, PrayKneel = 13, PrayHeard = 14;
+
+        /// <summary>The prayer's small number (PlanNote) while he still lays his mat out; else the step.</summary>
+        public const byte PrayLay = 9;
 
         int prayGift, prayGiftSlot;
+        int prayEarned;            // the step he has prayed up to and may still pick a result of (0: none)
         float prayGiftLeft;
         float prayGathered;        // the seconds of a prayer that has not ended yet (0: none)
         float prayStill;           // how long he has been off the floor in it
@@ -28,31 +35,47 @@ namespace ChessFight.RagdollLab
         public int PrayerGift => prayGift;
         public int PrayerGiftSlot => prayGiftSlot;
         public float PrayerGiftLeft => Mathf.Max(0f, prayGiftLeft);
+        /// <summary>The step he has prayed up to and may pick a result of (0: none), until he has picked.</summary>
+        public int PrayerEarned => prayEarned;
+        /// <summary>What he has to use or to pick (the number of the one, or the step of the other), 0 for nothing.</summary>
+        public int PrayerHeld => prayGift != 0 ? prayGift : prayEarned;
+        /// <summary>He is laying out his mat (the key held), how long.</summary>
+        public bool PrayerLaying => planPhase == PlanPhase.Windup && activeSkill == PawnRushSkillIds.Prayer && planNote == PrayLay;
         /// <summary>He is on his knees now, how long, and the step he has reached.</summary>
-        public bool Praying => planPhase == PlanPhase.Windup && activeSkill == PawnRushSkillIds.Prayer;
+        public bool Praying => planPhase == PlanPhase.Windup && activeSkill == PawnRushSkillIds.Prayer && planNote != PrayLay;
+        /// <summary>His prayer has been heard: he rises in the light.</summary>
+        public bool PrayerRising => planPhase == PlanPhase.Recovery && activeSkill == PawnRushSkillIds.Prayer;
         public float PrayedFor => Praying ? planTime : 0f;
-        public int PrayedStep => Praying ? planNote : 0;
+        public int PrayedStep => Praying || PrayerRising ? planNote : 0;
         /// <summary>The result he is using now (0: none).</summary>
         public int PrayerInUse => planPhase != PlanPhase.None && PawnRushPrayer.IsGift(activeSkill) ? activeSkill : 0;
 
         /// <summary>Another PC's: what the host says he holds.</summary>
         public void SetPrayerGift(int id, int slot, float left)
         {
-            prayGift = id;
+            // (A step - 1..3 - where a result's number would be: he has still to pick.)
+            prayEarned = id > 0 && id <= PawnRushPrayer.Steps ? id : 0;
+            prayGift = PawnRushPrayer.IsGift(id) ? id : 0;
             prayGiftSlot = slot;
             prayGiftLeft = left;
         }
 
-        /// <summary>The prototype's way (PawnRushLoadout.prayDraw off): the result this player picked, in his hands at once and as
-        /// long as he likes. Where the skills run.</summary>
-        public bool PickPrayer(int id)
+        /// <summary>He may pick this result now (his own screen asks too: PawnRushSkillWindow.Pick.cs).</summary>
+        public bool MayPick(int id)
         {
             var lo = Loadout;
-            if (lo == null || lo.prayDraw || !PawnRushPrayer.IsGift(id) || PrayerInUse != 0) return false;
+            return lo != null && !lo.prayDraw && PawnRushPrayer.IsGift(id) && (lo.prayFree || PawnRushPrayer.StepOf(id) <= prayEarned);
+        }
+
+        /// <summary>The prototype's way (PawnRushLoadout.prayWay): the result this player picked, in his hands at once and as long as
+        /// he likes. Where the skills run.</summary>
+        public bool PickPrayer(int id)
+        {
+            if (!MayPick(id) || PrayerInUse != 0 || Praying || PrayerLaying) return false;
             for (int k = 0; k < PawnRushLoadout.MaxNormal; k++)
             {
                 if (BaseOfSlot(k) != PawnRushSkillIds.Prayer) continue;
-                SetPrayerGift(id, k, 0f);
+                SetPrayerGift(id, k, 0f);   // (and nothing more to pick)
                 SkillDetail = $"기도: {PawnRushSkillBook.Name(id)} 고름";
                 PrayFx(PrayDraw, null, bodies[(int)BodyId.Head].position, facing, id);
                 return true;
@@ -108,28 +131,53 @@ namespace ChessFight.RagdollLab
             if (planPhase == PlanPhase.None)
             {
                 if (!press || !CanStartSkill()) return;
-                if (Loadout != null && !Loadout.prayDraw) return;   // (he picks: PawnRushSkillWindow.Pick.cs on his own PC)
+                // (He picks at once, or has still to pick from the last one: PawnRushSkillWindow.Pick.cs on his own PC.)
+                if (Loadout != null && Loadout.prayFree || prayEarned != 0) return;
                 SkillUses++;
                 planPhase = PlanPhase.Windup;
                 planTime = 0f;
-                planNote = 0;
+                planNote = PrayLay;
                 planTarget = null;
                 planDir = FlatDir(facing);
                 planPoint = FeetPoint;
                 prayGathered = 0.001f;
                 prayStill = 0f;
-                SkillDetail = "기도: 누르고 있는 만큼 좋은 것이 나옵니다";
+                SkillDetail = "기도: 돗자리를 까는 중";
                 PrayFx(PrayStart, null, FeetPoint, planDir);
                 return;
             }
             planTime += dt;
-            prayGathered = planTime;
+            if (planPhase == PlanPhase.Recovery)
+            {
+                if (planTime >= (planNote >= 3 ? n.riseThree : n.rise)) EndPlanSkill();
+                return;
+            }
+            prayGathered = Mathf.Max(0.001f, planTime);
             prayStill = OnFloor ? 0f : prayStill + dt;
             bool crawling = Loadout != null && Loadout.prayCrawl;
             float pushed = (Flat(bodies[0].linearVelocity) - carryVel).magnitude;
             if (Staggered || BeingHeld || HoldBreaks4 || CcBlocksStart4 || prayStill > 0.5f || pushed > (crawling ? 4f : 2.6f))
             {
                 LosePrayer();
+                return;
+            }
+            if (planNote == PrayLay)
+            {
+                if (!PrayKeyDown(cdSlot))
+                {
+                    // Let go before all is laid out: rolled up again, nothing lost.
+                    prayGathered = 0f;
+                    EndPlanSkill();
+                    SkillDetail = "기도: 돗자리를 다 깔 때까지 누르고 있어야 합니다";
+                    PrayFx(PrayNothing, null, bodies[(int)BodyId.Head].position, facing);
+                    return;
+                }
+                if (planTime < n.lay) return;
+                planTime = 0f;
+                planNote = 0;
+                planPoint = FeetPoint;
+                SkillDetail = "기도: 저절로 찹니다";
+                PrayFx(PrayKneel, null, FeetPoint, planDir);
                 return;
             }
             int step = PawnRushPrayer.StepAt(planTime, n.one, n.two, n.three);
@@ -139,32 +187,39 @@ namespace ChessFight.RagdollLab
                 PrayFx(PrayStep, null, bodies[(int)BodyId.Head].position, planDir, step);
                 SkillDetail = $"기도: {step}단계";
             }
-            if (PrayKeyDown(cdSlot)) return;
-            // Let go: one result of the step's list.
-            int gift = 0;
-            if (step > 0)
-            {
-                int foes = 0, behind = 0;
-                float mine = RaceOf(this);
-                foreach (var e in All)
-                {
-                    if (e == null || e == this || !IsEnemyOf(e)) continue;
-                    foes++;
-                    if (RaceOf(e) < mine) behind++;
-                }
-                gift = PawnRushPrayer.Draw(Loadout, PawnRushPrayer.Ahead(Loadout, behind, foes), step, (uint)Random.Range(0, int.MaxValue));
-            }
+            // On and on by himself, until his key ends it or the last step is reached.
+            if (!press && step < PawnRushPrayer.Steps) return;
             prayGathered = 0f;
-            int slot = cdSlot;
-            EndPlanSkill();
-            if (gift == 0)
+            if (step == 0)
             {
+                EndPlanSkill();
                 SkillDetail = "기도: 너무 짧아 아무것도 나오지 않았습니다";
                 PrayFx(PrayNothing, null, bodies[(int)BodyId.Head].position, facing);
                 return;
             }
+            // Heard: he rises in the light. One result of the step's list is drawn, or he picks one himself.
+            planPhase = PlanPhase.Recovery;
+            planTime = 0f;
+            Log($"{DisplayName}: 기도 {step}단계");
+            PrayFx(PrayHeard, null, FeetPoint, planDir, step);
+            if (Loadout == null || !Loadout.prayDraw)
+            {
+                prayEarned = step;
+                prayGiftSlot = cdSlot;
+                SkillDetail = $"기도 {step}단계: 원하는 것을 고르세요";
+                return;
+            }
+            int foes = 0, behind = 0;
+            float mine = RaceOf(this);
+            foreach (var e in All)
+            {
+                if (e == null || e == this || !IsEnemyOf(e)) continue;
+                foes++;
+                if (RaceOf(e) < mine) behind++;
+            }
+            int gift = PawnRushPrayer.Draw(Loadout, PawnRushPrayer.Ahead(Loadout, behind, foes), step, (uint)Random.Range(0, int.MaxValue));
             prayGift = gift;
-            prayGiftSlot = slot;
+            prayGiftSlot = cdSlot;
             prayGiftLeft = n.keep;
             SkillDetail = $"기도: {PawnRushSkillBook.Name(gift)}!";
             Log($"{DisplayName}: 기도 {step}단계 → {PawnRushSkillBook.Name(gift)}");
@@ -183,7 +238,8 @@ namespace ChessFight.RagdollLab
         /// out, the shoes that turn a body round.</summary>
         void UpdatePrayerStates(PawnRushSkillParams s, float dt)
         {
-            if (prayGathered > 0f && !Praying) LosePrayer();
+            if (prayGathered > 0f && !Praying && !PrayerLaying) LosePrayer();
+            if (prayEarned != 0 && (Loadout == null || Loadout.prayDraw || BaseOfSlot(prayGiftSlot) != PawnRushSkillIds.Prayer)) prayEarned = 0;
             if (planPhase == PlanPhase.None && prayThing != null) prayThing = null;
             if (prayGift != 0)
             {
@@ -207,7 +263,7 @@ namespace ChessFight.RagdollLab
         /// <summary>ResetSkill (a piece switch, a new round): nothing prayed for is left.</summary>
         void ClearPrayer()
         {
-            prayGift = 0;
+            prayGift = prayEarned = 0;
             prayGiftLeft = prayGathered = 0f;
             prayStrike = false;
             prayFirst = null;
@@ -234,9 +290,9 @@ namespace ChessFight.RagdollLab
         {
             var s = PawnRushSkills;
             if (s == null) return;
-            if (Praying)
+            if (Praying || PrayerLaying || PrayerRising)
             {
-                Vector3 crawl = Loadout != null && Loadout.prayCrawl ? input.move * s.pray.crawl : Vector3.zero;
+                Vector3 crawl = Praying && Loadout != null && Loadout.prayCrawl ? input.move * s.pray.crawl : Vector3.zero;
                 PrayNoKeys();
                 input.move = crawl;
             }
@@ -358,9 +414,37 @@ namespace ChessFight.RagdollLab
 
         // ---------------------------------------------------------------- the body
 
-        /// <summary>How far the hips come down on his knees (UpdateRun; 0 for everyone else).</summary>
-        float PrayStance => PawnRushSkills == null ? 0f
-            : Praying || PrayerKneels ? 0.13f : 0f;
+        /// <summary>He hangs in the air over his mat, and that counts as standing on it (SenseGround).</summary>
+        bool PrayerFloats => (Praying && planNote >= 2) || (PrayerRising && planNote >= 3);
+
+        /// <summary>Which arms a prayer's pose (PrayerPose) moves now: the worn piece's arms are drawn where their bodies are then, not
+        /// calmed (RagdollVisualSync). From the piece's public state, so on every PC.</summary>
+        public void PrayerArms(out bool left, out bool right)
+        {
+            left = right = false;
+            if (PawnRushSkills == null || State == PawnState.Ragdoll || PoseOverride != null) return;
+            if (!PrayerLaying && !Praying && !PrayerRising && PrayerInUse == 0 && PrayerThings.All.Count == 0) return;
+            var none = new Quaternion(0f, 0f, 0f, 0f);
+            Quaternion armL = none, armR = none, rest = Quaternion.identity;
+            if (!PrayerPose(ref armL, ref armR, ref rest, ref rest, ref rest, ref rest, ref rest, ref rest)) return;
+            left = armL.x != 0f || armL.y != 0f || armL.z != 0f || armL.w != 0f;
+            right = armR.x != 0f || armR.y != 0f || armR.z != 0f || armR.w != 0f;
+        }
+
+        /// <summary>How far the hips come down on his knees (UpdateRun; false for everyone else). From the second step on he rises off
+        /// his mat and hangs in the air, higher and higher; heard, he goes up a hand more.</summary>
+        bool PrayStance(out float down)
+        {
+            down = 0f;
+            if (PawnRushSkills == null) return false;
+            if (PrayerKneels || Praying && planNote < 2) down = 0.13f;
+            else if (Praying) down = 0.13f - 0.36f * Mathf.SmoothStep(0f, 1f, (planTime - PawnRushSkills.pray.two) / 2.6f)
+                                     - 0.12f * Mathf.Clamp01((planTime - PawnRushSkills.pray.two) / Mathf.Max(0.1f, PawnRushSkills.pray.three - PawnRushSkills.pray.two)) + 0.02f * Mathf.Sin(Time.time * 1.7f);
+            else if (PrayerLaying) down = 0.13f * Mathf.SmoothStep(0f, 1f, (planTime / Mathf.Max(0.1f, PawnRushSkills.pray.lay) - 0.55f) / 0.4f);
+            else if (PrayerRising && planNote >= 3) down = -0.44f * Mathf.Clamp01(3f * (1f - planTime / Mathf.Max(0.1f, PawnRushSkills.pray.riseThree)));
+            else return false;
+            return true;
+        }
 
         /// <summary>On its knees for the bishop's confession book.</summary>
         bool PrayerKneels
@@ -372,6 +456,10 @@ namespace ChessFight.RagdollLab
             }
         }
 
+        /// <summary>When the preacher clears his throat (s into the sermon; its sound: PrSnd.Sermon), 0 to 1.</summary>
+        public const float SermonCough = 2.42f;
+        static float PrayCough(float age) => Mathf.Clamp01(1f - Mathf.Abs(age - SermonCough - 0.24f) / 0.3f);
+
         static Quaternion PrayArm(bool left, float forward, float down) =>
             left ? Quaternion.Euler(0f, forward, down) : Quaternion.Euler(0f, -forward, -down);
 
@@ -381,20 +469,53 @@ namespace ChessFight.RagdollLab
                         ref Quaternion thighL, ref Quaternion thighR, ref Quaternion footL, ref Quaternion footR)
         {
             float now = Time.time;
+            if (PrayerLaying)
+            {
+                // The roll held up, thrown open before him, bending after it; then down on his knees, the palms together.
+                float k = Mathf.Clamp01(planTime / Mathf.Max(0.1f, PawnRushSkills.pray.lay));
+                float up = Mathf.SmoothStep(0f, 1f, k / 0.2f), over = Mathf.SmoothStep(0f, 1f, (k - 0.24f) / 0.26f), knees = Mathf.SmoothStep(0f, 1f, (k - 0.56f) / 0.38f);
+                float bend = over * (1f - knees);
+                armL = PrayArm(true, Mathf.Lerp(84f, 122f, knees), Mathf.Lerp(Mathf.Lerp(-52f * up, 38f, over), -20f, knees));
+                armR = PrayArm(false, Mathf.Lerp(84f, 122f, knees), Mathf.Lerp(Mathf.Lerp(-52f * up, 38f, over), -20f, knees));
+                chest = Quaternion.Euler(-12f * up * (1f - over) + 44f * bend + 8f * knees, 0f, 0f);
+                head = Quaternion.Euler(-14f * up * (1f - over) + 12f * bend + 20f * knees, 0f, 0f);
+                thighL = Quaternion.Euler(-70f * knees - 22f * bend, 0f, -5f * knees);
+                thighR = Quaternion.Euler(-70f * knees - 22f * bend, 0f, 5f * knees);
+                footL = footR = Quaternion.Euler(100f * knees + 10f * bend, 0f, 0f);
+                return true;
+            }
             if (Praying)
             {
-                // Down on the knees, the palms together before the chest, the head bowed; a little rocking, and shaking harder the
-                // further he gets.
-                float rock = Mathf.Sin(now * 2.4f), shake = planNote >= 2 ? Mathf.Sin(now * 46f) * (planNote - 1) * 1.6f : 0f;
-                bool crawl = input.move.sqrMagnitude > 0.01f;
-                float walk = crawl ? Mathf.Sin(now * 9f) : 0f;
-                armL = PrayArm(true, 108f, -22f + shake);
-                armR = PrayArm(false, 108f, -22f - shake);
-                chest = Quaternion.Euler(12f + 5f * rock, 6f * walk, shake);
-                head = Quaternion.Euler(20f + 5f * rock, 0f, shake);
-                thighL = Quaternion.Euler(-70f + 26f * walk, 0f, -5f);
-                thighR = Quaternion.Euler(-70f - 26f * walk, 0f, 5f);
-                footL = footR = Quaternion.Euler(100f, 0f, 0f);
+                // Quite still on his knees, the palms together, the head bowed, only breathing. With each step the hands rise and the
+                // face lifts to the light; from the second on he hangs over his mat (PrayStance).
+                var n = PawnRushSkills.pray;
+                float a = Mathf.SmoothStep(0f, 1f, (planTime - n.one) / 1.4f), b = Mathf.SmoothStep(0f, 1f, (planTime - n.two) / 1.8f);
+                float breath = Mathf.Sin(now * 1.5f), walk = input.move.sqrMagnitude > 0.01f ? Mathf.Sin(now * 9f) : 0f;
+                // In the air the arms open to the sky, slowly, and the legs hang.
+                float hands = -20f - 10f * a;
+                Quaternion open = Quaternion.Euler(0f, 30f, -44f - 5f * breath);
+                armL = Quaternion.Slerp(PrayArm(true, 122f, hands), open, b);
+                armR = Quaternion.Slerp(PrayArm(false, 122f, hands), Quaternion.Euler(0f, -30f, 44f + 5f * breath), b);
+                chest = Quaternion.Euler(16f - 8f * a - 18f * b + 2.6f * breath, 6f * walk, 0f);
+                head = Quaternion.Euler(24f - 14f * a - 30f * b + 3f * breath, 0f, 0f);
+                thighL = Quaternion.Euler(-70f + 82f * b + 26f * walk, 0f, -5f + 2f * b);
+                thighR = Quaternion.Euler(-70f + 60f * b - 26f * walk, 0f, 5f - 2f * b);
+                footL = footR = Quaternion.Euler(100f - 62f * b, 0f, 0f);
+                return true;
+            }
+            if (PrayerRising)
+            {
+                // Heard: the arms open to the sky, the face in the light; after the third step he goes up with it.
+                bool high = planNote >= 3;
+                float whole = Mathf.Max(0.1f, high ? PawnRushSkills.pray.riseThree : PawnRushSkills.pray.rise);
+                float open = Mathf.SmoothStep(0f, 1f, planTime / (high ? 0.55f : 0.3f)) * Mathf.SmoothStep(0f, 1f, (whole - planTime) / 0.3f), legs = 1f - Mathf.SmoothStep(0f, 1f, planTime / 0.5f);
+                armL = Quaternion.Slerp(high ? Quaternion.Euler(0f, 30f, -44f) : PrayArm(true, 122f, -30f), Quaternion.Euler(0f, 20f, high ? -66f : -46f), open);
+                armR = Quaternion.Slerp(high ? Quaternion.Euler(0f, -30f, 44f) : PrayArm(false, 122f, -30f), Quaternion.Euler(0f, -20f, high ? 66f : 46f), open);
+                chest = Quaternion.Euler(-15f * open, 0f, 0f);
+                head = Quaternion.Euler(-28f * open, 0f, 0f);
+                thighL = Quaternion.Euler(-62f * legs + (high ? 12f * open : 0f), 0f, -4f);
+                thighR = Quaternion.Euler(-62f * legs + (high ? 4f * open : 0f), 0f, 4f);
+                footL = footR = Quaternion.Euler(100f * legs + (high ? 38f * open : 0f), 0f, 0f);
                 return true;
             }
             var all = PrayerThings.All;
@@ -403,12 +524,13 @@ namespace ChessFight.RagdollLab
                 var t = all[i];
                 if (t.id == PawnRushSkillIds.Confession && t.owner == this)
                 {
-                    // Preaching: the book held out in the left, the right finger wagging, the head going with every word.
-                    float w = Mathf.Sin(t.age * 17f), big = Mathf.Sin(t.age * 5.1f);
-                    armL = PrayArm(true, 78f, 14f);
-                    armR = PrayArm(false, 66f, -34f + 24f * w);
-                    chest = Quaternion.Euler(10f + 8f * big, 10f * big, 0f);
-                    head = Quaternion.Euler(-12f + 10f * w, 6f * big, 5f * w);
+                    // Preaching, on and on in one tone: the book held out in the left, one finger raised, nodding slowly over the lines;
+                    // for each "어흠!" the chest goes back and the fist to the mouth.
+                    float w = Mathf.Sin(t.age * 5.2f), big = Mathf.Sin(t.age * 1.9f), cough = PrayCough(t.age);
+                    armL = PrayArm(true, 78f, 8f);
+                    armR = Quaternion.Slerp(PrayArm(false, 58f, -40f + 9f * w), PrayArm(false, 116f, -44f), cough);
+                    chest = Quaternion.Euler(9f + 4f * big - 16f * cough, 9f * big, 0f);
+                    head = Quaternion.Euler(16f + 7f * w - 16f * cough, 7f * big, 3f * w);
                     return true;
                 }
                 if (!t.Holds(this)) continue;

@@ -149,7 +149,7 @@ namespace ChessFight.RagdollLab
             if (want.prayAlways != from.prayAlways) apply(PawnRushLoadout.OpPrayAlways, PawnRushPrayer.IndexOf(want.prayAlways) + 1);
             if (want.praySide != from.praySide) apply(PawnRushLoadout.OpPraySide, want.praySide);
             if (want.prayCrawl != from.prayCrawl) apply(PawnRushLoadout.OpPrayCrawl, want.prayCrawl ? 1 : 0);
-            if (want.prayDraw != from.prayDraw) apply(PawnRushLoadout.OpPrayDraw, want.prayDraw ? 1 : 0);
+            if (want.prayWay != from.prayWay) apply(PawnRushLoadout.OpPrayDraw, want.prayWay);
             Debug.Log("[PawnRush] 스킬트리: 방장이 지난번에 쓴 구성을 이번 판에 적용 (" + want.Encode() + ")");
         }
 
