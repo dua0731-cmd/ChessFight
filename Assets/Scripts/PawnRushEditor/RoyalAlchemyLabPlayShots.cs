@@ -25,7 +25,7 @@ namespace ChessFight.PawnRush.Editor
     // The royal alchemy lab (왕실 연금술실) in Play Mode with its Blender models on (R1122, 2026-12-29): checks that they hang where
     // the grey box is, then pictures at a held obstacle clock, each as dressed, with every part's far model (_far) and as the grey
     // box (_grey), and what a frame of each costs. Offline, nobody in it, in the light a match gives it now
-    // (the round's sky, sun and grade, course 2's plain interior: the lab has none of its own yet). Run it on the copy
+    // (the round's sky, sun and grade, the lab's own light over them). Run it on the copy
     // (Tools/Run-RoyalAlchemyLab.ps1 -Shots), never in the user's Editor. Results: Logs/RoyalAlchemyLabShots/*.png and shots.txt.
     [InitializeOnLoad]
     public static class RoyalAlchemyLabPlayShots
@@ -78,6 +78,8 @@ namespace ChessFight.PawnRush.Editor
             ("still_back", 3, V(9f, 16f, 66f), V(0f, 2f, 48f), 55f),
             ("tower_flues", 3, V(0f, 21f, 12f), V(0f, 13f, 48f), 75f),
             ("hall_entry", 1, V(0f, 2.4f, 3f), V(0f, 13f, 80f), 49.4f),
+            // the wall's top against the sky, from under it (12-30): whole stones, no sky through them
+            ("top_floor", 1, V(-18f, -6f, 30f), V(-36f, 33f, 22f), 34f), ("top_deck", 1, V(20f, 15f, 30f), V(37f, 34f, 52f), 34f), ("top_far", 1, V(-6f, 6f, 6f), V(-26f, 34f, 70f), 22f),
             // the air (12-29): where the quarters' smokes run into each other, the flues, and the same places a little later
             ("air_westnorth", 41, V(-9f, 15f, 45f), V(-24f, -8f, 62f), 60f),
             ("air_northeast", 41, V(12f, 20f, 52f), V(29f, -8f, 60f), 60f),
@@ -260,11 +262,22 @@ namespace ChessFight.PawnRush.Editor
                 {
                     Judge(dressing);
                     if (Only.Length == 0) Cost(dressing);
-                    Check("L2 the hall's light", GameCourses.Weight > .99f, "'" + GameCourses.Current + "' at " + F(GameCourses.Weight));
+                    var light = placed.GetComponentInChildren<RoyalAlchemyLabLighting>();
+                    Check("L2 the hall's own light", light != null && light.Built && light.Weight > .99f && light.OnTheSun && light.Made.Count(l => l.enabled) >= 6,
+                          light == null ? "none" : "weight " + F(light.Weight) + ", " + light.Made.Count(l => l.enabled) + " lamps of " + light.Made.Count + ", the wall's shade " + (light.OnTheSun ? "on" : "not on") + " the sun");
+                    Check("T1 no texts in the air", placed.GetComponentsInChildren<TextMesh>(true).Length == 0, placed.GetComponentsInChildren<TextMesh>(true).Length + " texts");
                     Pictures("");
-                    if (Only.Length == 0 || Only.Contains("fly")) { mode = 7; return; }
+                    if (Only.Length == 0 || Only.Contains("light")) { mode = 6; frames = 0; return; }
+                    if (Only.Contains("fly")) { mode = 7; return; }
                     if (Only.Contains("dive")) { mode = 5; return; }
                     Stop();
+                    return;
+                }
+                if (mode == 6)
+                {
+                    if (!LightSteps()) return;
+                    if (Only.Length > 0 && !Only.Contains("dive") && !Only.Contains("fly")) { Stop(); return; }
+                    mode = Only.Length > 0 && !Only.Contains("fly") ? 5 : 7;
                     return;
                 }
                 if (mode == 7)
@@ -289,6 +302,35 @@ namespace ChessFight.PawnRush.Editor
             }
             catch (Exception e) { Check("E1 run", false, e.GetType().Name + ": " + e.Message + "\n" + e.StackTrace); }
             Stop();
+        }
+
+        // L3 The hall's light coming in as somebody walks in (0, a quarter ... all of it) and with low graphics: a picture of each,
+        // and at nothing the lamps out, the sun without the wall's shade and the floor's light as it was. The player's own
+        // settings are not touched.
+        static readonly (string name, float hold, int step)[] LightHolds =
+        {
+            ("light_0", 0f, -1), ("light_25", .25f, -1), ("light_50", .5f, -1), ("light_75", .75f, -1), ("light_100", 1f, -1), ("light_low", 1f, 0), ("light_low_0", 0f, 0),
+        };
+        static int lightStep;
+
+        static bool LightSteps()
+        {
+            var light = placed.GetComponentInChildren<RoyalAlchemyLabLighting>();
+            var h = LightHolds[lightStep];
+            RoyalAlchemyLabLighting.Hold = h.hold;
+            RoyalAlchemyLabLighting.HoldTier = h.step;
+            if (frames < 50) return false;                // (40 are waited for before this: ten for the light to take it)
+            foreach (var s in Shots.Where(s => s.name == "hall_entry" || s.name == "game_east" || s.name == "game_exit")) Snap(h.name + "_" + s.name, s.eye, s.to, s.fov);
+            int on = light.Made.Count(l => l.enabled);
+            bool right = h.hold <= 0f ? on == 0 && !light.OnTheSun && Mathf.Abs(AlchemyQuarters.Strength - 1f) < .001f
+                       : light.OnTheSun && (h.step == 0 ? on >= 6 && on < light.Made.Count : on >= 6);
+            Check("L3 " + h.name, right, on + " lamps, the wall's shade " + (light.OnTheSun ? "on" : "off") + " the sun, the floor's light " + F(AlchemyQuarters.Strength));
+            frames = 0;
+            if (++lightStep < LightHolds.Length) return false;
+            RoyalAlchemyLabLighting.Hold = -1f;
+            RoyalAlchemyLabLighting.HoldTier = -1;
+            light.SendMessage("OnEnable");                // the player's own step again
+            return true;
         }
 
         // M25 What the devices show is what they do, over a minute and a half: a blast, a froth, a ring or a slug on screen just as

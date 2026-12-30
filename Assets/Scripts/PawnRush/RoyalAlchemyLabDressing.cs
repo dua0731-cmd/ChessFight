@@ -18,7 +18,7 @@ namespace ChessFight.PawnRush
     // A Hang without a model hangs what its zone's places.txt lists: one FBX in many places (circles, pots, the hall's ring, the niches).
     //
     // Materials: an FBX slot carries its material's own name (Resources/RoyalAlchemyLab/Materials/AL_*, al_unity_materials.py);
-    // an unknown one keeps the FBX's own, so a gap shows. Lights and effects are not here.
+    // an unknown one keeps the FBX's own, so a gap shows. The hall's light is RoyalAlchemyLabLighting's.
     [DefaultExecutionOrder(1000)]
     public sealed partial class RoyalAlchemyLabDressing : MonoBehaviour
     {
@@ -35,23 +35,6 @@ namespace ChessFight.PawnRush
             public string swap;                              // "from>to,from>to": other materials than its own
             public string[] covers = Array.Empty<string>();
             public string[] off = Array.Empty<string>();
-        }
-
-        // Course 2's plain interior let in too little of the sky for this dark stone, a pawn's way was near black: brighter, greyer and
-        // a little warm. Under the open top (12-29) the sun comes in, softened.
-        const string MapKey = "2-7_RoyalAlchemyLab";
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-        static void PlainLight()
-        {
-            if (!Enabled || GfxMapLights.Has(MapKey)) return;
-            var look = GfxMapLights.Course2Default.Look.Copy("Royal alchemy lab");
-            look.Indoor = 1.8f;
-            look.Bounce = .75f;
-            look.BounceTint = new Color(1f, .97f, .93f);
-            look.SunInside = .55f;                                                  // open at the top since 12-29
-            look.ShaftIntensity = 0f;
-            GfxMapLights.Maps.Add(new GfxMapLights.Map { Key = MapKey, Concept = "an open ring under the sky, its three quarters lit silver, gold and green from the floor", Look = look, Rig = new GfxMapLights.Rig { Lid = false, ClearGlass = false, LampIntensity = 0f, GoalIntensity = 0f } });
         }
 
         readonly Dictionary<string, Material> materials = new Dictionary<string, Material>();

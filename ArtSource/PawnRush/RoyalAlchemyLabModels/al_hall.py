@@ -216,13 +216,14 @@ def frieze(lo, pier=True):
 
 def coping(lo):
     """The ring's open top (12-29, the user: "지붕 없애주고"; concept C): cap stones from the cornice's edge over to the shell, and a higher
-    one on each pier."""
+    one on each pier. All of them are whole blocks let 15 cm into the cornice, behind its rounded edge (12-30, the user: "밑에서 봤을 때 벽
+    위에 구조가 없어보여": they had no underside and hung over the edge, so that from the floor the sky showed through them)."""
     m, rng = new(lo), np.random.default_rng(15)
     n, w = 5, (BAY - 2.6) / 5
     for i in range(n):
-        m.box((-BAY / 2 + 1.3 + w * (i + .5), -1.38, CEILING + .42 + rng.uniform(-.015, .015)), (w / 2, 2.55, .34), STONE, rng, (.05, .07, .07), sub=2, skip=("z-",))
-    m.box((-BAY / 2, -1.34, CEILING + .62), (1.3, 2.75, .54), STONE, rng, (.09, .09, .09), sub=2, skip=("z-",))
-    m.box((-BAY / 2, -1.34, CEILING + 1.26), (1.02, 2.4, .12), STONE, rng, (.06, .06, .06), sub=2, skip=("z-",))
+        m.box((-BAY / 2 + 1.3 + w * (i + .5), -1.44, CEILING + .355 + rng.uniform(-.015, .015)), (w / 2, 2.49, .405), STONE, rng, (.05, .07, .07), sub=2)
+    m.box((-BAY / 2, -1.475, CEILING + .555), (1.3, 2.605, .605), STONE, rng, (.09, .09, .09), sub=2)
+    m.box((-BAY / 2, -1.475, CEILING + 1.24), (1.02, 2.3, .14), STONE, rng, (.06, .06, .06), sub=2)
     return m
 
 
