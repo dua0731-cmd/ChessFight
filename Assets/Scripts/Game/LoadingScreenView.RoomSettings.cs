@@ -327,7 +327,9 @@ namespace ChessFight.Game
             Say(row.Name, pinned ? SectionWords(names[at - 1])
                         : !only && !row.Settled ? Loc.T("무작위")
                         : row.Slot == PawnRushSections.SlotCount - 1 ? Loc.T("국왕 알현실") : names.Count > 0 ? SectionWords(names[0]) : "");
-            Say(row.Plan, row.Name.text);
+            // The plan's small plate says 엔딩 already: the throne room's own words have it to themselves.
+            string name = row.Name.text, hall = Loc.T("국왕 알현실") + " ";
+            Say(row.Plan, name.StartsWith(hall, StringComparison.Ordinal) ? name.Substring(hall.Length) : name);
             Shown(row.Draft, pinned && at - 1 >= table.Drawn(row.Slot));
             row.Root.EnableInClassList("rm-slot-on", pinned);
             var keys = table.Keys(row.Slot);

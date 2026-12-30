@@ -46,7 +46,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   id: Final_ThroneRoom4_RingWalk
-  displayName: "\uAD6D\uC655 \uC54C\uD604\uC2E4 4 \xB7 \uB458\uB808 \uAE38\uACFC \uB2E4\uB9AC \uB137"
+  displayName: "\uAD6D\uC655 \uC54C\uD604\uC2E4 4 \xB7 \uB2E4\uB9AC \uB137"
   kind: 2
   entry: {x: 0, y: 0, z: 0}
   exit: {x: 0, y: 0, z: 50.02}
