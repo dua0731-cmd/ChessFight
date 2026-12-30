@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using ChessFight.Gameplay;
 using ChessFight.ProtectKing;
@@ -254,6 +255,15 @@ namespace ChessFight.PawnRush.Editor
                   && Named("Dipper star 5 core") == null && Named("Dipper star 6 core") == null,
                   $"the bowl: {rings} crossing orbits with {decks} platforms, {rolling} rolling planet; the comet, the row of spinning planets and the bowl's two variable stars are gone");
             Check(flares.Length == 1 && flares[0].PlanetCount == 7, "the flare's planets: " + (flares.Length == 1 ? flares[0].PlanetCount : 0));
+            // R1233: the telescope's cover, shut at the start, and its seven pads flat on the stage and three metres apart.
+            var covers = section.GetComponentsInChildren<TelescopeCover>(true);
+            bool pads = covers.Length == 1 && covers[0].Count == 7 && Enumerable.Range(0, 7).Count(covers[0].IsReal) == 3;
+            for (int i = 0; pads && i < 7; i++)
+            {
+                var at = Local(covers[0].PadAt(i));
+                if (Mathf.Abs(at.y - 12f) > .01f || i > 0 && Vector3.Distance(at, Local(covers[0].PadAt(i - 1))) < 2.6f) pads = false;
+            }
+            Check(pads && !covers[0].Open && covers[0].Blocks, "the telescope is covered: seven star pads, three of them real, shut and holding");
             int turning = 0;
             foreach (var t in Turning)
             {

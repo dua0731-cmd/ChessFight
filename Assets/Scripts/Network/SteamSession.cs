@@ -494,6 +494,8 @@ namespace ChessFight.Network
         //      1.5 s, and the carriage yard's last gate swings wide open by itself. No packet changed.
         // v128 on develop (R1235, 2026-12-30): main's v127 and develop's v126 joined, the capstan's speed and turns, and the gather pad
         //      that waits for the whole team. No packet changed, but every PC counts the pad and the turns for itself.
+        // v129 on develop (R1233, 2026-12-30): the royal observatory's telescope has a cover, two bytes more in the course state.
+        // v130 (2026-12-31): main's v128 and develop's v129 joined. Nothing else changed, but neither side's builds have both.
         public const string Protocol = "chessfight.dua0731.network.v130";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).

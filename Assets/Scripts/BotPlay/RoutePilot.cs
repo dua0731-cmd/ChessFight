@@ -270,7 +270,7 @@ namespace ChessFight.BotPlay
                 || Mounts(ref input, pawn, T, ref jumped) || Ridge(ref input, pawn, T) || Straps(ref input, pawn, T) || Arches(ref input, T) || Towers(ref input, pawn, T) || Stalls(ref input, pawn, T, ref jumped) || Robes(ref input, pawn, T)
                 || OnTrays(ref input, pawn, T, ref dived, ref jumped) || OnWaltz(ref input, T, ref dived, ref jumped)
                 || OnRows(ref input, T, gap, ref dived, ref jumped) || OnBoats(ref input, T, ref jumped) || OnLocks(ref input, T, gap, ref dived, ref jumped)
-                || OnShelves(ref input, T, gap, ref dived, ref jumped) || OnFloor(ref input, pawn, T, gap, ref dived, ref jumped) || OnGlobe(ref input, T, gap, ref dived, ref jumped) || OnGears(ref input, T)
+                || OnShelves(ref input, T, gap, ref dived, ref jumped) || OnFloor(ref input, pawn, T, gap, ref dived, ref jumped) || OnGlobe(ref input, T, gap, ref dived, ref jumped) || OnGears(ref input, T) || OnCover(ref input, T)
                 || OnSiege(ref input, pawn, T, ref jumped) || OnFace(ref input, pawn, T, ref jumped) || OnCrowns(ref input, pawn, T, ref jumped)
                 || OnBales(ref input, pawn, T, ref jumped) || OnDishes(ref input, T, ref dived, ref jumped) || OnCarousel(ref input, pawn, T, ref jumped) || OnFloes(ref input, pawn, T, ref jumped)
                 || OnPouches(ref input, pawn, T, ref jumped) || OnPalms(ref input, pawn, T) || OnLights(ref input, pawn, T)

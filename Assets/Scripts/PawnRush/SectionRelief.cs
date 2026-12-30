@@ -130,6 +130,9 @@ namespace ChessFight.PawnRush
             foreach (var gate in section.GetComponentsInChildren<PushGate>(true))
                 if (!gate.IsOpen && gate.GetComponent<ReliefOpen>() == null) { gate.gameObject.AddComponent<ReliefOpen>(); off++; }
 
+            // R1233: the observatory's telescope stands open, for the eagles as for a walk.
+            foreach (var cover in section.GetComponentsInChildren<TelescopeCover>(true)) if (!cover.Open) { cover.Relieve(); off++; }
+
             // R1131 (the user 12-21: "쉬운길 코스 대신 ... 독수리"): eagles come instead of the easy way (CourseEagles). The easy
             // ways below stay built for the checks that still look at them (EasyWays) and for going back.
             if (CourseEagles.On)
