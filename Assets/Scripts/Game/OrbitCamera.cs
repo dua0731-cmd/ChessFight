@@ -293,7 +293,11 @@ namespace ChessFight.Game
             Vector3? steady = SteadyPoint != null ? SteadyPoint(target) : null;
             bool building = BuildingWall != null && BuildingWall(target);
             Vector3 body = steady ?? target.position;
-            Vector3 want = body + Vector3.up * (lookHeight + 0.2f * aimK + stood.z);
+            // R1258: the camera goes with the size its piece is drawn at (CameraBody; 1 outside 폰 러쉬 추가판).
+            float turnUp = size.Frame(target, !initialized, dt), big = size.Size;
+            if (turnUp != 0f) pitch = Mathf.Clamp(pitch + turnUp, minPitch, maxPitch);
+            CameraSight.Size = big;
+            Vector3 want = body + Vector3.up * (size.Up(lookHeight + 0.2f * aimK) + stood.z);
             // (R1127 ⑦: a piece that falls further than that is looked after from where the camera is, and come down to)
             bool under = initialized && !fall.Moved(body) && fall.LandedUnder;
             bool cut = !initialized || under || fall.Moved(body) || (!fall.Active && (want - focus).sqrMagnitude > 64f);
@@ -303,7 +307,7 @@ namespace ChessFight.Game
                 focus = want;
                 focusVelocity = Vector3.zero;
                 heightVelocity = 0f;
-                shown = held = distance;
+                shown = held = distance * big;
                 heldVelocity = shownVelocity = 0f;
                 holdLeft = 0f;
                 lensTime = 0f;
@@ -334,7 +338,7 @@ namespace ChessFight.Game
             // wall beside the shoulder, it no longer jumps back the frame the sphere is clear of it.
             Vector3 back = rot * Vector3.back, aimWas = aimPoint, pivotWas = PulledFrom;
             float shoulderWas = shoulderShare;
-            Vector3 pivot = EasedPivot(body, focus, rot * Vector3.right * Mathf.Lerp(shoulder, AimShoulder, aimK), cut, dt);
+            Vector3 pivot = EasedPivot(body, focus, rot * Vector3.right * (Mathf.Lerp(shoulder, AimShoulder, aimK) * big), cut, dt);
             // R1127 ⑦: the camera does not go along with a falling piece where its eye would be in something: it stops where it was and
             // lets the piece fall on (not one that flies on). Nor down to one that has landed under something (CameraFall.Apart).
             if ((fall.Falling || fall.Apart) && !fall.Behind && !Stands(pivot, pivot + back * shown) && Stands(pivotWas, pivotWas + back * shown))
@@ -349,8 +353,8 @@ namespace ChessFight.Game
             PulledFrom = pivot;
             // Pull in in front of walls (quickly), ease back out (slowly). The character's
             // own colliders never count, nor a moving part that only sweeps past (CameraSeeThrough), nor the other pieces.
-            float reach = Mathf.Lerp(distance, setupDistance > 0f ? setupDistance : distance, fixedBlend) + Mathf.Max(0f, widened.y) + Mathf.Max(0f, stood.y);
-            reach = Mathf.Lerp(reach, Mathf.Min(reach, AimReach), aimK);
+            float reach = (Mathf.Lerp(distance, setupDistance > 0f ? setupDistance : distance, fixedBlend) + Mathf.Max(0f, widened.y)) * big + Mathf.Max(0f, stood.y);
+            reach = Mathf.Lerp(reach, Mathf.Min(reach, AimReach * big), aimK);
             // R1127 ②: thin things standing free (a post, a rail, a rung, a frame's bar) are looked past by the sweep
             // (CameraThin); it stops at walls only.
             CameraThin.Begin();
@@ -407,6 +411,7 @@ namespace ChessFight.Game
                 // R1127 ⑦: still on its way in to a piece that has landed, and the way is clear again (it has run on from under the
                 // ledge): the camera stops there.
                 if (fall.Settling && held < shown) held = Mathf.Min(shown, calm);
+                if (size.Grew > 1f && holdLeft <= 0f) held = Mathf.Min(held * size.Grew, calm);   // R1258: out with its size
                 if (holdLeft > 0f) holdLeft -= dt;
                 else held = Mathf.SmoothDamp(held, calm, ref heldVelocity, OutTime, OutSpeed, dt);
             }
@@ -472,7 +477,7 @@ namespace ChessFight.Game
             at += flight;
             // R1127 ⑦: the view alone turns down after a piece that falls away under the picture (the aim stays the player's; while it is
             // aiming, the view does too).
-            float tilted = fall.Active ? Mathf.Max(0f, Under(at, body) - viewPitch - KeepShare * Fov) * Mathf.Clamp01((pivot.y - lookHeight - body.y) / TiltFull) : 0f;
+            float tilted = fall.Active ? Mathf.Max(0f, Under(at, body) - viewPitch - KeepShare * Fov) * Mathf.Clamp01((pivot.y - size.Up(lookHeight) - body.y) / TiltFull) : 0f;
             tilted = Mathf.Min(tilted, Mathf.Max(0f, TiltMost - viewPitch)) * (1f - aimK);
             float ahead = cut ? 0f : Mathf.Clamp((tilted - tiltedWas) / Mathf.Max(dt, 1e-4f) * TiltTime - TiltLag, 0f, TiltAhead);
             tiltedWas = tilted;
@@ -492,8 +497,8 @@ namespace ChessFight.Game
             // R1127: with the camera in at the aim point (a stairwell's ceiling or a wall right behind), the followed
             // body's own model filled the screen - a hand or the head at the lens. It is not drawn for this camera then
             // (its shadow stays), and drawn again once the camera is back a little (hysteresis, no flicker).
-            float eyeGap = Vector3.Distance(at, fall.Active ? body + Vector3.up * lookHeight : pivot);
-            bodyClose = eyeGap < (bodyClose ? BodyShowAt : BodyHideAt);
+            float eyeGap = Vector3.Distance(at, fall.Active ? body + Vector3.up * size.Up(lookHeight) : pivot);
+            bodyClose = eyeGap < (bodyClose ? BodyShowAt : BodyHideAt) * big;
             if (view != null)
             {
                 if (baseNear < 0f) baseNear = view.nearClipPlane;
@@ -516,6 +521,7 @@ namespace ChessFight.Game
         // how softly the camera comes in when the piece has landed (s; else InTime or the look ahead's pace): it shows as its silhouette
         // meanwhile. Softer still (.22, .3), and the eye was more often in a wall before it was in.
         readonly CameraFall fall = new CameraFall();
+        readonly CameraBody size = new CameraBody();
         const float KeepShare = .33f, TiltMost = 75f, TiltTime = .18f, TiltLag = 7f, TiltAhead = 15f, TiltFull = 1f, InSettling = .2f;
         float tilt, tiltVelocity, tiltedWas;
         // What is left of the eye's flight to a piece that has landed under something (from where it belongs, m), and how fast (s).
