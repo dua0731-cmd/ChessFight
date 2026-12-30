@@ -631,7 +631,7 @@ namespace ChessFight.RagdollLab
                 x += Tag(x, y, $"{g}단계", GradeTint[g], h, 0.24f) + 4f;
                 return x + Tag(x, y, PawnRushPrayer.IsRelic(id) ? "성유물" : PawnRushPrayer.ForAhead(id) ? "앞설 때" : "뒤처질 때", PawnRushPrayer.IsRelic(id) ? GiftTint : Ink, h, 0.1f) + 4f;
             }
-            x += Tag(x, y, id == PawnRushSkillIds.Prayer ? WayText[OwnLo != null && OwnLo.prayDraw ? 1 : 0] : GradeName(g), GradeTint[g], h, 0.24f) + 4f;
+            x += Tag(x, y, id == PawnRushSkillIds.Prayer ? WayName(OwnLo) : GradeName(g), GradeTint[g], h, 0.24f) + 4f;
             float cd = Cooldown(id);
             x += Tag(x, y, cd > 0f ? $"쿨 {cd:0.#}초" : "쿨 없음", Ink, h, 0.08f) + 4f;
             return x;

@@ -10,8 +10,12 @@ namespace ChessFight.RagdollLab
     public sealed class PrayerNumbers
     {
         [Header("기도")]
-        [Tooltip("1단계 · 2단계 · 3단계까지 기도하는 시간 (초). 1단계 전에 떼면 아무것도 안 나온다")]
-        public float one = 1.5f, two = 3f, three = 5f;
+        [Tooltip("키를 누르고 있는 동안 돗자리를 깔고 기도할 자리를 차리는 시간 (초). 다 차리면 손을 떼도 저절로 찬다")]
+        public float lay = 1f;
+        [Tooltip("자리를 차린 뒤 1단계 · 2단계 · 3단계까지 걸리는 시간 (초)")]
+        public float one = 5f, two = 15f, three = 25f;
+        [Tooltip("기도가 통한 뒤 빛 속에서 일어나는 시간 (초): 1 · 2단계, 3단계")]
+        public float rise = 0.7f, riseThree = 1.6f;
         [Tooltip("얻은 것을 써야 하는 시간 (초), 쓴 뒤 쿨타임 (초), 기어가며 기도할 때 빠르기 (몫)")]
         public float keep = 20f, cooldown = 15f, crawl = 0.3f;
         [Tooltip("골라 쓰기(시제품)일 때 쿨타임 (초)")]

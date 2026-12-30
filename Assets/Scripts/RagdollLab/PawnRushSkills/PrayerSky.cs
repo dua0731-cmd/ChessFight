@@ -209,10 +209,19 @@ namespace ChessFight.RagdollLab
 
         void Praying(RagdollPawn me, float s)
         {
-            if (!me.Praying) return;
+            if (!me.Praying && !me.PrayerLaying) return;
             var n = (Params?.Invoke() ?? me.PawnRushSkills)?.pray;
             if (n == null) return;
-            float t = me.PrayedFor, w = 330f * s, h = 16f * s, x = (Screen.width - w) * 0.5f, y = Screen.height * 0.71f;
+            if (me.PrayerLaying)
+            {
+                float lw = 190f * s, lh = 14f * s, lx = (Screen.width - lw) * 0.5f, ly = Screen.height * 0.71f;
+                HudGlass.Shadow(new Rect(lx, ly, lw, lh), s);
+                HudGlass.Round(new Rect(lx, ly, lw, lh), HudGlass.Glass, lh * 0.5f);
+                HudGlass.Round(new Rect(lx + 2f * s, ly + 2f * s, Mathf.Max(lh - 4f * s, (lw - 4f * s) * Mathf.Clamp01(me.PlanTime / Mathf.Max(0.1f, n.lay))), lh - 4f * s), Paper, lh * 0.5f);
+                HudGlass.Text(new Rect(lx - 80f * s, ly + lh + 4f * s, lw + 160f * s, 22f * s), "누르고 있으면 기도할 자리를 차립니다", HudGlass.Body, 14f * s, Paper, TextAnchor.MiddleCenter, true, 1f);
+                return;
+            }
+            float t = me.PrayedFor, w = 420f * s, h = 16f * s, x = (Screen.width - w) * 0.5f, y = Screen.height * 0.71f;
             var bar = new Rect(x, y, w, h);
             HudGlass.Shadow(bar, s);
             HudGlass.Round(bar, HudGlass.Glass, h * 0.5f);
@@ -226,7 +235,11 @@ namespace ChessFight.RagdollLab
                 HudGlass.Round(new Rect(px - 1.5f * s, y - 4f * s, 3f * s, h + 8f * s), step >= i ? tone[i] : HudGlass.Alpha(Paper, 0.45f), 1f * s);
                 HudGlass.Text(new Rect(px - 40f * s, y - 24f * s, 80f * s, 18f * s), name, HudGlass.Body, 13f * s, step >= i ? tone[i] : HudGlass.Alpha(Paper, 0.6f), TextAnchor.MiddleCenter, true, 1f);
             }
-            HudGlass.Text(new Rect(x, y + h + 4f * s, w, 22f * s), step == 0 ? "기도하는 중… 떼면 그 단계에서 하나가 나옵니다" : $"{step}단계! 떼면 하나가 나옵니다", HudGlass.Body, 14f * s, Paper, TextAnchor.MiddleCenter, true, 1f);
+            float next = (step == 0 ? n.one : step == 1 ? n.two : n.three) - t;
+            string key = PawnRushCourseSkills.CourseKey(Mathf.Max(0, me.ActiveSlot));
+            string line = step == 0 ? $"기도하는 중…  1단계까지 {Mathf.CeilToInt(Mathf.Max(0f, next))}초"
+                : $"{step}단계!  {key}  마치고 고르기     {step + 1}단계까지 {Mathf.CeilToInt(Mathf.Max(0f, next))}초";
+            HudGlass.Text(new Rect(x - 60f * s, y + h + 4f * s, w + 120f * s, 22f * s), line, HudGlass.Body, 15f * s, Paper, TextAnchor.MiddleCenter, true, 1f);
         }
 
         void Sky(RagdollPawn me, float s)

@@ -174,7 +174,7 @@ namespace ChessFight.RagdollLab
         {
             int things = Mathf.Min(All.Count, Most), gifts = 0, bytes = Head;
             for (int i = 0; i < things; i++) bytes += Record + Mathf.Min(All[i].crew.Count, PrayerThing.CrewMost);
-            foreach (var p in pawns) if (p != null && p.PrayerGift != 0) gifts++;
+            foreach (var p in pawns) if (p != null && p.PrayerHeld != 0) gifts++;
             var b = new byte[bytes + gifts * 4];
             int at = 0;
             b[at++] = number;
@@ -211,9 +211,9 @@ namespace ChessFight.RagdollLab
             }
             foreach (var p in pawns)
             {
-                if (p == null || p.PrayerGift == 0) continue;
+                if (p == null || p.PrayerHeld == 0) continue;
                 b[at++] = Of(p);
-                b[at++] = (byte)p.PrayerGift;
+                b[at++] = (byte)p.PrayerHeld;   // (what he has drawn or picked, or the step he may still pick of)
                 b[at++] = (byte)p.PrayerGiftSlot;
                 b[at++] = (byte)Mathf.Clamp(Mathf.CeilToInt(p.PrayerGiftLeft * 5f), 0, 255);
             }
@@ -279,7 +279,7 @@ namespace ChessFight.RagdollLab
             for (int i = 0; i < gifts; i++)
             {
                 var p = pawnOf(b[at]);
-                if (p != null && PawnRushPrayer.IsGift(b[at + 1])) p.SetPrayerGift(b[at + 1], b[at + 2], b[at + 3] / 5f);
+                if (p != null && (PawnRushPrayer.IsGift(b[at + 1]) || b[at + 1] <= PawnRushPrayer.Steps)) p.SetPrayerGift(b[at + 1], b[at + 2], b[at + 3] / 5f);
                 at += 4;
             }
             return true;

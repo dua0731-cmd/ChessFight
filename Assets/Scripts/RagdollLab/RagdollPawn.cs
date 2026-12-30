@@ -888,7 +888,7 @@ namespace ChessFight.RagdollLab
             bool feet = FootTouches(footL) || FootTouches(footR);
             // The hips ride up to runLift + stepBob above standing height on purpose; counting that as
             // "off the ground" flickered Grounded on every stride, and each flicker let the body fly.
-            float ride = standHeight + Mathf.Max(P.runLift + P.stepBob, P.sprintLift + P.sprintBob) + 0.1f;
+            float ride = standHeight + Mathf.Max(P.runLift + P.stepBob, P.sprintLift + P.sprintBob) + 0.1f + (PrayerFloats ? 0.45f : 0f);   // (R1251: over his mat)
             bool near = groundFound && bodies[0].position.y - groundY < ride;
             Grounded = State != PawnState.Ragdoll && airTimer <= 0f && (feet || near);
             SlopeAngle = groundFound ? Vector3.Angle(groundNormal, Vector3.up) : 0f;
@@ -1465,7 +1465,7 @@ namespace ChessFight.RagdollLab
             float bob = Gait(runBob, p.sprintBob * sprintWave) * speedN;
             // A skill's stance (Sword Fight): the hips come down by what its split legs lose, eased (down faster than back
             // up, so a stance let go never pops the hips); its legs are not the gait's, so the gait's bob is left out.
-            float stanceWant = planted && groundFound ? Mathf.Max(Mathf.Clamp(SkillStance, 0f, 0.12f), PrayStance) : 0f;   // (R1251: on his knees)
+            float stanceWant = !planted || !groundFound ? 0f : PrayStance(out float pray) ? pray : Mathf.Clamp(SkillStance, 0f, 0.12f);   // (R1251: a bishop on his knees)
             stanceNow = Mathf.MoveTowards(stanceNow, stanceWant, (stanceWant > stanceNow ? 0.5f : 0.3f) * dt);
             float gaitShare = 1f - Mathf.Clamp01(stanceNow / 0.01f);
             // On a lift the floor will have moved by the end of this step; aim for where it will be.

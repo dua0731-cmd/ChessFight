@@ -10,7 +10,8 @@ namespace ChessFight.RagdollLab
     /// R1251 (dy 2026-12-30: "이 게임이 원래 컨셉이 뽑기였는데 지금 프로토타입에선 그냥 원하는 거 클릭해서 할 수 있도록 하면 좋을 것 같아"): the
     /// prayer's key brings the twenty-four results up in the match itself, a click takes one, and the same key uses it. Each
     /// player's own (it is not the room's loadout: PawnRushLoadout.OpPrayPick goes to the PC that runs the skills). The draw is
-    /// still there: the "기도" tab's first switch (PawnRushLoadout.prayDraw).
+    /// still there: the "기도" tab's first switch (PawnRushLoadout.prayWay). Since 20:16 of the same day he prays first: the panel comes
+    /// up as his prayer is heard, with the steps he has reached open and the rest shut.
     /// </summary>
     public partial class PawnRushSkillWindow
     {
@@ -23,6 +24,7 @@ namespace ChessFight.RagdollLab
         const float PickIcon = 62f, PickW = 74f, PickH = 98f, PickStep = 12f, PickPad = 16f;
 
         int pickSlot, pickOn, pickLast;   // the prayer's slot, the one marked, the one taken last
+        int pickShown;                    // the step prayed for that has brought the panel up by itself
         float pickedAt = -10f;
         Vector2 pickMouse;
         readonly int[] pickIds = new int[PawnRushPrayer.Count];
@@ -51,6 +53,10 @@ namespace ChessFight.RagdollLab
         {
             var me = Me?.Invoke();
             int slot = PickSlotOf(me);
+            var lo = slot >= 0 ? me.PawnRushSkills.loadout : null;
+            int earned = lo != null && !lo.prayFree ? me.PrayerEarned : 0;
+            if (earned == 0) pickShown = 0;
+            if (lo != null && !lo.prayFree && earned == 0) slot = -1;   // (nothing to pick from: the key prays)
             if (slot < 0 || Open || me.State != PawnState.Active || me.PrayerInUse != 0 || me.PrayerGift != 0 || GameMenu.IsOpen || SettingsWindow.IsOpen
                 || LoadingScreenView.Showing)
             {
@@ -60,7 +66,11 @@ namespace ChessFight.RagdollLab
             if (!Picking)
             {
                 // (Just taken: the PC that runs the skills has not answered yet.)
-                if (Time.unscaledTime - pickedAt > 0.6f && PickKey(slot)) StartPick(slot);
+                if (Time.unscaledTime - pickedAt < 0.6f) return;
+                if (earned != 0 && me.PrayerRising) return;   // (first the light, then the choice)
+                bool heard = earned != 0 && pickShown != earned;
+                if (heard || PickKey(slot)) StartPick(slot, me);
+                pickShown = earned;
                 return;
             }
             GameMenu.TakeEscape();
@@ -68,7 +78,7 @@ namespace ChessFight.RagdollLab
             if (step != 0) pickOn = (pickOn + step + PawnRushPrayer.Count) % PawnRushPrayer.Count;
             if (LegacyKeys.Down(KeyCode.UpArrow) || LegacyKeys.Down(KeyCode.DownArrow) || PadPressed(XInputPad.Up) || PadPressed(XInputPad.Down)) pickOn = OtherRow(pickOn);
             if (LegacyKeys.Down(KeyCode.Escape)) EndPick();
-            else if (PickKey(slot) || PadPressed(XInputPad.A)) TakePick(pickIds[pickOn]);   // (the key again: the marked one - at first the one he took last)
+            else if (Time.unscaledTime - pickUp > 0.25f && (PickKey(slot) || PadPressed(XInputPad.A))) TakePick(pickIds[pickOn]);   // (the key again: the marked one - at first the one he took last)
         }
 
         /// <summary>The nearest one in the other row.</summary>
@@ -85,14 +95,24 @@ namespace ChessFight.RagdollLab
             return best;
         }
 
-        void StartPick(int slot)
+        float pickUp = -10f;   // when the panel came up
+
+        void StartPick(int slot, RagdollPawn me)
         {
             int n = 0;
             for (int side = 0; side < 2; side++)
                 for (int step = 1; step <= PawnRushPrayer.Steps; step++)
                     foreach (int id in PawnRushPrayer.Cell(side == 1, step)) pickIds[n++] = id;
             pickSlot = slot;
-            pickOn = Mathf.Max(0, Array.IndexOf(pickIds, pickLast));
+            pickOn = Array.IndexOf(pickIds, pickLast);
+            if (pickOn < 0 || !me.MayPick(pickLast))
+            {
+                // The first of the highest step he has.
+                pickOn = 0;
+                for (int i = 0; i < pickIds.Length; i++)
+                    if (me.MayPick(pickIds[i]) && PawnRushPrayer.StepOf(pickIds[i]) > PawnRushPrayer.StepOf(pickIds[pickOn])) pickOn = i;
+            }
+            pickUp = Time.unscaledTime;
             Picking = AnyOpen = true;
         }
 
@@ -105,10 +125,12 @@ namespace ChessFight.RagdollLab
 
         void TakePick(int id)
         {
+            var me = Me?.Invoke();
+            if (me == null || !me.MayPick(id)) return;   // (not prayed for)
             pickLast = id;
             pickedAt = Time.unscaledTime;
             if (Send != null) Send(PawnRushLoadout.OpPrayPick, PawnRushPrayer.IndexOf(id) + 1);
-            else Me?.Invoke()?.PickPrayer(id);
+            else me.PickPrayer(id);
             EndPick();
         }
 
@@ -132,7 +154,11 @@ namespace ChessFight.RagdollLab
             Fill(box, new Color(0.05f, 0.07f, 0.12f, 0.92f));
             Frame(box, new Color(1f, 0.85f, 0.3f, 0.6f));
             string key = KeyShort(pickSlot);
-            GUI.Label(new Rect(PickPad, 8f, w, 26f), $"<b>기도</b>  <size=12><color=#9EA9BD>원하는 것을 클릭하면 손에 들어와요 · {key}로 써요 (Esc 닫기)</color></size>", title);
+            var me = Me?.Invoke();
+            int earned = me != null ? me.PrayerEarned : 0;
+            var n1 = Skills != null ? Skills.pray : new PrayerNumbers();
+            string head = earned > 0 ? $"기도 {earned}단계" : "기도";
+            GUI.Label(new Rect(PickPad, 8f, w, 26f), $"<b>{head}</b>  <size=12><color=#9EA9BD>원하는 것을 클릭하면 손에 들어와요 · {key}로 써요 (Esc 닫기)</color></size>", title);
             int n = 0, under = -1;
             for (int side = 0; side < 2; side++)
             {
@@ -140,21 +166,24 @@ namespace ChessFight.RagdollLab
                 for (int step = 1; step <= PawnRushPrayer.Steps; step++)
                 {
                     var cell = PawnRushPrayer.Cell(side == 1, step);
-                    GUI.Label(new Rect(x, y, cell.Length * PickW, 18f), step == 1 ? $"{(side == 0 ? "뒤처졌을 때" : "앞서 있을 때")} · 1단계" : $"{step}단계", smallOne);
+                    bool shut = me == null || !me.MayPick(cell[0]);
+                    string need = shut ? $" · {(step == 3 ? n1.three : step == 2 ? n1.two : n1.one):0.#}초 기도" : "";
+                    GUI.Label(new Rect(x, y, cell.Length * PickW, 18f), (step == 1 ? $"{(side == 0 ? "뒤처졌을 때" : "앞서 있을 때")} · 1단계" : $"{step}단계") + need, smallOne);
                     foreach (int id in cell)
                     {
                         var r = pickAt[n] = new Rect(x, y + 20f, PickW - 4f, PickH - 6f);
-                        if (r.Contains(e.mousePosition))
+                        if (!shut && r.Contains(e.mousePosition))
                         {
                             under = n;
                             if (e.type == EventType.Repaint && (e.mousePosition - pickMouse).sqrMagnitude > 1f) pickOn = n;   // (a mouse lying still leaves the arrow keys their mark)
                         }
-                        bool on = pickOn == n;
+                        bool on = pickOn == n && !shut;
                         Fill(r, on ? CardHover : Card);
                         Frame(r, on ? Lit : Edge, on ? 2f : 1f);
                         var icon = SkillIcon(id, MyTeam != null ? MyTeam() : Teams.White);
                         if (icon != null) GUI.DrawTexture(new Rect(r.x + (r.width - PickIcon) * 0.5f, r.y + 4f, PickIcon, PickIcon), icon, ScaleMode.ScaleToFit, true);
                         GUI.Label(new Rect(r.x + 1f, r.y + PickIcon + 5f, r.width - 2f, 22f), Fit(PawnRushSkillBook.Name(id), tiny, r.width - 2f), tiny);
+                        if (shut) Fill(r, new Color(0.03f, 0.04f, 0.08f, 0.78f));
                         x += PickW;
                         n++;
                     }

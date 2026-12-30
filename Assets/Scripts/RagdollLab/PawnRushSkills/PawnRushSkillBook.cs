@@ -101,7 +101,7 @@ namespace ChessFight.RagdollLab
             // R1251 (dy 2026-12-30): the bishop's prayer and its twenty-four results (RagdollPawn.Prayer*.cs), cell by cell
             // (PawnRushPrayer). Each can also be put in a slot by itself: used at once, without praying.
             Made(PawnRushSkillIds.Prayer, "기도", PieceKind.Bishop, SkillOrigin.Prayer, SkillTag.Block | SkillTag.Place,
-                "골라 쓰기: 키를 누르면 24개가 떠요. 하나를 클릭하면 손에 들어오고, 같은 키로 써요\n뽑기: 키를 누르고 있으면 무릎 꿇고 기도 (1.5초 1단계 · 3초 2단계 · 5초 3단계), 떼면 하나가 랜덤으로 나와요. 모두에게 소리가 들리고, 기도 중에 맞으면 다 날아가요 (20초 안에 써야 해요)"),
+                "키를 1초 누르고 있으면 돗자리를 깔고 무릎을 꿇어요. 그다음은 손을 떼도 저절로 차요 (5초 1단계 · 15초 2단계 · 25초 3단계)\n키를 다시 누르면 기도를 마치고, 도달한 단계까지의 것 중에서 클릭해 골라요. 같은 키로 써요\n기도 소리는 모두에게 들리고, 기도 중에 맞으면 다 날아가요"),
             Made(PawnRushSkillIds.Doves, "비둘기 떼", PieceKind.Bishop, SkillOrigin.Prayer, SkillTag.Block | SkillTag.Buff,
                 "하늘에서 적을 골라요 (A · D: 다른 적, 클릭: 결정)\n비둘기들이 머리에 앉아 눈을 가리고 6초 동안 쪼아요. 다이빙하면 푸드덕 날아가요"),
             Made(PawnRushSkillIds.OwnPawns, "제 편에 막힌 비숍", PieceKind.Bishop, SkillOrigin.Prayer, SkillTag.Block | SkillTag.Place,
@@ -135,7 +135,7 @@ namespace ChessFight.RagdollLab
             Made(PawnRushSkillIds.AngelFeather, "천사의 깃털", PieceKind.Bishop, SkillOrigin.Prayer, SkillTag.Block,
                 "성유물. 앞의 적 코를 간질이면 재채기가 나와요\n\"에취!\" 할 때마다 자기 재채기에 뒤로 날아가요. 세 번이요"),
             Made(PawnRushSkillIds.Confession, "고해성사책", PieceKind.Bishop, SkillOrigin.Prayer, SkillTag.Block,
-                "가까운 적을 책으로 탁 때려요 (일회용, 빗나가면 책은 남아요)\n적은 무릎 꿇고 \"신부님, 잘못했어요\" 하고 빌고 비숍은 \"왈왈왈왈\" 설교해요. 5초 동안 둘 다 못 움직여요\n다른 적이 비숍을 때리면 끝나요"),
+                "가까운 적을 책으로 탁 때려요 (일회용, 빗나가면 책은 남아요)\n적은 무릎 꿇고 \"신부님, 잘못했어요\" 하고 빌고 비숍은 \"블라블라~\" 고리타분한 설교를 늘어놔요. 5초 동안 둘 다 못 움직여요\n다른 적이 비숍을 때리면 끝나요"),
             Made(PawnRushSkillIds.LastCandles, "마지막 촛불", PieceKind.Bishop, SkillOrigin.Prayer, SkillTag.Place | SkillTag.Block,
                 "길목에 촛불 세 개를 켜요 (60초). 적이 지나갈 때마다 하나씩 꺼져요 (같은 적은 한 번만)\n세 번째 적은 펑 터지며 뒤로 크게 날아가요"),
             Made(PawnRushSkillIds.Flock, "양 떼", PieceKind.Bishop, SkillOrigin.Prayer, SkillTag.Place | SkillTag.Block,
@@ -544,7 +544,7 @@ namespace ChessFight.RagdollLab
         // The promotion cards' lines as the game has them (PawnRushPromotion.SkillLine), by skill.
         static readonly System.Collections.Generic.Dictionary<int, string> cards = new System.Collections.Generic.Dictionary<int, string>
         {
-            { PawnRushSkillIds.Prayer, "24개 중 하나를 골라 쓴다 (뽑기로도 바꿀 수 있음)" },
+            { PawnRushSkillIds.Prayer, "돗자리를 깔고 기도한 만큼 센 것을 골라 쓴다" },
             { PawnRushSkillIds.Doves, "비둘기들이 머리에 앉아 눈을 가리고 쪼아 댄다" },
             { PawnRushSkillIds.OwnPawns, "제 팀 꼬마 폰들이 손잡고 앞을 막는다" },
             { PawnRushSkillIds.SaintSandals, "신발이 제멋대로 뒤로 걸어간다" },

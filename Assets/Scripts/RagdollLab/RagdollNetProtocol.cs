@@ -625,7 +625,7 @@ namespace ChessFight.RagdollLab
             // R1251, the prayer: the results out of the draw (a bit each), the one always given, whose list and how he prays.
             for (int i = 0; i < 3; i++) w.Write((byte)((loadout.prayOut >> (8 * i)) & 0xFF));
             w.Write((byte)(PawnRushPrayer.IndexOf(loadout.prayAlways) + 1));
-            w.Write((byte)(Mathf.Clamp(loadout.praySide, PawnRushPrayer.SideAuto, PawnRushPrayer.SideAhead) | (loadout.prayCrawl ? 4 : 0) | (loadout.prayDraw ? 8 : 0)));
+            w.Write((byte)(Mathf.Clamp(loadout.praySide, PawnRushPrayer.SideAuto, PawnRushPrayer.SideAhead) | (loadout.prayCrawl ? 4 : 0) | (Mathf.Clamp(loadout.prayWay, 0, PawnRushLoadout.PickAtOnce) << 3)));
             return streams.Finish();
         }
 
@@ -684,12 +684,12 @@ namespace ChessFight.RagdollLab
                     into.Set(row, slot, r.ReadByte());
             for (int row = 0; row < PawnRushLoadout.Rows; row++) into.SetStage(row, r.ReadByte());
             int prayOut = r.ReadByte() | (r.ReadByte() << 8) | (r.ReadByte() << 16), always = r.ReadByte(), pray = r.ReadByte();
-            if (always > PawnRushPrayer.Count || (pray & ~15) != 0 || (pray & 3) > PawnRushPrayer.SideAhead) return false;
+            if (always > PawnRushPrayer.Count || (pray & ~31) != 0 || (pray >> 3) > PawnRushLoadout.PickAtOnce || (pray & 3) > PawnRushPrayer.SideAhead) return false;
             into.prayOut = prayOut;
             into.prayAlways = PawnRushPrayer.IdOf(always - 1);
             into.praySide = pray & 3;
             into.prayCrawl = (pray & 4) != 0;
-            into.prayDraw = (pray & 8) != 0;
+            into.prayWay = pray >> 3;
             return true;
         }
 
