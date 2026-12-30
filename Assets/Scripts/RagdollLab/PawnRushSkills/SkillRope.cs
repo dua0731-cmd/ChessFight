@@ -26,7 +26,7 @@ namespace ChessFight.RagdollLab
     /// pieces' own step, so their pull (RagdollPawn.UpdateLassoDrag) goes by where the rope lies now.
     /// </summary>
     [DefaultExecutionOrder(-60)]
-    public sealed class SkillRope : MonoBehaviour
+    public sealed partial class SkillRope : MonoBehaviour
     {
         public struct End
         {
@@ -504,69 +504,6 @@ namespace ChessFight.RagdollLab
             if (!pair) return way * Mathf.Max(pull, Mathf.Max(0f, away) + over * 6f);
             float drawn = other.piece != null ? Mathf.Max(0f, -Vector3.Dot(other.piece.Hips.linearVelocity, (NextFrom(other.piece) - other.piece.LassoBelly).normalized)) : 0f;
             return way * Mathf.Max(pull * 0.6f, (Mathf.Max(0f, away) + drawn) * 0.5f + over * 4f);
-        }
-
-        // ---------------------------------------------------------------- online: the others' copies
-
-        public static SkillRope SpawnRemote(ushort id, RagdollPawn owner)
-        {
-            var go = new GameObject($"{(owner != null ? owner.DisplayName : "?")} 밧줄 (방장)");
-            var r = go.AddComponent<SkillRope>();
-            r.Remote = true;
-            r.NetId = id;
-            r.Owner = owner;
-            r.Team = owner != null ? owner.Team : Teams.None;
-            live.Add(r);
-            return r;
-        }
-
-        /// <summary>The host's rope as its packet has it: the ends (a piece's end follows the piece as this PC draws it) and the bends between.</summary>
-        public void Show(End near, End far, IReadOnlyList<Vector3> between, float rest, float turns, bool tied, float left)
-        {
-            a = near;
-            b = far;
-            Rest = rest;
-            Turns = turns;
-            Tied = tied;
-            Left = left;
-            bends.Clear();
-            for (int i = 0; i < between.Count; i++) bends.Add(new Bend { at = between[i], outward = Vector3.up });
-        }
-
-        /// <summary>A copy's way from end to end this frame (its pieces move between the host's packets).</summary>
-        public void Lay()
-        {
-            if (!Remote) return;
-            path.Clear();
-            path.Add(At(a));
-            foreach (var c in bends) path.Add(c.at);
-            path.Add(At(b));
-        }
-
-        public void Twang(Vector3 at, Vector3 way)
-        {
-            TwangAt = Time.time;
-            TwangPoint = at;
-            TwangWay = way;
-        }
-
-        /// <summary>This PC became the host: a tied copy is the rope from now on; one that was held falls (its bishop's skill is called off).</summary>
-        public void Adopt()
-        {
-            if (!Remote) return;
-            if (!Tied) { Drop(); return; }
-            Remote = false;
-            placed = false;
-            bends.Clear();
-            StepPath();
-        }
-
-        /// <summary>This PC stopped hosting: its ropes are drawn from the new host's packets.</summary>
-        public void Yield() => Remote = true;
-
-        public static void ReserveIds(ushort upTo)
-        {
-            if (upTo >= nextNetId && upTo < ushort.MaxValue) nextNetId = (ushort)(upTo + 1);
         }
     }
 }

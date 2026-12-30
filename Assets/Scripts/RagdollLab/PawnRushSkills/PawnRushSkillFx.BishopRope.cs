@@ -470,6 +470,7 @@ namespace ChessFight.RagdollLab
                 {
                     if (r == null || !kit.Held(x)) return false;
                     wave += d;
+                    r.Lay();   // (a client's copy: its ends where the pieces are drawn now)
                     var path = r.Path;
                     if (path.Count < 2) return true;
                     bool held = r.A.kind == RopeEndKind.Hands && r.A.piece != null;
@@ -694,6 +695,7 @@ namespace ChessFight.RagdollLab
         /// <summary>R1235: over the rope and onto his face (or, by the neck, onto his back).</summary>
         void RopeTripFx(SkillFxEvent e)
         {
+            SkillRope.HearTrip(e.by, e.at, e.dir);
             if (e.target == null) return;
             RealLowDust(FloorUnder(e.target) + e.dir * 0.4f, 0.8f, 0.22f, 8, 0.24f);
             RealChips(e.at, Vector3.up + e.dir * 0.6f, LassoFibre(e.by) * 1.3f, 6, 2f);

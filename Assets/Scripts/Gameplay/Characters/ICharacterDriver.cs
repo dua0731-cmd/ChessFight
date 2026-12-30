@@ -35,6 +35,8 @@ namespace ChessFight.Gameplay
         // Edge: the piece skill key (F) in a scene that plays the Pawn Rush piece skills (CourseSkills, R125).
         // There F is not the interact key, so Interact stays off.
         public bool Skill;
+        // The same key HELD (R1235): the bishop's rope is yanked by a tap and tied by a hold.
+        public bool SkillHeld;
 
         // Edge (R967): the emote key (Ctrl+1 .., Game.EmoteKeys) pressed this tick, 0 for none. The character plays the
         // piece's emote in that slot if it can (standing, not busy) - RagdollPawn.Emote.cs.

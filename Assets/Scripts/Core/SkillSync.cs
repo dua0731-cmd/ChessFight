@@ -144,6 +144,39 @@ namespace ChessFight.Network
         public float RegrowLeft;           // s, 0..25.5
     }
 
+    /// <summary>
+    /// A bishop's rope that has caught on something (R1235), the whole of it in every packet while it is there: a player who comes
+    /// in late sees it at once, a new host takes a tied one over. An end is on a piece (its roster place: each PC puts it on the
+    /// piece as it draws it) or in a place; between them the bends, where it goes round a pillar or an edge.
+    /// </summary>
+    public sealed class SkillWireRope
+    {
+        public const int MaxBends = 12;
+        /// <summary>Flags: nobody holds it any more (tied at both ends); that end is a peg in the floor.</summary>
+        public const byte Tied = 1, NearPeg = 2, FarPeg = 4;
+        public ushort Id;
+        public byte Owner;                 // roster place of the bishop whose rope it is
+        public byte Flags;
+        public byte Near, Far;             // the piece at that end (still held: the bishop at the near one), SkillWire.None: a place
+        public float NearX, NearY, NearZ, NearUx, NearUy, NearUz;   // that place, and the way out of what it is on (unit)
+        public float FarX, FarY, FarZ, FarUx, FarUy, FarUz;
+        public float Rest;                 // its length, m
+        public float Turns;                // wound round the far piece's legs, signed, +-32
+        public float Left;                 // tied: s until it comes loose, 0..25.5
+        public byte Trips;                 // who has fallen over it since it was tied
+        public int Bends;
+        public readonly float[] Bend = new float[MaxBends * 3];   // x, y, z of each, from the near end on
+
+        internal void Reset()
+        {
+            Id = 0;
+            Owner = Near = Far = SkillWire.None;
+            Flags = Trips = 0;
+            NearX = NearY = NearZ = NearUx = NearUy = NearUz = FarX = FarY = FarZ = FarUx = FarUy = FarUz = Rest = Turns = Left = 0f;
+            Bends = 0;
+        }
+    }
+
     /// <summary>Everything about the skills a host sends a client in one packet.</summary>
     public sealed class SkillWirePacket
     {
@@ -154,7 +187,19 @@ namespace ChessFight.Network
         public readonly List<SkillWireState> States = new List<SkillWireState>();
         public readonly List<SkillWireObject> Wires = new List<SkillWireObject>();
         public readonly List<SkillWireBarricade> Barricades = new List<SkillWireBarricade>();
+        public readonly List<SkillWireRope> Ropes = new List<SkillWireRope>();
         public readonly List<SkillWireEvent> Events = new List<SkillWireEvent>();
+        readonly Stack<SkillWireRope> spareRopes = new Stack<SkillWireRope>();
+
+        /// <summary>An empty rope to fill in, for <see cref="Ropes"/> (used again after <see cref="Clear"/>), or to give back.</summary>
+        public SkillWireRope NewRope()
+        {
+            var rope = spareRopes.Count > 0 ? spareRopes.Pop() : new SkillWireRope();
+            rope.Reset();
+            return rope;
+        }
+
+        public void GiveBack(SkillWireRope rope) { spareRopes.Push(rope); }
 
         public void Clear()
         {
@@ -163,6 +208,8 @@ namespace ChessFight.Network
             States.Clear();
             Wires.Clear();
             Barricades.Clear();
+            for (int i = 0; i < Ropes.Count; i++) spareRopes.Push(Ropes[i]);
+            Ropes.Clear();
             Events.Clear();
         }
     }
@@ -178,7 +225,7 @@ namespace ChessFight.Network
         /// Sword Fight states use SwordWire while its events come here.</summary>
         public const byte ModePawnRush = 0, ModeRetiredQueenHill = 1, ModeSwordFight = 2;
         public const byte None = 255;
-        public const int HeaderBytes = 4 + 2 + 1 + 1 + 1 + 1;   // host time, first seq, four counts
+        public const int HeaderBytes = 4 + 2 + 1 + 1 + 1 + 1 + 1 + 2;   // 13: host time, first seq, five counts, the ropes' bytes (R1235)
         // Points (R541): WirePoint, 8 bytes - x and z over +-8388 m, y over +-320 m. They were 16 bits over +-320 m (+-80 m
         // until R125), short of the Pawn Rush section round's z 580 m, as the ragdoll snapshot (PITFALLS 38).
         const int Point = WirePoint.Bytes;
@@ -186,7 +233,12 @@ namespace ChessFight.Network
         public const int WireBytes = 2 + 1 + Point + 1 + 2 + 1 + 1 + 1 + 1 + 1 + 1;   // 20
         public const int BarricadeBytes = 1 + 1 + 1;
         public const int EventBytes = 2 + 2 + 1 + 1 + 1 + 1 + Point + 3 + Point + 1 + 2 + 2;   // 32
-        public const int MaxStates = 16, MaxWires = 16, MaxBarricades = 8;
+        /// <summary>A bishop's rope (R1235): this much, and for each end that is a place <see cref="RopeEndBytes"/>, for each bend a
+        /// point (<see cref="RopeSize"/>): 13 bytes from hand to waist, 35 as a trip rope between two pegs.</summary>
+        public const int RopeBytes = 2 + 1 + 1 + 1 + 1 + 2 + 2 + 1 + 1 + 1, RopeEndBytes = Point + 3;   // 13, 11
+        public const int MaxStates = 16, MaxWires = 16, MaxBarricades = 8, MaxRopes = 32;
+        /// <summary>Room kept for this many moments however many ropes there are (<see cref="RopeFits"/>).</summary>
+        public const int EventsBesideRopes = 3;
         /// <summary>How long ago a moment may have happened and still be sent (ms).</summary>
         public const uint EventLifeMs = 1500;
 
@@ -219,16 +271,36 @@ namespace ChessFight.Network
             set = true;
         }
 
-        public static int Size(int states, int wires, int barricades, int events)
+        public static int Size(int states, int wires, int barricades, int events, int ropeBytes = 0)
         {
-            return HeaderBytes + states * StateBytes + wires * WireBytes + barricades * BarricadeBytes + events * EventBytes;
+            return HeaderBytes + states * StateBytes + wires * WireBytes + barricades * BarricadeBytes + ropeBytes + events * EventBytes;
         }
 
         /// <summary>How many of <paramref name="events"/> moments fit after the rest, within <paramref name="budget"/> bytes.</summary>
-        public static int EventsThatFit(int budget, int states, int wires, int barricades, int events)
+        public static int EventsThatFit(int budget, int states, int wires, int barricades, int events, int ropeBytes = 0)
         {
-            int left = budget - Size(states, wires, barricades, 0);
+            int left = budget - Size(states, wires, barricades, 0, ropeBytes);
             return Math.Max(0, Math.Min(events, left / EventBytes));
+        }
+
+        /// <summary>One rope's bytes (R1235).</summary>
+        public static int RopeSize(SkillWireRope o)
+        {
+            return RopeBytes + (o.Near == None ? RopeEndBytes : 0) + (o.Far == None ? RopeEndBytes : 0) + o.Bends * Point;
+        }
+
+        public static int RopesSize(SkillWirePacket p)
+        {
+            int sum = 0;
+            for (int i = 0; i < p.Ropes.Count; i++) sum += RopeSize(p.Ropes[i]);
+            return sum;
+        }
+
+        /// <summary>Whether <paramref name="rope"/> still goes into the packet beside the rest and a few moments.</summary>
+        public static bool RopeFits(int budget, SkillWirePacket p, SkillWireRope rope)
+        {
+            return p.Ropes.Count < MaxRopes
+                   && Size(p.States.Count, p.Wires.Count, p.Barricades.Count, EventsBesideRopes, RopesSize(p) + RopeSize(rope)) <= budget;
         }
 
         // ---------------------------------------------------------------- write
@@ -237,12 +309,15 @@ namespace ChessFight.Network
         {
             int states = Math.Min(p.States.Count, MaxStates), wires = Math.Min(p.Wires.Count, MaxWires);
             int barricades = Math.Min(p.Barricades.Count, MaxBarricades), events = Math.Min(p.Events.Count, 255);
+            if (p.Ropes.Count > MaxRopes) p.Ropes.RemoveRange(MaxRopes, p.Ropes.Count - MaxRopes);
             w.Write(p.HostTimeMs);
             w.Write(p.FirstSeq);
             w.Write((byte)states);
             w.Write((byte)wires);
             w.Write((byte)barricades);
             w.Write((byte)events);
+            w.Write((byte)p.Ropes.Count);
+            w.Write((ushort)RopesSize(p));
             for (int i = 0; i < states; i++)
             {
                 var s = p.States[i];
@@ -291,6 +366,31 @@ namespace ChessFight.Network
                 w.Write((byte)(b.Standing ? 1 : 0));
                 w.Write(Tenth(b.RegrowLeft));
             }
+            for (int i = 0; i < p.Ropes.Count; i++)
+            {
+                var o = p.Ropes[i];
+                w.Write(o.Id);
+                w.Write(o.Owner);
+                w.Write(o.Flags);
+                w.Write(o.Near);
+                w.Write(o.Far);
+                w.Write(Centi(o.Rest));
+                w.Write(Milli(o.Turns));
+                w.Write(Tenth(o.Left));
+                w.Write(o.Trips);
+                w.Write((byte)o.Bends);
+                if (o.Near == None)
+                {
+                    WritePoint(w, o.NearX, o.NearY, o.NearZ);
+                    WriteDir(w, o.NearUx, o.NearUy, o.NearUz);
+                }
+                if (o.Far == None)
+                {
+                    WritePoint(w, o.FarX, o.FarY, o.FarZ);
+                    WriteDir(w, o.FarUx, o.FarUy, o.FarUz);
+                }
+                for (int k = 0; k < o.Bends; k++) WritePoint(w, o.Bend[k * 3], o.Bend[k * 3 + 1], o.Bend[k * 3 + 2]);
+            }
             for (int i = 0; i < events; i++)
             {
                 var e = p.Events[i];
@@ -321,8 +421,9 @@ namespace ChessFight.Network
             p.HostTimeMs = r.ReadUInt32();
             p.FirstSeq = r.ReadUInt16();
             int states = r.ReadByte(), wires = r.ReadByte(), barricades = r.ReadByte(), events = r.ReadByte();
-            if (states > MaxStates || wires > MaxWires || barricades > MaxBarricades) return false;
-            if (bodyLength != Size(states, wires, barricades, events)) return false;
+            int ropes = r.ReadByte(), ropeBytes = r.ReadUInt16();
+            if (states > MaxStates || wires > MaxWires || barricades > MaxBarricades || ropes > MaxRopes) return false;
+            if (bodyLength != Size(states, wires, barricades, events, ropeBytes)) return false;
             for (int i = 0; i < states; i++)
             {
                 var s = new SkillWireState();
@@ -378,6 +479,38 @@ namespace ChessFight.Network
                 b.RegrowLeft = r.ReadByte() / 10f;
                 p.Barricades.Add(b);
             }
+            for (int i = 0; i < ropes; i++)
+            {
+                if (ropeBytes < RopeBytes) return false;
+                var o = p.NewRope();
+                p.Ropes.Add(o);
+                o.Id = r.ReadUInt16();
+                o.Owner = r.ReadByte();
+                o.Flags = r.ReadByte();
+                o.Near = r.ReadByte();
+                o.Far = r.ReadByte();
+                o.Rest = r.ReadUInt16() / 100f;
+                o.Turns = r.ReadInt16() / 1000f;
+                o.Left = r.ReadByte() / 10f;
+                o.Trips = r.ReadByte();
+                int bends = r.ReadByte();
+                if (o.Id == 0 || bends > SkillWireRope.MaxBends) return false;
+                o.Bends = bends;
+                ropeBytes -= RopeSize(o);
+                if (ropeBytes < 0) return false;
+                if (o.Near == None)
+                {
+                    ReadPoint(r, out o.NearX, out o.NearY, out o.NearZ);
+                    ReadDir(r, out o.NearUx, out o.NearUy, out o.NearUz);
+                }
+                if (o.Far == None)
+                {
+                    ReadPoint(r, out o.FarX, out o.FarY, out o.FarZ);
+                    ReadDir(r, out o.FarUx, out o.FarUy, out o.FarUz);
+                }
+                for (int k = 0; k < bends; k++) ReadPoint(r, out o.Bend[k * 3], out o.Bend[k * 3 + 1], out o.Bend[k * 3 + 2]);
+            }
+            if (ropeBytes != 0) return false;
             for (int i = 0; i < events; i++)
             {
                 var e = new SkillWireEvent();
@@ -412,6 +545,12 @@ namespace ChessFight.Network
         {
             if (float.IsNaN(seconds)) return 0;
             return (byte)Math.Max(0, Math.Min(255, (int)Math.Round(seconds * 10f)));
+        }
+
+        static short Milli(float value)
+        {
+            if (float.IsNaN(value)) return 0;
+            return (short)Math.Max(-32000, Math.Min(32000, (int)Math.Round(Math.Max(-1000f, Math.Min(1000f, value)) * 1000f)));
         }
 
         static byte Unit(float value)

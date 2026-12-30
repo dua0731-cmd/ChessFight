@@ -125,6 +125,13 @@ public static class NetworkCoreTests
             X = 1, Y = 2, Z = 3, Dx = 0, Dy = 0, Dz = -1, Ux = -5, Uy = 0, Uz = 5, Count = 3, Size = 6.5f, Source = 9 });
         p.Events.Add(new SkillWireEvent { Seq = 65532, TimeMs = 123010, Mode = SkillWire.ModeSwordFight, Kind = 36, By = SkillWire.Ref(0, 2), Target = SkillWire.Ref(1, 0),
             X = 6.5f, Y = 0.4f, Z = -1, Dx = 1, Count = 1, Size = 3.5f });
+        var held = p.NewRope();   // R1235: one rope in the bishop's hands, one tied to a wall and bent round a corner
+        held.Id = 3; held.Owner = held.Near = SkillWire.Ref(0, 1); held.Far = SkillWire.Ref(1, 3); held.Rest = 3.25f; held.Turns = 1.5f;
+        p.Ropes.Add(held);
+        var tied = p.NewRope();
+        tied.Id = 4; tied.Owner = SkillWire.Ref(0, 1); tied.Flags = SkillWireRope.Tied; tied.Far = SkillWire.Ref(1, 0); tied.NearX = 4.5f; tied.NearY = 0.25f; tied.NearZ = -7;
+        tied.NearUx = -1; tied.Rest = 2.5f; tied.Left = 4.5f; tied.Trips = 1; tied.Bends = 1; tied.Bend[0] = 5; tied.Bend[1] = 0.5f; tied.Bend[2] = -6;
+        p.Ropes.Add(tied);
         return p;
     }
     static SwordWirePacket GoldenSword()
@@ -197,8 +204,10 @@ public static class NetworkCoreTests
     // runtime and as ff0482567a48188d with another.
     // R1200: the two course states are CFP8's - a new magic and, for each eagle, where it is from its pawn (no eagle in these
     // two; ae3f5c09b1460a97 cc6ec05c55530027 before).
+    // R1235: the two skills packets (the eighth and the ninth) are CFRF's - three more bytes in the header, the bishops' ropes
+    // before the moments, two of them in the busy one (27e6017943dc857c 0a5aaf2e798a59b6 before).
     const string Golden = "5692cf432cb34ea9 1bc69825b8c5743e a58dbecbc6b998b2 93eb863d4250712f 8286075e86dc6fe2 3d7f0ebd1f5b9c04 044e9f6a4ab03b72 "
-                          + "27e6017943dc857c 0a5aaf2e798a59b6 52d23acd7ef29404";
+                          + "fb0b9e8e1cde363c 137967e03fa68092 52d23acd7ef29404";
     // The Royal Carriage Yard's four roaming carriages as RoyalCarriageYard and CarriageFleet build them (R286, R287):
     // RoamingFleet.Yard, the yard the seeds are vetted on; the map checks its own fleet against it.
     static RoamingFleet YardFleet(double start, uint seed) => RoamingFleet.Yard(seed, start);
@@ -7062,6 +7071,51 @@ public static class NetworkCoreTests
                 var badStage=(byte[])b.Clone(); badStage[SkillWire.HeaderBytes+1]=9;
                 Check(!SkillWire.Read(new System.IO.BinaryReader(new System.IO.MemoryStream(badStage)),badStage.Length,q),"stage out of range");
                 SkillWire.Place(SkillWire.Ref(1,5),out int team,out int slot); Check(team==1&&slot==5&&SkillWire.Ref(2,0)==SkillWire.None,"roster places"); });
+            Test("Skills packet (R1235): a bishop's ropes - held, a leash round two corners, a trip rope between pegs - come back whole; bad ones are refused", () => {
+                var p=new SkillWirePacket{HostTimeMs=5000,FirstSeq=7};
+                p.States.Add(new SkillWireState{Pawn=SkillWire.Ref(0,2),Stage=2,Target=SkillWire.Ref(1,1),Other=SkillWire.None,D=4});
+                var held=p.NewRope(); held.Id=1; held.Owner=held.Near=SkillWire.Ref(0,2); held.Far=SkillWire.Ref(1,1); held.Rest=3.456f; held.Turns=-1.875f; p.Ropes.Add(held);
+                var leash=p.NewRope(); leash.Id=2; leash.Owner=SkillWire.Ref(0,2); leash.Flags=SkillWireRope.Tied; leash.Far=SkillWire.Ref(1,3); leash.NearX=-12.5f; leash.NearY=7.25f; leash.NearZ=566.75f; leash.NearUx=1f;
+                leash.Rest=5.02f; leash.Left=4.4f; leash.Bends=2; for(int i=0;i<6;i++) leash.Bend[i]=i*1.5f; p.Ropes.Add(leash);
+                var trip=p.NewRope(); trip.Id=65535; trip.Owner=SkillWire.None; trip.Flags=SkillWireRope.Tied|SkillWireRope.NearPeg|SkillWireRope.FarPeg; trip.NearX=1; trip.FarX=-3; trip.FarY=0.25f; trip.FarZ=9;
+                trip.NearUy=trip.FarUy=1f; trip.Rest=4f; trip.Left=12f; trip.Trips=2; p.Ropes.Add(trip);
+                p.Events.Add(new SkillWireEvent{Seq=7,TimeMs=4990,Kind=3,By=SkillWire.Ref(0,2),Target=SkillWire.None});
+                Check(SkillWire.RopeSize(held)==13&&SkillWire.RopeSize(leash)==13+11+16&&SkillWire.RopeSize(trip)==35&&SkillWire.RopesSize(p)==88,"sizes as documented");
+                byte[] b=Through(w=>SkillWire.Write(w,p));
+                Check(b.Length==SkillWire.Size(1,0,0,1,88),"length "+b.Length);
+                var q=new SkillWirePacket(); q.Ropes.Add(q.NewRope());   // (a packet used before)
+                Func<byte[],bool> reads=x=>SkillWire.Read(new System.IO.BinaryReader(new System.IO.MemoryStream(x)),x.Length,q);
+                Check(reads(b)&&q.Ropes.Count==3&&q.Events.Count==1&&q.Events[0].Seq==7,"read, and what comes after the ropes");
+                var h=q.Ropes[0]; var l=q.Ropes[1]; var t=q.Ropes[2];
+                Check(h.Id==1&&h.Near==SkillWire.Ref(0,2)&&h.Far==SkillWire.Ref(1,1)&&h.Flags==0&&h.Bends==0&&Math.Abs(h.Rest-3.46f)<0.001f&&Math.Abs(h.Turns+1.875f)<0.0011f,"held");
+                Check(l.Id==2&&l.Near==SkillWire.None&&l.Far==SkillWire.Ref(1,3)&&l.Flags==SkillWireRope.Tied&&Math.Abs(l.NearZ-566.75f)<0.0011f&&Math.Abs(l.NearUx-1f)<0.01f&&Math.Abs(l.Left-4.4f)<0.051f,"leash");
+                Check(l.Bends==2&&Math.Abs(l.Bend[1]-1.5f)<0.006f&&Math.Abs(l.Bend[3]-4.5f)<0.0011f&&Math.Abs(l.Bend[5]-7.5f)<0.0011f,"its corners");
+                Check(t.Id==65535&&t.Owner==SkillWire.None&&t.Flags==7&&t.Trips==2&&Math.Abs(t.FarX+3f)<0.0011f&&Math.Abs(t.FarUy-1f)<0.01f&&Math.Abs(t.Left-12f)<0.051f,"trip rope");
+                int first=SkillWire.HeaderBytes+SkillWire.StateBytes;
+                var bad=(byte[])b.Clone(); bad[first]=bad[first+1]=0; Check(!reads(bad),"a rope without a number");
+                bad=(byte[])b.Clone(); bad[first+12]=13; Check(!reads(bad),"thirteen bends");
+                bad=(byte[])b.Clone(); bad[first+12]=1; Check(!reads(bad),"a bend that is not there");
+                bad=(byte[])b.Clone(); bad[first+4]=SkillWire.None; Check(!reads(bad),"a place that is not there");
+                bad=(byte[])b.Clone(); bad[10]=2; Check(!reads(bad),"one rope fewer than its bytes");
+                bad=(byte[])b.Clone(); bad[10]=4; Check(!reads(bad),"one rope more");
+                Check(reads(b)&&q.Ropes.Count==3,"and a good one after them"); });
+            Test("Skills packet (R1235): however many ropes there are, twelve busy pieces and three moments still go into 1024 bytes", () => {
+                const int budget=1024-(4+1+8);
+                var p=new SkillWirePacket(); for(int i=0;i<12;i++) p.States.Add(new SkillWireState{Pawn=(byte)i,Target=SkillWire.None,Other=SkillWire.None});
+                int refused=0;
+                for(int i=0;i<24;i++)
+                {
+                    var o=p.NewRope(); o.Id=(ushort)(i+1); o.Bends=i%4;   // twelve bishops, one rope in hand and one laid each
+                    if(i%2==0) o.Near=o.Far=1;
+                    if(!SkillWire.RopeFits(budget,p,o)) { p.GiveBack(o); refused++; continue; }
+                    p.Ropes.Add(o);
+                }
+                int ropes=SkillWire.RopesSize(p), fit=SkillWire.EventsThatFit(budget,12,0,0,99,ropes);
+                Check(fit>=SkillWire.EventsBesideRopes&&SkillWire.Size(12,0,0,fit,ropes)<=budget,"moments beside "+p.Ropes.Count+" ropes: "+fit);
+                Check(p.Ropes.Count>=10&&p.Ropes.Count+refused==24,"ropes that went in: "+p.Ropes.Count);
+                for(int i=0;i<fit;i++) p.Events.Add(new SkillWireEvent{Seq=(ushort)(i+1),By=SkillWire.None,Target=SkillWire.None});
+                byte[] b=Through(w=>SkillWire.Write(w,p)); var q=new SkillWirePacket();
+                Check(b.Length<=budget&&SkillWire.Read(new System.IO.BinaryReader(new System.IO.MemoryStream(b)),b.Length,q)&&q.Ropes.Count==p.Ropes.Count,"reads back"); });
             Test("Skills packet (R541): points far down a seven-section round come back to the millimetre (pinned at 320 m before)", () => {
                 var p=new SkillWirePacket{HostTimeMs=1,FirstSeq=1};
                 p.States.Add(new SkillWireState{Pawn=SkillWire.Ref(1,3),Stage=2,Px=-2000.25f,Py=15.2f,Pz=580.125f,Qx=12,Qy=-0.5f,Qz=-579.5f,Target=SkillWire.None,Other=SkillWire.None});

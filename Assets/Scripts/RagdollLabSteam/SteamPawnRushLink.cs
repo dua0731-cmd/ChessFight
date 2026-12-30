@@ -791,6 +791,7 @@ namespace ChessFight.RagdollLab.Net
                 }
                 SkillTripwire.ReserveIds(highest);
                 remoteWires.Clear();
+                SkillRope.TakeOver();   // R1235: the bishops' tied ropes lie on
                 // R1134: never under this PC's own numbers - hosting again before it heard the host in between, it began at 1,
                 // and whoever had missed the change waited until the numbers passed the old ones.
                 tick = Math.Max(tick, lastPose);
@@ -806,6 +807,7 @@ namespace ChessFight.RagdollLab.Net
                     wire.Yield();
                     remoteWires[wire.NetId] = wire;
                 }
+                SkillRope.HandOver();
                 lastPose = lastState = 0;
             }
             while (buffer.Count > 0) { spare.Push(buffer[0]); buffer.RemoveAt(0); }
@@ -1046,6 +1048,7 @@ namespace ChessFight.RagdollLab.Net
                 aim = orbit != null ? orbit.AimForward : Vector3.forward,
                 jump = intent.Jump, shove = intent.Shove, shoveHeld = intent.ShoveHeld, grab = intent.Grab,
                 sprint = intent.Sprint, ability = intent.Ability, ability2 = intent.Ability2, ability3 = intent.Ability3, skill = skill,
+                skillHeld = use,        // R1235: F held ties the bishop's end of the rope, tapped it yanks
                 emote = intent.Emote,   // R967: Ctrl+1 .. (the host's own pawn plays it; a client asks the host, ClientInput)
                 reel = intent.Reel,
             };
@@ -1439,7 +1442,8 @@ namespace ChessFight.RagdollLab.Net
                 skillOut.Wires.Add(o);
             }
             int budget = RagdollNetProtocol.MaxBytes - RagdollNetProtocol.HeaderBytes;
-            int fit = SkillWire.EventsThatFit(budget, skillOut.States.Count, skillOut.Wires.Count, 0, 255);
+            SkillRope.Capture(skillOut, budget, refOf);
+            int fit = SkillWire.EventsThatFit(budget, skillOut.States.Count, skillOut.Wires.Count, 0, 255, SkillWire.RopesSize(skillOut));
             for (int i = 0; i < receivers.Count; i++)
             {
                 ulong id = Receiver(i);
@@ -2121,6 +2125,7 @@ namespace ChessFight.RagdollLab.Net
                 lastSkillsTime = skillIn.HostTimeMs;
                 ApplyStates();
                 ApplyWires();
+                SkillRope.Apply(skillIn, pawnOf);
             }
             inbox.Window(skillIn.FirstSeq);
             foreach (var e in skillIn.Events)
