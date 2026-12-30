@@ -60,6 +60,7 @@ namespace ChessFight.RagdollLab
                                 * SupportScale     // a support's reward: both fast for a while (RagdollPawn.Support.cs)
                                 * BolasScale       // the bolas' pull: the pawn lunges on (RagdollPawn.SetThree.cs)
                                 * CcMoveScale      // the set 4판's hindrances: heavy, tiny (RagdollPawn.Cc.cs)
+                                * SeventhMoveScale // R1258: the pawn on the 7th rank (RagdollPawn.Giant.cs)
                                 * JyMoveScale      // the user's own: a strongman's 90% (RagdollPawn.SetFourJYC.cs)
                                 ;   // (the set 4판's 잔디깎이 and 행차 sped the run up; not since USER_SKILLS 9.1, the movement rule)
 

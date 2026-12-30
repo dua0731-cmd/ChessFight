@@ -74,7 +74,7 @@ namespace ChessFight.RagdollLab
         // nothing of the skills).
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void HookPlatformCount() =>
-            CourseSkills.OffTheCount = driver => driver is RagdollDriver ragdoll && ragdoll.Pawn != null && ragdoll.Pawn.Ghosted;
+            CourseSkills.OffTheCount = driver => driver is RagdollDriver ragdoll && ragdoll.Pawn != null && (ragdoll.Pawn.Ghosted || ragdoll.Pawn.GiantNow);   // (R1258: a giant takes no throne)
 
         /// <summary>Before the run (PlanKeys): a touched piece's feet keep going and numb hands take hold of nothing; then
         /// what each of these skills lets the keys do in its phase (a skill that roots the piece holds a touched one too).</summary>

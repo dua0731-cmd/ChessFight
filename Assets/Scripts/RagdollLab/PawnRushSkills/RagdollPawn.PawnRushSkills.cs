@@ -214,6 +214,10 @@ namespace ChessFight.RagdollLab
         // its facing; size: the seconds (RagdollPawn.RespawnGuard.cs). Every PC counts them itself and its enemies' screens
         // blink the body meanwhile (PawnRushSkillFx.RespawnBlink.cs). Last, so no kind's number moves; an older PC skips it.
         RespawnGuard,
+        // R1258 (폰 러쉬 추가판, RagdollPawn.Giant.cs): the pawn on the 7th rank (by; count 1 on, 0 off) and the giant pawn (by; count 0: it
+        // begins - size: how many times its size, normal.x: its seconds, normal.y: the piece it was - else a step, a leap, a slam, one it
+        // hits (target), a part of the hall it breaks (at: that part's foot): RagdollPawn.Giant*). Every PC counts its seconds itself.
+        SeventhRank, GiantPawn,
     }
 
     public struct SkillFxEvent
@@ -269,6 +273,8 @@ namespace ChessFight.RagdollLab
                 case SkillFxKind.S4Pit:
                 case SkillFxKind.S4Poison:
                 case SkillFxKind.S4Censer:
+                    return 15000;
+                case SkillFxKind.SeventhRank:   // (R1258: whoever comes in late sees it too)
                     return 15000;
                 default:
                     return 0;
@@ -551,6 +557,7 @@ namespace ChessFight.RagdollLab
         void PreSkills()
         {
             if (PawnRushSkills == null) return;
+            GiantKeys();             // R1258: a giant's keys are its own (RagdollPawn.Giant.cs)
             RecordSkillTrail();      // R819: where this piece is, for the online casters' look-back (RagdollPawn.SkillLag.cs)
             skillMoveRaw = input.move;
             skillGrabRaw = input.grab;
@@ -608,6 +615,8 @@ namespace ChessFight.RagdollLab
         {
             var s = PawnRushSkills;
             if (s == null) return;
+            if (GiantStep(dt)) return;   // R1258: a giant runs no skill
+            SeventhStep(dt);
             bool press = skillPressed, confirm = skillConfirm, cancel = skillCancel;
             skillPressed = skillConfirm = skillCancel = false;
             // The loadout (the skill window): the other slots' keys, every slot's cooldown, and the slot whose cooldown the
@@ -835,6 +844,7 @@ namespace ChessFight.RagdollLab
                 target.LastSkillHit = $"{cause}: 호위로 버팀";
                 return "호위로 버팀 (밀림만 조금)";
             }
+            if (target.GiantSturdy) return "거인이라 꿈쩍 안 함";   // R1258
             string result;
             // R1034 (D9): a hindrance's longer throw (쪼꼬미, 헤롱헤롱) goes no farther than 12 m (RagdollPawn.SkillPriority.cs).
             Vector3 thrown = target.CapAmplified4(push * target.PushScale, push * (target.PushScale / Mathf.Max(0.01f, target.CcPushScale)));

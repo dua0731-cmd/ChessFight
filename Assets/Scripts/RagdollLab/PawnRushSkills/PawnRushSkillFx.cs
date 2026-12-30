@@ -210,6 +210,8 @@ namespace ChessFight.RagdollLab
             switch (e.kind)
             {
                 // 10-25: the queen drawn for real (PawnRushSkillFx.Real.cs).
+                case SkillFxKind.SeventhRank: SeventhRankFx(e, e.by == Viewer ? 1f : 0.35f); break;   // R1258
+                case SkillFxKind.GiantPawn: GiantPawnFx(e, 1f); break;
                 case SkillFxKind.QueenBlast: if (Real(PieceKind.Queen)) RealQueenBlast(e); else QueenBlast(e); break;
                 case SkillFxKind.QueenHit: if (Real(PieceKind.Queen)) RealQueenHit(e); else QueenHit(e); break;
                 case SkillFxKind.RookHit: RookHit(e); break;

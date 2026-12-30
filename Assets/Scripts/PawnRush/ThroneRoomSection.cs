@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using ChessFight.Game;
 using ChessFight.Gameplay;
 using UnityEngine;
@@ -237,12 +238,17 @@ namespace ChessFight.PawnRush
             Solid("End wall", -wall, wall, Drop - 1f, high + 1f, far, end, false, false);
             Solid("Door wall W", -wall, -DoorHalf, 0f, high + 1f, 0f, inner, false, false);
             Solid("Door wall E", DoorHalf, wall, 0f, high + 1f, 0f, inner, false, false);
-            Solid("Door lintel", -DoorHalf, DoorHalf, DoorHeight, high + 1f, 0f, inner, false, false);
+            if (!ChessFight.Network.PawnRushPlus.On) Solid("Door lintel", -DoorHalf, DoorHalf, DoorHeight, high + 1f, 0f, inner, false, false);
             Solid("Lid", -wall, wall, high, high + 1f, 0f, end, false, false);
             // The door's arch closed down to the corridor's width and height.
             float arch = ThroneHallSection.DoorHalf * Across + .25f, z0 = .35f, z1 = inner - .55f;
-            paint.Box(Paint.Kind.Cloth, new Vector3(-arch, DoorHeight, z0), new Vector3(arch, 14.4f, z1), Paint.Red, Paint.N | Paint.S | Paint.Down);
-            paint.Box(Paint.Kind.Gold, new Vector3(-arch, DoorHeight - .04f, z1), new Vector3(arch, DoorHeight + .36f, z1 + .06f), Paint.Brass, Paint.N | Paint.Down | Paint.Up);
+            // R1258 (폰 러쉬 추가판): a giant pawn breaks through the arch's cloth and through the columns.
+            breaks = ChessFight.Network.PawnRushPlus.On;
+            light = baked;
+            var over = breaks ? new Paint(Far) : paint;
+            over.Box(Paint.Kind.Cloth, new Vector3(-arch, DoorHeight, z0), new Vector3(arch, 14.4f, z1), Paint.Red, Paint.N | Paint.S | Paint.Down);
+            over.Box(Paint.Kind.Gold, new Vector3(-arch, DoorHeight - .04f, z1), new Vector3(arch, DoorHeight + .36f, z1 + .06f), Paint.Brass, Paint.N | Paint.Down | Paint.Up);
+            if (breaks) ArchBreaks(over, arch, z0, z1, inner, high);
             if (Across > 1f)
                 foreach (float s in new[] { -1f, 1f })
                     paint.Box(Paint.Kind.Stone, new Vector3(Mathf.Min(s * DoorHalf, s * arch), 0f, .02f), new Vector3(Mathf.Max(s * DoorHalf, s * arch), DoorHeight, z1), Paint.Block, Paint.N | Paint.S | Paint.W | Paint.E, .6f);
@@ -269,21 +275,124 @@ namespace ChessFight.PawnRush
             const float thick = .92f;
             float x = side * (Half - (Wide ? 2.05f : 1.5f)), low = room == Room.FourWay ? 0f : Drop, inward = x - side * (thick + .18f);
             Solid("Column foot", x - 1.2f, x + 1.2f, low, 2.4f, z - 1.2f, z + 1.2f, false, false);
-            Solid("Column", x - .85f, x + .85f, 2.4f, ThroneHallSection.Height, z - .85f, z + .85f, false, false);
+            var shaft = Solid("Column", x - .85f, x + .85f, 2.4f, ThroneHallSection.Height, z - .85f, z + .85f, false, false);
+            var paintShaft = breaks ? new Paint(Far) : paint;
             paint.Box(Paint.Kind.Stone, new Vector3(x - 1.2f, low, z - 1.2f), new Vector3(x + 1.2f, 2.1f, z + 1.2f), Paint.Block, Paint.Round, 1f, 1.6f);
             paint.Box(Paint.Kind.Stone, new Vector3(x - 1.3f, 2.1f, z - 1.3f), new Vector3(x + 1.3f, 2.4f, z + 1.3f), Paint.Cream);
             var at = new Vector3(x, 2.4f, z);
-            paint.Cylinder(Paint.Kind.Stone, at, thick + .2f, .4f, Paint.Cream, true, .7f);
-            paint.Cylinder(Paint.Kind.Gold, at + Vector3.up * .4f, thick + .1f, .14f, Paint.Brass, true);
-            paint.Cylinder(Paint.Kind.Stone, at + Vector3.up * .54f, thick, 19.6f, Paint.Block, false, .8f);
-            paint.Cylinder(Paint.Kind.Gold, at + Vector3.up * 20.1f, thick + .1f, .18f, Paint.Brass, true);
-            paint.Box(Paint.Kind.Stone, new Vector3(x - 1.1f, 22.6f, z - 1.1f), new Vector3(x + 1.1f, 23.4f, z + 1.1f), Paint.Cream);
+            paintShaft.Cylinder(Paint.Kind.Stone, at, thick + .2f, .4f, Paint.Cream, true, .7f);
+            paintShaft.Cylinder(Paint.Kind.Gold, at + Vector3.up * .4f, thick + .1f, .14f, Paint.Brass, true);
+            paintShaft.Cylinder(Paint.Kind.Stone, at + Vector3.up * .54f, thick, 19.6f, Paint.Block, false, .8f);
+            paintShaft.Cylinder(Paint.Kind.Gold, at + Vector3.up * 20.1f, thick + .1f, .18f, Paint.Brass, true);
+            paintShaft.Box(Paint.Kind.Stone, new Vector3(x - 1.1f, 22.6f, z - 1.1f), new Vector3(x + 1.1f, 23.4f, z + 1.1f), Paint.Cream);
             // Hung a hand's breadth before the shaft, facing the nave; brass at its head and foot.
             float y0 = 9f, y1 = 16.5f, w = .75f;
             Vector3 P(float y, float dz) => new Vector3(inward, y, z + dz * -side);
-            paint.Sheet(Paint.Kind.Cloth, P(y0, -w), P(y1, -w), P(y1, w), P(y0, w), Paint.Red);
+            paintShaft.Sheet(Paint.Kind.Cloth, P(y0, -w), P(y1, -w), P(y1, w), P(y0, w), Paint.Red);
             foreach (float y in new[] { y0, y1 })
-                paint.Box(Paint.Kind.Gold, new Vector3(inward - .06f, y - .09f, z - w - .1f), new Vector3(inward + .06f, y + .09f, z + w + .1f), Paint.Brass);
+                paintShaft.Box(Paint.Kind.Gold, new Vector3(inward - .06f, y - .09f, z - w - .1f), new Vector3(inward + .06f, y + .09f, z + w + .1f), Paint.Brass);
+            if (breaks) ColumnBreaks(paintShaft, shaft.GetComponent<Collider>(), at, thick, inward, side);
+        }
+
+        // ------------------------------------------------------------------ what a giant pawn breaks (R1258, 폰 러쉬 추가판)
+
+        bool breaks, light;
+
+        HallBreakable Breaks(string name, Paint whole, Collider body, Vector3 foot, float thick, float low, float high)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(b.parent, false);
+            whole.Lay(go.transform, light);
+            var part = go.AddComponent<HallBreakable>();
+            part.Body = body;
+            part.FootLocal = foot;
+            part.Thickness = thick;
+            part.LowLocal = low;
+            part.HighLocal = high;
+            return part;
+        }
+
+        // A loose piece: drawn where it stood (so it keeps the light it had there), turning about its middle.
+        static KeyValuePair<Transform, float> Loose(Transform root, Vector3 middle, float size, bool light, Paint drawn)
+        {
+            var pivot = new GameObject("Piece").transform;
+            pivot.SetParent(root, false);
+            pivot.localPosition = middle;
+            var art = new GameObject("Art").transform;
+            art.SetParent(pivot, false);
+            art.localPosition = -middle;
+            drawn.Lay(art, light);
+            return new KeyValuePair<Transform, float>(pivot, size);
+        }
+
+        // The shaft in drums, the banner and its rods with the ones it hangs on; the square foot stays.
+        void ColumnBreaks(Paint whole, Collider body, Vector3 at, float thick, float inward, float side)
+        {
+            float far = Far;
+            bool baked = light;
+            var part = Breaks("Breakable column", whole, body, at, thick, at.y, at.y + 20.5f);
+            part.FallsUp = .035f;
+            part.Shatter = root =>
+            {
+                var made = new List<KeyValuePair<Transform, float>>();
+                const int drums = 8;
+                float y = at.y + .54f, h = 19.6f / drums;
+                for (int i = 0; i < drums; i++, y += h)
+                {
+                    var p = new Paint(far);
+                    var foot = new Vector3(at.x, y, at.z);
+                    p.Cylinder(Paint.Kind.Stone, foot, thick, h * .985f, Paint.Block, true, .85f);
+                    Under(p, foot, thick);
+                    made.Add(Loose(root, foot + Vector3.up * (h * .5f), thick, baked, p));
+                }
+                for (int i = 0; i < 14; i++)
+                {
+                    // Splinters of stone.
+                    float a = i * 2.4f, r = thick * .9f, s = .16f + .2f * Mathf.Repeat(i * .37f, 1f), up = at.y + .8f + Mathf.Repeat(i * .61f, 1f) * 8f;
+                    var c = new Vector3(at.x + Mathf.Sin(a) * r, up, at.z + Mathf.Cos(a) * r);
+                    var p = new Paint(far);
+                    p.Box(Paint.Kind.Stone, c - new Vector3(s, s * .7f, s * .8f), c + new Vector3(s, s * .7f, s * .8f), Paint.Cream);
+                    made.Add(Loose(root, c, s, baked, p));
+                }
+                return made;
+            };
+        }
+
+        static void Under(Paint p, Vector3 foot, float radius)
+        {
+            const int sides = 14;
+            for (int i = 0; i < sides; i++)
+            {
+                float a = i * 2f * Mathf.PI / sides, c = (i + 1) * 2f * Mathf.PI / sides;
+                Vector3 u = foot + new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a)) * radius, v = foot + new Vector3(Mathf.Sin(c), 0f, Mathf.Cos(c)) * radius;
+                p.Quad(Paint.Kind.Stone, v, u, foot, foot, Paint.Block);
+            }
+        }
+
+        // The cloth and the gilded edge that close the arch over the door.
+        void ArchBreaks(Paint whole, float arch, float z0, float z1, float inner, float high)
+        {
+            var body = Solid("Door arch (breaks)", -DoorHalf, DoorHalf, DoorHeight, 14.4f, 0f, inner, false, false);
+            Solid("Door lintel", -DoorHalf, DoorHalf, 14.4f, high + 1f, 0f, inner, false, false);
+            float far = Far;
+            bool baked = light;
+            var part = Breaks("Breakable arch", whole, body.GetComponent<Collider>(), new Vector3(0f, DoorHeight, (z0 + z1) * .5f), 2f, DoorHeight, 14.4f);
+            part.Shatter = root =>
+            {
+                var made = new List<KeyValuePair<Transform, float>>();
+                const int across = 6, up = 4;
+                float w = 2f * arch / across, h = (14.4f - DoorHeight) / up, m = (z0 + z1) * .5f, d = (z1 - z0) * .5f;
+                for (int i = 0; i < across; i++)
+                    for (int j = 0; j < up; j++)
+                    {
+                        var c = new Vector3(-arch + (i + .5f) * w, DoorHeight + (j + .5f) * h, m);
+                        var half = new Vector3(w * .48f, h * .48f, d);
+                        var p = new Paint(far);
+                        p.Box(j == 0 ? Paint.Kind.Gold : (i + j) % 3 == 0 ? Paint.Kind.Stone : Paint.Kind.Cloth, c - half, c + half, j == 0 ? Paint.Brass : (i + j) % 3 == 0 ? Paint.Block : Paint.Red);
+                        made.Add(Loose(root, c, Mathf.Min(half.x, half.y), baked, p));
+                    }
+                return made;
+            };
         }
 
         // The throne's balcony on the end wall, `y` up: too high to be reached from the stair's top.

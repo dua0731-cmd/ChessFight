@@ -1011,6 +1011,7 @@ namespace ChessFight.RagdollLab
             knockBy = null;
             knockWhat = null;
             if (Floating) return;   // the water catches it
+            if (GiantSturdy) return;   // R1258: too big
             if (KingCallShielded) return;   // on its way in to its king (R146)
             if (WardCatchesKnockdown(cause)) return;   // JY-skill-lab: under a close guard (근접 호위): a stagger instead
             DropHook();
@@ -1338,7 +1339,7 @@ namespace ChessFight.RagdollLab
             Vector3 ownAnchor = anchorVel - frame;
             upSettle = Mathf.Max(0f, upSettle - dt);
             float accel = (moving ? p.acceleration * RiseFactor() : StopDeceleration(p)) * (planted ? 1f : p.airControl)
-                          * Mathf.Min(CcAccelScale, FloorSlipAccelScale);   // the set 4판's slippery feet (PawnRushSkills/RagdollPawn.Cc.cs), a slippery floor (RagdollPawn.FloorSlip.cs)
+                          * Mathf.Min(CcAccelScale, FloorSlipAccelScale) * SeventhAccelScale;   // the set 4판's slippery feet (PawnRushSkills/RagdollPawn.Cc.cs), a slippery floor (RagdollPawn.FloorSlip.cs)
             // Push off in steps instead of gliding: thrust peaks as each foot takes weight.
             if (p.stanceThrust > 0f && planted && moving)
             {
@@ -1779,6 +1780,7 @@ namespace ChessFight.RagdollLab
         /// <summary>Every stamina cost goes through here: climbing, sprinting, thrashing, diving.</summary>
         void UseStamina(RagdollParams p, float amount)
         {
+            amount *= SeventhStaminaScale;   // R1258
             if (amount <= 0f) return;
             stamina = Mathf.Max(0f, stamina - amount);
             staminaIdle = 0f;
@@ -3228,6 +3230,7 @@ namespace ChessFight.RagdollLab
             StatusPose(ref armL, ref armR, ref chest, ref head);
             ReelPose(ref armL, ref armR, ref chest, ref head, ref thighL, ref thighR);   // a machine's landing
             HangPose(ref armL, ref armR, ref chest, ref thighL, ref thighR, ref footL, ref footR);   // R1131: on the course eagle's legs
+            GiantPose(ref armL, ref armR, ref chest, ref head, ref thighL, ref thighR, ref footL, ref footR);   // R1258 (RagdollPawn.Giant.cs)
             reachPosed = reached && armL == reachL && armR == reachR;   // R1155: the arms reach (and nothing above has taken them over)
 
             SetPuppet(BodyId.Chest, chest);
@@ -3695,6 +3698,7 @@ namespace ChessFight.RagdollLab
         public void TakeHit(Vector3 push, float knockdownSeconds, float staminaDamage, bool drop)
         {
             if (NetworkPuppet) return;
+            if (GiantSturdy) return;   // R1258: too big
             if (KingCallShielded) return;   // on its way in to its king (R146)
             var p = P;
             if (stamina < 0f) stamina = p.climbStaminaMax;

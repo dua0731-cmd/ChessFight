@@ -63,6 +63,10 @@ namespace ChessFight.Game
         // R880: how fast the widening is eased (1/s; 2.5 as before). The practice yard's eagle sets it quicker while it
         // is ridden (a catch's close look is over in half a second) and back.
         public static float WidenEase = 2.5f;
+        // R1258 (폰 러쉬 추가판, the giant pawn): the same asked of the body itself - one many times its size is followed from farther off
+        // (GiantPawnBody) - and how far back its camera may stand: aim point, the way back, the reach. Null: nothing.
+        public static System.Func<Transform, Vector2> BodyWiden;
+        public static System.Func<Transform, Vector3, Vector3, float, float> Within;
         Vector2 widened;
         // R1123 (2-8 royal jewel workshop, a light that is ridden): a place may turn the view where the followed body is -
         // a flat direction the camera's yaw is eased towards (SteerEase per second), so a body carried along a light looks
@@ -232,6 +236,7 @@ namespace ChessFight.Game
             // (a film steps the game by a fixed time a picture, however long that picture takes: BotRunFilm. In the game captureDeltaTime is 0.)
             float dt = Time.captureDeltaTime > 0f ? Time.captureDeltaTime : Time.unscaledDeltaTime;
             var widenTo = Widen != null && target != null && !FreeFly ? Widen(target.position) : Vector2.zero;
+            if (BodyWiden != null && target != null && !FreeFly) widenTo += BodyWiden(target);
             widened = Vector2.Lerp(widened, widenTo, 1f - Mathf.Exp(-WidenEase * dt));
             // R710 (승규 "마우스 스크롤로 조절 못하게"): in a widened place the wheel does nothing and the camera stands at
             // the distance it was set up with (the scene's, or the settings' 카메라 거리) plus the place's - the same for
@@ -339,6 +344,7 @@ namespace ChessFight.Game
             // own colliders never count, nor a moving part that only sweeps past (CameraSeeThrough), nor the other pieces.
             float reach = Mathf.Lerp(distance, setupDistance > 0f ? setupDistance : distance, fixedBlend) + Mathf.Max(0f, widened.y);
             reach = Mathf.Lerp(reach, Mathf.Min(reach, AimReach), aimK);
+            if (Within != null) reach = Within(target, pivot, back, reach);
             // R1127 ②: thin things standing free (a post, a rail, a rung, a frame's bar) are looked past by the sweep
             // (CameraThin); it stops at walls only.
             CameraThin.Begin();
