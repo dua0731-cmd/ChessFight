@@ -214,6 +214,9 @@ namespace ChessFight.RagdollLab
         // its facing; size: the seconds (RagdollPawn.RespawnGuard.cs). Every PC counts them itself and its enemies' screens
         // blink the body meanwhile (PawnRushSkillFx.RespawnBlink.cs). Last, so no kind's number moves; an older PC skips it.
         RespawnGuard,
+        // R1241: the queen's greatsword, 연속 체크 (RagdollPawn.QueenBlade.cs). count: what happened (QueenBladeFx), target: the one
+        // struck, at / dir: where and which way, size: its seconds or how hard, normal.x: the "체크!"s of the combo so far.
+        QueenBlade,
     }
 
     public struct SkillFxEvent

@@ -110,10 +110,14 @@ namespace ChessFight.Network
         // driven ultimate played out on the key (RagdollPawn.HolyDescent.cs); Sword Fight's loadout gives it to the bishop
         // (SwordFightSkills.RushUltOf), Pawn Rush keeps the long diagonal.
         public const int HolyDescent = 182;
+        // R1241 (dy 2026-12-30: "지금 나온 스킬들은 다 엄청 마음에 들어. 바로 진행하자"): the queen's greatsword, 연속 체크 - five steps on
+        // one key, each opened by the one before striking somebody (RagdollPawn.QueenBlade.cs). 183..214 and 220..224 are other
+        // pieces' (the bishop's prayer, its rope, the knight), made at the same time.
+        public const int QueenBlade = 215;
 
         /// <summary>One of the set 4판's skills (136..180, and the diagonal hit split off the two steps, 181): the skill
         /// tree's own list; every other one is retired.</summary>
-        public static bool SetFour(int id) => (id >= Trip4 && id <= WallBuild) || id == DiagHit;
+        public static bool SetFour(int id) => (id >= Trip4 && id <= WallBuild) || id == DiagHit || id == QueenBlade;
 
         /// <summary>One of the ten the user wrote (171..180, the "JY" tag), and the diagonal hit split off its two steps (181).</summary>
         public static bool SetFourJY(int id) => (id >= StepsDiag && id <= WallBuild) || id == DiagHit;
@@ -180,7 +184,7 @@ namespace ChessFight.Network
                 case RopePassant: case SwordThrow: case PinBeam: case JumpStomp: case TWall:
                     return 2;
                 case RookDive: case Timber: case GatePig: case Insolent: case Procession: case ThroneDrop: case QueenSac4: case QueensGambit:
-                case KettleBow: case Giant: case Strongman: case WallBuild:
+                case KettleBow: case Giant: case Strongman: case WallBuild: case QueenBlade:
                     return 3;
                 default:
                     return SetFour(id) ? 1 : 0;

@@ -179,6 +179,7 @@ namespace ChessFight.RagdollLab
         {
             // R1034: a respawn's guard blinks on the enemies' screens whether the effects are on or not (a rule, not a show).
             if (e.kind == SkillFxKind.RespawnGuard) { RespawnBlinkBegin(e); return; }
+            if (e.kind == SkillFxKind.QueenBlade) { QueenBladeMoment(e); return; }   // R1241 (PawnRushSkillFx.QueenBlade.cs)
             if (!effects) return;
             stopBy = e.by;
             stopTarget = e.target;

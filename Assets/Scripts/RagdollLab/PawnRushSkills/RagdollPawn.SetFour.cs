@@ -629,6 +629,7 @@ namespace ChessFight.RagdollLab
                     SetFourBKeys();   // bundle 나 (RagdollPawn.SetFourB.cs)
                     SetFourCKeys();   // bundle 다 (RagdollPawn.SetFourC.cs)
                     SetFourJYKeys();  // the user's own (RagdollPawn.SetFourJY.cs)
+                    QueenBladeKeys(); // the queen's greatsword (RagdollPawn.QueenBlade.cs)
                     break;
             }
         }
@@ -809,6 +810,7 @@ namespace ChessFight.RagdollLab
             ClearSetFourBStates();
             ClearSetFourCStates();
             ClearSetFourJYStates();
+            QbForget();
             bricks4.Clear();
             pits4.Clear();
             waters4.Clear();

@@ -182,6 +182,9 @@ namespace ChessFight.RagdollLab
                 "키 = 3초 동안 머리 톱니가 돎 (빨라지지 않음, 몰 수 있음)\n닿는 적을 위로 쾅 · 중급 · 쿨 12초"),
             Made(PawnRushSkillIds.RookLift, "룩 리프트", PieceKind.Rook, SkillOrigin.Set4, SkillTag.Place | SkillTag.Block,
                 "키 = 룩은 옆으로 비켜서고, 선 자리에서 지름 3 m 탑이 0.5초에 4 m 솟아 3초 (위에 있던 모두가 함께 올라감)\n꼭대기 둘레의 성가퀴 때문에 누구도 옆으로 못 나감, 탑이 내려오면 다 같이 내려옴 · 비켜설 곳이 없으면 안 나감 · 중급 · 쿨 12초"),
+            Made(PawnRushSkillIds.QueenBlade, "연속 체크 (대검)", PieceKind.Queen, SkillOrigin.Set4, SkillTag.Block | SkillTag.Move,
+                "같은 키로 이어지는 다섯 단계, 맞혀야 다음이 열림: ① 오픈 파일 (칼을 끌며 9 m 돌격, 적을 더미로 밀어붙임) → ② 캡처 (퍼 올려 보는 쪽으로 던짐) → ③ 퍼페추얼 체크 (칼에 끌려 2.8초 회전, 이동 키로 방향만 조금, 닿으면 핀볼) → ④ 퀸 희생 (칼을 던져 쓸어 담고 바닥에 꽂음, 퀸은 맨손) → ⑤ 체크메이트 (칼까지 달려가 탑만큼 키워 쓰러뜨림, 깔리면 납작이)\n"
+                + "맞을 때마다 모두에게 \"체크!\", 마지막만 \"체크메이트!\" · 준비 중이나 맨손일 때 태클 맞으면 끊김 · 상급 · 쿨 30초"),
             Made(PawnRushSkillIds.CrownToss, "왕관 헌납", PieceKind.Queen, SkillOrigin.Set4, SkillTag.Block,
                 "키 = 겨눈 쪽으로 왕관을 던짐 (12 m 포물선)\n맞은 적의 머리에 씌워짐: 무거움 3초 · 빗나가면 사라짐 · 초급 · 쿨 6초"),
             Made(PawnRushSkillIds.Insolent, "무엄하다!", PieceKind.Queen, SkillOrigin.Set4, SkillTag.Block,
@@ -529,6 +532,7 @@ namespace ChessFight.RagdollLab
             { PawnRushSkillIds.GatePig, "성문을 벌려 앞의 적을 빨아들인다 (먹지는 않음)" },
             { PawnRushSkillIds.Mower, "머리 톱니를 돌리며 닿는 적을 띄운다" },
             { PawnRushSkillIds.RookLift, "탑을 솟게 해 위의 모두를 가둔 채 들어 올린다" },
+            { PawnRushSkillIds.QueenBlade, "대검으로 적진을 휩쓴다. 맞힐 때마다 다음 기술이 열린다" },
             { PawnRushSkillIds.CrownToss, "왕관을 던져 씌운다. 쓴 적은 무거워진다" },
             { PawnRushSkillIds.Insolent, "호통을 쳐 앞의 적들을 쪼꼬미로 만든다" },
             { PawnRushSkillIds.Procession, "붉은 카펫을 굴려 적을 김밥처럼 만다" },
