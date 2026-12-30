@@ -26,6 +26,8 @@ namespace ChessFight.PawnRush
         {
             public Vector3[] line;
             public float length, round, step;   // round: m a chevron goes before it starts again
+            public Bounds box;                  // round the line, in the frame's coordinates
+            public bool laid;                   // its chevrons have been put on it once
             public readonly List<Component> marks = new List<Component>();
             public readonly List<float> pitches = new List<float>();
         }
@@ -77,15 +79,17 @@ namespace ChessFight.PawnRush
             if (length < .8f) return;
             int count = Mathf.Max(1, Mathf.CeilToInt(length / Spacing - .001f));
             var run = new Run { line = line, length = length, step = step, round = count == 1 ? length : count * Spacing };
+            run.box = new Bounds(line[0], Vector3.zero);
+            foreach (var p in line) run.box.Encapsulate(p);
             for (int k = 0; k < count; k++)
             {
                 var go = new GameObject(name);
                 go.transform.SetParent(frame, false);
-                var p = go.AddComponent<DecalProjector>();
-                p.material = material;
-                p.drawDistance = drawDistance;
-                p.fadeScale = .85f;
-                run.marks.Add(p);
+                var mark = go.AddComponent<DecalProjector>();
+                mark.material = material;
+                mark.drawDistance = drawDistance;
+                mark.fadeScale = .85f;
+                run.marks.Add(mark);
                 run.pitches.Add(float.NaN);
             }
             runs.Add(run);
@@ -114,6 +118,10 @@ namespace ChessFight.PawnRush
 #if CF_URP
             time += Ahead;
             foreach (var run in runs)
+            {
+                // R1232: past its draw distance no chevron of the line is drawn, and where they lie is a function of the time
+                if (run.laid && !SeenNow.Near(frame, run.box, drawDistance + 8f)) continue;
+                run.laid = true;
                 for (int i = 0; i < run.marks.Count; i++)
                 {
                     var p = (DecalProjector)run.marks[i];
@@ -140,6 +148,7 @@ namespace ChessFight.PawnRush
                     float shown = Shown != null ? Shown(at) : 1f;
                     p.fadeFactor = edge * shown * (.78f + .22f * Mathf.Sin(time * 3.2f + i * 1.7f));
                 }
+            }
 #endif
         }
     }

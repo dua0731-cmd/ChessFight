@@ -27,7 +27,7 @@ main은 팀 시험용이고, 제출판은 Steam에 낼 판이다. **차이는 �
 | 2 · 6 | F9 탈주 지우기, F4 자유 카메라 | 있음 | 없음 | `TestSwitch` |
 | 3 | 폰 러쉬 개선판 | 고를 수 있음 | 기본판만 | `TestSwitch.TeamBuild` (R1197) |
 | 4 | 방 생성 봇 | 움직임 | 움직임 | R1201 |
-| 5 | F2 스킬 창 | 방 생성 방의 방장 | 없음, 방은 게임 기본 스킬로 함 | `SteamPawnRushLink.HookLoadout`, `PawnRushCourseSkills` |
+| 5 | F2 스킬 창 | 방 생성 방의 방장 | 없음, 방은 게임 기본 스킬로 함. 팀 빌드에서 저장된 구성도 읽지 않고, 다른 PC의 변경 요청도 받지 않음(R1232, 12-30) | `PawnRushCourseSkills.LoadoutEdits` |
 | 7 · 8 · 9 | 플레이 로그, 움직임 기록, 구간 기록 파일 | 있음 | 없음. 익명 키의 비밀 값도 빌드에서 빠짐 | `TestSwitch.Logs`, `PawnRushPlayRecord.Secret` |
 | 10 | 전적, 왕관과 산 물건, 탈주 기록, 돌아갈 경기 | 그대로 | 새로 시작 | `SteamEdition.SavedKey` |
 | 11 · 31 | Steam 순위 | 있음 | 없음: 단추와 표시, 안내 글, 순위 판 세기, 순위표에 올리기 | `SteamEdition.Leaderboards` |
@@ -43,6 +43,7 @@ main은 팀 시험용이고, 제출판은 Steam에 낼 판이다. **차이는 �
 | 38 | Unity로 보내는 통계 설정 둘 | 켜짐(그대로) | 빌드하는 동안 끄고 뒤에 되돌림 | `QuietForUnity` (`SteamSubmissionBuild.cs`) |
 | 42 | 왕의 서재의 F2 카메라 | 있음 | 없음 | `TestSwitch.Allowed` |
 | 43 | Steam에 연결하지 못했을 때의 글 | 앱 번호가 붙음 | 번호 없음 | `SteamSession.InitFailure` |
+| 44 | 기록 파일(Player.log)의 함수 이름 | 그대로 | 일반 로그와 경고에는 없음, 오류와 예외에는 남음(R1232, 12-30) | `SubmissionLog` (`SteamRelaunch.cs`) |
 
 미니게임 열 곳과 엔딩은 두 판이 같다.
 

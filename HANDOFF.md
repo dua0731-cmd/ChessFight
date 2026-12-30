@@ -36,6 +36,13 @@ R496까지의 원본 HANDOFF 전체는 [이전 인계 기록](Docs/Archive/HANDO
 
 ## 0. 최근 기록 (최근 열 개 안팎)
 
+> **R1232 · 2026-12-30 · 12-29 빌드 시험의 로그 분석: mono 시험판과 첫 IL2CPP 빌드, 제출판의 저장된 스킬 구성 막기 (main에 푸시 12-30, 제출판 빌드로 미확인):** 전문은 [빌드 시험 12-29](Docs/Network/BUILD_TEST_2026-12-29.md). **느린 네 맵 조사와 첫 고침(12-30, 사용자 "1번"):** 마구간은 바닥 짚 눌림 계산과 깃발 천이 다음 구간까지 계속 돌아 판 전체가 느리고, 세탁장은 그 영향을 받은 것으로 보인다. 대연회장은 그리기 양 · 분수 · 식탁보, 동물원은 물. 고친 것은 화면이 그대로인 것만: 짚은 눌린 조각만 셈하고, 깃발 · 천 · 초콜릿 막은 안 보이면, 길 표시는 멀면 쉰다(새 `Assets/Scripts/PawnRush/SeenNow.cs`). 마구간 다음 구간에서 앞을 볼 때 스크립트 5.9 → 2.1 ms(이 PC 에디터), 빌드로 미확인. **이어서(12-30, 사용자 "대연회장과 마구간이 중요해", "보이는 모습이 다라서는 안돼"):** 모양은 그대로 두고 식탁보 · 분수 · 마구간 깃발 · 조련사 깃발 · 모델 따라가기의 계산만 줄임. 동물원 물은 화면 밖 물의 바닥 빛무늬만 쉬고, 폭포 그리기는 거의 줄이지 못함. 그리기 쪽 방법 넷은 재 보니 빨라지지 않거나 그림이 달라져 넣지 않음(다시 하지 말 것). 작은 소품 그림자 끄기는 모습이 달라져 하지 않는다. 빌드로 미확인. 숫자와 버린 방법은 같은 문서 2절.
+> - 참가자 PC 셋 기준 0.1초 넘는 멈춤이 10분당 12-22 5.7번 → mono 0.8번, IL2CPP 0.2번. **IL2CPP의 물리 담당 로그는 없어** 봇 · 업로드 · 독수리는 IL2CPP에서 확인 못 함.
+> - 남은 것: IL2CPP에서 끌 때 크래시 1번(덤프 필요), 나이트 마구간이 든 판이 전체로 느린 것.
+> - **막음(12-30, 사용자 "둘 다 막아주고"):** 제출판은 팀 빌드에서 저장된 F2 스킬 구성을 읽지 않고, 스킬 변경 요청도 받지 않는다(`PawnRushCourseSkills.LoadoutEdits` = `TestSwitch.Allowed`). 제출판 로그는 일반 줄과 경고에 함수 이름을 붙이지 않고 오류에는 남긴다(`SubmissionLog`, 사용자 "제출판만 … 오류는 남깁니다"). 팀 빌드는 그대로, 프로토콜 그대로. 점검(AI 자동): 팀판과 제출판 두 상태에서 규칙 시험, 모의 세션, 전체 컴파일 통과.
+> - **고침(12-30, 사용자 "확실하게 고칠 점은 고쳐"):** 구제가 시작되는 순간 모두가 함께 0.1초쯤 멈추던 것. 독수리 길 짜기의 준비를 여러 프레임에 나눔(`CourseEaglePlanner.MakeReady`). 에디터에서 동물원 102 ~ 109 → 12 ms, 맵 스무 곳의 계산 결과는 전과 같음. 비행 점검은 동물원과 마차뜰에서 통과(AI 자동). 모든 빌드에 해당, 프로토콜 그대로, 사용자 Unity · 빌드로 미확인.
+> - 프레임, 핑, 손실은 그 문서 §2. 폰 러쉬의 경기 중 핑과 손실은 로그에 적히지 않는다.
+
 > **R1179(이어서) · 2026-12-29 · `develop`을 main에 합침, 해외 지연 연구는 빼고: 제출 빌드를 main에서 뽑으려고 (합치기 · 문서, 프로토콜 v125 → v126, main에 푸시(12-29), 사용자 Unity · Steam 미확인):** 사용자 "스크린샷 내용대로 할 수 있도록 develop에 올렸던 내용들 전부 메인에 병합시켜줘."(스크린샷: main에서 `SteamEdition.ThisBranch`를 true로 바꾸고 빌드를 뽑으면 제출용 빌드가 된다는 안내) 이어서 해외 지연 연구를 두고 "일단 이 연구는 main에 올리지 말고 테스트를 통해서 …".
 > - **새로 main에 들어온 것:** 대계단의 흠을 고친 판(R1203), 초콜릿 분수에서 가만히 있는 폰도 미끄러짐(R1176 ②), 옷방의 두 갈래가 만나는 곳의 모델(R1202), 떨어질 때의 카메라를 더 고친 셋(R1127 ⑦), 봇 도구의 `-botPilot` 고침(R1152). 아래 기록에서 이것들에 "main 아님" · "`develop`에만"이라고 적힌 것은 그 전의 말이다.
 > - **main에 넣지 않은 것(`develop`에만 있음):** 경기마다 회선 기록 한 줄과 지연 시뮬레이터(R1225), 짧게 이어 그리기(R1228), 뒤따르는 매칭 거리. 사용자가 시험 자료를 주면 그때 정한다. **`develop`을 통째로 main에 합치면 이것도 들어가니, 그 전에는 필요한 커밋만 골라(cherry-pick) main에 넣는다.** main에 되돌린(revert) 기록이 없어서, 정해지면 `develop`을 그대로 합치면 들어온다.
@@ -990,7 +997,7 @@ Prototype의41개 C# 파일은7개 asmref로 기존 어셈블리에 속한다.
 | 무엇이든 처음 | 이 파일 → [REQUIREMENTS](Docs/Project/REQUIREMENTS.md) · [DECISIONS](Docs/Project/DECISIONS.md) · [PITFALLS](Docs/Environment/PITFALLS.md) | 현재 main의 관련 파일만 |
 | Safe Mode · 컴파일 · 클릭 오류 | [PITFALLS](Docs/Environment/PITFALLS.md) · [SETUP](Docs/Environment/SETUP.md) | 관련 asmdef · Editor · 입력 경로 |
 | 검사 · 빌드 | [AI_WORKFLOW](Docs/Environment/AI_WORKFLOW.md) · [VALIDATION](Docs/Network/VALIDATION.md) · [SETUP §4 빌드 배포](Docs/Environment/SETUP.md) | `Tools/Test-NetworkCore.ps1` · `Test-NetworkCompile.ps1` · `Tools/Run-*.ps1`(맵 · 화면마다 하나, 사본 Unity에서) · `SteamAppIdBuildStep` |
-| 여러 PC 테스트 · 빌드 시험 로그 | [FOUR_PLAYER_TEST](Docs/Network/FOUR_PLAYER_TEST.md) → 최근 [빌드 시험 12-26](Docs/Network/BUILD_TEST_2026-12-26.md) · [12-22](Docs/Network/BUILD_TEST_2026-12-22.md) · [12-09](Docs/Network/BUILD_TEST_2026-12-09.md)(그 앞은 같은 폴더 `BUILD_TEST_*`, Player.log 읽는 법은 [11-15](Docs/Network/BUILD_TEST_2026-11-15.md)) | 코드 없음 |
+| 여러 PC 테스트 · 빌드 시험 로그 | [FOUR_PLAYER_TEST](Docs/Network/FOUR_PLAYER_TEST.md) → 최근 [빌드 시험 12-29](Docs/Network/BUILD_TEST_2026-12-29.md) · [빌드 시험 12-26](Docs/Network/BUILD_TEST_2026-12-26.md) · [12-22](Docs/Network/BUILD_TEST_2026-12-22.md) · [12-09](Docs/Network/BUILD_TEST_2026-12-09.md)(그 앞은 같은 폴더 `BUILD_TEST_*`, Player.log 읽는 법은 [11-15](Docs/Network/BUILD_TEST_2026-11-15.md)) | 코드 없음 |
 | 다른 브랜치를 main에 병합 | [PITFALLS R507](Docs/Environment/PITFALLS.md) · [SETUP](Docs/Environment/SETUP.md) · [작업 계획](Docs/Project/WORKPLAN_UI_BOTS_STEAM.md) | 부딪친 파일 |
 | 파일 · 메뉴 · Prototype 정리 | [R497 정리 안내](Docs/Architecture/PROJECT_CLEANUP_R497.md) → [STRUCTURE](Docs/Architecture/STRUCTURE.md) | 경로 문자열 · asmref · 메타 · 생성기 |
 | 용량 정리 · 지운 파일 되살리기 | [R961 정리 기록](Docs/Architecture/PROJECT_CLEANUP_R961.md) | `git checkout 3f06ec13 -- <경로>` |

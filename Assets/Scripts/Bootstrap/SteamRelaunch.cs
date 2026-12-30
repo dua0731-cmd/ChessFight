@@ -26,4 +26,18 @@ namespace ChessFight.Game
             Application.Quit();
         }
     }
+
+    // R1232 (the user 12-30: "제출판만 일반 로그와 경고의 함수 이름을 끄고, 오류는 남깁니다"): the submission's Player.log has no function
+    // names under its plain lines and warnings - under IL2CPP they were 70 % of the file. Errors, exceptions and asserts keep theirs:
+    // a player's log has to say where one came from. The team's builds log as they always have.
+    static class SubmissionLog
+    {
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void Quiet()
+        {
+            if (!SteamEdition.On || Application.isEditor) return;   // (in the Editor it would stay as the project's setting)
+            Application.SetStackTraceLogType(LogType.Log, StackTraceLogType.None);
+            Application.SetStackTraceLogType(LogType.Warning, StackTraceLogType.None);
+        }
+    }
 }

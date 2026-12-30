@@ -200,6 +200,12 @@ namespace ChessFight.RagdollLab
         {
             if (skills == null) return;
             if (skills.loadout == null) skills.loadout = PawnRushLoadout.Preset(0);
+            // R1232: a build without this window reads nothing back.
+            if (!PawnRushCourseSkills.LoadoutEdits)
+            {
+                skills.loadout.CopyFrom(PawnRushFunHud.GameLoadout());
+                return;
+            }
             // (12-05 fun test, PawnRushFunHud.cs: while the pawn's F is the old step, a key of its own and the test's loadout.)
             string kept = PlayerPrefs.GetString(PawnRushFunHud.KeptKey(Pref), "");
             var loadout = string.IsNullOrEmpty(kept) ? PawnRushFunHud.GameLoadout() : PawnRushLoadout.Decode(kept);
