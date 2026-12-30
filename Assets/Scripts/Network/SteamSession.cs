@@ -486,7 +486,10 @@ namespace ChessFight.Network
         //      And (the same day, before v125 left that PC) the match's and the yard's inputs carry the mouse wheel, one byte
         //      each: a client's bishop lets its rope out and takes it in. An older host would refuse every input.
         // v126 (2026-12-29): main's v125 and develop's v124 joined. Nothing else changed, but neither side's builds have both.
-        public const string Protocol = "chessfight.dua0731.network.v126";
+        // v127 (R1122, 2026-12-30): the royal alchemy lab came in from seoungtest with its level of 12-29 and 12-30 (the open
+        //      flask, the exit spout, the fire wall, the froth's reach) and its models. No packet changed, but every PC builds
+        //      the course and runs its devices for itself: an older one would show another lab than the host's.
+        public const string Protocol = "chessfight.dua0731.network.v127";
         // The Steam App ID this project runs under until it has one of its own: Valve's public test app (Spacewar),
         // the same number as the project root's steam_appid.txt. A real App ID changes both (and see EnsureAppId).
         public const uint DevAppId = 480;

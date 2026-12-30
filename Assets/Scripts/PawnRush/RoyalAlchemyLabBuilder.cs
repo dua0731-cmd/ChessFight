@@ -24,10 +24,14 @@ namespace ChessFight.PawnRush
     // anywhere (the user, 12-16): the machines are seen.
     public static partial class RoyalAlchemyLabBuilder
     {
-        public const string FrameName = "Alchemy lab (the entry's floor at section y 0)", RoofName = "AL roof";
+        public const string FrameName = "Alchemy lab (the entry's floor at section y 0)";
 
         // ------------------------------------------------------------------ the place (alchemy_lab_layout.py)
         public const float L0 = 0f, L1 = 4.4f, L2 = 8.8f, L3 = 13.2f, L4 = 17.6f, Ceiling = 34f, Cellar = -9f;
+        // 12-29, the user: "지붕 없애주고 2번 째 사진 관 낮춰줘". The hall is open at the top: Ceiling is where its walls end. The chimneys stand
+        // FlueH over their athanors' tops, and what hung from the ceiling hangs in an iron gantry (its top) or stands on struts.
+        public const float FlueH = 9f, Gantry = 15f, GantryX = 8.9f;
+        public static readonly float[] GantryZ = { 8.2f, 20.5f, 32.6f };
         public static readonly Vector2 HallC = new Vector2(0f, 40f);
         public const float HallR = 40f, HallWall = 1f, DoorHalf = 6.5f, DoorH = 6f;
         public const float EntryX0 = -6f, EntryX1 = 6f, EntryZ1 = 7f;
@@ -86,9 +90,10 @@ namespace ChessFight.PawnRush
         public static readonly Vector2 EastDir = new Vector2(.9528f, -.3037f);
         public const float WormDeg = 109.13f, WormW = 2.4f, WormDepth = .5f, WormLanding = 2.8f;
         // Grey box: the east athanor's top is one floor, so anticlockwise from the worm (153 degrees, no pots) would reach the
-        // pier sooner than the way round past the pots (207 degrees). A brick fire wall at rail height, which cannot be held,
-        // runs from the flue out past the rim just beyond the worm's top and shuts that side.
-        public const float FireWallDeg = 126f, FireWallH = 1.2f, FireWallThick = .5f, FireWallOut = 1.2f;
+        // pier sooner than the way round past the pots (207 degrees). A brick fire wall, which cannot be held, runs from the
+        // flue out past the rim just beyond the worm's top and shuts that side. 2.4 m: at rail height (1.2 m) a jump and a
+        // dive went over it (12-29, the user: "점프 다이빙으로 넘어가 지니깐 높게"; the play check's P36 tries it with the real pawn).
+        public const float FireWallDeg = 126f, FireWallH = 2.4f, FireWallThick = .5f, FireWallOut = 1.2f;
 
         // ⑤ the pot stills round the east athanor's flue (degrees about the athanor, 3.6 m out)
         public static readonly float[] PotsDeg = { 40f, -25f, -75f };
@@ -170,6 +175,7 @@ namespace ChessFight.PawnRush
 
             lab.GetComponent<PawnRushSection>().Describe(RoyalAlchemyLabSection.Id, RoyalAlchemyLabSection.DisplayName,
                 PawnRushSection.SlotKind.Obstacle, RoyalAlchemyLabSection.Entry, RoyalAlchemyLabSection.Exit, 0f, Beats());
+            if (Application.isPlaying) content.AddComponent<RoyalAlchemyLabDressing>();   // 12-29: the Blender models over the grey
             content.SetActive(true);   // the devices wake here with their pose on the clock
         }
 
@@ -289,9 +295,6 @@ namespace ChessFight.PawnRush
                     Pipe(at, "AL cask", V(c.x - 1.6f, Cellar + 1.1f, c.z + k * 2.3f), V(c.x + 1.6f, Cellar + 1.1f, c.z + k * 2.3f), 2.2f, Cask);
                 Pipe(at, "AL cask", V(c.x - 1.6f, Cellar + 3f, c.z + 1.15f), V(c.x + 1.6f, Cellar + 3f, c.z + 1.15f), 2.2f, Cask);
             }
-            // The ceiling (a picture; the overview pictures leave it out).
-            var roof = b.Group(RoofName);
-            Picture(roof, "AL ceiling", V(0f, Ceiling + .25f, HallC.y), V(2f * HallR + 2f, .5f, 2f * HallR + 2f), Look.NoClimb);
         }
 
         // ------------------------------------------------------------------ ① the entry plate and the stem pipe (0 -> 4.4 m)
@@ -307,11 +310,18 @@ namespace ChessFight.PawnRush
             var down = Vector3.Cross(along.normalized, Vector3.right).normalized;   // under the walk, square to it
             if (down.y > 0f) down = -down;
             Pipe(at, "AL stem copper pipe", V(0f, L0, StemZ0) + down * 3.2f, V(0f, L1, StemTop) + down * 3.2f, 5f, Copper);
-            // The iron posts that hang it from the ceiling, each with its shield plate on the walk's east half.
+            // The iron gantry's posts along the walk, each with its shield plate on the walk's east half, and its columns from the store's
+            // floor beyond the bellows.
+            foreach (float z in GantryZ)
+            {
+                YardKit.Cylinder(at, "AL gantry column", V(GantryX, (Cellar + Gantry) * .5f, z), Vector3.up, .56f, Gantry - Cellar, Iron, YardKit.Solid.NoClimb);
+                Pipe(at, "AL gantry beam", V(PostX, Gantry - .4f, z), V(GantryX, Gantry - .4f, z), .5f, Iron);
+            }
+            foreach (float x in new[] { PostX, GantryX }) Pipe(at, "AL gantry beam", V(x, Gantry - .4f, StemZ0 + .4f), V(x, Gantry - .4f, StemZ1 + 1.2f), .5f, Iron);
             foreach (float z in PostsZ)
             {
                 float y = StemY(z);
-                YardKit.Cylinder(at, "AL stem post", V(PostX, (y + Ceiling) * .5f, z), Vector3.up, .4f, Ceiling - y, Iron, YardKit.Solid.NoClimb);
+                YardKit.Cylinder(at, "AL stem post", V(PostX, (y + Gantry) * .5f, z), Vector3.up, .4f, Gantry - y, Iron, YardKit.Solid.NoClimb);
                 YardKit.Span(at, "AL wind shield", V(ShieldX0, y - .3f, z - ShieldHalf), V(ShieldX1, y + ShieldH, z + ShieldHalf), Look.NoClimb, YardKit.Solid.NoClimb);
             }
         }
@@ -396,7 +406,7 @@ namespace ChessFight.PawnRush
                 var at = b.Group("AL " + name);
                 var body = YardKit.Cylinder(at, "AL " + name, V(c.x, (Cellar + top) * .5f, c.y), Vector3.up, 2f * TowerR, top - Cellar, Look.NoClimb, YardKit.Solid.NoClimb);
                 body.AddComponent<CourseFloor>();
-                YardKit.Cylinder(at, "AL " + name + " flue", V(c.x, (top + Ceiling) * .5f, c.y), Vector3.up, 2f * FlueR, Ceiling - top, Soot, YardKit.Solid.NoClimb);
+                YardKit.Cylinder(at, "AL " + name + " flue", V(c.x, top + FlueH * .5f, c.y), Vector3.up, 2f * FlueR, FlueH, Soot, YardKit.Solid.NoClimb);
                 // The sand bed round the flue and the fire door low on the athanor (pictures; the fire itself is code, later).
                 YardKit.Cylinder(at, "AL " + name + " sand bed", V(c.x, top + .03f, c.y), Vector3.up, 2f * (FlueR + 2.6f), .06f, Foam, YardKit.Solid.None);
             }
@@ -447,17 +457,12 @@ namespace ChessFight.PawnRush
         static void Landings(CourseBuilder b)
         {
             var at = b.Group("AL landings");
-            // The forked-pipe landing (17.6 m): a piece of a ring before the tank and its neck back to the top deck, hung from the
-            // vault on smooth rods at its four corners (pictures: nothing to hold), out of every throw of the pressure fork and
-            // out of the view along its line.
+            // The forked-pipe landing (17.6 m): a piece of a ring before the tank and its neck back to the top deck, on three
+            // struts off the tank's side (pictures), under every throw's end and out of the view along the fork's line.
             Sector(at, "AL forked-pipe landing", TankC, ForkR0, ForkR1, ForkBack - ForkHalf, ForkBack + ForkHalf, L4, .6f, Look.Floor);
             Sector(at, "AL forked-pipe landing neck", TankC, ForkR1 - .1f, ForkR2, ForkBack - ForkNeck, ForkBack + ForkNeck, L4, .6f, Look.Floor);
-            foreach (float s in new[] { -1f, 1f })
-                foreach (float r in new[] { ForkR0 + .3f, ForkR1 - .3f })
-                {
-                    Vector3 foot = Polar(TankC, r, ForkBack + s * (ForkHalf - 1.2f), L4);
-                    Pipe(at, "AL landing rod", foot, V(foot.x, Ceiling, foot.z), .15f, Iron);
-                }
+            foreach (float s in new[] { -24f, 0f, 24f })
+                Pipe(at, "AL landing strut", Polar(TankC, TankR, ForkBack + s, L4 - 4.6f), Polar(TankC, ForkR0 + 1.1f, ForkBack + s, L4 - .78f), .32f, Iron);
             // The cooling tank: an iron-hooped wooden tub standing on the store's floor, its lid at 17.6 m.
             var tank = YardKit.Cylinder(at, "AL cooling tank", V(TankC.x, (Cellar + L4) * .5f, TankC.y), Vector3.up, 2f * TankR, L4 - Cellar, Look.NoClimb, YardKit.Solid.NoClimb);
             tank.AddComponent<CourseFloor>();
@@ -466,8 +471,7 @@ namespace ChessFight.PawnRush
                 YardKit.Cylinder(at, "AL cooling tank hoop", V(TankC.x, y, TankC.y), Vector3.up, 2f * TankR + .15f, .3f, Iron, YardKit.Solid.None);
             // The receiving flask: its landing (the exit is its north edge) over the gold flask's mouth.
             Deck(b, "AL receiving flask landing", FlaskX0, FlaskX1, FlaskZ0, ExitZ, L4, 1f).transform.SetParent(at, true);
-            YardKit.Ball(at, "AL receiving flask", V(0f, 4.5f, 75.9f), 8f, Brass, YardKit.Solid.None);
-            YardKit.Cylinder(at, "AL receiving flask neck", V(0f, (7.5f + L4 - 1f) * .5f, FlaskLanding.z), Vector3.up, 2.8f, L4 - 1f - 7.5f, Brass, YardKit.Solid.None);
+            ReceivingFlask(b, at);   // RoyalAlchemyLabFlask.cs: open since 12-29, one can fall into it
             Picture(at, "AL receiving flask rim", V(0f, L4 + .03f, FlaskZ0 + .15f), V(FlaskX1 - FlaskX0, .06f, .3f), Brass);
         }
     }

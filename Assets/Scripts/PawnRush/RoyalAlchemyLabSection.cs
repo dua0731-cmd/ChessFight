@@ -45,7 +45,12 @@ namespace ChessFight.PawnRush
             if (buildIfEmpty && !HasContent) RoyalAlchemyLabBuilder.Build(this);
         }
 
-        void OnEnable() => ChessFight.Gameplay.FallDistanceRespawn.Cover(transform, FallRuleArea);
+        void OnEnable()
+        {
+            ChessFight.Gameplay.FallDistanceRespawn.Cover(transform, FallRuleArea);
+            ChessFight.Gameplay.FallDistanceRespawn.Except(transform, RoyalAlchemyLabBuilder.FlaskInside);   // 12-29: into the open flask's gold
+        }
+
         void OnDisable() => ChessFight.Gameplay.FallDistanceRespawn.Uncover(transform);
     }
 }

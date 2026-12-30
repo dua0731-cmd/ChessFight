@@ -68,6 +68,27 @@ namespace ChessFight.PawnRush.Editor
             return true;
         }
 
+        // Ways the ProgressPath does not run that the arrows show too (section frame).
+        static readonly (string map, Vector3[] way)[] Also =
+        {
+            // the lab's west athanor: its top is walked either way round its flue (12-30, the user: "화살표가 왼쪽으로 가라는데
+            // 굳이 왼쪽으로 갈 필요가 없어 오른쪽으로 갈 우회로가 있잖아"); from where the bridge lands round the east to the pier
+            ("Mid_2-7_RoyalAlchemyLab", Round(-29f, 50f, 6f, 4.4f, -106f, 87f)),
+        };
+
+        // The way round (x, z) at r m, `from` to `to` degrees (0: +x, 90: +z), m up.
+        static Vector3[] Round(float x, float z, float r, float y, float from, float to)
+        {
+            int n = Mathf.Max(1, Mathf.CeilToInt(Mathf.Abs(to - from) / 12f));
+            var way = new Vector3[n + 1];
+            for (int i = 0; i <= n; i++)
+            {
+                float a = Mathf.Lerp(from, to, (float)i / n) * Mathf.Deg2Rad;
+                way[i] = new Vector3(x + r * Mathf.Cos(a), y, z + r * Mathf.Sin(a));
+            }
+            return way;
+        }
+
         sealed class Spot
         {
             public Vector3 at, dir;      // section frame, on the route
@@ -189,6 +210,17 @@ namespace ChessFight.PawnRush.Editor
                     spots.Add(new Spot { at = Vector3.Lerp(a, b, (float)k / n), dir = flat.normalized, broken = cut && k == 0, leg = leg });
                 }
                 cut = false;
+            }
+            foreach (var also in Also)
+            {
+                if (also.map != todo[map]) continue;
+                for (int i = 1; i < also.way.Length; i++)
+                {
+                    Vector3 a = also.way[i - 1], b = also.way[i], flat = Vector3.ProjectOnPlane(b - a, Vector3.up);
+                    int n = Mathf.Max(1, Mathf.RoundToInt(flat.magnitude / Step));
+                    for (int k = i == 1 ? 0 : 1; k <= n; k++)
+                        spots.Add(new Spot { at = Vector3.Lerp(a, b, (float)k / n), dir = flat.normalized, broken = i == 1 && k == 0, leg = "also" });
+                }
             }
         }
 

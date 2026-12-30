@@ -172,7 +172,8 @@ namespace ChessFight.BotPlay
 
         protected override bool Struck(in Pose p, float x, float z)
         {
-            for (int k = 0; k < PotX.Length; k++) if ((p.M >> k & 1UL) != 0 && LabShape.Far(x, z, PotX[k], PotZ[k]) < T.FoamReach + Body) return true;
+            for (int k = 0; k < PotX.Length; k++)
+                if ((p.M >> k & 1UL) != 0 && LabShape.Far(x, z, PotX[k], PotZ[k]) < T.FoamReach * T.FoamStretch(x - PotX[k], z - PotZ[k], PotX[k] - Cx, PotZ[k] - Cz, Lab.TowerR) + Body) return true;
             return false;
         }
 

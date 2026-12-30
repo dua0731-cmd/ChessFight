@@ -58,6 +58,20 @@ namespace ChessFight.PawnRush
         public static long Fires(double period, double phase, double t) => (long)Math.Floor((t - phase) / period);
         public static double SinceFire(double period, double phase, double t) => Mod(t - phase, period);
 
+        // ⑦ The exit's spout (12-29, the user: "바닥에 있는 연기나 잔여물이 가운데 증류관을 타고 올라가서 투구 뚜껑이랑 이 출구 쪽에 발사되는 연출 ...
+        // 북쪽 출구 쪽 발사 타이밍은 평소에도 플레이어들한테 보여주는데 만약 북쪽 출구에 도달하는 플레이어가 있으면 그때 10명중 7명 정도는 맞게끔"): a charge
+        // leaves the floor every `Pulse` s, climbs the still's neck (`SpoutClimb` s before it is out), passes the helmet's valve
+        // (`SpoutPipe` s before, with every other rattle of the lid) and runs down the beak pipe to the spout over the exit's
+        // gold ring, which blows for `SpoutOn` s. The lid's throws come down there 0.1 s before (4.5 s + 1.28 in the air), so whoever
+        // comes with a full charge is caught, and three charges of ten are spent at the valve: the spout only coughs.
+        public const double SpoutPhase = .95, SpoutOn = .8, SpoutPipe = 3.45, SpoutClimb = 6.0;
+        public static long Spout(double t) => Fires(Pulse, SpoutPhase, t);
+        public static bool SpoutFull(long n)
+        {
+            long k = (n % 10 + 10) % 10;
+            return k != 2 && k != 5 && k != 9;
+        }
+
         // ④ The cooling worm: the beam pump sends a hot slug up the worm every `PumpCycle` s at `SlugV` m/s; it is on the
         // worm from phase 0 until its tail has passed the top. The beam comes down over the last `BeamDown` s of a cycle.
         public const double PumpCycle = 3.0, SlugV = 2.0, SlugLen = 0.6, BeamDown = 0.6;
@@ -70,12 +84,61 @@ namespace ChessFight.PawnRush
         }
 
         // ⑤ Pot stills: pot k boils over every `PotCycle` s, `PotStagger` s after pot k - 1, foaming `Foam` s; its lid
-        // rattles `PotTell` s first. The foam throws anyone within `FoamReach` m (level, from the pot's middle) off the top.
+        // rattles `PotTell` s first. The froth wells out to `FoamReach` m (level, from the pot's middle) and throws whoever
+        // it touches off the top.
         public const double PotCycle = 6.0, PotStagger = 2.0, PotTell = 1.5, Foam = 2.0;
         public const float FoamReach = 3.2f;
         public static double PotPhase(int k, double t) => Mod(t - k * PotStagger, PotCycle);
         public static bool Foaming(int k, double t) => PotPhase(k, t) < Foam;
         public static bool PotTelling(int k, double t) => PotPhase(k, t) >= PotCycle - PotTell;
+
+        // How high the froth stands (m over the walk) `d` m level from the pot's middle, `t` s after it boiled: the picture's
+        // own shape (AlchemyBoil.shader's Skin, without its bubbles), so change both together. It wells out in .3 s, stands
+        // highest at the pot's mouth and as a .65 - .8 m tongue further out; 0 beyond it. 12-29, the user: "증류 단지 판정
+        // 상자를 저 연출에 맞게" (it threw whoever was within 3.2 m, up to 2.5 m in the air).
+        public static float FoamHeight(float d, float t, float stretch = 1f)
+        {
+            float reach = Mathf.Max(FoamReach * stretch * Mathf.Clamp01(t / .3f), 1.6f);
+            if (d >= reach) return 0f;
+            float y;
+            if (d < 1.56f)
+            {
+                float q = Mathf.Clamp01((d - .90f) / .66f);
+                y = Mathf.Lerp(1.92f, .74f, q * q * q * q);
+            }
+            else
+            {
+                float q = (d - 1.56f) / (reach - 1.56f), lip = (q - .84f) / .13f;
+                y = (.74f * Mathf.Pow(1f - q, 1.6f) + .40f + .32f * Mathf.Exp(-lip * lip)) * Mathf.Sqrt(Mathf.Clamp01(1f - Mathf.Pow(q, 9f)));
+            }
+            return y * Mathf.Clamp01(t / .12f);
+        }
+
+        // Whether the froth touches a pawn whose middle is `d` m from the pot's and whose feet are `feet` m over the walk:
+        // its side reaches `FoamBody` m nearer, and a film thinner than `FoamFilm` m does nothing.
+        public const float FoamBody = .2f, FoamFilm = .12f;
+        public static bool FoamTouches(float d, float feet, float t, float stretch = 1f)
+        {
+            float high = FoamHeight(Mathf.Max(0f, d - FoamBody), t, stretch);
+            return high > FoamFilm && feet < high;
+        }
+
+        // Out towards the athanor's rim the froth runs on over the edge (12-30, the user: "증류 단지 끝 부분으로 가면 한 번도
+        // 안걸리고 계속 갈 수 있어서 끝까지 다게 해줘": the walk's outer half metre lay past every pot's 3.2 m). How many times
+        // FoamReach it runs along (dx, dz) from a pot's middle, that middle (px, pz) from its tower's, `rim` the tower's
+        // radius: to `FoamOver` m past the edge within 45 degrees of straight out, as before beyond 75 degrees.
+        // AlchemyBoil.shader's Skin has the same: change both together.
+        public const float FoamOver = .25f;
+        public static float FoamStretch(float dx, float dz, float px, float pz, float rim)
+        {
+            float way = Mathf.Sqrt(dx * dx + dz * dz), from = Mathf.Sqrt(px * px + pz * pz);
+            if (way < 1e-4f || from < 1e-4f) return 1f;
+            float along = (px * dx + pz * dz) / way;
+            float weight = Mathf.SmoothStep(0f, 1f, (along / from - .26f) / .45f);
+            if (weight <= 0f) return 1f;
+            float edge = Mathf.Sqrt(Mathf.Max(0f, along * along + rim * rim - from * from)) - along;
+            return 1f + (Mathf.Max(1f, (edge + FoamOver) / FoamReach) - 1f) * weight;
+        }
 
         // ⑥ The helmet lid: every `LidCycle` s a ring of steam blows out of the neck's vents and spreads over the top deck
         // at `RingSpeed` m/s, `RingLow` .. `RingHigh` m over it (a dive goes under); a soot ring shows `LidTell` s first.
@@ -221,15 +284,13 @@ namespace ChessFight.PawnRush
     // the floor's edge. Only this PC's bodies (a network puppet is moved by the host; ILaunchable ignores it there too). The
     // circle steams a little over the last Smoke s and a white column stands on it as it throws (pictures).
     // v0.4 (12-28, the user: "딱 착지 하게 해줘"): thrown and left to itself a pawn came down at 12 m/s and slid three metres on
-    // before it stood, off the edge as often as not. Now the steam carries it the whole way (IMachineCarry, the flight the
-    // jewel workshop's lights use) along the very same arc, stands it on its feet at the landing with no speed left, and its
-    // legs wait HoldOnLanding s, so a key still held does not run it on.
-    // Later that day ("살짝만 작용 반작용 물리 작용 넣어줘 지금 너무 딱 착지 하는 느낌이야"): it was let go 5 - 11 cm over the floor with no
-    // speed, and simply stopped. Now its feet meet the floor, its knees give (Give) and the floor pushes back: PushBack of the
-    // speed it came down with goes up again, it skids on at Skid the way it flew, and it straightens from TouchLean, its own
-    // physics from there. (First it went on 10 - 16 cm, and not at all with somebody near: "아니 지금도 너무 딱 착지 하잖아 좀
-    // 밀려야지". Now about 0.8 m; the narrowest place has 1.5 m of floor ahead.) What cannot be carried (a stand-in, whoever a skill
-    // or the eagle already carries) and a weak throw are launched as before.
+    // before it stood, off the edge as often as not. Now the steam carries it (IMachineCarry, the flight the jewel workshop's
+    // lights use) to the landing, and its legs wait HoldOnLanding s, so a key still held does not run it on.
+    // 12-29 ("여전히 슈퍼점프 착지 할 때 너무 딱딱해 물리 작용 적용 시킬 수 있게 해"): it was carried all the way down and set on its feet.
+    // Now over the last Brake s the steam only eases it along the floor, down to LandSpeed, and at the floor lets it go with
+    // that and all its falling speed: the pawn's own physics lands it, loose for SoftFor s (ISoftLanding: the knees buckle,
+    // it pitches on into its way and comes up), safe from a knockdown by the floor. What cannot be carried (a stand-in, whoever
+    // a skill or the eagle already carries) and a weak throw are launched as before.
     // ⑦ The pressure fork's circles are these too: ForkPipes makes all but one of each row weak (Aim; WeakAt where that
     // changes from throw to throw), and a weak one throws as high but short, onto `weakTo` - a point in the air at its floor's
     // height, past every floor's edge - and the fall goes on into the store. Its column is as tall as the strong one's until
@@ -238,12 +299,13 @@ namespace ChessFight.PawnRush
     {
         public const float Tall = 2.6f, Burst = .7f, WeakBurst = .45f;
         public const float HoldOnLanding = .3f, FlightLean = 22f, LostAt = 2.5f;
-        // The landing's give and take: m the hips go down under a standing pawn's, the share of the falling speed the floor
-        // gives back, m/s it skids on at, degrees it still leans into the flight as it touches.
-        public const float Give = .07f, PushBack = .15f, Skid = 4.5f, TouchLean = 8f;
+        // The landing: s before the floor the steam starts to ease off along it, m/s it lets go at, s and share of its stiffness
+        // the body is loose for from then, degrees it still leans into the flight as it touches.
+        public const float Brake = .4f, LandSpeed = 4.5f, SoftFor = .3f, SoftStiffness = .45f, TouchLean = 8f;
+        // ... and then it reels on its feet (12-30, the user: "나는 좀 휘청거리고 그랬으면 좋겠어"): s and degrees.
+        public const float ReelFor = 1.4f, ReelDegrees = 40f;
         const float StandHips = .256f, Settle = .35f;   // a standing pawn's hips over its feet; s till the hips are on the arc
         const float Clear = .04f;                       // m the feet fly over the floor they come down on
-        const float CarryPull = 14f;                    // 1/s: how hard a carry pulls onto its point (RagdollPawn.Fly)
 
         [SerializeField] Transform space, steam;
         [SerializeField] float radius = 1.7f, period = 10f, phase, clearance = RoyalAlchemyLabTimes.JumpClearance, tell;
@@ -259,8 +321,6 @@ namespace ChessFight.PawnRush
             public Rigidbody body;
             public Vector3 from, velocity, aside, facing;
             public float high, seconds, t;
-            public int touch;       // steps since its feet were asked onto the floor
-            public Vector3 settle;  // where its hips are then
         }
 
         long lastFire = long.MinValue;
@@ -286,6 +346,8 @@ namespace ChessFight.PawnRush
         public bool Spent { get; set; }
 
         public bool WeakOn(long fire) => WeakAt != null ? WeakAt(fire) : weak;
+        // Whether this one is on its way along the arc.
+        public bool Carries(Transform hips) => riders.Exists(r => r.hips == hips);
         public long NextFire(double time) => RoyalAlchemyLabTimes.Fires(period, phase, time) + 1;
         // ⑦ on the lid: the last `Tell` s before a throw, when the strong circle shows itself.
         public bool Telling(double time) => tell > 0f && period - RoyalAlchemyLabTimes.SinceFire(period, phase, time) <= tell;
@@ -418,9 +480,11 @@ namespace ChessFight.PawnRush
                 if (lost && r.hips != null) r.carry.Drop(off < 2f * LostAt ? r.velocity + Physics.gravity * r.t : Vector3.down * .5f);
                 if (!lost && r.t >= r.seconds)
                 {
-                    if (Touch(r, dt)) continue;
-                    Vector3 came = r.velocity + Physics.gravity * r.seconds;
-                    r.carry.Drop(Vector3.ClampMagnitude(new Vector3(came.x, 0f, came.z), Skid) + Vector3.up * (-came.y * PushBack));
+                    // At the floor: let go with what it has left, and leave the landing to its physics.
+                    r.carry.Drop(VelocityOf(r, r.seconds));
+                    var soft = r.carry as ISoftLanding;
+                    soft?.LandSoft(SoftFor, SoftStiffness);
+                    soft?.Reel(r.facing, ReelFor, ReelDegrees);
                     r.legs?.HoldStill(HoldOnLanding);
                     riders.RemoveAt(i);
                     continue;
@@ -429,40 +493,33 @@ namespace ChessFight.PawnRush
             }
         }
 
-        // Its feet on the floor before the floor pushes back, a step each: to a few centimetres (Clear) over its spot, where it stops
-        // flying on; straight down onto the floor, the knees giving (Give); still. False: that is done. Not at once, because a
-        // body part that meets anything at 8 m/s knocks its pawn down (RagdollPawn's knockdownImpulseThreshold): it comes in at
-        // 13, and a toe that brushed a joint of the floor at that speed laid it flat. The pawn runs before this (its order), so
-        // what is asked now is done in the next step, from where this one leaves it. Along the floor it goes no faster than it
-        // flew: a pawn standing in the way is not rammed.
-        static bool Touch(Rider r, float dt)
+        // How far along the floor it is `t` s after the throw, and how fast (`speed`): a little over the arc's own speed, so
+        // that easing off over the last Brake s still ends on the landing, at LandSpeed. Its height is the arc's.
+        static Vector3 Along(Rider r, float t, out Vector3 speed)
         {
-            if (r.touch >= 3 || r.body == null) return false;
-            r.t = r.seconds;
-            Vector3 go = Vector3.zero;
-            if (r.touch == 0)
-            {
-                Vector3 next = r.body.position + (r.body.linearVelocity + Physics.gravity * dt) * dt, along = r.velocity;
-                go = HipsOf(r) - next;
-                float down = go.y;
-                go.y = along.y = 0f;
-                go = Vector3.ClampMagnitude(go, along.magnitude * dt) + Vector3.up * down;
-                r.settle = next + go;
-            }
-            else if (r.touch == 1)
-            {
-                go = Vector3.down * (Give + Clear);
-                r.settle += go;
-            }
-            r.touch++;
-            return r.carry.Carry(r.settle, go / dt - go * CarryPull, r.facing, TouchLean);
+            Vector3 way = r.velocity;
+            way.y = 0f;
+            float v = way.magnitude, all = r.seconds;
+            way = v > .01f ? way / v : Vector3.zero;
+            float brake = Mathf.Min(Brake, all * .5f), last = Mathf.Min(LandSpeed, v);
+            float cruise = (v * all - last * brake * .5f) / (all - brake * .5f), over = t - (all - brake);
+            if (over <= 0f) { speed = way * cruise; return way * (cruise * t); }
+            speed = way * (cruise - (cruise - last) * over / brake);
+            return way * (cruise * t - (cruise - last) * over * over / (2f * brake));
         }
 
-        // Where its hips are now: over the feet on the arc, from as high as they were to a standing pawn's.
+        static Vector3 VelocityOf(Rider r, float t)
+        {
+            Along(r, t, out Vector3 speed);
+            return speed + Vector3.up * (r.velocity.y + Physics.gravity.y * t);
+        }
+
+        // Where its hips are now: over the feet on the way, from as high as they were to a standing pawn's.
         static Vector3 HipsOf(Rider r)
         {
-            float on = Mathf.Clamp01(r.t / Settle);
-            return r.from + r.velocity * r.t + Physics.gravity * (.5f * r.t * r.t) + r.aside * (1f - on) + Vector3.up * Mathf.Lerp(r.high, StandHips + Clear, on);
+            float on = Mathf.Clamp01(r.t / Settle), t = Mathf.Min(r.t, r.seconds);
+            return r.from + Along(r, t, out _) + Vector3.up * (r.velocity.y * t + .5f * Physics.gravity.y * t * t)
+                   + r.aside * (1f - on) + Vector3.up * Mathf.Lerp(r.high, StandHips + Clear, on);
         }
 
         // Leaning into it on the way up, nearly upright again (TouchLean) well before the floor.
@@ -471,7 +528,7 @@ namespace ChessFight.PawnRush
             float k = r.seconds > 0f ? Mathf.Clamp01(r.t / r.seconds) : 1f;
             float lean = FlightLean * Mathf.Clamp01(k / .12f) * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.45f, .8f, k)));
             lean = Mathf.Max(lean, TouchLean * Mathf.Clamp01(k / .12f));
-            return r.carry.Carry(HipsOf(r), r.velocity + Physics.gravity * r.t, r.facing, lean);
+            return r.carry.Carry(HipsOf(r), VelocityOf(r, Mathf.Min(r.t, r.seconds)), r.facing, lean);
         }
     }
 
@@ -643,8 +700,9 @@ namespace ChessFight.PawnRush
 
     // ------------------------------------------------------------------ ⑤ a pot still
 
-    // A copper pot by the east athanor's ring walk: it boils over every PotCycle s and its foam throws anyone within reach
-    // off the athanor's top (outwards from the athanor); the lid rattles first. Foam is a picture.
+    // A copper pot by the east athanor's ring walk: it boils over every PotCycle s and its froth throws whoever it touches
+    // off the athanor's top (outwards from the athanor); the lid rattles first. The froth is a picture: FoamTouches is its
+    // shape.
     public sealed class PotStill : MonoBehaviour, IAlchemyPicture
     {
         [SerializeField] int pot;
@@ -669,7 +727,7 @@ namespace ChessFight.PawnRush
             if (lid != null)
             {
                 bool rattle = RoyalAlchemyLabTimes.PotTelling(pot, time);
-                float jig = rattle ? Mathf.Abs(Mathf.Sin((float)time * 40f)) * .18f : 0f;
+                float jig = rattle ? Mathf.Abs(Mathf.Sin((float)RoyalAlchemyLabTimes.PotPhase(pot, time) * 40f)) * .18f : 0f;
                 lid.localPosition = new Vector3(lid.localPosition.x, jig, lid.localPosition.z);
             }
             if (foam != null)
@@ -679,7 +737,13 @@ namespace ChessFight.PawnRush
                 if (on)
                 {
                     float k = Mathf.Clamp01((float)(RoyalAlchemyLabTimes.PotPhase(pot, time) / .3));
-                    foam.localScale = new Vector3(RoyalAlchemyLabTimes.FoamReach * 2f * k, .5f + .6f * k, RoyalAlchemyLabTimes.FoamReach * 2f * k);
+                    // (the grey box's: drawn out towards the rim as it throws, FoamStretch)
+                    Vector3 outward = centre - towerCentre;
+                    outward.y = 0f;
+                    outward.Normalize();
+                    foam.localPosition = centre + Vector3.up * .6f + outward * (.5f * k);
+                    foam.localRotation = Quaternion.LookRotation(outward, Vector3.up);
+                    foam.localScale = new Vector3(RoyalAlchemyLabTimes.FoamReach * 2f * k, .5f + .6f * k, (RoyalAlchemyLabTimes.FoamReach * 2f + 1f) * k);
                 }
             }
         }
@@ -691,13 +755,16 @@ namespace ChessFight.PawnRush
             long index = (long)Math.Floor((now - pot * RoyalAlchemyLabTimes.PotStagger) / RoyalAlchemyLabTimes.PotCycle);
             if (index != thrownFoam) { thrown.Clear(); thrownFoam = index; }
             Vector3 c = space.TransformPoint(centre);
-            int n = Physics.OverlapSphereNonAlloc(c + Vector3.up * 1f, RoyalAlchemyLabTimes.FoamReach + 1f, found, ~0, QueryTriggerInteraction.Ignore);
+            float since = (float)RoyalAlchemyLabTimes.PotPhase(pot, now);
+            int n = Physics.OverlapSphereNonAlloc(c + Vector3.up * 1f, RoyalAlchemyLabTimes.FoamReach * 1.6f + 1f, found, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < n; i++)
             {
                 var actor = ImportedObstacleActor.Find(found[i]);
                 if (actor == null || !actor.CanReceiveObstacle || thrown.Contains(actor)) continue;
                 var at = space.InverseTransformPoint(actor.Position);
-                if (new Vector2(at.x - centre.x, at.z - centre.z).magnitude > RoyalAlchemyLabTimes.FoamReach || at.y < top - .5f || at.y > top + 2.5f) continue;
+                // (at: the feet)
+                float stretch = RoyalAlchemyLabTimes.FoamStretch(at.x - centre.x, at.z - centre.z, centre.x - towerCentre.x, centre.z - towerCentre.z, RoyalAlchemyLabBuilder.TowerR);
+                if (at.y < top - .5f || !RoyalAlchemyLabTimes.FoamTouches(new Vector2(at.x - centre.x, at.z - centre.z).magnitude, at.y - top, since, stretch)) continue;
                 var away = new Vector3(at.x - towerCentre.x, 0f, at.z - towerCentre.z);
                 away = away.sqrMagnitude > 1e-4f ? away.normalized : Vector3.right;
                 thrown.Add(actor);
@@ -744,7 +811,7 @@ namespace ChessFight.PawnRush
         public void PosePicture(double time)
         {
             bool tell = RoyalAlchemyLabTimes.LidTelling(time);
-            if (lid != null) lid.localPosition = new Vector3(lid.localPosition.x, tell ? Mathf.Abs(Mathf.Sin((float)time * 30f)) * .35f : 0f, lid.localPosition.z);
+            if (lid != null) lid.localPosition = new Vector3(lid.localPosition.x, tell ? Mathf.Abs(Mathf.Sin((float)RoyalAlchemyLabTimes.Mod(time, RoyalAlchemyLabTimes.LidCycle) * 30f)) * .35f : 0f, lid.localPosition.z);
             if (soot != null && soot.gameObject.activeSelf != tell) soot.gameObject.SetActive(tell);
             float r = RoyalAlchemyLabTimes.Ring(time);
             bool on = !float.IsNaN(r);
@@ -783,6 +850,108 @@ namespace ChessFight.PawnRush
                 var away = new Vector3(at.x, 0f, at.z) / Mathf.Max(d, .01f);
                 actor.AddObstacleHit(space.TransformDirection(away * 6.5f + Vector3.up * 2f), 1f);
                 Hits++;
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ ⑦ the exit's spout
+
+    // The beak pipe's mouth over the exit's gold ring blows down on it every Pulse s (RoyalAlchemyLabTimes.SpoutFull: seven charges
+    // of ten full, three spent at the helmet's valve before they get there), just after the tank lid's throw has come down. A full
+    // one drops whoever is under it onto the floor where they are - their run stopped, pressed down, nothing sideways (12-29,
+    // the user: "플레이어가 바닥으로 떨어져야 한다") - so it costs a fall and getting up. Its charges are seen on their way (`pulses` along `way`:
+    // up the still's neck, down the pipe), the small ones are the spent ones.
+    public sealed class SpoutBlast : MonoBehaviour, IAlchemyPicture
+    {
+        public const float Radius = 1.9f, High = 1.6f;           // m round the ring's middle; feet higher over the floor than that are not reached
+        public const float Slam = 3f;                            // m/s it presses them down with
+        public const float Down = 1f;                            // s
+
+        [SerializeField] Transform space, column;
+        [SerializeField] Transform[] pulses;
+        [SerializeField] Vector3 centre;                         // on the floor (section frame)
+        [SerializeField] Vector3[] way;                          // the neck's foot, the helmet, on along the pipe to the mouth
+        [SerializeField] SteamJump[] throwers;                   // whom these still carry is not down yet
+
+        static readonly Collider[] found = new Collider[256];
+        readonly HashSet<ImportedObstacleActor> hit = new HashSet<ImportedObstacleActor>();
+        long hitBy = long.MinValue;
+        public int Hits { get; private set; }
+        public Vector3 Centre => centre;
+        public bool Off { get; set; }                            // the validation's: where the throws come down with nothing in the way
+        public event Action<SpoutBlast, ICharacterDriver> Struck;
+
+        public void Configure(Transform frame, Vector3 floor, Vector3[] path, Transform jet, Transform[] charges, SteamJump[] jumps)
+        {
+            space = frame; centre = floor; way = path; column = jet; pulses = charges; throwers = jumps;
+        }
+
+        // Where a charge is `before` s before it is out: up the neck at one speed, along the pipe at another.
+        public Vector3 On(double before)
+        {
+            if (before >= RoyalAlchemyLabTimes.SpoutPipe)
+                return Vector3.Lerp(way[1], way[0], (float)((before - RoyalAlchemyLabTimes.SpoutPipe) / (RoyalAlchemyLabTimes.SpoutClimb - RoyalAlchemyLabTimes.SpoutPipe)));
+            float all = 0f;
+            for (int i = 2; i < way.Length; i++) all += Vector3.Distance(way[i - 1], way[i]);
+            float to = all * (1f - (float)(before / RoyalAlchemyLabTimes.SpoutPipe));
+            for (int i = 2; i < way.Length; i++)
+            {
+                float d = Vector3.Distance(way[i - 1], way[i]);
+                if (to <= d) return Vector3.Lerp(way[i - 1], way[i], to / d);
+                to -= d;
+            }
+            return way[way.Length - 1];
+        }
+
+        void Update() => PosePicture(ObstacleClock.Now);
+
+        public void PosePicture(double time)
+        {
+            long now = RoyalAlchemyLabTimes.Spout(time);
+            double since = RoyalAlchemyLabTimes.SinceFire(RoyalAlchemyLabTimes.Pulse, RoyalAlchemyLabTimes.SpoutPhase, time);
+            if (column != null)
+            {
+                bool on = since < RoyalAlchemyLabTimes.SpoutOn;
+                if (column.gameObject.activeSelf != on) column.gameObject.SetActive(on);
+                float wide = RoyalAlchemyLabTimes.SpoutFull(now) ? 1f : .22f, k = Mathf.Clamp01((float)(since / .12)) * Mathf.Clamp01((float)((RoyalAlchemyLabTimes.SpoutOn - since) / .2));
+                column.localScale = new Vector3(wide * k, 1f, wide * k);
+            }
+            for (int i = 0; pulses != null && i < pulses.Length; i++)
+            {
+                double before = RoyalAlchemyLabTimes.Pulse * (i + 1) - since;
+                bool on = before <= RoyalAlchemyLabTimes.SpoutClimb;
+                if (pulses[i].gameObject.activeSelf != on) pulses[i].gameObject.SetActive(on);
+                if (!on) continue;
+                pulses[i].localPosition = On(before);
+                bool full = before > RoyalAlchemyLabTimes.SpoutPipe || RoyalAlchemyLabTimes.SpoutFull(now + 1 + i);
+                pulses[i].localScale = Vector3.one * (full ? 1f : .45f);
+            }
+        }
+
+        void FixedUpdate()
+        {
+            double now = ObstacleClock.Now;
+            if (Off || !ObstacleClock.Authority || space == null) return;
+            if (RoyalAlchemyLabTimes.SinceFire(RoyalAlchemyLabTimes.Pulse, RoyalAlchemyLabTimes.SpoutPhase, now) >= RoyalAlchemyLabTimes.SpoutOn) return;
+            long index = RoyalAlchemyLabTimes.Spout(now);
+            if (!RoyalAlchemyLabTimes.SpoutFull(index)) return;
+            if (index != hitBy) { hit.Clear(); hitBy = index; }
+            int n = Physics.OverlapSphereNonAlloc(space.TransformPoint(centre + Vector3.up), Radius + 1f, found, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+            {
+                var actor = ImportedObstacleActor.Find(found[i]);
+                if (actor == null || !actor.CanReceiveObstacle || hit.Contains(actor)) continue;
+                var at = space.InverseTransformPoint(actor.Position) - centre;
+                if (new Vector2(at.x, at.z).magnitude > Radius || at.y < -.4f || at.y > High) continue;
+                var driver = found[i].GetComponentInParent<ICharacterDriver>();
+                if (throwers != null && Array.Exists(throwers, j => j != null && j.Carries(driver.FollowTarget))) continue;
+                hit.Add(actor);
+                // (all its speed over the floor is taken from it, the skid it landed with too: it falls where it is)
+                Vector3 run = actor.Velocity;
+                run.y = 0f;
+                actor.AddObstacleHit(-run + Vector3.down * Slam, Down);
+                Hits++;
+                Struck?.Invoke(this, driver);
             }
         }
     }

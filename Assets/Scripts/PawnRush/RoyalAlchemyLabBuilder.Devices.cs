@@ -62,14 +62,14 @@ namespace ChessFight.PawnRush
         static void Bellows(CourseBuilder b)
         {
             var at = b.Group("AL bellows");
-            Pipe(at, "AL bellows cam shaft", V(7f, Ceiling - 1.2f, StemZ0), V(7f, Ceiling - 1.2f, StemZ1 + 1f), .6f, Iron);
+            Pipe(at, "AL bellows cam shaft", V(7f, Gantry - 1.2f, StemZ0), V(7f, Gantry - 1.2f, StemZ1 + 1f), .6f, Iron);
             for (int k = 0; k < BellowsZ.Length; k++)
             {
                 float z = BellowsZ[k], y = StemY(z);
                 // The board the leather is nailed to (not held, too tall to stand on), its nozzle at the walk, the rod to the cam.
                 YardKit.Span(at, "AL bellows board", V(BellowsX0, y - 1f, z - 2.5f), V(BellowsX1, y + 4f, z + 2.5f), Look.NoClimb, YardKit.Solid.NoClimb);
                 Pipe(at, "AL bellows nozzle", V(BellowsX0 - .1f, y + 1f, z), V(StemX1 + .4f, y + .9f, z), .7f, Brass);
-                Pipe(at, "AL bellows rod", V(7f, y + 4f, z), V(7f, Ceiling - 1.2f, z), .25f, Iron);
+                Pipe(at, "AL bellows rod", V(7f, y + 4f, z), V(7f, Gantry - 1.2f, z), .25f, Iron);
                 var pivot = new GameObject("AL bellows leather " + (k + 1)).transform;
                 pivot.SetParent(at, false);
                 pivot.localPosition = V(BellowsX0, y + 1.5f, z);
@@ -325,6 +325,40 @@ namespace ChessFight.PawnRush
             var forks = at.gameObject.AddComponent<ForkPipes>();
             forks.Configure(circles, shortTo, rims, discs, branches, leaks, PlainRim, Copper, ScorchedRim, GoldRim, Look.Mover);
             forks.Draw(1);
+            Spout(b, circles);
+        }
+
+        // ------------------------------------------------------------------ ⑦ the exit's spout
+
+        // The charges' way up the still's neck and along the beak pipe (its north side, a little out of the metal), and the blast
+        // under the pipe's mouth (12-29).
+        static void Spout(CourseBuilder b, SteamJump[] throwers)
+        {
+            var at = b.Group("AL exit spout");
+            var pipe = BeakPipe;
+            var way = new List<Vector3> { V(StillC.x, 4.6f, StillC.y + NeckR), V(StillC.x, NeckTop, StillC.y + NeckR) };
+            foreach (var (from, _, _) in pipe) way.Add(from);
+            Vector3 mouth = pipe[pipe.Length - 1].to;
+            way.Add(mouth);
+            var charges = new Transform[2];
+            for (int i = 0; i < charges.Length; i++) charges[i] = YardKit.Ball(at, "AL spout charge", way[0], 2.5f, GoldRim, YardKit.Solid.None).transform;
+            for (int i = 0; i < charges.Length; i++)
+            {
+                var host = new GameObject("AL spout charge " + (i + 1)).transform;
+                host.SetParent(at, false);
+                charges[i].SetParent(host, false);
+                charges[i].localPosition = Vector3.zero;
+                charges[i] = host;
+                host.gameObject.SetActive(false);
+            }
+            var jet = new GameObject("AL spout jet").transform;
+            jet.SetParent(at, false);
+            jet.localPosition = FlaskLanding;
+            float high = mouth.y - FlaskLanding.y;
+            YardKit.Cylinder(jet, "AL spout blast", V(0f, high * .5f, 0f), Vector3.up, 2f, high, Plume, YardKit.Solid.None);
+            YardKit.Cylinder(jet, "AL spout splash", V(0f, .15f, 0f), Vector3.up, 2f * SpoutBlast.Radius, .3f, Plume, YardKit.Solid.None);
+            jet.gameObject.SetActive(false);
+            at.gameObject.AddComponent<SpoutBlast>().Configure(b.parent, FlaskLanding, way.ToArray(), jet, charges, throwers);
         }
     }
 }
