@@ -67,10 +67,10 @@ namespace ChessFight.RagdollLab
                 far = Mathf.Max(FarMeters, PawnRushTease.RevengeNameplateRange);
                 near = far - (FarMeters - NearMeters);
             }
-            float fade = mode == 0 ? 1f : Mathf.InverseLerp(far, near, Vector3.Distance(camera.transform.position, target.bodies[(int)BodyId.Head].transform.position));
+            float fade = mode == 0 || target.GiantNow ? 1f : Mathf.InverseLerp(far, near, Vector3.Distance(camera.transform.position, target.bodies[(int)BodyId.Head].transform.position));
             if (fade <= 0f) return false;
             // R668: over the drawn top of the piece (a taller piece floats it higher), as over the pawn's head before.
-            if (!TryProject(camera, target.bodies[(int)BodyId.Head].transform.position, out screen, target.NameplateRise)) return false;
+            if (!TryProject(camera, target.GiantTop ?? target.bodies[(int)BodyId.Head].transform.position, out screen, target.NameplateRise)) return false;   // (R1259: a giant's own head)
 
             if (lettering == null)
                 lettering = new GUIStyle { font = RuntimePanels.KoreanFont, fontStyle = FontStyle.Bold,
